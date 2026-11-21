@@ -15,7 +15,7 @@ type Pixel = readonly [number, number, number, number];
 /** 프로덕션 수학을 호출하지 않는 normal/Multiply/Screen·그룹 마스크·클리핑 합성기. */
 function composite(layers: readonly Layer[], pixel: number): Pixel {
   let out: Pixel = [0, 0, 0, 0];
-  for (const layer of [...layers].reverse()) {
+  for (const layer of layers) {
     if (layer.hidden) continue;
     const data = layer.imageData?.data;
     const source: Pixel = layer.children ? composite(layer.children, pixel)
@@ -71,10 +71,11 @@ describe("PSD 실제 헤어 색 분리", () => {
     expect(passes.map((entry) => entry.rgba)).toEqual(originals);
     const character = on.psd.children?.find((layer) => layer.name === "캐릭터");
     const hair = character?.children?.find((layer) => layer.name === "헤어 (SHAPER 3-Layer)");
-    expect(hair?.children?.map((layer) => layer.name)).toEqual(["Hair Line", "Hair Shadow", "Hair Base"]);
-    expect(hair?.children?.[0]?.hidden).toBe(true);
-    expect(hair?.children?.[0]?.clipping).toBe(true); expect(hair?.children?.[1]?.clipping).toBe(true);
-    expect(hair?.children?.[2]?.imageData?.data.slice(0, 3)).not.toEqual(new Uint8ClampedArray([255, 255, 255]));
+    expect(hair?.children?.map((layer) => layer.name)).toEqual(["Hair Base", "Hair Shadow", "Hair Line"]);
+    expect(hair?.children?.[2]?.hidden).toBe(true);
+    expect(hair?.children?.[0]?.clipping).not.toBe(true);
+    expect(hair?.children?.[2]?.clipping).toBe(true); expect(hair?.children?.[1]?.clipping).toBe(true);
+    expect(hair?.children?.[0]?.imageData?.data.slice(0, 3)).not.toEqual(new Uint8ClampedArray([255, 255, 255]));
     expect(on.receipt.skipped).toContainEqual(expect.objectContaining({ pass: "line", reason: expect.stringContaining("기본 숨김") }));
     for (let pixel = 0; pixel < 3; pixel += 1) {
       const before = composite(off.psd.children ?? [], pixel); const after = composite(on.psd.children ?? [], pixel);
