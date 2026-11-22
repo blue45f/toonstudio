@@ -675,7 +675,7 @@ describe("character shaper semantic PSD", () => {
     { pass: "mask-eyes", reason: "눈 메시를 따로 찾지 못했습니다." },
   ];
 
-  it("writes Photoshop top-to-bottom groups with the blend modes a colourist expects", async () => {
+  it("writes physical PSD bottom-first records for the native top-to-bottom palette", async () => {
     const { blob, receipt } = buildCharacterSemanticPsd(passes, skipped, { title: "새 캐릭터" });
     const bytes = new Uint8Array(await blob.arrayBuffer());
     const parsed = readPsd(bytes, {
@@ -687,16 +687,16 @@ describe("character shaper semantic PSD", () => {
     expect(blob.type).toBe("image/vnd.adobe.photoshop");
     expect(new TextDecoder().decode(bytes.slice(0, 4))).toBe("8BPS");
     expect(parsed.children?.map((layer) => layer.name)).toEqual([
-      "주선 (추출 참고 · 기본 숨김)",
-      "캐릭터",
       "미리보기 (Beauty)",
+      "캐릭터",
+      "주선 (추출 참고 · 기본 숨김)",
     ]);
     expect(parsed.children?.[0]?.hidden).toBe(true);
     const character = parsed.children?.[1];
     expect(character?.blendMode).toBe("normal");
     expect(character?.mask).toBeDefined();
-    expect(character?.children?.map((layer) => layer.name)).toEqual(["하이라이트", "음영", "밑색"]);
-    expect(character?.children?.map((layer) => layer.blendMode)).toEqual(["screen", "multiply", "normal"]);
+    expect(character?.children?.map((layer) => layer.name)).toEqual(["밑색", "음영", "하이라이트"]);
+    expect(character?.children?.map((layer) => layer.blendMode)).toEqual(["normal", "multiply", "screen"]);
     expect(parsed.children?.at(-1)?.hidden).toBe(true);
     expect(receipt.width).toBe(WIDTH);
     expect(receipt.height).toBe(HEIGHT);
@@ -712,7 +712,7 @@ describe("character shaper semantic PSD", () => {
     });
 
     const flats = parsed.children?.find((layer) => layer.name === "캐릭터")?.children?.find((layer) => layer.name === "밑색");
-    expect(flats?.children?.map((layer) => layer.name)).toEqual(["얼굴", "머리", "상의", "피부"]);
+    expect(flats?.children?.map((layer) => layer.name)).toEqual(["피부", "상의", "머리", "얼굴"]);
     expect(receipt.layerNames).toEqual([
       "주선 (추출 참고 · 기본 숨김)",
       "윤곽선",
@@ -746,7 +746,7 @@ describe("character shaper semantic PSD", () => {
       skipThumbnail: true,
     });
 
-    const skin = parsed.children?.[0]?.children?.[0]?.children?.[0];
+    const skin = parsed.children?.[0]?.children?.[0]?.children?.find((layer) => layer.name === "피부");
     expect(skin?.name).toBe("피부");
     // Coverage is gated by the mask; the flat colour itself is carried through untouched.
     expect([...(skin?.imageData?.data ?? []).slice(0, 8)])

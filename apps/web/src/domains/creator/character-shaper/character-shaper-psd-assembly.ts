@@ -126,6 +126,12 @@ function collectLayerNames(layers: readonly Layer[]): string[] {
   return names;
 }
 
+/** Native PSD records store each sibling list bottom-first, unlike palette/receipt order. */
+function toPhysicalPsdOrder(palette: readonly Layer[]): Layer[] {
+  return [...palette].reverse().map((layer) => layer.children
+    ? { ...layer, children: toPhysicalPsdOrder(layer.children) } : layer);
+}
+
 function firstVisibleRaster(layers: readonly Layer[]): Layer["imageData"] {
   for (const layer of layers) {
     if (layer.hidden) continue;
@@ -142,8 +148,8 @@ function firstVisibleRaster(layers: readonly Layer[]): Layer["imageData"] {
  * once. Normal isolated groups and byte/sRGB Multiply/Screen follow W3C Compositing Level 1.
  * https://www.w3.org/TR/compositing-1/ — sections 6, 8 and 10.
  *
- * `ag-psd` writes `children[0]` as the topmost layer, so this array is already in panel order — no
- * reversal. Passes that never arrived, and masks that came back empty, are added to the receipt's
+ * Author in top-first palette order; only the PSD writer receives native bottom-first records.
+ * Passes that never arrived, and masks that came back empty, are added to the receipt's
  * `skipped` list instead of becoming blank layers.
  */
 export function buildCharacterSemanticPsd(
@@ -271,7 +277,7 @@ export function buildCharacterSemanticPsd(
   const psd: Psd = {
     width,
     height,
-    children,
+    children: toPhysicalPsdOrder(children),
     // ag-psd does not composite layers and otherwise writes an opaque black merged image.
     // Store the captured appearance as the preview. Independent layer-composition tests verify
     // the default colour stack in byte/sRGB space; Photoshop/CSP colour preferences are separate.

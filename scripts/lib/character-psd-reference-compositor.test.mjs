@@ -28,8 +28,8 @@ describe('independent Character PSD layer recomposition', () => {
   it('클리핑 Multiply는 밑 알파128을 한 번 유지하며 밑 알파0인 픽셀 밖으로 번지지 않는다', () => {
     const image = (pixels) => ({ width: 2, height: 1, data: new Uint8ClampedArray(pixels) });
     const psd = { width: 2, height: 1, children: [
-      { clipping: true, blendMode: 'multiply', imageData: image([128, 255, 0, 255, 255, 0, 0, 255]) },
       { imageData: image([200, 100, 50, 128, 0, 0, 0, 0]) },
+      { clipping: true, blendMode: 'multiply', imageData: image([128, 255, 0, 255, 255, 0, 0, 255]) },
     ] };
     expect([...compositeCharacterPsdLayers(psd)]).toEqual([100, 100, 0, 128, 0, 0, 0, 0]);
   });
@@ -40,7 +40,7 @@ describe('independent Character PSD layer recomposition', () => {
     const middle = { clipping: true, blendMode: 'multiply', imageData: image([128, 255, 0, 128]) };
     const base = { imageData: image([200, 100, 50, 128]) };
     const background = { imageData: image([0, 0, 255, 255]) };
-    const psd = { width: 1, height: 1, children: [top, middle, base, background] };
+    const psd = { width: 1, height: 1, children: [background, base, middle, top] };
     expect([...compositeCharacterPsdLayers(psd)]).toEqual([102, 25, 133, 255]);
     base.hidden = true;
     expect([...compositeCharacterPsdLayers(psd)]).toEqual([0, 0, 255, 255]);
@@ -51,8 +51,8 @@ describe('independent Character PSD layer recomposition', () => {
   it('클리핑 그룹의 mask128·opacity0.5는 원래 밑 알파128에 한 번 적용돼32가 된다', () => {
     const image = (rgba) => ({ width: 1, height: 1, data: new Uint8ClampedArray(rgba) });
     const psd = { width: 1, height: 1, children: [{ opacity: 0.5, mask: { imageData: image([128, 128, 128, 255]) }, children: [
-      { clipping: true, blendMode: 'multiply', imageData: image([128, 255, 0, 255]) },
       { imageData: image([200, 100, 50, 128]) },
+      { clipping: true, blendMode: 'multiply', imageData: image([128, 255, 0, 255]) },
     ] }] };
     expect([...compositeCharacterPsdLayers(psd)]).toEqual([100, 100, 0, 32]);
   });
@@ -60,7 +60,7 @@ describe('independent Character PSD layer recomposition', () => {
   it('지원하지 않는 blend·고아 클리핑 체인은 계속 거절한다', () => {
     const imageData = { width: 1, height: 1, data: new Uint8ClampedArray([100, 100, 100, 255]) };
     for (const children of [[{ blendMode: 'overlay', imageData }],
-      [{ clipping: true, blendMode: 'overlay', imageData }, { imageData }], [{ clipping: true, imageData }]]) {
+      [{ imageData }, { clipping: true, blendMode: 'overlay', imageData }], [{ clipping: true, imageData }]]) {
       expect(() => compositeCharacterPsdLayers({ width: 1, height: 1, children })).toThrow();
     }
   });
@@ -69,7 +69,7 @@ describe('independent Character PSD layer recomposition', () => {
     'matches hand-calculated W3C source-over %s for two half-covered gray layers', (blendMode, gray) => {
       const imageData = { width: 1, height: 1, data: new Uint8ClampedArray([128, 128, 128, 128]) };
       expect([...compositeCharacterPsdLayers({ width: 1, height: 1,
-        children: [{ blendMode, imageData }, { imageData }] })]).toEqual([gray, gray, gray, 192]);
+        children: [{ imageData }, { blendMode, imageData }] })]).toEqual([gray, gray, gray, 192]);
     });
 
   it('uses visible layers rather than the stored merged image and applies isolated group masks once', () => {
@@ -77,7 +77,7 @@ describe('independent Character PSD layer recomposition', () => {
     const blue = { width: 1, height: 1, data: new Uint8ClampedArray([0, 0, 255, 255]) };
     const mask = { width: 1, height: 1, data: new Uint8ClampedArray([128, 128, 128, 255]) };
     const actual = compositeCharacterPsdLayers({ width: 1, height: 1, imageData: blue,
-      children: [{ blendMode: 'normal', mask: { imageData: mask }, children: [{ imageData: red }, { imageData: blue }] }] });
+      children: [{ blendMode: 'normal', mask: { imageData: mask }, children: [{ imageData: blue }, { imageData: red }] }] });
     expect([...actual]).toEqual([255, 0, 0, 128]);
   });
 
@@ -101,8 +101,8 @@ describe('independent Character PSD layer recomposition', () => {
       mask('mask-face', [128, 80, 0, 0]), mask('mask-skin', [128, 100, 0, 0])]);
     expectPixels(compositeCharacterPsdLayers(psd), flat.rgba);
     const parts = psd.children.find((layer) => layer.name === '캐릭터').children[0].children;
-    expect(parts.map((layer) => layer.name)).toEqual(['얼굴', '피부', '미분류 영역']);
-    parts[0].imageData.data[0] = 50;
+    expect(parts.map((layer) => layer.name)).toEqual(['미분류 영역', '피부', '얼굴']);
+    parts[2].imageData.data[0] = 50;
     expect(compositeCharacterPsdLayers(psd)[0]).toBe(50);
     expect(compositeCharacterPsdLayers(psd)[8]).toBe(flat.rgba[8]);
   });
@@ -130,7 +130,7 @@ describe('independent Character PSD layer recomposition', () => {
     const hidden = psd.children.filter((layer) => layer.hidden && layer.children);
     expect(hidden).toHaveLength(2);
     expect(hidden.every((layer) => layer.name.includes('추출 참고'))).toBe(true);
-    expect(hidden.map((layer) => [...layer.children[0].imageData.data])).toEqual([[...line.rgba], [...paint.rgba]]);
+    expect(hidden.map((layer) => [...layer.children[0].imageData.data])).toEqual([[...paint.rgba], [...line.rgba]]);
   });
 
   it('실제 헤어 ON PSD roundtrip도 비흰색·반투명 알파를 merged image 없이 복원한다', async () => {
