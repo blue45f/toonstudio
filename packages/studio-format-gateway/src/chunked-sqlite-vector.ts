@@ -240,8 +240,8 @@ function roleOf(listId: number, links: ClipLayerVectorLinks): ClipVectorList["ro
 /**
  * 대상 레이어에 딸린 벡터 목록을 읽어 객체로 푼다. 목록의 데이터는 외부 블록에 있다. 외부 블록이 없을 때는 컨테이너를 끝까지 읽었으면 저장된
  * 데이터가 없는 것으로(`clip-vector-external-absent`), 아니면 판정할 수 없는 것으로(`clip-vector-external-missing`) 알린다. 같은 외부 블록을
- * 가리키는 목록이 여럿이면 한 번만 풀고 결과를 함께 쓴다. 문서 전체의 객체 수나 점 수가 한도를 넘으면 그 뒤 목록은 객체 없이 `truncated`로
- * 둔다. 결과는 대상의 `index`로 찾는다. 목록 행이 없는 레이어와 판독기가 실패한 경우는 결과에 없다(`ClipLayer.vector`가 null).
+ * 가리키는 목록이 여럿이면 한 번만 풀고 결과를 함께 쓴다. 문서 전체의 객체 수나 점 수가 한도를 넘으면 그 뒤에 풀어야 할 목록은 객체 없이
+ * `truncated`로 둔다(저장된 데이터가 없는 목록과 이미 푼 블록을 가리키는 목록은 몫이 들지 않아 그대로 읽는다). 결과는 대상의 `index`로 찾는다. 목록 행이 없는 레이어와 판독기가 실패한 경우는 결과에 없다(`ClipLayer.vector`가 null).
  */
 export async function readClipLayerVectors(
   ctx: ClipReaderContext,
@@ -297,10 +297,7 @@ export async function readClipLayerVectors(
       const role = roleOf(row.id, links.get(target.id) ?? NO_LINKS);
       const where = `${target.path} 벡터 목록 ${row.id}`;
       const empty = (truncated: boolean): ClipVectorList => ({ id: row.id, role, objects: [], pointCount: 0, truncated });
-      if (exhausted) {
-        lists.push(empty(true));
-        continue;
-      }
+      // 몫이 들지 않는 판정(숫자 VectorData, 저장된 데이터 없음, 이미 푼 블록, 없는 외부 블록)을 몫이 바닥났는지보다 먼저 본다.
       if (row.externalIdInvalid) {
         ctx.warnings.add("semantic", "clip-vector-external-invalid", "VectorData가 외부 ID(글자·BLOB)가 아니라 숫자라서 읽지 않았다", where);
         lists.push(empty(true));
@@ -324,6 +321,10 @@ export async function readClipLayerVectors(
           ctx.warnings.add("semantic", "clip-vector-external-missing", "외부 블록이 컨테이너에 없다. 컨테이너를 끝까지 읽지 못해 데이터가 없는지 판정할 수 없다", where);
         }
         lists.push(empty(found.kind === "missing"));
+        continue;
+      }
+      if (exhausted) {
+        lists.push(empty(true));
         continue;
       }
       await options.pace?.();

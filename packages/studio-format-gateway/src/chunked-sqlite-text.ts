@@ -302,6 +302,7 @@ export function parseClipTextLayer(cells: ClipTextCells, limits: ClipTextLimits 
 
 /** 문서 하나에서 읽는 글자 묶음 전체의 상한. 넘으면 그 레이어 뒤의 텍스트는 읽지 않는다(레이어 하나의 상한은 `CLIP_TEXT_LIMITS`). */
 export interface ClipTextDocumentLimits {
+  /** 본문과 글꼴 이름(레코드 57의 두 이름)의 글자 수(UTF-16 코드 단위) 합. */
   readonly maxCharacters: number;
   readonly maxRecords: number;
   /** 묶음 수. 빈 묶음도 하나씩 센다(빈 묶음만으로 메모리를 크게 부풀리지 못하게). */
@@ -363,7 +364,8 @@ export async function readClipLayerTexts(
     contents.set(target.index, parsed.content);
     groups += parsed.content.groups.length;
     for (const group of parsed.content.groups) {
-      characters += group.text.length;
+      // 글꼴 이름(레코드 57)도 결과에 남는 글자라서 글자 수에 센다.
+      characters += group.text.length + (group.fontName?.length ?? 0) + (group.fontPostScriptName?.length ?? 0);
       records += group.records.length;
     }
     if (characters > documentLimits.maxCharacters || records > documentLimits.maxRecords || groups > documentLimits.maxGroups) {

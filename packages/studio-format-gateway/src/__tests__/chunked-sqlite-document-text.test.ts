@@ -241,6 +241,19 @@ describe("readClipLayerTexts: 문서 전체 한도", () => {
     }
   });
 
+  it("글꼴 이름도 문서 글자 수에 센다", async () => {
+    const font = encodeTextAttributes({ font: { name: "가".repeat(10), postScriptName: "P" } });
+    const { ctx, unsupported, targets, close } = await setup([2, 3, 4].map((id) => textLayer(id, "a", { TextLayerAttributes: font })));
+    try {
+      // 묶음마다 본문 1자 + 글꼴 이름 10자 + PostScript 이름 1자 = 12자. 둘째 레이어에서 15자를 넘는다.
+      const contents = await readClipLayerTexts(ctx, unsupported, targets, CLIP_TEXT_LIMITS, { maxCharacters: 15, maxRecords: 1000, maxGroups: 1000 });
+      expect([...contents.keys()]).toEqual([0, 1]);
+      expect(unsupported.toArray().map((issue) => [issue.code, issue.path])).toEqual([["clip-text-document-limit", "p3"]]);
+    } finally {
+      await close();
+    }
+  });
+
   it("같은 id의 대상이 둘이면 처음 것의 위치에 넣는다", async () => {
     const { ctx, unsupported, close } = await setup([textLayer(2, "abc")]);
     try {
@@ -320,8 +333,8 @@ describe("텍스트 칸 판독의 경계", () => {
     const result = await importSpec(
       {
         layers: [{ id: 1, children: ids }, ...ids.map((id) => textLayer(id, `글${id}`))],
-        // 레이어 2와 3의 행을 40번씩 그대로 되풀이한다(행 ID만 새로). 첫 조회(한도 16)는 2만 받고 15행을 건너뛴다. 둘째 조회의 한도는
-        // 15 + 15 = 30(남은 id 15개의 두 배)이고 3만 받는다.
+        // 레이어 2와 3의 행을 40번씩 그대로 되풀이한다(행 ID만 새로). 첫 조회(한도 16)는 2만 받는다. 경계(2)보다 큰 id 15개를 다시 묻는
+        // 둘째 조회도 3만 받는다(텍스트 칸 조회는 16행을 넘지 않는다).
         afterBuild: (run) => {
           for (const [id, copies] of [[2, 40], [3, 40]] as const) {
             run(`CREATE TEMP TABLE copy${id} AS SELECT * FROM Layer WHERE MainId = ${id} LIMIT 1`);
@@ -335,12 +348,39 @@ describe("텍스트 칸 판독의 경계", () => {
 
     expect(log.selects.filter(isTextRequest).map((request) => [request.where?.in.length, request.limit])).toEqual([
       [16, 16],
-      [15, 30],
+      [15, 16],
     ]);
     expect([byId(result.layers, 2).text?.groups[0]?.text, byId(result.layers, 3).text?.groups[0]?.text]).toEqual(["글2", "글3"]);
     expect(ids.slice(2).map((id) => byId(result.layers, id).text)).toEqual(ids.slice(2).map(() => null));
     expect(result.warnings.filter((issue) => issue.code === "clip-layer-rows-crowded")).toEqual([
       { scope: "semantic", code: "clip-layer-rows-crowded", message: "텍스트 칸: MainId가 되풀이된 Layer 행이 조회 한도를 채워 레이어 14개의 칸을 읽지 못했다" },
+    ]);
+  });
+
+  it("다른 캔버스 행이 많이 붙은 id 하나가 묶음의 다른 레이어를 밀어내지 못한다(그 id만 알린다)", async () => {
+    const ids = Array.from({ length: 16 }, (_, index) => index + 2);
+    const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
+    const result = await importSpec(
+      {
+        layers: [{ id: 1, children: ids }, ...ids.map((id) => textLayer(id, `글${id}`))],
+        // 레이어 2에만 다른 캔버스 행 40개를 행 ID 음수로 넣어, MainId가 같을 때 이 캔버스의 행보다 앞에 오게 한다.
+        afterBuild: (run) => {
+          for (let copy = 1; copy <= 40; copy += 1) run("INSERT INTO Layer (_PW_ID, MainId, CanvasId, LayerName, LayerType, TextLayerString) VALUES (?, 2, 2, 'other', 0, ?)", -copy, utf8("다른 캔버스"));
+        },
+      },
+      { openSqlite: createNodeSqliteOpener({ log }) },
+    );
+
+    expect(ids.slice(1).map((id) => byId(result.layers, id).text?.groups[0]?.text)).toEqual(ids.slice(1).map((id) => `글${id}`));
+    expect(byId(result.layers, 2).text).toBeNull();
+    // 첫 조회는 레이어 2의 다른 캔버스 행만 받는다. 경계(2)보다 큰 id 15개와 경계 id 하나를 따로 다시 묻는다.
+    expect(log.selects.filter(isTextRequest).map((request) => [request.where?.in.length, request.limit])).toEqual([
+      [16, 16],
+      [15, 16],
+      [1, 16],
+    ]);
+    expect(result.warnings.map((issue) => [issue.code, issue.message])).toEqual([
+      ["clip-layer-rows-crowded", "텍스트 칸: MainId가 되풀이된 Layer 행이 조회 한도를 채워 레이어 1개의 칸을 읽지 못했다"],
     ]);
   });
 

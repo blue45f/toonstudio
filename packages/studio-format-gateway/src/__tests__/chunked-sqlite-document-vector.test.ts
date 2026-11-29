@@ -111,6 +111,17 @@ describe("importChunkedSqliteDocument: 벡터 목록", () => {
     expect(noColumn.warnings).toEqual([
       { scope: "semantic", code: "clip-vector-list-columns-missing", message: "VectorObjectList에 VectorData 열이 없어 벡터 객체를 읽지 않았다(vector는 null)" },
     ]);
+
+    // LayerId가 없으면 벡터 레이어를 가려내지 못한다. 그것도 알린다.
+    const noLayerId = await importSpec({
+      layers: [{ id: 1, children: [2] }, { id: 2, name: "pen", layerType: 0, overrides: { VectorNormalStrokeIndex: 21 } }],
+      vectorLists: [{ id: 21, layerId: 2, data: encodeVectorData([stroke(1)]) }],
+      omitColumns: { VectorObjectList: ["LayerId"] },
+    });
+    expect(byId(noLayerId.layers, 2).vector).toBeNull();
+    expect(noLayerId.warnings).toEqual([
+      { scope: "semantic", code: "clip-vector-list-columns-missing", message: "VectorObjectList에 LayerId 열이 없어 벡터 레이어를 가려내지 못했다(vector는 null)" },
+    ]);
   });
 
   it("연결 열은 길이 16으로 요청해 잘못 든 큰 셀이 올라오지 않게 한다", async () => {
@@ -276,6 +287,30 @@ describe("readClipLayerVectors: 문서 전체 한도", () => {
       expect(single.unsupported.toArray().map((issue) => issue.message)).toEqual(["벡터 목록이 1개를 넘었거나 다 읽었는지 알 수 없어 그 뒤의 목록은 읽지 않았다(레이어 1개는 listsTruncated)"]);
     } finally {
       await single.close();
+    }
+  });
+
+  it("몫이 바닥난 뒤에도 저장된 데이터가 없는 목록은 truncated가 아니고, 이미 푼 블록을 가리키는 목록은 그대로 읽는다", async () => {
+    const shared = "extrnlid" + "cd".repeat(16);
+    const data = encodeVectorData([stroke(1), stroke(2)]);
+    const env = await setup({
+      layers: spec.layers,
+      vectorLists: [
+        { id: 21, layerId: 2, data, externalId: shared },
+        { id: 22, layerId: 2, vectorDataCell: null },
+        { id: 23, layerId: 2, externalId: shared },
+      ],
+    });
+    try {
+      const contents = await readClipLayerVectors(env.ctx, env.unsupported, targets, () => ({ kind: "found", data }), { documentLimits: { maxLists: 100, maxObjects: 1, maxPoints: 100 } });
+      expect(contents.get(0)?.lists.map((list) => [list.id, list.objects.length, list.truncated])).toEqual([
+        [21, 1, true],
+        [22, 0, false],
+        [23, 1, true],
+      ]);
+      expect(codes(env.unsupported.toArray())).toEqual(["clip-vector-object-budget-exceeded"]);
+    } finally {
+      await env.close();
     }
   });
 
@@ -500,6 +535,31 @@ describe("벡터 목록 판독의 경계", () => {
     } finally {
       await db.close();
     }
+  });
+
+  it("다른 캔버스 행이 많이 붙은 레이어 하나가 다른 레이어의 연결 열을 밀어내지 못한다", async () => {
+    const result = await importSpec({
+      layers: [
+        { id: 1, children: [2, 3, 4] },
+        { id: 2, name: "a", layerType: 0, overrides: { VectorNormalStrokeIndex: 21 } },
+        { id: 3, name: "b", layerType: 0, overrides: { VectorNormalStrokeIndex: 31 } },
+        { id: 4, name: "c", layerType: 0, overrides: { VectorNormalStrokeIndex: 41 } },
+      ],
+      vectorLists: [
+        { id: 21, layerId: 2, data: encodeVectorData([stroke(1)]) },
+        { id: 31, layerId: 3, data: encodeVectorData([stroke(2)]) },
+        { id: 41, layerId: 4, data: encodeVectorData([stroke(3)]) },
+      ],
+      afterBuild: (run) => {
+        for (let copy = 1; copy <= 10; copy += 1) run("INSERT INTO Layer (_PW_ID, MainId, CanvasId, LayerName, LayerType, VectorNormalStrokeIndex) VALUES (?, 2, 2, 'other', 0, 99)", -copy);
+      },
+    });
+
+    expect([3, 4].map((id) => byId(result.layers, id).vector?.lists.map((list) => list.role))).toEqual([["stroke"], ["stroke"]]);
+    expect(byId(result.layers, 2).vector?.lists.map((list) => list.role)).toEqual(["other"]);
+    expect(result.warnings.map((issue) => [issue.code, issue.message])).toEqual([
+      ["clip-layer-rows-crowded", "벡터 연결 열: MainId가 되풀이된 Layer 행이 조회 한도를 채워 레이어 1개의 칸을 읽지 못했다"],
+    ]);
   });
 
   it("다른 캔버스의 같은 MainId 행의 연결 열은 쓰지 않는다", async () => {
