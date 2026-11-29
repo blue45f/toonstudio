@@ -121,6 +121,26 @@ describe("StudioVrmAvatarForgePanel VRM generation", () => {
       vi.doUnmock("./studio-vrm-export-vrm0");
     }
   });
+
+  it("points to the VRM 1.0 file, not a reload, when the VRM 0.0 conversion itself fails", async () => {
+    // 변환은 결정적이라 새로 고치거나 다시 만들어도 같은 결과다 — 불러온 모듈의 변환이 실패하면 1.0 파일을 쓰라고만 한다.
+    vi.doMock("./studio-vrm-export-vrm0", () => ({
+      convertStudioVrmToVrm0: () => {
+        throw new RangeError("conversion failed");
+      },
+      studioVrm0FileName: (fileName: string) => fileName,
+    }));
+    try {
+      const { onGeneratedFile } = renderPanel();
+      fireEvent.click(screen.getByRole("button", { name: "VRM 생성" }));
+      await waitFor(() => expect(onGeneratedFile).toHaveBeenCalledOnce());
+      fireEvent.click(screen.getByRole("button", { name: "VRM 0.0 내보내기(호환)" }));
+      expect(await screen.findByText("VRM 0.0 파일을 만들지 못했어요. 이 캐릭터는 VRM 1.0 파일로 내려받아 주세요.")).toBeTruthy();
+      expect(screen.queryByText(/새로 고쳐/u)).toBeNull();
+    } finally {
+      vi.doUnmock("./studio-vrm-export-vrm0");
+    }
+  });
 });
 
 describe("StudioVrmAvatarForgePanel body creator", () => {
