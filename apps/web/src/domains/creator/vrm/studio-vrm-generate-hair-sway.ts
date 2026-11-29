@@ -13,11 +13,18 @@
 
 import type { AvatarForgeHairPart } from "./studio-vrm-avatar-forge";
 
-export const STUDIO_VRM_HAIR_SWAY_PARAM_KEYS = ["stiffness", "gravity", "drag"] as const;
+export const STUDIO_VRM_HAIR_SWAY_PARAM_KEYS = ["stiffness", "gravity", "drag", "hitRadius"] as const;
 export type StudioVrmHairSwayParamKey = (typeof STUDIO_VRM_HAIR_SWAY_PARAM_KEYS)[number];
+/**
+ * 움직임의 성격을 정하는 배율. 프리셋은 이것만 정한다 — 충돌 반경은 가닥 굵기 보정이라 흔들림의
+ * 성격과 따로 움직이고, 프리셋을 골라도 작가가 정한 충돌 반경은 남는다.
+ */
+export const STUDIO_VRM_HAIR_SWAY_MOTION_KEYS = ["stiffness", "gravity", "drag"] as const;
+export type StudioVrmHairSwayMotionKey = (typeof STUDIO_VRM_HAIR_SWAY_MOTION_KEYS)[number];
 
 /** 자동 조율 값에 곱하는 배율. 1 = 자동 그대로. */
 export type StudioVrmHairSwayParams = Readonly<Record<StudioVrmHairSwayParamKey, number>>;
+export type StudioVrmHairSwayMotionParams = Readonly<Record<StudioVrmHairSwayMotionKey, number>>;
 export type StudioVrmHairSwayPatch = Readonly<Partial<Record<StudioVrmHairSwayParamKey, number>>>;
 
 export type StudioVrmHairSwayLimit = {
@@ -33,6 +40,7 @@ export const STUDIO_VRM_HAIR_SWAY_LIMITS: Readonly<Record<StudioVrmHairSwayParam
     stiffness: { label: "단단함", hint: "높을수록 원래 모양으로 빨리 돌아옵니다", min: 0.3, max: 3, step: 0.05 },
     gravity: { label: "처짐", hint: "높을수록 아래로 늘어집니다", min: 0, max: 3, step: 0.05 },
     drag: { label: "공기 저항", hint: "높을수록 흔들림이 빨리 멎습니다", min: 0.4, max: 1.6, step: 0.05 },
+    hitRadius: { label: "충돌 반경", hint: "높을수록 머리·몸을 더 넉넉히 피합니다", min: 0, max: 2, step: 0.05 },
   });
 
 export const STUDIO_VRM_HAIR_SWAY_GROUP_IDS = ["bang", "side", "back", "tail", "ahoge"] as const;
@@ -55,7 +63,7 @@ export const STUDIO_VRM_HAIR_SWAY_PRESETS: readonly {
   readonly id: StudioVrmHairSwayPresetId;
   readonly label: string;
   readonly hint: string;
-  readonly params: StudioVrmHairSwayParams;
+  readonly params: StudioVrmHairSwayMotionParams;
 }[] = Object.freeze([
   { id: "auto", label: "자동", hint: "가닥 길이에 맞춘 기본 흔들림", params: { stiffness: 1, gravity: 1, drag: 1 } },
   { id: "still", label: "거의 고정", hint: "정지 컷에서 머리가 흐트러지지 않게", params: { stiffness: 3, gravity: 0.4, drag: 1.6 } },
@@ -89,7 +97,7 @@ function chainIdOf(scope: StudioVrmHairSwayScope): string | null {
   return scope.startsWith("chain:") ? scope.slice("chain:".length) : null;
 }
 
-const NEUTRAL: StudioVrmHairSwayParams = Object.freeze({ stiffness: 1, gravity: 1, drag: 1 });
+const NEUTRAL: StudioVrmHairSwayParams = Object.freeze({ stiffness: 1, gravity: 1, drag: 1, hitRadius: 1 });
 const VALUE_PRECISION = 1000;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -166,14 +174,17 @@ export function setStudioVrmHairSwayParam(
   return sanitizeStudioVrmHairSwayAuthoring({ ...authoring, groups: { ...authoring?.groups, [scope]: next } });
 }
 
-/** 프리셋을 전체 배율로 적용한다. 묶음·가닥별 조정은 작가가 따로 만든 것이라 남긴다. */
+/**
+ * 프리셋을 전체 배율로 적용한다. 묶음·가닥별 조정과 전체 충돌 반경은 작가가 따로 만든 것이라 남긴다 —
+ * 프리셋은 움직임의 성격만 정한다.
+ */
 export function applyStudioVrmHairSwayPreset(
   authoring: StudioVrmHairSwayAuthoring | undefined,
   presetId: StudioVrmHairSwayPresetId,
 ): StudioVrmHairSwayAuthoring | undefined {
   const preset = STUDIO_VRM_HAIR_SWAY_PRESETS.find((entry) => entry.id === presetId);
   if (!preset) return sanitizeStudioVrmHairSwayAuthoring(authoring);
-  return sanitizeStudioVrmHairSwayAuthoring({ ...authoring, global: preset.params });
+  return sanitizeStudioVrmHairSwayAuthoring({ ...authoring, global: { ...authoring?.global, ...preset.params } });
 }
 
 /** 범위 하나를 자동(1)으로 되돌린다. */
@@ -213,13 +224,13 @@ export function keepStudioVrmHairSwayChains(
   });
 }
 
-/** 전체 배율이 프리셋과 같으면 그 프리셋 id. 직접 조정했다면 `null`. */
+/** 전체 움직임 배율이 프리셋과 같으면 그 프리셋 id. 직접 조정했다면 `null`. 충돌 반경은 보지 않는다. */
 export function matchStudioVrmHairSwayPreset(
   authoring: StudioVrmHairSwayAuthoring | undefined,
 ): StudioVrmHairSwayPresetId | null {
   const global = resolveStudioVrmHairSwayScope(authoring, "global");
   const match = STUDIO_VRM_HAIR_SWAY_PRESETS.find((preset) =>
-    STUDIO_VRM_HAIR_SWAY_PARAM_KEYS.every((key) => Math.abs(preset.params[key] - global[key]) < 1e-6));
+    STUDIO_VRM_HAIR_SWAY_MOTION_KEYS.every((key) => Math.abs(preset.params[key] - global[key]) < 1e-6));
   return match?.id ?? null;
 }
 
@@ -274,6 +285,24 @@ export function applyStudioVrmHairSway(
     gravityPower: Math.min(4, Math.max(0, base.gravityPower * gravity)),
     dragForce: Math.min(1, Math.max(0, base.dragForce * drag)),
   };
+}
+
+/**
+ * 체인 하나의 충돌 반경 배율(전체 × 묶음 × 가닥). 조정하지 않았으면 1 이다. 이 배율을 마디 반경에 어떻게
+ * 거는지는 내보내기가 정한다 — 정지 자세에서 이미 콜라이더에 닿은 마디는 그 거리까지만 굵어진다.
+ */
+export function resolveStudioVrmHairSwayHitRadiusScale(
+  authoring: StudioVrmHairSwayAuthoring | undefined,
+  group: StudioVrmHairSwayGroupId,
+  chainId?: string,
+): number {
+  if (!authoring) return 1;
+  const own = chainId === undefined ? NEUTRAL : resolveStudioVrmHairSwayScope(authoring, studioVrmHairSwayChainScope(chainId));
+  return (
+    resolveStudioVrmHairSwayScope(authoring, "global").hitRadius
+    * resolveStudioVrmHairSwayScope(authoring, group).hitRadius
+    * own.hitRadius
+  );
 }
 
 /**

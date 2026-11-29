@@ -51,7 +51,7 @@ export interface StudioVrmGenerateHairSwayControlsProps {
 }
 
 /**
- * 생성 VRM 헤어의 흔들림 조율. VRoid Studio 처럼 헤어 묶음과 가닥(덩어리)마다 단단함·처짐을 정하되,
+ * 생성 VRM 헤어의 흔들림 조율. VRoid Studio 처럼 헤어 묶음과 가닥(덩어리)마다 단단함·처짐·충돌 반경을 정하되,
  * 값은 가닥 길이로 자동 조율된 스프링본 값에 곱하는 배율이다(전체 → 묶음 → 가닥 순으로 곱한다).
  */
 export function StudioVrmGenerateHairSwayControls({
@@ -199,7 +199,7 @@ export function StudioVrmGenerateHairSwayControls({
         ) : null}
       </div>
 
-      <div className="grid gap-1.5 sm:grid-cols-3">
+      <div className="grid gap-1.5 sm:grid-cols-2">
         {STUDIO_VRM_HAIR_SWAY_PARAM_KEYS.map((key) => {
           const limit = STUDIO_VRM_HAIR_SWAY_LIMITS[key];
           return (
@@ -227,6 +227,7 @@ export function StudioVrmGenerateHairSwayControls({
             : activeGroup
               ? `${scopeLabel} 배율은 전체 배율 위에 한 번 더 곱해집니다.${showStrandChips ? " 가닥 번호를 고르면 그 가닥만 다듬을 수 있어요." : ""}`
               : "전체 배율은 모든 헤어 가닥에 곱해집니다. 묶음을 고르면 그 묶음만 더 다듬을 수 있어요."}
+          {" "}충돌 반경은 가만히 있을 때 이미 머리·몸에 닿아 있는 가닥에는 그 거리까지만 커져, 머리카락이 밀려나지 않습니다.
           {" "}생성한 VRM 은 포저 물리에서 바로 흔들립니다.
         </p>
         <button

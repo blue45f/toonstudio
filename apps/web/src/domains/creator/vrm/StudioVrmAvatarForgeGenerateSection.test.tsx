@@ -148,6 +148,22 @@ describe("StudioVrmAvatarForgeGenerateSection hair sway", () => {
     expect(screen.getByRole("button", { name: "앞머리" })).toBeTruthy();
   });
 
+  it("widens the collision radius and keeps it when a sway preset is picked", () => {
+    const { changes } = renderSection({ state: createAvatarForgeState("hime-noble") });
+    fireEvent.click(screen.getByRole("button", { name: /헤어 흔들림/u }));
+    fireEvent.change(screen.getByRole("slider", { name: "전체 충돌 반경" }), { target: { value: "1.5" } });
+    expect(authoringOf(changes.at(-1))?.hairSway?.global).toEqual({ hitRadius: 1.5 });
+    // 프리셋 판정은 움직임만 보므로 요약에 충돌 반경을 따로 적는다.
+    expect(screen.getByRole("button", { name: /헤어 흔들림/u }).textContent).toContain("충돌 반경 1.50×");
+
+    const presets = screen.getByRole("group", { name: "흔들림 프리셋" });
+    fireEvent.click(within(presets).getByRole("button", { name: /찰랑찰랑/u }));
+    const bouncy = STUDIO_VRM_HAIR_SWAY_PRESETS.find((preset) => preset.id === "bouncy");
+    expect(authoringOf(changes.at(-1))?.hairSway?.global).toEqual({ ...bouncy?.params, hitRadius: 1.5 });
+    expect(within(presets).getByRole("button", { name: /찰랑찰랑/u }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: /헤어 흔들림/u }).textContent).toContain("찰랑찰랑 · 충돌 반경 1.50×");
+  });
+
   it("tunes a single strand from the per-strand chips of a group", () => {
     const { changes } = renderSection({ state: createAvatarForgeState("hime-noble") });
     fireEvent.click(screen.getByRole("button", { name: /헤어 흔들림/u }));

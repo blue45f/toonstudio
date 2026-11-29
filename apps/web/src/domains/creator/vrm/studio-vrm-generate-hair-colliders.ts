@@ -1,5 +1,5 @@
 /**
- * 생성 VRM 헤어 스프링의 콜라이더 — 몸통·두개골·아래팔·손 캡슐과 그룹, 그리고 그 반경을 정지
+ * 생성 VRM 헤어 스프링의 콜라이더 — 몸통·두개골·목·위팔·아래팔·손 캡슐과 그룹, 그리고 그 반경을 정지
  * 헤어 안쪽에 맞추는 계산. 노드 번호는 레시피가 정하므로 `boneNode` 로 받는다.
  */
 import type {
@@ -9,6 +9,7 @@ import type {
 import type { StudioVrmHairRig } from "./studio-vrm-hair-rig";
 import { meshClamp } from "./studio-vrm-humanoid-mesh-geometry";
 import {
+  STUDIO_VRM_RIG_NEUTRAL,
   STUDIO_VRM_RIG_NEUTRAL_HEIGHT,
   type StudioVrmRig,
   type StudioVrmRigBone,
@@ -138,36 +139,65 @@ function skullColliderFit(
 }
 
 /**
- * 아래팔·손 캡슐. VRoid Studio 가 헤어에 거는 팔 콜라이더 가운데 체형 슬라이더를 그대로 따라가는
- * 것만 둔다. 끝점은 본 기준이고 이 본들에는 회전·스케일이 없어 미터 값을 그대로 쓴다.
+ * 몸 캡슐 — VRoid Studio 가 헤어에 거는 목·위팔·아래팔·손 콜라이더. 척추·윗가슴은 몸통 캡슐이
+ * 맡는다(리그에 chest·upperChest·neck 본이 없다). 끝점은 본 기준이고 이 본들에는 회전·스케일이
+ * 없어 미터 값을 그대로 쓴다. 반경은 그 부위 살갗의 내접 반경 아래다.
  *
+ * - 목: `spine` 에서 어깨선(위팔 관절 높이) → `head` 관절. 반경 0.0285B·min(1, 어깨 너비) —
+ *   목 단면의 가로 반경이 어깨 너비를 따라 좁아지므로 좁은 어깨에서 함께 줄인다. 목 본이 없어
+ *   `spine` 에 달고, 포저 체형 슬라이더에서는 어댑터가 두 끝을 어깨선과 머리 관절에 맞춰 옮긴다.
+ * - 위팔: 어깨 → 팔꿈치, 반경 0.0245B(팔꿈치 링 내접 반경 0.0247B 아래).
  * - 아래팔: 팔꿈치 → 손목 앞 `radius`. 꼬리를 손목에 두면 끝 반구가 손목에서 반두께 0.0145B
  *   뿐인 손바닥 밖으로 나온다. 반경 0.018B 는 그 지점 팔 단면의 내접 반경(약 0.0186B) 아래다.
  * - 손: 손목 → 중지 뿌리 앞 `radius`, 손바닥 중심선(z 0). 반경 0.0088B·손 크기는 손바닥
  *   반두께(77% 지점 약 0.0093B·손 크기) 아래다. 손 크기는 노드 스케일이 아니라 관절 간격에
  *   굽혀 있으므로 여기서 직접 곱한다.
  *
- * 위팔과 목은 아직 두지 않는다. 생성 리그에는 어깨·목 본이 없어서, 포저의 체형 슬라이더가
- * 어깨 너비로 위팔 관절을 위아래로도 옮기고 목 길이로 머리만 옮긴다. 그때 내보낼 때 맞춘 반경이
- * 정지 헤어를 크게 밀어낸다(머리 비율 2 에서 옆머리 최대 18cm). 런타임에 다시 맞추는 장치가
- * 생길 때까지 남은 격차로 둔다.
+ * VRoid 처럼 구를 줄지어 두지 않는다. 오프셋이 있는 구는 체형 슬라이더가 관절을 옮겨도 따라가지
+ * 않는다(위팔 중간 구가 키 1.6 에서 팔 위 0.5 → 0.31 지점으로 밀린다).
  */
-const LIMB_CAPSULES = [
-  { name: "LeftLowerArm", bone: "leftLowerArm", reach: "leftHand", unitRadius: 0.018, handSized: false },
-  { name: "RightLowerArm", bone: "rightLowerArm", reach: "rightHand", unitRadius: 0.018, handSized: false },
-  { name: "LeftHand", bone: "leftHand", reach: "leftMiddleProximal", unitRadius: 0.0088, handSized: true },
-  { name: "RightHand", bone: "rightHand", reach: "rightMiddleProximal", unitRadius: 0.0088, handSized: true },
-] as const satisfies readonly {
+type BodyCapsule = {
   readonly name: string;
   readonly bone: StudioVrmRigBone;
-  readonly reach: StudioVrmRigBone;
-  readonly unitRadius: number;
-  readonly handSized: boolean;
-}[];
+  readonly offset: readonly [number, number, number];
+  readonly tail: readonly [number, number, number];
+  readonly nominal: number;
+};
 
-type FittedLimbCapsule = {
+function bodyCapsules(rig: StudioVrmRig, unit: number): readonly BodyCapsule[] {
+  const local = rig.localTranslation;
+  const shoulderWidth =
+    Math.abs(local.leftUpperArm[0]) / (STUDIO_VRM_RIG_NEUTRAL.shoulderHalf * rig.heightScale);
+  const shoulderLine = local.leftUpperArm[1];
+  /** 다음 관절 쪽으로 `inset` 만큼 덜 뻗은 X 축 꼬리. 반구가 다음 관절을 넘지 않게 한다. */
+  const along = (reach: StudioVrmRigBone, inset: number): [number, number, number] => {
+    const x = local[reach][0];
+    return [Math.sign(x) * Math.max(0, Math.abs(x) - inset), 0, 0];
+  };
+  const lowerArm = 0.018 * unit;
+  const hand = 0.0088 * unit * rig.handScale;
+  return [
+    {
+      name: "Neck",
+      bone: "spine",
+      offset: [0, shoulderLine, 0],
+      tail: [0, Math.max(shoulderLine, local.head[1]), 0],
+      nominal: 0.0285 * unit * Math.min(1, shoulderWidth),
+    },
+    { name: "LeftUpperArm", bone: "leftUpperArm", offset: [0, 0, 0], tail: along("leftLowerArm", 0), nominal: 0.0245 * unit },
+    { name: "RightUpperArm", bone: "rightUpperArm", offset: [0, 0, 0], tail: along("rightLowerArm", 0), nominal: 0.0245 * unit },
+    { name: "LeftLowerArm", bone: "leftLowerArm", offset: [0, 0, 0], tail: along("leftHand", lowerArm), nominal: lowerArm },
+    { name: "RightLowerArm", bone: "rightLowerArm", offset: [0, 0, 0], tail: along("rightHand", lowerArm), nominal: lowerArm },
+    { name: "LeftHand", bone: "leftHand", offset: [0, 0, 0], tail: along("leftMiddleProximal", hand), nominal: hand },
+    { name: "RightHand", bone: "rightHand", offset: [0, 0, 0], tail: along("rightMiddleProximal", hand), nominal: hand },
+  ];
+}
+
+type FittedBodyCapsule = {
   readonly name: string;
+  readonly bone: StudioVrmRigBone;
   readonly node: number;
+  readonly offset: readonly [number, number, number];
   readonly tail: readonly [number, number, number];
   readonly radius: number;
   /** 하한까지 줄여도 정지 상태에서 이 캡슐에 닿는 체인. 그 스프링에서만 이 그룹을 뺀다. */
@@ -175,40 +205,39 @@ type FittedLimbCapsule = {
 };
 
 /**
- * 팔·손 캡슐을 정지 헤어 안쪽에 맞추거나, 맞출 수 없는 가닥에서 뺀다.
+ * 몸 캡슐을 정지 헤어 안쪽에 맞추거나, 맞출 수 없는 가닥에서 뺀다.
  *
- * 몸통·두개골처럼 반경을 하한(공칭의 0.5배)까지 줄여 정지 헤어를 밀지 않게 한다. 다만 팔은
+ * 몸통·두개골처럼 반경을 하한(공칭의 0.5배)까지 줄여 정지 헤어를 밀지 않게 한다. 다만 목·팔은
  * 머리카락 전체를 받치는 면이 아니라 지나가며 부딪히는 곳이라, 하한에서도 닿는 가닥 하나 때문에
  * 모든 가닥의 보호를 줄이거나 그 가닥을 첫 프레임부터 밀어내지 않는다. 그런 가닥은 그 그룹에서만
- * 빼고, 남은 가닥으로 반경을 맞춘다.
+ * 빼고, 남은 가닥으로 반경을 맞춘다. 머리가 큰 체형에서 같은 쪽 위팔에 얹혀 쉬는 옆머리가 그렇다.
  */
-function fitLimbCapsules(
+function fitBodyCapsules(
   hairRig: StudioVrmHairRig,
   rig: StudioVrmRig,
   unit: number,
   boneNode: (bone: StudioVrmRigBone) => number,
-): readonly FittedLimbCapsule[] {
-  return LIMB_CAPSULES.map((capsule) => {
-    const nominal = capsule.unitRadius * unit * (capsule.handSized ? rig.handScale : 1);
-    const reach = rig.localTranslation[capsule.reach][0];
-    const tail: [number, number, number] = [
-      Math.sign(reach) * Math.max(0, Math.abs(reach) - nominal),
-      0,
-      0,
-    ];
+): readonly FittedBodyCapsule[] {
+  return bodyCapsules(rig, unit).map((capsule) => {
     const origin = rig.worldRest[capsule.bone];
     const clearance = (chains: StudioVrmHairRig["chains"], radius: number): number =>
-      hairJointClearance(chains, origin, (point) => segmentDistance(point, [0, 0, 0], tail) - radius);
-    const floor = nominal * COLLIDER_MIN_FIT;
+      hairJointClearance(
+        chains,
+        origin,
+        (point) => segmentDistance(point, capsule.offset, capsule.tail) - radius,
+      );
+    const floor = capsule.nominal * COLLIDER_MIN_FIT;
     const kept = hairRig.chains.filter((chain) => clearance([chain], floor) >= 0);
     const excludedChains = new Set(
       hairRig.chains.filter((chain) => !kept.includes(chain)).map((chain) => chain.id),
     );
     return {
       name: capsule.name,
+      bone: capsule.bone,
       node: boneNode(capsule.bone),
-      tail,
-      radius: fitRadiusInsideHair(nominal, (radius) => clearance(kept, radius)),
+      offset: capsule.offset,
+      tail: capsule.tail,
+      radius: fitRadiusInsideHair(capsule.nominal, (radius) => clearance(kept, radius)),
       excludedChains,
     };
   });
@@ -219,6 +248,11 @@ export type StudioVrmGeneratedHairColliders = {
   readonly colliderGroups: readonly StudioVrmExportColliderGroup[];
   /** 체인 하나가 받는 그룹 번호. [0] 몸통·[1] 두개골이 늘 앞에 온다. */
   readonly groupsForChain: (chainId: string) => number[];
+  /**
+   * 월드 rest 위치 하나에서 그 체인이 받는 콜라이더 표면까지의 거리(굵기 없이). three-vrm 은 마디의
+   * hitRadius 를 이 거리에서 뺀다 — 그래서 정지 자세에서 밀려나지 않을 가장 큰 굵기이기도 하다.
+   */
+  readonly restSurfaceGap: (chainId: string, point: readonly [number, number, number]) => number;
 };
 
 /** 헤어 리그에 맞춘 콜라이더와 그룹. 헤어가 없으면 부를 일이 없다. */
@@ -282,11 +316,62 @@ export function buildStudioVrmGeneratedHairColliders(
   const verticalHalf = Math.max(0, fit * skull.radiusY - verticalRadius);
   const lateralRadius = fit * Math.min(skull.radiusY, skull.radiusZ);
   const lateralHalf = Math.max(0, fit * skull.radiusX - lateralRadius);
-  // 팔·손은 몸통·두개골 **뒤에** 붙인다. three-vrm 의 `manager.colliders` 가 삽입 순서를
+  // 목·팔·손은 몸통·두개골 **뒤에** 붙인다. three-vrm 의 `manager.colliders` 가 삽입 순서를
   // 따르므로, [0] 몸통·[1] 두개골이라는 기존 순서가 그대로 남는다.
-  const limbs = fitLimbCapsules(hairRig, rig, unit, boneNode);
+  const limbs = fitBodyCapsules(hairRig, rig, unit, boneNode);
   const firstLimbCollider = 3;
   const firstLimbGroup = 2;
+  const groupsForChain = (chainId: string): number[] => [
+    0,
+    1,
+    ...limbs.flatMap((limb, index) => (limb.excludedChains.has(chainId) ? [] : [firstLimbGroup + index])),
+  ];
+  // 그룹 번호 → 그 그룹 캡슐들의 월드 기준(본 rest 위치)과 끝점·반경. 두개골은 헤어 피벗(머리 관절,
+  // 월드 스케일 1) 기준이다.
+  const restCapsules: readonly (readonly {
+    readonly origin: readonly [number, number, number];
+    readonly offset: readonly [number, number, number];
+    readonly tail: readonly [number, number, number];
+    readonly radius: number;
+  }[])[] = [
+    [{ origin: spine, offset: [0, bottomY - spine[1], 0], tail: [0, topY - spine[1], 0], radius: torsoRadius }],
+    [
+      {
+        origin: headJoint,
+        offset: [skull.center[0], skull.center[1] - verticalHalf, skull.center[2]],
+        tail: [skull.center[0], skull.center[1] + verticalHalf, skull.center[2]],
+        radius: verticalRadius,
+      },
+      {
+        origin: headJoint,
+        offset: [skull.center[0] - lateralHalf, skull.center[1], skull.center[2]],
+        tail: [skull.center[0] + lateralHalf, skull.center[1], skull.center[2]],
+        radius: lateralRadius,
+      },
+    ],
+    ...limbs.map((limb) => [
+      {
+        origin: rig.worldRest[limb.bone],
+        offset: limb.offset,
+        tail: limb.tail,
+        radius: limb.radius,
+      },
+    ]),
+  ];
+  const restSurfaceGap = (chainId: string, point: readonly [number, number, number]): number => {
+    let nearest = Number.POSITIVE_INFINITY;
+    for (const group of groupsForChain(chainId)) {
+      for (const capsule of restCapsules[group] ?? []) {
+        const local: [number, number, number] = [
+          point[0] - capsule.origin[0],
+          point[1] - capsule.origin[1],
+          point[2] - capsule.origin[2],
+        ];
+        nearest = Math.min(nearest, segmentDistance(local, capsule.offset, capsule.tail) - capsule.radius);
+      }
+    }
+    return nearest;
+  };
 
   return {
     colliders: [
@@ -314,7 +399,7 @@ export function buildStudioVrmGeneratedHairColliders(
       ...limbs.map((limb): StudioVrmExportCapsuleCollider => ({
         node: limb.node,
         shape: "capsule",
-        offset: [0, 0, 0],
+        offset: limb.offset,
         radius: limb.radius,
         tail: limb.tail,
       })),
@@ -324,12 +409,7 @@ export function buildStudioVrmGeneratedHairColliders(
       { name: "Skull", colliders: [1, 2] },
       ...limbs.map((limb, index) => ({ name: limb.name, colliders: [firstLimbCollider + index] })),
     ],
-    groupsForChain: (chainId) => [
-      0,
-      1,
-      ...limbs.flatMap((limb, index) =>
-        limb.excludedChains.has(chainId) ? [] : [firstLimbGroup + index],
-      ),
-    ],
+    groupsForChain,
+    restSurfaceGap,
   };
 }
