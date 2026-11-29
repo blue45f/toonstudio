@@ -115,7 +115,7 @@ describe("필터 갤러리 · 붓 터치 슬라이더 무효 칸 회귀", () => 
     expect(identical).toEqual([]);
   });
 
-  it("소수 슬라이더 값(저장 문서)은 반올림 없이 이웃한 두 정수 칸 사이의 결과를 낸다", () => {
+  it("커널에 직접 넘긴 소수 슬라이더 값은 반올림 없이 이웃한 두 정수 칸 사이의 결과를 낸다(저장 문서는 정규화가 칸에 맞춘다)", () => {
     // 칸 사이 값이 양쪽 정수 칸 어느 쪽과도 같지 않아야 반올림으로 묶이지 않은 연속 매핑이다.
     const fixture = photoFixture();
     const cases = [
@@ -132,5 +132,18 @@ describe("필터 갤러리 · 붓 터치 슬라이더 무효 칸 회귀", () => 
       for (const end of [low, high]) if (rgbEqual(middle, run(effect, fixture, { [key]: end }))) rounded.push(`${id} ${key} ${(low + high) / 2}=${end}`);
     }
     expect(rounded).toEqual([]);
+  });
+
+  it("소수 반지름 칸은 번짐·결을 두 번 구하는 만큼 작업량(costFor)을 크게 선언하고, 정수 반지름 칸(기본값 포함)은 cost 그대로다", () => {
+    const byId = (id: string) => STUDIO_FILTER_GALLERY_BRUSH_STROKES_EFFECTS.find((effect) => effect.id === id)!;
+    const angled = byId("brush-strokes.angled-strokes"), sprayed = byId("brush-strokes.sprayed-strokes");
+    // 각진 획: 번짐 (L + 1)/4, 결 (L + 1)/2.
+    expect(angled.costFor!({ strokeLength: 15 })).toBe(angled.cost);
+    expect(angled.costFor!({ strokeLength: 17 })).toBeCloseTo(angled.cost * 1.55, 9);
+    expect(angled.costFor!({ strokeLength: 16 })).toBeCloseTo(angled.cost * 1.85, 9);
+    // 뿌린 획: 번짐 L/3, 결 max(1, 7L/12).
+    expect(sprayed.costFor!({ strokeLength: 12 })).toBe(sprayed.cost);
+    expect(sprayed.costFor!({ strokeLength: 9 })).toBeCloseTo(sprayed.cost * 1.25, 9);
+    expect(sprayed.costFor!({ strokeLength: 10 })).toBeCloseTo(sprayed.cost * 1.7, 9);
   });
 });

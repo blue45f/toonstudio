@@ -41,7 +41,8 @@ export const STUDIO_FILTER_GALLERY_MEASURED_COST_MODELS: Readonly<Record<string,
   "color.km7-pigment-harmonizer": { selects: { harmonyMode: { "complementary-shadow": 2.18, "split-warm-cool": 2.15 } } },
   "artistic.cubism": { sliders: { tileSize: [[2, 2.03], [10, 1], [100, 1]] } },
   "blur.symmetric-nearest-neighbor": { sliders: { radius: [[1, 1], [3, 1], [6, 3.42]] } },
-  "pixelate.fragment": { sliders: { count: [[2, 1], [4, 1], [16, 2.49]], distance: [[1, 1], [4, 1], [100, 1.12]] } },
+  // 조각: 사본이 많고 멀리 밀수록 캐시를 벗어나는 탭이 늘어 둘을 함께 키우면 곱보다 무겁다(사본 16·거리 100 실측 약 3.1~4배).
+  "pixelate.fragment": { sliders: { count: [[2, 1], [4, 1], [16, 2.49]], distance: [[1, 1], [4, 1], [100, 1.12]] }, interaction: 1.4 },
   "render.fractal": {
     sliders: {
       zoom: [[0.5, 1], [1, 1], [100, 1.82]],
@@ -56,6 +57,15 @@ export const STUDIO_FILTER_GALLERY_MEASURED_COST_MODELS: Readonly<Record<string,
     interaction: 1.82,
   },
   "edge.image-gradient": { selects: { output: { direction: 3.84, both: 3.68 } } },
+  // 반짝임: 기준을 내리면 광원 상한이 늘고(50% 에서 약 6.2배) 빛살 수만큼 그린다. 256²·512² 실측 최악(기준 50 약 2.0배, 빛살 16 약
+  // 2.2배, 둘 다 약 4.0배, 빛살 4px 약 1.15배)에 맞춘다.
+  "light.sparkle": {
+    sliders: {
+      threshold: [[50, 2], [60, 1.6], [80, 1.3], [92, 1], [100, 1]],
+      spikePoints: [[2, 1], [4, 1], [8, 1.2], [16, 2.2]],
+      spikeLength: [[1, 1.15], [4, 1.15], [8, 1], [100, 1]],
+    },
+  },
   "render.sinus": {
     sliders: { xScale: [[0.1, 1], [15, 1], [100, 1.14]], yScale: [[0.1, 1], [15, 1], [100, 1.06]], complexity: [[0, 1], [1, 1], [15, 1.21]] },
     selects: { blend: { multiply: 1.19, screen: 1.29, overlay: 1.43, "soft-light": 1.41 } },
@@ -64,8 +74,6 @@ export const STUDIO_FILTER_GALLERY_MEASURED_COST_MODELS: Readonly<Record<string,
     sliders: { cellSize: [[4, 1.62], [32, 1], [200, 1]], borderWidth: [[0, 1], [10, 1.19]] },
     selects: { colorMode: { distance: 1.11 }, metric: { manhattan: 1.07, chebyshev: 1.12 }, blend: { overlay: 1.1, "soft-light": 1.06 } },
   },
-  "brush-strokes.angled-strokes": { sliders: { strokeLength: [[3, 1.03], [15, 1], [50, 1.52]] } },
-  "brush-strokes.sprayed-strokes": { sliders: { strokeLength: [[0, 1], [12, 1], [20, 1.31]] } },
   "sketch.water-paper": { sliders: { fiberLength: [[3, 1], [15, 1], [50, 2.14]] } },
   "distort.dents": { sliders: { scale: [[1, 1.04], [25, 1], [200, 1.06]], roughness: [[0, 1.03], [10, 1], [100, 1.83]] } },
 };

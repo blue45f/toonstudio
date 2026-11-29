@@ -139,6 +139,68 @@ describe("반짝임 · 밝기 기준 슬라이더", () => {
   it("기본 매개변수(빛살 20px)로 셀 채색 그림을 훑어도 같은 그림을 내는 이웃 칸이 없다", () => {
     expect(identicalNeighbours(sparkle, "threshold", celShaded(320, 240))).toEqual([]);
   });
+
+  /**
+   * 어두운 하늘(잡음 20~100)의 왼쪽 절반에만 밝은 별(150~255) 600개. 기준 92% 의 분위수는 하늘 잡음 안이라 남는 칸이 상한(512)보다
+   * 훨씬 많다. 별이 하늘 어디보다 밝으므로 가장 밝은 512칸은 모두 별이다.
+   */
+  function starrySky(): StudioFilterGalleryImage {
+    const width = 512, height = 384, data = new Uint8ClampedArray(width * height * 4);
+    const unit = (x: number, y: number, seed: number) => {
+      let h = (x * 374761393 + y * 668265263 + seed * 2147483647) | 0;
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const sky = 20 + 80 * unit(x, y, 5);
+        data.set([sky * 0.85, sky * 0.9, sky * 1.2, 255], (y * width + x) * 4);
+      }
+    }
+    // 왼쪽 절반(25×38칸)의 10px 칸마다 많아야 별 하나(600개), 별은 한 픽셀.
+    let stars = 0;
+    for (let cell = 0; stars < 600 && cell < 25 * 38; cell += 1) {
+      const cx = cell % 25, cy = Math.floor(cell / 25);
+      if (unit(cx, cy, 9) < 0.35) continue;
+      const x = cx * 10 + 1 + Math.floor(8 * unit(cx, cy, 10)), y = cy * 10 + 1 + Math.floor(8 * unit(cx, cy, 11));
+      const level = 150 + 105 * unit(cx, cy, 12);
+      data.set([level, level, level * 0.95, 255], (y * width + x) * 4);
+      stars += 1;
+    }
+    return { width, height, data };
+  }
+
+  it("광원이 상한보다 많으면 가장 밝은 곳부터 반짝인다(기본값의 어두운 하늘에서 별이 없는 오른쪽에는 빛이 더해지지 않는다)", () => {
+    const sky = starrySky(), out = render(sparkle, sky, defaultsOf(sparkle));
+    let changedLeft = 0, changedRight = 0;
+    for (let y = 0; y < sky.height; y += 1) {
+      for (let x = 0; x < sky.width; x += 1) {
+        const offset = (y * sky.width + x) * 4;
+        if (out[offset] === sky.data[offset] && out[offset + 1] === sky.data[offset + 1] && out[offset + 2] === sky.data[offset + 2]) continue;
+        if (x < 256 + 40) changedLeft += 1; else changedRight += 1;
+      }
+    }
+    expect(changedLeft).toBeGreaterThan(10_000);
+    expect(changedRight).toBe(0);
+  });
+
+  it("광원이 상한보다 많은 동안 기준을 한 칸 옮기면 광원 몇 개만 더해지거나 빠진다(반짝인 픽셀 대부분이 그대로다)", () => {
+    // 빛살 4px → 2px 칸 3,072개. 예전 고르게 솎기는 칸마다 광원 대부분이 다른 자리로 옮겨 가 반짝인 픽셀의 60% 넘게 바뀌었다.
+    const image = noisyGradient(128, 96), base = { ...defaultsOf(sparkle), spikeLength: 4 };
+    const outputs = [70, 70.5, 80, 80.5, 92, 92.5].map((threshold) => render(sparkle, image, { ...base, threshold }));
+    for (let pair = 0; pair < outputs.length; pair += 2) {
+      const lower = outputs[pair]!, upper = outputs[pair + 1]!;
+      let sparkled = 0, moved = 0;
+      for (let offset = 0; offset < lower.length; offset += 4) {
+        const lit = lower[offset] !== image.data[offset] || upper[offset] !== image.data[offset];
+        if (!lit) continue;
+        sparkled += 1;
+        if (lower[offset] !== upper[offset] || lower[offset + 1] !== upper[offset + 1] || lower[offset + 2] !== upper[offset + 2]) moved += 1;
+      }
+      expect(moved, `${pair}`).toBeGreaterThan(0);
+      expect(moved / sparkled, `${pair}`).toBeLessThan(0.25);
+    }
+  });
 });
 
 describe("긴 그림자 · 길이 슬라이더", () => {
