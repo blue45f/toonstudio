@@ -259,8 +259,10 @@ function shiftNode(node: Json, by: StudioVrm0Vec3): void {
 
 /**
  * VRM 0.x 는 chest·neck 을 필수 휴머노이드 본으로 둔다(1.0 은 선택이다). 생성 리그처럼 척추에서 위팔·머리로 바로
- * 이어지면, 척추와 어깨선 사이 가운데에 chest, 어깨선 높이에 neck 노드를 끼운다. 새 노드는 회전·크기가 없어서 옮긴
- * 자식의 이동량에서 그만큼 빼면 월드 자세와 스킨 결과가 그대로다. 새 노드에는 스킨 가중치를 싣지 않는다.
+ * 이어지면, 척추와 어깨선 사이 가운데에 chest, 어깨선에서 머리 쪽으로 1/3 올라간 목 밑동에 neck 노드를 끼운다(VRoid
+ * 모델의 neck 자리와 같은 비율이다 — 어깨선에 두면 neck 을 돌릴 때 머리가 더 크게 돌아 목이 1.32배까지, 1/3 에서는
+ * 1.27배까지 늘어난다). 새 노드는 회전·크기가 없어서 옮긴 자식의 이동량에서 그만큼 빼면 월드 자세와 스킨 결과가
+ * 그대로다. 몸통 가중치는 {@link skinStudioVrm0Chest} 가 나눈다.
  *
  * @param bones 1.0 휴머노이드 본 이름 → 노드 인덱스
  * @returns 더한 휴머노이드 본 이름 → 새 노드 인덱스. 끼울 수 없는 구조면 비어 있다.
@@ -284,16 +286,42 @@ export function insertStudioVrm0ChestAndNeck(json: Json, bones: Readonly<Record<
   if (!(shoulderY > 0) || !(headY > shoulderY)) return added;
   const names = new Set(nodes.map((node) => node.name));
   const fresh = (name: string) => (names.has(name) ? `${name}_vrm0` : name);
+  const rise = (headY - shoulderY) / 3;
   const chest: StudioVrm0Vec3 = [0, shoulderY / 2, 0];
-  const neck: StudioVrm0Vec3 = [0, shoulderY / 2, 0];
+  const neck: StudioVrm0Vec3 = [0, shoulderY / 2 + rise, 0];
   for (const index of armRoots) shiftNode(nodes[index]!, chest);
-  shiftNode(nodes[head]!, [0, shoulderY, 0]);
+  shiftNode(nodes[head]!, [0, shoulderY + rise, 0]);
   added.chest = nodes.length;
   added.neck = nodes.length + 1;
   spineNode.children = [...children.filter((index) => index !== head && !armRoots.includes(index)), added.chest];
   nodes.push({ name: fresh("chest"), translation: [...chest], children: [...armRoots, added.neck] });
   nodes.push({ name: fresh("neck"), translation: [...neck], children: [head] });
   return added;
+}
+
+export type StudioVrm0Reattach = (node: number, offset: StudioVrm0Vec3) => { readonly node: number; readonly offset: StudioVrm0Vec3 };
+
+/**
+ * 척추에 붙은 콜라이더 구를 끼운 chest·neck 으로 옮겨 다는 규칙. 몸통 피부가 chest 를, 목·머리가 neck 을 따르므로
+ * 피벗보다 위(spine→chest, chest→neck 축 방향)의 구는 그 노드에 단다. 끼운 노드는 회전·크기가 없어서 오프셋에서 피벗
+ * 이동만 빼면 정지 월드 위치가 그대로다.
+ */
+export function studioVrm0ChestNeckReattach(json: Json, spine: number | undefined, added: Readonly<Record<string, number>>): StudioVrm0Reattach {
+  const nodes = asArray(json.nodes);
+  const { chest, neck } = added;
+  if (spine === undefined || chest === undefined) return (node, offset) => ({ node, offset });
+  const c = nodeTranslation(nodes[chest]);
+  const n = neck === undefined ? null : nodeTranslation(nodes[neck]);
+  const cn: StudioVrm0Vec3 = n ? [c[0] + n[0], c[1] + n[1], c[2] + n[2]] : c;
+  const above = (offset: StudioVrm0Vec3, base: StudioVrm0Vec3, up: StudioVrm0Vec3) =>
+    (offset[0] - base[0]) * up[0] + (offset[1] - base[1]) * up[1] + (offset[2] - base[2]) * up[2] >= 0;
+  const minus = (offset: StudioVrm0Vec3, base: StudioVrm0Vec3): StudioVrm0Vec3 => [offset[0] - base[0], offset[1] - base[1], offset[2] - base[2]];
+  return (node, offset) => {
+    if (node !== spine) return { node, offset };
+    if (neck !== undefined && n && above(offset, cn, n)) return { node: neck, offset: minus(offset, cn) };
+    if (above(offset, c, c)) return { node: chest, offset: minus(offset, c) };
+    return { node, offset };
+  };
 }
 
 type Mat4 = number[];
@@ -348,4 +376,156 @@ export function studioVrm0TransformPoint(matrix: Mat4, point: StudioVrm0Vec3): S
     matrix[1]! * x + matrix[5]! * y + matrix[9]! * z + matrix[13]!,
     matrix[2]! * x + matrix[6]! * y + matrix[10]! * z + matrix[14]!,
   ];
+}
+
+function smoothstep(edge0: number, edge1: number, value: number): number {
+  const t = Math.min(1, Math.max(0, (value - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * skin 의 역바인드 행렬 accessor 끝에 행렬 하나를 더한다. BIN 끝에 늘린 행렬 묶음을 새로 쓰고, 그 accessor·bufferView
+ * 를 이 skin 혼자 쓰면 자리만 옮긴다(옛 바이트는 아무도 가리키지 않는 빈 칸으로 남는다). 함께 쓰면 새로 만든다.
+ */
+function appendInverseBindMatrix(json: Json, binary: Uint8Array, skin: Json, matrix: Mat4): Uint8Array<ArrayBuffer> {
+  const index = skin.inverseBindMatrices as number;
+  const source = accessorView(json, binary, index);
+  const values = new Float32Array((source.count + 1) * 16);
+  for (let element = 0; element < source.count; element += 1) {
+    for (let k = 0; k < 16; k += 1) values[element * 16 + k] = readComponent(source, element, k);
+  }
+  values.set(matrix, source.count * 16);
+  const start = Math.ceil(binary.byteLength / 4) * 4;
+  const out = new Uint8Array(start + values.byteLength);
+  out.set(binary);
+  out.set(new Uint8Array(values.buffer), start);
+  const accessors = asArray(json.accessors);
+  const bufferViews = asArray(json.bufferViews);
+  const accessor = accessors[index]!;
+  const viewIndex = accessor.bufferView as number;
+  const view = { buffer: 0, byteOffset: start, byteLength: values.byteLength };
+  const alone =
+    asArray(json.skins).filter((other) => other.inverseBindMatrices === index).length === 1 &&
+    accessors.filter((other) => other.bufferView === viewIndex).length === 1 &&
+    !asArray(json.images).some((image) => image.bufferView === viewIndex);
+  if (alone) {
+    bufferViews[viewIndex] = view;
+    delete accessor.byteOffset;
+    accessor.count = source.count + 1;
+  } else {
+    bufferViews.push(view);
+    skin.inverseBindMatrices =
+      accessors.push({ bufferView: bufferViews.length - 1, componentType: FLOAT, count: source.count + 1, type: "MAT4" }) - 1;
+  }
+  const buffer = asArray(json.buffers)[0];
+  if (buffer) buffer.byteLength = out.byteLength;
+  return out;
+}
+
+type ChestSkin = {
+  readonly spineSlot: number;
+  readonly chestSlot: number;
+  /** 메시 정점 → 정지 월드(spine 조인트의 월드·역바인드 곱). */
+  readonly bind: Mat4;
+};
+
+/**
+ * {@link insertStudioVrm0ChestAndNeck} 가 끼운 chest 를 스킨 조인트로 더하고, 정점의 spine 가중치를 높이에 따라 chest 와
+ * 나눈다. 생성 메시는 허리 위부터 목 밑동까지를 spine 100% 로 칠해서, chest 가 맨 피벗이면 0.x 앱이 chest 를 돌릴 때
+ * 팔·머리만 돌고 몸통 피부는 남아 어깨가 찢어진다.
+ *
+ * chest 의 역바인드 행렬은 T(−c)·IBM_spine 이다(c = spine 기준 chest 이동). 정지 자세에서 chest 의 스킨 행렬이 spine 의
+ * 것과 같아서 가중치를 옮겨도 정지 결과는 그대로다. 나누는 몫은 spine→chest 축을 따라 spine 조인트(0)에서 어깨선(1)
+ * 까지 smoothstep 으로 오른다 — chest 피벗에서 반반이다. 띠를 피벗 ±1/4 로 좁히면 chest 를 15° 굽힐 때 몸통 모서리가
+ * 1.24배(옆 1.30배)까지 늘었고, 이 너비에서는 1.16배(옆 1.19배)로 spine 을 같은 각도로 굽힐 때(1.15·1.17배)와 같다.
+ * 목 띠의 spine 몫도 chest 로 간다 — neck 은 맨 피벗이라, neck 을 돌리면 목 띠가 이미 칠해진 head 몫만큼 부드럽게 휜다.
+ *
+ * 빈 가중치 칸이 없는 정점은 큰 쪽에 몰아 준다. 생성 메시는 정점마다 영향 본이 셋 이하라 늘 칸이 남는다.
+ *
+ * @returns chest 역바인드 행렬을 덧붙인 BIN
+ */
+export function skinStudioVrm0Chest(json: Json, binary: Uint8Array, spine: number, chest: number): Uint8Array<ArrayBuffer> {
+  let out: Uint8Array<ArrayBuffer> = Uint8Array.from(binary);
+  const world = studioVrm0RestWorldMatrices(json);
+  const spineWorld = world[spine];
+  const chestWorld = world[chest];
+  if (!spineWorld || !chestWorld) return out;
+  const pivot: StudioVrm0Vec3 = [chestWorld[12]!, chestWorld[13]!, chestWorld[14]!];
+  const axis = [0, 1, 2].map((k) => pivot[k]! - spineWorld[12 + k]!);
+  const reach = Math.hypot(axis[0]!, axis[1]!, axis[2]!);
+  if (!(reach > 0)) return out;
+  const [cx, cy, cz] = nodeTranslation(asArray(json.nodes)[chest]);
+  const plans: (ChestSkin | null)[] = asArray(json.skins).map((skin) => {
+    const joints = asNumbers(skin.joints);
+    const spineSlot = joints ? joints.indexOf(spine) : -1;
+    if (!joints || spineSlot < 0 || joints.includes(chest) || typeof skin.inverseBindMatrices !== "number") return null;
+    const ibm = accessorView(json, out, skin.inverseBindMatrices);
+    if (ibm.componentType !== FLOAT || ibm.components !== 16 || ibm.count !== joints.length) {
+      throw studioVrmExportError("skin-invalid", { accessor: skin.inverseBindMatrices });
+    }
+    const spineIbm = Array.from({ length: 16 }, (_, k) => readComponent(ibm, spineSlot, k));
+    const lift = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -cx, -cy, -cz, 1];
+    out = appendInverseBindMatrix(json, out, skin, multiply(lift, spineIbm));
+    skin.joints = [...joints, chest];
+    return { spineSlot, chestSlot: joints.length, bind: multiply(spineWorld, spineIbm) };
+  });
+  const share = (point: StudioVrm0Vec3): number => {
+    const along = ((point[0] - pivot[0]) * axis[0]! + (point[1] - pivot[1]) * axis[1]! + (point[2] - pivot[2]) * axis[2]!) / reach;
+    return smoothstep(-reach, reach, along);
+  };
+  const done = new Set<string>();
+  for (const node of asArray(json.nodes)) {
+    const plan = typeof node.skin === "number" ? plans[node.skin] : null;
+    if (!plan || typeof node.mesh !== "number") continue;
+    for (const primitive of asArray(asArray(json.meshes)[node.mesh]?.primitives)) {
+      const attributes = (primitive.attributes ?? {}) as Json;
+      if (typeof attributes.POSITION !== "number" || typeof attributes.JOINTS_0 !== "number") continue;
+      // 같은 정점 묶음을 두 skin 이 함께 써도 한 번만 나눈다.
+      const key = `${attributes.POSITION}:${attributes.JOINTS_0}`;
+      if (done.has(key)) continue;
+      done.add(key);
+      splitSpineWeights(json, out, attributes, plan, share);
+    }
+  }
+  return out;
+}
+
+function splitSpineWeights(
+  json: Json,
+  binary: Uint8Array,
+  attributes: Json,
+  plan: ChestSkin,
+  share: (point: StudioVrm0Vec3) => number,
+): void {
+  const sets: [AccessorView, AccessorView][] = [];
+  for (let set = 0; typeof attributes[`JOINTS_${set}`] === "number"; set += 1) {
+    const joints = accessorView(json, binary, attributes[`JOINTS_${set}`] as number);
+    const weightsIndex = attributes[`WEIGHTS_${set}`];
+    const weights = typeof weightsIndex === "number" ? accessorView(json, binary, weightsIndex) : null;
+    if (!weights || weights.componentType !== FLOAT || joints.count !== weights.count || joints.components !== 4 || weights.components !== 4) {
+      throw studioVrmExportError("skin-invalid", { accessor: attributes[`JOINTS_${set}`] as number });
+    }
+    // 8비트 조인트 번호에 새 칸 번호가 들어가지 않으면 이 프리미티브는 spine 에 둔다.
+    if (joints.componentType === UNSIGNED_BYTE && plan.chestSlot > 255) return;
+    sets.push([joints, weights]);
+  }
+  const position = accessorView(json, binary, attributes.POSITION as number);
+  const slots = sets.flatMap(([joints, weights]) => [0, 1, 2, 3].map((slot) => ({ joints, weights, slot })));
+  for (let vertex = 0; vertex < position.count; vertex += 1) {
+    const from = slots.find((entry) => readComponent(entry.joints, vertex, entry.slot) === plan.spineSlot && readComponent(entry.weights, vertex, entry.slot) > 0);
+    if (!from) continue;
+    const local: StudioVrm0Vec3 = [readComponent(position, vertex, 0), readComponent(position, vertex, 1), readComponent(position, vertex, 2)];
+    // 띠 끝의 float32 반올림으로 남는 1e-7 수준 몫은 버린다(빈 칸에 티끌 가중치를 쓰지 않는다).
+    const part = share(studioVrm0TransformPoint(plan.bind, local));
+    if (part <= 1e-6) continue;
+    const weight = readComponent(from.weights, vertex, from.slot);
+    const free = part < 1 - 1e-6 ? slots.find((entry) => readComponent(entry.weights, vertex, entry.slot) === 0) : undefined;
+    if (free) {
+      writeComponent(free.joints, vertex, free.slot, plan.chestSlot);
+      writeComponent(free.weights, vertex, free.slot, weight * part);
+      writeComponent(from.weights, vertex, from.slot, weight * (1 - part));
+    } else if (part >= 0.5) {
+      writeComponent(from.joints, vertex, from.slot, plan.chestSlot);
+    }
+  }
 }

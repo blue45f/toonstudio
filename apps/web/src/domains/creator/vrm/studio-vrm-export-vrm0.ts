@@ -13,7 +13,9 @@
  *  - 스프링 마디별 반경. VRM 0.0 은 묶음마다 반경 하나라, 정지한 가닥을 밀지 않는 범위에서 마디 반경의 평균을 쓴다.
  *  - 캡슐 콜라이더. 반경 1/4 간격의 구 사슬로 바꾼다 — 구는 캡슐 안에 있어 정지 헤어를 더 밀지 않는다.
  *
- * VRM 0.x 가 필수로 두는 chest·neck 이 없으면(생성 리그) 척추와 어깨선 사이에 끼워 넣는다.
+ * VRM 0.x 가 필수로 두는 chest·neck 이 없으면(생성 리그) 척추와 어깨선 사이에 끼워 넣고, 위쪽 몸통의 spine 가중치를
+ * chest 에 나눠 실으며, 척추에 붙은 몸통·목 콜라이더 구도 그 위의 구는 chest·neck 으로 옮긴다 — 0.x 앱이 chest·neck 을
+ * 돌려도 팔·머리와 몸통 피부·콜라이더가 함께 움직인다.
  */
 
 import { studioVrmExportError } from "./studio-vrm-export-error";
@@ -23,9 +25,12 @@ import {
   insertStudioVrm0ChestAndNeck,
   moveStudioVrmSpringTipWeights,
   rotateStudioVrmGlbToVrm0Space,
+  skinStudioVrm0Chest,
+  studioVrm0ChestNeckReattach,
   studioVrm0RestWorldMatrices,
   studioVrm0TransformPoint,
   studioVrm0UnityVector,
+  type StudioVrm0Reattach,
   type StudioVrm0Vec3,
 } from "./studio-vrm-export-vrm0-geometry";
 
@@ -152,20 +157,41 @@ function convertExpressions(json: Json, expressions: Json): Json {
       .map((bind) => ({ mesh: bind.node!.mesh as number, index: bind.index as number, weight: 100 * (typeof bind.weight === "number" ? bind.weight : 1) })),
     materialValues: [],
   });
-  const custom = Object.entries(asRecord(expressions.custom)).map(([name, expression]) => group("unknown", name, asRecord(expression)));
-  // 1.0 은 커스텀 이름이 1.0 프리셋 키와만 겹치지 않게 막는다. "Joy"·"A"·"Blink_L" 처럼 0.0 프리셋 표시 이름과 같은
-  // 커스텀 표정은 그대로 둔다 — 다른 앱이 이름으로 찾는 키라서다. 대신 겹치는 프리셋 묶음의 표시 이름에 꼬리표를 붙인다.
-  const taken = new Set(custom.map((entry) => String(entry.name).toLowerCase()));
-  const unique = (label: string): string => {
-    let name = label;
-    for (let k = 1; taken.has(name.toLowerCase()); k += 1) name = k === 1 ? `${label} (preset)` : `${label} (preset ${k})`;
-    taken.add(name.toLowerCase());
-    return name;
+  // 1.0 은 커스텀 이름이 1.0 프리셋 키와만 겹치지 않게 막아 "Joy"·"fun"·"A"·"Blink_L" 같은 이름이 들어온다. UniVRM 0.x 는
+  // presetName 이 unknown 인 묶음의 name 을 다시 프리셋으로 읽으므로(VRMImporterContext 의 fallback) 그대로 두면 joy
+  // 프리셋과 키가 겹쳐 한쪽이 가려진다. 그런 커스텀 이름에만 "(custom)" 꼬리표를 붙이고, 프리셋은 제 이름을 쓴다.
+  const entries = Object.entries(asRecord(expressions.custom));
+  const taken = new Set(entries.filter(([name]) => !readsAsUniVrmPreset(name)).map(([name]) => name.toLowerCase()));
+  /** 후보 이름 가운데 아직 아무도 쓰지 않은 첫 이름(대소문자 무시)을 차지한다. */
+  const claim = (candidate: (attempt: number) => string): string => {
+    let attempt = 0;
+    while (taken.has(candidate(attempt).toLowerCase())) attempt += 1;
+    taken.add(candidate(attempt).toLowerCase());
+    return candidate(attempt);
   };
+  const tagged = (label: string, tag: string, attempt: number) => (attempt <= 1 ? `${label} (${tag})` : `${label} (${tag} ${attempt})`);
+  const custom = entries.map(([name, expression]) =>
+    group("unknown", readsAsUniVrmPreset(name) ? claim((attempt) => tagged(name, "custom", attempt + 1)) : name, asRecord(expression)),
+  );
   const preset = Object.entries(asRecord(expressions.preset))
     .filter(([key]) => PRESETS[key])
-    .map(([key, expression]) => group(PRESETS[key]![0], unique(PRESETS[key]![1]), asRecord(expression)));
+    .map(([key, expression]) => {
+      const label = PRESETS[key]![1];
+      return group(PRESETS[key]![0], claim((attempt) => (attempt === 0 ? label : tagged(label, "preset", attempt))), asRecord(expression));
+    });
   return { blendShapeGroups: [...preset, ...custom] };
+}
+
+/** UniVRM 0.x BlendShapePreset 의 이름(Unknown 제외). */
+const UNIVRM_PRESET_NAMES = new Set(
+  ["Neutral", "A", "I", "U", "E", "O", "Blink", "Joy", "Angry", "Sorrow", "Fun", "LookUp", "LookDown", "LookLeft", "LookRight", "Blink_L", "Blink_R"]
+    .map((name) => name.toLowerCase()),
+);
+
+/** UniVRM 이 이 묶음 이름을 프리셋으로 읽을까. 대소문자를 가리지 않고, 열거형 숫자 값(0 = Unknown 제외)도 막는다. */
+function readsAsUniVrmPreset(name: string): boolean {
+  const folded = name.trim().toLowerCase();
+  return UNIVRM_PRESET_NAMES.has(folded) || (/^[+-]?\d+$/u.test(folded) && Number(folded) !== 0);
 }
 
 function rangeMap(map: unknown, outputScale: number): Json {
@@ -231,7 +257,7 @@ type ColliderPlan = {
   readonly worldSpheres: readonly (readonly Sphere[])[];
 };
 
-function planColliders(spring: Json, world: ReturnType<typeof studioVrm0RestWorldMatrices>): ColliderPlan {
+function planColliders(spring: Json, world: ReturnType<typeof studioVrm0RestWorldMatrices>, reattach: StudioVrm0Reattach): ColliderPlan {
   const colliders = asArray(spring.colliders);
   const groups: Json[] = [];
   const worldSpheres: Sphere[][] = [];
@@ -240,9 +266,12 @@ function planColliders(spring: Json, world: ReturnType<typeof studioVrm0RestWorl
     for (const index of Array.isArray(group.colliders) ? (group.colliders as unknown[]) : []) {
       const collider = colliders[index as number];
       if (!collider || typeof collider.node !== "number") throw studioVrmExportError("spring-bone-invalid");
-      const list = byNode.get(collider.node) ?? [];
-      list.push(...studioVrm0SpheresForCollider(asRecord(collider.shape)));
-      byNode.set(collider.node, list);
+      for (const sphere of studioVrm0SpheresForCollider(asRecord(collider.shape))) {
+        const target = reattach(collider.node, sphere.offset);
+        const list = byNode.get(target.node) ?? [];
+        list.push({ offset: target.offset, radius: sphere.radius });
+        byNode.set(target.node, list);
+      }
     }
     return [...byNode.entries()].map(([node, spheres]) => {
       const matrix = world[node];
@@ -286,11 +315,16 @@ function chainHitRadius(joints: readonly Json[], groups: readonly number[], plan
   return Math.max(smallest, Math.min(mean, gap));
 }
 
-function convertSprings(json: Json, spring: Json | null, world: ReturnType<typeof studioVrm0RestWorldMatrices>): { secondary: Json; tips: Map<number, number> } {
+function convertSprings(
+  json: Json,
+  spring: Json | null,
+  world: ReturnType<typeof studioVrm0RestWorldMatrices>,
+  reattach: StudioVrm0Reattach,
+): { secondary: Json; tips: Map<number, number> } {
   const tips = new Map<number, number>();
   if (!spring) return { secondary: { boneGroups: [], colliderGroups: [] }, tips };
   const nodes = asArray(json.nodes);
-  const plan = planColliders(spring, world);
+  const plan = planColliders(spring, world, reattach);
   const boneGroups = asArray(spring.springs).map((entry) => {
     const joints = asArray(entry.joints);
     const first = joints[0];
@@ -326,17 +360,20 @@ function convertSprings(json: Json, spring: Json | null, world: ReturnType<typeo
 export function convertStudioVrmToVrm0(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
   const parsed = readStudioVrmExportGlb(bytes);
   const json = structuredClone(parsed.json) as Json;
-  const binary = parsed.binary.slice();
+  let binary = parsed.binary.slice();
   const extensions = asRecord(json.extensions);
   const vrm = asRecord(extensions.VRMC_vrm);
   if (!extensions.VRMC_vrm) throw studioVrmExportError("glb-vrm-extension-missing");
 
-  // 반경 고르기·콜라이더는 VRM 1.0 좌표에서 잰다(거리는 회전으로 바뀌지 않는다).
-  const world = studioVrm0RestWorldMatrices(json);
-  const { secondary, tips } = convertSprings(json, extensions.VRMC_springBone ? asRecord(extensions.VRMC_springBone) : null, world);
-  moveStudioVrmSpringTipWeights(json, binary, tips);
   const bones = humanBoneNodes(asRecord(vrm.humanoid));
-  Object.assign(bones, insertStudioVrm0ChestAndNeck(json, bones));
+  const added = insertStudioVrm0ChestAndNeck(json, bones);
+  Object.assign(bones, added);
+  // 반경 고르기·콜라이더는 VRM 1.0 좌표에서 잰다(거리는 회전으로 바뀌지 않는다). 끼운 노드는 월드 자세를 바꾸지 않는다.
+  const world = studioVrm0RestWorldMatrices(json);
+  const spring = extensions.VRMC_springBone ? asRecord(extensions.VRMC_springBone) : null;
+  const { secondary, tips } = convertSprings(json, spring, world, studioVrm0ChestNeckReattach(json, bones.spine, added));
+  moveStudioVrmSpringTipWeights(json, binary, tips);
+  if (added.chest !== undefined && bones.spine !== undefined) binary = skinStudioVrm0Chest(json, binary, bones.spine, added.chest);
   rotateStudioVrmGlbToVrm0Space(json, binary);
 
   const materials = asArray(json.materials);
