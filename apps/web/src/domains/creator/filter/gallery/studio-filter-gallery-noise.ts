@@ -124,7 +124,7 @@ const hsvNoise: StudioFilterGalleryEffectDef = {
     { key: "saturation", label: "채도 폭", control: "slider", min: 0, max: 100, step: 1, default: 15, suffix: "%" },
     { key: "value", label: "명도 폭", control: "slider", min: 0, max: 100, step: 1, default: 15, suffix: "%" },
   ],
-  cost: 0.8,
+  cost: 3.5,
   apply(image, params, context) {
     const holdness = Math.round(numberParam(params, "holdness", 2, 1, 8));
     const hueRange = numberParam(params, "hue", 8, 0, 180) / 360;
@@ -160,7 +160,7 @@ const symmetricNearestNeighbor: StudioFilterGalleryEffectDef = {
   description: "중심을 사이에 둔 픽셀 쌍마다 중심 색에 더 가까운 쪽만 평균해 경계를 지키며 잡티를 고릅니다.",
   references: ["GIMP · 대칭 최근접 이웃"],
   params: [{ key: "radius", label: "반경", control: "slider", min: 1, max: 6, step: 1, default: 3, suffix: "px" }],
-  cost: 10,
+  cost: 28,
   apply(image, params) {
     const { width, height, data } = image;
     const radius = Math.round(numberParam(params, "radius", 3, 1, 6));
