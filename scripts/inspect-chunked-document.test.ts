@@ -243,16 +243,24 @@ describe("문서 요약 CLI", () => {
     expect(out.join("")).toContain("== good.clip");
   });
 
-  it("읽기 실패가 먼저 있으면 가져오기 실패가 있어도 종료 코드는 1이다", async () => {
-    const { deps } = makeCli({ "bad.clip": new Uint8Array(40) });
-
-    expect(await runDocumentInspectCli(["missing.clip", "bad.clip"], deps)).toBe(1);
+  it("읽기 실패와 가져오기 실패가 섞이면 순서와 상관없이 더 큰 코드(3)를 쓴다", async () => {
+    const first = makeCli({ "bad.clip": new Uint8Array(40) });
+    expect(await runDocumentInspectCli(["missing.clip", "bad.clip"], first.deps)).toBe(3);
+    const second = makeCli({ "bad.clip": new Uint8Array(40) });
+    expect(await runDocumentInspectCli(["bad.clip", "missing.clip"], second.deps)).toBe(3);
   });
 
-  it("가져오기 실패가 먼저 있고 읽기 실패가 뒤에 있으면 종료 코드는 3이 아니라 1이다", async () => {
-    const { deps } = makeCli({ "bad.clip": new Uint8Array(40) });
+  it("읽기 실패는 경로 없이 오류 코드로만 알린다", async () => {
+    const { deps, err } = makeCli({});
+    const failing = {
+      ...deps,
+      readFile: (path: string): Uint8Array => {
+        throw Object.assign(new Error(`ENOENT: no such file or directory, open '${path}'`), { code: "ENOENT" });
+      },
+    };
 
-    expect(await runDocumentInspectCli(["bad.clip", "missing.clip"], deps)).toBe(1);
+    expect(await runDocumentInspectCli(["/home/someone/비밀/sample.clip"], failing)).toBe(1);
+    expect(err.join("")).toBe("sample.clip: 읽기 실패(ENOENT): 파일이 없다. 경로와 권한을 확인한 뒤 다시 실행하라\n");
   });
 
   it("사용법 오류는 종료 코드 2다", async () => {

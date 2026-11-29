@@ -1,11 +1,11 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 
-import { createNodeSqliteOpener, openNodeSqlite } from "../corpus/formats/node-sqlite-clip-reader";
+import { createNodeSqliteOpener, openNodeSqlite, openUntrustedReadOnly } from "../corpus/formats/node-sqlite-clip-reader";
 
 import type { ClipSqliteDatabase } from "../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 
@@ -38,6 +38,35 @@ function sampleDatabase(): Uint8Array {
     rmSync(directory, { recursive: true, force: true });
   }
 }
+
+/** 위 표 `T`에 더해 `setup`이 만든 객체를 가진 SQLite 파일의 바이트. */
+function databaseWith(setup: (database: DatabaseSync) => void): Uint8Array {
+  const directory = mkdtempSync(join(tmpdir(), "clip-reader-test-"));
+  try {
+    const path = join(directory, "schema.sqlite");
+    // Node 24부터 기본인 방어 모드는 `writable_schema`로 정의 글자를 고치는 시험 준비를 막는다(Node 22는 이 옵션을 무시한다).
+    const database = new DatabaseSync(path, { defensive: false } as ConstructorParameters<typeof DatabaseSync>[1]);
+    database.exec("CREATE TABLE T (id INTEGER, name TEXT, data BLOB, ratio REAL)");
+    database.exec("INSERT INTO T VALUES (1, 'a', NULL, 0.5)");
+    setup(database);
+    database.close();
+    return new Uint8Array(readFileSync(path));
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+const FTS5_AVAILABLE = ((): boolean => {
+  const probe = new DatabaseSync(":memory:");
+  try {
+    probe.exec("CREATE VIRTUAL TABLE probe USING fts5(text)");
+    return true;
+  } catch {
+    return false;
+  } finally {
+    probe.close();
+  }
+})();
 
 const opened: ClipSqliteDatabase[] = [];
 
@@ -131,6 +160,61 @@ describe("node:sqlite ClipSqliteOpener", () => {
     expect(() => database.select({ table: 'T"; DROP TABLE T; --', columns: [{ name: "id" }], limit: 1 })).toThrow("허용하지 않는 식별자");
     expect(() => database.select({ table: "T", columns: [{ name: "id) FROM T; --" }], limit: 1 })).toThrow("허용하지 않는 식별자");
     expect(() => database.tableColumns("1T")).toThrow("허용하지 않는 식별자");
+  });
+
+  it("뷰는 표로 보지 않는다: tableColumns는 null이고 select는 던지며 뷰의 질의는 실행하지 않는다", async () => {
+    const database = await open(
+      databaseWith((builder) => {
+        // 끝나지 않는 재귀 뷰: 질의를 실행하면 이 시험이 시간 초과로 실패한다.
+        builder.exec("CREATE VIEW Heavy AS WITH RECURSIVE c(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM c) SELECT n FROM c");
+        builder.exec("CREATE VIEW Plain AS SELECT id FROM T");
+      }),
+    );
+
+    expect(await database.tableColumns("Heavy")).toBeNull();
+    expect(await database.tableColumns("Plain")).toBeNull();
+    expect(() => database.select({ table: "Heavy", columns: [{ name: "n" }], limit: 1 })).toThrow("일반 표가 아니라서 읽지 않는다");
+    expect(await database.tableColumns("T")).toEqual(["id", "name", "data", "ratio"]);
+  });
+
+  it.skipIf(!FTS5_AVAILABLE)("가상 표는 표로 보지 않는다(정의 글자에 주석을 끼워 넣어도 CREATE TABLE로 시작하지 않으면 표가 아니다)", async () => {
+    const database = await open(
+      databaseWith((builder) => {
+        builder.exec("CREATE VIRTUAL TABLE Notes USING fts5(body)");
+        builder.exec("CREATE VIRTUAL TABLE Hidden USING fts5(body)");
+        builder.exec("PRAGMA writable_schema = ON");
+        builder.exec("UPDATE sqlite_master SET sql = 'CREATE/**/VIRTUAL/**/TABLE Hidden USING fts5(body)' WHERE name = 'Hidden'");
+      }),
+    );
+
+    expect(await database.tableColumns("Notes")).toBeNull();
+    expect(await database.tableColumns("Hidden")).toBeNull();
+    expect(() => database.select({ table: "Notes", columns: [{ name: "body" }], limit: 1 })).toThrow("일반 표가 아니라서 읽지 않는다");
+  });
+
+  it("openUntrustedReadOnly는 읽기 전용으로 열고 trusted_schema를 끈다(Node 22의 기본값은 켜짐)", () => {
+    const directory = mkdtempSync(join(tmpdir(), "clip-reader-test-"));
+    try {
+      const path = join(directory, "sample.sqlite");
+      writeFileSync(path, sampleDatabase());
+      const database = openUntrustedReadOnly(path);
+      try {
+        expect(database.prepare("PRAGMA trusted_schema").get()).toEqual({ trusted_schema: 0 });
+        expect(() => database.exec("CREATE TABLE Extra (x)")).toThrow(/readonly/iu);
+      } finally {
+        database.close();
+      }
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("소문자로 만든 일반 표도 표이고 이름은 ASCII 대소문자만 무시한다", async () => {
+    const database = await open(databaseWith((builder) => builder.exec("create table lower_t (x INTEGER)")));
+
+    expect(await database.tableColumns("lower_t")).toEqual(["x"]);
+    expect(await database.tableColumns("LOWER_T")).toEqual(["x"]);
+    expect(await database.select({ table: "Lower_T", columns: [{ name: "x" }], limit: 1 })).toEqual([]);
   });
 
   it("close는 임시 파일을 지운다(이 시험의 임시 루트만 센다)", async () => {

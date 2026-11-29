@@ -4,8 +4,9 @@
  * 사용자가 소유한 실제 샘플로 `importChunkedSqliteDocument`가 따른 제3자 명세의 가정(캔버스 크기 환산, 레이어 트리, 위치 계산, 픽셀 디코드)을
  * 검증하기 위한 도구다. 가져오기를 실행하고 **집계만** 출력한다: 레이어 종류별 개수, 합성 모드·잠금·표시 비트의 분포, 위치 오프셋 관계,
  * 픽셀을 읽은 레이어 수와 그 범위가 캔버스와 맞는지, 저장된 블록을 실제로 푼 레이어 수(전부 0이면 외부 ID 대조 가정을 의심한다), 접히기 전의
- * 진단 코드별 건수. 레이어 이름, UUID, 픽셀 값, 미리보기 바이트, 경로는 출력하지 않고
- * 파일은 SHA-256과 파일명(경로 제외)으로만 식별한다. 출력은 샘플 파일을 공유하지 않고도 가설 검증 결과를 공유할 수 있게 하려는 것이다.
+ * 진단 코드별 건수. 레이어 이름, UUID, 픽셀 값, 미리보기 바이트, 경로, 외부 블록 ID는 출력하지 않고(코드마다 싣는 예시 문구도 외부 ID를 가린다)
+ * 파일은 SHA-256과 파일명(경로 제외)으로만 식별한다. 파일에서 나온 문자열은 제어 문자를 이스케이프해 쓴다. 출력은 샘플 파일을 공유하지 않고도
+ * 가설 검증 결과를 공유할 수 있게 하려는 것이다.
  *
  * 컨테이너 수준(청크 목록, SQLite 스키마)은 `inspect-chunked-container.mts`가 다룬다. 이 도구는 SQLite를 `node:sqlite`로 읽으므로
  * 테스트 보조 모듈 `tests/corpus/formats/node-sqlite-clip-reader.ts`를 쓴다.
@@ -13,7 +14,8 @@
  * 사용법:
  *   pnpm exec tsx scripts/inspect-chunked-document.mts [--json] <파일>...
  *
- * 종료 코드: 0 정상, 1 파일 읽기 실패, 2 사용법 오류, 3 가져오기 실패(읽은 파일 중 하나라도).
+ * 종료 코드: 0 정상, 1 파일 읽기 실패, 2 사용법 오류, 3 가져오기 실패, 4 예상 밖 오류(도구 결함 의심). 파일이 여럿이고 실패가 섞이면
+ * 가장 큰 코드를 쓴다.
  */
 
 import { readFileSync } from "node:fs";
@@ -23,11 +25,24 @@ import { pathToFileURL } from "node:url";
 import { ClipDocumentError, importChunkedSqliteDocument } from "../packages/studio-format-gateway/src/chunked-sqlite-document.ts";
 import { openNodeSqlite } from "../tests/corpus/formats/node-sqlite-clip-reader.ts";
 
+import { describeReadFailure, describeUnexpectedError, escapeForTerminal } from "./inspect-chunked-common.mts";
+
 import type { ClipDocumentImportResult, ClipSqliteOpener } from "../packages/studio-format-gateway/src/chunked-sqlite-document.ts";
 
 const MAX_ERROR_CHARACTERS = 200;
 const PNG_SIGNATURE_BYTES = 8;
 const ASPECT_TOLERANCE = 0.01;
+/** 진단 문구에 든 외부 블록 ID(`extrnlid` + 16진 32자리). 예시 문구에서는 가린다. */
+const EXTERNAL_ID_PATTERN = /extrnlid[0-9a-f]{32}/giu;
+const EXTERNAL_ID_PLACEHOLDER = "extrnlid…(생략)";
+const EXIT_READ_FAILED = 1;
+const EXIT_IMPORT_FAILED = 3;
+const EXIT_UNEXPECTED = 4;
+
+/** 출력에 싣는 진단 문구: 외부 ID를 가리고 제어 문자를 이스케이프한다. */
+function printableMessage(message: string): string {
+  return escapeForTerminal(message.replace(EXTERNAL_ID_PATTERN, EXTERNAL_ID_PLACEHOLDER));
+}
 
 export type Counts = Readonly<Record<string, number>>;
 
@@ -157,7 +172,7 @@ export function summarizeChunkedDocument(result: ClipDocumentImportResult): Chun
   const unsupported: Record<string, number> = { ...result.diagnosticCounts.unsupported };
   const exampleMessages: Record<string, string> = {};
   for (const issue of [...result.warnings, ...result.unsupported]) {
-    if (issue.code in warnings || issue.code in unsupported) exampleMessages[issue.code] ??= issue.message;
+    if (issue.code in warnings || issue.code in unsupported) exampleMessages[issue.code] ??= printableMessage(issue.message);
   }
 
   let preview: ChunkedDocumentSummary["preview"] = null;
@@ -201,7 +216,7 @@ export function summarizeChunkedDocument(result: ClipDocumentImportResult): Chun
 
 function describeError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
-  return message.length > MAX_ERROR_CHARACTERS ? `${message.slice(0, MAX_ERROR_CHARACTERS)}…` : message;
+  return printableMessage(message.length > MAX_ERROR_CHARACTERS ? `${message.slice(0, MAX_ERROR_CHARACTERS)}…` : message);
 }
 
 /** 파일을 가져와 요약한다. 가져오기 실패는 던지지 않고 `ok: false`로 돌려준다. */
@@ -279,7 +294,7 @@ const DEFAULT_DEPS: DocumentCliDeps = {
   openSqlite: openNodeSqlite,
 };
 
-/** 종료 코드: 0 정상, 1 파일 읽기 실패, 2 사용법 오류, 3 가져오기 실패. */
+/** 종료 코드: 0 정상, 1 파일 읽기 실패, 2 사용법 오류, 3 가져오기 실패, 4 예상 밖 오류. 파일이 여럿이면 가장 큰 코드를 쓴다. */
 export async function runDocumentInspectCli(argv: readonly string[], deps: DocumentCliDeps = DEFAULT_DEPS): Promise<number> {
   let json = false;
   const files: string[] = [];
@@ -301,17 +316,23 @@ export async function runDocumentInspectCli(argv: readonly string[], deps: Docum
   let exitCode = 0;
   const reports: Array<{ file: string; report: ChunkedDocumentReport }> = [];
   for (const filePath of files) {
+    const file = escapeForTerminal(basename(filePath));
     let bytes: Uint8Array;
     try {
       bytes = deps.readFile(filePath);
     } catch (error) {
-      deps.stderr(`${basename(filePath)}: 읽기 실패: ${describeError(error)}\n`);
-      exitCode = 1;
+      deps.stderr(`${file}: ${describeReadFailure(error)}\n`);
+      exitCode = Math.max(exitCode, EXIT_READ_FAILED);
       continue;
     }
-    const report = await describeChunkedDocument(bytes, deps.openSqlite);
-    if (!report.ok && exitCode === 0) exitCode = 3;
-    reports.push({ file: basename(filePath), report });
+    try {
+      const report = await describeChunkedDocument(bytes, deps.openSqlite);
+      if (!report.ok) exitCode = Math.max(exitCode, EXIT_IMPORT_FAILED);
+      reports.push({ file, report });
+    } catch (error) {
+      deps.stderr(`${file}: ${describeUnexpectedError(error)}\n`);
+      exitCode = Math.max(exitCode, EXIT_UNEXPECTED);
+    }
   }
 
   if (json) deps.stdout(`${JSON.stringify(reports, null, 2)}\n`);

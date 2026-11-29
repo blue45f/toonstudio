@@ -201,4 +201,62 @@ describe("청크형 SQLite 컨테이너 구조 검사", () => {
     expect(err.join("")).toContain("missing.clip: 읽기 실패");
     expect(out.join("")).toContain("== ok.clip");
   });
+
+  it("읽기 실패는 경로 없이 오류 코드로만 알린다", () => {
+    const { deps, err } = makeCli({});
+    const failing: CliDeps = {
+      ...deps,
+      readFile: (path) => {
+        throw Object.assign(new Error(`ENOENT: no such file or directory, open '${path}'`), { code: "ENOENT" });
+      },
+    };
+
+    expect(runInspectCli(["/home/someone/비밀/sample.clip"], failing)).toBe(1);
+    expect(err.join("")).toBe("sample.clip: 읽기 실패(ENOENT): 파일이 없다. 경로와 권한을 확인한 뒤 다시 실행하라\n");
+  });
+
+  it("파일 하나에서 예상 밖 예외가 나도 다른 파일은 검사하고, 예외 이름만 알리며 종료 코드는 가장 큰 4다", () => {
+    const { deps, out, err } = makeCli({ "ok.clip": buildContainer() });
+    const hostile = new Proxy(new Uint8Array(8), {
+      get() {
+        throw new TypeError("파일 속 비밀 \u001b[31m");
+      },
+    });
+    const withHostile: CliDeps = { ...deps, readFile: (path) => (path === "odd.clip" ? hostile : deps.readFile(path)) };
+
+    expect(runInspectCli(["odd.clip", "missing.clip", "ok.clip"], withHostile)).toBe(4);
+    expect(err.join("")).toContain("odd.clip: 예상 밖 오류(TypeError)");
+    expect(err.join("")).not.toContain("비밀");
+    expect(out.join("")).toContain("== ok.clip");
+  });
+
+  it("파일명·표·열 이름의 제어 문자는 이스케이프하고, 가상 표는 열과 행 수를 읽지 않으며, sqlite_로 시작하지 않는 표는 빠뜨리지 않는다", () => {
+    const directory = mkdtempSync(join(tmpdir(), "inspect-container-test-"));
+    try {
+      const path = join(directory, "odd.sqlite");
+      const database = new DatabaseSync(path);
+      database.exec('CREATE TABLE "evil\u001b[2Jtable" ("col\u0007umn" TEXT)');
+      database.exec("CREATE TABLE sqliteXdata (a INTEGER)");
+      let virtualCreated = true;
+      try {
+        database.exec("CREATE VIRTUAL TABLE Notes USING fts5(body)");
+      } catch {
+        virtualCreated = false;
+      }
+      database.close();
+      const schema = readSqliteSchemaWithNodeSqlite(new Uint8Array(readFileSync(path)));
+      const names = schema.tables.map((table) => table.name);
+
+      expect(names).toContain("evil\\u001b[2Jtable");
+      expect(names).toContain("sqliteXdata");
+      expect(schema.tables.find((table) => table.name === "evil\\u001b[2Jtable")?.columns).toEqual([{ name: "col\\u0007umn", type: "TEXT" }]);
+      const printed = schema.tables.flatMap((table) => [table.name, ...table.columns.map((column) => column.name)]).join("");
+      expect([...printed].some((character) => character.charCodeAt(0) < 0x20)).toBe(false);
+      if (virtualCreated) {
+        expect(schema.tables.find((table) => table.name === "Notes")).toEqual({ name: "Notes", columns: [], rowCount: null, error: "가상 테이블이라 열과 행 수를 읽지 않는다" });
+      }
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
 });

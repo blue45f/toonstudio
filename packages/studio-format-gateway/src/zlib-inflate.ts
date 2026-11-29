@@ -39,6 +39,11 @@ export interface ZlibInflateOptions {
   readonly skipChecksum?: boolean;
   /** DEFLATE 블록(블록 머리 하나) 수 상한. 넘으면 `limit`으로 던진다. 1 이상. 기본은 제한 없음. */
   readonly maxBlocks?: number;
+  /**
+   * DEFLATE 블록마다 `maxBlocks` 검사 뒤, 블록 머리를 읽고 허프만 표를 만들기 **전에** 부른다. 작업량을 블록 단위로 미리 세는 데 쓴다(도중에 실패하는
+   * 스트림도 표를 만든 만큼 세어진다). 던진 오류는 그대로 전파된다.
+   */
+  readonly onBlock?: () => void;
 }
 
 export interface ZlibInflateResult {
@@ -339,6 +344,7 @@ export function inflateZlib(input: Uint8Array, options: ZlibInflateOptions): Zli
   while (!isFinal) {
     blocks += 1;
     if (maxBlocks !== undefined && blocks > maxBlocks) throw new ZlibInflateError(`DEFLATE 블록이 상한 ${maxBlocks}개를 넘는다`, "limit");
+    options.onBlock?.();
     isFinal = state.readBits(1) === 1;
     const type = state.readBits(2);
     if (type === 0) {

@@ -2,6 +2,7 @@ import { constants, deflateSync } from "node:zlib";
 
 import { describe, expect, it } from "vitest";
 
+import { DeflateBitWriter, writeStoredBlock, zlibWrapRaw } from "../../../../tests/corpus/formats/deflate-writer";
 import { inflateZlib, ZlibInflateError, type ZlibInflateErrorCode } from "../zlib-inflate";
 
 function mulberry32(seed: number): () => number {
@@ -232,6 +233,42 @@ describe("inflateZlib: 헤더와 체크섬", () => {
     // 저장 블록 데이터가 입력 끝과 정확히 맞는다 → 데이터는 읽히고 Adler-32가 없다 / 데이터가 한 바이트 모자라다
     expect(messageOf(Uint8Array.of(0x78, 0x01, 0x01, 0x03, 0x00, 0xfc, 0xff, 0x61, 0x62, 0x63))).toBe("Adler-32 값이 중간에 끝났다");
     expect(messageOf(Uint8Array.of(0x78, 0x01, 0x01, 0x03, 0x00, 0xfc, 0xff, 0x61, 0x62))).toBe("저장 블록이 중간에 끝났다");
+  });
+});
+
+describe("inflateZlib: 블록마다 부르는 훅(onBlock)", () => {
+  const threeStored = (): Uint8Array => {
+    const writer = new DeflateBitWriter();
+    writeStoredBlock(writer, Uint8Array.of(1, 2), false);
+    writeStoredBlock(writer, Uint8Array.of(3), false);
+    writeStoredBlock(writer, Uint8Array.of(4), true);
+    return zlibWrapRaw(writer.toBytes(), Uint8Array.of(1, 2, 3, 4));
+  };
+
+  it("DEFLATE 블록마다 한 번씩 부르고 횟수가 결과의 blocks와 같다", () => {
+    let calls = 0;
+    const result = inflateZlib(threeStored(), { maxOutputBytes: 10, onBlock: () => void (calls += 1) });
+
+    expect([...result.output]).toEqual([1, 2, 3, 4]);
+    expect(result.blocks).toBe(3);
+    expect(calls).toBe(3);
+  });
+
+  it("maxBlocks를 넘는 블록에서는 부르지 않고 limit으로 끝난다", () => {
+    let calls = 0;
+    expect(codeOf(() => inflateZlib(threeStored(), { maxOutputBytes: 10, maxBlocks: 2, onBlock: () => void (calls += 1) }))).toBe("limit");
+    expect(calls).toBe(2);
+  });
+
+  it("블록 머리를 읽고 허프만 표를 만들기 전에 부르며, 던진 오류는 그대로 전파된다", () => {
+    // 동적 블록인데 부호 길이 부호가 모두 0이라 표를 만들 수 없다.
+    const writer = new DeflateBitWriter();
+    writer.bits(1, 1).bits(2, 2).bits(0, 5).bits(0, 5).bits(0, 4).bits(0, 12);
+    const broken = zlibWrapRaw(writer.toBytes(), new Uint8Array(0));
+    const sentinel = new Error("훅이 먼저 던졌다");
+
+    expect(codeOf(() => inflateZlib(broken, { maxOutputBytes: 10 }))).toBe("data");
+    expect(() => inflateZlib(broken, { maxOutputBytes: 10, onBlock: () => { throw sentinel; } })).toThrow(sentinel);
   });
 });
 
