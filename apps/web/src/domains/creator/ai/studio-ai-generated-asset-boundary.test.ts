@@ -71,7 +71,7 @@ describe("Studio AI generated asset fail-closed boundary", () => {
       "setError(t(\"studio.hostStatus.apiKeyRequired\", \"설정에서 사용자 API 키를 등록한 뒤 다시 시도해 주세요.\"))",
       "return;",
       "studioFreeImageAiProviderContext(serverAiStatus?.images?.model)",
-      "studioImageAiProviderContext(aiSettings)",
+      "studioImageAiProviderContext(imageAiSettings)",
       "captureStudioAiGeneratedAssetProvenance(provider, \"generated\")",
       "beginTrackedStudioAiOperation",
       ".generateFreeServerBackgroundImage(providerPrompt)",
@@ -227,8 +227,13 @@ describe("Studio AI generated asset fail-closed boundary", () => {
       `if (!selected || selected.type !== "image" || aiCharacterBusy || (!personalImageAi && !(${freeReferences}))) return;`,
     );
     expect(functionSource("runImageAiRequest")).toContain(`freeImageReferences: ${freeReferences} ? serverAiStatus.images.references : null, personalImageConfigured: personalImageAi,`);
-    // 개인 키 판정은 텍스트 키만 있으면 거짓인 개인 이미지 경로 기준이다(통합 AI 설정에서 한 번 계산한다).
-    expect(source).toContain("personalImageAi = hasStudioPersonalImageRoute(unifiedAi.configuration);");
+    // 개인 키 판정은 텍스트 키·동의하지 않은 유료 키만 있으면 거짓인 개인 이미지 경로 기준이고(통합 AI 설정에서 한 번
+    // 계산한다), 이미지 실행기·배경 생성은 그 경로(자동으로 써도 되는 첫 이미지 경로)로 요청하고 출처를 남긴다.
+    expect(source).toContain("personalImageRoute = studioPersonalImageRoutes(unifiedAi.configuration)[0], personalImageAi = personalImageRoute !== undefined, imageAiSettings: StudioAiSettings = personalImageRoute ?? aiSettings;");
+    expect(functionSource("runImageAiRequest")).toContain("aiSettings: imageAiSettings, t,");
+    expect(source).toContain("generateBackgroundImage(imageAiSettings, providerPrompt");
+    expect(source).toContain("studioImageAiProviderContext(imageAiSettings)");
+    expect(source).toContain("aiSettings: imageAiSettings, personalImageConfigured: personalImageAi,");
   });
 
   it("requires a successful document commit before dismissing a scenario preview", () => {

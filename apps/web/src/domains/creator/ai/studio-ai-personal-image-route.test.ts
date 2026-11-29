@@ -58,6 +58,14 @@ describe("개인 키 이미지 경로 판정", () => {
     expect(routes[0]).toMatchObject({ baseUrl: "https://api.example.invalid/v1", imageModel: "gpt-image-1" });
   });
 
+  it("동의하지 않은 유료 키가 앞에 있어도 쓰는 경로는 자동으로 써도 되는 연결이다(출처·요청이 같은 경로)", () => {
+    const unconsented = { ...connection("paid", "image", "gpt-image-1"), paidAutoUse: false, priority: 1 };
+    const consented = { ...connection("consented", "image", "flux-pro"), priority: 50 };
+    const routes = studioPersonalImageRoutes(configuration([unconsented, consented], { image: "paid" }));
+    expect(routes.map((route) => route.id)).toEqual(["consented"]);
+    expect(routes[0]?.imageModel).toBe("flux-pro");
+  });
+
   it("연결이 없거나 꺼져 있으면 거짓이다", () => {
     expect(hasStudioPersonalImageRoute(EMPTY_AI_CONFIGURATION)).toBe(false);
     expect(hasStudioPersonalImageRoute(configuration([{ ...connection("img", "image", "gpt-image-1"), enabled: false }], { image: "img" }))).toBe(false);

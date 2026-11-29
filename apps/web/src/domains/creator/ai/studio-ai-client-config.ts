@@ -17,7 +17,7 @@ import type {
 } from "../studio-server-ai-client";
 
 export { isStudioAiConfigured, saveStudioAiSettings, type StudioAiSettings };
-export { hasStudioPersonalImageRoute } from "./studio-ai-personal-image-route";
+export { hasStudioPersonalImageRoute, studioPersonalImageRoutes } from "./studio-ai-personal-image-route";
 
 export const STUDIO_AI_IMAGE_SIZES: ReadonlyArray<{ value: StudioAiImageSize; label: string }> = [
   { value: "1024x1024", label: "정사각형 (1024×1024)" },

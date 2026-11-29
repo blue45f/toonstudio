@@ -8,6 +8,7 @@ export {
   DEFAULT_STUDIO_AI_IMAGE_SIZE,
   hasStudioPersonalImageRoute,
   isStudioAiConfigured,
+  studioPersonalImageRoutes,
   isStudioTextAiConfigured,
   resolveActiveServerAiProviderLabel,
   saveStudioAiSettings,

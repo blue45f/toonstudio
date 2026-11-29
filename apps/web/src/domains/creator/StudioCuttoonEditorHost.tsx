@@ -73,7 +73,7 @@ import {
   DEFAULT_STUDIO_AI_IMAGE_SIZE,
   generateBackgroundImage,
   generateScenarioScenes,
-  hasStudioPersonalImageRoute,
+  studioPersonalImageRoutes,
   isStudioTextAiConfigured,
   saveStudioAiSettings,
   studioTextAiTransportForOperation,
@@ -11942,7 +11942,7 @@ const puppetWarpArmed =
   // 마운트되므로, prop 갱신만이 유일하게 신뢰할 수 있는 전파 경로다). BYOK 비밀은 탭 세션에만
   // 유지하고, 과거 localStorage 값은 한 번 읽은 뒤 즉시 제거한다.
   const unifiedAi = useUserAi();
-  const aiSettings: StudioAiSettings = userAiLegacySettings(unifiedAi.configuration), personalImageAi = hasStudioPersonalImageRoute(unifiedAi.configuration);
+  const aiSettings: StudioAiSettings = userAiLegacySettings(unifiedAi.configuration), personalImageRoute = studioPersonalImageRoutes(unifiedAi.configuration)[0], personalImageAi = personalImageRoute !== undefined, imageAiSettings: StudioAiSettings = personalImageRoute ?? aiSettings;
   const [serverAiStatus, setServerAiStatus] = useState<StudioServerAiStatus | null>(null);
   const [serverAiProvider, setServerAiProviderState] =
     useState<StudioServerAiProviderPreference>("auto");
@@ -12245,7 +12245,7 @@ const puppetWarpArmed =
     const insertionPlacement = nextAssetInsertionPlacement();
     const provider = useFreeImage
       ? studioFreeImageAiProviderContext(serverAiStatus?.images?.model)
-      : studioImageAiProviderContext(aiSettings);
+      : studioImageAiProviderContext(imageAiSettings);
     const requestProvenance = captureStudioAiGeneratedAssetProvenance(provider, "generated");
     const { prompt: providerPrompt, size: aiImageSize } = buildStudioAiAssetImageRequest(
       prompt, assetPromptSize, assetPromptQuality,
@@ -12268,7 +12268,7 @@ const puppetWarpArmed =
       });
       const result = useFreeImage
         ? await (await import("./ai/studio-ai-free-image")).generateFreeServerBackgroundImage(providerPrompt)
-        : await generateBackgroundImage(aiSettings, providerPrompt, {
+        : await generateBackgroundImage(imageAiSettings, providerPrompt, {
             size: aiImageSize,
           });
       if (!canApplyStudioMutation(mutationTicket)) return;
@@ -14934,7 +14934,7 @@ const puppetWarpArmed =
       if (controller.signal.aborted || !canApplyStudioMutation(ticket)) return;
       await execute(engine.createStudioImageAiExecutors({
         ...imageAiSurfaceAccess, requestSurface: imageAiSurface,
-        currentPageIdRef, selected, elements, canvasH, aiSettings, t,
+        currentPageIdRef, selected, elements, canvasH, aiSettings: imageAiSettings, t,
         freeImageModel: serverAiStatus?.images?.configured ? serverAiStatus.images.model : null, freeImageReferences: serverAiStatus?.images?.configured && serverAiStatus.images.references?.configured ? serverAiStatus.images.references : null, personalImageConfigured: personalImageAi,
         canApplyStudioMutation: (request) => abortRef.current === controller && canApplyStudioMutation(request),
         beginTrackedStudioAiOperation, settleTrackedStudioAiOperation,
@@ -15142,7 +15142,7 @@ const puppetWarpArmed =
     scenarioResult,
     scenarioBusy,
     scenarioRegeneratingIndex,
-    aiSettings, personalImageConfigured: personalImageAi,
+    aiSettings: imageAiSettings, personalImageConfigured: personalImageAi,
     freeImageModel: serverAiStatus?.images?.configured ? serverAiStatus.images.model : null,
     freeImageReferences: serverAiStatus?.images?.configured && serverAiStatus.images.references?.configured
       ? serverAiStatus.images.references
