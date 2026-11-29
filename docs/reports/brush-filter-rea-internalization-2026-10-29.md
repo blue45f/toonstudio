@@ -30,7 +30,7 @@
 | 잠재 안료 혼합이 CPU 반복 풀이뿐이라 획 단위로만 씀 | 33³ 표 고속 경로(약 75배), WGSL·GLSL 셰이더와 TS 재현, 혼색 브러시 "섞는 방식" 선택 | current. 셰이더는 아직 제품 GPU 렌더러에 연결되지 않음 |
 | 필압 곡선·종이 이빨을 셰이더 안에서 평가하지 않음 | 텍스처 브러시 셰이더가 필압 LUT와 이빨 문턱을 직접 평가 | 구현됨, 제품에서는 꺼짐(CPU 기준 렌더러 패리티 조건) |
 | §15.3 "Filter Gallery" 행이 비어 있음(absent) | 효과를 최대 8겹 쌓는 비파괴 필터 갤러리와 효과 103종 | partial(겹별 썸네일·사용자 프리셋 없음) |
-| 습식 잉크·수채 확산(MoXi·Curtis 계열) 굽기가 없음 | 젖은 종이 정착 솔버(MoXi LBM·Curtis 안료·Chu & Tai 갈필)와 레인 4종. 커밋 획을 Canvas 시분할·SVG PNG로 굽는다. 갈필 강모 지도는 Sumi MIT 이식 | current, 실험 단계. 흐름층 WGSL 커널은 제품 미연결(8절) |
+| 습식 잉크·수채 확산(MoXi·Curtis 계열) 굽기가 없음 | 젖은 종이 정착 솔버(MoXi LBM·Curtis 안료·Chu & Tai 갈필)와 레인 4종. 커밋 획을 Canvas 시분할·SVG PNG로 굽는다. 갈필 강모 지도는 Sumi MIT 이식 | current, 실험 단계. 흐름층 WGSL 커널은 준비 확인만 하고 계산은 CPU 가 함(8절) |
 
 ## 2. 분석 방법과 한계
 
@@ -93,11 +93,14 @@
 
 ## 6. 하지 않은 것과 확인하지 못한 것
 
-- 실기기 GPU 픽셀 검증을 하지 않았다(잠재 안료 셰이더, 셰이더 필압·이빨). WGSL은 naga 30.0.1로, GLSL은 기계 변환본으로 문법·타입만 검증했다.
+- GPU 커널 세 개를 2026-11-29 소프트웨어 WebGPU·WebGL2(Chromium 158·SwiftShader, xvfb 위 헤드 모드)에서 실제로 돌려 CPU 재현과 대조했다. 하드웨어 GPU 픽셀은 여전히 검증하지 않았다.
+  - 잠재 안료 WGSL·GLSL ES 3.00: 36개 비교가 모두 최대 1.3e-6 안에서 같았다([`../features/latent-pigment-mixing.md`](../features/latent-pigment-mixing.md) 14.4절).
+  - 셰이더 필압·이빨: 단계 산술과 격자 정렬 획 픽셀이 같았다. 소수 좌표 획의 차이는 SwiftShader 래스터라이저의 1/16 px 꼭짓점 맞춤에서 왔다. 비정규 필압이 GPU 에서 0 으로 읽혀 CPU 계약과 달라, 계획에서 0 으로 접어 고쳤다([`../features/textured-brush-pressure-tooth-shader.md`](../features/textured-brush-pressure-tooth-shader.md) 4·6장).
+  - 젖은 종이 흐름층 WGSL: 저장 버퍼 11개가 기본 한도 8을 넘어 파이프라인을 만들지 못했다. 7개로 묶어 고친 뒤 격자 8종에서 제품 CPU 물 패스와 같았다([`../features/wet-paper-bake.md`](../features/wet-paper-bake.md) 6절).
 - 필터 갤러리 대화상자는 2026-11-29 실브라우저(Playwright·Chromium)에서 네 화면 크기의 배치·대화상자 안 미리보기·상태 영역
   알림·실제 크기 스크롤을 확인했다([`../features/filter-gallery.md`](../features/filter-gallery.md) 1절).
 - 젖은 종이 굽기는 2026-11-29 실브라우저에서 네 레인을 그려 확인했다([`../features/wet-paper-bake.md`](../features/wet-paper-bake.md) 6절).
-  흐름층 WGSL 커널은 CPU 미러 대조만 했고 실기기 GPU에서 실행하지 않았다.
+  흐름층 WGSL 커널의 소프트웨어 WebGPU 대조는 같은 문서 6절에 있다.
 - Sumi 업스트림 `LICENSE`의 저작권 줄이 템플릿 자리 표시자(`YOUR NAME`)다. 사본은 그대로 두었고, 저작권자 표기가 정해지면 바꾼다.
 - 필터 갤러리 효과의 원작 대비 픽셀 일치는 목표가 아니다. 원작 코드를 쓰지 않고 공개 설명으로 새로 구현했으므로 모양이 다를 수 있다.
 - 라이선스 확인 필요:
@@ -142,7 +145,7 @@ pnpm exec vitest run apps/web/src/domains/creator/brush/wet-paper
   - 결정적 솔버: 종이·물(D2Q9 LBM + 3층 교환)·안료(두 종 보존 수송)·갈필·Beer–Lambert 합성. 상한(셀 65,536·스텝 96·래스터 약 100만 픽셀)과 결정성(반복·시분할 바이트 일치)을 시험으로 고정했다.
   - 레인 4종(`ink-wash--moxi-bake`, `watercolor--curtis-bake`, `watercolor--granulating-bake`, `ink-wash--dry-brush`), 실험 단계로 노출.
   - Canvas 커밋 획은 8 ms 조각 시분할 호스트로 굽고, SVG 내보내기는 같은 순서를 동기로 돌려 무손실 PNG로 싣는다.
-  - 흐름층 한 스텝의 WGSL 컴퓨트 커널과 CPU 미러 대조 시험(제품 미연결).
+  - 흐름층 한 스텝의 WGSL 컴퓨트 커널과 CPU 미러 대조 시험. 호스트는 WebGPU 장치에서 파이프라인 준비만 확인하고 디스패치는 아직 하지 않는다. 2026-11-29 소프트웨어 WebGPU 에서 기본 한도 파이프라인 생성과 제품 CPU 물 패스 일치를 확인했다.
 - **결정과 근거**
   - 레인 id 접두를 `sumi--`가 아니라 `ink-wash--`로 했다. 기존 수묵 정착 레인과 기반(`ink-wash`)이 같기 때문이다.
   - 노출 상한 시험은 정리 기준선 234종에 정리 이후 새 엔진 레인 4종을 더해 비교한다. 네 레인의 실행 서명·플래너 지문이 모두 달라 중복 노출이 아니다.

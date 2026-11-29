@@ -375,7 +375,8 @@ pnpm exec vitest run apps/web/src/domains/creator/brush-lab/pigment scripts/gene
 | WGSL 타입 검사(저장소 밖) | 스크래치 디렉터리에서 naga 30.0.1(`wgsl-in`)로 해석·`Validator`(ValidationFlags::all) 검증. 저장소와 CI 에는 넣지 않았다 | 통과(함수 11개, 진입점 1개). 타입 오류를 넣은 음성 대조는 거부 |
 | GLSL ES 3.0 | 해석기가 없어 구조 시험(선언 순서·중복·괄호 짝·highp·표 배치). 저장소 밖에서 같은 함수 본문을 naga GLSL 450 프론트엔드로 검사(버전 줄·분리 텍스처/샘플러·정밀도 한정자만 기계적으로 바꿈) | 구조 시험 통과, naga 검사 3D·2D 아틀라스 모두 통과. ES 전용 규칙의 실제 드라이버 컴파일은 미검증 |
 | 산술 | TS 재현(`latent-pigment-shader-mirror.ts`)이 셰이더와 같은 순서로 모든 중간값을 f32 로 반올림. CPU 표 경로와 2e-5 안, f64 다항식과 2e-6 안, 왕복 8비트 무손실, 끝점 보존, 반복 풀이 대비 표 경로와 같은 허용치 | 통과 |
-| 실기기 GPU 픽셀 | — | **미검증**. GPU 는 FMA·pow 근사로 재현과 마지막 비트가 다를 수 있다 |
+| 소프트웨어 GPU 실행(2026-11-29) | Chromium 158 을 xvfb 위 헤드 모드로 띄워 SwiftShader WebGPU(계산 셰이더)와 WebGL2(ANGLE·SwiftShader, GLSL ES 3.00 `texture-3d`·`atlas-2d` float32·packed-float32)에서 제품 생성기 출력과 제품 표 업로드(`latentPigmentWebGpuTableUpload`, `createLatentPigmentWebGlResource`)를 그대로 썼다. 색 쌍 825개 × t 7개 = 5,775 사례 × 함수 9개(혼합·RGBA·선형·sRGB 변환·표 농도·잔차·다항식) | 36개 비교 모두 통과. Float32 재현과 최대 1.31e-6(선형 혼합), 표 농도 1.19e-7. 셰이더 컴파일·링크 로그와 GL 오류 없음. 셰이더 변형 2개(다항식 계수 +0.01, sRGB 지수 2.4→2.41)는 검출됐다. 리뷰에서 더한 미세 변형(계수 +2e-5, packed 가수 하위 바이트 누락)은 혼합 계열의 1e-4 문턱을 통과했지만 표 농도·잔차·다항식 비교(2e-6·1e-5 문턱)가 잡았다. 범위 밖 t·NaN·표 크기 33 외는 이번에 돌리지 않았다. GLSL ES 1.00 경로는 2026-11-05 검증 보고서의 SwiftShader 실행에 있다 |
+| 하드웨어 GPU 픽셀 | — | **미검증**. GPU 는 FMA·pow 근사·mediump 기본 정밀도로 재현과 마지막 비트가 다를 수 있다(SwiftShader 는 모든 연산이 32비트라 이 차이가 드러나지 않는다) |
 
 ### 14.5 제품 연결: 혼색 브러시
 
