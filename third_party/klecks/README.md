@@ -36,3 +36,13 @@ verbatim into `dist/legal/THIRD_PARTY_NOTICES.generated.md` by
 
 실행 영수증에는 제공자 `klecks-procedural-port-v1`(MIT, `compatibility-adapter`)로 기록된다
 (`brush-studio-v6-license-profile.ts`).
+
+### Harmony 계보 확인 (2026-11-29, 배포 전 법무 판단 필요)
+
+- mrdoob/harmony 의 `js/brushes/sketchy.js` 는 GPL-3.0-or-later(`Copyright (C) 2010 Mr.doob`)다. 지난 점과의 거리² `d` 가
+  `d < 4000 && Math.random() > d / 2000` 이면 잇고 양 끝을 30% 줄이는 같은 규칙이 있다.
+- Klecks `sketchy-brush.ts` 는 Klecks MIT 로 배포되며 같은 규칙(scale 반영)을 쓰지만 파일에 Harmony 출처 표기가 없다.
+- 이 저장소의 이식은 Klecks 함수를 가깝게 따른다(난수·기억·블렌딩은 바꿈). 규칙 자체가 아이디어로서 MIT 고지로 충분한지,
+  Harmony GPL 계보가 미치는지는 법무가 정한다. 선택지: (1) 법무 확인 뒤 그대로 둔다, (2) 공개된 아이디어(가까운 지난 점을
+  거리에 따라 확률적으로 잇기)만 가져와 표현과 상수를 새로 정한 독립 구현으로 바꾼다, (3) 결정 전까지 배포 빌드에서 이 브러시를
+  끈다.

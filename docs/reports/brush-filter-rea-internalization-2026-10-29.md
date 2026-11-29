@@ -101,9 +101,12 @@
 - Sumi 업스트림 `LICENSE`의 저작권 줄이 템플릿 자리 표시자(`YOUR NAME`)다. 사본은 그대로 두었고, 저작권자 표기가 정해지면 바꾼다.
 - 필터 갤러리 효과의 원작 대비 픽셀 일치는 목표가 아니다. 원작 코드를 쓰지 않고 공개 설명으로 새로 구현했으므로 모양이 다를 수 있다.
 - 라이선스 확인 필요:
-  - Klecks sketchy의 연결 규칙(거리 임계 4000/2000, 양 끝 30% 줄임)은 널리 알려진 Harmony sketchy 설명과 같다.
+  - Klecks sketchy의 연결 규칙(거리 임계 4000/2000, 양 끝 30% 줄임)은 Harmony `js/brushes/sketchy.js`와 같다. 2026-11-29에
+    원문을 확인했다: Harmony는 GPL-3.0-or-later(`Copyright (C) 2010 Mr.doob`)다.
   - Klecks 파일에는 Harmony 출처 표기가 없다.
-  - 배포 전에 Klecks의 MIT가 그 파일을 실제로 덮는지 법무 확인이 필요하다.
+  - 배포 전에 Klecks의 MIT가 그 파일을 실제로 덮는지 법무 확인이 필요하다. 선택지는
+    [`third_party/klecks/README.md`](../../third_party/klecks/README.md)에 적었다.
+  - Sumi 업스트림 `LICENSE`의 저작권 줄은 2026-11-29에도 자리 표시자(`YOUR NAME`)다.
 - Photopea 편집기 번들, "Miralab Wet Ink" 원본, Procreate·ibisPaint·MediBang 동작은 [미확인]이다.
 
 ## 7. 다시 재는 법
