@@ -271,7 +271,7 @@ describe("importChunkedSqliteDocument: 종류 표지 열의 값 형식", () => {
     expect(await kindOf({ ComicFrameLineMipmap: 9 })).toBe("raster");
   });
 
-  it("VectorNormalStrokeIndex는 NULL이 아니면(값이 무엇이든) 획이 있다고 보고 LayerType이 0일 때만 벡터로 판정한다", async () => {
+  it("VectorNormalStrokeIndex는 NULL이 아니면(값이 무엇이든) 획이 있다고 보고 마스크 비트(2)를 뗀 LayerType이 0일 때만 벡터로 판정한다", async () => {
     const vector = async (stroke: Uint8Array | number | null, layerType = 0) => {
       const result = await importSpec({ layers: [{ id: 1, children: [2] }, { id: 2, name: "x", layerType, overrides: { VectorNormalStrokeIndex: stroke } }] });
       return result.layers[0]!.kind;
@@ -280,8 +280,11 @@ describe("importChunkedSqliteDocument: 종류 표지 열의 값 형식", () => {
     expect(await vector(Uint8Array.of(1, 2, 3))).toBe("vector");
     expect(await vector(new Uint8Array(0))).toBe("vector");
     expect(await vector(0)).toBe("vector");
+    expect(await vector(7)).toBe("vector");
     expect(await vector(null)).toBe("other");
-    expect(await vector(Uint8Array.of(1), 2)).toBe("other");
+    // S1 03: 마스크를 붙인 벡터 레이어는 LayerType이 2다.
+    expect(await vector(7, 2)).toBe("vector");
+    expect(await vector(7, 4)).toBe("other");
     expect(await vector(Uint8Array.of(1), 1)).toBe("raster");
   });
 });
