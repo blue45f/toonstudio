@@ -2,7 +2,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
+import { listRea15PlatformThemes } from "./assist/assist-rea15-webtoon-ecosystem-suite";
 import { StudioRea15PlatformsWorkbenchPanel } from "./StudioRea15PlatformsWorkbenchPanel";
+import { REA15_PLATFORM_CHIP_LIMIT } from "./studio-rea15-platform-search";
 
 describe("StudioRea15PlatformsWorkbenchPanel (Phase 7 15대 웹툰 AI 플랫폼 REA UI/UX & 창의적 AI 워크벤치)", () => {
   it("15대 플랫폼 UI/UX 테마 토큰 인스펙터와 5대 AI 탭 전환 및 원고 반영 콜백을 검증한다", async () => {
@@ -102,5 +104,28 @@ describe("StudioRea15PlatformsWorkbenchPanel (Phase 7 15대 웹툰 AI 플랫폼 
     // 탭 16: Mixamo · Marvelous · Coolors · 눈누 · Blambot · ToonBoom · Eagle
     fireEvent.click(screen.getByTestId("rea15-tab-mixamo-marvelous-coolors-noonnu-blambot-toonboom-eagle"));
     expect(screen.getByTestId("rea15-panel-mixamo-marvelous-coolors-noonnu-blambot-toonboom-eagle")).toBeDefined();
+  });
+  it("플랫폼 칩은 검색 결과 앞쪽만 그리고, 검색해서 고른 뒤쪽 플랫폼은 검색을 지워도 남는다", () => {
+    render(
+      <StudioRea15PlatformsWorkbenchPanel
+        assistInput={{ genre: "판타지 액션", protagonistName: "서진" }}
+        onAppendDirectionLine={() => undefined}
+      />,
+    );
+    const totalPlatforms = listRea15PlatformThemes().length;
+    expect(totalPlatforms).toBeGreaterThan(REA15_PLATFORM_CHIP_LIMIT);
+    const chipCount = () => screen.queryAllByTestId(/^rea15-platform-chip-/u).length;
+    expect(chipCount()).toBe(REA15_PLATFORM_CHIP_LIMIT);
+    expect(screen.getByTestId("rea15-platform-match-note").textContent).toContain(`${totalPlatforms}종`);
+    expect(screen.queryByTestId("rea15-platform-chip-naver-webtoon-ai-painter")).toBeNull();
+
+    fireEvent.change(screen.getByTestId("rea15-platform-search"), { target: { value: "Naver Webtoon AI painter" } });
+    const target = screen.getByTestId("rea15-platform-chip-naver-webtoon-ai-painter");
+    fireEvent.click(target);
+    expect(target.getAttribute("aria-pressed")).toBe("true");
+
+    fireEvent.change(screen.getByTestId("rea15-platform-search"), { target: { value: "" } });
+    expect(chipCount()).toBe(REA15_PLATFORM_CHIP_LIMIT + 1);
+    expect(screen.getByTestId("rea15-platform-chip-naver-webtoon-ai-painter").getAttribute("aria-pressed")).toBe("true");
   });
 });

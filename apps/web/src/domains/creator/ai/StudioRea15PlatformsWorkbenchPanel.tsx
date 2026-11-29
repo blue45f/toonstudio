@@ -76,6 +76,7 @@ import {
 } from "./assist/assist-localize";
 import type { WebtoonProductionAssistInput } from "./assist/assist-webtoon-production-schemas";
 import { StudioRea39ExtendedTabPanels } from "./StudioRea39ExtendedTabPanels";
+import { useRea15PlatformSearch } from "./studio-rea15-platform-search";
 
 export interface StudioRea15PlatformsWorkbenchPanelProps {
   readonly assistInput: WebtoonProductionAssistInput;
@@ -112,6 +113,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
 
   const platformThemes = useMemo(() => listRea15PlatformThemes(), []);
   const activePlatformTheme = useMemo(() => getRea15PlatformTheme(selectedPlatformId), [selectedPlatformId]);
+  const platformSearch = useRea15PlatformSearch(platformThemes, selectedPlatformId);
 
   const currentGlimnavi = useMemo(() => glimnaviEnv?.report ?? buildLocalGlimnaviRelightAndLineartV23Report(assistInput), [glimnaviEnv, assistInput]);
   const currentKaistory = useMemo(() => kaistoryEnv?.report ?? buildLocalKaistorySingleEnvelopeAndKaionReport(assistInput), [kaistoryEnv, assistInput]);
@@ -277,7 +279,7 @@ export function StudioRea15PlatformsWorkbenchPanel({
       >
         <div className="flex flex-wrap items-center justify-between gap-1">
           <span className="font-bold text-fg">
-            100대 웹툰·창작 AI 플랫폼 REA 디자인 토큰 & 라우트 인스펙터 ({platformThemes.length}종)
+            웹툰·창작 AI 플랫폼 REA 디자인 토큰 & 라우트 인스펙터 ({platformThemes.length}종)
           </span>
           <button
             type="button"
@@ -297,13 +299,28 @@ export function StudioRea15PlatformsWorkbenchPanel({
           </button>
         </div>
 
+        <div className="flex flex-wrap items-center gap-1.5">
+          <input
+            type="search"
+            data-testid="rea15-platform-search"
+            aria-label="플랫폼 검색"
+            placeholder="플랫폼 이름으로 찾기"
+            value={platformSearch.query}
+            onChange={(event) => platformSearch.setQuery(event.target.value)}
+            className={cn("min-w-0 flex-1 rounded border border-line bg-card px-1.5 py-0.5 text-[0.56rem] text-fg", STUDIO_FOCUS_RING)}
+          />
+          <span data-testid="rea15-platform-match-note" className="text-[0.54rem] text-fg-3">
+            {platformSearch.matchedThemes.length}종 중 {platformSearch.shownMatchCount}개 표시
+          </span>
+        </div>
         <div className="flex flex-wrap gap-1">
-          {platformThemes.map((theme) => {
+          {platformSearch.visibleThemes.map((theme) => {
             const isSelected = theme.platformId === selectedPlatformId;
             return (
               <button
                 key={theme.platformId}
                 type="button"
+                aria-pressed={isSelected}
                 data-testid={`rea15-platform-chip-${theme.platformId}`}
                 onClick={() => setSelectedPlatformId(theme.platformId)}
                 className={cn(
