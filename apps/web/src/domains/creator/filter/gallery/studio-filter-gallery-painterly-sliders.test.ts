@@ -213,6 +213,25 @@ describe("필터 갤러리 · 회화 슬라이더 무효 칸 회귀", () => {
     expect(flat).toEqual([]);
   });
 
+  it("카툰: 주변보다 2% 넘게 어두운 곳이 없는 옅은 그림에서도 검정 비율 0.01~0.2 가 칸마다 조금씩 어두워진다(0.2 에서 한꺼번에 바뀌지 않는다)", () => {
+    // 고른 회색 바탕에 주변보다 1~2% 어두운 얼룩만 있다. 예전에는 문턱이 빈 분포 끝(≈1)이라 0.01~0.19 가 원본 그대로였고
+    // 0.19→0.2 에서 효과 전체가 한 번에 나타났다.
+    const width = 96, height = 72, data = new Uint8ClampedArray(width * height * 4);
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const spot = Math.hypot((x % 12) - 6, (y % 12) - 6) < 3 ? 1 - (0.01 + 0.01 * noise(x, y, 5)) * 1.2 : 1;
+        const level = 200 * spot;
+        data.set([level, level, level, 255], (y * width + x) * 4);
+      }
+    }
+    const faint = { width, height, data };
+    const cartoon = find("artistic.cartoon");
+    const totals = [0, 0.01, 0.05, 0.1, 0.15, 0.19, 0.2].map((pctBlack) => visibleRgbSum(run(cartoon, faint, { pctBlack })));
+    for (let index = 1; index < totals.length; index += 1) expect(totals[index], `${index}`).toBeLessThan(totals[index - 1]!);
+    // 0.19→0.2 한 칸의 변화가 0→0.19 전체 변화보다 크지 않다.
+    expect(totals[5]! - totals[6]!).toBeLessThan(totals[0]! - totals[5]!);
+  });
+
   it("드라이 브러시 세부 5 는 세부 4(7 단계)와 6(8 단계) 결과 사이, 0·255 로 잘리지 않은 곳에서는 가운데 결과를 낸다", () => {
     // 세부 5 만 7 과 8 단계 단계화를 반씩 섞는다. 평탄화·붓결은 세부와 무관하므로 채널마다 두 결과 사이(±1 반올림)이고,
     // 세 결과가 모두 1~254 면(자르기 없음) 두 결과의 평균 ±1 이다.
@@ -233,7 +252,7 @@ describe("필터 갤러리 · 회화 슬라이더 무효 칸 회귀", () => {
     expect(offCenter).toBe(0);
   });
 
-  it("소수 슬라이더 값(저장 문서)은 반올림 없이 이웃한 두 칸 사이의 결과를 낸다", () => {
+  it("커널에 직접 넘긴 소수 슬라이더 값은 반올림 없이 이웃한 두 칸 사이의 결과를 낸다(저장 문서는 정규화가 칸에 맞춘다)", () => {
     // 칸 사이 값이 양쪽 칸 어느 쪽과도 같지 않아야 반올림·하한으로 묶이지 않은 연속 매핑이다.
     const cases = [
       ["artistic.dry-brush", "brushDetail", 4, 5, "photo"],
