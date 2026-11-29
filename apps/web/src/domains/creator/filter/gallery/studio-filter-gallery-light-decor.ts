@@ -177,13 +177,18 @@ const supernova: StudioFilterGalleryEffectDef = {
 
 // ── 반짝임 ────────────────────────────────────────────────────────────
 
-const SPARKLE_THRESHOLD = slider("threshold", "밝기 기준", 50, 100, 0.5, 92, "%");
+/** 반짝임 밝기 기준 기본값(%). 광원 상한도 이 값에서 기준값이다. */
+const SPARKLE_DEFAULT_THRESHOLD = 92;
+const SPARKLE_THRESHOLD = slider("threshold", "밝기 기준", 50, 100, 0.5, SPARKLE_DEFAULT_THRESHOLD, "%");
 const SPARKLE_LENGTH = slider("spikeLength", "빛살 길이", 1, 100, 1, 20, "px");
 const SPARKLE_POINTS = slider("spikePoints", "빛살 수", 2, 16, 1, 4);
 const SPARKLE_ANGLE = slider("spikeAngle", "빛살 각도", 0, 360, 1, 45, "°");
 const SPARKLE_INTENSITY = slider("intensity", "세기", 0, 100, 1, 60, "%");
-/** 반짝임 광원 상한. 광원 수 × 빛살 수 × 빛살 길이로 그리는 양이 이미지 크기와 무관하게 묶인다. */
-const SPARKLE_MAX_SOURCES = 512;
+/**
+ * 반짝임 광원 상한의 기준값(밝기 기준이 기본값 92% 일 때). 기준을 내리면 2^((기본값 − 기준)/16) 배로 늘고(50% 에서 약 3,159개)
+ * 올리면 준다. 광원 수 × 빛살 수 × 빛살 길이로 그리는 양이 이미지 크기와 무관하게 묶인다.
+ */
+const SPARKLE_BASE_SOURCES = 512;
 
 /** 밝기 amount 의 빛을 (x, y) 주변 네 픽셀에 쌍선형으로 나눠 더한다. tint 는 0~1 색이다. */
 function addLight(data: Uint8ClampedArray, width: number, height: number, x: number, y: number, amount: number, tint: Float32Array, at: number): void {
@@ -221,7 +226,7 @@ const sparkle: StudioFilterGalleryEffectDef = {
     }
     if (visible === 0 || intensity <= 0) return;
     // 기준 밝기 = threshold 분위수: 아래부터 누적이 그 비율에 처음 닿는 단계 cut 과, cut 단계 픽셀 중 그 비율 아래에 드는 몫 fraction(0~1].
-    const target = (visible * SPARKLE_THRESHOLD.read(params)) / 100;
+    const threshold = SPARKLE_THRESHOLD.read(params), target = (visible * threshold) / 100;
     let cut = 0, below = histogram[0]!;
     while (cut < 255 && below < target) {
       cut += 1; below += histogram[cut]!;
@@ -262,12 +267,12 @@ const sparkle: StudioFilterGalleryEffectDef = {
       }
     }
     order.sort((left, right) => score[right]! - score[left]! || left - right);
-    // 광원이 상한보다 많으면 밝기 순서를 고르게 솎는다(가장 밝은 칸은 늘 들어간다). 가장 밝은 칸만 남기면 남는 칸이 상한보다 많은
-    // 동안(큰 그림·짧은 빛살) 기준을 내려도 그림이 그대로였다. 광원 목록은 예전처럼 형식 배열로 둔다(일반 배열로 두면 256² 측정에서
-    // 빛살이 많은 설정의 그리기가 15~18% 느렸다).
-    const sources = order.length <= SPARKLE_MAX_SOURCES
-      ? Int32Array.from(order)
-      : Int32Array.from({ length: SPARKLE_MAX_SOURCES }, (_, rank) => order[Math.floor((rank * order.length) / SPARKLE_MAX_SOURCES)]!);
+    // 광원이 상한보다 많으면 가장 밝은 칸부터 상한만큼 남긴다(밤하늘에서도 별·달·창이 먼저 반짝인다). 상한은 기준을 0.5% 내릴
+    // 때마다 약 2.2% 늘어 다음으로 밝은 칸이 몇 개씩 더해지므로, 남는 칸이 많은 큰 그림·짧은 빛살에서도 기준 칸마다 결과가 바뀌고
+    // 이웃 칸끼리 광원은 거의 그대로다. (밝기 순서를 고르게 솎던 예전 방식은 칸마다 광원 대부분이 다른 자리로 옮겨 가고 어두운 곳에
+    // 찍혔다.) 광원 목록은 형식 배열로 둔다(일반 배열로 두면 256² 측정에서 빛살이 많은 설정의 그리기가 15~18% 느렸다).
+    const limit = Math.round(SPARKLE_BASE_SOURCES * 2 ** ((SPARKLE_DEFAULT_THRESHOLD - threshold) / 16));
+    const sources = Int32Array.from(order.length <= limit ? order : order.slice(0, limit));
     // 그리기 전에 광원 색(원본 색을 흰색 쪽으로 반쯤 당긴 0~1 값)을 떠 둔다. 앞서 그린 빛살이 뒤 광원 색에 섞이지 않게 한다.
     const tint = new Float32Array(sources.length * 3);
     sources.forEach((slot, rank) => {

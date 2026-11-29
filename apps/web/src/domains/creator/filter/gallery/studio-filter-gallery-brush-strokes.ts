@@ -194,6 +194,21 @@ function streakNoiseFractional(width: number, height: number, seed: number, alon
   return low;
 }
 
+/** 반지름에 소수 부분이 있어 이웃한 두 정수 반지름 결과를 따로 구해 섞는지(위 두 함수와 같은 기준). */
+function hasFraction(radius: number): boolean {
+  const r = Math.max(0, radius);
+  return r - Math.floor(r) > 1e-3;
+}
+
+/**
+ * 번짐·결 반지름에 따른 작업량(cost 1 단위 ≈ 픽셀당 50ns). 소수 반지름은 번짐(색 세 평면)이나 결 노이즈를 두 번 구해 섞으므로
+ * 그만큼 더한다. 2026-11-29 256²·512² 실측(불투명·투명 선화·반투명 섞임)에서 두 반지름이 정수인 칸 대비 번짐만 소수면 약
+ * 1.3~1.5배, 둘 다 소수면 약 1.4~1.85배였고(리뷰 실측 각진 획 길이 16: 8.2/9.4 단위 대 기본값 5.3/6.1), 넉넉한 쪽으로 잡는다.
+ */
+function fractionalStrokeCost(base: number, smear: number, grain: number, smearShare: number, grainShare: number): number {
+  return base * (1 + (hasFraction(smear) ? smearShare : 0) + (hasFraction(grain) ? grainShare : 0));
+}
+
 /**
  * 한 방향 획 층: 색은 smearRadius 만큼만 번져 형태를 지키고, grainRadius 만큼 늘인 결 노이즈로 붓자국을 새긴다.
  * 두 반지름 모두 소수를 그대로 받는다(이웃한 두 정수 반지름 결과를 섞는다).
@@ -222,6 +237,13 @@ const DIRECTION_BALANCE = slider("directionBalance", "방향 균형", 0, 100, 50
 const ANGLED_LENGTH = slider("strokeLength", "획 길이", 3, 50, 15);
 const ANGLED_SHARPNESS = slider("sharpness", "선명도", 0, 10, 3);
 
+/**
+ * 각진 획의 번짐·결 반지름. 색은 획 길이 L 의 약 1/4((L + 1) / 4)만 번지고 결은 약 1/2((L + 1) / 2)로 늘인다. 예전
+ * Math.round(L / 4)·Math.round(L / 2) 는 4k − 1 과 4k 를 같은 정수 반지름으로 묶어 슬라이더 칸 넷 중 하나가 아무 일도 하지
+ * 않았다. 연속 반지름은 L ≡ 3 (mod 4)(기본값 15 의 4·8 포함)에서 예전과 같은 정수라 그 칸들의 출력은 그대로다.
+ */
+const angledRadii = (length: number) => ({ smear: (length + 1) / 4, grain: (length + 1) / 2 });
+
 const angledStrokes: StudioFilterGalleryEffectDef = {
   id: "brush-strokes.angled-strokes",
   category: "brush-strokes",
@@ -230,6 +252,10 @@ const angledStrokes: StudioFilterGalleryEffectDef = {
   references: ["Photoshop · 각진 획"],
   params: [DIRECTION_BALANCE, ANGLED_LENGTH, ANGLED_SHARPNESS],
   cost: 5,
+  costFor(params) {
+    const { smear, grain } = angledRadii(sliderValue(params, ANGLED_LENGTH));
+    return fractionalStrokeCost(5, smear, grain, 0.55, 0.3);
+  },
   apply(image, params, context) {
     const balance = sliderValue(params, DIRECTION_BALANCE) / 100;
     const length = sliderValue(params, ANGLED_LENGTH);
@@ -237,10 +263,7 @@ const angledStrokes: StudioFilterGalleryEffectDef = {
     const { width, height } = image;
     const source = readPaintSource(image);
     const seed = context.seed ^ 0x6d01;
-    // 색은 획 길이 L 의 약 1/4((L + 1) / 4)만 번지고 결은 약 1/2((L + 1) / 2)로 늘인다. 예전 Math.round(L / 4)·
-    // Math.round(L / 2) 는 4k − 1 과 4k 를 같은 정수 반지름으로 묶어 슬라이더 칸 넷 중 하나가 아무 일도 하지 않았다.
-    // 연속 반지름은 L ≡ 3 (mod 4)(기본값 15 의 4·8 포함)에서 예전과 같은 정수라 그 칸들의 출력은 그대로다.
-    const smear = (length + 1) / 4, grain = (length + 1) / 2;
+    const { smear, grain } = angledRadii(length);
     const falling = strokeLayer(source, width, height, "diagonal-down", smear, grain, seed);
     const rising = strokeLayer(source, width, height, "diagonal-up", smear, grain, seed ^ 0x3);
     // 균형 0 이면 모두 "\" 획, 100 이면 모두 "/" 획. 그 사이에서는 휘도가 기준보다 밝은 곳이 "\" 획이다.
@@ -364,9 +387,9 @@ function jitter(x: number, y: number, cell: number, speckle: number, seed: numbe
 /**
  * 픽셀마다 반경 radius 안의 이웃 하나를 골라 그 색을 그대로 가져온다(보간 없음, 알파는 그대로).
  * 투명한 이웃의 색은 보이지 않는 값이므로 가져오지 않는다. 반경은 소수를 그대로 받는다: 변위 jitter × 반경 × 1.6 을
- * 반올림해 정수 픽셀로 옮기고 ±round(반경) 안으로 자르므로, 반경이 조금만 바뀌어도 일부 픽셀의 옮김이 달라진다.
- * 반올림 뒤에 잘라 반경이 x.5 여도 양쪽 최대 옮김이 같다(Math.round(−x.5) 는 0 쪽으로 간다). 정수 반경에서는
- * 예전(반경을 먼저 반올림하고 자른 뒤 반올림)과 같은 결과다.
+ * ±round(반경) 안으로 자른 뒤 반올림해 정수 픽셀로 옮기므로, 반경이 조금만 바뀌어도 일부 픽셀의 옮김이 달라진다.
+ * 자르는 한계가 정수라 반올림 뒤에 자르는 것과 결과가 같고(반경이 x.5 여도 양쪽 최대 옮김이 같다), 이 순서가 256² 에서
+ * 15~19% 빠르다. 정수 반경에서는 예전(반경을 먼저 반올림하고 자른 뒤 반올림)과 같은 결과다.
  */
 function spray(image: StudioFilterGalleryImage, radius: number, smoothness: number, seed: number): void {
   const { width, height, data } = image;
@@ -378,8 +401,8 @@ function spray(image: StudioFilterGalleryImage, radius: number, smoothness: numb
   const speckle = 0.4 * (1 - ((smoothness - 1) / 14) * 0.75);
   for (let y = 0; y < height; y += 1) {
     for (let x = 0; x < width; x += 1) {
-      const offsetX = clamp(Math.round(jitter(x, y, cell, speckle, seed) * reach * 1.6), -limit, limit);
-      const offsetY = clamp(Math.round(jitter(x, y, cell, speckle, seed ^ 0x2f) * reach * 1.6), -limit, limit);
+      const offsetX = Math.round(clamp(jitter(x, y, cell, speckle, seed) * reach * 1.6, -limit, limit));
+      const offsetY = Math.round(clamp(jitter(x, y, cell, speckle, seed ^ 0x2f) * reach * 1.6, -limit, limit));
       const from = (clamp(y + offsetY, 0, height - 1) * width + clamp(x + offsetX, 0, width - 1)) * 4;
       const to = (y * width + x) * 4;
       if (source[from + 3] === 0 && source[to + 3] !== 0) continue;
@@ -418,6 +441,13 @@ const SPRAYED_AXIS: Readonly<Record<(typeof SPRAYED_DIRECTION.options)[number]["
   vertical: "vertical",
 };
 
+/**
+ * 뿌린 획의 번짐 반지름 길이/3, 결 반지름 max(1, 길이 × 7/12). 예전 반올림(1.2배 길이의 1/4·1/2)은 0·1, 3·4, 6·7, 13·14,
+ * 16·17 칸을 같은 정수 반지름으로 묶었다. 이 연속 반지름은 예전 반올림이 기본값 12 에서 낸 4·7 과 길이 0 의 0·1 을 그대로
+ * 지나 두 칸의 출력은 같다.
+ */
+const sprayedRadii = (length: number) => ({ smear: length / 3, grain: Math.max(1, (length * 7) / 12) });
+
 const sprayedStrokes: StudioFilterGalleryEffectDef = {
   id: "brush-strokes.sprayed-strokes",
   category: "brush-strokes",
@@ -426,6 +456,10 @@ const sprayedStrokes: StudioFilterGalleryEffectDef = {
   references: ["Photoshop · 스프레이 획"],
   params: [SPRAYED_LENGTH, SPRAYED_RADIUS, SPRAYED_DIRECTION],
   cost: 4,
+  costFor(params) {
+    const { smear, grain } = sprayedRadii(sliderValue(params, SPRAYED_LENGTH));
+    return fractionalStrokeCost(4, smear, grain, 0.45, 0.25);
+  },
   apply(image, params, context) {
     const length = sliderValue(params, SPRAYED_LENGTH);
     const axis = SPRAYED_AXIS[selectValue(params, SPRAYED_DIRECTION)];
@@ -434,10 +468,7 @@ const sprayedStrokes: StudioFilterGalleryEffectDef = {
     // 만들었다). 기본값 7 은 예전 반올림값과 같은 정수 5 다.
     spray(image, (sliderValue(params, SPRAYED_RADIUS) * 5) / 7, 2, context.seed ^ 0x6d05);
     const { width, height } = image;
-    // 번짐 반지름 길이/3, 결 반지름 max(1, 길이 × 7/12): 예전 반올림(1.2배 길이의 1/4·1/2)은 0·1, 3·4, 6·7, 13·14,
-    // 16·17 칸을 같은 정수 반지름으로 묶었다. 이 연속 반지름은 예전 반올림이 기본값 12 에서 낸 4·7 과 길이 0 의 0·1 을
-    // 그대로 지나 두 칸의 출력은 같다.
-    const smear = length / 3, grain = Math.max(1, (length * 7) / 12);
+    const { smear, grain } = sprayedRadii(length);
     writeColorPlanes(image, strokeLayer(readPaintSource(image), width, height, axis, smear, grain, context.seed ^ 0x6d06));
   },
 };
