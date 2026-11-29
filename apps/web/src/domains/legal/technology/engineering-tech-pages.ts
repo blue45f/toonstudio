@@ -127,7 +127,7 @@ export const ENGINEERING_PAGES = [
     art: "create",
     question: t("왜 이렇게 만들었고, 무엇을 포기했나요?", "Why was it built this way, and what was given up?"),
     audience: t("배경을 순서대로 이해하고 싶은 분", "Readers who want the background in order"),
-    readingMinutes: 51,
+    readingMinutes: 52,
   },
   {
     id: "playbook",

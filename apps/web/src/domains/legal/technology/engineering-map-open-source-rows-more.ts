@@ -18,14 +18,14 @@ const AI_VISION_ROWS: readonly EngineeringMapRow[] = [
     asOf: AS_OF,
     cells: {
       role: t(
-        "AI 모델을 서버 없이 내 기기에서 실행하는 엔진. 배경 제거(U-2-Netp), 선화 채색(Tag2Pix), 업스케일(Real-ESRGAN), 윤곽 추출(TEED), 애니풍 변환(AnimeGANv2)에 쓴다.",
-        "An engine that runs AI models on your own device without a server: background removal (U-2-Netp), line-art colorizing (Tag2Pix), upscaling (Real-ESRGAN), edge extraction (TEED) and anime-style conversion (AnimeGANv2).",
+        "AI 모델을 서버 없이 내 기기에서 실행하는 엔진. 배경 제거(U-2-Netp), 선화 채색(Tag2Pix), 업스케일(Real-ESRGAN), 윤곽 추출(TEED), 애니풍 변환(AnimeGANv2), 클릭 물체 선택(SlimSAM)에 쓴다.",
+        "An engine that runs AI models on your own device without a server: background removal (U-2-Netp), line-art colorizing (Tag2Pix), upscaling (Real-ESRGAN), edge extraction (TEED), anime-style conversion (AnimeGANv2) and click-to-select objects (SlimSAM).",
       ),
       license: t("MIT (모델은 파일별)", "MIT (models: per file)"),
       mode: t("WASM·WebGPU · 지연 로드", "WASM and WebGPU · lazy"),
       note: t(
-        "모델 파일 6개(합계 119,438,571B)가 저장소 안에 있고, 바이트 길이와 SHA-256을 확인한 뒤 실행한다. 모델별 원본·라이선스·학습 데이터는 *.LICENSE.md에 기록했다. WebGPU 또는 WASM(CPU)으로 돌고 결과에 어느 쪽인지 남긴다.",
-        "Six model files (119,438,571 bytes in total) live in the repository and run only after their byte length and SHA-256 are checked. Each model's origin, license and training data are recorded in a *.LICENSE.md. It runs on WebGPU or WASM (CPU) and the result records which one.",
+        "모델 파일 8개(합계 133,224,645B)가 저장소 안에 있고, 바이트 길이와 SHA-256을 확인한 뒤 실행한다. 모델별 원본·라이선스·학습 데이터는 *.LICENSE.md에 기록했다. WebGPU 또는 WASM(CPU)으로 돌고 결과에 어느 쪽인지 남긴다.",
+        "Eight model files (133,224,645 bytes in total) live in the repository and run only after their byte length and SHA-256 are checked. Each model's origin, license and training data are recorded in a *.LICENSE.md. It runs on WebGPU or WASM (CPU) and the result records which one.",
       ),
     },
     evidence: [

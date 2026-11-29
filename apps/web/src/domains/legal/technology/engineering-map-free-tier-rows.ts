@@ -654,12 +654,12 @@ export const FREE_TIER_DEVICE_AND_TOOL_ROWS: readonly EngineeringMapRow[] = [
     name: "ONNX Runtime Web",
     cells: {
       use: t(
-        "스튜디오 이미지 도구의 기기 채색·AI 업스케일·애니풍 변환·사진에서 선 추출·배경 제거(일반 피사체)를 사용자 컴퓨터에서 돌립니다. 이미지를 서버로 보내지 않고 AI 토큰도 쓰지 않습니다.",
-        "Runs the studio image tools on the user's own computer: on-device colorizing, AI upscaling, anime-style conversion, line extraction from photos and background removal for general subjects. Images are not sent to a server and no AI tokens are used.",
+        "스튜디오 이미지 도구의 기기 채색·AI 업스케일·애니풍 변환·사진에서 선 추출·배경 제거(일반 피사체)·클릭 물체 선택을 사용자 컴퓨터에서 돌립니다. 이미지를 서버로 보내지 않고 AI 토큰도 쓰지 않습니다.",
+        "Runs the studio image tools on the user's own computer: on-device colorizing, AI upscaling, anime-style conversion, line extraction from photos, background removal for general subjects and click-to-select objects. Images are not sent to a server and no AI tokens are used.",
       ),
       limit: t(
-        "서버 AI 비용 0(기기가 계산). 처음 쓸 때 모델 파일 6개 합계 119,438,571 B(채색 79,269,994 B 포함, 코드 기록)와 런타임 WASM 26,827,543 B(설치 패키지 실측)를 내려받습니다. 우리 안전 한도: 모델 1 GiB·텐서 512 MiB.",
-        "No server AI cost (the device computes). On first use it downloads six model files totalling 119,438,571 B (79,269,994 B for colorizing, recorded in code) plus 26,827,543 B of runtime WASM (measured from the installed package). Our safety limits: 1 GiB per model, 512 MiB per tensor.",
+        "서버 AI 비용 0(기기가 계산). 처음 쓸 때 모델 파일 8개 합계 133,224,645 B(채색 79,269,994 B 포함, 코드 기록)와 런타임 WASM 26,827,543 B(설치 패키지 실측)를 내려받습니다. 우리 안전 한도: 모델 1 GiB·텐서 512 MiB.",
+        "No server AI cost (the device computes). On first use it downloads eight model files totalling 133,224,645 B (79,269,994 B for colorizing, recorded in code) plus 26,827,543 B of runtime WASM (measured from the installed package). Our safety limits: 1 GiB per model, 512 MiB per tensor.",
       ),
       "on-exceed": t(
         "WebGPU를 못 쓰면 느린 WASM 경로로 넘어가고(실패한 경로는 다시 쓰지 않음), 모델 해시가 등록값과 다르면 거부합니다. 추론이 끝났을 때 문서가 바뀌었으면 결과를 버립니다.",

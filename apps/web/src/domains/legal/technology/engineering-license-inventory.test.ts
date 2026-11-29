@@ -55,8 +55,8 @@ describe("라이브러리 라이선스 현황 데이터", () => {
 });
 
 describe("AI 모델 자산 라이선스 데이터", () => {
-  it("고지가 있는 모델 여섯 개의 크기·역할과 권리 상태를 담는다", () => {
-    expect(ENGINEERING_MODEL_ASSET_LICENSES).toHaveLength(6);
+  it("고지가 있는 모델 여덟 개의 크기·역할과 권리 상태를 담는다", () => {
+    expect(ENGINEERING_MODEL_ASSET_LICENSES).toHaveLength(8);
     const expectedLicenses = new Map([
       ["u2netp.onnx", "Apache-2.0"],
       ["tag2pix.onnx", "Non-commercial; redistribution restricted"],
@@ -64,6 +64,8 @@ describe("AI 모델 자산 라이선스 데이터", () => {
       ["realesrgan-anime-6b.onnx", "BSD-3-Clause"],
       ["animegan2-paprika.onnx", "Unresolved upstream terms"],
       ["animegan2-face-paint-512-v2.onnx", "MIT (repository checkpoint)"],
+      ["slimsam-77-vision-encoder-q8.onnx", "Apache-2.0"],
+      ["slimsam-77-mask-decoder-q8.onnx", "Apache-2.0 (modified)"],
     ]);
     for (const model of ENGINEERING_MODEL_ASSET_LICENSES) {
       expect(model.license, model.file).toBe(expectedLicenses.get(model.file));

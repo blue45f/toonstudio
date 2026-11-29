@@ -65,4 +65,19 @@ export const ENGINEERING_MODEL_ASSET_LICENSES: readonly EngineeringModelAssetLic
     role: { ko: "인물 사진의 애니메이션풍 얼굴 변환", en: "Anime-style face conversion for portraits" },
     note: { ko: "2026-11-05 확인: 별도 학습 모델의 체크포인트가 저자 관리 저장소에서 root MIT와 함께 배포되는 근거에 따른 분류다. 학습 출처는 일부만 공개돼 추가 검토하며, Paprika의 비상업 조건이 자동 적용된다고 단정하지 않는다.", en: "Reviewed 2026-11-05: this classification follows the separately trained checkpoint being distributed with the root MIT license in the author's maintained repository. Training provenance is partially documented and remains under review; Paprika's non-commercial terms are not automatically applied." },
   },
+  {
+    file: "slimsam-77-vision-encoder-q8.onnx",
+    license: "Apache-2.0",
+    rightsStatus: "declared-permissive",
+    bytes: 8882165,
+    role: { ko: "클릭한 점의 물체를 찾는 기기 안 물체 선택(이미지 인코더)", en: "On-device click-to-select objects (image encoder)" },
+  },
+  {
+    file: "slimsam-77-mask-decoder-q8.onnx",
+    license: "Apache-2.0 (modified)",
+    rightsStatus: "declared-permissive",
+    bytes: 4903909,
+    role: { ko: "클릭한 점의 물체 마스크를 만드는 기기 안 물체 선택(마스크 디코더)", en: "On-device click-to-select objects (mask decoder)" },
+    note: { ko: "2026-11-29 확인: SlimSAM(Apache-2.0)의 Transformers.js ONNX 변환본에서 점 라벨 입력만 int32로 받도록 Cast 노드 하나를 더한 파생본이다. 가중치는 그대로이며 변경 사실을 자산 고지에 적었다.", en: "Reviewed 2026-11-29: derived from the Transformers.js ONNX conversion of SlimSAM (Apache-2.0) by adding one Cast node so the point-label input takes int32. Weights are unchanged and the modification is stated in the asset notice." },
+  },
 ];
