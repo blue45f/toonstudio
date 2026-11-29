@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   AVATAR_FORGE_PRESETS,
+  applyAvatarForgeHairStyleRecipe,
   createAvatarForgeState,
   sanitizeAvatarForgeState,
 } from "./studio-vrm-avatar-forge";
@@ -14,7 +15,7 @@ import {
   createStudioVrmGenerateRecipe,
   exportStudioVrmFromGenerateRecipe,
 } from "./studio-vrm-generate-recipe";
-import { buildStudioVrmHumanoidMesh } from "./studio-vrm-humanoid-mesh";
+import { buildStudioVrmHumanoidHairRig, buildStudioVrmHumanoidMesh } from "./studio-vrm-humanoid-mesh";
 import { STUDIO_VRM_RIG_BONES } from "./studio-vrm-humanoid-rig";
 import { countSpringBoneJoints } from "./studio-vrm-physics";
 import { NEUTRAL_STUDIO_VRM_PROPORTIONS } from "./studio-vrm-proportion-core";
@@ -305,20 +306,221 @@ describe("generate recipe → .vrm file reload", () => {
     60_000,
   );
 
-  it("assigns both the torso and skull collider groups to every hair spring", () => {
+  it("assigns the torso, skull, forearm and hand collider groups to every hair spring", () => {
     const snapshot = buildStudioVrmGenerateAuthoringSnapshot(
       createStudioVrmGenerateRecipe({ presetId: "hime-noble" }),
     );
     const groups = snapshot.springBone?.colliderGroups ?? [];
-    expect(groups.map((group) => group.name)).toEqual(["Torso", "Skull"]);
+    expect(groups.map((group) => group.name)).toEqual([
+      "Torso",
+      "Skull",
+      "LeftLowerArm",
+      "RightLowerArm",
+      "LeftHand",
+      "RightHand",
+    ]);
     // 두개골은 캡슐 두 개의 합집합이다 — 하나로는 가로 두 축 중 작은 쪽밖에 못 감싼다.
     expect(groups[1]?.colliders).toEqual([1, 2]);
+    expect(groups.slice(2).map((group) => group.colliders)).toEqual([[3], [4], [5], [6]]);
     const springs = snapshot.springBone?.springs ?? [];
     expect(springs.length).toBeGreaterThan(0);
     for (const spring of springs) {
-      expect(spring.colliderGroups, spring.name).toEqual([0, 1]);
+      expect(spring.colliderGroups, spring.name).toEqual([0, 1, 2, 3, 4, 5]);
     }
   });
+
+  it("fits the torso and skull colliders the way three-vrm tests the hair", () => {
+    // three-vrm 은 이웃한 두 마디마다 조인트를 만들고 앞 마디의 hitRadius 로 뒤 마디 위치만
+    // 판정한다. 반경 맞춤이 같은 짝을 써야 정지 상태가 평형이다. 예전에는 뿌리를 포함해 각 마디를
+    // 자기 반경으로 재서, 시험하지도 않는 트윈테일 뿌리 때문에 두개골이 하한(0.5배)에 붙었다.
+    const skullFits = new Map<string, number>();
+    for (const preset of AVATAR_FORGE_PRESETS) {
+      const recipe = createStudioVrmGenerateRecipe({ presetId: preset.id });
+      const rig = buildStudioVrmHumanoidMesh(recipe.state).rig;
+      const hair = buildStudioVrmHumanoidHairRig(recipe.state);
+      const colliders = buildStudioVrmGenerateAuthoringSnapshot(recipe).springBone?.colliders ?? [];
+      if (!hair || hair.chains.length === 0) continue;
+      const scale = rig.nodeScale.head ?? [1, 1, 1];
+      const skullFit =
+        (colliders[1]?.radius ?? 0) /
+        Math.min(rig.head.radiusX * scale[0], rig.head.radiusZ * scale[2]);
+      skullFits.set(preset.id, skullFit);
+      const frames = [
+        { collider: colliders[0], origin: rig.worldRest.spine, floor: 0.076 * rig.heightScale * 1.603 * 0.5 },
+        { collider: colliders[1], origin: rig.worldRest.head, floor: null },
+        { collider: colliders[2], origin: rig.worldRest.head, floor: null },
+      ];
+      for (const { collider, origin, floor } of frames) {
+        if (!collider || collider.shape !== "capsule" || !collider.tail) {
+          throw new Error(`${preset.id}: expected capsule colliders`);
+        }
+        const atFloor = floor === null ? skullFit <= 0.5 + 1e-9 : collider.radius <= floor + 1e-9;
+        if (atFloor) continue;
+        const start = new Vector3(...origin).add(new Vector3(...collider.offset));
+        const axis = new Vector3(...collider.tail).sub(new Vector3(...collider.offset));
+        for (const chain of hair.chains) {
+          for (let index = 1; index < chain.joints.length; index += 1) {
+            const point = new Vector3(...chain.joints[index]!.worldRest);
+            const t =
+              axis.lengthSq() === 0
+                ? 0
+                : Math.min(1, Math.max(0, point.clone().sub(start).dot(axis) / axis.lengthSq()));
+            const gap =
+              point.distanceTo(start.clone().addScaledVector(axis, t)) -
+              collider.radius -
+              chain.joints[index - 1]!.hitRadius;
+            expect(gap, `${preset.id}: ${chain.id} #${index}`).toBeGreaterThanOrEqual(-1e-9);
+          }
+        }
+      }
+    }
+    for (const presetId of ["pop-twin", "ink-twin"]) {
+      expect(skullFits.get(presetId), `${presetId}: 두개골이 하한에 붙었다`).toBeGreaterThan(0.55);
+    }
+  });
+
+  it.each([
+    ["the default body", {}],
+    ["small hands", { handScale: 0.6 }],
+    ["large hands", { handScale: 1.6 }],
+    ["short arms", { armLength: 0.6 }],
+    ["long arms", { armLength: 1.45 }],
+    ["a short body", { overallHeight: 0.55 }],
+    ["a tall body", { overallHeight: 1.6 }],
+  ])("hangs the forearm and hand capsules on their own bones for %s", (_label, proportions) => {
+    // VRoid Studio 는 헤어에 팔 콜라이더를 건다. 아래팔·손은 체형 슬라이더를 그대로 따라가도록
+    // 본 원점에서 다음 관절 쪽으로만 뻗고(오프셋 0), 끝 반구가 다음 관절을 넘지 않게 반경만큼
+    // 당긴다. 반경은 그 부위 살갗의 내접 반경 아래다(아래팔 0.018B, 손 0.0088B·손 크기).
+    const base = createAvatarForgeState("natural-short");
+    const state = sanitizeAvatarForgeState({
+      ...base,
+      proportions: { ...base.proportions, ...proportions },
+    });
+    const recipe = createStudioVrmGenerateRecipe({ state });
+    const rig = buildStudioVrmHumanoidMesh(recipe.state).rig;
+    const colliders = buildStudioVrmGenerateAuthoringSnapshot(recipe).springBone?.colliders ?? [];
+    const unit = rig.heightScale * 1.603;
+    const limbs = [
+      { bone: "leftLowerArm", reach: "leftHand", nominal: 0.018 * unit },
+      { bone: "rightLowerArm", reach: "rightHand", nominal: 0.018 * unit },
+      { bone: "leftHand", reach: "leftMiddleProximal", nominal: 0.0088 * unit * rig.handScale },
+      { bone: "rightHand", reach: "rightMiddleProximal", nominal: 0.0088 * unit * rig.handScale },
+    ] as const;
+    limbs.forEach((limb, index) => {
+      const collider = colliders[3 + index];
+      if (!collider || collider.shape !== "capsule" || !collider.tail) {
+        throw new Error(`expected a ${limb.bone} capsule`);
+      }
+      expect(collider.node, limb.bone).toBe(STUDIO_VRM_RIG_BONES.indexOf(limb.bone) + 1);
+      expect(collider.offset, limb.bone).toEqual([0, 0, 0]);
+      const reach = rig.localTranslation[limb.reach][0];
+      expect(collider.tail[1], limb.bone).toBe(0);
+      expect(collider.tail[2], limb.bone).toBe(0);
+      expect(Math.sign(collider.tail[0]), limb.bone).toBe(Math.sign(reach));
+      // 끝 반구까지 포함해 다음 관절 앞에서 끝난다.
+      expect(Math.abs(collider.tail[0]) + collider.radius, limb.bone).toBeLessThanOrEqual(
+        Math.abs(reach) + 1e-9,
+      );
+      expect(collider.radius, limb.bone).toBeLessThanOrEqual(limb.nominal + 1e-12);
+      expect(collider.radius, limb.bone).toBeGreaterThanOrEqual(limb.nominal * 0.5 - 1e-12);
+    });
+  });
+
+  it("keeps every resting strand clear of the forearm and hand capsules it is given", () => {
+    // 팔·손 캡슐도 정지 헤어를 밀면 안 된다. 하한(공칭의 0.5배)까지 줄여도 닿는 가닥은 그
+    // 그룹에서만 빠진다 — 머리 비율을 끝까지 키우고 팔을 줄이면 옆머리가 아래팔 안에서 쉰다.
+    // 판정은 three-vrm 과 같다: 마디 i(i ≥ 1) 위치를 마디 i−1 의 hitRadius 로 잰다.
+    const extreme = (presetId: string, style: "half-up" | "hime" | "wolf") => {
+      const styled = applyAvatarForgeHairStyleRecipe(createAvatarForgeState(presetId), style);
+      return sanitizeAvatarForgeState({
+        ...styled,
+        hair: { ...styled.hair, length: 1.7, volume: 1.45 },
+        proportions: { ...NEUTRAL_STUDIO_VRM_PROPORTIONS, headBodyRatio: 3.6, armLength: 0.6 },
+      });
+    };
+    const states = [
+      ...AVATAR_FORGE_PRESETS.map((preset) => createAvatarForgeState(preset.id)),
+      extreme("natural-short", "half-up"),
+      extreme("natural-short", "hime"),
+      extreme("natural-short", "wolf"),
+    ];
+    let excludedSprings = 0;
+    for (const state of states) {
+      const recipe = createStudioVrmGenerateRecipe({ state });
+      const rig = buildStudioVrmHumanoidMesh(recipe.state).rig;
+      const hair = buildStudioVrmHumanoidHairRig(recipe.state);
+      const springBone = buildStudioVrmGenerateAuthoringSnapshot(recipe).springBone;
+      if (!hair || !springBone) continue;
+      const chains = new Map(hair.chains.map((chain) => [`Hair_${chain.id}`, chain]));
+      const groups = springBone.colliderGroups ?? [];
+      const colliders = springBone.colliders ?? [];
+      for (const spring of springBone.springs ?? []) {
+        const chain = chains.get(spring.name ?? "");
+        if (!chain) throw new Error(`${spring.name}: no hair chain`);
+        const received = spring.colliderGroups ?? [];
+        expect(received.slice(0, 2), spring.name).toEqual([0, 1]);
+        if (received.length < groups.length) excludedSprings += 1;
+        for (const groupIndex of received.slice(2)) {
+          const group = groups[groupIndex];
+          const collider = colliders[group?.colliders[0] ?? -1];
+          if (!group || !collider || collider.shape !== "capsule" || !collider.tail) {
+            throw new Error(`${spring.name}: missing capsule group ${groupIndex}`);
+          }
+          const bone = STUDIO_VRM_RIG_BONES[collider.node - 1];
+          if (!bone) throw new Error(`${group.name}: collider is not on a rig bone`);
+          const start = new Vector3(...rig.worldRest[bone]);
+          const end = start.clone().add(new Vector3(...collider.tail));
+          for (let index = 1; index < chain.joints.length; index += 1) {
+            const point = new Vector3(...chain.joints[index]!.worldRest);
+            const axis = end.clone().sub(start);
+            const t = Math.min(1, Math.max(0, point.clone().sub(start).dot(axis) / axis.lengthSq()));
+            const gap =
+              point.distanceTo(start.clone().addScaledVector(axis, t)) -
+              collider.radius -
+              chain.joints[index - 1]!.hitRadius;
+            expect(gap, `${spring.name} → ${group.name} #${index}`).toBeGreaterThanOrEqual(-1e-9);
+          }
+        }
+      }
+    }
+    // 빼기 규칙이 실제로 쓰이는 상태를 포함해야 이 테스트가 그 경로를 지킨다.
+    expect(excludedSprings).toBeGreaterThan(0);
+  });
+
+  it.each(AVATAR_FORGE_PRESETS.map((preset) => preset.id))(
+    "leaves %s's resting hair exactly where it was without the forearm and hand colliders",
+    async (presetId) => {
+      // 팔·손 캡슐은 정지 헤어에 닿지 않으므로, 고개를 움직이지 않는 동안에는 그것들이 없을
+      // 때와 시뮬레이션이 완전히 같아야 한다. 몸통 하한 때문에 이미 있는 처짐과 상관없이 새
+      // 콜라이더가 더한 움직임만 본다.
+      const limbGroups = new Set(["LeftLowerArm", "RightLowerArm", "LeftHand", "RightHand"]);
+      const settle = async (withLimbs: boolean): Promise<Vector3[]> => {
+        const vrm = await loadVrmBytes(
+          exportStudioVrmFromGenerateRecipe(createStudioVrmGenerateRecipe({ presetId })),
+        );
+        const joints = [...(vrm.springBoneManager?.joints ?? [])];
+        if (!withLimbs) {
+          for (const joint of joints) {
+            joint.colliderGroups = joint.colliderGroups.filter(
+              (group) => !limbGroups.has(group.name ?? ""),
+            );
+          }
+        }
+        for (let step = 0; step < 120; step += 1) vrm.update(1 / 60);
+        vrm.scene.updateMatrixWorld(true);
+        return joints.map((joint) => (joint.child ?? joint.bone).getWorldPosition(new Vector3()));
+      };
+      const guarded = await settle(true);
+      const bare = await settle(false);
+      expect(guarded.length).toBe(bare.length);
+      let moved = 0;
+      guarded.forEach((point, index) => {
+        moved = Math.max(moved, point.distanceTo(bare[index]!));
+      });
+      expect(moved, `${presetId}: 팔·손 콜라이더가 정지 헤어를 움직였다`).toBeLessThan(1e-9);
+    },
+    60_000,
+  );
   it("keeps the torso capsule from swallowing the neck", () => {
     // 캡슐의 겉면은 끝점에서 반경만큼 더 뻗는다. 예전에는 반경이 12cm 라 겉면이 어깨보다
     // 그만큼 위로 솟아 목과 목덜미를 통째로 감쌌고, 정지 상태의 나페 머리가 그 안에 들어가
@@ -347,7 +549,7 @@ describe("generate recipe → .vrm file reload", () => {
       const scale = mesh.rig.nodeScale.head ?? [1, 1, 1];
       // 두개골 캡슐 반경은 조형된 타원체의 가장 작은 가로 반경보다 확실히 작아야 한다.
       const smallest = Math.min(mesh.rig.head.radiusX * scale[0], mesh.rig.head.radiusZ * scale[2]);
-      const skull = (snapshot.springBone?.colliders ?? []).slice(1);
+      const skull = (snapshot.springBone?.colliders ?? []).slice(1, 3);
       expect(skull.length, presetId).toBe(2);
       for (const collider of skull) {
         expect(collider.radius, `${presetId}: 두개골 콜라이더가 줄지 않았다`).toBeLessThan(smallest);

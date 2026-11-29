@@ -21,6 +21,7 @@ import {
   type StudioVrmEditableExpressionPreset,
   type StudioVrmExpressionAuthoring,
 } from "./studio-vrm-generate-expressions";
+import { buildStudioVrmGeneratedHairColliders } from "./studio-vrm-generate-hair-colliders";
 import {
   applyStudioVrmHairSway,
   STUDIO_VRM_HAIR_SWAY_GROUPS,
@@ -38,10 +39,8 @@ import {
   STUDIO_VRM_HUMANOID_MATERIALS,
   type StudioVrmHumanoidMesh,
 } from "./studio-vrm-humanoid-mesh";
-import { meshClamp } from "./studio-vrm-humanoid-mesh-geometry";
 import {
   STUDIO_VRM_RIG_BONES,
-  STUDIO_VRM_RIG_NEUTRAL_HEIGHT,
   STUDIO_VRM_RIG_PARENTS,
   studioVrmRigInverseBindMatrices,
   type StudioVrmRig,
@@ -240,120 +239,6 @@ function buildBoneNodes(
   });
 }
 
-/**
- * 콜라이더 배율의 하한. 정지 헤어에 맞추려면 대개 0.6 근처까지 줄어드는데, 그건 이상 현상이
- * 아니라 표준적인 값이다 — 콜라이더는 살갗이 아니라 **살갗에서 가닥 반경만큼 안쪽**에 있어야
- * 가닥이 표면에 얹힌 채로 평형이 된다. 하한은 병적인 경우에 보호가 통째로 사라지는 것만 막는다.
- */
-const COLLIDER_MIN_FIT = 0.5;
-
-type SkullEllipsoid = {
-  readonly center: readonly [number, number, number];
-  readonly radiusX: number;
-  readonly radiusY: number;
-  readonly radiusZ: number;
-};
-
-/** 점에서 선분까지의 거리. three-vrm 의 캡슐 판정과 같은 식이다. */
-function segmentDistance(
-  point: readonly [number, number, number],
-  from: readonly [number, number, number],
-  to: readonly [number, number, number],
-): number {
-  const ax = to[0] - from[0];
-  const ay = to[1] - from[1];
-  const az = to[2] - from[2];
-  const lengthSq = ax * ax + ay * ay + az * az;
-  const px = point[0] - from[0];
-  const py = point[1] - from[1];
-  const pz = point[2] - from[2];
-  const t = lengthSq === 0 ? 0 : meshClamp((px * ax + py * ay + pz * az) / lengthSq, 0, 1);
-  return Math.hypot(px - ax * t, py - ay * t, pz - az * t);
-}
-
-/**
- * 헤어 마디들이 콜라이더에 남기는 최소 여유. `surfaceGap` 은 마디 위치에서 콜라이더 표면까지의
- * 거리이고, 거기서 마디의 `hitRadius` 를 뺀 값이 스프링 해석이 보는 침투량이다.
- */
-function hairJointClearance(
-  hairRig: StudioVrmHairRig,
-  origin: readonly [number, number, number],
-  surfaceGap: (point: readonly [number, number, number]) => number,
-): number {
-  let worst = Number.POSITIVE_INFINITY;
-  for (const chain of hairRig.chains) {
-    for (const joint of chain.joints) {
-      const point: [number, number, number] = [
-        joint.worldRest[0] - origin[0],
-        joint.worldRest[1] - origin[1],
-        joint.worldRest[2] - origin[2],
-      ];
-      worst = Math.min(worst, surfaceGap(point) - joint.hitRadius);
-    }
-  }
-  return worst;
-}
-
-/**
- * 정지 헤어를 밀어내지 않는 가장 큰 반경을 찾는다. 여유는 반경에 대해 단조감소라 이분법으로
- * 정확히 푼다.
- */
-function fitRadiusInsideHair(nominal: number, clearance: (radius: number) => number): number {
-  if (clearance(nominal) >= 0) return nominal;
-  const floor = nominal * COLLIDER_MIN_FIT;
-  if (clearance(floor) < 0) return floor;
-  let low = floor;
-  let high = nominal;
-  for (let step = 0; step < 24; step += 1) {
-    const mid = (low + high) / 2;
-    if (clearance(mid) >= 0) low = mid;
-    else high = mid;
-  }
-  return low;
-}
-
-/** 배율 `fit` 로 줄인 두개골 캡슐 두 개에 대해, 모든 헤어 마디가 남기는 최소 여유. */
-function skullClearance(
-  skull: SkullEllipsoid,
-  hairRig: StudioVrmHairRig,
-  headJoint: readonly [number, number, number],
-  fit: number,
-): number {
-  const verticalRadius = fit * Math.min(skull.radiusX, skull.radiusZ);
-  const verticalHalf = Math.max(0, fit * skull.radiusY - verticalRadius);
-  const lateralRadius = fit * Math.min(skull.radiusY, skull.radiusZ);
-  const lateralHalf = Math.max(0, fit * skull.radiusX - lateralRadius);
-  const [cx, cy, cz] = skull.center;
-  return hairJointClearance(hairRig, headJoint, (point) =>
-    Math.min(
-      segmentDistance(point, [cx, cy - verticalHalf, cz], [cx, cy + verticalHalf, cz]) -
-        verticalRadius,
-      segmentDistance(point, [cx - lateralHalf, cy, cz], [cx + lateralHalf, cy, cz]) - lateralRadius,
-    ),
-  );
-}
-
-/**
- * 두개골 콜라이더를 **정지 상태의 헤어 안쪽**에 맞추는 배율을 찾는다.
- *
- * 헤어는 렌더링된 두상 표면에 붙도록 저작된다. 그 표면은 원 타원체가 아니다 — 정면은
- * `headFrontFlatten` 으로 0.87 배 눌린다. 그래서 원 타원체에서 뽑은 캡슐은 이마 앞으로 1cm 넘게
- * 삐져나오고, 거기에 마디의 `hitRadius` 까지 더해져 **머리를 전혀 움직이지 않아도** 스프링
- * 해석이 앞머리를 4.5cm 앞으로 밀어냈다.
- *
- * 고칠 지점은 헤어가 아니라 콜라이더다. 정지 포즈가 곧 보이길 원하는 포즈이므로, 콜라이더는
- * 그 포즈를 밀어내지 않으면서 **그보다 더 파고드는 것만** 막아야 한다. 즉 정지 헤어에
- * 내접해야 한다 — 손으로 만든 VRM 에서 두상 콜라이더를 살갗보다 작게 두는 것과 같은 이유다.
- */
-function skullColliderFit(
-  skull: SkullEllipsoid,
-  hairRig: StudioVrmHairRig,
-  headJoint: readonly [number, number, number],
-): number {
-  if (hairRig.chains.length === 0) return 1;
-  return fitRadiusInsideHair(1, (fit) => skullClearance(skull, hairRig, headJoint, fit));
-}
-
 function buildHairSpringBone(
   hairRig: StudioVrmHairRig,
   rig: StudioVrmRig,
@@ -364,95 +249,21 @@ function buildHairSpringBone(
     readonly roleOf: ReadonlyMap<string, AvatarForgeHairPart["role"]>;
   },
 ): StudioVrmExportSpringBoneConfig {
-  const spine = rig.worldRest.spine;
-  const unit = rig.heightScale * STUDIO_VRM_RIG_NEUTRAL_HEIGHT;
-  const spineNode = STUDIO_VRM_RIG_BONES.indexOf("spine") + FIRST_BONE_NODE;
-  const torsoNominal = 0.076 * unit;
-  // 캡슐의 **외곽**이 엉덩이~어깨가 되도록 끝점을 반경만큼 안으로 넣는다. 예전처럼 끝점을
-  // 그대로 두면 위쪽 반구가 어깨보다 반경만큼(12cm) 더 올라가 목과 목덜미를 통째로 삼켰고,
-  // 정지 상태의 나페·포니테일 뿌리가 그 안에 들어가 첫 프레임부터 3cm 밀려났다.
-  const spanBottom = rig.worldRest.hips[1] - 0.02 * rig.heightScale;
-  const spanTop = rig.worldRest.leftUpperArm[1] - 0.02 * rig.heightScale;
-  // 끝점은 엉덩이·어깨 관절에 **그대로** 둔다. 반경만큼 안으로 넣어 겉면을 맞추던 방식은
-  // 두 가지를 깨뜨렸다 — 체형이 바뀔 때 반경은 굵기(불변)를 따르고 끝점은 관절(가변)을 따르므로
-  // 인셋이 함께 커지지 않아 캡슐이 어깨에서 7cm 모자랐고, 애초에 그 인셋은 캡슐이 목덜미를
-  // 삼키지 못하게 하려던 장치인데 지금은 `fitRadiusInsideHair` 가 정지 헤어를 기준으로 반경을
-  // 직접 줄여 같은 일을 더 정확히 한다. 관절에 붙여 두면 체형 배율이 그대로 곱해진다.
-
-  // 두개골 캡슐 — 앞머리·옆머리가 이제 스프링 체인이라, 이게 없으면 고개를 흔들 때
-  // 얼굴을 그대로 통과한다(실측: 두개골 정규거리 0.19~0.24 까지, 1.0 이 표면이다).
-  // 예전에는 헤어가 `head` 에 강체로 묶여 있어 애초에 일어날 수 없던 일이다.
-  //
-  // 콜라이더는 **헤어 피벗**에 붙인다. 그 노드는 월드 스케일이 정확히 1 이라(머리 노드의
-  // 조형 스케일을 상쇄한다) 반경·오프셋을 조형이 반영된 월드 단위로 그대로 줄 수 있다.
-  // `head` 에 붙이면 비균등 스케일이 구/캡슐 반경에 모호하게 걸린다.
-  const headScale = rig.nodeScale.head ?? [1, 1, 1];
-  const headJoint = rig.worldRest.head;
-  const skull = {
-    center: [0, 1, 2].map(
-      (axis) => (rig.head.center[axis] - headJoint[axis]) * headScale[axis],
-    ) as [number, number, number],
-    radiusX: rig.head.radiusX * headScale[0],
-    radiusY: rig.head.radiusY * headScale[1],
-    radiusZ: rig.head.radiusZ * headScale[2],
-  };
-  // 타원체를 캡슐 **두 개의 합집합**으로 덮는다. 하나로는 가로 두 축 중 작은 쪽밖에 못
-  // 감싼다 — 폭 1.6 · 깊이 0.6 처럼 가로가 크게 찌그러진 머리에서 옆머리가 두개골 안으로
-  // 10% 들어갔다.
-  //  - 세로 캡슐: 반경 min(rx, rz), Y 축으로 신장 → 정수리·턱과 좁은 가로 축을 덮는다.
-  //  - 가로 캡슐: 반경 min(ry, rz), X 축으로 신장 → 넓은 가로 축을 끝까지 덮는다.
-  //
-  // 그리고 그 합집합을 **정지 상태의 머리카락 안쪽으로** 집어넣는다(`skullColliderFit`).
-  // 그러지 않으면 rest 자체가 평형이 아니어서, 고개를 전혀 움직이지 않아도 첫 프레임부터
-  // 앞머리가 앞으로 튀어나간다.
-  // 몸통도 같은 원칙으로 정지 헤어 안쪽에 넣는다. 끝점은 위에서 정한 채로 반경만 줄인다.
-  const bottomY = spanBottom;
-  const topY = spanTop;
-  const torsoRadius = fitRadiusInsideHair(torsoNominal, (radius) =>
-    hairJointClearance(hairRig, [0, 0, 0], (point) =>
-      segmentDistance(point, [spine[0], bottomY, spine[2]], [spine[0], topY, spine[2]]) - radius,
-    ),
+  const { colliders, colliderGroups, groupsForChain } = buildStudioVrmGeneratedHairColliders(
+    hairRig,
+    rig,
+    hairPivotNode,
+    (bone) => STUDIO_VRM_RIG_BONES.indexOf(bone) + FIRST_BONE_NODE,
   );
-  const fit = skullColliderFit(skull, hairRig, headJoint);
-  const verticalRadius = fit * Math.min(skull.radiusX, skull.radiusZ);
-  const verticalHalf = Math.max(0, fit * skull.radiusY - verticalRadius);
-  const lateralRadius = fit * Math.min(skull.radiusY, skull.radiusZ);
-  const lateralHalf = Math.max(0, fit * skull.radiusX - lateralRadius);
-
   return {
-    colliders: [
-      {
-        node: spineNode,
-        shape: "capsule",
-        offset: [0, bottomY - spine[1], 0],
-        radius: torsoRadius,
-        tail: [0, topY - spine[1], 0],
-      },
-      {
-        node: hairPivotNode,
-        shape: "capsule",
-        offset: [skull.center[0], skull.center[1] - verticalHalf, skull.center[2]],
-        radius: verticalRadius,
-        tail: [skull.center[0], skull.center[1] + verticalHalf, skull.center[2]],
-      },
-      {
-        node: hairPivotNode,
-        shape: "capsule",
-        offset: [skull.center[0] - lateralHalf, skull.center[1], skull.center[2]],
-        radius: lateralRadius,
-        tail: [skull.center[0] + lateralHalf, skull.center[1], skull.center[2]],
-      },
-    ],
-    colliderGroups: [
-      { name: "Torso", colliders: [0] },
-      { name: "Skull", colliders: [1, 2] },
-    ],
+    colliders,
+    colliderGroups,
     springs: hairRig.chains.map((chain) => {
       const group = studioVrmHairSwayGroupForRole(sway.roleOf.get(chain.id));
       const tuning = applyStudioVrmHairSway(chain, sway.authoring, group, chain.id);
       return {
         name: `Hair_${chain.id}`,
-        colliderGroups: [0, 1],
+        colliderGroups: groupsForChain(chain.id),
         joints: chain.joints.map((joint, index) => ({
           node: firstHairNode + chain.jointOffset + index,
           hitRadius: joint.hitRadius,
