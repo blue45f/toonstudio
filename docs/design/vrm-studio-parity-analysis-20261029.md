@@ -109,14 +109,20 @@ ToonStudio 의 아바타 조형(Avatar Forge)은 조형 상태를 레시피로 �
 | --- | --- | --- | --- |
 | 표정 편집(프리셋 조정) | 없음 | 감정 5종·입모양 5종을 눈썹·눈·입 슬라이더 9종으로 조정, 입모양은 입만 | — |
 | 커스텀 표정 | 없음 | 웹툰 연기 템플릿 10종에서 최대 12개, VRM 1.0 `expressions.custom`, 깜빡임·립싱크 override 자동. 이름(다른 앱에 보이는 키)을 바꿀 수 있다 — 글자·숫자·공백·`_`·`-`·`.` 32자까지, VRM 프리셋·다른 커스텀 표정과 대소문자 구분 없이 겹치지 않게(REA-VRM-07) | — |
-| 헤어 묶음·덩어리별 흔들림 | 길이 자동 조율만 | 프리셋 5종 + 전체·묶음(앞·옆·뒤·묶음/땋은·삐침)·가닥(스프링 체인, 화면 왼쪽부터 번호) 배율 3종을 차례로 곱함 | 충돌 반경·본 수 조정, 붓질로 덩어리 만들기 |
-| 팔·손 콜라이더 | 몸통 캡슐 1·두개골 캡슐 2 | 아래팔·손 캡슐 좌우 4개(본 원점 → 다음 관절 앞 반경, 살갗 내접 반경 아래). 정지 헤어에 맞추되 하한에서도 닿는 가닥은 그 그룹에서만 뺀다. 반경 맞춤 판정을 three-vrm 짝(마디 i ≥ 1 위치를 i−1 의 hitRadius 로, 뿌리 제외)으로 교정(REA-VRM-08) | 위팔·목 — 생성 리그에 어깨·목 본이 없어 포저 체형 슬라이더에서 정지 헤어를 밀어낸다. 런타임에 다시 맞추는 장치가 먼저 필요 |
+| 헤어 묶음·덩어리별 흔들림 | 길이 자동 조율만 | 프리셋 5종 + 전체·묶음(앞·옆·뒤·묶음/땋은·삐침)·가닥(스프링 체인, 화면 왼쪽부터 번호) 배율 4종(단단함·처짐·공기 저항·충돌 반경)을 차례로 곱함. 충돌 반경(0~2배)은 프리셋이 바꾸지 않고, 키울 때는 정지 꼬리가 콜라이더에 닿는 거리까지만 커져 가만히 있을 때 밀려나지 않는다 | 본 수 조정, 붓질로 덩어리 만들기 |
+| 목·팔·손 콜라이더 | 몸통 캡슐 1·두개골 캡슐 2 | 목(척추에서 어깨선 → 머리 관절)·좌우 위팔·아래팔·손 캡슐 7개(본 원점 → 다음 관절, 아래팔·손은 끝 반구만큼 당김, 살갗 내접 반경 아래). 정지 헤어에 맞추되 하한에서도 닿는 가닥은 그 그룹에서만 뺀다. 반경 맞춤 판정을 three-vrm 짝(마디 i ≥ 1 위치를 i−1 의 hitRadius 로, 뿌리 제외)으로 교정(REA-VRM-08). 포저 체형 슬라이더에서는 어깨 너비가 좌우로만 넓히고, 캡슐 끝점이 관절 매듭을 따라가며, 커진 머리가 정지 가닥을 새로 묻으면 그 그룹을 잠시 빼거나 그 마디 굵기를 정지 여유까지 잡는다 | — |
 | 가슴·치마 흔들림 | 없음 | — | 의상 메시 스킨과 함께 설계 필요 |
 | 아바타 정보·이용 조건 | 고정값 | 이름·제작자 필수 검증, 버전·저작권·연락처·참조, 이용 조건 묶음 4종 + 개별 항목, 추가 라이선스 URL | — |
 | 썸네일 | 없음 | 조형 미리보기 자동(1024px 정사각형) 또는 내 이미지(가운데 자르기) | 3D 렌더 썸네일 |
-| 시선(lookAt) | 시선 표정 4종만 있고 정의 없음 → 런타임이 시선을 만들지 않음 | `expression` 형식, 원점 = 두 눈동자 가운데(head 로컬), 범위 90° → 1 | 눈 본 기반(`bone`) 시선 |
+| 시선(lookAt) | 시선 표정 4종만 있고 정의 없음 → 런타임이 시선을 만들지 않음 | `expression` 형식, 원점 = 두 눈동자 가운데(head 로컬), 범위 90° → 1 | — (설계 결정: 눈 본 기반 `bone` 형식은 쓰지 않는다. 아래 참고) |
 | VRM 0.0 내보내기 | 없음(1.0 전용) | — | 좌표계 반전·0.x 메타·BlendShape·secondaryAnimation 변환 |
 | 폴리곤·머티리얼·본 감축 | 없음 | — | 생성 캐릭터는 이미 경량(재질 9개, 텍스처 없음)이라 우선순위 낮음 |
+
+**설계 결정 — 시선은 `expression` 형식으로 둔다(2026-11-29 평가).** VRoid Studio 출력은 `Bone` 형식이다(CC0 7종 모두 `lookAtTypeName=Bone`).
+눈이 구형 메시이고 눈 본이 그 메시를 돌리기 때문이다. 생성 캐릭터의 눈은 홍채·하이라이트 **평면 패치**이고, 리그에 `leftEye`·`rightEye` 본이 없다
+(`studio-vrm-humanoid-rig.ts` 의 본 목록). 시선 표정 4종이 그 패치를 모프로 옮긴다(위·아래 0.006, 좌우 0.007). 평면 패치를 본으로 돌리면
+그쪽을 보는 것이 아니라 원반이 기울어 보인다. `bone` 형식을 쓰려면 눈 메시를 구형으로 다시 만들고 눈 본·스킨을 더해야 하는데, 웹툰 그림체의
+평면 눈과 맞지 않는다. 그래서 VRM 1.0 이 허용하는 `expression` 형식을 유지하고, 이 항목은 남은 격차에서 뺀다.
 
 ## 6. 구현 매핑
 
@@ -124,8 +130,9 @@ ToonStudio 의 아바타 조형(Avatar Forge)은 조형 상태를 레시피로 �
 | --- | --- | --- | --- |
 | 표정 정의·편집 | `apps/web/src/domains/creator/vrm/studio-vrm-generate-expressions.ts` | `studio-vrm-generate-expressions.test.ts` | 기본 표정 테이블(휴머노이드 메시에서 이동), 부위 조정량 → 패치 연산, 커스텀 템플릿, 커스텀 이름 규칙(다듬기·검사·바꾸기), override 정책 |
 | 표정 미리보기 | `studio-vrm-generate-expression-preview.ts` | `studio-vrm-generate-expression-preview.test.ts` | 실제 얼굴 프리미티브 + 모프 델타 정면 투영, 깊이 순 칠하기 |
-| 헤어 콜라이더 | `studio-vrm-generate-recipe.ts`(`hairJointClearance`·`fitLimbCapsules`·`buildHairSpringBone`) | `studio-vrm-export-generate-reload.test.ts` | 몸통·두개골·아래팔·손 캡슐 7개, 그룹 6개. 그룹 [0] 몸통·[1] 두개골 순서는 그대로 두고 팔·손을 뒤에 붙인다. 반경 맞춤은 three-vrm 과 같은 마디·반경 짝으로 잰다 |
-| 헤어 흔들림 | `studio-vrm-generate-hair-sway.ts` | `studio-vrm-generate-hair-sway.test.ts` | 자동 조율 × 전체 × 묶음 × 가닥 배율, VRM 범위(dragForce 0~1) 보장. 가닥 키는 체인 id 형식만, 최대 32개, 정렬해 저장. 지금 헤어에 없는 가닥의 조정은 걷어 내고(`keepStudioVrmHairSwayChains`) 요약은 지금 헤어에 있는 묶음·가닥만 센다 |
+| 헤어 콜라이더 | `studio-vrm-generate-hair-colliders.ts`(`hairJointClearance`·`fitBodyCapsules`·`buildStudioVrmGeneratedHairColliders`), `studio-vrm-generate-recipe.ts`(`buildHairSpringBone`) | `studio-vrm-export-generate-reload.test.ts`, `studio-vrm-export-hair-rest.test.ts` | 몸통·두개골·목·위팔·아래팔·손 캡슐 10개, 그룹 9개. 그룹 [0] 몸통·[1] 두개골 순서는 그대로 두고 몸 그룹을 뒤에 붙인다. 반경 맞춤은 three-vrm 과 같은 마디·반경 짝으로 잰다 |
+| 체형 런타임의 콜라이더 | `studio-vrm-proportion-joint-offsets.ts`(`shoulderSpanOffset`), `studio-vrm-proportion-vrm-adapter.ts`(`remapAlongJoints`·`settleRestingStrands`) | `studio-vrm-proportion-core.test.ts`, `studio-vrm-export-generate-reload.test.ts` | 어깨 너비는 쇄골·어깨 오프셋의 좌우 성분만 넓힌다. 캡슐 끝점은 프레임의 관절 매듭(자식 관절·부모 관절) 사이를 구간 보간해 따라간다. 커진 머리가 저작 때 비켜 가던 그룹 안에 정지 꼬리를 묻으면 그 조인트에서 그룹을 잠시 빼고, 굵기만 넘으면 그 마디 hitRadius 를 정지 여유까지 잡는다. 매 동기화는 저작 값에서 다시 시작한다 |
+| 헤어 흔들림 | `studio-vrm-generate-hair-sway.ts` | `studio-vrm-generate-hair-sway.test.ts` | 자동 조율 × 전체 × 묶음 × 가닥 배율, VRM 범위(dragForce 0~1) 보장. 충돌 반경 배율은 움직임 키와 따로 다뤄 프리셋 적용·판정에서 빼고, 내보내기에서 마디 i 의 반경을 마디 i+1 정지 위치의 콜라이더 여유로 묶는다. 가닥 키는 체인 id 형식만, 최대 32개, 정렬해 저장. 지금 헤어에 없는 가닥의 조정은 걷어 내고(`keepStudioVrmHairSwayChains`) 요약은 지금 헤어에 있는 묶음·가닥만 센다 |
 | 흔들림 묶음·가닥 판정 | `studio-vrm-humanoid-mesh.ts`(`buildStudioVrmHumanoidHairRig`), `studio-vrm-generate-recipe.ts`(`listStudioVrmGenerateHairSwayChains`·`listStudioVrmGenerateHairSwayGroups`) | `studio-vrm-generate-authoring.test.ts`, `StudioVrmAvatarForgeGenerateSection.test.tsx` | 메시를 굽지 않고 스프링 체인만 세워 **실제로 흔들리는 묶음과 가닥**만 탭으로 보인다(정수리 번·짧은 덩어리 제외). 가닥 하나를 조정하면 그 스프링만 바뀐다. 가닥 목록은 생성 구역이 외형 서명이 바뀔 때만 한 번 세워 요약 배지와 흔들림 편집이 함께 쓴다 |
 | 저작 설정 저장 | `studio-vrm-avatar-forge-authoring.ts`, `studio-vrm-avatar-reference-product.ts` | 통합 테스트, `studio-vrm-avatar-reference-product.test.ts` | `AvatarForgeState.authoring` 검증 읽기·쓰기, 스타일 프리셋·참고 이미지 추천을 적용해도 이어받기 |
 | 아바타 정보 | `studio-vrm-generate-export-meta.ts` | `studio-vrm-generate-export-meta.test.ts` | 폼 모델·검증·이용 조건 묶음·썸네일 헤더 판독·파일 이름 |
@@ -175,13 +182,13 @@ ToonStudio 의 아바타 조형(Avatar Forge)은 조형 상태를 레시피로 �
   three-vrm 은 그대로 읽는다(재적재 테스트). 이름을 바꾸지 않으면 예전처럼 `wink`, `jitome` 같은 ASCII 키로 나간다.
 - 시선 범위는 VRM·three-vrm 의 `expression` 형식 기본값(90° → 가중치 1)이다. VRoid 의 Bone 형식(90° → 8~16°)과 체감 민감도가 다를 수 있고,
   실제 앱에서 육안으로 확인하지 않았다.
-- 팔·손 콜라이더는 내보낼 때의 체형으로 맞춘다. 포저의 체형 슬라이더로 머리 비율 2.5 이상과 팔 길이 0.6 을 **함께** 주면 커진 옆머리가
-  짧아진 아래팔 위에 얹혀 밀린다(wave-diva 51mm, 머리 비율 3.6 이면 프리셋에 따라 최대 256mm). 단독 슬라이더와 체형 프리셋 8종에서는 0 이다.
-  런타임에 다시 맞추는 장치는 위팔·목 콜라이더와 함께 후속 과제다.
+- 몸 콜라이더 반경은 내보낼 때의 체형으로 맞춘다. 포저 체형 슬라이더에서는 정지 가닥을 새로 묻는 그룹을 그 조인트에서 잠시 빼고,
+  굵기만 넘는 마디는 hitRadius 를 정지 여유까지 잡는다. 그래서 커진 머리의 가닥은 그 자리에서 몸 캡슐을 덜 막는다. 남는 차이는 처지며
+  실제로 닿는 접촉이다(체형 프리셋 8종·단독 슬라이더·극단 조합에서 몸 그룹 유무 차이 최대 15mm, 대부분 8mm 이하).
 - 헤어를 바꾼 뒤 흔들림을 다시 편집하면 이전 헤어에만 있던 가닥 조정은 지워진다. 같은 앞머리처럼 파츠가 같은 가닥은 id 가 같아 이어진다.
 - REA 증거 번들(three-vrm-core 18MB 등)은 저장소에 넣지 않았다. 같은 명령을 같은 아티팩트 해시(증거 원장)에 다시 실행하면 재현된다.
 - VRoid 도움말 센터 본문은 봇 검증 때문에 REA 로도 수집하지 못했다. 슬라이더 범위 같은 세부는 검색 요약에 기대고 있다.
 - i18n 은 상태 안내만 키로 옮겼다. 폼 라벨·표정·흔들림 이름·도움말은 주변 조형 패널과 같이 한국어 원문이고, 내보내기 검증 사유는
   `studio-vrm-export-error` 의 고정 한글 어휘를 쓴다. 조형 패널 전체를 키 기반으로 옮기는 일은 별도 작업이다.
 - 7.4.1 의 여덟 authority 중 이번 변경은 2(표정 바인딩)·4(헤어 흔들림 조율)·7(메타·썸네일·이용 조건) 을 넓혔다. VRM 0.x 내보내기,
-  가슴·치마 흔들림 본과 위팔·목 콜라이더, 내보내기 감축은 5절의 남은 일로 남는다. 따라서 "VRM Studio 대체 완료"라고 표현하지 않는다.
+  가슴·치마 흔들림 본과 내보내기 감축은 5절의 남은 일로 남는다. 따라서 "VRM Studio 대체 완료"라고 표현하지 않는다.
