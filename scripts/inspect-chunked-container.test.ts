@@ -1,8 +1,10 @@
+import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
@@ -200,6 +202,50 @@ describe("청크형 SQLite 컨테이너 구조 검사", () => {
     expect(code).toBe(1);
     expect(err.join("")).toContain("missing.clip: 읽기 실패");
     expect(out.join("")).toContain("== ok.clip");
+  });
+
+  it("스키마를 읽다 난 오류 문구는 200자까지 그대로, 넘으면 200자에서 자르고 말줄임표를 붙인다(경계)", () => {
+    for (const [length, expected] of [[200, "x".repeat(200)], [201, `${"x".repeat(200)}…`]] as const) {
+      const report = describeChunkedContainer(buildContainer(), {
+        readSqliteSchema: () => {
+          throw new Error("x".repeat(length));
+        },
+      });
+      expect(report.sqlite?.schemaError).toBe(expected);
+    }
+  });
+
+  it("표 목록은 이름순이고 색인·뷰·sqlite_로 시작하는 내부 표는 담지 않는다", () => {
+    const directory = mkdtempSync(join(tmpdir(), "inspect-container-test-"));
+    try {
+      const path = join(directory, "order.sqlite");
+      const database = new DatabaseSync(path);
+      database.exec("CREATE TABLE Zeta (a INTEGER)");
+      database.exec("CREATE TABLE Alpha (a INTEGER)");
+      database.exec("CREATE TABLE Mid (a INTEGER)");
+      database.exec("CREATE TABLE Auto (id INTEGER PRIMARY KEY AUTOINCREMENT)");
+      database.exec("INSERT INTO Auto DEFAULT VALUES");
+      database.exec("CREATE INDEX ZetaIndex ON Zeta (a)");
+      database.exec("CREATE VIEW AView AS SELECT a FROM Alpha");
+      database.close();
+      const schema = readSqliteSchemaWithNodeSqlite(new Uint8Array(readFileSync(path)));
+
+      expect(schema.tables.map((table) => table.name)).toEqual(["Alpha", "Auto", "Mid", "Zeta"]);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("명령줄에서 직접 실행하면 동작하고, 다른 모듈이 가져오기만 하면 아무것도 출력하지 않는다", () => {
+    const script = fileURLToPath(new URL("./inspect-chunked-container.mts", import.meta.url));
+    const run = spawnSync(process.execPath, ["--import", "tsx", script, "--help"], { encoding: "utf8" });
+    expect(run.status).toBe(0);
+    expect(run.stdout).toContain("사용법: pnpm exec tsx scripts/inspect-chunked-container.mts");
+
+    const imported = spawnSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e", `await import(${JSON.stringify(script)});`], { encoding: "utf8" });
+    expect(imported.status).toBe(0);
+    expect(imported.stdout).toBe("");
+    expect(imported.stderr.replace(/^\(node:\d+\) ExperimentalWarning.*\n(?:\(Use `node --trace-warnings.*\n)?/gmu, "")).toBe("");
   });
 
   it("-로 시작하는 알 수 없는 인자는 사용법 오류(2)이고, -- 뒤의 인자는 모두 파일로 본다", () => {
