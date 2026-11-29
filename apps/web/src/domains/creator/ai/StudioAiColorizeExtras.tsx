@@ -172,7 +172,8 @@ export function StudioAiColorizeExtras({
   // 무료 경로는 후보 1장마다 하루 무료 장수를 쓴다. 같은 그림의 후보가 상한에 닿았으면 장수를 버리지 않게 모으기를 막는다
   // (호스트도 같은 그림이면 이 세션을 이어 쓰므로, 상한에서 누르면 그려 놓고 버리게 된다).
   const freePath = !configured && ready;
-  const capReached = candidates.length >= session.cap && wiring.candidateTargetId !== null && wiring.candidateTargetId === selectedId;
+  const capReached = candidates.length >= session.cap
+    && (wiring.candidateSessionReusable ?? (wiring.candidateTargetId !== null && wiring.candidateTargetId === selectedId));
   const capNote = useMemo(
     () => `후보 ${candidates.length}/${session.cap}장 · ${freePath ? "후보 1장당 하루 무료 이미지 1장 사용" : "후보 1장당 채색 호출 1회 과금"}${capReached ? " · 다 찼어요. 후보를 비우면 다시 모을 수 있어요" : ""}`,
     [candidates.length, session.cap, freePath, capReached],

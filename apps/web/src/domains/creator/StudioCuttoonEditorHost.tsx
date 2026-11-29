@@ -58,7 +58,7 @@ import {
   type StudioAiAssistToolId,
   type StudioAiRecentPromptsState,
 } from "./ai/studio-ai-assist-ux";
-import { createColorizeCandidateSession, selectColorizeCandidate } from "./ai/studio-ai-colorize-candidates";
+import { createColorizeCandidateSession, isStudioAiColorizeCandidateSessionReusable, selectColorizeCandidate } from "./ai/studio-ai-colorize-candidates";
 import { createContextNote } from "./ai/studio-ai-context-note";
 import { loadContextNote } from "./ai/studio-ai-context-note-storage";
 import { composeColorizeContextPrompt } from "./ai/studio-ai-context-prompt";
@@ -14984,12 +14984,7 @@ const puppetWarpArmed =
     };
     const previous = aiColorizeCandidateTarget;
     const candidateOutput = collectCandidate ? {
-      session: previous?.elementId === target.elementId && previous.src === target.src
-        && previous.surface.kind === target.surface.kind && previous.surface.pageId === target.surface.pageId
-        && previous.ticket.documentGeneration === target.ticket.documentGeneration
-        && previous.ticket.accessGeneration === target.ticket.accessGeneration
-        && previous.ticket.authScopeKey === target.ticket.authScopeKey && previous.ticket.workId === target.ticket.workId
-        ? aiColorizeCandidateSession : createColorizeCandidateSession(),
+      session: isStudioAiColorizeCandidateSessionReusable(previous, target) ? aiColorizeCandidateSession : createColorizeCandidateSession(),
       provenanceById: aiColorizeCandidateProvenanceRef.current,
       setSession: setAiColorizeCandidateSession, setTarget: setAiColorizeCandidateTarget,
     } : undefined;
@@ -15039,6 +15034,7 @@ const puppetWarpArmed =
   const aiColorizeExtras: StudioAiColorizeWiring = {
     candidateSession: aiColorizeCandidateSession,
     candidateTargetId: aiColorizeCandidateTarget?.elementId ?? null,
+    candidateSessionReusable: selected?.type === "image" && isStudioAiColorizeCandidateSessionReusable(aiColorizeCandidateTarget, { surface: imageAiSurface, elementId: selected.id, src: selected.src, ticket: captureStudioMutationTicket() }),
     onCollectCandidate: () => requestColorize(true),
     onSelectCandidate: onSelectColorizeCandidate,
     onApplyCandidate: onApplyColorizeCandidate,

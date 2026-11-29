@@ -21,6 +21,7 @@ import {
   type StudioFreeRepairRaster,
 } from "./studio-ai-free-image-repair";
 import { aiErrorText } from "./studio-ai-error-i18n-t4t5";
+import { STUDIO_FREE_EXTEND_INSTRUCTION } from "./studio-ai-free-image-extend-prompt";
 import { captureStudioAiGeneratedAssetProvenance } from "./studio-ai-generated-asset-model";
 import { studioFreeImageAiProviderContext } from "./studio-ai-provenance-recorder";
 
@@ -40,8 +41,7 @@ const EXTEND_MARGIN_GRAY = 128;
 /** 컷 비율과 이만큼(상대 2%) 안쪽으로 맞으면 넓히지 않는다. */
 const EXTEND_ASPECT_TOLERANCE = 0.02;
 /** 모델에 보낼 고정 지시(영어). 사용자 지시는 받지 않고(이어 그리기만 한다) 수리 기록에도 이 문장을 남긴다. */
-const EXTEND_INSTRUCTION =
-  "Extend the picture naturally so the scene, ground line, horizon and any cut-off objects continue seamlessly into the margins.";
+const EXTEND_INSTRUCTION = STUDIO_FREE_EXTEND_INSTRUCTION;
 
 /**
  * 원본(width×height)을 targetAspect(가로÷세로)에 맞추는 여백. 원본이 더 좁으면 좌우, 더 낮으면 위아래에 나눠 붙인다.

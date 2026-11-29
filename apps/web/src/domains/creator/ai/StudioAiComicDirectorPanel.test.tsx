@@ -15,6 +15,7 @@ import {
   type StudioAiComicDirectorPanelProps,
 } from "./StudioAiComicDirectorPanel";
 
+import { STUDIO_FREE_EXTEND_INSTRUCTION } from "./studio-ai-free-image-extend-prompt";
 import { scenarioImageInputFingerprint } from "./studio-scenario-candidate-workflow";
 import type { ScenarioImageLayerManifest, ScenarioImageQualityReport, ScenarioPreviewItem } from "../studio-scenario-layout";
 
@@ -387,12 +388,26 @@ describe("개인 편집 키 없는 무료 마스크 수리", () => {
       ...item,
       imageCandidates: [
         ...(item.imageCandidates ?? []),
-        { id: "extended", imageDataUrl: PNG_REPAIR, inputFingerprint: item.imageCandidates![0]!.inputFingerprint, createdAt: timestamp, repair: { ...repairResult.data.repair, target: "outpaint" as const } },
+        { id: "extended", imageDataUrl: PNG_REPAIR, inputFingerprint: item.imageCandidates![0]!.inputFingerprint, createdAt: timestamp, repair: { ...repairResult.data.repair, target: "outpaint" as const, prompt: STUDIO_FREE_EXTEND_INSTRUCTION } },
       ],
     };
     render(<StudioAiComicDirectorPanel {...props({ preview: [extended] })} />);
     expect(screen.getByText("컷 비율 확장")).toBeTruthy();
     expect(screen.queryByText("부분 수리")).toBeNull();
+  });
+
+  it("개인 키로 칠한 영역만 넓힌 수리 결과에는 컷 비율 확장이 아니라 영역 확장 배지를 단다", async () => {
+    const item = twoCandidates();
+    const outpainted = {
+      ...item,
+      imageCandidates: [
+        ...(item.imageCandidates ?? []),
+        { id: "outpainted", imageDataUrl: PNG_REPAIR, inputFingerprint: item.imageCandidates![0]!.inputFingerprint, createdAt: timestamp, repair: { ...repairResult.data.repair, target: "outpaint" as const, prompt: "하늘을 위로 더 이어 그려 줘" } },
+      ],
+    };
+    render(<StudioAiComicDirectorPanel {...props({ preview: [outpainted] })} />);
+    expect(screen.getByText("영역 확장")).toBeTruthy();
+    expect(screen.queryByText("컷 비율 확장")).toBeNull();
   });
 
   it("무료 참조 편집이 준비돼 있으면 후보를 컷 비율에 맞게 넓혀 새 후보로 추가한다", async () => {

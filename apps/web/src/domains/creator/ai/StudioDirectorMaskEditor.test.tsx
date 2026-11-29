@@ -155,6 +155,18 @@ describe("마스크 편집기 — 클릭으로 물체 칠하기", () => {
     expect(runtime.segment).not.toHaveBeenCalled();
   });
 
+  it("눌러서 캔버스 밖으로 나간 누름은 잊어, 나중에 밖에서 끌어 들여 뗀 같은 포인터로 물체를 고르지 않는다", async () => {
+    const { canvas } = setup();
+    fireEvent.click(screen.getByTestId("director-mask-tool-add"));
+    // 마우스는 늘 pointerId 1이다: 캔버스에서 눌러 밖으로 나가 떼면 이 캔버스에는 pointerup이 오지 않는다.
+    fireEvent.pointerDown(canvas, { clientX: 1, clientY: 1, pointerId: 1, button: 0 });
+    fireEvent.pointerLeave(canvas, { pointerId: 1 });
+    // 나중에 밖에서 눌러 끌어 들여 캔버스 위에서 뗀다.
+    fireEvent.pointerUp(canvas, { clientX: 2, clientY: 2, pointerId: 1, button: 0 });
+    await act(async () => undefined);
+    expect(runtime.segment).not.toHaveBeenCalled();
+  });
+
   it("그림을 다 불러오기 전 클릭은 엉뚱한 자리를 칠하지 않고 기다리라고 알린다", async () => {
     const { canvas } = setup(4, 3, { loaded: false });
     fireEvent.click(screen.getByTestId("director-mask-tool-add"));

@@ -185,6 +185,11 @@ export function StudioDirectorMaskEditor({
             lastRef.current = null;
             smartPointerRef.current = null;
           }}
+          // 클릭 도구는 포인터를 잡지 않으므로, 누른 채 캔버스를 벗어나면 그 누름을 잊는다(밖에서 떼면 이 캔버스에
+          // pointerup이 오지 않아, 나중에 밖에서 눌러 끌어 들여 뗀 클릭이 물체 선택으로 이어지지 않게).
+          onPointerLeave={() => {
+            if (tool !== "brush") smartPointerRef.current = null;
+          }}
           className={cn(
             "absolute inset-0 size-full touch-none object-contain opacity-55",
             tool === "brush" ? "cursor-crosshair" : smartBusy ? "cursor-progress" : "cursor-pointer",

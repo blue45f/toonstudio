@@ -655,8 +655,7 @@ export const StudioScrollScenarioPreviewPanelStack = memo(function StudioScrollS
   textAiConfigured,
   stableHandlers,
 }: StudioScrollScenarioPreviewPanelStackProps) {
-  // 호스트의 컷 이미지 경로 판정과 같은 기준(자동으로 써도 되는 개인 이미지 경로)을 써야, 쓸 경로가 없을 때 버튼이
-  // 꺼지고 키 연결 안내가 보인다(텍스트 키·동의하지 않은 유료 키만 있으면 개인 경로가 아니다).
+  // 호스트와 같은 개인 이미지 경로 판정(쓸 경로가 없으면 버튼을 끄고 키 안내를 보인다).
   const personalImageRoute = useStudioPersonalImageRoute();
   const [pinReturn, setPinReturn] = useState<{ epoch: number; point: ScrollPreviewPinReturn }>();
   const {

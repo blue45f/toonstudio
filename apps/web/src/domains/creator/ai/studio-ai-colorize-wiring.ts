@@ -14,6 +14,11 @@ import type { StudioAiReferenceAttachment } from "./studio-ai-reference-attachme
 export interface StudioAiColorizeWiring {
   readonly candidateSession: StudioAiColorizeCandidateSession;
   readonly candidateTargetId: string | null;
+  /**
+   * 지금 선택한 그림에서 후보를 모으면 이 후보 세션을 이어 쓰는지(호스트의 판정과 같다). 상한에 닿은 세션을 이어
+   * 쓸 때만 후보 모으기를 막는다. 없으면 대상 요소가 같은지로만 본다.
+   */
+  readonly candidateSessionReusable?: boolean;
   readonly onCollectCandidate: () => void;
   readonly onSelectCandidate: (candidateId: string) => void;
   readonly onApplyCandidate: () => void;

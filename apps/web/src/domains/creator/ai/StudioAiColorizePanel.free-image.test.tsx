@@ -51,7 +51,7 @@ function filledSession(count: number): StudioAiColorizeCandidateSession {
   return session;
 }
 
-function renderColorize(configured = false, candidates: { session?: StudioAiColorizeCandidateSession; targetId?: string | null } = {}) {
+function renderColorize(configured = false, candidates: { session?: StudioAiColorizeCandidateSession; targetId?: string | null; reusable?: boolean } = {}) {
   const onColorize = vi.fn();
   const onCollectCandidate = vi.fn();
   render(
@@ -61,6 +61,7 @@ function renderColorize(configured = false, candidates: { session?: StudioAiColo
         wiring={{
           candidateSession: candidates.session ?? createColorizeCandidateSession(),
           candidateTargetId: candidates.targetId ?? null,
+          ...(candidates.reusable === undefined ? {} : { candidateSessionReusable: candidates.reusable }),
           onCollectCandidate,
           onSelectCandidate: vi.fn(),
           onApplyCandidate: vi.fn(),
@@ -151,6 +152,14 @@ describe("AI 자동 채색 패널의 무료 참조 편집 경로", () => {
 
     renderColorize(false, { session, targetId: "other-layer" });
     expect(screen.getByRole("button", { name: "후보 모으기" }).hasAttribute("disabled")).toBe(false);
+    cleanup();
+
+    // 같은 그림이라도 후보를 적용했거나 원고가 바뀌어 호스트가 새 세션을 열면(이어 쓰지 않으면) 막지 않는다.
+    renderColorize(false, { session, targetId: "line-art", reusable: false });
+    expect(screen.getByRole("button", { name: "후보 모으기" }).hasAttribute("disabled")).toBe(false);
+    cleanup();
+    renderColorize(false, { session, targetId: "line-art", reusable: true });
+    expect(screen.getByRole("button", { name: "후보 모으기" }).hasAttribute("disabled")).toBe(true);
   });
 
   it("영어 화면에서는 서버의 한국어 약관 문구 대신 학습 정책을 영어로 알린다", async () => {
