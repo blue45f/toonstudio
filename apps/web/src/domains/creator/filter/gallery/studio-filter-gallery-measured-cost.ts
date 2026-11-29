@@ -1,0 +1,109 @@
+/**
+ * 매개변수에 따라 작업량이 크게 달라지는 효과의 실측 costFor.
+ *
+ * 2026-11-29 실측: 512² 사진형 그림(불투명·투명 섞임)에서 기본값과, 슬라이더 양 끝·선택지·토글을 하나씩 바꾼 값, 모두 최소·
+ * 모두 최대로 둔 값을 잰 시간(1 단위 ≈ 50ns/px)을 기본값 대비 배율로 적었다. 어느 변형이 선언 cost 의 1.5배(1 단위 이상)를
+ * 넘은 효과만 둔다.
+ *
+ * - 슬라이더는 양 끝·기본값 사이를 선형 보간하고, 선택지·토글은 배율 표를 쓴다. 기본값보다 가벼운 배율은 1 로 올린다
+ *   (예산은 넉넉히 잡는 편이 안전하다). 매개변수의 배율을 곱한 값 P 로 cost × (1 + (P − 1) × interaction) 을 낸다.
+ * - interaction 은 모두 최대로 둔 측정이 곱보다 클 때(매개변수끼리 서로 무겁게 만들 때) 그 측정에 맞추는 보정이다.
+ *   기본값에서는 P = 1 이라 cost 를 그대로 낸다.
+ * - 효과 정의에 costFor 가 이미 있으면 그것을 쓴다.
+ */
+import type { StudioFilterGalleryEffectDef, StudioFilterGalleryParams } from "./studio-filter-gallery-types";
+
+export interface StudioFilterGalleryMeasuredCostModel {
+  /** 슬라이더 키 → (값, 배율) 점들(값이 커지는 순서). */
+  readonly sliders?: Readonly<Record<string, readonly (readonly [number, number])[]>>;
+  /** 선택 키 → 선택지 값 → 배율(없는 선택지는 1). */
+  readonly selects?: Readonly<Record<string, Readonly<Record<string, number>>>>;
+  /** 토글 키 → 기본값과 반대일 때의 배율. */
+  readonly toggles?: Readonly<Record<string, number>>;
+  readonly interaction?: number;
+}
+
+export const STUDIO_FILTER_GALLERY_MEASURED_COST_MODELS: Readonly<Record<string, StudioFilterGalleryMeasuredCostModel>> = {
+  "noise.pick": { sliders: { repeat: [[1, 1], [10, 8.78]] }, interaction: 1.23 },
+  "noise.hurl": { sliders: { randomization: [[1, 1], [20, 1], [100, 2.06]], repeat: [[1, 1], [10, 9.69]] } },
+  "noise.slur": { sliders: { repeat: [[1, 1], [10, 9.95]] } },
+  "noise.hsv-noise": { sliders: { holdness: [[1, 1], [2, 1], [8, 1.98]], hue: [[0, 1], [8, 1], [180, 1.13]] } },
+  "decor.jigsaw": {
+    sliders: {
+      tilesX: [[1, 1], [6, 1], [40, 2.32]],
+      tilesY: [[1, 1], [4, 1], [40, 2.47]],
+      bevelWidth: [[0, 1], [3, 1], [20, 2.38]],
+      highlight: [[0, 1], [50, 1], [100, 1.08]],
+    },
+    selects: { style: { square: 1.09 } },
+  },
+  "color.quantize": { sliders: { colors: [[2, 1], [16, 1], [256, 3.66]] }, toggles: { dither: 1.84 } },
+  "color.km7-pigment-harmonizer": { selects: { harmonyMode: { "complementary-shadow": 2.18, "split-warm-cool": 2.15 } } },
+  "artistic.cubism": { sliders: { tileSize: [[2, 2.03], [10, 1], [100, 1]] } },
+  "blur.symmetric-nearest-neighbor": { sliders: { radius: [[1, 1], [3, 1], [6, 3.42]] } },
+  "pixelate.fragment": { sliders: { count: [[2, 1], [4, 1], [16, 2.49]], distance: [[1, 1], [4, 1], [100, 1.12]] } },
+  "render.fractal": {
+    sliders: {
+      zoom: [[0.5, 1], [1, 1], [100, 1.82]],
+      iterations: [[16, 1], [96, 1], [512, 1.21]],
+      juliaImag: [[-1, 1.07], [0.156, 1], [1, 1.03]],
+    },
+    selects: {
+      type: { julia: 1.44 },
+      palette: { rainbow: 1.06 },
+      blend: { multiply: 1.21, screen: 1.19, overlay: 1.26, "soft-light": 1.23 },
+    },
+    interaction: 1.82,
+  },
+  "edge.image-gradient": { selects: { output: { direction: 3.84, both: 3.68 } } },
+  "render.sinus": {
+    sliders: { xScale: [[0.1, 1], [15, 1], [100, 1.14]], yScale: [[0.1, 1], [15, 1], [100, 1.06]], complexity: [[0, 1], [1, 1], [15, 1.21]] },
+    selects: { blend: { multiply: 1.19, screen: 1.29, overlay: 1.43, "soft-light": 1.41 } },
+  },
+  "render.voronoi": {
+    sliders: { cellSize: [[4, 1.62], [32, 1], [200, 1]], borderWidth: [[0, 1], [10, 1.19]] },
+    selects: { colorMode: { distance: 1.11 }, metric: { manhattan: 1.07, chebyshev: 1.12 }, blend: { overlay: 1.1, "soft-light": 1.06 } },
+  },
+  "brush-strokes.angled-strokes": { sliders: { strokeLength: [[3, 1.03], [15, 1], [50, 1.52]] } },
+  "brush-strokes.sprayed-strokes": { sliders: { strokeLength: [[0, 1], [12, 1], [20, 1.31]] } },
+  "sketch.water-paper": { sliders: { fiberLength: [[3, 1], [15, 1], [50, 2.14]] } },
+  "distort.dents": { sliders: { scale: [[1, 1.04], [25, 1], [200, 1.06]], roughness: [[0, 1.03], [10, 1], [100, 1.83]] } },
+};
+
+function interpolate(points: readonly (readonly [number, number])[], value: number): number {
+  const first = points[0]!, last = points[points.length - 1]!;
+  if (value <= first[0]) return first[1];
+  if (value >= last[0]) return last[1];
+  for (let index = 1; index < points.length; index += 1) {
+    const [x0, y0] = points[index - 1]!, [x1, y1] = points[index]!;
+    if (value <= x1) return y0 + ((y1 - y0) * (value - x0)) / (x1 - x0);
+  }
+  return last[1];
+}
+
+/** 모델이 있는 효과에 실측 costFor 를 붙인다(이미 costFor 가 있거나 모델이 없으면 그대로 돌려준다). */
+export function withStudioFilterGalleryMeasuredCost(effect: StudioFilterGalleryEffectDef): StudioFilterGalleryEffectDef {
+  const model = STUDIO_FILTER_GALLERY_MEASURED_COST_MODELS[effect.id];
+  if (!model || effect.costFor) return effect;
+  const costFor = (params: StudioFilterGalleryParams): number => {
+    let product = 1;
+    for (const spec of effect.params) {
+      const value = params[spec.key];
+      if (spec.control === "slider") {
+        const points = model.sliders?.[spec.key];
+        if (points) product *= interpolate(points, typeof value === "number" && Number.isFinite(value) ? value : spec.default);
+      } else if (spec.control === "select") {
+        const ratios = model.selects?.[spec.key];
+        if (ratios) product *= ratios[typeof value === "string" ? value : spec.default] ?? 1;
+      } else if (spec.control === "toggle") {
+        const ratio = model.toggles?.[spec.key];
+        if (ratio !== undefined && (typeof value === "boolean" ? value : spec.default) !== spec.default) product *= ratio;
+      }
+    }
+    return effect.cost * (1 + (Math.max(1, product) - 1) * (model.interaction ?? 1));
+  };
+  return { ...effect, costFor };
+}
+
+/** 실측 모델이 있는 효과 id(시험·문서용). */
+export const STUDIO_FILTER_GALLERY_MEASURED_COST_IDS: readonly string[] = Object.keys(STUDIO_FILTER_GALLERY_MEASURED_COST_MODELS);

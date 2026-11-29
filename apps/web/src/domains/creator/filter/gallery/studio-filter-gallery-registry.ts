@@ -13,6 +13,7 @@ import { STUDIO_FILTER_GALLERY_DISTORT_EFFECTS } from "./studio-filter-gallery-d
 import { STUDIO_FILTER_GALLERY_DECOR_EFFECTS, STUDIO_FILTER_GALLERY_LIGHT_EFFECTS } from "./studio-filter-gallery-light-decor";
 import { STUDIO_FILTER_GALLERY_EDGE_EFFECTS, STUDIO_FILTER_GALLERY_MAP_EFFECTS } from "./studio-filter-gallery-map-edge";
 import { STUDIO_FILTER_GALLERY_BLUR_EFFECTS, STUDIO_FILTER_GALLERY_NOISE_EFFECTS } from "./studio-filter-gallery-noise";
+import { withStudioFilterGalleryMeasuredCost } from "./studio-filter-gallery-measured-cost";
 import { STUDIO_FILTER_GALLERY_PIXELATE_EFFECTS } from "./studio-filter-gallery-pixelate";
 import { STUDIO_FILTER_GALLERY_RENDER_EFFECTS } from "./studio-filter-gallery-render";
 import { STUDIO_FILTER_GALLERY_SKETCH_EFFECTS } from "./studio-filter-gallery-sketch";
@@ -59,7 +60,8 @@ const CATEGORY_ORDER = new Map<string, number>(STUDIO_FILTER_GALLERY_CATEGORIES.
 /** 분류 순서(STUDIO_FILTER_GALLERY_CATEGORIES)대로, 같은 분류 안에서는 계열 파일에 적힌 순서대로 정렬한 전체 목록. */
 export const STUDIO_FILTER_GALLERY_EFFECTS: readonly StudioFilterGalleryEffectDef[] = Object.freeze(
   FAMILIES.flat()
-    .map((effect, index) => ({ effect, index }))
+    // 매개변수에 따라 크게 무거워지는 효과에는 실측 costFor 를 붙인다(studio-filter-gallery-measured-cost).
+    .map((effect, index) => ({ effect: withStudioFilterGalleryMeasuredCost(effect), index }))
     .sort((left, right) =>
       (CATEGORY_ORDER.get(left.effect.category) ?? 99) - (CATEGORY_ORDER.get(right.effect.category) ?? 99)
       || left.index - right.index)
