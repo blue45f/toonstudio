@@ -519,6 +519,15 @@ describe("importChunkedSqliteDocument: 컨테이너의 외부 블록", () => {
     expect(result.unsupported).toEqual([]);
   });
 
+  it("공개 명세에 없는 종류의 청크가 있으면 그 안에 외부 블록이 있을 수 있어 없는 청크를 데이터 없음으로 단정하지 않는다", async () => {
+    const absent = { raster: { width: 4, height: 4, kind: "rgba" as const, pixelAt: pattern, omitExternal: true } };
+    const result = await importSpec({ layers: [{ id: 1, children: [2] }, rasterLayer(2, "a", 4, 4, absent)], extraChunks: [{ label: "CHNKXtra", payload: Uint8Array.of(1) }] });
+
+    expect(codes(result.warnings)).toContain("clip-chunk-type-unknown");
+    expect(codes(result.warnings)).not.toContain("clip-offscreen-external-absent");
+    expect(codes(result.unsupported)).toEqual(["clip-offscreen-external-missing"]);
+  });
+
   it("컨테이너 쪽 외부 ID 끝의 NUL도 떼고 맞춘다(DB 쪽만 떼던 비대칭)", async () => {
     const data = buildOffscreenFixture({ width: 4, height: 4, kind: "rgba", pixelAt: pattern }).payload;
     const result = await importSpec({

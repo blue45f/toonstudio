@@ -49,6 +49,8 @@ export const CLIP_CHUNK_LABEL_BYTES = 8;
 export const CLIP_CHUNK_SIZE_FIELD_BYTES = 8;
 /** 청크 라벨 접두사. */
 export const CLIP_CHUNK_LABEL_PREFIX = "CHNK";
+/** 공개 명세가 적은 청크 종류. */
+const KNOWN_CHUNK_TYPES: ReadonlySet<string> = new Set(["Head", "Exta", "SQLi", "Foot"]);
 /** 청크 라벨의 모양: `CHNK` 뒤 4자도 영문자·숫자여야 한다. 제어 문자가 든 라벨이 종류·진단 문구·검사 도구 출력으로 새지 않게 한다. */
 const CHUNK_LABEL_PATTERN = /^CHNK[0-9A-Za-z]{4}$/u;
 /** `CHNKExta` 외부 블록 ID 접두사. 뒤에 16진 32자리(대소문자 모두 받는다)가 붙어 전체 40자다. */
@@ -188,7 +190,7 @@ function resolveLimits(requested: ClipContainerParseOptions["limits"]): ClipCont
     if (value === undefined) continue;
     if (!Number.isSafeInteger(value) || value < 0 || value > CLIP_CONTAINER_LIMITS[key]) {
       throw new RangeError(
-        `${key} must be an integer between 0 and ${CLIP_CONTAINER_LIMITS[key]}`,
+        `${key}는 0 이상 ${CLIP_CONTAINER_LIMITS[key]} 이하의 정수여야 한다`,
       );
     }
     resolved[key] = value;
@@ -247,7 +249,7 @@ function parseExternalBlock(
     issues.push(
       issue(
         "clip-exta-payload-too-short",
-        `CHNKExta #${chunkIndex} payload is ${chunk.payloadLength} bytes; needs at least 16; preserving raw payload`,
+        `CHNKExta #${chunkIndex}의 본문이 ${chunk.payloadLength}바이트라 두 길이 필드(16바이트)를 담지 못한다. 본문을 해석하지 않고 그대로 둔다`,
       ),
     );
     return fallback();
@@ -258,7 +260,7 @@ function parseExternalBlock(
     issues.push(
       issue(
         "clip-exta-id-length-invalid",
-        `CHNKExta #${chunkIndex} external-id length is out of range; preserving raw payload`,
+        `CHNKExta #${chunkIndex}의 외부 ID 길이가 범위를 벗어난다. 본문을 해석하지 않고 그대로 둔다`,
       ),
     );
     return fallback();
@@ -273,7 +275,7 @@ function parseExternalBlock(
     issues.push(
       issue(
         "clip-exta-data-length-invalid",
-        `CHNKExta #${chunkIndex} data length overruns its payload; preserving raw payload`,
+        `CHNKExta #${chunkIndex}의 데이터 길이가 본문 끝을 넘는다. 본문을 해석하지 않고 그대로 둔다`,
       ),
     );
     return fallback();
@@ -284,7 +286,7 @@ function parseExternalBlock(
     issues.push(
       issue(
         "clip-exta-id-format-unexpected",
-        `CHNKExta #${chunkIndex} external id is not "${CLIP_EXTERNAL_ID_PREFIX}" followed by 32 hex digits`,
+        `CHNKExta #${chunkIndex}의 외부 ID가 "${CLIP_EXTERNAL_ID_PREFIX}" + 16진 32자리 형식이 아니다`,
       ),
     );
   }
@@ -303,7 +305,7 @@ function isWellFormedExternalId(id: string): boolean {
 function parseHeadChunk(bytes: Uint8Array, view: DataView, chunk: ClipChunk, issues: FormatIssue[]): ClipHeadChunk | null {
   if (chunk.payloadLength !== CLIP_HEAD_BODY_BYTES) {
     issues.push(
-      issue("clip-head-length-unexpected", `CHNKHead body is ${chunk.payloadLength} bytes; expected ${CLIP_HEAD_BODY_BYTES}`),
+      issue("clip-head-length-unexpected", `CHNKHead 본문이 ${chunk.payloadLength}바이트다(공개 명세는 ${CLIP_HEAD_BODY_BYTES}바이트)`),
     );
     return null;
   }
@@ -311,15 +313,15 @@ function parseHeadChunk(bytes: Uint8Array, view: DataView, chunk: ClipChunk, iss
   const sqliteChunkOffset = readSafeUint64Big(view, chunk.payloadOffset + 8);
   const fileIdLength = readSafeUint64Big(view, chunk.payloadOffset + 16);
   if (version === null || sqliteChunkOffset === null || fileIdLength === null) {
-    issues.push(issue("clip-head-field-out-of-range", "CHNKHead numeric field exceeds the safe integer range"));
+    issues.push(issue("clip-head-field-out-of-range", "CHNKHead의 숫자 필드가 안전한 정수 범위를 넘는다"));
     return null;
   }
   if (version !== CLIP_HEAD_VERSION) {
-    issues.push(issue("clip-head-version-unexpected", `CHNKHead first value is ${version}; observed files carry ${CLIP_HEAD_VERSION}`));
+    issues.push(issue("clip-head-version-unexpected", `CHNKHead의 첫 값이 ${version}이다(공개 명세가 관찰한 값은 ${CLIP_HEAD_VERSION})`));
   }
   if (fileIdLength !== CLIP_HEAD_FILE_ID_BYTES) {
     issues.push(
-      issue("clip-head-id-length-unexpected", `CHNKHead file id length is ${fileIdLength}; observed files carry ${CLIP_HEAD_FILE_ID_BYTES}`),
+      issue("clip-head-id-length-unexpected", `CHNKHead의 파일 ID 길이가 ${fileIdLength}이다(공개 명세가 관찰한 값은 ${CLIP_HEAD_FILE_ID_BYTES})`),
     );
   }
   const idStart = chunk.payloadOffset + 24;
@@ -374,7 +376,7 @@ export function parseClipContainer(
       head: null,
       externalBlocks: [],
       truncated: true,
-      issues: [issue("clip-input-too-large", `input exceeds maxBytes=${limits.maxBytes}`)],
+      issues: [issue("clip-input-too-large", `입력이 maxBytes=${limits.maxBytes}를 넘는다`)],
     };
   }
 
@@ -410,7 +412,7 @@ export function parseClipContainer(
       head: null,
       externalBlocks: [],
       truncated: false,
-      issues: [issue("clip-magic-unrecognized", "input is neither CSFCHUNK nor SQLite format 3")],
+      issues: [issue("clip-magic-unrecognized", "입력이 CSFCHUNK도 SQLite format 3도 아니다")],
     };
   }
 
@@ -421,14 +423,14 @@ export function parseClipContainer(
     issues.push(
       issue(
         "clip-header-fields-unrecognized",
-        "header uint64 fields do not identify a single chunk-start offset of 24; assuming the chunk stream starts at 24",
+        "헤더의 uint64 두 필드로 청크 시작 위치 24를 하나로 가려낼 수 없다. 청크가 24에서 시작한다고 보고 읽는다",
       ),
     );
   } else if (header.layout === "offset-then-length") {
     issues.push(
       issue(
         "clip-header-order-unexpected",
-        "header carries the chunk-start offset before the file length; published specs list the file length first",
+        "헤더에 청크 시작 위치가 파일 길이보다 먼저 있다(공개 명세는 파일 길이를 먼저 적었다)",
       ),
     );
   }
@@ -438,6 +440,10 @@ export function parseClipContainer(
   let sqlite: ClipSqliteSection | null = null;
   let head: ClipHeadChunk | null = null;
   let sawHead = false;
+  let headRepeatReported = false;
+  /** 공개 명세에 없는 종류의 첫 청크와 그런 청크의 수. 목록에는 넣되 해석하지 않고, 순회가 끝난 뒤 한 번만 알린다. */
+  let firstUnknown: { readonly index: number; readonly type: string } | null = null;
+  let unknownCount = 0;
   let truncated = false;
   let sawFooter = false;
 
@@ -448,7 +454,7 @@ export function parseClipContainer(
 
   while (offset + chunkFrameBytes <= bytes.byteLength) {
     if (chunks.length >= limits.maxChunks) {
-      issues.push(issue("clip-chunk-count-exceeded", `chunk count exceeds maxChunks=${limits.maxChunks}`));
+      issues.push(issue("clip-chunk-count-exceeded", `청크 수가 maxChunks=${limits.maxChunks}를 넘는다`));
       truncated = true;
       break;
     }
@@ -456,7 +462,7 @@ export function parseClipContainer(
     const label = asciiAt(bytes, offset, CLIP_CHUNK_LABEL_BYTES);
     if (!CHUNK_LABEL_PATTERN.test(label)) {
       issues.push(
-        issue("clip-chunk-label-invalid", `expected a CHNK* label at offset ${offset}`),
+        issue("clip-chunk-label-invalid", `위치 ${offset}에 CHNK 라벨(CHNK + 영문자·숫자 4자)이 없다`),
       );
       truncated = true;
       break;
@@ -465,7 +471,7 @@ export function parseClipContainer(
     const payloadLength = readSafeUint64Big(view, offset + CLIP_CHUNK_LABEL_BYTES);
     if (payloadLength === null || payloadLength > limits.maxChunkBytes) {
       issues.push(
-        issue("clip-chunk-size-invalid", `chunk ${label} declares an out-of-range payload length`),
+        issue("clip-chunk-size-invalid", `${label} 청크의 본문 길이가 범위를 벗어난다`),
       );
       truncated = true;
       break;
@@ -474,7 +480,7 @@ export function parseClipContainer(
     const payloadOffset = offset + chunkFrameBytes;
     if (payloadOffset + payloadLength > bytes.byteLength) {
       issues.push(
-        issue("clip-chunk-overruns-file", `chunk ${label} payload overruns the file`),
+        issue("clip-chunk-overruns-file", `${label} 청크의 본문이 파일 끝을 넘는다`),
       );
       truncated = true;
       break;
@@ -493,10 +499,19 @@ export function parseClipContainer(
     if (chunk.type === "Head") {
       // 첫 CHNKHead만 해석한다. 첫 것이 해석에 실패했을 때 뒤의 것으로 대신하지 않는다(어느 쪽이 맞는지 알 수 없다).
       if (!sawHead) head = parseHeadChunk(bytes, view, chunk, issues);
-      else issues.push(issue("clip-chunk-order-unexpected", `CHNKHead #${chunkIndex} repeats; only the first one is read`));
+      else if (!headRepeatReported) {
+        // 되풀이는 처음 한 번만 알린다(청크마다 알리면 진단 목록이 청크 수만큼 불어난다).
+        issues.push(issue("clip-chunk-order-unexpected", `청크 #${chunkIndex}의 CHNKHead가 되풀이된다. 첫 번째 것만 읽고 이후의 되풀이는 알리지 않는다`));
+        headRepeatReported = true;
+      }
       sawHead = true;
     } else if (chunk.type === "Foot" && chunk.payloadLength !== 0) {
-      issues.push(issue("clip-foot-not-empty", `CHNKFoot body is ${chunk.payloadLength} bytes; published specs describe it as empty`));
+      issues.push(issue("clip-foot-not-empty", `CHNKFoot 본문이 ${chunk.payloadLength}바이트다(공개 명세는 빈 본문으로 적었다)`));
+    }
+
+    if (!KNOWN_CHUNK_TYPES.has(chunk.type)) {
+      firstUnknown ??= { index: chunkIndex, type: chunk.type };
+      unknownCount += 1;
     }
 
     if (chunk.type === "SQLi" && sqlite === null) {
@@ -512,7 +527,7 @@ export function parseClipContainer(
         issues.push(
           issue(
             "clip-external-count-exceeded",
-            `external block count exceeds maxExternalBlocks=${limits.maxExternalBlocks}`,
+            `외부 블록 수가 maxExternalBlocks=${limits.maxExternalBlocks}를 넘는다. 넘는 블록은 열거하지 않는다`,
           ),
         );
       }
@@ -525,20 +540,30 @@ export function parseClipContainer(
     }
   }
 
+  if (firstUnknown !== null) {
+    // 종류는 라벨 검사를 통과한 영문자·숫자 4자다. 모르는 종류에 외부 블록이 들어 있을 수도 있으므로 가져오기는 이 진단이 있으면 없는 외부 블록을
+    // "저장된 데이터 없음"으로 단정하지 않는다.
+    issues.push(
+      issue(
+        "clip-chunk-type-unknown",
+        `공개 명세에 없는 종류의 청크가 ${unknownCount}개 있다(첫 것은 청크 #${firstUnknown.index}의 ${firstUnknown.type}). 해석하지 않고 건너뛴다`,
+      ),
+    );
+  }
   if (chunks.length > 0 && chunks[0]!.type !== "Head") {
-    issues.push(issue("clip-chunk-order-unexpected", "first chunk is not CHNKHead"));
+    issues.push(issue("clip-chunk-order-unexpected", "첫 청크가 CHNKHead가 아니다"));
   }
   const sqliteChunkIndex = chunks.findIndex((chunk) => chunk.type === "SQLi");
   if (sqliteChunkIndex >= 0) {
     // SQLi 자신은 Exta가 아니므로 SQLi부터 훑어도 SQLi 뒤의 Exta만 걸린다.
     if (chunks.slice(sqliteChunkIndex).some((chunk) => chunk.type === "Exta")) {
-      issues.push(issue("clip-chunk-order-unexpected", "a CHNKExta chunk follows CHNKSQLi"));
+      issues.push(issue("clip-chunk-order-unexpected", "CHNKSQLi 뒤에 CHNKExta 청크가 있다"));
     }
     if (head !== null && head.sqliteChunkOffset !== chunks[sqliteChunkIndex]!.headerOffset) {
       issues.push(
         issue(
           "clip-head-sqlite-offset-mismatch",
-          `CHNKHead points at ${head.sqliteChunkOffset} but CHNKSQLi starts at ${chunks[sqliteChunkIndex]!.headerOffset}`,
+          `CHNKHead가 가리키는 CHNKSQLi 위치는 ${head.sqliteChunkOffset}인데 실제로는 ${chunks[sqliteChunkIndex]!.headerOffset}에서 시작한다`,
         ),
       );
     }
@@ -549,7 +574,7 @@ export function parseClipContainer(
       issues.push(
         issue(
           "clip-declared-length-mismatch",
-          `declared file length ${declaredFileLength} differs from actual ${bytes.byteLength}`,
+          `헤더의 파일 길이 ${declaredFileLength}가 실제 길이 ${bytes.byteLength}와 다르다`,
         ),
       );
     }
@@ -558,7 +583,7 @@ export function parseClipContainer(
     if (declaredFileLength > bytes.byteLength && !sawFooter) truncated = true;
   }
   if (!sawFooter && !truncated) {
-    issues.push(issue("clip-footer-missing", "CHNKFoot terminator chunk was not found"));
+    issues.push(issue("clip-footer-missing", "끝을 알리는 CHNKFoot 청크를 찾지 못했다"));
   }
   // 순회를 끝까지 마쳤는데 남은 바이트(CHNKFoot 뒤, 또는 청크 틀 16바이트보다 짧은 꼬리)는 읽지 않는다. 그 안에 외부 블록이 숨어 있을 수
   // 있으므로 알린다(가져오기는 이 경우 없는 외부 블록을 "저장된 데이터 없음"으로 단정하지 않는다).
@@ -614,7 +639,7 @@ export interface ClipChunkInput {
 function normalizeChunkLabel(label: string): string {
   const full = label.startsWith(CLIP_CHUNK_LABEL_PREFIX) ? label : `${CLIP_CHUNK_LABEL_PREFIX}${label}`;
   if (full.length !== CLIP_CHUNK_LABEL_BYTES) {
-    throw new RangeError(`chunk label must be 8 bytes ("CHNK"+4), received "${label}"`);
+    throw new RangeError(`청크 라벨은 8바이트("CHNK" + 4자)여야 하는데 "${label}"를 받았다`);
   }
   return full;
 }
@@ -641,7 +666,7 @@ export function encodeClipExternalChunkPayload(input: {
 export function encodeClipHeadPayload(input: { readonly sqliteChunkOffset: number; readonly fileId?: Uint8Array }): Uint8Array {
   const fileId = input.fileId ?? new Uint8Array(CLIP_HEAD_FILE_ID_BYTES);
   if (fileId.byteLength !== CLIP_HEAD_FILE_ID_BYTES) {
-    throw new RangeError(`fileId must be ${CLIP_HEAD_FILE_ID_BYTES} bytes, received ${fileId.byteLength}`);
+    throw new RangeError(`fileId는 ${CLIP_HEAD_FILE_ID_BYTES}바이트여야 하는데 ${fileId.byteLength}바이트를 받았다`);
   }
   const payload = new Uint8Array(CLIP_HEAD_BODY_BYTES);
   const view = new DataView(payload.buffer);

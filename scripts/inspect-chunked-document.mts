@@ -14,8 +14,13 @@
  * 사용법:
  *   pnpm exec tsx scripts/inspect-chunked-document.mts [--json] [--] <파일>...
  *
- * 종료 코드: 0 정상, 1 파일 읽기 실패, 2 사용법 오류, 3 가져오기 실패, 4 예상 밖 오류(도구 결함 의심). 파일이 여럿이고 실패가 섞이면
- * 가장 큰 코드를 쓴다.
+ * 종료 코드: 0 정상, 1 파일 읽기 실패, 2 사용법 오류, 3 가져오기 실패, 4 예상 밖 오류(도구 결함 의심), 130 중단(SIGINT·SIGTERM).
+ * 파일이 여럿이고 실패가 섞이면 가장 큰 코드를 쓴다.
+ *
+ * 검사하는 동안 문서 DB가 OS 임시 폴더에 잠시 복사된다(소유자만 읽는 폴더와 파일). Ctrl-C(SIGINT)·SIGTERM은 가져오기를 멈추고 복사본을 지운 뒤
+ * 남은 파일은 검사하지 않고 끝낸다. 신호 처리기는 가져오기를 하는 동안에만 걸어 둔다(파일을 읽는 동안에는 기본 동작대로 곧바로 끝난다).
+ * SQLite 질의 하나가 오래 걸리면 그 질의가 끝난 뒤에 멈추며, 그 사이 신호를 한 번 더 보내면 기본 동작대로 곧바로 끝나고 `clip-reader-*`
+ * 임시 폴더가 남을 수 있다(직접 지운다).
  */
 
 import { readFileSync } from "node:fs";
@@ -37,6 +42,7 @@ const EXTERNAL_ID_PLACEHOLDER = "extrnlid…(생략)";
 const EXIT_READ_FAILED = 1;
 const EXIT_IMPORT_FAILED = 3;
 const EXIT_UNEXPECTED = 4;
+const EXIT_INTERRUPTED = 130;
 
 /** 출력에 싣는 진단 문구: 외부 ID를 가리고 제어 문자를 이스케이프한다. */
 function printableMessage(message: string): string {
@@ -219,9 +225,9 @@ function describeError(error: unknown): string {
 }
 
 /** 파일을 가져와 요약한다. 가져오기 실패는 던지지 않고 `ok: false`로 돌려준다. */
-export async function describeChunkedDocument(bytes: Uint8Array, openSqlite: ClipSqliteOpener = openNodeSqlite): Promise<ChunkedDocumentReport> {
+export async function describeChunkedDocument(bytes: Uint8Array, openSqlite: ClipSqliteOpener = openNodeSqlite, signal?: AbortSignal): Promise<ChunkedDocumentReport> {
   try {
-    const result = await importChunkedSqliteDocument(bytes, { openSqlite });
+    const result = await importChunkedSqliteDocument(bytes, signal === undefined ? { openSqlite } : { openSqlite, signal });
     return { ok: true, byteLength: bytes.byteLength, sha256: result.source.sha256, summary: summarizeChunkedDocument(result) };
   } catch (error) {
     if (error instanceof ClipDocumentError) return { ok: false, code: error.code, message: describeError(error) };
@@ -276,11 +282,19 @@ const USAGE = [
   "출력하지 않는다. 사용자가 소유하거나 사용 허락을 받은 파일만 검사하고, 샘플을 저장소에 커밋하지 않는다.",
 ].join("\n");
 
+/** 중단 신호를 받는 곳(기본은 `process`). 시험은 따로 만든 이벤트 발신기를 넘긴다. */
+export interface SignalSource {
+  once(event: "SIGINT" | "SIGTERM", listener: () => void): unknown;
+  removeListener(event: "SIGINT" | "SIGTERM", listener: () => void): unknown;
+}
+
 export interface DocumentCliDeps {
   readonly readFile: (path: string) => Uint8Array;
   readonly stdout: (text: string) => void;
   readonly stderr: (text: string) => void;
   readonly openSqlite: ClipSqliteOpener;
+  /** 가져오기를 하는 동안 SIGINT·SIGTERM을 받을 곳. 없으면 신호를 처리하지 않는다. */
+  readonly signals?: SignalSource;
 }
 
 const DEFAULT_DEPS: DocumentCliDeps = {
@@ -292,9 +306,10 @@ const DEFAULT_DEPS: DocumentCliDeps = {
     process.stderr.write(text);
   },
   openSqlite: openNodeSqlite,
+  signals: process,
 };
 
-/** 종료 코드: 0 정상, 1 파일 읽기 실패, 2 사용법 오류, 3 가져오기 실패, 4 예상 밖 오류. 파일이 여럿이면 가장 큰 코드를 쓴다. */
+/** 종료 코드: 0 정상, 1 파일 읽기 실패, 2 사용법 오류, 3 가져오기 실패, 4 예상 밖 오류, 130 중단. 파일이 여럿이면 가장 큰 코드를 쓴다. */
 export async function runDocumentInspectCli(argv: readonly string[], deps: DocumentCliDeps = DEFAULT_DEPS): Promise<number> {
   let json = false;
   const files: string[] = [];
@@ -329,13 +344,26 @@ export async function runDocumentInspectCli(argv: readonly string[], deps: Docum
       exitCode = Math.max(exitCode, EXIT_READ_FAILED);
       continue;
     }
+    const controller = new AbortController();
+    const interrupt = (): void => controller.abort();
+    deps.signals?.once("SIGINT", interrupt);
+    deps.signals?.once("SIGTERM", interrupt);
     try {
-      const report = await describeChunkedDocument(bytes, deps.openSqlite);
+      const report = await describeChunkedDocument(bytes, deps.openSqlite, controller.signal);
+      if (controller.signal.aborted) {
+        // 가져오기는 중단 오류로 끝나며 판독기를 닫아 임시 복사본을 지운다. 남은 파일은 검사하지 않는다.
+        deps.stderr(`${file}: 중단했다(SIGINT·SIGTERM). 남은 파일은 검사하지 않는다\n`);
+        exitCode = Math.max(exitCode, EXIT_INTERRUPTED);
+        break;
+      }
       if (!report.ok) exitCode = Math.max(exitCode, EXIT_IMPORT_FAILED);
       reports.push({ file, report });
     } catch (error) {
       deps.stderr(`${file}: ${describeUnexpectedError(error)}\n`);
       exitCode = Math.max(exitCode, EXIT_UNEXPECTED);
+    } finally {
+      deps.signals?.removeListener("SIGINT", interrupt);
+      deps.signals?.removeListener("SIGTERM", interrupt);
     }
   }
 

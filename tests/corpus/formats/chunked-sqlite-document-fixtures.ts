@@ -186,6 +186,8 @@ export interface FixtureDocumentSpec {
   readonly leadingRawExtaPayloads?: readonly Uint8Array[];
   /** 컨테이너 끝에 붙이는 바이트(라벨이 맞지 않는 쓰레기로 컨테이너를 끊긴 것처럼 보이게 하는 시험용). */
   readonly trailingBytes?: Uint8Array;
+  /** `CHNKSQLi`와 `CHNKFoot` 사이에 넣을 청크(공개 명세에 없는 종류의 시험용). */
+  readonly extraChunks?: readonly { readonly label: string; readonly payload: Uint8Array }[];
 }
 
 export const FIXTURE_CANVAS_ID = 1;
@@ -399,6 +401,7 @@ export function buildClipDocument(spec: FixtureDocumentSpec): BuiltClipDocument 
         },
         ...extaPayloads.map((payload) => ({ label: "CHNKExta", payload })),
         { label: "SQLi", payload: databaseBytes },
+        ...(spec.extraChunks ?? []),
         ...(spec.omitFooter === true ? [] : [{ label: "Foot", payload: new Uint8Array(0) }]),
       ],
     });

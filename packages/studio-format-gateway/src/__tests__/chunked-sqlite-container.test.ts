@@ -429,7 +429,7 @@ describe("Clip Studio .clip 컨테이너: 공개 명세와 맞춰 본 Head·순�
   it("청크가 하나뿐이어도 그것이 Head가 아니면 첫 청크 순서를 알린다", () => {
     const only = parseClipContainer(encodeClipContainer({ chunks: [foot] }));
     expect(only.chunks.map((chunk) => chunk.type)).toEqual(["Foot"]);
-    expect(only.issues.map((entry) => [entry.code, entry.message])).toEqual([["clip-chunk-order-unexpected", "first chunk is not CHNKHead"]]);
+    expect(only.issues.map((entry) => [entry.code, entry.message])).toEqual([["clip-chunk-order-unexpected", "첫 청크가 CHNKHead가 아니다"]]);
 
     // 청크가 하나도 없으면 비교할 첫 청크가 없다(24바이트 머리만 있으면 두 필드가 모두 24라 머리도 판정하지 못한다).
     const none = parseClipContainer(encodeClipContainer({ chunks: [] }));
@@ -443,9 +443,9 @@ describe("Clip Studio .clip 컨테이너: 공개 명세와 맞춰 본 Head·순�
       encodeClipContainer({ chunks: [sqlite, { label: "Head", payload: HEAD_BEFORE_SQLITE }, exta, foot] }),
     );
     expect(parsed.issues.map((entry) => [entry.code, entry.message])).toEqual([
-      ["clip-chunk-order-unexpected", "first chunk is not CHNKHead"],
-      ["clip-chunk-order-unexpected", "a CHNKExta chunk follows CHNKSQLi"],
-      ["clip-head-sqlite-offset-mismatch", "CHNKHead points at 80 but CHNKSQLi starts at 24"],
+      ["clip-chunk-order-unexpected", "첫 청크가 CHNKHead가 아니다"],
+      ["clip-chunk-order-unexpected", "CHNKSQLi 뒤에 CHNKExta 청크가 있다"],
+      ["clip-head-sqlite-offset-mismatch", "CHNKHead가 가리키는 CHNKSQLi 위치는 80인데 실제로는 24에서 시작한다"],
     ]);
     expect(parsed.sqlite?.payloadOffset).toBe(24 + 16);
   });
@@ -570,11 +570,30 @@ describe("Clip Studio .clip 컨테이너: 안전 한도와 손상 보고", () =>
 
       expect(parsed.chunks.map((chunk) => chunk.type)).toEqual(["Head"]);
       expect(parsed.truncated).toBe(true);
-      expect(parsed.issues).toEqual([{ scope: "container", code: "clip-chunk-label-invalid", message: `expected a CHNK* label at offset ${extaAt}` }]);
+      expect(parsed.issues).toEqual([{ scope: "container", code: "clip-chunk-label-invalid", message: `위치 ${extaAt}에 CHNK 라벨(CHNK + 영문자·숫자 4자)이 없다` }]);
     }
     // 영문자·숫자로 된 낯선 종류는 라벨로 받는다(종류 해석은 하지 않는다).
     const odd = encodeClipContainer({ chunks: [head, { label: "CHNKAb12", payload: Uint8Array.of(7) }, foot] });
     expect(parseClipContainer(odd).chunks.map((chunk) => chunk.type)).toEqual(["Head", "Ab12", "Foot"]);
+  });
+
+  it("공개 명세에 없는 종류의 청크는 목록에 넣되 해석하지 않고, 몇 개든 진단은 한 번만 낸다(첫 청크 위치와 개수)", () => {
+    const odd = (label: string) => ({ label, payload: Uint8Array.of(1, 2) });
+    const parsed = parseClipContainer(encodeClipContainer({ chunks: [head, odd("CHNKAb12"), odd("CHNKZz99"), odd("CHNKAb12"), foot] }));
+
+    expect(parsed.chunks.map((chunk) => chunk.type)).toEqual(["Head", "Ab12", "Zz99", "Ab12", "Foot"]);
+    expect(parsed.truncated).toBe(false);
+    expect(parsed.issues).toEqual([
+      { scope: "container", code: "clip-chunk-type-unknown", message: "공개 명세에 없는 종류의 청크가 3개 있다(첫 것은 청크 #1의 Ab12). 해석하지 않고 건너뛴다" },
+    ]);
+  });
+
+  it("되풀이된 CHNKHead는 몇 번이든 처음 한 번만 알린다", () => {
+    const parsed = parseClipContainer(encodeClipContainer({ chunks: [head, head, head, head, foot] }));
+
+    expect(parsed.issues).toEqual([
+      { scope: "container", code: "clip-chunk-order-unexpected", message: "청크 #1의 CHNKHead가 되풀이된다. 첫 번째 것만 읽고 이후의 되풀이는 알리지 않는다" },
+    ]);
   });
 
   it("CHNKFoot이 없고 마지막 청크 뒤에 청크 틀(16바이트)보다 짧은 꼬리가 남으면 푸터 없음과 함께 남은 바이트를 알린다", () => {
@@ -598,7 +617,7 @@ describe("Clip Studio .clip 컨테이너: 안전 한도와 손상 보고", () =>
 
     const over = parseClipContainer(encoded, { limits: { maxBytes: encoded.byteLength - 1 } });
     expect(over).toMatchObject({ kind: "unknown", truncated: true, chunks: [], head: null, sqlite: null, headerLayout: "not-applicable" });
-    expect(over.issues).toEqual([{ scope: "container", code: "clip-input-too-large", message: `input exceeds maxBytes=${encoded.byteLength - 1}` }]);
+    expect(over.issues).toEqual([{ scope: "container", code: "clip-input-too-large", message: `입력이 maxBytes=${encoded.byteLength - 1}를 넘는다` }]);
   });
 
   it("청크 수가 maxChunks를 넘으면 거기서 멈추고 truncated로 알린다(경계)", () => {
@@ -611,7 +630,7 @@ describe("Clip Studio .clip 컨테이너: 안전 한도와 손상 보고", () =>
     const over = parseClipContainer(encoded, { limits: { maxChunks: 3 } });
     expect(over.chunks).toHaveLength(3);
     expect(over.truncated).toBe(true);
-    expect(over.issues.find((entry) => entry.code === "clip-chunk-count-exceeded")?.message).toBe("chunk count exceeds maxChunks=3");
+    expect(over.issues.find((entry) => entry.code === "clip-chunk-count-exceeded")?.message).toBe("청크 수가 maxChunks=3를 넘는다");
   });
 
   it("외부 블록이 maxExternalBlocks를 넘으면 초과분은 열거하지 않고 알림은 한 번만 낸다(경계)", () => {
@@ -624,7 +643,7 @@ describe("Clip Studio .clip 컨테이너: 안전 한도와 손상 보고", () =>
     const over = parseClipContainer(encoded, { limits: { maxExternalBlocks: 2 } });
     expect(over.externalBlocks.map((block) => block.externalId)).toEqual([idOf(1), idOf(2)]);
     expect(codes(over.issues).filter((code) => code === "clip-external-count-exceeded")).toEqual(["clip-external-count-exceeded"]);
-    expect(over.issues.find((entry) => entry.code === "clip-external-count-exceeded")?.message).toBe("external block count exceeds maxExternalBlocks=2");
+    expect(over.issues.find((entry) => entry.code === "clip-external-count-exceeded")?.message).toBe("외부 블록 수가 maxExternalBlocks=2를 넘는다. 넘는 블록은 열거하지 않는다");
     // 열거하지 않았을 뿐 청크 디렉터리에는 모두 있다.
     expect(over.chunks.filter((chunk) => chunk.type === "Exta")).toHaveLength(5);
   });
@@ -685,7 +704,7 @@ describe("Clip Studio .clip 컨테이너: 안전 한도와 손상 보고", () =>
     expect(parsed.chunks.map((chunk) => chunk.type)).toEqual(["Head"]);
     expect(parsed.truncated).toBe(true);
     expect(codes(parsed.issues)).toContain("clip-chunk-label-invalid");
-    expect(parsed.issues.find((entry) => entry.code === "clip-chunk-label-invalid")?.message).toBe(`expected a CHNK* label at offset ${secondChunkAt}`);
+    expect(parsed.issues.find((entry) => entry.code === "clip-chunk-label-invalid")?.message).toBe(`위치 ${secondChunkAt}에 CHNK 라벨(CHNK + 영문자·숫자 4자)이 없다`);
   });
 
   it("청크 길이 필드가 maxChunkBytes와 같으면 읽고 1 크면 clip-chunk-size-invalid다(경계), 안전 정수를 넘는 값도 마찬가지다", () => {
@@ -699,7 +718,7 @@ describe("Clip Studio .clip 컨테이너: 안전 한도와 손상 보고", () =>
     new DataView(huge.buffer).setBigUint64(24 + 8, 2n ** 64n - 1n, false);
     const parsed = parseClipContainer(huge);
     expect(parsed.truncated).toBe(true);
-    expect(parsed.issues.find((entry) => entry.code === "clip-chunk-size-invalid")?.message).toBe("chunk CHNKHead declares an out-of-range payload length");
+    expect(parsed.issues.find((entry) => entry.code === "clip-chunk-size-invalid")?.message).toBe("CHNKHead 청크의 본문 길이가 범위를 벗어난다");
   });
 
   it("한도 값이 기본 상한과 같으면 받아들이고 1 크면 RangeError다(경계), 0은 받아들인다", () => {
@@ -707,7 +726,7 @@ describe("Clip Studio .clip 컨테이너: 안전 한도와 손상 보고", () =>
     for (const key of Object.keys(CLIP_CONTAINER_LIMITS) as Array<keyof typeof CLIP_CONTAINER_LIMITS>) {
       expect(() => parseClipContainer(encoded, { limits: { [key]: CLIP_CONTAINER_LIMITS[key] } })).not.toThrow();
       expect(() => parseClipContainer(encoded, { limits: { [key]: CLIP_CONTAINER_LIMITS[key] + 1 } })).toThrow(
-        `${key} must be an integer between 0 and ${CLIP_CONTAINER_LIMITS[key]}`,
+        `${key}는 0 이상 ${CLIP_CONTAINER_LIMITS[key]} 이하의 정수여야 한다`,
       );
       expect(() => parseClipContainer(encoded, { limits: { [key]: 0 } })).not.toThrow();
     }
@@ -752,7 +771,7 @@ describe("Clip Studio .clip 컨테이너: 안전 한도와 손상 보고", () =>
     for (const limits of [{ maxChunks: -1 }, { maxChunks: 1.5 }, { maxBytes: 2 ** 31 }, { maxExternalIdBytes: Number.NaN }]) {
       expect(() => parseClipContainer(encoded, { limits })).toThrow(RangeError);
     }
-    expect(() => parseClipContainer(encoded, { limits: { maxChunks: -1 } })).toThrow("maxChunks must be an integer between 0 and 65536");
+    expect(() => parseClipContainer(encoded, { limits: { maxChunks: -1 } })).toThrow("maxChunks는 0 이상 65536 이하의 정수여야 한다");
     expect(parseClipContainer(encoded, { limits: { maxChunks: 0 } }).chunks).toEqual([]);
   });
 

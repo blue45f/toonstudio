@@ -332,6 +332,9 @@ function externalKey(externalId: string): string {
 
 const WELL_FORMED_EXTERNAL_ID = /^extrnlid[0-9a-f]{32}$/iu;
 
+/** 이 진단이 있으면 컨테이너에서 외부 블록을 다 찾았다고 볼 수 없다(개수 한도 초과, 읽지 않은 남은 바이트, 해석하지 않은 낯선 종류의 청크). */
+const INCOMPLETE_CONTAINER_CODES: ReadonlySet<string> = new Set(["clip-external-count-exceeded", "clip-trailing-bytes", "clip-chunk-type-unknown"]);
+
 /**
  * 진단 문구에 싣는 외부 ID. 형식(`extrnlid` + 16진 32자리, 끝의 NUL은 떼고 본다)을 갖춘 ID만 그대로 싣고 아니면 길이만 적는다.
  * `Offscreen.BlockData`는 형식을 확인하지 않고 읽은 셀이라 임의의 행 내용일 수 있기 때문이다.
@@ -427,11 +430,12 @@ export async function importChunkedSqliteDocument(
     externals.set(key, block);
   }
 
-  // 컨테이너를 끝까지 읽었고(마지막 청크 뒤에 읽지 않은 바이트도 없고) 외부 블록을 모두 해석했을 때만 "없는 외부 블록 = 저장된 데이터 없음"으로 본다.
+  // 컨테이너를 끝까지 읽었고(마지막 청크 뒤에 읽지 않은 바이트도, 해석하지 않은 낯선 종류의 청크도 없고) 외부 블록을 모두 해석했을 때만
+  // "없는 외부 블록 = 저장된 데이터 없음"으로 본다.
   const externalsComplete =
     !container.truncated &&
     container.externalBlocks.every((block) => block.parsed) &&
-    !container.issues.some((issue) => issue.code === "clip-external-count-exceeded" || issue.code === "clip-trailing-bytes");
+    !container.issues.some((issue) => INCOMPLETE_CONTAINER_CODES.has(issue.code));
 
   const sha256 = await sha256Hex(bytes);
   throwIfClipAborted(signal);

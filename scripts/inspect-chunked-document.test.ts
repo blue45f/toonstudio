@@ -1,3 +1,8 @@
+import { EventEmitter } from "node:events";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { importChunkedSqliteDocument } from "../packages/studio-format-gateway/src/chunked-sqlite-document";
@@ -11,6 +16,9 @@ import {
   summarizeChunkedDocument,
   type DocumentCliDeps,
 } from "./inspect-chunked-document.mts";
+
+import type { ClipSqliteOpener } from "../packages/studio-format-gateway/src/chunked-sqlite-document";
+
 
 const SENTINEL_NAME = "비밀-레이어-이름-7f3a";
 const SENTINEL_UUID = "deadbeef-0000-4000-8000-00000000cafe";
@@ -248,6 +256,47 @@ describe("문서 요약 CLI", () => {
     expect(await runDocumentInspectCli(["missing.clip", "bad.clip"], first.deps)).toBe(3);
     const second = makeCli({ "bad.clip": new Uint8Array(40) });
     expect(await runDocumentInspectCli(["bad.clip", "missing.clip"], second.deps)).toBe(3);
+  });
+
+  it("가져오기 중 SIGINT·SIGTERM을 받으면 멈추고 130으로 끝나며, 임시 복사본을 지우고 남은 파일은 검사하지 않는다(처리기는 가져오는 동안에만 건다)", async () => {
+    for (const name of ["SIGINT", "SIGTERM"] as const) {
+      const tempRoot = mkdtempSync(join(tmpdir(), "inspect-signal-test-"));
+      try {
+        const signals = new EventEmitter();
+        const base = createNodeSqliteOpener({ tempRoot });
+        const opened: string[] = [];
+        // 판독기를 여는 동안 신호가 온 것처럼 만든다. 가져오기는 열기 직후의 중단 확인에서 멈춘다.
+        const openSqlite: ClipSqliteOpener = async (bytes, context) => {
+          opened.push("open");
+          signals.emit(name);
+          return base(bytes, context);
+        };
+        const listenersAtRead: number[] = [];
+        const { deps, out, err } = makeCli({ "a.clip": await bytesOf(SPEC), "b.clip": await bytesOf(SPEC) }, openSqlite);
+        const readFile = (path: string): Uint8Array => {
+          listenersAtRead.push(signals.listenerCount("SIGINT") + signals.listenerCount("SIGTERM"));
+          return deps.readFile(path);
+        };
+
+        expect(await runDocumentInspectCli(["a.clip", "b.clip"], { ...deps, readFile, signals })).toBe(130);
+        expect(err.join("")).toBe("a.clip: 중단했다(SIGINT·SIGTERM). 남은 파일은 검사하지 않는다\n");
+        expect(out.join("")).not.toContain("== a.clip");
+        expect(opened).toEqual(["open"]);
+        expect(listenersAtRead).toEqual([0]);
+        expect(signals.listenerCount("SIGINT") + signals.listenerCount("SIGTERM")).toBe(0);
+        expect(readdirSync(tempRoot)).toEqual([]);
+      } finally {
+        rmSync(tempRoot, { recursive: true, force: true });
+      }
+    }
+  });
+
+  it("신호 없이 끝나면 처리기를 모두 떼어 낸다", async () => {
+    const signals = new EventEmitter();
+    const { deps } = makeCli({ "a.clip": await bytesOf(SPEC), "b.clip": await bytesOf(SPEC) });
+
+    expect(await runDocumentInspectCli(["a.clip", "b.clip"], { ...deps, signals })).toBe(0);
+    expect(signals.listenerCount("SIGINT") + signals.listenerCount("SIGTERM")).toBe(0);
   });
 
   it("-로 시작하는 알 수 없는 인자는 사용법 오류(2)이고, -- 뒤의 인자는 모두 파일로 본다", async () => {
