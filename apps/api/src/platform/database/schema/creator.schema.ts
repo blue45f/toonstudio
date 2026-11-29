@@ -1815,7 +1815,6 @@ export const studioAiDailyQuotas = pgTable(
   ]
 );
 
-
 export const studioAiUsageLedger = pgTable(
   "studio_ai_usage_ledger",
   {
@@ -1840,9 +1839,10 @@ export const studioAiUsageLedger = pgTable(
     index("idx_studio_ai_usage_user_started").on(t.userId, t.startedAt),
     index("idx_studio_ai_usage_status_started").on(t.status, t.startedAt),
     index("idx_studio_ai_usage_provider_started").on(t.provider, t.startedAt),
+    index("idx_studio_ai_usage_task_started").on(t.task, t.startedAt),
     check(
       "studio_ai_usage_task_check",
-      sql`${t.task} in ('assistant', 'composition', 'scenario', 'translation', 'dialogue', 'palette')`
+      sql`${t.task} in ('assistant', 'composition', 'scenario', 'translation', 'dialogue', 'palette', 'image')`
     ),
     check(
       "studio_ai_usage_provider_check",

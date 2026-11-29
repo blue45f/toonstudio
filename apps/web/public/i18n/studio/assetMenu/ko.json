@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI 소재 생성 중",
   "studio.assetMenu.aiCreatorIdle": "AI 소재 생성",
   "studio.assetMenu.aiCreatorSubtext": "설명으로 나만의 소재 만들기",
-  "studio.assetMenu.aiDisclosureLine1": "생성형 AI(OpenAI)로 이미지를 만들어요.",
+  "studio.assetMenu.aiDisclosureLine1": "생성형 AI로 이미지를 만들어요(내 이미지 키가 없으면 Cloudflare 무료 이미지 AI).",
   "studio.assetMenu.aiDisclosureLine2": "배지가 표시되며,",
   "studio.assetMenu.aiDisclosureLine3": "타인의 저작물·실존 인물은 생성하지 않아요.",
   "studio.assetMenu.promptPlaceholder": "예: 비 오는 골목 배경, 마법 소품, 놀란 표정 캐릭터",

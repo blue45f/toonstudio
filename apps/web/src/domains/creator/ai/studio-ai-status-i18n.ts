@@ -16,6 +16,7 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
+  "studio.aiStatus.freeImageNotice": "개인 키 없이 무료 이미지 AI로 그려요. 로그인이 필요하고, 1024×1024 정사각형으로 하루 {count}장까지 만들 수 있어요.",
   "studio.aiStatus.clipboardCopyFailed": "클립보드에 복사하지 못했어요. 텍스트를 직접 선택해 복사해 주세요.",
   "studio.aiStatus.errorCategory": "오류 범주",
   "studio.aiStatus.exporting": "내보내는 중…",
@@ -74,6 +75,7 @@ registerI18nLocaleEntries("ko", {
 });
 
 registerI18nLocaleEntries("en", {
+  "studio.aiStatus.freeImageNotice": "Draws with the free image AI, no personal key needed. Sign-in is required, and you can make up to {count} square 1024×1024 images a day.",
   "studio.aiStatus.clipboardCopyFailed": "Could not copy to the clipboard. Select the text and copy it manually.",
   "studio.aiStatus.errorCategory": "Error category",
   "studio.aiStatus.exporting": "Exporting…",
