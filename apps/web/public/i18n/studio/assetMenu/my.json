@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI ပိုင်ဆိုင်မှုများကိုဖန်တီးခြင်း။",
   "studio.assetMenu.aiCreatorIdle": "AI ပိုင်ဆိုင်မှုဖန်တီးမှု",
   "studio.assetMenu.aiCreatorSubtext": "ဖော်ပြချက်များဖြင့် သင့်ကိုယ်ပိုင်အကြောင်းအရာကို ဖန်တီးပါ။",
-  "studio.assetMenu.aiDisclosureLine1": "မျိုးဆက်သစ် AI (OpenAI) ဖြင့် ပုံများကို ဖန်တီးပါ။",
+  "studio.assetMenu.aiDisclosureLine1": "Generative AI ဖြင့် ပုံများကို ဖန်တီးပါ (ကိုယ်ပိုင် ပုံသော့ မရှိပါက Cloudflare ၏ အခမဲ့ ပုံ AI)။",
   "studio.assetMenu.aiDisclosureLine2": "တံဆိပ်တစ်ခုပြသည်၊",
   "studio.assetMenu.aiDisclosureLine3": "ငါသည် အခြားသူများ၏ လက်ရာများ သို့မဟုတ် လူအစစ်များကို မဖန်တီးပါ။",
   "studio.assetMenu.promptPlaceholder": "ဥပမာများ- မိုးရွာသောလမ်းကြားနောက်ခံ၊ မှော်အသုံးအဆောင်ပစ္စည်းများ၊ အံ့အားသင့်သောအမူအရာဖြင့် ဇာတ်ကောင်",

@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "ข้อควรทราบเกี่ยวกับภาพจาก Generative AI",
-  "studio.aiNotice.description": "ฟังก์ชันนี้สร้างภาพโดยใช้ generative AI (OpenAI) ป้าย AI จะแสดงบนผลลัพธ์ที่สร้างขึ้น",
+  "studio.aiNotice.description": "ฟังก์ชันนี้สร้างภาพโดยใช้ generative AI หากคุณมีคีย์ API สำหรับภาพของคุณเอง ระบบจะใช้ผู้ให้บริการของคีย์นั้น หากไม่มี ระบบจะใช้ AI สร้างภาพฟรีของ ToonStudio (Cloudflare Workers AI) และคำอธิบายที่คุณป้อนจะถูกส่งไปยังผู้ให้บริการนั้น ป้าย AI จะแสดงบนผลลัพธ์ที่สร้างขึ้น",
   "studio.aiNotice.ruleCopyright": "โปรดอย่าสร้างผลงานหรือตัวละครที่มีลิขสิทธิ์ของผู้อื่น หรือใบหน้าของบุคคลที่มีอยู่จริง",
   "studio.aiNotice.ruleAccuracy": "ผลลัพธ์ของ AI อาจไม่ถูกต้องหรือแตกต่างจากที่ตั้งใจไว้",
   "studio.aiNotice.ruleResponsibility": "คุณมีหน้าที่รับผิดชอบในการใช้ภาพที่คุณสร้างขึ้น",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "การสร้างสินทรัพย์ AI",
   "studio.assetMenu.aiCreatorIdle": "การสร้างสินทรัพย์ AI",
   "studio.assetMenu.aiCreatorSubtext": "สร้างเนื้อหาของคุณเองพร้อมคำอธิบาย",
-  "studio.assetMenu.aiDisclosureLine1": "สร้างภาพด้วย generative AI (OpenAI)",
+  "studio.assetMenu.aiDisclosureLine1": "สร้างภาพด้วย generative AI (AI สร้างภาพฟรีของ Cloudflare หากคุณไม่มีคีย์ภาพของตัวเอง)",
   "studio.assetMenu.aiDisclosureLine2": "ป้ายจะปรากฏขึ้น",
   "studio.assetMenu.aiDisclosureLine3": "ฉันไม่สร้างสรรค์ผลงานของผู้อื่นหรือคนจริงๆ",
   "studio.assetMenu.promptPlaceholder": "ตัวอย่าง: พื้นหลังตรอกฝนตก อุปกรณ์ประกอบฉากมายากล ตัวละครที่มีสีหน้าประหลาดใจ",

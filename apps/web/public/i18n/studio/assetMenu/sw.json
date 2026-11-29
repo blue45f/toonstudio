@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Kuunda mali ya AI",
   "studio.assetMenu.aiCreatorIdle": "Uundaji wa mali ya AI",
   "studio.assetMenu.aiCreatorSubtext": "Unda nyenzo zako mwenyewe na maelezo",
-  "studio.assetMenu.aiDisclosureLine1": "Unda picha kwa kutumia AI generative (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Unda picha kwa kutumia AI ya kuzalisha (AI ya bure ya picha ya Cloudflare ikiwa huna ufunguo wako wa picha).",
   "studio.assetMenu.aiDisclosureLine2": "Beji imeonyeshwa,",
   "studio.assetMenu.aiDisclosureLine3": "Siundi kazi za watu wengine au watu halisi.",
   "studio.assetMenu.promptPlaceholder": "Mifano: mandharinyuma ya uchochoro wa mvua, vifaa vya uchawi, mhusika mwenye mshangao",

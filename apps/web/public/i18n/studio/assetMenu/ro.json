@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Crearea de active AI",
   "studio.assetMenu.aiCreatorIdle": "Crearea activelor AI",
   "studio.assetMenu.aiCreatorSubtext": "Creează-ți propriul material cu descrieri",
-  "studio.assetMenu.aiDisclosureLine1": "Creați imagini cu IA generativă (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Creați imagini cu IA generativă (fără o cheie proprie pentru imagini – IA gratuită de la Cloudflare).",
   "studio.assetMenu.aiDisclosureLine2": "Este afișată o insignă,",
   "studio.assetMenu.aiDisclosureLine3": "Nu creez operele altora sau oameni reali.",
   "studio.assetMenu.promptPlaceholder": "Exemple: fundal alee ploioasă, recuzită magică, personaj cu expresie surprinsă",

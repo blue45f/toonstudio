@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Informacja o obrazach generowanych przez AI",
-  "studio.aiNotice.description": "Ta funkcja tworzy obrazy przy użyciu generatywnej sztucznej inteligencji (OpenAI). Odznaki AI są wyświetlane na utworzonych wynikach.",
+  "studio.aiNotice.description": "Ta funkcja tworzy obrazy przy użyciu generatywnej sztucznej inteligencji. Jeśli masz własny klucz API do obrazów, używany jest dostawca tego klucza; w przeciwnym razie używana jest bezpłatna AI do obrazów od ToonStudio (Cloudflare Workers AI), a wpisany opis jest wysyłany do tego dostawcy. Odznaki AI są wyświetlane na utworzonych wynikach.",
   "studio.aiNotice.ruleCopyright": "Nie twórz cudzych dzieł, postaci ani twarzy prawdziwych osób.",
   "studio.aiNotice.ruleAccuracy": "Wyniki sztucznej inteligencji mogą być niedokładne lub różnić się od zamierzonych.",
   "studio.aiNotice.ruleResponsibility": "Jesteś odpowiedzialny za wykorzystanie tworzonych przez siebie obrazów.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "Tworzenie zasobów AI",
   "studio.assetMenu.aiCreatorIdle": "Tworzenie zasobów AI",
   "studio.assetMenu.aiCreatorSubtext": "Stwórz własny materiał z opisami",
-  "studio.assetMenu.aiDisclosureLine1": "Twórz obrazy za pomocą generatywnej sztucznej inteligencji (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Twórz obrazy za pomocą generatywnej AI (bez własnego klucza do obrazów – bezpłatna AI od Cloudflare).",
   "studio.assetMenu.aiDisclosureLine2": "Wyświetlana jest odznaka,",
   "studio.assetMenu.aiDisclosureLine3": "Nie tworzę dzieł innych osób ani prawdziwych ludzi.",
   "studio.assetMenu.promptPlaceholder": "Przykłady: tło deszczowej alei, magiczne rekwizyty, postać ze zdziwioną miną",

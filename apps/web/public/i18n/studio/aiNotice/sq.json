@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Njoftim për imazhet me AI gjeneruese",
-  "studio.aiNotice.description": "Ky funksion krijon imazhe duke përdorur AI gjeneruese (OpenAI). Shenjat e AI shfaqen në rezultatet e krijuara.",
+  "studio.aiNotice.description": "Ky funksion krijon imazhe duke përdorur AI gjeneruese. Nëse keni çelësin tuaj API për imazhe, përdoret ofruesi i atij çelësi; përndryshe përdoret AI-ja falas për imazhe nga ToonStudio (Cloudflare Workers AI), dhe përshkrimi që futni i dërgohet atij ofruesi. Shenjat e AI shfaqen në rezultatet e krijuara.",
   "studio.aiNotice.ruleCopyright": "Mos krijoni vepra ose personazhe të të tjerëve, apo fytyra të njerëzve të vërtetë.",
   "studio.aiNotice.ruleAccuracy": "Rezultatet e AI mund të jenë të pasakta ose të ndryshme nga ajo që ishte menduar.",
   "studio.aiNotice.ruleResponsibility": "Ju jeni përgjegjës për përdorimin e imazheve që krijoni.",

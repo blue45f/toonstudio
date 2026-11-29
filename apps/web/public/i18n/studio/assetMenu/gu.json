@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI સંપત્તિઓ બનાવવી",
   "studio.assetMenu.aiCreatorIdle": "AI સંપત્તિ બનાવટ",
   "studio.assetMenu.aiCreatorSubtext": "વર્ણનો સાથે તમારી પોતાની સામગ્રી બનાવો",
-  "studio.assetMenu.aiDisclosureLine1": "જનરેટિવ AI (OpenAI) વડે છબીઓ બનાવો.",
+  "studio.assetMenu.aiDisclosureLine1": "જનરેટિવ AI વડે છબીઓ બનાવો (તમારી પોતાની છબી કી ન હોય તો Cloudflare ની મફત છબી AI).",
   "studio.assetMenu.aiDisclosureLine2": "એક બેજ પ્રદર્શિત થાય છે,",
   "studio.assetMenu.aiDisclosureLine3": "હું અન્ય લોકોના કાર્યો અથવા વાસ્તવિક લોકો બનાવતો નથી.",
   "studio.assetMenu.promptPlaceholder": "ઉદાહરણો: વરસાદી ગલીની પૃષ્ઠભૂમિ, જાદુઈ પ્રોપ્સ, આશ્ચર્યજનક અભિવ્યક્તિ સાથેનું પાત્ર",

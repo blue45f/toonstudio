@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI मालमत्ता तयार करणे",
   "studio.assetMenu.aiCreatorIdle": "AI मालमत्ता निर्मिती",
   "studio.assetMenu.aiCreatorSubtext": "वर्णनासह आपली स्वतःची सामग्री तयार करा",
-  "studio.assetMenu.aiDisclosureLine1": "जनरेटिव्ह एआय (ओपनएआय) सह प्रतिमा तयार करा.",
+  "studio.assetMenu.aiDisclosureLine1": "जनरेटिव्ह एआय सह प्रतिमा तयार करा (स्वतःची प्रतिमा की नसल्यास Cloudflare चे मोफत प्रतिमा एआय).",
   "studio.assetMenu.aiDisclosureLine2": "एक बॅज प्रदर्शित केला जातो,",
   "studio.assetMenu.aiDisclosureLine3": "मी इतर लोकांची कामे किंवा वास्तविक लोक तयार करत नाही.",
   "studio.assetMenu.promptPlaceholder": "उदाहरणे: पावसाळी गल्ली पार्श्वभूमी, जादूचे प्रॉप्स, आश्चर्यचकित अभिव्यक्ती असलेले पात्र",

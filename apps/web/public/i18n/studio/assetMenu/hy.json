@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI ակտիվների ստեղծում",
   "studio.assetMenu.aiCreatorIdle": "AI ակտիվների ստեղծում",
   "studio.assetMenu.aiCreatorSubtext": "Ստեղծեք ձեր սեփական նյութը նկարագրություններով",
-  "studio.assetMenu.aiDisclosureLine1": "Ստեղծեք պատկերներ գեներատիվ AI-ով (OpenAI):",
+  "studio.assetMenu.aiDisclosureLine1": "Ստեղծեք պատկերներ գեներատիվ AI-ով (եթե սեփական պատկերի բանալի չունեք՝ Cloudflare-ի անվճար պատկերային AI-ն):",
   "studio.assetMenu.aiDisclosureLine2": "Ցուցադրվում է կրծքանշան,",
   "studio.assetMenu.aiDisclosureLine3": "Ես չեմ ստեղծում այլ մարդկանց գործեր կամ իրական մարդկանց:",
   "studio.assetMenu.promptPlaceholder": "Օրինակներ՝ անձրևոտ ծառուղու ֆոն, կախարդական հենարաններ, զարմացած արտահայտությամբ կերպար",

@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Создавање средства за вештачка интелигенција",
   "studio.assetMenu.aiCreatorIdle": "Создавање средства со вештачка интелигенција",
   "studio.assetMenu.aiCreatorSubtext": "Направете свој материјал со описи",
-  "studio.assetMenu.aiDisclosureLine1": "Креирајте слики со генеративна вештачка интелигенција (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Креирајте слики со генеративна вештачка интелигенција (без сопствен клуч за слики – бесплатен AI од Cloudflare).",
   "studio.assetMenu.aiDisclosureLine2": "Се прикажува значка,",
   "studio.assetMenu.aiDisclosureLine3": "Јас не создавам туѓи дела или вистински луѓе.",
   "studio.assetMenu.promptPlaceholder": "Примери: заднина со дождлива уличка, магични реквизити, лик со изненаден израз",

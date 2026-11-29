@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Генеративдик AI сүрөттөрү боюнча эскертүү",
-  "studio.aiNotice.description": "Бул функция генеративдик AI (OpenAI) аркылуу сүрөттөрдү түзөт. AI бейджиктери түзүлгөн натыйжаларда көрсөтүлөт.",
+  "studio.aiNotice.description": "Бул функция генеративдик AI аркылуу сүрөттөрдү түзөт. Сүрөт үчүн өз API ачкычыңыз болсо, ошол ачкычтын провайдери колдонулат; болбосо ToonStudio'нун акысыз сүрөт AI кызматы (Cloudflare Workers AI) колдонулат, ал эми сиз киргизген сүрөттөмө ошол провайдерге жөнөтүлөт. AI бейджиктери түзүлгөн натыйжаларда көрсөтүлөт.",
   "studio.aiNotice.ruleCopyright": "Башкалардын чыгармаларын, каармандарын, чыныгы адамдардын жүзүн жаратпайбыз.",
   "studio.aiNotice.ruleAccuracy": "AI натыйжалары так эмес же болжолдонгондон башкача болушу мүмкүн.",
   "studio.aiNotice.ruleResponsibility": "Сиз жараткан сүрөттөрдү колдонуу үчүн жооптуусуз.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI активдерин түзүү",
   "studio.assetMenu.aiCreatorIdle": "AI активдерин түзүү",
   "studio.assetMenu.aiCreatorSubtext": "Сүрөттөмөлөр менен өзүңүздүн материалыңызды түзүңүз",
-  "studio.assetMenu.aiDisclosureLine1": "Генеративдик AI (OpenAI) менен сүрөттөрдү түзүңүз.",
+  "studio.assetMenu.aiDisclosureLine1": "Генеративдик AI менен сүрөттөрдү түзүңүз (өз сүрөт ачкычыңыз жок болсо, Cloudflare'дин акысыз сүрөт AI кызматы).",
   "studio.assetMenu.aiDisclosureLine2": "Белги көрсөтүлөт,",
   "studio.assetMenu.aiDisclosureLine3": "Мен башкалардын чыгармаларын же чыныгы адамдарды жаратпайм.",
   "studio.assetMenu.promptPlaceholder": "Мисалдар: жаан-чачындуу аллеянын фону, сыйкырдуу реквизиттер, таң калыштуу мүнөздөгү каарман",

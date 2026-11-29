@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Üretken Yapay Zeka Görüntü Kılavuzu",
-  "studio.aiNotice.description": "Bu işlev, üretken yapay zeka (OpenAI) kullanarak görüntüler oluşturur. AI rozetleri oluşturulan sonuçlarda görüntülenir.",
+  "studio.aiNotice.description": "Bu işlev, üretken yapay zeka kullanarak görüntüler oluşturur. Kendi görüntü API anahtarınız varsa o anahtarın sağlayıcısı kullanılır; yoksa ToonStudio'nun ücretsiz görüntü yapay zekası (Cloudflare Workers AI) kullanılır ve girdiğiniz açıklama ilgili sağlayıcıya gönderilir. AI rozetleri oluşturulan sonuçlarda görüntülenir.",
   "studio.aiNotice.ruleCopyright": "Başkalarının eserlerini, karakterlerini veya gerçek kişilerin yüzlerini oluşturmayın.",
   "studio.aiNotice.ruleAccuracy": "AI sonuçları hatalı veya amaçlanandan farklı olabilir.",
   "studio.aiNotice.ruleResponsibility": "Oluşturduğunuz görsellerin kullanımından siz sorumlusunuz.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "Yapay zeka varlıkları oluşturma",
   "studio.assetMenu.aiCreatorIdle": "Yapay zeka varlığı oluşturma",
   "studio.assetMenu.aiCreatorSubtext": "Açıklamalarla kendi materyalinizi yaratın",
-  "studio.assetMenu.aiDisclosureLine1": "Üretken yapay zeka (OpenAI) ile görüntüler oluşturun.",
+  "studio.assetMenu.aiDisclosureLine1": "Üretken yapay zeka ile görüntüler oluşturun (kendi görüntü anahtarınız yoksa Cloudflare'in ücretsiz görüntü yapay zekası).",
   "studio.assetMenu.aiDisclosureLine2": "Bir rozet görüntülenir,",
   "studio.assetMenu.aiDisclosureLine3": "Başkalarının eserlerini ya da gerçek kişileri yaratmıyorum.",
   "studio.assetMenu.promptPlaceholder": "Örnekler: yağmurlu sokak arka planı, sihirli aksesuarlar, şaşırmış ifadeye sahip karakter",

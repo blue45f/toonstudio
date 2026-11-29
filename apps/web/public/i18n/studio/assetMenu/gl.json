@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Creación de activos de IA",
   "studio.assetMenu.aiCreatorIdle": "Creación de activos de IA",
   "studio.assetMenu.aiCreatorSubtext": "Crea o teu propio material con descricións",
-  "studio.assetMenu.aiDisclosureLine1": "Crea imaxes con IA xerativa (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Crea imaxes con IA xerativa (a IA de imaxes gratuíta de Cloudflare se non tes clave de imaxes propia).",
   "studio.assetMenu.aiDisclosureLine2": "Aparece un distintivo,",
   "studio.assetMenu.aiDisclosureLine3": "Non creo obras alleas nin persoas reais.",
   "studio.assetMenu.promptPlaceholder": "Exemplos: fondo de rúa chuviosa, atrezzo máxico, personaxe con expresión sorprendida",

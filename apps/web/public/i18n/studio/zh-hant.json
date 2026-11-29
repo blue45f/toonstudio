@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "生成式 AI 圖像說明",
-  "studio.aiNotice.description": "此功能使用生成式 AI（OpenAI）製作圖像。生成的結果會顯示 AI 徽章。",
+  "studio.aiNotice.description": "此功能使用生成式 AI 製作圖像。若您有自己的圖像 API 金鑰，將使用該金鑰的提供者；否則將使用 ToonStudio 免費圖像 AI（Cloudflare Workers AI），您輸入的描述會傳送給對應的提供者。生成的結果會顯示 AI 徽章。",
   "studio.aiNotice.ruleCopyright": "請勿生成他人的著作、角色或真實人物的臉孔。",
   "studio.aiNotice.ruleAccuracy": "人工智慧結果可能不準確或與預期不同。",
   "studio.aiNotice.ruleResponsibility": "您須自行承擔所生成圖像的使用責任。",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "創建人工智慧資產",
   "studio.assetMenu.aiCreatorIdle": "人工智慧資產創建",
   "studio.assetMenu.aiCreatorSubtext": "創建自己的材料並附上描述",
-  "studio.assetMenu.aiDisclosureLine1": "使用生成式 AI (OpenAI) 建立影像。",
+  "studio.assetMenu.aiDisclosureLine1": "使用生成式 AI 建立影像（若沒有自己的影像金鑰，則使用 Cloudflare 免費影像 AI）。",
   "studio.assetMenu.aiDisclosureLine2": "顯示徽章，",
   "studio.assetMenu.aiDisclosureLine3": "我不創造別人的作品或真實的人。",
   "studio.assetMenu.promptPlaceholder": "例：雨巷背景、魔法道具、表情驚訝的角色",

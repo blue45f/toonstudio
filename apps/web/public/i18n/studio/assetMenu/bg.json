@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Създаване на AI активи",
   "studio.assetMenu.aiCreatorIdle": "Създаване на AI актив",
   "studio.assetMenu.aiCreatorSubtext": "Създайте свой собствен материал с описания",
-  "studio.assetMenu.aiDisclosureLine1": "Създавайте изображения с генериращ AI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Създавайте изображения с генеративен AI (без собствен ключ за изображения – безплатният AI на Cloudflare).",
   "studio.assetMenu.aiDisclosureLine2": "Показва се значка,",
   "studio.assetMenu.aiDisclosureLine3": "Не създавам произведения на други хора или реални хора.",
   "studio.assetMenu.promptPlaceholder": "Примери: фон на дъждовна алея, магически реквизит, герой с изненадано изражение",

@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Pranešimas apie generatyviojo AI vaizdus",
-  "studio.aiNotice.description": "Ši funkcija sukuria vaizdus naudojant generatyvųjį AI (OpenAI). AI ženkleliai rodomi ant sukurtų rezultatų.",
+  "studio.aiNotice.description": "Ši funkcija sukuria vaizdus naudojant generatyvųjį AI. Jei turite savo vaizdų API raktą, naudojamas to rakto teikėjas; kitu atveju naudojamas nemokamas ToonStudio vaizdų AI (Cloudflare Workers AI), o jūsų įvestas aprašymas siunčiamas tam teikėjui. AI ženkleliai rodomi ant sukurtų rezultatų.",
   "studio.aiNotice.ruleCopyright": "Nekurkite kitų asmenų kūrinių, personažų ar realių žmonių veidų.",
   "studio.aiNotice.ruleAccuracy": "AI rezultatai gali būti netikslūs arba skirtis nuo numatytų.",
   "studio.aiNotice.ruleResponsibility": "Jūs esate atsakingi už savo sukurtų vaizdų naudojimą.",

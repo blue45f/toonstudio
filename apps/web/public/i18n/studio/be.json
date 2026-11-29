@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Апавяшчэнне пра выявы генератыўнага AI",
-  "studio.aiNotice.description": "Гэтая функцыя стварае выявы з дапамогай генератыўнага штучнага інтэлекту (OpenAI). Значкі AI адлюстроўваюцца на створаных выніках.",
+  "studio.aiNotice.description": "Гэтая функцыя стварае выявы з дапамогай генератыўнага штучнага інтэлекту. Калі ў вас ёсць уласны ключ API для выяў, выкарыстоўваецца пастаўшчык гэтага ключа; інакш выкарыстоўваецца бясплатны AI для выяў ад ToonStudio (Cloudflare Workers AI), а ўведзенае вамі апісанне адпраўляецца гэтаму пастаўшчыку. Значкі AI адлюстроўваюцца на створаных выніках.",
   "studio.aiNotice.ruleCopyright": "Не стварайце чужыя творы, персанажаў і твары рэальных людзей.",
   "studio.aiNotice.ruleAccuracy": "Вынікі штучнага інтэлекту могуць быць недакладнымі або адрознівацца ад вашага задуму.",
   "studio.aiNotice.ruleResponsibility": "Вы несяце адказнасць за выкарыстанне створаных вамі выяў.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "Стварэнне актываў AI",
   "studio.assetMenu.aiCreatorIdle": "Стварэнне актываў AI",
   "studio.assetMenu.aiCreatorSubtext": "Стварыце ўласны матэрыял з апісаннямі",
-  "studio.assetMenu.aiDisclosureLine1": "Стварайце выявы з дапамогай генератыўнага штучнага інтэлекту (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Стварайце выявы з дапамогай генератыўнага AI (без уласнага ключа для выяў — бясплатны AI ад Cloudflare).",
   "studio.assetMenu.aiDisclosureLine2": "Адлюстроўваецца значок,",
   "studio.assetMenu.aiDisclosureLine3": "Я не ствараю ні чужых, ні рэальных людзей.",
   "studio.assetMenu.promptPlaceholder": "Прыклады: фон дажджлівай алеі, магічны рэквізіт, персанаж са здзіўленым выразам твару",

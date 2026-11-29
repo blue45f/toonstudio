@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Informații despre imaginile generate cu AI",
-  "studio.aiNotice.description": "Această funcție creează imagini folosind AI generativ (OpenAI). Pe rezultatele create este afișată o insignă AI.",
+  "studio.aiNotice.description": "Această funcție creează imagini folosind AI generativ. Dacă aveți propria cheie API pentru imagini, se folosește furnizorul acelei chei; altfel se folosește AI-ul gratuit pentru imagini al ToonStudio (Cloudflare Workers AI), iar descrierea pe care o introduceți este trimisă furnizorului respectiv. Pe rezultatele create este afișată o insignă AI.",
   "studio.aiNotice.ruleCopyright": "Nu creați opere protejate sau personaje ale altor persoane ori chipurile unor persoane reale.",
   "studio.aiNotice.ruleAccuracy": "Rezultatele AI pot fi inexacte sau diferite de ceea ce s-a dorit.",
   "studio.aiNotice.ruleResponsibility": "Sunteți responsabil pentru utilizarea imaginilor pe care le creați.",

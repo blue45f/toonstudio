@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Aviso sobre imaxes de IA xerativa",
-  "studio.aiNotice.description": "Esta función crea imaxes usando IA xerativa (OpenAI). As insignias de IA móstranse nos resultados creados.",
+  "studio.aiNotice.description": "Esta función crea imaxes usando IA xerativa. Se ten a súa propia clave API de imaxes, úsase o provedor desa clave; se non, úsase a IA de imaxes gratuíta de ToonStudio (Cloudflare Workers AI), e a descrición que introduza envíase a ese provedor. As insignias de IA móstranse nos resultados creados.",
   "studio.aiNotice.ruleCopyright": "Non cree obras nin personaxes doutras persoas, nin rostros de persoas reais.",
   "studio.aiNotice.ruleAccuracy": "Os resultados da IA poden ser inexactos ou diferentes do que se pretendía.",
   "studio.aiNotice.ruleResponsibility": "Vostede é responsable do uso das imaxes que cree.",

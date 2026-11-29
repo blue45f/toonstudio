@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Ενημέρωση για εικόνες γενετικής AI",
-  "studio.aiNotice.description": "Αυτή η λειτουργία δημιουργεί εικόνες χρησιμοποιώντας γενετικό AI (OpenAI). Τα σήματα AI εμφανίζονται στα αποτελέσματα που δημιουργούνται.",
+  "studio.aiNotice.description": "Αυτή η λειτουργία δημιουργεί εικόνες χρησιμοποιώντας γενετικό AI. Αν έχετε δικό σας κλειδί API εικόνων, χρησιμοποιείται ο πάροχος αυτού του κλειδιού, αλλιώς το δωρεάν AI εικόνων του ToonStudio (Cloudflare Workers AI), και η περιγραφή που εισάγετε αποστέλλεται στον αντίστοιχο πάροχο. Τα σήματα AI εμφανίζονται στα αποτελέσματα που δημιουργούνται.",
   "studio.aiNotice.ruleCopyright": "Μην δημιουργείτε έργα ή χαρακτήρες άλλων, ούτε πρόσωπα πραγματικών ανθρώπων.",
   "studio.aiNotice.ruleAccuracy": "Τα αποτελέσματα της AI μπορεί να είναι ανακριβή ή να διαφέρουν από αυτό που θέλατε.",
   "studio.aiNotice.ruleResponsibility": "Είστε υπεύθυνοι για τη χρήση των εικόνων που δημιουργείτε.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "Δημιουργία στοιχείων τεχνητής νοημοσύνης",
   "studio.assetMenu.aiCreatorIdle": "Δημιουργία περιουσιακών στοιχείων AI",
   "studio.assetMenu.aiCreatorSubtext": "Δημιουργήστε το δικό σας υλικό με περιγραφές",
-  "studio.assetMenu.aiDisclosureLine1": "Δημιουργήστε εικόνες με γενετικό AI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Δημιουργήστε εικόνες με γενετικό AI (χωρίς δικό σας κλειδί εικόνων, το δωρεάν AI εικόνων της Cloudflare).",
   "studio.assetMenu.aiDisclosureLine2": "Εμφανίζεται ένα σήμα,",
   "studio.assetMenu.aiDisclosureLine3": "Δεν δημιουργώ έργα άλλων ή πραγματικούς ανθρώπους.",
   "studio.assetMenu.promptPlaceholder": "Παραδείγματα: φόντο με βροχερό δρομάκι, μαγικά στηρίγματα, χαρακτήρας με έκπληκτη έκφραση",

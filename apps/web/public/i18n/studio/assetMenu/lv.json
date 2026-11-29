@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI līdzekļu izveide",
   "studio.assetMenu.aiCreatorIdle": "AI līdzekļu izveide",
   "studio.assetMenu.aiCreatorSubtext": "Izveidojiet savu materiālu ar aprakstiem",
-  "studio.assetMenu.aiDisclosureLine1": "Izveidojiet attēlus ar ģeneratīvo AI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Izveidojiet attēlus ar ģeneratīvo AI (ja jums nav savas attēlu atslēgas – Cloudflare bezmaksas attēlu AI).",
   "studio.assetMenu.aiDisclosureLine2": "Tiek parādīta emblēma,",
   "studio.assetMenu.aiDisclosureLine3": "Es neradu citu cilvēku darbus vai reālus cilvēkus.",
   "studio.assetMenu.promptPlaceholder": "Piemēri: lietainas alejas fons, burvju rekvizīti, tēls ar pārsteigtu izteiksmi",

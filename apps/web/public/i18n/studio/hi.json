@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "जेनरेटिव एआई इमेज सूचना",
-  "studio.aiNotice.description": "यह फ़ंक्शन जेनरेटिव एआई (ओपनएआई) का उपयोग करके छवियां बनाता है। निर्मित परिणामों पर एआई बैज प्रदर्शित होते हैं।",
+  "studio.aiNotice.description": "यह फ़ंक्शन जेनरेटिव एआई का उपयोग करके छवियां बनाता है। अगर आपके पास अपनी छवि API कुंजी है, तो उसी कुंजी के प्रदाता का उपयोग होता है; नहीं तो ToonStudio के मुफ़्त छवि एआई (Cloudflare Workers AI) का उपयोग होता है, और आपके द्वारा दर्ज किया गया विवरण उसी प्रदाता को भेजा जाता है। निर्मित परिणामों पर एआई बैज प्रदर्शित होते हैं।",
   "studio.aiNotice.ruleCopyright": "दूसरों की कॉपीराइट वाली रचनाएं, किरदार या वास्तविक व्यक्तियों के चेहरे न बनाएं।",
   "studio.aiNotice.ruleAccuracy": "एआई परिणाम गलत या इच्छित उद्देश्य से भिन्न हो सकते हैं।",
   "studio.aiNotice.ruleResponsibility": "आप अपने द्वारा बनाई गई छवियों का उपयोग करने के लिए जिम्मेदार हैं।",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "एआई संपत्तियां बनाना",
   "studio.assetMenu.aiCreatorIdle": "एआई परिसंपत्ति निर्माण",
   "studio.assetMenu.aiCreatorSubtext": "विवरण के साथ अपनी स्वयं की सामग्री बनाएं",
-  "studio.assetMenu.aiDisclosureLine1": "जेनरेटिव एआई (ओपनएआई) के साथ छवियां बनाएं।",
+  "studio.assetMenu.aiDisclosureLine1": "जेनरेटिव एआई से छवियां बनाएं (अपनी छवि कुंजी न होने पर Cloudflare का मुफ़्त छवि एआई)।",
   "studio.assetMenu.aiDisclosureLine2": "एक बैज प्रदर्शित होता है,",
   "studio.assetMenu.aiDisclosureLine3": "मैं अन्य लोगों के काम या वास्तविक लोगों का निर्माण नहीं करता।",
   "studio.assetMenu.promptPlaceholder": "उदाहरण: बरसाती गली की पृष्ठभूमि, जादुई सहारा, आश्चर्यचकित अभिव्यक्ति वाला पात्र",
