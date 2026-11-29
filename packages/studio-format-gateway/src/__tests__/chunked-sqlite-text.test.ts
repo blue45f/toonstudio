@@ -354,6 +354,13 @@ describe("parseClipTextLayer: 경계와 기본 한도", () => {
     const records = (count: number) => cells({ string: "a", attributes: encodeTextRecords(Array.from({ length: count }, (_, index) => ({ id: 1000 + index, payload: new Uint8Array(0) }))) });
     expect(parseClipTextLayer(records(1024)).issues).toEqual([]);
     expect(codes(parseClipTextLayer(records(1025)).issues)).toEqual(["clip-text-records-exceeded"]);
+
+    // 한도는 머리와 내용이 다 있는 레코드·묶음에만 적용한다: 한도 뒤의 망가진 꼬리는 형식 오류다.
+    const recordsTail = encodeTextRecords(Array.from({ length: 1024 }, (_, index) => ({ id: 1000 + index, payload: new Uint8Array(0) })));
+    const withTail = new Uint8Array([...recordsTail, 1, 2, 3]);
+    expect(codes(parseClipTextLayer(cells({ string: "a", attributes: withTail })).issues)).toEqual(["clip-text-attributes-malformed"]);
+    const groupsTail = new Uint8Array([...encodeLengthPrefixed(Array.from({ length: 255 }, () => utf8("b"))), 7, 0]);
+    expect(codes(parseClipTextLayer(cells({ string: "a", stringArray: groupsTail })).issues)).toEqual(["clip-text-array-malformed"]);
   });
 
   it("묶음 길이는 앞에서 읽은 위치와 상관없이 남은 바이트로만 판정한다", () => {

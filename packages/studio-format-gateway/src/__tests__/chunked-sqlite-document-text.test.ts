@@ -60,6 +60,8 @@ describe("importChunkedSqliteDocument: 텍스트 레이어의 글자 묶음", ()
       ["TextLayerAttributes", CLIP_TEXT_LIMITS.maxAttributesCellBytes + 1],
       ["TextLayerStringArray", CLIP_TEXT_LIMITS.maxArrayCellBytes + 1],
       ["TextLayerAttributesArray", CLIP_TEXT_LIMITS.maxArrayCellBytes + 1],
+      // 다른 캔버스의 같은 MainId 행을 받지 않도록 캔버스도 읽는다.
+      ["CanvasId", undefined],
     ]);
     expect(requests.every((request) => request.limit === request.where?.in.length)).toBe(true);
     expect(ids.map((id) => byId(result.layers, id).text?.groups[0]?.text)).toEqual(ids.map((id) => `글${id}`));
@@ -282,9 +284,12 @@ describe("텍스트 칸 판독의 경계", () => {
   });
 
   it("요청하지 않은 id나 id가 없는 행이 섞여도 건너뛰고 나머지 행을 읽는다", async () => {
-    const nulls = [null, null, null, null];
     const opener = createNodeSqliteOpener({
-      transformRows: (request, rows) => (isTextRequest(request) ? [[999n, ...nulls], [null, ...nulls], ...rows.filter((row) => row[0] === 2n)] : rows),
+      transformRows: (request, rows) => {
+        if (!isTextRequest(request)) return rows;
+        const rest = Array.from({ length: request.columns.length - 1 }, () => null);
+        return [[999n, ...rest], [null, ...rest], ...rows.filter((row) => row[0] === 2n)];
+      },
     });
     const result = await importSpec({ layers: [{ id: 1, children: [2, 3, 4] }, textLayer(2, "본문"), textLayer(3, "b"), textLayer(4, "c")] }, { openSqlite: opener });
 
@@ -307,6 +312,68 @@ describe("텍스트 칸 판독의 경계", () => {
     expect(ids.slice(1).map((id) => byId(result.layers, id).text?.groups[0]?.text)).toEqual(ids.slice(1).map((id) => `글${id}`));
     expect(log.selects.filter(isTextRequest).map((request) => [...(request.where?.in ?? [])].sort((left, right) => Number(left) - Number(right)))).toEqual([ids, [17]]);
     expect(codes(result.warnings)).toEqual(["clip-layer-duplicate-id"]);
+  });
+
+  it("같은 MainId 행이 두 번 물어도 한도를 채우면 더 묻지 않고, 칸을 읽지 못한 레이어 수를 알린다", async () => {
+    const ids = Array.from({ length: 16 }, (_, index) => index + 2);
+    const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
+    const result = await importSpec(
+      {
+        layers: [{ id: 1, children: ids }, ...ids.map((id) => textLayer(id, `글${id}`))],
+        // 레이어 2와 3의 행을 40번씩 그대로 되풀이한다(행 ID만 새로). 첫 조회(한도 16)는 2만 받고 15행을 건너뛴다. 둘째 조회의 한도는
+        // 15 + 15 = 30(남은 id 15개의 두 배)이고 3만 받는다.
+        afterBuild: (run) => {
+          for (const [id, copies] of [[2, 40], [3, 40]] as const) {
+            run(`CREATE TEMP TABLE copy${id} AS SELECT * FROM Layer WHERE MainId = ${id} LIMIT 1`);
+            run(`UPDATE copy${id} SET _PW_ID = NULL`);
+            for (let copy = 0; copy < copies; copy += 1) run(`INSERT INTO Layer SELECT * FROM copy${id}`);
+          }
+        },
+      },
+      { openSqlite: createNodeSqliteOpener({ log }) },
+    );
+
+    expect(log.selects.filter(isTextRequest).map((request) => [request.where?.in.length, request.limit])).toEqual([
+      [16, 16],
+      [15, 30],
+    ]);
+    expect([byId(result.layers, 2).text?.groups[0]?.text, byId(result.layers, 3).text?.groups[0]?.text]).toEqual(["글2", "글3"]);
+    expect(ids.slice(2).map((id) => byId(result.layers, id).text)).toEqual(ids.slice(2).map(() => null));
+    expect(result.warnings.filter((issue) => issue.code === "clip-layer-rows-crowded")).toEqual([
+      { scope: "semantic", code: "clip-layer-rows-crowded", message: "텍스트 칸: MainId가 되풀이된 Layer 행이 조회 한도를 채워 레이어 14개의 칸을 읽지 못했다" },
+    ]);
+  });
+
+  it("다른 캔버스의 같은 MainId 행은 그 레이어의 칸으로 읽지 않는다", async () => {
+    const result = await importSpec({
+      layers: [{ id: 1, children: [2] }, textLayer(2, "이 캔버스의 글")],
+      // 다른 캔버스(CanvasId 2)의 행을 행 ID -1로 넣어, MainId 순서가 같을 때 이 캔버스의 행보다 먼저 오게 한다.
+      afterBuild: (run) => {
+        run("INSERT INTO Layer (_PW_ID, MainId, CanvasId, LayerName, LayerType, TextLayerString) VALUES (-1, 2, 2, 'other', 0, ?)", utf8("다른 캔버스의 글"));
+      },
+    });
+
+    expect(byId(result.layers, 2).text?.groups.map((group) => group.text)).toEqual(["이 캔버스의 글"]);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it("문서 한도에 닿으면 레이어 배열 순서로 그 레이어까지만 읽는다(묶음 안의 MainId 순서와 상관없다)", async () => {
+    const built = buildClipDocument({ layers: [{ id: 1, children: [3, 4, 5] }, textLayer(3, "ab"), textLayer(4, "ab"), textLayer(5, "ab")] });
+    const db = await openNodeSqlite(built.databaseBytes, {});
+    try {
+      const ctx = { db, limits: CLIP_DOCUMENT_LIMITS, warnings: new ClipIssueList(100), signal: undefined };
+      const unsupported = new ClipIssueList(100);
+      const targets = [
+        { index: 0, id: 5, path: "p5" },
+        { index: 1, id: 3, path: "p3" },
+        { index: 2, id: 4, path: "p4" },
+      ];
+      const contents = await readClipLayerTexts(ctx, unsupported, targets, CLIP_TEXT_LIMITS, { maxCharacters: 3, maxRecords: 1000, maxGroups: 1000 });
+      expect([...contents.keys()]).toEqual([0, 1]);
+      expect(unsupported.toArray().map((issue) => [issue.code, issue.path])).toEqual([["clip-text-document-limit", "p3"]]);
+    } finally {
+      await db.close();
+    }
   });
 
   it("TEXT로 저장된 빈 본문도 묶음 하나로 읽는다", async () => {
