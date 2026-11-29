@@ -518,6 +518,8 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       pixels: null,
       storedBlocks: null,
       mask: null,
+      text: null,
+      vector: null,
     }));
 
     const preflightInput = buildPreflightInputFromClipLayers(clipLayers, {
@@ -532,6 +534,40 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
     expect(report.grade).toBe("A");
     expect(report.requiresApproval).toBe(false);
     expect(report.fullyCompatibleLayers).toHaveLength(500);
+  });
+
+  it("CLIP 텍스트 레이어의 글자 묶음 글꼴을 패밀리 이름만 중복 없이 넘기고, 없는 글꼴 미리보기에 쓴다", () => {
+    const group = (fontName: string | null, fontPostScriptName: string | null) => ({
+      text: "대사",
+      textTruncated: false,
+      fontSizePt: 12,
+      fontName,
+      fontPostScriptName,
+      bounds: null,
+      balloonIndex: 0,
+      renderedOffscreenId: 0,
+      size: null,
+      cornersCentipixels: null,
+      records: [],
+    });
+    const base: ClipLayer = {
+      index: 0, id: 7, parentIndex: null, depth: 0, kind: "text", layerType: 0, name: "대사", uuid: null, visible: true, effectiveVisible: true,
+      visibilityRaw: 1, editLocked: false, transparencyLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, opacity: 1, opacityRaw: 256,
+      compositeMode: "normal", compositeRaw: 0, passThrough: false,
+      placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: null },
+      drawColor: null, drawColorEnabled: false, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, vector: null,
+      text: { groups: [group(" 나눔명조 ", "NanumMyeongjo"), group("Jua", "Jua-Regular"), group("나눔명조", null), group(null, "OnlyPostScript"), group("", null), group("A", null)] },
+    };
+    const raster: ClipLayer = { ...base, index: 1, id: 8, kind: "raster", text: null };
+    const single: ClipLayer = { ...base, index: 2, id: 9, text: { groups: [group("Jua", null)] } };
+
+    const input = buildPreflightInputFromClipLayers([base, raster, single], { sourceFileName: "fonts.clip" });
+    expect(input.layers.map((layer) => [layer.fontFamily, layer.fontFamilies, layer.fontPostScriptName])).toEqual([
+      ["나눔명조", ["Jua", "A"], undefined],
+      [undefined, undefined, undefined],
+      ["Jua", undefined, undefined],
+    ]);
+    expect(buildMissingFontSubstitutionPreviews(input.layers, ["Jua", "A"]).map((preview) => [preview.requestedFont, preview.affectedLayerIds])).toEqual([["나눔명조", ["clip-7"]]]);
   });
 
   it("대량의 반복 하이픈 적대적 엔티티 ID 입력도 ReDoS 없이 50ms 이내 선형 시간에 정확히 정규화한다 (CodeQL #248)", () => {

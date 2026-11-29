@@ -10,8 +10,9 @@
  * 첫 자식이 가장 아래 레이어다. `LayerOpacity`는 0~256(256 = 100%). `LayerType` 256 = 루트, 1584 = 용지. `LayerFolder`의 비트 0 = 폴더.
  * `LayerClip`이 0이 아니면 아래 레이어에 클리핑. 합성 모드 값 29개는 두 출처가 모두 같다(S2 §9의 표도 같은 29개). 한쪽만 적은 것: 컷 틀 폴더의
  * 표지 `ComicFrameLineMipmap`과 "마스크를 저장하지 않는다"(S1만), `LayerLock`의 비트 의미(S2만: 비트 0 편집 잠금, 비트 4 투명 픽셀 잠금. S1은 0이
- * 아니면 잠금이라고만 적고 비트별 의미는 미해명이라고 적음). 두 출처가 다르거나 한쪽만 적어 해석하지 않은 것: `LayerVisibility`의 비트(S1: 비트 0
- * 표시·비트 1 마스크 사용, S2: 0/1만), `LayerFolder` 비트 4(S1: 팔레트에서 열림, S2: 접힘). 이 코드는 해석하지 않은 값의 원본을 그대로 노출한다.
+ * 아니면 잠금이라고만 적고 비트별 의미는 미해명이라고 적음), `LayerVisibility`의 비트(S1: 비트 0 표시·비트 1 마스크 사용(확인됨), S2: 0/1만.
+ * 비트 0은 `visible`, 비트 1은 `mask.enabled`로 쓴다). 두 출처가 달라 해석하지 않은 것: `LayerFolder` 비트 4(S1: 팔레트에서 열림, S2: 접힘).
+ * 이 코드는 해석한 값과 함께 원본도 그대로 노출한다.
  * 항목별 교차 확인 표는 `docs/design/chunked-sqlite-document-reader-secondary-spec-2026-10-29.md`에 있다.
  */
 
@@ -293,26 +294,29 @@ const LAYER_TYPE_PAPER = 1584;
 const LAYER_TYPE_STORY_INFO = 800;
 const LAYER_TYPE_FILTER_BIT = 4096;
 const LAYER_TYPE_RASTER_BIT = 1;
+const LAYER_TYPE_MASK_BIT = 2;
 
 /**
  * 레이어 종류를 판정한다. 순서는 S1의 판정 표를 따른다(앞선 조건이 먼저 이긴다): 용지(1584) → 작품 정보(800) → 폴더(`LayerFolder` 비트 0) →
  * 텍스트 → 그라데이션·단색 채움 → 색조 보정(필터 정보 또는 `LayerType` 비트 12) → 3D → 화상 소재 → 벡터(`VectorObjectList`에 든 레이어)
  * → 래스터(`LayerType` 비트 0) → 아무것도 그리지 않은 벡터(`LayerType` 0 + 벡터 획 열). 어느 것도 아니면 `other`.
+ * `LayerType`의 비트 1(2)은 레이어에 마스크가 있다는 표지라서 값을 비교하기 전에 뗀다(S1 03: 마스크를 붙이면 폴더·벡터는 2, 래스터는 3이 된다).
  * 폴더 가운데 `ComicFrameLineMipmap`이 있는 것은 컷 틀 폴더(`frame-folder`)다(S1만 적음: 마스크를 저장하지 않는다).
  */
 export function classifyClipLayer(row: ClipLayerRow, inVectorObjectList: boolean): ClipLayerKind {
-  if (row.layerType === LAYER_TYPE_PAPER) return "paper";
-  if (row.layerType === LAYER_TYPE_STORY_INFO) return "story-info";
+  const layerType = (row.layerType & LAYER_TYPE_MASK_BIT) !== 0 ? row.layerType - LAYER_TYPE_MASK_BIT : row.layerType;
+  if (layerType === LAYER_TYPE_PAPER) return "paper";
+  if (layerType === LAYER_TYPE_STORY_INFO) return "story-info";
   const { markers } = row;
   if ((row.folder & 1) !== 0) return markers.frameLine ? "frame-folder" : "folder";
   if (markers.text) return "text";
   if (markers.fill) return "fill";
-  if (markers.filter || (row.layerType & LAYER_TYPE_FILTER_BIT) !== 0) return "adjustment";
+  if (markers.filter || (layerType & LAYER_TYPE_FILTER_BIT) !== 0) return "adjustment";
   if (markers.model3d) return "model3d";
   if (markers.imageMaterial) return "image-material";
   if (inVectorObjectList) return "vector";
-  if ((row.layerType & LAYER_TYPE_RASTER_BIT) !== 0) return "raster";
-  if (row.layerType === 0 && markers.vectorStroke) return "vector";
+  if ((layerType & LAYER_TYPE_RASTER_BIT) !== 0) return "raster";
+  if (layerType === 0 && markers.vectorStroke) return "vector";
   return "other";
 }
 

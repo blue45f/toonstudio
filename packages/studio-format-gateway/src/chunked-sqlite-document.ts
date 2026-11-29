@@ -18,9 +18,10 @@
  * - S2 wamsoft/clipparse `docs/CLIP_FORMAT.md` (MIT, 1차 자료는 animeops/clip-tools의 소스 분석이고 실제 파일 4개로 추검증했다고 밝힘.
  *   [실측]은 S2가 파일로 확인한 항목, [추정]은 clip-tools의 미확인 라벨을 옮긴 항목이며 꼬리표가 없는 항목도 있다)
  * - S3 Inochi2D/clip-d `SPEC.md` (BSD-2-Clause, 저장소의 `COPYING`으로 확인(2026-10-30). 컨테이너 틀만 적었다)
- * 두 명세 이상이 같게 적은 사실만 따랐고, 한쪽만 적은 값은 가정으로 표시했다. 어느 쪽의 문장이나 코드도 옮기지 않았다. 항목별 교차 확인 표와
- * 어긋난 항목 목록은 `docs/design/chunked-sqlite-document-reader-secondary-spec-2026-10-29.md`에 있다. 이 구현은 CSP와의 호환을 보증하지
- * 않으며 법적 결론이 아니다. 오류·경고 문구도 이 구분을 따른다.
+ * 래스터 경로와 컨테이너는 두 명세 이상이 같게 적은 사실을 따랐다. 텍스트 서식 레코드와 벡터 객체 배치처럼 S1만 적은 사실은 S1의 확신
+ * 표시(확인됨)를 따라 읽고, 설계 문서에 단일 출처로 표시했다. 어느 쪽의 문장이나 코드도 옮기지 않았다. 항목별 교차 확인 표와 어긋난 항목
+ * 목록은 `docs/design/chunked-sqlite-document-reader-secondary-spec-2026-10-29.md`에 있다. 이 구현은 CSP와의 호환을 보증하지 않으며 법적
+ * 결론이 아니다. 오류·경고 문구도 이 구분을 따른다.
  *
  * 래스터 경로(S1·S2 일치): `Layer.LayerRenderMipmap` → `Mipmap.BaseMipmapInfo` → `MipmapInfo.Offscreen`(첫 단계, 원본 크기) → `Offscreen.Attribute`
  * (배치 BLOB)와 `Offscreen.BlockData`(외부 ID) → 컨테이너의 `CHNKExta` 외부 블록. 픽셀의 왼쪽 위는 `LayerOffset + LayerRenderOffscrOffset`
@@ -28,10 +29,11 @@
  * 오프셋이 이미 래스터에 반영돼 있을 수 있다고 경고한다(S2 자신의 측정이 아니라 다른 도구의 경고를 옮긴 것). 이 불일치는 풀리지 않았으므로 결과는
  * 위치 계산에 쓴 원본 값을 `placement`에 그대로 남긴다.
  *
- * 레이어 종류별 읽기 정책: 래스터·화상 소재·3D 레이어는 저장된 픽셀을 읽는다. 텍스트·벡터 레이어는 S2가 연결을 따라 닿는 래스터를 저장하지
- * 않는다고 적었고(텍스트의 글자 이미지는 어느 표의 외래 키로도 닿지 않는 경계 상자 오프스크린에 있다) S1은 저장된 화소가 있으면 쓰라고
- * 적어 서로 다르다. 어느 쪽이든 연결을 따라 읽어서는 쓸 만한 픽셀을 얻지 못하므로 읽지 않고 알린다. 채움 레이어의 저장 픽셀은 낡았을 수
- * 있다고 S1이 적어 읽지 않는다. 컷 틀 폴더는 마스크를 저장하지 않는다(S1만 적음, S2에는 컷 틀 폴더 서술이 없다). 데이터 청크가 없는
+ * 레이어 종류별 읽기 정책: 래스터·화상 소재·3D 레이어는 저장된 픽셀을 읽는다. 텍스트·벡터 레이어는 픽셀을 읽지 않고 알린다. S1 03의 합성
+ * 규칙은 저장된 화소가 있으면 쓰라고 하지만 S1 05는 벡터 레이어가 화소를 대개 저장하지 않는다고 적었다. S2는 실측 파일에서 텍스트 레이어의
+ * 원본 크기 밉맵에 데이터가 없고(글자 이미지는 어느 표의 외래 키로도 닿지 않는 외접 사각형 크기의 오프스크린에 있다) 벡터 레이어에는 섬네일
+ * 말고 래스터가 없었다고 적었다. 그래서 연결을 따라 읽으면 대개 빈 레이어가 나온다. 대신 글자 묶음(`text`)과 벡터 객체(`vector`)를 읽는다.
+ * 채움 레이어의 저장 픽셀은 낡았을 수 있다고 S1이 적어 읽지 않는다. 컷 틀 폴더는 마스크를 저장하지 않는다(S1만 적음, S2에는 컷 틀 폴더 서술이 없다). 데이터 청크가 없는
  * 오프스크린은 저장된 데이터가 없는 것으로 본다(S1·S2 일치): 모든 블록이 초기 색을 따른다. 컨테이너를 끝까지 읽은 경우에만 그렇게 본다.
  */
 
@@ -72,6 +74,8 @@ import {
   type ClipLayerKind,
   type ClipLayerMask,
   type ClipSqliteDatabase,
+  type ClipTextContent,
+  type ClipVectorContent,
 } from "./chunked-sqlite-document-types";
 import { ClipIssueList, clipDiagnosticText, quoteDiagnosticText } from "./chunked-sqlite-issues";
 import {
@@ -82,6 +86,8 @@ import {
   type ClipFlatLayer,
 } from "./chunked-sqlite-layer-model";
 import { createClipPacer } from "./chunked-sqlite-pacing";
+import { readClipLayerTexts } from "./chunked-sqlite-text";
+import { readClipLayerVectors } from "./chunked-sqlite-vector";
 import { stripTrailingNuls } from "./format-common";
 import { openRasterSha256Hex } from "./openraster";
 
@@ -356,13 +362,16 @@ function safeOrigin(base: number, ...offsets: number[]): number | null {
 /** 저장된 픽셀을 읽는 레이어 종류. 화상 소재·3D는 편집 정보가 아니라 저장된 렌더 캐시만 읽는다. */
 const PIXEL_KINDS: ReadonlySet<ClipLayerKind> = new Set(["raster", "image-material", "model3d"]);
 const CACHE_ONLY_KINDS: ReadonlySet<ClipLayerKind> = new Set(["image-material", "model3d"]);
+/** 글자 묶음(`ClipLayer.text`)을 읽는 종류. 작품 정보 레이어도 같은 텍스트 열을 쓴다(S1 06). */
+const TEXT_KINDS: ReadonlySet<ClipLayerKind> = new Set(["text", "story-info"]);
 /**
- * 픽셀을 읽지 않는 이유(제3자 명세): 텍스트·벡터 레이어는 S2가 연결을 따라 닿는 래스터를 저장하지 않는다고 적었고(S1은 저장된 화소가 있으면
- * 쓰라고 적어 어긋난다) 채움 레이어의 저장 픽셀은 낡았을 수 있다고 S1이 적었다.
+ * 픽셀을 읽지 않는 이유(제3자 명세). 텍스트·벡터: S1 03의 합성 규칙은 저장된 화소가 있으면 쓰라고 하지만 S1 05는 벡터 레이어가 화소를 대개
+ * 저장하지 않는다고 적었고, S2는 실측 파일에서 텍스트 레이어의 원본 크기 밉맵에 데이터가 없고 벡터 레이어에는 섬네일 말고 래스터가 없었다고
+ * 적었다. 연결을 따라 읽으면 대개 빈 레이어가 나와 실제 모습과 다르므로 읽지 않는다. 채움: 저장 픽셀이 낡았을 수 있다고 S1이 적었다.
  */
 const NOT_RENDERED_REASONS: Readonly<Partial<Record<ClipLayerKind, string>>> = {
-  text: "텍스트 레이어: 연결을 따라 닿는 래스터가 없다고 제3자 명세 S2가 적었고(글자 이미지는 경계 상자 오프스크린에 있다. S1은 저장된 화소를 쓰라고 적어 어긋난다) 글자 편집 정보를 해석하지 않아 렌더하지 않는다",
-  vector: "벡터 레이어: 연결을 따라 닿는 래스터가 없다고 제3자 명세 S2가 적었고(S1은 저장된 화소를 쓰라고 적어 어긋난다) 벡터 획을 해석하지 않아 렌더하지 않는다",
+  text: "텍스트 레이어: 글자 묶음(본문·서식)은 `text`로 읽지만 그리지 않고 픽셀도 읽지 않는다. CSP가 그려 둔 글자 이미지는 서식 레코드 50이 가리키는 오프스크린에 있다고 제3자 명세 S1이 적었고, S2는 그 이미지가 어느 표의 외래 키로도 닿지 않는 외접 사각형 크기의 오프스크린에 있으며 위치는 태그 42에서 얻는다고 적었다. 이 판은 그 이미지를 붙이지 않는다",
+  vector: "벡터 레이어: 제3자 명세 S1은 화소를 대개 저장하지 않고 CSP가 `VectorObjectList.VectorData`(외부 청크)에서 다시 그린다고 적었고, S2는 실측 파일의 벡터 레이어에 섬네일 말고 래스터가 없었다고 적었다. 벡터 객체는 `vector`로 읽지만 그리지 않고 픽셀도 읽지 않는다(브러시 엔진은 공개되지 않았다)",
   fill: "채움(그라데이션·단색) 레이어: 저장된 픽셀이 낡았을 수 있다고 제3자 명세 S1이 적어 읽지 않고 채움 정보도 해석하지 않는다",
 };
 
@@ -407,7 +416,10 @@ export async function importChunkedSqliteDocument(
 
   const container = parseClipContainer(bytes);
   if (container.kind !== "csfchunk") {
-    const detail = container.kind === "lip-sqlite3" ? "`.lip`(SQLite 단독) 파일은 문서가 아니라 가져올 수 없다" : "CSFCHUNK 컨테이너가 아니다";
+    const detail =
+      container.kind === "lip-sqlite3"
+        ? "CSFCHUNK로 감싸지 않은 SQLite 단독 파일(`.lip` 소재나 `.cmc` 작품 파일)은 `.clip` 문서가 아니라 가져올 수 없다"
+        : "CSFCHUNK 컨테이너가 아니다";
     throw new ClipDocumentError(detail, "container-invalid");
   }
   for (const issue of container.issues) warnings.add(issue.scope, issue.code, issue.message, issue.path);
@@ -470,6 +482,22 @@ export async function importChunkedSqliteDocument(
     const kinds = flat.map((entry) => classifyClipLayer(entry.row, vectorIds.has(entry.row.id)));
     const outcomes: LayerOutcome[] = flat.map(() => ({ extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null }));
     reportKinds(flat, kinds, unsupported);
+    const texts = await readClipLayerTexts(
+      ctx,
+      unsupported,
+      flat.flatMap((entry, index) => (TEXT_KINDS.has(kinds[index]!) ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
+    );
+    const vectors = await readClipLayerVectors(
+      ctx,
+      unsupported,
+      flat.flatMap((entry, index) => (vectorIds.has(entry.row.id) ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
+      (externalId) => {
+        const block = externals.get(externalKey(externalId));
+        if (block !== undefined) return { kind: "found", data: bytes.subarray(block.dataOffset, block.dataOffset + block.dataLength) };
+        return { kind: externalsComplete ? "absent" : "missing" };
+      },
+      { pace },
+    );
 
     if (decodePixels) {
       const setup: DecodeSetup = { bytes, externals, externalsComplete, limits, budget: { decoded: 0, work: 0 }, pace };
@@ -480,7 +508,7 @@ export async function importChunkedSqliteDocument(
 
     const previewPng = await readClipPreviewPng(ctx, canvas.id);
 
-    const layers = flat.map((entry, index) => buildLayer(entry, index, kinds[index]!, outcomes[index]!));
+    const layers = flat.map((entry, index) => buildLayer(entry, index, kinds[index]!, outcomes[index]!, texts.get(index) ?? null, vectors.get(index) ?? null));
     return {
       format: "clip-document",
       specProfile: "clip-secondary-spec",
@@ -516,8 +544,11 @@ function reportKinds(flat: readonly ClipFlatLayer[], kinds: readonly ClipLayerKi
       unsupported.add("semantic", "clip-layer-cache-only", `${kind} 레이어: 편집 정보는 해석하지 않고 저장된 렌더 캐시 픽셀만 읽는다`, path);
     } else if (kind === "adjustment") {
       unsupported.add("semantic", "clip-layer-adjustment-not-applied", "색조 보정 레이어: 보정 내용을 해석하지 않으며 픽셀도 읽지 않는다", path);
-    } else if (kind === "story-info" || kind === "other") {
-      unsupported.add("semantic", "clip-layer-kind-unsupported", `${kind} 레이어: 이 종류는 해석하지 않으며 픽셀도 읽지 않는다 (LayerType ${entry.row.layerType})`, path);
+    } else if (kind === "story-info") {
+      unsupported.add("semantic", "clip-layer-kind-unsupported", "story-info 레이어: 글자 묶음은 `text`로 읽지만 작품명·화수·작가를 가르지 않으며 픽셀도 읽지 않는다", path);
+    } else if (kind === "other") {
+      // 의도된 미지원이 아니다: 판정 표 어디에도 맞지 않았다는 뜻이라 실파일 검증이 따로 볼 수 있게 다른 코드를 쓴다.
+      unsupported.add("semantic", "clip-layer-kind-unknown", `other 레이어: 명세의 종류 판정 표 어디에도 맞지 않아 종류를 모르며 픽셀도 읽지 않는다 (LayerType ${entry.row.layerType})`, path);
     }
   });
 }
@@ -678,7 +709,14 @@ async function decodeTargets(
   }
 }
 
-function buildLayer(entry: ClipFlatLayer, index: number, kind: ClipLayerKind, outcome: LayerOutcome): ClipLayer {
+function buildLayer(
+  entry: ClipFlatLayer,
+  index: number,
+  kind: ClipLayerKind,
+  outcome: LayerOutcome,
+  text: ClipTextContent | null,
+  vector: ClipVectorContent | null,
+): ClipLayer {
   const { row } = entry;
   const opacityRaw = row.opacity;
   return {
@@ -722,5 +760,7 @@ function buildLayer(entry: ClipFlatLayer, index: number, kind: ClipLayerKind, ou
     pixels: outcome.pixels,
     storedBlocks: outcome.storedBlocks,
     mask: outcome.mask,
+    text,
+    vector,
   };
 }

@@ -266,6 +266,158 @@ export async function readClipVectorLayerIds(ctx: ClipReaderContext): Promise<Se
   }
 }
 
+/**
+ * `MainId IN ids`인 `table` 행을 id마다 처음 한 행씩 `onRow`에 넘긴다(행의 첫 칸이 `MainId`, 나머지가 `columns`다). 한도(물은 id 수)만큼
+ * 행이 왔는데 행을 받지 못한 id가 남았으면, `MainId`가 되풀이된 행이 그 id의 행을 밀어냈을 수 있으므로 남은 id로 다시 묻는다. 물을 때마다
+ * 남은 id가 줄어들어 끝난다. `onRow`가 거짓을 돌려주면 멈추고 거짓을 돌려준다.
+ */
+async function selectFirstRowPerId(
+  ctx: ClipReaderContext,
+  table: string,
+  columns: readonly ClipSqliteColumn[],
+  ids: readonly number[],
+  onRow: (id: number, row: readonly ClipSqliteValue[]) => boolean,
+): Promise<boolean> {
+  let pending: readonly number[] = [...new Set(ids)];
+  while (pending.length > 0) {
+    const waiting = new Set(pending);
+    const rows = await selectRows(ctx, { table, columns: [plain("MainId"), ...columns], where: { column: "MainId", in: pending }, orderBy: "MainId", limit: pending.length });
+    for (const row of rows) {
+      const id = readClipInteger(row[0]);
+      if (id === null || !waiting.delete(id)) continue;
+      if (!onRow(id, row)) return false;
+    }
+    // 한도보다 적게 왔으면 남은 id에는 행이 없다. 새로 행을 받은 id가 없으면(묻지 않은 id만 왔으면) 더 묻지 않는다.
+    if (rows.length < pending.length || waiting.size === pending.length) return true;
+    pending = [...waiting];
+  }
+  return true;
+}
+
+/** 텍스트 칸을 한 번에 읽는 행 수. 배열 칸 하나가 1 MiB까지 올 수 있어 작게 잡는다. */
+const TEXT_CELL_BATCH = 16;
+export const CLIP_TEXT_COLUMNS = ["TextLayerString", "TextLayerAttributes", "TextLayerStringArray", "TextLayerAttributesArray"] as const;
+export type ClipTextColumn = (typeof CLIP_TEXT_COLUMNS)[number];
+
+/**
+ * 레이어의 텍스트 칸 넷을 `TEXT_CELL_BATCH`행씩 읽어 id마다 처음 행을 `onRow`에 넘긴다. 큰 칸이 한꺼번에 메모리에 올라오지 않게 하려는
+ * 것이다. 칸마다 `cellLimits`의 바이트 수 + 1까지만 요청하므로 넘친 칸은 받는 쪽이 길이로 알아챈다. `Layer`에 없는 열의 칸은 null이다.
+ * 텍스트 열이 하나도 없으면 `onRow`를 부르지 않는다. `onRow`가 거짓을 돌려주면 남은 행을 읽지 않는다.
+ */
+export async function readClipTextCells(
+  ctx: ClipReaderContext,
+  ids: readonly number[],
+  cellLimits: Readonly<Record<ClipTextColumn, number>>,
+  onRow: (id: number, cells: Readonly<Record<ClipTextColumn, ClipSqliteValue>>) => boolean,
+): Promise<void> {
+  if (ids.length === 0) return;
+  const columns = await tableColumns(ctx, "Layer");
+  const present = CLIP_TEXT_COLUMNS.filter((name) => columns?.has(name) === true);
+  if (present.length === 0) return;
+  const requested = present.map((name): ClipSqliteColumn => ({ name, limit: cellLimits[name] + 1 }));
+  for (const batch of chunkClipIds(ids, TEXT_CELL_BATCH)) {
+    const proceed = await selectFirstRowPerId(ctx, "Layer", requested, batch, (id, row) => {
+      const cell = (name: ClipTextColumn): ClipSqliteValue => {
+        const at = present.indexOf(name);
+        return at < 0 ? null : (row[at + 1] ?? null);
+      };
+      return onRow(id, {
+        TextLayerString: cell("TextLayerString"),
+        TextLayerAttributes: cell("TextLayerAttributes"),
+        TextLayerStringArray: cell("TextLayerStringArray"),
+        TextLayerAttributesArray: cell("TextLayerAttributesArray"),
+      });
+    });
+    if (!proceed) return;
+  }
+}
+
+/** `Layer.VectorNormal*Index`: 획·채움·말풍선 목록의 `VectorObjectList.MainId`(S1 05). 열이 없거나 정수가 아니면 null. */
+export interface ClipLayerVectorLinks {
+  readonly stroke: number | null;
+  readonly fill: number | null;
+  readonly balloon: number | null;
+}
+
+const VECTOR_LINK_COLUMNS = ["VectorNormalStrokeIndex", "VectorNormalFillIndex", "VectorNormalBalloonIndex"] as const;
+
+/**
+ * 대상 레이어의 벡터 목록 연결 열 셋을 id마다 처음 행에서 읽는다. 정수만 연결로 보고, 잘못 든 글자·BLOB는 판독기가 16바이트에서 잘라 큰
+ * 셀이 올라오지 않게 한 뒤 null로 읽는다. 없는 열은 null이다.
+ */
+export async function readClipVectorLinks(ctx: ClipReaderContext, layerIds: readonly number[]): Promise<Map<number, ClipLayerVectorLinks>> {
+  const links = new Map<number, ClipLayerVectorLinks>();
+  if (layerIds.length === 0) return links;
+  const columns = await tableColumns(ctx, "Layer");
+  const present = VECTOR_LINK_COLUMNS.filter((name) => columns?.has(name) === true);
+  if (present.length === 0) return links;
+  const requested = present.map((name): ClipSqliteColumn => ({ name, limit: 16 }));
+  for (const batch of chunkClipIds([...new Set(layerIds)], CLIP_SQLITE_MAX_IN_VALUES)) {
+    await selectFirstRowPerId(ctx, "Layer", requested, batch, (id, row) => {
+      const value = (name: (typeof VECTOR_LINK_COLUMNS)[number]): number | null => {
+        const at = present.indexOf(name);
+        return at < 0 ? null : readClipInteger(row[at + 1]);
+      };
+      links.set(id, { stroke: value("VectorNormalStrokeIndex"), fill: value("VectorNormalFillIndex"), balloon: value("VectorNormalBalloonIndex") });
+      return true;
+    });
+  }
+  return links;
+}
+
+/** 벡터 목록 행 하나(`VectorObjectList`). */
+export interface ClipVectorListRow {
+  /** `VectorObjectList.MainId`(레이어의 `VectorNormal*Index`가 가리키는 값). */
+  readonly id: number;
+  readonly layerId: number;
+  /** `VectorData`가 담은 외부 ID. NULL·빈 값(저장된 데이터 없음)이면 null. */
+  readonly externalId: string | null;
+  /** `VectorData`가 숫자라서 외부 ID가 아니면 true. */
+  readonly externalIdInvalid: boolean;
+}
+
+export interface ClipVectorListRows {
+  readonly rows: readonly ClipVectorListRow[];
+  /**
+   * 목록 행을 다 읽었는지 알 수 없는 레이어 id(행이 `maxRows`를 넘었거나, id가 정수가 아닌 행이 한도를 채운 묶음과 그 뒤 묶음의 레이어).
+   * 비었으면 모든 행을 읽었다.
+   */
+  readonly incompleteLayerIds: readonly number[];
+}
+
+/**
+ * 대상 레이어의 벡터 목록 행을 레이어 묶음마다 `MainId` 순서로 읽는다. 표나 열(`MainId`·`LayerId`·`VectorData`)이 없으면 빈 목록이다. 행이
+ * 요청 한도만큼 오면 거기서 멈추고, 그 묶음부터의 레이어를 `incompleteLayerIds`에 담는다.
+ */
+export async function readClipVectorListRows(ctx: ClipReaderContext, layerIds: readonly number[], maxRows: number): Promise<ClipVectorListRows> {
+  const rows: ClipVectorListRow[] = [];
+  if (layerIds.length === 0) return { rows, incompleteLayerIds: [] };
+  const columns = await tableColumns(ctx, "VectorObjectList");
+  if (columns === null || missing(["MainId", "LayerId", "VectorData"], columns).length > 0) return { rows, incompleteLayerIds: [] };
+  const batches = chunkClipIds([...new Set(layerIds)], CLIP_SQLITE_MAX_IN_VALUES);
+  for (const [at, batch] of batches.entries()) {
+    const limit = maxRows - rows.length + 1;
+    const found = await selectRows(ctx, {
+      table: "VectorObjectList",
+      columns: [plain("MainId"), plain("LayerId"), { name: "VectorData", limit: CLIP_EXTERNAL_ID_READ_LIMIT }],
+      where: { column: "LayerId", in: batch },
+      orderBy: "MainId",
+      limit,
+    });
+    for (const row of found) {
+      if (rows.length >= maxRows) break;
+      const id = readClipInteger(row[0]);
+      const layerId = readClipInteger(row[1]);
+      if (id === null || layerId === null) continue;
+      const { externalId, invalid } = externalIdFromCell(row[2]);
+      rows.push({ id, layerId, externalId, externalIdInvalid: invalid });
+    }
+    // 한도만큼 왔으면 뒤에 행이 더 있을 수 있다(건너뛴 행이 한도를 채운 경우도 같다).
+    if (found.length >= limit) return { rows, incompleteLayerIds: batches.slice(at).flat() };
+  }
+  return { rows, incompleteLayerIds: [] };
+}
+
 // ---------------------------------------------------------------------------
 // 래스터 연결
 // ---------------------------------------------------------------------------
@@ -352,6 +504,18 @@ export const CLIP_ATTRIBUTE_MAX_BYTES = 1_048_576;
 /** `Offscreen.BlockData`(외부 ID)에서 읽는 최대 길이. 정상 ID는 40자이고 이보다 긴 값은 어떤 외부 블록과도 맞지 않는다. */
 export const CLIP_EXTERNAL_ID_READ_LIMIT = 4096;
 
+/**
+ * 외부 ID 칸(`Offscreen.BlockData`·`VectorObjectList.VectorData`)을 글자로 바꾼다. 글자는 그대로, BLOB은 latin1로 풀고 끝의 NUL을 뗀다.
+ * NULL·빈 값은 저장된 데이터가 없다는 뜻이라 null이고, 숫자는 외부 ID 자리에 다른 종류의 값이 든 손상이라 `invalid`다.
+ */
+function externalIdFromCell(value: ClipSqliteValue | undefined): { readonly externalId: string | null; readonly invalid: boolean } {
+  let externalId: string | null = null;
+  if (typeof value === "string") externalId = value;
+  else if (value instanceof Uint8Array) externalId = LATIN1.decode(value);
+  if (externalId !== null) externalId = stripTrailingNuls(externalId);
+  return { externalId: externalId === null || externalId.length === 0 ? null : externalId, invalid: typeof value === "number" || typeof value === "bigint" };
+}
+
 export interface ClipOffscreenRow {
   /** `Offscreen.Attribute` BLOB. 없거나 BLOB가 아니거나 `CLIP_ATTRIBUTE_MAX_BYTES`를 넘으면 null. */
   readonly attribute: Uint8Array | null;
@@ -390,17 +554,13 @@ export async function createClipOffscreenReader(ctx: ClipReaderContext): Promise
       const id = readClipInteger(row[0]);
       if (id === null || byId.has(id)) continue;
       const attribute = row[1];
-      const blockData = row[2];
-      let externalId: string | null = null;
-      if (typeof blockData === "string") externalId = blockData;
-      else if (blockData instanceof Uint8Array) externalId = LATIN1.decode(blockData);
-      if (externalId !== null) externalId = stripTrailingNuls(externalId);
+      const { externalId, invalid } = externalIdFromCell(row[2]);
       const oversized = attribute instanceof Uint8Array && attribute.byteLength > CLIP_ATTRIBUTE_MAX_BYTES;
       byId.set(id, {
         attribute: attribute instanceof Uint8Array && !oversized ? attribute : null,
         attributeOversized: oversized,
-        externalId: externalId === null || externalId.length === 0 ? null : externalId,
-        externalIdInvalid: typeof blockData === "number" || typeof blockData === "bigint",
+        externalId,
+        externalIdInvalid: invalid,
       });
     }
     return byId;

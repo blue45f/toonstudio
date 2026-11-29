@@ -90,6 +90,8 @@ describe("computeClipCanvasPixels", () => {
 
   it("S1의 예: 297 mm, 600 dpi → 7016 px (세로 4961은 S1이 적은 값이 아니라 이 구현의 반올림 가정에서 나온 값이다)", () => {
     expect(computeClipCanvasPixels(2, 297, 210, 600)).toMatchObject({ width: 7016, height: 4961 });
+    // S1 10의 펼침 예: 297 mm 쪽 둘을 이은 594 mm, 600 dpi → 폭 14031 px(14031.496…, 반올림 규칙과 상관없다).
+    expect(computeClipCanvasPixels(2, 594, 420, 600)).toMatchObject({ width: 14031 });
   });
 
   it("값이 유한하지 않거나 해상도가 0 이하(픽셀이 아닌 단위)이면 null이다", () => {

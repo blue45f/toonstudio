@@ -34,7 +34,7 @@
 
 import { inflateZlib, ZlibInflateError } from "./zlib-inflate";
 
-/** 블록 한 변의 픽셀 수. 명세 세 종이 모두 256으로 적었다. */
+/** 블록 한 변의 픽셀 수. S1·S2가 256으로 적었다(S3은 블록을 다루지 않는다). */
 export const CLIP_BLOCK_EDGE = 256;
 const BLOCK_PIXELS = CLIP_BLOCK_EDGE * CLIP_BLOCK_EDGE;
 

@@ -5,10 +5,17 @@ import { DatabaseSync } from "node:sqlite";
 
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 
-import { createNodeSqliteOpener, openNodeSqlite, openUntrustedReadOnly } from "../corpus/formats/node-sqlite-clip-reader";
+import {
+  createNodeSqliteOpener,
+  openNodeSqlite,
+  openUntrustedInMemory,
+  openUntrustedReadOnly,
+} from "../corpus/formats/node-sqlite-clip-reader";
 
 import type { ClipSqliteDatabase } from "../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 
+/** `DatabaseSync#deserialize`는 Node 24.16에 들어왔다. 이 저장소의 최소 버전이지만 Node 22에서도 시험이 돌 수 있게 나눈다. */
+const HAS_DESERIALIZE = "deserialize" in DatabaseSync.prototype;
 const TEMP_PREFIX = "clip-reader-";
 /** 이 파일의 시험만 쓰는 임시 디렉터리 루트. 다른 시험 파일이 병렬로 열고 닫는 판독기의 디렉터리가 세어지지 않게 한다. */
 const PRIVATE_ROOT = mkdtempSync(join(tmpdir(), "clip-reader-root-"));
@@ -244,5 +251,82 @@ describe("node:sqlite ClipSqliteOpener", () => {
     expect(() => database.select({ table: "T", columns: [{ name: "id" }], limit: 10 })).toThrow(failure);
     expect(log.selects).toHaveLength(2);
     expect(() => createNodeSqliteOpener({ failOpen: new Error("열기 실패") })(sampleDatabase(), {})).toThrow("열기 실패");
+  });
+});
+
+describe("openUntrustedInMemory", () => {
+  it.runIf(HAS_DESERIALIZE)("임시 파일 없이 열고 쓰기를 막으며 trusted_schema를 끄고, 원본 바이트를 나중에 바꿔도 영향이 없다", () => {
+    const bytes = sampleDatabase();
+    const database = openUntrustedInMemory(bytes);
+    if (database === null) throw new Error("deserialize가 있는데 null을 돌려줬다");
+    try {
+      bytes.fill(0);
+      expect(database.prepare("SELECT count(*) AS n FROM T").get()).toEqual({ n: 5 });
+      expect(database.prepare("PRAGMA trusted_schema").get()).toEqual({ trusted_schema: 0 });
+      expect(() => database.exec("INSERT INTO T (id) VALUES (99)")).toThrow(/readonly/iu);
+      expect(() => database.exec("CREATE TABLE Extra (x)")).toThrow(/readonly/iu);
+    } finally {
+      database.close();
+    }
+  });
+
+  it.runIf(HAS_DESERIALIZE)("빈 바이트는 빈 DB로 열고, 손상된 바이트는 여는 데는 성공하고 첫 질의에서 던진다", () => {
+    const empty = openUntrustedInMemory(new Uint8Array(0));
+    if (empty === null) throw new Error("deserialize가 있는데 null을 돌려줬다");
+    try {
+      expect(empty.prepare("SELECT count(*) AS n FROM sqlite_master").get()).toEqual({ n: 0 });
+    } finally {
+      empty.close();
+    }
+    const oneByte = openUntrustedInMemory(Uint8Array.of(1));
+    if (oneByte === null) throw new Error("deserialize가 있는데 null을 돌려줬다");
+    try {
+      expect(() => oneByte.prepare("SELECT count(*) AS n FROM sqlite_master").get()).toThrow(/not a database/iu);
+    } finally {
+      oneByte.close();
+    }
+    const garbage = openUntrustedInMemory(new Uint8Array(4096).fill(7));
+    if (garbage === null) throw new Error("deserialize가 있는데 null을 돌려줬다");
+    try {
+      expect(() => garbage.prepare("SELECT count(*) AS n FROM sqlite_master").get()).toThrow(/not a database/iu);
+    } finally {
+      garbage.close();
+    }
+  });
+
+  it.runIf(HAS_DESERIALIZE)("WAL 모드 머리(바이트 19가 2인 것 포함)도 사본을 고쳐 열고 원본 바이트는 바꾸지 않는다", () => {
+    const directory = mkdtempSync(join(tmpdir(), "clip-reader-test-"));
+    let bytes: Uint8Array;
+    try {
+      const path = join(directory, "wal.sqlite");
+      const writer = new DatabaseSync(path);
+      writer.exec("PRAGMA journal_mode = WAL");
+      writer.exec("CREATE TABLE T (id INTEGER)");
+      writer.exec("INSERT INTO T VALUES (1), (2)");
+      writer.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+      writer.close();
+      bytes = new Uint8Array(readFileSync(path));
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+    expect([bytes[18], bytes[19]]).toEqual([2, 2]);
+    const readOnlyWal = bytes.slice();
+    readOnlyWal[18] = 1;
+    for (const input of [bytes, readOnlyWal]) {
+      const before = [input[18], input[19]];
+      const database = openUntrustedInMemory(input);
+      if (database === null) throw new Error("deserialize가 있는데 null을 돌려줬다");
+      try {
+        expect(database.prepare("SELECT count(*) AS n FROM T").get()).toEqual({ n: 2 });
+        expect(() => database.exec("INSERT INTO T VALUES (3)")).toThrow(/readonly/iu);
+      } finally {
+        database.close();
+      }
+      expect([input[18], input[19]]).toEqual(before);
+    }
+  });
+
+  it.runIf(!HAS_DESERIALIZE)("deserialize가 없는 Node에서는 null을 돌려준다(호출자는 파일로 연다)", () => {
+    expect(openUntrustedInMemory(sampleDatabase())).toBeNull();
   });
 });

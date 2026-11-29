@@ -293,18 +293,31 @@ describe("classifyClipLayer: 판정 순서", () => {
     expect(classifyClipLayer(row(1, { layerType: 8720 }), false)).toBe("other");
   });
 
-  it("그린 것이 없는 벡터는 LayerType 0 + 획 열일 때만이다", () => {
+  it("그린 것이 없는 벡터는 마스크 비트(2)를 뗀 LayerType이 0이고 획 열이 있을 때다", () => {
     expect(classifyClipLayer(withMarkers({ vectorStroke: true }, { layerType: 0 }), false)).toBe("vector");
-    expect(classifyClipLayer(withMarkers({ vectorStroke: true }, { layerType: 2 }), false)).toBe("other");
+    // S1 03: 마스크를 붙인 벡터 레이어는 LayerType이 2다.
+    expect(classifyClipLayer(withMarkers({ vectorStroke: true }, { layerType: 2 }), false)).toBe("vector");
+    expect(classifyClipLayer(withMarkers({ vectorStroke: true }, { layerType: 4 }), false)).toBe("other");
+    expect(classifyClipLayer(withMarkers({ vectorStroke: true }, { layerType: 6 }), false)).toBe("other");
     expect(classifyClipLayer(withMarkers({ vectorStroke: true }, { layerType: 1 }), false)).toBe("raster");
+    expect(classifyClipLayer(withMarkers({ vectorStroke: true }, { layerType: 3 }), false)).toBe("raster");
   });
 
-  it("용지와 작품 정보는 폴더 비트가 있어도 폴더보다 먼저 판정된다", () => {
+  it("용지와 작품 정보는 폴더 비트가 있어도 폴더보다 먼저 판정되고, 마스크 비트(2)는 떼고 비교한다", () => {
     expect(classifyClipLayer(row(1, { layerType: 1584, folder: 1 }), false)).toBe("paper");
     expect(classifyClipLayer(row(1, { layerType: 800, folder: 1 }), false)).toBe("story-info");
     expect(classifyClipLayer(row(1, { layerType: 800, folder: 0 }), false)).toBe("story-info");
+    expect(classifyClipLayer(row(1, { layerType: 1586 }), false)).toBe("paper");
+    expect(classifyClipLayer(row(1, { layerType: 802 }), false)).toBe("story-info");
     expect(classifyClipLayer(row(1, { layerType: 1585 }), false)).toBe("raster");
+    expect(classifyClipLayer(row(1, { layerType: 1587 }), false)).toBe("raster");
     expect(classifyClipLayer(row(1, { layerType: 801 }), false)).toBe("raster");
+    expect(classifyClipLayer(row(1, { layerType: 1588 }), false)).toBe("other");
+  });
+
+  it("마스크 비트를 뗀 값으로 필터 비트를 본다(4098은 마스크가 있는 색조 보정)", () => {
+    expect(classifyClipLayer(row(1, { layerType: 4098 }), false)).toBe("adjustment");
+    expect(classifyClipLayer(row(1, { layerType: 4099 }), false)).toBe("adjustment");
   });
 
   it("텍스트 표지는 LayerType의 필터 비트(4096)와 래스터 비트(1)보다 앞선다", () => {

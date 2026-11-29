@@ -519,7 +519,13 @@ describe("importChunkedSqliteDocument: 레이어 종류", () => {
     });
 
     expect(result.layers.every((layer) => layer.pixels === null)).toBe(true);
-    expect(codes(result.unsupported).sort()).toEqual(["clip-layer-adjustment-not-applied", "clip-layer-kind-unsupported", "clip-layer-kind-unsupported"]);
+    // 판정 표에 맞지 않은 other는 의도된 미지원과 다른 코드를 써서 실파일 검증이 판정 실패를 따로 볼 수 있다.
+    expect(codes(result.unsupported).sort()).toEqual(["clip-layer-adjustment-not-applied", "clip-layer-kind-unknown", "clip-layer-kind-unsupported"]);
+    expect(CLIP_BY_DESIGN_UNSUPPORTED_CODES.has("clip-layer-kind-unsupported")).toBe(true);
+    expect(CLIP_BY_DESIGN_UNSUPPORTED_CODES.has("clip-layer-kind-unknown")).toBe(false);
+    expect(result.unsupported.find((issue) => issue.code === "clip-layer-kind-unknown")?.message).toBe(
+      "other 레이어: 명세의 종류 판정 표 어디에도 맞지 않아 종류를 모르며 픽셀도 읽지 않는다 (LayerType 0)",
+    );
   });
 
   it("용지와 폴더는 픽셀을 읽지 않고 오류도 남기지 않는다", async () => {
@@ -663,10 +669,10 @@ describe("importChunkedSqliteDocument: 입력과 컨테이너 오류", () => {
     expect(await codeOf(() => importChunkedSqliteDocument(new Uint8Array(0), { openSqlite: openNodeSqlite }))).toBe("container-invalid");
   });
 
-  it(".lip(SQLite 단독) 파일은 문서가 아니므로 container-invalid다", async () => {
+  it("SQLite 단독 파일(.lip 소재·.cmc 작품)은 문서가 아니므로 container-invalid이고 두 경우를 모두 안내한다", async () => {
     const database = buildClipDocument(goodSpec).databaseBytes;
 
-    await expect(importChunkedSqliteDocument(database, { openSqlite: openNodeSqlite })).rejects.toMatchObject({ code: "container-invalid", message: expect.stringContaining(".lip") });
+    await expect(importChunkedSqliteDocument(database, { openSqlite: openNodeSqlite })).rejects.toMatchObject({ code: "container-invalid", message: expect.stringMatching(/`\.lip` 소재나 `\.cmc` 작품 파일/u) });
   });
 
   it("SQLite 구역이 없는 컨테이너는 container-invalid다", async () => {

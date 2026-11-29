@@ -2,6 +2,7 @@
  * 테스트·검사 도구용 `ClipSqliteOpener`: 문서 DB 바이트를 임시 파일에 쓰고 `node:sqlite`로 읽기 전용(`trusted_schema = OFF`)으로 연다.
  * 앱 연결은 이 코덱의 범위 밖이다(연결할 때 앱에 맞는 다른 구현을 주입한다). 이 판독기는 `ClipSqliteDatabase`의 약속(가져오기가 만든 SELECT만 실행,
  * 식별자는 검증, 일반 표만 읽음)을 지킨다: 정의 글자가 `CREATE TABLE`로 시작하는 표만 표로 보고, 같은 이름의 뷰·가상 표는 없는 표로 다룬다.
+ * 임시 파일 없이 메모리에서 여는 `openUntrustedInMemory`도 둔다(컨테이너 검사 도구가 쓴다).
  *
  * 한계: `limit` 열을 `substr`로 자르므로 SQLite 엔진이 큰 셀 전체를 엔진 메모리에 올릴 수 있다(JS 힙으로 옮기는 양만 제한된다). 신뢰할 수 없는
  * 큰 파일을 여는 앱의 판독기는 `length()`로 크기를 먼저 보고 큰 셀을 읽지 않아야 한다(`ClipSqliteColumn.limit`의 설명 참조).
@@ -41,6 +42,45 @@ export function openUntrustedReadOnly(filePath: string): DatabaseSync {
   const database = new DatabaseSync(filePath, { readOnly: true });
   try {
     database.exec("PRAGMA trusted_schema = OFF");
+  } catch (error) {
+    database.close();
+    throw error;
+  }
+  return database;
+}
+
+/** SQLite 파일 머리의 쓰기·읽기 형식 바이트(18·19). 2는 WAL 모드다. */
+const FILE_FORMAT_OFFSETS = [18, 19] as const;
+const WAL_FILE_FORMAT = 2;
+const LEGACY_FILE_FORMAT = 1;
+const SQLITE_HEADER_BYTES = 100;
+
+/**
+ * 머리가 WAL 모드(바이트 18·19 가운데 하나가 2)면 두 바이트를 1(롤백 저널)로 바꾼 사본을, 아니면 원본을 돌려준다. 메모리 DB는 WAL을 쓸 수
+ * 없어 WAL 머리 그대로 불러오면 첫 질의가 SQLITE_CANTOPEN으로 실패한다(SQLite의 `sqlite3_deserialize` 설명이 권하는 우회다). 파일로 열면 WAL
+ * 머리도 읽히므로 두 경로의 결과를 맞추려는 것이다. 원본 바이트는 바꾸지 않는다.
+ */
+function withoutWalHeader(databaseBytes: Uint8Array): Uint8Array {
+  if (databaseBytes.byteLength < SQLITE_HEADER_BYTES || !FILE_FORMAT_OFFSETS.some((at) => databaseBytes[at] === WAL_FILE_FORMAT)) return databaseBytes;
+  const copy = databaseBytes.slice();
+  for (const at of FILE_FORMAT_OFFSETS) copy[at] = LEGACY_FILE_FORMAT;
+  return copy;
+}
+
+/**
+ * 신뢰할 수 없는 SQLite 바이트를 임시 파일 없이 메모리에서 연다. `DatabaseSync#deserialize`(Node 24.16 이상)가 없으면 null을 돌려주므로
+ * 호출자는 파일로 여는 `openUntrustedReadOnly`로 돌아간다. `deserialize`로 불러온 DB는 쓸 수 있고 `readOnly` 옵션도 적용되지 않으므로
+ * `query_only`로 쓰기를 막고, `trusted_schema`도 끈다. SQLite가 바이트를 복사하므로 호출자가 원본을 나중에 바꿔도 영향이 없다. 빈 바이트는
+ * 빈 DB(표 없음)로 연다(빈 파일을 열 때와 같다). WAL 모드 머리는 사본에서 롤백 저널 머리로 바꿔 연다(`withoutWalHeader`). 손상된 바이트는
+ * 여기서가 아니라 첫 질의에서 오류가 난다.
+ */
+export function openUntrustedInMemory(databaseBytes: Uint8Array): DatabaseSync | null {
+  if (!("deserialize" in DatabaseSync.prototype)) return null;
+  const database = new DatabaseSync(":memory:");
+  try {
+    if (databaseBytes.byteLength > 0) database.deserialize(withoutWalHeader(databaseBytes));
+    database.exec("PRAGMA trusted_schema = OFF");
+    database.exec("PRAGMA query_only = ON");
   } catch (error) {
     database.close();
     throw error;

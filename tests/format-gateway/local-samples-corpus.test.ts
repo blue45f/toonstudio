@@ -63,8 +63,8 @@ describe("로컬 실샘플 코퍼스", () => {
   });
 });
 
-/** 실제 `.clip`에서 나와도 되는 경고: 외부 블록이 없어 저장된 데이터가 없는 것으로 본 오프스크린(제3자 명세 S1·S2가 적은 정상 상태). */
-const CLIP_ALLOWED_WARNING_CODES: ReadonlySet<string> = new Set(["clip-offscreen-external-absent"]);
+/** 실제 `.clip`에서 나와도 되는 경고: 외부 블록이 없어 저장된 데이터가 없는 것으로 본 오프스크린·벡터 목록(제3자 명세 S1·S2가 적은 정상 상태). */
+const CLIP_ALLOWED_WARNING_CODES: ReadonlySet<string> = new Set(["clip-offscreen-external-absent", "clip-vector-external-absent"]);
 
 /** 샘플 종류를 가리려고 파일 앞부분만 읽는다(시험을 등록할 때 큰 파일 전체를 읽지 않는다). */
 function readPrefix(path: string, length: number): Uint8Array {
@@ -124,6 +124,14 @@ function registerClipSamples(): void {
             expect(
               rasterWithPixels.some((layer) => (layer.storedBlocks ?? 0) > 0),
               "픽셀을 읽은 래스터 레이어가 모두 저장된 블록 0개다: Offscreen.BlockData와 CHNKExta의 외부 ID 대조 가정을 확인하라",
+            ).toBe(true);
+          }
+          // 벡터 목록도 같다: 외부 블록이 없다고 본 목록이 있는데 객체를 읽은 목록이 하나도 없으면 VectorData와 CHNKExta의 대조 가정을 의심한다.
+          const vectorLists = result.layers.flatMap((layer) => layer.vector?.lists ?? []);
+          if ((result.diagnosticCounts.warnings["clip-vector-external-absent"] ?? 0) > 0) {
+            expect(
+              vectorLists.some((list) => list.objects.length > 0),
+              "외부 블록이 없다고 본 벡터 목록만 있고 객체를 읽은 목록이 없다: VectorObjectList.VectorData와 CHNKExta의 외부 ID 대조 가정을 확인하라",
             ).toBe(true);
           }
           for (const layer of result.layers) {
