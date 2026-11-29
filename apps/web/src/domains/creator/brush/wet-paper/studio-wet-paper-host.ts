@@ -356,6 +356,11 @@ function prewarmWetPaperLbmWebGpuIfAvailable(): void {
     lbmGpuAccelerator?.dispose();
     lbmGpuAccelerator = accelerator;
     lbmGpuStatus = accelerator.getStatus() === "ready" ? "ready" : "cpu-fallback";
+    // 장치를 잃으면 가속기를 fail-closed 로 돌리고 상태를 CPU 경로로 되돌린다.
+    void device?.lost?.then(() => {
+      accelerator.markDeviceLost();
+      if (lbmGpuAccelerator === accelerator) lbmGpuStatus = "cpu-fallback";
+    });
   }).catch(() => {
     lbmGpuStatus = "cpu-fallback";
   });
@@ -746,7 +751,10 @@ export async function acquireStudioWetPaperLbmWebGpuAccelerator(
   config: { readonly width: number; readonly height: number },
 ) {
   const { StudioWetPaperLbmWebGpuRuntime } = await import("./studio-wet-paper-lbm-webgpu-runtime");
-  return new StudioWetPaperLbmWebGpuRuntime(device, config);
+  const runtime = new StudioWetPaperLbmWebGpuRuntime(device, config);
+  // 이 장치에서 계산 파이프라인을 실제로 만들어 본 뒤에만 "ready" 다(만들지 못하면 CPU 경로 그대로).
+  await runtime.prepare();
+  return runtime;
 }
 
 /** 현재 세션의 WebGPU D2Q9 LBM 수채 가속기 준비 상태. */

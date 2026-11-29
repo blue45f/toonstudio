@@ -5,9 +5,14 @@ import { createWetPaperKernel } from "./studio-wet-paper-kernel";
 import { wetPaperHash01 } from "./studio-wet-paper-math";
 import {
   STUDIO_WET_PAPER_LBM_WGSL,
+  STUDIO_WET_PAPER_LBM_WGSL_BINDINGS,
   STUDIO_WET_PAPER_LBM_WGSL_ENTRY_POINT,
+  STUDIO_WET_PAPER_LBM_WGSL_FIELD_SECTIONS,
   STUDIO_WET_PAPER_LBM_WGSL_PARAM_FIELDS,
+  STUDIO_WET_PAPER_LBM_WGSL_STORAGE_BUFFERS,
   STUDIO_WET_PAPER_LBM_WGSL_WORKGROUP_SIZE,
+  packStudioWetPaperLbmFields,
+  packStudioWetPaperLbmParams,
 } from "./studio-wet-paper-lbm-wgsl";
 import { createWetPaperTileFiller } from "./studio-wet-paper-paper";
 import { STUDIO_WET_PAPER_BAKE_PROGRAMS } from "./studio-wet-paper-programs";
@@ -229,14 +234,68 @@ describe("wet-paper MoXi LBM step — WGSL compute kernel (experimental, not wir
     expect(wgsl).toContain(`@compute @workgroup_size(${STUDIO_WET_PAPER_LBM_WGSL_WORKGROUP_SIZE})`);
     expect(wgsl).toContain(`fn ${STUDIO_WET_PAPER_LBM_WGSL_ENTRY_POINT}(`);
     expect(wgsl.match(/@compute/gu)).toHaveLength(1);
-    for (let binding = 0; binding <= 11; binding += 1) {
+    for (let binding = 0; binding <= 7; binding += 1) {
       expect(wgsl, `binding ${binding}`).toContain(`@binding(${binding})`);
+    }
+    expect(wgsl).not.toContain("@binding(8)");
+    // 저장 버퍼는 WebGPU 기본 한도(maxStorageBuffersPerShaderStage = 8) 안이어야 한도를 올리지 않은 장치에서도 파이프라인이
+    // 만들어진다. 예전에는 읽기 전용 평면마다 버퍼를 따로 묶어 11개였다.
+    const storageBindings = wgsl.match(/var<storage,/gu) ?? [];
+    expect(storageBindings).toHaveLength(STUDIO_WET_PAPER_LBM_WGSL_STORAGE_BUFFERS);
+    expect(STUDIO_WET_PAPER_LBM_WGSL_STORAGE_BUFFERS).toBeLessThanOrEqual(8);
+    for (const [name, binding] of Object.entries(STUDIO_WET_PAPER_LBM_WGSL_BINDINGS)) {
+      expect(wgsl, name).toMatch(new RegExp(`@binding\\(${binding}\\) var`, "u"));
     }
     // 균일 버퍼 구조체의 필드 수 = 문서화된 순서(16 × 4 B).
     const struct = /struct WetPaperLbmParams \{([\s\S]*?)\}/u.exec(wgsl)?.[1] ?? "";
     expect(struct.split(",").filter((line) => line.includes(":")).length).toBe(
       STUDIO_WET_PAPER_LBM_WGSL_PARAM_FIELDS.length,
     );
+  });
+
+  it("packs the read-only planes into the fields buffer at the documented sections", () => {
+    const cells = 6;
+    const plane = (base: number, length: number) => Float32Array.from({ length }, (_, index) => base + index);
+    const packed = packStudioWetPaperLbmFields(cells, {
+      kappa: plane(100, 4 * cells),
+      surface: plane(200, cells),
+      capillary: plane(300, cells),
+      invCapacity: plane(400, cells),
+      paperHeight: plane(500, cells),
+    });
+    const sections = STUDIO_WET_PAPER_LBM_WGSL_FIELD_SECTIONS;
+    expect(packed).toHaveLength(sections.total * cells);
+    expect(packed[sections.kappa * cells + 3 * cells + 2]).toBe(100 + 3 * cells + 2);
+    expect(packed[sections.surface * cells + 1]).toBe(201);
+    expect(packed[sections.capillary * cells + 5]).toBe(305);
+    expect(packed[sections.invCapacity * cells]).toBe(400);
+    expect(packed[sections.paperHeight * cells + 4]).toBe(504);
+    // 셰이더의 접근 함수와 같은 오프셋이다.
+    expect(STUDIO_WET_PAPER_LBM_WGSL).toContain("fields[4u * params.cells + cell]");
+    expect(STUDIO_WET_PAPER_LBM_WGSL).toContain("fields[7u * params.cells + cell]");
+    expect(() => packStudioWetPaperLbmFields(cells, {
+      kappa: plane(0, 4 * cells - 1), surface: plane(0, cells), capillary: plane(0, cells),
+      invCapacity: plane(0, cells), paperHeight: plane(0, cells),
+    })).toThrow(RangeError);
+  });
+
+  it("fills the uniform buffer from the same kernel constants as the product water pass", () => {
+    const kernel = createWetPaperKernel(STUDIO_WET_PAPER_BAKE_PROGRAMS["curtis-watercolor-backrun"]);
+    const bytes = packStudioWetPaperLbmParams(40, 24, kernel);
+    const u32 = new Uint32Array(bytes), f32 = new Float32Array(bytes);
+    expect([u32[0], u32[1], u32[2]]).toEqual([40, 24, 960]);
+    const at = (field: (typeof STUDIO_WET_PAPER_LBM_WGSL_PARAM_FIELDS)[number]) => f32[STUDIO_WET_PAPER_LBM_WGSL_PARAM_FIELDS.indexOf(field)];
+    expect(at("rhoDry")).toBe(Math.fround(kernel.rhoDry));
+    expect(at("pinThreshold")).toBe(Math.fround(kernel.pinThreshold));
+    expect(at("halfInvRhoFull")).toBe(Math.fround(0.5 / kernel.rhoFull));
+    expect(at("surfaceTension")).toBe(Math.fround(kernel.surfaceTension));
+    expect(at("uMax")).toBe(Math.fround(kernel.uMax));
+    expect(at("aMax")).toBe(Math.fround(kernel.aMax));
+    expect(at("capillaryForce")).toBe(Math.fround(kernel.capillaryForce));
+    expect(at("slopeForce")).toBe(Math.fround(kernel.slopeForce));
+    expect(at("edgeFlow")).toBe(Math.fround(kernel.edgeFlow));
+    expect(at("indicatorFull")).toBe(Math.fround(kernel.blurFull));
+    expect(at("waterEps")).toBe(Math.fround(kernel.waterEps));
   });
 
   it("mirrors the product water pass's flow layer step for step (CPU mirror of the shader)", () => {
