@@ -560,6 +560,36 @@ describe("Clip Studio .clip 컨테이너: 안전 한도와 손상 보고", () =>
   const exta = (externalId: string, data = Uint8Array.of(1)) => ({ label: "CHNKExta", payload: encodeClipExternalChunkPayload({ externalId, data }) });
   const idOf = (index: number) => `extrnlid${index.toString(16).toUpperCase().padStart(32, "0")}`;
 
+  it("라벨은 CHNK 뒤 4자도 영문자·숫자여야 한다: 아니면 그 위치에서 멈추고 라벨 글자를 진단에 싣지 않는다", () => {
+    const encoded = encodeClipContainer({ chunks: [head, exta(idOf(1)), foot] });
+    const extaAt = parseClipContainer(encoded).chunks[1]!.headerOffset;
+    for (const tail of [[0x1b, 0x5b, 0x32, 0x4a], [0x48, 0x65, 0x20, 0x64], [0x45, 0x78, 0x74, 0xe1]]) {
+      const broken = Uint8Array.from(encoded);
+      broken.set(tail, extaAt + 4);
+      const parsed = parseClipContainer(broken);
+
+      expect(parsed.chunks.map((chunk) => chunk.type)).toEqual(["Head"]);
+      expect(parsed.truncated).toBe(true);
+      expect(parsed.issues).toEqual([{ scope: "container", code: "clip-chunk-label-invalid", message: `expected a CHNK* label at offset ${extaAt}` }]);
+    }
+    // 영문자·숫자로 된 낯선 종류는 라벨로 받는다(종류 해석은 하지 않는다).
+    const odd = encodeClipContainer({ chunks: [head, { label: "CHNKAb12", payload: Uint8Array.of(7) }, foot] });
+    expect(parseClipContainer(odd).chunks.map((chunk) => chunk.type)).toEqual(["Head", "Ab12", "Foot"]);
+  });
+
+  it("CHNKFoot이 없고 마지막 청크 뒤에 청크 틀(16바이트)보다 짧은 꼬리가 남으면 푸터 없음과 함께 남은 바이트를 알린다", () => {
+    const encoded = encodeClipContainer({ chunks: [head, exta(idOf(1))] });
+    const input = new Uint8Array(encoded.byteLength + 5);
+    input.set(encoded, 0);
+    new DataView(input.buffer).setBigUint64(8, BigInt(input.byteLength), false);
+    const parsed = parseClipContainer(input);
+
+    expect(parsed.truncated).toBe(false);
+    expect(codes(parsed.issues)).toEqual(["clip-footer-missing", "clip-trailing-bytes"]);
+    expect(parsed.issues[1]!.message).toBe("마지막 청크 뒤에 5바이트가 더 있다. 읽지 않으므로 그 안의 청크와 외부 블록은 찾지 못한다");
+    expect(codes(parseClipContainer(encoded).issues)).toEqual(["clip-footer-missing"]);
+  });
+
   it("입력 크기가 maxBytes와 같으면 파싱하고 1바이트 넘으면 파싱 없이 clip-input-too-large다(경계)", () => {
     const encoded = encodeClipContainer({ chunks: [head, foot] });
     const exact = parseClipContainer(encoded, { limits: { maxBytes: encoded.byteLength } });
@@ -699,7 +729,7 @@ describe("Clip Studio .clip 컨테이너: 안전 한도와 손상 보고", () =>
     expect(codes(parsedBeyond.issues)).toEqual([]);
   });
 
-  it("Foot에서 순회를 마친다: 뒤따르는 바이트는 청크처럼 보여도 읽지 않고 알리지도 않는다", () => {
+  it("Foot에서 순회를 마친다: 뒤따르는 바이트는 청크처럼 보여도 읽지 않고, 남은 바이트 수를 clip-trailing-bytes로 알린다", () => {
     const encoded = encodeClipContainer({ chunks: [head, foot] });
     const lookalikeChunk = encodeClipContainer({ chunks: [exta(idOf(7))] }).subarray(CLIP_CONTAINER_HEADER_BYTES);
     for (const trailing of [new Uint8Array(20).fill(0x5a), lookalikeChunk]) {
@@ -712,7 +742,8 @@ describe("Clip Studio .clip 컨테이너: 안전 한도와 손상 보고", () =>
       expect(parsed.chunks.map((chunk) => chunk.type)).toEqual(["Head", "Foot"]);
       expect(parsed.externalBlocks).toEqual([]);
       expect(parsed.truncated).toBe(false);
-      expect(parsed.issues).toEqual([]);
+      expect(parsed.issues.map((issue) => issue.code)).toEqual(["clip-trailing-bytes"]);
+      expect(parsed.issues[0]!.message).toBe(`CHNKFoot 뒤에 ${trailing.byteLength}바이트가 더 있다. 읽지 않으므로 그 안의 청크와 외부 블록은 찾지 못한다`);
     }
   });
 

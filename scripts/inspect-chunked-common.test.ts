@@ -1,11 +1,39 @@
+import { mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
 import { describe, expect, it } from "vitest";
 
-import { describeReadFailure, describeUnexpectedError, escapeForTerminal } from "./inspect-chunked-common.mts";
+import { describeReadFailure, describeUnexpectedError, escapeForTerminal, isEntryPoint } from "./inspect-chunked-common.mts";
+
+describe("isEntryPoint", () => {
+  it("실제 경로끼리 비교해 심볼릭 링크로 실행해도 진입점으로 알아보고, 다른 파일·없는 경로·인자 없음은 아니다", () => {
+    const directory = mkdtempSync(join(tmpdir(), "inspect-entry-test-"));
+    try {
+      const target = join(directory, "tool.mts");
+      const other = join(directory, "other.mts");
+      const link = join(directory, "link.mts");
+      writeFileSync(target, "");
+      writeFileSync(other, "");
+      symlinkSync(target, link);
+      const moduleUrl = pathToFileURL(target).href;
+
+      expect(isEntryPoint(moduleUrl, target)).toBe(true);
+      expect(isEntryPoint(moduleUrl, link)).toBe(true);
+      expect(isEntryPoint(moduleUrl, other)).toBe(false);
+      expect(isEntryPoint(moduleUrl, join(directory, "missing.mts"))).toBe(false);
+      expect(isEntryPoint(moduleUrl, undefined)).toBe(false);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+});
 
 describe("escapeForTerminal", () => {
   it("화면 제어·줄 위조·방향 바꾸기에 쓰일 수 있는 문자를 \\u 표기로 바꾸고 나머지는 그대로 둔다", () => {
     expect(escapeForTerminal("evil\u001b[2Jtable")).toBe("evil\\u001b[2Jtable");
-    expect(escapeForTerminal("a\nb\rc d‮e\u0085f")).toBe("a\\u000ab\\u000dc\\u2028d\\u202ee\\u0085f");
+    expect(escapeForTerminal("a\nb\rc\u2028d\u202ee\u0085f")).toBe("a\\u000ab\\u000dc\\u2028d\\u202ee\\u0085f");
     expect(escapeForTerminal("레이어 😀 Layer_1")).toBe("레이어 😀 Layer_1");
   });
 

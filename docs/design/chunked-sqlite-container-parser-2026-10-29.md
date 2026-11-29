@@ -2,7 +2,7 @@
 
 - **상태**: `current` — 구현과 합성 픽스처 단위 테스트까지 완료. 2026-10-29 개정에서 제3자 공개 명세 세 종과 항목별로 교차 확인했다.
   **우리가 실제 `.clip` 샘플로 검증한 것은 여전히 없다.**
-- **작성일**: 2026-10-29 (같은 날 개정: 헤더 필드 순서·`CHNKHead`·외부 ID 형식 정렬. 같은 날 2차 개정: 독립 검토 반영으로 외부 ID 16진 글자의 대소문자 정정, 첫 `CHNKHead`만 해석, 짧은 `CHNKExta` 본문 진단 추가. 2026-11-29 4차 개정: 구조 검사 CLI의 출력 안전 장치와 S3 라이선스 표기 정정. 컨테이너 파서 동작은 바꾸지 않았다)
+- **작성일**: 2026-10-29 (같은 날 개정: 헤더 필드 순서·`CHNKHead`·외부 ID 형식 정렬. 같은 날 2차 개정: 독립 검토 반영으로 외부 ID 16진 글자의 대소문자 정정, 첫 `CHNKHead`만 해석, 짧은 `CHNKExta` 본문 진단 추가. 2026-11-29 4차 개정: 구조 검사 CLI의 출력 안전 장치와 S3 라이선스 표기 정정. 같은 날 5차 개정: 청크 라벨 뒤 4자 검증(`CHNK[0-9A-Za-z]{4}`)과 마지막 청크 뒤 남은 바이트의 `clip-trailing-bytes` 알림)
 - **분석 도구**: 이번 변경에서 REA(`reverse-engineer-anything`)를 새로 실행하지 않았고, CELSYS 바이너리를 디컴파일하지도 않았다. 범위는 사용자가 소유한 문서 파일의 포맷 상호운용(읽기)으로 한정한다.
   근거는 제3자가 공개한 명세 문서(아래 2절)를 읽은 것뿐이며 그 문서가 인용한 코드는 가져오지 않았다.
 - **구현 모듈**: [`packages/studio-format-gateway/src/chunked-sqlite-container.ts`](../../packages/studio-format-gateway/src/chunked-sqlite-container.ts)
@@ -110,7 +110,10 @@ ToonStudio는 창작자가 보유한 Clip Studio Paint 문서(`.clip`)와 미리
 `clip-exta-payload-too-short`(본문이 16바이트 미만이라 두 길이 필드를 담지 못함), `clip-exta-id-length-invalid`, `clip-exta-id-format-unexpected`,
 `clip-exta-data-length-invalid`, `clip-external-count-exceeded`,
 `clip-declared-length-mismatch`(`CHNKFoot`까지 읽지 못한 채 선언 길이가 실제보다 크면 `truncated`로 보고하며,
-푸터까지 정상으로 읽은 경우에는 선언 길이 필드의 해석을 우리가 실제 파일로 확인하지 못했으므로 issue만 남긴다), `clip-footer-missing`.
+푸터까지 정상으로 읽은 경우에는 선언 길이 필드의 해석을 우리가 실제 파일로 확인하지 못했으므로 issue만 남긴다), `clip-footer-missing`,
+`clip-trailing-bytes`(5차 개정: 순회를 마쳤는데 `CHNKFoot` 뒤나 마지막 청크 뒤에 청크 틀 16바이트보다 짧은 꼬리가 남음. 그 바이트는 읽지 않으므로
+문서 가져오기는 이때 없는 외부 블록을 "저장된 데이터 없음"으로 단정하지 않는다). 라벨은 `CHNK` 뒤 4자도 영문자·숫자여야 하고 아니면
+`clip-chunk-label-invalid`로 그 위치에서 멈춘다(5차 개정. 제어 문자가 든 라벨이 종류·진단 문구·검사 도구 출력으로 새지 않게 한다).
 
 반환 바이트(`extractClipSqliteDatabase`, `readClipExternalBlockData`)는 항상 입력과 메모리를 공유하지 않는
 복사본이다(Node `Buffer#slice`는 뷰를 돌려주므로 `subarray` 후 새 `Uint8Array`로 복사한다). 해석에 실패한
@@ -121,7 +124,7 @@ ToonStudio는 창작자가 보유한 Clip Studio Paint 문서(`.clip`)와 미리
 
 ## 4. 검증
 
-- 합성 픽스처 단위 테스트 57종(1차 개정까지는 29종): 4청크 라운드트립, SQLite 정밀 추출, `.lip` raw 인식, 미지원 매직, 페이로드
+- 합성 픽스처 단위 테스트 59종(1차 개정까지는 29종): 4청크 라운드트립, SQLite 정밀 추출, `.lip` raw 인식, 미지원 매직, 페이로드
   오버런, `CHNKExta` 손상 폴백, 라벨 길이 검증, `maxChunkBytes` 한도, 헤더 양방향 순서(기대 순서와 반대 순서의 경고), 헤더 판정 불가,
   선언 길이 불일치(푸터 미독 시 `truncated`), 푸터 누락, 푸터를 읽은 뒤의 길이 불일치(`truncated` 아님),
   Node `Buffer` 입력에서 추출 결과의 메모리 비공유. 같은 날 개정에서 늘린 것: 손으로 적은 바이트로 `CHNKHead`·`CHNKExta` 필드 읽기,
@@ -129,15 +132,17 @@ ToonStudio는 창작자가 보유한 Clip Studio Paint 문서(`.clip`)와 미리
   `planClipContainerLayout`이 계산한 위치와 인코더 출력의 일치. 2차 개정에서 늘린 것: 외부 ID 16진 대소문자(경계 글자 포함)와 마지막 글자 경계(`g` `G` `@` `/` `:` `` ` ``),
   두 번째 `CHNKHead`와 해석에 실패한 첫 `CHNKHead`, 16바이트 미만 `CHNKExta` 본문과 16바이트 경계, 안전 한도(`maxBytes` `maxChunks` `maxExternalBlocks` `maxExternalIdBytes` `maxChunkBytes`)의
   같은 값은 통과·하나 넘으면 진단인 경계, 알림이 한 번만 나오는 것, `CHNK`로 시작하지 않는 라벨, 데이터 길이가 본문 끝을 넘는 경계, 헤더 두 필드가 모두 24이거나 모두 아닌 경우, 한도 값의 `RangeError`.
-  3차 개정(변이 시험의 생존 지적)에서 늘린 것: 종류 판정의 경계(24바이트 `CSFCHUNK` 머리, 16바이트 SQLite 매직, 한 바이트 모자라면 `unknown`)와 매직이 없는 긴 입력, `.lip`·`unknown`의 `truncated` 값, 한도가 기본 상한과 같으면 통과·1 크면 `RangeError`이고 0은 통과인 경계, 헤더 uint64가 2^53−1이면 선언 길이이고 2^53이면 선언 길이만 모르는 경계, `Foot` 뒤에 청크처럼 보이는 바이트가 붙어도 읽지 않고 알리지도 않음, 청크가 하나뿐인데 `Head`가 아닌 경우와 SQLi가 첫 청크일 때의 순서·Head 위치 진단, 해석하지 못한 외부 청크의 `idWellFormed`. 사용하지 않던 `issue()`의 `path` 인자는 없앴다(변이 시험이 "path가 있을 때"를 시험하는 코드가 없음을 드러냈다).
+  3차 개정(변이 시험의 생존 지적)에서 늘린 것: 종류 판정의 경계(24바이트 `CSFCHUNK` 머리, 16바이트 SQLite 매직, 한 바이트 모자라면 `unknown`)와 매직이 없는 긴 입력, `.lip`·`unknown`의 `truncated` 값, 한도가 기본 상한과 같으면 통과·1 크면 `RangeError`이고 0은 통과인 경계, 헤더 uint64가 2^53−1이면 선언 길이이고 2^53이면 선언 길이만 모르는 경계, `Foot` 뒤에 청크처럼 보이는 바이트가 붙어도 읽지 않음(5차 개정부터는 남은 바이트 수를 `clip-trailing-bytes`로 알린다), 청크가 하나뿐인데 `Head`가 아닌 경우와 SQLi가 첫 청크일 때의 순서·Head 위치 진단, 해석하지 못한 외부 청크의 `idWellFormed`. 사용하지 않던 `issue()`의 `path` 인자는 없앴다(변이 시험이 "path가 있을 때"를 시험하는 코드가 없음을 드러냈다).
+  5차 개정(2026-11-29)에서 늘린 것: 라벨 뒤 4자의 영문자·숫자 검증(제어 문자·공백·비ASCII는 거부하고 영문자·숫자로 된 낯선 종류는 받음), `CHNKFoot` 없이
+  마지막 청크 뒤에 남은 짧은 꼬리의 `clip-trailing-bytes`.
 - 합성 픽스처는 이 모듈이 이해한 레이아웃을 그대로 인코딩하므로, 테스트 통과는 **가정이 실제 포맷과 같다는 증거가
   아니다.** 실제 샘플 검증(U5)은 아래 5절의 도구로 수행한다.
 - 구조 검사 CLI(`scripts/inspect-chunked-container.mts`)는 `CHNKHead`의 첫 값·SQLite 위치·파일 ID 길이를 출력한다(파일 ID 자체는 식별자일 수 있어
-  출력하지 않는다). 단위 테스트 11종: 구조 요약(행 내용 비출력), 스키마 판독기
+  출력하지 않는다). 단위 테스트 12종: 구조 요약(행 내용 비출력), 스키마 판독기
   미주입, 손상 SQLite의 `schemaError` 보고, JSON 경로 비출력(파일명만), 텍스트 출력, `--no-sqlite`, 사용법 오류
   (종료 코드 2), 읽기 실패(종료 코드 1), 2026-11-29 4차 개정에서 더한 것: 읽기 실패 문구의 경로 비노출(오류 코드만), 파일 하나의 예상 밖 예외(이름만 알리고
   나머지 파일 계속, 종료 코드 4), 표·열 이름의 제어 문자 이스케이프·가상 표의 열과 행 수 미조회·`sqlite_`로 시작하지 않는 표의 누락 방지
-  (`NOT LIKE 'sqlite_%'`의 `_` 와일드카드 문제). 문서 DB 복사본은 읽기 전용 + `trusted_schema = OFF`로 연다.
+  (`NOT LIKE 'sqlite_%'`의 `_` 와일드카드 문제), 5차 개정의 `-`로 시작하는 알 수 없는 인자(사용법 오류 2)와 `--` 뒤 인자의 파일 처리. 문서 DB 복사본은 읽기 전용 + `trusted_schema = OFF`로 연다.
   경로 출력과 식별자 인용 누락 두 변이(mutation)를 일부러 넣어 해당 테스트가 실패함을 확인했다.
 
 ---

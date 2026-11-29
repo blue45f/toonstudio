@@ -329,7 +329,7 @@ describe("createClipOffscreenReader", () => {
     }
   });
 
-  it("Attribute는 BLOB만 받고 외부 ID는 문자열·BLOB 모두 받으며 끝의 NUL과 빈 값은 정리한다", async () => {
+  it("Attribute는 BLOB만 받고 외부 ID는 문자열·BLOB 모두 받으며 끝의 NUL과 빈 값은 정리하고, 숫자 셀은 외부 ID가 아니라고 표시한다", async () => {
     const attribute = Uint8Array.of(1, 2, 3);
     const { ctx, requests } = fakeContext({
       Offscreen: table([
@@ -338,17 +338,22 @@ describe("createClipOffscreenReader", () => {
         { MainId: 3, Attribute: null, BlockData: "" },
         { MainId: 4, Attribute: attribute, BlockData: null },
         { MainId: 5, Attribute: attribute, BlockData: "\0\0" },
+        { MainId: 6, Attribute: attribute, BlockData: 42 },
+        { MainId: 7, Attribute: attribute, BlockData: 1.5 },
+        { MainId: 8, Attribute: attribute, BlockData: 2n ** 62n },
       ]),
     });
     const read = (await createClipOffscreenReader(ctx))!;
-    const rows = await read([1, 2, 3, 4, 5]);
+    const rows = await read([1, 2, 3, 4, 5, 6, 7, 8]);
 
-    expect(rows.get(1)).toEqual({ attribute, attributeOversized: false, externalId: "extrnlid00" });
-    expect(rows.get(2)).toEqual({ attribute: null, attributeOversized: false, externalId: "extrnlid01" });
-    expect(rows.get(3)).toEqual({ attribute: null, attributeOversized: false, externalId: null });
-    expect(rows.get(4)).toEqual({ attribute, attributeOversized: false, externalId: null });
-    expect(rows.get(5)).toEqual({ attribute, attributeOversized: false, externalId: null });
-    expect(requests[0]).toMatchObject({ table: "Offscreen", where: { column: "MainId", in: [1, 2, 3, 4, 5] }, orderBy: "MainId", limit: 5 });
+    expect(rows.get(1)).toEqual({ attribute, attributeOversized: false, externalId: "extrnlid00", externalIdInvalid: false });
+    expect(rows.get(2)).toEqual({ attribute: null, attributeOversized: false, externalId: "extrnlid01", externalIdInvalid: false });
+    expect(rows.get(3)).toEqual({ attribute: null, attributeOversized: false, externalId: null, externalIdInvalid: false });
+    expect(rows.get(4)).toEqual({ attribute, attributeOversized: false, externalId: null, externalIdInvalid: false });
+    expect(rows.get(5)).toEqual({ attribute, attributeOversized: false, externalId: null, externalIdInvalid: false });
+    // 숫자 셀은 외부 ID가 아니다: NULL·빈 값(저장된 데이터 없음)과 구별해 표시한다.
+    for (const id of [6, 7, 8]) expect(rows.get(id)).toEqual({ attribute, attributeOversized: false, externalId: null, externalIdInvalid: true });
+    expect(requests[0]).toMatchObject({ table: "Offscreen", where: { column: "MainId", in: [1, 2, 3, 4, 5, 6, 7, 8] }, orderBy: "MainId", limit: 8 });
     expect(requests[0]!.columns.map((column) => column.name)).toEqual(["MainId", "Attribute", "BlockData"]);
   });
 
@@ -364,8 +369,8 @@ describe("createClipOffscreenReader", () => {
     });
     const rows = await (await createClipOffscreenReader(ctx))!([1, 2, 3, 4]);
 
-    expect(rows.get(1)).toEqual({ attribute: first, attributeOversized: false, externalId: "first" });
-    expect(rows.get(2)).toEqual({ attribute: first, attributeOversized: false, externalId: "later" });
+    expect(rows.get(1)).toEqual({ attribute: first, attributeOversized: false, externalId: "first", externalIdInvalid: false });
+    expect(rows.get(2)).toEqual({ attribute: first, attributeOversized: false, externalId: "later", externalIdInvalid: false });
     expect([...rows.keys()]).toEqual([1, 2]);
   });
 
@@ -958,7 +963,7 @@ describe("createClipOffscreenReader: 크기 제한과 정리", () => {
     // 1 MiB 배열 전체를 깊은 비교하면 느리므로 길이와 넘침 표시만 본다.
     expect(rows.get(1)!.attribute?.byteLength).toBe(CLIP_ATTRIBUTE_MAX_BYTES);
     expect(rows.get(1)!.attributeOversized).toBe(false);
-    expect(rows.get(2)).toEqual({ attribute: null, attributeOversized: true, externalId: null });
+    expect(rows.get(2)).toEqual({ attribute: null, attributeOversized: true, externalId: null, externalIdInvalid: false });
   });
 
   it("외부 ID가 4096자를 넘으면 잘린 값을 그대로 돌려줘 어떤 외부 블록과도 맞지 않는다", async () => {

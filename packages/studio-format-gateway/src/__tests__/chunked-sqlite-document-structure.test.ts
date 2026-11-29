@@ -477,14 +477,22 @@ describe("importChunkedSqliteDocument: 컨테이너의 외부 블록", () => {
     expect(result.layers[0]!.pixels![0]).toBe(pattern(0, 0)[0]);
   });
 
-  it("푸터가 없거나 길이가 맞지 않는 컨테이너도 외부 블록을 모두 읽었다면 없는 청크는 데이터 없음이다", async () => {
+  it("푸터가 없는 컨테이너도 외부 블록을 끝까지 모두 읽었다면 없는 청크는 데이터 없음이다", async () => {
     const absent = { raster: { width: 4, height: 4, kind: "rgba" as const, pixelAt: pattern, omitExternal: true } };
-    for (const extra of [{ omitFooter: true }, { trailingBytes: new Uint8Array(40).fill(0x41) }] as const) {
-      const result = await importSpec({ layers: [{ id: 1, children: [2] }, rasterLayer(2, "a", 4, 4, absent)], ...extra });
+    const result = await importSpec({ layers: [{ id: 1, children: [2] }, rasterLayer(2, "a", 4, 4, absent)], omitFooter: true });
 
-      expect(codes(result.warnings)).toContain("clip-offscreen-external-absent");
-      expect(codes(result.unsupported)).toEqual([]);
-    }
+    expect(codes(result.warnings)).toContain("clip-offscreen-external-absent");
+    expect(codes(result.unsupported)).toEqual([]);
+  });
+
+  it("CHNKFoot 뒤에 읽지 않은 바이트가 있으면 그 안에 외부 블록이 있을 수 있어 없는 청크를 데이터 없음으로 단정하지 않는다", async () => {
+    const absent = { raster: { width: 4, height: 4, kind: "rgba" as const, pixelAt: pattern, omitExternal: true } };
+    const result = await importSpec({ layers: [{ id: 1, children: [2] }, rasterLayer(2, "a", 4, 4, absent)], trailingBytes: new Uint8Array(40).fill(0x41) });
+
+    expect(codes(result.warnings)).toContain("clip-trailing-bytes");
+    expect(codes(result.warnings)).not.toContain("clip-offscreen-external-absent");
+    expect(codes(result.unsupported)).toEqual(["clip-offscreen-external-missing"]);
+    expect(result.layers[0]!.pixels).toBeNull();
   });
 
   it("해석하지 못한 외부 블록이 앞에 있어도 건너뛰고 뒤의 유효한 블록은 모두 연결한다", async () => {
@@ -509,6 +517,32 @@ describe("importChunkedSqliteDocument: 컨테이너의 외부 블록", () => {
     expect(codes(result.warnings)).toEqual(["clip-external-duplicate-id"]);
     expect(result.layers.map((layer) => layer.storedBlocks)).toEqual([1, 1]);
     expect(result.unsupported).toEqual([]);
+  });
+
+  it("컨테이너 쪽 외부 ID 끝의 NUL도 떼고 맞춘다(DB 쪽만 떼던 비대칭)", async () => {
+    const data = buildOffscreenFixture({ width: 4, height: 4, kind: "rgba", pixelAt: pattern }).payload;
+    const result = await importSpec({
+      layers: [{ id: 1, children: [2] }, rasterLayer(2, "a", 4, 4, { raster: { width: 4, height: 4, kind: "rgba", pixelAt: pattern, omitExternal: true } })],
+      leadingRawExtaPayloads: [encodeClipExternalChunkPayload({ externalId: `${fixtureExternalId(2, "render")}\0\0\0\0`, data })],
+    });
+
+    expect(result.layers[0]!.storedBlocks).toBe(1);
+    expect(codes(result.warnings)).not.toContain("clip-offscreen-external-absent");
+    expect(result.unsupported).toEqual([]);
+  });
+
+  it("BlockData가 숫자(정수·실수)면 데이터 없음으로 읽지 않고 clip-offscreen-external-invalid로 알린다", async () => {
+    for (const cell of [42, 1.5]) {
+      const result = await importSpec({
+        layers: [{ id: 1, children: [2] }, rasterLayer(2, "a", 4, 4)],
+        afterBuild: (run) => run("UPDATE Offscreen SET BlockData = ? WHERE MainId = 3020", cell as never),
+      });
+
+      expect(codes(result.unsupported)).toEqual(["clip-offscreen-external-invalid"]);
+      expect(result.unsupported[0]!.message).toBe("픽셀 읽기 실패: 오프스크린의 BlockData가 외부 ID(글자·BLOB)가 아니라 숫자다. 저장된 데이터가 있는지 알 수 없어 읽지 않는다");
+      expect(codes(result.warnings)).not.toContain("clip-offscreen-external-absent");
+      expect(result.layers[0]!.pixels).toBeNull();
+    }
   });
 
   it("해석하지 못한 외부 청크의 ID(clip-exta-unparsed-N)를 가리켜도 연결되지 않는다", async () => {

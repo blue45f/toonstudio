@@ -12,7 +12,7 @@
  * 테스트 보조 모듈 `tests/corpus/formats/node-sqlite-clip-reader.ts`를 쓴다.
  *
  * 사용법:
- *   pnpm exec tsx scripts/inspect-chunked-document.mts [--json] <파일>...
+ *   pnpm exec tsx scripts/inspect-chunked-document.mts [--json] [--] <파일>...
  *
  * 종료 코드: 0 정상, 1 파일 읽기 실패, 2 사용법 오류, 3 가져오기 실패, 4 예상 밖 오류(도구 결함 의심). 파일이 여럿이고 실패가 섞이면
  * 가장 큰 코드를 쓴다.
@@ -20,12 +20,11 @@
 
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
-import { pathToFileURL } from "node:url";
 
 import { ClipDocumentError, importChunkedSqliteDocument } from "../packages/studio-format-gateway/src/chunked-sqlite-document.ts";
 import { openNodeSqlite } from "../tests/corpus/formats/node-sqlite-clip-reader.ts";
 
-import { describeReadFailure, describeUnexpectedError, escapeForTerminal } from "./inspect-chunked-common.mts";
+import { describeReadFailure, describeUnexpectedError, escapeForTerminal, isEntryPoint } from "./inspect-chunked-common.mts";
 
 import type { ClipDocumentImportResult, ClipSqliteOpener } from "../packages/studio-format-gateway/src/chunked-sqlite-document.ts";
 
@@ -268,9 +267,10 @@ export function formatDocumentReportText(fileName: string, report: ChunkedDocume
 }
 
 const USAGE = [
-  "사용법: pnpm exec tsx scripts/inspect-chunked-document.mts [--json] <파일>...",
+  "사용법: pnpm exec tsx scripts/inspect-chunked-document.mts [--json] [--] <파일>...",
   "",
   "  --json   집계 보고서를 JSON 배열로 출력한다.",
+  "  --       뒤의 인자는 모두 파일로 본다(-로 시작하는 파일 이름).",
   "",
   "레이어 종류·합성 모드·오프셋 관계·디코드 범위 같은 집계만 출력한다. 레이어 이름, UUID, 픽셀 값, 미리보기 바이트는",
   "출력하지 않는다. 사용자가 소유하거나 사용 허락을 받은 파일만 검사하고, 샘플을 저장소에 커밋하지 않는다.",
@@ -298,13 +298,17 @@ const DEFAULT_DEPS: DocumentCliDeps = {
 export async function runDocumentInspectCli(argv: readonly string[], deps: DocumentCliDeps = DEFAULT_DEPS): Promise<number> {
   let json = false;
   const files: string[] = [];
+  let filesOnly = false;
   for (const arg of argv) {
-    if (arg === "--json") json = true;
+    if (filesOnly) files.push(arg);
+    else if (arg === "--") filesOnly = true;
+    else if (arg === "--json") json = true;
     else if (arg === "--help" || arg === "-h") {
       deps.stdout(`${USAGE}\n`);
       return 0;
-    } else if (arg.startsWith("--")) {
-      deps.stderr(`알 수 없는 옵션: ${arg}\n${USAGE}\n`);
+    } else if (arg.startsWith("-") && arg !== "-") {
+      // `-json` 같은 오타를 파일 이름으로 받지 않는다.
+      deps.stderr(`알 수 없는 옵션: ${escapeForTerminal(arg)}\n${USAGE}\n`);
       return 2;
     } else files.push(arg);
   }
@@ -340,6 +344,6 @@ export async function runDocumentInspectCli(argv: readonly string[], deps: Docum
   return exitCode;
 }
 
-if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isEntryPoint(import.meta.url, process.argv[1])) {
   process.exitCode = await runDocumentInspectCli(process.argv.slice(2));
 }

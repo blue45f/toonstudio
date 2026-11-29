@@ -49,6 +49,8 @@ export const CLIP_CHUNK_LABEL_BYTES = 8;
 export const CLIP_CHUNK_SIZE_FIELD_BYTES = 8;
 /** 청크 라벨 접두사. */
 export const CLIP_CHUNK_LABEL_PREFIX = "CHNK";
+/** 청크 라벨의 모양: `CHNK` 뒤 4자도 영문자·숫자여야 한다. 제어 문자가 든 라벨이 종류·진단 문구·검사 도구 출력으로 새지 않게 한다. */
+const CHUNK_LABEL_PATTERN = /^CHNK[0-9A-Za-z]{4}$/u;
 /** `CHNKExta` 외부 블록 ID 접두사. 뒤에 16진 32자리(대소문자 모두 받는다)가 붙어 전체 40자다. */
 export const CLIP_EXTERNAL_ID_PREFIX = "extrnlid";
 /** 외부 ID의 길이(접두사 8 + 16진 32). */
@@ -452,7 +454,7 @@ export function parseClipContainer(
     }
 
     const label = asciiAt(bytes, offset, CLIP_CHUNK_LABEL_BYTES);
-    if (!label.startsWith(CLIP_CHUNK_LABEL_PREFIX)) {
+    if (!CHUNK_LABEL_PATTERN.test(label)) {
       issues.push(
         issue("clip-chunk-label-invalid", `expected a CHNK* label at offset ${offset}`),
       );
@@ -557,6 +559,16 @@ export function parseClipContainer(
   }
   if (!sawFooter && !truncated) {
     issues.push(issue("clip-footer-missing", "CHNKFoot terminator chunk was not found"));
+  }
+  // 순회를 끝까지 마쳤는데 남은 바이트(CHNKFoot 뒤, 또는 청크 틀 16바이트보다 짧은 꼬리)는 읽지 않는다. 그 안에 외부 블록이 숨어 있을 수
+  // 있으므로 알린다(가져오기는 이 경우 없는 외부 블록을 "저장된 데이터 없음"으로 단정하지 않는다).
+  if (!truncated && offset < bytes.byteLength) {
+    issues.push(
+      issue(
+        "clip-trailing-bytes",
+        `${sawFooter ? "CHNKFoot" : "마지막 청크"} 뒤에 ${bytes.byteLength - offset}바이트가 더 있다. 읽지 않으므로 그 안의 청크와 외부 블록은 찾지 못한다`,
+      ),
+    );
   }
 
   return {

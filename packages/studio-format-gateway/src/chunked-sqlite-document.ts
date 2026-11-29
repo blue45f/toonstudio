@@ -255,6 +255,9 @@ async function decodeOffscreen(setup: DecodeSetup, expect: "image" | "mask", row
   // 읽지 못했거나 해석하지 못한 외부 블록이 있으면 청크가 사라진 것일 수 있어 단정하지 않고 실패로 알린다.
   let payload: Uint8Array | null = null;
   let absentExternalId: string | null = null;
+  if (row.externalIdInvalid) {
+    return failure("clip-offscreen-external-invalid", "오프스크린의 BlockData가 외부 ID(글자·BLOB)가 아니라 숫자다. 저장된 데이터가 있는지 알 수 없어 읽지 않는다");
+  }
   if (row.externalId !== null) {
     const block = setup.externals.get(externalKey(row.externalId));
     if (block !== undefined) {
@@ -323,7 +326,8 @@ function copyDecodedOffscreen(setup: DecodeSetup, source: DecodedOffscreen): Off
  * 맞춰 비교한다. 형식을 확인한 ID에만 의미가 있고, 형식이 아닌 문자열도 같은 방식으로 비교될 뿐이다.
  */
 function externalKey(externalId: string): string {
-  return externalId.toLowerCase();
+  // 끝의 NUL은 양쪽 모두 떼고 맞춘다(DB 쪽은 판독기가 이미 떼므로 컨테이너 쪽 ID에만 차이가 난다).
+  return stripTrailingNuls(externalId).toLowerCase();
 }
 
 const WELL_FORMED_EXTERNAL_ID = /^extrnlid[0-9a-f]{32}$/iu;
@@ -423,9 +427,11 @@ export async function importChunkedSqliteDocument(
     externals.set(key, block);
   }
 
-  // 컨테이너를 끝까지 읽었고 외부 블록을 모두 해석했을 때만 "없는 외부 블록 = 저장된 데이터 없음"으로 본다.
+  // 컨테이너를 끝까지 읽었고(마지막 청크 뒤에 읽지 않은 바이트도 없고) 외부 블록을 모두 해석했을 때만 "없는 외부 블록 = 저장된 데이터 없음"으로 본다.
   const externalsComplete =
-    !container.truncated && container.externalBlocks.every((block) => block.parsed) && !container.issues.some((issue) => issue.code === "clip-external-count-exceeded");
+    !container.truncated &&
+    container.externalBlocks.every((block) => block.parsed) &&
+    !container.issues.some((issue) => issue.code === "clip-external-count-exceeded" || issue.code === "clip-trailing-bytes");
 
   const sha256 = await sha256Hex(bytes);
   throwIfClipAborted(signal);

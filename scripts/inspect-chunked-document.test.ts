@@ -250,6 +250,17 @@ describe("문서 요약 CLI", () => {
     expect(await runDocumentInspectCli(["bad.clip", "missing.clip"], second.deps)).toBe(3);
   });
 
+  it("-로 시작하는 알 수 없는 인자는 사용법 오류(2)이고, -- 뒤의 인자는 모두 파일로 본다", async () => {
+    for (const typo of ["-json", "-x"]) {
+      const { deps, err } = makeCli({});
+      expect(await runDocumentInspectCli([typo, "a.clip"], deps)).toBe(2);
+      expect(err.join("")).toContain(`알 수 없는 옵션: ${typo}`);
+    }
+    const { deps, err } = makeCli({});
+    expect(await runDocumentInspectCli(["--", "-missing.clip"], deps)).toBe(1);
+    expect(err.join("")).toContain("-missing.clip: 읽기 실패");
+  });
+
   it("읽기 실패는 경로 없이 오류 코드로만 알린다", async () => {
     const { deps, err } = makeCli({});
     const failing = {
