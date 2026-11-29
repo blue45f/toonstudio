@@ -278,6 +278,13 @@ describe("openUntrustedInMemory", () => {
     } finally {
       empty.close();
     }
+    const oneByte = openUntrustedInMemory(Uint8Array.of(1));
+    if (oneByte === null) throw new Error("deserialize가 있는데 null을 돌려줬다");
+    try {
+      expect(() => oneByte.prepare("SELECT count(*) AS n FROM sqlite_master").get()).toThrow(/not a database/iu);
+    } finally {
+      oneByte.close();
+    }
     const garbage = openUntrustedInMemory(new Uint8Array(4096).fill(7));
     if (garbage === null) throw new Error("deserialize가 있는데 null을 돌려줬다");
     try {

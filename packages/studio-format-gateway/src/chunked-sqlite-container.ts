@@ -86,6 +86,10 @@ export const CLIP_CONTAINER_LIMITS: ClipContainerLimits = Object.freeze({
   maxExternalIdBytes: 4_096,
 });
 
+/**
+ * 입력의 겉모양. `lip-sqlite3`은 CSFCHUNK로 감싸지 않은 SQLite 단독 파일이다(이름은 `.lip` 소재에서 왔지만 `.cmc` 작품 파일도 SQLite 단독이라고
+ * S1 07이 적었다. 선두 바이트만으로는 둘을 가르지 않는다).
+ */
 export type ClipContainerKind = "csfchunk" | "lip-sqlite3" | "unknown";
 
 /**

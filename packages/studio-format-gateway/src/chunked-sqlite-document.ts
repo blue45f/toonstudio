@@ -413,7 +413,10 @@ export async function importChunkedSqliteDocument(
 
   const container = parseClipContainer(bytes);
   if (container.kind !== "csfchunk") {
-    const detail = container.kind === "lip-sqlite3" ? "`.lip`(SQLite 단독) 파일은 문서가 아니라 가져올 수 없다" : "CSFCHUNK 컨테이너가 아니다";
+    const detail =
+      container.kind === "lip-sqlite3"
+        ? "CSFCHUNK로 감싸지 않은 SQLite 단독 파일(`.lip` 소재나 `.cmc` 작품 파일)은 `.clip` 문서가 아니라 가져올 수 없다"
+        : "CSFCHUNK 컨테이너가 아니다";
     throw new ClipDocumentError(detail, "container-invalid");
   }
   for (const issue of container.issues) warnings.add(issue.scope, issue.code, issue.message, issue.path);

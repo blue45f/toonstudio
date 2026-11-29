@@ -180,3 +180,28 @@ describe("parseClipVectorData: 어긋난 입력", () => {
     }
   });
 });
+
+describe("parseClipVectorData: 경계", () => {
+  it("기본 한도와 도형 종류 값은 설계 문서에 적은 값이다", () => {
+    expect(CLIP_VECTOR_LIMITS).toEqual({ maxObjectsPerList: 262_144, maxPointsPerObject: 1_048_576 });
+    expect(CLIP_VECTOR_SHAPE_TYPES).toEqual({ balloon: 0x130, tail: [0x111, 0x311], frame: 0x410 });
+  });
+
+  it("길이 접두(8바이트)만 있으면 빈 목록이다", () => {
+    expect(parseClipVectorData(new Uint8Array(8))).toEqual({ objects: [], pointCount: 0, issues: [] });
+  });
+
+  it("길이 접두의 길이가 16 MiB를 넘어도 접두로 알아본다", () => {
+    const data = new Uint8Array(8 + 2 ** 24);
+    new DataView(data.buffer).setUint32(4, 2 ** 24, false);
+
+    expect(parseClipVectorData(data).issues.map((issue) => issue.message)).toEqual(["객체 1(위치 8): 머리 +4·+12가 명세의 72·88가 아니다"]);
+  });
+
+  it("남은 바이트가 정확히 72바이트면 머리 크기까지 본 뒤 모자란다고 알린다", () => {
+    const one = encodeVectorObject({ points: [{ x: 1, y: 1 }] });
+    const data = new Uint8Array([...one, ...encodeVectorObject({ points: [{ x: 1, y: 1 }] }).subarray(0, 72)]);
+
+    expect(parseClipVectorData(data).issues).toEqual([{ code: "clip-vector-data-truncated", message: "객체 2(위치 176): 머리 88바이트를 읽을 바이트가 72바이트뿐이다" }]);
+  });
+});

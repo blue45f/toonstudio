@@ -233,7 +233,13 @@ function parseAttributes(bytes: Uint8Array, where: string, maxRecords: number, i
 /** 첫 본문 칸을 푼다. TEXT로 저장된 칸(글자)도 받는다. */
 function decodeFirstBody(value: ClipSqliteValue, limits: ClipTextLimits, issues: ClipTextIssue[]): { readonly text: string; readonly truncated: boolean } {
   if (value === null) return { text: "", truncated: false };
-  if (typeof value === "string") return clipCharacters(value.length > limits.maxStringCellBytes ? value.slice(0, limits.maxStringCellBytes) : value, limits.maxGroupCharacters);
+  if (typeof value === "string") {
+    // TEXT 칸은 판독기가 글자 수로 자른다. 칸 한도를 넘었으면 글자 수 한도와 상관없이 잘린 본문이다.
+    if (value.length <= limits.maxStringCellBytes) return clipCharacters(value, limits.maxGroupCharacters);
+    const sliced = value.slice(0, limits.maxStringCellBytes);
+    const whole = /[\ud800-\udbff]$/u.test(sliced) ? sliced.slice(0, -1) : sliced;
+    return { text: clipCharacters(whole, limits.maxGroupCharacters).text, truncated: true };
+  }
   if (!(value instanceof Uint8Array)) {
     issues.push({ code: "clip-text-cell-type-unexpected", message: "TextLayerString이 글자나 BLOB이 아니라서 읽지 않았다" });
     return { text: "", truncated: false };

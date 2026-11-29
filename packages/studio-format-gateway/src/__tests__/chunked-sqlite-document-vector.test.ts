@@ -4,7 +4,8 @@ import { buildClipDocument, type FixtureDocumentSpec } from "../../../../tests/c
 import { codeOf, codes, importSpec } from "../../../../tests/corpus/formats/chunked-sqlite-document-test-kit";
 import { encodeVectorData } from "../../../../tests/corpus/formats/chunked-sqlite-vector-fixtures";
 import { createNodeSqliteOpener, openNodeSqlite, type NodeSqliteCallLog } from "../../../../tests/corpus/formats/node-sqlite-clip-reader";
-import { CLIP_DOCUMENT_LIMITS, type ClipLayer, type ClipSqliteSelect } from "../chunked-sqlite-document";
+import { CLIP_DOCUMENT_LIMITS, ClipDocumentError, type ClipLayer, type ClipSqliteDatabase, type ClipSqliteSelect } from "../chunked-sqlite-document";
+import { readClipVectorLinks, readClipVectorListRows } from "../chunked-sqlite-document-reader";
 import { ClipIssueList } from "../chunked-sqlite-issues";
 import { CLIP_VECTOR_LIMITS, CLIP_VECTOR_SHAPE_TYPES, readClipLayerVectors } from "../chunked-sqlite-vector";
 
@@ -201,6 +202,40 @@ describe("readClipLayerVectors: 문서 전체 한도", () => {
     }
   });
 
+  it("목록이 없는 대상이 앞에 있어도 뒤의 대상을 읽고, 같은 id의 대상은 처음 것만 쓴다", async () => {
+    const env = await setup(spec);
+    try {
+      const contents = await readClipLayerVectors(env.ctx, env.unsupported, [{ index: 0, id: 99, path: "x" }, { index: 1, id: 2, path: "a" }, { index: 2, id: 2, path: "a2" }], env.lookup);
+      expect([...contents.keys()]).toEqual([1]);
+    } finally {
+      await env.close();
+    }
+  });
+
+  it("한도가 다 찬 뒤의 목록도 한 레이어에 여럿이면 모두 빈 목록으로 남긴다", async () => {
+    const env = await setup({ ...spec, vectorLists: [...spec.vectorLists!, { id: 32, layerId: 3, data: encodeVectorData([stroke(4)]) }] });
+    try {
+      const contents = await readClipLayerVectors(env.ctx, env.unsupported, targets, env.lookup, CLIP_VECTOR_LIMITS, { maxLists: 100, maxPoints: 3 });
+      expect(contents.get(1)?.lists.map((list) => [list.id, list.truncated])).toEqual([
+        [31, true],
+        [32, true],
+      ]);
+    } finally {
+      await env.close();
+    }
+  });
+
+  it("판독기가 중단(aborted) 오류를 던지면 경고로 삼키지 않고 그대로 던진다", async () => {
+    const aborting: ClipSqliteDatabase = {
+      tableColumns: () => Promise.resolve(["MainId", "LayerId", "VectorData"]),
+      select: () => Promise.reject(new ClipDocumentError("중단", "aborted")),
+      close: () => undefined,
+    };
+    const ctx = { db: aborting, limits: CLIP_DOCUMENT_LIMITS, warnings: new ClipIssueList(100), signal: undefined };
+
+    await expect(readClipLayerVectors(ctx, new ClipIssueList(100), targets, () => ({ kind: "absent" }))).rejects.toMatchObject({ code: "aborted" });
+  });
+
   it("목록 수가 문서 한도를 넘으면 그 뒤의 목록은 읽지 않고 알린다", async () => {
     const capped = await setup(spec);
     try {
@@ -210,5 +245,94 @@ describe("readClipLayerVectors: 문서 전체 한도", () => {
     } finally {
       await capped.close();
     }
+  });
+});
+
+describe("벡터 목록 판독의 경계", () => {
+  const throwingDb: ClipSqliteDatabase = {
+    tableColumns: () => Promise.reject(new Error("불리면 안 된다")),
+    select: () => Promise.reject(new Error("불리면 안 된다")),
+    close: () => undefined,
+  };
+  const ctxOf = (db: ClipSqliteDatabase) => ({ db, limits: CLIP_DOCUMENT_LIMITS, warnings: new ClipIssueList(100), signal: undefined });
+  const isLinkRequest = (request: ClipSqliteSelect): boolean => request.table === "Layer" && request.columns.some((column) => column.name === "VectorNormalFillIndex");
+
+  it("대상이 없으면 판독기를 부르지 않는다", async () => {
+    expect(await readClipVectorListRows(ctxOf(throwingDb), [], 5)).toEqual({ rows: [], truncated: false });
+    expect(await readClipVectorLinks(ctxOf(throwingDb), [])).toEqual(new Map());
+    expect(await readClipLayerVectors(ctxOf(throwingDb), new ClipIssueList(100), [], () => ({ kind: "absent" }))).toEqual(new Map());
+  });
+
+  it("목록 표가 없으면 빈 결과이고 한도를 넘었다고 하지 않으며, 목록 행은 남은 한도 + 1행까지 요청한다", async () => {
+    const missing = buildClipDocument({ layers: [{ id: 1, children: [2] }, { id: 2, name: "pen", layerType: 0 }], omitTables: ["VectorObjectList"] });
+    const db = await openNodeSqlite(missing.databaseBytes, {});
+    try {
+      expect(await readClipVectorListRows(ctxOf(db), [2], 5)).toEqual({ rows: [], truncated: false });
+    } finally {
+      await db.close();
+    }
+
+    const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
+    const present = buildClipDocument({ layers: [{ id: 1, children: [2] }, { id: 2, name: "pen", layerType: 0 }], vectorLists: [{ id: 21, layerId: 2, data: encodeVectorData([]) }] });
+    const logged = await createNodeSqliteOpener({ log })(present.databaseBytes, {});
+    try {
+      const listed = await readClipVectorListRows(ctxOf(logged), [2], 5);
+      expect(listed.rows.map((row) => row.id)).toEqual([21]);
+      expect(log.selects.filter(isVectorListRequest).map((request) => request.limit)).toEqual([6]);
+    } finally {
+      await logged.close();
+    }
+  });
+
+  it("id가 없는 행과 같은 id의 행이 섞여도 연결 열은 처음 행을, 목록은 나머지 행을 쓴다", async () => {
+    const opener = createNodeSqliteOpener({
+      transformRows: (request, rows) => {
+        if (isVectorListRequest(request)) return [[null, 2n, null], ...rows];
+        if (isLinkRequest(request)) return [[null, 21n, null, null], rows.find((row) => row[0] === 2n)!, [2n, 999n, null, null]];
+        return rows;
+      },
+    });
+    const result = await importSpec(
+      {
+        layers: [{ id: 1, children: [2, 3, 4] }, { id: 2, name: "pen", layerType: 0, overrides: { VectorNormalStrokeIndex: 21 } }, { id: 3, name: "b", layerType: 0 }, { id: 4, name: "c", layerType: 0 }],
+        vectorLists: [
+          { id: 21, layerId: 2, data: encodeVectorData([stroke(1)]) },
+          { id: 31, layerId: 3, data: encodeVectorData([]) },
+          { id: 41, layerId: 4, data: encodeVectorData([]) },
+        ],
+      },
+      { openSqlite: opener },
+    );
+
+    expect(byId(result.layers, 2).vector?.lists.map((list) => [list.id, list.role])).toEqual([[21, "stroke"]]);
+    expect(byId(result.layers, 3).vector?.lists.map((list) => list.id)).toEqual([31]);
+  });
+
+  it("연결 열이 하나만 있어도 그 열로 역할을 정한다", async () => {
+    const result = await importSpec({
+      layers: [{ id: 1, children: [2] }, { id: 2, name: "pen", layerType: 0, overrides: { VectorNormalStrokeIndex: 21 } }],
+      vectorLists: [{ id: 21, layerId: 2, data: encodeVectorData([stroke(1)]) }],
+      omitColumns: { Layer: ["VectorNormalFillIndex", "VectorNormalBalloonIndex"] },
+    });
+
+    expect(byId(result.layers, 2).vector?.lists.map((list) => list.role)).toEqual(["stroke"]);
+  });
+
+  it("한 레이어 안에서 읽지 못한 목록(숫자 VectorData, 없는 외부 블록) 뒤의 목록도 읽는다", async () => {
+    const result = await importSpec({
+      layers: [{ id: 1, children: [2] }, { id: 2, name: "pen", layerType: 0 }],
+      vectorLists: [
+        { id: 21, layerId: 2, vectorDataCell: 7 },
+        { id: 22, layerId: 2 },
+        { id: 23, layerId: 2, data: encodeVectorData([stroke(1)]) },
+      ],
+    });
+
+    expect(byId(result.layers, 2).vector?.lists.map((list) => [list.id, list.pointCount])).toEqual([
+      [21, 0],
+      [22, 0],
+      [23, 2],
+    ]);
+    expect(codes(result.warnings)).toEqual(["clip-vector-external-invalid", "clip-vector-external-absent"]);
   });
 });

@@ -4,7 +4,8 @@ import { buildClipDocument, type FixtureLayer } from "../../../../tests/corpus/f
 import { codeOf, codes, importSpec } from "../../../../tests/corpus/formats/chunked-sqlite-document-test-kit";
 import { encodeLengthPrefixed, encodeTextAttributes, encodeTextRecords, u32le, utf8 } from "../../../../tests/corpus/formats/chunked-sqlite-text-fixtures";
 import { createNodeSqliteOpener, openNodeSqlite, type NodeSqliteCallLog } from "../../../../tests/corpus/formats/node-sqlite-clip-reader";
-import { CLIP_DOCUMENT_LIMITS, type ClipLayer, type ClipSqliteSelect } from "../chunked-sqlite-document";
+import { CLIP_DOCUMENT_LIMITS, ClipDocumentError, type ClipLayer, type ClipSqliteDatabase, type ClipSqliteSelect } from "../chunked-sqlite-document";
+import { readClipTextCells } from "../chunked-sqlite-document-reader";
 import { ClipIssueList } from "../chunked-sqlite-issues";
 import { CLIP_TEXT_LIMITS, readClipLayerTexts } from "../chunked-sqlite-text";
 
@@ -198,5 +199,50 @@ describe("readClipLayerTexts: 문서 전체 한도", () => {
     } finally {
       await close();
     }
+  });
+});
+
+describe("텍스트 칸 판독의 경계", () => {
+  const throwingDb: ClipSqliteDatabase = {
+    tableColumns: () => Promise.reject(new Error("불리면 안 된다")),
+    select: () => Promise.reject(new Error("불리면 안 된다")),
+    close: () => undefined,
+  };
+  const ctxOf = (db: ClipSqliteDatabase) => ({ db, limits: CLIP_DOCUMENT_LIMITS, warnings: new ClipIssueList(100), signal: undefined });
+
+  it("대상이 없으면 판독기를 부르지 않는다", async () => {
+    let rows = 0;
+    await readClipTextCells(ctxOf(throwingDb), [], { TextLayerString: 1, TextLayerAttributes: 1, TextLayerStringArray: 1, TextLayerAttributesArray: 1 }, () => {
+      rows += 1;
+      return true;
+    });
+    expect(rows).toBe(0);
+    expect(await readClipLayerTexts(ctxOf(throwingDb), new ClipIssueList(100), [])).toEqual(new Map());
+  });
+
+  it("판독기가 중단(aborted) 오류를 던지면 경고로 삼키지 않고 그대로 던진다", async () => {
+    const aborting: ClipSqliteDatabase = {
+      tableColumns: () => Promise.resolve(["MainId", "TextLayerString"]),
+      select: () => Promise.reject(new ClipDocumentError("중단", "aborted")),
+      close: () => undefined,
+    };
+
+    await expect(readClipLayerTexts(ctxOf(aborting), new ClipIssueList(100), [{ index: 0, id: 2, path: "p" }])).rejects.toMatchObject({ code: "aborted" });
+  });
+
+  it("요청하지 않은 id나 id가 없는 행이 섞여도 건너뛰고 나머지 행을 읽는다", async () => {
+    const nulls = [null, null, null, null];
+    const opener = createNodeSqliteOpener({
+      transformRows: (request, rows) => (isTextRequest(request) ? [[999n, ...nulls], [null, ...nulls], ...rows.filter((row) => row[0] === 2n)] : rows),
+    });
+    const result = await importSpec({ layers: [{ id: 1, children: [2, 3, 4] }, textLayer(2, "본문"), textLayer(3, "b"), textLayer(4, "c")] }, { openSqlite: opener });
+
+    expect(byId(result.layers, 2).text?.groups[0]?.text).toBe("본문");
+  });
+
+  it("TEXT로 저장된 빈 본문도 묶음 하나로 읽는다", async () => {
+    const result = await importSpec({ layers: [{ id: 1, children: [2] }, { id: 2, name: "story", layerType: 800, overrides: { TextLayerString: "" } }] });
+
+    expect(byId(result.layers, 2).text?.groups.map((group) => group.text)).toEqual([""]);
   });
 });

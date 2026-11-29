@@ -669,10 +669,10 @@ describe("importChunkedSqliteDocument: 입력과 컨테이너 오류", () => {
     expect(await codeOf(() => importChunkedSqliteDocument(new Uint8Array(0), { openSqlite: openNodeSqlite }))).toBe("container-invalid");
   });
 
-  it(".lip(SQLite 단독) 파일은 문서가 아니므로 container-invalid다", async () => {
+  it("SQLite 단독 파일(.lip 소재·.cmc 작품)은 문서가 아니므로 container-invalid이고 두 경우를 모두 안내한다", async () => {
     const database = buildClipDocument(goodSpec).databaseBytes;
 
-    await expect(importChunkedSqliteDocument(database, { openSqlite: openNodeSqlite })).rejects.toMatchObject({ code: "container-invalid", message: expect.stringContaining(".lip") });
+    await expect(importChunkedSqliteDocument(database, { openSqlite: openNodeSqlite })).rejects.toMatchObject({ code: "container-invalid", message: expect.stringMatching(/`\.lip` 소재나 `\.cmc` 작품 파일/u) });
   });
 
   it("SQLite 구역이 없는 컨테이너는 container-invalid다", async () => {

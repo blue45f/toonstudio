@@ -556,18 +556,18 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       compositeMode: "normal", compositeRaw: 0, passThrough: false,
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: null },
       drawColor: null, drawColorEnabled: false, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, vector: null,
-      text: { groups: [group(" 나눔명조 ", "NanumMyeongjo"), group("Jua", "Jua-Regular"), group("나눔명조", null), group(null, "OnlyPostScript"), group("", null)] },
+      text: { groups: [group(" 나눔명조 ", "NanumMyeongjo"), group("Jua", "Jua-Regular"), group("나눔명조", null), group(null, "OnlyPostScript"), group("", null), group("A", null)] },
     };
     const raster: ClipLayer = { ...base, index: 1, id: 8, kind: "raster", text: null };
     const single: ClipLayer = { ...base, index: 2, id: 9, text: { groups: [group("Jua", null)] } };
 
     const input = buildPreflightInputFromClipLayers([base, raster, single], { sourceFileName: "fonts.clip" });
     expect(input.layers.map((layer) => [layer.fontFamily, layer.fontFamilies, layer.fontPostScriptName])).toEqual([
-      ["나눔명조", ["Jua"], undefined],
+      ["나눔명조", ["Jua", "A"], undefined],
       [undefined, undefined, undefined],
       ["Jua", undefined, undefined],
     ]);
-    expect(buildMissingFontSubstitutionPreviews(input.layers, ["Jua"]).map((preview) => [preview.requestedFont, preview.affectedLayerIds])).toEqual([["나눔명조", ["clip-7"]]]);
+    expect(buildMissingFontSubstitutionPreviews(input.layers, ["Jua", "A"]).map((preview) => [preview.requestedFont, preview.affectedLayerIds])).toEqual([["나눔명조", ["clip-7"]]]);
   });
 
   it("대량의 반복 하이픈 적대적 엔티티 ID 입력도 ReDoS 없이 50ms 이내 선형 시간에 정확히 정규화한다 (CodeQL #248)", () => {

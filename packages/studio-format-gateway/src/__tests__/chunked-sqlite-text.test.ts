@@ -305,3 +305,72 @@ describe("parseClipTextLayer: 한도", () => {
     expect(records.issues).toEqual([{ code: "clip-text-attributes-malformed", message: "묶음 1: 서식 레코드가 2개를 넘어 나머지는 읽지 않았다" }]);
   });
 });
+
+describe("parseClipTextLayer: 경계와 기본 한도", () => {
+  it("기본 한도는 설계 문서에 적은 값이다", () => {
+    expect(CLIP_TEXT_LIMITS).toEqual({ maxGroupCharacters: 16_384, maxGroups: 256, maxRecordsPerGroup: 1024, maxStringCellBytes: 65_536, maxAttributesCellBytes: 65_536, maxArrayCellBytes: 1_048_576 });
+  });
+
+  it("기본 묶음 한도 256개와 레코드 한도 1024개의 경계: 같으면 읽고 하나 넘으면 알린다", () => {
+    const groups = (count: number) =>
+      cells({ string: "a", stringArray: encodeLengthPrefixed(Array.from({ length: count }, () => utf8("b"))), attributesArray: encodeLengthPrefixed(Array.from({ length: count }, () => new Uint8Array(0))) });
+    const fits = parseClipTextLayer(groups(255));
+    expect(fits.issues).toEqual([]);
+    expect(fits.content.groups).toHaveLength(256);
+    expect(codes(parseClipTextLayer(groups(256)).issues)).toEqual(["clip-text-groups-exceeded", "clip-text-groups-exceeded"]);
+
+    const records = (count: number) => cells({ string: "a", attributes: encodeTextRecords(Array.from({ length: count }, (_, index) => ({ id: 1000 + index, payload: new Uint8Array(0) }))) });
+    expect(parseClipTextLayer(records(1024)).issues).toEqual([]);
+    expect(codes(parseClipTextLayer(records(1025)).issues)).toEqual(["clip-text-attributes-malformed"]);
+  });
+
+  it("묶음 길이는 앞에서 읽은 위치와 상관없이 남은 바이트로만 판정한다", () => {
+    // 앞 묶음(10바이트)과 길이 필드 뒤에 5바이트가 남는데 길이는 7이다.
+    const data = concatBytes(encodeLengthPrefixed([utf8("123456")]), u32le(7), utf8("abcde"));
+
+    expect(parseClipTextLayer(cells({ stringArray: data })).issues).toEqual([{ code: "clip-text-array-malformed", message: "TextLayerStringArray의 묶음 길이 7가 남은 5바이트를 넘는다" }]);
+  });
+
+  it("글꼴 레코드의 PostScript 이름이 비어 레코드 끝과 꼭 맞아도 푼다", () => {
+    const result = parseClipTextLayer(cells({ string: "a", attributes: encodeTextRecords([{ id: 57, payload: encodeFontRecordPayload("Font", "") }]) }));
+
+    expect(result.content.groups[0]).toMatchObject({ fontName: "Font", fontPostScriptName: "" });
+    expect(result.issues).toEqual([]);
+  });
+
+  it("마지막 레코드가 머리(8바이트)뿐이어도 레코드로 읽는다", () => {
+    const attributes = encodeTextRecords([
+      { id: 45, payload: u32le(3) },
+      { id: 999, payload: new Uint8Array(0) },
+    ]);
+    const result = parseClipTextLayer(cells({ string: "a", attributes }));
+
+    expect(result.content.groups[0]!.records).toEqual([
+      { id: 45, byteLength: 4 },
+      { id: 999, byteLength: 0 },
+    ]);
+    expect(result.issues).toEqual([]);
+  });
+
+  it("TEXT 본문이 칸 한도를 넘으면 앞에서부터 자르고 잘렸다고 표시하며 서로게이트 쌍을 반으로 자르지 않는다", () => {
+    const limits = { ...CLIP_TEXT_LIMITS, maxStringCellBytes: 4 };
+
+    expect(parseClipTextLayer(cells({ string: "abcdef" }), limits).content.groups[0]).toMatchObject({ text: "abcd", textTruncated: true });
+    expect(parseClipTextLayer(cells({ string: "abc😀" }), limits).content.groups[0]).toMatchObject({ text: "abc", textTruncated: true });
+    expect(parseClipTextLayer(cells({ string: "abcd" }), limits).content.groups[0]).toMatchObject({ text: "abcd", textTruncated: false });
+  });
+
+  it("첫 묶음이 묶음 한도를 채우면 배열은 읽지 않고 알린다", () => {
+    const result = parseClipTextLayer(cells({ string: "a", stringArray: encodeLengthPrefixed([utf8("b")]) }), { ...CLIP_TEXT_LIMITS, maxGroups: 1 });
+
+    expect(result.content.groups.map((group) => group.text)).toEqual(["a"]);
+    expect(codes(result.issues)).toEqual(["clip-text-groups-exceeded"]);
+  });
+
+  it("본문 칸이 NULL이고 서식만 있으면 잘리지 않은 빈 본문이고 진단이 없다", () => {
+    const result = parseClipTextLayer(cells({ attributes: encodeTextAttributes({ balloonIndex: 2 }) }));
+
+    expect(result.content.groups[0]).toMatchObject({ text: "", textTruncated: false, balloonIndex: 2 });
+    expect(result.issues).toEqual([]);
+  });
+});
