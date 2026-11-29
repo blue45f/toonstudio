@@ -215,6 +215,30 @@ describe("readClipLayerTexts: 문서 전체 한도", () => {
     expect(CLIP_TEXT_DOCUMENT_LIMITS).toEqual({ maxCharacters: 4_194_304, maxRecords: 262_144, maxGroups: 262_144 });
   });
 
+  it("문서 한도에 닿으면 다음 묶음(16행 뒤)을 조회하지 않고, 행이 없는 id가 있어도 다음 묶음은 읽는다", async () => {
+    const ids = Array.from({ length: 20 }, (_, index) => index + 2);
+    const built = buildClipDocument({ layers: [{ id: 1, children: ids }, ...ids.map((id) => textLayer(id, "ab"))] });
+    const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
+    const db = await createNodeSqliteOpener({ log })(built.databaseBytes, {});
+    try {
+      const ctx = { db, limits: CLIP_DOCUMENT_LIMITS, warnings: new ClipIssueList(100), signal: undefined };
+      const targets = ids.map((id, index) => ({ index, id, path: `p${id}` }));
+      const stopped = new ClipIssueList(100);
+      const contents = await readClipLayerTexts(ctx, stopped, targets, CLIP_TEXT_LIMITS, { maxCharacters: 3, maxRecords: 1000, maxGroups: 1000 });
+      expect([...contents.keys()]).toEqual([0, 1]);
+      expect(codes(stopped.toArray())).toEqual(["clip-text-document-limit"]);
+      expect(log.selects.filter(isTextRequest)).toHaveLength(1);
+
+      log.selects.length = 0;
+      const withMissing = await readClipLayerTexts(ctx, new ClipIssueList(100), [{ index: 99, id: 999, path: "x" }, ...targets]);
+      expect(withMissing.size).toBe(20);
+      // 행이 없는 id(999)는 한도보다 적게 온 행으로 알 수 있으므로 다시 묻지 않는다: 묶음마다 한 번씩만 묻는다.
+      expect(log.selects.filter(isTextRequest).map((request) => request.where?.in.length)).toEqual([16, 5]);
+    } finally {
+      await db.close();
+    }
+  });
+
   it("같은 id의 대상이 둘이면 처음 것의 위치에 넣는다", async () => {
     const { ctx, unsupported, close } = await setup([textLayer(2, "abc")]);
     try {

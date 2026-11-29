@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { buildClipDocument, type FixtureDocumentSpec } from "../../../../tests/corpus/formats/chunked-sqlite-document-fixtures";
+import { buildClipDocument, fixtureVectorExternalId, type FixtureDocumentSpec } from "../../../../tests/corpus/formats/chunked-sqlite-document-fixtures";
 import { codeOf, codes, importSpec } from "../../../../tests/corpus/formats/chunked-sqlite-document-test-kit";
 import { encodeVectorData } from "../../../../tests/corpus/formats/chunked-sqlite-vector-fixtures";
 import { createNodeSqliteOpener, openNodeSqlite, type NodeSqliteCallLog } from "../../../../tests/corpus/formats/node-sqlite-clip-reader";
@@ -264,6 +264,15 @@ describe("readClipLayerVectors: 문서 전체 한도", () => {
     } finally {
       await exact.close();
     }
+    const single = await setup(spec);
+    try {
+      const contents = await readClipLayerVectors(single.ctx, single.unsupported, [targets[0]!], single.lookup, { documentLimits: { maxLists: 1, maxObjects: 100, maxPoints: 100 } });
+      expect(contents.get(0)).toMatchObject({ listsTruncated: true });
+      expect(contents.get(0)?.lists.map((list) => list.id)).toEqual([21]);
+      expect(single.unsupported.toArray().map((issue) => issue.message)).toEqual(["벡터 목록이 1개를 넘었거나 다 읽었는지 알 수 없어 그 뒤의 목록은 읽지 않았다(레이어 1개는 listsTruncated)"]);
+    } finally {
+      await single.close();
+    }
   });
 
   it("객체 수가 문서 한도를 넘으면 그 객체부터 읽지 않고 뒤의 목록은 비운다(점 없는 객체도 센다)", async () => {
@@ -279,16 +288,34 @@ describe("readClipLayerVectors: 문서 전체 한도", () => {
     } finally {
       await env.close();
     }
+    // 앞 목록이 쓴 몫을 뺀 나머지만 뒤 목록에 준다.
+    const later = await setup({ ...spec, vectorLists: [spec.vectorLists![0]!, { id: 22, layerId: 2, data: encodeVectorData([stroke(2), stroke(3)]) }, spec.vectorLists![2]!] });
+    try {
+      const contents = await readClipLayerVectors(later.ctx, later.unsupported, targets, later.lookup, { documentLimits: { maxLists: 100, maxObjects: 2, maxPoints: 100 } });
+      expect([...contents.values()].flatMap((content) => content.lists.map((list) => [list.id, list.objects.length, list.truncated]))).toEqual([
+        [21, 1, false],
+        [22, 1, true],
+        [31, 0, true],
+      ]);
+      expect(later.unsupported.toArray().map((issue) => [issue.code, issue.message, issue.path])).toEqual([
+        ["clip-vector-object-budget-exceeded", "객체 2(위치 264): 객체 수가 문서 한도를 넘어 이 객체부터 읽지 않았다", "a 벡터 목록 22"],
+      ]);
+    } finally {
+      await later.close();
+    }
   });
 
   it("같은 외부 블록을 가리키는 목록은 한 번만 풀어 결과를 함께 쓰고 몫도 한 번만 쓴다(외부 ID의 대소문자는 가리지 않는다)", async () => {
     const shared = "extrnlid" + "ab".repeat(16);
+    const own = fixtureVectorExternalId(23);
     const data = encodeVectorData([stroke(1)]);
+    const ownData = encodeVectorData([stroke(5)]);
     const env = await setup({
       layers: spec.layers,
       vectorLists: [
         { id: 21, layerId: 2, data, externalId: shared },
         { id: 22, layerId: 2, externalId: shared.toUpperCase() },
+        { id: 23, layerId: 2, data: ownData },
         { id: 31, layerId: 3, externalId: shared },
       ],
     });
@@ -301,10 +328,11 @@ describe("readClipLayerVectors: 문서 전체 한도", () => {
         targets,
         (externalId) => {
           looked.push(externalId);
-          return externalId === shared ? { kind: "found", data } : { kind: "absent" };
+          if (externalId === shared) return { kind: "found", data };
+          return externalId === own ? { kind: "found", data: ownData } : { kind: "absent" };
         },
         {
-          documentLimits: { maxLists: 100, maxObjects: 1, maxPoints: 2 },
+          documentLimits: { maxLists: 100, maxObjects: 2, maxPoints: 4 },
           pace: () => {
             paced += 1;
             return Promise.resolve();
@@ -312,19 +340,35 @@ describe("readClipLayerVectors: 문서 전체 한도", () => {
         },
       );
       const lists = [...contents.values()].flatMap((content) => content.lists);
+      // 함께 쓴 목록(22) 뒤의 목록(23)도 읽는다.
       expect(lists.map((list) => [list.id, list.pointCount, list.truncated])).toEqual([
         [21, 2, false],
         [22, 2, false],
+        [23, 2, false],
         [31, 2, false],
       ]);
       expect(lists[1]!.objects).toBe(lists[0]!.objects);
-      expect(lists[2]!.objects).toBe(lists[0]!.objects);
-      expect(looked).toEqual([shared]);
-      expect(paced).toBe(1);
+      expect(lists[3]!.objects).toBe(lists[0]!.objects);
+      expect(looked).toEqual([shared, own]);
+      expect(paced).toBe(2);
       expect(env.unsupported.toArray()).toEqual([]);
       expect(env.ctx.warnings.toArray()).toEqual([]);
     } finally {
       await env.close();
+    }
+
+    // 함께 쓴 결과에 진단이 하나라도 있으면 그 블록을 가리키는 목록은 모두 truncated다(진단은 처음 목록에만 남는다).
+    const broken = encodeVectorData([stroke(1), { ...stroke(2), mark4: 70 }]);
+    const sharing = await setup({ layers: spec.layers, vectorLists: [{ id: 21, layerId: 2, data: broken, externalId: shared }, { id: 22, layerId: 2, externalId: shared }] });
+    try {
+      const contents = await readClipLayerVectors(sharing.ctx, sharing.unsupported, targets, () => ({ kind: "found", data: broken }));
+      expect(contents.get(0)?.lists.map((list) => [list.id, list.objects.length, list.truncated])).toEqual([
+        [21, 1, true],
+        [22, 1, true],
+      ]);
+      expect(sharing.ctx.warnings.toArray().map((issue) => [issue.code, issue.path])).toEqual([["clip-vector-header-unexpected", "a 벡터 목록 21"]]);
+    } finally {
+      await sharing.close();
     }
   });
 });

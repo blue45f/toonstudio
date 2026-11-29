@@ -128,6 +128,8 @@ describe("parseClipVectorData: 머리와 점", () => {
     // 점 없는 객체는 얼린 빈 점 묶음 하나를 함께 쓴다.
     expect(empty.objects[1]!.points).toBe(empty.objects[0]!.points);
     expect(Object.isFrozen(empty.objects[0]!.points)).toBe(true);
+    const { x, y, flags, pressure } = empty.objects[0]!.points;
+    expect([x.length, y.length, flags.length, pressure.length]).toEqual([0, 0, 0, 0]);
   });
 
   it("길이 접두로 보이는 8바이트는 둘째 값이 정확히 나머지 길이일 때만 건너뛴다", () => {
