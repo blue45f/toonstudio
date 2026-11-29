@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+
 import { HTTPError, api, getApiErrorMessage, isAppApiError } from "@/platform/api";
 import { completeWithUserTextKey } from "@/shared/ai/unified-ai-settings";
 import {
@@ -260,8 +262,37 @@ function parseFreeImageReferenceStatus(value: unknown): StudioServerFreeImageRef
 }
 
 export async function getStudioServerAiStatus(signal?: AbortSignal): Promise<StudioServerAiStatus> {
-  return parseStudioServerAiStatus(
+  const status = parseStudioServerAiStatus(
     await api.get<unknown>("/studio-ai/status", { signal }),
+  );
+  publishStudioServerFreeImageStatus(status.images ?? null);
+  return status;
+}
+
+// 서버 무료 이미지 상태 구독. 상태 응답은 편집기 호스트가 한 번 받아 두는데, 배경 패널·장면 이미지
+// 화면처럼 호스트 props가 닿지 않는 곳도 "개인 키 없이 그릴 수 있는가"를 알아야 해서 마지막 응답의
+// images 항목만 모듈 범위에 둔다. 아직 받지 못했으면 null(무료 이미지 없음으로 본다).
+let latestFreeImageStatus: StudioServerFreeImageStatus | null = null;
+const freeImageStatusListeners = new Set<() => void>();
+
+function publishStudioServerFreeImageStatus(status: StudioServerFreeImageStatus | null): void {
+  latestFreeImageStatus = status;
+  for (const listener of freeImageStatusListeners) listener();
+}
+
+function subscribeStudioServerFreeImageStatus(listener: () => void): () => void {
+  freeImageStatusListeners.add(listener);
+  return () => {
+    freeImageStatusListeners.delete(listener);
+  };
+}
+
+/** 마지막으로 받은 서버 상태의 무료 이미지 항목. 상태를 아직 받지 못했으면 null. */
+export function useStudioServerFreeImageStatus(): StudioServerFreeImageStatus | null {
+  return useSyncExternalStore(
+    subscribeStudioServerFreeImageStatus,
+    () => latestFreeImageStatus,
+    () => null,
   );
 }
 
