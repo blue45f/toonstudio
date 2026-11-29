@@ -87,6 +87,7 @@ const KO_REST = {
   "studio.aiError.media.repairResultUnparseable": "수리 결과를 해석하지 못했습니다.",
   "studio.aiError.media.repairRequestFailedWithStatus": "수리 요청이 실패했습니다 (HTTP {status}): {message}",
   "studio.aiError.media.repairResultImageMissing": "수리 결과 이미지가 없습니다.",
+  "studio.aiError.media.repairMaskEmpty": "다시 그릴 영역을 먼저 칠해 주세요.",
   // comic-director-media — throw 채널
   "studio.aiError.media.analysisBrowserOnly": "이미지 분석은 브라우저에서만 사용할 수 있어요.",
   "studio.aiError.media.workBrowserOnly": "이 작업은 브라우저에서만 사용할 수 있어요.",
@@ -189,6 +190,7 @@ const EN_REST: Readonly<Record<keyof typeof KO_REST, string>> = {
   "studio.aiError.media.repairResultUnparseable": "Could not parse the repair result.",
   "studio.aiError.media.repairRequestFailedWithStatus": "The repair request failed (HTTP {status}): {message}",
   "studio.aiError.media.repairResultImageMissing": "The repair result has no image.",
+  "studio.aiError.media.repairMaskEmpty": "Paint the area to redraw first.",
   "studio.aiError.media.analysisBrowserOnly": "Image analysis is only available in the browser.",
   "studio.aiError.media.workBrowserOnly": "This operation is only available in the browser.",
   "studio.aiError.media.context2dUnavailable": "Could not create a 2D image processing context.",

@@ -29,6 +29,10 @@ const media = vi.hoisted(() => ({
   decompose: vi.fn(),
   repair: vi.fn(),
 }));
+const freeMedia = vi.hoisted(() => ({ repair: vi.fn() }));
+vi.mock("./studio-ai-free-image-repair", () => ({
+  repairStudioAiComicImageRegionWithFreeImage: freeMedia.repair,
+}));
 vi.mock("./studio-ai-comic-director-media", async (importOriginal) => ({
   ...await importOriginal<typeof import("./studio-ai-comic-director-media")>(),
   analyzeStudioAiComicCandidate: media.analyze,
@@ -316,6 +320,70 @@ it("검수를 열기만 하면 기존 대본을 보존하고 변경 저장이 �
   await waitFor(() => expect(screen.queryByText(/검수 변경을 저장하지 못했어요/u)).toBeNull());
   expect(JSON.parse(records.get(key)!)).toMatchObject({ storyText: "이미 쓴 대사", stage: "production" });
   view.unmount();
+});
+
+describe("개인 편집 키 없는 무료 마스크 수리", () => {
+  const freeImages = { configured: true, provider: "cloudflare", model: "@cf/black-forest-labs/flux-1-schnell", width: 1024, height: 1024, userDailyLimit: 10, requiresAuth: true };
+  const publishStatus = async (body: unknown) => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } })));
+    await act(async () => {
+      await getStudioServerAiStatus();
+    });
+  };
+  afterEach(async () => {
+    await publishStatus({ configured: true });
+    vi.unstubAllGlobals();
+    freeMedia.repair.mockReset();
+    media.repair.mockReset();
+  });
+
+  it("무료 참조 편집이 준비돼 있으면 칠한 영역 수리를 무료 이미지 AI로 보내고 결과를 새 후보로 남긴다", async () => {
+    await publishStatus({ configured: true, images: { ...freeImages, references: { configured: true, model: "@cf/black-forest-labs/flux-2-klein-4b", maxReferences: 4, maxEdge: 512 } } });
+    freeMedia.repair.mockResolvedValueOnce(repairResult);
+    const onChangeScene = vi.fn<StudioAiComicDirectorPanelProps["onChangeScene"]>();
+    render(<StudioAiComicDirectorPanel {...props({ preview: [twoCandidates()], onChangeScene })} />);
+
+    expect(screen.queryByText(/마스크 영역 수리를 연결하지 않았습니다/u)).toBeNull();
+    expect(screen.getByTestId("comic-director-free-repair-notice").textContent).toContain("칠한 영역만");
+    enterMask();
+    fireEvent.click(screen.getByRole("button", { name: "선택 영역만 수리" }));
+    await waitFor(() => expect(freeMedia.repair).toHaveBeenCalledTimes(1));
+    expect(freeMedia.repair.mock.calls[0]![0]).toMatchObject({
+      sourceImageDataUrl: PNG_A, maskDataUrl: "data:image/png;base64,bWFzaw==", parentCandidateId: "source-a", referenceMaxEdge: 512,
+      referenceModel: "@cf/black-forest-labs/flux-2-klein-4b",
+    });
+    expect(media.repair).not.toHaveBeenCalled();
+    await waitFor(() => expect(onChangeScene.mock.calls.at(-1)?.[1]?.imageCandidates?.some((candidate) => candidate.imageDataUrl === PNG_REPAIR)).toBe(true));
+  });
+
+  it("개인 편집 키가 있으면 무료 참조 편집이 준비돼 있어도 개인 키 경로로 수리한다", async () => {
+    await publishStatus({ configured: true, images: { ...freeImages, references: { configured: true, model: "@cf/black-forest-labs/flux-2-klein-4b", maxReferences: 4, maxEdge: 512 } } });
+    media.repair.mockResolvedValueOnce(repairResult);
+    render(<StudioAiComicDirectorPanel {...props({ preview: [twoCandidates()], aiSettings: repairConfig })} />);
+
+    expect(screen.queryByTestId("comic-director-free-repair-notice")).toBeNull();
+    enterMask();
+    fireEvent.click(screen.getByRole("button", { name: "선택 영역만 수리" }));
+    await waitFor(() => expect(media.repair).toHaveBeenCalledTimes(1));
+    expect(freeMedia.repair).not.toHaveBeenCalled();
+  });
+
+  it("장면 이미지를 만드는 동안에는 같은 서버 슬롯을 두고 겨루지 않도록 무료 수리를 막고, 영역 확장은 고를 수 없다", async () => {
+    await publishStatus({ configured: true, images: { ...freeImages, references: { configured: true, model: "@cf/black-forest-labs/flux-2-klein-4b", maxReferences: 4, maxEdge: 512 } } });
+    render(<StudioAiComicDirectorPanel {...props({ preview: [twoCandidates()], busy: true })} />);
+
+    enterMask();
+    expect(screen.getByRole("button", { name: "선택 영역만 수리" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.queryByRole("option", { name: "영역 확장" })).toBeNull();
+  });
+
+  it("참조 편집이 꺼져 있으면 지금처럼 연결 안내만 보이고 무료 수리를 열지 않는다", async () => {
+    await publishStatus({ configured: true, images: freeImages });
+    render(<StudioAiComicDirectorPanel {...props({ preview: [twoCandidates()] })} />);
+
+    expect(screen.getByText(/마스크 영역 수리를 연결하지 않았습니다/u)).toBeTruthy();
+    expect(screen.queryByTestId("comic-director-free-repair-notice")).toBeNull();
+  });
 });
 
 describe("코믹 디렉터 후보 작업 중 대상 변경", () => {
