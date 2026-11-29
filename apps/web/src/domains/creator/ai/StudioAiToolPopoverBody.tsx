@@ -31,7 +31,7 @@ import {
 import { StudioPanelLoading } from "../StudioLazySurfaceFallback";
 
 import { pushStudioAiRecentPrompt } from "./studio-ai-assist-ux";
-import { isStudioAiConfigured } from "./studio-ai-client";
+import { hasStudioPersonalImageRoute } from "./studio-ai-client";
 import {
   requestStudioGenerated3dArtifact,
   useStudioGenerated3dHostBridge,
@@ -184,7 +184,8 @@ export function StudioAiToolPopoverBody({
   const textAiReady = personalTextConfigured
     || managedTextReady
     || (textAiTransport.mode !== "server" && textAiConfigured);
-  const imageAiConfigured = isStudioAiConfigured(aiSettings);
+  // 개인 키로 이미지를 그릴 경로가 있을 때만 참(텍스트 키만 있으면 서버 무료 이미지 경로를 쓴다).
+  const imageAiConfigured = hasStudioPersonalImageRoute();
 
   const openTranslationSurface = (surface: "translate" | "qa" | "review") => {
     setDialogueTranslateOpen(surface);
@@ -462,7 +463,7 @@ export function StudioAiToolPopoverBody({
                   </section>
                   {aiAssistTool === "background" ? (
                     <StudioAiBackgroundPanel
-                      configured={isStudioAiConfigured(aiSettings)}
+                      configured={imageAiConfigured}
                       prompt={aiBgPrompt}
                       onPromptChange={setAiBgPrompt}
                       size={aiBgSize}
@@ -476,7 +477,7 @@ export function StudioAiToolPopoverBody({
                   {aiAssistTool === "character" ? (
                     <>
                     <StudioAiCharacterConsistencyPanel
-                      configured={isStudioAiConfigured(aiSettings)}
+                      configured={imageAiConfigured}
                       hasReference={selected?.type === "image"}
                       referenceThumbnail={selected?.type === "image" ? selected.src : null}
                       prompt={aiCharacterPrompt}

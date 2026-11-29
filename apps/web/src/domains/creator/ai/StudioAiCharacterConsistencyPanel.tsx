@@ -12,6 +12,8 @@ import { useMemo, useState } from "react";
 
 import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
 import { StudioAiConnectionBadge } from "./StudioAiConnectionBadge";
+import { useStudioServerFreeImageStatus } from "../studio-server-ai-client";
+import { aiStatusText, freeImageDataTermsSuffix } from "./studio-ai-status-i18n";
 
 export type WebtoonConsistencyLockId =
   | "face-cranial-ratio"
@@ -128,7 +130,11 @@ export function StudioAiCharacterConsistencyPanel({
   ]);
   const [selectedAngleId, setSelectedAngleId] = useState<string>("three-quarter-left");
 
-  const canGenerate = configured && hasReference && !busy && prompt.trim().length > 0;
+  // 개인 키가 없으면 서버 무료 참조 생성(FLUX.2 klein)으로 같은 캐릭터를 그린다.
+  const serverFreeImage = useStudioServerFreeImageStatus();
+  const freeImage = !configured && serverFreeImage?.configured && serverFreeImage.references?.configured ? serverFreeImage : null;
+  const ready = configured || freeImage !== null;
+  const canGenerate = ready && hasReference && !busy && prompt.trim().length > 0;
 
   const consistencyScore = useMemo(() => {
     const sum = WEBTOON_7LAYER_CONSISTENCY_LOCKS.reduce(
@@ -165,9 +171,15 @@ export function StudioAiCharacterConsistencyPanel({
     <div className="flex flex-col gap-2 rounded-xl border border-line bg-panel/50 p-3">
       <div className="flex items-center gap-1.5 text-sm font-bold text-fg">
         <UserRoundCheck size={14} className="text-accent" aria-hidden />
-        {translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "AI 캐릭터 일관성 생성")} <StudioAiConnectionBadge configured={configured} /></div>
+        {translateCurrentStaticSourceText("domains.creator.ai.StudioAiCharacterConsistencyPanel", "ko", "AI 캐릭터 일관성 생성")} <StudioAiConnectionBadge configured={ready} /></div>
 
-      {!configured ? (
+      {freeImage ? (
+        <p data-testid="ai-character-free-notice" className="rounded-lg border border-accent/30 bg-accent/5 p-2 text-[0.62rem] leading-relaxed text-fg-2">
+          {aiStatusText("studio.aiStatus.freeImageCharacterNotice", { count: freeImage.userDailyLimit }, "개인 이미지 키 없이 무료 이미지 AI로 같은 캐릭터를 새 상황에 그려요. 로그인이 필요하고, 기준 캐릭터 이미지가 ToonStudio 서버를 거쳐 Cloudflare Workers AI로 전송돼요. 한국어 상황 설명은 먼저 텍스트 AI(등록한 내 텍스트 키, 없으면 ToonStudio AI)로 영어로 옮겨요. 결과는 1024×1024 정사각형이며, 한 번에 하루 무료 장수({count}장) 중 1장을 써요.")}
+          {freeImageDataTermsSuffix(freeImage)}
+        </p>
+      ) : null}
+      {!ready ? (
         <AiRecoveryNotice
           code="not_configured"
           message="기준 이미지와 상황 프롬프트는 먼저 준비할 수 있어요. 생성하려면 통합 AI 설정에서 개인 이미지 API 키와 모델을 연결하세요."

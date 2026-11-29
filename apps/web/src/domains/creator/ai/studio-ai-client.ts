@@ -114,6 +114,7 @@ export {
   type StudioAiSettings,
   type StudioAiStorage,
 } from "./studio-ai-settings";
+export { hasStudioPersonalImageRoute } from "./studio-ai-personal-image-route";
 export {
   STUDIO_AI_ROLE_REFERENCE_REQUEST_LIMITS,
   dataUrlToBlob,

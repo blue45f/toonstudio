@@ -92,6 +92,9 @@ export type StudioServerFreeImageStatus = {
   width: number;
   height: number;
   userDailyLimit: number;
+  /** 제공자의 데이터 학습 정책 분류(화면 언어로 옮길 때 쓴다). 서버가 모르면 없다. */
+  dataUsage?: "training" | "no-training" | "unconfirmed" | "varies";
+  /** 제공자별 데이터 약관 문구(서버가 한국어로만 준다). */
   dataTermsLabel?: string;
   /** 캐릭터 시트 등 참조 이미지를 함께 받는 무료 생성(FLUX.2 klein). 서버가 모르면 없다. */
   references?: StudioServerFreeImageReferenceStatus;
@@ -227,6 +230,8 @@ function parseStudioServerAiStatus(value: unknown): StudioServerAiStatus {
   };
 }
 
+const FREE_IMAGE_DATA_USAGES = ["training", "no-training", "unconfirmed", "varies"] as const;
+
 function parseFreeImageStatus(value: unknown): { images: StudioServerFreeImageStatus } | undefined {
   if (!isRecord(value)) return undefined;
   const width = count(value.width);
@@ -234,6 +239,7 @@ function parseFreeImageStatus(value: unknown): { images: StudioServerFreeImageSt
   const userDailyLimit = count(value.userDailyLimit);
   if (!width || !height || userDailyLimit === undefined) return undefined;
   const dataTermsLabel = text(value.dataTermsLabel, 200);
+  const dataUsage = FREE_IMAGE_DATA_USAGES.find((usage) => usage === value.dataUsage);
   const references = parseFreeImageReferenceStatus(value.references);
   return {
     images: {
@@ -242,6 +248,7 @@ function parseFreeImageStatus(value: unknown): { images: StudioServerFreeImageSt
       width,
       height,
       userDailyLimit,
+      ...(dataUsage ? { dataUsage } : {}),
       ...(dataTermsLabel ? { dataTermsLabel } : {}),
       ...(references ? { references } : {}),
     },

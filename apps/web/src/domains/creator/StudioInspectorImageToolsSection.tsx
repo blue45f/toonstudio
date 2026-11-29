@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 
-import { isStudioAiConfigured } from "./ai/studio-ai-client";
+import { hasStudioPersonalImageRoute } from "./ai/studio-ai-client";
 import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "./studio-advanced-fill-settings";
 import { isCropRectNoop, initialCropRect, cropAspectRatio, applyCropAspect } from "./studio-crop";
 import { uid } from "./studio-id";
@@ -130,7 +130,7 @@ export function StudioInspectorSelectedImageTools({
                                 layerLiftDisabledReason={studioLayerLiftDisabledReason}
                               />
                               <StudioAiColorizePanel
-                                configured={isStudioAiConfigured(aiSettings)}
+                                configured={hasStudioPersonalImageRoute()}
                                 prompt={aiColorizePrompt}
                                 onPromptChange={setAiColorizePrompt}
                                 busy={aiColorizeBusy}
@@ -142,7 +142,7 @@ export function StudioInspectorSelectedImageTools({
                                 wiring={aiColorizeExtras}
                                 prompt={aiColorizePrompt}
                                 onPromptChange={setAiColorizePrompt}
-                                configured={isStudioAiConfigured(aiSettings)}
+                                configured={hasStudioPersonalImageRoute()}
                                 busy={aiColorizeBusy}
                                 selectedId={selected.id}
                                 selectedSrc={selected.src}
@@ -150,7 +150,7 @@ export function StudioInspectorSelectedImageTools({
                               <StudioOnnxInspectorImageTools
                                 key={selected.id}
                                 src={selected.src}
-                                cloudConfigured={isStudioAiConfigured(aiSettings)}
+                                cloudConfigured={hasStudioPersonalImageRoute()}
                                 onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })}
                               />
                               {selectedReadableImageSource ? (

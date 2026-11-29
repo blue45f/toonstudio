@@ -66,7 +66,7 @@ describe("Studio AI generated asset fail-closed boundary", () => {
   it("uses the creator's image key when present, otherwise only the quota-limited free image route, and never an operator-paid fallback", () => {
     const value = functionSource("executeGenerateAsset");
     expectInOrder(value, [
-      "const useFreeImage = !isStudioAiConfigured(aiSettings)",
+      "const useFreeImage = !personalImageAi",
       "if (useFreeImage && serverAiStatus?.images?.configured !== true)",
       "setError(t(\"studio.hostStatus.apiKeyRequired\", \"설정에서 사용자 API 키를 등록한 뒤 다시 시도해 주세요.\"))",
       "return;",
@@ -211,9 +211,24 @@ describe("Studio AI generated asset fail-closed boundary", () => {
     // 호스트 처리기가 개인 키만 보고 먼저 빠져나가면 버튼이 아무 일도 하지 않는다.
     for (const name of ["onGenerateScenarioImages", "onRegenerateScenarioImage"]) {
       expect(functionSource(name)).toContain(
-        "if (!isStudioAiConfigured(aiSettings) && serverAiStatus?.images?.configured !== true) return;",
+        "if (!personalImageAi && serverAiStatus?.images?.configured !== true) return;",
       );
     }
+  });
+
+  it("lets keyless colorize and character generation reach only the free reference-edit route", () => {
+    // 개인 이미지 키가 없을 때 채색·캐릭터 생성은 서버 무료 참조 편집(klein)이 준비돼 있을 때만 열린다.
+    // 실행부도 같은 상태를 받아야 무료 경로로 가고, 그 밖의 경우는 지금처럼 개인 키 경로만 쓴다.
+    const freeReferences = "serverAiStatus?.images?.configured && serverAiStatus.images.references?.configured";
+    expect(functionSource("requestColorize")).toContain(
+      `if (!selected || selected.type !== "image" || aiColorizeBusy || (!personalImageAi && !(${freeReferences}))) return;`,
+    );
+    expect(functionSource("onGenerateAiCharacter")).toContain(
+      `if (!selected || selected.type !== "image" || aiCharacterBusy || (!personalImageAi && !(${freeReferences}))) return;`,
+    );
+    expect(functionSource("runImageAiRequest")).toContain(`freeImageReferences: ${freeReferences} ? serverAiStatus.images.references : null, personalImageConfigured: personalImageAi,`);
+    // 개인 키 판정은 텍스트 키만 있으면 거짓인 개인 이미지 경로 기준이다(통합 AI 설정에서 한 번 계산한다).
+    expect(source).toContain("personalImageAi = hasStudioPersonalImageRoute(unifiedAi.configuration);");
   });
 
   it("requires a successful document commit before dismissing a scenario preview", () => {

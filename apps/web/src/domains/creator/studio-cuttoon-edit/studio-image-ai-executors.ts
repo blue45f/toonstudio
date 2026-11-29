@@ -117,6 +117,13 @@ interface StudioImageAiExecutionContext extends StudioImageAiSurfaceAccess {
   readonly aiSettings: StudioAiSettings;
   /** 개인 이미지 키가 없을 때 배경을 그릴 서버 무료 이미지 AI의 모델. 쓸 수 없으면 null이다. */
   readonly freeImageModel?: string | null;
+  /** 개인 이미지 키가 없을 때 채색·캐릭터 생성에 쓸 서버 무료 참조 편집(FLUX.2 klein). 쓸 수 없으면 null이다. */
+  readonly freeImageReferences?: { readonly model: string; readonly maxEdge: number } | null;
+  /**
+   * 개인 키로 이미지를 그릴 경로(이미지 모델이 있는 이미지 연결)가 있는지. 호스트가 통합 AI 설정으로 판정해 넘기며,
+   * 없으면 개인 키 설정이 채워졌는지(텍스트 키만 있어도 참)로 대신한다.
+   */
+  readonly personalImageConfigured?: boolean;
   readonly t: (key: string, fallback: string) => string;
   readonly canApplyStudioMutation: (ticket: StudioEditorMutationTicket) => boolean;
   readonly beginTrackedStudioAiOperation: (
@@ -139,7 +146,8 @@ interface StudioImageAiExecutionContext extends StudioImageAiSurfaceAccess {
 }
 
 export function createStudioImageAiExecutors({
-  currentPageIdRef, requestSurface, selected, elements, canvasH, aiSettings, freeImageModel = null, t,
+  currentPageIdRef, requestSurface, selected, elements, canvasH, aiSettings, freeImageModel = null, freeImageReferences = null,
+  personalImageConfigured = isStudioAiConfigured(aiSettings), t,
   canApplyStudioMutation, beginTrackedStudioAiOperation, settleTrackedStudioAiOperation,
   addRenderedImage, patchEl, commitPages, commit, setSelectedId, setTool,
   setFailure, setMenu, ...surfaceAccess
@@ -224,7 +232,7 @@ export function createStudioImageAiExecutors({
     const requestPageId = requestSurface.pageId;
     const requestSelectedFrameId = selected?.type === "frame" ? selected.id : null;
     // 개인 이미지 키가 없으면 서버 무료 이미지 AI(1024×1024)로 그린다. 크기 선택은 정사각형으로 바뀐다.
-    const useFreeImage = !isStudioAiConfigured(aiSettings) && freeImageModel !== null;
+    const useFreeImage = !personalImageConfigured && freeImageModel !== null;
     const provider = useFreeImage
       ? studioFreeImageAiProviderContext(freeImageModel)
       : studioImageAiProviderContext(aiSettings);
@@ -280,7 +288,9 @@ export function createStudioImageAiExecutors({
       reportMissingSource();
       return;
     }
-    const provider = studioImageAiProviderContext(aiSettings);
+    // 개인 이미지 키가 없으면 서버 무료 참조 편집으로 채색한다(원래 선은 곱하기로 그대로 남긴다).
+    const freeReferences = personalImageConfigured ? null : freeImageReferences;
+    const provider = freeReferences ? studioFreeImageAiProviderContext(freeReferences.model) : studioImageAiProviderContext(aiSettings);
     const requestProvenance = captureStudioAiGeneratedAssetProvenance(provider, "edited");
     const operationId = beginTrackedStudioAiOperation("colorize", {
       kind: "image",
@@ -294,7 +304,10 @@ export function createStudioImageAiExecutors({
       references: [{ assetId: elementId }],
     });
     const result = await requestImageResult(operationId, ticket, controller.signal, () =>
-      colorizeLineArt(aiSettings, src, prompt, { signal: controller.signal }),
+      freeReferences
+        ? import("../ai/studio-ai-free-image-colorize").then((client) =>
+            client.colorizeLineArtWithFreeImage(src, prompt, { referenceMaxEdge: freeReferences.maxEdge, signal: controller.signal }))
+        : colorizeLineArt(aiSettings, src, prompt, { signal: controller.signal }),
     );
     if (!result || !canUseRequestSurface(ticket, controller.signal)) return;
     if (!result.ok) {
@@ -342,7 +355,9 @@ export function createStudioImageAiExecutors({
   ) {
     if (!canUseRequestSurface(mutationTicket, controller.signal)) return;
     const requestPageId = requestSurface.pageId;
-    const provider = studioImageAiProviderContext(aiSettings);
+    // 개인 이미지 키가 없으면 서버 무료 참조 생성으로 같은 캐릭터를 그린다(결과는 정사각형).
+    const freeReferences = personalImageConfigured ? null : freeImageReferences;
+    const provider = freeReferences ? studioFreeImageAiProviderContext(freeReferences.model) : studioImageAiProviderContext(aiSettings);
     const requestProvenance = captureStudioAiGeneratedAssetProvenance(provider, "generated");
     const operationId = beginTrackedStudioAiOperation("character-image", {
       kind: "image",
@@ -356,8 +371,14 @@ export function createStudioImageAiExecutors({
       references: [{ assetId: reference.elementId }],
     });
     const result = await requestImageResult(operationId, mutationTicket, controller.signal, () =>
-      generateConsistentCharacterImage(aiSettings, reference.src, prompt, { signal: controller.signal }),
+      freeReferences
+        ? import("../ai/studio-ai-free-image").then((client) =>
+            client.generateFreeServerCharacterImage(reference.src, prompt, { maxEdge: freeReferences.maxEdge, signal: controller.signal }))
+        : generateConsistentCharacterImage(aiSettings, reference.src, prompt, { signal: controller.signal }),
     );
+    // 무료 결과는 정사각형이라 기준 이미지의 긴 변 크기 정사각형으로 놓는다(늘어나지 않게).
+    const placedSide = freeReferences ? Math.max(reference.width, reference.height) : null;
+    const [placedWidth, placedHeight] = placedSide ? [placedSide, placedSide] : [reference.width, reference.height];
     if (!result || !canUseRequestSurface(mutationTicket, controller.signal)) return;
     if (!result.ok) {
       setFailure(result.error);
@@ -371,7 +392,7 @@ export function createStudioImageAiExecutors({
             if (!targetPage) return false;
             const element = createCanvasImageElement({
               id: uid(), src: result.data.dataUrl, canvasWidth: CANVAS_W, canvasHeight: targetPage.canvasH,
-              sourceWidth: reference.width, sourceHeight: reference.height,
+              sourceWidth: placedWidth, sourceHeight: placedHeight,
             });
             return commitPages(
               latestPages.map((page) =>
@@ -381,7 +402,7 @@ export function createStudioImageAiExecutors({
               ),
             );
           })()
-        : addRenderedImage(result.data.dataUrl, reference.width, reference.height, requestProvenance);
+        : addRenderedImage(result.data.dataUrl, placedWidth, placedHeight, requestProvenance);
     if (!addedOk) {
       setFailure(t("studio.hostStatus.characterAddFailed", "캐릭터 이미지는 생성됐지만 현재 원고에 추가하지 못했어요. 편집 잠금과 동기화 상태를 확인한 뒤 다시 시도해 주세요."));
       return;

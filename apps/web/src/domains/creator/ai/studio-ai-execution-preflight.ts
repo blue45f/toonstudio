@@ -24,6 +24,8 @@ export interface StudioAiExecutionPreflightInput {
   imageConfigured: boolean;
   /** 개인 이미지 키 없이 서버 무료 이미지 AI로 그릴 수 있는지. 무료 경로를 받는 도구에만 쓴다. */
   freeImageConfigured?: boolean;
+  /** 서버 무료 이미지 AI가 참조 이미지까지 받는지(FLUX.2 klein). 참조가 필요한 도구(캐릭터)의 무료 경로에 쓴다. */
+  freeReferenceImageConfigured?: boolean;
   textConfigured: boolean;
   connectionLabel: string;
   connectionOk: boolean;
@@ -49,10 +51,17 @@ export interface StudioAiExecutionPreflight {
 
 type RequiredConnection = "image" | "text";
 
+/** 개인 이미지 키가 없을 때 대신 쓸 수 있는 서버 무료 이미지 경로와 그 경로의 실제 처리·전송 설명. */
+interface StudioAiExecutionFreeImageRoute {
+  /** "text": 프롬프트만 받는 1024×1024 생성. "references": 참조 이미지까지 받는 생성(FLUX.2 klein). */
+  requires: "text" | "references";
+  processingRoute: string;
+  externalTransferLabel: string;
+}
+
 interface StudioAiExecutionToolSpec {
   requiredConnection: RequiredConnection;
-  /** 개인 이미지 키가 없을 때 서버 무료 이미지 AI(텍스트만 받는 1024×1024)로 대신 실행할 수 있는지. */
-  freeImageEligible?: true;
+  freeImageRoute?: StudioAiExecutionFreeImageRoute;
   processingRoute: string;
   externalTransferLabel: string;
   estimatedTimeCategory: StudioAiExecutionTimeCategory;
@@ -65,7 +74,11 @@ interface StudioAiExecutionToolSpec {
 const TOOL_SPECS: Readonly<Record<StudioAiAssistToolId, StudioAiExecutionToolSpec>> = {
   background: {
     requiredConnection: "image",
-    freeImageEligible: true,
+    freeImageRoute: {
+      requires: "text",
+      processingRoute: "프롬프트 → ToonStudio 서버 → 무료 이미지 AI(Cloudflare Workers AI) → 새 배경 이미지 요소(1024×1024)",
+      externalTransferLabel: "실행 시 배경 프롬프트를 ToonStudio 서버를 거쳐 Cloudflare Workers AI에 전송 · 한국어 프롬프트는 먼저 텍스트 AI로 영어 번역",
+    },
     processingRoute: "프롬프트 → 연결된 외부 이미지 모델 → 새 배경 이미지 요소",
     externalTransferLabel: "실행 시 배경 프롬프트를 연결된 이미지 제공자에 전송",
     estimatedTimeCategory: "보통",
@@ -76,6 +89,11 @@ const TOOL_SPECS: Readonly<Record<StudioAiAssistToolId, StudioAiExecutionToolSpe
   },
   character: {
     requiredConnection: "image",
+    freeImageRoute: {
+      requires: "references",
+      processingRoute: "상황 설명·기준 캐릭터 이미지 → ToonStudio 서버 → 무료 이미지 AI(Cloudflare Workers AI) → 새 캐릭터 이미지 요소(1024×1024)",
+      externalTransferLabel: "실행 시 상황 설명과 기준 캐릭터 이미지를 ToonStudio 서버를 거쳐 Cloudflare Workers AI에 전송 · 한국어 설명은 먼저 텍스트 AI로 영어 번역",
+    },
     processingRoute: "프롬프트·선택 참고 이미지 → 연결된 외부 이미지 모델 → 새 캐릭터 이미지 요소",
     externalTransferLabel: "실행 시 프롬프트와 선택한 참고 이미지를 이미지 제공자에 전송",
     estimatedTimeCategory: "보통",
@@ -167,11 +185,12 @@ export function planStudioAiExecutionPreflight(
     STUDIO_AI_ASSIST_TOOLS.find((tool) => tool.id === input.activeTool)?.label ??
     input.activeTool;
   const connectionLabel = normalizeConnectionLabel(input.connectionLabel);
-  const usesFreeImage =
-    spec.requiredConnection === "image"
-    && !input.imageConfigured
-    && spec.freeImageEligible === true
-    && input.freeImageConfigured === true;
+  const freeRoute = spec.requiredConnection === "image" && !input.imageConfigured ? spec.freeImageRoute : undefined;
+  const usesFreeImage = freeRoute !== undefined && (
+    freeRoute.requires === "references"
+      ? input.freeImageConfigured === true && input.freeReferenceImageConfigured === true
+      : input.freeImageConfigured === true
+  );
   const requiredConfigured =
     spec.requiredConnection === "image"
       ? input.imageConfigured || usesFreeImage
@@ -192,9 +211,9 @@ export function planStudioAiExecutionPreflight(
     toolLabel,
     available: unavailableReason === null,
     unavailableReason,
-    processingRoute: spec.processingRoute,
+    processingRoute: usesFreeImage && freeRoute ? freeRoute.processingRoute : spec.processingRoute,
     externalTransfer: true,
-    externalTransferLabel: spec.externalTransferLabel,
+    externalTransferLabel: usesFreeImage && freeRoute ? freeRoute.externalTransferLabel : spec.externalTransferLabel,
     costCategory: usesFreeImage ? "공용 무료 쿼터" : costCategoryFor(spec.requiredConnection, connectionLabel),
     estimatedTimeCategory: spec.estimatedTimeCategory,
     estimatedTimeLabel: spec.estimatedTimeLabel,

@@ -4,7 +4,7 @@ import { resetFreeAiRuntimeBudget } from "@/shared/ai/free-ai-runtime-budget";
 import { setUserAiConfiguration } from "@/shared/ai/user-ai-store";
 import { EMPTY_AI_CONFIGURATION } from "@/shared/ai/user-ai-types";
 
-import { generateFreeServerBackgroundImage, generateFreeServerReferenceImage } from "./studio-ai-free-image";
+import { generateFreeServerBackgroundImage, generateFreeServerCharacterImage, generateFreeServerReferenceImage } from "./studio-ai-free-image";
 import * as freeImageReference from "./studio-ai-free-image-reference";
 import { generateStudioServerFreeImage, getStudioServerAiStatus } from "../studio-server-ai-client";
 
@@ -67,6 +67,7 @@ describe("서버 무료 이미지 AI 클라이언트", () => {
         height: 1024,
         userDailyLimit: 10,
         requiresAuth: true,
+        dataUsage: "unconfirmed",
         dataTermsLabel: "약관 확인 필요",
         references: { configured: true, model: "@cf/black-forest-labs/flux-2-klein-4b", maxReferences: 9, maxEdge: 512 },
       },
@@ -78,10 +79,18 @@ describe("서버 무료 이미지 AI 클라이언트", () => {
         width: 1024,
         height: 1024,
         userDailyLimit: 10,
+        dataUsage: "unconfirmed",
         dataTermsLabel: "약관 확인 필요",
         references: { configured: true, model: "@cf/black-forest-labs/flux-2-klein-4b", maxReferences: 4, maxEdge: 512 },
       },
     });
+
+    // 모르는 학습 정책 분류는 버린다(화면에 엉뚱한 약관을 옮겨 적지 않는다).
+    vi.stubGlobal("fetch", vi.fn(async () => json({
+      configured: true,
+      images: { configured: true, width: 1024, height: 1024, userDailyLimit: 10, dataUsage: "sometimes" },
+    })));
+    expect((await getStudioServerAiStatus()).images).not.toHaveProperty("dataUsage");
 
     vi.stubGlobal("fetch", vi.fn(async () => json({ configured: true })));
     expect((await getStudioServerAiStatus()).images).toBeUndefined();
@@ -220,6 +229,35 @@ describe("서버 무료 이미지 AI 클라이언트", () => {
     expect(result).toMatchObject({ ok: true, data: { referenceCount: 0 } });
     expect(captured).toHaveLength(1);
     expect(captured[0]?.body).toEqual({ promptVersion: 1, prompt: "a hero in the rain" });
+  });
+
+  it("캐릭터 일관성 생성은 기준 이미지를 캐릭터 참조 하나로 보내 같은 캐릭터를 새 상황에 그린다", async () => {
+    vi.spyOn(freeImageReference, "prepareStudioFreeImageReference").mockResolvedValue({ contentType: "image/jpeg", base64: "Y2hhcg==" });
+    const { fetchMock, captured } = capturingFetch((path) => path === "/api/studio-ai/chat"
+      ? json({ content: "Standing on a rainy rooftop at night.", provider: "gemini", model: "gemini-3.8-flash" })
+      : json({ ...IMAGE_RESPONSE, model: "@cf/black-forest-labs/flux-2-klein-4b" }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await generateFreeServerCharacterImage("data:image/png;base64,Y2hhcg==", "밤의 빗속 옥상에 서 있다", { maxEdge: 512 });
+
+    expect(result).toMatchObject({ ok: true, data: { width: 1024, height: 1024, model: "@cf/black-forest-labs/flux-2-klein-4b" } });
+    const imageRequest = captured.find((request) => request.path === "/api/studio-ai/images");
+    expect(imageRequest?.body?.references).toEqual([{ contentType: "image/jpeg", base64: "Y2hhcg==" }]);
+    const prompt = String(imageRequest?.body?.prompt);
+    expect(prompt.startsWith("Reference images:\nimage 0: character reference")).toBe(true);
+    expect(prompt.endsWith("Draw this same character in a new scene: Standing on a rainy rooftop at night.")).toBe(true);
+  });
+
+  it("기준 이미지를 읽지 못하면 엉뚱한 캐릭터를 그리지 않고 요청하지 않는다", async () => {
+    vi.spyOn(freeImageReference, "prepareStudioFreeImageReference").mockResolvedValue(null);
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(generateFreeServerCharacterImage("https://example.invalid/char.png", "옥상", { maxEdge: 512 }))
+      .resolves.toMatchObject({ ok: false, code: "invalid_input", error: "기준 이미지를 읽지 못했습니다." });
+    await expect(generateFreeServerCharacterImage("data:image/png;base64,Y2hhcg==", "   ", { maxEdge: 512 }))
+      .resolves.toMatchObject({ ok: false, code: "invalid_input" });
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("빈 설명은 요청하지 않는다", async () => {

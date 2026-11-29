@@ -11,6 +11,13 @@ import type { PageState } from "../studio-page-state";
 import { applyStudioImageAiCandidate, createStudioImageAiExecutors, type StudioColorizeTarget } from "./studio-image-ai-executors";
 import { cancelStudioAiRequest, runStudioExecuteSuggestColorPalette } from "./studio-host-wave2-ai-assist-helpers";
 
+const freeImage = vi.hoisted(() => ({ colorize: vi.fn(), character: vi.fn() }));
+vi.mock("../ai/studio-ai-free-image-colorize", () => ({ colorizeLineArtWithFreeImage: freeImage.colorize }));
+vi.mock("../ai/studio-ai-free-image", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../ai/studio-ai-free-image")>(),
+  generateFreeServerCharacterImage: freeImage.character,
+}));
+
 vi.mock("../ai/studio-ai-client-lazy", async (importOriginal) => ({
   ...await importOriginal<typeof import("../ai/studio-ai-client-lazy")>(),
   colorizeLineArt: vi.fn(),
@@ -504,5 +511,97 @@ describe("취소한 AI 요청의 늦은 응답", () => {
     expect(setSuggestion).toHaveBeenCalledExactlyOnceWith(winter);
     expect(setBusy).toHaveBeenCalledExactlyOnceWith(false);
     expect(abortRef.current).toBeNull();
+  });
+});
+
+describe("개인 키 없이 무료 참조 편집으로 채색·캐릭터 생성", () => {
+  const freeImageReferences = { model: "@cf/black-forest-labs/flux-2-klein-4b", maxEdge: 512 } as const;
+  const lineArt = {
+    id: "line-art", type: "image", x: 10, y: 20, width: 200, height: 100, rotation: 0, src: "data:image/png;base64,bGluZQ==",
+  } satisfies El;
+
+  it("개인 키가 없고 무료 참조 편집이 준비돼 있으면 무료 경로로 채색하고 출처를 Cloudflare 편집으로 남긴다", async () => {
+    vi.mocked(colorizeLineArt).mockClear();
+    freeImage.colorize.mockReset();
+    freeImage.colorize.mockResolvedValueOnce({ ok: true, data: { dataUrl: generatedImage } });
+    const { context } = createRequestContext([page("cut-a", [lineArt])], lineArt);
+    const controller = new AbortController();
+    const target: StudioColorizeTarget = { surface: { kind: "page", pageId: "cut-a" }, elementId: lineArt.id, src: lineArt.src, ticket };
+
+    await createStudioImageAiExecutors({ ...context, freeImageReferences }).executeAiColorize(target, "은발, 남색 교복", controller);
+
+    expect(freeImage.colorize).toHaveBeenCalledExactlyOnceWith(lineArt.src, "은발, 남색 교복", { referenceMaxEdge: 512, signal: controller.signal });
+    expect(colorizeLineArt).not.toHaveBeenCalled();
+    expect(context.patchImageElOnPage).toHaveBeenCalledExactlyOnceWith("cut-a", lineArt.id, {
+      src: generatedImage,
+      aiProvenance: expect.objectContaining({ action: "edited", provider: "cloudflare", transport: "server" }),
+    });
+    expect(context.setFailure).not.toHaveBeenCalled();
+  });
+
+  it("무료 캐릭터 결과는 정사각형이라 기준 이미지의 긴 변 크기 정사각형으로 놓는다", async () => {
+    vi.mocked(generateConsistentCharacterImage).mockClear();
+    freeImage.character.mockReset();
+    freeImage.character.mockResolvedValueOnce({ ok: true, data: { dataUrl: generatedImage, width: 1024, height: 1024, model: freeImageReferences.model } });
+    const { context } = createRequestContext([page("cut-a", [lineArt])], lineArt);
+    const controller = new AbortController();
+    const reference = { elementId: lineArt.id, src: lineArt.src, width: 200, height: 100 };
+
+    await createStudioImageAiExecutors({ ...context, freeImageReferences }).executeAiCharacterConsistency(reference, "비 오는 옥상", ticket, controller);
+
+    expect(freeImage.character).toHaveBeenCalledExactlyOnceWith(lineArt.src, "비 오는 옥상", { maxEdge: 512, signal: controller.signal });
+    expect(generateConsistentCharacterImage).not.toHaveBeenCalled();
+    expect(context.addRenderedImage).toHaveBeenCalledExactlyOnceWith(
+      generatedImage, 200, 200, expect.objectContaining({ action: "generated", provider: "cloudflare", transport: "server" }),
+    );
+  });
+
+  it("개인 이미지 키가 있으면 무료 참조 편집이 준비돼 있어도 개인 키로 채색한다", async () => {
+    freeImage.colorize.mockReset();
+    vi.mocked(colorizeLineArt).mockReset();
+    vi.mocked(colorizeLineArt).mockResolvedValueOnce({ ok: true, data: { dataUrl: generatedImage } });
+    const { context } = createRequestContext([page("cut-a", [lineArt])], lineArt);
+    const controller = new AbortController();
+    const target: StudioColorizeTarget = { surface: { kind: "page", pageId: "cut-a" }, elementId: lineArt.id, src: lineArt.src, ticket };
+
+    await createStudioImageAiExecutors({ ...context, freeImageReferences, personalImageConfigured: true })
+      .executeAiColorize(target, "은발", controller);
+
+    expect(colorizeLineArt).toHaveBeenCalledExactlyOnceWith(context.aiSettings, lineArt.src, "은발", { signal: controller.signal });
+    expect(freeImage.colorize).not.toHaveBeenCalled();
+    expect(context.patchImageElOnPage).toHaveBeenCalledExactlyOnceWith("cut-a", lineArt.id, {
+      src: generatedImage,
+      aiProvenance: expect.not.objectContaining({ provider: "cloudflare" }),
+    });
+  });
+
+  it("개인 이미지 키가 있으면 캐릭터도 개인 키로 그리고 기준 이미지 크기 그대로 놓는다", async () => {
+    freeImage.character.mockReset();
+    vi.mocked(generateConsistentCharacterImage).mockReset();
+    vi.mocked(generateConsistentCharacterImage).mockResolvedValueOnce({ ok: true, data: { dataUrl: generatedImage } });
+    const { context } = createRequestContext([page("cut-a", [lineArt])], lineArt);
+    const controller = new AbortController();
+    const reference = { elementId: lineArt.id, src: lineArt.src, width: 200, height: 100 };
+
+    await createStudioImageAiExecutors({ ...context, freeImageReferences, personalImageConfigured: true })
+      .executeAiCharacterConsistency(reference, "비 오는 옥상", ticket, controller);
+
+    expect(generateConsistentCharacterImage).toHaveBeenCalledTimes(1);
+    expect(freeImage.character).not.toHaveBeenCalled();
+    expect(context.addRenderedImage).toHaveBeenCalledExactlyOnceWith(
+      generatedImage, 200, 100, expect.not.objectContaining({ provider: "cloudflare" }),
+    );
+  });
+
+  it("무료 참조 편집이 준비되지 않았으면 무료 경로를 부르지 않는다", async () => {
+    freeImage.colorize.mockReset();
+    vi.mocked(colorizeLineArt).mockResolvedValueOnce({ ok: false, code: "not_configured", error: "설정에서 API 키를 등록하세요." });
+    const { context } = createRequestContext([page("cut-a", [lineArt])], lineArt);
+    const target: StudioColorizeTarget = { surface: { kind: "page", pageId: "cut-a" }, elementId: lineArt.id, src: lineArt.src, ticket };
+
+    await createStudioImageAiExecutors({ ...context, freeImageReferences: null }).executeAiColorize(target, "은발", new AbortController());
+
+    expect(freeImage.colorize).not.toHaveBeenCalled();
+    expect(context.setFailure).toHaveBeenCalledWith("설정에서 API 키를 등록하세요.");
   });
 });

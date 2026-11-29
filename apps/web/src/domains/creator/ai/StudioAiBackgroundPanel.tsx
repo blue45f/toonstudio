@@ -49,7 +49,7 @@ export function StudioAiBackgroundPanel({
     ? aiStatusText(
         "studio.aiStatus.freeImageNotice",
         { count: freeImage.userDailyLimit },
-        "개인 키 없이 무료 이미지 AI로 그려요. 로그인이 필요하고, 1024×1024 정사각형으로 하루 {count}장까지 만들 수 있어요.",
+        "개인 키 없이 무료 이미지 AI로 그려요. 로그인이 필요하고, 1024×1024 정사각형으로 하루 {count}장까지 만들 수 있어요. 한국어 프롬프트는 먼저 텍스트 AI(등록한 내 텍스트 키, 없으면 ToonStudio AI)로 영어로 옮겨요.",
       )
     : null;
 

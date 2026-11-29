@@ -93,6 +93,40 @@ function freeImageReferenceLegend(references: readonly StudioAiResolvedImageRefe
 }
 
 /**
+ * (1-d) 개인 이미지 키가 없을 때의 캐릭터 일관성 생성 — 기준 캐릭터 이미지를 캐릭터 참조로 보내 같은 캐릭터를
+ * 새 상황으로 그린다(1024×1024). 기준 이미지를 읽지 못하면 참조 없는 그림으로 바꿔 그리지 않고 알린다
+ * (엉뚱한 캐릭터가 나오지 않게).
+ */
+export async function generateFreeServerCharacterImage(
+  referenceSrc: string,
+  situationPrompt: string,
+  opts: { signal?: AbortSignal; maxEdge: number },
+): Promise<StudioAiResult<{ dataUrl: string; width: number; height: number; model: string }>> {
+  const trimmed = situationPrompt.trim();
+  if (!trimmed) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.characterSituationRequired", "새로 그리고 싶은 상황을 입력하세요.") };
+  if (!referenceSrc) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.characterReferenceRequired", "기준 캐릭터 이미지를 선택하세요.") };
+  const reference = await prepareStudioFreeImageReference(referenceSrc, opts.maxEdge);
+  if (opts.signal?.aborted) {
+    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소되었습니다.") };
+  }
+  if (!reference) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.referenceImageReadFailed", "기준 이미지를 읽지 못했습니다.") };
+  const englishPrompt = await freeImageEnglishPrompt(trimmed, opts.signal);
+  if (opts.signal?.aborted) {
+    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소되었습니다.") };
+  }
+  const legend = `Reference images:\nimage 0: ${FREE_IMAGE_REFERENCE_ROLE_TEXT.character}.`;
+  const result = await generateStudioServerFreeImage(
+    { prompt: `${legend}\n\nDraw this same character in a new scene: ${englishPrompt}`, references: [reference] },
+    opts.signal,
+  );
+  if (!result.ok) return result;
+  return {
+    ok: true,
+    data: { dataUrl: result.data.dataUrl, width: result.data.width, height: result.data.height, model: result.data.model },
+  };
+}
+
+/**
  * (1-c) 개인 이미지 키가 없을 때의 캐릭터 참조 생성 — 참조(캐릭터 시트·앞 장면 등)를 상한 크기로 줄여 서버 무료
  * 이미지 AI(FLUX.2 klein)로 보낸다. 참조를 하나도 준비하지 못하면 참조 없는 무료 생성으로 그린다.
  * 프롬프트는 참조 범례(image N의 역할)를 앞에 두어, 길이 상한에서 잘려도 장면 꼬리만 잘리게 한다.

@@ -73,7 +73,7 @@ import {
   DEFAULT_STUDIO_AI_IMAGE_SIZE,
   generateBackgroundImage,
   generateScenarioScenes,
-  isStudioAiConfigured,
+  hasStudioPersonalImageRoute,
   isStudioTextAiConfigured,
   saveStudioAiSettings,
   studioTextAiTransportForOperation,
@@ -11942,7 +11942,7 @@ const puppetWarpArmed =
   // 마운트되므로, prop 갱신만이 유일하게 신뢰할 수 있는 전파 경로다). BYOK 비밀은 탭 세션에만
   // 유지하고, 과거 localStorage 값은 한 번 읽은 뒤 즉시 제거한다.
   const unifiedAi = useUserAi();
-  const aiSettings: StudioAiSettings = userAiLegacySettings(unifiedAi.configuration);
+  const aiSettings: StudioAiSettings = userAiLegacySettings(unifiedAi.configuration), personalImageAi = hasStudioPersonalImageRoute(unifiedAi.configuration);
   const [serverAiStatus, setServerAiStatus] = useState<StudioServerAiStatus | null>(null);
   const [serverAiProvider, setServerAiProviderState] =
     useState<StudioServerAiProviderPreference>("auto");
@@ -12236,7 +12236,7 @@ const puppetWarpArmed =
   async function executeGenerateAsset(prompt: string) {
     if (collaborationAccessRef.current.locked) return;
     // 개인 이미지 키가 있으면 그 키만 쓰고, 없으면 하루 장수가 정해진 서버 무료 이미지 AI만 쓴다(운영자 유료 경로 없음).
-    const useFreeImage = !isStudioAiConfigured(aiSettings);
+    const useFreeImage = !personalImageAi;
     if (useFreeImage && serverAiStatus?.images?.configured !== true) {
       setError(t("studio.hostStatus.apiKeyRequired", "설정에서 사용자 API 키를 등록한 뒤 다시 시도해 주세요."));
       return;
@@ -14935,7 +14935,7 @@ const puppetWarpArmed =
       await execute(engine.createStudioImageAiExecutors({
         ...imageAiSurfaceAccess, requestSurface: imageAiSurface,
         currentPageIdRef, selected, elements, canvasH, aiSettings, t,
-        freeImageModel: serverAiStatus?.images?.configured ? serverAiStatus.images.model : null,
+        freeImageModel: serverAiStatus?.images?.configured ? serverAiStatus.images.model : null, freeImageReferences: serverAiStatus?.images?.configured && serverAiStatus.images.references?.configured ? serverAiStatus.images.references : null, personalImageConfigured: personalImageAi,
         canApplyStudioMutation: (request) => abortRef.current === controller && canApplyStudioMutation(request),
         beginTrackedStudioAiOperation, settleTrackedStudioAiOperation,
         addRenderedImage, patchEl, commitPages, commit, setSelectedId, setTool,
@@ -14956,7 +14956,7 @@ const puppetWarpArmed =
   // AI 이미지 생성 도구는 고지 승인을 거친 뒤 실행한다.
   function onGenerateAiBackground() {
     const prompt = aiBgPrompt.trim();
-    if (!prompt || aiBgBusy || (!isStudioAiConfigured(aiSettings) && serverAiStatus?.images?.configured !== true)) return;
+    if (!prompt || aiBgBusy || (!personalImageAi && serverAiStatus?.images?.configured !== true)) return;
     setAiRecentPrompts(pushStudioAiRecentPrompt(globalThis.sessionStorage, "background", prompt));
     const ticket = captureStudioMutationTicket();
     runWithAiNotice(() => void runImageAiRequest("background", ticket, (engine, ticket, controller) =>
@@ -14973,7 +14973,7 @@ const puppetWarpArmed =
   }
 
   function requestColorize(collectCandidate: boolean) {
-    if (!selected || selected.type !== "image" || aiColorizeBusy || !isStudioAiConfigured(aiSettings)) return;
+    if (!selected || selected.type !== "image" || aiColorizeBusy || (!personalImageAi && !(serverAiStatus?.images?.configured && serverAiStatus.images.references?.configured))) return;
     const basePrompt = aiColorizePrompt.trim();
     if (!basePrompt) return;
     const prompt = composeColorizeContextPrompt({ basePrompt, note: aiContextNote });
@@ -15053,7 +15053,7 @@ const puppetWarpArmed =
 
   function onCancelAiCharacter() { cancelStudioAiRequest(aiCharacterAbortRef, setAiCharacterBusy); }
   function onGenerateAiCharacter() {
-    if (!selected || selected.type !== "image" || aiCharacterBusy || !isStudioAiConfigured(aiSettings)) return;
+    if (!selected || selected.type !== "image" || aiCharacterBusy || (!personalImageAi && !(serverAiStatus?.images?.configured && serverAiStatus.images.references?.configured))) return;
     const prompt = aiCharacterPrompt.trim();
     if (!prompt) return;
     const reference = {
@@ -15146,7 +15146,7 @@ const puppetWarpArmed =
     scenarioResult,
     scenarioBusy,
     scenarioRegeneratingIndex,
-    aiSettings,
+    aiSettings, personalImageConfigured: personalImageAi,
     freeImageModel: serverAiStatus?.images?.configured ? serverAiStatus.images.model : null,
     freeImageReferences: serverAiStatus?.images?.configured && serverAiStatus.images.references?.configured
       ? serverAiStatus.images.references
@@ -15178,11 +15178,11 @@ const puppetWarpArmed =
     void executeGenerateScenario();
   }
   function onGenerateScenarioImages(...args: Parameters<typeof executeGenerateScenarioImages>) {
-    if (!isStudioAiConfigured(aiSettings) && serverAiStatus?.images?.configured !== true) return;
+    if (!personalImageAi && serverAiStatus?.images?.configured !== true) return;
     runWithAiNotice(() => void executeGenerateScenarioImages(...args));
   }
   function onRegenerateScenarioImage(index: number) {
-    if (!isStudioAiConfigured(aiSettings) && serverAiStatus?.images?.configured !== true) return;
+    if (!personalImageAi && serverAiStatus?.images?.configured !== true) return;
     runWithAiNotice(() => void executeRegenerateScenarioImage(index));
   }
   // 진행 중인 네트워크 요청을 즉시 중단하고, 이미 생성된 장면까지는 preview에 그대로 남긴다.
