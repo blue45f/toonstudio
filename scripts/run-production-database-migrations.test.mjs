@@ -52,12 +52,12 @@ import {
 
 test("manifest lists every numbered SQL migration exactly once in order", () => {
   const manifest = loadMigrationManifest();
-  expect(manifest).toHaveLength(134);
+  expect(manifest).toHaveLength(135);
   expect(manifest[0].id).toBe("0001_studio_ai_usage_ledger");
   expect(manifest[130].id).toBe("0131_studio_space_poll");
   expect(manifest[132].id).toBe("0133_production_division_os");
-  expect(manifest.at(-1).id).toBe("0134_admin_final_submission");
-  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(134);
+  expect(manifest.at(-1).id).toBe("0135_studio_ai_image_generation_ledger");
+  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(135);
 });
 
 test("음성 검수 함수 복구는 기배포 0093 원문과 체크섬을 보존한다", () => {
@@ -330,6 +330,26 @@ test("Studio AI ledger reservation migration only adds a nullable non-negative c
   expect(sql).toMatch(/^--[\s\S]*BEGIN;[\s\S]*COMMIT;\s*$/u);
   expect(sql).not.toMatch(/\bDROP\b/iu);
   expect(sql).not.toMatch(/NOT NULL|SET DEFAULT|\bDEFAULT\b/iu);
+});
+
+test("Studio AI image generation migration only widens the task check and adds a budget index", () => {
+  const migration = loadMigrationManifest().find(
+    ({ id }) => id === "0135_studio_ai_image_generation_ledger",
+  );
+  expect(migration?.id).toBe("0135_studio_ai_image_generation_ledger");
+  const sql = migration?.contents ?? "";
+
+  for (const requiredFragment of [
+    "'assistant', 'composition', 'scenario', 'translation', 'dialogue', 'palette', 'image'",
+    'DROP CONSTRAINT IF EXISTS "studio_ai_usage_task_check"',
+    'VALIDATE CONSTRAINT "studio_ai_usage_task_check"',
+    'CREATE INDEX IF NOT EXISTS "idx_studio_ai_usage_task_started"',
+  ]) {
+    expect(sql).toContain(requiredFragment);
+  }
+  expect(sql).toMatch(/^--[\s\S]*BEGIN;[\s\S]*COMMIT;\s*$/u);
+  expect(sql).not.toMatch(/DROP\s+(?:TABLE|SCHEMA|INDEX|COLUMN)/iu);
+  expect(sql).not.toMatch(/ADD COLUMN|SET DEFAULT|NOT NULL/iu);
 });
 
 test("creator community publishing migration separates immutable releases from discovery state", () => {

@@ -23,6 +23,9 @@ import { MembershipWalletModule } from "../membership-wallet/membership-wallet.m
 import { MembershipWalletService } from "../membership-wallet/membership-wallet.service";
 import { STUDIO_3D_CREDIT_WALLET } from "./studio-3d-credit-charge";
 import { STUDIO_AI_CREDIT_WALLET } from "./studio-ai-credit-charge";
+import { STUDIO_AI_IMAGE_BUDGET_STORE } from "./studio-ai-image-budget";
+import { PostgresStudioAiImageBudgetStore } from "./studio-ai-image-budget.repository";
+import { StudioAiImageService } from "./studio-ai-image.service";
 import { StudioAiController } from "./studio-ai.controller";
 import { StudioAiService } from "./studio-ai.service";
 import { StudioFreeAiZeroBillRouter } from "./studio-free-ai-zero-bill-router";
@@ -59,6 +62,7 @@ import { StudioOpenAiCreativeAssistService } from "./studio-openai-creative-assi
     studioAiIdempotencySchemaPreflightProvider,
     studioAiComicDirectorSchemaPreflightProvider,
     StudioAiService,
+    StudioAiImageService,
     StudioAiComicDirectorService,
     Studio3dGenerationService,
     StudioMediaInferenceService,
@@ -76,6 +80,10 @@ import { StudioOpenAiCreativeAssistService } from "./studio-openai-creative-assi
     {
       provide: STUDIO_AI_PREMIUM_BUDGET_STORE,
       useFactory: () => new PostgresStudioAiPremiumBudgetStore(),
+    },
+    {
+      provide: STUDIO_AI_IMAGE_BUDGET_STORE,
+      useFactory: () => new PostgresStudioAiImageBudgetStore(),
     },
   ],
 })

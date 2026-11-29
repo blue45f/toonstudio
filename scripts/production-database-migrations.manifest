@@ -132,3 +132,4 @@ apps/api/src/platform/database/migrations/0131_studio_space_poll.sql
 apps/api/src/platform/database/migrations/0132_admin_production_changes.sql
 apps/api/src/platform/database/migrations/0133_production_division_os.sql
 apps/api/src/platform/database/migrations/0134_admin_final_submission.sql
+apps/api/src/platform/database/migrations/0135_studio_ai_image_generation_ledger.sql

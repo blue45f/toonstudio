@@ -354,15 +354,15 @@ async function safeProviderErrorPayload(response: Response): Promise<unknown> {
 
 type RequestAbortSource = "client" | "timeout";
 
-function clientClosedRequestException(): HttpException {
+export function clientClosedRequestException(): HttpException {
   return new HttpException("AI 요청 연결이 종료됐어요.", CLIENT_CLOSED_REQUEST_STATUS);
 }
 
-function timeoutException(): GatewayTimeoutException {
+export function timeoutException(): GatewayTimeoutException {
   return new GatewayTimeoutException("AI 응답 시간이 초과됐어요. 잠시 후 다시 시도해 주세요.");
 }
 
-function usageLedgerUnavailableException(): ServiceUnavailableException {
+export function usageLedgerUnavailableException(): ServiceUnavailableException {
   return new ServiceUnavailableException("서버 AI 사용량 확인을 완료하지 못했어요. 잠시 후 다시 시도해 주세요.");
 }
 
@@ -377,33 +377,33 @@ function dailyQuotaExceededException(): HttpException {
   );
 }
 
-function admissionUnavailableException(): ServiceUnavailableException {
+export function admissionUnavailableException(): ServiceUnavailableException {
   return new ServiceUnavailableException(
     "서버 AI 요청 보호 상태를 확인하지 못했어요. 잠시 후 다시 시도해 주세요."
   );
 }
 
-function admissionRateLimitException(): HttpException {
+export function admissionRateLimitException(): HttpException {
   return new HttpException(
     "AI 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.",
     HttpStatus.TOO_MANY_REQUESTS
   );
 }
 
-function admissionBusyException(): HttpException {
+export function admissionBusyException(): HttpException {
   return new HttpException(
     "이미 처리 중인 서버 AI 요청이 있어요. 완료된 뒤 다시 시도해 주세요.",
     HttpStatus.TOO_MANY_REQUESTS
   );
 }
 
-function invalidIdempotencyKeyException(): BadRequestException {
+export function invalidIdempotencyKeyException(): BadRequestException {
   return new BadRequestException(
     "AI 작업 식별자가 없거나 올바르지 않아요. 페이지를 새로고침한 뒤 다시 시도해 주세요."
   );
 }
 
-function idempotencyConflictException(reason: StudioAiIdempotencyConflictReason): HttpException {
+export function idempotencyConflictException(reason: StudioAiIdempotencyConflictReason): HttpException {
   if (reason === "request_admitted" || reason === "request_sent") {
     return new HttpException(
       "같은 AI 작업이 이미 처리 중이에요. 완료 상태를 확인한 뒤 다시 시도해 주세요.",
