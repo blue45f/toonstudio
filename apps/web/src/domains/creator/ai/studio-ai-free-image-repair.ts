@@ -188,7 +188,7 @@ export function studioFreeRepairFeatherPx(crop: StudioFreeRepairCrop): number {
  * 칠한 픽셀마다 가장 가까운 칠하지 않은 픽셀까지의 거리(두 번 훑는 체임퍼 근사, 대각선 √2). 그림 바깥은
  * 칠한 것으로 본다(바깥과 섞을 원본이 없으므로 그림 테두리에서 흐려지지 않는다).
  */
-function distanceToUnpainted(painted: Uint8Array, width: number, height: number): Float32Array {
+export function studioFreeRepairDistanceToUnpainted(painted: Uint8Array, width: number, height: number): Float32Array {
   const far = width + height;
   const distance = new Float32Array(width * height);
   for (let index = 0; index < distance.length; index += 1) distance[index] = painted[index] ? far : 0;
@@ -239,7 +239,7 @@ export function featherStudioFreeRepairMask(mask: StudioFreeRepairRaster, feathe
   }
   const ramp = Math.max(0, featherPx);
   if (ramp <= 1) return weights;
-  const distance = distanceToUnpainted(painted, width, height);
+  const distance = studioFreeRepairDistanceToUnpainted(painted, width, height);
   for (let index = 0; index < weights.length; index += 1) {
     if (painted[index]) weights[index] = weights[index]! * Math.min(1, distance[index]! / ramp);
   }
@@ -279,7 +279,10 @@ export function blendStudioFreeRepairPixels(
   return out;
 }
 
-/** 수리 대상별로 모델에 고치라고 할 부분(영어 프롬프트용). 무료 경로는 그림 밖을 늘리지 못해 영역 확장은 없다. */
+/**
+ * 수리 대상별로 모델에 고치라고 할 부분(영어 프롬프트용). 영역 확장은 칠한 마스크로는 받지 않고, 회색 여백을 붙인
+ * 캔버스로 부르는 컷 비율 확장(studio-ai-free-image-extend.ts)만 쓴다(프롬프트도 따로 쓴다).
+ */
 const REPAIR_TARGET_TEXT: Record<Exclude<StudioAiComicRepairTarget, "outpaint">, string> = {
   identity: "the character's identity (face, hairstyle and outfit)",
   face: "the face",
@@ -301,7 +304,18 @@ export function isStudioFreeRepairTarget(
   return target !== "outpaint";
 }
 
-function repairPromptLines(target: Exclude<StudioAiComicRepairTarget, "outpaint">, instruction: string): string {
+function repairPromptLines(target: StudioAiComicRepairTarget, instruction: string): string {
+  if (target === "outpaint") {
+    // 컷 비율 확장: 원래 그림을 가운데 둔 정사각형 캔버스의 빈 회색을 이어 그린다(남는 곳은 돌려받은 뒤 버린다).
+    return [
+      "Image 0 is a finished webtoon panel in the middle of a larger square canvas; the rest of the canvas is flat gray and empty.",
+      "Image 1 is the same canvas with the original panel darkened; it only shows which parts are empty.",
+      "Return image 0 with every flat gray part filled by continuing the scene outward with matching perspective, lighting, colors and art style, without any darkening, borders, frames or gray left.",
+      "Keep the original panel in the middle exactly the same: same framing, characters, art style, line work, colors and lighting.",
+      "Do not add text, captions, logos or watermarks.",
+      `Change: ${instruction}`,
+    ].join("\n");
+  }
   return [
     "Image 0 is a crop of a finished webtoon panel. Image 1 is the same crop with everything outside the area to change darkened; it only shows where to work.",
     "Redraw image 0 with one change inside the area that is not darkened in image 1, and return the full crop exactly like image 0, without any darkening.",
@@ -315,10 +329,7 @@ function repairPromptLines(target: Exclude<StudioAiComicRepairTarget, "outpaint"
  * 편집 프롬프트. 위치·유지 지시를 지시문보다 앞에 두고, 지시문은 전체가 서버 상한(2,000자) 안에 들도록 자른다.
  * 그래서 긴 지시도 유지 지시를 밀어내지 않는다(수리 결과를 칠한 자리에 맞춰 합성하려면 구도가 같아야 한다).
  */
-export function composeStudioFreeRepairPrompt(
-  target: Exclude<StudioAiComicRepairTarget, "outpaint">,
-  instruction: string,
-): string {
+export function composeStudioFreeRepairPrompt(target: StudioAiComicRepairTarget, instruction: string): string {
   const room = Math.max(0, STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH - repairPromptLines(target, "").length);
   return repairPromptLines(target, instruction.trim().slice(0, room).trim());
 }
@@ -463,6 +474,118 @@ async function englishInstruction(prompt: string, signal?: AbortSignal): Promise
   return english;
 }
 
+/** 수리·컷 비율 확장이 함께 쓰는 실행부의 입력. */
+export interface StudioFreeImageMaskEditInput {
+  readonly sourceImageDataUrl: string;
+  readonly maskDataUrl: string;
+  readonly target: StudioAiComicRepairTarget;
+  /** 수리 기록에 남길 사용자 지시(원문). */
+  readonly recordPrompt: string;
+  /** 모델에 보낼 영어 지시. 입력을 다 확인한 뒤에만 부른다(무료 텍스트 AI 번역을 헛되이 쓰지 않게). */
+  readonly instruction: () => Promise<string>;
+  /** 마스크 창(raster)과 가장자리 폭으로 섞음 비율을 만든다. 칠하지 않은 픽셀의 비율 0이 원본 보존을 정한다. */
+  readonly weights: (mask: StudioFreeRepairRaster, featherPx: number) => Float32Array;
+  readonly parentCandidateId: string;
+  readonly referenceMaxEdge: number;
+  readonly imageProvenance: StudioAiComicRepairResult["imageProvenance"];
+  /** 결과로 돌려줄 사각형(원본 좌표). 없으면 원본 전체. 컷 비율 확장은 정사각형 캔버스에서 컷 비율 부분만 돌려받는다. */
+  readonly outputBox?: StudioFreeRepairBox;
+  readonly signal?: AbortSignal;
+  readonly io: StudioFreeRepairImageIo;
+}
+
+/**
+ * 마스크로 고칠 곳을 받아 정사각형 참조 2장(원본·위치 안내)으로 klein 편집을 한 번 보내고, 결과를 마스크 비율대로
+ * 원본에 섞는다. throw하지 않는다.
+ */
+export async function runStudioFreeImageMaskEdit(
+  input: StudioFreeImageMaskEditInput,
+): Promise<StudioAiResult<StudioAiComicRepairResult>> {
+  const { io, target } = input;
+  if (!input.sourceImageDataUrl.startsWith("data:image/") || !input.maskDataUrl.startsWith("data:image/")) {
+    return invalidImages();
+  }
+  const [source, mask] = await Promise.all([
+    settle(() => io.read(input.sourceImageDataUrl)),
+    settle(() => io.read(input.maskDataUrl)),
+  ]);
+  if (input.signal?.aborted) return cancelled();
+  if (
+    !source || !mask || source.width !== mask.width || source.height !== mask.height
+    || source.width * source.height > STUDIO_FREE_REPAIR_MAX_PIXELS
+  ) {
+    return invalidImages();
+  }
+  const box = input.outputBox;
+  if (
+    box && (box.x < 0 || box.y < 0 || box.width < 1 || box.height < 1
+      || box.x + box.width > source.width || box.y + box.height > source.height)
+  ) {
+    return invalidImages();
+  }
+  const bounds = findStudioFreeRepairMaskBounds(mask);
+  if (!bounds) {
+    return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.media.repairMaskEmpty", "다시 그릴 영역을 먼저 칠해 주세요.") };
+  }
+  const crop = planStudioFreeRepairCrop(bounds, source.width, source.height);
+  const edge = Math.max(16, Math.floor(input.referenceMaxEdge) - REFERENCE_EDGE_MARGIN);
+  const [reference, focus] = await Promise.all([
+    settle(() => io.cropReference(input.sourceImageDataUrl, crop, edge)),
+    settle(() => io.cropReference(input.sourceImageDataUrl, crop, edge, input.maskDataUrl)),
+  ]);
+  if (input.signal?.aborted) return cancelled();
+  if (!reference || !focus) return invalidImages();
+  const instruction = await input.instruction();
+  if (input.signal?.aborted) return cancelled();
+  const generated = await generateStudioServerFreeImage(
+    {
+      prompt: composeStudioFreeRepairPrompt(target, instruction),
+      references: [
+        { contentType: "image/jpeg", base64: reference },
+        { contentType: "image/jpeg", base64: focus },
+      ],
+    },
+    input.signal,
+  );
+  if (!generated.ok) return generated;
+  const featherPx = studioFreeRepairFeatherPx(crop);
+  const window = studioFreeRepairWindow(crop, source.width, source.height, Math.ceil(featherPx) + 1);
+  const edited = await settle(() => io.placeEdited(generated.data.dataUrl, crop, window));
+  if (!edited || edited.length !== window.width * window.height * 4) return unparseableResult();
+  const weights = input.weights(cutStudioFreeRepairRaster(mask, window), featherPx);
+  const blended = blendStudioFreeRepairPixels(cutStudioFreeRepairRaster(source, window).pixels, edited, weights);
+  const pixels = new Uint8ClampedArray(source.pixels);
+  for (let row = 0; row < window.height; row += 1) {
+    pixels.set(
+      blended.subarray(row * window.width * 4, (row + 1) * window.width * 4),
+      ((window.y + row) * source.width + window.x) * 4,
+    );
+  }
+  const full: StudioFreeRepairRaster = { width: source.width, height: source.height, pixels };
+  const output = box ? cutStudioFreeRepairRaster(full, box) : full;
+  const imageDataUrl = await settle(() => io.write(output));
+  if (!imageDataUrl?.startsWith(PNG_DATA_URL_PREFIX) || imageDataUrl.length <= PNG_DATA_URL_PREFIX.length) {
+    return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.media.repairResultImageMissing", "수리 결과 이미지가 없습니다.") };
+  }
+  return {
+    ok: true,
+    data: {
+      imageDataUrl,
+      ...(input.imageProvenance ? { imageProvenance: input.imageProvenance } : {}),
+      repair: {
+        version: 1,
+        target,
+        parentCandidateId: input.parentCandidateId,
+        maskFingerprint: studioAiComicMaskFingerprint(input.maskDataUrl),
+        prompt: input.recordPrompt,
+        provider: generated.data.provider,
+        model: generated.data.model,
+        createdAt: new Date().toISOString(),
+      },
+    },
+  };
+}
+
 /**
  * 칠한 영역만 무료 이미지 AI로 다시 그린다. 요청은 한 번만 보낸다(하루 무료 장수 1장, 서비스 예산 2단위).
  * 결과는 원본과 같은 크기의 PNG이며 칠하지 않은 픽셀은 원본과 같다. 출처는 보내기 전에 확정한다.
@@ -484,86 +607,24 @@ export async function repairStudioAiComicImageRegionWithFreeImage(input: {
     studioFreeImageAiProviderContext(input.referenceModel),
     "generated",
   );
-  const io = input.io ?? STUDIO_FREE_REPAIR_CANVAS_IO;
   const prompt = input.prompt.normalize("NFKC").trim();
   if (!prompt) {
     return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.media.repairPromptRequired", "수리 지시를 입력해 주세요.") };
   }
-  const target = input.target;
-  if (!isStudioFreeRepairTarget(target)) {
+  if (!isStudioFreeRepairTarget(input.target)) {
     return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.media.repairUnavailable", "마스크 영역 수리를 사용할 수 없습니다.") };
   }
-  if (!input.sourceImageDataUrl.startsWith("data:image/") || !input.maskDataUrl.startsWith("data:image/")) {
-    return invalidImages();
-  }
-  const [source, mask] = await Promise.all([
-    settle(() => io.read(input.sourceImageDataUrl)),
-    settle(() => io.read(input.maskDataUrl)),
-  ]);
-  if (input.signal?.aborted) return cancelled();
-  if (
-    !source || !mask || source.width !== mask.width || source.height !== mask.height
-    || source.width * source.height > STUDIO_FREE_REPAIR_MAX_PIXELS
-  ) {
-    return invalidImages();
-  }
-  const bounds = findStudioFreeRepairMaskBounds(mask);
-  if (!bounds) {
-    return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.media.repairMaskEmpty", "다시 그릴 영역을 먼저 칠해 주세요.") };
-  }
-  const crop = planStudioFreeRepairCrop(bounds, source.width, source.height);
-  const edge = Math.max(16, Math.floor(input.referenceMaxEdge) - REFERENCE_EDGE_MARGIN);
-  const [reference, focus] = await Promise.all([
-    settle(() => io.cropReference(input.sourceImageDataUrl, crop, edge)),
-    settle(() => io.cropReference(input.sourceImageDataUrl, crop, edge, input.maskDataUrl)),
-  ]);
-  if (input.signal?.aborted) return cancelled();
-  if (!reference || !focus) return invalidImages();
-  const instruction = await englishInstruction(prompt, input.signal);
-  if (input.signal?.aborted) return cancelled();
-  const generated = await generateStudioServerFreeImage(
-    {
-      prompt: composeStudioFreeRepairPrompt(target, instruction),
-      references: [
-        { contentType: "image/jpeg", base64: reference },
-        { contentType: "image/jpeg", base64: focus },
-      ],
-    },
-    input.signal,
-  );
-  if (!generated.ok) return generated;
-  const featherPx = studioFreeRepairFeatherPx(crop);
-  const window = studioFreeRepairWindow(crop, source.width, source.height, Math.ceil(featherPx) + 1);
-  const edited = await settle(() => io.placeEdited(generated.data.dataUrl, crop, window));
-  if (!edited || edited.length !== window.width * window.height * 4) return unparseableResult();
-  const weights = featherStudioFreeRepairMask(cutStudioFreeRepairRaster(mask, window), featherPx);
-  const blended = blendStudioFreeRepairPixels(cutStudioFreeRepairRaster(source, window).pixels, edited, weights);
-  const pixels = new Uint8ClampedArray(source.pixels);
-  for (let row = 0; row < window.height; row += 1) {
-    pixels.set(
-      blended.subarray(row * window.width * 4, (row + 1) * window.width * 4),
-      ((window.y + row) * source.width + window.x) * 4,
-    );
-  }
-  const imageDataUrl = await settle(() => io.write({ width: source.width, height: source.height, pixels }));
-  if (!imageDataUrl?.startsWith(PNG_DATA_URL_PREFIX) || imageDataUrl.length <= PNG_DATA_URL_PREFIX.length) {
-    return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.media.repairResultImageMissing", "수리 결과 이미지가 없습니다.") };
-  }
-  return {
-    ok: true,
-    data: {
-      imageDataUrl,
-      imageProvenance,
-      repair: {
-        version: 1,
-        target,
-        parentCandidateId: input.parentCandidateId,
-        maskFingerprint: studioAiComicMaskFingerprint(input.maskDataUrl),
-        prompt,
-        provider: generated.data.provider,
-        model: generated.data.model,
-        createdAt: new Date().toISOString(),
-      },
-    },
-  };
+  return runStudioFreeImageMaskEdit({
+    sourceImageDataUrl: input.sourceImageDataUrl,
+    maskDataUrl: input.maskDataUrl,
+    target: input.target,
+    recordPrompt: prompt,
+    instruction: () => englishInstruction(prompt, input.signal),
+    weights: featherStudioFreeRepairMask,
+    parentCandidateId: input.parentCandidateId,
+    referenceMaxEdge: input.referenceMaxEdge,
+    imageProvenance,
+    ...(input.signal ? { signal: input.signal } : {}),
+    io: input.io ?? STUDIO_FREE_REPAIR_CANVAS_IO,
+  });
 }

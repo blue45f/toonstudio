@@ -110,11 +110,15 @@ export function StudioAiAssistHub({
   const presets = presetsForAssistTool(activeTool);
   const recents = recentPromptsForTool(recentState, activeTool, 3);
   // 개인 이미지 키가 없어도 서버 무료 이미지 AI가 준비돼 있으면 배경·장면 이미지는 그 경로로 그린다.
-  const freeImageConfigured = useStudioServerFreeImageStatus()?.configured === true;
+  // 참조 이미지까지 받으면(FLUX.2 klein) 캐릭터 일관성 생성도 그 경로로 그린다(캐릭터 패널과 같은 판단).
+  const serverFreeImage = useStudioServerFreeImageStatus();
+  const freeImageConfigured = serverFreeImage?.configured === true;
+  const freeReferenceImageConfigured = freeImageConfigured && serverFreeImage?.references?.configured === true;
   const executionPreflight = planStudioAiExecutionPreflight({
     activeTool,
     imageConfigured,
     freeImageConfigured,
+    freeReferenceImageConfigured,
     textConfigured,
     connectionLabel,
     connectionOk,

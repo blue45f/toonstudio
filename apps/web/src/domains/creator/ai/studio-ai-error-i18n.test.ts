@@ -61,6 +61,8 @@ const PRODUCER_FILES = [
   "./studio-lora-training.ts",
   "./personal-inference-client.ts",
   "./studio-3d-generation-client.ts",
+  "./studio-ai-free-image.ts",
+  "./studio-ai-free-image-colorize.ts",
 ] as const;
 
 /** 영속 저장되는 코드 참조 — lastError에 키 자체를 저장하는 지점 (T2). */
@@ -88,9 +90,9 @@ function collectCalls(): Array<{ key: string; fallback: string; file: string }> 
 }
 
 describe("studio.aiError 사전 (T1~T3 등록 모듈)", () => {
-  it("ko/en 키 집합이 일치하고 127키다", () => {
+  it("ko/en 키 집합이 일치하고 130키다", () => {
     expect(Object.keys(DICTS.en).sort()).toEqual(AI_ERROR_KEYS);
-    expect(AI_ERROR_KEYS).toHaveLength(127);
+    expect(AI_ERROR_KEYS).toHaveLength(130);
     expect(AI_ERROR_KEYS.every((key) => key.startsWith("studio.aiError."))).toBe(true);
   });
 
@@ -102,9 +104,9 @@ describe("studio.aiError 사전 (T1~T3 등록 모듈)", () => {
     }
   });
 
-  it("네임스페이스 구간이 트랜치 파일과 대응한다 (client 39·reference 13·wizard 2·server 15·fal 22·personal 17·threed 19)", () => {
+  it("네임스페이스 구간이 트랜치 파일과 대응한다 (client 42·reference 13·wizard 2·server 15·fal 22·personal 17·threed 19)", () => {
     const count = (prefix: string) => AI_ERROR_KEYS.filter((key) => key.startsWith(prefix)).length;
-    expect(count("studio.aiError.client.")).toBe(39);
+    expect(count("studio.aiError.client.")).toBe(42);
     expect(count("studio.aiError.reference.")).toBe(13);
     expect(count("studio.aiError.wizard.")).toBe(2);
     expect(count("studio.aiError.server.")).toBe(15);

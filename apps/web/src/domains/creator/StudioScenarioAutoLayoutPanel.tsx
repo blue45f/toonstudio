@@ -13,10 +13,10 @@
 import { useRef } from "react";
 import { flushSync } from "react-dom";
 
-import { useUserAi, userAiLegacySettings } from "@/shared/ai/user-ai-store";
+import { useUserAi } from "@/shared/ai/user-ai-store";
 
 import { StudioAiComicDirectorPanel } from "./ai/StudioAiComicDirectorPanel";
-import { isStudioAiConfigured } from "./ai/studio-ai-client";
+import { studioPersonalImageRoutes } from "./ai/studio-ai-personal-image-route";
 import { scenarioImageCandidates } from "./ai/studio-scenario-candidate-workflow";
 
 import type { StudioAiComicDirectorPanelProps } from "./ai/StudioAiComicDirectorPanel";
@@ -102,14 +102,12 @@ export function StudioScenarioAutoLayoutPanel(
 
   // AI 설정의 유일한 진실 공급원은 통합 BYOK 스토어다. 부모가 명시 전달한 설정이
   // 없으면 통합 스토어의 이미지 경로를 사용하고, 레거시 평문 저장소는 읽지 않는다.
-  // 이 심(seam)이 전달하는 설정은 마스크 영역 수리(이미지 편집) 전용이므로
-  // 이미지 모델이 있는 경로만 사용한다.
+  // 이 심(seam)이 전달하는 설정은 마스크 영역 수리(이미지 편집) 전용이므로, 다른 이미지
+  // 도구와 같은 기준으로 자동으로 써도 되는 이미지 경로(무료 키 또는 자동 사용에 동의한
+  // 유료 키)만 쓴다. 동의하지 않은 유료 키로 수리를 보내 과금하지 않고, 그때는 무료
+  // 수리·컷 비율 넓히기를 연다.
   const unifiedAi = useUserAi();
-  const unifiedAiSettings = userAiLegacySettings(unifiedAi.configuration);
-  const unifiedImageSettings = isStudioAiConfigured(unifiedAiSettings)
-    && unifiedAiSettings.imageModel.trim()
-    ? unifiedAiSettings
-    : undefined;
+  const unifiedImageSettings = studioPersonalImageRoutes(unifiedAi.configuration)[0];
   const configuredSettings = props.aiSettings ?? unifiedImageSettings;
 
   const applyWithEditableLayers = () => {

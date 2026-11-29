@@ -25,6 +25,10 @@ import {
   STUDIO_REALESRGAN_MODEL_BYTE_LENGTH,
 } from "./studio-onnx-realesrgan";
 import {
+  STUDIO_SLIMSAM_DECODER_BYTE_LENGTH,
+  STUDIO_SLIMSAM_ENCODER_BYTE_LENGTH,
+} from "./onnx-slimsam/studio-onnx-slimsam";
+import {
   STUDIO_TAG2PIX_MODEL_BYTE_LENGTH,
 } from "./studio-onnx-tag2pix";
 import {
@@ -200,4 +204,38 @@ export function loadStudioAnimeganModelBytes(
     animeganModelBytesPromises.set(kind, promise);
   }
   return promise;
+}
+
+/**
+ * 클릭 마스크(SlimSAM-77) 모델 두 개. 캐시는 분리기(createStudioSlimSamPointSegmenter)가 맡으므로 여기서는
+ * 받아서 크기만 확인한다. SHA-256은 공급자가 세션을 만들기 전에 확인한다.
+ */
+async function loadSlimSamModelBytes(
+  kind: "encoder" | "decoder",
+): Promise<Uint8Array> {
+  const modelModule = kind === "encoder"
+    ? await import("./assets/slimsam-77-vision-encoder-q8.onnx?url")
+    : await import("./assets/slimsam-77-mask-decoder-q8.onnx?url");
+  const response = await fetch(modelModule.default);
+  if (!response.ok) {
+    throw new Error(
+      `물체 선택 모델을 내려받지 못했습니다. (HTTP ${response.status})`,
+    );
+  }
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const expected = kind === "encoder"
+    ? STUDIO_SLIMSAM_ENCODER_BYTE_LENGTH
+    : STUDIO_SLIMSAM_DECODER_BYTE_LENGTH;
+  if (bytes.byteLength !== expected) {
+    throw new Error("물체 선택 모델 파일 크기가 등록 정보와 다릅니다.");
+  }
+  return bytes;
+}
+
+export function loadStudioSlimSamEncoderBytes(): Promise<Uint8Array> {
+  return loadSlimSamModelBytes("encoder");
+}
+
+export function loadStudioSlimSamDecoderBytes(): Promise<Uint8Array> {
+  return loadSlimSamModelBytes("decoder");
 }

@@ -15,6 +15,7 @@ import {
   type StudioAiComicDirectorPanelProps,
 } from "./StudioAiComicDirectorPanel";
 
+import { STUDIO_FREE_EXTEND_INSTRUCTION } from "./studio-ai-free-image-extend-prompt";
 import { scenarioImageInputFingerprint } from "./studio-scenario-candidate-workflow";
 import type { ScenarioImageLayerManifest, ScenarioImageQualityReport, ScenarioPreviewItem } from "../studio-scenario-layout";
 
@@ -29,7 +30,11 @@ const media = vi.hoisted(() => ({
   decompose: vi.fn(),
   repair: vi.fn(),
 }));
-const freeMedia = vi.hoisted(() => ({ repair: vi.fn() }));
+const freeMedia = vi.hoisted(() => ({ repair: vi.fn(), extend: vi.fn(), check: vi.fn() }));
+vi.mock("./studio-ai-free-image-extend", () => ({
+  checkStudioFreeExtend: freeMedia.check,
+  extendStudioAiComicImageWithFreeImage: freeMedia.extend,
+}));
 vi.mock("./studio-ai-free-image-repair", () => ({
   repairStudioAiComicImageRegionWithFreeImage: freeMedia.repair,
 }));
@@ -334,7 +339,103 @@ describe("개인 편집 키 없는 무료 마스크 수리", () => {
     await publishStatus({ configured: true });
     vi.unstubAllGlobals();
     freeMedia.repair.mockReset();
+    freeMedia.extend.mockReset();
+    freeMedia.check.mockReset();
     media.repair.mockReset();
+  });
+  const freeReferences = { configured: true, model: "@cf/black-forest-labs/flux-2-klein-4b", maxReferences: 4, maxEdge: 512 } as const;
+
+  it("넓힐 곳이 없으면 작업 기록도 요청도 없이 알린다", async () => {
+    await publishStatus({ configured: true, images: { ...freeImages, references: freeReferences } });
+    freeMedia.check.mockResolvedValueOnce({ ok: false, code: "invalid_input", error: "이미 컷 비율과 같아 넓힐 곳이 없어요." });
+    const createJob = vi.fn<StudioAiComicDirectorApiClient["createJob"]>();
+    const sessionApiClient: StudioAiComicDirectorApiClient = { ...createStudioAiComicDirectorApiClient(), createJob };
+    render(<StudioAiComicDirectorPanel {...props({ preview: [twoCandidates()], sessionId: "extend-not-needed", sessionApiClient })} />);
+
+    fireEvent.click(screen.getByTestId("comic-director-free-extend-btn"));
+    await waitFor(() => expect(screen.getByText("이미 컷 비율과 같아 넓힐 곳이 없어요.")).toBeTruthy());
+    expect(freeMedia.check).toHaveBeenCalledWith({ sourceImageDataUrl: PNG_A, targetAspect: 672 / 480 });
+    expect(freeMedia.extend).not.toHaveBeenCalled();
+    expect(createJob).not.toHaveBeenCalled();
+  });
+
+  it("장면 이미지를 만드는 동안에는 넓히기·수리를 막고, 넓히는 동안에는 장면 생성을 막는다", async () => {
+    await publishStatus({ configured: true, images: { ...freeImages, references: freeReferences } });
+    const { rerender } = render(<StudioAiComicDirectorPanel {...props({ preview: [twoCandidates()], regeneratingIndex: 1 })} />);
+    expect((screen.getByTestId("comic-director-free-extend-btn") as HTMLButtonElement).disabled).toBe(true);
+
+    const pending = deferred<typeof repairResult>();
+    freeMedia.check.mockResolvedValueOnce({ ok: true, data: { width: 1434, height: 1024 } });
+    freeMedia.extend.mockReturnValueOnce(pending.promise);
+    rerender(<StudioAiComicDirectorPanel {...props({ preview: [twoCandidates(), PREVIEW[1]!], regeneratingIndex: null })} />);
+    fireEvent.click(screen.getByTestId("comic-director-free-extend-btn"));
+    await waitFor(() => expect(freeMedia.extend).toHaveBeenCalledTimes(1));
+    // 두 번째 컷(후보 없음)으로 가도 넓히는 동안에는 "이 컷 이미지 생성"을 누를 수 없다.
+    fireEvent.click(screen.getByRole("button", { name: /컷 2/u }));
+    expect((screen.getByRole("button", { name: "이 컷 이미지 생성" }) as HTMLButtonElement).disabled).toBe(true);
+    // 첫 컷으로 돌아와 취소하면 넓히기 전용 문구를 보여 준다.
+    fireEvent.click(screen.getByRole("button", { name: /컷 1/u }));
+    fireEvent.click(screen.getByTestId("comic-director-repair-cancel-btn"));
+    await act(async () => {
+      pending.finish(repairResult);
+    });
+    await waitFor(() => expect(screen.getByText("컷 비율 넓히기를 취소했어요.")).toBeTruthy());
+  });
+
+  it("넓힌 후보에는 부분 수리가 아니라 컷 비율 확장 배지를 단다", async () => {
+    const item = twoCandidates();
+    const extended = {
+      ...item,
+      imageCandidates: [
+        ...(item.imageCandidates ?? []),
+        { id: "extended", imageDataUrl: PNG_REPAIR, inputFingerprint: item.imageCandidates![0]!.inputFingerprint, createdAt: timestamp, repair: { ...repairResult.data.repair, target: "outpaint" as const, prompt: STUDIO_FREE_EXTEND_INSTRUCTION } },
+      ],
+    };
+    render(<StudioAiComicDirectorPanel {...props({ preview: [extended] })} />);
+    expect(screen.getByText("컷 비율 확장")).toBeTruthy();
+    expect(screen.queryByText("부분 수리")).toBeNull();
+  });
+
+  it("개인 키로 칠한 영역만 넓힌 수리 결과에는 컷 비율 확장이 아니라 영역 확장 배지를 단다", async () => {
+    const item = twoCandidates();
+    const outpainted = {
+      ...item,
+      imageCandidates: [
+        ...(item.imageCandidates ?? []),
+        { id: "outpainted", imageDataUrl: PNG_REPAIR, inputFingerprint: item.imageCandidates![0]!.inputFingerprint, createdAt: timestamp, repair: { ...repairResult.data.repair, target: "outpaint" as const, prompt: "하늘을 위로 더 이어 그려 줘" } },
+      ],
+    };
+    render(<StudioAiComicDirectorPanel {...props({ preview: [outpainted] })} />);
+    expect(screen.getByText("영역 확장")).toBeTruthy();
+    expect(screen.queryByText("컷 비율 확장")).toBeNull();
+  });
+
+  it("무료 참조 편집이 준비돼 있으면 후보를 컷 비율에 맞게 넓혀 새 후보로 추가한다", async () => {
+    await publishStatus({ configured: true, images: { ...freeImages, references: { configured: true, model: "@cf/black-forest-labs/flux-2-klein-4b", maxReferences: 4, maxEdge: 512 } } });
+    const pending = deferred<typeof repairResult>();
+    freeMedia.check.mockResolvedValueOnce({ ok: true, data: { width: 1434, height: 1024 } });
+    freeMedia.extend.mockReturnValueOnce(pending.promise);
+    const onChangeScene = vi.fn<StudioAiComicDirectorPanelProps["onChangeScene"]>();
+    render(<StudioAiComicDirectorPanel {...props({ preview: [twoCandidates()], onChangeScene })} />);
+
+    // 마스크 없이 후보 전체를 보낸다는 사실을 버튼 옆에 밝힌다.
+    expect(screen.getByTestId("comic-director-free-extend-notice").textContent).toContain("후보 그림 전체가 ToonStudio 서버를 거쳐 Cloudflare Workers AI로 전송");
+    fireEvent.click(screen.getByTestId("comic-director-free-extend-btn"));
+    await waitFor(() => expect(freeMedia.extend).toHaveBeenCalledTimes(1));
+    expect(freeMedia.extend.mock.calls[0]![0]).toMatchObject({
+      sourceImageDataUrl: PNG_A, parentCandidateId: "source-a", referenceMaxEdge: 512,
+      referenceModel: "@cf/black-forest-labs/flux-2-klein-4b", targetAspect: 672 / 480,
+    });
+    expect(freeMedia.repair).not.toHaveBeenCalled();
+    // 넓히는 동안에는 진행 상태와 취소를 보여 주고, 수리 버튼은 "수리 중"이라고 하지 않는다.
+    expect(screen.getByTestId("comic-director-free-extend-btn").textContent).toContain("넓히는 중");
+    expect(screen.getByTestId("comic-director-repair-cancel-btn").textContent).toContain("넓히기 취소");
+    expect(screen.queryByText("선택 영역 수리 중…")).toBeNull();
+    await act(async () => {
+      pending.finish(repairResult);
+    });
+    await waitFor(() => expect(onChangeScene.mock.calls.at(-1)?.[1]?.imageCandidates?.some((candidate) => candidate.imageDataUrl === PNG_REPAIR)).toBe(true));
+    expect(screen.queryByTestId("comic-director-repair-cancel-btn")).toBeNull();
   });
 
   it("무료 참조 편집이 준비돼 있으면 칠한 영역 수리를 무료 이미지 AI로 보내고 결과를 새 후보로 남긴다", async () => {

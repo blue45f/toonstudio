@@ -478,17 +478,17 @@ const LESSON_FACTS: readonly LessonFact[] = [
     },
   },
   {
-    lesson: "seminar-local-ai", claim: "기기 안 이미지 AI 5종(채색·배경 제거·선 추출·4배 확대·화풍 변환)", needles: ["5종", "4배 확대"],
+    lesson: "seminar-local-ai", claim: "기기 안 이미지 AI 6종(채색·배경 제거·선 추출·4배 확대·화풍 변환·클릭 물체 선택)", needles: ["6종", "4배 확대", "클릭 물체 선택"],
     check: () => {
-      expect(cardText("onnx-runtime-web-inference")).toContain("채색, 배경 제거, 사진에서 선 추출, 4배 업스케일, 애니풍 변환");
+      expect(cardText("onnx-runtime-web-inference")).toContain("채색, 배경 제거, 사진에서 선 추출, 4배 업스케일, 애니풍 변환, 클릭한 물체 선택");
     },
   },
   {
-    lesson: "seminar-on-device-ai", claim: "ONNX 모델 파일 6개 합계 119,438,571바이트, 가장 큰 채색 모델 79,269,994바이트", needles: ["6개", "119,438,571바이트", "79MB", "123MB", "studio-onnx-inference-provider.ts"],
+    lesson: "seminar-on-device-ai", claim: "ONNX 모델 파일 8개 합계 133,224,645바이트, 가장 큰 채색 모델 79,269,994바이트", needles: ["8개", "133,224,645바이트", "79MB", "123MB", "studio-onnx-inference-provider.ts"],
     check: () => {
       const files = onnxModelFiles();
-      expect(files).toHaveLength(6);
-      expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(119_438_571);
+      expect(files).toHaveLength(8);
+      expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(133_224_645);
       expect([...files].sort((a, b) => b.bytes - a.bytes)[0]).toEqual({ name: "tag2pix.onnx", bytes: 79_269_994 });
       expect(cardText("transformers-js-translation")).toContain("123");
       expect(fileIndex().get("studio-onnx-inference-provider.ts")).toBeDefined();

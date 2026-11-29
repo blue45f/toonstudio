@@ -88,6 +88,11 @@ export interface StudioScenarioImageGenerationContext {
   readonly scenarioBusy: boolean;
   readonly scenarioRegeneratingIndex: number | null;
   readonly aiSettings: StudioAiSettings;
+  /**
+   * 개인 키로 이미지를 그릴 경로(이미지 모델이 있는 이미지 연결)가 있는지. 호스트가 통합 AI 설정으로 판정해 넘기며,
+   * 없으면 개인 키 설정이 채워졌는지(텍스트 키만 있어도 참)로 대신한다.
+   */
+  readonly personalImageConfigured?: boolean;
   /** 개인 이미지 키가 없을 때 쓸 서버 무료 이미지 AI의 모델. 쓸 수 없으면 null이다. */
   readonly freeImageModel: string | null;
   /** 서버 무료 이미지 AI가 캐릭터 참조(FLUX.2 klein)를 받을 수 있으면 그 모델·한도. 없으면 참조 없이 그린다. */
@@ -148,6 +153,7 @@ export function createStudioScenarioImageGenerationExecutors(
     scenarioBusy,
     scenarioRegeneratingIndex,
     aiSettings,
+    personalImageConfigured = isStudioAiConfigured(aiSettings),
     freeImageModel,
     freeImageReferences,
     scenarioImageReferenceDocument,
@@ -220,7 +226,7 @@ export function createStudioScenarioImageGenerationExecutors(
     const mutationTicket = captureStudioMutationTicket();
     const snapshot = scenarioResult;
     // 개인 이미지 키가 없으면 서버 무료 이미지 AI(1024×1024)로 그린다. 서버가 캐릭터 참조를 받으면 참조도 보낸다.
-    const useFreeImage = !isStudioAiConfigured(aiSettings);
+    const useFreeImage = !personalImageConfigured;
     const usesReferencePack = !useFreeImage || freeImageReferences !== null;
     if (!snapshot || scenarioBusy || scenarioRegeneratingIndex !== null || (useFreeImage && freeImageModel === null)) return;
     if (
@@ -433,7 +439,7 @@ export function createStudioScenarioImageGenerationExecutors(
     const mutationTicket = captureStudioMutationTicket();
     const snapshot = scenarioResult;
     const panel = snapshot?.items[index];
-    const useFreeImage = !isStudioAiConfigured(aiSettings);
+    const useFreeImage = !personalImageConfigured;
     const usesReferencePack = !useFreeImage || freeImageReferences !== null;
     if (
       !snapshot

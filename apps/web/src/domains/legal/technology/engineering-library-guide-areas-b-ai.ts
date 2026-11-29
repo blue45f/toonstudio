@@ -100,8 +100,8 @@ export const LIBRARY_AREA_AI_ON_DEVICE: LibraryGuideArea = {
       package: "onnxruntime-web",
       oneLine: t("AI 모델 파일을 서버 없이 내 기기에서 실행하는 엔진", "An engine that runs AI model files on your own device, no server needed"),
       usedFor: t(
-        "채색, 배경 제거, 사진에서 선 추출, 4배 업스케일, 애니풍 변환을 기기 안 모델 6개로 처리합니다. 그림은 서버로 나가지 않습니다.",
-        "Handles colorizing, cutout, line extraction from photos, 4x upscaling and anime-style conversion with six on-device models. The drawing never goes to a server.",
+        "채색, 배경 제거, 사진에서 선 추출, 4배 업스케일, 애니풍 변환, 클릭 물체 선택을 기기 안 모델 파일 8개로 처리합니다. 그림은 서버로 나가지 않습니다.",
+        "Handles colorizing, cutout, line extraction from photos, 4x upscaling, anime-style conversion and click-to-select objects with eight on-device model files. The drawing never goes to a server.",
       ),
       why: t(
         "그림 한 장을 받아 한 장을 돌려주는 작은 모델은 기기에서 돌려 서버 GPU 비용과 업로드를 없앴습니다. 배포본 라이선스가 MIT·BSD-3-Clause·Apache-2.0인 모델을 골랐고(학습 데이터 출처는 모델별 LICENSE.md에 기록), 크기·속도·품질 한계는 받아들였습니다.",

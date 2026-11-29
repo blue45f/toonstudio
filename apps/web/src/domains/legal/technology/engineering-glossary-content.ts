@@ -673,8 +673,8 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
       "Like cooking at home: no handing ingredients to a restaurant (server) — faster and private.",
     ),
     inToonstudio: t(
-      "ONNX Runtime Web과 MediaPipe를 실제로 씁니다. ONNX는 기능 5종, 모델 파일 6개(AnimeGAN만 파일 2개, 합계 119,438,571바이트, 파일은 모두 sha256 고정)로 자체 배포 자산이고, MediaPipe 모델은 storage.googleapis.com에서 런타임에 내려받으며 배경 제거 모델은 latest 리비전을 따라갑니다. 포즈 스캔 같은 가벼운 비전 작업을 브라우저 안에서 처리합니다.",
-      "ONNX Runtime Web and MediaPipe are actually in use. ONNX covers five features with six model files (only AnimeGAN has two files, 119,438,571 bytes in total, every file pinned by sha256) shipped as our own assets, while MediaPipe models are downloaded at runtime from storage.googleapis.com and the background-removal model tracks a floating latest revision. Light vision tasks such as pose scanning run inside the browser.",
+      "ONNX Runtime Web과 MediaPipe를 실제로 씁니다. ONNX는 기능 6종, 모델 파일 8개(AnimeGAN·SlimSAM은 파일 2개씩, 합계 133,224,645바이트, 파일은 모두 sha256 고정)로 자체 배포 자산이고, MediaPipe 모델은 storage.googleapis.com에서 런타임에 내려받으며 배경 제거 모델은 latest 리비전을 따라갑니다. 포즈 스캔 같은 가벼운 비전 작업을 브라우저 안에서 처리합니다.",
+      "ONNX Runtime Web and MediaPipe are actually in use. ONNX covers six features with eight model files (AnimeGAN and SlimSAM have two files each, 133,224,645 bytes in total, every file pinned by sha256) shipped as our own assets, while MediaPipe models are downloaded at runtime from storage.googleapis.com and the background-removal model tracks a floating latest revision. Light vision tasks such as pose scanning run inside the browser.",
     ),
     chapters: ["browser-local-compute"],
   },
@@ -691,8 +691,8 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
       "Like slotting a game cartridge into a home console: it runs at home without the dev kit (training server).",
     ),
     inToonstudio: t(
-      "선화 채색·엣지 추출·업스케일·배경 분리·애니메이션풍 변환 기능 5종(모델 파일 6개, AnimeGAN만 파일 2개, 파일은 모두 sha256 고정)이 실제로 이 실행기 위에서 돕니다. 모델 크기·WASM/GPU 실행 제공자·첫 실행 대기시간을 함께 봅니다.",
-      "Five features—line-art colorizing, edge extraction, upscaling, background separation and anime-style conversion—actually run on this runtime, with six model files (only AnimeGAN has two files, every file pinned by sha256). Model size, WASM/GPU execution providers and first-run latency are evaluated together.",
+      "선화 채색·엣지 추출·업스케일·배경 분리·애니메이션풍 변환·클릭 물체 선택 기능 6종(모델 파일 8개, AnimeGAN·SlimSAM은 파일 2개씩, 파일은 모두 sha256 고정)이 실제로 이 실행기 위에서 돕니다. 모델 크기·WASM/GPU 실행 제공자·첫 실행 대기시간을 함께 봅니다.",
+      "Six features—line-art colorizing, edge extraction, upscaling, background separation, anime-style conversion and click-to-select objects—actually run on this runtime, with eight model files (AnimeGAN and SlimSAM have two files each, every file pinned by sha256). Model size, WASM/GPU execution providers and first-run latency are evaluated together.",
     ),
     chapters: ["browser-local-compute"],
   },
