@@ -359,6 +359,11 @@ export interface ClipOffscreenRow {
   readonly attributeOversized: boolean;
   /** `Offscreen.BlockData`가 담은 외부 ID(`CLIP_EXTERNAL_ID_READ_LIMIT`자까지). 없으면 null. */
   readonly externalId: string | null;
+  /**
+   * `Offscreen.BlockData`가 글자·BLOB가 아닌 숫자(정수·실수)면 true. NULL·빈 값(저장된 데이터 없음)과 달리 외부 ID 자리에 다른 종류의 값이 든
+   * 손상이라 "데이터 없음"으로 읽지 않는다.
+   */
+  readonly externalIdInvalid: boolean;
 }
 
 
@@ -395,6 +400,7 @@ export async function createClipOffscreenReader(ctx: ClipReaderContext): Promise
         attribute: attribute instanceof Uint8Array && !oversized ? attribute : null,
         attributeOversized: oversized,
         externalId: externalId === null || externalId.length === 0 ? null : externalId,
+        externalIdInvalid: typeof blockData === "number" || typeof blockData === "bigint",
       });
     }
     return byId;

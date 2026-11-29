@@ -4,7 +4,11 @@
  * - 파일에서 나온 문자열(표·열 이름, 진단 문구, 파일명)은 터미널에 그대로 쓰지 않는다. 제어 문자를 `\uXXXX`로 바꿔 화면 제어 시퀀스와 줄 위조를 막는다.
  * - 읽기 실패는 OS가 만든 오류 문구(사용자가 준 경로가 들어 있다) 대신 오류 코드만으로 한글 안내를 만든다.
  * - 예상 밖 예외는 이름만 알린다. 예외 메시지는 파일 내용을 담을 수 있다.
+ * - 진입점 판정은 심볼릭 링크로 실행해도 어긋나지 않는다.
  */
+
+import { realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 import { escapeDiagnosticText } from "../packages/studio-format-gateway/src/chunked-sqlite-issues.ts";
 
@@ -44,6 +48,19 @@ export function describeReadFailure(error: unknown): string {
   }
   if (error instanceof RangeError) return "읽기 실패: 메모리가 부족하다. 더 작은 파일로 시도하라";
   return "읽기 실패: 알 수 없는 원인이다. 경로와 권한을 확인한 뒤 다시 실행하라";
+}
+
+/**
+ * 이 모듈이 명령줄에서 직접 실행됐는지. `import.meta.url`과 `process.argv[1]`을 실제 경로끼리 비교하므로 심볼릭 링크로 실행해도 맞다
+ * (URL 문자열을 그대로 비교하면 링크로 실행했을 때 아무것도 하지 않고 종료 코드 0으로 끝난다).
+ */
+export function isEntryPoint(moduleUrl: string, argv1: string | undefined): boolean {
+  if (argv1 === undefined) return false;
+  try {
+    return realpathSync(fileURLToPath(moduleUrl)) === realpathSync(argv1);
+  } catch {
+    return false;
+  }
 }
 
 /** 파일 하나를 검사하다 난 예상 밖 예외를 이름만으로 알린다. 메시지와 스택은 파일 내용을 담을 수 있어 싣지 않는다. */

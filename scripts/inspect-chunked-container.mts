@@ -11,7 +11,7 @@
  * 읽으면 그 모듈의 코드가 실행되므로 읽지 않는다).
  *
  * 사용법:
- *   pnpm exec tsx scripts/inspect-chunked-container.mts [--json] [--no-sqlite] <파일>...
+ *   pnpm exec tsx scripts/inspect-chunked-container.mts [--json] [--no-sqlite] [--] <파일>...
  *
  * 종료 코드: 0 정상, 1 파일 읽기 실패, 2 사용법 오류, 4 예상 밖 오류(도구 결함 의심). 파일이 여럿이고 실패가 섞이면 가장 큰 코드를 쓴다.
  */
@@ -20,12 +20,11 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { pathToFileURL } from "node:url";
 
 import { parseClipContainer } from "../packages/studio-format-gateway/src/chunked-sqlite-container.ts";
 import { isPlainTableDefinition, openUntrustedReadOnly, readSqliteObjectKinds } from "../tests/corpus/formats/node-sqlite-clip-reader.ts";
 
-import { describeReadFailure, describeUnexpectedError, escapeForTerminal } from "./inspect-chunked-common.mts";
+import { describeReadFailure, describeUnexpectedError, escapeForTerminal, isEntryPoint } from "./inspect-chunked-common.mts";
 
 import type { ClipContainerParseResult } from "../packages/studio-format-gateway/src/chunked-sqlite-container.ts";
 
@@ -290,10 +289,11 @@ export function formatReportText(fileName: string, report: ChunkedContainerRepor
 }
 
 const USAGE = [
-  "사용법: pnpm exec tsx scripts/inspect-chunked-container.mts [--json] [--no-sqlite] <파일>...",
+  "사용법: pnpm exec tsx scripts/inspect-chunked-container.mts [--json] [--no-sqlite] [--] <파일>...",
   "",
   "  --json        구조 보고서를 JSON 배열로 출력한다.",
   "  --no-sqlite   임베디드 SQLite 스키마를 읽지 않는다(헤더 판정만).",
+  "  --            뒤의 인자는 모두 파일로 본다(-로 시작하는 파일 이름).",
   "",
   "구조 정보(청크 목록, SQLite 테이블·컬럼 이름, 행 수)만 출력한다. 픽셀, 행 내용, 사용자 텍스트는",
   "출력하지 않는다. 사용자가 소유하거나 사용 허락을 받은 파일만 검사하고, 샘플을 저장소에 커밋하지 않는다.",
@@ -322,14 +322,18 @@ export function runInspectCli(argv: readonly string[], deps: CliDeps = DEFAULT_D
   let json = false;
   let readSchema = true;
   const files: string[] = [];
+  let filesOnly = false;
   for (const arg of argv) {
-    if (arg === "--json") json = true;
+    if (filesOnly) files.push(arg);
+    else if (arg === "--") filesOnly = true;
+    else if (arg === "--json") json = true;
     else if (arg === "--no-sqlite") readSchema = false;
     else if (arg === "--help" || arg === "-h") {
       deps.stdout(`${USAGE}\n`);
       return 0;
-    } else if (arg.startsWith("--")) {
-      deps.stderr(`알 수 없는 옵션: ${arg}\n${USAGE}\n`);
+    } else if (arg.startsWith("-") && arg !== "-") {
+      // `-json` 같은 오타를 파일 이름으로 받지 않는다.
+      deps.stderr(`알 수 없는 옵션: ${escapeForTerminal(arg)}\n${USAGE}\n`);
       return 2;
     } else files.push(arg);
   }
@@ -367,6 +371,6 @@ export function runInspectCli(argv: readonly string[], deps: CliDeps = DEFAULT_D
   return exitCode;
 }
 
-if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isEntryPoint(import.meta.url, process.argv[1])) {
   process.exitCode = runInspectCli(process.argv.slice(2));
 }

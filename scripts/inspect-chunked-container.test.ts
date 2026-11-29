@@ -202,6 +202,18 @@ describe("청크형 SQLite 컨테이너 구조 검사", () => {
     expect(out.join("")).toContain("== ok.clip");
   });
 
+  it("-로 시작하는 알 수 없는 인자는 사용법 오류(2)이고, -- 뒤의 인자는 모두 파일로 본다", () => {
+    for (const typo of ["-json", "-x", "--nope"]) {
+      const { deps, err } = makeCli({});
+      expect(runInspectCli([typo, "a.clip"], deps)).toBe(2);
+      expect(err.join("")).toContain(`알 수 없는 옵션: ${typo}`);
+    }
+    const { deps, out, err } = makeCli({ "-odd.clip": buildContainer() });
+    expect(runInspectCli(["--", "-odd.clip"], deps)).toBe(0);
+    expect(err).toEqual([]);
+    expect(out.join("")).toContain("== -odd.clip");
+  });
+
   it("읽기 실패는 경로 없이 오류 코드로만 알린다", () => {
     const { deps, err } = makeCli({});
     const failing: CliDeps = {
