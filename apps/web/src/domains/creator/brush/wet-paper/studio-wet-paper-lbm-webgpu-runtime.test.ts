@@ -1,23 +1,95 @@
 import { describe, expect, it } from "vitest";
 
+import { createWetPaperKernel } from "./studio-wet-paper-kernel";
+import { STUDIO_WET_PAPER_LBM_WGSL_STORAGE_BUFFERS, packStudioWetPaperLbmParams } from "./studio-wet-paper-lbm-wgsl";
 import { StudioWetPaperLbmWebGpuRuntime } from "./studio-wet-paper-lbm-webgpu-runtime";
+import { STUDIO_WET_PAPER_BAKE_PROGRAMS } from "./studio-wet-paper-programs";
+
+interface MockOptions {
+  /** createComputePipelineAsync 가 거부할 오류(예: 저장 버퍼 한도 초과). */
+  readonly pipelineError?: Error;
+  /** popErrorScope 가 돌려줄 검증 오류. */
+  readonly scopeError?: { message: string };
+}
+
+/** 파이프라인 생성에 필요한 메서드만 흉내 낸 장치. 넘긴 바인드 그룹 레이아웃을 기록한다. */
+function mockDevice(options: MockOptions = {}) {
+  const layouts: GPUBindGroupLayoutDescriptor[] = [];
+  let scopes = 0;
+  const device = {
+    pushErrorScope: () => { scopes += 1; },
+    popErrorScope: async () => { scopes -= 1; return options.scopeError ?? null; },
+    createShaderModule: (descriptor: GPUShaderModuleDescriptor) => ({ descriptor }),
+    createBindGroupLayout: (descriptor: GPUBindGroupLayoutDescriptor) => { layouts.push(descriptor); return {}; },
+    createPipelineLayout: () => ({}),
+    createComputePipelineAsync: async () => {
+      if (options.pipelineError) throw options.pipelineError;
+      return {};
+    },
+  };
+  return { device: device as unknown as GPUDevice, layouts, openScopes: () => scopes };
+}
 
 describe("StudioWetPaperLbmWebGpuRuntime", () => {
-  it("WebGPU 미지원 시 cpu-fallback, 가용 시 워크그룹 디스패치 및 device-lost 시 fail-closed로 전환한다", () => {
+  it("WebGPU 장치가 없으면 cpu-fallback 이고 작업 그룹을 내지 않는다", async () => {
     const fallback = new StudioWetPaperLbmWebGpuRuntime(null, { width: 64, height: 64 });
     expect(fallback.getStatus()).toBe("cpu-fallback");
-    expect(fallback.step().dispatchedWorkgroups).toBe(0);
+    expect(await fallback.prepare()).toBe("cpu-fallback");
+    expect(fallback.step().workgroups).toBe(0);
+  });
 
-    const mockDevice = {} as GPUDevice;
-    const gpu = new StudioWetPaperLbmWebGpuRuntime(mockDevice, { width: 64, height: 64 });
-    expect(gpu.getStatus()).toBe("ready");
+  it("장치가 있어도 파이프라인을 만들어 보기 전에는 ready 가 아니고, 만든 뒤에만 작업 그룹을 낸다", async () => {
+    const { device, layouts, openScopes } = mockDevice();
+    const gpu = new StudioWetPaperLbmWebGpuRuntime(device, { width: 64, height: 64 });
+    expect(gpu.getStatus()).toBe("pending");
+    expect(gpu.step().workgroups).toBe(0);
+    expect(await gpu.prepare()).toBe("ready");
+    expect(openScopes()).toBe(0);
     expect(gpu.getEntryPoint()).toBe("wet_paper_lbm_step");
     expect(gpu.getShaderSource()).toContain("@compute @workgroup_size(64)");
     const step1 = gpu.step();
-    expect(step1.dispatchedWorkgroups).toBe(64);
+    expect(step1.workgroups).toBe(64);
     expect(step1.stepIndex).toBe(1);
+    // 명시적 레이아웃: 균일 버퍼 1개 + 저장 버퍼 7개(WebGPU 기본 한도 8 이하).
+    const entries = [...(layouts[0]?.entries ?? [])];
+    expect(entries.map((entry) => entry.binding)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    const storage = entries.filter((entry) => entry.buffer?.type === "storage" || entry.buffer?.type === "read-only-storage");
+    expect(storage).toHaveLength(STUDIO_WET_PAPER_LBM_WGSL_STORAGE_BUFFERS);
+    expect(storage.length).toBeLessThanOrEqual(8);
     gpu.markDeviceLost();
     expect(gpu.step().status).toBe("device-lost");
     gpu.dispose();
+    expect(gpu.getStatus()).toBe("disposed");
+  });
+
+  it("파이프라인 생성이 거부되거나 검증 오류가 나면 cpu-fallback 이다(오류 범위는 늘 닫는다)", async () => {
+    for (const options of [
+      { pipelineError: new Error("The number of storage buffers (11) in the Compute stage exceeds the maximum per-stage limit (8).") },
+      { scopeError: { message: "validation" } },
+    ]) {
+      const { device, openScopes } = mockDevice(options);
+      const gpu = new StudioWetPaperLbmWebGpuRuntime(device, { width: 32, height: 32 });
+      expect(await gpu.prepare()).toBe("cpu-fallback");
+      expect(openScopes()).toBe(0);
+      expect(gpu.step().workgroups).toBe(0);
+    }
+  });
+
+  it("준비하는 동안 장치를 잃으면 ready 로 바뀌지 않는다", async () => {
+    const { device } = mockDevice();
+    const gpu = new StudioWetPaperLbmWebGpuRuntime(device, { width: 32, height: 32 });
+    const preparing = gpu.prepare();
+    gpu.markDeviceLost();
+    expect(await preparing).toBe("device-lost");
+  });
+
+  it("균일 버퍼는 제품 CPU 물 패스와 같은 커널 상수로 채운다(기본은 먹 번짐 확산 프로그램)", () => {
+    const { device } = mockDevice();
+    const kernel = createWetPaperKernel(STUDIO_WET_PAPER_BAKE_PROGRAMS["moxi-sumi-dispersion"]);
+    const runtime = new StudioWetPaperLbmWebGpuRuntime(device, { width: 40, height: 24 });
+    expect(new Uint8Array(runtime.getUniformBytes())).toEqual(new Uint8Array(packStudioWetPaperLbmParams(40, 24, kernel)));
+    const other = createWetPaperKernel(STUDIO_WET_PAPER_BAKE_PROGRAMS["chu-tai-dry-brush"]);
+    const custom = new StudioWetPaperLbmWebGpuRuntime(device, { width: 40, height: 24, kernel: other });
+    expect(new Uint8Array(custom.getUniformBytes())).toEqual(new Uint8Array(packStudioWetPaperLbmParams(40, 24, other)));
   });
 });

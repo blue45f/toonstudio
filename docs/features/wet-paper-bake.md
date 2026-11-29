@@ -12,8 +12,8 @@
 | 솔버(종이·물·안료·갈필)와 Beer–Lambert 합성 | current | `brush/wet-paper/studio-wet-paper-{paper,water,pigment,bristle,deposit,lbm,kernel,solver,composite,state,math}.ts` |
 | Canvas 커밋 획 굽기(시분할 호스트) | current | `brush/wet-paper/studio-wet-paper-host.ts`, `brush/wet-paper/studio-watercolor-settled-surface.ts`, `brush/StudioDrawNode.tsx` |
 | SVG 내보내기(동기 굽기, 무손실 PNG) | current | `export/studio-svg-export-watercolor.ts` |
-| 흐름층 WGSL 컴퓨트 커널 | 구현됨, 제품 미연결(시험만 가져옴) | `brush/wet-paper/studio-wet-paper-lbm-wgsl.ts` |
-| 라이브 초안·썸네일 굽기, GPU 실행 경로 | 미구현 | 6절 |
+| 흐름층 WGSL 컴퓨트 커널 | 구현됨. 호스트는 파이프라인을 만들어 준비 상태만 확인하고 계산은 CPU 가 한다(3절) | `brush/wet-paper/studio-wet-paper-lbm-{wgsl,webgpu-runtime}.ts` |
+| 라이브 초안·썸네일 굽기, GPU 디스패치(버퍼 업로드·되읽기) | 미구현 | 6절 |
 
 경로는 모두 `apps/web/src/domains/creator/` 아래다.
 
@@ -37,6 +37,7 @@
   - 렌더 본문이 `requestStudioWetPaperBake`를 부른다. 결과가 없으면 이번 프레임은 베이스 워시를 그린다.
   - 호스트는 setTimeout 0 조각마다 8 ms 예산 안에서 솔버 스텝을 하나씩, 합성은 약 16k 픽셀씩 전진한다. 끝나면 `onReady`가 한 번 불리고 다음 렌더에서 굽힌 래스터를 `drawImage`로 그린다.
   - 솔버·합성 코드와 프로그램 표(물·안료·종이 계수)는 `studio-wet-paper-runtime.ts` 동적 import 뒤에 있어 Studio 진입 청크에 실리지 않는다. 진입 그래프에는 호스트, 프로그램 id·요청 키(`studio-wet-paper-program-ids.ts`), 정착 표면 해석만 실린다.
+  - WebGPU 준비 확인: 첫 굽기 요청 때 호스트가 `navigator.gpu` 장치를 얻으면, 동적 import 한 LBM 런타임(`studio-wet-paper-lbm-webgpu-runtime.ts`)이 그 장치에서 흐름층 커널의 계산 파이프라인을 실제로 만들어 본다. 만들면 `ready`, 장치가 없거나 만들지 못하거나 장치를 잃으면 `cpu-fallback` 이다. 런타임은 아직 버퍼를 올리거나 디스패치하지 않으므로 어느 쪽이든 굽기는 CPU 솔버가 한다. 균일 버퍼는 CPU 물 패스와 같은 커널 상수(`createWetPaperKernel`, 기본 먹 번짐 확산 프로그램)로 채운다.
   - 캐시는 두 층이다. 굽기 결과(색과 무관한 광학 밀도)는 dab 서명으로, 합성 래스터는 색별로(항목당 2개) LRU로 보관한다. 색만 바뀐 획은 다시 풀지 않고 합성만 한다. 소프트 상한(결과 48개·400만 셀, 래스터 600만 픽셀)을 넘으면 핀이 아닌 오래된 것부터 버린다.
   - 핀: 최근 2초 안에 요청됐거나 막 보관한 결과·래스터와 합성 중인 결과는 버리지 않는다. 예전에는 대칭 획처럼 한 화면이 소프트 상한보다 많이 쓰면 하나를 넣을 때마다 다른 것을 버려, 서로 밀어내며 합성을 끝없이 되풀이했다. 핀 때문에 하드 상한(소프트의 2배)을 넘겨야 하면 새 것을 보관하지도 알리지도 않고(베이스 워시 유지), 그 키는 5초 동안 다시 걸지 않는다.
   - 요청자(획 노드 렌더 인스턴스 + 대칭 변형 번호): 같은 요청자가 다른 입력(두께 슬라이더·노드 끌기·색 미리보기)을 요청하면, 아무도 기다리지 않게 된 이전 풀이·합성을 버린다. 예전에는 중간 모양·색마다 전체 작업이 줄을 서 마지막 결과가 수십 초 늦었다. 요청자 없이 부른 요청과 다른 요청자도 기다리는 작업은 버리지 않는다.
