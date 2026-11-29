@@ -56,7 +56,9 @@ export interface ClipSqliteColumn {
   readonly mode?: ClipSqliteColumnMode;
   /**
    * `value` 모드에서만: 셀을 앞의 이만큼(TEXT는 글자, BLOB은 바이트)으로 잘라 돌려 달라는 요청. 판독기는 `substr(열, 1, limit)`처럼
-   * 데이터베이스 안에서 자르고 잘린 값만 옮겨야 한다. 이 요청이 막는 것은 **큰 셀이 JavaScript 힙으로 옮겨지는 것**이다. SQLite 엔진은
+   * 데이터베이스 안에서 자르고 잘린 값만 옮겨야 한다. TEXT는 글자로 자른 값을 다시 `글자 수 × 4`바이트에서도 잘라야 한다: SQLite는 첫 바이트
+   * 뒤에 이어지는 이어짐 바이트(0x80~0xBF)를 몇 개든 한 글자로 세므로 잘못된 UTF-8이면 글자로만 자른 값이 셀 전체일 수 있다(올바른 UTF-8은
+   * 글자마다 4바이트 이하라 이 상한에 잘리지 않는다). 이 요청이 막는 것은 **큰 셀이 JavaScript 힙으로 옮겨지는 것**이다. SQLite 엔진은
    * `substr`을 계산하려고 셀 전체를 엔진 메모리에 올릴 수 있으므로(2차 독립 검토 측정: 96 MiB BLOB 한 칸에 `substr`을 적용하면 프로세스
    * 메모리가 약 95 MiB 늘었고 `length()`는 늘지 않았다) 엔진 쪽 메모리는 이 요청으로 막히지 않는다. 엔진 메모리가 문제인 환경(32비트 wasm 힙
    * 등)의 판독기는 `length(열)`로 먼저 크기를 보고 `limit`보다 크면 셀을 읽지 않고 `limit`개의 표지 값을 돌려주는 식으로 구현해도 된다. 다만
@@ -66,6 +68,11 @@ export interface ClipSqliteColumn {
    * 벡터 연결 열은 정확히 허용 길이만 요청하며 넘침을 따로 알리지 않는다. 정수·실수 셀은 그대로 돌려준다.
    */
   readonly limit?: number;
+  /**
+   * `value` 모드에서 `limit`과 함께만: 셀이 TEXT일 때 `limit` 대신 쓰는 글자 수(0 이상, 바이트 상한도 이 수 × 4). BLOB만 뜻이 있는 칸(텍스트
+   * 서식·배열 칸)은 0을 넘겨 TEXT 내용을 옮기지 않는다(형식을 알 수 있게 빈 글자가 온다).
+   */
+  readonly textLimit?: number;
 }
 
 export interface ClipSqliteSelect {
@@ -290,7 +297,8 @@ export interface ClipLayer {
    * - 다른 종류의 레이어다.
    * - `Layer`에 텍스트 열이 하나도 없다.
    * - 문서 한도(`clip-text-document-limit`, 경로는 마지막으로 읽은 레이어) 뒤라서 읽지 않았다(레이어 배열 순서로 읽는다).
-   * - `MainId`가 되풀이된 `Layer` 행에 밀려 칸을 읽지 못했다(`clip-layer-rows-crowded`).
+   * - 레이어로 읽은 `Layer` 행을 다시 집어 오지 못해 칸을 읽지 못했다(`clip-layer-rows-crowded`): 그 행의 행 ID(`_PW_ID`)가 안전 정수가
+   *   아니거나, 되풀이된 행 ID·`MainId`의 다른 행이 조회 한도를 채웠거나, 행 ID 없이 `MainId`로 물을 때 `CanvasId`가 정수로 읽히지 않았다.
    * - 판독기가 실패해(`clip-text-unreadable`) 읽지 못했다.
    */
   readonly text: ClipTextContent | null;
@@ -408,7 +416,10 @@ export interface ClipVectorObject {
 export interface ClipVectorList {
   /** `VectorObjectList.MainId`. */
   readonly id: number;
-  /** 레이어의 `VectorNormalStrokeIndex`·`VectorNormalFillIndex`·`VectorNormalBalloonIndex` 가운데 이 목록을 가리키는 것. 어느 것도 아니면 `other`. */
+  /**
+   * 레이어의 `VectorNormalStrokeIndex`·`VectorNormalFillIndex`·`VectorNormalBalloonIndex` 가운데 이 목록을 가리키는 것. 어느 것도 아니면 `other`다.
+   * 연결 열을 읽지 못한 레이어(`clip-layer-rows-crowded`)의 목록도 `other`다.
+   */
   readonly role: "stroke" | "fill" | "balloon" | "other";
   readonly objects: readonly ClipVectorObject[];
   readonly pointCount: number;

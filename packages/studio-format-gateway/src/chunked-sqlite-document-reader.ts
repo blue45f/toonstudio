@@ -29,10 +29,15 @@ export interface ClipReaderContext {
   readonly warnings: ClipIssueList;
   readonly signal: AbortSignal | undefined;
   /**
-   * 가져오는 캔버스의 `Canvas.MainId`. 있으면 레이어 id로 `Layer` 칸을 묶음 조회할 때 `CanvasId`가 다른 행을 그 레이어의 행으로 받지 않는다
-   * (`readClipLayerRows`가 그 캔버스의 행만 레이어로 읽기 때문이다).
+   * 가져오는 캔버스의 `Canvas.MainId`. 레이어 칸을 행 ID로 읽지 못해 `MainId`로 묶음 조회할 때(`layerRows`가 없거나 `Layer`에 `_PW_ID` 열이
+   * 없을 때) `CanvasId`가 다른 행을 그 레이어의 행으로 받지 않는 데 쓴다(`readClipLayerRows`가 그 캔버스의 행만 레이어로 읽기 때문이다).
    */
   readonly canvasId?: number;
+  /**
+   * `readClipLayerRows`가 레이어로 쓴 행. 있고 `Layer`에 `_PW_ID` 열이 있으면 텍스트 칸·벡터 연결 열을 각 행의 행 ID(`rowId`)로 읽어, 레이어
+   * 속성을 읽은 바로 그 행에서 가져온다.
+   */
+  readonly layerRows?: ReadonlyMap<number, ClipLayerRow>;
 }
 
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
@@ -206,14 +211,19 @@ export async function readClipCanvas(ctx: ClipReaderContext): Promise<ClipCanvas
 // ---------------------------------------------------------------------------
 
 const LAYER_REQUIRED = ["MainId", "LayerFirstChildIndex", "LayerNextIndex"] as const;
+/** 행 ID 열(`_PW_ID`, S1 02: SQLite 행 ID). 정수만 쓰므로 잘못 든 글자·BLOB은 판독기가 16바이트에서 자르게 한다. */
+const ROW_ID_COLUMN: ClipSqliteColumn = { name: "_PW_ID", limit: 16 };
 
-/** 캔버스의 `Layer` 행을 `MainId` 순으로 읽는다. 행(루트 폴더 포함)이 `maxLayers + 1`개를 넘으면 `limit-exceeded`. */
+/**
+ * 캔버스의 `Layer` 행을 `MainId` 순으로 읽는다. 행(루트 폴더 포함)이 `maxLayers + 1`개를 넘으면 `limit-exceeded`. `MainId`가 되풀이되면 처음
+ * 행만 쓴다. `Layer`에 `_PW_ID` 열이 있으면 쓴 행마다 행 ID를 `rowId`로 남긴다(텍스트 칸·벡터 연결 열을 그 행에서 읽으려는 것이다).
+ */
 export async function readClipLayerRows(ctx: ClipReaderContext, canvasId: number): Promise<Map<number, ClipLayerRow>> {
   const columns = await tableColumns(ctx, "Layer");
   if (columns === null) throw new ClipDocumentError("문서 DB에 Layer 표가 없다", "database-invalid");
   const absent = missing(LAYER_REQUIRED, columns);
   if (absent.length > 0) throw new ClipDocumentError(`Layer 표에 필수 열이 없다: ${absent.join(", ")}`, "database-invalid");
-  const requested = CLIP_LAYER_COLUMNS.filter((column) => columns.has(column.name));
+  const requested = [...CLIP_LAYER_COLUMNS.filter((column) => columns.has(column.name)), ...(columns.has(ROW_ID_COLUMN.name) ? [ROW_ID_COLUMN] : [])];
   const maxRows = ctx.limits.maxLayers + 1;
   const rows = await selectRows(ctx, {
     table: "Layer",
@@ -224,6 +234,7 @@ export async function readClipLayerRows(ctx: ClipReaderContext, canvasId: number
   });
   if (rows.length > maxRows) throw new ClipDocumentError(`레이어 행이 ${ctx.limits.maxLayers}개(루트 제외)를 넘는다`, "limit-exceeded");
   const positions = new Map(requested.map((column, index) => [column.name, index] as const));
+  const rowIdAt = positions.get(ROW_ID_COLUMN.name);
   const byId = new Map<number, ClipLayerRow>();
   let skipped = 0;
   for (const row of rows) {
@@ -239,7 +250,7 @@ export async function readClipLayerRows(ctx: ClipReaderContext, canvasId: number
       ctx.warnings.add("semantic", "clip-layer-duplicate-id", `Layer.MainId ${projected.id}가 두 번 나온다. 처음 행만 쓴다`);
       continue;
     }
-    byId.set(projected.id, projected);
+    byId.set(projected.id, rowIdAt === undefined ? projected : { ...projected, rowId: readClipInteger(row[rowIdAt]) });
   }
   if (skipped > 0) ctx.warnings.add("semantic", "clip-layer-row-invalid", `MainId가 양의 정수가 아닌 Layer 행 ${skipped}개를 건너뛰었다`);
   return byId;
@@ -275,30 +286,27 @@ export async function readClipVectorLayerIds(ctx: ClipReaderContext): Promise<Se
   }
 }
 
-/** 위치 조회에서 레이어 하나에 붙어 있어도 되는 것으로 보는 행 수(되풀이된 `MainId`·다른 캔버스의 행 포함). 작은 정수 칸 셋만 읽어 넉넉히 잡는다. */
-const LOCATE_ROWS_PER_ID = 64;
-/** 위치 조회를 묻는 최대 횟수(처음 한 번 + 경계보다 큰 id로 한 번). */
-const LOCATE_ROUNDS = 2;
+/** `MainId`로 칸을 읽을 때 거를 캔버스 열. 정수만 쓰므로 잘못 든 글자·BLOB은 판독기가 16바이트에서 자르게 한다. */
+const CANVAS_ID_COLUMN: ClipSqliteColumn = { name: "CanvasId", limit: 16 };
 
-/** `Layer` 칸 묶음 조회의 열 사정: 행 ID(`_PW_ID`) 열이 있는지와 거를 캔버스. */
+/** `Layer` 칸 묶음 조회의 사정: 행 ID로 읽을 레이어 행, 또는 `MainId`로 읽을 때 거를 캔버스. */
 interface LayerRowQuery {
-  readonly hasRowId: boolean;
+  /** `Layer`에 `_PW_ID` 열이 있고 `ctx.layerRows`가 있으면 그 행들이다. 칸을 각 행의 행 ID로 읽는다. */
+  readonly rows: ReadonlyMap<number, ClipLayerRow> | undefined;
   readonly canvasId: number | undefined;
 }
 
 /**
- * `MainId IN ids`인 `Layer` 행을 id마다 하나씩 돌려준다(행의 첫 칸이 `MainId`, 그다음이 `columns`다). `canvasId`가 있으면 `CanvasId`가 다른
- * 행은 받지 않는다. `MainId`가 되풀이되거나 다른 캔버스의 행이 섞인 손상 파일에서 큰 칸을 읽는 조회의 한도가 그런 행으로 차지 않도록 두 단계로
- * 읽는다.
- * 1. 위치: `MainId`·`_PW_ID`(행 ID, S1 02)·`CanvasId`만 id당 `LOCATE_ROWS_PER_ID`행까지 `MainId` 순서로 읽어 id마다 이 캔버스의 처음
- *    행(같은 `MainId`끼리는 rowid 순서라 `readClipLayerRows`가 쓰는 행과 같다)의 행 ID를 고른다. 한도에 닿으면 마지막 행의 `MainId`(경계)보다
- *    큰 id만 한 번 더 찾는다. 경계 id를 고르지 못했거나 두 번째에도 못 본 id는 그 id만 알린다.
- * 2. 칸: 고른 행 ID로 칸을 읽는다(한도는 고른 수). 돌아온 행의 `MainId`·캔버스를 다시 본다. 고른 행의 행 ID가 안전 정수가 아니거나, 행
- *    ID가 되풀이된 손상 표에서 같은 행 ID의 다른 행이 한도를 채워 고른 행을 받지 못한 id도 알린다.
- * `_PW_ID` 열이 없으면 칸을 한 번만 묻는다(한도는 id 수). 행을 받지 못한 id 가운데 한도에 밀렸을 수 있는 것은 `clip-layer-rows-crowded`로
- * 알리고 행 없이 둔다.
+ * `Layer` 칸을 레이어 id마다 한 행씩 돌려준다(행의 첫 칸이 `MainId`, 그다음이 `columns`다). 칸을 받지 못한 레이어 가운데 행을 집어 오지 못한
+ * 것은 `clip-layer-rows-crowded`로 알리고 행 없이 둔다.
+ * - 행 ID로(`query.rows`가 있을 때): `readClipLayerRows`가 레이어로 쓴 행의 행 ID(`_PW_ID`)로 묻고, 돌아온 행의 `MainId`·행 ID가 그 행과
+ *   같은지 본다. 그래서 칸은 레이어 속성을 읽은 바로 그 행에서 온다(같은 `MainId`의 행을 판독기가 어느 순서로 주는지에 기대지 않는다). 되풀이된
+ *   `MainId`나 다른 캔버스의 행은 이 조회에 들지 않는다. 행 ID가 안전 정수가 아닌 레이어는 알린다. 행 ID가 되풀이된 표(`_PW_ID`가 행 ID 별칭이
+ *   아닌, S1 목록 밖의 표)에서 같은 행 ID의 다른 행이 한도를 채우면 받지 못한 레이어만 `MainId`로 한 번 더 묻는다(행 ID가 같은 행만 받는다).
+ * - `MainId`로(그 밖): `MainId IN ids`로 한 번 묻고(한도는 id 수) `canvasId`가 다른 행은 받지 않는다. 한도에 닿았을 때 경계와 그 뒤의 id, 이
+ *   캔버스의 행으로 보지 않은 행만 온 id(`CanvasId`가 정수가 아니어서 `readClipLayerRows`의 SQL 비교와 판정이 갈린 행 등)를 알린다.
  */
-async function selectFirstLayerRows(
+async function selectLayerCells(
   ctx: ClipReaderContext,
   what: string,
   columns: readonly ClipSqliteColumn[],
@@ -308,78 +316,99 @@ async function selectFirstLayerRows(
   const unique = [...new Set(ids)];
   const found = new Map<number, readonly ClipSqliteValue[]>();
   if (unique.length === 0) return found;
-  const crowded: number[] = [];
-  const ownCanvas = (cell: ClipSqliteValue | undefined): boolean => query.canvasId === undefined || readClipInteger(cell) === query.canvasId;
-  const canvasColumns = query.canvasId === undefined ? [] : [plain("CanvasId")];
-
-  if (!query.hasRowId) {
-    const requested = [plain("MainId"), ...columns, ...canvasColumns];
-    const asked = new Set(unique);
-    const rows = await selectRows(ctx, { table: "Layer", columns: requested, where: { column: "MainId", in: unique }, orderBy: "MainId", limit: unique.length });
-    let last: number | null = null;
-    for (const row of rows) {
-      const id = readClipInteger(row[0]);
-      if (id === null) continue;
-      last = id;
-      if (!found.has(id) && asked.has(id) && ownCanvas(row[requested.length - 1])) found.set(id, row);
-    }
-    // 행은 `MainId` 순서로 오므로 한도에 닿았을 때 경계보다 작은 id는 행을 다 본 것이다(행이 없으면 이 캔버스의 행이 없다).
-    if (rows.length >= unique.length) crowded.push(...unique.filter((id) => !found.has(id) && (last === null || id >= last)));
-  } else {
-    // id마다 이 캔버스의 처음 행의 행 ID(안전 정수가 아니면 null: 그 행을 집어 올 수 없어 읽지 못한 것으로 알린다).
-    const chosen = new Map<number, number | null>();
-    let pending: readonly number[] = unique;
-    for (let round = 0; round < LOCATE_ROUNDS && pending.length > 0; round += 1) {
-      const limit = pending.length * LOCATE_ROWS_PER_ID;
-      const waiting = new Set(pending);
-      const rows = await selectRows(ctx, { table: "Layer", columns: [plain("MainId"), plain("_PW_ID"), ...canvasColumns], where: { column: "MainId", in: pending }, orderBy: "MainId", limit });
-      let last: number | null = null;
-      for (const row of rows) {
-        const id = readClipInteger(row[0]);
-        if (id !== null) last = id;
-        if (id === null || !waiting.has(id) || chosen.has(id) || !ownCanvas(row[2])) continue;
-        chosen.set(id, readClipInteger(row[1]));
-      }
-      if (rows.length < limit) {
-        pending = [];
-        break;
-      }
-      if (last !== null && waiting.has(last) && !chosen.has(last)) crowded.push(last);
-      pending = pending.filter((id) => last === null || id > last);
-    }
-    crowded.push(...pending.filter((id) => !chosen.has(id)));
-
-    const idByRowId = new Map<number, number>();
-    for (const [id, rowId] of chosen) if (rowId !== null) idByRowId.set(rowId, id);
-    if (idByRowId.size > 0) {
-      const requested = [plain("MainId"), ...columns, plain("_PW_ID"), ...canvasColumns];
-      const rowIdAt = columns.length + 1;
-      const rows = await selectRows(ctx, { table: "Layer", columns: requested, where: { column: "_PW_ID", in: [...idByRowId.keys()] }, limit: idByRowId.size });
-      for (const row of rows) {
-        const rowId = readClipInteger(row[rowIdAt]);
-        const id = rowId === null ? undefined : idByRowId.get(rowId);
-        // 행 ID가 되풀이된 손상 표에서는 다른 레이어의 행이 같은 행 ID를 가질 수 있어 MainId와 캔버스를 다시 본다.
-        if (id === undefined || found.has(id) || readClipInteger(row[0]) !== id || !ownCanvas(row[rowIdAt + 1])) continue;
-        found.set(id, row);
-      }
-    }
-    // 고른 행을 받지 못한 id(행 ID가 안전 정수가 아니거나, 되풀이되어 두 레이어가 같은 행 ID를 골랐거나, 같은 행 ID의 다른 행이 한도를 채웠다).
-    crowded.push(...[...chosen.keys()].filter((id) => !found.has(id)));
-  }
-
-  if (crowded.length > 0) {
+  const crowded =
+    query.rows === undefined ? await selectCellsByMainId(ctx, columns, unique, query.canvasId, found) : await selectCellsByRowId(ctx, columns, unique, query.rows, found);
+  if (crowded > 0) {
     ctx.warnings.add(
       "semantic",
       "clip-layer-rows-crowded",
-      `${what}: Layer 행을 레이어마다 하나로 집어 오지 못해(되풀이된 MainId·행 ID, 안전 정수가 아닌 행 ID) 레이어 ${crowded.length}개의 칸을 읽지 못했다`,
+      `${what}: 레이어로 읽은 Layer 행을 다시 집어 오지 못해(안전 정수가 아닌 행 ID, 조회 한도를 채운 되풀이된 행, 정수가 아닌 CanvasId) 레이어 ${crowded}개의 칸을 읽지 못했다`,
     );
   }
   return found;
 }
 
+/** 행 ID로 칸을 읽는다(`selectLayerCells`). 알릴 레이어 수를 돌려준다. */
+async function selectCellsByRowId(
+  ctx: ClipReaderContext,
+  columns: readonly ClipSqliteColumn[],
+  ids: readonly number[],
+  layerRows: ReadonlyMap<number, ClipLayerRow>,
+  found: Map<number, readonly ClipSqliteValue[]>,
+): Promise<number> {
+  const wanted = new Map<number, number>();
+  let unreadable = 0;
+  for (const id of ids) {
+    const row = layerRows.get(id);
+    // 이 캔버스의 레이어 행이 아니면 칸도 없다.
+    if (row === undefined) continue;
+    if (typeof row.rowId === "number") wanted.set(id, row.rowId);
+    else unreadable += 1;
+  }
+  if (wanted.size === 0) return unreadable;
+  const requested = [plain("MainId"), ...columns, ROW_ID_COLUMN];
+  const rowIdAt = requested.length - 1;
+  const accept = (row: readonly ClipSqliteValue[]): number | null => {
+    const id = readClipInteger(row[0]);
+    return id !== null && !found.has(id) && wanted.get(id) === readClipInteger(row[rowIdAt]) ? id : null;
+  };
+  const rowIds = [...new Set(wanted.values())];
+  const full = await collectLayerRows(ctx, { table: "Layer", columns: requested, where: { column: ROW_ID_COLUMN.name, in: rowIds }, limit: wanted.size }, accept, found);
+  let missed = [...wanted.keys()].filter((id) => !found.has(id));
+  if (full && missed.length > 0) {
+    await collectLayerRows(ctx, { table: "Layer", columns: requested, where: { column: "MainId", in: missed }, limit: missed.length }, accept, found);
+    missed = missed.filter((id) => !found.has(id));
+  }
+  return unreadable + missed.length;
+}
+
+/** 칸 조회를 하나 묻고 받을 행을 `found`에 넣는다. 한도만큼 왔으면 true. 받지 않은 행은 이 함수가 끝나면 놓는다(다음 조회 동안 쥐지 않는다). */
+async function collectLayerRows(
+  ctx: ClipReaderContext,
+  request: ClipSqliteSelect,
+  accept: (row: readonly ClipSqliteValue[]) => number | null,
+  found: Map<number, readonly ClipSqliteValue[]>,
+): Promise<boolean> {
+  const rows = await selectRows(ctx, request);
+  for (const row of rows) {
+    const id = accept(row);
+    if (id !== null) found.set(id, row);
+  }
+  return rows.length >= request.limit;
+}
+
+/** `MainId`로 칸을 읽는다(`selectLayerCells`). 알릴 레이어 수를 돌려준다. */
+async function selectCellsByMainId(
+  ctx: ClipReaderContext,
+  columns: readonly ClipSqliteColumn[],
+  ids: readonly number[],
+  canvasId: number | undefined,
+  found: Map<number, readonly ClipSqliteValue[]>,
+): Promise<number> {
+  const requested = [plain("MainId"), ...columns, ...(canvasId === undefined ? [] : [CANVAS_ID_COLUMN])];
+  const asked = new Set(ids);
+  const otherCanvas = new Set<number>();
+  const rows = await selectRows(ctx, { table: "Layer", columns: requested, where: { column: "MainId", in: ids }, orderBy: "MainId", limit: ids.length });
+  let last: number | null = null;
+  for (const row of rows) {
+    const id = readClipInteger(row[0]);
+    if (id === null) continue;
+    last = id;
+    if (found.has(id) || !asked.has(id)) continue;
+    if (canvasId !== undefined && readClipInteger(row[requested.length - 1]) !== canvasId) otherCanvas.add(id);
+    else found.set(id, row);
+  }
+  // 행은 `MainId` 순서로 오므로 한도에 닿았을 때 경계보다 작은 id는 행을 다 본 것이다(행이 없으면 이 캔버스의 행이 없다).
+  const full = rows.length >= ids.length;
+  return ids.filter((id) => !found.has(id) && (otherCanvas.has(id) || (full && (last === null || id >= last)))).length;
+}
+
 /** `Layer` 열 목록으로 묶음 조회의 사정을 정한다. 캔버스는 `CanvasId` 열이 있고 캔버스를 알 때만 거른다(없는 열은 거를 수 없다). */
 function layerRowQuery(ctx: ClipReaderContext, columns: ReadonlySet<string> | null): LayerRowQuery {
-  return { hasRowId: columns?.has("_PW_ID") === true, canvasId: ctx.canvasId !== undefined && columns?.has("CanvasId") === true ? ctx.canvasId : undefined };
+  return {
+    rows: columns?.has(ROW_ID_COLUMN.name) === true ? ctx.layerRows : undefined,
+    canvasId: ctx.canvasId !== undefined && columns?.has("CanvasId") === true ? ctx.canvasId : undefined,
+  };
 }
 
 /** 텍스트 칸을 한 번에 묻는 레이어 수(칸을 읽는 조회 하나도 이 행 수를 넘지 않는다). 배열 칸 하나가 1 MiB까지 올 수 있어 작게 잡는다. */
@@ -388,10 +417,10 @@ export const CLIP_TEXT_COLUMNS = ["TextLayerString", "TextLayerAttributes", "Tex
 export type ClipTextColumn = (typeof CLIP_TEXT_COLUMNS)[number];
 
 /**
- * 레이어의 텍스트 칸 넷을 `TEXT_CELL_BATCH`행씩 읽어 id마다 처음 행을 `ids`의 순서대로 `onRow`에 넘긴다. 큰 칸이 한꺼번에 메모리에 올라오지
- * 않게 하려는 것이다. 칸마다 `cellLimits`의 바이트 수 + 1까지만 요청하므로 넘친 칸은 받는 쪽이 길이로 알아챈다. `Layer`에 없는 열의 칸은
- * null이다. 텍스트 열이 하나도 없으면 `onRow`를 부르지 않는다. `onRow`가 거짓을 돌려주면 남은 행을 읽지 않는다(그 뒤 id는 `onRow`에 오지
- * 않는다).
+ * 레이어의 텍스트 칸 넷을 `TEXT_CELL_BATCH`행씩 읽어 id마다 한 행(`selectLayerCells`)을 `ids`의 순서대로 `onRow`에 넘긴다. 큰 칸이
+ * 한꺼번에 메모리에 올라오지 않게 하려는 것이다. 칸마다 `cellLimits`의 바이트 수 + 1까지만 요청하므로 넘친 칸은 받는 쪽이 길이로 알아챈다.
+ * `Layer`에 없는 열의 칸은 null이다. 텍스트 열이 하나도 없으면 `onRow`를 부르지 않는다. `onRow`가 거짓을 돌려주면 남은 행을 읽지 않는다(그
+ * 뒤 id는 `onRow`에 오지 않는다).
  */
 export async function readClipTextCells(
   ctx: ClipReaderContext,
@@ -403,10 +432,11 @@ export async function readClipTextCells(
   const columns = await tableColumns(ctx, "Layer");
   const present = CLIP_TEXT_COLUMNS.filter((name) => columns?.has(name) === true);
   if (present.length === 0) return;
-  const requested = present.map((name): ClipSqliteColumn => ({ name, limit: cellLimits[name] + 1 }));
+  // 첫 본문 칸만 TEXT로도 읽는다. 서식·배열 칸은 BLOB만 뜻이 있으므로 TEXT 내용은 옮기지 않는다(형식만 알 수 있게 빈 글자가 온다).
+  const requested = present.map((name): ClipSqliteColumn => ({ name, limit: cellLimits[name] + 1, ...(name === "TextLayerString" ? {} : { textLimit: 0 }) }));
   const query = layerRowQuery(ctx, columns);
   for (const batch of chunkClipIds(ids, TEXT_CELL_BATCH)) {
-    if (!deliverTextRows(batch, await selectFirstLayerRows(ctx, "텍스트 칸", requested, batch, query), present, onRow)) return;
+    if (!deliverTextRows(batch, await selectLayerCells(ctx, "텍스트 칸", requested, batch, query), present, onRow)) return;
   }
 }
 
@@ -452,8 +482,8 @@ export interface ClipLayerVectorLinks {
 const VECTOR_LINK_COLUMNS = ["VectorNormalStrokeIndex", "VectorNormalFillIndex", "VectorNormalBalloonIndex"] as const;
 
 /**
- * 대상 레이어의 벡터 목록 연결 열 셋을 id마다 처음 행에서 읽는다. 정수만 연결로 보고, 잘못 든 글자·BLOB는 판독기가 16바이트에서 잘라 큰
- * 셀이 올라오지 않게 한 뒤 null로 읽는다. 없는 열은 null이다.
+ * 대상 레이어의 벡터 목록 연결 열 셋을 id마다 한 행(`selectLayerCells`)에서 읽는다. 정수만 연결로 보고, 잘못 든 글자·BLOB는 판독기가
+ * 16바이트에서 잘라 큰 셀이 올라오지 않게 한 뒤 null로 읽는다. 없는 열은 null이다.
  */
 export async function readClipVectorLinks(ctx: ClipReaderContext, layerIds: readonly number[]): Promise<Map<number, ClipLayerVectorLinks>> {
   const links = new Map<number, ClipLayerVectorLinks>();
@@ -464,7 +494,7 @@ export async function readClipVectorLinks(ctx: ClipReaderContext, layerIds: read
   const requested = present.map((name): ClipSqliteColumn => ({ name, limit: 16 }));
   const query = layerRowQuery(ctx, columns);
   for (const batch of chunkClipIds([...new Set(layerIds)], CLIP_SQLITE_MAX_IN_VALUES)) {
-    for (const [id, row] of await selectFirstLayerRows(ctx, "벡터 연결 열", requested, batch, query)) {
+    for (const [id, row] of await selectLayerCells(ctx, "벡터 연결 열", requested, batch, query)) {
       const value = (name: (typeof VECTOR_LINK_COLUMNS)[number]): number | null => {
         const at = present.indexOf(name);
         return at < 0 ? null : readClipInteger(row[at + 1]);

@@ -12,8 +12,10 @@ import { CLIP_VECTOR_SHAPE_TYPES, readClipLayerVectors } from "../chunked-sqlite
 const byId = (layers: readonly ClipLayer[], id: number): ClipLayer => layers.find((layer) => layer.id === id)!;
 const stroke = (x: number) => ({ points: [{ x, y: x + 1, pressure: 0.5 }, { x: x + 2, y: x + 3 }] });
 const isVectorListRequest = (request: ClipSqliteSelect): boolean => request.table === "VectorObjectList" && request.columns.some((column) => column.name === "VectorData");
-/** 행 ID를 고르는 위치 조회(`MainId`·`_PW_ID`·`CanvasId`만 읽는다). */
-const isLocateRequest = (request: ClipSqliteSelect): boolean => request.table === "Layer" && request.columns[1]?.name === "_PW_ID";
+/** 레이어 id로 연결 열을 읽는 조회. */
+const isLinkRequest = (request: ClipSqliteSelect): boolean => request.table === "Layer" && request.columns.some((column) => column.name === "VectorNormalFillIndex");
+/** 연결 열 조회마다 [조건 열, 값 수, 한도]. */
+const linkShapes = (log: NodeSqliteCallLog): unknown[][] => log.selects.filter(isLinkRequest).map((request) => [request.where?.column, request.where?.in.length, request.limit]);
 /** `Layer`에 다른 캔버스(CanvasId 2)의 행을 `count`개 넣는다. 행 ID를 음수로 매겨, MainId가 같을 때 이 캔버스의 행보다 앞에 오게 한다. */
 const otherCanvasRows = (mainId: number, count: number): string =>
   `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < ${count}) INSERT INTO Layer (_PW_ID, MainId, CanvasId, LayerName, LayerType, VectorNormalStrokeIndex) SELECT -i, ${mainId}, 2, 'other', 0, 99 FROM n`;
@@ -133,14 +135,14 @@ describe("importChunkedSqliteDocument: 벡터 목록", () => {
     const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
     await importSpec({ layers: [{ id: 1, children: [2] }, { id: 2, name: "pen", layerType: 0 }], vectorLists: [{ id: 21, layerId: 2, data: encodeVectorData([]) }] }, { openSqlite: createNodeSqliteOpener({ log }) });
 
-    const linkRequest = log.selects.find((request) => request.table === "Layer" && request.columns.some((column) => column.name === "VectorNormalFillIndex"));
+    const linkRequest = log.selects.find(isLinkRequest);
     expect(linkRequest?.columns.map((column) => [column.name, column.limit])).toEqual([
       ["MainId", undefined],
       ["VectorNormalStrokeIndex", 16],
       ["VectorNormalFillIndex", 16],
       ["VectorNormalBalloonIndex", 16],
-      ["_PW_ID", undefined],
-      ["CanvasId", undefined],
+      // 돌아온 행이 레이어 행인지 다시 보려고 행 ID도 읽는다(레이어 속성을 읽은 행의 행 ID로 묻는다).
+      ["_PW_ID", 16],
     ]);
     expect(linkRequest?.where?.column).toBe("_PW_ID");
   });
@@ -426,8 +428,6 @@ describe("벡터 목록 판독의 경계", () => {
     close: () => undefined,
   };
   const ctxOf = (db: ClipSqliteDatabase) => ({ db, limits: CLIP_DOCUMENT_LIMITS, warnings: new ClipIssueList(100), signal: undefined });
-  const isLinkRequest = (request: ClipSqliteSelect): boolean => request.table === "Layer" && request.columns.some((column) => column.name === "VectorNormalFillIndex");
-
   it("대상이 없으면 판독기를 부르지 않는다", async () => {
     expect(await readClipVectorListRows(ctxOf(throwingDb), [], 5)).toEqual({ rows: [], incompleteLayerIds: [] });
     expect(await readClipVectorLinks(ctxOf(throwingDb), [])).toEqual(new Map());
@@ -456,12 +456,14 @@ describe("벡터 목록 판독의 경계", () => {
     }
   });
 
-  it("id가 없는 행과 같은 id의 행이 섞여도 연결 열은 처음 행을, 목록은 나머지 행을 쓴다", async () => {
+  it("id가 없는 행이 섞여도 목록은 나머지 행을 쓰고, 연결 열 조회의 한도를 엉뚱한 행이 채우면 받지 못한 레이어만 MainId로 다시 물어 읽는다", async () => {
+    const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
     const opener = createNodeSqliteOpener({
+      log,
       transformRows: (request, rows) => {
         if (isVectorListRequest(request)) return [[null, 2n, null], ...rows];
-        // 위치 조회에 id 없는 행과, 처음 행 뒤에 같은 id인데 행 ID가 더 작은 행을 섞는다. id마다 처음 행의 행 ID만 고른다(가장 작은 행 ID가 아니다).
-        if (isLocateRequest(request)) return [[null, 7777n, 1n], ...rows, [2n, -5n, 1n]];
+        // 행 ID로 묻는 연결 열 조회에는 id 없는 행과 요청하지 않은 id의 행을 앞에 섞어 한도를 채운다.
+        if (isLinkRequest(request) && request.where?.column === "_PW_ID") return [[null, null, null, null, null], [999n, 1n, null, null, 1n], ...rows].slice(0, request.limit);
         return rows;
       },
     });
@@ -479,29 +481,50 @@ describe("벡터 목록 판독의 경계", () => {
 
     expect(byId(result.layers, 2).vector?.lists.map((list) => [list.id, list.role])).toEqual([[21, "stroke"]]);
     expect(byId(result.layers, 3).vector?.lists.map((list) => list.id)).toEqual([31]);
+    expect(linkShapes(log)).toEqual([
+      ["_PW_ID", 3, 3],
+      ["MainId", 2, 2],
+    ]);
     expect(codes(result.warnings)).not.toContain("clip-layer-rows-crowded");
   });
 
-  it("같은 MainId 행이 있어도 연결 열은 레이어 속성을 읽은 처음 행에서 읽고, 다른 레이어를 밀어내지 않는다", async () => {
-    const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
-    const result = await importSpec(
-      {
-        layers: [{ id: 1, children: [2, 3] }, { id: 2, name: "a", layerType: 0, overrides: { VectorNormalStrokeIndex: 21 } }, { id: 3, name: "b", layerType: 0, overrides: { VectorNormalStrokeIndex: 31 } }],
-        vectorLists: [
-          { id: 21, layerId: 2, data: encodeVectorData([stroke(1)]) },
-          { id: 31, layerId: 3, data: encodeVectorData([stroke(2)]) },
-        ],
-        // 뒤에 넣은 같은 MainId 행은 다른 목록(99)을 가리킨다. 처음 행(원래 행)을 쓰면 목록 21이 획이다.
-        afterBuild: (run) => run("INSERT INTO Layer (MainId, CanvasId, LayerName, LayerType, LayerFolder, LayerFirstChildIndex, LayerNextIndex, VectorNormalStrokeIndex) VALUES (2, 1, 'dup', 0, 0, 0, 0, 99)"),
-      },
-      { openSqlite: createNodeSqliteOpener({ log }) },
-    );
+  it("같은 MainId 행이 있어도 연결 열은 레이어 속성을 읽은 바로 그 행에서 읽고 다른 레이어를 밀어내지 않는다(색인이 순서를 바꿔도)", async () => {
+    const importWith = async (indexes: readonly string[]) => {
+      const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
+      const result = await importSpec(
+        {
+          layers: [{ id: 1, children: [2, 3] }, { id: 2, name: "a", layerType: 0, overrides: { VectorNormalStrokeIndex: 21 } }, { id: 3, name: "b", layerType: 0, overrides: { VectorNormalStrokeIndex: 31 } }],
+          vectorLists: [
+            { id: 21, layerId: 2, data: encodeVectorData([stroke(1)]) },
+            { id: 31, layerId: 3, data: encodeVectorData([stroke(2)]) },
+          ],
+          // 뒤에 넣은 같은 MainId 행은 다른 목록(99)을 가리킨다. 원래 행이 레이어면 목록 21이 획이고, 복제 행이 레이어면 21은 다른 역할이다.
+          afterBuild: (run) => {
+            run("INSERT INTO Layer (MainId, CanvasId, LayerName, LayerType, LayerFolder, LayerFirstChildIndex, LayerNextIndex, VectorNormalStrokeIndex) VALUES (2, 1, 'dup', 0, 0, 0, 0, 99)");
+            for (const index of indexes) run(index);
+          },
+        },
+        { openSqlite: createNodeSqliteOpener({ log }) },
+      );
+      return { result, log };
+    };
 
-    expect([byId(result.layers, 2).name, byId(result.layers, 2).vector?.lists.map((list) => [list.id, list.role])]).toEqual(["a", [[21, "stroke"]]]);
-    expect(byId(result.layers, 3).vector?.lists.map((list) => [list.id, list.role])).toEqual([[31, "stroke"]]);
-    expect(log.selects.filter(isLocateRequest).map((request) => [request.where?.in.length, request.limit])).toEqual([[2, 128]]);
-    expect(log.selects.filter(isLinkRequest).map((request) => [request.where?.column, request.where?.in.length, request.limit])).toEqual([["_PW_ID", 2, 2]]);
-    expect(codes(result.warnings)).toEqual(["clip-layer-duplicate-id"]);
+    const plainTable = await importWith([]);
+    expect([byId(plainTable.result.layers, 2).name, byId(plainTable.result.layers, 2).vector?.lists.map((list) => [list.id, list.role])]).toEqual(["a", [[21, "stroke"]]]);
+    expect(byId(plainTable.result.layers, 3).vector?.lists.map((list) => [list.id, list.role])).toEqual([[31, "stroke"]]);
+    expect(linkShapes(plainTable.log)).toEqual([["_PW_ID", 2, 2]]);
+    expect(codes(plainTable.result.warnings)).toEqual(["clip-layer-duplicate-id"]);
+
+    // 파일이 정한 색인은 같은 MainId 행의 순서를 바꿀 수 있다. 어느 행이 레이어가 되든 이름과 연결 열은 같은 행에서 온다.
+    for (const indexes of [["CREATE INDEX ix ON Layer (MainId, LayerName DESC)", "CREATE INDEX ix2 ON Layer (CanvasId)"], ["CREATE INDEX ix ON Layer (MainId DESC)"]]) {
+      const indexed = await importWith(indexes);
+      const layer = byId(indexed.result.layers, 2);
+      expect([
+        ["a", [[21, "stroke"]]],
+        ["dup", [[21, "other"]]],
+      ]).toContainEqual([layer.name, layer.vector?.lists.map((list) => [list.id, list.role])]);
+      expect(codes(indexed.result.warnings)).not.toContain("clip-layer-rows-crowded");
+    }
   });
 
   it("id가 정수가 아닌 목록 행이 요청 한도를 채우면 다 읽었는지 알 수 없다고 보고, 그 묶음부터의 레이어를 돌려준다", async () => {
@@ -549,39 +572,29 @@ describe("벡터 목록 판독의 경계", () => {
     }
   });
 
-  it("다른 캔버스 행이 위치 조회 한도를 채운 레이어만 연결 열을 읽지 못하고 알린다(한도 안이면 그 레이어도 읽는다)", async () => {
-    const spec = (otherRows: number): FixtureDocumentSpec => ({
-      layers: [
-        { id: 1, children: [2, 3, 4] },
-        { id: 2, name: "a", layerType: 0, overrides: { VectorNormalStrokeIndex: 21 } },
-        { id: 3, name: "b", layerType: 0, overrides: { VectorNormalStrokeIndex: 31 } },
-        { id: 4, name: "c", layerType: 0, overrides: { VectorNormalStrokeIndex: 41 } },
-      ],
-      vectorLists: [
-        { id: 21, layerId: 2, data: encodeVectorData([stroke(1)]) },
-        { id: 31, layerId: 3, data: encodeVectorData([stroke(2)]) },
-        { id: 41, layerId: 4, data: encodeVectorData([stroke(3)]) },
-      ],
-      afterBuild: (run) => run(otherCanvasRows(2, otherRows)),
-    });
-
-    // 다른 캔버스 행 10개는 위치 조회 한도(레이어 셋 × 64행) 안이라 레이어 2도 제 행의 연결을 읽는다.
-    const within = await importSpec(spec(10));
-    expect([2, 3, 4].map((id) => byId(within.layers, id).vector?.lists.map((list) => list.role))).toEqual([["stroke"], ["stroke"], ["stroke"]]);
-    expect(within.warnings).toEqual([]);
-
-    // 200개는 첫 위치 조회(한도 192)를 레이어 2의 행으로 채운다. 경계(2)보다 큰 3·4만 다시 찾아 읽는다.
+  it("다른 캔버스 행이 아무리 많이 붙어도 연결 열은 레이어 행의 행 ID로 한 번에 읽는다(MainId로 묻지 않는다)", async () => {
     const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
-    const crowded = await importSpec(spec(200), { openSqlite: createNodeSqliteOpener({ log }) });
-    expect([3, 4].map((id) => byId(crowded.layers, id).vector?.lists.map((list) => list.role))).toEqual([["stroke"], ["stroke"]]);
-    expect(byId(crowded.layers, 2).vector?.lists.map((list) => list.role)).toEqual(["other"]);
-    expect(log.selects.filter(isLocateRequest).map((request) => [request.where?.in.length, request.limit])).toEqual([
-      [3, 192],
-      [2, 128],
-    ]);
-    expect(crowded.warnings.map((issue) => [issue.code, issue.message])).toEqual([
-      ["clip-layer-rows-crowded", "벡터 연결 열: Layer 행을 레이어마다 하나로 집어 오지 못해(되풀이된 MainId·행 ID, 안전 정수가 아닌 행 ID) 레이어 1개의 칸을 읽지 못했다"],
-    ]);
+    const result = await importSpec(
+      {
+        layers: [
+          { id: 1, children: [2, 3, 4] },
+          { id: 2, name: "a", layerType: 0, overrides: { VectorNormalStrokeIndex: 21 } },
+          { id: 3, name: "b", layerType: 0, overrides: { VectorNormalStrokeIndex: 31 } },
+          { id: 4, name: "c", layerType: 0, overrides: { VectorNormalStrokeIndex: 41 } },
+        ],
+        vectorLists: [
+          { id: 21, layerId: 2, data: encodeVectorData([stroke(1)]) },
+          { id: 31, layerId: 3, data: encodeVectorData([stroke(2)]) },
+          { id: 41, layerId: 4, data: encodeVectorData([stroke(3)]) },
+        ],
+        afterBuild: (run) => run(otherCanvasRows(2, 2000)),
+      },
+      { openSqlite: createNodeSqliteOpener({ log }) },
+    );
+
+    expect([2, 3, 4].map((id) => byId(result.layers, id).vector?.lists.map((list) => list.role))).toEqual([["stroke"], ["stroke"], ["stroke"]]);
+    expect(linkShapes(log)).toEqual([["_PW_ID", 3, 3]]);
+    expect(result.warnings).toEqual([]);
   });
 
   it("다른 캔버스의 같은 MainId 행의 연결 열은 쓰지 않는다", async () => {

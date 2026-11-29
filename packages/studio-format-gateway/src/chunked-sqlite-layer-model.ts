@@ -217,6 +217,11 @@ export interface ClipLayerRow {
   /** `DrawToRenderOffscreenType` 원본 값. 열이 없거나 정수가 아니면 null. 렌더 오프셋 해석(S1과 S2의 어긋남)을 검증할 때 상관을 보려고 노출한다. */
   readonly drawToRenderType: number | null;
   readonly markers: ClipLayerMarkers;
+  /**
+   * 이 행의 행 ID(`_PW_ID`, S1 02의 SQLite 행 ID). `readClipLayerRows`가 `Layer`에 그 열이 있을 때만 채우며 안전 정수가 아니면 null이다. 텍스트
+   * 칸·벡터 연결 열을 이 행에서 읽는 데 쓴다.
+   */
+  readonly rowId?: number | null;
 }
 
 /** 열 이름으로 셀을 꺼내는 함수. 파일에 없는 열이면 undefined. */

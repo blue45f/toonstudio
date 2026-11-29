@@ -327,9 +327,10 @@ export interface ClipTextTarget {
 }
 
 /**
- * 대상 레이어의 텍스트 칸을 읽어 글자 묶음으로 푼다. 칸은 레이어 16개씩 묶어 행 ID로 고른 행만 읽고, 묶음의 행을 다 푼 뒤 다음 묶음을
- * 묻기 전에 버린다. 문서 전체의 글자 수, 서식 레코드 수, 묶음 수가 `CLIP_TEXT_DOCUMENT_LIMITS`를 넘으면 그 레이어까지만 읽고 한 번
- * 알린다. 결과는 대상의 `index`로 찾는다. 읽지 않았거나 읽지 못한 레이어는 결과에 없다(`ClipLayer.text`가 null).
+ * 대상 레이어의 텍스트 칸을 읽어 글자 묶음으로 푼다. 칸은 레이어 16개씩 묶어 한 번에 16행 이하로 읽고(레이어 행을 알고 `Layer`에
+ * `_PW_ID`가 있으면 그 행의 행 ID로, 아니면 `MainId`로), 묶음의 행을 다 푼 뒤 다음 묶음을 묻기 전에 버린다. 문서 전체의 글자 수, 서식
+ * 레코드 수, 묶음 수가 `CLIP_TEXT_DOCUMENT_LIMITS`를 넘으면 그 레이어까지만 읽고 한 번 알린다. 결과는 대상의 `index`로 찾는다. 읽지
+ * 않았거나 읽지 못한 레이어는 결과에 없다(`ClipLayer.text`가 null).
  */
 export async function readClipLayerTexts(
   ctx: ClipReaderContext,

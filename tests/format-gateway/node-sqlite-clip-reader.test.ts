@@ -144,6 +144,54 @@ describe("node:sqlite ClipSqliteOpener", () => {
     }
   });
 
+  it("TEXT는 글자로 자른 뒤 글자 수 × 4바이트에서도 잘라, 이어짐 바이트가 이어진 잘못된 UTF-8도 셀 전체를 옮기지 않는다", async () => {
+    // SQLite는 첫 바이트 0xC0 뒤의 이어짐 바이트(0x80) 1,000개를 한 글자로 센다. 글자로만 자르면 1,001바이트가 다 온다.
+    const invalid = `CAST(x'C0${"80".repeat(1000)}' AS TEXT)`;
+    const database = await open(
+      databaseWith((setup) => {
+        setup.exec(`INSERT INTO T VALUES (8, ${invalid}, NULL, NULL)`);
+        setup.exec("INSERT INTO T VALUES (9, '😀😀😀😀', NULL, NULL)");
+        setup.exec("INSERT INTO T VALUES (10, '', NULL, NULL)");
+      }),
+    );
+    const rows = await database.select({ table: "T", columns: [{ name: "name", limit: 3 }], where: { column: "id", in: [8, 9, 10] }, orderBy: "id", limit: 10 });
+
+    // 12바이트까지만 와서 바이트마다 대체 문자가 된다.
+    expect(rows[0]![0]).toBe("�".repeat(12));
+    // 올바른 UTF-8은 글자마다 4바이트 이하라 바이트 상한에 잘리지 않는다. 빈 글자는 빈 글자 그대로다.
+    expect(rows[1]![0]).toBe("😀😀😀");
+    expect(rows[2]![0]).toBe("");
+  });
+
+  it("textLimit은 TEXT 셀에만 limit 대신 쓰고, 0이면 TEXT 내용 없이 빈 글자를 돌려준다", async () => {
+    const database = await open();
+    const columns = [
+      { name: "name", limit: 4, textLimit: 0 },
+      { name: "data", limit: 4, textLimit: 0 },
+      { name: "ratio", limit: 4, textLimit: 0 },
+      { name: "name", limit: 1, textLimit: 2 },
+    ];
+    const rows = await database.select({ table: "T", columns, where: { column: "id", in: [1, 3, 7] }, orderBy: "id", limit: 10 });
+
+    expect(rows[0]![0]).toBe("");
+    expect(Array.from(rows[0]![1] as Uint8Array)).toEqual([1, 2, 3, 4]);
+    expect(rows[0]![2]).toBe(0.5);
+    expect(rows[0]![3]).toBe("가나");
+    expect(rows[1]).toEqual([null, null, null, null]);
+    // BLOB 열에 든 정수는 그대로다.
+    expect(rows[2]![1]).toBe(67890n);
+  });
+
+  it("textLimit이 0 이상의 정수가 아니거나 limit 없이 오면 던진다", async () => {
+    const database = await open();
+    for (const textLimit of [-1, 1.5, Number.NaN]) {
+      await expect(Promise.resolve().then(() => database.select({ table: "T", columns: [{ name: "name", limit: 1, textLimit }], limit: 1 }))).rejects.toThrow(
+        "textLimit은 0 이상의 정수여야 한다",
+      );
+    }
+    await expect(Promise.resolve().then(() => database.select({ table: "T", columns: [{ name: "name", textLimit: 1 }], limit: 1 }))).rejects.toThrow("textLimit은 limit과 함께만 쓴다");
+  });
+
   it("present·length 모드와 where·distinct·orderBy·limit을 처리한다", async () => {
     const database = await open();
     const modes = await database.select({
