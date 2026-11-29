@@ -289,6 +289,11 @@ export interface ClipLayer {
    * 그리지는 않는다.
    */
   readonly text: ClipTextContent | null;
+  /**
+   * `VectorObjectList`에서 이 레이어에 딸린 벡터 목록(설계 문서 3.9절). 벡터 레이어의 획, 텍스트 레이어의 말풍선, 컷 틀 폴더의 칸 모양이 여기
+   * 든다. 목록이 없는 레이어는 null이다. 좌표는 레이어 화소이고 그리지는 않는다.
+   */
+  readonly vector: ClipVectorContent | null;
 }
 
 /** 서식 레코드 하나(ID와 길이). 뜻을 모르는 레코드도 목록에 남긴다. */
@@ -333,6 +338,59 @@ export interface ClipTextGroup {
 /** 레이어 하나의 글자 묶음. 첫 묶음은 `TextLayerString`·`TextLayerAttributes`, 둘째부터는 두 배열 열에서 온다. */
 export interface ClipTextContent {
   readonly groups: readonly ClipTextGroup[];
+}
+
+/** 벡터 객체의 점들. 열마다 타입 배열 하나다(점 객체를 만들지 않아 메모리를 줄인다). 좌표는 레이어 화소다. */
+export interface ClipVectorPoints {
+  readonly count: number;
+  readonly x: Float64Array;
+  readonly y: Float64Array;
+  /** 점 +32의 플래그. 알려진 비트는 0x2(모서리) 하나다. */
+  readonly flags: Uint32Array;
+  /** 점 +36의 필압. 점의 나머지 실수 12개는 S1도 추측으로만 적어 읽지 않는다. */
+  readonly pressure: Float32Array;
+}
+
+/** 벡터 객체 하나(획, 말풍선, 꼬리, 컷 틀 등). 설계 문서 3.9절. */
+export interface ClipVectorObject {
+  /** 머리 크기(76·88·92·96). 88은 자유 곡선, 96은 도형(종류는 `shapeType`). */
+  readonly headerSize: number;
+  /** 점 크기(88·104·120). 104·120바이트 점의 뒤쪽은 뜻을 몰라 읽지 않는다. */
+  readonly pointSize: number;
+  /** 머리 +20의 플래그 원본. 알려진 비트는 0x1000(닫힌 도형)이다. */
+  readonly flags: number;
+  readonly closed: boolean;
+  /** 머리 +24의 외접 사각형(레이어 화소). */
+  readonly bounds: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
+  /** 머리 +40의 주 색과 +52의 보조 색(각 32비트 값의 상위 8비트). */
+  readonly mainColor: { readonly r: number; readonly g: number; readonly b: number };
+  readonly subColor: { readonly r: number; readonly g: number; readonly b: number };
+  /** 머리 +64의 불투명도(f64, 보통 1). */
+  readonly opacity: number;
+  /** 머리 88: 브러시 설정(`BrushStyle.MainId`)과 브러시 크기(반지름, px). 다른 머리에서는 null. */
+  readonly brushStyleId: number | null;
+  readonly brushSize: number | null;
+  /** 머리 96: 도형 종류(0x130 말풍선, 0x111·0x311 꼬리, 0x410 컷 틀), 브러시 설정 둘, 선 크기. 다른 머리에서는 null. */
+  readonly shapeType: number | null;
+  readonly shapeBrushStyleIds: readonly [number, number] | null;
+  readonly lineSize: number | null;
+  readonly points: ClipVectorPoints;
+}
+
+/** 벡터 목록 하나(`VectorObjectList` 한 행). */
+export interface ClipVectorList {
+  /** `VectorObjectList.MainId`. */
+  readonly id: number;
+  /** 레이어의 `VectorNormalStrokeIndex`·`VectorNormalFillIndex`·`VectorNormalBalloonIndex` 가운데 이 목록을 가리키는 것. 어느 것도 아니면 `other`. */
+  readonly role: "stroke" | "fill" | "balloon" | "other";
+  readonly objects: readonly ClipVectorObject[];
+  readonly pointCount: number;
+  /** 객체를 끝까지 읽지 못했는지(한도, 손상, 외부 블록을 판정할 수 없음). 저장된 데이터가 없어 빈 목록이면 false다. */
+  readonly truncated: boolean;
+}
+
+export interface ClipVectorContent {
+  readonly lists: readonly ClipVectorList[];
 }
 
 export type ClipCanvasUnit = "px" | "cm" | "mm" | "inch" | "pt";

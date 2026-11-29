@@ -63,8 +63,8 @@ describe("로컬 실샘플 코퍼스", () => {
   });
 });
 
-/** 실제 `.clip`에서 나와도 되는 경고: 외부 블록이 없어 저장된 데이터가 없는 것으로 본 오프스크린(제3자 명세 S1·S2가 적은 정상 상태). */
-const CLIP_ALLOWED_WARNING_CODES: ReadonlySet<string> = new Set(["clip-offscreen-external-absent"]);
+/** 실제 `.clip`에서 나와도 되는 경고: 외부 블록이 없어 저장된 데이터가 없는 것으로 본 오프스크린·벡터 목록(제3자 명세 S1·S2가 적은 정상 상태). */
+const CLIP_ALLOWED_WARNING_CODES: ReadonlySet<string> = new Set(["clip-offscreen-external-absent", "clip-vector-external-absent"]);
 
 /** 샘플 종류를 가리려고 파일 앞부분만 읽는다(시험을 등록할 때 큰 파일 전체를 읽지 않는다). */
 function readPrefix(path: string, length: number): Uint8Array {

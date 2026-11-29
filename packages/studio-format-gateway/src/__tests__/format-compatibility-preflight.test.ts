@@ -519,6 +519,7 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       storedBlocks: null,
       mask: null,
       text: null,
+      vector: null,
     }));
 
     const preflightInput = buildPreflightInputFromClipLayers(clipLayers, {
@@ -554,7 +555,7 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       visibilityRaw: 1, editLocked: false, transparencyLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, opacity: 1, opacityRaw: 256,
       compositeMode: "normal", compositeRaw: 0, passThrough: false,
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: null },
-      drawColor: null, drawColorEnabled: false, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null,
+      drawColor: null, drawColorEnabled: false, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, vector: null,
       text: { groups: [group(" 나눔명조 ", "NanumMyeongjo"), group("Jua", "Jua-Regular"), group("나눔명조", null), group(null, "OnlyPostScript"), group("", null)] },
     };
     const raster: ClipLayer = { ...base, index: 1, id: 8, kind: "raster", text: null };

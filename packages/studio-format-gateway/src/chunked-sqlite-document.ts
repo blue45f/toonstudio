@@ -73,6 +73,7 @@ import {
   type ClipLayerMask,
   type ClipSqliteDatabase,
   type ClipTextContent,
+  type ClipVectorContent,
 } from "./chunked-sqlite-document-types";
 import { ClipIssueList, clipDiagnosticText, quoteDiagnosticText } from "./chunked-sqlite-issues";
 import {
@@ -84,6 +85,7 @@ import {
 } from "./chunked-sqlite-layer-model";
 import { createClipPacer } from "./chunked-sqlite-pacing";
 import { readClipLayerTexts } from "./chunked-sqlite-text";
+import { readClipLayerVectors } from "./chunked-sqlite-vector";
 import { stripTrailingNuls } from "./format-common";
 import { openRasterSha256Hex } from "./openraster";
 
@@ -366,7 +368,7 @@ const TEXT_KINDS: ReadonlySet<ClipLayerKind> = new Set(["text", "story-info"]);
  */
 const NOT_RENDERED_REASONS: Readonly<Partial<Record<ClipLayerKind, string>>> = {
   text: "텍스트 레이어: 글자 묶음(본문·서식)은 `text`로 읽지만 그리지 않는다. CSP가 그려 둔 글자 이미지는 서식 레코드 50이 가리키는 오프스크린에 있다고 제3자 명세 S1·S2가 같게 적었고, 이 판은 그 이미지를 붙이지 않는다",
-  vector: "벡터 레이어: 화소를 저장하지 않고 `VectorObjectList.VectorData`(외부 청크)에서 다시 그린다고 제3자 명세 S1·S2가 같게 적었다. 이 판은 벡터 데이터를 해석하지 않아 그리지 않는다",
+  vector: "벡터 레이어: 화소를 저장하지 않고 `VectorObjectList.VectorData`(외부 청크)에서 다시 그린다고 제3자 명세 S1·S2가 같게 적었다. 벡터 객체는 `vector`로 읽지만 그리지 않는다(브러시 엔진은 공개되지 않았다)",
   fill: "채움(그라데이션·단색) 레이어: 저장된 픽셀이 낡았을 수 있다고 제3자 명세 S1이 적어 읽지 않고 채움 정보도 해석하지 않는다",
 };
 
@@ -479,6 +481,16 @@ export async function importChunkedSqliteDocument(
       unsupported,
       flat.flatMap((entry, index) => (TEXT_KINDS.has(kinds[index]!) ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
     );
+    const vectors = await readClipLayerVectors(
+      ctx,
+      unsupported,
+      flat.flatMap((entry, index) => (vectorIds.has(entry.row.id) ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
+      (externalId) => {
+        const block = externals.get(externalKey(externalId));
+        if (block !== undefined) return { kind: "found", data: bytes.subarray(block.dataOffset, block.dataOffset + block.dataLength) };
+        return { kind: externalsComplete ? "absent" : "missing" };
+      },
+    );
 
     if (decodePixels) {
       const setup: DecodeSetup = { bytes, externals, externalsComplete, limits, budget: { decoded: 0, work: 0 }, pace };
@@ -489,7 +501,7 @@ export async function importChunkedSqliteDocument(
 
     const previewPng = await readClipPreviewPng(ctx, canvas.id);
 
-    const layers = flat.map((entry, index) => buildLayer(entry, index, kinds[index]!, outcomes[index]!, texts.get(index) ?? null));
+    const layers = flat.map((entry, index) => buildLayer(entry, index, kinds[index]!, outcomes[index]!, texts.get(index) ?? null, vectors.get(index) ?? null));
     return {
       format: "clip-document",
       specProfile: "clip-secondary-spec",
@@ -690,7 +702,14 @@ async function decodeTargets(
   }
 }
 
-function buildLayer(entry: ClipFlatLayer, index: number, kind: ClipLayerKind, outcome: LayerOutcome, text: ClipTextContent | null): ClipLayer {
+function buildLayer(
+  entry: ClipFlatLayer,
+  index: number,
+  kind: ClipLayerKind,
+  outcome: LayerOutcome,
+  text: ClipTextContent | null,
+  vector: ClipVectorContent | null,
+): ClipLayer {
   const { row } = entry;
   const opacityRaw = row.opacity;
   return {
@@ -735,5 +754,6 @@ function buildLayer(entry: ClipFlatLayer, index: number, kind: ClipLayerKind, ou
     storedBlocks: outcome.storedBlocks,
     mask: outcome.mask,
     text,
+    vector,
   };
 }

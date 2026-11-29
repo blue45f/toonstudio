@@ -311,6 +311,89 @@ export async function readClipTextCells(
   }
 }
 
+/** `Layer.VectorNormal*Index`: 획·채움·말풍선 목록의 `VectorObjectList.MainId`(S1 05). 열이 없거나 정수가 아니면 null. */
+export interface ClipLayerVectorLinks {
+  readonly stroke: number | null;
+  readonly fill: number | null;
+  readonly balloon: number | null;
+}
+
+const VECTOR_LINK_COLUMNS = ["VectorNormalStrokeIndex", "VectorNormalFillIndex", "VectorNormalBalloonIndex"] as const;
+
+/**
+ * 대상 레이어의 벡터 목록 연결 열 셋을 읽는다. 정수만 연결로 보고, 잘못 든 글자·BLOB는 판독기가 16바이트에서 잘라 큰 셀이 올라오지 않게 한 뒤
+ * null로 읽는다. 없는 열은 null이다.
+ */
+export async function readClipVectorLinks(ctx: ClipReaderContext, layerIds: readonly number[]): Promise<Map<number, ClipLayerVectorLinks>> {
+  const links = new Map<number, ClipLayerVectorLinks>();
+  if (layerIds.length === 0) return links;
+  const columns = await tableColumns(ctx, "Layer");
+  const present = VECTOR_LINK_COLUMNS.filter((name) => columns?.has(name) === true);
+  if (present.length === 0) return links;
+  for (const batch of chunkClipIds([...new Set(layerIds)], CLIP_SQLITE_MAX_IN_VALUES)) {
+    const rows = await selectRows(ctx, {
+      table: "Layer",
+      columns: [plain("MainId"), ...present.map((name): ClipSqliteColumn => ({ name, limit: 16 }))],
+      where: { column: "MainId", in: batch },
+      limit: batch.length,
+    });
+    for (const row of rows) {
+      const id = readClipInteger(row[0]);
+      if (id === null || links.has(id)) continue;
+      const value = (name: (typeof VECTOR_LINK_COLUMNS)[number]): number | null => {
+        const at = present.indexOf(name);
+        return at < 0 ? null : readClipInteger(row[at + 1]);
+      };
+      links.set(id, { stroke: value("VectorNormalStrokeIndex"), fill: value("VectorNormalFillIndex"), balloon: value("VectorNormalBalloonIndex") });
+    }
+  }
+  return links;
+}
+
+/** 벡터 목록 행 하나(`VectorObjectList`). */
+export interface ClipVectorListRow {
+  /** `VectorObjectList.MainId`(레이어의 `VectorNormal*Index`가 가리키는 값). */
+  readonly id: number;
+  readonly layerId: number;
+  /** `VectorData`가 담은 외부 ID. NULL·빈 값(저장된 데이터 없음)이면 null. */
+  readonly externalId: string | null;
+  /** `VectorData`가 숫자라서 외부 ID가 아니면 true. */
+  readonly externalIdInvalid: boolean;
+}
+
+/**
+ * 대상 레이어의 벡터 목록 행을 레이어 묶음마다 `MainId` 순서로 읽는다. 표나 열(`MainId`·`LayerId`·`VectorData`)이 없으면 빈 목록이다. 행이
+ * `maxRows`를 넘으면 거기서 멈추고 `truncated`를 세운다.
+ */
+export async function readClipVectorListRows(
+  ctx: ClipReaderContext,
+  layerIds: readonly number[],
+  maxRows: number,
+): Promise<{ readonly rows: readonly ClipVectorListRow[]; readonly truncated: boolean }> {
+  const rows: ClipVectorListRow[] = [];
+  if (layerIds.length === 0) return { rows, truncated: false };
+  const columns = await tableColumns(ctx, "VectorObjectList");
+  if (columns === null || missing(["MainId", "LayerId", "VectorData"], columns).length > 0) return { rows, truncated: false };
+  for (const batch of chunkClipIds([...new Set(layerIds)], CLIP_SQLITE_MAX_IN_VALUES)) {
+    const found = await selectRows(ctx, {
+      table: "VectorObjectList",
+      columns: [plain("MainId"), plain("LayerId"), { name: "VectorData", limit: CLIP_EXTERNAL_ID_READ_LIMIT }],
+      where: { column: "LayerId", in: batch },
+      orderBy: "MainId",
+      limit: maxRows - rows.length + 1,
+    });
+    for (const row of found) {
+      const id = readClipInteger(row[0]);
+      const layerId = readClipInteger(row[1]);
+      if (id === null || layerId === null) continue;
+      if (rows.length >= maxRows) return { rows, truncated: true };
+      const { externalId, invalid } = externalIdFromCell(row[2]);
+      rows.push({ id, layerId, externalId, externalIdInvalid: invalid });
+    }
+  }
+  return { rows, truncated: false };
+}
+
 // ---------------------------------------------------------------------------
 // 래스터 연결
 // ---------------------------------------------------------------------------
@@ -397,6 +480,18 @@ export const CLIP_ATTRIBUTE_MAX_BYTES = 1_048_576;
 /** `Offscreen.BlockData`(외부 ID)에서 읽는 최대 길이. 정상 ID는 40자이고 이보다 긴 값은 어떤 외부 블록과도 맞지 않는다. */
 export const CLIP_EXTERNAL_ID_READ_LIMIT = 4096;
 
+/**
+ * 외부 ID 칸(`Offscreen.BlockData`·`VectorObjectList.VectorData`)을 글자로 바꾼다. 글자는 그대로, BLOB은 latin1로 풀고 끝의 NUL을 뗀다.
+ * NULL·빈 값은 저장된 데이터가 없다는 뜻이라 null이고, 숫자는 외부 ID 자리에 다른 종류의 값이 든 손상이라 `invalid`다.
+ */
+function externalIdFromCell(value: ClipSqliteValue | undefined): { readonly externalId: string | null; readonly invalid: boolean } {
+  let externalId: string | null = null;
+  if (typeof value === "string") externalId = value;
+  else if (value instanceof Uint8Array) externalId = LATIN1.decode(value);
+  if (externalId !== null) externalId = stripTrailingNuls(externalId);
+  return { externalId: externalId === null || externalId.length === 0 ? null : externalId, invalid: typeof value === "number" || typeof value === "bigint" };
+}
+
 export interface ClipOffscreenRow {
   /** `Offscreen.Attribute` BLOB. 없거나 BLOB가 아니거나 `CLIP_ATTRIBUTE_MAX_BYTES`를 넘으면 null. */
   readonly attribute: Uint8Array | null;
@@ -435,17 +530,13 @@ export async function createClipOffscreenReader(ctx: ClipReaderContext): Promise
       const id = readClipInteger(row[0]);
       if (id === null || byId.has(id)) continue;
       const attribute = row[1];
-      const blockData = row[2];
-      let externalId: string | null = null;
-      if (typeof blockData === "string") externalId = blockData;
-      else if (blockData instanceof Uint8Array) externalId = LATIN1.decode(blockData);
-      if (externalId !== null) externalId = stripTrailingNuls(externalId);
+      const { externalId, invalid } = externalIdFromCell(row[2]);
       const oversized = attribute instanceof Uint8Array && attribute.byteLength > CLIP_ATTRIBUTE_MAX_BYTES;
       byId.set(id, {
         attribute: attribute instanceof Uint8Array && !oversized ? attribute : null,
         attributeOversized: oversized,
-        externalId: externalId === null || externalId.length === 0 ? null : externalId,
-        externalIdInvalid: typeof blockData === "number" || typeof blockData === "bigint",
+        externalId,
+        externalIdInvalid: invalid,
       });
     }
     return byId;

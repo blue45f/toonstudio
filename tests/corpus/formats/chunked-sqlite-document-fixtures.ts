@@ -73,7 +73,10 @@ const LAYER_SCHEMA: ReadonlyArray<readonly [string, ColumnType]> = [
   ["FirstLayerObject", "INTEGER"],
   ["ResizableImageInfo", "BLOB"],
   ["ComicFrameLineMipmap", "INTEGER"],
-  ["VectorNormalStrokeIndex", "BLOB"],
+  // S1 05·스키마 목록: `VectorObjectList.MainId`를 가리키는 정수 연결 열이다.
+  ["VectorNormalStrokeIndex", "INTEGER"],
+  ["VectorNormalFillIndex", "INTEGER"],
+  ["VectorNormalBalloonIndex", "INTEGER"],
   // 읽기 코드가 무시해야 하는 열.
   ["LayerEffectInfo", "BLOB"],
   ["FutureColumn", "INTEGER"],
@@ -116,6 +119,7 @@ const TABLES: Readonly<Record<string, ReadonlyArray<readonly [string, ColumnType
     ["MainId", "INTEGER"],
     ["CanvasId", "INTEGER"],
     ["LayerId", "INTEGER"],
+    ["VectorData", "BLOB"],
   ],
   ExternalChunk: [
     ["ExternalID", "TEXT"],
@@ -178,6 +182,8 @@ export interface FixtureDocumentSpec {
   readonly omitTables?: readonly string[];
   readonly omitColumns?: Readonly<Record<string, readonly string[]>>;
   readonly vectorLayerIds?: readonly number[];
+  /** `VectorObjectList` 행과 그 외부 청크. `data`를 빼면 외부 청크를 넣지 않는다(외부 블록이 없는 목록). */
+  readonly vectorLists?: readonly FixtureVectorList[];
   /** DB를 만든 뒤 SQL을 더 실행한다(행 삭제·값 변조 등). */
   readonly afterBuild?: (run: (sql: string, ...params: FixtureSqlValue[]) => void) => void;
   readonly canvasRows?: number;
@@ -202,6 +208,23 @@ export const fixtureMipmapInfoId = (layerId: number, role: "render" | "mask"): n
 export const fixtureOffscreenId = (layerId: number, role: "render" | "mask"): number => 3000 + layerId * 10 + rolePart(role);
 
 /** 오프스크린 번호로 만든 결정적 외부 ID: `extrnlid` + 대문자 16진 32자리(S2가 측정한 파일의 글자 모양). */
+export interface FixtureVectorList {
+  /** `VectorObjectList.MainId`. */
+  readonly id: number;
+  readonly layerId: number;
+  /** 외부 청크의 데이터(`chunked-sqlite-vector-fixtures.ts`의 `encodeVectorData`). */
+  readonly data?: Uint8Array;
+  /** 외부 ID(기본은 목록 id에서 만든 값). */
+  readonly externalId?: string;
+  /** `VectorData` 칸에 그대로 넣을 값(NULL·숫자 같은 어긋난 값 시험용). 기본은 외부 ID의 BLOB이다. */
+  readonly vectorDataCell?: FixtureSqlValue;
+}
+
+/** 벡터 목록의 외부 ID(`extrnlid` + 16진 32자리). 오프스크린의 ID와 겹치지 않게 앞자리를 `f`로 둔다. */
+export function fixtureVectorExternalId(listId: number): string {
+  return `extrnlid${`f${listId.toString(16)}`.padEnd(32, "0")}`;
+}
+
 export function fixtureExternalId(layerId: number, role: "render" | "mask"): string {
   return `extrnlid${(layerId * 10 + rolePart(role)).toString(16).toUpperCase().padStart(32, "0")}`;
 }
@@ -323,6 +346,8 @@ export function buildClipDocument(spec: FixtureDocumentSpec): BuiltClipDocument 
           ResizableImageInfo: null,
           ComicFrameLineMipmap: 0,
           VectorNormalStrokeIndex: null,
+          VectorNormalFillIndex: null,
+          VectorNormalBalloonIndex: null,
           LayerEffectInfo: null,
           FutureColumn: 7,
           ...(layer.overrides ?? {}),
@@ -376,8 +401,18 @@ export function buildClipDocument(spec: FixtureDocumentSpec): BuiltClipDocument 
         });
       }
       for (const layerId of spec.vectorLayerIds ?? []) {
-        insert("VectorObjectList", { MainId: layerId * 10, CanvasId: FIXTURE_CANVAS_ID, LayerId: layerId });
-        insert("VectorObjectList", { MainId: layerId * 10 + 1, CanvasId: FIXTURE_CANVAS_ID, LayerId: layerId });
+        insert("VectorObjectList", { MainId: layerId * 10, CanvasId: FIXTURE_CANVAS_ID, LayerId: layerId, VectorData: null });
+        insert("VectorObjectList", { MainId: layerId * 10 + 1, CanvasId: FIXTURE_CANVAS_ID, LayerId: layerId, VectorData: null });
+      }
+      for (const list of spec.vectorLists ?? []) {
+        const externalId = list.externalId ?? fixtureVectorExternalId(list.id);
+        insert("VectorObjectList", {
+          MainId: list.id,
+          CanvasId: FIXTURE_CANVAS_ID,
+          LayerId: list.layerId,
+          VectorData: list.vectorDataCell !== undefined ? list.vectorDataCell : new TextEncoder().encode(externalId),
+        });
+        if (list.data !== undefined) externals.push({ id: externalId, data: list.data });
       }
       if (spec.preview !== undefined) {
         insert("CanvasPreview", { MainId: 1, CanvasId: FIXTURE_CANVAS_ID, ImageType: 1, ImageWidth: 4, ImageHeight: 4, ImageData: spec.preview });
