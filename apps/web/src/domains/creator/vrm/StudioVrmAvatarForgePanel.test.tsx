@@ -106,6 +106,21 @@ describe("StudioVrmAvatarForgePanel VRM generation", () => {
       Reflect.set(URL, "revokeObjectURL", originalRevoke);
     }
   });
+
+  it("asks for a reload, not a new VRM, when the VRM 0.0 converter chunk cannot be loaded", async () => {
+    vi.doMock("./studio-vrm-export-vrm0", () => {
+      throw new TypeError("Failed to fetch dynamically imported module");
+    });
+    try {
+      const { onGeneratedFile } = renderPanel();
+      fireEvent.click(screen.getByRole("button", { name: "VRM 생성" }));
+      await waitFor(() => expect(onGeneratedFile).toHaveBeenCalledOnce());
+      fireEvent.click(screen.getByRole("button", { name: "VRM 0.0 내보내기(호환)" }));
+      expect(await screen.findByText(/VRM 0\.0 변환 도구를 불러오지 못했어요\. 인터넷 연결을 확인한 뒤 페이지를 새로 고쳐/u)).toBeTruthy();
+    } finally {
+      vi.doUnmock("./studio-vrm-export-vrm0");
+    }
+  });
 });
 
 describe("StudioVrmAvatarForgePanel body creator", () => {

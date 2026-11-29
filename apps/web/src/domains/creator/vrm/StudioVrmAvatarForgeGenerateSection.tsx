@@ -266,17 +266,29 @@ export function StudioVrmAvatarForgeGenerateSection({
   // VRM 0.0 은 내려받을 때만 VRM 1.0 파일에서 바꾼다. 포저·라이브러리에는 계속 1.0 을 넘긴다.
   const handleExportVrm0 = async () => {
     if (!generated) return;
+    let converter: typeof import("./studio-vrm-export-vrm0");
     try {
-      const { convertStudioVrmToVrm0, studioVrm0FileName } = await import("./studio-vrm-export-vrm0");
-      downloadStudioVrmFile(convertStudioVrmToVrm0(generated.result.bytes), studioVrm0FileName(generated.fileName));
+      converter = await import("./studio-vrm-export-vrm0");
+    } catch {
+      // 변환 모듈은 따로 받는 청크라 새 배포·오프라인이면 못 받는다. 만든 VRM 은 이 화면 메모리에만 있어서
+      // 자동 새로고침(loadChunkWithReloadRecovery)으로 복구하지 않고, 무엇을 하면 되는지만 알린다.
+      setUnavailableMessage(vrmGenerateStatusText(
+        "studio.vrmGenerateStatus.vrm0ModuleUnavailable",
+        "VRM 0.0 변환 도구를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 페이지를 새로 고쳐 주세요. 새로 고치면 VRM 을 다시 만들어야 해요.",
+      ));
+      return;
+    }
+    try {
+      downloadStudioVrmFile(converter.convertStudioVrmToVrm0(generated.result.bytes), converter.studioVrm0FileName(generated.fileName));
       setUnavailableMessage(null);
     } catch (error) {
+      // 변환은 결정적이라 같은 VRM 을 다시 만들어도 결과가 같다 — 1.0 파일을 쓰라고만 안내한다.
       setUnavailableMessage(
         error instanceof StudioVrmExportError
           ? error.message
           : vrmGenerateStatusText(
               "studio.vrmGenerateStatus.vrm0Unavailable",
-              "VRM 0.0 파일을 만들지 못했어요. VRM 1.0 파일을 쓰거나 VRM 을 다시 생성해 주세요.",
+              "VRM 0.0 파일을 만들지 못했어요. 이 캐릭터는 VRM 1.0 파일로 내려받아 주세요.",
             ),
       );
     }
