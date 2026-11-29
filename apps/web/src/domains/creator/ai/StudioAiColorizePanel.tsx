@@ -57,7 +57,7 @@ export function StudioAiColorizePanel({
 
       {freeImage ? (
         <p data-testid="ai-colorize-free-notice" className="rounded-lg border border-accent/30 bg-accent/5 p-2 text-[0.62rem] leading-relaxed text-fg-2">
-          {aiStatusText("studio.aiStatus.freeImageColorizeNotice", { count: freeImage.userDailyLimit }, "개인 이미지 키 없이 무료 이미지 AI로 채색해요. 로그인이 필요하고, 선택한 선화가 ToonStudio 서버를 거쳐 Cloudflare Workers AI로 전송돼요. 한국어 지시는 먼저 텍스트 AI(등록한 내 텍스트 키, 없으면 ToonStudio AI)로 영어로 옮겨요. 색은 1024×1024 안에서 칠해 원래 크기로 늘린 뒤 선화의 원래 선을 그 위에 다시 얹고(이미 색이 있는 그림은 새로 칠해요), 한 번에 하루 무료 장수({count}장) 중 1장을 써요.")}
+          {aiStatusText("studio.aiStatus.freeImageColorizeNotice", { count: freeImage.userDailyLimit }, "개인 이미지 키 없이 무료 이미지 AI로 채색해요. 로그인이 필요하고, 선택한 선화가 ToonStudio 서버를 거쳐 Cloudflare Workers AI로 전송돼요. 한국어 지시는 먼저 AI 설정의 텍스트 경로(ToonStudio AI 또는 내 텍스트 키)로 영어로 옮기며, 그 번역에는 해당 텍스트 AI의 데이터 약관이 적용돼요. 색은 1024×1024 안에서 칠해 원래 크기로 늘린 뒤 선화의 원래 선을 그 위에 다시 얹고(이미 색이 있는 그림은 새로 칠해요), 한 번에 하루 무료 장수({count}장) 중 1장을 써요.")}
           {freeImageDataTermsSuffix(freeImage)}
         </p>
       ) : null}

@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { lockUserAi, setUserAiConfiguration } from "@/shared/ai/user-ai-store";
 
-import type { UserAiConfiguration } from "@/shared/ai/user-ai-types";
+import { EMPTY_AI_CONFIGURATION, type UserAiConfiguration } from "@/shared/ai/user-ai-types";
 import { STUDIO_AI_DEFAULT_SETTINGS } from "./ai/studio-ai-client";
 import {
   createEmptyStudioAiImageReferenceDocument,
@@ -69,6 +69,16 @@ function unifiedImageByokConfiguration(): UserAiConfiguration {
       inference: null,
       "three-d": null,
     },
+  };
+}
+
+/** 같은 유료 이미지 키를 유료 키 자동 사용에 동의한 상태로. */
+function consentedImageByokConfiguration(): UserAiConfiguration {
+  const configuration = unifiedImageByokConfiguration();
+  return {
+    ...configuration,
+    connections: configuration.connections.map((connection) => ({ ...connection, paidAutoUse: true })),
+    routing: { ...EMPTY_AI_CONFIGURATION.routing!, allowPaidFallback: true },
   };
 }
 
@@ -264,14 +274,24 @@ describe("StudioScenarioAutoLayoutPanel comic director integration", () => {
 });
 
 describe("StudioScenarioAutoLayoutPanel BYOK 라우팅 정합성", () => {
-  it("aiSettings 미전달 시 통합 스토어의 이미지 BYOK 경로를 사용한다", () => {
-    setUserAiConfiguration(unifiedImageByokConfiguration());
+  it("aiSettings 미전달 시 통합 스토어에서 자동 사용에 동의한 이미지 BYOK 경로를 사용한다", () => {
+    setUserAiConfiguration(consentedImageByokConfiguration());
     render(<StudioScenarioAutoLayoutPanel {...panelProps()} />);
 
     openRepairStage();
 
     expect(screen.queryByText(/마스크 영역 수리를 연결하지 않았습니다/u)).toBeNull();
     expect(screen.getByText("먼저 사용할 후보를 선택하세요.")).toBeTruthy();
+  });
+
+  it("자동 사용에 동의하지 않은 유료 이미지 키로는 수리를 보내지 않는다", () => {
+    // 다른 이미지 도구(배경·채색·캐릭터)와 같은 판정: 동의하지 않은 유료 키는 개인 경로가 아니다.
+    setUserAiConfiguration(unifiedImageByokConfiguration());
+    render(<StudioScenarioAutoLayoutPanel {...panelProps()} />);
+
+    openRepairStage();
+
+    expect(screen.getByText(/마스크 영역 수리를 연결하지 않았습니다/u)).toBeTruthy();
   });
 
   it("레거시 평문 저장소의 키를 읽지 않는다", () => {

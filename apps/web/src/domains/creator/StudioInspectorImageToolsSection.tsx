@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 
-import { hasStudioPersonalImageRoute } from "./ai/studio-ai-client";
+import { useStudioPersonalImageRoute } from "./ai/studio-ai-personal-image-route";
 import { DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS } from "./studio-advanced-fill-settings";
 import { isCropRectNoop, initialCropRect, cropAspectRatio, applyCropAspect } from "./studio-crop";
 import { uid } from "./studio-id";
@@ -93,9 +93,9 @@ export function StudioInspectorSelectedImageTools({
     studioFilterPreparationBusy, studioLayerLiftDisabledReason, toggleAdvancedFill, toggleDodgeBurnTool,
     toggleEffectFavorite, toggleFilterMaskEnabled, toggleLayerMaskEnabled, toggleLiquifyTool,
     toggleSmudgeTool, toggleWetMixTool, undoPixelSelectionState, updateAdvancedFillSettings,
-    wandTolerance, wetMixActive, wetMixBusy, wetMixHardness, wetMixPickup, wetMixRadius,
-    wetMixStrength, wetMixWetness,
+    wandTolerance, wetMixActive, wetMixBusy, wetMixHardness, wetMixPickup, wetMixRadius, wetMixStrength, wetMixWetness,
   } = model;
+  const personalImageRoute = useStudioPersonalImageRoute();
   if (!selected) return null;
   return (
     <>
@@ -130,7 +130,7 @@ export function StudioInspectorSelectedImageTools({
                                 layerLiftDisabledReason={studioLayerLiftDisabledReason}
                               />
                               <StudioAiColorizePanel
-                                configured={hasStudioPersonalImageRoute()}
+                                configured={personalImageRoute}
                                 prompt={aiColorizePrompt}
                                 onPromptChange={setAiColorizePrompt}
                                 busy={aiColorizeBusy}
@@ -142,7 +142,7 @@ export function StudioInspectorSelectedImageTools({
                                 wiring={aiColorizeExtras}
                                 prompt={aiColorizePrompt}
                                 onPromptChange={setAiColorizePrompt}
-                                configured={hasStudioPersonalImageRoute()}
+                                configured={personalImageRoute}
                                 busy={aiColorizeBusy}
                                 selectedId={selected.id}
                                 selectedSrc={selected.src}
@@ -150,7 +150,7 @@ export function StudioInspectorSelectedImageTools({
                               <StudioOnnxInspectorImageTools
                                 key={selected.id}
                                 src={selected.src}
-                                cloudConfigured={hasStudioPersonalImageRoute()}
+                                cloudConfigured={personalImageRoute}
                                 onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })}
                               />
                               {selectedReadableImageSource ? (

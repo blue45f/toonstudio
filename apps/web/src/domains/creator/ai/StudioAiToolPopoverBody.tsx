@@ -31,7 +31,7 @@ import {
 import { StudioPanelLoading } from "../StudioLazySurfaceFallback";
 
 import { pushStudioAiRecentPrompt } from "./studio-ai-assist-ux";
-import { hasStudioPersonalImageRoute } from "./studio-ai-client";
+import { useStudioPersonalImageRoute } from "./studio-ai-personal-image-route";
 import {
   requestStudioGenerated3dArtifact,
   useStudioGenerated3dHostBridge,
@@ -185,7 +185,7 @@ export function StudioAiToolPopoverBody({
     || managedTextReady
     || (textAiTransport.mode !== "server" && textAiConfigured);
   // 개인 키로 이미지를 그릴 경로가 있을 때만 참(텍스트 키만 있으면 서버 무료 이미지 경로를 쓴다).
-  const imageAiConfigured = hasStudioPersonalImageRoute();
+  const imageAiConfigured = useStudioPersonalImageRoute();
 
   const openTranslationSurface = (surface: "translate" | "qa" | "review") => {
     setDialogueTranslateOpen(surface);

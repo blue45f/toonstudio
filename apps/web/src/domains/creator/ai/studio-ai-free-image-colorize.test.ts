@@ -7,10 +7,13 @@ import { EMPTY_AI_CONFIGURATION } from "@/shared/ai/user-ai-types";
 import {
   colorizeLineArtWithFreeImage,
   composeStudioFreeColorizePrompt,
-  isStudioFreeColorizeSourceColored,
+  isStudioFreeColorizeSourcePainted,
   overlayStudioFreeColorizeLines,
   planStudioFreeColorizePlacement,
   studioFreeColorizeLineFactor,
+  studioFreeColorizePaperColor,
+  studioFreeColorizePaperLuminance,
+  studioFreeColorizeResultCrop,
   type StudioFreeColorizeImageIo,
 } from "./studio-ai-free-image-colorize";
 
@@ -25,14 +28,14 @@ function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } });
 }
 
-function fakeIo(width: number, height: number, colored = false) {
+function fakeIo(width: number, height: number, painted = false) {
   const calls: {
     squareEdge?: number;
     placement?: unknown;
     composed?: { result: string; lineArt: string; placement: unknown; lineOverlay: boolean };
   } = {};
   const io: StudioFreeColorizeImageIo = {
-    inspect: async () => ({ width, height, colored }),
+    inspect: async () => ({ width, height, painted }),
     squareReference: async (_dataUrl, placement, edge) => {
       calls.squareEdge = edge;
       calls.placement = placement;
@@ -46,12 +49,29 @@ function fakeIo(width: number, height: number, colored = false) {
   return { io, calls };
 }
 
+type Rgb = readonly [number, number, number];
+
 /** 같은 색 픽셀 count개로 된 RGBA. */
-function pixels(count: number, rgb: readonly [number, number, number]): Uint8ClampedArray {
+function pixels(count: number, rgb: Rgb): Uint8ClampedArray {
   const rgba = new Uint8ClampedArray(count * 4);
   for (let index = 0; index < count; index += 1) rgba.set([rgb[0], rgb[1], rgb[2], 255], index * 4);
   return rgba;
 }
+
+/** width×height 표본: paper 바탕에 paint(x, y)가 돌려준 색을 칠한다. */
+function sample(width: number, height: number, paper: Rgb, paint: (x: number, y: number) => Rgb | null) {
+  const rgba = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const rgb = paint(x, y) ?? paper;
+      rgba.set([rgb[0], rgb[1], rgb[2], 255], (y * width + x) * 4);
+    }
+  }
+  return { rgba, width, height };
+}
+
+/** 8px 간격의 1px 가로·세로 선(선화). */
+const gridLines = (color: Rgb) => (x: number, y: number) => (x % 8 === 0 || y % 8 === 0 ? color : null);
 
 describe("무료 자동 채색 — 배치와 프롬프트", () => {
   it("선화를 긴 변 크기 정사각형 가운데 둔다", () => {
@@ -76,33 +96,74 @@ describe("무료 자동 채색 — 배치와 프롬프트", () => {
 });
 
 describe("무료 자동 채색 — 선 고르기와 색 판별", () => {
-  it("회색 선화·스크린톤은 선화로, 색이 조금이라도 넓게 있으면 채색된 그림으로 본다", () => {
-    const gray = new Uint8ClampedArray([...pixels(90, [255, 255, 255]), ...pixels(10, [40, 40, 40])]);
-    expect(isStudioFreeColorizeSourceColored(gray)).toBe(false);
-    const tinted = new Uint8ClampedArray([...pixels(95, [255, 255, 255]), ...pixels(5, [220, 80, 60])]);
-    expect(isStudioFreeColorizeSourceColored(tinted)).toBe(true);
-    // 색 픽셀이 2% 이하(안티에일리어싱 수준)면 선화다.
-    const speck = new Uint8ClampedArray([...pixels(99, [255, 255, 255]), ...pixels(1, [220, 80, 60])]);
-    expect(isStudioFreeColorizeSourceColored(speck)).toBe(false);
-    expect(isStudioFreeColorizeSourceColored(new Uint8ClampedArray(0))).toBe(false);
+  it("선화·누런 종이 스캔·색 선 선화·회색 톤 선화는 선화로 본다", () => {
+    const painted = (fixture: { rgba: Uint8ClampedArray; width: number; height: number }) =>
+      isStudioFreeColorizeSourcePainted(fixture.rgba, fixture.width, fixture.height);
+    expect(painted(sample(64, 64, [255, 255, 255], gridLines([20, 20, 20])))).toBe(false);
+    // 누런 종이(236,222,190)·오래된 만화 원고(232,214,178): 종이 색에 맞추면 흰 종이와 같다.
+    expect(painted(sample(64, 64, [236, 222, 190], gridLines([55, 45, 35])))).toBe(false);
+    expect(painted(sample(64, 64, [232, 214, 178], gridLines([45, 38, 30])))).toBe(false);
+    // 갈색·남색 선(웹툰에서 흔한 선 색): 1px 선은 칠한 면이 아니다.
+    expect(painted(sample(64, 64, [255, 255, 255], gridLines([90, 60, 40])))).toBe(false);
+    expect(painted(sample(64, 64, [255, 255, 255], gridLines([35, 40, 85])))).toBe(false);
+    // 회색 스크린톤이 절반을 덮어도 종이가 40% 넘게 남으면 선화다.
+    expect(painted(sample(64, 64, [255, 255, 255], (x) => (x < 30 ? [150, 150, 150] : null)))).toBe(false);
+    expect(isStudioFreeColorizeSourcePainted(new Uint8ClampedArray(0), 0, 0)).toBe(false);
   });
 
-  it("종이·밝은 회색은 결과를 어둡게 하지 않고, 선은 원래 어둡기 그대로 곱한다", () => {
+  it("채색 그림과 밤 장면·채도 낮은 회상 장면 같은 어두운 그림은 이미 칠한 그림으로 본다", () => {
+    const painted = (fixture: { rgba: Uint8ClampedArray; width: number; height: number }) =>
+      isStudioFreeColorizeSourcePainted(fixture.rgba, fixture.width, fixture.height);
+    // 흰 칸에 캐릭터를 4%만 칠해도 칠한 면이다.
+    expect(painted(sample(50, 50, [255, 255, 255], (x, y) => (x >= 20 && x < 30 && y >= 20 && y < 30 ? [220, 80, 60] : null)))).toBe(true);
+    expect(painted(sample(64, 64, [90, 140, 210], (x) => (x < 20 ? [240, 200, 170] : null)))).toBe(true);
+    // 채도가 0.12를 넘지 않는 어두운 남색 밤 장면: 종이가 거의 없다.
+    expect(painted(sample(64, 64, [20, 24, 46], (x, y) => ((x + y) % 9 === 0 ? [150, 130, 125] : null)))).toBe(true);
+    // 채도 낮은 회상 장면(회갈색 톤).
+    expect(painted(sample(64, 64, [150, 140, 128], (x) => (x < 16 ? [196, 186, 172] : null)))).toBe(true);
+  });
+
+  it("종이 색은 밝은 픽셀이 절반을 넘을 때만 그 중앙값으로 잡는다", () => {
+    expect(studioFreeColorizePaperColor(sample(10, 10, [236, 222, 190], (x) => (x === 0 ? [40, 40, 40] : null)).rgba)).toEqual([236, 222, 190]);
+    expect(studioFreeColorizePaperColor(sample(10, 10, [20, 24, 46], () => null).rgba)).toEqual([255, 255, 255]);
+  });
+
+  it("선은 종이 대비 원래 어둡기 그대로 곱하고, 종이결은 버린다", () => {
     expect(studioFreeColorizeLineFactor(255, 255, 255)).toBe(1); // 종이
-    expect(studioFreeColorizeLineFactor(230, 230, 230)).toBe(1); // 밝은 회색·종이결(밝기 0.9)
+    expect(studioFreeColorizeLineFactor(248, 248, 248)).toBe(1); // 종이결(종이보다 0.04 안쪽)
     expect(studioFreeColorizeLineFactor(0, 0, 0)).toBe(0); // 먹선
-    expect(studioFreeColorizeLineFactor(26, 26, 26)).toBeCloseTo(26 / 255, 5); // 짙은 회색 선(밝기 0.1)
-    // 중간 회색(밝기 약 0.5)은 선 세기만큼만 어둡게 한다.
-    const middle = studioFreeColorizeLineFactor(128, 128, 128);
-    expect(middle).toBeGreaterThan(128 / 255);
-    expect(middle).toBeLessThan(1);
+    // 연필 선(밝기 0.45)·옅은 연필(0.6)도 원래 어둡기 그대로 돌아온다.
+    expect(studioFreeColorizeLineFactor(115, 115, 115)).toBeCloseTo(115 / 255, 5);
+    expect(studioFreeColorizeLineFactor(153, 153, 153)).toBeCloseTo(153 / 255, 5);
+    // 안티에일리어싱 가장자리(밝기 0.9)는 섞는다.
+    const edge = studioFreeColorizeLineFactor(230, 230, 230);
+    expect(edge).toBeGreaterThan(230 / 255);
+    expect(edge).toBeLessThan(1);
+    // 누런 종이(밝기 0.88)에서는 종이가 결과를 물들이지 않고, 선은 종이 대비 어둡기로 곱한다.
+    expect(studioFreeColorizeLineFactor(224, 224, 224, 224 / 255)).toBe(1);
+    expect(studioFreeColorizeLineFactor(51, 51, 51, 224 / 255)).toBeCloseTo(51 / 224, 5);
+  });
+
+  it("종이 밝기는 선화 밝기 분포의 90번째 백분위로 잰다", () => {
+    expect(studioFreeColorizePaperLuminance(sample(10, 10, [255, 255, 255], (x) => (x === 0 ? [0, 0, 0] : null)).rgba)).toBe(1);
+    expect(studioFreeColorizePaperLuminance(sample(10, 10, [224, 224, 224], (x) => (x === 0 ? [0, 0, 0] : null)).rgba)).toBeCloseTo(224 / 255, 5);
   });
 
   it("선화의 선만 결과 색에 곱하고 불투명도는 건드리지 않는다", () => {
-    const result = new Uint8ClampedArray([200, 100, 50, 255, 200, 100, 50, 128, 200, 100, 50, 255]);
-    const lines = new Uint8ClampedArray([255, 255, 255, 255, 0, 0, 0, 255, 230, 230, 230, 255]);
+    const result = new Uint8ClampedArray([...pixels(8, [200, 100, 50]), 200, 100, 50, 128]);
+    const lines = new Uint8ClampedArray([...pixels(8, [255, 255, 255]), 0, 0, 0, 255]);
     overlayStudioFreeColorizeLines(result, lines);
-    expect([...result]).toEqual([200, 100, 50, 255, 0, 0, 0, 128, 200, 100, 50, 255]);
+    expect([...result.subarray(0, 4)]).toEqual([200, 100, 50, 255]);
+    expect([...result.subarray(32, 36)]).toEqual([0, 0, 0, 128]);
+  });
+
+  it("결과에서 떼어 낼 자리는 결과 픽셀 경계 안쪽으로 반올림해 여백을 섞지 않는다", () => {
+    // 800×600은 1024 결과에서 y 128~896에 정확히 맞는다.
+    expect(studioFreeColorizeResultCrop({ side: 800, x: 0, y: 100, width: 800, height: 600 }, 1024)).toEqual({ x: 0, y: 128, width: 1024, height: 768 });
+    // 301×200: 경계가 픽셀 중간에 걸리면 안쪽으로 줄인다(y 170.1→171, 850.5→850).
+    expect(studioFreeColorizeResultCrop({ side: 301, x: 0, y: 50, width: 301, height: 200 }, 1024)).toEqual({ x: 0, y: 171, width: 1024, height: 679 });
+    // 아주 작은 그림도 1픽셀은 남긴다.
+    expect(studioFreeColorizeResultCrop({ side: 3, x: 1, y: 0, width: 1, height: 3 }, 2)).toEqual({ x: 1, y: 0, width: 1, height: 2 });
   });
 });
 
@@ -201,6 +262,19 @@ describe("무료 자동 채색 — 요청과 합성", () => {
     const failing: StudioFreeColorizeImageIo = { ...io, compose: async () => null };
     await expect(colorizeLineArtWithFreeImage(LINE_ART, "silver hair", { referenceMaxEdge: 512, io: failing }))
       .resolves.toMatchObject({ ok: false, code: "parse_error", error: "채색 결과를 읽지 못했어요. 다시 시도해 주세요." });
+  });
+
+  it("그림을 받은 뒤 취소되면 전체 크기 합성을 하지 않고 취소로 알린다", async () => {
+    const controller = new AbortController();
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      controller.abort();
+      return json(FREE_RESULT);
+    }));
+    const { io } = fakeIo(64, 64);
+    const compose = vi.fn(io.compose);
+    const result = await colorizeLineArtWithFreeImage(LINE_ART, "silver hair", { referenceMaxEdge: 512, io: { ...io, compose }, signal: controller.signal });
+    expect(result).toMatchObject({ ok: false });
+    expect(compose).not.toHaveBeenCalled();
   });
 
   it("보내기 전에 취소되면 요청하지 않는다", async () => {

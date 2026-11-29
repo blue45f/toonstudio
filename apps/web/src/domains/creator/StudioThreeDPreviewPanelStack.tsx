@@ -3,7 +3,7 @@ import { panelStatusText } from "./status-i18n/studio-panel-status-i18n-r3c06-co
 import { Loader2 } from "lucide-react";
 import { Suspense, memo, useEffect, useMemo, useState } from "react";
 
-import { isStudioAiConfigured } from "./ai/studio-ai-client-config";
+import { useStudioPersonalImageRoute } from "./ai/studio-ai-personal-image-route";
 import { subscribeStudioAiComicComposerOpenRequest } from "./ai/studio-ai-comic-composer-intent";
 import {
   StudioBackground3D,
@@ -627,7 +627,6 @@ export const StudioThreeDPreviewPanelStack = memo(function StudioThreeDPreviewPa
 });
 
 export const StudioScrollScenarioPreviewPanelStack = memo(function StudioScrollScenarioPreviewPanelStack({
-  aiSettings,
   composeWorkAssetPreviewPage,
   currentPageId,
   pages,
@@ -656,6 +655,9 @@ export const StudioScrollScenarioPreviewPanelStack = memo(function StudioScrollS
   textAiConfigured,
   stableHandlers,
 }: StudioScrollScenarioPreviewPanelStackProps) {
+  // 호스트의 컷 이미지 경로 판정과 같은 기준(자동으로 써도 되는 개인 이미지 경로)을 써야, 쓸 경로가 없을 때 버튼이
+  // 꺼지고 키 연결 안내가 보인다(텍스트 키·동의하지 않은 유료 키만 있으면 개인 경로가 아니다).
+  const personalImageRoute = useStudioPersonalImageRoute();
   const [pinReturn, setPinReturn] = useState<{ epoch: number; point: ScrollPreviewPinReturn }>();
   const {
     onApplyScenarioPreview,
@@ -730,7 +732,7 @@ export const StudioScrollScenarioPreviewPanelStack = memo(function StudioScrollS
             open
             onClose={() => setScenarioOpen(false)}
             textConfigured={textAiConfigured}
-            imageConfigured={isStudioAiConfigured(aiSettings)}
+            imageConfigured={personalImageRoute}
             storyText={scenarioStoryText}
             onStoryTextChange={setScenarioStoryText}
             sceneCountHint={scenarioSceneCountHint}

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { EMPTY_AI_CONFIGURATION, type UserAiConfiguration, type UserAiConnection } from "@/shared/ai/user-ai-types";
 
-import { hasStudioPersonalImageRoute } from "./studio-ai-personal-image-route";
+import { hasStudioPersonalImageRoute, studioPersonalImageRoutes } from "./studio-ai-personal-image-route";
 
 function connection(id: string, capability: "text" | "image", model: string): UserAiConnection {
   return {
@@ -40,6 +40,22 @@ describe("개인 키 이미지 경로 판정", () => {
 
   it("텍스트 키만 있으면 거짓이라 서버 무료 이미지 경로를 쓴다", () => {
     expect(hasStudioPersonalImageRoute(configuration([connection("txt", "text", "gemini-text")], { text: "txt" }))).toBe(false);
+  });
+
+  it("자동 사용에 동의하지 않은 유료 이미지 키는 개인 경로가 아니다(동의 없이 과금하지 않는다)", () => {
+    const unconsented = { ...connection("img", "image", "gpt-image-1"), paidAutoUse: false };
+    expect(hasStudioPersonalImageRoute(configuration([unconsented], { image: "img" }))).toBe(false);
+    // 유료 키 자동 사용 자체를 끈 경우도 같다.
+    const paidOff = configuration([connection("img", "image", "gpt-image-1")], { image: "img" });
+    expect(hasStudioPersonalImageRoute({ ...paidOff, routing: { ...paidOff.routing!, allowPaidFallback: false } })).toBe(false);
+  });
+
+  it("키나 주소가 빈 연결은 쓰지 않고, 쓸 수 있는 경로를 순서대로 돌려준다", () => {
+    const noKey = { ...connection("nokey", "image", "gpt-image-1"), apiKey: "", apiKeys: [{ id: "nokey-key", label: "key", apiKey: "", enabled: true, priority: 100 }] };
+    expect(hasStudioPersonalImageRoute(configuration([noKey], { image: "nokey" }))).toBe(false);
+    const routes = studioPersonalImageRoutes(configuration([connection("img", "image", "gpt-image-1")], { image: "img" }));
+    expect(routes).toHaveLength(1);
+    expect(routes[0]).toMatchObject({ baseUrl: "https://api.example.invalid/v1", imageModel: "gpt-image-1" });
   });
 
   it("연결이 없거나 꺼져 있으면 거짓이다", () => {
