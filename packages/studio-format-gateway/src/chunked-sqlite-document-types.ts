@@ -55,13 +55,17 @@ export interface ClipSqliteColumn {
   readonly name: string;
   readonly mode?: ClipSqliteColumnMode;
   /**
-   * `value` 모드에서만: 셀을 앞의 이만큼(TEXT는 글자, BLOB은 바이트)으로 잘라 돌려 달라는 요청. 판독기는 `substr(열, 1, limit)`처럼
-   * 데이터베이스 안에서 자르고 잘린 값만 옮겨야 한다. TEXT는 글자로 자른 값을 다시 `글자 수 × 4`바이트에서도 잘라야 한다: SQLite는 첫 바이트
-   * 뒤에 이어지는 이어짐 바이트(0x80~0xBF)를 몇 개든 한 글자로 세므로 잘못된 UTF-8이면 글자로만 자른 값이 셀 전체일 수 있다(올바른 UTF-8은
-   * 글자마다 4바이트 이하라 이 상한에 잘리지 않는다). 이 요청이 막는 것은 **큰 셀이 JavaScript 힙으로 옮겨지는 것**이다. SQLite 엔진은
+   * `value` 모드에서만: 셀의 앞부분만 잘라 돌려 달라는 요청. BLOB은 앞의 `limit`바이트, TEXT는 앞의 `limit × 4`바이트(DB 인코딩의 바이트)로
+   * 자른다. 판독기는 `substr(CAST(열 AS BLOB), 1, limit × 4)`처럼 데이터베이스 안에서 자르고 잘린 값만 옮겨야 한다. TEXT를 글자로 세지 않는
+   * 것은 SQLite의 글자 수가 첫 NUL에서 멈추고(`substr`·`length`), 잘못된 UTF-8에서는 첫 바이트 뒤의 이어짐 바이트(0x80~0xBF)를 몇 개든 한
+   * 글자로 세기 때문이다. 올바른 UTF-8이면 `limit`글자는 늘 이 안에 든다. 잘린 끝의 불완전한 글자는 받는 쪽이 대체 문자로 읽는다. 이 요청이
+   * 막는 것은 **큰 셀이 JavaScript 힙으로 옮겨지는 것**이다. SQLite 엔진은
    * `substr`을 계산하려고 셀 전체를 엔진 메모리에 올릴 수 있으므로(2차 독립 검토 측정: 96 MiB BLOB 한 칸에 `substr`을 적용하면 프로세스
    * 메모리가 약 95 MiB 늘었고 `length()`는 늘지 않았다) 엔진 쪽 메모리는 이 요청으로 막히지 않는다. 엔진 메모리가 문제인 환경(32비트 wasm 힙
-   * 등)의 판독기는 `length(열)`로 먼저 크기를 보고 `limit`보다 크면 셀을 읽지 않고 `limit`개의 표지 값을 돌려주는 식으로 구현해도 된다. 다만
+   * 등)의 판독기는 바이트 길이(`octet_length(열)`, SQLite 3.43 이상. 셀을 엔진에 올리지 않는다. TEXT에 `length(열)`을 쓰면 글자 수라 잘못된
+   * UTF-8에서 크기를 막지 못하고 셀도 엔진에 올린다)로 먼저
+   * 크기를 보고 상한보다 크면 셀을 읽지 않고 `limit`개의 표지 값을 돌려주는 식으로 구현해도 된다. 가져오기는 돌려받은 셀이 이 약속보다 길면
+   * `reader-failed`로 멈춘다. 다만
    * 앞부분을 값으로 쓰는 열(`TextLayerString`, 레이어 이름·UUID)에는 표지 값이 아니라 실제 앞부분을 돌려줘야 한다(표지 값을 돌려주면 그 값이
    * 본문·이름으로 읽힌다). 이 저장소의 테스트용 `node:sqlite` 판독기는 늘 실제 앞부분을 돌려준다. 호출자는 허용 상한보다 1 큰 값을 요청하는
    * 곳(`Offscreen.Attribute`와 텍스트 칸 넷)에서만 돌려받은 길이가 그 값에 이르면 원래 셀이 상한을 넘었다고 판단한다. 이름·UUID·외부 ID와
@@ -69,8 +73,8 @@ export interface ClipSqliteColumn {
    */
   readonly limit?: number;
   /**
-   * `value` 모드에서 `limit`과 함께만: 셀이 TEXT일 때 `limit` 대신 쓰는 글자 수(0 이상, 바이트 상한도 이 수 × 4). BLOB만 뜻이 있는 칸(텍스트
-   * 서식·배열 칸)은 0을 넘겨 TEXT 내용을 옮기지 않는다(형식을 알 수 있게 빈 글자가 온다).
+   * `value` 모드에서 `limit`과 함께만: 셀이 TEXT일 때 `limit` 대신 쓰는 수(0 이상, TEXT는 이 수 × 4바이트로 자른다). BLOB만 뜻이 있는 칸
+   * (텍스트 서식·배열 칸, 미리보기)은 0을 넘겨 TEXT 내용을 옮기지 않는다(형식을 알 수 있게 빈 글자가 온다).
    */
   readonly textLimit?: number;
 }

@@ -7,19 +7,14 @@
  * 나머지 길이)도 받는다(머리 크기는 0일 수 없어 헷갈리지 않는다).
  */
 
-import {
-  readClipVectorLinks,
-  readClipVectorListRows,
-  type ClipLayerVectorLinks,
-  type ClipReaderContext,
-  type ClipVectorListRow,
-  type ClipVectorListRows,
-} from "./chunked-sqlite-document-reader";
+import { readClipVectorListRows, type ClipReaderContext, type ClipVectorListRow, type ClipVectorListRows } from "./chunked-sqlite-document-reader";
 import { ClipDocumentError } from "./chunked-sqlite-document-types";
 import { clipDiagnosticText } from "./chunked-sqlite-issues";
+import { readClipVectorLinks } from "./chunked-sqlite-layer-cells";
 
 import type { ClipVectorContent, ClipVectorList, ClipVectorObject, ClipVectorPoints } from "./chunked-sqlite-document-types";
 import type { ClipIssueList } from "./chunked-sqlite-issues";
+import type { ClipLayerVectorLinks } from "./chunked-sqlite-layer-model";
 
 /** 벡터 해석의 상한. */
 export interface ClipVectorLimits {

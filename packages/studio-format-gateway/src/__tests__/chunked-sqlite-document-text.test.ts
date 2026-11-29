@@ -8,8 +8,9 @@ import { codeOf, codes, importSpec } from "../../../../tests/corpus/formats/chun
 import { encodeLengthPrefixed, encodeTextAttributes, encodeTextRecords, u32le, utf8 } from "../../../../tests/corpus/formats/chunked-sqlite-text-fixtures";
 import { createNodeSqliteOpener, openNodeSqlite, type NodeSqliteCallLog } from "../../../../tests/corpus/formats/node-sqlite-clip-reader";
 import { CLIP_DOCUMENT_LIMITS, ClipDocumentError, type ClipLayer, type ClipSqliteDatabase, type ClipSqliteOpener, type ClipSqliteSelect } from "../chunked-sqlite-document";
-import { readClipLayerRows, readClipTextCells } from "../chunked-sqlite-document-reader";
+import { readClipLayerRows } from "../chunked-sqlite-document-reader";
 import { ClipIssueList } from "../chunked-sqlite-issues";
+import { readClipTextCells } from "../chunked-sqlite-layer-cells";
 import { CLIP_TEXT_DOCUMENT_LIMITS, CLIP_TEXT_LIMITS, readClipLayerTexts } from "../chunked-sqlite-text";
 
 import type { ClipSqliteValue } from "../chunked-sqlite-document-types";
@@ -25,7 +26,7 @@ const otherCanvasRows = (mainId: number, count: number, from = 0): string =>
 /** 칸을 읽지 못한 레이어를 알리는 진단 하나. */
 const crowdedWarning = (count: number): string[] => [
   "clip-layer-rows-crowded",
-  `텍스트 칸: 레이어로 읽은 Layer 행을 다시 집어 오지 못해(안전 정수가 아닌 행 ID, 조회 한도를 채운 되풀이된 행, 정수가 아닌 CanvasId) 레이어 ${count}개의 칸을 읽지 못했다`,
+  `텍스트 칸: 레이어로 읽은 Layer 행을 다시 집어 오지 못해(가려낼 수 없는 행 ID, 조회 한도를 채운 되풀이된 행, 캔버스가 다른 행) 레이어 ${count}개의 칸을 읽지 못했다`,
 ];
 /** `Layer`를 `CREATE TABLE … AS SELECT`로 다시 만들어 `_PW_ID`를 행 ID 별칭이 아닌 보통 열로 바꾼다(값은 그대로, 되풀이될 수 있다). */
 const rebuildLayerWithoutRowIdAlias = (run: (sql: string) => void): void => {
@@ -94,20 +95,24 @@ describe("importChunkedSqliteDocument: 텍스트 레이어의 글자 묶음", ()
     const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
     const result = await importSpec({ layers: [{ id: 1, children: ids }, ...ids.map((id) => textLayer(id, `글${id}`))] }, { openSqlite: createNodeSqliteOpener({ log }) });
 
-    // 레이어 행을 읽을 때 행 ID를 함께 읽는다(정수만 쓰므로 16에서 자른다).
+    // 레이어 행을 읽을 때 행 ID와 캔버스 셀을 함께 읽는다(정수만 쓰므로 16에서 자른다).
     const layerRowsRequest = log.selects.find((request) => request.table === "Layer" && request.where?.column === "CanvasId");
-    expect(layerRowsRequest?.columns.at(-1)).toEqual({ name: "_PW_ID", limit: 16 });
+    expect(layerRowsRequest?.columns.slice(-2)).toEqual([
+      { name: "_PW_ID", limit: 16 },
+      { name: "CanvasId", limit: 16 },
+    ]);
     const requests = log.selects.filter(isTextRequest);
     expect(requests.map((request) => request.where?.in.length)).toEqual([16, 4]);
     expect(requests[0]!.columns.map((column) => [column.name, column.limit, column.textLimit])).toEqual([
-      ["MainId", undefined, undefined],
+      ["MainId", 16, undefined],
       ["TextLayerString", CLIP_TEXT_LIMITS.maxStringCellBytes + 1, undefined],
       // 서식·배열 칸은 BLOB만 뜻이 있어 TEXT 내용은 옮기지 않는다.
       ["TextLayerAttributes", CLIP_TEXT_LIMITS.maxAttributesCellBytes + 1, 0],
       ["TextLayerStringArray", CLIP_TEXT_LIMITS.maxArrayCellBytes + 1, 0],
       ["TextLayerAttributesArray", CLIP_TEXT_LIMITS.maxArrayCellBytes + 1, 0],
-      // 돌아온 행이 레이어 행인지(MainId·행 ID) 다시 보려고 행 ID도 읽는다.
+      // 돌아온 행이 레이어 행인지(MainId·행 ID·캔버스) 다시 보려고 행 ID와 캔버스도 읽는다.
       ["_PW_ID", 16, undefined],
+      ["CanvasId", 16, undefined],
     ]);
     expect(batchShapes(log)).toEqual([
       ["_PW_ID", 16, 16],
@@ -560,17 +565,68 @@ describe("텍스트 칸 판독의 경계", () => {
     expect(shared.warnings).toEqual([]);
   });
 
-  it("CanvasId가 정수로 읽히지 않는 표(TEXT 친화도)에서도 레이어 행의 칸을 읽고, 행 ID가 없어 MainId로 물으면 읽지 못한 레이어를 알린다", async () => {
+  it("CanvasId가 정수로 읽히지 않는 표(TEXT 친화도)에서도 레이어 행의 캔버스 셀과 견주어 칸을 읽고, 레이어 행 없이 정수로 견주면 받지 못한 레이어를 알린다", async () => {
     const spec = { layers: [{ id: 1, children: [2, 3] }, textLayer(2, "둘"), textLayer(3, "셋")], afterBuild: canvasIdAsText };
 
-    const withRowId = await importSpec(spec);
-    expect([2, 3].map((id) => byId(withRowId.layers, id).text?.groups[0]?.text)).toEqual(["둘", "셋"]);
-    expect(withRowId.warnings).toEqual([]);
+    // 행 ID로 읽든 MainId로 읽든 레이어 행의 CanvasId 셀('1.0')과 그대로 견주므로 읽는다.
+    for (const openSqlite of [openNodeSqlite, withoutRowIdColumn(openNodeSqlite)]) {
+      const result = await importSpec(spec, { openSqlite });
+      expect([2, 3].map((id) => byId(result.layers, id).text?.groups[0]?.text)).toEqual(["둘", "셋"]);
+      expect(result.warnings).toEqual([]);
+    }
 
-    // MainId로 물을 때는 캔버스를 정수로 다시 보므로 '1.0'인 행을 받지 못한다. 조용히 비우지 않고 알린다.
-    const withoutRowId = await importSpec(spec, { openSqlite: withoutRowIdColumn(openNodeSqlite) });
-    expect([2, 3].map((id) => byId(withoutRowId.layers, id).text)).toEqual([null, null]);
-    expect(withoutRowId.warnings.map((issue) => [issue.code, issue.message])).toEqual([crowdedWarning(2)]);
+    // 레이어 행을 모르고 캔버스만 알면 정수로 견주므로 '1.0'인 행을 받지 못한다. 조용히 비우지 않고 알린다.
+    const built = buildClipDocument(spec);
+    const db = await openNodeSqlite(built.databaseBytes, {});
+    try {
+      const ctx = { db, limits: CLIP_DOCUMENT_LIMITS, warnings: new ClipIssueList(100), signal: undefined, canvasId: 1 };
+      let delivered = 0;
+      await readClipTextCells(ctx, [2, 3], { TextLayerString: 100, TextLayerAttributes: 100, TextLayerStringArray: 100, TextLayerAttributesArray: 100 }, () => {
+        delivered += 1;
+        return true;
+      });
+      expect(delivered).toBe(0);
+      expect(ctx.warnings.toArray().map((issue) => [issue.code, issue.message])).toEqual([crowdedWarning(2)]);
+    } finally {
+      await db.close();
+    }
+  });
+
+  it("행 ID가 되풀이된 표에서 다른 캔버스의 행이 MainId·행 ID까지 같아도 그 칸을 읽지 않고, 같은 캔버스에 그런 행이 또 있으면 가려낼 수 없다고 알린다", async () => {
+    const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
+    const otherCanvas = await importSpec(
+      {
+        layers: [{ id: 1, children: [2, 3] }, textLayer(2, "둘"), textLayer(3, "셋")],
+        afterBuild: (run) => {
+          rebuildLayerWithoutRowIdAlias(run);
+          // 다른 캔버스(2)에 레이어 2와 MainId·행 ID가 같은 행을 rowid -1로 넣어, 행 ID로 훑을 때 먼저 오게 한다.
+          run(
+            "INSERT INTO Layer (rowid, _PW_ID, MainId, CanvasId, LayerName, LayerType, TextLayerString) SELECT -1, _PW_ID, 2, 2, 'other', 0, '다른 캔버스' FROM Layer WHERE MainId = 2",
+          );
+        },
+      },
+      { openSqlite: createNodeSqliteOpener({ log }) },
+    );
+    expect([2, 3].map((id) => byId(otherCanvas.layers, id).text?.groups[0]?.text)).toEqual(["둘", "셋"]);
+    // 첫 조회(한도 2)는 다른 캔버스 행과 레이어 2로 찬다. 받지 못한 레이어 3만 MainId로 다시 묻는다.
+    expect(batchShapes(log)).toEqual([
+      ["_PW_ID", 2, 2],
+      ["MainId", 1, 1],
+    ]);
+    expect(otherCanvas.warnings).toEqual([]);
+
+    const sameCanvas = await importSpec({
+      layers: [{ id: 1, children: [2, 3] }, textLayer(2, "둘"), textLayer(3, "셋")],
+      afterBuild: (run) => {
+        rebuildLayerWithoutRowIdAlias(run);
+        run(
+          "INSERT INTO Layer (_PW_ID, MainId, CanvasId, LayerName, LayerType, LayerFolder, LayerFirstChildIndex, LayerNextIndex, TextLayerString) SELECT _PW_ID, 2, 1, 'dup', 0, 0, 0, 0, '복제' FROM Layer WHERE MainId = 2",
+        );
+      },
+    });
+    // 레이어 속성은 처음 행(원래 행)에서 읽지만, 칸은 행 ID로 두 행을 가려낼 수 없어 읽지 않고 알린다.
+    expect([byId(sameCanvas.layers, 2).name, byId(sameCanvas.layers, 2).text, byId(sameCanvas.layers, 3).text?.groups[0]?.text]).toEqual(["text-2", null, "셋"]);
+    expect(sameCanvas.warnings.map((issue) => [issue.code, issue.message])).toEqual([["clip-layer-duplicate-id", "Layer.MainId 2가 두 번 나온다. 처음 행만 쓴다"], crowdedWarning(1)]);
   });
 
   it("묶음의 행은 다음 묶음을 묻기 전에 놓는다(앞 묶음의 큰 칸이 다음 조회 동안 남지 않는다)", async () => {

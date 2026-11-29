@@ -8,10 +8,12 @@
  * 작품 정보 레이어(`LayerType` 800)도 같은 열을 쓴다. 이 모듈은 묶음을 그대로 돌려주고 뜻을 붙이지 않는다.
  */
 
-import { readClipTextCells, type ClipReaderContext, type ClipTextColumn } from "./chunked-sqlite-document-reader";
 import { ClipDocumentError } from "./chunked-sqlite-document-types";
 import { clipDiagnosticText } from "./chunked-sqlite-issues";
+import { readClipTextCells, type ClipTextColumn } from "./chunked-sqlite-layer-cells";
+import { truncateClipText } from "./chunked-sqlite-layer-model";
 
+import type { ClipReaderContext } from "./chunked-sqlite-document-reader";
 import type { ClipSqliteValue, ClipTextContent, ClipTextGroup, ClipTextRecord } from "./chunked-sqlite-document-types";
 import type { ClipIssueList } from "./chunked-sqlite-issues";
 
@@ -95,8 +97,7 @@ function decodeUtf8Prefix(bytes: Uint8Array): string {
 
 function clipCharacters(text: string, maxCharacters: number): { readonly text: string; readonly truncated: boolean } {
   if (text.length <= maxCharacters) return { text, truncated: false };
-  const clipped = text.slice(0, maxCharacters);
-  return { text: /[\ud800-\udbff]$/u.test(clipped) ? clipped.slice(0, -1) : clipped, truncated: true };
+  return { text: truncateClipText(text, maxCharacters), truncated: true };
 }
 
 /** BLOB 칸을 바이트로 받는다. NULL은 null, 다른 형식(글자·수)은 읽지 않고 알린다. 한도를 넘으면 읽지 않고 알린다. */
@@ -239,10 +240,9 @@ function parseAttributes(bytes: Uint8Array, where: string, maxRecords: number, i
 function decodeFirstBody(value: ClipSqliteValue, limits: ClipTextLimits, issues: ClipTextIssue[]): { readonly text: string; readonly truncated: boolean } {
   if (value === null) return { text: "", truncated: false };
   if (typeof value === "string") {
-    // TEXT 칸은 판독기가 글자 수로 자른다. 칸 한도를 넘었으면 글자 수 한도와 상관없이 잘린 본문이다.
+    // TEXT 칸은 판독기가 앞의 칸 한도 × 4바이트로 자르므로 UTF-16 단위로 칸 한도를 넘으면 잘린 본문이다(글자 수 한도와 상관없다).
     if (value.length <= limits.maxStringCellBytes) return clipCharacters(value, limits.maxGroupCharacters);
-    const sliced = value.slice(0, limits.maxStringCellBytes);
-    const whole = /[\ud800-\udbff]$/u.test(sliced) ? sliced.slice(0, -1) : sliced;
+    const whole = truncateClipText(value, limits.maxStringCellBytes);
     return { text: clipCharacters(whole, limits.maxGroupCharacters).text, truncated: true };
   }
   if (!(value instanceof Uint8Array)) {

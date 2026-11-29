@@ -117,11 +117,12 @@ describe("node:sqlite ClipSqliteOpener", () => {
     expect(rows[1]).toEqual([null, null, null]);
   });
 
-  it("limit 열은 TEXT는 글자, BLOB은 바이트 단위로 앞에서 자르고 숫자·NULL은 그대로 둔다", async () => {
+  it("limit 열은 BLOB은 앞의 limit바이트, TEXT는 앞의 limit × 4바이트로 자르고 숫자·NULL은 그대로 둔다", async () => {
     const database = await open();
     const rows = await database.select({ table: "T", columns: [{ name: "name", limit: 3 }, { name: "data", limit: 4 }, { name: "ratio", limit: 2 }], where: { column: "id", in: [1, 2, 3] }, orderBy: "id", limit: 10 });
 
-    expect(rows[0]![0]).toBe("가나다");
+    // 한글은 글자마다 3바이트라 12바이트에 넉 자가 든다.
+    expect(rows[0]![0]).toBe("가나다라");
     expect(Array.from(rows[0]![1] as Uint8Array)).toEqual([1, 2, 3, 4]);
     expect(rows[0]![2]).toBe(0.5);
     // 짧은 값은 그대로다.
@@ -134,7 +135,17 @@ describe("node:sqlite ClipSqliteOpener", () => {
     const database = await open();
     const rows = await database.select({ table: "T", columns: [{ name: "name", limit: 2 }, { name: "data", limit: 2 }], where: { column: "id", in: [7] }, limit: 10 });
 
-    expect(rows[0]).toEqual(["xy", 67890n]);
+    // TEXT는 limit × 4바이트로 자르므로 짧은 글자는 그대로 온다.
+    expect(rows[0]).toEqual(["xyz", 67890n]);
+  });
+
+  it("limit 열의 빈 BLOB은 NULL이 아니라 빈 BLOB으로 돌려준다(빈 BLOB에 substr을 쓰면 NULL이 나오는 SQLite의 동작을 되돌린다)", async () => {
+    const database = await open();
+    const rows = await database.select({ table: "T", columns: [{ name: "data", limit: 4 }, { name: "data" }], where: { column: "id", in: [2 ** 62] }, limit: 10 });
+
+    expect(rows[0]![0]).toBeInstanceOf(Uint8Array);
+    expect((rows[0]![0] as Uint8Array).byteLength).toBe(0);
+    expect((rows[0]![1] as Uint8Array).byteLength).toBe(0);
   });
 
   it("limit이 1 이상의 정수가 아니면 던진다", async () => {
@@ -144,23 +155,30 @@ describe("node:sqlite ClipSqliteOpener", () => {
     }
   });
 
-  it("TEXT는 글자로 자른 뒤 글자 수 × 4바이트에서도 잘라, 이어짐 바이트가 이어진 잘못된 UTF-8도 셀 전체를 옮기지 않는다", async () => {
-    // SQLite는 첫 바이트 0xC0 뒤의 이어짐 바이트(0x80) 1,000개를 한 글자로 센다. 글자로만 자르면 1,001바이트가 다 온다.
+  it("TEXT는 글자로 세지 않고 바이트로 자르므로, 잘못된 UTF-8도 셀 전체를 옮기지 않고 NUL이 든 글자도 첫 NUL에서 끊지 않는다", async () => {
+    // SQLite는 첫 바이트 0xC0 뒤의 이어짐 바이트(0x80) 1,000개를 한 글자로 센다. 글자로 자르면 1,001바이트가 다 온다.
     const invalid = `CAST(x'C0${"80".repeat(1000)}' AS TEXT)`;
     const database = await open(
       databaseWith((setup) => {
         setup.exec(`INSERT INTO T VALUES (8, ${invalid}, NULL, NULL)`);
         setup.exec("INSERT INTO T VALUES (9, '😀😀😀😀', NULL, NULL)");
         setup.exec("INSERT INTO T VALUES (10, '', NULL, NULL)");
+        // TEXT에 쓴 substr은 첫 NUL에서 멈춘다(SQLite).
+        setup.exec("INSERT INTO T VALUES (11, CAST(x'610062006300' AS TEXT), NULL, NULL)");
+        setup.exec("INSERT INTO T VALUES (12, '가나다', NULL, NULL)");
       }),
     );
-    const rows = await database.select({ table: "T", columns: [{ name: "name", limit: 3 }], where: { column: "id", in: [8, 9, 10] }, orderBy: "id", limit: 10 });
+    const rows = await database.select({ table: "T", columns: [{ name: "name", limit: 3 }], where: { column: "id", in: [8, 9, 10, 11] }, orderBy: "id", limit: 10 });
 
     // 12바이트까지만 와서 바이트마다 대체 문자가 된다.
-    expect(rows[0]![0]).toBe("�".repeat(12));
-    // 올바른 UTF-8은 글자마다 4바이트 이하라 바이트 상한에 잘리지 않는다. 빈 글자는 빈 글자 그대로다.
+    expect(rows[0]![0]).toBe("\ufffd".repeat(12));
+    // 올바른 UTF-8은 글자마다 4바이트 이하라 limit 글자가 늘 든다. 빈 글자는 빈 글자 그대로다.
     expect(rows[1]![0]).toBe("😀😀😀");
     expect(rows[2]![0]).toBe("");
+    expect(rows[3]![0]).toBe("a\u0000b\u0000c\u0000");
+    // 잘린 끝의 불완전한 글자는 대체 문자가 된다(가나다는 9바이트, limit 2는 8바이트).
+    const cut = await database.select({ table: "T", columns: [{ name: "name", limit: 2 }], where: { column: "id", in: [12] }, limit: 10 });
+    expect(cut[0]![0]).toBe("가나\ufffd");
   });
 
   it("textLimit은 TEXT 셀에만 limit 대신 쓰고, 0이면 TEXT 내용 없이 빈 글자를 돌려준다", async () => {
@@ -169,14 +187,14 @@ describe("node:sqlite ClipSqliteOpener", () => {
       { name: "name", limit: 4, textLimit: 0 },
       { name: "data", limit: 4, textLimit: 0 },
       { name: "ratio", limit: 4, textLimit: 0 },
-      { name: "name", limit: 1, textLimit: 2 },
+      { name: "name", limit: 1, textLimit: 3 },
     ];
     const rows = await database.select({ table: "T", columns, where: { column: "id", in: [1, 3, 7] }, orderBy: "id", limit: 10 });
 
     expect(rows[0]![0]).toBe("");
     expect(Array.from(rows[0]![1] as Uint8Array)).toEqual([1, 2, 3, 4]);
     expect(rows[0]![2]).toBe(0.5);
-    expect(rows[0]![3]).toBe("가나");
+    expect(rows[0]![3]).toBe("가나다라");
     expect(rows[1]).toEqual([null, null, null, null]);
     // BLOB 열에 든 정수는 그대로다.
     expect(rows[2]![1]).toBe(67890n);

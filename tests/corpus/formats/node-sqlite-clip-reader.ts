@@ -131,11 +131,11 @@ function projection(column: ClipSqliteColumn, alias: string): string {
       if (!Number.isSafeInteger(column.limit) || column.limit < 1) throw new Error(`limit은 1 이상의 정수여야 한다: ${String(column.limit)}`);
       const textLimit = column.textLimit ?? column.limit;
       if (!Number.isSafeInteger(textLimit) || textLimit < 0) throw new Error(`textLimit은 0 이상의 정수여야 한다: ${String(column.textLimit)}`);
-      // TEXT·BLOB만 데이터베이스 안에서 자르고 정수·실수 셀은 그대로 돌려준다(`substr`은 숫자 셀을 문자열로 바꾸기 때문이다). TEXT는 글자로 자른 뒤
-      // 바이트도 글자 수 × 4에서 자른다(SQLite는 이어짐 바이트 여러 개를 한 글자로 세므로, 잘못된 UTF-8은 글자로만 자르면 셀 전체가 올 수 있다).
-      // 빈 BLOB에 `substr`을 쓰면 NULL이 나오므로 빈 글자로 되돌린다(TEXT 셀은 NULL이 아니다).
-      const text = `coalesce(CAST(substr(CAST(substr(${name}, 1, ${textLimit}) AS BLOB), 1, ${textLimit * 4}) AS TEXT), '')`;
-      return `CASE typeof(${name}) WHEN 'blob' THEN substr(${name}, 1, ${column.limit}) WHEN 'text' THEN ${text} ELSE ${name} END AS ${alias}`;
+      // TEXT·BLOB만 데이터베이스 안에서 자르고 정수·실수 셀은 그대로 돌려준다(`substr`은 숫자 셀을 문자열로 바꾸기 때문이다). TEXT는 글자로 세지
+      // 않고 BLOB으로 바꿔 앞의 `textLimit × 4`바이트로 자른다: TEXT에 쓴 `substr`은 첫 NUL에서 멈추고, 잘못된 UTF-8에서는 이어짐 바이트를
+      // 몇 개든 한 글자로 센다. 빈 BLOB에 `substr`을 쓰면 NULL이 나오므로 빈 BLOB·빈 글자로 되돌린다(TEXT·BLOB 셀은 NULL이 아니다).
+      const text = `coalesce(CAST(substr(CAST(${name} AS BLOB), 1, ${textLimit * 4}) AS TEXT), '')`;
+      return `CASE typeof(${name}) WHEN 'blob' THEN coalesce(substr(${name}, 1, ${column.limit}), x'') WHEN 'text' THEN ${text} ELSE ${name} END AS ${alias}`;
     }
   }
 }
