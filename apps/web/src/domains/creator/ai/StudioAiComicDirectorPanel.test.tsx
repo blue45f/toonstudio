@@ -431,6 +431,17 @@ describe("코믹 디렉터 후보 작업 중 대상 변경", () => {
     expect(patch?.[field]).toBeUndefined();
   });
 
+  it("같은 컷에서 다른 후보를 고르면 앞 후보에 칠한 마스크를 비워 다른 그림에 쓰지 않는다", () => {
+    render(<StudioAiComicDirectorPanel {...props({ preview: [twoCandidates()], aiSettings: repairConfig })} />);
+    enterMask();
+    expect(screen.getByRole("button", { name: "선택 영역만 수리" }).hasAttribute("disabled")).toBe(false);
+
+    fireEvent.click(screen.getByRole("radio", { name: /후보 2/u }));
+
+    expect(screen.getByRole("button", { name: "선택 영역만 수리" }).hasAttribute("disabled")).toBe(true);
+    expect(media.repair).not.toHaveBeenCalled();
+  });
+
   it("오래된 이미지를 수리한 결과가 새 프롬프트와 일치한다는 표시를 하지 않는다", async () => {
     const scene = twoCandidates();
     const oldFingerprint = scenarioImageInputFingerprint(scene);
