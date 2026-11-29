@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "এআই সম্পত্তি সৃষ্টি কৰা",
   "studio.assetMenu.aiCreatorIdle": "এআই সম্পত্তি সৃষ্টি",
   "studio.assetMenu.aiCreatorSubtext": "বৰ্ণনাৰ সৈতে নিজৰ সামগ্ৰী তৈয়াৰ কৰক",
-  "studio.assetMenu.aiDisclosureLine1": "জেনেৰেটিভ AI (OpenAI) ৰ সৈতে ছবি সৃষ্টি কৰক।",
+  "studio.assetMenu.aiDisclosureLine1": "জেনেৰেটিভ AI-ৰ সৈতে ছবি সৃষ্টি কৰক (নিজৰ ছবিৰ কী নাথাকিলে Cloudflare-ৰ বিনামূলীয়া ছবি AI)।",
   "studio.assetMenu.aiDisclosureLine2": "এটা বেজ প্ৰদৰ্শিত হয়,",
   "studio.assetMenu.aiDisclosureLine3": "মই আনৰ কাম বা প্ৰকৃত মানুহৰ সৃষ্টি নকৰো।",
   "studio.assetMenu.promptPlaceholder": "উদাহৰণ: বৰষুণৰ আলিৰ পটভূমি, যাদুৰ প্ৰপছ, আচৰিত অভিব্যক্তিৰ সৈতে চৰিত্ৰ",

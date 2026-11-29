@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Δημιουργία στοιχείων τεχνητής νοημοσύνης",
   "studio.assetMenu.aiCreatorIdle": "Δημιουργία περιουσιακών στοιχείων AI",
   "studio.assetMenu.aiCreatorSubtext": "Δημιουργήστε το δικό σας υλικό με περιγραφές",
-  "studio.assetMenu.aiDisclosureLine1": "Δημιουργήστε εικόνες με γενετικό AI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Δημιουργήστε εικόνες με γενετικό AI (χωρίς δικό σας κλειδί εικόνων, το δωρεάν AI εικόνων της Cloudflare).",
   "studio.assetMenu.aiDisclosureLine2": "Εμφανίζεται ένα σήμα,",
   "studio.assetMenu.aiDisclosureLine3": "Δεν δημιουργώ έργα άλλων ή πραγματικούς ανθρώπους.",
   "studio.assetMenu.promptPlaceholder": "Παραδείγματα: φόντο με βροχερό δρομάκι, μαγικά στηρίγματα, χαρακτήρας με έκπληκτη έκφραση",

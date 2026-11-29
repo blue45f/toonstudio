@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "הודעה על תמונות שנוצרות ב-AI גנרטיבי",
-  "studio.aiNotice.description": "פונקציה זו יוצרת תמונות באמצעות AI גנרטיבי (OpenAI). תגי AI מוצגים בתוצאות שנוצרו.",
+  "studio.aiNotice.description": "פונקציה זו יוצרת תמונות באמצעות AI גנרטיבי. אם יש לך מפתח API משלך לתמונות, נעשה שימוש בספק של אותו מפתח; אחרת נעשה שימוש ב-AI החינמי לתמונות של ToonStudio (Cloudflare Workers AI), והתיאור שהוזן נשלח לספק הרלוונטי. תגי AI מוצגים בתוצאות שנוצרו.",
   "studio.aiNotice.ruleCopyright": "אין ליצור יצירות או דמויות של אחרים, או פנים של אנשים אמיתיים.",
   "studio.aiNotice.ruleAccuracy": "תוצאות AI עשויות להיות לא מדויקות או שונות ממה שהיה מיועד.",
   "studio.aiNotice.ruleResponsibility": "אתה אחראי לשימוש בתמונות שאתה יוצר.",

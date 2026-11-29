@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Creació d'actius d'IA",
   "studio.assetMenu.aiCreatorIdle": "Creació d'actius d'IA",
   "studio.assetMenu.aiCreatorSubtext": "Crea el teu propi material amb descripcions",
-  "studio.assetMenu.aiDisclosureLine1": "Creeu imatges amb IA generativa (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Creeu imatges amb IA generativa (la IA d'imatges gratuïta de Cloudflare si no teniu clau d'imatges pròpia).",
   "studio.assetMenu.aiDisclosureLine2": "Es mostra una insígnia,",
   "studio.assetMenu.aiDisclosureLine3": "No creo obres d'altres persones ni persones reals.",
   "studio.assetMenu.promptPlaceholder": "Exemples: fons de carreró plujós, atrezzo màgic, personatge amb expressió sorpresa",

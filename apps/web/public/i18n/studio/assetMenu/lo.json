@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "ການສ້າງຊັບສິນ AI",
   "studio.assetMenu.aiCreatorIdle": "ການສ້າງຊັບສິນ AI",
   "studio.assetMenu.aiCreatorSubtext": "ສ້າງເອກະສານຂອງທ່ານເອງດ້ວຍຄໍາອະທິບາຍ",
-  "studio.assetMenu.aiDisclosureLine1": "ສ້າງຮູບພາບດ້ວຍ AI ທົ່ວໄປ (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "ສ້າງຮູບພາບດ້ວຍ AI ແບບສ້າງສັນ (AI ຮູບພາບທີ່ບໍ່ເສຍຄ່າຂອງ Cloudflare ຖ້າທ່ານບໍ່ມີກະແຈຮູບພາບຂອງທ່ານເອງ).",
   "studio.assetMenu.aiDisclosureLine2": "ປ້າຍຖືກສະແດງ,",
   "studio.assetMenu.aiDisclosureLine3": "ຂ້ອຍບໍ່ສ້າງຜົນງານຂອງຄົນອື່ນ ຫຼືຄົນທີ່ແທ້ຈິງ.",
   "studio.assetMenu.promptPlaceholder": "ຕົວຢ່າງ: ພື້ນຫຼັງຊອຍຝົນ, ເຄື່ອງແຕ່ງກາຍເວດມົນ, ລັກສະນະທີ່ໜ້າປະຫລາດໃຈ",

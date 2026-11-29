@@ -43,6 +43,12 @@
  */
 
 import { STUDIO_HUMANOID_BONE_NAMES, type StudioHumanoidBoneName } from "../studio-humanoid-bones";
+import {
+  MAX_BONE_DEPTH,
+  hipsTargetOffset,
+  scaleVec,
+  shoulderSpanOffset,
+} from "./studio-vrm-proportion-joint-offsets";
 
 export const STUDIO_VRM_PROPORTION_VERSION = 1 as const;
 
@@ -272,7 +278,6 @@ const BONE_ORDER = new Map<StudioHumanoidBoneName, number>(
 );
 const BONE_NAME_SET = new Set<string>(STUDIO_HUMANOID_BONE_NAMES);
 const ZERO_VEC3: StudioVrmVec3 = Object.freeze([0, 0, 0]) as StudioVrmVec3;
-const MAX_BONE_DEPTH = 64;
 
 function has(list: readonly StudioHumanoidBoneName[], name: StudioHumanoidBoneName) {
   return list.includes(name);
@@ -498,50 +503,6 @@ function isInsideUniformScaleSubtree(
   return false;
 }
 
-function scaleVec(offset: StudioVrmVec3, factor: number): StudioVrmVec3 {
-  return [offset[0] * factor, offset[1] * factor, offset[2] * factor];
-}
-
-function chainLengthY(
-  byName: Map<StudioHumanoidBoneName, StudioVrmBoneRest>,
-  from: StudioHumanoidBoneName,
-  to: StudioHumanoidBoneName
-): number {
-  // from(조상) → to(자손) 사이 rest 오프셋 Y 누적. 체인이 끊기면 0.
-  let total = 0;
-  let cursor: StudioHumanoidBoneName | null = to;
-  for (let depth = 0; depth < MAX_BONE_DEPTH && cursor; depth += 1) {
-    if (cursor === from) return total;
-    const bone: StudioVrmBoneRest | undefined = byName.get(cursor);
-    if (!bone) return 0;
-    total += bone.restOffset[1];
-    cursor = bone.parent;
-  }
-  return 0;
-}
-
-function hipsTargetOffset(
-  byName: Map<StudioHumanoidBoneName, StudioVrmBoneRest>,
-  hips: StudioVrmBoneRest,
-  p: StudioVrmProportions
-): StudioVrmVec3 {
-  // 다리가 길어지거나 발이 커지면 발바닥이 바닥을 뚫으므로 hips 를 그만큼 들어올린다.
-  // 각 항이 `rest * (factor - 1)` 꼴이라 중립에서는 정확히 0 이 된다.
-  const ankleName: StudioHumanoidBoneName = byName.has("leftFoot") ? "leftFoot" : "rightFoot";
-  const legDropY = chainLengthY(byName, "hips", ankleName); // 보통 음수(아래로 내려감)
-  const ankleHeight = hips.restOffset[1] + legDropY;
-  const legRest = -legDropY;
-
-  const deltaY =
-    ankleHeight * (p.footScale * p.overallHeight - 1) + legRest * (p.legLength * p.overallHeight - 1);
-
-  return [
-    hips.restOffset[0] * (p.overallHeight - 1),
-    deltaY,
-    hips.restOffset[2] * (p.overallHeight - 1),
-  ];
-}
-
 /**
  * 비율 → 본별 연산 플랜. 순수 함수이며 스냅샷에 실제 존재하는 본에 대해서만,
  * {@link STUDIO_HUMANOID_BONE_NAMES} 순서로 결정적으로 연산을 만든다.
@@ -565,7 +526,9 @@ export function resolveVrmProportionPlan(
     const translateLocal =
       name === "hips"
         ? hipsTargetOffset(byName, bone, p)
-        : scaleVec(bone.restOffset, segmentFactor(name, p) * p.overallHeight - 1);
+        : has(SHOULDER_SPAN_BONES, name)
+          ? shoulderSpanOffset(bone.restOffset, p)
+          : scaleVec(bone.restOffset, segmentFactor(name, p) * p.overallHeight - 1);
 
     const isIdentity =
       scale === 1 && translateLocal[0] === 0 && translateLocal[1] === 0 && translateLocal[2] === 0;

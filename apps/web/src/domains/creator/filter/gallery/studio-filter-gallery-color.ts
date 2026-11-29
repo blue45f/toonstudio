@@ -100,7 +100,6 @@ const levelQuantizer = (levels: number): Quantizer => {
   return (red, green, blue, out) => { out[0] = snap(red); out[1] = snap(green); out[2] = snap(blue); };
 };
 
-/** 15비트 색 키 → 가장 가까운 팔레트 번호. 같은 색을 매번 전수 탐색하지 않도록 지연 채운다. */
 /** 가장 가까운 색을 재는 채널 가중치(사람 눈의 민감도를 거칠게 반영한 가중 유클리드 거리). */
 const QUANTIZE_WEIGHT_RED = 0.3, QUANTIZE_WEIGHT_GREEN = 0.59, QUANTIZE_WEIGHT_BLUE = 0.11;
 const QUANTIZE_WEIGHTS = [QUANTIZE_WEIGHT_RED, QUANTIZE_WEIGHT_GREEN, QUANTIZE_WEIGHT_BLUE] as const;

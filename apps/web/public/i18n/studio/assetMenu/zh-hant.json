@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "創建人工智慧資產",
   "studio.assetMenu.aiCreatorIdle": "人工智慧資產創建",
   "studio.assetMenu.aiCreatorSubtext": "創建自己的材料並附上描述",
-  "studio.assetMenu.aiDisclosureLine1": "使用生成式 AI (OpenAI) 建立影像。",
+  "studio.assetMenu.aiDisclosureLine1": "使用生成式 AI 建立影像（若沒有自己的影像金鑰，則使用 Cloudflare 免費影像 AI）。",
   "studio.assetMenu.aiDisclosureLine2": "顯示徽章，",
   "studio.assetMenu.aiDisclosureLine3": "我不創造別人的作品或真實的人。",
   "studio.assetMenu.promptPlaceholder": "例：雨巷背景、魔法道具、表情驚訝的角色",

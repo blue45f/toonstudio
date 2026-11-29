@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Yapay zeka varlıkları oluşturma",
   "studio.assetMenu.aiCreatorIdle": "Yapay zeka varlığı oluşturma",
   "studio.assetMenu.aiCreatorSubtext": "Açıklamalarla kendi materyalinizi yaratın",
-  "studio.assetMenu.aiDisclosureLine1": "Üretken yapay zeka (OpenAI) ile görüntüler oluşturun.",
+  "studio.assetMenu.aiDisclosureLine1": "Üretken yapay zeka ile görüntüler oluşturun (kendi görüntü anahtarınız yoksa Cloudflare'in ücretsiz görüntü yapay zekası).",
   "studio.assetMenu.aiDisclosureLine2": "Bir rozet görüntülenir,",
   "studio.assetMenu.aiDisclosureLine3": "Başkalarının eserlerini ya da gerçek kişileri yaratmıyorum.",
   "studio.assetMenu.promptPlaceholder": "Örnekler: yağmurlu sokak arka planı, sihirli aksesuarlar, şaşırmış ifadeye sahip karakter",

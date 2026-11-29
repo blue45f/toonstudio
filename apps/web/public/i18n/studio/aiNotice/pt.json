@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Guia de imagens de IA generativa",
-  "studio.aiNotice.description": "Esta função cria imagens usando IA generativa (OpenAI). Os emblemas de IA são exibidos nos resultados criados.",
+  "studio.aiNotice.description": "Esta função cria imagens usando IA generativa. Se você tiver sua própria chave de API de imagens, o provedor dessa chave será usado; caso contrário, será usada a IA de imagens gratuita do ToonStudio (Cloudflare Workers AI), e a descrição que você digitar será enviada a esse provedor. Os emblemas de IA são exibidos nos resultados criados.",
   "studio.aiNotice.ruleCopyright": "Não crie obras ou personagens de terceiros nem rostos de pessoas reais.",
   "studio.aiNotice.ruleAccuracy": "Os resultados da IA podem ser imprecisos ou diferentes do pretendido.",
   "studio.aiNotice.ruleResponsibility": "Você é responsável pelo uso das imagens que cria.",

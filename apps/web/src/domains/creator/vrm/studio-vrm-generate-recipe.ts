@@ -24,6 +24,7 @@ import {
 import { buildStudioVrmGeneratedHairColliders } from "./studio-vrm-generate-hair-colliders";
 import {
   applyStudioVrmHairSway,
+  resolveStudioVrmHairSwayHitRadiusScale,
   STUDIO_VRM_HAIR_SWAY_GROUPS,
   studioVrmHairSwayGroupForRole,
   type StudioVrmHairSwayAuthoring,
@@ -249,7 +250,7 @@ function buildHairSpringBone(
     readonly roleOf: ReadonlyMap<string, AvatarForgeHairPart["role"]>;
   },
 ): StudioVrmExportSpringBoneConfig {
-  const { colliders, colliderGroups, groupsForChain } = buildStudioVrmGeneratedHairColliders(
+  const { colliders, colliderGroups, groupsForChain, restSurfaceGap } = buildStudioVrmGeneratedHairColliders(
     hairRig,
     rig,
     hairPivotNode,
@@ -261,12 +262,23 @@ function buildHairSpringBone(
     springs: hairRig.chains.map((chain) => {
       const group = studioVrmHairSwayGroupForRole(sway.roleOf.get(chain.id));
       const tuning = applyStudioVrmHairSway(chain, sway.authoring, group, chain.id);
+      const reach = resolveStudioVrmHairSwayHitRadiusScale(sway.authoring, group, chain.id);
+      // 충돌 반경 배율. three-vrm 은 마디 i 의 반경으로 마디 i+1 위치를 판정하므로 그 위치의 정지 여유가
+      // 키울 수 있는 상한이다 — 넘기면 가만히 있어도 첫 프레임부터 밀려난다. 콜라이더는 배율 전 반경으로
+      // 맞췄으므로 그대로 두고, 이미 닿아 있는 마디는 원래 굵기에 머문다. 마지막 마디의 반경은 쓰이지 않는다.
+      const hitRadiusOf = (index: number): number => {
+        const radius = chain.joints[index]?.hitRadius ?? 0;
+        const next = chain.joints[index + 1];
+        if (reach === 1 || !next) return radius;
+        if (reach < 1) return radius * reach;
+        return Math.max(radius, Math.min(radius * reach, restSurfaceGap(chain.id, next.worldRest)));
+      };
       return {
         name: `Hair_${chain.id}`,
         colliderGroups: groupsForChain(chain.id),
-        joints: chain.joints.map((joint, index) => ({
+        joints: chain.joints.map((_joint, index) => ({
           node: firstHairNode + chain.jointOffset + index,
-          hitRadius: joint.hitRadius,
+          hitRadius: hitRadiusOf(index),
           stiffness: tuning.stiffness,
           gravityPower: tuning.gravityPower,
           dragForce: tuning.dragForce,

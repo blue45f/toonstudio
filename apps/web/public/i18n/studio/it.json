@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Avviso sulle immagini generate con IA",
-  "studio.aiNotice.description": "Questa funzione crea immagini utilizzando l'intelligenza artificiale generativa (OpenAI). I badge AI vengono visualizzati sui risultati creati.",
+  "studio.aiNotice.description": "Questa funzione crea immagini utilizzando l'intelligenza artificiale generativa. Se hai una tua chiave API per le immagini, viene usato il fornitore di quella chiave; altrimenti viene usata l'IA per immagini gratuita di ToonStudio (Cloudflare Workers AI) e la descrizione che inserisci viene inviata a quel fornitore. I badge AI vengono visualizzati sui risultati creati.",
   "studio.aiNotice.ruleCopyright": "Non creare opere o personaggi altrui né volti di persone reali.",
   "studio.aiNotice.ruleAccuracy": "I risultati dell'IA potrebbero essere imprecisi o diversi da quanto previsto.",
   "studio.aiNotice.ruleResponsibility": "Sei responsabile dell'utilizzo delle immagini che crei.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "Creazione di risorse IA",
   "studio.assetMenu.aiCreatorIdle": "Creazione di risorse IA",
   "studio.assetMenu.aiCreatorSubtext": "Crea il tuo materiale con le descrizioni",
-  "studio.assetMenu.aiDisclosureLine1": "Crea immagini con l'intelligenza artificiale generativa (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Crea immagini con l'IA generativa (l'IA per immagini gratuita di Cloudflare se non hai una tua chiave per immagini).",
   "studio.assetMenu.aiDisclosureLine2": "Viene visualizzato un badge,",
   "studio.assetMenu.aiDisclosureLine3": "Non creo opere di altri o persone reali.",
   "studio.assetMenu.promptPlaceholder": "Esempi: sfondo di un vicolo piovoso, oggetti di scena magici, personaggio con espressione sorpresa",

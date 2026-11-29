@@ -7,6 +7,7 @@ import {
   keepStudioVrmHairSwayChains,
   matchStudioVrmHairSwayPreset,
   resetStudioVrmHairSwayScope,
+  resolveStudioVrmHairSwayHitRadiusScale,
   resolveStudioVrmHairSwayScope,
   sanitizeStudioVrmHairSwayAuthoring,
   setStudioVrmHairSwayParam,
@@ -31,6 +32,10 @@ describe("sanitizeStudioVrmHairSwayAuthoring", () => {
     expect(
       sanitizeStudioVrmHairSwayAuthoring({ global: { stiffness: 99, gravity: -4, drag: 0.1 } }),
     ).toEqual({ global: { stiffness: 3, gravity: 0, drag: 0.4 } });
+    expect(sanitizeStudioVrmHairSwayAuthoring({ global: { hitRadius: 9 } })).toEqual({ global: { hitRadius: 2 } });
+    expect(sanitizeStudioVrmHairSwayAuthoring({ groups: { bang: { hitRadius: -1 } } })).toEqual({
+      groups: { bang: { hitRadius: 0 } },
+    });
   });
 });
 
@@ -38,6 +43,20 @@ describe("applyStudioVrmHairSway", () => {
   it("leaves the automatic tuning untouched when nothing was adjusted", () => {
     expect(applyStudioVrmHairSway(CHAIN, undefined, "bang")).toBe(CHAIN);
     expect(applyStudioVrmHairSway(CHAIN, { groups: { tail: { stiffness: 2 } } }, "bang")).toBe(CHAIN);
+    // 충돌 반경은 움직임이 아니라 굵기라 흔들림 값은 그대로다.
+    expect(applyStudioVrmHairSway(CHAIN, { global: { hitRadius: 1.5 } }, "bang")).toBe(CHAIN);
+  });
+
+  it("multiplies the collision radius across the global, group and strand scopes", () => {
+    expect(resolveStudioVrmHairSwayHitRadiusScale(undefined, "bang")).toBe(1);
+    const authoring = {
+      global: { hitRadius: 1.5 },
+      groups: { bang: { hitRadius: 0.5 } },
+      chains: { "bang-blunt-1": { hitRadius: 2 } },
+    };
+    expect(resolveStudioVrmHairSwayHitRadiusScale(authoring, "side")).toBe(1.5);
+    expect(resolveStudioVrmHairSwayHitRadiusScale(authoring, "bang", "bang-blunt-0")).toBeCloseTo(0.75, 12);
+    expect(resolveStudioVrmHairSwayHitRadiusScale(authoring, "bang", "bang-blunt-1")).toBeCloseTo(1.5, 12);
   });
 
   it("multiplies the global and group multipliers and respects VRM ranges", () => {
@@ -71,10 +90,33 @@ describe("hair sway editing helpers", () => {
     expect(matchStudioVrmHairSwayPreset(applyStudioVrmHairSwayPreset(still, "auto"))).toBe("auto");
   });
 
+  it("keeps the collision radius when a preset changes the motion", () => {
+    // 프리셋은 움직임의 성격만 정한다. 작가가 키운 충돌 반경까지 지우면 프리셋을 고를 때마다
+    // 머리카락이 다시 몸을 파고든다.
+    const wide = setStudioVrmHairSwayParam(undefined, "global", "hitRadius", 1.5);
+    expect(matchStudioVrmHairSwayPreset(wide)).toBe("auto");
+    const bouncy = applyStudioVrmHairSwayPreset(wide, "bouncy");
+    expect(matchStudioVrmHairSwayPreset(bouncy)).toBe("bouncy");
+    expect(resolveStudioVrmHairSwayScope(bouncy, "global").hitRadius).toBe(1.5);
+    expect(resolveStudioVrmHairSwayScope(applyStudioVrmHairSwayPreset(bouncy, "auto"), "global")).toEqual({
+      stiffness: 1,
+      gravity: 1,
+      drag: 1,
+      hitRadius: 1.5,
+    });
+    // 범위 되돌리기는 그 범위의 모든 배율을 자동으로 돌린다.
+    expect(resetStudioVrmHairSwayScope(bouncy, "global")).toBeUndefined();
+  });
+
   it("reports manual global edits as no preset and resets scopes back to automatic", () => {
     const manual = setStudioVrmHairSwayParam(undefined, "global", "gravity", 1.75);
     expect(matchStudioVrmHairSwayPreset(manual)).toBeNull();
-    expect(resolveStudioVrmHairSwayScope(manual, "global")).toEqual({ stiffness: 1, gravity: 1.75, drag: 1 });
+    expect(resolveStudioVrmHairSwayScope(manual, "global")).toEqual({
+      stiffness: 1,
+      gravity: 1.75,
+      drag: 1,
+      hitRadius: 1,
+    });
     expect(resetStudioVrmHairSwayScope(manual, "global")).toBeUndefined();
     const grouped = setStudioVrmHairSwayParam(manual, "side", "drag", 0.5);
     expect(resetStudioVrmHairSwayScope(grouped, "side")).toEqual({ global: { gravity: 1.75 } });
@@ -86,7 +128,12 @@ describe("hair sway editing helpers", () => {
     authoring = setStudioVrmHairSwayParam(authoring, "bang", "stiffness", 1.5);
     authoring = setStudioVrmHairSwayParam(authoring, strand, "stiffness", 0.5);
     expect(authoring?.chains).toEqual({ "bang-blunt-1": { stiffness: 0.5 } });
-    expect(resolveStudioVrmHairSwayScope(authoring, strand)).toEqual({ stiffness: 0.5, gravity: 1, drag: 1 });
+    expect(resolveStudioVrmHairSwayScope(authoring, strand)).toEqual({
+      stiffness: 0.5,
+      gravity: 1,
+      drag: 1,
+      hitRadius: 1,
+    });
     expect(countStudioVrmHairSwayScopes(authoring)).toBe(3);
 
     // 같은 묶음의 다른 가닥은 전체 × 묶음만, 고른 가닥은 전체 × 묶음 × 가닥 배율을 받는다.
@@ -145,7 +192,7 @@ describe("hair sway editing helpers", () => {
   it("ships presets whose values stay inside the slider limits", () => {
     for (const preset of STUDIO_VRM_HAIR_SWAY_PRESETS) {
       const sanitized = sanitizeStudioVrmHairSwayAuthoring({ global: preset.params });
-      expect(resolveStudioVrmHairSwayScope(sanitized, "global")).toEqual(preset.params);
+      expect(resolveStudioVrmHairSwayScope(sanitized, "global")).toEqual({ ...preset.params, hitRadius: 1 });
     }
   });
 });

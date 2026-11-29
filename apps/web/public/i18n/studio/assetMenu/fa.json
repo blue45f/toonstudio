@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "ایجاد دارایی های هوش مصنوعی",
   "studio.assetMenu.aiCreatorIdle": "ایجاد دارایی هوش مصنوعی",
   "studio.assetMenu.aiCreatorSubtext": "مطالب خود را با توضیحات ایجاد کنید",
-  "studio.assetMenu.aiDisclosureLine1": "ایجاد تصاویر با هوش مصنوعی (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "ایجاد تصاویر با هوش مصنوعی مولد (اگر کلید تصویر خودتان را ندارید، هوش مصنوعی رایگان تصویر Cloudflare).",
   "studio.assetMenu.aiDisclosureLine2": "یک نشان نمایش داده می شود،",
   "studio.assetMenu.aiDisclosureLine3": "من آثار دیگران یا افراد واقعی را خلق نمی کنم.",
   "studio.assetMenu.promptPlaceholder": "مثال‌ها: پس‌زمینه کوچه بارانی، وسایل جادویی، شخصیت با بیان شگفت‌زده",

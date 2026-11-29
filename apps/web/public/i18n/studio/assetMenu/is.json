@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Að búa til gervigreindareignir",
   "studio.assetMenu.aiCreatorIdle": "AI eignasköpun",
   "studio.assetMenu.aiCreatorSubtext": "Búðu til þitt eigið efni með lýsingum",
-  "studio.assetMenu.aiDisclosureLine1": "Búðu til myndir með generative AI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Búðu til myndir með skapandi gervigreind (ókeypis myndgervigreind Cloudflare ef þú ert ekki með eigin myndlykil).",
   "studio.assetMenu.aiDisclosureLine2": "Merki birtist,",
   "studio.assetMenu.aiDisclosureLine3": "Ég bý ekki til verk annarra eða alvöru fólk.",
   "studio.assetMenu.promptPlaceholder": "Dæmi: bakgrunnur í rigningarsundi, töfraleikmunir, karakter með undrandi svip",

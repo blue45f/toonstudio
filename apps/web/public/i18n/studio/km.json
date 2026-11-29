@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "ការណែនាំអំពីរូបភាព AI ច្នៃប្រឌិត",
-  "studio.aiNotice.description": "មុខងារនេះបង្កើតរូបភាពដោយប្រើ AI ច្នៃប្រឌិត (OpenAI)។ ផ្លាកសញ្ញា AI ត្រូវបានបង្ហាញនៅលើលទ្ធផលដែលបានបង្កើត។",
+  "studio.aiNotice.description": "មុខងារនេះបង្កើតរូបភាពដោយប្រើ AI ច្នៃប្រឌិត។ ប្រសិនបើអ្នកមានសោ API រូបភាពផ្ទាល់ខ្លួន នឹងប្រើអ្នកផ្តល់សេវានៃសោនោះ បើគ្មានទេ នឹងប្រើ AI រូបភាពឥតគិតថ្លៃរបស់ ToonStudio (Cloudflare Workers AI) ហើយការពិពណ៌នាដែលអ្នកបញ្ចូលនឹងត្រូវបានផ្ញើទៅអ្នកផ្តល់សេវានោះ។ ផ្លាកសញ្ញា AI ត្រូវបានបង្ហាញនៅលើលទ្ធផលដែលបានបង្កើត។",
   "studio.aiNotice.ruleCopyright": "សូមកុំបង្កើតស្នាដៃ ឬតួអង្គរបស់អ្នកដទៃ ឬមុខមនុស្សដែលមានពិតប្រាកដ។",
   "studio.aiNotice.ruleAccuracy": "លទ្ធផល AI អាចមានភាពមិនត្រឹមត្រូវ ឬខុសពីអ្វីដែលបានគ្រោងទុក។",
   "studio.aiNotice.ruleResponsibility": "អ្នកទទួលខុសត្រូវចំពោះការប្រើប្រាស់រូបភាពដែលអ្នកបង្កើត។",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "ការបង្កើតទ្រព្យសកម្ម AI",
   "studio.assetMenu.aiCreatorIdle": "ការបង្កើតទ្រព្យសកម្ម AI",
   "studio.assetMenu.aiCreatorSubtext": "បង្កើតសម្ភារៈផ្ទាល់ខ្លួនរបស់អ្នកជាមួយនឹងការពិពណ៌នា",
-  "studio.assetMenu.aiDisclosureLine1": "បង្កើតរូបភាពជាមួយ AI ជំនាន់ថ្មី (OpenAI) ។",
+  "studio.assetMenu.aiDisclosureLine1": "បង្កើតរូបភាពជាមួយ AI ច្នៃប្រឌិត (AI រូបភាពឥតគិតថ្លៃរបស់ Cloudflare បើគ្មានសោរូបភាពផ្ទាល់ខ្លួន)។",
   "studio.assetMenu.aiDisclosureLine2": "ផ្លាកសញ្ញាមួយត្រូវបានបង្ហាញ,",
   "studio.assetMenu.aiDisclosureLine3": "ខ្ញុំមិនបង្កើតស្នាដៃរបស់អ្នកដទៃ ឬមនុស្សពិតទេ។",
   "studio.assetMenu.promptPlaceholder": "ឧទាហរណ៍៖ ផ្ទៃ​ខាង​ក្រោយ​ផ្លូវ​ភ្លៀង គ្រឿង​មន្តអាគម តួអក្សរ​ដែល​មាន​ការ​ភ្ញាក់​ផ្អើល",

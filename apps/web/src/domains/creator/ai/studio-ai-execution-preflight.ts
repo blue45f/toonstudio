@@ -183,7 +183,7 @@ export function planStudioAiExecutionPreflight(
       spec.requiredConnection === "image"
         ? aiErrorText("studio.aiError.preflight.imageUnavailable", "이미지 API가 연결되지 않아 실행할 수 없습니다. AI 어시스트 설정에서 키를 등록해 주세요.")
         : aiErrorText("studio.aiError.preflight.textUnavailable", "텍스트 AI가 연결되지 않아 실행할 수 없습니다. 로그인하면 자동 무료 AI를 먼저 사용하며, 무료 경로를 사용할 수 없으면 통합 AI 설정에서 개인 클라우드 API 키와 모델을 연결하세요.");
-  } else if (!input.connectionOk) {
+  } else if (!input.connectionOk && !usesFreeImage) {
     unavailableReason = aiErrorText("studio.aiError.preflight.connectionUnverified", { connectionLabel }, "연결 상태가 정상으로 확인되지 않았습니다 ({connectionLabel}). AI 어시스트 설정에서 다시 확인해 주세요.");
   }
 

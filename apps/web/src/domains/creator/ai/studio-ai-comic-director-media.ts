@@ -13,6 +13,7 @@ import type {
   ScenarioImageQualityReport,
   ScenarioImageRepairRecord,
 } from "../studio-scenario-layout";
+import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
 
 export type StudioAiComicRepairTarget = ScenarioImageRepairRecord["target"];
 
@@ -26,6 +27,8 @@ export interface StudioAiComicRepairCapabilities {
 export interface StudioAiComicRepairResult {
   readonly imageDataUrl: string;
   readonly repair: ScenarioImageRepairRecord;
+  /** 수리 결과 픽셀의 생성 출처(게시 AI 고지용). 무료 경로는 보내기 전에 확정해 싣는다. */
+  readonly imageProvenance?: StudioPublishAiProvenance;
 }
 
 function buildUrl(base: string, path: string): string {
@@ -66,7 +69,8 @@ function responseError(value: unknown): string | null {
   return null;
 }
 
-function fingerprint(value: string): string {
+/** 마스크 data URL의 짧은 지문(FNV-1a). 수리 기록에 마스크 원본 대신 남긴다. */
+export function studioAiComicMaskFingerprint(value: string): string {
   let hash = 0x811c9dc5;
   for (let index = 0; index < value.length; index += 1) {
     hash ^= value.charCodeAt(index);
@@ -216,7 +220,7 @@ export async function repairStudioAiComicImageRegion(input: {
         version: 1,
         target: input.target,
         parentCandidateId: input.parentCandidateId,
-        maskFingerprint: fingerprint(input.maskDataUrl),
+        maskFingerprint: studioAiComicMaskFingerprint(input.maskDataUrl),
         prompt,
         provider: providerLabel(input.settings),
         model: input.settings.imageModel,

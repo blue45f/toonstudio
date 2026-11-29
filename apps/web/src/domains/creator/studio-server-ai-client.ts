@@ -262,9 +262,14 @@ function parseFreeImageReferenceStatus(value: unknown): StudioServerFreeImageRef
 }
 
 export async function getStudioServerAiStatus(signal?: AbortSignal): Promise<StudioServerAiStatus> {
-  const status = parseStudioServerAiStatus(
-    await api.get<unknown>("/studio-ai/status", { signal }),
-  );
+  let status: StudioServerAiStatus;
+  try {
+    status = parseStudioServerAiStatus(await api.get<unknown>("/studio-ai/status", { signal }));
+  } catch (error) {
+    // 다시 받지 못한 상태는 믿지 않는다. 호스트도 상태를 비우므로 패널이 지난 "준비됨"으로 버튼을 열어 두지 않게 한다.
+    publishStudioServerFreeImageStatus(null);
+    throw error;
+  }
   publishStudioServerFreeImageStatus(status.images ?? null);
   return status;
 }
@@ -584,7 +589,8 @@ export interface StudioServerFreeImage {
 
 /** 서버의 이미지 제한 시간(60초)보다 조금 길게 기다려, 이미 만든 이미지를 브라우저가 먼저 끊지 않게 한다. */
 export const STUDIO_SERVER_FREE_IMAGE_TIMEOUT_MS = 75_000;
-const FREE_IMAGE_PROMPT_MAX_LENGTH = 2_000;
+/** 서버가 받는 무료 이미지 설명 상한(POST /studio-ai/images의 strict 검증과 같다). */
+export const STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH = 2_000;
 const BASE64_PAYLOAD = /^[A-Za-z0-9+/]+={0,2}$/u;
 const FREE_IMAGE_CONTENT_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 let freeImageOperationSequence = 0;
@@ -640,7 +646,7 @@ export async function generateStudioServerFreeImage(
   try {
     const raw = await api.post<unknown>("/studio-ai/images", {
       promptVersion: 1,
-      prompt: input.prompt.trim().slice(0, FREE_IMAGE_PROMPT_MAX_LENGTH),
+      prompt: input.prompt.trim().slice(0, STUDIO_SERVER_FREE_IMAGE_PROMPT_MAX_LENGTH),
       ...(input.seed === undefined ? {} : { seed: input.seed }),
       ...(input.references?.length ? { references: input.references.slice(0, 4) } : {}),
     }, {

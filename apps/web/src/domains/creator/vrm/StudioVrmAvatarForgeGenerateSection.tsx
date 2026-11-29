@@ -25,6 +25,7 @@ import { countStudioVrmEditedExpressions } from "./studio-vrm-generate-expressio
 import {
   countStudioVrmHairSwayScopes,
   matchStudioVrmHairSwayPreset,
+  resolveStudioVrmHairSwayScope,
   STUDIO_VRM_HAIR_SWAY_PRESETS,
 } from "./studio-vrm-generate-hair-sway";
 import { generateStudioVrmCharacter, type StudioVrmGenerateResult } from "./studio-vrm-generate-mcp";
@@ -300,9 +301,11 @@ export function StudioVrmAvatarForgeGenerateSection({
   const expressionCount = countStudioVrmEditedExpressions(authoring?.expressions);
   const swayPreset = matchStudioVrmHairSwayPreset(authoring?.hairSway);
   const swayGroups = countStudioVrmHairSwayScopes(authoring?.hairSway, swayChains) - (authoring?.hairSway?.global ? 1 : 0);
+  // 프리셋 판정은 움직임만 보므로, 전체 충돌 반경을 바꿨다면 요약에 따로 적는다.
+  const swayReach = resolveStudioVrmHairSwayScope(authoring?.hairSway, "global").hitRadius;
   const swaySummary = `${swayPreset ? STUDIO_VRM_HAIR_SWAY_PRESETS.find((preset) => preset.id === swayPreset)?.label : "직접 조정"}${
     swayGroups > 0 ? ` · 묶음·가닥 ${swayGroups}곳` : ""
-  }`;
+  }${swayReach !== 1 ? ` · 충돌 반경 ${swayReach.toFixed(2)}×` : ""}`;
 
   return (
     <div data-studio-vrm-generate="" className="space-y-2.5 border-t border-line/70 px-3.5 py-3">

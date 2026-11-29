@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Isaziso Sezithombe ze-AI Ekhiqizayo",
-  "studio.aiNotice.description": "Lo msebenzi udala izithombe usebenzisa i-AI ekhiqizayo (OpenAI). Ibheji ye-AI iboniswa emiphumeleni edaliwe.",
+  "studio.aiNotice.description": "Lo msebenzi udala izithombe usebenzisa i-AI ekhiqizayo. Uma unokhiye wakho we-API wezithombe, kusetshenziswa umhlinzeki walowo khiye; uma kungenjalo, kusetshenziswa i-AI yezithombe yamahhala ye-ToonStudio (Cloudflare Workers AI), futhi incazelo oyifakayo ithunyelwa kulowo mhlinzeki. Ibheji ye-AI iboniswa emiphumeleni edaliwe.",
   "studio.aiNotice.ruleCopyright": "Ungadali imisebenzi enelungelo lobunikazi yabanye, abalingisi, noma ubuso babantu bangempela.",
   "studio.aiNotice.ruleAccuracy": "Imiphumela ye-AI ingase ingabi nembile noma ihluke kulokho obekuhlosiwe.",
   "studio.aiNotice.ruleResponsibility": "Unesibopho sokusebenzisa izithombe ozidalayo.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "Ukudala izimpahla ze-AI",
   "studio.assetMenu.aiCreatorIdle": "Ukwakhiwa kwempahla ye-AI",
   "studio.assetMenu.aiCreatorSubtext": "Dala okwakho okubalulekile ngezincazelo",
-  "studio.assetMenu.aiDisclosureLine1": "Dala izithombe nge-generative AI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Dala izithombe nge-AI ekhiqizayo (i-AI yezithombe yamahhala ye-Cloudflare uma ungenaye ukhiye wakho wezithombe).",
   "studio.assetMenu.aiDisclosureLine2": "Ibheji liyavezwa,",
   "studio.assetMenu.aiDisclosureLine3": "Angiyidali imisebenzi yabanye abantu noma abantu bangempela.",
   "studio.assetMenu.promptPlaceholder": "Izibonelo: ingemuva le-alley, ama-props omlingo, umlingiswa onenkulumo emangazayo",

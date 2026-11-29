@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Створення активів AI",
   "studio.assetMenu.aiCreatorIdle": "Створення активів ШІ",
   "studio.assetMenu.aiCreatorSubtext": "Створіть власний матеріал з описами",
-  "studio.assetMenu.aiDisclosureLine1": "Створюйте зображення за допомогою генеративного штучного інтелекту (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Створюйте зображення за допомогою генеративного ШІ (без власного ключа для зображень — безкоштовний ШІ від Cloudflare).",
   "studio.assetMenu.aiDisclosureLine2": "Відображається значок,",
   "studio.assetMenu.aiDisclosureLine3": "Я не створюю чужих робіт чи реальних людей.",
   "studio.assetMenu.promptPlaceholder": "Приклади: фон дощової алеї, магічний реквізит, персонаж із здивованим виразом обличчя",

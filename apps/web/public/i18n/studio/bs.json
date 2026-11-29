@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Obavještenje o generativnim AI slikama",
-  "studio.aiNotice.description": "Ova funkcija kreira slike koristeći generativni AI (OpenAI). AI značke se prikazuju na kreiranim rezultatima.",
+  "studio.aiNotice.description": "Ova funkcija kreira slike koristeći generativni AI. Ako imate vlastiti API ključ za slike, koristi se provajder tog ključa; u suprotnom se koristi besplatni ToonStudio AI za slike (Cloudflare Workers AI), a opis koji unesete šalje se tom provajderu. AI značke se prikazuju na kreiranim rezultatima.",
   "studio.aiNotice.ruleCopyright": "Ne stvarajte tuđa autorska djela, likove ili lica stvarnih osoba.",
   "studio.aiNotice.ruleAccuracy": "AI rezultati mogu biti netačni ili različiti od onoga što je planirano.",
   "studio.aiNotice.ruleResponsibility": "Vi ste odgovorni za korištenje slika koje kreirate.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "Kreiranje AI sredstava",
   "studio.assetMenu.aiCreatorIdle": "Kreiranje AI sredstava",
   "studio.assetMenu.aiCreatorSubtext": "Kreirajte vlastiti materijal s opisima",
-  "studio.assetMenu.aiDisclosureLine1": "Kreirajte slike pomoću generativne AI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Kreirajte slike pomoću generativne AI (bez vlastitog ključa za slike – besplatna AI od Cloudflarea).",
   "studio.assetMenu.aiDisclosureLine2": "Prikazana je značka,",
   "studio.assetMenu.aiDisclosureLine3": "Ne stvaram tuđa djela ili stvarne ljude.",
   "studio.assetMenu.promptPlaceholder": "Primjeri: pozadina kišne uličice, magični rekviziti, lik sa iznenađenim izrazom lica",

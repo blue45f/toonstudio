@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Guide des images d'IA générative",
-  "studio.aiNotice.description": "Cette fonction crée des images à l'aide de l'IA générative (OpenAI). Les badges IA sont affichés sur les résultats créés.",
+  "studio.aiNotice.description": "Cette fonction crée des images à l'aide de l'IA générative. Si vous disposez de votre propre clé API d'images, c'est le fournisseur de cette clé qui est utilisé ; sinon, c'est l'IA d'images gratuite de ToonStudio (Cloudflare Workers AI), et la description que vous saisissez est envoyée au fournisseur concerné. Les badges IA sont affichés sur les résultats créés.",
   "studio.aiNotice.ruleCopyright": "Ne créez pas d'œuvres ou de personnages appartenant à autrui, ni de visages de personnes réelles.",
   "studio.aiNotice.ruleAccuracy": "Les résultats de l’IA peuvent être inexacts ou différents de ce qui était prévu.",
   "studio.aiNotice.ruleResponsibility": "Vous êtes responsable de l’utilisation des images que vous créez.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "Création d'actifs IA",
   "studio.assetMenu.aiCreatorIdle": "Création d'actifs IA",
   "studio.assetMenu.aiCreatorSubtext": "Créez votre propre matériel avec des descriptions",
-  "studio.assetMenu.aiDisclosureLine1": "Créez des images avec l'IA générative (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Créez des images avec l'IA générative (l'IA d'images gratuite de Cloudflare si vous n'avez pas votre propre clé d'images).",
   "studio.assetMenu.aiDisclosureLine2": "Un badge s'affiche,",
   "studio.assetMenu.aiDisclosureLine3": "Je ne crée pas les œuvres d’autres personnes ou de vraies personnes.",
   "studio.assetMenu.promptPlaceholder": "Exemples : fond d'allée pluvieuse, accessoires magiques, personnage à l'expression surprise",

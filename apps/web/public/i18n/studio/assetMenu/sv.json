@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Skapa AI-tillgångar",
   "studio.assetMenu.aiCreatorIdle": "Skapande av AI-tillgångar",
   "studio.assetMenu.aiCreatorSubtext": "Skapa ditt eget material med beskrivningar",
-  "studio.assetMenu.aiDisclosureLine1": "Skapa bilder med generativ AI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Skapa bilder med generativ AI (Cloudflares kostnadsfria bild-AI om du inte har en egen bildnyckel).",
   "studio.assetMenu.aiDisclosureLine2": "Ett märke visas,",
   "studio.assetMenu.aiDisclosureLine3": "Jag skapar inte andras verk eller riktiga människor.",
   "studio.assetMenu.promptPlaceholder": "Exempel: regnig grändbakgrund, magisk rekvisita, karaktär med förvånat uttryck",

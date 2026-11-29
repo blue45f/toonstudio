@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Hướng dẫn hình ảnh AI sáng tạo",
-  "studio.aiNotice.description": "Chức năng này tạo ra hình ảnh bằng cách sử dụng AI sáng tạo (OpenAI). Huy hiệu AI được hiển thị trên kết quả được tạo.",
+  "studio.aiNotice.description": "Chức năng này tạo ra hình ảnh bằng cách sử dụng AI sáng tạo. Nếu bạn có khóa API hình ảnh của riêng mình, nhà cung cấp của khóa đó sẽ được sử dụng; nếu không, AI hình ảnh miễn phí của ToonStudio (Cloudflare Workers AI) sẽ được sử dụng và mô tả bạn nhập sẽ được gửi đến nhà cung cấp đó. Huy hiệu AI được hiển thị trên kết quả được tạo.",
   "studio.aiNotice.ruleCopyright": "Không tạo tác phẩm, nhân vật của người khác hoặc khuôn mặt của người có thật.",
   "studio.aiNotice.ruleAccuracy": "Kết quả AI có thể không chính xác hoặc khác với dự định.",
   "studio.aiNotice.ruleResponsibility": "Bạn chịu trách nhiệm về việc sử dụng hình ảnh mình tạo ra.",

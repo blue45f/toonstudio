@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "जेनेरेटिव एआई छवि गाइड",
-  "studio.aiNotice.description": "यो सुविधाले जेनेरेटिभ एआई (OpenAI) प्रयोग गरेर छविहरू सिर्जना गर्छ। सिर्जना गरिएका परिणामहरूमा AI ब्याज देखाइन्छ।",
+  "studio.aiNotice.description": "यो सुविधाले जेनेरेटिभ एआई प्रयोग गरेर छविहरू सिर्जना गर्छ। तपाईंसँग आफ्नै छवि API कुञ्जी छ भने त्यही कुञ्जीको प्रदायक प्रयोग हुन्छ; छैन भने ToonStudio को निःशुल्क छवि AI (Cloudflare Workers AI) प्रयोग हुन्छ, र तपाईंले लेखेको विवरण सोही प्रदायकलाई पठाइन्छ। सिर्जना गरिएका परिणामहरूमा AI ब्याज देखाइन्छ।",
   "studio.aiNotice.ruleCopyright": "अरूका प्रतिलिपि अधिकार भएका कृति वा पात्रहरू, र वास्तविक व्यक्तिहरूको अनुहार सिर्जना नगर्नुहोस्।",
   "studio.aiNotice.ruleAccuracy": "AI नतिजाहरू गलत हुन सक्छन् वा जुन उद्देश्य थियो त्यो भन्दा फरक हुन सक्छ।",
   "studio.aiNotice.ruleResponsibility": "तपाईंले सिर्जना गर्नुभएको छविहरू प्रयोग गर्न तपाईं जिम्मेवार हुनुहुन्छ।",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI सम्पत्तिहरू सिर्जना गर्दै",
   "studio.assetMenu.aiCreatorIdle": "एआई सम्पत्ति निर्माण",
   "studio.assetMenu.aiCreatorSubtext": "विवरणको साथ तपाईंको आफ्नै सामग्री सिर्जना गर्नुहोस्",
-  "studio.assetMenu.aiDisclosureLine1": "जेनेरेटिभ AI (OpenAI) को साथ छविहरू सिर्जना गर्नुहोस्।",
+  "studio.assetMenu.aiDisclosureLine1": "जेनेरेटिभ AI बाट छविहरू सिर्जना गर्नुहोस् (आफ्नै छवि कुञ्जी नभए Cloudflare को निःशुल्क छवि AI)।",
   "studio.assetMenu.aiDisclosureLine2": "एक ब्याज प्रदर्शित छ,",
   "studio.assetMenu.aiDisclosureLine3": "म अरूको काम वा वास्तविक व्यक्तिहरू सिर्जना गर्दिन।",
   "studio.assetMenu.promptPlaceholder": "उदाहरणहरू: बरसात गल्ली पृष्ठभूमि, जादुई प्रोप्स, अचम्मित अभिव्यक्ति संग चरित्र",

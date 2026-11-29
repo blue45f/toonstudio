@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Die skep van KI-bates",
   "studio.assetMenu.aiCreatorIdle": "KI bate skepping",
   "studio.assetMenu.aiCreatorSubtext": "Skep jou eie materiaal met beskrywings",
-  "studio.assetMenu.aiDisclosureLine1": "Skep beelde met generatiewe AI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Skep beelde met generatiewe AI (Cloudflare se gratis beeld-AI as jy nie jou eie beeldsleutel het nie).",
   "studio.assetMenu.aiDisclosureLine2": "'n Kenteken word vertoon,",
   "studio.assetMenu.aiDisclosureLine3": "Ek skep nie ander mense se werke of regte mense nie.",
   "studio.assetMenu.promptPlaceholder": "Voorbeelde: reënerige stegie agtergrond, tower rekwisiete, karakter met verbaasde uitdrukking",

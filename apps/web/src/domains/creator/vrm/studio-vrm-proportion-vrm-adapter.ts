@@ -187,12 +187,15 @@ type CapturedColliderShape = {
   /** The collider node's scale relative to the VRM root at rest, so inherited scaling divides out. */
   readonly restRootScale: number;
   /**
-   * The humanoid bones parented directly to this collider's frame, and how far they reach along
-   * each axis at rest. Their motion is the only thing that changes inside this frame, so it is
-   * what an offset on an unscaled frame has to follow.
+   * The collider's frame and the humanoid bones parented directly to it, with their rest local
+   * positions. The joints are the only thing that moves inside an unscaled frame, so a capsule's
+   * ends are remapped through them (see `remapAlongJoints`).
    */
+  readonly frame: THREE.Object3D | null;
   readonly childBones: readonly THREE.Object3D[];
-  readonly restChildReach: THREE.Vector3;
+  readonly restChildPositions: readonly THREE.Vector3[];
+  /** Where the frame's parent joint sits in the frame at rest: the knot behind the frame origin. */
+  readonly restParentOrigin: THREE.Vector3 | null;
 };
 
 /**
@@ -205,11 +208,39 @@ type CapturedJointRadius = {
   readonly hitRadius: number;
   /** The joint bone's scale relative to the VRM root at rest. */
   readonly restRootScale: number;
+  /** The joint itself, so its collider groups can be narrowed and restored. */
+  readonly joint: SpringJointLike;
+  readonly authoredGroups: readonly SpringColliderGroupLike[];
+  /**
+   * How far this joint's rest tail sat from each group's nearest collider surface when authored,
+   * measured from the tail itself (no hit radius). Negative means it already sat inside.
+   */
+  readonly restClearance: ReadonlyMap<SpringColliderGroupLike, number>;
+};
+
+type SpringColliderLike = THREE.Object3D & {
+  readonly colliderMatrix: THREE.Matrix4;
+  readonly shape: {
+    calculateCollision(
+      colliderMatrix: THREE.Matrix4,
+      objectPosition: THREE.Vector3,
+      objectRadius: number,
+      target: THREE.Vector3,
+    ): number;
+  };
+};
+type SpringColliderGroupLike = { readonly colliders: readonly SpringColliderLike[] };
+type SpringJointLike = {
+  readonly bone: THREE.Object3D;
+  readonly initialLocalChildPosition: THREE.Vector3;
+  colliderGroups: SpringColliderGroupLike[];
 };
 
 type CapturedSpringGeometry = {
   readonly colliders: readonly CapturedColliderShape[];
   readonly joints: readonly CapturedJointRadius[];
+  /** Puts every joint back on its initial rotation so rest tails can be read; null without springs. */
+  readonly resetJoints: (() => void) | null;
 };
 
 /**
@@ -230,15 +261,89 @@ function rootRelativeScaleOf(root: THREE.Object3D, node: THREE.Object3D): number
   return Number.isFinite(average) && average > 0 ? average : 1;
 }
 
-/** Per-axis sum of |local position| over `nodes` -- how far this frame's joints reach on each axis. */
-function childReach(nodes: readonly THREE.Object3D[]): THREE.Vector3 {
-  const reach = new THREE.Vector3();
-  for (const node of nodes) {
-    reach.x += Math.abs(node.position.x);
-    reach.y += Math.abs(node.position.y);
-    reach.z += Math.abs(node.position.z);
+/** Where `frame`'s parent joint sits in `frame`'s own space: the frame origin seen from below. */
+function parentOriginIn(frame: THREE.Object3D): THREE.Vector3 {
+  frame.updateMatrix();
+  return new THREE.Vector3().applyMatrix4(new THREE.Matrix4().copy(frame.matrix).invert());
+}
+
+type JointKnot = { readonly rest: number; readonly now: number };
+
+/**
+ * Remaps one coordinate of a capsule end through the joints along that axis.
+ *
+ * The knots are the frame origin (fixed), every humanoid child joint and the parent joint, each
+ * mapped from where it sat at rest to where it sits now. Between two knots the coordinate moves
+ * linearly with them; past the outermost knot on its side it scales by that knot's ratio; on a side
+ * no joint reaches it is left as authored -- girth does not change when joints move apart.
+ *
+ * A single ratio per axis could not do this once a frame holds joints at two heights. `spine` in
+ * a generated rig carries both upper arms (the shoulder line) and `head`: a neck capsule from the
+ * shoulder line to the head joint has to keep its base on the arms while its tip follows the neck
+ * slider, and the torso capsule's lower end has to follow the hips rather than the shoulders.
+ */
+function remapAlongJoints(value: number, knots: readonly JointKnot[]): number {
+  if (Math.abs(value) <= CHILD_REACH_EPSILON) return value;
+  const side = Math.sign(value);
+  // The origin first, then this side's knots outward. Joints sharing a rest coordinate (both upper
+  // arms on the shoulder line) count once, at their average.
+  const ordered = knots
+    .filter((knot) => knot.rest * side > CHILD_REACH_EPSILON)
+    .sort((left, right) => Math.abs(left.rest) - Math.abs(right.rest));
+  const merged: JointKnot[] = [{ rest: 0, now: 0 }];
+  let run: JointKnot[] = [];
+  const flush = () => {
+    if (run.length === 0) return;
+    merged.push({
+      rest: run.reduce((sum, knot) => sum + knot.rest, 0) / run.length,
+      now: run.reduce((sum, knot) => sum + knot.now, 0) / run.length,
+    });
+    run = [];
+  };
+  for (const knot of ordered) {
+    if (run.length > 0 && Math.abs(knot.rest - run[0]!.rest) > CHILD_REACH_EPSILON) flush();
+    run.push(knot);
   }
-  return reach;
+  flush();
+  if (merged.length === 1) return value;
+  for (let index = 1; index < merged.length; index += 1) {
+    const low = merged[index - 1]!;
+    const high = merged[index]!;
+    if (Math.abs(value) <= Math.abs(high.rest)) {
+      return low.now + ((value - low.rest) / (high.rest - low.rest)) * (high.now - low.now);
+    }
+  }
+  const outermost = merged[merged.length - 1]!;
+  const ratio = outermost.now / outermost.rest;
+  return Number.isFinite(ratio) ? value * ratio : value;
+}
+
+/**
+ * How far `joint`'s rest tail sits from each group's nearest collider surface, measured from the
+ * tail itself -- three-vrm subtracts the joint's hit radius from this same distance. Negative means
+ * the tail is inside a collider.
+ */
+function restTailClearance(
+  joint: SpringJointLike,
+  groups: readonly SpringColliderGroupLike[],
+): Map<SpringColliderGroupLike, number> {
+  const tail = joint.bone.localToWorld(joint.initialLocalChildPosition.clone());
+  const scratch = new THREE.Vector3();
+  const clearance = new Map<SpringColliderGroupLike, number>();
+  for (const group of groups) {
+    let nearest = Number.POSITIVE_INFINITY;
+    for (const collider of group.colliders) {
+      // A shape that cannot answer (a hand-built stand-in) never counts as touching anything.
+      if (typeof collider.shape?.calculateCollision !== "function") continue;
+      collider.updateWorldMatrix(true, false);
+      nearest = Math.min(
+        nearest,
+        collider.shape.calculateCollision(collider.colliderMatrix, tail, 0, scratch),
+      );
+    }
+    clearance.set(group, nearest);
+  }
+  return clearance;
 }
 
 /** Whether `node` sits beneath one of `roots`. A root does not contain itself here -- no collider is a bone. */
@@ -275,7 +380,8 @@ function captureSpringBoneGeometry(vrm: VRM): CapturedSpringGeometry {
     if (!shape) continue;
     // three-vrm parents each collider to its bone node with an identity transform, so the shape's
     // local frame is that bone's frame and the bone's own children are expressed in it directly.
-    const childBones = (collider.parent?.children ?? []).filter((child) => boneNodes.has(child));
+    const frame = collider.parent ?? null;
+    const childBones = (frame?.children ?? []).filter((child) => boneNodes.has(child));
     captured.push({
       collider,
       shape,
@@ -283,20 +389,58 @@ function captureSpringBoneGeometry(vrm: VRM): CapturedSpringGeometry {
       tail: shape.tail ? shape.tail.clone() : null,
       radius: typeof shape.radius === "number" ? shape.radius : null,
       restRootScale: rootRelativeScaleOf(vrm.scene, collider),
+      frame,
       childBones,
-      restChildReach: childReach(childBones),
+      restChildPositions: childBones.map((bone) => bone.position.clone()),
+      restParentOrigin:
+        frame?.parent && boneNodes.has(frame.parent) ? parentOriginIn(frame) : null,
     });
   }
+  const resetJoints = manager && springJoints.length > 0 ? () => manager.reset() : null;
+  const restClearance = readRestClearance(vrm.scene, springJoints, resetJoints);
   const joints: CapturedJointRadius[] = [];
-  for (const joint of springJoints) {
+  springJoints.forEach((joint, index) => {
     joints.push({
       settings: joint.settings,
       bone: joint.bone,
       hitRadius: joint.settings.hitRadius,
       restRootScale: rootRelativeScaleOf(vrm.scene, joint.bone),
+      joint,
+      authoredGroups: [...joint.colliderGroups],
+      restClearance: restClearance[index] ?? new Map(),
     });
-  }
-  return { colliders: captured, joints };
+  });
+  return { colliders: captured, joints, resetJoints };
+}
+
+/**
+ * Each joint's authored rest clearance to its groups. Read with the scene root neutral, the way
+ * every later sync sees the body (the lifecycle neutralizes the root before resizing), so a root
+ * scale does not make the authored and resized readings disagree. The joints are put back on their
+ * initial rotation to read the rest, then reset again under the restored root so their cached
+ * tails match the scene that is actually shown.
+ */
+function readRestClearance(
+  root: THREE.Object3D,
+  joints: readonly SpringJointLike[],
+  resetJoints: (() => void) | null,
+): readonly Map<SpringColliderGroupLike, number>[] {
+  if (!resetJoints) return [];
+  const position = root.position.clone();
+  const quaternion = root.quaternion.clone();
+  const scale = root.scale.clone();
+  root.position.set(0, 0, 0);
+  root.quaternion.identity();
+  root.scale.set(1, 1, 1);
+  root.updateMatrixWorld(true);
+  resetJoints();
+  const clearance = joints.map((joint) => restTailClearance(joint, joint.colliderGroups));
+  root.position.copy(position);
+  root.quaternion.copy(quaternion);
+  root.scale.copy(scale);
+  root.updateMatrixWorld(true);
+  resetJoints();
+  return clearance;
 }
 
 /**
@@ -339,17 +483,21 @@ function captureSpringBoneGeometry(vrm: VRM): CapturedSpringGeometry {
  * That split is the only one the file actually states; whether a *coordinate* is a span or a
  * position is authoring intent that VRM has no place for (see the `torsoLength` thread).
  *
- * For a capsule the span is resolved per axis, from the bone's own child joints -- inside an
- * unscaled frame they are the only thing that moves. Each axis is scaled by how far those children
- * reach on it now against at rest, and an axis they never spanned does not move at all. A single
- * scalar cannot express that: multiplying the whole vector by `overallHeight` dragged geometry off
- * the surface it was authored against (`z = 0.10` slid to 0.16 at height 1.6, though torso depth
- * never changed), because no joint under `spine` has a `z` component to justify it.
+ * For a capsule the span is resolved per axis, from the joints around the bone's frame -- inside
+ * an unscaled frame they are the only thing that moves. Each end coordinate is carried along by the
+ * joints on its side of the frame origin: between two joints it moves linearly with them, past the
+ * outermost it scales by that joint's ratio, and on a side no joint reaches it does not move at
+ * all. A single scalar cannot express that: multiplying the whole vector by `overallHeight` dragged
+ * geometry off the surface it was authored against (`z = 0.10` slid to 0.16 at height 1.6, though
+ * torso depth never changed), because no joint under `spine` has a `z` component to justify it. One
+ * ratio per axis is not enough either once a frame holds joints at two heights: `spine` carries the
+ * shoulder line and the head, so a neck capsule's base has to stay on the arms while its tip follows
+ * the neck slider, and the torso capsule's lower end has to follow the hips below the frame.
  *
- * The generated torso capsule comes out the same either way: its offset and tail are pure `y`, and
- * `spine`'s children (`head` and both upper arms) reach 1.6x further in `y` at `overallHeight` 1.6
- * -- the same 1.6 the scalar gave. Reading the joints rather than the scalar is also what keeps
- * `headBodyRatio` alone from moving it: that slider resizes `head` without moving it.
+ * The generated torso capsule comes out the same as a plain ratio when every joint moves together:
+ * at `overallHeight` 1.6 all of `spine`'s knots move 1.6x and so do both ends. Reading the joints
+ * rather than the scalar is also what keeps `headBodyRatio` alone from moving it: that slider
+ * resizes `head` without moving it.
  *
  * Membership, not magnitude, is what separates them. Reading the inherited factor and calling 1
  * "unscaled" gets the skull wrong whenever two edits cancel: `overallHeight` 1.25 with
@@ -390,35 +538,74 @@ function resizeSpringBoneGeometry(
     // left alone -- moving it would only detach it from the surface it was placed on.
     if (!entry.tail) continue;
 
-    const reach = childReach(entry.childBones);
-    const spread = (now: number, rest: number): number => {
-      if (rest <= CHILD_REACH_EPSILON) return 1;
-      const ratio = now / rest;
-      return Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
+    const parentNow = entry.restParentOrigin && entry.frame ? parentOriginIn(entry.frame) : null;
+    const knotsOn = (axis: "x" | "y" | "z"): JointKnot[] => {
+      const knots = entry.childBones.map((bone, index) => ({
+        rest: entry.restChildPositions[index]?.[axis] ?? 0,
+        now: bone.position[axis],
+      }));
+      if (entry.restParentOrigin && parentNow) {
+        knots.push({ rest: entry.restParentOrigin[axis], now: parentNow[axis] });
+      }
+      return knots;
     };
-    const spreadX = spread(reach.x, entry.restChildReach.x);
-    const spreadY = spread(reach.y, entry.restChildReach.y);
-    const spreadZ = spread(reach.z, entry.restChildReach.z);
-
-    if (entry.offset) {
-      entry.shape.offset?.set(
-        entry.offset.x * spreadX,
-        entry.offset.y * spreadY,
-        entry.offset.z * spreadZ,
+    const knotsX = knotsOn("x");
+    const knotsY = knotsOn("y");
+    const knotsZ = knotsOn("z");
+    const remap = (authored: THREE.Vector3, live: THREE.Vector3 | undefined) =>
+      live?.set(
+        remapAlongJoints(authored.x, knotsX),
+        remapAlongJoints(authored.y, knotsY),
+        remapAlongJoints(authored.z, knotsZ),
       );
-    }
-    entry.shape.tail?.set(
-      entry.tail.x * spreadX,
-      entry.tail.y * spreadY,
-      entry.tail.z * spreadZ,
-    );
+    if (entry.offset) remap(entry.offset, entry.shape.offset);
+    remap(entry.tail, entry.shape.tail);
   }
   for (const entry of captured.joints) {
     const inherited = rootRelativeScaleOf(root, entry.bone) / entry.restRootScale;
     if (!Number.isFinite(inherited) || inherited <= 0) return false;
     entry.settings.hitRadius = entry.hitRadius * inherited;
   }
+  settleRestingStrands(root, captured);
   return true;
+}
+
+/**
+ * Keeps a resized body from throwing its resting strands off on the first frame.
+ *
+ * Collider radii follow girth, which the proportion model keeps, while hair under `head` grows
+ * with it -- position and hit radius both. A larger head therefore lays strands that cleared an arm
+ * or neck capsule as authored into it, and three-vrm pushes them out at once however still the body
+ * is (a side lock went 18cm at twice the head size). Per joint, against each authored group:
+ *
+ * - if the rest tail itself now sits inside the group but did not as authored, the group comes
+ *   off that joint for as long as the body stays like this;
+ * - if only the strand's hit radius now reaches into a group it cleared as authored, the group
+ *   stays and the joint's hit radius is held to the clearance it actually has, so the strand rests
+ *   on the surface instead of being shoved off it.
+ *
+ * An overlap that was already there as authored is left alone -- it was the author's, and nothing
+ * here should change a file nobody resized. Every sync starts again from the authored groups and
+ * the rescaled hit radius, so returning the sliders restores the file exactly.
+ */
+function settleRestingStrands(root: THREE.Object3D, captured: CapturedSpringGeometry): void {
+  if (!captured.resetJoints || captured.joints.length === 0) return;
+  root.updateMatrixWorld(true);
+  captured.resetJoints();
+  for (const entry of captured.joints) {
+    const now = restTailClearance(entry.joint, entry.authoredGroups);
+    const hitRadius = entry.settings.hitRadius;
+    let held = hitRadius;
+    const kept = entry.authoredGroups.filter((group) => {
+      const before = entry.restClearance.get(group) ?? Number.POSITIVE_INFINITY;
+      const after = now.get(group) ?? Number.POSITIVE_INFINITY;
+      if (after < 0 && before >= 0) return false;
+      if (after - hitRadius < 0 && before - entry.hitRadius >= 0) held = Math.min(held, Math.max(0, after));
+      return true;
+    });
+    entry.joint.colliderGroups = kept;
+    entry.settings.hitRadius = held;
+  }
 }
 
 /** Creates the concrete three-vrm lifecycle adapter used by Poser and shared BG3D. */

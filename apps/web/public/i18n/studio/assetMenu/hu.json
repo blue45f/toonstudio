@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI eszközök létrehozása",
   "studio.assetMenu.aiCreatorIdle": "AI eszköz létrehozása",
   "studio.assetMenu.aiCreatorSubtext": "Készítse el saját anyagát leírásokkal",
-  "studio.assetMenu.aiDisclosureLine1": "Hozzon létre képeket generatív AI-val (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Hozzon létre képeket generatív AI-val (saját képkulcs nélkül a Cloudflare ingyenes kép-AI-jával).",
   "studio.assetMenu.aiDisclosureLine2": "Megjelenik egy jelvény,",
   "studio.assetMenu.aiDisclosureLine3": "Nem készítek mások műveit vagy valódi embereket.",
   "studio.assetMenu.promptPlaceholder": "Példák: esős sikátor háttér, mágikus kellékek, meglepett arckifejezésű karakter",

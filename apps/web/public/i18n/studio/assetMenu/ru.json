@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Создание ИИ-активов",
   "studio.assetMenu.aiCreatorIdle": "Создание ИИ-активов",
   "studio.assetMenu.aiCreatorSubtext": "Создайте свой материал с описаниями",
-  "studio.assetMenu.aiDisclosureLine1": "Создавайте изображения с помощью генеративного искусственного интеллекта (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Создавайте изображения с помощью генеративного ИИ (без своего ключа для изображений — бесплатный ИИ от Cloudflare).",
   "studio.assetMenu.aiDisclosureLine2": "Отображается значок,",
   "studio.assetMenu.aiDisclosureLine3": "Я не создаю чужие работы или реальных людей.",
   "studio.assetMenu.promptPlaceholder": "Примеры: фон дождливого переулка, волшебный реквизит, персонаж с удивленным выражением лица.",

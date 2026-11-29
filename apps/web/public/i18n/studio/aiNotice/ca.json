@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Guia d'imatges d'IA generativa",
-  "studio.aiNotice.description": "Aquesta funció crea imatges mitjançant IA generativa (OpenAI). Les insígnies d'IA es mostren als resultats creats.",
+  "studio.aiNotice.description": "Aquesta funció crea imatges mitjançant IA generativa. Si teniu la vostra pròpia clau API d'imatges, s'utilitza el proveïdor d'aquesta clau; si no, s'utilitza la IA d'imatges gratuïta de ToonStudio (Cloudflare Workers AI), i la descripció que introduïu s'envia a aquest proveïdor. Les insígnies d'IA es mostren als resultats creats.",
   "studio.aiNotice.ruleCopyright": "No genereu obres ni personatges d'altres persones, ni cares de persones reals.",
   "studio.aiNotice.ruleAccuracy": "Els resultats de la IA poden ser inexactes o diferents del que es pretenia.",
   "studio.aiNotice.ruleResponsibility": "Sou responsable de l'ús de les imatges que creeu.",

@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Leitfaden für generative KI-Bilder",
-  "studio.aiNotice.description": "Diese Funktion erstellt Bilder mithilfe generativer KI (OpenAI). KI-Abzeichen werden auf den erstellten Ergebnissen angezeigt.",
+  "studio.aiNotice.description": "Diese Funktion erstellt Bilder mithilfe generativer KI. Wenn Sie einen eigenen Bild-API-Schlüssel haben, wird der Anbieter dieses Schlüssels verwendet; andernfalls wird die kostenlose Bild-KI von ToonStudio (Cloudflare Workers AI) verwendet, und die von Ihnen eingegebene Beschreibung wird an den jeweiligen Anbieter gesendet. KI-Abzeichen werden auf den erstellten Ergebnissen angezeigt.",
   "studio.aiNotice.ruleCopyright": "Erstellen Sie keine fremden urheberrechtlich geschützten Werke oder Charaktere und keine Gesichter realer Personen.",
   "studio.aiNotice.ruleAccuracy": "KI-Ergebnisse können ungenau sein oder von den beabsichtigten Ergebnissen abweichen.",
   "studio.aiNotice.ruleResponsibility": "Sie sind für die Verwendung der von Ihnen erstellten Bilder verantwortlich.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "KI-Assets erstellen",
   "studio.assetMenu.aiCreatorIdle": "Erstellung von KI-Assets",
   "studio.assetMenu.aiCreatorSubtext": "Erstellen Sie Ihr eigenes Material mit Beschreibungen",
-  "studio.assetMenu.aiDisclosureLine1": "Erstellen Sie Bilder mit generativer KI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Erstellen Sie Bilder mit generativer KI (ohne eigenen Bildschlüssel: die kostenlose Bild-KI von Cloudflare).",
   "studio.assetMenu.aiDisclosureLine2": "Ein Abzeichen wird angezeigt,",
   "studio.assetMenu.aiDisclosureLine3": "Ich erschaffe keine Werke anderer Leute oder realer Menschen.",
   "studio.assetMenu.promptPlaceholder": "Beispiele: Hintergrund in einer verregneten Gasse, magische Requisiten, Charakter mit überraschtem Gesichtsausdruck",

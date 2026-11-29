@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI-middelen creëren",
   "studio.assetMenu.aiCreatorIdle": "Creatie van AI-middelen",
   "studio.assetMenu.aiCreatorSubtext": "Creëer je eigen materiaal met beschrijvingen",
-  "studio.assetMenu.aiDisclosureLine1": "Maak afbeeldingen met generatieve AI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Maak afbeeldingen met generatieve AI (zonder eigen beeldsleutel: de gratis beeld-AI van Cloudflare).",
   "studio.assetMenu.aiDisclosureLine2": "Er wordt een badge weergegeven,",
   "studio.assetMenu.aiDisclosureLine3": "Ik creëer geen werken van anderen of echte mensen.",
   "studio.assetMenu.promptPlaceholder": "Voorbeelden: regenachtige steegachtergrond, magische rekwisieten, personage met verbaasde uitdrukking",

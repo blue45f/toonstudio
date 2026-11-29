@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI වත්කම් නිර්මාණය කිරීම",
   "studio.assetMenu.aiCreatorIdle": "AI වත්කම් නිර්මාණය",
   "studio.assetMenu.aiCreatorSubtext": "විස්තර සහිත ඔබේම ද්රව්ය සාදන්න",
-  "studio.assetMenu.aiDisclosureLine1": "උත්පාදක AI (OpenAI) සමඟ රූප සාදන්න.",
+  "studio.assetMenu.aiDisclosureLine1": "උත්පාදක AI සමඟ රූප සාදන්න (ඔබේම රූප යතුරක් නැත්නම් Cloudflare හි නොමිලේ රූප AI).",
   "studio.assetMenu.aiDisclosureLine2": "ලාංඡනයක් දර්ශනය වේ,",
   "studio.assetMenu.aiDisclosureLine3": "මම අන් අයගේ නිර්මාණ හෝ සැබෑ මිනිසුන් නිර්මාණය නොකරමි.",
   "studio.assetMenu.promptPlaceholder": "උදාහරණ: වැසි සහිත මංතීරු පසුබිම, මැජික් මුක්කු, විස්මිත ප්‍රකාශන සහිත චරිතය",
