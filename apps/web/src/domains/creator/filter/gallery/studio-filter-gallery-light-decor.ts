@@ -81,7 +81,7 @@ const lightingEffects: StudioFilterGalleryEffectDef = {
   description: "점광원·스포트라이트·방향광으로 이미지를 비추고 밝기를 요철로 삼아 입체감을 더합니다.",
   references: ["Photoshop · 조명 효과", "GIMP · 조명 효과"],
   params: [LIGHT_TYPE.spec, LIGHT_X.spec, LIGHT_Y.spec, LIGHT_ANGLE.spec, LIGHT_INTENSITY.spec, LIGHT_COLOR.spec, LIGHT_AMBIENT.spec, LIGHT_BUMP.spec],
-  cost: 0.5,
+  cost: 1,
   apply(image, params) {
     const { width, height, data } = image;
     const type = LIGHT_TYPE.read(params), intensity = (1.25 * LIGHT_INTENSITY.read(params)) / 100;
@@ -142,7 +142,7 @@ const supernova: StudioFilterGalleryEffectDef = {
   description: "지정한 위치에 하얗게 타는 중심과 무작위 광선이 퍼지는 초신성 빛을 더합니다.",
   references: ["GIMP · 초신성"],
   params: [NOVA_X.spec, NOVA_Y.spec, NOVA_RADIUS.spec, NOVA_SPOKES.spec, NOVA_HUE.spec, NOVA_COLOR.spec],
-  cost: 0.75,
+  cost: 2.5,
   apply(image, params, context) {
     const { width, height, data } = image;
     const centerX = (NOVA_X.read(params) / 100) * width, centerY = (NOVA_Y.read(params) / 100) * height;
@@ -205,7 +205,7 @@ const sparkle: StudioFilterGalleryEffectDef = {
   description: "가장 밝은 지점들에서 별 모양 빛살이 뻗어 나오는 반짝임을 더합니다.",
   references: ["GIMP · 반짝임(Sparkle)", "드로잉 앱 공통 · 반짝이 효과"],
   params: [SPARKLE_THRESHOLD.spec, SPARKLE_LENGTH.spec, SPARKLE_POINTS.spec, SPARKLE_ANGLE.spec, SPARKLE_INTENSITY.spec],
-  cost: 0.5,
+  cost: 0.9,
   apply(image, params, context) {
     const { width, height, data } = image;
     const count = width * height, length = SPARKLE_LENGTH.read(params), points = Math.round(SPARKLE_POINTS.read(params));
@@ -497,7 +497,7 @@ const fog: StudioFilterGalleryEffectDef = {
   description: "프랙털 노이즈로 만든 안개 덩어리를 이미지 위에 덮습니다.",
   references: ["GIMP · 안개"],
   params: [FOG_COLOR.spec, FOG_TURBULENCE.spec, FOG_OPACITY.spec],
-  cost: 1,
+  cost: 2.5,
   apply(image, params, context) {
     const { width, height, data } = image;
     const turbulence = FOG_TURBULENCE.read(params), opacity = FOG_OPACITY.read(params) / 100;

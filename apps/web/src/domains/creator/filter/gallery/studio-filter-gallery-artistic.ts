@@ -109,7 +109,7 @@ const coloredPencil: StudioFilterGalleryEffectDef = {
   description: "종이 위에 원본 색의 색연필 빗금을 엇갈려 그어 다시 그리고 뚜렷한 윤곽은 남깁니다.",
   references: ["Photoshop · 색연필"],
   params: [PENCIL_WIDTH, STROKE_PRESSURE, PAPER_BRIGHTNESS],
-  cost: 4,
+  cost: 8.5,
   apply(image, params, context) {
     const pencil = sliderValue(params, PENCIL_WIDTH);
     const pressure = sliderValue(params, STROKE_PRESSURE) / 15;
@@ -186,7 +186,7 @@ const dryBrush: StudioFilterGalleryEffectDef = {
   description: "경계를 지키며 붓 크기만큼 색을 평평하게 모으고 색 단계를 줄인 뒤 마른 붓결을 남깁니다.",
   references: ["Photoshop · 드라이 브러시"],
   params: [BRUSH_SIZE, BRUSH_DETAIL, TEXTURE_AMOUNT],
-  cost: 5,
+  cost: 12,
   apply(image, params, context) {
     const size = sliderValue(params, BRUSH_SIZE);
     const levels = dryBrushLevels(sliderValue(params, BRUSH_DETAIL));
@@ -216,7 +216,7 @@ const fresco: StudioFilterGalleryEffectDef = {
   description: "짧고 둥근 붓자국을 급히 찍어 바른 듯 어둡고 대비가 강한 얼룩과 짙은 테두리로 다시 칠합니다.",
   references: ["Photoshop · 프레스코"],
   params: [BRUSH_SIZE, BRUSH_DETAIL, TEXTURE_AMOUNT],
-  cost: 5,
+  cost: 8.5,
   apply(image, params, context) {
     const size = sliderValue(params, BRUSH_SIZE);
     const levels = Math.round(5 + sliderValue(params, BRUSH_DETAIL) * 1.2);
@@ -479,7 +479,7 @@ const roughPastels: StudioFilterGalleryEffectDef = {
   description: "색 분필로 대각선 획을 그은 듯 번지게 하고, 어두운 곳은 분필이 긁혀 바탕 질감이 요철로 드러나게 합니다.",
   references: ["Photoshop · 거친 파스텔"],
   params: [PASTEL_LENGTH, PASTEL_DETAIL, PASTEL_TEXTURE, SCALING, PASTEL_RELIEF, PASTEL_LIGHT],
-  cost: 4,
+  cost: 7,
   apply(image, params, context) {
     const length = sliderValue(params, PASTEL_LENGTH);
     const detail = sliderValue(params, PASTEL_DETAIL);
@@ -530,7 +530,7 @@ const smudgeStick: StudioFilterGalleryEffectDef = {
   description: "짧은 대각선 획으로 어두운 부분을 문질러 번지게 하고 밝은 부분은 더 밝게 날려 세부를 지웁니다.",
   references: ["Photoshop · 문지르기 막대(Smudge Stick)"],
   params: [SMUDGE_LENGTH, HIGHLIGHT_AREA, SMUDGE_INTENSITY],
-  cost: 4,
+  cost: 6.5,
   apply(image, params, context) {
     const radius = Math.round(1 + sliderValue(params, SMUDGE_LENGTH) * 1.2);
     const threshold = 0.82 - sliderValue(params, HIGHLIGHT_AREA) * 0.025;
@@ -597,7 +597,7 @@ const sponge: StudioFilterGalleryEffectDef = {
   description: "스펀지로 찍어 바른 듯 구멍 숭숭한 얼룩 질감으로 부드럽게 모은 색의 명암을 대비 있게 흔듭니다.",
   references: ["Photoshop · 스펀지"],
   params: [BRUSH_SIZE, SPONGE_DEFINITION, SPONGE_SMOOTHNESS],
-  cost: 4,
+  cost: 9.5,
   apply(image, params, context) {
     const size = sliderValue(params, BRUSH_SIZE);
     const definition = sliderValue(params, SPONGE_DEFINITION) / 25;
@@ -641,7 +641,7 @@ const underpainting: StudioFilterGalleryEffectDef = {
   description: "질감 있는 바탕에 흐릿하게 밑칠한 뒤 그 위에 다시 칠한 듯 부드러운 색 면과 캔버스 요철을 만듭니다.",
   references: ["Photoshop · 언더페인팅"],
   params: [UNDER_SIZE, UNDER_COVERAGE, UNDER_TEXTURE, SCALING, UNDER_RELIEF, UNDER_LIGHT],
-  cost: 8,
+  cost: 13,
   apply(image, params, context) {
     const size = sliderValue(params, UNDER_SIZE);
     const coverage = sliderValue(params, UNDER_COVERAGE) / 40;
@@ -676,7 +676,7 @@ const inkSketch: StudioFilterGalleryEffectDef = {
   description: "윤곽과 어두운 주름을 잉크 선으로 긋고 그 아래 색은 옅고 부드러운 담채로 바꿉니다.",
   references: ["Paint.NET · 잉크 스케치"],
   params: [INK_OUTLINE, INK_COLORING],
-  cost: 3,
+  cost: 5.5,
   apply(image, params) {
     const outline = sliderValue(params, INK_OUTLINE) / 99;
     const coloring = sliderValue(params, INK_COLORING) / 100;

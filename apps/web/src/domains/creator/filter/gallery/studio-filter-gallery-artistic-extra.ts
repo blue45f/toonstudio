@@ -78,7 +78,7 @@ const cartoon: StudioFilterGalleryEffectDef = {
   description: "주변보다 뚜렷이 어두운 곳을 검게 눌러 만화처럼 굵은 잉크 윤곽과 납작한 어두운 면을 만듭니다.",
   references: ["GIMP · 카툰"],
   params: [CARTOON_RADIUS.spec, CARTOON_BLACK.spec],
-  cost: 2,
+  cost: 5,
   apply(image, params) {
     const { width, height, data } = image;
     const count = width * height, fraction = CARTOON_BLACK.read(params);

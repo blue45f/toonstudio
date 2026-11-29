@@ -126,7 +126,7 @@ const fibers: StudioFilterGalleryEffectDef = {
   description: "세로로 결이 진 섬유 무늬를 두 색 사이에서 만들어 이미지에 합성합니다.",
   references: ["Photoshop · 섬유"],
   params: [FIBERS_VARIANCE.spec, FIBERS_STRENGTH.spec, FIBERS_COLOR1.spec, FIBERS_COLOR2.spec, BLEND.spec],
-  cost: 1,
+  cost: 1.5,
   apply(image, params, context) {
     const { width, height, data } = image;
     const count = width * height, variance = FIBERS_VARIANCE.read(params);
@@ -220,7 +220,7 @@ const plasma: StudioFilterGalleryEffectDef = {
   description: "중점 변위로 만든 채널별 색 플라스마 구름을 이미지에 합성합니다.",
   references: ["GIMP · 플라스마"],
   params: [PLASMA_TURBULENCE.spec, BLEND.spec],
-  cost: 2,
+  cost: 4,
   apply(image, params, context) {
     const { width, height, data } = image;
     const turbulence = PLASMA_TURBULENCE.read(params), mode = BLEND.read(params), seed = effectSeed(context, 0x09a5);
@@ -502,7 +502,7 @@ const spiral: StudioFilterGalleryEffectDef = {
   description: "이미지 중심을 감아 도는 두 색 나선 무늬를 합성합니다.",
   references: ["GIMP · 나선"],
   params: [SPIRAL_TYPE.spec, SPIRAL_FREQUENCY.spec, SPIRAL_ANGLE.spec, SPIRAL_COLOR1.spec, SPIRAL_COLOR2.spec, SPIRAL_CLOCKWISE.spec, BLEND.spec],
-  cost: 0.75,
+  cost: 1.5,
   apply(image, params) {
     const { width, height, data } = image;
     const logarithmic = SPIRAL_TYPE.read(params) === "logarithmic", frequency = SPIRAL_FREQUENCY.read(params);
@@ -681,7 +681,7 @@ const differenceClouds: StudioFilterGalleryEffectDef = {
   description: "프랙털 구름을 만들어 이미지와 차이(|원본 − 구름|)로 섞습니다.",
   references: ["Photoshop · 차이 구름"],
   params: [CLOUDS_SCALE.spec, CLOUDS_DETAIL.spec],
-  cost: 1.5,
+  cost: 3.5,
   apply(image, params, context) {
     const { width, height, data } = image;
     const scale = CLOUDS_SCALE.read(params), octaves = Math.round(CLOUDS_DETAIL.read(params)), seed = effectSeed(context, 0xd1ff);

@@ -610,7 +610,7 @@ export const STUDIO_FILTER_GALLERY_PIXELATE_EFFECTS: readonly StudioFilterGaller
     description: "채널마다 고른 모양(점·선·획)의 무작위 문턱값으로 이진화해 0과 255만 남긴 동판화 메조틴트 무늬를 만듭니다(알파 유지).",
     references: ["Photoshop · 메조틴트"],
     params: [MEZZOTINT_TYPE],
-    cost: 3,
+    cost: 5.5,
     apply: applyMezzotint,
   },
   {
@@ -630,7 +630,7 @@ export const STUDIO_FILTER_GALLERY_PIXELATE_EFFECTS: readonly StudioFilterGaller
     description: "칸마다 알파 가중 평균으로 줄이고 중앙값 분할 팔레트·디더링·외곽선을 거쳐 최근접 확대해 픽셀 아트로 만듭니다(칸 알파는 평균에 따라 0 또는 255).",
     references: ["Aseprite · 픽셀 아트 작업 흐름", "Photoshop · 모자이크+인덱스 색상"],
     params: [PIXEL_SIZE, PIXEL_COLORS, PIXEL_DITHERING, PIXEL_OUTLINE],
-    cost: 0.7,
+    cost: 1.1,
     apply: applyPixelArt,
   },
 ];

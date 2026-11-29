@@ -101,21 +101,52 @@ const levelQuantizer = (levels: number): Quantizer => {
 };
 
 /** 15비트 색 키 → 가장 가까운 팔레트 번호. 같은 색을 매번 전수 탐색하지 않도록 지연 채운다. */
+/** 가장 가까운 색을 재는 채널 가중치(사람 눈의 민감도를 거칠게 반영한 가중 유클리드 거리). */
+const QUANTIZE_WEIGHT_RED = 0.3, QUANTIZE_WEIGHT_GREEN = 0.59, QUANTIZE_WEIGHT_BLUE = 0.11;
+const QUANTIZE_WEIGHTS = [QUANTIZE_WEIGHT_RED, QUANTIZE_WEIGHT_GREEN, QUANTIZE_WEIGHT_BLUE] as const;
+
+/**
+ * 팔레트에서 가장 가까운 색을 고른다(같으면 앞 색).
+ *
+ * 15비트 색 칸(채널마다 8단계)마다, 칸 안의 어떤 색에도 가장 가까울 수 있는 후보만 한 번 추려 두고 픽셀마다 후보 안에서
+ * 정확히 고른다. 칸 안 어느 점에서나 가장 가까운 색은 "칸까지 가장 짧은 거리 ≤ 모든 색 중 칸까지 가장 긴 거리의 최솟값"을
+ * 만족하므로 후보에서 빠지지 않는다 — 전수 탐색과 같은 결과다. 칸의 첫 픽셀이 고른 색을 칸 전체에 쓰면 칸 안의 다른 색이
+ * 자기에게 더 가까운 색을 잃는다(사진형 그림의 16색에서 픽셀 약 7.6%).
+ */
 function paletteQuantizer(palette: Float32Array): Quantizer {
   const entries = palette.length / 3;
-  const cache = new Int16Array(32768).fill(-1);
+  const candidates: Array<Int16Array | undefined> = new Array(32768);
+  const nearest = new Float64Array(entries);
+  const candidatesFor = (key: number): Int16Array => {
+    const low = [(key >> 10) << 3, ((key >> 5) & 31) << 3, (key & 31) << 3] as const;
+    let bound = Infinity;
+    for (let entry = 0; entry < entries; entry += 1) {
+      let near = 0, far = 0;
+      for (let channel = 0; channel < 3; channel += 1) {
+        // 오차 확산 입력은 소수라 칸은 [low, low + 8) 이다. 끝을 8 로 넉넉히 잡는다.
+        const value = palette[entry * 3 + channel]!, from = low[channel]!, to = from + 8;
+        const gap = value < from ? from - value : value > to ? value - to : 0;
+        const reach = Math.max(value - from, to - value);
+        near += QUANTIZE_WEIGHTS[channel] * gap * gap;
+        far += QUANTIZE_WEIGHTS[channel] * reach * reach;
+      }
+      nearest[entry] = near;
+      if (far < bound) bound = far;
+    }
+    const picked: number[] = [];
+    // 반올림 오차로 경계의 후보를 잃지 않게 조금 넉넉히 둔다(후보가 늘 뿐 결과는 같다).
+    for (let entry = 0; entry < entries; entry += 1) if (nearest[entry]! <= bound + 1e-6) picked.push(entry);
+    return Int16Array.from(picked);
+  };
   return (red, green, blue, out) => {
     const key = ((red >> 3) << 10) | ((green >> 3) << 5) | (blue >> 3);
-    let best = cache[key]!;
-    if (best < 0) {
-      let bestDistance = Infinity;
-      for (let entry = 0; entry < entries; entry += 1) {
-        const dr = palette[entry * 3]! - red, dg = palette[entry * 3 + 1]! - green, db = palette[entry * 3 + 2]! - blue;
-        // 사람 눈의 민감도를 거칠게 반영한 가중 유클리드 거리.
-        const distance = 0.3 * dr * dr + 0.59 * dg * dg + 0.11 * db * db;
-        if (distance < bestDistance) { bestDistance = distance; best = entry; }
-      }
-      cache[key] = best;
+    const list = candidates[key] ??= candidatesFor(key);
+    let best = list[0]!, bestDistance = Infinity;
+    for (let index = 0; index < list.length; index += 1) {
+      const entry = list[index]!;
+      const dr = palette[entry * 3]! - red, dg = palette[entry * 3 + 1]! - green, db = palette[entry * 3 + 2]! - blue;
+      const distance = QUANTIZE_WEIGHT_RED * dr * dr + QUANTIZE_WEIGHT_GREEN * dg * dg + QUANTIZE_WEIGHT_BLUE * db * db;
+      if (distance < bestDistance) { bestDistance = distance; best = entry; }
     }
     out[0] = palette[best * 3]!; out[1] = palette[best * 3 + 1]!; out[2] = palette[best * 3 + 2]!;
   };
@@ -313,7 +344,7 @@ const slopeOffsetPower: StudioFilterGalleryEffectDef = {
     { key: "power", label: "거듭제곱", control: "slider", min: 0.2, max: 4, step: 0.01, default: 1.1 },
     { key: "saturation", label: "채도", control: "slider", min: 0, max: 2, step: 0.01, default: 1.15 },
   ],
-  cost: 0.3,
+  cost: 0.9,
   apply(image, params) {
     const slope = numberParam(params, "slope", 1.2, 0, 4);
     const offsetValue = numberParam(params, "offset", -0.05, -0.5, 0.5);
@@ -345,7 +376,7 @@ const colorSplash: StudioFilterGalleryEffectDef = {
     { key: "feather", label: "경계 부드럽게", control: "slider", min: 0, max: 90, step: 1, default: 20, suffix: "°" },
     { key: "minSaturation", label: "최소 채도", control: "slider", min: 0, max: 100, step: 1, default: 15, suffix: "%" },
   ],
-  cost: 0.6,
+  cost: 1.5,
   apply(image, params) {
     const hue = numberParam(params, "hue", 0, 0, 360);
     const half = numberParam(params, "range", 40, 5, 180) / 2;
@@ -383,7 +414,7 @@ const splitToning: StudioFilterGalleryEffectDef = {
     // 범위만 좁혔으므로 저장된 ±90 너머 값은 ±90 으로 정규화되어 예전과 같은 그림이 된다.
     { key: "balance", label: "균형", control: "slider", min: -90, max: 90, step: 1, default: 0 },
   ],
-  cost: 0.5,
+  cost: 0.9,
   apply(image, params) {
     const tint = (hue: number, saturation: number): [number, number, number] => {
       const rgb = new Float32Array(3);

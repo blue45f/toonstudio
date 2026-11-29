@@ -460,7 +460,7 @@ export const STUDIO_FILTER_GALLERY_SPECTRAL_PIGMENT_EFFECTS: readonly StudioFilt
         GRAD_CHROMA,
         GRAD_MIX,
       ],
-      cost: 4,
+      cost: 31,
       apply: (image, params) => {
         dispatchKm7SpectralFilterWebGpuOrCpu("color.km7-spectral-gradient-map", image, params);
       },
@@ -473,7 +473,7 @@ export const STUDIO_FILTER_GALLERY_SPECTRAL_PIGMENT_EFFECTS: readonly StudioFilt
         "물감 안료의 난색(카드뮴·오커)·한색(울트라마린·세룰리안) 흡수 스펙트럼과 Oklab 명도 보존으로 화폭의 온도감을 자연스럽게 이동합니다.",
       references: ["ToonStudio · 7-Band Spectral KM", "Pigment Temperature Shift"],
       params: [TEMP_TEMPERATURE, TEMP_TINT, TEMP_LUMA_KEEP, TEMP_CHROMA, TEMP_STRENGTH],
-      cost: 4,
+      cost: 47,
       apply: (image, params) => {
         dispatchKm7SpectralFilterWebGpuOrCpu("color.km7-pigment-temperature-shift", image, params);
       },
@@ -486,7 +486,7 @@ export const STUDIO_FILTER_GALLERY_SPECTRAL_PIGMENT_EFFECTS: readonly StudioFilt
         "건조한 밑그림 위에 투명 유화·수채 유약(Glaze)을 여러 겹 얹는 Beer-Lambert/KM 광학 투과 적층을 시뮬레이션합니다.",
       references: ["ToonStudio · 7-Band Spectral KM", "Traditional Oil & Watercolor Glazing"],
       params: [GLAZE_COLOR, GLAZE_OPACITY, GLAZE_LAYERS, GLAZE_SCATTER, GLAZE_PAPER],
-      cost: 4,
+      cost: 25,
       apply: (image, params) => {
         dispatchKm7SpectralFilterWebGpuOrCpu("color.km7-traditional-glazing", image, params);
       },
@@ -499,7 +499,7 @@ export const STUDIO_FILTER_GALLERY_SPECTRAL_PIGMENT_EFFECTS: readonly StudioFilt
         "전통 회화의 기조 안료(Mother Color) 및 보색 암부 원리를 7밴드 감산 혼색으로 적용해 컷 전체의 색채를 하나의 팔레트로 통합합니다.",
       references: ["ToonStudio · 7-Band Spectral KM", "Mother-Color Pigment Harmonizer"],
       params: [HARMONY_MOTHER, HARMONY_MODE, HARMONY_STRENGTH, HARMONY_CHROMA],
-      cost: 5,
+      cost: 34,
       apply: (image, params) => {
         dispatchKm7SpectralFilterWebGpuOrCpu("color.km7-pigment-harmonizer", image, params);
       },

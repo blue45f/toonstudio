@@ -315,7 +315,7 @@ const inkOutlines: StudioFilterGalleryEffectDef = {
   description: "펜과 잉크로 그린 듯 원래 세부 위에 가는 잉크 선과 빗금을 긋고 밝은 곳은 더 밝힙니다.",
   references: ["Photoshop · 잉크 윤곽선"],
   params: [INK_LENGTH, DARK_INTENSITY, LIGHT_INTENSITY],
-  cost: 3,
+  cost: 6,
   apply(image, params, context) {
     const length = sliderValue(params, INK_LENGTH);
     const dark = sliderValue(params, DARK_INTENSITY) / 50;
@@ -397,7 +397,7 @@ const spatter: StudioFilterGalleryEffectDef = {
   description: "에어브러시로 흩뿌린 듯 픽셀마다 반경 안의 이웃 색을 가져와 얼룩지게 하며, 매끄러울수록 얼룩 덩어리가 커집니다.",
   references: ["Photoshop · 뿌리기"],
   params: [SPATTER_RADIUS, SPATTER_SMOOTHNESS],
-  cost: 2,
+  cost: 3.5,
   apply(image, params, context) {
     spray(image, sliderValue(params, SPATTER_RADIUS), sliderValue(params, SPATTER_SMOOTHNESS), context.seed ^ 0x6d04);
   },
@@ -457,7 +457,7 @@ const sumiE: StudioFilterGalleryEffectDef = {
   description: "먹을 듬뿍 머금은 젖은 붓으로 화선지에 그린 듯 짙고 부드러운 먹색이 밝은 쪽으로 번지게 합니다.",
   references: ["Photoshop · 수묵화(Sumi-e)"],
   params: [SUMI_WIDTH, SUMI_PRESSURE, SUMI_CONTRAST],
-  cost: 3,
+  cost: 7.5,
   apply(image, params) {
     const strokeWidth = sliderValue(params, SUMI_WIDTH);
     const pressure = sliderValue(params, SUMI_PRESSURE) / 15;
