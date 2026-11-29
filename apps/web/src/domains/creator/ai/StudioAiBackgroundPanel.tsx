@@ -6,14 +6,18 @@ import {
 import { ImageIcon, Loader2, Wand2 } from "lucide-react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { useStudioServerFreeImageStatus } from "../studio-server-ai-client";
 
 import { STUDIO_AI_IMAGE_SIZES, type StudioAiImageSize } from "./studio-ai-client";
+import { aiStatusText } from "./studio-ai-status-i18n";
 
 import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
 import { StudioAiConnectionBadge } from "./StudioAiConnectionBadge";
 import { cn } from "@/shared/lib/utils";
 
 const BACKGROUND_PROMPT_MAX = 4_000;
+/** 서버 무료 이미지 AI는 정사각형 한 크기만 그린다. */
+const FREE_IMAGE_SIZE: StudioAiImageSize = "1024x1024";
 
 export function StudioAiBackgroundPanel({
   configured,
@@ -36,7 +40,18 @@ export function StudioAiBackgroundPanel({
   onGenerate: () => void;
   onCancel?: () => void;
 }) {
-  const canGenerate = configured && !busy && prompt.trim().length > 0;
+  // 개인 이미지 키가 없어도 서버 무료 이미지 AI가 준비돼 있으면 그 경로로 그린다(호스트가 경로를 고른다).
+  const serverFreeImage = useStudioServerFreeImageStatus();
+  const freeImage = !configured && serverFreeImage?.configured ? serverFreeImage : null;
+  const ready = configured || freeImage !== null;
+  const canGenerate = ready && !busy && prompt.trim().length > 0;
+  const freeImageNotice = freeImage
+    ? aiStatusText(
+        "studio.aiStatus.freeImageNotice",
+        { count: freeImage.userDailyLimit },
+        "개인 키 없이 무료 이미지 AI로 그려요. 로그인이 필요하고, 1024×1024 정사각형으로 하루 {count}장까지 만들 수 있어요.",
+      )
+    : null;
 
   return (
     <div
@@ -45,9 +60,16 @@ export function StudioAiBackgroundPanel({
     >
       <div className="flex items-center gap-1.5 text-sm font-bold text-fg">
         <ImageIcon size={14} className="text-accent" aria-hidden />
-        {translateCurrentStaticSourceText("domains.creator.ai.StudioAiBackgroundPanel", "ko", "AI 배경 생성")} <StudioAiConnectionBadge configured={configured} /></div>
+        {translateCurrentStaticSourceText("domains.creator.ai.StudioAiBackgroundPanel", "ko", "AI 배경 생성")} <StudioAiConnectionBadge configured={ready} detail={freeImageNotice ?? undefined} /></div>
 
-      {!configured ? (
+      {freeImageNotice ? (
+        <p
+          data-testid="ai-bg-free-image-notice"
+          className="rounded-lg border border-accent/30 bg-accent/5 px-2.5 py-1.5 text-[0.62rem] leading-relaxed text-fg-2"
+        >
+          {freeImageNotice}
+        </p>
+      ) : !ready ? (
         <AiRecoveryNotice
           code="not_configured"
           message="프롬프트와 크기는 먼저 준비할 수 있어요. 이미지 생성은 통합 AI 설정에서 개인 이미지 API 키와 모델을 연결한 뒤 실행됩니다."
@@ -81,11 +103,12 @@ export function StudioAiBackgroundPanel({
         <div className="flex flex-wrap gap-1" role="group" aria-label={translateCurrentStaticSourceText("domains.creator.ai.StudioAiBackgroundPanel", "ko", "생성 이미지 크기")}>
           {STUDIO_AI_IMAGE_SIZES.map((opt) => {
             const active = size === opt.value;
+            const sizeDisabled = busy || (freeImage !== null && opt.value !== FREE_IMAGE_SIZE);
             return (
               <button
                 key={opt.value}
                 type="button"
-                disabled={busy}
+                disabled={sizeDisabled}
                 aria-pressed={active}
                 title={opt.label}
                 onClick={() => onSizeChange(opt.value)}
@@ -96,7 +119,7 @@ export function StudioAiBackgroundPanel({
                   active
                     ? "border-accent bg-accent text-on-accent"
                     : "border-line bg-card text-fg-3 hover:bg-raised",
-                  busy && "opacity-55"
+                  sizeDisabled && "opacity-55"
                 )}
               >
                 {opt.label}

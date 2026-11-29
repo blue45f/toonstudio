@@ -5,6 +5,7 @@ import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { deviceKey, records, writeDevice } from "../planning/__tests__/planning-device-database";
+import { getStudioServerAiStatus } from "../studio-server-ai-client";
 
 import { createStudioAiComicDirectorApiClient, type StudioAiComicDirectorApiClient } from "./studio-ai-comic-director-api";
 import { createStudioAiComicDirectorSession, studioAiComicDirectorStorageKey, type StudioAiComicDirectorJob } from "./studio-ai-comic-director-session";
@@ -180,6 +181,38 @@ describe("StudioAiComicDirectorPanel", () => {
     expect(screen.queryByText("후보를 만들고 사용할 결과 선택")).toBeNull();
     act(() => onGenerateImages.mock.calls[0]![1]());
     expect(screen.getByText("후보를 만들고 사용할 결과 선택")).toBeTruthy();
+  });
+
+  it("개인 이미지 키가 없어도 서버 무료 이미지 AI가 준비돼 있을 때만 선택 컷 제작을 연다", async () => {
+    const publishStatus = async (body: unknown) => {
+      vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })));
+      await act(async () => {
+        await getStudioServerAiStatus();
+      });
+    };
+    try {
+      const onGenerateImages = vi.fn();
+      await publishStatus({ configured: true });
+      const view = render(<StudioAiComicDirectorPanel {...props({ imageConfigured: false, onGenerateImages })} />);
+      fireEvent.click(screen.getByRole("button", { name: "선택 해제" }));
+      fireEvent.click(screen.getByRole("checkbox", { name: "컷 2 제작 선택" }));
+      fireEvent.click(screen.getByRole("button", { name: "선택한 1컷 제작하기" }));
+      expect(onGenerateImages).not.toHaveBeenCalled();
+
+      await publishStatus({
+        configured: true,
+        images: { configured: true, provider: "cloudflare", model: "@cf/black-forest-labs/flux-1-schnell", width: 1024, height: 1024, userDailyLimit: 10, requiresAuth: true },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "선택한 1컷 제작하기" }));
+      expect(onGenerateImages).toHaveBeenCalledExactlyOnceWith({ indexes: [1], variants: 2 }, expect.any(Function));
+      view.unmount();
+    } finally {
+      await publishStatus({ configured: true });
+      vi.unstubAllGlobals();
+    }
   });
 
   it("확정한 그림과 설명이 빈 컷은 자동 선택에서 제외하며 직접 해제한 컷은 다시 표시할 때도 해제되어 있다", () => {

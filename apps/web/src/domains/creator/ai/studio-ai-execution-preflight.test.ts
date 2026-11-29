@@ -132,6 +132,48 @@ describe("planStudioAiExecutionPreflight", () => {
     expect(plan.unavailableReason).toContain("이미지 API가 연결되지 않아");
   });
 
+  it("lets background generation run on the free server image AI without a personal image key", () => {
+    const plan = planStudioAiExecutionPreflight({
+      activeTool: "background",
+      imageConfigured: false,
+      freeImageConfigured: true,
+      textConfigured: true,
+      connectionLabel: "Z.ai 연결됨",
+      connectionOk: true,
+    });
+
+    expect(plan.available).toBe(true);
+    expect(plan.unavailableReason).toBeNull();
+    expect(plan.costCategory).toBe("공용 무료 쿼터");
+  });
+
+  it("keeps a personal image key on the provider-billable route even when free images are ready", () => {
+    const plan = planStudioAiExecutionPreflight({
+      activeTool: "background",
+      imageConfigured: true,
+      freeImageConfigured: true,
+      textConfigured: true,
+      connectionLabel: "이미지 API 연결됨",
+      connectionOk: true,
+    });
+
+    expect(plan.costCategory).toBe("제공자 과금 가능");
+  });
+
+  it("does not open reference-based character generation on the free text-only image route", () => {
+    const plan = planStudioAiExecutionPreflight({
+      activeTool: "character",
+      imageConfigured: false,
+      freeImageConfigured: true,
+      textConfigured: true,
+      connectionLabel: "Z.ai 연결됨",
+      connectionOk: true,
+    });
+
+    expect(plan.available).toBe(false);
+    expect(plan.unavailableReason).toContain("이미지 API가 연결되지 않아");
+  });
+
   it("reports the relevant text connection as unavailable even when image is connected", () => {
     const plan = planStudioAiExecutionPreflight({
       activeTool: "palette",
