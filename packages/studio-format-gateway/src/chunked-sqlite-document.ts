@@ -6,15 +6,18 @@
  * 범위는 읽기다. 레이어 합성, 블렌드 모드 계산, 텍스트·벡터·필터·3D 레이어의 편집 정보 해석, 색 변환(ICC), 애니메이션, 쓰기는 하지 않는다.
  * 래스터·화상 소재·3D 레이어는 저장된 픽셀을 읽는다(화상 소재·3D는 편집 정보가 아니라 렌더 캐시만 읽는다고 `unsupported`에 남긴다). 텍스트·벡터·
  * 채움 레이어와 색조 보정 레이어는 저장된 픽셀이 있어도 읽지 않고 그 사실을 `unsupported`에 남긴다. SQLite는 번들하지 않는다: 호출자가
- * `openSqlite`로 읽기 전용 판독기를 넘긴다(앱은 sqlite-wasm, 테스트는 `node:sqlite`). 원본 파일의 바이트는 호출자가 가지고 있고, 결과는
+ * `openSqlite`로 읽기 전용 판독기를 넘긴다(앱 연결은 이 코덱의 범위 밖이고, 이 저장소에서 쓰는 판독기는 시험과 검사 도구의 `node:sqlite`뿐이다).
+ * 원본 파일의 바이트는 호출자가 가지고 있고, 결과는
  * 길이와 SHA-256만 담는다.
  *
- * 근거 수준(중요): 이 코덱이 따른 포맷 사실은 전부 **제3자가 공개한 명세**에서 왔다. **우리가 실제 `.clip` 파일을 열어 확인한 것은 없고,
- * CSP를 실행하거나 CELSYS 바이너리를 분석하지도 않았다.** 명세들은 자신들이 실제 파일에서 관찰했다고 밝히지만 CELSYS의 공식 문서가 아니며
- * 일부는 서로 어긋난다.
- * - S1 nanikasheila/CLIP_STUDIO_PAINT_Format `docs/spec/` (MIT, 실제 파일 719개로 대조했다고 밝힘, 항목별 확신 수준 표기)
- * - S2 wamsoft/clipparse `docs/CLIP_FORMAT.md` (MIT, 실제 파일 4개 측정, 항목별 측정/추정 표기)
- * - S3 Inochi2D/clip-d `SPEC.md` (BSD-2, 컨테이너 틀만)
+ * 근거 수준(중요): 이 코덱이 따른 포맷 사실은 **제3자가 공개한 명세**에서 왔다(출처와 경위는
+ * `docs/design/chunked-sqlite-document-reader-secondary-spec-2026-10-29.md` 2절). **우리가 실제 `.clip` 파일을 열어 확인한 것은 없다.**
+ * 명세들은 실제 파일을 관찰하거나 대조했다고 밝히지만 CELSYS의 공식 문서가 아니며 일부는 서로 어긋난다.
+ * - S1 nanikasheila/CLIP_STUDIO_PAINT_Format `docs/spec/` (MIT, `.clip` 719건·`.cmc` 42건의 코퍼스(한 작성자의 파일)나 CSP로 만든 시험 파일로
+ *   확인했다고 밝힘. 항목마다 확신 수준(확인됨·추측·미해명)을 표시함)
+ * - S2 wamsoft/clipparse `docs/CLIP_FORMAT.md` (MIT, 1차 자료는 animeops/clip-tools의 소스 분석이고 실제 파일 4개로 추검증했다고 밝힘.
+ *   [실측]은 S2가 파일로 확인한 항목, [추정]은 clip-tools의 미확인 라벨을 옮긴 항목이며 꼬리표가 없는 항목도 있다)
+ * - S3 Inochi2D/clip-d `SPEC.md` (BSD-2-Clause, 저장소의 `COPYING`으로 확인(2026-10-30). 컨테이너 틀만 적었다)
  * 두 명세 이상이 같게 적은 사실만 따랐고, 한쪽만 적은 값은 가정으로 표시했다. 어느 쪽의 문장이나 코드도 옮기지 않았다. 항목별 교차 확인 표와
  * 어긋난 항목 목록은 `docs/design/chunked-sqlite-document-reader-secondary-spec-2026-10-29.md`에 있다. 이 구현은 CSP와의 호환을 보증하지
  * 않으며 법적 결론이 아니다. 오류·경고 문구도 이 구분을 따른다.
@@ -70,7 +73,7 @@ import {
   type ClipLayerMask,
   type ClipSqliteDatabase,
 } from "./chunked-sqlite-document-types";
-import { ClipIssueList, clipDiagnosticText } from "./chunked-sqlite-issues";
+import { ClipIssueList, clipDiagnosticText, quoteDiagnosticText } from "./chunked-sqlite-issues";
 import {
   CLIP_PASS_THROUGH_COMPOSITE,
   classifyClipLayer,
@@ -79,6 +82,7 @@ import {
   type ClipFlatLayer,
 } from "./chunked-sqlite-layer-model";
 import { createClipPacer } from "./chunked-sqlite-pacing";
+import { stripTrailingNuls } from "./format-common";
 import { openRasterSha256Hex } from "./openraster";
 
 export type * from "./chunked-sqlite-document-types";
@@ -260,7 +264,7 @@ async function decodeOffscreen(setup: DecodeSetup, expect: "image" | "mask", row
     } else {
       return failure(
         "clip-offscreen-external-missing",
-        `외부 블록 ${clipDiagnosticText(row.externalId)}가 컨테이너에 없다. 컨테이너를 끝까지 읽지 못했거나 해석하지 못한 외부 블록이 있어 저장된 데이터가 없다고 단정할 수 없다`,
+        `외부 블록(${describeExternalId(row.externalId)})이 컨테이너에 없다. 컨테이너를 끝까지 읽지 못했거나 해석하지 못한 외부 블록이 있어 저장된 데이터가 없다고 단정할 수 없다`,
       );
     }
   }
@@ -320,6 +324,17 @@ function copyDecodedOffscreen(setup: DecodeSetup, source: DecodedOffscreen): Off
  */
 function externalKey(externalId: string): string {
   return externalId.toLowerCase();
+}
+
+const WELL_FORMED_EXTERNAL_ID = /^extrnlid[0-9a-f]{32}$/iu;
+
+/**
+ * 진단 문구에 싣는 외부 ID. 형식(`extrnlid` + 16진 32자리, 끝의 NUL은 떼고 본다)을 갖춘 ID만 그대로 싣고 아니면 길이만 적는다.
+ * `Offscreen.BlockData`는 형식을 확인하지 않고 읽은 셀이라 임의의 행 내용일 수 있기 때문이다.
+ */
+function describeExternalId(externalId: string): string {
+  const trimmed = stripTrailingNuls(externalId);
+  return WELL_FORMED_EXTERNAL_ID.test(trimmed) ? `ID "${trimmed}"` : `형식이 다른 값 ${[...externalId].length}자`;
 }
 
 function safeOrigin(base: number, ...offsets: number[]): number | null {
@@ -402,7 +417,7 @@ export async function importChunkedSqliteDocument(
     if (!block.parsed) continue;
     const key = externalKey(block.externalId);
     if (externals.has(key)) {
-      warnings.add("container", "clip-external-duplicate-id", `외부 ID ${clipDiagnosticText(block.externalId)}가 둘 이상의 CHNKExta에 있다(대소문자만 다른 것 포함). 처음 것만 쓴다`);
+      warnings.add("container", "clip-external-duplicate-id", `같은 외부 블록(${describeExternalId(block.externalId)})이 둘 이상의 CHNKExta에 있다(대소문자만 다른 것 포함). 처음 것만 쓴다`);
       continue;
     }
     externals.set(key, block);
@@ -477,7 +492,7 @@ export async function importChunkedSqliteDocument(
 }
 
 function layerPath(entry: ClipFlatLayer, index: number): string {
-  return `layers[${index}] (id ${entry.row.id} ${JSON.stringify(clipDiagnosticText(entry.row.name, 40))})`;
+  return `layers[${index}] (id ${entry.row.id} ${quoteDiagnosticText(entry.row.name, 40)})`;
 }
 
 function reportKinds(flat: readonly ClipFlatLayer[], kinds: readonly ClipLayerKind[], unsupported: ClipIssueList): void {
@@ -579,6 +594,7 @@ async function decodeTargets(
 ): Promise<void> {
   const area = expect === "mask" ? "mask" : "pixels";
   const label = expect === "mask" ? "마스크" : "픽셀";
+  const initial = expect === "mask" ? "초기 값" : "초기 색";
   const unreachable = `clip-layer-${area}-unreachable`;
   const mipmapOf = (index: number): number => (expect === "mask" ? flat[index]!.row.maskMipmap : flat[index]!.row.renderMipmap);
   const layersByOffscreen = new Map<number, number[]>();
@@ -640,7 +656,7 @@ async function decodeTargets(
           ctx.warnings.add(
             "resource",
             "clip-offscreen-external-absent",
-            `외부 블록 ${clipDiagnosticText(decoded.absentExternalId)}가 컨테이너에 없어 저장된 데이터가 없는 것으로 보고 초기 색을 썼다 (제3자 명세 S1·S2)`,
+            `${label}: 외부 블록(${describeExternalId(decoded.absentExternalId)})이 컨테이너에 없어 저장된 데이터가 없는 것으로 보고 ${initial}을 썼다 (제3자 명세 S1·S2)`,
             layerPath(flat[index]!, index),
           );
         }

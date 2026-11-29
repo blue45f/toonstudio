@@ -105,10 +105,17 @@ describe("필터 갤러리 대화상자", () => {
   it("대화상자 안 결과 미리보기 창이 계산할 수 없는 경우를 캔버스 미리보기로 안내한다", () => {
     renderDialog();
     const preview = screen.getByRole("region", { name: "결과 미리보기" });
-    // 크기를 모르는 대상은 계산하지 않고, 비교·실제 크기 단추도 끈다.
-    expect(within(preview).getByText(/미리볼 크기를 알 수 없어요/u)).toBeTruthy();
-    expect((within(preview).getByRole("button", { name: /원본 비교/u }) as HTMLButtonElement).disabled).toBe(true);
+    // 크기를 모르는 대상은 계산하지 않고, 원본 보기·실제 크기 단추도 끈다. 캔버스 미리보기는 켠 채 연다.
+    expect(within(preview).getByRole("status").textContent).toMatch(/미리볼 크기를 알 수 없어요/u);
+    expect((within(preview).getByRole("button", { name: /원본 보기/u }) as HTMLButtonElement).disabled).toBe(true);
     expect((within(preview).getByRole("button", { name: /실제 크기/u }) as HTMLButtonElement).disabled).toBe(true);
+    const toggle = screen.getByRole("button", { name: /^캔버스 미리보기$/u });
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    // 캔버스 미리보기를 끄면 안내 옆에 다시 켜는 단추가 생긴다.
+    expect(within(preview).queryByRole("button", { name: "캔버스 미리보기 켜기" })).toBeNull();
+    fireEvent.click(toggle);
+    fireEvent.click(within(preview).getByRole("button", { name: "캔버스 미리보기 켜기" }));
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
     cleanup();
     // 캔버스가 필터를 끄는 크기(16M 픽셀 초과)는 그 사실을 알린다.
     renderDialog({ image: { width: 5000, height: 4000 }, imageSrc: "data:image/png;base64,AAAA" });
@@ -122,11 +129,25 @@ describe("필터 갤러리 대화상자", () => {
   it("캔버스 미리보기 켜기·끄기는 따로 이름이 붙어 있다", async () => {
     const { onPreview } = renderDialog();
     fireEvent.click(effectButton("명도 반전"));
-    const toggle = screen.getByRole("button", { name: /캔버스 미리보기/u });
+    const toggle = screen.getByRole("button", { name: /^캔버스 미리보기$/u });
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
     await waitFor(() => expect(onPreview).toHaveBeenLastCalledWith(null));
+  });
+
+  it("대화상자 안 미리보기가 결과를 보일 수 있으면 캔버스 미리보기는 꺼 둔 채 열고, 켜면 캔버스 패치를 알린다", async () => {
+    const { onPreview } = renderDialog({ image: { width: 320, height: 200 }, imageSrc: "data:image/png;base64,AAAA" });
+    fireEvent.click(effectButton("명도 반전"));
+    const toggle = screen.getByRole("button", { name: /^캔버스 미리보기$/u });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    await waitFor(() => expect(onPreview).toHaveBeenCalled());
+    expect(onPreview).not.toHaveBeenCalledWith(expect.objectContaining({ filterGallery: expect.anything() }));
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    await waitFor(() => expect(onPreview).toHaveBeenLastCalledWith(
+      expect.objectContaining({ filterGallery: expect.objectContaining({ entries: [{ id: "color.value-invert", params: {} }] }) }),
+    ));
   });
 
   it("작업량 표시가 이 조합을 적용할 수 있는 가장 큰 이미지 크기를 알린다", () => {

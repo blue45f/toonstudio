@@ -96,6 +96,7 @@ import {
   recordPendingStudioAiOperation,
   recoverInterruptedStudioAiOperations,
   settleStudioAiOperation,
+  studioFreeImageAiProviderContext,
   studioImageAiProviderContext,
   studioTextAiProviderContext,
   type SettleStudioAiOperationOptions,
@@ -12228,18 +12229,23 @@ const puppetWarpArmed =
     runStudioOnGenerateAsset({
       assetPrompt, assetGenerating, studioAuthUserId, aiSettings, setError,
       runWithAiNotice, executeGenerateAsset,
+      freeImageAvailable: serverAiStatus?.images?.configured === true,
       apiKeyRequiredMessage: t("studio.hostStatus.apiKeyRequired", "설정에서 사용자 API 키를 등록한 뒤 다시 시도해 주세요."),
     });
   }
   async function executeGenerateAsset(prompt: string) {
     if (collaborationAccessRef.current.locked) return;
-    if (!isStudioAiConfigured(aiSettings)) {
+    // 개인 이미지 키가 있으면 그 키만 쓰고, 없으면 하루 장수가 정해진 서버 무료 이미지 AI만 쓴다(운영자 유료 경로 없음).
+    const useFreeImage = !isStudioAiConfigured(aiSettings);
+    if (useFreeImage && serverAiStatus?.images?.configured !== true) {
       setError(t("studio.hostStatus.apiKeyRequired", "설정에서 사용자 API 키를 등록한 뒤 다시 시도해 주세요."));
       return;
     }
     const mutationTicket = captureStudioMutationTicket();
     const insertionPlacement = nextAssetInsertionPlacement();
-    const provider = studioImageAiProviderContext(aiSettings);
+    const provider = useFreeImage
+      ? studioFreeImageAiProviderContext(serverAiStatus?.images?.model)
+      : studioImageAiProviderContext(aiSettings);
     const requestProvenance = captureStudioAiGeneratedAssetProvenance(provider, "generated");
     const { prompt: providerPrompt, size: aiImageSize } = buildStudioAiAssetImageRequest(
       prompt, assetPromptSize, assetPromptQuality,
@@ -12257,12 +12263,14 @@ const puppetWarpArmed =
         promptVersion: 1,
         prompt: providerPrompt,
         target: { pageId: activePage.id },
-        requestedSize: parseStudioAiRequestedSize(aiImageSize),
+        requestedSize: parseStudioAiRequestedSize(useFreeImage ? "1024x1024" : aiImageSize),
         references: [],
       });
-      const result = await generateBackgroundImage(aiSettings, providerPrompt, {
-        size: aiImageSize,
-      });
+      const result = useFreeImage
+        ? await (await import("./ai/studio-ai-free-image")).generateFreeServerBackgroundImage(providerPrompt)
+        : await generateBackgroundImage(aiSettings, providerPrompt, {
+            size: aiImageSize,
+          });
       if (!canApplyStudioMutation(mutationTicket)) return;
       settleTrackedStudioAiOperation(operationId, result);
       operationId = null;
@@ -14927,6 +14935,7 @@ const puppetWarpArmed =
       await execute(engine.createStudioImageAiExecutors({
         ...imageAiSurfaceAccess, requestSurface: imageAiSurface,
         currentPageIdRef, selected, elements, canvasH, aiSettings, t,
+        freeImageModel: serverAiStatus?.images?.configured ? serverAiStatus.images.model : null,
         canApplyStudioMutation: (request) => abortRef.current === controller && canApplyStudioMutation(request),
         beginTrackedStudioAiOperation, settleTrackedStudioAiOperation,
         addRenderedImage, patchEl, commitPages, commit, setSelectedId, setTool,
@@ -14947,7 +14956,7 @@ const puppetWarpArmed =
   // AI 이미지 생성 도구는 고지 승인을 거친 뒤 실행한다.
   function onGenerateAiBackground() {
     const prompt = aiBgPrompt.trim();
-    if (!prompt || aiBgBusy || !isStudioAiConfigured(aiSettings)) return;
+    if (!prompt || aiBgBusy || (!isStudioAiConfigured(aiSettings) && serverAiStatus?.images?.configured !== true)) return;
     setAiRecentPrompts(pushStudioAiRecentPrompt(globalThis.sessionStorage, "background", prompt));
     const ticket = captureStudioMutationTicket();
     runWithAiNotice(() => void runImageAiRequest("background", ticket, (engine, ticket, controller) =>
@@ -15138,6 +15147,10 @@ const puppetWarpArmed =
     scenarioBusy,
     scenarioRegeneratingIndex,
     aiSettings,
+    freeImageModel: serverAiStatus?.images?.configured ? serverAiStatus.images.model : null,
+    freeImageReferences: serverAiStatus?.images?.configured && serverAiStatus.images.references?.configured
+      ? serverAiStatus.images.references
+      : null,
     scenarioImageReferenceDocument,
     scenarioImageReferenceResolution,
     assetsLoaded,

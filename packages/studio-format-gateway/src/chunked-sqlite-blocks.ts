@@ -100,6 +100,8 @@ const BEGIN_MARKER = "BlockDataBeginChunk";
 const END_MARKER = "BlockDataEndChunk";
 const SECTION_NAME_CHARS = 9;
 const SECTION_NAME_BYTES = SECTION_NAME_CHARS * 2;
+/** 진단 문구에 그대로 실어도 되는 절 이름의 모양(영문자·숫자 9자). */
+const SECTION_NAME_PATTERN = /^[0-9A-Za-z]{9}$/u;
 /** 절 머리: u32 이름 글자 수 + 이름. */
 const SECTION_HEAD_BYTES = 4 + SECTION_NAME_BYTES;
 /** 데이터 없는 블록 레코드의 바이트 수(S1·S2가 같게 적었다). `BlockSize`가 모두 이 값이면 외부 청크에 읽을 데이터가 없다. */
@@ -130,7 +132,11 @@ function readSection(
   // 세 절의 길이를 합하면 BLOB 길이와 같다는 것을 호출부가 이미 확인했으므로 각 절은 BLOB 안에 있다.
   if (view.getUint32(offset, false) !== SECTION_NAME_CHARS) throw attributeError(`${expectedName} 절의 이름 글자 수가 9가 아니다`);
   const name = utf16beAt(bytes, offset + 4, SECTION_NAME_CHARS);
-  if (name !== expectedName) throw attributeError(`절 이름이 ${expectedName}이어야 하는데 "${name}"이다`);
+  if (name !== expectedName) {
+    // 파일 속 글자는 이름처럼 보이는 영문자·숫자일 때만 싣는다. 진단 문구가 파일 바이트를 그대로 옮기는 통로가 되지 않게 한다.
+    const shown = SECTION_NAME_PATTERN.test(name) ? `"${name}"` : "영문자·숫자가 아닌 글자가 든 값";
+    throw attributeError(`절 이름이 ${expectedName}이어야 하는데 ${shown}이다`);
+  }
   return { valuesOffset: offset + SECTION_HEAD_BYTES, valueCount: valueBytes / 4 };
 }
 
@@ -316,7 +322,9 @@ export interface ClipOffscreenDecodeRequest {
   readonly reserve?: (bytes: number) => void;
   /**
    * 작업량을 알린다(바이트로 환산, **돌려주지 않는 누계**): 레코드를 훑기 전에 레코드 수 × `CLIP_RECORD_COST_BYTES`, 출력 버퍼를 만들고
-   * 채우기 전에 그 크기, 압축 데이터가 있는 블록을 풀기 전에 그 해제 후 크기, 푼 뒤에 DEFLATE 블록 수 × `CLIP_DEFLATE_BLOCK_COST_BYTES`를.
+   * 채우기 전에 그 크기, 압축 데이터가 있는 블록을 풀기 전에 그 해제 후 크기, 푸는 동안 DEFLATE 블록마다 그 머리를 읽기 전에
+   * `CLIP_DEFLATE_BLOCK_COST_BYTES`를(도중에 실패하는 스트림도 만든 표만큼 세어진다). 여기서 `ClipBlockError`가 아닌 오류를 던지면 블록 해독
+   * 실패(`decode`)로 감싸여 알려진다.
    * `reserve`는 살아 있는 버퍼의 합이고 실패하면 돌려주므로, 같은 큰 버퍼를 잡았다 버리기를 되풀이하는 입력은 `reserve`로 막을 수 없다.
    * 이 누계가 그 되풀이와 얇은 띠가 블록 수천 개를 푸는 경우를 막는다. 예산을 넘으면 던져도 된다.
    */
@@ -405,6 +413,7 @@ export function* stepClipOffscreenDecode(request: ClipOffscreenDecodeRequest): G
   else fillWithPattern(output, rgba);
 
   let decodedBlocks = 0;
+  const chargeDeflateBlock = (): void => request.chargeWork?.(CLIP_DEFLATE_BLOCK_COST_BYTES);
   let sinceYield = 0;
   for (const record of records) {
     if (record.compressed === null) continue;
@@ -416,9 +425,9 @@ export function* stepClipOffscreenDecode(request: ClipOffscreenDecodeRequest): G
         maxOutputBytes: layout.decompressedBytes,
         expectedBytes: layout.decompressedBytes,
         maxBlocks: CLIP_MAX_DEFLATE_BLOCKS,
+        onBlock: chargeDeflateBlock,
       });
       block = inflated.output;
-      request.chargeWork?.(inflated.blocks * CLIP_DEFLATE_BLOCK_COST_BYTES);
     } catch (cause) {
       if (cause instanceof ClipBlockError) throw cause;
       throw decodeFailure(record.index, cause);

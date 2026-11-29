@@ -2,9 +2,12 @@
  * 필터 갤러리 대화상자 안 미리보기의 계획·필드·실행 순서 시험.
  *
  * - 계획은 캔버스 이미지 노드와 같은 크기(반올림, 최소 1)와 같은 상한(16M 픽셀)을 쓰고, 갤러리 작업량 상한을 넘으면 스택이
- *   빠진다고 표시한다.
+ *   빠진다고 표시하고 빈 스택으로 한 번만 계산한다.
+ * - 상태 문구는 계산 불가·마스크·원본·실패·스택 빠짐·계산 중·결과 순으로 정하고, 결과를 믿을 수 없게 되는 상태만 경고로
+ *   구분한다(창은 경고만 낭독기 상태 영역으로 알린다).
  * - 필드는 캔버스 미리보기 패치와 같다(빈 스택이면 갤러리 필드를 지운다).
- * - 실행 순서는 디바운스 뒤 한 번에 하나씩 돌고, 도는 동안 들어온 요청은 마지막 것만 남겨 이어 돌린다.
+ * - 실행 순서는 디바운스(최대 대기 포함) 뒤 한 번에 하나씩 돌고, 도는 동안 들어온 요청은 마지막 것만 남겨 끝나는 즉시
+ *   이어 돌린다. 결과 처리에서 던진 예외도 실패로 알린다.
  * - 같은 경로(이미지 필터 상주 세션, direct 모드)의 결과가 엔진을 직접 돌린 결과와 바이트까지 같다.
  */
 import { readFileSync } from "node:fs";
@@ -17,9 +20,12 @@ import { applyStudioFilterGalleryStack } from "./studio-filter-gallery-engine";
 import {
   STUDIO_FILTER_GALLERY_PREVIEW_DEBOUNCE_MS,
   STUDIO_FILTER_GALLERY_PREVIEW_MAX_PIXELS,
+  STUDIO_FILTER_GALLERY_PREVIEW_MAX_WAIT_MS,
   createStudioFilterGalleryPreviewScheduler,
   planStudioFilterGalleryPreview,
   studioFilterGalleryPreviewFields,
+  studioFilterGalleryPreviewStack,
+  studioFilterGalleryPreviewStatus,
 } from "./studio-filter-gallery-preview";
 import { STUDIO_FILTER_GALLERY_WORK_BUDGET } from "./studio-filter-gallery-types";
 
@@ -60,14 +66,73 @@ describe("미리보기 계획", () => {
       seed: 1,
       entries: Array.from({ length: 8 }, () => ({ id: "artistic.palette-knife", params: {} })),
     };
-    const side = 3000;
-    const plan = planStudioFilterGalleryPreview({ width: side, height: side }, heavy);
+    const plan = planStudioFilterGalleryPreview({ width: 1024, height: 1024 }, heavy);
     expect(plan.kind).toBe("ready");
     expect(plan.kind === "ready" && plan.stackSkipped).toBe(true);
     // 같은 스택도 작은 이미지에서는 적용된다.
     const small = planStudioFilterGalleryPreview({ width: 64, height: 64 }, heavy);
     expect(small.kind === "ready" && small.stackSkipped).toBe(false);
     expect(STUDIO_FILTER_GALLERY_WORK_BUDGET).toBeGreaterThan(0);
+  });
+
+  it("스택이 빠지면 미리보기는 늘 같은 빈 스택으로 계산한다(스택을 고쳐도 다시 계산하지 않는다)", () => {
+    const heavy = (seed: number): StudioFilterGalleryStack => ({
+      version: 1,
+      seed,
+      entries: Array.from({ length: 8 }, () => ({ id: "artistic.palette-knife", params: {} })),
+    });
+    const skipped = (stack: StudioFilterGalleryStack) =>
+      studioFilterGalleryPreviewStack(planStudioFilterGalleryPreview({ width: 1024, height: 1024 }, stack), stack);
+    const first = skipped(heavy(1));
+    expect(first.entries).toEqual([]);
+    expect(skipped(heavy(2))).toBe(first);
+    expect(studioFilterGalleryPreviewFields({ brightness: 0.1 }, first)).toEqual({ brightness: 0.1, filterGallery: undefined });
+    // 적용되는 스택은 그대로 쓴다.
+    expect(studioFilterGalleryPreviewStack(planStudioFilterGalleryPreview({ width: 64, height: 64 }, INVERT), INVERT)).toBe(INVERT);
+  });
+});
+
+describe("미리보기 상태 문구", () => {
+  const READY = { kind: "ready", width: 40, height: 30, stackSkipped: false } as const;
+  const base = { plan: READY, hasSrc: true, mask: "none", source: "ready", runError: null, busy: false, compare: false } as const;
+
+  it("계산할 수 없거나 결과를 믿을 수 없는 상태는 경고로 보인다", () => {
+    expect(studioFilterGalleryPreviewStatus({ ...base, plan: { kind: "unsized" } })).toEqual({
+      caption: "이 대상은 미리볼 크기를 알 수 없어요. 캔버스 미리보기로 확인하세요.", tone: "warn", suggestCanvasPreview: true,
+    });
+    // 캔버스도 계산하지 않는 크기는 캔버스 미리보기로 보라고 하지 않는다.
+    expect(studioFilterGalleryPreviewStatus({ ...base, plan: { kind: "too-large", width: 5000, height: 4000 } })).toEqual({
+      caption: "이미지가 커서(5000×4000px) 캔버스처럼 필터를 계산하지 않아요.", tone: "warn", suggestCanvasPreview: false,
+    });
+    expect(studioFilterGalleryPreviewStatus({ ...base, hasSrc: false })).toMatchObject({ tone: "warn", suggestCanvasPreview: true });
+    expect(studioFilterGalleryPreviewStatus({ ...base, mask: "error" })).toMatchObject({
+      caption: "필터 마스크를 읽지 못했어요. 캔버스 미리보기로 확인하세요.", tone: "warn",
+    });
+    expect(studioFilterGalleryPreviewStatus({ ...base, source: "error", sourceError: "원본 오류" })).toEqual({
+      caption: "원본 오류", tone: "warn", suggestCanvasPreview: true,
+    });
+    expect(studioFilterGalleryPreviewStatus({ ...base, runError: "계산 오류", busy: true })).toEqual({
+      caption: "계산 오류", tone: "warn", suggestCanvasPreview: true,
+    });
+  });
+
+  it("마스크·원본을 불러오는 중, 계산 중, 결과·원본 보기는 알리지 않는 안내다", () => {
+    expect(studioFilterGalleryPreviewStatus({ ...base, mask: "loading" })).toEqual({
+      caption: "필터 마스크를 불러오는 중…", tone: "info", suggestCanvasPreview: false,
+    });
+    expect(studioFilterGalleryPreviewStatus({ ...base, source: "loading" }).caption).toBe("원본을 불러오는 중…");
+    expect(studioFilterGalleryPreviewStatus({ ...base, busy: true }).caption).toBe("계산 중… · 40×30px");
+    expect(studioFilterGalleryPreviewStatus(base).caption).toBe("결과 · 40×30px");
+    expect(studioFilterGalleryPreviewStatus({ ...base, compare: true }).caption).toBe("원본 · 40×30px");
+    for (const input of [{ ...base, mask: "loading" as const }, { ...base, source: "loading" as const }, base, { ...base, busy: true }]) {
+      expect(studioFilterGalleryPreviewStatus(input).tone).toBe("info");
+    }
+  });
+
+  it("스택이 빠지면 계산 중이어도 그 사실을 경고로 보인다", () => {
+    expect(studioFilterGalleryPreviewStatus({ ...base, plan: { ...READY, stackSkipped: true }, busy: true })).toEqual({
+      caption: "작업량 상한을 넘어 효과 스택이 빠진 결과예요(캔버스와 같음) · 40×30px", tone: "warn", suggestCanvasPreview: false,
+    });
   });
 });
 
@@ -185,6 +250,73 @@ describe("미리보기 실행 순서", () => {
     scheduler.request(4);
     await vi.advanceTimersByTimeAsync(STUDIO_FILTER_GALLERY_PREVIEW_DEBOUNCE_MS);
     expect(signals).toHaveLength(3);
+  });
+});
+
+describe("미리보기 실행 순서 — 끌기와 결과 처리 실패", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("변경이 쉬지 않아도(끌기) 첫 변경 뒤 최대 대기 안에 시작하고, 도는 동안 들어온 요청은 끝나는 즉시 잇는다", async () => {
+    const resolvers: Array<() => void> = [];
+    const starts: number[] = [];
+    let now = 0;
+    const run = vi.fn((request: number) => {
+      starts.push(now);
+      return new Promise<number>((resolve) => resolvers.push(() => resolve(request)));
+    });
+    const results: number[] = [];
+    const scheduler = createStudioFilterGalleryPreviewScheduler<number, number>({
+      run,
+      onResult: (result) => results.push(result),
+      onError: () => undefined,
+    });
+    // 16ms 간격으로 2초 동안 끈다. 첫 계산은 300ms 걸린다.
+    for (now = 0; now < 2000; now += 16) {
+      scheduler.request(now);
+      if (resolvers.length === 1 && now >= starts[0]! + 300) resolvers[0]!();
+      await vi.advanceTimersByTimeAsync(16);
+    }
+    expect(starts[0]).toBeLessThanOrEqual(STUDIO_FILTER_GALLERY_PREVIEW_MAX_WAIT_MS);
+    // 첫 계산이 끝나자 디바운스를 기다리지 않고 그때의 마지막 값으로 바로 이어 돈다.
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(starts[1]! - starts[0]!).toBeLessThan(300 + 32);
+    expect(results).toHaveLength(1);
+    scheduler.dispose();
+  });
+
+  it("결과 처리(onResult)가 던지면 실패로 알리고 처리되지 않은 거부를 남기지 않는다", async () => {
+    const errors: unknown[] = [];
+    const busy: boolean[] = [];
+    const unhandled: unknown[] = [];
+    const listener = (reason: unknown) => unhandled.push(reason);
+    process.on("unhandledRejection", listener);
+    try {
+      const scheduler = createStudioFilterGalleryPreviewScheduler<number, number>({
+        run: async (request) => request,
+        onResult: () => {
+          throw new RangeError("Array buffer allocation failed");
+        },
+        onError: (error) => errors.push(error),
+        onBusyChange: (value) => busy.push(value),
+      });
+      scheduler.request(1);
+      await vi.advanceTimersByTimeAsync(STUDIO_FILTER_GALLERY_PREVIEW_DEBOUNCE_MS);
+      // 처리되지 않은 거부는 실제 타이머 한 바퀴 뒤에야 보고된다.
+      vi.useRealTimers();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toBeInstanceOf(RangeError);
+      expect(busy).toEqual([true, false]);
+      expect(unhandled).toEqual([]);
+      scheduler.dispose();
+    } finally {
+      process.off("unhandledRejection", listener);
+    }
   });
 });
 

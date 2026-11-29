@@ -22,6 +22,8 @@ export type StudioAiExecutionTimeCategory = "짧음" | "보통" | "길 수 있�
 export interface StudioAiExecutionPreflightInput {
   activeTool: StudioAiAssistToolId;
   imageConfigured: boolean;
+  /** 개인 이미지 키 없이 서버 무료 이미지 AI로 그릴 수 있는지. 무료 경로를 받는 도구에만 쓴다. */
+  freeImageConfigured?: boolean;
   textConfigured: boolean;
   connectionLabel: string;
   connectionOk: boolean;
@@ -49,6 +51,8 @@ type RequiredConnection = "image" | "text";
 
 interface StudioAiExecutionToolSpec {
   requiredConnection: RequiredConnection;
+  /** 개인 이미지 키가 없을 때 서버 무료 이미지 AI(텍스트만 받는 1024×1024)로 대신 실행할 수 있는지. */
+  freeImageEligible?: true;
   processingRoute: string;
   externalTransferLabel: string;
   estimatedTimeCategory: StudioAiExecutionTimeCategory;
@@ -61,6 +65,7 @@ interface StudioAiExecutionToolSpec {
 const TOOL_SPECS: Readonly<Record<StudioAiAssistToolId, StudioAiExecutionToolSpec>> = {
   background: {
     requiredConnection: "image",
+    freeImageEligible: true,
     processingRoute: "프롬프트 → 연결된 외부 이미지 모델 → 새 배경 이미지 요소",
     externalTransferLabel: "실행 시 배경 프롬프트를 연결된 이미지 제공자에 전송",
     estimatedTimeCategory: "보통",
@@ -162,8 +167,15 @@ export function planStudioAiExecutionPreflight(
     STUDIO_AI_ASSIST_TOOLS.find((tool) => tool.id === input.activeTool)?.label ??
     input.activeTool;
   const connectionLabel = normalizeConnectionLabel(input.connectionLabel);
+  const usesFreeImage =
+    spec.requiredConnection === "image"
+    && !input.imageConfigured
+    && spec.freeImageEligible === true
+    && input.freeImageConfigured === true;
   const requiredConfigured =
-    spec.requiredConnection === "image" ? input.imageConfigured : input.textConfigured;
+    spec.requiredConnection === "image"
+      ? input.imageConfigured || usesFreeImage
+      : input.textConfigured;
 
   let unavailableReason: string | null = null;
   if (!requiredConfigured) {
@@ -183,7 +195,7 @@ export function planStudioAiExecutionPreflight(
     processingRoute: spec.processingRoute,
     externalTransfer: true,
     externalTransferLabel: spec.externalTransferLabel,
-    costCategory: costCategoryFor(spec.requiredConnection, connectionLabel),
+    costCategory: usesFreeImage ? "공용 무료 쿼터" : costCategoryFor(spec.requiredConnection, connectionLabel),
     estimatedTimeCategory: spec.estimatedTimeCategory,
     estimatedTimeLabel: spec.estimatedTimeLabel,
     outputCount: spec.outputCount,

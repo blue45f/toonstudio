@@ -1,6 +1,7 @@
 /**
- * 테스트·검사 도구용 `ClipSqliteOpener`: 문서 DB 바이트를 임시 파일에 쓰고 `node:sqlite`로 읽기 전용으로 연다.
- * 앱에서는 sqlite-wasm 같은 다른 구현을 주입한다. 이 판독기는 `ClipSqliteDatabase`의 약속(가져오기가 만든 SELECT만 실행, 식별자는 검증)을 지킨다.
+ * 테스트·검사 도구용 `ClipSqliteOpener`: 문서 DB 바이트를 임시 파일에 쓰고 `node:sqlite`로 읽기 전용(`trusted_schema = OFF`)으로 연다.
+ * 앱 연결은 이 코덱의 범위 밖이다(연결할 때 앱에 맞는 다른 구현을 주입한다). 이 판독기는 `ClipSqliteDatabase`의 약속(가져오기가 만든 SELECT만 실행,
+ * 식별자는 검증, 일반 표만 읽음)을 지킨다: 정의 글자가 `CREATE TABLE`로 시작하는 표만 표로 보고, 같은 이름의 뷰·가상 표는 없는 표로 다룬다.
  *
  * 한계: `limit` 열을 `substr`로 자르므로 SQLite 엔진이 큰 셀 전체를 엔진 메모리에 올릴 수 있다(JS 힙으로 옮기는 양만 제한된다). 신뢰할 수 없는
  * 큰 파일을 여는 앱의 판독기는 `length()`로 크기를 먼저 보고 큰 셀을 읽지 않아야 한다(`ClipSqliteColumn.limit`의 설명 참조).
@@ -20,6 +21,53 @@ import type {
 } from "../../../packages/studio-format-gateway/src/chunked-sqlite-document-types";
 
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/u;
+
+/** `sqlite_master`의 객체 하나: 종류·이름·정의 글자(자동 색인은 정의 글자가 없다). */
+export interface SqliteObjectKind {
+  readonly type: string;
+  readonly name: string;
+  readonly sql: string | null;
+}
+
+/**
+ * 일반 표의 정의 글자. SQLite는 `CREATE TABLE`로 만든 표의 정의를 이 접두사로 정규화해 적는다(가상 표는 `CREATE VIRTUAL TABLE`, 뷰는
+ * `CREATE VIEW`). 스키마를 불러오는 쪽은 `sqlite_master.type`이 아니라 이 정의 글자로 객체 종류를 정하므로 정의 글자로 판정한다.
+ * `PRAGMA table_list`로 종류를 묻지 않는다: 그 질의는 가상 표의 모듈을 연결한다.
+ */
+const PLAIN_TABLE_DEFINITION = /^CREATE TABLE\s/u;
+
+/** 신뢰할 수 없는 SQLite 파일을 읽기 전용으로 열고, 스키마(뷰·트리거·생성 열)가 안전하지 않은 SQL 함수를 부르지 못하게 `trusted_schema`를 끈다. */
+export function openUntrustedReadOnly(filePath: string): DatabaseSync {
+  const database = new DatabaseSync(filePath, { readOnly: true });
+  try {
+    database.exec("PRAGMA trusted_schema = OFF");
+  } catch (error) {
+    database.close();
+    throw error;
+  }
+  return database;
+}
+
+/** `sqlite_master`의 객체 목록. 표를 읽기 전에 종류를 가리는 데 쓴다(이 질의는 가상 표의 모듈을 부르지 않는다). */
+export function readSqliteObjectKinds(database: DatabaseSync): SqliteObjectKind[] {
+  return database.prepare("SELECT type, name, sql FROM sqlite_master").all() as unknown as SqliteObjectKind[];
+}
+
+/** 정의 글자가 일반 표(`CREATE TABLE …`)의 것인지. */
+export function isPlainTableDefinition(sql: unknown): boolean {
+  return typeof sql === "string" && PLAIN_TABLE_DEFINITION.test(sql);
+}
+
+/** SQLite 식별자 비교처럼 ASCII 글자만 대소문자를 무시한다(JavaScript의 `toLowerCase`는 켈빈 기호 같은 글자도 접는다). */
+function asciiLower(text: string): string {
+  return text.replace(/[A-Z]/gu, (character) => character.toLowerCase());
+}
+
+/** 이름이 `name`(ASCII 대소문자 무시)이고 정의 글자가 일반 표인 객체가 있는지. 뷰·가상 표는 거짓이다. */
+export function isPlainSqliteTable(kinds: readonly SqliteObjectKind[], name: string): boolean {
+  const wanted = asciiLower(name);
+  return kinds.some((kind) => kind.type === "table" && typeof kind.name === "string" && asciiLower(kind.name) === wanted && isPlainTableDefinition(kind.sql));
+}
 
 function identifier(name: string): string {
   if (!IDENTIFIER.test(name)) throw new Error(`허용하지 않는 식별자: ${JSON.stringify(name)}`);
@@ -67,11 +115,11 @@ export function createNodeSqliteOpener(options: NodeSqliteOptions = {}): ClipSql
     const directory = mkdtempSync(join(options.tempRoot ?? tmpdir(), "clip-reader-"));
     const filePath = join(directory, "document.sqlite");
     let database: DatabaseSync | undefined;
+    let kinds: SqliteObjectKind[];
     try {
       writeFileSync(filePath, databaseBytes, { mode: 0o600 });
-      database = new DatabaseSync(filePath, { readOnly: true });
-      // 신뢰할 수 없는 파일의 스키마(뷰·트리거·생성 열)가 안전하지 않은 SQL 함수를 부르지 못하게 한다.
-      database.exec("PRAGMA trusted_schema = OFF");
+      database = openUntrustedReadOnly(filePath);
+      kinds = readSqliteObjectKinds(database);
     } catch (error) {
       database?.close();
       rmSync(directory, { recursive: true, force: true });
@@ -82,7 +130,9 @@ export function createNodeSqliteOpener(options: NodeSqliteOptions = {}): ClipSql
     const adapter: ClipSqliteDatabase = {
       tableColumns(table) {
         if (options.log !== undefined) options.log.tableColumnCalls += 1;
-        const rows = opened.prepare(`PRAGMA table_info(${identifier(table)})`).all() as Array<{ name: string }>;
+        const quoted = identifier(table);
+        if (!isPlainSqliteTable(kinds, table)) return Promise.resolve(null);
+        const rows = opened.prepare(`PRAGMA table_info(${quoted})`).all() as Array<{ name: string }>;
         return Promise.resolve(rows.length === 0 ? null : rows.map((row) => row.name));
       },
       select(request) {
@@ -90,10 +140,12 @@ export function createNodeSqliteOpener(options: NodeSqliteOptions = {}): ClipSql
         selectCalls += 1;
         options.log?.selects.push(request);
         if (options.failSelectAt !== undefined && options.failSelectAt.call === call) throw options.failSelectAt.error;
+        const table = identifier(request.table);
+        if (!isPlainSqliteTable(kinds, request.table)) throw new Error(`일반 표가 아니라서 읽지 않는다(뷰·가상 표 금지): ${JSON.stringify(request.table)}`);
         const aliases = request.columns.map((_, index) => `c${index}`);
         const where = request.where === undefined ? "" : ` WHERE ${identifier(request.where.column)} IN (${request.where.in.map(() => "?").join(", ")})`;
         const order = request.orderBy === undefined ? "" : ` ORDER BY ${identifier(request.orderBy)}`;
-        const sql = `SELECT ${request.distinct === true ? "DISTINCT " : ""}${request.columns.map((column, index) => projection(column, aliases[index]!)).join(", ")} FROM ${identifier(request.table)}${where}${order} LIMIT ${Math.trunc(request.limit)}`;
+        const sql = `SELECT ${request.distinct === true ? "DISTINCT " : ""}${request.columns.map((column, index) => projection(column, aliases[index]!)).join(", ")} FROM ${table}${where}${order} LIMIT ${Math.trunc(request.limit)}`;
         // 정수는 bigint로 받아 2^53을 넘는 값이 조용히 뭉개지지 않게 한다(가져오기가 안전 정수로 환산하고 아니면 값 없음으로 본다).
         const statement = opened.prepare(sql);
         statement.setReadBigInts(true);

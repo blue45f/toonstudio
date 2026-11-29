@@ -4,6 +4,7 @@ import {
   colorizeLineArt,
   generateBackgroundImage,
   generateConsistentCharacterImage,
+  isStudioAiConfigured,
   type StudioAiImageSize,
   type StudioAiSettings,
 } from "../ai/studio-ai-client-lazy";
@@ -11,6 +12,7 @@ import { addColorizeCandidate, type StudioAiColorizeCandidateSession } from "../
 import { captureStudioAiGeneratedAssetProvenance, type StudioAiGeneratedAssetProvenance } from "../ai/studio-ai-generated-asset-model";
 import {
   parseStudioAiRequestedSize,
+  studioFreeImageAiProviderContext,
   studioImageAiProviderContext,
   type SettleStudioAiOperationOptions,
   type StudioAiObservableResult,
@@ -113,6 +115,8 @@ interface StudioImageAiExecutionContext extends StudioImageAiSurfaceAccess {
   readonly elements: readonly El[];
   readonly canvasH: number;
   readonly aiSettings: StudioAiSettings;
+  /** 개인 이미지 키가 없을 때 배경을 그릴 서버 무료 이미지 AI의 모델. 쓸 수 없으면 null이다. */
+  readonly freeImageModel?: string | null;
   readonly t: (key: string, fallback: string) => string;
   readonly canApplyStudioMutation: (ticket: StudioEditorMutationTicket) => boolean;
   readonly beginTrackedStudioAiOperation: (
@@ -135,7 +139,7 @@ interface StudioImageAiExecutionContext extends StudioImageAiSurfaceAccess {
 }
 
 export function createStudioImageAiExecutors({
-  currentPageIdRef, requestSurface, selected, elements, canvasH, aiSettings, t,
+  currentPageIdRef, requestSurface, selected, elements, canvasH, aiSettings, freeImageModel = null, t,
   canApplyStudioMutation, beginTrackedStudioAiOperation, settleTrackedStudioAiOperation,
   addRenderedImage, patchEl, commitPages, commit, setSelectedId, setTool,
   setFailure, setMenu, ...surfaceAccess
@@ -219,7 +223,11 @@ export function createStudioImageAiExecutors({
     if (!canUseRequestSurface(mutationTicket, controller.signal)) return;
     const requestPageId = requestSurface.pageId;
     const requestSelectedFrameId = selected?.type === "frame" ? selected.id : null;
-    const provider = studioImageAiProviderContext(aiSettings);
+    // 개인 이미지 키가 없으면 서버 무료 이미지 AI(1024×1024)로 그린다. 크기 선택은 정사각형으로 바뀐다.
+    const useFreeImage = !isStudioAiConfigured(aiSettings) && freeImageModel !== null;
+    const provider = useFreeImage
+      ? studioFreeImageAiProviderContext(freeImageModel)
+      : studioImageAiProviderContext(aiSettings);
     const requestProvenance = captureStudioAiGeneratedAssetProvenance(provider, "generated");
     const operationId = beginTrackedStudioAiOperation("background-image", {
       kind: "image",
@@ -233,11 +241,14 @@ export function createStudioImageAiExecutors({
         pageId: requestPageId,
         ...(requestSelectedFrameId ? { elementId: requestSelectedFrameId } : {}),
       },
-      requestedSize: parseStudioAiRequestedSize(size),
+      requestedSize: parseStudioAiRequestedSize(useFreeImage ? "1024x1024" : size),
       references: [],
     });
     const result = await requestImageResult(operationId, mutationTicket, controller.signal, () =>
-      generateBackgroundImage(aiSettings, prompt, { size, signal: controller.signal }),
+      useFreeImage
+        ? import("../ai/studio-ai-free-image").then((client) =>
+            client.generateFreeServerBackgroundImage(prompt, { signal: controller.signal }))
+        : generateBackgroundImage(aiSettings, prompt, { size, signal: controller.signal }),
     );
     if (!result || !canUseRequestSurface(mutationTicket, controller.signal)) return;
     if (!result.ok) {

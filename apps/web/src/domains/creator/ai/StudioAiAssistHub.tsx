@@ -22,6 +22,7 @@ import {
 import { useId, useRef } from "react";
 
 import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
+import { useStudioServerFreeImageStatus } from "../studio-server-ai-client";
 
 import {
   presetsForAssistTool,
@@ -108,9 +109,12 @@ export function StudioAiAssistHub({
   const toolMeta = STUDIO_AI_ASSIST_TOOLS.find((t) => t.id === activeTool) ?? STUDIO_AI_ASSIST_TOOLS[0]!;
   const presets = presetsForAssistTool(activeTool);
   const recents = recentPromptsForTool(recentState, activeTool, 3);
+  // 개인 이미지 키가 없어도 서버 무료 이미지 AI가 준비돼 있으면 배경·장면 이미지는 그 경로로 그린다.
+  const freeImageConfigured = useStudioServerFreeImageStatus()?.configured === true;
   const executionPreflight = planStudioAiExecutionPreflight({
     activeTool,
     imageConfigured,
+    freeImageConfigured,
     textConfigured,
     connectionLabel,
     connectionOk,
@@ -223,7 +227,7 @@ export function StudioAiAssistHub({
       ) : null}
 
       <StudioAiProductionLaunchpad
-        imageConfigured={imageConfigured}
+        imageConfigured={imageConfigured || freeImageConfigured}
         textConfigured={textConfigured}
         onOpenScenario={onOpenScenario}
         onOpenSuperSuite={onOpenSuperSuite}

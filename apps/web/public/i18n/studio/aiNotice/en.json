@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Generative AI image notice",
-  "studio.aiNotice.description": "This feature creates images with generative AI (OpenAI). A badge is shown on generated results.",
+  "studio.aiNotice.description": "This feature creates images with generative AI. If you have your own image API key, that key's provider is used; otherwise ToonStudio's free image AI (Cloudflare Workers AI) is used, and the description you enter is sent to that provider. An AI badge is shown on generated results.",
   "studio.aiNotice.ruleCopyright": "Do not create others' copyrighted works, characters, or living people’s faces.",
   "studio.aiNotice.ruleAccuracy": "AI outputs can be inaccurate and may differ from your intent.",
   "studio.aiNotice.ruleResponsibility": "You are responsible for how you use generated images.",

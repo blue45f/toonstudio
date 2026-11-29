@@ -163,14 +163,19 @@ describe("parseClipOffscreenAttribute: 절 값 개수와 길이의 경계", () =
     expect(messageOf(() => parseClipOffscreenAttribute(oddLength))).toBe("Parameter 절 길이 28가 올바르지 않다");
   });
 
-  it("절 이름이 다르면 읽은 이름을 그대로 알린다(UTF-16BE의 위쪽 바이트가 0이 아닌 글자 포함)", () => {
+  it("절 이름이 다르면 영문자·숫자 9자일 때만 읽은 이름을 싣고, 아니면 이름 대신 사유만 적는다(UTF-16BE의 위쪽 바이트까지 비교한다)", () => {
     const named = (name: string): Uint8Array => {
       const sections = [raw(9, name, ...PARAMETER_MIN), raw(9, "InitColor", ...INIT_MIN), raw(9, "BlockSize", ...BLOCK_MIN)];
       return concatBytes(raw(16, sections[0]!.byteLength, sections[1]!.byteLength, sections[2]!.byteLength), ...sections);
     };
 
     expect(messageOf(() => parseClipOffscreenAttribute(named("Parametre")))).toBe('절 이름이 Parameter이어야 하는데 "Parametre"이다');
-    expect(messageOf(() => parseClipOffscreenAttribute(named("한글이름이아홉자다")))).toBe('절 이름이 Parameter이어야 하는데 "한글이름이아홉자다"이다');
+    const notShown = "절 이름이 Parameter이어야 하는데 영문자·숫자가 아닌 글자가 든 값이다";
+    expect(messageOf(() => parseClipOffscreenAttribute(named("한글이름이아홉자다")))).toBe(notShown);
+    expect(messageOf(() => parseClipOffscreenAttribute(named("Param\u0000ter")))).toBe(notShown);
+    expect(messageOf(() => parseClipOffscreenAttribute(named("Param\u001bter")))).toBe(notShown);
+    // 아래쪽 바이트만 보면 "Parameter"인 이름(첫 글자 U+0150): 위쪽 바이트를 버리는 해독은 이 절을 받아들인다.
+    expect(messageOf(() => parseClipOffscreenAttribute(named("\u0150arameter")))).toBe(notShown);
   });
 
   it("절 길이가 절 머리(22바이트)보다 짧으면 4의 배수 여부와 상관없이 올바르지 않다", () => {
@@ -778,12 +783,12 @@ describe("decodeClipOffscreen: 오류와 자원 회계", () => {
     expect(calls).toBe(1);
   });
 
-  it("chargeWork: 레코드 수 x 1,024, 출력 버퍼 크기, 데이터 있는 블록마다 해제 후 크기와 DEFLATE 블록 수 x 8,192를 이 순서로 알린다", () => {
+  it("chargeWork: 레코드 수 x 1,024, 출력 버퍼 크기, 데이터 있는 블록마다 해제 후 크기, 그 안의 DEFLATE 블록마다 8,192를 이 순서로 알린다", () => {
     const raw327680 = colorBlockBytes(() => [9, 8, 7, 6]);
     const charges: number[] = [];
     decodeSingleRgbaBlock(storedZlib(raw327680, 65_535), { chargeWork: (bytes) => charges.push(bytes) });
     // 레코드 1개, 10x10 RGBA(400바이트), 해제 후 327,680바이트를 65,535바이트씩 담으면 저장 블록 6개다.
-    expect(charges).toEqual([CLIP_RECORD_COST_BYTES, 10 * 10 * 4, 327_680, 6 * CLIP_DEFLATE_BLOCK_COST_BYTES]);
+    expect(charges).toEqual([CLIP_RECORD_COST_BYTES, 10 * 10 * 4, 327_680, ...new Array<number>(6).fill(CLIP_DEFLATE_BLOCK_COST_BYTES)]);
     expect(CLIP_DEFLATE_BLOCK_COST_BYTES).toBe(8192);
     expect(CLIP_RECORD_COST_BYTES).toBe(1024);
   });
@@ -800,6 +805,32 @@ describe("decodeClipOffscreen: 오류와 자원 회계", () => {
     expect(charges[3]!).toBeGreaterThanOrEqual(CLIP_DEFLATE_BLOCK_COST_BYTES);
     expect(charges[4]).toBe(65_536);
     expect(charges[5]! % CLIP_DEFLATE_BLOCK_COST_BYTES).toBe(0);
+  });
+
+  it("chargeWork: 도중에 실패하는 스트림도 실패한 DEFLATE 블록까지 머리마다 미리 센다(해제가 끝난 뒤에 몰아 세지 않는다)", () => {
+    // 저장 블록 둘(마지막 아님) 다음에 예약된 블록 종류(3): 셋째 블록 머리에서 실패한다.
+    const writer = new DeflateBitWriter();
+    writeStoredBlock(writer, new Uint8Array(10), false);
+    writeStoredBlock(writer, new Uint8Array(10), false);
+    writer.bits(1, 1).bits(3, 2);
+    const broken = zlibWrapRaw(writer.toBytes(), new Uint8Array(20));
+    const charges: number[] = [];
+
+    expect(() => decodeSingleRgbaBlock(broken, { chargeWork: (bytes) => charges.push(bytes) })).toThrow(ClipBlockError);
+    expect(charges).toEqual([CLIP_RECORD_COST_BYTES, 10 * 10 * 4, 327_680, ...new Array<number>(3).fill(CLIP_DEFLATE_BLOCK_COST_BYTES)]);
+  });
+
+  it("chargeWork: 블록 머리 청구에서 던진 ClipBlockError는 감싸지 않고 그대로 전파된다", () => {
+    const raw327680 = colorBlockBytes(() => [9, 8, 7, 6]);
+    const refusal = new ClipBlockError("작업량 한도", "limit");
+    let calls = 0;
+    const chargeWork = (bytes: number): void => {
+      calls += 1;
+      if (bytes === CLIP_DEFLATE_BLOCK_COST_BYTES && calls === 5) throw refusal;
+    };
+
+    expect(() => decodeSingleRgbaBlock(storedZlib(raw327680, 65_535), { chargeWork })).toThrow(refusal);
+    expect(calls).toBe(5);
   });
 
   it("chargeWork: 외부 데이터가 없으면(payload null) 레코드를 훑지 않으므로 출력 버퍼 크기만 센다", () => {

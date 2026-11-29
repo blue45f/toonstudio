@@ -63,15 +63,18 @@ describe("Studio AI generated asset fail-closed boundary", () => {
     expect(modalsSource).not.toContain("setAiNoticeOpen={setAiNoticeOpen}");
   });
 
-  it("keeps asset generation BYOK-only and fails closed without an operator-paid fallback", () => {
+  it("uses the creator's image key when present, otherwise only the quota-limited free image route, and never an operator-paid fallback", () => {
     const value = functionSource("executeGenerateAsset");
     expectInOrder(value, [
-      "if (!isStudioAiConfigured(aiSettings))",
+      "const useFreeImage = !isStudioAiConfigured(aiSettings)",
+      "if (useFreeImage && serverAiStatus?.images?.configured !== true)",
       "setError(t(\"studio.hostStatus.apiKeyRequired\", \"설정에서 사용자 API 키를 등록한 뒤 다시 시도해 주세요.\"))",
       "return;",
-      "const provider = studioImageAiProviderContext(aiSettings)",
+      "studioFreeImageAiProviderContext(serverAiStatus?.images?.model)",
+      "studioImageAiProviderContext(aiSettings)",
       "captureStudioAiGeneratedAssetProvenance(provider, \"generated\")",
       "beginTrackedStudioAiOperation",
+      ".generateFreeServerBackgroundImage(providerPrompt)",
       "await generateBackgroundImage",
       "saveStudioAssetMutation",
       "addRenderedImage",

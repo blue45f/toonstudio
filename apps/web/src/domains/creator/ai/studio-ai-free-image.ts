@@ -1,0 +1,142 @@
+/**
+ * 개인 이미지 키가 없을 때의 무료 이미지 생성 클라이언트 — ToonStudio 서버의 무료 이미지 AI(로그인 필요,
+ * 하루 장수 제한)를 부르고, 한국어 등 비라틴 설명은 먼저 무료 텍스트 AI로 영어 프롬프트로 바꾼다.
+ * 스튜디오 진입 그래프에 넣지 않으려고 호출부가 사용 시점에 import()로 불러온다. 이 모듈의 함수도 throw하지 않고
+ * StudioAiResult를 돌려준다.
+ */
+import {
+  completeStudioServerText,
+  generateStudioServerFreeImage,
+  type StudioServerFreeImageReference,
+} from "../studio-server-ai-client";
+
+import { aiErrorText } from "./studio-ai-error-i18n";
+import { prepareStudioFreeImageReference } from "./studio-ai-free-image-reference";
+
+import type { StudioAiResolvedImageReference, StudioAiResult } from "./studio-ai-client";
+
+/** 라틴 문자·공통 기호 밖의 글자(한글·한자·가나·키릴 등)가 있으면 이미지 모델용 영어 프롬프트로 바꾼다. */
+const NON_LATIN_SCRIPT = /[^\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u;
+const FREE_IMAGE_PROMPT_SYSTEM = [
+  "You turn a webtoon creator's scene request into one English prompt for a text-to-image model.",
+  "Keep every concrete detail: subjects, setting, time of day, weather, lighting, mood, colors, camera angle and art style.",
+  "Do not add people, captions, text, logos or watermarks that were not asked for, and do not comment or refuse.",
+  "Output only the English prompt, at most 120 words, without quotes.",
+].join(" ");
+let freeImagePromptSequence = 0;
+
+function nextFreeImagePromptOperationId(): string {
+  freeImagePromptSequence += 1;
+  const entropy = globalThis.crypto?.randomUUID?.()
+    ?? `${Date.now().toString(36)}-${freeImagePromptSequence.toString(36)}`;
+  return `free-image-prompt-${entropy}-${freeImagePromptSequence.toString(36)}`.slice(0, 128);
+}
+
+/**
+ * 무료 이미지 모델(FLUX)은 영어 프롬프트를 가장 잘 따른다. 한국어 등 다른 문자로 쓴 설명은 자동 무료 텍스트 AI로
+ * 영어 한 문단으로 바꾸고, 바꾸지 못하면(로그인 전·한도 소진·형식 오류) 원문을 그대로 보낸다.
+ */
+async function freeImageEnglishPrompt(prompt: string, signal?: AbortSignal): Promise<string> {
+  if (!NON_LATIN_SCRIPT.test(prompt)) return prompt;
+  const translated = await completeStudioServerText({
+    task: "translation",
+    promptVersion: 1,
+    system: FREE_IMAGE_PROMPT_SYSTEM,
+    user: prompt,
+    operationId: nextFreeImagePromptOperationId(),
+  }, signal);
+  if (!translated.ok) return prompt;
+  const english = translated.data.content.replace(/^["'“”‘’\s]+|["'“”‘’\s]+$/gu, "").trim();
+  return english && !NON_LATIN_SCRIPT.test(english) ? english : prompt;
+}
+
+/**
+ * (1-b) 개인 이미지 키가 없을 때의 배경 생성 — ToonStudio 서버의 무료 이미지 AI(로그인 필요, 하루 장수 제한)로
+ * 1024×1024 이미지를 만든다. 크기 선택은 무시되고 정사각형으로 돌려준다(호출부가 칸에 맞춰 배치한다).
+ */
+export async function generateFreeServerBackgroundImage(
+  prompt: string,
+  opts: { signal?: AbortSignal } = {}
+): Promise<StudioAiResult<{ dataUrl: string; width: number; height: number; model: string }>> {
+  const trimmed = prompt.trim();
+  if (!trimmed) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.backgroundPromptRequired", "배경 프롬프트를 입력하세요.") };
+  const englishPrompt = await freeImageEnglishPrompt(trimmed, opts.signal);
+  if (opts.signal?.aborted) {
+    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소되었습니다.") };
+  }
+  const result = await generateStudioServerFreeImage({ prompt: englishPrompt }, opts.signal);
+  if (!result.ok) return result;
+  return {
+    ok: true,
+    data: {
+      dataUrl: result.data.dataUrl,
+      width: result.data.width,
+      height: result.data.height,
+      model: result.data.model,
+    },
+  };
+}
+
+/** 역할별로 참조에서 가져올 것과 가져오지 않을 것(유료 경로의 역할 분리와 같은 축). */
+const FREE_IMAGE_REFERENCE_ROLE_TEXT: Record<StudioAiResolvedImageReference["role"], string> = {
+  character: "character reference: keep this character's identity (face, hairstyle, outfit, colors); do not copy its pose, framing or background",
+  method: "composition reference: follow only its camera angle, framing and staging; do not copy its characters or art style",
+  style: "style reference: follow only its art style, line work and coloring; do not copy its characters or composition",
+};
+
+function freeImageReferenceLegend(references: readonly StudioAiResolvedImageReference[]): string {
+  const lines = references.map((reference, index) => {
+    const label = reference.label?.replace(/\s+/gu, " ").trim().slice(0, 60);
+    return `image ${index}: ${FREE_IMAGE_REFERENCE_ROLE_TEXT[reference.role]}${label ? ` (label: "${label.replace(/"/gu, "'")}")` : ""}.`;
+  });
+  return ["Reference images:", ...lines].join("\n");
+}
+
+/**
+ * (1-c) 개인 이미지 키가 없을 때의 캐릭터 참조 생성 — 참조(캐릭터 시트·앞 장면 등)를 상한 크기로 줄여 서버 무료
+ * 이미지 AI(FLUX.2 klein)로 보낸다. 참조를 하나도 준비하지 못하면 참조 없는 무료 생성으로 그린다.
+ * 프롬프트는 참조 범례(image N의 역할)를 앞에 두어, 길이 상한에서 잘려도 장면 꼬리만 잘리게 한다.
+ */
+export async function generateFreeServerReferenceImage(
+  prompt: string,
+  references: readonly StudioAiResolvedImageReference[],
+  opts: { signal?: AbortSignal; maxReferences: number; maxEdge: number },
+): Promise<StudioAiResult<{ dataUrl: string; width: number; height: number; model: string; referenceCount: number }>> {
+  const trimmed = prompt.trim();
+  if (!trimmed) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.backgroundPromptRequired", "배경 프롬프트를 입력하세요.") };
+  const usable: StudioAiResolvedImageReference[] = [];
+  const payloads: StudioServerFreeImageReference[] = [];
+  for (const reference of references.slice(0, Math.max(0, opts.maxReferences))) {
+    const payload = await prepareStudioFreeImageReference(reference.dataUrl, opts.maxEdge);
+    if (opts.signal?.aborted) break;
+    if (!payload) continue;
+    usable.push(reference);
+    payloads.push(payload);
+  }
+  if (opts.signal?.aborted) {
+    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소되었습니다.") };
+  }
+  if (payloads.length === 0) {
+    const plain = await generateFreeServerBackgroundImage(trimmed, { signal: opts.signal });
+    return plain.ok ? { ok: true, data: { ...plain.data, referenceCount: 0 } } : plain;
+  }
+  const englishPrompt = await freeImageEnglishPrompt(trimmed, opts.signal);
+  if (opts.signal?.aborted) {
+    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소되었습니다.") };
+  }
+  const result = await generateStudioServerFreeImage(
+    { prompt: `${freeImageReferenceLegend(usable)}\n\nScene: ${englishPrompt}`, references: payloads },
+    opts.signal,
+  );
+  if (!result.ok) return result;
+  return {
+    ok: true,
+    data: {
+      dataUrl: result.data.dataUrl,
+      width: result.data.width,
+      height: result.data.height,
+      model: result.data.model,
+      referenceCount: payloads.length,
+    },
+  };
+}

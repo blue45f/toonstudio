@@ -13,6 +13,8 @@ import {
   UnauthorizedException,
 } from "@nestjs/common";
 
+import { StudioAiImageDto } from "./studio-ai-image.dto";
+import { StudioAiImageService } from "./studio-ai-image.service";
 import { StudioAiMessagesDto } from "./studio-ai-messages.dto";
 import { StudioAiChatDto } from "./studio-ai.dto";
 import { StudioAiService } from "./studio-ai.service";
@@ -55,12 +57,15 @@ async function withClientAbort<T>(
 
 @Controller("studio-ai")
 export class StudioAiController {
-  constructor(@Inject(StudioAiService) private readonly studioAiService: StudioAiService) {}
+  constructor(
+    @Inject(StudioAiService) private readonly studioAiService: StudioAiService,
+    @Inject(StudioAiImageService) private readonly studioAiImageService: StudioAiImageService,
+  ) {}
 
   @Get("status")
   @Header("Cache-Control", "no-store, max-age=0")
   status() {
-    return this.studioAiService.status();
+    return { ...this.studioAiService.status(), images: this.studioAiImageService.status() };
   }
 
   @Post("chat")
@@ -91,5 +96,21 @@ export class StudioAiController {
     if (!userId) throw loginRequired();
     return withClientAbort(request, response, (signal) =>
       this.studioAiService.completeMessages(userId, body, idempotencyKey, signal));
+  }
+
+  /** 키 없는 무료 이미지 생성(로그인 필요, 하루 장수 제한). 같은 요청을 다른 제공자로 재전송하지 않는다. */
+  @Post("images")
+  @HttpCode(HttpStatus.OK)
+  @Header("Cache-Control", "no-store, max-age=0")
+  async images(
+    @Headers("x-user-id") userId: string | undefined,
+    @Headers("idempotency-key") idempotencyKey: string | undefined,
+    @Body() body: StudioAiImageDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    if (!userId) throw loginRequired();
+    return withClientAbort(request, response, (signal) =>
+      this.studioAiImageService.generate(userId, body, idempotencyKey, signal));
   }
 }

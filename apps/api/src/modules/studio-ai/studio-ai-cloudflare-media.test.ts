@@ -6,6 +6,9 @@ import {
   embedTextWithFreePool,
   generateImageWithCloudflare,
   generateImageWithFreePool,
+  generateReferenceImageWithCloudflare,
+  generateReferenceImageWithFreePool,
+  sniffGeneratedImageContentType,
 } from "./studio-ai-cloudflare-media";
 import {
   StudioAiCapabilityInputError,
@@ -213,5 +216,110 @@ describe("Cloudflare bge-m3 임베딩 어댑터", () => {
     );
     expect(run.provider).toBe("cloudflare");
     expect(run.result.embeddings).toEqual([[0.5]]);
+  });
+});
+
+const PNG_BASE64 = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13]).toString("base64");
+const JPEG_BASE64 = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1]).toString("base64");
+const KLEIN_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
+
+function kleinConfig(): StudioAiCapabilityConfig {
+  return {
+    ...cloudflareConfig("image-generation"),
+    model: KLEIN_MODEL,
+    endpoint: `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT_ID}/ai/run/${KLEIN_MODEL}`,
+  };
+}
+
+describe("Cloudflare FLUX.2 klein 참조 이미지 어댑터", () => {
+  const references = [
+    { bytes: new Uint8Array([1, 2, 3]), contentType: "image/png" as const },
+    { bytes: new Uint8Array([4, 5]), contentType: "image/jpeg" as const },
+  ];
+
+  it("멀티파트로 prompt·input_image_N·크기·seed를 보내고, 응답 형식을 바이트 서명으로 판별한다", async () => {
+    let captured: { url: string; headers: Record<string, string>; form: FormData } | undefined;
+    const fetchMock: StudioAiMediaFetch = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      captured = {
+        url: String(url),
+        headers: init?.headers as Record<string, string>,
+        form: init?.body as FormData,
+      };
+      return jsonResponse({ success: true, result: { image: PNG_BASE64 } });
+    });
+
+    const result = await generateReferenceImageWithCloudflare(
+      kleinConfig(),
+      { prompt: "image 0 is the hero; draw the hero in the rain", references, width: 1024, height: 1024, seed: 7 },
+      fetchMock,
+    );
+
+    expect(result).toMatchObject({ provider: "cloudflare", model: KLEIN_MODEL, imageBase64: PNG_BASE64, contentType: "image/png" });
+    // 출력 4타일 × 26.05 + 입력 2장 × 5.37
+    expect(result.estimatedNeurons).toBe(Math.ceil(4 * 26.05 + 2 * 5.37));
+    expect(captured?.url).toBe(kleinConfig().endpoint);
+    expect(captured?.headers).toEqual({ Authorization: "Bearer cloudflare-media-token" });
+    const form = captured?.form;
+    expect(form).toBeInstanceOf(FormData);
+    expect(form?.get("prompt")).toBe("image 0 is the hero; draw the hero in the rain");
+    expect(form?.get("width")).toBe("1024");
+    expect(form?.get("height")).toBe("1024");
+    expect(form?.get("seed")).toBe("7");
+    const first = form?.get("input_image_0") as File;
+    const second = form?.get("input_image_1") as File;
+    expect(first.type).toBe("image/png");
+    expect(new Uint8Array(await first.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+    expect(second.type).toBe("image/jpeg");
+    expect(form?.get("input_image_2")).toBeNull();
+  });
+
+  it("참조가 없거나 4장을 넘거나 크기가 범위 밖이면 호출 전에 거절한다", async () => {
+    const fetchMock = vi.fn();
+    for (const input of [
+      { prompt: "x", references: [], width: 1024, height: 1024 },
+      { prompt: "x", references: Array.from({ length: 5 }, () => references[0]), width: 1024, height: 1024 },
+      { prompt: "x", references, width: 2048, height: 1024 },
+      { prompt: " ", references, width: 1024, height: 1024 },
+    ]) {
+      await expect(generateReferenceImageWithCloudflare(kleinConfig(), input, fetchMock as unknown as StudioAiMediaFetch))
+        .rejects.toBeInstanceOf(StudioAiCapabilityInputError);
+    }
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("이미지가 비었거나 알 수 없는 형식이면 깨진 성공으로 보고 재전송하지 않는다", async () => {
+    for (const image of ["", "AAAAAAAAAAAAAAAA"]) {
+      await expect(generateReferenceImageWithCloudflare(
+        kleinConfig(),
+        { prompt: "x", references, width: 1024, height: 1024 },
+        async () => jsonResponse({ success: true, result: { image } }),
+      )).rejects.toMatchObject({
+        name: "StudioAiCapabilityProviderError",
+        classification: { kind: "request_rejected", billingFailoverEligible: false },
+      });
+    }
+  });
+
+  it("PNG·JPEG·WebP 서명만 이미지로 인정한다", () => {
+    expect(sniffGeneratedImageContentType(PNG_BASE64)).toBe("image/png");
+    expect(sniffGeneratedImageContentType(JPEG_BASE64)).toBe("image/jpeg");
+    expect(sniffGeneratedImageContentType(Buffer.from("RIFF\0\0\0\0WEBPVP8 ").toString("base64"))).toBe("image/webp");
+    expect(sniffGeneratedImageContentType("aW1hZ2U=")).toBeNull();
+  });
+
+  it("풀 경유 참조 생성은 계정이 없으면 unavailable, 있으면 klein 모델로 확정한다", async () => {
+    await expect(generateReferenceImageWithFreePool(
+      { prompt: "x", references, width: 1024, height: 1024 },
+      { NODE_ENV: "production" },
+      async () => jsonResponse({}),
+    )).rejects.toMatchObject({ name: "StudioAiCapabilityUnavailableError" });
+
+    const run = await generateReferenceImageWithFreePool(
+      { prompt: "x", references, width: 1024, height: 1024 },
+      cloudflareEnv,
+      async () => jsonResponse({ result: { image: JPEG_BASE64 }, success: true }),
+    );
+    expect(run).toMatchObject({ provider: "cloudflare", model: KLEIN_MODEL });
+    expect(run.result.contentType).toBe("image/jpeg");
   });
 });

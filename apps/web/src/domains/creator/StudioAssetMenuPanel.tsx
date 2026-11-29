@@ -455,7 +455,7 @@ export function StudioAssetMenuPanel({
           >
           {/* 생성형 AI 고지(정책 필수) — 결과물이 생성형 AI 산출물임을 항상 명시한다. */}
           <p className="mb-1.5 rounded-md border border-line bg-panel/60 px-2 py-1 text-[0.58rem] leading-relaxed text-fg-3">
-            {localizeText(t, "생성형 AI(OpenAI)로 이미지를 만들어요.", "studio.assetMenu.aiDisclosureLine1")} <span className="font-semibold text-accent">AI</span>
+            {localizeText(t, "생성형 AI로 이미지를 만들어요(내 이미지 키가 없으면 Cloudflare 무료 이미지 AI).", "studio.assetMenu.aiDisclosureLine1")} <span className="font-semibold text-accent">AI</span>
             {localizeText(t, "배지가 표시되며,", "studio.assetMenu.aiDisclosureLine2")}
             <br />
             {localizeText(t, "타인의 저작물·실존 인물은 생성하지 않아요.", "studio.assetMenu.aiDisclosureLine3")}

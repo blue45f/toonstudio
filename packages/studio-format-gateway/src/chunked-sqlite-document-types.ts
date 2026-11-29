@@ -85,11 +85,17 @@ export interface ClipSqliteSelect {
 export const CLIP_SQLITE_MAX_IN_VALUES = 500;
 
 /**
- * 읽기 전용으로 연 SQLite 문서 DB. 신뢰할 수 없는 파일이므로 판독기는 (가능하면) 읽기 전용 + 방어 모드로 열고,
- * 가져오기가 만든 `SELECT`만 실행해야 한다. 가져오기는 열·표 이름을 상수와 `tableColumns` 결과에서만 만든다.
+ * 읽기 전용으로 연 SQLite 문서 DB. 신뢰할 수 없는 파일이므로 판독기는 (가능하면) 읽기 전용 + 방어 모드(`trusted_schema = OFF` 등)로 열고,
+ * **일반 표만** 읽으며(아래 `tableColumns`), 가져오기가 만든 `SELECT`만 실행해야 한다. 가져오기는 열·표 이름을 상수와 `tableColumns` 결과에서만 만든다.
+ * SQLite 엔진 안에서 쓰는 시간과 메모리(손상된 페이지 탐색, 큰 셀에 대한 `substr` 등)는 가져오기의 한도(`maxWorkBytes` 등)와 중단 신호가
+ * 셀 수도 끊을 수도 없으므로 판독기 쪽의 책임이다. 이 저장소의 시험·검사 도구용 판독기(`tests/corpus/formats/node-sqlite-clip-reader.ts`)는
+ * `sqlite_master`의 정의 글자가 `CREATE TABLE`로 시작하는 표만 읽는다.
  */
 export interface ClipSqliteDatabase {
-  /** 표의 열 이름 목록. 표가 없으면 null. */
+  /**
+   * 일반 표(정의가 `CREATE TABLE`인 표)의 열 이름 목록. 그런 표가 없으면 null. 같은 이름이 뷰나 가상 표면 표가 없는 것으로 보고 null을
+   * 돌려야 한다: 뷰를 읽으면 파일이 정한 질의(재귀 CTE 등)가, 가상 표를 읽으면 그 모듈의 코드가 실행되고 그 시간은 위 한도 밖이다.
+   */
   tableColumns(table: string): Promise<readonly string[] | null>;
   select(request: ClipSqliteSelect): Promise<readonly (readonly ClipSqliteValue[])[]>;
   close(): Promise<void> | void;
