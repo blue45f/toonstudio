@@ -73,6 +73,32 @@ describe("Studio Space pan shortcut", () => {
     }
   });
 
+  it("does not start inside a modal dialog or a shortcut boundary, even from a focusable scroll region", () => {
+    const dialog = document.createElement("section");
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    const scrollRegion = document.createElement("div");
+    scrollRegion.setAttribute("role", "region");
+    scrollRegion.tabIndex = 0;
+    const canvasInDialog = document.createElement("canvas");
+    scrollRegion.append(canvasInDialog);
+    dialog.append(scrollRegion);
+    const boundary = document.createElement("div");
+    boundary.setAttribute("data-studio-shortcut-boundary", "true");
+    const boundaryChild = document.createElement("div");
+    boundaryChild.tabIndex = -1;
+    boundary.append(boundaryChild);
+
+    for (const target of [dialog, scrollRegion, canvasInDialog, boundary, boundaryChild]) {
+      expect(shouldStartStudioSpacePan({
+        code: "Space",
+        editing: false,
+        isSpacePressed: false,
+        target,
+      })).toBe(false);
+    }
+  });
+
   it("does not restart while editing, already panning, or handling another key", () => {
     const canvas = document.createElement("canvas");
 

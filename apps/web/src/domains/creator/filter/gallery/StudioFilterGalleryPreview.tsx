@@ -1,18 +1,27 @@
 /**
- * 필터 갤러리 대화상자 안의 결과 미리보기 창. 계산 계획과 실행 순서는 studio-filter-gallery-preview.ts 에 있다.
+ * 필터 갤러리 대화상자 안의 결과 미리보기 창. 계산 계획·실행 순서·상태 문구는 studio-filter-gallery-preview.ts 에, 문구는
+ * studio-filter-gallery-preview-copy.ts 에 있다.
  *
  * 원본은 요소 src 를 문서 크기로 그린 스냅샷이다(캔버스 이미지 노드처럼 뒤집기를 먼저 굽는다). 결과는 이미지 필터 Worker 의
  * 상주 세션으로 계산해 캔버스 미리보기와 같은 필드·같은 픽셀 크기의 결과를 보인다. Worker 를 쓸 수 없는 브라우저에서는 같은
  * 세션의 direct 모드로 돌리고, direct 로 허용되지 않는 무거운 작업은 그 사실을 알린다.
+ *
+ * - 메모리: 전체 크기 사본이 여러 벌 겹치지 않게 한다. 스냅샷은 잠깐 쓰는 CPU 캔버스로 읽고 바로 비우며, 결과·원본은 복사
+ *   없이 칠하고, 원본 캔버스는 "원본 보기"를 켠 동안에만 채운다.
+ * - 낭독기: 값을 바꿀 때마다 오가는 "계산 중"·"결과" 캡션은 알리지 않는다. 실패·계산 불가·스택 빠짐처럼 결과를 믿을 수 없게
+ *   되는 상태만 상태 영역으로 알리고, 계산하는 동안은 화면 영역에 aria-busy 를 둔다.
+ * - 보기: 맞춤은 창에 맞춰 줄이기만 한다(작은 이미지를 늘려 흐리게 하지 않는다). 실제 크기는 1 문서 px 을 1 CSS px 로, 고밀도
+ *   화면에서도 가장 가까운 화소로 늘려(pixelated) 보이고, 창보다 작으면 가운데 둔다.
  */
-import { Columns2, Maximize2, Minimize2 } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
+import { History, Maximize2, Minimize2, TriangleAlert } from "lucide-react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
 import { STUDIO_FOCUS_RING } from "../../studio-panel-ui";
 import { hasActiveImageFilters } from "../../render/studio-konva-filter-fields";
 import { applyFilterMaskToPixels, computeFilterMaskCoverage, filterMaskRenderKey, shouldApplyFilterMask } from "../studio-filter-mask";
 
-import { createStudioFilterGalleryPreviewScheduler } from "./studio-filter-gallery-preview";
+import { createStudioFilterGalleryPreviewScheduler, studioFilterGalleryPreviewStatus } from "./studio-filter-gallery-preview";
+import { studioFilterGalleryPreviewCopy } from "./studio-filter-gallery-preview-copy";
 
 import type { StudioFilterGalleryPreviewPlan, StudioFilterGalleryPreviewScheduler } from "./studio-filter-gallery-preview";
 import type { ImageFilterFields } from "../../render/studio-konva-filter-fields";
@@ -21,7 +30,6 @@ import type { StudioImageDataLike } from "../../studio-filters";
 import type { FilterMaskCoverage, FilterMaskLike } from "../studio-filter-mask";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { FALLBACK_CHAIN, getLang, registerI18nLocaleEntries, resolveTranslationForDisplay } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 export interface StudioFilterGalleryPreviewProps {
@@ -33,6 +41,9 @@ export interface StudioFilterGalleryPreviewProps {
   readonly fields: ImageFilterFields;
   /** 필터 계산 뒤 원본과 합성하는 기존 이미지 마스크. */
   readonly filterMask?: FilterMaskLike;
+  /** 캔버스 미리보기가 켜져 있는지. 꺼져 있고 캔버스로 보라는 안내를 보일 때 켜는 단추를 함께 보인다. */
+  readonly canvasPreviewEnabled?: boolean;
+  readonly onEnableCanvasPreview?: () => void;
   /** 대화상자 격자 안 배치. */
   readonly className?: string;
 }
@@ -55,19 +66,6 @@ type MaskState =
   | { readonly src: string; readonly key: string; readonly status: "error" }
   | null;
 
-const MASK_STATUS = {
-  loading: "필터 마스크를 불러오는 중…",
-  error: "필터 마스크를 읽지 못했어요. 캔버스 미리보기로 확인하세요.",
-} as const;
-registerI18nLocaleEntries("ko", {
-  "studio.filterGallery.preview.maskLoading": MASK_STATUS.loading,
-  "studio.filterGallery.preview.maskError": MASK_STATUS.error,
-});
-registerI18nLocaleEntries("en", {
-  "studio.filterGallery.preview.maskLoading": "Loading the filter mask…",
-  "studio.filterGallery.preview.maskError": "Could not read the filter mask. Check the canvas preview.",
-});
-
 const CHECKER_STYLE = {
   backgroundImage: "conic-gradient(from 90deg at 1px 1px, oklch(0.24 0.011 64) 25%, oklch(0.19 0.009 68) 0)",
   backgroundSize: "16px 16px",
@@ -85,25 +83,73 @@ function needsCors(src: string): boolean {
   }
 }
 
-function paintPixels(canvas: HTMLCanvasElement | null, pixels: StudioImageDataLike): boolean {
-  if (!canvas) return false;
+/** 픽셀 배열을 복사하지 않고 ImageData 로 감싼다(공유 버퍼일 때만 복사한다). */
+function toImageData(pixels: StudioImageDataLike): ImageData {
+  const { data } = pixels;
+  const owned: Uint8ClampedArray<ArrayBuffer> = data.buffer instanceof ArrayBuffer
+    ? new Uint8ClampedArray(data.buffer, data.byteOffset, data.length)
+    : new Uint8ClampedArray(data);
+  return new ImageData(owned, pixels.width, pixels.height);
+}
+
+function paintPixels(canvas: HTMLCanvasElement | null, pixels: StudioImageDataLike): void {
+  if (!canvas) return;
   if (canvas.width !== pixels.width) canvas.width = pixels.width;
   if (canvas.height !== pixels.height) canvas.height = pixels.height;
-  const context = canvas.getContext("2d");
-  if (!context) return false;
-  context.putImageData(new ImageData(new Uint8ClampedArray(pixels.data), pixels.width, pixels.height), 0, 0);
-  return true;
+  canvas.getContext("2d")?.putImageData(toImageData(pixels), 0, 0);
+}
+
+/** 캔버스의 비트맵을 놓는다(0×0). */
+function releaseCanvas(canvas: HTMLCanvasElement | null): void {
+  if (!canvas) return;
+  canvas.width = 0;
+  canvas.height = 0;
+}
+
+/** 요소 src 를 문서 크기로 그린(뒤집기를 먼저 구운) 픽셀. 잠깐 쓰는 CPU 캔버스로 읽고 바로 비운다. 2D 문맥이 없으면 null. */
+function snapshotPixels(
+  image: HTMLImageElement,
+  width: number,
+  height: number,
+  flipped: boolean,
+  flippedY: boolean,
+): Uint8ClampedArray | null {
+  const canvas = document.createElement("canvas");
+  try {
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return null;
+    context.translate(flipped ? width : 0, flippedY ? height : 0);
+    context.scale(flipped ? -1 : 1, flippedY ? -1 : 1);
+    context.drawImage(image, 0, 0, width, height);
+    return context.getImageData(0, 0, width, height).data;
+  } finally {
+    releaseCanvas(canvas);
+  }
+}
+
+function errorName(error: unknown): string | undefined {
+  const name = typeof error === "object" && error !== null ? (error as { readonly name?: unknown }).name : undefined;
+  return typeof name === "string" ? name : undefined;
 }
 
 function errorText(error: unknown): string {
-  const name = typeof error === "object" && error !== null ? (error as { readonly name?: unknown }).name : undefined;
-  if (typeof name === "string" && /WorkerRequired/u.test(name)) {
-    return "이 브라우저에서는 이 작업량을 대화상자 안에서 계산할 수 없어요. 캔버스 미리보기로 확인하세요.";
-  }
-  return "미리보기를 계산하지 못했어요. 캔버스 미리보기로 확인하세요.";
+  return studioFilterGalleryPreviewCopy(/WorkerRequired/u.test(errorName(error) ?? "") ? "workerRequired" : "computeFailed");
 }
 
-export function StudioFilterGalleryPreview({ src, plan, flipped, flippedY, fields, filterMask, className }: StudioFilterGalleryPreviewProps): ReactElement {
+export function StudioFilterGalleryPreview({
+  src,
+  plan,
+  flipped,
+  flippedY,
+  fields,
+  filterMask,
+  canvasPreviewEnabled = false,
+  onEnableCanvasPreview,
+  className,
+}: StudioFilterGalleryPreviewProps): ReactElement {
+  const headingId = useId();
   const resultCanvasRef = useRef<HTMLCanvasElement>(null);
   const sourceCanvasRef = useRef<HTMLCanvasElement>(null);
   const schedulerRef = useRef<StudioFilterGalleryPreviewScheduler<ImageFilterFields> | null>(null);
@@ -182,43 +228,43 @@ export function StudioFilterGalleryPreview({ src, plan, flipped, flippedY, field
       return;
     }
     let cancelled = false;
+    // 다 쓰면 놓아, 정리 함수가 디코딩한 이미지를 다음 원본까지 붙잡지 않게 한다.
+    let image: HTMLImageElement | null = new Image();
+    const release = () => {
+      if (!image) return;
+      image.onload = null;
+      image.onerror = null;
+      image = null;
+    };
     setSource({ status: "loading" });
-    const image = new Image();
     image.decoding = "async";
     if (needsCors(src)) image.crossOrigin = "anonymous";
     image.onload = () => {
-      if (cancelled) return;
-      const canvas = sourceCanvasRef.current;
-      const context = canvas?.getContext("2d");
-      if (!canvas || !context) {
-        setSource({ status: "error", message: "이 브라우저에서는 미리보기를 그릴 수 없어요." });
-        return;
-      }
+      const loaded = image;
+      release();
+      if (cancelled || !loaded) return;
       try {
-        canvas.width = width;
-        canvas.height = height;
-        context.save();
-        context.translate(flipped ? width : 0, flippedY ? height : 0);
-        context.scale(flipped ? -1 : 1, flippedY ? -1 : 1);
-        context.drawImage(image, 0, 0, width, height);
-        context.restore();
-        const pixels = context.getImageData(0, 0, width, height).data;
-        // 원본은 비교용으로 준비하되 결과는 현재 마스크 합성이 끝난 뒤에만 공개한다.
-        paintPixels(resultCanvasRef.current, { data: pixels, width, height });
+        const pixels = snapshotPixels(loaded, width, height, flipped, flippedY);
+        if (!pixels) {
+          setSource({ status: "error", message: studioFilterGalleryPreviewCopy("canvasUnavailable") });
+          return;
+        }
         nextSourceRevision += 1;
         setSource({ status: "ready", pixels, width, height, revision: nextSourceRevision, identity: sourceIdentity });
-      } catch {
-        setSource({ status: "error", message: "원본 픽셀을 읽지 못했어요(이미지 출처 제한). 캔버스 미리보기로 확인하세요." });
+      } catch (error) {
+        // 출처 제한(SecurityError)만 따로 알리고, 나머지(큰 버퍼 할당 실패 등)는 묶는다.
+        const message = errorName(error) === "SecurityError" ? "sourceOrigin" : "sourcePrepare";
+        setSource({ status: "error", message: studioFilterGalleryPreviewCopy(message) });
       }
     };
     image.onerror = () => {
-      if (!cancelled) setSource({ status: "error", message: "원본 이미지를 불러오지 못했어요. 캔버스 미리보기로 확인하세요." });
+      release();
+      if (!cancelled) setSource({ status: "error", message: studioFilterGalleryPreviewCopy("sourceLoadFailed") });
     };
     image.src = src;
     return () => {
       cancelled = true;
-      image.onload = null;
-      image.onerror = null;
+      release();
     };
   }, [src, width, height, flipped, flippedY, sourceIdentity]);
 
@@ -255,7 +301,11 @@ export function StudioFilterGalleryPreview({ src, plan, flipped, flippedY, field
       onError: (error) => {
         if (currentPreviewRef.current === previewIdentity) setRunError(errorText(error));
       },
-      onBusyChange: setBusy,
+      onBusyChange: (next) => {
+        setBusy(next);
+        // 새 계산을 기다리기 시작하면 지난 실패 문구를 지운다.
+        if (next) setRunError(null);
+      },
     });
     schedulerRef.current = scheduler;
     scheduler.request(fieldsRef.current);
@@ -272,32 +322,36 @@ export function StudioFilterGalleryPreview({ src, plan, flipped, flippedY, field
     schedulerRef.current?.request(fields);
   }, [fields]);
 
-  const status = (() => {
-    if (plan.kind === "unsized") return "이 대상은 미리볼 크기를 알 수 없어요. 캔버스 미리보기로 확인하세요.";
-    if (plan.kind === "too-large") {
-      return `이미지가 커서(${plan.width}×${plan.height}px) 캔버스처럼 필터를 계산하지 않아요.`;
+  // 원본 캔버스는 원본을 보는 동안에만 채운다(전체 크기 비트맵을 숨긴 채 들고 있지 않는다).
+  useEffect(() => {
+    const canvas = sourceCanvasRef.current;
+    if (compare && source.status === "ready" && sourceCurrent) {
+      paintPixels(canvas, { data: source.pixels, width: source.width, height: source.height });
+      return;
     }
-    if (!src) return "미리볼 원본이 없어요. 캔버스 미리보기로 확인하세요.";
-    if (maskBlocked) {
-      const failed = currentMask?.status === "error";
-      return resolveTranslationForDisplay(
-        getLang(), failed ? "studio.filterGallery.preview.maskError" : "studio.filterGallery.preview.maskLoading",
-        FALLBACK_CHAIN, failed ? MASK_STATUS.error : MASK_STATUS.loading,
-      );
-    }
-    if (source.status === "error") return source.message;
-    if (source.status === "loading" || source.status === "idle") return "원본을 불러오는 중…";
-    if (runError) return runError;
-    const size = `${plan.width}×${plan.height}px`;
-    if (plan.stackSkipped) return `작업량 상한을 넘어 효과 스택이 빠진 결과예요(캔버스와 같음) · ${size}`;
-    return busy ? `계산 중… · ${size}` : `${compare ? "원본" : "결과"} · ${size}`;
-  })();
+    releaseCanvas(canvas);
+  }, [compare, source, sourceCurrent]);
+
+  const status = studioFilterGalleryPreviewStatus({
+    plan,
+    hasSrc: Boolean(src),
+    mask: maskBlocked ? (currentMask?.status === "error" ? "error" : "loading") : "none",
+    source: source.status === "ready" && !sourceCurrent ? "loading" : source.status,
+    ...(source.status === "error" ? { sourceError: source.message } : {}),
+    runError,
+    busy,
+    compare,
+  });
   const showCanvas = plan.kind === "ready" && Boolean(src) && sourceCurrent && !maskBlocked;
+  const painted = paintedIdentity === previewIdentity;
+  // 계산이 실패하면 지난 결과는 흐리게 두고 최신이 아니라고 이름을 바꾼다.
+  const stale = painted && runError !== null;
+  const offerCanvasPreview = status.suggestCanvasPreview && !canvasPreviewEnabled && onEnableCanvasPreview !== undefined;
 
   return (
-    <section aria-label="결과 미리보기" className={cn("flex min-h-0 flex-col gap-2 border-b border-line p-3 lg:border-b-0 lg:border-r", className)}>
+    <section aria-labelledby={headingId} className={cn("flex min-h-0 flex-col gap-2 border-b border-line p-3 lg:border-b-0 lg:border-r", className)}>
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-bold text-fg">결과 미리보기</h3>
+        <h3 id={headingId} className="text-xs font-bold text-fg">{studioFilterGalleryPreviewCopy("title")}</h3>
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -306,7 +360,7 @@ export function StudioFilterGalleryPreview({ src, plan, flipped, flippedY, field
             onClick={() => setCompare((current) => !current)}
             className={buttonClass({ variant: "ghost", className: "min-h-9 gap-1 px-2 text-[0.7rem]" })}
           >
-            <Columns2 size={13} aria-hidden /> 원본 비교
+            <History size={13} aria-hidden /> {studioFilterGalleryPreviewCopy("showOriginal")}
           </button>
           <button
             type="button"
@@ -315,7 +369,7 @@ export function StudioFilterGalleryPreview({ src, plan, flipped, flippedY, field
             onClick={() => setActualSize((current) => !current)}
             className={buttonClass({ variant: "ghost", className: "min-h-9 gap-1 px-2 text-[0.7rem]" })}
           >
-            {actualSize ? <Minimize2 size={13} aria-hidden /> : <Maximize2 size={13} aria-hidden />} 실제 크기
+            {actualSize ? <Minimize2 size={13} aria-hidden /> : <Maximize2 size={13} aria-hidden />} {studioFilterGalleryPreviewCopy("actualSize")}
           </button>
         </div>
       </div>
@@ -328,29 +382,57 @@ export function StudioFilterGalleryPreview({ src, plan, flipped, flippedY, field
         )}
         style={CHECKER_STYLE}
         tabIndex={actualSize && showCanvas ? 0 : -1}
-        aria-label={actualSize ? "실제 크기 미리보기(스크롤해 살펴보기)" : undefined}
+        aria-label={actualSize ? studioFilterGalleryPreviewCopy("actualSizeRegion") : undefined}
+        aria-busy={busy || undefined}
         role={actualSize ? "region" : undefined}
       >
-        {[resultCanvasRef, sourceCanvasRef].map((ref, index) => {
-          const isSource = index === 1;
-          const visible = showCanvas && compare === isSource && (isSource || paintedIdentity === previewIdentity);
-          return (
-            <canvas
-              key={isSource ? "source" : "result"}
-              ref={ref}
-              role="img"
-              aria-label={isSource ? "원본" : "효과를 적용한 결과"}
-              aria-hidden={visible ? undefined : true}
-              className={cn(
-                // 맞춤은 창을 꽉 채운 캔버스 안에서 비율을 지켜 줄인다(격자 칸 높이는 % 기준이 되지 못해 절대 배치한다).
-                actualSize ? "block max-w-none" : "absolute inset-0 h-full w-full object-contain",
-                !visible && "hidden",
-              )}
-            />
-          );
-        })}
+        {/* 캔버스는 보기를 바꿔도 다시 만들지 않는다(비트맵을 잃지 않게 같은 자리에 둔다). */}
+        <div className={actualSize ? "grid min-h-full w-max min-w-full place-items-center" : "absolute inset-0"}>
+          {[resultCanvasRef, sourceCanvasRef].map((ref, index) => {
+            const isSource = index === 1;
+            const visible = showCanvas && compare === isSource && (isSource || painted);
+            return (
+              <canvas
+                key={isSource ? "source" : "result"}
+                ref={ref}
+                data-gallery-preview-canvas={isSource ? "source" : "result"}
+                role="img"
+                aria-label={studioFilterGalleryPreviewCopy(isSource ? "original" : stale ? "staleResultImage" : "resultImage")}
+                aria-hidden={visible ? undefined : true}
+                className={cn(
+                  // 맞춤은 줄이기만 한다: 가운데 두고 창을 넘는 쪽만 비율을 지켜 줄인다.
+                  actualSize ? "block max-w-none [image-rendering:pixelated]" : "absolute inset-0 m-auto max-h-full max-w-full",
+                  !isSource && stale && "opacity-40",
+                  !visible && "hidden",
+                )}
+              />
+            );
+          })}
+        </div>
       </div>
-      <p aria-live="polite" className="min-h-4 text-[0.62rem] leading-snug text-fg-3">{status}</p>
+      <div className="flex min-h-4 flex-wrap items-center gap-x-2 gap-y-1">
+        {/* 결과를 믿을 수 없게 되는 상태만 알린다. 계산 중·결과 캡션은 알리지 않는 따로 둔 문단이다. */}
+        <p role="status" className="flex items-start gap-1 text-[0.7rem] leading-snug text-warn">
+          {status.tone === "warn" ? (
+            <>
+              <TriangleAlert size={12} aria-hidden className="mt-px shrink-0" />
+              <span>{status.caption}</span>
+            </>
+          ) : null}
+        </p>
+        {status.tone === "info" ? (
+          <p data-gallery-preview-caption="true" className="text-[0.62rem] leading-snug text-fg-3">{status.caption}</p>
+        ) : null}
+        {offerCanvasPreview ? (
+          <button
+            type="button"
+            onClick={onEnableCanvasPreview}
+            className={buttonClass({ variant: "ghost", className: "min-h-8 px-2 text-[0.7rem]" })}
+          >
+            {studioFilterGalleryPreviewCopy("enableCanvasPreview")}
+          </button>
+        ) : null}
+      </div>
     </section>
   );
 }
