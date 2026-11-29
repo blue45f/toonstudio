@@ -275,69 +275,114 @@ export async function readClipVectorLayerIds(ctx: ClipReaderContext): Promise<Se
   }
 }
 
+/** 위치 조회에서 레이어 하나에 붙어 있어도 되는 것으로 보는 행 수(되풀이된 `MainId`·다른 캔버스의 행 포함). 작은 정수 칸 셋만 읽어 넉넉히 잡는다. */
+const LOCATE_ROWS_PER_ID = 64;
+/** 위치 조회를 묻는 최대 횟수(처음 한 번 + 경계보다 큰 id로 한 번). */
+const LOCATE_ROUNDS = 2;
+
+/** `Layer` 칸 묶음 조회의 열 사정: 행 ID(`_PW_ID`) 열이 있는지와 거를 캔버스. */
+interface LayerRowQuery {
+  readonly hasRowId: boolean;
+  readonly canvasId: number | undefined;
+}
+
 /**
- * `MainId IN ids`인 `Layer` 행을 읽어 id마다 처음 한 행을 돌려준다(행의 첫 칸이 `MainId`, 그다음이 `columns`다). 처음에는 id 수만큼 묻는다.
- * 행은 `MainId` 순서로 오므로, 한도만큼 왔으면 마지막 행의 `MainId`(경계)보다 작은 id의 행은 다 본 것이다. 그런 id가 행을 받지 못했으면 (이
- * 캔버스의) 행이 없다. 경계보다 큰 id는 `MainId`가 되풀이된 행이나 다른 캔버스의 행에 밀려 아무 행도 받지 못했으므로 그 id만 한 번 다시 묻고,
- * 경계 id가 남았으면 그 id 하나를 따로 한 번 묻는다(묶음마다 조회는 3번 이하). 그래도 밀린 id는 `clip-layer-rows-crowded`로 알리고 행 없이
- * 둔다. 손상된 id 하나가 묶음 전체를 밀어내지 못하게 하려는 것이다. 조회 하나의 행 수는 `maxRows`를 넘지 않는다. `canvasId`가 있으면
- * `CanvasId`가 다른 행은 그 id의 행으로 받지 않는다.
+ * `MainId IN ids`인 `Layer` 행을 id마다 하나씩 돌려준다(행의 첫 칸이 `MainId`, 그다음이 `columns`다). `canvasId`가 있으면 `CanvasId`가 다른
+ * 행은 받지 않는다. `MainId`가 되풀이되거나 다른 캔버스의 행이 섞인 손상 파일에서 큰 칸을 읽는 조회의 한도가 그런 행으로 차지 않도록 두 단계로
+ * 읽는다.
+ * 1. 위치: `MainId`·`_PW_ID`(행 ID, S1 02)·`CanvasId`만 id당 `LOCATE_ROWS_PER_ID`행까지 `MainId` 순서로 읽어 id마다 이 캔버스의 처음
+ *    행(같은 `MainId`끼리는 rowid 순서라 `readClipLayerRows`가 쓰는 행과 같다)의 행 ID를 고른다. 한도에 닿으면 마지막 행의 `MainId`(경계)보다
+ *    큰 id만 한 번 더 찾는다. 경계 id를 고르지 못했거나 두 번째에도 못 본 id는 그 id만 알린다.
+ * 2. 칸: 고른 행 ID로 칸을 읽는다(한도는 고른 수). 돌아온 행의 `MainId`·캔버스를 다시 본다. 고른 행의 행 ID가 안전 정수가 아니거나, 행
+ *    ID가 되풀이된 손상 표에서 같은 행 ID의 다른 행이 한도를 채워 고른 행을 받지 못한 id도 알린다.
+ * `_PW_ID` 열이 없으면 칸을 한 번만 묻는다(한도는 id 수). 행을 받지 못한 id 가운데 한도에 밀렸을 수 있는 것은 `clip-layer-rows-crowded`로
+ * 알리고 행 없이 둔다.
  */
 async function selectFirstLayerRows(
   ctx: ClipReaderContext,
   what: string,
   columns: readonly ClipSqliteColumn[],
   ids: readonly number[],
-  canvasId: number | undefined,
-  maxRows: number,
+  query: LayerRowQuery,
 ): Promise<Map<number, readonly ClipSqliteValue[]>> {
-  const requested = canvasId === undefined ? [plain("MainId"), ...columns] : [plain("MainId"), ...columns, plain("CanvasId")];
-  const canvasAt = requested.length - 1;
+  const unique = [...new Set(ids)];
   const found = new Map<number, readonly ClipSqliteValue[]>();
-  /** 한 번 묻는다. 한도만큼 왔으면 아직 행을 받을 수 있는 id(경계 id와 그보다 큰 id)를 돌려준다. */
-  const ask = async (pending: readonly number[], limit: number): Promise<{ readonly after: number[]; readonly boundary: { readonly id: number; readonly seen: number } | null }> => {
-    const waiting = new Set(pending);
-    const rows = await selectRows(ctx, { table: "Layer", columns: requested, where: { column: "MainId", in: pending }, orderBy: "MainId", limit });
+  if (unique.length === 0) return found;
+  const crowded: number[] = [];
+  const ownCanvas = (cell: ClipSqliteValue | undefined): boolean => query.canvasId === undefined || readClipInteger(cell) === query.canvasId;
+  const canvasColumns = query.canvasId === undefined ? [] : [plain("CanvasId")];
+
+  if (!query.hasRowId) {
+    const requested = [plain("MainId"), ...columns, ...canvasColumns];
+    const asked = new Set(unique);
+    const rows = await selectRows(ctx, { table: "Layer", columns: requested, where: { column: "MainId", in: unique }, orderBy: "MainId", limit: unique.length });
     let last: number | null = null;
-    let seenAtLast = 0;
     for (const row of rows) {
       const id = readClipInteger(row[0]);
-      if (id !== null) {
-        seenAtLast = id === last ? seenAtLast + 1 : 1;
-        last = id;
-      }
-      if (id === null || !waiting.has(id) || (canvasId !== undefined && readClipInteger(row[canvasAt]) !== canvasId)) continue;
-      waiting.delete(id);
-      found.set(id, row);
+      if (id === null) continue;
+      last = id;
+      if (!found.has(id) && asked.has(id) && ownCanvas(row[requested.length - 1])) found.set(id, row);
     }
-    if (rows.length < limit) return { after: [], boundary: null };
-    const after = [...waiting].filter((id) => last === null || id > last);
-    return { after, boundary: last !== null && waiting.has(last) ? { id: last, seen: seenAtLast } : null };
-  };
-  const unique = [...new Set(ids)];
-  if (unique.length === 0) return found;
-  const first = await ask(unique, Math.min(unique.length, maxRows));
-  const crowded: number[] = [];
-  if (first.after.length > 0) {
-    const second = await ask(first.after, Math.min(first.after.length * 2, maxRows));
-    crowded.push(...second.after, ...(second.boundary === null ? [] : [second.boundary.id]));
+    // 행은 `MainId` 순서로 오므로 한도에 닿았을 때 경계보다 작은 id는 행을 다 본 것이다(행이 없으면 이 캔버스의 행이 없다).
+    if (rows.length >= unique.length) crowded.push(...unique.filter((id) => !found.has(id) && (last === null || id >= last)));
+  } else {
+    // id마다 이 캔버스의 처음 행의 행 ID(안전 정수가 아니면 null: 그 행을 집어 올 수 없어 읽지 못한 것으로 알린다).
+    const chosen = new Map<number, number | null>();
+    let pending: readonly number[] = unique;
+    for (let round = 0; round < LOCATE_ROUNDS && pending.length > 0; round += 1) {
+      const limit = pending.length * LOCATE_ROWS_PER_ID;
+      const waiting = new Set(pending);
+      const rows = await selectRows(ctx, { table: "Layer", columns: [plain("MainId"), plain("_PW_ID"), ...canvasColumns], where: { column: "MainId", in: pending }, orderBy: "MainId", limit });
+      let last: number | null = null;
+      for (const row of rows) {
+        const id = readClipInteger(row[0]);
+        if (id !== null) last = id;
+        if (id === null || !waiting.has(id) || chosen.has(id) || !ownCanvas(row[2])) continue;
+        chosen.set(id, readClipInteger(row[1]));
+      }
+      if (rows.length < limit) {
+        pending = [];
+        break;
+      }
+      if (last !== null && waiting.has(last) && !chosen.has(last)) crowded.push(last);
+      pending = pending.filter((id) => last === null || id > last);
+    }
+    crowded.push(...pending.filter((id) => !chosen.has(id)));
+
+    const idByRowId = new Map<number, number>();
+    for (const [id, rowId] of chosen) if (rowId !== null) idByRowId.set(rowId, id);
+    if (idByRowId.size > 0) {
+      const requested = [plain("MainId"), ...columns, plain("_PW_ID"), ...canvasColumns];
+      const rowIdAt = columns.length + 1;
+      const rows = await selectRows(ctx, { table: "Layer", columns: requested, where: { column: "_PW_ID", in: [...idByRowId.keys()] }, limit: idByRowId.size });
+      for (const row of rows) {
+        const rowId = readClipInteger(row[rowIdAt]);
+        const id = rowId === null ? undefined : idByRowId.get(rowId);
+        // 행 ID가 되풀이된 손상 표에서는 다른 레이어의 행이 같은 행 ID를 가질 수 있어 MainId와 캔버스를 다시 본다.
+        if (id === undefined || found.has(id) || readClipInteger(row[0]) !== id || !ownCanvas(row[rowIdAt + 1])) continue;
+        found.set(id, row);
+      }
+    }
+    // 고른 행을 받지 못한 id(행 ID가 안전 정수가 아니거나, 되풀이되어 두 레이어가 같은 행 ID를 골랐거나, 같은 행 ID의 다른 행이 한도를 채웠다).
+    crowded.push(...[...chosen.keys()].filter((id) => !found.has(id)));
   }
-  if (first.boundary !== null) {
-    const third = await ask([first.boundary.id], Math.min(first.boundary.seen + 1, maxRows));
-    if (third.boundary !== null) crowded.push(third.boundary.id);
-  }
+
   if (crowded.length > 0) {
-    ctx.warnings.add("semantic", "clip-layer-rows-crowded", `${what}: MainId가 되풀이된 Layer 행이 조회 한도를 채워 레이어 ${crowded.length}개의 칸을 읽지 못했다`);
+    ctx.warnings.add(
+      "semantic",
+      "clip-layer-rows-crowded",
+      `${what}: Layer 행을 레이어마다 하나로 집어 오지 못해(되풀이된 MainId·행 ID, 안전 정수가 아닌 행 ID) 레이어 ${crowded.length}개의 칸을 읽지 못했다`,
+    );
   }
   return found;
 }
 
-/** `Layer`에 `CanvasId` 열이 있고 캔버스를 알 때만 캔버스로 거른다(없는 열은 거를 수 없다). */
-function layerCanvasFilter(ctx: ClipReaderContext, columns: ReadonlySet<string> | null): number | undefined {
-  return ctx.canvasId !== undefined && columns?.has("CanvasId") === true ? ctx.canvasId : undefined;
+/** `Layer` 열 목록으로 묶음 조회의 사정을 정한다. 캔버스는 `CanvasId` 열이 있고 캔버스를 알 때만 거른다(없는 열은 거를 수 없다). */
+function layerRowQuery(ctx: ClipReaderContext, columns: ReadonlySet<string> | null): LayerRowQuery {
+  return { hasRowId: columns?.has("_PW_ID") === true, canvasId: ctx.canvasId !== undefined && columns?.has("CanvasId") === true ? ctx.canvasId : undefined };
 }
 
-/** 텍스트 칸을 한 번에 묻는 레이어 수이자 조회 하나의 최대 행 수(다시 물을 때도 넘지 않는다). 배열 칸 하나가 1 MiB까지 올 수 있어 작게 잡는다. */
+/** 텍스트 칸을 한 번에 묻는 레이어 수(칸을 읽는 조회 하나도 이 행 수를 넘지 않는다). 배열 칸 하나가 1 MiB까지 올 수 있어 작게 잡는다. */
 const TEXT_CELL_BATCH = 16;
 export const CLIP_TEXT_COLUMNS = ["TextLayerString", "TextLayerAttributes", "TextLayerStringArray", "TextLayerAttributesArray"] as const;
 export type ClipTextColumn = (typeof CLIP_TEXT_COLUMNS)[number];
@@ -359,9 +404,23 @@ export async function readClipTextCells(
   const present = CLIP_TEXT_COLUMNS.filter((name) => columns?.has(name) === true);
   if (present.length === 0) return;
   const requested = present.map((name): ClipSqliteColumn => ({ name, limit: cellLimits[name] + 1 }));
-  const canvasId = layerCanvasFilter(ctx, columns);
+  const query = layerRowQuery(ctx, columns);
   for (const batch of chunkClipIds(ids, TEXT_CELL_BATCH)) {
-    const rows = await selectFirstLayerRows(ctx, "텍스트 칸", requested, batch, canvasId, TEXT_CELL_BATCH);
+    if (!deliverTextRows(batch, await selectFirstLayerRows(ctx, "텍스트 칸", requested, batch, query), present, onRow)) return;
+  }
+}
+
+/**
+ * 묶음의 행을 `batch` 순서로 `onRow`에 넘기고 행을 버린다. `onRow`가 거짓을 돌려주면 거짓이다. 다음 묶음을 묻는 동안 이 묶음의 큰 칸이 남지
+ * 않도록 비동기 함수 밖(동기 함수)에서 행을 다룬다(멈춘 비동기 함수의 변수가 마지막 행을 쥐고 있을 수 있다).
+ */
+function deliverTextRows(
+  batch: readonly number[],
+  rows: Map<number, readonly ClipSqliteValue[]>,
+  present: readonly ClipTextColumn[],
+  onRow: (id: number, cells: Readonly<Record<ClipTextColumn, ClipSqliteValue>>) => boolean,
+): boolean {
+  try {
     for (const id of batch) {
       const row = rows.get(id);
       if (row === undefined) continue;
@@ -375,8 +434,11 @@ export async function readClipTextCells(
         TextLayerStringArray: cell("TextLayerStringArray"),
         TextLayerAttributesArray: cell("TextLayerAttributesArray"),
       });
-      if (!proceed) return;
+      if (!proceed) return false;
     }
+    return true;
+  } finally {
+    rows.clear();
   }
 }
 
@@ -400,9 +462,9 @@ export async function readClipVectorLinks(ctx: ClipReaderContext, layerIds: read
   const present = VECTOR_LINK_COLUMNS.filter((name) => columns?.has(name) === true);
   if (present.length === 0) return links;
   const requested = present.map((name): ClipSqliteColumn => ({ name, limit: 16 }));
-  const canvasId = layerCanvasFilter(ctx, columns);
+  const query = layerRowQuery(ctx, columns);
   for (const batch of chunkClipIds([...new Set(layerIds)], CLIP_SQLITE_MAX_IN_VALUES)) {
-    for (const [id, row] of await selectFirstLayerRows(ctx, "벡터 연결 열", requested, batch, canvasId, batch.length * 2)) {
+    for (const [id, row] of await selectFirstLayerRows(ctx, "벡터 연결 열", requested, batch, query)) {
       const value = (name: (typeof VECTOR_LINK_COLUMNS)[number]): number | null => {
         const at = present.indexOf(name);
         return at < 0 ? null : readClipInteger(row[at + 1]);
