@@ -8,13 +8,15 @@
  * 순회하여 (1) 임베디드 SQLite 문서 DB를 선언 길이 기준으로 정밀 추출하고, (2) 레이어 픽셀 블록이
  * 참조하는 `CHNKExta` 외부 블록을 외부 ID로 열거하며, (3) 합성 픽스처용 직렬화기를 제공한다.
  *
- * 근거 수준(중요): 아래 레이아웃은 **제3자가 공개한 명세 세 종이 서로 일치하는 부분**이다. 우리가 실제 `.clip` 파일로 확인한 것은 없다.
- * 세 종은 모두 자신들이 가진 실제 파일에서 관찰했다고 밝히지만 CELSYS의 공식 문서는 아니다.
+ * 근거 수준(중요): 아래 레이아웃은 **제3자가 공개한 명세들이 서로 일치하는 부분**이다. 머리 필드 순서·빅엔디언·청크 순서는 세 종이 같게
+ * 적었고, 청크 머리의 길이 필드와 `CHNKHead`·`CHNKExta`·`CHNKSQLi` 본문의 배치는 S1·S2가 같게 적었다(S3은 청크 머리가 8바이트라고만
+ * 적었다). 우리가 실제 `.clip` 파일로 확인한 것은 없다. 세 종은 모두 자신들이 가진 실제 파일에서 관찰했다고 밝히지만 CELSYS의 공식 문서는
+ * 아니다.
  * - nanikasheila/CLIP_STUDIO_PAINT_Format `docs/spec/01-container.md` (MIT, 실제 파일 719개로 대조했다고 밝힘)
  * - wamsoft/clipparse `docs/CLIP_FORMAT.md` (MIT, 실제 파일 4개로 측정했다고 밝힘)
  * - Inochi2D/clip-d `SPEC.md` (BSD-2-Clause, 저장소의 `COPYING`으로 확인(2026-10-30). 헤더 필드 순서·빅엔디언·청크 순서만 적음)
- * 항목별 교차 확인 표는 `docs/design/chunked-sqlite-document-reader-secondary-spec-2026-10-29.md`에 있다. 이 모듈은 그 사실만 자체
- * 표현으로 구현했고 어느 쪽의 코드도 옮기지 않았다.
+ * 항목별 교차 확인 표는 `docs/design/chunked-sqlite-container-parser-2026-10-29.md` 2.2절에 있다. 이 모듈은 그 사실만 자체 표현으로
+ * 구현했고 어느 쪽의 코드도 옮기지 않았다.
  *
  * 관찰된 컨테이너 레이아웃(Observed, 위 출처 기준, 모든 정수는 빅엔디언):
  * - 오프셋 0: ASCII 매직 `"CSFCHUNK"` (8바이트)
@@ -142,9 +144,12 @@ export interface ClipExternalBlock {
   readonly dataLength: number;
 }
 
-/** `CHNKHead` 본문 40바이트를 해석한 값. 의미는 명세 세 종 가운데 둘이 같게 적었다(우리가 실제 파일로 확인하지 않았다). */
+/** `CHNKHead` 본문 40바이트를 해석한 값. 배치는 S1·S2가 같게 적었다(우리가 실제 파일로 확인하지 않았다). */
 export interface ClipHeadChunk {
-  /** 첫 값. 관찰된 파일은 모두 256. */
+  /**
+   * 첫 값. 관찰된 파일은 모두 256이다. S1 09는 2017~2026년의 모든 세대 파일에서 같은 값이었다고 적었으므로 CSP 판을 가리지 않는다. 이름
+   * `version`은 S2가 붙인 이름을 따른 것일 뿐이다.
+   */
   readonly version: number;
   /** `CHNKSQLi` 청크 머리의 파일 내 위치(=그 앞 이진 영역의 길이). */
   readonly sqliteChunkOffset: number;

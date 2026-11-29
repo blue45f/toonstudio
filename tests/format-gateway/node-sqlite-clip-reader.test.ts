@@ -294,6 +294,38 @@ describe("openUntrustedInMemory", () => {
     }
   });
 
+  it.runIf(HAS_DESERIALIZE)("WAL 모드 머리(바이트 19가 2인 것 포함)도 사본을 고쳐 열고 원본 바이트는 바꾸지 않는다", () => {
+    const directory = mkdtempSync(join(tmpdir(), "clip-reader-test-"));
+    let bytes: Uint8Array;
+    try {
+      const path = join(directory, "wal.sqlite");
+      const writer = new DatabaseSync(path);
+      writer.exec("PRAGMA journal_mode = WAL");
+      writer.exec("CREATE TABLE T (id INTEGER)");
+      writer.exec("INSERT INTO T VALUES (1), (2)");
+      writer.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+      writer.close();
+      bytes = new Uint8Array(readFileSync(path));
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+    expect([bytes[18], bytes[19]]).toEqual([2, 2]);
+    const readOnlyWal = bytes.slice();
+    readOnlyWal[18] = 1;
+    for (const input of [bytes, readOnlyWal]) {
+      const before = [input[18], input[19]];
+      const database = openUntrustedInMemory(input);
+      if (database === null) throw new Error("deserialize가 있는데 null을 돌려줬다");
+      try {
+        expect(database.prepare("SELECT count(*) AS n FROM T").get()).toEqual({ n: 2 });
+        expect(() => database.exec("INSERT INTO T VALUES (3)")).toThrow(/readonly/iu);
+      } finally {
+        database.close();
+      }
+      expect([input[18], input[19]]).toEqual(before);
+    }
+  });
+
   it.runIf(!HAS_DESERIALIZE)("deserialize가 없는 Node에서는 null을 돌려준다(호출자는 파일로 연다)", () => {
     expect(openUntrustedInMemory(sampleDatabase())).toBeNull();
   });

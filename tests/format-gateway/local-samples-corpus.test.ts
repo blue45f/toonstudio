@@ -126,6 +126,14 @@ function registerClipSamples(): void {
               "픽셀을 읽은 래스터 레이어가 모두 저장된 블록 0개다: Offscreen.BlockData와 CHNKExta의 외부 ID 대조 가정을 확인하라",
             ).toBe(true);
           }
+          // 벡터 목록도 같다: 외부 블록이 없다고 본 목록이 있는데 객체를 읽은 목록이 하나도 없으면 VectorData와 CHNKExta의 대조 가정을 의심한다.
+          const vectorLists = result.layers.flatMap((layer) => layer.vector?.lists ?? []);
+          if ((result.diagnosticCounts.warnings["clip-vector-external-absent"] ?? 0) > 0) {
+            expect(
+              vectorLists.some((list) => list.objects.length > 0),
+              "외부 블록이 없다고 본 벡터 목록만 있고 객체를 읽은 목록이 없다: VectorObjectList.VectorData와 CHNKExta의 외부 ID 대조 가정을 확인하라",
+            ).toBe(true);
+          }
           for (const layer of result.layers) {
             if (layer.parentIndex !== null) expect(["folder", "frame-folder"]).toContain(result.layers[layer.parentIndex]?.kind);
             if (layer.pixels !== null) {

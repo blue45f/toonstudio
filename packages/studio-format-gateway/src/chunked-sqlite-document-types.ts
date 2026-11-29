@@ -285,13 +285,20 @@ export interface ClipLayer {
   readonly storedBlocks: number | null;
   readonly mask: ClipLayerMask | null;
   /**
-   * 텍스트 레이어와 작품 정보 레이어의 글자 묶음(설계 문서 3.8절). 그 밖의 종류이거나 텍스트 열이 없으면 null이다. 글자를 조판하거나
-   * 그리지는 않는다.
+   * 텍스트 레이어와 작품 정보 레이어의 글자 묶음(설계 문서 3.8절). 글자를 조판하거나 그리지는 않는다. 다음 경우에 null이다.
+   * - 다른 종류의 레이어다.
+   * - `Layer`에 텍스트 열이 하나도 없다.
+   * - 문서 한도(`clip-text-document-limit`, 경로는 마지막으로 읽은 레이어) 뒤라서 읽지 않았다.
+   * - 판독기가 실패해(`clip-text-unreadable`) 읽지 못했다.
    */
   readonly text: ClipTextContent | null;
   /**
    * `VectorObjectList`에서 이 레이어에 딸린 벡터 목록(설계 문서 3.9절). 벡터 레이어의 획, 텍스트 레이어의 말풍선, 컷 틀 폴더의 칸 모양이 여기
-   * 든다. 목록이 없는 레이어는 null이다. 좌표는 레이어 화소이고 그리지는 않는다.
+   * 든다. 좌표는 레이어 화소이고 그리지는 않는다. 다음 경우에 null이다.
+   * - `VectorObjectList`에 이 레이어의 행이 없다. 목록 수 한도 때문에 행을 다 읽었는지 알 수 없으면 null 대신 `listsTruncated`가 true인
+   *   값이 온다.
+   * - `VectorObjectList`를 읽지 못했거나(`clip-vector-list-unreadable`·`clip-vector-lists-unreadable`) 벡터 레이어 목록이 한도를 넘어
+   *   이 레이어를 가려내지 못했다(`clip-vector-list-truncated`).
    */
   readonly vector: ClipVectorContent | null;
 }
@@ -302,7 +309,10 @@ export interface ClipTextRecord {
   readonly byteLength: number;
 }
 
-/** 서식 레코드 42의 외접 사각형. 값의 순서(왼쪽·위·오른쪽·아래)는 S1이 적은 다른 외접 사각형과 같다고 가정했다. */
+/**
+ * 서식 레코드 42의 외접 사각형. 순서 `(x0, y0, x1, y1)`은 S2만 실측으로 적었다(S1은 `i32 × 4`라고만 적었다). 오른쪽은 포함 좌표로 보인다
+ * (S2: `x1 - x0`이 그려 둔 이미지의 폭 - 1. S1: 그 이미지는 외접 사각형보다 1 px 크다). 높이는 이미지와 맞지 않을 때가 있다고 S2가 적었다.
+ */
 export interface ClipTextBounds {
   readonly left: number;
   readonly top: number;
@@ -321,9 +331,12 @@ export interface ClipTextGroup {
   /** 서식 레코드 57: 글꼴 이름과 PostScript 이름. */
   readonly fontName: string | null;
   readonly fontPostScriptName: string | null;
-  /** 서식 레코드 42: 외접 사각형(레이어 화소). `balloonIndex`가 0보다 크면 그 말풍선의 중심을 기준으로 한 상대 좌표다. */
+  /**
+   * 서식 레코드 42: 외접 사각형(레이어 화소). `balloonIndex`가 0보다 크면 그 말풍선 객체의 외접 사각형(머리 +24) 중심(내림)을 기준으로 한
+   * 상대 좌표다(S1 06).
+   */
   readonly bounds: ClipTextBounds | null;
-  /** 서식 레코드 45: 이 묶음이 든 말풍선 번호(1부터). 0이면 말풍선이 없다. */
+  /** 서식 레코드 45: 이 묶음이 든 말풍선 번호(1부터, 꼬리를 뺀 말풍선 객체를 목록 순서대로 센다). 0이면 말풍선이 없다. */
   readonly balloonIndex: number | null;
   /** 서식 레코드 50: CSP가 이 묶음을 그려 둔 이미지의 `Offscreen.MainId`. 0이면 그려 둔 이미지가 없다. */
   readonly renderedOffscreenId: number | null;
@@ -335,7 +348,11 @@ export interface ClipTextGroup {
   readonly records: readonly ClipTextRecord[];
 }
 
-/** 레이어 하나의 글자 묶음. 첫 묶음은 `TextLayerString`·`TextLayerAttributes`, 둘째부터는 두 배열 열에서 온다. */
+/**
+ * 레이어 하나의 글자 묶음. 묶음의 뜻은 위치로 정해진다. 첫 묶음(`groups[0]`)은 `TextLayerString`·`TextLayerAttributes`, 둘째부터는 두 배열
+ * 열에서 온다. 첫 칸 둘이 NULL이어도 배열에 묶음이 있으면 `groups[0]`은 빈 본문·서식 없음으로 자리를 지킨다(작품 정보 레이어의 작가명이 작품명
+ * 자리로 올라오지 않게).
+ */
 export interface ClipTextContent {
   readonly groups: readonly ClipTextGroup[];
 }
@@ -357,8 +374,14 @@ export interface ClipVectorObject {
   readonly headerSize: number;
   /** 점 크기(88·104·120). 104·120바이트 점의 뒤쪽은 뜻을 몰라 읽지 않는다. */
   readonly pointSize: number;
-  /** 머리 +20의 플래그 원본. 알려진 비트는 0x1000(닫힌 도형)이다. */
+  /**
+   * 머리 +20의 플래그 원본(S1 05). 0x1000은 닫힌 도형이다. 말풍선에서는 0x80이 있으면 3차 스플라인, 없으면 꺾은선이다(타원 말풍선은 0x188).
+   */
   readonly flags: number;
+  /**
+   * 닫힌 모양으로 그리는지. 플래그 0x1000이 있거나 도형 종류가 말풍선(0x130)·꼬리(0x111·0x311)·컷 틀(0x410)이면 참이다. S1 05: 말풍선은
+   * 0x1000이 없어도(타원 0x188) 모두 닫힌 모양이고 같은 레이어의 말풍선과 꼬리는 합쳐 안쪽을 채운다. S1 03: 컷 틀의 마스크는 틀 경로의 안쪽이다.
+   */
   readonly closed: boolean;
   /** 머리 +24의 외접 사각형(레이어 화소). */
   readonly bounds: { readonly left: number; readonly top: number; readonly right: number; readonly bottom: number };
@@ -391,6 +414,8 @@ export interface ClipVectorList {
 
 export interface ClipVectorContent {
   readonly lists: readonly ClipVectorList[];
+  /** 문서의 목록 수 한도(`clip-vector-document-limit`) 때문에 이 레이어의 목록 행을 다 읽었는지 알 수 없으면 true(빠진 목록이 있을 수 있다). */
+  readonly listsTruncated: boolean;
 }
 
 export type ClipCanvasUnit = "px" | "cm" | "mm" | "inch" | "pt";

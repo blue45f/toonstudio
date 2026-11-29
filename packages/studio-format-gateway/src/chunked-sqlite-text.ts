@@ -175,7 +175,7 @@ function parseAttributes(bytes: Uint8Array, where: string, maxRecords: number, i
   let offset = 0;
   while (offset < bytes.byteLength) {
     if (records.length >= maxRecords) {
-      issues.push({ code: "clip-text-attributes-malformed", message: `${where}: 서식 레코드가 ${maxRecords}개를 넘어 나머지는 읽지 않았다` });
+      issues.push({ code: "clip-text-records-exceeded", message: `${where}: 서식 레코드가 ${maxRecords}개를 넘어 나머지는 읽지 않았다` });
       break;
     }
     if (bytes.byteLength - offset < RECORD_HEADER_BYTES) {
@@ -252,8 +252,9 @@ function decodeFirstBody(value: ClipSqliteValue, limits: ClipTextLimits, issues:
 }
 
 /**
- * 텍스트 칸 넷을 글자 묶음으로 푼다. 첫 본문·서식 칸이 모두 NULL이고 배열도 없으면 묶음은 0개다. 둘째부터의 본문과 서식은 앞에서부터
- * 짝짓고, 짝이 없는 본문은 서식 없이, 짝이 없는 서식은 빈 본문으로 넣는다. 두 배열 모두에 묶음이 있는데 수가 다를 때만 알린다.
+ * 텍스트 칸 넷을 글자 묶음으로 푼다. 묶음의 뜻은 위치로 정해지므로(S1 06) 첫 본문·서식 칸이 모두 NULL이어도 배열에 묶음이 있으면 첫 묶음
+ * 자리를 빈 본문·서식 없음으로 채운다. 넷 모두 비었으면 묶음은 0개다. 둘째부터의 본문과 서식은 앞에서부터 짝짓고, 짝이 없는 본문은 서식
+ * 없이, 짝이 없는 서식은 빈 본문으로 넣는다. 두 배열 모두에 묶음이 있는데 수가 다를 때만 알린다.
  */
 export function parseClipTextLayer(cells: ClipTextCells, limits: ClipTextLimits = CLIP_TEXT_LIMITS): ClipTextParseResult {
   const issues: ClipTextIssue[] = [];
@@ -265,16 +266,17 @@ export function parseClipTextLayer(cells: ClipTextCells, limits: ClipTextLimits 
     groups.push({ text: body.text, textTruncated: body.truncated, ...attributes });
   };
 
-  if (cells.string !== null || cells.attributes !== null) {
-    const body = decodeFirstBody(cells.string, limits, issues);
-    pushGroup(body, blobCell(cells.attributes, "TextLayerAttributes", limits.maxAttributesCellBytes, issues));
-  }
+  const firstPresent = cells.string !== null || cells.attributes !== null;
+  if (firstPresent) pushGroup(decodeFirstBody(cells.string, limits, issues), blobCell(cells.attributes, "TextLayerAttributes", limits.maxAttributesCellBytes, issues));
 
-  const remaining = Math.max(0, limits.maxGroups - groups.length);
+  // 첫 묶음 자리 하나를 뺀 수만큼 배열에서 읽는다.
+  const remaining = Math.max(0, limits.maxGroups - 1);
   const stringArray = blobCell(cells.stringArray, "TextLayerStringArray", limits.maxArrayCellBytes, issues);
   const attributesArray = blobCell(cells.attributesArray, "TextLayerAttributesArray", limits.maxArrayCellBytes, issues);
   const bodies = stringArray === null ? [] : splitLengthPrefixed(stringArray, "TextLayerStringArray", remaining, issues);
   const formats = attributesArray === null ? [] : splitLengthPrefixed(attributesArray, "TextLayerAttributesArray", remaining, issues);
+  // 첫 칸 둘이 NULL이어도 첫 묶음 자리를 지켜 배열의 묶음이 둘째 자리부터 오게 한다.
+  if (!firstPresent && (bodies.length > 0 || formats.length > 0)) pushGroup({ text: "", truncated: false }, null);
   // 한쪽 배열이 비었으면 알리지 않는다: 작품 정보 레이어는 작가명을 본문 배열에만 둔다고 S1이 적었고 서식 배열은 적지 않았다.
   if (bodies.length > 0 && formats.length > 0 && bodies.length !== formats.length) {
     issues.push({
@@ -294,10 +296,22 @@ export function parseClipTextLayer(cells: ClipTextCells, limits: ClipTextLimits 
 // ---------------------------------------------------------------------------
 
 /** 문서 하나에서 읽는 글자 묶음 전체의 상한. 넘으면 그 레이어 뒤의 텍스트는 읽지 않는다(레이어 하나의 상한은 `CLIP_TEXT_LIMITS`). */
-export const CLIP_TEXT_DOCUMENT_LIMITS = Object.freeze({ maxCharacters: 4_194_304, maxRecords: 262_144 });
+export interface ClipTextDocumentLimits {
+  readonly maxCharacters: number;
+  readonly maxRecords: number;
+  /** 묶음 수. 빈 묶음도 하나씩 센다(빈 묶음만으로 메모리를 크게 부풀리지 못하게). */
+  readonly maxGroups: number;
+}
+
+export const CLIP_TEXT_DOCUMENT_LIMITS: ClipTextDocumentLimits = Object.freeze({ maxCharacters: 4_194_304, maxRecords: 262_144, maxGroups: 262_144 });
 
 /** 한도 때문에 생긴 진단. 파일이 틀렸다는 뜻이 아니므로 `unsupported`의 resource로 보낸다. 나머지 진단은 `warnings`의 semantic이다. */
-const RESOURCE_CODES: ReadonlySet<string> = new Set(["clip-text-truncated", "clip-text-groups-exceeded", "clip-text-cell-oversized"]);
+const RESOURCE_CODES: ReadonlySet<string> = new Set([
+  "clip-text-truncated",
+  "clip-text-groups-exceeded",
+  "clip-text-records-exceeded",
+  "clip-text-cell-oversized",
+]);
 
 /** 글자 묶음을 읽을 레이어: 결과 배열의 위치, `Layer.MainId`, 진단에 붙일 경로. */
 export interface ClipTextTarget {
@@ -307,21 +321,23 @@ export interface ClipTextTarget {
 }
 
 /**
- * 대상 레이어의 텍스트 칸을 읽어 글자 묶음으로 푼다. 칸은 작은 묶음으로 나눠 읽고 행마다 바로 풀어 원본 바이트를 버린다. 문서 전체의 글자 수나
- * 서식 레코드 수가 `CLIP_TEXT_DOCUMENT_LIMITS`를 넘으면 그 레이어까지만 읽고 한 번 알린다. 결과는 대상의 `index`로 찾는다.
+ * 대상 레이어의 텍스트 칸을 읽어 글자 묶음으로 푼다. 칸은 작은 묶음으로 나눠 읽고 행마다 바로 풀어 원본 바이트를 버린다. 문서 전체의 글자 수,
+ * 서식 레코드 수, 묶음 수가 `CLIP_TEXT_DOCUMENT_LIMITS`를 넘으면 그 레이어까지만 읽고 한 번 알린다. 결과는 대상의 `index`로 찾는다. 읽지
+ * 않았거나 읽지 못한 레이어는 결과에 없다(`ClipLayer.text`가 null).
  */
 export async function readClipLayerTexts(
   ctx: ClipReaderContext,
   unsupported: ClipIssueList,
   targets: readonly ClipTextTarget[],
   limits: ClipTextLimits = CLIP_TEXT_LIMITS,
-  documentLimits: { readonly maxCharacters: number; readonly maxRecords: number } = CLIP_TEXT_DOCUMENT_LIMITS,
+  documentLimits: ClipTextDocumentLimits = CLIP_TEXT_DOCUMENT_LIMITS,
 ): Promise<Map<number, ClipTextContent>> {
   const byId = new Map<number, ClipTextTarget>();
   for (const target of targets) if (!byId.has(target.id)) byId.set(target.id, target);
   const contents = new Map<number, ClipTextContent>();
   let characters = 0;
   let records = 0;
+  let groups = 0;
   const cellLimits = {
     TextLayerString: limits.maxStringCellBytes,
     TextLayerAttributes: limits.maxAttributesCellBytes,
@@ -340,15 +356,16 @@ export async function readClipLayerTexts(
       else ctx.warnings.add("semantic", issue.code, issue.message, target.path);
     }
     contents.set(target.index, parsed.content);
+    groups += parsed.content.groups.length;
     for (const group of parsed.content.groups) {
       characters += group.text.length;
       records += group.records.length;
     }
-    if (characters > documentLimits.maxCharacters || records > documentLimits.maxRecords) {
+    if (characters > documentLimits.maxCharacters || records > documentLimits.maxRecords || groups > documentLimits.maxGroups) {
       unsupported.add(
         "resource",
         "clip-text-document-limit",
-        `문서의 글자 묶음이 한도(글자 ${documentLimits.maxCharacters}자 또는 서식 레코드 ${documentLimits.maxRecords}개)를 넘어 이 레이어까지만 읽었다`,
+        `문서의 글자 묶음이 한도(글자 ${documentLimits.maxCharacters}자, 서식 레코드 ${documentLimits.maxRecords}개, 묶음 ${documentLimits.maxGroups}개 가운데 하나)를 넘어 이 레이어까지만 읽었다(뒤의 레이어는 text가 null)`,
         target.path,
       );
       return false;
@@ -360,7 +377,7 @@ export async function readClipLayerTexts(
   } catch (error) {
     // 텍스트는 보조 정보다. 판독기가 실패해도 가져오기를 멈추지 않고 그때까지 읽은 묶음만 쓴다(중단 신호는 그대로 던진다).
     if (error instanceof ClipDocumentError && error.code === "reader-failed") {
-      ctx.warnings.add("semantic", "clip-text-unreadable", `텍스트 칸을 끝까지 읽지 못해 남은 레이어의 글자 묶음은 비었다: ${clipDiagnosticText(error.message, 200)}`);
+      ctx.warnings.add("semantic", "clip-text-unreadable", `텍스트 칸을 끝까지 읽지 못해 남은 레이어의 글자 묶음은 읽지 않았다(text는 null): ${clipDiagnosticText(error.message, 200)}`);
       return contents;
     }
     throw error;

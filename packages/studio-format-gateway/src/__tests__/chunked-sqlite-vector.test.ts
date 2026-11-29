@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { encodeVectorData, encodeVectorObject } from "../../../../tests/corpus/formats/chunked-sqlite-vector-fixtures";
-import { CLIP_VECTOR_LIMITS, CLIP_VECTOR_SHAPE_TYPES, parseClipVectorData } from "../chunked-sqlite-vector";
+import { CLIP_VECTOR_DOCUMENT_LIMITS, CLIP_VECTOR_LIMITS, CLIP_VECTOR_SHAPE_TYPES, parseClipVectorData } from "../chunked-sqlite-vector";
 
 const codes = (issues: readonly { readonly code: string }[]): string[] => issues.map((issue) => issue.code);
 
@@ -64,6 +64,32 @@ describe("parseClipVectorData: 머리와 점", () => {
     ]);
   });
 
+  it("말풍선·꼬리·컷 틀은 0x1000이 없어도 닫힌 모양이고(타원 말풍선 0x188), 다른 도형과 획은 0x1000으로만 정한다", () => {
+    const result = parseClipVectorData(
+      encodeVectorData([
+        { headerSize: 96, shapeType: CLIP_VECTOR_SHAPE_TYPES.balloon, flags: 0x188, points: [{ x: 0, y: 0 }] },
+        { headerSize: 96, shapeType: CLIP_VECTOR_SHAPE_TYPES.tail[0], flags: 0, points: [] },
+        { headerSize: 96, shapeType: CLIP_VECTOR_SHAPE_TYPES.tail[1], flags: 0, points: [] },
+        { headerSize: 96, shapeType: CLIP_VECTOR_SHAPE_TYPES.frame, flags: 0, points: [] },
+        { headerSize: 96, shapeType: 0x120, flags: 0xfff, points: [] },
+        { headerSize: 96, shapeType: 0x120, flags: 0x1000, points: [] },
+        // 머리 88의 +72는 브러시 설정이라 값이 말풍선 종류와 같아도 도형으로 보지 않는다.
+        { headerSize: 88, brushStyleId: CLIP_VECTOR_SHAPE_TYPES.balloon, flags: 0x188, points: [] },
+      ]),
+    );
+
+    expect(result.issues).toEqual([]);
+    expect(result.objects.map((object) => [object.flags, object.closed])).toEqual([
+      [0x188, true],
+      [0, true],
+      [0, true],
+      [0, true],
+      [0xfff, false],
+      [0x1000, true],
+      [0x188, false],
+    ]);
+  });
+
   it("머리 92·76(명세도 추측)은 공통 칸만 읽고 브러시 칸은 null이다", () => {
     const result = parseClipVectorData(encodeVectorData([{ headerSize: 92, brushStyleId: 9, points: [{ x: 1, y: 2 }] }, { headerSize: 76, brushStyleId: 9, points: [{ x: 3, y: 4 }] }]));
 
@@ -96,9 +122,12 @@ describe("parseClipVectorData: 머리와 점", () => {
     const objects = [{ points: [{ x: 1, y: 1 }] }, { headerSize: 96, points: [] }];
     expect(parseClipVectorData(encodeVectorData(objects, { lengthPrefix: true }))).toEqual(parseClipVectorData(encodeVectorData(objects)));
     expect(parseClipVectorData(new Uint8Array(0))).toEqual({ objects: [], pointCount: 0, issues: [] });
-    const empty = parseClipVectorData(encodeVectorData([{ points: [] }]));
+    const empty = parseClipVectorData(encodeVectorData([{ points: [] }, { headerSize: 96, points: [] }]));
     expect(empty.objects[0]!.points.count).toBe(0);
     expect(empty.objects[0]!.points.x).toHaveLength(0);
+    // 점 없는 객체는 얼린 빈 점 묶음 하나를 함께 쓴다.
+    expect(empty.objects[1]!.points).toBe(empty.objects[0]!.points);
+    expect(Object.isFrozen(empty.objects[0]!.points)).toBe(true);
   });
 
   it("길이 접두로 보이는 8바이트는 둘째 값이 정확히 나머지 길이일 때만 건너뛴다", () => {
@@ -159,13 +188,40 @@ describe("parseClipVectorData: 어긋난 입력", () => {
     });
   });
 
+  it("손상된 점 수는 객체당 한도·문서 몫보다 먼저 잘린 데이터로 알린다", () => {
+    const count = 0x01000001;
+    const corrupted = encodeVectorData([{ ...good, pointCountOverride: count }]);
+    const truncated = { code: "clip-vector-data-truncated", message: `객체 1(위치 0): 점 ${count}개(${count * 88}바이트)가 남은 88바이트를 넘는다` };
+
+    expect(parseClipVectorData(corrupted).issues).toEqual([truncated]);
+    expect(parseClipVectorData(corrupted, { ...CLIP_VECTOR_LIMITS, maxPointsPerObject: 1 }, { objects: 10, points: 0 }).issues).toEqual([truncated]);
+  });
+
+  it("문서 몫(객체 수·점 수)을 넘는 객체부터 읽지 않는다(몫과 같으면 읽는다)", () => {
+    const two = encodeVectorData([good, good]);
+
+    expect(parseClipVectorData(two, CLIP_VECTOR_LIMITS, { objects: 2, points: 2 })).toMatchObject({ pointCount: 2, issues: [] });
+    expect(parseClipVectorData(two, CLIP_VECTOR_LIMITS, { objects: 1, points: 10 })).toMatchObject({
+      pointCount: 1,
+      issues: [{ code: "clip-vector-object-budget-exceeded", message: "객체 2(위치 176): 객체 수가 문서 한도를 넘어 이 객체부터 읽지 않았다" }],
+    });
+    expect(parseClipVectorData(two, CLIP_VECTOR_LIMITS, { objects: 10, points: 1 })).toMatchObject({
+      pointCount: 1,
+      issues: [{ code: "clip-vector-point-budget-exceeded", message: "객체 2(위치 176): 점 수가 문서 한도를 넘어 이 객체부터 읽지 않았다" }],
+    });
+    // 점 없는 객체도 객체 몫을 쓴다.
+    const empties = encodeVectorData([{ points: [] }, { points: [] }]);
+    expect(parseClipVectorData(empties, CLIP_VECTOR_LIMITS, { objects: 1, points: 0 })).toMatchObject({ pointCount: 0, issues: [{ code: "clip-vector-object-budget-exceeded" }] });
+  });
+
   it("바이트 하나를 바꾸거나 자른 입력에서 정해진 진단 외의 예외가 없다", () => {
     const base = encodeVectorData([
       { headerSize: 96, points: [{ x: 1, y: 2 }, { x: 3, y: 4 }] },
       { pointSize: 104, points: [{ x: 5, y: 6 }] },
       { headerSize: 76, points: [] },
     ]);
-    const allowed = new Set(["clip-vector-header-unexpected", "clip-vector-data-truncated", "clip-vector-points-exceeded", "clip-vector-objects-exceeded"]);
+    // 점 수가 깨져도 바이트가 모자라 잘린 데이터로 알리므로 한도 진단(points-exceeded)은 나오지 않는다.
+    const allowed = new Set(["clip-vector-header-unexpected", "clip-vector-data-truncated", "clip-vector-objects-exceeded"]);
     for (let at = 0; at < base.byteLength; at += 1) {
       for (const value of [0x00, 0xff, base[at]! ^ 0x01]) {
         const mutated = base.slice();
@@ -184,6 +240,7 @@ describe("parseClipVectorData: 어긋난 입력", () => {
 describe("parseClipVectorData: 경계", () => {
   it("기본 한도와 도형 종류 값은 설계 문서에 적은 값이다", () => {
     expect(CLIP_VECTOR_LIMITS).toEqual({ maxObjectsPerList: 262_144, maxPointsPerObject: 1_048_576 });
+    expect(CLIP_VECTOR_DOCUMENT_LIMITS).toEqual({ maxLists: 65_536, maxObjects: 262_144, maxPoints: 4_194_304 });
     expect(CLIP_VECTOR_SHAPE_TYPES).toEqual({ balloon: 0x130, tail: [0x111, 0x311], frame: 0x410 });
   });
 

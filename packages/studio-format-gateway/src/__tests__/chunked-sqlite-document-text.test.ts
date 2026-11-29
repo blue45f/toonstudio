@@ -7,7 +7,7 @@ import { createNodeSqliteOpener, openNodeSqlite, type NodeSqliteCallLog } from "
 import { CLIP_DOCUMENT_LIMITS, ClipDocumentError, type ClipLayer, type ClipSqliteDatabase, type ClipSqliteSelect } from "../chunked-sqlite-document";
 import { readClipTextCells } from "../chunked-sqlite-document-reader";
 import { ClipIssueList } from "../chunked-sqlite-issues";
-import { CLIP_TEXT_LIMITS, readClipLayerTexts } from "../chunked-sqlite-text";
+import { CLIP_TEXT_DOCUMENT_LIMITS, CLIP_TEXT_LIMITS, readClipLayerTexts } from "../chunked-sqlite-text";
 
 const TEXT_COLUMNS = ["TextLayerString", "TextLayerAttributes", "TextLayerStringArray", "TextLayerAttributesArray"];
 const isTextRequest = (request: ClipSqliteSelect): boolean => request.table === "Layer" && request.columns.some((column) => column.name === "TextLayerString" && column.limit !== undefined);
@@ -124,7 +124,7 @@ describe("importChunkedSqliteDocument: 텍스트 레이어의 글자 묶음", ()
     expect(byId(result.layers, 2).text).toBeNull();
     expect(byId(result.layers, 3).pixels).not.toBeNull();
     expect(result.warnings).toEqual([
-      { scope: "semantic", code: "clip-text-unreadable", message: "텍스트 칸을 끝까지 읽지 못해 남은 레이어의 글자 묶음은 비었다: SQLite 판독기가 실패했다: 텍스트 칸 읽기 실패" },
+      { scope: "semantic", code: "clip-text-unreadable", message: "텍스트 칸을 끝까지 읽지 못해 남은 레이어의 글자 묶음은 읽지 않았다(text는 null): SQLite 판독기가 실패했다: 텍스트 칸 읽기 실패" },
     ]);
   });
 
@@ -155,11 +155,16 @@ describe("readClipLayerTexts: 문서 전체 한도", () => {
   it("글자 수가 문서 한도를 넘으면 그 레이어까지만 읽고 한 번 알린다", async () => {
     const { ctx, unsupported, targets, close } = await setup([textLayer(2, "abcd"), textLayer(3, "efgh"), textLayer(4, "ijkl")]);
     try {
-      const contents = await readClipLayerTexts(ctx, unsupported, targets, CLIP_TEXT_LIMITS, { maxCharacters: 5, maxRecords: 1000 });
+      const contents = await readClipLayerTexts(ctx, unsupported, targets, CLIP_TEXT_LIMITS, { maxCharacters: 5, maxRecords: 1000, maxGroups: 1000 });
 
-      expect(contents.size).toBe(2);
+      expect([...contents.keys()]).toEqual([0, 1]);
       expect(unsupported.toArray()).toEqual([
-        { scope: "resource", code: "clip-text-document-limit", message: "문서의 글자 묶음이 한도(글자 5자 또는 서식 레코드 1000개)를 넘어 이 레이어까지만 읽었다", path: expect.stringMatching(/^p[234]$/u) },
+        {
+          scope: "resource",
+          code: "clip-text-document-limit",
+          message: "문서의 글자 묶음이 한도(글자 5자, 서식 레코드 1000개, 묶음 1000개 가운데 하나)를 넘어 이 레이어까지만 읽었다(뒤의 레이어는 text가 null)",
+          path: "p3",
+        },
       ]);
     } finally {
       await close();
@@ -174,18 +179,40 @@ describe("readClipLayerTexts: 문서 전체 한도", () => {
     const layers = [textLayer(2, "a", { TextLayerAttributes: attributes }), textLayer(3, "b", { TextLayerAttributes: attributes })];
     const over = await setup(layers);
     try {
-      expect((await readClipLayerTexts(over.ctx, over.unsupported, over.targets, CLIP_TEXT_LIMITS, { maxCharacters: 1000, maxRecords: 3 })).size).toBe(2);
+      expect((await readClipLayerTexts(over.ctx, over.unsupported, over.targets, CLIP_TEXT_LIMITS, { maxCharacters: 1000, maxRecords: 3, maxGroups: 1000 })).size).toBe(2);
       expect(codes(over.unsupported.toArray())).toEqual(["clip-text-document-limit"]);
     } finally {
       await over.close();
     }
     const exact = await setup(layers);
     try {
-      expect((await readClipLayerTexts(exact.ctx, exact.unsupported, exact.targets, CLIP_TEXT_LIMITS, { maxCharacters: 2, maxRecords: 4 })).size).toBe(2);
+      expect((await readClipLayerTexts(exact.ctx, exact.unsupported, exact.targets, CLIP_TEXT_LIMITS, { maxCharacters: 2, maxRecords: 4, maxGroups: 2 })).size).toBe(2);
       expect(exact.unsupported.toArray()).toEqual([]);
     } finally {
       await exact.close();
     }
+  });
+
+  it("빈 묶음도 문서의 묶음 수 한도에 들고, 한도와 같으면 끝까지 읽는다", async () => {
+    const empties = encodeLengthPrefixed([new Uint8Array(0), new Uint8Array(0)]);
+    const layers = [2, 3, 4].map((id) => textLayer(id, "", { TextLayerStringArray: empties, TextLayerAttributesArray: empties }));
+    const over = await setup(layers);
+    try {
+      const contents = await readClipLayerTexts(over.ctx, over.unsupported, over.targets, CLIP_TEXT_LIMITS, { maxCharacters: 1000, maxRecords: 1000, maxGroups: 5 });
+      expect([...contents.keys()]).toEqual([0, 1]);
+      expect(contents.get(0)?.groups).toHaveLength(3);
+      expect(over.unsupported.toArray().map((issue) => [issue.code, issue.path])).toEqual([["clip-text-document-limit", "p3"]]);
+    } finally {
+      await over.close();
+    }
+    const exact = await setup(layers);
+    try {
+      expect((await readClipLayerTexts(exact.ctx, exact.unsupported, exact.targets, CLIP_TEXT_LIMITS, { maxCharacters: 0, maxRecords: 0, maxGroups: 9 })).size).toBe(3);
+      expect(exact.unsupported.toArray()).toEqual([]);
+    } finally {
+      await exact.close();
+    }
+    expect(CLIP_TEXT_DOCUMENT_LIMITS).toEqual({ maxCharacters: 4_194_304, maxRecords: 262_144, maxGroups: 262_144 });
   });
 
   it("같은 id의 대상이 둘이면 처음 것의 위치에 넣는다", async () => {
@@ -238,6 +265,24 @@ describe("텍스트 칸 판독의 경계", () => {
     const result = await importSpec({ layers: [{ id: 1, children: [2, 3, 4] }, textLayer(2, "본문"), textLayer(3, "b"), textLayer(4, "c")] }, { openSqlite: opener });
 
     expect(byId(result.layers, 2).text?.groups[0]?.text).toBe("본문");
+  });
+
+  it("같은 MainId 행이 묶음의 한도를 채워도 밀려난 레이어의 칸을 다시 물어 읽는다", async () => {
+    const ids = Array.from({ length: 16 }, (_, index) => index + 2);
+    const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
+    const result = await importSpec(
+      {
+        layers: [{ id: 1, children: ids }, ...ids.map((id) => textLayer(id, `글${id}`))],
+        afterBuild: (run) => run("INSERT INTO Layer (MainId, CanvasId, LayerName, LayerType, LayerFolder, LayerFirstChildIndex, LayerNextIndex, TextLayerString) VALUES (2, 1, 'dup', 0, 0, 0, 0, '복제')"),
+      },
+      { openSqlite: createNodeSqliteOpener({ log }) },
+    );
+
+    // 레이어 2는 두 행 가운데 어느 것을 먼저 받는지 SQLite의 정렬에 달려 있다. 밀려났던 17까지 나머지는 모두 제 본문이다.
+    expect(["글2", "복제"]).toContain(byId(result.layers, 2).text?.groups[0]?.text);
+    expect(ids.slice(1).map((id) => byId(result.layers, id).text?.groups[0]?.text)).toEqual(ids.slice(1).map((id) => `글${id}`));
+    expect(log.selects.filter(isTextRequest).map((request) => [...(request.where?.in ?? [])].sort((left, right) => Number(left) - Number(right)))).toEqual([ids, [17]]);
+    expect(codes(result.warnings)).toEqual(["clip-layer-duplicate-id"]);
   });
 
   it("TEXT로 저장된 빈 본문도 묶음 하나로 읽는다", async () => {
