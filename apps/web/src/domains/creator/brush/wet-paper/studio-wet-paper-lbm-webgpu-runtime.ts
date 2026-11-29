@@ -87,6 +87,12 @@ export class StudioWetPaperLbmWebGpuRuntime {
     this.cells = this.width * this.height;
     this.uniformData = packStudioWetPaperLbmParams(this.width, this.height, config.kernel ?? defaultLbmKernel());
     this.status = device ? "pending" : "cpu-fallback";
+    // 잃은(파괴된) 장치에서도 createComputePipelineAsync 는 resolve 되고 오류 범위도 비어 있어(SwiftShader 실측),
+    // 파이프라인 생성만으로는 분실을 알 수 없다. 장치의 lost 약속을 직접 구독한다. 이미 잃은 장치라면 이 콜백이
+    // prepare() 의 비동기 단계보다 먼저 실행돼 ready 가 되지 않는다.
+    void device?.lost?.then(() => {
+      if (this.status !== "disposed") this.markDeviceLost();
+    });
   }
 
   getStatus(): StudioWetPaperLbmGpuStatus {

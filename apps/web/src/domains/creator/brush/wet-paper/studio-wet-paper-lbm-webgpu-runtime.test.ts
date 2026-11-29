@@ -10,6 +10,8 @@ interface MockOptions {
   readonly pipelineError?: Error;
   /** popErrorScope 가 돌려줄 검증 오류. */
   readonly scopeError?: { message: string };
+  /** 장치의 lost 약속(없으면 영영 잃지 않는 장치). */
+  readonly lost?: Promise<GPUDeviceLostInfo>;
 }
 
 /** 파이프라인 생성에 필요한 메서드만 흉내 낸 장치. 넘긴 바인드 그룹 레이아웃을 기록한다. */
@@ -17,6 +19,7 @@ function mockDevice(options: MockOptions = {}) {
   const layouts: GPUBindGroupLayoutDescriptor[] = [];
   let scopes = 0;
   const device = {
+    lost: options.lost ?? new Promise<GPUDeviceLostInfo>(() => undefined),
     pushErrorScope: () => { scopes += 1; },
     popErrorScope: async () => { scopes -= 1; return options.scopeError ?? null; },
     createShaderModule: (descriptor: GPUShaderModuleDescriptor) => ({ descriptor }),
@@ -81,6 +84,35 @@ describe("StudioWetPaperLbmWebGpuRuntime", () => {
     const preparing = gpu.prepare();
     gpu.markDeviceLost();
     expect(await preparing).toBe("device-lost");
+  });
+
+  it("이미 잃은 장치는 파이프라인이 만들어져도 ready 가 아니고, 나중에 잃으면 작업 그룹을 내지 않는다", async () => {
+    const lostInfo = { reason: "destroyed", message: "destroyed" } as unknown as GPUDeviceLostInfo;
+    // 잃은 장치에서도 createComputePipelineAsync 가 resolve 되는 경우(SwiftShader 실측)를 흉내 낸다.
+    const already = mockDevice({ lost: Promise.resolve(lostInfo) });
+    const stale = new StudioWetPaperLbmWebGpuRuntime(already.device, { width: 32, height: 32 });
+    expect(await stale.prepare()).toBe("device-lost");
+    expect(already.openScopes()).toBe(0);
+    expect(stale.step().workgroups).toBe(0);
+
+    let loseLater: (info: GPUDeviceLostInfo) => void = () => undefined;
+    const later = mockDevice({ lost: new Promise<GPUDeviceLostInfo>((resolve) => { loseLater = resolve; }) });
+    const gpu = new StudioWetPaperLbmWebGpuRuntime(later.device, { width: 32, height: 32 });
+    expect(await gpu.prepare()).toBe("ready");
+    expect(gpu.step().workgroups).toBe(16);
+    loseLater(lostInfo);
+    await Promise.resolve();
+    expect(gpu.getStatus()).toBe("device-lost");
+    expect(gpu.step().workgroups).toBe(0);
+
+    // 해제한 런타임은 나중에 장치를 잃어도 disposed 로 남는다.
+    let loseDisposed: (info: GPUDeviceLostInfo) => void = () => undefined;
+    const disposedDevice = mockDevice({ lost: new Promise<GPUDeviceLostInfo>((resolve) => { loseDisposed = resolve; }) });
+    const disposed = new StudioWetPaperLbmWebGpuRuntime(disposedDevice.device, { width: 32, height: 32 });
+    disposed.dispose();
+    loseDisposed(lostInfo);
+    await Promise.resolve();
+    expect(disposed.getStatus()).toBe("disposed");
   });
 
   it("균일 버퍼는 제품 CPU 물 패스와 같은 커널 상수로 채운다(기본은 먹 번짐 확산 프로그램)", () => {

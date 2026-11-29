@@ -545,6 +545,34 @@ describe("content-addressed textured brush specialist planning", () => {
     expect(first.plan.dabs.some((dab) => dab.x !== dab.stationX)).toBe(true);
   });
 
+  it("flushes f32-subnormal dab pressure to zero so the CPU contract reads what a flushing GPU reads", async () => {
+    const build = (pressure: number) => buildStudioEngineWebGpuTexturedBrushPlan(
+      canonicalPlan({
+        samples: [
+          sourceSample(1, 0, 0, { pressure }),
+          sourceSample(2, 10, 10, { pressure }),
+        ],
+      }),
+      dynamicsPlan(),
+      resolver(),
+    );
+    const [subnormal, smallest, zero] = await Promise.all([build(1e-40), build(2 ** -149), build(0)]);
+    const normal = await build(2 ** -126);
+    for (const result of [subnormal, smallest, zero, normal]) expect(result.status).toBe("ready");
+    if (
+      subnormal.status !== "ready" || smallest.status !== "ready"
+      || zero.status !== "ready" || normal.status !== "ready"
+    ) return;
+    expect(subnormal.plan.dabs.length).toBeGreaterThan(0);
+    // WebGPU 는 비정규 f32 를 0 으로 다룰 수 있다(SwiftShader 실측). 계획이 미리 0 으로 접어 장치와 관계없이 같다.
+    for (const plan of [subnormal.plan, smallest.plan]) {
+      expect(plan.dabs.map((dab) => dab.pressure)).toEqual(zero.plan.dabs.map((dab) => dab.pressure));
+      expect(plan.dabs.every((dab) => Object.is(dab.pressure, 0))).toBe(true);
+    }
+    // 가장 작은 정규수는 그대로 둔다.
+    expect(normal.plan.dabs.every((dab) => dab.pressure >= 2 ** -126)).toBe(true);
+  });
+
   it.each([
     {
       name: "identity",
