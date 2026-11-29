@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Tilkynning um myndir frá skapandi gervigreind",
-  "studio.aiNotice.description": "Þessi aðgerð býr til myndir með skapandi gervigreind (OpenAI). Gervigreindarmerki birtist á tilbúnum niðurstöðum.",
+  "studio.aiNotice.description": "Þessi aðgerð býr til myndir með skapandi gervigreind. Ef þú ert með eigin API-lykil fyrir myndir er þjónustuaðili þess lykils notaður; annars er ókeypis myndgervigreind ToonStudio (Cloudflare Workers AI) notuð og lýsingin sem þú slærð inn er send til viðkomandi þjónustuaðila. Gervigreindarmerki birtist á tilbúnum niðurstöðum.",
   "studio.aiNotice.ruleCopyright": "Ekki búa til höfundarréttarvarin verk eða persónur annarra né andlit raunverulegs fólks.",
   "studio.aiNotice.ruleAccuracy": "Niðurstöður gervigreindar geta verið ónákvæmar eða aðrar en ætlað var.",
   "studio.aiNotice.ruleResponsibility": "Þú berð ábyrgð á notkun myndanna sem þú býrð til.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "Að búa til gervigreindareignir",
   "studio.assetMenu.aiCreatorIdle": "AI eignasköpun",
   "studio.assetMenu.aiCreatorSubtext": "Búðu til þitt eigið efni með lýsingum",
-  "studio.assetMenu.aiDisclosureLine1": "Búðu til myndir með generative AI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Búðu til myndir með skapandi gervigreind (ókeypis myndgervigreind Cloudflare ef þú ert ekki með eigin myndlykil).",
   "studio.assetMenu.aiDisclosureLine2": "Merki birtist,",
   "studio.assetMenu.aiDisclosureLine3": "Ég bý ekki til verk annarra eða alvöru fólk.",
   "studio.assetMenu.promptPlaceholder": "Dæmi: bakgrunnur í rigningarsundi, töfraleikmunir, karakter með undrandi svip",

@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Guía de imágenes de IA generativa",
-  "studio.aiNotice.description": "Esta función crea imágenes utilizando IA generativa (OpenAI). Las insignias de IA se muestran en los resultados creados.",
+  "studio.aiNotice.description": "Esta función crea imágenes utilizando IA generativa. Si tienes tu propia clave API de imágenes, se usa el proveedor de esa clave; si no, se usa la IA de imágenes gratuita de ToonStudio (Cloudflare Workers AI), y la descripción que introduzcas se envía a ese proveedor. Las insignias de IA se muestran en los resultados creados.",
   "studio.aiNotice.ruleCopyright": "No generes obras ni personajes de otras personas, ni rostros de personas reales.",
   "studio.aiNotice.ruleAccuracy": "Los resultados de la IA pueden ser inexactos o diferentes de lo previsto.",
   "studio.aiNotice.ruleResponsibility": "Usted es responsable del uso de las imágenes que crea.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "Creando activos de IA",
   "studio.assetMenu.aiCreatorIdle": "Creación de activos de IA",
   "studio.assetMenu.aiCreatorSubtext": "Crea tu propio material con descripciones.",
-  "studio.assetMenu.aiDisclosureLine1": "Crea imágenes con IA generativa (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Crea imágenes con IA generativa (la IA de imágenes gratuita de Cloudflare si no tienes clave de imágenes propia).",
   "studio.assetMenu.aiDisclosureLine2": "Se muestra una insignia,",
   "studio.assetMenu.aiDisclosureLine3": "No creo obras de otras personas ni personas reales.",
   "studio.assetMenu.promptPlaceholder": "Ejemplos: fondo de callejón lluvioso, accesorios mágicos, personaje con expresión de sorpresa.",

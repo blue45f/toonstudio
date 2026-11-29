@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI aktivlərinin yaradılması",
   "studio.assetMenu.aiCreatorIdle": "AI aktivinin yaradılması",
   "studio.assetMenu.aiCreatorSubtext": "Təsvirlərlə öz materialınızı yaradın",
-  "studio.assetMenu.aiDisclosureLine1": "Generativ AI (OpenAI) ilə şəkillər yaradın.",
+  "studio.assetMenu.aiDisclosureLine1": "Generativ AI ilə şəkillər yaradın (öz şəkil açarınız yoxdursa, Cloudflare-in pulsuz şəkil AI xidməti).",
   "studio.assetMenu.aiDisclosureLine2": "Nişan göstərilir,",
   "studio.assetMenu.aiDisclosureLine3": "Mən başqalarının əsərlərini və ya real insanları yaratmıram.",
   "studio.assetMenu.promptPlaceholder": "Nümunələr: yağışlı xiyaban fonu, sehrli rekvizitlər, təəccüblü ifadə ilə xarakter",

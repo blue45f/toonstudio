@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "יצירת נכסי AI",
   "studio.assetMenu.aiCreatorIdle": "יצירת נכסי AI",
   "studio.assetMenu.aiCreatorSubtext": "צור חומר משלך עם תיאורים",
-  "studio.assetMenu.aiDisclosureLine1": "צור תמונות עם AI גנרטיבי (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "צור תמונות עם AI גנרטיבי (ה-AI החינמי לתמונות של Cloudflare, אם אין לך מפתח תמונות משלך).",
   "studio.assetMenu.aiDisclosureLine2": "מוצג תג,",
   "studio.assetMenu.aiDisclosureLine3": "אני לא יוצר יצירות של אחרים או אנשים אמיתיים.",
   "studio.assetMenu.promptPlaceholder": "דוגמאות: רקע סמטה גשומה, אביזרי קסם, אופי עם הבעה מופתעת",

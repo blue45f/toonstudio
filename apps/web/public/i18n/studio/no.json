@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Generativ AI-bildeguide",
-  "studio.aiNotice.description": "Denne funksjonen lager bilder ved hjelp av generativ AI (OpenAI). AI-merker vises på de opprettede resultatene.",
+  "studio.aiNotice.description": "Denne funksjonen lager bilder ved hjelp av generativ AI. Hvis du har din egen bilde-API-nøkkel, brukes leverandøren av den nøkkelen; ellers brukes ToonStudios gratis bilde-AI (Cloudflare Workers AI), og beskrivelsen du skriver inn, sendes til den aktuelle leverandøren. AI-merker vises på de opprettede resultatene.",
   "studio.aiNotice.ruleCopyright": "Ikke lag andres verk eller karakterer, eller ansiktene til virkelige personer.",
   "studio.aiNotice.ruleAccuracy": "AI-resultater kan være unøyaktige eller forskjellige fra det som var tiltenkt.",
   "studio.aiNotice.ruleResponsibility": "Du er selv ansvarlig for hvordan du bruker bildene du lager.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "Opprette AI-ressurser",
   "studio.assetMenu.aiCreatorIdle": "Opprettelse av AI-aktiva",
   "studio.assetMenu.aiCreatorSubtext": "Create your own material with descriptions",
-  "studio.assetMenu.aiDisclosureLine1": "Lag bilder med generativ AI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Lag bilder med generativ AI (Cloudflares gratis bilde-AI hvis du ikke har din egen bildenøkkel).",
   "studio.assetMenu.aiDisclosureLine2": "Et merke vises,",
   "studio.assetMenu.aiDisclosureLine3": "Jeg lager ikke andres verk eller ekte mennesker.",
   "studio.assetMenu.promptPlaceholder": "Eksempler: bakgrunn med regnfull bakgate, magiske rekvisitter, karakter med overrasket uttrykk",

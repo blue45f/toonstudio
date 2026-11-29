@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI सम्पत्तिहरू सिर्जना गर्दै",
   "studio.assetMenu.aiCreatorIdle": "एआई सम्पत्ति निर्माण",
   "studio.assetMenu.aiCreatorSubtext": "विवरणको साथ तपाईंको आफ्नै सामग्री सिर्जना गर्नुहोस्",
-  "studio.assetMenu.aiDisclosureLine1": "जेनेरेटिभ AI (OpenAI) को साथ छविहरू सिर्जना गर्नुहोस्।",
+  "studio.assetMenu.aiDisclosureLine1": "जेनेरेटिभ AI बाट छविहरू सिर्जना गर्नुहोस् (आफ्नै छवि कुञ्जी नभए Cloudflare को निःशुल्क छवि AI)।",
   "studio.assetMenu.aiDisclosureLine2": "एक ब्याज प्रदर्शित छ,",
   "studio.assetMenu.aiDisclosureLine3": "म अरूको काम वा वास्तविक व्यक्तिहरू सिर्जना गर्दिन।",
   "studio.assetMenu.promptPlaceholder": "उदाहरणहरू: बरसात गल्ली पृष्ठभूमि, जादुई प्रोप्स, अचम्मित अभिव्यक्ति संग चरित्र",

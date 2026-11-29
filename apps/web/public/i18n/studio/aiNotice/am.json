@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "አመንጪ AI ምስል መመሪያ",
-  "studio.aiNotice.description": "ይህ ተግባር አመንጭ AI (OpenAI) በመጠቀም ምስሎችን ይፈጥራል. የ AI ባጆች በተፈጠሩት ውጤቶች ላይ ይታያሉ.",
+  "studio.aiNotice.description": "ይህ ተግባር አመንጪ AI በመጠቀም ምስሎችን ይፈጥራል። የራስዎ የምስል API ቁልፍ ካለዎት የዚያ ቁልፍ አቅራቢ ጥቅም ላይ ይውላል፤ ከሌለዎት የToonStudio ነጻ የምስል AI (Cloudflare Workers AI) ጥቅም ላይ ይውላል፤ ያስገቡት መግለጫም ለዚያው አቅራቢ ይላካል። የ AI ባጆች በተፈጠሩት ውጤቶች ላይ ይታያሉ።",
   "studio.aiNotice.ruleCopyright": "የሌሎችን ስራዎች፣ ገጸ-ባህሪያት ወይም የእውነተኛ ሰዎችን ፊት አይፍጠሩ።",
   "studio.aiNotice.ruleAccuracy": "የ AI ውጤቶች ትክክል ላይሆኑ ወይም ከታሰበው የተለየ ሊሆኑ ይችላሉ።",
   "studio.aiNotice.ruleResponsibility": "እርስዎ የሚፈጥሯቸውን ምስሎች የመጠቀም ኃላፊነት አለብዎት።",

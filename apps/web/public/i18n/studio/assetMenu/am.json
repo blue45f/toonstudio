@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "የ AI ንብረቶችን መፍጠር",
   "studio.assetMenu.aiCreatorIdle": "AI ንብረት መፍጠር",
   "studio.assetMenu.aiCreatorSubtext": "መግለጫዎችን በመጠቀም የራስዎን ቁሳቁስ ይፍጠሩ",
-  "studio.assetMenu.aiDisclosureLine1": "ምስሎችን በጄኔሬቲቭ AI (OpenAI) ይፍጠሩ።",
+  "studio.assetMenu.aiDisclosureLine1": "ምስሎችን በጄኔሬቲቭ AI (የራስዎ የምስል ቁልፍ ከሌለዎት የCloudflare ነጻ የምስል AI) ይፍጠሩ።",
   "studio.assetMenu.aiDisclosureLine2": "ባጅ ታይቷል፣",
   "studio.assetMenu.aiDisclosureLine3": "የሌሎች ሰዎችን ስራ ወይም እውነተኛ ሰዎችን አልፈጥርም።",
   "studio.assetMenu.promptPlaceholder": "ምሳሌዎች፡ ዝናባማ የሌይ ዳራ፣ አስማታዊ ደጋፊዎች፣ የሚገርም አገላለጽ ያለው ገፀ ባህሪ",

@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "راهنمای تصویر هوش مصنوعی مولد",
-  "studio.aiNotice.description": "این قابلیت تصاویر را با استفاده از هوش مصنوعی مولد (OpenAI) تولید می‌کند. روی نتایج تولیدشده نشان هوش مصنوعی نمایش داده می‌شود.",
+  "studio.aiNotice.description": "این قابلیت تصاویر را با استفاده از هوش مصنوعی مولد تولید می‌کند. اگر کلید API تصویر خودتان را داشته باشید، از ارائه‌دهنده همان کلید استفاده می‌شود؛ در غیر این صورت از هوش مصنوعی رایگان تصویر ToonStudio (Cloudflare Workers AI) استفاده می‌شود و توضیحی که وارد می‌کنید برای همان ارائه‌دهنده ارسال می‌شود. روی نتایج تولیدشده نشان هوش مصنوعی نمایش داده می‌شود.",
   "studio.aiNotice.ruleCopyright": "آثار و شخصیت‌های دیگران یا چهره افراد واقعی را تولید نکنید.",
   "studio.aiNotice.ruleAccuracy": "نتایج هوش مصنوعی ممکن است نادرست یا متفاوت از آنچه در نظر گرفته شده است باشد.",
   "studio.aiNotice.ruleResponsibility": "شما مسئول استفاده از تصاویری هستید که ایجاد می کنید.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "ایجاد دارایی های هوش مصنوعی",
   "studio.assetMenu.aiCreatorIdle": "ایجاد دارایی هوش مصنوعی",
   "studio.assetMenu.aiCreatorSubtext": "مطالب خود را با توضیحات ایجاد کنید",
-  "studio.assetMenu.aiDisclosureLine1": "ایجاد تصاویر با هوش مصنوعی (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "ایجاد تصاویر با هوش مصنوعی مولد (اگر کلید تصویر خودتان را ندارید، هوش مصنوعی رایگان تصویر Cloudflare).",
   "studio.assetMenu.aiDisclosureLine2": "یک نشان نمایش داده می شود،",
   "studio.assetMenu.aiDisclosureLine3": "من آثار دیگران یا افراد واقعی را خلق نمی کنم.",
   "studio.assetMenu.promptPlaceholder": "مثال‌ها: پس‌زمینه کوچه بارانی، وسایل جادویی، شخصیت با بیان شگفت‌زده",

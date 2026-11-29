@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Obvestilo o slikah, ustvarjenih z generativno AI",
-  "studio.aiNotice.description": "Ta funkcija ustvarja slike z generativnim AI (OpenAI). Značke AI so prikazane na ustvarjenih rezultatih.",
+  "studio.aiNotice.description": "Ta funkcija ustvarja slike z generativnim AI. Če imate lasten ključ API za slike, se uporabi ponudnik tega ključa; sicer se uporabi brezplačni slikovni AI storitve ToonStudio (Cloudflare Workers AI), vneseni opis pa se pošlje temu ponudniku. Značke AI so prikazane na ustvarjenih rezultatih.",
   "studio.aiNotice.ruleCopyright": "Ne ustvarjajte del in likov drugih avtorjev ali obrazov resničnih oseb.",
   "studio.aiNotice.ruleAccuracy": "Rezultati AI so lahko netočni ali drugačni od predvidenih.",
   "studio.aiNotice.ruleResponsibility": "Odgovorni ste za uporabo slik, ki jih ustvarite.",

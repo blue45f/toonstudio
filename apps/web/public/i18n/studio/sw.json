@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Mwongozo wa Picha wa AI wa Kuzalisha",
-  "studio.aiNotice.description": "Kipengele hiki huunda picha kwa kutumia AI ya kuzalisha (OpenAI). Beji ya AI huonyeshwa kwenye matokeo yaliyoundwa.",
+  "studio.aiNotice.description": "Kipengele hiki huunda picha kwa kutumia AI ya kuzalisha. Ikiwa una ufunguo wako mwenyewe wa API ya picha, mtoa huduma wa ufunguo huo hutumika; vinginevyo, AI ya bure ya picha ya ToonStudio (Cloudflare Workers AI) hutumika, na maelezo unayoweka hutumwa kwa mtoa huduma huyo. Beji ya AI huonyeshwa kwenye matokeo yaliyoundwa.",
   "studio.aiNotice.ruleCopyright": "Usiunde kazi zenye hakimiliki za watu wengine, wahusika, au nyuso za watu halisi.",
   "studio.aiNotice.ruleAccuracy": "Matokeo ya AI yanaweza kuwa si sahihi au tofauti na yale yaliyokusudiwa.",
   "studio.aiNotice.ruleResponsibility": "Unawajibika kwa jinsi unavyotumia picha unazounda.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "Kuunda mali ya AI",
   "studio.assetMenu.aiCreatorIdle": "Uundaji wa mali ya AI",
   "studio.assetMenu.aiCreatorSubtext": "Unda nyenzo zako mwenyewe na maelezo",
-  "studio.assetMenu.aiDisclosureLine1": "Unda picha kwa kutumia AI generative (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Unda picha kwa kutumia AI ya kuzalisha (AI ya bure ya picha ya Cloudflare ikiwa huna ufunguo wako wa picha).",
   "studio.assetMenu.aiDisclosureLine2": "Beji imeonyeshwa,",
   "studio.assetMenu.aiDisclosureLine3": "Siundi kazi za watu wengine au watu halisi.",
   "studio.assetMenu.promptPlaceholder": "Mifano: mandharinyuma ya uchochoro wa mvua, vifaa vya uchawi, mhusika mwenye mshangao",

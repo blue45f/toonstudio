@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Teave generatiivse AI piltide kohta",
-  "studio.aiNotice.description": "See funktsioon loob pilte generatiivse AI (OpenAI) abil. Loodud tulemustel kuvatakse AI märgid.",
+  "studio.aiNotice.description": "See funktsioon loob pilte generatiivse AI abil. Kui teil on oma pildi API-võti, kasutatakse selle võtme pakkujat; vastasel juhul kasutatakse ToonStudio tasuta pildi-AI-d (Cloudflare Workers AI) ja teie sisestatud kirjeldus saadetakse vastavale pakkujale. Loodud tulemustel kuvatakse AI märgid.",
   "studio.aiNotice.ruleCopyright": "Ärge looge teiste autoriõigusega kaitstud teoseid, tegelasi ega päriselt eksisteerivate inimeste nägusid.",
   "studio.aiNotice.ruleAccuracy": "AI tulemused võivad olla ebatäpsed või erineda kavandatust.",
   "studio.aiNotice.ruleResponsibility": "Teie vastutate loodud piltide kasutamise eest.",

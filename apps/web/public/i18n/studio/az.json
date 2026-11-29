@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Generativ AI Şəkil Bələdçisi",
-  "studio.aiNotice.description": "Bu funksiya generativ AI (OpenAI) istifadə edərək şəkillər yaradır. Yaradılmış nəticələrdə AI nişanları göstərilir.",
+  "studio.aiNotice.description": "Bu funksiya generativ AI istifadə edərək şəkillər yaradır. Öz şəkil API açarınız varsa, həmin açarın provayderi istifadə olunur; yoxdursa, ToonStudio-nun pulsuz şəkil AI xidməti (Cloudflare Workers AI) istifadə olunur və daxil etdiyiniz təsvir həmin provayderə göndərilir. Yaradılmış nəticələrdə AI nişanları göstərilir.",
   "studio.aiNotice.ruleCopyright": "Başqalarının müəllif hüquqları ilə qorunan əsərlərini, personajlarını və ya real insanların üzlərini yaratmayın.",
   "studio.aiNotice.ruleAccuracy": "AI nəticələri qeyri-dəqiq və ya nəzərdə tutulandan fərqli ola bilər.",
   "studio.aiNotice.ruleResponsibility": "Yaratdığınız şəkillərdən istifadəyə görə məsuliyyət daşıyırsınız.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI aktivlərinin yaradılması",
   "studio.assetMenu.aiCreatorIdle": "AI aktivinin yaradılması",
   "studio.assetMenu.aiCreatorSubtext": "Təsvirlərlə öz materialınızı yaradın",
-  "studio.assetMenu.aiDisclosureLine1": "Generativ AI (OpenAI) ilə şəkillər yaradın.",
+  "studio.assetMenu.aiDisclosureLine1": "Generativ AI ilə şəkillər yaradın (öz şəkil açarınız yoxdursa, Cloudflare-in pulsuz şəkil AI xidməti).",
   "studio.assetMenu.aiDisclosureLine2": "Nişan göstərilir,",
   "studio.assetMenu.aiDisclosureLine3": "Mən başqalarının əsərlərini və ya real insanları yaratmıram.",
   "studio.assetMenu.promptPlaceholder": "Nümunələr: yağışlı xiyaban fonu, sehrli rekvizitlər, təəccüblü ifadə ilə xarakter",

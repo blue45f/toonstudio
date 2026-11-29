@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "AI sortzaileko irudiei buruzko oharra",
-  "studio.aiNotice.description": "Funtzio honek irudiak sortzen ditu AI sortzailea erabiliz (OpenAI). Sortutako emaitzetan AI bereizgarriak bistaratzen dira.",
+  "studio.aiNotice.description": "Funtzio honek irudiak sortzen ditu AI sortzailea erabiliz. Irudietarako zure API gakoa baduzu, gako horren hornitzailea erabiltzen da; bestela, ToonStudio-ren irudietarako AI doakoa (Cloudflare Workers AI) erabiltzen da, eta idazten duzun deskribapena hornitzaile horri bidaltzen zaio. Sortutako emaitzetan AI bereizgarriak bistaratzen dira.",
   "studio.aiNotice.ruleCopyright": "Ez sortu besteen egile-eskubidedun lanik, pertsonaiarik edo benetako pertsonen aurpegirik.",
   "studio.aiNotice.ruleAccuracy": "AIren emaitzak okerrak edo aurreikusitakoaren desberdinak izan daitezke.",
   "studio.aiNotice.ruleResponsibility": "Sortzen dituzun irudien erabileraren erantzulea zu zara.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI aktiboak sortzea",
   "studio.assetMenu.aiCreatorIdle": "AI aktiboak sortzea",
   "studio.assetMenu.aiCreatorSubtext": "Sortu zure materiala deskribapenekin",
-  "studio.assetMenu.aiDisclosureLine1": "Sortu irudiak AI sortzailearekin (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Sortu irudiak AI sortzailearekin (irudietarako zure gakorik ez baduzu, Cloudflare-ren AI doakoa).",
   "studio.assetMenu.aiDisclosureLine2": "txapa bat bistaratzen da,",
   "studio.assetMenu.aiDisclosureLine3": "Ez ditut besteen lanak edo benetako pertsonak sortzen.",
   "studio.assetMenu.promptPlaceholder": "Adibideak: kale euritsuaren hondoa, atrezzo magikoa, harridurazko espresioa duen pertsonaia",

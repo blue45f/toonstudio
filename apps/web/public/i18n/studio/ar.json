@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "دليل صور الذكاء الاصطناعي التوليدي",
-  "studio.aiNotice.description": "تقوم هذه الوظيفة بإنشاء صور باستخدام الذكاء الاصطناعي التوليدي (OpenAI). يتم عرض شارات الذكاء الاصطناعي على النتائج التي تم إنشاؤها.",
+  "studio.aiNotice.description": "تقوم هذه الوظيفة بإنشاء صور باستخدام الذكاء الاصطناعي التوليدي. إذا كان لديك مفتاح API خاص بك للصور، فسيُستخدم مزود ذلك المفتاح؛ وإلا فسيُستخدم الذكاء الاصطناعي المجاني للصور من ToonStudio (Cloudflare Workers AI)، ويُرسل الوصف الذي تُدخله إلى المزود المعني. يتم عرض شارات الذكاء الاصطناعي على النتائج التي تم إنشاؤها.",
   "studio.aiNotice.ruleCopyright": "لا تُنشئ أعمال الآخرين أو شخصياتهم المحمية، ولا وجوه أشخاص حقيقيين.",
   "studio.aiNotice.ruleAccuracy": "قد تكون نتائج الذكاء الاصطناعي غير دقيقة أو مختلفة عما كان مقصودًا.",
   "studio.aiNotice.ruleResponsibility": "أنت مسؤول عن استخدام الصور التي تقوم بإنشائها.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "إنشاء أصول الذكاء الاصطناعي",
   "studio.assetMenu.aiCreatorIdle": "إنشاء أصول الذكاء الاصطناعي",
   "studio.assetMenu.aiCreatorSubtext": "قم بإنشاء المواد الخاصة بك مع الأوصاف",
-  "studio.assetMenu.aiDisclosureLine1": "قم بإنشاء صور باستخدام الذكاء الاصطناعي التوليدي (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "أنشئ صورًا بالذكاء الاصطناعي التوليدي (ذكاء اصطناعي مجاني للصور من Cloudflare إن لم يكن لديك مفتاح صور خاص بك).",
   "studio.assetMenu.aiDisclosureLine2": "يتم عرض شارة،",
   "studio.assetMenu.aiDisclosureLine3": "أنا لا أقوم بإنشاء أعمال الآخرين أو أشخاص حقيقيين.",
   "studio.assetMenu.promptPlaceholder": "أمثلة: خلفية زقاق ممطر، دعائم سحرية، شخصية ذات تعبير متفاجئ",

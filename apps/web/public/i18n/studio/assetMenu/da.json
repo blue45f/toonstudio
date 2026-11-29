@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Oprettelse af AI-aktiver",
   "studio.assetMenu.aiCreatorIdle": "Oprettelse af AI-aktiver",
   "studio.assetMenu.aiCreatorSubtext": "Lav dit eget materiale med beskrivelser",
-  "studio.assetMenu.aiDisclosureLine1": "Opret billeder med generativ AI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Opret billeder med generativ AI (Cloudflares gratis billed-AI, hvis du ikke har din egen billednøgle).",
   "studio.assetMenu.aiDisclosureLine2": "Et badge vises,",
   "studio.assetMenu.aiDisclosureLine3": "I do not create other people’s works or real people.",
   "studio.assetMenu.promptPlaceholder": "Examples: rainy alley background, magic props, character with surprised expression",

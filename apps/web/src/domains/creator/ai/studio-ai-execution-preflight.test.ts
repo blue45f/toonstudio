@@ -147,6 +147,20 @@ describe("planStudioAiExecutionPreflight", () => {
     expect(plan.costCategory).toBe("공용 무료 쿼터");
   });
 
+  it("does not block the free background route on the text or personal connection label", () => {
+    const plan = planStudioAiExecutionPreflight({
+      activeTool: "background",
+      imageConfigured: false,
+      freeImageConfigured: true,
+      textConfigured: false,
+      connectionLabel: "무료 AI 준비 중 · 개인 키 연결 가능",
+      connectionOk: false,
+    });
+
+    expect(plan.available).toBe(true);
+    expect(plan.unavailableReason).toBeNull();
+  });
+
   it("keeps a personal image key on the provider-billable route even when free images are ready", () => {
     const plan = planStudioAiExecutionPreflight({
       activeTool: "background",

@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Generativ AI tasvirlari haqida eslatma",
-  "studio.aiNotice.description": "Bu funksiya generativ AI (OpenAI) yordamida tasvirlarni yaratadi. Yaratilgan natijalarda AI nishonlari ko'rsatiladi.",
+  "studio.aiNotice.description": "Bu funksiya generativ AI yordamida tasvirlarni yaratadi. Agar sizda tasvirlar uchun o'z API kalitingiz bo'lsa, o'sha kalitning provayderi ishlatiladi; aks holda ToonStudio-ning bepul tasvir AI xizmati (Cloudflare Workers AI) ishlatiladi va siz kiritgan tavsif o'sha provayderga yuboriladi. Yaratilgan natijalarda AI nishonlari ko'rsatiladi.",
   "studio.aiNotice.ruleCopyright": "Boshqalarning mualliflik asarlari, personajlari va haqiqiy odamlarning yuzlarini yaratmang.",
   "studio.aiNotice.ruleAccuracy": "AI natijalari noto'g'ri yoki mo'ljallanganidan farq qilishi mumkin.",
   "studio.aiNotice.ruleResponsibility": "Siz yaratgan rasmlardan foydalanish uchun javobgarsiz.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI aktivlarini yaratish",
   "studio.assetMenu.aiCreatorIdle": "AI aktivlarini yaratish",
   "studio.assetMenu.aiCreatorSubtext": "Ta'riflar bilan o'zingizning materialingizni yarating",
-  "studio.assetMenu.aiDisclosureLine1": "Generativ AI (OpenAI) yordamida tasvirlar yarating.",
+  "studio.assetMenu.aiDisclosureLine1": "Generativ AI yordamida tasvirlar yarating (o'z tasvir kalitingiz bo'lmasa, Cloudflare-ning bepul tasvir AI xizmati).",
   "studio.assetMenu.aiDisclosureLine2": "Belgi ko'rsatiladi,",
   "studio.assetMenu.aiDisclosureLine3": "Men boshqa odamlarning asarlarini yoki haqiqiy odamlarni yaratmayman.",
   "studio.assetMenu.promptPlaceholder": "Misollar: yomg'irli xiyobon foni, sehrli rekvizitlar, hayratlanarli ifodali xarakter",

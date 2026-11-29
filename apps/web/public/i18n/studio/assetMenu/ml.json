@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI അസറ്റുകൾ സൃഷ്ടിക്കുന്നു",
   "studio.assetMenu.aiCreatorIdle": "AI അസറ്റ് സൃഷ്ടിക്കൽ",
   "studio.assetMenu.aiCreatorSubtext": "വിവരണങ്ങൾ ഉപയോഗിച്ച് നിങ്ങളുടെ സ്വന്തം മെറ്റീരിയൽ സൃഷ്ടിക്കുക",
-  "studio.assetMenu.aiDisclosureLine1": "ജനറേറ്റീവ് AI (OpenAI) ഉപയോഗിച്ച് ചിത്രങ്ങൾ സൃഷ്‌ടിക്കുക.",
+  "studio.assetMenu.aiDisclosureLine1": "ജനറേറ്റീവ് AI ഉപയോഗിച്ച് ചിത്രങ്ങൾ സൃഷ്‌ടിക്കുക (സ്വന്തം ഇമേജ് കീ ഇല്ലെങ്കിൽ Cloudflare-ന്റെ സൗജന്യ ഇമേജ് AI).",
   "studio.assetMenu.aiDisclosureLine2": "ഒരു ബാഡ്ജ് പ്രദർശിപ്പിച്ചിരിക്കുന്നു,",
   "studio.assetMenu.aiDisclosureLine3": "ഞാൻ മറ്റുള്ളവരുടെ സൃഷ്ടികളെയോ യഥാർത്ഥ ആളുകളെയോ സൃഷ്ടിക്കുന്നില്ല.",
   "studio.assetMenu.promptPlaceholder": "ഉദാഹരണങ്ങൾ: മഴയുള്ള ഇടവഴി പശ്ചാത്തലം, മാജിക് പ്രോപ്‌സ്, ആശ്ചര്യപ്പെടുത്തുന്ന ഭാവമുള്ള കഥാപാത്രം",

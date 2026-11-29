@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "Ukudala izimpahla ze-AI",
   "studio.assetMenu.aiCreatorIdle": "Ukwakhiwa kwempahla ye-AI",
   "studio.assetMenu.aiCreatorSubtext": "Dala okwakho okubalulekile ngezincazelo",
-  "studio.assetMenu.aiDisclosureLine1": "Dala izithombe nge-generative AI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Dala izithombe nge-AI ekhiqizayo (i-AI yezithombe yamahhala ye-Cloudflare uma ungenaye ukhiye wakho wezithombe).",
   "studio.assetMenu.aiDisclosureLine2": "Ibheji liyavezwa,",
   "studio.assetMenu.aiDisclosureLine3": "Angiyidali imisebenzi yabanye abantu noma abantu bangempela.",
   "studio.assetMenu.promptPlaceholder": "Izibonelo: ingemuva le-alley, ama-props omlingo, umlingiswa onenkulumo emangazayo",

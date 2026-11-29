@@ -15178,11 +15178,11 @@ const puppetWarpArmed =
     void executeGenerateScenario();
   }
   function onGenerateScenarioImages(...args: Parameters<typeof executeGenerateScenarioImages>) {
-    if (!isStudioAiConfigured(aiSettings)) return;
+    if (!isStudioAiConfigured(aiSettings) && serverAiStatus?.images?.configured !== true) return;
     runWithAiNotice(() => void executeGenerateScenarioImages(...args));
   }
   function onRegenerateScenarioImage(index: number) {
-    if (!isStudioAiConfigured(aiSettings)) return;
+    if (!isStudioAiConfigured(aiSettings) && serverAiStatus?.images?.configured !== true) return;
     runWithAiNotice(() => void executeRegenerateScenarioImage(index));
   }
   // 진행 중인 네트워크 요청을 즉시 중단하고, 이미 생성된 장면까지는 preview에 그대로 남긴다.

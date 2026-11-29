@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI хөрөнгийг бий болгох",
   "studio.assetMenu.aiCreatorIdle": "AI хөрөнгө бий болгох",
   "studio.assetMenu.aiCreatorSubtext": "Тайлбартай материалаа өөрөө бүтээ",
-  "studio.assetMenu.aiDisclosureLine1": "Хиймэл хиймэл оюун ухаан (OpenAI) ашиглан зураг үүсгэх.",
+  "studio.assetMenu.aiDisclosureLine1": "Үүсгэгч AI ашиглан зураг үүсгэх (өөрийн зургийн түлхүүр байхгүй бол Cloudflare-ийн үнэгүй зургийн AI).",
   "studio.assetMenu.aiDisclosureLine2": "Тэмдгийг харуулж байна,",
   "studio.assetMenu.aiDisclosureLine3": "Би бусдын бүтээл, бодит хүмүүсийг бүтээдэггүй.",
   "studio.assetMenu.promptPlaceholder": "Жишээ нь: бороотой гудамжны дэвсгэр, шидэт тулгуур, гайхсан илэрхийлэлтэй дүр",

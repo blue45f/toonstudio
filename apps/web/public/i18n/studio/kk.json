@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Генеративті AI кескін нұсқаулығы",
-  "studio.aiNotice.description": "Бұл функция генеративті AI (OpenAI) көмегімен кескіндерді жасайды. Жасалған нәтижелерде AI белгілері көрсетіледі.",
+  "studio.aiNotice.description": "Бұл функция генеративті AI көмегімен кескіндерді жасайды. Кескінге арналған өз API кілтіңіз болса, сол кілттің провайдері пайдаланылады; болмаса, ToonStudio-ның тегін кескін AI қызметі (Cloudflare Workers AI) пайдаланылады, ал сіз енгізген сипаттама сол провайдерге жіберіледі. Жасалған нәтижелерде AI белгілері көрсетіледі.",
   "studio.aiNotice.ruleCopyright": "Басқалардың шығармаларын, кейіпкерлерін немесе нақты адамдардың бет-бейнесін жасамаңыз.",
   "studio.aiNotice.ruleAccuracy": "AI нәтижелері дәл емес немесе жоспарланғаннан басқаша болуы мүмкін.",
   "studio.aiNotice.ruleResponsibility": "Сіз жасаған кескіндерді пайдалануға жауаптысыз.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI активтерін жасау",
   "studio.assetMenu.aiCreatorIdle": "AI активтерін құру",
   "studio.assetMenu.aiCreatorSubtext": "Сипаттамалары бар өз материалыңызды жасаңыз",
-  "studio.assetMenu.aiDisclosureLine1": "Генеративті AI (OpenAI) көмегімен кескіндерді жасаңыз.",
+  "studio.assetMenu.aiDisclosureLine1": "Генеративті AI көмегімен кескіндерді жасаңыз (өз кескін кілтіңіз болмаса — Cloudflare-дің тегін кескін AI қызметі).",
   "studio.assetMenu.aiDisclosureLine2": "Бейдж көрсетіледі,",
   "studio.assetMenu.aiDisclosureLine3": "Мен басқа адамдардың туындыларын немесе шынайы адамдарды жасамаймын.",
   "studio.assetMenu.promptPlaceholder": "Мысалдар: жаңбырлы аллеяның фоны, сиқырлы реквизиттер, таңқаларлық өрнекті кейіпкер",

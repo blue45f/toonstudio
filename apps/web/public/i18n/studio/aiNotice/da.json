@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Meddelelse om generative AI-billeder",
-  "studio.aiNotice.description": "Denne funktion opretter billeder ved hjælp af generativ AI (OpenAI). AI-badges vises på de oprettede resultater.",
+  "studio.aiNotice.description": "Denne funktion opretter billeder ved hjælp af generativ AI. Hvis du har din egen billed-API-nøgle, bruges udbyderen af den nøgle; ellers bruges ToonStudios gratis billed-AI (Cloudflare Workers AI), og den beskrivelse, du indtaster, sendes til den pågældende udbyder. AI-badges vises på de oprettede resultater.",
   "studio.aiNotice.ruleCopyright": "Generér ikke andres ophavsretligt beskyttede værker, karakterer eller ansigter på virkelige personer.",
   "studio.aiNotice.ruleAccuracy": "AI-resultater kan være unøjagtige eller forskellige fra det tilsigtede.",
   "studio.aiNotice.ruleResponsibility": "Du er ansvarlig for, hvordan du bruger de billeder, du laver.",

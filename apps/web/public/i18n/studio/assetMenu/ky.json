@@ -12,7 +12,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI активдерин түзүү",
   "studio.assetMenu.aiCreatorIdle": "AI активдерин түзүү",
   "studio.assetMenu.aiCreatorSubtext": "Сүрөттөмөлөр менен өзүңүздүн материалыңызды түзүңүз",
-  "studio.assetMenu.aiDisclosureLine1": "Генеративдик AI (OpenAI) менен сүрөттөрдү түзүңүз.",
+  "studio.assetMenu.aiDisclosureLine1": "Генеративдик AI менен сүрөттөрдү түзүңүз (өз сүрөт ачкычыңыз жок болсо, Cloudflare'дин акысыз сүрөт AI кызматы).",
   "studio.assetMenu.aiDisclosureLine2": "Белги көрсөтүлөт,",
   "studio.assetMenu.aiDisclosureLine3": "Мен башкалардын чыгармаларын же чыныгы адамдарды жаратпайм.",
   "studio.assetMenu.promptPlaceholder": "Мисалдар: жаан-чачындуу аллеянын фону, сыйкырдуу реквизиттер, таң калыштуу мүнөздөгү каарман",

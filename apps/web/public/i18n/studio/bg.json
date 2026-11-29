@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Информация за изображения с генеративен AI",
-  "studio.aiNotice.description": "Тази функция създава изображения с помощта на генериращ AI (OpenAI). Значките за AI се показват върху създадените резултати.",
+  "studio.aiNotice.description": "Тази функция създава изображения с помощта на генеративен AI. Ако имате собствен API ключ за изображения, използва се доставчикът на този ключ; в противен случай се използва безплатният AI за изображения на ToonStudio (Cloudflare Workers AI), а въведеното от вас описание се изпраща до този доставчик. Значките за AI се показват върху създадените резултати.",
   "studio.aiNotice.ruleCopyright": "Не създавайте чужди произведения, герои или лица на реални хора.",
   "studio.aiNotice.ruleAccuracy": "Резултатите от AI може да са неточни или различни от предвиденото.",
   "studio.aiNotice.ruleResponsibility": "Вие носите отговорност за използването на изображенията, които създавате.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "Създаване на AI активи",
   "studio.assetMenu.aiCreatorIdle": "Създаване на AI актив",
   "studio.assetMenu.aiCreatorSubtext": "Създайте свой собствен материал с описания",
-  "studio.assetMenu.aiDisclosureLine1": "Създавайте изображения с генериращ AI (OpenAI).",
+  "studio.assetMenu.aiDisclosureLine1": "Създавайте изображения с генеративен AI (без собствен ключ за изображения – безплатният AI на Cloudflare).",
   "studio.assetMenu.aiDisclosureLine2": "Показва се значка,",
   "studio.assetMenu.aiDisclosureLine3": "Не създавам произведения на други хора или реални хора.",
   "studio.assetMenu.promptPlaceholder": "Примери: фон на дъждовна алея, магически реквизит, герой с изненадано изражение",

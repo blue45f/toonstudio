@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Ilmoitus generatiivisen tekoälyn kuvista",
-  "studio.aiNotice.description": "Tämä toiminto luo kuvia käyttämällä generatiivista tekoälyä (OpenAI). AI-merkit näkyvät luoduissa tuloksissa.",
+  "studio.aiNotice.description": "Tämä toiminto luo kuvia käyttämällä generatiivista tekoälyä. Jos sinulla on oma kuva-API-avain, käytetään sen avaimen palveluntarjoajaa; muuten käytetään ToonStudion ilmaista kuvatekoälyä (Cloudflare Workers AI), ja kirjoittamasi kuvaus lähetetään kyseiselle palveluntarjoajalle. AI-merkit näkyvät luoduissa tuloksissa.",
   "studio.aiNotice.ruleCopyright": "Älä luo muiden tekijänoikeudella suojattuja teoksia, hahmoja tai oikeiden ihmisten kasvoja.",
   "studio.aiNotice.ruleAccuracy": "AI-tulokset voivat olla epätarkkoja tai erilaisia kuin oli tarkoitettu.",
   "studio.aiNotice.ruleResponsibility": "Olet vastuussa luomiesi kuvien käytöstä.",

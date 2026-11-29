@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "Generativ AI-bildguide",
-  "studio.aiNotice.description": "Den här funktionen skapar bilder med generativ AI (OpenAI). AI-märken visas på de skapade resultaten.",
+  "studio.aiNotice.description": "Den här funktionen skapar bilder med generativ AI. Om du har en egen bild-API-nyckel används leverantören för den nyckeln; annars används ToonStudios kostnadsfria bild-AI (Cloudflare Workers AI), och beskrivningen du anger skickas till den aktuella leverantören. AI-märken visas på de skapade resultaten.",
   "studio.aiNotice.ruleCopyright": "Skapa inte andras verk eller karaktärer, eller ansikten på verkliga personer.",
   "studio.aiNotice.ruleAccuracy": "AI-resultat kan vara felaktiga eller annorlunda än vad som var tänkt.",
   "studio.aiNotice.ruleResponsibility": "Du ansvarar för hur du använder de bilder du skapar.",

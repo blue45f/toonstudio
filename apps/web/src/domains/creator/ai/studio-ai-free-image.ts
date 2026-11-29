@@ -36,7 +36,7 @@ function nextFreeImagePromptOperationId(): string {
  * 무료 이미지 모델(FLUX)은 영어 프롬프트를 가장 잘 따른다. 한국어 등 다른 문자로 쓴 설명은 자동 무료 텍스트 AI로
  * 영어 한 문단으로 바꾸고, 바꾸지 못하면(로그인 전·한도 소진·형식 오류) 원문을 그대로 보낸다.
  */
-async function freeImageEnglishPrompt(prompt: string, signal?: AbortSignal): Promise<string> {
+export async function freeImageEnglishPrompt(prompt: string, signal?: AbortSignal): Promise<string> {
   if (!NON_LATIN_SCRIPT.test(prompt)) return prompt;
   const translated = await completeStudioServerText({
     task: "translation",

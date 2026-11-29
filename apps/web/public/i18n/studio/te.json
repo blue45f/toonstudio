@@ -1,6 +1,6 @@
 {
   "studio.aiNotice.title": "జనరేటివ్ AI ఇమేజ్ గైడ్",
-  "studio.aiNotice.description": "ఈ ఫంక్షన్ జెనరేటివ్ AI (OpenAI) ఉపయోగించి చిత్రాలను సృష్టిస్తుంది. సృష్టించిన ఫలితాలపై AI బ్యాడ్జ్‌లు ప్రదర్శించబడతాయి.",
+  "studio.aiNotice.description": "ఈ ఫంక్షన్ జెనరేటివ్ AI ఉపయోగించి చిత్రాలను సృష్టిస్తుంది. మీకు స్వంత చిత్ర API కీ ఉంటే ఆ కీ యొక్క ప్రొవైడర్ ఉపయోగించబడుతుంది; లేకపోతే ToonStudio యొక్క ఉచిత చిత్ర AI (Cloudflare Workers AI) ఉపయోగించబడుతుంది, మరియు మీరు నమోదు చేసిన వివరణ ఆ ప్రొవైడర్‌కు పంపబడుతుంది. సృష్టించిన ఫలితాలపై AI బ్యాడ్జ్‌లు ప్రదర్శించబడతాయి.",
   "studio.aiNotice.ruleCopyright": "ఇతరుల కాపీరైట్ రచనలు, పాత్రలు లేదా నిజమైన వ్యక్తుల ముఖాలను సృష్టించకండి.",
   "studio.aiNotice.ruleAccuracy": "AI ఫలితాలు తప్పుగా ఉండవచ్చు లేదా ఉద్దేశించిన వాటికి భిన్నంగా ఉండవచ్చు.",
   "studio.aiNotice.ruleResponsibility": "మీరు సృష్టించిన చిత్రాల వినియోగానికి బాధ్యత మీదే.",
@@ -44,7 +44,7 @@
   "studio.assetMenu.aiCreatorRunning": "AI ఆస్తులను సృష్టిస్తోంది",
   "studio.assetMenu.aiCreatorIdle": "AI ఆస్తి సృష్టి",
   "studio.assetMenu.aiCreatorSubtext": "వివరణలతో మీ స్వంత మెటీరియల్‌ని సృష్టించండి",
-  "studio.assetMenu.aiDisclosureLine1": "ఉత్పాదక AI (OpenAI)తో చిత్రాలను సృష్టించండి.",
+  "studio.assetMenu.aiDisclosureLine1": "ఉత్పాదక AIతో చిత్రాలను సృష్టించండి (మీ స్వంత చిత్ర కీ లేకపోతే Cloudflare యొక్క ఉచిత చిత్ర AI).",
   "studio.assetMenu.aiDisclosureLine2": "ఒక బ్యాడ్జ్ ప్రదర్శించబడుతుంది,",
   "studio.assetMenu.aiDisclosureLine3": "నేను ఇతరుల రచనలను లేదా నిజమైన వ్యక్తులను సృష్టించను.",
   "studio.assetMenu.promptPlaceholder": "ఉదాహరణలు: వర్షపు అల్లే బ్యాక్‌గ్రౌండ్, మ్యాజిక్ ప్రాప్స్, ఆశ్చర్యపరిచే వ్యక్తీకరణతో కూడిన పాత్ర",
