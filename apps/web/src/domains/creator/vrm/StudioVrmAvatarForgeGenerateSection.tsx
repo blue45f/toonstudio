@@ -4,6 +4,7 @@ import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "rea
 import { frozenStatus5Text } from "../status-i18n/studio-frozen5-status-i18n";
 import { vrmGenerateStatusText } from "../status-i18n/studio-vrm-generate-status-i18n";
 import { avatarForgeAppearanceSignature, readAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
+import { StudioVrmExportError } from "./studio-vrm-export-error";
 import {
   createStudioVrmExportProfileStore,
   type StudioVrmExportProfileStore,
@@ -262,6 +263,25 @@ export function StudioVrmAvatarForgeGenerateSection({
     }
   };
 
+  // VRM 0.0 은 내려받을 때만 VRM 1.0 파일에서 바꾼다. 포저·라이브러리에는 계속 1.0 을 넘긴다.
+  const handleExportVrm0 = async () => {
+    if (!generated) return;
+    try {
+      const { convertStudioVrmToVrm0, studioVrm0FileName } = await import("./studio-vrm-export-vrm0");
+      downloadStudioVrmFile(convertStudioVrmToVrm0(generated.result.bytes), studioVrm0FileName(generated.fileName));
+      setUnavailableMessage(null);
+    } catch (error) {
+      setUnavailableMessage(
+        error instanceof StudioVrmExportError
+          ? error.message
+          : vrmGenerateStatusText(
+              "studio.vrmGenerateStatus.vrm0Unavailable",
+              "VRM 0.0 파일을 만들지 못했어요. VRM 1.0 파일을 쓰거나 VRM 을 다시 생성해 주세요.",
+            ),
+      );
+    }
+  };
+
   const handleThumbnailFile = async (file: File) => {
     setThumbnailError(null);
     // 새로 고른 이미지가 쓸 수 없으면 이전 이미지로 몰래 내보내지 않도록 먼저 비운다.
@@ -492,20 +512,40 @@ export function StudioVrmAvatarForgeGenerateSection({
           title={!generated ? "먼저 VRM 생성을 완료해 주세요." : undefined}
           onClick={() => {
             if (!generated) return;
-            const blob = new Blob([generated.result.bytes], { type: "model/gltf-binary" });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-            link.href = url;
-            link.download = generated.fileName;
-            link.click();
-            URL.revokeObjectURL(url);
+            downloadStudioVrmFile(generated.result.bytes, generated.fileName);
           }}
           className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:opacity-40"
         >
           <Download size={14} aria-hidden />
           VRM 내보내기
         </button>
+        <button
+          type="button"
+          data-studio-vrm-generate-export-vrm0=""
+          disabled={generateBusy || !generated}
+          title={
+            !generated
+              ? "먼저 VRM 생성을 완료해 주세요."
+              : "VRM 1.0 을 열지 못하는 앱에 넘길 VRM 0.0 호환 파일을 내려받습니다."
+          }
+          onClick={() => void handleExportVrm0()}
+          className="col-span-2 flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-card px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:opacity-40"
+        >
+          <Download size={14} aria-hidden />
+          VRM 0.0 내보내기(호환)
+        </button>
       </div>
     </div>
   );
+}
+
+/** 만든 VRM 바이트를 파일로 내려받게 한다. */
+function downloadStudioVrmFile(bytes: Uint8Array<ArrayBuffer>, fileName: string): void {
+  const blob = new Blob([bytes], { type: "model/gltf-binary" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(url);
 }
