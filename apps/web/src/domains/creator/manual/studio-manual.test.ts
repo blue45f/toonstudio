@@ -144,6 +144,7 @@ describe("Studio user manual content", () => {
     expect(searchManual("흔들림").map((article) => article.id)).toContain("character-3d");
     expect(text).toContain("흔들림 프리셋을 바꿔도 그대로 남습니다");
     expect(searchManual("충돌 반경").map((article) => article.id)).toContain("character-3d");
+    expect(searchManual("VRM 0.0").map((article) => article.id)).toContain("character-3d");
   });
 
   it("documents shortcut defaults without claiming to read a live user keymap", () => {

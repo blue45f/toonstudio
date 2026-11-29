@@ -35,14 +35,14 @@ export const VRM_HUMANOID_RIG: EngineeringAtlasEntry = {
       "The alternatives are translating bone names model by model or using an engine-specific rig. With a standard, the pose tool, IK, webcam tracking and shaper run the same code when the model changes, and an allowlist of 55 names stops an untrusted file from touching unrelated nodes. The cost is that a model must supply the required bones, and joint ranges and expression sets differ per model, so each needs its own validation.",
     ),
     t(
-      "VRM 0.x 파일은 읽을 때 회전 보정(rotateVRM0)을 거쳐 열 수 있지만, 새로 쓰는 파일은 1.0만 만듭니다. 1.0은 휴머노이드를 노드 번호로 가리켜 브라우저 안에서 파일만 보고 검증할 수 있고, 라이선스 URL도 로더가 받아들이는 값으로 맞춰야 하기 때문입니다.",
-      "VRM 0.x files open after a rotation fix (rotateVRM0), but newly written files are VRM 1.0 only. Version 1.0 refers to the humanoid by node index, so a file can be checked in the browser from its bytes alone, and its license URL must match a value the loader accepts.",
+      "VRM 0.x 파일은 읽을 때 회전 보정(rotateVRM0)을 거쳐 열 수 있습니다. 새로 쓰는 파일은 1.0 으로 만들고, 새 VRM 캐릭터는 1.0 을 열지 못하는 앱을 위해 0.0 호환 파일로도 내려받을 수 있습니다. 1.0 을 기준으로 두는 까닭은 휴머노이드를 노드 번호로 가리켜 브라우저 안에서 파일만 보고 검증할 수 있고, 라이선스 URL도 로더가 받아들이는 값으로 맞춰야 하기 때문입니다. 0.0 파일은 1.0 파일을 Y축으로 180° 돌려 옮겨 쓴 것이라, 1.0 에만 있는 표정 막기와 일부 이용 조건은 담기지 않습니다.",
+      "VRM 0.x files open after a rotation fix (rotateVRM0). New files are written as VRM 1.0, and a newly made VRM character can also be downloaded as a VRM 0.0 compatibility file for apps that cannot open 1.0. Version 1.0 stays the baseline because it refers to the humanoid by node index, so a file can be checked in the browser from its bytes alone, and its license URL must match a value the loader accepts. The 0.0 file is the 1.0 file turned 180° about Y and rewritten, so expression overrides and some usage conditions that only 1.0 has are left out.",
     ),
   ],
   keyPoints: [
     t("표준 뼈 이름 55개가 포즈·IK·웹캠의 공통 언어입니다", "55 standard bone names are the shared language of poses, IK and webcam"),
     t("포즈 소재는 정규화 뼈의 회전만 저장합니다(이동·임의 노드 금지)", "Pose materials store normalized bone rotations only, no translation or arbitrary nodes"),
-    t("읽기는 VRM 0.x·1.0, 새로 쓰는 파일은 1.0만 만듭니다", "Reads VRM 0.x and 1.0; writes VRM 1.0 only"),
+    t("읽기는 VRM 0.x·1.0, 새로 쓰는 파일은 1.0 이고 새 캐릭터는 0.0 호환 파일로도 받습니다", "Reads VRM 0.x and 1.0; writes VRM 1.0, and new characters also download as VRM 0.0"),
     t("필수 뼈 15개가 빠진 모델은 내보내지 않습니다", "A model missing any of the 15 required bones is not exported"),
   ],
   diagram: {
@@ -240,8 +240,8 @@ export function assertCompleteHumanoid(humanBones: Readonly<Record<string, numbe
       {
         question: t("VRM 0.x 파일도 되나요?", "Do VRM 0.x files work?"),
         answer: t(
-          "읽을 때는 회전 보정(rotateVRM0)을 거쳐 열 수 있고, 새로 만드는 파일은 1.0만 씁니다.",
-          "They open after a rotation fix (rotateVRM0), but new files are written as VRM 1.0 only.",
+          "읽을 때는 회전 보정(rotateVRM0)을 거쳐 열 수 있습니다. 새로 만드는 파일은 1.0 으로 쓰고, 새 VRM 캐릭터는 0.0 호환 파일로도 내려받을 수 있습니다.",
+          "They open after a rotation fix (rotateVRM0). New files are written as VRM 1.0, and a newly made VRM character can also be downloaded as a VRM 0.0 compatibility file.",
         ),
       },
       {

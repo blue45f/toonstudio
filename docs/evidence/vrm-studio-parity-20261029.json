@@ -329,6 +329,24 @@
         }
       },
       {
+        "operation": "analyze_javascript_application",
+        "target": "@pixiv/three-vrm-materials-v0compat 3.5.5 (MIT)",
+        "sourcePath": "lib/three-vrm-materials-v0compat.module.js",
+        "artifactSha256": "66ca226a06c7423bb01c4f95f01f214eecc150ccb51ca3c25cd45b3fc2dc35f2",
+        "moduleSha256": "5712c1112bcdf4c180e039023ac4752501d5c9735c637ceca9a8ed06175c8ea5",
+        "evidenceId": "ev_030e829c1a5db33fb43191e66a45467a8d0b46ef7ca656a74549dc301e1659fe",
+        "observed": "VRM 0.0 materialProperties(셰이더 VRM/MToon·VRM/Unlit*) → VRMC_materials_mtoon 변환식과 렌더 큐 배치(REA-VRM-09)"
+      },
+      {
+        "operation": "analyze_javascript_application",
+        "target": "@pixiv/three-vrm-core 3.5.5 (MIT) — 2026-11-29 재분석",
+        "sourcePath": "lib/three-vrm-core.module.js",
+        "artifactSha256": "097977f468f5d42ac293a1db689df63e6f59f3ac14a17208fb06ed9d53aaa149",
+        "moduleSha256": "98165da0e7bc6910a136ad80a6f3f562dddad52cce6e102a79aff9c514e48202",
+        "evidenceId": "ev_20b5d70755cb2c72ce589f56d0f9594580172b456f2b8432a213034db97e3d64",
+        "observed": "VRM 0.0 메타·휴머노이드·BlendShape·firstPerson·시선 가져오기(_v0Import) 위치와 엄지·프리셋 이름 대응표(REA-VRM-09)"
+      },
+      {
         "operation": "capture_browser_scenario",
         "target": "https://vroid.com/en/studio/notice/lqLbniPQLCEfU4ZVxadnN",
         "evidenceId": "ev_a66a0982d8810caafef6a357c389c0e36fe217d3b23a5c32812540cf067b7f1e",
@@ -419,6 +437,11 @@
         "id": "REA-VRM-08",
         "fact": "three-vrm-springbone 3.5.5(위 analyses 의 ev_71590d6f…, 모듈 lib/three-vrm-springbone.module.js sha256 bfbde90b326aa80575e5001edf52c4500d80596032d213fb0fc93e72a7b47f66; 2026-11-29 에 같은 모듈을 다시 분석한 증거 ev_0e30bb1d2556ed53fd8095fda9d5dde672679afe14d9cc1d9543882728a31998)의 충돌 계산: 로더는 이웃한 두 관절마다 조인트를 만들어 앞 관절의 hitRadius 를 주고(L1105-1125), 충돌은 그 조인트의 꼬리(뒤 관절 위치)에서만 본다(L666-699). 그래서 체인 뿌리 위치는 판정되지 않고 마지막 관절의 hitRadius 는 쓰이지 않는다. 캡슐 거리 = |점 − 선분 위 최근접점| − hitRadius − radius 이고, 선분의 시작은 collider 행렬(노드 matrixWorld × offset 이동) 위치, 축은 그 행렬의 선형부가 (tail − offset) 에 곱해진 것이다(L55-78). radius 와 hitRadius 는 행렬을 거치지 않는 값이다.",
         "action": "생성 VRM 의 콜라이더 반경 맞춤 판정을 같은 짝(마디 i ≥ 1 위치를 마디 i−1 의 hitRadius 로, 뿌리 제외)으로 고쳤다. 예전 판정은 시험하지도 않는 트윈테일 뿌리 때문에 pop-twin·ink-twin 의 두개골을 하한(0.5배)까지 줄였고, 끝으로 갈수록 가늘어지는 가닥에서 실제 침투를 놓쳤다. 같은 계산 위에 VRoid Studio 출력(CC0 7종, 헤어가 다리를 뺀 10그룹과 충돌)의 팔 콜라이더 가운데 아래팔·손을 캡슐 좌우 4개로 더했다. 본 원점에서 다음 관절 앞 반경까지 뻗고, 반경은 살갗 내접 반경 아래(아래팔 0.018B, 손 0.0088B·손 크기)이며, 정지 헤어에 맞추되 하한에서도 닿는 가닥은 그 그룹에서만 뺀다. 위팔·목은 생성 리그에 어깨·목 본이 없어 포저 체형 슬라이더에서 정지 헤어를 크게 밀어냈다(머리 비율 2 에서 옆머리 최대 18cm). 후속 변경에서 어깨 너비를 좌우로만 넓히고, 캡슐 끝점을 관절 매듭 사이 구간 보간으로 옮기고, 커진 머리가 정지 가닥을 새로 묻으면 그 조인트에서 그룹을 잠시 빼거나 그 마디 hitRadius 를 정지 여유까지 잡게 한 뒤 목(척추에서 어깨선 → 머리 관절)·좌우 위팔 캡슐을 더했다. 같은 짝을 써서, 흔들림 저작의 충돌 반경 배율(VRoid 의 충돌 반경)은 마디 i 의 hitRadius 를 마디 i+1 정지 위치에서 받은 콜라이더까지의 여유 이하로만 키운다 — 넘기면 가만히 있어도 첫 프레임부터 밀려난다."
+      },
+      {
+        "id": "REA-VRM-09",
+        "fact": "three-vrm 3.5.5 의 VRM 0.0 가져오기 경로(위 analyses 의 three-vrm-core ev_20b5d707…, three-vrm-materials-v0compat ev_030e829c…, three-vrm-springbone ev_0e30bb1d…). 감지: 1.0 경로는 extensionsUsed 의 \"VRMC_vrm\" 으로만 타고, 스프링은 extensionsUsed 에 \"VRM\" 이 있어야 0.0 으로 읽는다(springbone L1137-1141). meta(core L3176-3212)는 title·version·author·contactInformation·reference·texture(텍스처 인덱스)·allowedUserName·violent/sexual/commercialUssageName·otherPermissionUrl·licenseName·otherLicenseUrl 를 그대로 읽는다. humanoid(L2221-2276)는 humanBones[{bone, node}] 이고 엄지는 0.0 leftThumbProximal → 1.0 leftThumbMetacarpal, leftThumbIntermediate → leftThumbProximal 이다(L2128). blendShapeMaster(L885-1023)는 presetName 을 v0v1PresetNameMap(L1025)으로 1.0 이름에 대응하고 없으면 name 을 쓰며, bind 는 mesh 인덱스와 0~100 weight(0.01 배)다. firstPerson(L1331-1404) meshAnnotations 는 mesh 인덱스, lookAt(L3005-3058)은 firstPersonBoneOffset 의 z 를 뒤집어 읽고 faceFront 를 (0,0,−1) 로 두며 curve 가 [0,0,0,1,1,1,1,0] 이 아니면 경고한다. secondaryAnimation(springbone L1136-1238)의 콜라이더는 구뿐이고 offset z 를 뒤집어 읽는다. boneGroups 는 bones 의 루트마다 root.traverse 로 모든 자손을 조인트로 만들어 첫 자식을 꼬리로, 자식이 없으면 0.07 가상 꼬리를 쓰고(L641), 강성 키는 `stiffiness` 다. 조인트는 setInitState 에서 꼬리를 월드 좌표로 기억한다(L644). MToon(v0compat L74-240)은 색을 e^2.2 로 되돌리고(L53), toony₁ = lerp(toony₀, 1, 0.5 + 0.5·shift₀), shift₁ = −shift₀ − (1 − toony₁), giEqualization = 1 − _IndirectLightIntensity, outlineWidth = 0.01·_OutlineWidth, _UvAnimScrollY 부호 반전이며, `_ALPHABLEND_ON` 키가 있기만 해도 반투명 렌더 큐로 센다(L294-311).",
+        "action": "생성 구역에 \"VRM 0.0 내보내기(호환)\"를 더했다. VRM 1.0 GLB 를 다시 읽어 Y 축 180° 회전(정점·법선·모프 델타 x·z 반전, 노드 변환과 역바인드 행렬은 R·M·R)하고 위 경로를 거꾸로 따라 VRM 확장 하나로 옮겨 쓴다. Unity 좌표(콜라이더 오프셋·firstPersonBoneOffset·중력 방향)는 1.0 glTF 의 x 만 뒤집은 값이다. 체인 끝 노드의 스킨 가중치는 부모 마디로 옮겨 0.0 의 가상 꼬리 조인트가 화면을 바꾸지 않게 했다(1.0 에서는 끝 노드가 돌지 않아 두 스킨 행렬이 같다). 캡슐은 반경 1/4 간격 구 사슬로 바꾸고, 마디별 반경은 가닥마다 정지 꼬리를 밀지 않는 범위에서 마디 반경의 평균 하나로 고른다. 0.0 명세가 필수로 두는 chest·neck(1.0 은 선택)은 척추와 어깨선 사이에 끼우고, 1.0 커스텀 표정 이름과 겹치는 0.0 프리셋 표시 이름에는 \" (preset)\" 을 붙인다. 색은 감마 2.2 로, 셰이딩은 위 식을 거꾸로 풀어 쓴다. three-vrm 으로 다시 읽어 rotateVRM0·springBoneManager.reset() 한 결과가 본·정점·시선 원점에서 1.0 과 같고(1e-5 안), 표정이 같은 얼굴을 만들며 MToon 값이 그대로 돌아온다. 정지 헤어는 기본 체형 21종에서 200프레임 뒤 최대 5.3mm 다르고, 가닥마다 반경이 하나라서 머리를 키운 미니 체형 트윈테일은 24mm 까지 다를 수 있다."
       }
     ]
   }
