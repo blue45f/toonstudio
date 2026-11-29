@@ -795,7 +795,12 @@ P1 종료 시 작가는 단순 소품과 배경 세트를 외부 Blender/SketchU
 8. GLB/VRM export, 재수입 golden corpus, source hash와 geometry/material/rig loss report.
 
 2026-10-29 진행: 2(표정 편집·커스텀 표정 바인딩), 4 중 헤어 흔들림 조율, 7(메타·이용 조건·썸네일)을 생성 VRM 경로에 더했다
-([설계서](design/vrm-studio-parity-analysis-20261029.md)). 나머지 항목과 VRM 0.x 내보내기는 그대로 남아 있다.
+([설계서](design/vrm-studio-parity-analysis-20261029.md)).
+
+2026-11-29 진행: 7·8 가운데 VRM 0.0 호환 내보내기를 생성 VRM 경로에 더했다. 1.0 파일을 0.0 으로 옮겨 쓰고, 0.x 가 필수로 두는
+chest·neck 을 끼워 위쪽 몸통 가중치를 chest 에 나눈다([설계서](design/vrm-studio-parity-analysis-20261029.md)). 0.0 에 자리가 없는
+표정 막기·일부 이용 조건·마디별 충돌 반경은 담지 못하고, UniVRM·VSeeFace 같은 0.x 전용 앱에서 직접 열어 보지는 않았다(three-vrm
+재적재로만 확인). 나머지 항목은 그대로 남아 있다.
 
 이 여덟 항목과 실제 브라우저 저장·재로드·export/reimport 증거가 없으면 “VRM Studio 대체 완료”라고 표현하지 않는다. 현재 UI의 `체형` 탭은 raw/skinned VRM bone TRS를 안전 범위에서 비파괴 조절하며 normalized pose rig와 원본 geometry/skin buffer를 변경하지 않는 단계다.
 
