@@ -54,6 +54,7 @@ ToonStudio 의 아바타 조형(Avatar Forge)은 조형 상태를 레시피로 �
 | 런타임(REA) | `@pixiv/three-vrm-core` 3.5.5 `lib/three-vrm-core.module.js` | `analyze_javascript_application` `ev_a3a92d5b466aa8391981f9d0b1b52ccca4d871f38aa79d4708b12c22537c2124`(요약 `ev_c0a12cee…`) | AST 노드 13,822 · 발견 66 · 표정/메타/시선 로더 위치 · custom 표정 이름은 프리셋 이름과 정확히 같을 때만 버림(REA-VRM-07) |
 | 런타임(REA) | `@pixiv/three-vrm-springbone` 3.5.5 `lib/three-vrm-springbone.module.js` | `analyze_javascript_application` `ev_71590d6f1aa9a70e0b2caa7dfd35a8872c8851952886169a444d4d16f7d2436a`(요약 `ev_24cca463…`) | AST 노드 7,201 · 발견 43 · 관절 설정·짝짓기 위치 |
 | 런타임(REA) | `@pixiv/three-vrm-core` 3.5.5 VRM 0.0 가져오기(2026-11-29 재분석), `@pixiv/three-vrm-materials-v0compat` 3.5.5 `lib/three-vrm-materials-v0compat.module.js` | `analyze_javascript_application` core `ev_20b5d70755cb2c72ce589f56d0f9594580172b456f2b8432a213034db97e3d64` · v0compat `ev_030e829c1a5db33fb43191e66a45467a8d0b46ef7ca656a74549dc301e1659fe` | VRM 0.0 메타·휴머노이드·BlendShape·firstPerson·시선·secondaryAnimation·MToon 0.x 를 1.0 으로 읽는 식(REA-VRM-09) |
+| 공개 소스(MIT) | UniVRM v0.128.0 `Assets/VRM/Runtime/IO/VRMImporterContext.cs`·`BlendShape/BlendShapeKey.cs`(2026-11-29) | GitHub 원문 판독 | presetName 을 대소문자 없이 BlendShapePreset 으로 읽고, Unknown 이면 group.name 을 다시 프리셋으로 읽는다(fallback). 키는 프리셋 이름 또는 "Unknown_"+이름(대소문자 구분)이고 이름·키 중복을 막지 않는다. 클립 에셋 이름은 "BlendShape."+이름. CachedEnum 원문은 받지 못해 숫자 문자열 처리는 미확인 |
 | 출력 파일 | CC0 샘플 7종(`Sendagaya_Shino.vrm` 등) | GLB JSON 청크 요약 스크립트 | 4.1절 관측 사실 |
 | 현재 구현 | `studio-vrm-generate-recipe.ts` 외 | 소스 판독·기존 테스트 | 메타 고정, 썸네일 없음, 표정 프리셋 18종, 흔들림 자동 조율만, 시선 정의 없음 |
 
@@ -116,7 +117,7 @@ ToonStudio 의 아바타 조형(Avatar Forge)은 조형 상태를 레시피로 �
 | 아바타 정보·이용 조건 | 고정값 | 이름·제작자 필수 검증, 버전·저작권·연락처·참조, 이용 조건 묶음 4종 + 개별 항목, 추가 라이선스 URL | — |
 | 썸네일 | 없음 | 조형 미리보기 자동(1024px 정사각형) 또는 내 이미지(가운데 자르기) | 3D 렌더 썸네일 |
 | 시선(lookAt) | 시선 표정 4종만 있고 정의 없음 → 런타임이 시선을 만들지 않음 | `expression` 형식, 원점 = 두 눈동자 가운데(head 로컬), 범위 90° → 1 | — (설계 결정: 눈 본 기반 `bone` 형식은 쓰지 않는다. 아래 참고) |
-| VRM 0.0 내보내기 | 없음(1.0 전용) | 생성 구역 "VRM 0.0 내보내기(호환)". VRM 1.0 파일을 Y 축 180° 돌려(정점·법선·모프·노드·역바인드 행렬) 0.0 메타·휴머노이드(엄지 이름)·BlendShape(프리셋 이름·mesh 바인드·0~100)·firstPerson/시선·secondaryAnimation·MToon 0.x 로 옮겨 쓴다(REA-VRM-09). 체인 끝 노드 가중치를 부모 마디로 옮겨 0.0 의 가상 꼬리 조인트가 화면을 바꾸지 않고, 캡슐은 반경 1/4 간격 구 사슬, 마디 반경은 가닥마다 정지 꼬리를 밀지 않는 범위의 평균 하나. 0.x 필수 본인 chest·neck 은 척추와 어깨선 사이에 끼운다(0.0 명세 "Defined bones" 표). 1.0 커스텀 이름과 겹치는 프리셋 표시 이름에는 " (preset)" 을 붙인다. 포저·라이브러리는 1.0 을 쓴다 | 표정 override·재질 바인드, 상업 이용의 개인·법인 구분, 저작권 표기, 정치·종교/반사회·혐오/크레딧/개변 조건은 0.0 에 자리가 없다. 가닥마다 반경 하나라 정지 헤어가 1.0 과 다를 수 있다(9절) |
+| VRM 0.0 내보내기 | 없음(1.0 전용) | 생성 구역 "VRM 0.0 내보내기(호환)". VRM 1.0 파일을 Y 축 180° 돌려(정점·법선·모프·노드·역바인드 행렬) 0.0 메타·휴머노이드(엄지 이름)·BlendShape(프리셋 이름·mesh 바인드·0~100)·firstPerson/시선·secondaryAnimation·MToon 0.x 로 옮겨 쓴다(REA-VRM-09). 체인 끝 노드 가중치를 부모 마디로 옮겨 0.0 의 가상 꼬리 조인트가 화면을 바꾸지 않고, 캡슐은 반경 1/4 간격 구 사슬, 마디 반경은 가닥마다 정지 꼬리를 밀지 않는 범위의 평균 하나. 0.x 필수 본인 chest·neck 은 척추와 어깨선 가운데(chest), 어깨선에서 머리 쪽 1/3(neck)에 끼우고(0.0 명세 "Defined bones" 표), 위쪽 몸통의 spine 가중치를 spine 조인트→어깨선 smoothstep 으로 chest 에 나눠 chest 를 스킨 조인트로 더한다(역바인드 행렬 T(−c)·IBM_spine). 척추에 붙은 몸통·목 캡슐의 구는 피벗보다 위면 chest·neck 에 단다. UniVRM 이 presetName unknown 묶음의 이름을 다시 프리셋으로 읽으므로, 그렇게 읽힐 커스텀 이름(Joy·fun·A 등)에는 " (custom)" 을 붙인다. 포저·라이브러리는 1.0 을 쓴다 | 표정 override·재질 바인드, 상업 이용의 개인·법인 구분, 저작권 표기, 정치·종교/반사회·혐오/크레딧/개변 조건은 0.0 에 자리가 없다. 가닥마다 반경 하나라 정지 헤어가 1.0 과 다를 수 있다(9절) |
 | 폴리곤·머티리얼·본 감축 | 없음 | — | 생성 캐릭터는 이미 경량(재질 9개, 텍스처 없음)이라 우선순위 낮음 |
 
 **설계 결정 — 시선은 `expression` 형식으로 둔다(2026-11-29 평가).** VRoid Studio 출력은 `Bone` 형식이다(CC0 7종 모두 `lookAtTypeName=Bone`).
@@ -144,7 +145,7 @@ ToonStudio 의 아바타 조형(Avatar Forge)은 조형 상태를 레시피로 �
 | 상태 문구 i18n | `status-i18n/studio-vrm-generate-status-i18n.ts` | `studio-vrm-generate-status-i18n.test.ts`, `creator-status-i18n-contract.test.ts` | 차단·실패·빈 상태·완료·저장 상태 안내 13개를 ko/en 키로 등록(한국어 폴백). 새 UI 4파일을 상태 문구 가드에 등록 |
 | 포저 라벨 | `studio-vrm-poser-helpers.ts` | 기존 포저 테스트 | 템플릿 키 그대로인 커스텀 표정은 한글 템플릿 라벨, 이름을 바꾼 표정은 그 이름으로 표시 |
 | 시선(lookAt) | `studio-vrm-export-look-at.ts`(신규), `studio-vrm-export-vrm-extension.ts`, `studio-vrm-export-plan.ts`, `studio-vrm-generate-recipe.ts`(`generatedLookAt`), `studio-vrm-export-error.ts`(`look-at-invalid`) | `studio-vrm-export-look-at.test.ts`, `studio-vrm-generate-authoring.test.ts` | `bone` 은 좌우 눈 본, `expression` 은 시선 표정 4종이 있을 때만 쓴다. 범위·원점을 검증한다. three-vrm 이 30°에서 lookLeft 1/3 을 걸고, 4두신에서도 원점이 렌더된 두 눈 가운데에서 2mm 안이다 |
-| VRM 0.0 호환 내보내기 | `studio-vrm-export-vrm0.ts`(메타·휴머노이드·표정·firstPerson·secondaryAnimation), `studio-vrm-export-vrm0-geometry.ts`(Y 180° 회전·끝 가중치 이전·chest·neck 삽입·정지 월드 행렬), `studio-vrm-export-vrm0-materials.ts`(MToon 0.x), `StudioVrmAvatarForgeGenerateSection.tsx`(버튼) | `studio-vrm-export-vrm0.test.ts`, `StudioVrmAvatarForgePanel.test.tsx` | three-vrm 3.5.5 의 VRM 0.0 가져오기를 거꾸로 따른다. 변환기는 버튼을 누를 때 동적으로 불러오고, 생성 결과(포저·라이브러리)는 VRM 1.0 그대로다 |
+| VRM 0.0 호환 내보내기 | `studio-vrm-export-vrm0.ts`(메타·휴머노이드·표정·firstPerson·secondaryAnimation), `studio-vrm-export-vrm0-geometry.ts`(Y 180° 회전·끝 가중치 이전·chest·neck 삽입·chest 가중치 나누기와 역바인드 행렬 덧붙이기·콜라이더 재부착·정지 월드 행렬), `studio-vrm-export-vrm0-materials.ts`(MToon 0.x), `StudioVrmAvatarForgeGenerateSection.tsx`(버튼) | `studio-vrm-export-vrm0.test.ts`, `StudioVrmAvatarForgePanel.test.tsx` | three-vrm 3.5.5 의 VRM 0.0 가져오기를 거꾸로 따른다. 변환기는 버튼을 누를 때 동적으로 불러오고, 생성 결과(포저·라이브러리)는 VRM 1.0 그대로다 |
 
 ## 7. 하위호환·번들·성능 계약
 
@@ -160,7 +161,7 @@ ToonStudio 의 아바타 조형(Avatar Forge)은 조형 상태를 레시피로 �
 - **성능**: 휴머노이드 메시 생성은 Node 측정으로 약 10ms, 표정 미리보기 두 장은 약 16ms 다. 미리보기는 메시를 한 번 구워 무표정·편집
   결과를 함께 그리고, `useDeferredValue` 로 슬라이더 입력을 막지 않는다. 흔들림 묶음 판정은 체인만 세워 1~3ms 이고 저작 설정을 뺀 외형
   서명이 바뀔 때만 다시 계산한다. 레시피는 조형 상태가 바뀔 때만 만든다. 옵션 구역이 닫혀 있으면 미리보기를 계산하지 않는다.
-- **VRM 0.0 은 내려받을 때만 만든다**: 생성 VRM(1.0) 바이트는 바뀌지 않는다. 변환기 세 모듈은 "VRM 0.0 내보내기(호환)"를 누를 때 동적 import 로 불러와 Studio 즉시 로딩 그래프를 늘리지 않는다. 변환은 같은 BIN 을 제자리에서 고쳐 쓰므로 파일 크기는 JSON 청크와 chest·neck 노드만큼만 달라진다(pop-twin 517,840 → 538,052바이트, 변환 약 15ms).
+- **VRM 0.0 은 내려받을 때만 만든다**: 생성 VRM(1.0) 바이트는 바뀌지 않는다. 변환기 세 모듈은 "VRM 0.0 내보내기(호환)"를 누를 때 동적 import 로 불러와 Studio 즉시 로딩 그래프를 늘리지 않는다. 변환은 같은 BIN 을 제자리에서 고쳐 쓰고 끝에 chest 를 더한 역바인드 행렬 묶음만 덧붙이므로, 파일 크기는 JSON 청크·chest·neck 노드와 그 묶음만큼 달라진다(pop-twin 517,840 → 542,468바이트, 변환 첫 실행 약 20ms·이어서 7ms 안팎).
 
 ## 8. 검증 결과(2026-10-29, 2026-10-30·2026-11-29 갱신)
 
@@ -176,7 +177,7 @@ ToonStudio 의 아바타 조형(Avatar Forge)은 조형 상태를 레시피로 �
 | 커스텀 표정 이름(2026-10-30) | 이름 규칙(다듬기·글자 집합·32자·프리셋/중복 대소문자 무관 금지), 이름 바꾸기, 저장 정규화(바꾼 표정은 저장된 템플릿, 예전 문서는 키에서 유도)를 단위 테스트로, 입력란 오류 표시·선택 유지·칩/슬라이더 라벨 갱신을 생성 구역 UI 테스트로, 한글 이름 내보내기 → three-vrm 재적재 바인드와 가장 긴 한글 이름의 장면 문서 왕복을 생성 통합 테스트로 확인. 표정·상태 문구·매뉴얼·i18n 계약·장면 문서·미리보기 인접 37개 파일, 312개 테스트 통과 |
 | 팔·손 콜라이더(2026-11-29) | 재적재 테스트 81개 통과. 새 단언: 그룹·순서, 체형 7가지(기본·손 0.6/1.6·팔 0.6/1.45·키 0.55/1.6)에서 아래팔·손 캡슐의 노드·끝점·반경, 스타일 프리셋 21종과 극단 상태 3종(머리 비율 3.6·팔 0.6·긴 머리)에서 받은 그룹마다 정지 헤어 여유 ≥ 0(빼기 규칙이 실제로 쓰임), 21종 모두 팔·손 그룹이 있을 때와 없을 때 정지 시뮬레이션이 같음(1e-9 m 안), 몸통·두개골이 하한이 아니면 three-vrm 짝으로 여유 ≥ 0 이고 pop-twin·ink-twin 두개골이 하한보다 큼. 변이 3건(예전 짝, 빼기 없음, 끝점 당김 없음)을 넣으면 각각 해당 단언이 실패함을 확인. 조사: 스타일 프리셋 21종 × 헤어 8가지 × 체형 8가지(1,344상태)에서 아래팔·손 캡슐은 줄지도 빠지지도 않았다. 포저 체형 런타임에서는 머리 비율 2·어깨 0.7·팔 0.6 단독과 체형 프리셋 8종 모두 팔·손 그룹이 더한 움직임 0 |
 | 병합 뒤 리뷰(2026-10-30) | blue45f/toonstudio#2569 병합 뒤 4개 관점 리뷰와 지적별 반박 검증. 확인된 4건(모두 낮음)을 후속 변경으로 고쳤다. ① 가닥이 하나뿐인 묶음(스타일 프리셋 21종 중 11종, 예: 포니테일 묶음·보브 뒷머리)은 번호 줄이 없는데 안내가 "가닥 번호를 고르면…"이라고 했다. ② "화면 왼쪽부터" 번호 테스트가 정렬 기준을 뒤집어도 통과했다. ③ 증거 원장의 가닥 조사가 볼륨을 빼 56종·최대 11개로 적었다(볼륨 끝값 포함 57종·최대 12개, 울프컷 윗머리 레이어는 볼륨 1.33 이상에서만 가닥). ④ r4frz 주석이 Hybrid 진단 문구 이동 경위를 잘못 적었고, 옮겨 간 2건은 어떤 탐지기 테스트도 지키지 않았다. 반박된 2건은 검증표 수치(병합 직전 `3077fb90` 에서 이미 갱신)와 포저 경계 테스트 약화(대상만 옮겼고 단언 강도는 같음)다 |
-| VRM 0.0 내보내기(2026-11-29) | `studio-vrm-export-vrm0.test.ts` 18개, 생성 구역 UI 1개 추가. three-vrm 으로 다시 읽고 `rotateVRM0`·`springBoneManager.reset()` 한 결과가 1.0 과 본 위치 1e-6·정점 1e-5·시선 원점 1e-6 안에서 같다. 표정(프리셋 17종과 0.0 프리셋 이름과 겹친 커스텀 표정 포함)이 같은 얼굴(정점 1e-5), MToon 값이 그대로(1e-9) 돌아온다. 모든 구는 1.0 캡슐 축 위(1e-6)에 있고, 회전·행렬 노드는 R·M·R 로 정확히 바뀐다. 콜라이더를 빼면 120프레임 뒤 헤어 정점이 1e-5 안에서 같다. 콜라이더가 있으면 기본 체형 21종 200프레임 정지 헤어 차이가 최대 5.3mm(pop-twin), 두신비 1.6 의 pop-twin 은 5mm 아래이고, 정지 꼬리는 1.0 보다 깊이 묻히지 않는다. 변이 8개(끝 가중치 이전·Unity x 반전·반경 규칙·chest·neck·이름 꼬리표·회전 켤레·역바인드 행렬·표정 weight)를 모두 잡는다. 4개 관점 리뷰와 지적별 반박 검증에서 확인된 지적(문서의 오차·원인, chest·neck, 이름 충돌, 빠진 항목)을 반영했다 |
+| VRM 0.0 내보내기(2026-11-29) | `studio-vrm-export-vrm0.test.ts` 20개, 생성 구역 UI 2개 추가. three-vrm 으로 다시 읽고 `rotateVRM0`·`springBoneManager.reset()` 한 결과가 1.0 과 본 위치 1e-6·정점 1e-5·시선 원점 1e-6 안에서 같다(스크립트로 21 프리셋 × 15 체형 상태 315가지를 재면 노드 4.5e-16·정점 2.2e-7·시선 2.2e-16). 표정(프리셋 17종과 UniVRM 이 프리셋으로 다시 읽을 커스텀 이름 "Joy"·"fun" 포함)이 같은 얼굴(정점 1e-5)을 만들고, UniVRM 키 규칙(presetName, unknown 이면 name 을 프리셋으로 읽기)으로 매겨도 키가 겹치지 않으며, MToon 값이 그대로(1e-9) 돌아온다. 끼운 chest 를 15° 굽히면(앞·옆, 비틀기는 25°) 어깨 피부가 위팔 관절과의 거리를 1mm 안에서 지키고, 몸통 모서리는 spine 을 같은 각도로 굽힐 때의 1.05배 안에서만 늘어난다(실측 1.16·1.19·1.08배 대 1.15·1.17·1.06배, 맨 피벗이던 때 1.45배). 척추의 몸통·목 구는 피벗보다 위면 chest·neck 에 매달린다. 모든 구는 1.0 캡슐 축 위(1e-6)에 있고, 회전·행렬 노드는 R·M·R 로 정확히 바뀐다. 콜라이더를 빼면 120프레임 뒤 헤어 정점이 1e-5 안에서 같다. 콜라이더가 있으면 스타일 프리셋 21종 모두 200프레임 정지 헤어 차이가 5.5mm 아래(최대 5.3mm, pop-twin)이고, 두신비 1.6 의 pop-twin 은 5mm 아래이며, 정지 꼬리는 1.0 보다 깊이 묻히지 않는다. 합성 glTF 로 높이별 가중치 나누기(띠 아래 끝·피벗 반반·위 끝·빈 칸 없는 정점)와 역바인드 행렬 덧붙이기(혼자 쓰는 accessor 는 자리만 옮기고, 함께 쓰면 새로 만든다)를 확인한다. 변이 16개(끝 가중치 이전·Unity x 반전·반경 규칙·chest·neck 삽입·커스텀 이름 꼬리표·회전 켤레·역바인드 행렬 켤레·표정 weight, chest 스킨·구 재부착·띠 너비·neck 높이·chest 역바인드 이동·공유 accessor·빈 칸 없는 정점, 청크 실패 문구)를 모두 잡는다. 두 차례의 4개 관점 리뷰와 지적별 반박 검증에서 확인된 지적(문서의 오차·원인, chest·neck 의 스킨, UniVRM 키 충돌, 시험 허용치, 청크 실패 안내, 빠진 항목)을 반영했다 |
 
 ## 9. 남은 위험과 후속 과제
 
@@ -199,7 +200,14 @@ ToonStudio 의 아바타 조형(Avatar Forge)은 조형 상태를 레시피로 �
   VRoid 처럼 `Surprised` 사용자 표정으로 남는다. 색은 three-vrm 이 읽는 감마 2.2 로 저장해, sRGB 곡선을 쓰는 UniVRM 에서는 어두운 색이 아주 조금 다를 수 있다.
   UniVRM·VSeeFace 같은 0.x 전용 앱에서 실제로 열어 보지는 않았다(three-vrm 재적재로만 확인).
 - VRM 0.0 은 묶음마다 충돌 반경이 하나라, 끝으로 갈수록 가늘어지는 가닥의 정지 자리가 1.0 과 달라진다. 마디 반경 평균을 쓰면(가장 굵은 반경보다) 오차가 크게 줄지만
-  없어지지는 않는다. 8개 헤어 × 6가지 체형·머리 상태 측정에서 평균 2.1mm, 최대 24mm(pop-twin 미니 체형). 구로 바꾼 콜라이더 자체의 차이는 1mm 아래다.
+  없어지지는 않는다. 200프레임 뒤 헤어 정점 최대 차이: 스타일 프리셋 21종은 5.3mm(pop-twin) 이하, 두신비만 바꾸면 pop-twin 3.3mm·ink-twin 2.5mm 이하지만 wave-diva 는
+  두신비 3.6 에서 21.6mm(옆머리). 머리카락 길이를 1.55·1.7 로 늘린 pop-twin 은 12.3·18.4mm, 체형 프리셋은 mini-4 24.1mm·sd-chibi-3 12.9mm·cartoon-5 8.5mm,
+  둘을 겹치면 sd-chibi-3 + 길이 1.7 이 41.6mm 로 가장 크다. 1.0 의 마디별 반경을 0.0 조인트에 그대로 넣으면 모든 경우 1mm 아래로 줄어, 원인은 반경 하나뿐이고
+  구로 바꾼 콜라이더 자체의 차이는 1mm 아래다.
+- 끼운 chest·neck 은 회전·크기가 없는 노드라 정지 자세가 그대로다. chest 는 위쪽 몸통 가중치를 받고, neck 은 맨 피벗이라 목 띠는 이미 칠해진 head 몫만큼 휜다.
+  그래서 neck 을 20° 굽히면 몸통 모서리가 1.27배(head 를 같은 각도로 굽힐 때 1.21배)까지 늘어난다 — neck 을 어깨선에 두면 1.32배라 어깨선에서 머리 쪽 1/3 에 둔다.
+- VRM 0.0 파일을 이 앱에 다시 올리면 포저 체형 런타임이 끼운 chest·neck 을 몸통 마디로 늘려, 몸통·목 슬라이더의 뜻이 1.0 파일과 달라지고(몸통 1.35 에서 머리가
+  13.7cm 오른다, 1.0 은 3.8cm) 구로 바꾼 목 콜라이더는 목 길이를 따라 늘어나지 않는다. 0.0 파일은 다른 앱에 넘기는 용도라 매뉴얼에 1.0 파일로 편집하라고 적었다.
 - three-vrm 은 스프링 꼬리를 불러올 때의 월드 좌표로 기억해서, `rotateVRM0` 뒤에 `springBoneManager.reset()` 을 하지 않으면 첫 프레임에 뒷머리가 앞으로 튄다.
   이 앱은 모델을 바꾼 직후 `settleVrmPhysics` 가 `reset()` 하므로 해당하지 않는다. VRoid 가 만든 0.0 파일에도 같은 일이 생긴다.
 - 7.4.1 의 여덟 authority 중 이번 변경은 2(표정 바인딩)·4(헤어 흔들림 조율)·7(메타·썸네일·이용 조건) 을 넓혔다. 가슴·치마 흔들림 본과
