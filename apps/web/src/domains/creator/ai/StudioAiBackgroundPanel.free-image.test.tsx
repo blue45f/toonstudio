@@ -75,6 +75,18 @@ describe("AI 배경 생성 패널의 무료 이미지 경로", () => {
     expect(onGenerate).not.toHaveBeenCalled();
   });
 
+  it("상태를 다시 받지 못하면 지난 무료 이미지 준비 상태를 믿지 않는다", async () => {
+    await publishServerStatus({ configured: true, images: FREE_IMAGES });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("unavailable", { status: 503 })));
+    await act(async () => {
+      await expect(getStudioServerAiStatus()).rejects.toBeDefined();
+    });
+    renderPanel();
+
+    expect(screen.queryByTestId("ai-bg-free-image-notice")).toBeNull();
+    expect(screen.getByRole("button", { name: /배경 생성/u }).hasAttribute("disabled")).toBe(true);
+  });
+
   it("개인 이미지 키가 있으면 무료 안내 없이 모든 크기를 그대로 고를 수 있다", async () => {
     await publishServerStatus({ configured: true, images: FREE_IMAGES });
     renderPanel(true);

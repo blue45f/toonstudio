@@ -262,9 +262,14 @@ function parseFreeImageReferenceStatus(value: unknown): StudioServerFreeImageRef
 }
 
 export async function getStudioServerAiStatus(signal?: AbortSignal): Promise<StudioServerAiStatus> {
-  const status = parseStudioServerAiStatus(
-    await api.get<unknown>("/studio-ai/status", { signal }),
-  );
+  let status: StudioServerAiStatus;
+  try {
+    status = parseStudioServerAiStatus(await api.get<unknown>("/studio-ai/status", { signal }));
+  } catch (error) {
+    // 다시 받지 못한 상태는 믿지 않는다. 호스트도 상태를 비우므로 패널이 지난 "준비됨"으로 버튼을 열어 두지 않게 한다.
+    publishStudioServerFreeImageStatus(null);
+    throw error;
+  }
   publishStudioServerFreeImageStatus(status.images ?? null);
   return status;
 }

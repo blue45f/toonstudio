@@ -206,6 +206,16 @@ describe("Studio AI generated asset fail-closed boundary", () => {
     ]);
   });
 
+  it("lets keyless scene image generation reach the free server image route, and nothing else", () => {
+    // 개인 이미지 키가 없을 때 장면 이미지 버튼은 서버 무료 이미지가 준비돼 있으면 열린다(코믹 디렉터).
+    // 호스트 처리기가 개인 키만 보고 먼저 빠져나가면 버튼이 아무 일도 하지 않는다.
+    for (const name of ["onGenerateScenarioImages", "onRegenerateScenarioImage"]) {
+      expect(functionSource(name)).toContain(
+        "if (!isStudioAiConfigured(aiSettings) && serverAiStatus?.images?.configured !== true) return;",
+      );
+    }
+  });
+
   it("requires a successful document commit before dismissing a scenario preview", () => {
     const applyScenario = functionSource("onApplyScenarioPreview");
     expectInOrder(applyScenario, [
