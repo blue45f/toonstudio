@@ -108,6 +108,9 @@ describe("importChunkedSqliteDocument: 벡터 목록", () => {
     const noColumn = await importSpec({ layers: [{ id: 1, children: [2] }, { id: 2, name: "pen", layerType: 0 }], vectorLayerIds: [2], omitColumns: { VectorObjectList: ["VectorData"] } }, { openSqlite: createNodeSqliteOpener({ log }) });
     expect(byId(noColumn.layers, 2)).toMatchObject({ kind: "vector", vector: null });
     expect(log.selects.some(isVectorListRequest)).toBe(false);
+    expect(noColumn.warnings).toEqual([
+      { scope: "semantic", code: "clip-vector-list-columns-missing", message: "VectorObjectList에 VectorData 열이 없어 벡터 객체를 읽지 않았다(vector는 null)" },
+    ]);
   });
 
   it("연결 열은 길이 16으로 요청해 잘못 든 큰 셀이 올라오지 않게 한다", async () => {
@@ -120,6 +123,7 @@ describe("importChunkedSqliteDocument: 벡터 목록", () => {
       ["VectorNormalStrokeIndex", 16],
       ["VectorNormalFillIndex", 16],
       ["VectorNormalBalloonIndex", 16],
+      ["CanvasId", undefined],
     ]);
   });
 
@@ -415,7 +419,7 @@ describe("벡터 목록 판독의 경계", () => {
       transformRows: (request, rows) => {
         if (isVectorListRequest(request)) return [[null, 2n, null], ...rows];
         // 첫 연결 조회만 한도(대상 셋)를 id 없는 행과 같은 id의 행으로 채운다. 밀려난 3·4는 다시 묻는 조회에서 읽는다.
-        if (isLinkRequest(request) && request.where?.in.includes(2)) return [[null, 21n, null, null], rows.find((row) => row[0] === 2n)!, [2n, 999n, null, null]];
+        if (isLinkRequest(request) && request.where?.in.includes(2)) return [[null, 21n, null, null, 1n], rows.find((row) => row[0] === 2n)!, [2n, 999n, null, null, 1n]];
         return rows;
       },
     });
@@ -496,6 +500,18 @@ describe("벡터 목록 판독의 경계", () => {
     } finally {
       await db.close();
     }
+  });
+
+  it("다른 캔버스의 같은 MainId 행의 연결 열은 쓰지 않는다", async () => {
+    const result = await importSpec({
+      layers: [{ id: 1, children: [2] }, { id: 2, name: "pen", layerType: 0, overrides: { VectorNormalStrokeIndex: 21 } }],
+      vectorLists: [{ id: 21, layerId: 2, data: encodeVectorData([stroke(1)]) }],
+      // 다른 캔버스의 행을 행 ID -1로 넣어, MainId 순서가 같을 때 이 캔버스의 행보다 먼저 오게 한다.
+      afterBuild: (run) => run("INSERT INTO Layer (_PW_ID, MainId, CanvasId, LayerName, LayerType, VectorNormalStrokeIndex) VALUES (-1, 2, 2, 'other', 0, 99)"),
+    });
+
+    expect(byId(result.layers, 2).vector?.lists.map((list) => [list.id, list.role])).toEqual([[21, "stroke"]]);
+    expect(result.warnings).toEqual([]);
   });
 
   it("연결 열이 하나만 있어도 그 열로 역할을 정한다", async () => {

@@ -130,6 +130,9 @@ describe("parseClipVectorData: 머리와 점", () => {
     expect(Object.isFrozen(empty.objects[0]!.points)).toBe(true);
     const { x, y, flags, pressure } = empty.objects[0]!.points;
     expect([x.length, y.length, flags.length, pressure.length]).toEqual([0, 0, 0, 0]);
+    // 다른 호출(다른 목록·결과)과는 함께 쓰지 않는다: 한 결과의 버퍼를 넘겨도 다른 결과가 영향을 받지 않는다.
+    const other = parseClipVectorData(encodeVectorData([{ points: [] }]));
+    expect(other.objects[0]!.points).not.toBe(empty.objects[0]!.points);
   });
 
   it("길이 접두로 보이는 8바이트는 둘째 값이 정확히 나머지 길이일 때만 건너뛴다", () => {
@@ -197,6 +200,17 @@ describe("parseClipVectorData: 어긋난 입력", () => {
 
     expect(parseClipVectorData(corrupted).issues).toEqual([truncated]);
     expect(parseClipVectorData(corrupted, { ...CLIP_VECTOR_LIMITS, maxPointsPerObject: 1 }, { objects: 10, points: 0 }).issues).toEqual([truncated]);
+  });
+
+  it("객체 수 한도와 몫은 바이트가 다 있는 객체에만 적용한다(한도 뒤의 망가진 꼬리는 형식 오류로 알린다)", () => {
+    const one = encodeVectorObject(good);
+    const tail = new Uint8Array([...one, 0xee, 0xee, 0xee, 0xee, 0xee]);
+    const brokenNext = encodeVectorData([good, { ...good, mark4: 70 }]);
+
+    expect(codes(parseClipVectorData(tail, CLIP_VECTOR_LIMITS, { objects: 1, points: 10 }).issues)).toEqual(["clip-vector-data-truncated"]);
+    expect(codes(parseClipVectorData(tail, { ...CLIP_VECTOR_LIMITS, maxObjectsPerList: 1 }).issues)).toEqual(["clip-vector-data-truncated"]);
+    expect(codes(parseClipVectorData(brokenNext, CLIP_VECTOR_LIMITS, { objects: 1, points: 10 }).issues)).toEqual(["clip-vector-header-unexpected"]);
+    expect(codes(parseClipVectorData(brokenNext, { ...CLIP_VECTOR_LIMITS, maxObjectsPerList: 1 }).issues)).toEqual(["clip-vector-header-unexpected"]);
   });
 
   it("문서 몫(객체 수·점 수)을 넘는 객체부터 읽지 않는다(몫과 같으면 읽는다)", () => {

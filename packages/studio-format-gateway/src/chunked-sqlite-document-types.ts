@@ -59,10 +59,11 @@ export interface ClipSqliteColumn {
    * 데이터베이스 안에서 자르고 잘린 값만 옮겨야 한다. 이 요청이 막는 것은 **큰 셀이 JavaScript 힙으로 옮겨지는 것**이다. SQLite 엔진은
    * `substr`을 계산하려고 셀 전체를 엔진 메모리에 올릴 수 있으므로(2차 독립 검토 측정: 96 MiB BLOB 한 칸에 `substr`을 적용하면 프로세스
    * 메모리가 약 95 MiB 늘었고 `length()`는 늘지 않았다) 엔진 쪽 메모리는 이 요청으로 막히지 않는다. 엔진 메모리가 문제인 환경(32비트 wasm 힙
-   * 등)의 판독기는 `length(열)`로 먼저 크기를 보고 `limit`보다 크면 셀을 읽지 않고 `limit`개의 표지 값을 돌려주는 식으로 구현해야 한다.
-   * 이 저장소의 테스트용 `node:sqlite` 판독기는 그렇게 하지 않는다. 호출자는 허용 상한보다 1 큰 값을 요청하는 곳(`Offscreen.Attribute`)에서만
-   * 돌려받은 길이가 그 값에 이르면 원래 셀이 상한을 넘었다고 판단한다. 이름·UUID·외부 ID는 정확히 허용 길이만 요청하며 넘침을 따로 알리지 않는다.
-   * 정수·실수 셀은 그대로 돌려준다.
+   * 등)의 판독기는 `length(열)`로 먼저 크기를 보고 `limit`보다 크면 셀을 읽지 않고 `limit`개의 표지 값을 돌려주는 식으로 구현해도 된다. 다만
+   * 앞부분을 값으로 쓰는 열(`TextLayerString`, 레이어 이름·UUID)에는 표지 값이 아니라 실제 앞부분을 돌려줘야 한다(표지 값을 돌려주면 그 값이
+   * 본문·이름으로 읽힌다). 이 저장소의 테스트용 `node:sqlite` 판독기는 늘 실제 앞부분을 돌려준다. 호출자는 허용 상한보다 1 큰 값을 요청하는
+   * 곳(`Offscreen.Attribute`와 텍스트 칸 넷)에서만 돌려받은 길이가 그 값에 이르면 원래 셀이 상한을 넘었다고 판단한다. 이름·UUID·외부 ID와
+   * 벡터 연결 열은 정확히 허용 길이만 요청하며 넘침을 따로 알리지 않는다. 정수·실수 셀은 그대로 돌려준다.
    */
   readonly limit?: number;
 }
@@ -288,7 +289,8 @@ export interface ClipLayer {
    * 텍스트 레이어와 작품 정보 레이어의 글자 묶음(설계 문서 3.8절). 글자를 조판하거나 그리지는 않는다. 다음 경우에 null이다.
    * - 다른 종류의 레이어다.
    * - `Layer`에 텍스트 열이 하나도 없다.
-   * - 문서 한도(`clip-text-document-limit`, 경로는 마지막으로 읽은 레이어) 뒤라서 읽지 않았다.
+   * - 문서 한도(`clip-text-document-limit`, 경로는 마지막으로 읽은 레이어) 뒤라서 읽지 않았다(레이어 배열 순서로 읽는다).
+   * - `MainId`가 되풀이된 `Layer` 행에 밀려 칸을 읽지 못했다(`clip-layer-rows-crowded`).
    * - 판독기가 실패해(`clip-text-unreadable`) 읽지 못했다.
    */
   readonly text: ClipTextContent | null;
@@ -297,8 +299,10 @@ export interface ClipLayer {
    * 든다. 좌표는 레이어 화소이고 그리지는 않는다. 다음 경우에 null이다.
    * - `VectorObjectList`에 이 레이어의 행이 없다. 목록 수 한도 때문에 행을 다 읽었는지 알 수 없으면 null 대신 `listsTruncated`가 true인
    *   값이 온다.
-   * - `VectorObjectList`를 읽지 못했거나(`clip-vector-list-unreadable`·`clip-vector-lists-unreadable`) 벡터 레이어 목록이 한도를 넘어
-   *   이 레이어를 가려내지 못했다(`clip-vector-list-truncated`).
+   * - `VectorObjectList`를 읽지 못했거나(`clip-vector-list-unreadable`·`clip-vector-lists-unreadable`), 목록 열이 모자라거나
+   *   (`clip-vector-list-columns-missing`), 벡터 레이어 목록이 한도를 넘어 이 레이어를 가려내지 못했다(`clip-vector-list-truncated`).
+   * 한 결과 안에서 점 배열(점 없는 객체들)과 객체 배열(같은 외부 블록을 가리키는 목록들)을 함께 쓸 수 있다. 버퍼를 `transfer`로 넘길 때는
+   * 버퍼를 중복 없이 모아야 한다.
    */
   readonly vector: ClipVectorContent | null;
 }

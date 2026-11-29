@@ -113,26 +113,30 @@ function blobCell(value: ClipSqliteValue, column: string, maxBytes: number, issu
   return value;
 }
 
-/** `u32le 길이` + 내용의 반복을 자른다. 길이가 남은 바이트를 넘으면 거기서 멈추고 알린다. */
+/**
+ * `u32le 길이` + 내용의 반복을 자른다. 길이가 남은 바이트를 넘으면 거기서 멈추고 알린다. 묶음 수 한도는 길이와 내용이 다 있는 묶음에만
+ * 적용한다(한도 뒤의 망가진 꼬리는 한도가 아니라 형식 오류로 알린다).
+ */
 function splitLengthPrefixed(bytes: Uint8Array, column: string, maxParts: number, issues: ClipTextIssue[]): Uint8Array[] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const parts: Uint8Array[] = [];
   let offset = 0;
   while (offset < bytes.byteLength) {
-    if (parts.length >= maxParts) {
-      issues.push({ code: "clip-text-groups-exceeded", message: `${column}에 묶음이 더 있지만 레이어당 묶음 한도를 넘어 읽지 않았다` });
-      break;
-    }
     if (bytes.byteLength - offset < ARRAY_LENGTH_BYTES) {
       issues.push({ code: "clip-text-array-malformed", message: `${column}의 위치 ${offset}에 묶음 길이(4바이트)를 읽을 바이트가 모자란다` });
       break;
     }
     const length = view.getUint32(offset, true);
-    offset += ARRAY_LENGTH_BYTES;
-    if (length > bytes.byteLength - offset) {
-      issues.push({ code: "clip-text-array-malformed", message: `${column}의 묶음 길이 ${length}가 남은 ${bytes.byteLength - offset}바이트를 넘는다` });
+    const rest = bytes.byteLength - offset - ARRAY_LENGTH_BYTES;
+    if (length > rest) {
+      issues.push({ code: "clip-text-array-malformed", message: `${column}의 묶음 길이 ${length}가 남은 ${rest}바이트를 넘는다` });
       break;
     }
+    if (parts.length >= maxParts) {
+      issues.push({ code: "clip-text-groups-exceeded", message: `${column}에 묶음이 더 있지만 레이어당 묶음 한도를 넘어 읽지 않았다` });
+      break;
+    }
+    offset += ARRAY_LENGTH_BYTES;
     parts.push(bytes.subarray(offset, offset + length));
     offset += length;
   }
@@ -167,28 +171,29 @@ function parseFontRecord(payload: Uint8Array): { readonly name: string; readonly
   return { name: decodeUtf8(payload.subarray(4, nameEnd)), postScriptName: decodeUtf8(payload.subarray(nameEnd + 2, postScriptEnd)) };
 }
 
-/** 서식 레코드 열을 푼다. 같은 ID가 되풀이되면 처음 것을 쓴다. */
+/** 서식 레코드 열을 푼다. 같은 ID가 되풀이되면 처음 것을 쓴다. 레코드 수 한도는 머리와 내용이 다 있는 레코드에만 적용한다. */
 function parseAttributes(bytes: Uint8Array, where: string, maxRecords: number, issues: ClipTextIssue[]): ParsedAttributes {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const records: ClipTextRecord[] = [];
   const firstPayload = new Map<number, Uint8Array>();
   let offset = 0;
   while (offset < bytes.byteLength) {
-    if (records.length >= maxRecords) {
-      issues.push({ code: "clip-text-records-exceeded", message: `${where}: 서식 레코드가 ${maxRecords}개를 넘어 나머지는 읽지 않았다` });
-      break;
-    }
     if (bytes.byteLength - offset < RECORD_HEADER_BYTES) {
       issues.push({ code: "clip-text-attributes-malformed", message: `${where}: 위치 ${offset}에 레코드 머리(8바이트)를 읽을 바이트가 모자란다` });
       break;
     }
     const id = view.getUint32(offset, true);
     const length = view.getUint32(offset + 4, true);
-    offset += RECORD_HEADER_BYTES;
-    if (length > bytes.byteLength - offset) {
-      issues.push({ code: "clip-text-attributes-malformed", message: `${where}: 레코드 ${id}의 길이 ${length}가 남은 ${bytes.byteLength - offset}바이트를 넘는다` });
+    const rest = bytes.byteLength - offset - RECORD_HEADER_BYTES;
+    if (length > rest) {
+      issues.push({ code: "clip-text-attributes-malformed", message: `${where}: 레코드 ${id}의 길이 ${length}가 남은 ${rest}바이트를 넘는다` });
       break;
     }
+    if (records.length >= maxRecords) {
+      issues.push({ code: "clip-text-records-exceeded", message: `${where}: 서식 레코드가 ${maxRecords}개를 넘어 나머지는 읽지 않았다` });
+      break;
+    }
+    offset += RECORD_HEADER_BYTES;
     records.push({ id, byteLength: length });
     if (!firstPayload.has(id)) firstPayload.set(id, bytes.subarray(offset, offset + length));
     offset += length;

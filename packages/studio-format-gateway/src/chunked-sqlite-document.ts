@@ -482,13 +482,15 @@ export async function importChunkedSqliteDocument(
     const kinds = flat.map((entry) => classifyClipLayer(entry.row, vectorIds.has(entry.row.id)));
     const outcomes: LayerOutcome[] = flat.map(() => ({ extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null }));
     reportKinds(flat, kinds, unsupported);
+    // 레이어 칸을 id로 묶음 조회할 때 다른 캔버스의 같은 MainId 행을 받지 않도록 캔버스를 알려 준다.
+    const layerCtx: ClipReaderContext = { ...ctx, canvasId: canvas.id };
     const texts = await readClipLayerTexts(
-      ctx,
+      layerCtx,
       unsupported,
       flat.flatMap((entry, index) => (TEXT_KINDS.has(kinds[index]!) ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
     );
     const vectors = await readClipLayerVectors(
-      ctx,
+      layerCtx,
       unsupported,
       flat.flatMap((entry, index) => (vectorIds.has(entry.row.id) ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
       (externalId) => {

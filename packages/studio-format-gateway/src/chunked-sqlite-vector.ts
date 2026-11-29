@@ -74,14 +74,13 @@ export const CLIP_VECTOR_SHAPE_TYPES = Object.freeze({ balloon: 0x130, tail: Obj
  */
 const CLOSED_SHAPE_TYPES: ReadonlySet<number> = new Set([CLIP_VECTOR_SHAPE_TYPES.balloon, ...CLIP_VECTOR_SHAPE_TYPES.tail, CLIP_VECTOR_SHAPE_TYPES.frame]);
 
-/** 점이 없는 객체가 함께 쓰는 빈 점 묶음(객체마다 빈 타입 배열을 만들지 않아 메모리를 아낀다). */
-const EMPTY_POINTS: ClipVectorPoints = Object.freeze({
-  count: 0,
-  x: new Float64Array(0),
-  y: new Float64Array(0),
-  flags: new Uint32Array(0),
-  pressure: new Float32Array(0),
-});
+/**
+ * 점이 없는 객체가 함께 쓰는 빈 점 묶음을 만든다(객체마다 빈 타입 배열을 만들지 않아 메모리를 아낀다). 목록 하나를 풀 때마다 새로 만들어 그 목록의
+ * 객체끼리만 함께 쓴다. 모듈 전역 하나를 쓰면 어느 결과의 버퍼를 `transfer`로 넘겼을 때 그 뒤 모든 결과의 빈 점 묶음이 떨어져 나간다.
+ */
+function emptyPoints(): ClipVectorPoints {
+  return Object.freeze({ count: 0, x: new Float64Array(0), y: new Float64Array(0), flags: new Uint32Array(0), pressure: new Float32Array(0) });
+}
 
 function colorAt(view: DataView, at: number): { readonly r: number; readonly g: number; readonly b: number } {
   // 색 하나는 32비트 값의 상위 8비트다(S1 05).
@@ -89,7 +88,6 @@ function colorAt(view: DataView, at: number): { readonly r: number; readonly g: 
 }
 
 function readPoints(view: DataView, start: number, count: number, pointSize: number): ClipVectorPoints {
-  if (count === 0) return EMPTY_POINTS;
   const x = new Float64Array(count);
   const y = new Float64Array(count);
   const flags = new Uint32Array(count);
@@ -127,7 +125,8 @@ function brushFields(view: DataView, at: number, headerSize: number): Pick<ClipV
 /**
  * 벡터 목록 하나의 데이터를 객체 목록으로 푼다. 머리가 명세와 맞지 않거나 바이트가 모자라면 그 자리에서 멈추고, 앞에서 읽은 객체는 쓴다.
  * 좌표는 레이어 화소다(캔버스 위치는 `LayerOffsetX/Y`를 더한다). `budget`은 이 목록에서 읽을 수 있는 객체 수와 점 수의 상한이다(문서 전체의
- * 남은 몫). 넘는 객체부터 읽지 않고 알린다. 한도와 몫은 바이트가 실제로 있는 객체에만 적용하므로 손상된 점 수는 잘린 데이터로 알린다.
+ * 남은 몫). 넘는 객체부터 읽지 않고 알린다. 한도와 몫은 머리와 점의 바이트가 다 있는 객체에만 적용한다. 그래서 손상된 점 수나 한도 뒤의 망가진
+ * 꼬리는 한도가 아니라 잘린 데이터·머리 오류로 알린다. 점 없는 객체들은 이 호출에서 만든 빈 점 묶음 하나를 함께 쓴다.
  */
 export function parseClipVectorData(data: Uint8Array, limits: ClipVectorLimits = CLIP_VECTOR_LIMITS, budget: ClipVectorBudget = UNLIMITED): ClipVectorParseResult {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
@@ -142,13 +141,9 @@ export function parseClipVectorData(data: Uint8Array, limits: ClipVectorLimits =
     issues.push({ code, message: `객체 ${objects.length + 1}(위치 ${offset}): ${message}` });
     return { objects, pointCount, issues };
   };
+  let empty: ClipVectorPoints | null = null;
 
   while (offset < data.byteLength) {
-    if (objects.length >= limits.maxObjectsPerList) {
-      issues.push({ code: "clip-vector-objects-exceeded", message: `객체가 ${limits.maxObjectsPerList}개를 넘어 나머지는 읽지 않았다` });
-      break;
-    }
-    if (objects.length >= budget.objects) return stop("clip-vector-object-budget-exceeded", "객체 수가 문서 한도를 넘어 이 객체부터 읽지 않았다");
     const remaining = data.byteLength - offset;
     if (remaining < COMMON_HEADER_BYTES) return stop("clip-vector-data-truncated", `머리(${COMMON_HEADER_BYTES}바이트 이상)를 읽을 바이트가 ${remaining}바이트뿐이다`);
     const headerSize = view.getUint32(offset, false);
@@ -165,6 +160,11 @@ export function parseClipVectorData(data: Uint8Array, limits: ClipVectorLimits =
     if (pointBytes > remaining - headerSize) {
       return stop("clip-vector-data-truncated", `점 ${count}개(${pointBytes}바이트)가 남은 ${remaining - headerSize}바이트를 넘는다`);
     }
+    if (objects.length >= limits.maxObjectsPerList) {
+      issues.push({ code: "clip-vector-objects-exceeded", message: `객체가 ${limits.maxObjectsPerList}개를 넘어 나머지는 읽지 않았다` });
+      break;
+    }
+    if (objects.length >= budget.objects) return stop("clip-vector-object-budget-exceeded", "객체 수가 문서 한도를 넘어 이 객체부터 읽지 않았다");
     if (count > limits.maxPointsPerObject) {
       return stop("clip-vector-points-exceeded", `점이 ${count}개로 객체당 한도 ${limits.maxPointsPerObject}개를 넘어 이 객체부터 읽지 않았다`);
     }
@@ -181,7 +181,7 @@ export function parseClipVectorData(data: Uint8Array, limits: ClipVectorLimits =
       subColor: colorAt(view, offset + 52),
       opacity: view.getFloat64(offset + 64, false),
       ...brush,
-      points: readPoints(view, offset + headerSize, count, pointSize),
+      points: count === 0 ? (empty ??= emptyPoints()) : readPoints(view, offset + headerSize, count, pointSize),
     });
     pointCount += count;
     offset += headerSize + pointBytes;

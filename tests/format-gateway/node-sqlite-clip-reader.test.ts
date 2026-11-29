@@ -324,6 +324,28 @@ describe("openUntrustedInMemory", () => {
       }
       expect([input[18], input[19]]).toEqual(before);
     }
+
+    // readFileSync가 돌려주는 Buffer를 그대로 넘겨도 원본은 바뀌지 않는다(Buffer#slice는 같은 메모리를 가리키는 보기라서 쓰지 않는다).
+    const buffer = Buffer.from(bytes);
+    const fromBuffer = openUntrustedInMemory(buffer);
+    if (fromBuffer === null) throw new Error("deserialize가 있는데 null을 돌려줬다");
+    try {
+      expect(fromBuffer.prepare("SELECT count(*) AS n FROM T").get()).toEqual({ n: 2 });
+    } finally {
+      fromBuffer.close();
+    }
+    expect([buffer[18], buffer[19]]).toEqual([2, 2]);
+
+    // 2가 아닌 읽기 판(3)은 고치지 않아, 파일로 열 때처럼 첫 질의에서 거부한다.
+    const futureRead = bytes.slice();
+    futureRead[19] = 3;
+    const future = openUntrustedInMemory(futureRead);
+    if (future === null) throw new Error("deserialize가 있는데 null을 돌려줬다");
+    try {
+      expect(() => future.prepare("SELECT count(*) AS n FROM T").get()).toThrow(/not a database/iu);
+    } finally {
+      future.close();
+    }
   });
 
   it.runIf(!HAS_DESERIALIZE)("deserialize가 없는 Node에서는 null을 돌려준다(호출자는 파일로 연다)", () => {

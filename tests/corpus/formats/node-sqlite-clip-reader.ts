@@ -56,14 +56,15 @@ const LEGACY_FILE_FORMAT = 1;
 const SQLITE_HEADER_BYTES = 100;
 
 /**
- * 머리가 WAL 모드(바이트 18·19 가운데 하나가 2)면 두 바이트를 1(롤백 저널)로 바꾼 사본을, 아니면 원본을 돌려준다. 메모리 DB는 WAL을 쓸 수
+ * 머리가 WAL 모드(바이트 18·19 가운데 하나가 2)면 2인 바이트만 1(롤백 저널)로 바꾼 사본을, 아니면 원본을 돌려준다. 메모리 DB는 WAL을 쓸 수
  * 없어 WAL 머리 그대로 불러오면 첫 질의가 SQLITE_CANTOPEN으로 실패한다(SQLite의 `sqlite3_deserialize` 설명이 권하는 우회다). 파일로 열면 WAL
- * 머리도 읽히므로 두 경로의 결과를 맞추려는 것이다. 원본 바이트는 바꾸지 않는다.
+ * 머리도 읽히므로 두 경로의 결과를 맞추려는 것이다. 2가 아닌 값(SQLite가 거부하는 3 이상 등)은 바꾸지 않아 두 경로가 함께 거부한다. 원본
+ * 바이트는 바꾸지 않는다: 사본은 늘 새 메모리에 만든다(`Buffer#slice`는 같은 메모리를 가리키는 보기라서 쓰지 않는다).
  */
 function withoutWalHeader(databaseBytes: Uint8Array): Uint8Array {
   if (databaseBytes.byteLength < SQLITE_HEADER_BYTES || !FILE_FORMAT_OFFSETS.some((at) => databaseBytes[at] === WAL_FILE_FORMAT)) return databaseBytes;
-  const copy = databaseBytes.slice();
-  for (const at of FILE_FORMAT_OFFSETS) copy[at] = LEGACY_FILE_FORMAT;
+  const copy = new Uint8Array(databaseBytes);
+  for (const at of FILE_FORMAT_OFFSETS) if (copy[at] === WAL_FILE_FORMAT) copy[at] = LEGACY_FILE_FORMAT;
   return copy;
 }
 
