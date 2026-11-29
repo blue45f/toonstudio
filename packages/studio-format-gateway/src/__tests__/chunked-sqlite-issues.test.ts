@@ -1,8 +1,69 @@
 import { describe, expect, it } from "vitest";
 
-import { CLIP_ISSUES_PER_CODE, ClipIssueList, clipDiagnosticText } from "../chunked-sqlite-issues";
+import { CLIP_ISSUES_PER_CODE, ClipIssueList, clipDiagnosticText, escapeDiagnosticText, quoteDiagnosticText } from "../chunked-sqlite-issues";
+
+/** 위험한 문자 범위의 양 끝(과 한 글자짜리 항목). */
+const UNSAFE_CODE_POINTS = [
+  0x00, 0x1f, 0x7f, 0x9f, 0xad, 0x61c, 0x180b, 0x180f, 0x200b, 0x200f, 0x2028, 0x2029, 0x202a, 0x202e, 0x2060, 0x206f, 0xfe00, 0xfe0f, 0xfeff, 0xe0000,
+  0xe007f, 0xe0100, 0xe01ef,
+];
+/** 위 범위 바로 바깥의 문자(보통 공백 U+00A0·U+202F·U+205F 포함). */
+const SAFE_CODE_POINTS = [
+  0x20, 0x7e, 0xa0, 0xac, 0xae, 0x61b, 0x61d, 0x180a, 0x1810, 0x200a, 0x2010, 0x2027, 0x202f, 0x205f, 0x2070, 0xd7ff, 0xe000, 0xfdff, 0xfe10, 0xfefe,
+  0xff00, 0xdffff, 0xe0080, 0xe00ff, 0xe01f0, 0x10ffff,
+];
+
+describe("escapeDiagnosticText", () => {
+  it("화면 제어 문자는 소문자 16진 4자리 \\u 표기로, U+FFFF를 넘는 문자는 \\u{…}로 바꾸고 나머지는 그대로 둔다", () => {
+    expect(escapeDiagnosticText("\u001b[2J\u0007")).toBe("\\u001b[2J\\u0007");
+    expect(escapeDiagnosticText("t\u{e0041}g")).toBe("t\\u{e0041}g");
+    expect(escapeDiagnosticText("가 😀 \\ \"a\" \t")).toBe("가 😀 \\ \"a\" \\u0009");
+    expect(escapeDiagnosticText("")).toBe("");
+  });
+
+  it("위험한 문자 범위의 양 끝은 바꾸고 바로 바깥의 문자는 그대로 둔다(경계)", () => {
+    for (const codePoint of UNSAFE_CODE_POINTS) {
+      const escaped = codePoint <= 0xffff ? `\\u${codePoint.toString(16).padStart(4, "0")}` : `\\u{${codePoint.toString(16)}}`;
+      expect(escapeDiagnosticText(`a${String.fromCodePoint(codePoint)}b`), codePoint.toString(16)).toBe(`a${escaped}b`);
+    }
+    for (const codePoint of SAFE_CODE_POINTS) {
+      const text = `a${String.fromCodePoint(codePoint)}b`;
+      expect(escapeDiagnosticText(text), codePoint.toString(16)).toBe(text);
+    }
+  });
+
+  it("짝 없는 서로게이트는 바꾸고 짝이 맞는 쌍은 그대로 둔다", () => {
+    expect(escapeDiagnosticText("a\ud800b\udfffc")).toBe("a\\ud800b\\udfffc");
+    expect(escapeDiagnosticText("\udbff\udfff")).toBe("\udbff\udfff");
+  });
+
+  it("결과에는 위험한 문자가 남지 않아 다시 적용해도 같다", () => {
+    const once = escapeDiagnosticText("\u202eabc\u2066\u0000\ud800\u{e0001}");
+    expect(once).toBe("\\u202eabc\\u2066\\u0000\\ud800\\u{e0001}");
+    expect(escapeDiagnosticText(once)).toBe(once);
+  });
+});
+
+describe("quoteDiagnosticText", () => {
+  it("자른 뒤 JSON 문자열로 쓰고(따옴표·역슬래시·C0 제어 문자) JSON이 남긴 위험한 문자도 바꾼다", () => {
+    expect(quoteDiagnosticText('a"b\\c\nd')).toBe('"a\\"b\\\\c\\nd"');
+    expect(quoteDiagnosticText("\u202e\u202e\u202e", 2)).toBe('"\\u202e\\u202e…"');
+    expect(quoteDiagnosticText("a\ud800")).toBe('"a\\ud800"');
+    expect(quoteDiagnosticText("\u0085\u2028")).toBe('"\\u0085\\u2028"');
+  });
+
+  it("기본 한도는 80 코드 포인트다", () => {
+    expect(quoteDiagnosticText("가".repeat(80))).toBe(`"${"가".repeat(80)}"`);
+    expect(quoteDiagnosticText("가".repeat(81))).toBe(`"${"가".repeat(80)}…"`);
+  });
+});
 
 describe("clipDiagnosticText", () => {
+  it("자른 뒤 위험한 문자를 이스케이프한다(한도는 이스케이프 전의 코드 포인트 수다)", () => {
+    expect(clipDiagnosticText("\u202e".repeat(5), 3)).toBe(`${"\\u202e".repeat(3)}…`);
+    expect(clipDiagnosticText("a\u0000b")).toBe("a\\u0000b");
+  });
+
   it("코드 포인트 수가 한도 이하면 그대로 돌려주고, 하나라도 넘으면 한도까지만 남기고 말줄임표를 붙인다(경계)", () => {
     expect(clipDiagnosticText("abc", 3)).toBe("abc");
     expect(clipDiagnosticText("abcd", 3)).toBe("abc…");
@@ -27,7 +88,7 @@ describe("clipDiagnosticText", () => {
     expect(clipDiagnosticText("a😀b😀c", 2)).toBe("a😀…");
   });
 
-  it("아주 긴 입력도 한도에 비례하는 비용으로 자른다(앞 한도+1개 코드 포인트만 훑는다)", () => {
+  it("아주 긴 입력도 한도에 비례하는 비용으로 자른다(원문은 앞 한도+1개 코드 포인트만 훑고 이스케이프는 자른 결과만 훑는다)", () => {
     const stringPrototype = String.prototype as unknown as { [Symbol.iterator]: () => Iterator<string> };
     const original = stringPrototype[Symbol.iterator];
     let steps = 0;
@@ -49,7 +110,8 @@ describe("clipDiagnosticText", () => {
       stringPrototype[Symbol.iterator] = original;
     }
 
-    expect(steps).toBe(41);
+    // 원문: 한도 40개와 넘는지 알아보는 1개. 이스케이프: 자른 결과 41자(말줄임표 포함)와 끝을 알리는 1번.
+    expect(steps).toBe(41 + 42);
   });
 });
 

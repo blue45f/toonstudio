@@ -311,15 +311,15 @@ describe("importChunkedSqliteDocument: 큰 셀 값", () => {
     expect(codes(exact.unsupported)).toEqual(["clip-offscreen-attribute"]);
   });
 
-  it("외부 ID 셀이 4096자를 넘으면 잘린 ID가 어떤 블록과도 맞지 않아 데이터 없음으로 읽고 알린다(메시지의 ID는 줄인다)", async () => {
+  it("외부 ID 셀이 4096자를 넘으면 잘린 ID가 어떤 블록과도 맞지 않아 데이터 없음으로 읽고 알린다(형식이 아닌 값은 길이만 싣는다)", async () => {
     const result = await importSpec({
       layers: [{ id: 1, children: [2] }, rasterLayer(2, "a", 4, 4)],
       afterBuild: (run) => run("UPDATE Offscreen SET BlockData = ? WHERE MainId = 3020", "k".repeat(6000) as never),
     });
 
     expect(codes(result.warnings)).toEqual(["clip-offscreen-external-absent"]);
-    expect(result.warnings[0]!.message).toContain(`${"k".repeat(80)}…`);
-    expect(result.warnings[0]!.message).not.toContain("k".repeat(81));
+    expect(result.warnings[0]!.message).toContain("형식이 다른 값 4096자");
+    expect(result.warnings[0]!.message).not.toContain("kk");
     expect(Array.from(result.layers[0]!.pixels!)).toEqual(new Array(64).fill(0));
   });
 
@@ -433,6 +433,34 @@ describe("importChunkedSqliteDocument: 진단 코드별 총계", () => {
     expect(result.diagnosticCounts.warnings).toEqual({ "clip-offscreen-external-absent": 2 });
     expect(result.diagnosticCounts.unsupported).toEqual({});
   });
+
+  it("외부 블록이 없다는 경고는 픽셀과 마스크를 구분해 적고, 형식을 갖춘 외부 ID는 그대로 싣는다(마스크는 초기 값)", async () => {
+    const result = await importSpec({
+      layers: [
+        { id: 1, children: [2] },
+        rasterLayer(2, "a", 4, 4, { raster: { width: 4, height: 4, kind: "rgba", pixelAt: pattern, omitExternal: true }, mask: maskOf(4, 4, { omitExternal: true }) }),
+      ],
+    });
+
+    const messages = result.warnings.filter((issue) => issue.code === "clip-offscreen-external-absent").map((issue) => issue.message);
+    expect(messages).toHaveLength(2);
+    expect(messages).toContain(`픽셀: 외부 블록(ID "${fixtureExternalId(2, "render")}")이 컨테이너에 없어 저장된 데이터가 없는 것으로 보고 초기 색을 썼다 (제3자 명세 S1·S2)`);
+    expect(messages).toContain(`마스크: 외부 블록(ID "${fixtureExternalId(2, "mask")}")이 컨테이너에 없어 저장된 데이터가 없는 것으로 보고 초기 값을 썼다 (제3자 명세 S1·S2)`);
+    expect(result.unsupported).toEqual([]);
+  });
+
+  it("외부 ID 형식이 아닌 셀(접두사는 같고 16진 자리가 하나 모자라거나 16진이 아닌 글자)은 셀 내용 대신 길이만 싣는다", async () => {
+    const id = fixtureExternalId(2, "render");
+    for (const cell of [id.slice(0, -1), `${id.slice(0, -1)}g`, `${id}\u202e`]) {
+      const result = await importSpec({
+        layers: [{ id: 1, children: [2] }, rasterLayer(2, "a", 4, 4)],
+        afterBuild: (run) => run("UPDATE Offscreen SET BlockData = ? WHERE MainId = 3020", cell as never),
+      });
+      const message = result.warnings.find((issue) => issue.code === "clip-offscreen-external-absent")?.message ?? "";
+      expect(message, JSON.stringify(cell)).toContain(`외부 블록(형식이 다른 값 ${[...cell].length}자)`);
+      expect(message, JSON.stringify(cell)).not.toContain(cell.slice(8));
+    }
+  });
 });
 
 describe("importChunkedSqliteDocument: 컨테이너의 외부 블록", () => {
@@ -539,5 +567,12 @@ describe("importChunkedSqliteDocument: 진단 경로의 레이어 이름", () =>
 
   it("따옴표와 줄바꿈은 JSON 문자열로 이스케이프한다", async () => {
     expect(await pathFor('a"b\nc')).toBe('layers[0] (id 2 "a\\"b\\nc")');
+  });
+
+  it("JSON이 남기는 제어·서식 문자(DEL, C1, 줄 구분자, 양방향 제어, 영폭 문자, BOM, 태그 문자)도 \\u 표기로 바꾸고, 이름 속 역슬래시는 겹쳐 적는다", async () => {
+    expect(await pathFor("a\u007fb\u0085c\u2028d\u202ee\u200bf\ufeffg\u{e0041}h")).toBe(
+      'layers[0] (id 2 "a\\u007fb\\u0085c\\u2028d\\u202ee\\u200bf\\ufeffg\\u{e0041}h")',
+    );
+    expect(await pathFor("x\\u202ey")).toBe('layers[0] (id 2 "x\\\\u202ey")');
   });
 });
