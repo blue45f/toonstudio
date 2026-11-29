@@ -132,7 +132,7 @@ interface StudioFilterGalleryStack {
 "기능 대응"은 같은 기능을 가진 프로그램의 공개 메뉴 이름이다. **코드 출처가 아니다.** 모든 커널은 공개 알고리즘(논문)과 기능 설명만으로 새로 구현했다.
 
 <!-- gallery-table:start -->
-총 103종 · 예술 효과 15 · 붓 터치 7 · 스케치 12 · 텍스처 5 · 스타일화 6 · 왜곡 9 · 픽셀화 5 · 렌더 10 · 노이즈 4 · 흐림 2 · 색 10 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
+총 107종 · 예술 효과 15 · 붓 터치 7 · 스케치 12 · 텍스처 5 · 스타일화 6 · 왜곡 9 · 픽셀화 5 · 렌더 10 · 노이즈 4 · 흐림 2 · 색 14 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
 
 ### 예술 효과 (`artistic`)
 
@@ -142,8 +142,8 @@ interface StudioFilterGalleryStack {
 | `artistic.dry-brush` | 드라이 브러시 | 경계를 지키며 붓 크기만큼 색을 평평하게 모으고 색 단계를 줄인 뒤 마른 붓결을 남깁니다. | Photoshop · 드라이 브러시 | 브러시 크기, 브러시 세부, 텍스처 | 12 |
 | `artistic.fresco` | 프레스코 | 짧고 둥근 붓자국을 급히 찍어 바른 듯 어둡고 대비가 강한 얼룩과 짙은 테두리로 다시 칠합니다. | Photoshop · 프레스코 | 브러시 크기, 브러시 세부, 텍스처 | 8.5 |
 | `artistic.neon-glow` | 네온 광 | 그림을 어두운 단색으로 누르고 밝은 곳과 윤곽(크기가 음수면 어두운 곳)에서 고른 색의 빛이 부드럽게 번지게 합니다. | Photoshop · 네온 광 | 광 크기, 광 밝기, 광 색상 | 3 |
-| `artistic.paint-daubs` | 페인트 바르기 | 고른 붓 유형과 크기로 물감을 덕지덕지 바른 듯 색 덩어리를 만들고 선명도만큼 붓자국을 세웁니다. | Photoshop · 페인트 바르기 | 브러시 크기, 선명도, 브러시 유형 | 8 |
-| `artistic.palette-knife` | 팔레트 나이프 | 세부를 덜어 내고 나이프로 얇게 펴 바른 듯 넓고 평평한 색 면으로 칠해 아래 캔버스 결이 비치게 합니다. | Photoshop · 팔레트 나이프 | 획 크기, 획 세부, 부드러움 | 10 |
+| `artistic.paint-daubs` | 페인트 바르기 | 고른 붓 유형과 크기로 물감을 덕지덕지 바른 듯 색 덩어리를 만들고 선명도만큼 붓자국을 세웁니다. | Photoshop · 페인트 바르기 | 브러시 크기, 선명도, 브러시 유형 | 17 |
+| `artistic.palette-knife` | 팔레트 나이프 | 세부를 덜어 내고 나이프로 얇게 펴 바른 듯 넓고 평평한 색 면으로 칠해 아래 캔버스 결이 비치게 합니다. | Photoshop · 팔레트 나이프 | 획 크기, 획 세부, 부드러움 | 24 |
 | `artistic.plastic-wrap` | 비닐 랩 | 그림을 반짝이는 비닐로 감싼 듯 표면 굴곡이 꺾이는 곳마다 하얀 광택 띠를 얹습니다. | Photoshop · 비닐 랩 | 광택 강도, 세부, 매끄러움 | 3 |
 | `artistic.rough-pastels` | 거친 파스텔 | 색 분필로 대각선 획을 그은 듯 번지게 하고, 어두운 곳은 분필이 긁혀 바탕 질감이 요철로 드러나게 합니다. | Photoshop · 거친 파스텔 | 획 길이, 획 세부, 텍스처, 비율, 부조, 조명 방향 | 7 |
 | `artistic.smudge-stick` | 문지르기 막대 | 짧은 대각선 획으로 어두운 부분을 문질러 번지게 하고 밝은 부분은 더 밝게 날려 세부를 지웁니다. | Photoshop · 문지르기 막대(Smudge Stick) | 획 길이, 밝은 영역, 강도 | 6.5 |
@@ -152,7 +152,7 @@ interface StudioFilterGalleryStack {
 | `artistic.ink-sketch` | 잉크 스케치 | 윤곽과 어두운 주름을 잉크 선으로 긋고 그 아래 색은 옅고 부드러운 담채로 바꿉니다. | Paint.NET · 잉크 스케치 | 잉크 윤곽, 채색 | 5.5 |
 | `artistic.cartoon` | 카툰 | 주변보다 뚜렷이 어두운 곳을 검게 눌러 만화처럼 굵은 잉크 윤곽과 납작한 어두운 면을 만듭니다. | GIMP · 카툰 | 마스크 반지름, 검정 비율 | 5 |
 | `artistic.cubism` | 큐비즘 | 원본 색을 담은 무작위로 돌린 사각형 조각을 겹쳐 큐비즘 화풍으로 다시 짭니다. | GIMP · 큐비즘 | 조각 크기, 조각 채도, 바탕 색 | 1 |
-| `artistic.superpixel` | 슈퍼픽셀 | SLIC 군집화로 색과 위치가 가까운 픽셀을 덩어리로 묶어 덩어리마다 평균색으로 칠합니다. | GIMP · 단순 선형 반복 클러스터링(SLIC) | 덩어리 크기, 조밀도, 반복 횟수 | 3 |
+| `artistic.superpixel` | 슈퍼픽셀 | SLIC 군집화로 색과 위치가 가까운 픽셀을 덩어리로 묶어 덩어리마다 평균색으로 칠합니다. | GIMP · 단순 선형 반복 클러스터링(SLIC) | 덩어리 크기, 조밀도, 반복 횟수 | 9.66 |
 
 ### 붓 터치 (`brush-strokes`)
 
@@ -208,7 +208,7 @@ interface StudioFilterGalleryStack {
 
 | id | 이름 | 하는 일 | 기능 대응(공개 메뉴 이름) | 매개변수 | cost |
 | --- | --- | --- | --- | --- | ---: |
-| `distort.glass` | 유리 | 서리·블록·캔버스·작은 렌즈 질감 높이맵의 기울기만큼 픽셀을 밀어 울퉁불퉁한 유리 너머로 보는 듯한 굴절을 만듭니다(그림 밖은 가장자리 반복). | Photoshop · 유리<br>Paint.NET · 서리 낀 유리 | 왜곡, 매끄러움, 텍스처, 비율 | 4 |
+| `distort.glass` | 유리 | 서리·블록·캔버스·작은 렌즈 질감 높이맵의 기울기만큼 픽셀을 밀어 울퉁불퉁한 유리 너머로 보는 듯한 굴절을 만듭니다(그림 밖은 가장자리 반복). | Photoshop · 유리<br>Paint.NET · 서리 낀 유리 | 왜곡, 매끄러움, 텍스처, 비율 | 5 |
 | `distort.ocean-ripple` | 바다 물결 | 물결 크기로 부드럽게 만든 무작위 벡터장만큼 픽셀을 밀어 물속을 들여다보는 듯한 일렁임을 만듭니다(그림 밖은 가장자리 반복). | Photoshop · 바다 물결 | 물결 크기, 물결 세기 | 4.5 |
 | `distort.shear` | 기울이기 | 가로 또는 세로 줄을 호·S자·사인 곡선을 따라 밀어 기울이고, 밀려난 자리는 감싸기·가장자리 반복·투명(알파 0) 중 고른 방식으로 채웁니다. | Photoshop · 기울이기(Shear) | 양, 곡선, 축, 가장자리 | 2.5 |
 | `distort.dents` | 움푹 패임 | 난류 노이즈로 만든 변위장만큼 픽셀을 비틀어 움푹 팬 금속판에 비친 듯한 구김을 만듭니다(그림 밖은 가장자리 반복). | Paint.NET · 움푹 패임 | 크기, 굴절, 거칠기 | 4.5 |
@@ -273,6 +273,10 @@ interface StudioFilterGalleryStack {
 | `color.dodge-burn` | 닷지 / 번 | 어두운·중간·밝은 영역 중 고른 톤만 밝게(닷지) 하거나 어둡게(번) 합니다. | Krita · 닷지 필터<br>Krita · 번 필터<br>Photoshop · 닷지/번 범위 | 방식, 범위, 노출 | 0.3 |
 | `color.value-invert` | 명도 반전 | 색상과 채도는 그대로 두고 명도(HSV의 V)만 뒤집습니다. | GIMP · 명도 반전 | 없음 | 0.2 |
 | `color.retinex` | 레티넥스 | 여러 크기의 주변 밝기로 나눠 그늘진 곳의 디테일과 색을 살리는 다중 척도 레티넥스 보정입니다. | GIMP · 레티넥스 | 척도 분포, 최대 반경, 척도 수, 동적 범위 | 24 |
+| `color.km7-spectral-gradient-map` | 분광 감산 그라데이션 맵 | 7밴드 Kubelka-Munk 감산 혼색으로 명암을 안료 그라데이션에 매핑해 파랑→노랑 구간도 탁한 회색 없이 선명한 녹색으로 이행합니다. | ToonStudio · 7-Band Spectral KM<br>Subtractive Gradient Map | 암부 안료, 명부 안료, 중간 안료 사용 (끄면 2색 감산), 중간 안료, 명암 중심점, Oklab 채도 보존, 적용 강도 | 31 |
+| `color.km7-pigment-temperature-shift` | 안료 색온도 시프트 | 물감 안료의 난색(카드뮴·오커)·한색(울트라마린·세룰리안) 흡수 스펙트럼과 Oklab 명도 보존으로 화폭의 온도감을 자연스럽게 이동합니다. | ToonStudio · 7-Band Spectral KM<br>Pigment Temperature Shift | 안료 색온도 (청 ↔ 황적), 안료 색조 (비리디안 ↔ 로즈), Oklab 명도 보존, 채도 보존, 적용 강도 | 47 |
+| `color.km7-traditional-glazing` | 전통 화구 글레이징 필터 | 건조한 밑그림 위에 투명 유화·수채 유약(Glaze)을 여러 겹 얹는 Beer-Lambert/KM 광학 투과 적층을 시뮬레이션합니다. | ToonStudio · 7-Band Spectral KM<br>Traditional Oil & Watercolor Glazing | 글레이즈 안료, 유약 농도, 글레이징 겹 수, 안료 표층 산란, 하이라이트 종이 보호 | 25 |
+| `color.km7-pigment-harmonizer` | 안료 색조화 하모나이저 | 전통 회화의 기조 안료(Mother Color) 및 보색 암부 원리를 7밴드 감산 혼색으로 적용해 컷 전체의 색채를 하나의 팔레트로 통합합니다. | ToonStudio · 7-Band Spectral KM<br>Mother-Color Pigment Harmonizer | 기조 안료 (Mother Color), 조화 방식, 조화 강도, 채도 보존 | 34 |
 
 ### 가장자리 (`edge`)
 
@@ -296,7 +300,7 @@ interface StudioFilterGalleryStack {
 | id | 이름 | 하는 일 | 기능 대응(공개 메뉴 이름) | 매개변수 | cost |
 | --- | --- | --- | --- | --- | ---: |
 | `decor.round-corners` | 둥근 모서리 | 이미지 네 모서리를 매끈한 원호로 깎아 투명하게 만듭니다. | GIMP · 둥근 모서리<br>Krita · 둥근 모서리 | 반지름 | 0.1 |
-| `decor.coffee-stain` | 커피 얼룩 | 가장자리 테가 진한 커피 잔 얼룩을 이미지에 곱해 얹습니다. | GIMP · 커피 얼룩 | 얼룩 수, 크기, 진하기 | 2 |
+| `decor.coffee-stain` | 커피 얼룩 | 가장자리 테가 진한 커피 잔 얼룩을 이미지에 곱해 얹습니다. | GIMP · 커피 얼룩 | 얼룩 수, 크기, 진하기 | 2.69 |
 | `decor.fog` | 안개 | 프랙털 노이즈로 만든 안개 덩어리를 이미지 위에 덮습니다. | GIMP · 안개 | 안개 색, 난류, 불투명도 | 2.5 |
 | `decor.jigsaw` | 직소 퍼즐 | 이미지를 퍼즐 조각처럼 나누는 자름선과 조각 테두리의 입체 음영을 그립니다. | GIMP · 직소 | 가로 조각 수, 세로 조각 수, 경사 폭, 음영 세기, 모양 | 2 |
 
