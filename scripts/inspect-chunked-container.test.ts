@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -22,6 +22,8 @@ import {
   type CliDeps,
 } from "./inspect-chunked-container.mts";
 
+/** `DatabaseSync#deserialize`(Node 24.16 이상)가 있으면 검사 도구는 DB를 메모리에서 연다. */
+const HAS_DESERIALIZE = "deserialize" in DatabaseSync.prototype;
 const SENTINEL = "SENTINEL-LAYER-NAME-DO-NOT-PRINT";
 const EXTERNAL_ID = `extrnlid${"0".repeat(32)}`;
 
@@ -317,4 +319,50 @@ describe("청크형 SQLite 컨테이너 구조 검사", () => {
       rmSync(directory, { recursive: true, force: true });
     }
   });
+
+  it.runIf(HAS_DESERIALIZE)("메모리에서 열 수 있으면 임시 파일을 만들지 않는다: 임시 폴더가 없어도 읽고, 파일 경로는 그때 실패한다", () => {
+    const bytes = buildSqliteBytes();
+    withTemporaryDirectoryEnv((root) => {
+      process.env.TMPDIR = join(root, "missing");
+      expect(readSqliteSchemaWithNodeSqlite(bytes).tables.map((table) => table.name)).toEqual(["Layer", 'Odd"Name']);
+      expect(() => readSqliteSchemaWithNodeSqlite(bytes, { allowInMemory: false })).toThrow(/ENOENT/u);
+    });
+  });
+
+  it("메모리에서 연 요약과 임시 파일로 연 요약이 같고, 임시 파일 경로는 끝나면 복사본을 지운다", () => {
+    const bytes = buildSqliteBytes();
+    withTemporaryDirectoryEnv((root) => {
+      const fromFile = readSqliteSchemaWithNodeSqlite(bytes, { allowInMemory: false });
+      expect(readdirSync(root)).toEqual([]);
+      expect(readSqliteSchemaWithNodeSqlite(bytes)).toEqual(fromFile);
+      expect(fromFile.tables.find((table) => table.name === "Layer")).toEqual({
+        name: "Layer",
+        columns: [
+          { name: "MainId", type: "INTEGER" },
+          { name: "LayerName", type: "TEXT" },
+          { name: "LayerOpacity", type: "INTEGER" },
+        ],
+        rowCount: 2,
+      });
+    });
+  });
+
+  it("빈 DB 바이트는 두 경로 모두 표가 없는 요약이다", () => {
+    expect(readSqliteSchemaWithNodeSqlite(new Uint8Array(0))).toEqual({ tables: [], tablesOmitted: false });
+    expect(readSqliteSchemaWithNodeSqlite(new Uint8Array(0), { allowInMemory: false })).toEqual({ tables: [], tablesOmitted: false });
+  });
 });
+
+/** `os.tmpdir()`가 보는 `TMPDIR`을 이 시험만의 빈 디렉터리로 잠시 바꾼다. 끝나면 되돌리고 디렉터리를 지운다. */
+function withTemporaryDirectoryEnv(run: (root: string) => void): void {
+  const root = mkdtempSync(join(tmpdir(), "inspect-container-tmp-"));
+  const previous = process.env.TMPDIR;
+  process.env.TMPDIR = root;
+  try {
+    run(root);
+  } finally {
+    if (previous === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = previous;
+    rmSync(root, { recursive: true, force: true });
+  }
+}

@@ -2,6 +2,7 @@
  * 테스트·검사 도구용 `ClipSqliteOpener`: 문서 DB 바이트를 임시 파일에 쓰고 `node:sqlite`로 읽기 전용(`trusted_schema = OFF`)으로 연다.
  * 앱 연결은 이 코덱의 범위 밖이다(연결할 때 앱에 맞는 다른 구현을 주입한다). 이 판독기는 `ClipSqliteDatabase`의 약속(가져오기가 만든 SELECT만 실행,
  * 식별자는 검증, 일반 표만 읽음)을 지킨다: 정의 글자가 `CREATE TABLE`로 시작하는 표만 표로 보고, 같은 이름의 뷰·가상 표는 없는 표로 다룬다.
+ * 임시 파일 없이 메모리에서 여는 `openUntrustedInMemory`도 둔다(컨테이너 검사 도구가 쓴다).
  *
  * 한계: `limit` 열을 `substr`로 자르므로 SQLite 엔진이 큰 셀 전체를 엔진 메모리에 올릴 수 있다(JS 힙으로 옮기는 양만 제한된다). 신뢰할 수 없는
  * 큰 파일을 여는 앱의 판독기는 `length()`로 크기를 먼저 보고 큰 셀을 읽지 않아야 한다(`ClipSqliteColumn.limit`의 설명 참조).
@@ -41,6 +42,26 @@ export function openUntrustedReadOnly(filePath: string): DatabaseSync {
   const database = new DatabaseSync(filePath, { readOnly: true });
   try {
     database.exec("PRAGMA trusted_schema = OFF");
+  } catch (error) {
+    database.close();
+    throw error;
+  }
+  return database;
+}
+
+/**
+ * 신뢰할 수 없는 SQLite 바이트를 임시 파일 없이 메모리에서 연다. `DatabaseSync#deserialize`(Node 24.16 이상)가 없으면 null을 돌려주므로
+ * 호출자는 파일로 여는 `openUntrustedReadOnly`로 돌아간다. `deserialize`로 불러온 DB는 쓸 수 있고 `readOnly` 옵션도 적용되지 않으므로
+ * `query_only`로 쓰기를 막고, `trusted_schema`도 끈다. SQLite가 바이트를 복사하므로 호출자가 원본을 나중에 바꿔도 영향이 없다. 빈 바이트는
+ * 빈 DB(표 없음)로 연다(빈 파일을 열 때와 같다). 손상된 바이트는 여기서가 아니라 첫 질의에서 오류가 난다.
+ */
+export function openUntrustedInMemory(databaseBytes: Uint8Array): DatabaseSync | null {
+  if (!("deserialize" in DatabaseSync.prototype)) return null;
+  const database = new DatabaseSync(":memory:");
+  try {
+    if (databaseBytes.byteLength > 0) database.deserialize(databaseBytes);
+    database.exec("PRAGMA trusted_schema = OFF");
+    database.exec("PRAGMA query_only = ON");
   } catch (error) {
     database.close();
     throw error;

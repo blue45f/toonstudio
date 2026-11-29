@@ -6,9 +6,11 @@
  * 이름과 행 수. 픽셀, 행 내용, 사용자 텍스트는 출력하지 않으며, 파일은 해시와 파일명(경로 제외)으로만
  * 식별한다. 출력은 샘플 파일을 공유하지 않고도 가설 검증 결과를 공유할 수 있게 하려는 것이다.
  *
- * 파일에서 나온 문자열(파일명, 표·열 이름, 진단 문구)은 제어 문자를 이스케이프해 쓴다. 읽기 실패는 경로 없이 오류 코드로만 알린다. 문서 DB는 OS 임시
- * 폴더의 복사본(소유자만 읽는 파일)을 읽기 전용 + `trusted_schema = OFF`로 열고, 일반 표(정의가 `CREATE TABLE`)만 열과 행 수를 읽는다(가상 표는
- * 읽으면 그 모듈의 코드가 실행되므로 읽지 않는다).
+ * 파일에서 나온 문자열(파일명, 표·열 이름, 진단 문구)은 제어 문자를 이스케이프해 쓴다. 읽기 실패는 경로 없이 오류 코드로만 알린다. 문서 DB는
+ * 메모리에 불러와(`DatabaseSync#deserialize`, Node 24.16 이상) 쓰기를 막고 `trusted_schema = OFF`로 연다. 디스크에 복사본을 만들지 않으므로
+ * Ctrl-C로 끊어도 남는 파일이 없다. `deserialize`가 없는 Node에서는 OS 임시 폴더의 복사본(소유자만 읽는 파일)을 읽기 전용으로 열고 끝나면
+ * 지운다(이때는 Ctrl-C로 끊으면 복사본이 남을 수 있다). 일반 표(정의가 `CREATE TABLE`)만 열과 행 수를 읽는다(가상 표는 읽으면 그 모듈의
+ * 코드가 실행되므로 읽지 않는다).
  *
  * 사용법:
  *   pnpm exec tsx scripts/inspect-chunked-container.mts [--json] [--no-sqlite] [--] <파일>...
@@ -22,11 +24,17 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
 import { parseClipContainer } from "../packages/studio-format-gateway/src/chunked-sqlite-container.ts";
-import { isPlainTableDefinition, openUntrustedReadOnly, readSqliteObjectKinds } from "../tests/corpus/formats/node-sqlite-clip-reader.ts";
+import {
+  isPlainTableDefinition,
+  openUntrustedInMemory,
+  openUntrustedReadOnly,
+  readSqliteObjectKinds,
+} from "../tests/corpus/formats/node-sqlite-clip-reader.ts";
 
 import { describeReadFailure, describeUnexpectedError, escapeForTerminal, isEntryPoint } from "./inspect-chunked-common.mts";
 
 import type { ClipContainerParseResult } from "../packages/studio-format-gateway/src/chunked-sqlite-container.ts";
+import type { DatabaseSync } from "node:sqlite";
 
 const MAX_LISTED_CHUNKS = 200;
 const MAX_TABLES = 512;
@@ -116,50 +124,71 @@ function quoteIdentifier(name: string): string {
   return `"${name.replaceAll('"', '""')}"`;
 }
 
+export interface SqliteSchemaReadOptions {
+  /** 거짓이면 메모리에서 열 수 있어도 임시 파일로 연다(`deserialize`가 없는 Node의 경로를 시험하려는 것이다). 기본은 참이다. */
+  readonly allowInMemory?: boolean;
+}
+
 /**
- * `node:sqlite`로 임베디드 DB의 스키마(테이블·컬럼 이름과 행 수)만 읽는다. DB는 임시 파일에 쓰고
- * 읽기 전용 + `trusted_schema = OFF`로 열며, 행 내용은 조회하지 않는다. 신뢰할 수 없는 파일이므로 `sqlite_master` 목록과
- * 일반 표의 `PRAGMA table_info`, `COUNT(*)` 외에는 실행하지 않는다. 이름은 제어 문자를 이스케이프해 담는다.
+ * `node:sqlite`로 임베디드 DB의 스키마(테이블·컬럼 이름과 행 수)만 읽는다. DB는 메모리에 불러와 쓰기를 막고(`openUntrustedInMemory`),
+ * 그럴 수 없는 Node에서는 임시 파일에 써서 읽기 전용으로 연 뒤 지운다. 어느 쪽이든 `trusted_schema = OFF`이고 행 내용은 조회하지 않는다.
+ * 신뢰할 수 없는 파일이므로 `sqlite_master` 목록과 일반 표의 `PRAGMA table_info`, `COUNT(*)` 외에는 실행하지 않는다. 이름은 제어 문자를
+ * 이스케이프해 담는다.
  */
-export function readSqliteSchemaWithNodeSqlite(databaseBytes: Uint8Array): SqliteSchemaSummary {
+export function readSqliteSchemaWithNodeSqlite(
+  databaseBytes: Uint8Array,
+  options: SqliteSchemaReadOptions = {},
+): SqliteSchemaSummary {
+  const inMemory = options.allowInMemory === false ? null : openUntrustedInMemory(databaseBytes);
+  if (inMemory !== null) {
+    try {
+      return summarizeSqliteSchema(inMemory);
+    } finally {
+      inMemory.close();
+    }
+  }
   const directory = mkdtempSync(join(tmpdir(), "chunked-container-"));
   const filePath = join(directory, "document.sqlite");
   try {
     writeFileSync(filePath, databaseBytes, { mode: 0o600 });
     const database = openUntrustedReadOnly(filePath);
     try {
-      // `NOT LIKE 'sqlite_%'`는 `_`가 한 글자 와일드카드라 `sqliteXdata` 같은 사용자 표까지 빼므로 접두사를 글자 그대로 비교한다.
-      const rows = readSqliteObjectKinds(database)
-        .filter((kind) => kind.type === "table" && typeof kind.name === "string" && !kind.name.startsWith("sqlite_"))
-        .sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0));
-      const listed = rows.slice(0, MAX_TABLES);
-      const tables = listed.map((row): SqliteTableSummary => {
-        const name = escapeForTerminal(row.name);
-        if (!isPlainTableDefinition(row.sql)) {
-          // 가상 표는 열과 행 수를 읽으면 그 모듈의 코드가 실행된다. 정의 글자가 일반 표가 아닌 것도 같은 이유로 읽지 않는다.
-          const reason = VIRTUAL_TABLE_DEFINITION.test(row.sql ?? "") ? "가상 테이블이라 열과 행 수를 읽지 않는다" : "일반 표 정의(CREATE TABLE)가 아니라서 열과 행 수를 읽지 않는다";
-          return { name, columns: [], rowCount: null, error: reason };
-        }
-        const quoted = quoteIdentifier(row.name);
-        try {
-          const columns = (
-            database.prepare(`PRAGMA table_info(${quoted})`).all() as Array<{ name: string; type: string }>
-          )
-            .slice(0, MAX_COLUMNS_PER_TABLE)
-            .map((column) => ({ name: escapeForTerminal(String(column.name)), type: escapeForTerminal(String(column.type)) }));
-          const counted = database.prepare(`SELECT COUNT(*) AS n FROM ${quoted}`).get() as { n: number | bigint };
-          return { name, columns, rowCount: Number(counted.n) };
-        } catch (error) {
-          return { name, columns: [], rowCount: null, error: describeError(error) };
-        }
-      });
-      return { tables, tablesOmitted: rows.length > listed.length };
+      return summarizeSqliteSchema(database);
     } finally {
       database.close();
     }
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+}
+
+function summarizeSqliteSchema(database: DatabaseSync): SqliteSchemaSummary {
+  // `NOT LIKE 'sqlite_%'`는 `_`가 한 글자 와일드카드라 `sqliteXdata` 같은 사용자 표까지 빼므로 접두사를 글자 그대로 비교한다.
+  const rows = readSqliteObjectKinds(database)
+    .filter((kind) => kind.type === "table" && typeof kind.name === "string" && !kind.name.startsWith("sqlite_"))
+    .sort((left, right) => (left.name < right.name ? -1 : left.name > right.name ? 1 : 0));
+  const listed = rows.slice(0, MAX_TABLES);
+  const tables = listed.map((row): SqliteTableSummary => {
+    const name = escapeForTerminal(row.name);
+    if (!isPlainTableDefinition(row.sql)) {
+      // 가상 표는 열과 행 수를 읽으면 그 모듈의 코드가 실행된다. 정의 글자가 일반 표가 아닌 것도 같은 이유로 읽지 않는다.
+      const reason = VIRTUAL_TABLE_DEFINITION.test(row.sql ?? "") ? "가상 테이블이라 열과 행 수를 읽지 않는다" : "일반 표 정의(CREATE TABLE)가 아니라서 열과 행 수를 읽지 않는다";
+      return { name, columns: [], rowCount: null, error: reason };
+    }
+    const quoted = quoteIdentifier(row.name);
+    try {
+      const columns = (
+        database.prepare(`PRAGMA table_info(${quoted})`).all() as Array<{ name: string; type: string }>
+      )
+        .slice(0, MAX_COLUMNS_PER_TABLE)
+        .map((column) => ({ name: escapeForTerminal(String(column.name)), type: escapeForTerminal(String(column.type)) }));
+      const counted = database.prepare(`SELECT COUNT(*) AS n FROM ${quoted}`).get() as { n: number | bigint };
+      return { name, columns, rowCount: Number(counted.n) };
+    } catch (error) {
+      return { name, columns: [], rowCount: null, error: describeError(error) };
+    }
+  });
+  return { tables, tablesOmitted: rows.length > listed.length };
 }
 
 /** 컨테이너 바이트를 구조 보고서로 요약한다. 행 내용·픽셀·사용자 텍스트는 포함하지 않는다. */
