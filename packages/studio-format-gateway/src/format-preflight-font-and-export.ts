@@ -569,7 +569,21 @@ export function verifyExportFolderAndClippingPreservation(
 }
 
 /**
- * `.clip` 파서(`chunked-sqlite-document`)의 `ClipLayer` 목록을 프리플라이트 입력 구조로 변환한다.
+ * `.clip` 레이어의 글자 묶음에서 쓴 글꼴 패밀리 이름(중복 없이, 처음 나온 순서). PostScript 이름은 같은 글꼴의 다른 이름이라 넣지 않는다
+ * (넣으면 로컬 글꼴 목록에 패밀리 이름만 있을 때 같은 글꼴이 없다고 잘못 알린다).
+ */
+function clipLayerFontFamilies(layer: ClipLayer): string[] {
+  const names: string[] = [];
+  for (const group of layer.text?.groups ?? []) {
+    const name = group.fontName?.trim() ?? "";
+    if (name.length > 0 && !names.includes(name)) names.push(name);
+  }
+  return names;
+}
+
+/**
+ * `.clip` 파서(`chunked-sqlite-document`)의 `ClipLayer` 목록을 프리플라이트 입력 구조로 변환한다. 텍스트 레이어는 글자 묶음의 글꼴을
+ * `fontFamily`(첫 글꼴)와 `fontFamilies`(나머지)로 넘긴다.
  */
 export function buildPreflightInputFromClipLayers(
   layers: readonly ClipLayer[],
@@ -599,6 +613,13 @@ export function buildPreflightInputFromClipLayers(
       visible: layer.visible,
       clipToBelow: layer.clipToBelow,
       hasLayerMask: layer.mask !== null,
+      ...fontFields(clipLayerFontFamilies(layer)),
     })),
   };
+}
+
+function fontFields(names: readonly string[]): Pick<PreflightLayerDescriptor, "fontFamily" | "fontFamilies"> {
+  const [first, ...rest] = names;
+  if (first === undefined) return {};
+  return rest.length === 0 ? { fontFamily: first } : { fontFamily: first, fontFamilies: rest };
 }

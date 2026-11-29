@@ -1,0 +1,202 @@
+import { describe, expect, it } from "vitest";
+
+import { buildClipDocument, type FixtureLayer } from "../../../../tests/corpus/formats/chunked-sqlite-document-fixtures";
+import { codeOf, codes, importSpec } from "../../../../tests/corpus/formats/chunked-sqlite-document-test-kit";
+import { encodeLengthPrefixed, encodeTextAttributes, encodeTextRecords, u32le, utf8 } from "../../../../tests/corpus/formats/chunked-sqlite-text-fixtures";
+import { createNodeSqliteOpener, openNodeSqlite, type NodeSqliteCallLog } from "../../../../tests/corpus/formats/node-sqlite-clip-reader";
+import { CLIP_DOCUMENT_LIMITS, type ClipLayer, type ClipSqliteSelect } from "../chunked-sqlite-document";
+import { ClipIssueList } from "../chunked-sqlite-issues";
+import { CLIP_TEXT_LIMITS, readClipLayerTexts } from "../chunked-sqlite-text";
+
+const TEXT_COLUMNS = ["TextLayerString", "TextLayerAttributes", "TextLayerStringArray", "TextLayerAttributesArray"];
+const isTextRequest = (request: ClipSqliteSelect): boolean => request.table === "Layer" && request.columns.some((column) => column.name === "TextLayerString" && column.limit !== undefined);
+const byId = (layers: readonly ClipLayer[], id: number): ClipLayer => layers.find((layer) => layer.id === id)!;
+
+function textLayer(id: number, body: string, overrides: Readonly<Record<string, Uint8Array | null>> = {}): FixtureLayer {
+  return { id, name: `text-${id}`, layerType: 0, overrides: { TextLayerString: utf8(body), ...overrides } };
+}
+
+describe("importChunkedSqliteDocument: 텍스트 레이어의 글자 묶음", () => {
+  it("텍스트·작품 정보 레이어의 묶음을 읽고 다른 종류는 text가 null이다", async () => {
+    const result = await importSpec({
+      layers: [
+        { id: 1, children: [2, 3, 4] },
+        textLayer(2, "안녕", {
+          TextLayerAttributes: encodeTextAttributes({ fontSizeCentipoints: 1200, bounds: [1, 2, 30, 40], balloonIndex: 1, renderedOffscreenId: 9, font: { name: "가는고딕", postScriptName: "Gothic-Light" } }),
+          TextLayerStringArray: encodeLengthPrefixed([utf8("둘째 말풍선")]),
+          TextLayerAttributesArray: encodeLengthPrefixed([encodeTextAttributes({ balloonIndex: 2 })]),
+        }),
+        { id: 3, name: "raster", layerType: 1, raster: { width: 2, height: 2, kind: "rgba", pixelAt: () => [1, 2, 3, 255] } },
+        { id: 4, name: "story", layerType: 800, overrides: { TextLayerString: utf8("작품명 1화"), TextLayerStringArray: encodeLengthPrefixed([utf8("작가")]) } },
+      ],
+    });
+
+    const text = byId(result.layers, 2);
+    expect(text.kind).toBe("text");
+    expect(text.text?.groups.map((group) => [group.text, group.balloonIndex])).toEqual([
+      ["안녕", 1],
+      ["둘째 말풍선", 2],
+    ]);
+    expect(text.text?.groups[0]).toMatchObject({ fontSizePt: 12, bounds: { left: 1, top: 2, right: 30, bottom: 40 }, renderedOffscreenId: 9, fontName: "가는고딕", fontPostScriptName: "Gothic-Light" });
+    expect(byId(result.layers, 3).text).toBeNull();
+    const story = byId(result.layers, 4);
+    expect(story.kind).toBe("story-info");
+    expect(story.text?.groups.map((group) => group.text)).toEqual(["작품명 1화", "작가"]);
+    expect(result.warnings).toEqual([]);
+    expect(codes(result.unsupported).sort()).toEqual(["clip-layer-kind-not-rendered", "clip-layer-kind-unsupported"]);
+  });
+
+  it("텍스트 칸은 바이트 한도 + 1로 요청하고 16행씩 묶어 읽는다", async () => {
+    const ids = Array.from({ length: 20 }, (_, index) => index + 2);
+    const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
+    const result = await importSpec({ layers: [{ id: 1, children: ids }, ...ids.map((id) => textLayer(id, `글${id}`))] }, { openSqlite: createNodeSqliteOpener({ log }) });
+
+    const requests = log.selects.filter(isTextRequest);
+    expect(requests.map((request) => request.where?.in.length)).toEqual([16, 4]);
+    expect(requests[0]!.columns.map((column) => [column.name, column.limit])).toEqual([
+      ["MainId", undefined],
+      ["TextLayerString", CLIP_TEXT_LIMITS.maxStringCellBytes + 1],
+      ["TextLayerAttributes", CLIP_TEXT_LIMITS.maxAttributesCellBytes + 1],
+      ["TextLayerStringArray", CLIP_TEXT_LIMITS.maxArrayCellBytes + 1],
+      ["TextLayerAttributesArray", CLIP_TEXT_LIMITS.maxArrayCellBytes + 1],
+    ]);
+    expect(requests.every((request) => request.limit === request.where?.in.length)).toBe(true);
+    expect(ids.map((id) => byId(result.layers, id).text?.groups[0]?.text)).toEqual(ids.map((id) => `글${id}`));
+  });
+
+  it("없는 텍스트 열은 요청하지 않고 null로 본다. 네 열이 모두 없으면 조회하지 않고 text는 null이다", async () => {
+    const someMissing = await importSpec({
+      layers: [{ id: 1, children: [2] }, textLayer(2, "본문만")],
+      omitColumns: { Layer: ["TextLayerAttributes", "TextLayerStringArray", "TextLayerAttributesArray"] },
+    });
+    expect(byId(someMissing.layers, 2).text?.groups).toEqual([expect.objectContaining({ text: "본문만", fontSizePt: null, records: [] })]);
+
+    const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
+    const allMissing = await importSpec(
+      { layers: [{ id: 1, children: [2] }, { id: 2, name: "story", layerType: 800 }], omitColumns: { Layer: TEXT_COLUMNS } },
+      { openSqlite: createNodeSqliteOpener({ log }) },
+    );
+    expect(byId(allMissing.layers, 2)).toMatchObject({ kind: "story-info", text: null });
+    expect(log.selects.some((request) => request.table === "Layer" && request.columns.some((column) => TEXT_COLUMNS.includes(column.name) && column.mode !== "length"))).toBe(false);
+  });
+
+  it("작품 정보 레이어의 텍스트 열이 모두 NULL이면 묶음 0개이고, 텍스트 레이어가 없으면 텍스트를 조회하지 않는다", async () => {
+    const empty = await importSpec({ layers: [{ id: 1, children: [2] }, { id: 2, name: "story", layerType: 800 }] });
+    expect(byId(empty.layers, 2).text).toEqual({ groups: [] });
+
+    const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
+    await importSpec({ layers: [{ id: 1, children: [2] }, { id: 2, name: "r", layerType: 1 }] }, { openSqlite: createNodeSqliteOpener({ log }) });
+    expect(log.selects.filter(isTextRequest)).toEqual([]);
+  });
+
+  it("한도 진단은 unsupported의 resource로, 형식 진단은 warnings의 semantic으로 레이어 경로와 함께 간다", async () => {
+    const result = await importSpec({
+      layers: [
+        { id: 1, children: [2, 3] },
+        textLayer(2, "가".repeat(CLIP_TEXT_LIMITS.maxGroupCharacters + 1)),
+        textLayer(3, "x", { TextLayerAttributes: Uint8Array.of(1, 2, 3) }),
+      ],
+    });
+
+    expect(byId(result.layers, 2).text?.groups[0]).toMatchObject({ textTruncated: true });
+    expect(byId(result.layers, 2).text?.groups[0]?.text).toHaveLength(CLIP_TEXT_LIMITS.maxGroupCharacters);
+    expect(result.unsupported.filter((issue) => issue.code === "clip-text-truncated")).toEqual([
+      { scope: "resource", code: "clip-text-truncated", message: "묶음 1: 본문이 한도를 넘어 앞부분만 읽었다", path: 'layers[1] (id 2 "text-2")' },
+    ]);
+    expect(result.warnings).toEqual([
+      { scope: "semantic", code: "clip-text-attributes-malformed", message: "묶음 1: 위치 0에 레코드 머리(8바이트)를 읽을 바이트가 모자란다", path: 'layers[0] (id 3 "text-3")' },
+    ]);
+  });
+
+  it("텍스트를 읽다 판독기가 실패하면 경고만 남기고 나머지 가져오기는 계속한다", async () => {
+    const failing = createNodeSqliteOpener({
+      transformRows: (request, rows) => {
+        if (isTextRequest(request)) throw new Error("텍스트 칸 읽기 실패");
+        return rows;
+      },
+    });
+    const result = await importSpec(
+      { layers: [{ id: 1, children: [2, 3] }, textLayer(2, "a"), { id: 3, name: "raster", layerType: 1, raster: { width: 2, height: 2, kind: "rgba", pixelAt: () => [9, 8, 7, 255] } }] },
+      { openSqlite: failing },
+    );
+
+    expect(byId(result.layers, 2).text).toBeNull();
+    expect(byId(result.layers, 3).pixels).not.toBeNull();
+    expect(result.warnings).toEqual([
+      { scope: "semantic", code: "clip-text-unreadable", message: "텍스트 칸을 끝까지 읽지 못해 남은 레이어의 글자 묶음은 비었다: SQLite 판독기가 실패했다: 텍스트 칸 읽기 실패" },
+    ]);
+  });
+
+  it("텍스트를 읽는 동안 중단 신호가 서면 경고로 삼키지 않고 aborted로 멈춘다", async () => {
+    const controller = new AbortController();
+    const opener = createNodeSqliteOpener({
+      transformRows: (request, rows) => {
+        if (isTextRequest(request)) {
+          controller.abort();
+          throw new Error("중단 뒤 실패");
+        }
+        return rows;
+      },
+    });
+
+    expect(await codeOf(() => importSpec({ layers: [{ id: 1, children: [2] }, textLayer(2, "a")] }, { openSqlite: opener, signal: controller.signal }))).toBe("aborted");
+  });
+});
+
+describe("readClipLayerTexts: 문서 전체 한도", () => {
+  async function setup(layers: readonly FixtureLayer[]) {
+    const built = buildClipDocument({ layers: [{ id: 1, children: layers.map((layer) => layer.id) }, ...layers] });
+    const db = await openNodeSqlite(built.databaseBytes, {});
+    const ctx = { db, limits: CLIP_DOCUMENT_LIMITS, warnings: new ClipIssueList(100), signal: undefined };
+    return { ctx, unsupported: new ClipIssueList(100), targets: layers.map((layer, index) => ({ index, id: layer.id, path: `p${layer.id}` })), close: () => db.close() };
+  }
+
+  it("글자 수가 문서 한도를 넘으면 그 레이어까지만 읽고 한 번 알린다", async () => {
+    const { ctx, unsupported, targets, close } = await setup([textLayer(2, "abcd"), textLayer(3, "efgh"), textLayer(4, "ijkl")]);
+    try {
+      const contents = await readClipLayerTexts(ctx, unsupported, targets, CLIP_TEXT_LIMITS, { maxCharacters: 5, maxRecords: 1000 });
+
+      expect(contents.size).toBe(2);
+      expect(unsupported.toArray()).toEqual([
+        { scope: "resource", code: "clip-text-document-limit", message: "문서의 글자 묶음이 한도(글자 5자 또는 서식 레코드 1000개)를 넘어 이 레이어까지만 읽었다", path: expect.stringMatching(/^p[234]$/u) },
+      ]);
+    } finally {
+      await close();
+    }
+  });
+
+  it("서식 레코드 수가 문서 한도를 넘어도 같고, 한도와 같으면 끝까지 읽는다", async () => {
+    const attributes = encodeTextRecords([
+      { id: 45, payload: u32le(1) },
+      { id: 50, payload: u32le(2) },
+    ]);
+    const layers = [textLayer(2, "a", { TextLayerAttributes: attributes }), textLayer(3, "b", { TextLayerAttributes: attributes })];
+    const over = await setup(layers);
+    try {
+      expect((await readClipLayerTexts(over.ctx, over.unsupported, over.targets, CLIP_TEXT_LIMITS, { maxCharacters: 1000, maxRecords: 3 })).size).toBe(2);
+      expect(codes(over.unsupported.toArray())).toEqual(["clip-text-document-limit"]);
+    } finally {
+      await over.close();
+    }
+    const exact = await setup(layers);
+    try {
+      expect((await readClipLayerTexts(exact.ctx, exact.unsupported, exact.targets, CLIP_TEXT_LIMITS, { maxCharacters: 2, maxRecords: 4 })).size).toBe(2);
+      expect(exact.unsupported.toArray()).toEqual([]);
+    } finally {
+      await exact.close();
+    }
+  });
+
+  it("같은 id의 대상이 둘이면 처음 것의 위치에 넣는다", async () => {
+    const { ctx, unsupported, close } = await setup([textLayer(2, "abc")]);
+    try {
+      const contents = await readClipLayerTexts(ctx, unsupported, [
+        { index: 5, id: 2, path: "a" },
+        { index: 9, id: 2, path: "b" },
+      ]);
+      expect([...contents.keys()]).toEqual([5]);
+    } finally {
+      await close();
+    }
+  });
+});

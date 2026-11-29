@@ -284,6 +284,55 @@ export interface ClipLayer {
    */
   readonly storedBlocks: number | null;
   readonly mask: ClipLayerMask | null;
+  /**
+   * 텍스트 레이어와 작품 정보 레이어의 글자 묶음(설계 문서 3.8절). 그 밖의 종류이거나 텍스트 열이 없으면 null이다. 글자를 조판하거나
+   * 그리지는 않는다.
+   */
+  readonly text: ClipTextContent | null;
+}
+
+/** 서식 레코드 하나(ID와 길이). 뜻을 모르는 레코드도 목록에 남긴다. */
+export interface ClipTextRecord {
+  readonly id: number;
+  readonly byteLength: number;
+}
+
+/** 서식 레코드 42의 외접 사각형. 값의 순서(왼쪽·위·오른쪽·아래)는 S1이 적은 다른 외접 사각형과 같다고 가정했다. */
+export interface ClipTextBounds {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+
+/** 글자 묶음 하나(말풍선 하나에 든 글자, 또는 말풍선 없는 글자 덩어리). */
+export interface ClipTextGroup {
+  /** 본문(UTF-8을 푼 글자). */
+  readonly text: string;
+  /** 본문을 한도에서 잘랐는지. */
+  readonly textTruncated: boolean;
+  /** 서식 레코드 32: 글꼴 크기(pt). 원본은 100배한 정수다. */
+  readonly fontSizePt: number | null;
+  /** 서식 레코드 57: 글꼴 이름과 PostScript 이름. */
+  readonly fontName: string | null;
+  readonly fontPostScriptName: string | null;
+  /** 서식 레코드 42: 외접 사각형(레이어 화소). `balloonIndex`가 0보다 크면 그 말풍선의 중심을 기준으로 한 상대 좌표다. */
+  readonly bounds: ClipTextBounds | null;
+  /** 서식 레코드 45: 이 묶음이 든 말풍선 번호(1부터). 0이면 말풍선이 없다. */
+  readonly balloonIndex: number | null;
+  /** 서식 레코드 50: CSP가 이 묶음을 그려 둔 이미지의 `Offscreen.MainId`. 0이면 그려 둔 이미지가 없다. */
+  readonly renderedOffscreenId: number | null;
+  /** 서식 레코드 63: 묶음의 폭과 높이(px). */
+  readonly size: { readonly width: number; readonly height: number } | null;
+  /** 서식 레코드 64: 네 모서리. 글자 기준점에서 잰 1/100 px 단위 정수 그대로다(세로쓰기는 기준점이 오른쪽 위). */
+  readonly cornersCentipixels: readonly { readonly x: number; readonly y: number }[] | null;
+  /** 서식 레코드 목록(ID와 길이). */
+  readonly records: readonly ClipTextRecord[];
+}
+
+/** 레이어 하나의 글자 묶음. 첫 묶음은 `TextLayerString`·`TextLayerAttributes`, 둘째부터는 두 배열 열에서 온다. */
+export interface ClipTextContent {
+  readonly groups: readonly ClipTextGroup[];
 }
 
 export type ClipCanvasUnit = "px" | "cm" | "mm" | "inch" | "pt";

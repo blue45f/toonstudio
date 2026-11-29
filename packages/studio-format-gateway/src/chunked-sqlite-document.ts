@@ -72,6 +72,7 @@ import {
   type ClipLayerKind,
   type ClipLayerMask,
   type ClipSqliteDatabase,
+  type ClipTextContent,
 } from "./chunked-sqlite-document-types";
 import { ClipIssueList, clipDiagnosticText, quoteDiagnosticText } from "./chunked-sqlite-issues";
 import {
@@ -82,6 +83,7 @@ import {
   type ClipFlatLayer,
 } from "./chunked-sqlite-layer-model";
 import { createClipPacer } from "./chunked-sqlite-pacing";
+import { readClipLayerTexts } from "./chunked-sqlite-text";
 import { stripTrailingNuls } from "./format-common";
 import { openRasterSha256Hex } from "./openraster";
 
@@ -356,13 +358,15 @@ function safeOrigin(base: number, ...offsets: number[]): number | null {
 /** 저장된 픽셀을 읽는 레이어 종류. 화상 소재·3D는 편집 정보가 아니라 저장된 렌더 캐시만 읽는다. */
 const PIXEL_KINDS: ReadonlySet<ClipLayerKind> = new Set(["raster", "image-material", "model3d"]);
 const CACHE_ONLY_KINDS: ReadonlySet<ClipLayerKind> = new Set(["image-material", "model3d"]);
+/** 글자 묶음(`ClipLayer.text`)을 읽는 종류. 작품 정보 레이어도 같은 텍스트 열을 쓴다(S1 06). */
+const TEXT_KINDS: ReadonlySet<ClipLayerKind> = new Set(["text", "story-info"]);
 /**
  * 픽셀을 읽지 않는 이유(제3자 명세): 텍스트·벡터 레이어는 S2가 연결을 따라 닿는 래스터를 저장하지 않는다고 적었고(S1은 저장된 화소가 있으면
  * 쓰라고 적어 어긋난다) 채움 레이어의 저장 픽셀은 낡았을 수 있다고 S1이 적었다.
  */
 const NOT_RENDERED_REASONS: Readonly<Partial<Record<ClipLayerKind, string>>> = {
-  text: "텍스트 레이어: 연결을 따라 닿는 래스터가 없다고 제3자 명세 S2가 적었고(글자 이미지는 경계 상자 오프스크린에 있다. S1은 저장된 화소를 쓰라고 적어 어긋난다) 글자 편집 정보를 해석하지 않아 렌더하지 않는다",
-  vector: "벡터 레이어: 연결을 따라 닿는 래스터가 없다고 제3자 명세 S2가 적었고(S1은 저장된 화소를 쓰라고 적어 어긋난다) 벡터 획을 해석하지 않아 렌더하지 않는다",
+  text: "텍스트 레이어: 글자 묶음(본문·서식)은 `text`로 읽지만 그리지 않는다. CSP가 그려 둔 글자 이미지는 서식 레코드 50이 가리키는 오프스크린에 있다고 제3자 명세 S1·S2가 같게 적었고, 이 판은 그 이미지를 붙이지 않는다",
+  vector: "벡터 레이어: 화소를 저장하지 않고 `VectorObjectList.VectorData`(외부 청크)에서 다시 그린다고 제3자 명세 S1·S2가 같게 적었다. 이 판은 벡터 데이터를 해석하지 않아 그리지 않는다",
   fill: "채움(그라데이션·단색) 레이어: 저장된 픽셀이 낡았을 수 있다고 제3자 명세 S1이 적어 읽지 않고 채움 정보도 해석하지 않는다",
 };
 
@@ -470,6 +474,11 @@ export async function importChunkedSqliteDocument(
     const kinds = flat.map((entry) => classifyClipLayer(entry.row, vectorIds.has(entry.row.id)));
     const outcomes: LayerOutcome[] = flat.map(() => ({ extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null }));
     reportKinds(flat, kinds, unsupported);
+    const texts = await readClipLayerTexts(
+      ctx,
+      unsupported,
+      flat.flatMap((entry, index) => (TEXT_KINDS.has(kinds[index]!) ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
+    );
 
     if (decodePixels) {
       const setup: DecodeSetup = { bytes, externals, externalsComplete, limits, budget: { decoded: 0, work: 0 }, pace };
@@ -480,7 +489,7 @@ export async function importChunkedSqliteDocument(
 
     const previewPng = await readClipPreviewPng(ctx, canvas.id);
 
-    const layers = flat.map((entry, index) => buildLayer(entry, index, kinds[index]!, outcomes[index]!));
+    const layers = flat.map((entry, index) => buildLayer(entry, index, kinds[index]!, outcomes[index]!, texts.get(index) ?? null));
     return {
       format: "clip-document",
       specProfile: "clip-secondary-spec",
@@ -516,8 +525,11 @@ function reportKinds(flat: readonly ClipFlatLayer[], kinds: readonly ClipLayerKi
       unsupported.add("semantic", "clip-layer-cache-only", `${kind} 레이어: 편집 정보는 해석하지 않고 저장된 렌더 캐시 픽셀만 읽는다`, path);
     } else if (kind === "adjustment") {
       unsupported.add("semantic", "clip-layer-adjustment-not-applied", "색조 보정 레이어: 보정 내용을 해석하지 않으며 픽셀도 읽지 않는다", path);
-    } else if (kind === "story-info" || kind === "other") {
-      unsupported.add("semantic", "clip-layer-kind-unsupported", `${kind} 레이어: 이 종류는 해석하지 않으며 픽셀도 읽지 않는다 (LayerType ${entry.row.layerType})`, path);
+    } else if (kind === "story-info") {
+      unsupported.add("semantic", "clip-layer-kind-unsupported", "story-info 레이어: 글자 묶음은 `text`로 읽지만 작품명·화수·작가를 가르지 않으며 픽셀도 읽지 않는다", path);
+    } else if (kind === "other") {
+      // 의도된 미지원이 아니다: 판정 표 어디에도 맞지 않았다는 뜻이라 실파일 검증이 따로 볼 수 있게 다른 코드를 쓴다.
+      unsupported.add("semantic", "clip-layer-kind-unknown", `other 레이어: 명세의 종류 판정 표 어디에도 맞지 않아 종류를 모르며 픽셀도 읽지 않는다 (LayerType ${entry.row.layerType})`, path);
     }
   });
 }
@@ -678,7 +690,7 @@ async function decodeTargets(
   }
 }
 
-function buildLayer(entry: ClipFlatLayer, index: number, kind: ClipLayerKind, outcome: LayerOutcome): ClipLayer {
+function buildLayer(entry: ClipFlatLayer, index: number, kind: ClipLayerKind, outcome: LayerOutcome, text: ClipTextContent | null): ClipLayer {
   const { row } = entry;
   const opacityRaw = row.opacity;
   return {
@@ -722,5 +734,6 @@ function buildLayer(entry: ClipFlatLayer, index: number, kind: ClipLayerKind, ou
     pixels: outcome.pixels,
     storedBlocks: outcome.storedBlocks,
     mask: outcome.mask,
+    text,
   };
 }

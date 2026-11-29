@@ -266,6 +266,51 @@ export async function readClipVectorLayerIds(ctx: ClipReaderContext): Promise<Se
   }
 }
 
+/** 텍스트 칸을 한 번에 읽는 행 수. 배열 칸 하나가 1 MiB까지 올 수 있어 작게 잡는다. */
+const TEXT_CELL_BATCH = 16;
+export const CLIP_TEXT_COLUMNS = ["TextLayerString", "TextLayerAttributes", "TextLayerStringArray", "TextLayerAttributesArray"] as const;
+export type ClipTextColumn = (typeof CLIP_TEXT_COLUMNS)[number];
+
+/**
+ * 레이어의 텍스트 칸 넷을 `TEXT_CELL_BATCH`행씩 읽어 행마다 `onRow`에 넘긴다. 큰 칸이 한꺼번에 메모리에 올라오지 않게 하려는 것이다. 칸마다
+ * `cellLimits`의 바이트 수 + 1까지만 요청하므로 넘친 칸은 받는 쪽이 길이로 알아챈다. `Layer`에 없는 열의 칸은 null이다. `onRow`가 거짓을
+ * 돌려주면 남은 행을 읽지 않는다.
+ */
+export async function readClipTextCells(
+  ctx: ClipReaderContext,
+  ids: readonly number[],
+  cellLimits: Readonly<Record<ClipTextColumn, number>>,
+  onRow: (id: number, cells: Readonly<Record<ClipTextColumn, ClipSqliteValue>>) => boolean,
+): Promise<void> {
+  if (ids.length === 0) return;
+  const columns = await tableColumns(ctx, "Layer");
+  const present = CLIP_TEXT_COLUMNS.filter((name) => columns?.has(name) === true);
+  if (present.length === 0) return;
+  for (const batch of chunkClipIds(ids, TEXT_CELL_BATCH)) {
+    const rows = await selectRows(ctx, {
+      table: "Layer",
+      columns: [plain("MainId"), ...present.map((name): ClipSqliteColumn => ({ name, limit: cellLimits[name] + 1 }))],
+      where: { column: "MainId", in: batch },
+      limit: batch.length,
+    });
+    for (const row of rows) {
+      const id = readClipInteger(row[0]);
+      if (id === null) continue;
+      const cell = (name: ClipTextColumn): ClipSqliteValue => {
+        const at = present.indexOf(name);
+        return at < 0 ? null : (row[at + 1] ?? null);
+      };
+      const cells = {
+        TextLayerString: cell("TextLayerString"),
+        TextLayerAttributes: cell("TextLayerAttributes"),
+        TextLayerStringArray: cell("TextLayerStringArray"),
+        TextLayerAttributesArray: cell("TextLayerAttributesArray"),
+      };
+      if (!onRow(id, cells)) return;
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 // 래스터 연결
 // ---------------------------------------------------------------------------
