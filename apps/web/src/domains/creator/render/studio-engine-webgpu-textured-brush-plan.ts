@@ -12,6 +12,8 @@ import {
   resolveStudioProfessionalBrushDynamics,
 } from "../studio-professional-brush-dynamics";
 import { sha256HexPortable } from "../studio-sha256";
+// GPU 로 보내는 dab 채널은 f32 로 반올림하고 -0·비정규 값을 0 으로 접는다(비정규 수를 0 으로 다루는 장치와 같게).
+import { toStudioWebGpuF32 as gpuNumber } from "./studio-webgpu-f32";
 
 import type {
   StudioCanonicalBrushGrain,
@@ -327,19 +329,6 @@ function uint32(value: unknown): value is number {
 
 function unsignedSafeInteger(value: unknown): value is number {
   return Number.isSafeInteger(value) && (value as number) >= 0;
-}
-
-/**
- * f32 최소 정규수(2^-126). WebGPU 구현은 이보다 작은 비정규 f32 를 0 으로 바꿔 계산할 수 있다
- * (SwiftShader 실측: 필압 1e-40 dab 이 필압 0 처럼 크기·알파 비율 1 로 그려졌고, CPU 계약은 지웠다).
- */
-const F32_MIN_NORMAL = 2 ** -126;
-
-function gpuNumber(value: number): number | null {
-  const rounded = Math.fround(value);
-  if (!Number.isFinite(value) || !Number.isFinite(rounded)) return null;
-  // -0 과 비정규 f32 는 0 으로 접어, CPU 계약과 GPU 가 장치와 관계없이 같은 값을 읽게 한다.
-  return Math.abs(rounded) < F32_MIN_NORMAL ? 0 : rounded;
 }
 
 function clamp(value: number, minimum = 0, maximum = 1): number {
