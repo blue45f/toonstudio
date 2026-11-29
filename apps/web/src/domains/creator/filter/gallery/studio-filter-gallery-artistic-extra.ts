@@ -93,11 +93,12 @@ const cartoon: StudioFilterGalleryEffectDef = {
     const wide = weightedMean(shade, weights, width, height, CARTOON_RADIUS.read(params));
     // 상대 어두움 δ = (넓은 평균 − 좁은 평균) / 넓은 평균. 양수면 주변보다 어둡고, 밝기 자체가 아니라 비율이라 밝은 곳·어두운 곳에 고르게 듣는다.
     const darkness = new Float32Array(count), histogram = new Uint32Array(CARTOON_BINS);
-    let total = 0;
+    let total = 0, darkest = 0;
     for (let index = 0; index < count; index += 1) {
       if (weights[index]! <= 0) continue;
       const delta = clamp((wide[index]! - near[index]!) / Math.max(wide[index]!, 16), -1, 1);
       darkness[index] = delta;
+      if (delta > darkest) darkest = delta;
       histogram[Math.min(CARTOON_BINS - 1, Math.floor(((delta + 1) / 2) * CARTOON_BINS))]! += 1;
       total += 1;
     }
@@ -123,8 +124,17 @@ const cartoon: StudioFilterGalleryEffectDef = {
       while (bin > 0 && above < target) {
         bin -= 1; above += histogram[bin]!;
       }
-      threshold = Math.max(CARTOON_FLOOR, (2 * bin) / CARTOON_BINS - 1);
-      start = 0.5 * threshold;
+      if (eligible === 0) {
+        // 칠할 수 있는 픽셀이 하나도 없는 옅은 그림(주변보다 2% 넘게 어두운 곳이 없음): 문턱은 빈 분포의 끝(≈1)이 아니라 하한(가장
+        // 어두운 곳이 더 어두우면 그곳)이고, 어깨는 가장 어두운 곳에서 하한의 절반까지 비율에 따라 넓힌다. 그래서 첫 칸부터 가장
+        // 어두운 얼룩이 어두워지기 시작하고 꺾는 점에서 아래 갈래의 어깨와 이어진다. 예전에는 0.01~0.19 가 아무 일도 하지 않다가
+        // 0.2 에서 한꺼번에 어두워졌다.
+        threshold = Math.max(CARTOON_FLOOR, darkest);
+        start = darkest + (0.5 * CARTOON_FLOOR - darkest) * (fraction / pivot);
+      } else {
+        threshold = Math.max(CARTOON_FLOOR, (2 * bin) / CARTOON_BINS - 1);
+        start = 0.5 * threshold;
+      }
     } else {
       // 여기서는 fraction ≥ pivot 이고 pivot < 1 이다(pivot 이 1 이면 위 갈래로 간다).
       start = 0.5 * CARTOON_FLOOR * (1 - (fraction - pivot) / (1 - pivot));

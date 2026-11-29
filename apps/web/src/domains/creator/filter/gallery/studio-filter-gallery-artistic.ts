@@ -175,7 +175,7 @@ function posterizeLumaFractional(planes: ColorPlanes, levels: number, amount: nu
 /**
  * 드라이 브러시 명도 단계 수. 예전 Math.round(3 + 세부 × 0.9) 는 세부 5 와 6 이 둘 다 8 단계라 두 칸이 같은 결과를 냈다.
  * 다른 칸의 단계 수(세부 0~4 → 3~7, 6~10 → 8~12, 기본값 8 → 10)는 그대로 두고 5 만 7 과 8 단계의 가운데(7.5)로
- * 옮긴다. 칸 사이 값(저장된 소수 세부)도 반올림 없이 이어진다.
+ * 옮긴다. 커널에 직접 넘긴 칸 사이 값도 반올림 없이 이어진다(저장 문서의 값은 정규화가 칸에 맞춘다).
  */
 const dryBrushLevels = (detail: number): number => detail + 3 - clamp01((detail - 4) / 2);
 
