@@ -29,6 +29,7 @@ import { captureStudioAiGeneratedAssetProvenance } from "./studio-ai-generated-a
 import { aiErrorText } from "./studio-ai-error-i18n-t4t5-core";
 import {
   parseStudioAiRequestedSize,
+  studioFreeImageAiProviderContext,
   studioImageAiProviderContext,
   type SettleStudioAiOperationOptions,
   type StudioAiObservableResult,
@@ -40,6 +41,9 @@ import type { StudioAiImageReferenceDocument } from "./studio-ai-image-reference
 import type { StudioEditorMutationTicket } from "../studio-editor-scope";
 import type { ScenarioPreviewItem } from "../studio-scenario-layout";
 import type { Dispatch, SetStateAction } from "react";
+
+/** 무료 이미지 클라이언트는 키 없이 그릴 때만 쓰므로 스튜디오 진입 그래프에 넣지 않고 그때 불러온다. */
+const loadFreeImageClient = () => import("./studio-ai-free-image");
 
 function describeContinuityStates(states: NonNullable<ScenarioPreviewItem["continuity"]>["props"]): string {
   return Object.entries(states ?? {})
@@ -84,6 +88,14 @@ export interface StudioScenarioImageGenerationContext {
   readonly scenarioBusy: boolean;
   readonly scenarioRegeneratingIndex: number | null;
   readonly aiSettings: StudioAiSettings;
+  /** 개인 이미지 키가 없을 때 쓸 서버 무료 이미지 AI의 모델. 쓸 수 없으면 null이다. */
+  readonly freeImageModel: string | null;
+  /** 서버 무료 이미지 AI가 캐릭터 참조(FLUX.2 klein)를 받을 수 있으면 그 모델·한도. 없으면 참조 없이 그린다. */
+  readonly freeImageReferences: {
+    readonly model: string;
+    readonly maxReferences: number;
+    readonly maxEdge: number;
+  } | null;
   readonly scenarioImageReferenceDocument: StudioAiImageReferenceDocument;
   readonly scenarioImageReferenceResolution: StudioAiImageReferenceResolution;
   readonly assetsLoaded: boolean;
@@ -136,6 +148,8 @@ export function createStudioScenarioImageGenerationExecutors(
     scenarioBusy,
     scenarioRegeneratingIndex,
     aiSettings,
+    freeImageModel,
+    freeImageReferences,
     scenarioImageReferenceDocument,
     scenarioImageReferenceResolution,
     assetsLoaded,
@@ -156,6 +170,16 @@ export function createStudioScenarioImageGenerationExecutors(
     setScenarioRegeneratingIndex,
   } = ctx;
 
+  function previewCharacterReference(dataUrl: string): StudioAiResolvedImageReference {
+    return {
+      referenceId: "scenario-preview-character-reference",
+      role: "character",
+      dataUrl,
+      label: "앞 장면 캐릭터 연속성",
+      guidance: "앞 장면의 인물 정체성만 유지합니다.",
+    };
+  }
+
   function scenarioRoleReferencesForRequest(
     previewCharacterDataUrl: string | null
   ): readonly StudioAiResolvedImageReference[] {
@@ -167,15 +191,27 @@ export function createStudioScenarioImageGenerationExecutors(
       return scenarioImageReferenceResolution.references;
     }
     return [
-      {
-        referenceId: "scenario-preview-character-reference",
-        role: "character",
-        dataUrl: previewCharacterDataUrl,
-        label: "앞 장면 캐릭터 연속성",
-        guidance: "앞 장면의 인물 정체성만 유지합니다.",
-      },
+      previewCharacterReference(previewCharacterDataUrl),
       ...scenarioImageReferenceResolution.references,
     ];
+  }
+
+  /**
+   * 무료 참조 생성(FLUX.2 klein)에 보낼 참조. 참조 팩이 없어도 앞 장면 이미지를 캐릭터 연속성 참조로 쓰고,
+   * 모델 한도(4장)를 넘으면 캐릭터 정체성 참조를 먼저 남긴다. 서버가 참조를 받지 못하면 빈 목록이다.
+   */
+  function freeImageRoleReferences(
+    previewCharacterDataUrl: string | null
+  ): readonly StudioAiResolvedImageReference[] {
+    if (!freeImageReferences) return [];
+    const roleReferences = scenarioRoleReferencesForRequest(previewCharacterDataUrl);
+    const candidates = roleReferences.length > 0 || !previewCharacterDataUrl
+      ? roleReferences
+      : [previewCharacterReference(previewCharacterDataUrl)];
+    return [
+      ...candidates.filter((reference) => reference.role === "character"),
+      ...candidates.filter((reference) => reference.role !== "character"),
+    ].slice(0, freeImageReferences.maxReferences);
   }
 
   async function executeGenerateScenarioImages(request: StudioScenarioImageGenerationRequest = {}, onStarted?: () => void) {
@@ -183,22 +219,27 @@ export function createStudioScenarioImageGenerationExecutors(
     if (scenarioAbortControllerRef.current) return;
     const mutationTicket = captureStudioMutationTicket();
     const snapshot = scenarioResult;
-    if (!snapshot || scenarioBusy || scenarioRegeneratingIndex !== null || !isStudioAiConfigured(aiSettings)) return;
+    // 개인 이미지 키가 없으면 서버 무료 이미지 AI(1024×1024)로 그린다. 서버가 캐릭터 참조를 받으면 참조도 보낸다.
+    const useFreeImage = !isStudioAiConfigured(aiSettings);
+    const usesReferencePack = !useFreeImage || freeImageReferences !== null;
+    if (!snapshot || scenarioBusy || scenarioRegeneratingIndex !== null || (useFreeImage && freeImageModel === null)) return;
     if (
-      scenarioImageReferenceDocument.references.length > 0
+      usesReferencePack
+      && scenarioImageReferenceDocument.references.length > 0
       && (!assetsLoaded || assetsLoading)
     ) {
       setScenarioError(aiErrorText("studio.aiError.scenarioImage.referenceAssetsLoading", "AI 참조 에셋을 불러오는 중이에요. 잠시 뒤 다시 시도해 주세요."));
       return;
     }
     if (
-      scenarioImageReferenceDocument.references.length
+      !useFreeImage
+      && scenarioImageReferenceDocument.references.length
       > STUDIO_AI_ROLE_REFERENCE_REQUEST_LIMITS.maxImages
     ) {
       setScenarioError(aiErrorText("studio.aiError.scenarioImage.referenceLimitExceeded", { count: STUDIO_AI_ROLE_REFERENCE_REQUEST_LIMITS.maxImages }, "AI 이미지 참조는 최대 {count}개까지 사용할 수 있어요. 참조 팩에서 일부를 제거해 주세요."));
       return;
     }
-    if (scenarioImageReferenceResolution.missing.length > 0) {
+    if (usesReferencePack && scenarioImageReferenceResolution.missing.length > 0) {
       setScenarioError(aiErrorText("studio.aiError.scenarioImage.referenceAssetsMissing", { count: scenarioImageReferenceResolution.missing.length }, "연결된 AI 참조 에셋 {count}개를 찾을 수 없어요. 참조 팩에서 제거하거나 에셋을 다시 추가해 주세요."));
       return;
     }
@@ -217,7 +258,11 @@ export function createStudioScenarioImageGenerationExecutors(
     const controller = beginScenarioRequest();
     setScenarioBusy(true);
     setScenarioError(null);
-    setScenarioStageLabel(`검토한 장면 이미지 생성 중 · ${tasks[0]?.qualityLabel ?? "균형 제작"}`);
+    setScenarioStageLabel(useFreeImage
+      ? freeImageReferences
+        ? "무료 이미지 AI로 장면 이미지 생성 중 · 캐릭터 참조와 앞 장면을 이어 1024×1024"
+        : "무료 이미지 AI로 장면 이미지 생성 중 · 참조 이미지 없이 1024×1024"
+      : `검토한 장면 이미지 생성 중 · ${tasks[0]?.qualityLabel ?? "균형 제작"}`);
     setScenarioProgress({ done: 0, total: tasks.length });
     let continuityReferenceDataUrl = snapshot.items.find((item) => item.imageDataUrl)?.imageDataUrl ?? null;
     let currentCutIndex: number | null = null;
@@ -238,25 +283,37 @@ export function createStudioScenarioImageGenerationExecutors(
         const panel = snapshot.items[index];
         let imageResult: StudioAiResult<{ dataUrl: string }>;
         const reviewedImagePrompt = reviewedCutPrompt(panel, characterContext, task.promptDirective);
-        const provider = studioImageAiProviderContext(aiSettings);
-        const requestProvenance = captureStudioAiGeneratedAssetProvenance(provider, "generated");
-        const roleReferences = scenarioRoleReferencesForRequest(continuityReferenceDataUrl);
+        const roleReferences = useFreeImage
+          ? freeImageRoleReferences(continuityReferenceDataUrl)
+          : scenarioRoleReferencesForRequest(continuityReferenceDataUrl);
         const usesRoleReferences = roleReferences.length > 0;
-        const usesPreviewReference = Boolean(continuityReferenceDataUrl);
-        const hasCharacterAnchor =
-          scenarioImageReferenceResolution.hasCharacterReference || usesPreviewReference;
+        const provider = useFreeImage
+          ? studioFreeImageAiProviderContext(usesRoleReferences ? freeImageReferences?.model : freeImageModel)
+          : studioImageAiProviderContext(aiSettings);
+        const requestProvenance = captureStudioAiGeneratedAssetProvenance(provider, "generated");
+        const usesPreviewReference = !useFreeImage && Boolean(continuityReferenceDataUrl);
+        const hasCharacterAnchor = useFreeImage
+          ? roleReferences.some((reference) => reference.role === "character")
+          : scenarioImageReferenceResolution.hasCharacterReference || usesPreviewReference;
         const usesReference = usesRoleReferences || usesPreviewReference;
-        const requestPrompt = hasCharacterAnchor
-          ? reviewedImagePrompt
-          : [snapshot.characterDescription, reviewedImagePrompt]
+        // 무료 이미지 모델은 앞부분을 가장 잘 따르고 긴 설명은 잘리므로, 이 컷의 장면을 맨 앞에 둔다.
+        const requestPrompt = useFreeImage
+          ? [panel.imagePrompt, snapshot.characterDescription, task.promptDirective, characterContext]
               .filter((value) => value.trim().length > 0)
-              .join(", ");
-        const trackedReferenceAssetIds = [
-          ...scenarioImageReferenceResolution.trackingAssetIds,
-          ...(!scenarioImageReferenceResolution.hasCharacterReference && usesPreviewReference
-            ? ["scenario-preview-character-reference"]
-            : []),
-        ];
+              .join("\n\n")
+          : hasCharacterAnchor
+            ? reviewedImagePrompt
+            : [snapshot.characterDescription, reviewedImagePrompt]
+                .filter((value) => value.trim().length > 0)
+                .join(", ");
+        const trackedReferenceAssetIds = useFreeImage
+          ? roleReferences.map((reference) => reference.referenceId)
+          : [
+              ...scenarioImageReferenceResolution.trackingAssetIds,
+              ...(!scenarioImageReferenceResolution.hasCharacterReference && usesPreviewReference
+                ? ["scenario-preview-character-reference"]
+                : []),
+            ];
         const operationId = beginTrackedStudioAiOperation("scenario-image", {
           kind: "image",
           task: usesReference
@@ -275,11 +332,21 @@ export function createStudioScenarioImageGenerationExecutors(
                 references: trackedReferenceAssetIds.map((assetId) => ({ assetId })),
               }
             : {
-                requestedSize: parseStudioAiRequestedSize(scenarioAspectToImageSize(panel.aspect)),
+                requestedSize: parseStudioAiRequestedSize(
+                  useFreeImage ? "1024x1024" : scenarioAspectToImageSize(panel.aspect)
+                ),
                 references: [],
               }),
         });
-        if (usesRoleReferences) {
+        if (useFreeImage && usesRoleReferences && freeImageReferences) {
+          imageResult = await (await loadFreeImageClient()).generateFreeServerReferenceImage(requestPrompt, roleReferences, {
+            signal: controller.signal,
+            maxReferences: freeImageReferences.maxReferences,
+            maxEdge: freeImageReferences.maxEdge,
+          });
+        } else if (useFreeImage) {
+          imageResult = await (await loadFreeImageClient()).generateFreeServerBackgroundImage(requestPrompt, { signal: controller.signal });
+        } else if (usesRoleReferences) {
           imageResult = await generateImageWithRoleReferences(
             aiSettings,
             roleReferences,
@@ -345,6 +412,11 @@ export function createStudioScenarioImageGenerationExecutors(
                 }
               : previous
           );
+          // 무료 이미지의 하루 장수 소진·로그인 필요는 남은 컷도 같은 이유로 실패하므로 더 보내지 않고 이유를 알린다.
+          if (useFreeImage && (imageResult.code === "free_exhausted" || imageResult.code === "login_required")) {
+            setScenarioError(imageResult.error);
+            break;
+          }
         }
         setScenarioProgress({ done: taskIndex + 1, total: tasks.length });
       }
@@ -361,24 +433,34 @@ export function createStudioScenarioImageGenerationExecutors(
     const mutationTicket = captureStudioMutationTicket();
     const snapshot = scenarioResult;
     const panel = snapshot?.items[index];
-    if (!snapshot || !panel || scenarioBusy || scenarioRegeneratingIndex !== null || !isStudioAiConfigured(aiSettings)) {
+    const useFreeImage = !isStudioAiConfigured(aiSettings);
+    const usesReferencePack = !useFreeImage || freeImageReferences !== null;
+    if (
+      !snapshot
+      || !panel
+      || scenarioBusy
+      || scenarioRegeneratingIndex !== null
+      || (useFreeImage && freeImageModel === null)
+    ) {
       return;
     }
     if (
-      scenarioImageReferenceDocument.references.length > 0
+      usesReferencePack
+      && scenarioImageReferenceDocument.references.length > 0
       && (!assetsLoaded || assetsLoading)
     ) {
       setScenarioError(aiErrorText("studio.aiError.scenarioImage.referenceAssetsLoading", "AI 참조 에셋을 불러오는 중이에요. 잠시 뒤 다시 시도해 주세요."));
       return;
     }
     if (
-      scenarioImageReferenceDocument.references.length
+      !useFreeImage
+      && scenarioImageReferenceDocument.references.length
       > STUDIO_AI_ROLE_REFERENCE_REQUEST_LIMITS.maxImages
     ) {
       setScenarioError(aiErrorText("studio.aiError.scenarioImage.referenceLimitExceeded", { count: STUDIO_AI_ROLE_REFERENCE_REQUEST_LIMITS.maxImages }, "AI 이미지 참조는 최대 {count}개까지 사용할 수 있어요. 참조 팩에서 일부를 제거해 주세요."));
       return;
     }
-    if (scenarioImageReferenceResolution.missing.length > 0) {
+    if (usesReferencePack && scenarioImageReferenceResolution.missing.length > 0) {
       setScenarioError(aiErrorText("studio.aiError.scenarioImage.referenceAssetsMissing", { count: scenarioImageReferenceResolution.missing.length }, "연결된 AI 참조 에셋 {count}개를 찾을 수 없어요. 참조 팩에서 제거하거나 에셋을 다시 추가해 주세요."));
       return;
     }
@@ -403,25 +485,36 @@ export function createStudioScenarioImageGenerationExecutors(
     const characterContext = buildStudioCharacterBiblePromptContext(characterBible, 4_000);
     const defaultRecipe = compileStudioScenarioImagePromptDirective();
     const reviewedImagePrompt = reviewedCutPrompt(panel, characterContext, defaultRecipe.promptDirective);
-    const provider = studioImageAiProviderContext(aiSettings);
-    const requestProvenance = captureStudioAiGeneratedAssetProvenance(provider, "generated");
-    const roleReferences = scenarioRoleReferencesForRequest(referenceImageDataUrl);
+    const roleReferences = useFreeImage
+      ? freeImageRoleReferences(referenceImageDataUrl)
+      : scenarioRoleReferencesForRequest(referenceImageDataUrl);
     const usesRoleReferences = roleReferences.length > 0;
-    const usesPreviewReference = Boolean(referenceImageDataUrl);
-    const hasCharacterAnchor =
-      scenarioImageReferenceResolution.hasCharacterReference || usesPreviewReference;
+    const provider = useFreeImage
+      ? studioFreeImageAiProviderContext(usesRoleReferences ? freeImageReferences?.model : freeImageModel)
+      : studioImageAiProviderContext(aiSettings);
+    const requestProvenance = captureStudioAiGeneratedAssetProvenance(provider, "generated");
+    const usesPreviewReference = !useFreeImage && Boolean(referenceImageDataUrl);
+    const hasCharacterAnchor = useFreeImage
+      ? roleReferences.some((reference) => reference.role === "character")
+      : scenarioImageReferenceResolution.hasCharacterReference || usesPreviewReference;
     const usesReference = usesRoleReferences || usesPreviewReference;
-    const requestPrompt = hasCharacterAnchor
-      ? reviewedImagePrompt
-      : [snapshot.characterDescription, reviewedImagePrompt]
+    const requestPrompt = useFreeImage
+      ? [panel.imagePrompt, snapshot.characterDescription, defaultRecipe.promptDirective, characterContext]
           .filter((value) => value.trim().length > 0)
-          .join(", ");
-    const trackedReferenceAssetIds = [
-      ...scenarioImageReferenceResolution.trackingAssetIds,
-      ...(!scenarioImageReferenceResolution.hasCharacterReference && usesPreviewReference
-        ? ["scenario-preview-character-reference"]
-        : []),
-    ];
+          .join("\n\n")
+      : hasCharacterAnchor
+        ? reviewedImagePrompt
+        : [snapshot.characterDescription, reviewedImagePrompt]
+            .filter((value) => value.trim().length > 0)
+            .join(", ");
+    const trackedReferenceAssetIds = useFreeImage
+      ? roleReferences.map((reference) => reference.referenceId)
+      : [
+          ...scenarioImageReferenceResolution.trackingAssetIds,
+          ...(!scenarioImageReferenceResolution.hasCharacterReference && usesPreviewReference
+            ? ["scenario-preview-character-reference"]
+            : []),
+        ];
     const operationId = beginTrackedStudioAiOperation("scenario-image", {
       kind: "image",
       task: usesReference
@@ -440,12 +533,22 @@ export function createStudioScenarioImageGenerationExecutors(
             references: trackedReferenceAssetIds.map((assetId) => ({ assetId })),
           }
         : {
-            requestedSize: parseStudioAiRequestedSize(scenarioAspectToImageSize(panel.aspect)),
+            requestedSize: parseStudioAiRequestedSize(
+              useFreeImage ? "1024x1024" : scenarioAspectToImageSize(panel.aspect)
+            ),
             references: [],
           }),
     });
     try {
-      const imageResult = usesRoleReferences
+      const imageResult = useFreeImage && usesRoleReferences && freeImageReferences
+        ? await (await loadFreeImageClient()).generateFreeServerReferenceImage(requestPrompt, roleReferences, {
+            signal: controller.signal,
+            maxReferences: freeImageReferences.maxReferences,
+            maxEdge: freeImageReferences.maxEdge,
+          })
+        : useFreeImage
+        ? await (await loadFreeImageClient()).generateFreeServerBackgroundImage(requestPrompt, { signal: controller.signal })
+        : usesRoleReferences
         ? await generateImageWithRoleReferences(aiSettings, roleReferences, requestPrompt, {
             signal: controller.signal,
           })

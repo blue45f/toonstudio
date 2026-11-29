@@ -5,6 +5,7 @@ import { layoutScenarioPanels } from "../studio-scenario-layout";
 
 import { STUDIO_AI_DEFAULT_SETTINGS, type StudioAiResult } from "./studio-ai-client";
 import * as studioAiClient from "./studio-ai-client";
+import * as studioAiFreeImage from "./studio-ai-free-image";
 import { createEmptyStudioAiImageReferenceDocument } from "./studio-ai-image-reference-roles";
 import { createEmptyStudioAiProvenanceDocument, serializeStudioAiProvenanceDocument } from "./studio-ai-provenance";
 import { recordPendingStudioAiOperation, settleStudioAiOperation } from "./studio-ai-provenance-recorder";
@@ -54,6 +55,8 @@ function session(mode: "background" | "character" | "role" = "background", hasIm
     scenarioBusy: false,
     scenarioRegeneratingIndex: null,
     aiSettings: { ...STUDIO_AI_DEFAULT_SETTINGS, baseUrl: "https://replacement.example.test/v1", apiKey: "test-only", imageModel: "replacement-model" },
+    freeImageModel: null,
+    freeImageReferences: null,
     scenarioImageReferenceDocument: createEmptyStudioAiImageReferenceDocument(),
     scenarioImageReferenceResolution: {
       references: mode === "role" ? [{ referenceId: "style-1", role: "style", dataUrl: "data:image/png;base64,style" }] : [],
@@ -99,13 +102,132 @@ function session(mode: "background" | "character" | "role" = "background", hasIm
   };
 }
 
+const generateFreeImage = vi.fn();
+const generateFreeReferenceImage = vi.fn();
+const KLEIN_MODEL = "@cf/black-forest-labs/flux-2-klein-4b";
+const FREE_REFERENCES = { model: KLEIN_MODEL, maxReferences: 4, maxEdge: 512 };
+
 beforeEach(() => {
   generateImage.mockReset();
+  generateFreeImage.mockReset();
+  generateFreeReferenceImage.mockReset();
   vi.spyOn(studioAiClient, "generateBackgroundImage").mockImplementation(generateImage);
   vi.spyOn(studioAiClient, "generateConsistentCharacterImage").mockImplementation(generateImage);
   vi.spyOn(studioAiClient, "generateImageWithRoleReferences").mockImplementation(generateImage);
+  vi.spyOn(studioAiFreeImage, "generateFreeServerBackgroundImage").mockImplementation(generateFreeImage);
+  vi.spyOn(studioAiFreeImage, "generateFreeServerReferenceImage").mockImplementation(generateFreeReferenceImage);
 });
 afterEach(() => vi.restoreAllMocks());
+
+describe("개인 이미지 키가 없을 때의 무료 이미지 경로", () => {
+  function freeSession(
+    mode: "background" | "role" = "background",
+    freeImageModel: string | null = "@cf/black-forest-labs/flux-1-schnell",
+    freeImageReferences: StudioScenarioImageGenerationContext["freeImageReferences"] = null,
+    hasImage = false,
+  ) {
+    const current = session(mode, hasImage);
+    const context: StudioScenarioImageGenerationContext = {
+      ...current.context,
+      aiSettings: { ...current.context.aiSettings, apiKey: "" },
+      freeImageModel,
+      freeImageReferences,
+    };
+    const executors = () => createStudioScenarioImageGenerationExecutors({ ...context, scenarioResult: current.preview() });
+    return {
+      ...current,
+      context,
+      generate: (request?: Parameters<ReturnType<typeof createStudioScenarioImageGenerationExecutors>["executeGenerateScenarioImages"]>[0]) =>
+        executors().executeGenerateScenarioImages(request),
+      regenerate: (index = 0) => executors().executeRegenerateScenarioImage(index),
+    };
+  }
+
+  it("서버 무료 이미지 AI로 그리고, 참조를 받지 않는 서버면 참조 없이 보내며 출처를 서버 경로로 남긴다", async () => {
+    const current = freeSession("role");
+    generateFreeImage.mockResolvedValue({ ok: true, data: { dataUrl: REPLACEMENT_IMAGE, width: 1024, height: 1024, model: "flux" } });
+
+    await current.regenerate();
+
+    expect(generateFreeImage).toHaveBeenCalledTimes(1);
+    expect(generateFreeReferenceImage).not.toHaveBeenCalled();
+    expect(generateImage).not.toHaveBeenCalled();
+    expect(current.ledger().operations[0]).toMatchObject({
+      status: "succeeded",
+      provider: "cloudflare",
+      model: "@cf/black-forest-labs/flux-1-schnell",
+      transport: "server",
+      task: "background-image",
+    });
+    expect(current.preview()?.items[0]?.imageDataUrl).toBe(REPLACEMENT_IMAGE);
+    // 무료 모델이 잘라도 이 컷의 장면이 남도록 장면 설명을 맨 앞에 둔다.
+    expect(String(generateFreeImage.mock.calls[0]?.[0]).startsWith("private replacement prompt")).toBe(true);
+  });
+
+  it("무료 이미지 AI도 쓸 수 없으면 아무 요청도 보내지 않는다", async () => {
+    const current = freeSession("background", null);
+    await current.regenerate();
+    await current.generate();
+    expect(generateFreeImage).not.toHaveBeenCalled();
+    expect(generateImage).not.toHaveBeenCalled();
+  });
+
+  it("하루 장수가 소진되면 남은 컷을 보내지 않고 멈춘 뒤 이유를 알린다", async () => {
+    const current = freeSession();
+    generateFreeImage.mockResolvedValue({ ok: false, code: "free_exhausted", error: "오늘 만들 수 있는 무료 이미지를 모두 만들었어요." });
+
+    await current.generate();
+
+    expect(generateFreeImage).toHaveBeenCalledTimes(1);
+    expect(current.context.setScenarioError).toHaveBeenLastCalledWith("오늘 만들 수 있는 무료 이미지를 모두 만들었어요.");
+    expect(current.controllerRef.current).toBeNull();
+  });
+
+  it("서버가 캐릭터 참조를 받으면 참조 팩을 함께 보내고 출처를 참조 모델로 남긴다", async () => {
+    const current = freeSession("role", "@cf/black-forest-labs/flux-1-schnell", FREE_REFERENCES);
+    generateFreeReferenceImage.mockResolvedValue({ ok: true, data: { dataUrl: REPLACEMENT_IMAGE, width: 1024, height: 1024, model: KLEIN_MODEL, referenceCount: 1 } });
+
+    await current.regenerate();
+
+    expect(generateFreeImage).not.toHaveBeenCalled();
+    expect(generateImage).not.toHaveBeenCalled();
+    const [prompt, references, options] = generateFreeReferenceImage.mock.calls[0] ?? [];
+    expect(String(prompt).startsWith("private replacement prompt")).toBe(true);
+    expect(references).toEqual([{ referenceId: "style-1", role: "style", dataUrl: "data:image/png;base64,style" }]);
+    expect(options).toMatchObject({ maxReferences: 4, maxEdge: 512 });
+    expect(current.ledger().operations[0]).toMatchObject({
+      status: "succeeded",
+      provider: "cloudflare",
+      model: KLEIN_MODEL,
+      transport: "server",
+      task: "image-edit",
+    });
+  });
+
+  it("참조 팩이 없어도 앞 장면 이미지를 캐릭터 연속성 참조로 보낸다", async () => {
+    const current = freeSession("background", "@cf/black-forest-labs/flux-1-schnell", FREE_REFERENCES, true);
+    generateFreeReferenceImage.mockResolvedValue({ ok: true, data: { dataUrl: REPLACEMENT_IMAGE, width: 1024, height: 1024, model: KLEIN_MODEL, referenceCount: 1 } });
+
+    await current.regenerate(1);
+
+    const [, references] = generateFreeReferenceImage.mock.calls[0] ?? [];
+    expect(references).toMatchObject([
+      { referenceId: "scenario-preview-character-reference", role: "character", dataUrl: ORIGINAL_IMAGE },
+    ]);
+    expect(current.ledger().operations[0]).toMatchObject({ model: KLEIN_MODEL, task: "character-image" });
+  });
+
+  it("서버가 참조를 받지 않으면 일괄 생성도 참조 없이 무료 생성으로 그린다", async () => {
+    const current = freeSession("role");
+    generateFreeImage.mockResolvedValue({ ok: true, data: { dataUrl: REPLACEMENT_IMAGE, width: 1024, height: 1024, model: "flux" } });
+
+    await current.generate();
+
+    expect(generateFreeReferenceImage).not.toHaveBeenCalled();
+    expect(generateFreeImage).toHaveBeenCalled();
+    expect(current.context.setScenarioStageLabel).toHaveBeenCalledWith("무료 이미지 AI로 장면 이미지 생성 중 · 참조 이미지 없이 1024×1024");
+  });
+});
 
 describe("reviewed scenario image replacement integrity", () => {
   it("원고 권한과 선택 컷을 확인한 뒤 실제 제작을 시작할 때만 디렉터를 한 번 전환한다", async () => {

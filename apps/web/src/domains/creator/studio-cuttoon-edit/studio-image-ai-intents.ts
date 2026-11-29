@@ -26,7 +26,7 @@ export function runStudioContextNoteChange({
 
 export function runStudioOnGenerateAsset({
   assetPrompt, assetGenerating, studioAuthUserId, aiSettings,
-  setError, runWithAiNotice, executeGenerateAsset, apiKeyRequiredMessage,
+  setError, runWithAiNotice, executeGenerateAsset, freeImageAvailable = false, apiKeyRequiredMessage,
 }: {
   readonly assetPrompt: string;
   readonly assetGenerating: boolean;
@@ -35,6 +35,8 @@ export function runStudioOnGenerateAsset({
   readonly setError: Dispatch<SetStateAction<string | null>>;
   readonly runWithAiNotice: (action: () => void) => void;
   readonly executeGenerateAsset: (prompt: string) => Promise<void>;
+  /** 개인 이미지 키가 없어도 서버 무료 이미지 AI로 그릴 수 있는지(상태 응답의 images.configured). */
+  readonly freeImageAvailable?: boolean;
   readonly apiKeyRequiredMessage: string;
 }): void {
   const prompt = assetPrompt.trim();
@@ -43,7 +45,7 @@ export function runStudioOnGenerateAsset({
     setError("생성한 에셋을 라이브러리에 저장하려면 로그인이 필요해요.");
     return;
   }
-  if (!isStudioAiConfigured(aiSettings)) {
+  if (!isStudioAiConfigured(aiSettings) && !freeImageAvailable) {
     setError(apiKeyRequiredMessage);
     return;
   }
