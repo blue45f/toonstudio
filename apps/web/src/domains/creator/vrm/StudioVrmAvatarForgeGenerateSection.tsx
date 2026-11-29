@@ -270,8 +270,9 @@ export function StudioVrmAvatarForgeGenerateSection({
     try {
       converter = await import("./studio-vrm-export-vrm0");
     } catch {
-      // 변환 모듈은 따로 받는 청크라 새 배포·오프라인이면 못 받는다. 만든 VRM 은 이 화면 메모리에만 있어서
-      // 자동 새로고침(loadChunkWithReloadRecovery)으로 복구하지 않고, 무엇을 하면 되는지만 알린다.
+      // 변환 모듈은 따로 받는 청크라 새 배포·오프라인이면 못 받는다. VRM 1.0 은 라이브러리에 저장되지만, 이 버튼이 쓰는
+      // 생성 결과와 아바타 정보 입력은 이 화면 메모리에만 있어서 자동 새로고침(loadChunkWithReloadRecovery)으로 복구하지
+      // 않고, 무엇을 하면 되는지만 알린다.
       setUnavailableMessage(vrmGenerateStatusText(
         "studio.vrmGenerateStatus.vrm0ModuleUnavailable",
         "VRM 0.0 변환 도구를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 페이지를 새로 고쳐 주세요. 새로 고치면 VRM 을 다시 만들어야 해요.",

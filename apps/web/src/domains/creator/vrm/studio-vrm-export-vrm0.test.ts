@@ -7,10 +7,19 @@ import { AVATAR_FORGE_PRESETS, createAvatarForgeState, sanitizeAvatarForgeState,
 import { withAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
 import { StudioVrmExportError } from "./studio-vrm-export-error";
 import { readStudioVrmExportGlb, writeStudioVrmExportGlb } from "./studio-vrm-export-glb-container";
-import { convertStudioVrmToVrm0, studioVrm0FileName, studioVrm0SpheresForCollider } from "./studio-vrm-export-vrm0";
+import {
+  convertStudioVrmToVrm0,
+  studioVrm0FileName,
+  studioVrm0ReadsAsUniVrmPreset,
+  studioVrm0SpheresForCollider,
+} from "./studio-vrm-export-vrm0";
 import { rotateStudioVrmGlbToVrm0Space, skinStudioVrm0Chest, studioVrm0RestWorldMatrices } from "./studio-vrm-export-vrm0-geometry";
 import { studioVrm0ShadingFromVrm1 } from "./studio-vrm-export-vrm0-materials";
-import { addStudioVrmCustomExpression, renameStudioVrmCustomExpression } from "./studio-vrm-generate-expressions";
+import {
+  addStudioVrmCustomExpression,
+  checkStudioVrmCustomExpressionName,
+  renameStudioVrmCustomExpression,
+} from "./studio-vrm-generate-expressions";
 import {
   createStudioVrmGenerateExportMetaDraft,
   validateStudioVrmGenerateExportMeta,
@@ -90,6 +99,19 @@ const TINY_PNG = Uint8Array.from(
   (character) => character.charCodeAt(0),
 );
 
+/** 템플릿에서 커스텀 표정을 더해 이름을 바꾼 생성 상태. 이름은 앱의 이름 규칙을 통과해야 한다. */
+function withCustomExpressions(presetId: string, names: readonly string[]): AvatarForgeState {
+  let expressions: Parameters<typeof addStudioVrmCustomExpression>[0] = undefined;
+  for (const name of names) {
+    const added = addStudioVrmCustomExpression(expressions, "shock");
+    if (!added.name) throw new Error("expected room for another custom expression");
+    const renamed = name === added.name ? { ok: true as const, authoring: added.authoring } : renameStudioVrmCustomExpression(added.authoring, added.name, name);
+    if (!renamed.ok) throw new Error(`expected the rename to ${name} to succeed`);
+    expressions = renamed.authoring;
+  }
+  return withAvatarForgeVrmAuthoring(createAvatarForgeState(presetId), { expressions });
+}
+
 describe("VRM 1.0 → VRM 0.0 compatibility export", () => {
   it("writes a VRM 0.0 file with only the VRM extension, which three-vrm reads as version 0", async () => {
     const { vrm0, b } = await loadPair("pop-twin");
@@ -121,38 +143,19 @@ describe("VRM 1.0 → VRM 0.0 compatibility export", () => {
 
   it("keeps every expression, custom ones included, and moves the face the same way", async () => {
     // 1.0 은 커스텀 이름이 1.0 프리셋 키와만 겹치지 않게 막으므로 "Joy"·"fun" 은 쓸 수 있다. UniVRM 0.x 는 presetName 이
-    // unknown 인 묶음의 name 을 다시 프리셋으로 읽어서, 그대로 두면 joy·fun 프리셋과 키가 겹친다.
-    let expressions = addStudioVrmCustomExpression(undefined, "shock").authoring;
-    expressions = addStudioVrmCustomExpression(expressions, "pout").authoring;
-    expressions = addStudioVrmCustomExpression(expressions, "wink").authoring;
-    for (const [from, to] of [["pout", "Joy"], ["wink", "fun"]] as const) {
-      const renamed = renameStudioVrmCustomExpression(expressions, from, to);
-      if (!renamed.ok) throw new Error("expected the rename to succeed");
-      expressions = renamed.authoring;
-    }
-    const state = withAvatarForgeVrmAuthoring(createAvatarForgeState("hime-noble"), { expressions });
-    const { vrm0, a, b } = await loadPair(undefined, { state });
+    // unknown 인 묶음의 name 을 다시 프리셋으로 읽어서, 그대로 두면 joy·fun 프리셋과 키가 겹친다(아래 이름 규칙 시험).
+    const { vrm0, a, b } = await loadPair(undefined, { state: withCustomExpressions("hime-noble", ["shock", "Joy", "fun"]) });
     const groups = (readStudioVrmExportGlb(vrm0).json as Json).extensions.VRM.blendShapeMaster.blendShapeGroups as Json[];
-    const labels = groups.map((group) => String(group.name).toLowerCase());
-    expect(new Set(labels).size, "VRM 0.0 표정 이름이 겹친다").toBe(labels.length);
     expect(groups.find((group) => group.presetName === "joy")?.name).toBe("Joy");
     expect(groups.find((group) => group.presetName === "fun")?.name).toBe("Fun");
     expect(groups.filter((group) => group.presetName === "unknown").map((group) => group.name).sort())
-      .toEqual(["Joy (custom)", "Surprised", "fun (custom)", "shock"]);
-    // UniVRM 0.x 의 키 규칙(VRMImporterContext): presetName 을, 그것이 unknown 이면 name 을 대소문자 없이 프리셋으로 읽고,
-    // 프리셋이면 그 이름이, 아니면 "Unknown_" + name 이 키다. 키가 겹치면 한 표정이 다른 표정을 가린다.
-    const univrm = ["neutral", "a", "i", "u", "e", "o", "blink", "joy", "angry", "sorrow", "fun", "lookup", "lookdown", "lookleft",
-      "lookright", "blink_l", "blink_r"];
-    const keys = groups.map((group) =>
-      [group.presetName, group.name].map((value) => String(value).toLowerCase()).find((value) => univrm.includes(value))
-        ?? `Unknown_${String(group.name)}`);
-    expect(new Set(keys).size, keys.join(", ")).toBe(groups.length);
+      .toEqual(["Joy custom", "Surprised", "fun custom", "shock"]);
     // 커스텀 표정의 바인드는 한 틱 뒤에 붙는다(three-vrm 이 기다리지 않는 비동기 콜백으로 붙인다).
     await new Promise((resolve) => setTimeout(resolve, 0));
     const names = a.vrm.expressionManager!.expressions.map((expression) => expression.expressionName);
     expect(names).toEqual(expect.arrayContaining(["shock", "Joy", "fun", "happy"]));
     // VRM 0.0 에는 surprised 프리셋이 없어, VRoid 처럼 같은 이름의 사용자 표정으로 남긴다.
-    const renamedTo: Readonly<Record<string, string>> = { surprised: "Surprised", Joy: "Joy (custom)", fun: "fun (custom)" };
+    const renamedTo: Readonly<Record<string, string>> = { surprised: "Surprised", Joy: "Joy custom", fun: "fun custom" };
     const mapped = (name: string) => renamedTo[name] ?? name;
     expect(b.vrm.expressionManager!.expressions.map((expression) => expression.expressionName).sort())
       .toEqual(names.map(mapped).sort());
@@ -166,6 +169,61 @@ describe("VRM 1.0 → VRM 0.0 compatibility export", () => {
       expect(widestVertexGap(a.vrm, b.vrm, (mesh) => /Face/u.test(mesh.name)), name).toBeLessThan(1e-5);
     }
   }, 60_000);
+
+  it("treats every UniVRM 0.x preset name and non-zero enum number as a preset name, ignoring case", () => {
+    // 생성 파일에서는 같은 이름의 프리셋 묶음이 먼저 자리를 잡아 이 판정이 겹쳐 쓰이지만, 판정 자체도 빠짐없어야 한다.
+    for (const name of ["Neutral", "A", "I", "U", "E", "O", "Blink", "Joy", "Angry", "Sorrow", "Fun", "LookUp", "LookDown", "LookLeft",
+      "LookRight", "Blink_L", "Blink_R"]) {
+      for (const spelled of [name, name.toLowerCase(), name.toUpperCase()]) expect(studioVrm0ReadsAsUniVrmPreset(spelled), spelled).toBe(true);
+    }
+    // v0.99 까지의 Enum.TryParse 는 숫자를 그 값의 프리셋으로 읽는다(0 = Unknown 은 아니다).
+    for (const name of ["8", "08", "17", "99"]) expect(studioVrm0ReadsAsUniVrmPreset(name), name).toBe(true);
+    // fallback 은 "BlendShape." 를 떼기 전 이름을 읽으므로 접두사가 붙은 이름은 프리셋이 아니다(겹침은 뗀 이름으로 따로 본다).
+    for (const name of ["0", "00", "Unknown", "unknown", "Surprised", "Joy custom", "BlendShape.Joy", "Smile", "Blink_LR"]) {
+      expect(studioVrm0ReadsAsUniVrmPreset(name), name).toBe(false);
+    }
+  });
+
+  it.each([
+    {
+      // 1.0 이 예약하지 않는 UniVRM 프리셋 이름 10개(대소문자를 섞어), v0.99 까지의 Enum.TryParse 가 Joy 로 읽는 "8".
+      customs: ["A", "i", "U", "e", "O", "Joy", "sorrow", "Fun", "blink_l", "Blink_R", "8", "shock"],
+      expected: ["A custom", "i custom", "U custom", "e custom", "O custom", "Joy custom", "sorrow custom", "Fun custom",
+        "blink_l custom", "Blink_R custom", "8 custom", "shock"],
+    },
+    {
+      // UniVRM 은 앞의 "BlendShape." 를 떼어 이름을 만든다. 뗀 이름이 다른 커스텀·Surprised·프리셋 클립과 겹치면 꼬리표를 붙인다.
+      customs: ["Smile", "BlendShape.Smile", "BlendShape.Joy", "BlendShape.Surprised", "0"],
+      expected: ["Smile", "BlendShape.Smile custom", "BlendShape.Joy custom", "BlendShape.Surprised custom", "0"],
+    },
+  ])("names custom expressions so UniVRM 0.x reads each key and clip once: $customs", ({ customs, expected }) => {
+    const vrm0 = convertStudioVrmToVrm0(exportStudioVrmFromGenerateRecipe(createStudioVrmGenerateRecipe({
+      state: withCustomExpressions("hime-noble", customs),
+    })));
+    const groups = (readStudioVrmExportGlb(vrm0).json as Json).extensions.VRM.blendShapeMaster.blendShapeGroups as Json[];
+    const custom = groups.filter((group) => group.presetName === "unknown" && group.name !== "Surprised").map((group) => String(group.name));
+    expect([...custom].sort()).toEqual([...expected].sort());
+    // 꼬리표를 붙인 이름도 이 앱의 커스텀 이름 규칙(포저가 저장하는 글자)을 지켜, 0.0 파일을 다시 올려도 포즈를 저장할 수 있다.
+    for (const name of custom) expect(checkStudioVrmCustomExpressionName(name, []), name).toBeNull();
+    // 프리셋 묶음은 제 이름을 쓴다.
+    expect(groups.filter((group) => group.presetName !== "unknown").every((group) => /^[A-Z][A-Za-z_]*$/u.test(String(group.name)))).toBe(true);
+    // UniVRM 0.x(VRMImporterContext.LoadBlendShapeBind): 이름 앞의 "BlendShape." 를 모두 떼어 표정 이름·클립 이름을 만들고,
+    // presetName 을, 그것이 unknown 이면 떼기 전 이름을 대소문자 없이 프리셋으로 읽는다(v0.99 까지는 Enum.TryParse 라 숫자도).
+    // 키는 프리셋 이름 또는 "Unknown_"+뗀 이름이고, 겹치면 BlendShapeMerger 의 ToDictionary 가 예외를 던져 표정이 모두 멈춘다.
+    const univrm = ["neutral", "a", "i", "u", "e", "o", "blink", "joy", "angry", "sorrow", "fun", "lookup", "lookdown", "lookleft",
+      "lookright", "blink_l", "blink_r"];
+    const preset = (value: unknown): string | undefined => {
+      const folded = String(value).trim().toLowerCase();
+      if (/^[+-]?\d+$/u.test(folded)) return univrm[Number(folded) - 1];
+      return univrm.includes(folded) ? folded : undefined;
+    };
+    const strip = (name: string): string => (name.startsWith("BlendShape.") ? strip(name.slice("BlendShape.".length)) : name);
+    const keys = groups.map((group) => preset(group.presetName) ?? preset(group.name) ?? `Unknown_${strip(String(group.name))}`);
+    expect(new Set(keys).size, keys.join(", ")).toBe(groups.length);
+    // 에디터 가져오기는 클립을 "BlendShape."+뗀 이름 파일로 쓴다 — 대소문자를 가리지 않는 파일 시스템에서도 겹치면 안 된다.
+    const clips = groups.map((group) => strip(String(group.name)).toLowerCase());
+    expect(new Set(clips).size, clips.join(", ")).toBe(groups.length);
+  });
 
   it("adds the chest and neck VRM 0.x requires between the spine and the head, without moving anything", async () => {
     const { vrm1, vrm0, a, b } = await loadPair("pop-twin");
@@ -191,53 +249,58 @@ describe("VRM 1.0 → VRM 0.0 compatibility export", () => {
     expect(widestVertexGap(a.vrm, b.vrm)).toBeLessThan(1e-5);
   }, 60_000);
 
-  it("lets a VRM 0.x app bend the inserted chest: the torso skin, arms and body colliders move together", async () => {
+  it("lets a VRM 0.x app bend the inserted chest: the torso skin and the shirt, arms and body colliders move together", async () => {
     const { a, b } = await loadPair("pop-twin");
     const raw = (name: string) => b.vrm.humanoid.getRawBoneNode(name as never)!;
-    const body = bodyMesh(b.vrm);
-    const index = body.geometry.getIndex()!;
-    const count = body.geometry.getAttribute("position").count;
-    const positions = () => Array.from({ length: count }, (_, k) => body.getVertexPosition(k, new Vector3()).applyMatrix4(body.matrixWorld));
-    const rest = positions();
-    /** 가장 많이 늘어난 삼각형 모서리의 배율. */
-    const stretch = (now: Vector3[]) => {
-      let worst = 1;
-      for (let t = 0; t < index.count; t += 3) {
-        for (const [i, j] of [[0, 1], [1, 2], [2, 0]] as const) {
-          const p = index.getX(t + i);
-          const q = index.getX(t + j);
-          const before = rest[p]!.distanceTo(rest[q]!);
-          if (before > 1e-4) worst = Math.max(worst, now[p]!.distanceTo(now[q]!) / before);
-        }
-      }
-      return worst;
-    };
-    // 1.0 에서 spine 100% 였던 몸통 정점 가운데 왼쪽 어깨 관절에 가장 가까운 것(어깨 위 피부).
-    const body1 = bodyMesh(a.vrm);
-    const spine1 = a.vrm.humanoid.getRawBoneNode("spine")!;
-    const arm = raw("leftUpperArm").getWorldPosition(new Vector3());
-    let shoulder = -1;
-    for (let k = 0; k < count; k += 1) {
-      if (weightOn(body1, k, spine1) < 0.999) continue;
-      if (shoulder < 0 || rest[k]!.distanceTo(arm) < rest[shoulder]!.distanceTo(arm)) shoulder = k;
-    }
-    expect(rest[shoulder]!.distanceTo(arm)).toBeLessThan(0.05);
-    const pose = (bone: string, x: number, y: number, z: number) => {
+    const pose = (bone: string | null, x = 0, y = 0, z = 0) => {
       b.vrm.humanoid.resetNormalizedPose();
-      b.vrm.humanoid.getNormalizedBoneNode(bone as never)!.rotation.set(x, y, z);
+      if (bone) b.vrm.humanoid.getNormalizedBoneNode(bone as never)!.rotation.set(x, y, z);
       b.vrm.humanoid.update();
       b.vrm.scene.updateMatrixWorld(true);
-      return positions();
     };
     const deg = Math.PI / 180;
-    for (const [label, x, y, z] of [["pitch", 15 * deg, 0, 0], ["roll", 0, 0, 15 * deg], ["yaw", 0, 25 * deg, 0]] as const) {
-      const spineBend = stretch(pose("spine", x, y, z));
-      const bent = pose("chest", x, y, z);
-      // 어깨 피부는 위팔 관절을 그대로 따라간다(맨 피벗이던 때는 1.7~4.8cm 미끄러졌다).
-      const gap = bent[shoulder]!.distanceTo(raw("leftUpperArm").getWorldPosition(new Vector3())) - rest[shoulder]!.distanceTo(arm);
-      expect(Math.abs(gap), label).toBeLessThan(0.001);
-      // chest 를 굽혀도 spine 을 같은 각도로 굽힐 때만큼만 늘어난다(맨 피벗이던 때 1.45배 대 1.15배).
-      expect(stretch(bent), label).toBeLessThan(spineBend * 1.05);
+    // 피부(Body)와 그 위에 보이는 셔츠(Tops)가 모두 spine 가중치를 나눠 받아야 한다 — 한 메시만 나누면 옷이 어깨에서 찢어진다.
+    for (const name of ["Body", "Tops"]) {
+      const mesh = skinnedMeshes(b.vrm).find((entry) => entry.name === name)!;
+      const index = mesh.geometry.getIndex()!;
+      const count = mesh.geometry.getAttribute("position").count;
+      const positions = () => Array.from({ length: count }, (_, k) => mesh.getVertexPosition(k, new Vector3()).applyMatrix4(mesh.matrixWorld));
+      pose(null);
+      const rest = positions();
+      const arm = raw("leftUpperArm").getWorldPosition(new Vector3());
+      /** 가장 많이 늘어난 삼각형 모서리의 배율. */
+      const stretch = (now: Vector3[]) => {
+        let worst = 1;
+        for (let t = 0; t < index.count; t += 3) {
+          for (const [i, j] of [[0, 1], [1, 2], [2, 0]] as const) {
+            const p = index.getX(t + i);
+            const q = index.getX(t + j);
+            const before = rest[p]!.distanceTo(rest[q]!);
+            if (before > 1e-4) worst = Math.max(worst, now[p]!.distanceTo(now[q]!) / before);
+          }
+        }
+        return worst;
+      };
+      // 1.0 에서 spine 100% 였던 정점 가운데 왼쪽 어깨 관절에 가장 가까운 것(어깨 위 피부·옷).
+      const mesh1 = skinnedMeshes(a.vrm).find((entry) => entry.name === name)!;
+      const spine1 = a.vrm.humanoid.getRawBoneNode("spine")!;
+      let shoulder = -1;
+      for (let k = 0; k < count; k += 1) {
+        if (weightOn(mesh1, k, spine1) < 0.999) continue;
+        if (shoulder < 0 || rest[k]!.distanceTo(arm) < rest[shoulder]!.distanceTo(arm)) shoulder = k;
+      }
+      expect(rest[shoulder]!.distanceTo(arm), name).toBeLessThan(0.05);
+      for (const [label, x, y, z] of [["pitch", 15 * deg, 0, 0], ["roll", 0, 0, 15 * deg], ["yaw", 0, 25 * deg, 0]] as const) {
+        pose("spine", x, y, z);
+        const spineBend = stretch(positions());
+        pose("chest", x, y, z);
+        const bent = positions();
+        // 어깨 피부·옷은 위팔 관절을 그대로 따라간다(맨 피벗이던 때는 1.7~4.8cm 미끄러졌다).
+        const gap = bent[shoulder]!.distanceTo(raw("leftUpperArm").getWorldPosition(new Vector3())) - rest[shoulder]!.distanceTo(arm);
+        expect(Math.abs(gap), `${name} ${label}`).toBeLessThan(0.001);
+        // 기본 체형에서는 chest 를 굽혀도 spine 을 같은 각도로 굽힐 때만큼만 늘어난다(맨 피벗이던 때 1.45배 대 1.15배).
+        expect(stretch(bent), `${name} ${label}`).toBeLessThan(spineBend * 1.05);
+      }
     }
     // 척추에 붙던 몸통·목 콜라이더 가운데 chest·neck 피벗보다 위의 구는 그 본에 매달려 함께 돈다.
     const height = (object: { getWorldPosition: (target: Vector3) => Vector3 }) => object.getWorldPosition(new Vector3()).y;
@@ -408,12 +471,15 @@ describe("VRM 1.0 → VRM 0.0 compatibility export", () => {
   });
 
   it("splits spine weight onto the chest by height and extends own or shared inverse bind matrices", () => {
-    // spine(높이 1) → chest(+0.2). 띠는 spine 조인트(1.0)에서 어깨선 쪽 1.4 까지, chest 피벗(1.2)에서 반반이다.
+    // spine(높이 1) → chest(+0.2), 그 밖에 조인트 3개(어깨·팔 자리). 띠는 spine 조인트(1.0)에서 어깨선 쪽 1.4 까지, chest
+    // 피벗(1.2)에서 반반이다. 스킨 조인트 순서는 [spine, j3, j4, j5] 이고 chest 는 끝(칸 번호 4)에 붙는다.
+    const translate = (x: number, y: number, z: number) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -x, -y, -z, 1];
     const parts = [
-      new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -1, 0, 1]),
+      new Float32Array([...translate(0, 1, 0), ...translate(0.15, 1.3, 0), ...translate(-0.15, 1.3, 0), ...translate(0, 1.35, 0)]),
       new Float32Array([0, 1, 0, 0, 1.2, 0, 0, 1.4, 0, 0, 1.25, 0]),
-      new Uint16Array(16),
-      new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0.4, 0.3, 0.2, 0.1]),
+      // 정점 0·2 는 spine 만, 1 은 spine 0.6 + j3 0.4, 3 은 네 칸이 모두 찼다(빈 칸 없음).
+      new Uint16Array([0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3]),
+      new Float32Array([1, 0, 0, 0, 0.6, 0.4, 0, 0, 1, 0, 0, 0, 0.4, 0.3, 0.2, 0.1]),
     ];
     const binary = new Uint8Array(parts.reduce((sum, part) => sum + part.byteLength, 0));
     let at = 0;
@@ -425,14 +491,21 @@ describe("VRM 1.0 → VRM 0.0 compatibility export", () => {
     const json: Json = {
       scene: 0,
       scenes: [{ nodes: [0, 2] }],
-      nodes: [{ translation: [0, 1, 0], children: [1] }, { translation: [0, 0.2, 0] }, { mesh: 0, skin: 0 }],
+      nodes: [
+        { translation: [0, 1, 0], children: [1, 3, 4, 5] },
+        { translation: [0, 0.2, 0] },
+        { mesh: 0, skin: 0 },
+        { translation: [0.15, 0.3, 0] },
+        { translation: [-0.15, 0.3, 0] },
+        { translation: [0, 0.35, 0] },
+      ],
       // 두 skin 이 역바인드 행렬 accessor 하나를 함께 쓴다 — 먼저 고치는 쪽은 새 accessor 를 받는다.
-      skins: [{ joints: [0], inverseBindMatrices: 0 }, { joints: [0], inverseBindMatrices: 0 }],
+      skins: [{ joints: [0, 3, 4, 5], inverseBindMatrices: 0 }, { joints: [0, 3, 4, 5], inverseBindMatrices: 0 }],
       meshes: [{ primitives: [{ attributes: { POSITION: 1, JOINTS_0: 2, WEIGHTS_0: 3 } }] }],
       buffers: [{ byteLength: binary.byteLength }],
       bufferViews,
       accessors: [
-        { bufferView: 0, componentType: 5126, count: 1, type: "MAT4" },
+        { bufferView: 0, componentType: 5126, count: 4, type: "MAT4" },
         { bufferView: 1, componentType: 5126, count: 4, type: "VEC3" },
         { bufferView: 2, componentType: 5123, count: 4, type: "VEC4" },
         { bufferView: 3, componentType: 5126, count: 4, type: "VEC4" },
@@ -440,22 +513,62 @@ describe("VRM 1.0 → VRM 0.0 compatibility export", () => {
     };
     const out = skinStudioVrm0Chest(json, binary, 0, 1);
     expect(json.buffers[0].byteLength).toBe(out.byteLength);
-    expect(json.skins.map((skin: Json) => skin.joints)).toEqual([[0, 1], [0, 1]]);
+    expect(json.skins.map((skin: Json) => skin.joints)).toEqual([[0, 3, 4, 5, 1], [0, 3, 4, 5, 1]]);
     expect(json.skins.map((skin: Json) => skin.inverseBindMatrices)).toEqual([4, 0]);
     for (const accessor of [json.accessors[0], json.accessors[4]]) {
-      expect(accessor.count).toBe(2);
+      expect(accessor.count).toBe(5);
       const view = json.bufferViews[accessor.bufferView];
       const matrices = new Float32Array(out.slice(view.byteOffset, view.byteOffset + view.byteLength).buffer);
-      // chest 역바인드 행렬 = T(−chest 월드). 정지 자세의 chest 스킨 행렬이 spine 의 것과 같다.
-      expect([...matrices.slice(16)]).toEqual([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, Math.fround(-1.2), 0, 1]);
+      // 원래 행렬 넷은 그대로이고, chest 역바인드 행렬 = T(−chest 월드)라 정지 자세의 chest 스킨 행렬이 spine 의 것과 같다.
+      expect([...matrices.slice(0, 64)]).toEqual([...parts[0]!]);
+      expect([...matrices.slice(64)]).toEqual([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, Math.fround(-1.2), 0, 1]);
     }
     const read = <T extends Uint16Array | Float32Array>(Type: new (buffer: ArrayBuffer) => T, view: Json) =>
       [...new Type(out.slice(view.byteOffset, view.byteOffset + view.byteLength).buffer)];
     const joints = read(Uint16Array, json.bufferViews[2]);
-    const weights = read(Float32Array, json.bufferViews[3]);
-    // 띠 아래 끝은 spine 그대로, 피벗은 빈 칸에 반반, 위 끝은 chest 로. 빈 칸이 없는 정점(1.25)은 큰 쪽(chest)에 몰아 준다.
-    expect(joints).toEqual([0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]);
-    expect(weights.map((weight) => Math.round(weight * 1e6) / 1e6)).toEqual([1, 0, 0, 0, 0.5, 0.5, 0, 0, 1, 0, 0, 0, 0.4, 0.3, 0.2, 0.1]);
+    const weights = read(Float32Array, json.bufferViews[3]).map((weight) => Math.round(weight * 1e6) / 1e6);
+    // 띠 아래 끝은 spine 그대로. 피벗(반반)은 spine 몫 0.6 만 나눠 빈 칸에 chest 0.3 을 싣는다(j3 0.4 는 그대로).
+    // 위 끝은 spine 칸을 chest 로 바꾼다. 빈 칸이 없는 정점(1.25, chest 몫 0.65)은 spine 칸을 통째로 큰 쪽(chest)에 준다.
+    expect(joints).toEqual([0, 0, 0, 0, 0, 1, 4, 0, 4, 0, 0, 0, 4, 1, 2, 3]);
+    expect(weights).toEqual([1, 0, 0, 0, 0.3, 0.4, 0.3, 0, 1, 0, 0, 0, 0.4, 0.3, 0.2, 0.1]);
+    for (let vertex = 0; vertex < 4; vertex += 1) {
+      expect(weights.slice(vertex * 4, vertex * 4 + 4).reduce((sum, weight) => sum + weight, 0)).toBeCloseTo(1, 6);
+    }
+  });
+
+  it("keeps every vertex's skin weights summing to one after the chest split, also on a short wide torso", () => {
+    const base = createAvatarForgeState("pop-twin");
+    const shortWide: AvatarForgeState = sanitizeAvatarForgeState({
+      ...base,
+      presetId: undefined,
+      bodyPresetId: undefined,
+      proportions: { ...base.proportions, presetId: undefined, torsoLength: 0.7, shoulderWidth: 1.4 },
+    });
+    for (const input of [{ presetId: "pop-twin" }, { state: shortWide, allowDefaultPreset: true }]) {
+      const { json, binary } = readStudioVrmExportGlb(convertStudioVrmToVrm0(exportStudioVrmFromGenerateRecipe(createStudioVrmGenerateRecipe(input))));
+      const gltf = json as Json;
+      let worst = 0;
+      let vertices = 0;
+      for (const mesh of gltf.meshes as Json[]) {
+        for (const primitive of mesh.primitives as Json[]) {
+          if (typeof primitive.attributes.WEIGHTS_0 !== "number") continue;
+          // three.js 는 불러올 때 가중치를 다시 정규화하므로, 파일에 적힌 값을 그대로 읽어 본다(0.x 앱은 정규화하지 않을 수 있다).
+          const accessor = gltf.accessors[primitive.attributes.WEIGHTS_0];
+          const view = gltf.bufferViews[accessor.bufferView];
+          expect(accessor.componentType).toBe(5126);
+          expect(view.byteStride ?? 16).toBe(16);
+          const start = (view.byteOffset ?? 0) + (accessor.byteOffset ?? 0);
+          const values = new Float32Array(binary.slice(start, start + accessor.count * 16).buffer);
+          for (let vertex = 0; vertex < accessor.count; vertex += 1) {
+            const sum = values[vertex * 4]! + values[vertex * 4 + 1]! + values[vertex * 4 + 2]! + values[vertex * 4 + 3]!;
+            worst = Math.max(worst, Math.abs(sum - 1));
+          }
+          vertices += accessor.count;
+        }
+      }
+      expect(vertices).toBeGreaterThan(1000);
+      expect(worst).toBeLessThan(1e-6);
+    }
   });
 
   it("gives each strand its mean joint radius, so a big-headed twin tail rests where VRM 1.0 puts it", async () => {

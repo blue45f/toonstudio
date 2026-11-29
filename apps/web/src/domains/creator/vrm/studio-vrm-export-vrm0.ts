@@ -13,9 +13,9 @@
  *  - 스프링 마디별 반경. VRM 0.0 은 묶음마다 반경 하나라, 정지한 가닥을 밀지 않는 범위에서 마디 반경의 평균을 쓴다.
  *  - 캡슐 콜라이더. 반경 1/4 간격의 구 사슬로 바꾼다 — 구는 캡슐 안에 있어 정지 헤어를 더 밀지 않는다.
  *
- * VRM 0.x 가 필수로 두는 chest·neck 이 없으면(생성 리그) 척추와 어깨선 사이에 끼워 넣고, 위쪽 몸통의 spine 가중치를
- * chest 에 나눠 실으며, 척추에 붙은 몸통·목 콜라이더 구도 그 위의 구는 chest·neck 으로 옮긴다 — 0.x 앱이 chest·neck 을
- * 돌려도 팔·머리와 몸통 피부·콜라이더가 함께 움직인다.
+ * VRM 0.x 가 필수로 두는 chest·neck 이 없으면(생성 리그) 척추와 어깨선 가운데에 chest, 어깨선에서 머리 쪽 1/3 에 neck 을
+ * 끼워 넣고, 위쪽 몸통의 spine 가중치를 chest 에 나눠 실으며, 척추에 붙은 몸통·목 콜라이더 구 가운데 피벗보다 위의 구는
+ * chest·neck 으로 옮긴다 — 0.x 앱이 chest·neck 을 돌려도 팔·머리와 몸통 피부·콜라이더가 함께 움직인다.
  */
 
 import { studioVrmExportError } from "./studio-vrm-export-error";
@@ -157,29 +157,41 @@ function convertExpressions(json: Json, expressions: Json): Json {
       .map((bind) => ({ mesh: bind.node!.mesh as number, index: bind.index as number, weight: 100 * (typeof bind.weight === "number" ? bind.weight : 1) })),
     materialValues: [],
   });
-  // 1.0 은 커스텀 이름이 1.0 프리셋 키와만 겹치지 않게 막아 "Joy"·"fun"·"A"·"Blink_L" 같은 이름이 들어온다. UniVRM 0.x 는
-  // presetName 이 unknown 인 묶음의 name 을 다시 프리셋으로 읽으므로(VRMImporterContext 의 fallback) 그대로 두면 joy
-  // 프리셋과 키가 겹쳐 한쪽이 가려진다. 그런 커스텀 이름에만 "(custom)" 꼬리표를 붙이고, 프리셋은 제 이름을 쓴다.
-  const entries = Object.entries(asRecord(expressions.custom));
-  const taken = new Set(entries.filter(([name]) => !readsAsUniVrmPreset(name)).map(([name]) => name.toLowerCase()));
-  /** 후보 이름 가운데 아직 아무도 쓰지 않은 첫 이름(대소문자 무시)을 차지한다. */
-  const claim = (candidate: (attempt: number) => string): string => {
-    let attempt = 0;
-    while (taken.has(candidate(attempt).toLowerCase())) attempt += 1;
-    taken.add(candidate(attempt).toLowerCase());
-    return candidate(attempt);
+  // 1.0 은 커스텀 이름이 1.0 프리셋 키와만 겹치지 않게 막아 "Joy"·"fun"·"A"·"Blink_L"·"BlendShape.Smile" 같은 이름이 들어온다.
+  // UniVRM 0.x(VRMImporterContext.LoadBlendShapeBind)는 묶음 이름 앞의 "BlendShape." 를 모두 떼어 표정 이름·클립 파일 이름
+  // ("BlendShape."+이름)을 만들고, presetName 이 unknown 이면 떼기 전 이름을 다시 프리셋으로 읽는다. 키(프리셋 이름 또는
+  // "Unknown_"+뗀 이름)가 겹치면 BlendShapeMerger 의 ToDictionary 가 예외를 던져 그 파일의 표정이 모두 움직이지 않는다.
+  // 그래서 프리셋이 제 이름을 먼저 차지하고, 커스텀은 프리셋으로 읽히거나 뗀 이름이 이미 쓰였을 때만 " custom" 꼬리표를
+  // 붙인다. 꼬리표에 괄호를 쓰지 않는 까닭은 이 앱의 포저가 괄호 든 표정 이름을 저장하지 않기 때문이다.
+  const taken = new Set<string>();
+  const keep = (name: string): string => {
+    taken.add(univrmClipName(name));
+    return name;
   };
-  const tagged = (label: string, tag: string, attempt: number) => (attempt <= 1 ? `${label} (${tag})` : `${label} (${tag} ${attempt})`);
-  const custom = entries.map(([name, expression]) =>
-    group("unknown", readsAsUniVrmPreset(name) ? claim((attempt) => tagged(name, "custom", attempt + 1)) : name, asRecord(expression)),
-  );
   const preset = Object.entries(asRecord(expressions.preset))
     .filter(([key]) => PRESETS[key])
-    .map(([key, expression]) => {
-      const label = PRESETS[key]![1];
-      return group(PRESETS[key]![0], claim((attempt) => (attempt === 0 ? label : tagged(label, "preset", attempt))), asRecord(expression));
-    });
+    .map(([key, expression]) => group(PRESETS[key]![0], keep(PRESETS[key]![1]), asRecord(expression)));
+  const usable = (name: string) => !studioVrm0ReadsAsUniVrmPreset(name) && !taken.has(univrmClipName(name));
+  const entries = Object.entries(asRecord(expressions.custom));
+  // 접두사 없는 이름이 먼저 차지한다 — "Smile" 과 "BlendShape.Smile" 이 함께 있으면 꼬리표는 접두사 쪽에 붙는다.
+  const finals = new Map<string, string>();
+  for (const [name] of [...entries].sort(([a], [b]) => Number(a.startsWith("BlendShape.")) - Number(b.startsWith("BlendShape.")))) {
+    let final = name;
+    for (let attempt = 1; !usable(final); attempt += 1) final = attempt === 1 ? `${name} custom` : `${name} custom ${attempt}`;
+    finals.set(name, keep(final));
+  }
+  const custom = entries.map(([name, expression]) => group("unknown", finals.get(name)!, asRecord(expression)));
   return { blendShapeGroups: [...preset, ...custom] };
+}
+
+/**
+ * UniVRM 이 묶음 이름으로 만드는 표정 이름(앞의 "BlendShape." 를 모두 뗀다, 대소문자 구분)을 소문자로 접은 값. 키는
+ * 대소문자를 가리지만 클립 파일 이름은 대소문자를 가리지 않는 파일 시스템에서도 겹치면 안 되므로 접어서 비교한다.
+ */
+function univrmClipName(name: string): string {
+  let stripped = name;
+  while (stripped.startsWith("BlendShape.")) stripped = stripped.slice("BlendShape.".length);
+  return stripped.toLowerCase();
 }
 
 /** UniVRM 0.x BlendShapePreset 의 이름(Unknown 제외). */
@@ -188,8 +200,12 @@ const UNIVRM_PRESET_NAMES = new Set(
     .map((name) => name.toLowerCase()),
 );
 
-/** UniVRM 이 이 묶음 이름을 프리셋으로 읽을까. 대소문자를 가리지 않고, 열거형 숫자 값(0 = Unknown 제외)도 막는다. */
-function readsAsUniVrmPreset(name: string): boolean {
+/**
+ * UniVRM 이 이 묶음 이름(떼기 전)을 프리셋으로 읽을까. 이름은 대소문자를 가리지 않는다. v0.128.0 의 CachedEnum 은 열거형
+ * 이름만 사전으로 찾지만, v0.99 까지는 Enum.TryParse 라 "8" 같은 숫자도 그 값의 프리셋(Joy)으로 읽으므로 0(Unknown)이
+ * 아닌 정수도 막는다.
+ */
+export function studioVrm0ReadsAsUniVrmPreset(name: string): boolean {
   const folded = name.trim().toLowerCase();
   return UNIVRM_PRESET_NAMES.has(folded) || (/^[+-]?\d+$/u.test(folded) && Number(folded) !== 0);
 }
