@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StudioDirectorMaskEditor } from "./StudioDirectorMaskEditor";
 
 const runtime = vi.hoisted(() => ({ segment: vi.fn(), apply: vi.fn() }));
-vi.mock("../studio-onnx-slimsam-runtime", () => ({
+vi.mock("../onnx-slimsam/studio-onnx-slimsam-runtime", () => ({
   segmentStudioSlimSamPoint: runtime.segment,
   applyStudioSlimSamMaskToPixels: runtime.apply,
 }));
@@ -50,7 +50,9 @@ function click(canvas: HTMLCanvasElement, clientX: number, clientY: number, poin
 function setup(width = 4, height = 3, { loaded = true }: { loaded?: boolean } = {}) {
   stubImageSize(width, height, loaded);
   const { image, context } = fakeContext(width, height);
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => context as unknown as CanvasRenderingContext2D);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+    ((contextId: string) => (contextId === "2d" ? context as unknown as CanvasRenderingContext2D : null)) as typeof HTMLCanvasElement.prototype.getContext,
+  );
   vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue("data:image/png;base64,bWFzaw==");
   const onChange = vi.fn();
   const { unmount } = render(<StudioDirectorMaskEditor source={SOURCE} onChange={onChange} />);

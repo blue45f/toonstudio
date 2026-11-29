@@ -111,7 +111,7 @@ const ONNX_RUNTIME_WEB_INFERENCE: EngineeringAtlasEntry = {
       paths: [
         "apps/web/src/domains/creator/studio-onnx-teed.ts",
         "apps/web/src/domains/creator/studio-onnx-realesrgan.ts",
-        "apps/web/src/domains/creator/studio-onnx-animegan.ts", "apps/web/src/domains/creator/studio-onnx-slimsam.ts", "apps/web/src/domains/creator/ai/StudioDirectorMaskEditor.tsx",
+        "apps/web/src/domains/creator/studio-onnx-animegan.ts", "apps/web/src/domains/creator/onnx-slimsam/studio-onnx-slimsam.ts", "apps/web/src/domains/creator/ai/StudioDirectorMaskEditor.tsx",
       ],
       route: "/studio",
     },

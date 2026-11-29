@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it, vi } from "vitest";
 
-import type { StudioOnnxInferenceProvider, StudioOnnxInferenceResult, StudioOnnxTensorValue } from "./studio-onnx-inference-provider";
-import { findStudioOnnxModelDescriptor } from "./studio-onnx-model-registry";
+import type { StudioOnnxInferenceProvider, StudioOnnxInferenceResult, StudioOnnxTensorValue } from "../studio-onnx-inference-provider";
+import { findStudioOnnxModelDescriptor } from "../studio-onnx-model-registry";
 import {
   applyStudioSlimSamMaskToPixels,
   createStudioSlimSamModelRegistry,
@@ -23,10 +23,10 @@ import {
   studioSlimSamInputPoint,
   upsampleStudioSlimSamMask,
 } from "./studio-onnx-slimsam";
-import { sha256HexPortable } from "./studio-sha256";
+import { sha256HexPortable } from "../studio-sha256";
 
-const ENCODER_PATH = new URL("./assets/slimsam-77-vision-encoder-q8.onnx", import.meta.url);
-const DECODER_PATH = new URL("./assets/slimsam-77-mask-decoder-q8.onnx", import.meta.url);
+const ENCODER_PATH = new URL("../assets/slimsam-77-vision-encoder-q8.onnx", import.meta.url);
+const DECODER_PATH = new URL("../assets/slimsam-77-mask-decoder-q8.onnx", import.meta.url);
 const MASK = 256;
 
 /** 후보 3장 × 256² 로짓. fill(candidate, x, y)가 값을 정한다. */

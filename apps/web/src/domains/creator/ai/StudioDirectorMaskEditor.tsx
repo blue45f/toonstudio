@@ -83,7 +83,7 @@ export function StudioDirectorMaskEditor({
     setSmartBusy(true);
     setSmartStatus(translateCurrentStaticSourceText("domains.creator.ai.StudioAiComicDirectorPanel", "ko", "클릭한 물체를 찾는 중이에요. 처음 한 번은 모델을 받고 그림을 살펴 몇 초 걸려요."));
     try {
-      const runtime = await import("../studio-onnx-slimsam-runtime");
+      const runtime = await import("../onnx-slimsam/studio-onnx-slimsam-runtime");
       const result = await runtime.segmentStudioSlimSamPoint(source, at, controller.signal);
       const canvas = canvasRef.current;
       const context = canvas?.getContext("2d");

@@ -27,7 +27,7 @@ import {
 import {
   STUDIO_SLIMSAM_DECODER_BYTE_LENGTH,
   STUDIO_SLIMSAM_ENCODER_BYTE_LENGTH,
-} from "./studio-onnx-slimsam";
+} from "./onnx-slimsam/studio-onnx-slimsam";
 import {
   STUDIO_TAG2PIX_MODEL_BYTE_LENGTH,
 } from "./studio-onnx-tag2pix";

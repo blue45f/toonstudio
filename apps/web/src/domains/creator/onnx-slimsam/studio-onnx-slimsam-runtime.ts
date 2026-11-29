@@ -5,12 +5,12 @@
  * 호출부(마스크 편집기)가 사용 시점에 import()로 불러온다. 그래서 ONNX 런타임·모델은 스튜디오 진입 그래프에
  * 들어가지 않고, 처음 클릭할 때만 내려받는다. data URL 그림만 받는다(다른 출처 그림으로 캔버스가 오염되지 않게).
  */
-import { createStudioOnnxInferenceProvider } from "./studio-onnx-inference-provider";
+import { createStudioOnnxInferenceProvider } from "../studio-onnx-inference-provider";
 import {
   loadStudioOnnxForegroundRuntime,
   loadStudioSlimSamDecoderBytes,
   loadStudioSlimSamEncoderBytes,
-} from "./studio-onnx-runtime-assets";
+} from "../studio-onnx-runtime-assets";
 import {
   applyStudioSlimSamMaskToPixels,
   createStudioSlimSamModelRegistry,

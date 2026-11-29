@@ -21,12 +21,12 @@ import type {
   StudioOnnxInferenceProvider,
   StudioOnnxInferenceResult,
   StudioOnnxTensorValue,
-} from "./studio-onnx-inference-provider";
+} from "../studio-onnx-inference-provider";
 import {
   createStudioOnnxModelRegistry,
   type StudioOnnxModelDescriptor,
   type StudioOnnxModelRegistry,
-} from "./studio-onnx-model-registry";
+} from "../studio-onnx-model-registry";
 
 export const STUDIO_SLIMSAM_ENCODER_MODEL_ID = "slimsam-77-vision-encoder" as const;
 export const STUDIO_SLIMSAM_DECODER_MODEL_ID = "slimsam-77-mask-decoder" as const;
@@ -353,7 +353,7 @@ export function createStudioSlimSamPointSegmenter(
     return run;
   };
 
-  return Object.freeze({
+  const segmenter: StudioSlimSamPointSegmenter = {
     embed(rgba, plan, embedOptions = {}) {
       return serialize(async () => {
         const pixelValues = preprocessStudioSlimSamPixels(rgba, plan);
@@ -400,7 +400,8 @@ export function createStudioSlimSamPointSegmenter(
       providers.clear();
       await Promise.all(live.map((provider) => provider.dispose().catch(() => undefined)));
     },
-  });
+  };
+  return Object.freeze(segmenter);
 }
 
 /**
