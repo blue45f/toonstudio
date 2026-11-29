@@ -2,6 +2,8 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactEle
 
 import { STUDIO_FOCUS_RING } from "../studio-panel-ui";
 
+import { mapStudioDirectorMaskPointer } from "./studio-director-mask-geometry";
+
 import { translateCurrentStaticSourceText } from "@/shared/lib/i18n-bilingual-copy";
 import { cn } from "@/shared/lib/utils";
 
@@ -34,13 +36,10 @@ export function StudioDirectorMaskEditor({
     }
   };
 
+  // 캔버스는 그림과 같이 object-contain으로 그려진다. 포인터도 띠를 뺀 그림 사각형 기준으로 옮긴다.
   const point = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const canvas = event.currentTarget;
-    const rect = canvas.getBoundingClientRect();
-    return {
-      x: (event.clientX - rect.left) / rect.width * canvas.width,
-      y: (event.clientY - rect.top) / rect.height * canvas.height,
-    };
+    return mapStudioDirectorMaskPointer(canvas.getBoundingClientRect(), canvas.width, canvas.height, event.clientX, event.clientY);
   };
 
   const stroke = (canvas: HTMLCanvasElement, from: { x: number; y: number }, to: { x: number; y: number }) => {
@@ -117,7 +116,7 @@ export function StudioDirectorMaskEditor({
             lastRef.current = null;
           }}
           className={cn(
-            "absolute inset-0 size-full touch-none cursor-crosshair opacity-55",
+            "absolute inset-0 size-full touch-none cursor-crosshair object-contain opacity-55",
             STUDIO_FOCUS_RING,
           )}
         />
