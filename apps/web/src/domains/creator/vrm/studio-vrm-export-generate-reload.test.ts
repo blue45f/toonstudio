@@ -14,7 +14,7 @@ import {
   createStudioVrmGenerateRecipe,
   exportStudioVrmFromGenerateRecipe,
 } from "./studio-vrm-generate-recipe";
-import { buildStudioVrmHumanoidMesh } from "./studio-vrm-humanoid-mesh";
+import { buildStudioVrmHumanoidHairRig, buildStudioVrmHumanoidMesh } from "./studio-vrm-humanoid-mesh";
 import { STUDIO_VRM_RIG_BONES } from "./studio-vrm-humanoid-rig";
 import { countSpringBoneJoints } from "./studio-vrm-physics";
 import { NEUTRAL_STUDIO_VRM_PROPORTIONS } from "./studio-vrm-proportion-core";
@@ -319,6 +319,56 @@ describe("generate recipe → .vrm file reload", () => {
       expect(spring.colliderGroups, spring.name).toEqual([0, 1]);
     }
   });
+  it("fits the torso and skull colliders the way three-vrm tests the hair", () => {
+    // three-vrm 은 이웃한 두 마디마다 조인트를 만들고 앞 마디의 hitRadius 로 뒤 마디 위치만
+    // 판정한다. 반경 맞춤이 같은 짝을 써야 정지 상태가 평형이다. 예전에는 뿌리를 포함해 각 마디를
+    // 자기 반경으로 재서, 시험하지도 않는 트윈테일 뿌리 때문에 두개골이 하한(0.5배)에 붙었다.
+    const skullFits = new Map<string, number>();
+    for (const preset of AVATAR_FORGE_PRESETS) {
+      const recipe = createStudioVrmGenerateRecipe({ presetId: preset.id });
+      const rig = buildStudioVrmHumanoidMesh(recipe.state).rig;
+      const hair = buildStudioVrmHumanoidHairRig(recipe.state);
+      const colliders = buildStudioVrmGenerateAuthoringSnapshot(recipe).springBone?.colliders ?? [];
+      if (!hair || hair.chains.length === 0) continue;
+      const scale = rig.nodeScale.head ?? [1, 1, 1];
+      const skullFit =
+        (colliders[1]?.radius ?? 0) /
+        Math.min(rig.head.radiusX * scale[0], rig.head.radiusZ * scale[2]);
+      skullFits.set(preset.id, skullFit);
+      const frames = [
+        { collider: colliders[0], origin: rig.worldRest.spine, floor: 0.076 * rig.heightScale * 1.603 * 0.5 },
+        { collider: colliders[1], origin: rig.worldRest.head, floor: null },
+        { collider: colliders[2], origin: rig.worldRest.head, floor: null },
+      ];
+      for (const { collider, origin, floor } of frames) {
+        if (!collider || collider.shape !== "capsule" || !collider.tail) {
+          throw new Error(`${preset.id}: expected capsule colliders`);
+        }
+        const atFloor = floor === null ? skullFit <= 0.5 + 1e-9 : collider.radius <= floor + 1e-9;
+        if (atFloor) continue;
+        const start = new Vector3(...origin).add(new Vector3(...collider.offset));
+        const axis = new Vector3(...collider.tail).sub(new Vector3(...collider.offset));
+        for (const chain of hair.chains) {
+          for (let index = 1; index < chain.joints.length; index += 1) {
+            const point = new Vector3(...chain.joints[index]!.worldRest);
+            const t =
+              axis.lengthSq() === 0
+                ? 0
+                : Math.min(1, Math.max(0, point.clone().sub(start).dot(axis) / axis.lengthSq()));
+            const gap =
+              point.distanceTo(start.clone().addScaledVector(axis, t)) -
+              collider.radius -
+              chain.joints[index - 1]!.hitRadius;
+            expect(gap, `${preset.id}: ${chain.id} #${index}`).toBeGreaterThanOrEqual(-1e-9);
+          }
+        }
+      }
+    }
+    for (const presetId of ["pop-twin", "ink-twin"]) {
+      expect(skullFits.get(presetId), `${presetId}: 두개골이 하한에 붙었다`).toBeGreaterThan(0.55);
+    }
+  });
+
   it("keeps the torso capsule from swallowing the neck", () => {
     // 캡슐의 겉면은 끝점에서 반경만큼 더 뻗는다. 예전에는 반경이 12cm 라 겉면이 어깨보다
     // 그만큼 위로 솟아 목과 목덜미를 통째로 감쌌고, 정지 상태의 나페 머리가 그 안에 들어가

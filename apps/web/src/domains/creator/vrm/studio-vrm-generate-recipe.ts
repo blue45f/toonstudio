@@ -273,22 +273,31 @@ function segmentDistance(
 
 /**
  * 헤어 마디들이 콜라이더에 남기는 최소 여유. `surfaceGap` 은 마디 위치에서 콜라이더 표면까지의
- * 거리이고, 거기서 마디의 `hitRadius` 를 뺀 값이 스프링 해석이 보는 침투량이다.
+ * 거리이고, 거기서 `hitRadius` 를 뺀 값이 스프링 해석이 보는 침투량이다.
+ *
+ * 위치와 반경의 짝은 three-vrm 이 실제로 판정하는 대로 맞춘다. 로더는 이웃한 두 마디마다
+ * 조인트 하나를 만들어 **앞 마디**의 `hitRadius` 를 주고, 충돌은 그 조인트의 꼬리인 **뒤 마디
+ * 위치**에서만 본다. 그래서 마디 i(i ≥ 1)는 마디 i−1 의 반경으로 시험되고 체인 뿌리는 시험되지
+ * 않는다. 예전처럼 모든 마디를 자기 반경으로 재면, 끝으로 갈수록 가늘어지는 가닥에서 실제
+ * 침투를 놓쳤고(앞 마디가 더 굵다) 시험하지도 않는 뿌리 때문에 두개골을 필요 없이 줄였다.
  */
 function hairJointClearance(
-  hairRig: StudioVrmHairRig,
+  chains: StudioVrmHairRig["chains"],
   origin: readonly [number, number, number],
   surfaceGap: (point: readonly [number, number, number]) => number,
 ): number {
   let worst = Number.POSITIVE_INFINITY;
-  for (const chain of hairRig.chains) {
-    for (const joint of chain.joints) {
+  for (const chain of chains) {
+    for (let index = 1; index < chain.joints.length; index += 1) {
+      const head = chain.joints[index - 1];
+      const tail = chain.joints[index];
+      if (!head || !tail) continue;
       const point: [number, number, number] = [
-        joint.worldRest[0] - origin[0],
-        joint.worldRest[1] - origin[1],
-        joint.worldRest[2] - origin[2],
+        tail.worldRest[0] - origin[0],
+        tail.worldRest[1] - origin[1],
+        tail.worldRest[2] - origin[2],
       ];
-      worst = Math.min(worst, surfaceGap(point) - joint.hitRadius);
+      worst = Math.min(worst, surfaceGap(point) - head.hitRadius);
     }
   }
   return worst;
@@ -324,7 +333,7 @@ function skullClearance(
   const lateralRadius = fit * Math.min(skull.radiusY, skull.radiusZ);
   const lateralHalf = Math.max(0, fit * skull.radiusX - lateralRadius);
   const [cx, cy, cz] = skull.center;
-  return hairJointClearance(hairRig, headJoint, (point) =>
+  return hairJointClearance(hairRig.chains, headJoint, (point) =>
     Math.min(
       segmentDistance(point, [cx, cy - verticalHalf, cz], [cx, cy + verticalHalf, cz]) -
         verticalRadius,
@@ -409,7 +418,7 @@ function buildHairSpringBone(
   const bottomY = spanBottom;
   const topY = spanTop;
   const torsoRadius = fitRadiusInsideHair(torsoNominal, (radius) =>
-    hairJointClearance(hairRig, [0, 0, 0], (point) =>
+    hairJointClearance(hairRig.chains, [0, 0, 0], (point) =>
       segmentDistance(point, [spine[0], bottomY, spine[2]], [spine[0], topY, spine[2]]) - radius,
     ),
   );
