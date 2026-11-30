@@ -125,6 +125,15 @@ describe("Studio OpenAI 이미지 BYOK", () => {
         ? await colorizeLineArt(providerSettings, dataUrl, prompt)
         : await repairStudioAiComicImageRegion({
           settings: providerSettings, sourceImageDataUrl: dataUrl, maskDataUrl: dataUrl, prompt, target: "hands", parentCandidateId: "panel",
+          // 캔버스가 없는 시험 환경이라 마스크 뒤집기·결과 합성은 전부 칠한 2×2 픽셀로 바꿔 끼운다.
+          io: {
+            read: async (_dataUrl, size) => ({
+              width: size?.width ?? 2,
+              height: size?.height ?? 2,
+              pixels: new Uint8ClampedArray((size?.width ?? 2) * (size?.height ?? 2) * 4).fill(255),
+            }),
+            write: () => dataUrl,
+          },
         });
       expect(result.ok).toBe(true);
       expect(fetch).toHaveBeenCalledTimes(1);
