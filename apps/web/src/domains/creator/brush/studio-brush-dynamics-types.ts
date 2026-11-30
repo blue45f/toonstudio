@@ -228,6 +228,13 @@ export interface StudioBrushDynamicsSettings {
   spacingRatio?: number | null;
   /** Scatter radius as a tip-width ratio. Set null to use scatter.base as absolute px. */
   scatterRatio?: number | null;
+  /**
+   * Stamps placed at each spacing position (1..16, Procreate Shape "Count" / CSP particle density).
+   * Omitted means one stamp, so pre-count snapshots replay byte-identically.
+   */
+  stampsPerPosition?: number;
+  /** Seeded per-position variation of `stampsPerPosition` (0..1); at 1 a position stamps 1..count. */
+  stampsPerPositionJitter?: number;
   /** Shared start/end taper applied after property mappings. */
   taper?: StudioBrushTaperSettings | null;
   /** PNG-alpha tip stamp shape (procedural or custom alpha map). */
@@ -543,6 +550,10 @@ export interface NormalizedStudioBrushDynamicsSettings {
   minimumDiameterRatio?: number;
   spacingRatio: number | null;
   scatterRatio: number | null;
+  /** Integer 2..16; omitted at the one-stamp identity so canonical JSON of older snapshots is stable. */
+  stampsPerPosition?: number;
+  /** 0..1; omitted at zero. Kept while the count is 1 so the editor can remember it. */
+  stampsPerPositionJitter?: number;
   taper: NormalizedStudioBrushTaperSettings;
   tip: NormalizedStudioBrushTipSettings;
   colorDynamics: NormalizedStudioBrushColorDynamicsSettings;

@@ -19,6 +19,7 @@ import {
   type StudioBrushEngineProgramSet,
 } from "./studio-brush-engine-program-set";
 import { countStudioDynamicBrushMarksPerDab } from "./studio-brush-render-budget";
+import { studioBrushScatterCountSectionOf } from "./studio-brush-dynamics-scatter-count";
 import { describeStudioBrushRuntimeSemantics } from "./studio-brush-semantic-quality";
 
 /** Portable trait slices that can be copied between different brush carriers. */
@@ -136,6 +137,7 @@ function responsePatch(source: NormalizedStudioBrushDynamicsSettings) {
     roundness: source.roundness,
     spacingRatio: source.spacingRatio,
     scatterRatio: source.scatterRatio,
+    ...studioBrushScatterCountSectionOf(source),
     minimumDiameterRatio: source.minimumDiameterRatio,
     fallbackPressure: source.fallbackPressure,
     maxSpeed: source.maxSpeed,
@@ -200,6 +202,7 @@ export function mergeStudioBrushMixTraitSection(
       patch = {
         scatter: source.scatter,
         scatterRatio: source.scatterRatio,
+        ...studioBrushScatterCountSectionOf(source),
         angle: source.angle,
       };
       break;
