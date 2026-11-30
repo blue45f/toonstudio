@@ -295,7 +295,29 @@ export async function readClipLayerRows(ctx: ClipReaderContext, canvasId: number
     });
   }
   if (skipped > 0) ctx.warnings.add("semantic", "clip-layer-row-invalid", `MainId가 양의 정수가 아닌 Layer 행 ${skipped}개를 건너뛰었다`);
+  reportDefaultedLayerValues(ctx, byId);
   return byId;
+}
+
+/** 기본값으로 읽은 `Layer` 값을 열마다 세어 한 번씩 알린다(값이 정수가 아닌 열, 없는 `LayerVisibility`). */
+function reportDefaultedLayerValues(ctx: ClipReaderContext, rows: ReadonlyMap<number, ClipLayerRow>): void {
+  const invalid = new Map<string, number>();
+  let visibilityMissing = 0;
+  for (const row of rows.values()) {
+    for (const column of row.invalidColumns) invalid.set(column, (invalid.get(column) ?? 0) + 1);
+    if (row.visibilityMissing) visibilityMissing += 1;
+  }
+  if (invalid.size > 0) {
+    const counts = [...invalid].map(([column, count]) => `${column} ${count}개`).join(", ");
+    ctx.warnings.add("semantic", "clip-layer-value-invalid", `Layer 정수 열의 값이 안전 정수가 아니라 기본값으로 읽었다: ${counts}`);
+  }
+  if (visibilityMissing > 0) {
+    ctx.warnings.add(
+      "semantic",
+      "clip-layer-visibility-missing",
+      `LayerVisibility가 없거나 NULL인 레이어 ${visibilityMissing}개를 보임으로 읽었다(S1 02는 참/거짓 열의 NULL을 0으로 적었지만 이 열은 비트 필드라 따르지 않았다)`,
+    );
+  }
 }
 
 /** `VectorObjectList`에 든 레이어 id 집합. 표가 없으면 빈 집합(벡터 레이어를 이 표로 가려내지 못한다). */

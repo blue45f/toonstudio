@@ -321,6 +321,42 @@ export interface ClipLayer {
    * 버퍼를 중복 없이 모아야 한다.
    */
   readonly vector: ClipVectorContent | null;
+  /**
+   * `LayerEffectAttached`가 1인지(설계 문서 3.10절. S1 03과 스키마 목록: 레이어 효과가 켜짐). 테두리·톤 같은 효과는 적용하지 않으며
+   * (`clip-layer-effect-not-applied`) `pixels`는 효과 전 픽셀이다. 열이 없으면 false다.
+   */
+  readonly effectsAttached: boolean;
+  /**
+   * 색조 보정 레이어의 설정(`Layer.FilterLayerInfo`, 설계 문서 3.10절). 보정은 적용하지 않는다. 다른 종류의 레이어거나, 설정이 없거나 머리를
+   * 읽을 수 없거나(`clip-adjustment-info-missing`·`clip-adjustment-info-invalid`), 칸을 읽지 못했으면(`clip-adjustment-unreadable`,
+   * `clip-layer-rows-crowded`) null이다.
+   */
+  readonly adjustment: ClipAdjustment | null;
+}
+
+/** 색조 보정의 종류. 번호(S2 10절만 적었다): 1 밝기·대비, 2 레벨 보정, 3 톤 커브, 4 색상·채도·명도, 5 컬러 밸런스, 6 계조 반전, 7 포스터화, 8 2값화, 9 그라데이션 맵. */
+export type ClipAdjustmentKind =
+  | "brightness-contrast"
+  | "levels"
+  | "tone-curve"
+  | "hue-saturation-value"
+  | "color-balance"
+  | "invert"
+  | "posterize"
+  | "threshold"
+  | "gradient-map";
+
+/** `Layer.FilterLayerInfo`의 머리와 설정(설계 문서 3.10절): `u32 BE 종류`, `u32 BE 설정 크기`, 설정 바이트. */
+export interface ClipAdjustment {
+  /** 머리의 종류 번호. */
+  readonly typeCode: number;
+  /** 알려진 종류. 번호가 목록에 없으면 null이다(`clip-adjustment-kind-unknown`). */
+  readonly kind: ClipAdjustmentKind | null;
+  /**
+   * 머리 뒤의 설정 바이트(해석하지 않은 사본. S2 10절은 대개 `i32 BE` 값의 배열이고 톤 커브는 `u16 BE` 점 묶음이라고 적었다). 머리의 크기가
+   * BLOB 길이와 맞지 않거나(`clip-adjustment-info-invalid`) BLOB이 한도를 넘으면(`clip-adjustment-info-too-large`) null이다.
+   */
+  readonly settings: Uint8Array | null;
 }
 
 /** 서식 레코드 하나(ID와 길이). 뜻을 모르는 레코드도 목록에 남긴다. */

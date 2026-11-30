@@ -1230,7 +1230,8 @@ describe("importChunkedSqliteDocument: 자원 한도", () => {
   });
 
   it("진단 목록은 maxIssues에서 자르고 생략한 건수를 한 건으로 요약한다", async () => {
-    const adjustments = Array.from({ length: 10 }, (_, index): FixtureLayer => ({ id: 10 + index, name: `adj${index}`, layerType: 4098 }));
+    // 설정은 머리만 있는 계조 반전(종류 6, 설정 0바이트)이라 경고가 없다.
+    const adjustments = Array.from({ length: 10 }, (_, index): FixtureLayer => ({ id: 10 + index, name: `adj${index}`, layerType: 4098, overrides: { FilterLayerInfo: Uint8Array.of(0, 0, 0, 6, 0, 0, 0, 0) } }));
     const result = await importSpec({ layers: [{ id: 1, children: adjustments.map((layer) => layer.id) }, ...adjustments] }, { limits: { maxIssues: 4 } });
 
     expect(result.unsupported).toHaveLength(5);

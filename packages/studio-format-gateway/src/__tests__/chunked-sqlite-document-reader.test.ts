@@ -596,8 +596,8 @@ describe("readClipCanvas", () => {
 });
 
 describe("readClipLayerRows: 값과 진단", () => {
-  const columns = ["MainId", "CanvasId", "LayerName", "LayerUuid", "LayerFirstChildIndex", "LayerNextIndex"];
-  const row = (patch: FakeRow): FakeRow => ({ MainId: 1, CanvasId: 1, LayerName: "n", LayerUuid: "u", LayerFirstChildIndex: 0, LayerNextIndex: 0, ...patch });
+  const columns = ["MainId", "CanvasId", "LayerName", "LayerUuid", "LayerVisibility", "LayerFirstChildIndex", "LayerNextIndex"];
+  const row = (patch: FakeRow): FakeRow => ({ MainId: 1, CanvasId: 1, LayerName: "n", LayerUuid: "u", LayerVisibility: 1, LayerFirstChildIndex: 0, LayerNextIndex: 0, ...patch });
 
   it("이름·UUID는 TEXT도 4,096바이트까지만, 정수 열은 수만 받도록 판독기에게 잘라 달라고 요청한다", async () => {
     const { ctx, requests } = fakeContext({ Layer: { columns, rows: [row({})] } });
@@ -608,6 +608,7 @@ describe("readClipLayerRows: 값과 진단", () => {
       { name: "MainId", limit: 16, textLimit: 0 },
       { name: "LayerName", limit: CLIP_TEXT_CELL_LIMIT, textLimit },
       { name: "LayerUuid", limit: CLIP_TEXT_CELL_LIMIT, textLimit },
+      { name: "LayerVisibility", limit: 16, textLimit: 0 },
       { name: "LayerFirstChildIndex", limit: 16, textLimit: 0 },
       { name: "LayerNextIndex", limit: 16, textLimit: 0 },
       // 캔버스 셀은 칸을 다시 읽을 때 그대로 견주므로 TEXT도 받는다(64바이트까지).
@@ -665,6 +666,39 @@ describe("readClipLayerRows: 값과 진단", () => {
     expect([...rows.keys()]).toEqual([5, 6]);
     expect(rows.get(5)!.firstChild).toBe(6);
     expect(warnings.toArray().map((issue) => issue.code)).toEqual(["clip-layer-row-invalid"]);
+  });
+
+  it("기본값으로 읽은 값은 열마다 세어 한 번씩 알린다(정수가 아닌 값, 없는 LayerVisibility)", async () => {
+    const wide = [...columns, "LayerOpacity", "LayerOffsetX"];
+    const { ctx, warnings } = fakeContext({
+      Layer: {
+        columns: wide,
+        rows: [
+          row({ MainId: 2, LayerOpacity: "x", LayerVisibility: null }),
+          row({ MainId: 3, LayerOpacity: 1.5, LayerOffsetX: 2 ** 60 }),
+          row({ MainId: 4, LayerVisibility: null }),
+          row({ MainId: 5, LayerOpacity: 256 }),
+        ],
+      },
+    });
+    const rows = await readClipLayerRows(ctx, 1);
+
+    expect([...rows.values()].map((layer) => [layer.opacity, layer.visibility])).toEqual([
+      [256, 1],
+      [256, 1],
+      [256, 1],
+      [256, 1],
+    ]);
+    expect(warnings.toArray().map((issue) => [issue.code, issue.message])).toEqual([
+      ["clip-layer-value-invalid", "Layer 정수 열의 값이 안전 정수가 아니라 기본값으로 읽었다: LayerOpacity 2개, LayerOffsetX 1개"],
+      ["clip-layer-visibility-missing", "LayerVisibility가 없거나 NULL인 레이어 2개를 보임으로 읽었다(S1 02는 참/거짓 열의 NULL을 0으로 적었지만 이 열은 비트 필드라 따르지 않았다)"],
+    ]);
+
+    const noColumn = fakeContext({ Layer: { columns: columns.filter((name) => name !== "LayerVisibility"), rows: [row({ MainId: 2 }), row({ MainId: 3 })] } });
+    await readClipLayerRows(noColumn.ctx, 1);
+    expect(noColumn.warnings.toArray().map((issue) => issue.message)).toEqual([
+      "LayerVisibility가 없거나 NULL인 레이어 2개를 보임으로 읽었다(S1 02는 참/거짓 열의 NULL을 0으로 적었지만 이 열은 비트 필드라 따르지 않았다)",
+    ]);
   });
 
   it("Layer 표가 없거나 필수 열이 없으면 database-invalid다", async () => {

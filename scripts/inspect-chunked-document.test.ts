@@ -46,7 +46,8 @@ const SPEC: FixtureDocumentSpec = {
     { id: 3, name: "full", raster: { width: 100, height: 80, kind: "rgba", pixelAt: pixel }, composite: 2, opacity: 128, clip: 1, drawToRenderType: 31 },
     { id: 4, name: "inside", raster: { width: 10, height: 10, kind: "rgba", pixelAt: pixel }, offset: [20, 20], renderOffset: [-20, -20], mask: { width: 10, height: 10, kind: "mask8", pixelAt: () => [255] } },
     { id: 5, name: "outside", raster: { width: 10, height: 10, kind: "gray8", pixelAt: () => [5, 255] }, offset: [95, 75], renderOffset: [0, 0], lock: 3 },
-    { id: 6, name: "adjust", layerType: 4098, folder: false },
+    // 색조 보정 레이어의 설정(머리만 있는 계조 반전: 종류 6, 설정 0바이트).
+    { id: 6, name: "adjust", layerType: 4098, folder: false, overrides: { FilterLayerInfo: Uint8Array.of(0, 0, 0, 6, 0, 0, 0, 0) } },
   ],
 };
 

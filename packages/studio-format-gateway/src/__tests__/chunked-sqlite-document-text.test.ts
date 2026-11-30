@@ -647,7 +647,7 @@ describe("텍스트 칸 판독의 경계", () => {
   it("행 ID 열이 없는 표에서 같은 캔버스에 MainId가 되풀이되면 칸을 어느 행에서 읽을지 가려낼 수 없어 읽지 않고 알린다(색인이 순서를 바꿔도)", async () => {
     // 복제 행은 원래 행의 연결 열을 그대로 가져, 어느 행이 레이어가 되든 레이어 3에 닿는다.
     const duplicate = (canvas: string) =>
-      `INSERT INTO Layer (MainId, CanvasId, LayerName, LayerType, LayerFolder, LayerFirstChildIndex, LayerNextIndex, TextLayerString) SELECT MainId, ${canvas}, 'dup', LayerType, LayerFolder, LayerFirstChildIndex, LayerNextIndex, '복제' FROM Layer WHERE MainId = 2`;
+      `INSERT INTO Layer (MainId, CanvasId, LayerName, LayerType, LayerVisibility, LayerFolder, LayerFirstChildIndex, LayerNextIndex, TextLayerString) SELECT MainId, ${canvas}, 'dup', LayerType, LayerVisibility, LayerFolder, LayerFirstChildIndex, LayerNextIndex, '복제' FROM Layer WHERE MainId = 2`;
     const variants: readonly (readonly string[])[] = [
       [duplicate("1")],
       // 레이어 행 조회와 칸 조회가 서로 다른 색인을 타 같은 MainId 행의 순서가 갈리게 한다(지난 판은 이름과 칸을 다른 행에서 읽었다).
