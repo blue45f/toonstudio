@@ -78,7 +78,7 @@
 | Harmony(mrdoob) | **이번:** sketchy·shaded·web·fur·longfur·squares·circles·grid·chrome·ribbon 개념 독립 구현 | — | — |
 | Mixbox | 기존 독립 구현 잠재 안료 혼합기. **이번:** 표 고속 경로·셰이더·혼색 방식 선택 | — | — |
 | 습식 잉크·수채 데모(ink-drop·Sumi·watercolor-workbook)와 MoXi·Curtis 논문 | **이번:** 젖은 종이 확산 레인 4종(먹 번짐·백런·입자 침전·갈필) | — | **이번:** 커밋 획 정착 굽기(Canvas 시분할 호스트, SVG 무손실 PNG) |
-| Procreate, ibisPaint, MediBang | [미확인] — 이번에 REA 대상으로 확보하지 못했다(모바일 앱·설치본 없음). 공개 메뉴 이름만 일부 효과의 기능 대응(`references`)에 적었다 | | |
+| Procreate, ibisPaint, MediBang | 앱·설치본은 분석하지 않았다. 2026-11-29 공개 문서로 기능 범위를 대조했다([`drawing-app-public-doc-coverage-2026-11-29.md`](drawing-app-public-doc-coverage-2026-11-29.md)). 공개 메뉴 이름은 일부 효과의 기능 대응(`references`)에 적었다 | | |
 
 ## 5. 이번에 바뀐 파일(요약)
 
@@ -110,7 +110,9 @@
   - 배포 전에 Klecks의 MIT가 그 파일을 실제로 덮는지 법무 확인이 필요하다. 선택지는
     [`third_party/klecks/README.md`](../../third_party/klecks/README.md)에 적었다.
   - Sumi 업스트림 `LICENSE`의 저작권 줄은 2026-11-29에도 자리 표시자(`YOUR NAME`)다.
-- Photopea 편집기 번들, "Miralab Wet Ink" 원본, Procreate·ibisPaint·MediBang 동작은 [미확인]이다.
+- Photopea 편집기 번들, "Miralab Wet Ink" 원본, Procreate·ibisPaint·MediBang 의 실제 동작(픽셀 단위)은 [미확인]이다. 앱 바이너리·번들은
+  분석하지 않는다(ADR-0026 18항). 공개 문서에 적힌 기능 범위는 2026-11-29 에 6개 출처 832개 항목으로 대조했다
+  ([`drawing-app-public-doc-coverage-2026-11-29.md`](drawing-app-public-doc-coverage-2026-11-29.md)).
 
 ## 7. 다시 재는 법
 
