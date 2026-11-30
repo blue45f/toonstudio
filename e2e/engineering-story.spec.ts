@@ -63,7 +63,7 @@ test("engineering hub shows where to start and three reading routes before the l
   await expect(start.getByRole("link").nth(1)).toHaveAttribute("href", "/about/technology/libraries");
 
   // 읽는 길은 세 가지다. 길마다 대상·단계 링크·시작 단추가 있다.
-  const routes = page.getByRole("region", { name: /길을 고르세요/u });
+  const routes = page.getByRole("region", { name: /맞는 길 고르기/u });
   await expect(routes.getByRole("article")).toHaveCount(3);
   await expect(routes.getByRole("heading", { level: 3 })).toHaveText(["훑어보기", "이해하기", "깊이 파고들기"]);
 

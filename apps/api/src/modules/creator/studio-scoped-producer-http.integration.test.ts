@@ -579,7 +579,7 @@ describe.skipIf(!url)("공개 HTTP producer로 배정한 제한 원고의 Postgr
         const label = STUDIO_ROLE_PIPELINE_STAGE_IDS.indexOf(mapping.stageId);
         await section.getByRole("combobox", { name: /^실제 공정/u }).nth(label).selectOption(mapping.taskId);
       }
-      await section.getByRole("checkbox", { name: "연결한 실제 범위에 전체 편집자도 포함하는 보호를 적용함을 확인했습니다.", exact: true }).check();
+      await section.getByRole("checkbox", { name: "연결한 실제 범위에 전체 편집자도 포함하는 보호를 적용함을 확인했어요.", exact: true }).check();
       await section.getByRole("button", { name: "이 프로젝트의 원고 보호 켜기", exact: true }).click();
       await section.getByRole("status").filter({ hasText: "켜짐" }).waitFor();
       expect((await policy(f.workId)).rolePipeline).toMatchObject({ ...configuration, enabled: true });

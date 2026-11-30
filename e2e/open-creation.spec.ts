@@ -109,7 +109,7 @@ test("corrupt local data remains intact and is not overwritten by a new save", a
   await page.addInitScript((key) => localStorage.setItem(key, "{broken"), BOARD_KEY);
   await page.route("https://api.artic.edu/**", (route) => route.fulfill({ json: aicPayload }));
   await page.goto("/research/open-creation");
-  await expect(page.getByRole("alert")).toContainText("기존 자료를 덮어쓰지 않습니다");
+  await expect(page.getByRole("alert")).toContainText("기존 자료를 덮어쓰지 않아요");
   await page.getByLabel("찾을 소재").fill("갑옷");
   await page.getByRole("button", { name: "무료 자료 검색", exact: true }).click();
   await expect(page.getByRole("button", { name: "재료 보드에 저장", exact: true })).toBeDisabled();

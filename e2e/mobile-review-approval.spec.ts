@@ -94,10 +94,10 @@ test("모바일 검수 룸: 버전 비교로 오갈 수 있고 승인 가능 여
   const lockReason = page.locator("#episode-approval-lock-reason");
   if (await approveButton.isDisabled()) {
     // 데모 기본 상태: 필수 수정 핀이 남아 승인이 잠기고, 그 이유가 버튼 아래에 명시된다.
-    await expect(lockReason).toContainText(/필수 수정|승인 항목이 없습니다|편집 권한|이미 기록/u);
+    await expect(lockReason).toContainText(/필수 수정|승인 항목이 없어요|편집 권한|이미 기록/u);
   } else {
     await approveButton.tap();
-    await expect(page.getByText("승인을 기록했습니다.")).toBeVisible();
+    await expect(page.getByText("승인을 기록했어요.")).toBeVisible();
   }
 });
 

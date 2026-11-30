@@ -266,7 +266,7 @@ test("없는 리소스 상세는 404 안내 또는 오류 상태로 흐름 제�
   await page.goto("/market/resource/123e4567-e89b-42d3-a456-426614174000");
   await expect(page.getByRole("link", { name: "탐색 결과로 돌아가기" })).toBeVisible();
   await expect(
-    page.getByText(/리소스를 찾을 수 없어요|불러올 수 없어요|불러오지 못했습니다/)
+    page.getByText(/리소스를 찾을 수 없어요|불러올 수 없어요|불러오지 못했어요|불러오지 못했습니다/)
   ).toBeVisible({ timeout: 15_000 });
 });
 
@@ -501,7 +501,7 @@ test("에셋 상세는 비어 있는 표지 대신 실제 Studio 적용 정보�
   await expect(page.getByRole("heading", { name: record.name })).toBeVisible();
   await expect(page.getByRole("heading", { name: "에셋 적용 정보 · 카페 트레이" })).toBeVisible();
   await expect(page.getByText("studio-asset:cafe-tray-set")).toBeVisible();
-  await expect(page.getByRole("link", { name: "스튜디오 캔버스에 에셋 삽입" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "스튜디오 캔버스에 소재 삽입" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "버전 및 릴리스 노트" })).toBeVisible();
   await expect(page.getByText("E2E 공개 릴리스 노트")).toBeVisible();
   await expect(page.getByRole("link", { name: `v${record.resourceVersion}` })).toHaveAttribute(

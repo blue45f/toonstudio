@@ -209,7 +209,7 @@ async function downloadClippedAppearanceSvg(page: Page, testInfo: TestInfo, name
   expect(metadata).toEqual({
     root: "svg", namespace: "http://www.w3.org/2000/svg", width: String(width), height: String(height), viewBox: `0 0 ${width} ${height}`,
     children: ["title", "desc", "image"], title: "원고 외관 보존 · 무손실 PNG",
-    description: "현재 내보내기 해상도의 원고 픽셀을 보존합니다. 획과 글자는 벡터로 편집할 수 없습니다.",
+    description: "현재 내보내기 해상도의 원고 픽셀을 보존해요. 획과 글자는 벡터로 편집할 수 없어요.",
     imageWidth: String(width), imageHeight: String(height),
   });
   const embedded = Buffer.from(pngBase64, "base64");
@@ -311,7 +311,7 @@ test("기본 권리 차단과 자체 안료 선택·SQLite 저장·재열기·�
   await page.getByRole("button", { name: /^자체 안료 팔레트 나이프/u }).click();
   const save = page.getByRole("button", { name: "브러시로 저장", exact: true });
   await expect(save).toBeDisabled();
-  await expect(page.getByRole("status").filter({ hasText: "자체 안료 팔레트 나이프 레시피를 불러왔습니다." }))
+  await expect(page.getByRole("status").filter({ hasText: "자체 안료 팔레트 나이프 레시피를 불러왔어요." }))
     .toContainText("Normal-mapped Tip 무폴백 실행 불가");
   await page.locator("summary").filter({ hasText: /^진단·비교 정보$/u }).click();
   await expect(page.getByText("Normal-mapped Tip 라이선스 프로필에서 제외", { exact: true }).first()).toBeVisible();
@@ -457,7 +457,7 @@ for (const version of [1, 2] as const) {
     // 실제 UI 내보내기 경계: 실패 문구를 기다리고 그 작업에서 download가 발생하지 않았음을 확인한다.
     const unexpected: Download[] = [];
     const observe = (download: Download) => unexpected.push(download);
-    const exportError = page.getByText("이전 Mixbox 획은 색 확인 후 자체 혼색 사본으로 전환해야 표시·내보내기할 수 있습니다. 원본은 유지됩니다.", { exact: true }).first();
+    const exportError = page.getByText("이전 Mixbox 획은 색 확인 후 자체 혼색 사본으로 전환해야 표시·내보내기할 수 있어요. 원본은 유지돼요.", { exact: true }).first();
     await expect(exportError).toHaveCount(0);
     page.on("download", observe);
     await clickPigmentBlockedPngExport(page, exportError);
@@ -536,7 +536,7 @@ if (process.env.TOONSTUDIO_PIGMENT_CLIP_CONTRAST === "1") {
 
       const unexpected: Download[] = [];
       const observe = (download: Download) => unexpected.push(download);
-      const exportError = page.getByText("이전 Mixbox 획은 색 확인 후 자체 혼색 사본으로 전환해야 표시·내보내기할 수 있습니다. 원본은 유지됩니다.", { exact: true }).first();
+      const exportError = page.getByText("이전 Mixbox 획은 색 확인 후 자체 혼색 사본으로 전환해야 표시·내보내기할 수 있어요. 원본은 유지돼요.", { exact: true }).first();
       await expect(exportError).toHaveCount(0);
       page.on("download", observe);
       await clickPigmentBlockedPngExport(page, exportError);

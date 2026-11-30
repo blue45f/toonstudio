@@ -80,7 +80,7 @@ test(width === 1280 ? "기존 승인 컷을 보존하고 지정한 빈 컷만 �
   await page.getByRole("tab", { name: "고급 설정", exact: true }).click();
   await page.getByLabel("보관함 비밀번호 (12자 이상)").fill(passphrase);
   await page.getByRole("button", { name: "잠금 해제", exact: true }).click();
-  await expect(page.getByText(/보관함 잠금을 해제했습니다/).first()).toBeVisible();
+  await expect(page.getByText(/보관함 잠금을 해제했어요/).first()).toBeVisible();
   // 새 문서 로드는 개인 키 보관함을 잠근다. 준비한 저장 세션은 같은 문서의 앱 라우터로 연다.
   await page.evaluate(path => {
     history.pushState({ ...history.state, idx: (history.state?.idx ?? 0) + 1 }, "", path);

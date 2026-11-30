@@ -6,8 +6,9 @@ const NOTICE = "[data-service-degraded-banner]";
 const MODAL_NOTICE = '[data-service-status-placement="modal-slot"][data-service-degraded-banner]';
 const titles = {
   warming: /온라인 기능을 연결하는 중이에요\.|Connecting online features\./u,
-  degraded: /일부 온라인 기능을 잠시 사용할 수 없습니다\.|온라인 연결 상태를 다시 확인하고 있습니다\.|Some online features are temporarily unavailable\.|Rechecking the online connection\./u,
-  recovered: /온라인 기능이 복구되었습니다\.|Online features are back\./u,
+  // 배포 전 빌드의 이전 문구(…없습니다/…있습니다/…되었습니다)도 함께 인식한다.
+  degraded: /일부 온라인 기능을 잠시 쓸 수 없어요\.|온라인 연결 상태를 다시 확인하고 있어요\.|일부 온라인 기능을 잠시 사용할 수 없습니다\.|온라인 연결 상태를 다시 확인하고 있습니다\.|Some online features are temporarily unavailable\.|Rechecking the online connection\./u,
+  recovered: /온라인 기능이 다시 연결됐어요\.|온라인 기능이 복구되었습니다\.|Online features are back\./u,
 };
 
 function requireEvidence(value: unknown, message: string): asserts value {

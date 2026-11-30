@@ -64,7 +64,7 @@ test("a failed refresh preserves the draft but revokes readiness until a verifie
   await expect(form.getByRole("button", { name: "공개 제보 등록" })).toBeEnabled();
   const title = form.getByLabel("제목", { exact: false });
   const body = form.getByLabel("어떤 문제가 있었나요?");
-  const confirmation = form.getByLabel("제보 내용이 공개되는 것을 확인했습니다.");
+  const confirmation = form.getByLabel("제보 내용이 공개된다는 것을 확인했어요.");
   const submit = form.getByRole("button", { name: "공개 제보 등록" });
   await expect(submit).toBeEnabled();
   await title.fill("작성 중인 제보를 보존합니다");
