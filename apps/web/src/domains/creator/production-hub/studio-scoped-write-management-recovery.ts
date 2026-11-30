@@ -17,12 +17,12 @@ export function loadScopedManagementRecovery(actorId: string, workId: string): S
   try {
     const raw = window.sessionStorage.getItem(scopedManagementRecoveryKey(actorId, workId));
     if (raw === null) return null;
-    if (raw.length > LIMIT) throw new Error("너무 큰 복구 기록입니다.");
+    if (raw.length > LIMIT) throw new Error("너무 큰 복구 기록이에요.");
     const envelope: unknown = JSON.parse(raw);
-    if (!envelope || typeof envelope !== "object" || Array.isArray(envelope)) throw new Error("복구 기록 형식이 다릅니다.");
+    if (!envelope || typeof envelope !== "object" || Array.isArray(envelope)) throw new Error("복구 기록 형식이 달라요.");
     const value = envelope as Record<string, unknown>;
     if (value.version !== 1 || value.actorId !== actorId || value.workId !== workId || typeof value.queuedAt !== "number"
-      || !Number.isSafeInteger(value.queuedAt) || value.queuedAt > Date.now() || Date.now() - value.queuedAt >= TTL) throw new Error("현재 계정의 복구 기록이 아닙니다.");
+      || !Number.isSafeInteger(value.queuedAt) || value.queuedAt > Date.now() || Date.now() - value.queuedAt >= TTL) throw new Error("현재 계정의 복구 기록이 아니에요.");
     return StudioScopedWriteManagementCommandSchema.parse(value.request);
   } catch { clearScopedManagementRecovery(actorId, workId); return null; }
 }

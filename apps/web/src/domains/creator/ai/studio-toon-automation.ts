@@ -160,7 +160,7 @@ export interface StudioToonAutomationReadiness {
 
 function secureId(prefix: string): string {
   return `${prefix}-${createSecureRandomUuid(
-    `이 브라우저에서는 안전한 ${prefix} ID를 만들 수 없습니다.`,
+    `이 브라우저에서는 안전한 ${prefix} ID를 만들 수 없어요.`,
   )}`;
 }
 

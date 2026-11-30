@@ -103,7 +103,7 @@ export function WorkCommunityPanel({
       });
       setOpen(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : frozenStatus3Text("studio.frozenStatus3.work.settingsSaveFailed", "설정을 저장하지 못했습니다."));
+      setError(err instanceof Error ? err.message : frozenStatus3Text("studio.frozenStatus3.work.settingsSaveFailed", "설정을 저장하지 못했어요."));
     } finally {
       setSaving(false);
     }
@@ -144,7 +144,7 @@ export function WorkCommunityPanel({
               {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "아직 만든 시리즈가 없어요.")}{" "}
               <Link href={showcaseGalleryHref({ tab: "series" })} className="text-accent hover:underline">
                 {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "창작 갤러리 시리즈 탭")}</Link>
-              {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "에서 새 시리즈를 만들 수 있습니다.")}</p>
+              {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "에서 새 시리즈를 만들 수 있어요.")}</p>
           )}
           <label className="flex flex-col gap-1 text-xs text-fg-2">
             {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "창작 챌린지 참여")}<select
@@ -204,7 +204,7 @@ export function WorkComments({
       })
       .catch((cause: unknown) => {
         if (!alive || controller.signal.aborted) return;
-        setError(cause instanceof Error ? cause.message : frozenStatus3Text("studio.frozenStatus3.work.commentsLoadFailed", "댓글을 불러오지 못했습니다."));
+        setError(cause instanceof Error ? cause.message : frozenStatus3Text("studio.frozenStatus3.work.commentsLoadFailed", "댓글을 불러오지 못했어요."));
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -369,7 +369,7 @@ export function WorkInspector({ doc }: { doc: unknown }) {
                 {translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "en", "Page ")}{p.pageIndex}
               </h4>
               {p.layers.length === 0 ? (
-                <p className="text-fg-3 italic pl-3">{translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "이 페이지에는 개체가 없습니다.")}</p>
+                <p className="text-fg-3 italic pl-3">{translateCurrentStaticSourceText("domains.creator.CreateWorkPage", "ko", "이 페이지에는 개체가 없어요.")}</p>
               ) : (
                 <div className="pl-2 space-y-1">
                   {p.layers.map((layer) => (

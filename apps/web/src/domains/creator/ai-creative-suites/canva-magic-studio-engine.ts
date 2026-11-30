@@ -403,7 +403,7 @@ export function generateMagicDesignLayout(params: {
     shieldAudit: {
       zeroPaidApi: true,
       brandLocked: activeKit.locked,
-      commercialSafeNoticeKo: "외부 유료 호출 없이 로컬 레이아웃 규칙과 OKLCH 브랜드 토큰으로 합성했습니다.",
+      commercialSafeNoticeKo: "외부 유료 호출 없이 로컬 레이아웃 규칙과 OKLCH 브랜드 토큰으로 합성했어요.",
     },
   };
 }
@@ -541,7 +541,7 @@ export function planMagicEraserMask(
     normalizedRegions,
     totalMaskedAreaPct,
     patchMatchPasses,
-    summaryKo: `선택 영역 ${normalizedRegions.length}곳(면적 ${totalMaskedAreaPct}%)을 주변 24px 문맥으로 ${patchMatchPasses}회 자연스럽게 지웁니다.`,
+    summaryKo: `선택 영역 ${normalizedRegions.length}곳(면적 ${totalMaskedAreaPct}%)을 주변 24px 문맥으로 ${patchMatchPasses}회 자연스럽게 지워요.`,
     zeroPaidApi: true,
   };
 }
@@ -575,8 +575,8 @@ export function planMagicExpandCanvas(params: {
     seamFeatherPx: maxBand > 0 ? Math.min(36, Math.max(8, Math.round(maxBand * 0.12))) : 0,
     strategyKo:
       maxBand === 0
-        ? "현재 캔버스 크기와 동일해 확장 없이 원본 구도를 유지합니다."
-        : `원본 그림을 안전하게 고정하고 상 ${top}·우 ${right}·하 ${bottom}·좌 ${left}px 배경을 자연스럽게 확장합니다.`,
+        ? "현재 캔버스 크기와 동일해 확장 없이 원본 구도를 유지해요."
+        : `원본 그림을 안전하게 고정하고 상 ${top}·우 ${right}·하 ${bottom}·좌 ${left}px 배경을 자연스럽게 확장해요.`,
     zeroPaidApi: true,
   };
 }
@@ -619,7 +619,7 @@ function buildLocalMagicWriteVariants(kind: MagicWriteKind, sanitizedPrompt: str
   return {
     headlineKo: `${projectTitle} 한 줄 홍보 카피`,
     variantsKo: [
-      `"${focus}" — 단 한 번의 선택이 모든 관계를 바꾼다.`,
+      `"${focus}": 단 한 번의 선택이 모든 관계를 바꾼다.`,
       `${toneKo} 감성으로 채운 신작 ${projectTitle}, 지금 1화 무료 공개 중!`,
       "스크롤을 멈출 수 없는 몰입감, 오늘 밤 가장 먼저 만나야 할 이야기.",
     ],

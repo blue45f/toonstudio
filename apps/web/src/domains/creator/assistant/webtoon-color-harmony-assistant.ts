@@ -83,7 +83,7 @@ export const WEBTOON_SKIN_PALETTES: Record<SkinToneId, SkinTonePalette> = {
   "dark-rich": {
     id: "dark-rich",
     name: "딥 브라운 / 다크 엘프 (판타지)",
-    description: "이국적인 매력이나 판타지 다크 엘프를 위한 깊고 윤기 있는 갈색톤",
+    description: "이국적인 매력이나 판타지 다크 엘프에 어울리는 깊고 윤기 있는 갈색톤",
     highlight: "#a8a29e",
     base: "#78716c",
     shadow1: "#44403c",
@@ -221,7 +221,7 @@ export class WebtoonColorHarmonyAssistant {
   private normalizeHex(hex: string): string {
     const match = HEX_COLOR_PATTERN.exec(hex.trim());
     if (!match?.[1]) {
-      throw new RangeError("색상은 #RRGGBB 형식의 6자리 HEX여야 합니다.");
+      throw new RangeError("색상은 #RRGGBB 형식의 6자리 HEX여야 해요.");
     }
     return `#${match[1].toLowerCase()}`;
   }

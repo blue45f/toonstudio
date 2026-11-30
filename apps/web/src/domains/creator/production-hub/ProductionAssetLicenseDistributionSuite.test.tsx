@@ -42,7 +42,7 @@ describe("ProductionAssetLicenseDistributionSuite UI", () => {
     // 외주 계약 만료자 시트 회수 버튼 클릭 (ast-acon-palace의 2026-10-20 만료 시트 1건 회수)
     fireEvent.click(screen.getByTestId("revoke-expired-seats-btn"));
     expect(screen.getByTestId("batch-distribution-status-message").textContent).toContain(
-      "외주 어시스턴트 시트 1건을 일괄 회수했습니다",
+      "외주 어시스턴트 시트 1건을 일괄 회수했어요",
     );
 
     // 단순 이미지 추출 판매 및 2차 도구화 금지 시뮬레이션 토글 활성화

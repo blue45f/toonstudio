@@ -83,7 +83,7 @@ export const INITIAL_CREW_SEAT_CONTRACT_RECORDS: readonly CrewSeatContractRecord
   },
   {
     seatId: "seat-color-fx",
-    roleTitleKo: "밑색·명암·조명 후보정",
+    roleTitleKo: "밑색, 명암, 조명 후보정",
     roleTitleEn: "Flats, Shading & FX Specialist",
     assigneeNameKo: "정하늘 컬러팀",
     assigneeNameEn: "Haneul Jung",
@@ -134,9 +134,9 @@ export function evaluateCrewWorkloadAndContractMatrix(
 
     const advisoryKo =
       loadState === "overloaded"
-        ? `주간 권장 상한(${seat.weeklyMaxCutCapacity}컷) 대비 ${seat.assignedEpisodeCuts - seat.weeklyMaxCutCapacity}컷 초과 — 보조 좌석으로 분담 이관 권장`
+        ? `주간 권장 상한(${seat.weeklyMaxCutCapacity}컷) 대비 ${seat.assignedEpisodeCuts - seat.weeklyMaxCutCapacity}컷 초과: 보조 좌석으로 분담 이관 권장`
         : !seat.standardContractSigned
-          ? "착수 전 표준계약서(컷당 단가·수정 횟수·크레딧 표기) 서명 필요"
+          ? "착수 전 표준계약서(컷당 단가, 수정 횟수, 크레딧 표기) 서명 필요"
           : "주간 컷 용량 및 권리·크레딧 보호 기준 충족";
 
     const advisoryEn =

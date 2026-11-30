@@ -227,7 +227,7 @@ function ProcessCard({  process,
       })}
     </div>
     {process.hasUnapprovedChanges ? <p className="mt-2 rounded-lg border border-warn/30 bg-warn/10 px-2.5 py-2 text-[0.6875rem] leading-5 text-fg-2">
-      FINAL 이후 변경된 HEAD입니다. 다시 제출·검수해야 합니다.
+      FINAL 이후에 바뀐 HEAD예요. 다시 제출하고 검수해야 해요.
     </p> : null}
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-3">
       <button
@@ -416,7 +416,7 @@ export function ProductionManuscriptProcessBrowser({
           공정과 원고
         </h2>
         <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-2">
-          먼저 해결할 항목을 위로 모으고, 카드 또는 한눈 보기로 현재 작업본·최종본·검수를 비교합니다.
+          먼저 해결할 항목을 위로 모으고, 카드 또는 한눈 보기로 현재 작업본, 최종본, 검수를 비교해요.
         </p>
       </div>
       <Link
@@ -540,9 +540,9 @@ export function ProductionManuscriptProcessBrowser({
       </div>
     ) : <div className="mt-4 rounded-2xl border border-dashed border-line p-8 text-center">
       <SearchX className="mx-auto size-8 text-fg-3" aria-hidden="true" />
-      <p className="mt-3 font-black text-fg">{t("productionHub.processBrowser.emptySearch", "검색 조건에 맞는 원고가 없습니다")}</p>
+      <p className="mt-3 font-black text-fg">{t("productionHub.processBrowser.emptySearch", "검색 조건에 맞는 원고가 없어요")}</p>
       <p className="mt-1 text-sm text-fg-2">
-        회차·검색어·상태 필터를 바꾸거나 전체 원고를 다시 표시하세요.
+        회차, 검색어, 상태 필터를 바꾸거나 전체 원고를 다시 표시하세요.
       </p>
       <button
         type="button"

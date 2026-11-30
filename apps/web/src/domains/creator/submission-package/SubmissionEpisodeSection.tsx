@@ -212,7 +212,7 @@ function EpisodeCard({ episode, stats, issues, locale, targetWidthPx, actions }:
 
         <div className="mt-3">
           <label htmlFor={fileId} className="text-sm font-bold text-fg">
-            {bt("원고 이미지 추가 (PNG·JPEG·WebP, 여러 장 가능)", "Add manuscript images (PNG, JPEG, WebP; several at once)")}
+            {bt("원고 이미지 추가 (PNG, JPEG, WebP, 여러 장 가능)", "Add manuscript images (PNG, JPEG, WebP; several at once)")}
           </label>
           <input
             id={fileId}
@@ -311,7 +311,7 @@ export function SubmissionEpisodeSection({ episodes, stats, issues, locale, targ
         </p>
         {restoredFromSaved ? (
           <p className="mt-1 text-xs leading-relaxed text-fg-3">
-            {bt("지난번에 적은 회차 번호·제목·메모를 불러왔어요. 이미지 파일은 저장하지 않으므로 다시 골라 주세요.", "Episode numbers, titles and notes from last time were restored. Image files are never saved, so choose them again.")}
+            {bt("지난번에 적은 회차 번호, 제목, 메모를 불러왔어요. 이미지 파일은 저장하지 않으므로 다시 골라 주세요.", "Episode numbers, titles and notes from last time were restored. Image files are never saved, so choose them again.")}
           </p>
         ) : null}
         {episodes.some((episode) => episode.document !== null) ? (

@@ -120,7 +120,7 @@ export function ProductionManuscriptLifecyclePanel({ process, onOpen, compact = 
           {process.artifact.title}
         </h2>
         <p className="mt-1 text-sm leading-6 text-fg-2">
-          HEAD는 가장 최근 작업, FINAL은 승인 기준, RELEASE는 실제 전달·게시 기준입니다. 세 상태는 서로 자동 대체되지 않습니다.
+          HEAD는 가장 최근 작업, FINAL은 승인 기준, RELEASE는 실제 전달·게시 기준이에요. 세 상태는 서로 자동 대체되지 않아요.
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -167,7 +167,7 @@ export function ProductionManuscriptLifecyclePanel({ process, onOpen, compact = 
 
     {process.hasUnapprovedChanges ? <div className="mt-3 flex items-start gap-2 rounded-xl border border-warn/35 bg-warn/10 p-3 text-xs leading-5 text-fg-2" role="status">
       <FileCheck2 className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden="true" />
-      <p>승인된 FINAL 이후 HEAD가 변경됐습니다. 기존 FINAL은 보존되며 새 작업본은 다시 제출·검수해야 합니다.</p>
+      <p>승인된 FINAL 이후 HEAD가 변경됐어요. 기존 FINAL은 보존되며 새 작업본은 다시 제출·검수해야 해요.</p>
     </div> : null}
     {hasActiveReview && process.latestReview ? <div className="mt-3 flex flex-col gap-2 rounded-xl border border-line bg-panel p-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">

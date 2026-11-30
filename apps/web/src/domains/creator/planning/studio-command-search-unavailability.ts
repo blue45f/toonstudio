@@ -288,8 +288,8 @@ export function resolveStudioSearchEntryUnavailability(
             badge: "선택 필요",
             footerHint: "글자 요소를 먼저 선택하세요",
             reason: inspectorContext.hasSelection
-              ? "현재 글자가 아닌 다른 요소가 선택되어 글자 채우기 설정을 열 수 없습니다."
-              : "캔버스에 선택된 글자 요소가 없어 글자 채우기 설정을 열 수 없습니다.",
+              ? "현재 글자가 아닌 다른 요소가 선택되어 글자 채우기 설정을 열 수 없어요."
+              : "캔버스에 선택된 글자 요소가 없어 글자 채우기 설정을 열 수 없어요.",
             requiredMode: "필요 모드: 글자 요소 선택 또는 문자 도구(T)",
             alternatives: buildAlternatives([
               lettering ? { type: "execute-command", commandId: lettering.commandId, label: "문자·말풍선 도구 켜기" } : null,
@@ -313,8 +313,8 @@ export function resolveStudioSearchEntryUnavailability(
             badge: "선택 필요",
             footerHint: "글자나 말풍선을 먼저 선택하세요",
             reason: inspectorContext.hasSelection
-              ? "현재 선택된 요소가 글자·말풍선이 아니라 조판·자간 설정을 열 수 없습니다."
-              : "캔버스에 선택된 글자·말풍선이 없어 조판·자간 설정을 열 수 없습니다.",
+              ? "현재 선택된 요소가 글자·말풍선이 아니라 조판·자간 설정을 열 수 없어요."
+              : "캔버스에 선택된 글자·말풍선이 없어 조판·자간 설정을 열 수 없어요.",
             requiredMode: "필요 모드: 글자·말풍선 선택 또는 문자 도구(T)",
             alternatives: buildAlternatives([
               lettering ? { type: "execute-command", commandId: lettering.commandId, label: "문자·말풍선 도구 켜기" } : null,
@@ -337,7 +337,7 @@ export function resolveStudioSearchEntryUnavailability(
             entryLabel: entry.label,
             badge: "사용 불가",
             footerHint: "펜·브러시 그리기 도구로 먼저 전환하세요",
-            reason: "현재 선택·비드로잉 모드여서 브러시·필압 세부 설정이 열리지 않습니다.",
+            reason: "현재 선택·비드로잉 모드여서 브러시·필압 세부 설정이 열리지 않아요.",
             requiredMode: "필요 모드: 펜·브러시 그리기 도구 모드 (P / B)",
             alternatives: buildAlternatives([
               drawTool ? { type: "execute-command", commandId: drawTool.commandId, label: "펜·브러시 도구 켜기" } : null,
@@ -361,7 +361,7 @@ export function resolveStudioSearchEntryUnavailability(
             entryLabel: entry.label,
             badge: "선택 필요",
             footerHint: "이미지나 드로잉 레이어를 먼저 선택하세요",
-            reason: "현재 이미지·드로잉 레이어가 활성 상태가 아니라 보정·채우기 도구를 열 수 없습니다.",
+            reason: "현재 이미지·드로잉 레이어가 활성 상태가 아니라 보정·채우기 도구를 열 수 없어요.",
             requiredMode: "필요 모드: 이미지·드로잉 레이어 선택",
             alternatives: buildAlternatives([
               available.inspector ? { type: "navigate-inspector", route: { primary: "layers" }, label: "레이어 목록 열기" } : null,
@@ -385,7 +385,7 @@ export function resolveStudioSearchEntryUnavailability(
           entryLabel: entry.label,
           badge: "선택 필요",
           footerHint: "캔버스에서 요소를 먼저 선택하세요",
-          reason: "현재 캔버스에 선택된 요소가 없어 배치·혼합 속성을 바로 열 수 없습니다.",
+          reason: "현재 캔버스에 선택된 요소가 없어 배치·혼합 속성을 바로 열 수 없어요.",
           requiredMode: "필요 모드: 캔버스 요소·레이어 선택 (선택 도구 V)",
           alternatives: buildAlternatives([
             available.inspector ? { type: "navigate-inspector", route: { primary: "layers" }, label: "레이어 목록에서 대상 선택" } : null,
@@ -402,8 +402,8 @@ export function resolveStudioSearchEntryUnavailability(
         entryId: entry.id,
         entryLabel: entry.label,
         badge: "열 수 없음",
-        footerHint: "이 항목은 아직 검색에서 열 수 없습니다",
-        reason: "현재 화면에는 우측 인스펙터 설정 패널이 연결되어 있지 않습니다.",
+        footerHint: "이 항목은 아직 검색에서 열 수 없어요",
+        reason: "현재 화면에는 우측 인스펙터 설정 패널이 연결되어 있지 않아요.",
         requiredMode: "필요 모드: 원고 편집기(캔버스) 인스펙터 활성 화면",
         alternatives: buildAlternatives([
           tutorialId ? { type: "open-tutorial", tutorialId, label: "관련 사용법 보기" } : null,
@@ -421,8 +421,8 @@ export function resolveStudioSearchEntryUnavailability(
       entryId: entry.id,
       entryLabel: entry.label,
       badge: "열 수 없음",
-      footerHint: "이 항목은 아직 검색에서 열 수 없습니다",
-      reason: "현재 화면에서는 그리기 도구 독 팔레트가 열려 있지 않습니다.",
+      footerHint: "이 항목은 아직 검색에서 열 수 없어요",
+      reason: "현재 화면에서는 그리기 도구 독 팔레트가 열려 있지 않아요.",
       requiredMode: "필요 모드: 원고 편집기(2D 캔버스) 그리기 독",
       alternatives: buildAlternatives([
         available.inspector ? { type: "navigate-inspector", route: { primary: "properties" }, label: "인스펙터 작업 패널 열기" } : null,
@@ -437,8 +437,8 @@ export function resolveStudioSearchEntryUnavailability(
       entryId: entry.id,
       entryLabel: entry.label,
       badge: "열 수 없음",
-      footerHint: "이 항목은 아직 검색에서 열 수 없습니다",
-      reason: "현재 창에서는 인라인 튜토리얼 허브가 연결되어 있지 않습니다.",
+      footerHint: "이 항목은 아직 검색에서 열 수 없어요",
+      reason: "현재 창에서는 인라인 튜토리얼 허브가 연결되어 있지 않아요.",
       requiredMode: "필요 모드: 스튜디오 도움말·튜토리얼 화면",
       alternatives: buildAlternatives([
         options.allowNavigationHrefFallback ? { type: "navigate-href", href: "/learn", label: "배움터 열기" } : null,
@@ -450,7 +450,7 @@ export function resolveStudioSearchEntryUnavailability(
     const binding = commandBindings.get(target.commandId);
     if (binding) {
       if (!binding.disabled) return null;
-      const rawHint = binding.unavailableReason ?? "현재 상태에서는 이 명령을 사용할 수 없습니다";
+      const rawHint = binding.unavailableReason ?? "현재 상태에서는 이 명령을 사용할 수 없어요";
       const lettering = target.commandId.startsWith("text.")
         ? findEnabledCommand(commandBindings, ["tool.lettering"])
         : null;
@@ -487,8 +487,8 @@ export function resolveStudioSearchEntryUnavailability(
       entryId: entry.id,
       entryLabel: entry.label,
       badge: "열 수 없음",
-      footerHint: "이 항목은 아직 검색에서 열 수 없습니다",
-      reason: "현재 화면에는 이 명령의 직접 동작이나 도움말 연결이 준비되지 않았습니다.",
+      footerHint: "이 항목은 아직 검색에서 열 수 없어요",
+      reason: "현재 화면에는 이 명령의 직접 동작이나 도움말 연결이 준비되지 않았어요.",
       requiredMode: sanitizeOptionInlineCopy(inferCommandRequiredMode(target.commandId)),
       alternatives: buildAlternatives([
         available.inspector ? { type: "navigate-inspector", route: { primary: "layers" }, label: "레이어 목록 열기" } : null,
@@ -508,10 +508,10 @@ export function resolveStudioSearchEntryUnavailability(
     entryId: entry.id,
     entryLabel: entry.label,
     badge: "열 수 없음",
-    footerHint: "이 항목은 아직 검색에서 열 수 없습니다",
+    footerHint: "이 항목은 아직 검색에서 열 수 없어요",
     reason: isCharacterShaper
-      ? "캐릭터 셰이퍼는 검색창 직접 열기 대신 3D 전용 작업실이나 상단 3D 메뉴에서 엽니다."
-      : "이 전용 패널은 현재 검색창에서 바로 열리지 않고 전용 메뉴·인스펙터에서 진입합니다.",
+      ? "캐릭터 셰이퍼는 검색창 직접 열기 대신 3D 전용 작업실이나 상단 3D 메뉴에서 열어요."
+      : "이 전용 패널은 현재 검색창에서 바로 열리지 않고 전용 메뉴·인스펙터에서 진입해요.",
     requiredMode: isCharacterShaper
       ? "필요 모드: 3D 캐릭터 셰이퍼 작업실 또는 3D 메뉴"
       : "필요 모드: 원고 편집기 상단 메뉴 · 인스펙터 전용 패널",
@@ -614,10 +614,10 @@ export function searchUnavailableStudioFeaturesForDocument(
   const isProjectManagement = /^\/(?:studio\/p|production\/projects)\//u.test(pathname);
 
   const reason = isStoryOrPlanning
-    ? "현재 스토리·기획 문서에서는 캔버스 편집 기능을 바로 적용할 수 없습니다."
+    ? "현재 스토리·기획 문서에서는 캔버스 편집 기능을 바로 적용할 수 없어요."
     : isProjectManagement
-      ? "현재 프로젝트 관리 화면에는 원고 캔버스가 열려 있지 않아 바로 사용할 수 없습니다."
-      : "현재 화면에는 열린 원고 캔버스가 없어 이 스튜디오 편집 기능을 바로 사용할 수 없습니다.";
+      ? "현재 프로젝트 관리 화면에는 원고 캔버스가 열려 있지 않아 바로 사용할 수 없어요."
+      : "현재 화면에는 열린 원고 캔버스가 없어 이 스튜디오 편집 기능을 바로 사용할 수 없어요.";
 
   return rows.map(({ entry }) => {
     const isShaper = entry.id === "panel.character-shaper";

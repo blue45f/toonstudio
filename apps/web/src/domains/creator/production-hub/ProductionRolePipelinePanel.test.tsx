@@ -17,7 +17,7 @@ function setup(enabled = false, disabled = false, canManage = true, canHandoff =
   render(<ProductionRolePipelinePanel policy={policy} aggregate={aggregate} disabled={disabled} onCommand={onCommand} workRevision={3} />);
   return { ...f, aggregate, pipeline, onCommand };
 }
-function acknowledge() { fireEvent.click(screen.getByRole("checkbox", { name: "연결한 실제 범위에 전체 편집자도 포함하는 보호를 적용함을 확인했습니다." })); }
+function acknowledge() { fireEvent.click(screen.getByRole("checkbox", { name: "연결한 실제 범위에 전체 편집자도 포함하는 보호를 적용함을 확인했어요." })); }
 
 describe("실제 프로젝트의 명시적 직군 보호 관리", () => {
   it("기본 OFF와 15개 직군을 표시하고 열기만으로 서버 명령을 만들지 않는다", () => {

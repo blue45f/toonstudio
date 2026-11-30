@@ -180,7 +180,7 @@ export const STANDARD_LAYER_ROLE_LABELS_KO: Readonly<Record<StandardWebtoonLayer
   shading: "명암(곱하기) 레이어",
   "background-3d": "배경·3D 레이어",
   "vfx-lighting": "후가공·발광 레이어",
-  "balloon-sfx": "말풍선·식자·효과음 레이어",
+  "balloon-sfx": "말풍선, 식자, 효과음 레이어",
 };
 
 export interface PsdClipLayerNode {
@@ -255,7 +255,7 @@ export function inspectPsdClipLayerSeparation(
       issues.push({
         code: "merged-layer-error",
         severity: "error",
-        messageKo: `'${layer.name}' 레이어가 다른 공정 레이어와 병합(Flatten)되어 있어 후속 수정이 불가능합니다.`,
+        messageKo: `'${layer.name}' 레이어가 다른 공정 레이어와 병합(Flatten)되어 있어 후속 수정이 불가능해요.`,
         layerId: layer.id,
       });
     }
@@ -263,7 +263,7 @@ export function inspectPsdClipLayerSeparation(
       issues.push({
         code: "unlocked-shading-alpha",
         severity: "warning",
-        messageKo: `'${layer.name}' 명암 레이어는 곱하기(Multiply) 블렌드 및 클리핑/알파 잠금이 권장됩니다.`,
+        messageKo: `'${layer.name}' 명암 레이어는 곱하기(Multiply) 블렌드 및 클리핑/알파 잠금이 권장돼요.`,
         layerId: layer.id,
       });
     }
@@ -271,7 +271,7 @@ export function inspectPsdClipLayerSeparation(
       issues.push({
         code: "visible-draft-conti-in-final",
         severity: "error",
-        messageKo: `후가공 마감 본에 콘티 레이어('${layer.name}') 가시성이 켜져 있습니다.`,
+        messageKo: `후가공 마감 본에 콘티 레이어('${layer.name}') 가시성이 켜져 있어요.`,
         layerId: layer.id,
       });
     }
@@ -282,7 +282,7 @@ export function inspectPsdClipLayerSeparation(
       issues.push({
         code: "missing-required-layer",
         severity: "error",
-        messageKo: `${STANDARD_LAYER_ROLE_LABELS_KO[requiredRole]}가 독립 레이어로 분리되어 있지 않습니다.`,
+        messageKo: `${STANDARD_LAYER_ROLE_LABELS_KO[requiredRole]}가 독립 레이어로 분리되어 있지 않아요.`,
         layerId: null,
       });
     }
@@ -292,7 +292,7 @@ export function inspectPsdClipLayerSeparation(
     issues.push({
       code: "cmyk-profile-warning",
       severity: "warning",
-      messageKo: "웹툰 연재 표준(sRGB)이 아닌 CMYK 프로파일입니다. 모바일 뷰어에서 채도 저하가 발생할 수 있습니다.",
+      messageKo: "웹툰 연재 표준(sRGB)이 아닌 CMYK 프로파일이에요. 모바일 뷰어에서 채도 저하가 발생할 수 있어요.",
       layerId: null,
     });
   }
@@ -301,7 +301,7 @@ export function inspectPsdClipLayerSeparation(
     issues.push({
       code: "low-dpi-warning",
       severity: "warning",
-      messageKo: `원고 해상도(${manifest.dpi} DPI)가 스튜디오 권장 기준(300 DPI 이상)보다 낮습니다.`,
+      messageKo: `원고 해상도(${manifest.dpi} DPI)가 스튜디오 권장 기준(300 DPI 이상)보다 낮아요.`,
       layerId: null,
     });
   }
@@ -607,7 +607,7 @@ export const INITIAL_REDPEN_FEEDBACKS: readonly CutRedPenFeedbackItem[] = [
     targetCoreStage: "coloring",
     targetLayerRole: "shading",
     authorName: "메인 작화 작가",
-    instruction: "18컷 성벽 창문 역광 하이라이트가 인물 얼굴 정면에 겹칩니다. 명암 곱하기 레이어 경계를 우측으로 이동해 주세요.",
+    instruction: "18컷 성벽 창문 역광 하이라이트가 인물 얼굴 정면에 겹쳐요. 명암 곱하기 레이어 경계를 우측으로 이동해 주세요.",
     priority: "normal",
     status: "revised-uploaded",
     strokes: [{ id: "st-2", tool: "arrow", color: "#3b82f6", strokeWidthPx: 3, points: [{ x: 0.55, y: 0.25 }, { x: 0.75, y: 0.52 }] }],

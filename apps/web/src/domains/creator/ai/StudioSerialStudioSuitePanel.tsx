@@ -474,7 +474,7 @@ export function StudioSerialStudioSuitePanel({
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1 font-bold text-fg">
                 <ImagePlus size={12} className="text-accent" aria-hidden="true" />
-                장면 생성기 (일반 3장·3크레딧 / 하이라이트 1장·5크레딧)
+                장면 생성기 (일반 3장, 3크레딧 / 하이라이트 1장, 5크레딧)
               </span>
               <label className="inline-flex items-center gap-1 text-[0.58rem] text-fg-2">
                 <input

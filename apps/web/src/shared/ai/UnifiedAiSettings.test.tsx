@@ -183,7 +183,7 @@ describe("UnifiedAiSettings guided setup", () => {
 
     expect(screen.getByRole("tab", { name: "시작하기" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByRole("button", { name: "목록에 없는 서비스 직접 연결" })).toBeTruthy();
-    expect(await screen.findByText("AI를 사용할 준비가 되었어요")).toBeTruthy();
+    expect(await screen.findByText("AI를 사용할 준비가 됐어요")).toBeTruthy();
     expect(screen.queryByText("API 키 프로필")).toBeNull();
     expect(screen.queryByText("공개 HTTPS API baseURL")).toBeNull();
 
@@ -260,14 +260,14 @@ describe("UnifiedAiSettings guided setup", () => {
     const confirmation = screen.getByRole("checkbox", { name: /둘째 키 ·/u });
     fireEvent.click(confirmation);
     fireEvent.click(screen.getByRole("checkbox", { name: /이 주소가 신뢰/u }));
-    fireEvent.click(screen.getByRole("checkbox", { name: /무료 플랜·모델/u }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /무료 플랜, 모델/u }));
     fireEvent.click(screen.getByRole("button", { name: "클라우드 연결 적용" }));
     expect(userAiConnectionsForCapability("text").map((route) => route.apiKey)).toEqual(["old-second"]);
     fireEvent.click(await screen.findByRole("button", { name: "수정·키 교체" }));
     fireEvent.change(screen.getByLabelText("키 2 값"), { target: { value: "replacement" } });
     expect((screen.getByRole("checkbox", { name: /둘째 키 ·/u }) as HTMLInputElement).checked).toBe(false);
     fireEvent.click(screen.getByRole("checkbox", { name: /이 주소가 신뢰/u }));
-    fireEvent.click(screen.getByRole("checkbox", { name: /무료 플랜·모델/u }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /무료 플랜, 모델/u }));
     expect((screen.getByRole("button", { name: "클라우드 연결 적용" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("checkbox", { name: "이 연결 활성화" }));
     fireEvent.click(screen.getByRole("button", { name: "클라우드 연결 적용" }));

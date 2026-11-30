@@ -319,7 +319,7 @@ export function nextEpisodeSeedFromSuggestion(
 ): string {
   if (suggestion?.nextEpisodeSeed?.trim()) return normalize(suggestion.nextEpisodeSeed);
   const hook = normalize(cliffhanger ?? "");
-  return hook ? `${hook} — 그 여파가 여는 첫 장면에서 다음 화가 시작된다` : "";
+  return hook ? `${hook}: 그 여파가 여는 첫 장면에서 다음 화가 시작된다` : "";
 }
 
 // ── 웹툰 스토리라인 & 대사·지문·스케치 통합 추천 엔진 ──────────────────────────
@@ -538,7 +538,7 @@ export function recommendStorylineAndDialogues(
         stageDirection,
         recommendedSketchPresetId: STAGE_SKETCH_PRESET[suggestion.stage],
         dialogues,
-        creatorCoachingTip: `${suggestion.stageLabel} 단계 연출 팁: ${suggestion.rationale} 추천 스케치 구도(${STAGE_SKETCH_PRESET[suggestion.stage]})와 함께 쓰면 시선 유도가 한결 명확해집니다.`,
+        creatorCoachingTip: `${suggestion.stageLabel} 단계 연출 팁: ${suggestion.rationale} 추천 스케치 구도(${STAGE_SKETCH_PRESET[suggestion.stage]})와 함께 쓰면 시선 유도가 한결 명확해져요.`,
         ...(suggestion.nextEpisodeSeed ? { nextEpisodeSeed: suggestion.nextEpisodeSeed } : {}),
       });
     }),
@@ -732,15 +732,15 @@ export function evaluateStorylineCliffhangerAndPacing(
   const plotDoctorNotes: string[] = [];
   if (tensionContrastDelta < 15) {
     plotDoctorNotes.push(
-      "기(도입)와 전(절정) 사이의 텐션 낙차가 작습니다. 2막(승)에서 일상적 호흡을 한 템포 낮추면 3막 절정의 폭발력이 2배 이상 살아납니다.",
+      "기(도입)와 전(절정) 사이의 텐션 낙차가 작아요. 2막(승)에서 일상적 호흡을 한 템포 낮추면 3막 절정의 폭발력이 2배 이상 살아나요.",
     );
   } else {
     plotDoctorNotes.push(
-      `기→전 텐션 상승 폭(${tensionContrastDelta}점)이 이상적인 K-웹툰 롤러코스터 곡선을 그리고 있습니다.`,
+      `기→전 텐션 상승 폭(${tensionContrastDelta}점)이 이상적인 K-웹툰 롤러코스터 곡선을 그리고 있어요.`,
     );
   }
   plotDoctorNotes.push(
-    `엔딩 클리프행어("${arc.nextEpisodeHook}") 직전에 180px 이상의 세로 여백(블랙/화이트 스크롤 공백)을 배치하면 다음 화 결제·열람 전환율이 높아집니다.`,
+    `엔딩 클리프행어("${arc.nextEpisodeHook}") 직전에 180px 이상의 세로 여백(블랙/화이트 스크롤 공백)을 배치하면 다음 화 결제·열람 전환율이 높아져요.`,
   );
 
   const globalSerialReadiness =

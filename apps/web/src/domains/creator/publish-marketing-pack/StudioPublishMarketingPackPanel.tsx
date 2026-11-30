@@ -218,7 +218,7 @@ export function StudioPublishMarketingPackPanel({
             OG 1200×630 공유 카드 &amp; 단행본 재단선 표지 템플릿
           </h3>
           <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-            화수 발행 직후 X·인스타·블로그 홍보 카드와 신국판·A5·B6 인쇄소 입고용 표지 가이드(책등 폭 자동 계산)를 무료로 뽑아 씁니다.
+            화수 발행 직후 X, 인스타, 블로그 홍보 카드와 신국판, A5, B6 인쇄소 입고용 표지 가이드(책등 폭 자동 계산)를 무료로 뽑아 써요.
           </p>
         </div>
 
@@ -525,7 +525,7 @@ export function StudioPublishMarketingPackPanel({
               <div className="overflow-hidden rounded-xl border border-line bg-canvas p-2">
                 <img
                   src={printArtifact.svgDataUrl}
-                  alt={`${bookTitle} ${volumeLabel} 단행본 앞·책등·뒤 재단선 표지 템플릿`}
+                  alt={`${bookTitle} ${volumeLabel} 단행본 앞, 책등, 뒤 재단선 표지 템플릿`}
                   data-testid="print-cover-preview-img"
                   className="block max-h-80 w-full object-contain"
                 />

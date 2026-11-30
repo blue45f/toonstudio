@@ -71,9 +71,9 @@ describe("AI 학습 허용 표기 문구", () => {
     expect(copy.readerNote).toContain("허용으로 해석하지 마세요");
     for (const context of CONTEXTS) {
       expect(getCreatorAiTrainingOptionDescription("unspecified", context)).toContain(
-        "허용으로 해석되지 않습니다",
+        "허용으로 해석되지 않아요",
       );
-      expect(getCreatorAiTrainingFieldCopy(context).hint).toContain("허용으로 해석되지 않습니다");
+      expect(getCreatorAiTrainingFieldCopy(context).hint).toContain("허용으로 해석되지 않아요");
     }
   });
 
@@ -84,7 +84,7 @@ describe("AI 학습 허용 표기 문구", () => {
     expect(packageDescription).not.toContain("독자 화면");
     const hint = getCreatorAiTrainingFieldCopy("package").hint;
     expect(hint).toContain("manifest");
-    expect(hint).toContain("게시 설정에서 따로 정합니다");
+    expect(hint).toContain("게시 설정에서 따로 정해요");
     expect(getCreatorAiTrainingFieldCopy("publication").hint).not.toContain("manifest");
   });
 
@@ -96,8 +96,8 @@ describe("AI 학습 허용 표기 문구", () => {
   it("한계 고지는 별도 계약을 대체하지 않고 강제할 수 없다는 사실만 말한다", () => {
     const notice = getCreatorAiTrainingLimitNotice();
     expect(notice).toContain("작가의 의사 표시");
-    expect(notice).toContain("별도 계약을 대체하지 않습니다");
-    expect(notice).toContain("강제할 수 없습니다");
+    expect(notice).toContain("별도 계약을 대체하지 않아요");
+    expect(notice).toContain("강제할 수 없어요");
   });
 
   it("어떤 문구도 법적 효력의 유무를 단정하지 않는다", () => {
@@ -110,14 +110,14 @@ describe("AI 학습 허용 표기 문구", () => {
 
   it("변경 확인 문구는 새 값과 표기가 해 줄 수 없는 일을 함께 말한다", () => {
     const allowed = getCreatorAiTrainingChangeNotice("allowed");
-    expect(allowed).toContain("'허용'으로 표기를 바꿨습니다");
-    expect(allowed).toContain("되돌릴 수 없습니다");
+    expect(allowed).toContain("'허용'으로 표기를 바꿨어요");
+    expect(allowed).toContain("되돌릴 수 없어요");
     const prohibited = getCreatorAiTrainingChangeNotice("prohibited");
-    expect(prohibited).toContain("'불허'로 표기를 바꿨습니다");
-    expect(prohibited).toContain("기술적으로 막을 수는 없습니다");
+    expect(prohibited).toContain("'불허'로 표기를 바꿨어요");
+    expect(prohibited).toContain("기술적으로 막을 수는 없어요");
     const unspecified = getCreatorAiTrainingChangeNotice("unspecified");
-    expect(unspecified).toContain("'미지정'으로 표기를 바꿨습니다");
-    expect(unspecified).toContain("허용으로 해석되지 않습니다");
+    expect(unspecified).toContain("'미지정'으로 표기를 바꿨어요");
+    expect(unspecified).toContain("허용으로 해석되지 않아요");
   });
 
   it("패키지 문맥의 확인 문구는 manifest 기록 위치를, 게시 문맥은 독자 화면을 가리킨다", () => {

@@ -87,7 +87,7 @@ describe("StudioMainMenu tooltips", () => {
     fireEvent.blur(file, { relatedTarget: edit });
     fireEvent.focus(edit, { relatedTarget: file });
     expect(screen.getAllByRole("tooltip")).toHaveLength(1);
-    expect(screen.getByRole("tooltip").textContent).toContain("실행취소, 클립보드");
+    expect(screen.getByRole("tooltip").textContent).toContain("실행 취소, 클립보드");
     expect(document.body.textContent).not.toContain("원고를 저장·가져오기");
   });
 

@@ -33,7 +33,7 @@ export function ProductionCrewWorkloadContractMatrixSuite() {
     setRecords((prev) => rebalanceOverloadedInkingCuts(prev, 8));
     setStatusMessage(
       bt(
-        "메인 작화 좌석의 초과 물량 8컷을 선화 어시스턴트 좌석으로 이관하여 주간 번아웃 상한 이내로 재조정했습니다.",
+        "메인 작화 좌석의 초과 물량 8컷을 선화 어시스턴트 좌석으로 이관하여 주간 번아웃 상한 이내로 재조정했어요.",
         "Rebalanced 8 overloaded cuts from Lead Art to Inking Assistant within safe weekly capacity."
       )
     );
@@ -49,7 +49,7 @@ export function ProductionCrewWorkloadContractMatrixSuite() {
     );
     setStatusMessage(
       bt(
-        `좌석(${seatId})의 표준계약·크레딧 합의 서명 상태를 갱신했습니다.`,
+        `좌석(${seatId})의 표준계약·크레딧 합의 서명 상태를 갱신했어요.`,
         `Updated standard contract & credit agreement status for seat (${seatId}).`
       )
     );
@@ -62,7 +62,7 @@ export function ProductionCrewWorkloadContractMatrixSuite() {
         "Crew Weekly Cut Capacity (Burnout Guard) & Standard Contract/Credit Matrix"
       )}
       description={bt(
-        "ClickUp Workload Capacity & Wishket 표준계약 보호 체계 역공학 내재화 — 생산성 순위·감시 지표를 만들지 않고, 주간 컷 과부하 분담과 역할·저작권·크레딧 분리 합의를 검증합니다.",
+        "ClickUp Workload Capacity & Wishket 표준계약 보호 체계 역공학 내재화: 생산성 순위·감시 지표를 만들지 않고, 주간 컷 과부하 분담과 역할, 저작권, 크레딧 분리 합의를 검증해요.",
         "Internalized from ClickUp Workload Capacity & Wishket Standard Contract Guard — prevents burnout overloads and verifies separated role, IP rights, and credit attribution agreements without surveillance rankings."
       )}
       action={

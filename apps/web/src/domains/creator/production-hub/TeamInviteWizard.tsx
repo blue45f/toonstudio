@@ -26,11 +26,11 @@ const TIERS: readonly {
   readonly label: string;
   readonly summary: string;
 }[] = [
-  { id: "admin", label: "관리자", summary: "팀 설정·초대·구성원 관리를 할 수 있습니다." },
-  { id: "editor", label: "편집자", summary: "원고를 수정하고 검수에 제출할 수 있습니다." },
-  { id: "commenter", label: "검수자", summary: "원고를 수정하지 않고 댓글만 남길 수 있습니다." },
-  { id: "viewer", label: "뷰어", summary: "원고를 열람만 할 수 있습니다." },
-  { id: "guest-link", label: "게스트(링크)", summary: "초대 링크로 참여하는 외부 인원입니다." },
+  { id: "admin", label: "관리자", summary: "팀 설정, 초대, 구성원 관리를 할 수 있어요." },
+  { id: "editor", label: "편집자", summary: "원고를 수정하고 검수에 제출할 수 있어요." },
+  { id: "commenter", label: "검수자", summary: "원고를 수정하지 않고 댓글만 남길 수 있어요." },
+  { id: "viewer", label: "뷰어", summary: "원고를 열람만 할 수 있어요." },
+  { id: "guest-link", label: "게스트(링크)", summary: "초대 링크로 참여하는 외부 인원이에요." },
 ];
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
@@ -70,7 +70,7 @@ export function TeamInviteWizard({
       await onInvite({ email: email.trim(), tierId, projectWorkId, projectRole });
       setDone(true);
     } catch (cause) {
-      setError(cause instanceof Error && cause.message ? cause.message : t("productionHub.teamInvite.createFailed", "초대를 만들지 못했습니다. 다시 시도해 주세요."));
+      setError(cause instanceof Error && cause.message ? cause.message : t("productionHub.teamInvite.createFailed", "초대를 만들지 못했어요. 다시 시도해 주세요."));
     } finally {
       setBusy(false);
     }
@@ -83,9 +83,9 @@ export function TeamInviteWizard({
         <p className="mx-auto grid size-12 place-items-center rounded-full bg-good/10 text-good">
           <Check size={24} aria-hidden="true" />
         </p>
-        <h3 className="mt-3 text-lg font-bold">초대 링크를 만들었습니다</h3>
+        <h3 className="mt-3 text-lg font-bold">초대 링크를 만들었어요</h3>
         <p className="mx-auto mt-2 max-w-md text-sm leading-7 text-fg-2">
-          <strong>{email.trim()}</strong> 님에게 <strong>{tier?.label ?? tierId}</strong> 역할로 초대합니다.
+          <strong>{email.trim()}</strong> 님에게 <strong>{tier?.label ?? tierId}</strong> 역할로 초대해요.
           링크는 7일간 유효하며, 이메일은 자동 발송하지 않으니 직접 전달해 주세요.
         </p>
         <button type="button" className={cn(buttonClass(), "mt-4")} onClick={() => onCancel?.()}>
@@ -98,9 +98,9 @@ export function TeamInviteWizard({
   return (
     <ProductionWizard
       steps={[
-        { id: "email", title: "누구를 초대할까요?", description: "초대받을 분의 이메일을 입력합니다." },
-        { id: "role", title: "역할 정하기", description: "무엇을 할 수 있는 사람인지 고릅니다." },
-        { id: "assign", title: "작품 배정", description: "바로 참여할 작품이 있으면 함께 정합니다. (선택)" },
+        { id: "email", title: "누구를 초대할까요?", description: "초대받을 분의 이메일을 입력해요." },
+        { id: "role", title: "역할 정하기", description: "무엇을 할 수 있는 사람인지 골라요." },
+        { id: "assign", title: "작품 배정", description: "바로 참여할 작품이 있으면 함께 정해요. (선택)" },
       ]}
       currentIndex={index}
       onIndexChange={setIndex}
@@ -164,8 +164,8 @@ export function TeamInviteWizard({
               <span className="flex items-center gap-1">
                 함께 참여할 작품
                 <InlineHelp label="작품 배정">
-                  작품을 고르면 워크스페이스 초대와 함께 작품 권한 초대도 만들어집니다.
-                  건너뛰면 나중에 작품 설정에서 권한을 줄 수 있습니다.
+                  작품을 고르면 워크스페이스 초대와 함께 작품 권한 초대도 만들어져요.
+                  건너뛰면 나중에 작품 설정에서 권한을 줄 수 있어요.
                 </InlineHelp>
               </span>
               <select

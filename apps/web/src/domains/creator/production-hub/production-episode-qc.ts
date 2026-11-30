@@ -206,7 +206,7 @@ export function deriveEpisodeQcChecklist(
       label: { ko: "검수 승인 (공개 전 필수)", en: "Review approval (required)" },
       status: gate.policyId === null ? "skipped" : gate.approved ? "pass" : "blocked",
       detail: gate.policyId === null
-        ? { ko: "이 회차에 검수 정책이 없어요. 통합 교정 승인이 대신합니다.", en: "No review policy for this episode — the joint proof approval covers it." }
+        ? { ko: "이 회차에 검수 정책이 없어요. 통합 교정 승인이 대신해요.", en: "No review policy for this episode — the joint proof approval covers it." }
         : gate.approved
           ? { ko: "공개 전 필수 검수 레인이 모두 승인됐어요.", en: "All required review lanes approved." }
           : {

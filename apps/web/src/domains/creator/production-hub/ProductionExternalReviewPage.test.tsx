@@ -105,7 +105,7 @@ describe("ProductionExternalReviewPage", () => {
         note: "최종 확인했습니다.",
       }),
     ));
-    expect(await screen.findByText("승인 의견을 안전하게 기록했습니다.")).toBeTruthy();
+    expect(await screen.findByText("승인 의견을 안전하게 기록했어요.")).toBeTruthy();
     expect(screen.getByText("외부 편집자")).toBeTruthy();
   });
 
@@ -160,7 +160,7 @@ describe("ProductionExternalReviewPage", () => {
     getProductionExternalReview.mockResolvedValue(reviewView);
     renderPage();
     expect(await screen.findByRole("heading", { name: "편집부 최종 검수" })).toBeTruthy();
-    expect(screen.getByText(/권한 보기·댓글·승인/u)).toBeTruthy();
+    expect(screen.getByText(/권한 보기, 댓글, 승인/u)).toBeTruthy();
 
     cleanup();
     getProductionExternalReview.mockReset();
@@ -213,7 +213,7 @@ describe("ProductionExternalReviewPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "#레이아웃" }));
     expect(screen.getByText("응답 1건 표시 중")).toBeTruthy();
     expect(screen.queryByText("Lee")).toBeNull();
-    fireEvent.change(screen.getByPlaceholderText("이름·내용·#태그로 검색"), { target: { value: "없는검색어" } });
+    fireEvent.change(screen.getByPlaceholderText("이름, 내용, #태그로 검색"), { target: { value: "없는검색어" } });
     expect(screen.getByText(/검색과 일치하는 응답이 없어요/u)).toBeTruthy();
   });
 

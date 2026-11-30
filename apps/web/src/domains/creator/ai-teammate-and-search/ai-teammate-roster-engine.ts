@@ -289,12 +289,12 @@ export const AI_TEAMMATE_ROSTER: readonly AiTeammatePersona[] = [
   {
     id: "ai-lettering-sfx",
     roleId: "lettering",
-    roleLabel: "식자·SFX·번역",
+    roleLabel: "식자, SFX, 번역",
     personaName: "식자·SFX·번역 어시",
     codename: "말풍선",
     spritePath: "/assets/studio/vibrant-sprites/tool-bubble-sfx.webp",
     accentTone: "amber",
-    summary: "말풍선 여백 최적화·효과음 타이포·다국어 검수",
+    summary: "말풍선 여백 조정, 효과음 타이포, 다국어 검수",
     capabilities: [
       "모바일 가독성 기준 말풍선 줄바꿈·내부 여백 자동 조판",
       "장면 강도에 맞춘 효과음(SFX) 외곽선·기울기 타이포 제안",
@@ -310,7 +310,7 @@ export const AI_TEAMMATE_ROSTER: readonly AiTeammatePersona[] = [
     queueTemplates: [
       {
         id: "lt-balloon-fit",
-        title: "말풍선 여백·행간 모바일 가독성 최적화",
+        title: "모바일에서 읽기 쉽게 말풍선 여백과 행간 조정",
         stageUnit: "대사 조판",
         baseMinutesSaved: 105,
       },
@@ -377,7 +377,7 @@ export const TEAM_SCALE_PRESETS: readonly TeamScalePreset[] = [
     id: "solo",
     label: "1인 작가",
     headcountBadge: "1인",
-    description: "작가가 핵심 연출·콘티에 집중하고 나머지 5개 공정을 AI 팀원이 자동 보완합니다.",
+    description: "작가가 핵심 연출·콘티에 집중하고 나머지 5개 공정을 AI 팀원이 자동 보완해요.",
     defaultHumanRoles: ["storyboard"],
     defaultApprovalMode: "auto-draft",
     defaultEpisodeCuts: 48,
@@ -387,7 +387,7 @@ export const TEAM_SCALE_PRESETS: readonly TeamScalePreset[] = [
     id: "small",
     label: "2~3인 소규모",
     headcountBadge: "2~3인",
-    description: "콘티·선화는 사람이 맡고 채색·3D 배경·식자·BOM 감사를 AI가 이어받습니다.",
+    description: "콘티·선화는 사람이 맡고 채색, 3D 배경, 식자, BOM 감사를 AI가 이어받아요.",
     defaultHumanRoles: ["storyboard", "lineart"],
     defaultApprovalMode: "auto-draft",
     defaultEpisodeCuts: 60,
@@ -397,7 +397,7 @@ export const TEAM_SCALE_PRESETS: readonly TeamScalePreset[] = [
     id: "production",
     label: "7~8인 프로덕션",
     headcountBadge: "7~8인",
-    description: "핵심 작화 4공정은 전담 인력이 담당하고 식자·번역과 마감 BOM 감사를 AI가 지원합니다.",
+    description: "핵심 작화 4공정은 전담 인력이 담당하고 식자·번역과 마감 BOM 감사를 AI가 지원해요.",
     defaultHumanRoles: ["storyboard", "lineart", "coloring", "bg3d"],
     defaultApprovalMode: "review-first",
     defaultEpisodeCuts: 75,
@@ -407,7 +407,7 @@ export const TEAM_SCALE_PRESETS: readonly TeamScalePreset[] = [
     id: "enterprise",
     label: "30인+ 스튜디오",
     headcountBadge: "30인+",
-    description: "전 작화·편집 라인을 전문 팀이 운영하고 권리 BOM·납품 감사를 AI 프로듀서가 전담합니다.",
+    description: "전 작화·편집 라인을 전문 팀이 운영하고 권리 BOM·납품 감사를 AI 프로듀서가 전담해요.",
     defaultHumanRoles: ["storyboard", "lineart", "coloring", "bg3d", "lettering"],
     defaultApprovalMode: "review-first",
     defaultEpisodeCuts: 120,
@@ -483,7 +483,7 @@ export function assembleAiTeammateSquad(
         approvalMode,
         queue: [],
         estimatedHoursSaved: 0,
-        assignmentReason: `사람 담당 공정(${persona.roleLabel}) — AI 자동 투입 대기`,
+        assignmentReason: `사람 담당 공정(${persona.roleLabel}): AI 자동 투입 대기`,
       };
     }
 

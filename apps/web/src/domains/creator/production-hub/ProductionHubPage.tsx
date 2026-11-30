@@ -97,7 +97,7 @@ function ProjectError({ message, refreshing, onRefresh }: { readonly message: st
       <div role="alert" className="mx-auto max-w-4xl rounded-2xl border border-bad/30 bg-bad/10 p-6">
         <div className="grid items-center gap-6 sm:grid-cols-[minmax(0,1fr)_15rem]">
           <div>
-            <h1 className="font-semibold [word-break:keep-all]">{bt("프로젝트를 열 수 없습니다", "Can't open this project")}</h1>
+            <h1 className="font-semibold [word-break:keep-all]">{bt("프로젝트를 열 수 없어요", "Can't open this project")}</h1>
             <p className="mt-2 text-sm text-fg-2">{message}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" disabled={refreshing} onClick={onRefresh} className={buttonClass({ variant: "outline", className: "min-h-11 gap-1.5" })}>
@@ -110,7 +110,7 @@ function ProjectError({ message, refreshing, onRefresh }: { readonly message: st
           </div>
           <SitePageArt
             kind="recovery"
-            caption={bt("브랜드 콘셉트 아트 · 실제 편집 화면이 아닙니다", "Brand concept art · not an editor capture")}
+            caption={bt("브랜드 콘셉트 아트 · 실제 편집 화면이 아니에요", "Brand concept art · not an editor capture")}
           />
         </div>
       </div>
@@ -135,7 +135,7 @@ export function ProductionProjectPage({ surface }: { readonly surface: Productio
   if (project.error || !project.aggregate) {
     return (
       <ProjectError
-        message={project.error ?? bt("프로젝트 데이터가 없습니다.", "No project data.")}
+        message={project.error ?? bt("프로젝트 데이터가 없어요.", "No project data.")}
         refreshing={project.refreshing}
         onRefresh={() => void project.refresh()}
       />
@@ -197,7 +197,7 @@ export function ProductionProjectPage({ surface }: { readonly surface: Productio
               <span className="flex min-w-0 items-center gap-2.5">
                 <Network className="size-4 shrink-0 text-accent" aria-hidden="true" />
                 <span className="min-w-0 [word-break:keep-all]">
-                  {bt("산업형 웹툰 완전 분업 OS 작업대 (PD · AD · 작업자 · 외주·정산)", "Industrial Webtoon Division OS Workbench (PD · AD · Worker · Outsource)")}
+                  {bt("산업형 웹툰 완전 분업 OS 작업대 (PD, AD, 작업자, 외주 정산)", "Industrial Webtoon Division OS Workbench (PD · AD · Worker · Outsource)")}
                 </span>
               </span>
               <ChevronDown className="size-4 shrink-0 text-fg-3 transition-transform group-open/division-os:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
@@ -213,14 +213,14 @@ export function ProductionProjectPage({ surface }: { readonly surface: Productio
           <details
             data-testid="studio-global-plaza-disclosure"
             className="group/global-plaza mt-4 rounded-2xl border border-line bg-panel"
-            aria-label={bt("글로벌 MMORPG 외주 광장 · 실시간 프리랜서 모집 (동남아·해외 번역)", "Global MMORPG Outsourcing Plaza · Live Freelancer Recruiting")}
+            aria-label={bt("글로벌 MMORPG 외주 광장 (동남아·해외 번역 프리랜서 실시간 모집)", "Global MMORPG Outsourcing Plaza · Live Freelancer Recruiting")}
             onToggle={(event) => setGlobalPlazaOpen(event.currentTarget.open)}
           >
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent [&::-webkit-details-marker]:hidden">
               <span className="flex min-w-0 items-center gap-2.5">
                 <Globe2 className="size-4 shrink-0 text-accent" aria-hidden="true" />
                 <span className="min-w-0 [word-break:keep-all]">
-                  {bt("글로벌 MMORPG 외주 광장 · 실시간 프리랜서 모집 (동남아·해외 번역)", "Global MMORPG Outsourcing Plaza · Live Freelancer Recruiting (SEA & Global Translation)")}
+                  {bt("글로벌 MMORPG 외주 광장 (동남아·해외 번역 프리랜서 실시간 모집)", "Global MMORPG Outsourcing Plaza · Live Freelancer Recruiting (SEA & Global Translation)")}
                 </span>
               </span>
               <ChevronDown className="size-4 shrink-0 text-fg-3 transition-transform group-open/global-plaza:rotate-180 motion-reduce:transition-none" aria-hidden="true" />

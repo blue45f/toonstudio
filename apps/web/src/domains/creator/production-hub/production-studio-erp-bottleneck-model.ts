@@ -365,7 +365,7 @@ export function recommendAssistantLoadRebalance(
       fromAssistantId: overloadedAssistantId,
       toAssistantId: null,
       transferredCuts: 0,
-      messageKo: "재배치할 배정 작품이 없습니다.",
+      messageKo: "재배치할 배정 작품이 없어요.",
       assistants,
       seriesList,
     };
@@ -389,7 +389,7 @@ export function recommendAssistantLoadRebalance(
       fromAssistantId: overloadedAssistantId,
       toAssistantId: null,
       transferredCuts: 0,
-      messageKo: "동일 파트에 투입 가능한 대체 어시스턴트가 없습니다.",
+      messageKo: "동일 파트에 투입 가능한 대체 어시스턴트가 없어요.",
       assistants,
       seriesList,
     };
@@ -403,7 +403,7 @@ export function recommendAssistantLoadRebalance(
       fromAssistantId: overloadedAssistantId,
       toAssistantId: null,
       transferredCuts: 0,
-      messageKo: "대상 작품을 찾을 수 없습니다.",
+      messageKo: "대상 작품을 찾을 수 없어요.",
       assistants,
       seriesList,
     };
@@ -454,7 +454,7 @@ export function recommendAssistantLoadRebalance(
     fromAssistantId: source.assistantId,
     toAssistantId: candidate.assistantId,
     transferredCuts,
-    messageKo: `'${source.name}'의 병목 물량 ${transferredCuts}컷을 '${candidate.name}'(${ASSISTANT_DCC_LABELS_KO[candidate.dccTool]} 상급)에게 분산 재배치하여 채색 지연을 완화했습니다.`,
+    messageKo: `'${source.name}'의 병목 물량 ${transferredCuts}컷을 '${candidate.name}'(${ASSISTANT_DCC_LABELS_KO[candidate.dccTool]} 상급)에게 분산 재배치하여 채색 지연을 완화했어요.`,
     assistants: nextAssistants,
     seriesList: nextSeriesList,
   };
@@ -547,43 +547,43 @@ export function validateAtoonSeriesSubmission(
   const trimmedTitle = input.title.trim();
 
   if (!trimmedTitle || trimmedTitle.length > 30) {
-    errorsKo.push("작품 제목은 1자 이상 30자 이내여야 합니다.");
+    errorsKo.push("작품 제목은 1자 이상 30자 이내여야 해요.");
   }
   if (input.genres.length < 1 || input.genres.length > 7) {
-    errorsKo.push("장르는 최소 1개 이상 최대 7개까지 선택해야 합니다.");
+    errorsKo.push("장르는 최소 1개 이상 최대 7개까지 선택해야 해요.");
   }
   if (input.hashtags.length > 3) {
-    errorsKo.push("핵심 #해시태그는 최대 3개까지만 등록할 수 있습니다.");
+    errorsKo.push("핵심 #해시태그는 최대 3개까지만 등록할 수 있어요.");
   }
   if (!input.synopsis.trim() || input.synopsis.trim().length > 1000) {
-    errorsKo.push("줄거리는 1자 이상 1,000자 이내로 입력해야 합니다.");
+    errorsKo.push("줄거리는 1자 이상 1,000자 이내로 입력해야 해요.");
   }
   if (input.expectedEpisodeCount < 1) {
-    errorsKo.push("예상 회차수는 1화 이상이어야 합니다.");
+    errorsKo.push("예상 회차수는 1화 이상이어야 해요.");
   }
   if (
     input.bannerSizePx.width !== 1920
     || input.bannerSizePx.height !== 1080
     || input.bannerSizePx.sizeMb > 2
   ) {
-    errorsKo.push("대표 배너 이미지는 1920×1080px (2MB 이하) 규격이어야 합니다.");
+    errorsKo.push("대표 배너 이미지는 1920×1080px (2MB 이하) 규격이어야 해요.");
   }
   if (
     input.mainThumbSizePx.width !== 300
     || input.mainThumbSizePx.height !== 420
     || input.mainThumbSizePx.sizeMb > 2
   ) {
-    errorsKo.push("메인 썸네일은 300×420px (2MB 이하) 규격이어야 합니다.");
+    errorsKo.push("메인 썸네일은 300×420px (2MB 이하) 규격이어야 해요.");
   }
   if (
     input.episodeThumbSizePx.width !== 250
     || input.episodeThumbSizePx.height !== 125
     || input.episodeThumbSizePx.sizeMb > 2
   ) {
-    errorsKo.push("회차 썸네일은 250×125px (2MB 이하) 규격이어야 합니다.");
+    errorsKo.push("회차 썸네일은 250×125px (2MB 이하) 규격이어야 해요.");
   }
   if (input.sampleEpisodeCount < 1) {
-    errorsKo.push("최소 1화 이상의 샘플 원고 이미지를 업로드해야 합니다.");
+    errorsKo.push("최소 1화 이상의 샘플 원고 이미지를 업로드해야 해요.");
   }
 
   return {

@@ -427,7 +427,7 @@ export const WEBTOON_AI_SERVICE_BENCHMARK_MATRIX: readonly WebtoonAiBenchmarkEnt
     serviceId: "realdraw",
     serviceNameKo: "리얼드로우 (RealDraw)",
     categoryKo: "3D 렌즈 · 4레이어 분업",
-    coreStrengthKo: "3D 렌즈·조명 기반 테크니컬 디렉팅 및 선화·밑색·명암·배경 멀티레이어 분업",
+    coreStrengthKo: "3D 렌즈·조명 기반 테크니컬 디렉팅 및 선화, 밑색, 명암, 배경 멀티레이어 분업",
     toonStudioIntegrationKo:
       "decomposeCutIntoProductionLayers: 18~85mm 카메라 렌즈 매칭 + 4레이어(3D배경/밑색/명암/선화) 프로덕션 분해 내장",
   },
@@ -437,7 +437,7 @@ export const WEBTOON_AI_SERVICE_BENCHMARK_MATRIX: readonly WebtoonAiBenchmarkEnt
     categoryKo: "모바일 스크롤 · 3D 핸드/헤드 리그",
     coreStrengthKo: "모바일(390×844) S-curve 시선 유도, 3D 핸드·헤드 포즈매니악스 연동, 3D LT 윤곽선·그림자 추출",
     toonStudioIntegrationKo:
-      "analyzeMobileScrollEyePath & runAssist3dHandHeadPoseAndLtRigDirector: S-curve 시선 진단 + 3D 손·두상 관절·LT 리그 통합",
+      "analyzeMobileScrollEyePath & runAssist3dHandHeadPoseAndLtRigDirector: S-curve 시선 진단 + 3D 손, 두상 관절, LT 리그 통합",
   },
   {
     serviceId: "tooning-plus",
@@ -459,7 +459,7 @@ export const WEBTOON_AI_SERVICE_BENCHMARK_MATRIX: readonly WebtoonAiBenchmarkEnt
     serviceId: "llamagen-comic",
     serviceNameKo: "라마젠 & 코믹AI (LlamaGen.ai Colorizer Suite / ComicAI)",
     categoryKo: "설정 연속성 · 멀티모드 채색",
-    coreStrengthKo: "전후 컷 복장·소품·180도 카메라 축 연속성 감수 및 Webtoon Pop/Watercolor/Anime 멀티모드 채색",
+    coreStrengthKo: "전후 컷 복장, 소품, 180도 카메라 축 연속성 감수 및 Webtoon Pop/Watercolor/Anime 멀티모드 채색",
     toonStudioIntegrationKo:
       "auditContinuityAndForeshadowing & runAssistStyleTransferAndRelightingDirector: 연속성 감수 + 멀티모드 채색 통합",
   },
@@ -483,7 +483,7 @@ export const WEBTOON_AI_SERVICE_BENCHMARK_MATRIX: readonly WebtoonAiBenchmarkEnt
     serviceId: "komiko-ai",
     serviceNameKo: "코미코 AI (Komiko AI · OC Universe & Relighting)",
     categoryKo: "30+ 화풍 변환 · 3D 리라이팅",
-    coreStrengthKo: "OC 캐릭터 유니버스 DB, 30종 이상 화풍 변환(로판 수채화·웹툰 팝·느와르 셀·흑백 스크린톤), AI 리라이팅",
+    coreStrengthKo: "OC 캐릭터 유니버스 DB, 30종 이상 화풍 변환(로판 수채화, 웹툰 팝, 느와르 셀, 흑백 스크린톤), AI 리라이팅",
     toonStudioIntegrationKo:
       "runAssistStyleTransferAndRelightingDirector: 화풍 프리셋 변환 + 광원 방위각/고도각/색온도 리라이팅 + 선화 보존율 잠금",
   },
@@ -534,7 +534,7 @@ export const WEBTOON_AI_SERVICE_BENCHMARK_MATRIX: readonly WebtoonAiBenchmarkEnt
     serviceNameKo: "그림나비 (Glimnavi · 와이즈허브 휴먼인더루프 채색)",
     categoryKo: "브러시 컬러 힌트 · 4단계 분업",
     coreStrengthKo:
-      "한국형 웹툰 기획→콘티→선화→브러시 색상 힌트(Color Hint Stroke) 기반 AI 자동 밑색·명암·하이라이트 레이어 분리 휴먼인더루프 워크플로",
+      "한국형 웹툰 기획→콘티→선화→브러시 색상 힌트(Color Hint Stroke) 기반 AI 자동 밑색, 명암, 하이라이트 레이어 분리 휴먼인더루프 워크플로",
     toonStudioIntegrationKo:
       "runAssistGlimnaviColorHintStrokeDirector: 부위별 컬러 힌트 스트로크 좌표·HEX 지정 + 선화 틈새 닫기(Close Gap) + 밑색/셀명암/림라이트 분리",
   },
@@ -543,7 +543,7 @@ export const WEBTOON_AI_SERVICE_BENCHMARK_MATRIX: readonly WebtoonAiBenchmarkEnt
     serviceNameKo: "스냅툰 & 에이콘3D (Snaptoon & ACON3D Toon Shader)",
     categoryKo: "3D 배경 툰셰이더 · 시간대/발광 프리셋",
     coreStrengthKo:
-      "스케치업/블렌더 3D 웹툰 배경 툰셰이더 렌더링, 시간대별 태양광·창문 발광(Window Glow)·블룸·안개 프리셋 및 저장된 카메라 뷰 매칭",
+      "스케치업/블렌더 3D 웹툰 배경 툰셰이더 렌더링, 시간대별 태양광·창문 발광(Window Glow), 블룸, 안개 프리셋 및 저장된 카메라 뷰 매칭",
     toonStudioIntegrationKo:
       "runAssistSnaptoon3dEnvironmentShaderDirector: 시간대·날씨 프리셋 + 창문 발광/블룸/안개 농도 + ACON3D 공간 카메라 북마크 동기화",
   },
@@ -552,7 +552,7 @@ export const WEBTOON_AI_SERVICE_BENCHMARK_MATRIX: readonly WebtoonAiBenchmarkEnt
     serviceNameKo: "더컬쳐툰 & 마이닝5000 (The Culture Toon & Mining5000)",
     categoryKo: "웹소설 세로 각색 · 2차 IP 확장 진단",
     coreStrengthKo:
-      "웹소설·인터뷰·실화 원작의 한국형 세로 스크롤 웹툰 자동 각색, 서사 아키타입(회빙환/영웅서사) 매핑 및 2차 IP(애니·드라마·숏폼) 확장성 진단",
+      "웹소설, 인터뷰, 실화 원작의 한국형 세로 스크롤 웹툰 자동 각색, 서사 아키타입(회빙환/영웅서사) 매핑 및 2차 IP(애니, 드라마, 숏폼) 확장성 진단",
     toonStudioIntegrationKo:
       "runAssistNovelAdaptationAndIpExpansionDirector: 산문 문단→웹툰 컷/대사 압축비 진단 + Storyflow 서사 아키타입 + OSMU 2차 IP 확장성 스코어카드",
   },

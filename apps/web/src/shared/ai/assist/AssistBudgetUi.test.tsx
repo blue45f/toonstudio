@@ -186,7 +186,7 @@ describe("Claude 예산·실행 전 확인 UI", () => {
         expect(screen.getByText(label)).toBeTruthy();
       }
       expect(screen.getByText("자동으로 다시 보내거나 모델을 바꾸지 않아요. 문제가 생기면 이유를 알려 드리고, 다시 시도할지는 직접 정해 주세요.")).toBeTruthy();
-      expect(screen.getByText(/이 브라우저 → Anthropic/)).toBeTruthy();
+      expect(screen.getByText(/이 브라우저에서 내 Anthropic API 키로 Anthropic에 바로 보내요/)).toBeTruthy();
       expect(screen.getByText(/100만 토큰당 입력 \$4 · 출력 \$20/)).toBeTruthy();
       expect(screen.queryByRole("alert")).toBeNull();
     });
@@ -225,7 +225,7 @@ describe("Claude 예산·실행 전 확인 UI", () => {
       const summary = screen.getByText("실행 전 확인").closest("summary") as HTMLElement;
       expect(within(summary).getByText("ToonStudio AI (자동 선택)")).toBeTruthy();
       expect(within(summary).getByText("무료")).toBeTruthy();
-      expect(screen.getByText(/이 브라우저 → ToonStudio 서버 → 고성능 AI/u)).toBeTruthy();
+      expect(screen.getByText(/이 브라우저에서 ToonStudio 서버로 가고, 고성능 AI/u)).toBeTruthy();
       expect(screen.getByText(/무료예요\. 내 계정에 아무것도 청구되지 않아요/u)).toBeTruthy();
       expect(screen.queryByText(/Anthropic 계정에 청구/u)).toBeNull();
       expect(screen.queryByRole("alert")).toBeNull();

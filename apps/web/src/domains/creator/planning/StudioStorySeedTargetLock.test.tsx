@@ -204,7 +204,7 @@ describe("스토리 씨앗 빌더 대상 회차 고정·원문 비교·부분 �
     fireEvent.click(screen.getByRole("button", { name: "판타지" }));
     fireEvent.click(screen.getByRole("button", { name: "씨앗 초안 만들기" }));
     await waitFor(() => {
-      expect(screen.getByText("로그라인 후보 — 하나를 고르세요")).toBeTruthy();
+      expect(screen.getByText("로그라인 후보: 하나를 고르세요")).toBeTruthy();
     });
 
     fireEvent.click(screen.getByRole("button", { name: "이 초안을 회차 기획에 넣기" }));
@@ -343,7 +343,7 @@ describe("스토리 씨앗 빌더 대상 회차 고정·원문 비교·부분 �
     rejectWrites(applySeed);
     expect(readStudioProjectPlanning(window.localStorage, projectId)?.plans[0]?.logline).toBe("쓰기 전 원문");
     expect(screen.queryByTestId("story-seed-undo-btn")).toBeNull();
-    expect(screen.getByRole("alert").textContent).toContain("저장하지 못했습니다");
+    expect(screen.getByRole("alert").textContent).toContain("저장하지 못했어요");
     applySeed();
     const saved = window.localStorage.getItem(key);
     expect(saved).not.toContain("쓰기 전 원문");
@@ -351,7 +351,7 @@ describe("스토리 씨앗 빌더 대상 회차 고정·원문 비교·부분 �
     const undo = () => fireEvent.click(screen.getByTestId("story-seed-undo-btn"));
     rejectWrites(undo);
     expect(window.localStorage.getItem(key)).toBe(saved);
-    expect(screen.getByRole("alert").textContent).toContain("저장하지 못했습니다");
+    expect(screen.getByRole("alert").textContent).toContain("저장하지 못했어요");
     undo();
     expect(readStudioProjectPlanning(window.localStorage, projectId)?.plans[0]?.logline).toBe("쓰기 전 원문");
     expect(screen.queryByTestId("story-seed-undo-btn")).toBeNull();

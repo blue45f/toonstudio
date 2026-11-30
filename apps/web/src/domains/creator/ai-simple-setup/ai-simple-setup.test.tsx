@@ -73,7 +73,7 @@ describe("ai-quality-waterfall-engine (품질 최우선 무료 워터폴 라우�
     expect(decision.needsUserKeyPrompt).toBe(true);
     expect(decision.activeTierId).toBe("tier-4-local-offline");
     expect(decision.signalTone).toBe("bad");
-    expect(decision.headlineKo).toBe("무료 토큰 모두 소진 — 내 API 키 연결 필요");
+    expect(decision.headlineKo).toBe("무료 토큰 모두 소진: 내 API 키 연결 필요");
     expect(decision.freePoolRemainingPercent).toBe(0);
   });
 
@@ -135,7 +135,7 @@ describe("StudioSimpleAiSetupCard (초보자 1-화면 단순 UI vs 고급 접힘
     render(<StudioSimpleAiSetupCard initialState={exhaustedState} onSaveUserApiKey={onSaveUserApiKey} />);
 
     expect(screen.getByTestId("ai-simple-status-badge").textContent).toContain(
-      "무료 토큰 모두 소진 — 내 API 키 연결 필요",
+      "무료 토큰 모두 소진: 내 API 키 연결 필요",
     );
     expect(screen.getByTestId("ai-byok-exhausted-banner")).toBeTruthy();
 

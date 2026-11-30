@@ -333,8 +333,8 @@ export function preflightPsdExport(input: {
   const container = input.container ?? "psd";
   const blockingReasons: PsdExportBlockingReason[] = [];
   const decisions: PsdInterchangeLossDecision[] = [
-    exportDecision("bit-depth", "preserved", 1, "Studio 8-bit/channel 픽셀을 PSD 8-bit/channel로 기록합니다."),
-    exportDecision("color-space", "preserved", 1, "Studio sRGB 픽셀을 PSD RGB 8-bit로 기록합니다."),
+    exportDecision("bit-depth", "preserved", 1, "Studio 8-bit/channel 픽셀을 PSD 8-bit/channel로 기록해요."),
+    exportDecision("color-space", "preserved", 1, "Studio sRGB 픽셀을 PSD RGB 8-bit로 기록해요."),
   ];
   if (container === "psb") {
     blockingReasons.push({ code: "psbNotYetSupported" });
@@ -342,7 +342,7 @@ export function preflightPsdExport(input: {
       "layers",
       "blocked",
       1,
-      "ag-psd의 PSB 코드가 존재하더라도 제품 지원으로 간주하지 않고 PSD만 출력합니다.",
+      "ag-psd의 PSB 코드가 존재하더라도 제품 지원으로 간주하지 않고 PSD만 출력해요.",
       PSD_EXPORT_ALTERNATIVES[0],
     ));
   }
@@ -360,7 +360,7 @@ export function preflightPsdExport(input: {
         "resolution",
         "blocked",
         1,
-        "PSD v1/브라우저 캔버스 안전 크기를 넘는 출력은 캡처 전에 차단합니다.",
+        "PSD v1/브라우저 캔버스 안전 크기를 넘는 출력은 캡처 전에 차단해요.",
         PSD_EXPORT_ALTERNATIVES[0],
       ));
     }
@@ -370,7 +370,7 @@ export function preflightPsdExport(input: {
         "resolution",
         "blocked",
         1,
-        "최소 RGBA 합성 버퍼가 128MiB를 넘는 출력은 메모리 할당 전에 차단합니다.",
+        "최소 RGBA 합성 버퍼가 128MiB를 넘는 출력은 메모리 할당 전에 차단해요.",
         PSD_EXPORT_ALTERNATIVES[0],
       ));
     }
@@ -849,7 +849,7 @@ function containingPanel(el: PsdExportEl, all: readonly PsdExportEl[]): PsdFrame
   if (el.type === "frame") return null;
   if (el.frameClipId !== undefined) {
     const explicit = explicitStudioFrameClipTarget(el.frameClipId, all.filter((value): value is PsdFrameElLike => value.type === "frame"));
-    if (!explicit) throw new StudioPsdExportError("buildFailed", { causeMessage: "원고에 연결된 컷을 찾을 수 없습니다. 컷 연결을 확인한 뒤 내보내세요." });
+    if (!explicit) throw new StudioPsdExportError("buildFailed", { causeMessage: "원고에 연결된 컷을 찾을 수 없어요. 컷 연결을 확인한 뒤 내보내세요." });
     return explicit;
   }
   const b = elBounds(el);
@@ -1066,7 +1066,7 @@ function withPsdExportLossDecisions(
       "layers",
       "preserved",
       capturedLayerCount,
-      `요소 ${capturedLayerCount.toLocaleString("ko-KR")}개를 개별 PSD 레이어로 기록합니다.`,
+      `요소 ${capturedLayerCount.toLocaleString("ko-KR")}개를 개별 PSD 레이어로 기록해요.`,
     ));
   }
   const missingLayerCount = Math.max(0, sourceElements.length - capturedLayerCount);
@@ -1075,7 +1075,7 @@ function withPsdExportLossDecisions(
       "layers",
       "dropped",
       missingLayerCount,
-      `캡처할 수 없는 요소 ${missingLayerCount.toLocaleString("ko-KR")}개는 PSD 레이어에서 제외합니다.`,
+      `캡처할 수 없는 요소 ${missingLayerCount.toLocaleString("ko-KR")}개는 PSD 레이어에서 제외해요.`,
     ));
   }
   if (editableTextCount > 0) {
@@ -1083,7 +1083,7 @@ function withPsdExportLossDecisions(
       "text",
       "preserved",
       editableTextCount,
-      `가로 단색 텍스트 ${editableTextCount.toLocaleString("ko-KR")}개를 편집 가능한 PSD 문자 descriptor와 래스터 프리뷰로 기록합니다.`,
+      `가로 단색 텍스트 ${editableTextCount.toLocaleString("ko-KR")}개를 편집 가능한 PSD 문자 descriptor와 래스터 프리뷰로 기록해요.`,
     ));
   }
   if (rasterTextCount > 0) {
@@ -1091,7 +1091,7 @@ function withPsdExportLossDecisions(
       "text",
       "rasterized",
       rasterTextCount,
-      `회전·세로쓰기·곡선·효과 텍스트 ${rasterTextCount.toLocaleString("ko-KR")}개는 화면 그대로 픽셀로 기록합니다.`,
+      `회전·세로쓰기·곡선·효과 텍스트 ${rasterTextCount.toLocaleString("ko-KR")}개는 화면 그대로 픽셀로 기록해요.`,
     ));
   }
   const groupCount = new Set(
@@ -1102,7 +1102,7 @@ function withPsdExportLossDecisions(
       "groups",
       "preserved",
       groupCount,
-      `Studio 그룹 ${groupCount.toLocaleString("ko-KR")}개를 PSD 폴더로 기록하고 가져온 원본 중첩 경로와 z-order를 유지합니다.`,
+      `Studio 그룹 ${groupCount.toLocaleString("ko-KR")}개를 PSD 폴더로 기록하고 가져온 원본 중첩 경로와 z-order를 유지해요.`,
     ));
   }
   // 조정 레이어는 픽셀이 없어 마스크를 픽셀에 굽는 경로가 아니다 — 네이티브 마스크로
@@ -1110,12 +1110,12 @@ function withPsdExportLossDecisions(
   const maskCount = capturedElements.filter((element) => element.type !== "adjustment" && !!element.maskSrc && element.maskEnabled !== false).length;
   if (maskCount > 0) decisions.push(exportDecision(
     "layer-mask", "rasterized", maskCount,
-    `레이어 마스크 ${maskCount.toLocaleString("ko-KR")}개의 현재 외관을 레이어 픽셀에 합성합니다. PSD에서 마스크를 따로 편집하려면 원본 프로젝트를 함께 보관하세요.`,
+    `레이어 마스크 ${maskCount.toLocaleString("ko-KR")}개의 현재 외관을 레이어 픽셀에 합성해요. PSD에서 마스크를 따로 편집하려면 원본 프로젝트를 함께 보관하세요.`,
   ));
   const disabledMaskCount = capturedElements.filter((element) => element.type !== "adjustment" && !!element.maskSrc && element.maskEnabled === false).length;
   if (disabledMaskCount > 0) decisions.push(exportDecision(
     "layer-mask", "dropped", disabledMaskCount,
-    `비활성 레이어 마스크 ${disabledMaskCount.toLocaleString("ko-KR")}개는 화면처럼 적용하지 않으며 PSD 마스크 채널로 별도 저장하지 않습니다.`,
+    `비활성 레이어 마스크 ${disabledMaskCount.toLocaleString("ko-KR")}개는 화면처럼 적용하지 않으며 PSD 마스크 채널로 별도 저장하지 않아요.`,
   ));
   const adjustmentCount = capturedElements.filter((element) =>
     (element.smartFilters?.entries?.length ?? 0) > 0 || !!element.filterMaskSrc
@@ -1125,7 +1125,7 @@ function withPsdExportLossDecisions(
       "adjustment-layer",
       "rasterized",
       adjustmentCount,
-      `스마트 필터·필터 마스크 ${adjustmentCount.toLocaleString("ko-KR")}개는 비파괴 파라미터 대신 레이어 픽셀에 굽습니다.`,
+      `스마트 필터·필터 마스크 ${adjustmentCount.toLocaleString("ko-KR")}개는 비파괴 파라미터 대신 레이어 픽셀에 구워요.`,
     ));
   }
   const effectCount = capturedElements.filter(hasBakedPsdEffect).length;
@@ -1134,7 +1134,7 @@ function withPsdExportLossDecisions(
       "layer-effects",
       "rasterized",
       effectCount,
-      `Studio 필터·레이어 효과 ${effectCount.toLocaleString("ko-KR")}개는 PSD 효과 descriptor 대신 화면 결과로 굽습니다.`,
+      `Studio 필터·레이어 효과 ${effectCount.toLocaleString("ko-KR")}개는 PSD 효과 descriptor 대신 화면 결과로 구워요.`,
     ));
   }
   const sceneCount = capturedElements.filter((element) =>
@@ -1145,7 +1145,7 @@ function withPsdExportLossDecisions(
       "smart-object",
       "rasterized",
       sceneCount,
-      `3D/VRM 재편집 장면 ${sceneCount.toLocaleString("ko-KR")}개는 PSD 스마트 오브젝트가 아니라 캡처 레이어로 기록합니다.`,
+      `3D/VRM 재편집 장면 ${sceneCount.toLocaleString("ko-KR")}개는 PSD 스마트 오브젝트가 아니라 캡처 레이어로 기록해요.`,
     ));
   }
   // 조정 레이어는 픽셀로 굽지 않고 네이티브 조정 레이어로 기록하므로 제외한다
@@ -1158,7 +1158,7 @@ function withPsdExportLossDecisions(
       "layers",
       "rasterized",
       vectorLikeCount,
-      `말풍선·도형·드로잉 ${vectorLikeCount.toLocaleString("ko-KR")}개는 별도 레이어를 유지하되 벡터 편집 정보는 픽셀로 굽습니다.`,
+      `말풍선·도형·드로잉 ${vectorLikeCount.toLocaleString("ko-KR")}개는 별도 레이어를 유지하되 벡터 편집 정보는 픽셀로 구워요.`,
     ));
   }
   return { ...base, decisions };
@@ -1254,7 +1254,7 @@ function exportAdjustmentGraphPsd(input: {
     lossManifest: {
       ...preflight.lossManifest,
       decisions: [...preflight.lossManifest.decisions,
-        exportDecision("layers", "rasterized", elements.length, "원본 레이어의 합성 결과를 하나의 PSD 래스터 레이어로 기록합니다."),
+        exportDecision("layers", "rasterized", elements.length, "원본 레이어의 합성 결과를 하나의 PSD 래스터 레이어로 기록해요."),
         exportDecision("adjustment-layer", "rasterized", adjustments.length, message),
       ],
     },
@@ -1606,7 +1606,7 @@ export async function exportPagePsd(
         "adjustment-layer",
         "preserved",
         nativeAdjustmentCount,
-        `조정 레이어 ${nativeAdjustmentCount.toLocaleString("ko-KR")}개는 종류·파라미터를 유지한 PSD 조정 레이어로 기록합니다.`,
+        `조정 레이어 ${nativeAdjustmentCount.toLocaleString("ko-KR")}개는 종류·파라미터를 유지한 PSD 조정 레이어로 기록해요.`,
       )]
       : []),
     ...(droppedAdjustmentCount > 0
@@ -1614,7 +1614,7 @@ export async function exportPagePsd(
         "adjustment-layer",
         "dropped",
         droppedAdjustmentCount,
-        `PSD 대응 종류가 없는 조정 레이어 ${droppedAdjustmentCount.toLocaleString("ko-KR")}개는 조정 레이어로 기록하지 못했습니다.`,
+        `PSD 대응 종류가 없는 조정 레이어 ${droppedAdjustmentCount.toLocaleString("ko-KR")}개는 조정 레이어로 기록하지 못했어요.`,
       )]
       : []),
     ...(nativeAdjustmentMaskCount > 0
@@ -1622,7 +1622,7 @@ export async function exportPagePsd(
         "layer-mask",
         "preserved",
         nativeAdjustmentMaskCount,
-        `조정 레이어 마스크 ${nativeAdjustmentMaskCount.toLocaleString("ko-KR")}개를 PSD 네이티브 레이어 마스크로 기록합니다. 밀도·페더·벡터 구분은 가져올 때 픽셀에 반영된 상태 그대로입니다.`,
+        `조정 레이어 마스크 ${nativeAdjustmentMaskCount.toLocaleString("ko-KR")}개를 PSD 네이티브 레이어 마스크로 기록해요. 밀도·페더·벡터 구분은 가져올 때 픽셀에 반영된 상태 그대로예요.`,
       )]
       : []),
     ...(disabledAdjustmentMaskCount > 0
@@ -1630,7 +1630,7 @@ export async function exportPagePsd(
         "layer-mask",
         "preserved",
         disabledAdjustmentMaskCount,
-        `비활성 조정 레이어 마스크 ${disabledAdjustmentMaskCount.toLocaleString("ko-KR")}개도 비활성 상태 그대로 PSD 네이티브 레이어 마스크로 기록합니다.`,
+        `비활성 조정 레이어 마스크 ${disabledAdjustmentMaskCount.toLocaleString("ko-KR")}개도 비활성 상태 그대로 PSD 네이티브 레이어 마스크로 기록해요.`,
       )]
       : []),
   ];

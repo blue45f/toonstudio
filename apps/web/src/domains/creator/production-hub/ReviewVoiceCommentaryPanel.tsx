@@ -612,7 +612,7 @@ export function ReviewVoiceCommentaryPanel({
       <header style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <Mic size={16} aria-hidden />
         <strong>{t("productionHub.voice.title", "음성 해설")}</strong>
-        <span style={{ opacity: 0.7, fontSize: 12 }}>{t("productionHub.voice.guide", "화면을 이동하며 말로 남기면, 재생할 때 기록한 화면 위치로 이동합니다.")}</span>
+        <span style={{ opacity: 0.7, fontSize: 12 }}>{t("productionHub.voice.guide", "화면을 이동하며 음성 해설을 남겨 보세요. 재생하면 해설에 기록된 화면 위치로 이동해요.")}</span>
       </header>
 
       <p style={{ fontSize: 12, opacity: 0.7, margin: 0 }}>
@@ -620,13 +620,13 @@ export function ReviewVoiceCommentaryPanel({
           mb: Math.round(VOICE_COMMENTARY_MAX_AUDIO_BYTES / (1024 * 1024)),
           defaultDays: VOICE_COMMENTARY_DEFAULT_RETENTION_DAYS,
           maxDays: VOICE_COMMENTARY_MAX_RETENTION_DAYS,
-        }, "해설 음성은 1건 최대 {mb}MB, 서버 보관 기본 {defaultDays}일·최대 {maxDays}일입니다. 서버 저장에 실패한 녹음은 이 탭에서만 들을 수 있고 새로고침하면 사라집니다.")}
+        }, "해설 음성은 한 건에 최대 {mb}MB까지 저장할 수 있어요. 서버에는 기본 {defaultDays}일, 최대 {maxDays}일 동안 보관해요. 서버 저장에 실패한 녹음은 이 탭에서만 들을 수 있고, 새로고침하면 사라져요.")}
       </p>
 
       {loading ? <p role="status">{t("productionHub.status.loadingCommentary", "해설을 불러오는 중…")}</p> : null}
       {error ? <p role="alert">{error}</p> : null}
       {playbackError ? <p role="alert">{playbackError}</p> : null}
-      {preparingPlayback ? <p role="status">{t("productionHub.status.voicePlaybackPreparing", "음성 접근 권한과 재생 주소를 확인하는 중…")}</p> : null}
+      {preparingPlayback ? <p role="status">{t("productionHub.status.voicePlaybackPreparing", "해설을 재생할 준비를 하고 있어요…")}</p> : null}
       {recorder.kind === "unsupported" ? <p role="alert">{recorder.reason}</p> : null}
       {recorder.kind === "error" ? <p role="alert">{recorder.message}</p> : null}
 
@@ -638,7 +638,7 @@ export function ReviewVoiceCommentaryPanel({
             </button>
             <span aria-live="polite">{recorder.kind === "ended"
               ? t("productionHub.status.voiceRecordingEnded", "마이크 입력이 종료되었어요. 녹화 종료를 누르면 방금 녹음을 보관해요.")
-              : t("productionHub.voice.recording", "녹화 중 — 비교·원고 화면을 이동하면 그 위치가 해설에 함께 기록돼요.")}</span>
+              : t("productionHub.voice.recording", "녹화 중이에요. 비교 화면이나 원고 화면을 옮겨 다니면 그 위치도 해설에 함께 기록돼요.")}</span>
           </div>
         ) : (
           <div>
@@ -648,13 +648,13 @@ export function ReviewVoiceCommentaryPanel({
             </button>
             {recorder.kind === "starting" ? <p role="status">{t("productionHub.status.voiceRecordingStarting", "마이크 권한 확인 중…")}</p> : null}
             {recorder.kind === "stopping" ? <p role="status">{t("productionHub.status.voiceRecordingStopping", "녹음을 마무리하는 중…")}</p> : null}
-            {!captureView ? <p style={{ fontSize: 12, opacity: 0.7 }}>{t("productionHub.status.voiceCaptureUnavailable", "이 표면에서는 아직 화면 위치 기록을 연결하지 않아 녹화를 시작할 수 없어요. 핀은 종전대로 남길 수 있어요.")}</p> : null}
+            {!captureView ? <p style={{ fontSize: 12, opacity: 0.7 }}>{t("productionHub.status.voiceCaptureUnavailable", "이 화면에는 아직 위치 기록이 연결되지 않아 녹화를 시작할 수 없어요. 핀은 전처럼 남길 수 있어요.")}</p> : null}
           </div>
         )
       ) : null}
 
       {tracks.length === 0 && !loading ? (
-        <p>{t("productionHub.status.noVoiceCommentary", "아직 음성 해설이 없어요. 해설이 없어도 핀 검수는 종전대로 동작해요.")}</p>
+        <p>{t("productionHub.status.noVoiceCommentary", "아직 음성 해설이 없어요. 해설이 없어도 핀 검수는 그대로 할 수 있어요.")}</p>
       ) : null}
 
       {tracks.length > 0 ? (

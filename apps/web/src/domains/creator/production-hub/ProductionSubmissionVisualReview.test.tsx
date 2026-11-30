@@ -234,7 +234,7 @@ describe("고정 제출 원고 이미지 패널", () => {
     fireEvent.click(screen.getByRole("button", { name: "제출 원고 이미지 열기" }));
     await screen.findByRole("img");
     await act(async () => { pending.resolve({ ...f.suffix, previews: f.suffix.previews.map((page) => ({ ...page, sha256: "f".repeat(64) })) }); });
-    expect((await screen.findByRole("alert")).textContent).toContain("버전이 일치하지 않습니다");
+    expect((await screen.findByRole("alert")).textContent).toContain("버전이 일치하지 않아요");
     expect(screen.queryByRole("img")).toBeNull();
     expect(screen.queryByRole("link", { name: "이 고정본에 핀 의견 남기기" })).toBeNull();
   });
@@ -381,7 +381,7 @@ describe("고정 제출 원고 이미지 패널", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "비교 기준본" }), { target: { value: "input-revision" } });
     await waitFor(() => expect(screen.getAllByRole("img")).toHaveLength(2));
     fireEvent.change(screen.getByRole("combobox", { name: "이미지 순번" }), { target: { value: "2" } });
-    expect(screen.getByText("이 버전에는 해당 순번의 이미지가 없습니다.")).toBeTruthy();
+    expect(screen.getByText("이 버전에는 해당 순번의 이미지가 없어요.")).toBeTruthy();
     expect(screen.getByRole("img").getAttribute("src")).toBe("https://preview.test/submitted-revision/2");
   });
   it("이미지 오류는 같은 고정 원고를 한 번 자동 조회하고 교체 URL도 실패하면 멈춘다", async () => {

@@ -75,7 +75,7 @@ describe("StudioAiLoraTrainingPanel", () => {
 
   it("키가 없으면 비활성 안내와 키 허브 링크만 보인다", () => {
     renderPanel();
-    expect(screen.getByText(/fal\.ai 키가 없어 학습 기능이 꺼져 있습니다/)).toBeTruthy();
+    expect(screen.getByText(/fal\.ai 키가 없어 학습 기능이 꺼져 있어요/)).toBeTruthy();
     const link = screen.getByRole("link", { name: /fal\.ai 키 등록하기/ });
     expect(link.getAttribute("href")).toBe("/settings/api-keys");
     expect(screen.queryByRole("button", { name: /학습 시작/ })).toBeNull();
@@ -85,8 +85,8 @@ describe("StudioAiLoraTrainingPanel", () => {
     seedKey();
     renderPanel();
     expect(screen.getByRole("button", { name: /학습 시작/ })).toBeTruthy();
-    expect(screen.getByText(/아직 학습이 완료된 모델이 없습니다/)).toBeTruthy();
-    expect(screen.getByText(/본인의 fal 계정에 학습 요금이 청구됩니다/)).toBeTruthy();
+    expect(screen.getByText(/아직 학습이 완료된 모델이 없어요/)).toBeTruthy();
+    expect(screen.getByText(/본인의 fal 계정에 학습 요금이 청구돼요/)).toBeTruthy();
   });
 
   it("완료된 잡은 완료 배지와 함께 보이고, 학습 모델로 생성해 캔버스에 넣을 수 있다", async () => {
@@ -184,7 +184,7 @@ describe("StudioAiLoraTrainingPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /학습 시작/ }));
     expect(await screen.findByText("대기 중")).toBeTruthy();
-    expect(screen.getByText(/학습을 접수했습니다/)).toBeTruthy();
+    expect(screen.getByText(/학습을 접수했어요/)).toBeTruthy();
     // 호출 순서: 업로드 개시 → 바이트 PUT → 학습 제출
     expect(calls[0]).toContain("/storage/upload/initiate");
     expect(calls[1]).toContain("PUT");
@@ -285,7 +285,7 @@ describe("StudioAiLoraTrainingPanel", () => {
     }
 
     fireEvent.click(screen.getByRole("button", { name: /학습 시작/ }));
-    expect(await screen.findByText(/내장 화풍 DNA 엔진으로 작가 그림체 모델을 즉시 생성·등록했습니다/)).toBeTruthy();
+    expect(await screen.findByText(/내장 화풍 DNA 엔진으로 작가 그림체 모델을 즉시 생성·등록했어요/)).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText("만들 장면"), {
       target: { value: "절벽 위에서 검을 뽑는 무사" },

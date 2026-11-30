@@ -75,7 +75,7 @@ describe("회차 기획에서 기존 원고로 이어가기", () => {
       originalSetItem.call(this, targetKey, value);
     });
     fireEvent.click(screen.getByRole("link", { name: "이 회차 콘티 시작하기" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("저장하지 못해 원고를 열지 않았습니다");
+    expect((await screen.findByRole("alert")).textContent).toContain("저장하지 못해 원고를 열지 않았어요");
     expect(screen.getByLabelText("현재 경로").textContent).toBe(`/studio/p/${project.id}/story?view=episodes`);
     expect(screen.getByDisplayValue("아직 저장하지 못한 입력")).toBeTruthy();
     expect(localStorage.getItem(key)).toBe(before);

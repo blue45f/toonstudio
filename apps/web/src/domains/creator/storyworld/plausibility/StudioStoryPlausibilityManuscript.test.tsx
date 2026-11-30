@@ -250,7 +250,7 @@ describe("원고로 시작하기: 확인과 초안 만들기", () => {
       expect(scene.timeIndex).toBeUndefined();
     }
     expect(message).toContain("장면 2개를 만들었어요");
-    expect(message).toContain("동기·원인·정보 칸은 비워 뒀으니 질문지로 채워 주세요");
+    expect(message).toContain("동기, 원인, 정보 칸은 비워 뒀으니 질문지로 채워 주세요");
   });
 
   it("원고 사본을 이 기기에 저장하고, 각 장면이 그 사본을 가리킨다", async () => {

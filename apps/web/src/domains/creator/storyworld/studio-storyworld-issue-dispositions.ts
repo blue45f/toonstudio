@@ -62,7 +62,7 @@ export function clearStoryworldIssueDisposition(
 
 function assertDispositionRecord(value: unknown): asserts value is Record<string, unknown> {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new Error("스토리월드 이슈 처리 기록의 항목 형식이 올바르지 않습니다.");
+    throw new Error("스토리월드 이슈 처리 기록의 항목 형식이 올바르지 않아요.");
   }
 }
 
@@ -71,7 +71,7 @@ export function parseStoryworldIssueDispositions(text: string, scopeKey: string)
   assertDispositionRecord(raw);
   const rawDispositions: unknown = raw["dispositions"];
   if (raw["version"] !== 1 || !Array.isArray(rawDispositions)) {
-    throw new Error("스토리월드 이슈 처리 기록의 버전이 올바르지 않습니다.");
+    throw new Error("스토리월드 이슈 처리 기록의 버전이 올바르지 않아요.");
   }
   const entries: readonly unknown[] = rawDispositions;
   const dispositions = entries.map((entry) => {
@@ -83,7 +83,7 @@ export function parseStoryworldIssueDispositions(text: string, scopeKey: string)
     if (typeof issueKey !== "string" || !isStoryworldIssueDispositionStatus(status)
       || typeof updatedAtIso !== "string"
       || (note !== undefined && typeof note !== "string")) {
-      throw new Error("스토리월드 이슈 처리 기록의 항목이 올바르지 않습니다.");
+      throw new Error("스토리월드 이슈 처리 기록의 항목이 올바르지 않아요.");
     }
     const parsed: StoryworldIssueDisposition = { issueKey, status, ...(note !== undefined ? { note } : {}), updatedAtIso };
     return parsed;

@@ -86,7 +86,7 @@ describe("AI Comic Director media operations", () => {
       available: false,
       maskEdit: false,
       outpaint: false,
-      reason: "현재 연결에 이미지 편집 경로가 없습니다.",
+      reason: "현재 연결에 이미지 편집 경로가 없어요.",
     });
   });
 
@@ -275,7 +275,7 @@ describe("AI Comic Director media operations", () => {
     expect(empty).toEqual({ ok: false, code: "invalid_input", error: "다시 그릴 영역을 먼저 칠해 주세요." });
 
     const mismatched = await repairStudioAiComicImageRegion({ ...base, io: fakeIo({ [SOURCE]: sourceRaster(8), [MASK]: maskRaster(6, 1, 4) }).io });
-    expect(mismatched).toEqual({ ok: false, code: "invalid_input", error: "수리 이미지 또는 마스크가 올바르지 않습니다." });
+    expect(mismatched).toEqual({ ok: false, code: "invalid_input", error: "수리 이미지 또는 마스크가 올바르지 않아요." });
 
     const unreadable = await repairStudioAiComicImageRegion({ ...base, io: fakeIo({ [SOURCE]: sourceRaster(8) }).io });
     expect(unreadable).toMatchObject({ ok: false, code: "invalid_input" });
@@ -287,7 +287,7 @@ describe("AI Comic Director media operations", () => {
       signal: controller.signal,
       io: fakeIo({ [SOURCE]: sourceRaster(8), [MASK]: maskRaster(8, 2, 6) }).io,
     });
-    expect(cancelled).toEqual({ ok: false, code: "network_error", error: "수리 요청이 취소되었습니다." });
+    expect(cancelled).toEqual({ ok: false, code: "network_error", error: "수리 요청이 취소됐어요." });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -305,7 +305,7 @@ describe("AI Comic Director media operations", () => {
       settings: SETTINGS, sourceImageDataUrl: SOURCE, maskDataUrl: MASK, prompt: "손 수리", target: "hands", parentCandidateId: "candidate-7",
       io: fakeIo({ [SOURCE]: sourceRaster(8), [MASK]: maskRaster(8, 2, 6) }).io,
     });
-    expect(broken).toEqual({ ok: false, code: "parse_error", error: "수리 결과를 해석하지 못했습니다." });
+    expect(broken).toEqual({ ok: false, code: "parse_error", error: "수리 결과를 해석하지 못했어요." });
   });
 
   it("describes an honest non-editable single-layer fallback", () => {

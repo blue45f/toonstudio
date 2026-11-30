@@ -64,7 +64,7 @@ export function ProductionCollabHubInviteCard({
         </Link>
       </div>
       <p className="mt-1 text-xs text-fg-2">
-        {bt("팀 합류와 현재 회차 원고 접근 권한을 링크 하나로 동시에 부여합니다.", "Connect team membership and current episode access with a single link.")}
+        {bt("팀 합류와 현재 회차 원고 접근 권한을 링크 하나로 동시에 부여해요.", "Connect team membership and current episode access with a single link.")}
       </p>
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <input
@@ -254,7 +254,7 @@ export function ProductionCollabHubStageAndResubmitBar({
         >
           <span className="font-bold text-warning">
             {bt(
-              `다른 참여자가 더 최신 리비전(${concurrentNewerVersionId})을 제출했습니다. 현재 열람본(${viewedSession.versionId})은 구버전이므로 최신 상태를 덮지 않습니다.`,
+              `다른 참여자가 더 최신 리비전(${concurrentNewerVersionId})을 제출했어요. 현재 열람본(${viewedSession.versionId})은 구버전이므로 최신 상태를 덮지 않아요.`,
               `Another collaborator submitted a newer revision (${concurrentNewerVersionId}). Current view (${viewedSession.versionId}) is older and will not overwrite the latest state.`,
             )}
           </span>
@@ -292,7 +292,7 @@ export function ProductionCollabHubStageAndResubmitBar({
             </p>
             <p className="text-[0.7rem] leading-5 text-fg-2">
               {bt(
-                `뒤늦게 도착한 ${staleMutationNotice.staleVersionId} 변경은 이전 리비전 보관 이력에만 남겼으며, 현재 최신본(${staleMutationNotice.latestVersionId})의 검수 상태와 승인 집계(${currentApprovedCount}/${requiredCount})는 덮어쓰지 않았습니다.`,
+                `뒤늦게 도착한 ${staleMutationNotice.staleVersionId} 변경은 이전 리비전 보관 이력에만 남겼으며, 현재 최신본(${staleMutationNotice.latestVersionId})의 검수 상태와 승인 집계(${currentApprovedCount}/${requiredCount})는 덮어쓰지 않았어요.`,
                 `The late update for ${staleMutationNotice.staleVersionId} stayed on the archived revision only; latest (${staleMutationNotice.latestVersionId}) status and approvals (${currentApprovedCount}/${requiredCount}) were preserved.`,
               )}
             </p>

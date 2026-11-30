@@ -21,28 +21,28 @@ const subscribeToSession = (notify: () => void) => { listeners.add(notify); retu
 const NO_ACCESS: ProductionProjectAccess = { view: false, comment: false, edit: false, manage: false, owner: false, role: null };
 const DEMO_ACCESS: ProductionProjectAccess = { view: true, comment: true, edit: true, manage: true, owner: true, role: "owner" };
 const unconfirmedSaveKey = defineBilingualText("productionHub.session", "unconfirmedSave",
-  "이전 저장의 응답을 확인하지 못했습니다. 최신 상태 확인으로 저장 결과를 복구한 뒤 다시 진행하세요.",
+  "이전 저장 결과를 확인하지 못했어요. '최신 상태 확인'을 눌러 저장 결과를 복구한 뒤 다시 진행하세요.",
   "The previous save response could not be confirmed. Refresh the project to recover its result before continuing.");
 const recoveredSaveKey = defineBilingualText("productionHub.session", "recoveredSave",
-  "응답을 받지 못했던 저장 결과를 확인했습니다. 현재 상태를 확인한 뒤 남은 단계를 진행하세요.",
+  "응답을 받지 못했던 저장 결과를 확인했어요. 지금 상태를 확인한 뒤 남은 단계를 진행하세요.",
   "The unconfirmed save was recovered. Check the current state before continuing the remaining steps.");
 const staleRecoveryReadKey = defineBilingualText("productionHub.session", "staleRecoveryRead",
-  "확인된 저장보다 오래된 조회 응답입니다. 최신 상태를 다시 확인하세요.",
+  "확인된 저장보다 오래된 응답이에요. 최신 상태를 다시 확인하세요.",
   "The project response is older than the confirmed save. Refresh the latest state again.");
 const recoveryStorageFailedKey = defineBilingualText("productionHub.session", "recoveryStorageFailed",
-  "이 저장 요청을 새로고침 복구 영역에 보관하지 못했습니다. 결과를 확인할 때까지 이 탭을 유지하세요.",
+  "이 저장 요청을 새로고침 복구용으로 보관하지 못했어요. 결과를 확인할 때까지 이 탭을 닫지 마세요.",
   "This save could not be preserved for reload recovery. Keep this tab open until its result is confirmed.");
 const roleRecoveryBlockedKey = defineBilingualText("productionHub.session", "roleRecoveryBlocked",
-  "참여 역할 요청을 기기 복구 영역에서 확인하지 못해 전송하지 않았습니다. 원래 입력을 유지하며 저장 상태 확인을 다시 진행하세요.",
+  "기기에 보관한 참여 역할 요청을 확인하지 못해서 보내지 않았어요. 입력한 내용은 그대로 있으니 저장 상태를 다시 확인해 주세요.",
   "The role request was not sent because its recovery record could not be verified. Keep the original input and check its save status again.");
 const roleRevisionChangedKey = defineBilingualText("productionHub.session", "roleRevisionChanged",
-  "참여 역할을 읽은 뒤 프로젝트가 갱신되어 전송하지 않았습니다. 현재 내용을 확인한 뒤 다시 저장하세요.",
+  "참여 역할을 불러온 뒤 프로젝트가 바뀌어서 보내지 않았어요. 지금 내용을 확인한 뒤 다시 저장하세요.",
   "The role request was not sent because the project changed after it was read. Review its current state before saving again.");
 const roleManageDeniedKey = defineBilingualText("productionHub.session", "roleManageDenied",
-  "참여 계정과 공정 역할을 관리할 권한이 없습니다.",
+  "참여 계정과 공정 역할을 관리할 권한이 없어요.",
   "You do not have permission to manage participant accounts and production roles.");
 const restoredSaveKey = defineBilingualText("productionHub.session", "restoredSave",
-  "응답을 확인하지 못한 이전 저장 요청을 복원했습니다. 현재 권한을 확인했으며, 최신 상태 확인을 눌러 같은 요청의 저장 결과를 확인하세요.",
+  "응답을 확인하지 못한 이전 저장 요청을 복원했어요. 지금 권한은 확인했어요. '최신 상태 확인'을 눌러 같은 요청의 저장 결과를 확인하세요.",
   "An unconfirmed save was restored and current access was checked. Refresh the project to confirm the result of the same request.");
 function isUnconfirmedWrite(cause: unknown): boolean {
   const status = httpStatus(cause);
@@ -67,7 +67,7 @@ export function useProductionProjectSession(projectId: string | undefined, actor
   const inputs = useRef({ t, demo });
   inputs.current = { t, demo };
   const demoTranslate: ProductionDemoTranslate = useCallback((key: string, fallback: string, values?: Readonly<Record<string, string | number>>) => values ? t(key, values, fallback) : t(key, fallback), [t]);
-  const staleMessage = t("productionHub.session.stale", "계정이나 프로젝트가 변경되어 요청을 중지했습니다. 현재 화면에서 다시 시도하세요.");
+  const staleMessage = t("productionHub.session.stale", "계정이나 프로젝트가 변경되어 요청을 중지했어요. 현재 화면에서 다시 시도하세요.");
   const isDemo = !projectId || projectId === "sample-project";
   const authReady = isDemo || options.authReady !== false;
   const authRevision = useSyncExternalStore(subscribeToSession, getAuthSessionRevision, getAuthSessionRevision);
@@ -147,7 +147,7 @@ export function useProductionProjectSession(projectId: string | undefined, actor
             }
             const response = await recoverProductionCommand(projectId, recovery);
             if (!current()) return;
-            if (response.aggregate.projectId !== projectId || response.aggregate.revision <= recovery.expectedRevision) throw new Error("저장 응답의 프로젝트나 버전을 확인하지 못했습니다.");
+            if (response.aggregate.projectId !== projectId || response.aggregate.revision <= recovery.expectedRevision) throw new Error("저장 응답의 프로젝트나 버전을 확인하지 못했어요.");
             unconfirmedWrite.current = { ...recovery, confirmedRevision: response.aggregate.revision };
             recoveryStored.current = saveProductionCommandRecovery(actorId, projectId, unconfirmedWrite.current);
             recovered = true;
@@ -161,7 +161,7 @@ export function useProductionProjectSession(projectId: string | undefined, actor
         }
         const record = await getProductionProject(projectId);
         if (!current() || sequence !== reads.current) return;
-        if (record.aggregate.projectId !== projectId || !record.access.view) { authority.current = null; throw new Error("프로젝트 접근 정보를 확인하지 못했습니다."); }
+        if (record.aggregate.projectId !== projectId || !record.access.view) { authority.current = null; throw new Error("프로젝트 접근 정보를 확인하지 못했어요."); }
         const confirmedRevision = unconfirmedWrite.current?.confirmedRevision;
         if (confirmedRevision != null && record.aggregate.revision < confirmedRevision) throw new Error(translate(staleRecoveryReadKey));
         const previousAccess = authority.current?.access ?? null;
@@ -171,7 +171,7 @@ export function useProductionProjectSession(projectId: string | undefined, actor
             ? describeProductionAccessTransition(previousAccess, record.access)
             : null;
         const transitionNotice = accessTransition
-          ? `참여 권한이 '${accessTransition.previousRoleKo}'에서 '${accessTransition.currentRoleKo}'(으)로 변경되었습니다. ${accessTransition.nextActionsKo}`
+          ? `참여 권한이 바뀌었어요(이전 '${accessTransition.previousRoleKo}', 지금 '${accessTransition.currentRoleKo}'). ${accessTransition.nextActionsKo}`
           : null;
         authority.current = record;
         // 자동 갱신은 현재 상태만 읽는다. 역할 원문의 재전송은 명시적인 저장 상태 확인에 한정한다.
@@ -192,10 +192,10 @@ export function useProductionProjectSession(projectId: string | undefined, actor
             : transitionNotice
               ? transitionNotice
               : value.saveState === "error"
-                ? translate("productionHub.session.recoveredNotice", "최신 상태를 불러왔습니다. 저장 실패했던 입력은 확인 후 다시 저장해 주세요.")
+                ? translate("productionHub.session.recoveredNotice", "최신 상태를 불러왔어요. 저장 실패했던 입력은 확인 후 다시 저장해 주세요.")
                 : value.notice }));
       } catch (cause) {
-        const message = await getApiErrorMessage(cause, translate("productionHub.session.loadLatestFailed", "최신 프로젝트를 불러오지 못했습니다. 다시 시도해 주세요."));
+        const message = await getApiErrorMessage(cause, translate("productionHub.session.loadLatestFailed", "최신 프로젝트를 불러오지 못했어요. 다시 시도해 주세요."));
         if (!current() || sequence !== reads.current) return;
         if ([401, 403, 404].includes(httpStatus(cause) ?? 0)) authority.current = null;
         if ([401, 403, 404].includes(httpStatus(cause) ?? 0)) clearRecovery();
@@ -242,15 +242,15 @@ export function useProductionProjectSession(projectId: string | undefined, actor
     const current = () => authReady && authorityScope.current === scope && generation.current === epoch && getAuthSessionRevision() === session && session === authRevision;
     const run = async () => {
       if (!current()) { if (strict) throw new Error(staleMessage); return; }
-      if (batch !== queueEpoch.current) { if (strict) throw new Error(t("productionHub.session.previousSaveFailed", "이전 저장이 실패하여 대기 중인 변경을 적용하지 않았습니다. 최신 내용을 확인한 뒤 다시 저장하세요.")); return; }
+      if (batch !== queueEpoch.current) { if (strict) throw new Error(t("productionHub.session.previousSaveFailed", "이전 저장이 실패해서 대기 중인 변경을 적용하지 않았어요. 최신 내용을 확인한 뒤 다시 저장하세요.")); return; }
       if (unconfirmedWrite.current || pendingWrites.current > 0) { if (strict) throw new Error(t(unconfirmedSaveKey)); return; }
       const record = authority.current;
       if (!record || (!isDemo && record.aggregate.projectId !== projectId)) {
-        if (strict) throw new Error(t("productionHub.session.noProjectToSave", "저장할 프로젝트가 없습니다. 다시 불러온 뒤 시도하세요."));
+        if (strict) throw new Error(t("productionHub.session.noProjectToSave", "저장할 프로젝트가 없어요. 다시 불러온 뒤 시도하세요."));
         return;
       }
       if (!record.access.view || (!record.access.edit && !record.access.comment && !record.access.manage)) {
-        if (strict) throw new Error(t("productionHub.session.noChangePermission", "프로젝트 변경 권한이 없습니다."));
+        if (strict) throw new Error(t("productionHub.session.noChangePermission", "프로젝트 변경 권한이 없어요."));
         return;
       }
       if (capturedCommand.type === "configure-collaboration" && !record.access.manage) {
@@ -278,7 +278,7 @@ export function useProductionProjectSession(projectId: string | undefined, actor
         const next = isDemo ? demo.reduce(record.aggregate, capturedCommand, demoTranslate)
           : (await executeProductionCommand(record.aggregate.projectId, mutation.expectedRevision, mutationCommand, mutation.mutationId)).aggregate;
         if (!current()) throw new Error(staleMessage);
-        if (next.projectId !== record.aggregate.projectId || next.revision < record.aggregate.revision) throw new Error("저장 응답의 프로젝트나 버전을 확인하지 못했습니다.");
+        if (next.projectId !== record.aggregate.projectId || next.revision < record.aggregate.revision) throw new Error("저장 응답의 프로젝트나 버전을 확인하지 못했어요.");
         authority.current = { aggregate: next, access: record.access };
         unconfirmedWrite.current = null; recoveryStored.current = false;
         if (!isDemo && actorId && projectId) clearProductionCommandRecovery(actorId, projectId);
@@ -287,7 +287,7 @@ export function useProductionProjectSession(projectId: string | undefined, actor
         catch { /* 저장 성공은 유지하고 다른 탭은 주기적 재조회로 확인한다. */ }
       } catch (cause) {
         if (current()) queueEpoch.current += 1;
-        let failure = await getApiErrorMessage(cause, "변경 내용을 저장하지 못했습니다.");
+        let failure = await getApiErrorMessage(cause, "변경 내용을 저장하지 못했어요.");
         if (!current()) { if (strict) throw new Error(staleMessage, { cause }); return; }
         if (!isDemo && isUnconfirmedWrite(cause)) {
           unconfirmedWrite.current = mutation;
@@ -302,15 +302,15 @@ export function useProductionProjectSession(projectId: string | undefined, actor
           try {
             const latest = await getProductionProject(record.aggregate.projectId);
             if (!current()) throw new Error(staleMessage, { cause });
-            if (latest.aggregate.projectId !== projectId || !latest.access.view) { authority.current = null; throw new Error("프로젝트 접근 정보가 변경되었습니다.", { cause }); }
+            if (latest.aggregate.projectId !== projectId || !latest.access.view) { authority.current = null; throw new Error("프로젝트 접근 정보가 바뀌었어요.", { cause }); }
             if (hasProductionAccessChanged(record.access, latest.access)) {
               detectedTransition = describeProductionAccessTransition(record.access, latest.access);
             }
             authority.current = latest;
-            failure += " 최신 상태를 불러왔습니다. 편집 내용을 확인한 뒤 다시 저장하세요.";
+            failure += " 최신 상태를 불러왔어요. 편집 내용을 확인한 뒤 다시 저장하세요.";
           } catch (refreshError) {
             if ([401, 403, 404].includes(httpStatus(refreshError) ?? 0)) authority.current = null;
-            failure += ` ${t("productionHub.session.refreshFailed", "최신 상태를 불러오지 못했습니다. 새로고침이 필요합니다.")}`;
+            failure += ` ${t("productionHub.session.refreshFailed", "최신 상태를 불러오지 못했어요. 새로고침이 필요해요.")}`;
           }
         } else if (!isDemo && httpStatus(cause) === 403) {
           try {
@@ -322,7 +322,7 @@ export function useProductionProjectSession(projectId: string | undefined, actor
               authority.current = latest;
               if (hasProductionAccessChanged(record.access, latest.access)) {
                 detectedTransition = describeProductionAccessTransition(record.access, latest.access);
-                failure += ` 참여 권한이 '${detectedTransition.previousRoleKo}'에서 '${detectedTransition.currentRoleKo}'(으)로 변경되었습니다. ${detectedTransition.nextActionsKo}`;
+                failure += ` 참여 권한이 바뀌었어요(이전 '${detectedTransition.previousRoleKo}', 지금 '${detectedTransition.currentRoleKo}'). ${detectedTransition.nextActionsKo}`;
               }
             }
           } catch {

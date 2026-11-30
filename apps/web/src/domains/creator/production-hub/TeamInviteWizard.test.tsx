@@ -44,7 +44,7 @@ describe("TeamInviteWizard", () => {
     }));
 
     // 완료 화면
-    expect(screen.getByText("초대 링크를 만들었습니다")).toBeTruthy();
+    expect(screen.getByText("초대 링크를 만들었어요")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "닫기" }));
     expect(onCancel).toHaveBeenCalled();
   });

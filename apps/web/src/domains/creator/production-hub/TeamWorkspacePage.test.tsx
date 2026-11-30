@@ -71,16 +71,16 @@ describe("free team workspace UI", () => {
     // 생성 후 상세 화면의 사용량 카드까지 비동기 로드가 이어지므로 기본 1초보다 여유를 둔다.
     await screen.findByRole("heading", { name: "사용량과 공통 이용 한도" }, { timeout: 10_000 });
     expect(screen.queryByText("Pro 업그레이드")).toBeNull();
-    expect(screen.getByText(/미측정 사용량을 0으로 표시하지/)).toBeTruthy();
+    expect(screen.getByText(/측정하지 않은 사용량을 0으로 표시하지/)).toBeTruthy();
   });
   it("shows workspace-card skeletons in the list while the first load is pending", async () => {
     let resolveList!: (value: unknown) => void;
     mocks.list.mockImplementation(() => new Promise((resolve) => { resolveList = resolve; }));
     render(<App />);
     // 로딩 안내는 status 문구가 맡고, 목록 자리에는 실제 카드와 같은 크기의 스켈레톤이 앉는다.
-    expect(screen.getByRole("status").textContent).toContain("워크스페이스를 불러오는 중입니다.");
+    expect(screen.getByRole("status").textContent).toContain("워크스페이스를 불러오는 중이에요.");
     expect(screen.getAllByTestId("workspace-list-skeleton-card")).toHaveLength(2);
-    expect(screen.queryByText(/아직 참여한 팀이 없습니다/)).toBeNull();
+    expect(screen.queryByText(/아직 참여한 팀이 없어요/)).toBeNull();
     resolveList({ workspaces: [workspace] });
     await screen.findByText("비공개 검수 팀");
     expect(screen.queryByTestId("workspace-list-skeleton-card")).toBeNull();
@@ -105,7 +105,7 @@ describe("free team workspace UI", () => {
     fireEvent.change(screen.getByLabelText("초대받을 이메일"), { target: { value: "artist@example.test" } });
     fireEvent.click(screen.getByRole("button", { name: "초대 링크 만들기" }));
     await waitFor(() => expect(mocks.command).toHaveBeenCalledWith("team-a", 3, { type: "invite", email: "artist@example.test", role: "member" }));
-    await screen.findByText(/이메일은 발송되지 않았습니다/);
+    await screen.findByText(/이메일은 보내지 않았어요/);
     const value = (screen.getByLabelText("새 초대 링크") as HTMLInputElement).value;
     expect(value).toContain("#invite=");
     expect(value).toContain("entry=team-lobby");
@@ -131,7 +131,7 @@ describe("free team workspace UI", () => {
     expect(options).toEqual(expect.arrayContaining(["admin", "editor", "commenter", "viewer", "guest-link"]));
     // 검수자(코멘트만) 티어는 워크스페이스 서버에 member 로 등록된다.
     fireEvent.change(select, { target: { value: "commenter" } });
-    expect(screen.getByText(/워크스페이스 서버에 '구성원'로 등록됩니다/)).toBeTruthy();
+    expect(screen.getByText(/워크스페이스 서버에 '구성원' 역할로 등록돼요/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("초대받을 이메일"), { target: { value: "reviewer@example.test" } });
     fireEvent.click(screen.getByRole("button", { name: "초대 링크 만들기" }));
     await waitFor(() => expect(mocks.command).toHaveBeenCalledWith("team-a", 3, { type: "invite", email: "reviewer@example.test", role: "member" }));
@@ -146,11 +146,11 @@ describe("free team workspace UI", () => {
     fireEvent.change(screen.getByLabelText("초대 역할"), { target: { value: "viewer" } });
     fireEvent.change(screen.getByLabelText("작품 권한 함께 부여(선택)"), { target: { value: "work-a" } });
     // 티어 기본값(viewer)이 작품 역할에 미리 채워진다.
-    expect((screen.getByLabelText("작품 역할(작품 서버에서 강제)") as HTMLSelectElement).value).toBe("viewer");
+    expect((screen.getByLabelText("작품 역할(작품 서버에서 적용)") as HTMLSelectElement).value).toBe("viewer");
     fireEvent.click(screen.getByRole("button", { name: "초대 링크 만들기" }));
     await waitFor(() => expect(mocks.command).toHaveBeenCalledWith("team-a", 3, { type: "invite", email: "artist@example.test", role: "member" }));
     await waitFor(() => expect(mocks.projectInvite).toHaveBeenCalledWith("work-a", { identity: "artist@example.test", role: "viewer" }));
-    await screen.findByText(/팀 초대와 작품 권한 초대를 함께 만들었습니다/);
+    await screen.findByText(/팀 초대와 작품 권한 초대를 함께 만들었어요/);
   });
   it("reports partial success when the team invite succeeds but the project invite fails", async () => {
     mocks.command.mockResolvedValue({ workspaceId: "team-a", revision: 4, invitationId: "invite-a", token: "a".repeat(43), delivery: "manual-link" });
@@ -161,7 +161,7 @@ describe("free team workspace UI", () => {
     fireEvent.change(screen.getByLabelText("작품 권한 함께 부여(선택)"), { target: { value: "work-a" } });
     fireEvent.click(screen.getByRole("button", { name: "초대 링크 만들기" }));
     await waitFor(() => expect(mocks.command).toHaveBeenCalledWith("team-a", 3, { type: "invite", email: "artist@example.test", role: "member" }));
-    await screen.findByText(/팀 초대는 만들었지만 작품 권한 초대에 실패했습니다/);
+    await screen.findByText(/팀 초대는 만들었지만 작품 권한 초대는 보내지 못했어요/);
   });
   it("adds a project-space hint without changing the authoritative invite command", async () => {    mocks.command.mockResolvedValue({ workspaceId: "team-a", revision: 4, invitationId: "invite-a", token: "a".repeat(43), delivery: "manual-link" });
     render(<App path="/production/workspaces/team-a" />);

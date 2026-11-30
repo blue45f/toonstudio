@@ -87,7 +87,7 @@ export function StudioSeasonBeatBoard({
       <header className="space-y-1.5 border-b border-line pb-3">
         <h2 className="text-base font-semibold tracking-tight text-fg">시즌 비트 보드</h2>
         <p className="text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-          회차마다 누가 어떤 비트를 맡는지 한눈에 봐요. 오래 비는 캐릭터와 비트가 몰린 회차가 바로 보여요.
+          회차마다 누가 어떤 비트를 맡는지 볼 수 있어요. 오래 비는 캐릭터와 비트가 몰린 회차가 바로 보여요.
         </p>
         {(metricsOverlay || (metricsOverlay && formatEpisodeTrafficSummary(metricsOverlay))) && (
           <div className="flex flex-wrap items-center gap-2 pt-1">

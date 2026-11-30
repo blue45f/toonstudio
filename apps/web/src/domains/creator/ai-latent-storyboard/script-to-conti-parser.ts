@@ -486,7 +486,7 @@ export function parseKoreanScriptToConti(scriptText: string, options: ScriptToCo
           kind: "balloon-overcrowded",
           severity: b.charCount > balloonOvercrowdedChars + 20 ? "high" : "warn",
           charCount: b.charCount,
-          messageKo: `${cutNumber}컷 Z${b.zOrder} 말풍선이 ${b.charCount}자(약 ${b.estimatedMobileLines}줄)로 모바일 읽기 기준을 초과했습니다.`,
+          messageKo: `${cutNumber}컷 Z${b.zOrder} 말풍선이 ${b.charCount}자(약 ${b.estimatedMobileLines}줄)로 모바일 읽기 기준을 초과했어요.`,
           suggestionKo: `${b.suggestedSplits.length}개 말풍선으로 분할해 스크롤 호흡을 확보하세요.`,
           suggestedSplits: b.suggestedSplits,
         });
@@ -500,8 +500,8 @@ export function parseKoreanScriptToConti(scriptText: string, options: ScriptToCo
         kind: "cut-overcrowded",
         severity: "high",
         charCount: totalCharCount,
-        messageKo: `${cutNumber}컷 전체 대사량이 ${totalCharCount}자(${balloons.length}개 말풍선)로 밀집되어 있습니다.`,
-        suggestionKo: "지문·리액션 컷을 사이에 넣어 2개 세로 컷으로 나누는 것을 권장합니다.",
+        messageKo: `${cutNumber}컷 전체 대사량이 ${totalCharCount}자(${balloons.length}개 말풍선)로 밀집되어 있어요.`,
+        suggestionKo: "지문·리액션 컷을 사이에 넣어 2개 세로 컷으로 나누는 것을 권장해요.",
         suggestedSplits: [],
       });
     }

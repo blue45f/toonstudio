@@ -29,7 +29,7 @@ describe("CreatorAiTrainingBadge", () => {
     const hidden = chip.querySelector(".sr-only");
     expect(hidden?.textContent).toContain("허용으로 해석하지 마세요");
     // 칩 줄에는 설명 블록이나 한계 문장을 눈에 띄게 펼치지 않는다.
-    expect(screen.queryByText(/별도 계약을 대체하지 않습니다/)).toBeNull();
+    expect(screen.queryByText(/별도 계약을 대체하지 않아요/)).toBeNull();
   });
 
   it("미지정은 허용 색조(cool)를 쓰지 않고 점선 테두리로 구분한다", () => {
@@ -62,9 +62,9 @@ describe("CreatorAiTrainingBadge", () => {
   it("detail 변형은 독자용 설명과 한계 고지를 눈에 보이게 덧붙인다", () => {
     render(<CreatorAiTrainingBadge consent="prohibited" variant="detail" />);
     expect(screen.getByText("AI 학습 불허 표기")).toBeTruthy();
-    expect(screen.getByText("작가가 AI 학습에 쓰지 말아 달라고 표시했습니다.")).toBeTruthy();
-    expect(screen.getByText(/별도 계약을 대체하지 않습니다/)).toBeTruthy();
-    expect(screen.getByText(/강제할 수 없습니다/)).toBeTruthy();
+    expect(screen.getByText("작가가 AI 학습에 쓰지 말아 달라고 표시했어요.")).toBeTruthy();
+    expect(screen.getByText(/별도 계약을 대체하지 않아요/)).toBeTruthy();
+    expect(screen.getByText(/강제할 수 없어요/)).toBeTruthy();
   });
 
   it("아이콘은 장식이라 접근성 트리에서 숨긴다", () => {

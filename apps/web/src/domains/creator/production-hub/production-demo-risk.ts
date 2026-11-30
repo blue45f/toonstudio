@@ -42,7 +42,7 @@ export function createDemoRisk(input: DemoRiskInput): ProductionRisk {
     priorityScore,
     causeCodes: Object.freeze(["manual"]),
     earlySignals: Object.freeze([]),
-    contingency: "필요하면 일정·범위·인력 조정을 검토합니다.",
+    contingency: "필요하면 일정, 범위, 인력 조정을 검토해요.",
     affectedTaskIds: Object.freeze([]),
     affectedEpisodeIds: Object.freeze(episodeId ? [episodeId] : []),
     affectedMilestoneIds: Object.freeze([]),

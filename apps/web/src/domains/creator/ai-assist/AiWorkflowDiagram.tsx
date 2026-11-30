@@ -28,7 +28,7 @@ export function AiWorkflowDiagram() {
         </svg>
       ),
       title: t("AI가 채색", "AI colors it"),
-      desc: t("경계·음영·광원 자동 계산", "Boundaries, shade & light"),
+      desc: t("경계, 음영, 광원 자동 계산", "Boundaries, shade & light"),
     },
     {
       icon: (

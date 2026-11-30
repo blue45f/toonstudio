@@ -712,7 +712,7 @@ export function StudioWebtoonProductionAssistPanel({
             }}
             className={cn("rounded border border-line bg-card px-2 py-0.5 font-semibold text-fg-2 hover:bg-raised", STUDIO_EASE, STUDIO_FOCUS_RING)}
           >
-            칼라·단추·크라바트 잠금
+            칼라, 단추, 크라바트 잠금
           </button>
           <button
             type="button"

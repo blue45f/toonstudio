@@ -51,7 +51,7 @@ describe("1단계 — 권리 확인과 이미지 선택", () => {
     const { kit, container, onReady } = renderStep();
     fireEvent.click(checkbox());
     expect(fileInputOf(container).disabled).toBe(false);
-    expect(screen.getByText(/PNG·JPG·WebP, 최대 48MB/)).toBeTruthy();
+    expect(screen.getByText(/PNG, JPG, WebP \(최대 48MB\)/)).toBeTruthy();
     fireEvent.change(screen.getByRole("textbox", { name: /출처·이용 허락 메모/ }), { target: { value: "  출판사 허락\n2026-09-30  " } });
     const file = fakePngFile("page-01.png", 400, 560);
     pick(container, file);

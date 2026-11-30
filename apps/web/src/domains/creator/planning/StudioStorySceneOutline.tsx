@@ -41,10 +41,10 @@ export function StudioStorySceneOutline({ body, locked, onAppend, onSelect }: Pr
       }}>
         <label className="block text-sm text-fg">{bt("장면 제목 또는 장소·시간", "Scene heading or location and time")}
           <input value={title} disabled={locked} maxLength={180} className={fieldClass} onChange={e => { setTitle(e.target.value); setNotice(""); }} /></label>
-        <label className="block text-sm text-fg">{bt("행동·대사·연출 메모", "Action, dialogue and direction")}
+        <label className="block text-sm text-fg">{bt("행동, 대사, 연출 메모", "Action, dialogue and direction")}
           <textarea value={action} disabled={locked} maxLength={120_000} rows={3} className={fieldClass} onChange={e => { setAction(e.target.value); setNotice(""); }} /></label>
         <button type="submit" className={buttonClass({ variant: "outline" })} disabled={locked || tooLarge || !title.trim() || !action.trim()}>{bt("대본 끝에 장면 추가", "Append scene to script")}</button>
-        {locked ? <p className="text-xs text-fg-2">{bt("확정된 회차입니다.", "This chapter is locked.")}</p> : tooLarge && <p role="status">{bt("한 회차에는 장면 64개, 대본 12만 자까지 담을 수 있어요.", "A chapter can hold 64 scenes and 120,000 script characters.")}</p>}
+        {locked ? <p className="text-xs text-fg-2">{bt("확정된 회차예요.", "This chapter is locked.")}</p> : tooLarge && <p role="status">{bt("한 회차에는 장면 64개, 대본 12만 자까지 담을 수 있어요.", "A chapter can hold 64 scenes and 120,000 script characters.")}</p>}
         {notice && <p role="status" className="text-sm text-fg-2">{notice}</p>}
       </form>
     </div>

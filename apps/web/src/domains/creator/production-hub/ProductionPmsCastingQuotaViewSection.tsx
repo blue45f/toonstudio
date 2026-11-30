@@ -154,10 +154,10 @@ export function ProductionPmsCastingQuotaViewSection({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <strong className="text-xs font-bold text-fg">
-              3. Kitsu형 에셋 브레이크다운 캐스팅 (+1/+10/-1 · 범위 일괄 · 컷 복사) &amp; 툰메이트 라이선스 가드
+              3. Kitsu형 소재 브레이크다운 캐스팅 (+1/+10/-1 · 범위 일괄 · 컷 복사) &amp; 툰메이트 라이선스 가드
             </strong>
             <p className="text-[0.6875rem] text-fg-2">
-              투고용 50% 할인권 에셋이 정식 연재 원고에 캐스팅되거나 미승인 에셋이 포함되면 해당 컷을 즉시 차단 경고합니다.
+              투고용 50% 할인권 소재가 정식 연재 원고에 캐스팅되거나 미승인 소재가 포함되면 해당 컷을 즉시 차단 경고해요.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">

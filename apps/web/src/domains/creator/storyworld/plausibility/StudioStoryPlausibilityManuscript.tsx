@@ -179,7 +179,7 @@ export function StudioStoryPlausibilityManuscript(props: ManuscriptFlowProps) {
       const skipped = result.skippedSceneCount > 0 ? t("studio.storyworldStatus.manuscript.scenesSkipped", { count: result.skippedSceneCount }, " 문서 한도 때문에 {count}개는 가져오지 못했어요. 원고를 나눠서 다시 가져와 주세요.") : "";
       props.onCreate(
         result.project,
-        `장면 ${result.addedSceneIds.length}개를 만들었어요. 동기·원인·정보 칸은 비워 뒀으니 질문지로 채워 주세요.${skipped}`,
+        `장면 ${result.addedSceneIds.length}개를 만들었어요. 동기, 원인, 정보 칸은 비워 뒀으니 질문지로 채워 주세요.${skipped}`,
       );
     } catch (caught) {
       setError(caught instanceof Error ? `${t("studio.storyworldStatus.manuscript.draftCreateFailed", "초안을 만들지 못했어요.")} ${caught.message}` : t("studio.storyworldStatus.manuscript.draftCreateFailed", "초안을 만들지 못했어요."));
@@ -197,7 +197,7 @@ export function StudioStoryPlausibilityManuscript(props: ManuscriptFlowProps) {
             {step === "paste" ? "원고로 시작하기" : step === "preview" ? "장면 나누기 미리보기" : "초안 만들기 확인"}
           </h2>
           <p>
-            원고에서 가져오는 것은 장면 경계, 등록된 이름의 글자 일치, 원문에 적힌 시간 표현뿐이에요. 동기·원인·정보는 비워 두고 질문지로 채워요.
+            원고에서 가져오는 것은 장면 경계, 등록된 이름의 글자 일치, 원문에 적힌 시간 표현뿐이에요. 동기, 원인, 정보는 비워 두고 질문지로 채워요.
             네트워크로 보내지 않고 이 기기 안에서만 읽어요.
           </p>
         </div>
@@ -267,7 +267,7 @@ export function StudioStoryPlausibilityManuscript(props: ManuscriptFlowProps) {
         <section aria-label="장면 나누기 미리보기" className="plausibility-ms">
           <p aria-live="polite" className="plausibility-hint" role="status">
             장면 {drafts.length}개를 찾았어요{unresolvedScenes > 0 ? ` · 이름이 같은 사람이 있는 장면 ${unresolvedScenes}개는 직접 골라 주세요` : ""}.
-            제목·등장인물·장소를 고치고, 합치거나 나눌 수 있어요.
+            제목, 등장인물, 장소를 고치고, 합치거나 나눌 수 있어요.
           </p>
           {extraction.warnings.length > 0 ? (
             <ul aria-label="읽으면서 알게 된 점" className="plausibility-sources" role="status">
@@ -314,7 +314,7 @@ export function StudioStoryPlausibilityManuscript(props: ManuscriptFlowProps) {
             <legend>어떻게 만들까요?</legend>
             <label>
               <input checked={mode === "replace"} name="plausibility-ms-mode" onChange={() => { setMode("replace"); setAcknowledged(false); }} type="radio" />
-              새로 시작하기 (인물 이름은 남기고 장면·설정·복선을 새로 만들어요)
+              새로 시작하기 (인물 이름은 남기고 장면, 설정, 복선을 새로 만들어요)
             </label>
             <label>
               <input checked={mode === "append"} name="plausibility-ms-mode" onChange={() => setMode("append")} type="radio" />

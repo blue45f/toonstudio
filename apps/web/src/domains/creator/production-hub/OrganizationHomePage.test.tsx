@@ -214,7 +214,7 @@ describe("organization home (server contract)", () => {
     mocks.listOrgs.mockRejectedValueOnce(new Error("network"));
     render(<App />);
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("조직 정보를 불러오지 못했습니다.");
+    expect(alert.textContent).toContain("조직 정보를 불러오지 못했어요.");
     expect(screen.getByRole("button", { name: "다시 시도" })).toBeTruthy();
   });
 
@@ -232,8 +232,8 @@ describe("organization home (server contract)", () => {
 
   it("states plainly that organization membership grants no manuscript access", async () => {
     render(<App />);
-    expect(await screen.findByText(/조직에 소속돼도 원고 접근 권한은 생기지 않습니다/)).toBeTruthy();
+    expect(await screen.findByText(/조직에 소속돼도 원고 접근 권한은 생기지 않아요/)).toBeTruthy();
     fireEvent.click(screen.getByRole("link", { name: "프로필·백업" }));
-    expect(screen.getByRole("heading", { name: "서버 계약이 필요한 조직 기능" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "서버 작업이 더 필요한 조직 기능" })).toBeTruthy();
   });
 });

@@ -62,7 +62,7 @@ export function StudioLoreChangeImpactBadge({
       type="button"
       data-studio-lore-change-impact-badge="true"
       onClick={onClick}
-      aria-label={`${label} — 영향 목록 열기`}
+      aria-label={`${label}: 영향 목록 열기`}
     >
       {label}
     </button>
@@ -110,7 +110,7 @@ export function StudioLoreChangeImpactPanel({
       {visible.length === 0 ? (
         <p>
           {notices.length === 0
-            ? r3c04StatusText("studio.r3c04Status.planning.loreImpact.noChanges", "아직 영향을 주는 설정 변경이 없어요. 설정의 이름이나 규칙이 바뀌면, 그 설정을 참조하는 줄거리·대사·다른 설정이 여기에 쌓입니다.")
+            ? r3c04StatusText("studio.r3c04Status.planning.loreImpact.noChanges", "아직 영향을 주는 설정 변경이 없어요. 설정의 이름이나 규칙이 바뀌면, 그 설정을 참조하는 줄거리·대사·다른 설정이 여기에 쌓여요.")
             : r3c04StatusText("studio.r3c04Status.planning.loreImpact.noUnacknowledgedAck", "미확인 영향이 없어요. 확인한 항목은 위 버튼으로 다시 볼 수 있어요.")}
         </p>
       ) : (

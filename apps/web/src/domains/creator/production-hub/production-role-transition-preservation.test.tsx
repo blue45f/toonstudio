@@ -121,7 +121,7 @@ describe("Item 23: 역할이 바뀐 사용자가 이미 열어둔 편집·검수
     expect(result.current.access.comment).toBe(true);
     expect(result.current.roleTransition?.previousRoleKo).toBe("편집 참여자");
     expect(result.current.roleTransition?.currentRoleKo).toBe("검수·댓글 참여자");
-    expect(result.current.notice).toContain("컷 위치 질문·코멘트 작성은 계속할 수 있습니다");
+    expect(result.current.notice).toContain("컷 위치 질문·코멘트 작성은 계속할 수 있어요");
 
     // 포커스 refresh()로 viewer로 추가 강등되어도 변경 역할·다음 행동이 갱신된다.
     sessionMocks.load.mockResolvedValueOnce({ aggregate: baseAggregate, access: VIEWER_ACCESS });
@@ -255,7 +255,7 @@ describe("Item 23: 역할이 바뀐 사용자가 이미 열어둔 편집·검수
       { role: "commenter", access: "comment" },
       true,
     );
-    expect(toCommenter).toContain("검토 전용 권한으로 변경되었습니다");
+    expect(toCommenter).toContain("검토 전용 권한으로 바뀌었어요");
     expect(toCommenter).toContain("댓글 핀과 답글");
     expect(toCommenter).toContain("JSON·이미지로 내보내 보존");
 
@@ -264,7 +264,7 @@ describe("Item 23: 역할이 바뀐 사용자가 이미 열어둔 편집·검수
       { role: "viewer", access: "view" },
       false,
     );
-    expect(toViewer).toContain("팀 편집 권한이 회수되었습니다");
+    expect(toViewer).toContain("팀 편집 권한이 회수됐어요");
     expect(toViewer).toContain("JSON·이미지로 내보낼 수 있지만 서버에는 저장할 수 없어요");
 
     const toEditor = describeSharedCanvasRevalidationNotice(
@@ -272,6 +272,6 @@ describe("Item 23: 역할이 바뀐 사용자가 이미 열어둔 편집·검수
       { role: "editor", access: "edit" },
       true,
     );
-    expect(toEditor).toContain("공동 편집 권한으로 변경되었습니다");
+    expect(toEditor).toContain("공동 편집 권한으로 바뀌었어요");
   });
 });

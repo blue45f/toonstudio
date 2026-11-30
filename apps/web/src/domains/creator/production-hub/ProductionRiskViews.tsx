@@ -249,7 +249,7 @@ export function ProductionRiskMatrixView({
           <div>
             <h3 className="text-sm font-black text-fg">확률 × 영향도 매트릭스</h3>
             <p className="mt-1 text-xs leading-5 text-fg-3">
-              셀을 선택하면 해당 조합만 상세 목록에 반영됩니다. 방향키로 셀을 이동할 수 있습니다.
+              셀을 선택하면 해당 조합만 상세 목록에 반영돼요. 방향키로 셀을 이동할 수 있어요.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[0.6875rem] font-bold text-fg-3">

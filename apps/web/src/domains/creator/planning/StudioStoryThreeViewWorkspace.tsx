@@ -56,9 +56,9 @@ export interface StudioStoryThreeViewWorkspaceProps {
 const VIEW_META: Readonly<
   Record<StoryThreeViewMode, { readonly labelKo: string; readonly hintKo: string }>
 > = {
-  graph: { labelKo: "그래프 뷰", hintKo: "아크·회차·비트·컷과 설정 연결을 한눈에 조감합니다." },
-  directory: { labelKo: "디렉토리 뷰", hintKo: "계층 트리에서 노드를 고르고 9칸 연출 슬롯을 채웁니다." },
-  document: { labelKo: "도큐먼트 뷰", hintKo: "회차 대본과 컷 준비 상태를 세로 스크롤로 점검합니다." },
+  graph: { labelKo: "그래프 뷰", hintKo: "아크, 회차, 비트, 컷과 설정 연결을 한 화면에서 살펴봐요." },
+  directory: { labelKo: "디렉토리 뷰", hintKo: "계층 트리에서 노드를 고르고 9칸 연출 슬롯을 채워요." },
+  document: { labelKo: "도큐먼트 뷰", hintKo: "회차 대본과 컷 준비 상태를 세로 스크롤로 점검해요." },
 };
 
 function isEditableKeyboardTarget(target: EventTarget | null): boolean {
@@ -245,7 +245,7 @@ export function StudioStoryThreeViewWorkspace({
         >
           {graphNodes.length === 0 ? (
             <p className="py-10 text-center text-sm text-fg-2">
-              아직 등록된 스토리 노드가 없습니다.
+              아직 등록된 스토리 노드가 없어요.
             </p>
           ) : (
             <div className="relative min-h-80 min-w-[68rem]">
@@ -543,7 +543,7 @@ export function StudioStoryThreeViewWorkspace({
                               />
                             ) : (
                               <p className="text-[0.7rem] text-fg-3">
-                                이 컷에서는 필요 없는 칸으로 숨겨 두었습니다.
+                                이 컷에서는 필요 없는 칸으로 숨겨 두었어요.
                               </p>
                             )}
                           </div>

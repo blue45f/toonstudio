@@ -52,7 +52,7 @@ export function useOptimisticProductionCommand({
       } catch (error) {
         rollback?.();
         const detail = error instanceof Error && error.message ? ` — ${error.message}` : "";
-        toast(`${t("productionHub.command.failedRetry", "실패했습니다. 다시 시도해 주세요")}${detail}`, { tone: "error" });
+        toast(`${t("productionHub.command.failedRetry", "실패했어요. 다시 시도해 주세요")}${detail}`, { tone: "error" });
         throw error;
       } finally {
         pendingRef.current.delete(key);

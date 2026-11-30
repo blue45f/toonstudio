@@ -29,12 +29,12 @@ export default function ProductionTaskOutputEntry({ aggregate, task, canEdit, ex
   const allowed = (canEdit || Boolean(purpose)) && productionTaskAcceptsOutput(task) && assignments.length > 0;
   return <>
     {!canEdit && scoped.choices.length ? <label className="text-xs text-fg-2">{bt("담당 제출 범위", "Assigned submission scope")}<select className="ml-2 min-h-11 rounded-lg border border-line bg-panel px-2" value={purpose?.key ?? ""} onChange={(event) => setPurposeKey({ scope: scoped.scope, key: event.target.value })}><option value="">{bt("제출할 담당 범위를 선택하세요", "Select the assigned scope to submit")}</option>{scoped.choices.map((choice) => <option key={choice.key} value={choice.key}>{task.title} · {choice.pageId}{choice.frameId ? ` / ${choice.frameId}` : ""}</option>)}</select></label> : null}
-    {!canEdit && scoped.loading ? <span role="status" className="text-xs text-fg-2">{bt("담당 제출 배정을 확인하고 있습니다.", "Checking assigned submission access.")}</span> : null}
+    {!canEdit && scoped.loading ? <span role="status" className="text-xs text-fg-2">{bt("담당 제출 배정을 확인하고 있어요.", "Checking assigned submission access.")}</span> : null}
     {!canEdit && scoped.error ? <p role="alert" className="text-xs text-bad">{scoped.error}</p> : null}
     <button type="button" disabled={!allowed} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
       onClick={() => { if (allowed && taskOutputActorAssignments(aggregate, task, actorId, Date.now()).length) setOpenedScope(scope); }}>{bt("원고 제출", "Submit manuscript")}</button>
-    {!productionTaskAcceptsOutput(task) ? <p className="text-xs text-fg-2">{bt("이 상태의 작업에는 새 원고를 제출할 수 없습니다. 허용되는 변경 요청으로 작업 상태를 전환하거나 후속 작업을 만드세요.", "This task does not accept new outputs. Use an allowed change request to transition it, or create a follow-up task.")}</p> : null}
-    {openedScope === scope && actorId ? <Suspense fallback={<p role="status">{bt("원고 제출 도구를 여는 중입니다.", "Opening manuscript submission.")}</p>}>
+    {!productionTaskAcceptsOutput(task) ? <p className="text-xs text-fg-2">{bt("이 상태의 작업에는 새 원고를 제출할 수 없어요. 허용되는 변경 요청으로 작업 상태를 전환하거나 후속 작업을 만드세요.", "This task does not accept new outputs. Use an allowed change request to transition it, or create a follow-up task.")}</p> : null}
+    {openedScope === scope && actorId ? <Suspense fallback={<p role="status">{bt("원고 제출 도구를 여는 중이에요.", "Opening manuscript submission.")}</p>}>
       <Dialog key={scope} aggregate={aggregate} task={task} actorId={actorId} authRevision={authRevision} canEdit={canEdit} scopedPurpose={purpose} execute={execute} onClose={() => setOpenedScope(null)} />
     </Suspense> : null}
   </>;

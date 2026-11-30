@@ -70,11 +70,11 @@ export const PILOT_STEP_DEFINITIONS: readonly PilotStepDefinition[] = Object.fre
     actor: { ko: "팀 관리자", en: "Team manager" },
     label: { ko: "초대 보내기", en: "Send the invite" },
     purpose: {
-      ko: "파일럿 회차를 함께 만들 사람을 역할과 함께 초대합니다. 초대가 실제 메일·링크로 닿는지부터 확인합니다.",
+      ko: "파일럿 회차를 함께 만들 사람을 역할과 함께 초대해요. 초대가 실제 메일·링크로 닿는지부터 확인해요.",
       en: "Invite the people who will make the pilot episode, with roles. First check the invite actually arrives by mail or link.",
     },
     successSignal: {
-      ko: "초대한 사람의 이름과 역할이 팀 구성원 목록의 '초대 중'에 보입니다.",
+      ko: "초대한 사람의 이름과 역할이 팀 구성원 목록의 '초대 중'에 보여요.",
       en: "The invited person's name and role appear as pending in the member list.",
     },
   },
@@ -83,11 +83,11 @@ export const PILOT_STEP_DEFINITIONS: readonly PilotStepDefinition[] = Object.fre
     actor: { ko: "초대받은 사람", en: "The invitee" },
     label: { ko: "합류 확인", en: "Confirm the join" },
     purpose: {
-      ko: "초대받은 사람이 직접 수락해 팀에 들어오고, 자기 권한으로 파일럿 작품을 열 수 있는지 확인합니다. 관리자가 대신 눌러 주면 검증이 아닙니다.",
+      ko: "초대받은 사람이 직접 수락해 팀에 들어오고, 자기 권한으로 파일럿 작품을 열 수 있는지 확인해요. 관리자가 대신 눌러 주면 검증이 아니에요.",
       en: "The invitee accepts in person, joins the team, and can open the pilot work with their own access. A manager clicking through for them is not a pilot.",
     },
     successSignal: {
-      ko: "합류한 사람이 구성원 목록에 '활동 중'으로 보이고, 본인 화면에서 파일럿 회차가 열립니다.",
+      ko: "합류한 사람이 구성원 목록에 '활동 중'으로 보이고, 본인 화면에서 파일럿 회차가 열려요.",
       en: "The joined person shows as active in the member list, and the pilot episode opens on their own screen.",
     },
   },
@@ -96,11 +96,11 @@ export const PILOT_STEP_DEFINITIONS: readonly PilotStepDefinition[] = Object.fre
     actor: { ko: "합류한 작업자", en: "The joined creator" },
     label: { ko: "파일럿 회차 작업 제출", en: "Submit pilot work" },
     purpose: {
-      ko: "합류한 작업자가 파일럿 회차의 목표 컷을 실제로 작업해 제출합니다. 검수할 실물이 생기는 단계입니다.",
+      ko: "합류한 작업자가 파일럿 회차의 목표 컷을 실제로 작업해 제출해요. 검수할 실물이 생기는 단계예요.",
       en: "The joined creator actually produces and submits the pilot episode's target cuts. This creates something real to review.",
     },
     successSignal: {
-      ko: "공정 보드에 파일럿 회차의 제출물이 목표 컷 수만큼 쌓여 있습니다.",
+      ko: "공정 보드에 파일럿 회차의 제출물이 목표 컷 수만큼 쌓여 있어요.",
       en: "The process board holds submissions for the pilot episode up to the target cut count.",
     },
   },
@@ -109,11 +109,11 @@ export const PILOT_STEP_DEFINITIONS: readonly PilotStepDefinition[] = Object.fre
     actor: { ko: "검수자", en: "The reviewer" },
     label: { ko: "검수 한 바퀴", en: "One review round" },
     purpose: {
-      ko: "검수자가 제출물에 핀·의견을 남기고 검수 결정을 요청합니다. 지적이 말로만 오가지 않고 회차에 기록으로 남는지 확인합니다.",
+      ko: "검수자가 제출물에 핀·의견을 남기고 검수 결정을 요청해요. 지적이 말로만 오가지 않고 회차에 기록으로 남는지 확인해요.",
       en: "The reviewer leaves pins and notes on the submission and requests a decision. Check that feedback lands as records on the episode, not just in chat.",
     },
     successSignal: {
-      ko: "파일럿 회차에 검수 핀 1건 이상과 검수 요청이 기록돼 있습니다.",
+      ko: "파일럿 회차에 검수 핀 1건 이상과 검수 요청이 기록돼 있어요.",
       en: "The pilot episode holds at least one review pin and a review request.",
     },
   },
@@ -122,11 +122,11 @@ export const PILOT_STEP_DEFINITIONS: readonly PilotStepDefinition[] = Object.fre
     actor: { ko: "승인권자", en: "The approver" },
     label: { ko: "승인으로 닫기", en: "Close with approval" },
     purpose: {
-      ko: "승인권자가 검수 레인에서 승인을 기록해 파일럿 회차를 닫습니다. 초대부터 승인까지 전 과정이 기록으로 이어졌는지가 파일럿의 판정입니다.",
+      ko: "승인권자가 검수 레인에서 승인을 기록해 파일럿 회차를 닫아요. 초대부터 승인까지 전 과정이 기록으로 이어졌는지가 파일럿의 판정이에요.",
       en: "The approver records approval on the review lane and closes the pilot episode. The pilot passes only if the whole chain from invite to approval is on record.",
     },
     successSignal: {
-      ko: "파일럿 회차가 승인 완료 상태이고, 이 실행의 다섯 단계가 모두 완료로 표시됩니다.",
+      ko: "파일럿 회차가 승인 완료 상태이고, 이 실행의 다섯 단계가 모두 완료로 표시돼요.",
       en: "The pilot episode is approved, and all five steps of this run show complete.",
     },
   },
@@ -172,9 +172,9 @@ export const TEAM_PILOT_TEMPLATE_ID = "team-pilot-v1";
  */
 export const TEAM_PILOT_TEMPLATE: PilotTemplateDefinition = Object.freeze({
   id: TEAM_PILOT_TEMPLATE_ID,
-  name: { ko: "팀 파일럿 — 첫 회차로 전 과정 검증", en: "Team pilot — verify the full flow with one real episode" },
+  name: { ko: "팀 파일럿: 첫 회차로 전 과정 검증", en: "Team pilot — verify the full flow with one real episode" },
   description: {
-    ko: "빈 프로젝트가 아니라 실제 회차 1건으로 초대→합류→제작→검수→승인을 한 바퀴 돌려 봅니다. 다섯 단계가 모두 끝나면, 성공한 그 순서를 팀 기본 템플릿으로 고정할 수 있어요.",
+    ko: "빈 프로젝트가 아니라 실제 회차 1건으로 초대→합류→제작→검수→승인을 한 바퀴 돌려 봐요. 다섯 단계가 모두 끝나면, 성공한 그 순서를 팀 기본 템플릿으로 고정할 수 있어요.",
     en: "Run invite → join → produce → review → approve once with a real episode, not an empty project. When all five steps finish, you can pin that proven order as the team's default template.",
   },
   spec: Object.freeze({
@@ -459,7 +459,7 @@ export function pilotTemplateFromTeamDefault(
     id: template.id,
     name: Object.freeze({ ...template.name }),
     description: {
-      ko: "검증된 파일럿에서 고정된 팀 기본 템플릿입니다. 같은 명세와 순서로 다음 파일럿을 시작합니다.",
+      ko: "검증된 파일럿에서 고정된 팀 기본 템플릿이에요. 같은 명세와 순서로 다음 파일럿을 시작해요.",
       en: "The team default template pinned from a proven pilot. Start the next pilot with the same spec and order.",
     },
     spec: cloneSpec(template.spec),

@@ -263,7 +263,7 @@ describe("planStudioAiExecutionPreflight", () => {
     expect(plan.connectionLabel.length).toBeLessThanOrEqual(120);
     expect(plan.connectionLabel).not.toContain("  ");
     expect(plan.unavailableReason).toContain(plan.connectionLabel);
-    expect(plan.unavailableReason).toContain("정상으로 확인되지 않았습니다");
+    expect(plan.unavailableReason).toContain("정상으로 확인되지 않았어요");
   });
 
   it("keeps every assist tool explicit, external, non-destructive, and manually retried", () => {

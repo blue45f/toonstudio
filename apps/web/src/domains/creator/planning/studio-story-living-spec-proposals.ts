@@ -115,7 +115,7 @@ export function draftAiProposal(
         actor: "ai_proposal",
         action: "bootstrap_committed",
         targetEntityId: input.targetEntityId,
-        summary: `빈 문서 최초 초안(${input.title})을 즉시 반영했습니다.`,
+        summary: `빈 문서 최초 초안(${input.title})을 즉시 반영했어요.`,
         proposalId,
       }),
     };
@@ -145,7 +145,7 @@ export function draftAiProposal(
       actor: "ai_proposal",
       action: "proposal_drafted",
       targetEntityId: proposal.targetEntityId,
-      summary: `AI 변경 초안(${proposal.title})을 작성했습니다.`,
+      summary: `AI 변경 초안(${proposal.title})을 작성했어요.`,
       proposalId: proposal.id,
     }),
   };
@@ -170,7 +170,7 @@ export function submitAiProposal(
       actor: "ai_proposal",
       action: "proposal_submitted",
       targetEntityId: target.targetEntityId,
-      summary: `승인 대기 제안(${target.title})이 도착했습니다.`,
+      summary: `승인 대기 제안(${target.title})이 도착했어요.`,
       proposalId,
     }),
   };
@@ -218,7 +218,7 @@ export function approveAiProposal(
       actor: "creator",
       action: "proposal_approved",
       targetEntityId: target.targetEntityId,
-      summary: `제안(${target.title})을 그대로 승인해 반영했습니다.`,
+      summary: `제안(${target.title})을 그대로 승인해 반영했어요.`,
       userEdited: false,
       proposalId,
     }),
@@ -260,7 +260,7 @@ export function editAndApproveAiProposal(
       actor: "creator",
       action: "proposal_edited_approved",
       targetEntityId: target.targetEntityId,
-      summary: `제안(${target.title})을 직접 수정해 반영했습니다(내가 고친 내용).`,
+      summary: `제안(${target.title})을 직접 수정해 반영했어요(내가 고친 내용).`,
       userEdited: true,
       proposalId,
     }),
@@ -285,7 +285,7 @@ export function rejectAiProposal(
       actor: "creator",
       action: "proposal_rejected",
       targetEntityId: target.targetEntityId,
-      summary: `제안(${target.title})을 거절했습니다.`,
+      summary: `제안(${target.title})을 거절했어요.`,
       proposalId,
     }),
   };
@@ -369,8 +369,8 @@ export function convertConfirmedDecisionsToProposals(
       source: "meeting_decision",
       title: `회의 확정 반영: ${decision.summary.slice(0, 36)}`,
       rationale: decision.speaker
-        ? `${decision.speaker} 의견 확정 사항을 기획 문서에 반영합니다.`
-        : "회의록 확정 결정을 기획 문서에 반영합니다.",
+        ? `${decision.speaker} 의견 확정 사항을 기획 문서에 반영해요.`
+        : "회의록 확정 결정을 기획 문서에 반영해요.",
       proposedSnapshot: existing
         ? { summary: existing.summary ? `${existing.summary} / ${decision.summary}` : decision.summary }
         : { title: decision.summary.slice(0, 48), summary: decision.summary },
@@ -385,7 +385,7 @@ export function convertConfirmedDecisionsToProposals(
       actor: "meeting_sync",
       action: "meeting_extracted",
       targetEntityId: nextState.projectId,
-      summary: `회의록에서 확정 ${confirmed.length}건을 승인 대기 제안으로 옮겼습니다.`,
+      summary: `회의록에서 확정 ${confirmed.length}건을 승인 대기 제안으로 옮겼어요.`,
     }),
   };
 }

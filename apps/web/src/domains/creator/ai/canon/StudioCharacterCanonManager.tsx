@@ -151,7 +151,7 @@ export function StudioCharacterCanonManager({
       {canon.isGuest ? (
         <p className="rounded-lg border border-line bg-panel p-2 text-[0.65rem] leading-relaxed text-fg-3">
           {bt(
-            "게스트로 쓰는 중이에요 — 캐논 시트는 이 브라우저에만 저장돼요. 로그인하면 서버에 보관되고 다른 기기에서도 쓸 수 있어요.",
+            "게스트로 쓰는 중이에요. 캐논 시트는 이 브라우저에만 저장돼요. 로그인하면 서버에 보관되고 다른 기기에서도 쓸 수 있어요.",
             "You're browsing as a guest — canon sheets are stored in this browser only. Sign in to keep them on the server and use them on other devices.",
           )}
         </p>
@@ -186,14 +186,14 @@ export function StudioCharacterCanonManager({
             <div className="rounded-xl border border-dashed border-line p-8 text-center" role="status" aria-live="polite">
               <p className="text-sm font-semibold">{bt("등록한 캐릭터를 불러오는 중이에요.", "Loading your registered characters…")}</p>
               <p className="mt-1 text-xs text-fg-3">
-                {bt("예전에 저장한 시트도 그대로 가져옵니다.", "Sheets you saved before are carried over as they are.")}
+                {bt("예전에 저장한 시트도 그대로 가져와요.", "Sheets you saved before are carried over as they are.")}
               </p>
             </div>
           ) : canon.sheets.length === 0 ? (
             <div className="rounded-xl border border-dashed border-line p-8 text-center">
               <p className="text-sm font-semibold">{bt("아직 등록된 캐릭터가 없어요.", "No characters registered yet.")}</p>
               <p className="mt-1 text-xs text-fg-3">
-                {bt("이름·외모·의상을 한 번만 등록해 두면, AI가 매 컷마다 같은 캐릭터를 그려요.", "Register name, appearance, and outfit once, and the AI draws the same character in every panel.")}
+                {bt("이름, 외모, 의상을 한 번만 등록해 두면, AI가 매 컷마다 같은 캐릭터를 그려요.", "Register name, appearance, and outfit once, and the AI draws the same character in every panel.")}
               </p>
               <button type="button" onClick={openNew} className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-bold text-on-accent hover:bg-accent/90">
                 <Plus size={14} aria-hidden />

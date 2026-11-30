@@ -129,7 +129,7 @@ export function TeamWorkspaceJoinPage() {
   const onboardingPresetId = parseProductionRolePresetId(packagePresetHint);
   const onboardingPreset = onboardingPresetId ? productionRolePreset(onboardingPresetId) : null;
   const branches = [
-    { href: "/collaborate/positions", title: bt("모집 자리 찾기", "Find open positions"), description: bt("역할·도구·보수로 공개 모집 자리를 찾고 지원해 보세요. 지원이 확정되면 팀 초대가 도착해요.", "Search public openings by role, tools, and pay, then apply. Once accepted, a team invite follows.") },
+    { href: "/collaborate/positions", title: bt("모집 자리 찾기", "Find open positions"), description: bt("역할, 도구, 보수를 보고 공개 모집 자리를 찾아 지원해 보세요. 지원이 확정되면 팀 초대가 와요.", "Search public openings by role, tools, and pay, then apply. Once accepted, a team invite follows.") },
     { href: "/collaborate", title: bt("구인·의뢰 게시판", "Gigs board"), description: bt("공개 모집 글과 함께할 작업자를 둘러보세요.", "Browse public gig posts and the creators behind them.") },
     { href: "/team/people", title: bt("내 팀·사람 권한", "My teams & people"), description: bt("이미 소속된 팀이 있다면 팀 공간과 내 권한을 확인하세요.", "If you already belong to a team, open your team space and check your access.") },
   ];
@@ -139,7 +139,7 @@ export function TeamWorkspaceJoinPage() {
       <p className="eyebrow text-accent">TEAM · JOIN</p>
       <h1 id="team-join-title" className="mt-2 text-2xl font-black">{bt("팀 합류", "Join a team")}</h1>
       <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2">{bt("초대받은 팀에 합류하면 팀 공간에서 함께 만들기를 시작할 수 있어요. 어느 문으로 들어왔든 합류는 이 한 화면에서 끝나요.", "Join the team you were invited to and start creating together in the team space. Whichever door you came through, joining ends on this one sheet.")}</p>
-      {fromLink && <p role="status" className="mt-3 rounded-xl border border-accent/40 bg-panel px-3 py-2 text-sm font-semibold">{bt("초대 링크를 확인했어요. 초대 코드가 자동으로 입력됐습니다.", "Invite link recognized. Your invite code was filled in automatically.")}</p>}
+      {fromLink && <p role="status" className="mt-3 rounded-xl border border-accent/40 bg-panel px-3 py-2 text-sm font-semibold">{bt("초대 링크를 확인했어요. 초대 코드가 자동으로 입력됐어요.", "Invite link recognized. Your invite code was filled in automatically.")}</p>}
       {restored && !fromLink && <p role="status" className="mt-3 rounded-xl border border-accent/40 bg-panel px-3 py-2 text-sm font-semibold">{bt("떠나기 전에 입력한 초대 코드를 복원했어요. 코드는 이 탭에만 임시로 보관돼요.", "Restored the invite code you entered before leaving. It's kept only in this tab, temporarily.")}{" "}
         <button type="button" className="font-semibold underline" onClick={() => { clearPendingTeamInvite(); setRestored(false); setToken(""); }}>{bt("코드 지우기", "Discard code")}</button></p>}
       <p className="mt-3 text-sm font-semibold text-fg">{bt(destination.ko, destination.en)}</p>
@@ -184,11 +184,11 @@ export function TeamWorkspaceJoinPage() {
           setToken("");
           navigate(studioSpatialInviteDestination(entryContext, result.workspaceId), { replace: true });
         })
-          .catch(async (cause: unknown) => setError(await getApiErrorMessage(cause, bt("초대를 수락하지 못했습니다.", "Couldn't accept the invite.")))).finally(() => setBusy(false)); }}>
+          .catch(async (cause: unknown) => setError(await getApiErrorMessage(cause, bt("초대를 수락하지 못했어요. 코드를 확인하고 다시 시도해 주세요.", "Couldn't accept the invite.")))).finally(() => setBusy(false)); }}>
         <label className="flex flex-col gap-2">{bt("초대 코드", "Invite code")}<input className={fieldClass} value={token} onChange={(event) => { const next = event.target.value; setToken(next); if (!next.trim()) { clearPendingTeamInvite(); setRestored(false); } }} autoComplete="off" spellCheck={false} maxLength={43} /></label>
         <div className="rounded-xl border border-line bg-raised p-3">
           <h3 className="text-sm font-bold">{bt("합류하면 받는 권한", "What you get when you join")}</h3>
-          <p className="mt-1 text-sm leading-6 text-fg-2">{bt("역할(관리자·구성원·게스트)은 초대한 팀이 정해 두고 수락과 함께 적용돼요. 이 초대의 정확한 역할은 코드가 확인되면 이 화면 위쪽 미리보기에서 먼저 볼 수 있고, 합류 뒤에는 사람·권한 화면에서도 확인할 수 있어요. 작품별 접근 권한은 팀 합류와 별도로 주어지며, 팀 소속만으로 비공개 원고가 열리지는 않아요.", "Your role (admin, member, or guest) is set by the inviting team and applies as soon as you accept. Once your code checks out, the preview above shows this invite's exact role before you accept, and you can check it afterwards under People & access too. Per-work access is granted separately — team membership alone never opens private manuscripts.")}</p>
+          <p className="mt-1 text-sm leading-6 text-fg-2">{bt("역할(관리자, 구성원, 게스트)은 초대한 팀이 정해 두고, 수락하면 바로 적용돼요. 이 초대의 정확한 역할은 코드가 확인되면 이 화면 위쪽 미리보기에서 먼저 볼 수 있고, 합류 뒤에는 사람·권한 화면에서도 확인할 수 있어요. 작품별 접근 권한은 팀 합류와 별도로 주어지며, 팀 소속만으로 비공개 원고가 열리지는 않아요.", "Your role (admin, member, or guest) is set by the inviting team and applies as soon as you accept. Once your code checks out, the preview above shows this invite's exact role before you accept, and you can check it afterwards under People & access too. Per-work access is granted separately — team membership alone never opens private manuscripts.")}</p>
         </div>
         <button disabled={!userId || busy || !tokenReady} className={buttonClass()} type="submit">{bt("초대 수락하기", "Accept invite")}</button>
       </form>

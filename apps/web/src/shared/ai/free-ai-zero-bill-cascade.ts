@@ -36,8 +36,8 @@ export type FreeAiZeroBillModeId = (typeof FREE_AI_14_MODE_IDS)[number];
 
 export type FreeAiModeCategoryKo =
   | "기획·스토리"
-  | "연출·3D·채색"
-  | "마감·효과·현지화"
+  | "연출, 3D, 채색"
+  | "마감, 효과, 현지화"
   | "MCP 자동화";
 
 export interface FreeAiModeSpec {
@@ -53,7 +53,7 @@ export const FREE_AI_14_ASSIST_MODES: readonly FreeAiModeSpec[] = Object.freeze(
   {
     id: "idea-remix",
     labelKo: "5가지 발상 리믹스",
-    descriptionKo: "한 줄 아이디어를 반전·공감·디테일·4컷 전개·빈틈 시선으로 확장합니다.",
+    descriptionKo: "한 줄 아이디어를 반전, 공감, 디테일, 4컷 전개, 빈틈 시선으로 확장해요.",
     categoryKo: "기획·스토리",
     benchmarkLabel: "플롯르 AI · Canva",
     samplePromptKo: "비 오는 날 편의점 처마 밑에서 전학 온 동창에게 노란 우산을 건네는 첫 만남",
@@ -61,7 +61,7 @@ export const FREE_AI_14_ASSIST_MODES: readonly FreeAiModeSpec[] = Object.freeze(
   {
     id: "script-to-cuts",
     labelKo: "대본 → 컷 분할",
-    descriptionKo: "대본을 세로 스크롤 웹툰 컷 번호·구도·행동·대사·여백으로 나눕니다.",
+    descriptionKo: "대본을 세로 스크롤 웹툰 컷 번호, 구도, 행동, 대사, 여백으로 나눠요.",
     categoryKo: "기획·스토리",
     benchmarkLabel: "튜닝 AI · 플롯르 AI",
     samplePromptKo: "주인공이 옥상 난간에서 잃어버린 열쇠를 발견하고 뒤에서 인기척을 느끼는 4컷 장면",
@@ -69,7 +69,7 @@ export const FREE_AI_14_ASSIST_MODES: readonly FreeAiModeSpec[] = Object.freeze(
   {
     id: "dialogue-polish",
     labelKo: "말풍선 대사 다듬기",
-    descriptionKo: "긴 대사를 모바일 말풍선 한 칸에 잘 읽히는 3가지 톤으로 압축합니다.",
+    descriptionKo: "긴 대사를 모바일 말풍선 한 칸에 잘 읽히는 3가지 톤으로 압축해요.",
     categoryKo: "기획·스토리",
     benchmarkLabel: "튜닝 AI · Figma AI",
     samplePromptKo: "내가 오늘 왜 늦었냐면 집 앞에서 갑자기 비가 쏟아져서 우산을 다시 챙기느라 버스를 놓쳤어",
@@ -77,15 +77,15 @@ export const FREE_AI_14_ASSIST_MODES: readonly FreeAiModeSpec[] = Object.freeze(
   {
     id: "export-preflight-coach",
     labelKo: "마감·소개글 점검",
-    descriptionKo: "출고 직전 말풍선 밀도·여백·Rights BOM과 회차 한 줄 소개글을 점검합니다.",
-    categoryKo: "마감·효과·현지화",
+    descriptionKo: "출고 직전 말풍선 밀도, 여백, Rights BOM과 회차 한 줄 소개글을 점검해요.",
+    categoryKo: "마감, 효과, 현지화",
     benchmarkLabel: "Canva · 편집 검수",
     samplePromptKo: "1화 마감 직전 원고. 42컷 구성, 마지막 컷에 반전 편지가 등장하고 무료 폰트 사용",
   },
   {
     id: "character-bible-forge",
     labelKo: "캐릭터 바이블 생성",
-    descriptionKo: "말투·외형 배색·핵심 동기·금기 대사·작화 고정 앵커를 한 번에 정리합니다.",
+    descriptionKo: "말투, 외형 배색, 핵심 동기, 금기 대사, 작화 고정 앵커를 한 번에 정리해요.",
     categoryKo: "기획·스토리",
     benchmarkLabel: "플롯르 AI · 튜닝 AI",
     samplePromptKo: "차분하지만 결정적 순간에 과감한 신입 수사관 여주인공, 왼쪽 손목 낡은 시계가 트레이드마크",
@@ -93,7 +93,7 @@ export const FREE_AI_14_ASSIST_MODES: readonly FreeAiModeSpec[] = Object.freeze(
   {
     id: "continuity-plot-audit",
     labelKo: "설정 오류·개연성 검수",
-    descriptionKo: "시간선·소품·복장·말투 충돌과 복선 누락을 찾아 수정안을 제안합니다.",
+    descriptionKo: "시간선, 소품, 복장, 말투 충돌과 복선 누락을 찾아 수정안을 제안해요.",
     categoryKo: "기획·스토리",
     benchmarkLabel: "플롯르 AI · 편집부",
     samplePromptKo: "1컷은 저녁 노을인데 3컷 창밖이 한낮이고, 주인공이 왼손에 들던 우산이 4컷에서 사라짐",
@@ -101,63 +101,63 @@ export const FREE_AI_14_ASSIST_MODES: readonly FreeAiModeSpec[] = Object.freeze(
   {
     id: "bg3d-camera-blocking",
     labelKo: "3D 배경·카메라 블로킹",
-    descriptionKo: "렌즈 mm·FOV·카메라 좌표·3점 조명·소품 배치를 3D 배경 JSON으로 컴파일합니다.",
-    categoryKo: "연출·3D·채색",
+    descriptionKo: "렌즈 mm, FOV, 카메라 좌표, 3점 조명, 소품 배치를 3D 배경 JSON으로 컴파일해요.",
+    categoryKo: "연출, 3D, 채색",
     benchmarkLabel: "CSP AI · Blender",
     samplePromptKo: "골든아워 서울 옥상, 철조망 너머로 두 인물이 마주 선 약로우 앵글 장면",
   },
   {
     id: "color-mood-director",
     labelKo: "감정별 배색·조명 디렉터",
-    descriptionKo: "장면 감정에 맞는 OKLCH 팔레트·키/림 라이트·말풍선 대비를 설계합니다.",
-    categoryKo: "연출·3D·채색",
+    descriptionKo: "장면 감정에 맞는 OKLCH 팔레트, 키/림 라이트, 말풍선 대비를 설계해요.",
+    categoryKo: "연출, 3D, 채색",
     benchmarkLabel: "Adobe Firefly · 페인터",
     samplePromptKo: "긴장감과 쓸쓸함이 공존하는 새벽 지하철 승강장 이별 장면",
   },
   {
     id: "sfx-onomatopoeia-lab",
     labelKo: "한·일·영 효과음 랩",
-    descriptionKo: "장면 에너지에 맞는 한국어·일본어·영어 효과음과 타이포·배치 팁을 제안합니다.",
-    categoryKo: "마감·효과·현지화",
+    descriptionKo: "장면 에너지에 맞는 한국어, 일본어, 영어 효과음과 타이포·배치 팁을 제안해요.",
+    categoryKo: "마감, 효과, 현지화",
     benchmarkLabel: "튜닝 AI · 글로벌 식자",
     samplePromptKo: "유리문이 세게 닫히고 잠시 정적 뒤에 심장이 빠르게 뛰는 순간",
   },
   {
     id: "photoshop-fx-recipe",
     labelKo: "포토샵 FX·ACR 보정 레시피",
-    descriptionKo: "비파괴 레이어 스타일과 Camera Raw 보정 슬라이더 수치를 추천합니다.",
-    categoryKo: "연출·3D·채색",
+    descriptionKo: "비파괴 레이어 스타일과 Camera Raw 보정 슬라이더 수치를 추천해요.",
+    categoryKo: "연출, 3D, 채색",
     benchmarkLabel: "Adobe Firefly · Krita AI",
     samplePromptKo: "네온 간판 아래 서 있는 인물을 배경에서 또렷하게 띄우는 야간 림라이트 마감",
   },
   {
     id: "scroll-pacing-auditor",
     labelKo: "세로 스크롤 호흡·엔딩 분석",
-    descriptionKo: "모바일 컷 간격(px), 시선 체류, 회차 엔딩 클리프행어 점수를 진단합니다.",
-    categoryKo: "마감·효과·현지화",
+    descriptionKo: "모바일 컷 간격(px), 시선 체류, 회차 엔딩 클리프행어 점수를 진단해요.",
+    categoryKo: "마감, 효과, 현지화",
     benchmarkLabel: "웹툰 페인터 · Canva",
     samplePromptKo: "초반 설명 컷 6개가 연속되고 후반 반전 직전 컷 간격이 좁게 붙어 있는 1화 콘티",
   },
   {
     id: "thumbnail-hook-optimizer",
     labelKo: "썸네일·제목 카피 A/B",
-    descriptionKo: "회차 클릭률을 높이는 제목 3안과 1:1·16:9 안전 크롭 썸네일 구도를 제안합니다.",
-    categoryKo: "마감·효과·현지화",
+    descriptionKo: "회차 클릭률을 높이는 제목 3안과 1:1·16:9 안전 크롭 썸네일 구도를 제안해요.",
+    categoryKo: "마감, 효과, 현지화",
     benchmarkLabel: "Canva · Figma AI",
     samplePromptKo: "기억을 잃은 피아니스트가 10년 전 녹음 테이프를 발견하는 미스터리 드라마 1화",
   },
   {
     id: "localization-glossary-check",
     labelKo: "다국어 번역 용어집·문화 검수",
-    descriptionKo: "고유명사·호칭 통일(한/영/일)과 말풍선 폭 확장 주의사항을 검수합니다.",
-    categoryKo: "마감·효과·현지화",
+    descriptionKo: "고유명사·호칭 통일(한/영/일)과 말풍선 폭 확장 주의사항을 검수해요.",
+    categoryKo: "마감, 효과, 현지화",
     benchmarkLabel: "글로벌 현지화 · Figma",
     samplePromptKo: "헌터 길드 '청야(靑夜)', 선배 호칭, 고유 스킬 '잔향 베기' 영문·일문 통일 검수",
   },
   {
     id: "mcp-workflow-macro",
     labelKo: "자연어 → MCP 툴 매크로",
-    descriptionKo: "자연어 제작 요청을 ToonStudio 32종 MCP 툴 실행 체인으로 자동 컴파일합니다.",
+    descriptionKo: "자연어 제작 요청을 ToonStudio 32종 MCP 툴 실행 체인으로 자동 컴파일해요.",
     categoryKo: "MCP 자동화",
     benchmarkLabel: "ComfyUI · Figma AI",
     samplePromptKo: "800×1280 1화 캔버스를 만들고 3D 옥상 카메라 배치 후 외곽광선 FX와 출고 점검까지 실행",
@@ -353,7 +353,7 @@ export function computeZeroBillSafetyGauge(
       activeCloudCount: 0,
       configuredCloudCount: 0,
       badgeTextKo: "창작자 이용료 ₩0 · 무료 경로만 사용",
-      detailTextKo: "로컬 코치를 사용할 수 있습니다.",
+      detailTextKo: "로컬 코치를 사용할 수 있어요.",
     };
   }
 
@@ -363,11 +363,11 @@ export function computeZeroBillSafetyGauge(
 
   if (activeCloud.length === 0) {
     const cutoffPct = Math.round(snapshot.safetyCutoffRatio * 100);
-    let reasonKo = "사용 가능한 무료 클라우드가 없습니다.";
+    let reasonKo = "사용 가능한 무료 클라우드가 없어요.";
     if (configuredCloud.every((item) => item.blockReason === "free_billing_unconfirmed")) {
-      reasonKo = "클라우드 계정의 무료 자격과 추가 과금 차단 설정을 확인해야 합니다.";
+      reasonKo = "클라우드 계정의 무료 자격과 추가 과금 차단 설정을 확인해야 해요.";
     } else if (configuredCloud.every((item) => item.blockReason === "safety_cutoff_90pct")) {
-      reasonKo = `클라우드 무료 사용량이 안전 한도(${cutoffPct}%)에 도달했습니다.`;
+      reasonKo = `클라우드 무료 사용량이 안전 한도(${cutoffPct}%)에 도달했어요.`;
     }
     return {
       status: "cutoff-local",
@@ -375,7 +375,7 @@ export function computeZeroBillSafetyGauge(
       activeCloudCount: 0,
       configuredCloudCount: configuredCloud.length,
       badgeTextKo: "창작자 이용료 ₩0 · 무료 경로만 사용",
-      detailTextKo: `${reasonKo} 로컬 코치로 계속 작업할 수 있습니다.`,
+      detailTextKo: `${reasonKo} 로컬 코치로 계속 작업할 수 있어요.`,
     };
   }
 
@@ -385,7 +385,7 @@ export function computeZeroBillSafetyGauge(
     activeCloudCount: activeCloud.length,
     configuredCloudCount: configuredCloud.length,
     badgeTextKo: "창작자 이용료 ₩0 · 무료 경로만 사용",
-    detailTextKo: `활성 무료 클라우드 ${activeCloud.length}/${configuredCloud.length}개 · 서버의 일일 할당량 추정치입니다. 실제 청구액은 공급자 계정에서 확인하세요.`,
+    detailTextKo: `활성 무료 클라우드 ${activeCloud.length}/${configuredCloud.length}개 · 서버의 일일 할당량 추정치예요. 실제 청구액은 공급자 계정에서 확인하세요.`,
   };
 }
 
@@ -584,8 +584,8 @@ export function buildLocalZeroCostAssistResult(
     ],
     "export-preflight-coach": [
       "[말풍선] 모바일 800px 폭 기준 2~3줄 이내, 최소 16px 폰트를 유지하세요.",
-      "[여백] 클라이맥스 직전 컷 간격 320px 이상 확보를 권장합니다.",
-      "[Rights BOM] 3D 배경·폰트·브러시 상업 라이선스 누락 여부를 점검하세요.",
+      "[여백] 클라이맥스 직전 컷 간격 320px 이상 확보를 권장해요.",
+      "[Rights BOM] 3D 배경, 폰트, 브러시 상업 라이선스 누락 여부를 점검하세요.",
     ],
     "character-bible-forge": [
       `[말투] '${title}' 주연은 평소 간결한 구어체, 위기 시 단정형 어조를 유지하세요.`,
@@ -601,8 +601,8 @@ export function buildLocalZeroCostAssistResult(
       "[조명] 골든아워 키 라이트 + 45도 림라이트, 캐릭터 발바닥 Z=0/Y=0 접지 확인",
     ],
     "sfx-onomatopoeia-lab": [
-      "탁—! / タンッ！ / SNAP! — 동작선 끝점에 12도 기울기 굵은 고딕 배치",
-      "두근… / ドキッ… / BA-DUMP… — 클로즈업 하단 여백에 자간 넓은 명조 배치",
+      "탁—! / タンッ！ / SNAP!: 동작선 끝점에 12도 기울기 굵은 고딕 배치",
+      "두근… / ドキッ… / BA-DUMP…: 클로즈업 하단 여백에 자간 넓은 명조 배치",
     ],
     "scroll-pacing-auditor": [
       "[여백 예시] 같은 두 컷 사이의 간격을 좁히고 넓혀, 대사 뒤에 어떤 호흡이 어울리는지 비교하세요.",
@@ -633,7 +633,7 @@ export function buildLocalZeroCostAssistResult(
   } else {
     bulletsKo = bulletsByMode[input.mode];
     headlineKo = localReviewHeadlines[input.mode]
-      ?? `[로컬 무과금 코치 · ₩0] ${modeSpec?.labelKo ?? input.mode} 초안이 준비되었어요.`;
+      ?? `[로컬 무과금 코치 · ₩0] ${modeSpec?.labelKo ?? input.mode} 초안이 준비됐어요.`;
   }
   if (input.mode === "export-preflight-coach") headlineKo = formatExportPreflightReview(headlineKo);
 
@@ -766,7 +766,7 @@ export async function runFreeAiZeroBillAssist(
       rawData: data,
       fallbackNoticeKo:
         payload.providerTier === "local-fallback"
-          ? "서버의 로컬 코치가 제안을 만들었습니다."
+          ? "서버의 로컬 코치가 제안을 만들었어요."
           : null,
     };
   } catch {

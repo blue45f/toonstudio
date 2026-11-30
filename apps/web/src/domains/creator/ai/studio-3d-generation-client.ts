@@ -238,13 +238,13 @@ export class Studio3dGenerationHttpClient {
     return status as unknown as Studio3dGenerationStatus;
   }
   async create(input: Studio3dGenerationCreateInput, idempotencyKey: string, signal?: AbortSignal): Promise<Studio3dGenerationJob> {
-    if (!idempotencyKey.trim()) throw new Studio3dGenerationRequestError(aiErrorText("studio.aiError.threed.idempotencyKeyRequired", "중복 생성을 막기 위한 요청 ID가 필요해요."), 0, null, "idempotency_key_required");
+    if (!idempotencyKey.trim()) throw new Studio3dGenerationRequestError(aiErrorText("studio.aiError.threed.idempotencyKeyRequired", "중복 생성을 막으려면 요청 ID가 필요해요."), 0, null, "idempotency_key_required");
     const encodedCharacters = (input.images ?? []).reduce(
       (total, item) => total + item.dataBase64.length,
       input.model?.dataBase64.length ?? 0,
     );
     if (encodedCharacters > Math.ceil(STUDIO_3D_INLINE_INPUT_MAX_BYTES * 4 / 3) + 128) {
-      throw new Studio3dGenerationRequestError(aiErrorText("studio.aiError.threed.inlineInputTooLarge", "현재 3D 요청은 입력 파일 합계 10MB까지 지원해요. 더 큰 자산은 객체 저장소 업로드가 필요합니다."), 0, null, "inline_input_too_large");
+      throw new Studio3dGenerationRequestError(aiErrorText("studio.aiError.threed.inlineInputTooLarge", "현재 3D 요청은 입력 파일 합계 10MB까지 지원해요. 더 큰 자산은 객체 저장소 업로드가 필요해요."), 0, null, "inline_input_too_large");
     }
     const response = await this.#fetch(`${this.#baseUrl}/jobs`, { method: "POST", headers: requestHeaders(this.options, idempotencyKey), credentials: "include", body: JSON.stringify(input), signal });
     return this.#remember(await responseJson(response, signal));

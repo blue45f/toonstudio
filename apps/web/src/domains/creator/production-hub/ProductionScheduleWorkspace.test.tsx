@@ -36,7 +36,7 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
     fireEvent.change(filter, { target: { value: "predicted" } });
     expect(filter.value).toBe("predicted");
     expect(screen.getAllByText("예측 위험").length).toBeGreaterThan(1);
-    expect(screen.queryByText("현재 필터에 맞는 작업이 없습니다.")).toBeNull();
+    expect(screen.queryByText("현재 필터에 맞는 작업이 없어요.")).toBeNull();
   });
 
   it("navigates 2-week windows, jumps to out-of-window tasks, and shifts due dates inline", () => {
@@ -75,7 +75,7 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
           id: "task-episode-12-thumbnail",
         }),
       }),
-      "12화 콘티와 세로 리듬 마감일을 +1일 조정했습니다.",
+      "12화 콘티와 세로 리듬 마감일을 +1일 조정했어요.",
     );
   });
 
@@ -95,7 +95,7 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
     expect(screen.queryByText("13화 대본 2차 초안")).toBeNull();
 
     fireEvent.change(searchInput, { target: { value: "존재하지않는일정검색어" } });
-    expect(screen.getByText("현재 필터에 맞는 작업이 없습니다.")).toBeTruthy();
+    expect(screen.getByText("현재 필터에 맞는 작업이 없어요.")).toBeTruthy();
 
     const resetButtons = screen.getAllByRole("button", { name: "필터 초기화" });
     fireEvent.click(resetButtons[0]!);
@@ -156,7 +156,7 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
           estimateHours: expect.objectContaining({ likely: 22 }),
         }),
       }),
-      "12화 콘티 리듬 압축본 세부 일정을 저장했습니다.",
+      "12화 콘티 리듬 압축본 세부 일정을 저장했어요.",
     );
   });
 
@@ -189,7 +189,7 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
           status: "approved",
         }),
       }),
-      "12화 콘티와 세로 리듬 상태를 변경했습니다.",
+      "12화 콘티와 세로 리듬 상태를 변경했어요.",
     );
 
     fireEvent.click(within(viewGroup).getByRole("button", { name: "목록" }));
@@ -200,10 +200,10 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
       target: { value: "unassigned" },
     });
     fireEvent.click(within(viewGroup).getByRole("button", { name: "워크로드" }));
-    expect(screen.getByText("표시할 워크로드가 없습니다")).toBeTruthy();
+    expect(screen.getByText("표시할 워크로드가 없어요")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "목록 보기에서 작업 확인" }));
-    expect(screen.getByText("현재 필터에 맞는 작업이 없습니다.")).toBeTruthy();
+    expect(screen.getByText("현재 필터에 맞는 작업이 없어요.")).toBeTruthy();
   });
 
   it("handles KST midnight (+09:00), month-end/year-end transitions, and rejects invalid calendar dates", () => {
@@ -252,7 +252,7 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
           dueAt: new Date("2026-10-01T09:00:00+09:00").toISOString(),
         }),
       }),
-      "9월말 자정 마감 작업 마감일을 +1일 조정했습니다.",
+      "9월말 자정 마감 작업 마감일을 +1일 조정했어요.",
     );
 
     // Shifting 2026-12-31 by +1 day crosses year-end to 2027-01-01 in KST
@@ -264,7 +264,7 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
           dueAt: new Date("2027-01-01T09:00:00+09:00").toISOString(),
         }),
       }),
-      "연말 자정 마감 콘티 검수 마감일을 +1일 조정했습니다.",
+      "연말 자정 마감 콘티 검수 마감일을 +1일 조정했어요.",
     );
   });
 
@@ -366,7 +366,7 @@ describe("ProductionScheduleWorkspace predictive risk & schedule UX", () => {
           estimateHours: expect.objectContaining({ likely: 45 }),
         }),
       }),
-      `${targetTitle} 세부 일정을 저장했습니다.`,
+      `${targetTitle} 세부 일정을 저장했어요.`,
     );
     expect(document.activeElement).toBe(editTrigger);
     expect(screen.getByText("선택 날짜: 2026-12-31 (20건)")).toBeTruthy();

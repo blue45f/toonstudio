@@ -197,7 +197,7 @@ function EntryCard({
       {firstMention ? (
         <div className="mt-3.5 border-t border-line pt-3">
           <p className="text-xs font-semibold text-fg-2">
-            원고 쪽 수정 제안 — 설정이 아니라 신규 원고를 고치는 것이 원칙이에요.
+            원고 쪽 수정 제안: 설정이 아니라 신규 원고를 고치는 것이 원칙이에요.
           </p>
           <p className="mt-1 text-xs text-fg-3">
             대상: {episodeLabel(firstMention.episodeId)} · “{firstMention.surface}”가 실린 조각
@@ -270,7 +270,7 @@ export function StudioFactConcordancePanel(props: StudioFactConcordancePanelProp
       <header className="rounded-xl border border-line bg-panel p-4 sm:p-5">
         <h2 className="text-base font-semibold text-fg">사실 색인</h2>
         <p className="mt-1 text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
-          게시된 회차 본문·대사에서 인물·장소·사건·설정을 역추출해 설정집과 대조한
+          게시된 회차 본문·대사에서 인물, 장소, 사건, 설정을 역추출해 설정집과 대조한
           색인이에요. 본문에 나왔는데 정해진 적 없는 것과, 정해졌는데 잊힌 것을
           갈라서 보여줘요.
         </p>
@@ -328,7 +328,7 @@ export function StudioFactConcordancePanel(props: StudioFactConcordancePanelProp
       <section className="rounded-xl border border-line bg-panel p-4 sm:p-5">
         <h3 className="text-sm font-semibold text-fg">설정 수정 이력</h3>
         <p className="mt-1 text-xs text-fg-3">
-          설정은 조용히 바뀌지 않아요. 바뀐 항목·필드·전후 값·버전이 여기에 남아요.
+          설정은 조용히 바뀌지 않아요. 바뀐 항목, 필드, 전후 값, 버전이 여기에 남아요.
         </p>
         {props.loreRevisions.length === 0 ? (
           <p className="mt-2.5 text-xs text-fg-3">

@@ -14,7 +14,7 @@ export async function readDirectorDeviceDraft(id: string) {
   }).catch(async cause => {
     // 손상된 본문이나 실패한 이전을 새 대본으로 처리하지 않는다.
     try { await acquireStudioLocalDatabase(); }
-    catch { throw new DirectorDeviceOpenFailure("대본 저장소가 열리지 않았습니다.", { cause }); }
+    catch { throw new DirectorDeviceOpenFailure("대본 저장소가 열리지 않았어요.", { cause }); }
     throw cause;
   });
 }
@@ -23,7 +23,7 @@ export async function writeDirectorDeviceDraft(id: string, expected: string | nu
   const key = studioAiComicDirectorStorageKey(id);
   await withPlanningDocument("studio-director-drafts", key, async (store, current) => {
     if (current === value) return;
-    if (current !== expected) throw Error("다른 창에서 대본을 수정했습니다.");
+    if (current !== expected) throw Error("다른 창에서 대본을 수정했어요.");
     await store.set(key, value);
   });
 }
@@ -34,7 +34,7 @@ const equal = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.
 /** 패널이 고친 필드만 반영한다. 열린 뒤 다른 창이 같은 필드를 수정했으면 그 저장본을 보존한다. */
 export async function saveReviewedDirectorSession(previous: Session, next: Session): Promise<void> {
   if (previous.id !== next.id || previous.workId !== next.workId || previous.remixSourceWorkId !== next.remixSourceWorkId)
-    throw Error("다른 작품의 검수입니다.");
+    throw Error("다른 작품의 검수예요.");
   const changed = reviewFields.filter(key => !equal(previous[key], next[key]));
   if (!changed.length) return;
   const key = studioAiComicDirectorStorageKey(next.id);
@@ -44,7 +44,7 @@ export async function saveReviewedDirectorSession(previous: Session, next: Sessi
     if (raw !== null && (!saved || saved.id !== next.id || saved.workId !== next.workId ||
       saved.remixSourceWorkId !== next.remixSourceWorkId)) throw Error("검수할 대본의 작품을 확인해 주세요.");
     if (saved && changed.some(field => !equal(saved[field], previous[field]) && !equal(saved[field], next[field])))
-      throw Error("다른 창에서 같은 검수 항목을 바꿨습니다.");
+      throw Error("다른 창에서 같은 검수 항목을 바꿨어요.");
     if (saved && changed.every(field => equal(saved[field], next[field]))) return;
     const patch = Object.fromEntries(changed.map(field => [field, next[field]]));
     const changesContent = changed.includes("scenes") || changed.includes("storyText");

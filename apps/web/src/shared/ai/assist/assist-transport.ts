@@ -169,7 +169,7 @@ export async function assistBridgedResponse(
   options: AssistCallOptions,
 ): Promise<Response> {
   if (capability !== "text" || method.toUpperCase() !== "POST" || path !== connection.chatCompletionsPath) {
-    throw new Error("Claude 연결은 텍스트 채팅 요청만 지원합니다. 이미지·음성 작업에는 다른 공급자를 사용하세요.");
+    throw new Error("Claude 연결은 텍스트 채팅 요청만 지원해요. 이미지·음성 작업에는 다른 공급자를 사용하세요.");
   }
   const completion = await assistChatCompletion(connection, body, revision, options);
   return new Response(JSON.stringify(completion), {

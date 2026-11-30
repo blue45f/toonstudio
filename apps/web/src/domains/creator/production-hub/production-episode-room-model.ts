@@ -40,7 +40,7 @@ import type { CreatorRoleLens } from "@/shared/lib/creator-role-contract";
 export const EPISODE_SAMPLE_PAGE = Object.freeze({
   pageId: "episode-12-page-03",
   imageSrc: "/brand/illustrated-20260928/canvas-noir.webp",
-  alt: { ko: "12화 3페이지 흑백 원고 샘플 — 비 오는 밤, 코트를 입은 해온", en: "Sample page 3 of episode 12 — Haeon in a coat on a rainy night" },
+  alt: { ko: "12화 3페이지 흑백 원고 샘플: 비 오는 밤, 코트를 입은 해온", en: "Sample page 3 of episode 12 — Haeon in a coat on a rainy night" },
 });
 
 const SAMPLE_COMPARE_ART = Object.freeze({
@@ -161,7 +161,7 @@ export function createEpisodeSampleComments(aggregate: ProductionProjectAggregat
     id: "comment_sample-eyes",
     anchor: manuscriptPinToCommentAnchor({ x: 0.55, y: 0.4 }, pageId),
     author: story,
-    body: "눈빛이 조금 더 지쳐 보이면 좋겠어요. 12화 감정선은 경계 → 안도 → 의심입니다.",
+    body: "눈빛이 조금 더 지쳐 보이면 좋겠어요. 12화 감정선은 경계 → 안도 → 의심이에요.",
   }, at(8));
   document = resolveStudioCommentThread(document, "comment_sample-eyes", art, at(2));
   return document;

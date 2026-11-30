@@ -255,7 +255,7 @@ export function AiColorHintStudio() {
           <h3 className="ai-studio__empty-title">{t("AI 채색을 시작해 보세요", "Try AI coloring")}</h3>
           <p className="ai-studio__empty-text">
             {t(
-              "선화에 색 힌트를 찍으면 AI가 영역을 찾아 자동으로 채색합니다",
+              "선화에 색 힌트를 찍으면 AI가 영역을 찾아 자동으로 채색해요",
               "Tap color hints on line art and AI fills the regions automatically",
             )}
           </p>
@@ -279,7 +279,7 @@ export function AiColorHintStudio() {
               onPointerDown={handleCanvasTap}
               role="button"
               tabIndex={0}
-              aria-label={t("선화 캔버스 — 탭해서 색 힌트 찍기", "Line art canvas — tap to place color hints")}
+              aria-label={t("선화 캔버스: 탭해서 색 힌트 찍기", "Line art canvas — tap to place color hints")}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
@@ -296,7 +296,7 @@ export function AiColorHintStudio() {
             <p className="ai-studio__canvas-hint">
               {hints.length === 0
                 ? t("① 선화를 탭해서 색 힌트를 찍으세요", "① Tap the line art to place color hints")
-                : t(`② ${hints.length}개 힌트 — AI 채색 버튼을 누르세요`, `② ${hints.length} hints — press AI Colorize`)}
+                : t(`② ${hints.length}개 힌트: AI 채색 버튼을 누르세요`, `② ${hints.length} hints — press AI Colorize`)}
             </p>
           </div>
 
@@ -387,7 +387,7 @@ export function AiColorHintStudio() {
                   ))}
                 </div>
                 <p className="ai-studio__advanced-note">
-                  {t("이전 채색에서 많이 쓰인 색 — 이어 그릴 때 색감을 맞추세요", "Most-used colors from the last coloring — keep tones consistent")}
+                  {t("이전 채색에서 많이 쓰인 색: 이어 그릴 때 색감을 맞추세요", "Most-used colors from the last coloring — keep tones consistent")}
                 </p>
               </div>
             )}
@@ -397,7 +397,7 @@ export function AiColorHintStudio() {
               <summary className="ai-studio__advanced-summary">{t("고급 설정", "Advanced settings")}</summary>
               <p className="ai-studio__advanced-note">
                 {t(
-                  "선 감지 임계값과 채색 영역 통계를 조정합니다. 보통은 기본값 그대로 두세요",
+                  "선 감지 임계값과 채색 영역 통계를 조정해요. 보통은 기본값 그대로 두세요",
                   "Adjust line detection threshold. Defaults work well in most cases",
                 )}
               </p>

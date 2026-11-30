@@ -114,7 +114,7 @@ export function ProductionReviewSurface({
 
       <ProductionSectionCard
         title={bt("검수할 회차", "Episodes to review")}
-        description={bt("역할별 승인이 모두 모여야 게시할 수 있습니다. 원고 위 핀 코멘트는 회차 룸에서 남깁니다.", "Every role must approve before publishing. Leave pinned comments in the episode room.")}
+        description={bt("역할별 승인이 모두 모여야 게시할 수 있어요. 원고 위 핀 코멘트는 회차 룸에서 남겨요.", "Every role must approve before publishing. Leave pinned comments in the episode room.")}
       >
         {queue.length ? (
           <ul className="grid gap-3 lg:grid-cols-2">
@@ -173,8 +173,8 @@ export function ProductionReviewSurface({
           </ul>
         ) : (
           <ProductionEmptyState
-            title={bt("검수 기준이 있는 회차가 없습니다", "No episodes with review rules")}
-            description={bt("스토리·그림·제작·권리별 검수 항목과 필수 승인 수를 정하면 여기에 모입니다.", "Set review lanes and required approvals to see episodes here.")}
+            title={bt("검수 기준이 있는 회차가 없어요", "No episodes with review rules")}
+            description={bt("스토리, 그림, 제작, 권리별 검수 항목과 필수 승인 수를 정하면 여기에 모여요.", "Set review lanes and required approvals to see episodes here.")}
           />
         )}
       </ProductionSectionCard>
@@ -184,7 +184,7 @@ export function ProductionReviewSurface({
 
       <ProductionSectionCard
         title={bt("결정 기록", "Decision log")}
-        description={bt("수정 요청과 거부는 확정된 의도·설정·규격·권리 조건을 근거로 남깁니다.", "Change requests and vetoes cite agreed intent, canon, specs or rights.")}
+        description={bt("수정 요청과 거부는 확정된 의도, 설정, 규격, 권리 조건을 근거로 남겨요.", "Change requests and vetoes cite agreed intent, canon, specs or rights.")}
       >
         {decisions.length ? (
           <ul className="space-y-2">
@@ -233,13 +233,13 @@ export function ProductionReviewSurface({
             })}
           </ul>
         ) : (
-          <p className="rounded-xl border border-dashed border-line p-4 text-center text-xs text-fg-3">{bt("아직 기록된 결정이 없습니다.", "No decisions yet.")}</p>
+          <p className="rounded-xl border border-dashed border-line p-4 text-center text-xs text-fg-3">{bt("아직 기록된 결정이 없어요.", "No decisions yet.")}</p>
         )}
       </ProductionSectionCard>
 
       {isDemo ? <details className="rounded-2xl border border-dashed border-line bg-panel p-4" onToggle={(event) => setPreviewOpen(event.currentTarget.open)}>
         <summary className="min-h-11 cursor-pointer text-sm font-bold text-fg outline-none focus-visible:ring-2 focus-visible:ring-accent">{bt("기능 체험 · 서버에 적용되지 않음", "Feature preview · no server changes")}</summary>
-        <p className="mt-2 text-xs leading-5 text-fg-2">{bt("예시 자료로 합의 검수와 작업 안내를 체험합니다. 실제 원고·검수 결정·서버 상태에는 적용되지 않습니다.", "Try consensus review and walkthroughs with example data. This does not change real manuscripts, review decisions or server state.")}</p>
+        <p className="mt-2 text-xs leading-5 text-fg-2">{bt("예시 자료로 합의 검수와 작업 안내를 체험해요. 실제 원고, 검수 결정, 서버 상태에는 적용되지 않아요.", "Try consensus review and walkthroughs with example data. This does not change real manuscripts, review decisions or server state.")}</p>
         {previewOpen ? <Suspense fallback={<p role="status" className="mt-3 text-sm text-fg-2">{bt("체험 도구를 여는 중…", "Opening preview tools…")}</p>}><div className="mt-4 space-y-4"><ConsensusPreview /><WalkthroughPreview aggregate={aggregate} /></div></Suspense> : null}
       </details> : null}
     </div>

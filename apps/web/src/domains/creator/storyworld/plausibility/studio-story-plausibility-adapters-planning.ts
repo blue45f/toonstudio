@@ -71,7 +71,7 @@ export function adaptForeshadowLedger(
         ...(kind === "overdue"
           ? { severity: "warning" as const, confidence: "certain" as const }
           : { severity: "suggestion" as const, confidence: "certain" as const }),
-        title: kind === "overdue" ? "회수하기로 한 구간이 지났어요" : "복선을 거둘 구간이 되었어요",
+        title: kind === "overdue" ? "회수하기로 한 구간이 지났어요" : "복선을 거둘 구간이 됐어요",
         message: kind === "overdue"
           ? `‘${seed.title}’ 복선을 ${episodeLabel(payoffEnd)}까지 거두기로 했는데 아직 회수하지 않았어요.`
           : `‘${seed.title}’ 복선을 거두기로 한 구간에 들어왔어요. ${episodeLabel(planted)}에 심은 복선이에요.`,
@@ -79,7 +79,7 @@ export function adaptForeshadowLedger(
           ? "이 복선은 곧 거둘까요, 아니면 접을까요? 복선 장부에서 상태를 바꿔 주세요."
           : "이번 구간에서 이 복선을 거둘 장면이 있나요?",
         evidence,
-        options: [optionInfo("ledger", "복선 장부에서 상태 바꾸기", "복선의 회수 여부는 작가가 직접 정합니다. 이 허브는 상태를 바꾸지 않습니다.")],
+        options: [optionInfo("ledger", "복선 장부에서 상태 바꾸기", "복선의 회수 여부는 작가가 직접 정해요. 이 허브는 상태를 바꾸지 않아요.")],
         sceneIds,
       }));
     }
@@ -112,7 +112,7 @@ export function adaptPromiseLedger(
       category: "foreshadowing" as const,
       message: warningText,
       evidence,
-      options: [optionInfo("promise-ledger", "제작 바이블에서 약속 고치기", "편집기의 제작 바이블 대화상자 '약속·회수' 패널에서 연결과 마감을 고칩니다.")],
+      options: [optionInfo("promise-ledger", "제작 바이블에서 약속 고치기", "편집기의 제작 바이블 대화상자 '약속·회수' 패널에서 연결과 마감을 고쳐요.")],
       sceneIds: noScenes,
     };
     switch (warning.code) {
@@ -191,7 +191,7 @@ export function adaptEpisodeTimeline(
       category: "time-place" as const,
       message: candidate.messageKo,
       evidence,
-      options: [optionInfo("timeline", "회차 시간 태그 확인", "회차의 이야기 일차와 장소 태그를 확인합니다. 회상이나 병행 장면이면 의도로 기록하세요.")],
+      options: [optionInfo("timeline", "회차 시간 태그 확인", "회차의 이야기 일차와 장소 태그를 확인해요. 회상이나 병행 장면이면 의도로 기록하세요.")],
       sceneIds,
     };
     if (candidate.code === "invalid-range") {
@@ -279,7 +279,7 @@ export function adaptLoreIssues(
       message,
       question: text.question,
       evidence: issue.affectedIds.slice(0, 4).map((id) => ({ kind: "note" as const, id, label: `설정 항목: ${nameOf(id)}` })),
-      options: [optionInfo("lore", "세계관 설정에서 고치기", "세계관 설정 항목을 열어 이름과 연결을 정리합니다.")],
+      options: [optionInfo("lore", "세계관 설정에서 고치기", "세계관 설정 항목을 열어 이름과 연결을 정리해요.")],
       sceneIds: [],
     }));
   }
@@ -341,7 +341,7 @@ export function adaptNameChecks(
         ...(found.suggestion
           ? [optionCopyAdvice(`name:${batch.sceneId}:${found.start}`, "정본 표기 복사", found.suggestion)]
           : []),
-        optionInfo("name-check", "원고에서 표기 확인", "원고에서 해당 표기를 찾아 같은 대상이면 정본 표기로 통일합니다."),
+        optionInfo("name-check", "원고에서 표기 확인", "원고에서 해당 표기를 찾아 같은 대상이면 정본 표기로 통일해요."),
       ],
       sceneIds: [batch.sceneId],
     };

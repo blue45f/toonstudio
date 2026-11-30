@@ -188,7 +188,7 @@ export function StudioSimpleAiSetupCard({
     setKeyError(null);
     setManualByokDrawerOpen(false);
     setKeySuccessNotice(
-      `${activeGuide.labelKo} 연결을 마쳤어요(${validation.maskedFingerprint}). 키는 상위 보안 설정에 위임됩니다.`,
+      `${activeGuide.labelKo} 연결을 마쳤어요(${validation.maskedFingerprint}). 키는 상위 보안 설정에 위임돼요.`,
     );
   }
 
@@ -345,11 +345,11 @@ export function StudioSimpleAiSetupCard({
                 <h3 className="flex items-center gap-1.5 text-sm font-black text-fg">
                   <KeyRound className="size-4 text-accent" aria-hidden="true" />
                   {decision.needsUserKeyPrompt
-                    ? "무료 토큰이 모두 소진됐어요 — 3초 만에 내 키를 연결하거나 오프라인 ₩0로 이어가세요"
+                    ? "무료 토큰이 모두 소진됐어요. 3초 만에 내 키를 연결하거나 오프라인 ₩0로 이어가세요"
                     : "내 API 키(BYOK) 바로 연결하기"}
                 </h3>
                 <p className="text-xs leading-5 text-fg-2">
-                  키는 브라우저 저장소에 직접 쓰지 않고 상위 메모리·보안 설정에만 안전하게 위임합니다.
+                  키는 브라우저 저장소에 직접 쓰지 않고 상위 메모리·보안 설정에만 안전하게 위임해요.
                 </p>
               </div>
               {!decision.needsUserKeyPrompt ? (
@@ -467,7 +467,7 @@ export function StudioSimpleAiSetupCard({
           <summary className="ai-simple-details-summary">
             <span className="inline-flex items-center gap-2">
               <SlidersHorizontal className="size-4 text-fg-3" aria-hidden="true" />
-              <span>고급 설정 · 작업별 모델 · 온도 · 프롬프트 (초보자는 열지 않아도 됩니다)</span>
+              <span>고급 설정 · 작업별 모델 · 온도 · 프롬프트 (초보자는 열지 않아도 돼요)</span>
             </span>
             <ChevronDown className="size-4 text-fg-3" aria-hidden="true" />
           </summary>

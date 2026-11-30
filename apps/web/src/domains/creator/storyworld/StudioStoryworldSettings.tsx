@@ -77,7 +77,7 @@ function CheckList({ legend, options, selected, onToggle }: {
   return (
     <fieldset className="storyworld-settings-fieldset">
       <legend>{legend}</legend>
-      {options.length === 0 ? <p className="storyworld-settings-hint">{t("studio.storyworldStatus.settings.noSelectableItems", "선택할 항목이 없습니다.")}</p> : null}
+      {options.length === 0 ? <p className="storyworld-settings-hint">{t("studio.storyworldStatus.settings.noSelectableItems", "선택할 항목이 없어요.")}</p> : null}
       <div className="storyworld-settings-checks">
         {options.map((option) => (
           <label key={option.id}>
@@ -103,7 +103,7 @@ function DeleteButton({ label, onDelete }: { readonly label: string; readonly on
       onClick={() => { if (confirm) onDelete(); else setConfirm(true); }}
       type="button"
     >
-      <Trash2 aria-hidden size={16} /> {confirm ? "정말 삭제 — 참조도 함께 정리됩니다" : label}
+      <Trash2 aria-hidden size={16} /> {confirm ? "정말 삭제: 참조도 함께 정리돼요" : label}
     </button>
   );
 }
@@ -178,12 +178,12 @@ function CharacterSettingsForm({ project, character, onChange, onDelete }: {
       <fieldset className="storyworld-settings-fieldset storyworld-settings-motion">
         <legend><Film aria-hidden size={14} /> 무빙툰 확장 설정</legend>
         <p className="storyworld-settings-hint">
-          캐릭터 단위 연출 설정 데이터입니다. 모션 엔진은 아직 작품·컷 단위 설정을 렌더에 쓰므로,
-          이 프로필은 렌더에 연결되지 않고 설정 관리용으로만 저장됩니다.
+          캐릭터 단위 연출 설정 데이터예요. 모션 엔진은 아직 작품·컷 단위 설정을 렌더에 쓰므로,
+          이 프로필은 렌더에 연결되지 않고 설정 관리용으로만 저장돼요.
         </p>
         <Field label="등장 리빌 (무빙툰 프리셋)">
           <select onChange={(e) => setReveal(e.target.value)} value={reveal}>
-            <option value="">미지정 — 작품 기본</option>
+            <option value="">미지정: 작품 기본</option>
             {REVEAL_PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{preset.label} — {preset.description}</option>)}
           </select>
         </Field>
@@ -264,7 +264,7 @@ function FactSettingsForm({ project, fact, onChange, onDelete }: {
       </Field>
       <p className="storyworld-settings-hint">
         초기값: {fact.initialValue === undefined ? "없음" : JSON.stringify(fact.initialValue)} ·
-        초기값과 독자 공개 순서는 설정 파일 탭에서 편집합니다.
+        초기값과 독자 공개 순서는 설정 파일 탭에서 편집해요.
       </p>
       <label className="storyworld-settings-inline-check">
         <input checked={canonical} onChange={(e) => setCanonical(e.target.checked)} type="checkbox" />
@@ -430,7 +430,7 @@ export function StudioStoryworldSettings({ project, onChange, focusRequest }: {
         <div className="storyworld-panel__heading">
           <div>
             <h2>세계관 설정 관리</h2>
-            <p>캐릭터·사실·장면을 원본 JSON 없이 폼으로 편집합니다. 저장하면 기존 자동 저장 경로로 보관되고 분석이 다시 실행됩니다.</p>
+            <p>캐릭터, 사실, 장면을 원본 JSON 없이 폼으로 편집해요. 저장하면 기존 자동 저장 경로로 보관되고 분석이 다시 실행돼요.</p>
           </div>
         </div>
         <div className="storyworld-segmented" role="group" aria-label="설정 요소 종류">
@@ -461,7 +461,7 @@ export function StudioStoryworldSettings({ project, onChange, focusRequest }: {
 
         <div className="storyworld-settings-layout">
           <div className="storyworld-settings-list" role="listbox" aria-label={`${KIND_LABELS[kind]} 목록`}>
-            {elements.length === 0 ? <p className="storyworld-settings-hint">아직 {KIND_LABELS[kind]}이(가) 없습니다. 위에서 추가하세요.</p> : null}
+            {elements.length === 0 ? <p className="storyworld-settings-hint">아직 {KIND_LABELS[kind]}이(가) 없어요. 위에서 추가하세요.</p> : null}
             {elements.map((element) => (
               <button
                 aria-selected={selectedId === element.id}
@@ -509,7 +509,7 @@ export function StudioStoryworldSettings({ project, onChange, focusRequest }: {
               <p className="storyworld-settings-hint">왼쪽 목록에서 요소를 고르세요.</p>
             ) : null}
             {elements.length === 0 ? (
-              <p className="storyworld-settings-hint">요소를 추가하면 이곳에서 이름·설명·태그·관계를 편집할 수 있습니다.</p>
+              <p className="storyworld-settings-hint">요소를 추가하면 이곳에서 이름, 설명, 태그, 관계를 편집할 수 있어요.</p>
             ) : null}
           </div>
         </div>

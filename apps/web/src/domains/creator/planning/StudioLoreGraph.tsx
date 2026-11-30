@@ -98,7 +98,7 @@ function GraphCanvas({
               onClick={() => onSelect(selected ? null : node.nodeId)}
               style={{ cursor: "pointer" }}
             >
-              <title>{`${node.label} (${NODE_KIND_LABELS[node.kind]}) — 연결 ${node.degree}개`}</title>
+              <title>{`${node.label} (${NODE_KIND_LABELS[node.kind]}): 연결 ${node.degree}개`}</title>
               <circle
                 cx={node.x}
                 cy={node.y}

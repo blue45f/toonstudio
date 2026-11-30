@@ -401,7 +401,7 @@ export type FactCheckVerdict = "ok" | "mismatch" | "needs-definition";
 export const FACT_CHECK_VERDICT_LABELS: Readonly<Record<FactCheckVerdict, string>> =
   Object.freeze({
     ok: "본문과 설정이 맞아요",
-    mismatch: "본문과 설정이 달라요 — 원고 쪽을 고쳐 주세요",
+    mismatch: "본문과 설정이 달라요. 원고 쪽을 고쳐 주세요",
     "needs-definition": "설정 등록이 필요해요",
   });
 

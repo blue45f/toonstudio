@@ -173,13 +173,13 @@ export function validateDvMediaTriggerCode(code: string, folderPath: readonly st
   if (!/^[A-Za-z0-9_]{1,30}$/u.test(code)) {
     return {
       valid: false,
-      reasonKo: "미디어 트리거 코드는 영문·숫자·밑줄(_) 조합 1~30자만 허용됩니다.",
+      reasonKo: "미디어 트리거 코드는 영문, 숫자, 밑줄(_) 조합 1~30자만 허용돼요.",
     };
   }
   if (folderPath.length > 3) {
     return {
       valid: false,
-      reasonKo: "미디어 폴더 트리는 최대 3단계 깊이까지만 생성할 수 있습니다.",
+      reasonKo: "미디어 폴더 트리는 최대 3단계 깊이까지만 생성할 수 있어요.",
     };
   }
   return { valid: true };
@@ -296,21 +296,21 @@ export function validateTbWebtoonEpisodeManuscripts(
       errors.push({
         fileName: file.fileName,
         errorType: "InvalidExtension",
-        messageKo: `${file.fileName}: JPG/JPEG 형식만 업로드할 수 있습니다.`,
+        messageKo: `${file.fileName}: JPG/JPEG 형식만 업로드할 수 있어요.`,
       });
     }
     if (file.widthPx > TB_WEBTOON_MANUSCRIPT_LIMITS.MAX_WIDTH_PX) {
       errors.push({
         fileName: file.fileName,
         errorType: "WidthExceeded",
-        messageKo: `${file.fileName}: 가로 크기(${file.widthPx}px)가 최대 허용 폭(700px)을 초과했습니다.`,
+        messageKo: `${file.fileName}: 가로 크기(${file.widthPx}px)가 최대 허용 폭(700px)을 초과했어요.`,
       });
     }
     if (file.sizeBytes > TB_WEBTOON_MANUSCRIPT_LIMITS.MAX_SINGLE_SIZE_BYTES) {
       errors.push({
         fileName: file.fileName,
         errorType: "SingleSizeExceeded",
-        messageKo: `${file.fileName}: 개별 파일 용량이 5MB를 초과했습니다.`,
+        messageKo: `${file.fileName}: 개별 파일 용량이 5MB를 초과했어요.`,
       });
     }
   }
@@ -319,7 +319,7 @@ export function validateTbWebtoonEpisodeManuscripts(
     errors.push({
       fileName: "episode-total",
       errorType: "TotalSizeExceeded",
-      messageKo: `회차 전체 원고 용량이 최대 한도(50MB)를 초과했습니다.`,
+      messageKo: `회차 전체 원고 용량이 최대 한도(50MB)를 초과했어요.`,
     });
   }
 
@@ -377,7 +377,7 @@ export function validateTbNovelEpisodeContent(text: string): {
       charCount,
       maxChars: TB_NOVEL_MAX_CHARS,
       inlineImageCount,
-      reasonKo: `웹소설 회차 본문은 최대 ${TB_NOVEL_MAX_CHARS.toLocaleString()}자까지 등록할 수 있습니다.`,
+      reasonKo: `웹소설 회차 본문은 최대 ${TB_NOVEL_MAX_CHARS.toLocaleString()}자까지 등록할 수 있어요.`,
     };
   }
   return {

@@ -8,7 +8,7 @@ export async function readBoundedResponseBytes(
 ): Promise<Uint8Array<ArrayBuffer>> {
   if (!response.body || Number(response.headers.get("content-length") ?? 0) > maximum) {
     await response.body?.cancel();
-    throw new Error("AI 응답 용량이 허용 범위를 넘었습니다.");
+    throw new Error("AI 응답 용량이 허용 범위를 넘었어요.");
   }
   const reader = response.body.getReader();
   const chunks: Uint8Array[] = [];
@@ -19,7 +19,7 @@ export async function readBoundedResponseBytes(
       if (item.done) break;
       length += item.value.byteLength;
       if (length > maximum) {
-        throw new Error("AI 응답 용량이 허용 범위를 넘었습니다.");
+        throw new Error("AI 응답 용량이 허용 범위를 넘었어요.");
       }
       chunks.push(item.value);
     }

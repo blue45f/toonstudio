@@ -198,7 +198,7 @@ export function StudioAiProposalDiffGate({
 
       {filteredProposals.length === 0 ? (
         <p className="rounded-xl border border-line bg-card px-4 py-6 text-center text-xs text-fg-2">
-          표시할 제안 항목이 없습니다.
+          표시할 제안 항목이 없어요.
         </p>
       ) : (
         <ul className="flex max-h-[30rem] flex-col gap-3 overflow-y-auto overscroll-contain">
@@ -383,7 +383,7 @@ export function StudioAiProposalDiffGate({
           </summary>
           <div className="mt-2.5 flex flex-col gap-2">
             <label htmlFor={`${baseId}-meeting-notes`} className="text-xs text-fg-2">
-              회의 메모를 붙여 넣으면 확정·미정·기각 항목을 원문 인용과 함께 분류합니다.
+              회의 메모를 붙여 넣으면 확정, 미정, 기각 항목을 원문 인용과 함께 분류해요.
             </label>
             <textarea
               id={`${baseId}-meeting-notes`}

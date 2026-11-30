@@ -49,9 +49,9 @@ const AI_STAGE_CARDS: readonly AiStageAssistantCard[] = [
     id: "story-arc",
     category: "story",
     badge: { ko: "STEP 1 · 서사 설계", en: "STEP 1 · Story Design" },
-    title: { ko: "로그라인 · 인물 관계도 · 회차 비트 보조", en: "Logline, Character Arc & Beat Sheet Assist" },
+    title: { ko: "로그라인, 인물 관계도, 회차 비트 보조", en: "Logline, Character Arc & Beat Sheet Assist" },
     description: {
-      ko: "원작 소설이나 기획 메모에서 회차별 클리프행어와 대사 호흡을 정리해 스토리랩 보드로 바로 넘깁니다.",
+      ko: "원작 소설이나 기획 메모에서 회차별 클리프행어와 대사 호흡을 정리해 스토리랩 보드로 바로 넘겨요.",
       en: "Turns story notes or novel chapters into episodic cliffhangers and dialogue pacing for Story Lab.",
     },
     image: "/assets/site-experience/site-art-v1/cards/nb-planning-storylab-640.webp",
@@ -62,9 +62,9 @@ const AI_STAGE_CARDS: readonly AiStageAssistantCard[] = [
     id: "scroll-pacing",
     category: "story",
     badge: { ko: "STEP 2 · 세로 스크롤 연출", en: "STEP 2 · Scroll Pacing" },
-    title: { ko: "모바일 시선 유도 · 컷 간격 · 말풍선 배치 보조", en: "Mobile Eye-Flow, Cut Spacing & Balloon Assist" },
+    title: { ko: "모바일 시선 유도, 컷 간격, 말풍선 배치 보조", en: "Mobile Eye-Flow, Cut Spacing & Balloon Assist" },
     description: {
-      ko: "대사가 몰리는 구간을 감지하고 감정 고조 컷 직전 여백과 말풍선 읽기 순서를 제안합니다.",
+      ko: "대사가 몰리는 구간을 감지하고 감정 고조 컷 직전 여백과 말풍선 읽기 순서를 제안해요.",
       en: "Detects dialogue-heavy zones and suggests scroll whitespace and balloon reading order before climax cuts.",
     },
     image: "/assets/site-experience/site-art-v1/cards/nb-workflow-bridge-640.webp",
@@ -74,10 +74,10 @@ const AI_STAGE_CARDS: readonly AiStageAssistantCard[] = [
   {
     id: "cel-color",
     category: "art",
-    badge: { ko: "STEP 3 · 작화 · 채색", en: "STEP 3 · Line & Cel Color" },
-    title: { ko: "선화 틈새 보정 · 밑색 채우기 · 조명 림라이트 보조", en: "Gap-Closed Flats, Cel Shading & Rim-Light Assist" },
+    badge: { ko: "STEP 3 · 작화와 채색", en: "STEP 3 · Line & Cel Color" },
+    title: { ko: "선화 틈새 보정, 밑색 채우기, 조명 림라이트 보조", en: "Gap-Closed Flats, Cel Shading & Rim-Light Assist" },
     description: {
-      ko: "캐릭터 파츠별 컬러 팔레트를 유지하면서 닫히지 않은 선화 틈을 보정해 밑색과 그림자 레이어를 분리합니다.",
+      ko: "캐릭터 파츠별 컬러 팔레트를 유지하면서 닫히지 않은 선화 틈을 보정해 밑색과 그림자 레이어를 분리해요.",
       en: "Preserves character color sheets while sealing line gaps and separating flat colors from shadow layers.",
     },
     image: "/assets/site-experience/site-art-v1/cards/nb-create-canvas-640.webp",
@@ -87,10 +87,10 @@ const AI_STAGE_CARDS: readonly AiStageAssistantCard[] = [
   {
     id: "spatial-2d",
     category: "spatial",
-    badge: { ko: "STEP 4 · 3D 공간 · 2D 변환", en: "STEP 4 · 3D Stage to 2D" },
+    badge: { ko: "STEP 4 · 3D 공간을 2D로 변환", en: "STEP 4 · 3D Stage to 2D" },
     title: { ko: "3D 배경 · 캐릭터 구도 캡처 및 만화풍 2D 변환", en: "3D Stage Capture & Comic 2D Style Conversion" },
     description: {
-      ko: "복잡한 실내·거리 3D 세트의 카메라 화각과 역광을 맞춘 뒤 웹툰 선화·음영 톤으로 자연스럽게 변환합니다.",
+      ko: "복잡한 실내·거리 3D 세트의 카메라 화각과 역광을 맞춘 뒤 웹툰 선화·음영 톤으로 자연스럽게 변환해요.",
       en: "Matches lens FOV and rim lighting on 3D stages, then converts captures into webtoon line and cel tones.",
     },
     image: "/assets/site-experience/site-art-v1/cards/nb-spatial-stage-640.webp",
@@ -101,9 +101,9 @@ const AI_STAGE_CARDS: readonly AiStageAssistantCard[] = [
     id: "asset-match",
     category: "spatial",
     badge: { ko: "STEP 5 · 소재 톤 매칭", en: "STEP 5 · Asset Tone Match" },
-    title: { ko: "배경 · 브러시 · 식자 소재 작품 톤 자동 매칭", en: "Background, Brush & SFX Tone Matching" },
+    title: { ko: "배경, 브러시, 식자 소재를 작품 톤에 자동으로 맞추기", en: "Background, Brush & SFX Tone Matching" },
     description: {
-      ko: "내 원고의 선 굵기·채도·시대 배경에 어울리는 3D 소품과 효과음 세트를 추천하고 라이선스를 검증합니다.",
+      ko: "내 원고의 선 굵기, 채도, 시대 배경에 어울리는 3D 소품과 효과음 세트를 추천하고 라이선스를 검증해요.",
       en: "Recommends 3D props and SFX sets that match your manuscript's line weight and palette with license checks.",
     },
     image: "/assets/site-experience/site-art-v1/cards/nb-market-atelier-640.webp",
@@ -113,10 +113,10 @@ const AI_STAGE_CARDS: readonly AiStageAssistantCard[] = [
   {
     id: "qa-promo",
     category: "review",
-    badge: { ko: "STEP 6 · 마감 검수 · 예고편", en: "STEP 6 · Preflight & Promo" },
+    badge: { ko: "STEP 6 · 마감 검수와 예고편", en: "STEP 6 · Preflight & Promo" },
     title: { ko: "누락 채색 · 오탈자 검수 및 무빙툰 예고편 제작", en: "Preflight Diff Check & Moving-Toon Promo Reel" },
     description: {
-      ko: "연재 업로드 전 레이어 누락·해상도·식자 가독성을 점검하고 핵심 컷으로 숏폼 홍보 영상을 조합합니다.",
+      ko: "연재 업로드 전 레이어 누락, 해상도, 식자 가독성을 점검하고 핵심 컷으로 숏폼 홍보 영상을 조합해요.",
       en: "Checks uncolored gaps, resolution, and lettering legibility before upload, and builds short promo reels.",
     },
     image: "/assets/site-experience/site-art-v1/cards/nb-production-control-640.webp",
@@ -174,7 +174,7 @@ export function PersonalInferencePage() {
               <Sparkles className="size-4 shrink-0 text-accent" aria-hidden="true" />
               <span className="min-w-0 [word-break:keep-all]">
                 {bt(
-                  "초보자 1초 AI 설정 · 품질 최우선 무료 토큰 자동 전환 · 소진 시 내 키 연결",
+                  "초보자용 1초 AI 설정: 품질 좋은 무료 토큰부터 쓰고, 다 쓰면 내 키를 연결해요",
                   "1-Second Simple AI Setup · Quality-First Free Token Waterfall · BYOK Guide",
                 )}
               </span>

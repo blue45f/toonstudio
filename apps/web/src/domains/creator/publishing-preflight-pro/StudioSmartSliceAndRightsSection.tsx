@@ -166,11 +166,11 @@ export function StudioSmartSliceAndRightsSection({
             <Sparkles size={14} aria-hidden="true" />
             {cc0Replaced
               ? "원본 Rights BOM 상태로 되돌리기"
-              : `차단 에셋 ${substitutionOutcome.substitutions.length}건 검증 CC0로 일괄 대체`}
+              : `차단 소재 ${substitutionOutcome.substitutions.length}건 검증 CC0로 일괄 대체`}
           </button>
         </div>
 
-        <ul className="ppf-list" aria-label="Rights BOM 에셋 감사 목록">
+        <ul className="ppf-list" aria-label="Rights BOM 소재 감사 목록">
           {unifiedResult.rightsBomAudit.items.map((item) => (
             <li key={item.asset.assetId} className="ppf-list-item">
               <span>
@@ -203,7 +203,7 @@ export function StudioSmartSliceAndRightsSection({
           <div>
             <h4 className="ppf-title">스마트 컷-세이프 슬라이서 (1,280px 거터 에너지 최소선)</h4>
             <p className="ppf-subtitle">
-              말풍선 영역과 인물 눈높이 보호 밴드를 피해 여백(거터) 에너지 최소선으로 세로 웹툰을 자동 분할합니다.
+              말풍선 영역과 인물 눈높이 보호 밴드를 피해 여백(거터) 에너지 최소선으로 세로 웹툰을 자동 분할해요.
             </p>
           </div>
           <span className="ppf-badge ppf-badge-info" data-testid="ppf-smart-slicer-count">

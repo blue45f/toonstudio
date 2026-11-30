@@ -148,7 +148,7 @@ export function StudioIpOpportunityPanel({ projectId }: { readonly projectId: st
         <div className="max-w-3xl">
           <p className="flex items-center gap-2 text-[0.65rem] font-black uppercase tracking-[0.16em] text-accent"><Film size={15} aria-hidden="true" /> IP / ADAPTATION</p>
           <h2 id="ip-opportunity-title" className="mt-2 text-xl font-black text-fg">{bt("영화화·애니화·판권 제안 준비", "Film, animation and IP licensing readiness")}</h2>
-          <p className="mt-2 text-sm leading-6 text-fg-2">{bt("제안서보다 먼저 권리 정본을 확인하고, 매체별 가용 권리·지역·문의 상태와 피치 자료를 프로젝트에 함께 관리합니다.", "Verify chain of title before pitching, then manage media availability, territories, inquiries and pitch material with the project.")}</p>
+          <p className="mt-2 text-sm leading-6 text-fg-2">{bt("제안서보다 먼저 권리 정본을 확인하고, 매체별 가용 권리·지역·문의 상태와 피치 자료를 프로젝트에 함께 관리해요.", "Verify chain of title before pitching, then manage media availability, territories, inquiries and pitch material with the project.")}</p>
         </div>
         <div className="flex items-center gap-2">
           <span className={cn("inline-flex min-h-9 items-center rounded-full border px-3 text-xs font-black", statusTone)}>{bt("준비도", "Readiness")} {report.score}%</span>
@@ -200,7 +200,7 @@ export function StudioIpOpportunityPanel({ projectId }: { readonly projectId: st
       </div>
 
       {report.issues.length > 0 ? <div className="mt-4 rounded-2xl border border-warning/25 bg-warning-soft/10 p-4"><p className="flex items-center gap-2 text-xs font-black text-warning"><Sparkles size={14} /> {bt("피치 전 확인", "Before pitching")}</p><p className="mt-2 text-xs leading-5 text-fg-2">{report.issues.join(" · ")}</p></div> : null}
-      <p className="mt-4 text-[0.68rem] leading-5 text-fg-3">{bt("옵션·양도·독점·지역·기간·2차적 저작물 범위 등 실제 계약 조건은 법률 검토가 필요한 영역이며, 이 화면은 제안 준비와 진행 상태를 관리하기 위한 도구입니다.", "Option, assignment, exclusivity, territory, term and derivative-rights clauses require legal review; this workspace manages pitch readiness and deal progress rather than replacing legal advice.")}</p>
+      <p className="mt-4 text-[0.68rem] leading-5 text-fg-3">{bt("옵션·양도·독점·지역·기간·2차적 저작물 범위 등 실제 계약 조건은 법률 검토가 필요한 영역이며, 이 화면은 제안 준비와 진행 상태를 관리하기 위한 도구예요.", "Option, assignment, exclusivity, territory, term and derivative-rights clauses require legal review; this workspace manages pitch readiness and deal progress rather than replacing legal advice.")}</p>
     </section>
   );
 }

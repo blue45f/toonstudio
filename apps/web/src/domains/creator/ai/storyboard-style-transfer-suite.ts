@@ -250,7 +250,7 @@ export function buildPhotoshopFireflyGenerativePlan(input: {
       }),
       fireflyPrompt:
         customInstruction || "remove distracting background clutter and restore clean perspective wall texture",
-      seamBlendingGuaranteeKo: "주변 배경 소실점 투시선과 스크린톤 밀도를 보존하며 사물 흔적을 무결점 복원합니다.",
+      seamBlendingGuaranteeKo: "주변 배경 소실점 투시선과 스크린톤 밀도를 보존하며 사물 흔적을 무결점 복원해요.",
       nonDestructiveLayerNameKo: "생성형 채우기 · 사물 제거 클린플레이트",
     });
   }
@@ -269,7 +269,7 @@ export function buildPhotoshopFireflyGenerativePlan(input: {
       fireflyPrompt:
         customInstruction ||
         "replace casual jacket with ornate royal academy blazer, preserve character pose and lighting",
-      seamBlendingGuaranteeKo: "인물 얼굴과 손 포즈 선화를 100% 보존하면서 의상 영역만 조명 방향에 맞춰 교체합니다.",
+      seamBlendingGuaranteeKo: "인물 얼굴과 손 포즈 선화를 100% 보존하면서 의상 영역만 조명 방향에 맞춰 교체해요.",
       nonDestructiveLayerNameKo: "생성형 채우기 · 의상 부분 수정 레이어",
     });
   }
@@ -288,7 +288,7 @@ export function buildPhotoshopFireflyGenerativePlan(input: {
       customInstruction ||
       "extend vertical webtoon sky and cathedral spires upward for dramatic scroll pacing",
     seamBlendingGuaranteeKo:
-      "컷 상·하단 캔버스를 640px 수직 확장하여 모바일 스크롤 호흡과 말풍선 배치 여백을 자연스럽게 확보합니다.",
+      "컷 상·하단 캔버스를 640px 수직 확장하여 모바일 스크롤 호흡과 말풍선 배치 여백을 자연스럽게 확보해요.",
     nonDestructiveLayerNameKo: "생성형 확장 · 세로 스크롤 여백 레이어",
   });
 }
@@ -452,7 +452,7 @@ export function runCanvaInstatoonCarouselPipeline(input: {
           ? "엔딩 요약 & 댓글/저장 CTA"
           : `본문 전개 컷 #${slideNumber - 1} (누끼 캐릭터 + 말풍선)`,
       headlineText: isFirst
-        ? `[공감 100%] ${topicTitle} — 오늘만 같아라!`
+        ? `[공감 100%] ${topicTitle}: 오늘만 같아라!`
         : isLast
           ? "다음 화가 궁금하다면 팔로우 & 저장 꾹!"
           : `${topicTitle} 에피소드 비트 ${slideNumber - 1}`,

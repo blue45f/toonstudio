@@ -71,7 +71,7 @@ export function SmartAssetSearchTabPanel({
       <div className="ats-panel-block">
         <div className="ats-search-bar">
           <label htmlFor={searchInputId} className="sr-only">
-            자연어·감정·상황 스마트 소재 검색
+            자연어, 감정, 상황 스마트 소재 검색
           </label>
           <input
             id={searchInputId}
@@ -212,9 +212,9 @@ export function SmartAssetSearchTabPanel({
 
       {searchResult.hits.length === 0 ? (
         <div className="ats-panel-block">
-          <p className="ats-block-title">조건에 맞는 소재를 찾지 못했습니다</p>
+          <p className="ats-block-title">조건에 맞는 소재를 찾지 못했어요</p>
           <p className="ats-block-caption">
-            실루엣·색감·앵글 조건을 일부 해제하거나 필터를 초기화해 다시 탐색해 보세요.
+            실루엣, 색감, 앵글 조건을 일부 해제하거나 필터를 초기화해 다시 탐색해 보세요.
           </p>
           <div>
             <button type="button" className="ats-btn" onClick={onResetFilters}>

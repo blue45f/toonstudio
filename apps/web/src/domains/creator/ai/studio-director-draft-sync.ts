@@ -80,7 +80,7 @@ export class StudioDirectorDraftSync {
   receive(kind: "read" | "save" | "reload", issued: Session, remote: Session): "saved" | "local" | "conflict" {
     if (issued.id !== this.current.id || remote.id !== issued.id ||
       remote.workId !== this.current.workId || remote.remixSourceWorkId !== this.current.remixSourceWorkId)
-      throw new Error("다른 작품의 대본 응답입니다.");
+      throw new Error("다른 작품의 대본 응답이에요.");
     const editedSinceRequest = this.current !== issued;
     const preserve = editedSinceRequest || (kind === "read" && this.state.dirty);
     if (preserve && kind !== "save" && this.state.remoteRevision !== remote.revision) {

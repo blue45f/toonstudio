@@ -108,7 +108,7 @@ export function ProductionStudioRevisionBridgePanel({
       });
     } catch (cause) {
       if (signal?.aborted) return;
-      setState({ kind: "error", message: errorMessage(cause, t("productionHub.revisionBridge.loadFailed", "Studio 정본을 불러오지 못했습니다.")) });
+      setState({ kind: "error", message: errorMessage(cause, t("productionHub.revisionBridge.loadFailed", "Studio 정본을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.")) });
     }
   }, [aggregate.workId, enabled, t]);
 
@@ -140,7 +140,7 @@ export function ProductionStudioRevisionBridgePanel({
           binding.task,
           binding.recommended,
         ),
-      }, `${binding.task.title} 입력 revision을 Studio 정본에 고정했습니다.`);
+      }, `${binding.task.title} 입력 revision을 Studio 정본에 고정했어요.`);
     } finally {
       setPinningTaskIds((current) => {
         const next = new Set(current);
@@ -163,7 +163,7 @@ export function ProductionStudioRevisionBridgePanel({
             binding.task,
             binding.recommended!,
           ),
-        }, `${binding.task.title} 입력 revision을 Studio 정본에 고정했습니다.`);
+        }, `${binding.task.title} 입력 revision을 Studio 정본에 고정했어요.`);
       }
     } finally {
       setPinningTaskIds(new Set());
@@ -190,8 +190,8 @@ export function ProductionStudioRevisionBridgePanel({
             </h2>
           </div>
           <p className="mt-1 max-w-3xl text-xs leading-6 text-fg-2">
-            제작 작업의 입력·제출 revision을 실제 Studio ProjectGraph 산출물과 digest로 대조합니다.
-            설명용 번호가 아니라 저장된 원고 정본을 다음 공정의 입력으로 고정합니다.
+            제작 작업의 입력·제출 revision을 실제 Studio ProjectGraph 산출물과 digest로 대조해요.
+            설명용 번호가 아니라 저장된 원고 정본을 다음 공정의 입력으로 고정해요.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -218,13 +218,13 @@ export function ProductionStudioRevisionBridgePanel({
 
       {!enabled ? (
         <div className="mt-4 rounded-xl border border-dashed border-line bg-panel/60 p-4 text-sm text-fg-2">
-          {r44CreatorHubStatusText("r44cat1.hub.revisionBridge.previewNotice", "기능 미리보기에서는 실제 Studio 서버 정본을 변경하지 않습니다. 내 프로젝트에서 열면 원고 revision과 제작 작업을 연결할 수 있습니다.")}
+          {r44CreatorHubStatusText("r44cat1.hub.revisionBridge.previewNotice", "기능 미리보기에서는 실제 Studio 서버 정본을 변경하지 않아요. 내 프로젝트에서 열면 원고 revision과 제작 작업을 연결할 수 있어요.")}
         </div>
       ) : null}
 
       {state.kind === "loading" ? (
         <div className="mt-4 rounded-xl border border-line bg-panel p-4 text-sm text-fg-2" role="status">
-          Studio ProjectGraph와 원고 revision을 대조하고 있습니다…
+          Studio ProjectGraph와 원고 revision을 대조하고 있어요…
         </div>
       ) : null}
 
@@ -233,7 +233,7 @@ export function ProductionStudioRevisionBridgePanel({
           <div className="flex items-start gap-2">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-bad" aria-hidden="true" />
             <div>
-              <p className="text-sm font-bold text-fg">{t("productionHub.revisionBridge.cannotConnect", "Studio 정본을 연결할 수 없습니다.")}</p>
+              <p className="text-sm font-bold text-fg">{t("productionHub.revisionBridge.cannotConnect", "Studio 정본을 연결할 수 없어요.")}</p>
               <p className="mt-1 text-xs leading-5 text-fg-2">{state.message}</p>
               <p className="mt-1 text-xs leading-5 text-fg-3">
                 {t("productionHub.status.revisionBridgeSaveFirst", "먼저 Studio에서 프로젝트와 원고를 저장한 뒤 다시 확인해 주세요. 제작 데이터는 바뀌지 않아요.")}
@@ -279,7 +279,7 @@ export function ProductionStudioRevisionBridgePanel({
                 <div>
                   <h3 className="text-sm font-black text-fg">입력 revision 연결</h3>
                   <p className="mt-1 text-xs leading-5 text-fg-2">
-                    범위와 담당 공정이 일치하는 승인 revision을 우선합니다. 승인본이 없으면 현재 head를 제안합니다.
+                    범위와 담당 공정이 일치하는 승인 revision을 우선해요. 승인본이 없으면 현재 head를 제안해요.
                   </p>
                 </div>
                 <button
@@ -336,7 +336,7 @@ export function ProductionStudioRevisionBridgePanel({
           ) : (
             <div className="mt-4 flex items-start gap-2 rounded-xl border border-good/30 bg-good/10 p-4 text-sm text-fg">
               <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" />
-              모든 제작 작업의 입력이 현재 Studio 정본과 일치합니다.
+              모든 제작 작업의 입력이 현재 Studio 정본과 일치해요.
             </div>
           )}
 

@@ -67,7 +67,7 @@ export const WEBTOON_ASSISTANT_ROLE_CATALOG: Readonly<
     allowedExtensions: ["clip", "psd"],
     requiredChecklist: [
       "안티에일리어싱 해제(칼밑색 유지)",
-      "캐릭터·의상·소품 파츠별 폴더 분리",
+      "캐릭터, 의상, 소품 파츠별 폴더 분리",
       "선화 레이어 원본 무결성 유지",
     ],
   },
@@ -93,7 +93,7 @@ export const WEBTOON_ASSISTANT_ROLE_CATALOG: Readonly<
   },
   "retouch-lettering": {
     role: "retouch-lettering",
-    labelKo: "후보정·식자·이펙트(Retouch/FX)",
+    labelKo: "후보정, 식자, 이펙트(Retouch/FX)",
     allowedExtensions: ["clip", "psd", "png"],
     requiredChecklist: [
       "식자 텍스트 레이어 벡터 보존",
@@ -169,20 +169,20 @@ export function validateStudioHandoverPackage(input: {
 
   if (!parsed) {
     errors.push(
-      "표준 파일명 규칙({작품코드}_EP{회차3자리}_CUT{시작3자리}-{끝3자리}_{공정}_v{버전2자리}.{확장자})에 맞지 않습니다.",
+      "표준 파일명 규칙({작품코드}_EP{회차3자리}_CUT{시작3자리}-{끝3자리}_{공정}_v{버전2자리}.{확장자})에 맞지 않아요.",
     );
   } else {
     if (parsed.role !== input.expectedRole) {
-      errors.push(`파일명 공정(${parsed.role})이 현재 인계 슬롯 공정(${input.expectedRole})과 다릅니다.`);
+      errors.push(`파일명 공정(${parsed.role})이 현재 인계 슬롯 공정(${input.expectedRole})과 달라요.`);
     }
     if (!roleMeta.allowedExtensions.includes(parsed.extension)) {
       errors.push(
-        `${roleMeta.labelKo} 공정은 [${roleMeta.allowedExtensions.join(", ")}] 확장자만 허용합니다 (현재: .${parsed.extension}).`,
+        `${roleMeta.labelKo} 공정은 [${roleMeta.allowedExtensions.join(", ")}] 확장자만 허용해요 (현재: .${parsed.extension}).`,
       );
     }
     if (parsed.version <= input.latestExistingVersion) {
       warnings.push(
-        `버전 역전/중복 주의: 현재 최신 버전(v${String(input.latestExistingVersion).padStart(2, "0")}) 이하인 v${String(parsed.version).padStart(2, "0")} 파일입니다.`,
+        `버전 역전/중복 주의: 현재 최신 버전(v${String(input.latestExistingVersion).padStart(2, "0")}) 이하인 v${String(parsed.version).padStart(2, "0")} 파일이에요.`,
       );
     }
   }

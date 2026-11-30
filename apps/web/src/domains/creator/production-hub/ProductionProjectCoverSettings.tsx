@@ -52,11 +52,11 @@ export function ProductionProjectCoverSettings({
       await execute(
         { type: "set-project-cover", coverImageUrl: value },
         value
-          ? bt("프로젝트 표지를 저장했습니다.", "Project cover saved.")
-          : bt("프로젝트 표지를 지웠습니다.", "Project cover removed."),
+          ? bt("프로젝트 표지를 저장했어요.", "Project cover saved.")
+          : bt("프로젝트 표지를 지웠어요.", "Project cover removed."),
       );
     } catch {
-      setError(bt("표지를 저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.", "Could not save the cover. Please try again in a moment."));
+      setError(bt("표지를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.", "Could not save the cover. Please try again in a moment."));
     } finally {
       setSaving(false);
     }
@@ -64,7 +64,7 @@ export function ProductionProjectCoverSettings({
 
   const onSave = () => {
     if (trimmed && !isCoverImageUrl(trimmed)) {
-      setError(bt("표지는 https:// 로 시작하는 주소나 data:image/ 데이터여야 합니다.", "The cover must be an https:// URL or a data:image/ value."));
+      setError(bt("표지는 https:// 로 시작하는 주소나 data:image/ 데이터여야 해요.", "The cover must be an https:// URL or a data:image/ value."));
       return;
     }
     void save(trimmed ? trimmed : null);
@@ -74,7 +74,7 @@ export function ProductionProjectCoverSettings({
     <ProductionSectionCard
       title={bt("프로젝트 표지", "Project cover")}
       description={bt(
-        "모든 제작 화면 상단에 표시되는 대표 이미지입니다. 연결된 작품의 표지가 기본값이며, 여기서 지정한 값이 우선합니다.",
+        "모든 제작 화면 상단에 표시되는 대표 이미지예요. 연결된 작품의 표지가 기본값이며, 여기서 지정한 값이 우선해요.",
         "The representative image shown at the top of every production surface. The linked work's cover is the default; a value set here takes precedence.",
       )}
     >
@@ -94,7 +94,7 @@ export function ProductionProjectCoverSettings({
             <p className="truncate text-xs text-fg-3" title={current}>{current}</p>
           ) : (
             <p className="text-xs text-fg-3">
-              {bt("아직 지정한 표지가 없어요. 헤더에는 제목 이니셜 타일로 표시됩니다.", "No cover set yet. The header shows a title-initial tile instead.")}
+              {bt("아직 지정한 표지가 없어요. 헤더에는 제목 이니셜 타일로 표시돼요.", "No cover set yet. The header shows a title-initial tile instead.")}
             </p>
           )}
           {editable ? (

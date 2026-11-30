@@ -16,13 +16,13 @@ describe("StudioStorySeedBuilder (E2 연결 전 + 로컬 폴백 동작)", () => 
     expect(
       container.querySelector('[data-studio-ai-connection-status="not-connected"]'),
     ).not.toBeNull();
-    expect(container.textContent).toContain("외부 AI 제공자는 연결 전입니다");
+    expect(container.textContent).toContain("외부 AI 제공자는 아직 연결 전이에요");
 
     // 장르를 고르고 생성하면 (기본 제공자 = 로컬 결정적) 초안이 실제로 나온다.
     fireEvent.click(screen.getByRole("button", { name: "판타지" }));
     fireEvent.click(screen.getByRole("button", { name: "씨앗 초안 만들기" }));
     await waitFor(() => {
-      expect(screen.getByText("로그라인 후보 — 하나를 고르세요")).toBeTruthy();
+      expect(screen.getByText("로그라인 후보: 하나를 고르세요")).toBeTruthy();
     });
 
     // 적용하면 회차 기획 패치가 실제로 콜백으로 나간다.

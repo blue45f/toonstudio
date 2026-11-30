@@ -175,8 +175,8 @@ function CalendarTaskCard({
       <p className="mt-0.5 truncate text-xs text-fg-3">{assignees.length > 0 ? assignees.join(", ") : "담당 미지정"}</p>
       {taskSignals[0] ? <p className="mt-1 line-clamp-2 text-xs leading-4 text-warn">{taskSignals[0].summary}</p> : null}
       <div className="mt-2 grid gap-1.5">
-        <select aria-label={`${task.title} 상태`} value={task.status} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg outline-none disabled:opacity-60" onChange={(event) => onSaveTask(task, { status: event.target.value as ProductionTaskStatus }, `${task.title} 상태를 변경했습니다.`)}>{statusOptions.map((status) => <option key={status} value={status}>{taskStatusLabel(status, bt)}</option>)}</select>
-        <input type="date" aria-label={`${task.title} 마감일`} value={due ? dateOnly(due) : ""} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-panel px-2 text-xs text-fg outline-none disabled:opacity-60" onChange={(event) => onSaveTask(task, { dueAt: dueIsoFromDateInput(event.target.value) }, `${task.title} 마감일을 변경했습니다.`)} />
+        <select aria-label={`${task.title} 상태`} value={task.status} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg outline-none disabled:opacity-60" onChange={(event) => onSaveTask(task, { status: event.target.value as ProductionTaskStatus }, `${task.title} 상태를 변경했어요.`)}>{statusOptions.map((status) => <option key={status} value={status}>{taskStatusLabel(status, bt)}</option>)}</select>
+        <input type="date" aria-label={`${task.title} 마감일`} value={due ? dateOnly(due) : ""} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-panel px-2 text-xs text-fg outline-none disabled:opacity-60" onChange={(event) => onSaveTask(task, { dueAt: dueIsoFromDateInput(event.target.value) }, `${task.title} 마감일을 변경했어요.`)} />
       </div>
       <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1">
         <div className="flex items-center gap-1">
@@ -240,7 +240,7 @@ export function ScheduleCalendarView({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold text-fg">2주 마감 캘린더</h3>
-          <p className="text-xs text-fg-3">날짜 셀(44px 이상)을 선택해 당일 밀집 일정을 모아 보거나 목록 보기와 전환하며 편집합니다.</p>
+          <p className="text-xs text-fg-3">날짜 셀(44px 이상)을 선택해 당일 밀집 일정을 모아 보거나 목록 보기와 전환하며 편집해요.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {selectedDate ? (
@@ -333,7 +333,7 @@ export function ScheduleCalendarView({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h4 className="text-sm font-semibold text-fg">선택 날짜 일정 ({selectedDate} · {selectedDateTasks.length}건)</h4>
-                  <p className="text-xs text-fg-3">선택한 날짜의 전체 작업을 스크롤 폭주 없이 확인하고 상세 편집·목록 전환 시에도 선택 날짜를 유지합니다.</p>
+                  <p className="text-xs text-fg-3">선택한 날짜의 전체 작업을 스크롤 폭주 없이 확인하고 상세 편집·목록 전환 시에도 선택 날짜를 유지해요.</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button type="button" onClick={onOpenListViewForSelectedDate} className="min-h-9 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-raised">선택 날짜 목록으로 전환</button>
@@ -341,7 +341,7 @@ export function ScheduleCalendarView({
                 </div>
               </div>
               {selectedDateTasks.length === 0 ? (
-                <p className="mt-3 rounded-xl border border-dashed border-line bg-card p-4 text-center text-xs text-fg-3">선택한 날짜({selectedDate})에 해당하는 마감 작업이 없습니다.</p>
+                <p className="mt-3 rounded-xl border border-dashed border-line bg-card p-4 text-center text-xs text-fg-3">선택한 날짜({selectedDate})에 해당하는 마감 작업이 없어요.</p>
               ) : (
                 <div className="mt-3 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                   {selectedDateTasks.map((task) => (
@@ -369,8 +369,8 @@ export function ScheduleCalendarView({
                       </div>
                       <h5 title={task.title} className="production-schedule-task-title mt-1.5 text-xs font-bold text-fg">{task.title}</h5>
                       <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                        <select aria-label={`${task.title} 상태`} value={task.status} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg outline-none disabled:opacity-60" onChange={(event) => onSaveTask(task, { status: event.target.value as ProductionTaskStatus }, `${task.title} 상태를 변경했습니다.`)}>{statusOptions.map((status) => <option key={status} value={status}>{taskStatusLabel(status, bt)}</option>)}</select>
-                        <input type="date" aria-label={`${task.title} 마감일`} value={due ? dateOnly(due) : ""} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-panel px-2 text-xs text-fg outline-none disabled:opacity-60" onChange={(event) => onSaveTask(task, { dueAt: dueIsoFromDateInput(event.target.value) }, `${task.title} 마감일을 변경했습니다.`)} />
+                        <select aria-label={`${task.title} 상태`} value={task.status} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg outline-none disabled:opacity-60" onChange={(event) => onSaveTask(task, { status: event.target.value as ProductionTaskStatus }, `${task.title} 상태를 변경했어요.`)}>{statusOptions.map((status) => <option key={status} value={status}>{taskStatusLabel(status, bt)}</option>)}</select>
+                        <input type="date" aria-label={`${task.title} 마감일`} value={due ? dateOnly(due) : ""} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-panel px-2 text-xs text-fg outline-none disabled:opacity-60" onChange={(event) => onSaveTask(task, { dueAt: dueIsoFromDateInput(event.target.value) }, `${task.title} 마감일을 변경했어요.`)} />
                       </div>
                       {due ? <button type="button" onClick={() => onJumpToTaskWindow(task)} className="mt-2 rounded-md border border-warn/40 bg-warn/10 px-2 py-0.5 text-xs font-semibold text-warn hover:bg-warn/20">마감 구간으로 이동</button> : null}
                     </article>
@@ -436,7 +436,7 @@ export function ScheduleListView({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-semibold text-fg">일정 상세 목록 ({visibleTasks.length})</h3>
-          <p className="text-xs text-fg-3">긴 작업 제목, 선행 의존, 예측 위험 사유를 한눈에 읽고 상태와 마감일을 바로 편집합니다.</p>
+          <p className="text-xs text-fg-3">긴 작업 제목, 선행 의존, 예측 위험 사유를 읽고 상태와 마감일을 바로 편집해요.</p>
         </div>
         {selectedDate ? (
           <div className="flex flex-wrap items-center gap-2">
@@ -472,8 +472,8 @@ export function ScheduleListView({
                   </div>
                   <div className="flex w-full shrink-0 flex-col gap-2 lg:w-80">
                     <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                      <select aria-label={`${task.title} 상태`} value={task.status} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg outline-none disabled:opacity-60" onChange={(event) => onSaveTask(task, { status: event.target.value as ProductionTaskStatus }, `${task.title} 상태를 변경했습니다.`)}>{statusOptions.map((status) => <option key={status} value={status}>{taskStatusLabel(status, bt)}</option>)}</select>
-                      <input type="date" aria-label={`${task.title} 마감일`} value={due ? dateOnly(due) : ""} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none disabled:opacity-60" onChange={(event) => onSaveTask(task, { dueAt: dueIsoFromDateInput(event.target.value) }, `${task.title} 마감일을 변경했습니다.`)} />
+                      <select aria-label={`${task.title} 상태`} value={task.status} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-fg outline-none disabled:opacity-60" onChange={(event) => onSaveTask(task, { status: event.target.value as ProductionTaskStatus }, `${task.title} 상태를 변경했어요.`)}>{statusOptions.map((status) => <option key={status} value={status}>{taskStatusLabel(status, bt)}</option>)}</select>
+                      <input type="date" aria-label={`${task.title} 마감일`} value={due ? dateOnly(due) : ""} disabled={!canEdit} className="min-h-8 w-full min-w-0 rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none disabled:opacity-60" onChange={(event) => onSaveTask(task, { dueAt: dueIsoFromDateInput(event.target.value) }, `${task.title} 마감일을 변경했어요.`)} />
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-1.5">
                       <div className="flex flex-wrap items-center gap-1">

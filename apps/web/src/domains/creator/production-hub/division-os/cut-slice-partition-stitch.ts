@@ -263,7 +263,7 @@ export function issueCutSliceLease(
     return {
       ok: false,
       slice,
-      reasonKo: `${slice.label}은(는) ${slice.lease.holderName}님이 ${slice.lease.expiresAtIso}까지 점유 중입니다.`,
+      reasonKo: `${slice.label}은(는) ${slice.lease.holderName}님이 ${slice.lease.expiresAtIso}까지 점유 중이에요.`,
       reasonEn: `${slice.label} is currently leased by ${slice.lease.holderName} until ${slice.lease.expiresAtIso}.`,
     };
   }
@@ -289,7 +289,7 @@ export function issueCutSliceLease(
   return {
     ok: true,
     slice: nextSlice,
-    reasonKo: `${input.holderName}님에게 ${slice.label} 작업 Lease(${ttlMinutes}분)를 발급했습니다.`,
+    reasonKo: `${input.holderName}님에게 ${slice.label} 작업 Lease(${ttlMinutes}분)를 발급했어요.`,
     reasonEn: `Issued ${ttlMinutes}m work lease on ${slice.label} to ${input.holderName}.`,
   };
 }

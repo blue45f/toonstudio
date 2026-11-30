@@ -28,7 +28,7 @@ export function ShowcaseSocialHubBar() {
           {bt("갤러리 · 타임랩스 · 팀 협업", "Gallery, timelapses & team collaboration")}
         </span>
         <span className="text-xs text-fg-2">
-          {bt("완성 아트워크 감상부터 분업 스튜디오 매칭까지 이어집니다", "Move from finished artwork to studio team matching")}
+          {bt("완성 아트워크 감상부터 분업 스튜디오 매칭까지 이어져요", "Move from finished artwork to studio team matching")}
         </span>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 p-2.5">

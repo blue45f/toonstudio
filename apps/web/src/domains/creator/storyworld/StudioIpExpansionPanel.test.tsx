@@ -65,6 +65,6 @@ describe("StudioIpExpansionPanel", () => {
     expect(evaluateIpReadiness).toHaveBeenCalledTimes(1);
     expect(onExport).toHaveBeenCalledTimes(1);
     expect(onExport.mock.calls[0]?.[0]).toContain("서울 게이트 브레이커");
-    expect(screen.getByRole("status").textContent).toBe("IP 피치 바이블 마크다운을 생성했습니다.");
+    expect(screen.getByRole("status").textContent).toBe("IP 피치 바이블 마크다운을 생성했어요.");
   });
 });

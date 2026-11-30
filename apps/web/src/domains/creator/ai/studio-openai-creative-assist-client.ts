@@ -314,22 +314,22 @@ export const DEFAULT_STUDIO_OPENAI_MODES: readonly StudioOpenAiModeDescriptor[] 
   {
     id: "idea-remix",
     labelKo: "5가지 발상 리믹스",
-    descriptionKo: "한 줄 소재를 반전·공감·디테일·4컷 전개·빈틈 시선 5가지 각도로 넓힙니다.",
+    descriptionKo: "한 줄 소재를 반전, 공감, 디테일, 4컷 전개, 빈틈 시선 5가지 각도로 넓혀요.",
   },
   {
     id: "script-to-cuts",
     labelKo: "대본 → 컷 분할",
-    descriptionKo: "줄거리나 대본을 웹툰 컷 번호·구도·행동·대사·여백 호흡으로 나눕니다.",
+    descriptionKo: "줄거리나 대본을 웹툰 컷 번호, 구도, 행동, 대사, 여백 호흡으로 나눠요.",
   },
   {
     id: "dialogue-polish",
     labelKo: "말풍선 대사 다듬기",
-    descriptionKo: "길거나 딱딱한 대사를 모바일 말풍선에 잘 읽히는 3가지 톤으로 다듬습니다.",
+    descriptionKo: "길거나 딱딱한 대사를 모바일 말풍선에 잘 읽히는 3가지 톤으로 다듬어요.",
   },
   {
     id: "export-preflight-coach",
     labelKo: "마감·소개글 점검",
-    descriptionKo: "내보내기 전 어색한 문구, 말풍선 밀도, 회차 소개글을 빠르게 점검합니다.",
+    descriptionKo: "내보내기 전 어색한 문구, 말풍선 밀도, 회차 소개글을 빠르게 점검해요.",
   },
 ] as const;
 
@@ -351,7 +351,7 @@ export function createOfflineOpenAiStatusFallback(): StudioOpenAiAssistStatus {
       maxInputChars: 6_000,
     },
     setupNoticeKo:
-      "현재 API 서버와 연결되지 않았거나 서버 환경변수(OPENAI_API_KEY)가 설정되지 않았습니다. 키 없이도 기획·원고 편집·내보내기는 그대로 사용할 수 있어요.",
+      "현재 API 서버와 연결되지 않았거나 서버 환경변수(OPENAI_API_KEY)가 설정되지 않았어요. 키 없이도 기획·원고 편집·내보내기는 그대로 사용할 수 있어요.",
     offlineFallback: true,
   };
 }

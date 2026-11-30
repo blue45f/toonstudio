@@ -224,7 +224,7 @@ describe("무료 자동 채색 — 요청과 합성", () => {
     const fetchMock = vi.fn(async () => json({}));
     vi.stubGlobal("fetch", fetchMock);
     await expect(colorizeLineArtWithFreeImage("https://example.invalid/line.png", "silver hair", { referenceMaxEdge: 512, io: fakeIo(10, 10).io }))
-      .resolves.toMatchObject({ ok: false, code: "invalid_input", error: "채색할 이미지가 없습니다." });
+      .resolves.toMatchObject({ ok: false, code: "invalid_input", error: "채색할 이미지가 없어요." });
     await expect(colorizeLineArtWithFreeImage(LINE_ART, "   ", { referenceMaxEdge: 512, io: fakeIo(10, 10).io }))
       .resolves.toMatchObject({ ok: false, code: "invalid_input", error: "채색 지시 프롬프트를 입력하세요." });
     expect(fetchMock).not.toHaveBeenCalled();
@@ -250,9 +250,9 @@ describe("무료 자동 채색 — 요청과 합성", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { io } = fakeIo(64, 64);
     await expect(colorizeLineArtWithFreeImage(LINE_ART, "silver hair", { referenceMaxEdge: 512, io: { ...io, inspect: async () => null } }))
-      .resolves.toMatchObject({ ok: false, code: "invalid_input", error: "이미지를 읽지 못했습니다." });
+      .resolves.toMatchObject({ ok: false, code: "invalid_input", error: "이미지를 읽지 못했어요." });
     await expect(colorizeLineArtWithFreeImage(LINE_ART, "silver hair", { referenceMaxEdge: 512, io: { ...io, squareReference: async () => { throw new Error("tainted"); } } }))
-      .resolves.toMatchObject({ ok: false, code: "invalid_input", error: "이미지를 읽지 못했습니다." });
+      .resolves.toMatchObject({ ok: false, code: "invalid_input", error: "이미지를 읽지 못했어요." });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -290,7 +290,7 @@ describe("무료 자동 채색 — 요청과 합성", () => {
       },
     };
     await expect(colorizeLineArtWithFreeImage(LINE_ART, "silver hair", { referenceMaxEdge: 512, io: cancelling, signal: controller.signal }))
-      .resolves.toMatchObject({ ok: false, code: "network_error", error: "요청이 취소되었습니다." });
+      .resolves.toMatchObject({ ok: false, code: "network_error", error: "요청이 취소됐어요." });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

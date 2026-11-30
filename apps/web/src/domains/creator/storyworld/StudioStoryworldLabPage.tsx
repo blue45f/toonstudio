@@ -255,7 +255,7 @@ function StoryworldReaContinuityBar({
           </p>
           <p className="mt-1.5 text-xs font-medium leading-[1.6] tracking-[-0.01em] text-fg">
             {pickLang(
-              "타임라인 역설·세력 관계·말풍선 호흡 렌즈와 정사·멀티버스 범위를 교차 점검합니다.",
+              "타임라인 역설, 세력 관계, 말풍선 호흡 렌즈와 정사·멀티버스 범위를 교차 점검해요.",
               "Cross-check timeline paradoxes, faction matrices, and 45-char pacing across canon scopes.",
             )}
           </p>
@@ -340,7 +340,7 @@ export function StudioStoryworldLabPage(props: StudioStoryworldLabPageProps) {
     void storyworldDraftStore.load(key, parseStoryworldProject).then((project) => {
       if (active) setLoaded({ key, project: project ?? cloneDemoProject() });
     }).catch((caught: unknown) => {
-      if (active) setError(caught instanceof Error ? caught.message : frozenStatus2Text("studio.frozenStatus2.world.storageOpenFailed", "저장소를 열 수 없습니다."));
+      if (active) setError(caught instanceof Error ? caught.message : frozenStatus2Text("studio.frozenStatus2.world.storageOpenFailed", "저장소를 열 수 없어요."));
     });
     return () => { active = false; };
   }, [key, attempt]);
@@ -358,7 +358,7 @@ export function StudioStoryworldLabPage(props: StudioStoryworldLabPageProps) {
         <h1>스토리월드 인과관계 랩</h1>
         {reaBar}
         <p role={error === null ? "status" : "alert"}>
-          {error === null ? frozenStatus2Text("studio.frozenStatus2.world.loadingSettings", "저장된 세계관 설정을 불러오는 중입니다.") : frozenStatus2Text("studio.frozenStatus2.world.loadSettingsFailed", "저장된 설정을 불러오지 못했습니다. 저장된 내용은 그대로 두었습니다. 아래 ‘다시 불러오기’를 눌러 주세요. 계속 실패하면 편집기로 돌아가 다시 시작할 수 있습니다.")}
+          {error === null ? frozenStatus2Text("studio.frozenStatus2.world.loadingSettings", "저장된 세계관 설정을 불러오는 중이에요.") : frozenStatus2Text("studio.frozenStatus2.world.loadSettingsFailed", "저장된 설정을 불러오지 못했어요. 저장된 내용은 그대로 뒀어요. 아래 ‘다시 불러오기’를 눌러 주세요. 계속 실패하면 편집기로 돌아가 다시 시작할 수 있어요.")}
         </p>
         {error !== null ? <button className="storyworld-button min-h-11 min-w-11" type="button" onClick={() => setAttempt((value) => value + 1)}>다시 불러오기</button> : null}
         <Link className="storyworld-button min-h-11 min-w-11" href={editorHref(props.workId, props.remixSourceWorkId)}>Studio 편집기로 돌아가기</Link>
@@ -418,11 +418,11 @@ function StudioStoryworldLabEditor({
       }
       if (!active) return;
       setSaveState("saved");
-      setStatusText(readinessProjected === null ? (workId ? frozenStatus2Text("studio.frozenStatus2.world.savedExampleNotProjected", "예시 세계관은 저장했지만 실제 작품 준비도에는 반영하지 않았습니다.") : frozenStatus2Text("studio.frozenStatus2.world.savedToDevice", "이 기기에 세계관 설정을 저장했습니다.")) : readinessProjected ? frozenStatus2Text("studio.frozenStatus2.world.savedAndProjected", "이 기기에 세계관 설정을 저장하고 작품 준비도에 반영했습니다.") : frozenStatus2Text("studio.frozenStatus2.world.savedNotProjected", "세계관 설정은 저장했지만 작품 준비도에는 반영하지 못했습니다. 편집기로 돌아가 작품을 다시 연 뒤 확인해 주세요."));
+      setStatusText(readinessProjected === null ? (workId ? frozenStatus2Text("studio.frozenStatus2.world.savedExampleNotProjected", "예시 세계관은 저장했지만 실제 작품 준비도에는 반영하지 않았어요.") : frozenStatus2Text("studio.frozenStatus2.world.savedToDevice", "이 기기에 세계관 설정을 저장했어요.")) : readinessProjected ? frozenStatus2Text("studio.frozenStatus2.world.savedAndProjected", "이 기기에 세계관 설정을 저장하고 작품 준비도에 반영했어요.") : frozenStatus2Text("studio.frozenStatus2.world.savedNotProjected", "세계관 설정은 저장했지만 작품 준비도에는 반영하지 못했어요. 편집기로 돌아가 작품을 다시 연 뒤 확인해 주세요."));
     }).catch(() => {
       if (!active) return;
       setSaveState("error");
-      setStatusText(frozenStatus2Text("studio.frozenStatus2.world.saveFailed", "설정을 저장하지 못했습니다. 지금 고친 내용은 이 화면에만 남아 있으니, 화면을 닫기 전에 ‘설정 파일로 저장’으로 보관해 주세요."));
+      setStatusText(frozenStatus2Text("studio.frozenStatus2.world.saveFailed", "설정을 저장하지 못했어요. 지금 고친 내용은 이 화면에만 남아 있으니, 화면을 닫기 전에 ‘설정 파일로 저장’으로 보관해 주세요."));
     });
     return () => { active = false; };
   }, [project, storageKey, workId]);
@@ -441,7 +441,7 @@ function StudioStoryworldLabEditor({
   const persistDispositions = (next: StoryworldIssueDispositionDocument) => {
     setIssueDispositions(next);
     void saveStoryworldIssueDispositions(next).catch(() => {
-      setStatusText(frozenStatus2Text("studio.frozenStatus2.world.dispositionSaveFailed", "이슈 처리 상태를 저장하지 못했습니다. 현재 표시는 이 탭에만 남아 있습니다. 잠시 뒤 다시 눌러 주세요."));
+      setStatusText(frozenStatus2Text("studio.frozenStatus2.world.dispositionSaveFailed", "이슈 처리 상태를 저장하지 못했어요. 현재 표시는 이 탭에만 남아 있어요. 잠시 뒤 다시 눌러 주세요."));
     });
   };
 
@@ -467,28 +467,28 @@ function StudioStoryworldLabEditor({
 
   const reset = () => {
     setProject(cloneDemoProject());
-    setStatusText(frozenStatus2Text("studio.frozenStatus2.world.resetToExample", "예시 세계관으로 되돌렸습니다."));
+    setStatusText(frozenStatus2Text("studio.frozenStatus2.world.resetToExample", "예시 세계관으로 되돌렸어요."));
   };
   const exportProject = () => {
     downloadJson(`${project.id}.storyworld.json`, project);
-    setStatusText(frozenStatus2Text("studio.frozenStatus2.world.fileSaved", "설정 파일을 저장했습니다. ‘설정 불러오기’에서 같은 파일을 골라 다시 불러올 수 있습니다."));
+    setStatusText(frozenStatus2Text("studio.frozenStatus2.world.fileSaved", "설정 파일을 저장했어요. ‘설정 불러오기’에서 같은 파일을 골라 다시 불러올 수 있어요."));
   };
   const exportReceipt = () => {
     downloadJson(`${project.id}.storyworld-receipt.json`, result.receipt);
-    setStatusText(frozenStatus2Text("studio.frozenStatus2.world.receiptSaved", "점검 기록 파일을 저장했습니다."));
+    setStatusText(frozenStatus2Text("studio.frozenStatus2.world.receiptSaved", "점검 기록 파일을 저장했어요."));
   };
   const importProject = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
     try {
-      if (file.size > 1_000_000) throw new Error(frozenStatus2Text("studio.frozenStatus2.world.fileTooLarge", "스토리월드 JSON은 1MB 이하여야 합니다."));
+      if (file.size > 1_000_000) throw new Error(frozenStatus2Text("studio.frozenStatus2.world.fileTooLarge", "스토리월드 JSON은 1MB 이하여야 해요."));
       const next = authoredStoryworldProject(parseStoryworldProject(await file.text()));
       setProject(next);
       setActiveTab("overview");
-      setStatusText(frozenStatus2Text("studio.frozenStatus2.world.importedSettings", { title: next.title }, "‘{title}’ 설정을 불러와 다시 점검했습니다. 대시보드에서 결과를 확인하세요."));
+      setStatusText(frozenStatus2Text("studio.frozenStatus2.world.importedSettings", { title: next.title }, "‘{title}’ 설정을 불러와 다시 점검했어요. 대시보드에서 결과를 확인하세요."));
     } catch (caught) {
-      setStatusText(frozenStatus2Text("studio.frozenStatus2.world.importFailed", { detail: friendlyStoryworldFileError(caught) }, "불러오지 못했습니다. {detail}"));
+      setStatusText(frozenStatus2Text("studio.frozenStatus2.world.importFailed", { detail: friendlyStoryworldFileError(caught) }, "불러오지 못했어요. {detail}"));
     }
   };
 
@@ -580,7 +580,7 @@ function StudioStoryworldLabEditor({
           </details>
           <div className="storyworld-sidebar__footer">
             <button className="min-h-11" onClick={reset} type="button"><RefreshCcw aria-hidden size={15} /> 데모 초기화</button>
-            <p><TimerReset aria-hidden size={14} /> 분석은 네트워크 없이 이 탭에서 실행됩니다.</p>
+            <p><TimerReset aria-hidden size={14} /> 분석은 네트워크 없이 이 탭에서 실행돼요.</p>
           </div>
         </aside>
 
@@ -589,10 +589,10 @@ function StudioStoryworldLabEditor({
             <section aria-labelledby="storyworld-import-wizard-title" className="storyworld-checkup" data-own-control-size="">
               <div className="storyworld-checkup__heading">
                 <h2 id="storyworld-import-wizard-title">설정 불러오기</h2>
-                <p>이전에 이 화면에서 저장한 설정 파일을 불러오면 지금 세계관 설정이 그 내용으로 바뀝니다. 순서대로 따라 하세요.</p>
+                <p>이전에 이 화면에서 저장한 설정 파일을 불러오면 지금 세계관 설정이 그 내용으로 바뀌어요. 순서대로 따라 하세요.</p>
               </div>
               <ol className="storyworld-import-steps">
-                <li>먼저 지금 설정을 파일로 저장해 두세요. 마음에 들지 않으면 이 파일로 되돌릴 수 있습니다.</li>
+                <li>먼저 지금 설정을 파일로 저장해 두세요. 마음에 들지 않으면 이 파일로 되돌릴 수 있어요.</li>
                 <li>불러올 설정 파일을 고르세요.</li>
                 <li>불러온 뒤 대시보드에서 점검 결과를 확인하세요.</li>
               </ol>
@@ -648,7 +648,7 @@ function StudioStoryworldLabEditor({
           {reaBar}
 
           {activeTab === "plausibility" ? (
-            <Suspense fallback={<p className="storyworld-empty" role="status">{frozenStatus2Text("studio.frozenStatus2.world.plausibilityLoading", "개연성 점검을 여는 중입니다.")}</p>}>
+            <Suspense fallback={<p className="storyworld-empty" role="status">{frozenStatus2Text("studio.frozenStatus2.world.plausibilityLoading", "개연성 점검을 여는 중이에요.")}</p>}>
               <StudioStoryPlausibilityHub
                 analysis={result}
                 continuityIssues={continuityIssues}
@@ -669,7 +669,7 @@ function StudioStoryworldLabEditor({
           {activeTab === "settings" ? (
             <StudioStoryworldSettings
               focusRequest={settingsFocus}
-              onChange={(next) => { setProject(authoredStoryworldProject(next)); setStatusText(frozenStatus2Text("studio.frozenStatus2.world.settingsSaved", "설정을 저장했습니다.")); }}
+              onChange={(next) => { setProject(authoredStoryworldProject(next)); setStatusText(frozenStatus2Text("studio.frozenStatus2.world.settingsSaved", "설정을 저장했어요.")); }}
               project={project}
             />
           ) : null}
@@ -702,12 +702,12 @@ function StudioStoryworldLabEditor({
               }}
               onExportPitchBible={(markdown) => {
                 downloadJson(`${project.id}.ip-pitch-bible.json`, { title: project.title, markdown });
-                setStatusText("IP 확장 피치 바이블을 내보냈습니다.");
+                setStatusText("IP 확장 피치 바이블을 내보냈어요.");
               }}
             />
           ) : null}
           {activeTab === "capabilities" ? <CapabilitiesTab /> : null}
-          {activeTab === "json" ? <JsonTab onApply={(next) => { setProject(authoredStoryworldProject(next)); setStatusText(frozenStatus2Text("studio.frozenStatus2.world.appliedSettings", "설정 변경을 적용해 다시 점검했습니다. 대시보드에서 결과를 확인하세요.")); }} project={project} /> : null}
+          {activeTab === "json" ? <JsonTab onApply={(next) => { setProject(authoredStoryworldProject(next)); setStatusText(frozenStatus2Text("studio.frozenStatus2.world.appliedSettings", "설정 변경을 적용해 다시 점검했어요. 대시보드에서 결과를 확인하세요.")); }} project={project} /> : null}
         </div>
       </div>
       <div aria-live="polite" className="storyworld-statusbar">

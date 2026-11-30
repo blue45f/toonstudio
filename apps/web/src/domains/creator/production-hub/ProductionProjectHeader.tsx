@@ -53,7 +53,7 @@ function ProcessLensSummary({ aggregate, lens }: { readonly aggregate: Productio
   if (summary.total === 0) {
     return (
       <span className="text-xs text-fg-3" role="status">
-        {bt(`${label} 작업이 아직 없습니다`, `No ${label} tasks yet`)}
+        {bt(`${label} 작업이 아직 없어요`, `No ${label} tasks yet`)}
       </span>
     );
   }

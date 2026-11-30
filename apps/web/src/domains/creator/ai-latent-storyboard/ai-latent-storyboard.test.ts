@@ -481,7 +481,7 @@ describe("StudioAiLatentStoryboardPanel UI 상호작용 · 접근성 · 토큰 �
     render(createElement<StudioAiLatentStoryboardPanelProps>(StudioAiLatentStoryboardPanel, {}));
     expect(screen.getByTestId("ai-latent-storyboard-panel").textContent).toContain("규칙 기반");
     expect(screen.getByTestId("ai-latent-storyboard-panel").textContent).toContain("합성 이미지");
-    expect(screen.getByTestId("conti-draft-notice").textContent).toContain("원고에 저장되지 않습니다");
+    expect(screen.getByTestId("conti-draft-notice").textContent).toContain("원고에 저장되지 않아요");
     expect(screen.getByTestId("conti-script-textarea").getAttribute("aria-describedby")).toBe(screen.getByTestId("conti-draft-notice").id);
     fireEvent.click(screen.getByTestId("tab-harmonizer"));
     expect(screen.getByTestId("style-harmonizer-canvas").getAttribute("aria-label")).toContain("합성");

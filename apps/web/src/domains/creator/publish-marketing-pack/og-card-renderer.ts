@@ -370,7 +370,7 @@ export function buildSocialShareSnippets(
     ...cleanTag.slice(0, 2).map((tag) => `#${tag}`),
   ].join(" ");
 
-  const xPostText = `[${cleanTitle}] ${ep}화 공개 — ${input.episodeSubtitle.trim()}\n${workUrl}\n${hashtags}`.slice(
+  const xPostText = `[${cleanTitle}] ${ep}화 공개: ${input.episodeSubtitle.trim()}\n${workUrl}\n${hashtags}`.slice(
     0,
     240,
   );
@@ -386,7 +386,7 @@ export function buildSocialShareSnippets(
   ].join("\n");
 
   const blogOgMetaHtml = [
-    `<meta property="og:title" content="${escapeXml(`${cleanTitle} ${ep}화 — ${input.episodeSubtitle}`)}" />`,
+    `<meta property="og:title" content="${escapeXml(`${cleanTitle} ${ep}화: ${input.episodeSubtitle}`)}" />`,
     `<meta property="og:description" content="${escapeXml(`${input.authorName} · ${input.scheduleBadge}`)}" />`,
     `<meta property="og:image" content="${escapeXml(`${workUrl}/og-ep${ep}-1200x630.png`)}" />`,
     `<meta property="og:image:width" content="${OG_CARD_WIDTH}" />`,

@@ -123,7 +123,7 @@ export function CutSignalLightsPanel({
     <ProductionSectionCard
       title={bt("미완성 컷 신호등", "Unfinished-cut signal lights")}
       description={bt(
-        "빈 레이어·스케치 보임·톤 누락처럼 기계로 확인할 수 있는 신호를 컷마다 모았습니다. 완성 판정이 아니라 내가 정한 규칙의 신호등이에요.",
+        "빈 레이어, 스케치 보임, 톤 누락처럼 기계로 확인할 수 있는 신호를 컷마다 모았어요. 완성 판정이 아니라 내가 정한 규칙의 신호등이에요.",
         "Machine-checkable signals — empty layers, visible sketches, missing tone — collected per cut. This is not a finished/unfinished verdict; it is a signal light for rules you choose.",
       )}
       action={(
@@ -145,7 +145,7 @@ export function CutSignalLightsPanel({
     >
       {summary.totalCuts === 0 ? (
         <p className="text-xs leading-5 text-fg-3">
-          {bt("아직 신호등에 올릴 컷이 없습니다.", "No cuts to check yet.")}
+          {bt("아직 신호등에 올릴 컷이 없어요.", "No cuts to check yet.")}
         </p>
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -157,7 +157,7 @@ export function CutSignalLightsPanel({
       <fieldset className="mt-4 rounded-xl border border-line bg-panel p-3">
         <legend className="px-1 text-xs font-semibold text-fg">{bt("신호 규칙", "Signal rules")}</legend>
         <p className="text-[0.6875rem] leading-4 text-fg-3">
-          {bt("끄면 그 규칙은 어떤 컷에서도 신호를 켜지 않습니다.", "Turn a rule off and it stops lighting signals on every cut.")}
+          {bt("끄면 그 규칙은 어떤 컷에서도 신호를 켜지 않아요.", "Turn a rule off and it stops lighting signals on every cut.")}
         </p>
         <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
           {CUT_SIGNAL_RULES.map((rule) => {

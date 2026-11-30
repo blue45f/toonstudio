@@ -100,7 +100,7 @@ export function ProductionMatrixPresence({ projectId = null }: ProductionMatrixP
         <UsersRound className="size-4 shrink-0 text-accent" aria-hidden="true" />
         <p className="min-w-0 text-xs font-semibold leading-5 text-fg" role="status">
           {bt(
-            `지금 ${summary.length}명이 페이지를 열고 있습니다${editingCount ? ` · ${editingCount}명 편집 중` : ""}. 편집 중인 페이지는 회차 룸에서 잠금이 걸립니다.`,
+            `지금 ${summary.length}명이 페이지를 열고 있어요${editingCount ? ` · ${editingCount}명 편집 중` : ""}. 편집 중인 페이지는 회차 룸에서 잠금이 걸려요.`,
             `${summary.length} ${summary.length === 1 ? "person has" : "people have"} a page open right now${editingCount ? ` · ${editingCount} editing` : ""}. Pages being edited are locked in the episode room.`,
           )}
         </p>

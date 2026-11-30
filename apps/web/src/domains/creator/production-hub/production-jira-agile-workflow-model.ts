@@ -366,7 +366,7 @@ export function transitionIssueWithAutomation(
         );
         if (allBlockersDone && (candidate.status === "blocked" || candidate.status === "todo")) {
           auditLogs.push(
-            `[자동화: ${rule.name}] 선행 ${targetIssueKey} 완료로 후속 ${candidate.issueKey} 상태를 '진행 중(In Progress)'으로 자동 전환했습니다.`,
+            `[자동화: ${rule.name}] 선행 ${targetIssueKey} 완료로 후속 ${candidate.issueKey} 상태를 '진행 중(In Progress)'으로 자동 전환했어요.`,
           );
           return { ...candidate, status: "in_progress" };
         }
@@ -376,7 +376,7 @@ export function transitionIssueWithAutomation(
       workingIssues = workingIssues.map((candidate) => {
         if (candidate.issueKey === targetIssueKey && candidate.priority !== "highest") {
           auditLogs.push(
-            `[자동화: ${rule.name}] ${targetIssueKey} 우선순위를 '긴급(Highest)'으로 자동 격상했습니다.`,
+            `[자동화: ${rule.name}] ${targetIssueKey} 우선순위를 '긴급(Highest)'으로 자동 격상했어요.`,
           );
           return { ...candidate, priority: "highest" };
         }
@@ -392,7 +392,7 @@ export function transitionIssueWithAutomation(
       workingIssues = workingIssues.map((candidate) => {
         if (candidate.blockedByIssueKeys.includes(targetIssueKey)) {
           auditLogs.push(
-            `[자동화: ${rule.name}] 후속 ${candidate.issueKey} 담당자를 '${nextAssigneeName}'(으)로 자동 배정했습니다.`,
+            `[자동화: ${rule.name}] 후속 ${candidate.issueKey} 담당자를 '${nextAssigneeName}'(으)로 자동 배정했어요.`,
           );
           return {
             ...candidate,

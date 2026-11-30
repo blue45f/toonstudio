@@ -203,12 +203,12 @@ export const TG_CONCEPT_FIELD_SPECS: readonly TgConceptFieldSpec[] = [
     recommendations: {
       general: ["겉은 냉소적이지만 동료를 끝까지 지키는 전략가"],
       male: [
-        "강하준 (24세) — 흑발 적안의 북부 대공, 감정을 숨긴 완벽주의 검술가",
-        "이도현 (19세) — 각성 전엔 무력했으나 그림자 제어 능력을 얻은 소년",
+        "강하준 (24세): 흑발 적안의 북부 대공, 감정을 숨긴 완벽주의 검술가",
+        "이도현 (19세): 각성 전엔 무력했으나 그림자 제어 능력을 얻은 소년",
       ],
       female: [
-        "엘레나 (21세) — 은발 금안의 회귀 황녀, 명석한 기억력으로 미래를 설계",
-        "한서윤 (27세) — S급 길드 수석 분석관, 차분한 독설가",
+        "엘레나 (21세): 은발 금안의 회귀 황녀, 명석한 기억력으로 미래를 설계",
+        "한서윤 (27세): S급 길드 수석 분석관, 차분한 독설가",
       ],
     },
   },
@@ -412,7 +412,7 @@ export function addTgConceptInstance(
     return {
       entries: current,
       added: false,
-      reasonKo: `'${spec?.labelKo ?? nextEntry.fieldId}' 항목은 최대 ${maxAllowed}개까지 추가할 수 있습니다.`,
+      reasonKo: `'${spec?.labelKo ?? nextEntry.fieldId}' 항목은 최대 ${maxAllowed}개까지 추가할 수 있어요.`,
     };
   }
   const instanceId = `${nextEntry.fieldId}-${currentFieldCount + 1}`;

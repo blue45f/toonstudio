@@ -39,7 +39,7 @@ export function StudioPublishPackageReadinessSummary({
             <li key={`${issue.code}:${issue.path ?? "root"}:${index}`}>{issue.message}</li>)}</ul>
         </div> : null}
       </details>
-      <p className="mt-1 text-fg-3">{bt("등급·표현·권리·정책에 대한 답변은 자동으로 선택하지 않습니다. 자체 확인 완료는 플랫폼 승인을 뜻하지 않습니다.", "Rating, content, rights and policy answers are not selected automatically. Completing the self-check does not mean platform approval.")}</p>
+      <p className="mt-1 text-fg-3">{bt("등급, 표현, 권리, 정책 질문의 답은 자동으로 고르지 않아요. 자체 확인 완료는 플랫폼 승인을 뜻하지 않아요.", "Rating, content, rights and policy answers are not selected automatically. Completing the self-check does not mean platform approval.")}</p>
       {onReviewRequiredChecks ? <button type="button" onClick={onReviewRequiredChecks}
         className="mt-2 min-h-11 rounded-lg border border-line bg-card px-3 font-semibold text-fg hover:bg-raised">
         {bt("필수 점검 열기", "Open required checks")}</button> : null}

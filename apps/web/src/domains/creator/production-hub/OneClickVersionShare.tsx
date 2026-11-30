@@ -91,14 +91,14 @@ function formatExpiry(link: VersionShareLink, bt: BilingualText): string {
 /** 권한 라벨/설명 — 렌더마다 재생성되지 않도록 모듈 스코프에 둔다. */
 function permissionLabel(bt: BilingualText, permission: VersionSharePermission): string {
   if (permission === "view") return bt("보기 전용", "View only");
-  if (permission === "edit") return bt("보기·댓글·편집", "View · Comment · Edit");
+  if (permission === "edit") return bt("보기, 댓글, 편집", "View · Comment · Edit");
   return bt("보기·댓글", "View · Comment");
 }
 
 function permissionDescription(bt: BilingualText, permission: VersionSharePermission): string {
-  if (permission === "view") return bt("원고를 읽기만 할 수 있습니다.", "Can only read the manuscript.");
-  if (permission === "edit") return bt("직접 수정 제안을 남길 수 있습니다.", "Can leave direct edit suggestions.");
-  return bt("댓글로 의견을 남길 수 있습니다.", "Can leave comments.");
+  if (permission === "view") return bt("원고를 읽기만 할 수 있어요.", "Can only read the manuscript.");
+  if (permission === "edit") return bt("직접 수정 제안을 남길 수 있어요.", "Can leave direct edit suggestions.");
+  return bt("댓글로 의견을 남길 수 있어요.", "Can leave comments.");
 }
 
 interface ConfettiPiece {
@@ -220,7 +220,7 @@ function ShareSettingsPanel({ bt, headingId, settings, onPatch }: ShareSettingsP
           maxLength={64}
           autoComplete="new-password"
           onChange={(event) => onPatch({ password: event.target.value })}
-          placeholder={bt("없으면 누구나 링크로 열 수 있습니다", "Anyone with the link can open it")}
+          placeholder={bt("없으면 누구나 링크로 열 수 있어요", "Anyone with the link can open it")}
           className="mt-2 min-h-11 w-full rounded-xl border border-line bg-panel px-3 text-sm text-fg placeholder:text-fg-3"
         />
       </label>
@@ -237,7 +237,7 @@ function ShareSettingsPanel({ bt, headingId, settings, onPatch }: ShareSettingsP
         {bt("워터마크 적용", "Apply watermark")}
       </span>
       <span className="text-xs font-normal text-fg-3">
-        {bt("공유 화면에 작업자 표시를 남깁니다", "Shows the sharer on the shared view")}
+        {bt("공유 화면에 작업자 표시를 남겨요", "Shows the sharer on the shared view")}
       </span>
     </label>
   </div>;
@@ -557,7 +557,7 @@ export function OneClickVersionShare({
   const handleOneClick = useCallback(() => {
     const head = process.headRevision;
     if (!head) {
-      setError(bt("작업본(HEAD)이 없어 버전을 만들 수 없습니다.", "No working copy (HEAD) to version."));
+      setError(bt("작업본(HEAD)이 없어 버전을 만들 수 없어요.", "No working copy (HEAD) to version."));
       setErrorContext({ source: "one-click" });
       return;
     }
@@ -573,7 +573,7 @@ export function OneClickVersionShare({
     }, "");
     if (!snapshot) {
       setBusy(false);
-      setError(bt("버전을 저장하지 못했습니다. 다시 시도해 주세요.", "Could not save the version. Please try again."));
+      setError(bt("버전을 저장하지 못했어요. 다시 시도해 주세요.", "Could not save the version. Please try again."));
       setErrorContext({ source: "one-click" });
       return;
     }
@@ -582,7 +582,7 @@ export function OneClickVersionShare({
     if (!link) {
       // 링크 발급이 실패해도 스냅샷 자체는 서버 정본에 올려 둔다.
       requestSync();
-      setError(bt("공유 링크를 발급하지 못했습니다.", "Could not issue the share link."));
+      setError(bt("공유 링크를 발급하지 못했어요.", "Could not issue the share link."));
       setErrorContext({ source: "one-click" });
       return;
     }
@@ -599,7 +599,7 @@ export function OneClickVersionShare({
     if (link) {
       celebrate();
     } else {
-      setError(bt("공유 링크를 발급하지 못했습니다.", "Could not issue the share link."));
+      setError(bt("공유 링크를 발급하지 못했어요.", "Could not issue the share link."));
       setErrorContext({ source: "share", snapshot });
     }
   }, [bt, celebrate, issueLinkForSnapshot, settings]);
@@ -656,7 +656,7 @@ export function OneClickVersionShare({
       </h2>
       <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-2">
         {bt(
-          "현재 작업본을 버전으로 저장하고 공유 링크까지 자동으로 발급합니다. 마법사 없이 바로 공유할 수 있어요.",
+          "현재 작업본을 버전으로 저장하고 공유 링크까지 자동으로 발급해요. 마법사 없이 바로 공유할 수 있어요.",
           "Save the current work as a version and get a share link automatically. No wizard needed.",
         )}
       </p>
@@ -667,8 +667,8 @@ export function OneClickVersionShare({
           disabled={!canEdit || busy || headMissing}
           data-celebrating={celebrating}
           title={headMissing
-            ? bt("작업본이 없어 버전을 만들 수 없습니다", "No working copy to version")
-            : bt("현재 작업본으로 새 버전을 만들고 공유 링크를 발급합니다", "Create a new version and issue a share link")}
+            ? bt("작업본이 없어 버전을 만들 수 없어요", "No working copy to version")
+            : bt("현재 작업본으로 새 버전을 만들고 공유 링크를 발급해요", "Create a new version and issue a share link")}
           className="ocvs-hero-button inline-flex min-h-14 items-center justify-center gap-2.5 rounded-xl bg-accent px-7 text-base font-semibold text-on-accent transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
         >
           {busy
@@ -690,7 +690,7 @@ export function OneClickVersionShare({
         </button>
       </div>
       {!canEdit ? <p className="mt-3 text-xs text-fg-3">
-        {bt("버전을 만들려면 편집 권한이 필요합니다.", "Edit permission is required to create versions.")}
+        {bt("버전을 만들려면 편집 권한이 필요해요.", "Edit permission is required to create versions.")}
       </p> : null}
       <div className="mt-6 max-w-[340px] text-fg-3" aria-hidden="true">
         <VersionFlowDiagram
@@ -760,10 +760,10 @@ export function OneClickVersionShare({
         />)}
       </ol> : <div className="mt-4 rounded-2xl border border-dashed border-line p-8 text-center">
         <EmptyVersionsArt className="mx-auto h-32 w-auto" />
-        <p className="mt-2 font-semibold text-fg">{bt("아직 버전이 없습니다", "No versions yet")}</p>
+        <p className="mt-2 font-semibold text-fg">{bt("아직 버전이 없어요", "No versions yet")}</p>
         <p className="mt-1 text-sm text-fg-2">
           {bt(
-            "아래 버튼을 누르면 첫 버전이 만들어지고 공유 링크가 바로 발급됩니다.",
+            "아래 버튼을 누르면 첫 버전이 만들어지고 공유 링크가 바로 발급돼요.",
             "Press the button below to create your first version with a share link.",
           )}
         </p>
@@ -785,7 +785,7 @@ export function OneClickVersionShare({
     {/* 외부 검수 마법사 연결 안내 (브리지) */}
     <p className="border-t border-line px-5 py-4 text-xs leading-5 text-fg-3 sm:px-7">
       {bt(
-        "더 세밀한 검수 설정(제출본 선택·다운로드 허용 등)이 필요하면 외부 검수 마법사로 이어집니다. 원클릭 공유는 빠른 경로입니다.",
+        "더 세밀한 검수 설정(제출본 선택·다운로드 허용 등)이 필요하면 외부 검수 마법사로 이어져요. 원클릭 공유는 빠른 경로예요.",
         "For finer review settings (submission choice, download permission), continue to the external review wizard. One-click share is the fast path.",
       )}
       <span className="ml-1 font-mono text-xs">

@@ -182,7 +182,7 @@ export function ReviewPlaylistPanel({
     try {
       await execute(
         { type: "record-review-decision", policyId: policy.id, decision },
-        gateValue === "approve" ? bt("승인을 기록했습니다.", "Approval recorded.") : bt("수정 요청을 기록했습니다.", "Change request recorded."),
+        gateValue === "approve" ? bt("승인을 기록했어요.", "Approval recorded.") : bt("수정 요청을 기록했어요.", "Change request recorded."),
       );
     } catch {
       // 실행 실패 안내는 호스트가 맡는다. 판정은 이 기기에 남아 있어 다음 방문에 이어진다.
@@ -201,14 +201,14 @@ export function ReviewPlaylistPanel({
     <ProductionSectionCard
       title={bt("오늘의 검수 플레이리스트", "Today's review playlist")}
       description={bt(
-        "오늘 검수할 회차를 순서대로 판정합니다. 닫았다 열어도 첫 미판정 항목부터 이어지고, 승인과 수정 요청은 승인 게이트에도 기록됩니다.",
+        "오늘 검수할 회차를 순서대로 판정해요. 닫았다 열어도 첫 미판정 항목부터 이어지고, 승인과 수정 요청은 승인 게이트에도 기록돼요.",
         "Review today's episodes in order. Reopen anytime and it resumes at the first undecided item; approvals and change requests are also recorded in the approval gate.",
       )}
     >
       {queue.length === 0 ? (
         <ProductionEmptyState
-          title={bt("오늘 검수할 회차가 없습니다", "Nothing to review today")}
-          description={bt("검수 기준이 있는 회차가 생기면 오늘의 플레이리스트에 자동으로 모입니다.", "Episodes with review rules are collected here automatically.")}
+          title={bt("오늘 검수할 회차가 없어요", "Nothing to review today")}
+          description={bt("검수 기준이 있는 회차가 생기면 오늘의 플레이리스트에 자동으로 모여요.", "Episodes with review rules are collected here automatically.")}
         />
       ) : (
         <div className="space-y-4">
@@ -260,7 +260,7 @@ export function ReviewPlaylistPanel({
                 <span className="ml-2 text-xs font-semibold text-fg-2">{current.versionLabel}</span>
               </p>
               {current.openPinCount > 0 ? (
-                <p className="mt-1 text-xs text-fg-2">{bt(`답을 기다리는 질문 ${current.openPinCount}개가 있습니다.`, `${current.openPinCount} questions are waiting for answers.`)}</p>
+                <p className="mt-1 text-xs text-fg-2">{bt(`답을 기다리는 질문 ${current.openPinCount}개가 있어요.`, `${current.openPinCount} questions are waiting for answers.`)}</p>
               ) : null}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button
@@ -298,12 +298,12 @@ export function ReviewPlaylistPanel({
                 </Link>
               </div>
               {!canEdit ? (
-                <p className="mt-2 text-xs text-fg-3">{bt("편집 권한이 없어 판정을 기록할 수 없습니다.", "You don't have edit access, so verdicts can't be recorded.")}</p>
+                <p className="mt-2 text-xs text-fg-3">{bt("편집 권한이 없어 판정을 기록할 수 없어요.", "You don't have edit access, so verdicts can't be recorded.")}</p>
               ) : null}
               {topPriority && topPriority.id !== current.id ? (
                 <p className="mt-2 text-xs text-fg-2">
                   {bt(
-                    `열린 질문이 가장 많은 항목은 ${topPriority.episodeLabel}(${topPriority.openPinCount}개)입니다.`,
+                    `열린 질문이 가장 많은 항목은 ${topPriority.episodeLabel}(${topPriority.openPinCount}개)예요.`,
                     `The item with the most open questions is ${topPriority.episodeLabel} (${topPriority.openPinCount}).`,
                   )}
                 </p>
@@ -311,7 +311,7 @@ export function ReviewPlaylistPanel({
             </div>
           ) : (
             <p className="rounded-2xl border border-good/30 bg-good/10 p-4 text-sm font-semibold text-fg" role="status">
-              {bt("오늘 검수할 항목을 모두 판정했습니다.", "You've decided everything on today's playlist.")}
+              {bt("오늘 검수할 항목을 모두 판정했어요.", "You've decided everything on today's playlist.")}
             </p>
           )}
 

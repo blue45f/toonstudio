@@ -454,16 +454,16 @@ export function verifyC2paContentCredentials(
 ): C2paVerificationResult {
   const issues: string[] = [];
   if (manifest.imageDimensions.width !== image.width || manifest.imageDimensions.height !== image.height) {
-    issues.push("이미지 해상도가 자격증명 기록과 일치하지 않습니다.");
+    issues.push("이미지 해상도가 자격증명 기록과 일치하지 않아요.");
   }
   const pixelIntegrityOk = computeDeterministicDigestHex(image.data) === manifest.pixelDigestHex;
-  if (!pixelIntegrityOk) issues.push("픽셀 데이터가 자격증명 발급 이후 변경되었습니다.");
+  if (!pixelIntegrityOk) issues.push("픽셀 데이터가 자격증명 발급 이후 변경됐어요.");
 
   const { claimSignatureHex, ...unsignedPayload } = manifest;
   const expectedSig = computeDeterministicDigestHex(new TextEncoder().encode(JSON.stringify(unsignedPayload)));
   const signatureIntegrityOk = expectedSig === claimSignatureHex;
-  if (!signatureIntegrityOk) issues.push("자격증명 클레임 서명이 변조되었습니다.");
-  if (!manifest.rightsBomAssetId.trim()) issues.push("Rights BOM 자산 식별자가 비어 있습니다.");
+  if (!signatureIntegrityOk) issues.push("자격증명 클레임 서명이 변조됐어요.");
+  if (!manifest.rightsBomAssetId.trim()) issues.push("Rights BOM 자산 식별자가 비어 있어요.");
 
   return { valid: issues.length === 0, pixelIntegrityOk, signatureIntegrityOk, issues };
 }
@@ -476,22 +476,22 @@ export function validateAndSortFireflyGraph(graph: FireflyGraphDocument): Firefl
   const adjacency = new Map<string, string[]>();
 
   for (const node of graph.nodes) {
-    if (nodeMap.has(node.id)) errors.push(`중복된 노드 ID가 있습니다: ${node.id}`);
+    if (nodeMap.has(node.id)) errors.push(`중복된 노드 ID가 있어요: ${node.id}`);
     nodeMap.set(node.id, node);
     inDegree.set(node.id, 0);
     adjacency.set(node.id, []);
   }
   for (const edge of graph.edges) {
     if (!nodeMap.has(edge.fromNodeId)) {
-      errors.push(`출발 노드를 찾을 수 없습니다: ${edge.fromNodeId}`);
+      errors.push(`출발 노드를 찾을 수 없어요: ${edge.fromNodeId}`);
       continue;
     }
     if (!nodeMap.has(edge.toNodeId)) {
-      errors.push(`도착 노드를 찾을 수 없습니다: ${edge.toNodeId}`);
+      errors.push(`도착 노드를 찾을 수 없어요: ${edge.toNodeId}`);
       continue;
     }
     if (edge.fromNodeId === edge.toNodeId) {
-      errors.push(`자기 자신을 참조하는 순환 연결입니다: ${edge.fromNodeId}`);
+      errors.push(`자기 자신을 참조하는 순환 연결이에요: ${edge.fromNodeId}`);
       continue;
     }
     adjacency.get(edge.fromNodeId)?.push(edge.toNodeId);
@@ -512,8 +512,8 @@ export function validateAndSortFireflyGraph(graph: FireflyGraphDocument): Firefl
   }
 
   const cycleNodeIds = graph.nodes.map((n) => n.id).filter((id) => !order.includes(id));
-  if (cycleNodeIds.length > 0) errors.push(`순환 참조가 감지되었습니다: ${cycleNodeIds.join(", ")}`);
-  if (!graph.nodes.some((n) => n.kind === "Output")) errors.push("최소 1개의 출력(Output) 노드가 필요합니다.");
+  if (cycleNodeIds.length > 0) errors.push(`순환 참조가 감지됐어요: ${cycleNodeIds.join(", ")}`);
+  if (!graph.nodes.some((n) => n.kind === "Output")) errors.push("최소 1개의 출력(Output) 노드가 필요해요.");
 
   return { valid: errors.length === 0, order, cycleNodeIds, errors };
 }

@@ -27,11 +27,11 @@ export interface ShaperAiPoseTypeMeta {
 }
 
 export const SHAPER_AI_POSE_TYPE_META: Readonly<Record<ShaperAiPoseType, ShaperAiPoseTypeMeta>> = {
-  body: { id: "body", labelKo: "단일 이미지 전신 3D 포즈 추출", sourceKind: "image", targetKind: "body-pose", defaultUncertaintyThreshold: 0.45, descriptionKo: "정지 이미지에서 전신 관절 3D 키포인트와 회전을 추론해 캐릭터 리그에 적용합니다." },
-  hand: { id: "hand", labelKo: "단일 이미지 양손 정밀 포즈 추출", sourceKind: "image", targetKind: "hand-pose", defaultUncertaintyThreshold: 0.4, descriptionKo: "정지 이미지에서 좌·우 손가락 관절 회전과 굽힘 각도를 정밀 추출합니다." },
-  bodyWebCam: { id: "bodyWebCam", labelKo: "웹캠 실시간 전신 포즈 캡처", sourceKind: "webcam", targetKind: "body-pose", defaultUncertaintyThreshold: 0.38, descriptionKo: "웹캠 스트림에서 실시간 전신 3D 포즈를 캡처하고 흔들림/불확실 관절을 보정합니다." },
-  handWebCam: { id: "handWebCam", labelKo: "웹캠 실시간 손 포즈 캡처", sourceKind: "webcam", targetKind: "hand-pose", defaultUncertaintyThreshold: 0.35, descriptionKo: "웹캠 스트림에서 양손 제스처와 손가락 관절 각도를 실시간 캡처합니다." },
-  preset: { id: "preset", labelKo: "인물 사진 기반 얼굴 6-파츠 프리셋 추천", sourceKind: "image", targetKind: "face-preset", defaultUncertaintyThreshold: 0.5, descriptionKo: "인물 사진의 얼굴 비율·이목구비·헤어 특징량을 분석해 6개 파츠 프리셋 조합을 추천합니다." },
+  body: { id: "body", labelKo: "단일 이미지 전신 3D 포즈 추출", sourceKind: "image", targetKind: "body-pose", defaultUncertaintyThreshold: 0.45, descriptionKo: "정지 이미지에서 전신 관절 3D 키포인트와 회전을 추론해 캐릭터 리그에 적용해요." },
+  hand: { id: "hand", labelKo: "단일 이미지 양손 정밀 포즈 추출", sourceKind: "image", targetKind: "hand-pose", defaultUncertaintyThreshold: 0.4, descriptionKo: "정지 이미지에서 좌·우 손가락 관절 회전과 굽힘 각도를 정밀 추출해요." },
+  bodyWebCam: { id: "bodyWebCam", labelKo: "웹캠 실시간 전신 포즈 캡처", sourceKind: "webcam", targetKind: "body-pose", defaultUncertaintyThreshold: 0.38, descriptionKo: "웹캠 스트림에서 실시간 전신 3D 포즈를 캡처하고 흔들림/불확실 관절을 보정해요." },
+  handWebCam: { id: "handWebCam", labelKo: "웹캠 실시간 손 포즈 캡처", sourceKind: "webcam", targetKind: "hand-pose", defaultUncertaintyThreshold: 0.35, descriptionKo: "웹캠 스트림에서 양손 제스처와 손가락 관절 각도를 실시간 캡처해요." },
+  preset: { id: "preset", labelKo: "인물 사진 기반 얼굴 6-파츠 프리셋 추천", sourceKind: "image", targetKind: "face-preset", defaultUncertaintyThreshold: 0.5, descriptionKo: "인물 사진의 얼굴 비율, 이목구비, 헤어 특징량을 분석해 6개 파츠 프리셋 조합을 추천해요." },
 };
 
 export function getShaperAiPoseTypeMeta(poseType: ShaperAiPoseType): ShaperAiPoseTypeMeta {
