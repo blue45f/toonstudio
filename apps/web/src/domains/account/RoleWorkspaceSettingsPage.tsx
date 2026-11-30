@@ -72,7 +72,7 @@ export function RoleWorkspaceSettingsPage() {
           eyebrow={bi("설정", "Settings")}
           title={bi("내 직군 · 작업환경", "My role · workspace")}
           description={bi(
-            "직군은 기능 접근을 막는 권한이 아니라, 자주 쓰는 화면·기본 선택·알림 수준을 내 일에 맞게 바꿔 주는 프리셋입니다. 직군을 바꿔도 모든 기능을 그대로 쓸 수 있습니다.",
+            "직군은 기능 접근을 막는 권한이 아니라, 자주 쓰는 화면·기본 선택·알림 수준을 내 일에 맞게 바꿔 주는 프리셋이에요. 직군을 바꿔도 모든 기능을 그대로 쓸 수 있어요.",
             "Your role is not a permission gate — it is a preset that tunes default views, shortcuts and notification levels to your work. Every feature stays available either way.",
           )}
           aside={
@@ -214,7 +214,7 @@ function RoleProfileSettingsSection() {
         setLoadError(
           err instanceof Error
             ? err.message
-            : bi("직군 프로필을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.", "Could not load your role profile. Please try again."),
+            : bi("직군 프로필을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.", "Could not load your role profile. Please try again."),
         );
       })
       .finally(() => {
@@ -229,10 +229,10 @@ function RoleProfileSettingsSection() {
   if (!userId) {
     return (
       <section className="rounded-2xl border border-line bg-panel/40 p-5">
-        <h2 className="text-sm font-semibold text-fg">{bi("로그인이 필요합니다", "Sign in required")}</h2>
+        <h2 className="text-sm font-semibold text-fg">{bi("로그인이 필요해요", "Sign in required")}</h2>
         <p className="mt-1 text-sm leading-6 text-fg-2">
           {bi(
-            "내 직군은 로그인한 계정의 프로필에 저장됩니다. 로그인하면 직군과 작업 스타일을 정할 수 있어요.",
+            "내 직군은 로그인한 계정의 프로필에 저장돼요. 로그인하면 직군과 작업 스타일을 정할 수 있어요.",
             "Your role is saved on your account profile. Sign in to set your role and working style.",
           )}
         </p>
@@ -264,7 +264,7 @@ function RoleProfileSettingsSection() {
     return (
       <section className="rounded-2xl border border-line bg-panel/40 p-5">
         <p role="alert" className="text-sm text-bad">
-          {loadError ?? bi("직군 프로필을 불러오지 못했습니다.", "Could not load your role profile.")}
+          {loadError ?? bi("직군 프로필을 불러오지 못했어요.", "Could not load your role profile.")}
         </p>
         <button
           type="button"
@@ -293,7 +293,7 @@ function RoleProfileSettingsSection() {
       setError(
         err instanceof Error
           ? err.message
-          : bi("직군 프로필을 저장하지 못했습니다.", "Could not save your role profile."),
+          : bi("직군 프로필을 저장하지 못했어요.", "Could not save your role profile."),
       );
     } finally {
       setSaving(false);
@@ -333,7 +333,7 @@ function RoleProfileSettingsSection() {
               ? bi("저장됨", "Saved")
               : bi("직군 프로필 저장", "Save role profile")}
         </button>
-        {dirty ? <span className="text-xs text-fg-3">{bi("저장 전 변경 사항이 있습니다", "Unsaved changes")}</span> : null}
+        {dirty ? <span className="text-xs text-fg-3">{bi("저장 전 변경 사항이 있어요", "Unsaved changes")}</span> : null}
       </div>
     </div>
   );

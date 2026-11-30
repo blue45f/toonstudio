@@ -160,7 +160,7 @@ export function CreatorRoleProfileEditor({
           <p className="mt-1 max-w-3xl text-xs leading-5 text-fg-2">
             {localized(
               locale,
-              "대표 직무는 프로필과 기본 작업 화면에 반영됩니다. 프로젝트 권한과는 별도로 관리되며 언제든 바꿀 수 있습니다.",
+              "대표 직무는 프로필과 기본 작업 화면에 반영돼요. 프로젝트 권한과는 별도로 관리되며 언제든 바꿀 수 있어요.",
               "Your primary role personalizes your profile and default workspace. It stays separate from project permissions and can be changed anytime.",
             )}
           </p>
@@ -189,7 +189,7 @@ export function CreatorRoleProfileEditor({
           ))}
         </select>
         <span className="mt-1 block text-[0.68rem] font-normal leading-5 text-fg-3">
-          {localized(locale, "학생·아마추어·프로 여부는 능력 평가가 아니라 홈과 도움말의 우선순위를 정하는 데만 사용합니다.", "This is not a skill rating. It only tunes home content and guidance priority.")}
+          {localized(locale, "학생·아마추어·프로 여부는 능력 평가가 아니라 홈과 도움말의 우선순위를 정하는 데만 사용해요.", "This is not a skill rating. It only tunes home content and guidance priority.")}
         </span>
       </label>
 
@@ -282,7 +282,7 @@ export function CreatorRoleProfileEditor({
           </span>
         </div>
         <p className="mt-1 text-[0.72rem] leading-5 text-fg-3">
-          {localized(locale, "여러 역할을 겸한다면 추가하세요. 프로젝트별 실제 담당 역할은 별도로 지정됩니다.", "Add roles you also perform. Actual project assignments remain separate.")}
+          {localized(locale, "여러 역할을 겸한다면 추가하세요. 프로젝트별 실제 담당 역할은 별도로 지정돼요.", "Add roles you also perform. Actual project assignments remain separate.")}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {CREATOR_ROLE_DEFINITIONS.filter((entry) => entry.id !== value.primaryRole).map((entry) => {
@@ -320,7 +320,7 @@ export function CreatorRoleProfileEditor({
           </span>
         </div>
         <p className="mt-1 text-[0.72rem] leading-5 text-fg-3">
-          {localized(locale, "선택한 직무와 관련된 추천 분야를 먼저 표시합니다.", "Recommended specialties for your selected roles appear first.")}
+          {localized(locale, "선택한 직무와 관련된 추천 분야를 먼저 표시해요.", "Recommended specialties for your selected roles appear first.")}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {[...CREATOR_SPECIALTY_DEFINITIONS]
@@ -409,7 +409,7 @@ export function CreatorRoleProfileEditor({
             ))}
           </select>
           <span id="creator-active-role-description" className="mt-1 block text-[0.68rem] font-normal leading-5 text-fg-3">
-            {localized(locale, "스튜디오 홈과 제작 관리의 기본 화면에 적용됩니다.", "Used as the default view for Studio Home and production management.")}
+            {localized(locale, "스튜디오 홈과 제작 관리의 기본 화면에 적용돼요.", "Used as the default view for Studio Home and production management.")}
           </span>
         </div>
       ) : null}
@@ -428,7 +428,7 @@ export function CreatorRoleProfileEditor({
             {localized(locale, "공개 프로필에 직무와 전문 분야 표시", "Show roles and specialties on my public profile")}
           </span>
           <span className="mt-1 block text-[0.7rem] leading-5 text-fg-3">
-            {localized(locale, "끄면 개인화는 유지되지만 다른 사용자에게는 직무 정보가 보이지 않습니다.", "When disabled, personalization remains active but role information is hidden from other users.")}
+            {localized(locale, "끄면 개인화는 유지되지만 다른 사용자에게는 직무 정보가 보이지 않아요.", "When disabled, personalization remains active but role information is hidden from other users.")}
           </span>
         </span>
       </label>

@@ -31,7 +31,7 @@ export const FLAGSHIP_BRUSHES: readonly FlagshipBrushSpec[] = [
     name: { ko: "6B 연필 (2층 종이결)", en: "6B Pencil (2-Layer Tooth)" },
     badge: { ko: "종이결 2층 입자", en: "2-Layer Paper Tooth" },
     feelNote: {
-      ko: "압력에 따라 고운 섬유와 거친 종이결 두 층이 흑연을 잡아줍니다.",
+      ko: "압력에 따라 고운 섬유와 거친 종이결 두 층이 흑연을 잡아줘요.",
       en: "Fine fibers and cold-press grain catch graphite across two tactile layers.",
     },
     baseWidth: 7.5,
@@ -41,7 +41,7 @@ export const FLAGSHIP_BRUSHES: readonly FlagshipBrushSpec[] = [
     name: { ko: "왁스 크레파스", en: "Wax Crayon" },
     badge: { ko: "거친 왁스 스킵", en: "Waxy Grain Skip" },
     feelNote: {
-      ko: "종이 골을 건너뛰며 왁스 질감이 뭉근하게 쌓입니다.",
+      ko: "종이 골을 건너뛰며 왁스 질감이 뭉근하게 쌓여요.",
       en: "Dense wax ridges skip across paper valleys with crisp dry edges.",
     },
     baseWidth: 14,
@@ -51,7 +51,7 @@ export const FLAGSHIP_BRUSHES: readonly FlagshipBrushSpec[] = [
     name: { ko: "수채 (쿠벨카-문크)", en: "Watercolor (Kubelka-Munk)" },
     badge: { ko: "파랑+노랑=초록", en: "Blue + Yellow = Green" },
     feelNote: {
-      ko: "파랑 위에 노랑을 겹치면 탁한 회색 대신 맑은 초록으로 광학 혼색됩니다.",
+      ko: "파랑 위에 노랑을 겹치면 탁한 회색 대신 맑은 초록으로 광학 혼색돼요.",
       en: "Layer yellow over blue to mix luminous emerald green instead of muddy gray.",
     },
     baseWidth: 18,
@@ -61,7 +61,7 @@ export const FLAGSHIP_BRUSHES: readonly FlagshipBrushSpec[] = [
     name: { ko: "48돈모 유화", en: "48-Bristle Oil" },
     badge: { ko: "48모 결·임파스토", en: "48-Bristle Impasto" },
     feelNote: {
-      ko: "48가닥 돈모가 획 방향을 따라 갈라지며 입체 물감 결을 남깁니다.",
+      ko: "48가닥 돈모가 획 방향을 따라 갈라지며 입체 물감 결을 남겨요.",
       en: "48 directional hog bristles split along the stroke with subtle impasto ridges.",
     },
     baseWidth: 17,
@@ -71,7 +71,7 @@ export const FLAGSHIP_BRUSHES: readonly FlagshipBrushSpec[] = [
     name: { ko: "G펜", en: "G-Pen" },
     badge: { ko: "강약 탄성 먹선", en: "Elastic Ink Taper" },
     feelNote: {
-      ko: "시작과 끝은 날카롭게 빠지고 허리에서 탄성 있게 굵어지는 웹툰 주선 펜입니다.",
+      ko: "시작과 끝은 날카롭게 빠지고 허리에서 탄성 있게 굵어지는 웹툰 주선 펜이에요.",
       en: "Razor entry and exit tapers with an elastic belly tuned for webtoon inking.",
     },
     baseWidth: 4.8,
@@ -103,7 +103,7 @@ export const COMPARISON_MODES: readonly ComparisonModeSpec[] = [
       en: "2-layer paper grain · Kubelka-Munk optical blue + yellow = vivid green",
     },
     takeaway: {
-      ko: "디지털 선 위에 아날로그 종이 저항과 광학 안료 깊이를 그대로 얹습니다.",
+      ko: "디지털 선 위에 아날로그 종이 저항과 광학 안료 깊이를 그대로 얹어요.",
       en: "Brings real paper resistance and optical pigment depth straight to your strokes.",
     },
   },
@@ -121,7 +121,7 @@ export const COMPARISON_MODES: readonly ComparisonModeSpec[] = [
       en: "Pressure-style variable ink silhouettes matched to your 2D scene palette",
     },
     takeaway: {
-      ko: "3D 배치 직후 수동 리터칭 없이 바로 2D 원고에 녹아드는 배경을 뽑습니다.",
+      ko: "3D 배치 직후 수동 리터칭 없이 바로 2D 원고에 녹아드는 배경을 뽑아요.",
       en: "Turns blocked 3D rooms into ink-matched webtoon panels without heavy redrawing.",
     },
   },
@@ -139,7 +139,7 @@ export const COMPARISON_MODES: readonly ComparisonModeSpec[] = [
       en: "Auto-closed pinholes · trimmed gutter bleeds · export-safe margins verified",
     },
     takeaway: {
-      ko: "마감 직전 눈으로 훑던 핀홀·번짐·여백 오류를 출고 전 자동으로 잡습니다.",
+      ko: "마감 직전 눈으로 훑던 핀홀·번짐·여백 오류를 출고 전 자동으로 잡아요.",
       en: "Catches pinholes, bleeds, and margin defects automatically before final export.",
     },
   },
@@ -161,7 +161,7 @@ export const FLAGSHIP_ENGINES: readonly FlagshipEngineCard[] = [
     number: "01",
     title: { ko: "실물 물리 브러시 · 슥삭 필기음 · 필기감 FX", en: "Physical Brushes · Nib Audio · Tactile FX" },
     summary: {
-      ko: "6B 2층 종이결, 쿠벨카-문크 광학 수채, 48돈모 유화, 속도 감응 펜촉 필기음까지 손끝에 맞춥니다.",
+      ko: "6B 2층 종이결, 쿠벨카-문크 광학 수채, 48돈모 유화, 속도 감응 펜촉 필기음까지 손끝에 맞춰요.",
       en: "2-layer 6B paper tooth, Kubelka-Munk watercolor, 48-bristle oil, and velocity-reactive nib acoustics.",
     },
     specTag: { ko: "5종 물리 엔진 · 광학 혼색", en: "5 Physics Engines · Optical Mix" },
@@ -173,7 +173,7 @@ export const FLAGSHIP_ENGINES: readonly FlagshipEngineCard[] = [
     number: "02",
     title: { ko: "Rust + Wasm64 · WebGPU 제로카피 코어", en: "Rust + Wasm64 · WebGPU Zero-Copy Core" },
     summary: {
-      ko: "대용량 세로 원고와 다중 레이어를 브라우저 안에서 64비트 메모리와 GPU 제로카피로 처리합니다.",
+      ko: "대용량 세로 원고와 다중 레이어를 브라우저 안에서 64비트 메모리와 GPU 제로카피로 처리해요.",
       en: "Handles tall webtoon scrolls and heavy layer stacks in-browser via Wasm64 and WebGPU zero-copy buffers.",
     },
     specTag: { ko: "Rust Wasm64 · WebGPU · OPFS", en: "Rust Wasm64 · WebGPU · OPFS" },
@@ -185,7 +185,7 @@ export const FLAGSHIP_ENGINES: readonly FlagshipEngineCard[] = [
     number: "03",
     title: { ko: "15관절 3D 손 · 3D 표면 페인팅 · NPR 배경", en: "15-Joint 3D Hand · Surface Paint · NPR Scenes" },
     summary: {
-      ko: "까다로운 손동작을 15관절로 잡고, 3D 표면 위에 바로 채색한 뒤 웹툰 가변 윤곽선으로 추출합니다.",
+      ko: "까다로운 손동작을 15관절로 잡고, 3D 표면 위에 바로 채색한 뒤 웹툰 가변 윤곽선으로 추출해요.",
       en: "Articulate 15-joint hands, paint directly on 3D surfaces, and extract variable-width NPR comic lines.",
     },
     specTag: { ko: "15관절 리깅 · 가변 윤곽선 NPR", en: "15-Joint Rig · Variable NPR" },
@@ -197,7 +197,7 @@ export const FLAGSHIP_ENGINES: readonly FlagshipEngineCard[] = [
     number: "04",
     title: { ko: "자동 QA · 비출력 레드라인 · 7단계 협업 결재", en: "Auto QA · Non-Print Redline · 7-Stage Sign-Off" },
     summary: {
-      ko: "핀홀·번짐 자동 검수부터 인쇄에 안 찍히는 레드라인 피드백, 7단계 회차 결재까지 끊김 없이 잇습니다.",
+      ko: "핀홀·번짐 자동 검수부터 인쇄에 안 찍히는 레드라인 피드백, 7단계 회차 결재까지 끊김 없이 이어요.",
       en: "Pair automated pinhole cleanup with non-printing redline notes and a 7-stage episode approval flow.",
     },
     specTag: { ko: "자동 클린업 · 비출력 레드라인", en: "Auto Cleanup · Non-Print Redline" },
@@ -209,7 +209,7 @@ export const FLAGSHIP_ENGINES: readonly FlagshipEngineCard[] = [
     number: "05",
     title: { ko: "개방형 BYOT(CSP/PSD/Jira/Slack) & C2PA · 7대 플랫폼 출고", en: "Open BYOT (CSP/PSD/Jira/Slack) & C2PA · 7-Platform Export" },
     summary: {
-      ko: "기존 도구와 파일·일정을 왕복 연동하고 C2PA 창작 진위 서명과 7대 플랫폼 규격 슬라이스를 한 번에 마칩니다.",
+      ko: "기존 도구와 파일·일정을 왕복 연동하고 C2PA 창작 진위 서명과 7대 플랫폼 규격 슬라이스를 한 번에 마쳐요.",
       en: "Round-trip existing tools and schedules, sign works with C2PA provenance, and slice for 7 major platforms.",
     },
     specTag: { ko: "BYOT 개방 연동 · C2PA · 7대 출고", en: "Open BYOT · C2PA · 7 Platforms" },
@@ -221,7 +221,7 @@ export const FLAGSHIP_ENGINES: readonly FlagshipEngineCard[] = [
     number: "06",
     title: { ko: "노블코믹스 각본→콘티 · 무빙툰 OTIO · 다이나믹 워크플로우", en: "Novel-Comics Script→Boards · Motion OTIO · Dynamic Workflow" },
     summary: {
-      ko: "원작 텍스트를 컷별 콘티로 전개하고 OpenTimelineIO 기반 무빙툰 연출까지 작업실 흐름에 맞게 조합합니다.",
+      ko: "원작 텍스트를 컷별 콘티로 전개하고 OpenTimelineIO 기반 무빙툰 연출까지 작업실 흐름에 맞게 조합해요.",
       en: "Break scripts into panel storyboards and drive OTIO motion-comic timelines inside a modular workspace.",
     },
     specTag: { ko: "각본→콘티 · OTIO 타임라인", en: "Script→Boards · OTIO Timeline" },
@@ -250,7 +250,7 @@ export const CREATOR_ROLE_PRESETS: readonly CreatorRolePreset[] = [
     id: "solo-author",
     title: { ko: "1인 웹툰 작가", en: "Solo Webtoon Artist" },
     summary: {
-      ko: "콘티부터 선화, 자동 플랫팅, 마감 출고까지 혼자서 주간 연재 속도를 지키는 핵심 4종입니다.",
+      ko: "콘티부터 선화, 자동 플랫팅, 마감 출고까지 혼자서 주간 연재 속도를 지키는 핵심 4종이에요.",
       en: "Four core tools that keep a solo weekly serialization moving from storyboard to final export.",
     },
     primaryCta: { ko: "1인 작가 워크스페이스 열기", en: "Launch Solo Workspace" },
@@ -266,7 +266,7 @@ export const CREATOR_ROLE_PRESETS: readonly CreatorRolePreset[] = [
     id: "bg3d-assistant",
     title: { ko: "3D·배경 어시스턴트", en: "3D & Scene Assistant" },
     summary: {
-      ko: "3D 공간 배치, 웹툰 NPR 가변 윤곽선 변환, 2D 색감 매칭을 한 흐름으로 단축합니다.",
+      ko: "3D 공간 배치, 웹툰 NPR 가변 윤곽선 변환, 2D 색감 매칭을 한 흐름으로 단축해요.",
       en: "Unifies 3D room blocking, variable-width NPR line extraction, and 2D palette matching.",
     },
     primaryCta: { ko: "3D·NPR 스튜디오 열기", en: "Open 3D & NPR Studio" },
@@ -282,7 +282,7 @@ export const CREATOR_ROLE_PRESETS: readonly CreatorRolePreset[] = [
     id: "studio-pd",
     title: { ko: "스튜디오 PD·검수", en: "Studio PD & QA Lead" },
     summary: {
-      ko: "비출력 레드라인 첨삭, 7단계 결재 보드, 자동 QA 리포트로 회차 품질을 일관되게 관리합니다.",
+      ko: "비출력 레드라인 첨삭, 7단계 결재 보드, 자동 QA 리포트로 회차 품질을 일관되게 관리해요.",
       en: "Aligns episode quality with non-printing redlines, 7-stage approvals, and automated QA gates.",
     },
     primaryCta: { ko: "제작·결재 허브 열기", en: "Open Production Hub" },
@@ -298,7 +298,7 @@ export const CREATOR_ROLE_PRESETS: readonly CreatorRolePreset[] = [
     id: "global-export",
     title: { ko: "글로벌 번역·출고", en: "Global Localization & Export" },
     summary: {
-      ko: "텍스트 레이어 분리 식자, C2PA 진위 서명, 7대 글로벌 플랫폼 규격 패키징을 한 번에 처리합니다.",
+      ko: "텍스트 레이어 분리 식자, C2PA 진위 서명, 7대 글로벌 플랫폼 규격 패키징을 한 번에 처리해요.",
       en: "Pairs clean lettering layers with C2PA provenance and 7-platform export specs in one pass.",
     },
     primaryCta: { ko: "연재·출고 센터 열기", en: "Open Export Center" },
@@ -328,7 +328,7 @@ export const TIMEMACHINE_STAGES: readonly TimeMachineStage[] = [
     code: "01",
     title: { ko: "각본/콘티", en: "Script / Boards" },
     engine: { ko: "노블코믹스 각본 분할기", en: "Novel-Comics Beat Splitter" },
-    summary: { ko: "소설·시나리오 장면을 세로 스크롤 리듬에 맞춘 컷별 콘티와 대사 슬롯으로 전개합니다.", en: "Maps prose scenes into vertical-scroll panel beats and speech slots." },
+    summary: { ko: "소설·시나리오 장면을 세로 스크롤 리듬에 맞춘 컷별 콘티와 대사 슬롯으로 전개해요.", en: "Maps prose scenes into vertical-scroll panel beats and speech slots." },
     outputArtifact: { ko: "컷 구성표 · 말풍선 초안", en: "Panel Beat Sheet & Balloons" },
     href: "/story-lab",
   },
@@ -337,7 +337,7 @@ export const TIMEMACHINE_STAGES: readonly TimeMachineStage[] = [
     code: "02",
     title: { ko: "선화", en: "Line Art" },
     engine: { ko: "G펜 · 6B 연필 물리 엔진", en: "G-Pen & 6B Physics Engine" },
-    summary: { ko: "120Hz 저지연 펜 입력과 탄성 G펜·종이결 흑연으로 깔끔한 주선을 긋습니다.", en: "Inks crisp outlines with low-latency input, elastic G-Pen, and 6B tooth." },
+    summary: { ko: "120Hz 저지연 펜 입력과 탄성 G펜·종이결 흑연으로 깔끔한 주선을 그어요.", en: "Inks crisp outlines with low-latency input, elastic G-Pen, and 6B tooth." },
     outputArtifact: { ko: "벡터·래스터 정밀 선화 레이어", en: "Clean Vector/Raster Line Layer" },
     href: "/studio/canvas",
   },
@@ -346,7 +346,7 @@ export const TIMEMACHINE_STAGES: readonly TimeMachineStage[] = [
     code: "03",
     title: { ko: "자동 플랫팅", en: "Auto Flatting" },
     engine: { ko: "틈새 보정 영역 분할 엔진", en: "Gap-Aware Region Flatter" },
-    summary: { ko: "열린 선화 틈을 닫아 인물·의상·소품 밑색 마스크를 빠르고 균일하게 분리합니다.", en: "Closes hairline gaps to separate crisp character and prop base masks." },
+    summary: { ko: "열린 선화 틈을 닫아 인물·의상·소품 밑색 마스크를 빠르고 균일하게 분리해요.", en: "Closes hairline gaps to separate crisp character and prop base masks." },
     outputArtifact: { ko: "오브젝트별 밑색 ID 마스크", en: "Object-Indexed Flat Masks" },
     href: "/studio/canvas",
   },
@@ -355,7 +355,7 @@ export const TIMEMACHINE_STAGES: readonly TimeMachineStage[] = [
     code: "04",
     title: { ko: "물리 채색", en: "Physical Color" },
     engine: { ko: "쿠벨카-문크 수채 · 48돈모 유화", en: "Kubelka-Munk & 48-Bristle Oil" },
-    summary: { ko: "파랑+노랑=초록 광학 수채와 48돈모 유화 결로 살아 있는 명암과 분위기를 얹습니다.", en: "Layers optical watercolor mixes and 48-bristle impasto lighting." },
+    summary: { ko: "파랑+노랑=초록 광학 수채와 48돈모 유화 결로 살아 있는 명암과 분위기를 얹어요.", en: "Layers optical watercolor mixes and 48-bristle impasto lighting." },
     outputArtifact: { ko: "광학 혼색 채색·조명 레이어", en: "Optical Color & Lighting Pass" },
     href: "/studio/canvas",
   },
@@ -364,7 +364,7 @@ export const TIMEMACHINE_STAGES: readonly TimeMachineStage[] = [
     code: "05",
     title: { ko: "3D 배경", en: "3D Backgrounds" },
     engine: { ko: "15관절 손 · NPR 가변 윤곽선", en: "15-Joint Hand & Variable NPR" },
-    summary: { ko: "3D 실내외 배경과 15관절 포즈를 배치해 2D 색감과 가변 선화로 즉시 합칩니다.", en: "Places 3D rooms and 15-joint hands, rendered with ink-matched NPR lines." },
+    summary: { ko: "3D 실내외 배경과 15관절 포즈를 배치해 2D 색감과 가변 선화로 즉시 합쳐요.", en: "Places 3D rooms and 15-joint hands, rendered with ink-matched NPR lines." },
     outputArtifact: { ko: "2D 톤 정합 NPR 배경 컷", en: "2D-Matched NPR Background Cut" },
     href: "/studio/bg3d",
   },
@@ -373,7 +373,7 @@ export const TIMEMACHINE_STAGES: readonly TimeMachineStage[] = [
     code: "06",
     title: { ko: "자동 QA", en: "Auto QA" },
     engine: { ko: "핀홀 클린업 · 비출력 레드라인", en: "Pinhole Cleanup & Redline Gate" },
-    summary: { ko: "핀홀·번짐·오타 영역을 점검하고 비출력 레드라인으로 PD 결재를 완료합니다.", en: "Scans pinholes and margin bleeds while keeping PD redline sign-offs non-printing." },
+    summary: { ko: "핀홀·번짐·오타 영역을 점검하고 비출력 레드라인으로 PD 결재를 완료해요.", en: "Scans pinholes and margin bleeds while keeping PD redline sign-offs non-printing." },
     outputArtifact: { ko: "QA 통과 리포트 · 결재 이력", en: "QA Pass Report & Sign-Off Log" },
     href: "/production",
   },
@@ -382,7 +382,7 @@ export const TIMEMACHINE_STAGES: readonly TimeMachineStage[] = [
     code: "07",
     title: { ko: "7대 플랫폼 출고", en: "7-Platform Export" },
     engine: { ko: "C2PA 서명 · 규격 자동 슬라이서", en: "C2PA Signer & Multi-Platform Slicer" },
-    summary: { ko: "C2PA 창작 진위와 권리 BOM을 묶어 7대 연재 플랫폼 규격으로 한 번에 출력합니다.", en: "Attaches C2PA provenance and Rights BOM, slicing bundles for 7 platforms at once." },
+    summary: { ko: "C2PA 창작 진위와 권리 BOM을 묶어 7대 연재 플랫폼 규격으로 한 번에 출력해요.", en: "Attaches C2PA provenance and Rights BOM, slicing bundles for 7 platforms at once." },
     outputArtifact: { ko: "플랫폼별 ZIP · C2PA 매니페스트", en: "Platform Bundles & C2PA Manifest" },
     href: "/studio/publish",
   },
@@ -444,7 +444,7 @@ export function recommendByotStack(selected: readonly ByotToolId[]): ByotRecomme
     return {
       headline: { ko: "설치 없는 순수 올인원 ToonStudio 구성", en: "Zero-Install All-in-One ToonStudio Stack" },
       summary: {
-        ko: "외부 툴을 따로 켜지 않아도 각본·물리 작화·3D NPR·검수·출고까지 브라우저 한 탭으로 완결됩니다.",
+        ko: "외부 툴을 따로 켜지 않아도 각본·물리 작화·3D NPR·검수·출고까지 브라우저 한 탭으로 완결돼요.",
         en: "Run script, physical brushes, 3D NPR, QA, and multi-platform export in one browser tab.",
       },
       bridges: [
@@ -463,7 +463,7 @@ export function recommendByotStack(selected: readonly ByotToolId[]): ByotRecomme
       en: `Hybrid ToonStudio Bridge for ${selected.length} Selected Tool${selected.length > 1 ? "s" : ""}`,
     },
     summary: {
-      ko: "기존 팀이 익숙한 툴을 버리지 않고, 병목 구간만 ToonStudio 물리 엔진·NPR·자동 QA로 교체합니다.",
+      ko: "기존 팀이 익숙한 툴을 버리지 않고, 병목 구간만 ToonStudio 물리 엔진·NPR·자동 QA로 교체해요.",
       en: "Keep the tools your team already knows and plug ToonStudio into your biggest production bottlenecks.",
     },
     bridges,

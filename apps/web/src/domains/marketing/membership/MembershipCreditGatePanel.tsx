@@ -153,18 +153,18 @@ export function MembershipCreditGatePanel({
       setFeedback(
         res.alreadyRegistered
           ? bi(
-              `이미 ${selectedWaitlistPlan.toUpperCase()} 출시 알림(결제 0원)이 등록되어 있습니다.`,
+              `이미 ${selectedWaitlistPlan.toUpperCase()} 출시 알림(결제 0원)이 등록되어 있어요.`,
               `You are already on the ${selectedWaitlistPlan.toUpperCase()} launch waitlist (0 KRW).`,
             )
           : bi(
-              `${selectedWaitlistPlan.toUpperCase()} 출시 알림 사전예약(결제 0원)이 기록되었습니다.`,
+              `${selectedWaitlistPlan.toUpperCase()} 출시 알림 사전예약(결제 0원)이 기록되었어요.`,
               `Registered for ${selectedWaitlistPlan.toUpperCase()} launch notification (0 KRW charged).`,
             ),
       );
     } catch {
       setErrorMsg(
         bi(
-          "사전예약 요청을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+          "사전예약 요청을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.",
           "Could not save your waitlist request. Please try again shortly.",
         ),
       );
@@ -188,12 +188,12 @@ export function MembershipCreditGatePanel({
     try {
       await purchaseCreditPackWithGate(packId, crypto.randomUUID());
       setFeedback(
-        bi("크레딧 충전이 완료되었습니다.", "Credits have been added to your wallet."),
+        bi("크레딧 충전이 완료되었어요.", "Credits have been added to your wallet."),
       );
     } catch {
       setErrorMsg(
         bi(
-          "결제 확인 정보가 필요하거나 PG 심사 연동 전입니다.",
+          "결제 확인 정보가 필요하거나 PG 심사 연동 전이에요.",
           "Payment confirmation is required before credits can be granted.",
         ),
       );
@@ -240,16 +240,16 @@ export function MembershipCreditGatePanel({
           <p className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">
             {creditPurchasesEnabled
               ? bi(
-                  "월 정기 크레딧 플랜을 구독하거나 필요한 만큼 크레딧을 단건 충전할 수 있으며, 창작·댓글 활동 보너스 크레딧도 계속 적립됩니다.",
+                  "월 정기 크레딧 플랜을 구독하거나 필요한 만큼 크레딧을 단건 충전할 수 있으며, 창작·댓글 활동 보너스 크레딧도 계속 적립돼요.",
                   "Subscribe to a monthly credit plan or top up credit packs as needed, while continuing to earn bonus credits from creative activity.",
                 )
               : paidOn
                 ? bi(
-                    "월 정기 크레딧 플랜을 신청하거나 창작·댓글 활동으로 보너스 크레딧을 적립할 수 있습니다.",
+                    "월 정기 크레딧 플랜을 신청하거나 창작·댓글 활동으로 보너스 크레딧을 적립할 수 있어요.",
                     "Apply for a monthly credit plan or earn bonus credits from creative activity.",
                   )
                 : bi(
-                    "현재는 정식 유료 전환 전 공개 검증 단계로 현금 결제·구독 결제를 받지 않습니다. 웹툰·그림 업로드와 댓글 활동만으로 보너스 크레딧을 적립해 기능을 이용할 수 있습니다.",
+                    "현재는 정식 유료 전환 전 공개 검증 단계로 현금 결제·구독 결제를 받지 않아요. 웹툰·그림 업로드와 댓글 활동만으로 보너스 크레딧을 적립해 기능을 이용할 수 있어요.",
                     "Cash payments and paid subscriptions are off during open validation. Upload webtoons or illustrations and leave comments to earn bonus credits free.",
                   )}
           </p>
@@ -410,7 +410,7 @@ export function MembershipCreditGatePanel({
             </p>
             <p className="mt-0.5 text-[11px] text-fg-3 [word-break:keep-all]">
               {bi(
-                "활동 보너스 크레딧은 현금 환전·환불 대상이 아닌 무상 리워드이며, 정식 유료 전환 시 사전 안내 후 선택하신 플랜 알림을 보내 드립니다.",
+                "활동 보너스 크레딧은 현금 환전·환불 대상이 아닌 무상 리워드이며, 정식 유료 전환 시 사전 안내 후 선택하신 플랜 알림을 보내 드려요.",
                 "Activity credits are non-cash promotional rewards. Get notified when your chosen plan opens.",
               )}
             </p>

@@ -88,7 +88,7 @@ export function createCreatorMeetingSession(id: string, actor: string, options: 
       if (!running || writeController !== controller || controller.signal.aborted) return false;
       writeController = null;
       emit({ phase: "loading", room: null, messages: [], busy: false,
-        notice: command.type === "messages" ? "서버에서 메시지 저장을 확인했어요." : "요청 처리를 확인했어요. 최신 방 상태를 확인합니다." });
+        notice: command.type === "messages" ? "서버에서 메시지 저장을 확인했어요." : "요청 처리를 확인했어요. 최신 방 상태를 확인해요." });
       void read();
       return true;
     } catch (cause) {
@@ -96,7 +96,7 @@ export function createCreatorMeetingSession(id: string, actor: string, options: 
       if (!running || writeController !== controller || controller.signal.aborted) return false;
       writeController = null;
       emit({ phase: "error", room: null, messages: [], busy: false, error,
-        notice: "자동으로 다시 전송하지 않습니다. 처리가 완료됐을 수도 있으니 최신 상태를 확인한 후 다시 시도해 주세요." });
+        notice: "자동으로 다시 전송하지 않아요. 처리가 완료됐을 수도 있으니 최신 상태를 확인한 후 다시 시도해 주세요." });
       return false;
     }
   }

@@ -28,7 +28,7 @@ const COPY = {
     eyebrow: `TOOL COMPARISON · ${COMPARISON_SNAPSHOT_DATE}`,
     title: "ToonStudio vs 주요 제작 도구 7종, 사실 기준 비교.",
     description:
-      "Clip Studio Paint · Procreate · Photoshop · Rebelle · Blender · Creco · ACON3D와 ToonStudio를 드로잉·3D·식자·협업·UX·비용 5개 축으로 대조했습니다. 허위 벤치마크나 과장 수치 없이 실제 코드·테스트 근거와 타사 강점을 함께 밝힙니다.",
+      "Clip Studio Paint · Procreate · Photoshop · Rebelle · Blender · Creco · ACON3D와 ToonStudio를 드로잉·3D·식자·협업·UX·비용 5개 축으로 대조했어요. 허위 벤치마크나 과장 수치 없이 실제 코드·테스트 근거와 타사 강점을 함께 밝혀요.",
     startCta: "₩0 베타 스튜디오 열기",
     pricingCta: "요금·베타 정책 보기",
     docTitle: "ToonStudio vs 경쟁 도구 7종 비교 · 기능·디자인·품질·비용",
@@ -40,11 +40,11 @@ const COPY = {
     factBetaLabel: "현재 베타 전 기능 구독 비용",
     factLicenseLabel: "비상업 mixbox 의존성 (자동 감사)",
     honestyNote:
-      "기준일 2026-11-22 코드·문서 실측 기준입니다. 각 항목은 현재 구현(Current)·전환 중(In progress)·향후 목표(Target)를 구분해 표기하며, 타사 금액은 지역·환율·프로모션 변동이 크므로 임의 원화 추정 대신 공식 과금 구조만 적었습니다.",
+      "기준일 2026-11-22 코드·문서 실측 기준이에요. 각 항목은 현재 구현(Current)·전환 중(In progress)·향후 목표(Target)를 구분해 표기하며, 타사 금액은 지역·환율·프로모션 변동이 크므로 임의 원화 추정 대신 공식 과금 구조만 적었어요.",
     profilesEyebrow: "8-TOOL LANDSCAPE",
-    profilesTitle: "비교 대상 8종 역할·과금 구조·호환성 한눈에 보기",
+    profilesTitle: "비교 대상 8종의 역할, 과금 구조, 호환성",
     profilesSubtitle:
-      "경쟁 도구를 전면 대체하기보다, 각 도구의 강점을 인정하고 PSD·GLB·VRM·SKP 파일 왕복으로 연결하는 구성을 전제로 정리했습니다.",
+      "경쟁 도구를 전면 대체하기보다, 각 도구의 강점을 인정하고 PSD·GLB·VRM·SKP 파일 왕복으로 연결하는 구성을 전제로 정리했어요.",
     pricingLabel: "과금 구조",
     platformLabel: "실행 환경",
     strengthLabel: "핵심 강점",
@@ -52,23 +52,23 @@ const COPY = {
     guideEyebrow: "OBJECTIVE DECISION GUIDE",
     guideTitle: "언제 어떤 도구를 쓰면 좋을까요?",
     guideSubtitle:
-      "작업 환경과 연재 단계에 따라 가장 합리적인 조합은 다릅니다. ToonStudio가 최선이 아닌 경우도 솔직하게 적었습니다.",
+      "작업 환경과 연재 단계에 따라 가장 합리적인 조합은 달라요. ToonStudio가 최선이 아닌 경우도 솔직하게 적었어요.",
     recommendedLabel: "권장 조합",
     coexistenceLabel: "함께 쓰는 방법",
     boundaryEyebrow: "CURRENT VS TARGET",
     boundaryTitle: "현재 구현(Current)과 향후 목표(Target)의 경계",
     boundarySubtitle:
-      "아직 진행 중이거나 베타 실증이 필요한 영역을 완성된 성과처럼 포장하지 않습니다.",
+      "아직 진행 중이거나 베타 실증이 필요한 영역을 완성된 성과처럼 포장하지 않아요.",
     currentBadge: "현재 구현 (Current)",
     targetBadge: "향후 목표 (Target)",
     nextTitle: "직접 확인해 보세요",
     nextBody:
-      "설치나 결제 등록 없이 브라우저에서 캔버스·3D 배경·식자·분업 OS를 바로 열어 보고, 기술 아키텍처와 IR 브리프에서 상세 근거를 확인할 수 있습니다.",
+      "설치나 결제 등록 없이 브라우저에서 캔버스·3D 배경·식자·분업 OS를 바로 열어 보고, 기술 아키텍처와 IR 브리프에서 상세 근거를 확인할 수 있어요.",
     nextStudio: "새 작품 시작하기",
     nextIr: "IR · 투자 소개",
     nextDrawingCompare: "드로잉 툴 8종 심층 기술 비교",
     nextTech: "기술과 신뢰 허브",
-    nextFeatures: "전체 기능 한눈에",
+    nextFeatures: "전체 기능 보기",
     nextWorkCompare: "독자용 두 작품 비교(/compare)",
   },
   en: {

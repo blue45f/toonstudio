@@ -25,21 +25,21 @@ export const RESEARCH_NOTE_KINDS = [
     id: "observation",
     eyebrow: "확인한 근거",
     label: "관찰",
-    description: "자료에서 직접 확인한 형태·맥락·조건을 기록합니다.",
-    empty: "아직 확인한 근거가 없습니다. 자료에서 직접 보인 사실부터 짧게 적어보세요.",
+    description: "자료에서 직접 확인한 형태·맥락·조건을 기록해요.",
+    empty: "아직 확인한 근거가 없어요. 자료에서 직접 보인 사실부터 짧게 적어보세요.",
   },
   {
     id: "question",
     eyebrow: "남은 불확실성",
     label: "질문",
-    description: "추가 출처나 원문 확인이 필요한 지점을 남깁니다.",
-    empty: "남은 질문을 적으면 같은 표현을 다시 검색해 조사 흐름을 이어갈 수 있습니다.",
+    description: "추가 출처나 원문 확인이 필요한 지점을 남겨요.",
+    empty: "남은 질문을 적으면 같은 표현을 다시 검색해 조사 흐름을 이어갈 수 있어요.",
   },
   {
     id: "decision",
     eyebrow: "창작 선택",
     label: "결정",
-    description: "근거를 바탕으로 실제 장면에 반영할 선택을 기록합니다.",
+    description: "근거를 바탕으로 실제 장면에 반영할 선택을 기록해요.",
     empty: "자료를 모은 뒤 채택한 장면·인물·소품 선택을 기록하세요.",
   },
 ] as const;
@@ -182,15 +182,15 @@ export function sanitizeResearchNotebook(value: unknown): ResearchNotebook {
 
 export function parseResearchNotebook(raw: string | null): ResearchNotebook {
   if (!raw) return createResearchNotebook();
-  if (raw.length > NOTEBOOK_SIZE_LIMIT) throw new Error("판단 노트 저장값이 허용 크기를 초과했습니다.");
+  if (raw.length > NOTEBOOK_SIZE_LIMIT) throw new Error("판단 노트 저장값이 허용 크기를 초과했어요.");
   let value: unknown;
   try {
     value = JSON.parse(raw) as unknown;
   } catch {
-    throw new Error("판단 노트 저장값의 JSON 형식이 올바르지 않습니다.");
+    throw new Error("판단 노트 저장값의 JSON 형식이 올바르지 않아요.");
   }
   const input = recordOf(value);
-  if (input.version !== NOTEBOOK_VERSION) throw new Error("지원하지 않는 판단 노트 버전입니다.");
+  if (input.version !== NOTEBOOK_VERSION) throw new Error("지원하지 않는 판단 노트 버전이에요.");
   return sanitizeResearchNotebook(input);
 }
 
@@ -315,7 +315,7 @@ export function buildResearchNotebookMarkdown(
 
   return [
     "## 근거에서 장면 결정으로",
-    "아래 기록은 사용자가 직접 작성한 관찰·질문·결정입니다. 연결된 자료가 사실 확인이나 권리 확보를 자동 보증하지는 않습니다.",
+    "아래 기록은 사용자가 직접 작성한 관찰·질문·결정이에요. 연결된 자료가 사실 확인이나 권리 확보를 자동 보증하지는 않아요.",
     ...sections,
   ].join("\n\n");
 }

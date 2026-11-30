@@ -124,7 +124,7 @@ export function BetaOpenEventPage() {
 
             <p className="mt-4 flex items-center gap-2 text-xs leading-5 text-white/48">
               <CalendarClock size={14} aria-hidden />
-              {text({ ko: "베타 종료일은 추후 안내합니다. 확정된 무료 이용 기간은 그대로 보장합니다.", en: "The beta end date will be announced later. Confirmed free periods remain honored." })}
+              {text({ ko: "베타 종료일은 추후 안내해요. 확정된 무료 이용 기간은 그대로 보장해요.", en: "The beta end date will be announced later. Confirmed free periods remain honored." })}
             </p>
           </div>
 
@@ -168,7 +168,7 @@ export function BetaOpenEventPage() {
                   <p className="mt-1 text-xl font-black text-amber-50">{text({ ko: "최대 1년으로 확대", en: "Extended to up to 1 year" })}</p>
                 </div>
               </div>
-              <p className="mt-4 text-xs leading-5 text-white/40">{text({ ko: "6개월 + 1년을 합산하지 않습니다. 조건 충족 시 가입일 기준 최대 1년으로 확대됩니다.", en: "Benefits do not stack. Meeting the creator condition extends access to a maximum of one year from signup." })}</p>
+              <p className="mt-4 text-xs leading-5 text-white/40">{text({ ko: "6개월 + 1년을 합산하지 않아요. 조건 충족 시 가입일 기준 최대 1년으로 확대돼요.", en: "Benefits do not stack. Meeting the creator condition extends access to a maximum of one year from signup." })}</p>
             </div>
           </div>
         </section>
@@ -199,7 +199,7 @@ export function BetaOpenEventPage() {
           <div>
             <p className="text-xs font-black tracking-[0.16em] text-white/45">FAIR & CLEAR</p>
             <h2 id="event-notice-title" className="mt-3 font-display text-3xl font-black tracking-[-0.035em]">
-              {text({ ko: "무료 혜택, 이렇게 운영합니다.", en: "How the free benefit works." })}
+              {text({ ko: "무료 혜택, 이렇게 운영해요.", en: "How the free benefit works." })}
             </h2>
           </div>
           <ul className="grid gap-3">
@@ -215,7 +215,7 @@ export function BetaOpenEventPage() {
         <section className="rounded-[2.5rem] border border-white/12 bg-white/[0.075] p-7 text-center shadow-2xl shadow-black/20 sm:p-12">
           <p className="text-xs font-black tracking-[0.15em] text-amber-100/75">START DURING BETA</p>
           <h2 className="mx-auto mt-3 max-w-4xl font-display text-3xl font-black tracking-[-0.04em] sm:text-5xl">
-            {text({ ko: "지금은 무료. 시작하기 가장 좋은 때입니다.", en: "It is free now. This is the best time to begin." })}
+            {text({ ko: "지금은 무료. 시작하기 가장 좋은 때예요.", en: "It is free now. This is the best time to begin." })}
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-white/58">{description}</p>
           <div className="mt-7 flex justify-center">

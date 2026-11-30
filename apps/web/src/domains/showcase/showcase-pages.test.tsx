@@ -379,7 +379,7 @@ describe("Wave 49C — 9-axis benchmark visual matrix, 1:1 head-to-head & semant
     expect(tactileAxis?.cells.toonstudio.status).toBe("partial");
     expect(assistAxis?.order).toBe(9);
     expect(assistAxis?.cells.toonstudio.status).toBe("partial");
-    expect(assistAxis?.cells.toonstudio.note.ko).toContain("실제 컷 반영이나 저장은 현재 확인되지 않았습니다.");
+    expect(assistAxis?.cells.toonstudio.note.ko).toContain("실제 컷 반영이나 저장은 현재 확인되지 않았어요.");
     expect(tactileAxis?.documentation?.procreate).toBe("https://help.procreate.com/procreate/handbook/brushes/brush-studio-settings");
   });
 

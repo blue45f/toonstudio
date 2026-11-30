@@ -195,7 +195,7 @@ export function StudioFeatureAtlasMenu({
                     <span>
                       {lang === "en"
                         ? "No matching core features found."
-                        : "조건에 맞는 핵심 기능을 찾지 못했습니다."}
+                        : "조건에 맞는 핵심 기능을 찾지 못했어요."}
                     </span>
                   </div>
                   <div>

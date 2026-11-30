@@ -35,7 +35,7 @@ function SessionPlanner({
                 오늘 쓸 시간만 먼저 고르기
               </h2>
               <p className="mt-2 max-w-2xl text-sm leading-7 text-fg-2">
-                영감을 더 찾기 전에 끝낼 수 있는 범위를 정합니다. 선택한 시간은 아래 집중 타이머와 제작 산출물에 즉시 반영됩니다.
+                영감을 더 찾기 전에 끝낼 수 있는 범위를 정해요. 선택한 시간은 아래 집중 타이머와 제작 산출물에 즉시 반영돼요.
               </p>
             </div>
           </div>
@@ -119,7 +119,7 @@ function DirectingModePanel({
             같은 소재를 내 방식으로 보기
           </h2>
           <p className="mt-2 text-sm leading-7 text-fg-2">
-            추천을 숨겨진 알고리즘에 맡기지 않고, 오늘 집중할 연출 문법을 직접 선택합니다.
+            추천을 숨겨진 알고리즘에 맡기지 않고, 오늘 집중할 연출 문법을 직접 선택해요.
           </p>
         </div>
       </div>

@@ -52,7 +52,7 @@ function InsightsPageHeading() {
         이야기의 지형을 읽다
       </h1>
       <p className="mt-1 text-sm leading-relaxed text-fg-2">
-        수록작 전체를 가로질러 장르·플랫폼·평점·가격·어댑테이션을 집계했습니다.
+        수록작 전체를 가로질러 장르·플랫폼·평점·가격·어댑테이션을 집계했어요.
       </p>
     </header>
   );
@@ -62,7 +62,7 @@ export function InsightsPage() {
   const b = useBilingual("domains.catalog.InsightsPage");
   const { data, loading, error, reload } = useApiResource<InsightsData>(
     "/api/insights",
-    catalogStatusText("catalog.status.insights.loadFailed", "인사이트 데이터를 불러오지 못했습니다.")
+    catalogStatusText("catalog.status.insights.loadFailed", "인사이트 데이터를 불러오지 못했어요.")
   );
 
   if (loading) {
@@ -78,7 +78,7 @@ export function InsightsPage() {
     return (
       <Container size="wide" className="py-6">
         <InsightsPageHeading />
-        <ErrorState title={catalogStatusText("catalog.status.insights.loadFailed", "인사이트 데이터를 불러오지 못했습니다.")} message={error} onRetry={reload} />
+        <ErrorState title={catalogStatusText("catalog.status.insights.loadFailed", "인사이트 데이터를 불러오지 못했어요.")} message={error} onRetry={reload} />
       </Container>
     );
   }
@@ -137,7 +137,7 @@ export function InsightsPage() {
           <SiteContextualSubNav pathnameOverride="/insights" className="mb-3" />
           <header>
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">이야기의 지형을 읽다</h1>
-            <p className="mt-1 text-xs leading-relaxed text-fg-3">{b("장르·평점·플랫폼은 수집 실데이터, 트렌드·완독률·몰입 지수는 추정값(≈)입니다.", "Genres, ratings and platforms use collected data; trends, completion and immersion are estimates (≈).")}</p>
+            <p className="mt-1 text-xs leading-relaxed text-fg-3">{b("장르, 평점, 플랫폼은 수집한 실데이터이고, 트렌드, 완독률, 몰입 지수는 추정값(≈)이에요.", "Genres, ratings and platforms use collected data; trends, completion and immersion are estimates (≈).")}</p>
           </header>
           <dl className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-3">
             {[
@@ -172,7 +172,7 @@ export function InsightsPage() {
               <>
                 <span className="text-fg-2">{topGenre.genre}</span>가 {topGenre.count}작으로 가장 두텁고,
                 평점은 <span className="text-fg-2">{bestRatedGenre.genre}</span>(
-                {bestRatedGenre.rating.toFixed(2)})가 가장 높습니다.
+                {bestRatedGenre.rating.toFixed(2)})가 가장 높아요.
               </>
             }
             action={
@@ -202,7 +202,7 @@ export function InsightsPage() {
             insight={
               <>
                 평균 평점은 <span className="text-fg-2">{wn.rating >= wt.rating ? "웹소설" : "웹툰"}</span>
-                이 근소하게 앞서고, 누적 조회는 웹소설이 압도합니다.
+                이 근소하게 앞서고, 누적 조회는 웹소설이 압도해요.
               </>
             }
             action={
@@ -233,8 +233,8 @@ export function InsightsPage() {
             title="원작 → 웹툰 파이프라인"
             insight={
               <>
-                웹소설 {webnovelsCount}작 중 {adaptedNovelsCount}작이 웹툰으로 재탄생했습니다. 원작 추적이
-                곧 차기 화제작 예측입니다.
+                웹소설 {webnovelsCount}작 중 {adaptedNovelsCount}작이 웹툰으로 재탄생했어요. 원작 추적이
+                곧 차기 화제작 예측이에요.
               </>
             }
             action={
@@ -264,7 +264,7 @@ export function InsightsPage() {
             insight={
               <>
                 <span className="text-fg-2">{topPlatform.p.name}</span>이 {topPlatform.count}작으로 최다
-                수록. 한 작품이 여러 플랫폼에 걸쳐 있습니다.
+                수록. 한 작품이 여러 플랫폼에 걸쳐 있어요.
               </>
             }
             action={
@@ -292,7 +292,7 @@ export function InsightsPage() {
             insight={
               <>
                 {peakYear.label}년 {peakYear.value}작으로 정점. 수록작 분포가 시장 팽창기의 흔적을
-                보여줍니다.
+                보여줘요.
               </>
             }
             action={<PanelAction href="/explore?sort=newest" label="최신작 탐색하기" />}
@@ -317,7 +317,7 @@ export function InsightsPage() {
             insight={
               <>
                 {formatFull(distSum)}건의 평가 중 4점 이상이 {fourPlusPct.toFixed(0)}%. 큐레이션된 인덱스답게
-                분포가 상단에 쏠려 있습니다.
+                분포가 상단에 쏠려 있어요.
               </>
             }
             action={<PanelAction href="/ranking?axis=rating" label="평점 랭킹 보기" />}
@@ -332,7 +332,7 @@ export function InsightsPage() {
             insight={
               <>
                 연재 채널 {pricingTotal}곳 중 무료·기다무 진입로가 {freeShare.toFixed(0)}%. 시작 비용을
-                낮출 경로가 절반 이상 열려 있습니다.
+                낮출 경로가 절반 이상 열려 있어요.
               </>
             }
             action={
@@ -350,7 +350,7 @@ export function InsightsPage() {
             />
           </Panel>
 
-          <Panel className="lg:col-span-3" eyebrow="TAG CLOUD" title="독자 코드 TOP" insight="태그는 검색과 추천의 공통 언어로 사용됩니다."
+          <Panel className="lg:col-span-3" eyebrow="TAG CLOUD" title="독자 코드 TOP" insight="태그는 검색과 추천의 공통 언어로 사용돼요."
             action={
               topTag ? (
                 <PanelAction
@@ -363,7 +363,7 @@ export function InsightsPage() {
             <TagCloud tags={tags.slice(0, 28)} />
           </Panel>
 
-          <Panel className="lg:col-span-3" eyebrow="TRENDING" title="급상승 신호 상위작" aside={<Badge tone="neutral">추정</Badge>} insight="랭킹의 급상승 축과 함께 읽으면 현재 시장의 온도를 빠르게 볼 수 있습니다."
+          <Panel className="lg:col-span-3" eyebrow="TRENDING" title="급상승 신호 상위작" aside={<Badge tone="neutral">추정</Badge>} insight="랭킹의 급상승 축과 함께 읽으면 현재 시장의 온도를 빠르게 볼 수 있어요."
             action={<PanelAction href="/ranking?axis=trending" label="급상승 랭킹 보기" />}
           >
             <BarList
@@ -378,7 +378,7 @@ export function InsightsPage() {
             />
           </Panel>
 
-          <Panel className="lg:col-span-3" eyebrow="BINGE" title="완독률 상위작" aside={<Badge tone="neutral">추정</Badge>} insight="정주행 만족도가 높은 작품은 장기 추천에서 더 높은 가중치를 받습니다."
+          <Panel className="lg:col-span-3" eyebrow="BINGE" title="완독률 상위작" aside={<Badge tone="neutral">추정</Badge>} insight="정주행 만족도가 높은 작품은 장기 추천에서 더 높은 가중치를 받아요."
             action={<PanelAction href="/ranking?axis=binge" label="몰입작 랭킹 보기" />}
           >
             <BarList
@@ -395,7 +395,7 @@ export function InsightsPage() {
           </Panel>
         </div>
         <SiteDisclosure title={b("데이터 안내 · 장르 스펙트럼", "Data guide and genre spectrum")} className="mt-5">
-          <p className="text-sm leading-relaxed text-fg-2">{b("수록작 전체의 장르·플랫폼·평점·가격·어댑테이션을 집계한 독자용 대시보드입니다.", "A reader dashboard summarizing catalog genres, platforms, ratings, pricing and adaptations.")}</p>
+          <p className="text-sm leading-relaxed text-fg-2">{b("수록작 전체의 장르·플랫폼·평점·가격·어댑테이션을 집계한 독자용 대시보드예요.", "A reader dashboard summarizing catalog genres, platforms, ratings, pricing and adaptations.")}</p>
           <SectionArt image="explore" className="mt-4 hidden aspect-[16/10] max-w-sm rounded-xl border border-line object-cover lg:block" />
           <div className="mt-7 max-w-xl">
             <GenreSpectrum
@@ -405,7 +405,7 @@ export function InsightsPage() {
               label={`수록작 장르 스펙트럼 (${genreRows.length}개 장르)`}
             />
             <p className="mt-2 text-xs text-fg-3">
-              바 위에 커서를 올리면 그 지점의 장르가 표시됩니다.
+              바 위에 커서를 올리면 그 지점의 장르가 표시돼요.
             </p>
           </div>
         </SiteDisclosure>

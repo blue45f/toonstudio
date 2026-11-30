@@ -105,14 +105,14 @@ describe("시안 기반 랭킹 목록 우선 구조", () => {
   it("실패·재시도와 정상 빈 결과를 구분하며 오류를 순위 데이터로 표시하지 않는다", async () => {
     boundary.fetch.mockResolvedValueOnce(new Response("error", { status: 502 }));
     render(page());
-    expect(await screen.findByText("랭킹을 불러오지 못했습니다.")).toBeTruthy();
+    expect(await screen.findByText("랭킹을 불러오지 못했어요.")).toBeTruthy();
     expect(screen.queryByTestId("rank-row")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /다시 시도|재시도/ }));
     await screen.findAllByTestId("rank-row");
     expect(boundary.fetch.mock.calls.some(([url]) => new URL(url, "https://example.test").searchParams.get("refresh") === "true")).toBe(true);
     boundary.fetch.mockImplementation(async () => new Response(JSON.stringify(payload([])), { status: 200 }));
     fireEvent.change(screen.getByRole("combobox", { name: "랭킹 기간" }), { target: { value: "daily" } });
-    expect(await screen.findByText("해당 조건의 작품이 없습니다.")).toBeTruthy();
-    expect(screen.queryByText("랭킹을 불러오지 못했습니다.")).toBeNull();
+    expect(await screen.findByText("해당 조건의 작품이 없어요.")).toBeTruthy();
+    expect(screen.queryByText("랭킹을 불러오지 못했어요.")).toBeNull();
   });
 });

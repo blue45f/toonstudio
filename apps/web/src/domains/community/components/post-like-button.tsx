@@ -70,7 +70,7 @@ export function PostLikeButton({
         translateCurrentStaticSourceText(
           "domains.community.CommunityPostPage",
           "ko",
-          "좋아요를 반영하지 못했습니다. 다시 시도해 주세요.",
+          "좋아요를 반영하지 못했어요. 다시 시도해 주세요.",
         ),
       );
     } finally {

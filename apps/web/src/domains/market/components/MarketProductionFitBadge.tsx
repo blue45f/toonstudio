@@ -54,7 +54,7 @@ export function MarketProductionFitBadge({
     .filter((check) => check.status !== "pass")
     .map((check) => `${check.label}: ${check.summary}`)
     .join(" · ");
-  const title = issueSummary || "선택한 제작 조건을 manifest 기준으로 통과했습니다.";
+  const title = issueSummary || "선택한 제작 조건을 manifest 기준으로 통과했어요.";
 
   return (
     <span

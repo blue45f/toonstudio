@@ -69,7 +69,7 @@ describe("submission version loading and privacy", () => {
   });
   it("explains that deleting derived resume payloads leaves the original message/contact until withdrawal", async () => {
     render(panel()); await screen.findByLabelText("제출할 이력서");
-    expect(screen.getByText(/이력서 삭제는 이력서와 파생 제출본 내용만 지웁니다/u)).toBeTruthy();
+    expect(screen.getByText(/이력서 삭제는 이력서와 파생 제출본 내용만 지워요/u)).toBeTruthy();
     expect(screen.getByText(/지원 메시지·연락처도 지우려면 해당 공고에서 지원을 철회/u)).toBeTruthy();
   });
 });

@@ -94,7 +94,7 @@ export function FanCafeComposerColumn({
           <UsersRound className="mx-auto mb-2 text-fg-3" size={18} />
           <p className="text-sm font-medium text-fg">{composeLock.message}</p>
           <p className="mt-1 text-xs text-fg-3">
-            {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "읽기는 누구에게나 열려 있습니다.")}
+            {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "읽기는 누구에게나 열려 있어요.")}
           </p>
           {composeLock.actionLabel && composeLock.onAction ? (
             <button
@@ -314,10 +314,10 @@ export function FanCafeComposerColumn({
         <div className="rounded-lg border border-dashed border-line bg-canvas/45 px-4 py-8 text-center">
           <MessageCircle className="mx-auto mb-2 text-fg-3" size={18} />
           <p className="text-sm font-medium text-fg">
-            {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "로그인하면 대화방에 글을 쓸 수 있습니다.")}
+            {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "로그인하면 대화방에 글을 쓸 수 있어요.")}
           </p>
           <p className="mt-1 text-xs text-fg-3">
-            {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "읽기는 누구에게나 열려 있습니다.")}
+            {translateCurrentStaticSourceText("domains.community.components.fan.cafe.panel", "ko", "읽기는 누구에게나 열려 있어요.")}
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <button
@@ -374,9 +374,9 @@ export function FanCafeStarterEmpty() {
       <div className="flex items-start gap-3">
         <MessageCircle size={18} className="mt-0.5 shrink-0 text-fg-3" aria-hidden="true" />
         <div>
-          <p className="text-sm font-semibold text-fg">첫 대화를 기다리고 있습니다</p>
+          <p className="text-sm font-semibold text-fg">첫 대화를 기다리고 있어요</p>
           <p className="mt-1 text-xs leading-5 text-fg-2">
-            사용자 글을 꾸며 채우지 않습니다. 운영 주제에서 시작하거나 원하는 보드로 이동해 첫 기록을 남기세요.
+            사용자 글을 꾸며 채우지 않아요. 운영 주제에서 시작하거나 원하는 보드로 이동해 첫 기록을 남기세요.
           </p>
         </div>
       </div>

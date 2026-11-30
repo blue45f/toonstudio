@@ -74,16 +74,16 @@ export function validateCafeImageAttachment(input: {
   readonly existingCount: number;
 }): { readonly ok: true; readonly attachment: CafeImageAttachment } | { readonly ok: false; readonly errorKo: string } {
   if (input.existingCount >= CAFE_MAX_IMAGES_PER_POST) {
-    return { ok: false, errorKo: `게시글당 이미지는 최대 ${CAFE_MAX_IMAGES_PER_POST}장까지 첨부할 수 있습니다.` };
+    return { ok: false, errorKo: `게시글당 이미지는 최대 ${CAFE_MAX_IMAGES_PER_POST}장까지 첨부할 수 있어요.` };
   }
   if (!ALLOWED_CAFE_IMAGE_MIMES.has(input.mimeType)) {
-    return { ok: false, errorKo: "PNG, JPG, WebP, GIF 이미지 파일만 업로드할 수 있습니다." };
+    return { ok: false, errorKo: "PNG, JPG, WebP, GIF 이미지 파일만 업로드할 수 있어요." };
   }
   if (input.sizeBytes <= 0 || input.sizeBytes > CAFE_MAX_IMAGE_BYTES) {
-    return { ok: false, errorKo: "이미지 파일 크기는 10MB 이하로 제한됩니다." };
+    return { ok: false, errorKo: "이미지 파일 크기는 10MB 이하로 제한돼요." };
   }
   if (!input.dataUrl.startsWith("data:image/")) {
-    return { ok: false, errorKo: "유효한 이미지 데이터 URL이 아닙니다." };
+    return { ok: false, errorKo: "유효한 이미지 데이터 URL이 아니에요." };
   }
   return {
     ok: true,
@@ -117,7 +117,7 @@ export function createWorkspaceCafePost(input: {
     return { ok: false, errorKo: "본문 내용 또는 첨부 이미지를 1개 이상 입력해 주세요." };
   }
   if (!input.cafe.channels.includes(input.channel)) {
-    return { ok: false, errorKo: "선택한 카페에서 지원하지 않는 게시판 채널입니다." };
+    return { ok: false, errorKo: "선택한 카페에서 지원하지 않는 게시판 채널이에요." };
   }
   return {
     ok: true,
@@ -163,7 +163,7 @@ export function createDefaultWorkspaceCafes(): readonly WorkspaceCafeSpace[] {
       scope: "studio",
       entityId: "studio-chronicle",
       name: "스튜디오 크로니클 사내 라운지",
-      descriptionKo: "소속 작가·PD·어시스턴트 전사 공지, 브러시/3D 에셋 공유 허브",
+      descriptionKo: "소속 작가·PD·어시스턴트 전사 공지, 브러시/3D 소재 공유 허브",
       visibility: "members-only",
       memberCount: 68,
       channels: ["notice", "reference-moodboard", "general"],

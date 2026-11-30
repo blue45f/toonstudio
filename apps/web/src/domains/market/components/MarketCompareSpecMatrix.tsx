@@ -22,11 +22,11 @@ export function MarketCompareEmptyState() {
             <PackageSearch className="size-5" aria-hidden="true" />
           </div>
           <h2 className="mt-3.5 text-lg font-semibold text-fg [word-break:keep-all]">
-            {t("비교할 에셋을 담아 주세요", "Add assets to compare")}
+            {t("비교할 소재를 담아 주세요", "Add assets to compare")}
           </h2>
           <p className="mt-1.5 max-w-md text-sm leading-6 text-fg-2 [word-break:keep-all]">
             {t(
-              `탐색 카드의 비교 버튼으로 최대 ${MARKET_COMPARE_MAX_ITEMS}개를 선택해 라이선스·호환 렌더러·패키지 항목을 한눈에 대조할 수 있습니다.`,
+              `탐색 카드의 비교 버튼으로 최대 ${MARKET_COMPARE_MAX_ITEMS}개를 골라 라이선스와 호환 렌더러, 패키지 항목을 나란히 비교할 수 있어요.`,
               `Use the compare button on browse cards to select up to ${MARKET_COMPARE_MAX_ITEMS} items and compare licenses, engines, and package entries side by side.`,
             )}
           </p>
@@ -39,7 +39,7 @@ export function MarketCompareEmptyState() {
                 className: "min-h-11 min-w-11 gap-1.5 rounded-[9px] font-medium",
               })}
             >
-              {t("에셋 탐색", "Explore assets")}
+              {t("소재 탐색", "Explore assets")}
               <ArrowUpRight className="size-4" aria-hidden="true" />
             </Link>
             <Link
@@ -214,21 +214,21 @@ export function MarketCompareSpecMatrix({ compareCount }: { readonly compareCoun
         >
           {specAxis === "lt-6pass-speed"
             ? t(
-                "6패스(외곽선·깊이·AO·재질ID·그림자·조명) 추출 시 컷당 병합 속도와 레이어 분리 기준을 대조합니다.",
+                "6패스(외곽선·깊이·AO·재질ID·그림자·조명) 추출 시 컷당 병합 속도와 레이어 분리 기준을 대조해요.",
                 "Contrasts 6-pass LT (Line, Depth, AO, Material ID, Shadow, Light) merge speed and layer separation.",
               )
             : specAxis === "vram-footprint"
               ? t(
-                  "LOD0~LOD2 기준 태블릿 환경에서 에셋당 권장 VRAM 상한 이내 여부를 대조합니다.",
+                  "LOD0~LOD2 기준 태블릿 환경에서 소재당 권장 VRAM 상한 이내 여부를 대조해요.",
                   "Verifies each asset stays within the recommended VRAM budget on tablet devices across LOD0–LOD2.",
                 )
               : specAxis === "rig-blendshape"
                 ? t(
-                    "3D 의상·캐릭터 에셋 간 관절 본(Bone) 규격과 52개 표정 모프 타깃 호환성을 나란히 검증합니다.",
+                    "3D 의상·캐릭터 소재 간 관절 본(Bone) 규격과 52개 표정 모프 타깃 호환성을 나란히 검증해요.",
                     "Checks humanoid bone hierarchy and 52 facial morph compatibility across 3D character assets.",
                   )
                 : t(
-                    "개인 작가 1인 라이선스와 어시스턴트 공동작업(5인/20인) 시 추가 시트 필요 여부 및 2차 저작물 사용 범위를 대조합니다.",
+                    "개인 작가 1인 라이선스와 어시스턴트 공동작업(5인/20인) 시 추가 시트 필요 여부 및 2차 저작물 사용 범위를 대조해요.",
                     "Contrasts solo vs 5/20-seat assistant sharing rules and print/animation secondary IP clearance.",
                   )}
         </p>

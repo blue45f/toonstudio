@@ -369,7 +369,7 @@ export function HomeInteractiveWowShowcase() {
   };
 
   const statusText = statusKind === "spectral"
-    ? bi("분광 혼색 예시입니다. 코발트와 사프란 사이에 에메랄드 색이 이어지는 붓길을 그렸어요.", "Spectral mixing example: the painted swirls show emerald between cobalt and saffron.")
+    ? bi("분광 혼색 예시예요. 코발트와 사프란 사이에 에메랄드 색이 이어지는 붓길을 그렸어요.", "Spectral mixing example: the painted swirls show emerald between cobalt and saffron.")
     : statusKind === "stamp"
       ? bi("4컷 웹툰 프레임과 말풍선 스탬프를 찍었어요. 빈 칸에 직접 선을 그려 넣어 보세요.", "Stamped a 4-panel webtoon grid with speech balloons. Sketch directly inside any panel.")
       : statusKind === "draw"

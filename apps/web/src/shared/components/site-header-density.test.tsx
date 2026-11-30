@@ -364,7 +364,7 @@ describe("단일 창작 헤더", () => {
 
       expect(explore.getAttribute("aria-expanded")).toBe("true");
       const tooltip = screen.getByRole("tooltip");
-      expect(tooltip.textContent).toContain("검색·취향·추천에서 원하는 작품 발견");
+      expect(tooltip.textContent).toContain("검색이나 취향, 추천으로 원하는 작품 찾기");
       expect(Number.parseFloat(tooltip.style.top)).toBeGreaterThanOrEqual(56 + 152 + 10);
 
       // 포인터가 포털 툴팁을 스쳐도 GNB 서브메뉴는 닫히지 않는다.

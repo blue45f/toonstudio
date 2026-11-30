@@ -326,7 +326,7 @@ export function RecommendView({
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-warn/40 bg-[oklch(0.82_0.15_80/0.08)] p-5 text-sm text-fg-2">
           <Sparkles size={18} className="shrink-0 text-warn" />
           <p className="flex-1">
-            {restStatusText("rest.status.recommend.loadFailed", "추천을 불러오지 못했어요. 장르 선택은 그대로 두고 다시 시도할 수 있습니다.")}
+            {restStatusText("rest.status.recommend.loadFailed", "추천을 불러오지 못했어요. 장르 선택은 그대로 두고 다시 시도할 수 있어요.")}
           </p>
           <button
             type="button"
@@ -435,7 +435,7 @@ export function RecommendView({
           </h2>
         </div>
         <p className="mb-4 max-w-xl text-sm text-fg-3">
-          끌리는 장르를 고르면 즉시 추천이 갱신됩니다. 평가 이력이 있다면
+          끌리는 장르를 고르면 추천이 바로 바뀌어요. 평가 기록이 있다면
           그것까지 함께 반영해요.
         </p>
         <div className="mb-7 flex flex-wrap gap-2">
@@ -511,7 +511,7 @@ export function RecommendView({
         tasteRecs.length > 0 && (
           <Section
             eyebrow="FOR YOU"
-            title="당신의 평가가 가리키는 다음 작품"
+            title="내 평가로 고른 다음 작품"
             desc={`평가 ${data.profile.ratedCount}편, 관심 ${data.profile.readCount}편을 분석했어요`}
             action={{ label: "취향 분석", href: "/library?tab=taste" }}
           >
@@ -537,11 +537,11 @@ export function RecommendView({
           </div>
           <div className="space-y-1">
             <h3 className="text-lg font-bold text-fg">
-              나를 위한 개인화 추천 받기
+              내 취향에 맞는 추천 받기
             </h3>
             <p className="text-xs text-fg-3 max-w-sm leading-relaxed">
-              인생작 몇 편과 선호하는 장르를 선택해주시면, 툰스튜디오의 다축 AI
-              엔진이 전 플랫폼을 가로질러 맞춤 작품을 즉시 제안해 드립니다.
+              인생작 몇 편과 좋아하는 장르를 고르면, 툰스튜디오의 AI 추천
+              엔진이 여러 기준으로 모든 플랫폼의 작품을 살펴 바로 추천해 드려요.
             </p>
           </div>
           <button
@@ -566,7 +566,7 @@ export function RecommendView({
           </h2>
         </div>
         <p className="mb-4 text-sm text-fg-3">
-          기준 작품을 고르면 장르·태그·어댑테이션으로 닮은 작품을 찾아줍니다.
+          기준 작품을 고르면 장르와 태그, 어댑테이션 관계가 닮은 작품을 찾아 드려요.
         </p>
         <Rail itemClassName="w-14">
           {popular.map((t) => (

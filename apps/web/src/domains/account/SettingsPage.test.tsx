@@ -194,7 +194,7 @@ describe("설정 검색", () => {
   it("섹션 결과를 누르면 해당 탭이 열리고 검색어가 비워진다", async () => {
     renderSettings();
     fireEvent.change(screen.getByLabelText("설정 검색"), { target: { value: "백업" } });
-    fireEvent.click(screen.getByRole("button", { name: /내 데이터 · 백업 · 초기화/ }));
+    fireEvent.click(screen.getByRole("button", { name: /내 데이터, 백업, 초기화/ }));
     await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/settings?view=data"));
     expect((screen.getByLabelText("설정 검색") as HTMLInputElement).value).toBe("");
   });
@@ -221,7 +221,7 @@ describe("설정 검색", () => {
     expect(group).not.toBeNull();
     if (!group) return;
     expect(within(group).getByText(/초기화 범위는 서재 활동 데이터/)).toBeTruthy();
-    expect(within(group).getByText(/환경설정과 연령 확인 상태, 계정 정보는 그대로 유지됩니다/)).toBeTruthy();
+    expect(within(group).getByText(/환경설정과 연령 확인 상태, 계정 정보는 그대로 남아요/)).toBeTruthy();
     expect(within(group).getByRole("button", { name: "정말 초기화" })).toBeTruthy();
   });
 });

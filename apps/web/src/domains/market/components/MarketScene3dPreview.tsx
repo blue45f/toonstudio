@@ -153,7 +153,7 @@ export function MarketScene3dPreview({ recipe, className }: MarketScene3dPreview
       </div>
 
       <p id="market-3d-preview-note" className="border-t border-line bg-panel/30 px-4 py-2 text-[0.68rem] leading-relaxed text-fg-3">
-        레시피 메타데이터를 설명하기 위한 단순화된 일러스트이며 실제 Studio 렌더 결과가 아닙니다.
+        레시피 메타데이터를 설명하기 위한 단순화된 일러스트이며 실제 Studio 렌더 결과가 아니에요.
       </p>
     </div>
   );

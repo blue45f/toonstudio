@@ -300,7 +300,7 @@ export function MarketQuickPreviewDialog({
                   <Layers className="size-5 text-accent" aria-hidden="true" />
                   <span>
                     {t(
-                      "미리보기 이미지를 불러오지 못해 기본 표지로 표시합니다.",
+                      "미리보기 이미지를 불러오지 못해 기본 표지로 표시해요.",
                       "Preview image unavailable; showing default cover.",
                     )}
                   </span>

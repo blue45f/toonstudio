@@ -47,7 +47,7 @@ describe("AdminBusinessInquiries 상태 표면 (관리자 킷)", () => {
     pending.resolve({ items: [], total: 0 });
     // 성공했지만 비어 있는 결과는 오류가 아니라 빈 상태로 표시된다.
     expect(await screen.findByText("해당 상태의 문의가 없습니다.")).toBeTruthy();
-    expect(await screen.findByText("해당 상태의 기업 인증 요청이 없습니다.")).toBeTruthy();
+    expect(await screen.findByText("해당 상태의 기업 인증 요청이 없어요.")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 

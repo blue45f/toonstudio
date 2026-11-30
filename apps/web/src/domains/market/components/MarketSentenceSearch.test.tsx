@@ -86,7 +86,7 @@ describe("입력 중에는 아무것도 반영하지 않는다", () => {
     renderSearch();
     open();
     type("저작권 걱정 없는 학교 배경");
-    expect(chips().map((chip) => chip.textContent)).toEqual(["종류 · 2D 에셋", "#학교", "라이선스 · CC0 1.0", "검색어 “배경”"]);
+    expect(chips().map((chip) => chip.textContent)).toEqual(["종류 · 2D 소재", "#학교", "라이선스 · CC0 1.0", "검색어 “배경”"]);
     expect(onApply).not.toHaveBeenCalled();
     expect(fetchSpy).not.toHaveBeenCalled();
   });
@@ -124,7 +124,7 @@ describe("칩 빼기", () => {
     open();
     type("저작권 걱정 없는 학교 배경");
     fireEvent.click(screen.getByRole("button", { name: "태그 학교 조건 빼기" }));
-    expect(chips().map((chip) => chip.textContent)).toEqual(["종류 · 2D 에셋", "라이선스 · CC0 1.0", "검색어 “배경”"]);
+    expect(chips().map((chip) => chip.textContent)).toEqual(["종류 · 2D 소재", "라이선스 · CC0 1.0", "검색어 “배경”"]);
     expect(document.activeElement?.textContent).toBe("라이선스 · CC0 1.0");
     expect(live().textContent).toBe("태그 학교 조건을 뺐어요. 남은 조건 3개");
   });
@@ -161,7 +161,7 @@ describe("이 조건으로 찾기", () => {
     apply("저작권 걱정 없는 학교 배경");
     expect(onApply).toHaveBeenCalledTimes(1);
     expect(onApply).toHaveBeenCalledWith({ q: "배경", kind: "asset", license: "cc0-1.0", tag: "학교" });
-    expect(live().textContent).toBe("조건 4개를 적용했어요: 종류 2D 에셋, 태그 학교, 라이선스 CC0 1.0, 검색어 “배경”");
+    expect(live().textContent).toBe("조건 4개를 적용했어요: 종류 2D 소재, 태그 학교, 라이선스 CC0 1.0, 검색어 “배경”");
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 

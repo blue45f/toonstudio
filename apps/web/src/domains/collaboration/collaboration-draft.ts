@@ -74,10 +74,10 @@ export function collaborationTemplate(kind: CollaborationTemplateKind): Collabor
   const input = emptyCollaborationDraft();
   input.type = kind === "team" ? "team" : "commission";
   input.role = kind === "background" ? "background" : kind === "team" ? "story" : "ink";
-  input.title = kind === "team" ? "새 웹툰을 함께 만들 팀원을 모집합니다" : kind === "background" ? "웹툰 배경 제작 작업자를 찾습니다" : "웹툰 선화 보조 작업자를 찾습니다";
-  input.details.description = "작품의 장르와 분위기, 현재 제작 단계, 함께할 분에게 기대하는 역할을 소개해 주세요. 참고할 공개 포트폴리오와 가능한 작업 일정을 함께 확인하고 싶습니다.";
+  input.title = kind === "team" ? "새 웹툰을 함께 만들 팀원을 모집해요" : kind === "background" ? "웹툰 배경 제작 작업자를 찾아요" : "웹툰 선화 보조 작업자를 찾아요";
+  input.details.description = "작품의 장르와 분위기, 현재 제작 단계, 함께할 분에게 기대하는 역할을 소개해 주세요. 참고할 공개 포트폴리오와 가능한 작업 일정을 함께 확인하고 싶어요.";
   input.details.deliverables = "회차 또는 컷 수, 작업 난이도, 납품 파일 형식, 첫 납품일과 피드백 일정을 구체적으로 작성해 주세요.";
   input.details.compensation = "최소 보수 또는 협의 기준, 지급 시점, 테스트 작업의 유료 여부와 중도 취소 시 정산 기준을 적어 주세요.";
-  input.details.terms = "저작권 귀속과 이용 범위, 크레딧 표기, 포트폴리오 공개 가능 시점, 포함되는 수정 횟수를 작업 전 서면으로 합의합니다.";
+  input.details.terms = "저작권 귀속과 이용 범위, 크레딧 표기, 포트폴리오 공개 가능 시점, 포함되는 수정 횟수를 작업 전 서면으로 합의해요.";
   return input;
 }

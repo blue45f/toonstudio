@@ -58,7 +58,7 @@ async function saveWithQuestion(question: string) {
   const input = await screen.findByLabelText(/조사 질문/u);
   fireEvent.change(input, { target: { value: question } });
   fireEvent.click(screen.getByRole("button", { name: "기획 노트 저장" }));
-  await screen.findByText(/이 브라우저에 기획 노트를 저장했습니다/u);
+  await screen.findByText(/이 브라우저에 기획 노트를 저장했어요/u);
 }
 
 beforeEach(() => {

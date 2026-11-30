@@ -14,7 +14,7 @@ export function StudioSupportLinks() {
   const bi = useBilingualLocalizer(SCOPE);
   return (
     <div className="grid gap-4">
-      <ul className="grid gap-3 md:grid-cols-3" aria-label={bi("재료·사람·도움", "Assets, people and help")}>
+      <ul className="grid gap-3 md:grid-cols-3" aria-label={bi("재료와 사람, 도움", "Assets, people and help")}>
         {STUDIO_SUPPORT_TILES.map((tile) => {
           const Icon = tile.icon;
           const copy = bi(tile.ko, tile.en);

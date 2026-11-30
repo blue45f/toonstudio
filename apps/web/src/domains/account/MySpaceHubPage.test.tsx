@@ -96,7 +96,7 @@ describe("MySpaceHubPage next-action center", () => {
   it("starts a new user from create, import or the isolated sample without foregrounding zero stats", () => {
     renderPage();
 
-    expect(screen.getByRole("heading", { name: "아직 이어갈 Studio 작업이 없습니다" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "아직 이어 갈 Studio 작업이 없어요" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "작품 시작하기" }).getAttribute("href")).toBe("/create");
     expect(screen.getByRole("link", { name: "기존 파일 가져오기" }).getAttribute("href")).toBe("/studio/import");
     expect(screen.getByRole("link", { name: "10분 샘플로 보기" }).getAttribute("href")).toBe("/production/projects/sample-project/overview");
@@ -157,7 +157,7 @@ describe("MySpaceHubPage next-action center", () => {
     expect(screen.queryByTestId("my-space-cover-fallback")).toBeNull();
     expect(screen.queryByTestId("my-space-filter-empty")).toBeNull();
     expect(screen.getByRole("link", { name: /AI 연결 설정/ }).getAttribute("href")).toBe("/settings/ai");
-    expect(screen.getByRole("link", { name: /에셋 포인트·정산/ }).getAttribute("href")).toBe("/asset-points");
+    expect(screen.getByRole("link", { name: /포인트·정산/ }).getAttribute("href")).toBe("/asset-points");
 
     // 역할 필터 선택 시에만 현재 필터 건수가 나타나고 aria-pressed와 표시 카드가 보존된다
     fireEvent.click(screen.getByTestId("my-space-role-filter-account"));
@@ -166,20 +166,20 @@ describe("MySpaceHubPage next-action center", () => {
     expect(screen.getByTestId("my-space-filter-status").textContent).toContain("4 / 14");
     expect(screen.queryByTestId("my-space-destination-search")).toBeNull();
     expect(screen.getByRole("link", { name: /AI 연결 설정/ })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: /에셋 포인트·정산/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /포인트·정산/ })).toBeNull();
 
     fireEvent.click(screen.getByTestId("my-space-role-filter-creator"));
     expect(screen.getByTestId("my-space-role-filter-creator").getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByTestId("my-space-role-filter-account").getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByTestId("my-space-filter-status").textContent).toContain("6 / 14");
-    expect(screen.getByRole("link", { name: /에셋 포인트·정산/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /포인트·정산/ })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /AI 연결 설정/ })).toBeNull();
 
     fireEvent.click(screen.getByTestId("my-space-role-filter-all"));
     expect(screen.getByTestId("my-space-role-filter-all").getAttribute("aria-pressed")).toBe("true");
     expect(screen.queryByTestId("my-space-filter-status")).toBeNull();
     expect(screen.getByRole("link", { name: /AI 연결 설정/ })).toBeTruthy();
-    expect(screen.getByRole("link", { name: /에셋 포인트·정산/ })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /포인트·정산/ })).toBeTruthy();
   });
 
   it("handles empty/corrupted continuity timestamps, blank labels, and invalid href entries without crashing", () => {
@@ -193,7 +193,7 @@ describe("MySpaceHubPage next-action center", () => {
     renderPage();
 
     expect(screen.getByTestId("my-space-recent-title").textContent).toBe("최근 작업 공간");
-    expect(screen.getByTestId("my-space-recent-description").textContent).toBe("이전에 열었던 화면으로 바로 이어서 이동합니다.");
+    expect(screen.getByTestId("my-space-recent-description").textContent).toBe("이전에 열었던 화면으로 바로 이동해요.");
     expect(screen.getByText("방금 전")).toBeTruthy();
     expect(screen.getByRole("link", { name: /이어서 작업/ }).getAttribute("href")).toBe("/studio/p/recovered-project");
   });
@@ -227,9 +227,9 @@ describe("MySpaceHubPage next-action center", () => {
       fireEvent.error(firstImg);
     }
     expect(screen.getByTestId("my-space-cover-fallback").textContent).toContain(
-      "일부 표지 이미지를 불러오지 못해 원본 표지 대신 텍스트 안내 카드로 대체 표시합니다.",
+      "일부 표지 이미지를 불러오지 못해 텍스트 카드로 대신 보여 드려요.",
     );
-    expect(firstImg?.getAttribute("alt")).toContain("원본 표지 대신 텍스트 안내 카드로 대체 표시");
+    expect(firstImg?.getAttribute("alt")).toContain("텍스트 카드로 대신 보여 드려요");
     expect(root.getAttribute("data-broken-image-recovered")).toBe("true");
   });
 
@@ -238,7 +238,7 @@ describe("MySpaceHubPage next-action center", () => {
 
     // 잘못된 URL role 파라미터로 0건이 되었을 때만 빈 상태와 검색/복원 버튼을 표시한다
     const emptyState = screen.getByTestId("my-space-filter-empty");
-    expect(emptyState.textContent).toContain("선택한 조건에 맞는 바로가기가 없습니다 (0건)");
+    expect(emptyState.textContent).toContain("선택한 조건에 맞는 바로가기가 없어요 (0건)");
     const resetButton = screen.getByTestId("my-space-filter-reset");
     expect(resetButton.className).toContain("min-h-11");
     expect(resetButton.className).toContain("min-w-11");

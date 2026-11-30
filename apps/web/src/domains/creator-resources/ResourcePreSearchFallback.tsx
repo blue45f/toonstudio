@@ -26,7 +26,7 @@ export function ResourcePreSearchFallback({ provider, onRunSearch, apiNote }: { 
       <div className="mt-3 flex flex-wrap justify-center gap-2">
         {config.examples.map((value) => <button key={value} type="button" className={RESOURCE_BUTTON} onClick={() => onRunSearch(value)}>{value}</button>)}
       </div>
-      {apiNote && <p className="mt-3 text-xs text-fg-3">외부 API는 검색할 때만 호출합니다.</p>}
+      {apiNote && <p className="mt-3 text-xs text-fg-3">외부 API는 검색할 때만 호출해요.</p>}
     </div>
   );
 }

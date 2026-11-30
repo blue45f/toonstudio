@@ -29,7 +29,7 @@ it("카탈로그 집계 차트를 장르 스펙트럼·설명보다 먼저 보�
   expect(chart.closest("details")).toBeNull();
   expect(chart.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   expect(summary.closest("details")?.open).toBe(false);
-  expect(screen.getByText(/트렌드·완독률·몰입 지수는 추정값/)).toBeTruthy();
+  expect(screen.getByText(/트렌드, 완독률, 몰입 지수는 추정값/)).toBeTruthy();
   fireEvent.click(summary);
   expect(summary.closest("details")?.open).toBe(true);
 });

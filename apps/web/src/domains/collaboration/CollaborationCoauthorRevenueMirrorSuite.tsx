@@ -120,7 +120,7 @@ export function CollaborationCoauthorRevenueMirrorSuite({
           </h2>
           <p className="mt-1 text-xs leading-5 text-fg-2">
             {bt(
-              "유료 회차 미리보기·소장권·포스타입 팬 후원금·2차 판권 지분을 4대 공정별로 투명하게 설계하고, 정합성 100% 검증 결과를 공고 본문과 프로덕션 정산 미러 컬럼에 즉시 동기화합니다.",
+              "유료 회차 미리보기·소장권·포스타입 팬 후원금·2차 판권 지분을 4대 공정별로 투명하게 설계하고, 정합성 100% 검증 결과를 공고 본문과 프로덕션 정산 미러 컬럼에 즉시 동기화해요.",
               "Design transparent revenue splits across 4 webtoon production lanes and sync 100%-verified share ratios to your gig post and production mirror columns.",
             )}
           </p>

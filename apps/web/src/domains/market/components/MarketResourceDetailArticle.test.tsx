@@ -141,14 +141,14 @@ describe("MarketResourceDetailArticle actions and metadata", () => {
     const { container } = renderDetail(record);
 
     const studioHref = new URL(
-      screen.getByRole("link", { name: "스튜디오 캔버스에 에셋 삽입" }).getAttribute("href")!,
+      screen.getByRole("link", { name: "스튜디오 캔버스에 소재 삽입" }).getAttribute("href")!,
       "https://example.test",
     );
     expect(studioHref.pathname).toBe("/studio");
     expect(studioHref.searchParams.get("installMarketResource")).toBe(record.id);
     expect(studioHref.searchParams.get("assetMarket")).toBe("community");
     expect(studioHref.searchParams.get("marketReturn")).toBe(`/market/resource/${record.id}`);
-    expect(screen.getAllByText(/지원되는 첫 에셋을 현재 캔버스에 삽입/u).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/지원되는 첫 소재를 현재 캔버스에 삽입/u).length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "마켓 작가" }).getAttribute("href"))
       .toBe(`/u/${record.publisher.id}`);
     expect(screen.getByRole("link", { name: "이 배급자의 마켓 리소스" }).getAttribute("href"))
@@ -164,7 +164,7 @@ describe("MarketResourceDetailArticle actions and metadata", () => {
     expect(screen.getByRole("button", { name: "세션 확인 중" })).toBeTruthy();
     expect(screen.getByTestId("release-history").getAttribute("data-resource-id"))
       .toBe(record.id);
-    expect(screen.getByRole("heading", { name: /에셋 적용 정보 · 스타터 항목/u })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /소재 적용 정보 · 스타터 항목/u })).toBeTruthy();
     expect(screen.getByText("studio-asset:starter-prop")).toBeTruthy();
     expect(container.innerHTML).toContain("var(--color-card)");
     expect(container.innerHTML).not.toContain("text-white");
@@ -195,7 +195,7 @@ describe("MarketResourceDetailArticle actions and metadata", () => {
     expect(screen.getAllByText(/로컬 도구 라이브러리에 설치/u).length).toBeGreaterThan(0);
     expect(screen.getByText("이 기기·브라우저에서 확인된 설치 영수증 없음"))
       .toBeTruthy();
-    expect(screen.getByText(/계정 소장·클라우드 확인 이력과는 별개입니다/u))
+    expect(screen.getByText(/계정 소장·클라우드 확인 이력과는 별개예요/u))
       .toBeTruthy();
     expect(screen.getByRole("heading", { name: "실제 다운로드·설치 흐름" }))
       .toBeTruthy();
@@ -341,9 +341,9 @@ describe("MarketResourceDetailArticle actions and metadata", () => {
       );
 
       // 누르기 전 사전 고지: 제목·이유·고정 id가 획득 버튼 근처에 이미 있다.
-      expect(screen.getByText("이 에셋을 받으려면 로그인이 필요해요")).toBeTruthy();
+      expect(screen.getByText("이 소재를 받으려면 로그인이 필요해요")).toBeTruthy();
       expect(document.getElementById(MARKET_GUEST_LOGIN_NOTICE_ID)).toBeTruthy();
-      const acquireButton = screen.getByRole("button", { name: /내 에셋에 추가하기/ });
+      const acquireButton = screen.getByRole("button", { name: /내 소재에 추가하기/ });
       expect(acquireButton.getAttribute("aria-describedby")).toBe(MARKET_GUEST_LOGIN_NOTICE_ID);
 
       // 클릭해도 실패할 획득 모달이 열리지 않고 로그인 절차가 시작된다.
@@ -380,9 +380,9 @@ describe("MarketResourceDetailArticle actions and metadata", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.queryByText("이 에셋을 받으려면 로그인이 필요해요")).toBeNull();
+    expect(screen.queryByText("이 소재를 받으려면 로그인이 필요해요")).toBeNull();
     expect(document.getElementById(MARKET_GUEST_LOGIN_NOTICE_ID)).toBeNull();
-    const acquireButton = screen.getByRole("button", { name: /내 에셋에 추가하기/ });
+    const acquireButton = screen.getByRole("button", { name: /내 소재에 추가하기/ });
     expect(acquireButton.getAttribute("aria-describedby")).toBeNull();
   });
 
@@ -497,7 +497,7 @@ describe("마켓 상세 정보 우선순위와 복사 복구", () => {
     expect(screen.getByRole("heading", { name: "이용 조건과 호환성" }).closest("details")).toBeNull();
     expect(screen.getByRole("link", { name: "ToonStudio 표준 사용권" }).closest("details")).toBeNull();
     expect(screen.getByText(record.attributionText).closest("details")).toBeNull();
-    expect(screen.getByText("배급자가 직접 만든 리소스입니다.").closest("details")).toBeNull();
+    expect(screen.getByText("배급자가 직접 만든 리소스예요.").closest("details")).toBeNull();
   });
 
   it.each(["manifest", "entry"] as const)("%s 해시 복사 거부 시 완료를 표시하지 않고 원문과 재시도를 보존한다", async (target) => {

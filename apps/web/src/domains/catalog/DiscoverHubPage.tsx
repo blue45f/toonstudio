@@ -288,7 +288,7 @@ export function DiscoverHubPage() {
     DISCOVER_SERIALIZATION_TRACKS[0];
   const home = useApiResource<DiscoverHomeSnapshot>(
     DISCOVER_HOME_SNAPSHOT_URL,
-    bt("추천 작품을 불러오지 못했습니다.", "Couldn't load story picks."),
+    bt("추천 작품을 불러오지 못했어요.", "Couldn't load story picks."),
   );
   const hydrated = useHydrated();
   const recentlyViewedIds = useApp((state) => state.recentlyViewed);
@@ -710,9 +710,9 @@ export function DiscoverHubPage() {
           <SiteArtSurfaceSpotlight cardId="nb-discover-spotlight" compact className="mb-4" />
           <SiteStepList
             steps={[
-              bt("찾는 제목이 있으면 위 검색창에 바로 입력합니다.", "If you know the title, type it into the search field above."),
-              bt("제목이 없으면 장르나 조건 탐색, 맞춤 추천을 고릅니다.", "If you only know your taste, pick a genre, Explore or Recommendations."),
-              bt("결정이 어렵다면 랭킹·랜덤·비교로 후보를 줄입니다.", "If choosing is hard, narrow candidates with Rankings, Random or Compare."),
+              bt("찾는 제목이 있으면 위 검색창에 바로 입력해요.", "If you know the title, type it into the search field above."),
+              bt("제목이 없으면 장르나 조건 탐색, 맞춤 추천을 골라요.", "If you only know your taste, pick a genre, Explore or Recommendations."),
+              bt("결정이 어렵다면 랭킹·랜덤·비교로 후보를 줄여요.", "If choosing is hard, narrow candidates with Rankings, Random or Compare."),
             ]}
           />
         </SiteDisclosure>

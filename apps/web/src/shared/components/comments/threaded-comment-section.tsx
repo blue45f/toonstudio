@@ -206,7 +206,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
   maxDepth = 4,
   title = "댓글",
   description = "의견을 나누고 서로의 이야기에 답해 보세요.",
-  emptyText = restStatusText("rest.status.comments.empty", "아직 댓글이 없습니다. 첫 댓글을 남겨 보세요."),
+  emptyText = restStatusText("rest.status.comments.empty", "아직 댓글이 없어요. 첫 댓글을 남겨 보세요."),
   placeholder = "댓글을 입력해 주세요.",
   loginText = "댓글을 남기려면 로그인해 주세요.",
   draftStorageKey,
@@ -308,7 +308,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
       clearDraft(draftKey);
       if (parentId) setOpenReplyId(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : restStatusText("rest.status.comments.createFailed", "댓글을 등록하지 못했습니다."));
+      setError(cause instanceof Error ? cause.message : restStatusText("rest.status.comments.createFailed", "댓글을 등록하지 못했어요."));
     } finally {
       stopBusy(busyKey);
     }
@@ -333,7 +333,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
       clearDraft(draftKey);
       setEditingId(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : restStatusText("rest.status.comments.updateFailed", "댓글을 수정하지 못했습니다."));
+      setError(cause instanceof Error ? cause.message : restStatusText("rest.status.comments.updateFailed", "댓글을 수정하지 못했어요."));
     } finally {
       stopBusy(busyKey);
     }
@@ -341,7 +341,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
 
   async function removeComment(commentId: string) {
     if ((disabled && !allowDeleteWhenDisabled)
-      || !window.confirm("이 댓글을 삭제할까요? 대댓글이 있으면 삭제 표시로 남습니다.")) return;
+      || !window.confirm("이 댓글을 삭제할까요? 대댓글이 있으면 삭제 표시로 남아요.")) return;
     const busyKey = `delete:${commentId}`;
     if (!startBusy(busyKey)) return;
     setError(null);
@@ -351,7 +351,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
       if (editingId === commentId) setEditingId(null);
       if (openReplyId === commentId) setOpenReplyId(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : restStatusText("rest.status.comments.deleteFailed", "댓글을 삭제하지 못했습니다."));
+      setError(cause instanceof Error ? cause.message : restStatusText("rest.status.comments.deleteFailed", "댓글을 삭제하지 못했어요."));
     } finally {
       stopBusy(busyKey);
     }
@@ -366,7 +366,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
       const result = await onToggleLike(commentId);
       setComments((current) => applyThreadedCommentLike(current, commentId, result));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : restStatusText("rest.status.comments.likeFailed", "댓글 공감을 처리하지 못했습니다."));
+      setError(cause instanceof Error ? cause.message : restStatusText("rest.status.comments.likeFailed", "댓글 공감을 처리하지 못했어요."));
     } finally {
       stopBusy(busyKey);
     }
@@ -381,7 +381,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
       setCopiedId(commentId);
       window.setTimeout(() => setCopiedId((current) => current === commentId ? null : current), 1_500);
     } catch {
-      setError(restStatusText("rest.status.comments.copyLinkFailed", "댓글 링크를 복사하지 못했습니다. 주소창의 링크를 복사해 주세요."));
+      setError(restStatusText("rest.status.comments.copyLinkFailed", "댓글 링크를 복사하지 못했어요. 주소창의 링크를 복사해 주세요."));
     }
   }
 
@@ -455,7 +455,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
                 </div>
               ) : deleted ? (
                 <p className="mt-1.5 text-sm italic leading-relaxed text-fg-3">
-                  {comment.hidden ? "운영 정책에 따라 숨겨진 댓글입니다." : "삭제된 댓글입니다."}
+                  {comment.hidden ? "운영 정책에 따라 숨겨진 댓글이에요." : "삭제된 댓글이에요."}
                 </p>
               ) : (
                 <p className="mt-1.5 whitespace-pre-wrap break-words text-sm leading-relaxed text-fg-2">
@@ -610,7 +610,7 @@ export function ThreadedCommentSection<T extends ThreadedCommentRecord>({
         </div>
       ) : (
         <p className="mt-4 rounded-xl border border-dashed border-line bg-card/40 px-3 py-3 text-center text-xs text-fg-3">
-          {disabled ? restStatusText("rest.status.comments.disabled", "현재 이 게시물에는 댓글을 작성할 수 없습니다.") : loginText}
+          {disabled ? restStatusText("rest.status.comments.disabled", "현재 이 게시물에는 댓글을 작성할 수 없어요.") : loginText}
         </p>
       )}
 

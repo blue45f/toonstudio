@@ -49,13 +49,13 @@ function ScheduleForm({ scope, onCreated }: Props) {
   return <form className="space-y-3 rounded border border-line p-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
     <fieldset className="space-y-3" disabled={busy}>
       <legend className="mb-2 font-bold">{scope.kind === "interview" ? "이 지원자와 면접 예약" : "선택한 팀원과 회의 예약"}</legend>
-      <p className="text-xs">대기실과 텍스트 대화가 가능합니다. 음성·영상은 미설정입니다. 최대 4시간 · 호스트 포함 12명</p>
+      <p className="text-xs">대기실과 텍스트 대화가 가능해요. 음성·영상은 미설정이에요. 최대 4시간 · 호스트 포함 12명</p>
       <CollabField label="방 이름"><input required maxLength={100} className={collabInput} value={title} onChange={(event) => setTitle(event.target.value)} /></CollabField>
       <CollabField label="시작 (기기 시간대)"><input type="datetime-local" required className={collabInput} value={start} onChange={(event) => setStart(event.target.value)} /></CollabField>
       <CollabField label="종료 (기기 시간대)"><input type="datetime-local" required className={collabInput} value={end} onChange={(event) => setEnd(event.target.value)} /></CollabField>
-      {error && <CollabNotice error>{error}<p>{r44CollaborationStatusText("r44cat1.collaboration.meetingSchedule.noAutoResend", "자동 재전송하지 않습니다. 이미 저장됐을 수 있으니 회의 목록을 먼저 확인해 주세요.")}</p></CollabNotice>}
+      {error && <CollabNotice error>{error}<p>{r44CollaborationStatusText("r44cat1.collaboration.meetingSchedule.noAutoResend", "자동 재전송하지 않아요. 이미 저장됐을 수 있으니 회의 목록을 먼저 확인해 주세요.")}</p></CollabNotice>}
       <button type="submit" className={collabPrimary}>{busy ? t("collaboration.meetingSchedule.savingCheck", "일정 저장 확인 중…") : "일정·초대 저장"}</button>
     </fieldset>
-    <p className="text-xs text-fg-3">참여 대상이 바뀌면 입력 화면도 새로 시작합니다. 화면 전환은 서버에서 이미 처리한 예약을 취소하지 않습니다.</p>
+    <p className="text-xs text-fg-3">참여 대상이 바뀌면 입력 화면도 새로 시작해요. 화면 전환은 서버에서 이미 처리한 예약을 취소하지 않아요.</p>
   </form>;
 }

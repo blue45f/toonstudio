@@ -239,7 +239,7 @@ export function ClassroomCritiqueRubricPanel({
           </h2>
           <p className="ccr-subtitle">
             {pick(
-              "강사가 제출 컷 좌표에 붉은펜 핀과 음성 코멘트를 남기면 학생이 1클릭으로 수정 완료하고, B등급 이상 통과 과제를 학기 포트폴리오 패키지로 자동 묶습니다.",
+              "강사가 제출 컷 좌표에 붉은펜 핀과 음성 코멘트를 남기면 학생이 1클릭으로 수정 완료하고, B등급 이상 통과 과제를 학기 포트폴리오 패키지로 자동 묶어요.",
               "Instructors drop redline pins and voice notes at exact cut coordinates; students resolve fixes in one click and bundle Grade B+ works into a term portfolio.",
             )}
           </p>
@@ -388,7 +388,7 @@ export function ClassroomCritiqueRubricPanel({
               </button>
             </div>
           ) : (
-            <p className="ccr-meta">{pick("아직 등록된 붉은펜 핀이 없습니다.", "No redline pins recorded on this cut yet.")}</p>
+            <p className="ccr-meta">{pick("아직 등록된 붉은펜 핀이 없어요.", "No redline pins recorded on this cut yet.")}</p>
           )}
 
           {roleView === "instructor" && (
@@ -412,7 +412,7 @@ export function ClassroomCritiqueRubricPanel({
                 </label>
                 <label className="ccr-field ccr-field-full" htmlFor="ccr-pin-voice">
                   {pick("음성 첨삭 메모 (선택)", "Voice Critique Transcript (Optional)")}
-                  <input id="ccr-pin-voice" maxLength={200} value={draftVoiceTranscript} placeholder={pick("예: 외곽선 필압만 강하게 주면 입체감이 살아납니다.", "e.g. Boost outer pen pressure for stronger depth.")} onChange={(event) => setDraftVoiceTranscript(event.currentTarget.value)} />
+                  <input id="ccr-pin-voice" maxLength={200} value={draftVoiceTranscript} placeholder={pick("예: 외곽선 필압만 강하게 주면 입체감이 살아나요.", "e.g. Boost outer pen pressure for stronger depth.")} onChange={(event) => setDraftVoiceTranscript(event.currentTarget.value)} />
                 </label>
               </div>
               <button type="submit" className="ccr-btn" disabled={!draftNote.trim()}>

@@ -86,7 +86,7 @@ async function loadVrm(url: string): Promise<VRM> {
   const vrm = gltf.userData.vrm as VRM | undefined;
   if (!vrm) {
     VRMUtils.deepDispose(gltf.scene);
-    throw new Error(playStatusText("play.status.rpsVrm.dataNotFound", "VRM 데이터를 찾지 못했습니다."));
+    throw new Error(playStatusText("play.status.rpsVrm.dataNotFound", "VRM 데이터를 찾지 못했어요."));
   }
   if (vrm.meta.metaVersion === "0") VRMUtils.rotateVRM0(vrm);
   VRMUtils.removeUnnecessaryJoints?.(vrm.scene);

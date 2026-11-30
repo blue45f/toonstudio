@@ -72,14 +72,14 @@ export function TeamCreditQuotaDisclosure({
       setAssistantId("");
       setNotice(
         bi(
-          `[${created.assistantNickname}] 어시스턴트에게 이번 회차 한도 ${formatter.format(created.limitCredits)} C를 배정했습니다.`,
+          `[${created.assistantNickname}] 어시스턴트에게 이번 회차 한도 ${formatter.format(created.limitCredits)} C를 배정했어요.`,
           `Allocated ${formatter.format(created.limitCredits)} C to ${created.assistantNickname} for this episode.`,
         ),
       );
     } catch {
       setErrorMsg(
         bi(
-          "팀 작업 한도를 배정하지 못했습니다. 어시스턴트 ID와 수량(10~20,000 C)을 확인해 주세요.",
+          "팀 작업 한도를 배정하지 못했어요. 어시스턴트 ID와 수량(10~20,000 C)을 확인해 주세요.",
           "Could not allocate team credit quota. Check assistant ID and credit range.",
         ),
       );
@@ -99,14 +99,14 @@ export function TeamCreditQuotaDisclosure({
       );
       setNotice(
         bi(
-          `[${nickname}] 납품 완료 처리 · 미사용 한도 ${formatter.format(res.releasedCredits)} C를 팀 공용 지갑으로 즉시 회수했습니다.`,
+          `[${nickname}] 납품 완료 처리 · 미사용 한도 ${formatter.format(res.releasedCredits)} C를 팀 공용 지갑으로 즉시 회수했어요.`,
           `Revoked remaining ${formatter.format(res.releasedCredits)} C from ${nickname} back to the team pool.`,
         ),
       );
     } catch {
       setErrorMsg(
         bi(
-          "한도 회수 중 오류가 발생했습니다.",
+          "한도 회수 중 오류가 발생했어요.",
           "Failed to revoke assistant credit quota.",
         ),
       );
@@ -136,7 +136,7 @@ export function TeamCreditQuotaDisclosure({
       <div className="mt-3 border-t border-line pt-3 text-xs">
         <p className="text-[11px] leading-[1.5] text-fg-3 [word-break:keep-all]">
           {bi(
-            "스튜디오 대표·PD의 팀 크레딧 안에서 이번 회차 합류 어시스턴트에게 백업·검수·선택형 AI 사용 한도만 열어 주고, 원고 납품 승인이 끝나면 버튼 하나로 잔여 한도와 열람 권한을 함께 회수합니다.",
+            "스튜디오 대표·PD의 팀 크레딧 안에서 이번 회차 합류 어시스턴트에게 백업·검수·선택형 AI 사용 한도만 열어 주고, 원고 납품 승인이 끝나면 버튼 하나로 잔여 한도와 열람 권한을 함께 회수해요.",
             "Grant bounded workspace credit quotas to freelance assistants without transferring cash or permanent credits, and revoke unspent limits on approval.",
           )}
         </p>

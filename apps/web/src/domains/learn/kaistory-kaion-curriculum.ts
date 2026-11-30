@@ -270,7 +270,7 @@ export function canDeleteCurriculumNode(params: {
       childNodeCount,
       linkedMaterialCount,
       linkedQuestionCount,
-      reasonKo: `하위 항목을 먼저 삭제해야 합니다 (하위 분류 ${childNodeCount}개, 학습자료 ${linkedMaterialCount}개, 문제 ${linkedQuestionCount}개 연결됨).`,
+      reasonKo: `하위 항목을 먼저 삭제해야 해요 (하위 분류 ${childNodeCount}개, 학습자료 ${linkedMaterialCount}개, 문제 ${linkedQuestionCount}개 연결됨).`,
     };
   }
   return {
@@ -278,7 +278,7 @@ export function canDeleteCurriculumNode(params: {
     childNodeCount: 0,
     linkedMaterialCount: 0,
     linkedQuestionCount: 0,
-    reasonKo: "하위 의존 항목이 없어 안전하게 삭제할 수 있습니다.",
+    reasonKo: "하위 의존 항목이 없어 안전하게 삭제할 수 있어요.",
   };
 }
 
@@ -458,7 +458,7 @@ export const KAION_DEFAULT_QUESTIONS: readonly KaionQuestionItem[] = Object.free
     ],
     correctAnswer: "1",
     explanationMarkdown:
-      "외부 알짜힘 $\\sum F = 0$일 때 물체가 기존의 운동 상태를 유지하려는 성질을 **관성**이라고 합니다.",
+      "외부 알짜힘 $\\sum F = 0$일 때 물체가 기존의 운동 상태를 유지하려는 성질을 **관성**이라고 해요.",
     essayRubricKeywords: ["관성", "운동 상태", "알짜힘"],
     pointsReward: 100,
   },
@@ -472,7 +472,7 @@ export const KAION_DEFAULT_QUESTIONS: readonly KaionQuestionItem[] = Object.free
     choices: [],
     correctAnswer: "관성",
     explanationMarkdown:
-      "질량이 클수록 운동 상태를 변화시키기 어려우며 이 성질을 **관성**이라 부릅니다.",
+      "질량이 클수록 운동 상태를 변화시키기 어려우며 이 성질을 **관성**이라 불러요.",
     essayRubricKeywords: ["관성"],
     pointsReward: 150,
   },
@@ -486,7 +486,7 @@ export const KAION_DEFAULT_QUESTIONS: readonly KaionQuestionItem[] = Object.free
     choices: [],
     correctAnswer: "급정거 시 탑승자는 관성 때문에 기존 운동 상태를 유지하여 앞으로 튕겨 나가려 하는데 안전벨트가 힘을 가해 잡아준다.",
     explanationMarkdown:
-      "채점 기준: **관성**, **운동 상태**, **안전벨트(외력)** 키워드 포함 여부를 AI가 평가합니다.",
+      "채점 기준: **관성**, **운동 상태**, **안전벨트(외력)** 키워드 포함 여부를 AI가 평가해요.",
     essayRubricKeywords: ["관성", "운동 상태"],
     pointsReward: 250,
   },

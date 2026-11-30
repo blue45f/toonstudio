@@ -207,13 +207,13 @@ describe("브리프", () => {
     expect(brief).toContain("## Brick wall");
     expect(brief).toContain("- 원문: https://polyhaven.com/a/brick_1");
     expect(brief).toContain("- 이용조건: CC0");
-    expect(brief).toContain("권리 허가서나 법률 검토를 대신하지 않습니다");
+    expect(brief).toContain("권리 허가서나 법률 검토를 대신하지 않아요");
     expect(brief).not.toContain("# 창작 자료 출처 기록");
   });
 
   it("담은 자료가 없으면 그렇게 적고, 미지원 낱말과 어긋나는 단서도 숨기지 않는다", () => {
     const brief = buildHubBrief({ plan: plan("스산한 맑은 비 골목"), overrides: EMPTY_HUB_OVERRIDES, items: [], now });
-    expect(brief).toContain("아직 담은 자료가 없습니다");
+    expect(brief).toContain("아직 담은 자료가 없어요");
     expect(brief).toContain("### 사전에 없는 낱말");
     expect(brief).toContain("스산한");
     expect(brief).toContain("### 어긋나는 단서");

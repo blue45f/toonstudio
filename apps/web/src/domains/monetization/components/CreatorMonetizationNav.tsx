@@ -41,7 +41,7 @@ const PRIMARY_ITEMS: readonly NavItem[] = [
   },
   {
     href: "/creator/early-access",
-    ko: "유료 미리보기 설정",
+    ko: "얼리 액세스 관리",
     en: "Early Access",
     icon: CalendarClock,
     primary: true,

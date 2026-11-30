@@ -87,7 +87,7 @@ export function TechLlmMcpApiPanel({ locale }: { readonly locale: "ko" | "en" })
             </h2>
             <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
               {locale === "ko"
-                ? "Gemini·Claude·GPT/Codex·Meta Llama·Mistral/Muse·Cursor·Windsurf·OpenRouter·로컬 Ollama까지 단일 `toonstudio-llm-mcp-cli.mjs` 브리지로 연결합니다. 쓰기 동작은 기본 dry-run 안전 모드로 보호됩니다."
+                ? "Gemini·Claude·GPT/Codex·Meta Llama·Mistral/Muse·Cursor·Windsurf·OpenRouter·로컬 Ollama까지 단일 `toonstudio-llm-mcp-cli.mjs` 브리지로 연결해요. 쓰기 동작은 기본 dry-run 안전 모드로 보호돼요."
                 : "Connect Gemini, Claude, GPT/Codex, Meta Llama, Mistral/Muse, Cursor, Windsurf, OpenRouter and offline Ollama through one `toonstudio-llm-mcp-cli.mjs` bridge with dry-run defaults."}
             </p>
           </div>
@@ -321,7 +321,7 @@ export function TechLlmMcpApiPanel({ locale }: { readonly locale: "ko" | "en" })
           </div>
           <p className="text-xs leading-5 text-fg-3">
             {locale === "ko"
-              ? "참고: 10,000획 지구력 벤치마크는 고정 Float32Array 링버퍼·128타일 LRU·OPFS 20단계 Undo 스필 동작을 16.6ms 프레임 예산 대비 실측 검증합니다."
+              ? "참고: 10,000획 지구력 벤치마크는 고정 Float32Array 링버퍼·128타일 LRU·OPFS 20단계 Undo 스필 동작을 16.6ms 프레임 예산 대비 실측 검증해요."
               : "Note: The 10,000-stroke benchmark measures the fixed Float32Array ring buffer, 128-tile LRU cap and 20-step OPFS Undo spill against a 16.6ms frame budget."}
           </p>
         </div>
@@ -372,7 +372,7 @@ export function TechResearchPapersAndUxPanel({ locale }: { readonly locale: "ko"
         </h2>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
           {locale === "ko"
-            ? "마케팅 유행어가 아니라 검증된 학술 논문·W3C 명세를 실제 코드 모듈에 연결했습니다. 구현 완료와 R&D 확장 트랙을 투명하게 구분합니다."
+            ? "마케팅 유행어가 아니라 검증된 학술 논문·W3C 명세를 실제 코드 모듈에 연결했어요. 구현 완료와 R&D 확장 트랙을 투명하게 구분해요."
             : "Grounded in peer-reviewed CS/graphics papers and W3C standards mapped straight to code, separating shipped modules from expanding R&D."}
         </p>
 

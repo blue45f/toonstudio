@@ -124,9 +124,9 @@ describe("market interactive preview accessibility", () => {
     );
 
     expect(screen.getByRole("region", { name: "3D 프리셋 참고 일러스트 (작업실)" })).toBeTruthy();
-    expect(screen.getByText(/실제 Studio 렌더 결과가 아닙니다/u)).toBeTruthy();
+    expect(screen.getByText(/실제 Studio 렌더 결과가 아니에요/u)).toBeTruthy();
     expect(screen.getByRole("region", { name: "템플릿 참고 레이아웃 (세로 흐름)" })).toBeTruthy();
-    expect(screen.getByText(/실제 Studio 적용 결과와 다를 수 있습니다/u)).toBeTruthy();
+    expect(screen.getByText(/실제 Studio 적용 결과와 다를 수 있어요/u)).toBeTruthy();
     const recipeBadge = screen.getByText((content) => content.includes(longRecipeId));
     expect(recipeBadge.className).toContain("max-w-full");
     expect(recipeBadge.className).toContain("break-all");
@@ -145,11 +145,11 @@ describe("market interactive preview accessibility", () => {
       />,
     );
 
-    expect(screen.getByRole("region", { name: "3D 에셋 미리보기 (휴머노이드 모델)" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "3D 소재 미리보기 (휴머노이드 모델)" })).toBeTruthy();
     expect(screen.getByText("3개 파라미터")).toBeTruthy();
-    expect(screen.getByText("3D 에셋")).toBeTruthy();
+    expect(screen.getByText("3D 소재")).toBeTruthy();
     expect(screen.queryByText("회전 가능")).toBeNull();
-    expect(screen.getByText(/미리보기가 없는 모델을 임의의 도형으로 대체하지 않습니다/u)).toBeTruthy();
+    expect(screen.getByText(/미리보기가 없는 모델을 임의의 도형으로 대체하지 않아요/u)).toBeTruthy();
     expect(document.querySelector("svg")).toBeNull();
   });
 });

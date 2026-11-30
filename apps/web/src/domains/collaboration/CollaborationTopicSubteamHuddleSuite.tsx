@@ -52,7 +52,7 @@ export function CollaborationTopicSubteamHuddleSuite() {
           </h2>
           <p className="mt-1 text-xs leading-5 text-fg-3">
             {bt(
-              "잔디(JANDI)의 회차·공정별 토픽 폴더 및 준회원(외주 어시스턴트) 타 토픽 열람 차단과 Slack의 @subteam 그룹 멘션·실시간 컷 허들(Huddle)을 통합합니다.",
+              "잔디(JANDI)의 회차·공정별 토픽 폴더 및 준회원(외주 어시스턴트) 타 토픽 열람 차단과 Slack의 @subteam 그룹 멘션·실시간 컷 허들(Huddle)을 통합해요.",
               "Combines JANDI's episode/stage topic folders, associate guest scope isolation, and read-receipt tracking with Slack's @subteam mentions and live cut huddles.",
             )}
           </p>
@@ -274,7 +274,7 @@ export function CollaborationTopicSubteamHuddleSuite() {
               />
               <span id={cutCodeHintId} className="mt-0.5 block text-[0.6875rem] text-fg-3">
                 {bt(
-                  "영문·숫자 컷 식별자(예: EP12-C045)는 자동 교정 없이 그대로 허들 세션에 바인딩됩니다.",
+                  "영문·숫자 컷 식별자(예: EP12-C045)는 자동 교정 없이 그대로 허들 세션에 바인딩돼요.",
                   "Cut code identifiers bind directly to the live huddle session without autocorrect.",
                 )}
               </span>

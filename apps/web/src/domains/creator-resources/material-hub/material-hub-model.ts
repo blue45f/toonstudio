@@ -278,16 +278,16 @@ export function buildHubBrief({ plan, overrides, items, now = new Date() }: HubB
     .join(" · ");
   const sources = items.length
     ? attributionMarkdown(items).replace("# 창작 자료 출처 기록", "## 담은 자료와 출처")
-    : "## 담은 자료와 출처\n\n아직 담은 자료가 없습니다.";
+    : "## 담은 자료와 출처\n\n아직 담은 자료가 없어요.";
   return [
     "# 장면 소재 브리프",
-    "문장으로 소재 찾기에서 만든 작업용 기록입니다. 권리 허가서나 법률 검토를 대신하지 않습니다.",
+    "문장으로 소재 찾기에서 만든 작업용 기록이에요. 권리 허가서나 법률 검토를 대신하지 않아요.",
     `- 문장: ${plan.input}\n- 생성일: ${KST_DATE.format(now)}\n- 담은 자료: ${items.length}개`,
     "## 이렇게 이해했어요",
     [
       lensLines.length ? `### 찾는 종류와 보낸 검색어\n\n${lensLines.join("\n")}` : "",
       cueLine ? `### 읽은 단서\n\n${cueLine}` : "",
-      plan.unresolved.length ? `### 사전에 없는 낱말\n\n${plan.unresolved.join(" · ")} — 번역하지 않고 원문 그대로 보냈습니다.` : "",
+      plan.unresolved.length ? `### 사전에 없는 낱말\n\n${plan.unresolved.join(" · ")} — 번역하지 않고 원문 그대로 보냈어요.` : "",
       plan.conflicts.length ? `### 어긋나는 단서\n\n${plan.conflicts.map((conflict) => `- ${conflict.message}`).join("\n")}` : "",
     ].filter(Boolean).join("\n\n"),
     sources,

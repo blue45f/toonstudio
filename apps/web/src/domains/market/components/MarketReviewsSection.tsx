@@ -94,7 +94,7 @@ function AuthorBadge({ badge }: { badge: CreatorMarketplaceSocialAuthorBadge }) 
   if (badge === "library-member") {
     return (
       <span className="inline-flex items-center gap-0.5 rounded bg-cool/15 px-1.5 py-0.5 text-[0.62rem] font-medium text-cool">
-        <Cloud className="size-2.5" aria-hidden="true" /> 보관함 소장
+        <Cloud className="size-2.5" aria-hidden="true" /> 계정 소장
       </span>
     );
   }
@@ -115,7 +115,7 @@ function QualificationBadge({
     </span>
   ) : (
     <span className="inline-flex items-center gap-1 rounded-md border border-cool/30 bg-cool/10 px-2 py-1 text-[0.65rem] font-semibold text-cool">
-      <PackageCheck className="size-3" aria-hidden="true" /> 계정 보관함 확인
+      <PackageCheck className="size-3" aria-hidden="true" /> 계정 소장 확인
     </span>
   );
 }
@@ -232,7 +232,7 @@ export function MarketReviewsSection({ resourceId }: MarketReviewsSectionProps) 
             검증 평점 & 활용 리뷰
           </h2>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-fg-3">
-            브러시·필터·팔레트는 실제 Studio 설치 확인 뒤 평가합니다. 아직 설치 영수증을 지원하지 않는 종류는 계정 보관함 확인으로 구분해 과장 없이 표시합니다.
+            브러시와 필터, 팔레트는 실제 Studio 설치를 확인한 뒤 평가해요. 아직 설치 영수증을 지원하지 않는 종류는 계정 소장 확인으로 구분해 과장 없이 표시해요.
           </p>
         </div>
         <div className="flex gap-2">
@@ -311,13 +311,13 @@ export function MarketReviewsSection({ resourceId }: MarketReviewsSectionProps) 
               <strong>
                 {viewer.reviewQualification === "studio"
                   ? "Studio 설치 확인 완료 · 리뷰 작성 가능"
-                  : "계정 보관함 확인 완료 · 리뷰 작성 가능"}
+                  : "계정 소장 확인 완료 · 리뷰 작성 가능"}
               </strong>
             </>
           ) : viewer.reviewRequirement === "login" ? (
-            <span>로그인 후 리뷰 자격을 확인합니다.</span>
+            <span>로그인 후 리뷰 자격을 확인해요.</span>
           ) : viewer.reviewRequirement === "publisher-cannot-review" ? (
-            <span>{t("market.reviews.publisherCannotRate", "배급자는 자신의 리소스에 평점을 남길 수 없습니다.")}</span>
+            <span>{t("market.reviews.publisherCannotRate", "배급자는 자기 리소스에 평점을 남길 수 없어요.")}</span>
           ) : viewer.reviewRequirement === "add-to-library" ? (
             <>
               <Cloud className="size-4 text-cool" aria-hidden="true" />
@@ -329,7 +329,7 @@ export function MarketReviewsSection({ resourceId }: MarketReviewsSectionProps) 
           ) : (
             <>
               <Palette className="size-4 text-accent" aria-hidden="true" />
-              <span>Studio에서 실제 설치를 완료하면 리뷰가 열립니다.</span>
+              <span>Studio에서 실제 설치를 완료하면 리뷰가 열려요.</span>
               <Link href={marketStudioResourceHref(resourceId)} className="ml-auto font-semibold text-accent hover:underline">
                 Studio에서 설치
               </Link>
@@ -359,7 +359,7 @@ export function MarketReviewsSection({ resourceId }: MarketReviewsSectionProps) 
           </label>
           <label className="block text-xs font-semibold text-fg">
             리뷰 제목
-            <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={80} required placeholder="예: 선화 작업 시간이 확실히 줄었습니다" className="mt-1 block h-9 w-full rounded-lg border border-line bg-card px-3 text-xs" />
+            <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={80} required placeholder="예: 선화 작업 시간이 확실히 줄었어요" className="mt-1 block h-9 w-full rounded-lg border border-line bg-card px-3 text-xs" />
           </label>
           <label className="block text-xs font-semibold text-fg">
             실제 적용 경험
@@ -437,9 +437,9 @@ export function MarketReviewsSection({ resourceId }: MarketReviewsSectionProps) 
 
       <div className="mt-3 space-y-3.5">
         {social.status === "loading" && !social.data ? (
-          <div role="status" className="rounded-xl border border-line bg-panel/40 p-6 text-center text-xs text-fg-3">{t("market.reviews.loading", "리뷰를 불러오는 중입니다.")}</div>
+          <div role="status" className="rounded-xl border border-line bg-panel/40 p-6 text-center text-xs text-fg-3">{t("market.reviews.loading", "리뷰를 불러오는 중…")}</div>
         ) : social.status === "error" && !social.data ? null : displayed.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-line bg-panel/50 py-8 text-center text-xs text-fg-2">{t("market.reviews.emptyVerified", "아직 검증된 활용 리뷰가 없습니다.")}</div>
+          <div className="rounded-xl border border-dashed border-line bg-panel/50 py-8 text-center text-xs text-fg-2">{t("market.reviews.emptyVerified", "아직 검증된 활용 리뷰가 없어요.")}</div>
         ) : displayed.map((review) => (
           <article key={review.id} className="rounded-xl border border-line/60 bg-panel/30 p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -455,7 +455,7 @@ export function MarketReviewsSection({ resourceId }: MarketReviewsSectionProps) 
                 </div>
               </div>
               <div className="flex items-center gap-1">
-                <button type="button" onClick={() => void social.toggleReviewHelpful(review.id).catch(() => undefined)} disabled={!authenticated || review.isMine || pending} aria-pressed={review.helpfulByViewer} title={review.isMine ? t("market.reviews.ownReviewHelpful", "자신의 리뷰에는 도움 반응을 남길 수 없습니다.") : undefined} className={cn("inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[0.68rem] disabled:opacity-50", review.helpfulByViewer ? "border-accent bg-accent/15 text-accent" : "border-line bg-card text-fg-3")}>
+                <button type="button" onClick={() => void social.toggleReviewHelpful(review.id).catch(() => undefined)} disabled={!authenticated || review.isMine || pending} aria-pressed={review.helpfulByViewer} title={review.isMine ? t("market.reviews.ownReviewHelpful", "내 리뷰에는 도움 반응을 남길 수 없어요.") : undefined} className={cn("inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[0.68rem] disabled:opacity-50", review.helpfulByViewer ? "border-accent bg-accent/15 text-accent" : "border-line bg-card text-fg-3")}>
                   <ThumbsUp className="size-3" aria-hidden="true" /> 도움 {review.helpfulCount || ""}
                 </button>
                 {review.canDelete ? (

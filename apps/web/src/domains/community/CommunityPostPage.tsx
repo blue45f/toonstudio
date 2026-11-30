@@ -48,19 +48,19 @@ export function CommunityPostPage() {
 
   const { data: post, loading, error, notFound, reload } = useApiResource<FanCafePost>(
     id ? `/api/community/posts/${encodeURIComponent(id)}` : null,
-    communityStatusText("community.status.post.loadFailed", "토론 글을 불러오지 못했습니다.")
+    communityStatusText("community.status.post.loadFailed", "토론 글을 불러오지 못했어요.")
   );
 
   const shareable = post ? canShareCommunityPost(post) : false;
   const sharePath = id ? `/community/post/${encodeURIComponent(id)}` : "/community";
   const shareDescription = compactPublicShareDescription(
     shareable && post ? `${post.targetLabel} · ${post.text}` : null,
-    "웹툰 작품과 작가를 주제로 나누는 커뮤니티 토론입니다.",
+    "웹툰 작품과 작가를 주제로 나누는 커뮤니티 토론이에요.",
   );
   const publicMetaTitle = shareable && post ? post.title : "커뮤니티 토론";
   const publicMetaDescription = shareable
     ? shareDescription
-    : "웹툰 작품과 작가를 주제로 이야기를 나누는 커뮤니티입니다.";
+    : "웹툰 작품과 작가를 주제로 이야기를 나누는 커뮤니티예요.";
 
   useDocumentTitle(post ? post.title : notFound ? communityStatusText("community.status.post.notFoundTitle", "토론 글을 찾을 수 없어요") : "커뮤니티 토론");
   useMetaDescription(post ? publicMetaDescription : null);
@@ -103,7 +103,7 @@ export function CommunityPostPage() {
           <MessageCircle className="mx-auto mb-3 text-fg-3" size={22} />
           <p className="text-xs font-medium text-accent">{translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "커뮤니티 대화")}</p>
           <h1 className="mt-1.5 text-xl font-semibold text-fg">{translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "토론 글을 찾을 수 없어요")}</h1>
-          <p className="mt-2 text-sm text-fg-3">{translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "삭제됐거나 비공개 처리된 글일 수 있습니다.")}</p>
+          <p className="mt-2 text-sm text-fg-3">{translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "삭제됐거나 비공개 처리된 글일 수 있어요.")}</p>
           <Link
             href="/community"
             className="mt-6 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-on-accent"
@@ -119,7 +119,7 @@ export function CommunityPostPage() {
     return (
       <Container size="default" className="py-16">
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel/50 px-5 py-4">
-          <p className="text-sm font-medium text-fg">{error ?? translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "토론 글을 불러오지 못했습니다.")}</p>
+          <p className="text-sm font-medium text-fg">{error ?? translateCurrentStaticSourceText("domains.community.CommunityPostPage", "ko", "토론 글을 불러오지 못했어요.")}</p>
           <button
             type="button"
             onClick={reload}
@@ -137,7 +137,7 @@ export function CommunityPostPage() {
 
   async function deletePost() {
     if (!userId || deleting || !post) return;
-    if (!globalThis.confirm("이 글을 삭제할까요? 답글도 함께 삭제됩니다.")) return;
+    if (!globalThis.confirm("이 글을 삭제할까요? 답글도 함께 삭제돼요.")) return;
     setDeleting(true);
     setDeleteError(null);
     try {
@@ -146,7 +146,7 @@ export function CommunityPostPage() {
       });
       navigate(boardHref, { replace: true });
     } catch {
-      setDeleteError(communityStatusText("community.status.post.deleteFailed", "글을 삭제하지 못했습니다."));
+      setDeleteError(communityStatusText("community.status.post.deleteFailed", "글을 삭제하지 못했어요."));
       setDeleting(false);
     }
   }

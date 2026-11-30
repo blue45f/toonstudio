@@ -103,7 +103,7 @@ describe("MarketFitScenePreview", () => {
 
     expect(screen.getByRole("heading", { name: "장면에 올려보기" })).toBeTruthy();
     expect(screen.getByText("느와르 블라썸 팔레트")).toBeTruthy();
-    expect(screen.getByText(/상업 작품 사용이 허용된 사용권입니다/)).toBeTruthy();
+    expect(screen.getByText(/상업 작품 사용이 허용된 사용권이에요/)).toBeTruthy();
 
     const stage = screen.getByRole("img", { name: /합성 미리보기/ });
     const baseImage = stage.querySelector("img");
@@ -134,7 +134,7 @@ describe("MarketFitScenePreview", () => {
     const evaluation = evaluateMarketProductionFit(record, completeProfile);
     render(<MarketFitScenePreview record={record} evaluation={evaluation} />);
 
-    fireEvent.change(screen.getByLabelText(/에셋 투명도/), { target: { value: "30" } });
+    fireEvent.change(screen.getByLabelText(/소재 투명도/), { target: { value: "30" } });
     expect(screen.getByTestId("fit-scene-cover-layer").style.opacity).toBe("0.3");
 
     fireEvent.change(screen.getByLabelText(/레이어 크기/), { target: { value: "50" } });
@@ -155,7 +155,7 @@ describe("MarketFitScenePreview", () => {
     expect(screen.queryByTestId("fit-scene-cover-layer")).toBeNull();
     expect(screen.queryByLabelText(/레이어 크기/)).toBeNull();
 
-    fireEvent.change(screen.getByLabelText(/에셋 투명도/), { target: { value: "90" } });
+    fireEvent.change(screen.getByLabelText(/소재 투명도/), { target: { value: "90" } });
     expect(filterLayer.style.opacity).toBe("0.9");
   });
 });

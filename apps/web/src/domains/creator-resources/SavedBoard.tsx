@@ -91,7 +91,7 @@ export function SavedBoard({ items, onRemove, disabled = false }: { items: reado
         return count ? <span key={key} className="rounded-md border border-line bg-panel px-2.5 py-1 text-xs tabular-nums">{formatI18nTemplate(tx("{v0} · {v1}"), { v0: label, v1: count })}</span> : null;
       })}
     </div>
-    <p className="text-xs leading-6 text-fg-2">{tx("현재 브라우저의 저장 자료만 검색합니다. 마감 날짜 분류는 접수 중임을 보증하지 않습니다. 정확한 접수 시간과 변경 여부는 원문에서 확인하세요.")}</p>
+    <p className="text-xs leading-6 text-fg-2">{tx("현재 브라우저의 저장 자료만 검색해요. 마감 날짜 분류는 접수 중임을 보증하지 않아요. 정확한 접수 시간과 변경 여부는 원문에서 확인하세요.")}</p>
     <div className="flex flex-wrap items-center gap-3">
       <p role="status" className="text-sm text-fg-2 tabular-nums">{formatI18nTemplate(tx("전체 {v0}개 중 {v1}개 · 현재 {v2}개 표시"), { v0: items.length, v1: visible.length, v2: rendered.length })}</p>
       <button className={RESOURCE_BUTTON} disabled={!visible.length} onClick={() => downloadText("selected-creator-sources.md", attributionMarkdown(visible))}>{tx("검색 결과 출처 내보내기")}</button>
@@ -119,8 +119,8 @@ export function SavedBoard({ items, onRemove, disabled = false }: { items: reado
     {rendered.length < visible.length && <div className="flex justify-center"><button type="button" className={RESOURCE_BUTTON} onClick={() => setLimit((value) => Math.min(value + PAGE_SIZE, visible.length))}>{formatI18nTemplate(tx("자료 더 보기 · {v0}개 남음"), { v0: visible.length - rendered.length })}</button></div>}
     {!visible.length && <MotionEmptyState
       kind={items.length ? "search" : "empty"}
-      title={tx(items.length ? "조건에 맞는 저장 자료가 없습니다" : "아직 저장한 자료가 없습니다")}
-      description={tx(items.length ? "검색어를 줄이거나 필터 선택을 바꾸면 더 많은 자료를 찾을 수 있습니다." : "기회센터·레퍼런스·글로벌 판본 탐색에서 보드에 저장을 선택하세요.")}
+      title={tx(items.length ? "조건에 맞는 저장 자료가 없어요" : "아직 저장한 자료가 없어요")}
+      description={tx(items.length ? "검색어를 줄이거나 필터 선택을 바꾸면 더 많은 자료를 찾을 수 있어요." : "기회센터·레퍼런스·글로벌 판본 탐색에서 보드에 저장을 선택하세요.")}
       action={items.length ? <button type="button" className={RESOURCE_BUTTON} onClick={resetFilters}>{tx("필터 초기화")}</button> : undefined}
     />}
   </section>;

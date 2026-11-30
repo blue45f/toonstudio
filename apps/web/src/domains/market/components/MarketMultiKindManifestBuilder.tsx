@@ -57,7 +57,7 @@ export function MarketMultiKindManifestBuilder({
   const [version, setVersion] = useState("1.0.0");
   const [minStudioVersion, setMinStudioVersion] = useState("1.0.0");
   const [description, setDescription] = useState(
-    "세로 스크롤 웹툰의 노을·회상 컷에 바로 적용할 수 있는 검증된 소재 패키지입니다.",
+    "세로 스크롤 웹툰의 노을·회상 컷에 바로 적용할 수 있는 검증된 소재 패키지예요.",
   );
   const [tagsRaw, setTagsRaw] = useState("웹툰, 노을, 채색");
   const [license, setLicense] =
@@ -208,7 +208,7 @@ export function MarketMultiKindManifestBuilder({
           </h2>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-fg-2">
             {t(
-              "브러시뿐만 아니라 팔레트·필터·템플릿·2D 에셋·3D 배경·3D 오브젝트까지 Studio 런타임 계약을 만족하는 공개 manifest JSON을 시각 폼으로 즉시 생성하고 카드 모습을 미리 확인합니다.",
+              "브러시뿐만 아니라 팔레트·필터·템플릿·2D 소재·3D 배경·3D 오브젝트까지 Studio 런타임 계약을 만족하는 공개 manifest JSON을 시각 폼으로 즉시 생성하고 카드 모습을 미리 확인해요.",
               "Visually author contract-valid public manifests across all 7 marketplace resource kinds with live card preview.",
             )}
           </p>
@@ -259,7 +259,7 @@ export function MarketMultiKindManifestBuilder({
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-xs font-semibold text-fg">
-              {t("빌더 에셋 이름", "Builder asset name")}
+              {t("빌더 소재 이름", "Builder asset name")}
               <input
                 value={builderName}
                 onChange={(event) => setBuilderName(event.target.value)}
@@ -320,7 +320,7 @@ export function MarketMultiKindManifestBuilder({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-xs font-semibold text-fg">
-              {t("빌더 에셋 소개", "Builder summary")}
+              {t("빌더 소재 소개", "Builder summary")}
               <input
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
@@ -658,7 +658,7 @@ export function MarketMultiKindManifestBuilder({
           ) : (
             <div className="rounded-xl border border-dashed border-line bg-panel/40 p-6 text-center text-xs text-fg-3">
               {t(
-                "필수 항목을 채우면 마켓 카드 미리보기가 활성화됩니다.",
+                "필수 항목을 채우면 마켓 카드 미리보기가 활성화돼요.",
                 "Complete required fields to preview the market card.",
               )}
             </div>

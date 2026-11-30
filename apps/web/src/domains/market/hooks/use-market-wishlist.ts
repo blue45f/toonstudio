@@ -24,7 +24,7 @@ export function wishlistStorageKey(ownerKey?: string): string {
 }
 
 function storageFailureMessage(): string {
-  return translateCurrentStaticSourceText("domains.market.wishlist", "ko", "찜 목록을 브라우저에 저장하지 못했어요. 저장 공간·사이트 권한을 확인한 뒤 다시 시도해 주세요.");
+  return translateCurrentStaticSourceText("domains.market.wishlist", "ko", "찜한 소재를 브라우저에 저장하지 못했어요. 저장 공간과 사이트 권한을 확인한 뒤 다시 시도해 주세요.");
 }
 
 function parseWishlistIds(raw: string | null): string[] {

@@ -382,7 +382,7 @@ export function buildStudentPortfolioBundle(
     `- 평균 성취: ${overallAverageScore}/25점 (${overallGrade}등급)`,
     ...(count
       ? includedWorks.map((w) => `- W${String(w.week).padStart(2, "0")} [${w.grade}] ${w.titleKo} (${w.cutLabel}) ${w.totalScore}/25점 · 첨삭 ${w.resolvedPinCount}/${w.totalPinCount}`)
-      : ["- 수록 가능한 통과 작품이 아직 없습니다."]),
+      : ["- 수록 가능한 통과 작품이 아직 없어요."]),
   ].join("\n");
 
   const printableMarkdownEn = [
@@ -415,7 +415,7 @@ export function buildStudentPortfolioBundle(
     ...core,
     webSummaryKo: count
       ? `${options.studentNameKo} 학생 · 통과 작품 ${count}편 수록 (평균 ${overallAverageScore}/25점 · ${overallGrade}등급, 보류 ${excludedSubmissionIds.length}편 제외)`
-      : `${options.studentNameKo} 학생 · B등급 이상 통과 과제가 아직 없습니다.`,
+      : `${options.studentNameKo} 학생 · B등급 이상 통과 과제가 아직 없어요.`,
     webSummaryEn: count
       ? `${options.studentNameEn} · ${count} passed work(s) included (Avg ${overallAverageScore}/25 · Grade ${overallGrade}, ${excludedSubmissionIds.length} excluded)`
       : `${options.studentNameEn} · No Grade B or higher works ready for portfolio yet.`,

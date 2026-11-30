@@ -135,7 +135,7 @@ describe("/explore 결과 우선 레이아웃", () => {
     const input = screen.getByRole("searchbox", { name: "현재 목록에서 제목·작가·태그 찾기" });
     expect(input.closest("details")).toBeNull();
     expect(input.getAttribute("aria-describedby")).toBe("explore-local-query-help");
-    expect(screen.getByText(/불러온 작품 목록만 좁힙니다/u)).toBeTruthy();
+    expect(screen.getByText(/불러온 작품 목록만 좁혀요/u)).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "작품 유형" }).closest("details")).toBeNull();
     expect(screen.getByRole("combobox", { name: "정렬" }).closest("details")).toBeNull();
     expect(screen.getByRole("button", { name: "상세 필터·태그" }).getAttribute("aria-haspopup")).toBe("dialog");

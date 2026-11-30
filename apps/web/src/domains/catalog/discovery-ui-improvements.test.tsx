@@ -588,7 +588,7 @@ describe("탐색 페이지 간격·검색·카드 밀도·이미지 fallback 및
         <TagsPage />
       </MemoryRouter>,
     );
-    expect(screen.getByText("등록된 태그가 없습니다.")).toBeTruthy();
+    expect(screen.getByText("등록된 태그가 없어요.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
     expect(resource.reload).toHaveBeenCalled();
   });

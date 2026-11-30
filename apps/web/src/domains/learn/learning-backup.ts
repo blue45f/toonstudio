@@ -20,51 +20,51 @@ export function readLearningBackup(
   termIds: readonly string[],
 ): BackupPreview {
   if (new TextEncoder().encode(raw).byteLength > MAX_LEARNING_BACKUP_BYTES) {
-    throw new Error("백업 파일은 512 KiB 이하여야 합니다.");
+    throw new Error("백업 파일은 512 KiB 이하여야 해요.");
   }
   let parsed: unknown;
   try { parsed = JSON.parse(raw.replace(/^\uFEFF/u, "")); }
   catch { throw new Error("JSON 형식의 학습 백업 파일을 선택해 주세요."); }
-  if (!isRecord(parsed)) throw new Error("학습 백업 파일이 아닙니다.");
+  if (!isRecord(parsed)) throw new Error("학습 백업 파일이 아니에요.");
   let payload: unknown = parsed;
   if ("format" in parsed) {
     if (parsed.format !== FORMAT || parsed.version !== 1) {
-      throw new Error("지원하지 않는 백업 형식 또는 버전입니다. 기존 기록은 변경하지 않았습니다.");
+      throw new Error("지원하지 않는 백업 형식 또는 버전이에요. 기존 기록은 변경하지 않았어요.");
     }
     payload = parsed.progress;
   }
   if (!isRecord(payload) || payload.version !== 1 || !isRecord(payload.lessons) || !Array.isArray(payload.bookmarks)) {
-    throw new Error("강좌 기록과 북마크가 포함된 버전 1 백업이 필요합니다.");
+    throw new Error("강좌 기록과 북마크가 포함된 버전 1 백업이 필요해요.");
   }
   const storedLessons = payload.lessons;
   const lessonIds = lessons.map((lesson) => lesson.id);
   let ignoredEntries = Object.keys(storedLessons).filter((id) => !lessonIds.includes(id)).length;
   for (const id of payload.bookmarks) {
-    if (typeof id !== "string") throw new Error("북마크 형식이 올바르지 않습니다.");
+    if (typeof id !== "string") throw new Error("북마크 형식이 올바르지 않아요.");
     if (!termIds.includes(id)) ignoredEntries += 1;
   }
   for (const lesson of lessons) {
     const item = storedLessons[lesson.id];
     if (item === undefined) continue;
     if (!isRecord(item) || !Array.isArray(item.checks) || typeof item.notes !== "string" || item.notes.length > 4000 || typeof item.completed !== "boolean") {
-      throw new Error(`‘${lesson.title}’의 기록 형식이 올바르지 않습니다.`);
+      throw new Error(`‘${lesson.title}’의 기록 형식이 올바르지 않아요.`);
     }
     if (!item.checks.every((value) => typeof value === "number" && Number.isInteger(value) && value >= 0 && value < lesson.checks.length)) {
-      throw new Error(`‘${lesson.title}’의 체크리스트 값이 올바르지 않습니다.`);
+      throw new Error(`‘${lesson.title}’의 체크리스트 값이 올바르지 않아요.`);
     }
     if (item.answer !== null && !(typeof item.answer === "number" && Number.isInteger(item.answer) && item.answer >= 0 && item.answer < lesson.quiz.options.length)) {
-      throw new Error(`‘${lesson.title}’의 퀴즈 답안이 올바르지 않습니다.`);
+      throw new Error(`‘${lesson.title}’의 퀴즈 답안이 올바르지 않아요.`);
     }
   }
   const serialized = JSON.stringify(payload);
-  if (serialized.length > 200_000) throw new Error("백업의 기록 데이터가 너무 큽니다.");
+  if (serialized.length > 200_000) throw new Error("백업의 기록 데이터가 너무 커요.");
   const data = parseProgress(serialized, lessons, termIds);
   const correctedCompletions = lessons.filter((lesson) => {
     const item = storedLessons[lesson.id];
     return isRecord(item) && item.completed === true && data.lessons[lesson.id]?.completed !== true;
   }).length;
   if (ignoredEntries && !Object.keys(data.lessons).length && !data.bookmarks.length) {
-    throw new Error("현재 강좌 또는 용어와 일치하는 기록이 없습니다.");
+    throw new Error("현재 강좌 또는 용어와 일치하는 기록이 없어요.");
   }
   return { data, ignoredEntries, correctedCompletions };
 }

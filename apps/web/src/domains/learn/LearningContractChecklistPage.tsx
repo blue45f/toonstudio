@@ -28,7 +28,7 @@ export function LearningContractChecklistPage() {
         </h1>
         <p className="mt-4 text-base leading-8 text-fg-2">
           {bt(
-            "서명하기 전에 내 계약서를 문화체육관광부 표준계약서가 다루는 항목과 하나씩 맞춰 보세요. 마감 지연에 따른 금전적 부담, 2차 저작(영상화·게임화) 권리, 수익 배분(RS), 정산 주기, 해지와 권리 반환까지 — 항목마다 표준계약서의 설명과 내 계약서에서 볼 점을 함께 보여 줍니다.",
+            "서명하기 전에 내 계약서를 문화체육관광부 표준계약서가 다루는 항목과 하나씩 맞춰 보세요. 마감 지연에 따른 금전적 부담, 2차 저작(영상화·게임화) 권리, 수익 배분(RS), 정산 주기, 해지와 권리 반환까지 — 항목마다 표준계약서의 설명과 내 계약서에서 볼 점을 함께 보여 줘요.",
             "Before you sign, compare your contract item by item with the topics covered by the Ministry of Culture, Sports and Tourism's standard contracts: money owed for late delivery, secondary-works rights (film, games), revenue share (RS), settlement cycle, termination and getting rights back. Each item shows how the standard contract treats it and what to look for in yours.",
           )}
         </p>

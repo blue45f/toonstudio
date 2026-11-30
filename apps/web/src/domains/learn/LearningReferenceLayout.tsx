@@ -83,7 +83,7 @@ export function LearningReferenceLayout({
             height={480}
           />
           <figcaption className="absolute inset-x-4 bottom-4 rounded-2xl border border-white/20 bg-black/70 px-4 py-3 text-sm leading-6 text-white backdrop-blur-sm">
-            읽고 끝나는 정보가 아니라, 다음 제작 행동으로 이어지는 안내입니다.
+            읽고 끝나는 정보가 아니라, 다음 제작 행동으로 이어지는 안내예요.
           </figcaption>
         </figure>
       </header>
@@ -96,7 +96,7 @@ export function LearningReferenceLayout({
           <p className="text-xs font-bold tracking-[.14em] text-accent">LEARN → MAKE</p>
           <h2 className="mt-2 text-2xl font-bold">배운 내용을 실제 프로젝트로 옮겨 보세요.</h2>
           <p className="mt-3 max-w-3xl leading-7 text-fg-2">
-            제작 순서를 정리하고 필요한 교육을 찾았다면, ToonStudio에서 기획·콘티·작화·검수를 한 흐름으로 이어갈 수 있습니다.
+            제작 순서를 정리하고 필요한 교육을 찾았다면, ToonStudio에서 기획·콘티·작화·검수를 한 흐름으로 이어갈 수 있어요.
           </p>
         </div>
         <div className="flex flex-wrap gap-2 lg:justify-end">

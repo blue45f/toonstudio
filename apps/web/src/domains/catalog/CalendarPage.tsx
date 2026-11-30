@@ -230,7 +230,7 @@ export function CalendarPage() {
   const navigate = useNavigate();
   const rawResource = useApiResource<CalendarResponse>(
     "/api/calendar",
-    bt("연재 캘린더를 불러오지 못했습니다.", "Couldn't load the release calendar."),
+    bt("연재 캘린더를 불러오지 못했어요.", "Couldn't load the release calendar."),
   );
   const { data, loading, error, reload } = useLocalCatalogFallback("/api/calendar", rawResource);
   const countsReady = !loading && !error && !!data;
@@ -347,7 +347,7 @@ export function CalendarPage() {
               ? bt("연재 정보를 확인하고 있어요.", "Checking release information.")
               : countsReady
                 ? <>{todayCount.toLocaleString(locale)}{bt("편의 새 회차", " stories with new episodes")}</>
-                : bt("연재 편수를 확인할 수 없습니다.", "Release counts are unavailable.")}
+                : bt("연재 편수를 확인할 수 없어요.", "Release counts are unavailable.")}
           </p>
         </header>
       </div>
@@ -423,7 +423,7 @@ export function CalendarPage() {
       )}
 
       {error ? (
-        <ErrorState title={bt("연재 캘린더를 불러오지 못했습니다.", "Couldn't load the release calendar.")} message={error} onRetry={reload} />
+        <ErrorState title={bt("연재 캘린더를 불러오지 못했어요.", "Couldn't load the release calendar.")} message={error} onRetry={reload} />
       ) : loading ? (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-7">
           {WEEK_DAYS.map((day) => (
@@ -570,7 +570,7 @@ export function CalendarPage() {
           {anyFilterActive ? (
             <>
               <div>
-                <p className="text-sm font-medium text-fg">{bt("선택한 조건에 맞는 연재 작품이 없습니다.", "No series match the selected filters.")}</p>
+                <p className="text-sm font-medium text-fg">{bt("선택한 조건에 맞는 연재 작품이 없어요.", "No series match the selected filters.")}</p>
                 <p className="mt-1 text-xs text-fg-3">{bt("필터를 초기화하면 전체 연재 일정을 볼 수 있어요.", "Reset the filters to see the full release schedule.")}</p>
               </div>
               <button
@@ -585,8 +585,8 @@ export function CalendarPage() {
           ) : (
             <>
               <div>
-                <p className="text-sm font-medium text-fg">{bt("연재요일 정보가 있는 작품이 없습니다.", "No stories have release-day information.")}</p>
-                <p className="mt-1 text-xs text-fg-3">{bt("다음 카탈로그 수집이 성공하면 DB 스냅샷 기준으로 자동 반영됩니다.", "Once the next catalog collection succeeds, this updates automatically from the DB snapshot.")}</p>
+                <p className="text-sm font-medium text-fg">{bt("연재요일 정보가 있는 작품이 없어요.", "No stories have release-day information.")}</p>
+                <p className="mt-1 text-xs text-fg-3">{bt("다음 카탈로그 수집이 성공하면 DB 스냅샷 기준으로 자동 반영돼요.", "Once the next catalog collection succeeds, this updates automatically from the DB snapshot.")}</p>
               </div>
               <Link
                 href="/explore"

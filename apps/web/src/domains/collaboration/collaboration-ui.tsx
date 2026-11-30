@@ -43,5 +43,5 @@ export function CollaborationCard({ post, onSave, busy }: { post: CollaborationP
   </article>;
 }
 export function CollaborationSafety() {
-  return <section className="rounded-2xl border border-line bg-panel p-5"><h2 className="font-bold text-fg">안전한 협업을 위한 약속</h2><p className="mt-3 text-sm leading-7 text-fg-2">보수와 지급일, 회차·컷 수, 수정 횟수, 납품 형식, 저작권과 크레딧을 작업 전에 서면으로 합의하세요. 과도한 무상 테스트나 선입금을 요구하는 공고는 주의해 주세요.</p><p className="mt-3 text-xs leading-6 text-fg-3">게시판 이용은 무료입니다. ToonStudio는 결제·에스크로·계약 체결을 중개하거나 거래 이행을 보증하지 않아요. 개인정보와 미공개 원고는 공개 본문에 넣지 마세요.</p></section>;
+  return <section className="rounded-2xl border border-line bg-panel p-5"><h2 className="font-bold text-fg">안전한 협업 약속</h2><p className="mt-3 text-sm leading-7 text-fg-2">보수와 지급일, 회차·컷 수, 수정 횟수, 납품 형식, 저작권과 크레딧을 작업 전에 서면으로 합의하세요. 과도한 무상 테스트나 선입금을 요구하는 공고는 주의해 주세요.</p><p className="mt-3 text-xs leading-6 text-fg-3">게시판 이용은 무료예요. ToonStudio는 결제·에스크로·계약 체결을 중개하거나 거래 이행을 보증하지 않아요. 개인정보와 미공개 원고는 공개 본문에 넣지 마세요.</p></section>;
 }

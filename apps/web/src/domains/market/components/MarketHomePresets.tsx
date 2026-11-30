@@ -122,7 +122,7 @@ export function MarketHomePresets({
   return (
     <section
       aria-label={t(
-        "2D·3D 창작 에셋 프리셋 및 스튜디오 즉시 장착",
+        "2D·3D 창작 소재 프리셋 및 스튜디오 즉시 장착",
         "2D/3D creator asset presets & 1-click Studio mount",
       )}
       data-testid="market-rea-ecosystem-presets"
@@ -132,7 +132,7 @@ export function MarketHomePresets({
           ref={railRef}
           className="market-category-rail relative flex max-w-full items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           role="group"
-          aria-label={t("에셋 프리셋 선택", "Select asset preset")}
+          aria-label={t("소재 프리셋 선택", "Select asset preset")}
           style={{ "--rail-x": "0px", "--rail-scale": "0" } as CSSProperties}
           onFocusCapture={(event) => {
             const button = event.target;
@@ -247,7 +247,7 @@ export function MarketHomePresets({
                     className: "min-h-11 [min-block-size:2.75rem]! w-full justify-center rounded-[8px] px-3.5 text-xs font-medium sm:w-auto",
                   })}
                 >
-                  {t("전체 에셋 카탈로그", "Full asset catalog")}
+                  {t("전체 소재 카탈로그", "Full asset catalog")}
                 </Link>
               </div>
             </div>

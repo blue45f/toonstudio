@@ -41,7 +41,7 @@ export function FortuneReadingView({ reading, cast = "ara", onCastChange }: { re
     } catch (cause) {
       setPaletteNotice(cause instanceof DOMException && cause.name === "AbortError"
         ? "화면이나 계정이 바뀌어 팔레트 저장을 취소했어요."
-        : fortuneStatusText("fortune.status.readingView.paletteSaveFailed", "Studio 색상 라이브러리에 저장하지 못했어요. 기존 팔레트는 변경하지 않았습니다."));
+        : fortuneStatusText("fortune.status.readingView.paletteSaveFailed", "Studio 색상 라이브러리에 저장하지 못했어요. 기존 팔레트는 변경하지 않았어요."));
     } finally {
       setPaletteSaving(false);
     }
@@ -59,7 +59,7 @@ export function FortuneReadingView({ reading, cast = "ara", onCastChange }: { re
     {reading.calendar && <section className="fo-calendar-section"><h3>{reading.calendar[0]?.date.slice(0, 7)} 만세력</h3>
       <div className="fo-calendar"><div className="fo-weekdays">{["일", "월", "화", "수", "목", "금", "토"].map((day) => <span key={day}>{day}</span>)}</div>
       <div className="fo-days">{reading.calendar.map((day, i) => <button type="button" key={day.date} style={i === 0 ? { gridColumnStart: day.weekday + 1 } : undefined} onClick={() => setSelectedDay(day.date)} aria-pressed={selectedDay === day.date} aria-label={`${day.date} 음력 ${day.lunar.month}월 ${day.lunar.day}일 ${day.gapja}`}><strong>{Number(day.date.slice(8))}</strong><small>{day.lunar.intercalation ? "윤" : ""}{day.lunar.month}.{day.lunar.day}</small><span>{day.terms[0]?.name ?? day.gapja.replace("일", "")}</span></button>)}</div></div>
-      {detail && <div className="fo-day-detail" role="status"><strong>{detail.date} · {detail.gapja}</strong><p>음력 {detail.lunar.year}년 {detail.lunar.intercalation ? "윤" : ""}{detail.lunar.month}월 {detail.lunar.day}일</p><p>{detail.terms.length ? detail.terms.map((term) => `${term.name} ${term.atKst.slice(11)} KST`).join(" · ") : fortuneStatusText("fortune.status.readingView.noTerms", "이 날짜에는 절입이 없습니다.")}</p></div>}
+      {detail && <div className="fo-day-detail" role="status"><strong>{detail.date} · {detail.gapja}</strong><p>음력 {detail.lunar.year}년 {detail.lunar.intercalation ? "윤" : ""}{detail.lunar.month}월 {detail.lunar.day}일</p><p>{detail.terms.length ? detail.terms.map((term) => `${term.name} ${term.atKst.slice(11)} KST`).join(" · ") : fortuneStatusText("fortune.status.readingView.noTerms", "이 날짜에는 절입이 없어요.")}</p></div>}
     </section>}
     {reading.terms && <details className="fo-terms" open={reading.id === "terms"}><summary>24절기 시각 · 한국 표준시</summary><div className="fo-terms-grid">{reading.terms.map((term) => <div key={term.name}><strong>{term.name} <small>{term.chinese}</small></strong><time>{term.atKst}</time><span>{term.isMonthBoundary ? "월주가 바뀌는 절입" : "계절의 중기"}</span></div>)}</div></details>}
     {reading.trend && <section className="fo-trend"><h3>날짜별 키워드</h3><p className="fo-help">콘텐츠 지수 0~100 · 통계·확률·길일이 아닌 재미용 표현입니다.</p><div className="fo-trend-list">{reading.trend.map((point) => <div key={point.label}><strong>{point.label}</strong><span className="fo-trend-track" aria-hidden="true"><i style={{ width: `${point.value}%` }} /></span><b>{point.value}</b><span>{point.keyword}</span><p>{point.detail}</p></div>)}</div></section>}

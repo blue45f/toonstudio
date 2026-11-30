@@ -319,7 +319,7 @@ export function NotificationCenterPage() {
           <TriangleAlert size={18} className="shrink-0 text-warn" aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-fg">{engagementStatusText("engagement.status.notifications.loadLatestFailed", "최신 알림을 불러오지 못했어요")}</p>
-            <p className="mt-0.5 text-xs text-fg-3">{engagementStatusText("engagement.status.notifications.loadLatestHint", "저장된 알림은 그대로 볼 수 있습니다. 네트워크를 확인하고 다시 시도해 주세요.")}</p>
+            <p className="mt-0.5 text-xs text-fg-3">{engagementStatusText("engagement.status.notifications.loadLatestHint", "저장된 알림은 그대로 볼 수 있어요. 네트워크를 확인하고 다시 시도해 주세요.")}</p>
           </div>
           <button
             type="button"
@@ -360,8 +360,8 @@ export function NotificationCenterPage() {
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-panel/60 px-4 py-3">
           <p className="min-w-0 flex-1 text-xs leading-5 text-fg-2">
             {showRoleFiltered
-              ? r45EngagementStatusText("r45cat1.engagement.notificationCenter.roleHiddenShowing", { count: roleHiddenCount }, "직군 알림 설정으로 숨길 제작 알림 {count}건을 함께 표시하고 있습니다.")
-              : r45EngagementStatusText("r45cat1.engagement.notificationCenter.roleHiddenNotice", { count: roleHiddenCount }, "직군 알림 설정으로 제작 알림 {count}건이 숨겨져 있습니다. 숨긴 알림은 삭제되지 않습니다.")}
+              ? r45EngagementStatusText("r45cat1.engagement.notificationCenter.roleHiddenShowing", { count: roleHiddenCount }, "직군 알림 설정으로 숨길 제작 알림 {count}건을 함께 표시하고 있어요.")
+              : r45EngagementStatusText("r45cat1.engagement.notificationCenter.roleHiddenNotice", { count: roleHiddenCount }, "직군 알림 설정으로 제작 알림 {count}건이 숨겨져 있어요. 숨긴 알림은 삭제되지 않아요.")}
           </p>
           <button
             type="button"
@@ -396,7 +396,7 @@ export function NotificationCenterPage() {
           className="mt-8"
           art="notifications"
           icon={BellRing}
-          title={filter === "archived" ? engagementStatusText("engagement.status.notifications.archivedEmpty", "보관한 알림이 없습니다") : engagementStatusText("engagement.status.notifications.empty", "아직 확인할 알림이 없습니다")}
+          title={filter === "archived" ? engagementStatusText("engagement.status.notifications.archivedEmpty", "보관한 알림이 없어요") : engagementStatusText("engagement.status.notifications.empty", "아직 확인할 알림이 없어요")}
           description={filter === "archived"
             ? "알림을 보관하면 나중에 다시 확인할 수 있습니다. 보관하지 않은 알림은 전체 탭에 남습니다."
             : "연재 알림을 켜거나 제작 프로젝트를 시작하면 출시 일정, 검수 요청과 제공처 변화를 이곳에서 한 번에 확인합니다."}

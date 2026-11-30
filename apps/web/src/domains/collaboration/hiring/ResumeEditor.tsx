@@ -24,7 +24,7 @@ export function ResumeEditor({ initial, busy, onSave, onCancel }: { initial: Hir
   function change<K extends keyof HiringResumeContent>(key: K, value: HiringResumeContent[K]) { setDraft((d) => ({ ...d, content: { ...d.content, [key]: value } })); }
   return <section className="space-y-5 rounded-2xl border border-line bg-panel p-5">
     <div className="flex flex-wrap items-center gap-3"><h2 className="text-xl font-bold">{initial.expectedRevision ? "이력서 수정" : "새 이력서"}</h2><button type="button" className={collabButton} onClick={() => setPreview(!preview)}>{preview ? "작성으로 돌아가기" : "미리보기"}</button>{preview && <button type="button" className={collabButton} onClick={() => globalThis.print()}>인쇄·PDF 저장</button>}</div>
-    <p className="text-sm leading-6 text-fg-3">이력서는 비공개입니다. 저장할 때마다 별도 버전이 생기며, 이전에 제출한 내용은 바뀌지 않아요. 생년월일·성별·운세와 비공개 원고는 입력하지 마세요.</p>
+    <p className="text-sm leading-6 text-fg-3">이력서는 비공개예요. 저장할 때마다 별도 버전이 생기며, 이전에 제출한 내용은 바뀌지 않아요. 생년월일·성별·운세와 비공개 원고는 입력하지 마세요.</p>
     {preview ? <ResumePreview content={content} /> : <form className="space-y-5" onSubmit={(e) => { e.preventDefault(); onSave(draft); }}><fieldset disabled={busy} className="space-y-5">
       <CollabField label="이력서 이름"><input className={collabInput} required maxLength={100} value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} placeholder="선화·채색 지원용" /></CollabField>
       <CollabField label="활동명"><input className={collabInput} required maxLength={60} value={content.penName} onChange={(e) => change("penName", e.target.value)} /></CollabField>

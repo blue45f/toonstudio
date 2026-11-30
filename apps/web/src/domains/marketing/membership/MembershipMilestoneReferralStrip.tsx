@@ -84,14 +84,14 @@ export function MembershipMilestoneReferralStrip({
       setInviterCode("");
       setStatusMsg(
         bi(
-          `동료 초대 보너스 +${formatter.format(res.inviteeCredits)} C가 적립되었습니다. 초대하신 동료에게도 +${formatter.format(res.inviterCredits)} C가 함께 지급됩니다.`,
+          `동료 초대 보너스 +${formatter.format(res.inviteeCredits)} C가 적립되었어요. 초대하신 동료에게도 +${formatter.format(res.inviterCredits)} C가 함께 지급돼요.`,
           `+${formatter.format(res.inviteeCredits)} C added to your wallet and +${formatter.format(res.inviterCredits)} C sent to your teammate.`,
         ),
       );
     } catch {
       setErrorMsg(
         bi(
-          "이미 초대 보너스를 받았거나 유효하지 않은 초대 코드입니다.",
+          "이미 초대 보너스를 받았거나 유효하지 않은 초대 코드예요.",
           "Referral bonus was already claimed or the invite code is invalid.",
         ),
       );

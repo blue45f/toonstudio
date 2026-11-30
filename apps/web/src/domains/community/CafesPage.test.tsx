@@ -48,7 +48,7 @@ describe("CafesPage remote-data states", () => {
     renderPage();
 
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("현재 목록이 비어 있다는 뜻은 아닙니다");
+    expect(alert.textContent).toContain("현재 목록이 비어 있다는 뜻은 아니에요");
     expect(screen.queryByText("조건에 맞는 커뮤니티가 없어요.")).toBeNull();
     expect(screen.getByRole("button", { name: /재시도|다시 시도/u })).toBeTruthy();
   });

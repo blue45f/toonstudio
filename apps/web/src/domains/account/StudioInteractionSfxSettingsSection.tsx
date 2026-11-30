@@ -95,7 +95,7 @@ export function StudioInteractionSfxSettingsSection() {
       </h2>
       <p className="mb-4 text-sm leading-6 text-fg-2">
         클릭·드로잉·드래그 효과음의 켜짐과 크기를 조절해요. 명령 팔레트(⌥S)의
-        전역 효과음 토글과 같은 설정을 씁니다.
+        전역 효과음 토글과 같은 설정을 써요.
       </p>
       <div className="space-y-4">
         <label className="flex items-center gap-3 text-sm">

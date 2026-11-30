@@ -14,7 +14,7 @@ const SEED_MESSAGES: readonly PlazaLiveMessageItem[] = [
     partyId: "party-gate-01",
     senderName: "스튜디오 크로니클 PD",
     roleLabel: "파티장",
-    text: "오늘 밤 11시까지 48화 액션 12컷 선화 대타 가능한 분 계신가요? .clip 원본 그대로 넘겨드립니다.",
+    text: "오늘 밤 11시까지 48화 액션 12컷 선화 대타 가능한 분 계신가요? .clip 원본 그대로 넘겨드려요.",
     createdAt: "2026-11-26T06:00:00.000Z",
   },
   {
@@ -22,7 +22,7 @@ const SEED_MESSAGES: readonly PlazaLiveMessageItem[] = [
     partyId: "party-gate-01",
     senderName: "펜선장인_루나",
     roleLabel: "선화·펜선",
-    text: "클튜 EX 작업 중이라 바로 투입 가능합니다! 브러시 가이드만 공유 검수방에 올려주세요.",
+    text: "클튜 EX 작업 중이라 바로 투입 가능해요! 브러시 가이드만 공유 검수방에 올려주세요.",
     createdAt: "2026-11-26T06:02:00.000Z",
   },
 ];
@@ -85,7 +85,7 @@ export function PlazaLiveCommsBox({
     setAvailability(next);
     const label =
       AVAILABILITY_OPTIONS.find((item) => item.id === next)?.label ?? next;
-    setPresenceNotice(`광장 대기 상태를 [${label}]으로 전환했습니다.`);
+    setPresenceNotice(`광장 대기 상태를 [${label}]으로 전환했어요.`);
     void studioEcosystemClient
       .upsertPlazaPresence({
         userId: "local-plaza-creator",
@@ -174,7 +174,7 @@ export function PlazaLiveCommsBox({
       </div>
 
       <p className="text-[11px] leading-[1.5] text-fg-3 [word-break:keep-all]">
-        광장 구인·실시간 조율·포트폴리오 매칭은 중개 수수료 없이 무료로 제공되며 외주 계약은 당사자 간 직접 체결합니다. 파티 합류 후 공유 검수·원본 인계 방 개설 시 보너스 크레딧(+20C)이 적립됩니다.
+        광장 구인·실시간 조율·포트폴리오 매칭은 중개 수수료 없이 무료로 제공되며 외주 계약은 당사자 간 직접 체결해요. 파티 합류 후 공유 검수·원본 인계 방 개설 시 보너스 크레딧(+20C)이 적립돼요.
       </p>
 
       {handoffReviewPath ? (

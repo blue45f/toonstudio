@@ -151,7 +151,7 @@ export function RpsGame({ onExit }: PlayGameProps) {
 
   function resolveShot(playerHand: Hand | null) {
     if (!playerHand) {
-      setMessage(playStatusText("play.status.rps.handNotRecognized", "손을 인식하지 못했어요 — 또렷하게 내봐요!"));
+      setMessage(playStatusText("play.status.rps.handNotRecognized", "손을 인식하지 못했어요. 또렷하게 내 봐요!"));
       setPhase("idle");
       return;
     }
@@ -353,8 +353,8 @@ export function RpsGame({ onExit }: PlayGameProps) {
               {status !== "ready" && (
                 <div className="absolute inset-0 grid place-items-center px-2 text-center text-[0.7rem] text-white/90">
                   {status === "loading" && playStatusText("play.status.rps.cameraLoading", "카메라 준비 중…")}
-                  {status === "denied" && playStatusText("play.status.rps.cameraDenied", "카메라 권한이 거부됨 — 버튼으로 플레이하세요")}
-                  {status === "error" && playStatusText("play.status.rps.cameraError", "카메라를 열 수 없어요 — 버튼으로 플레이")}
+                  {status === "denied" && playStatusText("play.status.rps.cameraDenied", "카메라 권한이 거부됐어요. 버튼으로 플레이하세요")}
+                  {status === "error" && playStatusText("play.status.rps.cameraError", "카메라를 열 수 없어요. 버튼으로 플레이하세요")}
                 </div>
               )}
             </div>

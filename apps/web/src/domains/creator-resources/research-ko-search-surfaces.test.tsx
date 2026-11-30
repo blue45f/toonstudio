@@ -69,7 +69,7 @@ describe("ResourceSearchPage 계열 — 영문 인덱스 제공처", () => {
     await waitFor(() => {
       expect(searchCalls().some((url) => url.searchParams.get("q") === "forest")).toBe(true);
     });
-    expect(screen.queryByText(/검색 중입니다/)).toBeNull();
+    expect(screen.queryByText(/검색 중이에요/)).toBeNull();
     expect(screen.queryByLabelText("실제로 검색할 영문 검색어")).toBeNull();
   });
 });
@@ -80,7 +80,7 @@ describe("ResourceSearchPage 계열 — 한글 네이티브 제공처 (변환 �
     await waitFor(() => {
       expect(searchCalls().some((url) => url.searchParams.get("provider") === "kakao" && url.searchParams.get("q") === "만화 작법")).toBe(true);
     });
-    expect(screen.queryByText(/검색 중입니다/)).toBeNull();
+    expect(screen.queryByText(/검색 중이에요/)).toBeNull();
     expect(screen.queryByLabelText("실제로 검색할 영문 검색어")).toBeNull();
   });
 });
@@ -95,7 +95,7 @@ describe("GbifPage — 서버 별칭표 우선 (F-B14-1)", () => {
       expect(searchCalls().some((url) => url.searchParams.get("provider") === "gbif" && url.searchParams.get("q") === "여우")).toBe(true);
     });
     expect(searchCalls().every((url) => url.searchParams.get("q") !== "fox")).toBe(true);
-    expect(screen.queryByText(/검색 중입니다/)).toBeNull();
+    expect(screen.queryByText(/검색 중이에요/)).toBeNull();
     expect(screen.queryByLabelText("실제로 검색할 영문 검색어")).toBeNull();
   });
 
@@ -143,7 +143,7 @@ describe("GlobalBooksPage — 글로벌 서지", () => {
     await waitFor(() => {
       expect(searchCalls().some((url) => url.searchParams.get("q") === "9784088820118")).toBe(true);
     });
-    expect(screen.queryByText(/검색 중입니다/)).toBeNull();
+    expect(screen.queryByText(/검색 중이에요/)).toBeNull();
   });
 });
 
@@ -173,7 +173,7 @@ describe("OpenCreationPage — 무료 자료 탐색", () => {
     fireEvent.change(screen.getByLabelText("찾을 소재"), { target: { value: "울창한 밀림" } });
     fireEvent.click(screen.getByRole("button", { name: "무료 자료 검색" }));
     // 자체 사전이 못 푸는 입력 — 원문 검색 + 공용 안내(모델 층은 미설치라 폴백)가 뜬다.
-    await waitFor(() => expect(screen.getByText(/원문으로 검색합니다/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/원문으로 검색해요/)).toBeTruthy());
     const field = screen.getByLabelText("실제로 검색할 영문 검색어") as HTMLInputElement;
     fireEvent.change(field, { target: { value: "dense jungle" } });
     // 제공처 보호 쿨다운(1.5초)이 지난 뒤 재검색한다 — 실제 사용 흐름과 같다.

@@ -125,7 +125,7 @@ export function deriveNowCard(signals: NowCardSignals, localize: NowCardLocalize
       tone: "danger",
       title: bt("저장 공간을 먼저 확인해 주세요", "Check storage first"),
       reason: bt(
-        "저장 정보를 읽지 못해 이어갈 위치를 정할 수 없어요. 원고는 변경하지 않았습니다.",
+        "저장 정보를 읽지 못해 이어 갈 위치를 정할 수 없어요. 원고는 바꾸지 않았어요.",
         "Storage could not be read, so there is no safe place to resume. Your work has not been changed.",
       ),
       actionLabel: bt("저장 공간 확인", "Check storage"),

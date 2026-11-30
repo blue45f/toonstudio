@@ -500,7 +500,7 @@ export const CONTEXTUAL_SUBNAV_GROUPS: readonly ContextualSubNavGroup[] = Object
     items: [
       { id: "market", href: "/market", koLabel: "소재 마켓 홈", enLabel: "Market Home", exact: true },
       { id: "market-browse", href: "/market/browse", koLabel: "전체 소재 탐색", enLabel: "Browse Assets", badge: "3D·ASSET" },
-      { id: "studio-assets", href: "/studio/assets", koLabel: "내 에셋 보관함", enLabel: "My Assets" },
+      { id: "studio-assets", href: "/studio/assets", koLabel: "작품 재료", enLabel: "My Assets" },
       { id: "studio-brushes", href: "/studio/brushes", koLabel: "브러시 엔진", enLabel: "Brush Engine", badge: "NEW" },
       { id: "research", href: "/research", koLabel: "레퍼런스 탐색", enLabel: "Reference Search" },
     ],

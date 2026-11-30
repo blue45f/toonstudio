@@ -26,11 +26,11 @@ export function PublishSurfaceGuide({ surface }: { surface: PublishSurfaceId }) 
       <p className="min-w-0 flex-1 leading-relaxed">
         {isStudio
           ? bt(
-              "선택한 회차를 검토하고 게시 설정을 확인합니다. 실제 게시·예약 결과는 이 화면에서 확인하세요.",
+              "선택한 회차를 검토하고 게시 설정을 확인해요. 실제 게시·예약 결과는 이 화면에서 확인하세요.",
               "Review the selected episode and its publishing settings. Check the actual publication or schedule result here.",
             )
           : bt(
-              "선택한 작품의 게시 정보 파일(JSON)과 피드 미리보기를 준비합니다. 외부 게시나 예약은 실행하지 않습니다.",
+              "선택한 작품의 게시 정보 파일(JSON)과 피드 미리보기를 준비해요. 외부 게시나 예약은 실행하지 않아요.",
               "Prepare a publication information JSON file and feed preview for the selected work. This does not publish externally or execute a schedule.",
             )}
       </p>

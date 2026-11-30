@@ -189,7 +189,7 @@ export function DeveloperPlatformPage() {
     void integrationPlatformClient.developerManifest()
       .then((response) => { if (!cancelled) { setManifest(response); setError(null); } })
       .catch(async (reason: unknown) => {
-        if (!cancelled) setError(await getApiErrorMessage(reason, integrationsStatusText("integrations.status.developer.loadFailed", "개발자 계약을 불러오지 못했습니다.")));
+        if (!cancelled) setError(await getApiErrorMessage(reason, integrationsStatusText("integrations.status.developer.loadFailed", "개발자 계약을 불러오지 못했어요.")));
       });
     return () => { cancelled = true; };
   }, [reloadCount]);

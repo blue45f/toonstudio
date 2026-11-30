@@ -304,7 +304,7 @@ export function MarketResourceDetailArticle({
                     ))}
                   </div>
                   <p className="mt-1.5 text-[0.68rem] leading-relaxed text-fg-3">
-                    {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "선택은 상세 미리보기만 바꾸며 Studio 동작은 패키지 적용 정책을 따릅니다.")}</p>
+                    {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "선택은 상세 미리보기만 바꾸며 Studio 동작은 패키지 적용 정책을 따라요.")}</p>
                 </div>
               ) : null}
 
@@ -431,7 +431,7 @@ export function MarketResourceDetailArticle({
                 })}
               >
                 <CheckCircle2 className="size-3.5" />
-                <span>{translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "내 보관함에 보관됨 (보관함 이동)")}</span>
+                <span>{translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "내 소재에 보관됨 (내 소재로 이동)")}</span>
               </Link>
             ) : (
               <button
@@ -452,7 +452,7 @@ export function MarketResourceDetailArticle({
                 ) : (
                   <Download className="size-3.5" />
                 )}
-                <span>내 에셋에 추가하기</span>
+                <span>내 소재에 추가하기</span>
               </button>
             )}
             <button
@@ -471,7 +471,7 @@ export function MarketResourceDetailArticle({
                 className={cn("size-3.5", wishlisted && "fill-warn text-warn")}
                 aria-hidden="true"
               />
-              <span>{wishlisted ? translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "찜한 에셋에서 제거") : translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "찜 목록에 추가")}</span>
+              <span>{wishlisted ? translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "찜 해제") : translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "찜하기")}</span>
             </button>
             <MarketCompareToggle record={currentRecord} className="w-full" />
             {currentRecord.isOwner ? (
@@ -485,7 +485,7 @@ export function MarketResourceDetailArticle({
                 })}
               >
                 <Sliders className="size-3.5" />
-                <span>{translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "에셋 정보 수정 / 판올림")}</span>
+                <span>{translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "소재 정보 수정 / 판올림")}</span>
               </button>
             ) : null}
             <Link
@@ -629,7 +629,7 @@ export function MarketResourceDetailArticle({
               <p className="mb-1 inline-flex items-center gap-1 font-medium text-fg">
                 <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                 {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "오리지널 창작")}</p>
-              {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "배급자가 직접 만든 리소스입니다.")}</div>
+              {translateCurrentStaticSourceText("domains.market.components.MarketResourceDetailArticle", "ko", "배급자가 직접 만든 리소스예요.")}</div>
           )}
         </div>
       </div>

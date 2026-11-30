@@ -21,7 +21,7 @@ describe("supported compensation confirmation", () => {
   it("explains and blocks unsupported revenue-share even for co-creation", () => {
     const save = vi.fn(); render(<HiringSlotEditor initial={{ ...emptyTerms(), model: "co-creation" }} busy={false} onSave={save} onCancel={() => {}} />);
     fireEvent.change(screen.getByLabelText("보수 방식"), { target: { value: "revenue-share" } });
-    expect(screen.getByText(/아직 지원하지 않아 저장·확정할 수 없습니다/u)).toBeTruthy();
+    expect(screen.getByText(/아직 지원하지 않아 저장·확정할 수 없어요/u)).toBeTruthy();
     const submit = screen.getByRole("button", { name: "모집 조건 저장" }) as HTMLButtonElement;
     expect(submit.disabled).toBe(true); fireEvent.submit(submit.closest("form")!); expect(save).not.toHaveBeenCalled();
   });

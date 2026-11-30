@@ -543,7 +543,7 @@ export function TitleReaderPage() {
   const titleApiUrl = slug ? `/api/titles/${encodeURIComponent(slug)}` : null;
   const resource = useApiResource<ReaderTitleResponse>(
     titleApiUrl,
-    catalogStatusText("catalog.status.titleReader.loadFailed", "작품 정보를 불러오지 못했습니다."),
+    catalogStatusText("catalog.status.titleReader.loadFailed", "작품 정보를 불러오지 못했어요."),
   );
   const { data, loading, error, notFound, reload } = useLocalCatalogFallback(titleApiUrl, resource);
   const title = data?.title;
@@ -578,7 +578,7 @@ export function TitleReaderPage() {
       <ReaderMessageShell detailPath={requestedDetailPath}>
         <ErrorState
           className="[&>button]:[min-block-size:3rem]!"
-          title={bi("작품을 불러오지 못했습니다", "Couldn't load this title")}
+          title={bi("작품을 불러오지 못했어요", "Couldn't load this title")}
           message={error}
           onRetry={reload}
         />

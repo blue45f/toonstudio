@@ -101,11 +101,11 @@ export function makeMaterialBoard(selectedIds: string[], note: string, studyId: 
   return { schema: MATERIAL_BOARD_SCHEMA, selectedIds: [...new Set(selectedIds)].slice(0, MAX_MATERIAL_SELECTION), note: note.slice(0, MAX_MATERIAL_NOTE), studyId };
 }
 export function parseMaterialBoard(text: string, assets: MaterialAsset[], studies: MaterialStudy[]): { board: MaterialBoard; missing: number } {
-  if (text.length > 40_000) throw new Error("보드 파일이 너무 큽니다. 40KB 이하의 소재 보드 JSON을 사용하세요.");
+  if (text.length > 40_000) throw new Error("보드 파일이 너무 커요. 40KB 이하의 소재 보드 JSON을 사용하세요.");
   const row = asRecord(JSON.parse(text) as unknown);
   if (!row || row.schema !== MATERIAL_BOARD_SCHEMA || !Array.isArray(row.selectedIds) || row.selectedIds.length > MAX_MATERIAL_SELECTION
     || row.selectedIds.some((id) => typeof id !== "string" || id.length > 100) || typeof row.note !== "string" || row.note.length > MAX_MATERIAL_NOTE
-    || typeof row.studyId !== "string" || row.studyId.length > 80) throw new Error("소재 보드 파일 형식을 확인하지 못했습니다.");
+    || typeof row.studyId !== "string" || row.studyId.length > 80) throw new Error("소재 보드 파일 형식을 확인하지 못했어요.");
   const ids = [...new Set(row.selectedIds as string[])];
   const allowed = new Set(assets.map((asset) => asset.id));
   const selectedIds = ids.filter((id) => allowed.has(id));
@@ -120,7 +120,7 @@ export function materialShareUrl(origin: string, selectedIds: string[], studyId:
 const markdownText = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/[\\`*_[\]{}()#|!]/g, "\\$&");
 export function materialSpecification(catalog: MaterialCatalog, selectedIds: string[], note: string, study?: MaterialStudy): string {
   const selected = selectedIds.flatMap((id) => catalog.assets.find((asset) => asset.id === id) ?? []);
-  const lines = ["# ToonStudio 장면 소재 명세서", "", `카탈로그 확인: ${catalog.fetchedAt}`, "", "선택한 공개 소재와 고정 작업 가이드를 정리한 문서입니다. 이미지·영상 생성 결과가 아닙니다.", ""];
+  const lines = ["# ToonStudio 장면 소재 명세서", "", `카탈로그 확인: ${catalog.fetchedAt}`, "", "선택한 공개 소재와 고정 작업 가이드를 정리한 문서예요. 이미지·영상 생성 결과가 아니에요.", ""];
   if (study) lines.push(`## ${markdownText(study.title)}`, "", ...study.steps.map((step, index) => `${index + 1}. ${markdownText(step)}`), "");
   if (note.trim()) lines.push("## 내 제작 메모", "", ...note.slice(0, MAX_MATERIAL_NOTE).split("\n").map((line) => `> ${markdownText(line)}`), "");
   lines.push("## 선택한 소재와 출처", "");
@@ -129,7 +129,7 @@ export function materialSpecification(catalog: MaterialCatalog, selectedIds: str
       `- 제작자/크레딧: ${markdownText(asset.authors.join(", ") || MATERIAL_PROVIDERS[asset.provider].name)}`, `- 원문: ${asset.sourceUrl}`,
       `- 자료 라이선스: CC0 1.0 (${MATERIAL_PROVIDERS[asset.provider].license})`, "");
   }
-  lines.push("## 이용 전 확인", "", "CC0 표기는 공개 제공처의 자산 정책을 근거로 합니다. 상표·초상·제3자 권리와 실제 원본 제공 상태는 사용 시점에 원문에서 확인하세요.",
-    "이 서비스는 Poly Haven 또는 ambientCG의 공식 제품이나 제휴 서비스가 아닙니다. API 약관과 개별 자산 라이선스는 별개입니다.", "원본 파일은 이 문서에 포함되지 않습니다. 제공처에서 해상도와 파일 크기를 확인한 뒤 직접 내려받으세요.", "");
+  lines.push("## 이용 전 확인", "", "CC0 표기는 공개 제공처의 자산 정책을 근거로 해요. 상표·초상·제3자 권리와 실제 원본 제공 상태는 사용 시점에 원문에서 확인하세요.",
+    "이 서비스는 Poly Haven 또는 ambientCG의 공식 제품이나 제휴 서비스가 아니에요. API 약관과 개별 자산 라이선스는 별개예요.", "원본 파일은 이 문서에 포함되지 않아요. 제공처에서 해상도와 파일 크기를 확인한 뒤 직접 내려받으세요.", "");
   return lines.join("\n");
 }

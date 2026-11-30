@@ -39,7 +39,7 @@ const CHAPTERS: readonly Chapter[] = [
     image960: "/brand/atelier-process-960.webp",
     title: { ko: "아이디어를 첫 장면으로", en: "Turn an idea into a first scene" },
     body: {
-      ko: "기획과 대본을 완벽하게 준비한 뒤 시작할 필요가 없습니다. 지금 가진 아이디어에서 바로 장면과 컷으로 이어갑니다.",
+      ko: "기획과 대본을 완벽하게 준비한 뒤 시작할 필요가 없어요. 지금 가진 아이디어에서 바로 장면과 컷으로 이어가요.",
       en: "You do not need a perfect plan first. Start from the material you have and move directly into scenes and panels.",
     },
     action: { ko: "기획에서 시작", en: "Start planning" },
@@ -54,7 +54,7 @@ const CHAPTERS: readonly Chapter[] = [
     image960: "/brand/atelier-world-960.webp",
     title: { ko: "그리면서 바로 표현하기", en: "Draw and shape the scene directly" },
     body: {
-      ko: "브러시·레이어·보정 같은 핵심 도구는 가까이 두고, 전문 설정은 필요할 때만 펼칩니다. 캔버스가 항상 주인공입니다.",
+      ko: "브러시·레이어·보정 같은 핵심 도구는 가까이 두고, 전문 설정은 필요할 때만 펼쳐요. 캔버스가 항상 주인공이에요.",
       en: "Keep essential brushes, layers and corrections close while advanced controls appear only when needed. The canvas stays central.",
     },
     action: { ko: "2D 작업 시작", en: "Start drawing" },
@@ -67,7 +67,7 @@ const CHAPTERS: readonly Chapter[] = [
     image: "/brand/production-os-workspace.svg",
     title: { ko: "컷·말풍선·3D로 장면 확장", en: "Expand scenes with panels, dialogue and 3D" },
     body: {
-      ko: "2D 원고와 3D 배경, 소재를 따로 관리하지 않고 현재 컷이라는 같은 맥락 안에서 연결합니다.",
+      ko: "2D 원고와 3D 배경, 소재를 따로 관리하지 않고 현재 컷이라는 같은 맥락 안에서 연결해요.",
       en: "Keep 2D art, 3D scenes and reusable assets connected to the same panel instead of treating them as separate products.",
     },
     action: { ko: "3D 장면 둘러보기", en: "Explore 3D scenes" },
@@ -80,7 +80,7 @@ const CHAPTERS: readonly Chapter[] = [
     image: "/brand/production-os-journey.svg",
     title: { ko: "검토하고, 독자에게 공개하기", en: "Review the work, then prepare it for readers" },
     body: {
-      ko: "작업물·수정 요청·승인·규격 확인을 하나의 흐름으로 연결해 마지막 단계까지 다음 행동이 분명하게 보이도록 합니다.",
+      ko: "작업물·수정 요청·승인·규격 확인을 하나의 흐름으로 연결해 마지막 단계까지 다음 행동이 분명하게 보이도록 해요.",
       en: "Connect artwork, revisions, approval and delivery checks so the next action remains clear through the final step.",
     },
     action: { ko: "연재 준비 보기", en: "Prepare to publish" },
@@ -92,7 +92,7 @@ const COPY = {
   ko: {
     eyebrow: "4 SCENES · STORYBOARD",
     title: "네 장면으로 다시 보는\n24초의 흐름.",
-    intro: "브랜드 필름의 네 장면을 실제 제품 흐름과 연결했습니다. 카드를 선택하면 해당 단계가 무엇을 의미하는지 이미지와 짧은 문장으로 바로 이해할 수 있어요.",
+    intro: "브랜드 필름의 네 장면을 실제 제품 흐름과 연결했어요. 카드를 선택하면 해당 단계가 무엇을 의미하는지 이미지와 짧은 문장으로 바로 이해할 수 있어요.",
     visualAlt: "ToonStudio Remotion 브랜드 필름 챕터를 설명하는 비주얼",
     chapterLabel: "영상 챕터",
     clipBadge: "생성형 AI 배경 영상",

@@ -87,7 +87,7 @@ export function RandomPage() {
         <p className="eyebrow mt-4 text-accent">RANDOM DISCOVERY</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-fg sm:text-4xl">한 편만 골라줘</h1>
         <p className="mt-2 text-sm leading-6 text-fg-3">
-          바로 이동하지 않고 먼저 보여드려요. 마음에 들면 열고, 아니면 다시 뽑으면 됩니다.
+          바로 이동하지 않고 먼저 보여드려요. 마음에 들면 열고, 아니면 다시 뽑으면 돼요.
         </p>
       </header>
 
@@ -115,7 +115,7 @@ export function RandomPage() {
         <div className="mx-auto mt-8 max-w-lg">
           <ErrorState
             title={catalogStatusText("catalog.status.random.loadFailedTitle", "랜덤 작품을 불러오지 못했어요")}
-            message={catalogStatusText("catalog.status.random.loadFailedMessage", "네트워크나 서버 문제로 데이터를 가져오지 못했습니다. 잠시 뒤 다시 시도해 보세요.")}
+            message={catalogStatusText("catalog.status.random.loadFailedMessage", "네트워크나 서버 문제로 데이터를 가져오지 못했어요. 잠시 뒤 다시 시도해 보세요.")}
             onRetry={reroll}
           />
           <Link href={exploreHref} className="mt-3 flex min-h-11 items-center justify-center gap-1.5 text-sm font-semibold text-fg-3 hover:text-accent">

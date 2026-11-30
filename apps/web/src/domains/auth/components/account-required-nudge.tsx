@@ -70,12 +70,12 @@ function AccountNudgeDialog({
   const title = translateBilingualPair(SCOPE, copy.ko, copy.en);
   const guestNote = translateBilingualPair(
     SCOPE,
-    "게스트로 만든 작업물은 이 브라우저에 그대로 있어요. 로그인하면 계정으로 가져올 수 있습니다.",
+    "게스트로 만든 작업물은 이 브라우저에 그대로 있어요. 로그인하면 계정으로 가져올 수 있어요.",
     "Your guest work stays in this browser. Sign in to bring it into your account.",
   );
   const visitorNote = translateBilingualPair(
     SCOPE,
-    "둘러보기는 계속 무료예요. 계정이 있으면 저장·발행·결제를 이어서 할 수 있습니다.",
+    "둘러보기는 계속 무료예요. 계정이 있으면 저장과 발행, 결제를 이어서 할 수 있어요.",
     "Exploring stays free. With an account you can save, publish, and check out.",
   );
   const signInLabel = translateBilingualPair(SCOPE, "로그인하기", "Sign in");

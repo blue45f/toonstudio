@@ -175,7 +175,7 @@ const EXTRA_SPECIALIZED_ROLES: readonly DetailedWebtoonRole[] = Object.freeze([
     slug: "brush-material-crafter",
     labelKo: "전용 브러시·소품·텍스처 제작자",
     guild: "coloring-vfx",
-    summaryKo: "작품 전용 무기·문양·배경 패턴·효과 브러시 에셋 커스텀 제작",
+    summaryKo: "작품 전용 무기·문양·배경 패턴·효과 브러시 소재 커스텀 제작",
     primaryTools: ["clip-studio-ex", "illustrator"],
   },
 ]);
@@ -224,7 +224,7 @@ export function matchPlazaAvatarsForSlot(
       let score = 0;
 
       if (avatar.status === "away" || avatar.status === "in-party") {
-        blockers.push("현재 다른 파티 작업 중이거나 자리비움 상태입니다.");
+        blockers.push("현재 다른 파티 작업 중이거나 자리비움 상태예요.");
       } else if (avatar.status === "urgent-sub-ready") {
         score += 15;
         highlights.push("긴급 대타 즉시 투입 가능");
@@ -240,7 +240,7 @@ export function matchPlazaAvatarsForSlot(
         score += 26;
         highlights.push(`서브 직군 지원 가능 (${roleMeta.labelKo})`);
       } else {
-        blockers.push("모집 직군과 일치하지 않습니다.");
+        blockers.push("모집 직군과 일치하지 않아요.");
       }
 
       if (avatar.preferredGenres.includes(party.genre)) {
@@ -260,7 +260,7 @@ export function matchPlazaAvatarsForSlot(
         score += 4;
         highlights.push("협의 가능 단가 범위");
       } else {
-        blockers.push("희망 컷당 단가가 파티 예산을 초과합니다.");
+        blockers.push("희망 컷당 단가가 파티 예산을 초과해요.");
       }
 
       if (slot.urgent && !avatar.urgentSubAvailable) {

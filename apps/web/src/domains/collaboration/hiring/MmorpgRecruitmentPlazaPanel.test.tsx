@@ -39,7 +39,7 @@ describe("MmorpgRecruitmentPlazaPanel", () => {
 
     // 4. 인계 툴킷: 스타일시트 인계 팩 다운로드 + 규격 점검 + 무상 합평반 개설
     fireEvent.click(screen.getByTestId("download-starter-kit-btn"));
-    expect(screen.getByText(/인계 팩을 내려받았습니다/)).toBeTruthy();
+    expect(screen.getByText(/인계 팩을 내려받았어요/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("tab", { name: /규격 자동 점검/ }));
     fireEvent.change(screen.getByLabelText("미해결 필수 수정 핀 수"), {

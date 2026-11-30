@@ -129,7 +129,7 @@ export function SiteMenuDestinations({
             </li>;
           })}
         </ul> : <div className="site-menu-empty">
-          <p>{bt("일치하는 메뉴가 없습니다", "No matching menus")}</p>
+          <p>{bt("일치하는 메뉴가 없어요", "No matching menus")}</p>
           <p>{bt("다른 단어로 검색하거나 목적별 메뉴를 선택하세요", "Try another word or choose a task below")}</p>
           <button type="button" onClick={clearSearch}>{bt("목적별 메뉴 보기", "Browse tasks")}</button>
         </div>}

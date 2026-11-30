@@ -13,7 +13,7 @@ export const COMPARISON_AXES_WORKFLOW: readonly ComparisonAxis[] = [
       "Comparing elliptical balloon typesetting, vertical ruby text, fail-closed Rights BOM & platform slice export",
     ),
     whenToUseGuide: bi(
-      "단행본 CMYK 인쇄 마스터링은 Photoshop·InDesign, 일본 잡지형 전통 식자 관행은 CSP EX가 익숙합니다. ToonStudio는 한국어 어절 무결성 타원 말풍선 조판(Knuth-Plass DP)부터 4대 플랫폼(네이버·카카오·레진·글로벌) 안전 슬라이스 및 상업 저작권 차단(Rights BOM)까지 출고 직전 사고를 자동 차단합니다.",
+      "단행본 CMYK 인쇄 마스터링은 Photoshop·InDesign, 일본 잡지형 전통 식자 관행은 CSP EX가 익숙해요. ToonStudio는 한국어 어절 무결성 타원 말풍선 조판(Knuth-Plass DP)부터 4대 플랫폼(네이버·카카오·레진·글로벌) 안전 슬라이스 및 상업 저작권 차단(Rights BOM)까지 출고 직전 사고를 자동 차단해요.",
       "Use Photoshop/InDesign for CMYK print mastering or CSP EX for traditional manga print habits. Use ToonStudio to automate Korean elliptical balloon typesetting (Knuth-Plass DP), 4-platform safe slicing & fail-closed commercial Rights BOM audits.",
     ),
     criteria: [
@@ -132,7 +132,7 @@ export const COMPARISON_AXES_WORKFLOW: readonly ComparisonAxis[] = [
           procreate: { status: "none", label: bi("수동 확인", "Manual check"), detail: bi("브러시·폰트 저작권 추적 없음", "No asset license tracking") },
           photoshop: { status: "limited", label: bi("Content Credentials", "Content Credentials"), detail: bi("C2PA 메타 서명 지원, 웹툰 3D/폰트 상업 BOM 차단은 별도", "C2PA provenance; no webtoon multi-asset BOM gate") },
           rebelle: { status: "none", label: bi("수동 확인", "Manual check"), detail: bi("해당 없음", "Not applicable") },
-          blender: { status: "none", label: bi("수동 확인", "Manual check"), detail: bi("에셋 출처 관리는 외부 툴 의존", "External license tracking required") },
+          blender: { status: "none", label: bi("수동 확인", "Manual check"), detail: bi("소재 출처 관리는 외부 툴 의존", "External license tracking required") },
           creco: { status: "none", label: bi("문서 메모 수준", "Manual notes"), detail: bi("원고 레이어 단위 자산 BOM 자동 추출 없음", "No layer-level asset BOM extraction") },
           acon3d: {
             status: "limited",
@@ -195,7 +195,7 @@ export const COMPARISON_AXES_WORKFLOW: readonly ComparisonAxis[] = [
       "Comparing live co-editing, role RBAC, multi-episode scheduling, AD redline QA, royalty ledgers & offline sync",
     ),
     whenToUseGuide: bi(
-      "이미 대규모 제작사 ERP/PD 운영 체계에 Creco를 안착시킨 팀이라면 기존 워크플로를 유지할 이유가 충분합니다. ToonStudio는 1인 작가에서 2~6인 어시스턴트 분업으로 넘어갈 때 드로잉 캔버스·컷 분할 리스·AD 검수·정산·로컬 오프라인 복구를 메신저 없이 한 공간에서 묶어 쓸 때 강합니다.",
+      "이미 대규모 제작사 ERP/PD 운영 체계에 Creco를 안착시킨 팀이라면 기존 워크플로를 유지할 이유가 충분해요. ToonStudio는 1인 작가에서 2~6인 어시스턴트 분업으로 넘어갈 때 드로잉 캔버스·컷 분할 리스·AD 검수·정산·로컬 오프라인 복구를 메신저 없이 한 공간에서 묶어 쓸 때 강해요.",
       "Established studios already standardized on Creco may prefer keeping their existing PM ops. ToonStudio excels when solo creators or 2–6 person teams want drawing, cut-slice leases, AD redline review, royalty tracking & offline recovery unified without chat-file chaos.",
     ),
     criteria: [
@@ -373,7 +373,7 @@ export const COMPARISON_AXES_WORKFLOW: readonly ComparisonAxis[] = [
             label: bi("제작사 보안 뷰어", "Studio security viewer"),
             detail: bi("권한별 열람 통제·보안 뷰어 실무 강점", "Proven permissioned viewer & studio access control"),
           },
-          acon3d: { status: "none", label: bi("해당 없음", "N/A"), detail: bi("에셋 마켓", "Marketplace") },
+          acon3d: { status: "none", label: bi("해당 없음", "N/A"), detail: bi("마켓", "Marketplace") },
         },
       },
     ],
@@ -388,7 +388,7 @@ export const COMPARISON_AXES_WORKFLOW: readonly ComparisonAxis[] = [
       "Comparing canvas viewport ratio, zero-install onboarding, ergonomics, pricing models & solo-founder commercial readiness",
     ),
     whenToUseGuide: bi(
-      "네이티브 OS 전용 단축키와 오프라인 영구 소유가 최우선이라면 Blender(무료)·Procreate(1회 구매)·CSP 영구판이 합리적입니다. ToonStudio는 현재 베타 기간 전 기능 ₩0으로 4~6개 구독·구매 툴을 오가는 비용과 설치 장벽을 없애며, 향후 유료 전환 시에도 사전에 투명하게 고지합니다.",
+      "네이티브 OS 전용 단축키와 오프라인 영구 소유가 최우선이라면 Blender(무료)·Procreate(1회 구매)·CSP 영구판이 합리적이에요. ToonStudio는 현재 베타 기간 전 기능 ₩0으로 4~6개 구독·구매 툴을 오가는 비용과 설치 장벽을 없애며, 향후 유료 전환 시에도 사전에 투명하게 고지해요.",
       "If native OS permanence is your top priority, Blender (free), Procreate (one-time) or CSP perpetual are strong fits. ToonStudio removes multi-tool subscription friction at KRW 0 during beta with transparent advance notice before any future billing.",
     ),
     criteria: [
@@ -540,7 +540,7 @@ export const COMPARISON_AXES_WORKFLOW: readonly ComparisonAxis[] = [
           },
           acon3d: {
             status: "limited",
-            label: bi("에셋 건별 구매·좌석 차등", "Per-asset + seat tiers"),
+            label: bi("소재 건별 구매·좌석 차등", "Per-asset + seat tiers"),
             detail: bi("작품 장르·배경 수에 비례해 소재 구매비 누적", "Asset costs scale with genre & scene count"),
           },
         },

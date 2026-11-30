@@ -101,7 +101,7 @@ describe("홈 미니 작업공간의 탐색과 예시 조작", () => {
     expect(rights.checked).toBe(false);
     fireEvent.click(format);
     expect(format.checked).toBe(false);
-    expect(screen.getByText("준비 목록 예시 · 실제 검수는 발행에서")).toBeTruthy();
+    expect(screen.getByText("준비 목록 예시예요. 실제 검수는 발행 화면에서 해요")).toBeTruthy();
     expect(screen.getByRole("link", { name: "발행 & 공유 열기" }).getAttribute("href")).toBe("/studio/publish");
   });
 
@@ -123,7 +123,7 @@ describe("홈 미니 작업공간의 탐색과 예시 조작", () => {
 
 
 it.each([
-  ["ko", "캐릭터·말풍선·효과 소재 예시", "망점 패턴", "집중선 효과"],
+  ["ko", "캐릭터, 말풍선, 효과 소재 예시", "망점 패턴", "집중선 효과"],
   ["en", "Character, speech bubble and effect examples", "Halftone pattern", "Speed line effect"],
 ])("%s CSS 소재 미리보기의 접근성 이름과 이미지 역할을 연결한다", async (locale, groupName, patternName, speedName) => {
   await modules(locale);
@@ -134,7 +134,7 @@ it.each([
 
 it("CSS로 그린 소재 예시에도 접근 가능한 이미지 역할과 이름을 제공한다", async () => {
   await modules();
-  const examples = screen.getByRole("group", { name: "캐릭터·말풍선·효과 소재 예시" });
+  const examples = screen.getByRole("group", { name: "캐릭터, 말풍선, 효과 소재 예시" });
   expect(within(examples).getByRole("img", { name: "망점 패턴" })).toBeTruthy();
   expect(within(examples).getByRole("img", { name: "집중선 효과" })).toBeTruthy();
 });

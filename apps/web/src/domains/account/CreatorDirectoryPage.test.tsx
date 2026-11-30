@@ -110,7 +110,7 @@ describe("CreatorDirectoryPage", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
     expect(screen.getByRole("alert").textContent).toContain("네트워크 오류");
     // 불러오기 실패를 "조건에 맞는 창작자가 없다"는 빈 결과로 오해하게 만들지 않는다.
-    expect(screen.queryByText("조건에 맞는 공개 창작자가 없습니다")).toBeNull();
+    expect(screen.queryByText("조건에 맞는 공개 창작자가 없어요")).toBeNull();
 
     // 첫 조회 실패는 공용 오류 블록(재시도 버튼 포함)으로 결과 자리에 표시된다.
     fireEvent.click(screen.getByRole("button", { name: "재시도" }));
@@ -125,7 +125,7 @@ describe("CreatorDirectoryPage", () => {
     render(view());
 
     await waitFor(() =>
-      expect(screen.getByText("조건에 맞는 공개 창작자가 없습니다")).toBeTruthy(),
+      expect(screen.getByText("조건에 맞는 공개 창작자가 없어요")).toBeTruthy(),
     );
 
     const emptySection = document.querySelector("section");

@@ -168,7 +168,7 @@ describe("DiscoverHubPage", () => {
   });
 
   it("offers a retry when the snapshot fails and keeps the discovery tools reachable", async () => {
-    mockResource({ error: "추천 작품을 불러오지 못했습니다." });
+    mockResource({ error: "추천 작품을 불러오지 못했어요." });
     renderPage();
 
     const alert = await screen.findByRole("alert");

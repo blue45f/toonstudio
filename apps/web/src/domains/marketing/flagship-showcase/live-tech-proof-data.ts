@@ -70,7 +70,7 @@ export const LIVE_TECH_PROOFS: readonly LiveTechProofSpec[] = [
       en: "512² Unsharp 2.80ms · >4GiB Virtual Tiles · 30× Bézier Vectorizing",
     },
     measuredBasis: {
-      ko: "브라우저 내 64비트 메모리 공간(memory64)으로 초대형 세로 스크롤 원고와 다중 레이어를 끊김 없이 연산합니다.",
+      ko: "브라우저 내 64비트 메모리 공간(memory64)으로 초대형 세로 스크롤 원고와 다중 레이어를 끊김 없이 연산해요.",
       en: "Runs 64-bit in-browser memory64 virtual tiles so massive tall webtoon scrolls stay fast without paging stalls.",
     },
     metrics: [
@@ -91,7 +91,7 @@ export const LIVE_TECH_PROOFS: readonly LiveTechProofSpec[] = [
       en: "12 Blends · 10 Filters · 500 Objects · 8-User CRDT p95 <= 2.59ms · 0 Copies",
     },
     measuredBasis: {
-      ko: "4개 WGSL 셰이더 패스가 GPU 스토리지 버퍼를 CPU 복귀 없이 직접 공유해 고부하 다인 협업 프레임도 2.59ms 이내로 마감합니다.",
+      ko: "4개 WGSL 셰이더 패스가 GPU 스토리지 버퍼를 CPU 복귀 없이 직접 공유해 고부하 다인 협업 프레임도 2.59ms 이내로 마감해요.",
       en: "Four WGSL passes share GPU storage buffers with zero CPU readback copies, holding p95 <= 2.59ms under full 8-user CRDT load.",
     },
     metrics: [
@@ -112,7 +112,7 @@ export const LIVE_TECH_PROOFS: readonly LiveTechProofSpec[] = [
       en: "16-Band Blue+Yellow=Vivid Green · 1,200 Strokes Live=Commit Error 0.0000",
     },
     measuredBasis: {
-      ko: "400–700nm 16파장 분광 반사율 계산과 속도 감응 슥삭 필기음(Foley)을 결합했고, 1,200획 연속 테스트에서 실시간·커밋 픽셀 오차 0.0000을 실측했습니다.",
+      ko: "400–700nm 16파장 분광 반사율 계산과 속도 감응 슥삭 필기음(Foley)을 결합했고, 1,200획 연속 테스트에서 실시간·커밋 픽셀 오차 0.0000을 실측했어요.",
       en: "Combines 16-band (400–700nm) optical reflectance mixing with velocity-reactive nib Foley, proven at 0.0000 live-vs-commit pixel error across 1,200 strokes.",
     },
     metrics: [
@@ -133,7 +133,7 @@ export const LIVE_TECH_PROOFS: readonly LiveTechProofSpec[] = [
       en: "1,000 Props → 10 Draw Calls (99% Cut) · 2D↔3D Color ΔE 54.35 → 0.60",
     },
     measuredBasis: {
-      ko: "Wasm64 BVH 가속·인스턴싱으로 1,000개 배경 소품을 10회 드로우콜로 압축하고, 2D 원고 팔레트 정합으로 색감 오차를 ΔE 0.60까지 낮춥니다.",
+      ko: "Wasm64 BVH 가속·인스턴싱으로 1,000개 배경 소품을 10회 드로우콜로 압축하고, 2D 원고 팔레트 정합으로 색감 오차를 ΔE 0.60까지 낮춰요.",
       en: "Wasm64 BVH culling and instancing collapse 1,000 scene props into 10 draw calls while palette calibration tightens 2D↔3D color match to ΔE 0.60.",
     },
     metrics: [
@@ -154,7 +154,7 @@ export const LIVE_TECH_PROOFS: readonly LiveTechProofSpec[] = [
       en: "CSP/Photoshop/Jira/Slack Round-Trip · C2PA 2.1 · 7-Platform One-Click",
     },
     measuredBasis: {
-      ko: "기존 작화·일정 도구를 강제로 버리지 않고 양방향으로 연결하며, C2PA 2.1 창작 진위 서명과 7대 연재 플랫폼 규격 슬라이스를 한 번에 마칩니다.",
+      ko: "기존 작화·일정 도구를 강제로 버리지 않고 양방향으로 연결하며, C2PA 2.1 창작 진위 서명과 7대 연재 플랫폼 규격 슬라이스를 한 번에 마쳐요.",
       en: "Bridges Clip Studio Paint, Photoshop, Jira, and Slack bidirectionally, then signs C2PA 2.1 provenance and slices for 7 platforms in one click.",
     },
     metrics: [
@@ -179,7 +179,7 @@ export const PROOF_GALLERY_SHEETS: readonly ProofGallerySheetSpec[] = [
       en: "12-Media Pressure (0.22 / 0.55 / 0.92) & Dryout (0→2,400px) Proof Sheet",
     },
     caption: {
-      ko: "연필·크레파스·목탄·파스텔·G펜·수채·48돈모 유화·아크릴 과슈·마커·에어브러시·찰필·떡지우개 12대 매체를 엔진으로 직접 뽑은 필압·갈필 실측 시트입니다.",
+      ko: "연필·크레파스·목탄·파스텔·G펜·수채·48돈모 유화·아크릴 과슈·마커·에어브러시·찰필·떡지우개 12대 매체를 엔진으로 직접 뽑은 필압·갈필 실측 시트예요.",
       en: "Direct engine output across 12 physical media — graphite pencil, wax crayon, charcoal, pastel, G-pen, watercolor, 48-bristle oil, gouache, marker, airbrush, stump, and kneaded eraser.",
     },
     alt: {
@@ -198,7 +198,7 @@ export const PROOF_GALLERY_SHEETS: readonly ProofGallerySheetSpec[] = [
       en: "Real-Media 8-Tip 128×128 Atlas & 16-Band Kubelka-Munk vs sRGB Sheet",
     },
     caption: {
-      ko: "1,200획 연속 테스트(피크 64.0 MiB · 오차 0.0000)와 16파장 Kubelka-Munk 파랑+노랑=초록 광학 혼색 대 일반 sRGB 겹침 비교를 실물로 증명합니다.",
+      ko: "1,200획 연속 테스트(피크 64.0 MiB · 오차 0.0000)와 16파장 Kubelka-Munk 파랑+노랑=초록 광학 혼색 대 일반 sRGB 겹침 비교를 실물로 증명해요.",
       en: "Verifies 8 mipmapped physical tips over 1,200 strokes (64.0 MiB peak, 0.0000 parity error) alongside 16-band Kubelka-Munk blue+yellow emerald mix vs muddy sRGB overlap.",
     },
     alt: {

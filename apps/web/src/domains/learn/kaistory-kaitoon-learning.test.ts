@@ -104,6 +104,6 @@ describe("kaistory-kaitoon-learning", () => {
     expect(unlocked.ok).toBe(true);
     expect(unlocked.remainingPoints).toBe(200);
     expect(unlocked.pass?.expiresAtIso).toBe("2026-11-02T00:00:00.000Z");
-    expect(unlocked.pass?.noticeKo).toContain("1주일 동안 볼 수 있습니다");
+    expect(unlocked.pass?.noticeKo).toContain("1주일 동안 볼 수 있어요");
   });
 });
