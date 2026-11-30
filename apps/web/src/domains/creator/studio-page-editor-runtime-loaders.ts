@@ -18,6 +18,8 @@ export type ProductBrushLibraryRepository =
     ? Repository
     : never;
 export type StudioLiquifyBrowserRuntime = typeof import("./studio-liquify-browser");
+export type StudioLiquifySessionCommitRuntime =
+  typeof import("./studio-cuttoon-edit/studio-host-liquify-session-helpers");
 
 let studioPixelEditBrushRuntimePromise: Promise<StudioPixelEditBrushRuntime> | null = null;
 let studioBrushLibrarySqliteRepositoryPromise:
@@ -25,6 +27,7 @@ let studioBrushLibrarySqliteRepositoryPromise:
 let studioBrushQuickSlotsSqliteRepositoryPromise:
   Promise<StudioBrushQuickSlotsSqliteRepositoryModule> | null = null;
 let studioLiquifyBrowserRuntimePromise: Promise<StudioLiquifyBrowserRuntime> | null = null;
+let studioLiquifySessionCommitRuntimePromise: Promise<StudioLiquifySessionCommitRuntime> | null = null;
 
 export function loadStudioPixelEditBrushRuntime(): Promise<StudioPixelEditBrushRuntime> {
   return studioPixelEditBrushRuntimePromise ??= import("./studio-pixel-edit-brush-runtime").catch(
@@ -67,4 +70,14 @@ export function loadStudioLiquifyBrowserRuntime(): Promise<StudioLiquifyBrowserR
       throw error;
     }
   );
+}
+
+/** 리퀴파이 획·복원·매끄럽게 커밋 본문. 사용자가 리퀴파이를 처음 확정할 때만 내려받는다. */
+export function loadStudioLiquifySessionCommitRuntime(): Promise<StudioLiquifySessionCommitRuntime> {
+  return studioLiquifySessionCommitRuntimePromise ??= import(
+    "./studio-cuttoon-edit/studio-host-liquify-session-helpers"
+  ).catch((error: unknown) => {
+    studioLiquifySessionCommitRuntimePromise = null;
+    throw error;
+  });
 }

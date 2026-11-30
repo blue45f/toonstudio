@@ -37,7 +37,8 @@ describe("Studio content-aware fill bundle boundary", () => {
     const applySource = sourceBetween(
       pageSource,
       "async function applyContentAwareFill()",
-      "// 문지르기 브러시",
+      // 다음 선언(리퀴파이 커밋 의존성)까지가 채우기 본문이다.
+      "const liquifyCommitDeps = ()",
     );
 
     expect(pageSource).not.toMatch(

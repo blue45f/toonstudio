@@ -222,16 +222,6 @@ export function applyStudioLiquifyFieldRefinement(
   return { ...field, dx, dy };
 }
 
-/** 마지막 획의 작은 변위 격자에만 기존 평활 커널을 한 번 적용한다. */
-export function smoothStudioLiquifyStrokeField(field: LiquifyDisplacementField, signal?: AbortSignal) {
-  return applyStudioLiquifyFieldRefinement(field, {
-    mode: "smooth", originX: field.originX, originY: field.originY,
-    width: field.width, height: field.height,
-    influence: new Float32Array(field.width * field.height).fill(1),
-    estimatedCellVisits: field.width * field.height,
-  }, signal);
-}
-
 export function refineStudioLiquifyDisplacementField(
   field: LiquifyDisplacementField,
   points: readonly LiquifyPixelPoint[],

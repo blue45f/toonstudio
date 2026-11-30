@@ -1,5 +1,5 @@
-import { loadStudioPixelEditBrushRuntime } from "./studio-page-editor-runtime-loaders";
 /** Canvas-factory orchestration for the pure Liquify engine. */
+import { studioLiquifySmoothMarginPx } from "./liquify/studio-liquify-smooth-kernel";
 import {
   LIQUIFY_MAX_DISPLACEMENT_RADIUS_RATIO,
   normalizeStudioLiquifyMode,
@@ -18,10 +18,20 @@ import type {
   LiquifyPixelPoint,
 } from "./studio-liquify";
 import type {
+  StudioLiquifyWorkerRefineRequest,
   StudioLiquifyWorkerRunRequest,
   StudioLiquifyWorkerStrokePlan,
 } from "./studio-liquify-worker-protocol";
 import type { MaskCanvasLike, MaskCtx2DLike, MaskImageSource } from "./studio-selection-tools";
+
+/** 세션 필드를 함께 돌려주는 굽기 결과. 필드 합성·보정은 Worker 가 했고 이 값은 그 결과다. */
+export interface StudioLiquifySessionBakeResult {
+  /** 굽은 캔버스. 보정 결과 변위가 남지 않았으면 null(호출자는 세션 원본으로 되돌린다). */
+  readonly canvas: (MaskCanvasLike & MaskImageSource) | null;
+  readonly field?: LiquifyDisplacementField;
+  readonly fieldComposed?: boolean;
+  readonly fieldHasDisplacement?: boolean;
+}
 
 /**
  * studio-selection-tools.ts의 MaskCtx2DLike를 확장 — 픽셀을 읽고 쓰려면 get/putImageData가
@@ -215,8 +225,6 @@ export async function bakeLiquifyFieldToCanvas(
   createCanvas: LiquifyCanvasFactory,
   options: {
     readonly executionMode?: StudioLiquifyExecutionMode;
-    readonly smooth?: boolean;
-    readonly onField?: (field: LiquifyDisplacementField) => void;
     readonly signal?: AbortSignal;
   } = {}
 ): Promise<(MaskCanvasLike & MaskImageSource) | null> {
@@ -224,31 +232,72 @@ export async function bakeLiquifyFieldToCanvas(
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
   const w = Math.max(1, Math.round(width));
   const h = Math.max(1, Math.round(height));
-  return bakeLiquifyRequestToCanvas(
+  const baked = await bakeLiquifyRequestToCanvas(
     source,
     w,
     h,
-    { field, smooth: options.smooth },
+    { field },
     createCanvas,
     options.signal,
     options.executionMode ?? "worker",
-    options.onField,
   );
+  return baked?.canvas ?? null;
+}
+
+/**
+ * 복원·매끄럽게 한 번: 세션 누적 필드를 Worker 가 보정하고 그 필드로 세션 원본을 굽는다. 매끄럽게는
+ * 필드를 브러시 크기만큼 넓힐 수 있어 굽기 범위를 그만큼 미리 넓힌다(최대 변위는 늘지 않는다).
+ */
+export async function bakeLiquifySessionRefineToCanvas(
+  source: MaskImageSource,
+  width: number,
+  height: number,
+  field: LiquifyDisplacementField,
+  refine: StudioLiquifyWorkerRefineRequest,
+  createCanvas: LiquifyCanvasFactory,
+  options: { readonly signal?: AbortSignal; readonly executionMode?: StudioLiquifyExecutionMode } = {},
+): Promise<StudioLiquifySessionBakeResult | null> {
+  throwIfLiquifyAborted(options.signal);
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return null;
+  const w = Math.max(1, Math.round(width));
+  const h = Math.max(1, Math.round(height));
+  return bakeLiquifyRequestToCanvas(
+    source, w, h, { field, refine }, createCanvas, options.signal, options.executionMode ?? "worker",
+  );
+}
+
+function growRasterRegion(region: LiquifyRasterRegion, margin: number, width: number, height: number) {
+  const x = Math.max(0, region.x - margin);
+  const y = Math.max(0, region.y - margin);
+  return {
+    x,
+    y,
+    width: Math.min(width, region.x + region.width + margin) - x,
+    height: Math.min(height, region.y + region.height + margin) - y,
+  };
 }
 
 async function bakeLiquifyRequestToCanvas(
   source: MaskImageSource,
   width: number,
   height: number,
-  operation: { readonly field: LiquifyDisplacementField; readonly smooth?: boolean } | { readonly stroke: StudioLiquifyWorkerStrokePlan },
+  operation:
+    | { readonly field: LiquifyDisplacementField; readonly refine?: StudioLiquifyWorkerRefineRequest }
+    | {
+      readonly stroke: StudioLiquifyWorkerStrokePlan;
+      readonly returnField?: boolean;
+      readonly accumulate?: LiquifyDisplacementField;
+    },
   createCanvas: LiquifyCanvasFactory,
   signal: AbortSignal | undefined,
   executionMode: StudioLiquifyExecutionMode,
-  onField?: (field: LiquifyDisplacementField) => void,
-): Promise<(MaskCanvasLike & MaskImageSource) | null> {
+): Promise<StudioLiquifySessionBakeResult | null> {
   throwIfLiquifyAborted(signal);
+  const fieldRegion = "field" in operation ? planLiquifyFieldRasterRegion(operation.field, width, height) : null;
   const region = "field" in operation
-    ? planLiquifyFieldRasterRegion(operation.field, width, height)
+    ? operation.refine?.mode === "smooth"
+      ? growRasterRegion(fieldRegion!, studioLiquifySmoothMarginPx(operation.refine.radiusPx), width, height)
+      : fieldRegion!
     : planLiquifyStrokeRasterRegion(operation.stroke.points, operation.stroke.radiusPx, width, height);
 
   // 결과 canvas는 기존 문서/PNG 계약 때문에 full-size지만, pixel snapshot과 Worker 왕복은
@@ -270,23 +319,29 @@ async function bakeLiquifyRequestToCanvas(
         dst: workData,
         region: { originX: region.x, originY: region.y, canvasWidth: width, canvasHeight: height },
         field: operation.field,
-        smooth: operation.smooth,
+        ...(operation.refine === undefined ? {} : { refine: operation.refine }),
       }
     : {
         src: frozenData,
         dst: workData,
         region: { originX: region.x, originY: region.y, canvasWidth: width, canvasHeight: height },
         stroke: operation.stroke,
+        ...(operation.returnField === true ? { returnField: true } : {}),
+        ...(operation.accumulate === undefined ? {} : { accumulate: operation.accumulate }),
       };
-  const { applied, dst, field } = await runStudioLiquifyWorker(
-    onField ? { ...request, retainField: true } : request,
+  const result = await runStudioLiquifyWorker(
+    request,
     { executionMode, signal }
   );
-  if (!applied) return null;
+  const extras = {
+    ...(result.field === undefined ? {} : { field: result.field }),
+    ...(result.fieldComposed === undefined ? {} : { fieldComposed: result.fieldComposed }),
+    ...(result.fieldHasDisplacement === undefined ? {} : { fieldHasDisplacement: result.fieldHasDisplacement }),
+  };
+  if (!result.applied) return result.field === undefined ? null : { canvas: null, ...extras };
 
-  work.ctx.putImageData(restoreCanvasImageData(dst), region.x, region.y);
-  if (field) onField?.(field);
-  return work.canvas;
+  work.ctx.putImageData(restoreCanvasImageData(result.dst), region.x, region.y);
+  return { canvas: work.canvas, ...extras };
 }
 
 /**
@@ -386,7 +441,6 @@ export async function bakeLiquifyStrokeToCanvas(
     flipY?: boolean;
     /** 생략하면 기존과 동일한 Push 모드. */
     mode?: StudioLiquifyMode;
-    onField?: (field: LiquifyDisplacementField) => void;
     /** Independent test/tooling mode selected before work. Product callers omit this for Worker. */
     executionMode?: StudioLiquifyExecutionMode;
     /** 필드 생성과 Worker 실행을 모두 취소한다. */
@@ -396,9 +450,29 @@ export async function bakeLiquifyStrokeToCanvas(
   const prepared = prepareLiquifyStrokePoints(points, width, height, radiusPx, strength, opts);
   if (!prepared) return null;
 
+  const baked = await bakeLiquifyRequestToCanvas(source, prepared.w, prepared.h, {
+    stroke: prepared.stroke,
+  }, createCanvas, opts?.signal, opts?.executionMode ?? "worker");
+  return baked?.canvas ?? null;
+}
+
+/**
+ * 같은 Worker 스트로크 굽기에 그 스트로크가 만든 변위 필드(원본·비반전 자연 px)를 함께 돌려준다.
+ * 결과 픽셀은 `bakeLiquifyStrokeToCanvas`와 바이트 단위로 같고, 복원·매끄럽게 세션이 이 필드를
+ * 누적 필드에 합성한다. Worker가 필드를 돌려주지 않으면 `field`가 없어 세션을 이어가지 않는다.
+ */
+export async function bakeLiquifyStrokeToCanvasWithField(
+  accumulate: LiquifyDisplacementField | null,
+  ...args: Parameters<typeof bakeLiquifyStrokeToCanvas>
+): Promise<StudioLiquifySessionBakeResult | null> {
+  const [source, width, height, points, radiusPx, strength, createCanvas, opts] = args;
+  const prepared = prepareLiquifyStrokePoints(points, width, height, radiusPx, strength, opts);
+  if (!prepared) return null;
   return bakeLiquifyRequestToCanvas(source, prepared.w, prepared.h, {
     stroke: prepared.stroke,
-  }, createCanvas, opts?.signal, opts?.executionMode ?? "worker", opts?.onField);
+    returnField: true,
+    ...(accumulate ? { accumulate } : {}),
+  }, createCanvas, opts?.signal, opts?.executionMode ?? "worker");
 }
 
 /**
@@ -503,42 +577,4 @@ export async function bakeLiquifyStrokeRoiPreview(
     sourceWidth: prepared.w,
     sourceHeight: prepared.h,
   };
-}
-
-/** 원본은 재인코딩하지 않고 보관하며, 마지막으로 확정한 획과 같은 이미지에만 보정을 허용한다. */
-export interface StudioRetainedLiquifyStroke {
-  pageId: string;
-  elementId: string;
-  source: string;
-  resultSrc: string;
-  field: LiquifyDisplacementField;
-}
-
-export async function renderStudioEditableLiquifyStroke(input: {
-  target: { src: string; width: number; flipped?: boolean; flippedY?: boolean };
-  points: readonly LiquifyPixelPoint[];
-  radius: number;
-  strength: number;
-  mode: StudioLiquifyMode;
-  retained?: StudioRetainedLiquifyStroke;
-  createCanvas: LiquifyCanvasFactory;
-  signal: AbortSignal;
-}): Promise<{ source: string; resultSrc: string; field: LiquifyDisplacementField } | null> {
-  const { target, retained, signal } = input;
-  const source = retained?.source ?? target.src;
-  const runtime = await loadStudioPixelEditBrushRuntime();
-  const img = await runtime.loadStudioRetouchSourceImage(source, signal);
-  const { width, height } = runtime.studioRetouchSourceDimensions(img);
-  let field: LiquifyDisplacementField | undefined;
-  const onField = (value: LiquifyDisplacementField) => { field = value; };
-  const canvas = retained
-    ? await bakeLiquifyFieldToCanvas(img, width, height, retained.field, input.createCanvas, { smooth: true, onField, signal })
-    : await bakeLiquifyStrokeToCanvas(img, width, height,
-        input.points.map(p => ({ ...p, x: p.x * width, y: p.y * height })),
-        input.radius * width / Math.max(1, target.width), input.strength / 100, input.createCanvas,
-        { mode: input.mode, flipX: target.flipped, flipY: target.flippedY, stabilizer: 0.18, spacingRatio: 0.4, onField, signal },
-      );
-  if (!canvas || !field) return null;
-  const resultSrc = await runtime.encodeStudioRetouchCanvasPng(canvas as HTMLCanvasElement, { signal });
-  return { source, resultSrc, field };
 }

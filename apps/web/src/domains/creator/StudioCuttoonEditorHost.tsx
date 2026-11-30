@@ -708,6 +708,7 @@ import {
 import {
   loadStudioBrushLibrarySqliteRepository,
   loadStudioLiquifyBrowserRuntime,
+  loadStudioLiquifySessionCommitRuntime,
   loadStudioPixelEditBrushRuntime,
   readAllProductBrushes,
   type ProductBrushLibraryRepository,
@@ -1196,7 +1197,9 @@ import type {
   El,
   ImageEl,
 } from "./studio-element-model";
-import { thinStudioLiquifyPointsForApply } from "./studio-liquify-stroke-sampling";
+import { studioLiquifySessionCanRefine, useStudioLiquifySessionStore } from "./studio-cuttoon-edit/studio-host-liquify-session-store";
+import type { StudioLiquifyCommitDeps } from "./studio-cuttoon-edit/studio-host-liquify-session-helpers";
+import type { StudioLiquifySessionRefineMode } from "./liquify/studio-liquify-session-state";
 import type { StudioEmeresLibraryItem } from "./studio-emeres-library";
 import type { StudioExtendedBlendModeId } from "./studio-extended-blend";
 import type { StudioTutorialTryAction } from "./studio-feature-tutorials";
@@ -9782,7 +9785,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [liquifyMode, setLiquifyMode] = useState<StudioLiquifyMode>("push");
   const [liquifyBusy, setLiquifyBusy] = useState(false);
   const liquifyAbortRef = useRef<AbortController | null>(null);
-  const lastLiquifyStroke = useRef<import("./studio-liquify-browser").StudioRetainedLiquifyStroke | null>(null);
+  const liquifySessionStore = useStudioLiquifySessionStore();
   const liquifyDragRef = useRef<StudioLiquifyPointerSession | null>(null);
   /** Live warp overlay (Konva.Image); updated outside React during drag. */
   const liquifyPreviewImageRef = useRef<Konva.Image>(null);
@@ -16200,58 +16203,26 @@ const puppetWarpArmed =
     }
   }
 
-  const retainedLiquify = lastLiquifyStroke.current;
-  const canRefineLiquify = !selectedImageMutationLocked && selected?.type === "image"
-    && retainedLiquify?.pageId === currentPageIdRef.current
-    && retainedLiquify.elementId === selected.id && retainedLiquify.resultSrc === selected.src;
+  const liquifyCommitDeps = (): StudioLiquifyCommitDeps => ({
+    busy: liquifyBusy, abortRef: liquifyAbortRef, elementsRef: activeElementsRef, surfaceReviewLocked: activeSurfaceReviewLocked,
+    isLocked: (element) => isEffectivelyLocked(element, groups), captureMutationTicket: captureStudioMutationTicket,
+    canApplyMutation: canApplyStudioMutation, isContentMutationLocked: isLatestLayerContentMutationLocked, setBusy: setLiquifyBusy,
+    patchEl, expectStudioRasterImagePresentation, radius: liquifyRadius, strength: liquifyStrength,
+    sessionStore: liquifySessionStore, pageId: () => currentPageIdRef.current,
+    reportFailure: (err) => setError(err instanceof Error ? err.message : t("studio.hostStatus.liquifyApplyFailed", "리퀴파이 적용에 실패했습니다.")),
+  });
+  const canRefineLiquify = !selectedImageMutationLocked
+    && studioLiquifySessionCanRefine(liquifySessionStore.sessions, currentPageIdRef.current, selected);
 
   async function applyLiquifyStroke(
     elId: string,
     points: readonly StudioRasterRetouchNormalizedPoint[],
     strokeMode: StudioLiquifyMode = liquifyMode,
-    refinement?: "reconstruct" | "smooth",
+    refinement?: StudioLiquifySessionRefineMode,
   ) {
-    if (liquifyBusy || liquifyAbortRef.current) return;
-    const target = activeElementsRef.current.find((element) => element.id === elId);
-    if (!target || target.type !== "image" || activeSurfaceReviewLocked || isEffectivelyLocked(target, groups)) return;
-    const retained = lastLiquifyStroke.current;
-    const pageId = currentPageIdRef.current;
-    if (refinement && (!retained || retained.pageId !== pageId || retained.elementId !== elId || retained.resultSrc !== target.src)) return;
-    if (refinement === "reconstruct" && retained) {
-      if (!isLatestLayerContentMutationLocked(elId) && patchEl(elId, { src: retained.source })) {
-        expectStudioRasterImagePresentation({ elementId: elId, src: retained.source });
-      }
-      return;
-    }
-    const mutationTicket = captureStudioMutationTicket();
-    const controller = new AbortController();
-    liquifyAbortRef.current = controller;
-    setLiquifyBusy(true);
-    try {
-      const { renderStudioEditableLiquifyStroke } = await loadStudioLiquifyBrowserRuntime();
-      const result = await renderStudioEditableLiquifyStroke({
-        target, points: thinStudioLiquifyPointsForApply(points), radius: liquifyRadius, strength: liquifyStrength,
-        mode: strokeMode, retained: refinement === "smooth" ? retained ?? undefined : undefined,
-        createCanvas: createStudioPixelEditCanvas, signal: controller.signal,
-      });
-      if (!result || result.resultSrc === target.src || controller.signal.aborted || !canApplyStudioMutation(mutationTicket)) return;
-      const latest = activeElementsRef.current.find(element => element.id === elId);
-      if (latest?.type !== "image" || latest.src !== target.src || isLatestLayerContentMutationLocked(elId)) return;
-      const src = result.resultSrc;
-      if (patchEl(target.id, { src })) {
-        lastLiquifyStroke.current = { pageId, elementId: elId, ...result };
-        expectStudioRasterImagePresentation({ elementId: target.id, src });
-      }
-    } catch (err) {
-      if (controller.signal.aborted || (err instanceof Error && err.name === "AbortError")) return;
-      console.error("Failed to apply liquify stroke:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.liquifyApplyFailed", "리퀴파이 적용에 실패했습니다."));
-    } finally {
-      if (liquifyAbortRef.current === controller) {
-        liquifyAbortRef.current = null;
-        setLiquifyBusy(false);
-      }
-    }
+    const { runStudioLiquifyRefinementCommit, runStudioLiquifyStrokeCommit } = await loadStudioLiquifySessionCommitRuntime();
+    if (refinement) await runStudioLiquifyRefinementCommit(liquifyCommitDeps(), elId, refinement);
+    else await runStudioLiquifyStrokeCommit(liquifyCommitDeps(), elId, points, strokeMode);
   }
 
   function clearLiquifyLivePreview() {
