@@ -2480,8 +2480,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [dialogueScript, setDialogueScript] = useState("");
   // 배치된 대사 일괄 편집 패널(코미포식) — 목록 인라인 수정·찾아바꾸기·클릭 선택.
   const [dialogueBatchOpen, setDialogueBatchOpen] = useState(false);
-  // 대사 번역(BYOK) — studio-dialogue-translate.ts 통합 상태. false | "translate" | "qa"(현지화 QA) | "review"(대조 검수).
-  const [dialogueTranslateOpen, setDialogueTranslateOpen] = useState<false | "translate" | "qa" | "review">(false);
+  // 대사 번역(BYOK) — studio-dialogue-translate.ts 통합 상태. false | "translate" | "qa"(현지화 QA) | "review"(대조 검수) | "ocr"(OCR 가져오기).
+  const [dialogueTranslateOpen, setDialogueTranslateOpen] = useState<false | "translate" | "qa" | "review" | "ocr">(false);
   // 문서 전체에 지금 "표시 중"인 로케일 — SOURCE_LOCALE(원문)이 기본. switchDialogueLocale로만 바뀐다.
   const [activeDialogueLocale, setActiveDialogueLocale] = useState<string>(SOURCE_LOCALE);
   const [translateTargetLocale, setTranslateTargetLocale] = useState<string>(DIALOGUE_LOCALE_PRESETS[0].code);
@@ -15562,10 +15562,10 @@ const puppetWarpArmed =
   // 대사 번역(BYOK) — 생성(청크 순차 처리). 결과는 즉시 반영하지 않고 검토용 draft에만 모아둔다. 텍스트 결과라 AI
   // 최초 사용 고지(runWithAiNotice) 대상이 아니다(StudioAiCompositionPanel과 동일 판단 — 고지는 "생성형 AI 이미지"에
   // 한정). cardContexts는 패널이 인물 카드에서 만든 화자별 문맥(화자 지정 대사에만, own 키만 읽는다 — id가 "constructor" 여도 안전).
-  async function executeGenerateTranslations(cardContexts?: DialogueTranslationCardContextMap) {
+  async function executeGenerateTranslations(cardContexts?: DialogueTranslationCardContextMap, ocr?: import("./lettering/studio-dialogue-ocr-translate").StudioDialogueOcrTranslateRequest) {
     const { runStudioExecuteGenerateTranslations } = await import("./studio-cuttoon-edit/studio-host-wave6-async-actions");
     await runStudioExecuteGenerateTranslations({
-      cardContexts, collaborationAccessRef, captureStudioMutationTicket, canApplyStudioMutation,
+      cardContexts, ocr, collaborationAccessRef, captureStudioMutationTicket, canApplyStudioMutation,
       editorMountedRef, translateBusy, pages, setTranslateError,
       nothingToTranslateMessage: t("studio.hostStatus.translateNothingToTranslate", "번역할 말풍선·텍스트가 없어요."),
       setTranslateBusy, setTranslateProgress, pendingTextAiProviderContext,
@@ -15597,10 +15597,12 @@ const puppetWarpArmed =
     });
   }
 
-  // 이미 번역된 로케일 사이를 재생성 없이 토글(패널의 로케일 칩 클릭).
-  function switchToDialogueLocale(locale: string) {
-    const next = switchDialogueLocale(pages, locale);
-    if (next === pages || commitPages(next as PageState[])) setActiveDialogueLocale(locale);
+  // 이미 번역된 로케일 사이를 재생성 없이 토글(로케일 칩). base(OCR 반영 등)는 함께 한 번에 커밋한다.
+  function switchToDialogueLocale(locale: string, base: readonly PageState[] = pages): boolean {
+    const next = switchDialogueLocale(base, locale);
+    const applied = next === pages || commitPages(next as PageState[]);
+    if (applied) setActiveDialogueLocale(locale);
+    return applied;
   }
 
   function commitSavedClipMutation(

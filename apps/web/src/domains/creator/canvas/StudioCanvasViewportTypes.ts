@@ -75,6 +75,7 @@ import type { StudioViewRotation } from "../studio-view-controls";
 import type { StudioWorkAssetRenderPlaceholder, StudioWorkAssetRenderProjection } from "../studio-work-asset-render-projection";
 import type { CvdMode } from "../StudioColorBlindPreview";
 import type { DialogueTranslationCardContextMap } from "../lettering/studio-dialogue-translate";
+import type { StudioDialogueOcrTranslateRequest } from "../lettering/studio-dialogue-ocr-translate";
 import type { StudioDialogueTranslateSurface } from "../StudioDialogueTranslatePanel";
 import type {
   StudioWebGpuCanvasHandle,
@@ -184,7 +185,7 @@ export interface StudioCanvasViewportHandlers {
   duplicateSelected: (options?: StudioDuplicateSelectionOptions) => boolean | void;
   endLiveResourceEdit: () => void;
   enterCanvasOnlyMode: () => void;
-  executeGenerateTranslations: (cardContexts?: DialogueTranslationCardContextMap) => Promise<void>;
+  executeGenerateTranslations: (cardContexts?: DialogueTranslationCardContextMap, ocr?: StudioDialogueOcrTranslateRequest) => Promise<void>;
   groupSelectedElements: () => void;
   ungroupSelectedElements: () => void;
   toggleSelectedElementsLocked: () => void;
@@ -247,7 +248,7 @@ export interface StudioCanvasViewportHandlers {
   startEditText: (id: string) => void;
   startFromExample: () => Promise<void>;
   setActualPixelView: () => void;
-  switchToDialogueLocale: (locale: string) => void;
+  switchToDialogueLocale: (locale: string, base?: readonly PageState[]) => boolean;
   toggleAdvancedFill: () => void;
   toggleHorizontalCanvasView: () => void;
   updateActivePage: (patch: Partial<Omit<PageState, "id">>) => void;

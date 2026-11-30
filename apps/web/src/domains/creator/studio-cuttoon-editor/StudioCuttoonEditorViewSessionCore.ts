@@ -229,7 +229,7 @@ export type StudioCuttoonEditorViewSessionCore = {
   description: string;
   dialogueBatchOpen: boolean;
   dialogueScript: string;
-  dialogueTranslateOpen: false | "review" | "translate" | "qa";
+  dialogueTranslateOpen: false | "review" | "translate" | "qa" | "ocr";
   dismissActiveMobileSheet: () => void;
   dismissPendingInterchangeImport: () => void;
   displayLinkedTitleId: string | null | undefined;

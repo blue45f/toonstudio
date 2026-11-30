@@ -23,13 +23,13 @@ import {
 // 커밋은 호스트 콜백으로 위임한다. QA에는 용어집 규칙을 파싱해 넘긴다 — 예전에는 규칙을
 // 넘기지 않아 QA의 용어집 검사가 실제 경로에서 돌지 않았다.
 //
-// (E) OCR 가져오기 화면 — `ocrOpen`이 켜지면 그려진다. 외국어 회차 이미지에서 읽은
-// 대사(OCR 결과 붙여넣기 또는 호스트가 넘긴 블록 목록)를 검수 대기 초안으로 만들어,
-// 번역문을 채우고 자동 배치를 확인한 뒤 승인된 초안만 캔버스 말풍선으로 넣는 진입
-// 동선이다. 조립은 lettering/StudioDialogueOcrImportSection.tsx +
-// lettering/studio-dialogue-ocr-import.ts(순수)가 하고, 초안 상태·문서 커밋은 호스트
-// 콜백으로 위임한다. OCR 실행과 번역 생성(비용 단계)은 이 패널 밖에 있다 — 초안의
-// 번역이 비어 있으면 기존 (A) 생성 화면의 BYOK 흐름이 채우는 것이 원칙이다.
+// (E) OCR 가져오기 화면 — `ocrOpen`이 켜지면 그려진다. 그림 속 대사를 기기 안에서 읽거나
+// (ocrDevice) OCR 결과를 붙여 넣어 검수 대기 초안으로 만들고, 읽은 글자만 무료 텍스트 AI로
+// 번역한 뒤 사람이 승인한 초안만 원래 글자를 지우고 캔버스 말풍선으로 넣는 동선이다. 조립은
+// lettering/StudioDialogueOcrImportSection.tsx(+ StudioDialogueOcrDeviceControls.tsx)와
+// lettering/studio-dialogue-ocr-import.ts(순수)가 하고, 초안 상태·읽기·번역·문서 커밋은 모달
+// 본문이 부르는 상태 훅(lettering/useStudioDialogueOcrImport.ts)의 몫이다 — 이 패널은 그
+// prop 묶음(ocr*·ocrDevice)을 섹션에 넘기기만 한다.
 //
 // 용어집은 작품(workScope)별로 localStorage에 남긴다(lettering/studio-dialogue-glossary-store).
 // 호스트의 세션 상태만으로는 새로고침마다 용어집이 사라져 작품 자산이 되지 못했다.
@@ -53,6 +53,7 @@ import type {
   OcrImportDraft,
   OcrPageInput,
 } from "./lettering/studio-dialogue-ocr-import";
+import type { StudioDialogueOcrDeviceState } from "./lettering/useStudioDialogueOcrImport";
 import {
   StudioDialogueReviewSection,
 } from "./lettering/StudioDialogueReviewSection";
@@ -89,11 +90,11 @@ import { cx } from "@/shared/lib/cx";
 
 /**
  * 호스트가 들고 있는 이 패널의 표시 상태. `false`면 닫힘, 아니면 처음 보여 줄 화면이다 —
- * 메뉴의 두 진입점(텍스트 ▸ 대사 번역 / 텍스트 ▸ 현지화 QA)이 이 값 하나로 갈린다.
+ * 진입점(텍스트 ▸ 대사 번역·현지화 QA, 대조 검수, OCR 가져오기·AI 도구 ▸ 그림 속 글자 번역)이 이 값 하나로 갈린다.
  * 별도 boolean 을 하나 더 두지 않는 이유: 호스트 세션 백(any 개수)과 뷰포트 prop 묶음이
  * 래칫으로 동결돼 있어, 새 키 하나가 곧 래칫 위반이다.
  */
-export type StudioDialogueTranslateSurface = false | "translate" | "qa" | "review";
+export type StudioDialogueTranslateSurface = false | "translate" | "qa" | "review" | "ocr";
 
 export type StudioDialogueTranslatePanelProps = {
   /** 전체 페이지(요소·그룹·번역·검수 저장소 포함) — StudioPage 의 pages 를 그대로 받는다. */
@@ -176,6 +177,8 @@ export type StudioDialogueTranslatePanelProps = {
   onOcrReviewChange?: (draftId: string, status: DialogueReviewStatus | null) => void;
   /** 승인된 초안만 캔버스에 반영할 때 — 호스트가 코어 buildOcrImportElements로 커밋한다. */
   onOcrImportApproved?: () => void;
+  /** 기기 안 읽기·번역·반영 컨트롤 상태(useStudioDialogueOcrImport) — OCR 섹션의 device로 그대로 넘긴다. */
+  ocrDevice?: StudioDialogueOcrDeviceState;
   /** 말풍선 테마 — 행간·자간 기본값을 고른다. 없으면 리졸버의 안전 기본값을 쓴다. */
   webtoonTheme?: BubbleWebtoonTheme;
   /** 발견 → 캔버스 요소 선택(다른 페이지면 전환). 없으면 초안 화면 안에서만 되짚는다. */
@@ -200,6 +203,15 @@ const localeChipClass = (active: boolean) =>
   cx(
     "rounded-full border px-2 py-0.5 text-[0.62rem] font-medium transition-colors",
     active ? "border-accent bg-accent text-on-accent" : "border-line bg-card text-fg-3 hover:bg-raised"
+  );
+
+// 화면 전환 토글(OCR 가져오기·대조 검수·현지화 QA) — 줄지 않고 한 줄로 쓰며, 넘치면 토글 단위로 다음 줄에 놓인다.
+const surfaceToggleClass = (active: boolean) =>
+  cx(
+    "inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border px-2 text-[0.62rem] font-semibold transition-colors",
+    active ? "border-accent/35 bg-accent-soft text-accent" : "border-line bg-card text-fg-2 hover:bg-raised",
+    STUDIO_FOCUS_RING,
+    STUDIO_TOUCH_TARGET
   );
 
 export function StudioDialogueTranslatePanel({
@@ -240,6 +252,7 @@ export function StudioDialogueTranslatePanel({
   onOcrTranslationChange,
   onOcrReviewChange,
   onOcrImportApproved,
+  ocrDevice,
   webtoonTheme,
   onRevealCue,
   measurer,
@@ -440,26 +453,31 @@ export function StudioDialogueTranslatePanel({
       aria-label={translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "대사 번역")}
       className="absolute right-3 top-3 z-40 flex max-h-[calc(100%-5rem)] w-[min(22rem,calc(100%-1.5rem))] flex-col overflow-hidden rounded-xl border border-line bg-panel/95 shadow-xl backdrop-blur"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-line/60 px-3 py-2">
-        <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
-          <Languages size={13} className="text-accent" aria-hidden />
-          {translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "대사 번역")}<span className="font-medium text-fg-3">· {providerLabel}</span>
-        </p>
-        <div className="flex items-center gap-1.5">
+      {/* 머리: 제목(길면 말줄임)과 닫기, 그 아래 줄에 화면 전환 토글 — 좁은 패널에서도 글자가 음절마다 꺾이지 않는다. */}
+      <div className="space-y-1.5 border-b border-line/60 px-3 py-2">
+        <div className="flex items-center gap-2">
+          <p className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-bold text-fg">
+            <Languages size={13} className="shrink-0 text-accent" aria-hidden />
+            <span className="shrink-0 whitespace-nowrap">{translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "대사 번역")}</span>
+            <span className="min-w-0 truncate font-medium text-fg-3" title={providerLabel}>· {providerLabel}</span>
+          </p>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "대사 번역 닫기")}
+            className="grid size-6 shrink-0 place-items-center rounded-lg border border-line text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <X size={13} />
+          </button>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
           {onOcrBuildDrafts ? (
             <button
               type="button"
               onClick={() => setOcrVisible(!ocrVisible)}
               aria-pressed={ocrVisible}
               title={translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "OCR 가져오기 — 이미지에서 읽은 대사를 검수 대기 초안으로 만들어 승인분만 말풍선으로 넣는다")}
-              className={cx(
-                "inline-flex items-center gap-1 rounded-lg border px-2 text-[0.62rem] font-semibold transition-colors",
-                ocrVisible
-                  ? "border-accent/35 bg-accent-soft text-accent"
-                  : "border-line bg-card text-fg-2 hover:bg-raised",
-                STUDIO_FOCUS_RING,
-                STUDIO_TOUCH_TARGET
-              )}
+              className={surfaceToggleClass(ocrVisible)}
             >
               <Import size={12} aria-hidden />
               {translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "OCR 가져오기")}</button>
@@ -469,14 +487,7 @@ export function StudioDialogueTranslatePanel({
             onClick={() => setReviewVisible(!reviewVisible)}
             aria-pressed={reviewVisible}
             title={translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "번역 대조 검수 — 적용된 번역을 원문과 나란히 놓고 승인·수정 필요를 남긴다")}
-            className={cx(
-              "inline-flex items-center gap-1 rounded-lg border px-2 text-[0.62rem] font-semibold transition-colors",
-              reviewVisible
-                ? "border-accent/35 bg-accent-soft text-accent"
-                : "border-line bg-card text-fg-2 hover:bg-raised",
-              STUDIO_FOCUS_RING,
-              STUDIO_TOUCH_TARGET
-            )}
+            className={surfaceToggleClass(reviewVisible)}
           >
             <ListChecks size={12} aria-hidden />
             {translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "대조 검수")}</button>
@@ -485,25 +496,10 @@ export function StudioDialogueTranslatePanel({
             onClick={() => setQaVisible(!qaVisible)}
             aria-pressed={qaVisible}
             title={translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "현지화 QA — 말풍선 넘침·영문 레터링 문체·MQM 품질 점수")}
-            className={cx(
-              "inline-flex items-center gap-1 rounded-lg border px-2 text-[0.62rem] font-semibold transition-colors",
-              qaVisible
-                ? "border-accent/35 bg-accent-soft text-accent"
-                : "border-line bg-card text-fg-2 hover:bg-raised",
-              STUDIO_FOCUS_RING,
-              STUDIO_TOUCH_TARGET
-            )}
+            className={surfaceToggleClass(qaVisible)}
           >
             <ScanText size={12} aria-hidden />
             {translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "현지화 QA")}</button>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={translateCurrentStaticSourceText("domains.creator.StudioDialogueTranslatePanel", "ko", "대사 번역 닫기")}
-            className="grid size-6 place-items-center rounded-lg border border-line text-fg-2 transition-colors hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            <X size={13} />
-          </button>
         </div>
       </div>
 
@@ -548,6 +544,7 @@ export function StudioDialogueTranslatePanel({
           onTranslationChange={(draftId, text) => onOcrTranslationChange?.(draftId, text)}
           onReviewChange={(draftId, status) => onOcrReviewChange?.(draftId, status)}
           onImportApproved={() => onOcrImportApproved?.()}
+          device={ocrDevice}
         />
       ) : reviewVisible ? (
         // ── D. 번역 대조 검수 화면 ────────────────────────────────────────

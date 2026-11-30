@@ -55,6 +55,10 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  * (StudioVrmGenerateOutfitControls)을 더해 5파일.
  * 표시 정본은 studio.vrmGenerateStatus.* (status-i18n/studio-vrm-generate-status-i18n 등록) 키
  * (studio-vrm-generate-status-i18n 계약과 짝).
+ * 10차 등록 (REA 7 기기 안 만화 페이지 현지화, 2026-11-30): 대사 번역 패널 E 화면 2파일
+ * (lettering/StudioDialogueOcrImportSection·StudioDialogueOcrDeviceControls).
+ * 표시 정본은 studio.dialogueOcr.* (lettering/studio-dialogue-ocr-i18n 등록) 키
+ * (studio-dialogue-ocr-i18n 계약과 짝).
  * 파일 크기 래칫 기준선 파일 3개(StudioInspectorImageToolsSection·
  * StudioBg3dEditorSidebarExtras·StudioLift3dPage)는 훅 대신
  * StudioPanelLoading의 labelKey/labelFallback 소품으로 키를 경유한다.
@@ -370,6 +374,8 @@ const GUARDED_FILES = [
   "lettering/StudioDialogueBubbleFitSection.tsx",
   "lettering/StudioDialogueGlossaryEditor.tsx",
   "lettering/StudioDialogueLengthBudgetSection.tsx",
+  "lettering/StudioDialogueOcrDeviceControls.tsx",
+  "lettering/StudioDialogueOcrImportSection.tsx",
   "lettering/StudioDialogueReviewSection.tsx",
   "lettering/StudioDialogueVoiceSection.tsx",
   "lettering/StudioScenePlacementSuggestionPanel.tsx",

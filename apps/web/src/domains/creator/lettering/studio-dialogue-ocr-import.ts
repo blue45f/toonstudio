@@ -4,8 +4,8 @@
  *
  * 왜 이 모듈이 따로 있어야 하는가
  * ------------------------------
- * 기존 번역 동선(studio-dialogue-translate.ts)은 "이미 캔버스에 있는 대사"를 다른
- * 언어로 옮기는 BYOK 흐름이고, 검수(studio-dialogue-review.ts)는 적용된 번역의
+ * 기존 번역 동선(studio-dialogue-translate.ts)은 "이미 캔버스에 있는 대사"를 AI 설정의
+ * 텍스트 경로로 다른 언어로 옮기는 흐름이고, 검수(studio-dialogue-review.ts)는 적용된 번역의
  * 사후 대조다. 그런데 해외 작품을 들여오거나 이미지로만 남은 회차를 현지화할 때는
  * 출발점이 캔버스 요소가 아니라 **이미지 속 글자**다. OCR 결과(텍스트+위치+신뢰도)를
  * 받아 읽기 순서 초안으로 정리하고, 번역이 붙을 자리와 말풍선 배치까지 계산해
@@ -14,18 +14,24 @@
  * 이 모듈이 추가하는 것:
  *  · OCR 블록 정규화 — 빈 블록 제거, 줄 단위 공백 정리, 읽기 순서(위→아래 행 밴드,
  *    같은 행이면 왼쪽→오른쪽) 정렬, 신뢰도 정규화(0~1 밖·NaN은 "모름"=null).
+ *    공급자가 말풍선 상자(container)와 말풍선 안/밖 구분(kind)을 주면 초안에 그대로 옮기고,
+ *    주지 않으면 그 키 자체를 만들지 않는다(없는 정보를 지어내지 않는다).
  *  · 자동 배치 — 위치 박스가 있는 블록은 그 박스를(패널이 주어지면 패널 안으로
  *    클램프해) 그대로 쓰고, 박스가 없는 블록은 기존 자동 배치 코어
  *    (studio-bubble-auto-layout.ts의 autoLayoutBalloons)에 위임한다. 패널 크기를
  *    모르면 결정적 세로 쌓기(stack)로 대체하고 배치 출처를 초안에 그대로 남긴다.
  *  · 번역 연결점 — 번역이 필요한 초안을 기존 번역 코어의 입력 형태
  *    (DialogueTranslatableItem)로 내보내고, 결과(Map)를 다시 초안에 채운다.
- *    이 모듈은 네트워크를 호출하지 않는다 — 실제 번역 생성(BYOK)은 기존
- *    studio-ai-client.ts 경로가 사용자 실행으로만 담당한다(비용 단계 분리).
+ *    이 모듈은 네트워크를 호출하지 않는다 — 실제 번역 생성은 기존 studio-ai-client.ts의
+ *    AI 설정의 텍스트 경로가 사용자 실행으로만 담당한다(비용 단계 분리).
  *  · 사람 검수 게이트 — 초안은 전부 "검수 대기"로 시작한다. 번역문을 고치면 검수
  *    상태는 자동으로 사라지고(고쳐진 문장을 예전 승인으로 통과시키지 않는다 —
  *    studio-dialogue-review.ts와 같은 정직성 규칙), 번역이 없는 초안은 승인할 수
- *    없다. 캔버스 반영(buildOcrImportElements)은 승인된 초안만 요소로 만들고,
+ *    없다. OCR 원문을 고치면 그 원문으로 만든 번역과 검수도 함께 사라진다.
+ *    번역문은 그 언어(번역 로케일)를 함께 기억하고(알 때만), 반영할 대상 로케일을 주면 다른 언어로 번역된
+ *    초안은 넣지 않는다(other-locale — 영어 번역문을 일본어 자리에 넣지 않는다).
+ *    캔버스 반영(buildOcrImportElements)은 승인된 초안만 완전한 말풍선 요소로 만들고
+ *    (요소 모양은 studio-dialogue-ocr-element.ts, 호출부가 createElement로 바꿀 수 있다),
  *    나머지는 사유와 함께 blocked로 돌려준다(조용히 버리지 않는다).
  *
  * 정직성 규칙:
@@ -48,12 +54,16 @@ import {
   type AutoLayoutPanel,
 } from "./studio-bubble-auto-layout";
 import type { DialogueElementLike, DialoguePageLike } from "./studio-dialogue-batch";
+import { createOcrImportBubbleElement } from "./studio-dialogue-ocr-element";
 import type { DialogueReviewStatus } from "./studio-dialogue-review";
 import type { DialogueTranslatableItem } from "./studio-dialogue-translate";
 
 // ── 입력(OCR 공급자 결과 — 공급자는 이 모듈 밖에 있다) ─────────────────────
 
-/** OCR 블록 1건. box는 페이지 좌표(px) — 없는 공급자(텍스트만)도 허용한다. */
+/** 글자 덩어리가 말풍선 안 글자인지(bubble-text), 말풍선 밖(그림 위) 글자인지(free-text). */
+export type OcrTextBlockKind = "bubble-text" | "free-text";
+
+/** OCR 블록 1건. box·container는 페이지 좌표(px) — 없는 공급자(텍스트만)도 허용한다. */
 export interface OcrTextBlock {
   /** 공급자가 준 식별자. 없으면 페이지·순번으로 결정적으로 만든다. */
   id?: string;
@@ -61,6 +71,10 @@ export interface OcrTextBlock {
   box?: { x: number; y: number; width: number; height: number };
   /** 0~1 인식 신뢰도. 없거나 숫자가 아니면 "모름"으로 다룬다. */
   confidence?: number;
+  /** 글자를 둘러싼 말풍선 상자. 패널을 알면 box와 같은 규칙으로 패널 안에 클램프한다. */
+  container?: { x: number; y: number; width: number; height: number };
+  /** 말풍선 안/밖 구분. 공급자가 모르면 없다. */
+  kind?: OcrTextBlockKind;
 }
 
 /** 페이지 1장의 OCR 입력. panel을 알면 박스 클램프·자동 배치에 쓰고, 모르면 쌓기 배치. */
@@ -101,6 +115,11 @@ export interface OcrImportDraft {
   readonly sourceText: string;
   /** 번역문. 없으면 null = 미번역(빈 문자열로 채우지 않는다). */
   readonly translation: string | null;
+  /**
+   * 번역문의 언어(번역 로케일, dialogueI18n 키). 번역과 함께 로케일을 알려 준 경우에만 키가 있다 — AI 번역은
+   * 요청한 대상 로케일, 손으로 고친 번역은 그때의 대상 로케일이다. 번역이 없으면 키도 없다.
+   */
+  readonly translationLocale?: string;
   /** 인식 신뢰도 0~1. 공급자가 주지 않았으면 null. */
   readonly confidence: number | null;
   /** 신뢰도가 임계 미만이라 사람이 원문을 특히 확인할 차례인지. */
@@ -110,6 +129,10 @@ export interface OcrImportDraft {
   readonly placementSource: OcrPlacementSource;
   /** 검수 상태. null = 미검수. */
   readonly status: DialogueReviewStatus | null;
+  /** 공급자가 준 말풍선 상자(패널 안으로 클램프). 공급자가 주지 않았으면 키 자체가 없다. */
+  readonly container?: { x: number; y: number; width: number; height: number };
+  /** 말풍선 안/밖. 공급자가 주지 않았으면 키 자체가 없다. */
+  readonly kind?: OcrTextBlockKind;
 }
 
 // ── 정규화 헬퍼 ───────────────────────────────────────────────────────────
@@ -132,6 +155,11 @@ function normalizeConfidence(value: number | undefined): number | null {
   const n = finite(value);
   if (n === null) return null;
   return Math.min(1, Math.max(0, n));
+}
+
+/** 알려진 두 값만 받는다 — 그 밖의 값은 "모름"(키 없음)으로 다룬다. */
+function normalizeKind(kind: unknown): OcrTextBlockKind | null {
+  return kind === "bubble-text" || kind === "free-text" ? kind : null;
 }
 
 function normalizeBox(
@@ -260,6 +288,8 @@ export function buildOcrImportDrafts(
       const placement: OcrPlacement | null = p.box
         ? { ...p.box, source: "ocr-box" }
         : (placementById.get(id) ?? null);
+      const container = normalizeBox(p.block.container, pageInput.panel);
+      const kind = normalizeKind(p.block.kind);
       drafts.push({
         id,
         pageId: pageInput.pageId,
@@ -271,6 +301,9 @@ export function buildOcrImportDrafts(
         placement,
         placementSource: p.box ? "ocr-box" : placement ? placement.source : "unplaced",
         status: null,
+        // 공급자가 준 경우에만 키를 만든다(붙여넣기 초안의 모양은 예전 그대로).
+        ...(container ? { container } : {}),
+        ...(kind ? { kind } : {}),
       });
     });
   });
@@ -307,15 +340,33 @@ export function ocrDraftsNeedingTranslation(
     .map((draft) => ({ id: draft.id, text: draft.sourceText }));
 }
 
+/** 번역문·번역 로케일을 바꾼 새 초안(검수 상태는 지운다). 로케일을 모르면 translationLocale 키를 만들지 않는다. */
+function withTranslation(
+  draft: OcrImportDraft,
+  translation: string | null,
+  translationLocale: string | undefined
+): OcrImportDraft {
+  const { translationLocale: _previousLocale, ...rest } = draft;
+  return {
+    ...rest,
+    translation,
+    status: null,
+    ...(translation !== null && translationLocale !== undefined ? { translationLocale } : {}),
+  };
+}
+
 /**
  * 번역 결과(id → 번역문)를 초안에 채운다. 요청하지 않은 id는 무시하고(환각 방어 —
  * parseTranslationResponse와 같은 태도), 공백뿐인 결과는 미번역으로 둔다.
- * 번역문이 실제로 바뀌면 그 초안의 검수 상태는 사라진다(미검수로 복귀).
+ * locale을 주면 그 번역의 언어로 기억한다(translationLocale). 주지 않으면 번역문이 그대로일 때만 기억한 언어를
+ * 두고, 번역문이 바뀌면 언어를 모르는 것으로 둔다(지어내지 않는다).
+ * 번역문이나 그 언어가 실제로 바뀌면 그 초안의 검수 상태는 사라진다(미검수로 복귀).
  * 바뀐 것이 없으면 입력 배열을 그대로 돌려준다.
  */
 export function applyOcrTranslationResults(
   drafts: readonly OcrImportDraft[],
-  results: ReadonlyMap<string, string>
+  results: ReadonlyMap<string, string>,
+  locale?: string
 ): readonly OcrImportDraft[] {
   if (results.size === 0) return drafts;
   let changed = false;
@@ -323,20 +374,46 @@ export function applyOcrTranslationResults(
     const raw = results.get(draft.id);
     if (raw === undefined) return draft;
     const text = raw.trim() ? raw : null;
-    if (text === draft.translation) return draft;
+    const translationLocale =
+      text === null ? undefined : (locale ?? (text === draft.translation ? draft.translationLocale : undefined));
+    if (text === draft.translation && translationLocale === draft.translationLocale) return draft;
     changed = true;
-    return { ...draft, translation: text, status: null };
+    return withTranslation(draft, text, translationLocale);
   });
   return changed ? next : drafts;
 }
 
-/** 검수 화면에서 번역문 하나를 손으로 고친다 — applyOcrTranslationResults와 같은 규칙. */
+/** 검수 화면에서 번역문 하나를 손으로 고친다(locale = 고칠 때의 대상 로케일) — applyOcrTranslationResults와 같은 규칙. */
 export function setOcrDraftTranslation(
+  drafts: readonly OcrImportDraft[],
+  draftId: string,
+  text: string,
+  locale?: string
+): readonly OcrImportDraft[] {
+  return applyOcrTranslationResults(drafts, new Map([[draftId, text]]), locale);
+}
+
+/**
+ * 검수 화면에서 OCR 원문 하나를 손으로 고친다(인식이 틀렸을 때). 원문이 바뀌면 그 원문으로 만든
+ * 번역과 검수 판정은 더 이상 맞지 않으므로 둘 다 지운다(미번역·미검수 복귀 — 번역문 수정과 같은
+ * 정직성 규칙). 줄 공백은 normalizeOcrText로 정리하고, 정리한 결과가 비면 무시한다(빈 초안은
+ * 만들지 않는다). 인식 신뢰도는 인식기의 값이므로 그대로 둔다. 바뀐 것이 없으면 입력 배열을 그대로
+ * 돌려준다.
+ */
+export function setOcrDraftSourceText(
   drafts: readonly OcrImportDraft[],
   draftId: string,
   text: string
 ): readonly OcrImportDraft[] {
-  return applyOcrTranslationResults(drafts, new Map([[draftId, text]]));
+  const sourceText = normalizeOcrText(text);
+  if (!sourceText) return drafts;
+  let changed = false;
+  const next = drafts.map((draft) => {
+    if (draft.id !== draftId || draft.sourceText === sourceText) return draft;
+    changed = true;
+    return withTranslation({ ...draft, sourceText }, null, undefined);
+  });
+  return changed ? next : drafts;
 }
 
 // ── 사람 검수 ─────────────────────────────────────────────────────────────
@@ -414,12 +491,14 @@ export function groupOcrDrafts(
 
 // ── 캔버스 반영(승인분만) ─────────────────────────────────────────────────
 
+/** 반영이 막힌 사유. other-locale은 승인됐지만 반영할 대상 로케일과 다른 언어로 번역된 초안이다. */
 export type OcrImportBlockReason =
   | "untranslated"
   | "unreviewed"
   | "needs-edit"
   | "unplaced"
-  | "duplicate-id";
+  | "duplicate-id"
+  | "other-locale";
 
 export interface OcrImportBlocked {
   draftId: string;
@@ -433,75 +512,137 @@ export const OCR_IMPORT_BLOCK_REASON_LABEL: Record<OcrImportBlockReason, string>
   "needs-edit": "수정 필요로 표시됐어요",
   unplaced: "배치 위치를 정하지 못했어요",
   "duplicate-id": "같은 id의 말풍선이 이미 있어요",
+  "other-locale": "넣을 언어와 다른 언어로 번역됐어요",
 };
+
+/** 반영 판정 선택 사항. */
+export interface OcrImportPlanOptions {
+  /**
+   * 반영할 번역 로케일. 주면 번역 로케일을 아는 초안 가운데 이와 다른 초안은 other-locale로 막는다(그 언어의
+   * 번역문을 이 로케일 자리에 넣지 않는다). 없으면 로케일을 보지 않는다(예전 동작).
+   */
+  readonly targetLocale?: string;
+}
 
 /** 승인된 초안이 만들 새 말풍선 요소의 id — 초안 id와 충돌하지 않게 접두를 단다. */
 export function ocrElementIdForDraft(draftId: string): string {
   return `ocr:${draftId}`;
 }
 
+/** 반영이 확정된 초안 — 번역문과 배치가 있고 승인됐다. */
+export type OcrImportApprovedDraft = OcrImportDraft & {
+  readonly translation: string;
+  readonly placement: OcrPlacement;
+  readonly status: "approved";
+};
+
+/** 이번 반영에 실제로 들어갈 초안 1건과 그 초안이 만들 요소 id. */
+export interface OcrImportAcceptedDraft {
+  readonly draft: OcrImportApprovedDraft;
+  /** ocrElementIdForDraft(draft.id). */
+  readonly elementId: string;
+}
+
+/** 승인 게이트를 통과했으면 좁힌 초안을, 아니면 막힌 사유를 돌려준다. */
+function approveOcrDraft(draft: OcrImportDraft): OcrImportApprovedDraft | OcrImportBlockReason {
+  const { translation, placement, status } = draft;
+  if (translation === null) return "untranslated";
+  if (status === "needs-edit") return "needs-edit";
+  if (status !== "approved") return "unreviewed";
+  if (placement === null) return "unplaced";
+  return { ...draft, translation, placement, status };
+}
+
 /**
- * 승인된 초안만 새 말풍선 요소로 만들어 해당 페이지 끝에 덧붙인다.
- * 승인되지 않았거나(미번역·미검수·수정 필요) 배치·id가 막힌 초안은 blocked로
- * 사유와 함께 돌려준다 — 하나라도 반영되면 새 페이지 배열, 아니면 입력 그대로.
- * 새 요소의 text는 번역문이다(원문은 요소가 아니라 초안에 남는다).
+ * 이번 반영에 실제로 들어갈 초안을 정한다(요소는 만들지 않는다 — 순수 판정). 승인되지 않았거나
+ * (미번역·미검수·수정 필요) 다른 언어로 번역됐거나(options.targetLocale을 줄 때) 배치·페이지·id가 막힌 초안은
+ * 사유와 함께 blocked로 돌려준다. buildOcrImportElements가 이 결과 그대로 요소를 만들므로, 반영 전에 같은
+ * 판정이 필요한 단계(예: 들어갈 초안의 원래 글자만 지우기)가 같은 options로 먼저 부를 수 있다.
  */
-export function buildOcrImportElements<P extends DialoguePageLike>(
-  pages: readonly P[],
-  drafts: readonly OcrImportDraft[]
-): { pages: readonly P[]; imported: number; blocked: OcrImportBlocked[] } {
+export function planOcrImportElements(
+  pages: readonly DialoguePageLike[],
+  drafts: readonly OcrImportDraft[],
+  options: OcrImportPlanOptions = {}
+): { accepted: OcrImportAcceptedDraft[]; blocked: OcrImportBlocked[] } {
+  const accepted: OcrImportAcceptedDraft[] = [];
   const blocked: OcrImportBlocked[] = [];
-  const elementsByPage = new Map<string, DialogueElementLike[]>();
+  const acceptedIdsByPage = new Map<string, Set<string>>();
 
   for (const draft of drafts) {
-    if (draft.translation === null) {
-      blocked.push({ draftId: draft.id, reason: "untranslated" });
+    const approved = approveOcrDraft(draft);
+    if (typeof approved === "string") {
+      blocked.push({ draftId: draft.id, reason: approved });
       continue;
     }
-    if (draft.status === "needs-edit") {
-      blocked.push({ draftId: draft.id, reason: "needs-edit" });
+    const locale = approved.translationLocale;
+    if (options.targetLocale !== undefined && locale !== undefined && locale !== options.targetLocale) {
+      blocked.push({ draftId: draft.id, reason: "other-locale" });
       continue;
     }
-    if (draft.status !== "approved") {
-      blocked.push({ draftId: draft.id, reason: "unreviewed" });
-      continue;
-    }
-    if (draft.placement === null) {
-      blocked.push({ draftId: draft.id, reason: "unplaced" });
-      continue;
-    }
-    const page = pages.find((candidate) => candidate.id === draft.pageId);
+    const page = pages.find((candidate) => candidate.id === approved.pageId);
     if (!page) {
       blocked.push({ draftId: draft.id, reason: "unplaced" });
       continue;
     }
-    const elementId = ocrElementIdForDraft(draft.id);
-    const alreadyThere =
-      page.elements.some((el) => el.id === elementId) ||
-      (elementsByPage.get(draft.pageId) ?? []).some((el) => el.id === elementId);
-    if (alreadyThere) {
+    const elementId = ocrElementIdForDraft(approved.id);
+    const acceptedIds = acceptedIdsByPage.get(approved.pageId) ?? new Set<string>();
+    if (acceptedIds.has(elementId) || page.elements.some((el) => el.id === elementId)) {
       blocked.push({ draftId: draft.id, reason: "duplicate-id" });
       continue;
     }
+    acceptedIds.add(elementId);
+    acceptedIdsByPage.set(approved.pageId, acceptedIds);
+    accepted.push({ draft: approved, elementId });
+  }
+  return { accepted, blocked };
+}
+
+export interface BuildOcrImportElementsOptions<E extends DialogueElementLike = DialogueElementLike>
+  extends OcrImportPlanOptions {
+  /**
+   * 승인된 초안 하나를 캔버스 요소로 만든다(elementId = ocrElementIdForDraft 결과). 없으면 자동 배치
+   * 자리에 보이는 speech 말풍선(text = 번역문)을 만든다. 돌려준 요소의 id는 elementId로 맞춘다
+   * (중복 검사와 같은 id여야 문서에 같은 id가 두 번 들어가지 않는다).
+   */
+  createElement?(draft: OcrImportApprovedDraft, elementId: string): E;
+}
+
+/**
+ * 승인된 초안만 새 말풍선 요소로 만들어 해당 페이지 끝에 덧붙인다.
+ * 승인되지 않았거나(미번역·미검수·수정 필요) 배치·id가 막힌 초안은 blocked로
+ * 사유와 함께 돌려준다 — 하나라도 반영되면 새 페이지 배열, 아니면 입력 그대로.
+ * 기본 요소는 완전한 BubbleEl(보이는 speech 말풍선, 꼬리 없음)이고 text는 번역문이다
+ * (원문은 요소가 아니라 초안에 남는다). createElement로 요소 모양을 바꿀 수 있다.
+ */
+export function buildOcrImportElements<P extends DialoguePageLike>(
+  pages: readonly P[],
+  drafts: readonly OcrImportDraft[],
+  options: BuildOcrImportElementsOptions<P["elements"][number]> = {}
+): { pages: readonly P[]; imported: number; blocked: OcrImportBlocked[] } {
+  const { accepted, blocked } = planOcrImportElements(
+    pages,
+    drafts,
+    options.targetLocale === undefined ? {} : { targetLocale: options.targetLocale }
+  );
+  if (accepted.length === 0) return { pages, imported: 0, blocked };
+
+  const elementsByPage = new Map<string, DialogueElementLike[]>();
+  for (const { draft, elementId } of accepted) {
+    const created: DialogueElementLike = options.createElement
+      ? options.createElement(draft, elementId)
+      : createOcrImportBubbleElement({ id: elementId, draft });
     const list = elementsByPage.get(draft.pageId) ?? [];
-    list.push({
-      id: elementId,
-      type: "bubble",
-      text: draft.translation,
-      x: draft.placement.x,
-      y: draft.placement.y,
-      width: draft.placement.width,
-      height: draft.placement.height,
-    });
+    list.push(created.id === elementId ? created : { ...created, id: elementId });
     elementsByPage.set(draft.pageId, list);
   }
 
-  if (elementsByPage.size === 0) return { pages, imported: 0, blocked };
   let imported = 0;
   const next = pages.map((page): P => {
     const additions = elementsByPage.get(page.id);
     if (!additions || additions.length === 0) return page;
     imported += additions.length;
+    // 새 요소는 P의 요소 형태(createElement 반환형)이거나 완전한 BubbleEl이다 — 제네릭 P를 다시
+    // 조립했음을 여기서만 단언한다(studio-dialogue-translate.ts의 병합과 같은 관례).
     return { ...page, elements: [...page.elements, ...additions] } as P;
   });
   return { pages: next, imported, blocked };
