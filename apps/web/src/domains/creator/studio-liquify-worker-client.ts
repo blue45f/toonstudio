@@ -1,12 +1,13 @@
 import {
   STUDIO_LIQUIFY_WORKER_PROTOCOL_VERSION,
-  assertStudioLiquifyImageData,
   assertStudioLiquifyField,
+  studioLiquifyRequestExpectsField,
+  assertStudioLiquifyImageData,
   assertStudioLiquifyRequest,
   studioLiquifyRequestTransfers,
   type StudioLiquifyWorkerResponseMessage,
-  type StudioLiquifyWorkerSuccessMessage,
   type StudioLiquifyWorkerRunMessage,
+  type LiquifyDisplacementField,
   type StudioLiquifyWorkerRunRequest,
 } from "./studio-liquify-worker-protocol";
 
@@ -42,8 +43,15 @@ export interface StudioLiquifyWorkerClientResult {
   execution: "worker" | "direct";
   /** false면 스트로크가 유효한 변위 필드를 만들지 못해 dst가 원본 그대로다. */
   applied: boolean;
-  field?: StudioLiquifyWorkerSuccessMessage["field"];
   dst: StudioImageDataLike;
+  /**
+   * 세션 필드(전체 canvas 좌표): `returnField` 스트로크는 합성(또는 새 획) 필드, `refine` 필드 요청은
+   * 보정한 필드. 그 밖의 요청에는 없다.
+   */
+  field?: LiquifyDisplacementField;
+  /** 스트로크 `accumulate` 합성에 성공했는지. */
+  fieldComposed?: boolean;
+  fieldHasDisplacement?: boolean;
 }
 
 const DEFAULT_READY_TIMEOUT_MS = 3_000;
@@ -111,7 +119,6 @@ function cloneSafeLiquifyRequest(request: StudioLiquifyWorkerRunRequest): Studio
   assertStudioLiquifyRequest(request);
   const claimedBuffers = new Set<ArrayBuffer>();
   const pixels = {
-    ...(request.retainField ? { retainField: true } : {}),
     src: {
       data: transferableView(request.src.data, claimedBuffers),
       width: request.src.width,
@@ -137,11 +144,19 @@ function cloneSafeLiquifyRequest(request: StudioLiquifyWorkerRunRequest): Studio
         strength: request.stroke.strength,
         ...(request.stroke.options === undefined ? {} : { options: { ...request.stroke.options } }),
       },
+      ...(request.returnField === true ? { returnField: true } : {}),
+      // 세션 누적 필드는 호출자 상태라 Worker 실패 뒤에도 남도록 개인 사본을 보낸다.
+      ...(request.accumulate === undefined ? {} : {
+        accumulate: {
+          ...request.accumulate,
+          dx: new Float32Array(request.accumulate.dx),
+          dy: new Float32Array(request.accumulate.dy),
+        },
+      }),
     };
   }
   return {
     ...pixels,
-    ...(request.smooth ? { smooth: true } : {}),
     field: {
       originX: request.field.originX,
       originY: request.field.originY,
@@ -153,6 +168,7 @@ function cloneSafeLiquifyRequest(request: StudioLiquifyWorkerRunRequest): Studio
       dx: new Float32Array(request.field.dx),
       dy: new Float32Array(request.field.dy),
     },
+    ...(request.refine === undefined ? {} : { refine: { ...request.refine } }),
   };
 }
 
@@ -163,23 +179,44 @@ async function runLiquifyDirect(
   throwIfAborted(signal);
   // Direct is an independently selected mode and is never entered after Worker failure.
   const { applyLiquifyDisplacement, buildLiquifyDisplacementField } = await import("./studio-liquify");
+  const { planStudioLiquifySessionRun } = await import("./liquify/studio-liquify-session-field");
   throwIfAborted(signal);
-  const field = "stroke" in request
+  const canvasWidth = request.region?.canvasWidth ?? request.src.width;
+  const canvasHeight = request.region?.canvasHeight ?? request.src.height;
+  const isStroke = "stroke" in request;
+  const field = isStroke
     ? buildLiquifyDisplacementField(
         request.stroke.points,
         request.stroke.radiusPx,
         request.stroke.strength,
-        request.region?.canvasWidth ?? request.src.width,
-        request.region?.canvasHeight ?? request.src.height,
+        canvasWidth,
+        canvasHeight,
         { ...request.stroke.options, signal },
       )
-    : request.smooth ? (await import("./studio-liquify-refinement")).smoothStudioLiquifyStrokeField(request.field, signal) : request.field;
-  if (!field) return { execution: "direct", applied: false, dst: request.dst };
-  applyLiquifyDisplacement(request.src, request.dst, field, {
-    signal,
-    ...(request.region === undefined ? {} : { region: request.region }),
+    : request.field;
+  const plan = planStudioLiquifySessionRun({
+    field,
+    isStroke,
+    returnField: isStroke && request.returnField === true,
+    ...(isStroke && request.accumulate ? { accumulate: request.accumulate } : {}),
+    ...(!isStroke && request.refine ? { refine: request.refine } : {}),
+    canvasWidth,
+    canvasHeight,
   });
-  return { execution: "direct", applied: true, dst: request.dst, ...(request.retainField ? { field } : {}) };
+  if (plan.applyField) {
+    applyLiquifyDisplacement(request.src, request.dst, plan.applyField, {
+      signal,
+      ...(request.region === undefined ? {} : { region: request.region }),
+    });
+  }
+  return {
+    execution: "direct",
+    applied: plan.applyField !== null,
+    dst: request.dst,
+    ...(plan.sessionField ? { field: plan.sessionField } : {}),
+    ...(plan.composed === undefined ? {} : { fieldComposed: plan.composed }),
+    ...(plan.hasDisplacement === undefined ? {} : { fieldHasDisplacement: plan.hasDisplacement }),
+  };
 }
 
 function deserializeWorkerError(response: Extract<
@@ -297,7 +334,6 @@ function runLiquifyWithWorker(
         return;
       }
       try {
-        if (request.retainField && response.applied) assertStudioLiquifyField(response.field);
         assertStudioLiquifyImageData(response.dst, "리퀴파이 Worker 결과");
         if (typeof response.applied !== "boolean") {
           throw new TypeError("리퀴파이 Worker 적용 여부가 올바르지 않습니다.");
@@ -305,12 +341,28 @@ function runLiquifyWithWorker(
         if (response.dst.width !== request.dst.width || response.dst.height !== request.dst.height) {
           throw new RangeError("리퀴파이 Worker 결과 크기가 요청과 일치하지 않습니다.");
         }
+        // 요청하지 않은 필드는 받지 않는다. 요청한 필드는 세션 상태가 되므로 형식을 다시 확인한다.
+        if (response.field !== undefined) {
+          if (!studioLiquifyRequestExpectsField(request)) {
+            throw new TypeError("리퀴파이 Worker가 요청하지 않은 변위 필드를 반환했습니다.");
+          }
+          assertStudioLiquifyField(response.field, "리퀴파이 Worker 변위 필드");
+        }
       } catch (error) {
         finish(() => reject(error));
         return;
       }
       finish(
-        () => resolve({ execution: "worker", applied: response.applied, dst: response.dst, ...(request.retainField && response.field ? { field: response.field } : {}) }),
+        () => resolve({
+          execution: "worker",
+          applied: response.applied,
+          dst: response.dst,
+          ...(response.field === undefined ? {} : { field: response.field }),
+          ...(response.fieldComposed === undefined ? {} : { fieldComposed: response.fieldComposed }),
+          ...(response.fieldHasDisplacement === undefined
+            ? {}
+            : { fieldHasDisplacement: response.fieldHasDisplacement }),
+        }),
         lifecycle.keepAlive === true,
       );
     };

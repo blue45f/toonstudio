@@ -148,6 +148,8 @@ describe("Studio canvas image I/O module boundary", () => {
     // studio-cuttoon-edit/studio-host-raster-edit-and-shape-helpers.ts 및
     // studio-host-liquify-and-selection-pointer-helpers.ts 로 추출되며 호출 소유권이 분산되었다
     // (총 호출 수 보존: loadStudioPixelEditImage 14+5=19, loadStudioRetouchSourceImage 4+1=5).
+    // 의도적 변경(2026-11-30): 리퀴파이 획과 복원·매끄럽게가 각자 원본을 읽는 세션 헬퍼로 옮겨
+    // loadStudioRetouchSourceImage 는 호스트 3 + 포인터 헬퍼 1 + 세션 헬퍼 2 = 6 이다.
     const rasterEditHelpers = moduleShape(
       "../studio-cuttoon-edit/studio-host-raster-edit-and-shape-helpers.ts",
     );
@@ -156,15 +158,18 @@ describe("Studio canvas image I/O module boundary", () => {
     );
     expect(callCount(page.sourceFile, "loadStudioPixelEditImage")).toBe(14);
     expect(callCount(rasterEditHelpers.sourceFile, "loadStudioPixelEditImage")).toBe(5);
-    // 리퀴파이 확정·재보정은 원본과 취소 신호를 전용 모듈로 넘긴다. 원본 로드는 총 5회로 유지한다.
-    const liquifyBrowser = moduleShape("../studio-liquify-browser.ts");
+    // 리퀴파이 획·복원·매끄럽게 커밋은 세션 헬퍼로 옮겼다. 원본 로드마다 그 커밋의 취소 신호를 넘긴다.
+    const liquifySession = moduleShape("../studio-cuttoon-edit/studio-host-liquify-session-helpers.ts");
     expect(callCount(page.sourceFile, "loadStudioRetouchSourceImage")).toBe(3);
-    expect(callCount(page.sourceFile, "renderStudioEditableLiquifyStroke")).toBe(1);
-    expect(page.source).toMatch(/renderStudioEditableLiquifyStroke\(\{[^}]*?\bsignal:\s*controller\.signal\b/u);
-    expect(liquifyBrowser.exportedDeclarations.has("renderStudioEditableLiquifyStroke")).toBe(true);
-    expect(liquifyBrowser.source.match(/\bruntime\.loadStudioRetouchSourceImage\(\s*source,\s*signal\s*\)/gu)).toHaveLength(1);
+    expect(callCount(page.sourceFile, "runStudioLiquifyStrokeCommit")).toBe(1);
+    expect(callCount(page.sourceFile, "runStudioLiquifyRefinementCommit")).toBe(1);
+    expect(callCount(liquifySession.sourceFile, "loadStudioRetouchSourceImage")).toBe(2);
+    expect(liquifySession.source.match(
+      /\bloadStudioRetouchSourceImage\(\s*[\w.]+,\s*controller\.signal\s*\)/gu,
+    )).toHaveLength(2);
+    expect(liquifySession.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(3);
     expect(callCount(liquifyPointerHelpers.sourceFile, "loadStudioRetouchSourceImage")).toBe(1);
-    expect(page.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(21);
+    expect(page.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(20);
     expect(rasterEditHelpers.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(6);
     expect(liquifyPointerHelpers.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(3);
     const layerOperations = moduleShape("../layer/studio-layer-operations.ts");
