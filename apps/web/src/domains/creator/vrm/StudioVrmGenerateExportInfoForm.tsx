@@ -233,7 +233,7 @@ export function StudioVrmGenerateExportInfoForm({
         <legend className="text-[0.62rem] font-extrabold text-fg-2">썸네일</legend>
         <div className="flex flex-wrap gap-1.5">
           {([
-            ["auto", "조형 미리보기로 자동"],
+            ["auto", "3D 로 찍어 자동"],
             ["file", "내 이미지"],
             ["none", "넣지 않음"],
           ] as const).map(([mode, label]) => (
@@ -265,6 +265,11 @@ export function StudioVrmGenerateExportInfoForm({
               }}
             />
           </label>
+        ) : null}
+        {thumbnailMode === "auto" ? (
+          <p className="text-[0.58rem] leading-relaxed text-fg-3" data-studio-vrm-thumbnail-auto-hint="">
+            만들 캐릭터를 정면에서 찍어 머리와 어깨를 담아요. 3D 를 그릴 수 없는 기기에서는 조형 미리보기 그림을 써요.
+          </p>
         ) : null}
         {thumbnailError ? <p className="text-[0.58rem] font-bold text-danger">{thumbnailError}</p> : null}
       </fieldset>

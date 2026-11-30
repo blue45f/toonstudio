@@ -15,10 +15,15 @@ import {
 } from "./studio-vrm-generate-export-meta";
 import { STUDIO_VRM_HAIR_SWAY_MAX_CHAINS, STUDIO_VRM_HAIR_SWAY_PRESETS } from "./studio-vrm-generate-hair-sway";
 import { STUDIO_VRM_GENERATE_GENERATOR } from "./studio-vrm-generate-recipe";
+import { renderStudioVrmGenerateThumbnail } from "./studio-vrm-generate-render-thumbnail";
 import { createStudioVrmProportions } from "./studio-vrm-proportion-core";
+import { extractEmbeddedVrmThumbnailBytes } from "./vrm-library";
 import { StudioVrmAvatarForgeGenerateSection } from "./StudioVrmAvatarForgeGenerateSection";
 
 import type { StudioVrmExportProfileStore } from "./studio-vrm-export-profile-store";
+
+// 3D 썸네일은 WebGL 이 있을 때만 렌더 모듈을 불러온다. jsdom 에는 WebGL 이 없으므로 렌더러만 바꿔 끼운다.
+vi.mock("./studio-vrm-generate-render-thumbnail", () => ({ renderStudioVrmGenerateThumbnail: vi.fn() }));
 
 afterEach(cleanup);
 
@@ -463,5 +468,66 @@ describe("StudioVrmAvatarForgeGenerateSection outfit", () => {
     }
     expect((screen.getByRole("slider", { name: "치마 길이" }) as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByRole("slider", { name: "퍼짐" }) as HTMLInputElement).disabled).toBe(true);
+  });
+});
+
+describe("StudioVrmAvatarForgeGenerateSection 3D thumbnail", () => {
+  const webgl = globalThis as { WebGL2RenderingContext?: unknown };
+
+  afterEach(() => {
+    delete webgl.WebGL2RenderingContext;
+    vi.mocked(renderStudioVrmGenerateThumbnail).mockReset();
+  });
+
+  async function generatedThumbnail(onGeneratedFile: ReturnType<typeof renderSection>["onGeneratedFile"]) {
+    fireEvent.click(screen.getByRole("button", { name: "VRM 생성" }));
+    await waitFor(() => expect(onGeneratedFile).toHaveBeenCalledOnce());
+    const file = onGeneratedFile.mock.calls[0]![0];
+    return extractEmbeddedVrmThumbnailBytes(new Uint8Array(await file.arrayBuffer()));
+  }
+
+  it("embeds a 3D shot of the character it is about to generate as the automatic thumbnail", async () => {
+    webgl.WebGL2RenderingContext = class {};
+    const shot = {
+      mimeType: "image/png" as const,
+      bytes: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 7, 7, 7]),
+      width: 1024,
+      height: 1024,
+    };
+    let sourceBytes = 0;
+    vi.mocked(renderStudioVrmGenerateThumbnail).mockImplementation(async (source) => {
+      sourceBytes = source().byteLength;
+      return shot;
+    });
+    const { onGeneratedFile } = renderSection({ state: createAvatarForgeState("natural-short") });
+    expect(await generatedThumbnail(onGeneratedFile)).toEqual({ mimeType: "image/png", bytes: shot.bytes });
+    expect(renderStudioVrmGenerateThumbnail).toHaveBeenCalledOnce();
+    // 렌더러는 지금 생성할 캐릭터의 VRM 을 받는다.
+    expect(sourceBytes).toBeGreaterThan(100_000);
+  });
+
+  it("falls back to the shaping preview when the 3D shot fails, and never loads the renderer without WebGL", async () => {
+    webgl.WebGL2RenderingContext = class {};
+    vi.mocked(renderStudioVrmGenerateThumbnail).mockResolvedValue(null);
+    const first = renderSection({ state: createAvatarForgeState("natural-short") });
+    // jsdom 에서는 미리보기 그림도 그릴 수 없어 썸네일 없이 만든다 — 생성은 막히지 않는다.
+    expect(await generatedThumbnail(first.onGeneratedFile)).toBeNull();
+    expect(renderStudioVrmGenerateThumbnail).toHaveBeenCalledOnce();
+    cleanup();
+
+    delete webgl.WebGL2RenderingContext;
+    vi.mocked(renderStudioVrmGenerateThumbnail).mockClear();
+    const second = renderSection({ state: createAvatarForgeState("natural-short") });
+    expect(await generatedThumbnail(second.onGeneratedFile)).toBeNull();
+    expect(renderStudioVrmGenerateThumbnail).not.toHaveBeenCalled();
+  });
+
+  it("does not shoot a thumbnail when the author picked none", async () => {
+    webgl.WebGL2RenderingContext = class {};
+    const { onGeneratedFile } = renderSection({ state: createAvatarForgeState("natural-short") });
+    fireEvent.click(screen.getByRole("button", { name: /아바타 정보·이용 조건/u }));
+    fireEvent.click(screen.getByRole("button", { name: "넣지 않음" }));
+    expect(await generatedThumbnail(onGeneratedFile)).toBeNull();
+    expect(renderStudioVrmGenerateThumbnail).not.toHaveBeenCalled();
   });
 });

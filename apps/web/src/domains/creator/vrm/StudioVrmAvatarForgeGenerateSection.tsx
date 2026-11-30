@@ -32,7 +32,11 @@ import {
 } from "./studio-vrm-generate-hair-sway";
 import { generateStudioVrmCharacter, type StudioVrmGenerateResult } from "./studio-vrm-generate-mcp";
 import { resolveStudioVrmSkirtParam } from "./studio-vrm-generate-outfit";
-import { createStudioVrmGenerateRecipe, listStudioVrmGenerateHairSwayChains } from "./studio-vrm-generate-recipe";
+import {
+  createStudioVrmGenerateRecipe,
+  exportStudioVrmFromGenerateRecipe,
+  listStudioVrmGenerateHairSwayChains,
+} from "./studio-vrm-generate-recipe";
 import { rasterizeStudioVrmSvgThumbnail, squareStudioVrmThumbnailImage } from "./studio-vrm-generate-thumbnail";
 import { formatStudioVrmHeadUnits, resolveStudioVrmProportionMetrics } from "./studio-vrm-proportion-core";
 import { resolveStudioVrmGenerateSkirtPlan } from "./studio-vrm-generate-skirt-rig";
@@ -216,9 +220,23 @@ export function StudioVrmAvatarForgeGenerateSection({
 
   const toggle = (option: GenerateOption) => setOpenOption((current) => (current === option ? null : option));
 
+  // 자동 썸네일은 생성할 캐릭터를 3D 로 정면에서 찍는다. WebGL 이 없거나 그리다 실패하면 조형 미리보기 그림을 쓴다.
+  // 렌더 모듈(three·three-vrm)은 이때만 불러와 편집기 첫 로딩에 싣지 않는다.
+  const renderThumbnail = async (): Promise<StudioVrmThumbnailImage | null> => {
+    if (typeof WebGL2RenderingContext === "undefined") return null;
+    try {
+      const { renderStudioVrmGenerateThumbnail } = await import("./studio-vrm-generate-render-thumbnail");
+      return await renderStudioVrmGenerateThumbnail(() => exportStudioVrmFromGenerateRecipe(previewRecipe));
+    } catch {
+      return null;
+    }
+  };
+
   const resolveThumbnail = async (): Promise<StudioVrmThumbnailImage | null> => {
     if (thumbnailMode === "none") return null;
     if (thumbnailMode === "file") return customThumbnail?.image ?? null;
+    const rendered = await renderThumbnail();
+    if (rendered) return rendered;
     const svg = previewRef.current?.querySelector("svg");
     return svg ? rasterizeStudioVrmSvgThumbnail(svg) : null;
   };
