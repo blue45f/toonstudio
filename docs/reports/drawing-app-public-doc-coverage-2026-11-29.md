@@ -19,6 +19,8 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
   - MediBang Paint 공식 사이트(`medibangpaint.com`)의 PC·Steam 릴리스 노트와 튜토리얼.
   - Clip Studio Paint 사용자 가이드 Ver.5.0(`help.clip-studio.com`).
   - Photopea 설명서(`photopea.com/learn`): 조정·필터, 브러시 도구, 흐림 갤러리, 소실점 등.
+  - Krita 설명서(`docs.krita.org`, 2026-11-30 열람): 브러시 센서 목록(`brush_settings/tablet_sensors.html`). 3절의 획 무작위
+    입력에만 썼고, 2절 결과 표의 출처에는 넣지 않았다.
   - 습식 잉크·수채: "Miralab Wet Ink" 라는 공개 저장소·사이트는 없다. 가장 가까운 공개 데모·논문(MoXi, Curtis et al. 1997 등)으로
     대조했다.
 - **분류**: 항목마다 ToonStudio 의 대응 모듈을 찾아 충족(제품에 연결됨), 부분(엔진만 있음·매개변수나 모드가 모자람), 없음으로 나눴다.
@@ -61,8 +63,10 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 극좌표(위상·여백, 양방향) | ibisPaint 강좌 | `distort.polar-coordinates`(같은 PR) |
 | 입체화(평행) | ibisPaint 강좌 | `stylize.parallel-extrude`(같은 PR) |
 | 회전 대칭 갈래 수 2~32(홀수 포함) | MediBang 강좌(회전 대칭 펜의 "수", 꽃잎 5갈래) | 대칭 갈래 수 선택지 2·3·4·5·6·8·10·12·16·24·32(같은 PR) |
-| 사각 모자이크 큰 칸 2~256·회전(순위 23) | MediBang 설명서, ibisPaint 강좌 | `pixelate.square`(이 줄을 더한 PR) |
+| 사각 모자이크 큰 칸 2~256·회전(순위 23) | MediBang 설명서, ibisPaint 강좌 | `pixelate.square`([blue45f/toonstudio#3035](https://github.com/blue45f/toonstudio/pull/3035)) |
 | 렌즈 흐림 빛 강조·조리개(순위 20) | MediBang 설명서, ibisPaint 강좌 | `blur.lens-bokeh`(같은 PR) |
+| 결정화(칸 크기·무작위도·타일링, 순위 82 일부) | CSP 사용 설명서(Filters › Crystallize), Photopea 4.2 안내 | `pixelate.crystallize`(이 줄을 더한 PR) |
+| 획 시작 무작위 회전, 획마다 한 번 정하는 입력(순위 76 일부) | Procreate 핸드북(Shape › Randomized), Krita 설명서(Sensors › Fuzzy Stroke) | 브러시 동역학 입력원 `stroke-random`("획 무작위", 각도에 켜면 −180~180°)(같은 PR) |
 
 2026-11-30 main 에는 다른 작업(커밋 `b82d0862a`, "기존 드로잉 엔진을 원고 편집과 브러시 설정에 연결")이 아래 4절의 1·4·5·6·10·12위에
 해당하는 기능을 연결했다: 올가미 지우개(`fill/studio-lasso-eraser.ts`), 틈 메우기 펜과 작은 영역 선택(`selection/studio-gap-repair-pen.ts`·

@@ -122,7 +122,13 @@ export type StudioBrushDynamicsSource =
   | "tilt-magnitude"
   | "tilt-azimuth"
   | "twist"
-  | "direction";
+  | "direction"
+  /**
+   * One deterministic 0..1 value per stroke and output property (Krita "Fuzzy Stroke" sensor,
+   * Procreate Shape "Randomized"). The stroke seed alone decides it, so every dab of a stroke and
+   * every replay of it read the same value while the next stroke draws a new one.
+   */
+  | "stroke-random";
 
 export type StudioBrushDynamicsMappingMode = "multiply" | "add";
 

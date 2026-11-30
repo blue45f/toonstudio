@@ -167,7 +167,7 @@ interface StudioFilterGalleryStack {
 공개 강좌 주소를 함께 적었다(강좌는 범위·기본값을 밝히지 않아 범위·기본값은 여기서 정했다).
 
 <!-- gallery-table:start -->
-총 123종 · 예술 효과 15 · 붓 터치 7 · 스케치 12 · 텍스처 6 · 스타일화 8 · 왜곡 12 · 픽셀화 9 · 렌더 11 · 노이즈 5 · 흐림 5 · 색 15 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
+총 124종 · 예술 효과 15 · 붓 터치 7 · 스케치 12 · 텍스처 6 · 스타일화 8 · 왜곡 12 · 픽셀화 10 · 렌더 11 · 노이즈 5 · 흐림 5 · 색 15 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
 
 ### 예술 효과 (`artistic`)
 
@@ -268,6 +268,7 @@ interface StudioFilterGalleryStack {
 | `pixelate.mezzotint` | 메조틴트 패턴 | 채널마다 고른 모양(점·선·획)의 무작위 문턱값으로 이진화해 0과 255만 남긴 동판화 메조틴트 무늬를 만듭니다(알파 유지). | Photoshop · 메조틴트 | 유형 | 5.5 |
 | `pixelate.video-degradation` | 비디오 열화 | 브라운관 형광체·섀도 마스크 같은 RGB 무늬를 색에 곱하거나 더해 오래된 화면처럼 만듭니다(알파 유지). | GIMP · 비디오 열화 | 무늬, 더하기, 90° 회전 | 0.5 |
 | `pixelate.pixel-art` | 픽셀 아트 | 칸마다 알파 가중 평균으로 줄이고 중앙값 분할 팔레트·디더링·외곽선을 거쳐 최근접 확대해 픽셀 아트로 만듭니다(칸 알파는 평균에 따라 0 또는 255). | Aseprite · 픽셀 아트 작업 흐름<br>Photoshop · 모자이크+인덱스 색상 | 픽셀 크기, 색 수, 디더링, 외곽선 | 1.1 |
+| `pixelate.crystallize` | 결정화 | 흩뿌린 씨앗점마다 가장 가까운 영역을 그 영역의 알파 가중 평균색으로 칠해 결정·보석 같은 무작위 모자이크를 만듭니다. 무작위도 0 이면 완전한 격자, 타일링을 켜면 가장자리가 이어져 이음매 없이 반복되는 텍스처가 됩니다. | CLIP STUDIO PAINT · 결정화(Crystallize: 칸 크기·무작위도·타일링)<br>https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm | 칸 크기, 무작위도, 타일링 | 1.5 |
 | `pixelate.square` | 사각형 모자이크 | 그림을 각도만큼 돌린 정사각 격자로 나누고 칸마다 덮은 픽셀의 알파 가중 평균색으로 칠해 모자이크(가리기 모자이크)를 만듭니다(알파도 칸 평균). | MediBang Paint · 모자이크(Mosaic: 2~256, 기본 16)<br>ibisPaint X · 모자이크(Mosaic)<br>https://medibangpaint.com/en/medibang-pro/manual/effects/mosaic/<br>https://ibispaint.com/lecture/index.jsp?no=65 | 칸 크기, 각도 | 1.05 |
 | `pixelate.triangle` | 삼각형 모자이크 | 그림을 각도만큼 돌린 정삼각형 격자로 나누고 삼각형마다 덮은 픽셀의 알파 가중 평균색으로 칠해 삼각형 모자이크를 만듭니다(알파도 칸 평균). | ibisPaint X · 삼각형 픽셀화(Triangular Pixelate)<br>https://ibispaint.com/lecture/index.jsp?no=124 | 반경, 각도 | 1.2 |
 | `pixelate.hexagon` | 육각형 모자이크 | 그림을 각도만큼 돌린 정육각형(벌집) 격자로 나누고 육각형마다 덮은 픽셀의 알파 가중 평균색으로 칠해 육각형 모자이크를 만듭니다(알파도 칸 평균). | ibisPaint X · 육각형 픽셀화(Hexagonal Pixelate)<br>https://ibispaint.com/lecture/index.jsp?no=122 | 반경, 각도 | 1.3 |
@@ -380,7 +381,7 @@ interface StudioFilterGalleryStack {
 - 비침 무늬(`texture.sheer`): ibisPaint X 강좌 [Filter (Artistic): Sheer](https://ibispaint.com/lecture/index.jsp?no=116)(십자·선·원·
   사각형·육각형, 크기·방향·양). 화면 이름은 기능을 설명하는 우리말 "비침 무늬"를 쓴다.
 
-2026-11-30 에 더한 다섯 효과도 아래 공개 설명만 보고 새로 구현했다(식·범위·기본값은 여기서 정했다).
+2026-11-30 에 더한 여덟 효과도 아래 공개 설명만 보고 새로 구현했다(식·범위·기본값은 여기서 정했다).
 
 - 글리치(`distort.glitch`): Procreate 핸드북 [Glitch](https://help.procreate.com/procreate/handbook/adjustments/adjustments-glitch)
   (아티팩트·웨이브·시그널·디버지 네 방식과 방식별 슬라이더 양·블록 크기·확대, 진폭·주파수, 빨강·초록·파랑 이동의 뜻과 방향, 모든
@@ -399,6 +400,9 @@ interface StudioFilterGalleryStack {
 - 렌즈 흐림(`blur.lens-bokeh`): MediBang Paletta 설명서 [Blur](https://medibangpaint.com/en/medibang-pro/manual/effects/blur_types/)의
   Lens Blur(빛을 강조하며 흐림, 반경·밝기)와 ibisPaint X 강좌 [Filter (Blur): Lens Blur](https://ibispaint.com/lecture/index.jsp?no=120)
   (반경·밝기·방향). 강좌가 "방향"의 뜻을 밝히지 않아 조리개(다각형) 회전으로 정했고, 빛 문턱·조리개 모양은 여기서 더했다.
+- 결정화(`pixelate.crystallize`): CLIP STUDIO PAINT 사용 설명서 [Filters](https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm)
+  의 Crystallize(결정·보석 같은 무작위 모자이크, 칸 크기, 무작위도는 0 이면 완전한 격자, 타일링은 텍스처로 이음매 없이 반복되게
+  가장자리를 맞춤). 칸은 씨앗점마다 가장 가까운 영역(보로노이)이고 칸 색은 격자 모자이크와 같은 알파 가중 평균이다.
 
 ## 5. 한계와 다음 차례
 
@@ -497,6 +501,13 @@ interface StudioFilterGalleryStack {
   - 렌즈 흐림은 표본(12~64개)을 픽셀마다 무작위로 돌린 나선에서 읽어 고운 결이 남는다. 처음 구현은 점 표본만 써 반경보다 훨씬
     작은 불빛이 몇 개 표본에만 걸려 빛 방울이 얼룩덜룩했고 표본 하나에 약 36ns 였다. 표본 하나가 맡는 넓이만큼 미리 상자 평균하고
     값을 한 배열에 이어 둬(안쪽 픽셀은 경계 검사 없이 읽음) 고른 빛 방울과 약 7배 빠른 속도(기본값 6.5 단위)를 얻었다.
+- 결정화(2026-11-30 추가, 슬라이더 2개·토글 1개):
+  - 96×72·192×144 에서 이웃 칸을 훑은 무효 칸: 무작위도는 씨앗이 약 0.5px 넘게 움직여야 칸 경계가 픽셀 중심을 넘으므로 칸 크기
+    s px 에서 처음 약 70/s % 는 완전한 격자와 같다(2px 은 약 35%, 20px 은 4% 까지). 칸 하나가 그림을 다 덮는 칸 크기(그림의 긴
+    변 근처부터)에서는 칸 크기·무작위도가 그림을 바꾸지 못한다. 타일링을 켜면 칸이 그림을 정확히 나눠야 해 칸 수가 정수라, 가로·
+    세로 칸 수가 같은 칸 크기는 같은 그림이다(192×144 에서 칸 크기 255가지 중 약 30가지만 다르다).
+  - 가장 가까운 씨앗은 5×5 이웃에서 찾되 가운데 3×3 을 먼저 보고 바깥 줄은 거리 하한으로 거의 건너뛴다. 결과는 25칸을 다 본
+    것과 같고, 다 보던 처음 구현(기본값 약 2.3 단위)의 절반 남짓이다(기본값 1.5).
 - QR 코드 그리기(ibisPaint "Filter (Draw): QR Code")는 갤러리 매개변수에 글자 입력 컨트롤이 없어 아직 없다.
 - 미구현:
   - 겹별 썸네일 미리보기
