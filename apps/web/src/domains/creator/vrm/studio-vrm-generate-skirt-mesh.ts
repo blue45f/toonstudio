@@ -4,7 +4,7 @@
  * 허리·엉덩이 두 링은 기본 하의 셸과 같아 상의 밑단과의 겹침과 허리 실루엣이 그대로다. 엉덩이 아래 뿌리 링부터
  * 밑단까지는 마디 하나에 3행씩 퍼지며 내려간다. 천은 두께가 있는 닫힌 셸(바깥면·안쪽면·밑단 테·허리 테)이라
  * 양면 재질 없이 안쪽이 보이고, 재질은 기본 하의 재질을 그대로 쓴다. 치마 안에는 몸통에 붙는 짧은 안감을 둬서
- * 치마가 들려도 살 대신 하의 색이 보인다.
+ * 치마가 들려도 살 대신 하의 색이 보인다(안감은 몸통의 가랑이 막음면보다 천 두께만큼 아래에서 막는다).
  *
  * UV 는 섬마다 겹치지 않는 세로 띠를 쓴다(바깥 0~0.42 · 안쪽 0.44~0.86 · 밑단 테 0.88~0.91 · 허리 테
  * 0.92~0.94 · 안감 0.96~1). 테 정점은 겉·안 정점과 위치가 같아도 따로 만들어 제 띠를 갖는다.
@@ -129,11 +129,13 @@ export function buildStudioVrmSkirtMesh(rig: StudioVrmRig, skirt: StudioVrmSkirt
   const waist = rows[0]!;
   stitch(builder, ringVertices(builder, waist, cloth, 0.92, skinOf(waist)), ringVertices(builder, waist, 0, 0.94, skinOf(waist)), () => [0, 1, 0]);
 
-  // 안감 — 몸통 단면보다 천 두께만큼 바깥, 엉덩이에서 가랑이까지. 가랑이에서 막는다.
+  // 안감 — 몸통 단면보다 천 두께만큼 바깥, 엉덩이에서 가랑이 아래까지. 몸통 메시도 가랑이(crotchY)에서 막히므로
+  // 같은 평면에서 막으면 두 막음면이 번갈아 비친다(z-fighting). 안감은 천 두께만큼 더 내려가 막아, 아래에서 보면
+  // 살 대신 하의 색이 보인다. 밑단은 가랑이보다 0.043h 이상 아래라 막음면이 치마 밖으로 나가지 않는다.
   const heights = studioVrmTorsoSectionHeights(rig);
   const lining = [2, 1, 0].map((section, index, list) => {
     const [rx, rz, exponent] = STUDIO_VRM_TORSO_SECTION_SHAPES[section]!;
-    const y = heights[section]!;
+    const y = section === 0 ? heights[0]! - cloth : heights[section]!;
     return verticalRing([0, y, 0], rx * unit + cloth, rz * unit + cloth, studioVrmTorsoSkin(rig, y, h), meshLerp(0.96, 1, index / (list.length - 1)), exponent);
   });
   addLoft(builder, lining, { segments: STUDIO_VRM_SKIRT_COLUMNS, uvRect: [0, 0, 1, 1], capEnd: true });

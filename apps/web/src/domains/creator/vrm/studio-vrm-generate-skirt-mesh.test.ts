@@ -205,9 +205,10 @@ describe("skirt mesh: surfaces", () => {
       const liningStart = (2 * ROWS + 4) * RING;
       [2, 1, 0].forEach((section, ring) => {
         const [rx, rz, exponent] = STUDIO_VRM_TORSO_SECTION_SHAPES[section]!;
-        const expected = verticalRing([0, heights[section]!, 0], rx * unit + cloth, rz * unit + cloth, [], 0, exponent);
+        // 마지막 링은 몸통의 가랑이 막음면보다 천 두께만큼 아래다.
+        const y = section === 0 ? heights[0]! - cloth : heights[section]!;
+        const expected = verticalRing([0, y, 0], rx * unit + cloth, rz * unit + cloth, [], 0, exponent);
         // 같은 높이의 치마 안쪽면(행 사이를 높이로 보간).
-        const y = heights[section]!;
         const below = rows.findIndex((row) => row.section.y <= y);
         const upper = rows[Math.max(0, below - 1)]!.section;
         const lower = rows[below]!.section;
@@ -226,6 +227,32 @@ describe("skirt mesh: surfaces", () => {
           expect(boundaryRadius(skirtSection, cloth, phi) - Math.hypot(vertex[0], vertex[2]), `${label} lining ${ring}`).toBeGreaterThan(0.002 * unit);
         }
       });
+    }
+  });
+
+  it("closes the lining below the torso's crotch cap so the two caps never share a plane", () => {
+    for (const [label, patch] of BODIES) {
+      const { primitive, mesh } = bottomsOf(skirted(patch));
+      const rig = mesh.rig;
+      const cloth = STUDIO_VRM_SKIRT_CLOTH * studioVrmBodyUnit(rig);
+      const { crotchY } = studioVrmTorsoAnchors(rig);
+      // 몸통 메시는 가랑이에서 아래를 보고 막힌다.
+      const body = mesh.parts.find((part) => part.nodeName === "Body")!.primitives[0]!;
+      const bodyIndices = body.indices ?? [];
+      let bodyCap = 0;
+      for (let offset = 0; offset < bodyIndices.length; offset += 3) {
+        const ys = [0, 1, 2].map((corner) => body.positions[bodyIndices[offset + corner]! * 3 + 1]!);
+        if (ys.every((y) => Math.abs(y - crotchY) < 1e-9)) bodyCap += 1;
+      }
+      expect(bodyCap, label).toBeGreaterThan(0);
+      // 하의 메시에는 그 평면 위의 삼각형이 없고, 안감 막음면은 천 두께만큼 아래에 있다.
+      let liningCap = 0;
+      for (let offset = 0; offset < primitive.indices.length; offset += 3) {
+        const ys = [0, 1, 2].map((corner) => point(primitive, primitive.indices[offset + corner]!)[1]);
+        expect(ys.every((y) => Math.abs(y - crotchY) < 1e-6), `${label} triangle ${offset / 3}`).toBe(false);
+        if (ys.every((y) => Math.abs(y - (crotchY - cloth)) < 1e-9)) liningCap += 1;
+      }
+      expect(liningCap, label).toBe(STUDIO_VRM_SKIRT_COLUMNS);
     }
   });
 
