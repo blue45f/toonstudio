@@ -228,7 +228,7 @@ export function evaluateThreeCutPixelRegression(cuts, options = {}) {
         passed = false; reasonKo = `${cut.cutId}: 비변경 컷 SSIM 미달 (${rgbaSsim.ssim.toFixed(6)} < ${minUnchangedSsim})`;
       } else reasonKo = "비변경 컷 원본 기준선과 100% 일치";
     } else if (pngBytesMatch !== false && !(rgbaSsim && !rgbaSsim.exactPixelMatch && rgbaSsim.ssim <= maxMutatedSsim)) {
-      passed = false; reasonKo = `${cut.cutId}: 변경 컷의 픽셀·PNG가 기준선과 동일합니다(카메라 갱신 누락 의심).`;
+      passed = false; reasonKo = `${cut.cutId}: 변경 컷의 픽셀·PNG가 기준선과 동일해요(카메라 갱신 누락 의심).`;
     } else reasonKo = "변경 컷 카메라 반영 확인";
 
     if (!passed) failures.push(reasonKo);
@@ -246,7 +246,7 @@ export function evaluateThreeCutPixelRegression(cuts, options = {}) {
 /** 워밍업 이후 JS 힙 샘플에서 최종 증가율(`<= 5%`)을 평가한다. */
 export function evaluateSoakHeapLeak(samples, maxAllowedLeakRatio = DEFAULT_MAX_HEAP_LEAK_RATIO) {
   const valid = (samples ?? []).filter((item) => isPositiveFinite(item?.usedBytes));
-  if (valid.length === 0) throw new RangeError("JS 힙 누수 판정에는 양수 usedBytes 샘플이 최소 1건 필요합니다.");
+  if (valid.length === 0) throw new RangeError("JS 힙 누수 판정에는 양수 usedBytes 샘플이 최소 1건 필요해요.");
   const baselineUsedBytes = valid[0].usedBytes;
   const finalUsedBytes = valid[valid.length - 1].usedBytes;
   let peakUsedBytes = baselineUsedBytes;

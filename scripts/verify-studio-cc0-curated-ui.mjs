@@ -243,7 +243,7 @@ try {
   await page
     .getByRole('dialog')
     .getByRole('status')
-    .filter({ hasText: '캔버스에 삽입하지 못했습니다.' })
+    .filter({ hasText: '캔버스에 삽입하지 못했어요.' })
     .waitFor();
   steps.push('failed insertion feedback is visible inside the active modal');
 

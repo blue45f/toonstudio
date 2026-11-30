@@ -304,7 +304,7 @@ try {
     assert.deepEqual(options.filter(option => !option.disabled).map(option => option.id), ["output-contact-canvas-svg"]);
     assert.equal(options.filter(option => option.disabled).length, 3);
     assert.ok(options.filter(option => option.disabled).every(option => option.label?.includes("설계 기록")));
-    await page.getByText("가져온 다른 출력 선택은 설계 기록으로 보관하며 실제 출력은 이 공통 경로를 사용합니다.", { exact: false }).waitFor({ state: "visible" });
+    await page.getByText("가져온 다른 출력 선택은 설계 기록으로 보관하며 실제 출력은 이 공통 경로를 사용해요.", { exact: false }).waitFor({ state: "visible" });
     await page.locator("#brush-v6-slot-pickup").selectOption("pickup-none");
     await page.getByRole("button", { name: "Material", exact: true }).click();
     assert.equal(await page.locator("#brush-v6-pickup").isDisabled(), true);

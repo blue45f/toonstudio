@@ -290,8 +290,8 @@ const STUDIO_UX_ENTRY_CONTINUITY_PROMOTED_CONTRACTS: readonly StudioUxEntryConti
         clauses: [{
           file: "apps/web/src/domains/creator/StudioLeftToolRail.tsx",
           allOf: [
-            "이미지 픽셀 내용 변형을 위해 사각 선택을 시작합니다",
-            "변형할 선·도형·이미지를 캔버스에서 먼저 고르세요",
+            "이미지 픽셀을 변형하려면 먼저 사각 선택을 시작해요",
+            "변형할 선, 도형, 이미지를 캔버스에서 먼저 고르세요",
             "objectFreeTransformReady",
             "objectTransformPickRecoveryAvailable",
           ],

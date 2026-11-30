@@ -100,7 +100,7 @@ export const CATALOGUE_GROUPS: readonly CatalogueGroup[] = [
       "빠른 시작 · 새 작업…",
       "저장 기록…",
       "게시 패키지…",
-      "에셋 권리 감사…",
+      "소재 권리 감사…",
     ],
   },
   {
@@ -464,7 +464,7 @@ export const MENU_DRIVEN_POPOVERS: {
   {
     groupId: "file",
     item: "프로젝트 센터…",
-    expectVisible: ["프로젝트 센터", "백업 · 기획 · 제작 · 검수 · 게시"],
+    expectVisible: ["프로젝트 센터", "백업부터 기획, 제작, 검수, 게시까지"],
     expectDialogName: "프로젝트 센터",
   },
 ];
