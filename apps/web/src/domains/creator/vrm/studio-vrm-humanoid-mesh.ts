@@ -37,6 +37,7 @@ import {
   type StudioVrmFacePatchId,
   type StudioVrmFacePatchMorphOp,
 } from "./studio-vrm-generate-expressions";
+import { sanitizeStudioVrmOutfitAuthoring } from "./studio-vrm-generate-outfit";
 import {
   hasStudioVrmHairSwayBones,
   resolveStudioVrmHairSwayBones,
@@ -68,6 +69,7 @@ import {
   type MeshVec3,
 } from "./studio-vrm-humanoid-mesh-geometry";
 import {
+  STUDIO_VRM_TORSO_SECTION_SHAPES,
   STUDIO_VRM_TORSO_SEGMENTS as TORSO_SEGMENTS,
   studioVrmBodyUnit as bodyUnit,
   studioVrmLegStops,
@@ -75,10 +77,13 @@ import {
   studioVrmSkinOnly as only,
   studioVrmSmoothstep as smoothstep,
   studioVrmTorsoAnchors as torsoAnchors,
+  studioVrmTorsoSectionHeights,
   studioVrmTorsoSkin as torsoSkin,
   type StudioVrmTorsoProfile as TorsoProfile,
 } from "./studio-vrm-humanoid-body-frame";
 import { buildStudioVrmBottomsShell } from "./studio-vrm-humanoid-bottoms";
+import { buildStudioVrmSkirtMesh } from "./studio-vrm-generate-skirt-mesh";
+import { buildStudioVrmSkirtRig, type StudioVrmSkirtRig } from "./studio-vrm-generate-skirt-rig";
 import {
   buildStudioVrmRig,
   type StudioVrmRig,
@@ -92,7 +97,7 @@ import type {
   StudioVrmExportPrimitive,
 } from "./studio-vrm-export-plan";
 
-export { STUDIO_VRM_HUMANOID_MATERIALS };
+export { STUDIO_VRM_HUMANOID_MATERIALS, studioVrmTorsoSectionHeights };
 export const STUDIO_VRM_HUMANOID_MESH_VERSION = 1 as const;
 
 // 스킨 바인딩 도우미·몸 단위·몸통 앵커·다리 단면표는 studio-vrm-humanoid-body-frame 에 있다(생성 의상과 공유).
@@ -133,57 +138,13 @@ const UV = Object.freeze({
 
 const LIMB_SEGMENTS = 14;
 
-/**
- * 몸통 단면의 **모양** 계획 — [좌우 반지름 비율, 앞뒤 반지름 비율, 초타원 지수].
- * 높이는 {@link studioVrmTorsoSectionHeights} 가 준다. 두 배열의 길이는 같아야 한다.
- */
-const TORSO_SECTION_SHAPES: readonly (readonly [rx: number, rz: number, exponent: number])[] =
-  Object.freeze([
-    [0.085, 0.068, 2.2],
-    [0.094, 0.076, 2.3],
-    [0.096, 0.077, 2.3],
-    [0.078, 0.066, 2.3],
-    [0.09, 0.07, 2.3],
-    [0.106, 0.076, 2.4],
-    [0.116, 0.073, 2.5],
-    [0.098, 0.062, 2.4],
-    [0.036, 0.034, 2.1],
-    [0.03, 0.03, 2],
-    [0.029, 0.029, 2],
-  ] as const);
-
-/**
- * 몸통 로프트가 실제로 쓰는 단면 높이(아래 → 위).
- *
- * **반드시 순증가한다.** 역행하면 로프트가 같은 구간을 두 번 지나 표면이 되접히고, 목 밑동에
- * 아래를 보는 깔때기가 생긴다. 체형 파라미터 전 구간에서 이 불변식이 유지되는지 회귀
- * 테스트가 이 배열을 직접 본다.
- */
-export function studioVrmTorsoSectionHeights(rig: StudioVrmRig): readonly number[] {
-  const { h, hipsY, shoulderY, crotchY, waistY, chestY, trapY, neckBaseY, neckMidY, neckTopY } =
-    torsoAnchors(rig);
-  return [
-    crotchY,
-    hipsY - 0.035 * h,
-    hipsY + 0.025 * h,
-    waistY,
-    meshLerp(waistY, chestY, 0.55),
-    chestY,
-    shoulderY - 0.012 * h,
-    trapY,
-    neckBaseY,
-    neckMidY,
-    neckTopY,
-  ];
-}
-
 function buildTorso(builder: SurfaceBuilder, rig: StudioVrmRig, state: AvatarForgeState): void {
   const { h, waistY, shoulderY } = torsoAnchors(rig);
   const unit = bodyUnit(rig);
   const shoulder = meshClamp(state.proportions.shoulderWidth, 0.7, 1.4);
 
   const profiles: readonly TorsoProfile[] = studioVrmTorsoSectionHeights(rig).map((y, index) => {
-    const [rx, rz, exponent] = TORSO_SECTION_SHAPES[index];
+    const [rx, rz, exponent] = STUDIO_VRM_TORSO_SECTION_SHAPES[index];
     return [y, rx, rz, exponent] as const;
   });
 
@@ -1601,6 +1562,8 @@ export type StudioVrmHumanoidMesh = {
    * 스킨 `joints` 는 휴머노이드 본(`STUDIO_VRM_RIG_BONES`) **뒤에** 이 순서대로 이어 붙는다.
    */
   readonly hairRig: StudioVrmHairRig | null;
+  /** 치마를 골랐을 때의 치마 체인(`Bottoms` 메시가 치마다). 스킨 `joints` 에서 헤어 조인트 **뒤에** 붙는다. */
+  readonly skirtRig: StudioVrmSkirtRig | null;
 };
 
 function primitiveOf(
@@ -1678,6 +1641,8 @@ export function buildStudioVrmHumanoidMesh(state: AvatarForgeState): StudioVrmHu
     });
   }
 
+  const bottoms = sanitizeStudioVrmOutfitAuthoring(state.authoring?.outfit)?.bottoms;
+  const skirtRig = bottoms ? buildStudioVrmSkirtRig(rig, bottoms) : null;
   parts.push(
     {
       nodeName: "Tops",
@@ -1687,7 +1652,10 @@ export function buildStudioVrmHumanoidMesh(state: AvatarForgeState): StudioVrmHu
     {
       nodeName: "Bottoms",
       meshName: "Bottoms",
-      primitives: [primitiveOf(buildStudioVrmBottomsShell(rig), STUDIO_VRM_HUMANOID_MATERIALS.bottoms)],
+      primitives: [primitiveOf(
+        skirtRig ? buildStudioVrmSkirtMesh(rig, skirtRig, rig.bones.length + (hair?.hairRig?.joints.length ?? 0)) : buildStudioVrmBottomsShell(rig),
+        STUDIO_VRM_HUMANOID_MATERIALS.bottoms,
+      )],
     },
     {
       nodeName: "Shoes",
@@ -1706,5 +1674,6 @@ export function buildStudioVrmHumanoidMesh(state: AvatarForgeState): StudioVrmHu
       ? STUDIO_VRM_HUMANOID_MORPH_TARGET_NAMES
       : Object.freeze(morphs.map((morph) => morph.name)),
     hairRig: hair?.hairRig ?? null,
+    skirtRig,
   };
 }

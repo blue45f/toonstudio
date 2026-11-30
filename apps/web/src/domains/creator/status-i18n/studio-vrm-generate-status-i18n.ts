@@ -1,5 +1,5 @@
 /**
- * 조형 패널 "새 VRM 캐릭터" 구역(표정 편집·헤어 흔들림·아바타 정보) 상태 문구 사전.
+ * 조형 패널 "새 VRM 캐릭터" 구역(표정 편집·헤어 흔들림·의상·아바타 정보) 상태 문구 사전.
  *
  * `registerI18nLocaleEntries`로 ko/en 키를 등록한다. 화면은 `vrmGenerateStatusText(키, …, 한국어 폴백)`
  * 으로 부르므로 키가 없거나 로케일이 비어도 한국어 폴백이 그대로 보인다(studio-frozen5-status-i18n 와
@@ -33,6 +33,7 @@ registerI18nLocaleEntries("ko", {
   "studio.vrmGenerateStatus.hairSwayNoHair": "흔들릴 헤어가 없어요. 헤어 탭에서 실루엣을 고르면 흔들림을 조율할 수 있습니다.",
   "studio.vrmGenerateStatus.hairSwayNoChains": "이 헤어에는 흔들리는 가닥이 없어요. 더 긴 실루엣을 고르면 흔들림을 조율할 수 있습니다.",
   "studio.vrmGenerateStatus.hairSwayBraidBones": "땋은 머리는 구슬 하나에 본이 하나라 본 수를 바꿀 수 없어요. 구슬 수는 헤어 길이로 정해집니다.",
+  "studio.vrmGenerateStatus.skirtLengthFixed": "이 체형은 다리가 짧아 치마 길이를 바꿀 수 없어요. 밑단은 기본 하의 높이에 맞춰집니다.",
   "studio.vrmGenerateStatus.customExpressionLimit": "커스텀 표정은 {max}개까지 둘 수 있어요.",
   "studio.vrmGenerateStatus.customExpressionNameEmpty": "이름에는 글자나 숫자가 하나 이상 있어야 해요.",
   "studio.vrmGenerateStatus.customExpressionNameTooLong": "이름은 {max}자까지 쓸 수 있어요.",
@@ -57,6 +58,7 @@ registerI18nLocaleEntries("en", {
   "studio.vrmGenerateStatus.hairSwayNoHair": "There is no hair to sway. Pick a silhouette in the Hair tab to tune the sway.",
   "studio.vrmGenerateStatus.hairSwayNoChains": "This hairstyle has no swaying strands. Pick a longer silhouette to tune the sway.",
   "studio.vrmGenerateStatus.hairSwayBraidBones": "Braids carry one bone per bead, so their bone count can't be changed. Hair length sets the number of beads.",
+  "studio.vrmGenerateStatus.skirtLengthFixed": "This body has short legs, so the skirt length can't be changed. The hem sits at the default bottoms' height.",
   "studio.vrmGenerateStatus.customExpressionLimit": "You can keep up to {max} custom expressions.",
   "studio.vrmGenerateStatus.customExpressionNameEmpty": "A name needs at least one letter or number.",
   "studio.vrmGenerateStatus.customExpressionNameTooLong": "Names can be up to {max} characters long.",

@@ -125,6 +125,50 @@ export function studioVrmTorsoAnchors(rig: StudioVrmRig) {
   };
 }
 
+/**
+ * 몸통 단면의 **모양** 계획 — [좌우 반지름 비율, 앞뒤 반지름 비율, 초타원 지수].
+ * 높이는 {@link studioVrmTorsoSectionHeights} 가 준다. 두 배열의 길이는 같아야 한다.
+ */
+export const STUDIO_VRM_TORSO_SECTION_SHAPES: readonly (readonly [rx: number, rz: number, exponent: number])[] =
+  Object.freeze([
+    [0.085, 0.068, 2.2],
+    [0.094, 0.076, 2.3],
+    [0.096, 0.077, 2.3],
+    [0.078, 0.066, 2.3],
+    [0.09, 0.07, 2.3],
+    [0.106, 0.076, 2.4],
+    [0.116, 0.073, 2.5],
+    [0.098, 0.062, 2.4],
+    [0.036, 0.034, 2.1],
+    [0.03, 0.03, 2],
+    [0.029, 0.029, 2],
+  ] as const);
+
+/**
+ * 몸통 로프트가 실제로 쓰는 단면 높이(아래 → 위).
+ *
+ * **반드시 순증가한다.** 역행하면 로프트가 같은 구간을 두 번 지나 표면이 되접히고, 목 밑동에
+ * 아래를 보는 깔때기가 생긴다. 체형 파라미터 전 구간에서 이 불변식이 유지되는지 회귀
+ * 테스트가 이 배열을 직접 본다.
+ */
+export function studioVrmTorsoSectionHeights(rig: StudioVrmRig): readonly number[] {
+  const { h, hipsY, shoulderY, crotchY, waistY, chestY, trapY, neckBaseY, neckMidY, neckTopY } =
+    studioVrmTorsoAnchors(rig);
+  return [
+    crotchY,
+    hipsY - 0.035 * h,
+    hipsY + 0.025 * h,
+    waistY,
+    meshLerp(waistY, chestY, 0.55),
+    chestY,
+    shoulderY - 0.012 * h,
+    trapY,
+    neckBaseY,
+    neckMidY,
+    neckTopY,
+  ];
+}
+
 /* -------------------------------------------------------------------------- */
 /* 다리 단면                                                                    */
 /* -------------------------------------------------------------------------- */

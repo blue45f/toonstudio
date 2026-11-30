@@ -31,6 +31,7 @@ import {
   type StudioVrmHairSwayAuthoring,
   type StudioVrmHairSwayGroupId,
 } from "./studio-vrm-generate-hair-sway";
+import { buildStudioVrmSkirtSpringBone, mergeStudioVrmSpringBoneConfigs } from "./studio-vrm-generate-skirt-springs";
 import { listStudioVrmSpringChainIssues } from "./studio-vrm-generate-spring-chain";
 import {
   studioVrmHairChainStiffnessScale,
@@ -49,7 +50,9 @@ import {
   STUDIO_VRM_RIG_PARENTS,
   studioVrmRigInverseBindMatrices,
   type StudioVrmRig,
+  type StudioVrmRigBone,
 } from "./studio-vrm-humanoid-rig";
+import { studioVrmSkirtRigInverseBindMatrices } from "./studio-vrm-generate-skirt-rig";
 
 import type { StudioVrmExportLookAt } from "./studio-vrm-export-look-at";
 import type {
@@ -218,7 +221,7 @@ function humanoidBones(): StudioVrmExportHumanoidBones {
  */
 function buildBoneNodes(
   rig: StudioVrmRig,
-  headChildren: readonly number[] = [],
+  extraChildren: Readonly<Partial<Record<StudioVrmRigBone, readonly number[]>>> = {},
 ): StudioVrmExportNode[] {
   const childrenOf = new Map<string, number[]>();
   STUDIO_VRM_RIG_BONES.forEach((bone, index) => {
@@ -228,8 +231,8 @@ function buildBoneNodes(
     siblings.push(index + FIRST_BONE_NODE);
     childrenOf.set(parent, siblings);
   });
-  if (headChildren.length > 0) {
-    childrenOf.set("head", [...(childrenOf.get("head") ?? []), ...headChildren]);
+  for (const [bone, extra] of Object.entries(extraChildren)) {
+    if (extra && extra.length > 0) childrenOf.set(bone, [...(childrenOf.get(bone) ?? []), ...extra]);
   }
 
   return STUDIO_VRM_RIG_BONES.map((bone) => {
@@ -264,7 +267,7 @@ function buildHairSpringBone(
     hairRig,
     rig,
     hairPivotNode,
-    (bone) => STUDIO_VRM_RIG_BONES.indexOf(bone) + FIRST_BONE_NODE,
+    boneNodeOf,
   );
   return {
     colliders,
@@ -431,6 +434,17 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
       : [],
   };
 
+  // 치마 조인트는 헤어 노드 뒤에 붙이고 체인 뿌리는 `hips` 의 자식이다(본 노드에는 회전·스케일이 없어 로컬 이동이
+  // 곧 월드 차이다). 체인 안에서는 다음 조인트가 자식이고 끝 마디는 자식이 없다.
+  const skirtRig = humanoid.skirtRig;
+  const firstSkirtNode = hairPivotNode + (hairRig ? 1 + hairRig.joints.length : 0);
+  const skirtJointNodes: StudioVrmExportNode[] = (skirtRig?.chains ?? []).flatMap((chain) =>
+    chain.joints.map((joint, index) => ({
+      name: joint.name,
+      translation: joint.localTranslation,
+      ...(index < chain.joints.length - 1 ? { children: [firstSkirtNode + chain.jointOffset + index + 1] } : {}),
+    } satisfies StudioVrmExportNode)));
+
   const nodes: StudioVrmExportNode[] = [
     {
       name: "Armature",
@@ -439,9 +453,13 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
         ...humanoid.parts.map((_part, index) => meshNodeIndex(index)),
       ],
     },
-    ...buildBoneNodes(rig, hairRig ? [hairPivotNode] : []),
+    ...buildBoneNodes(rig, {
+      head: hairRig ? [hairPivotNode] : [],
+      hips: (skirtRig?.chains ?? []).map((chain) => firstSkirtNode + chain.jointOffset),
+    }),
     ...meshNodes,
     ...(hairRig ? [hairPivot, ...hairJointNodes] : []),
+    ...skirtJointNodes,
   ];
 
   const meshes: StudioVrmExportMesh[] = humanoid.parts.map((part) => ({
@@ -507,11 +525,13 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
         joints: [
           ...Array.from({ length: BONE_COUNT }, (_unused, index) => index + FIRST_BONE_NODE),
           ...(hairRig?.joints ?? []).map((_joint, index) => firstHairJointNode + index),
+          ...(skirtRig?.joints ?? []).map((_joint, index) => firstSkirtNode + index),
         ],
         skeleton: FIRST_BONE_NODE,
         inverseBindMatrices: [
           ...studioVrmRigInverseBindMatrices(rig),
           ...(hairRig ? studioVrmHairRigInverseBindMatrices(hairRig) : []),
+          ...(skirtRig ? studioVrmSkirtRigInverseBindMatrices(skirtRig) : []),
         ],
       },
     ],
@@ -519,15 +539,25 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
     expressions: { preset, ...(Object.keys(custom).length > 0 ? { custom } : {}) },
     firstPerson,
     lookAt: generatedLookAt(humanoid),
-    ...(hairRig
-      ? {
-          springBone: buildHairSpringBone(hairRig, rig, firstHairJointNode, hairPivotNode, {
-            authoring: authoring?.hairSway,
-            roleOf: hairSwayRoles(state),
-          }),
-        }
-      : {}),
+    ...withSpringBone(mergeStudioVrmSpringBoneConfigs(
+      hairRig
+        ? buildHairSpringBone(hairRig, rig, firstHairJointNode, hairPivotNode, {
+          authoring: authoring?.hairSway,
+          roleOf: hairSwayRoles(state),
+        })
+        : undefined,
+      skirtRig ? buildStudioVrmSkirtSpringBone(skirtRig, rig, firstSkirtNode, boneNodeOf) : undefined,
+    )),
   };
+}
+
+/** 리그 본의 glTF 노드 번호. */
+function boneNodeOf(bone: StudioVrmRigBone): number {
+  return STUDIO_VRM_RIG_BONES.indexOf(bone) + FIRST_BONE_NODE;
+}
+
+function withSpringBone(springBone: StudioVrmExportSpringBoneConfig | undefined): { springBone?: StudioVrmExportSpringBoneConfig } {
+  return springBone ? { springBone } : {};
 }
 
 /**

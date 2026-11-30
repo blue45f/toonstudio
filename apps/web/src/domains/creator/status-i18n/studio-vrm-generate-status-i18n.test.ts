@@ -19,6 +19,7 @@ const CONSUMERS = [
   "../vrm/StudioVrmGenerateExportInfoForm.tsx",
   "../vrm/StudioVrmGenerateExpressionEditor.tsx",
   "../vrm/StudioVrmGenerateHairSwayControls.tsx",
+  "../vrm/StudioVrmGenerateOutfitControls.tsx",
 ] as const;
 
 function readSource(relativePath: string): string {
