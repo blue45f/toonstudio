@@ -299,7 +299,16 @@ describe("importChunkedSqliteDocument: 큰 셀 값", () => {
     expect(result.layers[0]!.name).toBe("긴".repeat(1024));
     expect(result.layers[0]!.uuid).toBe("u".repeat(1024));
     const layerSelect = log.selects.find((request) => request.table === "Layer")!;
-    expect(layerSelect.columns.filter((column) => column.limit !== undefined).map((column) => [column.name, column.limit])).toEqual([["LayerName", 4096], ["LayerUuid", 4096]]);
+    // 벡터 연결 열, 행 ID(`_PW_ID`), 캔버스(`CanvasId`)는 정수만 쓰므로 16에서 자른다.
+    expect(layerSelect.columns.filter((column) => column.limit !== undefined).map((column) => [column.name, column.limit])).toEqual([
+      ["LayerName", 4096],
+      ["LayerUuid", 4096],
+      ["VectorNormalStrokeIndex", 16],
+      ["VectorNormalFillIndex", 16],
+      ["VectorNormalBalloonIndex", 16],
+      ["_PW_ID", 16],
+      ["CanvasId", 16],
+    ]);
   });
 
   it("Attribute가 1 MiB를 넘으면 읽지 않고 넘쳤다고 알린다(정확히 1 MiB는 구조 검사까지 간다)", async () => {

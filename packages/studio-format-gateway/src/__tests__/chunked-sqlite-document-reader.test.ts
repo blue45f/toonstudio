@@ -27,6 +27,9 @@ interface FakeTable {
 }
 
 /** 표를 메모리에 두고 `select`의 where·distinct·orderBy·limit·열 모드를 흉내 낸다. */
+const UTF8_ENCODER = new TextEncoder();
+const UTF8_DECODER = new TextDecoder();
+
 function fakeContext(tables: Record<string, FakeTable>, limits: Partial<ClipDocumentLimits> = {}) {
   const requests: ClipSqliteSelect[] = [];
   const db: ClipSqliteDatabase = {
@@ -46,8 +49,9 @@ function fakeContext(tables: Record<string, FakeTable>, limits: Partial<ClipDocu
           const cell = row[column.name] ?? null;
           if (column.mode === "present") return cell === null ? 0 : 1;
           if (column.mode === "length") return cell === null ? null : typeof cell === "string" || cell instanceof Uint8Array ? cell.length : String(cell).length;
-          // `limit`은 TEXT·BLOB만 앞에서 자르고 숫자 셀은 그대로 둔다(판독기 약속).
-          if (column.limit !== undefined && (typeof cell === "string" || cell instanceof Uint8Array)) return cell.slice(0, column.limit);
+          // `limit`은 TEXT·BLOB만 앞에서 자르고 숫자 셀은 그대로 둔다. TEXT는 앞의 `(textLimit ?? limit) × 4`바이트로 자른다(판독기 약속).
+          if (column.limit !== undefined && typeof cell === "string") return UTF8_DECODER.decode(UTF8_ENCODER.encode(cell).subarray(0, (column.textLimit ?? column.limit) * 4));
+          if (column.limit !== undefined && cell instanceof Uint8Array) return cell.slice(0, column.limit);
           return cell;
         }),
       );
@@ -445,7 +449,8 @@ describe("readClipLayerRows: 요청의 모양", () => {
     const rows = await readClipLayerRows(ctx, 4);
 
     expect([...rows.keys()]).toEqual([1]);
-    expect(requests[0]!.columns.map((column) => column.name)).toEqual(["MainId", "LayerName", "LayerFirstChildIndex", "LayerNextIndex"]);
+    // 텍스트 칸을 그 행에서 다시 읽을 때 캔버스를 견주려고 CanvasId 셀도 읽는다.
+    expect(requests[0]!.columns.map((column) => column.name)).toEqual(["MainId", "LayerName", "LayerFirstChildIndex", "LayerNextIndex", "CanvasId"]);
     expect(requests[0]).toMatchObject({ table: "Layer", where: { column: "CanvasId", in: [4] }, orderBy: "MainId", limit: 12 });
   });
 
@@ -600,6 +605,8 @@ describe("readClipLayerRows: 값과 진단", () => {
     expect(limited).toEqual([
       { name: "LayerName", limit: CLIP_TEXT_CELL_LIMIT },
       { name: "LayerUuid", limit: CLIP_TEXT_CELL_LIMIT },
+      // 캔버스 셀은 정수만 쓰므로 16에서 자른다.
+      { name: "CanvasId", limit: 16 },
     ]);
     expect(CLIP_TEXT_CELL_LIMIT).toBe(4096);
     expect(requests[0]!.columns.filter((column) => column.limit === undefined).every((column) => column.mode === undefined || column.mode === "present" || column.mode === "length")).toBe(true);
@@ -733,6 +740,22 @@ describe("판독기 호출 감싸기", () => {
     expect(selects).toBe(1);
   });
 
+  it("limit을 단 열의 셀을 약속보다 길게 돌려주면 reader-failed다(BLOB은 바이트, TEXT는 글자 수 × 4 단위)", async () => {
+    const columns = ["MainId", "CanvasId", "LayerName", "LayerFirstChildIndex", "LayerNextIndex"];
+    const overlong = (name: unknown) => {
+      const { ctx } = fakeContext({ Layer: { columns, rows: [] } });
+      ctx.db.select = (request) => Promise.resolve([request.columns.map((column) => (column.name === "LayerName" ? name : column.name === "MainId" ? 1 : 0)) as never]);
+      return readClipLayerRows(ctx, 1);
+    };
+    const limit = CLIP_TEXT_CELL_LIMIT;
+
+    await expect(overlong("가".repeat(limit * 4 + 1))).rejects.toMatchObject({ code: "reader-failed", message: `SQLite 판독기가 Layer.LayerName의 셀을 요청한 길이(${limit})보다 길게 돌려줬다` });
+    await expect(overlong(new Uint8Array(limit + 1))).rejects.toMatchObject({ code: "reader-failed" });
+    // 한도 안이면 받는다(TEXT는 limit × 4바이트로 자르므로 UTF-16 단위는 limit을 넘을 수 있다).
+    expect((await overlong("a".repeat(limit * 4))).size).toBe(1);
+    expect((await overlong(new Uint8Array(limit))).size).toBe(1);
+  });
+
   it("조회 계약 위반(행 수 초과·열 수 불일치·배열 아님)은 표 이름과 함께 reader-failed다", async () => {
     // maxLayers=1이면 한 번에 요청하는 행은 최대 3개(루트 + 레이어 + 넘침 확인용 1)다.
     const tooMany = fakeContext(layerTable, { maxLayers: 1 });
@@ -822,7 +845,9 @@ describe("readClipPreviewPng", () => {
     expect(result).not.toBe(data);
     expect(requests).toHaveLength(2);
     expect(requests[0]).toMatchObject({ table: "CanvasPreview", columns: [{ name: "ImageData", mode: "length" }], where: { column: "CanvasId", in: [7] }, orderBy: "MainId", limit: 1 });
-    expect(requests[1]).toMatchObject({ table: "CanvasPreview", columns: [{ name: "ImageData" }], where: { column: "CanvasId", in: [7] }, orderBy: "MainId", limit: 1 });
+    // 값도 한도까지만 BLOB으로 받는다(TEXT의 길이는 글자 수라 크기를 막지 못하므로 TEXT는 옮기지 않는다).
+    expect(requests[1]).toMatchObject({ table: "CanvasPreview", where: { column: "CanvasId", in: [7] }, orderBy: "MainId", limit: 1 });
+    expect(requests[1]!.columns).toEqual([{ name: "ImageData", limit: CLIP_DOCUMENT_LIMITS.maxPreviewBytes, textLimit: 0 }]);
     expect(warnings.toArray()).toEqual([]);
   });
 
@@ -951,7 +976,12 @@ describe("createClipOffscreenReader: 크기 제한과 정리", () => {
     const { ctx, requests } = fakeContext({ Offscreen: table([{ MainId: 1, Attribute: Uint8Array.of(1), BlockData: "x" }]) });
     await (await createClipOffscreenReader(ctx))!([1]);
 
-    expect(requests[0]!.columns).toEqual([{ name: "MainId" }, { name: "Attribute", limit: CLIP_ATTRIBUTE_MAX_BYTES + 1 }, { name: "BlockData", limit: CLIP_EXTERNAL_ID_READ_LIMIT }]);
+    // 외부 ID는 ASCII라 TEXT도 같은 바이트 수까지만 받는다(TEXT는 textLimit × 4바이트).
+    expect(requests[0]!.columns).toEqual([
+      { name: "MainId" },
+      { name: "Attribute", limit: CLIP_ATTRIBUTE_MAX_BYTES + 1 },
+      { name: "BlockData", limit: CLIP_EXTERNAL_ID_READ_LIMIT, textLimit: CLIP_EXTERNAL_ID_READ_LIMIT / 4 },
+    ]);
     expect(CLIP_ATTRIBUTE_MAX_BYTES).toBe(1_048_576);
     expect(CLIP_EXTERNAL_ID_READ_LIMIT).toBe(4096);
   });

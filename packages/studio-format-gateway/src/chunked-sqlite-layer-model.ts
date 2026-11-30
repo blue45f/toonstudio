@@ -68,10 +68,16 @@ export function readClipText(value: ClipSqliteValue | undefined, maxCharacters: 
   if (typeof value === "string") text = value;
   else if (value instanceof Uint8Array) text = decodeClipBlobText(value, maxCharacters);
   else return null;
-  if (text.length <= maxCharacters) return text;
+  return text.length <= maxCharacters ? text : truncateClipText(text, maxCharacters);
+}
+
+/**
+ * 글자열을 앞의 `maxCharacters`자(UTF-16 단위)로 자른다. 자른 끝에 서로게이트 쌍의 앞 절반만 남으면 버린다. 결과는 원래 글자열과 떨어진
+ * 사본이다: V8은 잘라 낸 글자열이 원래 글자열을 붙잡으므로, 그대로 두면 짧게 자른 이름·본문이 큰 칸 글자열을 결과와 함께 남긴다.
+ */
+export function truncateClipText(text: string, maxCharacters: number): string {
   const clipped = text.slice(0, maxCharacters);
-  // 자른 끝에 서로게이트 쌍의 앞 절반만 남았으면 버린다.
-  return /[\ud800-\udbff]$/u.test(clipped) ? clipped.slice(0, -1) : clipped;
+  return (/[\ud800-\udbff]$/u.test(clipped) ? clipped.slice(0, -1) : clipped).split("").join("");
 }
 
 // ---------------------------------------------------------------------------
@@ -79,8 +85,13 @@ export function readClipText(value: ClipSqliteValue | undefined, maxCharacters: 
 // ---------------------------------------------------------------------------
 
 const plain = (name: string): ClipSqliteColumn => ({ name });
-const presence = (name: string): ClipSqliteColumn => ({ name, mode: "present" });
 const lengthOf = (name: string): ClipSqliteColumn => ({ name, mode: "length" });
+/** 정수만 쓰는 연결 열. 잘못 든 BLOB은 16바이트, 글자는 64바이트(16 × 4)에서 판독기가 잘라 큰 셀이 올라오지 않게 한다. */
+const linked = (name: string): ClipSqliteColumn => ({ name, limit: 16 });
+
+/** `Layer`의 행 ID 열(`_PW_ID`, S1 02: SQLite 행 ID)과 캔버스 열. 정수만 쓰므로 16에서 자른다(`linked`). */
+export const CLIP_ROW_ID_COLUMN: ClipSqliteColumn = Object.freeze(linked("_PW_ID"));
+export const CLIP_CANVAS_ID_COLUMN: ClipSqliteColumn = Object.freeze(linked("CanvasId"));
 
 /**
  * 이름·UUID 열에서 판독기에게 요청하는 최대 길이. 호출자가 정할 수 있는 `maxTextCharacters`는 기본값 이하로만 내릴 수 있으므로 기본값의
@@ -91,7 +102,8 @@ export const CLIP_TEXT_CELL_LIMIT = CLIP_DOCUMENT_LIMITS.maxTextCharacters * 4;
 const bounded = (name: string): ClipSqliteColumn => ({ name, limit: CLIP_TEXT_CELL_LIMIT });
 
 /**
- * `Layer`에서 읽는 열. 큰 BLOB 열(텍스트·그라데이션·필터 정보)은 내용을 옮기지 않고 길이/존재만 묻는다. 파일에 없는 열은 가져오기가
+ * `Layer`에서 읽는 열. 큰 BLOB 열(텍스트·그라데이션·필터 정보)은 내용을 옮기지 않고 길이만 묻고, 정수만 쓰는 벡터 연결 열 셋은 16에서 잘라
+ * 값을 읽는다. 파일에 없는 열은 가져오기가
  * `tableColumns`로 걸러내고 "값 없음"으로 다룬다(명세: 표와 열은 처음 필요할 때 만들어지므로 없는 열은 오류가 아니다).
  */
 export const CLIP_LAYER_COLUMNS: readonly ClipSqliteColumn[] = Object.freeze([
@@ -128,7 +140,9 @@ export const CLIP_LAYER_COLUMNS: readonly ClipSqliteColumn[] = Object.freeze([
   plain("FirstLayerObject"),
   lengthOf("ResizableImageInfo"),
   plain("ComicFrameLineMipmap"),
-  presence("VectorNormalStrokeIndex"),
+  linked("VectorNormalStrokeIndex"),
+  linked("VectorNormalFillIndex"),
+  linked("VectorNormalBalloonIndex"),
 ]);
 
 // ---------------------------------------------------------------------------
@@ -179,6 +193,13 @@ export function clipCompositeModeId(raw: number): string | null {
 // 행 모델
 // ---------------------------------------------------------------------------
 
+/** `Layer.VectorNormal*Index`: 획·채움·말풍선 목록의 `VectorObjectList.MainId`(S1 05). 열이 없거나 정수가 아니면 null. */
+export interface ClipLayerVectorLinks {
+  readonly stroke: number | null;
+  readonly fill: number | null;
+  readonly balloon: number | null;
+}
+
 export interface ClipLayerMarkers {
   readonly text: boolean;
   readonly fill: boolean;
@@ -217,6 +238,18 @@ export interface ClipLayerRow {
   /** `DrawToRenderOffscreenType` 원본 값. 열이 없거나 정수가 아니면 null. 렌더 오프셋 해석(S1과 S2의 어긋남)을 검증할 때 상관을 보려고 노출한다. */
   readonly drawToRenderType: number | null;
   readonly markers: ClipLayerMarkers;
+  /** 벡터 목록 연결 열 셋. 레이어 속성과 같은 행에서 읽는다. */
+  readonly vectorLinks: ClipLayerVectorLinks;
+  /**
+   * 이 행의 행 ID(`_PW_ID`, S1 02의 SQLite 행 ID). `readClipLayerRows`가 `Layer`에 그 열이 있을 때만 채우며 안전 정수가 아니면 null이다. 텍스트
+   * 칸을 이 행에서 읽는 데 쓴다. 같은 캔버스에 `MainId`와 행 ID가 모두 같은 행이 또 있으면 어느 행의 칸인지 가려낼 수 없어 null이다.
+   */
+  readonly rowId?: number | null;
+  /**
+   * 이 행의 `CanvasId` 셀(판독기가 16에서 자른 값 그대로). `readClipLayerRows`가 `Layer`에 그 열이 있을 때만 채운다. 텍스트 칸을 다시 읽을 때
+   * 돌아온 행이 같은 캔버스의 행인지 이 값과 견주어 본다(정수로 읽히지 않는 TEXT 친화도의 값도 그대로 견준다).
+   */
+  readonly canvasCell?: ClipSqliteValue;
 }
 
 /** 열 이름으로 셀을 꺼내는 함수. 파일에 없는 열이면 undefined. */
@@ -225,6 +258,11 @@ export type ClipRowCells = (column: string) => ClipSqliteValue | undefined;
 /** 4,294,967,295(흰색)처럼 상위 8비트에 채널을 담은 32비트 값에서 8비트 채널을 꺼낸다. */
 function colorChannel(raw: number): number {
   return Math.floor(raw / 0x1000000) & 0xff;
+}
+
+/** 셀이 NULL이 아니고 열도 있는지(값의 형식은 보지 않는다). */
+function isPresent(cell: ClipSqliteValue | undefined): boolean {
+  return cell !== undefined && cell !== null;
 }
 
 function integerOr(cells: ClipRowCells, column: string, fallback: number): number {
@@ -281,7 +319,12 @@ export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: numb
       model3d: exists("FirstLayerObject"),
       imageMaterial: exists("ResizableImageInfo"),
       frameLine: exists("ComicFrameLineMipmap"),
-      vectorStroke: readClipInteger(cells("VectorNormalStrokeIndex")) === 1,
+      vectorStroke: isPresent(cells("VectorNormalStrokeIndex")),
+    },
+    vectorLinks: {
+      stroke: readClipInteger(cells("VectorNormalStrokeIndex")),
+      fill: readClipInteger(cells("VectorNormalFillIndex")),
+      balloon: readClipInteger(cells("VectorNormalBalloonIndex")),
     },
   };
 }
