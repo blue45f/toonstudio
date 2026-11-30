@@ -42,6 +42,17 @@ function snapshotOf(state: AvatarForgeState) {
   return buildStudioVrmGenerateAuthoringSnapshot(createStudioVrmGenerateRecipe({ state, allowDefaultPreset: false }));
 }
 
+/** 내보낼 스프링 목록. 헤어가 있는 프리셋만 쓰므로 비어 있으면 시험이 헛돈다. */
+function springsOf(state: AvatarForgeState) {
+  const springs = snapshotOf(state).springBone?.springs ?? [];
+  expect(springs.length).toBeGreaterThan(0);
+  return springs;
+}
+
+function nameOf(spring: { readonly name?: string }): string {
+  return spring.name ?? "";
+}
+
 async function load(bytes: Uint8Array): Promise<VRM> {
   const loader = new GLTFLoader();
   loader.register((parser) => new VRMLoaderPlugin(parser));
@@ -94,19 +105,18 @@ describe("생성 VRM 헤어 본 수: 체인 구조", () => {
     async ({ id, bones }) => {
       const state = createAvatarForgeState(id);
       const braids = braidSprings(state);
-      const base = snapshotOf(state);
       const relaid = snapshotOf(withSway(state, { global: { bones } }));
-      const springs = relaid.springBone?.springs ?? [];
-      const baseSprings = base.springBone?.springs ?? [];
-      expect(springs.map((spring) => spring.name)).toEqual(baseSprings.map((spring) => spring.name));
+      const springs = springsOf(withSway(state, { global: { bones } }));
+      const baseSprings = springsOf(state);
+      expect(springs.map(nameOf)).toEqual(baseSprings.map(nameOf));
       springs.forEach((spring, index) => {
-        if (braids.has(spring.name)) {
+        if (braids.has(nameOf(spring))) {
           // 땋은 머리는 구슬 수 그대로다.
           expect(spring.joints).toEqual(baseSprings[index]!.joints);
           return;
         }
-        expect(spring.joints, spring.name).toHaveLength(bones + 1);
-        const chainId = spring.name.slice("Hair_".length);
+        expect(spring.joints, nameOf(spring)).toHaveLength(bones + 1);
+        const chainId = nameOf(spring).slice("Hair_".length);
         spring.joints.forEach((joint, jointIndex) => {
           const node = relaid.nodes[joint.node]!;
           expect(node.name).toBe(`HairJoint_${chainId}_${jointIndex}`);
@@ -120,7 +130,8 @@ describe("생성 VRM 헤어 본 수: 체인 구조", () => {
       const anchor = relaid.nodes.findIndex((node) => node.name === "HairAnchor");
       expect(pivot?.children).toEqual([anchor, ...springs.map((spring) => spring.joints[0]!.node)]);
       const hairJoints = buildStudioVrmHumanoidMesh(withSway(state, { global: { bones } })).hairRig?.joints.length ?? 0;
-      const skin = relaid.skins[0]!;
+      const skin = relaid.skins?.[0];
+      if (!skin) throw new Error("expected the generated skin");
       expect(skin.joints).toHaveLength(STUDIO_VRM_RIG_BONES.length + hairJoints);
       expect(skin.inverseBindMatrices).toHaveLength(skin.joints.length * 16);
 
@@ -132,7 +143,7 @@ describe("생성 VRM 헤어 본 수: 체인 구조", () => {
         if (match) perChain.set(match[1]!, (perChain.get(match[1]!) ?? 0) + 1);
       }
       for (const spring of springs) {
-        expect(perChain.get(spring.name.slice("Hair_".length)), spring.name).toBe(spring.joints.length - 1);
+        expect(perChain.get(nameOf(spring).slice("Hair_".length)), nameOf(spring)).toBe(spring.joints.length - 1);
       }
     },
     60_000,
@@ -143,13 +154,13 @@ describe("생성 VRM 헤어 본 수: 체인 구조", () => {
     for (const presetId of ["elegant-bun", "braid-scholar", "halfup-idol", "pop-twin"]) {
       const state = createAvatarForgeState(presetId);
       const chains = listStudioVrmGenerateHairSwayChains(state);
-      const before = snapshotOf(state).springBone?.springs ?? [];
+      const before = springsOf(state);
       for (const group of ["bang", "side", "back", "tail", "ahoge"] as const) {
-        const after = snapshotOf(withSway(state, { groups: { [group]: { bones: 5 } } })).springBone?.springs ?? [];
+        const after = springsOf(withSway(state, { groups: { [group]: { bones: 5 } } }));
         after.forEach((spring, index) => {
-          const chain = chains.find((entry) => `Hair_${entry.id}` === spring.name);
+          const chain = chains.find((entry) => `Hair_${entry.id}` === nameOf(spring));
           const reached = chain?.group === group && chain.kind !== "braid";
-          expect(spring.joints.length, `${presetId} ${group} ${spring.name}`).toBe(reached ? 6 : before[index]!.joints.length);
+          expect(spring.joints.length, `${presetId} ${group} ${nameOf(spring)}`).toBe(reached ? 6 : before[index]!.joints.length);
         });
       }
     }
@@ -248,22 +259,25 @@ describe("생성 VRM 헤어 본 수: 조율과 콜라이더", () => {
     "$id · 본 $bones: stiffness 만 D/2 배이고 중력·감쇠·콜라이더는 자동 배치와 같다",
     ({ state, bones }) => {
       const braids = braidSprings(state);
-      const base = snapshotOf(state).springBone!;
-      const relaid = snapshotOf(withSway(state, { global: { bones } })).springBone!;
+      const relaidState = withSway(state, { global: { bones } });
+      const base = snapshotOf(state).springBone;
+      const relaid = snapshotOf(relaidState).springBone;
       // 콜라이더는 자동 배치 리그에 맞춘다 — 본 수를 바꿔도 캡슐·그룹·스프링별 그룹이 같다.
-      expect(relaid.colliders).toEqual(base.colliders);
-      expect(relaid.colliderGroups).toEqual(base.colliderGroups);
-      expect(relaid.springs.map((spring) => spring.colliderGroups)).toEqual(base.springs.map((spring) => spring.colliderGroups));
-      relaid.springs.forEach((spring, index) => {
-        const auto = base.springs[index]!.joints[0]!;
-        if (braids.has(spring.name)) {
-          expect(spring.joints).toEqual(base.springs[index]!.joints);
+      expect(relaid?.colliders).toEqual(base?.colliders);
+      expect(relaid?.colliderGroups).toEqual(base?.colliderGroups);
+      const baseSprings = springsOf(state);
+      const relaidSprings = springsOf(relaidState);
+      expect(relaidSprings.map((spring) => spring.colliderGroups)).toEqual(baseSprings.map((spring) => spring.colliderGroups));
+      relaidSprings.forEach((spring, index) => {
+        const auto = baseSprings[index]!.joints[0]!;
+        if (braids.has(nameOf(spring))) {
+          expect(spring.joints).toEqual(baseSprings[index]!.joints);
           return;
         }
         for (const joint of spring.joints) {
-          expect(joint.stiffness / auto.stiffness, spring.name).toBeCloseTo(depthOf(bones) / 2, 12);
-          expect(joint.gravityPower, spring.name).toBe(auto.gravityPower);
-          expect(joint.dragForce, spring.name).toBe(auto.dragForce);
+          expect(joint.stiffness / auto.stiffness, nameOf(spring)).toBeCloseTo(depthOf(bones) / 2, 12);
+          expect(joint.gravityPower, nameOf(spring)).toBe(auto.gravityPower);
+          expect(joint.dragForce, nameOf(spring)).toBe(auto.dragForce);
         }
       });
     },
@@ -272,10 +286,10 @@ describe("생성 VRM 헤어 본 수: 조율과 콜라이더", () => {
   it("작가 배율은 다시 놓은 체인의 자동 조율 위에 그대로 곱해진다", () => {
     const state = createAvatarForgeState("hime-noble");
     const multipliers = { global: { stiffness: 1.5, gravity: 0.8 } };
-    const scaled = snapshotOf(withSway(state, multipliers)).springBone!.springs;
-    const relaid = snapshotOf(withSway(state, { global: { ...multipliers.global, bones: 5 } })).springBone!.springs;
+    const scaled = springsOf(withSway(state, multipliers));
+    const relaid = springsOf(withSway(state, { global: { ...multipliers.global, bones: 5 } }));
     relaid.forEach((spring, index) => {
-      expect(spring.joints[0]!.stiffness / scaled[index]!.joints[0]!.stiffness, spring.name).toBeCloseTo(depthOf(5) / 2, 12);
+      expect(spring.joints[0]!.stiffness / scaled[index]!.joints[0]!.stiffness, nameOf(spring)).toBeCloseTo(depthOf(5) / 2, 12);
       expect(spring.joints[0]!.gravityPower).toBe(scaled[index]!.joints[0]!.gravityPower);
     });
   });
