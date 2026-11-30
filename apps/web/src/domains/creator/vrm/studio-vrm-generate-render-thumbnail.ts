@@ -92,13 +92,20 @@ export function canRenderStudioVrmThumbnail(): boolean {
   return typeof document !== "undefined" && typeof WebGL2RenderingContext !== "undefined";
 }
 
+export type StudioVrmGenerateThumbnailOptions = {
+  readonly size?: number;
+  readonly background?: string;
+  /** 찍을 때 걸 표정 이름(VRM 프리셋 `happy` 또는 커스텀 표정 이름). 생략하면 무표정이다. */
+  readonly expression?: string;
+};
+
 /**
  * 생성 VRM 바이트(`source` 는 필요할 때만 부른다)를 정면 흉상으로 찍어 정사각형 PNG 썸네일로 만든다.
  * 그릴 수 없거나 실패하면 `null`.
  */
 export async function renderStudioVrmGenerateThumbnail(
   source: () => Uint8Array,
-  options: { readonly size?: number; readonly background?: string } = {},
+  options: StudioVrmGenerateThumbnailOptions = {},
 ): Promise<StudioVrmThumbnailImage | null> {
   if (!canRenderStudioVrmThumbnail()) return null;
   const size = options.size ?? STUDIO_VRM_THUMBNAIL_RECOMMENDED_SIZE;
@@ -139,7 +146,9 @@ export async function renderStudioVrmGenerateThumbnail(
       centerZ: headPosition.z,
     });
 
-    // 팔을 A자로 내리고, 머리카락이 팔·몸 콜라이더에 밀려 자리를 잡게 1초 흘린다. 표정·시선은 기본값이다.
+    // 팔을 A자로 내리고, 머리카락이 팔·몸 콜라이더에 밀려 자리를 잡게 1초 흘린다. 시선은 정면이고, 고른 표정이
+    // 있으면 가중치 1 로 건다(표정은 vrm.update 에서 모프에 실린다).
+    if (options.expression) vrm.expressionManager?.setValue(options.expression, 1);
     vrm.humanoid.getNormalizedBoneNode("leftUpperArm")?.rotation.set(0, 0, -ARM_DROP);
     vrm.humanoid.getNormalizedBoneNode("rightUpperArm")?.rotation.set(0, 0, ARM_DROP);
     vrm.humanoid.update();

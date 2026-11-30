@@ -13,6 +13,7 @@ import {
   studioVrmExportProfileFromDraft,
   type StudioVrmExportProfile,
 } from "./studio-vrm-generate-export-meta";
+import { addStudioVrmCustomExpression } from "./studio-vrm-generate-expressions";
 import { STUDIO_VRM_HAIR_SWAY_MAX_CHAINS, STUDIO_VRM_HAIR_SWAY_PRESETS } from "./studio-vrm-generate-hair-sway";
 import { STUDIO_VRM_GENERATE_GENERATOR } from "./studio-vrm-generate-recipe";
 import { renderStudioVrmGenerateThumbnail } from "./studio-vrm-generate-render-thumbnail";
@@ -520,6 +521,78 @@ describe("StudioVrmAvatarForgeGenerateSection 3D thumbnail", () => {
     const second = renderSection({ state: createAvatarForgeState("natural-short") });
     expect(await generatedThumbnail(second.onGeneratedFile)).toBeNull();
     expect(renderStudioVrmGenerateThumbnail).not.toHaveBeenCalled();
+  });
+
+  it("shoots with the chosen expression, shows the preview, and reuses it for the VRM", async () => {
+    webgl.WebGL2RenderingContext = class {};
+    const shot = {
+      mimeType: "image/png" as const,
+      bytes: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 3, 3]),
+      width: 1024,
+      height: 1024,
+    };
+    vi.mocked(renderStudioVrmGenerateThumbnail).mockResolvedValue(shot);
+    const { onGeneratedFile } = renderSection({ state: createAvatarForgeState("natural-short") });
+    fireEvent.click(screen.getByRole("button", { name: /아바타 정보·이용 조건/u }));
+    const expressions = screen.getByRole("group", { name: "썸네일 표정" });
+    expect(within(expressions).getByRole("button", { name: "기본" }).getAttribute("aria-pressed")).toBe("true");
+    // 입모양 표정은 썸네일 표정 목록에 없다.
+    expect(within(expressions).queryByRole("button", { name: /입모양/u })).toBeNull();
+    fireEvent.click(within(expressions).getByRole("button", { name: "행복" }));
+    fireEvent.click(screen.getByRole("button", { name: "미리 찍어 보기" }));
+    const preview = await screen.findByRole("img", { name: "3D 썸네일 미리보기" });
+    expect(preview.getAttribute("src")).toMatch(/^data:image\/png;base64,/u);
+    expect(vi.mocked(renderStudioVrmGenerateThumbnail).mock.calls[0]?.[1]).toEqual({ expression: "happy" });
+
+    // 조형·표정이 그대로면 미리 찍은 사진을 다시 찍지 않고 넣는다.
+    expect(await generatedThumbnail(onGeneratedFile)).toEqual({ mimeType: "image/png", bytes: shot.bytes });
+    expect(renderStudioVrmGenerateThumbnail).toHaveBeenCalledOnce();
+  });
+
+  it("reshoots when the expression changes after a preview and lists edited custom expressions", async () => {
+    webgl.WebGL2RenderingContext = class {};
+    vi.mocked(renderStudioVrmGenerateThumbnail).mockResolvedValue({
+      mimeType: "image/png",
+      bytes: Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 5]),
+      width: 1024,
+      height: 1024,
+    });
+    const { authoring } = addStudioVrmCustomExpression(undefined, "wink");
+    const customName = authoring?.custom?.[0]?.name;
+    expect(customName).toBeTruthy();
+    const edited = withAvatarForgeVrmAuthoring(createAvatarForgeState("natural-short"), { expressions: authoring });
+    const { onGeneratedFile } = renderSection({ state: edited });
+    fireEvent.click(screen.getByRole("button", { name: /아바타 정보·이용 조건/u }));
+    const expressions = screen.getByRole("group", { name: "썸네일 표정" });
+    fireEvent.click(screen.getByRole("button", { name: "미리 찍어 보기" }));
+    await screen.findByRole("img", { name: "3D 썸네일 미리보기" });
+    expect(vi.mocked(renderStudioVrmGenerateThumbnail).mock.calls[0]?.[1]).toEqual({});
+    const custom = within(expressions).getAllByRole("button").slice(6);
+    expect(custom).toHaveLength(1);
+    fireEvent.click(custom[0]!);
+    // 표정을 바꾸면 미리 찍은 사진은 더 이상 지금 상태가 아니라 숨기고, 만들 때 새로 찍는다.
+    expect(screen.queryByRole("img", { name: "3D 썸네일 미리보기" })).toBeNull();
+    await generatedThumbnail(onGeneratedFile);
+    expect(renderStudioVrmGenerateThumbnail).toHaveBeenCalledTimes(2);
+    expect(vi.mocked(renderStudioVrmGenerateThumbnail).mock.calls[1]?.[1]).toEqual({ expression: customName });
+  });
+
+  it("says when the preview shot fails and when the device cannot shoot at all", async () => {
+    webgl.WebGL2RenderingContext = class {};
+    vi.mocked(renderStudioVrmGenerateThumbnail).mockResolvedValue(null);
+    renderSection({ state: createAvatarForgeState("natural-short") });
+    fireEvent.click(screen.getByRole("button", { name: /아바타 정보·이용 조건/u }));
+    fireEvent.click(screen.getByRole("button", { name: "미리 찍어 보기" }));
+    await waitFor(() => expect(screen.getByText(/3D 로 찍지 못했어요/u).getAttribute("role")).toBe("status"));
+    expect(screen.queryByRole("img", { name: "3D 썸네일 미리보기" })).toBeNull();
+    cleanup();
+
+    delete webgl.WebGL2RenderingContext;
+    renderSection({ state: createAvatarForgeState("natural-short") });
+    fireEvent.click(screen.getByRole("button", { name: /아바타 정보·이용 조건/u }));
+    expect(screen.getByRole("note").textContent).toContain("3D 로 찍을 수 없어");
+    expect(screen.queryByRole("group", { name: "썸네일 표정" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "미리 찍어 보기" })).toBeNull();
   });
 
   it("does not shoot a thumbnail when the author picked none", async () => {
