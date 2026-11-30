@@ -6,7 +6,7 @@
  * 다시 내보내므로 소비자 import 경로는 바뀌지 않는다.
  */
 
-import type { StudioDynamicBrushSegmentStartFrame } from "./brush/studio-brush-dynamics";
+import type { StudioDynamicBrushSegmentStartFrame } from "./studio-brush-dynamics";
 
 export const STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_COORDINATE_ABS = 1_000_000_000;
 export const STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_POINTER_SPEED = 64;

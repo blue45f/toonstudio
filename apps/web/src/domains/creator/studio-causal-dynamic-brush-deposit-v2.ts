@@ -28,7 +28,7 @@ import {
   studioCausalDynamicBrushSampleIsValid as sampleIsValid,
   studioCausalDynamicBrushSegmentFrameIsValid as segmentFrameIsValid,
   type StudioCausalDynamicBrushSampleV2,
-} from "./studio-causal-dynamic-brush-deposit-guards";
+} from "./brush/studio-causal-dynamic-brush-deposit-guards";
 
 import type {
   NormalizedStudioBrushDynamicsSettings,
