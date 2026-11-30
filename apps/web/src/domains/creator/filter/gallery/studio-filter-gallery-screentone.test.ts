@@ -57,7 +57,7 @@ describe("필터 갤러리 · 망점 톤 계약", () => {
       "mode", "shape", "lpi", "dpi", "angle", "source", "density", "offsetX", "offsetY", "ink", "paper", "transparentPaper",
     ]);
     const sketch = STUDIO_FILTER_GALLERY_EFFECTS.filter((candidate) => candidate.category === "sketch").map((candidate) => candidate.id);
-    expect(sketch.slice(-2)).toEqual(["sketch.screentone", "sketch.lines-and-tones"]);
+    expect(sketch.slice(-3)).toEqual(["sketch.screentone", "sketch.lines-and-tones", "sketch.line-levels"]);
     const registered = findStudioFilterGalleryEffect(effect.id)!;
     expect(registered.costFor?.(DEFAULTS)).toBe(effect.cost);
     expect(registered.costFor!({ ...DEFAULTS, mode: "cmyk" })).toBeGreaterThan(effect.cost);

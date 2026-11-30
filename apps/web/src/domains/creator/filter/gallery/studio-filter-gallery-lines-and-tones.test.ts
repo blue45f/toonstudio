@@ -1,7 +1,7 @@
 /**
  * 필터 갤러리 · 선화·톤 변환(sketch.lines-and-tones) 시험.
  *
- * - 계약: id·분류·참조·매개변수 명세, 등록부 순서(스케치 분류 끝, 망점 톤 뒤), 작업량, 작은 그림·양 끝 값·모든 선택지, 명세 범위로 읽기.
+ * - 계약: id·분류·참조·매개변수 명세, 등록부 순서(망점 톤 뒤·선화 추출(레벨) 앞), 작업량, 작은 그림·양 끝 값·모든 선택지, 명세 범위로 읽기.
  * - 채움: 흰색은 종이, 검정 채움 문턱 아래는 잉크, 중간 회색은 톤 단계의 농도(망점 넓이·회색 톤), 톤 단계 0 이면 종이.
  * - 선: 세로 경계를 따라 선 굵기만큼 한 줄, 굵기 0 이면 선 없음, 세기가 약한 경계를 잡는지 정하고, 조각 지우기가 작은 얼룩의 윤곽을
  *   지운다.
@@ -44,7 +44,7 @@ function meanCoverage(image: StudioFilterGalleryImage, x0 = 0, y0 = 0, x1 = imag
 const sameBytes = (left: Uint8ClampedArray, right: Uint8ClampedArray): boolean => left.every((value, index) => value === right[index]);
 
 describe("필터 갤러리 · 선화·톤 변환 계약", () => {
-  it("정해진 id·분류·참조·매개변수를 갖고 등록부 스케치 분류 끝(망점 톤 뒤)에 들어간다", () => {
+  it("정해진 id·분류·참조·매개변수를 갖고 등록부 스케치 분류 끝 쪽(망점 톤 뒤·선화 추출(레벨) 앞)에 들어간다", () => {
     expect(effect.id).toBe("sketch.lines-and-tones");
     expect(isStudioFilterGalleryEffectId(effect.id)).toBe(true);
     expect(effect.category).toBe("sketch");
@@ -54,7 +54,7 @@ describe("필터 갤러리 · 선화·톤 변환 계약", () => {
       "transparentPaper",
     ]);
     const sketch = STUDIO_FILTER_GALLERY_EFFECTS.filter((candidate) => candidate.category === "sketch").map((candidate) => candidate.id);
-    expect(sketch.slice(-2)).toEqual(["sketch.screentone", "sketch.lines-and-tones"]);
+    expect(sketch.slice(-3)).toEqual(["sketch.screentone", "sketch.lines-and-tones", "sketch.line-levels"]);
     const registered = findStudioFilterGalleryEffect(effect.id)!;
     expect(registered.costFor?.(DEFAULTS) ?? registered.cost).toBe(effect.cost);
   });
