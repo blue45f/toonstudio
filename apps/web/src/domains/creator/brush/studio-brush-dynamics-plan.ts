@@ -413,7 +413,12 @@ function planStudioDynamicBrushFromInput(
   ));
   // 스캐터 개수: 위치마다 최대 N개를 찍으므로 위치 상한을 N으로 나눠 전체 dab이 maxDabs 안에 든다.
   // 개수 1이면 maxDabs 그대로라 위치 배치와 상한 재분배가 예전과 바이트 단위로 같다.
-  const stationCap = Math.max(1, Math.floor(maxDabs / studioBrushScatterCountOf(settings)));
+  // 예산이 개수의 두 배보다 작으면 위치 상한이 1로 무너져 획이 시작점에 뭉친다. 위치를 먼저 2개 이상
+  // 지키고 위치당 개수를 floor(maxDabs / 2) 로 줄인다.
+  const perStationCap = maxDabs >= 2
+    ? Math.max(1, Math.min(studioBrushScatterCountOf(settings), Math.floor(maxDabs / 2)))
+    : 1;
+  const stationCap = Math.max(1, Math.floor(maxDabs / perStationCap));
   interface PlannedDynamicBrushStation {
     readonly distance: number;
     readonly station: StrokeStation;
@@ -456,7 +461,7 @@ function planStudioDynamicBrushFromInput(
         station,
         recipe: recipeAt(station, stampIndex),
         stampIndex,
-        stampCount: resolveStudioBrushScatterStampCount(settings, stampIndex),
+        stampCount: Math.min(perStationCap, resolveStudioBrushScatterStampCount(settings, stampIndex)),
       };
     };
     const planned = [stationPlanAt(0, 0, 0)];

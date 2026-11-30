@@ -26,6 +26,10 @@ import {
   type StudioDynamicBrushDab,
 } from "./studio-brush-dynamics";
 import { updateStudioBrushDynamicsScatterCount } from "./studio-brush-dynamics-editor";
+import {
+  STUDIO_BRUSH_SCATTER_COUNT_I18N_EN,
+  STUDIO_BRUSH_SCATTER_COUNT_I18N_KO,
+} from "./studio-brush-scatter-count-i18n";
 import { STUDIO_BRUSH_DYNAMICS_VARIANTS } from "./studio-brush-dynamics-variants";
 import { mergeStudioBrushMixTraitSection } from "./studio-brush-engine-mix";
 import { materializeAllStudioBrushPackSelections } from "./studio-brush-pack-runtime";
@@ -158,7 +162,7 @@ describe("scatter count identity (pre-change golden fingerprints)", () => {
   /**
    * Every catalogue brush whose canonical settings are unchanged since the capture must still plan
    * byte-identically on the legacy, causal and full render paths. A brush retuned later changes its
-   * settings digest and is skipped instead of failing; a planner change that moves pixels for the
+   * settings digest and fails the exact comparison count below, so re-capture deliberately; a planner change that moves pixels for the
    * same settings fails here and prints the new `settings.plan` digests to re-capture deliberately.
    */
   it("keeps every preset, variant and pack brush byte-identical across settings, planners and render plans", () => {
@@ -180,7 +184,7 @@ describe("scatter count identity (pre-change golden fingerprints)", () => {
     }
     expect(changed).toEqual({});
     // Non-vacuous: at capture time all 3 presets, 66 variants and 207 pack brushes are compared.
-    expect([...compared.keys()].sort()).toEqual(["pack", "preset", "variant"]);
+    expect(Object.fromEntries([...compared].sort())).toEqual({ pack: 207, preset: 3, variant: 66 });
   }, 120_000);
 
   it("adds no keys at the one-stamp identity, so explicit defaults serialize like older snapshots", () => {
@@ -191,6 +195,17 @@ describe("scatter count identity (pre-change golden fingerprints)", () => {
       expect(explicit).not.toHaveProperty("scatterCount");
       expect(explicit).not.toHaveProperty("scatterCountJitter");
     }
+  });
+});
+
+describe("scatter count i18n", () => {
+  it("registers exactly the same non-empty keys in ko and en", () => {
+    expect(Object.keys(STUDIO_BRUSH_SCATTER_COUNT_I18N_EN).sort())
+      .toEqual(Object.keys(STUDIO_BRUSH_SCATTER_COUNT_I18N_KO).sort());
+    for (const text of [
+      ...Object.values(STUDIO_BRUSH_SCATTER_COUNT_I18N_KO),
+      ...Object.values(STUDIO_BRUSH_SCATTER_COUNT_I18N_EN),
+    ]) expect(text.trim()).not.toBe("");
   });
 });
 
@@ -265,6 +280,17 @@ describe("scatter count multiplies stamps per spacing position", () => {
     });
     expect(capped.dabs.length).toBeLessThanOrEqual(10);
     expect(capped.dabs.at(-1)!.sourceX).toBeCloseTo(190, 6);
+  });
+
+  it("keeps spreading the legacy stroke when maxDabs is below twice the count", () => {
+    const settings = normalizeStudioBrushDynamicsSettings({
+      ...sprayDynamics({ depositPipeline: undefined }), scatterCount: 16,
+    });
+    const input = { points: LINE, pressures: LINE_PRESSURES, baseWidth: 10, baseOpacity: 0.8 };
+    const { dabs } = planStudioDynamicBrush({ ...input, settings, maxDabs: 20 });
+    expect(dabs.length).toBeLessThanOrEqual(20);
+    expect(Math.min(...dabs.map((dab) => dab.sourceX))).toBeCloseTo(10, 6);
+    expect(Math.max(...dabs.map((dab) => dab.sourceX))).toBeCloseTo(190, 6);
   });
 
   it("stamps the full group on a stationary tap and re-emits it under the same indices once the stroke moves", () => {
