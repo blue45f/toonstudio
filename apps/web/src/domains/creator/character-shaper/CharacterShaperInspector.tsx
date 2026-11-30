@@ -373,7 +373,7 @@ export function CharacterShaperInspector({ h, binding, slot, hoveredEntryId, onC
         </Section>
         <Section
           title="2D 체형 매트릭스 · 21슬라이더 · 3분할 헤어"
-          hint="마름↔근육 / 슬림↔볼륨 2D 패드와 21부위 비율을 관절 리그에 즉시 반영합니다."
+          hint="마름↔근육 / 슬림↔볼륨 2D 패드와 관절 비율 슬라이더 9개를 관절 리그에 바로 반영합니다. 굵기·볼륨 등 12개는 아직 메시에 반영되지 않아 잠가 두었습니다."
           collapsible
           defaultOpen={false}
         >

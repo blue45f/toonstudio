@@ -9,6 +9,8 @@ import {
   HAIR_COLOR_TOKEN_PRESETS,
   SIDE_HAIR_PART_OPTIONS,
   WEBTOON_21_BODY_SLIDER_SPECS,
+  WEBTOON_BODY_GIRTH_PENDING_REASON,
+  WEBTOON_BODY_RIG_SLIDER_IDS,
   createDefaultBodyAndHairState,
   resolveBodyMatrixTo21Sliders,
   resolveThreePartHairColors,
@@ -32,6 +34,36 @@ describe("studio-webtoon-21-body-and-3part-hair & StudioBodyRatioMatrixPad", () 
     const props = toStudioVrmProportions(athletic);
     expect(props.shoulderWidth).toBeGreaterThan(1);
     expect(props.overallHeight).toBeGreaterThan(1);
+  });
+
+  it("marks exactly the sliders the joint rig reads; every other slider leaves the proportions untouched", () => {
+    const neutral = resolveBodyMatrixTo21Sliders({ muscularityX: 0, fullnessY: 0 });
+    const base = toStudioVrmProportions(neutral);
+    for (const spec of WEBTOON_21_BODY_SLIDER_SPECS) {
+      const moved = toStudioVrmProportions({ ...neutral, [spec.id]: 0.5 });
+      // 슬라이더 하나가 비율을 바꾸는지가 곧 잠금 여부다. 표시 목록과 실제 변환이 어긋나면 이 시험이 잡는다.
+      expect({ id: spec.id, changes: JSON.stringify(moved) !== JSON.stringify(base) })
+        .toEqual({ id: spec.id, changes: WEBTOON_BODY_RIG_SLIDER_IDS.has(spec.id) });
+    }
+    expect(WEBTOON_BODY_RIG_SLIDER_IDS.size).toBe(9);
+  });
+
+  it("locks the sliders the rig does not read and says why, instead of drawing dead controls", () => {
+    const onChange = vi.fn();
+    render(<StudioBodyRatioMatrixPad state={createDefaultBodyAndHairState()} onChange={onChange} />);
+    fireEvent.click(screen.getByRole("tab", { name: "하체" }));
+    const thigh = screen.getByRole("slider", { name: "허벅지 굵기" }) as HTMLInputElement;
+    expect(thigh.disabled).toBe(true);
+    expect(document.getElementById(thigh.getAttribute("aria-describedby") ?? "")?.textContent).toBe(WEBTOON_BODY_GIRTH_PENDING_REASON);
+    const legs = screen.getByRole("slider", { name: "다리 길이" }) as HTMLInputElement;
+    expect(legs.disabled).toBe(false);
+    expect(legs.getAttribute("aria-describedby")).toBeNull();
+    fireEvent.change(legs, { target: { value: "0.4" } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ sliderOffsets: { legLength: 0.4 } }));
+    // 전체·목 묶음에는 목 굵기만 잠긴다.
+    fireEvent.click(screen.getByRole("tab", { name: "전체·목" }));
+    expect((screen.getByRole("slider", { name: "목 굵기" }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("slider", { name: "목 길이" }) as HTMLInputElement).disabled).toBe(false);
   });
 
   it("keeps main hair color locked across front/side/back swaps when lockMainColor is enabled", () => {
