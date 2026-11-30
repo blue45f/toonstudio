@@ -133,6 +133,22 @@ export function updateStudioBrushDynamicsRatio(
   return normalizeStudioBrushDynamicsSettings({ ...normalized, [key]: ratio });
 }
 
+/**
+ * Updates the per-position stamp count and/or its seeded jitter. Values are clamped by the
+ * normalizer; returning to one stamp and zero jitter drops both keys again.
+ */
+export function updateStudioBrushDynamicsScatterCount(
+  settings: unknown,
+  patch: Readonly<{ count?: number; jitter?: number }>
+): NormalizedStudioBrushDynamicsSettings {
+  const normalized = normalizeStudioBrushDynamicsSettings(settings);
+  return normalizeStudioBrushDynamicsSettings({
+    ...normalized,
+    ...(patch.count === undefined ? {} : { scatterCount: patch.count }),
+    ...(patch.jitter === undefined ? {} : { scatterCountJitter: patch.jitter }),
+  });
+}
+
 export function updateStudioBrushDynamicsJitter(
   settings: unknown,
   property: StudioBrushDynamicsPropertyKey,

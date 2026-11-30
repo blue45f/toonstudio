@@ -312,4 +312,30 @@ describe("Studio ABR document conversion", () => {
       hasTransfer: true,
     });
   });
+
+  it("maps Photoshop Scattering count and count jitter to the per-position stamp count", () => {
+    const scattered = (count: number, scatterJitter: number, countJitter: number): Brush => ({
+      ...computedBrush("Scatter Count ABR"),
+      scatter: {
+        bothAxes: true,
+        count,
+        scatterDynamics: { control: "off", steps: 0, jitter: scatterJitter, minimum: 0 },
+        countDynamics: { control: "off", steps: 0, jitter: countJitter, minimum: 0 },
+      },
+    });
+    const result = convertStudioAbrDocument({
+      brushes: [scattered(5, 0.3, 0.4), scattered(1, 0, 0.5), scattered(40, 0.2, 0)],
+      samples: [],
+      patterns: [],
+    });
+    const [counted, countJitterOnly, oversized] = result.brushes.map((brush) => brush.snapshot.brushDynamics);
+    expect(counted).toMatchObject({ scatterCount: 5, scatterCountJitter: 0.4 });
+    expect(counted?.scatterRatio).toBeCloseTo(0.6, 5);
+    // Count jitter now owns count variation; it no longer stands in for positional scatter.
+    expect(countJitterOnly?.scatterRatio).toBeNull();
+    expect(countJitterOnly).not.toHaveProperty("scatterCount");
+    expect(countJitterOnly?.scatterCountJitter).toBe(0.5);
+    expect(oversized?.scatterCount).toBe(16);
+    expect(oversized).not.toHaveProperty("scatterCountJitter");
+  });
 });

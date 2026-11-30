@@ -31,6 +31,7 @@ import {
   normalizeStudioBrushColorDynamicsSettings,
   normalizeStudioBrushGrainSettings,
 } from "./studio-brush-material-dynamics";
+import { normalizeStudioBrushScatterCountFields } from "./studio-brush-scatter-count";
 import {
   normalizeStudioBrushDualBrushSettings,
   normalizeStudioBrushTipLayers,
@@ -222,6 +223,7 @@ export function cloneNormalizedSettings(
       : {}),
     spacingRatio: settings.spacingRatio,
     scatterRatio: settings.scatterRatio,
+    ...normalizeStudioBrushScatterCountFields(settings),
     taper: cloneTaper(settings.taper),
     tip: cloneTip(settings.tip),
     colorDynamics: { ...settings.colorDynamics },
@@ -531,6 +533,7 @@ export function normalizeStudioBrushDynamicsSettings(value?: unknown): Normalize
       : {}),
     spacingRatio,
     scatterRatio,
+    ...normalizeStudioBrushScatterCountFields(source),
     taper: normalizeTaper(source.taper),
     tip,
     colorDynamics: normalizeStudioBrushColorDynamicsSettings(source.colorDynamics),

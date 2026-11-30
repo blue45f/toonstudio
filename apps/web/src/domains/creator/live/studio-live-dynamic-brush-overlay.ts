@@ -69,6 +69,7 @@ import {
   planStudioCausalDynamicBrushDepositSegmentsV3,
   planStudioCausalDynamicBrushDepositsV2,
   STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_DABS,
+  studioCausalDynamicBrushBeginDabs,
   type StudioCausalDynamicBrushDepositStateV2,
   type StudioCausalDynamicBrushDepositStateV3,
 } from "../studio-causal-dynamic-brush-deposit-v2";
@@ -1008,7 +1009,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
   private active: ActiveDynamicStroke | null = null;
   private settled: SettledDynamicStroke[] = [];
   private lastFailureReason: StudioLiveDynamicBrushFailureReason | null = null;
-  private pendingFirstDab: StudioDynamicBrushDab | null = null;
+  private pendingFirstDab: readonly StudioDynamicBrushDab[] | null = null;
   private pendingFirstDabRaf = 0;
   private pendingBeginElement: DrawEl | null = null;
   private pendingBeginRaf = 0;
@@ -1197,7 +1198,7 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       markCount: 0,
       r8AlphaMapBytes: 0,
       acceptedCausalDabCount: 0,
-      plannedCausalDabCount: causalBegin?.ok ? 1 : 0,
+      plannedCausalDabCount: causalBegin?.ok ? causalBegin.state.nextDabIndex : 0,
       stampGrid: initialStampGrid(style),
       transitionedFromTap: false,
     };
@@ -1205,13 +1206,13 @@ export class StudioLiveDynamicBrushOverlayRenderer {
     let initialMarkCount = 0;
     if (causalBegin?.ok) {
       if (this.canDeferFirstDabRaster()) {
-        this.pendingFirstDab = causalBegin.dab;
+        this.pendingFirstDab = studioCausalDynamicBrushBeginDabs(causalBegin);
         this.pendingFirstDabRaf = requestAnimationFrame(() => {
           this.pendingFirstDabRaf = 0;
           this.flushPendingFirstDab();
         });
       } else {
-        const rendered = this.appendDabs(active, [causalBegin.dab]);
+        const rendered = this.appendDabs(active, studioCausalDynamicBrushBeginDabs(causalBegin));
         if (rendered.status === "unavailable" || rendered.status === "rejected") return rendered;
         initialMarkCount = rendered.appendedMarks;
       }
@@ -1275,8 +1276,8 @@ export class StudioLiveDynamicBrushOverlayRenderer {
       }
       active.causalState = started.state;
       active.lastSpacing = started.state.lastSpacing;
-      active.plannedCausalDabCount = 1;
-      this.appendDabs(active, [started.dab]);
+      active.plannedCausalDabCount = started.state.nextDabIndex;
+      this.appendDabs(active, studioCausalDynamicBrushBeginDabs(started));
     }
     const total = Math.floor(element.points.length / 2);
     if (total < active.consumedSourcePoints) return this.failActive("source-prefix");
@@ -2415,15 +2416,15 @@ export class StudioLiveDynamicBrushOverlayRenderer {
   }
 
   private flushPendingFirstDab(): void {
-    const dab = this.pendingFirstDab;
+    const dabs = this.pendingFirstDab;
     const active = this.active;
-    if (!dab || !active) return;
+    if (!dabs || !active) return;
     this.pendingFirstDab = null;
     if (this.pendingFirstDabRaf) {
       cancelAnimationFrame(this.pendingFirstDabRaf);
       this.pendingFirstDabRaf = 0;
     }
-    this.appendDabs(active, [dab]);
+    this.appendDabs(active, dabs);
   }
 
   private surfaceReady(): boolean {

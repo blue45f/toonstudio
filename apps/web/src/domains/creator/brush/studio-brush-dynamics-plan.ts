@@ -39,6 +39,10 @@ import {
   isStudioBrushInOutTaperIdentity,
 } from "./studio-brush-inout-taper";
 import {
+  resolveStudioBrushScatterStampCount,
+  studioBrushScatterCountOf,
+} from "./studio-brush-scatter-count";
+import {
   evaluateStudioStrokeAndSubColorRgb,
   isStudioCspBrushExtensionsIdentity,
   normalizeStudioCspBrushExtensions,
@@ -407,11 +411,22 @@ function planStudioDynamicBrushFromInput(
     STUDIO_DYNAMIC_BRUSH_DAB_CAP_RANGE.min,
     STUDIO_DYNAMIC_BRUSH_DAB_CAP_RANGE.max
   ));
+  // 스캐터 개수: 위치마다 최대 N개를 찍으므로 위치 상한을 N으로 나눠 전체 dab이 maxDabs 안에 든다.
+  // 개수 1이면 maxDabs 그대로라 위치 배치와 상한 재분배가 예전과 바이트 단위로 같다.
+  const stationCap = Math.max(1, Math.floor(maxDabs / studioBrushScatterCountOf(settings)));
   interface PlannedDynamicBrushStation {
     readonly distance: number;
     readonly station: StrokeStation;
     readonly recipe: StudioBrushDynamicsRecipe;
+    /** First stamp index at this position; equals the station ordinal while the count is 1. */
+    readonly stampIndex: number;
+    readonly stampCount: number;
   }
+  const recipeAt = (station: StrokeStation, stampIndex: number): StudioBrushDynamicsRecipe =>
+    resolveNormalizedStudioBrushDynamics(
+      normalizeStudioBrushDynamicsSample(sampleForStation(station, stampIndex, input, settings), settings),
+      settings
+    );
   const buildStations = (
     fitWholePathToBudget: boolean,
     reusableStations?: readonly PlannedDynamicBrushStation[]
@@ -423,32 +438,33 @@ function planStudioDynamicBrushFromInput(
     );
     const stationPlanAt = (
       distance: number,
-      index: number
+      index: number,
+      stampIndex: number
     ): PlannedDynamicBrushStation => {
       // A planned station is a pure function of its exact (distance, stampIndex) pair for this
       // fixed input/settings closure, so the bounded second pass reuses first-pass stations
       // byte-identically wherever natural spacing still wins over the budget floor, instead of
       // re-resolving the shared prefix's samples and recipes. Skipping the arc-length sampler for
       // reused stations is safe: its cursor only ever starts at or below the queried segment, and
-      // per-pass distances stay strictly increasing.
+      // per-pass distances stay strictly increasing. Stamp indices depend only on the ordinal
+      // (each count is seeded by its own first stamp index), so both passes agree on them too.
       const reusableStation = reusableStations?.[index];
       if (reusableStation && reusableStation.distance === distance) return reusableStation;
       const station = stationAtDistance(distance);
-      const sample = normalizeStudioBrushDynamicsSample(
-        sampleForStation(station, index, input, settings),
-        settings
-      );
       return {
         distance,
         station,
-        recipe: resolveNormalizedStudioBrushDynamics(sample, settings),
+        recipe: recipeAt(station, stampIndex),
+        stampIndex,
+        stampCount: resolveStudioBrushScatterStampCount(settings, stampIndex),
       };
     };
-    const planned = [stationPlanAt(0, 0)];
+    const planned = [stationPlanAt(0, 0, 0)];
     if (points.length <= 1 || totalLength <= POINT_EPSILON) return planned;
 
-    while (planned.length < maxDabs) {
+    while (planned.length < stationCap) {
       const current = planned.at(-1)!;
+      const nextStampIndex = current.stampIndex + current.stampCount;
       const currentDistance = current.distance;
       const naturalSpacing = Math.max(
         STUDIO_BRUSH_DYNAMICS_PROPERTY_LIMITS.spacing.min,
@@ -459,18 +475,18 @@ function planStudioDynamicBrushFromInput(
       // enough progress for every remaining station (including the endpoint). Natural spacing still
       // wins wherever pressure/speed/jitter asks for a wider interval, so variable-spacing character
       // survives while the hard cap remains O(maxDabs).
-      const remainingStationSlots = maxDabs - planned.length;
+      const remainingStationSlots = stationCap - planned.length;
       const budgetSpacing = fitWholePathToBudget && remainingStationSlots > 0
         ? (totalLength - currentDistance) / remainingStationSlots
         : 0;
       const nextDistance = currentDistance + Math.max(naturalSpacing, budgetSpacing);
       if (nextDistance >= totalLength - POINT_EPSILON) {
         if (totalLength - currentDistance > POINT_EPSILON) {
-          planned.push(stationPlanAt(totalLength, planned.length));
+          planned.push(stationPlanAt(totalLength, planned.length, nextStampIndex));
         }
         break;
       }
-      planned.push(stationPlanAt(nextDistance, planned.length));
+      planned.push(stationPlanAt(nextDistance, planned.length, nextStampIndex));
     }
     return planned;
   };
@@ -481,7 +497,7 @@ function planStudioDynamicBrushFromInput(
   // Preserve byte-for-byte natural spacing for ordinary strokes. Only a plan proven to exceed the
   // cap pays for the bounded redistribution pass. A one-dab budget cannot retain both endpoints and
   // intentionally keeps the start, matching the public maxDabs=1 contract.
-  const plannedStations = capped && maxDabs >= 2
+  const plannedStations = capped && stationCap >= 2
     ? buildStations(true, naturalStations)
     : naturalStations;
 
@@ -489,7 +505,13 @@ function planStudioDynamicBrushFromInput(
   // incorrectly force the minimum tip size on the only dab.
   const applyStrokeTaper = totalLength > POINT_EPSILON;
   let previousSegmentFrame: StudioDynamicBrushSegmentStartFrame | undefined;
-  const dabs = plannedStations.map(({ station, recipe, distance }, index): StudioDynamicBrushDab => {
+  const dabForStation = (
+    station: StrokeStation,
+    recipe: StudioBrushDynamicsRecipe,
+    distance: number,
+    index: number,
+    distanceFromPrevious: number
+  ): StudioDynamicBrushDab => {
     const taper = applyStrokeTaper
       ? studioBrushTaperFactors(station.progress, settings.taper)
       : { size: 1, opacity: 1 };
@@ -506,9 +528,6 @@ function planStudioDynamicBrushFromInput(
       STUDIO_BRUSH_DYNAMICS_PROPERTY_LIMITS.width.max
     );
     const opacity = clamp01(recipe.opacity * taper.opacity);
-    const distanceFromPrevious = index === 0
-      ? 0
-      : Math.max(0, distance - plannedStations[index - 1]!.distance);
     const contactFactor = studioDynamicBrushContactFactor(
       size,
       opacity,
@@ -558,9 +577,26 @@ function planStudioDynamicBrushFromInput(
       contactLoadFromStrokeStart,
       contactFactor,
     };
-      previousSegmentFrame = FREEZE_SEGMENT_FRAMES ? Object.freeze(segmentFrame) : segmentFrame;
-      return dab;
-    });
+    previousSegmentFrame = FREEZE_SEGMENT_FRAMES ? Object.freeze(segmentFrame) : segmentFrame;
+    return dab;
+  };
+  const dabs: StudioDynamicBrushDab[] = [];
+  let previousStationDistance: number | null = null;
+  for (const planned of plannedStations) {
+    dabs.push(dabForStation(
+      planned.station,
+      planned.recipe,
+      planned.distance,
+      planned.stampIndex,
+      previousStationDistance === null ? 0 : Math.max(0, planned.distance - previousStationDistance)
+    ));
+    previousStationDistance = planned.distance;
+    // 같은 위치의 나머지 도장은 이동 거리 0으로 이어 붙고 자기 인덱스로 산포·지터를 따로 뽑는다.
+    for (let extra = 1; extra < planned.stampCount && dabs.length < maxDabs; extra += 1) {
+      const stampIndex = planned.stampIndex + extra;
+      dabs.push(dabForStation(planned.station, recipeAt(planned.station, stampIndex), planned.distance, stampIndex, 0));
+    }
+  }
 
   let finalDabs = dabs;
   let patternMotifId: string | undefined;

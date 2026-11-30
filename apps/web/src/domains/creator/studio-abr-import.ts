@@ -367,8 +367,10 @@ function brushSnapshot(
   const flowMappings = multiplicativeMapping(flowDyn, approximated);
   const angleMappings = additiveAngleMapping(brush.shapeDynamics?.angleDynamics, approximated);
   const roundnessMappings = multiplicativeMapping(brush.shapeDynamics?.roundnessDynamics, approximated);
+  // Scattering's Count/Count Jitter now map to the per-position stamp count below, so only the
+  // scatter jitter sizes the positional spread (count jitter used to stand in for it).
   const scatterAmount = brush.scatter
-    ? clamp(Math.max(brush.scatter.scatterDynamics.jitter, brush.scatter.countDynamics.jitter), 0, 1)
+    ? clamp(brush.scatter.scatterDynamics.jitter, 0, 1)
     : 0;
   const scatterMappings = brush.scatter
     ? multiplicativeMapping(brush.scatter.scatterDynamics, approximated)
@@ -451,6 +453,10 @@ function brushSnapshot(
       : DEFAULT_STUDIO_BRUSH_DYNAMICS_SETTINGS.fallbackPressure,
     spacingRatio,
     scatterRatio: scatterAmount > 0 ? scatterAmount * 2 : null,
+    // ag-psd parses Scattering `Cnt ` (1..16) and its count dynamics; the normalizer clamps both.
+    ...(brush.scatter
+      ? { scatterCount: brush.scatter.count, scatterCountJitter: brush.scatter.countDynamics.jitter }
+      : {}),
     ...(taperSettings ? { taper: taperSettings } : {}),
     tip,
     ...(dualBrushSettings ? { dualBrush: dualBrushSettings } : {}),
