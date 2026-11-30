@@ -7,10 +7,17 @@
 
 import { chunkClipIds, selectRows, tableColumns, type ClipReaderContext } from "./chunked-sqlite-document-reader";
 import { CLIP_SQLITE_MAX_IN_VALUES, type ClipSqliteColumn, type ClipSqliteSelect, type ClipSqliteValue } from "./chunked-sqlite-document-types";
-import { CLIP_CANVAS_ID_COLUMN, CLIP_ROW_ID_COLUMN, readClipInteger, type ClipLayerRow, type ClipLayerVectorLinks } from "./chunked-sqlite-layer-model";
+import {
+  CLIP_CANVAS_ID_COLUMN,
+  CLIP_ROW_ID_COLUMN,
+  clipNumberColumn,
+  readClipInteger,
+  type ClipLayerRow,
+  type ClipLayerVectorLinks,
+} from "./chunked-sqlite-layer-model";
 
-/** 칸 조회의 `MainId`. 정수만 쓰므로 잘못 든 BLOB은 16바이트, 글자는 64바이트(16 × 4)에서 판독기가 자르게 한다. */
-const MAIN_ID_COLUMN: ClipSqliteColumn = { name: "MainId", limit: 16 };
+/** 칸 조회의 `MainId`(정수만 쓴다). */
+const MAIN_ID_COLUMN: ClipSqliteColumn = clipNumberColumn("MainId");
 
 /** `Layer` 칸 묶음 조회의 사정. */
 interface LayerRowQuery {
@@ -31,7 +38,8 @@ interface LayerRowQuery {
  *   않는다. 행 ID가 안전 정수가 아니거나 가려낼 수 없는(null) 레이어는 알린다. 행 ID가 되풀이된 표에서 같은 행 ID의 다른 행이 한도를 채우면
  *   받지 못한 레이어만 `MainId`로 한 번 더 묻는다(같은 조건의 행만 받는다).
  * - `MainId`로(그 밖): `MainId IN ids`로 한 번 묻고(한도는 id 수) 다른 캔버스의 행은 받지 않는다. 한도에 닿았을 때 경계와 그 뒤의 id, 캔버스가
- *   다른 행만 온 id를 알린다.
+ *   다른 행만 온 id를 알린다. 같은 캔버스에 `MainId`가 되풀이되어 레이어 행을 가려낼 수 없는(`rowId` null) 레이어는 묻지 않고 알린다(어느 행의
+ *   칸인지 정할 수 없다).
  */
 async function selectLayerCells(
   ctx: ClipReaderContext,
@@ -116,10 +124,13 @@ async function selectCellsByMainId(
   query: LayerRowQuery,
   found: Map<number, readonly ClipSqliteValue[]>,
 ): Promise<number> {
+  const ambiguous = ids.filter((id) => query.layerRows?.get(id)?.rowId === null).length;
+  const readable = ambiguous === 0 ? ids : ids.filter((id) => query.layerRows?.get(id)?.rowId !== null);
+  if (readable.length === 0) return ambiguous;
   const requested = [MAIN_ID_COLUMN, ...columns, ...(query.checkCanvas ? [CLIP_CANVAS_ID_COLUMN] : [])];
-  const asked = new Set(ids);
+  const asked = new Set(readable);
   const otherCanvas = new Set<number>();
-  const rows = await selectRows(ctx, { table: "Layer", columns: requested, where: { column: "MainId", in: ids }, orderBy: "MainId", limit: ids.length });
+  const rows = await selectRows(ctx, { table: "Layer", columns: requested, where: { column: "MainId", in: readable }, orderBy: "MainId", limit: readable.length });
   let last: number | null = null;
   for (const row of rows) {
     const id = readClipInteger(row[0]);
@@ -130,8 +141,8 @@ async function selectCellsByMainId(
     else found.set(id, row);
   }
   // 행은 `MainId` 순서로 오므로 한도에 닿았을 때 경계보다 작은 id는 행을 다 본 것이다(행이 없으면 이 캔버스의 행이 없다).
-  const full = rows.length >= ids.length;
-  return ids.filter((id) => !found.has(id) && (otherCanvas.has(id) || (full && (last === null || id >= last)))).length;
+  const full = rows.length >= readable.length;
+  return ambiguous + readable.filter((id) => !found.has(id) && (otherCanvas.has(id) || (full && (last === null || id >= last)))).length;
 }
 
 /**

@@ -46,7 +46,8 @@ export type ClipSqliteValue = string | number | bigint | Uint8Array | null;
 /**
  * - `value`: 셀 그대로.
  * - `present`: 셀이 NULL이 아니면 1, 아니면 0. 큰 BLOB 열이 있는지만 알고 싶을 때 쓴다(내용을 옮기지 않는다).
- * - `length`: 셀의 길이(TEXT는 글자 수, BLOB은 바이트 수). NULL이면 NULL.
+ * - `length`: 셀의 바이트 길이(TEXT는 DB 인코딩의 바이트 수, BLOB은 바이트 수). NULL이면 NULL. 판독기는 `octet_length(열)`로 묻는다(SQLite
+ *   3.43 이상. 셀을 엔진에 올리지 않는다. TEXT에 쓴 `length(열)`은 글자 수라 첫 NUL에서 멈추고 셀도 엔진에 올린다).
  */
 export type ClipSqliteColumnMode = "value" | "present" | "length";
 
@@ -55,26 +56,28 @@ export interface ClipSqliteColumn {
   readonly name: string;
   readonly mode?: ClipSqliteColumnMode;
   /**
-   * `value` 모드에서만: 셀의 앞부분만 잘라 돌려 달라는 요청. BLOB은 앞의 `limit`바이트, TEXT는 앞의 `limit × 4`바이트(DB 인코딩의 바이트)로
-   * 자른다. 판독기는 `substr(CAST(열 AS BLOB), 1, limit × 4)`처럼 데이터베이스 안에서 자르고 잘린 값만 옮겨야 한다. TEXT를 글자로 세지 않는
-   * 것은 SQLite의 글자 수가 첫 NUL에서 멈추고(`substr`·`length`), 잘못된 UTF-8에서는 첫 바이트 뒤의 이어짐 바이트(0x80~0xBF)를 몇 개든 한
-   * 글자로 세기 때문이다. 올바른 UTF-8이면 `limit`글자는 늘 이 안에 든다. 잘린 끝의 불완전한 글자는 받는 쪽이 대체 문자로 읽는다. 이 요청이
-   * 막는 것은 **큰 셀이 JavaScript 힙으로 옮겨지는 것**이다. SQLite 엔진은
-   * `substr`을 계산하려고 셀 전체를 엔진 메모리에 올릴 수 있으므로(2차 독립 검토 측정: 96 MiB BLOB 한 칸에 `substr`을 적용하면 프로세스
-   * 메모리가 약 95 MiB 늘었고 `length()`는 늘지 않았다) 엔진 쪽 메모리는 이 요청으로 막히지 않는다. 엔진 메모리가 문제인 환경(32비트 wasm 힙
-   * 등)의 판독기는 바이트 길이(`octet_length(열)`, SQLite 3.43 이상. 셀을 엔진에 올리지 않는다. TEXT에 `length(열)`을 쓰면 글자 수라 잘못된
-   * UTF-8에서 크기를 막지 못하고 셀도 엔진에 올린다)로 먼저
-   * 크기를 보고 상한보다 크면 셀을 읽지 않고 `limit`개의 표지 값을 돌려주는 식으로 구현해도 된다. 가져오기는 돌려받은 셀이 이 약속보다 길면
-   * `reader-failed`로 멈춘다. 다만
-   * 앞부분을 값으로 쓰는 열(`TextLayerString`, 레이어 이름·UUID)에는 표지 값이 아니라 실제 앞부분을 돌려줘야 한다(표지 값을 돌려주면 그 값이
-   * 본문·이름으로 읽힌다). 이 저장소의 테스트용 `node:sqlite` 판독기는 늘 실제 앞부분을 돌려준다. 호출자는 허용 상한보다 1 큰 값을 요청하는
-   * 곳(`Offscreen.Attribute`와 텍스트 칸 넷)에서만 돌려받은 길이가 그 값에 이르면 원래 셀이 상한을 넘었다고 판단한다. 이름·UUID·외부 ID와
-   * 벡터 연결 열은 정확히 허용 길이만 요청하며 넘침을 따로 알리지 않는다. 정수·실수 셀은 그대로 돌려준다.
+   * `value` 모드에서만: 셀의 앞부분만 잘라 돌려 달라는 요청. BLOB은 앞의 `limit`바이트, TEXT는 앞의 `(textLimit ?? limit) × 4`바이트(DB 인코딩의
+   * 바이트)로 자른다. 판독기는 데이터베이스 안에서 자르고 잘린 값만 옮기되 셀의 형식은 바꾸지 않는다: TEXT는 글자열로, BLOB은 `Uint8Array`로
+   * 돌려주고, 빈 TEXT·빈 BLOB은 NULL이 아니라 빈 값으로 돌려준다(SQLite의 `substr`은 빈 BLOB에 NULL을 낸다. 획 연결 열의 종류 판정이 NULL
+   * 여부에 기댄다). 예: TEXT는 `coalesce(CAST(substr(CAST(열 AS BLOB), 1, (textLimit ?? limit) × 4) AS TEXT), '')`, BLOB은
+   * `coalesce(substr(열, 1, limit), x'')`(시험용 `node:sqlite` 판독기의 식). TEXT를 글자로 세지 않는 것은 SQLite의 글자 수가 첫 NUL에서
+   * 멈추고(`substr`·`length`), 잘못된 UTF-8에서는 첫 바이트 뒤의 이어짐 바이트(0x80~0xBF)를 몇 개든 한 글자로 세기 때문이다. 올바른 UTF-8이면
+   * `(textLimit ?? limit)`글자는 늘 이 안에 든다. 잘린 끝의 불완전한 글자는 받는 쪽이 대체 문자로 읽는다. 이 요청이 막는 것은 **큰 셀이
+   * JavaScript 힙으로 옮겨지는 것**이다. SQLite 엔진은 `substr`을 계산하려고 셀 전체를 엔진 메모리에 올릴 수 있으므로(2차 독립 검토 측정:
+   * 96 MiB BLOB 한 칸에 `substr`을 적용하면 프로세스 메모리가 약 95 MiB 늘었고 `length()`는 늘지 않았다) 엔진 쪽 메모리는 이 요청으로 막히지
+   * 않는다. 엔진 메모리가 문제인 환경(32비트 wasm 힙 등)의 판독기는 바이트 길이(`octet_length(열)`, SQLite 3.43 이상. 셀을 엔진에 올리지
+   * 않는다)로 먼저 크기를 보고, 상한보다 크면 셀을 읽지 않고 셀과 같은 형식의 표지 값(BLOB은 `limit`바이트 이하, TEXT는 UTF-16
+   * `(textLimit ?? limit) × 4`단위 이하. `textLimit`이 0이면 빈 글자)을 돌려주는 식으로 구현해도 된다. 가져오기는 돌려받은 셀이 이 약속보다
+   * 길면 `reader-failed`로 멈춘다. 다만 앞부분을 값으로 쓰는 열(`TextLayerString`, 레이어 이름·UUID)에는 표지 값이 아니라 실제 앞부분을
+   * 돌려줘야 한다(표지 값을 돌려주면 그 값이 본문·이름으로 읽힌다). 이 저장소의 시험용 `node:sqlite` 판독기는 늘 실제 앞부분을 돌려준다.
+   * 호출자는 허용 상한보다 1 큰 값을 요청하는 곳(`Offscreen.Attribute`와 텍스트 칸 넷)에서만 돌려받은 길이가 그 값에 이르면 원래 셀이 상한을
+   * 넘었다고 판단한다. 이름·UUID·외부 ID와 정수 열은 정확히 허용 길이만 요청하며 넘침을 따로 알리지 않는다. 정수·실수 셀은 그대로 돌려준다.
    */
   readonly limit?: number;
   /**
    * `value` 모드에서 `limit`과 함께만: 셀이 TEXT일 때 `limit` 대신 쓰는 수(0 이상, TEXT는 이 수 × 4바이트로 자른다). BLOB만 뜻이 있는 칸
-   * (텍스트 서식·배열 칸, 미리보기)은 0을 넘겨 TEXT 내용을 옮기지 않는다(형식을 알 수 있게 빈 글자가 온다).
+   * (텍스트 서식·배열 칸, 미리보기, `Offscreen.Attribute`)과 정수 열은 0을 넘겨 TEXT 내용을 옮기지 않는다(형식을 알 수 있게 빈 글자가 온다).
+   * 이름·UUID(`maxTextCharacters`의 기본값)와 외부 ID(1,024)는 TEXT도 BLOB과 같은 바이트 수까지만 받는다.
    */
   readonly textLimit?: number;
 }
@@ -302,7 +305,8 @@ export interface ClipLayer {
    * - `Layer`에 텍스트 열이 하나도 없다.
    * - 문서 한도(`clip-text-document-limit`, 경로는 마지막으로 읽은 레이어) 뒤라서 읽지 않았다(레이어 배열 순서로 읽는다).
    * - 레이어로 읽은 `Layer` 행을 다시 집어 오지 못해 칸을 읽지 못했다(`clip-layer-rows-crowded`): 그 행의 행 ID(`_PW_ID`)가 안전 정수가
-   *   아니거나, 되풀이된 행 ID·`MainId`의 다른 행이 조회 한도를 채웠거나, 행 ID 없이 `MainId`로 물을 때 `CanvasId`가 정수로 읽히지 않았다.
+   *   아니거나, 같은 캔버스에 `MainId`·행 ID가 같은 행이 또 있어(`_PW_ID` 열이 없으면 `MainId`만 같아도) 가려낼 수 없거나, 되풀이된 행 ID·
+   *   `MainId`의 다른 행이 조회 한도를 채웠다.
    * - 판독기가 실패해(`clip-text-unreadable`) 읽지 못했다.
    */
   readonly text: ClipTextContent | null;
@@ -422,7 +426,7 @@ export interface ClipVectorList {
   readonly id: number;
   /**
    * 레이어의 `VectorNormalStrokeIndex`·`VectorNormalFillIndex`·`VectorNormalBalloonIndex` 가운데 이 목록을 가리키는 것. 어느 것도 아니면 `other`다.
-   * 연결 열을 읽지 못한 레이어(`clip-layer-rows-crowded`)의 목록도 `other`다.
+   * 연결 열은 레이어 속성을 읽은 행에서 함께 읽는다.
    */
   readonly role: "stroke" | "fill" | "balloon" | "other";
   readonly objects: readonly ClipVectorObject[];

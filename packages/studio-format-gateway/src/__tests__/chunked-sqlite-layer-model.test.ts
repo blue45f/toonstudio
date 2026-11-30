@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  CLIP_CANVAS_ID_COLUMN,
   CLIP_LAYER_COLUMNS,
   CLIP_PASS_THROUGH_COMPOSITE,
+  CLIP_ROW_ID_COLUMN,
   CLIP_TEXT_CELL_LIMIT,
   classifyClipLayer,
   clipCompositeModeId,
+  clipNumberColumn,
   flattenClipLayerTree,
   projectClipLayerRow,
   readClipInteger,
@@ -100,7 +103,7 @@ describe("readClipNumber", () => {
 });
 
 describe("truncateClipText", () => {
-  it("앞의 n자로 자르고, 끝에 서로게이트 쌍의 앞 절반만 남으면 버리며, 원래 글자열과 같은 내용의 사본을 돌려준다", () => {
+  it("앞의 n자로 자르고, 끝에 서로게이트 쌍의 앞 절반만 남으면 버린다(원래 글자열을 놓는 사본인지는 기능 시험으로 가릴 수 없어 측정으로 확인했다)", () => {
     expect(truncateClipText("abcdef", 3)).toBe("abc");
     expect(truncateClipText("ab😀c", 3)).toBe("ab");
     expect(truncateClipText("ab😀c", 4)).toBe("ab😀");
@@ -176,7 +179,7 @@ describe("CLIP_LAYER_COLUMNS", () => {
     expect(modes.get("TextLayerString")).toBe("length");
     expect(modes.get("GradationFillInfo")).toBe("length");
     expect(modes.get("FilterLayerInfo")).toBe("length");
-    // 벡터 연결 열은 레이어 속성과 같은 행에서 값을 읽는다(정수만 쓰므로 16에서 자른다).
+    // 벡터 연결 열은 레이어 속성과 같은 행에서 값을 읽는다(정수 열이라 수만 받는다).
     expect(modes.get("VectorNormalStrokeIndex")).toBe("value");
     expect(CLIP_LAYER_COLUMNS.filter((column) => column.name.startsWith("VectorNormal")).map((column) => [column.name, column.limit])).toEqual([
       ["VectorNormalStrokeIndex", 16],
@@ -194,19 +197,23 @@ describe("CLIP_LAYER_COLUMNS", () => {
 
   it("ResizableImageInfo는 BLOB 열이라 내용을 옮기지 않고 길이만 묻는다", () => {
     expect(CLIP_LAYER_COLUMNS.find((column) => column.name === "ResizableImageInfo")).toEqual({ name: "ResizableImageInfo", mode: "length" });
-    expect(CLIP_LAYER_COLUMNS.find((column) => column.name === "ComicFrameLineMipmap")).toEqual({ name: "ComicFrameLineMipmap" });
+    expect(CLIP_LAYER_COLUMNS.find((column) => column.name === "ComicFrameLineMipmap")).toEqual(clipNumberColumn("ComicFrameLineMipmap"));
   });
 
-  it("이름·UUID 열은 판독기가 자를 길이(기본 maxTextCharacters의 4배)를 함께 요청한다", () => {
+  it("이름·UUID 열은 TEXT도 BLOB과 같은 4,096바이트까지, 그 밖의 값 열은 정수라 수만 받도록 요청한다", () => {
     expect(CLIP_TEXT_CELL_LIMIT).toBe(4096);
-    expect(CLIP_LAYER_COLUMNS.filter((column) => column.limit !== undefined)).toEqual([
-      { name: "LayerName", limit: 4096 },
-      { name: "LayerUuid", limit: 4096 },
-      // 정수만 쓰는 벡터 연결 열은 16에서 자른다.
-      { name: "VectorNormalStrokeIndex", limit: 16 },
-      { name: "VectorNormalFillIndex", limit: 16 },
-      { name: "VectorNormalBalloonIndex", limit: 16 },
+    expect(CLIP_LAYER_COLUMNS.filter((column) => column.name === "LayerName" || column.name === "LayerUuid")).toEqual([
+      { name: "LayerName", limit: 4096, textLimit: 1024 },
+      { name: "LayerUuid", limit: 4096, textLimit: 1024 },
     ]);
+    // 정수 열은 수가 그대로 오고, 잘못 든 BLOB은 16바이트만, TEXT는 빈 글자로 온다(수만 읽으므로 결과는 같다).
+    expect(clipNumberColumn("X")).toEqual({ name: "X", limit: 16, textLimit: 0 });
+    const values = CLIP_LAYER_COLUMNS.filter((column) => column.mode === undefined && column.name !== "LayerName" && column.name !== "LayerUuid");
+    expect(values).toHaveLength(30);
+    expect(values.every((column) => column.limit === 16 && column.textLimit === 0)).toBe(true);
+    expect(CLIP_ROW_ID_COLUMN).toEqual({ name: "_PW_ID", limit: 16, textLimit: 0 });
+    // 캔버스 셀은 칸을 다시 읽을 때 그대로 견주므로 TEXT도 받는다.
+    expect(CLIP_CANVAS_ID_COLUMN).toEqual({ name: "CanvasId", limit: 16 });
   });
 });
 
@@ -268,7 +275,7 @@ describe("projectClipLayerRow", () => {
     expect(color("1", 0, 0)).toBeNull();
   });
 
-  it("종류 표지: 길이·정수가 0보다 클 때만 있다고 본다", () => {
+  it("종류 표지: 길이·정수가 0보다 클 때만 있다고 보고, 획 연결 열만은 NULL이 아니면(0이어도) 있다고 본다", () => {
     const markers = (values: Record<string, ClipSqliteValue>) => projectClipLayerRow(cellsOf({ MainId: 1, ...values }), 100)!.markers;
 
     expect(markers({ TextLayerString: 12, GradationFillInfo: 1, FilterLayerInfo: 9, FirstLayerObject: 4, ResizableImageInfo: 8, ComicFrameLineMipmap: 3, VectorNormalStrokeIndex: 1 })).toEqual({
