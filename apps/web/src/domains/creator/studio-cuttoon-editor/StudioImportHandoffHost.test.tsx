@@ -10,6 +10,7 @@ import {
   peekStudioImportHandoff,
   registerStudioImportHandoff,
 } from "../studio-import-handoff";
+import { registerStudioPwaImportHandoff } from "../studio-shell/studio-pwa-import-handoff";
 import { StudioImportHandoffEntry } from "./StudioImportHandoffEntry";
 import { StudioImportHandoffHost } from "./StudioImportHandoffHost";
 
@@ -72,6 +73,27 @@ describe("StudioImportHandoffHost", () => {
     expect(view.getByRole("alert").textContent).toContain("작업공간이 바뀌어 파일을 열지 못했어요");
     expect(view.getByRole("link", { name: "파일 다시 선택" }).getAttribute("href")).toBe("/studio/import");
     expect(onProjectJson).toHaveBeenCalledOnce();
+  });
+
+  it("계정 범위가 폐기되면 대기 중인 파일을 숨기고 편집기에 전달하지 않는다", async () => {
+    const controller = new AbortController();
+    const file = new File(["original"], "previous-account.ora");
+    const { handoff } = registerStudioPwaImportHandoff(file, "ora", {
+      authUserId: null,
+      signal: controller.signal,
+      expiresAt: Date.now() + 10_000,
+    }, null);
+    window.history.replaceState(null, "", `/studio/canvas?importHandoff=${handoff.token}`);
+    const input = props({ workspaceReady: false });
+    const view = render(<StudioImportHandoffHost {...input} />);
+    expect(view.getByRole("status").textContent).toContain(file.name);
+
+    act(() => controller.abort());
+    view.rerender(<StudioImportHandoffHost {...input} workspaceReady />);
+    expect(await view.findByRole("alert")).toBeTruthy();
+    expect(view.queryByText(file.name, { exact: false })).toBeNull();
+    expect(peekStudioImportHandoff(handoff.token)).toBeNull();
+    expect(input.onInterchange).not.toHaveBeenCalled();
   });
 
   it("routes the original File into the existing project import handler exactly once", async () => {

@@ -1,11 +1,8 @@
 import { Download, Grid3x3, Lightbulb, PenTool, Printer, RefreshCw, Sparkles } from "lucide-react";
-import { useEffect, useMemo, useState, type PointerEvent } from "react";
+import { useMemo, useState, useSyncExternalStore, type PointerEvent } from "react";
 
 import { useI18n } from "@/shared/lib/i18n";
-import {
-  installPwaLaunchQueueConsumer,
-  readWindowControlsOverlayState,
-} from "@/shared/lib/pwa-file-launch-queue";
+import { readWindowControlsOverlayState } from "@/shared/lib/pwa-file-launch-queue";
 
 import { loadLocalSystemFontsForLettering } from "../lettering/local-system-font-bridge";
 import { computeResponsiveHapticGrid } from "../render/uhd-edge-grid/responsive-haptic-grid";
@@ -22,6 +19,7 @@ import {
   simulateNibWearAndInkDepletion,
   type StylusCalibrationSample,
 } from "./stylus-pressure-calibrator";
+import { getEmptyStudioPwaInbox, getStudioPwaInboxFiles, subscribeStudioPwaInbox } from "../studio-shell/studio-pwa-file-inbox";
 import "./pro-craft-engines.css";
 
 type CraftSubTab = "lighting" | "cutline" | "stylus" | "uhd";
@@ -107,18 +105,12 @@ export function ProCraftEnginesPanel() {
   const [nibMedia, setNibMedia] = useState<"dip-pen" | "oriental-brush" | "graphite-pencil">("oriental-brush");
   const [uhdDpr, setUhdDpr] = useState<1.25 | 2 | 3>(2);
   const [uhdZoom, setUhdZoom] = useState(1.5);
-  const [launchedFileCount, setLaunchedFileCount] = useState(0);
+  const launchedFileCount = useSyncExternalStore(subscribeStudioPwaInbox, getStudioPwaInboxFiles, getEmptyStudioPwaInbox).length;
   const [localFontSummary, setLocalFontSummary] = useState<string>("");
   const [wasmBenchSummary, setWasmBenchSummary] = useState<string>("");
 
   const wcoState = useMemo(() => readWindowControlsOverlayState(), []);
   const wasmSupport = useMemo(() => probeWasmSimdAndWorkerSupport(), []);
-
-  useEffect(() => {
-    return installPwaLaunchQueueConsumer((files) => {
-      setLaunchedFileCount(files.length);
-    });
-  }, []);
 
   const handleRunWasmWorkerBench = () => {
     const pool = new StudioComputeWorkerPool({ maxWorkers: 2 });
