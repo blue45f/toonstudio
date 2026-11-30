@@ -27,7 +27,7 @@ export const LIBRARY_AREA_COLLAB_REALTIME: LibraryGuideArea = {
   ),
   designWhy: [
     {
-      title: t("'실시간' 하나로 묶지 않고 주인을 나눈다", "Split 'realtime' into separately owned channels"),
+      title: t("'실시간' 하나로 묶지 않고 주인을 나눕니다", "Split 'realtime' into separately owned channels"),
       body: t(
         "문서 변경·접속 상태·통화 신호·영상 음성은 서로 다른 시스템입니다. 데이터마다 권위를 하나씩 두고, 거리나 방 모양보다 실제 수신자 범위와 권한을 우선합니다.",
         "Document changes, presence, call signals and video are different systems. Each kind of data gets one authority, and the real recipient scope and permissions take priority over distance or room shape.",
@@ -36,14 +36,14 @@ export const LIBRARY_AREA_COLLAB_REALTIME: LibraryGuideArea = {
     {
       title: t("CRDT는 권한을 모르므로 서버가 먼저", "A CRDT ignores permissions, so the server goes first"),
       body: t(
-        "Yjs는 병합이 같은 결과로 모이게만 보장하고 누가 써도 되는지는 모릅니다. 서버가 권한·속도·불변식을 먼저 검사한 변경만 저장하고 전달하며, 큰 비트맵은 CRDT 밖에 따로 둡니다.",
+        "Yjs는 병합이 같은 결과로 모이게만 보장하고 누가 써도 되는지는 모릅니다. 서버가 권한, 속도, 불변식을 먼저 검사한 변경만 저장하고 전달하며, 큰 비트맵은 CRDT 밖에 따로 둡니다.",
         "Yjs only guarantees that merges converge, not who may write. The server stores and relays only changes that pass its checks on rights, rate and invariants, and big bitmaps stay outside the CRDT.",
       ),
     },
     {
-      title: t("큰 미디어는 서버를 거치지 않는다", "Big media skips the server"),
+      title: t("큰 미디어는 서버를 거치지 않습니다", "Big media skips the server"),
       body: t(
-        "영상·음성·채팅은 브라우저끼리 직접(P2P) 보내고 서버는 통로를 여는 신호만 중계합니다. 유료 TURN·SFU 없이 공개 STUN으로 시작해 미디어 중계 비용을 들이지 않았습니다.",
+        "영상, 음성, 채팅은 브라우저끼리 직접(P2P) 보내고 서버는 통로를 여는 신호만 중계합니다. 유료 TURN·SFU 없이 공개 STUN으로 시작해 미디어 중계 비용을 들이지 않았습니다.",
         "Video, voice and chat travel directly between browsers (P2P) and the server relays only the signals that open the channel. Starting with public STUN and no paid TURN or SFU avoided adding media relay cost.",
       ),
     },
@@ -129,7 +129,7 @@ export const LIBRARY_AREA_COLLAB_REALTIME: LibraryGuideArea = {
         "We found no decision record comparing it with OT, where a server lines up every edit, or with locks that block others while one person writes. Short edit locks are still used so two people do not touch one layer at once.",
       ),
       cost: t(
-        "CRDT는 누가 쓰는지 모릅니다. 서버가 권한·속도·불변식을 검사해야 하고, 큰 비트맵은 맞지 않아 따로 저장합니다. 기록이 쌓이면 압축과 스키마 이전이 운영 과제입니다.",
+        "CRDT는 누가 쓰는지 모릅니다. 서버가 권한, 속도, 불변식을 검사해야 하고, 큰 비트맵은 맞지 않아 따로 저장합니다. 기록이 쌓이면 압축과 스키마 이전이 운영 과제입니다.",
         "A CRDT does not know who is writing, so the server must check rights, rate and invariants; big bitmaps do not fit and are stored separately. Compaction and schema migration remain operational work as records pile up.",
       ),
       paths: [
@@ -176,11 +176,11 @@ export const LIBRARY_AREA_COLLAB_REALTIME: LibraryGuideArea = {
       package: "socket.io",
       oneLine: t("스튜디오 실시간 협업의 서버 통로가 되는 WebSocket 연결 라이브러리", "The WebSocket library that forms the server channel of studio realtime collaboration"),
       usedFor: t(
-        "작업실 입장·문서 동기화·잠금·채팅의 서버 경로입니다. 로그인 쿠키 대신 60초짜리 입장 전용 티켓으로 들어갑니다.",
+        "작업실 입장·문서 동기화, 잠금, 채팅의 서버 경로입니다. 로그인 쿠키 대신 60초짜리 입장 전용 티켓으로 들어갑니다.",
         "The server path for entering the workroom, document sync, locks and chat. Entry uses a 60-second admission-only ticket instead of the login cookie.",
       ),
       why: t(
-        "NestJS 게이트웨이와 브라우저 클라이언트가 같은 라이브러리로 이어지고, 서버를 여러 대로 늘릴 때를 위한 PostgreSQL 어댑터도 있습니다. 문서·잠금·권한 확인을 서버가 쥐는 경로로 둡니다.",
+        "NestJS 게이트웨이와 브라우저 클라이언트가 같은 라이브러리로 이어지고, 서버를 여러 대로 늘릴 때 쓰는 PostgreSQL 어댑터도 있습니다. 문서, 잠금, 권한 확인을 서버가 쥐는 경로로 둡니다.",
         "A NestJS gateway and the browser client connect with the same library, and a PostgreSQL adapter exists for scaling to several servers. It keeps documents, locks and permission checks on a server-held path.",
       ),
       alternatives: t(
@@ -205,7 +205,7 @@ export const LIBRARY_AREA_COLLAB_REALTIME: LibraryGuideArea = {
       id: "webrtc",
       name: "WebRTC",
       kind: "format",
-      oneLine: t("브라우저끼리 직접 영상·음성·데이터를 주고받는 웹 표준", "A web standard that lets browsers exchange video, voice and data directly"),
+      oneLine: t("브라우저끼리 직접 영상, 음성, 데이터를 주고받는 웹 표준", "A web standard that lets browsers exchange video, voice and data directly"),
       usedFor: t(
         "허들(근처 대화)의 채팅·통화를 브라우저끼리 직통 통로(studio-direct-v1)로 보냅니다. 서버는 통로를 여는 신호와 화면 공유 신호만 중계합니다.",
         "Sends huddle (nearby conversation) chat and calls between browsers over a direct channel (studio-direct-v1). The server relays only the signals that open the channel and screen-share signals.",
@@ -237,7 +237,7 @@ export const LIBRARY_AREA_COLLAB_REALTIME: LibraryGuideArea = {
       kind: "service",
       oneLine: t("방 하나에 관리인 한 명(객체 하나)을 붙여 주는 Cloudflare 서비스", "A Cloudflare service that gives each room one manager (one object)"),
       usedFor: t(
-        "접속 상태·커서·댓글 알림·화면 공유 신호를 방 단위 객체 하나가 순서대로 조정합니다. 그림 문서와 권한은 맡지 않습니다.",
+        "접속 상태, 커서, 댓글 알림·화면 공유 신호를 방 단위 객체 하나가 순서대로 조정합니다. 그림 문서와 권한은 맡지 않습니다.",
         "One object per room coordinates presence, cursors, comment notices and screen-share signals in order. It owns no drawing document or permissions.",
       ),
       why: t(

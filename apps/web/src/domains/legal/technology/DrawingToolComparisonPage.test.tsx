@@ -47,9 +47,9 @@ describe("DrawingToolComparisonPage (/about/technology/drawing-compare)", () => 
     const { container } = renderPage();
 
     expect(
-      screen.getByRole("heading", { level: 1, name: /드로잉 툴 8종 기술 심층 비교/u }),
+      screen.getByRole("heading", { level: 1, name: /드로잉 툴 8종 기술 비교/u }),
     ).toBeTruthy();
-    expect(document.title).toContain("드로잉 툴 8종 기술 심층 비교");
+    expect(document.title).toContain("드로잉 툴 8종 기술 비교");
     expect(screen.getAllByText(new RegExp(DRAWING_COMPARE_SNAPSHOT_DATE, "u")).length).toBeGreaterThan(0);
 
     expect(DRAWING_TOOL_PROFILES.map((profile) => profile.id)).toEqual([
@@ -72,7 +72,7 @@ describe("DrawingToolComparisonPage (/about/technology/drawing-compare)", () => 
 
     // 기술 허브 트랙 1 형제 바 연동 확인 (자기 자신 중복 링크 없음)
     const trackBar = screen.getByRole("navigation", { name: "현재 트랙 빠른 이동" });
-    expect(trackBar.textContent).toContain("트랙 1 · 한눈에 보기");
+    expect(trackBar.textContent).toContain("트랙 1 · 개요와 비교");
     expect(within(trackBar).getByRole("link", { name: /경쟁 비교/u }).getAttribute("href")).toBe("/about/compare");
     expect(container.querySelectorAll('a[href="/about/technology/drawing-compare"]')).toHaveLength(1);
   });

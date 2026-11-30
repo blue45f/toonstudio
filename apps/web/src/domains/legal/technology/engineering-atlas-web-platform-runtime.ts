@@ -12,7 +12,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
     title: t("워커 70개가 따르는 공통 봉투 규약", "One envelope contract for 70 Workers"),
     status: "live",
     tagline: t(
-      "요청 번호·취소·소유권 이전·제한 시간, 대부분의 워커 클라이언트가 같은 네 가지 약속을 따릅니다.",
+      "요청 번호와 취소, 소유권 이전, 제한 시간이라는 네 가지 약속을 대부분의 워커 클라이언트가 따릅니다.",
       "Request id, abort, ownership transfer and timeouts: the same four promises followed by most Worker clients.",
     ),
     background: [
@@ -25,7 +25,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
         "Most Worker clients keep the same four promises (a few clients have no abort-signal path). First, each request carries a number (requestId) and only the response with the same number is accepted, so a stale answer is dropped. Second, when an abort arrives the whole Worker is ended, because ownership may already have moved and stopping only the job would leave the buffer state unknown. Third, preparation and running have time limits (3 s and 30 s for the ZIP checksum). Fourth, big bytes are handed over instead of copied (Transferable), but only when the view covers the whole buffer; otherwise they are copied.",
       ),
       t(
-        "Comlink 라이브러리를 직접 쓰지 않고 고정 개수의 워커 풀도 두지 않으며, 기능마다 타입이 있는 메시지 규약을 직접 정의합니다. 다만 xatlasjs 가 Comlink 방식이라 UV 워커 안에 그 규약을 받는 작은 어댑터가 있습니다. SharedWorker 와 transferControlToOffscreen 은 쓰지 않습니다. 네 가지 약속이 대부분의 워커 클라이언트에서 같아 파일을 열면 비슷한 방식으로 읽힙니다. 또 실행 모드를 시작 전에 고정해, 워커가 실패했다고 같은 일을 메인 스레드에서 몰래 다시 하지 않습니다. 결과가 두 번 만들어지는 사고를 막기 위해서입니다.",
+        "Comlink 라이브러리를 직접 쓰지 않고 고정 개수의 워커 풀도 두지 않으며, 기능마다 타입이 있는 메시지 규약을 직접 정의합니다. 다만 xatlasjs가 Comlink 방식이라 UV 워커 안에 그 규약을 받는 작은 어댑터가 있습니다. SharedWorker와 transferControlToOffscreen은 쓰지 않습니다. 네 가지 약속이 대부분의 워커 클라이언트에서 같아 파일을 열면 비슷한 방식으로 읽힙니다. 또 실행 모드를 시작 전에 고정해, 워커가 실패했다고 같은 일을 메인 스레드에서 몰래 다시 하지 않습니다. 결과가 두 번 만들어지는 사고를 막기 위해서입니다.",
         "It does not use the Comlink library directly and has no fixed-size Worker pool; each feature defines its own typed message protocol. Because xatlasjs speaks Comlink, though, the UV Worker holds a small adapter that accepts that protocol. SharedWorker and transferControlToOffscreen are not used. Because the four promises are the same in most Worker clients, the files read in a similar way. The execution mode is also fixed before the session starts, so a failed Worker never causes the same job to be quietly redone on the main thread, which prevents results from being produced twice.",
       ),
       t(
@@ -34,10 +34,10 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
       ),
     ],
     keyPoints: [
-      t("요청 번호로 짝을 맞추고 늦은 응답은 버린다", "Match by request id; drop stale answers"),
-      t("취소하면 워커째 끝낸다(소유권 때문)", "Abort ends the whole Worker (ownership)"),
+      t("요청 번호로 짝을 맞추고 늦은 응답은 버립니다", "Match by request id; drop stale answers"),
+      t("취소하면 워커째 끝냅니다(소유권 때문)", "Abort ends the whole Worker (ownership)"),
       t("큰 바이트는 복사 대신 소유권 이전", "Big bytes move by ownership transfer"),
-      t("실패해도 메인 스레드로 몰래 재실행하지 않는다", "No silent rerun on the main thread after failure"),
+      t("실패해도 메인 스레드로 몰래 재실행하지 않습니다", "No silent rerun on the main thread after failure"),
     ],
     diagram: {
       id: "worker-envelope-64-workers-diagram",
@@ -48,7 +48,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
         "Pair by number, move bytes by ownership, and end the whole Worker on abort.",
       ),
       alt: t(
-        "메인 스레드가 워커 클라이언트에 일감과 취소 신호를 넘기면 클라이언트가 요청 번호와 타이머를 붙여 바이트의 소유권을 워커로 넘깁니다. 워커는 같은 번호로 결과와 바이트를 돌려주고, 사용자가 취소하면 클라이언트가 워커를 종료하고 AbortError 를 알립니다.",
+        "메인 스레드가 워커 클라이언트에 일감과 취소 신호를 넘기면 클라이언트가 요청 번호와 타이머를 붙여 바이트의 소유권을 워커로 넘깁니다. 워커는 같은 번호로 결과와 바이트를 돌려주고, 사용자가 취소하면 클라이언트가 워커를 종료하고 AbortError를 알립니다.",
         "The main thread passes a job and an abort signal to the Worker client, which attaches a request number and timers and moves ownership of the bytes to the Worker. The Worker answers with the same number and returns the bytes; if the user cancels, the client terminates the Worker and reports AbortError.",
       ),
       actors: [
@@ -61,7 +61,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
           from: "ui",
           to: "client",
           label: t("run(바이트, signal)", "run(bytes, signal)"),
-          note: t("큰 바이트와 취소 신호를 넘긴다", "Pass the bytes and an abort signal"),
+          note: t("큰 바이트와 취소 신호를 넘깁니다", "Pass the bytes and an abort signal"),
         },
         {
           from: "client",
@@ -80,7 +80,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
           to: "client",
           label: t("success(번호, 바이트)", "success(id, bytes)"),
           style: "dashed",
-          note: t("같은 번호의 응답만 받아들인다", "Only the matching id is accepted"),
+          note: t("같은 번호의 응답만 받아들입니다", "Only the matching id is accepted"),
         },
         { from: "client", to: "ui", label: t("결과 + 돌려받은 바이트", "Result + returned bytes"), style: "dashed" },
         { from: "ui", to: "client", label: t("abort()", "abort()"), note: t("사용자가 취소", "The user cancels") },
@@ -95,7 +95,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
           to: "ui",
           label: t("AbortError", "AbortError"),
           style: "dashed",
-          note: t("늦은 응답은 번호로 걸러 버린다", "Late answers are dropped by id"),
+          note: t("늦은 응답은 번호로 걸러 버립니다", "Late answers are dropped by id"),
         },
       ],
     },
@@ -116,7 +116,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
       {
         feature: t("이미지 필터 적용", "Applying image filters"),
         role: t(
-          "버퍼 전체를 쓰는 뷰일 때만 소유권을 넘기고, 아니면 복사합니다. SharedArrayBuffer 는 넘길 수 없어 전용 버퍼로 복사합니다.",
+          "버퍼 전체를 쓰는 뷰일 때만 소유권을 넘기고, 아니면 복사합니다. SharedArrayBuffer는 넘길 수 없어 전용 버퍼로 복사합니다.",
           "Ownership moves only when the view covers the whole buffer; otherwise it is copied. A SharedArrayBuffer cannot be transferred, so it is copied into a dedicated buffer.",
         ),
         paths: ["apps/web/src/domains/creator/studio-image-filter-worker-client.ts"],
@@ -124,7 +124,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
       {
         feature: t("로컬 데이터베이스 (SQLite 전담 워커)", "Local database (dedicated SQLite Worker)"),
         role: t(
-          "SQLite 는 전용 워커 하나가 맡고 탭 사이 소유권은 Web Locks 로 정합니다(자세한 내용은 로컬 우선 카드).",
+          "SQLite는 전용 워커 하나가 맡고 탭 사이 소유권은 Web Locks로 정합니다(자세한 내용은 로컬 우선 카드).",
           "One dedicated Worker owns SQLite and tabs settle ownership with Web Locks (see the local-first cards).",
         ),
         paths: [
@@ -144,7 +144,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
     samples: [
       {
         kind: "teaching",
-        title: t("번호·취소·소유권을 갖춘 워커 호출", "A Worker call with id, abort and ownership"),
+        title: t("번호, 취소, 소유권을 갖춘 워커 호출", "A Worker call with id, abort and ownership"),
         language: "ts",
         ...sampleSource([
           ["let nextId = 0;"],
@@ -153,25 +153,25 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
           ["  signal.throwIfAborted();"],
           ["  const id = ++nextId;"],
           ["  const whole = bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength;"],
-          ["  const data = whole ? bytes : bytes.slice();", "버퍼 전체일 때만 넘기고, 아니면 복사해 형제 뷰를 지킨다", "move only a whole buffer; otherwise copy to protect sibling views"],
+          ["  const data = whole ? bytes : bytes.slice();", "버퍼 전체일 때만 넘기고, 아니면 복사해 형제 뷰를 지킵니다", "move only a whole buffer; otherwise copy to protect sibling views"],
           ["  return new Promise<number>((resolve, reject) => {"],
           ["    const done = () => {"],
           ['      worker.removeEventListener("message", onMessage);'],
           ['      signal.removeEventListener("abort", onAbort);'],
           ["    };"],
           ["    const onMessage = (event: MessageEvent<{ id: number; crc: number }>) => {"],
-          ["      if (event.data.id !== id) return;", "늦은 응답이나 남의 응답은 무시한다", "ignore late or foreign answers"],
+          ["      if (event.data.id !== id) return;", "늦은 응답이나 남의 응답은 무시합니다", "ignore late or foreign answers"],
           ["      done();"],
           ["      resolve(event.data.crc);"],
           ["    };"],
           ["    const onAbort = () => {"],
           ["      done();"],
-          ["      worker.terminate();", "소유권이 넘어갔을 수 있어 워커째 끝낸다", "ownership may have moved, so end the Worker itself"],
+          ["      worker.terminate();", "소유권이 넘어갔을 수 있어 워커째 끝냅니다", "ownership may have moved, so end the Worker itself"],
           ['      reject(new DOMException("aborted", "AbortError"));'],
           ["    };"],
           ['    worker.addEventListener("message", onMessage);'],
           ['    signal.addEventListener("abort", onAbort, { once: true });'],
-          ["    worker.postMessage({ id, data }, [data.buffer]);", "바이트는 복사 없이 소유권을 넘긴다", "the bytes move by ownership, not by copy"],
+          ["    worker.postMessage({ id, data }, [data.buffer]);", "바이트는 복사 없이 소유권을 넘깁니다", "the bytes move by ownership, not by copy"],
           ["  });"],
           ["}"],
         ]),
@@ -191,10 +191,10 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
           ["export function createSession(mode: Mode, makeWorker: () => Worker | null) {"],
           ['  const worker = mode === "worker" ? makeWorker() : null;'],
           ['  if (mode === "worker" && worker === null) {'],
-          ['    throw new Error("worker-unavailable");', "직접 실행으로 몰래 바꾸지 않고 오류로 닫는다", "close with an error instead of quietly running directly"],
+          ['    throw new Error("worker-unavailable");', "직접 실행으로 몰래 바꾸지 않고 오류로 닫습니다", "close with an error instead of quietly running directly"],
           ["  }"],
           ["  return {"],
-          ["    mode,", "세션이 끝날 때까지 바뀌지 않는다", "does not change until the session ends"],
+          ["    mode,", "세션이 끝날 때까지 바뀌지 않습니다", "does not change until the session ends"],
           ["    dispose: () => worker?.terminate(),"],
           ["  };"],
           ["}"],
@@ -239,7 +239,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
     chapterIds: ["worker-architecture", "browser-local-compute"],
     talk: {
       pitch: t(
-        "무거운 일은 일꾼(워커)에게 맡기고, 일꾼과 주고받는 방식을 네 가지 약속으로 통일했습니다. 요청에 번호를 붙여 늦은 응답을 버리고, 취소하면 일꾼을 통째로 끝내며, 큰 데이터는 복사 대신 소유권을 넘기고, 제한 시간을 둡니다. *.worker.ts 는 68개이고 대부분의 클라이언트가 같은 방식으로 읽힙니다.",
+        "무거운 일은 일꾼(워커)에게 맡기고, 일꾼과 주고받는 방식을 네 가지 약속으로 통일했습니다. 요청에 번호를 붙여 늦은 응답을 버리고, 취소하면 일꾼을 통째로 끝내며, 큰 데이터는 복사 대신 소유권을 넘기고, 제한 시간을 둡니다. *.worker.ts는 68개이고 대부분의 클라이언트가 같은 방식으로 읽힙니다.",
         "Heavy work goes to Workers, and the way we talk to them is unified into four promises: number each request and drop stale answers, end the whole Worker on cancel, move big data by ownership instead of copying, and set time limits. There are 68 *.worker.ts files, and most clients read the same way.",
       ),
       analogy: t(
@@ -248,29 +248,29 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
       ),
       questions: [
         {
-          question: t("Comlink 나 워커 풀을 쓰나요?", "Do you use Comlink or a Worker pool?"),
+          question: t("Comlink나 워커 풀을 씁니까?", "Do you use Comlink or a Worker pool?"),
           answer: t(
-            "Comlink 라이브러리는 직접 쓰지 않고 기능마다 타입이 있는 메시지를 직접 정의합니다. 다만 xatlasjs 가 Comlink 방식이라 UV 워커 안에 그 규약을 받는 작은 어댑터가 있습니다. 풀은 도입 후보로만 검토 중입니다.",
+            "Comlink 라이브러리는 직접 쓰지 않고 기능마다 타입이 있는 메시지를 직접 정의합니다. 다만 xatlasjs가 Comlink 방식이라 UV 워커 안에 그 규약을 받는 작은 어댑터가 있습니다. 풀은 도입 후보로만 검토 중입니다.",
             "The Comlink library is not used directly; each feature defines its own typed messages. Because xatlasjs speaks Comlink, though, the UV Worker holds a small adapter for that protocol. A pool is only a candidate under consideration.",
           ),
         },
         {
-          question: t("취소하면 왜 워커를 통째로 끝내나요?", "Why does a cancel end the whole Worker?"),
+          question: t("취소하면 왜 워커를 통째로 끝냅니까?", "Why does a cancel end the whole Worker?"),
           answer: t(
             "데이터 소유권이 이미 워커로 넘어갔을 수 있어, 일감만 멈추면 버퍼가 누구 것인지 알 수 없기 때문입니다.",
             "Ownership of the data may already have moved to the Worker, so stopping only the job would leave it unclear who owns the buffer.",
           ),
         },
         {
-          question: t("워커를 못 만드는 환경은요?", "What if a Worker cannot be created?"),
+          question: t("워커를 못 만드는 환경은 어떻게 됩니까?", "What if a Worker cannot be created?"),
           answer: t(
-            "팩토리가 null 을 돌려주고 호출부가 오류로 닫습니다. 실행 모드는 시작 전에 정해 두며, 실패했다고 몰래 메인 스레드에서 다시 계산하지 않습니다.",
+            "팩토리가 null을 돌려주고 호출부가 오류로 닫습니다. 실행 모드는 시작 전에 정해 두며, 실패했다고 몰래 메인 스레드에서 다시 계산하지 않습니다.",
             "The factory returns null and the caller closes with an error. The mode is fixed before start and a failure never triggers a silent recompute on the main thread.",
           ),
         },
       ],
       pitfall: t(
-        "SharedWorker 와 transferControlToOffscreen 은 코드에 없고, Comlink 라이브러리는 직접 import 하지 않습니다(xatlasjs 의 Comlink 규약을 받는 어댑터만 UV 워커 안에 있음). 이름에 SharedWorker 가 붙은 타입이 있어도 SharedWorker API 가 아닙니다. 68개는 파일 수이지 동시에 도는 수가 아니며, SharedArrayBuffer 링 버퍼를 쓰는 엔진 워커는 제품에 연결되지 않았습니다.",
+        "SharedWorker와 transferControlToOffscreen은 코드에 없고, Comlink 라이브러리는 직접 import 하지 않습니다(xatlasjs의 Comlink 규약을 받는 어댑터만 UV 워커 안에 있음). 이름에 SharedWorker가 붙은 타입이 있어도 SharedWorker API가 아닙니다. 68개는 파일 수이지 동시에 도는 수가 아니며, SharedArrayBuffer 링 버퍼를 쓰는 엔진 워커는 제품에 연결되지 않았습니다.",
         "SharedWorker and transferControlToOffscreen are absent from the code, and the Comlink library is not imported directly (only an adapter for the Comlink protocol of xatlasjs lives inside the UV Worker). A type with SharedWorker in its name is not the SharedWorker API. 68 is a file count, not a count of Workers running at once, and the engine Worker that uses a SharedArrayBuffer ring is not connected to the product.",
       ),
     },
@@ -278,7 +278,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
     facts: [
       {
         value: "70",
-        label: t("apps/web/src 의 *.worker.ts 파일 수(packages 는 0)", "*.worker.ts files in apps/web/src (0 in packages)"),
+        label: t("apps/web/src의 *.worker.ts 파일 수(packages는 0)", "*.worker.ts files in apps/web/src (0 in packages)"),
         source: "apps/web/src",
       },
       {
@@ -301,26 +301,26 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
     ),
     background: [
       t(
-        "브라우저의 메인 스레드는 화면 그리기, 터치·펜 입력, 자바스크립트가 한 줄로 서서 차례를 기다립니다. 한 작업이 길어지면(대략 50ms를 넘으면) 뒤의 입력이 밀려 그림이 끊기는 것처럼 느껴집니다. 일꾼(워커)에게 보내기엔 작거나 캔버스를 직접 만져야 하는 일은 어떻게 할까요? 일을 잘게 쪼개고 사이사이에 '먼저 하세요' 하고 비켜 서면 됩니다.",
+        "브라우저의 메인 스레드는 화면 그리기, 터치·펜 입력, 자바스크립트가 한 줄로 서서 차례를 기다립니다. 한 작업이 길어지면(대략 50ms를 넘으면) 뒤의 입력이 밀려 그림이 끊기는 것처럼 느껴집니다. 일꾼(워커)에게 보내기엔 작거나 캔버스를 직접 만져야 하는 일은 어떻게 합니까? 일을 잘게 쪼개고 사이사이에 '먼저 하세요' 하고 비켜 서면 됩니다.",
         "On the browser's main thread, drawing, touch and pen input, and JavaScript wait in one line. When one task runs long (roughly past 50 ms), later input is pushed back and drawing feels choppy. What about work too small to send to a Worker, or work that must touch the canvas directly? Cut it into small pieces and step aside between them with a polite after you.",
       ),
       t(
-        "방법은 세 가지가 겹쳐 있습니다. 첫째, scheduler.yield() 로 양보하면 대기 중인 입력을 먼저 처리해 주고, 지원하지 않으면 다음 화면 갱신(requestAnimationFrame), 그것도 없으면 setTimeout(0)으로 물러납니다. 둘째, navigator.scheduling.isInputPending() 으로 지금 기다리는 입력이 있는지 물어, 있으면 선택적인 작업(미리보기 캡처)을 건너뜁니다. 셋째, requestIdleCallback 은 한가한 때에 부가 작업을 맡기는 데 쓰고, 없는 브라우저에는 setTimeout 1ms 폴리필을 둡니다.",
+        "방법은 세 가지가 겹쳐 있습니다. 첫째, scheduler.yield()로 양보하면 대기 중인 입력을 먼저 처리해 주고, 지원하지 않으면 다음 화면 갱신(requestAnimationFrame), 그것도 없으면 setTimeout(0)으로 물러납니다. 둘째, navigator.scheduling.isInputPending()으로 지금 기다리는 입력이 있는지 물어, 있으면 선택적인 작업(미리보기 캡처)을 건너뜁니다. 셋째, requestIdleCallback은 한가한 때에 부가 작업을 맡기는 데 쓰고, 없는 브라우저에는 setTimeout 1ms 폴리필을 둡니다.",
         "Three methods overlap. First, yielding with scheduler.yield() lets waiting input run first; without it the code retreats to the next frame (requestAnimationFrame) and then to setTimeout(0). Second, navigator.scheduling.isInputPending() asks whether input is waiting and, if so, skips optional work such as a preview capture. Third, requestIdleCallback hands side work to idle moments, with a 1 ms setTimeout polyfill where it is missing.",
       ),
       t(
-        "대안은 전부 워커로 옮기는 것이지만, 캔버스 접근이 필요하거나 일이 작으면 오히려 복사 비용이 큽니다. 그래서 워커로 보낼 일은 워커로(워커 카드 참고), 메인에 남을 일은 쪼갭니다. 페인트 통은 영역 찾기와 색 칠하기 사이, 그리고 64,000픽셀마다 양보하고, PNG 인코딩은 동기 toDataURL 대신 비동기 toBlob 을 씁니다.",
+        "대안은 전부 워커로 옮기는 것이지만, 캔버스 접근이 필요하거나 일이 작으면 오히려 복사 비용이 큽니다. 그래서 워커로 보낼 일은 워커로(워커 카드 참고), 메인에 남을 일은 쪼갭니다. 페인트 통은 영역 찾기와 색 칠하기 사이, 그리고 64,000픽셀마다 양보하고, PNG 인코딩은 동기 toDataURL 대신 비동기 toBlob을 씁니다.",
         "The alternative is to move everything to Workers, but when canvas access is needed or the job is small, the copying costs more. So Worker-worthy jobs go to Workers (see the Worker card) and the rest are sliced on the main thread. The paint bucket yields between finding the region and painting it, and every 64,000 pixels, and PNG encoding uses asynchronous toBlob instead of synchronous toDataURL.",
       ),
       t(
-        "한계: scheduler.yield() 와 isInputPending() 은 Chromium 쪽에서 먼저 지원된 것으로 알려져 있어, 다른 브라우저에서는 폴백 경로가 일상 경로일 수 있습니다(MDN 호환성 표로 확인). scheduler.postTask 는 쓰지 않습니다. 양보는 입력 반응을 좋게 할 뿐 전체 작업 시간을 줄이지는 않습니다.",
+        "한계: scheduler.yield()와 isInputPending()은 Chromium 쪽에서 먼저 지원된 것으로 알려져 있어, 다른 브라우저에서는 폴백 경로가 일상 경로일 수 있습니다(MDN 호환성 표로 확인). scheduler.postTask는 쓰지 않습니다. 양보는 입력 반응을 좋게 할 뿐 전체 작업 시간을 줄이지는 않습니다.",
         "Limits: scheduler.yield() and isInputPending() are known to have shipped in Chromium first, so elsewhere the fallback path may be the everyday path (check the MDN compatibility tables). scheduler.postTask is not used. Yielding improves responsiveness but does not shorten the total work time.",
       ),
     ],
     keyPoints: [
-      t("긴 작업을 쪼개고 사이에 양보한다", "Slice long work and yield in between"),
-      t("yield → rAF → setTimeout 순으로 물러난다", "Fall back from yield to rAF to setTimeout"),
-      t("입력이 대기 중이면 선택 작업은 건너뛴다", "Skip optional work when input is waiting"),
+      t("긴 작업을 쪼개고 사이에 양보합니다", "Slice long work and yield in between"),
+      t("yield, rAF, setTimeout 순으로 물러납니다", "Fall back from yield to rAF to setTimeout"),
+      t("입력이 대기 중이면 선택 작업은 건너뜁니다", "Skip optional work when input is waiting"),
       t("양보는 반응성을 높일 뿐 총 시간은 그대로", "Yielding helps responsiveness, not total time"),
     ],
     diagram: {
@@ -328,11 +328,11 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
       kind: "graph",
       title: t("양보 사다리", "The yielding ladder"),
       caption: t(
-        "scheduler.yield() 가 없으면 한 단계씩 단순한 방법으로 물러납니다.",
+        "scheduler.yield()가 없으면 한 단계씩 단순한 방법으로 물러납니다.",
         "Without scheduler.yield(), the code steps down to simpler methods one by one.",
       ),
       alt: t(
-        "작업 한 조각이 끝나면 scheduler.yield() 가 있는지 확인합니다. 있으면 대기 중인 입력을 먼저 처리하고, 없으면 다음 화면 갱신 때 재개하며, 그것도 없으면 setTimeout(0) 으로 물러납니다. 세 갈래 모두 다음 조각으로 이어집니다.",
+        "작업 한 조각이 끝나면 scheduler.yield()가 있는지 확인합니다. 있으면 대기 중인 입력을 먼저 처리하고, 없으면 다음 화면 갱신 때 재개하며, 그것도 없으면 setTimeout(0)으로 물러납니다. 세 갈래 모두 다음 조각으로 이어집니다.",
         "When a slice of work ends, the code checks whether scheduler.yield() exists. If so, waiting input runs first; if not, work resumes on the next frame, and failing that it steps back with setTimeout(0). All three paths lead to the next slice.",
       ),
       nodes: [
@@ -367,7 +367,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
         { from: "yield", to: "next" },
         { from: "has", to: "raf", label: t("없음", "no") },
         { from: "raf", to: "next" },
-        { from: "raf", to: "timeout", label: t("rAF 도 없으면", "no rAF either"), style: "dashed" },
+        { from: "raf", to: "timeout", label: t("rAF도 없으면", "no rAF either"), style: "dashed" },
         { from: "timeout", to: "next" },
       ],
     },
@@ -385,9 +385,9 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
         route: "/studio",
       },
       {
-        feature: t("선택 영역 편집 (변형·채우기·자르기)", "Selection edits (transform, fill, crop)"),
+        feature: t("선택 영역 편집 (변형, 채우기, 자르기)", "Selection edits (transform, fill, crop)"),
         role: t(
-          "래스터화 → 적용 → 인코딩 단계 사이에 양보하고, PNG 는 비동기 toBlob 으로 만들어 화면 멈춤을 줄입니다.",
+          "래스터화 → 적용 → 인코딩 단계 사이에 양보하고, PNG는 비동기 toBlob으로 만들어 화면 멈춤을 줄입니다.",
           "Yields between rasterize, apply and encode, and builds the PNG with asynchronous toBlob to cut freezes.",
         ),
         paths: [
@@ -420,7 +420,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
         ...sampleSource([
           ["export function yieldToMain(): Promise<void> {"],
           ["  const s = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler;"],
-          ['  if (typeof s?.yield === "function") return s.yield();', "대기 중인 입력을 먼저 처리해 준다", "waiting input runs first"],
+          ['  if (typeof s?.yield === "function") return s.yield();', "대기 중인 입력을 먼저 처리해 줍니다", "waiting input runs first"],
           ["  return new Promise((done) => {"],
           ['    if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => done());', "다음 화면 갱신 때 재개", "resume on the next frame"],
           ["    else setTimeout(done, 0);", "마지막 폴백", "last resort"],
@@ -439,7 +439,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
           ["}"],
         ]),
         explain: t(
-          "yieldStudioMainThread 의 폴백 순서(yield → rAF → setTimeout)를 그대로 따랐고, 조각 길이를 시간 예산으로 정하는 부분은 설명용으로 더했습니다. 실제 코드는 단계 사이와 픽셀 개수 간격에서 양보합니다.",
+          "yieldStudioMainThread의 폴백 순서(yield → rAF → setTimeout)를 그대로 따랐고, 조각 길이를 시간 예산으로 정하는 부분은 설명용으로 더했습니다. 실제 코드는 단계 사이와 픽셀 개수 간격에서 양보합니다.",
           "This follows the fallback order of yieldStudioMainThread (yield, rAF, setTimeout) and adds the time-budget slicing for illustration. The real code yields between stages and at pixel-count intervals.",
         ),
         verify: "types",
@@ -454,10 +454,10 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
           ["export async function captureWhenIdle(capture: () => void): Promise<boolean> {"],
           ["  await new Promise<void>((resolve) => {"],
           ['    if (typeof requestIdleCallback === "function") requestIdleCallback(() => resolve(), { timeout: 80 });'],
-          ["    else setTimeout(resolve, 16);", "rIC 가 없으면 한 프레임 뒤", "without rIC, one frame later"],
+          ["    else setTimeout(resolve, 16);", "rIC가 없으면 한 프레임 뒤", "without rIC, one frame later"],
           ["  });"],
           ["  const scheduling = (navigator as SchedulingNavigator).scheduling;"],
-          ["  if (scheduling?.isInputPending?.()) return false;", "입력이 기다리는 중이면 양보한다", "input is waiting, so step aside"],
+          ["  if (scheduling?.isInputPending?.()) return false;", "입력이 기다리는 중이면 양보합니다", "input is waiting, so step aside"],
           ["  capture();"],
           ["  return true;"],
           ["}"],
@@ -506,21 +506,21 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
       ),
       questions: [
         {
-          question: t("scheduler.yield 가 없는 브라우저는요?", "What about browsers without scheduler.yield?"),
+          question: t("scheduler.yield가 없는 브라우저는 어떻게 됩니까?", "What about browsers without scheduler.yield?"),
           answer: t(
             "requestAnimationFrame, 그것도 없으면 setTimeout(0)으로 물러납니다. 양보하는 시점은 같고 정교함만 다릅니다.",
             "It steps back to requestAnimationFrame, and without that to setTimeout(0). The yield points are the same; only the finesse differs.",
           ),
         },
         {
-          question: t("이렇게 하면 더 빨라지나요?", "Does this make it faster?"),
+          question: t("이렇게 하면 더 빨라집니까?", "Does this make it faster?"),
           answer: t(
-            "아니요. 총 시간은 같거나 조금 늘고, 대신 입력 반응이 좋아집니다.",
+            "아닙니다. 총 시간은 같거나 조금 늘고, 대신 입력 반응이 좋아집니다.",
             "No. Total time stays the same or grows slightly, but input responsiveness improves.",
           ),
         },
         {
-          question: t("왜 전부 워커로 보내지 않나요?", "Why not send everything to Workers?"),
+          question: t("왜 전부 워커로 보내지 않습니까?", "Why not send everything to Workers?"),
           answer: t(
             "캔버스 접근이 필요하거나 일이 작으면 복사 비용이 더 큽니다. 워커로 보낼 일은 워커로 보냅니다.",
             "When canvas access is needed or the job is small, copying costs more. Jobs worth a Worker do go to one.",
@@ -528,7 +528,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
         },
       ],
       pitfall: t(
-        "이 카드에는 측정한 응답 시간(ms) 수치가 없습니다. scheduler.yield 와 isInputPending 의 브라우저별 지원은 코드로 확인되지 않으니 MDN 호환성 표를 인용하세요. scheduler.postTask 는 쓰지 않습니다.",
+        "이 카드에는 측정한 응답 시간(ms) 수치가 없습니다. scheduler.yield와 isInputPending의 브라우저별 지원은 코드로 확인되지 않으니 MDN 호환성 표를 인용하십시오. scheduler.postTask는 쓰지 않습니다.",
         "This card has no measured response times in milliseconds. Per-browser support for scheduler.yield and isInputPending cannot be confirmed from code, so cite the MDN compatibility tables. scheduler.postTask is not used.",
       ),
     },
@@ -559,22 +559,22 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
     ),
     background: [
       t(
-        "압축 파일을 다루려면 보통 압축 라이브러리를 번들에 넣어야 합니다. 요즘 브라우저는 CompressionStream·DecompressionStream 이라는 내장 압축기를 제공해, 추가 코드 없이 gzip 이나 deflate 로 바이트를 스트림으로 줄이고 풀 수 있습니다. ToonStudio 는 이를 두 곳에 씁니다. 자동 저장 같은 상시 저장 데이터의 압축, 그리고 불러온 ZIP(프로젝트·OpenRaster 등)의 해제입니다.",
+        "압축 파일을 다루려면 보통 압축 라이브러리를 번들에 넣어야 합니다. 요즘 브라우저는 CompressionStream·DecompressionStream이라는 내장 압축기를 제공해, 추가 코드 없이 gzip이나 deflate로 바이트를 스트림으로 줄이고 풀 수 있습니다. ToonStudio는 이를 두 곳에 씁니다. 자동 저장 같은 상시 저장 데이터의 압축, 그리고 불러온 ZIP(프로젝트·OpenRaster 등)의 해제입니다.",
         "Handling compressed files usually means shipping a compression library in the bundle. Modern browsers provide built-in compressors, CompressionStream and DecompressionStream, that shrink and expand bytes as streams in gzip or deflate with no extra code. ToonStudio uses them in two places: compressing always-on stored data such as autosave, and expanding imported ZIP files (projects, OpenRaster and so on).",
       ),
       t(
-        "주의가 두 가지 있습니다. 첫째, CompressionStream 이 있다는 것이 모든 형식을 지원한다는 뜻은 아닙니다. 코드 주석에 따르면 구형 Safari 는 객체가 있으면서 deflate-raw 만 거부했다고 하며, 그래서 형식마다 실제로 만들어 보고 지원 여부를 정합니다. 둘째, 압축하면 항상 작아지지 않습니다. 이미 압축된 파일(PNG·WOFF2·GLB 등), 1KiB 미만, 결과가 원본의 90% 이하로 줄지 않는 경우에는 압축하지 않고 원본을 담습니다.",
+        "주의가 두 가지 있습니다. 첫째, CompressionStream이 있다는 것이 모든 형식을 지원한다는 뜻은 아닙니다. 코드 주석에 따르면 구형 Safari는 객체가 있으면서 deflate-raw만 거부했다고 하며, 그래서 형식마다 실제로 만들어 보고 지원 여부를 정합니다. 둘째, 압축하면 항상 작아지지 않습니다. 이미 압축된 파일(PNG, WOFF2, GLB 등), 1KiB 미만, 결과가 원본의 90% 이하로 줄지 않는 경우에는 압축하지 않고 원본을 담습니다.",
         "There are two cautions. First, having CompressionStream does not mean every format works; a code comment says old Safari had the object but rejected only deflate-raw, so each format is actually constructed to decide support. Second, compressing does not always shrink data. Already-compressed files (PNG, WOFF2, GLB and so on), payloads under 1 KiB, and results not at or below 90% of the original are stored uncompressed.",
       ),
       t(
-        "신뢰할 수 없는 ZIP 은 아주 작은 파일이 수 GB 로 풀리는 '폭탄'일 수 있습니다. 그래서 열기 전에 중앙 디렉터리에서 항목 크기(256MB)와 압축률(100배)을 검사하고, 풀면서 누적 크기가 선언한 크기를 넘는 순간 스트림을 취소하고 ZIP_BOMB 오류를 냅니다. 다 풀린 뒤에는 실제 크기와 CRC32 도 선언과 대조합니다. 해제기는 직접 만든 코드이고, 내장 해제기가 없는 환경을 위한 어댑터를 주입할 수도 있습니다.",
+        "신뢰할 수 없는 ZIP은 아주 작은 파일이 수 GB로 풀리는 '폭탄'일 수 있습니다. 그래서 열기 전에 중앙 디렉터리에서 항목 크기(256MB)와 압축률(100배)을 검사하고, 풀면서 누적 크기가 선언한 크기를 넘는 순간 스트림을 취소하고 ZIP_BOMB 오류를 냅니다. 다 풀린 뒤에는 실제 크기와 CRC32도 선언과 대조합니다. 해제기는 직접 만든 코드이고, 내장 해제기가 없는 환경용 어댑터를 주입할 수도 있습니다.",
         "An untrusted ZIP can be a bomb: a tiny file that expands to gigabytes. So before opening, the central directory is checked for entry size (256 MB) and compression ratio (100x); while expanding, the stream is cancelled and ZIP_BOMB raised the moment cumulative output passes the declared size. After expansion the real size and CRC32 are compared with the declaration too. The reader is in-house code, and an adapter can be injected for environments without the built-in decompressor.",
       ),
     ],
     keyPoints: [
-      t("형식마다 실제로 만들어 보고 지원을 판단한다", "Construct each format to judge support"),
+      t("형식마다 실제로 만들어 보고 지원을 판단합니다", "Construct each format to judge support"),
       t("이미 압축된 파일·1KiB 미만·이득 10% 미만은 그대로", "Skip precompressed, tiny or low-gain data"),
-      t("크기·압축률 상한을 열기 전에 검사한다", "Check size and ratio caps before opening"),
+      t("크기·압축률 상한을 열기 전에 검사합니다", "Check size and ratio caps before opening"),
       t("풀리는 크기가 선언을 넘으면 즉시 중단", "Cancel the moment output exceeds the declaration"),
     ],
     diagram: {
@@ -582,11 +582,11 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
       kind: "graph",
       title: t("ZIP을 여는 방어선", "Defense lines when opening a ZIP"),
       caption: t(
-        "열기 전에 목록을 보고, 풀면서 크기를 세고, 다 풀리면 CRC32 로 확인합니다.",
+        "열기 전에 목록을 보고, 풀면서 크기를 세고, 다 풀리면 CRC32로 확인합니다.",
         "Read the directory first, count while expanding, and confirm with CRC32 at the end.",
       ),
       alt: t(
-        "ZIP 파일의 중앙 디렉터리에서 항목 크기와 압축률을 검사하고, 스트림으로 풀면서 누적 크기가 선언 크기를 넘는지 계속 확인합니다. 넘으면 스트림을 취소하고 ZIP_BOMB 오류로 끝내고, 넘지 않으면 CRC32 를 대조한 뒤 항목을 씁니다.",
+        "ZIP 파일의 중앙 디렉터리에서 항목 크기와 압축률을 검사하고, 스트림으로 풀면서 누적 크기가 선언 크기를 넘는지 계속 확인합니다. 넘으면 스트림을 취소하고 ZIP_BOMB 오류로 끝내고, 넘지 않으면 CRC32를 대조한 뒤 항목을 씁니다.",
         "The central directory of the ZIP is checked for entry size and ratio, then the entry is expanded as a stream while the running size is compared with the declared size. If it is exceeded the stream is cancelled with a ZIP_BOMB error; otherwise CRC32 is compared and the entry is used.",
       ),
       nodes: [
@@ -639,9 +639,9 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
         route: "/studio",
       },
       {
-        feature: t("프로젝트·OpenRaster·CBZ 불러오기", "Importing projects, OpenRaster and CBZ"),
+        feature: t("프로젝트, OpenRaster, CBZ 불러오기", "Importing projects, OpenRaster and CBZ"),
         role: t(
-          "목록 예산 검사 → 스트림 해제 → 선언 크기 초과 시 취소 → 실제 크기와 CRC32 대조 순서로 신뢰할 수 없는 ZIP 을 엽니다.",
+          "목록 예산 검사, 스트림 해제, 선언 크기 초과 시 취소, 실제 크기와 CRC32 대조 순서로 신뢰할 수 없는 ZIP을 엽니다.",
           "Untrusted ZIPs are opened as: budget check on the list, stream expansion, cancel if the declared size is exceeded, then real-size and CRC32 comparison.",
         ),
         paths: [
@@ -667,7 +667,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
         ...sampleSource([
           ['export function supports(format: "gzip" | "deflate-raw"): boolean {'],
           ["  try {"],
-          ["    new CompressionStream(format);", "있는지가 아니라 그 형식으로 만들어지는지를 본다", "test that the format can be built, not just that the class exists"],
+          ["    new CompressionStream(format);", "있는지가 아니라 그 형식으로 만들어지는지를 봅니다", "test that the format can be built, not just that the class exists"],
           ["    new DecompressionStream(format);"],
           ["    return true;"],
           ["  } catch {"],
@@ -684,7 +684,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
           ["    if (done) return new Blob(parts);"],
           ["    size += value.byteLength;"],
           ["    if (size > declared) {", "선언한 크기를 넘으면", "once output passes the declared size"],
-          ["      await reader.cancel();", "스트림을 즉시 끊는다", "cut the stream at once"],
+          ["      await reader.cancel();", "스트림을 즉시 끊습니다", "cut the stream at once"],
           ['      throw new Error("ZIP bomb");'],
           ["    }"],
           ["    parts.push(value);"],
@@ -705,16 +705,16 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
           ['const PRECOMPRESSED = ["image/png", "image/jpeg", "image/webp", "font/woff2", "model/gltf-binary", "application/zip"];'],
           [""],
           ["export async function maybeGzip(bytes: Uint8Array<ArrayBuffer>, mime: string) {"],
-          ["  const skip = bytes.byteLength < 1024 || PRECOMPRESSED.some((prefix) => mime.startsWith(prefix));", "작거나 이미 압축된 파일은 건너뛴다", "skip tiny or already-compressed files"],
+          ["  const skip = bytes.byteLength < 1024 || PRECOMPRESSED.some((prefix) => mime.startsWith(prefix));", "작거나 이미 압축된 파일은 건너뜁니다", "skip tiny or already-compressed files"],
           ["  if (skip) return { codec: \"identity\" as const, bytes };"],
           ['  const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream("gzip"));'],
           ["  const packed = new Uint8Array(await new Response(stream).arrayBuffer());"],
-          ["  if (packed.byteLength > bytes.byteLength * 0.9) return { codec: \"identity\" as const, bytes };", "10% 이상 줄지 않으면 원본을 담는다", "if it does not shrink by 10%, keep the original"],
+          ["  if (packed.byteLength > bytes.byteLength * 0.9) return { codec: \"identity\" as const, bytes };", "10% 이상 줄지 않으면 원본을 담습니다", "if it does not shrink by 10%, keep the original"],
           ["  return { codec: \"gzip\" as const, bytes: packed };"],
           ["}"],
         ]),
         explain: t(
-          "MIME 으로 먼저 거르고, 압축해 보고, 이득이 작으면 되돌립니다. 실제 코드는 gzip 지원 여부를 먼저 시험하고(없으면 deflate-raw), 압축 실패도 저장 실패로 만들지 않습니다.",
+          "MIME으로 먼저 거르고, 압축해 보고, 이득이 작으면 되돌립니다. 실제 코드는 gzip 지원 여부를 먼저 시험하고(없으면 deflate-raw), 압축 실패도 저장 실패로 만들지 않습니다.",
           "Filter by MIME first, try compressing, and revert if the gain is small. The real code tests gzip support first (falling back to deflate-raw) and never turns a compression failure into a save failure.",
         ),
         source: "apps/web/src/domains/creator/studio-opfs-compression.ts",
@@ -747,7 +747,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
     chapterIds: ["storage", "browser-local-compute"],
     talk: {
       pitch: t(
-        "압축 라이브러리를 따로 싣지 않고 브라우저에 들어 있는 압축기를 씁니다. 다만 압축기가 있다는 것과 그 형식이 된다는 것은 다르기 때문에 형식마다 실제로 만들어 봅니다. 그리고 남이 준 ZIP 은 열기 전에 크기와 압축률을 보고, 풀면서도 선언한 크기를 넘는 순간 끊습니다.",
+        "압축 라이브러리를 따로 싣지 않고 브라우저에 들어 있는 압축기를 씁니다. 다만 압축기가 있다는 것과 그 형식이 된다는 것은 다르기 때문에 형식마다 실제로 만들어 봅니다. 그리고 남이 준 ZIP은 열기 전에 크기와 압축률을 보고, 풀면서도 선언한 크기를 넘는 순간 끊습니다.",
         "Instead of shipping a compression library, it uses the compressor already inside the browser. Having a compressor is not the same as supporting a format, so each format is actually constructed. A ZIP from outside is checked for size and ratio before opening, and cut the moment expansion passes the declared size.",
       ),
       analogy: t(
@@ -756,21 +756,21 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
       ),
       questions: [
         {
-          question: t("압축하면 항상 작아지나요?", "Does compressing always make it smaller?"),
+          question: t("압축하면 항상 작아집니까?", "Does compressing always make it smaller?"),
           answer: t(
-            "아니요. PNG·WOFF2·GLB 는 이미 압축돼 있어 이득이 없으므로 MIME 으로 먼저 거르고, 결과가 10% 이상 줄지 않으면 원본을 담습니다.",
+            "아닙니다. PNG, WOFF2, GLB는 이미 압축돼 있어 이득이 없으므로 MIME으로 먼저 거르고, 결과가 10% 이상 줄지 않으면 원본을 담습니다.",
             "No. PNG, WOFF2 and GLB are already compressed, so they are filtered by MIME first, and if the result is not at least 10% smaller the original is stored.",
           ),
         },
         {
-          question: t("ZIP 폭탄이 뭔가요?", "What is a ZIP bomb?"),
+          question: t("ZIP 폭탄이 무엇입니까?", "What is a ZIP bomb?"),
           answer: t(
-            "작은 파일이 풀리면 수 GB 가 되도록 만든 악성 압축 파일입니다. 크기·압축률 상한과 스트림 중단으로 메모리 폭주를 막습니다.",
+            "작은 파일이 풀리면 수 GB가 되도록 만든 악성 압축 파일입니다. 크기·압축률 상한과 스트림 중단으로 메모리 폭주를 막습니다.",
             "A malicious archive built so a small file expands to gigabytes. Size and ratio caps plus stream cancellation prevent a memory blowup.",
           ),
         },
         {
-          question: t("내장 해제기가 없는 브라우저는요?", "What about a browser without the built-in decompressor?"),
+          question: t("내장 해제기가 없는 브라우저는 어떻게 됩니까?", "What about a browser without the built-in decompressor?"),
           answer: t(
             "해제기가 없다는 오류(DECOMPRESSION_UNAVAILABLE)로 알리거나, 호출부가 대체 해제기(어댑터)를 주입할 수 있습니다.",
             "It reports a DECOMPRESSION_UNAVAILABLE error, or the caller can inject a substitute decompressor (adapter).",
@@ -778,7 +778,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_RUNTIME: readonly EngineeringAtlasEn
         },
       ],
       pitfall: t(
-        "구형 Safari 가 deflate-raw 만 거부했다는 설명은 코드 주석의 주장이며 이 카드에서 검증하지 않았습니다. 브라우저별 지원은 MDN 호환성 표를 보세요. 코드 주석의 압축률(예: 112KB → 19.7KB)은 브라우저가 아니라 node zlib 로 잰 값입니다.",
+        "구형 Safari가 deflate-raw만 거부했다는 설명은 코드 주석의 주장이며 이 카드에서 검증하지 않았습니다. 브라우저별 지원은 MDN 호환성 표를 보십시오. 코드 주석의 압축률(예: 112KB → 19.7KB)은 브라우저가 아니라 node zlib로 잰 값입니다.",
         "The claim that old Safari rejected only deflate-raw comes from a code comment and was not verified for this card; see the MDN compatibility table. The ratios in the code comment (for example 112 KB to 19.7 KB) were measured with node zlib, not in a browser.",
       ),
     },

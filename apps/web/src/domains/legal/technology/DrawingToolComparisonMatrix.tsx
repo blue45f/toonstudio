@@ -344,7 +344,7 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_auto]">
           <div className="relative">
             <label htmlFor="drawing-compare-search" className="sr-only">
-              {locale === "ko" ? "기능·알고리즘·파일 경로 검색" : "Search features, algorithms or paths"}
+              {locale === "ko" ? "기능, 알고리즘, 파일 경로 검색" : "Search features, algorithms or paths"}
             </label>
             <Search
               size={16}
@@ -359,7 +359,7 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
               data-testid="drawing-compare-search"
               placeholder={
                 locale === "ko"
-                  ? "기능·알고리즘·포맷 검색 (예: Kubelka-Munk, Watershed, PatchMatch, .sut, Magma, JFA)"
+                  ? "기능, 알고리즘, 포맷 검색 (예: Kubelka-Munk, Watershed, PatchMatch, .sut, Magma, JFA)"
                   : "Search features, algorithms or formats (e.g. Kubelka-Munk, Watershed, PatchMatch, .sut, Magma, JFA)"
               }
               className="min-h-11 w-full rounded-xl border border-line-strong bg-card pl-10 pr-10 text-sm text-fg placeholder:text-fg-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
@@ -539,7 +539,7 @@ export function DrawingToolComparisonMatrix({ locale }: DrawingToolComparisonMat
           </p>
           <p className="break-keep text-xs text-fg-3">
             {locale === "ko"
-              ? "검색어를 줄이거나 전체 영역으로 되돌려 37개 항목을 다시 탐색해 보세요."
+              ? "검색어를 줄이거나 전체 영역으로 되돌려 37개 항목을 다시 탐색해 보십시오."
               : "Try shortening your query or reset filters to browse all 37 items."}
           </p>
           <button

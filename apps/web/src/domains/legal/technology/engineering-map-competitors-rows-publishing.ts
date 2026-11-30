@@ -26,7 +26,7 @@ export const COMPETITOR_ROWS_PUBLISHING: readonly EngineeringMapRow[] = [
     domain: D.publishing,
     url: "https://comic.naver.com/",
     what: t(
-      "국내 웹툰 플랫폼입니다. 저장소 경쟁 분석은 이를 경쟁자가 아니라 데이터 소스이자 ‘어디서 볼지’ 연결 대상으로 두고, 요일별 연재·도전만화·화별 댓글 문화를 정리했습니다.",
+      "국내 웹툰 플랫폼입니다. 저장소 경쟁 분석은 이를 경쟁자가 아니라 데이터 소스이자 ‘어디서 볼지’ 연결 대상으로 두고, 요일별 연재, 도전만화, 화별 댓글 문화를 정리했습니다.",
       "A Korean webtoon platform. The repository's competitor analysis treats it as a data source and where-to-read link target rather than a rival, and noted weekday serials, the challenge-comics entry path and per-episode comments.",
     ),
     learned: t(
@@ -42,11 +42,11 @@ export const COMPETITOR_ROWS_PUBLISHING: readonly EngineeringMapRow[] = [
     domain: D.publishing,
     url: "https://series.naver.com/",
     what: t(
-      "네이버의 만화·웹소설·전자책 스토어입니다. 경쟁 분석은 같은 작품의 원작 소설과 웹툰이 한 스토어에 있는 점, 화당 별점, 시간 단위 급상승 랭킹을 정리했습니다.",
+      "네이버의 만화, 웹소설, 전자책 스토어입니다. 경쟁 분석은 같은 작품의 원작 소설과 웹툰이 한 스토어에 있는 점, 화당 별점, 시간 단위 급상승 랭킹을 정리했습니다.",
       "Naver's store for comics, web novels and e-books. The competitor analysis noted original novels and webtoons of the same work under one roof, per-episode ratings and hourly rising rankings.",
     ),
     learned: t(
-      "배움: 원작 소설·웹툰판·영상화의 관계를 데이터로 드러내는 각색 그래프의 필요(이곳은 같은 IP를 입점시키지만 관계를 데이터로 노출하지는 않는다고 문서가 적음). 근거는 2026-05 문서.",
+      "배움: 원작 소설, 웹툰판, 영상화의 관계를 데이터로 드러내는 각색 그래프의 필요(이곳은 같은 IP를 입점시키지만 관계를 데이터로 노출하지는 않는다고 문서가 적음). 근거는 2026-05 문서.",
       "Learned: the need for an adaptation graph that exposes source novel, webtoon and screen versions as data (the document says it hosts the same IP but does not expose the relation as data). Source is the 2026-05 document.",
     ),
     overlap: t("원작-각색 관계 그래프(adaptation-graph).", "The adaptation graph (adaptation-graph)."),
@@ -62,7 +62,7 @@ export const COMPETITOR_ROWS_PUBLISHING: readonly EngineeringMapRow[] = [
       "Kakao's combined webtoon and web-novel service. The competitor analysis noted its wait-for-free model, in which each work recharges free access over time.",
     ),
     learned: t(
-      "배움: 무료·기다무·대여·소장 같은 제공 형태를 작품 단위로 보여 주는 안내. 규격: 폭 720px는 외부 정리본이고 세로 길이는 사내 프리셋과 달라 두 값을 모두 보존.",
+      "배움: 무료, 기다무, 대여, 소장 같은 제공 형태를 작품 단위로 보여 주는 안내. 규격: 폭 720px는 외부 정리본이고 세로 길이는 사내 프리셋과 달라 두 값을 모두 보존.",
       "Learned: show access modes such as free, wait-for-free, rental and ownership per work. Spec: the 720px width comes from an outside summary and the height differs from the in-house preset, so both values are kept.",
     ),
     overlap: t("작품 상세의 제공처 표시와 플랫폼 규격 검사기(kakao-page).", "Where-to-read on work pages and the platform spec validator (kakao-page)."),
@@ -91,7 +91,7 @@ export const COMPETITOR_ROWS_PUBLISHING: readonly EngineeringMapRow[] = [
     url: "https://ridibooks.com/comics/ebook",
     urlTitle: "Ridi comics",
     what: t(
-      "웹툰·만화·웹소설·전자책 서비스입니다. 경쟁 분석은 장르·배경·소재·관계·분위기로 찾는 키워드 검색을 가장 눈에 띄는 차별점으로 적었습니다.",
+      "웹툰, 만화, 웹소설, 전자책 서비스입니다. 경쟁 분석은 장르, 배경, 소재, 관계, 분위기로 찾는 키워드 검색을 가장 눈에 띄는 차별점으로 적었습니다.",
       "A service for webtoons, comics, web novels and e-books. The competitor analysis called its keyword search by genre, setting, theme, relationship and mood the most distinctive point.",
     ),
     learned: t(
@@ -107,7 +107,7 @@ export const COMPETITOR_ROWS_PUBLISHING: readonly EngineeringMapRow[] = [
     domain: D.publishing,
     url: "https://www.munpia.com/",
     what: t(
-      "남성향 웹소설 연재 플랫폼입니다. 경쟁 분석은 자유연재에서 베스트리그, 작가 등용으로 이어지는 흐름과 선호작 수·조회·베스트 기반 랭킹 지표를 정리했습니다.",
+      "남성향 웹소설 연재 플랫폼입니다. 경쟁 분석은 자유연재에서 베스트리그, 작가 등용으로 이어지는 흐름과 선호작 수, 조회, 베스트 기반 랭킹 지표를 정리했습니다.",
       "A web-novel serialization platform led by male-oriented genres. The competitor analysis noted its path from free serial to best league to author recruitment, and rankings based on favorites, views and best lists.",
     ),
     learned: t(
@@ -123,7 +123,7 @@ export const COMPETITOR_ROWS_PUBLISHING: readonly EngineeringMapRow[] = [
     domain: D.publishing,
     url: "https://www.joara.com/",
     what: t(
-      "무료 연재로 오래된 웹소설 플랫폼입니다. 경쟁 분석은 팬픽·패러디·GL·로판·BL 같은 서브컬처 친화와 선호작·조회 기반 베스트를 정리했습니다.",
+      "무료 연재로 오래된 웹소설 플랫폼입니다. 경쟁 분석은 팬픽, 패러디, GL, 로판, BL 같은 서브컬처 친화와 선호작·조회 기반 베스트를 정리했습니다.",
       "A long-running free web-novel platform. The competitor analysis noted its friendliness to subcultures such as fan fiction, parody, GL, romance fantasy and BL, and bests based on favorites and views.",
     ),
     learned: t(
@@ -252,7 +252,7 @@ export const COMPETITOR_ROWS_PUBLISHING: readonly EngineeringMapRow[] = [
     domain: D.publishing,
     url: "https://www.mangaupdates.com/",
     what: t(
-      "만화 릴리스 추적 서비스입니다. 경쟁 분석은 시리즈 DB, 신규 화 알림, Reading·Wish·Complete·Unfinished·On Hold의 다섯 상태 리스트를 정리했습니다.",
+      "만화 릴리스 추적 서비스입니다. 경쟁 분석은 시리즈 DB, 신규 화 알림, Reading, Wish, Complete, Unfinished, On Hold의 다섯 상태 리스트를 정리했습니다.",
       "A manga release-tracking service. The competitor analysis noted its series database, new-chapter alerts, and five status lists: Reading, Wish, Complete, Unfinished and On Hold.",
     ),
     learned: t(
@@ -284,11 +284,11 @@ export const COMPETITOR_ROWS_PUBLISHING: readonly EngineeringMapRow[] = [
     domain: D.publishing,
     url: "https://www.themoviedb.org/",
     what: t(
-      "커뮤니티가 가꾸는 영상 메타데이터 데이터베이스로, API가 열려 있습니다. 경쟁 분석은 다국어·구조화·기여 모델을 정본 작품 DB의 설계 기준으로 적었습니다.",
+      "커뮤니티가 가꾸는 영상 메타데이터 데이터베이스로, API가 열려 있습니다. 경쟁 분석은 다국어, 구조화, 기여 모델을 정본 작품 DB의 설계 기준으로 적었습니다.",
       "A community-maintained video metadata database with an open API. The competitor analysis took its multilingual, structured and contribution model as a design baseline for the canonical work database.",
     ),
     learned: t(
-      "배움: 개방형·구조화·다국어 메타데이터 모델. 채택하지 않음: 상업 사용 계약을 확인하기 전에는 발급·연동을 진행하지 않았고 소스 표에는 ‘상업 라이선스 문의’로 적음.",
+      "배움: 개방형, 구조화, 다국어 메타데이터 모델. 채택하지 않음: 상업 사용 계약을 확인하기 전에는 발급·연동을 진행하지 않았고 소스 표에는 ‘상업 라이선스 문의’로 적음.",
       "Learned: an open, structured, multilingual metadata model. Not adopted: no key was issued or connection made before its commercial terms are confirmed; the source table lists it as 'commercial license inquiry'.",
     ),
     overlap: t("통합 작품 정본과 외부 소스 표(상업 이용 조건 표기).", "The canonical work record and the external source table (commercial-use conditions)."),
@@ -320,7 +320,7 @@ export const COMPETITOR_ROWS_PUBLISHING: readonly EngineeringMapRow[] = [
       "A platform for publishing and following comics. The repository noted immediate and scheduled publishing, vertical-scroll and traditional layouts, reader alerts and analytics, and a Talent board that separates hiring from job seeking.",
     ),
     learned: t(
-      "배움: 즉시·예약 공개와 세로·페이지 독서 형식을 게시 설정의 1급 값으로 두고, 용역·팀원 모집을 역할·보수·일정으로 구조화. 외부 게시를 자동으로 한다고는 주장하지 않음.",
+      "배움: 즉시·예약 공개와 세로·페이지 독서 형식을 게시 설정의 1급 값으로 두고, 용역·팀원 모집을 역할, 보수, 일정으로 구조화. 외부 게시를 자동으로 한다고는 주장하지 않음.",
       "Learned: make immediate versus scheduled release and vertical versus paged reading first-class publication settings, and structure hiring by role, pay and schedule. No automatic external publishing is claimed.",
     ),
     overlap: t("게시 센터의 예약·독서 형식 설정, 협업 게시판(CollaborationBoardPage), GlobalComix 내보내기 프리셋.", "The publishing center's schedule and reading-format settings, the collaboration board, and the GlobalComix export preset."),
@@ -342,7 +342,7 @@ export const COMPETITOR_ROWS_PUBLISHING: readonly EngineeringMapRow[] = [
       "A service for posting and following illustrations and comics. The repository's profile benchmark cites it as an example of the follow-and-creator-activity pattern, and the fan-membership model's header names pixiv FANBOX as its model.",
     ),
     learned: t(
-      "배움: 팔로워·작품·시리즈·팔로우 상태는 이미 있다고 판단해 새로 만들지 않고, 월 구독 티어형 팬 멤버십의 개념을 참고(Patreon과 함께).",
+      "배움: 팔로워, 작품, 시리즈, 팔로우 상태는 이미 있다고 판단해 새로 만들지 않고, 월 구독 티어형 팬 멤버십의 개념을 참고(Patreon과 함께).",
       "Learned: followers, works, series and follow state already exist, so nothing new was built; the idea of monthly-tier fan memberships was referenced (together with Patreon).",
     ),
     overlap: t("크리에이터 프로필의 팔로우·작품 집계와 팬 멤버십 모델.", "Follow and work aggregates on creator profiles, and the fan-membership model."),

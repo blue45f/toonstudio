@@ -131,9 +131,9 @@ export function StudioBg3dMeasurementPanel({
     if (committed.ok) return true;
     const fallback = {
       "scene-unavailable": "장면 준비 또는 다른 작업이 끝난 뒤 가이드를 변경해 주세요.",
-      "source-changed": "장면이나 가이드가 바뀌었습니다. 현재 상태에서 다시 시도해 주세요.",
-      "measurement-invalid": "가이드의 좌표·단위·길이 또는 저장 용량을 확인해 주세요.",
-      "document-rejected": "장면을 손실 없이 저장할 수 없어 가이드를 변경하지 않았습니다.",
+      "source-changed": "장면이나 가이드가 바뀌었어요. 현재 상태에서 다시 시도해 주세요.",
+      "measurement-invalid": "가이드의 좌표, 단위, 길이 또는 저장 용량을 확인해 주세요.",
+      "document-rejected": "장면을 손실 없이 저장할 수 없어 가이드를 변경하지 않았어요.",
     }[committed.code];
     setNotice({
       tone: "error",
@@ -174,7 +174,7 @@ export function StudioBg3dMeasurementPanel({
       ?? "측정";
     setNotice({
       tone: "success",
-      message: `${guideLabel} 가이드를 장면에 고정했습니다.`,
+      message: `${guideLabel} 가이드를 장면에 고정했어요.`,
     });
   };
 
@@ -190,7 +190,7 @@ export function StudioBg3dMeasurementPanel({
             줄자 · 추론 가이드
           </h3>
           <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-            뷰포트의 두 점을 재고 축·평행·수직 방향을 확인한 뒤 영구 가이드로 남깁니다.
+            뷰포트의 두 점을 재고 축, 평행, 수직 방향을 확인한 뒤 영구 가이드로 남겨요.
           </p>
         </div>
         <span className="shrink-0 rounded-full border border-line bg-card px-2 py-1 text-[0.62rem] font-bold tabular-nums text-fg-3">
@@ -271,7 +271,7 @@ export function StudioBg3dMeasurementPanel({
           <Ruler size={20} className="mx-auto text-fg-3" aria-hidden />
           <p className="mt-2 text-xs font-semibold text-fg-2">뷰포트에서 시작점과 끝점을 찍어 주세요.</p>
           <p className="mt-1 text-[0.65rem] leading-relaxed text-fg-3">
-            두 번째 점을 움직이는 동안 거리와 XYZ 변화량, 방향 추론이 실시간으로 표시됩니다.
+            두 번째 점을 움직이는 동안 거리와 XYZ 변화량, 방향 추론이 실시간으로 표시돼요.
           </p>
         </div>
       )}
@@ -362,7 +362,7 @@ export function StudioBg3dMeasurementPanel({
 
       {resolvedGuides.length === 0 ? (
         <p className="mt-2 rounded-lg border border-dashed border-line px-3 py-3 text-center text-[0.68rem] leading-relaxed text-fg-3">
-          {t("studio.bg3dPanelStatus.measurement.guidesEmpty", "저장된 가이드가 없습니다. 자주 쓰는 벽 높이·문 폭·가구 간격을 남겨 보세요.")}
+          {t("studio.bg3dPanelStatus.measurement.guidesEmpty", "저장된 가이드가 없어요. 자주 쓰는 벽 높이·문 폭·가구 간격을 남겨 보세요.")}
         </p>
       ) : (
         <ul className="mt-2 space-y-1.5" aria-label="영구 측정 가이드 목록">
@@ -414,7 +414,7 @@ export function StudioBg3dMeasurementPanel({
                   )}
                   onClick={() => updateDocument(
                     deleteStudioBg3dMeasurementGuide(document, guide.id),
-                    `${label} 가이드를 삭제했습니다.`,
+                    `${label} 가이드를 삭제했어요.`,
                   )}
                 >
                   <Trash2 size={14} aria-hidden />

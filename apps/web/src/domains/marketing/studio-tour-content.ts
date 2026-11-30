@@ -34,8 +34,8 @@ export const STUDIO_REGIONS = [
     ko: {
       label: "도구 레일",
       title: "자주 쓰는 도구는 왼쪽 레일에",
-      body: "브러시·지우개·선택·텍스트·말풍선을 세로 레일에서 바로 고르고, 크기와 색은 옵션 바에서 조절해요.",
-      points: ["브러시·지우개·선택", "텍스트·말풍선(식자)", "크기·색·불투명도는 옵션 바에서"],
+      body: "브러시와 지우개, 선택, 텍스트, 말풍선을 세로 레일에서 바로 고르고, 크기와 색은 옵션 바에서 조절해요.",
+      points: ["브러시와 지우개, 선택", "텍스트와 말풍선(식자)", "크기와 색, 불투명도는 옵션 바에서"],
       cta: "캔버스 열기",
     },
     en: {
@@ -54,7 +54,7 @@ export const STUDIO_REGIONS = [
       label: "캔버스",
       title: "컷 위에 바로 그리고 말풍선을 붙여요",
       body: "세로 스크롤 원고의 컷을 캔버스에서 직접 다듬고, 3D 구도와 소재를 현재 컷으로 불러와요.",
-      points: ["컷 분할과 말풍선을 같은 화면에서", "3D 구도·소재를 현재 컷에 연결", "확대·이동으로 세밀하게 다듬기"],
+      points: ["컷 분할과 말풍선을 같은 화면에서", "3D 구도와 소재를 현재 컷에 연결", "확대하고 움직여 가며 세밀하게 다듬기"],
       cta: "컷툰 편집기 열기",
     },
     en: {
@@ -71,9 +71,9 @@ export const STUDIO_REGIONS = [
     href: "/studio/canvas",
     ko: {
       label: "레이어",
-      title: "대사·캐릭터·배경을 겹겹이 나눠 두세요",
-      body: "레이어를 나누면 말풍선만, 배경만 고치기 쉬워요. 보기·잠금·순서와 불투명도는 오른쪽 패널에서 다뤄요.",
-      points: ["레이어별 보기·잠금·순서", "불투명도와 혼합 모드", "이름을 붙여 정리하기"],
+      title: "대사와 캐릭터, 배경을 겹겹이 나눠 두세요",
+      body: "레이어를 나누면 말풍선만, 배경만 고치기 쉬워요. 보기와 잠금, 순서, 불투명도는 오른쪽 패널에서 다뤄요.",
+      points: ["레이어별 보기와 잠금, 순서", "불투명도와 혼합 모드", "이름을 붙여 정리하기"],
       cta: "캔버스 열기",
     },
     en: {
@@ -90,9 +90,9 @@ export const STUDIO_REGIONS = [
     href: "/studio/new",
     ko: {
       label: "페이지 스트립",
-      title: "페이지와 컷 순서를 한눈에",
-      body: "아래 스트립에서 페이지·컷을 한눈에 보고 골라요. 지금 작업 중인 컷은 보라색 테두리로 표시돼요.",
-      points: ["페이지·컷 목록을 한눈에", "지금 위치가 테두리로 표시", "+ 버튼으로 새 페이지·컷 추가"],
+      title: "페이지와 컷 순서를 한 줄로 보기",
+      body: "아래 스트립에서 페이지와 컷을 죽 훑어보고 골라요. 지금 작업 중인 컷은 보라색 테두리로 표시돼요.",
+      points: ["페이지와 컷 목록을 한 줄로", "지금 위치가 테두리로 표시", "+ 버튼으로 새 페이지나 컷 추가"],
       cta: "새 작품에서 해 보기",
     },
     en: {
@@ -109,7 +109,7 @@ export const STUDIO_REGIONS = [
     href: "/studio/publish",
     ko: {
       label: "저장·내보내기",
-      title: "저장·내보내기·공유는 늘 같은 자리에",
+      title: "저장과 내보내기, 공유는 늘 같은 자리에",
       body: "작업 상태와 저장 여부가 위쪽에 보이고, 내보내기와 검수는 같은 줄에 모여 있어요. 공개는 저장 다음에 고르는 선택이에요.",
       points: ["자동 저장 상태 표시", "내보내기와 규격 검사", "공개보다 저장·내보내기가 먼저"],
       cta: "검수·내보내기 열기",
@@ -149,7 +149,7 @@ export const STUDIO_SUPPORT_TILES = [
     icon: PackageCheck,
     art: "assets",
     href: "/market",
-    ko: { tag: "소재 마켓", title: "바로 쓸 소재 찾기", body: "브러시·배경·캐릭터·3D·폰트와 사용 권리를 확인하고 프로젝트에 추가합니다." },
+    ko: { tag: "소재 마켓", title: "바로 쓸 소재 찾기", body: "브러시와 배경, 캐릭터, 3D, 폰트의 사용 권리를 확인하고 프로젝트에 추가해요." },
     en: { tag: "Asset market", title: "Find production-ready assets", body: "Check brushes, backgrounds, characters, 3D assets, fonts and usage rights, then add them to the project." },
   },
   {
@@ -157,7 +157,7 @@ export const STUDIO_SUPPORT_TILES = [
     icon: Handshake,
     art: "collaborate",
     href: "/collaborate",
-    ko: { tag: "함께 만들기", title: "팀원·외부 작업자 연결", body: "역할, 작업 범위, 마감과 완료 기준을 분명히 한 뒤 안전하게 협업합니다." },
+    ko: { tag: "함께 만들기", title: "팀원·외부 작업자 연결", body: "역할과 작업 범위, 마감, 완료 기준을 분명히 정한 뒤 안전하게 협업해요." },
     en: { tag: "Collaborate", title: "Connect teammates and specialists", body: "Collaborate safely with clear roles, scope, deadlines and completion criteria." },
   },
   {
@@ -165,7 +165,7 @@ export const STUDIO_SUPPORT_TILES = [
     icon: BookOpen,
     art: "learn",
     href: "/learn",
-    ko: { tag: "배우기", title: "막힌 단계에서 바로 도움받기", body: "현재 화면과 제작 단계에 맞는 쉬운 설명, 예제와 복구 방법을 찾습니다." },
+    ko: { tag: "배우기", title: "막힌 단계에서 바로 도움받기", body: "지금 화면과 제작 단계에 맞는 쉬운 설명과 예제, 복구 방법을 찾아요." },
     en: { tag: "Learn", title: "Get help at the blocked step", body: "Find plain-language guidance, examples and recovery steps for the current screen and production stage." },
   },
 ] as const satisfies readonly StudioSupportTile[];
@@ -174,5 +174,5 @@ export const STUDIO_SUPPORT_TILES = [
 export const STUDIO_DEPTH_LINKS = [
   { href: "/about/workflow", ko: "제작 과정 일곱 단계", en: "The seven production stages" },
   { href: "/about/principles", ko: "제품 원칙 12가지", en: "Twelve product principles" },
-  { href: "/product-tour", ko: "8분 제품 투어", en: "8-minute product tour" },
+  { href: "/product-tour", ko: "9분 제품 투어", en: "9-minute product tour" },
 ] as const;

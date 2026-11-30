@@ -179,47 +179,47 @@ const MODIFIER_COPY: Readonly<Record<
   mirror: {
     label: "대칭 복사",
     technical: "Mirror",
-    description: "한쪽 모양을 기준 축 반대편에 복사합니다.",
+    description: "한쪽 모양을 기준 축 반대편에 복사해요.",
   },
   array: {
     label: "반복 배열",
     technical: "Array",
-    description: "같은 모양을 일정한 간격이나 원형으로 반복합니다.",
+    description: "같은 모양을 일정한 간격이나 원형으로 반복해요.",
   },
   boolean: {
     label: "형태 합치기·빼기",
     technical: "Boolean",
-    description: "다른 오브젝트와 합치거나 겹친 부분을 도려냅니다.",
+    description: "다른 오브젝트와 합치거나 겹친 부분을 도려내요.",
   },
   solidify: {
     label: "두께 만들기",
     technical: "Solidify",
-    description: "얇은 면에 실제 두께와 가장자리를 만듭니다.",
+    description: "얇은 면에 실제 두께와 가장자리를 만들어요.",
   },
   bevel: {
     label: "모서리 다듬기",
     technical: "Bevel",
-    description: "날카로운 모서리를 정확한 한 단계 절삭으로 다듬습니다.",
+    description: "날카로운 모서리를 정확한 한 단계 절삭으로 다듬어요.",
   },
   subdivision: {
     label: "세분화",
     technical: "Subdivision",
-    description: "면을 잘게 나누고 부드럽게 만들어 둥근 형태로 다듬습니다.",
+    description: "면을 잘게 나누고 부드럽게 만들어 둥근 형태로 다듬어요.",
   },
   weld: {
     label: "버텍스 병합",
     technical: "Weld",
-    description: "가까운 꼭짓점을 하나로 합쳐 구멍과 틈을 정리합니다.",
+    description: "가까운 꼭짓점을 하나로 합쳐 구멍과 틈을 정리해요.",
   },
   decimate: {
     label: "면수 축소",
     technical: "Decimate",
-    description: "삼각형 수를 줄여 장면을 가볍게 만듭니다.",
+    description: "삼각형 수를 줄여 장면을 가볍게 만들어요.",
   },
   "simple-deform": {
     label: "변형(비틀기·테이퍼)",
     technical: "Simple Deform",
-    description: "오브젝트 축을 따라 비틀거나, 한쪽을 좁히거나, 늘입니다.",
+    description: "오브젝트 축을 따라 비틀거나, 한쪽을 좁히거나, 늘여요.",
   },
 };
 
@@ -267,21 +267,21 @@ function ModifierParameters({
           checked={modifier.merge}
           disabled={busy}
           label={`${instanceName} 가운데 점 합치기`}
-          description="축 위에서 만나는 점을 하나로 정리합니다."
+          description="축 위에서 만나는 점을 하나로 정리해요."
           onChange={(merge) => onPatch({ merge })}
         />
         <ModifierToggleField
           checked={modifier.clip}
           disabled={busy}
           label={`${instanceName} 기준 축 넘지 않기`}
-          description="편집 중인 점이 대칭 축을 지나가지 않게 붙잡습니다."
+          description="편집 중인 점이 대칭 축을 지나가지 않게 붙잡아요."
           onChange={(clip) => onPatch({ clip })}
         />
         <ModifierToggleField
           checked={modifier.bisect}
           disabled={busy}
           label={`${instanceName} 축에서 자른 뒤 복사`}
-          description="축 반대편의 기존 모양을 잘라 겹침을 줄입니다."
+          description="축 반대편의 기존 모양을 잘라 겹침을 줄여요."
           onChange={(bisect) => onPatch({ bisect })}
         />
       </div>
@@ -337,10 +337,10 @@ function ModifierParameters({
         </fieldset>
         {modifier.mode === "linear" ? <>
           <ModifierToggleField checked={modifier.useConstantOffset ?? true} disabled={busy}
-            label={`${instanceName} 고정 거리 사용`} description="위에 입력한 거리만큼 복사본을 이동합니다."
+            label={`${instanceName} 고정 거리 사용`} description="위에 입력한 거리만큼 복사본을 이동해요."
             onChange={(useConstantOffset) => onPatch({ useConstantOffset })} />
           <ModifierToggleField checked={modifier.useRelativeOffset ?? false} disabled={busy}
-            label={`${instanceName} 모델 크기에 비례한 간격`} description="앞 단계까지 변형된 모델 크기에 배수를 곱합니다. 고정 거리와 함께 사용하면 합산합니다."
+            label={`${instanceName} 모델 크기에 비례한 간격`} description="앞 단계까지 변형된 모델 크기에 배수를 곱해요. 고정 거리와 함께 사용하면 합산해요."
             onChange={(useRelativeOffset) => onPatch({ useRelativeOffset })} />
           {modifier.useRelativeOffset ? <fieldset className="min-w-0 sm:col-span-2">
             <legend className="mb-1.5 text-xs font-medium text-fg-2">모델 크기 기준 배수</legend>
@@ -369,7 +369,7 @@ function ModifierParameters({
           checked={modifier.realizeInstances}
           disabled={busy}
           label={`${instanceName} 복사본을 실제 메시로 만들기`}
-          description="다음 변형이 각 복사본의 점과 면을 직접 다룰 수 있게 합니다."
+          description="다음 변형이 각 복사본의 점과 면을 직접 다룰 수 있게 해요."
           onChange={(realizeInstances) => onPatch({ realizeInstances })}
         />
       </div>
@@ -418,7 +418,7 @@ function ModifierParameters({
             </span>
           )}
           <span className="mt-1.5 block break-words text-[0.6875rem] leading-relaxed text-fg-3 [overflow-wrap:anywhere]">
-            원본은 그대로 두고 선택한 대상과의 계산 결과만 미리 보여 줍니다.
+            원본은 그대로 두고 선택한 대상과의 계산 결과만 미리 보여 줘요.
           </span>
         </label>
       </div>
@@ -441,18 +441,18 @@ function ModifierParameters({
           checked={modifier.evenThickness}
           disabled={busy}
           label={`${instanceName} 두께를 고르게 유지`}
-          description="기울어진 면에서도 보이는 두께 차이를 줄입니다."
+          description="기울어진 면에서도 보이는 두께 차이를 줄여요."
           onChange={(evenThickness) => onPatch({ evenThickness })}
         />
         <ModifierNumberField label={`${instanceName} 두께 배치`} visibleLabel="원본 면 기준 배치"
-          description="-1은 안쪽, 0은 양쪽, 1은 바깥쪽입니다. 원본 면을 직접 움직이지 않습니다."
+          description="-1은 안쪽, 0은 양쪽, 1은 바깥쪽이에요. 원본 면을 직접 움직이지 않아요."
           value={modifier.offset ?? 1} step={0.1} disabled={busy} unit="배"
           onChange={(offset) => onPatch({ offset })} />
         <ModifierToggleField
           checked={modifier.rim}
           disabled={busy}
           label={`${instanceName} 열린 가장자리 막기`}
-          description="앞면과 뒷면 사이에 옆면을 만들어 빈 틈을 닫습니다."
+          description="앞면과 뒷면 사이에 옆면을 만들어 빈 틈을 닫아요."
           onChange={(rim) => onPatch({ rim })}
         />
       </div>
@@ -465,7 +465,7 @@ function ModifierParameters({
         <ModifierNumberField
           label={`${instanceName} 세분화 단계`}
           visibleLabel="세분화 단계"
-          description="단계가 높을수록 촘촘하지만 계산량이 늘어납니다."
+          description="단계가 높을수록 촘촘하지만 계산량이 늘어나요."
           value={modifier.levels}
           min={1}
           max={3}
@@ -478,7 +478,7 @@ function ModifierParameters({
           checked={modifier.smooth}
           disabled={busy}
           label={`${instanceName} 부드럽게 만들기`}
-          description="끄면 면 분할만 하고, 켜면 전체적으로 둥글게 말립니다."
+          description="끄면 면 분할만 하고, 켜면 전체적으로 둥글게 말려요."
           onChange={(smooth) => onPatch({ smooth })}
         />
       </div>
@@ -491,7 +491,7 @@ function ModifierParameters({
         <ModifierNumberField
           label={`${instanceName} 병합 거리`}
           visibleLabel="병합 거리"
-          description="이 거리보다 가까운 꼭짓점을 하나로 합칩니다."
+          description="이 거리보다 가까운 꼭짓점을 하나로 합쳐요."
           value={modifier.quantum}
           min={0.000001}
           step={0.0001}
@@ -509,7 +509,7 @@ function ModifierParameters({
         <ModifierNumberField
           label={`${instanceName} 유지 비율`}
           visibleLabel="유지 비율"
-          description="원본 삼각형 중 남길 비율입니다. 0.05~0.95."
+          description="원본 삼각형 중 남길 비율이에요. 0.05~0.95."
           value={modifier.ratio}
           min={0.05}
           max={0.95}
@@ -553,7 +553,7 @@ function ModifierParameters({
           <ModifierNumberField
             label={`${instanceName} 비틀 각도`}
             visibleLabel="비틀 각도"
-            description="끝까지 갔을 때의 회전 각도입니다."
+            description="끝까지 갔을 때의 회전 각도예요."
             value={angleDeg}
             min={-1440}
             max={1440}
@@ -567,8 +567,8 @@ function ModifierParameters({
             label={`${instanceName} 변형 세기`}
             visibleLabel={modifier.mode === "taper" ? "끝 지점 크기 배율" : "축 방향 늘림 배율"}
             description={modifier.mode === "taper"
-              ? "1이 원본이며, 작게 주면 한쪽이 좁아집니다."
-              : "1이 원본이며, 크게 주면 길어집니다."}
+              ? "1이 원본이며, 작게 주면 한쪽이 좁아져요."
+              : "1이 원본이며, 크게 주면 길어져요."}
             value={modifier.factor}
             min={0.001}
             max={100}
@@ -598,7 +598,7 @@ function ModifierParameters({
       <ModifierNumberField
         label={`${instanceName} 분할 수`}
         visibleLabel="둥글기 단계 (현재 1단계)"
-        description="정확한 다단계 토폴로지가 준비될 때까지 안전한 1단계로 고정됩니다."
+        description="정확한 다단계 토폴로지가 준비될 때까지 안전한 1단계로 고정돼요."
         value={modifier.segments}
         min={1}
         max={1}
@@ -610,7 +610,7 @@ function ModifierParameters({
       <ModifierNumberField
         label={`${instanceName} 적용 각도`}
         visibleLabel="적용할 모서리 각도"
-        description="이 각도보다 날카로운 모서리를 다듬습니다."
+        description="이 각도보다 날카로운 모서리를 다듬어요."
         value={angleDeg}
         min={0}
         max={180}
@@ -622,7 +622,7 @@ function ModifierParameters({
       <ModifierNumberField
         label={`${instanceName} 가중치 영향`}
         visibleLabel="그려 둔 모서리 가중치"
-        description="모서리에 따로 지정한 강도를 결과에 얼마나 반영할지 정합니다."
+        description="모서리에 따로 지정한 강도를 결과에 얼마나 반영할지 정해요."
         value={modifier.weightInfluence}
         min={0}
         max={1}
@@ -779,7 +779,7 @@ export function StudioHybridDccModifierInspector({
               비파괴 변형 스택
             </h3>
             <p className="mt-1 break-words text-xs leading-relaxed text-fg-3 [overflow-wrap:anywhere]">
-              위에서 아래 순서로 결과를 겹쳐 미리 봅니다. 적용하기 전에는 원본 메시를 바꾸지 않습니다.
+              위에서 아래 순서로 결과를 겹쳐 미리 봐요. 적용하기 전에는 원본 메시를 바꾸지 않아요.
             </p>
           </div>
           <span className="inline-flex min-h-7 shrink-0 items-center rounded-full border border-good/35 bg-good/10 px-2 text-[0.625rem] font-bold text-good">
@@ -824,7 +824,7 @@ export function StudioHybridDccModifierInspector({
           className="flex min-h-11 items-center gap-2 border-t border-line bg-cool/10 px-3 py-2 text-xs leading-relaxed text-cool"
         >
           <span className="size-2 shrink-0 animate-pulse rounded-full bg-cool motion-reduce:animate-none" aria-hidden="true" />
-          변형 미리보기를 계산하고 있습니다. 현재 설정은 그대로 보존됩니다.
+          변형 미리보기를 계산하고 있어요. 현재 설정은 그대로 보존돼요.
         </p>
       ) : null}
 
@@ -835,7 +835,7 @@ export function StudioHybridDccModifierInspector({
         >
           <p className="flex items-center gap-2 text-xs font-semibold">
             <TriangleAlert size={16} className="shrink-0" aria-hidden="true" />
-            {frozenStatus5Text("studio.frozenStatus5.hybridModifier.previewFailed", "미리보기를 계산하지 못했습니다")}
+            {frozenStatus5Text("studio.frozenStatus5.hybridModifier.previewFailed", "미리보기를 계산하지 못했어요")}
           </p>
           <p className="mt-1 break-words text-xs leading-relaxed [overflow-wrap:anywhere]">
             {error} 설정을 수정하거나 문제가 된 변형을 잠시 끈 뒤 다시 확인해 주세요.
@@ -845,9 +845,9 @@ export function StudioHybridDccModifierInspector({
 
       {empty ? (
         <div className="border-y border-line px-4 py-7 text-center" data-studio-hybrid-dcc-modifier-empty="true">
-          <p className="text-sm font-semibold text-fg">{frozenStatus5Text("studio.frozenStatus5.hybridModifier.modifiersEmpty", "아직 쌓인 변형이 없습니다")}</p>
+          <p className="text-sm font-semibold text-fg">{frozenStatus5Text("studio.frozenStatus5.hybridModifier.modifiersEmpty", "아직 쌓인 변형이 없어요")}</p>
           <p className="mx-auto mt-1 max-w-[32ch] text-xs leading-relaxed text-fg-3">
-            대칭, 반복, 두께 같은 작업을 추가하면 원본을 지키면서 결과를 비교할 수 있습니다.
+            대칭, 반복, 두께 같은 작업을 추가하면 원본을 지키면서 결과를 비교할 수 있어요.
           </p>
         </div>
       ) : (
@@ -873,7 +873,7 @@ export function StudioHybridDccModifierInspector({
           id={applyDescriptionId}
           className="break-words text-[0.6875rem] leading-relaxed text-fg-3 [overflow-wrap:anywhere]"
         >
-          확정 전에는 설정을 언제든 바꿀 수 있습니다. 확정하면 지금 보이는 결과가 새 원본 메시가 되고 목록은 정리되며, 이후에는 ‘되돌리기’로 이전 변형 목록을 복구할 수 있습니다.
+          확정 전에는 설정을 언제든 바꿀 수 있어요. 확정하면 지금 보이는 결과가 새 원본 메시가 되고 목록은 정리되며, 이후에는 ‘되돌리기’로 이전 변형 목록을 복구할 수 있어요.
         </p>
         <button
           type="button"

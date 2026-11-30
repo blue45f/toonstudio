@@ -12,42 +12,42 @@ export const THREE_D_NEXTGEN_CARDS: readonly EngineeringAtlasEntry[] = [
     id: "nextgen-3d-webgpu-gi-culling-procedural",
     category: "three-d",
     name: "Next-Gen ₩0 3D: WebGPU Compute GI · Hi-Z · Procedural",
-    title: t("WebGPU Compute GI·PCSS·Hi-Z 컬링·무저장소 절차적 3D", "WebGPU Compute GI, PCSS, Hi-Z culling & zero-storage procedural 3D"),
+    title: t("WebGPU Compute GI, PCSS, Hi-Z 컬링, 저장소 없는 절차적 3D", "WebGPU Compute GI, PCSS, Hi-Z culling & zero-storage procedural 3D"),
     status: "experimental",
     tagline: t(
-      "브라우저 WebGPU Compute 기반 GI·PCSS·SAH BVH, Hi-Z·LOD 컬링, 무저장소 절차적 건축·FFT 3D 구조입니다.",
+      "브라우저 WebGPU Compute로 GI, PCSS, SAH BVH, Hi-Z·LOD 컬링과 저장소 없는 절차적 건축, FFT 3D를 구성합니다.",
       "Browser WebGPU Compute GI/PCSS/SAH BVH, Frustum+Hi-Z LOD culling, zero-storage procedural 3D & FFT audio FX.",
     ),
     background: [
       t(
-        "웹툰 배경 3D 뷰포트에서 조명·그림자·반사를 서버 렌더 팜이나 수백 MB 상용 씬 파일 없이 구현하려면 GPU 컴퓨트와 절차적 생성을 결합해야 합니다. ToonStudio 의 차세대 무비용 3D 렌더링 계층은 WebGPU Compute 셰이더 위에서 스크린스페이스 GI, PCSS 소프트 섀도우, 32B 정렬 12-버킷 SAH BVH 기반 반사·굴절 탐색을 수행하는 구조로 설계했습니다.",
+        "웹툰 배경 3D 뷰포트에서 조명, 그림자, 반사를 서버 렌더 팜이나 수백 MB 상용 씬 파일 없이 구현하려면 GPU 컴퓨트와 절차적 생성을 결합해야 합니다. ToonStudio의 차세대 무비용 3D 렌더링 계층은 WebGPU Compute 셰이더 위에서 스크린스페이스 GI, PCSS 소프트 섀도우, 32B 정렬 12-버킷 SAH BVH 기반 반사·굴절 탐색을 하는 구조로 설계했습니다.",
         "Delivering soft shadows, global illumination and reflections in a browser 3D viewport without render farms or bloated scene archives requires GPU compute and procedural synthesis. ToonStudio's zero-cost 3D render stack structures screen-space GI, PCSS soft shadows and 32B-aligned 12-bucket SAH BVH reflection/refraction queries on WebGPU Compute.",
       ),
       t(
-        "중요한 사실 구분: 이 경로는 브라우저 표준 WebGPU Compute 셰이더와 소프트웨어/컴퓨트 BVH 탐색으로 동작하며, 데스크톱 네이티브 GPU 의 전용 하드웨어 레이트레이싱 코어(DirectX Raytracing·Vulkan RT)가 아닙니다. 하드웨어 RT 와 동등하다고 과장하지 않고, 웹 브라우저가 지원하는 Compute 파이프라인 안에서 60fps 목표에 맞춰 샘플 수와 해상도를 조절합니다.",
+        "중요한 사실 구분: 이 경로는 브라우저 표준 WebGPU Compute 셰이더와 소프트웨어/컴퓨트 BVH 탐색으로 동작하며, 데스크톱 네이티브 GPU의 전용 하드웨어 레이트레이싱 코어(DirectX Raytracing·Vulkan RT)가 아닙니다. 하드웨어 RT와 동등하다고 과장하지 않고, 웹 브라우저가 지원하는 Compute 파이프라인 안에서 60fps 목표에 맞춰 샘플 수와 해상도를 조절합니다.",
         "Honest technical boundary: this pipeline executes on standard browser WebGPU Compute shaders and BVH traversal—NOT native hardware ray-tracing cores (DXR or Vulkan RT). Rather than claiming parity with hardware RT, it scales sample counts and resolution inside browser compute limits.",
       ),
       t(
-        "가시성 최적화는 Rust/WASM64·GPU Frustum + 5단계 보수적 Hi-Z 오클루전 컬링(atelier_stage_3d_kernel.rs, wasm64-3d-bvh-lod-instancing.ts)과 거리별 4단계 LOD·간접 드로우 배칭이 맡습니다. 배경 에셋은 무저장소 절차적 3D 건축·PBR 합성(studio-bg3d-procedural-starter-pack.ts)으로 스토리지 용량을 0에 가깝게 줄이고, 스테이지 음향·오디오 DSP 와 맞물리는 실시간 FFT 오디오 반응형 3D 이펙트로 확장합니다.",
+        "가시성 최적화는 Rust/WASM64·GPU Frustum + 5단계 보수적 Hi-Z 오클루전 컬링(atelier_stage_3d_kernel.rs, wasm64-3d-bvh-lod-instancing.ts)과 거리별 4단계 LOD·간접 드로우 배칭이 맡습니다. 배경 에셋은 무저장소 절차적 3D 건축·PBR 합성(studio-bg3d-procedural-starter-pack.ts)으로 스토리지 용량을 0에 가깝게 줄이고, 스테이지 음향·오디오 DSP와 맞물리는 실시간 FFT 오디오 반응형 3D 이펙트로 확장합니다.",
         "Visibility optimization pairs 6-plane Frustum + 5-level conservative Hi-Z occlusion culling (atelier_stage_3d_kernel.rs, wasm64-3d-bvh-lod-instancing.ts) with 4-tier distance LOD and instanced/indirect draws. Zero-storage procedural architecture and PBR synthesis cut storage overhead, extending to realtime FFT audio-reactive 3D effects.",
       ),
       t(
-        "현재 구현(Current)과 확장 로드맵(Target): 32B 12-버킷 SAH BVH 커널(bvh3d_sah_raycast_kernel.rs)·Frustum+Hi-Z 컬링 커널(atelier_stage_3d_kernel.rs)·WASM64 4단계 LOD/인스턴싱 엔진(wasm64-3d-bvh-lod-instancing.ts)·절차적 BG3D 스타터 팩은 이 브랜치에서 테스트 검증을 마쳤습니다. WebGPU Compute 스크린스페이스 GI·PCSS·간접 드로우·FFT 오디오 반응형 셰이더 모듈의 본편 3D 뷰포트 통합은 차세대 3D 병렬 트랙에서 단계적으로 합류합니다.",
+        "현재 구현(Current)과 확장 로드맵(Target): 32B 12-버킷 SAH BVH 커널(bvh3d_sah_raycast_kernel.rs)·Frustum+Hi-Z 컬링 커널(atelier_stage_3d_kernel.rs)·WASM64 4단계 LOD/인스턴싱 엔진(wasm64-3d-bvh-lod-instancing.ts)·절차적 BG3D 스타터 팩은 이 브랜치에서 테스트 검증을 마쳤습니다. WebGPU Compute 스크린스페이스 GI, PCSS, 간접 드로우·FFT 오디오 반응형 셰이더 모듈의 본편 3D 뷰포트 통합은 차세대 3D 병렬 트랙에서 단계적으로 합류합니다.",
         "Current vs Roadmap: the 32B 12-bucket SAH BVH kernel, Frustum+Hi-Z kernel, WASM64 4-tier LOD/instancing engine and procedural BG3D starter pack are verified in this branch. Integrating the parallel WebGPU Compute GI/PCSS/indirect-draw and FFT audio-reactive shader modules into the main 3D viewport follows a staged rollout.",
       ),
     ],
     keyPoints: [
-      t("WebGPU Compute GI·PCSS·32B SAH BVH(네이티브 RT 코어 아님 명시)", "WebGPU Compute GI, PCSS & 32B SAH BVH (not native DXR/Vulkan RT)"),
+      t("WebGPU Compute GI, PCSS, 32B SAH BVH(네이티브 RT 코어 아님 명시)", "WebGPU Compute GI, PCSS & 32B SAH BVH (not native DXR/Vulkan RT)"),
       t("Frustum + Hi-Z 오클루전 컬링 & 거리별 LOD 간접 드로우", "Frustum + Hi-Z occlusion culling & distance-based LOD draws"),
       t("무저장소 절차적 3D 건축·PBR 합성으로 에셋 저장 비용 절감", "Zero-storage procedural 3D architecture & PBR synthesis"),
-      t("오디오 DSP 와 연계된 실시간 FFT 오디오 반응형 3D 이펙트", "Realtime FFT audio-reactive 3D effects linked to Audio DSP"),
+      t("오디오 DSP와 연계된 실시간 FFT 오디오 반응형 3D 이펙트", "Realtime FFT audio-reactive 3D effects linked to Audio DSP"),
     ],
     diagram: {
       id: "nextgen-3d-webgpu-gi-culling-procedural-diagram",
       kind: "graph",
       title: t("차세대 무비용 3D 렌더링·컬링·절차적 합성 흐름", "Next-gen ₩0 3D rendering, culling and procedural synthesis flow"),
       caption: t(
-        "절차적 씬과 SAH BVH 를 Frustum+Hi-Z·LOD 로 걸러 브라우저 WebGPU Compute GI·PCSS 패스로 넘깁니다.",
+        "절차적 씬과 SAH BVH를 Frustum+Hi-Z·LOD로 걸러 브라우저 WebGPU Compute GI·PCSS 패스로 넘깁니다.",
         "Procedural scenes and SAH BVH pass Frustum+Hi-Z and LOD culling into browser WebGPU Compute GI and PCSS passes.",
       ),
       alt: t(
@@ -76,7 +76,7 @@ export const THREE_D_NEXTGEN_CARDS: readonly EngineeringAtlasEntry[] = [
       {
         feature: t("32B 정렬 12-버킷 SAH BVH & Frustum/Hi-Z 컬링 커널", "32B 12-bucket SAH BVH & Frustum/Hi-Z culling kernels"),
         role: t(
-          "안전 Rust 로 32B 정렬 SAH BVH 와 6평면 프러스텀·5단계 보수적 Hi-Z 오클루전 컬링 및 음향·조명 평가를 수행합니다.",
+          "안전 Rust로 32B 정렬 SAH BVH와 6평면 프러스텀·5단계 보수적 Hi-Z 오클루전 컬링 및 음향·조명 평가를 합니다.",
           "Runs 32B-aligned SAH BVH raycasts, 6-plane frustum + 5-level Hi-Z occlusion culling and stage acoustics in safe Rust.",
         ),
         paths: [
@@ -122,7 +122,7 @@ export const THREE_D_NEXTGEN_CARDS: readonly EngineeringAtlasEntry[] = [
           ["}"],
         ]),
         explain: t(
-          "실제 wasm64-3d-bvh-lod-instancing.ts 는 3D SAH BVH 프러스텀 프루닝, VRAM 256 MiB 예산, KTX2/Meshopt 점진 스트리밍과 결합해 드로우콜과 삼각형 수를 동시에 줄입니다.",
+          "실제 wasm64-3d-bvh-lod-instancing.ts는 3D SAH BVH 프러스텀 프루닝, VRAM 256 MiB 예산, KTX2/Meshopt 점진 스트리밍과 결합해 드로우콜과 삼각형 수를 동시에 줄입니다.",
           "The production wasm64-3d-bvh-lod-instancing.ts combines SAH BVH frustum pruning, a 256 MiB VRAM budget and KTX2/Meshopt streaming to cut both draws and triangles.",
         ),
         source: "apps/web/src/domains/creator/scene3d-wasm64-npr/wasm64-3d-bvh-lod-instancing.ts",
@@ -134,7 +134,7 @@ export const THREE_D_NEXTGEN_CARDS: readonly EngineeringAtlasEntry[] = [
         title: "W3C · WebGPU Compute Pipelines & Indirect Draw",
         url: "https://www.w3.org/TR/webgpu/#compute-pipeline",
         kind: "spec",
-        note: t("브라우저 WebGPU Compute 기반 GI·컬링·간접 드로우 표준", "Browser WebGPU Compute standard for GI, culling and indirect draw"),
+        note: t("브라우저 WebGPU Compute 기반 GI, 컬링, 간접 드로우 표준", "Browser WebGPU Compute standard for GI, culling and indirect draw"),
       },
       {
         title: "NVIDIA · Percentage-Closer Soft Shadows (PCSS)",
@@ -155,15 +155,15 @@ export const THREE_D_NEXTGEN_CARDS: readonly EngineeringAtlasEntry[] = [
       ),
       questions: [
         {
-          question: t("브라우저 WebGPU 로 실시간 하드웨어 레이트레이싱(DXR/Vulkan RT)을 쓰는 건가요?", "Does this use hardware ray tracing like DXR or Vulkan RT?"),
+          question: t("브라우저 WebGPU로 실시간 하드웨어 레이트레이싱(DXR/Vulkan RT)을 씁니까?", "Does this use hardware ray tracing like DXR or Vulkan RT?"),
           answer: t(
-            "아닙니다. 현재 웹 표준 WebGPU 는 하드웨어 RT 코어를 직접 노출하지 않습니다. ToonStudio 는 WebGPU Compute 셰이더 기반 스크린스페이스 GI·PCSS·32B SAH BVH 탐색으로 브라우저 안에서 무비용 근사 품질을 얻습니다.",
+            "아닙니다. 현재 웹 표준 WebGPU는 하드웨어 RT 코어를 직접 노출하지 않습니다. ToonStudio는 WebGPU Compute 셰이더 기반 스크린스페이스 GI, PCSS, 32B SAH BVH 탐색으로 브라우저 안에서 무비용 근사 품질을 얻습니다.",
             "No. Standard WebGPU does not expose native DXR/Vulkan RT cores; ToonStudio uses WebGPU Compute screen-space GI, PCSS and 32B SAH BVH queries within browser limits.",
           ),
         },
       ],
       pitfall: t(
-        "WebGPU Compute GI·PCSS·간접 드로우·FFT 3D 셰이더를 네이티브 하드웨어 레이트레이싱과 동일시하면 과장입니다. 또한 이 브랜치에서 검증된 Rust SAH BVH/Hi-Z/절차적 스타터 기반과 병렬 3D 트랙의 Compute 통합 로드맵을 구분해 읽어야 합니다.",
+        "WebGPU Compute GI, PCSS, 간접 드로우·FFT 3D 셰이더를 네이티브 하드웨어 레이트레이싱과 동일시하면 과장입니다. 또한 이 브랜치에서 검증된 Rust SAH BVH/Hi-Z/절차적 스타터 기반과 병렬 3D 트랙의 Compute 통합 로드맵을 구분해 읽어야 합니다.",
         "Never equate browser WebGPU Compute GI/PCSS with native hardware ray tracing, and separate this branch's verified Rust SAH BVH/Hi-Z/procedural base from the parallel Compute integration track.",
       ),
     },
@@ -203,7 +203,7 @@ export const THREE_D_NEXTGEN_CARDS: readonly EngineeringAtlasEntry[] = [
         "Importing external Mixamo/VRM characters and dense props for webtoon posing hits four bottlenecks: (1) QEM mesh decimation and Mixamo/VRM-to-ToonStudio 55-bone humanoid retargeting (humanoid_body_ik_kernel.rs, specialist-ik.ts, studio-humanoid-bones.ts) normalize bone naming, axes and triangle budgets.",
       ),
       t(
-        "② 120Hz XPBD(Extended Position Based Dynamics) 의상·헤어 물리 시뮬레이션은 짧은 서브스텝으로 옷자락·머리카락 뚫림을 줄이고, 기기가 지원할 때만 선택적 WebNN 잔차 보정 훅(ondevice-webnn-assist-runtime.ts)을 덧붙여 서버 비용 없이 주름 디테일을 보강합니다. WebNN 이 없으면 순수 XPBD 솔버가 그대로 동작합니다.",
+        "② 120Hz XPBD(Extended Position Based Dynamics) 의상·헤어 물리 시뮬레이션은 짧은 서브스텝으로 옷자락·머리카락 뚫림을 줄이고, 기기가 지원할 때만 선택적 WebNN 잔차 보정 훅(ondevice-webnn-assist-runtime.ts)을 덧붙여 서버 비용 없이 주름 디테일을 보강합니다. WebNN이 없으면 순수 XPBD 솔버가 그대로 동작합니다.",
         "(2) 120 Hz XPBD cloth and hair physics uses tight substeps to curb tunneling, pairing with an optional WebNN residual hook (ondevice-webnn-assist-runtime.ts) when supported while running purely on the XPBD solver otherwise.",
       ),
       t(
@@ -211,7 +211,7 @@ export const THREE_D_NEXTGEN_CARDS: readonly EngineeringAtlasEntry[] = [
         "(3) Texture and lookdev stages combine 4x4 block compression, 2x upscaling and NPR UV baking (studio-bg3d-six-pass-project-contract.ts) to keep toon textures light. (4) Collaboration and staging link cross-platform 3D CRDT metadata sync with eye-gaze/head-pose-driven 3D lighting (gaze-pose-light-controller.ts, studio-bg3d-lighting-studio.ts).",
       ),
       t(
-        "현재 구현(Current)과 확장 로드맵(Target): 이 브랜치에서는 55본 휴머노이드 계약·Rust 2-Bone+CCD 전신 IK 커널·가상 3D 물리 커널(virtual_3d_physics_kernel.rs)·WebNN 어시스트 훅·6패스 룩뎁 계약·시선(eye-gaze) 및 3D 조명 스튜디오가 구현·검증돼 있습니다. QEM 경량화·120Hz XPBD 의상/헤어·4×4 블록 압축·3D CRDT 동기화의 병렬 시뮬레이션 모듈은 차세대 3D 트랙 통합과 브라우저 회귀 검증을 거쳐 단계적으로 스튜디오 UI 에 활성화합니다.",
+        "현재 구현(Current)과 확장 로드맵(Target): 이 브랜치에서는 55본 휴머노이드 계약·Rust 2-Bone+CCD 전신 IK 커널·가상 3D 물리 커널(virtual_3d_physics_kernel.rs)·WebNN 어시스트 훅·6패스 룩뎁 계약·시선(eye-gaze) 및 3D 조명 스튜디오가 구현·검증돼 있습니다. QEM 경량화·120Hz XPBD 의상/헤어·4×4 블록 압축·3D CRDT 동기화의 병렬 시뮬레이션 모듈은 차세대 3D 트랙 통합과 브라우저 회귀 검증을 거쳐 단계적으로 스튜디오 UI에 활성화합니다.",
         "Current vs Roadmap: this branch verifies the 55-bone humanoid spec, Rust 2-Bone+CCD IK, virtual 3D physics kernel, WebNN assist hook, 6-pass lookdev contract, eye-gaze rig and lighting studio. Parallel QEM, 120 Hz XPBD cloth/hair, 4x4 block compression and 3D CRDT modules enter the main studio UI progressively after integration and browser checks.",
       ),
     ],
@@ -230,7 +230,7 @@ export const THREE_D_NEXTGEN_CARDS: readonly EngineeringAtlasEntry[] = [
         "Four decoupled layers keep decimation, XPBD physics, NPR baking and gaze-linked lighting safely fallback-ready.",
       ),
       alt: t(
-        "1층 자산 정규화는 QEM 메시 경량화와 Mixamo/VRM 55본 리타게팅·전신 IK 를 맡고, 2층 물리 시뮬레이션은 120Hz XPBD 의상/헤어 물리와 선택적 WebNN 잔차 훅을 돌립니다. 3층 텍스처·룩뎁은 4x4 블록 압축·2배 업스케일·NPR UV 베이킹을 수행하고, 4층 협업·연출은 3D CRDT 메타 동기화와 시선·헤드포즈 연동 3D 조명을 제어합니다.",
+        "1층 자산 정규화는 QEM 메시 경량화와 Mixamo/VRM 55본 리타게팅·전신 IK를 맡고, 2층 물리 시뮬레이션은 120Hz XPBD 의상/헤어 물리와 선택적 WebNN 잔차 훅을 돌립니다. 3층 텍스처·룩뎁은 4x4 블록 압축·2배 업스케일·NPR UV 베이킹을 하고, 4층 협업·연출은 3D CRDT 메타 동기화와 시선·헤드포즈 연동 3D 조명을 제어합니다.",
         "Layer 1 normalizes assets via QEM decimation and Mixamo/VRM 55-bone retargeting + IK; Layer 2 runs 120 Hz XPBD cloth/hair with an optional WebNN residual hook; Layer 3 handles 4x4 block compression, 2x upscaling and NPR UV baking; Layer 4 drives 3D CRDT metadata sync and eye-gaze/head-pose lighting.",
       ),
       layers: [
@@ -271,7 +271,7 @@ export const THREE_D_NEXTGEN_CARDS: readonly EngineeringAtlasEntry[] = [
       {
         feature: t("Rust 전신 2-Bone+CCD IK & 55본 휴머노이드 계약", "Rust full-body 2-Bone+CCD IK & 55-bone humanoid contract"),
         role: t(
-          "Mixamo·VRM 뼈대를 ToonStudio 표준 55본으로 매핑하고, 안전 Rust IK 커널로 팔·다리·척추 포즈를 계산합니다.",
+          "Mixamo·VRM 뼈대를 ToonStudio 표준 55본으로 매핑하고, 안전 Rust IK 커널로 팔, 다리, 척추 포즈를 계산합니다.",
           "Maps Mixamo/VRM skeletons to the 55-bone standard and solves limb and spine poses in the safe Rust IK kernel.",
         ),
         paths: [
@@ -324,7 +324,7 @@ export const THREE_D_NEXTGEN_CARDS: readonly EngineeringAtlasEntry[] = [
           ["}"],
         ]),
         explain: t(
-          "XPBD 는 시간 간격(dt=1/120s)에 무관한 물리 강성(compliance)을 유지해 고속 동작에서도 안정적이며, WebNN 잔차는 물리 안정성을 해치지 않는 작은 범위로 클램프해 선택 적용합니다.",
+          "XPBD는 시간 간격(dt=1/120s)에 무관한 물리 강성(compliance)을 유지해 고속 동작에서도 안정적이며, WebNN 잔차는 물리 안정성을 해치지 않는 작은 범위로 클램프해 선택 적용합니다.",
           "XPBD preserves timestep-independent compliance at 120 Hz substeps, while optional WebNN wrinkle residuals stay clamped so physics never diverges.",
         ),
         verify: "types",
@@ -362,16 +362,16 @@ export const THREE_D_NEXTGEN_CARDS: readonly EngineeringAtlasEntry[] = [
       ),
       questions: [
         {
-          question: t("WebNN 이 없는 브라우저에서는 의상·헤어 물리가 멈추나요?", "Does cloth/hair physics stop on browsers without WebNN?"),
+          question: t("WebNN이 없는 브라우저에서는 의상·헤어 물리가 멈춥니까?", "Does cloth/hair physics stop on browsers without WebNN?"),
           answer: t(
-            "멈추지 않습니다. 120Hz XPBD 솔버가 단독으로 완전한 물리 결과를 계산하고, WebNN 잔차 훅은 NPU/GPU 가 열린 환경에서만 주름 디테일을 선택 보강합니다.",
+            "멈추지 않습니다. 120Hz XPBD 솔버가 단독으로 완전한 물리 결과를 계산하고, WebNN 잔차 훅은 NPU/GPU가 열린 환경에서만 주름 디테일을 선택 보강합니다.",
             "No. The 120 Hz XPBD solver produces full physics standalone, and the WebNN residual hook only adds optional detail when available.",
           ),
         },
         {
-          question: t("3D CRDT 는 무거운 메시 바이너리까지 매번 동기화하나요?", "Does 3D CRDT sync heavy mesh binaries every edit?"),
+          question: t("3D CRDT는 무거운 메시 바이너리까지 매번 동기화합니까?", "Does 3D CRDT sync heavy mesh binaries every edit?"),
           answer: t(
-            "아닙니다. 3D 메시 원본은 해시 기반 에셋 참조로 두고, 카메라·본 회전·조명·재질 파라미터 같은 경량 3D 메타데이터만 CRDT 로 동기화합니다.",
+            "아닙니다. 3D 메시 원본은 해시 기반 에셋 참조로 두고, 카메라·본 회전, 조명, 재질 파라미터 같은 경량 3D 메타데이터만 CRDT로 동기화합니다.",
             "No. Heavy mesh binaries stay content-addressed while only lightweight metadata—cameras, bone poses, lights and materials—syncs via CRDT.",
           ),
         },

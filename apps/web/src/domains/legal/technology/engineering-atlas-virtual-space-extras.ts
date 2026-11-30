@@ -18,12 +18,12 @@ export const VIRTUAL_SPACE_EXTRA_CARDS: readonly EngineeringAtlasEntry[] = [
     title: t("걷지 않아도, 움직임이 부담돼도 쓸 수 있는 공간", "A space you can use without walking or with motion kept low"),
     status: "live",
     tagline: t(
-      "무대는 Phaser 캔버스라 키보드와 조이스틱으로 움직이고, 셸은 버튼·폼·상태 안내로 같은 일에 닿게 합니다.",
+      "무대는 Phaser 캔버스라 키보드와 조이스틱으로 움직이고, 셸은 버튼과 폼, 상태 안내로 같은 일을 할 수 있게 합니다.",
       "The stage is a Phaser canvas moved by keyboard and joystick, and the shell reaches the same jobs with buttons, forms and status text.",
     ),
     background: [
       t(
-        "가상 스튜디오의 공간은 Phaser 캔버스입니다. 캔버스는 같은 문서 안의 화면이라 iframe 경계는 없지만, 캔버스 내부를 브라우저 접근성 도구가 직접 읽지는 못합니다. 그래서 접근성은 두 층으로 나눠 봅니다. 캔버스 안의 이동은 키보드와 조이스틱이 맡고, 안내·선택·채팅·편집은 웹 셸의 DOM이 맡습니다.",
+        "가상 스튜디오의 공간은 Phaser 캔버스입니다. 캔버스는 같은 문서 안의 화면이라 iframe 경계는 없지만, 캔버스 내부를 브라우저 접근성 도구가 직접 읽지는 못합니다. 그래서 접근성은 두 층으로 나눠 봅니다. 캔버스 안의 이동은 키보드와 조이스틱이 맡고, 안내, 선택, 채팅, 편집은 웹 셸의 DOM이 맡습니다.",
         "The virtual studio's space is a Phaser canvas. The canvas sits in the same document, so there is no iframe boundary, but the browser's accessibility tools still cannot read inside a canvas directly. Accessibility is therefore in two layers: movement inside the canvas is the keyboard's and the joystick's job, and guidance, choosing, chat and editing belong to the web shell's DOM.",
       ),
       t(
@@ -40,8 +40,8 @@ export const VIRTUAL_SPACE_EXTRA_CARDS: readonly EngineeringAtlasEntry[] = [
       ),
     ],
     keyPoints: [
-      t("걷기는 WASD·방향키·빈 공간 클릭·조이스틱, 안내는 로비가 먼저 보여 줍니다", "Walking is WASD, arrows, clicking empty space or the joystick; the lobby shows how first"),
-      t("무대 밖 셸은 버튼·폼·상태 안내가 있는 DOM이라 키보드로 닿습니다", "The shell outside the stage is DOM with buttons, forms and status text"),
+      t("걷기는 WASD, 방향키, 빈 공간 클릭·조이스틱, 안내는 로비가 먼저 보여 줍니다", "Walking is WASD, arrows, clicking empty space or the joystick; the lobby shows how first"),
+      t("무대 밖 셸은 버튼, 폼, 상태 안내가 있는 DOM이라 키보드로 닿습니다", "The shell outside the stage is DOM with buttons, forms and status text"),
       t("배치는 숫자 입력으로, 모션 감소는 캔버스와 셸이 함께 구독합니다", "Layout falls back to number inputs; the canvas and shell both subscribe to reduced motion"),
     ],
     diagram: {
@@ -76,7 +76,7 @@ export const VIRTUAL_SPACE_EXTRA_CARDS: readonly EngineeringAtlasEntry[] = [
       {
         feature: t("입장 로비 · 조작법 안내", "Entry lobby · control guidance"),
         role: t(
-          "들어가기 전에 이동(WASD·방향키·빈 공간 클릭), 상호작용(E·X), 리액션(숫자 키)을 미리 보여 줍니다.",
+          "들어가기 전에 이동(WASD, 방향키, 빈 공간 클릭), 상호작용(E·X), 리액션(숫자 키)을 미리 보여 줍니다.",
           "Before entry it shows movement (WASD, arrows, clicking empty space), interaction (E, X) and reactions (number keys).",
         ),
         paths: [`${V}/StudioVirtualSpaceEntryLobby.tsx`],
@@ -85,7 +85,7 @@ export const VIRTUAL_SPACE_EXTRA_CARDS: readonly EngineeringAtlasEntry[] = [
       {
         feature: t("웹 셸 · 공간 선택과 상태·채팅", "Web shell · space choice, status and chat"),
         role: t(
-          "공간 선택 버튼(aria-pressed), 연결 상태(role=status), 이모트 버튼(aria-label), 라벨이 붙은 말풍선 채팅 폼과 기록 목록을 DOM으로 제공합니다. 터치 기기에서는 조이스틱(고정·플로팅·탭, 8방향 스냅)이 걷기를 대신합니다.",
+          "공간 선택 버튼(aria-pressed), 연결 상태(role=status), 이모트 버튼(aria-label), 라벨이 붙은 말풍선 채팅 폼과 기록 목록을 DOM으로 제공합니다. 터치 기기에서는 조이스틱(고정, 플로팅, 탭, 8방향 스냅)이 걷기를 대신합니다.",
           "Provides space-choice buttons (aria-pressed), the connection state (role=status), emote buttons (aria-label) and a labelled bubble-chat form and log as DOM. On touch devices a joystick (fixed, floating and tap modes, 8-way snap) replaces walking.",
         ),
         paths: [`${V}/StudioVirtualSpacePage.tsx`, `${V}/hud/SpaceChatPanel.tsx`, `${V}/hud/SpaceEmotePicker.tsx`, `${V}/StudioVirtualSpaceJoystick.tsx`, `${V}/studio-virtual-space-joystick-input.ts`],
@@ -94,7 +94,7 @@ export const VIRTUAL_SPACE_EXTRA_CARDS: readonly EngineeringAtlasEntry[] = [
       {
         feature: t("월드 저작 패널 · 숫자 입력 편집", "World authoring panel · number-input editing"),
         role: t(
-          "캔버스 드래그 대신 선택 항목의 이름·좌표·크기를 숫자 입력으로 고치고 버튼으로 지울 수 있습니다.",
+          "캔버스 드래그 대신 선택 항목의 이름, 좌표, 크기를 숫자 입력으로 고치고 버튼으로 지울 수 있습니다.",
           "Instead of dragging on the canvas, a selected item's name, position and size can be changed with number inputs and removed with a button.",
         ),
         paths: [`${V}/StudioVirtualSpaceWorldAuthoringPanel.tsx`],
@@ -179,7 +179,7 @@ export function readNumberField(raw: string, step = 1): number | null {
     chapterIds: ["virtual-studio-world-authority", "quality"],
     talk: {
       pitch: t(
-        "공간은 Phaser 캔버스이고 접근성은 두 층입니다. 캔버스 안 이동은 WASD·방향키와 터치 조이스틱이 맡고, 입장 로비가 조작법을 먼저 알려 줍니다. 셸에서는 공간 선택·연결 상태·채팅·배치 편집이 버튼과 폼으로 되어 있어 키보드로 닿고, 모션 감소는 캔버스와 셸이 운영체제 설정을 함께 따릅니다. 다만 캔버스 안을 스크린 리더가 읽는지는 확인하지 못했습니다.",
+        "공간은 Phaser 캔버스이고 접근성은 두 층입니다. 캔버스 안 이동은 WASD·방향키와 터치 조이스틱이 맡고, 입장 로비가 조작법을 먼저 알려 줍니다. 셸에서는 공간 선택·연결 상태, 채팅, 배치 편집이 버튼과 폼으로 되어 있어 키보드로 닿고, 모션 감소는 캔버스와 셸이 운영체제 설정을 함께 따릅니다. 다만 캔버스 안을 스크린 리더가 읽는지는 확인하지 못했습니다.",
         "The space is a Phaser canvas, and accessibility is in two layers. Movement inside the canvas is handled by WASD, the arrow keys and the touch joystick, and the entry lobby shows the controls first. In the shell, space choice, connection state, chat and layout editing are buttons and forms the keyboard can reach, and the canvas and the shell follow the operating system's reduced-motion setting together. How well a screen reader can read inside the canvas was not verified.",
       ),
       analogy: t(
@@ -188,21 +188,21 @@ export function readNumberField(raw: string, step = 1): number | null {
       ),
       questions: [
         {
-          question: t("키보드만으로 쓸 수 있나요?", "Can it be used with the keyboard alone?"),
+          question: t("키보드만으로 쓸 수 있습니까?", "Can it be used with the keyboard alone?"),
           answer: t(
-            "이동(WASD/방향키)과 상호작용(E/X)은 로비가 안내하고, 셸의 공간 선택·채팅·배치 편집은 버튼과 폼이라 키보드로 오갈 수 있습니다. 캔버스 안에서 끝까지 되는지의 전수 검증은 하지 않았습니다.",
+            "이동(WASD/방향키)과 상호작용(E/X)은 로비가 안내하고, 셸의 공간 선택, 채팅, 배치 편집은 버튼과 폼이라 키보드로 오갈 수 있습니다. 캔버스 안에서 끝까지 되는지의 전수 검증은 하지 않았습니다.",
             "Movement (WASD or arrows) and interaction (E or X) are announced by the lobby, and the shell's space choice, chat and layout editing are buttons and forms the keyboard can reach. A full audit inside the canvas was not done.",
           ),
         },
         {
-          question: t("모션 감소는 무엇을 바꾸나요?", "What does reduced motion change?"),
+          question: t("모션 감소는 무엇을 바꿉니까?", "What does reduced motion change?"),
           answer: t(
             "캔버스와 셸이 함께 따릅니다. Phaser 캔버스가 prefers-reduced-motion을 직접 구독해 자기 연출을 줄이고, 사이트 공통 구독이 셸의 앰비언트·등장 연출을 줄입니다.",
             "The canvas and the shell follow it together. The Phaser canvas subscribes to prefers-reduced-motion directly and reduces its own effects, and a site-wide subscription reduces the shell's ambient and entrance effects.",
           ),
         },
         {
-          question: t("스크린 리더는요?", "What about screen readers?"),
+          question: t("스크린 리더는 어떻게 됩니까?", "What about screen readers?"),
           answer: t(
             "셸의 연결 상태는 role=status로, 공간 선택은 aria-pressed로 읽힙니다. 캔버스 안 아바타 위치나 말풍선을 읽어 주는 수준은 확인하지 못했습니다.",
             "The shell's connection state is exposed as role=status and space choice as aria-pressed. Reading avatar positions or bubbles inside the canvas aloud was not verified.",
@@ -210,7 +210,7 @@ export function readNumberField(raw: string, step = 1): number | null {
         },
       ],
       pitfall: t(
-        "'WCAG 준수'나 '접근성 인증' 같은 표현을 쓰지 마세요. 이 카드는 대체 경로가 코드에 있음을 확인한 것이며, 캔버스 내부의 스크린 리더 사용성 검증이나 키보드 전수 검증이 아닙니다.",
+        "'WCAG 준수'나 '접근성 인증' 같은 표현을 쓰면 안 됩니다. 이 카드는 대체 경로가 코드에 있음을 확인한 것이며, 캔버스 내부의 스크린 리더 사용성 검증이나 키보드 전수 검증이 아닙니다.",
         "Do not say 'WCAG compliant' or 'accessibility certified'. This card confirms that alternative routes exist in code; it is not a screen-reader usability test inside the canvas or a full keyboard audit.",
       ),
     },
@@ -304,7 +304,7 @@ export function readNumberField(raw: string, step = 1): number | null {
         paths: [`packages/contracts/src/studio-virtual-custom-furniture-contract.ts#admitStudioVirtualCustomFurniture`],
       },
       {
-        feature: t("서버 저장·재인코딩·서명 URL", "Server storage, re-encoding and signed URLs"),
+        feature: t("서버 저장, 재인코딩, 서명 URL", "Server storage, re-encoding and signed URLs"),
         role: t(
           "업로드(시간당 30회 제한)를 받아 다시 인코딩해 저장하고, 목록(본인 것 최대 60개)과 900초 서명 URL 발급을 서비스가 맡습니다.",
           "The service accepts uploads (limited to 30 per hour), re-encodes and stores them, and handles the list (mine only, up to 60) and issuing 900-second signed URLs.",
@@ -411,21 +411,21 @@ export function createReadUrl(item: FurnitureItem, userId: string, sign: (path: 
       ),
       questions: [
         {
-          question: t("아무 이미지나 올릴 수 있나요?", "Can any image be uploaded?"),
+          question: t("아무 이미지나 올릴 수 있습니까?", "Can any image be uploaded?"),
           answer: t(
-            "아니요. PNG·WebP만 받고, 선언된 형식과 시그니처 바이트가 다르면 거절됩니다. 1MB를 넘거나 한 변이 1,024px를 넘어도 거절되고, JPEG는 알파를 잃어 받지 않습니다.",
+            "아닙니다. PNG·WebP만 받고, 선언된 형식과 시그니처 바이트가 다르면 거절됩니다. 1MB를 넘거나 한 변이 1,024px를 넘어도 거절되고, JPEG는 알파를 잃어 받지 않습니다.",
             "No. Only PNG and WebP are accepted, and a mismatch between the declared type and the signature bytes is rejected. Anything over 1 MB or with an edge over 1,024 px is also rejected, and JPEG is not accepted because it loses alpha.",
           ),
         },
         {
-          question: t("남의 가구를 가져다 쓸 수 있나요?", "Can I use someone else's furniture?"),
+          question: t("남의 가구를 가져다 쓸 수 있습니까?", "Can I use someone else's furniture?"),
           answer: t(
             "목록과 읽기는 소유자 전용입니다. 읽기는 900초짜리 서명 URL로만 열리고, 남의 가구에는 URL 자체가 발급되지 않습니다.",
             "Listing and reading are owner-only. Reads open only through a signed URL valid for 900 seconds, and no URL is issued at all for someone else's furniture.",
           ),
         },
         {
-          question: t("올린 가구를 지울 수 있나요?", "Can I delete furniture I uploaded?"),
+          question: t("올린 가구를 지울 수 있습니까?", "Can I delete furniture I uploaded?"),
           answer: t(
             "아직 삭제 엔드포인트가 없습니다. 목록에서 지우거나 서버에서 삭제하는 동선은 제공되지 않으니, 올릴 때 주의가 필요합니다.",
             "There is no delete endpoint yet. No flow removes an item from the list or deletes it on the server, so care is needed when uploading.",
@@ -433,7 +433,7 @@ export function createReadUrl(item: FurnitureItem, userId: string, sign: (path: 
         },
       ],
       pitfall: t(
-        "'모든 이미지를 지원한다'거나 '완전히 비공개'라고 말하지 마세요. 받는 형식은 PNG·WebP뿐이고, 서명 URL을 아는 사람은 900초 동안 읽을 수 있습니다. 침투 시험 같은 보안 검증 결과도 없습니다.",
+        "'모든 이미지를 지원한다'거나 '완전히 비공개'라고 말하면 안 됩니다. 받는 형식은 PNG·WebP뿐이고, 서명 URL을 아는 사람은 900초 동안 읽을 수 있습니다. 침투 시험 같은 보안 검증 결과도 없습니다.",
         "Do not say 'all images are supported' or 'fully private'. Only PNG and WebP are accepted, and anyone who knows a signed URL can read the image for 900 seconds. There are no security-verification results such as a penetration test either.",
       ),
     },

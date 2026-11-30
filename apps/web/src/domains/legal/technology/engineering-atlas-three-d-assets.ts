@@ -26,7 +26,7 @@ export const LIFT_2D_TO_3D: EngineeringAtlasEntry = {
       "A single drawing is like a flat paper doll. This feature follows the doll's outline and puffs it out slightly front and back, like a balloon doll you can turn around. Characters get thicker the farther they are from the outline, while backgrounds push bright areas forward like a relief carving (a shallow sculpture). An artist can then move a camera around the 3D set to frame each panel.",
     ),
     t(
-      "동작은 다섯 단계입니다. ① 그림을 작은 격자(기본 160칸 안팎)로 줄이고 ② 피사체와 배경을 가르는 마스크를 만들고 ③ 윤곽에서의 거리나 밝기로 높이 지도를 만들고 ④ 앞면·뒷면·옆벽이 있는 닫힌 메시로 엮은 뒤 ⑤ 텍스처가 붙은 GLB 파일로 굳힙니다. 모든 단계가 순수 계산이라 같은 그림·같은 설정이면 같은 해시(지문)가 나오고, 변환 코드에는 네트워크 호출이 없어 원본 그림이 서버로 나가지 않습니다.",
+      "동작은 다섯 단계입니다. ① 그림을 작은 격자(기본 160칸 안팎)로 줄이고 ② 피사체와 배경을 가르는 마스크를 만들고 ③ 윤곽에서의 거리나 밝기로 높이 지도를 만들고 ④ 앞면, 뒷면, 옆벽이 있는 닫힌 메시로 엮은 뒤 ⑤ 텍스처가 붙은 GLB 파일로 굳힙니다. 모든 단계가 순수 계산이라 같은 그림·같은 설정이면 같은 해시(지문)가 나오고, 변환 코드에는 네트워크 호출이 없어 원본 그림이 서버로 나가지 않습니다.",
       "It works in five steps: (1) shrink the drawing onto a small grid (about 160 cells by default); (2) build a mask that separates subject from background; (3) turn distance from the outline, or brightness, into a height map; (4) weave it into a closed mesh with a front shell, a back shell and side walls; (5) bake it into a textured GLB file. Every step is plain computation, so the same drawing and settings give the same hash (fingerprint), and the conversion code makes no network calls, so the source art never leaves the browser.",
     ),
     t(
@@ -88,7 +88,7 @@ export const LIFT_2D_TO_3D: EngineeringAtlasEntry = {
     {
       feature: t("2D → 3D 변환 페이지", "2D to 3D conversion page"),
       role: t(
-        "원화를 올리면 캐릭터·소품·배경 프리셋으로 3D를 만들고 미리 돌려 본 뒤 GLB로 내려받습니다.",
+        "원화를 올리면 캐릭터, 소품, 배경 프리셋으로 3D를 만들고 미리 돌려 본 뒤 GLB로 내려받습니다.",
         "Takes an uploaded drawing, builds 3D with character, prop or background presets, lets you orbit a preview, and downloads a GLB.",
       ),
       paths: [
@@ -238,21 +238,21 @@ export function isClosedSolid(stats: MeshStats, topologyErrors: number): boolean
     ),
     questions: [
       {
-        question: t("AI 3D 생성과 무엇이 다른가요?", "How is this different from AI 3D generation?"),
+        question: t("AI 3D 생성과 무엇이 다릅니까?", "How is this different from AI 3D generation?"),
         answer: t(
           "AI가 뒷모습을 상상하는 대신 윤곽 거리와 밝기로 두께를 계산합니다. 그래서 결과가 재현되고(같은 해시) 비용과 외부 전송이 없습니다. 대신 뒷면은 추정 두께입니다.",
           "Instead of an AI imagining the back, thickness is computed from outline distance and brightness. Results are reproducible (same hash) with no cost or upload, but the back side is only an estimated thickness.",
         ),
       },
       {
-        question: t("옆모습이나 뒷모습은 어떻게 되나요?", "What about side and back views?"),
+        question: t("옆모습이나 뒷모습은 어떻게 됩니까?", "What about side and back views?"),
         answer: t(
           "원화에 없는 정보라 두께 프로파일로 추정합니다. 정확한 복원은 여러 방향의 그림(턴어라운드)이 필요한데, 설계 문서가 다음 과제로 적어 두었고 아직 구현하지 않았습니다.",
           "That information is not in the drawing, so thickness is estimated from a profile. Accurate recovery needs several views (a turnaround sheet); the design doc lists it as future work and it is not built yet.",
         ),
       },
       {
-        question: t("왜 '닫힌 solid'를 따로 검사하나요?", "Why check for a closed solid separately?"),
+        question: t("왜 '닫힌 solid'를 따로 검사합니까?", "Why check for a closed solid separately?"),
         answer: t(
           "열린 변이 0이어도 한 모서리에 면이 넷 붙는 구조가 남으면 불리언·서브디비전이 조용히 깨집니다. 위상 오류까지 센 뒤에 닫힘을 보고합니다.",
           "Even with zero open edges, a structure where four faces meet at one edge silently breaks booleans and subdivision, so topology errors are counted before closure is reported.",
@@ -260,7 +260,7 @@ export function isClosedSolid(stats: MeshStats, topologyErrors: number): boolean
       },
     ],
     pitfall: t(
-      "'AI 3D 변환'으로 소개하지 마세요. 정면 밖 형태는 추정이고 다중 뷰 복원은 미구현입니다. 결과 품질은 원화(배경을 지운 PNG 권장)에 크게 좌우됩니다.",
+      "'AI 3D 변환'으로 소개하면 안 됩니다. 정면 밖 형태는 추정이고 다중 뷰 복원은 미구현입니다. 결과 품질은 원화(배경을 지운 PNG 권장)에 크게 좌우됩니다.",
       "Do not call it \"AI 3D conversion\". Anything beyond the front view is an estimate and multi-view reconstruction is not built. Quality depends heavily on the artwork; a background-removed PNG is recommended.",
     ),
   },
@@ -283,16 +283,16 @@ export const GLB_OPTIMIZATION_PIPELINE: EngineeringAtlasEntry = {
   title: t("낯선 3D 파일을 검증된 GLB 하나로 들이고, 가볍게 내보내는 길", "Bringing strange 3D files in as one verified GLB, and sending light ones out"),
   status: "live",
   tagline: t(
-    "9가지 형식을 하나의 GLB로 정규화해 검사한 뒤 쓰고, 압축·LOD·KTX2는 원본을 둔 파생물로만 만듭니다.",
+    "9가지 형식을 GLB 하나로 정규화해 검사한 뒤 쓰고, 압축과 LOD, KTX2는 원본을 남겨 둔 파생물로만 만듭니다.",
     "Nine formats are normalized into one GLB and checked first; compression, LOD and KTX2 only ever make derivatives.",
   ),
   background: [
     t(
-      "3D 파일은 이삿짐 상자와 같습니다. 상자(파일 형식)가 제각각이면 풀 때마다 방식이 달라지고, 낯선 상자에는 무엇이 들었는지 알 수 없습니다. GLB는 모델·재질·텍스처를 한 상자에 담는 표준 형식(glTF의 바이너리판)입니다. ToonStudio는 .glb·.gltf·.obj·.fbx·.dae·.stl·.ply·.3ds·.skp 아홉 형식을 받아 모두 자체 포함 GLB 한 개로 바꾼 뒤, 렌더러가 보기 전에 크기·구조·확장 목록을 검사하고서야 라이브러리에 넣습니다.",
+      "3D 파일은 이삿짐 상자와 같습니다. 상자(파일 형식)가 제각각이면 풀 때마다 방식이 달라지고, 낯선 상자에는 무엇이 들었는지 알 수 없습니다. GLB는 모델, 재질, 텍스처를 한 상자에 담는 표준 형식(glTF의 바이너리판)입니다. ToonStudio는 .glb, .gltf, .obj, .fbx, .dae, .stl, .ply, .3ds, .skp 아홉 형식을 받아 모두 자체 포함 GLB 한 개로 바꾼 뒤, 렌더러가 보기 전에 크기, 구조, 확장 목록을 검사하고서야 라이브러리에 넣습니다.",
       "A 3D file is like a moving box. If boxes come in every shape, unpacking differs each time, and you cannot tell what a strange box holds. GLB is a standard format (the binary form of glTF) that packs model, materials and textures into one box. ToonStudio accepts nine formats (.glb, .gltf, .obj, .fbx, .dae, .stl, .ply, .3ds, .skp), turns each into one self-contained GLB, and checks size, structure and extension list before the renderer sees it and before it enters the library.",
     ),
     t(
-      "순서는 이렇습니다. ① 선택한 파일과 동반 파일(.bin·.mtl·텍스처)을 안전한 상대 경로로만 해석하고(상위 경로나 외부 주소는 거부) ② 파서에 넘기기 전에 선언된 노드·메시·정점·삼각형 수를 검사하며 ③ Worker에서 파싱한 뒤 한도(노드 2,048·정점 4,000,000·삼각형 2,000,000 등)를 다시 검사하고 ④ GLB로 쓰고 ⑤ 별도 검증기가 100MiB·JSON 4MiB·모바일/데스크톱 예산·필수 확장 허용 목록을 확인합니다. .skp는 브라우저 안의 openskp(MIT)로 GLB로 바꾼 뒤 같은 길에 합류합니다.",
+      "순서는 이렇습니다. ① 선택한 파일과 동반 파일(.bin, .mtl, 텍스처)을 안전한 상대 경로로만 해석하고(상위 경로나 외부 주소는 거부) ② 파서에 넘기기 전에 선언된 노드, 메시, 정점, 삼각형 수를 검사하며 ③ Worker에서 파싱한 뒤 한도(노드 2,048·정점 4,000,000·삼각형 2,000,000 등)를 다시 검사하고 ④ GLB로 쓰고 ⑤ 별도 검증기가 100MiB·JSON 4MiB·모바일/데스크톱 예산·필수 확장 허용 목록을 확인합니다. .skp는 브라우저 안의 openskp(MIT)로 GLB로 바꾼 뒤 같은 길에 합류합니다.",
       "The order is: (1) resolve the chosen file and its companions (.bin, .mtl, textures) only through safe relative paths, rejecting parent paths and external addresses; (2) check declared node, mesh, vertex and triangle counts before handing to a parser; (3) parse in a Worker, then check the limits again (2,048 nodes, 4,000,000 vertices, 2,000,000 triangles and so on); (4) write the GLB; (5) a separate validator checks 100 MiB, 4 MiB of JSON, the mobile or desktop budget and the required-extension allowlist. A .skp is converted to GLB in the browser with openskp (MIT) and joins the same path.",
     ),
     t(
@@ -300,13 +300,13 @@ export const GLB_OPTIMIZATION_PIPELINE: EngineeringAtlasEntry = {
       "Compression needs 'supported' kept apart from 'actually shipped'. Mesh compression (meshopt) can be read through a lazily loaded decoder; of the 31 bundled environment GLBs, the 10 made with Tripo were optimized with glTF-Transform using meshopt and WebP textures, while the other 21 use PNG textures without meshopt. KTX2 (a GPU-compressed texture) has a reading runtime (the transcoder's executable code pinned and attested by SHA-256) and a writing tool (ktx2-encoder), yet there are 0 standalone .ktx2 files under apps/web/public. Draco is not supported and is rejected on import.",
     ),
     t(
-      "내보내는 쪽은 Scene3D 전문가 도구가 맡습니다. GLB 한 개를 받아 압축·LOD 3단계·탄젠트·KTX2 변환 같은 파생물을 만들되 원본은 건드리지 않고, 만든 파일을 다시 열어 검증한 뒤 SHA-256 영수증과 함께 돌려줍니다. 작업 1건당 Worker 1개를 띄우고 취소나 120초 시간 초과면 Worker를 종료합니다. KTX2는 손실 압축이라 화질을 확인해야 하고, 압축률 같은 수치는 합성 샘플 기준입니다.",
+      "내보내는 쪽은 Scene3D 전문가 도구가 맡습니다. GLB 한 개를 받아 압축·LOD 3단계, 탄젠트, KTX2 변환 같은 파생물을 만들되 원본은 건드리지 않고, 만든 파일을 다시 열어 검증한 뒤 SHA-256 영수증과 함께 돌려줍니다. 작업 1건당 Worker 1개를 띄우고 취소나 120초 시간 초과면 Worker를 종료합니다. KTX2는 손실 압축이라 화질을 확인해야 하고, 압축률 같은 수치는 합성 샘플 기준입니다.",
       "The outbound side belongs to the Scene3D specialist tools. They take one GLB and produce derivatives such as compression, three LOD levels, tangents and KTX2 conversion without touching the original, reopen the output to verify it, and return it with a SHA-256 receipt. Each job gets its own Worker, terminated on cancel or a 120-second timeout. KTX2 is lossy so quality must be checked, and figures like compression ratios come from synthetic samples.",
     ),
   ],
   keyPoints: [
     t("9가지 형식을 하나의 검증된 GLB로 합칩니다", "Nine formats are merged into one verified GLB"),
-    t("렌더러가 보기 전에 크기·구조·확장 목록부터 검사합니다", "Size, structure and extensions are checked before the renderer sees it"),
+    t("렌더러가 보기 전에 크기, 구조, 확장 목록부터 검사합니다", "Size, structure and extensions are checked before the renderer sees it"),
     t("압축: meshopt는 출하, KTX2는 도구만, Draco는 거부", "Compression: meshopt ships, KTX2 is tooling only, Draco is rejected"),
     t("내보내기 도구는 원본을 두고 파생물과 SHA-256 영수증을 만듭니다", "Export tools leave the original and make derivatives with SHA-256 receipts"),
   ],
@@ -348,7 +348,7 @@ export const GLB_OPTIMIZATION_PIPELINE: EngineeringAtlasEntry = {
     {
       feature: t("3D 배경 편집기 · 모델 가져오기", "3D background editor · model import"),
       role: t(
-        "9형식을 계획 → Worker 파싱 → GLB 쓰기 → 검증 순서로 하나의 GLB로 정규화해 라이브러리에 등록합니다.",
+        "9형식을 계획, Worker 파싱, GLB 쓰기, 검증 순서로 하나의 GLB로 정규화해 라이브러리에 등록합니다.",
         "Normalizes nine formats into one GLB through plan, Worker parse, GLB write and validation, then registers it in the library.",
       ),
       paths: [
@@ -432,7 +432,7 @@ export function inspectGlb(bytes: Uint8Array, maxBytes = 100 * 1024 * 1024, maxJ
   return JSON.parse(json) as { extensionsRequired?: string[] };
 }`,
       explain: t(
-        "GLB는 12바이트 머리말(매직·버전·전체 길이) 뒤에 JSON 청크와 BIN 청크가 이어집니다. 실제 검증기는 이 확인 뒤에 접근자·버퍼 범위·텍스처 메모리·애니메이션 예산까지 따집니다.",
+        "GLB는 12바이트 머리말(매직, 버전, 전체 길이) 뒤에 JSON 청크와 BIN 청크가 이어집니다. 실제 검증기는 이 확인 뒤에 접근자·버퍼 범위·텍스처 메모리·애니메이션 예산까지 따집니다.",
         "A GLB is a 12-byte header (magic, version, total length) followed by a JSON chunk and a BIN chunk. The real validator goes on past this to accessor and buffer ranges, texture memory and animation budgets.",
       ),
       verify: "types",
@@ -478,7 +478,7 @@ export function checkRequiredExtensions(
   return "ok";
 }`,
       explain: t(
-        "실제 검증기도 같은 모양입니다. 허용 목록은 meshopt·quantization·basisu·webp 네 개로 고정돼 있고, Draco는 목록에 없어 거절됩니다. 증명은 구조화 복제를 지나면 사라지게 만들어, Worker가 스스로 다시 증명해야 합니다.",
+        "실제 검증기도 같은 모양입니다. 허용 목록은 meshopt, quantization, basisu, webp 네 개로 고정돼 있고, Draco는 목록에 없어 거절됩니다. 증명은 구조화 복제를 지나면 사라지게 만들어, Worker가 스스로 다시 증명해야 합니다.",
         "The real validator has the same shape. The allowlist is fixed at four entries (meshopt, quantization, basisu, webp), and Draco is absent so it is refused. The attestation is made to vanish through structured cloning, so a Worker must attest again itself.",
       ),
       source: `${BG3D_DIR}/studio-bg3d-glb-validation.ts`,
@@ -525,7 +525,7 @@ export function checkRequiredExtensions(
   chapterIds: ["web-3d-engine", "skp-model-import", "worker-architecture"],
   talk: {
     pitch: t(
-      "3D 파일 업로드는 입력이 아니라 공격 표면이라고 봅니다. 그래서 아홉 가지 형식을 GLB 한 가지로 바꾸고, 렌더러가 보기 전에 크기·구조·확장 목록을 검사합니다. 압축은 meshopt를 읽을 수 있고 번들 환경 31개 중 10개에 적용돼 있으며, KTX2는 읽는 런타임과 만드는 도구까지 있지만 저장소에 실린 KTX2 파일은 아직 없습니다. 내보낼 때는 원본을 두고 파생물과 SHA-256 영수증을 만듭니다.",
+      "3D 파일 업로드는 입력이 아니라 공격 표면이라고 봅니다. 그래서 아홉 가지 형식을 GLB 한 가지로 바꾸고, 렌더러가 보기 전에 크기, 구조, 확장 목록을 검사합니다. 압축은 meshopt를 읽을 수 있고 번들 환경 31개 중 10개에 적용돼 있으며, KTX2는 읽는 런타임과 만드는 도구까지 있지만 저장소에 실린 KTX2 파일은 아직 없습니다. 내보낼 때는 원본을 두고 파생물과 SHA-256 영수증을 만듭니다.",
       "We treat a 3D upload as an attack surface, not just input. So nine formats become one GLB, and size, structure and extensions are checked before the renderer sees anything. Meshopt compression can be read and is applied to 10 of the 31 bundled environments; KTX2 has a reading runtime and a writing tool, but no KTX2 file ships in the repository yet. When exporting, the original is kept and a derivative with a SHA-256 receipt is produced.",
     ),
     analogy: t(
@@ -534,21 +534,21 @@ export function checkRequiredExtensions(
     ),
     questions: [
       {
-        question: t("왜 FBX를 그대로 쓰지 않고 GLB로 바꾸나요?", "Why convert FBX to GLB instead of using it as is?"),
+        question: t("왜 FBX를 그대로 쓰지 않고 GLB로 바꿉니까?", "Why convert FBX to GLB instead of using it as is?"),
         answer: t(
-          "검증·저장·렌더·내보내기를 한 형식에만 맞추면 감사 대상이 줄고 모델 해시로 중복 제거도 됩니다. 대신 변환 품질은 형식마다 다릅니다. FBX·DAE·3DS는 생성한 회귀 파일로 검사했을 뿐 실제 외부 파일 전체의 호환을 보증하지 않습니다.",
+          "검증, 저장, 렌더, 내보내기를 한 형식에만 맞추면 감사 대상이 줄고 모델 해시로 중복 제거도 됩니다. 대신 변환 품질은 형식마다 다릅니다. FBX, DAE, 3DS는 생성한 회귀 파일로 검사했을 뿐 실제 외부 파일 전체의 호환을 보증하지 않습니다.",
           "Fitting verification, storage, rendering and export to one format shrinks the audit surface and enables de-duplication by model hash. Conversion quality differs per format, though: FBX, DAE and 3DS are tested with generated regression files and full compatibility with real external files is not guaranteed.",
         ),
       },
       {
-        question: t("Draco 압축 glTF는 되나요?", "Does Draco-compressed glTF work?"),
+        question: t("Draco 압축 glTF는 됩니까?", "Does Draco-compressed glTF work?"),
         answer: t(
           "지원하지 않고 가져올 때 거부합니다. 표준 glTF/GLB로 다시 내보내 달라고 안내합니다.",
           "No. It is refused on import, with guidance to re-export as standard glTF or GLB.",
         ),
       },
       {
-        question: t("KTX2를 쓰나요?", "Do you use KTX2?"),
+        question: t("KTX2를 씁니까?", "Do you use KTX2?"),
         answer: t(
           "읽는 런타임(실행 코드 해시 증명)과 만드는 도구는 있지만, 현재 apps/web/public에는 독립 .ktx2 파일이 없습니다. 번들 환경 GLB 31개 중 Tripo로 만든 10개는 meshopt와 WebP 텍스처이고 나머지 21개는 PNG 텍스처입니다. GLB 안에 KTX2가 들어 있는지는 전수 조사하지 않았습니다.",
           "There is a reading runtime (with hash attestation of executable code) and a writing tool, but no standalone .ktx2 file is in apps/web/public today. Of the 31 bundled environment GLBs, the 10 made with Tripo use meshopt and WebP textures and the other 21 use PNG textures. I did not audit every GLB for embedded KTX2.",
@@ -556,7 +556,7 @@ export function checkRequiredExtensions(
       },
     ],
     pitfall: t(
-      "'KTX2·Draco까지 다 지원'이라고 말하지 마세요. Draco는 거부이고 KTX2 출하 자산은 0개입니다. 압축률·LOD 삼각형 수는 합성 샘플 기준이며 실제 작품 자산으로 재지 않았습니다. .skp는 젊은 파서라 일부 구형 파일이 실패할 수 있습니다.",
+      "'KTX2·Draco까지 다 지원'이라고 말하면 안 됩니다. Draco는 거부이고 KTX2 출하 자산은 0개입니다. 압축률·LOD 삼각형 수는 합성 샘플 기준이며 실제 작품 자산으로 재지 않았습니다. .skp는 젊은 파서라 일부 구형 파일이 실패할 수 있습니다.",
       "Do not say KTX2 and Draco are fully supported: Draco is refused and no KTX2 asset ships. Compression ratios and LOD triangle counts come from synthetic samples, not measured on real production assets. The .skp parser is young, so some legacy files can fail.",
     ),
   },
@@ -577,16 +577,16 @@ export const BG3D_BACKGROUND_CATALOG: EngineeringAtlasEntry = {
   title: t("출처와 지문이 붙은 3D 배경 세트장 창고", "A set-storage warehouse with provenance and fingerprints on every item"),
   status: "live",
   tagline: t(
-    "교실·카페·골목 등 배경 31개를 크기·출처·SHA-256과 함께 담고, 검증을 거쳐 장면에 놓습니다.",
+    "교실, 카페, 골목 같은 배경 31개를 크기와 출처, SHA-256과 함께 담고, 검증을 거쳐 장면에 놓습니다.",
     "Holds 31 backgrounds such as classrooms, cafes and alleys with size, origin and SHA-256, placed only after checks.",
   ),
   background: [
     t(
-      "배경 카탈로그는 영화 세트장 창고와 같습니다. 만화가는 교실·카페·골목 같은 3D 세트를 골라 배치하고 카메라를 잡아 컷의 밑그림으로 씁니다. 세트마다 이름표(출처·라이선스 문구·크기·지문)가 붙어 있어서, 나중에 '이 배경은 어디서 왔고 어떤 조건인가'를 따로 찾아 헤매지 않아도 됩니다. 라이선스 문구는 코드에 선언된 값일 뿐 법률 자문은 아닙니다.",
+      "배경 카탈로그는 영화 세트장 창고와 같습니다. 만화가는 교실, 카페, 골목 같은 3D 세트를 골라 배치하고 카메라를 잡아 컷의 밑그림으로 씁니다. 세트마다 이름표(출처·라이선스 문구, 크기, 지문)가 붙어 있어서, 나중에 '이 배경은 어디서 왔고 어떤 조건인가'를 따로 찾아 헤매지 않아도 됩니다. 라이선스 문구는 코드에 선언된 값일 뿐 법률 자문은 아닙니다.",
       "The background catalog is like a film-set warehouse. A comic artist picks 3D sets such as a classroom, cafe or alley, places them and frames a camera as the underdrawing of a panel. Each set carries a tag (origin, license wording, size, fingerprint), so there is no hunting later for where a background came from and on what terms. The license wording is a value declared in code, not legal advice.",
     ),
     t(
-      "카탈로그는 코드에 박힌 목록입니다. 항목마다 id·이름·테마·태그·파일 크기·SHA-256·크기(너비×높이×깊이, 미터)·추천 카메라·출처가 있습니다. 사용자가 고르면 로더가 GLB를 받아 응답 종류(HTML이나 JSON이면 거부)와 선언된 크기, GLB 머리말을 확인합니다. 그 뒤의 SHA-256·구조·기기 예산 검사는 사용자가 올린 모델과 똑같은 경로를 지납니다. 같은 모델을 여러 번 눌러도 요청은 하나로 합쳐지고, 호출자마다 바이트 복사본을 받습니다.",
+      "카탈로그는 코드에 박힌 목록입니다. 항목마다 id, 이름, 테마, 태그, 파일 크기, SHA-256, 크기(너비×높이×깊이, 미터)·추천 카메라·출처가 있습니다. 사용자가 고르면 로더가 GLB를 받아 응답 종류(HTML이나 JSON이면 거부)와 선언된 크기, GLB 머리말을 확인합니다. 그 뒤의 SHA-256, 구조, 기기 예산 검사는 사용자가 올린 모델과 똑같은 경로를 지납니다. 같은 모델을 여러 번 눌러도 요청은 하나로 합쳐지고, 호출자마다 바이트 복사본을 받습니다.",
       "The catalog is a list baked into code. Each item has an id, name, theme, tags, file size, SHA-256, dimensions (width by height by depth, in metres), a suggested camera and its origin. When a user picks one, the loader fetches the GLB and checks the response type (HTML or JSON is refused), the declared size and the GLB header. SHA-256, structure and device-budget checks then follow the same path as a model the user uploaded. Clicking the same model repeatedly coalesces into one request, and each caller gets its own byte copy.",
     ),
     t(
@@ -600,7 +600,7 @@ export const BG3D_BACKGROUND_CATALOG: EngineeringAtlasEntry = {
   ],
   keyPoints: [
     t("배경 31개: 21개는 Blender로 만든 CC0 세트, 10개는 AI 생성(Tripo)", "31 sets: 21 CC0 built with Blender, 10 AI-generated (Tripo)"),
-    t("항목마다 SHA-256·크기·출처·추천 카메라를 코드에 박았습니다", "Each item pins SHA-256, size, origin and a suggested camera in code"),
+    t("항목마다 SHA-256, 크기, 출처, 추천 카메라를 코드에 박았습니다", "Each item pins SHA-256, size, origin and a suggested camera in code"),
     t("받은 바이트는 사용자 업로드와 같은 검증 경로를 지납니다", "Fetched bytes take the same validation path as a user upload"),
     t("저장소가 막혀도 번들 목록은 보이고 저장·업로드만 닫힙니다", "If storage is blocked the bundled list still shows; only save and upload close"),
   ],
@@ -652,7 +652,7 @@ export const BG3D_BACKGROUND_CATALOG: EngineeringAtlasEntry = {
     {
       feature: t("내 모델 라이브러리", "My model library"),
       role: t(
-        "올린 모델을 SQLite/OPFS에 SHA-256 기준으로 중복 없이 저장하고, 권리 상태(소유·라이선스·퍼블릭 도메인·미확인, 기본은 미확인)를 함께 기록합니다.",
+        "올린 모델을 SQLite/OPFS에 SHA-256 기준으로 중복 없이 저장하고, 권리 상태(소유, 라이선스, 퍼블릭 도메인·미확인, 기본은 미확인)를 함께 기록합니다.",
         "Stores uploaded models in SQLite/OPFS de-duplicated by SHA-256, with a rights status (owned, licensed, public domain or unknown, defaulting to unknown).",
       ),
       paths: [`${BG3D_DIR}/bg3d-model-library.ts`, `${BG3D_DIR}/studio-bg3d-libraries-sqlite-opfs-authority.ts`],
@@ -660,7 +660,7 @@ export const BG3D_BACKGROUND_CATALOG: EngineeringAtlasEntry = {
     {
       feature: t("기기별 GLB 예산", "Per-device GLB budgets"),
       role: t(
-        "모바일·데스크톱 프로파일로 삼각형·노드·텍스처 수와 디코딩 메모리 상한을 나눕니다.",
+        "모바일·데스크톱 프로파일로 삼각형, 노드, 텍스처 수와 디코딩 메모리 상한을 나눕니다.",
         "Splits triangle, node, texture and decoded-memory ceilings between mobile and desktop profiles.",
       ),
       paths: [`${BG3D_DIR}/studio-bg3d-glb-validation.ts#DEFAULT_STUDIO_BG3D_GLB_BUDGET_PROFILES`],
@@ -677,7 +677,7 @@ export const BG3D_BACKGROUND_CATALOG: EngineeringAtlasEntry = {
   samples: [
     {
       kind: "simplified",
-      title: t("번들 GLB를 받아 응답·크기·머리말만 확인하기", "Fetch a bundled GLB and check only response, size and header"),
+      title: t("번들 GLB를 받아 응답, 크기, 머리말만 확인하기", "Fetch a bundled GLB and check only response, size and header"),
       language: "ts",
       code: `export interface CatalogAsset { url: string; byteSize: number }
 
@@ -812,30 +812,30 @@ export function statusText(asset: EnvironmentAsset): string {
   chapterIds: ["web-3d-engine", "content-addressing", "storage"],
   talk: {
     pitch: t(
-      "배경 3D 카탈로그는 세트장 창고입니다. 교실·카페·골목 등 31개 세트가 들어 있고, 21개는 Blender 스크립트로 만든 CC0 세트(대부분 Poly Haven의 CC0 모델·재질을 소스로 합성), 10개는 Tripo 무료 API로 생성한 AI 세트입니다. 세트마다 지문, 크기, 출처, 추천 카메라가 코드에 박혀 있고, 받은 파일은 사용자가 올린 파일과 똑같은 안전 검사를 거쳐야 장면에 놓입니다.",
+      "배경 3D 카탈로그는 세트장 창고입니다. 교실, 카페, 골목 등 31개 세트가 들어 있고, 21개는 Blender 스크립트로 만든 CC0 세트(대부분 Poly Haven의 CC0 모델·재질을 소스로 합성), 10개는 Tripo 무료 API로 생성한 AI 세트입니다. 세트마다 지문, 크기, 출처, 추천 카메라가 코드에 박혀 있고, 받은 파일은 사용자가 올린 파일과 똑같은 안전 검사를 거쳐야 장면에 놓입니다.",
       "The 3D background catalog is a set warehouse. It holds 31 sets such as classrooms, cafes and alleys: 21 are CC0 sets built with Blender scripts (most composed from Poly Haven's CC0 models and materials) and 10 are AI sets generated through Tripo's free API. Each set has its fingerprint, size, origin and suggested camera pinned in code, and a fetched file must pass the same safety checks as a user upload before it enters a scene.",
     ),
     analogy: t(
-      "영화 세트장 창고의 재고 장부입니다. 장부에는 세트마다 크기·출처·검수 지문이 적혀 있고, 꺼낼 때도 입구에서 같은 검수를 거칩니다.",
+      "영화 세트장 창고의 재고 장부입니다. 장부에는 세트마다 크기, 출처, 검수 지문이 적혀 있고, 꺼낼 때도 입구에서 같은 검수를 거칩니다.",
       "It is the inventory ledger of a film-set warehouse. The ledger records size, origin and an inspection fingerprint for each set, and the same inspection happens at the door whenever one is taken out.",
     ),
     questions: [
       {
-        question: t("AI 생성 세트는 상업적으로 써도 되나요?", "Can the AI-generated sets be used commercially?"),
+        question: t("AI 생성 세트는 상업적으로 써도 됩니까?", "Can the AI-generated sets be used commercially?"),
         answer: t(
           "코드에는 Tripo 무료 사용자 출력 약관(비독점·상업 이용 허용, 공급자가 권리 보유)이 선언돼 있고 결제 수단은 쓰지 않았다고 기록합니다. 다만 이것은 코드의 선언이지 법률 자문이 아니며, 약관이 바뀌면 다시 확인해야 합니다.",
           "The code declares Tripo's free user-output terms (non-exclusive, commercial use allowed, provider retains rights) and records that no payment method was used. That is a declaration in code, not legal advice, and it must be rechecked if the terms change.",
         ),
       },
       {
-        question: t("세트의 크기는 어떻게 맞추나요?", "How is the size of a set matched?"),
+        question: t("세트의 크기는 어떻게 맞춥니까?", "How is the size of a set matched?"),
         answer: t(
-          "카탈로그의 크기(bounds)는 glTF 규약(Y축이 위, 단위는 미터)으로 적고 정규화 방식은 '만들 때부터 미터(authored-metres)'입니다. 그래서 번들 세트는 업로드 소품에 쓰는 긴 변 2m 맞춤을 건너뛰고 1배로 놓입니다. 자세한 내용은 좌표·단위 카드를 보세요.",
+          "카탈로그의 크기(bounds)는 glTF 규약(Y축이 위, 단위는 미터)으로 적고 정규화 방식은 '만들 때부터 미터(authored-metres)'입니다. 그래서 번들 세트는 업로드 소품에 쓰는 긴 변 2m 맞춤을 건너뛰고 1배로 놓입니다. 자세한 내용은 좌표·단위 카드를 보십시오.",
           "Catalog dimensions (bounds) follow the glTF convention (Y up, metres) and the normalization is authored-metres, meaning made in metres from the start. That is why a bundled set skips the 2 m longest-side fit used for uploaded props and is placed at scale 1. See the coordinate and unit card for details.",
         ),
       },
       {
-        question: t("로컬 저장소가 막혀 있으면요?", "What if local storage is blocked?"),
+        question: t("로컬 저장소가 막혀 있으면 어떻게 됩니까?", "What if local storage is blocked?"),
         answer: t(
           "번들 세트 목록은 계속 보이고, 저장과 업로드만 실패로 닫힙니다.",
           "The bundled list still shows, and only saving and uploading fail closed.",
@@ -843,7 +843,7 @@ export function statusText(asset: EnvironmentAsset): string {
       },
     ],
     pitfall: t(
-      "'31개 모두 직접 제작'이라고 말하지 마세요. 10개는 AI 생성물이고, 나머지 21개도 18개는 Poly Haven CC0 모델·재질을 소스로 합성한 세트입니다. 31이라는 숫자는 현재 코드와 테스트 기준이며, 라이선스 문구는 법률 자문이 아닙니다. 기기별 로딩 시간·메모리 측정값은 이 카드에서 제시하지 못합니다.",
+      "'31개 모두 직접 제작'이라고 말하면 안 됩니다. 10개는 AI 생성물이고, 나머지 21개도 18개는 Poly Haven CC0 모델·재질을 소스로 합성한 세트입니다. 31이라는 숫자는 현재 코드와 테스트 기준이며, 라이선스 문구는 법률 자문이 아닙니다. 기기별 로딩 시간·메모리 측정값은 이 카드에서 제시하지 못합니다.",
       "Do not say all 31 were made in-house: 10 are AI-generated, and 18 of the other 21 are sets composed from Poly Haven CC0 models and materials. The number 31 reflects the current code and tests, and the license wording is not legal advice. This card has no per-device loading time or memory measurements.",
     ),
   },

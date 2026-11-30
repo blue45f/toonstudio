@@ -55,7 +55,7 @@ export const BENCHMARK_GROUPS: readonly BenchmarkGroupDef[] = [
   },
   {
     key: "storyboard-design",
-    label: t("콘티·검토·디자인", "Storyboard, review & design"),
+    label: t("콘티, 검토, 디자인", "Storyboard, review & design"),
     domainIds: ["storyboard", "design"],
     learned: t(
       "검토 상태 보드·만료 검토 링크·짧은 템플릿 길을 배움",
@@ -67,7 +67,7 @@ export const BENCHMARK_GROUPS: readonly BenchmarkGroupDef[] = [
     label: t("웹툰 유통·생태계", "Webtoon publishing"),
     domainIds: ["publishing"],
     learned: t(
-      "예약·분석·연재 흐름을 배우되 외부 게시·수익 연동은 주장하지 않음",
+      "예약, 분석, 연재 흐름을 배우되 외부 게시·수익 연동은 주장하지 않음",
       "Learned scheduling, analytics and release flows; claim no external publishing or revenue sync",
     ),
   },
@@ -91,7 +91,7 @@ export const BENCHMARK_GROUPS: readonly BenchmarkGroupDef[] = [
   },
   {
     key: "other",
-    label: t("마켓·계정·그 밖", "Marketplaces, accounts & more"),
+    label: t("마켓, 계정, 그 밖", "Marketplaces, accounts & more"),
     domainIds: ["market", "identity"],
     learned: t(
       "제품별로 배운 점은 기술 지도에서 확인",

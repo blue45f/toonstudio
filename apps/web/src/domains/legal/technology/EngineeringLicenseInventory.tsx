@@ -97,7 +97,7 @@ export function EngineeringLicenseInventory() {
           {bi("조건을 따로 확인하는 라이브러리", "Libraries whose terms need separate review")}
         </h3>
         <p className="mt-3 text-sm leading-7 text-fg-2">
-          {bi("강한 카피레프트(GPL·AGPL)인 직접 의존성은 없습니다. 아래는 약한 카피레프트, 비상업 조건, 자체 라이선스처럼 배포 방식에 따라 의무가 달라지는 항목만 모은 것입니다.", "No direct dependency carries a strong copyleft (GPL/AGPL) license. Below are only the entries whose duties change with the distribution model: weak copyleft, non-commercial terms and custom licenses.")}
+          {bi("강한 카피레프트(GPL, AGPL)인 직접 의존성은 없습니다. 아래에는 약한 카피레프트, 비상업 조건, 자체 라이선스처럼 배포 방식에 따라 의무가 달라지는 항목만 모았습니다.", "No direct dependency carries a strong copyleft (GPL/AGPL) license. Below are only the entries whose duties change with the distribution model: weak copyleft, non-commercial terms and custom licenses.")}
         </p>
         <ul className="mt-5 space-y-3">
           {flagged.map((library) => (

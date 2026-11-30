@@ -23,8 +23,8 @@ describe("support center", () => {
     const input = screen.getByRole("searchbox", { name: "지원 항목 검색" });
     fireEvent.change(input, { target: { value: "브러시" } });
     expect(screen.getByRole("status").textContent).toContain("1개의 해결 경로");
-    expect(screen.getByRole("heading", { level: 3, name: "드로잉·브러시·편집기" })).toBeTruthy();
-    expect(screen.queryByRole("heading", { level: 3, name: "계정·로그인·데이터" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 3, name: "드로잉, 브러시, 편집기" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { level: 3, name: "계정, 로그인, 데이터" })).toBeNull();
     const diagnostic = screen.getByLabelText("복사될 진단 정보").textContent ?? "";
     expect(diagnostic).toContain("경로: /support");
     expect(diagnostic).not.toContain("token=private");

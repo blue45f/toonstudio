@@ -96,7 +96,7 @@ const AGENTS_MD_SINGLE_POLICY: EngineeringAtlasEntry = {
       "AI coding tools are many, and each reads a differently named instruction file (CLAUDE.md, GEMINI.md, Copilot instructions, Cursor rules). If every file carries its own copy of the rules, the copies drift apart and nobody knows which tool follows which rule. It is like posting a different rulebook in every building.",
     ),
     t(
-      "ToonStudio는 규칙을 루트 AGENTS.md(작업 계약 10개 절) 한 곳에 두고, 앱·문서·스크립트 같은 영역별 규칙은 하위 AGENTS.md 8곳에 더합니다. 도구별 파일은 'AGENTS.md를 먼저 읽고 한글로 보고하며 완료 전 harness:verify를 실행하라'는 짧은 포인터이고, Codex와 OpenCode는 AGENTS.md를 직접 읽습니다(OpenCode에는 같은 취지의 전용 에이전트 파일도 하나 있습니다).",
+      "ToonStudio는 규칙을 루트 AGENTS.md(작업 계약 10개 절) 한 곳에 두고, 앱, 문서, 스크립트 같은 영역별 규칙은 하위 AGENTS.md 8곳에 더합니다. 도구별 파일은 'AGENTS.md를 먼저 읽고 한글로 보고하며 완료 전 harness:verify를 실행하라'는 짧은 포인터이고, Codex와 OpenCode는 AGENTS.md를 직접 읽습니다(OpenCode에는 같은 취지의 전용 에이전트 파일도 하나 있습니다).",
       "ToonStudio keeps the rules in the root AGENTS.md (ten sections) and adds area rules in eight nested AGENTS.md files for apps, docs and scripts. Each tool's file is a short pointer: read AGENTS.md first, report in Korean, run harness:verify before finishing. Codex and OpenCode read AGENTS.md directly (OpenCode also has one dedicated agent file with the same intent).",
     ),
     t(
@@ -104,7 +104,7 @@ const AGENTS_MD_SINGLE_POLICY: EngineeringAtlasEntry = {
       "The alternative is copying rules into every tool's file, but copies always drift. The weakness of this approach is that telling a tool to read is not the same as it reading. For example, Claude Code by default does not load AGENTS.md when a CLAUDE.md exists, so the rules arrive when the model follows the instruction in CLAUDE.md.",
     ),
     t(
-      "하네스(pnpm harness:check)는 어댑터 5개가 AGENTS.md를 '언급'하는지, 필수 파일 21개와 정책 문장 7곳이 남아 있는지 매번 검사합니다. 다만 이는 언급 여부 검사이지 도구가 실제로 읽었다는 증명이 아니며, Gemini·Copilot·Cursor를 실제로 썼는지는 저장소에서 확인하지 못했습니다.",
+      "하네스(pnpm harness:check)는 어댑터 5개가 AGENTS.md를 '언급'하는지, 필수 파일 21개와 정책 문장 7곳이 남아 있는지 매번 검사합니다. 다만 이는 언급 여부 검사이지 도구가 실제로 읽었다는 증명이 아니며, Gemini, Copilot, Cursor를 실제로 썼는지는 저장소에서 확인하지 못했습니다.",
       "The harness (pnpm harness:check) verifies every time that five adapters mention AGENTS.md and that 21 required files and seven policy passages remain. That is a mention check, not proof that a tool read the file, and the repository shows no sign that Gemini, Copilot or Cursor were actually used.",
     ),
   ],
@@ -119,7 +119,7 @@ const AGENTS_MD_SINGLE_POLICY: EngineeringAtlasEntry = {
     {
       feature: t("에이전트 작업 규칙(전 영역)", "Agent working rules (whole repository)"),
       role: t(
-        "모든 AI 작업이 한글 기본·증거 우선·검증·배포 승인 규칙으로 시작합니다. 영역별 규칙은 가장 가까운 AGENTS.md가 더합니다.",
+        "모든 AI 작업이 한글 기본·증거 우선, 검증, 배포 승인 규칙으로 시작합니다. 영역별 규칙은 가장 가까운 AGENTS.md가 더합니다.",
         "Every AI task starts from the same rules: Korean by default, evidence first, verification and release approval. The nearest nested AGENTS.md adds area rules.",
       ),
       paths: ["AGENTS.md", "apps/web/AGENTS.md", "apps/api/AGENTS.md", "docs/AGENTS.md", "scripts/AGENTS.md"],
@@ -127,7 +127,7 @@ const AGENTS_MD_SINGLE_POLICY: EngineeringAtlasEntry = {
     {
       feature: t("도구별 어댑터", "Tool adapters"),
       role: t(
-        "Claude·Gemini·Copilot·Cursor·OpenCode가 AGENTS.md를 읽도록 안내하는 짧은 파일입니다.",
+        "Claude, Gemini, Copilot, Cursor, OpenCode가 AGENTS.md를 읽도록 안내하는 짧은 파일입니다.",
         "Short files that send Claude, Gemini, Copilot, Cursor and OpenCode to AGENTS.md.",
       ),
       paths: [
@@ -251,29 +251,29 @@ const AGENTS_MD_SINGLE_POLICY: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("AI가 정말 그 규칙을 읽나요?", "Does the AI really read those rules?"),
+        question: t("AI가 정말 그 규칙을 읽습니까?", "Does the AI really read those rules?"),
         answer: t(
           "도구마다 다릅니다. Codex와 OpenCode는 AGENTS.md를 직접 읽고, Claude Code는 안내 파일의 지시를 따라 읽습니다. 자동 점검은 안내 파일이 AGENTS.md를 언급하는지까지만 확인하므로, 최종 확인은 결과물을 검증하는 하네스·CI와 사람의 리뷰가 맡습니다.",
           "It depends on the tool. Codex and OpenCode read AGENTS.md directly; Claude Code reads it by following the instruction in its guide file. The automatic check only confirms that the guide file mentions AGENTS.md, so final assurance comes from the harness, CI and human review of the result.",
         ),
       },
       {
-        question: t("도구를 바꾸거나 새로 추가하면요?", "What if a tool is replaced or added?"),
+        question: t("도구를 바꾸거나 새로 추가하면 어떻게 됩니까?", "What if a tool is replaced or added?"),
         answer: t(
           "AGENTS.md를 가리키는 얇은 파일만 추가합니다. 정책을 복사하지 않는 것이 원칙이고, 하네스의 필수 파일 목록과 테스트를 함께 고칩니다(docs/operations/agent-harness.md).",
           "Add only a thin file that points to AGENTS.md. Never copy policy, and update the harness's required-file list and tests together (docs/operations/agent-harness.md).",
         ),
       },
       {
-        question: t("규칙끼리 부딪히면 무엇이 이기나요?", "Which rule wins when they conflict?"),
+        question: t("규칙끼리 부딪히면 무엇이 이깁니까?", "Which rule wins when they conflict?"),
         answer: t(
-          "AGENTS.md §1 순서입니다. 현재 대화의 사용자 지시, 가장 가까운 AGENTS.md, 루트 AGENTS.md, 승인된 ADR·아키텍처·운영 정책, 그 밖의 문서와 OpenWiki 순입니다.",
+          "AGENTS.md §1 순서입니다. 현재 대화의 사용자 지시, 가장 가까운 AGENTS.md, 루트 AGENTS.md, 승인된 ADR, 아키텍처, 운영 정책, 그 밖의 문서와 OpenWiki 순입니다.",
           "The order in AGENTS.md section 1: the user's request in the current conversation, the nearest AGENTS.md, the root AGENTS.md, accepted ADRs, architecture and operations policy, then other docs and OpenWiki.",
         ),
       },
     ],
     pitfall: t(
-      "'AI가 규칙을 자동으로 지킨다'고 말하지 않습니다. 자동으로 확인되는 것은 어댑터 연결과 정책 문장의 존재이고, Gemini·Copilot·Cursor를 실제로 썼는지는 저장소에서 확인하지 못했습니다.",
+      "'AI가 규칙을 자동으로 지킨다'고 말하지 않습니다. 자동으로 확인되는 것은 어댑터 연결과 정책 문장의 존재이고, Gemini, Copilot, Cursor를 실제로 썼는지는 저장소에서 확인하지 못했습니다.",
       "Do not say the AI follows the rules automatically. What is checked automatically is the adapter links and the existence of policy text, and the repository does not show whether Gemini, Copilot or Cursor were actually used.",
     ),
   },
@@ -298,7 +298,7 @@ const AGENTS_MD_SINGLE_POLICY: EngineeringAtlasEntry = {
 const OPENWIKI_DIAGRAM: EngineeringDiagram = {
   id: "openwiki-fact-precedence-diagram",
   kind: "layers",
-  title: t("충돌하면 위쪽이 이긴다", "On conflict, the upper layer wins"),
+  title: t("충돌하면 위쪽이 이깁니다", "On conflict, the upper layer wins"),
   caption: t(
     "OpenWiki는 코드를 찾아가는 길잡이이며, 사실 판정은 소스·테스트가 먼저입니다.",
     "OpenWiki is a guide to the code; source and tests decide what is true.",
@@ -361,11 +361,11 @@ const OPENWIKI_FACT_PRECEDENCE: EngineeringAtlasEntry = {
       "AI writes plausible documents but cannot tell by itself whether they match the code. Trusting a stale explanation leads to fixing features that do not exist or following rules that have changed. So this repository decides in advance which source is judged wrong when two disagree.",
     ),
     t(
-      "사실 판정 순서는 소스·테스트, 승인된 ADR(결정 기록), 아키텍처 문서, OpenWiki입니다(AGENTS.md §1). OpenWiki는 외부 CLI(openwiki)가 코드를 읽어 만드는 연결된 Markdown 위키이며, 저장소에는 스킬 1개(.agents/skills/openwiki), Codex용 MCP 연결 블록, 안내 문서 5쪽이 있습니다. 문서마다 현재·마이그레이션·목표·레거시 상태를 밝힙니다.",
+      "사실 판정 순서는 소스·테스트, 승인된 ADR(결정 기록), 아키텍처 문서, OpenWiki입니다(AGENTS.md §1). OpenWiki는 외부 CLI(openwiki)가 코드를 읽어 만드는 연결된 Markdown 위키이며, 저장소에는 스킬 1개(.agents/skills/openwiki), Codex용 MCP 연결 블록, 안내 문서 5쪽이 있습니다. 문서마다 현재, 마이그레이션, 목표, 레거시 상태를 밝힙니다.",
       "The fact-finding order is source and tests, then accepted ADRs (decision records), then architecture docs, then OpenWiki (AGENTS.md section 1). OpenWiki is an external CLI that reads the code and produces a linked Markdown wiki. The repository holds one skill (.agents/skills/openwiki), an MCP block for Codex and five orientation pages, each marked current, migrating, target or legacy.",
     ),
     t(
-      "스킬은 에이전트가 위키를 만들 때의 절차서입니다. 계획을 제출하고, 배정된 한 쪽만 쓰고, 주장마다 코드 위치(repo:// 증거)를 달아 제출한 뒤 마무리합니다. 소스 코드는 고치지 않고 저장소 내용은 명령이 아니라 증거로만 다룹니다. 갱신은 GitHub Actions가 주 1회 돌리되 키·토큰·제공자·모델 4개 설정이 모두 있어야 하며, 결과 PR은 자동 병합하지 않습니다.",
+      "스킬은 에이전트가 위키를 만들 때의 절차서입니다. 계획을 제출하고, 배정된 한 쪽만 쓰고, 주장마다 코드 위치(repo:// 증거)를 달아 제출한 뒤 마무리합니다. 소스 코드는 고치지 않고 저장소 내용은 명령이 아니라 증거로만 다룹니다. 갱신은 GitHub Actions가 주 1회 돌리되 키, 토큰, 제공자, 모델 4개 설정이 모두 있어야 하며, 결과 PR은 자동 병합하지 않습니다.",
       "The skill is the procedure agents follow when writing the wiki: submit a plan, write only the assigned page, attach code locations (repo:// evidence) to each claim, then finish. It never edits source and treats repository content as evidence rather than instructions. A weekly GitHub Actions job runs the update only when four settings (key, token, provider, model) exist, and its PR is never auto-merged.",
     ),
     t(
@@ -404,7 +404,7 @@ const OPENWIKI_FACT_PRECEDENCE: EngineeringAtlasEntry = {
     {
       feature: t("안내 문서 5쪽", "Five orientation pages"),
       role: t(
-        "빠른 시작·저장소 지도·의존 방향·Admin·작성 규칙입니다. 문서 원장이 존재·한글·링크를 검사합니다.",
+        "빠른 시작·저장소 지도·의존 방향, Admin, 작성 규칙입니다. 문서 원장이 존재, 한글, 링크를 검사합니다.",
         "Quickstart, repository map, dependency direction, Admin and writing rules. The documentation ledger checks existence, Korean text and links.",
       ),
       paths: ["openwiki/quickstart.md", "openwiki/INSTRUCTIONS.md", "config/documentation-authority.json"],
@@ -526,29 +526,29 @@ const OPENWIKI_FACT_PRECEDENCE: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("OpenWiki가 AI 모델을 쓰나요? 비용은요?", "Does OpenWiki use an AI model? What does it cost?"),
+        question: t("OpenWiki가 AI 모델을 씁니까? 비용은 어떻게 됩니까?", "Does OpenWiki use an AI model? What does it cost?"),
         answer: t(
-          "갱신은 외부 AI 제공자의 키가 필요한 작업이라, 비용을 묶으려고 매일이 아니라 주 1회로 정했고 키·토큰·제공자·모델 설정이 없으면 건너뜁니다. 어떤 모델을 쓰는지는 저장소 변수에 있어 저장소만으로는 확인할 수 없습니다.",
+          "갱신은 외부 AI 제공자의 키가 필요한 작업이라, 비용을 묶으려고 매일이 아니라 주 1회로 정했고 키, 토큰, 제공자, 모델 설정이 없으면 건너뜁니다. 어떤 모델을 쓰는지는 저장소 변수에 있어 저장소만으로는 확인할 수 없습니다.",
           "Updating needs a key from an external AI provider, so it runs weekly rather than daily to bound cost and is skipped when the key, token, provider or model setting is missing. Which model it uses lives in repository variables and cannot be seen from the repository itself.",
         ),
       },
       {
-        question: t("위키가 틀리면 어떻게 하나요?", "What if the wiki is wrong?"),
+        question: t("위키가 틀리면 어떻게 합니까?", "What if the wiki is wrong?"),
         answer: t(
-          "코드와 테스트가 이기므로 위키가 틀린 것으로 보고 고칩니다. 안내 문서 5쪽은 존재·한글·링크를 검사하지만 내용의 정확성까지 자동으로 보증하지는 않아서, 의심되면 코드를 직접 확인합니다.",
+          "코드와 테스트가 이기므로 위키가 틀린 것으로 보고 고칩니다. 안내 문서 5쪽은 존재, 한글, 링크를 검사하지만 내용의 정확성까지 자동으로 보증하지는 않아서, 의심되면 코드를 직접 확인합니다.",
           "Code and tests win, so the wiki is treated as wrong and corrected. The five pages are checked for existence, Korean text and links but not for factual accuracy, so when in doubt, read the code.",
         ),
       },
       {
-        question: t("위키가 자동으로 코드를 고치나요?", "Does the wiki change code by itself?"),
+        question: t("위키가 자동으로 코드를 고칩니까?", "Does the wiki change code by itself?"),
         answer: t(
-          "아니요. 스킬은 소스 수정을 금지하고, 갱신 결과는 PR로 올라오며 자동 병합하지 않습니다.",
+          "아닙니다. 스킬은 소스 수정을 금지하고, 갱신 결과는 PR로 올라오며 자동 병합하지 않습니다.",
           "No. The skill forbids editing source, and update results arrive as a PR that is never auto-merged.",
         ),
       },
     ],
     pitfall: t(
-      "OpenWiki가 '자동으로 돌고 있다'고 말하지 않습니다. 설정 파일은 있지만 키 설정과 실행 기록은 저장소에서 확인하지 못했고, 현재 5쪽은 수기 문서로 보입니다. ADR과 아키텍처 문서의 순서는 문서마다 다르게 적혀 있으니 순서를 단정할 때는 AGENTS.md §1을 인용하세요.",
+      "OpenWiki가 '자동으로 돌고 있다'고 말하지 않습니다. 설정 파일은 있지만 키 설정과 실행 기록은 저장소에서 확인하지 못했고, 현재 5쪽은 수기 문서로 보입니다. ADR과 아키텍처 문서의 순서는 문서마다 다르게 적혀 있으니 순서를 단정할 때는 AGENTS.md §1을 인용하십시오.",
       "Do not say OpenWiki is 'running automatically'. The workflow file exists, but key settings and run records cannot be seen from the repository, and the current five pages appear hand-maintained. Documents order ADRs and architecture docs differently, so cite AGENTS.md section 1 when stating the order.",
     ),
   },
@@ -580,7 +580,7 @@ const HARNESS_GATES_DIAGRAM: EngineeringDiagram = {
   kind: "graph",
   title: t("AI 변경이 지나는 문들", "Gates an AI change passes"),
   caption: t(
-    "완료는 AI의 말이 아니라 하네스·훅·CI가 순서대로 통과시킨 결과이고, 배포는 그 뒤 별도 승인입니다.",
+    "완료는 AI의 말이 아니라 하네스, 훅, CI가 순서대로 통과시킨 결과이고, 배포는 그 뒤 별도 승인입니다.",
     "'Done' is the result of the harness, hooks and CI passing in order, and release is a separate approval after that.",
   ),
   alt: t(
@@ -626,7 +626,7 @@ const AGENT_HARNESS_VERIFY_GATES: EngineeringAtlasEntry = {
       "An AI says 'done' with confidence, but you cannot tell whether anything was actually run. People cannot re-check everything each time, so the checking is delegated to scripts rather than memory. Like airport security, every bag goes through the same gate whoever carries it.",
     ),
     t(
-      "게이트는 네 겹입니다. ① 작업자가 pnpm harness:verify로 바뀐 파일 범위를 점검합니다(하네스 검사·lockfile·lint·비밀값, 앱·패키지면 아키텍처 검사, TS면 타입). ② 커밋 훅이 하네스 무결성·lint-staged·한글 제목 규칙을 검사합니다. ③ 푸시 훅이 하네스 테스트·아키텍처·타입·lint를 확인합니다. ④ PR에서는 CI core가 lint·타입·회귀·성능·접근성·빌드·DB 7개를 모두 실제로 통과시켜야 합니다.",
+      "게이트는 네 겹입니다. ① 작업자가 pnpm harness:verify로 바뀐 파일 범위를 점검합니다(하네스 검사, lockfile, lint, 비밀값, 앱·패키지면 아키텍처 검사, TS면 타입). ② 커밋 훅이 하네스 무결성, lint-staged, 한글 제목 규칙을 검사합니다. ③ 푸시 훅이 하네스 테스트, 아키텍처, 타입, lint를 확인합니다. ④ PR에서는 CI core가 lint, 타입, 회귀, 성능, 접근성, 빌드, DB 7개를 모두 실제로 통과시켜야 합니다.",
       "There are four layers. (1) The worker runs pnpm harness:verify on the changed files: harness check, lockfile, lint and secrets, plus architecture checks for app or package changes and types for TypeScript. (2) The commit hook checks harness integrity, lint-staged and the Korean subject rule. (3) The push hook runs harness tests, architecture, types and lint. (4) On a PR, CI core passes only when all seven checks (lint, types, regression, performance, accessibility, build, database) truly succeed.",
     ),
     t(
@@ -639,7 +639,7 @@ const AGENT_HARNESS_VERIFY_GATES: EngineeringAtlasEntry = {
     ),
   ],
   keyPoints: [
-    t("변경 범위에 맞춰 lint·비밀값·아키텍처·타입을 골라 검사", "Picks lint, secrets, architecture and types by change scope"),
+    t("변경 범위에 맞춰 lint, 비밀값, 아키텍처, 타입을 골라 검사", "Picks lint, secrets, architecture and types by change scope"),
     t("한글 제목 커밋 규칙을 훅과 CI가 두 번 확인", "Hooks and CI both enforce Korean commit subjects"),
     t("CI core: 정책상 필수 7개가 모두 실제 성공해야 통과", "CI core passes only if all seven policy-required checks truly succeed"),
     t("운영 배포는 이 문들과 별개로 사람의 승인", "Production release stays a separate human approval"),
@@ -657,7 +657,7 @@ const AGENT_HARNESS_VERIFY_GATES: EngineeringAtlasEntry = {
     {
       feature: t("커밋·푸시 훅", "Commit and push hooks"),
       role: t(
-        "하네스 무결성, lint-staged, 한글 제목(commitlint), 푸시 전 아키텍처·타입·lint를 로컬에서 먼저 막습니다.",
+        "하네스 무결성, lint-staged, 한글 제목(commitlint), 푸시 전 아키텍처, 타입, lint를 로컬에서 먼저 막습니다.",
         "Block problems locally first: harness integrity, lint-staged, Korean subjects (commitlint) and architecture, types and lint before a push.",
       ),
       paths: [".husky/pre-commit", ".husky/pre-push", ".husky/commit-msg", "commitlint.config.cjs"],
@@ -734,7 +734,7 @@ const AGENT_HARNESS_VERIFY_GATES: EngineeringAtlasEntry = {
         "// Docs-only changes skip the type check; changes under apps/ or packages/ switch on architecture checks.",
       ),
       explain: t(
-        "classifyChangedFiles를 줄여 옮긴 것입니다. 원본은 UI·API·의존성 변경까지 더 많은 갈래를 나눕니다. 핵심은 모든 변경에 모든 검사를 돌리지 않고 범위에 맞게 고른다는 점입니다.",
+        "classifyChangedFiles를 줄여 옮긴 것입니다. 원본은 UI, API, 의존성 변경까지 더 많은 갈래를 나눕니다. 핵심은 모든 변경에 모든 검사를 돌리지 않고 범위에 맞게 고른다는 점입니다.",
         "A condensed version of classifyChangedFiles; the original separates more cases such as UI, API and dependency changes. The point is to pick checks by scope instead of running everything on every change.",
       ),
       source: "scripts/agent-harness.mjs",
@@ -761,21 +761,21 @@ const AGENT_HARNESS_VERIFY_GATES: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("AI가 훅을 우회하면요?", "What if the AI bypasses the hooks?"),
+        question: t("AI가 훅을 우회하면 어떻게 됩니까?", "What if the AI bypasses the hooks?"),
         answer: t(
           "AGENTS.md가 --no-verify와 CI 우회를 금지하고, CI가 PR에서 같은 검사를 다시 실행하므로 로컬 우회만으로 같은 검사를 피할 수는 없습니다. 다만 검사 기준 자체를 바꾸는 변경(예: 상한 수치 조정)은 사람의 리뷰가 필요합니다.",
           "AGENTS.md forbids --no-verify and CI bypasses, and CI reruns the same checks on the PR, so a local bypass alone cannot skip them. Changes to the criteria themselves, such as adjusting a ceiling number, still need human review.",
         ),
       },
       {
-        question: t("그럼 테스트가 전부 통과했다는 뜻인가요?", "Does that mean every test passed?"),
+        question: t("그럼 테스트가 전부 통과했다는 뜻입니까?", "Does that mean every test passed?"),
         answer: t(
           "아닙니다. harness:verify는 바뀐 범위의 빠른 점검이고, CI core의 초록불도 전체 시험 통과 주장이 아니라고 워크플로 주석에 적혀 있습니다. 전체 보증은 pnpm verify:push와 CI 진단 워크플로가 맡습니다.",
           "No. harness:verify is a quick check of the changed scope, and the workflow notes say a green CI core is not a full-suite claim. Full assurance belongs to pnpm verify:push and the CI diagnostic workflows.",
         ),
       },
       {
-        question: t("검사가 얼마나 걸리나요?", "How long do the checks take?"),
+        question: t("검사가 얼마나 걸립니까?", "How long do the checks take?"),
         answer: t(
           "변경 범위에 따라 다릅니다. 그래서 하네스는 바뀐 파일만 고르고 전체 체인은 CI 한 곳에서만 돌립니다. 푸시 훅이 20~45분 걸리던 전체 체인을 돌려 CI로 옮긴 이유가 .husky/pre-push 주석에 기록돼 있습니다.",
           "It depends on the scope. That is why the harness picks only changed files and the full chain runs in CI alone. The reason for moving the 20 to 45 minute chain from the push hook to CI is recorded in the comments of .husky/pre-push.",
@@ -783,7 +783,7 @@ const AGENT_HARNESS_VERIFY_GATES: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "'AI가 알아서 배포한다'는 말은 사실이 아닙니다. 배포는 AGENTS.md §8에 따라 사람의 별도 명시 승인과 승인된 SHA가 필요합니다. 또 하네스가 확인하는 것은 연결과 무결성이고, 커밋 문구와 코드 품질은 commitlint·lint·타입 검사가 맡습니다.",
+      "'AI가 알아서 배포한다'는 말은 사실이 아닙니다. 배포는 AGENTS.md §8에 따라 사람의 별도 명시 승인과 승인된 SHA가 필요합니다. 또 하네스가 확인하는 것은 연결과 무결성이고, 커밋 문구와 코드 품질은 commitlint, lint, 타입 검사가 맡습니다.",
       "It is untrue that an AI deploys by itself. Under AGENTS.md section 8, release needs a separate explicit human approval and an approved SHA. The harness checks wiring and integrity, while commit wording and code quality belong to commitlint, lint and type checks.",
     ),
   },

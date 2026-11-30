@@ -404,7 +404,7 @@ export function attachStudioBg3dEditorMeasureHost(h: Record<string, any>) {
       setMeasurementStartWorld(point);
       setMeasurementDraft(null);
       setMeasurementInference(null);
-      setMeasurementStatus("시작점을 잡았습니다. 두 번째 점을 움직여 거리와 방향을 확인하세요.");
+      setMeasurementStatus("시작점을 잡았어요. 두 번째 점을 움직여 거리와 방향을 확인하세요.");
       return;
     }
     const candidate = resolveMeasurementCandidate(point, lockedLengthMeters);
@@ -418,7 +418,7 @@ export function attachStudioBg3dEditorMeasureHost(h: Record<string, any>) {
       measurementDocument.unit,
     );
     setMeasurementStatus(
-      `${label ?? "측정"} 확정 · 길이를 잠그거나 영구 가이드로 고정할 수 있습니다.`,
+      `${label ?? "측정"} 확정 · 길이를 잠그거나 영구 가이드로 고정할 수 있어요.`,
     );
   }
   h.pickMeasurementPoint = pickMeasurementPoint;
@@ -429,10 +429,10 @@ export function attachStudioBg3dEditorMeasureHost(h: Record<string, any>) {
       setMeasurementStartWorld(null);
       setMeasurementDraft(null);
       setMeasurementInference(null);
-      setMeasurementStatus("시작점을 취소했습니다. 첫 번째 점을 다시 선택하세요.");
+      setMeasurementStatus("시작점을 취소했어요. 첫 번째 점을 다시 선택하세요.");
       return;
     }
-    cancelMeasurement("줄자 측정을 취소했습니다.");
+    cancelMeasurement("줄자 측정을 취소했어요.");
   }
   h.cancelMeasurementStep = cancelMeasurementStep;
   function handleMeasurementSurfacePreview(event: ThreeEvent<PointerEvent>): void {
@@ -455,12 +455,12 @@ export function attachStudioBg3dEditorMeasureHost(h: Record<string, any>) {
       candidate.measurement.distanceMeters,
       measurementDocument.unit,
     );
-    setMeasurementStatus(`${label ?? "측정"} 길이를 정확히 잠갔습니다.`);
+    setMeasurementStatus(`${label ?? "측정"} 길이를 정확히 잠갔어요.`);
   }
   h.handleMeasurementLengthLockChange = handleMeasurementLengthLockChange;
   function toggleMeasurement(): void {
     if (measurementActiveRef.current) {
-      cancelMeasurement("줄자 측정을 취소했습니다.");
+      cancelMeasurement("줄자 측정을 취소했어요.");
       return;
     }
     if (measurementDisabledReason) {
@@ -473,18 +473,18 @@ export function attachStudioBg3dEditorMeasureHost(h: Record<string, any>) {
     setMeasurementStartWorld(null);
     setMeasurementDraft(null);
     setMeasurementInference(null);
-    setMeasurementStatus("첫 번째 점을 선택하세요. 객체 표면과 바닥을 모두 찍을 수 있습니다.");
+    setMeasurementStatus("첫 번째 점을 선택하세요. 객체 표면과 바닥을 모두 찍을 수 있어요.");
     handlePanelTabChange("view");
     setError(null);
   }
   h.toggleMeasurement = toggleMeasurement;
   function toggleSurfaceSnap(): void {
     if (surfaceSnapArmedRef.current) {
-      cancelSurfaceSnap("표면 붙이기를 취소했습니다.");
+      cancelSurfaceSnap("표면 붙이기를 취소했어요.");
       return;
     }
     if (measurementActiveRef.current) {
-      cancelMeasurement("표면 붙이기로 전환해 줄자 측정을 취소했습니다.");
+      cancelMeasurement("표면 붙이기로 전환해 줄자 측정을 취소했어요.");
     }
     if (surfaceSnapDisabledReason) {
       setSurfaceSnapStatus({ tone: "error", message: surfaceSnapDisabledReason });
@@ -494,7 +494,7 @@ export function attachStudioBg3dEditorMeasureHost(h: Record<string, any>) {
     setSurfaceSnapArmed(true);
     setSurfaceSnapStatus({
       tone: "info",
-      message: "붙일 표면을 클릭하세요. 선택은 유지되며 Esc로 취소할 수 있습니다.",
+      message: "붙일 표면을 클릭하세요. 선택은 유지되며 Esc로 취소할 수 있어요.",
     });
     setError(null);
   }
@@ -506,7 +506,7 @@ export function attachStudioBg3dEditorMeasureHost(h: Record<string, any>) {
     if (measurementActiveRef.current) {
       const point = readStudioBg3dMeasurementPointFromThreeEvent(event);
       if (point) pickMeasurementPoint(point);
-      else setMeasurementStatus("클릭한 표면의 안전한 world 좌표를 읽지 못했습니다.");
+      else setMeasurementStatus("클릭한 표면의 안전한 world 좌표를 읽지 못했어요.");
       return true;
     }
     if (!surfaceSnapArmedRef.current) return false;
@@ -514,12 +514,12 @@ export function attachStudioBg3dEditorMeasureHost(h: Record<string, any>) {
       cancelSurfaceSnap();
       setSurfaceSnapStatus({
         tone: "error",
-        message: surfaceSnapDisabledReason ?? "표면 붙이기 상태가 만료되어 다시 시작해야 합니다.",
+        message: surfaceSnapDisabledReason ?? "표면 붙이기 상태가 만료되어 다시 시작해야 해요.",
       });
       return true;
     }
     if (!effectivelyVisibleLayerIds.has(targetId)) {
-      setSurfaceSnapStatus({ tone: "error", message: "숨겨진 객체의 표면에는 붙일 수 없습니다." });
+      setSurfaceSnapStatus({ tone: "error", message: "숨겨진 객체의 표면에는 붙일 수 없어요." });
       return true;
     }
 
@@ -531,7 +531,7 @@ export function attachStudioBg3dEditorMeasureHost(h: Record<string, any>) {
     if (!worldHit || !targetPathIds) {
       setSurfaceSnapStatus({
         tone: "error",
-        message: "클릭한 표면의 위치·법선 또는 객체 계층을 확인하지 못했습니다. 다른 면을 클릭해 주세요.",
+        message: "클릭한 표면의 위치·법선 또는 객체 계층을 확인하지 못했어요. 다른 면을 클릭해 주세요.",
       });
       return true;
     }
@@ -576,7 +576,7 @@ export function attachStudioBg3dEditorMeasureHost(h: Record<string, any>) {
     if (snapInputs.length === 0) {
       setSurfaceSnapStatus({
         tone: "error",
-        message: "선택한 객체의 지오메트리를 준비하지 못했습니다. 준비가 끝난 뒤 다시 시도해 주세요.",
+        message: "선택한 객체의 지오메트리를 준비하지 못했어요. 준비가 끝난 뒤 다시 시도해 주세요.",
       });
       return true;
     }
@@ -588,8 +588,8 @@ export function attachStudioBg3dEditorMeasureHost(h: Record<string, any>) {
       setSurfaceSnapStatus({
         tone: "error",
         message: reason === "self-hit"
-          ? "선택한 객체나 그 자식 표면에는 붙일 수 없습니다. 다른 객체의 면을 클릭해 주세요."
-          : "이 표면에는 객체를 안전하게 배치할 수 없습니다. 다른 면을 클릭해 주세요.",
+          ? "선택한 객체나 그 자식 표면에는 붙일 수 없어요. 다른 객체의 면을 클릭해 주세요."
+          : "이 표면에는 객체를 안전하게 배치할 수 없어요. 다른 면을 클릭해 주세요.",
       });
       return true;
     }
@@ -619,10 +619,10 @@ export function attachStudioBg3dEditorMeasureHost(h: Record<string, any>) {
       setSurfaceSnapStatus({
         tone: "error",
         message: selfHitCount > 0
-          ? "선택한 객체나 그 자식 표면에는 붙일 수 없습니다. 다른 객체의 면을 클릭해 주세요."
+          ? "선택한 객체나 그 자식 표면에는 붙일 수 없어요. 다른 객체의 면을 클릭해 주세요."
           : lockedCount > 0
             ? "선택한 객체의 잠금을 먼저 해제해 주세요."
-            : "이 표면에는 객체를 안전하게 배치할 수 없습니다. 다른 면을 클릭해 주세요.",
+            : "이 표면에는 객체를 안전하게 배치할 수 없어요. 다른 면을 클릭해 주세요.",
       });
       return true;
     }
@@ -659,10 +659,10 @@ export function attachStudioBg3dEditorMeasureHost(h: Record<string, any>) {
       message: multi
         ? surfaceSnapAlignNormal
           ? `${successCount}개 객체를 표면에 붙이고 법선에 맞춰 회전했어요.${failedCount > 0 ? ` (${failedCount}개는 건너뜀)` : ""}`
-          : `${successCount}개 객체를 클릭한 표면에 붙였습니다.${failedCount > 0 ? ` (${failedCount}개는 건너뜀)` : ""}`
+          : `${successCount}개 객체를 클릭한 표면에 붙였어요.${failedCount > 0 ? ` (${failedCount}개는 건너뜀)` : ""}`
         : surfaceSnapAlignNormal
           ? "표면에 붙이고 법선에 맞춰 회전했어요."
-          : "선택한 객체를 클릭한 표면에 붙였습니다. 회전은 그대로 유지했습니다.",
+          : "선택한 객체를 클릭한 표면에 붙였어요. 회전은 그대로 유지했어요.",
     });
     setError(null);
     return true;

@@ -49,7 +49,7 @@ interface RiskDraft {
 
 const CATEGORY_LABELS: Readonly<Record<ProductionRiskCategory, string>> = Object.freeze({
   story: "스토리", visual: "시각·작화", schedule: "일정", capacity: "인력·작업량",
-  review: "검수", asset: "에셋", budget: "예산", rights: "권리·라이선스",
+  review: "검수", asset: "소재", budget: "예산", rights: "권리·라이선스",
   contract: "계약·외주", platform: "게시·플랫폼", health: "휴식·연속성",
   security: "보안", communication: "소통·차단", technical: "기술",
 });
@@ -94,8 +94,8 @@ function initialDraft(
     episodeId: risk ? episodeIdFromScope(risk.scope) ?? "" : "",
     causeCodes: risk?.causeCodes.join(", ") ?? "manual",
     earlySignals: risk?.earlySignals.join("\n") ?? "",
-    mitigation: risk?.mitigation ?? "담당자와 대응 방법을 확인합니다.",
-    contingency: risk?.contingency ?? "필요하면 일정·범위·인력 조정을 검토합니다.",
+    mitigation: risk?.mitigation ?? "담당자와 대응 방법을 확인해요.",
+    contingency: risk?.contingency ?? "필요하면 일정, 범위, 인력 조정을 검토해요.",
     trigger: risk?.trigger ?? "",
     affectedTaskIds: risk?.affectedTaskIds ?? [],
     responseDueAt: toLocalDateTime(risk?.responseDueAt ?? null),
@@ -299,8 +299,8 @@ export function ProductionRiskEditorDialog({
             </div>
             <p className="mt-1 text-xs leading-5 text-fg-2">
               {manualFieldsEditable
-                ? "가능성과 영향도를 평가하고 담당자·대응 기한·완화 계획을 기록합니다."
-                : "자동 계산 필드는 감지 엔진이 관리합니다. 담당자와 대응 계획만 수정할 수 있습니다."}
+                ? "가능성과 영향도를 평가하고 담당자, 대응 기한, 완화 계획을 기록해요."
+                : "자동 계산 필드는 감지 엔진이 관리해요. 담당자와 대응 계획만 수정할 수 있어요."}
             </p>
           </div>
           <button
@@ -337,7 +337,7 @@ export function ProductionRiskEditorDialog({
                 rows={3}
                 required
                 className="mt-2 w-full rounded-xl border border-line bg-panel px-3 py-2.5 text-sm leading-6 text-fg outline-none focus:border-accent disabled:opacity-65"
-                placeholder="어떤 조건에서 발생하며 회차·게시·후행 작업에 어떤 영향을 주는지 기록하세요."
+                placeholder="어떤 조건에서 발생하며 회차, 게시, 후행 작업에 어떤 영향을 주는지 기록하세요."
               />
             </label>
             <label className="block">
@@ -432,7 +432,7 @@ export function ProductionRiskEditorDialog({
                   <option key={task.id} value={task.id}>{task.title} · {task.status}</option>
                 ))}
               </select>
-              <span className="mt-1 block text-xs text-fg-3">여러 작업은 Command 또는 Ctrl 키를 누른 채 선택합니다.</span>
+              <span className="mt-1 block text-xs text-fg-3">여러 작업은 Command 또는 Ctrl 키를 누른 채 선택해요.</span>
             </label>
             <label className="block">
               <FieldLabel>대응 기한</FieldLabel>

@@ -14,24 +14,24 @@ export const ENGINEERING_ATLAS_DRAWING_WASM64: readonly EngineeringAtlasEntry[] 
     title: t("무의존 안전 Rust WASM 4종과 드로우 배칭", "Zero-dependency safe Rust WASM tiers & draw batching"),
     status: "experimental",
     tagline: t(
-      "외부 크레이트 0개·safe Rust 로 4단계 .wasm 과 네이티브 .dylib 를 빌드해 핵심 연산을 분리했습니다.",
+      "외부 크레이트 0개·safe Rust로 4단계 .wasm과 네이티브 .dylib를 빌드해 핵심 연산을 분리했습니다.",
       "Zero external crates and safe Rust produce four .wasm tiers and a native .dylib for core drawing math.",
     ),
     background: [
       t(
-        "브라우저 웹툰 편집기의 필터·타일 합성·혼색·3D 컬링을 자바스크립트만으로 돌리면 프레임 예산이 쉽게 무너집니다. ToonStudio 는 외부 크레이트 0개·#![deny(unsafe_code)] 안전 Rust 크레이트(crates/studio-wasm64-drawing-core)를 작성해 기본 코어(47.91 KiB·16 exports), SIMD128(53.03 KiB·282 v128), Relaxed-SIMD(53.03 KiB·282 v128 + 2 relaxed-simd), Wave 2–3 확장 스위트(301.37 KiB·62 C-ABI exports·SIMD 4,145개) 4종 .wasm 을 apps/web/public/wasm/ 에 컴파일해 검증했습니다.",
+        "브라우저 웹툰 편집기의 필터·타일 합성, 혼색, 3D 컬링을 자바스크립트만으로 돌리면 프레임 예산이 쉽게 무너집니다. ToonStudio는 외부 크레이트 0개·#![deny(unsafe_code)] 안전 Rust 크레이트(crates/studio-wasm64-drawing-core)를 작성해 기본 코어(47.91 KiB·16 exports), SIMD128(53.03 KiB·282 v128), Relaxed-SIMD(53.03 KiB·282 v128 + 2 relaxed-simd), Wave 2–3 확장 스위트(301.37 KiB·62 C-ABI exports·SIMD 4,145개) 4종 .wasm을 apps/web/public/wasm/ 에 컴파일해 검증했습니다.",
         "Running webtoon filters, tile compositing, pigment mixing and 3D culling in plain JavaScript quickly exhausts frame budgets. ToonStudio builds a zero-external-crate, #![deny(unsafe_code)] Rust crate (crates/studio-wasm64-drawing-core) into four verified .wasm binaries under apps/web/public/wasm/: core (47.91 KiB, 16 exports), SIMD128 (53.03 KiB, 282 v128), Relaxed-SIMD (53.03 KiB, 282 v128 + 2 relaxed-simd) and the Wave 2–3 extended suite (301.37 KiB, 62 C-ABI exports, 4,145 SIMD ops).",
       ),
       t(
-        "같은 안전 Rust 소스로 Apple Silicon ARM64 네이티브 동적 라이브러리(libstudio_wasm64_drawing_core.dylib, 542.72 KiB, 61개 C-ABI 심볼, NEON 6,332개)까지 함께 빌드합니다. Apple M2 Max 실측(0-diff 파리티)에서 타일 중복제거 Native 24.52×·WASM 19.82×, 벡터 캘리그라피 Native 15.32×·WASM 6.96×, 256×256 블러 Native 7.98×·WASM 4.07×, 오디오 DSP Native 2.41× 를 확인했고, V8 Relaxed-SIMD 블러 1.89×·언샤프 1.97× 와 Vello·Hokusai·desktop-sync 스택 테스트도 통과했습니다.",
+        "같은 안전 Rust 소스로 Apple Silicon ARM64 네이티브 동적 라이브러리(libstudio_wasm64_drawing_core.dylib, 542.72 KiB, 61개 C-ABI 심볼, NEON 6,332개)까지 함께 빌드합니다. Apple M2 Max 실측(0-diff 파리티)에서 타일 중복제거 Native 24.52×·WASM 19.82×, 벡터 캘리그라피 Native 15.32×·WASM 6.96×, 256×256 블러 Native 7.98×·WASM 4.07×, 오디오 DSP Native 2.41× 를 확인했고, V8 Relaxed-SIMD 블러 1.89×·언샤프 1.97× 와 Vello, Hokusai, desktop-sync 스택 테스트도 통과했습니다.",
         "The same safe Rust source compiles into an Apple Silicon ARM64 native dynamic library (libstudio_wasm64_drawing_core.dylib, 542.72 KiB, 61 C-ABI symbols, 6,332 NEON ops). Apple M2 Max 0-diff benchmarks measured tile dedup at 24.52x Native / 19.82x WASM, vector calligraphy at 15.32x Native / 6.96x WASM, 256x256 blur at 7.98x Native / 4.07x WASM and Audio DSP at 2.41x Native, alongside V8 Relaxed-SIMD blur 1.89x / unsharp 1.97x.",
       ),
       t(
-        "렌더 제출 단계에서는 Skyline Bottom-Left 동적 텍스처 아틀라스 패커(1px 거터·LRU 퇴거·더티 영역 부분 업로드)와 64B 고정 스트라이드 드로우 콜 병합기가 브러시 스탬프·글리프·말풍선을 묶어 GPU 호출을 줄입니다. 동시에 Konva Phase 0 중립 인터페이스 분리(59→1파일, 98.3% 분리), Phase 1-2 Vello 런타임 브리지(피처 플래그 + Konva 자동 폴백), Wave 1–2 중복 JS/WASM(18.88 MiB + opencv-js·pixi.js) 분리를 마쳤습니다.",
+        "렌더 제출 단계에서는 Skyline Bottom-Left 동적 텍스처 아틀라스 패커(1px 거터·LRU 퇴거·더티 영역 부분 업로드)와 64B 고정 스트라이드 드로우 콜 병합기가 브러시 스탬프, 글리프, 말풍선을 묶어 GPU 호출을 줄입니다. 동시에 Konva Phase 0 중립 인터페이스 분리(59→1파일, 98.3% 분리), Phase 1-2 Vello 런타임 브리지(피처 플래그 + Konva 자동 폴백), Wave 1–2 중복 JS/WASM(18.88 MiB + opencv-js·pixi.js) 분리를 마쳤습니다.",
         "On the submission side, a Skyline Bottom-Left dynamic texture atlas packer (1 px gutter, LRU eviction, dirty-rect uploads) and a 64-byte fixed-stride draw-call coalescer batch stamps, glyphs and balloons. Alongside them, Konva Phase 0 neutral interface decoupling (59 to 1 file, 98.3%), the feature-flagged Phase 1-2 Vello bridge with automatic Konva fallback, and Wave 1–2 redundant JS/WASM decoupling (18.88 MiB plus opencv-js and pixi.js) are complete.",
       ),
       t(
-        "현재 구현(Current)과 확장 로드맵(Target)을 분명히 나눕니다. 4종 .wasm(62 exports)·Apple Silicon .dylib(61 symbols)·런타임 브리지·배처·Phase 0 및 피처 플래그 기반 Phase 1-2 브리지는 2026-11-26 시점에 검증된 사실입니다. 반면 편집기 전체 캔버스의 Konva 완전 교체와 기본 실행 경로 전면 전환은 실브라우저 회귀 검증을 거쳐 단계적으로 진행할 목표입니다.",
+        "현재 구현(Current)과 확장 로드맵(Target)을 분명히 나눕니다. 4종 .wasm(62 exports)·Apple Silicon .dylib(61 symbols)·런타임 브리지, 배처, Phase 0 및 피처 플래그 기반 Phase 1-2 브리지는 2026-11-26 시점에 검증된 사실입니다. 반면 편집기 전체 캔버스의 Konva 완전 교체와 기본 실행 경로 전면 전환은 실브라우저 회귀 검증을 거쳐 단계적으로 진행할 목표입니다.",
         "Current state and expansion roadmap stay separate. The four .wasm binaries (62 exports), Apple Silicon .dylib (61 symbols), runtime bridges, batcher, Phase 0 decoupling and feature-flagged Phase 1-2 bridge are verified as of 2026-11-26. Full Konva removal across the entire canvas and making these lanes default remain phased targets pending real-browser regression checks.",
       ),
     ],
@@ -50,7 +50,7 @@ export const ENGINEERING_ATLAS_DRAWING_WASM64: readonly EngineeringAtlasEntry[] 
         "One safe Rust core compiles into four .wasm tiers (62 exports) and a native .dylib (61 symbols).",
       ),
       alt: t(
-        "외부 크레이트가 없는 안전 Rust 크레이트가 기본·SIMD128·Relaxed-SIMD·62 export 확장 스위트 4개 WASM 바이너리와 Apple Silicon 네이티브 dylib 로 빌드됩니다. 브라우저는 런타임 브리지로 CPU 단계를 탐지해 알맞은 바이너리를 고르고, Skyline 아틀라스와 드로우 콜 병합기로 렌더 제출을 묶습니다.",
+        "외부 크레이트가 없는 안전 Rust 크레이트가 기본·SIMD128·Relaxed-SIMD·62 export 확장 스위트 4개 WASM 바이너리와 Apple Silicon 네이티브 dylib로 빌드됩니다. 브라우저는 런타임 브리지로 CPU 단계를 탐지해 알맞은 바이너리를 고르고, Skyline 아틀라스와 드로우 콜 병합기로 렌더 제출을 묶습니다.",
         "A zero-crate safe Rust crate compiles into four WASM binaries (core, SIMD128, Relaxed-SIMD, 62-export extended suite) and a native Apple Silicon dylib. The browser runtime bridge probes CPU features to select the matching tier, while the Skyline atlas and draw-call coalescer batch render submissions.",
       ),
       nodes: [
@@ -79,7 +79,7 @@ export const ENGINEERING_ATLAS_DRAWING_WASM64: readonly EngineeringAtlasEntry[] 
       {
         feature: t("4단계 Rust WASM 바이너리와 빌드 스크립트", "Four-tier Rust WASM binaries & build scripts"),
         role: t(
-          "코어·SIMD128·Relaxed-SIMD(48~53 KiB)와 Wave 2–3 확장 스위트(301.37 KiB, 62 exports, SIMD 4,145개)를 컴파일하고 서명을 검증합니다.",
+          "코어, SIMD128, Relaxed-SIMD(48~53 KiB)와 Wave 2–3 확장 스위트(301.37 KiB, 62 exports, SIMD 4,145개)를 컴파일하고 서명을 검증합니다.",
           "Compiles core, SIMD128, Relaxed-SIMD (48–53 KiB) and the Wave 2–3 extended suite (301.37 KiB, 62 exports, 4,145 SIMD ops).",
         ),
         paths: [
@@ -141,7 +141,7 @@ export const ENGINEERING_ATLAS_DRAWING_WASM64: readonly EngineeringAtlasEntry[] 
           ["}"],
         ]),
         explain: t(
-          "브라우저가 지원하는 가장 높은 SIMD 단계를 실행 시점에 한 번 골라 알맞은 .wasm URL 을 선택합니다. 실패하면 JS 참조 경로가 이어받습니다.",
+          "브라우저가 지원하는 가장 높은 SIMD 단계를 실행 시점에 한 번 골라 알맞은 .wasm URL을 선택합니다. 실패하면 JS 참조 경로가 이어받습니다.",
           "Picks the highest supported SIMD tier once at runtime to fetch the matching .wasm URL; failures fall back to the JS reference path.",
         ),
         verify: "types",
@@ -160,7 +160,7 @@ export const ENGINEERING_ATLAS_DRAWING_WASM64: readonly EngineeringAtlasEntry[] 
           [""],
           ["export function canCoalesceBatch(a: DrawBatchKey, b: DrawBatchKey): boolean {"],
           ["  return ("],
-          ["    a.layerOrder === b.layerOrder &&", "페인터 순서를 바꾸지 않는다", "preserves strict painter's order"],
+          ["    a.layerOrder === b.layerOrder &&", "페인터 순서를 바꾸지 않습니다", "preserves strict painter's order"],
           ["    a.pipelineId === b.pipelineId &&"],
           ["    a.blendMode === b.blendMode &&"],
           ["    a.textureAtlasId === b.textureAtlasId", "같은 Skyline 아틀라스 슬롯만 병합", "merges only within the same Skyline atlas"],
@@ -197,23 +197,23 @@ export const ENGINEERING_ATLAS_DRAWING_WASM64: readonly EngineeringAtlasEntry[] 
     chapterIds: ["wasm-fixed-simd", "brush-engine", "performance"],
     talk: {
       pitch: t(
-        "외부 크레이트가 하나도 없는 safe Rust 코드로 47.91 KiB 기본 코어부터 301.37 KiB 62-export 확장 스위트까지 4단계 WASM 과 542.72 KiB Apple Silicon 네이티브 라이브러리(61 심볼)까지 한 번에 빌드했습니다. M2 Max 실측에서 타일 중복제거 24.52×·벡터 15.32×·블러 7.98× 를 확인했고, 캔버스 전면 교체는 회귀 검증을 거쳐 단계적으로 진행합니다.",
+        "외부 크레이트가 하나도 없는 safe Rust 코드로 47.91 KiB 기본 코어부터 301.37 KiB 62-export 확장 스위트까지 4단계 WASM과 542.72 KiB Apple Silicon 네이티브 라이브러리(61 심볼)까지 한 번에 빌드했습니다. M2 Max 실측에서 타일 중복제거 24.52×·벡터 15.32×·블러 7.98× 를 확인했고, 캔버스 전면 교체는 회귀 검증을 거쳐 단계적으로 진행합니다.",
         "One zero-dependency safe Rust codebase builds four WASM tiers—from a 47.91 KiB core to a 301.37 KiB 62-export suite—plus a 542.72 KiB Apple Silicon native library (61 symbols). M2 Max 0-diff benchmarks hit 24.52x tile dedup, 15.32x vector and 7.98x blur, while full canvas cutover proceeds in verified phases.",
       ),
       analogy: t(
-        "한 권의 설계도로 경차·고속열차·현지 전용 엔진을 함께 뽑아 내고, 도로 사정에 맞는 차량을 자동 배차하는 공장 구조입니다.",
+        "한 권의 설계도로 경차, 고속열차, 현지 전용 엔진을 함께 뽑아 내고, 도로 사정에 맞는 차량을 자동 배차하는 공장 구조입니다.",
         "Like building a compact car, express train and native engine from one blueprint, then dispatching whichever matches the road.",
       ),
       questions: [
         {
-          question: t("왜 외부 크레이트를 0개로 제한했나요?", "Why cap external crates at zero?"),
+          question: t("왜 외부 크레이트를 0개로 제한했습니까?", "Why cap external crates at zero?"),
           answer: t(
             "공급망 감사·라이선스 고지 부담과 바이너리 팽창을 동시에 막아 48 KiB 미만 코어와 302 KiB 이하 62-export 확장 스위트 예산을 지키기 위해서입니다.",
             "To eliminate supply-chain and license bloat while keeping the core under 48 KiB and the 62-export extended suite near 301 KiB.",
           ),
         },
         {
-          question: t("이미 편집기 전체가 Konva 없이 돌아가나요?", "Does the whole editor already run without Konva?"),
+          question: t("이미 편집기 전체가 Konva 없이 돌아갑니까?", "Does the whole editor already run without Konva?"),
           answer: t(
             "아직 아닙니다. Phase 0 중립 인터페이스 59→1파일(98.3%) 분리와 피처 플래그 기반 Phase 1-2 Vello 브리지(장애 시 Konva 자동 폴백)까지 검증했고, 본편 캔버스 전면 교체는 단계별 목표입니다.",
             "Not yet. Phase 0 neutral decoupling (59 to 1 file, 98.3%) and the feature-flagged Phase 1-2 Vello bridge with automatic Konva fallback are verified; full canvas cutover is phased.",
@@ -221,7 +221,7 @@ export const ENGINEERING_ATLAS_DRAWING_WASM64: readonly EngineeringAtlasEntry[] 
         },
       ],
       pitfall: t(
-        "M2 Max 실측(24.52×·15.32×·7.98×)과 V8 Relaxed-SIMD(1.89×·1.97×)는 개별 커널 측정치이며 모든 작업의 체감 배수로 일반화하면 안 됩니다. Konva 전면 제거도 현재 완료가 아니라 Phase 0·1-2 브리지 검증 단계입니다.",
+        "M2 Max 실측(24.52×, 15.32×, 7.98×)과 V8 Relaxed-SIMD(1.89×·1.97×)는 개별 커널 측정치이며 모든 작업의 체감 배수로 일반화하면 안 됩니다. Konva 전면 제거도 현재 완료가 아니라 Phase 0·1-2 브리지 검증 단계입니다.",
         "M2 Max (24.52x, 15.32x, 7.98x) and V8 Relaxed-SIMD (1.89x, 1.97x) are kernel benchmarks, not universal UI speedups, and Konva removal is at Phase 0 plus feature-flagged Phase 1-2 bridge.",
       ),
     },

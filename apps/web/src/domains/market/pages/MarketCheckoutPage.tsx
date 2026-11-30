@@ -105,7 +105,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
   const callbackRef = useRef<string | null>(null);
 
   useDocumentTitle(t("마켓 결제 · ToonStudio", "Market checkout · ToonStudio"));
-  useMetaDescription(t("마켓 리소스의 가격과 라이선스를 확인하고 안전하게 결제합니다.", "Review the price and license of a market resource and pay securely."));
+  useMetaDescription(t("마켓 리소스의 가격과 라이선스를 확인하고 안전하게 결제해요.", "Review the price and license of a market resource and pay securely."));
 
   const authenticated = ready && status === "authenticated" && Boolean(session.user.id);
 
@@ -123,7 +123,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
       })
       .catch(async (caught) => {
         if (controller.signal.aborted) return;
-        const message = await getApiErrorMessage(caught, t("가격과 결제 정책을 불러오지 못했습니다.", "Could not load the price and payment policy."));
+        const message = await getApiErrorMessage(caught, t("가격과 결제 정책을 불러오지 못했어요.", "Could not load the price and payment policy."));
         if (!controller.signal.aborted) setError(message);
       })
       .finally(() => {
@@ -144,10 +144,10 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
   };
 
   const completeAcquisition = useCallback(async () => {
-    if (!id) throw new Error(t("리소스 식별자가 없습니다.", "Missing resource identifier."));
+    if (!id) throw new Error(t("리소스 식별자가 없어요.", "Missing resource identifier."));
     const target = await resolveCreatorMarketplaceCloudLibraryAcquisitionTarget(id);
     if (target.state !== "available") {
-      throw new Error(t("결제는 확인됐지만 현재 공개된 설치 대상을 찾을 수 없습니다.", "Payment is confirmed, but no currently available install target was found."));
+      throw new Error(t("결제는 확인됐지만 현재 공개된 설치 대상을 찾을 수 없어요.", "Payment is confirmed, but no currently available install target was found."));
     }
     const currentId = target.currentHead.id;
     const targetRecord = record?.id === currentId
@@ -155,7 +155,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
       : await getCreatorMarketplaceResource(currentId);
     const acquired = await acquireResource(targetRecord, target.logicalPackId);
     if (!acquired) {
-      throw new Error(t("결제는 확인됐지만 내 에셋 보관을 완료하지 못했습니다. 주문 내역은 유지됩니다.", "Payment is confirmed, but adding to your assets did not complete. Your order history is kept."));
+      throw new Error(t("결제는 확인됐지만 내 소재 보관을 완료하지 못했어요. 주문 내역은 유지돼요.", "Payment is confirmed, but adding to your assets did not complete. Your order history is kept."));
     }
     setCompleted(true);
     return currentId;
@@ -166,7 +166,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
     const params = new URLSearchParams(location.search);
     const state = params.get("payment");
     if (state === "fail") {
-      const message = params.get("message") || t("결제가 완료되지 않았습니다.", "The payment was not completed.");
+      const message = params.get("message") || t("결제가 완료되지 않았어요.", "The payment was not completed.");
       setError(message.slice(0, 300));
       return;
     }
@@ -194,7 +194,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
       })
       .catch(async (caught) => {
         callbackRef.current = null;
-        setError(await getApiErrorMessage(caught, t("결제 승인 확인에 실패했습니다.", "Failed to confirm the payment.")));
+        setError(await getApiErrorMessage(caught, t("결제 승인 확인에 실패했어요.", "Failed to confirm the payment.")));
       })
       .finally(() => setWorking(false));
   }, [authenticated, completeAcquisition, id, location.search, navigate, t]);
@@ -211,7 +211,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
         setOrder(null);
         throw new Error(
           t(
-            `서버에서 확인된 결제 금액(${formatKrw(nextOrder.amount)})이 화면에 표시된 금액(${formatKrw(quote.amount)})과 다릅니다. 잠시 후 다시 시도해 주세요.`,
+            `서버에서 확인된 결제 금액(${formatKrw(nextOrder.amount)})이 화면에 표시된 금액(${formatKrw(quote.amount)})과 달라요. 잠시 후 다시 시도해 주세요.`,
             `The server-confirmed payment amount (${formatKrw(nextOrder.amount)}) differs from the quoted amount (${formatKrw(quote.amount)}). Please try again later.`,
           ),
         );
@@ -222,7 +222,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
         return;
       }
       if (!nextOrder.clientKey) {
-        throw new Error(t("결제 클라이언트 키가 준비되지 않았습니다.", "The payment client key is not ready."));
+        throw new Error(t("결제 클라이언트 키가 준비되지 않았어요.", "The payment client key is not ready."));
       }
       await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
       const factory = await loadTossPaymentsSdk();
@@ -242,7 +242,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
     } catch (caught) {
       setOrder(null);
       setWidgets(null);
-      setError(await getApiErrorMessage(caught, t("결제 준비에 실패했습니다.", "Failed to prepare the payment.")));
+      setError(await getApiErrorMessage(caught, t("결제 준비에 실패했어요.", "Failed to prepare the payment.")));
     } finally {
       setWorking(false);
     }
@@ -264,7 +264,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
         failUrl: failUrl.toString(),
       });
     } catch (caught) {
-      setError(await getApiErrorMessage(caught, t("결제창을 열지 못했습니다.", "Could not open the payment window.")));
+      setError(await getApiErrorMessage(caught, t("결제창을 열지 못했어요.", "Could not open the payment window.")));
       setWorking(false);
     }
   };
@@ -282,7 +282,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
       setReceiptUrl(confirmed.receiptUrl);
       await completeAcquisition();
     } catch (caught) {
-      setError(await getApiErrorMessage(caught, t("개발용 결제 승인에 실패했습니다.", "Failed to approve the development mock payment.")));
+      setError(await getApiErrorMessage(caught, t("개발용 결제 승인에 실패했어요.", "Failed to approve the development mock payment.")));
     } finally {
       setWorking(false);
     }
@@ -295,7 +295,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
     try {
       await completeAcquisition();
     } catch (caught) {
-      setError(await getApiErrorMessage(caught, t("내 에셋에 추가하지 못했습니다.", "Could not add it to your assets.")));
+      setError(await getApiErrorMessage(caught, t("내 소재에 추가하지 못했어요.", "Could not add it to your assets.")));
     } finally {
       setWorking(false);
     }
@@ -324,7 +324,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
             <div>
               <h1 className="text-xl font-bold text-fg">{t("마켓 결제", "Market checkout")}</h1>
               <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                {t("서버에서 상품과 금액을 다시 검증한 뒤 결제를 승인하고 계정 이용 권한을 부여합니다.", "The server re-validates the product and amount, then approves the payment and grants usage rights to your account.")}
+                {t("서버에서 상품과 금액을 다시 검증한 뒤 결제를 승인하고 계정 이용 권한을 부여해요.", "The server re-validates the product and amount, then approves the payment and grants usage rights to your account.")}
               </p>
             </div>
           </div>
@@ -336,7 +336,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
             </div>
           ) : notFound ? (
             <div className="py-10 text-center">
-              <p className="text-sm text-fg-2">{t("결제할 리소스 정보를 찾을 수 없습니다.", "The resource to pay for could not be found.")}</p>
+              <p className="text-sm text-fg-2">{t("결제할 리소스 정보를 찾을 수 없어요.", "The resource to pay for could not be found.")}</p>
               <p className="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed text-fg-3">
                 {t("링크가 만료되었거나 리소스가 내려갔을 수 있어요. 마켓에서 다시 찾거나 위시리스트를 확인해 보세요.", "The link may have expired or the resource may have been taken down. Search the market again or check your wishlist.")}
               </p>
@@ -353,7 +353,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
             <div role="alert" className="py-10 text-center">
               <p className="text-sm font-semibold text-fg">{t("지금은 리소스 정보를 불러올 수 없어요", "Resource information is unavailable right now")}</p>
               <p className="mx-auto mt-1.5 max-w-sm text-xs leading-relaxed text-fg-3">
-                {t("네트워크 상태를 확인한 뒤 다시 시도해 주세요. 같은 리소스의 결제 정보로 돌아갑니다.", "Check your network connection and try again to return to checkout for this resource.")}
+                {t("네트워크 상태를 확인한 뒤 다시 시도해 주세요. 같은 리소스의 결제 정보로 돌아가요.", "Check your network connection and try again to return to checkout for this resource.")}
               </p>
               <button
                 type="button"
@@ -367,7 +367,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
           ) : !quote ? (
             <div role="alert" className="py-10 text-center">
               <p className="text-sm text-fg-2">
-                {error ?? t("가격과 결제 정책을 불러오지 못했습니다.", "Could not load the price and payment policy.")}
+                {error ?? t("가격과 결제 정책을 불러오지 못했어요.", "Could not load the price and payment policy.")}
               </p>
               <button
                 type="button"
@@ -381,14 +381,14 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
             <div className="space-y-4 py-8 text-center">
               <CheckCircle2 className="mx-auto size-12 text-good" aria-hidden="true" />
               <div>
-                <h2 className="text-lg font-bold text-fg">{t("구매 및 내 에셋 추가가 완료됐습니다", "Purchase complete — added to your assets")}</h2>
+                <h2 className="text-lg font-bold text-fg">{t("구매 및 내 소재 추가가 완료됐어요", "Purchase complete — added to your assets")}</h2>
                 <p className="mt-1 text-sm text-fg-2">
-                  {t("계정에 이용 권한이 기록되어 다른 기기에서도 다시 확인할 수 있습니다.", "Usage rights are recorded on your account, so you can access them again on other devices.")}
+                  {t("계정에 이용 권한이 기록되어 다른 기기에서도 다시 확인할 수 있어요.", "Usage rights are recorded on your account, so you can access them again on other devices.")}
                 </p>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
                 <Link href="/market/library" className={buttonClass({ variant: "solid", size: "md" })}>
-                  {t("내 에셋 보기", "View my assets")}
+                  {t("내 소재 보기", "View my assets")}
                 </Link>
                 {receiptUrl ? (
                   <a
@@ -462,7 +462,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                       ))}
                     </div>
                     <p className="mt-2 text-[0.65rem] leading-relaxed text-fg-3">
-                      {t("실제 표시되는 간편결제는 PG 계약, 브라우저·기기, 카드사 지원 여부에 따라 달라질 수 있습니다.", "The express payment options actually shown may vary depending on the PG contract, browser/device, and card issuer support.")}
+                      {t("실제 표시되는 간편결제는 PG 계약, 브라우저·기기, 카드사 지원 여부에 따라 달라질 수 있어요.", "The express payment options actually shown may vary depending on the PG contract, browser/device, and card issuer support.")}
                     </p>
                   </section>
 
@@ -479,7 +479,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                     </div>
                   ) : !quote.checkoutEnabled ? (
                     <div className="rounded-xl border border-warn/40 bg-warn/10 p-4 text-sm text-fg">
-                      {t("운영 모드는 유료지만 PG 키 또는 계약 설정이 아직 준비되지 않아 결제를 시작할 수 없습니다.", "Operation mode is paid, but the PG key or contract setup is not ready yet, so payment cannot start.")}
+                      {t("운영 모드는 유료지만 PG 키 또는 계약 설정이 아직 준비되지 않아 결제를 시작할 수 없어요.", "Operation mode is paid, but the PG key or contract setup is not ready yet, so payment cannot start.")}
                     </div>
                   ) : (
                     <>
@@ -491,7 +491,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                           className="mt-0.5 rounded border-line text-accent focus:ring-accent"
                         />
                         <span className="leading-relaxed">
-                          {t("표시된 가격, 환불·이용 정책과 리소스 라이선스를 확인했으며 구매에 동의합니다.", "I have reviewed the displayed price, refund/usage policy, and resource license, and I agree to purchase.")}
+                          {t("표시된 가격, 환불·이용 정책과 리소스 라이선스를 확인했으며 구매에 동의해요.", "I have reviewed the displayed price, refund/usage policy, and resource license, and I agree to purchase.")}
                         </span>
                       </label>
 
@@ -549,7 +549,7 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                 </>
               ) : !authenticated ? (
                 <div className="rounded-xl border border-warn/40 bg-warn/10 p-4 text-sm text-fg">
-                  {t("무료 리소스도 내 에셋에 추가하려면 로그인이 필요합니다.", "Sign-in is required to add even free resources to your assets.")}
+                  {t("무료 리소스도 내 소재에 추가하려면 로그인이 필요해요.", "Sign-in is required to add even free resources to your assets.")}
                   <button
                     type="button"
                     onClick={() => requestAuthModalOpen({ reason: "protected-action", source: "market-checkout", mode: "login" })}
@@ -569,14 +569,14 @@ function MarketCheckoutResourcePage({ id }: { readonly id: string }) {
                     className: "w-full disabled:opacity-40",
                   })}
                 >
-                  {working ? t("내 에셋에 추가 중…", "Adding to your assets…") : t("무료로 내 에셋에 추가", "Add to my assets for free")}
+                  {working ? t("내 소재에 추가 중…", "Adding to your assets…") : t("무료로 내 소재에 추가", "Add to my assets for free")}
                 </button>
               )}
 
               {working && new URLSearchParams(location.search).get("payment") === "success" ? (
                 <div role="status" className="flex items-center gap-2 rounded-xl border border-accent/30 bg-accent/5 p-3 text-xs text-fg-2">
                   <Loader2 className="size-4 animate-spin text-accent" aria-hidden="true" />
-                  {t("결제 승인과 계정 권한을 확인하고 있습니다.", "Confirming the payment approval and account rights.")}
+                  {t("결제 승인과 계정 권한을 확인하고 있어요.", "Confirming the payment approval and account rights.")}
                 </div>
               ) : null}
 

@@ -20,11 +20,11 @@ export const THREE_D_WAVE4_CSM_MESHLET_CARDS: readonly EngineeringAtlasEntry[] =
     ),
     background: [
       t(
-        "거대한 정적 건축물 3D 배경 안에서 캐릭터 팔다리만 움직일 때 매 프레임 4개 캐스케이드 그림자 맵 전체를 다시 그리면 GPU 패스 비용이 낭비됩니다. 또한 WebGPU 에는 레거시 지오메트리 셰이더가 없어 동적 변위 세분화 시 인접 삼각형 경계 균열(Crack)을 막는 현대적 컴퓨트 경로가 필요합니다.",
+        "거대한 정적 건축물 3D 배경 안에서 캐릭터 팔다리만 움직일 때 매 프레임 4개 캐스케이드 그림자 맵 전체를 다시 그리면 GPU 패스 비용이 낭비됩니다. 또한 WebGPU에는 레거시 지오메트리 셰이더가 없어 동적 변위 세분화 시 인접 삼각형 경계 균열(Crack)을 막는 현대적 컴퓨트 경로가 필요합니다.",
         "Redrawing all four shadow cascades when only character limbs move inside static architecture wastes GPU passes, while WebGPU omits legacy geometry shaders.",
       ),
       t(
-        "SplitCsmDirtyTileCache(hybrid-compute-shadow-ink-meshlet.ts)는 광원 방향이 고정된 동안 정적 배경 깊이 타일은 캐시로 유지하고, 이동한 캐릭터 본의 이전·현재 AABB 가 겹치는 캐스케이드 타일만 더티로 표시해 원거리 정적 캐스케이드를 통째로 건너뜁니다.",
+        "SplitCsmDirtyTileCache(hybrid-compute-shadow-ink-meshlet.ts)는 광원 방향이 고정된 동안 정적 배경 깊이 타일은 캐시로 유지하고, 이동한 캐릭터 본의 이전·현재 AABB가 겹치는 캐스케이드 타일만 더티로 표시해 원거리 정적 캐스케이드를 통째로 건너뜁니다.",
         "SplitCsmDirtyTileCache retains static background depth tiles while light direction is steady, marking only cascade tiles touched by moving character bone AABBs.",
       ),
       t(
@@ -117,9 +117,9 @@ export const THREE_D_WAVE4_CSM_MESHLET_CARDS: readonly EngineeringAtlasEntry[] =
       ),
       questions: [
         {
-          question: t("태양 조명 각도 자체가 바뀌면 캐시된 정적 그림자는 어떻게 되나요?", "What happens to cached static shadows when sun direction changes?"),
+          question: t("태양 조명 각도 자체가 바뀌면 캐시된 정적 그림자는 어떻게 됩니까?", "What happens to cached static shadows when sun direction changes?"),
           answer: t(
-            "SplitCsmDirtyTileCache 가 광원 방향 벡터 변화량을 먼저 감지해 임계값을 넘으면 즉시 전체 캐스케이드 타일을 갱신 모드로 전환해 잔상을 남기지 않습니다.",
+            "SplitCsmDirtyTileCache가 광원 방향 벡터 변화량을 먼저 감지해 임계값을 넘으면 즉시 전체 캐스케이드 타일을 갱신 모드로 전환해 잔상을 남기지 않습니다.",
             "SplitCsmDirtyTileCache checks light-direction delta first and marks all cascade tiles dirty whenever the light rotates.",
           ),
         },

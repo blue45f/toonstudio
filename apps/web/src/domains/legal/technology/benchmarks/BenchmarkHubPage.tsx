@@ -17,7 +17,7 @@ import {
   type BenchmarkLocale,
 } from "./benchmark-types";
 
-import { Container } from "@/shared/components/section";
+import { PageShell } from "@/shared/components/layout/PageShell";
 import { useI18n } from "@/shared/lib/i18n";
 import Link from "@/shared/navigation/router-link";
 import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-title";
@@ -25,20 +25,20 @@ import { useDocumentTitle, useMetaDescription } from "@/shared/seo/use-document-
 const COPY = {
   ko: {
     eyebrow: `GRANULAR BENCHMARK SUITE · ${BENCHMARK_SNAPSHOT_DATE}`,
-    title: "세부 항목별 5대 기술 벤치마크 스위트",
+    title: "세부 항목별 기술 벤치마크 5종",
     subtitle:
-      "브러시 15종 · 필터 15종 · 실시간 협업/가상 오피스 14종 · 3D/CAD/조형 15종 · AI 보조/저작권 12종을 실제 코드 근거와 경쟁 툴 강점까지 함께 대조했습니다.",
-    docTitle: "ToonStudio 세부 항목별 5대 기술 벤치마크 스위트",
+      "브러시 15종, 필터 15종, 실시간 협업과 가상 오피스 14종, 3D/CAD/조형 15종, AI 보조와 저작권 12종을 실제 코드 근거와 경쟁 툴의 강점까지 함께 비교했습니다.",
+    docTitle: "ToonStudio 세부 항목별 기술 벤치마크 5종",
     metaDescription:
-      "브러시·필터·실시간 협업/가상 오피스·3D/CAD/조형·AI 보조 및 Rights BOM을 경쟁 도구들과 1:1 실측 대조한 기술 벤치마크 허브입니다.",
+      "브러시, 필터, 실시간 협업과 가상 오피스, 3D/CAD/조형, AI 보조와 Rights BOM을 경쟁 도구와 1:1로 실측 대조한 기술 벤치마크 허브입니다.",
     statAreas: "세부 벤치마크 영역",
     statItems: "1:1 실측 대조 항목",
     statTools: "비교 대상 도구 (중복 제외)",
     statEvidence: "검증된 코드베이스 근거 파일",
     suitesEyebrow: "5 DEEP-DIVE BENCHMARKS",
-    suitesTitle: "영역별 1:1 정밀 벤치마크 바로 열기",
+    suitesTitle: "영역별 1:1 벤치마크 열기",
     suitesSubtitle:
-      "각 페이지에서 경쟁 툴 열을 골라 비교하고, 항목마다 벤치마킹 원천·저장소 코드 경로·정직한 한계를 펼쳐 확인할 수 있습니다.",
+      "페이지마다 경쟁 툴 열을 골라 비교하고, 항목마다 벤치마킹 원천과 저장소 코드 경로, 정직한 한계를 펼쳐 볼 수 있습니다.",
     openDetail: "세부 벤치마크 열기",
     itemsUnit: "항목",
     toolsUnit: "개 도구",
@@ -51,11 +51,11 @@ const COPY = {
     charter2Title: "2. 전 항목 저장소 파일 경로 검증",
     charter2Body:
       "모든 비교 행마다 실제 코드베이스 경로를 붙이며, 테스트가 해당 파일 존재 여부를 자동 검증합니다.",
-    charter3Title: "3. 경쟁 도구 강점·생태계 정직 병기",
+    charter3Title: "3. 경쟁 도구의 강점과 생태계도 그대로 적기",
     charter3Body:
       "CSP Assets, Rebelle 유화, Photoshop Firefly, Blender DCC, Shapr3D CAD, Nomad 스컬프 등 각 도구가 앞서는 영역을 그대로 밝힙니다.",
     crossEyebrow: "CROSS-LINKS",
-    crossTitle: "종합 비교표 & 기술 자료 허브로 이어 보기",
+    crossTitle: "종합 비교표와 기술 자료 허브로 이어 보기",
   },
   en: {
     eyebrow: `GRANULAR BENCHMARK SUITE · ${BENCHMARK_SNAPSHOT_DATE}`,
@@ -108,7 +108,7 @@ export function BenchmarkHubPage() {
   );
 
   return (
-    <Container size="wide" className="py-7 sm:py-10 lg:py-12">
+    <PageShell surfaceKind="explanation">
       <AboutSectionNav variant="compact" />
 
       <header className="mt-5 rounded-[2rem] border border-line/75 bg-panel/80 p-6 shadow-sm sm:p-8 lg:p-10">
@@ -294,6 +294,6 @@ export function BenchmarkHubPage() {
           ))}
         </div>
       </section>
-    </Container>
+    </PageShell>
   );
 }

@@ -30,7 +30,7 @@ export const D = {
   ai: t("AI·에이전트", "AI & agents"),
   engines: t("엔진·표준", "Engines & standards"),
   animation: t("2D 애니메이션·모션", "2D animation & motion"),
-  market: t("마켓·소재·창작자 지원", "Marketplaces, assets & creator support"),
+  market: t("마켓, 소재, 창작자 지원", "Marketplaces, assets & creator support"),
   identity: t("계정·로그인", "Accounts & sign-in"),
 } as const;
 

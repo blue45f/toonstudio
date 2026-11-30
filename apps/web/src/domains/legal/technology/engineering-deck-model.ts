@@ -177,14 +177,14 @@ export const DECK_TRACK_META: Record<DeckTrack, { readonly label: LocalizedText;
   lecture: {
     label: t("심화 강의", "Deep lecture"),
     description: t(
-      "한 컷을 따라 입력·렌더링·저장·3D·협업·AI를 레슨 단위로 깊게 다룹니다.",
+      "한 컷을 따라 입력, 렌더링, 저장, 3D, 협업, AI를 레슨 단위로 깊게 다룹니다.",
       "Follows one panel through input, rendering, storage, 3D, collaboration and AI lesson by lesson.",
     ),
   },
   atlas: {
     label: t("기술 도감 부록", "Tech atlas appendix"),
     description: t(
-      "질의응답 대비용 부록입니다. 도감 카드마다 도식 → 코드 → 쓰인 곳 순서로 보여 주며 시간 배정은 없습니다. [ ] 키로 카드 단위로 이동합니다.",
+      "질의응답 대비용 부록입니다. 도감 카드마다 도식, 코드, 쓰인 곳 순서로 보여 주며 시간 배정은 없습니다. [ ] 키로 카드 단위로 이동합니다.",
       "A Q&A backup. Each atlas card shows its diagram, then code, then where it is used, with no time budget. Use [ ] to move card by card.",
     ),
   },
@@ -209,7 +209,7 @@ export const DECK_TRACK_PAGE_COPY: Record<DeckTrack, { readonly title: Localized
   lecture: {
     title: t("ToonStudio 기술 발표 모드 · 심화 강의", "ToonStudio engineering presentation · deep lecture"),
     description: t(
-      "한 컷을 따라 입력·렌더링·저장·3D·협업·AI를 레슨 단위로 다루는 심화 강의 슬라이드입니다. 슬라이드는 16:9로 맞춰지고, 키보드로 전체 화면(F)·발표자 노트(N)·개요(O)·블랙아웃(B)을 조작합니다.",
+      "한 컷을 따라 입력, 렌더링, 저장, 3D, 협업, AI를 레슨 단위로 다루는 심화 강의 슬라이드입니다. 슬라이드는 16:9로 맞춰지고, 키보드로 전체 화면(F)·발표자 노트(N)·개요(O)·블랙아웃(B)을 조작합니다.",
       "Deep-lecture slides that follow one panel through input, rendering, storage, 3D, collaboration and AI lesson by lesson. Slides scale to fit at 16:9, and the keyboard controls fullscreen (F), speaker notes (N), overview (O) and blackout (B).",
     ),
   },
@@ -418,7 +418,7 @@ function buildBriefTrack(localize: Localize): DeckTrackModel {
       points: [
         localize(t("제품 문제부터 시작", "Start with the product problem")),
         localize(t("실제 상태와 설계 상태 구분", "Separate live and designed scope")),
-        localize(t("코드·테스트·워크플로 근거 연결", "Connect code, tests and workflow evidence")),
+        localize(t("코드, 테스트, 워크플로 근거 연결", "Connect code, tests and workflow evidence")),
       ],
       notes: localize(t(
         "기술 목록을 읽는 발표가 아니라 왜 이 경계를 선택했는지 설명하는 발표입니다.",
@@ -659,7 +659,7 @@ export function deckSlideProblems(slide: DeckSlide): readonly string[] {
   }
   if (slide.layout === "modules" && !slide.modules?.length) at("modules 레이아웃인데 타일이 없음");
   if (slide.layout === "demo" && !slide.demoSteps?.length) at("demo 레이아웃인데 단계가 없음");
-  if (slide.layout === "qa" && !slide.links?.length && !slide.qr) at("qa 레이아웃인데 링크와 QR 이 모두 없음");
+  if (slide.layout === "qa" && !slide.links?.length && !slide.qr) at("qa 레이아웃인데 링크와 QR이 모두 없음");
   if (slide.qr && !/^(?:\/|https:\/\/)/u.test(slide.qr.href)) at(`QR 대상은 / 로 시작하는 사이트 경로 또는 https 주소여야 함: ${slide.qr.href}`);
   return problems;
 }

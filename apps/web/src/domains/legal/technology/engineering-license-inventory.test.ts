@@ -99,7 +99,7 @@ describe("AI 모델 자산 라이선스 데이터", () => {
     expect(detector?.note?.en).toContain("additional review");
     expect(recognizer?.rightsStatus).toBe("declared-permissive");
     expect(recognizer?.bytes).toBe(13_418_787);
-    expect(recognizer?.note?.ko).toContain("원본과 바이트까지 같다");
+    expect(recognizer?.note?.ko).toContain("원본과 바이트까지 같습니다");
   });
 
   it("배포되는 라이선스 표가 파생 사전과 옮겨 온 comic-translate 코드의 출처·변경 사실을 싣는다(UL-9)", () => {
@@ -125,7 +125,7 @@ describe("AI 모델 자산 라이선스 데이터", () => {
     expect(tag2pix?.rightsStatus).toBe("restricted");
     expect(tag2pix?.license).toContain("Non-commercial");
     expect(tag2pix?.license).toContain("redistribution restricted");
-    expect(tag2pix?.note?.ko).toContain("ONNX 변환은 이 제한을 해소하지 않는다");
+    expect(tag2pix?.note?.ko).toContain("ONNX 변환은 이 제한을 해소하지 않습니다");
   });
 
   it("Paprika 원본 조건 충돌과 Face Paint의 MIT 체크포인트·학습 출처 검토를 구별한다", () => {
@@ -138,7 +138,7 @@ describe("AI 모델 자산 라이선스 데이터", () => {
     expect(face?.rightsStatus).toBe("declared-permissive");
     expect(face?.license).toBe("MIT (repository checkpoint)");
     expect(face?.note?.ko).toContain("별도 학습 모델");
-    expect(face?.note?.ko).toContain("단정하지 않는다");
+    expect(face?.note?.ko).toContain("단정하지 않습니다");
     expect(face?.note?.ko).toContain("root MIT와 함께 배포");
     expect(face?.note?.ko).toContain("학습 출처는 일부만 공개");
     expect(paprika?.license).not.toBe("MIT");

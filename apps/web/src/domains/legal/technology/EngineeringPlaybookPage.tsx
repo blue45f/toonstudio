@@ -96,7 +96,7 @@ const RELOCATED = [
     href: "/about/technology/guides#blueprints",
     icon: Wrench,
     title: { ko: "재사용 청사진", en: "Reuse blueprints" },
-    body: { ko: "다른 서비스에 옮길 때의 첫 경계·첫 완료·장애 훈련은 적용 가이드로 옮겼습니다.", en: "First boundary, first milestone and failure drills now live in the guides." },
+    body: { ko: "다른 서비스에 옮길 때의 첫 경계와 첫 완료, 장애 훈련은 적용 가이드로 옮겼습니다.", en: "First boundary, first milestone and failure drills now live in the guides." },
   },
   {
     href: "/about/technology/deck",
@@ -108,7 +108,7 @@ const RELOCATED = [
     href: "/about/technology/videos#film-treatments",
     icon: Film,
     title: { ko: "영상 트리트먼트", en: "Film treatments" },
-    body: { ko: "15초·45초·90초·6분 영상 구성은 영상 페이지로 옮겼습니다.", en: "The 15s, 45s, 90s and 6-minute film plans moved to the video page." },
+    body: { ko: "15초, 45초, 90초, 6분짜리 영상 구성은 영상 페이지로 옮겼습니다.", en: "The 15s, 45s, 90s and 6-minute film plans moved to the video page." },
   },
 ] as const;
 
@@ -187,10 +187,10 @@ export function EngineeringPlaybookPage() {
 
       <EngineeringKeySummary
         points={[
-          bi("데이터 권위·실패 범위·대체 경로·검증 순서를 패키지 선택보다 먼저 정합니다.", "Data authority, failure scope, fallbacks and verification order come before package choices."),
-          bi("열 가지 결정은 모두 질문 → 배경 → 구조와 선택 → 성과 → 다른 서비스 적용 → 한계 순서로 읽습니다.", "All ten decisions read as question → background → structure → results → reuse → limits."),
+          bi("데이터 권위와 실패 범위, 대체 경로, 검증 순서를 패키지 선택보다 먼저 정합니다.", "Data authority, failure scope, fallbacks and verification order come before package choices."),
+          bi("열 가지 결정은 모두 질문, 배경, 구조와 선택, 성과, 다른 서비스 적용, 한계의 순서로 읽습니다.", "All ten decisions read as question → background → structure → results → reuse → limits."),
           bi("경쟁 제품은 기능 목록이 아니라 원칙으로 읽고, 확인하지 못한 동등성은 주장하지 않습니다.", "Competitors are read as principles, not feature lists; unverified parity is never claimed."),
-          bi("AI는 제품 기능·로컬 추론·개발 도구·조사로 나눠 권한과 완료 기준을 따로 둡니다.", "AI is split into product features, local inference, engineering tools and research, each with its own permissions."),
+          bi("AI는 제품 기능과 로컬 추론, 개발 도구, 조사로 나눠 권한과 완료 기준을 따로 둡니다.", "AI is split into product features, local inference, engineering tools and research, each with its own permissions."),
         ]}
         meta={(
           <>
@@ -209,7 +209,7 @@ export function EngineeringPlaybookPage() {
               eyebrow="DESIGN PRINCIPLES"
               title={bi("패키지 선택보다 먼저 고정한 다섯 가지 원칙", "Five principles fixed before package selection")}
               description={bi(
-                "브러시·협업·3D·AI처럼 구현 방식이 크게 다른 기능에도 같은 원칙을 적용합니다.",
+                "브러시와 협업, 3D, AI처럼 구현 방식이 크게 다른 기능에도 같은 원칙을 적용합니다.",
                 "The same principles apply to very different capabilities such as brushes, collaboration, 3D and AI.",
               )}
             />
@@ -273,7 +273,7 @@ export function EngineeringPlaybookPage() {
                     summary={(
                       <>
                         <Workflow size={16} className="shrink-0 text-accent" aria-hidden="true" />
-                        <span>{bi("구조·성과·적용·한계와 근거", "Structure, results, reuse, limits and evidence")}</span>
+                        <span>{bi("구조, 성과, 적용, 한계와 근거", "Structure, results, reuse, limits and evidence")}</span>
                       </>
                     )}
                   >
@@ -304,7 +304,7 @@ export function EngineeringPlaybookPage() {
               eyebrow="MARKET & PRODUCT BENCHMARKS"
               title={bi("경쟁 제품을 기능 체크리스트가 아니라 제품 원칙으로 읽기", "Read competing products as product principles, not feature checklists")}
               description={bi(
-                "실제 사용, 제한된 평가, UX 참고와 대안을 구분합니다. 공식 문서에서 확인하지 못한 접근성·암호화·성능을 ‘없음’으로 판정하지 않고, 실제 벤치마크 없는 동등성 표현도 쓰지 않습니다.",
+                "실제 사용, 제한된 평가, UX 참고와 대안을 구분합니다. 공식 문서에서 확인하지 못한 접근성과 암호화, 성능을 ‘없음’으로 판정하지 않고, 실제 벤치마크 없는 동등성 표현도 쓰지 않습니다.",
                 "Used, bounded evaluation, UX inspiration and alternatives remain distinct. Unknown accessibility, encryption or performance is never treated as absence, and parity is never claimed without real benchmarks.",
               )}
             />
@@ -320,7 +320,7 @@ export function EngineeringPlaybookPage() {
                   <p className="mt-4 rounded-2xl bg-raised/70 p-4 text-sm leading-7 text-fg-2">{bi(group.marketSignal.ko, group.marketSignal.en)}</p>
                   <EngineeringDisclosure
                     className="mt-4"
-                    summary={<span>{bi("배운 점·적용·주장하지 않는 범위", "Learned, applied and not claimed")}</span>}
+                    summary={<span>{bi("배운 점, 적용, 주장하지 않는 범위", "Learned, applied and not claimed")}</span>}
                   >
                     {group.observedPatterns?.length ? (
                       <BulletList icon={LibraryBig} title={bi("공식 자료에서 확인한 패턴", "Patterns observed in official material")} items={group.observedPatterns.map((item) => bi(item.ko, item.en))} />
@@ -395,7 +395,7 @@ export function EngineeringPlaybookPage() {
               eyebrow="MOVED FOR CLARITY"
               title={bi("목적에 맞는 페이지로 옮긴 자료", "Material moved to its purpose-built page")}
               description={bi(
-                "플레이북은 원칙과 결정만 다룹니다. 적용 순서·발표 구성·영상 구성은 아래 페이지에서 이어집니다.",
+                "플레이북은 원칙과 결정만 다룹니다. 적용 순서와 발표 구성, 영상 구성은 아래 페이지에서 이어집니다.",
                 "The playbook covers principles and decisions only. Adoption steps, talk plans and film plans continue on these pages.",
               )}
             />

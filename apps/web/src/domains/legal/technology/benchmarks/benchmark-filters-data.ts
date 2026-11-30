@@ -27,7 +27,7 @@ const FILTER_TOOLS: readonly BenchmarkToolProfile[] = [
       "Unifies lossless Float32 frequency separation, local PatchMatch, 7-band spectral filters, smart stacks and GPU screentone/JFA locally",
     ),
     honestStrength: t(
-      "서버 업로드나 유료 플러그인 없이 브라우저에서 비파괴 필터·주파수 분리·PatchMatch·스크린톤을 즉시 실행",
+      "서버 업로드나 유료 플러그인 없이 브라우저에서 비파괴 필터·주파수 분리, PatchMatch, 스크린톤을 즉시 실행",
       "Executes non-destructive filters, frequency separation, PatchMatch and screentones locally with zero upload or fees",
     ),
   },
@@ -35,7 +35,7 @@ const FILTER_TOOLS: readonly BenchmarkToolProfile[] = [
     id: "photoshop",
     name: "Adobe Photoshop",
     shortName: "Photoshop",
-    role: t("사진 리터칭·필터·비파괴 스마트 오브젝트 업계 표준", "Industry standard for photo retouching, filters & Smart Objects"),
+    role: t("사진 리터칭, 필터, 비파괴 스마트 오브젝트 업계 표준", "Industry standard for photo retouching, filters & Smart Objects"),
     pricing: t("월간 Creative Cloud 구독", "Monthly Creative Cloud subscription"),
     platform: t("Windows · macOS · iPad · Web", "Windows · macOS · iPad · Web"),
     benchmarkTakeaway: t(
@@ -51,7 +51,7 @@ const FILTER_TOOLS: readonly BenchmarkToolProfile[] = [
     id: "csp",
     name: "Clip Studio Paint",
     shortName: "CSP",
-    role: t("만화·웹툰 보정·스크린톤·선화 추출 특화 드로잉 툴", "Manga & webtoon grading, screentone & line-art specialist"),
+    role: t("만화·웹툰 보정, 스크린톤, 선화 추출 특화 드로잉 툴", "Manga & webtoon grading, screentone & line-art specialist"),
     pricing: t("영구판(PC) 또는 월/연 구독", "One-time (PC) or monthly/annual subscription"),
     platform: t("Windows · macOS · iPad · Android", "Windows · macOS · iPad · Android"),
     benchmarkTakeaway: t(
@@ -59,7 +59,7 @@ const FILTER_TOOLS: readonly BenchmarkToolProfile[] = [
       "Benchmarked for gradient maps, multi-layer liquify, screentone/border effects and comic stylization filters",
     ),
     honestStrength: t(
-      "만화 원고 전용 톤·집중선·경계선 효과와 600dpi 대형 원고에서의 안정적인 필터 응답",
+      "만화 원고 전용 톤, 집중선, 경계선 효과와 600dpi 대형 원고에서의 안정적인 필터 응답",
       "Polished comic screentone/border effects and dependable filter performance on 600dpi print pages",
     ),
   },
@@ -87,7 +87,7 @@ const FILTER_TOOLS: readonly BenchmarkToolProfile[] = [
     pricing: t("일회성 유료 구매", "One-time purchase"),
     platform: t("iPadOS 전용", "iPadOS only"),
     benchmarkTakeaway: t(
-      "좌우 드래그 강도 조절과 즉각적인 색수차·블룸·하프톤 미리보기 피드백을 참고",
+      "좌우 드래그 강도 조절과 즉각적인 색수차, 블룸, 하프톤 미리보기 피드백을 참고",
       "Referenced for instant visual feedback on chromatic aberration, bloom and halftone previews",
     ),
     honestStrength: t(
@@ -123,7 +123,7 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
     "1:1 Granular Filter, Retouching & Warp Benchmark (15 Items × 6 Tools)",
   ),
   subtitle: t(
-    "블러·선명화·무손실 Float32 주파수 분리·로컬 PatchMatch·액화/워프·7밴드 분광 필터·스마트 필터 스택·GPU 스크린톤/JFA 외곽선까지 항목별로 정직하게 대조했습니다.",
+    "블러, 선명화, 무손실 Float32 주파수 분리·로컬 PatchMatch, 액화/워프, 7밴드 분광 필터·스마트 필터 스택·GPU 스크린톤/JFA 외곽선까지 항목별로 정직하게 대조했습니다.",
     "Detailed breakdown across blur, sharpening, lossless Float32 frequency separation, local PatchMatch, liquify/warp, spectral pigment filters, smart filter stacks and GPU screentone/JFA.",
   ),
   scopeNote: t(
@@ -136,17 +136,17 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
     {
       id: "blur-sharpen",
       label: t("블러·선명화", "Blur & Sharpen"),
-      description: t("가우시안·모션·렌즈 보케 블러와 언샵/하이패스 선명화", "Gaussian, motion, lens bokeh blur and unsharp/high-pass sharpen"),
+      description: t("가우시안, 모션, 렌즈 보케 블러와 언샵/하이패스 선명화", "Gaussian, motion, lens bokeh blur and unsharp/high-pass sharpen"),
     },
     {
       id: "retouch-warp",
-      label: t("복원·리터칭·변형", "Retouch & Warp"),
-      description: t("Float32 주파수 분리·PatchMatch 로컬 인페인팅·액화·메시/퍼펫 워프", "Float32 frequency separation, local PatchMatch, liquify and mesh/puppet warp"),
+      label: t("복원, 리터칭, 변형", "Retouch & Warp"),
+      description: t("Float32 주파수 분리·PatchMatch 로컬 인페인팅, 액화, 메시/퍼펫 워프", "Float32 frequency separation, local PatchMatch, liquify and mesh/puppet warp"),
     },
     {
       id: "color-fx",
-      label: t("색보정·분광·효과", "Color, Spectral & FX"),
-      description: t("7밴드 분광 안료 필터·색수차/그레인·글로우·그라디언트 맵/톤 커브", "7-band spectral filter, chromatic aberration/grain, glow and gradient map/tone curve"),
+      label: t("색보정, 분광, 효과", "Color, Spectral & FX"),
+      description: t("7밴드 분광 안료 필터, 색수차/그레인, 글로우, 그라디언트 맵/톤 커브", "7-band spectral filter, chromatic aberration/grain, glow and gradient map/tone curve"),
     },
     {
       id: "nondestructive-webtoon",
@@ -194,7 +194,7 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
       metricTag: t("액션 컷 방향/중심점 제어", "Action-cut angle & center control"),
       toonstudioMaturity: "current",
       benchmarkOrigin: t(
-        "웹툰 액션 컷에서 필수인 이동 흐리기·방사 흐리기를 각도·거리·중심점 파라미터 커널로 내재화",
+        "웹툰 액션 컷에서 필수인 이동 흐리기·방사 흐리기를 각도, 거리, 중심점 파라미터 커널로 내재화",
         "Implemented directional motion and radial zoom blur kernels essential for webtoon action cuts",
       ),
       evidenceSummary: t(
@@ -211,9 +211,9 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
       ),
       cells: {
         toonstudio: c("full", "방향 모션·방사형 블러 커널 내장", "Built-in directional motion & radial blur"),
-        photoshop: c("full", "모션·방사형·경로(Path) 블러 완비", "Motion, Radial & curved Path Blur"),
+        photoshop: c("full", "모션, 방사형, 경로(Path) 블러 완비", "Motion, Radial & curved Path Blur"),
         csp: c("full", "이동 흐리기·방사 흐리기 내장", "Motion & radial blur built in"),
-        krita: c("full", "모션·렌즈·G'MIC 방사 블러", "Motion blur + G'MIC radial options"),
+        krita: c("full", "모션, 렌즈, G'MIC 방사 블러", "Motion blur + G'MIC radial options"),
         procreate: c("full", "모션·원근(Perspective) 블러 지원", "Motion & Perspective blur supported"),
         magma: c("partial", "기본 블러 중심(방사/모션 제한)", "Basic blur; limited radial/motion options"),
       },
@@ -253,7 +253,7 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
       id: "unsharp-highpass",
       subGroupId: "blur-sharpen",
       title: t("언샵 마스크 · 하이패스 선명화", "Unsharp Mask & High-Pass Sharpen"),
-      metricTag: t("반경·양·임계치 · 선화 선명도", "Radius/Amount/Threshold · crisp ink"),
+      metricTag: t("반경, 양, 임계치 · 선화 선명도", "Radius/Amount/Threshold · crisp ink"),
       toonstudioMaturity: "current",
       benchmarkOrigin: t(
         "Photoshop 언샵 마스크(USM)와 하이패스 오버레이 기법을 필터 갤러리·선명화 커널로 직접 구현",
@@ -273,9 +273,9 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
       ),
       cells: {
         toonstudio: c("full", "언샵 마스크·하이패스 선명화 내장", "Built-in Unsharp Mask & High-Pass"),
-        photoshop: c("full", "USM·하이패스·스마트 샤픈 완비", "USM, High-Pass & Smart Sharpen"),
+        photoshop: c("full", "USM, 하이패스, 스마트 샤픈 완비", "USM, High-Pass & Smart Sharpen"),
         csp: c("full", "언샵 마스크·선명하게 내장", "Unsharp Mask & Sharpen built in"),
-        krita: c("full", "언샵 마스크·하이패스·G'MIC 샤픈", "Unsharp Mask, High-Pass & G'MIC sharpen"),
+        krita: c("full", "언샵 마스크, 하이패스, G'MIC 샤픈", "Unsharp Mask, High-Pass & G'MIC sharpen"),
         procreate: c("full", "슬라이드 선명화(하이패스 수동)", "Slide Sharpen (manual high-pass)"),
         magma: c("partial", "기본 선명화(임계치/하이패스 제한)", "Basic sharpen; limited USM/High-Pass"),
       },
@@ -345,15 +345,15 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
     {
       id: "liquify-tool",
       subGroupId: "retouch-warp",
-      title: t("액화 (Liquify — 밀기·팽창·수축·회오리)", "Liquify (Push, Bloat, Pinch, Twirl)"),
+      title: t("액화 (Liquify — 밀기, 팽창, 수축, 회오리)", "Liquify (Push, Bloat, Pinch, Twirl)"),
       metricTag: t("얼굴·인체 비율 즉시 보정", "Fast anatomy & face proportion fix"),
       toonstudioMaturity: "current",
       benchmarkOrigin: t(
-        "Photoshop·CSP·Procreate의 액화(픽셀 유동화) 브러시를 웹 GPU/변위장 커널로 통합",
+        "Photoshop, CSP, Procreate의 액화(픽셀 유동화) 브러시를 웹 GPU/변위장 커널로 통합",
         "Integrated Photoshop/CSP/Procreate-style displacement-field liquify brushes into the web canvas",
       ),
       evidenceSummary: t(
-        "밀기·팽창·수축·회오리 변위장과 Liquify 전용 패널로 웹툰 캐릭터 얼굴과 체형 비율을 즉시 다듬습니다.",
+        "밀기, 팽창, 수축, 회오리 변위장과 Liquify 전용 패널로 웹툰 캐릭터 얼굴과 체형 비율을 즉시 다듬습니다.",
         "Displacement-field push/bloat/pinch/twirl kernels and dedicated Liquify panel refine character proportions fast.",
       ),
       evidencePaths: [
@@ -366,7 +366,7 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
         "Does not auto-detect facial landmarks for sliders like Photoshop's Face-Aware Liquify.",
       ),
       cells: {
-        toonstudio: c("full", "밀기·팽창·수축·회오리 액화 패널", "Push, bloat, pinch & twirl Liquify panel"),
+        toonstudio: c("full", "밀기, 팽창, 수축, 회오리 액화 패널", "Push, bloat, pinch & twirl Liquify panel"),
         photoshop: c("full", "액화 + Face-Aware 얼굴 인식 슬라이더", "Liquify + Face-Aware landmark sliders"),
         csp: c("full", "픽셀 유동화(다중 레이어 동시 적용)", "Liquify supporting multiple layers at once"),
         krita: c("full", "변형 도구 내 Liquify 모드(비파괴 마스크)", "Liquify transform mode with non-destructive mask"),
@@ -400,7 +400,7 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
         toonstudio: c("full", "메시 워프·퍼펫 핀 오버레이·원근 변형", "Mesh warp, puppet pin overlay & perspective"),
         photoshop: c("full", "퍼펫 워프·원근 워프·자유 메시 최강", "Full Puppet, Perspective & Split Mesh Warp"),
         csp: c("full", "메시 변형·퍼펫 변형(v4) 지원", "Mesh transform & Puppet Warp (v4)"),
-        krita: c("full", "케이지·메시·원근 변형(비파괴 마스크)", "Cage, Mesh & Perspective transform masks"),
+        krita: c("full", "케이지, 메시, 원근 변형(비파괴 마스크)", "Cage, Mesh & Perspective transform masks"),
         procreate: c("partial", "메시 워프 지원(퍼펫 핀 변형 없음)", "Mesh Warp supported; no Puppet Warp pins"),
         magma: c("partial", "자유/원근 변형(퍼펫 워프 없음)", "Free/perspective transform; no Puppet Warp"),
       },
@@ -459,8 +459,8 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
         "Dedicated photography film-stock emulation suites offer more real film scan profiles.",
       ),
       cells: {
-        toonstudio: c("full", "색수차·노이즈·필름 그레인 내장", "Chromatic aberration, noise & film grain"),
-        photoshop: c("full", "노이즈·그레인·렌즈 색수차 완비", "Noise, grain & Lens Correction aberration"),
+        toonstudio: c("full", "색수차, 노이즈, 필름 그레인 내장", "Chromatic aberration, noise & film grain"),
+        photoshop: c("full", "노이즈, 그레인, 렌즈 색수차 완비", "Noise, grain & Lens Correction aberration"),
         csp: c("full", "색수차·펄린 노이즈·필름 효과 지원", "Chromatic aberration, Perlin noise & film FX"),
         krita: c("full", "노이즈 + G'MIC 필름/색수차 다수", "Noise + extensive G'MIC film/aberration FX"),
         procreate: c("full", "색수차·노이즈 실시간 슬라이드 우수", "Snappy real-time Chromatic Aberration & Noise"),
@@ -490,7 +490,7 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
         "32-bit linear HDR lens flare compositing remains deeper in dedicated VFX/32bpc apps.",
       ),
       cells: {
-        toonstudio: c("full", "글로우·블룸·라이트 데코 필터 내장", "Built-in glow, bloom & light decor"),
+        toonstudio: c("full", "글로우, 블룸, 라이트 데코 필터 내장", "Built-in glow, bloom & light decor"),
         photoshop: c("full", "외부 광선·블러 합성·HDR 블룸", "Outer Glow, Screen blur & HDR bloom"),
         csp: c("partial", "가우시안+발광 닷지 조합(전용 블룸 약함)", "Gaussian + Glow Dodge combo; no dedicated bloom"),
         krita: c("full", "글로우 레이어 스타일 + G'MIC 블룸", "Glow layer styles + G'MIC bloom"),
@@ -636,7 +636,7 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
         "Unrivaled in 32-bit HDR photo grading, Camera Raw, Neural Filters and deeply nested Smart Objects.",
       ),
       toonstudioPosition: t(
-        "구독료 없이 웹툰·일러스트 핵심 필터(주파수 분리·PatchMatch·액화·분광 필터·스마트 스택)를 브라우저 로컬로 제공합니다.",
+        "구독료 없이 웹툰·일러스트 핵심 필터(주파수 분리, PatchMatch, 액화, 분광 필터·스마트 스택)를 브라우저 로컬로 제공합니다.",
         "Delivers core illustration & webtoon filters (frequency separation, PatchMatch, liquify, spectral, smart stack) locally at KRW 0.",
       ),
     },
@@ -675,7 +675,7 @@ export const BENCHMARK_FILTERS_DATASET: BenchmarkDataset = {
         "Trades non-destructive stacks for remarkably fluid 120fps Metal gesture previews on iPad.",
       ),
       toonstudioPosition: t(
-        "데스크톱·노트북·태블릿 브라우저에서 나중에 다시 고칠 수 있는 비파괴 스마트 필터 스택을 우선합니다.",
+        "데스크톱, 노트북, 태블릿 브라우저에서 나중에 다시 고칠 수 있는 비파괴 스마트 필터 스택을 우선합니다.",
         "Prioritizes cross-platform non-destructive smart filter stacks that stay editable across revisions.",
       ),
     },

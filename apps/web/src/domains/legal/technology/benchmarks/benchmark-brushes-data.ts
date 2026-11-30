@@ -139,7 +139,7 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
     "1:1 Granular Brush Engine Benchmark (15 Types × 7 Tools)",
   ),
   subtitle: t(
-    "연필·G펜·유체 수채화·임파스토·오일파스텔·마커·듀얼/갈필·커스텀 스튜디오까지 브러시 종류 단위로 실제 코드 구현과 경쟁 툴 강점을 대조했습니다.",
+    "연필, G펜, 유체 수채화, 임파스토, 오일파스텔, 마커, 듀얼/갈필, 커스텀 스튜디오까지 브러시 종류 단위로 실제 코드 구현과 경쟁 툴 강점을 대조했습니다.",
     "Item-by-item audit across pencil, G-pen, fluid watercolor, impasto, pastel, marker, dual-tip and custom brush studio — backed by real repository paths.",
   ),
   scopeNote: t(
@@ -152,17 +152,17 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
     {
       id: "dry-ink",
       label: t("건식·선화", "Dry & Ink"),
-      description: t("연필·샤프·G펜·벡터 선화·교차점 정리", "Pencil, mechanical graphite, G-pen and vector lineart"),
+      description: t("연필, 샤프, G펜, 벡터 선화·교차점 정리", "Pencil, mechanical graphite, G-pen and vector lineart"),
     },
     {
       id: "wet-paint",
       label: t("습식·회화", "Wet & Paint"),
-      description: t("2D 유체 수채화·7밴드 분광 안료·유화 임파스토·오일파스텔·목탄", "2D fluid watercolor, 7-band spectral pigment, oil impasto, pastel & charcoal"),
+      description: t("2D 유체 수채화·7밴드 분광 안료·유화 임파스토, 오일파스텔, 목탄", "2D fluid watercolor, 7-band spectral pigment, oil impasto, pastel & charcoal"),
     },
     {
       id: "marker-texture",
-      label: t("마커·질감·스탬프", "Marker, Dry-Brush & Stamp"),
-      description: t("알코올 마커·에어브러시·듀얼 팁·갈필 붓모·패턴 리본", "Alcohol marker, airbrush, dual-tip, dry-brush split & deco ribbons"),
+      label: t("마커, 질감, 스탬프", "Marker, Dry-Brush & Stamp"),
+      description: t("알코올 마커, 에어브러시, 듀얼 팁·갈필 붓모·패턴 리본", "Alcohol marker, airbrush, dual-tip, dry-brush split & deco ribbons"),
     },
     {
       id: "custom-compat",
@@ -194,8 +194,8 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
         "Native Metal Apple Pencil tilt latency on iPad remains smoothest in Procreate.",
       ),
       cells: {
-        toonstudio: c("full", "R8 종이 그레인·틸트·이방성 흑연 패스", "R8 grain, tilt & anisotropic graphite passes"),
-        csp: c("full", "리얼 연필·샤프·종이 텍스처 풍부", "Real pencil, mechanical & rich paper grain"),
+        toonstudio: c("full", "R8 종이 그레인, 틸트, 이방성 흑연 패스", "R8 grain, tilt & anisotropic graphite passes"),
+        csp: c("full", "리얼 연필, 샤프, 종이 텍스처 풍부", "Real pencil, mechanical & rich paper grain"),
         procreate: c("full", "6B/HB 틸트 쉐이딩 최고 수준", "Top-tier 6B/HB tilt shading on iPad"),
         krita: c("full", "틸트·텍스처 연필 프리셋 다수", "Extensive tilt & textured pencil presets"),
         rebelle: c("full", "종이 요철 물리 연동 흑연 연필", "Paper-tooth physical graphite simulation"),
@@ -292,7 +292,7 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
         "Rebelle 7 leads in live canvas tilt-gravity dripping and long-duration full-sheet fluid drying.",
       ),
       cells: {
-        toonstudio: c("full", "2D Shallow-Water 유체·백런·웻 블룸", "2D Shallow-Water fluid, backrun & wet bloom"),
+        toonstudio: c("full", "2D Shallow-Water 유체, 백런, 웻 블룸", "2D Shallow-Water fluid, backrun & wet bloom"),
         csp: c("partial", "수채 경계 효과(실시간 유체 시뮬 없음)", "Watercolor edge border; no live fluid solver"),
         procreate: c("partial", "습식 텍스처 브러시(물리 유체 미지원)", "Wet-look brushes; no physical fluid sim"),
         krita: c("partial", "RGBA/수채 팁(실시간 유체 시뮬 없음)", "Watercolor tips; no real-time fluid engine"),
@@ -358,7 +358,7 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
         "Rebelle 7 native leads in real-time full-4K global impasto light rotation and palette-knife mixing.",
       ),
       cells: {
-        toonstudio: c("full", "높이장 릴리프·측면광·웨트 픽업 지원", "Heightmap relief, raking light & wet pickup"),
+        toonstudio: c("full", "높이장 릴리프, 측면광, 웨트 픽업 지원", "Heightmap relief, raking light & wet pickup"),
         csp: c("partial", "두꺼운 유화 브러시(실시간 높이장 없음)", "Thick oil brushes; no real-time heightmap"),
         procreate: c("partial", "텍스처 유화(실시간 3D 높이장 없음)", "Textured oil brushes; no dynamic heightmap"),
         krita: c("partial", "RGBA 임파스토 팁(동적 씬 조명 제한)", "RGBA impasto tips; limited dynamic relighting"),
@@ -391,7 +391,7 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
       ),
       cells: {
         toonstudio: c("full", "종이 기질 레시피·텍스처 결합·건식 혼색", "Paper substrate recipes, texture combine & dry blend"),
-        csp: c("full", "오일파스텔·크레용·밑색 혼색 우수", "Strong oil pastel, crayon & color mixing"),
+        csp: c("full", "오일파스텔, 크레용, 밑색 혼색 우수", "Strong oil pastel, crayon & color mixing"),
         procreate: c("full", "파스텔·분필 텍스처 프리셋 풍부", "Rich pastel & chalk texture presets"),
         krita: c("full", "분필/파스텔 엔진·텍스처 매핑 지원", "Chalk/pastel engines with texture mapping"),
         rebelle: c("full", "건식 파스텔·종이 요철 반응 최상급", "Top-tier dry pastel & paper tooth interaction"),
@@ -423,7 +423,7 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
       ),
       cells: {
         toonstudio: c("full", "건식 커널 팁·참조 레이어 문지르기", "Dry kernel tip & reference-layer smudge"),
-        csp: c("full", "목탄·파스텔·손가락 문지르기 지원", "Charcoal, pastel & finger-tip blending"),
+        csp: c("full", "목탄, 파스텔, 손가락 문지르기 지원", "Charcoal, pastel & finger-tip blending"),
         procreate: c("full", "목탄 팩·스머지 툴 완성도 높음", "Polished charcoal set & smudge tool"),
         krita: c("full", "목탄 팁·Color Smudge 엔진 강력", "Strong charcoal tips & Color Smudge engine"),
         rebelle: c("full", "목탄·종이 결 반응 매우 사실적", "Highly realistic charcoal & paper grain response"),
@@ -442,7 +442,7 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
         "Modeled Copic/CSP chisel-nib rotation and translucent glaze buildup in a dedicated marker nib profile",
       ),
       evidenceSummary: t(
-        "닙 각도·종횡비·겹칠 농도를 제어하는 전용 마커 프로파일로 일러스트와 건축 스케치 채색을 지원합니다.",
+        "닙 각도, 종횡비, 겹칠 농도를 제어하는 전용 마커 프로파일로 일러스트와 건축 스케치 채색을 지원합니다.",
         "Dedicated marker nib profile controls chisel angle, aspect ratio and overlapping ink density.",
       ),
       evidencePaths: [
@@ -487,8 +487,8 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
       ),
       cells: {
         toonstudio: c("full", "소프트 감쇠 스탬프·유량/밀도 제어", "Soft falloff stamp with flow/density dynamics"),
-        csp: c("full", "부드러움·강함·비말 에어브러시 완비", "Soft, hard & droplet airbrush set"),
-        procreate: c("full", "소프트·미디엄·하드 에어브러시", "Soft, medium & hard airbrush family"),
+        csp: c("full", "부드러움, 강함, 비말 에어브러시 완비", "Soft, hard & droplet airbrush set"),
+        procreate: c("full", "소프트, 미디엄, 하드 에어브러시", "Soft, medium & hard airbrush family"),
         krita: c("full", "에어브러시+16/32-bit 부동소수점", "Airbrush with 16/32-bit float precision"),
         rebelle: c("full", "에어브러시·스프레이 분사 지원", "Airbrush and splatter spray modes"),
         photoshop: c("full", "에어브러시 유량·16-bit 밴딩 억제", "Airbrush flow with 16-bit anti-banding"),
@@ -506,7 +506,7 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
         "Modeled after Photoshop and CSP dual-tip composition inside the browser brush stamp engine",
       ),
       evidenceSummary: t(
-        "듀얼 팁 전용 프로바이더와 UI 섹션으로 2개 브러시 팁의 크기·간격·블렌드 모드를 조합합니다.",
+        "듀얼 팁 전용 프로바이더와 UI 섹션으로 2개 브러시 팁의 크기, 간격, 블렌드 모드를 조합합니다.",
         "Dual-tip provider and inspector section combine two tips with independent scale, spacing and blend modes.",
       ),
       evidencePaths: [
@@ -551,8 +551,8 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
         "Uses a streamlined browser bristle model rather than heavy 3D multi-hundred-filament desktop simulation.",
       ),
       cells: {
-        toonstudio: c("full", "붓모 물리·갈필·질감 브러시 내장", "Built-in bristle physics & dry-brush runtime"),
-        csp: c("full", "갈필·수묵·거친 붓 프리셋 다양", "Wide range of sumi & dry-brush presets"),
+        toonstudio: c("full", "붓모 물리, 갈필, 질감 브러시 내장", "Built-in bristle physics & dry-brush runtime"),
+        csp: c("full", "갈필, 수묵, 거친 붓 프리셋 다양", "Wide range of sumi & dry-brush presets"),
         procreate: c("full", "건식 붓·오일 브리슬 프리셋 우수", "Strong dry-brush & bristle presets"),
         krita: c("full", "Bristle 엔진·동양화 갈필 지원", "Dedicated Bristle engine & dry ink sets"),
         rebelle: c("full", "물감 고갈 기반 갈필 표현 최상급", "Top-tier paint-depletion dry-brush effect"),
@@ -567,7 +567,7 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
       metricTag: t("연속 리본 · 산포 스탬프", "Continuous ribbon · scatter stamps"),
       toonstudioMaturity: "current",
       benchmarkOrigin: t(
-        "웹툰 배경/의상 마감을 단축하는 CSP 데코 브러시(레이스·사슬·꽃잎·이펙트)를 스탬프·리본 런타임으로 구현",
+        "웹툰 배경/의상 마감을 단축하는 CSP 데코 브러시(레이스, 사슬, 꽃잎, 이펙트)를 스탬프·리본 런타임으로 구현",
         "Built ribbon & scatter stamp pipelines inspired by CSP webtoon deco brushes (lace, chains, petals, FX)",
       ),
       evidenceSummary: t(
@@ -583,7 +583,7 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
         "CSP Assets far surpasses every challenger in sheer volume of user-published commercial deco brushes.",
       ),
       cells: {
-        toonstudio: c("full", "리본·산포·다중 스탬프 조합 엔진", "Ribbon, scatter & multi-stamp engine"),
+        toonstudio: c("full", "리본, 산포, 다중 스탬프 조합 엔진", "Ribbon, scatter & multi-stamp engine"),
         csp: c("full", "데코 리본 브러시·Assets 생태계 최강", "Unrivaled deco ribbon brushes & Assets store"),
         procreate: c("full", "산포/리본 스탬프 커스텀 제작 가능", "Custom scatter and ribbon stamps supported"),
         krita: c("full", "애니메이션 이미지 호스(`.gih`) 지원", "Animated image hose (`.gih`) stamp brushes"),
@@ -695,7 +695,7 @@ export const BENCHMARK_BRUSHES_DATASET: BenchmarkDataset = {
         "Delivers the tightest Apple Pencil tilt latency and gesture ergonomics on iPadOS Metal.",
       ),
       toonstudioPosition: t(
-        "특정 OS(iPadOS)에 묶이지 않고 Windows·macOS·태블릿 브라우저 어디서나 같은 작품과 브러시를 이어 작업합니다.",
+        "특정 OS(iPadOS)에 묶이지 않고 Windows, macOS, 태블릿 브라우저 어디서나 같은 작품과 브러시를 이어 작업합니다.",
         "Removes iPadOS lock-in so the same project and brush kit run across Windows, macOS and tablet browsers.",
       ),
     },

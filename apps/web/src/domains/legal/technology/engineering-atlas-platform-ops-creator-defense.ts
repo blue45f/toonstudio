@@ -25,15 +25,15 @@ export const PLATFORM_OPS_CREATOR_DEFENSE_CARDS: readonly EngineeringAtlasEntry[
         "Published webtoons face unauthorized scraping, AI training ingestion and provenance tampering. On-chain notarization incurs gas fees and node dependencies, while visible watermarks degrade artwork and are trivially cropped.",
       ),
       t(
-        "WebGpuWatermarkImprinter(webgpu-invisible-watermark-imprinter.ts)는 8×8 블록 Haar-Walsh 변환과 DM-QIM(Dither-Modulated Quantization Index Modulation) 대역확산으로 작가 ID·원고 다이제스트·키드 CRC-16 의 64비트 페이로드를 각인합니다. 실측에서 PSNR 46.58 dB 비가시성을 지키면서도 손실 양자화·밝기 이동·가산 잡음 섭동 뒤 100% 비트 복원과 오키 거부를 검증했습니다.",
+        "WebGpuWatermarkImprinter(webgpu-invisible-watermark-imprinter.ts)는 8×8 블록 Haar-Walsh 변환과 DM-QIM(Dither-Modulated Quantization Index Modulation) 대역확산으로 작가 ID·원고 다이제스트·키드 CRC-16의 64비트 페이로드를 각인합니다. 실측에서 PSNR 46.58 dB 비가시성을 지키면서도 손실 양자화·밝기 이동·가산 잡음 섭동 뒤 100% 비트 복원과 오키 거부를 검증했습니다.",
         "WebGpuWatermarkImprinter embeds a 64-bit payload (creator ID, digest, keyed CRC-16) using 8×8 Haar-Walsh DM-QIM spread-spectrum modulation. Benchmarks verified 46.58 dB PSNR with 100% bit recovery after lossy quantization, brightness shifts and noise while rejecting wrong keys.",
       ),
       t(
-        "ImmutableProvenanceLedger(immutable-provenance-audit-ledger.ts)는 가스비 ₩0 로컬 해시 체인 + SHA-256 머클 트리 + WebCrypto ECDSA 서명으로 전체 체인 무결성 검증 3.065ms 와 단 1바이트 위변조의 블록·필드 특정을 수행합니다. 여기에 RFC-8391 스타일 SHA-256 WOTS+(w=16, len=67, 2,144 B) + ECDSA P-256 하이브리드 봉인(16ms)과 텍스트 영역 변형 0·PSNR 44.85 dB 고주파 무단 스크래핑 방어막(adversarial-shield.ts)을 더했습니다.",
+        "ImmutableProvenanceLedger(immutable-provenance-audit-ledger.ts)는 가스비 ₩0 로컬 해시 체인 + SHA-256 머클 트리 + WebCrypto ECDSA 서명으로 전체 체인 무결성 검증 3.065ms와 단 1바이트 위변조의 블록·필드 특정을 합니다. 여기에 RFC-8391 스타일 SHA-256 WOTS+(w=16, len=67, 2,144 B) + ECDSA P-256 하이브리드 봉인(16ms)과 텍스트 영역 변형 0·PSNR 44.85 dB 고주파 무단 스크래핑 방어막(adversarial-shield.ts)을 더했습니다.",
         "ImmutableProvenanceLedger delivers a zero-gas local hash chain, SHA-256 Merkle tree and ECDSA signing with 3.065 ms full verification and 1-byte tamper localization. Pillar D adds an RFC-8391-style SHA-256 WOTS+ (w=16, len=67, 2,144 B) + ECDSA P-256 hybrid seal (16 ms) and a 44.85 dB text-preserving high-frequency scraping shield.",
       ),
       t(
-        "현재 구현·실측 완료(Current)와 확장 로드맵(Target): 4개 암호·신호처리 모듈은 WebCrypto 표준 API 와 WGSL 정적 검증·단위 테스트(0B 초기 번들 영향)를 통과했습니다. 출판 내보내기 다이얼로그의 기본 봉인 파이프라인 연결과 외부 공개 검증 페이지는 운영 보안 리뷰 후 순차 반영합니다.",
+        "현재 구현·실측 완료(Current)와 확장 로드맵(Target): 4개 암호·신호처리 모듈은 WebCrypto 표준 API와 WGSL 정적 검증·단위 테스트(0B 초기 번들 영향)를 통과했습니다. 출판 내보내기 다이얼로그의 기본 봉인 파이프라인 연결과 외부 공개 검증 페이지는 운영 보안 리뷰 후 순차 반영합니다.",
         "Current vs Roadmap: all four cryptographic and signal-processing modules pass WebCrypto, WGSL and unit tests with 0 B eager impact. Wiring them as default export seals and public verifier pages follows operational security review.",
       ),
     ],
@@ -93,7 +93,7 @@ export const PLATFORM_OPS_CREATOR_DEFENSE_CARDS: readonly EngineeringAtlasEntry[
       {
         feature: t("WebGPU 8×8 Haar-Walsh DM-QIM 비가시 암호화 워터마크", "WebGPU 8×8 Haar-Walsh DM-QIM invisible watermark"),
         role: t(
-          "64비트 창작자 페이로드와 키드 CRC-16 을 비가시 대역확산으로 각인하고 손실 섭동 뒤 복원·오키 거부를 수행합니다.",
+          "64비트 창작자 페이로드와 키드 CRC-16을 비가시 대역확산으로 각인하고 손실 섭동 뒤 복원·오키 거부를 합니다.",
           "Imprints a 64-bit creator payload + keyed CRC-16 with spread-spectrum DM-QIM and verifies recovery after perturbations.",
         ),
         paths: [
@@ -105,7 +105,7 @@ export const PLATFORM_OPS_CREATOR_DEFENSE_CARDS: readonly EngineeringAtlasEntry[
       {
         feature: t("가스비 ₩0 ECDSA+SHA-256 Merkle 불변 감사 원장", "Zero-gas ECDSA+SHA-256 Merkle provenance audit ledger"),
         role: t(
-          "로컬 해시 체인·머클 포함 증명·ECDSA 서명과 1바이트 위변조의 블록·필드 단위 진단을 수행합니다.",
+          "로컬 해시 체인·머클 포함 증명·ECDSA 서명과 1바이트 위변조의 블록·필드 단위 진단을 합니다.",
           "Maintains a local hash chain, Merkle inclusion proofs, ECDSA signatures and 1-byte tamper pinpointing.",
         ),
         paths: [
@@ -184,14 +184,14 @@ export const PLATFORM_OPS_CREATOR_DEFENSE_CARDS: readonly EngineeringAtlasEntry[
       ),
       questions: [
         {
-          question: t("WOTS+ 일회성 키는 왜 같은 키로 두 번 서명하면 안 되나요?", "Why must a WOTS+ key never sign two different messages?"),
+          question: t("WOTS+ 일회성 키는 왜 같은 키로 두 번 서명하면 안 됩니까?", "Why must a WOTS+ key never sign two different messages?"),
           answer: t(
             "일회성 해시 서명(OTS) 특성상 키를 재사용하면 해시 체인 중간값이 노출됩니다. 그래서 각 봉인마다 새 일회성 WOTS+ 키쌍을 생성하고 공개키 다이제스트를 ECDSA 하이브리드 봉인에 묶습니다.",
             "Reusing a one-time signature reveals intermediate hash-chain values, so each seal derives a fresh WOTS+ keypair bound into the ECDSA hybrid envelope.",
           ),
         },
         {
-          question: t("고주파 방어막과 비가시 워터마크는 법적 효력이나 스크래핑 100% 차단을 보장하나요?", "Do the shield and watermark guarantee legal proof or stop all scraping?"),
+          question: t("고주파 방어막과 비가시 워터마크는 법적 효력이나 스크래핑 100% 차단을 보장합니까?", "Do the shield and watermark guarantee legal proof or stop all scraping?"),
           answer: t(
             "기술적 억지력과 무결성 증빙을 크게 높이지만, 강한 재압축·크롭 공격이나 법적 다툼은 별도 원본 프로젝트 보관·저작권 등록과 함께 운용해야 합니다.",
             "They raise deterrence and tamper evidence substantially, yet severe re-encoding or legal claims still require keeping original project archives and formal copyright registration.",
@@ -240,7 +240,7 @@ export const PLATFORM_OPS_CREATOR_DEFENSE_CARDS: readonly EngineeringAtlasEntry[
     ),
     background: [
       t(
-        "스튜디오 팀이 어시스턴트에게 채색·배경을 외주 맡기거나 웹툰 IP 로 아크릴 스탠디·스프라이트·3D 턴테이블·트레일러를 파생 제작할 때, 전체 원고 유출·권한 밖 레이어 수정·만료/비상업 에셋 혼입·로열티 분배 누락이 법적·운영 분쟁으로 번집니다.",
+        "스튜디오 팀이 어시스턴트에게 채색·배경을 외주 맡기거나 웹툰 IP로 아크릴 스탠디, 스프라이트, 3D 턴테이블·트레일러를 파생 제작할 때, 전체 원고 유출·권한 밖 레이어 수정·만료/비상업 에셋 혼입·로열티 분배 누락이 법적·운영 분쟁으로 번집니다.",
         "When studios outsource coloring/backgrounds or spin off acrylic standees, sprites, 3D turntables and trailers, leaking full manuscripts, unauthorized layer edits, expired/NC assets and missing royalty splits spark disputes.",
       ),
       t(
@@ -248,7 +248,7 @@ export const PLATFORM_OPS_CREATOR_DEFENSE_CARDS: readonly EngineeringAtlasEntry[
         "SubCanvasDelegationManager exports only authorized cuts and layer roles into an AES-GCM package, rejects out-of-scope edits on merge, and computes a layer-level AssistantSettlementBom automatically.",
       ),
       t(
-        "SmartLicenseGuardian(narrative-eye-flow-and-license-guardian.ts)은 유료 미리보기·EPUB·상업 내보내기 직전에 만료·비상업(NC)·좌석 초과·폰트 임베딩 금지 에셋을 하드 차단하고, 통과한 산출물에는 XMP·PNG iTXt(CRC-32 + IEND 직전 삽입)·EPUB OPF·C2PA 헤더를 자동 주입합니다.",
+        "SmartLicenseGuardian(narrative-eye-flow-and-license-guardian.ts)은 유료 미리보기, EPUB, 상업 내보내기 직전에 만료·비상업(NC)·좌석 초과·폰트 임베딩 금지 에셋을 하드 차단하고, 통과한 산출물에는 XMP·PNG iTXt(CRC-32 + IEND 직전 삽입)·EPUB OPF·C2PA 헤더를 자동 주입합니다.",
         "SmartLicenseGuardian blocks expired, non-commercial, over-seat and non-embeddable font assets prior to commercial export, injecting XMP, PNG iTXt (with CRC-32 before IEND), EPUB OPF and C2PA headers when cleared.",
       ),
       t(
@@ -257,9 +257,9 @@ export const PLATFORM_OPS_CREATOR_DEFENSE_CARDS: readonly EngineeringAtlasEntry[
       ),
     ],
     keyPoints: [
-      t("스마트 라이선스 가디언: 만료·NC·좌석·폰트 하드 차단 + XMP/iTXt/C2PA", "Smart license guardian: hard blocks NC/expired/fonts + XMP/iTXt"),
+      t("스마트 라이선스 가디언: 만료, NC, 좌석, 폰트 하드 차단 + XMP/iTXt/C2PA", "Smart license guardian: hard blocks NC/expired/fonts + XMP/iTXt"),
       t("Zero-Trust 서브캔버스 위임: 미허용 컷·레이어 변조 거부 + 정산 BOM", "Zero-trust sub-canvas delegation: rejects scope drift + payout BOM"),
-      t("원클릭 IP 4종 파생: CMYK 스탠디·스프라이트·360° 턴테이블·15초 트레일러", "1-click 4 IP outputs: CMYK standee, sprites, 360° rig, 15s trailer"),
+      t("원클릭 IP 4종 파생: CMYK 스탠디, 스프라이트, 360° 턴테이블·15초 트레일러", "1-click 4 IP outputs: CMYK standee, sprites, 360° rig, 15s trailer"),
       t("SHA-256 Rights BOM 로열티 봉인(1바이트 변조 즉시 검증 실패)", "SHA-256 Rights BOM & royalty seal fails on any 1-byte tamper"),
     ],
     diagram: {
@@ -271,7 +271,7 @@ export const PLATFORM_OPS_CREATOR_DEFENSE_CARDS: readonly EngineeringAtlasEntry[
         "Only work clearing delegation scope, commercial rights and royalty splits is packaged into sealed 4-way IP derivatives.",
       ),
       alt: t(
-        "마스터 작가가 허용 컷·레이어만 AES-GCM 으로 어시스턴트에게 위임하고 병합 시 범위 밖 변조를 차단하며 정산 BOM 을 계산합니다. 이어서 스마트 라이선스 가디언이 만료·비상업·좌석초과·폰트 임베딩 위반을 하드 차단하고 XMP·PNG iTXt·C2PA 를 주입한 뒤, IP 파생 스튜디오가 CMYK 아크릴 스탠디·스프라이트·360도 턴테이블·15초 AudioToon 트레일러와 SHA-256 Rights BOM 봉인을 출력합니다.",
+        "마스터 작가가 허용 컷·레이어만 AES-GCM으로 어시스턴트에게 위임하고 병합 시 범위 밖 변조를 차단하며 정산 BOM을 계산합니다. 이어서 스마트 라이선스 가디언이 만료·비상업·좌석초과·폰트 임베딩 위반을 하드 차단하고 XMP·PNG iTXt·C2PA를 주입한 뒤, IP 파생 스튜디오가 CMYK 아크릴 스탠디·스프라이트·360도 턴테이블·15초 AudioToon 트레일러와 SHA-256 Rights BOM 봉인을 출력합니다.",
         "The lead artist delegates scoped cuts/layers via AES-GCM, validates returns while computing a settlement BOM, runs SmartLicenseGuardian to hard-block expired/NC/font violations and inject XMP/iTXt/C2PA, and outputs a SHA-256 sealed 4-way IP bundle (CMYK standee, sprites, 360° turntable and 15 s AudioToon trailer).",
       ),
       actors: [
@@ -292,7 +292,7 @@ export const PLATFORM_OPS_CREATOR_DEFENSE_CARDS: readonly EngineeringAtlasEntry[
       {
         feature: t("스마트 라이선스 가디언 & XMP/PNG iTXt/EPUB/C2PA 주입기", "Smart license guardian & XMP/PNG iTXt/EPUB/C2PA injector"),
         role: t(
-          "유료 연재·EPUB 내보내기 직전 만료·비상업·좌석초과·폰트 임베딩 금지 에셋을 차단하고 출판 메타데이터를 삽입합니다.",
+          "유료 연재·EPUB 내보내기 직전 만료, 비상업, 좌석초과, 폰트 임베딩 금지 에셋을 차단하고 출판 메타데이터를 삽입합니다.",
           "Hard-blocks invalid asset licenses before export and injects CRC-32 PNG iTXt, XMP, EPUB OPF and C2PA headers.",
         ),
         paths: [
@@ -304,7 +304,7 @@ export const PLATFORM_OPS_CREATOR_DEFENSE_CARDS: readonly EngineeringAtlasEntry[
       {
         feature: t("Zero-Trust 서브캔버스 부분 위임 & 정산 BOM", "Zero-trust sub-canvas delegation & settlement BOM"),
         role: t(
-          "허용 컷·레이어만 AES-GCM 으로 위임하고 미허용 변조를 거부하며 어시스턴트 정산 BOM 을 산출합니다.",
+          "허용 컷·레이어만 AES-GCM으로 위임하고 미허용 변조를 거부하며 어시스턴트 정산 BOM을 산출합니다.",
           "Scopes delegated workspaces with AES-GCM, blocks unauthorized edits on merge and outputs settlement BOMs.",
         ),
         paths: [
@@ -361,7 +361,7 @@ export const PLATFORM_OPS_CREATOR_DEFENSE_CARDS: readonly EngineeringAtlasEntry[
         title: "W3C · PNG Specification (iTXt International Textual Data Chunk)",
         url: "https://www.w3.org/TR/png-3/#11iTXt",
         kind: "spec",
-        note: t("PNG IEND 직전에 CRC-32 와 함께 삽입하는 라이선스·XMP iTXt 청크 규격", "PNG iTXt chunk format with CRC-32 inserted before IEND"),
+        note: t("PNG IEND 직전에 CRC-32와 함께 삽입하는 라이선스·XMP iTXt 청크 규격", "PNG iTXt chunk format with CRC-32 inserted before IEND"),
       },
       {
         title: "W3C · WebVTT: The Web Video Text Tracks Format",
@@ -373,7 +373,7 @@ export const PLATFORM_OPS_CREATOR_DEFENSE_CARDS: readonly EngineeringAtlasEntry[
     chapterIds: ["licenses", "share-distribution-boundary", "content-addressing"],
     talk: {
       pitch: t(
-        "스마트 라이선스 가디언이 만료·비상업·좌석초과·폰트 임베딩 위반을 내보내기 직전 하드 차단하고, Zero-Trust 서브캔버스 위임이 어시스턴트 수정 범위와 정산 BOM 을 자동 검증하며, 원클릭 IP 스튜디오가 CMYK 스탠디·스프라이트·360° 턴테이블·15초 트레일러를 SHA-256 봉인으로 묶습니다.",
+        "스마트 라이선스 가디언이 만료, 비상업, 좌석초과, 폰트 임베딩 위반을 내보내기 직전 하드 차단하고, Zero-Trust 서브캔버스 위임이 어시스턴트 수정 범위와 정산 BOM을 자동 검증하며, 원클릭 IP 스튜디오가 CMYK 스탠디, 스프라이트, 360° 턴테이블·15초 트레일러를 SHA-256 봉인으로 묶습니다.",
         "SmartLicenseGuardian hard-blocks expired/NC/font violations, SubCanvasDelegation enforces assistant scope with payout BOMs, and the 1-click IP studio outputs 4 sealed commercial derivative bundles.",
       ),
       analogy: t(
@@ -382,16 +382,16 @@ export const PLATFORM_OPS_CREATOR_DEFENSE_CARDS: readonly EngineeringAtlasEntry[
       ),
       questions: [
         {
-          question: t("IP 파생 스튜디오가 실제 인쇄용 PDF 나 MP4 영상을 바로 렌더링해 주나요?", "Does the IP studio directly render press PDFs or MP4 videos?"),
+          question: t("IP 파생 스튜디오가 실제 인쇄용 PDF나 MP4 영상을 바로 렌더링해 줍니까?", "Does the IP studio directly render press PDFs or MP4 videos?"),
           answer: t(
-            "현재 모듈은 인쇄 도련·칼선·CMYK TAC ≤ 300% 규격, 알파 크롭 스프라이트 좌표, glTF 360° 카메라 키프레임, 15초 WebVTT·AudioToon 큐시트와 SHA-256 Rights BOM 봉인까지 결정론적으로 산출하며, 실제 인코더 결합은 다음 단계입니다.",
+            "현재 모듈은 인쇄 도련, 칼선, CMYK TAC ≤ 300% 규격, 알파 크롭 스프라이트 좌표, glTF 360° 카메라 키프레임, 15초 WebVTT·AudioToon 큐시트와 SHA-256 Rights BOM 봉인까지 결정론적으로 산출하며, 실제 인코더 결합은 다음 단계입니다.",
             "The verified module deterministically generates print bleed/cutline CMYK specs, alpha-cropped sprite manifests, 360° glTF camera keyframes, 15 s AudioToon/WebVTT cue sheets and SHA-256 seals; media encoder wiring follows next.",
           ),
         },
         {
-          question: t("로열티 분배 합계가 100% 를 넘거나 모자라면 어떻게 되나요?", "What happens if royalty splits do not sum to 100%?"),
+          question: t("로열티 분배 합계가 100%를 넘거나 모자라면 어떻게 됩니까?", "What happens if royalty splits do not sum to 100%?"),
           answer: t(
-            "packageCreatorIpDerivatives 가 로열티 합계 오류와 NC·오디오·3D 라이선스 위반을 즉시 규정 위반 항목으로 보고하고 봉인을 차단합니다.",
+            "packageCreatorIpDerivatives가 로열티 합계 오류와 NC, 오디오, 3D 라이선스 위반을 즉시 규정 위반 항목으로 보고하고 봉인을 차단합니다.",
             "packageCreatorIpDerivatives flags royalty-sum mismatches alongside NC, audio and 3D license violations before sealing.",
           ),
         },

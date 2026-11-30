@@ -21,7 +21,7 @@ describe("ContactPage", () => {
     );
 
     const pathsHeading = screen.getByRole("heading", { name: "문의 성격에 맞는 전용 경로" });
-    const topicsHeading = screen.getByRole("heading", { name: "이런 문의를 받습니다" });
+    const topicsHeading = screen.getByRole("heading", { name: "이런 문의를 받아요" });
     expect(pathsHeading.compareDocumentPosition(topicsHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     expect(screen.getByRole("link", { name: /사이트 문의/ }).getAttribute("href")).toBe("/support");

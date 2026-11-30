@@ -52,7 +52,7 @@ const TOPICS: readonly HelpTopic[] = [
     icon: BookOpen,
     href: "/studio/new",
     title: ["처음 시작하기", "Getting started"],
-    description: ["무엇을 만들지 고르고 빠르게 첫 작업을 시작합니다.", "Choose what to make and begin your first task quickly."],
+    description: ["무엇을 만들지 고르고 첫 작업을 바로 시작해요.", "Choose what to make and begin your first task quickly."],
     keywords: ["시작 만들기 프로젝트 새 작품", "start create project new work"],
   },
   {
@@ -60,23 +60,23 @@ const TOPICS: readonly HelpTopic[] = [
     icon: Layers,
     href: "/studio/manual",
     title: ["Studio 사용법", "Using Studio"],
-    description: ["캔버스·레이어·브러시·말풍선·3D·내보내기를 찾아봅니다.", "Learn canvas, layers, brushes, balloons, 3D and export."],
+    description: ["캔버스, 레이어, 브러시, 말풍선, 3D, 내보내기를 찾아봐요.", "Learn canvas, layers, brushes, balloons, 3D and export."],
     keywords: ["스튜디오 캔버스 레이어 브러시 말풍선 3d 내보내기", "studio canvas layers brushes balloons 3d export"],
   },
   {
     id: "projects",
     icon: FileWarning,
     href: "/studio",
-    title: ["프로젝트·저장·복구", "Projects, save & recovery"],
-    description: ["최근 프로젝트, 로컬 초안, 버전, 백업과 복구 경로를 확인합니다.", "Find recent projects, local drafts, versions, backup and recovery."],
+    title: ["프로젝트, 저장, 복구", "Projects, save & recovery"],
+    description: ["최근 프로젝트, 로컬 초안, 버전, 백업과 복구 경로를 확인해요.", "Find recent projects, local drafts, versions, backup and recovery."],
     keywords: ["프로젝트 저장 동기화 복구 백업 오프라인", "project save sync recovery backup offline"],
   },
   {
     id: "market",
     icon: Store,
     href: "/market",
-    title: ["에셋과 사용권", "Assets & licenses"],
-    description: ["에셋의 호환성, 라이선스, 설치와 배포 방법을 확인합니다.", "Understand compatibility, licenses, installation and distribution."],
+    title: ["소재와 사용권", "Assets & licenses"],
+    description: ["소재의 호환성, 라이선스, 설치와 배포 방법을 확인해요.", "Understand compatibility, licenses, installation and distribution."],
     keywords: ["에셋 마켓 라이선스 사용권 설치 배포", "assets market license install publish"],
   },
   {
@@ -84,7 +84,7 @@ const TOPICS: readonly HelpTopic[] = [
     icon: UserRound,
     href: "/settings",
     title: ["계정과 내 데이터", "Account & data"],
-    description: ["언어, 기록, 서재 데이터, 가져오기·내보내기와 계정 설정을 관리합니다.", "Manage language, history, library data, import/export and account."],
+    description: ["언어, 기록, 서재 데이터, 가져오기와 내보내기, 계정 설정을 관리해요.", "Manage language, history, library data, import/export and account."],
     keywords: ["계정 설정 데이터 서재 가져오기 내보내기 로그인", "account settings data library import export sign in"],
   },
   {
@@ -92,7 +92,7 @@ const TOPICS: readonly HelpTopic[] = [
     icon: Database,
     href: "/about/data",
     title: ["작품 데이터와 출처", "Story data & sources"],
-    description: ["랭킹·통계·추정값이 어디에서 왔는지 확인합니다.", "See where rankings, statistics and estimates come from."],
+    description: ["랭킹과 통계, 추정값이 어디에서 왔는지 확인해요.", "See where rankings, statistics and estimates come from."],
     keywords: ["데이터 출처 랭킹 통계 추정값", "data sources ranking stats estimated"],
   },
   {
@@ -100,7 +100,7 @@ const TOPICS: readonly HelpTopic[] = [
     icon: ShieldCheck,
     href: "/copyright",
     title: ["저작권과 신고", "Copyright & reporting"],
-    description: ["콘텐츠 권리, 공개 데이터 정책, 신고와 문의 경로를 확인합니다.", "Review content rights, public-data policy, reports and contacts."],
+    description: ["콘텐츠 권리, 공개 데이터 정책, 신고와 문의 경로를 확인해요.", "Review content rights, public-data policy, reports and contacts."],
     keywords: ["저작권 권리 신고 정책 개인정보", "copyright rights report policy privacy"],
   },
   {
@@ -108,7 +108,7 @@ const TOPICS: readonly HelpTopic[] = [
     icon: MapIcon,
     href: "/sitemap",
     title: ["전체 기능 찾기", "Find every feature"],
-    description: ["메뉴에서 못 찾은 화면을 목적별 사이트맵에서 찾습니다.", "Find any screen in the purpose-based site directory."],
+    description: ["메뉴에서 못 찾은 화면을 목적별 사이트맵에서 찾아요.", "Find any screen in the purpose-based site directory."],
     keywords: ["사이트맵 메뉴 전체 기능 페이지 찾기", "sitemap menu all features pages find"],
   },
 ];
@@ -133,7 +133,7 @@ const QUESTIONS: readonly HelpQuestion[] = [
   {
     question: ["웹툰 작업은 어디서 시작하나요?", "Where do I start a webtoon?"],
     answer: [
-      "새로 만들기에서 만들고 싶은 작업을 고르세요. 도구가 낯설다면 Studio 사용법에서 캔버스·레이어·브러시·말풍선 순서로 살펴볼 수 있습니다.",
+      "새로 만들기에서 만들고 싶은 작업을 고르세요. 도구가 낯설다면 Studio 사용법에서 캔버스, 레이어, 브러시, 말풍선 순서로 살펴볼 수 있어요.",
       "Choose what to make from Create. If the tools are new to you, the Studio manual walks through the canvas, layers, brushes and speech balloons.",
     ],
     href: "/studio/new",
@@ -143,7 +143,7 @@ const QUESTIONS: readonly HelpQuestion[] = [
   {
     question: ["로컬 저장과 백업은 어떻게 다른가요?", "How does local saving differ from a backup?"],
     answer: [
-      "로컬 작업은 현재 기기와 브라우저에 저장됩니다. 브라우저 데이터를 지우거나 기기를 바꾸기 전에 중요한 작업을 파일로 내보내 보관하세요. 로컬 복구가 클라우드 백업을 대신하지는 않습니다.",
+      "로컬 작업은 지금 쓰는 기기와 브라우저에 저장돼요. 브라우저 데이터를 지우거나 기기를 바꾸기 전에 중요한 작업은 파일로 내보내 보관하세요. 로컬 복구가 클라우드 백업을 대신하지는 않아요.",
       "Local work is stored in your current browser and device. Export important work before clearing browser data or moving to another device. Local recovery does not replace a cloud backup.",
     ],
     href: "/studio/manual",
@@ -153,7 +153,7 @@ const QUESTIONS: readonly HelpQuestion[] = [
   {
     question: ["마켓 리소스를 작품에 사용해도 되나요?", "Can I use marketplace resources in my work?"],
     answer: [
-      "각 리소스의 라이선스와 출처, 상업 이용·수정·재배포 조건을 먼저 확인하세요. 같은 마켓 안에서도 사용 조건은 리소스마다 다를 수 있습니다.",
+      "소재마다 라이선스와 출처, 상업 이용과 수정, 재배포 조건을 먼저 확인하세요. 같은 마켓 안에서도 사용 조건은 소재마다 다를 수 있어요.",
       "Check each resource's license, source and terms for commercial use, modification and redistribution. Conditions can differ between resources.",
     ],
     href: "/market",
@@ -163,7 +163,7 @@ const QUESTIONS: readonly HelpQuestion[] = [
   {
     question: ["로그인이 안 되면 어떻게 하나요?", "What if I can't sign in?"],
     answer: [
-      "로그인하지 않아도 작품 탐색과 이 기기에서의 로컬 편집은 바로 쓸 수 있습니다. 로그인 창에서 연결 오류가 나면 서비스 상태를 먼저 확인하고, 계속되면 이용 문의로 알려 주세요.",
+      "로그인하지 않아도 작품 탐색과 이 기기에서의 로컬 편집은 바로 쓸 수 있어요. 로그인 창에서 연결 오류가 나면 서비스 상태를 먼저 확인하고, 계속되면 이용 문의로 알려 주세요.",
       "Browsing and local editing on this device work without signing in. If the sign-in window shows a connection error, check the service status first and contact support if it continues.",
     ],
     href: "/status",
@@ -235,10 +235,10 @@ export function HelpCenterPage() {
         eyebrow="HELP CENTER"
         title={bt("막힌 곳을 풀고, 다음 컷으로.", "Get unstuck. Draw the next panel.")}
         description={bt(
-          "메뉴 이름을 몰라도 괜찮습니다. 하고 싶은 일이나 문제를 검색하면 관련 기능과 안내로 연결합니다.",
+          "메뉴 이름을 몰라도 괜찮아요. 하고 싶은 일이나 문제를 검색하면 관련 기능과 안내로 이어 드려요.",
           "You do not need to know the menu name. Search for a task or problem and jump to the right feature or guide.",
         )}
-        aside={<SitePageArt kind="learn" caption={bt("브랜드 콘셉트 아트 · 실제 편집 화면이 아닙니다", "Brand concept art · not an editor capture")} />}
+        aside={<SitePageArt kind="learn" caption={bt("브랜드 콘셉트 아트 · 실제 편집 화면이 아니에요", "Brand concept art · not an editor capture")} />}
         asideClassName="hidden lg:block"
       >
         <label
@@ -259,7 +259,7 @@ export function HelpCenterPage() {
                 clearSearch();
               }
             }}
-            placeholder={bt("예: 저장이 안 돼요, 말풍선, 에셋 라이선스", "e.g. save failed, speech balloon, asset license")}
+            placeholder={bt("예: 저장이 안 돼요, 말풍선, 소재 라이선스", "e.g. save failed, speech balloon, asset license")}
             enterKeyHint="search"
             autoComplete="off"
             className="min-w-0 flex-1 bg-transparent py-2 text-sm text-fg outline-none placeholder:text-fg-3"
@@ -331,7 +331,7 @@ export function HelpCenterPage() {
         title={<span id={`${resultId}-topics`} tabIndex={-1} className={resultTargetClass}>{bt("도움말 주제", "Help topics")}</span>}
         desc={
           searching
-            ? formatI18nTemplate(bt("‘{v0}’와 관련된 주제·화면·질문·매뉴얼 문서·강좌예요.", "Topics, screens, questions, manual articles and courses related to ‘{v0}’."), { v0: query.trim() })
+            ? formatI18nTemplate(bt("‘{v0}’와 관련된 주제, 화면, 질문, 매뉴얼 문서, 강좌예요.", "Topics, screens, questions, manual articles and courses related to ‘{v0}’."), { v0: query.trim() })
             : bt("주제를 누르면 관련 화면이나 안내로 바로 이동해요.", "Each topic opens the related screen or guide.")
         }
       >
@@ -366,7 +366,7 @@ export function HelpCenterPage() {
             className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dashed border-line bg-panel/40 px-4 py-3 text-xs leading-5 text-fg-2"
           >
             <p>
-              {bt("주제에서는 찾지 못했어요. 아래 관련 화면·매뉴얼 문서·강좌와 자주 묻는 질문을 확인해 보세요.", "No topic matched. Check the related screens, manual articles, courses and questions below.")}
+              {bt("주제에서는 찾지 못했어요. 아래 관련 화면과 매뉴얼 문서, 강좌, 자주 묻는 질문을 확인해 보세요.", "No topic matched. Check the related screens, manual articles, courses and questions below.")}
             </p>
             <button
               type="button"
@@ -381,7 +381,7 @@ export function HelpCenterPage() {
             <ActionableEmptyState
               icon={CircleHelp}
               art="search"
-              title={bt("일치하는 주제를 찾지 못했습니다.", "No matching help topic found.")}
+              title={bt("일치하는 주제를 찾지 못했어요.", "No matching help topic found.")}
               description={bt("다른 표현으로 검색하거나 전체 기능 찾기에서 화면을 골라 보세요.", "Try another phrase or pick a screen from the full directory.")}
               primary={{ href: "/sitemap", label: bt("전체 기능 찾기", "Find every feature") }}
             >
@@ -509,7 +509,7 @@ export function HelpCenterPage() {
             href="/support"
             icon={LifeBuoy}
             title={bt("이용 문의", "Contact support")}
-            description={bt("계정·결제·이용 문제를 문의해요.", "Ask about accounts, billing or usage.")}
+            description={bt("계정, 결제, 이용 문제를 문의해요.", "Ask about accounts, billing or usage.")}
           />
           <SiteLinkCard
             layout="compact"

@@ -26,12 +26,12 @@ export const LIBRARY_AREA_BRUSH_ENGINES: LibraryGuideArea = {
     {
       title: t("획을 단계로 쪼개 주인을 하나씩", "Split the stroke into steps with one owner each"),
       body: t(
-        "문서 표시·포인터 입력·선 윤곽·자연매체·벡터 표시·래스터 확정 같은 권위마다 소유 엔진을 하나씩 정합니다(역할 원장). 그래서 빠른 미리보기와 다시 만들 수 있는 최종 결과가 함께 가능합니다. 대가는 어댑터와 패리티 테스트를 따로 유지하는 일입니다.",
+        "문서 표시·포인터 입력·선 윤곽, 자연매체, 벡터 표시·래스터 확정 같은 권위마다 소유 엔진을 하나씩 정합니다(역할 원장). 그래서 빠른 미리보기와 다시 만들 수 있는 최종 결과가 함께 가능합니다. 대가는 어댑터와 패리티 테스트를 따로 유지하는 일입니다.",
         "Each area of authority, such as document display, pointer input, line outline, natural media, vector display and raster commit, gets one owning engine in the renderer role ledger. That keeps a fast preview and a reproducible final result at the same time. The cost is that adapters and parity tests must be maintained separately.",
       ),
     },
     {
-      title: t("엔진은 펜을 내릴 때 한 번만 고른다", "Pick the engine once, when the pen goes down"),
+      title: t("엔진은 펜을 내릴 때 한 번만 고릅니다", "Pick the engine once, when the pen goes down"),
       body: t(
         "펜을 내리는 순간 8가지 레인 중 하나를 고르고 획이 끝날 때까지 바꾸지 않습니다. GPU가 중간에 사라져도 몰래 다른 엔진으로 넘기지 않고 마지막 정상 화면을 지킵니다(ADR-0018).",
         "The moment the pen goes down, one of eight lanes is chosen and kept until the stroke ends. If the GPU vanishes midway, the work is not quietly handed to another engine and the last good frame is kept (ADR-0018).",
@@ -45,9 +45,9 @@ export const LIBRARY_AREA_BRUSH_ENGINES: LibraryGuideArea = {
       ),
     },
     {
-      title: t("기준선을 먼저 두고 새 엔진은 겨룬다", "Fix a baseline first, make newcomers compete"),
+      title: t("기준선을 먼저 두고 새 엔진은 겨룹니다", "Fix a baseline first, make newcomers compete"),
       body: t(
-        "CanvasKit(생산 기준선)과 vello_cpu(결정적 CPU 기준선)처럼 비교할 기준을 정해 둡니다(vello_cpu는 SVG 미리보기도 그립니다). 새 엔진은 같은 입력으로 겨루는 승격 게이트를 통과해야 기본 경로에 오릅니다(ADR-0004·0005·0006).",
+        "CanvasKit(생산 기준선)과 vello_cpu(결정적 CPU 기준선)처럼 비교할 기준을 정해 둡니다(vello_cpu는 SVG 미리보기도 그립니다). 새 엔진은 같은 입력으로 겨루는 승격 게이트를 통과해야 기본 경로에 오릅니다(ADR-0004, 0005, 0006).",
         "Baselines such as CanvasKit (production) and vello_cpu (deterministic CPU) are fixed up front (vello_cpu also draws the SVG preview). A new engine reaches the default path only by passing a promotion gate that runs it on the same input (ADR-0004, 0005, 0006).",
       ),
     },
@@ -95,9 +95,9 @@ export const LIBRARY_AREA_BRUSH_ENGINES: LibraryGuideArea = {
       id: "hokusai",
       name: "Hokusai",
       kind: "engine",
-      oneLine: t("연필·목탄·유화처럼 번지는 붓을 계산하는 Rust 엔진(수채는 품질 게이트 미통과)", "A Rust engine that computes blending brushes such as pencil, charcoal and oil (watercolor has not cleared the quality gate)"),
+      oneLine: t("연필, 목탄, 유화처럼 번지는 붓을 계산하는 Rust 엔진(수채는 품질 게이트 미통과)", "A Rust engine that computes blending brushes such as pencil, charcoal and oil (watercolor has not cleared the quality gate)"),
       usedFor: t(
-        "선택한 획을 연필·목탄·유화 같은 자연매체 붓으로 바꿔 투명한 래스터로 문서에 넣습니다(WASM, Worker에서 실행).",
+        "선택한 획을 연필, 목탄, 유화 같은 자연매체 붓으로 바꿔 투명한 래스터로 문서에 넣습니다(WASM, Worker에서 실행).",
         "Turns a selected stroke into a natural-media brush such as pencil, charcoal or oil and inserts it into the document as a transparent raster (WASM in a Worker).",
       ),
       why: t(
@@ -166,7 +166,7 @@ export const LIBRARY_AREA_BRUSH_ENGINES: LibraryGuideArea = {
         "Draws the document's vector island on a GPU (WebGL2) surface and runs precise path operations (PathOps) in a Worker.",
       ),
       why: t(
-        "경로·글자·필터를 한 성숙한 그래픽 코어에서 제공해 기준 출력으로 삼기 좋습니다. 0.42.0로 고정해 골든 이미지 비교의 기준이 흔들리지 않게 했습니다(ADR-0004).",
+        "경로, 글자, 필터를 한 성숙한 그래픽 코어에서 제공해 기준 출력으로 삼기 좋습니다. 0.42.0로 고정해 골든 이미지 비교의 기준이 흔들리지 않게 했습니다(ADR-0004).",
         "It offers paths, text and filters in one mature graphics core, which suits a reference output. Pinning 0.42.0 keeps the baseline for golden-image comparison steady (ADR-0004).",
       ),
       alternatives: t(
@@ -197,7 +197,7 @@ export const LIBRARY_AREA_BRUSH_ENGINES: LibraryGuideArea = {
         "An SVG is assigned to either Vello or ThorVG before drawing. In the SVG asset preview the Vello side renders on the CPU through vello_cpu, which also serves as a comparison and golden baseline.",
       ),
       why: t(
-        "Rust GPU 렌더러가 페이지의 GPU 장치를 그대로 받아 써서 그림을 CPU로 되읽지 않고 같은 장치 안에서 씁니다(이득은 그림 크기에 따라 다릅니다). ThorVG는 Vello가 못 그리는 필터·마스크·글자가 든 SVG를 맡고, Lottie는 패키지만 있고 제품 호출부가 없습니다.",
+        "Rust GPU 렌더러가 페이지의 GPU 장치를 그대로 받아 써서 그림을 CPU로 되읽지 않고 같은 장치 안에서 씁니다(이득은 그림 크기에 따라 다릅니다). ThorVG는 Vello가 못 그리는 필터, 마스크, 글자가 든 SVG를 맡고, Lottie는 패키지만 있고 제품 호출부가 없습니다.",
         "The Rust GPU renderer adopts the page's own GPU device, so images stay on that device instead of being read back to the CPU (the gain varies with image size). ThorVG covers SVG with filters, masks and text that Vello cannot draw; Lottie support exists in the package but has no product call site yet.",
       ),
       alternatives: t(
@@ -225,7 +225,7 @@ export const LIBRARY_AREA_BRUSH_ENGINES: LibraryGuideArea = {
       name: "p5.brush",
       kind: "library",
       package: "p5.brush",
-      oneLine: t("수채 번짐·흐름선·해칭 같은 아티스틱 붓을 만드는 부품", "A part that makes artistic brushes such as watercolor fills, flow fields and hatching"),
+      oneLine: t("수채 번짐, 흐름선, 해칭 같은 아티스틱 붓을 만드는 부품", "A part that makes artistic brushes such as watercolor fills, flow fields and hatching"),
       usedFor: t(
         "전용 Worker 안의 숨은 캔버스에서 절차적 붓을 그린 뒤 결과 이미지만 가져옵니다(명시 선택하는 provider).",
         "Draws procedural brushes on a hidden canvas inside a dedicated Worker and takes back only the resulting image (an explicitly chosen provider).",
@@ -261,7 +261,7 @@ export const LIBRARY_AREA_BRUSH_ENGINES: LibraryGuideArea = {
         "Uses project-authored synthetic pigment curves and coefficients fitted from the repository's K–M model instead of Mixbox code or LUTs. Pair and multi-pigment mixing, replenishment and layer experiments share the brush workflow.",
       ),
       alternatives: t(
-        "기존 WGM·Spectral.js·open-km·ColorMix Lab 비교도 유지합니다. 각 모델의 가정과 출력이 달라 같은 색을 보장하지 않습니다.",
+        "기존 WGM, Spectral.js, open-km, ColorMix Lab 비교도 유지합니다. 각 모델의 가정과 출력이 달라 같은 색을 보장하지 않습니다.",
         "WGM, Spectral.js, open-km and ColorMix Lab comparisons remain available. Their assumptions and outputs differ, so equivalent colors are not guaranteed.",
       ),
       cost: t(
@@ -318,7 +318,7 @@ export const LIBRARY_AREA_BRUSH_ENGINES: LibraryGuideArea = {
         "It is connected only to an auxiliary preview of the stroke's predicted tail, and input modeling has an observation-only seam. Committed strokes stay on the Canvas2D path (continuous ink or a perfect-freehand outline, depending on the pen).",
       ),
       why: t(
-        "압력·기울기·속도의 풍부한 동역학과 부분 획 편집에 유리해 전문 잉킹의 주력 후보로 봤습니다. 다만 PoC 게이트를 통과하기 전에는 출하 경로에 올리지 않습니다(ADR-0005·0009).",
+        "압력, 기울기, 속도의 풍부한 동역학과 부분 획 편집에 유리해 전문 잉킹의 주력 후보로 봤습니다. 다만 PoC 게이트를 통과하기 전에는 출하 경로에 올리지 않습니다(ADR-0005·0009).",
         "Its rich pressure, tilt and speed dynamics and partial-stroke editing made it the main candidate for professional inking, but it stays off the shipping path until it clears the PoC gate (ADR-0005, 0009).",
       ),
       cost: t(

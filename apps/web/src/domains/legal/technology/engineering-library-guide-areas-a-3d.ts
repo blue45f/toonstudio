@@ -12,7 +12,7 @@ const CREATOR = "apps/web/src/domains/creator";
 export const LIBRARY_AREA_VRM_3D: LibraryGuideArea = {
   id: "vrm-3d-characters",
   number: 2,
-  title: t("VRM·3D·캐릭터", "VRM, 3D and characters"),
+  title: t("VRM, 3D, 캐릭터", "VRM, 3D and characters"),
   question: t("3D 장면과 VRM 캐릭터는 무엇으로 그리고 움직이나?", "What draws and moves the 3D scene and VRM characters?"),
   oneLine: t(
     "장면은 three.js 하나가 소유하고, 캐릭터는 VRM 표준 위에서 움직이며, 전문 계산은 필요할 때만 따로 불러옵니다.",
@@ -26,14 +26,14 @@ export const LIBRARY_AREA_VRM_3D: LibraryGuideArea = {
     {
       title: t("대화형 장면의 주인은 하나", "One owner for the live scene"),
       body: t(
-        "뷰포트·선택·기즈모는 three/R3F가 소유하고, 작품의 상태는 엔진 객체가 아니라 문서에 둡니다. 같은 장면을 엔진 둘이 나눠 가지면 선택·GPU 자원·캡처 시점이 충돌하기 때문입니다.",
+        "뷰포트, 선택, 기즈모는 three/R3F가 소유하고, 작품의 상태는 엔진 객체가 아니라 문서에 둡니다. 같은 장면을 엔진 둘이 나눠 가지면 선택·GPU 자원·캡처 시점이 충돌하기 때문입니다.",
         "Three/R3F owns the viewport, selection and gizmos, and the work's state lives in a document rather than in engine objects. If two engines shared one scene, selection, GPU resources and capture timing would collide.",
       ),
     },
     {
       title: t("거대 엔진 하나 대신 역할별로", "Roles, not one giant engine"),
       body: t(
-        "뷰포트·캐릭터 리깅·CAD·불리언·UV·내보내기를 한 엔진이 모두 맡으면 번들·메모리·파일 호환 문제가 함께 커집니다. 그래서 역할별 엔진을 두고 GLB·VRM 파일과 영수증으로 잇습니다.",
+        "뷰포트·캐릭터 리깅, CAD, 불리언, UV, 내보내기를 한 엔진이 모두 맡으면 번들, 메모리, 파일 호환 문제가 함께 커집니다. 그래서 역할별 엔진을 두고 GLB·VRM 파일과 영수증으로 잇습니다.",
         "If one engine owned viewport, rigging, CAD, booleans, UVs and export, bundle, memory and compatibility risks would grow together. So roles get their own engines, linked by GLB and VRM files and receipts.",
       ),
     },
@@ -47,7 +47,7 @@ export const LIBRARY_AREA_VRM_3D: LibraryGuideArea = {
     {
       title: t("전문 계산은 필요할 때만, Worker에서", "Specialist math on demand, in Workers"),
       body: t(
-        "Manifold·OpenCascade·glTF Transform 같은 계산은 사용자가 동작한 뒤에 불러오고, 에셋 도구에서는 Worker와 WASM으로 돌려 화면 멈춤을 줄입니다. 운영 CSP(unsafe-eval 금지)에 맞추려 Manifold·glTF Transform·ktx2-encoder에 패치 3개를 얹었습니다. OpenCascade는 그대로 씁니다.",
+        "Manifold, OpenCascade, glTF Transform 같은 계산은 사용자가 동작한 뒤에 불러오고, 에셋 도구에서는 Worker와 WASM으로 돌려 화면 멈춤을 줄입니다. 운영 CSP(unsafe-eval 금지)에 맞추려 Manifold·glTF Transform·ktx2-encoder에 패치 3개를 얹었습니다. OpenCascade는 그대로 씁니다.",
         "Manifold, OpenCascade and glTF Transform are loaded after the user acts, and the asset tools run them in Workers and WASM to reduce screen freezes. The production CSP forbids unsafe-eval. Three patches were applied to Manifold, glTF Transform and ktx2-encoder; OpenCascade is used unmodified.",
       ),
     },
@@ -118,7 +118,7 @@ export const LIBRARY_AREA_VRM_3D: LibraryGuideArea = {
         "Draws backgrounds, mannequins and poses in the 3D background editor, the character poser and the hybrid DCC viewport, and handles cameras and gizmos.",
       ),
       why: t(
-        "대화형 편집 장면의 주인을 three/R3F 하나로 두면 선택·기즈모·GPU 자원·캡처 시점이 충돌하지 않습니다. 상태는 문서에 두어 엔진 객체가 아니라 작품이 남습니다.",
+        "대화형 편집 장면의 주인을 three/R3F 하나로 두면 선택, 기즈모, GPU 자원·캡처 시점이 충돌하지 않습니다. 상태는 문서에 두어 엔진 객체가 아니라 작품이 남습니다.",
         "Making three/R3F the single owner of the live editing scene avoids collisions in selection, gizmos, GPU resources and capture timing. State lives in the document, so the work outlives any engine object.",
       ),
       alternatives: t(
@@ -146,7 +146,7 @@ export const LIBRARY_AREA_VRM_3D: LibraryGuideArea = {
       package: "@pixiv/three-vrm",
       oneLine: t("VRM 캐릭터 파일을 읽어 표정과 뼈대를 움직이는 부품", "A part that reads VRM character files and drives expressions and bones"),
       usedFor: t(
-        "VRM 캐릭터를 불러와 포즈·표정·시선을 적용하고, 웹캠 추적 결과를 같은 뼈 이름의 회전으로 캐릭터에 씁니다.",
+        "VRM 캐릭터를 불러와 포즈, 표정, 시선을 적용하고, 웹캠 추적 결과를 같은 뼈 이름의 회전으로 캐릭터에 씁니다.",
         "Loads VRM characters, applies poses, expressions and gaze, and writes webcam tracking results onto the character as rotations under the same bone names.",
       ),
       why: t(
@@ -177,7 +177,7 @@ export const LIBRARY_AREA_VRM_3D: LibraryGuideArea = {
       kind: "format",
       oneLine: t("3D 캐릭터의 뼈와 표정에 표준 이름표를 붙인 파일 형식(glTF 기반)", "A file format (built on glTF) that gives a 3D character's bones and expressions standard names"),
       usedFor: t(
-        "번들된 캐릭터를 읽고 새로 만든 캐릭터를 VRM 1.0으로 내보냅니다. 포즈 도구·IK·웹캠이 같은 뼈 이름을 씁니다.",
+        "번들된 캐릭터를 읽고 새로 만든 캐릭터를 VRM 1.0으로 내보냅니다. 포즈 도구, IK, 웹캠이 같은 뼈 이름을 씁니다.",
         "Reads the bundled characters and exports new ones as VRM 1.0. The pose tool, IK and webcam tracking all use the same bone names.",
       ),
       why: t(
@@ -210,7 +210,7 @@ export const LIBRARY_AREA_VRM_3D: LibraryGuideArea = {
       package: "@react-three/fiber",
       oneLine: t("React 안에서 three.js 장면을 선언적으로 쓰게 해 주는 연결 부품", "A bridge that lets you build three.js scenes declaratively inside React"),
       usedFor: t(
-        "3D 뷰포트를 React 컴포넌트로 만들고, 프레임 루프(always·demand·never)와 해상도 배율로 GPU 낭비를 줄입니다.",
+        "3D 뷰포트를 React 컴포넌트로 만들고, 프레임 루프(always, demand, never)와 해상도 배율로 GPU 낭비를 줄입니다.",
         "Builds the 3D viewport as React components and cuts GPU waste with frame loops (always, demand, never) and a resolution scale.",
       ),
       why: t(
@@ -242,7 +242,7 @@ export const LIBRARY_AREA_VRM_3D: LibraryGuideArea = {
         "Used only for specialist passes that extract normal maps (surface direction) and artifacts for the 3D background; in the experimental character-lab app it is the main engine.",
       ),
       why: t(
-        "PBR·IBL·그림자·후처리는 core에, glTF 내보내기는 serializers 패키지에 있어(모두 Apache-2.0) 캐릭터 실험의 주 엔진으로 골랐습니다(ADR-0026). 제품에서는 장면 소유자인 three와 겹치지 않게 전문 작업에만 씁니다.",
+        "PBR, IBL, 그림자, 후처리는 core에, glTF 내보내기는 serializers 패키지에 있어(모두 Apache-2.0) 캐릭터 실험의 주 엔진으로 골랐습니다(ADR-0026). 제품에서는 장면 소유자인 three와 겹치지 않게 전문 작업에만 씁니다.",
         "PBR, IBL, shadows and post-processing live in core and glTF export in the serializers package (all Apache-2.0), so it was chosen as the main engine for the character experiment (ADR-0026). In the product it stays on specialist jobs so it never overlaps three, the scene owner.",
       ),
       alternatives: t(
@@ -273,7 +273,7 @@ export const LIBRARY_AREA_VRM_3D: LibraryGuideArea = {
         "Runs in a Worker from the asset tools panel of the BG3D Pro suite for model structure editing and compression, distance-based simplified models (LOD) and texture compression (KTX2).",
       ),
       why: t(
-        "낯선 3D 파일을 GLB 하나로 들이고 가볍게 내보내려면 구조 편집·압축·LOD·텍스처 압축이 모두 필요한데, 허용형(MIT) 도구가 이를 한 흐름으로 제공합니다.",
+        "낯선 3D 파일을 GLB 하나로 들이고 가볍게 내보내려면 구조 편집, 압축, LOD, 텍스처 압축이 모두 필요한데, 허용형(MIT) 도구가 이를 한 흐름으로 제공합니다.",
         "Bringing odd 3D files in as one GLB and exporting them light needs structure editing, compression, LOD and texture compression, and these permissive (MIT) tools offer them as one flow.",
       ),
       cost: t(

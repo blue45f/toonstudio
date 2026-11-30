@@ -25,8 +25,8 @@ export interface PageShellProps {
    * 표면 종류 선언 (BLUEPRINT §3.4 말투 정책) — 이 표면이 어떤 종류인지를
    * 선언하면 루트에 `data-tone`으로 최종 말투가 고정된다.
    * 우선순위: surfaceKind 선언 > 변형 기본 말투(PAGE_TEMPLATE_TONE, 전 변형
-   * 해요체) > 일반 표면 기본값(해요체). 법적 문서(legal)·결제 문서(payment)
-   * 표면만 합니다체가 허용된다. variant와 surfaceKind를 모두 생략하면
+   * 해요체) > 일반 표면 기본값(해요체). 법적 문서(legal)·결제 문서(payment)·
+   * 설명 문서(explanation) 표면만 합니다체가 허용된다. variant와 surfaceKind를 모두 생략하면
    * `data-tone`을 렌더하지 않아 기존 동작과 동일하다.
    */
   surfaceKind?: SurfaceKind;

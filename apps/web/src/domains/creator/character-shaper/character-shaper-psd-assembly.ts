@@ -151,13 +151,13 @@ export function buildCharacterSemanticPsd(
   skipped: readonly CharacterSemanticSkip[],
   options: BuildCharacterSemanticPsdOptions,
 ): CharacterSemanticPsdResult {
-  if (passes.length === 0) throw new Error("PSD로 저장할 렌더 패스가 없습니다.");
+  if (passes.length === 0) throw new Error("PSD로 저장할 렌더 패스가 없어요.");
   validateCharacterPsdPasses(passes, skipped, options.title);
   const { width, height } = passes[0];
   const byId = new Map<CharacterSemanticPassId, CharacterSemanticPass>();
   for (const pass of passes) {
     if (pass.width !== width || pass.height !== height || pass.rgba.length !== width * height * 4) {
-      throw new TypeError("렌더 패스 크기가 서로 달라 PSD를 만들 수 없습니다.");
+      throw new TypeError("렌더 패스 크기가 서로 달라 PSD를 만들 수 없어요.");
     }
     byId.set(pass.id, pass);
   }
@@ -177,7 +177,7 @@ export function buildCharacterSemanticPsd(
     const pass = byId.get(mask);
     if (!pass) continue;
     if (isEmptyPass(pass.rgba)) {
-      note(mask, `${CHARACTER_SEMANTIC_MASK_LABELS[mask]} 마스크가 비어 있어 레이어를 만들지 않았습니다.`);
+      note(mask, `${CHARACTER_SEMANTIC_MASK_LABELS[mask]} 마스크가 비어 있어 레이어를 만들지 않았어요.`);
       continue;
     }
     semanticMasks.push({ id: mask, rgba: pass.rgba });
@@ -194,10 +194,10 @@ export function buildCharacterSemanticPsd(
     ? separateCharacterPsdHair({ flat: flat.rgba, ownedHair, shadow: shadow?.rgba, highlight: highlight?.rgba,
       line: line ? (options.extractLuminanceOutline ? extractShaperPsdOutlineAlpha(line.rgba) : line.rgba) : undefined }) : null;
   const hair = requestedHair && requestedHair.pixels > 0 ? requestedHair : null;
-  if (options.createHairLayer && !hair) note("mask-hair", "헤어 분리에 필요한 실제 밑색·보이는 헤어 픽셀이 없어 헤어 그룹을 만들지 않았습니다.");
-  if (hair && !shadow) note("shadow", "독립된 음영 패스가 없어 Hair Shadow를 만들지 않았습니다.");
-  if (hair && !line) note("line", "추출할 선화 패스가 없어 Hair Line을 만들지 않았습니다.");
-  if (hair && line) note("line", "Hair Line은 밑색에 이미 포함된 경계를 추출한 참고 레이어이므로 중복 합성을 막기 위해 기본 숨김으로 저장합니다.");
+  if (options.createHairLayer && !hair) note("mask-hair", "헤어 분리에 필요한 실제 밑색·보이는 헤어 픽셀이 없어 헤어 그룹을 만들지 않았어요.");
+  if (hair && !shadow) note("shadow", "독립된 음영 패스가 없어 Hair Shadow를 만들지 않았어요.");
+  if (hair && !line) note("line", "추출할 선화 패스가 없어 Hair Line을 만들지 않았어요.");
+  if (hair && line) note("line", "Hair Line은 밑색에 이미 포함된 경계를 추출한 참고 레이어이므로 중복 합성을 막기 위해 기본 숨김으로 저장해요.");
   const bodyPixels = (rgba: Uint8ClampedArray) => hair ? withoutCharacterPsdHair(rgba, hair.ownership) : rgba;
   if (hair && coverage) {
     for (const part of coverage.parts) clearCharacterPsdHairPixels(part, hair.ownership);
@@ -210,8 +210,8 @@ export function buildCharacterSemanticPsd(
     flatChildren.push(rasterLayer(semanticMasks.length > 0 ? "미분류 영역" : CHARACTER_PSD_CHILD_NAMES.flatsWhole,
       width, height, coverage.remainder));
     note("flat", semanticMasks.length > 0
-      ? "부위 마스크 밖의 색을 미분류 영역에 보존했습니다."
-      : "부위별 마스크를 분리하지 못해 밑색을 한 장으로 저장했습니다.");
+      ? "부위 마스크 밖의 색을 미분류 영역에 보존했어요."
+      : "부위별 마스크를 분리하지 못해 밑색을 한 장으로 저장했어요.");
   }
 
   const children: Layer[] = [];
@@ -266,7 +266,7 @@ export function buildCharacterSemanticPsd(
       hidden: true,
     }));
   }
-  if (children.length === 0) throw new Error("PSD로 저장할 레이어가 없습니다.");
+  if (children.length === 0) throw new Error("PSD로 저장할 레이어가 없어요.");
 
   const psd: Psd = {
     width,
@@ -289,12 +289,12 @@ export function buildCharacterSemanticPsd(
     });
   } catch (error) {
     throw new Error(
-      `PSD 파일을 만들지 못했습니다: ${error instanceof Error ? error.message : String(error)}`,
+      `PSD 파일을 만들지 못했어요: ${error instanceof Error ? error.message : String(error)}`,
       { cause: error },
     );
   }
 
-  if (buffer.byteLength > CHARACTER_PSD_MAX_OUTPUT_BYTES) throw new RangeError("PSD 파일 바이트 예산을 초과했습니다.");
+  if (buffer.byteLength > CHARACTER_PSD_MAX_OUTPUT_BYTES) throw new RangeError("PSD 파일 바이트 예산을 초과했어요.");
 
   return {
     blob: new Blob([buffer], { type: PSD_MIME }),

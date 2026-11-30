@@ -14,10 +14,10 @@ export const VIRTUAL_SPACE_MOTION_CARDS: readonly EngineeringAtlasEntry[] = [
     id: "movement-collision-inertia-camera",
     category: "virtual-space",
     name: "Phaser stage movement",
-    title: t("움직임·충돌·카메라는 Phaser 캔버스와 웹 모듈이 계산한다", "Movement, collisions and the camera are computed by the Phaser canvas and web modules"),
+    title: t("움직임과 충돌, 카메라는 Phaser 캔버스와 웹 모듈이 계산합니다", "Movement, collisions and the camera are computed by the Phaser canvas and web modules"),
     status: "live",
     tagline: t(
-      "걷기와 카메라는 Phaser 캔버스가 맡고, 순수 모듈이 관성·충돌·카메라 수치를 계산합니다.",
+      "걷기와 카메라는 Phaser 캔버스가 맡고, 순수 모듈이 관성과 충돌, 카메라 수치를 계산합니다.",
       "The Phaser canvas owns walking and the camera, and pure modules compute the inertia, collision and camera figures.",
     ),
     background: [
@@ -35,7 +35,7 @@ export const VIRTUAL_SPACE_MOTION_CARDS: readonly EngineeringAtlasEntry[] = [
       ),
     ],
     keyPoints: [
-      t("움직임·충돌·카메라는 Phaser 캔버스와 순수 모듈이 소유", "Movement, collisions and the camera are owned by the Phaser canvas and pure modules"),
+      t("움직임, 충돌, 카메라는 Phaser 캔버스와 순수 모듈이 소유", "Movement, collisions and the camera are owned by the Phaser canvas and pure modules"),
       t("셸과는 브리지 객체와 콜백으로 위치·구역만 주고받음", "Only position and zone cross to the shell, via a bridge object and callbacks"),
       t("프레즌스는 90ms 간격, 패킷 상한 1,024바이트", "Presence flows every 90 ms with a 1,024-byte packet cap"),
     ],
@@ -71,7 +71,7 @@ export const VIRTUAL_SPACE_MOTION_CARDS: readonly EngineeringAtlasEntry[] = [
       {
         feature: t("공간 화면 · Phaser 캔버스", "Spatial screen · Phaser canvas"),
         role: t(
-          "페이지가 Phaser 캔버스를 같은 문서에 마운트하고, 캔버스가 공간 렌더와 이동·충돌·카메라를 소유합니다. 계정·티켓은 셸과 전송 층이 맡습니다.",
+          "페이지가 Phaser 캔버스를 같은 문서에 마운트하고, 캔버스가 공간 렌더와 이동, 충돌, 카메라를 소유합니다. 계정·티켓은 셸과 전송 층이 맡습니다.",
           "The page mounts the Phaser canvas in the same document, and the canvas owns space rendering and movement, collisions and the camera. The shell and transport layer own accounts and tickets.",
         ),
         paths: [
@@ -188,7 +188,7 @@ export function saveLastPosition(projectId: string, record: LastPositionRecord):
     chapterIds: ["virtual-studio-world-authority", "performance"],
     talk: {
       pitch: t(
-        "공간에서 걷고 벽에 부딪히고 카메라가 따라오는 일은 웹 코드 안에서 일어납니다. Phaser 캔버스가 Arcade 물리로 이동·충돌·카메라를 계산하고, 순수 모듈이 가속 1,500·감속 2,100·최대 속도 205 같은 이동 수치를 정합니다. 위치와 상태는 프레즌스 패킷으로 90ms 간격 주고받습니다.",
+        "공간에서 걷고 벽에 부딪히고 카메라가 따라오는 일은 웹 코드 안에서 일어납니다. Phaser 캔버스가 Arcade 물리로 이동, 충돌, 카메라를 계산하고, 순수 모듈이 가속 1,500·감속 2,100·최대 속도 205 같은 이동 수치를 정합니다. 위치와 상태는 프레즌스 패킷으로 90ms 간격 주고받습니다.",
         "Walking, hitting walls and the camera following happen inside the web code. The Phaser canvas computes movement, collisions and the camera with Arcade physics, and pure modules set movement figures such as acceleration 1,500, deceleration 2,100 and a top speed of 205. Position and state cross as presence packets every 90 ms.",
       ),
       analogy: t(
@@ -197,29 +197,29 @@ export function saveLastPosition(projectId: string, record: LastPositionRecord):
       ),
       questions: [
         {
-          question: t("가속도 같은 무대 안 수치는 얼마인가요?", "What are the stage-internal numbers, like acceleration?"),
+          question: t("가속도 같은 무대 안 수치는 얼마입니까?", "What are the stage-internal numbers, like acceleration?"),
           answer: t(
             "웹 코드에서 직접 확인할 수 있습니다. 기본 이동 설정은 가속 1,500, 감속 2,100, 최대 속도 205이고, 카메라 추종 lerp는 0.12입니다. 전부 가상 스튜디오의 순수 모듈에 상수로 있습니다.",
             "They can be verified directly in the web code. The default motion settings are acceleration 1,500, deceleration 2,100 and a top speed of 205, and the camera follow lerp is 0.12. All of them live as constants in the virtual studio's pure modules.",
           ),
         },
         {
-          question: t("캔버스 밖에서는 움직임을 다루지 않나요?", "Is movement handled anywhere outside the canvas?"),
+          question: t("캔버스 밖에서는 움직임을 다루지 않습니까?", "Is movement handled anywhere outside the canvas?"),
           answer: t(
             "물리 계산은 캔버스가 합니다. 셸은 브리지 객체로 이모트나 순간이동 같은 요청을 보내고, 캔버스가 보고한 위치를 프레즌스로 전파하며, 마지막 위치를 기기 로컬에 저장해 복원하는 일까지만 맡습니다.",
             "Physics runs in the canvas. The shell only sends requests such as emotes or teleports through the bridge object, relays the positions the canvas reports over presence, and stores the last position on the device for restoring.",
           ),
         },
         {
-          question: t("다른 사람 아바타는 어떻게 따라오나요?", "How do other people's avatars keep up?"),
+          question: t("다른 사람 아바타는 어떻게 따라옵니까?", "How do other people's avatars keep up?"),
           answer: t(
-            "각 클라이언트가 자기 아바타의 위치·방향·구역을 프레즌스 패킷으로 보내고, 받는 쪽이 그 상태로 상대 아바타를 표시합니다. 하트비트는 2,500ms 간격이고 10,000ms 동안 소식이 없으면 피어는 만료됩니다.",
+            "각 클라이언트가 자기 아바타의 위치, 방향, 구역을 프레즌스 패킷으로 보내고, 받는 쪽이 그 상태로 상대 아바타를 표시합니다. 하트비트는 2,500ms 간격이고 10,000ms 동안 소식이 없으면 피어는 만료됩니다.",
             "Each client sends its avatar's position, facing and zone as presence packets, and the receiving side renders the peer from that state. The heartbeat runs every 2,500 ms, and a peer expires after 10,000 ms without news.",
           ),
         },
       ],
       pitfall: t(
-        "무대 안 수치를 웹 코드에서 확인할 수 없다고 말하지 마세요. 가속 1,500·감속 2,100·카메라 lerp 0.12는 현행 순수 모듈의 상수입니다. 반대로 마지막 위치에 30일 같은 보관 기간은 없으니, 없는 수치를 있는 것처럼 말하지 마세요.",
+        "무대 안 수치를 웹 코드에서 확인할 수 없다고 말하면 안 됩니다. 가속 1,500·감속 2,100·카메라 lerp 0.12는 현행 순수 모듈의 상수입니다. 반대로 마지막 위치에 30일 같은 보관 기간은 없으니, 없는 수치를 있는 것처럼 말하면 안 됩니다.",
         "Do not say stage-internal numbers cannot be verified from the web code. Acceleration 1,500, deceleration 2,100 and a camera lerp of 0.12 are constants in the current pure modules. Conversely, the last position has no 30-day retention period, so do not present a number that does not exist.",
       ),
     },
@@ -238,7 +238,7 @@ export function saveLastPosition(projectId: string, record: LastPositionRecord):
     id: "pathfinding-astar-los",
     category: "virtual-space",
     name: "Phaser stage A* pathfinding",
-    title: t("길 찾기는 격자 A*와 시야 평탄화로 웹 코드가 계산한다", "Pathfinding is computed by grid A* and line-of-sight smoothing in web code"),
+    title: t("길 찾기는 격자 A*와 시야 평탄화로 웹 코드가 계산합니다", "Pathfinding is computed by grid A* and line-of-sight smoothing in web code"),
     status: "live",
     tagline: t(
       "클릭 이동과 NPC 순찰은 A*가 길을 찾고, 순수 모듈이 탐색·캐시 한도를 담당합니다.",
@@ -398,21 +398,21 @@ export function castLabel(
       ),
       questions: [
         {
-          question: t("셸에 A* 길 찾기가 남아 있나요?", "Is A* pathfinding still in the shell?"),
+          question: t("셸에 A* 길 찾기가 남아 있습니까?", "Is A* pathfinding still in the shell?"),
           answer: t(
             "네, 공간 화면의 현행 길 찾기가 격자 A*입니다. 클릭 지점을 넘기는 setPathTo 진입점과 NPC 디렉터·가이드가 현행으로 동작하고, 캐스트 데이터와 피어 표현 모듈도 함께 씁니다.",
             "Yes, the space screen's current pathfinding is grid A*. The setPathTo entry that hands over click targets and the NPC director and guide run as current code, together with the cast data and the peer presentation module.",
           ),
         },
         {
-          question: t("NPC는 어떤 동선을 따라가나요?", "Which routes do NPCs follow?"),
+          question: t("NPC는 어떤 동선을 따라갑니까?", "Which routes do NPCs follow?"),
           answer: t(
             "월드 매니페스트의 순찰(patrol) 배열을 따릅니다. 순찰 점은 정의 하나에 최대 256개까지 허용되고, 점 사이 경로는 A*가 계산합니다. NPC 정의에는 대사 필드가 없고, 인사는 근접 모듈이 거리를 보고 따로 겁니다.",
             "They follow the patrol arrays in the world manifest. A patrol may hold up to 256 points in one definition, and A* computes the path between points. NPC definitions carry no dialogue field; greetings are triggered separately by the proximity module watching distance.",
           ),
         },
         {
-          question: t("길 찾기 성능은 얼마나 제한되나요?", "How limited is pathfinding performance?"),
+          question: t("길 찾기 성능은 얼마나 제한됩니까?", "How limited is pathfinding performance?"),
           answer: t(
             "탐색 확장 150,000칸, 경로 캐시 2,000개, 직선 캐시 20,000개가 상한이고, 이동 중 재계산은 350ms 간격으로 제한됩니다. 전부 길 찾기 모듈의 상수에서 확인할 수 있습니다.",
             "A search may expand 150,000 cells, the path cache holds 2,000 entries and the line-of-sight cache 20,000, and replanning while moving is limited to a 350 ms interval. All of them can be verified in the pathfinding module's constants.",
@@ -420,7 +420,7 @@ export function castLabel(
         },
       ],
       pitfall: t(
-        "무대 내비게이션이 길 찾기를 맡는다고 말하지 마세요. 현행 길 찾기는 웹 코드의 격자 A*이며 탐색 150,000칸·경로 캐시 2,000개 같은 수치가 정본입니다. 반대로 NPC 6명·동선 16점·대사 12줄 같은 삭제된 공간 정의의 상한을 현행처럼 말하지 마세요.",
+        "무대 내비게이션이 길 찾기를 맡는다고 말하면 안 됩니다. 현행 길 찾기는 웹 코드의 격자 A*이며 탐색 150,000칸·경로 캐시 2,000개 같은 수치가 정본입니다. 반대로 NPC 6명·동선 16점·대사 12줄 같은 삭제된 공간 정의의 상한을 현행처럼 말하면 안 됩니다.",
         "Do not say stage navigation owns pathfinding. The current pathfinding is grid A* in the web code, and figures such as the 150,000-cell search cap and the 2,000-entry path cache are canonical. Conversely, do not present the removed space definition's caps, such as 6 NPCs, 16 route points and 12 lines, as current.",
       ),
     },

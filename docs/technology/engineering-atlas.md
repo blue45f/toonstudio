@@ -1,7 +1,7 @@
 # ToonStudio 기술 도감과 기술 지도
 
 기준일: 2026-11-27. 이 문서는 `/about/technology/atlas`(기술 도감·기술 지도)의 구조와 작성·검증 규칙을 설명한다.
-사실의 우선순위는 `AGENTS.md`를 따른다(소스·테스트 → 승인된 ADR → 아키텍처 문서 → OpenWiki). 이 문서와 코드가 다르면 코드가 맞다.
+사실의 우선순위는 `AGENTS.md`를 따른다. 자료끼리 어긋나면 소스와 테스트, 승인된 ADR, 아키텍처 문서, OpenWiki 순서로 앞의 것이 맞다. 이 문서와 코드가 다르면 코드가 맞다.
 
 ## 1. 무엇을 위한 것인가
 
@@ -22,7 +22,7 @@
 | `/about/technology/atlas` | 도감 + 지도 한 페이지. 분야·상태 필터와 검색은 쿼리 `category`·`status`·`q`로 주소에 남는다. |
 | `/about/technology/atlas#<카드 id>` | 카드 앵커. 앵커로 들어오면 해당 카드를 연다. |
 | `/about/technology/atlas#map-<지도 id>` | 지도 구역. 행은 `#map-<지도 id>-<행 id>`. |
-| `/about/technology/deck?track=atlas` | 발표 모드의 "도감 부록" 트랙. 카드마다 도식 → 코드 → 쓰인 곳 슬라이드(시간 배정 없음). |
+| `/about/technology/deck?track=atlas` | 발표 모드의 "도감 부록" 트랙. 카드마다 도식, 코드, 쓰인 곳 순서로 슬라이드를 보여 준다(시간 배정 없음). |
 
 도감 카드의 `chapterIds`가 제작 스토리 챕터를 가리키고, 챕터 화면은 이 역참조로 관련 카드를 보여 준다(`useAtlasCardsByChapter`). 용어집 항목의 `atlasIds`는 용어에서 카드로 가는 칩이 된다.
 
@@ -33,7 +33,7 @@
 | 역할 | 파일 |
 | --- | --- |
 | 카드 계약 | `engineering-atlas-types.ts` |
-| 카드 집계 | `engineering-atlas-content.ts` — 분야별 모듈을 모아 분야 순서로 정렬한다. 카드 내용은 두지 않는다. |
+| 카드 집계 | `engineering-atlas-content.ts`: 분야별 모듈을 모아 분야 순서로 정렬한다. 카드 내용은 두지 않는다. |
 | 카드 원본 | `engineering-atlas-<분야>.ts` + 주제별 보조 파일(`-<분야>-*.ts`). 새 파일은 800줄 이하다(소스 파일 크기 래칫, `pnpm run check:source-file-size`). |
 | 지도 계약·메타 | `engineering-map-types.ts`(`ENGINEERING_MAP_META`는 허브 타일처럼 가벼운 곳이 행 데이터를 불러오지 않고 쓰는 요약) |
 | 지도 원본 | `engineering-map-<id>.ts`(본체·열·도식), 행은 `engineering-map-<id>-rows*.ts` |
@@ -45,7 +45,7 @@
 
 ## 4. 도감 카드 계약
 
-한 장의 카드는 같은 순서로 ① 한 줄 정의 → ② 배경 지식 → ③ 서비스에서 쓰인 곳 → ④ 샘플 코드 → ⑤ 참고 링크 → ⑥ 발표 보조를 담는다. 아래는 테스트(`problemsOfAtlasEntry`)가 실제로 강제하는 규칙이다.
+카드 한 장에는 같은 순서로 ① 한 줄 정의, ② 배경 지식, ③ 서비스에서 쓰인 곳, ④ 샘플 코드, ⑤ 참고 링크, ⑥ 발표 보조가 들어간다. 아래는 테스트(`problemsOfAtlasEntry`)가 실제로 강제하는 규칙이다.
 
 - `id`는 소문자 kebab-case이며 앵커로도 쓴다. 분야는 `drawing · local-first · realtime · virtual-space · three-d · ai · interaction · web-platform · open-data · platform-ops` 10개 중 하나.
 - 모든 사용자 노출 문구는 `{ ko, en }` 쌍이다. 영어 칸에 한글이 섞이면 실패한다. 한 줄 정의(`tagline`)는 90자 이하, 핵심 요점(`keyPoints`)은 2~4개(각 64자 이하).
@@ -103,7 +103,7 @@
 
 - 카드는 머리(한 줄 정의·핵심 요점·도식·기술 칩)만 먼저 그리고 본문(배경·쓰인 곳·샘플 코드·링크·발표 보조)은 처음 열릴 때 그린다. "모두 펼치기", 주소 앵커, 인쇄(`flushSync`로 본문을 먼저 그림)도 같은 경로를 쓴다. 화면 밖 카드는 `content-visibility: auto`로 그리기를 미룬다.
 - 지도는 표(뷰포트 1024px 이상)와 카드 목록(미만) 중 현재 화면에 맞는 하나만 그린다.
-- 개발 서버 측정에서 DOM 요소 수는 약 12.6만 → 약 3.2만으로 줄었다. 개발 서버의 JS 힙 수치는 HMR·소스맵 때문에 운영과 다르므로 운영 번들로 다시 재야 한다(재지 않았다).
+- 개발 서버에서 재 보니 DOM 요소 수가 약 12.6만에서 약 3.2만으로 줄었다. 개발 서버의 JS 힙 수치는 HMR·소스맵 때문에 운영과 다르므로 운영 번들로 다시 재야 한다(재지 않았다).
 
 ## 9. 새 카드·행을 추가하는 방법
 

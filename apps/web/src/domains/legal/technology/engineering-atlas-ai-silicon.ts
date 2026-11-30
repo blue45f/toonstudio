@@ -11,32 +11,32 @@ export const ENGINEERING_ATLAS_AI_SILICON: readonly EngineeringAtlasEntry[] = [
     id: "hardware-silicon-npu-webcodecs-cascade",
     category: "ai",
     name: "Hardware Silicon Cascade",
-    title: t("WebNN NPU → WebGPU → WASM 캐스케이드와 WebCodecs", "WebNN NPU → WebGPU → WASM cascade & WebCodecs probe"),
+    title: t("WebNN NPU에서 WebGPU, WASM으로 내려가는 캐스케이드와 WebCodecs", "WebNN NPU → WebGPU → WASM cascade & WebCodecs probe"),
     status: "live",
     tagline: t(
-      "6대 로컬 ONNX 모델에 NPU→WebGPU→WASM 자동 폴백과 0-GC 슬랩 풀·WebCodecs 하드웨어 탐지를 붙였습니다.",
+      "로컬 ONNX 모델 6개에 NPU, WebGPU, WASM 순서의 자동 폴백과 0-GC 슬랩 풀, WebCodecs 하드웨어 탐지를 붙였습니다.",
       "Auto-fails over six local ONNX models from WebNN NPU to WebGPU to WASM alongside a 0-GC slab pool and WebCodecs probe.",
     ),
     background: [
       t(
-        "사용자 기기마다 AI 전용 칩(NPU), GPU, CPU SIMD, 하드웨어 영상 인코더 지원 범위가 제각각입니다. studio-hardware-accelerator-probe.ts 는 onnxruntime-web 이나 React 같은 무거운 패키지를 정적으로 끌어오지 않고, 순수 웹 표준 API 로 CPU(Relaxed-SIMD·SIMD128·WASM64·SAB 스레드), GPU(WebGPU shader-f16·subgroups), NPU(WebNN navigator.ml.createContext), 미디어(WebCodecs H.264·HEVC·AV1·Opus 하드웨어 인코딩)를 사전 탐지합니다.",
+        "사용자 기기마다 AI 전용 칩(NPU), GPU, CPU SIMD, 하드웨어 영상 인코더 지원 범위가 제각각입니다. studio-hardware-accelerator-probe.ts는 onnxruntime-web이나 React 같은 무거운 패키지를 정적으로 끌어오지 않고, 순수 웹 표준 API로 CPU(Relaxed-SIMD, SIMD128, WASM64, SAB 스레드), GPU(WebGPU shader-f16·subgroups), NPU(WebNN navigator.ml.createContext), 미디어(WebCodecs H.264, HEVC, AV1, Opus 하드웨어 인코딩)를 사전 탐지합니다.",
         "Every user device exposes a different mix of NPU, GPU, CPU SIMD and hardware video encoders. studio-hardware-accelerator-probe.ts stays dependency-free—never statically importing onnxruntime-web or React—and probes CPU (Relaxed-SIMD, SIMD128, WASM64, SAB threads), GPU (WebGPU shader-f16 and subgroups), NPU (WebNN) and media (WebCodecs H.264/HEVC/AV1/Opus hardware encoding).",
       ),
       t(
-        "실제 로컬 AI 추론에서는 studio-onnx-session-cascade.ts 가 6대 로컬 ONNX 모델(teed, u2netp, tag2pix, realesrgan-anime-6b, animegan2-face-paint-512-v2, animegan2-paprika)에 대해 WebNN NPU → WebGPU → WASM(Relaxed-SIMD/스레드) 순서로 세션을 생성합니다. NPU 백엔드가 Resize 나 ConvTranspose 같은 연산자를 거부해도 사용자 작업을 끊지 않고 즉시 다음 계층으로 내려앉습니다.",
+        "실제 로컬 AI 추론에서는 studio-onnx-session-cascade.ts가 6대 로컬 ONNX 모델(teed, u2netp, tag2pix, realesrgan-anime-6b, animegan2-face-paint-512-v2, animegan2-paprika)에 대해 WebNN NPU, WebGPU, WASM(Relaxed-SIMD/스레드) 순서로 세션을 생성합니다. NPU 백엔드가 Resize나 ConvTranspose 같은 연산자를 거부해도 사용자 작업을 끊지 않고 즉시 다음 계층으로 내려앉습니다.",
         "For local inference, studio-onnx-session-cascade.ts builds sessions across six local ONNX models (teed, u2netp, tag2pix, realesrgan-anime-6b, animegan2-face-paint-512-v2, animegan2-paprika) in WebNN NPU → WebGPU → WASM order. If an NPU rejects an operator such as Resize or ConvTranspose, failover drops smoothly to the next tier.",
       ),
       t(
-        "추론 입출력 텐서와 영상 프레임을 매번 새로 할당하면 4K 작업에서 GC 멈춤이 커집니다. studio-zero-copy-buffer-pool.ts 가 크기 버킷별 0-GC 슬랩 버퍼 풀과 Transferable ArrayBuffer 추출 헬퍼를 제공해 Worker·ONNX·WebCodecs VideoFrame 경계의 메모리 재할당을 줄입니다.",
+        "추론 입출력 텐서와 영상 프레임을 매번 새로 할당하면 4K 작업에서 GC 멈춤이 커집니다. studio-zero-copy-buffer-pool.ts가 크기 버킷별 0-GC 슬랩 버퍼 풀과 Transferable ArrayBuffer 추출 헬퍼를 제공해 Worker, ONNX, WebCodecs VideoFrame 경계의 메모리 재할당을 줄입니다.",
         "Allocating fresh buffers per inference pass or video frame causes GC stalls on 4K canvases. studio-zero-copy-buffer-pool.ts supplies a bucketed 0-GC slab buffer pool and Transferable ArrayBuffer extraction across Worker, ONNX and WebCodecs VideoFrame boundaries.",
       ),
       t(
-        "현재 구현(Current)과 제약(Target): 하드웨어 프로버·0-GC 슬랩 풀·6대 모델 ONNX 캐스케이드는 코드와 테스트가 검증돼 있습니다(2026-11-26). 다만 WebNN NPU 와 WebGPU shader-f16/subgroups·WebCodecs prefer-hardware 는 브라우저·OS·드라이버 지원 여부에 따라 실제 실행 계층이 달라지며, 모든 기기에서 NPU 가 켜진다고 단정하지 않습니다.",
+        "현재 구현(Current)과 제약(Target): 하드웨어 프로버·0-GC 슬랩 풀·6대 모델 ONNX 캐스케이드는 코드와 테스트가 검증돼 있습니다(2026-11-26). 다만 WebNN NPU와 WebGPU shader-f16/subgroups·WebCodecs prefer-hardware는 브라우저, OS, 드라이버 지원 여부에 따라 실제 실행 계층이 달라지며, 모든 기기에서 NPU가 켜진다고 단정하지 않습니다.",
         "Current vs Limits: the hardware probe, 0-GC slab pool and six-model ONNX cascade are implemented and tested (2026-11-26). Actual active tiers for WebNN NPU, WebGPU shader-f16/subgroups and WebCodecs prefer-hardware still depend on each browser, OS and driver, so NPU execution is never guaranteed on every device.",
       ),
     ],
     keyPoints: [
-      t("무의존 프로버로 CPU·GPU·WebNN NPU·WebCodecs 일괄 탐지", "Zero-dependency probe covers CPU, GPU, NPU & WebCodecs"),
+      t("무의존 프로버로 CPU, GPU, WebNN NPU·WebCodecs 일괄 탐지", "Zero-dependency probe covers CPU, GPU, NPU & WebCodecs"),
       t("6대 로컬 ONNX 모델 NPU→WebGPU→WASM 자동 페일오버", "Six local ONNX models fail over NPU → WebGPU → WASM"),
       t("0-GC 슬랩 버퍼 풀과 Transferable 추출로 텐서 복사 최소화", "0-GC slab pool & Transferable extraction cut tensor copies"),
       t("하드웨어 미지원 시에도 오류 대신 안전 폴백으로 작업 유지", "Unsupported hardware degrades safely without breaking work"),
@@ -98,7 +98,7 @@ export const ENGINEERING_ATLAS_AI_SILICON: readonly EngineeringAtlasEntry[] = [
       {
         feature: t("실리콘 하드웨어 역량 프로버", "Silicon hardware capability probe"),
         role: t(
-          "CPU SIMD/Relaxed-SIMD, WebGPU shader-f16·subgroups, WebNN NPU, WebCodecs 하드웨어 코덱(H.264·HEVC·AV1·Opus)을 탐지합니다.",
+          "CPU SIMD/Relaxed-SIMD, WebGPU shader-f16·subgroups, WebNN NPU, WebCodecs 하드웨어 코덱(H.264, HEVC, AV1, Opus)을 탐지합니다.",
           "Detects CPU SIMD/Relaxed-SIMD, WebGPU shader-f16/subgroups, WebNN NPU and WebCodecs hardware codecs (H.264/HEVC/AV1/Opus).",
         ),
         paths: ["apps/web/src/domains/creator/toon-silicon-runtime/studio-hardware-accelerator-probe.ts"],
@@ -107,7 +107,7 @@ export const ENGINEERING_ATLAS_AI_SILICON: readonly EngineeringAtlasEntry[] = [
       {
         feature: t("6대 로컬 ONNX 자동 페일오버 캐스케이드", "Six-model local ONNX failover cascade"),
         role: t(
-          "teed·u2netp·tag2pix·realesrgan·animegan2 모델의 세션을 WebNN NPU → WebGPU → WASM 순으로 자동 전환합니다.",
+          "teed, u2netp, tag2pix, realesrgan, animegan2 모델의 세션을 WebNN NPU, WebGPU, WASM 순으로 자동 전환합니다.",
           "Creates sessions for teed, u2netp, tag2pix, realesrgan and animegan2 with automatic WebNN NPU → WebGPU → WASM failover.",
         ),
         paths: [
@@ -118,7 +118,7 @@ export const ENGINEERING_ATLAS_AI_SILICON: readonly EngineeringAtlasEntry[] = [
       {
         feature: t("0-GC 슬랩 버퍼 풀", "0-GC slab buffer pool"),
         role: t(
-          "워커·ONNX·WebCodecs 간 ArrayBuffer 를 재할당 없이 대여·반납해 고해상도 작업 중 GC 멈춤을 줄입니다.",
+          "워커, ONNX, WebCodecs 간 ArrayBuffer를 재할당 없이 대여·반납해 고해상도 작업 중 GC 멈춤을 줄입니다.",
           "Leases and recycles ArrayBuffers across Workers, ONNX and WebCodecs to cut GC pauses on high-res tasks.",
         ),
         paths: ["apps/web/src/domains/creator/wasm64-zero-copy-ipc/studio-zero-copy-buffer-pool.ts"],
@@ -146,7 +146,7 @@ export const ENGINEERING_ATLAS_AI_SILICON: readonly EngineeringAtlasEntry[] = [
           ["}"],
         ]),
         explain: t(
-          "특정 NPU 드라이버가 모델의 일부 연산자를 거부하더라도 예외를 삼키지 않고 다음 실행 백엔드로 넘어가며, 최종 확정된 백엔드를 UI 와 원격 진단에 투명하게 알립니다.",
+          "특정 NPU 드라이버가 모델의 일부 연산자를 거부하더라도 예외를 삼키지 않고 다음 실행 백엔드로 넘어가며, 최종 확정된 백엔드를 UI와 원격 진단에 투명하게 알립니다.",
           "If an NPU driver rejects an operator, the loop steps down to the next backend and surfaces the active provider transparently.",
         ),
         verify: "types",
@@ -173,7 +173,7 @@ export const ENGINEERING_ATLAS_AI_SILICON: readonly EngineeringAtlasEntry[] = [
     chapterIds: ["on-device-inference", "browser-local-compute", "nextgen-web-experiments"],
     talk: {
       pitch: t(
-        "로컬 AI 와 영상 인코딩은 기기마다 칩 구성이 다릅니다. 번들 부담 없는 표준 프로버가 CPU·GPU·NPU·WebCodecs 를 탐지하고, 6대 로컬 ONNX 모델은 WebNN NPU → WebGPU → WASM 순으로 자동 폴백하며 0-GC 슬랩 풀이 버퍼 복사를 줄입니다.",
+        "로컬 AI와 영상 인코딩은 기기마다 칩 구성이 다릅니다. 번들 부담 없는 표준 프로버가 CPU, GPU, NPU, WebCodecs를 탐지하고, 6대 로컬 ONNX 모델은 WebNN NPU, WebGPU, WASM 순으로 자동 폴백하며 0-GC 슬랩 풀이 버퍼 복사를 줄입니다.",
         "Because every device has different silicon, a zero-bloat probe detects CPU, GPU, NPU and WebCodecs capabilities; six local ONNX models fail over WebNN NPU → WebGPU → WASM while a 0-GC slab pool minimizes buffer copies.",
       ),
       analogy: t(
@@ -182,7 +182,7 @@ export const ENGINEERING_ATLAS_AI_SILICON: readonly EngineeringAtlasEntry[] = [
       ),
       questions: [
         {
-          question: t("왜 프로버에서 onnxruntime-web 을 직접 import 하지 않나요?", "Why does the probe avoid importing onnxruntime-web?"),
+          question: t("왜 프로버에서 onnxruntime-web을 직접 import 하지 않습니까?", "Why does the probe avoid importing onnxruntime-web?"),
           answer: t(
             "스튜디오 초기 진입 번들(eager graph)에 수 MB 짜리 추론 런타임이 섞이지 않도록, 순수 웹 표준 탐지만 먼저 돌리고 실제 ONNX 런타임은 사용자가 AI 기능을 쓸 때 지연 로드합니다.",
             "To keep multi-megabyte inference runtimes out of the studio's eager entry bundle; standard feature probes run lightly first and ONNX lazy-loads on user intent.",
@@ -190,7 +190,7 @@ export const ENGINEERING_ATLAS_AI_SILICON: readonly EngineeringAtlasEntry[] = [
         },
       ],
       pitfall: t(
-        "WebNN NPU 나 WebCodecs prefer-hardware 가 탐지 목록에 있어도 OS·브라우저 플래그·전력 모드에 따라 실제 실행이 WebGPU 나 소프트웨어로 내려갈 수 있습니다. 탐지 결과와 실실행 백엔드를 구분해 안내합니다.",
+        "WebNN NPU나 WebCodecs prefer-hardware가 탐지 목록에 있어도 OS·브라우저 플래그·전력 모드에 따라 실제 실행이 WebGPU나 소프트웨어로 내려갈 수 있습니다. 탐지 결과와 실실행 백엔드를 구분해 안내합니다.",
         "Even when WebNN NPU or WebCodecs prefer-hardware probes positively, OS flags or power modes may execute on WebGPU or software; always report the actual active backend.",
       ),
     },

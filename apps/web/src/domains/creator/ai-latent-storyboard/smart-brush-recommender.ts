@@ -128,7 +128,7 @@ export const BRUSH_LAYER_STAGES: readonly BrushLayerStageMeta[] = Object.freeze(
   Object.freeze<BrushLayerStageMeta>({ id: "lineart", labelKo: "선화·잉킹", labelEn: "Lineart", goalKo: "강약이 또렷한 웹툰 외곽선 정선화" }),
   Object.freeze<BrushLayerStageMeta>({ id: "flat", labelKo: "밑색·채우기", labelEn: "Flat", goalKo: "틈 없는 균일 채색과 빠른 면 분할" }),
   Object.freeze<BrushLayerStageMeta>({ id: "shading", labelKo: "명암·채색", labelEn: "Shading", goalKo: "입체 음영과 자연스러운 회화 질감" }),
-  Object.freeze<BrushLayerStageMeta>({ id: "fx", labelKo: "효과·마감", labelEn: "FX", goalKo: "발광 림라이트·입자·스크린톤 마감" }),
+  Object.freeze<BrushLayerStageMeta>({ id: "fx", labelKo: "효과·마감", labelEn: "FX", goalKo: "발광 림라이트, 입자, 스크린톤 마감" }),
 ]);
 
 export const SMART_BRUSH_TELEMETRY_PRESETS: Readonly<Record<BrushLayerStage, SmartBrushTelemetryInput>> = Object.freeze({
@@ -232,8 +232,8 @@ export const TOONSTUDIO_SMART_BRUSH_CATALOG: readonly ToonStudioBrushProfile[] =
     baseSizePx: 8,
     baseStabilizationPct: 22,
     baseOpacityPct: 82,
-    pairing: makePairing("graphite-pencil", "graphite-pencil", "rough-cotton", 0.78, 0.05, "lively-asmr", "황목 코튼 요철과 흑연 사각거림으로 러프 선의 속도감을 살립니다."),
-    strengthSummaryKo: "빠른 구도 탐색과 필압 강약 스케치에 최적화된 흑연 연필",
+    pairing: makePairing("graphite-pencil", "graphite-pencil", "rough-cotton", 0.78, 0.05, "lively-asmr", "황목 코튼 요철과 흑연 사각거림으로 러프 선의 속도감을 살려요."),
+    strengthSummaryKo: "빠른 구도 탐색과 필압 강약 스케치에 알맞은 흑연 연필",
   }),
   Object.freeze<ToonStudioBrushProfile>({
     brushId: "charcoal-gesture",
@@ -249,7 +249,7 @@ export const TOONSTUDIO_SMART_BRUSH_CATALOG: readonly ToonStudioBrushProfile[] =
     baseSizePx: 18,
     baseStabilizationPct: 12,
     baseOpacityPct: 78,
-    pairing: makePairing("charcoal-pastel", "charcoal-pastel", "rough-cotton", 0.88, 0.02, "lively-asmr", "거친 황목 코튼 300g 표면에서 동세·덩어리감을 직관적으로 잡습니다."),
+    pairing: makePairing("charcoal-pastel", "charcoal-pastel", "rough-cotton", 0.88, 0.02, "lively-asmr", "거친 황목 코튼 300g 표면에서 동세·덩어리감을 직관적으로 잡아요."),
     strengthSummaryKo: "넓은 덩어리와 대담한 동세를 단번에 긋는 건식 목탄",
   }),
   Object.freeze<ToonStudioBrushProfile>({
@@ -266,7 +266,7 @@ export const TOONSTUDIO_SMART_BRUSH_CATALOG: readonly ToonStudioBrushProfile[] =
     baseSizePx: 4,
     baseStabilizationPct: 36,
     baseOpacityPct: 72,
-    pairing: makePairing("graphite-pencil", "graphite-pencil", "manga-kent", 0.34, 0.04, "quiet-atelier", "만화 원고 켄트지의 경쾌한 흑연 마찰로 정교한 밑그림을 지원합니다."),
+    pairing: makePairing("graphite-pencil", "graphite-pencil", "manga-kent", 0.34, 0.04, "quiet-atelier", "만화 원고 켄트지의 경쾌한 흑연 마찰로 정교한 밑그림을 지원해요."),
     strengthSummaryKo: "선화 직전 디테일 정리와 표정 구도 잡기에 강한 가는 샤프심",
   }),
 
@@ -285,7 +285,7 @@ export const TOONSTUDIO_SMART_BRUSH_CATALOG: readonly ToonStudioBrushProfile[] =
     baseSizePx: 5,
     baseStabilizationPct: 64,
     baseOpacityPct: 100,
-    pairing: makePairing("gpen-nib", "gpen-ink", "manga-kent", 0.24, 0.14, "lively-asmr", "135kg 만화 켄트지 위 금속 펜촉 스크래치로 필압 강약 피드백을 강화합니다."),
+    pairing: makePairing("gpen-nib", "gpen-ink", "manga-kent", 0.24, 0.14, "lively-asmr", "135kg 만화 켄트지 위 금속 펜촉 스크래치로 필압 강약 피드백을 강화해요."),
     strengthSummaryKo: "필압 변화에 따라 뾰족한 인입·인출 테이퍼가 살아나는 표준 만화 펜",
   }),
   Object.freeze<ToonStudioBrushProfile>({
@@ -302,8 +302,8 @@ export const TOONSTUDIO_SMART_BRUSH_CATALOG: readonly ToonStudioBrushProfile[] =
     baseSizePx: 2.5,
     baseStabilizationPct: 76,
     baseOpacityPct: 100,
-    pairing: makePairing("gpen-nib", "gpen-ink", "smooth-bristol", 0.16, 0.12, "quiet-atelier", "매끄러운 브리스톨 표면에서 고배율 곡선 떨림 없이 세선을 긋습니다."),
-    strengthSummaryKo: "속눈썹·머리카락 끝·장신구 등 고곡률 세밀 선화에 특화된 세필",
+    pairing: makePairing("gpen-nib", "gpen-ink", "smooth-bristol", 0.16, 0.12, "quiet-atelier", "매끄러운 브리스톨 표면에서 고배율 곡선 떨림 없이 세선을 그어요."),
+    strengthSummaryKo: "속눈썹, 머리카락 끝, 장신구 등 고곡률 세밀 선화에 특화된 세필",
   }),
   Object.freeze<ToonStudioBrushProfile>({
     brushId: "perfect-ink-liner",
@@ -319,7 +319,7 @@ export const TOONSTUDIO_SMART_BRUSH_CATALOG: readonly ToonStudioBrushProfile[] =
     baseSizePx: 4,
     baseStabilizationPct: 82,
     baseOpacityPct: 100,
-    pairing: makePairing("alcohol-marker", "alcohol-marker", "smooth-bristol", 0.14, 0.22, "quiet-atelier", "일정한 펠트 저항과 스무스 브리스톨 조합으로 균일한 모노라인을 유지합니다."),
+    pairing: makePairing("alcohol-marker", "alcohol-marker", "smooth-bristol", 0.14, 0.22, "quiet-atelier", "일정한 펠트 저항과 스무스 브리스톨 조합으로 균일한 모노라인을 유지해요."),
     strengthSummaryKo: "배경 건축선·현대 일상툰의 균일한 외곽선을 안정적으로 그리는 라이너",
   }),
 
@@ -338,8 +338,8 @@ export const TOONSTUDIO_SMART_BRUSH_CATALOG: readonly ToonStudioBrushProfile[] =
     baseSizePx: 26,
     baseStabilizationPct: 30,
     baseOpacityPct: 100,
-    pairing: makePairing("alcohol-marker", "alcohol-marker", "smooth-bristol", 0.15, 0.42, "quiet-atelier", "촉촉한 펠트 글라이드와 저흡수 브리스톨로 얼룩 없는 밑색을 채웁니다."),
-    strengthSummaryKo: "필압 편차가 적은 빠른 면 채색에 최적화된 불투명 플랫 마커",
+    pairing: makePairing("alcohol-marker", "alcohol-marker", "smooth-bristol", 0.15, 0.42, "quiet-atelier", "촉촉한 펠트 글라이드와 저흡수 브리스톨로 얼룩 없는 밑색을 채워요."),
+    strengthSummaryKo: "필압 편차가 적은 빠른 면 채색에 알맞은 불투명 플랫 마커",
   }),
   Object.freeze<ToonStudioBrushProfile>({
     brushId: "solid-fill-pen",
@@ -355,7 +355,7 @@ export const TOONSTUDIO_SMART_BRUSH_CATALOG: readonly ToonStudioBrushProfile[] =
     baseSizePx: 12,
     baseStabilizationPct: 48,
     baseOpacityPct: 100,
-    pairing: makePairing("alcohol-marker", "alcohol-marker", "manga-kent", 0.22, 0.3, "quiet-atelier", "켄트지의 선명한 경계 제어력으로 좁은 모서리 밑색 누락을 막습니다."),
+    pairing: makePairing("alcohol-marker", "alcohol-marker", "manga-kent", 0.22, 0.3, "quiet-atelier", "켄트지의 선명한 경계 제어력으로 좁은 모서리 밑색 누락을 막아요."),
     strengthSummaryKo: "머리카락 틈새·의상 디테일 경계를 꼼꼼히 메우는 안티앨리어싱 경계 펜",
   }),
   Object.freeze<ToonStudioBrushProfile>({
@@ -372,7 +372,7 @@ export const TOONSTUDIO_SMART_BRUSH_CATALOG: readonly ToonStudioBrushProfile[] =
     baseSizePx: 46,
     baseStabilizationPct: 18,
     baseOpacityPct: 96,
-    pairing: makePairing("watercolor-brush", "watercolor-sable", "cold-press-watercolor", 0.48, 0.58, "quiet-atelier", "부드러운 수채 붓 스침으로 넓은 하늘·배경 베이스 톤을 한 번에 깝니다."),
+    pairing: makePairing("watercolor-brush", "watercolor-sable", "cold-press-watercolor", 0.48, 0.58, "quiet-atelier", "부드러운 수채 붓 스침으로 넓은 하늘·배경 베이스 톤을 한 번에 까요."),
     strengthSummaryKo: "저배율 전체 컷 배경 밑색을 빠르게 덮는 넓은 평붓",
   }),
 
@@ -391,7 +391,7 @@ export const TOONSTUDIO_SMART_BRUSH_CATALOG: readonly ToonStudioBrushProfile[] =
     baseSizePx: 22,
     baseStabilizationPct: 42,
     baseOpacityPct: 68,
-    pairing: makePairing("watercolor-brush", "watercolor-sable", "cold-press-watercolor", 0.56, 0.78, "quiet-atelier", "중목 수채화지의 모세관 번짐과 촉촉한 붓 마찰로 투명 음영을 쌓습니다."),
+    pairing: makePairing("watercolor-brush", "watercolor-sable", "cold-press-watercolor", 0.56, 0.78, "quiet-atelier", "중목 수채화지의 모세관 번짐과 촉촉한 붓 마찰로 투명 음영을 쌓아요."),
     strengthSummaryKo: "Kubelka-Munk 물리 혼색·웨트 엣지 표현이 살아나는 투명 수채 붓",
   }),
   Object.freeze<ToonStudioBrushProfile>({
@@ -408,7 +408,7 @@ export const TOONSTUDIO_SMART_BRUSH_CATALOG: readonly ToonStudioBrushProfile[] =
     baseSizePx: 18,
     baseStabilizationPct: 35,
     baseOpacityPct: 92,
-    pairing: makePairing("oil-palette-knife", "oil-impasto", "linen-canvas", 0.74, 0.36, "lively-asmr", "리넨 캔버스 교차 결의 끈적한 저항으로 붓터치 밀도를 체감합니다."),
+    pairing: makePairing("oil-palette-knife", "oil-impasto", "linen-canvas", 0.74, 0.36, "lively-asmr", "리넨 캔버스 교차 결의 끈적한 저항으로 붓터치 밀도를 체감해요."),
     strengthSummaryKo: "강한 필압 대비로 유화 두께와 입체 음영을 조각하는 회화 브러시",
   }),
   Object.freeze<ToonStudioBrushProfile>({
@@ -425,7 +425,7 @@ export const TOONSTUDIO_SMART_BRUSH_CATALOG: readonly ToonStudioBrushProfile[] =
     baseSizePx: 42,
     baseStabilizationPct: 26,
     baseOpacityPct: 38,
-    pairing: makePairing("watercolor-brush", "airbrush", "smooth-bristol", 0.18, 0.32, "quiet-atelier", "매끄러운 브리스톨 위 저마찰 분사로 피부 홍조·부드러운 광원을 표현합니다."),
+    pairing: makePairing("watercolor-brush", "airbrush", "smooth-bristol", 0.18, 0.32, "quiet-atelier", "매끄러운 브리스톨 위 저마찰 분사로 피부 홍조·부드러운 광원을 표현해요."),
     strengthSummaryKo: "피부 톤 전환과 부드러운 분위기 그림자에 쓰는 저농도 에어브러시",
   }),
 
@@ -444,7 +444,7 @@ export const TOONSTUDIO_SMART_BRUSH_CATALOG: readonly ToonStudioBrushProfile[] =
     baseSizePx: 14,
     baseStabilizationPct: 58,
     baseOpacityPct: 88,
-    pairing: makePairing("alcohol-marker", "airbrush", "smooth-bristol", 0.12, 0.4, "quiet-atelier", "마찰 간섭이 적은 매끄러운 글라이드로 역광 림라이트와 마법 발광선을 긋습니다."),
+    pairing: makePairing("alcohol-marker", "airbrush", "smooth-bristol", 0.12, 0.4, "quiet-atelier", "마찰 간섭이 적은 매끄러운 글라이드로 역광 림라이트와 마법 발광선을 그어요."),
     strengthSummaryKo: "캐릭터 외곽 역광·스킬 발광 궤적을 한 번에 입히는 네온 글로우",
   }),
   Object.freeze<ToonStudioBrushProfile>({
@@ -461,8 +461,8 @@ export const TOONSTUDIO_SMART_BRUSH_CATALOG: readonly ToonStudioBrushProfile[] =
     baseSizePx: 32,
     baseStabilizationPct: 16,
     baseOpacityPct: 90,
-    pairing: makePairing("gpen-nib", "sumi-ink-brush", "manga-kent", 0.28, 0.64, "lively-asmr", "먹붓 분사 질감과 켄트지 마찰로 액션 타격 비말·파편 효과를 극대화합니다."),
-    strengthSummaryKo: "고속 스트로크에 반응해 빗방울·먹물 튐·타격 파편을 뿌리는 입자 브러시",
+    pairing: makePairing("gpen-nib", "sumi-ink-brush", "manga-kent", 0.28, 0.64, "lively-asmr", "먹붓 분사 질감과 켄트지 마찰로 액션 타격 비말·파편 효과를 극대화해요."),
+    strengthSummaryKo: "고속 스트로크에 반응해 빗방울, 먹물 튐, 타격 파편을 뿌리는 입자 브러시",
   }),
   Object.freeze<ToonStudioBrushProfile>({
     brushId: "screentone-hatch-fx",
@@ -478,7 +478,7 @@ export const TOONSTUDIO_SMART_BRUSH_CATALOG: readonly ToonStudioBrushProfile[] =
     baseSizePx: 16,
     baseStabilizationPct: 50,
     baseOpacityPct: 84,
-    pairing: makePairing("charcoal-pastel", "charcoal-pastel", "manga-kent", 0.32, 0.08, "lively-asmr", "켄트지 위 사각거리는 건식 톤 마찰로 만화 출판 감성의 해칭을 완성합니다."),
+    pairing: makePairing("charcoal-pastel", "charcoal-pastel", "manga-kent", 0.32, 0.08, "lively-asmr", "켄트지 위 사각거리는 건식 톤 마찰로 만화 출판 감성의 해칭을 완성해요."),
     strengthSummaryKo: "긴장감 있는 집중선·해칭 톤과 입자 질감을 덧입히는 마감 브러시",
   }),
 ]);

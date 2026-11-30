@@ -401,7 +401,7 @@ export function DeckPresenterPanel({
             <TimerReset size={15} className="text-accent" aria-hidden="true" />
             {isAtlasTrack
               ? bi("부록의 마지막 슬라이드입니다.", "This is the last slide of the appendix.")
-              : bi("마지막 슬라이드입니다. 질의응답을 진행하세요.", "This is the last slide. Move to Q&A.")}
+              : bi("마지막 슬라이드입니다. 질의응답을 진행하십시오.", "This is the last slide. Move to Q&A.")}
           </p>
         )}
       </div>

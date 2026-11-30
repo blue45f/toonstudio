@@ -201,12 +201,12 @@ export const ENGINEERING_ATLAS_CATEGORIES = [
   {
     id: "open-data",
     label: t("오픈소스·Open API", "Open source · Open APIs"),
-    description: t("오픈소스를 쓰는 법과 외부 API를 스키마·권리·출처 계약 뒤에서 쓰는 법", "Using open source and external APIs behind schema, rights and provenance contracts"),
+    description: t("오픈소스를 쓰는 법과 외부 API를 스키마, 권리, 출처 계약 뒤에서 쓰는 법", "Using open source and external APIs behind schema, rights and provenance contracts"),
   },
   {
     id: "platform-ops",
-    label: t("백엔드·품질·운영", "Backend · quality · ops"),
-    description: t("NestJS, PostgreSQL, Cloudflare, 테스트·접근성·보안 게이트와 수동 배포", "NestJS, PostgreSQL, Cloudflare, test, accessibility and security gates, manual releases"),
+    label: t("백엔드, 품질, 운영", "Backend · quality · ops"),
+    description: t("NestJS, PostgreSQL, Cloudflare, 테스트, 접근성, 보안 게이트와 수동 배포", "NestJS, PostgreSQL, Cloudflare, test, accessibility and security gates, manual releases"),
   },
 ] as const satisfies readonly EngineeringAtlasCategoryMeta[];
 

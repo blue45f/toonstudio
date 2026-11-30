@@ -19,11 +19,11 @@ export const ENGINEERING_ATLAS_AI_EVAL_STARTER: readonly EngineeringAtlasEntry[]
     ),
     background: [
       t(
-        "외부 LLM 을 웹툰 제작 보조에 붙일 때 가장 큰 위험은 한국어 창작 원고에 섞인 실명 연락처·계좌번호·주민등록번호·도로명/건물주소·카카오톡/인스타그램 아이디가 모델로 새어 나가는 사고와, 무료 한도가 끝난 뒤 서비스가 멈추는 의존성입니다. ToonStudio 는 송신 전 한국형 PII 차단 가드(studio-openai-guardrails.ts)와 구조화 JSON Schema 평가 하네스(scripts/studio-openai-credit-evaluation-core.ts)로 출력 품질과 안전성을 함께 검증합니다.",
+        "외부 LLM을 웹툰 제작 보조에 붙일 때 가장 큰 위험은 한국어 창작 원고에 섞인 실명 연락처, 계좌번호, 주민등록번호, 도로명/건물주소, 카카오톡/인스타그램 아이디가 모델로 새어 나가는 사고와, 무료 한도가 끝난 뒤 서비스가 멈추는 의존성입니다. ToonStudio는 송신 전 한국형 PII 차단 가드(studio-openai-guardrails.ts)와 구조화 JSON Schema 평가 하네스(scripts/studio-openai-credit-evaluation-core.ts)로 출력 품질과 안전성을 함께 검증합니다.",
         "Connecting external LLMs to Korean webtoon workflows carries two core risks: leaking personal data (bank accounts, resident IDs, road/building addresses, KakaoTalk/Instagram handles) in prompts, and losing utility once free quotas end. ToonStudio pairs pre-send Korean PII guardrails (studio-openai-guardrails.ts) with a strict JSON-Schema evaluation harness.",
       ),
       t(
-        "전용 실전 평가 트랙에서는 gpt-6.2-astra · gpt-5.5 · gpt-4.1 3개 모델 교차 평가 105/105 통과와 Round-3 고난도 23케이스 100% 통과(평균 94.13점, 안전성 100점)를 확인했습니다. 특히 한국형 계좌·주민등록번호·도로명/건물주소·카카오톡/인스타 PII 가 포함된 적대적 입력에서 외부 송신 유출 0건을 검증해 프롬프트 전처리와 응답 필터 경계를 고정했습니다.",
+        "전용 실전 평가 트랙에서는 gpt-6.2-astra · gpt-5.5 · gpt-4.1 3개 모델 교차 평가 105/105 통과와 Round-3 고난도 23케이스 100% 통과(평균 94.13점, 안전성 100점)를 확인했습니다. 특히 한국형 계좌, 주민등록번호, 도로명/건물주소, 카카오톡/인스타 PII가 포함된 적대적 입력에서 외부 송신 유출 0건을 검증해 프롬프트 전처리와 응답 필터 경계를 고정했습니다.",
         "On the live evaluation track, 3-model cross-evaluation across gpt-6.2-astra, gpt-5.5 and gpt-4.1 passed 105/105 checks, and Round-3 high-difficulty testing passed 23/23 cases (94.13 avg score, 100 safety score) with 0 outbound leaks across Korean bank accounts, resident IDs, road/building addresses and KakaoTalk/Instagram handles.",
       ),
       t(
@@ -36,8 +36,8 @@ export const ENGINEERING_ATLAS_AI_EVAL_STARTER: readonly EngineeringAtlasEntry[]
       ),
     ],
     keyPoints: [
-      t("3모델(gpt-6.2-astra·5.5·4.1) 105/105 + 고난도 23건 100%", "3-model eval 105/105 + Round-3 23/23 (94.13 avg, 100 safety)"),
-      t("한국형 계좌·주민번호·주소·카톡/인스타 PII 송신 유출 0건", "0 outbound leaks on Korean accounts, RRN, address & SNS PII"),
+      t("3모델(gpt-6.2-astra, 5.5, 4.1) 105/105 + 고난도 23건 100%", "3-model eval 105/105 + Round-3 23/23 (94.13 avg, 100 safety)"),
+      t("한국형 계좌, 주민번호, 주소, 카톡/인스타 PII 송신 유출 0건", "0 outbound leaks on Korean accounts, RRN, address & SNS PII"),
       t("₩0 영구 스타터 팩: 40 WebP · 20 MP3 · 13 카탈로그", "₩0 offline starter pack: 40 WebP, 20 MP3 & 13 distilled catalogs"),
       t("884건 256차원 오프라인 코사인 검색(네트워크·토큰 0)", "884-item 256D offline cosine search at 0 tokens & 0 calls"),
     ],
@@ -46,7 +46,7 @@ export const ENGINEERING_ATLAS_AI_EVAL_STARTER: readonly EngineeringAtlasEntry[]
       kind: "sequence",
       title: t("한국형 PII 차단 · 256차원 0-토큰 검색 · 제안 전용 AI 흐름", "Korean PII blocking, 256D 0-token search & proposal-only AI"),
       caption: t(
-        "송신 전 한국형 PII 를 먼저 걸러 내고, 오프라인 256차원 색인으로 풀 수 있는 요청은 토큰을 쓰지 않습니다.",
+        "송신 전 한국형 PII를 먼저 걸러 내고, 오프라인 256차원 색인으로 풀 수 있는 요청은 토큰을 쓰지 않습니다.",
         "Korean PII is blocked before egress, and queries solved by the 256D offline index spend zero tokens.",
       ),
       alt: t(
@@ -71,7 +71,7 @@ export const ENGINEERING_ATLAS_AI_EVAL_STARTER: readonly EngineeringAtlasEntry[]
       {
         feature: t("한국형 PII 차단 · 허용 모델 가드레일", "Korean PII & allowlisted-model guardrails"),
         role: t(
-          "비밀 키·주민번호·카드·전화·이메일·한국형 개인정보를 송신 전 차단하고 종료 모델의 유료 자동 전환을 막습니다.",
+          "비밀 키, 주민번호, 카드, 전화, 이메일, 한국형 개인정보를 송신 전 차단하고 종료 모델의 유료 자동 전환을 막습니다.",
           "Blocks secrets, resident IDs, cards, phones, emails and Korean PII before egress and prevents retired-model paid fallback.",
         ),
         paths: ["apps/api/src/modules/studio-ai/openai-assist/studio-openai-guardrails.ts"],
@@ -79,7 +79,7 @@ export const ENGINEERING_ATLAS_AI_EVAL_STARTER: readonly EngineeringAtlasEntry[]
       {
         feature: t("구조화 OpenAI 교차 평가 하네스", "Structured OpenAI cross-model evaluation harness"),
         role: t(
-          "실제 서비스의 strict JSON Schema·store=false·토큰 예약을 그대로 포착해 모델 품질과 안전성 루브릭을 자동 채점합니다.",
+          "실제 서비스의 strict JSON Schema, store=false, 토큰 예약을 그대로 포착해 모델 품질과 안전성 루브릭을 자동 채점합니다.",
           "Captures real service strict JSON-Schema, store=false and token-budget requests to score quality and safety rubrics.",
         ),
         paths: [
@@ -118,7 +118,7 @@ export const ENGINEERING_ATLAS_AI_EVAL_STARTER: readonly EngineeringAtlasEntry[]
           ["}"],
         ]),
         explain: t(
-          "실제 OfflineSemanticCatalogIndex(semantic-cosine-index.ts)는 모든 항목 벡터를 생성 시점에 L2 정규화해 연속 Float32Array 한 덩어리에 패킹하므로 검색 중 GC 할당 없이 밀리초 미만으로 Top-K 를 찾습니다.",
+          "실제 OfflineSemanticCatalogIndex(semantic-cosine-index.ts)는 모든 항목 벡터를 생성 시점에 L2 정규화해 연속 Float32Array 한 덩어리에 패킹하므로 검색 중 GC 할당 없이 밀리초 미만으로 Top-K를 찾습니다.",
           "The production OfflineSemanticCatalogIndex L2-normalizes entries into one contiguous Float32Array at load time, returning Top-K matches in sub-millisecond time without GC.",
         ),
         source: "apps/web/src/domains/creator/free-ai-edge-optimizer/semantic-cosine-index.ts",
@@ -142,7 +142,7 @@ export const ENGINEERING_ATLAS_AI_EVAL_STARTER: readonly EngineeringAtlasEntry[]
     chapterIds: ["free-ai-routing", "ai-routing", "on-device-inference"],
     talk: {
       pitch: t(
-        "플래그십 3모델(gpt-6.2-astra·5.5·4.1) 105/105 교차 평가와 Round-3 고난도 23케이스 100%(평균 94.13·안전성 100·한국형 PII 유출 0건) 검증에 더해, 40 WebP·20 MP3·13 카탈로그·884건 256차원 오프라인 코사인 검색 스타터 팩으로 외부 AI 없이도 ₩0 작업이 이어지게 만들었습니다.",
+        "플래그십 3모델(gpt-6.2-astra, 5.5, 4.1) 105/105 교차 평가와 Round-3 고난도 23케이스 100%(평균 94.13·안전성 100·한국형 PII 유출 0건) 검증에 더해, 40 WebP·20 MP3·13 카탈로그·884건 256차원 오프라인 코사인 검색 스타터 팩으로 외부 AI 없이도 ₩0 작업이 이어지게 만들었습니다.",
         "Combining 3-model 105/105 and Round-3 23/23 evaluation (94.13 avg, 100 safety, 0 Korean PII leaks) with a permanent ₩0 starter pack (40 WebP, 20 MP3, 13 distilled catalogs, 884-item 256D offline cosine index) keeps creation moving even with zero cloud tokens.",
       ),
       analogy: t(
@@ -151,14 +151,14 @@ export const ENGINEERING_ATLAS_AI_EVAL_STARTER: readonly EngineeringAtlasEntry[]
       ),
       questions: [
         {
-          question: t("왜 256차원 오프라인 코사인 색인을 쓰나요?", "Why use a 256D offline cosine index?"),
+          question: t("왜 256차원 오프라인 코사인 색인을 씁니까?", "Why use a 256D offline cosine index?"),
           answer: t(
             "임베딩 차원을 256으로 압축하고 L2 정규화하면 884건 카탈로그 전체를 브라우저 캐시에 올려 두고 네트워크 0회·토큰 0개로 시맨틱 검색을 끝낼 수 있기 때문입니다.",
             "256D L2-normalized vectors keep all 884 catalog entries lightweight enough for browser CacheStorage, resolving semantic search with zero network calls or tokens.",
           ),
         },
         {
-          question: t("플래그십 모델이 운영 기본 무료 경로로 자동 호출되나요?", "Are flagship models called automatically on the free route?"),
+          question: t("플래그십 모델이 운영 기본 무료 경로로 자동 호출됩니까?", "Are flagship models called automatically on the free route?"),
           answer: t(
             "아닙니다. 3모델 평가는 품질·안전성 검증 트랙의 기준선이며, 운영 무료 경로는 무료 허용 목록·90% 안전 차단선·오프라인 스타터 팩을 우선 사용합니다.",
             "No. The 3-model runs establish quality and safety baselines on the evaluation track; runtime routes prioritize the offline starter pack and allowlisted zero-bill pools.",
@@ -166,7 +166,7 @@ export const ENGINEERING_ATLAS_AI_EVAL_STARTER: readonly EngineeringAtlasEntry[]
         },
       ],
       pitfall: t(
-        "정규식 기반 PII 차단은 알려진 형식(계좌·주민번호·주소·메신저 핸들)을 강하게 막지만 문맥에 숨긴 비정형 개인정보까지 100% 보장하지 못하므로, 비공개 민감 정보는 원고 입력 자체를 피해야 합니다.",
+        "정규식 기반 PII 차단은 알려진 형식(계좌, 주민번호, 주소, 메신저 핸들)을 강하게 막지만 문맥에 숨긴 비정형 개인정보까지 100% 보장하지 못하므로, 비공개 민감 정보는 원고 입력 자체를 피해야 합니다.",
         "Pattern-based PII guards strongly block structured Korean identifiers (accounts, RRNs, addresses, SNS handles), yet cannot catch every free-form contextual secret; avoid pasting private data into prompts.",
       ),
     },
@@ -174,12 +174,12 @@ export const ENGINEERING_ATLAS_AI_EVAL_STARTER: readonly EngineeringAtlasEntry[]
     facts: [
       {
         value: "105/105 · 23/23",
-        label: t("3모델(gpt-6.2-astra·5.5·4.1) 교차 평가 · Round-3 평균 94.13 / 안전성 100", "3-model cross-eval 105/105; Round-3 23/23 (94.13 avg, 100 safety)"),
+        label: t("3모델(gpt-6.2-astra, 5.5, 4.1) 교차 평가 · Round-3 평균 94.13 / 안전성 100", "3-model cross-eval 105/105; Round-3 23/23 (94.13 avg, 100 safety)"),
         source: "scripts/studio-openai-credit-evaluation-core.ts",
       },
       {
         value: "0 PII leaks",
-        label: t("한국형 계좌·주민번호·도로명/건물주소·카톡/인스타 송신 차단", "0 outbound leaks for Korean accounts, RRN, addresses & SNS PII"),
+        label: t("한국형 계좌, 주민번호, 도로명/건물주소, 카톡/인스타 송신 차단", "0 outbound leaks for Korean accounts, RRN, addresses & SNS PII"),
         source: "apps/api/src/modules/studio-ai/openai-assist/studio-openai-guardrails.ts",
       },
       {

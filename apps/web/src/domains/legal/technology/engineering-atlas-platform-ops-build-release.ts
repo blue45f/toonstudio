@@ -31,7 +31,7 @@ const HASHED_ASSETS_CACHE_CONTRACT: EngineeringAtlasEntry = {
       "The rules live in one place, config/http-response-headers.json, and a script turns them into a _headers file that Static Assets applies. /assets/* gets public, max-age=31536000, immutable (one year, never changes), /i18n/* and /data/* get 10 minutes in the browser, one day in the CDN and 7 days of stale allowance, and /sw.js gets no-cache. HTML has no Cache-Control rule, so the Static Assets default (max-age=0, must-revalidate with an ETag) applies: it is always checked but not downloaded again if unchanged. The service worker follows the same split: cache-first for /assets, network-first for HTML, and hands-off for sw.js.",
     ),
     t(
-      "해시가 없는 파일이 걸림돌입니다. Vite는 코드에서 import한 자산에만 해시를 붙이고 public 폴더 파일은 이름을 그대로 둡니다. /assets 아래의 공개 파일은 폴더 이름에 날짜·버전을 붙인 경우가 많아(cc0-20260906, refined-v6 같은 이름) 이 관례가 '이름이 곧 버전'을 받치는 것으로 보입니다. 제자리에서 바뀌는 CC0 매니페스트는 헤더 규칙과 서비스 워커 분류(catalog-data) 양쪽에 예외로 적혀 있고, 바뀌는 OST 목록(/audio/playlist.json)은 no-store입니다. 두 예외의 헤더는 각각 시험이 고정합니다.",
+      "해시가 없는 파일이 걸림돌입니다. Vite는 코드에서 import한 자산에만 해시를 붙이고 public 폴더 파일은 이름을 그대로 둡니다. /assets 아래의 공개 파일은 폴더 이름에 날짜·버전을 붙인 경우가 많아(cc0-20260906, refined-v6 같은 이름)이 관례가 '이름이 곧 버전'을 받치는 것으로 보입니다. 제자리에서 바뀌는 CC0 매니페스트는 헤더 규칙과 서비스 워커 분류(catalog-data) 양쪽에 예외로 적혀 있고, 바뀌는 OST 목록(/audio/playlist.json)은 no-store입니다. 두 예외의 헤더는 각각 시험이 고정합니다.",
       "Files without a hash are the snag. Vite hashes only assets imported from code and leaves public-folder files under their own names. Public files under /assets often carry a date or version in the folder name (names such as cc0-20260906 and refined-v6), and that convention appears to be what keeps 'the name is the version' true. The CC0 manifest, which changes in place, is written as an exception in both the header rules and the service-worker classification (catalog-data), and the changing OST list (/audio/playlist.json) is no-store. The headers of both exceptions are pinned by tests.",
     ),
     t(
@@ -187,7 +187,7 @@ export function strategy(kind: RouteClass): Strategy {
 }
 `),
       explain: t(
-        "실제 정책은 분류가 10가지(heavy-asset·static-media·cover-image·api 등)이고 쓰기·Range·교차 출처 요청은 통과시킵니다. 순수 함수라 브라우저 없이 시험할 수 있고, 같은 예외(CC0 매니페스트)가 헤더 JSON에도 있습니다.",
+        "실제 정책은 분류가 10가지(heavy-asset, static-media, cover-image, api 등)이고 쓰기, Range, 교차 출처 요청은 통과시킵니다. 순수 함수라 브라우저 없이 시험할 수 있고, 같은 예외(CC0 매니페스트)가 헤더 JSON에도 있습니다.",
         "The real policy has ten classes (heavy-asset, static-media, cover-image, api and more) and passes through writes, range and cross-origin requests. Being pure functions they are testable without a browser, and the same exception (the CC0 manifest) also appears in the header JSON.",
       ),
       source: "apps/web/src/app/service-worker/studio-service-worker-policy.ts",
@@ -199,7 +199,7 @@ export function strategy(kind: RouteClass): Strategy {
       title: "MDN · Cache-Control",
       url: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control",
       kind: "docs",
-      note: t("immutable·no-cache·must-revalidate 등 지시어의 뜻", "Meaning of directives such as immutable, no-cache and must-revalidate"),
+      note: t("immutable, no-cache, must-revalidate 등 지시어의 뜻", "Meaning of directives such as immutable, no-cache and must-revalidate"),
     },
     {
       title: "RFC 8246 · HTTP Immutable Responses",
@@ -235,7 +235,7 @@ export function strategy(kind: RouteClass): Strategy {
   chapterIds: ["delivery", "performance"],
   talk: {
     pitch: t(
-      "파일 이름에 내용 지문을 넣으면 이름이 같은 파일은 영원히 같은 파일이라, 1년 동안 다시 묻지 않고 보관해도 됩니다. ToonStudio는 해시 이름의 /assets 파일은 1년 immutable로, 서비스 워커 스크립트는 no-cache로 응답 규칙을 JSON 한 곳에 적고, HTML은 Static Assets 기본값(매번 재확인)에 맡기며, 서비스 워커도 같은 구분을 따르게 했습니다. 그래서 새 배포는 늘 확인되는 HTML을 통해 새 이름의 파일로 이어집니다. 예외 규칙이 겹칠 때의 실제 응답은 아직 확인하지 못했습니다.",
+      "파일 이름에 내용 지문을 넣으면 이름이 같은 파일은 영원히 같은 파일이라, 1년 동안 다시 묻지 않고 보관해도 됩니다. ToonStudio는 해시 이름의 /assets 파일은 1년 immutable로, 서비스 워커 스크립트는 no-cache로 응답 규칙을 JSON 한 곳에 적고, HTML은 Static Assets 기본값(매번 재확인)에 맡기며, 서비스 워커도 같은 구분을 따르게 했습니다. 그래서 새 배포는 늘 확인되는 HTML에서 새 이름의 파일로 이어집니다. 예외 규칙이 겹칠 때의 실제 응답은 아직 확인하지 못했습니다.",
       "Put a content fingerprint in a file name and a file with the same name is the same file forever, so it can be kept for a year without asking again. ToonStudio writes its response rules in one JSON: hashed /assets files are immutable for a year and the service-worker script is no-cache, while HTML is left to the Static Assets default (rechecked every time), and the service worker follows the same split. A new deploy therefore reaches users through the always-checked HTML and its new file names. What production actually sends where exception rules overlap has not been confirmed yet.",
     ),
     analogy: t(
@@ -244,29 +244,29 @@ export function strategy(kind: RouteClass): Strategy {
     ),
     questions: [
       {
-        question: t("새 버전이 나와도 옛 파일을 1년 들고 있나요?", "Does the browser hold old files for a year even after a new version?"),
+        question: t("새 버전이 나와도 옛 파일을 1년 들고 있습니까?", "Does the browser hold old files for a year even after a new version?"),
         answer: t(
           "옛 파일은 옛 이름으로만 쓰입니다. 새 HTML은 새 이름을 가리키므로 새 파일을 받고, 옛 이름 파일은 더는 요청되지 않습니다. 오래 열려 있던 옛 탭이 옛 이름의 청크를 뒤늦게 요청하면 실패할 수 있고, 그 복구는 '옛 탭이 새 배포를 만났을 때' 카드가 다룹니다.",
           "Old files are used only under old names. The new HTML points to new names, so new files are fetched and old-name files are no longer requested. An old tab that stayed open may later request an old-name chunk and fail, and recovery for that is on the 'When an old tab meets a new deploy' card.",
         ),
       },
       {
-        question: t("HTML도 캐시하면 더 빠르지 않나요?", "Wouldn't caching HTML be faster?"),
+        question: t("HTML도 캐시하면 더 빠르지 않습니까?", "Wouldn't caching HTML be faster?"),
         answer: t(
           "HTML을 오래 붙들면 새 배포가 보이지 않습니다. 대신 Static Assets 기본값은 ETag로 같으면 다시 받지 않으므로 확인 비용이 작습니다. 서비스 워커도 HTML은 network-first로 두어 수정 배포가 다음 온라인 접속에 닿게 합니다(문서가 1차 복구 경로라고 적습니다).",
           "Holding HTML for long hides new deploys. The Static Assets default uses an ETag so an unchanged page is not downloaded again, which keeps the check cheap. The service worker also keeps HTML network-first so a fix reaches the next online visit (the doc calls this the first recovery path).",
         ),
       },
       {
-        question: t("운영에서 실제 헤더를 확인했나요?", "Did you check the real headers in production?"),
+        question: t("운영에서 실제 헤더를 확인했습니까?", "Did you check the real headers in production?"),
         answer: t(
-          "아니요. 이 카드는 JSON 원천, 생성된 _headers, 시험과 공식 문서를 읽은 것입니다. 특히 /assets/*와 CC0 매니페스트 규칙이 겹치는 경로의 실제 Cache-Control은 받아 보지 못했습니다.",
+          "아닙니다. 이 카드는 JSON 원천, 생성된 _headers, 시험과 공식 문서를 읽은 것입니다. 특히 /assets/*와 CC0 매니페스트 규칙이 겹치는 경로의 실제 Cache-Control은 받아 보지 못했습니다.",
           "No. This card is based on the JSON source, the generated _headers, tests and official documentation. In particular the real Cache-Control for the path matched by both the /assets/* and CC0 manifest rules was not fetched.",
         ),
       },
     ],
     pitfall: t(
-      "'/assets 아래는 전부 해시 이름이라 안전하다'고 말하지 마세요. public 폴더 파일은 해시가 붙지 않아 폴더 이름의 날짜·버전 관례에 기댑니다. 이 관례를 강제하는 자동 검사는 찾지 못했습니다. 또 겹치는 예외 규칙의 운영 응답과 헤더·워커 분류의 직접 대조 시험은 확인하지 못했습니다.",
+      "'/assets 아래는 전부 해시 이름이라 안전하다'고 말하면 안 됩니다. public 폴더 파일은 해시가 붙지 않아 폴더 이름의 날짜·버전 관례에 기댑니다. 이 관례를 강제하는 자동 검사는 찾지 못했습니다. 또 겹치는 예외 규칙의 운영 응답과 헤더·워커 분류의 직접 대조 시험은 확인하지 못했습니다.",
       "Do not say everything under /assets is hashed and therefore safe. Public-folder files carry no hash and rely on the date or version convention in folder names, and no automatic check enforcing that convention was found. The production response for overlapping exception rules, and a direct test comparing headers with worker classes, were not confirmed either.",
     ),
   },
@@ -279,7 +279,7 @@ export function strategy(kind: RouteClass): Strategy {
     },
     {
       value: "no-cache",
-      label: t("/sw.js 의 Cache-Control", "Cache-Control of /sw.js"),
+      label: t("/sw.js의 Cache-Control", "Cache-Control of /sw.js"),
       source: "config/http-response-headers.json",
     },
   ],
@@ -517,21 +517,21 @@ export const shouldAutoReload = (kind: ErrorKind, alreadyTried: boolean): boolea
     ),
     questions: [
       {
-        question: t("새로고침하다 작업이 날아가지 않나요?", "Could the reload lose my work?"),
+        question: t("새로고침하다 작업이 날아가지 않습니까?", "Could the reload lose my work?"),
         answer: t(
           "라우트 화면·스튜디오 지연 UI(lazyRetry)와 편집 중 이벤트 import의 실패는 평범한 새로고침이라 저장 안 된 작업이 있으면 이탈 확인이 뜨고, 취소하면 요청을 대기 상태로 둡니다. 감싸지 않은 import로 화면 전체가 오류 경계로 떨어진 경우는 확인 없이 한 번 자동 새로고침하며, 로컬 우선 자동저장이 받쳐 줍니다. 이번에 이 경로들을 브라우저에서 시험하지는 않았습니다.",
           "A failed import for route screens and the Studio's lazy UI (lazyRetry), or for an event-driven import while editing, is a plain reload, so unsaved work raises the leave confirmation and cancelling leaves the request pending. If an unwrapped import drops the whole screen into the error boundary, it reloads once without a prompt, backed by local-first autosave. None of these paths was exercised in a browser for this card.",
         ),
       },
       {
-        question: t("서버가 응답 모양을 바꾸면 옛 탭은요?", "What about old tabs if the server changes a response shape?"),
+        question: t("서버가 응답 모양을 바꾸면 옛 탭은 어떻게 됩니까?", "What about old tabs if the server changes a response shape?"),
         answer: t(
           "HTTP API에는 클라이언트 버전을 확인하는 장치를 찾지 못했습니다. 서버 변경은 추가 전용(expand)을 먼저 내고 삭제(contract)는 별도 릴리스로 미루는 문서 정책으로 다루며, 이 순서를 코드가 강제하지는 않습니다.",
           "No mechanism checking the client version was found for the HTTP API. Server changes follow a documented policy of shipping additions (expand) first and deferring deletions (contract) to a separate release, and code does not enforce that order.",
         ),
       },
       {
-        question: t("옛 탭을 얼마나 오래 지원하나요?", "How long are old tabs supported?"),
+        question: t("옛 탭을 얼마나 오래 지원합니까?", "How long are old tabs supported?"),
         answer: t(
           "호환 창의 길이를 정한 기록은 찾지 못했습니다. Socket.IO 실시간 프로토콜은 8이 아닌 메시지를 바로 거절합니다.",
           "No record fixing the length of a compatibility window was found. The Socket.IO realtime protocol rejects any message that is not version 8 at once.",
@@ -539,7 +539,7 @@ export const shouldAutoReload = (kind: ErrorKind, alreadyTried: boolean): boolea
       },
     ],
     pitfall: t(
-      "'버전이 달라도 자동으로 맞춰진다'고 말하면 과장입니다. 자동 복구는 사라진 청크 한 경우에 한 번뿐이고, 서버 응답 모양이 바뀌는 경우는 정책과 리뷰에 의존합니다. 이 카드는 코드·시험·문서를 읽어 확인했으며 실제 배포 중인 탭으로 재현해 보지는 않았습니다.",
+      "'버전이 달라도 자동으로 맞춰진다'고 말하면 과장입니다. 자동 복구는 사라진 청크 한 경우에 한 번뿐이고, 서버 응답 모양이 바뀌는 경우는 정책과 리뷰에 의존합니다. 이 카드는 코드, 시험, 문서를 읽어 확인했으며 실제 배포 중인 탭으로 재현해 보지는 않았습니다.",
       "Saying that mismatched versions fix themselves would be an exaggeration. Automatic recovery covers one case, a vanished chunk, and only once; changed server response shapes rely on policy and review. This card was checked by reading code, tests and docs and was not reproduced with a tab left open across a real deploy.",
     ),
   },
@@ -564,12 +564,12 @@ const RELEASE_ORDER_EXPAND_CONTRACT_ROLLBACK: EngineeringAtlasEntry = {
   category: "platform-ops",
   name: "Release order and rollback",
   title: t(
-    "무엇을 먼저 올리나: DB → API → 정적 웹, 되돌릴 단위는 따로",
+    "올리는 순서는 DB, API, 정적 웹이고 되돌릴 단위는 따로",
     "What ships first: database, API, then static site, each with its own rollback unit",
   ),
   status: "configured",
   tagline: t(
-    "순서는 사람이 따르는 절차이고, DB 변경·Core API 전환·정적 배포에는 코드 관문이 있습니다. 되돌릴 단위는 서비스마다 다릅니다.",
+    "순서는 사람이 따르는 절차이고, DB 변경과 Core API 전환, 정적 배포에는 코드 관문이 있습니다. 되돌릴 단위는 서비스마다 다릅니다.",
     "The order is a human procedure; database changes, the Core API switch and the static deploy have coded gates, and every service has its own rollback unit.",
   ),
   background: [
@@ -756,7 +756,7 @@ UPDATE creator_work SET display_title = title WHERE display_title IS NULL;
   chapterIds: ["delivery", "cost-engineering"],
   talk: {
     pitch: t(
-      "프런트와 백엔드를 어떤 순서로 올리느냐가 곧 호환 정책입니다. ToonStudio는 DB 변경을 먼저, 그다음 Core API를 검증한 뒤, 마지막에 정적 웹을 올리고, 서버 변경은 옛 화면과도 함께 쓸 수 있는 추가부터 냅니다. DB 변경·Core API 전환·정적 배포에는 코드 관문(SHA 확인, 응답 계약 검사)이 있고 기록과 배포 후 점검은 사람이 합니다. 문제가 생기면 단위마다 직전 검증본(SHA·이미지·version)으로 돌아가되, 환경변수나 DB 쓰기 권위가 이미 바뀌었다면 이미지만 되돌리지 않습니다. 순서는 사람이 따르는 절차여서 어기면 막는 코드는 아직 찾지 못했습니다.",
+      "프런트와 백엔드를 어떤 순서로 올리느냐가 곧 호환 정책입니다. ToonStudio는 DB 변경을 먼저, 그다음 Core API를 검증한 뒤, 마지막에 정적 웹을 올리고, 서버 변경은 옛 화면과도 함께 쓸 수 있는 추가부터 냅니다. DB 변경·Core API 전환·정적 배포에는 코드 관문(SHA 확인, 응답 계약 검사)이 있고 기록과 배포 후 점검은 사람이 합니다. 문제가 생기면 단위마다 직전 검증본(SHA, 이미지, version)으로 돌아가되, 환경변수나 DB 쓰기 권위가 이미 바뀌었다면 이미지만 되돌리지 않습니다. 순서는 사람이 따르는 절차여서 어기면 막는 코드는 아직 찾지 못했습니다.",
       "The order in which front and back are shipped is the compatibility policy. ToonStudio ships the database change first, then verifies the Core API, and ships the static site last, and a server change starts with additions the old screens can also use. Database changes, the Core API switch and the static deploy have coded gates such as a SHA check or a reply-contract check, while the record and the post-release checks are done by people. If something breaks, each unit returns to its previously verified build (SHA, image or version), but if environment variables or the database write authority have already changed, the image alone is not rolled back. The order is a procedure people follow, and no code that blocks a wrong order has been found.",
     ),
     analogy: t(
@@ -765,21 +765,21 @@ UPDATE creator_work SET display_title = title WHERE display_title IS NULL;
     ),
     questions: [
       {
-        question: t("프런트만 바뀌어도 이 순서를 따르나요?", "Does a front-end-only change follow this order?"),
+        question: t("프런트만 바뀌어도 이 순서를 따릅니까?", "Does a front-end-only change follow this order?"),
         answer: t(
           "DB와 실시간 계약을 건드리지 않는 순수 프런트 릴리스는 검증된 SHA를 정적 배포만 합니다(DEPLOY.md). 그래도 자동 배포가 아니라 수동 절차입니다.",
           "A pure front-end release that touches neither the database nor the realtime contract only deploys the verified SHA to the static site (DEPLOY.md), and even then it is a manual procedure, not an automatic deploy.",
         ),
       },
       {
-        question: t("지금 운영에 어떤 SHA가 떠 있는지 어떻게 아나요?", "How do you know which SHA is live now?"),
+        question: t("지금 운영에 어떤 SHA가 떠 있는지 어떻게 압니까?", "How do you know which SHA is live now?"),
         answer: t(
           "코드에는 운영 사이트에서 SHA를 읽는 장치가 없습니다. 릴리스 기록(승인 시각, SHA, Render deploy ID, Worker version), DB 원장의 releaseSha, 대시보드의 배포 이력으로 확인해야 합니다. Core API는 Render 배포 이력의 이미지 태그가 곧 커밋 SHA이며(2026-10-08 Render API 조회로 확인), Cloudflare 쪽 이력은 이번에 열람하지 않았습니다.",
           "The code has no mechanism for reading the SHA from the production site. It must be checked in the release record (approval time, SHA, Render deploy ID, Worker version), the ledger's releaseSha and the dashboards' deploy history. For the Core API the image tag in Render's deploy history is the commit SHA (confirmed by a Render API query on 2026-10-08); the Cloudflare history was not opened for this card.",
         ),
       },
       {
-        question: t("DB를 되돌릴 수 있나요?", "Can the database be rolled back?"),
+        question: t("DB를 되돌릴 수 있습니까?", "Can the database be rolled back?"),
         answer: t(
           "마이그레이션을 자동으로 되돌리는 절차는 찾지 못했습니다. 정책은 추가 전용(expand)을 먼저 내고 삭제(contract)는 별도 릴리스로 미루는 것이라, 롤백 안전은 그 호환성 검토에 달려 있습니다.",
           "No procedure that rolls a migration back automatically was found. The policy ships additions (expand) first and defers deletions (contract) to a separate release, so rollback safety depends on that compatibility review.",
@@ -787,7 +787,7 @@ UPDATE creator_work SET display_title = title WHERE display_title IS NULL;
       },
     ],
     pitfall: t(
-      "'한 번 누르면 DB, API, 웹이 같은 SHA로 순서대로 올라간다'고 말하면 틀립니다. 세 단계는 각각 수동 절차이고, 정적 웹은 CI의 dist를 올리지 않고 운영자 환경에서 다시 빌드합니다. 이 카드는 스크립트·워크플로·문서를 읽은 것이며 Cloudflare의 현재 SHA와 배포 이력은 열람하지 않았습니다. render.yaml은 Core API를 소스 빌드(runtime: node)로 선언하지만, 2026-10-08 Render API 읽기 전용 조회로 운영 서비스 toonspectrum-core-api가 ghcr.io 이미지(태그=커밋 SHA)를 API 호출로 수동 배포 중임을 확인했습니다(그 시점의 조회 결과이며 대시보드 설정 전체를 본 것은 아닙니다).",
+      "'한 번 누르면 DB, API, 웹이 같은 SHA로 순서대로 올라간다'고 말하면 틀립니다. 세 단계는 각각 수동 절차이고, 정적 웹은 CI의 dist를 올리지 않고 운영자 환경에서 다시 빌드합니다. 이 카드는 스크립트, 워크플로, 문서를 읽은 것이며 Cloudflare의 현재 SHA와 배포 이력은 열람하지 않았습니다. render.yaml은 Core API를 소스 빌드(runtime: node)로 선언하지만, 2026-10-08 Render API 읽기 전용 조회로 운영 서비스 toonspectrum-core-api가 ghcr.io 이미지(태그=커밋 SHA)를 API 호출로 수동 배포 중임을 확인했습니다(그 시점의 조회 결과이며 대시보드 설정 전체를 본 것은 아닙니다).",
       "It would be wrong to say one press ships the database, API and web in order with the same SHA. The three steps are separate manual procedures, and the static site is rebuilt in the operator's environment rather than uploaded from CI's dist. This card is based on reading scripts, workflows and docs; Cloudflare's current SHA and deploy history were not opened. render.yaml declares the Core API as a source build (runtime: node), but a read-only Render API query on 2026-10-08 showed that the production service toonspectrum-core-api is deployed by hand through an API call from a ghcr.io image (tag = commit SHA); this is a result at that moment, not a view of the full dashboard settings.",
     ),
   },

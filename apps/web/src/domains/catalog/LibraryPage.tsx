@@ -49,8 +49,8 @@ export function LibraryPage() {
         </h1>
         <p className="max-w-3xl text-sm leading-relaxed text-fg-3">
           {loggedIn
-            ? tx("서재·평가·컬렉션은 계정에 동기화됩니다. 감상 일기와 이 기기 관찰 이력은 현재 브라우저에 저장됩니다.")
-            : tx("비로그인 상태에서는 서재와 감상 기록이 이 브라우저에 저장되며, 로그인하면 서재·평가·컬렉션이 계정에 동기화됩니다.")}
+            ? tx("서재·평가·컬렉션은 계정에 동기화돼요. 감상 일기와 이 기기 관찰 이력은 현재 브라우저에 저장돼요.")
+            : tx("비로그인 상태에서는 서재와 감상 기록이 이 브라우저에 저장되며, 로그인하면 서재·평가·컬렉션이 계정에 동기화돼요.")}
         </p>
       </header>
 
@@ -80,7 +80,7 @@ export function LibraryPage() {
           <SiteContextualSubNav pathnameOverride="/library" />
           <p className="max-w-3xl text-sm leading-relaxed text-fg-3">
             {bt(
-              "관심 작품과 평가를 모으면, 툰스튜디오가 취향 스펙트럼을 분석해 다음 작품을 추천합니다.",
+              "관심 작품과 평가를 모으면, 툰스튜디오가 취향 스펙트럼을 분석해 다음 작품을 추천해요.",
               "Collect favorites and ratings, and ToonStudio analyzes your taste spectrum to recommend what to read next.",
             )}
           </p>

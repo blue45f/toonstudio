@@ -33,19 +33,19 @@ export const LIBRARY_AREA_CANVAS_2D: LibraryGuideArea = {
     {
       title: t("월드 내용은 데이터, 권한은 따로", "World content is data; permissions are separate"),
       body: t(
-        "가상 스튜디오의 방·벽·문은 Tiled JSON과 WorldManifest가 소유해 Phaser 장면을 다시 쓰지 않고 월드를 바꿀 수 있습니다. 권한과 승인은 공간이나 Phaser가 아니라 별도 시스템이 가집니다(ADR-0022).",
+        "가상 스튜디오의 방, 벽, 문은 Tiled JSON과 WorldManifest가 소유해 Phaser 장면을 다시 쓰지 않고 월드를 바꿀 수 있습니다. 권한과 승인은 공간이나 Phaser가 아니라 별도 시스템이 가집니다(ADR-0022).",
         "Rooms, walls and doors of the virtual studio are owned by Tiled JSON and the WorldManifest, so the world can change without rewriting the Phaser scene. Permissions and approvals belong to a separate system, not to the space or to Phaser (ADR-0022).",
       ),
     },
     {
-      title: t("큰 엔진은 들어갈 때만 불러온다", "Load the big engine only on entry"),
+      title: t("큰 엔진은 들어갈 때만 불러옵니다", "Load the big engine only on entry"),
       body: t(
         "Phaser는 공간에 들어갈 때 import()로 받고 나갈 때 game.destroy로 모두 정리합니다. 공간을 쓰지 않는 사용자가 엔진을 내려받지 않게 하려는 설계입니다.",
         "Phaser is fetched with import() when you enter the studio and fully released with game.destroy when you leave. The design keeps people who never use the studio from downloading the engine.",
       ),
     },
     {
-      title: t("화면 UI와 캔버스 UI를 나눈다", "Separate screen UI from canvas UI"),
+      title: t("화면 UI와 캔버스 UI를 나눕니다", "Separate screen UI from canvas UI"),
       body: t(
         "대화상자·메뉴 같은 DOM 입력은 접근성을 갖춘 부품(Radix)에 맡기고, 캔버스 안의 자주 바뀌는 표시는 엔진이 그립니다. 설계 문서(V11)가 정한 역할 분리입니다.",
         "DOM inputs such as dialogs and menus go to accessible parts (Radix), while frequently changing visuals inside the canvas are drawn by the engines. This is the role split set in the V11 design document.",
@@ -98,11 +98,11 @@ export const LIBRARY_AREA_CANVAS_2D: LibraryGuideArea = {
       package: "konva",
       oneLine: t("편집 캔버스의 무대. 레이어와 말풍선을 고르고 옮기고 변형하는 화면", "The stage of the editing canvas, where layers and speech bubbles are picked, moved and transformed"),
       usedFor: t(
-        "레이어·말풍선·텍스트를 고르고 옮기고 변형하는 화면과 포인터 입력을 맡습니다. 입력·선택 크롬의 단독 소유자이고, 문서 표시는 조건이 맞을 때 CanvasKit 섬이 넘겨받습니다.",
+        "레이어, 말풍선, 텍스트를 고르고 옮기고 변형하는 화면과 포인터 입력을 맡습니다. 입력·선택 크롬의 단독 소유자이고, 문서 표시는 조건이 맞을 때 CanvasKit 섬이 넘겨받습니다.",
         "Handles the view where layers, speech bubbles and text are picked, moved and transformed, plus pointer input. It is the sole owner of input and selection chrome, and the CanvasKit island takes over document display when its conditions are met.",
       ),
       why: t(
-        "react-konva로 React 화면과 같은 방식으로 이어지는 2D 장면 라이브러리라 편집 도구의 무대로 알맞습니다. 렌더러 역할 원장이 표시·입력·선택의 주인을 Konva 하나로 정했습니다(ADR-0019).",
+        "react-konva로 React 화면과 같은 방식으로 이어지는 2D 장면 라이브러리라 편집 도구의 무대로 알맞습니다. 렌더러 역할 원장이 표시, 입력, 선택의 주인을 Konva 하나로 정했습니다(ADR-0019).",
         "As a 2D scene library that connects to React screens through react-konva, it suits the stage of an editing tool. The renderer role ledger names Konva the single owner of display, input and selection (ADR-0019).",
       ),
       alternatives: t(
@@ -155,13 +155,13 @@ export const LIBRARY_AREA_CANVAS_2D: LibraryGuideArea = {
       name: "Phaser",
       kind: "engine",
       package: "phaser",
-      oneLine: t("가상 스튜디오 2D 공간의 게임 엔진 — 걷기·카메라·충돌과 캐릭터 아트 런타임을 함께 맡음", "The game engine of the virtual studio's 2D space — walking, camera and collisions, also used by the character art runtime"),
+      oneLine: t("가상 스튜디오 2D 공간의 게임 엔진 — 걷기, 카메라, 충돌과 캐릭터 아트 런타임을 함께 맡음", "The game engine of the virtual studio's 2D space — walking, camera and collisions, also used by the character art runtime"),
       usedFor: t(
-        "가상 스튜디오 2D 공간에서 걷기·카메라·충돌·NPC 이동을 맡습니다. 캐릭터 아트 런타임(장면 아트·오브젝트 스프라이트)도 라이브러리로 씁니다.",
+        "가상 스튜디오 2D 공간에서 걷기, 카메라, 충돌, NPC 이동을 맡습니다. 캐릭터 아트 런타임(장면 아트·오브젝트 스프라이트)도 라이브러리로 씁니다.",
         "It drives walking, camera, collisions and NPC movement in the virtual studio's 2D space. The character art runtime (scene art and object sprites) also uses it as a library.",
       ),
       why: t(
-        "이동·충돌·카메라를 이미 갖춘 게임 엔진을 쓰기 위해 골랐습니다. 캔버스가 웹 앱과 한 몸으로 돌아 별도 빌드·전송 없이 공간 기능을 바로 고칠 수 있습니다.",
+        "이동, 충돌, 카메라를 이미 갖춘 게임 엔진을 쓰기 위해 골랐습니다. 캔버스가 웹 앱과 한 몸으로 돌아 별도 빌드·전송 없이 공간 기능을 바로 고칠 수 있습니다.",
         "It was chosen for a game engine that already provides movement, collisions and camera. The canvas runs inside the web app itself, so space features can change without a separate build or delivery step.",
       ),
       cost: t(
@@ -190,7 +190,7 @@ export const LIBRARY_AREA_CANVAS_2D: LibraryGuideArea = {
         "Paper.js cleans up the path of a selected stroke, polygon-clipping merges polygons such as speech bubbles, and Rough.js makes hand-drawn-looking shapes, each brought in when needed.",
       ),
       why: t(
-        "경로 합치기·평탄화·겹침 연산 같은 벡터 수학을 직접 짜지 않고 검증된 라이브러리를 씁니다. 라이브러리 객체가 경계 밖으로 나가지 않게 Paper.js는 PaperScope 하나에 가둡니다.",
+        "경로 합치기, 평탄화, 겹침 연산 같은 벡터 수학을 직접 짜지 않고 검증된 라이브러리를 씁니다. 라이브러리 객체가 경계 밖으로 나가지 않게 Paper.js는 PaperScope 하나에 가둡니다.",
         "Vector math such as merging, flattening and overlap operations comes from proven libraries instead of hand-written code, and Paper.js is confined to one PaperScope so library objects never cross the boundary.",
       ),
       cost: t(
@@ -240,11 +240,11 @@ export const LIBRARY_AREA_CANVAS_2D: LibraryGuideArea = {
       package: "zustand",
       oneLine: t("여러 화면이 함께 쓰는 작은 상태를 담는 가벼운 저장소", "A lightweight store for small bits of state shared by several screens"),
       usedFor: t(
-        "컷츠 피드(조회·좋아요)·평점·참여·언어와 모드 같은 상태를 담고, 일부는 IndexedDB(브라우저 안 데이터베이스)에 이어 저장합니다.",
+        "컷츠 피드(조회·좋아요)·평점, 참여, 언어와 모드 같은 상태를 담고, 일부는 IndexedDB(브라우저 안 데이터베이스)에 이어 저장합니다.",
         "Holds state such as the Cuts feed (views and likes), ratings, engagement, language and mode, and persists some of it to IndexedDB, the browser's built-in database.",
       ),
       why: t(
-        "패널·모달·사용자 설정 같은 화면 상태를 문서 상태와 분리해 담는 가벼운 저장소로, 설계 문서(V5)가 후보로 올렸습니다.",
+        "패널, 모달, 사용자 설정 같은 화면 상태를 문서 상태와 분리해 담는 가벼운 저장소로, 설계 문서(V5)가 후보로 올렸습니다.",
         "A light store for screen state such as panels, modals and user settings, kept apart from document state; the V5 design document listed it as a candidate.",
       ),
       alternatives: t(
@@ -274,7 +274,7 @@ export const LIBRARY_AREA_CANVAS_2D: LibraryGuideArea = {
         "Tailwind handles styling, Radix provides dialogs and menus with keyboard and screen-reader support, and cmdk powers the command palette.",
       ),
       why: t(
-        "접근성이 필요한 DOM 입력(대화상자·메뉴·팝오버)은 직접 만들지 않고 검증된 부품을 쓰도록 설계 문서(V11)가 정했습니다. 캔버스 안의 표시와는 역할을 나눕니다.",
+        "접근성이 필요한 DOM 입력(대화상자, 메뉴, 팝오버)은 직접 만들지 않고 검증된 부품을 쓰도록 설계 문서(V11)가 정했습니다. 캔버스 안의 표시와는 역할을 나눕니다.",
         "The V11 design document decided that accessibility-critical DOM inputs (dialogs, menus, popovers) use proven parts instead of hand-built ones, separate in role from what is drawn inside the canvas.",
       ),
       cost: t(

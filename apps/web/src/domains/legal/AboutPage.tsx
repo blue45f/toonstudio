@@ -20,6 +20,7 @@ import {
   UsersRound,
 } from "lucide-react";
 
+import { DocumentToneSurface } from "./document-tone-surface";
 import { AboutSectionNav } from "./AboutSectionNav";
 
 import Link from "@/shared/navigation/router-link";
@@ -62,7 +63,7 @@ const ABOUT_CORE_FEATURES = [
     image: "/brand/illustrated-20260928/canvas-noir-640.webp",
     href: "/studio/canvas",
     secondary: "/studio/comic",
-    ko: { tab: "드로잉", title: "드로잉·컷 연출", body: "브러시·레이어·보정과 컷·말풍선·식자를 하나의 캔버스에서 다룹니다.", points: ["브러시 226종과 레이어·선택·보정", "컷 분할·말풍선·식자까지 같은 화면", "자동 저장과 버전 기록으로 되돌리기"], cta: "캔버스 열기", secondaryCta: "컷툰 편집기" },
+    ko: { tab: "드로잉", title: "드로잉·컷 연출", body: "브러시와 레이어, 보정, 컷과 말풍선, 식자를 하나의 캔버스에서 다룹니다.", points: ["브러시 226종과 레이어, 선택, 보정", "컷 분할과 말풍선, 식자까지 같은 화면에서", "자동 저장과 버전 기록으로 되돌리기"], cta: "캔버스 열기", secondaryCta: "컷툰 편집기" },
     en: { tab: "Drawing", title: "Drawing and panels", body: "Brushes, layers and corrections sit next to panels, balloons and lettering on one canvas.", points: ["226 brushes with layers, selection and adjustments", "Panels, balloons and lettering on the same screen", "Autosave and version history to roll back"], cta: "Open the canvas", secondaryCta: "Comic editor" },
   },
   {
@@ -70,7 +71,7 @@ const ABOUT_CORE_FEATURES = [
     image: "/brand/illustrated-20260928/character-pink-640.webp",
     href: "/studio/assets/characters/new",
     secondary: "/studio/bg3d",
-    ko: { tab: "3D", title: "3D 캐릭터·배경", body: "프리셋 캐릭터의 포즈와 3D 배경·카메라 구도를 잡아 현재 컷에 연결합니다.", points: ["얼굴·헤어·의상·포즈 프리셋", "카메라 앵글로 어려운 구도 잡기", "3D 배경을 컷의 밑그림으로"], cta: "3D 캐릭터 만들기", secondaryCta: "3D 배경 스튜디오" },
+    ko: { tab: "3D", title: "3D 캐릭터·배경", body: "프리셋 캐릭터의 포즈와 3D 배경·카메라 구도를 잡아 현재 컷에 연결합니다.", points: ["얼굴, 헤어, 의상, 포즈 프리셋", "카메라 앵글로 어려운 구도 잡기", "3D 배경을 컷의 밑그림으로"], cta: "3D 캐릭터 만들기", secondaryCta: "3D 배경 스튜디오" },
     en: { tab: "3D", title: "3D characters and sets", body: "Pose preset characters, frame 3D sets and cameras, then bring them to the panel.", points: ["Face, hair, outfit and pose presets", "Camera angles for difficult compositions", "3D sets as a base for the panel"], cta: "Create a 3D character", secondaryCta: "3D background studio" },
   },
   {
@@ -78,7 +79,7 @@ const ABOUT_CORE_FEATURES = [
     image: "/brand/workflow-20260928/collaborate-640.webp",
     href: "/production",
     secondary: "/production/projects/sample-project/overview",
-    ko: { tab: "협업", title: "협업·제작 관리", body: "회차·담당자·마감·수정 요청·승인을 결과물 파일이 아니라 실제 원고에 직접 연결합니다. 만드는 과정 자체가 협업 기록이 됩니다.", points: ["공정 보드에서 카드로 진행 관리", "담당자·마감·검토 상태를 한눈에", "수정 요청과 승인 기록"], cta: "제작 관리 열기", secondaryCta: "샘플 프로젝트 체험" },
+    ko: { tab: "협업", title: "협업·제작 관리", body: "회차와 담당자, 마감, 수정 요청, 승인을 결과물 파일이 아니라 실제 원고에 바로 연결합니다. 만드는 과정이 곧 협업 기록이 됩니다.", points: ["공정 보드에서 카드로 진행 관리", "담당자와 마감, 검토 상태를 함께 보기", "수정 요청과 승인 기록"], cta: "제작 관리 열기", secondaryCta: "샘플 프로젝트 체험" },
     en: { tab: "Team", title: "Collaboration and production", body: "Episodes, owners, deadlines, revision requests and approvals attach to the manuscript itself, not to output files — the act of making becomes the collaboration record.", points: ["Track progress as cards on a production board", "Owners, deadlines and review state at a glance", "Revision requests and approvals on record"], cta: "Open production", secondaryCta: "Try a sample project" },
   },
   {
@@ -102,7 +103,7 @@ const ABOUT_CORE_FEATURES = [
 /** 한 작품이 지나는 네 단계와 각 단계에서 남는 결과물. 자세한 일곱 단계는 /about/workflow가 소유한다. */
 const HOW_IT_WORKS = [
   { id: "plan", icon: BookOpen, href: "/story-lab", ko: { title: "기획", output: "인물표·시놉시스" }, en: { title: "Plan", output: "Cast sheet · synopsis" } },
-  { id: "create", icon: PanelsTopLeft, href: "/studio/new", ko: { title: "제작", output: "컷·말풍선·3D 구도" }, en: { title: "Create", output: "Panels · balloons · 3D framing" } },
+  { id: "create", icon: PanelsTopLeft, href: "/studio/new", ko: { title: "제작", output: "컷, 말풍선, 3D 구도" }, en: { title: "Create", output: "Panels · balloons · 3D framing" } },
   { id: "review", icon: UsersRound, href: "/production", ko: { title: "협업·검토", output: "수정 요청·승인본" }, en: { title: "Review together", output: "Revisions · approved version" } },
   { id: "publish", icon: FileOutput, href: "/studio/publish", ko: { title: "저장·발행", output: "내보내기 파일·게시본" }, en: { title: "Save and publish", output: "Export files · release" } },
 ] as const;
@@ -117,7 +118,7 @@ const AUDIENCES = [
 
 /** 영상으로 먼저 보고 싶은 사람을 위한 두 편. 포스터는 저장소에 이미 있는 자산이다. */
 const EXPLORE_FILMS = [
-  { href: "/product-tour", poster: "/brand/toonstudio-product-tour-poster.jpg", time: "9:18", ko: { title: "9분 제품 투어", meta: "10개 챕터 · 한·영 자막" }, en: { title: "9-minute product tour", meta: "10 chapters · KO/EN captions" } },
+  { href: "/product-tour", poster: "/brand/toonstudio-product-tour-poster.jpg", time: "9:18", ko: { title: "9분 제품 투어", meta: "챕터 10개, 한국어와 영어 자막" }, en: { title: "9-minute product tour", meta: "10 chapters · KO/EN captions" } },
   { href: "/brand-film", poster: "/brand/toonstudio-film-poster.jpg", time: "0:24", ko: { title: "24초 브랜드 필름", meta: "창작 흐름을 짧게" }, en: { title: "24-second brand film", meta: "The creative flow, in brief" } },
 ] as const;
 
@@ -126,7 +127,7 @@ const EXPLORE_FILMS = [
  * 기술 자료로 이어지는 본문 링크는 여기뿐이라(소개 메뉴의 '기술과 신뢰' 탭 제외) 섹션을 늘리지 않고 이 줄에 둔다.
  */
 const MORE_LINKS = [
-  { href: "/features", icon: LayoutGrid, ko: "전체 기능 한눈에", en: "All features at a glance" },
+  { href: "/features", icon: LayoutGrid, ko: "전체 기능 보기", en: "All features at a glance" },
   { href: "/promo-library", icon: CirclePlay, ko: "홍보 영상 자료실 (204편)", en: "Promo video library (204 clips)" },
   { href: "/showcase/promo", icon: Play, ko: "작품 홍보 영상 만들기", en: "Make a promo for my work" },
   { href: "/about/technology/videos", icon: Presentation, ko: "기술 영상 제작 구조", en: "Engineering video system" },
@@ -146,171 +147,173 @@ export function AboutPage() {
   useDocumentTitle(bi("ToonStudio 서비스 소개 · 웹툰 제작을 잇는 작업실", "About ToonStudio · A connected webtoon production studio"));
 
   return (
-    <Container size="wide" className={`about-overview ${INTRO_PAGE}`}>
-      <HeroBlock
-        eyebrow="ABOUT · TOONSTUDIO"
-        title={bi("아이디어부터 완성된 웹툰까지, 하나의 작업실에서.", "From the first idea to a finished webtoon, in one studio.")}
-        lede={bi("기획·드로잉·3D·협업·발행을 한 작품 흐름으로 잇는 브라우저 웹툰 작업실이에요.", "A browser webtoon studio that connects planning, drawing, 3D, collaboration and publishing in one flow.")}
-        actions={(
-          <IntroActions
-            primary={{ href: "/studio/new", label: bi("새 작품 시작하기", "Start a new work") }}
-            secondary={{ href: "/product-tour", label: bi("9분 제품 투어 보기", "Watch the 9-minute tour"), icon: CirclePlay }}
-          />
-        )}
-        media={(
-          <div className="grid gap-3">
-            <StudioWindowMock caption={false} />
-            <ul className="about-overview__values" aria-label={bi("ToonStudio의 약속", "What ToonStudio stands for")}>
-              {VALUE_CHIPS.map((chip) => {
-                const Icon = chip.icon;
-                return (
-                  <li key={chip.en} className="flex min-h-10 min-w-0 items-center gap-2 rounded-xl border border-line/70 bg-card/60 px-3 py-2 text-sm font-semibold leading-5 text-fg-2">
-                    <Icon size={16} className="shrink-0 text-accent" aria-hidden="true" /><span>{bi(chip.ko, chip.en)}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
-      />
-
-      <AboutSectionNav variant="compact" className="mt-4" />
-
-      <nav className="about-overview__jump-nav" aria-label={bi("이 페이지 바로가기", "On this page")}>
-        <p className="text-sm font-bold text-fg">{bi("궁금한 내용부터 살펴보세요", "Explore what matters to you")}</p>
-        <ol className="about-overview__jumps">
-          {PAGE_JUMPS.map((item, index) => (
-            <li key={item.target}>
-              <a href={`#${item.target}`}>
-                <span className="about-overview__number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                <span>{bi(item.ko, item.en)}</span>
-                <ArrowRight size={15} aria-hidden="true" />
-              </a>
-            </li>
-          ))}
-        </ol>
-      </nav>
-
-      <section className="pb-8 pt-8 sm:pb-12 sm:pt-12" aria-labelledby="about-features-title">
-        <IntroSectionHeading
-          id="about-features-title"
-          eyebrow={eyebrow("CORE FEATURES")}
-          title={bi("다섯 가지 핵심 기능, 눌러서 바로 보기.", "Five core features. Tap to see each one.")}
-        />
-        <div className="mt-5">
-          <AboutFeatureShowcase features={ABOUT_CORE_FEATURES} label={bi("핵심 기능", "Core features")} />
-        </div>
-      </section>
-
-      <section className={INTRO_SECTION} aria-labelledby="about-how-title">
-        <IntroSectionHeading
-          id="about-how-title"
-          eyebrow={eyebrow("HOW IT WORKS")}
-          title={bi("하나의 작품이 네 단계로 이어집니다.", "One work moves through four connected stages.")}
-          action={(
-            <Link href="/about/workflow" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-accent hover:text-accent-2">
-              {bi("일곱 단계 자세히 보기", "See all seven stages")}<ArrowRight size={15} aria-hidden="true" />
-            </Link>
+    <DocumentToneSurface kind="explanation">
+      <Container size="wide" className={`about-overview ${INTRO_PAGE}`}>
+        <HeroBlock
+          eyebrow="ABOUT · TOONSTUDIO"
+          title={bi("아이디어부터 완성된 웹툰까지, 하나의 작업실에서.", "From the first idea to a finished webtoon, in one studio.")}
+          lede={bi("기획과 드로잉, 3D, 협업, 발행을 한 작품의 흐름으로 잇는 브라우저 웹툰 작업실입니다.", "A browser webtoon studio that connects planning, drawing, 3D, collaboration and publishing in one flow.")}
+          actions={(
+            <IntroActions
+              primary={{ href: "/studio/new", label: bi("새 작품 시작하기", "Start a new work") }}
+              secondary={{ href: "/product-tour", label: bi("9분 제품 투어 보기", "Watch the 9-minute tour"), icon: CirclePlay }}
+            />
+          )}
+          media={(
+            <div className="grid gap-3">
+              <StudioWindowMock caption={false} />
+              <ul className="about-overview__values" aria-label={bi("ToonStudio의 약속", "What ToonStudio stands for")}>
+                {VALUE_CHIPS.map((chip) => {
+                  const Icon = chip.icon;
+                  return (
+                    <li key={chip.en} className="flex min-h-10 min-w-0 items-center gap-2 rounded-xl border border-line/70 bg-card/60 px-3 py-2 text-sm font-semibold leading-5 text-fg-2">
+                      <Icon size={16} className="shrink-0 text-accent" aria-hidden="true" /><span>{bi(chip.ko, chip.en)}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
           )}
         />
-        <ol className="about-overview__steps mt-5" aria-label={bi("작품이 지나는 네 단계", "Four stages of a work")}>
-          {HOW_IT_WORKS.map((step, index) => {
-            const Icon = step.icon;
-            const copy = bi(step.ko, step.en);
-            return (
-              <li key={step.id}>
-                <Link href={step.href} className="about-overview__step">
-                  <span className="flex items-center justify-between gap-3 text-accent">
-                    <Icon size={21} aria-hidden="true" />
-                    <span className="about-overview__number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                  </span>
-                  <span className="mt-4 flex items-center justify-between gap-2 font-bold text-fg">{copy.title}<ArrowRight size={15} className="shrink-0 text-accent" aria-hidden="true" /></span>
-                  <span className="mt-1 text-sm leading-6 text-fg-2">{copy.output}</span>
-                </Link>
-              </li>
-            );
-          })}
-        </ol>
-      </section>
 
-      <section className={INTRO_SECTION} aria-labelledby="about-audience-title">
-        <IntroSectionHeading
-          id="about-audience-title"
-          eyebrow={eyebrow("START BY ROLE")}
-          title={bi("내 역할에서 바로 시작하세요.", "Start from your role.")}
-        />
-        <ul className="mt-5 grid grid-cols-2 gap-2.5 lg:grid-cols-4" aria-label={bi("역할별 시작점", "Starting points by role")}>
-          {AUDIENCES.map((audience) => {
-            const Icon = audience.icon;
-            const copy = bi(audience.ko, audience.en);
-            return (
-              <li key={audience.href} className="min-w-0">
-                <Link href={audience.href} className="about-overview__audience group flex h-full min-h-16 flex-col items-start gap-3 rounded-2xl border border-line/70 bg-card/65 p-3 transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 sm:p-4">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Icon size={19} aria-hidden="true" /></span>
-                  <span className="min-w-0">
-                    <span className="block break-keep text-sm font-bold text-fg sm:text-base">{copy.title}</span>
-                    <span className="mt-0.5 flex items-center gap-1 break-keep text-sm font-semibold text-accent">{copy.cta}<ArrowRight size={13} className="shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" /></span>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+        <AboutSectionNav variant="compact" className="mt-4" />
 
-      <section className={INTRO_SECTION} aria-labelledby="about-explore-title">
-        <IntroSectionHeading
-          id="about-explore-title"
-          eyebrow={eyebrow("WATCH FIRST")}
-          title={bi("읽기보다 보고 싶다면, 영상으로.", "Prefer watching? Start with a film.")}
-        />
-        <ul className="about-overview__films mt-5" aria-label={bi("소개 영상", "Introduction films")}>
-          {EXPLORE_FILMS.map((film) => {
-            const copy = bi(film.ko, film.en);
-            return (
-              <li key={film.href} className="min-w-0">
-                <Link href={film.href} className="about-overview__film group grid overflow-hidden rounded-2xl border border-line/70 bg-card/65 transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
-                  <span className="about-overview__poster relative block overflow-hidden bg-panel">
-                    <img src={film.poster} alt="" width={1280} height={720} loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
-                    <span className="absolute inset-0 grid place-items-center bg-gradient-to-t from-canvas/60 via-transparent to-transparent">
-                      <span className="grid size-10 place-items-center rounded-full bg-accent text-on-accent shadow-lg"><Play size={20} fill="currentColor" aria-hidden="true" /></span>
-                    </span>
-                    <span className="absolute bottom-2 right-2 rounded-md bg-canvas/80 px-1.5 py-0.5 text-xs font-bold tabular-nums text-fg">{film.time}</span>
-                  </span>
-                  <span className="flex items-center justify-between gap-3 p-3.5">
-                    <span className="min-w-0">
-                      <span className="block break-keep font-bold text-fg">{copy.title}</span>
-                      <span className="mt-0.5 block break-keep text-sm text-fg-2">{copy.meta}</span>
-                    </span>
-                    <ArrowRight size={17} className="shrink-0 text-accent transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
-                  </span>
-                </Link>
+        <nav className="about-overview__jump-nav" aria-label={bi("이 페이지 바로가기", "On this page")}>
+          <p className="text-sm font-bold text-fg">{bi("궁금한 내용으로 바로 가기", "Explore what matters to you")}</p>
+          <ol className="about-overview__jumps">
+            {PAGE_JUMPS.map((item, index) => (
+              <li key={item.target}>
+                <a href={`#${item.target}`}>
+                  <span className="about-overview__number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                  <span>{bi(item.ko, item.en)}</span>
+                  <ArrowRight size={15} aria-hidden="true" />
+                </a>
               </li>
-            );
-          })}
-        </ul>
-        <details className="about-overview__resources mt-5">
-          <summary>{bi("더 알아보기 · 기능과 기술 자료", "Explore more · features and technical resources")}</summary>
-          <ul className="about-overview__resource-links" aria-label={bi("더 알아보기", "Learn more")}>
-            {MORE_LINKS.map((link) => {
-              const Icon = link.icon;
+            ))}
+          </ol>
+        </nav>
+
+        <section className="pb-8 pt-8 sm:pb-12 sm:pt-12" aria-labelledby="about-features-title">
+          <IntroSectionHeading
+            id="about-features-title"
+            eyebrow={eyebrow("CORE FEATURES")}
+            title={bi("다섯 가지 핵심 기능, 눌러서 바로 보기.", "Five core features. Tap to see each one.")}
+          />
+          <div className="mt-5">
+            <AboutFeatureShowcase features={ABOUT_CORE_FEATURES} label={bi("핵심 기능", "Core features")} />
+          </div>
+        </section>
+
+        <section className={INTRO_SECTION} aria-labelledby="about-how-title">
+          <IntroSectionHeading
+            id="about-how-title"
+            eyebrow={eyebrow("HOW IT WORKS")}
+            title={bi("하나의 작품이 네 단계로 이어집니다.", "One work moves through four connected stages.")}
+            action={(
+              <Link href="/about/workflow" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-accent hover:text-accent-2">
+                {bi("일곱 단계 자세히 보기", "See all seven stages")}<ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            )}
+          />
+          <ol className="about-overview__steps mt-5" aria-label={bi("작품이 지나는 네 단계", "Four stages of a work")}>
+            {HOW_IT_WORKS.map((step, index) => {
+              const Icon = step.icon;
+              const copy = bi(step.ko, step.en);
               return (
-                <li key={link.href}>
-                  <Link href={link.href} className="flex min-h-12 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold leading-6 text-fg-2 hover:bg-raised hover:text-fg">
-                    <Icon size={15} className="shrink-0 text-accent" aria-hidden="true" /><span>{bi(link.ko, link.en)}</span><ArrowRight size={13} className="ml-auto shrink-0" aria-hidden="true" />
+                <li key={step.id}>
+                  <Link href={step.href} className="about-overview__step">
+                    <span className="flex items-center justify-between gap-3 text-accent">
+                      <Icon size={21} aria-hidden="true" />
+                      <span className="about-overview__number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                    </span>
+                    <span className="mt-4 flex items-center justify-between gap-2 font-bold text-fg">{copy.title}<ArrowRight size={15} className="shrink-0 text-accent" aria-hidden="true" /></span>
+                    <span className="mt-1 text-sm leading-6 text-fg-2">{copy.output}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
+        <section className={INTRO_SECTION} aria-labelledby="about-audience-title">
+          <IntroSectionHeading
+            id="about-audience-title"
+            eyebrow={eyebrow("START BY ROLE")}
+            title={bi("내 역할에 맞는 곳에서 바로 시작할 수 있습니다.", "Start from your role.")}
+          />
+          <ul className="mt-5 grid grid-cols-2 gap-2.5 lg:grid-cols-4" aria-label={bi("역할별 시작점", "Starting points by role")}>
+            {AUDIENCES.map((audience) => {
+              const Icon = audience.icon;
+              const copy = bi(audience.ko, audience.en);
+              return (
+                <li key={audience.href} className="min-w-0">
+                  <Link href={audience.href} className="about-overview__audience group flex h-full min-h-16 flex-col items-start gap-3 rounded-2xl border border-line/70 bg-card/65 p-3 transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70 sm:p-4">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent"><Icon size={19} aria-hidden="true" /></span>
+                    <span className="min-w-0">
+                      <span className="block break-keep text-sm font-bold text-fg sm:text-base">{copy.title}</span>
+                      <span className="mt-0.5 flex items-center gap-1 break-keep text-sm font-semibold text-accent">{copy.cta}<ArrowRight size={13} className="shrink-0 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" /></span>
+                    </span>
                   </Link>
                 </li>
               );
             })}
           </ul>
-        </details>
-      </section>
+        </section>
 
-      <section className={INTRO_SECTION} aria-labelledby="about-start-title">
-        <h2 id="about-start-title" className="sr-only">{bi("다음 단계", "Next steps")}</h2>
-        <ServiceFlowNext current="about" />
-        <AboutJourneyPager current="/about" variant="quiet" className="mt-3" />
-      </section>
-    </Container>
+        <section className={INTRO_SECTION} aria-labelledby="about-explore-title">
+          <IntroSectionHeading
+            id="about-explore-title"
+            eyebrow={eyebrow("WATCH FIRST")}
+            title={bi("읽기보다 보고 싶다면, 영상으로.", "Prefer watching? Start with a film.")}
+          />
+          <ul className="about-overview__films mt-5" aria-label={bi("소개 영상", "Introduction films")}>
+            {EXPLORE_FILMS.map((film) => {
+              const copy = bi(film.ko, film.en);
+              return (
+                <li key={film.href} className="min-w-0">
+                  <Link href={film.href} className="about-overview__film group grid overflow-hidden rounded-2xl border border-line/70 bg-card/65 transition-colors hover:border-accent/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70">
+                    <span className="about-overview__poster relative block overflow-hidden bg-panel">
+                      <img src={film.poster} alt="" width={1280} height={720} loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-500 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:scale-100" />
+                      <span className="absolute inset-0 grid place-items-center bg-gradient-to-t from-canvas/60 via-transparent to-transparent">
+                        <span className="grid size-10 place-items-center rounded-full bg-accent text-on-accent shadow-lg"><Play size={20} fill="currentColor" aria-hidden="true" /></span>
+                      </span>
+                      <span className="absolute bottom-2 right-2 rounded-md bg-canvas/80 px-1.5 py-0.5 text-xs font-bold tabular-nums text-fg">{film.time}</span>
+                    </span>
+                    <span className="flex items-center justify-between gap-3 p-3.5">
+                      <span className="min-w-0">
+                        <span className="block break-keep font-bold text-fg">{copy.title}</span>
+                        <span className="mt-0.5 block break-keep text-sm text-fg-2">{copy.meta}</span>
+                      </span>
+                      <ArrowRight size={17} className="shrink-0 text-accent transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+          <details className="about-overview__resources mt-5">
+            <summary>{bi("더 알아보기 · 기능과 기술 자료", "Explore more · features and technical resources")}</summary>
+            <ul className="about-overview__resource-links" aria-label={bi("더 알아보기", "Learn more")}>
+              {MORE_LINKS.map((link) => {
+                const Icon = link.icon;
+                return (
+                  <li key={link.href}>
+                    <Link href={link.href} className="flex min-h-12 items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold leading-6 text-fg-2 hover:bg-raised hover:text-fg">
+                      <Icon size={15} className="shrink-0 text-accent" aria-hidden="true" /><span>{bi(link.ko, link.en)}</span><ArrowRight size={13} className="ml-auto shrink-0" aria-hidden="true" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        </section>
+
+        <section className={INTRO_SECTION} aria-labelledby="about-start-title">
+          <h2 id="about-start-title" className="sr-only">{bi("다음 단계", "Next steps")}</h2>
+          <ServiceFlowNext current="about" />
+          <AboutJourneyPager current="/about" variant="quiet" className="mt-3" />
+        </section>
+      </Container>
+    </DocumentToneSurface>
   );
 }

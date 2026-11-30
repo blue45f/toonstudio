@@ -19,11 +19,11 @@ export const ENGINEERING_ATLAS_AI_WAVE4_VRAM_PAGER: readonly EngineeringAtlasEnt
     ),
     background: [
       t(
-        "브라우저 WebGPU 환경에서 로컬 LLM 을 실행할 때 문맥이 8K 토큰을 넘어가면 연속된 KV-Cache 버퍼가 급격히 불어나 내장 GPU 나 노트북에서 VRAM 부족(OOM) 탭 강제 종료가 일어납니다. 가중치 역시 FP16 그대로 올리면 단일 버퍼 바인딩 한도에 막힙니다.",
+        "브라우저 WebGPU 환경에서 로컬 LLM을 실행할 때 문맥이 8K 토큰을 넘어가면 연속된 KV-Cache 버퍼가 급격히 불어나 내장 GPU나 노트북에서 VRAM 부족(OOM) 탭 강제 종료가 일어납니다. 가중치 역시 FP16 그대로 올리면 단일 버퍼 바인딩 한도에 막힙니다.",
         "Running local LLMs on browser WebGPU past 8K tokens rapidly inflates contiguous KV-Cache buffers, triggering GPU OOM tab crashes on laptops and integrated GPUs.",
       ),
       t(
-        "tuneWebGpuLlmMatMulPipeline(webgpu-llm-vram-pager.ts)은 16단계 NormalFloat4(NF4) 코드북과 대칭 INT4 니블 패킹을 지원하며, 어댑터의 subgroups·shader-f16·공유 메모리 한계를 읽어 64×64 서브그룹 타일 또는 16×16 폴백 WGSL 컴퓨트 셰이더를 생성합니다.",
+        "tuneWebGpuLlmMatMulPipeline(webgpu-llm-vram-pager.ts)은 16단계 NormalFloat4(NF4) 코드북과 대칭 INT4 니블 패킹을 지원하며, 어댑터의 subgroups, shader-f16, 공유 메모리 한계를 읽어 64×64 서브그룹 타일 또는 16×16 폴백 WGSL 컴퓨트 셰이더를 생성합니다.",
         "tuneWebGpuLlmMatMulPipeline supports 16-entry NormalFloat4 (NF4) and symmetric INT4 nibble blocks, inspecting subgroups, shader-f16 and workgroup storage limits to emit 64x64 subgroup or 16x16 fallback WGSL kernels.",
       ),
       t(
@@ -116,14 +116,14 @@ export const ENGINEERING_ATLAS_AI_WAVE4_VRAM_PAGER: readonly EngineeringAtlasEnt
       ),
       questions: [
         {
-          question: t("중간 페이지를 축출해도 첫 시스템 지시문을 잊지 않나요?", "Does evicting middle pages lose initial instructions?"),
+          question: t("중간 페이지를 축출해도 첫 시스템 지시문을 잊지 않습니까?", "Does evicting middle pages lose initial instructions?"),
           answer: t(
             "페이저는 pinnedSink가 설정된 첫 페이지를 상주 슬롯에 두고 축출 대상에서 뺍니다. 나중에 필요한 중간 페이지는 FNV-1a 체크섬을 확인한 뒤 복원합니다.",
             "The pager excludes pinnedSink pages from eviction and checks FNV-1a before restoring a middle page.",
           ),
         },
         {
-          question: t("서브그룹을 지원하지 않는 구형·모바일 GPU 에서는 어떻게 동작하나요?", "How does it run on GPUs without subgroups?"),
+          question: t("서브그룹을 지원하지 않는 구형·모바일 GPU에서는 어떻게 동작합니까?", "How does it run on GPUs without subgroups?"),
           answer: t(
             "어댑터 한계를 먼저 검사해 enable subgroups 없이 동작하는 16×16 공유 메모리 타일 WGSL 커널로 자동 폴백합니다.",
             "The tuner inspects adapter capabilities first and automatically emits a portable 16x16 workgroup-shared WGSL kernel.",

@@ -13,10 +13,10 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_MOTION_AUDIO_TELEMETRY: readonly Eng
     id: "supergap-motiontoon-depth-vfx-hrtf-sab-telemetry",
     category: "web-platform",
     name: "MotionToon · Depth VFX · 3D HRTF · SAB Ring · 120Hz OLS",
-    title: t("2.5D 모션툰·뎁스 VFX·3D HRTF·SAB 링버퍼·120Hz OLS 텔레메트리", "2.5D MotionToon, depth VFX, 3D HRTF, SAB ring & 120 Hz OLS telemetry"),
+    title: t("2.5D 모션툰, 뎁스 VFX, 3D HRTF, SAB 링버퍼, 120Hz OLS 텔레메트리", "2.5D MotionToon, depth VFX, 3D HRTF, SAB ring & 120 Hz OLS telemetry"),
     status: "experimental",
     tagline: t(
-      "모션툰(18ms/60f)·광학흐름(9ms)·뎁스 VFX(18ms)·HRTF(1ms)·SAB 링(0.041ms, 언더런 0)·120Hz OLS 게이트.",
+      "모션툰 18ms/60f, 광학 흐름 9ms, 뎁스 VFX 18ms, HRTF 1ms, SAB 링 0.041ms(언더런 0), 120Hz OLS 게이트",
       "MotionToon (18 ms/60f), optical flow (9 ms), depth VFX (18 ms), HRTF (1 ms), 0.041 ms SAB ring & 120 Hz OLS gate.",
     ),
     background: [
@@ -25,11 +25,11 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_MOTION_AUDIO_TELEMETRY: readonly Eng
         "Turning static vertical webtoons into MotionToon, 2.5D parallax and spatial AudioToon usually demands external VFX suites or paid video generators, while 120 Hz playback quickly breaks if audio underruns or per-cut heap leaks appear.",
       ),
       t(
-        "wasm64-supergap-motion-audio 의 Pillar F(#12·#21~#24)는 브라우저 안에서 0-토큰으로 모션·입자·공간음향을 생성합니다. ① rigCutToMotionToonMesh 는 1컷 실루엣을 삼각화하고 정규화 본 가중치(합=1.0)를 얹어 60fps 호흡·머리카락·눈깜빡임을 18ms/60프레임에 평가합니다. ② interpolateInbetweenFrames 는 키프레임 A→B 광학 흐름+벡터 중간 동화를 9ms 만에 합성합니다. ③ ProceduralVfxParticleSimulator 는 5종 프리셋 파티클이 3D 뎁스맵과 충돌·바운스·스플래시·안착하는 WGSL 시뮬레이션을 18ms 에 수행합니다.",
+        "wasm64-supergap-motion-audio의 Pillar F(#12·#21~#24)는 브라우저 안에서 0-토큰으로 모션, 입자, 공간음향을 생성합니다. ① rigCutToMotionToonMesh는 1컷 실루엣을 삼각화하고 정규화 본 가중치(합=1.0)를 얹어 60fps 호흡, 머리카락, 눈깜빡임을 18ms/60프레임에 평가합니다. ② interpolateInbetweenFrames는 키프레임 A→B 광학 흐름+벡터 중간 동화를 9ms 만에 합성합니다. ③ ProceduralVfxParticleSimulator는 5종 프리셋 파티클이 3D 뎁스맵과 충돌, 바운스, 스플래시, 안착하는 WGSL 시뮬레이션을 18ms에 실행합니다.",
         "Pillar F (#12, #21–#24) builds motion, particles and spatial sound locally at 0 tokens: rigCutToMotionToonMesh rigs a single silhouette for 60 fps MotionToon in 18 ms/60f, interpolateInbetweenFrames synthesizes optical-flow + vector in-betweens in 9 ms, and ProceduralVfxParticleSimulator steps 5 depth-colliding WGSL particle presets in 18 ms.",
       ),
       t(
-        "④ DynamicScrollStemHrtfMixer 는 스크롤 속도·대사 활성 상태에 따라 스템 게인·덕킹과 말풍선 좌표 기반 물리적 ITD/ILD 바이노럴 3D HRTF 입체음향을 1ms 만에 계산하고, SubMsAudioWorkletRingBuffer(subms-audioworklet-ring-and-3dgs-bridge.ts)는 128샘플 Lock-Free SPSC SharedArrayBuffer 링버퍼(non-SAB 폴백 포함)로 64퀀텀(8,192프레임) 왕복 0.041ms · 언더런 0건 · 샘플 100% 일치를 검증했습니다.",
+        "④ DynamicScrollStemHrtfMixer는 스크롤 속도·대사 활성 상태에 따라 스템 게인·덕킹과 말풍선 좌표 기반 물리적 ITD/ILD 바이노럴 3D HRTF 입체음향을 1ms 만에 계산하고, SubMsAudioWorkletRingBuffer(subms-audioworklet-ring-and-3dgs-bridge.ts)는 128샘플 Lock-Free SPSC SharedArrayBuffer 링버퍼(non-SAB 폴백 포함)로 64퀀텀(8,192프레임) 왕복 0.041ms · 언더런 0건 · 샘플 100% 일치를 검증했습니다.",
         "DynamicScrollStemHrtfMixer modulates scroll-velocity stems and balloon-positioned ITD/ILD binaural 3D HRTF audio in 1 ms, feeding SubMsAudioWorkletRingBuffer (128-frame lock-free SPSC SAB ring with non-SAB fallback) verified at 0.041 ms and 0 underruns across 64 quanta.",
       ),
       t(
@@ -41,7 +41,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_MOTION_AUDIO_TELEMETRY: readonly Eng
       t("1컷 2.5D 모션툰(18ms/60f) · 광학흐름 동화(9ms) · 뎁스 VFX(18ms)", "2.5D MotionToon (18 ms/60f), optical flow (9 ms), depth VFX (18 ms)"),
       t("스크롤 스템 + 3D HRTF 입체음향(1ms) & SAB 링버퍼(0.041ms, 언더런 0)", "Scroll-stem + 3D HRTF (1 ms) & lock-free SAB ring (0.041 ms, 0 underrun)"),
       t("2.5D 깊이 시차 매니페스트(디스오클루전 패딩 · reducedMotion 폴백)", "2.5D depth parallax manifest (disocclusion fill & reducedMotion)"),
-      t("자율 120Hz(8.33ms) OLS 힙 누수·VRAM·P99 원인 컷 귀속 텔레메트리", "Autonomous 120 Hz (8.33 ms) OLS heap-leak & per-cut telemetry gate"),
+      t("자율 120Hz(8.33ms) OLS 힙 누수, VRAM, P99 원인 컷 귀속 텔레메트리", "Autonomous 120 Hz (8.33 ms) OLS heap-leak & per-cut telemetry gate"),
     ],
     diagram: {
       id: "supergap-motiontoon-depth-vfx-hrtf-sab-telemetry-diagram",
@@ -125,7 +125,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_MOTION_AUDIO_TELEMETRY: readonly Eng
           ["}"],
         ]),
         explain: t(
-          "AutonomousFrameTelemetryGate 는 OLS 회귀 기울기와 단조 증가 판정으로 정상 톱니형 GC 패턴을 오탐하지 않으면서 실제 힙 누수·VRAM 초과·8.33ms P99 위반을 원인 컷 ID 로 귀속합니다.",
+          "AutonomousFrameTelemetryGate는 OLS 회귀 기울기와 단조 증가 판정으로 정상 톱니형 GC 패턴을 오탐하지 않으면서 실제 힙 누수·VRAM 초과·8.33ms P99 위반을 원인 컷 ID로 귀속합니다.",
           "AutonomousFrameTelemetryGate combines OLS slope and monotonicity checks to ignore healthy sawtooth GC while pinning true leaks, VRAM overruns and >8.33 ms P99 spikes to offending cuts.",
         ),
         source: "apps/web/src/domains/creator/wasm64-grid-brush-parallax-telemetry/depth-parallax-exporter-and-frame-telemetry.ts",
@@ -153,21 +153,21 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_MOTION_AUDIO_TELEMETRY: readonly Eng
         "2.5D MotionToon (18 ms/60f), optical-flow in-betweens (9 ms), depth VFX (18 ms), parallax, scroll-stem 3D HRTF (1 ms) and a 0.041 ms lock-free SAB audio ring run locally under an autonomous 120 Hz OLS telemetry gate.",
       ),
       analogy: t(
-        "한 장의 웹툰 컷에 인형 뼈대와 바람·빗방울·입체 음향 무대를 즉석에서 얹고, 객석 뒤 계기판(120Hz OLS 게이트)이 8.33ms 를 넘긴 장면 번호만 정확히 짚어 주는 소극장입니다.",
+        "한 장의 웹툰 컷에 인형 뼈대와 바람, 빗방울, 입체 음향 무대를 즉석에서 얹고, 객석 뒤 계기판(120Hz OLS 게이트)이 8.33ms를 넘긴 장면 번호만 정확히 짚어 주는 소극장입니다.",
         "Like turning a single comic cut into a live puppet stage with depth-aware weather and binaural sound while a 120 Hz dashboard pinpoints any frame-budget culprit.",
       ),
       questions: [
         {
-          question: t("SharedArrayBuffer 가 꺼진 브라우저 환경에서도 오디오 링버퍼가 동작하나요?", "Does the AudioWorklet ring buffer work if SharedArrayBuffer is unavailable?"),
+          question: t("SharedArrayBuffer가 꺼진 브라우저 환경에서도 오디오 링버퍼가 동작합니까?", "Does the AudioWorklet ring buffer work if SharedArrayBuffer is unavailable?"),
           answer: t(
             "COOP/COEP 격리가 없는 환경에서는 일반 ArrayBuffer 플래너 폴백 모드로 자동 전환하고, 언더런 시 무음 채움과 A/V 클럭 드리프트 보정 재생률까지 단위 테스트로 검증했습니다.",
             "Without COOP/COEP isolation it switches automatically to a planar ArrayBuffer fallback with silent underrun fill and A/V clock-drift rate compensation.",
           ),
         },
         {
-          question: t("2.5D 깊이 시차 효과가 멀미를 유발하는 독자는 어떻게 배려하나요?", "How does 2.5D parallax respect readers sensitive to motion?"),
+          question: t("2.5D 깊이 시차 효과가 멀미를 유발하는 독자는 어떻게 배려합니까?", "How does 2.5D parallax respect readers sensitive to motion?"),
           answer: t(
-            "DepthParallaxEpisodeExporter 는 prefers-reduced-motion 사용자를 위한 정적 폴백 모드(reducedMotionFallbackMode)와 자이로 기울기 클램프를 매니페스트 계약에 기본 포함합니다.",
+            "DepthParallaxEpisodeExporter는 prefers-reduced-motion 사용자용 정적 폴백 모드(reducedMotionFallbackMode)와 자이로 기울기 클램프를 매니페스트 계약에 기본 포함합니다.",
             "DepthParallaxEpisodeExporter embeds gyro angle clamps and a reducedMotionFallbackMode directly inside every exported parallax manifest.",
           ),
         },
@@ -191,7 +191,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_MOTION_AUDIO_TELEMETRY: readonly Eng
       },
       {
         value: "120 Hz (8.33 ms) OLS",
-        label: t("톱니 GC 오탐 없는 단조 힙 누수·VRAM·P99 원인 컷 귀속 게이트", "Sawtooth-GC-safe OLS heap leak, VRAM & P99 per-cut telemetry gate"),
+        label: t("톱니 GC 오탐 없는 단조 힙 누수, VRAM, P99 원인 컷 귀속 게이트", "Sawtooth-GC-safe OLS heap leak, VRAM & P99 per-cut telemetry gate"),
         source: "apps/web/src/domains/creator/wasm64-grid-brush-parallax-telemetry/depth-parallax-exporter-and-frame-telemetry.ts",
       },
     ],

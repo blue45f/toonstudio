@@ -183,7 +183,7 @@ describe("5대 벤치마크 허브 & 세부 페이지 렌더링 및 인터랙션
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("5대 기술 벤치마크");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("기술 벤치마크 5종");
 
     for (const dataset of ALL_BENCHMARK_DATASETS) {
       const card = screen.getByTestId(`benchmark-hub-card-${dataset.id}`);

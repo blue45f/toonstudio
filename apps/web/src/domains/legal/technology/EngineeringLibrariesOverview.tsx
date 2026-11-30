@@ -23,12 +23,12 @@ const text = (value: LocalizedText): string => bi(value.ko, value.en);
 const LEGEND: readonly { readonly tone: EngineeringDiagramTone; readonly label: LocalizedText }[] = [
   { tone: "local", label: { ko: "내 기기(브라우저) 안", en: "Inside your browser" } },
   { tone: "edge", label: { ko: "Cloudflare 같은 전달 계층", en: "Delivery layer such as Cloudflare" } },
-  { tone: "server", label: { ko: "서버·원장·데이터베이스", en: "Server, ledger, database" } },
+  { tone: "server", label: { ko: "서버, 원장, 데이터베이스", en: "Server, ledger, database" } },
   { tone: "ai", label: { ko: "AI·모델", en: "AI and models" } },
   { tone: "external", label: { ko: "외부 서비스 (점선 테두리)", en: "External service (dashed outline)" } },
   { tone: "good", label: { ko: "그 일의 주인(소유자)", en: "The owner of that job" } },
-  { tone: "warn", label: { ko: "고르는·승인하는 지점", en: "A choosing or approval point" } },
-  { tone: "neutral", label: { ko: "비교 기준·후보·개발 도구", en: "Baselines, candidates, dev tools" } },
+  { tone: "warn", label: { ko: "고르거나 승인하는 지점", en: "A choosing or approval point" } },
+  { tone: "neutral", label: { ko: "비교 기준, 후보, 개발 도구", en: "Baselines, candidates, dev tools" } },
 ];
 
 export function LibraryDiagramLegend() {
@@ -75,7 +75,7 @@ export function EngineeringLibrariesOverview({
           {bi("한 장으로 보기", "The whole picture")}
         </p>
         <h2 id="libraries-overview-title" className="text-balance break-keep text-2xl font-black tracking-tight text-fg sm:text-3xl">
-          {bi("먼저 이 스택 한 장만 보세요", "Start with this single stack")}
+          {bi("먼저 볼 스택 한 장", "Start with this single stack")}
         </h2>
         <p className="max-w-3xl text-sm leading-7 text-fg-2 sm:text-base sm:leading-8">
           {formatI18nTemplate(
@@ -134,7 +134,7 @@ export function EngineeringLibrariesOverview({
         </ul>
         <p className="text-sm leading-7 text-fg-2">
           {bi(
-            "라이선스 칸은 법률 판단이 아니라 설치본 package.json과 저장소 문서에 적힌 라벨입니다. 비상업(CC BY-NC)·LGPL처럼 조건이 까다로운 항목은 경고 색으로 표시하며, 적격성은 이 페이지가 결론 내지 않고 '별도 확인'으로 남깁니다.",
+            "라이선스 칸은 법률 판단이 아니라 설치본 package.json과 저장소 문서에 적힌 라벨입니다. 비상업(CC BY-NC)이나 LGPL처럼 조건이 까다로운 항목은 경고 색으로 표시합니다. 써도 되는지는 이 페이지에서 결론 내지 않고 '별도 확인'으로 남깁니다.",
             "The license field is not legal advice; it shows the labels recorded in installed package.json files and repository documents. Items with demanding terms, such as non-commercial (CC BY-NC) or LGPL, are marked in a warning color, and this page leaves eligibility to separate review instead of deciding it.",
           )}
         </p>

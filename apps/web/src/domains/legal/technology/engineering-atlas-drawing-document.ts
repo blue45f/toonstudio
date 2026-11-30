@@ -20,15 +20,15 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
     tagline: t("되돌리기 단계 수가 아니라 붙들고 있는 메모리 바이트를 기준으로 오래된 단계를 정리합니다.", "Old undo steps are trimmed by the bytes they hold in memory, not by how many there are."),
     background: [
       t(
-        "되돌리기(Undo)는 작업마다 '이전 상태'를 보관해야 합니다. 보통은 '최대 200단계'처럼 개수로 제한하지만, 한 단계의 크기는 편집에 따라 네 자릿수 배로 다릅니다. 코드 주석의 Chrome 실측으로 얕은 패치 한 번은 376바이트, 긴 획 12개를 한 번에 키우면 약 0.58MB(581,600바이트), 협업 중 큰 문서는 6.46 MiB 였습니다. 200이라는 한 숫자는 앞쪽에는 지나치게 인색하고 뒤쪽에는 무력합니다(200 × 6.46 MiB 는 약 1.29 GiB, 탭이 죽는 크기).",
+        "되돌리기(Undo)는 작업마다 '이전 상태'를 보관해야 합니다. 보통은 '최대 200단계'처럼 개수로 제한하지만, 한 단계의 크기는 편집에 따라 네 자릿수 배로 다릅니다. 코드 주석의 Chrome 실측으로 얕은 패치 한 번은 376바이트, 긴 획 12개를 한 번에 키우면 약 0.58MB(581,600바이트), 협업 중 큰 문서는 6.46 MiB 였습니다. 200이라는 한 숫자는 앞쪽에는 지나치게 인색하고 뒤쪽에는 무력합니다(200 × 6.46 MiB는 약 1.29 GiB, 탭이 죽는 크기).",
         "Undo has to keep the previous state of every action. It is usually capped by count, such as 200 steps, but one step can differ in size by four orders of magnitude. Chrome measurements recorded in code comments are 376 bytes for a shallow patch, about 0.58 MB (581,600 bytes) for resizing 12 long strokes at once, and 6.46 MiB in a collaborative room with a large document. One number, 200, is far too stingy for the first and powerless for the last (200 x 6.46 MiB is about 1.29 GiB, enough to kill a tab).",
       ),
       t(
-        "그래서 ToonStudio 는 스냅샷을 복사 없이 참조로 들고, 단계마다 '붙들고 있는 바이트'를 계량해 합이 예산(192 MiB)을 넘으면 오래된 단계부터 정리합니다. 개수 방벽(2,000)은 계량 오차에 대비한 보험이고, 최근 8단계는 예산을 넘어서라도 지킵니다. 192 MiB 는 임의의 값이 아니라, 문서만으로 약 1GB 에 닿았을 때 앱이 구동 불가가 된 브라우저 실측을 근거로 '문서 + 히스토리가 관측된 붕괴점 아래에 머물도록' 정했다고 주석에 적혀 있습니다.",
+        "그래서 ToonStudio는 스냅샷을 복사 없이 참조로 들고, 단계마다 '붙들고 있는 바이트'를 계량해 합이 예산(192 MiB)을 넘으면 오래된 단계부터 정리합니다. 개수 방벽(2,000)은 계량 오차에 대비한 보험이고, 최근 8단계는 예산을 넘어서라도 지킵니다. 192 MiB는 임의의 값이 아니라, 문서만으로 약 1GB에 닿았을 때 앱이 구동 불가가 된 브라우저 실측을 근거로 '문서 + 히스토리가 관측된 붕괴점 아래에 머물도록' 정했다고 주석에 적혀 있습니다.",
         "So ToonStudio keeps snapshots by reference, meters the bytes each step holds, and trims the oldest steps when the total exceeds a 192 MiB budget. A count barrier (2,000) is insurance against metering error, and the latest 8 steps are kept even above the budget. A code comment says 192 MiB is not arbitrary: it is chosen so that document plus history stays below the collapse point observed when a document alone approached 1 GB and the app became unusable.",
       ),
       t(
-        "계량기는 V8 슬롯 회계로 세기 때문에 실제 힙보다 작게 나옵니다. 같은 조작을 예산만 다른 두 빌드로 재어 실측 배율 1.88배를 얻었고 보정 계수 2 를 적용했다고 주석에 적혀 있습니다(예측 62.1MB, 실측 58.54MB). 히스토리는 메모리 전용이라 오래된 단계를 버려도 저장된 작업은 잃지 않고 '그보다 더 뒤로는 못 간다'만 달라집니다.",
+        "계량기는 V8 슬롯 회계로 세기 때문에 실제 힙보다 작게 나옵니다. 같은 조작을 예산만 다른 두 빌드로 재어 실측 배율 1.88배를 얻었고 보정 계수 2를 적용했다고 주석에 적혀 있습니다(예측 62.1MB, 실측 58.54MB). 히스토리는 메모리 전용이라 오래된 단계를 버려도 저장된 작업은 잃지 않고 '그보다 더 뒤로는 못 간다'만 달라집니다.",
         "The meter counts V8 slots, so it reads smaller than the real heap. A code comment says that running the same actions on two builds differing only in budget gave a measured ratio of 1.88x, and a calibration factor of 2 was applied (predicted 62.1 MB versus measured 58.54 MB). History is memory-only, so trimming old steps never loses saved work; it only means you cannot go back further.",
       ),
       t(
@@ -141,7 +141,7 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
           ],
         ),
         explain: t(
-          "제품은 여기에 실제 힙에 맞춘 보정 계수와 편집 종류별 계량 공식을 더합니다. 이 예제의 바이트는 이미 보정된 값이라고 가정한 것이고, 출력은 Node 로 실행해 확인한 값입니다.",
+          "제품은 여기에 실제 힙에 맞춘 보정 계수와 편집 종류별 계량 공식을 더합니다. 이 예제의 바이트는 이미 보정된 값이라고 가정한 것이고, 출력은 Node로 실행해 확인한 값입니다.",
           "The product adds a calibration factor tied to the real heap and per-edit metering formulas. The bytes here are assumed to be already calibrated, and the output was checked by running it in Node.",
         ),
         verify: "types",
@@ -154,7 +154,7 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
     chapterIds: ["storage", "performance"],
     talk: {
       pitch: t(
-        "되돌리기를 '몇 단계'가 아니라 '몇 바이트'로 관리합니다. 한 단계의 크기가 376바이트에서 6.46MiB까지 네 자릿수 배로 달라서, 200단계 같은 숫자는 어느 쪽에도 맞지 않았기 때문입니다. 예산은 192MiB 이고 최근 8단계는 지킵니다.",
+        "되돌리기를 '몇 단계'가 아니라 '몇 바이트'로 관리합니다. 한 단계의 크기가 376바이트에서 6.46MiB까지 네 자릿수 배로 달라서, 200단계 같은 숫자는 어느 쪽에도 맞지 않았기 때문입니다. 예산은 192MiB이고 최근 8단계는 지킵니다.",
         "We manage undo by bytes, not by step count. One step can be anywhere from 376 bytes to 6.46 MiB, so a number like 200 steps fit neither extreme. The budget is 192 MiB, and the latest 8 steps are always kept.",
       ),
       analogy: t(
@@ -163,23 +163,23 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
       ),
       questions: [
         {
-          question: t("Undo 를 몇 단계까지 보장하나요?", "How many undo steps are guaranteed?"),
+          question: t("Undo를 몇 단계까지 보장합니까?", "How many undo steps are guaranteed?"),
           answer: t(
             "단계 수는 보장하지 않습니다. 메모리 예산 안에서 최대한 유지하고 최근 8단계를 보장하며, 정리가 일어나면 화면에 안내합니다.",
             "No step count is guaranteed. It keeps as many as fit in the memory budget, guarantees the latest 8, and shows a notice when trimming happens.",
           ),
         },
         {
-          question: t("오래된 단계를 정리하면 작업을 잃나요?", "Does trimming lose my work?"),
+          question: t("오래된 단계를 정리하면 작업을 잃습니까?", "Does trimming lose my work?"),
           answer: t(
             "아닙니다. 히스토리는 메모리 전용이라 저장된 작업은 그대로이고 '더 뒤로 못 간다'만 달라집니다(코드 주석).",
             "No. History is memory-only, so saved work is untouched and only the ability to go back further changes (per code comments).",
           ),
         },
         {
-          question: t("192MiB 는 근거가 있나요?", "Is 192 MiB grounded in anything?"),
+          question: t("192MiB는 근거가 있습니까?", "Is 192 MiB grounded in anything?"),
           answer: t(
-            "주석에 적힌 브라우저 실측에서 문서가 긴 획 800개에서 약 0.8~1.1GB 에 닿아 앱이 구동 불가가 됐고, 문서와 히스토리의 합이 약 1.3GB 붕괴점 아래에 머물도록 정한 값입니다. 다른 워크로드로 재검증하기 전에는 개수 방벽을 올리지 말라고도 적혀 있습니다.",
+            "주석에 적힌 브라우저 실측에서 문서가 긴 획 800개에서 약 0.8~1.1GB에 닿아 앱이 구동 불가가 됐고, 문서와 히스토리의 합이 약 1.3GB 붕괴점 아래에 머물도록 정한 값입니다. 다른 워크로드로 재검증하기 전에는 개수 방벽을 올리지 말라고도 적혀 있습니다.",
             "The comment's browser measurements show a document with 800 long strokes reaching about 0.8 to 1.1 GB and the app becoming unusable; 192 MiB keeps document plus history under the roughly 1.3 GB collapse point. It also says not to raise the count barrier before re-verifying with other workloads.",
           ),
         },
@@ -210,7 +210,7 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
         "Keeping a whole bitmap for every layer and every undo step of a large webtoon page (say 4000 x 6000 px) costs about 91.5 MiB each and exhausts memory fast. A tiled design splits the page into 512 x 512 px pieces (exactly 1 MiB at 8-bit RGBA) and only pieces with artwork use memory: a 40 px line that fits inside one tile occupies a single 1 MiB tile, and one that crosses tile borders occupies as many tiles as it touches.",
       ),
       t(
-        "되돌리기용 스냅샷은 픽셀을 복사하지 않고 '타일 목록의 포인터'만 복사합니다(레이어 수에 비례). 스냅샷 뒤 처음 쓰는 타일이 다른 곳과 공유 중일 때만 그 타일 1 MiB 를 복제합니다(복사-후-쓰기, copy-on-write). 그래서 N단계에 매번 타일 k개를 고치면 비용은 타일 '기본량 + N×k'개이지 '기본량 × (N+1)'이 아닙니다. 바뀐 사각형은 타일 단위로 합쳐 GPU 에는 바뀐 타일만 올립니다.",
+        "되돌리기용 스냅샷은 픽셀을 복사하지 않고 '타일 목록의 포인터'만 복사합니다(레이어 수에 비례). 스냅샷 뒤 처음 쓰는 타일이 다른 곳과 공유 중일 때만 그 타일 1 MiB를 복제합니다(복사-후-쓰기, copy-on-write). 그래서 N단계에 매번 타일 k개를 고치면 비용은 타일 '기본량 + N×k'개이지 '기본량 × (N+1)'이 아닙니다. 바뀐 사각형은 타일 단위로 합쳐 GPU에는 바뀐 타일만 올립니다.",
         "An undo snapshot copies no pixels, only the pointers in the tile map (cost proportional to layer count). A tile is cloned (1 MiB) only when the first write after a snapshot hits a tile still shared with another map: copy-on-write. So N steps each editing k tiles cost base + N x k tiles, not base x (N + 1). Changed rectangles are merged per tile so the GPU is sent only the tiles that changed.",
       ),
       t(
@@ -231,9 +231,9 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
       id: "tiled-document-copy-on-write-diagram",
       kind: "graph",
       title: t("스냅샷 뒤 처음 쓰는 타일만 복제", "Only the first write after a snapshot clones a tile"),
-      caption: t("고치지 않은 타일 A 는 현재와 스냅샷이 함께 쓰고, 고친 타일 B 만 복제본이 따로 생깁니다.", "Untouched tile A is shared by the current map and the snapshot; only the edited tile B gets a separate clone."),
+      caption: t("고치지 않은 타일 A는 현재와 스냅샷이 함께 쓰고, 고친 타일 B만 복제본이 따로 생깁니다.", "Untouched tile A is shared by the current map and the snapshot; only the edited tile B gets a separate clone."),
       alt: t(
-        "현재 타일 맵과 스냅샷 타일 맵이 고치지 않은 타일 A 를 함께 가리킵니다. 타일 B 를 처음 쓰는 순간 현재 맵은 1 MiB 복제본 B 프라임을 새로 가리키고, 스냅샷은 원래 타일 B 를 계속 가리킵니다. 원래 타일은 영속된 뒤에만 메모리에서 내보낼 수 있습니다.",
+        "현재 타일 맵과 스냅샷 타일 맵이 고치지 않은 타일 A를 함께 가리킵니다. 타일 B를 처음 쓰는 순간 현재 맵은 1 MiB 복제본 B 프라임을 새로 가리키고, 스냅샷은 원래 타일 B를 계속 가리킵니다. 원래 타일은 영속된 뒤에만 메모리에서 내보낼 수 있습니다.",
         "The current tile map and the snapshot map both point to untouched tile A. When tile B is first written, the current map points to a new 1 MiB clone, B prime, while the snapshot keeps pointing to the original tile B. The original may be evicted from memory only after it is persisted.",
       ),
       nodes: [
@@ -256,7 +256,7 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
       {
         feature: t("협업 래스터 표면(WebGPU 표시)", "Collaborative raster surface (WebGPU display)"),
         role: t(
-          "CRDT 래스터 타일을 straight 알파에서 premultiplied 로 한 번 바꿔 타일 저장소에 넣고, 해시가 바뀐 타일만 갱신해 WebGPU 로 합성합니다.",
+          "CRDT 래스터 타일을 straight 알파에서 premultiplied로 한 번 바꿔 타일 저장소에 넣고, 해시가 바뀐 타일만 갱신해 WebGPU로 합성합니다.",
           "Converts CRDT raster tiles from straight to premultiplied alpha once, stores them in the tile store, and updates only tiles whose hash changed before compositing with WebGPU.",
         ),
         paths: [
@@ -282,7 +282,7 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
       {
         feature: t("퇴출·영속 계획기(순수 계획 코드)", "Eviction and persistence planners (pure planning code)"),
         role: t(
-          "영속된 타일만 LRU 로 내보내고 부족분을 보고하는 계획을 세웁니다. 테스트로 검증되지만 제품 호출부는 확인하지 못했습니다.",
+          "영속된 타일만 LRU로 내보내고 부족분을 보고하는 계획을 세웁니다. 테스트로 검증되지만 제품 호출부는 확인하지 못했습니다.",
           "Plans LRU eviction of persisted tiles only and reports any shortfall. It is covered by tests, but no product call site was confirmed.",
         ),
         paths: [
@@ -329,11 +329,11 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
           ].join("\n"),
           [
             "스냅샷이 붙잡고 있는 버퍼",
-            "O(타일 수): 포인터만 복사하고 픽셀은 복사하지 않는다",
-            "공유 중이면 첫 쓰기에서만 1 MiB 를 복제한다(copy-on-write)",
-            "true — 스냅샷 뒤 첫 쓰기라 복제했다",
-            "false — 이미 내 복제본이라 복제하지 않는다",
-            "255 — 되돌리기 단계는 그대로다",
+            "O(타일 수): 포인터만 복사하고 픽셀은 복사하지 않습니다",
+            "공유 중이면 첫 쓰기에서만 1 MiB를 복제합니다(copy-on-write)",
+            "true — 스냅샷 뒤 첫 쓰기라 복제했습니다",
+            "false — 이미 내 복제본이라 복제하지 않습니다",
+            "255 — 되돌리기 단계는 그대로입니다",
           ],
           [
             "buffers held by a snapshot",
@@ -345,7 +345,7 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
           ],
         ),
         explain: t(
-          "제품의 StudioTiledDocumentStore 를 줄인 장난감입니다. 실제 저장소는 참조 카운트로 공유를 세고, 비어 버린 타일을 되돌려 없애며, 스냅샷마다 버퍼 수명을 관리합니다(Node 로 실행해 출력 확인).",
+          "제품의 StudioTiledDocumentStore를 줄인 장난감입니다. 실제 저장소는 참조 카운트로 공유를 세고, 비어 버린 타일을 되돌려 없애며, 스냅샷마다 버퍼 수명을 관리합니다(Node로 실행해 출력 확인).",
           "A toy reduction of the product's StudioTiledDocumentStore. The real store counts sharing by reference count, prunes tiles that became empty and manages buffer lifetime per snapshot (output checked by running it in Node).",
         ),
         verify: "types",
@@ -368,21 +368,21 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
       ),
       questions: [
         {
-          question: t("획을 타일에 커밋하나요?", "Are strokes committed to tiles?"),
+          question: t("획을 타일에 커밋합니까?", "Are strokes committed to tiles?"),
           answer: t(
             "아닙니다. 라이브 문서의 소유자는 Konva/DrawEl(샘플+버전 스냅샷)이고, 타일 저장소는 협업 래스터 표면에 연결돼 있으며 타일 단위 권위는 vNext 목표입니다.",
             "No. The live document is owned by Konva/DrawEl (samples plus version snapshots); the tile store serves the collaborative raster surface, and tile-level authority is a vNext goal.",
           ),
         },
         {
-          question: t("타일 크기는 왜 512 인가요?", "Why 512 for the tile size?"),
+          question: t("타일 크기는 왜 512입니까?", "Why 512 for the tile size?"),
           answer: t(
-            "512×512×4 가 정확히 1 MiB 라 예산을 타일 수로 셀 수 있습니다. 256 은 관리할 타일이 4배가 되고, 1024 는 복제 한 번이 4 MiB 라 되돌리기 비용이 커진다고 코드 주석이 설명합니다.",
+            "512×512×4가 정확히 1 MiB 라 예산을 타일 수로 셀 수 있습니다. 256은 관리할 타일이 4배가 되고, 1024는 복제 한 번이 4 MiB 라 되돌리기 비용이 커진다고 코드 주석이 설명합니다.",
             "512 x 512 x 4 is exactly 1 MiB, so budgets count in whole tiles. Code comments explain that 256 would quadruple the tiles to manage and 1024 would make one clone 4 MiB, raising undo cost.",
           ),
         },
         {
-          question: t("메모리가 모자라면 아무 타일이나 버리나요?", "When memory runs short, are random tiles dropped?"),
+          question: t("메모리가 모자라면 아무 타일이나 버립니까?", "When memory runs short, are random tiles dropped?"),
           answer: t(
             "아닙니다. 되돌리기 전용, 화면 밖 순으로 영속된 타일만 내보내고 부족분은 보고합니다. 다만 이 계획기의 제품 호출부는 확인하지 못했습니다.",
             "No. Only persisted tiles go, history-only first and then off-screen ones, and any shortfall is reported. The product call site of this planner, however, was not confirmed.",
@@ -408,43 +408,43 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
     name: "Magic wand",
     title: t("마술봉과 정확한 선택 외곽선, 그리고 아직 연결되지 않은 grabCut", "Magic wand, exact selection outlines and the not-yet-wired grabCut"),
     status: "live",
-    tagline: t("마술봉은 이어진 비슷한 색을 퍼뜨려 선택을 만들고, OpenCV grabCut 은 구현만 되어 있습니다.", "The magic wand spreads over similar connected color into a selection; OpenCV grabCut exists in code only."),
+    tagline: t("마술봉은 이어진 비슷한 색을 퍼뜨려 선택을 만들고, OpenCV grabCut은 구현만 되어 있습니다.", "The magic wand spreads over similar connected color into a selection; OpenCV grabCut exists in code only."),
     background: [
       t(
         "포토샵의 '마술봉'처럼, 클릭한 점과 색이 비슷하면서 이어진 영역을 한 번에 선택하는 도구입니다. 페인트 통이 그 영역을 색으로 칠한다면 마술봉은 같은 영역을 '선택 영역'으로 만들어, 이동·페더(경계 흐림)·반전·되돌리기를 할 수 있게 합니다. 핵심은 연결 영역 탐색(flood fill)으로, 스택을 쓰는 비재귀 방식이라 큰 이미지에서도 호출 스택이 넘치지 않습니다.",
         "Like Photoshop's magic wand, it selects the connected area whose color is close to the clicked point. Where the paint bucket fills that area with color, the magic wand turns it into a selection that can be moved, feathered, inverted and undone. The core is a connected-region search (flood fill), done non-recursively with a stack so large images cannot overflow the call stack.",
       ),
       t(
-        "찾은 0/1 마스크의 윤곽선(바깥 하나와 구멍들)을 추적해 선택 모델에 더하거나 뺍니다. 성능을 위해 긴 변 640px 로 줄여 스캔·추적하고 윤곽 루프는 48개까지만 유지하므로 마술봉 경계는 근사입니다(좌표는 0~1 정규화라 해상도와 호환). 반대로 색 범위 선택에는 정확한 경로가 따로 있어, 원본 픽셀 경계를 해상도를 낮추지 않고 추적하고 모서리만 닿는 픽셀과 구멍도 그대로 둡니다. 레이어 알파를 선택으로 바꾸는 모듈(studio-layer-alpha-selection.ts)도 같은 방식으로 구현·시험돼 있지만 제품 호출처는 아직 없습니다.",
+        "찾은 0/1 마스크의 윤곽선(바깥 하나와 구멍들)을 추적해 선택 모델에 더하거나 뺍니다. 성능을 위해 긴 변 640px로 줄여 스캔·추적하고 윤곽 루프는 48개까지만 유지하므로 마술봉 경계는 근사입니다(좌표는 0~1 정규화라 해상도와 호환). 반대로 색 범위 선택에는 정확한 경로가 따로 있어, 원본 픽셀 경계를 해상도를 낮추지 않고 추적하고 모서리만 닿는 픽셀과 구멍도 그대로 둡니다. 레이어 알파를 선택으로 바꾸는 모듈(studio-layer-alpha-selection.ts)도 같은 방식으로 구현·시험돼 있지만 제품 호출처는 아직 없습니다.",
         "The outline of the resulting 0/1 mask (one outer loop plus holes) is traced and added to or subtracted from the selection model. For speed it scans and traces at a long side of 640 px and keeps at most 48 loops, so the magic wand's edge is approximate (coordinates are normalized 0 to 1 and thus resolution-independent). Color-range selection instead has an exact path that traces original pixel boundaries without lowering resolution, keeping pixels that only touch at corners and holes as they are. A module that turns layer alpha into a selection (studio-layer-alpha-selection.ts) is built and tested the same way, but no product code calls it yet.",
       ),
       t(
-        "OpenCV.js(브라우저용 WebAssembly 컴퓨터 비전)는 마스크를 벡터 경로로 바꾸는 윤곽선 추출에 쓰입니다. 같은 모듈에는 grabCut(사각형 안의 전경을 색 모델과 그래프 컷으로 분리하는 대화형 알고리즘)·플러드 마스크·가장자리 다듬기도 구현돼 있고 입력은 한 변 8,192px, 33.5MP 로 제한되지만, 이 함수들을 부르는 제품 코드는 아직 없습니다. 모든 OpenCV 객체를 만든 순서의 역순으로 해제해야 WASM 힙이 새지 않는다는 규율이 코드에 있습니다.",
+        "OpenCV.js(브라우저용 WebAssembly 컴퓨터 비전)는 마스크를 벡터 경로로 바꾸는 윤곽선 추출에 쓰입니다. 같은 모듈에는 grabCut(사각형 안의 전경을 색 모델과 그래프 컷으로 분리하는 대화형 알고리즘)·플러드 마스크·가장자리 다듬기도 구현돼 있고 입력은 한 변 8,192px, 33.5MP로 제한되지만, 이 함수들을 부르는 제품 코드는 아직 없습니다. 모든 OpenCV 객체를 만든 순서의 역순으로 해제해야 WASM 힙이 새지 않는다는 규율이 코드에 있습니다.",
         "OpenCV.js (computer vision compiled to WebAssembly for browsers) is used to turn masks into vector paths via contour extraction. The same module also implements grabCut (an interactive algorithm that separates foreground inside a rectangle using color models and graph cuts), flood masks and edge refinement, with inputs capped at 8,192 px per side and 33.5 MP, but no product code calls those functions yet. The code enforces a discipline of freeing every OpenCV object in reverse creation order so the WASM heap does not leak.",
       ),
       t(
-        "실행 위치도 시작 전에 정합니다. 마술봉은 Worker 로 돌릴지 직접 돌릴지를 작업 시작 전에 고르고, 도중에 바꾸거나 다른 쪽으로 재실행하지 않습니다. 같은 단일 선택 원칙을 따르는 것이고, Worker 가 없다는 것이 곧 직접 실행을 뜻하지도 않습니다.",
+        "실행 위치도 시작 전에 정합니다. 마술봉은 Worker로 돌릴지 직접 돌릴지를 작업 시작 전에 고르고, 도중에 바꾸거나 다른 쪽으로 재실행하지 않습니다. 같은 단일 선택 원칙을 따르는 것이고, Worker가 없다는 것이 곧 직접 실행을 뜻하지도 않습니다.",
         "Where it runs is also decided up front. The magic wand picks worker or direct execution before the operation starts and neither changes it midway nor reruns on the other side. It follows the same single-choice principle, and having no Worker does not by itself mean running directly.",
       ),
     ],
     keyPoints: [
-      t("마술봉은 이어진 비슷한 색을 스택 flood fill 로 찾음", "The wand finds connected similar color with a stack flood fill"),
+      t("마술봉은 이어진 비슷한 색을 스택 flood fill로 찾음", "The wand finds connected similar color with a stack flood fill"),
       t("마술봉 경계는 640px 근사, 정확 선택은 원본 픽셀 경계", "Wand edges are 640 px approximations; exact selections use pixel edges"),
-      t("OpenCV grabCut 은 구현·테스트만 있고 화면 기능은 미연결", "OpenCV grabCut is implemented and tested but not wired to the UI"),
+      t("OpenCV grabCut은 구현·테스트만 있고 화면 기능은 미연결", "OpenCV grabCut is implemented and tested but not wired to the UI"),
     ],
     diagram: {
       id: "selection-tools-grabcut-diagram",
       kind: "graph",
       title: t("클릭 한 번이 선택 영역이 되기까지", "From one click to a selection"),
-      caption: t("마술봉 경로는 연결되어 있고, 정확 외곽선은 별도 경로이며, grabCut 은 아직 연결되지 않았습니다.", "The wand path is connected, exact outlines are a separate path, and grabCut is not yet connected."),
+      caption: t("마술봉 경로는 연결되어 있고, 정확 외곽선은 별도 경로이며, grabCut은 아직 연결되지 않았습니다.", "The wand path is connected, exact outlines are a separate path, and grabCut is not yet connected."),
       alt: t(
-        "마술봉은 클릭한 점에서 비슷한 색으로 이어진 영역을 퍼뜨려 0/1 마스크를 만들고, 외곽선을 추적해 선택 영역에 더합니다. 색 범위 같은 원본 해상도 마스크는 픽셀 경계를 그대로 추적하는 정확 외곽선 경로를 거칩니다(레이어 알파 선택 모듈은 아직 미연결). OpenCV grabCut 은 점선으로 표시했듯 아직 마스크 단계에 연결되지 않았습니다.",
+        "마술봉은 클릭한 점에서 비슷한 색으로 이어진 영역을 퍼뜨려 0/1 마스크를 만들고, 외곽선을 추적해 선택 영역에 더합니다. 색 범위 같은 원본 해상도 마스크는 픽셀 경계를 그대로 추적하는 정확 외곽선 경로를 거칩니다(레이어 알파 선택 모듈은 아직 미연결). OpenCV grabCut은 점선으로 표시했듯 아직 마스크 단계에 연결되지 않았습니다.",
         "The magic wand spreads over similar connected color from the clicked point to make a 0/1 mask, traces its outline and adds it to the selection. Full-resolution masks such as color range go through an exact-outline path that traces pixel boundaries as they are (the layer-alpha selection module is not yet wired). OpenCV grabCut, drawn dashed, is not yet connected to the mask stage.",
       ),
       nodes: [
         { id: "click", label: t("클릭 한 점", "A clicked point"), tone: "local", shape: "pill", at: [0, 1] },
         { id: "scan", label: t("영역 퍼뜨리기", "Spread the region"), sub: t("스택 flood fill · 허용 오차", "Stack flood fill, tolerance"), tone: "local", at: [1, 1] },
-        { id: "mask", label: t("0/1 마스크", "0/1 mask"), sub: t("긴 변 640px 로 축소", "Long side scaled to 640 px"), tone: "local", at: [2, 1] },
+        { id: "mask", label: t("0/1 마스크", "0/1 mask"), sub: t("긴 변 640px로 축소", "Long side scaled to 640 px"), tone: "local", at: [2, 1] },
         { id: "trace", label: t("외곽선 추적", "Trace outline"), sub: t("바깥 1 + 구멍 · 48 루프", "Outer 1 + holes, 48 loops"), tone: "local", at: [3, 1] },
         { id: "sel", label: t("선택 영역", "Selection"), sub: t("추가·빼기·이동·되돌리기", "Add, subtract, move, undo"), tone: "good", shape: "pill", at: [4, 1] },
         { id: "cv", label: t("OpenCV grabCut", "OpenCV grabCut"), sub: t("구현·테스트만, UI 미연결", "Code and tests only"), tone: "warn", at: [2, 0] },
@@ -538,10 +538,10 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
             "console.log(floodMask(img, 4, 1, 0, 0, 20)); // @3@",
           ].join("\n"),
           [
-            "클릭한 픽셀과 색이 비슷하게 이어진 이웃으로 퍼뜨려 0/1 마스크를 만든다(스택 기반, 재귀 없음).",
+            "클릭한 픽셀과 색이 비슷하게 이어진 이웃으로 퍼뜨려 0/1 마스크를 만듭니다(스택 기반, 재귀 없음).",
             "제품과 같은 거리 기준: RGBA 차이의 제곱합이 허용 오차 범위 안",
             "빨강, 비슷한 빨강, 파랑, 빨강 — 네 픽셀짜리 이미지",
-            "[1, 1, 0, 0] — 파랑에서 막혀 오른쪽 끝 빨강은 이어지지 않는다",
+            "[1, 1, 0, 0] — 파랑에서 막혀 오른쪽 끝 빨강은 이어지지 않습니다",
           ],
           [
             "Spread from the clicked pixel to connected neighbors of similar color to make a 0/1 mask (stack-based, no recursion).",
@@ -551,7 +551,7 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
           ],
         ),
         explain: t(
-          "제품의 scanFloodRegionMask 와 같은 거리 기준이고, 페인트 통과 같은 스캔을 재사용해 '칠하기' 대신 '마스크 만들기'를 합니다(Node 로 실행해 출력 확인).",
+          "제품의 scanFloodRegionMask와 같은 거리 기준이고, 페인트 통과 같은 스캔을 재사용해 '칠하기' 대신 '마스크 만들기'를 합니다(Node로 실행해 출력 확인).",
           "It uses the same distance rule as the product's scanFloodRegionMask, which the paint bucket shares, producing a mask instead of painting (output checked by running it in Node).",
         ),
         verify: "types",
@@ -567,7 +567,7 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
     chapterIds: ["worker-architecture", "browser-local-compute"],
     talk: {
       pitch: t(
-        "마술봉은 클릭한 색과 비슷하게 이어진 영역만 찾아 선택으로 만듭니다. 화면용 외곽선은 작게 줄여 빠르게 추적하고, 정확한 경계가 필요한 색 범위 선택은 원본 픽셀 그대로 따로 추적합니다(레이어 알파 선택 모듈은 구현만 있고 아직 연결 전). OpenCV grabCut 은 구현돼 있지만 아직 화면 기능에 연결하지 않았습니다.",
+        "마술봉은 클릭한 색과 비슷하게 이어진 영역만 찾아 선택으로 만듭니다. 화면용 외곽선은 작게 줄여 빠르게 추적하고, 정확한 경계가 필요한 색 범위 선택은 원본 픽셀 그대로 따로 추적합니다(레이어 알파 선택 모듈은 구현만 있고 아직 연결 전). OpenCV grabCut은 구현돼 있지만 아직 화면 기능에 연결하지 않았습니다.",
         "The magic wand finds only the area connected to the clicked point in a similar color and makes it a selection. Outlines for display are traced quickly at reduced size, while color-range selection, which needs exact edges, is traced separately on the original pixels (the layer-alpha selection module is built but not yet wired). OpenCV grabCut is implemented but not yet wired to a user feature.",
       ),
       analogy: t(
@@ -576,21 +576,21 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
       ),
       questions: [
         {
-          question: t("OpenCV grabCut 으로 자동 선택하나요?", "Does it auto-select with OpenCV grabCut?"),
+          question: t("OpenCV grabCut으로 자동 선택합니까?", "Does it auto-select with OpenCV grabCut?"),
           answer: t(
-            "아직 아닙니다. grabCut·플러드 마스크·가장자리 다듬기는 구현과 테스트가 있지만 제품 코드에서 호출하는 곳이 없습니다. OpenCV 는 지금 마스크를 벡터 경로로 바꾸는 트레이스·벡터화에서만 쓰입니다.",
+            "아직 아닙니다. grabCut·플러드 마스크·가장자리 다듬기는 구현과 테스트가 있지만 제품 코드에서 호출하는 곳이 없습니다. OpenCV는 지금 마스크를 벡터 경로로 바꾸는 트레이스·벡터화에서만 쓰입니다.",
             "Not yet. grabCut, flood masks and edge refinement have an implementation and tests but no product caller. OpenCV is currently used only to turn masks into vector paths in trace and vectorize.",
           ),
         },
         {
-          question: t("왜 640px 로 줄여서 추적하나요?", "Why trace at 640 px?"),
+          question: t("왜 640px로 줄여서 추적합니까?", "Why trace at 640 px?"),
           answer: t(
             "마술봉 윤곽선의 추적 비용을 줄이기 위해서입니다. 대신 경계는 근사이고, 정확한 경계가 필요한 경로는 원본 해상도로 따로 추적하며 예산을 넘으면 해상도를 낮추지 않고 기존 선택을 유지합니다.",
             "To cut the tracing cost of wand outlines. The edge is therefore approximate; paths that need exact edges trace at original resolution separately, and over budget they keep the existing selection rather than degrade.",
           ),
         },
         {
-          question: t("큰 이미지는 어떻게 되나요?", "What happens with huge images?"),
+          question: t("큰 이미지는 어떻게 됩니까?", "What happens with huge images?"),
           answer: t(
             "정확 선택은 한 변 8,192px·1,677만 픽셀을 넘으면 거절하고, OpenCV 쪽 함수도 한 변 8,192px·약 3,355만 픽셀로 제한합니다(코드 상수 기준). 실기기에서의 처리 시간은 이 카드에서 확인하지 못했습니다.",
             "Exact selection refuses sizes beyond 8,192 px per side or 16.77 million pixels, and the OpenCV functions are capped at 8,192 px per side and about 33.55 million pixels (per code constants). Processing time on real devices was not verified for this card.",
@@ -598,7 +598,7 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
         },
       ],
       pitfall: t(
-        "grabCut 을 '자동 선택 기능'이라고 소개하면 사실과 다릅니다(제품 호출부 없음). 마술봉 경계는 640px 근사입니다. 선택 정확도나 속도를 다른 앱과 비교한 수치는 이 카드에 없습니다.",
+        "grabCut을 '자동 선택 기능'이라고 소개하면 사실과 다릅니다(제품 호출부 없음). 마술봉 경계는 640px 근사입니다. 선택 정확도나 속도를 다른 앱과 비교한 수치는 이 카드에 없습니다.",
         "Presenting grabCut as an auto-select feature would be untrue (no product caller). The wand's edge is a 640 px approximation. This card has no figures comparing selection accuracy or speed with other apps.",
       ),
     },
@@ -619,15 +619,15 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
     tagline: t("금칙·랙 균형·세로쓰기 코어는 있고, 가로 말풍선 줄바꿈에는 아직 연결되지 않았습니다.", "Kinsoku, rag-balancing and vertical-writing cores exist, but the horizontal bubble wrap does not use them yet."),
     background: [
       t(
-        "만화·웹툰 말풍선에서 줄 첫머리에 '?!'나 '…', 닫는 따옴표만 덩그러니 남으면 단번에 어색한 조판으로 보입니다. 그래서 일본어 조판 요건(JLReq)은 줄 맨 앞이나 맨 끝에 올 수 없는 글자를 정해 두었고(금칙처리, 禁則処理), 한국어 조판 요건(KLReq)에도 줄 첫머리 제한(Line Head Restrictions) 항목이 있습니다. ToonStudio 의 코어는 위반이 생기면 줄바꿈 지점을 앞으로 물립니다(追い出し, 최대 4자소).",
+        "만화·웹툰 말풍선에서 줄 첫머리에 '?!'나 '…', 닫는 따옴표만 덩그러니 남으면 단번에 어색한 조판으로 보입니다. 그래서 일본어 조판 요건(JLReq)은 줄 맨 앞이나 맨 끝에 올 수 없는 글자를 정해 두었고(금칙처리, 禁則処理), 한국어 조판 요건(KLReq)에도 줄 첫머리 제한(Line Head Restrictions) 항목이 있습니다. ToonStudio의 코어는 위반이 생기면 줄바꿈 지점을 앞으로 물립니다(追い出し, 최대 4자소).",
         "In manga and webtoon bubbles, a line that starts with a lone '?!', an ellipsis or a closing quote instantly looks amateur. The Japanese layout requirements (JLReq) therefore name characters that may not start or end a line (kinsoku shori), and the Korean ones (KLReq) also have a Line Head Restrictions section. ToonStudio's core pulls the break point earlier when a violation would occur (oidashi, up to 4 graphemes).",
       ),
       t(
-        "랙 균형(rag balancing)은 그리디 워드랩이 만드는 '길게-길게-짧게' 계단을 없앱니다. 줄 수를 유지하는 가장 좁은 폭을 이진 탐색으로 찾아 다시 줄바꿈하므로 줄 수가 같고, 말풍선 높이와 자동 축소 계산은 그대로이며 줄바꿈 위치만 달라집니다(CSS text-wrap: balance 와 같은 성질). 글자 단위는 Intl.Segmenter 의 자소 군집이라 이모지가 중간에서 쪼개지지 않습니다(그 쪽 이야기는 웹 플랫폼 카드 intl-segmenter-korean-lines 참고).",
+        "랙 균형(rag balancing)은 그리디 워드랩이 만드는 '길게-길게-짧게' 계단을 없앱니다. 줄 수를 유지하는 가장 좁은 폭을 이진 탐색으로 찾아 다시 줄바꿈하므로 줄 수가 같고, 말풍선 높이와 자동 축소 계산은 그대로이며 줄바꿈 위치만 달라집니다(CSS text-wrap: balance와 같은 성질). 글자 단위는 Intl.Segmenter의 자소 군집이라 이모지가 중간에서 쪼개지지 않습니다(그 쪽 이야기는 웹 플랫폼 카드 intl-segmenter-korean-lines 참고).",
         "Rag balancing removes the long-long-short staircase greedy wrapping creates. A binary search finds the narrowest width that keeps the line count and rewraps at it, so the line count, bubble height and auto-shrink math stay identical and only break positions change (the same property as CSS text-wrap: balance). Units are grapheme clusters from Intl.Segmenter, so emoji are never split in half (see the web-platform card intl-segmenter-korean-lines for that side).",
       ),
       t(
-        "세로쓰기는 별도의 순수 레이아웃 엔진이 맡습니다. 캔버스와 SVG 어디에도 OpenType vert 기능을 켤 방법이 없어, 모양이 달라져야 하는 글자는 치환표 대신 90° 회전으로 만들고(결정적 기하 폴백), 짧은 숫자는 한 칸에 가로로 넣는 종중횡조(縦中横)를 씁니다. 같은 좌표로 Konva 와 SVG 가 그려 캔버스와 내보내기가 일치합니다.",
+        "세로쓰기는 별도의 순수 레이아웃 엔진이 맡습니다. 캔버스와 SVG 어디에도 OpenType vert 기능을 켤 방법이 없어, 모양이 달라져야 하는 글자는 치환표 대신 90° 회전으로 만들고(결정적 기하 폴백), 짧은 숫자는 한 칸에 가로로 넣는 종중횡조(縦中横)를 씁니다. 같은 좌표로 Konva와 SVG가 그려 캔버스와 내보내기가 일치합니다.",
         "Vertical writing is handled by a separate pure layout engine. Neither canvas nor SVG can switch on the OpenType vert feature, so glyphs that must change shape are made by a 90 degree rotation instead of a substitution table (a deterministic geometric fallback), and short numbers are set sideways in one cell (tate-chu-yoko). Konva and SVG draw from the same coordinates, so canvas and export match.",
       ),
       t(
@@ -644,7 +644,7 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
       id: "lettering-kinsoku-vertical-diagram",
       kind: "graph",
       title: t("말풍선 글자가 배치되는 길", "How bubble text gets laid out"),
-      caption: t("세로쓰기와 번역 QA 는 연결돼 있고, 가로 줄바꿈과 금칙 사이는 아직 이어지지 않았습니다.", "Vertical writing and translation QA are connected; horizontal wrapping and kinsoku are not yet joined."),
+      caption: t("세로쓰기와 번역 QA는 연결돼 있고, 가로 줄바꿈과 금칙 사이는 아직 이어지지 않았습니다.", "Vertical writing and translation QA are connected; horizontal wrapping and kinsoku are not yet joined."),
       alt: t(
         "대사 텍스트는 쓰기 방향에서 갈라집니다. 가로쓰기는 금칙이 없는 그리디 줄바꿈을 거쳐 말풍선에 배치되고, 세로쓰기는 90도 회전과 종중횡조를 쓰는 세로 엔진을 거쳐 같은 말풍선 배치로 갑니다. 금칙·랙 균형 코어는 그리디 줄바꿈과 점선으로만 이어져 있고 현재는 번역 QA 보고서에서 위반 수를 세는 데 쓰입니다.",
         "Dialogue text branches at the writing direction. Horizontal text goes through greedy wrapping without kinsoku into the bubble layout; vertical text goes through a vertical engine using 90 degree rotation and tate-chu-yoko into the same layout. The kinsoku and rag-balancing core is joined to greedy wrapping only by a dashed line and is currently used to count violations in the translation QA report.",
@@ -694,7 +694,7 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
       {
         feature: t("세로쓰기 말풍선", "Vertical-writing bubbles"),
         role: t(
-          "열을 오른쪽에서 왼쪽으로 쌓는 세로쓰기 조판을 순수 레이아웃 엔진이 계산하고, Konva 와 SVG 내보내기가 같은 좌표로 그립니다.",
+          "열을 오른쪽에서 왼쪽으로 쌓는 세로쓰기 조판을 순수 레이아웃 엔진이 계산하고, Konva와 SVG 내보내기가 같은 좌표로 그립니다.",
           "A pure layout engine computes vertical typesetting with columns stacked right to left, and Konva and SVG export draw from the same coordinates.",
         ),
         paths: [
@@ -707,7 +707,7 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
       {
         feature: t("HarfBuzz 셰이핑 provider(미연결)", "HarfBuzz shaping provider (not wired)"),
         role: t(
-          "합자·커닝 같은 OpenType 셰이핑용 provider 로 입력 예산(폰트 32 MiB, 텍스트 65,536 코드유닛 등)을 갖췄지만, 제품 코드의 import 는 없습니다.",
+          "합자·커닝 같은 OpenType 셰이핑용 provider로 입력 예산(폰트 32 MiB, 텍스트 65,536 코드유닛 등)을 갖췄지만, 제품 코드의 import는 없습니다.",
           "A provider for OpenType shaping such as ligatures and kerning, with input budgets (32 MiB fonts, 65,536 text code units and more), but no product code imports it.",
         ),
         paths: ["apps/web/src/domains/creator/studio-harfbuzz-shaping-provider.ts"],
@@ -741,8 +741,8 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
           ].join("\n"),
           [
             "줄 첫머리에 올 수 없는 문자(일부)",
-            "追い出し(밀어내기): 다음 줄이 금칙 문자로 시작하게 되면 줄바꿈 지점을 앞으로 물린다.",
-            "제품은 Intl.Segmenter 로 자소 군집 단위 분할",
+            "追い出し(밀어내기): 다음 줄이 금칙 문자로 시작하게 되면 줄바꿈 지점을 앞으로 물립니다.",
+            "제품은 Intl.Segmenter로 자소 군집 단위 분할",
             "['정말 그럴 리가 없잖아…', '?!'] — 둘째 줄이 ?! 로 시작",
             "['정말 그럴 리가 없잖', '아…?!'] — 줄머리 금칙 해소",
           ],
@@ -755,7 +755,7 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
           ],
         ),
         explain: t(
-          "제품의 retreatToLegalBreak 은 같은 일을 최대 4자소까지만 물리고, 합법 지점이 없으면 원래 지점을 씁니다(상자를 넘치거나 빈 줄이 생기는 것보다 어색한 줄바꿈 하나가 낫다는 판단). 출력은 Node 로 실행해 확인했습니다.",
+          "제품의 retreatToLegalBreak은 같은 일을 최대 4자소까지만 물리고, 합법 지점이 없으면 원래 지점을 씁니다(상자를 넘치거나 빈 줄이 생기는 것보다 어색한 줄바꿈 하나가 낫다는 판단). 출력은 Node로 실행해 확인했습니다.",
           "The product's retreatToLegalBreak does the same but retreats at most 4 graphemes and falls back to the original break if no legal one exists (judging one awkward break better than overflow or an empty line). The output was checked by running it in Node.",
         ),
         verify: "types",
@@ -772,7 +772,7 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
     chapterIds: ["on-device-translation", "quality"],
     talk: {
       pitch: t(
-        "웹툰 말풍선에서 줄 맨 앞에 물음표나 말줄임표만 남으면 바로 어색해 보입니다. 그래서 줄 첫머리에 올 수 없는 글자를 정한 금칙 규칙과, 줄 길이를 고르게 하는 랙 균형, 세로쓰기 조판 코어를 만들었습니다. 지금은 세로쓰기와 번역 QA 에 연결돼 있고, 가로 말풍선의 실제 줄바꿈에 붙이는 일이 남아 있습니다.",
+        "웹툰 말풍선에서 줄 맨 앞에 물음표나 말줄임표만 남으면 바로 어색해 보입니다. 그래서 줄 첫머리에 올 수 없는 글자를 정한 금칙 규칙과, 줄 길이를 고르게 하는 랙 균형, 세로쓰기 조판 코어를 만들었습니다. 지금은 세로쓰기와 번역 QA에 연결돼 있고, 가로 말풍선의 실제 줄바꿈에 붙이는 일이 남아 있습니다.",
         "In a webtoon bubble, a line that begins with just a question mark or an ellipsis looks off immediately. So we built a kinsoku rule set for characters that cannot start a line, rag balancing to even out line lengths, and a vertical typesetting core. Today it is wired into vertical writing and translation QA; attaching it to the real horizontal bubble wrapping is still to do.",
       ),
       analogy: t(
@@ -781,21 +781,21 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
       ),
       questions: [
         {
-          question: t("HarfBuzz 를 쓰나요?", "Do you use HarfBuzz?"),
+          question: t("HarfBuzz를 씁니까?", "Do you use HarfBuzz?"),
           answer: t(
-            "셰이핑 provider 를 만들어 입력 예산까지 갖췄지만 제품 코드에서 import 하는 곳이 없습니다. 지금 글자 폭은 Konva 의 텍스트 측정을 씁니다. 라이선스 목록의 harfbuzzjs 항목이 사용 중으로 읽히지 않게 주의하세요.",
+            "셰이핑 provider를 만들어 입력 예산까지 갖췄지만 제품 코드에서 import 하는 곳이 없습니다. 지금 글자 폭은 Konva의 텍스트 측정을 씁니다. 라이선스 목록의 harfbuzzjs 항목이 사용 중으로 읽히지 않게 주의하십시오.",
             "A shaping provider with input budgets exists, but nothing in product code imports it; today widths come from Konva's text measurement. Be careful that the harfbuzzjs row in the license list does not read as being in use.",
           ),
         },
         {
-          question: t("한국어 규칙도 있나요?", "Are Korean rules covered?"),
+          question: t("한국어 규칙도 있습니까?", "Are Korean rules covered?"),
           answer: t(
             "일본어 조판 기준의 세로쓰기 표에 한국어 가로쓰기용 약물(ASCII 마침표·쉼표, 퍼센트, 단위 기호 등)을 보충했습니다. KLReq 전체와 대조한 결과는 이 카드에서 확인하지 못했습니다.",
             "The vertical-writing table, based on Japanese typesetting, is supplemented with symbols for Korean horizontal text (ASCII periods and commas, percent, unit signs and so on). A full comparison against KLReq was not done for this card.",
           ),
         },
         {
-          question: t("세로쓰기에서 일부 글자가 어색하면요?", "What if some glyphs look off in vertical text?"),
+          question: t("세로쓰기에서 일부 글자가 어색하면 어떻게 됩니까?", "What if some glyphs look off in vertical text?"),
           answer: t(
             "OpenType vert 기능을 켤 수 없어 90° 회전으로 만드는 결정적 근사입니다. 폰트별 전용 세로 글리프까지 같다는 뜻은 아니라고 코드 주석이 밝힙니다.",
             "Since OpenType vert cannot be enabled, it is a deterministic approximation by 90 degree rotation. A code comment states this does not mean font-specific vertical glyphs are matched.",
@@ -803,7 +803,7 @@ export const ENGINEERING_ATLAS_DRAWING_DOCUMENT: readonly EngineeringAtlasEntry[
         },
       ],
       pitfall: t(
-        "'금칙처리를 지원한다'고 크게 말하기 전에 상태를 구분하세요. 코어와 테스트는 있고 번역 QA 와 세로쓰기에 연결돼 있지만, 가로 말풍선 줄바꿈 함수에는 호출이 없습니다. 실제 웹툰 대사에서 금칙 위반이 얼마나 줄어드는지는 이 카드에서 확인하지 못했습니다.",
+        "'금칙처리를 지원한다'고 크게 말하기 전에 상태를 구분하십시오. 코어와 테스트는 있고 번역 QA와 세로쓰기에 연결돼 있지만, 가로 말풍선 줄바꿈 함수에는 호출이 없습니다. 실제 웹툰 대사에서 금칙 위반이 얼마나 줄어드는지는 이 카드에서 확인하지 못했습니다.",
         "Before saying kinsoku is supported, separate the states: the core and tests exist and are wired into translation QA and vertical writing, but the horizontal bubble wrap function does not call it. How much it would cut violations in real webtoon dialogue was not verified for this card.",
       ),
     },

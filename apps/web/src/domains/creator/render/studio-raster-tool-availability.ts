@@ -302,7 +302,7 @@ function blocked(reason: string, recovery: StudioRasterRecoveryAction | null): S
 }
 
 function copyGate(tool: StudioRasterToolSpec, automatic: boolean): StudioRasterToolGate {
-  const reason = `현재 선택은 ${tool.label}의 픽셀 대상이 아닙니다. 원본 레이어를 유지한 채 표시 화면의 편집용 래스터 복사본을 만들 수 있어요.`;
+  const reason = `현재 선택은 ${tool.label}의 픽셀 대상이 아니에요. 원본 레이어를 유지한 채 표시 화면의 편집용 래스터 복사본을 만들 수 있어요.`;
   const recovery = action(
     "create-editable-raster-copy",
     "편집용 래스터 복사본 만들기",
@@ -325,7 +325,7 @@ function resolveEntryGate(
   }
   if (context.busy) {
     return blocked(
-      `${tool.label} 작업을 마치는 중입니다. 완료된 뒤 다시 시도하세요.`,
+      `${tool.label} 작업을 마치는 중이에요. 완료된 뒤 다시 시도하세요.`,
       action("retry-when-idle", "완료 후 다시 시도", "read-only"),
     );
   }
@@ -334,7 +334,7 @@ function resolveEntryGate(
   if (selectedImage) {
     if (context.selectedHidden) {
       return blocked(
-        "선택한 이미지 레이어가 숨겨져 있습니다. 표시한 뒤 픽셀을 편집하세요.",
+        "선택한 이미지 레이어가 숨겨져 있어요. 표시한 뒤 픽셀을 편집하세요.",
         action("show-selected-layer", "선택 레이어 표시", "document-setting"),
       );
     }
@@ -348,13 +348,13 @@ function resolveEntryGate(
     }
     if (context.selectedAnimated && !tool.acceptsAnimatedTarget) {
       return blocked(
-        "애니메이션 레이어의 원본 프레임은 직접 픽셀 편집하지 않습니다. 현재 프레임의 정적 복사본을 만들어 편집하세요.",
+        "애니메이션 레이어의 원본 프레임은 픽셀을 직접 편집하지 않아요. 현재 프레임의 정적 복사본을 만들어 편집하세요.",
         action("create-selected-static-copy", "현재 프레임 정적 복사본 만들기", "non-destructive-copy"),
       );
     }
     if (context.timelinePlaying && tool.requiresStoppedTimeline) {
       return blocked(
-        "재생 중에는 픽셀 기준 프레임이 계속 바뀝니다. 타임라인을 멈춘 뒤 편집하세요.",
+        "재생 중에는 픽셀 기준 프레임이 계속 바뀌어요. 타임라인을 멈춘 뒤 편집하세요.",
         action("stop-timeline", "타임라인 멈추기", "read-only"),
       );
     }
@@ -365,14 +365,14 @@ function resolveEntryGate(
   if (tool.preparation === "selected-raster-only") {
     if (visibleRasterCount === 1) {
       return blocked(
-        `${tool.label}에 사용할 이미지 레이어가 하나 있습니다. 그 레이어를 선택하세요.`,
+        `${tool.label}에 사용할 이미지 레이어가 하나 있어요. 그 레이어를 선택하세요.`,
         action("select-only-raster-layer", "이미지 레이어 선택", "read-only"),
       );
     }
     return blocked(
       visibleRasterCount > 1
         ? `${tool.label}에 사용할 이미지 레이어를 선택하세요.`
-        : `${tool.label}은 이미지 레이어가 필요합니다. 이미지를 추가하거나 가져오세요.`,
+        : `${tool.label}은 이미지 레이어가 필요해요. 이미지를 추가하거나 가져오세요.`,
       visibleRasterCount > 1
         ? action("select-raster-layer", "이미지 레이어 선택", "read-only")
         : action("add-or-import-content", "이미지 추가", "document-setting"),
@@ -384,13 +384,13 @@ function resolveEntryGate(
       return {
         enabled: true,
         mode: "auto-select-raster",
-        reason: "채울 수 있는 이미지 레이어 하나를 자동으로 선택합니다.",
+        reason: "채울 수 있는 이미지 레이어 하나를 자동으로 선택해요.",
         action: action("select-only-raster-layer", "대상 레이어 보기", "read-only"),
       };
     }
     if (visibleRasterCount > 1) {
       return blocked(
-        `채울 수 있는 이미지가 ${visibleRasterCount}개입니다. 대상 레이어를 하나 선택하세요.`,
+        `채울 수 있는 이미지가 ${visibleRasterCount}개예요. 대상 레이어를 하나 선택하세요.`,
         action("select-raster-layer", "채울 레이어 선택", "read-only"),
       );
     }
@@ -398,7 +398,7 @@ function resolveEntryGate(
       return {
         enabled: true,
         mode: "virtual-vector-fill",
-        reason: "표시 중인 벡터 선화 아래에 비파괴 채색 레이어를 준비합니다.",
+        reason: "표시 중인 벡터 선화 아래에 비파괴 채색 레이어를 준비해요.",
         action: action(
           "create-editable-raster-copy",
           "벡터 채색 레이어 준비",
@@ -407,7 +407,7 @@ function resolveEntryGate(
       };
     }
     return blocked(
-      "채울 래스터 이미지나 표시 중인 벡터 선화가 없습니다.",
+      "채울 래스터 이미지나 표시 중인 벡터 선화가 없어요.",
       action("add-or-import-content", "선화 또는 이미지 추가", "document-setting"),
     );
   }
@@ -415,7 +415,7 @@ function resolveEntryGate(
   if (tool.preparation === "raster-or-explicit-copy" && visibleRasterCount > 0) {
     return blocked(
       visibleRasterCount === 1
-        ? `${tool.label}에 사용할 이미지 레이어가 하나 있습니다. 그 레이어를 선택하세요.`
+        ? `${tool.label}에 사용할 이미지 레이어가 하나 있어요. 그 레이어를 선택하세요.`
         : `${tool.label}에 사용할 이미지 레이어 하나를 선택하세요.`,
       action(
         visibleRasterCount === 1 ? "select-only-raster-layer" : "select-raster-layer",
@@ -430,7 +430,7 @@ function resolveEntryGate(
   const hasUnsupportedSource = (context.unsupportedVisibleCount ?? 0) > 0;
   if (hasUnsupportedSource) {
     return blocked(
-      "표시 레이어 중 일부의 현재 모습을 안전한 복사본으로 만들 수 없습니다. 지원되지 않는 효과나 레이어 설정을 잠시 끄거나 해당 레이어를 숨긴 뒤 다시 시도하세요.",
+      "표시 레이어 일부는 현재 모습을 안전한 복사본으로 만들 수 없어요. 지원되지 않는 효과나 레이어 설정을 잠시 끄거나 해당 레이어를 숨긴 뒤 다시 시도하세요.",
       null,
     );
   }
@@ -439,12 +439,12 @@ function resolveEntryGate(
   }
   if ((context.hiddenContentCount ?? 0) > 0) {
     return blocked(
-      "페이지의 콘텐츠가 모두 숨겨져 있습니다. 필요한 레이어를 표시한 뒤 다시 시도하세요.",
+      "페이지의 콘텐츠가 모두 숨겨져 있어요. 필요한 레이어를 표시한 뒤 다시 시도하세요.",
       action("show-hidden-layers", "숨긴 레이어 확인", "document-setting"),
     );
   }
   return blocked(
-    "편집할 표시 콘텐츠가 없습니다. 그림을 그리거나 이미지를 추가한 뒤 다시 시도하세요.",
+    "편집할 표시 콘텐츠가 없어요. 그림을 그리거나 이미지를 추가한 뒤 다시 시도하세요.",
     action("add-or-import-content", "콘텐츠 추가", "document-setting"),
   );
 }
@@ -481,7 +481,7 @@ function resolveApplyGate(
       return context.hasPuppetDisplacement
         ? entry
         : blocked(
-          "핀을 하나 이상 놓고 원본 위치에서 움직여야 적용할 수 있습니다.",
+          "핀을 하나 이상 놓고 원래 위치에서 옮겨야 적용할 수 있어요.",
           action("move-puppet-pin", "핀 놓고 움직이기", "read-only"),
         );
     case "crop-change":

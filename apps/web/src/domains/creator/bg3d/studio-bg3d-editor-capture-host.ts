@@ -344,11 +344,11 @@ export function attachStudioBg3dEditorCaptureHost(h: Record<string, any>) {
   h.onCaptureUpdate = onCaptureUpdate;
   function requestModalDismiss() {
     if (measurementActiveRef.current) {
-      cancelMeasurement("줄자 측정을 취소했습니다.");
+      cancelMeasurement("줄자 측정을 취소했어요.");
       return;
     }
     if (surfaceSnapArmedRef.current) {
-      cancelSurfaceSnap("표면 붙이기를 취소했습니다.");
+      cancelSurfaceSnap("표면 붙이기를 취소했어요.");
       return;
     }
     requestUserClose();
@@ -392,7 +392,7 @@ export function attachStudioBg3dEditorCaptureHost(h: Record<string, any>) {
     }
     const currentCapture = captureRef.current;
     if (!currentCapture.adapter) {
-      setError("캡처할 3D 장면이 아직 준비되지 않았습니다.");
+      setError("캡처할 3D 장면이 아직 준비되지 않았어요.");
       return;
     }
     const backgroundSnapshot = createStudioBg3dCaptureBackgroundSnapshot({
@@ -416,7 +416,7 @@ export function attachStudioBg3dEditorCaptureHost(h: Record<string, any>) {
       baseDocument: currentBaseDocument,
     });
     if (!adaptation.ok) {
-      setError("현재 장면이 안전 예산을 초과해 소재 저장을 시작하지 않았습니다. 장면을 나누거나 일부 오브젝트를 정리해 주세요.");
+      setError("현재 장면이 안전 예산을 초과해 소재 저장을 시작하지 않았어요. 장면을 나누거나 일부 오브젝트를 정리해 주세요.");
       return;
     }
     const adapted = adaptation.value;
@@ -429,7 +429,7 @@ export function attachStudioBg3dEditorCaptureHost(h: Record<string, any>) {
       adapted.counts.emittedPrimitives !== primitives.length ||
       adapted.counts.emittedCustomModels !== customModels.length
     ) {
-      setError("장면 원본을 손실 없이 저장할 수 없어 소재 저장을 중단했습니다. 문제가 있는 도형이나 모델을 확인해 주세요.");
+      setError("장면 원본을 손실 없이 저장할 수 없어 소재 저장을 중단했어요. 문제가 있는 도형이나 모델을 확인해 주세요.");
       return;
     }
     const sharedCharacterAuthorityResult = acquireSharedCharacterCaptureAuthority();
@@ -455,7 +455,7 @@ export function attachStudioBg3dEditorCaptureHost(h: Record<string, any>) {
       });
       if (!captureAdapter) {
         if (componentActiveRef.current) {
-          setError("캡처할 단일 3D 시점을 준비하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+          setError("캡처할 단일 3D 시점을 준비하지 못했어요. 잠시 후 다시 시도해 주세요.");
         }
         return;
       }
@@ -504,7 +504,7 @@ export function attachStudioBg3dEditorCaptureHost(h: Record<string, any>) {
       });
       setLibrarySaveNotice(
         studioBg3dSaveToLibraryCopy(
-          "현재 장면을 내 소재 라이브러리에 저장했습니다.\n화면 좌측 상단의 '소재' 패널에서 언제든 꺼내 쓸 수 있습니다.",
+          "현재 장면을 내 소재 라이브러리에 저장했어요.\n화면 좌측 상단의 '소재' 패널에서 언제든 꺼내 쓸 수 있어요.",
           "Saved the current scene to your material library.\nYou can reuse it anytime from the 'Materials' panel at the top-left of the screen.",
         ),
       );
@@ -513,7 +513,7 @@ export function attachStudioBg3dEditorCaptureHost(h: Record<string, any>) {
       setLibrarySaveNotice(null);
       setError(
         studioBg3dSaveToLibraryCopy(
-          "소재 라이브러리 저장 중 오류가 발생했습니다.",
+          "소재 라이브러리 저장 중 오류가 발생했어요.",
           "Something went wrong while saving to the material library.",
         ),
       );
@@ -541,7 +541,7 @@ export function attachStudioBg3dEditorCaptureHost(h: Record<string, any>) {
     }
     const currentCapture = captureRef.current;
     if (!currentCapture.adapter) {
-      setError("AI 구도 참조로 캡처할 3D 장면이 아직 준비되지 않았습니다.");
+      setError("AI 구도 참조로 캡처할 3D 장면이 아직 준비되지 않았어요.");
       return;
     }
     const session = modalAssetSessionRef.current;
@@ -568,7 +568,7 @@ export function attachStudioBg3dEditorCaptureHost(h: Record<string, any>) {
       baseDocument: currentBaseDocument,
     });
     if (!adaptation.ok) {
-      setError("현재 장면이 안전 예산을 초과해 AI 구도 참조 캡처를 시작하지 않았습니다. 장면을 나누거나 일부 오브젝트를 정리해 주세요.");
+      setError("현재 장면이 안전 예산을 초과해 AI 구도 참조 캡처를 시작하지 않았어요. 장면을 나누거나 일부 오브젝트를 정리해 주세요.");
       return;
     }
     const adapted = adaptation.value;
@@ -582,7 +582,7 @@ export function attachStudioBg3dEditorCaptureHost(h: Record<string, any>) {
       adapted.counts.emittedCustomModels !== customModels.length
     ) {
       setError(
-        "현재 3D 샷을 손실 없이 고정할 수 없어 AI 구도 참조 캡처를 중단했습니다. 문제가 있는 모델을 확인해 주세요.",
+        "현재 3D 샷을 손실 없이 고정할 수 없어 AI 구도 참조 캡처를 중단했어요. 문제가 있는 모델을 확인해 주세요.",
       );
       return;
     }
@@ -618,7 +618,7 @@ export function attachStudioBg3dEditorCaptureHost(h: Record<string, any>) {
       });
       if (!captureAdapter) {
         if (isCaptureCurrent()) {
-          setError("AI 구도 참조용 3D 시점을 준비하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+          setError("AI 구도 참조용 3D 시점을 준비하지 못했어요. 잠시 후 다시 시도해 주세요.");
         }
         return;
       }
@@ -713,14 +713,14 @@ export function attachStudioBg3dEditorCaptureHost(h: Record<string, any>) {
       assertStudioBg3dCaptureEnvironmentCurrent(captured, expectedEnvironmentFingerprint);
       const accepted = await onUseAsAiMethodReference(handoff);
       if (accepted === false && isCaptureCurrent()) {
-        setError("현재 3D 샷을 AI 참조 팩에 추가하지 못했습니다. 편집 잠금과 저장소 상태를 확인해 주세요.");
+        setError("현재 3D 샷을 AI 참조 팩에 추가하지 못했어요. 편집 잠금과 저장소 상태를 확인해 주세요.");
       }
     } catch (cause) {
       if (!controller.signal.aborted && isCaptureCurrent()) {
         setError(
           cause instanceof Error && cause.message.includes("크기")
             ? cause.message
-            : "현재 3D 샷을 AI 구도 참조로 준비하지 못했습니다. 장면을 확인한 뒤 다시 시도해 주세요.",
+            : "현재 3D 샷을 AI 구도 참조로 준비하지 못했어요. 장면을 확인한 뒤 다시 시도해 주세요.",
         );
       }
     } finally {

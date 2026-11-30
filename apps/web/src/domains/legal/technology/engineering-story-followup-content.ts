@@ -34,7 +34,7 @@ export const ENGINEERING_FOLLOWUP_CHAPTERS = [
       en: ".skp is Trimble's proprietary binary format, which browsers cannot read natively. Background material is heavily stocked in SketchUp and its asset ecosystem, and forcing a desktop export to DAE or GLB on every import breaks the flow of finding and placing material.",
     },
     decision: {
-      ko: "변환은 파사드(studio-bg3d-skp-converter.ts)로 들어가 요청마다 새로 만든 Worker에서 실행하고, 끝나거나 취소·시간 초과(90초)가 되면 Worker를 종료합니다. openskp를 지연 로드해 buildScene → 재질별 병합 → toGLB 순서로 변환하며, 결과가 GLB 컨테이너일 때만 가져오기(studio-bg3d-model-import.ts의 skp 경로)로 넘깁니다. 모델이 수 mm나 수 km로 읽히면 단위(m·cm·mm·inch)를 묻고, 개수·이름·경고를 담은 변환 보고서(v1)를 결과 화면과 자산 정보에 남깁니다. 실패는 일곱 가지로 구분해 각각 내보내기 대안을 안내하며, 가짜 변환이나 조용한 건너뜀은 없습니다. 변환된 GLB의 선화·음영·밑색 단계 추출은 기존 멀티패스 파이프라인이 맡고, .skp 전용 추출기는 따로 만들지 않았습니다.",
+      ko: "변환은 파사드(studio-bg3d-skp-converter.ts)로 들어가 요청마다 새로 만든 Worker에서 실행하고, 끝나거나 취소·시간 초과(90초)가 되면 Worker를 종료합니다. openskp를 지연 로드해 buildScene, 재질별 병합, toGLB 순서로 변환하며, 결과가 GLB 컨테이너일 때만 가져오기(studio-bg3d-model-import.ts의 skp 경로)로 넘깁니다. 모델이 수 mm나 수 km로 읽히면 단위(m, cm, mm, inch)를 묻고, 개수, 이름, 경고를 담은 변환 보고서(v1)를 결과 화면과 자산 정보에 남깁니다. 실패는 일곱 가지로 구분해 각각 내보내기 대안을 안내하며, 가짜 변환이나 조용한 건너뜀은 없습니다. 변환된 GLB의 선화, 음영, 밑색 단계 추출은 기존 멀티패스 파이프라인이 맡고, .skp 전용 추출기는 따로 만들지 않았습니다.",
       en: "Conversion enters through one facade (studio-bg3d-skp-converter.ts) and runs in a fresh Worker per request, which is terminated when it finishes or when it is cancelled or times out (90 seconds). openskp lazy-loads and converts buildScene → merge by material → toGLB, and the result reaches import (the skp path in studio-bg3d-model-import.ts) only when it is a GLB container. If the model reads as a few millimetres or a few kilometres, the user is asked for the unit (m, cm, mm, inch), and a versioned conversion report (counts, names, warnings) is kept in the result view and the asset metadata. Failures surface in seven kinds, each with an export alternative, with no fake conversion and no silent skip. Stage extraction (linework, shading, base color) for the converted GLB is handled by the existing multipass pipeline; no .skp-specific extractor was built."
     },
     userValue: {
@@ -110,7 +110,7 @@ export const ENGINEERING_FOLLOWUP_CHAPTERS = [
     status: "configured",
     eyebrow: "40 · STUN-ONLY ICE & RELAY FALLBACK",
     title: {
-      ko: "TURN은 쓰지 않는다 — STUN 하나로 고정하고, 막히면 프레즌스만 소켓으로 잇는다",
+      ko: "TURN은 쓰지 않습니다. STUN 하나로 고정하고, 막히면 프레즌스만 소켓으로 잇습니다",
       en: "No TURN — one STUN for everything, and a socket fallback for presence only",
     },
     thesis: {
@@ -126,11 +126,11 @@ export const ENGINEERING_FOLLOWUP_CHAPTERS = [
       en: "The ICE configuration is pinned to the single Cloudflare STUN (stun:stun.cloudflare.com:3478) in the web shared module (live/studio-ice-configuration.ts). The Worker's POST /v1/turn/credentials endpoint and deploy/cloudflare-realtime/src/turn.ts, the API's coturn credential issuance (HMAC-SHA1) and the coturn deployment scaffold were all removed. The screen-share and voice policy (studio-voice-ice-policy.service.ts) returns only a STUN list, with no credentials or expiry. In exchange, spatial-presence direct packets got a guaranteed path: when the overlay detects an ICE failure or close it marks just that peer eligible, and packets travel in direct:relay envelopes over Socket.IO (gateway event studio:direct:relay).",
     },
     userValue: {
-      ko: "중계 비용이 발생할 경로 자체가 없어 비용 걱정이 사라지고, 구성이 단순해져 연결 동작을 예측하기 쉬워졌습니다. 직접 연결이 막힌 환경에서도 아바타의 입장·이동·퇴장은 소켓 릴레이로 이어지고, 미디어가 이어지지 않는다는 사실은 동의 카드와 복구 안내에 그대로 적혀 있습니다.",
+      ko: "중계 비용이 발생할 경로 자체가 없어 비용 걱정이 사라지고, 구성이 단순해져 연결 동작을 예측하기 쉬워졌습니다. 직접 연결이 막힌 환경에서도 아바타의 입장, 이동, 퇴장은 소켓 릴레이로 이어지고, 미디어가 이어지지 않는다는 사실은 동의 카드와 복구 안내에 그대로 적혀 있습니다.",
       en: "No path can generate relay cost, and the simple configuration makes connection behavior predictable. Even where direct connections are blocked, avatar join, movement and leave continue over the socket relay, and the fact that media will not connect is stated plainly on the consent card and in the recovery notices.",
     },
     tradeoff: {
-      ko: "대칭 NAT·회사망·일부 모바일망에서는 음성·영상·화면 공유가 이어지지 않는 것이 확정 동작입니다. 프레즌스 릴레이 폴백은 단위·통합 테스트로 검증했지만, 실제 WAN 환경에서 ICE 강제 실패 시 폴백이 동작하는지는 아직 실측하지 않았습니다(미측정). 시그널링 서버 경유 전송에는 이 폴백이 없습니다.",
+      ko: "대칭 NAT, 회사망, 일부 모바일망에서는 음성, 영상, 화면 공유가 이어지지 않는 것이 확정 동작입니다. 프레즌스 릴레이 폴백은 단위·통합 테스트로 검증했지만, 실제 WAN 환경에서 ICE 강제 실패 시 폴백이 동작하는지는 아직 실측하지 않았습니다(미측정). 시그널링 서버 경유 전송에는 이 폴백이 없습니다.",
       en: "Behind symmetric NATs, company networks and some mobile networks, voice, video and screen sharing not connecting is the defined behavior. The presence relay fallback is covered by unit and integration tests, but its behavior under forced ICE failure in a real WAN environment has not been measured yet (unmeasured). The signaling-server transport has no such fallback.",
     },
     technologies: ["WebRTC ICE", "STUN", "Socket.IO relay", "Cloudflare Workers"],
@@ -142,7 +142,7 @@ export const ENGINEERING_FOLLOWUP_CHAPTERS = [
     ],
     reuseSteps: [
       { ko: "사용량 과금 경로를 도입할 때는 비용 상한과 중단 조건을 먼저 정하고, 감당할 수 없으면 경로 자체를 제거합니다.", en: "Before adopting a usage-billed path, set a cost ceiling and a stop condition first; if it cannot be carried, remove the path itself." },
-      { ko: "공유 설정을 한 모듈로 고정하면 웹·워커·API가 서로 다른 정책을 말하는 드리프트를 막을 수 있습니다.", en: "Pinning shared configuration to one module prevents the web, Worker and API from drifting into different policies." },
+      { ko: "공유 설정을 한 모듈로 고정하면 웹, 워커, API가 서로 다른 정책을 말하는 드리프트를 막을 수 있습니다.", en: "Pinning shared configuration to one module prevents the web, Worker and API from drifting into different policies." },
       { ko: "보장 경로가 필요한 데이터와 아닌 데이터를 구분합니다. 프레즌스처럼 작고 잦은 패킷은 소켓 릴레이로 잇고, 미디어는 실패를 정직하게 드러냅니다.", en: "Separate data that needs a guaranteed path from data that does not: small frequent packets like presence ride the socket relay, while media failure is surfaced honestly." },
     ],
   },

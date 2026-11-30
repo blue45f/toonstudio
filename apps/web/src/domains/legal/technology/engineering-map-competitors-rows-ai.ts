@@ -45,7 +45,7 @@ export const COMPETITOR_ROWS_AI: readonly EngineeringMapRow[] = [
       "An AI video and image generation service. The repository compared its image references (Gen-4 References) for keeping characters and settings while changing the shot, up to three references per generation, and sketch-based composition control.",
     ),
     learned: t(
-      "배움: 캐릭터·방법·화풍 역할의 참조팩을 입력 지문에 넣고, 참조가 바뀌면 이전 후보를 ‘검토 필요’로 표시. 의상·장소·광원·소품도 역할별 잠금으로 분리.",
+      "배움: 캐릭터, 방법, 화풍 역할의 참조팩을 입력 지문에 넣고, 참조가 바뀌면 이전 후보를 ‘검토 필요’로 표시. 의상, 장소, 광원, 소품도 역할별 잠금으로 분리.",
       "Learned: include a role-based reference pack (character, method, style) in the input fingerprint and flag earlier candidates for review when references change. Costume, place, lighting and props are also separate locks.",
     ),
     overlap: t("후보 데스크의 입력 지문과 에피소드 디렉터의 역할별 잠금.", "The candidate desk's input fingerprint and the episode director's role locks."),
@@ -61,7 +61,7 @@ export const COMPETITOR_ROWS_AI: readonly EngineeringMapRow[] = [
       "An AI image generation service. The repository compared style references and moodboards that separate style from subject, draft and production modes, an edit model with up to four references, and reference-strength control.",
     ),
     learned: t(
-      "배움: 초안·균형·최종 품질 레시피를 제공자 중립 문구로 두고 후보 수를 1·2·4로 명시. 안 한 점: 연결된 엔드포인트가 지원하지 않는 시드·화풍 가중치를 지원한다고 주장하는 것.",
+      "배움: 초안, 균형, 최종 품질 레시피를 제공자 중립 문구로 두고 후보 수를 1, 2, 4로 명시. 안 한 점: 연결된 엔드포인트가 지원하지 않는 시드·화풍 가중치를 지원한다고 주장하는 것.",
       "Learned: provider-neutral Draft, Balanced and Final recipes and an explicit 1, 2 or 4 candidate count. Not adopted: claiming seed or style-weight control that the connected endpoint does not expose.",
     ),
     overlap: t("후보 데스크의 품질 레시피(Draft/Balanced/Final)와 후보 수 선택.", "The candidate desk's quality recipes (Draft, Balanced, Final) and candidate-count choice."),
@@ -73,11 +73,11 @@ export const COMPETITOR_ROWS_AI: readonly EngineeringMapRow[] = [
     domain: D.ai,
     url: "https://www.scenario.com/",
     what: t(
-      "게임·창작용 AI 이미지 서비스입니다. 저장소 문서는 캐릭터 참조 한 장으로 빠르게 반복하기, 마스크·편집·재화풍 도구, 작은 묶음으로 화풍 시험하기, 확장·업스케일 단계를 정리했습니다.",
+      "게임·창작용 AI 이미지 서비스입니다. 저장소 문서는 캐릭터 참조 한 장으로 빠르게 반복하기, 마스크, 편집, 재화풍 도구, 작은 묶음으로 화풍 시험하기, 확장·업스케일 단계를 정리했습니다.",
       "An AI image service for games and creative work. The repository noted fast iteration from one character reference, mask, edit and restyle tools, testing styles in small batches, and outpaint and upscale stages.",
     ),
     learned: t(
-      "배움: 후보 생성을 덮어쓰기가 아니라 추가형으로, 한 번에 요청 24개를 넘으면 실행 전에 막음. 인페인트·확장·업스케일은 실제 제공자 계약이 생길 때까지 따로 둠.",
+      "배움: 후보 생성을 덮어쓰기가 아니라 추가형으로, 한 번에 요청 24개를 넘으면 실행 전에 막음. 인페인트, 확장, 업스케일은 실제 제공자 계약이 생길 때까지 따로 둠.",
       "Learned: candidate generation adds rather than overwrites, and a request over 24 is rejected before running. Inpaint, outpaint and upscale stay separate until a real provider contract exists.",
     ),
     overlap: t("후보 데스크: 컷당 1/2/4개 후보와 요청 수 사전 점검.", "The candidate desk: 1, 2 or 4 candidates per cut and a request-count preflight."),
@@ -93,7 +93,7 @@ export const COMPETITOR_ROWS_AI: readonly EngineeringMapRow[] = [
       "An AI image service with real-time generation and enhancement. The repository named it, alongside Naver Webtoon's toon filter, as a comparison point for style transfer.",
     ),
     learned: t(
-      "배움: 화풍 변환을 선 굵기·명암비·노이즈 제거 강도 계수로 풀어 네 가지 웹툰 화풍 프리셋으로 합성. 모델 품질 비교는 하지 않음.",
+      "배움: 화풍 변환을 선 굵기, 명암비, 노이즈 제거 강도 계수로 풀어 네 가지 웹툰 화풍 프리셋으로 합성. 모델 품질 비교는 하지 않음.",
       "Learned: express style transfer as line-weight, contrast and denoising coefficients across four webtoon style presets. No model-quality comparison was made.",
     ),
     overlap: t("AI 슈퍼 스위트의 화풍 변환 툰필터.", "The AI Super Suite's style-transfer toon filter."),
@@ -135,11 +135,11 @@ export const COMPETITOR_ROWS_AI: readonly EngineeringMapRow[] = [
     domain: D.ai,
     url: "https://dashtoon.com/",
     what: t(
-      "AI 만화 제작 서비스입니다. 저장소 문서는 스토리에서 만화로, 캐릭터 학습·세부 조정·장면 간 일관성, 패널 생성과 부분 수정(인페인트·얼굴 보정·업스케일·자동 채색)을 정리했습니다.",
+      "AI 만화 제작 서비스입니다. 저장소 문서는 스토리에서 만화로, 캐릭터 학습·세부 조정·장면 간 일관성, 패널 생성과 부분 수정(인페인트·얼굴 보정, 업스케일, 자동 채색)을 정리했습니다.",
       "An AI comic-making service. The repository noted story-to-comic, character training and fine-tuning with consistency across scenes, and panel generation with partial fixes (inpaint, face fix, upscale, auto-color).",
     ),
     learned: t(
-      "배움: 이름만 잠그지 않고 외형·의상·색·말투·관계·소품을 캐릭터 바이블로 저장해 잠긴 필드를 AI 요청에 ‘고정’ 제약으로 전달. 마케팅의 품질·속도 주장은 수치로 읽지 않음.",
+      "배움: 이름만 잠그지 않고 외형, 의상, 색, 말투, 관계, 소품을 캐릭터 바이블로 저장해 잠긴 필드를 AI 요청에 ‘고정’ 제약으로 전달. 마케팅의 품질·속도 주장은 수치로 읽지 않음.",
       "Learned: store look, outfit, colors, speech and props as a character bible and pass locked fields as fixed constraints to AI requests. Marketing quality and speed claims are not read as measurements.",
     ),
     overlap: t("캐릭터 바이블과 에피소드 프로덕션 디렉터.", "The character bible and the episode production director."),
@@ -151,7 +151,7 @@ export const COMPETITOR_ROWS_AI: readonly EngineeringMapRow[] = [
     domain: D.ai,
     url: "https://anifusion.ai/",
     what: t(
-      "AI 만화·웹툰 제작 서비스입니다. 저장소 문서는 자연어 이야기에서 장면·패널·대사 만들기, 캐릭터 시트와 LoRA 기반 적응, 만화·웹툰·4컷 형식, 세로쓰기·효과음·톤을 정리했습니다.",
+      "AI 만화·웹툰 제작 서비스입니다. 저장소 문서는 자연어 이야기에서 장면, 패널, 대사 만들기, 캐릭터 시트와 LoRA 기반 적응, 만화, 웹툰, 4컷 형식, 세로쓰기, 효과음, 톤을 정리했습니다.",
       "An AI manga and webtoon service. The repository noted scene, panel and dialogue creation from a story, character sheets with LoRA-style adaptation, manga, webtoon and four-panel formats, vertical writing, sound effects and screentone.",
     ),
     learned: t(
@@ -183,11 +183,11 @@ export const COMPETITOR_ROWS_AI: readonly EngineeringMapRow[] = [
     domain: D.ai,
     url: "https://www.adobe.com/express/create/comic-strip",
     what: t(
-      "Adobe Express의 만화 만들기 기능입니다. 저장소 문서는 주제·이야기 구조·어휘 수준에서 멀티패널 초안 만들기, 장면 간 캐릭터 일관성, 생성된 패널·말풍선·제목의 편집, 패널 재생성을 정리했습니다.",
+      "Adobe Express의 만화 만들기 기능입니다. 저장소 문서는 주제·이야기 구조·어휘 수준에서 멀티패널 초안 만들기, 장면 간 캐릭터 일관성, 생성된 패널, 말풍선, 제목의 편집, 패널 재생성을 정리했습니다.",
       "The comic-making feature of Adobe Express. The repository noted multi-panel drafts from a topic, story structure and vocabulary level, character consistency across scenes, editing of generated panels, balloons and titles, and panel regeneration.",
     ),
     learned: t(
-      "배움: 생성 결과를 모두 편집 가능한 요소로 남기고, 텍스트 장면 설계와 이미지 생성을 나누는 AI 비트 시트 검토 게이트(Storyboard That·Adobe·Dashtoon 흐름의 결합).",
+      "배움: 생성 결과를 모두 편집 가능한 요소로 남기고, 텍스트 장면 설계와 이미지 생성을 나누는 AI 비트 시트 검토 게이트(Storyboard That, Adobe, Dashtoon 흐름의 결합).",
       "Learned: keep generated results as editable elements, and a beat-sheet review gate that splits text scene design from image generation (a blend of Storyboard That, Adobe and Dashtoon flows).",
     ),
     overlap: t("AI 코믹 디렉터의 비트 시트 검토와 장면별 재생성.", "The AI Comic Director's beat-sheet review and per-scene regeneration."),
@@ -270,7 +270,7 @@ export const COMPETITOR_ROWS_AI: readonly EngineeringMapRow[] = [
       "A webtoon storyboard-automation service (TooNat), known in Korean as 'Onoma AI'. The repository noted that it structures a script into cuts, shot sizes, camera angles, suggested sound effects and background prompts.",
     ),
     learned: t(
-      "배움: 줄글 대본을 컷별 샷 크기·앵글·감정·효과음·배경 프롬프트로 구조화. 주의: 완독 시간은 컷당 6초 고정 추정이라 세로 스크롤 시뮬레이션이 아님.",
+      "배움: 줄글 대본을 컷별 샷 크기, 앵글, 감정, 효과음, 배경 프롬프트로 구조화. 주의: 완독 시간은 컷당 6초 고정 추정이라 세로 스크롤 시뮬레이션이 아님.",
       "Learned: structure prose scripts into per-cut shot size, angle, emotion, sound effect and background prompt. Caution: read time is a fixed six seconds per cut, so it is not a vertical-scroll simulation.",
     ),
     overlap: t("AI 콘티 자동 디렉터.", "The AI storyboard auto-director."),
@@ -309,7 +309,7 @@ export const COMPETITOR_ROWS_AI: readonly EngineeringMapRow[] = [
     category: "ai-webtoon-assist",
     priority: "P0",
     focus: t("대본 각색, 자동 컷 분할, 콘티 배치, 선화, 채색, 명암, 단계별 재생성", "script adaptation, automatic shot splitting, storyboard layout, line art, coloring, shading and stage-by-stage regeneration"),
-    note: t("AI 단계마다 원본 레이어 위의 제안으로 두고 수락·거절·비교·재실행·되돌리기·출처를 갖출 것.", "Model each AI stage as a proposal over source layers with accept, reject, compare, rerun, undo and provenance."),
+    note: t("AI 단계마다 원본 레이어 위의 제안으로 두고 수락, 거절, 비교, 재실행, 되돌리기, 출처를 갖출 것.", "Model each AI stage as a proposal over source layers with accept, reject, compare, rerun, undo and provenance."),
   }),
   watch({
     id: "ggooming",
@@ -339,14 +339,14 @@ export const COMPETITOR_ROWS_AI: readonly EngineeringMapRow[] = [
     domain: D.ai,
     url: "https://www.perplexity.ai/",
     what: t(
-      "AI 검색·답변 서비스입니다. 저장소의 리서치 데스크 문서는 주제·지침·검색 기록을 한 작업 맥락에 묶는 ‘Spaces’ 방식을 참고했다고 적었습니다.",
+      "AI 검색·답변 서비스입니다. 저장소의 리서치 데스크 문서는 주제, 지침, 검색 기록을 한 작업 맥락에 묶는 ‘Spaces’ 방식을 참고했다고 적었습니다.",
       "An AI search and answer service. The repository's research-desk document cites its 'Spaces' approach of tying topic, instructions and search history into one working context.",
     ),
     learned: t(
-      "배움: ‘주제·지침·검색 기록을 한 작업 맥락에’ 묶는 방식을 리서치 이름, 핵심 질문, 제약, 최근 검색으로 줄여 적용(문서가 ‘축소 적용’이라고 밝힘).",
+      "배움: ‘주제, 지침, 검색 기록을 한 작업 맥락에’ 묶는 방식을 리서치 이름, 핵심 질문, 제약, 최근 검색으로 줄여 적용(문서가 ‘축소 적용’이라고 밝힘).",
       "Learned: tie topic, instructions and search history into one working context, reduced to a research name, key question, constraints and recent searches (the document calls it a reduced application).",
     ),
-    overlap: t("리서치 데스크의 조사 맥락(이름·질문·제약·최근 검색).", "The research desk's research context (name, question, constraints, recent searches)."),
+    overlap: t("리서치 데스크의 조사 맥락(이름, 질문, 제약, 최근 검색).", "The research desk's research context (name, question, constraints, recent searches)."),
     evidence: ["docs/creator-resources/research-desk-v2.md", "docs/research-desk-benchmark-2026-09-09.md", "apps/web/src/domains/creator-resources/research-desk-session.ts"],
   }),
 ];
