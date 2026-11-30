@@ -828,7 +828,7 @@ export function scanStudioPdfConformanceEvidence(
       sourceDigest,
       error: {
         code: "scanner-failed",
-        message: frozenStatus6Text("studio.frozenStatus6.pdfProfile.scanFailed", "PDF conformance evidence를 끝까지 수집하지 못했습니다."),
+        message: frozenStatus6Text("studio.frozenStatus6.pdfProfile.scanFailed", "PDF conformance evidence를 끝까지 수집하지 못했어요."),
       },
     });
   }

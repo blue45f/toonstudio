@@ -21,7 +21,7 @@ export function createStudioBg3dPrimitiveEditWorkspace(source: StudioBg3dPrimiti
   try {
     const converted = convertStudioBg3dPrimitiveToEditableMesh(source.primitive);
     if (!converted.ok || !converted.value.closed || converted.value.primitiveKind !== "box") {
-      return { ok: false, messageKo: "선택한 상자의 실제 형상을 편집 가능한 닫힌 메시로 옮기지 못했습니다." };
+      return { ok: false, messageKo: "선택한 상자의 실제 형상을 편집 가능한 닫힌 메시로 옮기지 못했어요." };
     }
     const primitive = source.primitive;
     const common = createStudioBg3dFaceEditWorkspaceBase({ kind: "primitive", displayName: primitive.name || "기본 상자",
@@ -31,7 +31,7 @@ export function createStudioBg3dPrimitiveEditWorkspace(source: StudioBg3dPrimiti
       transform: { revision: 1, position: [...primitive.position], rotationEulerRad: [...primitive.rotation], scale: [...primitive.scale] } });
     return common.ok ? { ok: true, value: { ...common.value, kind: "primitive", source, geometry: converted.value } } : common;
   } catch {
-    return { ok: false, messageKo: "원본 도형의 편집 작업공간을 만들지 못했습니다. 장면을 확인한 뒤 다시 시도하세요." };
+    return { ok: false, messageKo: "원본 도형의 편집 작업공간을 만들지 못했어요. 장면을 확인한 뒤 다시 시도하세요." };
   }
 }
 
@@ -51,14 +51,14 @@ export function exportStudioBg3dPrimitiveEditWorkspace(context: StudioBg3dFaceEd
     if (workspace.activeAssetId !== context.assetId || Object.keys(records).length !== 1 || !record
       || Object.keys(transforms).length !== 1 || JSON.stringify(transforms[context.assetId]) !== JSON.stringify(context.initialTransform)
       || record.modifierStack.modifiers.length !== 0) {
-      return { ok: false, messageKo: "원본 도형의 면 편집만 반영할 수 있습니다. 오브젝트 추가·변환·절차 변형은 되돌려 주세요." };
+      return { ok: false, messageKo: "원본 도형의 면 편집만 반영할 수 있어요. 오브젝트 추가, 변환, 절차 변형은 되돌려 주세요." };
     }
-    if (record.meshHash === context.initialMeshHash) return { ok: false, messageKo: "원본에 반영할 면 편집 변경이 없습니다." };
+    if (record.meshHash === context.initialMeshHash) return { ok: false, messageKo: "원본에 반영할 면 편집 변경이 없어요." };
     const exported = exportStudioHybridDccMeshGlb({ assetId: context.assetId, mesh: record.mesh,
       sourceHash: record.meshHash, sourceRevision: record.revision });
     return exported.ok ? { ok: true, bytes: exported.bytes, sourceHash: record.meshHash, sourceRevision: record.revision }
-      : { ok: false, messageKo: "확정한 면 편집을 검증된 GLB로 만들지 못했습니다. 메시 상태를 확인해 주세요." };
+      : { ok: false, messageKo: "확정한 면 편집을 검증된 GLB로 만들지 못했어요. 메시 상태를 확인해 주세요." };
   } catch {
-    return { ok: false, messageKo: "면 편집 결과를 내보내지 못했습니다. 원본 장면은 변경하지 않았습니다." };
+    return { ok: false, messageKo: "면 편집 결과를 내보내지 못했어요. 원본 장면은 변경하지 않았어요." };
   }
 }

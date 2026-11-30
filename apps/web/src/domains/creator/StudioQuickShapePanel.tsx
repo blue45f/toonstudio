@@ -84,7 +84,7 @@ export function StudioQuickShapePanel({
                 {active
                   ? localizeText(
                       t,
-                      "선·네모·원·삼각을 느긋하게 그어요. 손을 떼면 알아서 단정해집니다.",
+                      "선, 네모, 원, 삼각형을 느긋하게 그어요. 손을 떼면 알아서 단정해져요.",
                       "studio.quickShape.description.active",
                     )
                   : localizeText(

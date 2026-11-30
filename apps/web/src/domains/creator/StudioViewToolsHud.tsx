@@ -430,7 +430,7 @@ export function StudioViewToolsHud({
               icon={Minus}
               onClick={onZoomOut}
               disabled={!canZoomOut}
-              unavailableReason="최소 축소 배율에 도달했습니다."
+              unavailableReason="가장 작은 배율이에요."
             />
             {precisionZoomAvailable ? (
               <div className="flex h-11 shrink-0 items-center px-1.5">
@@ -473,7 +473,7 @@ export function StudioViewToolsHud({
               icon={Plus}
               onClick={onZoomIn}
               disabled={!canZoomIn}
-              unavailableReason="최대 확대 배율에 도달했습니다."
+              unavailableReason="가장 큰 배율이에요."
             />
             <HudAction
               label={STUDIO_VIEW_ACTION_HINTS.fitViewport.title}

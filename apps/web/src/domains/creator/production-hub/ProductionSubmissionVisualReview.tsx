@@ -37,8 +37,8 @@ function PinnedImage({ preview, label, canRefresh, onRefresh, onLoaded, selected
   const selectedFrameIds = new Set(selectedFrames);
   const [expired] = useState(() => preview != null && preview.expiresAt <= Date.now());
   useEffect(() => { if (canRefresh && (expired || failed)) onRefresh(); }, [canRefresh, expired, failed, onRefresh]);
-  if (!preview) return <p className="p-6 text-sm text-fg-2">{bt("이 버전에는 해당 순번의 이미지가 없습니다.", "This version has no image at this position.")}</p>;
-  return failed || expired ? <p role="alert" className="p-6 text-sm text-bad">{bt("이미지를 다시 확인하고 있습니다. 복구되지 않으면 이미지 새로고침을 눌러 주세요.", "Checking the image again. Refresh images if it does not recover.")}</p>
+  if (!preview) return <p className="p-6 text-sm text-fg-2">{bt("이 버전에는 해당 순번의 이미지가 없어요.", "This version has no image at this position.")}</p>;
+  return failed || expired ? <p role="alert" className="p-6 text-sm text-bad">{bt("이미지를 다시 확인하고 있어요. 복구되지 않으면 이미지 새로고침을 눌러 주세요.", "Checking the image again. Refresh images if it does not recover.")}</p>
     : <div className="relative"><img src={preview.url} alt={label} className="block h-auto w-full" referrerPolicy="no-referrer" onLoad={onLoaded} onError={() => setFailed(true)} />
       {preview.mapping.status === "mapped" && selectedFrames.length > 0 ? <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full text-accent"
         viewBox={`0 0 ${preview.mapping.page.width} ${preview.mapping.page.height}`} preserveAspectRatio="none">
@@ -109,7 +109,7 @@ function SubmissionVisualReview({ aggregate, submission }: { readonly aggregate:
           } });
         if (!cancelled && generation === requestGeneration.current) setState({ kind: "ready", data, pages, complete: true });
       } catch (cause) {
-        if (!cancelled && generation === requestGeneration.current) setState({ kind: "error", message: cause instanceof Error ? cause.message : bt("원고 이미지를 불러오지 못했습니다.", "Could not load manuscript images."),
+        if (!cancelled && generation === requestGeneration.current) setState({ kind: "error", message: cause instanceof Error ? cause.message : bt("원고 이미지를 불러오지 못했어요.", "Could not load manuscript images."),
           captureHref: cause instanceof Error && "captureHref" in cause && typeof cause.captureHref === "string" ? cause.captureHref : null });
       }
     })();
@@ -133,7 +133,7 @@ function SubmissionVisualReview({ aggregate, submission }: { readonly aggregate:
       if (!pages) return;
       if (!cancelled && generation === requestGeneration.current) setBaselineState({ kind: "ready", revisionId: baseline.revision.id, sourceKey, pages, complete: true });
     }).catch((cause: unknown) => {
-      if (!cancelled && generation === requestGeneration.current) setBaselineState({ kind: "error", revisionId: baseline.revision.id, sourceKey, message: cause instanceof Error ? cause.message : bt("기준 원고를 불러오지 못했습니다.", "Could not load the baseline.") });
+      if (!cancelled && generation === requestGeneration.current) setBaselineState({ kind: "error", revisionId: baseline.revision.id, sourceKey, message: cause instanceof Error ? cause.message : bt("기준 원고를 불러오지 못했어요.", "Could not load the baseline.") });
     });
     return () => { cancelled = true; controller.abort(); };
   }, [baseline, bt]);
@@ -220,25 +220,25 @@ function SubmissionVisualReview({ aggregate, submission }: { readonly aggregate:
   return <section className="border-b border-line bg-panel/50 p-4" aria-label={bt("고정 제출 원고 이미지", "Pinned submission images")}>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div><h3 className="text-sm font-black">{bt("제출 원고 이미지", "Submitted manuscript images")}</h3>
-        <p className="mt-1 text-xs text-fg-2">{bt("선택한 제출본의 저장 버전을 확인하고, 이전 제출본·고정 입력본과 비교합니다.", "Inspect the saved submission and compare it with previous submissions or pinned inputs.")}</p>
+        <p className="mt-1 text-xs text-fg-2">{bt("선택한 제출본의 저장 버전을 확인하고, 이전 제출본·고정 입력본과 비교해요.", "Inspect the saved submission and compare it with previous submissions or pinned inputs.")}</p>
       </div>
       <button type="button" className={buttonClass({ variant: "outline", className: "min-h-11" })} disabled={demo || (opened && state.kind === "loading")}
         onClick={() => { requestGeneration.current += 1; cancelAutoRefreshes(); setAutoRefreshCount(0); setOpened(true); setRefresh((value) => value + 1); }}>
         {opened ? bt("이미지 새로고침", "Refresh images") : bt("제출 원고 이미지 열기", "Open submitted images")}
       </button>
     </div>
-    {demo ? <p className="mt-2 text-xs text-fg-3">{bt("예시 프로젝트의 계획 도식입니다. 실제 프로젝트에서 저장된 원고 이미지를 확인할 수 있습니다.", "This sample uses plan diagrams. Saved manuscript images are available in your projects.")}</p> : null}
+    {demo ? <p className="mt-2 text-xs text-fg-3">{bt("예시 프로젝트의 계획 도식이에요. 실제 프로젝트에서 저장된 원고 이미지를 확인할 수 있어요.", "This sample uses plan diagrams. Saved manuscript images are available in your projects.")}</p> : null}
     {opened && state.kind === "loading" ? <p role="status" className="mt-3 text-sm">{bt("제출본의 고정 버전과 원고 이미지를 확인하는 중…", "Checking the pinned submission and loading images…")}</p> : null}
     {opened && state.kind === "error" ? <div role="alert" className="mt-3 rounded-xl border border-bad/30 bg-bad/10 p-3 text-sm"><p>{state.message}</p>
       {state.captureHref ? <a href={state.captureHref} className={buttonClass({ variant: "outline", className: "mt-3 min-h-11" })}>{bt("이 제출 정본으로 검수 이미지 만들기", "Create review images from this exact submission")}</a> : null}</div> : null}
     {opened && state.kind === "ready" ? <div className="mt-4 space-y-3">
       <p className="break-all text-xs text-fg-2">{state.data.submission.artifact.title} · {state.data.submission.label} · {bt("제출 정본", "Submitted source")} {state.data.submission.sourceRevisionRef.id}</p>
       {state.data.submission.outputEvidence ? <p className="text-sm text-fg-2">{state.data.submission.outputEvidence.selectionMode === "document"
-        ? bt("문서 전체를 이 작업의 제출 원고로 연결했습니다.", "The entire document is bound to this task output.")
+        ? bt("문서 전체를 이 작업의 제출 원고로 연결했어요.", "The entire document is bound to this task output.")
         : state.data.submission.outputEvidence.selectionMode === "frames"
-          ? bt("명시적으로 연결한 프레임을 강조합니다. 원본 이미지의 문맥은 함께 표시합니다.", "Bound frames are highlighted with the original image context.")
-          : bt("명시적으로 연결한 페이지만 이 작업의 제출 원고로 표시합니다.", "Only the explicitly bound pages are shown for this task output.")}</p> : null}
-      {state.data.submission.mapping === "captured-source" ? <p className="break-all text-xs text-fg-2">{bt("서버가 같은 제출 정본에서 만든 검수 이미지임을 확인했습니다.", "The server verified these images were captured from the same submitted source.")} · {state.data.submission.revision.id}</p> : null}
+          ? bt("명시적으로 연결한 프레임을 강조해요. 원본 이미지의 문맥은 함께 표시해요.", "Bound frames are highlighted with the original image context.")
+          : bt("명시적으로 연결한 페이지만 이 작업의 제출 원고로 표시해요.", "Only the explicitly bound pages are shown for this task output.")}</p> : null}
+      {state.data.submission.mapping === "captured-source" ? <p className="break-all text-xs text-fg-2">{bt("서버가 같은 제출 정본에서 만든 검수 이미지임을 확인했어요.", "The server verified these images were captured from the same submitted source.")} · {state.data.submission.revision.id}</p> : null}
       <div className="flex flex-wrap items-center gap-3">
         <label className="text-xs font-semibold">{bt("비교 기준본", "Comparison baseline")}
           <select className="ml-2 min-h-11 max-w-full rounded-lg border border-line bg-card px-2" value={baseline ? baseline.comparisonKey ?? baseline.sourceRevisionRef.id : ""} onChange={(event) => { setBaselineId(event.target.value); setMode("changes"); setSelectedChange(null); setIndependentOrdinal(null); }}>
@@ -260,11 +260,11 @@ function SubmissionVisualReview({ aggregate, submission }: { readonly aggregate:
         {state.complete && state.data.submission.reviewHref ? <a className={buttonClass({ variant: "outline", className: "min-h-11" })} href={state.data.submission.reviewHref}>{["open", "changes-requested"].includes(state.data.submission.review.status)
           ? bt("이 고정본에 핀 의견 남기기", "Leave pinned feedback on this version") : bt("이 고정본의 핀 의견 확인", "View pinned feedback on this version")}</a> : null}
       </div>
-      {!state.complete ? <p role="status" className="text-sm">{bt(`확인된 원고 ${state.pages.length}장을 표시하고 있습니다. 나머지 원고를 확인 중입니다.`, `Showing ${state.pages.length} verified manuscript images while checking the remaining pages.`)}</p> : null}
-      {!state.data.baselines.length ? <p className="text-xs text-fg-2">{bt("비교 가능한 이전 제출본·고정 입력본의 이미지 검수가 없습니다.", "No image review is available for a previous submission or pinned input.")}</p> : null}
+      {!state.complete ? <p role="status" className="text-sm">{bt(`확인된 원고 ${state.pages.length}장을 표시하고 있어요. 나머지 원고를 확인 중이에요.`, `Showing ${state.pages.length} verified manuscript images while checking the remaining pages.`)}</p> : null}
+      {!state.data.baselines.length ? <p className="text-xs text-fg-2">{bt("비교 가능한 이전 제출본·고정 입력본의 이미지 검수가 없어요.", "No image review is available for a previous submission or pinned input.")}</p> : null}
       {autoRefreshCount > 0 ? <p role="status" className="text-xs">{bt("같은 고정 원고의 이미지 주소를 갱신하는 중…", "Refreshing image URLs for the same pinned manuscript…")}</p> : null}
       {currentBaselineState?.kind === "loading" ? <p role="status" className="text-xs">{bt("고정 기준본 이미지 불러오는 중…", "Loading the pinned baseline…")}</p> : null}
-      {currentBaselineState?.kind === "ready" && !currentBaselineState.complete ? <p role="status" className="text-xs">{bt("확인된 기준 원고부터 표시하고 있습니다. 나머지 원고를 확인 중입니다.", "Showing verified baseline images while checking the remaining pages.")}</p> : null}
+      {currentBaselineState?.kind === "ready" && !currentBaselineState.complete ? <p role="status" className="text-xs">{bt("확인된 기준 원고부터 표시하고 있어요. 나머지 원고를 확인 중이에요.", "Showing verified baseline images while checking the remaining pages.")}</p> : null}
       {currentBaselineState?.kind === "error" ? <p role="alert" className="text-sm text-bad">{currentBaselineState.message}</p> : null}
       {baseline && currentBaselineState?.kind === "ready" ? <div className="flex flex-wrap items-center gap-3">
         <div role="group" aria-label={bt("실제 원고 비교 방식", "Manuscript comparison mode")} className="flex gap-2">
@@ -286,7 +286,7 @@ function SubmissionVisualReview({ aggregate, submission }: { readonly aggregate:
           <figure><figcaption className="bg-panel p-2 text-xs font-bold">{state.data.submission.label} · {state.data.submission.revision.id}</figcaption>{renderImage(state.data.submission, currentPage)}</figure>
         </div>}
       </div>}
-      {baseline && !showChanges && useIndependentPage ? <p className="text-xs text-fg-2">{bt("페이지 연결 정보가 없어 각 버전의 이미지를 따로 선택합니다.", "Page matching is unavailable. Select each version’s image independently.")}</p> : null}
+      {baseline && !showChanges && useIndependentPage ? <p className="text-xs text-fg-2">{bt("페이지 연결 정보가 없어 각 버전의 이미지를 따로 선택해요.", "Page matching is unavailable. Select each version’s image independently.")}</p> : null}
     </div> : null}
   </section>;
 }

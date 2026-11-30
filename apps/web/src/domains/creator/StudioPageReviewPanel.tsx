@@ -608,7 +608,7 @@ export function StudioPageReviewPanel({
         </ol>
       ) : (
         <div className="rounded-xl border border-dashed border-line bg-card/35 px-4 py-8 text-center">
-          <p className="text-sm font-bold text-fg">{r3c07StatusText("studio.panelStatus.r3c07.pageReview.filterEmpty", "조건에 맞는 페이지가 없습니다.")}</p>
+          <p className="text-sm font-bold text-fg">{r3c07StatusText("studio.panelStatus.r3c07.pageReview.filterEmpty", "조건에 맞는 페이지가 없어요.")}</p>
           <p className="mt-1 text-xs text-fg-3">검색어나 검토 상태 필터를 조정해 보세요.</p>
           <button
             type="button"

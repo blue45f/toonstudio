@@ -169,7 +169,7 @@ export function StudioStockImagePanel({ onInsert, onOpenSettings }: StudioStockI
             {!configured
               ? "Access Key를 먼저 등록하세요."
               : submittedQuery
-                ? r3c07StatusText("studio.panelStatus.r3c07.stockImage.searchEmpty", "검색 결과가 없습니다.")
+                ? r3c07StatusText("studio.panelStatus.r3c07.stockImage.searchEmpty", "검색 결과가 없어요.")
                 : r44CreatorStatusText("r44cat1.creator.stockImage.idlePrompt", "검색어를 입력해 무료 사진을 찾아보세요.")}
           </p>
         </div>

@@ -134,7 +134,7 @@ describe("quality center review ownership", () => {
     expect(screen.queryByText("마감 준비 완료")).toBeNull();
     await waitFor(() => expect(manualCheckbox().disabled).toBe(false));
     expect(manualCheckbox().checked).toBe(false);
-    expect(screen.getByText(/현재 탭에만 보관됩니다/u)).toBeTruthy();
+    expect(screen.getByText(/현재 탭에만 보관돼요/u)).toBeTruthy();
   });
 
   it("keeps long document keys distinct", async () => {
@@ -207,7 +207,7 @@ describe("quality center review ownership", () => {
     render(<StudioContinuityPanel open onClose={vi.fn()} issues={emptyIssues} pages={pages} documentKey="raster-unavailable" />);
     await waitFor(() => expect(manualCheckbox().checked).toBe(true));
     expect(screen.queryByText("마감 준비 완료")).toBeNull();
-    expect(screen.getByText(/이 환경에서는 이미지 원본 해상도 검사를 실행할 수 없습니다/u)).not.toBeNull();
+    expect(screen.getByText(/이 환경에서는 이미지 원본 해상도 검사를 실행할 수 없어요/u)).not.toBeNull();
   });
 });
 
@@ -230,7 +230,7 @@ describe("quality review SQLite failure and completion feedback", () => {
     render(<StudioContinuityPanel open onClose={vi.fn()} issues={emptyIssues} pages={[page()]} documentKey="quota" />);
     await waitFor(() => expect(manualCheckbox().disabled).toBe(false));
     fireEvent.click(manualCheckbox());
-    await waitFor(() => expect(screen.getByText(/현재 탭에만 보관됩니다/u)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/현재 탭에만 보관돼요/u)).toBeTruthy());
     expect(manualCheckbox().checked).toBe(true);
     expect(reviewDb.asAsyncKeyValueStore).toHaveBeenCalledWith("studio-quality-review-v2");
     expect(localStorage.length).toBe(0);
@@ -244,7 +244,7 @@ describe("quality review SQLite failure and completion feedback", () => {
     expect(manualCheckbox().checked).toBe(true);
     expect(reviewDb.rows.get(key)).toBe("{broken");
     expect(reviewDb.set).not.toHaveBeenCalled();
-    expect(screen.getByText(/현재 탭에만 보관됩니다/u)).toBeTruthy();
+    expect(screen.getByText(/현재 탭에만 보관돼요/u)).toBeTruthy();
   });
   it("does not apply a late old-document read to the new document", async () => {
     let finish!: (value: string) => void;

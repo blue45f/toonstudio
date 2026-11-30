@@ -268,7 +268,7 @@ export function StudioAutoActionsPanel({
                     setFileError(null);
                     void file.text()
                       .then((json) => onImportJson(json, file.name))
-                      .catch(() => setFileError(panelStatusText("studio.panelStatus.autoActions.fileReadFailed", "Action Set 파일을 읽지 못했습니다.")));
+                      .catch(() => setFileError(panelStatusText("studio.panelStatus.autoActions.fileReadFailed", "Action Set 파일을 읽지 못했어요.")));
                   }}
                 />
                 {onStartMacroRecord && onStopMacroRecord ? (

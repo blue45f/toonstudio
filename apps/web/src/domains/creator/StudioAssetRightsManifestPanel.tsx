@@ -309,7 +309,7 @@ export function StudioAssetRightsManifestPanel({
       setExportStatus(
         error instanceof Error
           ? error.message
-          : panelStatusText("studio.panelStatus.assetRights.manifestCreateFailed", "권리 명세 파일을 만들지 못했습니다.")
+          : panelStatusText("studio.panelStatus.assetRights.manifestCreateFailed", "권리 명세 파일을 만들지 못했어요.")
       );
     } finally {
       setExporting(null);
@@ -444,7 +444,7 @@ export function StudioAssetRightsManifestPanel({
             ) : (
               <EmptyState
                 icon={<ShieldCheck size={18} aria-hidden />}
-                title={panelStatusText("studio.panelStatus.assetRights.externalEmpty", "기록된 외부 에셋이 없습니다")}
+                title={panelStatusText("studio.panelStatus.assetRights.externalEmpty", "기록된 외부 소재가 없어요")}
                 description="작품 에셋 사용 투영을 연결하면 버전과 페이지 위치가 여기에 나타납니다."
               />
             )}

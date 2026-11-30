@@ -45,7 +45,7 @@ export function StudioInspectorEmptyCoachSection({
             >
               <p className="text-xs font-bold tracking-tight text-fg">캔버스에서 바로 시작</p>
               <p className="mt-1 text-[0.6875rem] leading-snug text-fg-3">
-                빈 화면에 그려도 됩니다. V 로 선택, 모서리 핸들로 크기 조절, 레이어는 위 탭에서 바로 열려요.
+                빈 화면에 바로 그려도 돼요. V로 선택하고 모서리 핸들로 크기를 바꿀 수 있어요. 레이어는 위 탭에서 바로 열려요.
               </p>
               {/*
                 세 개 이내(UX 감사 2026-09-02 §5.8 빈 캔버스). 선택 도구(V)와 레이어 탭은 빈 캔버스에서

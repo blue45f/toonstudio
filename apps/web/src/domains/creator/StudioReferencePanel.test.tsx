@@ -554,7 +554,7 @@ describe("StudioReferencePanel controlled reference board", () => {
     const imported = onCommit.mock.calls[0]?.[0] as StudioReferenceBoardDocument;
     expect(imported.items.map((item) => item.asset.name)).toEqual(["첫 포즈", "둘째 포즈"]);
     expect(screen.getByText("2/32")).toBeTruthy();
-    expect(screen.getByText("2개 참고 이미지를 추가했습니다.")).toBeTruthy();
+    expect(screen.getByText("2개 참고 이미지를 추가했어요.")).toBeTruthy();
   });
 
   it("imports a public image URL through the bounded server transport and persists only its hash reference", async () => {
@@ -961,7 +961,7 @@ describe("StudioReferencePanel controlled reference board", () => {
     expect(arranged.items[0]?.view.centerX).not.toBe(arranged.items[1]?.view.centerX);
     expect(arranged.items.every((candidate) => candidate.view.rotationDeg === 0)).toBe(true);
     expect(arranged.items.every((candidate) => candidate.view.zoom <= 1)).toBe(true);
-    expect(screen.getByText("레퍼런스를 한눈에 비교할 수 있도록 정돈했습니다.")).toBeTruthy();
+    expect(screen.getByText("레퍼런스를 나란히 비교할 수 있게 정돈했어요.")).toBeTruthy();
   });
 
   it("arranges references by the chosen name criterion with normalized heights", async () => {
@@ -984,7 +984,7 @@ describe("StudioReferencePanel controlled reference board", () => {
       "ref-arrange-name-a",
       "ref-arrange-name-b",
     ]);
-    expect(screen.getByText("레퍼런스 높이를 맞추고 이름순으로 정돈했습니다.")).toBeTruthy();
+    expect(screen.getByText("레퍼런스 높이를 맞추고 이름순으로 정돈했어요.")).toBeTruthy();
   });
 
   it("rolls a cancelled item drag back without creating a document commit", async () => {
@@ -1074,7 +1074,7 @@ describe("StudioReferencePanel controlled reference board", () => {
     expect(onPickColor).toHaveBeenCalledOnce();
     expect(onPickColor).toHaveBeenCalledWith("#ff0000");
     expect(red.getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByText("#ff0000 색상을 기본색으로 선택했습니다.")).toBeTruthy();
+    expect(screen.getByText("#ff0000 색상을 기본색으로 선택했어요.")).toBeTruthy();
     expect(onCommit).not.toHaveBeenCalled();
   });
 

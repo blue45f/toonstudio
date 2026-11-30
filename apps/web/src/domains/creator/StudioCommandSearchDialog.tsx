@@ -131,7 +131,7 @@ const noAction = (): StudioCommandSearchAction =>
   Object.freeze({
     kind: "none",
     badge: "열 수 없음",
-    hint: r4CreatorStatusText("r4cat1.creator.commandSearch.noActionHint", "이 항목은 아직 검색에서 열 수 없습니다"),
+    hint: r4CreatorStatusText("r4cat1.creator.commandSearch.noActionHint", "이 항목은 아직 검색에서 열 수 없어요"),
   });
 
 const SELECTION_REQUIRED_ACTION: StudioCommandSearchAction = Object.freeze({
@@ -158,7 +158,7 @@ function studioCommandSearchAction(
       return {
         kind: "none",
         badge: panelStatusText("studio.panelStatus.commandSearch.unavailableBadge", "사용 불가"),
-        hint: unavailability.footerHint || panelStatusText("studio.panelStatus.commandSearch.unavailableHint", "현재 상태에서는 이 명령을 사용할 수 없습니다"),
+        hint: unavailability.footerHint || panelStatusText("studio.panelStatus.commandSearch.unavailableHint", "현재 상태에서는 이 명령을 사용할 수 없어요"),
       };
     }
     return noAction();
@@ -652,8 +652,8 @@ export function StudioCommandSearchDialog({
             <div className="px-2 py-6 text-center text-xs text-fg-3">
               <p>
                 {scopeKinds
-                  ? panelStatusText("studio.panelStatus.commandSearch.scopeEmpty", {"scopeLabel": SCOPE_LABELS[scope], "query": query}, "{scopeLabel} 범위에서 “{query}” 와 맞는 항목이 없습니다.")
-                  : panelStatusText("studio.panelStatus.commandSearch.searchEmpty", {"query": query}, "“{query}” 와 맞는 기능을 찾지 못했습니다.")}
+                  ? panelStatusText("studio.panelStatus.commandSearch.scopeEmpty", {"scopeLabel": SCOPE_LABELS[scope], "query": query}, "{scopeLabel} 범위에서 “{query}” 와 맞는 항목이 없어요.")
+                  : panelStatusText("studio.panelStatus.commandSearch.searchEmpty", {"query": query}, "“{query}” 와 맞는 기능을 찾지 못했어요.")}
               </p>
               {fallbackOutcome && fallbackOutcome.totalMatched > 0 ? (
                 <button

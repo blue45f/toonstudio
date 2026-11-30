@@ -94,7 +94,7 @@ function PackCard({
         onStatus({
           status: "storage-error",
           installedCount: 0,
-          message: r3c07StatusText("studio.panelStatus.r3c07.creatorPack.statusReadFailed", { name: pack.metadata.name, source: usesSqlCatalog ? "로컬 SQL 카탈로그" : "기기 저장소", detail: error instanceof Error ? error.message : String(error) }, "{name} · {source} 상태를 읽지 못했습니다: {detail}"),
+          message: r3c07StatusText("studio.panelStatus.r3c07.creatorPack.statusReadFailed", { name: pack.metadata.name, source: usesSqlCatalog ? "로컬 SQL 카탈로그" : "기기 저장소", detail: error instanceof Error ? error.message : String(error) }, "{name} · {source} 상태를 읽지 못했어요: {detail}"),
         });
       })
       .finally(() => {
@@ -352,7 +352,7 @@ export function StudioCreatorPackMarketplacePanel({
             </div>
             {visible.length === 0 ? (
               <p role="status" className="mt-2 rounded-lg border border-dashed border-line px-3 py-5 text-center text-xs text-fg-3">
-                {r3c07StatusText("studio.panelStatus.r3c07.creatorPack.packsEmpty", "조건에 맞는 Creator Pack이 없습니다.")}
+                {r3c07StatusText("studio.panelStatus.r3c07.creatorPack.packsEmpty", "조건에 맞는 Creator Pack이 없어요.")}
               </p>
             ) : null}
             {status ? (

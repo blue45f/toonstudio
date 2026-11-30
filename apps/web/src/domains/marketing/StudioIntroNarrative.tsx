@@ -40,32 +40,32 @@ interface BridgeItem {
 const FLOW_STEPS: readonly FlowStep[] = [
   {
     art: "plan", icon: BookOpen, href: "/story-lab",
-    ko: { title: "기획·대본", body: "세계관과 인물, 회차별 대본을 한 프로젝트에 모아 둡니다.", action: "기획 시작" },
+    ko: { title: "기획·대본", body: "세계관과 인물, 회차별 대본을 한 프로젝트에 모아 둬요.", action: "기획 시작" },
     en: { title: "Plan and script", body: "Keep your world, characters, seasons, and episode scripts in one project.", action: "Start planning" },
   },
   {
     art: "storyboard", icon: PanelsTopLeft, href: "/studio/new",
-    ko: { title: "콘티·컷 구성", body: "대본을 컷으로 나누고 세로 스크롤 호흡에 맞춰 배치합니다.", action: "콘티 만들기" },
+    ko: { title: "콘티·컷 구성", body: "대본을 컷으로 나누고 세로 스크롤 호흡에 맞춰 배치해요.", action: "콘티 만들기" },
     en: { title: "Storyboard and panels", body: "Break the script into panels and pace them for vertical scroll.", action: "Create a storyboard" },
   },
   {
     art: "create", icon: Brush, href: "/studio",
-    ko: { title: "2D·3D 제작", body: "선화·채색·식자부터 3D 포즈와 카메라 구도까지 한 작업대에서 그립니다.", action: "작업실 열기" },
+    ko: { title: "2D·3D 제작", body: "선화와 채색, 식자부터 3D 포즈와 카메라 구도까지 한 작업대에서 그려요.", action: "작업실 열기" },
     en: { title: "Create in 2D and 3D", body: "Draw line art, color, and lettering alongside 3D poses and camera framing.", action: "Open the studio" },
   },
   {
     art: "collaborate", icon: Workflow, href: "/production",
-    ko: { title: "일정·협업", body: "담당자와 마감, 수정 인계를 실제 원고 파일에 바로 묶어 둡니다.", action: "제작 흐름 보기" },
+    ko: { title: "일정·협업", body: "담당자와 마감, 수정 인계를 실제 원고 파일에 바로 묶어 둬요.", action: "제작 흐름 보기" },
     en: { title: "Schedule and collaborate", body: "Tie owners, deadlines, and handoffs directly to the live manuscript files.", action: "Open production" },
   },
   {
     art: "review", icon: ClipboardCheck, href: "/production/projects/sample-project/review",
-    ko: { title: "검토·승인", body: "검수본 위에 바로 피드백을 남기고 수정본과 최종 승인본을 구분합니다.", action: "샘플 검토 체험" },
+    ko: { title: "검토·승인", body: "검수본 위에 바로 피드백을 남기고 수정본과 최종 승인본을 구분해요.", action: "샘플 검토 체험" },
     en: { title: "Review and approve", body: "Leave pinned notes on a review build and keep revisions separate from approved cuts.", action: "Try sample review" },
   },
   {
     art: "publish", icon: FileOutput, href: "/studio/publish",
-    ko: { title: "연재·배포", body: "플랫폼 규격과 소재 권리를 점검한 뒤 모바일 화면으로 최종 확인합니다.", action: "연재 준비" },
+    ko: { title: "연재·배포", body: "플랫폼 규격과 소재 권리를 점검한 뒤 모바일 화면으로 마지막 확인을 해요.", action: "연재 준비" },
     en: { title: "Publish and deliver", body: "Verify platform specs and asset rights, then check mobile legibility before release.", action: "Prepare to publish" },
   },
 ];
@@ -73,7 +73,7 @@ const FLOW_STEPS: readonly FlowStep[] = [
 const BRIDGE_ITEMS: readonly BridgeItem[] = [
   {
     icon: Brush, art: "/brand/illustrated-20260928/canvas-noir-640.webp", href: "/studio/canvas",
-    ko: { title: "전문 2D 드로잉", body: "브러시·레이어·선택·보정·컷·말풍선·식자를 한 작업실에서.", action: "캔버스 열기" },
+    ko: { title: "전문 2D 드로잉", body: "브러시와 레이어, 선택, 보정, 컷, 말풍선, 식자를 한 작업실에서.", action: "캔버스 열기" },
     en: { title: "Professional 2D drawing", body: "Brushes, layers, selection, adjustments, panels, balloons and lettering in one workspace.", action: "Open the canvas" },
   },
   {
@@ -83,7 +83,7 @@ const BRIDGE_ITEMS: readonly BridgeItem[] = [
   },
   {
     icon: Users, art: "/brand/atelier-process-640.webp", href: "/production",
-    ko: { title: "협업·제작 관리", body: "담당자·마감·수정 요청·승인을 실제 작업물에 연결.", action: "제작 관리 열기" },
+    ko: { title: "협업·제작 관리", body: "담당자와 마감, 수정 요청, 승인을 실제 작업물에 연결.", action: "제작 관리 열기" },
     en: { title: "Collaboration and production", body: "Connect owners, deadlines, revision requests and approvals to the actual work.", action: "Open production" },
   },
   {
@@ -170,8 +170,8 @@ export function StudioIntroFlow() {
       <IntroSectionHeading
         id="creator-process-title"
         eyebrow={bi("기획부터 연재까지", "From planning to publishing")}
-        title={bi("앞 단계의 작업이 다음 공정으로 바로 넘어갑니다.", "Each stage hands off directly to the next.")}
-        body={bi("작업마다 새 파일이나 메뉴를 헤맬 필요가 없습니다. 프로젝트 하나에 지금 할 일과 다음 단계가 그대로 이어집니다.", "No hunting for separate files at every step. One project keeps your current scene and next stage lined up.")}
+        title={bi("앞 단계의 작업이 다음 공정으로 바로 넘어가요.", "Each stage hands off directly to the next.")}
+        body={bi("작업마다 새 파일이나 메뉴를 찾아 헤맬 필요가 없어요. 프로젝트 하나에 지금 할 일과 다음 단계가 그대로 이어져요.", "No hunting for separate files at every step. One project keeps your current scene and next stage lined up.")}
       />
       <ol className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {FLOW_STEPS.map((step, index) => {
@@ -231,7 +231,7 @@ export function StudioIntroBridge() {
         id="creator-bridge-title"
         eyebrow={bi("한 프로젝트, 하나의 제작 공간", "One project, one creation space")}
         title={bi("2D 원고와 3D 장면, 팀 검수까지 한 작품 안에서.", "2D pages, 3D sets, and review under one work.")}
-        body={bi("파일을 프로그램마다 내보내고 다시 열 필요가 없습니다. 같은 회차와 컷 위에서 바로 작업을 이어 가세요.", "No exporting and re-importing across apps. Keep working directly on the same episode and panels.")}
+        body={bi("프로그램마다 파일을 내보내고 다시 열 필요가 없어요. 같은 회차와 컷 위에서 바로 작업을 이어 가세요.", "No exporting and re-importing across apps. Keep working directly on the same episode and panels.")}
       />
       <ul className="mt-6 grid gap-3 lg:grid-cols-2">
         {BRIDGE_ITEMS.map((item) => (

@@ -89,18 +89,18 @@ function successMessage(item: StudioUnifiedAssetItem): string {
     return frozenStatus4Text(
       "studio.frozenStatus4.assets.successOpened",
       { title: item.title },
-      "{title} 편집 도구를 열었습니다."
+      "{title} 편집 도구를 열었어요."
     );
   if (item.useMode === "apply")
     return frozenStatus4Text(
       "studio.frozenStatus4.assets.successApplied",
       { title: item.title },
-      "{title} 장면을 배치했습니다."
+      "{title} 장면을 배치했어요."
     );
   return frozenStatus4Text(
     "studio.frozenStatus4.assets.successInserted",
     { title: item.title },
-    "{title}을(를) 캔버스에 삽입했습니다."
+    "{title}을(를) 캔버스에 삽입했어요."
   );
 }
 
@@ -318,7 +318,7 @@ export function StudioUnifiedAssetWorkspace({
           tone: "error",
           message: frozenStatus4Text(
             "studio.frozenStatus4.assets.addLocked",
-            "검토 잠금을 해제한 뒤 에셋을 추가해 주세요."
+            "검토 잠금을 해제한 뒤 소재를 추가해 주세요."
           ),
         },
       });
@@ -335,7 +335,7 @@ export function StudioUnifiedAssetWorkspace({
           tone: "error",
           message: frozenStatus4Text(
             "studio.frozenStatus4.assets.cautionRights",
-            "권리와 출처 확인이 필요한 에셋입니다. 상세 패널에서 확인 후 사용해 주세요."
+            "권리와 출처 확인이 필요한 소재예요. 상세 패널에서 확인 후 사용해 주세요."
           ),
         },
       });
@@ -348,7 +348,7 @@ export function StudioUnifiedAssetWorkspace({
         throw new Error(
           frozenStatus4Text(
             "studio.frozenStatus4.assets.cannotUseAsset",
-            "현재 캔버스 상태에서는 이 에셋을 사용할 수 없습니다."
+            "현재 캔버스 상태에서는 이 소재를 사용할 수 없어요."
           )
         );
       commitPreferences(
@@ -364,7 +364,7 @@ export function StudioUnifiedAssetWorkspace({
               ? caught.message
               : frozenStatus4Text(
                   "studio.frozenStatus4.assets.useFailed",
-                  "에셋을 사용하지 못했습니다. 캔버스 상태를 확인해 주세요."
+                  "소재를 사용하지 못했어요. 캔버스 상태를 확인해 주세요."
                 ),
         },
       });
@@ -398,7 +398,7 @@ export function StudioUnifiedAssetWorkspace({
         throw new Error(
           frozenStatus4Text(
             "studio.frozenStatus4.assets.cannotOpenTool",
-            "현재 상태에서는 이 도구를 열 수 없습니다."
+            "현재 상태에서는 이 도구를 열 수 없어요."
           )
         );
     } catch (caught: unknown) {
@@ -410,7 +410,7 @@ export function StudioUnifiedAssetWorkspace({
               ? caught.message
               : frozenStatus4Text(
                   "studio.frozenStatus4.assets.openToolFailed",
-                  "도구를 열지 못했습니다."
+                  "도구를 열지 못했어요."
                 ),
         },
       });
@@ -552,7 +552,7 @@ export function StudioUnifiedAssetWorkspace({
                             ? caught.message
                             : frozenStatus4Text(
                                 "studio.frozenStatus4.assets.importFailed",
-                                "이미지를 가져오지 못했습니다."
+                                "이미지를 가져오지 못했어요."
                               ),
                       },
                     })

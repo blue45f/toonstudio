@@ -75,12 +75,12 @@ export function CafeDetailPage() {
   const sharePath = slug ? `/community/cafes/${encodeURIComponent(slug)}` : "/community/cafes";
   const shareDescription = compactPublicShareDescription(
     shareable ? cafe?.description : null,
-    translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "웹툰 창작자와 독자가 함께 이야기하는 공개 커뮤니티입니다."),
+    translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "웹툰 창작자와 독자가 함께 이야기하는 공개 커뮤니티예요."),
   );
   const publicMetaTitle = shareable && cafe ? cafe.name : translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "회원 커뮤니티");
   const publicMetaDescription = shareable
     ? shareDescription
-    : translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "웹툰 창작자와 독자가 함께 이야기하는 회원 커뮤니티입니다.");
+    : translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "웹툰 창작자와 독자가 함께 이야기하는 회원 커뮤니티예요.");
 
   useDocumentTitle(cafe ? cafe.name : notFound ? translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "커뮤니티를 찾을 수 없어요") : translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "커뮤니티"));
   useMetaDescription(cafe ? publicMetaDescription : null);
@@ -115,14 +115,14 @@ export function CafeDetailPage() {
           return null;
         }
         const data = await safeParseJson<unknown>(response);
-        if (!response.ok) throw new Error(resolveApiError(data, translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "커뮤니티 정보를 불러오지 못했습니다.")));
+        if (!response.ok) throw new Error(resolveApiError(data, translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "커뮤니티 정보를 불러오지 못했어요.")));
         return data as CommunityCafe;
       })
       .then((data) => {
         if (data) setCafe(data);
       })
       .catch((caught) => {
-        if ((caught as Error).name !== "AbortError") setError(translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "커뮤니티 정보를 불러오지 못했습니다."));
+        if ((caught as Error).name !== "AbortError") setError(translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "커뮤니티 정보를 불러오지 못했어요."));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -144,7 +144,7 @@ export function CafeDetailPage() {
       if (data.viewerMembershipState === "member") {
         setJoinMessage("");
         setInviteCode("");
-        setMembershipNotice(translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "가입이 완료됐어요. 환영합니다!"));
+        setMembershipNotice(translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "가입이 완료됐어요. 환영해요!"));
       } else if (data.viewerMembershipState === "pending") {
         setMembershipNotice(translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "가입 요청을 보냈어요. 운영진의 승인을 기다려 주세요."));
       } else if (action === "leave") {
@@ -155,8 +155,8 @@ export function CafeDetailPage() {
         await getApiErrorMessage(
           caught,
           action === "join"
-            ? translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "가입하지 못했습니다.")
-            : translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "탈퇴 또는 요청 취소를 처리하지 못했습니다."),
+            ? translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "가입하지 못했어요.")
+            : translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "탈퇴 또는 요청 취소를 처리하지 못했어요."),
         ),
       );
     } finally {
@@ -179,7 +179,7 @@ export function CafeDetailPage() {
         <div className="rounded-3xl border border-dashed border-line bg-card/50 px-6 py-14 text-center">
           <Coffee className="mx-auto mb-3 text-fg-3" size={24} />
           <h1 className="text-2xl font-bold">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "커뮤니티를 찾을 수 없어요")}</h1>
-          <p className="mt-2 text-sm text-fg-3">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "삭제됐거나 접근 권한이 없는 커뮤니티일 수 있습니다.")}</p>
+          <p className="mt-2 text-sm text-fg-3">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "삭제됐거나 접근 권한이 없는 커뮤니티일 수 있어요.")}</p>
           <Link href="/community/cafes" className="mt-6 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-on-accent"><ArrowLeft size={15} />{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "목록으로")}</Link>
         </div>
       </Container>
@@ -190,7 +190,7 @@ export function CafeDetailPage() {
     return (
       <Container size="wide" className="py-16">
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel/50 px-5 py-4">
-          <p className="text-sm font-medium text-fg">{error ?? translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "커뮤니티 정보를 불러오지 못했습니다.")}</p>
+          <p className="text-sm font-medium text-fg">{error ?? translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "커뮤니티 정보를 불러오지 못했어요.")}</p>
           <button type="button" onClick={() => setRefreshTick((tick) => tick + 1)} className="min-h-11 rounded-lg border border-line bg-raised px-3.5 py-2 text-xs font-medium text-fg hover:border-accent/50">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "다시 시도")}</button>
         </div>
       </Container>
@@ -210,7 +210,7 @@ export function CafeDetailPage() {
     ? null
     : {
         message: cafe.status === "archived"
-          ? translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "보관된 커뮤니티는 읽기 전용입니다.")
+          ? translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "보관된 커뮤니티는 읽기 전용이에요.")
           : isMember && cafe.postingPolicy === "staff"
             ? translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "이 커뮤니티는 운영진만 글과 댓글을 작성할 수 있어요.")
             : translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "가입한 회원만 글과 댓글을 작성할 수 있어요."),
@@ -281,7 +281,7 @@ export function CafeDetailPage() {
               ) : isPending ? (
                 <button type="button" onClick={() => void changeMembership("leave")} disabled={membershipBusy} className="min-h-11 w-full rounded-lg border border-line px-3 py-2 text-xs font-medium text-fg-2 disabled:opacity-45">{membershipBusy ? translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "처리 중...") : translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "가입 요청 취소")}</button>
               ) : isBanned ? (
-                <p className="rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-center text-xs text-bad">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "가입할 수 없는 커뮤니티입니다.")}</p>
+                <p className="rounded-lg border border-bad/30 bg-bad/10 px-3 py-2 text-center text-xs text-bad">{translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "가입할 수 없는 커뮤니티예요.")}</p>
               ) : (
                 <div className="space-y-2">
                   {requiresApproval && <textarea value={joinMessage} onChange={(event) => setJoinMessage(event.target.value.slice(0, 300))} rows={2} placeholder={translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "가입 인사 또는 참여 목적")} className="w-full resize-none rounded-lg border border-line bg-card px-2.5 py-2 text-xs text-fg" />}
@@ -412,7 +412,7 @@ function LeaveCafeConfirmDialog({
           {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "이 커뮤니티에서 탈퇴할까요?")}
         </h2>
         <p id="cafe-leave-desc" className="mt-2 text-sm leading-6 text-fg-2">
-          {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "탈퇴하면 멤버 자격이 사라져 멤버 전용 글쓰기와 댓글을 이용할 수 없어요. 나중에 다시 가입할 수 있습니다.")}
+          {translateCurrentStaticSourceText("domains.community.CafeDetailPage", "ko", "탈퇴하면 멤버 자격이 사라져 멤버 전용 글쓰기와 댓글을 이용할 수 없어요. 나중에 다시 가입할 수 있어요.")}
         </p>
         <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button

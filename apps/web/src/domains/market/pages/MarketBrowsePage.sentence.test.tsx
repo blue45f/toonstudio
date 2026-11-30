@@ -115,7 +115,7 @@ describe("마켓 문장으로 찾기", () => {
     openSentence();
     applySentence("저작권 걱정 없는 학교 배경");
     const applied = screen.getByLabelText("적용된 조건");
-    expect(within(applied).getByRole("button", { name: "종류: 2D 에셋 필터 제거" })).toBeTruthy();
+    expect(within(applied).getByRole("button", { name: "종류: 2D 소재 필터 제거" })).toBeTruthy();
     expect(within(applied).getByRole("button", { name: "#학교 태그 필터 제거" })).toBeTruthy();
     expect(within(applied).getByRole("button", { name: "CC0 1.0 필터 제거" })).toBeTruthy();
     fireEvent.click(within(applied).getByRole("button", { name: "CC0 1.0 필터 제거" }));

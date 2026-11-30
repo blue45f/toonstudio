@@ -156,7 +156,7 @@ export function CreatorCommunityPublicationPanel({
         setError(
           caught instanceof Error
             ? caught.message
-            : t("studio.panelStatus.communityPublication.loadFailed", "발행 정보를 불러오지 못했습니다."),
+            : t("studio.panelStatus.communityPublication.loadFailed", "발행 정보를 불러오지 못했어요."),
         );
       })
       .finally(() => {
@@ -187,7 +187,7 @@ export function CreatorCommunityPublicationPanel({
       setError(
         caught instanceof Error
           ? caught.message
-          : t("studio.panelStatus.communityPublication.settingsSaveFailed", "커뮤니티 설정을 저장하지 못했습니다."),
+          : t("studio.panelStatus.communityPublication.settingsSaveFailed", "커뮤니티 설정을 저장하지 못했어요."),
       );
     } finally {
       setSaving(false);
@@ -205,7 +205,7 @@ export function CreatorCommunityPublicationPanel({
       setError(
         caught instanceof Error
           ? caught.message
-          : t("studio.panelStatus.communityPublication.releaseCreateFailed", "릴리스를 만들지 못했습니다."),
+          : t("studio.panelStatus.communityPublication.releaseCreateFailed", "릴리스를 만들지 못했어요."),
       );
     } finally {
       setCreatingRelease(false);
@@ -230,7 +230,7 @@ export function CreatorCommunityPublicationPanel({
       setError(
         caught instanceof Error
           ? caught.message
-          : t("studio.panelStatus.communityPublication.externalSaveFailed", "외부 게시 이력을 저장하지 못했습니다."),
+          : t("studio.panelStatus.communityPublication.externalSaveFailed", "외부 게시 이력을 저장하지 못했어요."),
       );
     } finally {
       setSavingExternal(false);
@@ -246,7 +246,7 @@ export function CreatorCommunityPublicationPanel({
       setError(
         caught instanceof Error
           ? caught.message
-          : t("studio.panelStatus.communityPublication.externalRemoveFailed", "외부 게시 이력을 정리하지 못했습니다."),
+          : t("studio.panelStatus.communityPublication.externalRemoveFailed", "외부 게시 이력을 정리하지 못했어요."),
       );
     }
   }
@@ -518,7 +518,7 @@ export function CreatorCommunityPublicationPanel({
               <p className="mt-3 rounded-lg border border-dashed border-line px-3 py-4 text-center text-xs text-fg-3">
                 {t(
                   "studio.panelStatus.communityPublication.releasesEmpty",
-                  "아직 릴리스가 없습니다. 저장을 마친 뒤 현재 저장본을 고정해 보세요.",
+                  "아직 릴리스가 없어요. 저장을 마친 뒤 현재 저장본을 고정해 보세요.",
                 )}
               </p>
             )}
@@ -648,7 +648,7 @@ export function CreatorWorkReportControl({
       setMessage(
         caught instanceof Error
           ? caught.message
-          : t("studio.panelStatus.communityPublication.reportSubmitFailed", "신고를 접수하지 못했습니다."),
+          : t("studio.panelStatus.communityPublication.reportSubmitFailed", "신고를 접수하지 못했어요."),
       );
     } finally {
       setSubmitting(false);

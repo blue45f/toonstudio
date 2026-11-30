@@ -17,7 +17,7 @@
 | 삽입 한 번 = 되돌리기 한 단계 | current, 소스 계약 시험으로 고정(간접 호출까지 따라가는 쓰기 폐포 + 검토한 호출 목록) | `studio-charm-bar-host-contract.test.ts`, `studio-charm-host-writes.test-support.ts` |
 | 같은 칩을 연달아 붙이면 같은 컷 안에서 계단식 | current | `studio-charm-cascade.ts`(`createStudioCharmBurst`), 삽입 뒤 선택이 바뀌는 가짜 호스트 시험 |
 | 편집기 전역 단축키로 새지 않음(단축키 경계) | current | 바 본체·팝오버·불러오기 자리표시의 `data-studio-shortcut-boundary` |
-| 실제 브라우저·모바일 기기 화면 검증 | 아직 안 함 | 별도 UI/UX 단계에서 수행한다 → 9장 |
+| 실제 브라우저·모바일 기기 화면 검증 | 아직 안 함 | 별도 UI/UX 단계에서 한다(9장 참고) |
 | 메뉴바·명령 팔레트·전역 단축키로 켜기 | target | 지금은 위의 메뉴 토글뿐이다 |
 | 효과음·내장 일러스트 칩 끌어다 놓기 | target | 캔버스 드롭에 해당 계약이 없다 → 3장 |
 | 기기 간 동기화 | target | 저장은 이 기기 브라우저(SQLite/OPFS)에 한정된다 |

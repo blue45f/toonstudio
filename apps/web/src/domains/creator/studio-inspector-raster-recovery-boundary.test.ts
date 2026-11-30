@@ -198,7 +198,7 @@ describe("Studio inspector raster recovery boundary", () => {
     // 2026-10-23(4a59b310, A4 D4): 단축키 공지는 구조화 코드로 내고 Host 게시 지점이 같은 한글 원문으로 해석한다.
     expect(escapeBranch).toContain('announceDrawingShortcut({ code: "rasterPrepCancelled" })');
     expect(resolveStudioShortcutAnnouncement({ code: "rasterPrepCancelled" }))
-      .toBe("편집용 래스터 준비를 취소했습니다");
+      .toBe("편집용 래스터 준비를 취소했어요");
 
     const flushStart = preparation.indexOf("flushSync(() => {");
     const finalPreCommitAuthorityGuard = preparation.slice(0, flushStart).lastIndexOf(

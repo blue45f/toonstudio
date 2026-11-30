@@ -112,7 +112,7 @@ export function StudioEmeresLibraryPanel({
       } catch (cause) {
         if (!active || !mountedRef.current || generation !== loadGenerationRef.current) return;
         setError(
-          panelStatusText("studio.panelStatus.emeresLibrary.openFailed", {"detail": cause instanceof Error ? cause.message : String(cause)}, "SQLite/OPFS 이메레스 보관함을 열지 못했습니다: {detail}"),
+          panelStatusText("studio.panelStatus.emeresLibrary.openFailed", {"detail": cause instanceof Error ? cause.message : String(cause)}, "SQLite/OPFS 이메레스 보관함을 열지 못했어요: {detail}"),
         );
         setStorageState("unavailable");
       }
@@ -157,7 +157,7 @@ export function StudioEmeresLibraryPanel({
       memoryModeRef.current = true;
       setStorageState("memory");
       setError(
-        panelStatusText("studio.panelStatus.emeresLibrary.saveFailedMemoryOnly", {"detail": cause instanceof Error ? cause.message : String(cause)}, "SQLite/OPFS 저장에 실패해 변경을 현재 탭 메모리에만 유지합니다: {detail}"),
+        panelStatusText("studio.panelStatus.emeresLibrary.saveFailedMemoryOnly", {"detail": cause instanceof Error ? cause.message : String(cause)}, "SQLite/OPFS 저장에 실패해 변경을 현재 탭 메모리에만 유지해요: {detail}"),
       );
     } finally {
       if (mountedRef.current && generation === mutationGenerationRef.current) {

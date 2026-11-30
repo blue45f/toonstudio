@@ -343,7 +343,7 @@ describe("StudioCommentsPanel review rail contract", () => {
     expect(source).toContain("composerAnchorLabelSnapshot");
     expect(source).toContain("frozenComposerAnchorOption");
     expect(source).toContain("isAnchorValid(composerAnchor)");
-    expect(source).toContain("댓글을 연결한 위치가 삭제되었습니다");
+    expect(source).toContain("댓글을 연결한 위치가 삭제됐어요");
     expect(source).toContain("anchor: composerAnchor");
     expect(source).toContain("선택한 피드백 위치");
     expect(source).toContain("위치 변경");
@@ -730,7 +730,7 @@ describe("StudioCommentsPanel review-to-task suggestions", () => {
         readOnlyThreadIds: new Set(["thread-1"]),
       } satisfies Partial<StudioCommentsPanelProps>,
       buttonName: "내 작업으로 전환",
-      reason: "읽기 전용 보관 댓글은 작업으로 전환할 수 없습니다.",
+      reason: "읽기 전용 보관 댓글은 작업으로 전환할 수 없어요.",
     },
     {
       name: "resolved thread",
@@ -744,7 +744,7 @@ describe("StudioCommentsPanel review-to-task suggestions", () => {
         ]),
       } satisfies Partial<StudioCommentsPanelProps>,
       buttonName: "내 작업으로 전환",
-      reason: "해결된 댓글은 다시 연 뒤 작업으로 전환할 수 있습니다.",
+      reason: "해결된 댓글은 다시 연 뒤 작업으로 전환할 수 있어요.",
     },
     {
       name: "missing assignment permission",
@@ -761,7 +761,7 @@ describe("StudioCommentsPanel review-to-task suggestions", () => {
         document: makeDocument([makeThread({ assignee: CURRENT_ACTOR })]),
       } satisfies Partial<StudioCommentsPanelProps>,
       buttonName: "내 작업으로 지정됨",
-      reason: "이미 내 작업으로 지정되어 있습니다.",
+      reason: "이미 내 작업으로 지정되어 있어요.",
     },
   ])("keeps $name suggestions inspectable but mutation-safe", ({ props, buttonName, reason }) => {
     const onChange = vi.fn().mockResolvedValue(true);

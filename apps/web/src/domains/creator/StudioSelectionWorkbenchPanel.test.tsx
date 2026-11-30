@@ -73,7 +73,7 @@ describe("StudioSelectionWorkbenchPanel", () => {
     expect(html).toContain('aria-label="선택 경계 균형 스무딩"');
     expect(html).toContain('aria-label="선택 경계 강하게 스무딩"');
     expect(html).toContain('aria-label="현재 픽셀 선택 저장"');
-    expect(html).toContain("프로젝트 데이터에는 포함되지 않습니다.");
+    expect(html).toContain("프로젝트 데이터에는 포함되지 않아요.");
   });
 
   it("hydrates a scoped saved-selection library from the injected storage boundary", () => {

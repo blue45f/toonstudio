@@ -445,7 +445,7 @@ function UnsavedInvitationInbox({
             <Inbox className="mx-auto text-fg-3" size={25} aria-hidden="true" />
             <p className="mt-2 text-sm font-semibold text-fg">{frozenStatus2Text("studio.frozenStatus2.team.noInvitations", "도착한 초대가 없어요")}</p>
             <p className="mt-1 text-xs leading-relaxed text-fg-3">
-              {frozenStatus2Text("studio.frozenStatus2.team.noInvitationsDesc", "새 초대를 받으면 작품과 역할을 이곳에서 확인할 수 있습니다.")}
+              {frozenStatus2Text("studio.frozenStatus2.team.noInvitationsDesc", "새 초대를 받으면 작품과 역할을 이곳에서 확인할 수 있어요.")}
             </p>
           </div>
         ) : (
@@ -958,7 +958,7 @@ export function StudioTeamPanelView({
             <UsersRound className="mx-auto text-fg-3" size={26} aria-hidden="true" />
             <p className="mt-2 text-sm font-semibold text-fg">{frozenStatus2Text("studio.frozenStatus2.team.noMembers", "표시할 팀원이 없어요")}</p>
             <p className="mt-1 text-xs text-fg-3">
-              {frozenStatus2Text("studio.frozenStatus2.team.noMembersDesc", "권한이 있다면 위 초대 양식에서 첫 팀원을 추가할 수 있습니다.")}
+              {frozenStatus2Text("studio.frozenStatus2.team.noMembersDesc", "권한이 있다면 위 초대 양식에서 첫 팀원을 추가할 수 있어요.")}
             </p>
           </div>
         ) : (
@@ -1250,7 +1250,7 @@ export function StudioTeamPanel({
         ) {
           setSnapshot(null);
           setSnapshotAuthScopeKey(null);
-          setLoadError(messageFrom(error, frozenStatus2Text("studio.frozenStatus2.team.workspaceLoadFailed", "팀 작업 공간을 불러오지 못했습니다.")));
+          setLoadError(messageFrom(error, frozenStatus2Text("studio.frozenStatus2.team.workspaceLoadFailed", "팀 작업 공간을 불러오지 못했어요.")));
           setLoadErrorAuthScopeKey(authScopeKey);
         }
       })
@@ -1290,7 +1290,7 @@ export function StudioTeamPanel({
           isStudioTeamRequestScopeCurrent(requestScope, currentScopeRef.current)
         ) {
           setInvitations([]);
-          setInvitationsError(messageFrom(error, frozenStatus2Text("studio.frozenStatus2.team.invitationsLoadFailed", "받은 팀 초대를 불러오지 못했습니다.")));
+          setInvitationsError(messageFrom(error, frozenStatus2Text("studio.frozenStatus2.team.invitationsLoadFailed", "받은 팀 초대를 불러오지 못했어요.")));
         }
       })
       .finally(() => {
@@ -1335,7 +1335,7 @@ export function StudioTeamPanel({
         ) {
           setActivity([]);
           setActivityScope(requestScope);
-          setActivityError(messageFrom(error, frozenStatus2Text("studio.frozenStatus2.team.activityLoadFailed", "팀 변경 기록을 불러오지 못했습니다.")));
+          setActivityError(messageFrom(error, frozenStatus2Text("studio.frozenStatus2.team.activityLoadFailed", "팀 변경 기록을 불러오지 못했어요.")));
         }
       })
       .finally(() => {
@@ -1478,7 +1478,7 @@ export function StudioTeamPanel({
         setNotice(error.message);
         setReloadKey((value) => value + 1);
       } else {
-        setActionError(messageFrom(error, frozenStatus2Text("studio.frozenStatus2.team.permissionChangeFailed", "팀 권한을 변경하지 못했습니다.")));
+        setActionError(messageFrom(error, frozenStatus2Text("studio.frozenStatus2.team.permissionChangeFailed", "팀 권한을 변경하지 못했어요.")));
       }
       return false;
     } finally {
@@ -1524,18 +1524,18 @@ export function StudioTeamPanel({
     if (!workId || !authScopeKey) return;
     const invitationId = visibleSnapshot?.viewer.invitationId;
     if (!invitationId) {
-      setActionError(frozenStatus2Text("studio.frozenStatus2.team.invitationCheckFailed", "최신 초대 조건을 확인하지 못했습니다. 패널을 다시 열어 주세요."));
+      setActionError(frozenStatus2Text("studio.frozenStatus2.team.invitationCheckFailed", "최신 초대 조건을 확인하지 못했어요. 패널을 다시 열어 주세요."));
       return;
     }
     void runMutation(
       `invitation:${action}`,
-      action === "accept" ? frozenStatus2Text("studio.frozenStatus2.team.acceptedNotice", "팀 초대를 수락했습니다.") : frozenStatus2Text("studio.frozenStatus2.team.declinedNotice", "팀 초대를 거절했습니다."),
+      action === "accept" ? frozenStatus2Text("studio.frozenStatus2.team.acceptedNotice", "팀 초대를 수락했어요.") : frozenStatus2Text("studio.frozenStatus2.team.declinedNotice", "팀 초대를 거절했어요."),
       async () => {
         await respondToStudioTeamInvitation(workId, action, invitationId);
         try {
           return await getStudioTeam(workId);
         } catch (error) {
-          throw new StudioTeamPostAcknowledgementRefreshError(action === "accept" ? frozenStatus2Text("studio.frozenStatus2.team.refreshAfterAccept", "초대 수락은 완료됐지만 최신 팀 정보를 불러오지 못했습니다. 다시 시도해 주세요.") : frozenStatus2Text("studio.frozenStatus2.team.refreshAfterDecline", "초대 거절은 완료됐지만 최신 팀 정보를 불러오지 못했습니다. 다시 시도해 주세요."), { cause: error });
+          throw new StudioTeamPostAcknowledgementRefreshError(action === "accept" ? frozenStatus2Text("studio.frozenStatus2.team.refreshAfterAccept", "초대 수락은 완료됐지만 최신 팀 정보를 불러오지 못했어요. 다시 시도해 주세요.") : frozenStatus2Text("studio.frozenStatus2.team.refreshAfterDecline", "초대 거절은 완료됐지만 최신 팀 정보를 불러오지 못했어요. 다시 시도해 주세요."), { cause: error });
         }
       }
     ).then((succeeded) => {
@@ -1592,7 +1592,7 @@ export function StudioTeamPanel({
       );
       if (action === "accept") setSharedWorksRefreshKey((value) => value + 1);
       setInboxFocusTarget(nextFocusTarget);
-      setNotice(action === "accept" ? frozenStatus2Text("studio.frozenStatus2.team.acceptedNotice", "팀 초대를 수락했습니다.") : frozenStatus2Text("studio.frozenStatus2.team.declinedNotice", "팀 초대를 거절했습니다."));
+      setNotice(action === "accept" ? frozenStatus2Text("studio.frozenStatus2.team.acceptedNotice", "팀 초대를 수락했어요.") : frozenStatus2Text("studio.frozenStatus2.team.declinedNotice", "팀 초대를 거절했어요."));
     } catch (error) {
       if (!isStudioTeamRequestScopeCurrent(requestScope, currentScopeRef.current)) return;
       if (shouldReloadStudioTeamInvitation(error)) {
@@ -1601,7 +1601,7 @@ export function StudioTeamPanel({
         setInvitationsLoaded(false);
         setInvitationsReloadKey((value) => value + 1);
       } else {
-        setActionError(messageFrom(error, frozenStatus2Text("studio.frozenStatus2.team.respondFailed", "팀 초대에 응답하지 못했습니다.")));
+        setActionError(messageFrom(error, frozenStatus2Text("studio.frozenStatus2.team.respondFailed", "팀 초대에 응답하지 못했어요.")));
       }
     } finally {
       if (isStudioTeamRequestScopeCurrent(requestScope, currentScopeRef.current)) {

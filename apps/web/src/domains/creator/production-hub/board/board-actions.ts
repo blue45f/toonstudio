@@ -92,7 +92,7 @@ export function createBoardActions(getContext: () => BoardActionContext): BoardA
         detail:
           revert && !revert.allowed
             ? ctx.bt(
-                "이 이동은 작업 상태 규칙상 되돌릴 수 없습니다. 필요하면 '잠시 멈춤'이나 '막힘'을 거쳐 옮기세요.",
+                "이 이동은 작업 상태 규칙상 되돌릴 수 없어요. 필요하면 '잠시 멈춤'이나 '막힘'을 거쳐 옮기세요.",
                 "This step can't be undone under the status rules. Use Paused or Blocked first if you need to step back.",
               )
             : undefined,
@@ -104,7 +104,7 @@ export function createBoardActions(getContext: () => BoardActionContext): BoardA
       ctx.show({
         tone: "error",
         message: commit.failure,
-        detail: errorText(cause, ctx.bt("변경을 저장하지 못했습니다.", "Couldn't save the change.")),
+        detail: errorText(cause, ctx.bt("변경을 저장하지 못했어요.", "Couldn't save the change.")),
       });
       return false;
     } finally {
@@ -116,12 +116,12 @@ export function createBoardActions(getContext: () => BoardActionContext): BoardA
     const ctx = getContext();
     const preview = previewProductionBoardRevert(ctx.aggregate, moved, new Date().toISOString(), ctx.translate);
     if (!preview.allowed) {
-      ctx.show({ tone: "warning", message: ctx.bt("이제는 되돌릴 수 없습니다", "Can't undo anymore"), detail: preview.reason });
+      ctx.show({ tone: "warning", message: ctx.bt("이제는 되돌릴 수 없어요", "Can't undo anymore"), detail: preview.reason });
       return;
     }
     await commitTransitions(preview, {
-      message: ctx.bt("이동을 되돌렸습니다.", "Move undone."),
-      failure: ctx.bt("되돌리지 못했습니다", "Couldn't undo"),
+      message: ctx.bt("이동을 되돌렸어요.", "Move undone."),
+      failure: ctx.bt("되돌리지 못했어요", "Couldn't undo"),
       offerUndo: false,
     });
   };
@@ -150,7 +150,7 @@ export function createBoardActions(getContext: () => BoardActionContext): BoardA
     const count = preview.transitions.length;
     return commitTransitions(preview, {
       message: ctx.bt(
-        `${count}개 작업을 ${move.columnLabel} 상태로 이동했습니다.`,
+        `${count}개 작업을 ${move.columnLabel} 상태로 이동했어요.`,
         `Moved ${count} ${count === 1 ? "task" : "tasks"} to ${move.columnLabel}.`,
       ),
       failure: ctx.bt("이동을 저장하지 못해 원래 자리로 되돌렸어요", "Couldn't save the move, so it was put back"),
@@ -193,7 +193,7 @@ export function createBoardActions(getContext: () => BoardActionContext): BoardA
       ctx.show({
         tone: "error",
         message: messages.failure,
-        detail: errorText(cause, ctx.bt("변경을 저장하지 못했습니다.", "Couldn't save the change.")),
+        detail: errorText(cause, ctx.bt("변경을 저장하지 못했어요.", "Couldn't save the change.")),
       });
       return false;
     } finally {
@@ -209,7 +209,7 @@ export function createBoardActions(getContext: () => BoardActionContext): BoardA
       task,
       { title: next },
       {
-        success: ctx.bt("제목을 바꿨습니다.", "Title updated."),
+        success: ctx.bt("제목을 바꿨어요.", "Title updated."),
         failure: ctx.bt("제목을 저장하지 못해 원래대로 되돌렸어요", "Couldn't save the title, so it was reverted"),
       },
       (fresh) => void rename(fresh, task.title),
@@ -223,7 +223,7 @@ export function createBoardActions(getContext: () => BoardActionContext): BoardA
       task,
       { dueAt },
       {
-        success: dueAt ? ctx.bt("기한을 바꿨습니다.", "Due date updated.") : ctx.bt("기한을 지웠습니다.", "Due date cleared."),
+        success: dueAt ? ctx.bt("기한을 바꿨어요.", "Due date updated.") : ctx.bt("기한을 지웠어요.", "Due date cleared."),
         failure: ctx.bt("기한을 저장하지 못해 원래대로 되돌렸어요", "Couldn't save the due date, so it was reverted"),
       },
       (fresh) => void setDueDate(fresh, task.dueAt),
@@ -240,7 +240,7 @@ export function createBoardActions(getContext: () => BoardActionContext): BoardA
       task,
       { assignmentIds: next },
       {
-        success: ctx.bt("담당자를 바꿨습니다.", "Assignees updated."),
+        success: ctx.bt("담당자를 바꿨어요.", "Assignees updated."),
         failure: ctx.bt("담당자를 저장하지 못해 원래대로 되돌렸어요", "Couldn't save the assignees, so it was reverted"),
       },
       (fresh) => void setAssignees(fresh, task.assignmentIds),
@@ -253,8 +253,8 @@ export function createBoardActions(getContext: () => BoardActionContext): BoardA
     const opId = ctx.begin(new Map(), tasks);
     const message =
       tasks.length === 1
-        ? ctx.bt("카드를 추가했습니다. 초안 상태로 시작합니다.", "Card added as a draft.")
-        : ctx.bt(`카드 ${tasks.length}장을 추가했습니다. 초안 상태로 시작합니다.`, `Added ${tasks.length} draft cards.`);
+        ? ctx.bt("카드를 추가했어요. 초안 상태로 시작해요.", "Card added as a draft.")
+        : ctx.bt(`카드 ${tasks.length}장을 추가했어요. 초안 상태로 시작해요.`, `Added ${tasks.length} draft cards.`);
     try {
       await ctx.execute(
         { type: "upsert-task-batch", tasks, expectedAbsentTaskIds: tasks.map((task) => task.id) },
@@ -267,8 +267,8 @@ export function createBoardActions(getContext: () => BoardActionContext): BoardA
       ctx.announce("");
       ctx.show({
         tone: "error",
-        message: ctx.bt("카드를 저장하지 못했어요. 입력한 제목은 그대로 두었습니다", "Couldn't save the cards. Your text was kept"),
-        detail: errorText(cause, ctx.bt("변경을 저장하지 못했습니다.", "Couldn't save the change.")),
+        message: ctx.bt("카드를 저장하지 못했어요. 입력한 제목은 그대로 두었어요", "Couldn't save the cards. Your text was kept"),
+        detail: errorText(cause, ctx.bt("변경을 저장하지 못했어요.", "Couldn't save the change.")),
       });
       return false;
     } finally {

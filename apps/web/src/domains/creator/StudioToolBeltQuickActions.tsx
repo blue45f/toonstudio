@@ -24,17 +24,17 @@ function StudioToolBeltHintTarget(props: StudioToolBeltHintTargetProps) {
 const QUICK_ACTION_HINTS = {
   undo: studioToolHintFromLabel(
     "실행취소",
-    "가장 최근 편집 작업을 한 단계 되돌립니다.",
+    "가장 최근에 한 편집을 한 단계 되돌려요.",
     "⌘Z"
   ),
   redo: studioToolHintFromLabel(
     "다시실행",
-    "실행취소로 되돌린 작업을 한 단계 다시 적용합니다.",
+    "실행취소로 되돌린 작업을 한 단계 다시 적용해요.",
     "⌘⇧Z"
   ),
   history: studioToolHintFromLabel(
     "작업 내역",
-    "편집 기록을 열어 이전 작업 지점을 확인하고 원하는 상태로 이동합니다.",
+    "편집 기록을 열어 이전 작업 지점을 보고 원하는 상태로 돌아가요.",
     undefined,
     "history"
   ),
@@ -82,7 +82,7 @@ export const StudioToolBeltQuickActions = memo(function StudioToolBeltQuickActio
           collaborationDocumentLocked
             ? collaborationLockMessage()
             : hi === 0
-              ? r3c07StatusText("studio.panelStatus.r3c07.toolBeltQuickActions.undoEmpty", "되돌릴 이전 작업이 없습니다.")
+              ? r3c07StatusText("studio.panelStatus.r3c07.toolBeltQuickActions.undoEmpty", "되돌릴 이전 작업이 없어요.")
               : undefined
         }
       >
@@ -112,7 +112,7 @@ export const StudioToolBeltQuickActions = memo(function StudioToolBeltQuickActio
           collaborationDocumentLocked
             ? collaborationLockMessage()
             : hi >= history.length - 1
-              ? r3c07StatusText("studio.panelStatus.r3c07.toolBeltQuickActions.redoEmpty", "다시 적용할 작업이 없습니다.")
+              ? r3c07StatusText("studio.panelStatus.r3c07.toolBeltQuickActions.redoEmpty", "다시 적용할 작업이 없어요.")
               : undefined
         }
       >

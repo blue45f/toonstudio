@@ -99,7 +99,7 @@ describe("StudioScrollPreviewPanel rhythm analysis", () => {
 
     expect(html).toContain('data-insight-code="OVERSIZED_PANEL"');
     expect(html).toContain("세로로 과도하게 긴 컷");
-    expect(html).toContain("한눈에 들어오도록 컷을 나누거나");
+    expect(html).toContain("한 화면에 다 들어오도록 컷을 나누거나");
   });
 
   it("keeps page selection optional and exposes per-page rhythm badges as read-only overlays", () => {

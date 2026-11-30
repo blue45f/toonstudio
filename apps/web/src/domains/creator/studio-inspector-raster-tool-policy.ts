@@ -25,7 +25,7 @@ export interface StudioInspectorRasterToolPolicy {
 }
 
 const FALLBACK_BLOCKED_REASON =
-  "현재 페이지 상태에서는 이 도구를 시작할 수 없습니다.";
+  "지금 페이지 상태에서는 이 도구를 시작할 수 없어요.";
 
 function blockedPolicy(gate: StudioRasterToolGate): StudioInspectorRasterToolPolicy {
   const unavailableReason = gate.reason ?? FALLBACK_BLOCKED_REASON;
@@ -63,7 +63,7 @@ export function resolveStudioInspectorRasterToolPolicy(
         targetLabel: "선택 이미지",
         description:
           gate.reason ??
-          "선택한 이미지 레이어에서 별도 합성 준비 없이 바로 실행합니다.",
+          "선택한 이미지 레이어에서 별도 합성 준비 없이 바로 실행해요.",
         unavailableReason: gate.enabled ? null : gate.reason ?? FALLBACK_BLOCKED_REASON,
       };
 
@@ -77,7 +77,7 @@ export function resolveStudioInspectorRasterToolPolicy(
         targetLabel: "표시 이미지",
         description:
           gate.reason ??
-          "사용 가능한 이미지 레이어를 자동으로 연결한 뒤 실행합니다.",
+          "쓸 수 있는 이미지 레이어를 자동으로 연결한 뒤 실행해요.",
         unavailableReason: null,
       };
 
@@ -91,7 +91,7 @@ export function resolveStudioInspectorRasterToolPolicy(
         targetLabel: "벡터 선화",
         description:
           gate.reason ??
-          "표시 중인 벡터 선화를 보존하고 별도 채색 레이어를 준비한 뒤 실행합니다.",
+          "표시 중인 벡터 선화는 그대로 두고 별도 채색 레이어를 준비한 뒤 실행해요.",
         unavailableReason: null,
       };
 
@@ -105,7 +105,7 @@ export function resolveStudioInspectorRasterToolPolicy(
         targetLabel: "현재 페이지 합성본",
         description:
           gate.reason ??
-          "원본 벡터 레이어를 보존한 페이지 합성본을 준비한 뒤 실행합니다.",
+          "원본 벡터 레이어는 그대로 두고 페이지 합성본을 준비한 뒤 실행해요.",
         unavailableReason: null,
       };
 
@@ -121,7 +121,7 @@ export function resolveStudioInspectorRasterToolPolicy(
         targetLabel: "현재 페이지 합성본",
         description:
           gate.reason ??
-          "원본 벡터 레이어를 보존한 페이지 합성본을 준비한 뒤 실행합니다.",
+          "원본 벡터 레이어는 그대로 두고 페이지 합성본을 준비한 뒤 실행해요.",
         unavailableReason: null,
       };
 

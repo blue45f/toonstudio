@@ -105,7 +105,7 @@ describe("StudioSceneSnapshotPanel", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "장면 스냅샷 검색" }), {
       target: { value: "없는 태그" },
     });
-    expect(screen.getByText("검색 결과가 없습니다")).toBeTruthy();
+    expect(screen.getByText("검색 결과가 없어요")).toBeTruthy();
   });
 
   it("captures the whole current page metadata, theme and normalized tags", async () => {
@@ -263,7 +263,7 @@ describe("StudioSceneSnapshotPanel", () => {
 
     expect(
       await screen.findByText(
-        "SQLite/OPFS 개인 장면 라이브러리를 사용할 수 없습니다. 저장되지 않았습니다."
+        "SQLite/OPFS 개인 장면 라이브러리를 사용할 수 없어요. 저장되지 않았어요."
       )
     ).toBeTruthy();
     expect(

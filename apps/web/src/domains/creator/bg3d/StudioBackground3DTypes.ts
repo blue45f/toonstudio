@@ -154,7 +154,7 @@ export function loadStudioBg3dModelThumbnailRuntime(): Promise<StudioBg3dModelTh
 
 export const VIEWPORT_BTN =
   "grid size-11 place-items-center rounded-lg border border-line/70 bg-panel/80 text-fg-2 shadow-sm backdrop-blur transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-out-expo hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.94] motion-reduce:transition-colors motion-reduce:active:scale-100 sm:size-9";
-export const DEFAULT_LT_USER_PRESET_DESCRIPTION = "현재 장면에서 저장한 LT 선화·톤 설정입니다.";
+export const DEFAULT_LT_USER_PRESET_DESCRIPTION = "현재 장면에서 저장한 LT 선화·톤 설정이에요.";
 export const EMPTY_THREE_ANIMATION_CLIPS: readonly THREE.AnimationClip[] = Object.freeze([]);
 export const EMPTY_THREE_JOINTS: readonly StudioBg3dThreeJointDescriptor[] = Object.freeze([]);
 export const EMPTY_THREE_MORPH_TARGETS: readonly StudioBg3dThreeMorphDescriptor[] = Object.freeze([]);
@@ -163,11 +163,11 @@ export const STUDIO_BG3D_LT_INSERT_WORKER_TIMEOUT_MS = 120_000;
 
 export const BG_PANEL_TABS: Array<{ id: BgPanelTab; label: string; icon: typeof Boxes; hint: string }> = [
   { id: "shapes", label: "도형", icon: Boxes, hint: "추가 · 선택한 도형 수치 편집" },
-  { id: "templates", label: "템플릿", icon: LayoutTemplate, hint: "교실·거리·카페처럼 완성된 공간을 한 번에 추가" },
-  { id: "layers", label: "레이어", icon: Layers, hint: "목록 · 선택 · 복제 · 삭제" },
+  { id: "templates", label: "템플릿", icon: LayoutTemplate, hint: "교실, 거리, 카페처럼 완성된 공간을 한 번에 추가" },
+  { id: "layers", label: "레이어", icon: Layers, hint: "목록 보기, 선택, 복제, 삭제" },
   { id: "view", label: "보기", icon: Camera, hint: "카메라 프리셋 · 선화 미리보기" },
-  { id: "lt", label: "LT", icon: ScanLine, hint: "컬러 · 선화 · 톤 출력 설정" },
-  { id: "models", label: "에셋", icon: Hexagon, hint: "캐릭터 · 크리처 · 소품과 범용 3D 모델" },
+  { id: "lt", label: "LT", icon: ScanLine, hint: "컬러, 선화, 톤 출력 설정" },
+  { id: "models", label: "소재", icon: Hexagon, hint: "캐릭터, 크리처, 소품 같은 3D 모델" },
 ];
 
 export const TRANSFORM_MODES: Array<{
@@ -183,7 +183,7 @@ export const TRANSFORM_MODES: Array<{
     hint: {
       id: "bg3d:transform:translate",
       title: "3D 객체 이동",
-      description: "선택한 배경 객체의 축 기즈모를 끌어 장면 안에서 위치를 조정합니다.",
+      description: "선택한 배경 객체의 축 기즈모를 끌어 장면 안에서 위치를 조정해요.",
       shortcut: "T",
       preview: "object-translate",
       tip: "스냅을 켜면 현재 이동 간격에 맞춰 정확하게 배치할 수 있어요.",
@@ -196,7 +196,7 @@ export const TRANSFORM_MODES: Array<{
     hint: {
       id: "bg3d:transform:rotate",
       title: "3D 객체 회전",
-      description: "선택한 배경 객체의 회전 링을 끌어 X·Y·Z축 방향을 조정합니다.",
+      description: "선택한 배경 객체의 회전 링을 끌어 X, Y, Z축 방향을 조정해요.",
       shortcut: "R",
       preview: "object-rotate",
       tip: "회전 스냅을 켜면 일정한 각도로 건물과 소품의 방향을 맞출 수 있어요.",
@@ -209,7 +209,7 @@ export const TRANSFORM_MODES: Array<{
     hint: {
       id: "bg3d:transform:scale",
       title: "3D 객체 크기",
-      description: "선택한 배경 객체의 스케일 핸들을 끌어 축별 크기를 조정합니다.",
+      description: "선택한 배경 객체의 스케일 핸들을 끌어 축별 크기를 조정해요.",
       shortcut: "S",
       preview: "object-scale",
       tip: "형태가 뒤틀리지 않게 하려면 축 중앙의 균일 크기 핸들을 사용하세요.",
@@ -221,7 +221,7 @@ export const BG3D_VIEWPORT_HINTS = {
   quad: {
     id: "bg3d:view:quad",
     title: "4분할 뷰 열기",
-    description: "다음 클릭으로 원근·위·앞·오른쪽 시점을 함께 열어 객체의 깊이와 정렬을 확인합니다.",
+    description: "다음 클릭으로 원근, 위, 앞, 오른쪽 시점을 함께 열어 객체의 깊이와 정렬을 확인해요.",
     preview: "quad-view",
     previewVariant: "open",
     tip: "정면과 측면을 함께 보면서 배치하면 원근 화면에서 생기는 겹침을 줄일 수 있어요.",
@@ -229,21 +229,21 @@ export const BG3D_VIEWPORT_HINTS = {
   undo: {
     id: "bg3d:history:undo",
     title: "3D 작업 실행 취소",
-    description: "직전에 적용한 3D 장면 편집을 한 단계 되돌립니다.",
+    description: "직전에 적용한 3D 장면 편집을 한 단계 되돌려요.",
     shortcut: "⌘Z",
     preview: "undo",
   },
   redo: {
     id: "bg3d:history:redo",
     title: "3D 작업 다시 실행",
-    description: "실행 취소한 3D 장면 편집을 다시 적용합니다.",
+    description: "실행 취소한 3D 장면 편집을 다시 적용해요.",
     shortcut: "⌘⇧Z",
     preview: "redo",
   },
   snap: {
     id: "bg3d:transform:snap",
     title: "변형 스냅 켜기",
-    description: "다음 클릭으로 이동과 회전을 설정한 간격에 맞춰 붙여 배경 구조를 반듯하게 정렬합니다.",
+    description: "다음 클릭으로 이동과 회전을 설정한 간격에 맞춰 붙여 배경 구조를 반듯하게 정렬해요.",
     preview: "object-snap",
     previewVariant: "enable",
     tip: "세부 간격과 적용 축은 도형 패널의 변형 스냅에서 바꿀 수 있어요.",
@@ -251,56 +251,56 @@ export const BG3D_VIEWPORT_HINTS = {
   ground: {
     id: "bg3d:object:ground",
     title: "바닥에 접지",
-    description: "선택한 도형이나 모델의 가장 낮은 지점을 계산해 바닥 높이에 정확히 맞춥니다.",
+    description: "선택한 도형이나 모델의 가장 낮은 지점을 계산해 바닥 높이에 정확히 맞춰요.",
     preview: "object-ground",
   },
   originGround: {
     id: "bg3d:object:origin-ground",
     title: "원점 · 바닥 정렬",
-    description: "선택한 객체의 실제 지오메트리 경계를 XZ 원점 중앙에 놓고 가장 낮은 지점을 Y=0에 맞춥니다.",
+    description: "선택한 객체의 실제 지오메트리 경계를 XZ 원점 중앙에 놓고 가장 낮은 지점을 Y=0에 맞춰요.",
     preview: "object-ground",
-    tip: "피벗이 모델 밖에 있는 OBJ·GLB도 보이는 지오메트리를 기준으로 정렬합니다.",
+    tip: "피벗이 모델 밖에 있는 OBJ·GLB도 보이는 지오메트리를 기준으로 정렬해요.",
   },
   surfaceSnap: {
     id: "bg3d:object:surface-snap",
     title: "표면에 붙이기",
-    description: "선택한 객체를 다른 3D 객체의 클릭한 면에 한 번에 배치합니다. 선택과 회전은 그대로 유지됩니다.",
+    description: "선택한 객체를 다른 3D 객체의 클릭한 면에 한 번에 배치해요. 선택과 회전은 그대로 유지돼요.",
     preview: "object-snap",
     previewVariant: "enable",
-    tip: "버튼을 누른 뒤 대상 표면을 클릭하세요. 선택 객체와 그 자식은 대상으로 사용하지 않습니다.",
+    tip: "버튼을 누른 뒤 대상 표면을 클릭하세요. 선택 객체와 그 자식은 대상으로 사용하지 않아요.",
   },
   focus: {
     id: "bg3d:camera:focus-selection",
     title: "선택 객체 화면 맞춤",
-    description: "선택한 객체들의 보이는 지오메트리를 출력 프레임에 여백과 함께 맞춥니다. 원근·직교 투영과 카메라 기울기도 유지합니다.",
+    description: "선택한 객체들의 보이는 지오메트리를 출력 프레임에 여백과 함께 맞춰요. 원근·직교 투영과 카메라 기울기도 유지해요.",
     preview: "camera-zoom",
-    tip: "여러 객체를 함께 선택해 구도를 잡을 수 있습니다. 숨긴 객체는 제외하고, 실행 취소로 이전 구도를 복원합니다.",
+    tip: "여러 객체를 함께 선택해 구도를 잡을 수 있어요. 숨긴 객체는 제외하고, 실행 취소로 이전 구도를 복원해요.",
   },
   zoomIn: {
     id: "bg3d:camera:zoom-in",
     title: "3D 화면 확대",
-    description: "카메라를 장면 안쪽으로 이동해 선택한 배경의 세부를 크게 봅니다.",
+    description: "카메라를 장면 안쪽으로 이동해 선택한 배경의 세부를 크게 봐요.",
     preview: "camera-zoom",
   },
   zoomOut: {
     id: "bg3d:camera:zoom-out",
     title: "3D 화면 축소",
-    description: "카메라를 장면 바깥쪽으로 이동해 배경 전체의 구도와 여백을 확인합니다.",
+    description: "카메라를 장면 바깥쪽으로 이동해 배경 전체의 구도와 여백을 확인해요.",
     preview: "camera-zoom",
   },
   resetView: {
     id: "bg3d:camera:reset",
     title: "3D 시점 초기화",
-    description: "카메라 위치와 바라보는 지점을 기본 원근 구도로 되돌립니다.",
+    description: "카메라 위치와 바라보는 지점을 기본 원근 구도로 되돌려요.",
     preview: "camera-reset",
   },
   linePreview: {
     id: "bg3d:view:line-preview",
     title: "선화 미리보기 켜기",
-    description: "다음 클릭으로 재질색 대신 외곽선 중심의 장면을 표시해 웹툰 배경 선화 밀도를 확인합니다.",
+    description: "다음 클릭으로 재질색 대신 외곽선 중심의 장면을 표시해 웹툰 배경 선화 밀도를 확인해요.",
     preview: "line-art",
     previewVariant: "enable",
-    tip: "최종 레이어 분리는 LT 탭의 선화·컬러·톤 설정을 사용합니다.",
+    tip: "최종 레이어 분리는 LT 탭의 선화, 컬러, 톤 설정을 사용해요.",
   },
 } satisfies Record<string, StudioToolHintSpec>;
 

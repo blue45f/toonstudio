@@ -122,7 +122,7 @@ export const STUDIO_FLASH_SUBTOOL_PRESETS: Readonly<
   flash: {
     variant: "flash",
     label: "기본 플래시",
-    description: "내부 톱니 별 코어와 촘촘한 방사형 테이퍼 광선으로 대사·아이디어를 강조합니다.",
+    description: "내부 톱니 별 코어와 촘촘한 방사형 테이퍼 광선으로 대사·아이디어를 강조해요.",
     defaults: {
       rayCount: 108,
       rayBaseWidthPx: 2.6,
@@ -138,7 +138,7 @@ export const STUDIO_FLASH_SUBTOOL_PRESETS: Readonly<
   "dense-flash": {
     variant: "dense-flash",
     label: "조밀 플래시",
-    description: "백색 코어 주위에 매우 빽빽한 광선 고리를 형성해 강렬한 역광 효과를 만듭니다.",
+    description: "백색 코어 주위에 매우 빽빽한 광선 고리를 형성해 강렬한 역광 효과를 만들어요.",
     defaults: {
       rayCount: 200,
       rayBaseWidthPx: 3.1,
@@ -154,7 +154,7 @@ export const STUDIO_FLASH_SUBTOOL_PRESETS: Readonly<
   "sea-urchin": {
     variant: "sea-urchin",
     label: "성게 플래시",
-    description: "톱니 없는 매끈한 중심 주변으로 아주 가는 바늘 광선을 방사합니다.",
+    description: "톱니 없는 매끈한 중심 주변으로 아주 가는 바늘 광선을 방사해요.",
     defaults: {
       rayCount: 160,
       rayBaseWidthPx: 1.35,
@@ -170,7 +170,7 @@ export const STUDIO_FLASH_SUBTOOL_PRESETS: Readonly<
   firework: {
     variant: "firework",
     label: "불꽃 플래시",
-    description: "중심 폭발과 주변 위성 방사 군집을 함께 배치해 반짝이는 연출을 만듭니다.",
+    description: "중심 폭발과 주변 위성 방사 군집을 함께 배치해 반짝이는 연출을 만들어요.",
     defaults: {
       rayCount: 64,
       rayBaseWidthPx: 2.1,
@@ -186,7 +186,7 @@ export const STUDIO_FLASH_SUBTOOL_PRESETS: Readonly<
   "flash-pattern": {
     variant: "flash-pattern",
     label: "패턴 플래시",
-    description: "긴 주광선과 짧은 보조광선을 규칙적 주기로 교차 배치한 장식 플래시입니다.",
+    description: "긴 주광선과 짧은 보조광선을 규칙적 주기로 교차 배치한 장식 플래시예요.",
     defaults: {
       rayCount: 96,
       rayBaseWidthPx: 2.8,

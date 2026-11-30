@@ -288,7 +288,7 @@ export function CompareReviewViewer({
         } else {
           setPicked(null);
           setColorError(bt(
-            "이 이미지는 색을 찍을 수 없습니다. (외부 이미지 보안 제한)",
+            "이 이미지는 색을 찍을 수 없어요. (외부 이미지 보안 제한)",
             "This image can't be sampled (external image security limit).",
           ));
         }
@@ -327,7 +327,7 @@ export function CompareReviewViewer({
     onCommentsChange(next);
     setDraftPin(null);
     setSelectedPinId(`pin-${threadId}`);
-    announce(bt("핀을 꽂았습니다.", "Pin added."));
+    announce(bt("핀을 꽂았어요.", "Pin added."));
   }, [draftPin, composerBody, composerUrgent, composerAssigneeId, comments, currentActor, assigneeOptions, onCommentsChange, announce, bt]);
 
   const submitReply = useCallback(() => {
@@ -369,10 +369,10 @@ export function CompareReviewViewer({
       <div className="rounded-2xl border border-dashed border-line bg-panel p-6 text-center" data-testid="crv-empty">
         {voiceReplayError ? <p role="alert" className="mb-3 rounded-xl border border-warn/35 bg-warn/10 p-3 text-sm text-fg">{voiceReplayError}</p> : null}
         <ProcessCompareNoDataArt />
-        <p className="mt-2 text-sm font-bold text-fg">{bt("비교할 이미지가 아직 모자랍니다", "Not enough images to compare yet")}</p>
+        <p className="mt-2 text-sm font-bold text-fg">{bt("비교할 이미지가 아직 모자라요", "Not enough images to compare yet")}</p>
         <p className="mx-auto mt-1 max-w-lg text-xs leading-5 text-fg-2">
           {bt(
-            "위 소스 풀에 버전·외부 이미지·지난 회차 중 2개 이상을 모아 페인에 배치하세요.",
+            "위 소스 풀에 버전, 외부 이미지, 지난 회차 중 2개 이상을 모아 페인에 배치하세요.",
             "Collect at least 2 sources (versions, external images, past episodes) in the pool above and place them in panes.",
           )}
         </p>
@@ -431,7 +431,7 @@ export function CompareReviewViewer({
             type="button"
             aria-pressed={session.syncView}
             onClick={() => onSessionChange(setCompareSyncView(session, !session.syncView))}
-            title={bt("한 페인을 확대·이동하면 모든 페인이 같은 배율·위치로 움직입니다", "Zoom and pan together across all panes")}
+            title={bt("한 페인을 확대·이동하면 모든 페인이 같은 배율·위치로 움직여요", "Zoom and pan together across all panes")}
             className={cn("inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 text-xs font-bold", session.syncView ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2")}
           >
             {session.syncView ? <Link2 size={15} aria-hidden="true" /> : <Link2Off size={15} aria-hidden="true" />}
@@ -441,7 +441,7 @@ export function CompareReviewViewer({
             type="button"
             aria-pressed={session.flipBoth}
             onClick={() => onSessionChange(setCompareFlipBoth(session, !session.flipBoth))}
-            title={bt("모든 페인을 동시에 좌우 반전해 구도를 확인합니다", "Flip all panes horizontally to check composition")}
+            title={bt("모든 페인을 동시에 좌우 반전해 구도를 확인해요", "Flip all panes horizontally to check composition")}
             className={cn("inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 text-xs font-bold", session.flipBoth ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2")}
           >
             <FlipHorizontal2 size={15} aria-hidden="true" />
@@ -451,7 +451,7 @@ export function CompareReviewViewer({
             type="button"
             aria-pressed={session.diffOn}
             onClick={() => onSessionChange(setCompareDiffOn(session, !session.diffOn))}
-            title={bt("두 이미지의 차이가 큰 영역을 표시합니다", "Highlight areas with big differences")}
+            title={bt("두 이미지의 차이가 큰 영역을 표시해요", "Highlight areas with big differences")}
             className={cn("inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 text-xs font-bold", session.diffOn ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2")}
           >
             <ScanSearch size={15} aria-hidden="true" />
@@ -461,7 +461,7 @@ export function CompareReviewViewer({
             type="button"
             aria-pressed={eyedropperActive}
             onClick={() => { setEyedropperActive((v) => !v); if (pinMode) onPinModeChange(false); }}
-            title={bt("이미지를 눌러 색을 찍고 팔레트에 등록합니다", "Click the image to sample a color")}
+            title={bt("이미지를 눌러 색을 찍고 팔레트에 등록해요", "Click the image to sample a color")}
             className={cn("inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 text-xs font-bold", eyedropperActive ? "border-accent bg-accent-soft text-accent" : "border-line bg-card text-fg-2")}
           >
             <Pipette size={15} aria-hidden="true" />
@@ -482,7 +482,7 @@ export function CompareReviewViewer({
       {presetStatus ? <p role="status" className="text-xs font-bold text-accent">{presetStatus}</p> : null}
       {session.diffOn && !aligned && session.mode !== "panes" ? (
         <p role="status" className="text-xs text-fg-2">
-          {bt("정렬 오프셋이 걸려 있어 차이 표시가 어긋날 수 있습니다. 고급 설정에서 오프셋을 0으로 맞추면 정확해집니다.", "Alignment offsets are set, so differences may be off. Zero the offsets in Advanced for exact results.")}
+          {bt("정렬 오프셋이 걸려 있어 차이 표시가 어긋날 수 있어요. 고급 설정에서 오프셋을 0으로 맞추면 정확해져요.", "Alignment offsets are set, so differences may be off. Zero the offsets in Advanced for exact results.")}
         </p>
       ) : null}
 
@@ -668,7 +668,7 @@ export function CompareReviewViewer({
           ) : null}
           <p className="max-w-md text-xs leading-5 text-fg-3">
             {bt(
-              "여백 차이로 기준점이 어긋난 이미지는 오프셋을 한 번 맞춰 두면, 잠금을 켠 채 확대·이동해도 그 기준으로 함께 움직입니다.",
+              "여백 차이로 기준점이 어긋난 이미지는 오프셋을 한 번 맞춰 두면, 잠금을 켠 채 확대·이동해도 그 기준으로 함께 움직여요.",
               "If margins shift the anchor point, set the offset once — with lock on, zoom and pan keep that alignment.",
             )}
           </p>
@@ -688,7 +688,7 @@ export function CompareReviewViewer({
             <button
               type="button"
               className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-lg bg-accent px-3 text-xs font-bold text-on-accent"
-              onClick={() => { onPickColor(picked.hex); announce(bt("팔레트에 등록했습니다.", "Added to palette.")); }}
+              onClick={() => { onPickColor(picked.hex); announce(bt("팔레트에 등록했어요.", "Added to palette.")); }}
             >
               <Check size={14} aria-hidden="true" /> {bt("팔레트에 등록", "Add to palette")}
             </button>
@@ -723,7 +723,7 @@ export function CompareReviewViewer({
           <div className="flex flex-wrap items-center gap-3">
             <label className="inline-flex min-h-11 items-center gap-1.5 text-xs font-bold text-fg-2">
               <input type="checkbox" checked={composerUrgent} onChange={(event) => setComposerUrgent(event.target.checked)} />
-              {bt("긴급 (필수 수정 — 승인 잠금)", "Urgent (required fix — locks approval)")}
+              {bt("긴급 (필수 수정: 승인 잠금)", "Urgent (required fix — locks approval)")}
             </label>
             {assigneeOptions.length ? (
               <label className="inline-flex items-center gap-1.5 text-xs font-bold text-fg-2">
@@ -762,7 +762,7 @@ export function CompareReviewViewer({
               : bt(`미해결 ${openPinCount} · 긴급 ${urgentPinCount}`, `${openPinCount} open · ${urgentPinCount} urgent`)}
           </span>
           {pinMode ? (
-            <span className="ml-auto text-xs font-bold text-accent">{bt("이미지를 누르면 핀이 꽂힙니다", "Click an image to drop a pin")}</span>
+            <span className="ml-auto text-xs font-bold text-accent">{bt("이미지를 누르면 핀이 꽂혀요", "Click an image to drop a pin")}</span>
           ) : null}
         </div>
         {focusedPins.length ? (
@@ -790,7 +790,7 @@ export function CompareReviewViewer({
           </ul>
         ) : (
           <p className="mt-2 text-xs text-fg-3">
-            {bt("이 이미지에는 아직 핀이 없습니다. '핀 꽂기'를 켜고 이미지를 누르세요.", "No pins on this image yet. Turn on 'Add pins' and click the image.")}
+            {bt("이 이미지에는 아직 핀이 없어요. '핀 꽂기'를 켜고 이미지를 누르세요.", "No pins on this image yet. Turn on 'Add pins' and click the image.")}
           </p>
         )}
 
@@ -870,8 +870,8 @@ export function CompareReviewViewer({
           : session.mode === "overlay"
             ? bt("두 이미지를 겹쳐 놓고 투명도를 조절해 선·구도의 어긋남을 확인하세요", "Stack the images and adjust opacity to spot line and layout drift")
             : session.mode === "blink"
-              ? bt("두 이미지가 번갈아 표시됩니다 · 깜빡일 때 달라 보이는 곳이 차이입니다", "Images alternate · what changes between flips is the difference")
-              : bt("휠로 확대 · 드래그로 이동 · 잠금을 켜면 모든 페인이 함께 움직입니다", "Wheel to zoom · drag to pan · with lock on, all panes move together")}
+              ? bt("두 이미지가 번갈아 표시돼요 · 깜빡일 때 달라 보이는 곳이 차이예요", "Images alternate · what changes between flips is the difference")
+              : bt("휠로 확대 · 드래그로 이동 · 잠금을 켜면 모든 페인이 함께 움직여요", "Wheel to zoom · drag to pan · with lock on, all panes move together")}
       </p>
       <div className="crv-live" aria-live="polite">{liveMessage}</div>
     </div>

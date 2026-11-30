@@ -329,7 +329,7 @@ function FileReport({
         <p className="mt-3 rounded-lg border border-line bg-raised px-3 py-2 text-[0.62rem] leading-relaxed text-fg-3">
           {t(
             "studio.panelStatus.fileCenter.fileOpenDirectlyUnavailable",
-            "이 파일은 여기서 직접 열지 않습니다. 위 변환 권장안을 적용한 사본을 준비하세요.",
+            "이 파일은 여기서 직접 열지 않아요. 위 변환 권장안을 적용한 사본을 준비하세요.",
           )}
         </p>
       )}
@@ -399,7 +399,7 @@ export function StudioFileControlCenter(): ReactElement {
         t(
           "studio.panelStatus.fileCenter.actionTargetNotFound",
           { label: action.label },
-          "{label} 실행 위치를 찾지 못했습니다.",
+          "{label} 실행 위치를 찾지 못했어요.",
         ),
       );
       return;
@@ -410,7 +410,7 @@ export function StudioFileControlCenter(): ReactElement {
         t(
           "studio.panelStatus.fileCenter.actionCommandNotFound",
           { label: action.label },
-          "{label}의 기존 프로젝트 명령을 찾지 못했습니다.",
+          "{label}의 기존 프로젝트 명령을 찾지 못했어요.",
         ),
       );
       return;
@@ -422,7 +422,7 @@ export function StudioFileControlCenter(): ReactElement {
           || t(
             "studio.panelStatus.fileCenter.actionUnavailableInState",
             { label: action.label },
-            "{label}은 현재 문서 상태에서 사용할 수 없습니다.",
+            "{label}은 현재 문서 상태에서 사용할 수 없어요.",
           ),
       );
       return;
@@ -465,7 +465,7 @@ export function StudioFileControlCenter(): ReactElement {
       setAnnouncement(
         t(
           "studio.panelStatus.fileCenter.persistUnsupported",
-          "이 브라우저는 영구 저장소 요청을 지원하지 않습니다.",
+          "이 브라우저는 영구 저장소 요청을 지원하지 않아요.",
         ),
       );
       return;
@@ -483,7 +483,7 @@ export function StudioFileControlCenter(): ReactElement {
       setAnnouncement(
         t(
           "studio.panelStatus.fileCenter.persistRequestFailed",
-          "브라우저 저장소 보호 요청을 완료하지 못했습니다.",
+          "브라우저 저장소 보호 요청을 완료하지 못했어요.",
         ),
       );
     } finally {
@@ -723,7 +723,7 @@ export function StudioFileControlCenter(): ReactElement {
         ) : (
           <div className="mt-2 flex items-center gap-2 rounded-lg bg-raised/70 px-3 py-2.5 text-[0.62rem] text-fg-3">
             <TriangleAlert size={13} aria-hidden />{" "}
-            {t("studio.panelStatus.fileCenter.recentFilesEmpty", "아직 검사한 로컬 파일이 없습니다.")}
+            {t("studio.panelStatus.fileCenter.recentFilesEmpty", "아직 검사한 로컬 파일이 없어요.")}
           </div>
         )}
       </div>
