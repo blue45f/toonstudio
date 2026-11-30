@@ -119,8 +119,9 @@ interface StudioFilterGalleryStack {
   - 2026-11-29 실측 보정: 512² 사진형 그림에서 기본값으로 잰 시간이 선언한 cost 의 1.25배를 넘은 31종은 cost 를 측정값×1.15로
     올렸다(예: 드라이 브러시 5→12, 대칭 최근접 이웃 10→28, km7 안료 4종 4~5→25~47). 매개변수에 따라 크게 무거워지는
     효과의 매개변수별 보정은 아래 실측 `costFor` 가 맡는다.
-  - 매개변수에 따라 크게 무거워지는 18종(색 줄이기 색 수·오차 확산, 노이즈 반복, 퍼즐 타일 수, 대칭 최근접 이웃 반지름,
-    프랙털 종류·확대, 이미지 기울기 출력 등)은 `studio-filter-gallery-measured-cost.ts` 의 실측 표로 `costFor` 를 낸다.
+  - 매개변수에 따라 크게 무거워지는 21종(색 줄이기 색 수·오차 확산, 노이즈 반복, 퍼즐 타일 수, 대칭 최근접 이웃 반지름,
+    프랙털 종류·확대, 이미지 기울기 출력, 색 바꾸기 기준 색 수, 파형 그라데이션 방사선, 비침 무늬 육각형 등)은
+    `studio-filter-gallery-measured-cost.ts` 의 실측 표로 `costFor` 를 낸다.
     512² 에서 슬라이더 양 끝·선택지·토글을 하나씩 바꿔 잰 기본값 대비 배율을 선형 보간해 곱하고(1 보다 가벼운 배율은 1),
     모두 최대로 둔 측정이 곱보다 크면 그만큼 상호작용을 보정한다. 기본값에서는 선언 cost 를 그대로 낸다.
   - 2026-11-29 슬라이더 수정 리뷰 반영: 반짝임은 실측 표에 밝기 기준·빛살 수·빛살 길이를 더했다(기준 50% 약 2배, 빛살 16개
@@ -143,6 +144,14 @@ interface StudioFilterGalleryStack {
     - 색수차: 방식·바탕과 상관없이 실측 약 1.5~2.1 단위라 하나의 cost 2.2 를 쓴다.
     - 원근 돌출: 512² 기본값은 실측 약 3~4.2 단위라 cost 5 를 쓴다. 16:1 띠의 안쪽 끝에 소실점이 있으면 약 4.8~6.7 단위까지
       오른다(선언의 1.34배, 5절).
+  - 2026-11-29 에 더한 색 바꾸기·파형 그라데이션·비침 무늬: 같은 512² 사진형 그림(불투명·투명 섞임)의 기본값 시간에, 같은
+    실행에서 번갈아 잰 위 실측 보정 효과 중 픽셀당 가벼운 15종(cost = 측정값×1.15)의 cost/시간 중앙값을 곱해 같은 기준으로
+    맞췄다(15회 중앙값을 세 번 잰 중앙값, 이 측정에서 1 단위 ≈ 45~49ns). 색 바꾸기 0.75, 파형 그라데이션 1.2, 비침 무늬 0.95다.
+    선언 cost 의 1.5배를 넘은 변형(기준 색 5개 약 1.9배, 방사선 약 1.6배·오버레이/소프트 라이트 약 1.3배, 육각형 약 1.7배·원
+    약 1.4배)은 실측 표에 넣었고, 모든 측정 변형에서 표가 낸 값이 측정값의 0.98배 이상이다. 색 바꾸기 기본 허용 범위·경계
+    부드러움은 저장소 색상 범위 선택의 기본(거리 20 까지 완전 선택, 40 에서 0)과 맞춘 8%·6%(합 약 36 단위)다. 처음 기본값
+    (20%·15%, 합 약 89)은 살색을 고르면 하늘(거리 약 70)까지 반쯤 물들었다. cost 는 그 넓은 기본값에서 쟀으므로 좁힌 기본값에는
+    넉넉하다.
   - 픽셀 수 × 켜진 겹의 cost 합이 `STUDIO_FILTER_GALLERY_DIRECT_BUDGET`(512K, 약 25~110ms)을 넘으면 이미지 필터 Worker 경로를 쓴다. 메인 스레드에서 수백 ms~수 초 걸리는 스택이 편집기를 멈추지 않게 하기 위해서다.
   - `STUDIO_FILTER_GALLERY_WORK_BUDGET`(2048²×24, 가장 느린 경우 약 22초)을 넘으면 픽셀을 전혀 바꾸지 않는다. 부분 적용으로 결과가 뒤바뀌지 않게 하고, 이미지 필터 Worker 의 30초 시간 제한을 넘는 실행을 받지 않기 위해서다.
 - **결정성**
@@ -158,7 +167,7 @@ interface StudioFilterGalleryStack {
 공개 강좌 주소를 함께 적었다(강좌는 범위·기본값을 밝히지 않아 범위·기본값은 여기서 정했다).
 
 <!-- gallery-table:start -->
-총 113종 · 예술 효과 15 · 붓 터치 7 · 스케치 12 · 텍스처 5 · 스타일화 7 · 왜곡 10 · 픽셀화 8 · 렌더 10 · 노이즈 5 · 흐림 2 · 색 14 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
+총 116종 · 예술 효과 15 · 붓 터치 7 · 스케치 12 · 텍스처 6 · 스타일화 7 · 왜곡 10 · 픽셀화 8 · 렌더 11 · 노이즈 5 · 흐림 2 · 색 15 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
 
 ### 예술 효과 (`artistic`)
 
@@ -218,6 +227,7 @@ interface StudioFilterGalleryStack {
 | `texture.mosaic-tiles` | 모자이크 타일 | 조금씩 어긋난 작은 타일로 이미지를 나누고 타일 사이에 줄눈을 넣어 모서리를 비스듬히 깎습니다. | Photoshop · 모자이크 타일 | 타일 크기, 줄눈 폭, 줄눈 밝기 | 2 |
 | `texture.patchwork` | 패치워크 | 작은 사각형마다 그 영역의 우세한 색을 채우고 사각형을 무작위로 높이거나 낮춰 양각합니다. | Photoshop · 패치워크 | 사각형 크기, 부조 | 1 |
 | `texture.texturizer` | 텍스처화 | 캔버스·삼베·사암·벽돌 같은 재질 결을 골라 배율과 빛 방향에 맞춰 이미지 위에 요철로 얹습니다. | Photoshop · 텍스처화<br>GIMP · 캔버스 적용 | 텍스처, 배율, 부조, 빛 방향, 반전 | 5 |
+| `texture.sheer` | 비침 무늬 | 십자·선·원·사각형·육각형 무늬를 일정한 간격과 각도로 알파에 뚫어 얇은 천처럼 아래가 비치게 합니다(RGB 는 그대로 두고 알파만 줄입니다). | ibisPaint X · 시어(Sheer: 십자·선·원·사각형·육각형) | 무늬, 간격, 굵기, 각도, 비침 정도 | 0.95 |
 
 ### 스타일화 (`stylize`)
 
@@ -273,6 +283,7 @@ interface StudioFilterGalleryStack {
 | `render.maze` | 미로 | 시드로 정해지는 완전 미로를 벽 색과 길 색으로 그려 이미지에 합성합니다. | GIMP · 미로 | 칸 크기, 생성 방식, 벽 색, 길 색, 합성 방식 | 0.5 |
 | `render.sinus` | 사인 패턴 | 서로의 위상을 흔드는 두 사인파로 두 색 물결 무늬를 만들어 합성합니다. | GIMP · 사인(Sinus) | 가로 배율, 세로 배율, 복잡도, 색 1, 색 2, 합성 방식 | 1 |
 | `render.difference-clouds` | 차이 구름 | 프랙털 구름을 만들어 이미지와 차이(\|원본 − 구름\|)로 섞습니다. | Photoshop · 차이 구름 | 구름 크기, 세부 단계 | 3.5 |
+| `render.wave-gradation` | 파형 그라데이션 | 두 색 사이를 되풀이하는 물결 그라데이션을 평행선·동심원·방사선 모양으로 만들어 합성하며, 대비를 올리면 또렷한 줄무늬가 됩니다. | ibisPaint X · 평행 그라데이션(Parallel Gradation)<br>ibisPaint X · 동심원 그라데이션(Concentric Gradation)<br>ibisPaint X · 방사선 그라데이션(Radial Line Gradation) | 종류, 파장, 방사선 수, 대비, 위상, 각도, 중심 X, 중심 Y, 색 1, 색 2, 합성 방식 | 1.2 |
 
 ### 노이즈 (`noise`)
 
@@ -309,6 +320,7 @@ interface StudioFilterGalleryStack {
 | `color.km7-pigment-temperature-shift` | 안료 색온도 시프트 | 물감 안료의 난색(카드뮴·오커)·한색(울트라마린·세룰리안) 흡수 스펙트럼과 Oklab 명도 보존으로 화폭의 온도감을 자연스럽게 이동합니다. | ToonStudio · 7-Band Spectral KM<br>Pigment Temperature Shift | 안료 색온도 (청 ↔ 황적), 안료 색조 (비리디안 ↔ 로즈), Oklab 명도 보존, 채도 보존, 적용 강도 | 47 |
 | `color.km7-traditional-glazing` | 전통 화구 글레이징 필터 | 건조한 밑그림 위에 투명 유화·수채 유약(Glaze)을 여러 겹 얹는 Beer-Lambert/KM 광학 투과 적층을 시뮬레이션합니다. | ToonStudio · 7-Band Spectral KM<br>Traditional Oil & Watercolor Glazing | 글레이즈 안료, 유약 농도, 글레이징 겹 수, 안료 표층 산란, 하이라이트 종이 보호 | 25 |
 | `color.km7-pigment-harmonizer` | 안료 색조화 하모나이저 | 전통 회화의 기조 안료(Mother Color) 및 보색 암부 원리를 7밴드 감산 혼색으로 적용해 컷 전체의 색채를 하나의 팔레트로 통합합니다. | ToonStudio · 7-Band Spectral KM<br>Mother-Color Pigment Harmonizer | 기조 안료 (Mother Color), 조화 방식, 조화 강도, 채도 보존 | 34 |
+| `color.replace-color` | 색 바꾸기 | 기준 색(최대 5개)과 비슷한 색을 허용 범위와 경계 부드러움만큼 골라 색상·채도·명도를 옮기거나, 기준 색 1 이 대상 색이 되도록 명암을 살려 바꿉니다(알파 유지). | ibisPaint X · 색 바꾸기(Replace Color)<br>Photopea · 색상 대체(Replace Color) | 기준 색 수, 기준 색 1, 기준 색 2, 기준 색 3, 기준 색 4, 기준 색 5, 허용 범위, 경계 부드러움, 바꾸는 방식, 색상, 채도, 명도, 대상 색 | 0.75 |
 
 ### 가장자리 (`edge`)
 
@@ -349,6 +361,18 @@ interface StudioFilterGalleryStack {
 | `map.displace` | 변위 | 밝기 또는 노이즈 변위 맵의 (값 − 0.5) × 배율 px 만큼 픽셀을 밀고, 그림 밖 좌표는 감싸기·가장자리 반복·투명(알파 0) 중 고른 방식으로 채웁니다. | Photoshop · 변위<br>GIMP · 변위 | 가로 배율, 세로 배율, 변위 맵, 노이즈 크기, 가장자리 | 5 |
 <!-- gallery-table:end -->
 
+2026-11-29 에 더한 세 효과는 아래 공개 설명만 보고 새로 구현했다(식·범위·기본값은 공개 설명에 없어 여기서 정했다).
+
+- 색 바꾸기(`color.replace-color`): ibisPaint X 강좌 [Filter (Adjust Color): Replace Color](https://ibispaint.com/lecture/index.jsp?no=160)
+  (기준점 다섯 개까지, 색상·채도·명도, 허용 범위·범위), Photopea 설명서 [Advanced Selecting](https://www.photopea.com/learn/advanced-selecting)
+  (색상 범위의 Fuzziness)와 [Adjustments & Filters](https://www.photopea.com/learn/adjustments-filters). 색 거리는 저장소의 색상
+  범위 선택(`studio-color-range.ts`)과 같은 redmean 가중 RGB 거리(T. Riemersma, "Colour metric")다.
+- 파형 그라데이션(`render.wave-gradation`): ibisPaint X 강좌 [Parallel Gradation](https://ibispaint.com/lecture/index.jsp?no=72)·
+  [Concentric Gradation](https://ibispaint.com/lecture/index.jsp?no=73)·[Radial Line Gradation](https://ibispaint.com/lecture/index.jsp?no=74)
+  (대비·개수로 고른 그라데이션 또는 줄무늬, 파장·각도, 시작 위치). 계단 방지는 사인의 상자 필터 평균(cos × sinc)이다.
+- 비침 무늬(`texture.sheer`): ibisPaint X 강좌 [Filter (Artistic): Sheer](https://ibispaint.com/lecture/index.jsp?no=116)(십자·선·원·
+  사각형·육각형, 크기·방향·양). 화면 이름은 기능을 설명하는 우리말 "비침 무늬"를 쓴다.
+
 ## 5. 한계와 다음 차례
 
 - 원작과 픽셀 단위로 같지 않다. 원작 코드·텍스처 이미지·프리셋을 쓰지 않았기 때문이다(캔버스·삼베·사암·벽돌·리넨·종이 재질도 절차적으로 새로 만들었다).
@@ -383,6 +407,13 @@ interface StudioFilterGalleryStack {
   조금씩 어두워진다(2026-11-29, 예전에는 0.01~0.19 가 원본 그대로였다가 0.2 에서 한꺼번에 바뀜). 칠할 수 있는 픽셀이 몇 개뿐인
   그림은 히스토그램 칸 때문에 0.01~0.19 사이에 같은 칸이 남을 수 있고, 꺾는 점(칠할 수 있는 몫과 0.2 중 큰 쪽) 위는 어깨만
   넓어져 칸마다 변화가 아래보다 훨씬 작다.
+- 2026-11-29 에 더한 세 효과의 슬라이더 무효 칸(효과별 시험이 고정):
+  - 색 바꾸기 허용 범위가 그림에서 기준 색과 가장 먼 색의 거리보다 크면(시험 그림의 빨강 기준 색은 약 78% 위) 모든 픽셀을
+    이미 다 고른 것이라 같은 그림이다. 한 기준 색이 고르는 색은 redmean 거리라 같은 색상의 짙은 그림자보다 다른 색상의 밝은 색이
+    가까울 수 있다. 명암이 큰 물체는 그림자·밝은 곳 색을 기준 색으로 더해(최대 5개) 고른다.
+  - 파형 그라데이션은 파장이 그림보다 훨씬 길면(그림 안의 위치 변화가 한 주기의 작은 조각) 이웃한 파장·대비 칸이 같은 그림일
+    수 있다(그림 크기를 넘는 값).
+  - 비침 무늬는 띠(굵기 % × 간격)가 그림을 다 덮으면 더 넓힌 칸이 같은 그림이다.
 - 프랙털 julia 에서 픽셀 대부분이 반복 한도까지 도는 장면은 실측 작업량이 선언보다 크다(반복 512 에서 약 3.5~4.6배). 매개변수만으로는
   가벼운 장면과 가를 수 없어 그대로 두었고, 최악 장면도 작업량 한도 안이다(`studio-filter-gallery-measured-cost.ts` 주석).
 - 격자 모자이크 3종(삼각형·육각형·점):

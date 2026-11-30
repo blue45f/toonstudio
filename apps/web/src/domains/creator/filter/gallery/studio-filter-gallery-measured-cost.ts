@@ -81,6 +81,27 @@ export const STUDIO_FILTER_GALLERY_MEASURED_COST_MODELS: Readonly<Record<string,
   },
   "sketch.water-paper": { sliders: { fiberLength: [[3, 1], [15, 1], [50, 2.14]] } },
   "distort.dents": { sliders: { scale: [[1, 1.04], [25, 1], [200, 1.06]], roughness: [[0, 1.03], [10, 1], [100, 1.83]] } },
+  // 아래 셋은 2026-11-29 에 더한 효과다(512² 사진형 그림, 15회 중앙값을 세 번 잰 중앙값). 곱이 겹친 변형의 측정보다 커서 상호작용
+  // 보정은 두지 않았다(측정: 색 바꾸기 모두 최대 약 1.8배, 방사선 72개·대비 100·소프트 라이트 약 2.1배, 육각형 + 간격 2 약 1.7배).
+  // 색 바꾸기: 기준 색마다 거리 계산이 늘고, 허용 범위·경계 부드러움을 넓히면 HSL 로 옮길 픽셀이 는다.
+  "color.replace-color": {
+    sliders: {
+      count: [[1, 1], [2, 1.16], [3, 1.52], [4, 1.67], [5, 1.87]],
+      fuzziness: [[0, 1], [20, 1], [50, 1.4], [100, 1.4]],
+      falloff: [[0, 1], [15, 1], [50, 1.49], [100, 1.55]],
+    },
+  },
+  // 파형 그라데이션: 방사선은 픽셀마다 atan2·sinc 를 구하고(방사선 72개·대비 100 이면 대비 거듭제곱까지 약 1.1배 더), 오버레이·
+  // 소프트 라이트 합성은 채널마다 계산이 더 있다.
+  "render.wave-gradation": {
+    sliders: { count: [[1, 1], [12, 1], [72, 1.05]], contrast: [[0, 1], [100, 1.06]] },
+    selects: { type: { concentric: 1.07, radial: 1.63 }, blend: { multiply: 1.17, screen: 1.14, overlay: 1.27, "soft-light": 1.3 } },
+  },
+  // 비침 무늬: 원·육각형은 가까운 격자점 넷의 거리를 더하고, 간격이 아주 좁으면 두 띠가 함께 닿는 픽셀이 는다.
+  "texture.sheer": {
+    sliders: { spacing: [[2, 1.18], [12, 1], [200, 1]], thickness: [[1, 1], [25, 1], [70, 1.09], [100, 1.09]] },
+    selects: { pattern: { circle: 1.44, hex: 1.7 } },
+  },
 };
 
 function interpolate(points: readonly (readonly [number, number])[], value: number): number {
