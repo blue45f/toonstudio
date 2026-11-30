@@ -14,6 +14,7 @@ import type {
   ScenarioImageRepairRecord,
 } from "../studio-scenario-layout";
 import type { StudioPublishAiProvenance } from "../studio-publish-preflight";
+import type { StudioFreeRepairRaster } from "./studio-ai-free-image-repair";
 
 export type StudioAiComicRepairTarget = ScenarioImageRepairRecord["target"];
 
@@ -79,6 +80,84 @@ export function studioAiComicMaskFingerprint(value: string): string {
   return (hash >>> 0).toString(36);
 }
 
+/** 마스크를 칠했다고 보는 덮임(흰색 밝기 × 불투명도) 하한. 무료 수리·레이어 분리와 같은 값이다. */
+const MASK_COVERAGE_THRESHOLD = 0.05;
+/** 브라우저에서 한 번에 다룰 픽셀 상한(무료 수리와 같은 4096²). */
+const REPAIR_MAX_PIXELS = 4096 * 4096;
+const PNG_DATA_URL_PREFIX = "data:image/png;base64,";
+
+/** 개인 키 수리의 픽셀 입출력. 기본은 브라우저 캔버스이고 테스트는 픽셀 배열로 바꿔 끼운다. 실패하면 null을 돌려주거나 던진다. */
+export interface StudioAiComicRepairImageIo {
+  /** data URL을 RGBA 픽셀로 읽는다. size를 주면 그 크기로 늘여 그린 픽셀을 돌려준다. */
+  readonly read: (
+    dataUrl: string,
+    size?: { readonly width: number; readonly height: number },
+  ) => Promise<StudioFreeRepairRaster | null>;
+  /** RGBA 픽셀을 PNG data URL로 쓴다. */
+  readonly write: (raster: StudioFreeRepairRaster) => string;
+}
+
+/**
+ * 마스크 편집기의 마스크(투명 바탕 위 불투명 흰색 = 고칠 곳)를 OpenAI 호환 Images Edits 마스크로 뒤집는다.
+ * 그 계약은 완전히 투명한(alpha 0) 곳을 편집할 곳으로 보므로, 칠한 픽셀(덮임 > 0.05)은 투명하게, 칠하지 않은
+ * 픽셀은 불투명한 검정으로 바꾼다. 덮임 계산은 무료 수리·레이어 분리와 같다.
+ */
+export function invertStudioAiComicEditMaskPixels(pixels: Uint8ClampedArray): Uint8ClampedArray {
+  const inverted = new Uint8ClampedArray(pixels.length);
+  for (let offset = 0; offset + 3 < pixels.length; offset += 4) {
+    const luminance = ((pixels[offset] ?? 0) + (pixels[offset + 1] ?? 0) + (pixels[offset + 2] ?? 0)) / (3 * 255);
+    const coverage = luminance * ((pixels[offset + 3] ?? 0) / 255);
+    // 칠한 곳은 투명 검정(0)으로 두고, 칠하지 않은 곳만 불투명 검정으로 막는다.
+    if (coverage <= MASK_COVERAGE_THRESHOLD) inverted[offset + 3] = 255;
+  }
+  return inverted;
+}
+
+/** 기본 입출력: 브라우저 캔버스. data URL만 읽으므로 캔버스가 다른 출처로 오염되지 않는다. */
+const STUDIO_AI_COMIC_REPAIR_CANVAS_IO: StudioAiComicRepairImageIo = {
+  async read(dataUrl, size) {
+    const image = await decodeImage(dataUrl);
+    try {
+      const width = size?.width ?? image.width;
+      const height = size?.height ?? image.height;
+      if (width < 1 || height < 1 || width * height > REPAIR_MAX_PIXELS) return null;
+      const element = canvas(width, height);
+      try {
+        const context = context2d(element);
+        context.imageSmoothingQuality = "high";
+        context.drawImage(image.source, 0, 0, width, height);
+        return { width, height, pixels: context.getImageData(0, 0, width, height).data };
+      } finally {
+        element.width = 0;
+        element.height = 0;
+      }
+    } finally {
+      image.dispose();
+    }
+  },
+  write(raster) {
+    const element = canvas(raster.width, raster.height);
+    try {
+      const context = context2d(element);
+      const data = context.createImageData(raster.width, raster.height);
+      data.data.set(raster.pixels);
+      context.putImageData(data, 0, 0);
+      return element.toDataURL("image/png");
+    } finally {
+      element.width = 0;
+      element.height = 0;
+    }
+  },
+};
+
+async function settle<T>(work: () => Promise<T> | T): Promise<T | null> {
+  try {
+    return await work();
+  } catch {
+    return null;
+  }
+}
+
 export function inspectStudioAiComicRepairCapabilities(
   settings: StudioAiSettings | null | undefined,
 ): StudioAiComicRepairCapabilities {
@@ -110,6 +189,11 @@ export function inspectStudioAiComicRepairCapabilities(
  * Performs one explicit OpenAI-compatible Images Edits request. It never retries or silently falls
  * back to whole-panel generation because either behaviour could double-charge the creator or
  * discard approved pixels.
+ *
+ * 마스크 편집기는 칠한 곳을 불투명 흰색으로 남기지만 Images Edits는 투명한 곳을 편집하므로, 보내기 전에 극성을
+ * 뒤집는다(invertStudioAiComicEditMaskPixels). gpt-image 계열은 마스크를 참고로만 써 칠하지 않은 픽셀도 바꿀 수
+ * 있어, data URL 결과는 원본 크기로 맞춘 뒤 무료 수리와 같은 비율로 칠한 영역 안쪽에만 섞는다(칠하지 않은 픽셀은
+ * 원본과 같다). 다른 출처 URL 결과는 픽셀을 읽을 수 없어 그대로 돌려준다.
  */
 export async function repairStudioAiComicImageRegion(input: {
   readonly settings: StudioAiSettings;
@@ -119,6 +203,8 @@ export async function repairStudioAiComicImageRegion(input: {
   readonly target: StudioAiComicRepairTarget;
   readonly parentCandidateId: string;
   readonly signal?: AbortSignal;
+  /** 마스크 뒤집기와 결과 합성에 쓰는 픽셀 입출력(기본: 브라우저 캔버스). */
+  readonly io?: StudioAiComicRepairImageIo;
 }): Promise<StudioAiResult<StudioAiComicRepairResult>> {
   const capabilities = inspectStudioAiComicRepairCapabilities(input.settings);
   if (!capabilities.maskEdit) {
@@ -152,10 +238,52 @@ export async function repairStudioAiComicImageRegion(input: {
     };
   }
 
+  const invalidImages = (): StudioAiResult<StudioAiComicRepairResult> => ({
+    ok: false,
+    code: "invalid_input",
+    error: aiErrorText("studio.aiError.media.repairImageOrMaskInvalid", "수리 이미지 또는 마스크가 올바르지 않습니다."),
+  });
+  const io = input.io ?? STUDIO_AI_COMIC_REPAIR_CANVAS_IO;
+  const [sourcePixels, maskPixels] = await Promise.all([
+    settle(() => io.read(input.sourceImageDataUrl)),
+    settle(() => io.read(input.maskDataUrl)),
+  ]);
+  if (input.signal?.aborted) {
+    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.media.repairRequestCancelled", "수리 요청이 취소되었습니다.") };
+  }
+  if (
+    !sourcePixels || !maskPixels || sourcePixels.width !== maskPixels.width || sourcePixels.height !== maskPixels.height
+    || sourcePixels.pixels.length !== sourcePixels.width * sourcePixels.height * 4
+    || maskPixels.pixels.length !== sourcePixels.pixels.length
+  ) {
+    return invalidImages();
+  }
+  // 무료 수리의 섞음 계산을 그대로 쓴다. 그 모듈이 이 파일을 불러오므로 정적 순환을 피해 사용 시점에 불러온다.
+  const repairMath = await settle(() => import("./studio-ai-free-image-repair"));
+  if (!repairMath) {
+    return { ok: false, code: "network_error", error: aiErrorText("studio.aiError.media.repairRequestFailed", "수리 요청에 실패했습니다.") };
+  }
+  const paintedBounds = repairMath.findStudioFreeRepairMaskBounds(maskPixels);
+  if (!paintedBounds) {
+    return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.media.repairMaskEmpty", "다시 그릴 영역을 먼저 칠해 주세요.") };
+  }
+  const editMaskDataUrl = await settle(() => io.write({
+    width: maskPixels.width,
+    height: maskPixels.height,
+    pixels: invertStudioAiComicEditMaskPixels(maskPixels.pixels),
+  }));
+  let editMask: Blob;
+  try {
+    if (!editMaskDataUrl?.startsWith(PNG_DATA_URL_PREFIX)) return invalidImages();
+    editMask = dataUrlToBlob(editMaskDataUrl);
+  } catch {
+    return invalidImages();
+  }
+
   const form = new FormData();
   form.append("model", input.settings.imageModel);
   form.append("image", source, "comic-director-source.png");
-  form.append("mask", mask, "comic-director-mask.png");
+  form.append("mask", editMask, "comic-director-mask.png");
   form.append("prompt", prompt);
   const formatField = studioImageFormatField(input.settings);
   if (formatField) form.set(formatField[0], formatField[1]);
@@ -208,9 +336,37 @@ export async function repairStudioAiComicImageRegion(input: {
   if (!parsedJson) {
     return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.media.repairResultUnparseable", "수리 결과를 해석하지 못했습니다.") };
   }
-  const imageDataUrl = imageFromResponse(body);
-  if (!imageDataUrl) {
+  const providerImage = imageFromResponse(body);
+  if (!providerImage) {
     return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.media.repairResultImageMissing", "수리 결과 이미지가 없습니다.") };
+  }
+  let imageDataUrl = providerImage;
+  if (providerImage.startsWith("data:image/")) {
+    const { width, height } = sourcePixels;
+    const edited = await settle(() => io.read(providerImage, { width, height }));
+    if (!edited || edited.width !== width || edited.height !== height || edited.pixels.length !== width * height * 4) {
+      return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.media.repairResultUnparseable", "수리 결과를 해석하지 못했습니다.") };
+    }
+    const crop = repairMath.planStudioFreeRepairCrop(paintedBounds, width, height);
+    const featherPx = repairMath.studioFreeRepairFeatherPx(crop);
+    const window = repairMath.studioFreeRepairWindow(crop, width, height, Math.ceil(featherPx) + 1);
+    const blended = repairMath.blendStudioFreeRepairPixels(
+      repairMath.cutStudioFreeRepairRaster(sourcePixels, window).pixels,
+      repairMath.cutStudioFreeRepairRaster(edited, window).pixels,
+      repairMath.featherStudioFreeRepairMask(repairMath.cutStudioFreeRepairRaster(maskPixels, window), featherPx),
+    );
+    const pixels = new Uint8ClampedArray(sourcePixels.pixels);
+    for (let row = 0; row < window.height; row += 1) {
+      pixels.set(
+        blended.subarray(row * window.width * 4, (row + 1) * window.width * 4),
+        ((window.y + row) * width + window.x) * 4,
+      );
+    }
+    const composed = await settle(() => io.write({ width, height, pixels }));
+    if (!composed?.startsWith(PNG_DATA_URL_PREFIX) || composed.length <= PNG_DATA_URL_PREFIX.length) {
+      return { ok: false, code: "parse_error", error: aiErrorText("studio.aiError.media.repairResultImageMissing", "수리 결과 이미지가 없습니다.") };
+    }
+    imageDataUrl = composed;
   }
   return {
     ok: true,

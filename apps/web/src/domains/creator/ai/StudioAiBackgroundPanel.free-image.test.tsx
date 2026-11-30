@@ -64,6 +64,18 @@ describe("AI 배경 생성 패널의 무료 이미지 경로", () => {
     expect(screen.getByRole("button", { name: /정사각형/u }).hasAttribute("disabled")).toBe(false);
   });
 
+  it("무료 안내 끝에 서버가 알린 무료 이미지 데이터 약관을 붙인다", async () => {
+    await publishServerStatus({
+      configured: true,
+      images: { ...FREE_IMAGES, dataUsage: "unconfirmed", dataTermsLabel: "무료 할당 데이터 정책이 공식으로 확인되지 않았어요" },
+    });
+    renderPanel();
+
+    const notice = screen.getByTestId("ai-bg-free-image-notice").textContent ?? "";
+    expect(notice).toContain("하루 10장");
+    expect(notice).toContain("무료 할당 데이터 정책이 공식으로 확인되지 않았어요");
+  });
+
   it("무료 이미지가 없으면 지금처럼 키 연결 안내를 보이고 생성하지 않는다", async () => {
     await publishServerStatus({ configured: true });
     const onGenerate = renderPanel();

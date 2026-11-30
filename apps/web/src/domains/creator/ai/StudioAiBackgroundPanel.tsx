@@ -9,7 +9,7 @@ import { STUDIO_EASE, STUDIO_FOCUS_RING } from "../studio-panel-ui";
 import { useStudioServerFreeImageStatus } from "../studio-server-ai-client";
 
 import { STUDIO_AI_IMAGE_SIZES, type StudioAiImageSize } from "./studio-ai-client";
-import { aiStatusText } from "./studio-ai-status-i18n";
+import { aiStatusText, freeImageDataTermsSuffix } from "./studio-ai-status-i18n";
 
 import { AiRecoveryNotice } from "@/shared/ai/AiRecoveryNotice";
 import { StudioAiConnectionBadge } from "./StudioAiConnectionBadge";
@@ -50,7 +50,7 @@ export function StudioAiBackgroundPanel({
         "studio.aiStatus.freeImageNotice",
         { count: freeImage.userDailyLimit },
         "개인 키 없이 무료 이미지 AI로 그려요. 로그인이 필요하고, 1024×1024 정사각형으로 하루 {count}장까지 만들 수 있어요. 한국어 프롬프트는 먼저 AI 설정의 텍스트 경로(ToonStudio AI 또는 내 텍스트 키)로 영어로 옮기며, 그 번역에는 해당 텍스트 AI의 데이터 약관이 적용돼요.",
-      )
+      ) + freeImageDataTermsSuffix(freeImage)
     : null;
 
   return (
