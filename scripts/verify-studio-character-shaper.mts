@@ -461,7 +461,7 @@ async function main(): Promise<void> {
     });
     await pngButton.click();
     try {
-      await page.getByRole("status").filter({ hasText: "내보내기를 취소했습니다." }).waitFor({ timeout: 35_000 });
+      await page.getByRole("status").filter({ hasText: /내보내기를 취소했(?:습니다|어요)\./u }).waitFor({ timeout: 35_000 });
       const cancellation = await page.evaluate(() => (window as unknown as {
         __characterCaptureCancellation: { progress: number | null; requested: boolean; expired: boolean };
       }).__characterCaptureCancellation);

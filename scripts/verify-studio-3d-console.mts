@@ -1244,7 +1244,7 @@ async function run(page: Page, studioUrl: string): Promise<void> {
     await babylonDiagnosticStatus
       .filter({
         hasText:
-          /(?:진단 완료|초기화하지 못했습니다|검증하지 못했습니다|사용할 수 없어|종료되었습니다)/u,
+          /(?:진단 완료|초기화하지 못했(?:습니다|어요)|검증하지 못했(?:습니다|어요)|사용할 수 없어|종료되었습니다|종료됐어요)/u,
       })
       .waitFor({ state: "visible", timeout: 45_000 });
     assertCondition(

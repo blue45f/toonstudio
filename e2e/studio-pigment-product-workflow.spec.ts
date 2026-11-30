@@ -442,7 +442,7 @@ for (const version of [1, 2] as const) {
     await page.goto(route, { waitUntil: "domcontentloaded" });
     const warning = page.getByRole("region", { name: "이전 혼색 획 확인", exact: true });
     await restoreIfPrompted(page, () => warning.isVisible());
-    await expect(warning).toContainText("색이 달라질 수 있습니다");
+    await expect(warning).toContainText("색이 달라질 수 있어요");
     const before = await savedPage(page, key, fixture.page.id);
     expect(records(before.elements).find((element) => element.id === fixture.source.id)).toEqual(fixture.source);
     expect(records(before.elements).some((element) => element.legacyPigmentArchive !== undefined)).toBe(false);
@@ -522,7 +522,7 @@ if (process.env.TOONSTUDIO_PIGMENT_CLIP_CONTRAST === "1") {
       await page.goto(route, { waitUntil: "domcontentloaded" });
       const warning = page.getByRole("region", { name: "이전 혼색 획 확인", exact: true });
       await restoreIfPrompted(page, () => warning.isVisible());
-      await expect(warning).toContainText("색이 달라질 수 있습니다");
+      await expect(warning).toContainText("색이 달라질 수 있어요");
       const before = await savedPage(page, key, fixture.page.id);
       expect(records(before.elements).find((element) => element.id === source.id)).toEqual(source);
       expect(records(before.elements).some((element) => element.legacyPigmentArchive !== undefined)).toBe(false);
