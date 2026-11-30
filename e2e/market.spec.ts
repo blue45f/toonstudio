@@ -499,7 +499,7 @@ test("에셋 상세는 비어 있는 표지 대신 실제 Studio 적용 정보�
   await page.goto(`/market/resource/${record.id}`);
 
   await expect(page.getByRole("heading", { name: record.name })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "에셋 적용 정보 · 카페 트레이" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "소재 적용 정보 · 카페 트레이" })).toBeVisible();
   await expect(page.getByText("studio-asset:cafe-tray-set")).toBeVisible();
   await expect(page.getByRole("link", { name: "스튜디오 캔버스에 소재 삽입" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "버전 및 릴리스 노트" })).toBeVisible();
