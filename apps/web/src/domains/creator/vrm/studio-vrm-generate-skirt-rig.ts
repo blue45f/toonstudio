@@ -9,12 +9,16 @@
  * 체인마다 흔들리는 마디 셋(조인트 넷)을 천 두께 가운데 면에 심는다. 첫 조인트는 엉덩이 아래 뿌리 링에 있고,
  * 그 링의 정점은 three-vrm 이 회전시키는 첫 조인트가 아니라 `hips` 가 받는다(헤어 리그의 앵커와 같은 이유).
  * 조인트는 비휴머노이드 노드이고 IBM 은 rest 월드 위치의 역이동만 담는다.
+ *
+ * 포저의 체형 슬라이더가 고관절 간격을 바꾸면 체인 뿌리는 같은 쪽 고관절을 따라 옮겨진다
+ * (studio-vrm-proportion-skirt-roots). 뿌리 링 정점이 `hips` 몫이라 그래도 허리선은 그대로다.
  */
 
 import {
   resolveStudioVrmSkirtParam,
   sanitizeStudioVrmOutfitAuthoring,
   STUDIO_VRM_SKIRT_BONES,
+  studioVrmSkirtJointName,
   type StudioVrmSkirtAuthoring,
 } from "./studio-vrm-generate-outfit";
 import { studioVrmBottomsShellProfiles, STUDIO_VRM_BOTTOMS_THICKNESS } from "./studio-vrm-humanoid-bottoms";
@@ -192,7 +196,7 @@ export function buildStudioVrmSkirtRig(rig: StudioVrmRig, bottoms: StudioVrmSkir
     const chainJoints = Array.from({ length: STUDIO_VRM_SKIRT_BONES + 1 }, (_unused, step): StudioVrmSkirtJoint => {
       const worldRest = studioVrmSkirtSectionPoint(studioVrmSkirtOuterSection(rig, plan, step / STUDIO_VRM_SKIRT_BONES), angle, inset);
       const joint: StudioVrmSkirtJoint = {
-        name: `SkirtJoint_${id}_${step}`,
+        name: studioVrmSkirtJointName(id, step),
         localTranslation: [worldRest[0] - previous[0], worldRest[1] - previous[1], worldRest[2] - previous[2]],
         worldRest,
       };
