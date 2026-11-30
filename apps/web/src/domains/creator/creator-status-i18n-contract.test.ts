@@ -51,7 +51,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
  * (studio-status-i18n-batch3 계약과 짝).
  * 9차 등록 (VRM 스튜디오 대응, 2026-10-29): 조형 패널 "새 VRM 캐릭터" 구역 4파일
  * (StudioVrmAvatarForgeGenerateSection·StudioVrmGenerateExpressionEditor·
- * StudioVrmGenerateHairSwayControls·StudioVrmGenerateExportInfoForm).
+ * StudioVrmGenerateHairSwayControls·StudioVrmGenerateExportInfoForm), 2026-11-30 에 의상 컨트롤
+ * (StudioVrmGenerateOutfitControls)을 더해 5파일.
  * 표시 정본은 studio.vrmGenerateStatus.* (status-i18n/studio-vrm-generate-status-i18n 등록) 키
  * (studio-vrm-generate-status-i18n 계약과 짝).
  * 파일 크기 래칫 기준선 파일 3개(StudioInspectorImageToolsSection·
@@ -468,6 +469,7 @@ const GUARDED_FILES = [
   "vrm/StudioVrmGenerateExportInfoForm.tsx",
   "vrm/StudioVrmGenerateExpressionEditor.tsx",
   "vrm/StudioVrmGenerateHairSwayControls.tsx",
+  "vrm/StudioVrmGenerateOutfitControls.tsx",
   "vrm/StudioVrmPoserPanelBodyC.tsx",
   "vrm/StudioVrmProjectArchiveAttestationDialog.tsx",
   "vrm/StudioVrmProjectArchiveAttestationHost.tsx",

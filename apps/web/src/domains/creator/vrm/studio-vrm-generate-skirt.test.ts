@@ -408,18 +408,33 @@ describe("generated skirt: VRM 0.0", () => {
     // VRM 0.0 은 −Z 를 본다. 앱이 하듯 돌려 놓고 비교한다.
     VRMUtils.rotateVRM0(zero);
     for (const vrm of [one, zero]) settle(vrm, {}, 120);
-    const restDiff = maxDifference(skinnedPositions(skinnedMesh(one, "Bottoms")), skinnedPositions(skinnedMesh(zero, "Bottoms")));
-    expect(restDiff * 1000, "rest").toBeLessThan(0.01);
-    for (const vrm of [one, zero]) {
-      settle(vrm, {}, 0);
-      for (let frame = 0; frame < 120; frame += 1) {
-        const phase = Math.sin(2 * Math.PI * ((frame + 1) / 60));
-        pose(vrm, { leftUpperLeg: [-30 * phase * DEG, 0, 0], rightUpperLeg: [30 * phase * DEG, 0, 0] });
-        vrm.update(1 / 60);
-      }
+    const [skirtOne, skirtZero] = [skinnedMesh(one, "Bottoms"), skinnedMesh(zero, "Bottoms")];
+    expect(maxDifference(skinnedPositions(skirtOne), skinnedPositions(skirtZero)) * 1000, "rest").toBeLessThan(0.01);
+
+    // 돌려 놓은 VRM 0.0 의 정규화 본은 앞뒤가 거울이라(three-vrm-animation 도 0.0 이면 X·Z 회전을 뒤집는다) 같은
+    // 걸음을 주려면 X·Z 성분을 뒤집는다. 걷는 내내 매 프레임 두 치마를 비교한다 — 끝 프레임만 보면 두 치마가 이미
+    // 가라앉아 흔들림이 빠져도 같아 보인다.
+    for (const vrm of [one, zero]) settle(vrm, {}, 0);
+    const knee = (vrm: VRM) => vrm.humanoid.getRawBoneNode("leftLowerLeg")!.getWorldPosition(new Vector3());
+    let worst = 0;
+    let kneeGap = 0;
+    let swing = 0;
+    const rest = skinnedPositions(skirtOne);
+    for (let frame = 0; frame < 120; frame += 1) {
+      const phase = Math.sin(2 * Math.PI * ((frame + 1) / 60));
+      const [hipLeft, hipRight] = [-30 * phase * DEG, 30 * phase * DEG];
+      pose(one, { leftUpperLeg: [hipLeft, 0, 0], rightUpperLeg: [hipRight, 0, 0] });
+      pose(zero, { leftUpperLeg: [-hipLeft, 0, 0], rightUpperLeg: [-hipRight, 0, 0] });
+      one.update(1 / 60);
+      zero.update(1 / 60);
+      kneeGap = Math.max(kneeGap, knee(one).distanceTo(knee(zero)));
+      const now = skinnedPositions(skirtOne);
+      swing = Math.max(swing, maxDifference(now, rest));
+      worst = Math.max(worst, maxDifference(now, skinnedPositions(skirtZero)));
     }
-    const walkDiff = maxDifference(skinnedPositions(skinnedMesh(one, "Bottoms")), skinnedPositions(skinnedMesh(zero, "Bottoms")));
-    expect(walkDiff * 1000, "walk").toBeLessThan(1);
+    expect(kneeGap * 1000, "both files walk in step").toBeLessThan(0.01);
+    expect(swing * 1000, "the skirt actually moves while walking").toBeGreaterThan(10);
+    expect(worst * 1000, "walk").toBeLessThan(1);
   }, 120_000);
 });
 
