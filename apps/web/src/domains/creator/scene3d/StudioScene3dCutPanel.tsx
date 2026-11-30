@@ -146,7 +146,7 @@ export function StudioScene3dCutPanel({
       <div className="max-h-[55vh] space-y-3 overflow-auto p-3">
         <p className="text-xs text-fg-2">
           {t(
-            "컷마다 장면·모델 포즈·카메라 원본을 보존합니다. 승인한 다른 컷은 자동으로 변경되지 않습니다.",
+            "컷마다 장면·모델 포즈·카메라 원본을 보존해요. 승인한 다른 컷은 자동으로 변경되지 않아요.",
             "Each cut preserves its scene, model pose and camera. Other approved cuts stay unchanged."
           )}
         </p>
@@ -176,7 +176,7 @@ export function StudioScene3dCutPanel({
         {!session.repository.supportsAtomicWrites && (
           <p role="note" className="text-xs text-fg-2">
             {t(
-              "이 환경은 문서 잠금을 지원하지 않아 로컬 저장을 사용할 수 없습니다. JSON 백업을 사용하세요.",
+              "이 환경은 문서 잠금을 지원하지 않아 로컬 저장을 사용할 수 없어요. JSON 백업을 사용하세요.",
               "Local saving requires document locks. Use a JSON backup in this environment."
             )}
           </p>
@@ -231,7 +231,7 @@ export function StudioScene3dCutPanel({
         )}
         <p className="text-xs text-fg-2">
           {t(
-            "컷 실행 취소는 컷 목록과 버전 변경을 되돌립니다. 장면 변경은 편집기의 실행 취소를 사용하세요.",
+            "컷 실행 취소는 컷 목록과 버전 변경을 되돌려요. 장면 변경은 편집기의 실행 취소를 사용하세요.",
             "Cut undo restores cut lists and versions. Use the editor's undo for scene changes."
           )}
         </p>
@@ -367,7 +367,7 @@ export function StudioScene3dCutPanel({
             </div>
             <p className="text-xs text-fg-2">
               {t(
-                "원고에 넣기 전에 이 컷으로 복귀하면 선택한 원본 버전과 승인 상태가 Linked3D 레이어에 남습니다.",
+                "원고에 넣기 전에 이 컷으로 복귀하면 선택한 원본 버전과 승인 상태가 Linked3D 레이어에 남아요.",
                 "Return to this cut before inserting it to retain the source version and approval in Linked3D."
               )}
             </p>
@@ -466,7 +466,7 @@ export function StudioScene3dCutPanel({
                   ) : (
                     <p>
                       {t(
-                        "자동 재투영을 지원하지 않습니다. 원본 도구에서 표면을 다시 부착해야 합니다.",
+                        "자동 재투영을 지원하지 않아요. 원본 도구에서 표면을 다시 부착해야 해요.",
                         "Automatic reprojection is unavailable. Reattach the surface in its source tool."
                       )}
                     </p>
@@ -481,7 +481,7 @@ export function StudioScene3dCutPanel({
           </summary>
           <p className="text-xs text-fg-2">
             {t(
-              "모델 파일은 포함하지 않습니다. 같은 모델 원본이 이 기기에 있어야 복원할 수 있습니다.",
+              "모델 파일은 포함하지 않아요. 같은 모델 원본이 이 기기에 있어야 복원할 수 있어요.",
               "Model files are not embedded. The same model sources must be available on this device."
             )}
           </p>

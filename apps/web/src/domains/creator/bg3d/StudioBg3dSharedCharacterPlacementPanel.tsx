@@ -201,7 +201,7 @@ export function StudioBg3dSharedCharacterPlacementPanel({
           </h3>
           <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
             {previewOnly
-              ? "선택한 캐릭터는 현재 모습과 위치를 확인만 할 수 있어요. 미리보기 전용 캐릭터는 이번 배경 연결에 저장되지 않습니다."
+              ? "선택한 캐릭터는 현재 모습과 위치를 확인만 할 수 있어요. 미리보기 전용 캐릭터는 이번 배경 연결에 저장되지 않아요."
               : "이 배경에서만 위치와 방향을 맞춰요. 캐릭터 원본과 다른 배경은 바뀌지 않으며, 아래 적용을 누를 때 배경 결과와 함께 저장돼요."}
           </p>
         </div>
@@ -390,7 +390,7 @@ export function StudioBg3dSharedCharacterPlacementPanel({
           aria-label="미리보기 전용 캐릭터 안내"
           className="mt-2 text-[0.66rem] leading-relaxed text-warning"
         >
-          이 캐릭터는 의상·소품 등 고급 상태 {selected.compatibility.previewOmissions.length}개 때문에 미리보기 전용입니다. 캐릭터와 배치는 이번 연결에 저장되지 않아요. 배경만 적용하거나, 캐릭터 편집기에서 고급 상태를 정리한 뒤 다시 연결해 주세요.
+          이 캐릭터는 의상·소품 등 고급 상태 {selected.compatibility.previewOmissions.length}개 때문에 미리보기 전용이에요. 캐릭터와 배치는 이번 연결에 저장되지 않아요. 배경만 적용하거나, 캐릭터 편집기에서 고급 상태를 정리한 뒤 다시 연결해 주세요.
         </p>
       ) : null}
       {notice?.elementId === selected.elementId ? (

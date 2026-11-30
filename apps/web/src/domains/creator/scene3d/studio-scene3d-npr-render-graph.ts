@@ -204,14 +204,14 @@ export function buildStudioScene3dNprRenderGraph(input: {
   const order = executionOrder(expanded, dependencies);
   const warnings: string[] = [];
   if (wantsFx && !fxEnabled) {
-    warnings.push("Babylon FX specialist를 사용할 수 없어 공간 FX 패스를 생략했습니다. 장면 권한은 Three에 유지됩니다.");
+    warnings.push("Babylon FX specialist를 사용할 수 없어 공간 FX 패스를 생략했어요. 장면 권한은 Three에 유지돼요.");
   }
   if (runtimePlan.primaryRenderer === "three-webgl2") {
-    warnings.push("WebGPU를 사용할 수 없어 Three WebGL2 호환 렌더러로 동일 패스 계약을 실행합니다.");
+    warnings.push("WebGPU를 사용할 수 없어 Three WebGL2 호환 렌더러로 동일 패스 계약을 실행해요.");
   }
   if (needs.gaussianSplats && runtimePlan.features.gaussianSplatBackend === "unavailable") {
     warnings.push(
-      "Gaussian Splat 자산이 있지만 admission 된 runtime이 없어 해당 entity를 렌더할 수 없습니다.",
+      "Gaussian Splat 자산이 있지만 admission 된 runtime이 없어 해당 entity를 렌더할 수 없어요.",
     );
   }
   const passes = STUDIO_SCENE3D_NPR_PASS_IDS.map((id) => {

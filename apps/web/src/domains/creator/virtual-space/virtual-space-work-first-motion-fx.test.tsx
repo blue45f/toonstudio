@@ -529,7 +529,7 @@ describe("12종 캐릭터 다양성 · 14종 스프라이트 모션 · 접지 �
 
       const { container, rerender } = render(<StudioVirtualSpaceLiveAnnotationPanel {...fallbackProps} />);
       expect(container.querySelector(".studio-vspace-live-annotation")?.getAttribute("data-p2p-live")).toBeNull();
-      expect(screen.getByText(/버전·컷·담당자·기한/)).toBeTruthy();
+      expect(screen.getByText(/버전, 컷, 담당자, 기한/)).toBeTruthy();
       expect(screen.queryByText(/revision/)).toBeNull();
 
       rerender(

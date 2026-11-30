@@ -129,7 +129,7 @@ describe("StudioBg3dMultiPassExporterPanel production integration", () => {
         .disabled,
     ).toBe(true);
     expect(
-      screen.getAllByText(/2개 선택 패스가 현재 LT 설정과 맞지 않습니다/).length,
+      screen.getAllByText(/2개 선택 패스가 현재 LT 설정과 맞지 않아요/).length,
     ).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole("button", { name: "유효 2개 패스만 유지" }));

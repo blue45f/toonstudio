@@ -240,8 +240,8 @@ export function clampVrmAnatomicalJointRotation(
           clampedDeg,
           kind: isHyper ? "hyperextension" : "range-limit",
           message: isHyper
-            ? `${label}(${axis.toUpperCase()}축) 과신전(${reqDeg}°)을 ${clampedDeg}°로 제한했습니다.`
-            : `${label}(${axis.toUpperCase()}축) 관절 한계(${reqDeg}°)를 ${clampedDeg}°로 보정했습니다.`,
+            ? `${label}(${axis.toUpperCase()}축) 과신전(${reqDeg}°)을 ${clampedDeg}°로 제한했어요.`
+            : `${label}(${axis.toUpperCase()}축) 관절 한계(${reqDeg}°)를 ${clampedDeg}°로 보정했어요.`,
         }));
       }
     }
@@ -264,7 +264,7 @@ export function clampVrmAnatomicalJointRotation(
         requestedDeg: reqDeg,
         clampedDeg,
         kind: "range-limit",
-        message: `${boneName}(${axis.toUpperCase()}축) 회전(${reqDeg}°)을 해부학 안전 범위(${clampedDeg}°)로 보정했습니다.`,
+        message: `${boneName}(${axis.toUpperCase()}축) 회전(${reqDeg}°)을 해부학 안전 범위(${clampedDeg}°)로 보정했어요.`,
       }));
     }
   }
@@ -670,7 +670,7 @@ export function detectAndGuardGarmentCapsuleClipping(
       maxPenetrationDepthM: stat.maxPenetrationM,
       appliedPushOutM: Math.max(pushOutOffsetM, stat.maxPushM),
       severity,
-      message: `${garmentId} 의상이 ${stat.bone} 신체 캡슐과 충돌(${depthText}, ${stat.vertices.size}정점)하여 표면 바깥 ${pushMm} 자동 Push-Out을 적용했습니다.`,
+      message: `${garmentId} 의상이 ${stat.bone} 신체 캡슐과 충돌(${depthText}, ${stat.vertices.size}정점)하여 표면 바깥 ${pushMm} 자동 Push-Out을 적용했어요.`,
     }));
   }
 
@@ -756,7 +756,7 @@ export function guardVrmGarmentCapsuleOverlap(
     maxPenetrationDepthM: worstDepth,
     appliedPushOutM: worstPush,
     severity: worstDepth >= 0.005 ? "critical" : "warning",
-    message: `${garmentId} 의상 캡슐이 ${worstCapsule.bone} 신체 캡슐을 ${formatMm(worstDepth)} 관통해 ${formatMm(pushOutOffsetM)} 여유를 포함한 Push-Out을 계산했습니다.`,
+    message: `${garmentId} 의상 캡슐이 ${worstCapsule.bone} 신체 캡슐을 ${formatMm(worstDepth)} 관통해 ${formatMm(pushOutOffsetM)} 여유를 포함한 Push-Out을 계산했어요.`,
   });
 
   return Object.freeze({

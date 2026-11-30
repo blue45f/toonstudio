@@ -10,7 +10,7 @@ import {
 } from "./StudioVrmTexturePaintPanel";
 
 const SURFACE_BRUSH_UNAVAILABLE_REASON =
-  "검증된 round 촉 기반 3D 표면 브러시입니다. 필압·크기·불투명도·경도는 로컬 UV atlas에 반영되며, stamp/image 촉과 wet/smudge 혼색은 아직 지원하지 않습니다.";
+  "검증된 round 촉 기반 3D 표면 브러시예요. 필압, 크기, 불투명도, 경도는 로컬 UV atlas에 반영되며, stamp/image 촉과 wet/smudge 혼색은 아직 지원하지 않아요.";
 
 const SETTINGS: StudioVrmTexturePaintPanelSettings = {
   tool: "fill",
@@ -342,7 +342,7 @@ describe("StudioVrmTexturePaintPanel", () => {
       onRetryRestore,
     });
 
-    expect(screen.getByRole("alert").textContent).toContain("원본 텍스처 복원이 중단됐습니다.");
+    expect(screen.getByRole("alert").textContent).toContain("원본 텍스처 복원이 중단됐어요.");
     expect(screen.getByRole("alert").textContent).toContain("IndexedDB 원본을 읽지 못했습니다.");
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
     expect(onRetryRestore).toHaveBeenCalledOnce();

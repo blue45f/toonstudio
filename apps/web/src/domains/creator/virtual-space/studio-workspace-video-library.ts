@@ -78,7 +78,7 @@ export function saveWorkspaceVideo(entry: WorkspaceVideoEntry, blob: Blob): Prom
     const rows = await remainingLegacy(scope, manifest).catch(() => []);
     const taken = new Set([...manifest.videos, ...rows].map(video => video.recording.id));
     const firstHash = stored.chunks.at(0);
-    if (!firstHash) throw new Error("녹화 원본 식별자가 없습니다.");
+    if (!firstHash) throw new Error("녹화 원본 식별자가 없어요.");
     const tag = firstHash.slice(7, 19);
     const originalId = entry.recording.id;
     // 같은 ID로 다시 보낸 원본은 하나만 남기고, 다른 원본에는 새 ID를 돌려준다.
@@ -101,7 +101,7 @@ export function readWorkspaceVideo(scope: string, id: string): Promise<Blob | un
     const candidate = (await remainingLegacy(scope, ctx.manifest)).find(item => item.recording.id === id);
     if (!candidate) return undefined;
     const raw = await readLegacyWorkspaceVideo(scope, candidate.sourceId);
-    if (!raw?.size) throw new Error("이전 녹화 원본을 찾지 못했습니다.");
+    if (!raw?.size) throw new Error("이전 녹화 원본을 찾지 못했어요.");
     try {
       await importLegacy(scope, ctx, candidate, raw);
     } catch {
@@ -120,7 +120,7 @@ export function removeWorkspaceVideo(scope: string, id: string): Promise<void> {
     // 옛 버전이 나중에 같은 ID를 썼더라도 한쪽 삭제로 다른 파일의 공개 ID가 바뀌지 않는다.
     for (const candidate of candidates.filter(item => item.recording.id === id || item.sourceId === id)) {
       const raw = await readLegacyWorkspaceVideo(scope, candidate.sourceId);
-      if (!raw?.size) throw new Error("삭제 전 이전 녹화 원본을 확인하지 못했습니다.");
+      if (!raw?.size) throw new Error("삭제 전 이전 녹화 원본을 확인하지 못했어요.");
       manifest = await importLegacy(scope, { ...ctx, manifest }, candidate, raw);
     }
     const stored = manifest.videos.find(video => video.recording.id === id);

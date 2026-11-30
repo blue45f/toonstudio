@@ -100,7 +100,7 @@ describe("Studio BG3D Camera vNext and surface snap integration", () => {
     expect(fit).toContain("orthographicFrustumAtZoomOne");
     expect(fit).toContain("exportAspectRatio: sceneBaseDocument.output.exportAspectRatio");
     expect(fit.match(/commitCameraViewCommand/gu)).toHaveLength(1);
-    expect(fit).toContain("선택한 객체의 실제 경계 또는 카메라 화면을 아직 준비하지 못했습니다.");
+    expect(fit).toContain("선택한 객체의 실제 경계 또는 카메라 화면을 아직 준비하지 못했어요.");
 
     expect(commit.match(/commitImmediateHistoryTransition/gu)).toHaveLength(1);
     expect(commit).toContain("{ preserveBeforeCamera: true }");

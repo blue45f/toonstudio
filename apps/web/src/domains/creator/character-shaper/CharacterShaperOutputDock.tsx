@@ -212,13 +212,13 @@ export function CharacterShaperOutputDock({
   const runExport = (kind: ExportKind) => {
     if (exportBlocked || exportRef.current !== null) return;
     const capture = readCapture();
-    if (!capture) { fail(t("studio.r3c04Status.shaper.outputDock.captureNotReady", "캡처할 3D 장면이 아직 준비되지 않았습니다.")); return; }
-    if (!h.vrm) { fail(t("studio.r3c04Status.shaper.outputDock.noCharacter", "내보낼 캐릭터가 없습니다.")); return; }
+    if (!capture) { fail(t("studio.r3c04Status.shaper.outputDock.captureNotReady", "캡처할 3D 장면이 아직 준비되지 않았어요.")); return; }
+    if (!h.vrm) { fail(t("studio.r3c04Status.shaper.outputDock.noCharacter", "내보낼 캐릭터가 없어요.")); return; }
     let session: CharacterExportSession;
     try {
       session = acquireCharacterExportSession(h, () => hostRef.current);
     } catch (error) {
-      fail(error instanceof Error ? error.message : t("studio.r3c04Status.shaper.outputDock.captureStartFailed", "캡처를 시작하지 못했습니다."));
+      fail(error instanceof Error ? error.message : t("studio.r3c04Status.shaper.outputDock.captureStartFailed", "캡처를 시작하지 못했어요."));
       return;
     }
     exportRef.current = session;
@@ -235,7 +235,7 @@ export function CharacterShaperOutputDock({
         // Finish the frozen raw-bone pose and cloth solve before taking the first layer.
         h.vrm.update?.(0);
         for (const sync of h.wardrobeXpbdCaptureSyncRef?.current?.values() ?? []) {
-          if (!sync().ok) throw new Error(t("studio.r3c04Status.shaper.outputDock.clothSyncFailed", "의상 천 물리를 현재 포즈에 맞추지 못했습니다. 다시 시도해 주세요."));
+          if (!sync().ok) throw new Error(t("studio.r3c04Status.shaper.outputDock.clothSyncFailed", "의상 천 물리를 현재 포즈에 맞추지 못했어요. 다시 시도해 주세요."));
         }
         const sourceCamera = capture.camera as ThreeCamera;
         const gl = capture.gl as { domElement: HTMLCanvasElement };
@@ -289,7 +289,7 @@ export function CharacterShaperOutputDock({
           helperLeaseRef.current = null;
           if (aliveRef.current) setProgress("PNG 파일 압축 중");
           blob = await encodeStudioVrmCapturePngBlob(rgba, size, { signal: session.signal, session: h.pngSessionRef?.current ?? undefined });
-          receipt = { tone: "good", text: `PNG를 저장했습니다 · ${size.width}×${size.height}${transparent ? " · 투명 배경" : ""}` };
+          receipt = { tone: "good", text: `PNG를 저장했어요 · ${size.width}×${size.height}${transparent ? " · 투명 배경" : ""}` };
         } else {
           const sceneInputs = resolveCharacterSemanticSceneInputs(h, capture.scene as never);
           let result;
@@ -335,15 +335,15 @@ export function CharacterShaperOutputDock({
         session.assertCurrent();
         if (!aliveRef.current) return;
         if (!downloadBlob(blob, `${safeFileStem(modelName)}-${timestamp()}${kind.startsWith("sheet") ? `-${kind}` : ""}.${kind === "psd" ? "psd" : "png"}`)) {
-          fail(t("studio.r3c04Status.shaper.outputDock.downloadUnavailable", "이 브라우저에서는 파일을 내려받을 수 없습니다."));
+          fail(t("studio.r3c04Status.shaper.outputDock.downloadUnavailable", "이 브라우저에서는 파일을 내려받을 수 없어요."));
           return;
         }
         setNotice(receipt);
       } catch (error) {
         if (session.signal.aborted) {
-          if (aliveRef.current) setNotice({ tone: "info", text: "내보내기를 취소했습니다." });
+          if (aliveRef.current) setNotice({ tone: "info", text: "내보내기를 취소했어요." });
         } else {
-          fail(kind === "png" ? t("studio.r3c04Status.shaper.outputDock.pngSaveFailed", "PNG를 저장하지 못했습니다.") : kind === "psd" ? t("studio.r3c04Status.shaper.outputDock.psdExportFailed", "PSD를 내보내지 못했습니다.") : t("studio.r3c04Status.shaper.outputDock.sheetExportFailed", "설정화를 내보내지 못했습니다."),
+          fail(kind === "png" ? t("studio.r3c04Status.shaper.outputDock.pngSaveFailed", "PNG를 저장하지 못했어요.") : kind === "psd" ? t("studio.r3c04Status.shaper.outputDock.psdExportFailed", "PSD를 내보내지 못했어요.") : t("studio.r3c04Status.shaper.outputDock.sheetExportFailed", "설정화를 내보내지 못했어요."),
             error instanceof Error ? error.message : undefined);
         }
       } finally {
@@ -374,8 +374,8 @@ export function CharacterShaperOutputDock({
       disabled={capturing || exportBusy || auditionActive}
       title={
         transparent
-          ? "투명 배경 · 캔버스와 PNG에 캐릭터만 남습니다"
-          : `배경색 ${insertBackgroundColor.toUpperCase()}로 채웁니다`
+          ? "투명 배경 · 캔버스와 PNG에 캐릭터만 남아요"
+          : `배경색 ${insertBackgroundColor.toUpperCase()}로 채워요`
       }
       onClick={() => h.setTransparentBackground(!transparent)}
       className={cn(BUTTON, transparent && ACTIVE_BUTTON)}
@@ -429,7 +429,7 @@ export function CharacterShaperOutputDock({
       type="button"
       disabled={exportBlocked}
       aria-label="PSD 내보내기"
-      title="밑색 · 음영 · 하이라이트 · 주선을 레이어로 나눠 저장합니다"
+      title="밑색 · 음영 · 하이라이트 · 주선을 레이어로 나눠 저장해요"
       onClick={exportPsd}
       className={icon ? ICON_BUTTON : BUTTON}
     >
@@ -477,13 +477,13 @@ export function CharacterShaperOutputDock({
       </label>
     </div>
     {framing.aspect !== "viewport" ? <p className="text-[0.65rem] text-fg-3">{fileTarget
-      ? "가이드는 파일에 포함되지 않습니다."
-      : "가이드는 파일에 포함되지 않습니다. 캔버스에 추가는 현재 화면 전체를 사용합니다."}</p> : null}
+      ? "가이드는 파일에 포함되지 않아요."
+      : "가이드는 파일에 포함되지 않아요. 캔버스에 추가는 현재 화면 전체를 사용해요."}</p> : null}
     </div>
   );
 
   const statusLine = progress ?? notice?.text ?? (auditionActive
-    ? `후보 미리보기 중 · 클릭해 확정하거나 Esc로 취소한 뒤 ${fileTarget ? "저장할" : "원고에 적용할"} 수 있습니다.`
+    ? `후보 미리보기 중 · 클릭해 확정하거나 Esc로 취소한 뒤 ${fileTarget ? "저장할" : "원고에 적용할"} 수 있어요.`
     : null);
 
   return (
@@ -533,7 +533,7 @@ export function CharacterShaperOutputDock({
         data-character-dock-action="paint"
         aria-label="표면 드로잉"
         disabled={capturing || exportBusy || paintBlocked || (!paintActive && !modelReady)}
-        title={paintBlocked ? paintDisabledReason : "모델 표면에 직접 그립니다 (B)"}
+        title={paintBlocked ? paintDisabledReason : "모델 표면에 직접 그려요 (B)"}
         onClick={onTogglePaint}
         className={cn(compact ? ICON_BUTTON : BUTTON, paintActive && ACTIVE_BUTTON)}
       >
@@ -554,7 +554,7 @@ export function CharacterShaperOutputDock({
             disabled={exportBlocked}
             data-character-dock-action="insert"
             aria-label="캔버스에 추가"
-            title={auditionActive ? "후보를 확정하거나 취소한 뒤 캔버스에 넣을 수 있습니다" : "지금 화면 그대로 현재 페이지에 넣습니다"}
+            title={auditionActive ? "후보를 확정하거나 취소한 뒤 캔버스에 넣을 수 있어요" : "지금 화면 그대로 현재 페이지에 넣어요"}
             onClick={insert}
             className={compact ? cn(ICON_BUTTON, "border-accent/60 bg-accent text-on-accent hover:bg-accent-2") : PRIMARY_BUTTON}
           >

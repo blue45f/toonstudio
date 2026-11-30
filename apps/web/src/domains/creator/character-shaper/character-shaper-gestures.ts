@@ -22,7 +22,7 @@ export const CHARACTER_SHAPER_GESTURES: readonly CharacterShaperGesture[] = [
   {
     id: "card",
     icon: LayoutGrid,
-    gesture: ["아래 카테고리 → 카드 누르기", "Category below → tap a card"],
+    gesture: ["아래 카테고리를 고르고 카드 누르기", "Category below → tap a card"],
     result: ["바로 적용 · 되돌리기로 취소", "Applies at once · undo to revert"],
   },
   { id: "long-press", icon: Hand, gesture: ["버튼 길게 누르기", "Long-press a button"], result: ["버튼 설명 보기", "See what it does"] },

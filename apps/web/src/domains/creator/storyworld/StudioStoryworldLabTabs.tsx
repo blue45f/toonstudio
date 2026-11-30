@@ -58,7 +58,7 @@ export function OverviewTab({ project, result, onOpenIssues, onOpenData, onEditE
       <section aria-labelledby="storyworld-checkup-title" className="storyworld-checkup">
         <div className="storyworld-checkup__heading">
           <h2 id="storyworld-checkup-title">점검 결과</h2>
-          <p>위 보드와 같은 설정으로 계산한 점검 결과입니다. 계산 방식은 그대로입니다.</p>
+          <p>위 보드와 같은 설정으로 계산한 점검 결과예요. 계산 방식은 그대로예요.</p>
         </div>
         <div className="storyworld-tab-stack">
           <div className="storyworld-score-hero">
@@ -68,10 +68,10 @@ export function OverviewTab({ project, result, onOpenIssues, onOpenData, onEditE
             </div>
             <div className="storyworld-score-copy" data-own-control-size="">
               <span className="storyworld-eyebrow">세계관 점검 결과</span>
-              <h2>원고를 읽는 대신, 원고가 성립하는지 실행했습니다.</h2>
+              <h2>원고를 읽는 대신, 원고가 성립하는지 실행했어요.</h2>
               <p>
                 {result.orderedSceneIds.length}개 장면과 {result.receipt.factCount}개 사실을 순서대로 적용해
-                {" "}{result.issues.length}개 확인할 점과 {result.repairProposals.length}개 고치기 제안을 만들었습니다.
+                {" "}{result.issues.length}개 확인할 점과 {result.repairProposals.length}개 고치기 제안을 만들었어요.
               </p>
               <button className="storyworld-button storyworld-button--primary min-h-11" onClick={onOpenIssues} type="button">
                 {blockingIssues > 0 ? `${blockingIssues}개 꼭 고칠 문제 보기` : "전체 확인할 점 보기"}
@@ -83,7 +83,7 @@ export function OverviewTab({ project, result, onOpenIssues, onOpenData, onEditE
           <AxisCards result={result} />
 
           <div className="storyworld-summary-grid">
-            <Panel title="지금까지 이어진 세계" description="마지막 장면까지 실제로 이어진 세계의 모습입니다.">
+            <Panel title="지금까지 이어진 세계" description="마지막 장면까지 실제로 이어진 세계의 모습이에요.">
               <dl className="storyworld-stat-list">
                 <div><dt>지나온 장면</dt><dd>{result.orderedSceneIds.length}</dd></div>
                 <div><dt>세계 변화 기록</dt><dd>{result.worldTimeline.length}</dd></div>
@@ -91,7 +91,7 @@ export function OverviewTab({ project, result, onOpenIssues, onOpenData, onEditE
                 <div><dt>독자 공개 사실</dt><dd>{result.worldTimeline.at(-1)?.readerFactIds.length ?? 0}</dd></div>
               </dl>
             </Panel>
-            <Panel title="제작 예상" description="이야기의 문제와 제작 시간을 함께 견줘 봅니다.">
+            <Panel title="제작 예상" description="이야기의 문제와 제작 시간을 함께 견줘 봐요.">
               <dl className="storyworld-stat-list">
                 <div><dt>예상 총 작업</dt><dd>{formatStoryworldMinutes(result.production.totalMinutes)}</dd></div>
                 <div><dt>가용량 사용</dt><dd>{result.production.utilizationPercent === null ? "미설정" : `${result.production.utilizationPercent}%`}</dd></div>
@@ -99,7 +99,7 @@ export function OverviewTab({ project, result, onOpenIssues, onOpenData, onEditE
                 <div><dt>재사용 가능</dt><dd>{result.production.reusableAssetCount}</dd></div>
               </dl>
             </Panel>
-            <Panel title="점검 근거" description="같은 설정에서는 언제 다시 계산해도 같은 결과가 나옵니다.">
+            <Panel title="점검 근거" description="같은 설정에서는 언제 다시 계산해도 같은 결과가 나와요.">
               <dl className="storyworld-receipt">
                 <div><dt>작품</dt><dd>{project.title}</dd></div>
                 <div><dt>확인할 점</dt><dd>{result.issues.length}개</dd></div>
@@ -111,7 +111,7 @@ export function OverviewTab({ project, result, onOpenIssues, onOpenData, onEditE
 
           <Panel
             title="먼저 확인할 점"
-            description="원고를 함부로 고치지 않고, 중요한 것부터 순서대로 보여줍니다."
+            description="원고를 함부로 고치지 않고, 중요한 것부터 순서대로 보여줘요."
             action={<button className="storyworld-text-button min-h-11 px-2" onClick={onOpenIssues} type="button">모두 보기 <ChevronRight aria-hidden size={14} /></button>}
           >
             <IssueList issues={result.issues} limit={5} />
@@ -157,7 +157,7 @@ export function MultiverseTab({ project, result }: {
 
   return (
     <div className="storyworld-tab-stack">
-      <Panel title="장면 빼고 미리 보기" description="지금 설정을 바꾸지 않고 ‘이 장면이 없었다면’ 어떻게 되는지 미리 계산합니다.">
+      <Panel title="장면 빼고 미리 보기" description="지금 설정을 바꾸지 않고 ‘이 장면이 없었다면’ 어떻게 되는지 미리 계산해요.">
         <div className="storyworld-branch-controls" data-own-control-size="" role="group" aria-label="가상 전개 시뮬레이션 제어">
           <label>
             가상으로 제외할 장면
@@ -190,23 +190,23 @@ export function MultiverseTab({ project, result }: {
             </article>
           </div>
           <div className="storyworld-summary-grid">
-            <Panel title="영향받는 장면" description="이 장면과 이어져 있어 함께 살펴봐야 할 장면입니다.">
+            <Panel title="영향받는 장면" description="이 장면과 이어져 있어 함께 살펴봐야 할 장면이에요.">
               <div className="storyworld-chip-list">
                 {branch.impactedSceneIds.map((id) => <span key={id}>{sceneTitleById.get(id) ?? id}</span>)}
               </div>
             </Panel>
             <Panel title="새로 생긴 문제">
               {branch.addedIssueIds.length > 0
-                ? <div className="storyworld-code-list">{branch.addedIssueIds.map((id) => <p key={id}>{branchIssueMessageById.get(id) ?? frozenStatus2Text("studio.frozenStatus2.world.issueAddedFallback", "새로 확인할 점이 생겼습니다.")}</p>)}</div>
+                ? <div className="storyworld-code-list">{branch.addedIssueIds.map((id) => <p key={id}>{branchIssueMessageById.get(id) ?? frozenStatus2Text("studio.frozenStatus2.world.issueAddedFallback", "새로 확인할 점이 생겼어요.")}</p>)}</div>
                 : <EmptyState>새 문제 없음</EmptyState>}
             </Panel>
             <Panel title="해결된 문제">
               {branch.resolvedIssueIds.length > 0
-                ? <div className="storyworld-code-list">{branch.resolvedIssueIds.map((id) => <p key={id}>{baselineIssueMessageById.get(id) ?? frozenStatus2Text("studio.frozenStatus2.world.issueResolvedFallback", "기존 문제가 사라졌습니다.")}</p>)}</div>
+                ? <div className="storyworld-code-list">{branch.resolvedIssueIds.map((id) => <p key={id}>{baselineIssueMessageById.get(id) ?? frozenStatus2Text("studio.frozenStatus2.world.issueResolvedFallback", "기존 문제가 사라졌어요.")}</p>)}</div>
                 : <EmptyState>해결된 문제 없음</EmptyState>}
             </Panel>
           </div>
-          <Panel title="두 안 꼼꼼 비교" description="한쪽 점수만 보지 않고 9개 점검 항목을 모두 견줘 봅니다.">
+          <Panel title="두 안 꼼꼼 비교" description="한쪽 점수만 보지 않고 9개 점검 항목을 모두 견줘 봐요.">
             <div className="storyworld-frontier-grid">
               {frontier.map((candidate) => (
                 <article className={candidate.frontier ? "is-frontier" : ""} key={candidate.id}>
@@ -235,7 +235,7 @@ export function KnowledgeTab({ project, result }: {
   const factById = new Map(project.facts.map((fact) => [fact.id, fact]));
   return (
     <div className="storyworld-tab-stack">
-      <Panel title="인물별로 아는 것" description="작가가 아는 진실과 등장인물이 아는 사실을 나눠 봅니다.">
+      <Panel title="인물별로 아는 것" description="작가가 아는 진실과 등장인물이 아는 사실을 나눠 봐요.">
         <div className="storyworld-knowledge-grid">
           {result.knowledgeMatrix.map((row) => (
             <article key={row.characterId}>
@@ -257,10 +257,10 @@ export function KnowledgeTab({ project, result }: {
           ))}
         </div>
       </Panel>
-      <Panel title="새어 나간 지식" description="알게 되는 장면 없이 먼저 써 버린 사실만 모았습니다.">
+      <Panel title="새어 나간 지식" description="알게 되는 장면 없이 먼저 써 버린 사실만 모았어요.">
         <IssueList issues={result.issues.filter((issue) => issue.code === "knowledge-leak")} />
       </Panel>
-      <Panel title="장면마다 달라지는 세계" description="각 장면이 끝난 직후의 세계와 독자에게 공개된 범위입니다.">
+      <Panel title="장면마다 달라지는 세계" description="각 장면이 끝난 직후의 세계와 독자에게 공개된 범위예요.">
         <div className="storyworld-timeline">
           {result.worldTimeline.map((frame) => (
             <article key={frame.sceneId}>
@@ -278,7 +278,7 @@ export function KnowledgeTab({ project, result }: {
 export function ContractsTab({ result }: { readonly result: StoryworldAnalysisResult }) {
   return (
     <div className="storyworld-tab-stack">
-      <Panel title="복선 약속 장부" description="복선을 심은 곳과 거두는 곳을 하나의 약속으로 따라갑니다.">
+      <Panel title="복선 약속 장부" description="복선을 심은 곳과 거두는 곳을 하나의 약속으로 따라가요.">
         <div className="storyworld-contract-grid">
           {result.setupLedger.map((row) => (
             <article data-status={row.status} key={row.setupId}>
@@ -299,7 +299,7 @@ export function ContractsTab({ result }: { readonly result: StoryworldAnalysisRe
           ))}
         </div>
       </Panel>
-      <Panel title="반복 모티프" description="되풀이되는 시각·소리·소품 모티프가 얼마나 자주, 얼마나 띄엄띄엄 나오는지 봅니다.">
+      <Panel title="반복 모티프" description="되풀이되는 시각, 소리, 소품 모티프가 얼마나 자주, 얼마나 띄엄띄엄 나오는지 봐요.">
         <div className="storyworld-motif-grid">
           {result.motifLedger.map((row) => (
             <article key={row.motifId}>
@@ -329,8 +329,8 @@ export function CapabilitiesTab() {
       <div className="storyworld-capability-intro">
         <div>
           <span className="storyworld-eyebrow">창의 기능 지도</span>
-          <h2>{STORYWORLD_CAPABILITIES.length}개 차별화 기능을 하나의 세계관 설정으로 묶었습니다.</h2>
-          <p>버튼을 무작정 늘리지 않고 바로 쓸 수 있는 것, 다른 기능과 연결되는 것, 시험 중인 것을 구분합니다.</p>
+          <h2>{STORYWORLD_CAPABILITIES.length}개 차별화 기능을 하나의 세계관 설정으로 묶었어요.</h2>
+          <p>버튼을 무작정 늘리지 않고 바로 쓸 수 있는 것, 다른 기능과 연결되는 것, 시험 중인 것을 구분해요.</p>
         </div>
         <dl>
           <div><dt>바로 사용 가능</dt><dd>{counts.engine}</dd></div>
@@ -398,12 +398,12 @@ export function JsonTab({ project, onApply }: {
     return (
       <Panel
         title="설정 불러오기 · 직접 고치기"
-        description="보통은 위쪽 '설정 불러오기'에서 파일을 골라 불러오는 방법이 가장 쉽고 안전합니다. 설정을 글자 그대로 고쳐야 할 때만 직접 편집을 여세요."
+        description="보통은 위쪽 '설정 불러오기'에서 파일을 골라 불러오는 방법이 가장 쉽고 안전해요. 설정을 글자 그대로 고쳐야 할 때만 직접 편집을 여세요."
       >
         <ol className="storyworld-import-steps">
-          <li>먼저 지금 설정을 '설정 파일로 저장'으로 보관해 두세요. 잘못 고쳐도 파일로 되돌릴 수 있습니다.</li>
-          <li>직접 편집을 열면 인물·사실·장면을 적어 둔 글이 그대로 보입니다.</li>
-          <li>다 고치면 '적용하고 다시 점검하기'를 누르세요. 형식이 어긋나면 적용되지 않고, 무엇이 문제인지와 다음에 할 일을 알려 드립니다.</li>
+          <li>먼저 지금 설정을 '설정 파일로 저장'으로 보관해 두세요. 잘못 고쳐도 파일로 되돌릴 수 있어요.</li>
+          <li>직접 편집을 열면 인물, 사실, 장면을 적어 둔 글이 그대로 보여요.</li>
+          <li>다 고치면 '적용하고 다시 점검하기'를 누르세요. 형식이 어긋나면 적용되지 않고, 무엇이 문제인지와 다음에 할 일을 알려 드려요.</li>
         </ol>
         <div data-own-control-size="">
           <button className="storyworld-button storyworld-button--primary min-h-11" onClick={() => setEditorOpen(true)} type="button">
@@ -416,7 +416,7 @@ export function JsonTab({ project, onApply }: {
   return (
     <Panel
       title="설정 직접 편집"
-      description="인물·사실·공개 범위·인물이 아는 것을 글자 그대로 적어 고칩니다."
+      description="인물, 사실, 공개 범위, 인물이 아는 것을 글자 그대로 적어 고쳐요."
       action={<button className="storyworld-button storyworld-button--primary min-h-11" onClick={apply} type="button"><Save aria-hidden size={16} /> 적용하고 다시 점검하기</button>}
     >
       <label className="storyworld-json-editor">

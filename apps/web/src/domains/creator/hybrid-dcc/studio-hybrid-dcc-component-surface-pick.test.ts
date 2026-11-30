@@ -90,7 +90,7 @@ describe("공유 surface의 정확한 faceIndex 선택", () => {
     for (let triangle = 0; triangle < plan.value.triangles.length; triangle += 1) {
       const mapping = hit(mesh, triangle);
       for (let corner = 0; corner < 3; corner += 1) {
-        const id = mapping.triangleCornerHalfEdgeIds[corner]; if (id === undefined) throw new Error("원본 코너가 없습니다.");
+        const id = mapping.triangleCornerHalfEdgeIds[corner]; if (id === undefined) throw new Error("원본 코너가 없어요.");
         const uv = mesh.uvLayer?.corners[id]; seen.add(id);
         expect(mesh.halfEdges[mesh.halfEdges[id]!.prev]!.vertex).toBe(mapping.triangleVertexIds[corner]);
         expect(Array.from(projection.cornerUvs?.slice((triangle * 3 + corner) * 2, (triangle * 3 + corner + 1) * 2) ?? [])).toEqual([uv?.u, uv?.v]);

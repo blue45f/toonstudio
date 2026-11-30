@@ -97,8 +97,8 @@ describe("StudioHybridDccModifierInspector", () => {
     expect(inspector?.getAttribute("aria-busy")).toBe("false");
     expect(inspector?.className).toContain("max-w-full");
     expect(inspector?.className).toContain("overflow-hidden");
-    expect(screen.getByText("아직 쌓인 변형이 없습니다")).toBeTruthy();
-    expect(screen.getByText(/적용하기 전에는 원본 메시를 바꾸지 않습니다/u)).toBeTruthy();
+    expect(screen.getByText("아직 쌓인 변형이 없어요")).toBeTruthy();
+    expect(screen.getByText(/적용하기 전에는 원본 메시를 바꾸지 않아요/u)).toBeTruthy();
     expect(screen.getAllByRole("option")).toHaveLength(9);
     expect((apply as HTMLButtonElement).disabled).toBe(true);
     expect(apply.getAttribute("aria-describedby")).toBeTruthy();
@@ -251,7 +251,7 @@ describe("StudioHybridDccModifierInspector", () => {
     const alert = screen.getByRole("alert");
     const apply = screen.getByRole("button", { name: "적용해 원본 메시로 확정" });
 
-    expect(alert.textContent).toContain("미리보기를 계산하지 못했습니다");
+    expect(alert.textContent).toContain("미리보기를 계산하지 못했어요");
     expect(alert.textContent).toContain("Boolean 대상이 닫힌 솔리드가 아닙니다.");
     expect(alert.textContent).toContain("문제가 된 변형을 잠시 끈 뒤");
     expect(screen.getByText("대칭 축에서 겹친 면 2개를 확인해 주세요.")).toBeTruthy();

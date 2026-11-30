@@ -23,7 +23,7 @@ export function studioModifierTriangleUvs(mesh: StudioEditableMesh, indices: Uin
     do {
       loop.push(id);
       const edge = mesh.halfEdges[id];
-      if (!edge || loop.length > mesh.halfEdges.length) throw new Error("UV 원본 면의 순환이 올바르지 않습니다.");
+      if (!edge || loop.length > mesh.halfEdges.length) throw new Error("UV 원본 면의 순환이 올바르지 않아요.");
       id = edge.next;
     } while (id !== face.he);
     for (let corner = 1; corner + 1 < loop.length; corner += 1) {
@@ -32,13 +32,13 @@ export function studioModifierTriangleUvs(mesh: StudioEditableMesh, indices: Uin
         const uv = sourceId === undefined ? undefined : mesh.uvLayer.corners[sourceId];
         const origin = edge ? mesh.halfEdges[edge.prev]?.vertex : undefined;
         if (!uv || origin === undefined || vertexIndex.get(origin) !== indices[values.length]) {
-          throw new Error("UV 원본 코너와 모디파이어 삼각형 인덱스가 일치하지 않습니다.");
+          throw new Error("UV 원본 코너와 모디파이어 삼각형 인덱스가 일치하지 않아요.");
         }
         values.push(uv);
       }
     }
   }
-  if (values.length !== indices.length) throw new Error("UV 원본 삼각형의 코너 수가 일치하지 않습니다.");
+  if (values.length !== indices.length) throw new Error("UV 원본 삼각형의 코너 수가 일치하지 않아요.");
   return values;
 }
 
@@ -53,11 +53,11 @@ export function studioModifierSoupToMesh(positions: Float32Array, indices: Uint3
   const created = createStudioEditableMeshFromPolygons(vertices, faces);
   const mesh = surfaces ? applyStudioModifierSurfaceAttributes(created, indices, surfaces) : created;
   if (uvs === undefined) return mesh;
-  if (uvs.length !== indices.length || mesh.halfEdges.length !== uvs.length) throw new Error("생성된 삼각형과 UV 코너 수가 다릅니다.");
+  if (uvs.length !== indices.length || mesh.halfEdges.length !== uvs.length) throw new Error("생성된 삼각형과 UV 코너 수가 달라요.");
   const corners = mesh.halfEdges.map((edge, index) => {
-    if (mesh.halfEdges[edge.prev]?.vertex !== indices[index]) throw new Error("생성된 UV 코너의 위상 대응이 다릅니다.");
+    if (mesh.halfEdges[edge.prev]?.vertex !== indices[index]) throw new Error("생성된 UV 코너의 위상 대응이 달라요.");
     const uv = uvs[index];
-    if (!uv) throw new Error("생성된 UV 코너가 없습니다.");
+    if (!uv) throw new Error("생성된 UV 코너가 없어요.");
     return { halfEdgeId: edge.id, u: Math.fround(uv.u), v: Math.fround(uv.v) };
   });
   return { ...mesh, uvLayer: decodeStudioMeshUvLayer({ revision: 1, topologyHash: hashStudioMeshUvTopology(mesh), corners }, mesh) };
@@ -96,7 +96,7 @@ export function clipStudioModifierTriangle(
       points.push(intersection);
       if (uvs && sourceUvs) {
         const a = sourceUvs[previousIndex]; const b = sourceUvs[index];
-        if (!a || !b) throw new Error("대칭 절단의 원본 UV가 없습니다.");
+        if (!a || !b) throw new Error("대칭 절단의 원본 UV가 없어요.");
         uvs.push({ u: Math.fround(a.u + (b.u - a.u) * t), v: Math.fround(a.v + (b.v - a.v) * t) });
       }
     }
@@ -104,7 +104,7 @@ export function clipStudioModifierTriangle(
       points.push([...current]);
       if (uvs && sourceUvs) {
         const uv = sourceUvs[index];
-        if (!uv) throw new Error("대칭 절단의 원본 UV가 없습니다.");
+        if (!uv) throw new Error("대칭 절단의 원본 UV가 없어요.");
         uvs.push(uv);
       }
     }
@@ -129,7 +129,7 @@ export function solidifyStudioModifierUvs(
   }
   for (const edge of boundary) {
     const pair = edgeUvs.get(`${edge.a}|${edge.b}`);
-    if (!pair) throw new Error("두께 rim의 원본 UV 경계를 확인할 수 없습니다.");
+    if (!pair) throw new Error("두께 rim의 원본 UV 경계를 확인할 수 없어요.");
     const [a, b] = pair;
     values.push(a, a, b, a, b, b);
   }
@@ -146,10 +146,10 @@ export function studioModifierUvBudget(mesh: StudioEditableMesh, indexCount: num
     || (modifier.kind === "solidify" && modifier.thickness === 0)) return undefined;
   const copies = modifier.kind === "array" ? modifier.count : modifier.kind === "mirror" ? modifier.bisect ? 4 : 2
     : modifier.kind === "solidify" ? 4 : modifier.kind === "simple-deform" ? 1 : modifier.kind === "subdivision" ? 4 ** modifier.levels : null;
-  if (copies === null) throw new Error(`${modifier.kind}: 이 변형의 정확한 UV 코너 전파는 아직 지원하지 않습니다. UV를 보존하려면 변형을 끄거나 먼저 적용한 뒤 UV를 펼치세요.`);
+  if (copies === null) throw new Error(`${modifier.kind}: 이 변형의 정확한 UV 코너 전파는 아직 지원하지 않아요. UV를 보존하려면 변형을 끄거나 먼저 적용한 뒤 UV를 펼치세요.`);
   const outputCorners = indexCount * copies;
   if (!Number.isSafeInteger(outputCorners) || outputCorners > STUDIO_EDITABLE_MESH_LIMITS.maxEdges) {
-    throw new Error("UV 모디파이어 결과의 코너 수가 편집 예산을 넘었습니다.");
+    throw new Error("UV 모디파이어 결과의 코너 수가 편집 예산을 넘었어요.");
   }
   const topologyItems = mesh.vertices.length + mesh.halfEdges.length + mesh.faces.length;
   return { bytes: mesh.halfEdges.length * 64 + indexCount * 8 + outputCorners * 128,

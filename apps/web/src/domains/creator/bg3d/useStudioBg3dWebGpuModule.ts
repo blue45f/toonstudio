@@ -18,12 +18,12 @@ export function useStudioBg3dWebGpuModule(
     let pending = true;
     const timer = window.setTimeout(() => {
       pending = false;
-      reportFailure("WebGPU 엔진 파일을 받는 시간이 길어지고 있습니다. 네트워크 연결을 확인해 주세요");
+      reportFailure("WebGPU 엔진 파일을 받는 시간이 길어지고 있어요. 네트워크 연결을 확인해 주세요");
     }, STUDIO_BG3D_ENGINE_MODULE_TIMEOUT_MS);
     void load().then((factory) => {
       if (pending) setLoaded(() => factory);
     }, () => {
-      if (pending) reportFailure("WebGPU 엔진 파일을 불러오지 못했습니다. 네트워크 연결을 확인해 주세요");
+      if (pending) reportFailure("WebGPU 엔진 파일을 불러오지 못했어요. 네트워크 연결을 확인해 주세요");
     }).finally(() => window.clearTimeout(timer));
     return () => { pending = false; window.clearTimeout(timer); };
   }, [enabled, provided, loaded, reportFailure, load]);

@@ -170,7 +170,7 @@ describe("composeBg3dMultiPassLayers", () => {
   it("모든 패스가 비면 에러로 실패한다(빈 레이어 위조 금지)", () => {
     expect(() =>
       composeBg3dMultiPassLayers({ width: WIDTH, height: HEIGHT, scene: {} }),
-    ).toThrow("PSD로 저장할 레이어가 없습니다");
+    ).toThrow("PSD로 저장할 레이어가 없어요");
   });
 
   it("크기가 다른 패스는 실패한다", () => {
@@ -280,7 +280,7 @@ describe("buildBg3dMultiPassPsd", () => {
     const layers = sceneLayers();
     expect(() =>
       buildBg3dMultiPassPsd({ title: "x", width: 4096, height: 4096, layers }),
-    ).toThrow("크기가 4096×4096와 맞지 않습니다");
+    ).toThrow("크기가 4096×4096와 맞지 않아요");
   });
 
   it("hidden 레이어도 영수증에는 모두 기록된다", () => {
@@ -307,6 +307,6 @@ describe("multiPassPsdResultMessage", () => {
         byteLength: 10,
         includedCharacter: true,
       }),
-    ).toBe("PSD 저장 완료 — 레이어 2개 · 캐릭터 합성 포함 · 건너뜀 1건");
+    ).toBe("PSD를 저장했어요. 레이어 2개 · 캐릭터 합성 포함 · 건너뜀 1건");
   });
 });

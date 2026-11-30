@@ -179,7 +179,7 @@ export function mountStudioBg3dHdriEnvironment(
       const environmentUpdated = owner.update("environment", values);
       const backgroundUpdated = !options.useAsBackground || owner.update("background", values);
       if (!environmentUpdated || !backgroundUpdated) {
-        diagnostic("update", "slot-update-failed", new Error("현재 HDRI slot의 표시값을 갱신하지 못했습니다."));
+        diagnostic("update", "slot-update-failed", new Error("현재 HDRI slot의 표시값을 갱신하지 못했어요."));
       }
     } catch (error) { diagnostic("update", "slot-update-failed", error); }
   };

@@ -49,13 +49,13 @@ export async function prepareStudioBg3dInplaceDerivative(
     assertCurrent();
     const live = getContext();
     if (isMaterialBackendCurrent?.() === false || live.renderer !== renderer || resolveStudioBg3dMaterialBackend(live) !== backend)
-      throw new Scene3dInplaceError("stale", "모델 캐시가 갱신되어 이전 결과를 적용하지 않았습니다.");
+      throw new Scene3dInplaceError("stale", "모델 캐시가 갱신되어 이전 결과를 적용하지 않았어요.");
   };
   const originalEntry = readStudioBg3dModelCacheEntry(ctx.cache, originalModel.modelId, backend)!;
   const library = await loadStudioBg3dModelLibraryModule();
   assertRuntimeCurrent();
   if (originalEntry.record.id !== originalModel.modelId || !isSourceHash(originalEntry.record.contentHash)) {
-    throw new Scene3dInplaceError("stale", "선택 모델의 저장 원본 연결이 달라 파생본을 만들지 않았습니다.");
+    throw new Scene3dInplaceError("stale", "선택 모델의 저장 원본 연결이 달라 파생본을 만들지 않았어요.");
   }
   // 서비스 내 가공은 유지한다. 파생본의 파일 제한은 실제 저장/카탈로그 권위에서 이어받는다.
   const provenance = await resolveStudioBg3dModelExportProvenance(originalEntry.record, { signal, assertCurrent: assertRuntimeCurrent });
@@ -84,7 +84,7 @@ export async function prepareStudioBg3dInplaceDerivative(
       const current = getContext();
       const adopted = !current.isSessionCurrent(session) || disposition.created.some(({ id }) =>
         [...current.cache.values()].some((entry) => entry.record.id === id) || current.attachments.has(id) || current.live.current.customModels.some((model) => model.modelId === id));
-      if (adopted) throw new Scene3dInplaceError("persistence", "원본은 유지했습니다. 새 장면이 참조할 수 있는 파생본은 삭제하지 않고 보관함에 남겼습니다.");
+      if (adopted) throw new Scene3dInplaceError("persistence", "원본은 유지했어요. 새 장면이 참조할 수 있는 파생본은 삭제하지 않고 보관함에 남겼어요.");
     }
     const compensated =
       !disposition ||
@@ -94,12 +94,12 @@ export async function prepareStudioBg3dInplaceDerivative(
     if (!compensated)
       throw new Scene3dInplaceError(
         "persistence",
-        "원본과 장면은 유지했습니다. 다른 저장 작업이 있어 임시 파생본을 보관함에 남겼습니다.",
+        "원본과 장면은 유지했어요. 다른 저장 작업이 있어 임시 파생본을 보관함에 남겼어요.",
       );
     if (disposalFailed)
       throw new Scene3dInplaceError(
         "persistence",
-        "원본과 장면은 유지했지만 임시 렌더 자원 해제를 확인하지 못했습니다.",
+        "원본과 장면은 유지했지만 임시 렌더 자원 해제를 확인하지 못했어요.",
       );
   };
   try {
@@ -135,7 +135,7 @@ export async function prepareStudioBg3dInplaceDerivative(
     )
       throw new Scene3dInplaceError(
         "invalid-result",
-        "저장된 파생본을 검증하지 못했습니다.",
+        "저장된 파생본을 검증하지 못했어요.",
       );
     const attachment =
       ctx.attachments.get(record.id) ??
@@ -178,7 +178,7 @@ export async function prepareStudioBg3dInplaceDerivative(
     )
       throw new Scene3dInplaceError(
         "unsupported",
-        "변형된 리깅 결과는 정적 모델에 적용할 수 없습니다.",
+        "변형된 리깅 결과는 정적 모델에 적용할 수 없어요.",
       );
     const beforeScale = originalEntry.root.scale.toArray();
     const afterScale = entry.root.scale.toArray();
@@ -192,13 +192,13 @@ export async function prepareStudioBg3dInplaceDerivative(
     )
       throw new Scene3dInplaceError(
         "unsupported",
-        "원래 크기를 보존할 수 없어 모델 교체를 중단했습니다.",
+        "원래 크기를 보존할 수 없어 모델 교체를 중단했어요.",
       );
     return {
       rollback,
       async commit() {
         if (committed || rolledBack)
-          throw new Scene3dInplaceError("stale", "종료된 적용 작업입니다.");
+          throw new Scene3dInplaceError("stale", "종료된 적용 작업이에요.");
         const mutation =
           await studioBg3dModalOperationCoordinator.runSceneMutation(
             session,
@@ -222,7 +222,7 @@ export async function prepareStudioBg3dInplaceDerivative(
               )
                 throw new Scene3dInplaceError(
                   "persistence",
-                  "파생본 저장을 다시 확인하지 못해 장면을 변경하지 않았습니다.",
+                  "파생본 저장을 다시 확인하지 못해 장면을 변경하지 않았어요.",
                 );
               return persisted;
             },
@@ -236,7 +236,7 @@ export async function prepareStudioBg3dInplaceDerivative(
               )
                 throw new Scene3dInplaceError(
                   "stale",
-                  "모델 캐시가 갱신되어 이전 결과를 적용하지 않았습니다.",
+                  "모델 캐시가 갱신되어 이전 결과를 적용하지 않았어요.",
                 );
               const nextAttachments = new Map(liveContext.attachments);
               const nextStorageIds = new Map(liveContext.storageIds);
@@ -252,7 +252,7 @@ export async function prepareStudioBg3dInplaceDerivative(
               )
                 throw new Scene3dInplaceError(
                   "invalid-result",
-                  "자산 참조를 연결하지 못했습니다.",
+                  "자산 참조를 연결하지 못했어요.",
                 );
               const models = live.customModels.map((model) =>
                 model.id === selected.entityId
@@ -282,7 +282,7 @@ export async function prepareStudioBg3dInplaceDerivative(
               ) {
                 throw new Scene3dInplaceError(
                   "invalid-result",
-                  "저장 가능한 장면으로 변환할 수 없어 결과를 적용하지 않았습니다.",
+                  "저장 가능한 장면으로 변환할 수 없어 결과를 적용하지 않았어요.",
                 );
               }
               const before = createStudioBg3dHistorySnapshot(live);
@@ -314,7 +314,7 @@ export async function prepareStudioBg3dInplaceDerivative(
         if (mutation.status !== "committed")
           throw new Scene3dInplaceError(
             "stale",
-            "닫히거나 교체된 장면에 결과를 적용하지 않았습니다.",
+            "닫히거나 교체된 장면에 결과를 적용하지 않았어요.",
           );
       },
     };

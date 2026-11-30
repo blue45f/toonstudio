@@ -143,7 +143,7 @@ describe("Studio BG3D Three WebGPU renderer", () => {
     runtime.renderer.onError("expired");
     expect(rendererMock.error).toHaveBeenCalledOnce();
     expect(failed).toHaveBeenCalledOnce();
-    expect(failed).toHaveBeenCalledWith("WebGPU 장면의 렌더 명령을 처리하지 못했습니다 (command encoder rejected)");
+    expect(failed).toHaveBeenCalledWith("WebGPU 장면의 렌더 명령을 처리하지 못했어요 (command encoder rejected)");
   });
 
   it("refuses a target that is not a canvas before importing the WebGPU graph", async () => {

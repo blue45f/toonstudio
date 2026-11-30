@@ -123,7 +123,7 @@ export function StudioBg3dGlbTexturePaintPanel({
     if (!stroke) return;
     const next = appendStudioBg3dTexturePaintStroke(targetPaint, stroke);
     if (!next) {
-      setNotice("획 한도에 닿아 다시 실행할 수 없습니다.");
+      setNotice("획 한도에 닿아 다시 실행할 수 없어요.");
       return;
     }
     setRedoStack((stack) => stack.slice(0, -1));
@@ -134,14 +134,14 @@ export function StudioBg3dGlbTexturePaintPanel({
   const handleClear = () => {
     if (!targetPaint) return;
     setRedoStack([]);
-    setNotice("이 텍스처의 그림을 모두 지웠습니다. 실행 취소로 되돌릴 수 없습니다.");
+    setNotice("이 텍스처의 그림을 모두 지웠어요. 실행 취소로 되돌릴 수 없어요.");
     commitTargetPaint(null);
   };
 
   const handleExport = () => {
     if (!activeTarget || !targetPaint) return;
     if (!baseImageSource || !baseImageSize) {
-      setNotice("원본 텍스처 이미지를 불러오지 못해 내보낼 수 없습니다. 모델이 화면에 표시된 뒤 다시 시도해 주세요.");
+      setNotice("원본 텍스처 이미지를 불러오지 못해 내보낼 수 없어요. 모델이 화면에 표시된 뒤 다시 시도해 주세요.");
       return;
     }
     try {
@@ -170,11 +170,11 @@ export function StudioBg3dGlbTexturePaintPanel({
       anchor.click();
       setNotice(
         size.capped
-          ? "텍스처 PNG를 내보냈습니다. 원본이 2048px보다 커서 페인트 해상도는 2048px로 맞췄습니다."
-          : "텍스처 PNG를 내보냈습니다.",
+          ? "텍스처 PNG를 내보냈어요. 원본이 2048px보다 커서 페인트 해상도는 2048px로 맞췄어요."
+          : "텍스처 PNG를 내보냈어요.",
       );
     } catch {
-      setNotice("이 환경에서는 텍스처 내보내기가 지원되지 않습니다.");
+      setNotice("이 환경에서는 텍스처 내보내기가 지원되지 않아요.");
     }
   };
 
@@ -182,7 +182,7 @@ export function StudioBg3dGlbTexturePaintPanel({
     return (
       <div className="flex flex-col gap-2.5 text-xs text-fg">
         <p className="text-[0.68rem] leading-relaxed text-fg-3" role="status">
-          모델의 텍스처 구조를 확인하는 중입니다. 확인할 때까지 표면 그리기를 시작할 수 없습니다.
+          모델의 텍스처 구조를 확인하는 중이에요. 확인할 때까지 표면 그리기를 시작할 수 없어요.
         </p>
       </div>
     );
@@ -196,7 +196,7 @@ export function StudioBg3dGlbTexturePaintPanel({
           className="rounded-md border border-line bg-card px-2.5 py-2 text-[0.68rem] leading-relaxed text-fg-2"
         >
           <span className="mb-1 flex items-center gap-1.5 font-bold text-fg">
-            <Brush size={13} aria-hidden /> 이 모델은 표면에 그릴 수 없습니다
+            <Brush size={13} aria-hidden /> 이 모델은 표면에 그릴 수 없어요
           </span>
           {paintability.message}
         </div>
@@ -221,8 +221,8 @@ export function StudioBg3dGlbTexturePaintPanel({
       </button>
       <p className="text-[0.68rem] leading-relaxed text-fg-3">
         {paintActive
-          ? "모델 표면을 드래그하면 그 자리의 텍스처에 그림이 그려집니다. 그린 획은 저장하면 다시 열어도 유지됩니다."
-          : "그리기 모드를 켜면 선택한 모델의 텍스처에 브러시로 직접 그릴 수 있습니다."}
+          ? "모델 표면을 드래그하면 그 자리의 텍스처에 그림이 그려져요. 그린 획은 저장하면 다시 열어도 유지돼요."
+          : "그리기 모드를 켜면 선택한 모델의 텍스처에 브러시로 직접 그릴 수 있어요."}
       </p>
 
       {targets.length > 1 ? (
@@ -250,12 +250,12 @@ export function StudioBg3dGlbTexturePaintPanel({
           ))}
         </div>
       ) : activeTarget?.skinned ? (
-        <p className="text-[0.68rem] font-bold text-fg-2">캐릭터 스킨 텍스처 — 심 보정이 적용됩니다.</p>
+        <p className="text-[0.68rem] font-bold text-fg-2">캐릭터 스킨 텍스처라서 심 보정이 적용돼요.</p>
       ) : null}
 
       <p className="text-[0.68rem] leading-relaxed text-fg-3">
         심 보정: UV 경계를 넘는 획은 반대편에 이어 그리고, 아일랜드 경계는 {seamPasses}텍셀
-        블리드로 메웁니다. 아일랜드를 건너는 드래그는 자동으로 끊어 번짐을 막습니다.
+        블리드로 메워요. 아일랜드를 건너는 드래그는 자동으로 끊어 번짐을 막아요.
       </p>
 
       <div className="flex items-center gap-1.5" role="group" aria-label="브러시 색상">

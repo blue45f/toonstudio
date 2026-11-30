@@ -99,7 +99,7 @@ export function StudioBg3dPurchasedSurfaceMaterialPicker({
       {expanded ? (
         <div id={`${sectionId}-materials`} className="mt-2.5 space-y-2.5 border-t border-line/70 pt-2.5">
           <p className="text-[0.6rem] text-fg-3">
-            {copy("확보한 최고 해상도가 기본값입니다. 다른 원본을 고른 뒤 적용할 수 있습니다.", "The highest available resolution is selected by default. Choose another source before applying if needed.")}
+            {copy("확보한 최고 해상도가 기본값이에요. 다른 원본을 고른 뒤 적용할 수 있어요.", "The highest available resolution is selected by default. Choose another source before applying if needed.")}
           </p>
           <div className="grid max-h-72 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
             {STUDIO_BG3D_PURCHASED_SURFACE_MATERIALS.map((material) => {

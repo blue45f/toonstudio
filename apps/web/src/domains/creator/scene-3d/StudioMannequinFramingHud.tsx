@@ -71,7 +71,7 @@ export function StudioMannequinFramingHud({
           <StudioToggleChip
             active={quadView}
             onClick={() => onToggleQuadView(!quadView)}
-            title="투시·정면·측면·탑뷰 4개 각도를 한 화면에서 동시에 조작·검증합니다"
+            title="투시, 정면, 측면, 탑뷰 4개 각도를 한 화면에서 동시에 조작·검증해요"
           >
             <Grid2x2 size={12} aria-hidden /> 4분할 사면도 {quadView ? "ON" : "OFF"}
           </StudioToggleChip>

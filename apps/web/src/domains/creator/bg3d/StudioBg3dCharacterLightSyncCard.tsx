@@ -224,7 +224,7 @@ export function StudioBg3dCharacterLightSyncCard({
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-fg-3">
             {copy(
-              "3D 배경의 태양각·색온도를 2D 캐릭터 그라데이션 맵과 역광 림라이트로 맞춥니다.",
+              "3D 배경의 태양각·색온도를 2D 캐릭터 그라데이션 맵과 역광 림라이트로 맞춰요.",
               "Match 2D character gradient maps and rim lighting to the active 3D background sun angle and color temperature.",
             )}
           </p>

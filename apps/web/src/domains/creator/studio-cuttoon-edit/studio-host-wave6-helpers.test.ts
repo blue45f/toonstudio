@@ -135,7 +135,7 @@ describe("Wave 6 StudioCuttoonEditorHost 추출 헬퍼 단위 검증", () => {
         executeGenerateAsset,
         apiKeyRequiredMessage: "API 키 필요",
       });
-      expect(setError).toHaveBeenCalledWith("생성한 에셋을 라이브러리에 저장하려면 로그인이 필요해요.");
+      expect(setError).toHaveBeenCalledWith("생성한 소재를 라이브러리에 저장하려면 로그인이 필요해요.");
       expect(executeGenerateAsset).not.toHaveBeenCalled();
 
       setError.mockClear();

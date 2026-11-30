@@ -485,7 +485,7 @@ export function solveStudioMannequinDuoPlacement(
   const heightDiff = Math.abs(leadMeasure.heightM - partnerMeasure.heightM);
   if (heightDiff >= 0.2) {
     warnings.push(
-      `키 차이가 ${Math.round(heightDiff * 100)}cm라 접촉 위치가 어긋날 수 있어요. 시선은 자동으로 맞췄습니다.`,
+      `키 차이가 ${Math.round(heightDiff * 100)}cm라 접촉 위치가 어긋날 수 있어요. 시선은 자동으로 맞췄어요.`,
     );
   }
   if (collisionPush > 0.005) {
@@ -530,7 +530,7 @@ export function describeStudioMannequinDuoPlacement(
   placement: StudioMannequinDuoPlacement,
 ): string {
   const parts = [
-    `상대 자동 배치 — ${placement.compositionLabel}`,
+    `상대를 자동으로 배치했어요: ${placement.compositionLabel}`,
     `거리 ${placement.distanceM.toFixed(2)}m`,
   ];
   if (placement.arrangement === "face-to-face") parts.push("마주 보기");

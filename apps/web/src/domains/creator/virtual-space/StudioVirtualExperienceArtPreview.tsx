@@ -55,7 +55,7 @@ export function StudioVirtualExperienceArtPreview({ kind, artStyle, frame: index
           <Suspense
             fallback={
               <div className="rounded-xl border border-line bg-card p-3 text-xs text-fg-2">
-                3분 인터랙티브 매뉴얼과 IP 가치 시뮬레이터를 불러오는 중입니다.
+                3분 인터랙티브 매뉴얼과 IP 가치 시뮬레이터를 불러오는 중이에요.
               </div>
             }
           >

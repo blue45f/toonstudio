@@ -24,7 +24,7 @@ describe("실제 장면 GLB 저장 패널", () => {
   it("화면 범위를 설명하고 사용자가 입력한 파일 이름으로 한 번 저장한다", async () => {
     const save = vi.fn<NonNullable<StudioBg3dSceneGlbExportPorts["onExportCurrentSceneGlb"]>>().mockResolvedValue(success);
     render(<StudioBg3dSceneGlbExportPanel onExportCurrentSceneGlb={save} />);
-    expect(screen.getByText(/숨긴 오브젝트는 제외합니다/)).toBeDefined();
+    expect(screen.getByText(/숨긴 오브젝트는 제외해요/)).toBeDefined();
     fireEvent.change(screen.getByRole("textbox", { name: "장면 파일 이름" }), { target: { value: "학원 복도" } });
     fireEvent.click(saveButton());
     await waitFor(() => expect(screen.getByRole("status").textContent).toContain("복도.glb"));
@@ -43,8 +43,8 @@ describe("실제 장면 GLB 저장 패널", () => {
     fireEvent.click(screen.getByRole("button", { name: "GLB 저장 취소" }));
     expect(save.mock.calls[0][0].signal.aborted).toBe(true);
     expect(button.disabled).toBe(true);
-    await act(async () => gate.finish({ ok: false, code: "aborted", messageKo: "장면 GLB 저장을 취소했습니다." }));
-    expect(screen.getByRole("alert").textContent).toContain("취소했습니다"); expect(saveButton().disabled).toBe(false);
+    await act(async () => gate.finish({ ok: false, code: "aborted", messageKo: "장면 GLB 저장을 취소했어요." }));
+    expect(screen.getByRole("alert").textContent).toContain("취소했어요"); expect(saveButton().disabled).toBe(false);
   });
   it.each([false, true])("실패 또는 예외 뒤 명시적 재시도를 허용한다: exception=%s", async (exception) => {
     const save = vi.fn<NonNullable<StudioBg3dSceneGlbExportPorts["onExportCurrentSceneGlb"]>>();

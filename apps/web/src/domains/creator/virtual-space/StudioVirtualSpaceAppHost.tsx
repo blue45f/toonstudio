@@ -61,7 +61,7 @@ function DrawingQuizBody({ bt }: { readonly bt: (ko: string, en: string) => stri
 
   return (
     <div>
-      <p>{bt("작화 기초 객관식 퀴즈입니다. 답을 고르고 채점하세요.", "A drawing-fundamentals quiz. Choose answers, then grade.")}</p>
+      <p>{bt("작화 기초 객관식 퀴즈예요. 답을 고르고 채점하세요.", "A drawing-fundamentals quiz. Choose answers, then grade.")}</p>
       {grade ? (
         <p role="status">
           {bt(`채점 결과: ${grade.total}문제 중 ${grade.score}문제 정답`, `Score: ${grade.score} of ${grade.total} correct`)}

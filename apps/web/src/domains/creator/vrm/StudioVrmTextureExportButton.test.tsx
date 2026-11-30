@@ -19,12 +19,12 @@ it("clears the previous model's export failure only when the active runtime chan
   try {
     // Exercise the real lazy export service: an unpainted model has no ZIP entries.
     fireEvent.click(screen.getByRole("button", { name: "텍스처 ZIP 내보내기" }));
-    expect((await screen.findByRole("alert")).textContent).toBe("내보낼 표면 페인팅이 없습니다.");
+    expect((await screen.findByRole("alert")).textContent).toBe("내보낼 표면 페인팅이 없어요.");
     expect(screen.getByRole("button", { name: "텍스처 ZIP 내보내기" }).hasAttribute("disabled")).toBe(false);
 
     // An unrelated render must retain the actionable failure on the same model.
     view.rerender(<StudioVrmTextureExportButton runtime={first} disabled />);
-    expect(screen.getByRole("alert").textContent).toBe("내보낼 표면 페인팅이 없습니다.");
+    expect(screen.getByRole("alert").textContent).toBe("내보낼 표면 페인팅이 없어요.");
 
     view.rerender(<StudioVrmTextureExportButton runtime={second} disabled={false} />);
     expect(screen.queryByRole("alert")).toBeNull();
@@ -36,7 +36,7 @@ it("clears the previous model's export failure only when the active runtime chan
 
     // The replacement model can report its own export failure normally.
     fireEvent.click(screen.getByRole("button", { name: "텍스처 ZIP 내보내기" }));
-    expect((await screen.findByRole("alert")).textContent).toBe("내보낼 표면 페인팅이 없습니다.");
+    expect((await screen.findByRole("alert")).textContent).toBe("내보낼 표면 페인팅이 없어요.");
     view.rerender(<StudioVrmTextureExportButton runtime={null} disabled={false} />);
     expect(screen.queryByRole("alert")).toBeNull();
   } finally {

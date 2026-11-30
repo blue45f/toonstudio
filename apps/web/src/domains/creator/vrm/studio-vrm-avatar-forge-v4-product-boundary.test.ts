@@ -150,7 +150,7 @@ describe("Avatar Forge v4 product integration boundary", () => {
     const apply = section(poser, "function applyProportionRigState(", "function clearCurrentVrm(");
     expect(restore).toContain("const requiresProportionRuntime = studioVrmProportionsRequireRuntime(");
     expect(restore).toContain("&& (hadProportionRuntime || requiresProportionRuntime)");
-    expect(restore).toContain("저장된 관절 비율을 안전하게 재생할 수 없어 복원을 중단했습니다.");
+    expect(restore).toContain("저장된 관절 비율을 안전하게 재생할 수 없어 복원을 중단했어요.");
     expect(restore).toContain('if (proportionOutcome === "recovered" && rollbackTransaction)');
     expect(restore).toContain("const reapplied = rollbackTransaction.reapply();");
     expect(restore).toContain('setProportionRigStatus("reload-required");');

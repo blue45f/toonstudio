@@ -74,7 +74,7 @@ export function CharacterShaperGarmentSection({
     <>
       <Section
         title="레이어드 의상 중첩 (이너 · 상의 · 아우터 · 레그웨어)"
-        hint="VRoid처럼 여러 층의 의상을 겹쳐 입고 층별 색·품을 독립 조절합니다."
+        hint="VRoid처럼 여러 층의 의상을 겹쳐 입고 층별 색·품을 독립 조절해요."
         collapsible
         defaultOpen={false}
       >
@@ -179,12 +179,12 @@ export function CharacterShaperGarmentSection({
         </div>
       </Section>
 
-      <Section title="입힌 옷" hint="셰이퍼가 입힌 옷의 색과 품을 조절합니다.">
+      <Section title="입힌 옷" hint="셰이퍼가 입힌 옷의 색과 품을 조절해요.">
         {equipped.length === 0 ? (
           <Note>
             {frozenStatus3Text(
               "studio.frozenStatus3.shaper.emptyNoCostume",
-              "아직 이 슬롯에 입힌 옷이 없습니다. 왼쪽 카드에서 하나 골라 보세요.",
+              "아직 이 슬롯에 입힌 옷이 없어요. 왼쪽 카드에서 하나 골라 보세요.",
             )}
           </Note>
         ) : (
@@ -219,12 +219,12 @@ export function CharacterShaperGarmentSection({
         )}
       </Section>
 
-      <Section title="모델 원본 의상" hint="모델이 원래 입고 있던 메시를 켜고 끄거나 색을 덮습니다.">
+      <Section title="모델 원본 의상" hint="모델이 원래 입고 있던 메시를 켜고 끄거나 색을 덮어요.">
         {meshes.length === 0 ? (
           <Note>
             {frozenStatus3Text(
               "studio.frozenStatus3.shaper.emptyNoOriginalCostume",
-              "이 모델에는 이 부위로 분류된 원본 의상 메시가 없습니다.",
+              "이 모델에는 이 부위로 분류된 원본 의상 메시가 없어요.",
             )}
           </Note>
         ) : (

@@ -22,12 +22,12 @@ export async function collectStudioBg3dSixPassProjectBundles(project: StudioProj
   const { parseStudioLinked3dRenderDocument } = await import("../../studio-linked-3d-render-document");
   return project.pagesList.flatMap((page, pageIndex) => {
     if (page.bg3dLtBundles === undefined) {
-      if (page.elements.some(hasBundleImageMarker)) throw new Error("6패스 묶음 레이어에 보존 manifest가 없습니다.");
+      if (page.elements.some(hasBundleImageMarker)) throw new Error("6패스 묶음 레이어에 보존 manifest가 없어요.");
       return [];
     }
     const state = parseStudioBg3dSixPassBundleState(page.bg3dLtBundles);
     if (state.bundles.some((bundle) => bundle.revisions.some((revision) => revision.pageId !== page.id))) {
-      throw new Error("6패스 묶음의 보존 revision이 다른 페이지를 가리킵니다.");
+      throw new Error("6패스 묶음의 보존 revision이 다른 페이지를 가리켜요.");
     }
     const retainedElementIds = new Set(state.bundles.flatMap((bundle) =>
       bundle.revisions.flatMap((revision) => revision.layers.map((layer) => layer.elementId))));
@@ -45,14 +45,14 @@ export async function collectStudioBg3dSixPassProjectBundles(project: StudioProj
         || bundle?.activeRevisionId !== reference.renderRevisionId || element.bg3dLtRenderMode !== "separated"
         || element.groupId !== manifest.groupId || !Array.isArray(page.groups)
         || !page.groups.some((group) => record(group) && group.id === manifest.groupId)) {
-        throw new Error("6패스 묶음 레이어의 역할·요소·revision 결박이 손상되었습니다.");
+        throw new Error("6패스 묶음 레이어의 역할, 요소, revision 결박이 손상됐어요.");
       }
       const source = layer.role === "main-line" ? `studio-opfs-cas:${layer.artifact.contentHash}`
         : studioBg3dSixPassArtifactSourceUri(layer.artifact.contentHash);
-      if (element.src !== source) throw new Error("6패스 묶음 레이어의 source가 보존된 본문 digest와 다릅니다.");
+      if (element.src !== source) throw new Error("6패스 묶음 레이어의 source가 보존된 본문 digest와 달라요.");
       if (layer.role === "main-line") {
         const link = parseStudioLinked3dRenderDocument(page.linked3dRender)?.links.find((entry) => entry.bundleId === manifest.bundleId);
-        if (!link || link.passRevision.revision !== manifest.linePassRevision) throw new Error("6패스 묶음과 기존 선화 index의 revision이 다릅니다.");
+        if (!link || link.passRevision.revision !== manifest.linePassRevision) throw new Error("6패스 묶음과 기존 선화 index의 revision이 달라요.");
       }
     }
     return [{ pageIndex, pageId: page.id, state }];

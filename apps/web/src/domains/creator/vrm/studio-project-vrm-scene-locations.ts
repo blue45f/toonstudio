@@ -32,7 +32,7 @@ export function canonicalStudioProjectVrmSceneLocations(element: unknown, pointe
 /** 이력 모델은 편집 레이어가 아니다. archive의 각 배우 레코드가 가리키는 실제 JSON 포인터를 순회한다. */
 export function studioVrmArchiveHistoryGroups(page: unknown, pageIndex: number) {
   if (!record(page) || page.bg3dArchiveVrmHistory === undefined) return [];
-  const invalid = () => new Error("아카이브의 6패스 VRM 이력 목록이 손상되었습니다.");
+  const invalid = () => new Error("아카이브의 6패스 VRM 이력 목록이 손상됐어요.");
   if (!Array.isArray(page.bg3dArchiveVrmHistory)) throw invalid();
   return page.bg3dArchiveVrmHistory.map((revision: unknown, revisionIndex: number) => {
     if (!record(revision) || !Array.isArray(revision.characters) || typeof revision.sceneHash !== "string"

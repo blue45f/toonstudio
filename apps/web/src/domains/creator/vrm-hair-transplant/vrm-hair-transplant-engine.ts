@@ -356,13 +356,13 @@ export function transplantVrmHair(
 ): VrmHairTransplantResultHandle {
   const extracted = extractDonorHairMeshes(donorVrm, options.donorHairMeshNames);
   if (extracted.length === 0) {
-    throw new Error("도너 VRM에서 이식 가능한 헤어 메시를 찾지 못했습니다.");
+    throw new Error("도너 VRM에서 이식 가능한 헤어 메시를 찾지 못했어요.");
   }
 
   const donorHead = resolveHeadBone(donorVrm);
   const targetHead = resolveHeadBone(targetVrm);
   if (!targetHead) {
-    throw new Error("타깃 VRM에서 head 본을 찾지 못했습니다.");
+    throw new Error("타깃 VRM에서 head 본을 찾지 못했어요.");
   }
 
   const donorSkull = measureVrmSkullFrame(donorVrm);

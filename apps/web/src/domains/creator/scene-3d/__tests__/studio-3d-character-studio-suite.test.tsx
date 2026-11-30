@@ -226,7 +226,7 @@ describe("Tooning 3D Studio (TD) & 3D Asset Store Engine", () => {
     fireEvent.click(screen.getByRole("tab", { name: /23종 카메라/u }));
     expect(screen.getByTestId("td-camera-23-presets-tab")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("tab", { name: /3D 에셋스토어/u }));
+    fireEvent.click(screen.getByRole("tab", { name: /3D 소재 스토어/u }));
     expect(screen.getByTestId("td-3d-asset-store-tab")).toBeTruthy();
   });
 });

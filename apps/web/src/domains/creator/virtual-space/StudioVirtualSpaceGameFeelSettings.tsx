@@ -198,7 +198,7 @@ export function StudioVirtualSpaceGameFeelSettings({ value, onChange }: StudioVi
         </h2>
         <p className="mt-1 text-xs leading-relaxed text-white/85">
           {bt(
-            "이동·충돌·상호작용에 생동감을 주는 효과를 조절합니다. 이 설정은 이 브라우저에만 저장됩니다.",
+            "이동, 충돌, 상호작용에 생동감을 주는 효과를 조절해요. 이 설정은 이 브라우저에만 저장돼요.",
             "Tune the effects that give movement, collisions and interactions their lively feel. Stored in this browser only.",
           )}
         </p>
@@ -214,7 +214,7 @@ export function StudioVirtualSpaceGameFeelSettings({ value, onChange }: StudioVi
             )}
           >
             {bt(
-              "기기의 '모션 감소' 설정이 켜져 있어 모든 효과가 자동으로 꺼졌습니다.",
+              "기기의 '모션 감소' 설정이 켜져 있어 모든 효과가 자동으로 꺼졌어요.",
               "Motion effects are off because your device's Reduce Motion setting is on.",
             )}
           </p>
@@ -230,7 +230,7 @@ export function StudioVirtualSpaceGameFeelSettings({ value, onChange }: StudioVi
             onSelect={(moveFeel) => patch({ moveFeel })}
             title={bt("즉응형 (기본)", "Crisp (default)")}
             hint={bt(
-              "키를 누르면 바로 걷고 떼면 바로 멈춥니다. 미끄러짐·튕김 없이 정확하게 움직여 좁은 자리에서도 편합니다.",
+              "키를 누르면 바로 걷고 떼면 바로 멈춰요. 미끄러짐·튕김 없이 정확하게 움직여 좁은 자리에서도 편해요.",
               "Starts the moment you press and stops the moment you release. No sliding or bouncing, so tight spots stay easy.",
             )}
           />
@@ -240,7 +240,7 @@ export function StudioVirtualSpaceGameFeelSettings({ value, onChange }: StudioVi
             onSelect={(moveFeel) => patch({ moveFeel })}
             title={bt("관성형", "Weighty")}
             hint={bt(
-              "천천히 가속하고 미끄러지며 멈추고, 벽에서 살짝 튕깁니다. 몸이 늘어나고 줄어드는 효과도 함께 씁니다.",
+              "천천히 가속하고 미끄러지며 멈추고, 벽에서 살짝 튕겨요. 몸이 늘어나고 줄어드는 효과도 함께 써요.",
               "Accelerates gently, glides to a stop and bounces slightly off walls, with stretchy body effects.",
             )}
           />
@@ -253,7 +253,7 @@ export function StudioVirtualSpaceGameFeelSettings({ value, onChange }: StudioVi
             onChange={(checked) => patch({ screenShake: checked })}
             title={bt("화면 흔들림", "Screen shake")}
             hint={bt(
-              "벽·가구에 세게 부딪힐 때 화면이 살짝 흔들립니다.",
+              "벽·가구에 세게 부딪힐 때 화면이 살짝 흔들려요.",
               "The screen shakes slightly on hard collisions with walls and furniture.",
             )}
           />
@@ -262,7 +262,7 @@ export function StudioVirtualSpaceGameFeelSettings({ value, onChange }: StudioVi
             onChange={(checked) => patch({ followOsReducedMotion: checked })}
             title={bt("기기의 모션 감소 설정 따르기", "Follow device Reduce Motion")}
             hint={bt(
-              "켬: 기기 설정이 모션 감소면 모든 게임필 효과를 자동으로 끕니다.",
+              "켬: 기기 설정이 모션 감소면 모든 게임필 효과를 자동으로 꺼요.",
               "On: automatically turns off all game feel effects when the device requests reduced motion.",
             )}
           />
@@ -301,7 +301,7 @@ export function StudioVirtualSpaceGameFeelSettings({ value, onChange }: StudioVi
                 id="studio-game-feel-particle-density"
                 label={bt("파티클 밀도", "Particle density")}
                 hint={bt(
-                  "발밑 먼지·반딧불이·착지 파티클의 양을 조절합니다.",
+                  "발밑 먼지, 반딧불이, 착지 파티클의 양을 조절해요.",
                   "Controls how many dust, firefly and impact particles appear.",
                 )}
                 value={value.particleDensity}
@@ -312,7 +312,7 @@ export function StudioVirtualSpaceGameFeelSettings({ value, onChange }: StudioVi
                 id="studio-game-feel-motion-intensity"
                 label={bt("모션 강도", "Motion intensity")}
                 hint={bt(
-                  "스쿼시&스트레치·흔들림·물결 같은 움직임 효과의 세기를 조절합니다.",
+                  "스쿼시&스트레치, 흔들림, 물결 같은 움직임 효과의 세기를 조절해요.",
                   "Scales squash & stretch, wobble and sway style motion effects.",
                 )}
                 value={value.motionIntensity}

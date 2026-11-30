@@ -147,7 +147,7 @@ function PinnedReviewWorkflowForActor({ verified, previews, roster, onRefresh, o
   const statuses = { open: bt("검토 중", "In review"), "changes-requested": bt("수정 요청됨", "Changes requested"), approved: bt("검수 승인됨", "Review approved"), rejected: bt("반려됨", "Rejected"), cancelled: bt("취소됨", "Cancelled") };
   return <div className="mt-5 border-t border-line pt-4" aria-label={bt("수정과 검수 결정", "Revision and review decisions")}>
     <h3 className="font-semibold">{statuses[verified.review.status]}</h3>
-    {!active ? <p className="mt-2 text-sm text-fg-2">{bt("결정된 검수본과 의견을 보관한 기록입니다. 후속 작업은 새 검수본으로 이어가세요.", "This record preserves the decided snapshot and its notes. Continue subsequent work with a new review snapshot.")}</p> : null}
+    {!active ? <p className="mt-2 text-sm text-fg-2">{bt("결정된 검수본과 의견을 보관한 기록이에요. 후속 작업은 새 검수본으로 이어가세요.", "This record preserves the decided snapshot and its notes. Continue subsequent work with a new review snapshot.")}</p> : null}
     {active && verified.project.access.edit && verified.review.comments.length > 0 ? <div className="mt-3 space-y-3">
       <button type="button" className={buttonClass} disabled={busy || loading} onClick={() => { void loadRevisions(); }}>{loading ? bt("확인 중…", "Checking…") : bt("수정한 저장 버전 선택", "Choose a saved resolution version")}</button>
       {revisions?.length ? <div><label htmlFor={selectId} className="block text-sm">{bt("의견을 해결한 버전", "Revision that resolves the note")}</label>
@@ -169,7 +169,7 @@ function PinnedReviewWorkflowForActor({ verified, previews, roster, onRefresh, o
         {designatedPeerNames.length > 0 ? ` · ${designatedPeerNames.join(", ")}` : ""}
       </summary>
       <div className="mt-2 space-y-2 text-xs text-fg-2">
-        <p>{bt("지정 검수자가 배정되면 제출자(작가)는 직접 승인할 수 없으며 지정 검수자의 승인이 필요합니다.", "Once a designated reviewer is assigned, the submitting author cannot self-approve.")}</p>
+        <p>{bt("지정 검수자가 배정되면 제출자(작가)는 직접 승인할 수 없으며 지정 검수자의 승인이 필요해요.", "Once a designated reviewer is assigned, the submitting author cannot self-approve.")}</p>
         <button type="button" className={buttonClass} disabled={busy || roster.status === "loading"} onClick={() => roster.refresh()}>
           {roster.status === "loading" ? bt("팀원 확인 중…", "Loading team…") : bt("팀 검수자 목록 불러오기", "Load team reviewers")}
         </button>
@@ -184,17 +184,17 @@ function PinnedReviewWorkflowForActor({ verified, previews, roster, onRefresh, o
           <button type="button" className={buttonClass} disabled={busy || !selectedReviewerId} onClick={() => { void requestDesignatedReviewer(); }}>
             {bt("지정 검수자에게 요청", "Request designated review")}
           </button>
-        </div> : roster.members ? <p>{bt("추가로 배정할 다른 활성 협업자가 없습니다.", "No additional active collaborators available to assign.")}</p> : null}
+        </div> : roster.members ? <p>{bt("추가로 배정할 다른 활성 협업자가 없어요.", "No additional active collaborators available to assign.")}</p> : null}
       </div>
     </details> : null}
     {active && canDecide ? <div className="mt-4 space-y-2">
-      <p className="text-sm text-fg-2">{bt("이 검수 버전의 검토 결과를 기록합니다. 게시·배포는 별도 작업입니다.", "Record the decision for this exact review version. Publishing and deployment are separate actions.")}</p>
+      <p className="text-sm text-fg-2">{bt("이 검수 버전의 검토 결과를 기록해요. 게시·배포는 별도 작업이에요.", "Record the decision for this exact review version. Publishing and deployment are separate actions.")}</p>
       <div className="flex flex-wrap gap-2"><button type="button" className={buttonClass} disabled={busy} onClick={() => { void run("changes-requested"); }}>{bt("수정 요청으로 기록", "Request changes")}</button>
         <button type="button" className={buttonClass} disabled={busy || blockedApproval || selfApprovalBlocked || hasPolicy} onClick={() => setApprovalConfirmation(true)}>{bt("이 검수본 승인", "Approve this review snapshot")}</button></div>
       {blockedApproval ? <p className="text-sm">{bt("필수 수정 의견을 해결해야 승인할 수 있어요.", "Resolve required notes before approving.")}</p> : null}
       {selfApprovalBlocked ? <p className="text-sm text-fg-2" data-testid="self-approval-blocked-notice">{bt("지정 검수자가 배정된 버전은 제출자(작가)가 직접 승인할 수 없어요. 지정 검수자의 승인을 기다려 주세요.", "The submitting author cannot self-approve a version assigned to a designated reviewer.")}</p> : null}
       {approvalConfirmation ? <div className="rounded-lg border border-line p-3" data-testid="approval-confirmation-card">
-        <p className="text-sm font-semibold">{bt("승인 후 이 검수의 결정을 바꿀 수 없습니다. 아래 5개 항목을 확인하고 이 버전을 승인할까요?", "The decision cannot be replaced after approval. Verify the 5 items below and approve this version?")}</p>
+        <p className="text-sm font-semibold">{bt("승인 후 이 검수의 결정을 바꿀 수 없어요. 아래 5개 항목을 확인하고 이 버전을 승인할까요?", "The decision cannot be replaced after approval. Verify the 5 items below and approve this version?")}</p>
         <dl className="mt-2 grid grid-cols-1 gap-1.5 rounded-lg bg-panel p-2.5 text-xs sm:grid-cols-2" data-testid="approval-precheck-summary">
           <div><dt className="text-fg-3">{bt("작품", "Work")}</dt><dd className="font-semibold text-fg break-all">{verified.project.title || verified.project.workId || subject.workId}</dd></div>
           <div><dt className="text-fg-3">{bt("회차·원고", "Episode / Manuscript")}</dt><dd className="font-semibold text-fg break-words">{artifactRecord?.title || verified.review.title || subject.artifactId}</dd></div>

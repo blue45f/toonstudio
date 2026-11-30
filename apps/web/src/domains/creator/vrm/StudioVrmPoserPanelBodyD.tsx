@@ -111,7 +111,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                 ) : (
                   <>
                     <p className="mb-2.5 text-[0.68rem] leading-relaxed text-fg-3">
-                      흔들림 뼈 {springJointCount}개. 강도·중력·바람을 조절하면 정착된 정지 컷에 반영됩니다.
+                      흔들림 뼈 {springJointCount}개. 강도, 중력, 바람을 조절하면 정착된 정지 컷에 반영돼요.
                     </p>
                     <div className="space-y-2.5">
                       <label className="block text-[0.68rem] text-fg-2">
@@ -202,7 +202,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                 ) : (
                   <>
                     <p className="mb-2.5 text-[0.68rem] leading-relaxed text-fg-3">
-                      내 행동이나 표정을 실시간으로 따라하게 만듭니다. 포즈 캡처를 클릭하면 현재 표정과 머리 각도가 저장됩니다.
+                      내 행동이나 표정을 실시간으로 따라하게 만들어요. 포즈 캡처를 클릭하면 현재 표정과 머리 각도가 저장돼요.
                     </p>
 
                     {webcamActive && (
@@ -231,7 +231,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                             className="absolute inset-x-2 bottom-2 rounded bg-panel/90 px-2 py-1 text-center text-xs font-semibold text-warn backdrop-blur-sm"
                             role="status"
                           >
-                            {frozenStatus4Text("studio.frozenStatus4.vrmD.faceNotVisible", "얼굴이 보이지 않아요 — 카메라 정면에 위치해 주세요")}
+                            {frozenStatus4Text("studio.frozenStatus4.vrmD.faceNotVisible", "얼굴이 보이지 않아요. 카메라 정면으로 와 주세요")}
                           </div>
                         )}
                         {calibrating && (
@@ -266,7 +266,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                             <div>
                               <p className="font-semibold mb-1 text-xs">{frozenStatus4Text("studio.frozenStatus4.vrmD.insecureEnvTitle", "⚠️ 비보안 환경 접속 (카메라 비활성화)").replace(/^(?:\u26a0\ufe0f?|\s)+/u, "")}</p>
                               <p className="text-xs opacity-90 text-left">
-                                현재 비보안(HTTP) 주소로 접속 중입니다. 브라우저 정책상 웹캠은 HTTPS 또는 localhost 에서만 동작합니다.
+                                현재 비보안(HTTP) 주소로 접속 중이에요. 브라우저 정책상 웹캠은 HTTPS 또는 localhost 에서만 동작해요.
                                 <br />
                                 {window.location.protocol === "https:" ? "" : (
                                   `현재 URL을 https:// 로 시작하게 변경하거나 ${window.location.origin.replace("http:", "https:")}${window.location.pathname} 로 접속하세요.`
@@ -281,7 +281,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                             <div className="flex-1">
                               <p className="font-semibold mb-1 text-xs">{frozenStatus4Text("studio.frozenStatus4.vrmD.cameraDeniedTitle", "⚠️ 카메라 권한 차단됨 (팝업이 뜨지 않음)").replace(/^(?:\u26a0\ufe0f?|\s)+/u, "")}</p>
                               <p className="text-[0.65rem] opacity-90 text-left mb-1.5">
-                                브라우저 UI에서는 허용한 것처럼 보이지만, 여전히 즉시 차단됩니다. (두 단계 권한 모두 확인 필요)
+                                브라우저 UI에서는 허용한 것처럼 보이지만, 여전히 즉시 차단돼요. (두 단계 권한 모두 확인 필요)
                               </p>
                               <ol className="list-decimal pl-4 text-[0.68rem] space-y-0.5 opacity-95">
                                 <li>이 사이트 <strong>정확한 주소</strong>(https://www.toonstudio.cloud) 에서 브라우저 '자물쇠' → 카메라 '허용' (localhost와 별개)</li>
@@ -353,9 +353,9 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                       <div className="rounded-lg border border-accent/25 bg-accent-soft/30 p-3 mb-3 text-xs leading-relaxed text-fg-2 mt-3">
                         <p className="font-bold mb-1.5 flex items-center gap-1.5 text-accent"><Lock size={14} strokeWidth={1.5} className="shrink-0" aria-hidden />개인정보 보호 및 카메라 활성화 안내</p>
                         <div className="mb-2.5 text-fg-3 leading-relaxed text-xs space-y-1">
-                          <p>웹캠 실시간 페이스 트래킹을 이용하려면 카메라 권한 허용이 필요합니다.</p>
+                          <p>웹캠 실시간 페이스 트래킹을 이용하려면 카메라 권한 허용이 필요해요.</p>
                           <p className="text-fg font-semibold mt-1">촬영되는 모든 영상은 외부 서버로 전송되지 않으며,</p>
-                          <p>사용자 기기 내부에서 실시간 AI 모델에 의해 로컬로만 분석 처리되어 프라이버시가 안전하게 보호됩니다.</p>
+                          <p>사용자 기기 내부에서 실시간 AI 모델에 의해 로컬로만 분석 처리되어 프라이버시가 안전하게 보호돼요.</p>
                         </div>
                         <div className="flex gap-2">
                           <button
@@ -536,7 +536,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                                 </button>
                               )}
                               <p className="text-[0.64rem] leading-relaxed text-fg-3">
-                                정면·무표정 기준으로 머리 각도와 시선, 눈 크기를 보정합니다. 비스듬히 앉아도 정면 응시가 유지됩니다.
+                                정면·무표정 기준으로 머리 각도와 시선, 눈 크기를 보정해요. 비스듬히 앉아도 정면 응시가 유지돼요.
                               </p>
                               {calibrationPersistenceMessage && (
                                 <div
@@ -564,7 +564,7 @@ export function StudioVrmPoserPanelBodyD({ h }: { h: StudioVrmPoserHost }) {
                 </summary>
                 <div className="border-t border-line/40 px-3 pb-3 pt-2.5">
                   <p className="mb-3 text-[0.68rem] leading-relaxed text-fg-3">
-                    동물·효과·장면 장식을 월드에 놓거나 본에 연결합니다. 손에 쥐는 소품은 위의 스마트 그립을 사용하세요.
+                    동물, 효과, 장면 장식을 월드에 놓거나 본에 연결해요. 손에 쥐는 소품은 위의 스마트 그립을 사용하세요.
                   </p>
                 {(["animal", "item", "effect"] as const).map((cat) => {
                   const items = SCENE_PROPS.filter((p) => SCENE_PROP_RENDERABLE_IDS.has(p.id) && p.category === cat && !(cat === "item" && propDefById(p.id)));

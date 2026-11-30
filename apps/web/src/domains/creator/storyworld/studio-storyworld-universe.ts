@@ -374,12 +374,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function assertString(value: unknown, path: string): asserts value is string {
   if (typeof value !== "string" || value.length === 0) {
-    throw new Error(`${path}는 비어 있지 않은 문자열이어야 합니다.`);
+    throw new Error(`${path}는 비어 있지 않은 문자열이어야 해요.`);
   }
 }
 
 function parseUsage(value: unknown, path: string): StoryworldSharedElementUsage {
-  if (!isRecord(value)) throw new Error(`${path}는 객체여야 합니다.`);
+  if (!isRecord(value)) throw new Error(`${path}는 객체여야 해요.`);
   assertString(value.scopeKey, `${path}.scopeKey`);
   assertString(value.elementId, `${path}.elementId`);
   assertString(value.elementLabel, `${path}.elementLabel`);
@@ -388,32 +388,32 @@ function parseUsage(value: unknown, path: string): StoryworldSharedElementUsage 
 }
 
 function parseSharedElement(value: unknown, path: string): StoryworldSharedElement {
-  if (!isRecord(value)) throw new Error(`${path}는 객체여야 합니다.`);
+  if (!isRecord(value)) throw new Error(`${path}는 객체여야 해요.`);
   assertString(value.id, `${path}.id`);
   if (!isStoryworldSharedElementKind(value.kind)) {
-    throw new Error(`${path}.kind가 지원되지 않습니다.`);
+    throw new Error(`${path}.kind가 지원되지 않아요.`);
   }
   assertString(value.name, `${path}.name`);
-  if (!Array.isArray(value.usages)) throw new Error(`${path}.usages는 배열이어야 합니다.`);
+  if (!Array.isArray(value.usages)) throw new Error(`${path}.usages는 배열이어야 해요.`);
   value.usages.forEach((usage, index) => parseUsage(usage, `${path}.usages[${index}]`));
   return value as unknown as StoryworldSharedElement;
 }
 
 function parseUniverse(value: unknown, path: string): StoryworldUniverse {
-  if (!isRecord(value)) throw new Error(`${path}는 객체여야 합니다.`);
+  if (!isRecord(value)) throw new Error(`${path}는 객체여야 해요.`);
   assertString(value.id, `${path}.id`);
   assertString(value.name, `${path}.name`);
   assertString(value.updatedAtIso, `${path}.updatedAtIso`);
-  if (!Array.isArray(value.members)) throw new Error(`${path}.members는 배열이어야 합니다.`);
+  if (!Array.isArray(value.members)) throw new Error(`${path}.members는 배열이어야 해요.`);
   value.members.forEach((member, index) => {
     const memberPath = `${path}.members[${index}]`;
-    if (!isRecord(member)) throw new Error(`${memberPath}는 객체여야 합니다.`);
+    if (!isRecord(member)) throw new Error(`${memberPath}는 객체여야 해요.`);
     assertString(member.scopeKey, `${memberPath}.scopeKey`);
     assertString(member.projectId, `${memberPath}.projectId`);
     assertString(member.title, `${memberPath}.title`);
     assertString(member.joinedAtIso, `${memberPath}.joinedAtIso`);
   });
-  if (!Array.isArray(value.sharedElements)) throw new Error(`${path}.sharedElements는 배열이어야 합니다.`);
+  if (!Array.isArray(value.sharedElements)) throw new Error(`${path}.sharedElements는 배열이어야 해요.`);
   value.sharedElements.forEach((element, index) => parseSharedElement(element, `${path}.sharedElements[${index}]`));
   return value as unknown as StoryworldUniverse;
 }
@@ -425,9 +425,9 @@ function parseUniverse(value: unknown, path: string): StoryworldUniverse {
  */
 export function parseStoryworldUniverseRegistry(text: string): StoryworldUniverseRegistry {
   const value: unknown = JSON.parse(text);
-  if (!isRecord(value)) throw new Error("공유 세계관 레지스트리는 객체여야 합니다.");
-  if (value.version !== 1) throw new Error("공유 세계관 레지스트리 버전이 지원되지 않습니다.");
-  if (!Array.isArray(value.universes)) throw new Error("universes는 배열이어야 합니다.");
+  if (!isRecord(value)) throw new Error("공유 세계관 레지스트리는 객체여야 해요.");
+  if (value.version !== 1) throw new Error("공유 세계관 레지스트리 버전이 지원되지 않아요.");
+  if (!Array.isArray(value.universes)) throw new Error("universes는 배열이어야 해요.");
   value.universes.forEach((universe, index) => parseUniverse(universe, `universes[${index}]`));
   return value as unknown as StoryworldUniverseRegistry;
 }

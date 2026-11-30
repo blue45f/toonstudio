@@ -204,7 +204,7 @@ export class StudioThreeActorLifetimes<T extends object> {
       if (!id.startsWith("peer:") || activePeerActorIds.has(id)) continue;
       try { this.remove(id); } catch (error) { failures.push(error); }
     }
-    if (failures.length) throw new AggregateError(failures, "퇴장한 3D 동료의 자원 해제에 실패했습니다.");
+    if (failures.length) throw new AggregateError(failures, "퇴장한 3D 동료의 자원 해제에 실패했어요.");
   }
 
   dispose(): void {
@@ -215,6 +215,6 @@ export class StudioThreeActorLifetimes<T extends object> {
     for (const id of this.actors.keys()) {
       try { this.remove(id); } catch (error) { failures.push(error); }
     }
-    if (failures.length) throw new AggregateError(failures, "3D 캐릭터 자원 해제에 실패했습니다.");
+    if (failures.length) throw new AggregateError(failures, "3D 캐릭터 자원 해제에 실패했어요.");
   }
 }

@@ -149,7 +149,7 @@ export function resampleCurve(
   closed = false,
 ): readonly ResampledCurvePoint[] {
   if (controlPoints.length < 2) {
-    throw new Error("커브 리샘플링에는 최소 2개의 제어점이 필요합니다.");
+    throw new Error("커브 리샘플링에는 최소 2개의 제어점이 필요해요.");
   }
   const source: CurveVec3[] = closed ? [...controlPoints, controlPoints[0]!] : [...controlPoints];
   const cumLen: number[] = [0];
@@ -159,7 +159,7 @@ export function resampleCurve(
     cumLen.push(totalLen);
   }
   if (totalLen < 1e-6) {
-    throw new Error("커브 총 길이가 0에 가까워 리샘플링할 수 없습니다.");
+    throw new Error("커브 총 길이가 0에 가까워 리샘플링할 수 없어요.");
   }
 
   const targetCount =
@@ -690,7 +690,7 @@ export function deserializeCurveRecipe(json: string): WebtoonCurveRecipeSpec {
     !Array.isArray(parsed.controlPoints) ||
     parsed.controlPoints.length < 2
   ) {
-    throw new Error("유효하지 않은 웹툰 커브 레시피 JSON 형식입니다.");
+    throw new Error("유효하지 않은 웹툰 커브 레시피 JSON 형식이에요.");
   }
   return parsed as WebtoonCurveRecipeSpec;
 }

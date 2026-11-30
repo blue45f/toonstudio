@@ -531,24 +531,24 @@ function validateBooleanOperands(
   cutterTransform: CadTransform3D,
 ): { readonly valid: boolean; readonly code: CadBooleanValidationCode; readonly message: string } {
   if (target.id === cutter.id) {
-    return { valid: false, code: "SAME_SOLID", message: "동일한 솔리드끼리는 불리언 연산을 수행할 수 없습니다." };
+    return { valid: false, code: "SAME_SOLID", message: "같은 솔리드끼리는 불리언 연산을 할 수 없어요." };
   }
   if (!target.isManifold) {
-    return { valid: false, code: "NON_MANIFOLD_TARGET", message: "대상 메시가 비-매니폴드 상태여서 OCCT 불리언 연산을 중단합니다." };
+    return { valid: false, code: "NON_MANIFOLD_TARGET", message: "대상 메시가 비-매니폴드 상태여서 OCCT 불리언 연산을 중단해요." };
   }
   if (!cutter.isManifold) {
-    return { valid: false, code: "NON_MANIFOLD_CUTTER", message: "커터 메시가 비-매니폴드 상태여서 OCCT 불리언 연산을 중단합니다." };
+    return { valid: false, code: "NON_MANIFOLD_CUTTER", message: "커터 메시가 비-매니폴드 상태여서 OCCT 불리언 연산을 중단해요." };
   }
   if (target.volumeM3 <= 1e-9 || cutter.volumeM3 <= 1e-9 || target.triangleCount < 4 || cutter.triangleCount < 4) {
-    return { valid: false, code: "EMPTY_VOLUME", message: "유효 부피가 없는 빈 피연산자로는 불리언을 실행할 수 없습니다." };
+    return { valid: false, code: "EMPTY_VOLUME", message: "유효 부피가 없는 빈 피연산자로는 불리언을 실행할 수 없어요." };
   }
   if (op === "subtract" || op === "intersect") {
     const moved = transformedBounds(cutter, cutterTransform);
     if (!aabbOverlaps(target.boundsMin, target.boundsMax, moved.min, moved.max)) {
-      return { valid: false, code: "NO_AABB_OVERLAP", message: "커터와 대상 솔리드의 경계 상자가 겹치지 않습니다." };
+      return { valid: false, code: "NO_AABB_OVERLAP", message: "커터와 대상 솔리드의 경계 상자가 겹치지 않아요." };
     }
   }
-  return { valid: true, code: "OK", message: "매니폴드 및 교차 영역 검증을 통과했습니다." };
+  return { valid: true, code: "OK", message: "매니폴드 및 교차 영역 검증을 통과했어요." };
 }
 
 /**

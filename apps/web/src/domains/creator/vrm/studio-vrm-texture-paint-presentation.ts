@@ -41,13 +41,13 @@ function groupBindings(scene: THREE.Object3D, settings: StudioVrmSurfacePaintSet
       const matches = registry.filter(({ binding }) => binding.materialLocator === entry.materialLocator);
       const source = matches[0]?.source;
       if (matches.length !== 1 || !source || (source as THREE.CompressedTexture).isCompressedTexture)
-        throw new Error("저장된 채색에 대응하는 모델 재질을 찾지 못했습니다.");
+        throw new Error("저장된 채색에 대응하는 모델 재질을 찾지 못했어요.");
       const size = source.image as { width?: number; height?: number; naturalWidth?: number; naturalHeight?: number } | undefined;
       if ((size?.naturalWidth || size?.width || 2048) !== entry.width || (size?.naturalHeight || size?.height || 2048) !== entry.height)
-        throw new Error("저장된 채색과 원래 모델 텍스처의 크기가 다릅니다.");
+        throw new Error("저장된 채색과 원래 모델 텍스처의 크기가 달라요.");
       const existing = groups.get(source);
       if (existing) {
-        if (existing.hash !== entry.hash) throw new Error("같은 모델 표면에 서로 다른 채색이 저장되어 있습니다.");
+        if (existing.hash !== entry.hash) throw new Error("같은 모델 표면에 서로 다른 채색이 저장되어 있어요.");
         existing.bindings.push(entry);
       } else {
         groups.set(source, { source, channel: slot, bindings: [entry], hash: entry.hash,
@@ -109,7 +109,7 @@ export async function restoreStudioVrmPaintPresentation(
     const groups = groupBindings(scene, settings, channels);
     const peakDecodeBytes = Math.max(0, ...groups.map(group => group.rgbaBytes * 2)); // 해독 중에만 존재하는 ImageBitmap과 Canvas2D.
     if (!Number.isFinite(options.maxAggregateResidentBytes) || residentBytes(groups) + peakDecodeBytes > options.maxAggregateResidentBytes)
-      throw new Error("현재 기기의 메모리 한도에서 이 채색을 열 수 없습니다.");
+      throw new Error("현재 기기의 메모리 한도에서 이 채색을 열 수 없어요.");
     for await (const { textures, image } of readStudioVrmSavedSurfacePaint(settings, options)) {
       for (const group of groups.filter(group => group.hash === textures[0]?.hash)) {
         group.image = image;
@@ -122,7 +122,7 @@ export async function restoreStudioVrmPaintPresentation(
     options.signal?.throwIfAborted();
     for (const group of owned) {
       if (group.materials.some(material => channels.get(material, group.channel) !== group.source))
-        throw new Error("채색을 여는 동안 모델 재질이 바뀌었습니다. 다시 열어 주세요.");
+        throw new Error("채색을 여는 동안 모델 재질이 바뀌었어요. 다시 열어 주세요.");
     }
     for (const group of owned) {
       active.add(group);

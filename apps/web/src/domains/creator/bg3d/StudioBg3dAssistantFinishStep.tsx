@@ -64,7 +64,7 @@ export function StudioBg3dAssistantFinishStep({
         <div>
           <p><SunMedium size={13} aria-hidden /> 웹툰 적용 준비</p>
           <h3>어떤 모습으로 넣을까요?</h3>
-          <span>적용 후에도 연결된 장면을 다시 열어 구도와 스타일을 바꿀 수 있습니다.</span>
+          <span>적용 후에도 연결된 장면을 다시 열어 구도와 스타일을 바꿀 수 있어요.</span>
         </div>
       </section>
 
@@ -122,8 +122,8 @@ export function StudioBg3dAssistantFinishStep({
         </div>
         <p id={aspectHintId} className="text-xs leading-relaxed text-fg-3" aria-live="polite">
           {aspectRatio === null
-            ? bt("3D 화면 전체를 사용해 화면 크기에 따라 삽입 비율이 달라집니다.", "Uses the full 3D view, so the insert ratio follows the view size.")
-            : bt("3D 화면의 점선 테두리 안쪽을 삽입합니다.", "Inserts the area inside the dashed frame in the 3D view.")}
+            ? bt("3D 화면 전체를 사용해 화면 크기에 따라 삽입 비율이 달라져요.", "Uses the full 3D view, so the insert ratio follows the view size.")
+            : bt("3D 화면의 점선 테두리 안쪽을 삽입해요.", "Inserts the area inside the dashed frame in the 3D view.")}
         </p>
         <button type="button" className="scene-assistant__crop-preview-action"
           disabled={busy || !hasScene || !onViewCrop} onClick={onViewCrop}>
@@ -134,7 +134,7 @@ export function StudioBg3dAssistantFinishStep({
       </section>
 
       <button type="button" className="scene-assistant__save" disabled={busy || !hasScene || saveDisabled} onClick={onSaveToLibrary}>
-        <Save size={16} aria-hidden /><span><strong>장면을 소재로도 저장</strong><small>다른 컷과 다음 화에서 다시 사용합니다.</small></span>
+        <Save size={16} aria-hidden /><span><strong>장면을 소재로도 저장</strong><small>다른 컷과 다음 화에서 다시 사용해요.</small></span>
       </button>
     </div>
   );

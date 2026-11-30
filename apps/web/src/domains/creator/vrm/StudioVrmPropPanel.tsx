@@ -190,22 +190,22 @@ function autoGripDescription(
   readiness: AutoGripReadiness,
 ): string {
   if (!definition?.grip || !isHandBone(item.bone)) {
-    return frozenStatus5Text("studio.frozenStatus5.vrmProp.gripNoProfile", "손 부착과 그립 프로필이 모두 있는 소품에서 사용할 수 있습니다.");
+    return frozenStatus5Text("studio.frozenStatus5.vrmProp.gripNoProfile", "손 부착과 그립 프로필이 모두 있는 소품에서 사용할 수 있어요.");
   }
   if (readiness.kind === "ready") {
-    return `${GRIP_KIND_LABELS[definition.grip.kind]} 접촉점과 이 캐릭터의 손가락 길이를 실측합니다. 켜면 이 손에서는 소품 그립이 현재 포즈보다 우선합니다.`;
+    return `${GRIP_KIND_LABELS[definition.grip.kind]} 접촉점과 이 캐릭터의 손가락 길이를 실측해요. 켜면 이 손에서는 소품 그립이 현재 포즈보다 우선해요.`;
   }
   switch (readiness.reason) {
     case "incomplete-rig":
-      return frozenStatus5Text("studio.frozenStatus5.vrmProp.gripIncompleteRig", "이 캐릭터에서 필요한 손가락 관절을 모두 찾지 못해 자동 그립을 적용할 수 없습니다. 현재 손 포즈는 그대로 유지됩니다.");
+      return frozenStatus5Text("studio.frozenStatus5.vrmProp.gripIncompleteRig", "이 캐릭터에서 필요한 손가락 관절을 모두 찾지 못해 자동 그립을 적용할 수 없어요. 현재 손 포즈는 그대로 유지돼요.");
     case "contact-conflict":
-      return frozenStatus5Text("studio.frozenStatus5.vrmProp.gripContactConflict", "같은 손에 자동 그립 소품이 둘 이상 연결되어 있습니다. 한 소품만 켜면 손가락이 다시 맞춰집니다.");
+      return frozenStatus5Text("studio.frozenStatus5.vrmProp.gripContactConflict", "같은 손에 자동 그립 소품이 둘 이상 연결되어 있어요. 한 소품만 켜면 손가락이 다시 맞춰져요.");
     case "invalid-contact":
-      return frozenStatus5Text("studio.frozenStatus5.vrmProp.gripInvalidContact", "소품 접촉점이나 자동 크기 값을 안전하게 계산하지 못했습니다. 스마트 소켓 맞춤을 초기화해 보세요.");
+      return frozenStatus5Text("studio.frozenStatus5.vrmProp.gripInvalidContact", "소품 접촉점이나 자동 크기 값을 안전하게 계산하지 못했어요. 스마트 소켓 맞춤을 초기화해 보세요.");
     case "not-hand":
-      return frozenStatus5Text("studio.frozenStatus5.vrmProp.gripNotHand", "부착 부위를 왼손 또는 오른손으로 선택하면 사용할 수 있습니다.");
+      return frozenStatus5Text("studio.frozenStatus5.vrmProp.gripNotHand", "부착 부위를 왼손 또는 오른손으로 선택하면 사용할 수 있어요.");
     case "unsupported":
-      return frozenStatus5Text("studio.frozenStatus5.vrmProp.gripUnsupported", "이 소품은 손가락 자동 그립을 지원하지 않습니다.");
+      return frozenStatus5Text("studio.frozenStatus5.vrmProp.gripUnsupported", "이 소품은 손가락 자동 그립을 지원하지 않아요.");
   }
 }
 
@@ -529,7 +529,7 @@ function SelectedEditor({
     const nextRig = createSmartRig(definition);
     if (!nextRig) return;
     onUpdate(item.uid, { rig: nextRig });
-    onStatus(`${definition.label}을 스마트 소켓에 연결했습니다.`);
+    onStatus(`${definition.label}을 스마트 소켓에 연결했어요.`);
   }
 
   function updateBone(bone: PropAttachBone): void {
@@ -584,7 +584,7 @@ function SelectedEditor({
       scale: definition.defaultScale,
       rig: nextRig,
     });
-    onStatus(`${definition.label}의 스마트 소켓 맞춤을 기본값으로 되돌렸습니다.`);
+    onStatus(`${definition.label}의 스마트 소켓 맞춤을 기본값으로 되돌렸어요.`);
   }
 
   function handleTransformTabKeyDown(event: KeyboardEvent<HTMLButtonElement>): void {
@@ -619,12 +619,12 @@ function SelectedEditor({
     >
       {qualityNotice ? (
         <p role="note" aria-label="소품 품질 안내" className="mb-3 rounded-lg border border-line bg-panel p-3 text-xs leading-relaxed text-fg-2">
-          품질 개선 대기 소품입니다. 기존 장면의 부착과 편집은 유지되지만 새로 추가할 수 없습니다. {qualityNotice}
+          품질 개선 대기 소품이에요. 기존 장면의 부착과 편집은 유지되지만 새로 추가할 수 없어요. {qualityNotice}
         </p>
       ) : null}
       {item.bone === "head" && rigMetrics.faceSocket.hairClearanceRequired ? (
         <p role="note" aria-label="헤어 간섭 안내" className="mb-3 rounded-lg border border-line bg-panel p-3 text-xs leading-relaxed text-fg-2">
-          볼륨 헤어나 기본 머리장식이 소품과 겹칠 수 있습니다. 측면에서 확인하고 소품 위치와 크기를 조정해 주세요.
+          볼륨 헤어나 기본 머리장식이 소품과 겹칠 수 있어요. 측면에서 확인하고 소품 위치와 크기를 조정해 주세요.
         </p>
       ) : null}
       <div className="flex items-start justify-between gap-3">
@@ -638,7 +638,7 @@ function SelectedEditor({
             {definition?.label ?? item.propId} 편집
           </h4>
           <p className="mt-0.5 text-[0.64rem] leading-relaxed text-fg-3">
-            {definition?.hint ?? "기존 소품의 부착 위치와 모양을 조정합니다."}
+            {definition?.hint ?? "기존 소품의 부착 위치와 모양을 조정해요."}
           </p>
         </div>
         <span
@@ -689,8 +689,8 @@ function SelectedEditor({
         </div>
         <p className="mt-1 text-[0.64rem] leading-relaxed text-fg-3">
           {rig
-            ? "캐릭터의 접촉점을 따라 자동 배치하며, 아래 위치·회전·모양 값은 그 결과에 더하는 정밀 보정입니다."
-            : "현재 값은 그대로 유지됩니다. 스마트 소켓을 사용하면 캐릭터 크기와 접촉점을 기준으로 배치한 뒤 정밀하게 보정할 수 있습니다."}
+            ? "캐릭터의 접촉점을 따라 자동 배치하며, 아래 위치, 회전, 모양 값은 그 결과에 더하는 정밀 보정이에요."
+            : "현재 값은 그대로 유지돼요. 스마트 소켓을 사용하면 캐릭터 크기와 접촉점을 기준으로 배치한 뒤 정밀하게 보정할 수 있어요."}
         </p>
         {!rig ? (
           <button
@@ -737,13 +737,13 @@ function SelectedEditor({
             checked={rig.autoScale}
             disabled={disabled}
             label="모델 크기 자동 맞춤"
-            description={`${fitReferenceLabel(definition)} 실측값을 기준으로 안전 범위 안에서 배율을 맞춥니다.`}
+            description={`${fitReferenceLabel(definition)} 실측값을 기준으로 안전 범위 안에서 배율을 맞춰요.`}
             onChange={(autoScale) => updateRig({ autoScale })}
           />
           {item.propId === "mic" && isHandBone(item.bone) && (
             <ToggleRow
               label="마이크 손바닥 맞춤"
-              description="손잡이를 손가락 너비 방향으로 놓습니다. 위치·회전 보정값은 유지됩니다."
+              description="손잡이를 손가락 너비 방향으로 놓아요. 위치·회전 보정값은 유지돼요."
               checked={rig.anchorId === "palm-grip"}
               disabled={disabled || (rig.anchorId !== "palm-grip" && rigMetrics.handSockets[item.bone].source !== "measured")}
               onChange={(fitted) => updateRig({ anchorId: fitted ? "palm-grip" : "primary" })}
@@ -778,7 +778,7 @@ function SelectedEditor({
                 <span>단단하게</span>
               </div>
               <p className="mt-1 text-[0.64rem] leading-relaxed text-fg-3">
-                손가락이 소품을 뚫으면 낮추고, 소품에서 떠 보이면 높이세요. 직접 손가락을 편집하려면 자동 그립을 끄면 됩니다.
+                손가락이 소품을 뚫으면 낮추고, 소품에서 떠 보이면 높이세요. 직접 손가락을 편집하려면 자동 그립을 끄면 돼요.
               </p>
             </div>
           ) : null}
@@ -793,8 +793,8 @@ function SelectedEditor({
             label="보조 손 연결"
             description={
               isHandBone(item.bone)
-                ? "긴 소품의 두 번째 접촉점을 반대 손에 연결해 양손 포즈를 안정시킵니다."
-                : "주 부착 부위를 왼손 또는 오른손으로 선택하면 사용할 수 있습니다."
+                ? "긴 소품의 두 번째 접촉점을 반대 손에 연결해 양손 포즈를 안정시켜요."
+                : "주 부착 부위를 왼손 또는 오른손으로 선택하면 사용할 수 있어요."
             }
             onChange={(enabled) =>
               updateRig({
@@ -908,7 +908,7 @@ function SelectedEditor({
         className="mt-2"
       >
         <p className="mb-1 text-[0.64rem] leading-relaxed text-fg-3">
-          {rig ? "자동 소켓 위치 위에 더할 미세 이동입니다." : "관절 기준 기존 절대 위치입니다."}
+          {rig ? "자동 소켓 위치 위에 더할 미세 이동이에요." : "관절 기준 기존 절대 위치예요."}
         </p>
         {([0, 1, 2] as const).map((axis) => (
           <AxisField
@@ -935,7 +935,7 @@ function SelectedEditor({
         className="mt-2"
       >
         <p className="mb-1 text-[0.64rem] leading-relaxed text-fg-3">
-          {rig ? "자동 소켓 정렬 뒤에 더할 회전 보정입니다." : "기존 관절 기준 절대 회전입니다."}
+          {rig ? "자동 소켓 정렬 뒤에 더할 회전 보정이에요." : "기존 관절 기준 절대 회전이에요."}
         </p>
         {([0, 1, 2] as const).map((axis) => (
           <AxisField
@@ -989,7 +989,7 @@ function SelectedEditor({
           </label>
         ) : (
           <p className="rounded-lg border border-dashed border-line px-2.5 py-3 text-center text-[0.64rem] text-fg-3">
-            이 소품은 고정 재질을 사용합니다.
+            이 소품은 고정 재질을 사용해요.
           </p>
         )}
       </div>
@@ -1076,7 +1076,7 @@ export function StudioVrmPropPanel({
     if (!clearConfirmation) return;
     const timeout = window.setTimeout(() => {
       setClearConfirmation(false);
-      setStatusMessage("전체 제거 확인 시간이 지나 취소되었습니다.");
+      setStatusMessage("전체 제거 확인 시간이 지나 취소됐어요.");
       if (pendingFocusFrameRef.current !== null) {
         cancelAnimationFrame(pendingFocusFrameRef.current);
       }
@@ -1115,7 +1115,7 @@ export function StudioVrmPropPanel({
       ...current.filter((id) => id !== definition.id),
     ].slice(0, 8));
     setClearConfirmation(false);
-    setStatusMessage(`${definition.label} 추가를 요청했습니다.`);
+    setStatusMessage(`${definition.label} 추가를 요청했어요.`);
     onAdd(definition.id);
   }
 
@@ -1124,8 +1124,8 @@ export function StudioVrmPropPanel({
     setClearConfirmation(false);
     setStatusMessage(
       nextUid
-        ? `${propDefById(item.propId)?.label ?? item.propId} 편집기를 열었습니다.`
-        : "소품 편집기를 닫았습니다."
+        ? `${propDefById(item.propId)?.label ?? item.propId} 편집기를 열었어요.`
+        : "소품 편집기를 닫았어요."
     );
     onSelect(nextUid);
   }
@@ -1137,14 +1137,14 @@ export function StudioVrmPropPanel({
       items[removedIndex + 1]?.uid ?? items[removedIndex - 1]?.uid ?? null;
     if (selectedUid === item.uid) onSelect(null);
     setClearConfirmation(false);
-    setStatusMessage(`${label}을 제거했습니다.`);
+    setStatusMessage(`${label}을 제거했어요.`);
     onRemove(item.uid);
     scheduleListFocus(nextFocusUid);
   }
 
   function handleCancelClear(): void {
     setClearConfirmation(false);
-    setStatusMessage("전체 제거를 취소했습니다.");
+    setStatusMessage("전체 제거를 취소했어요.");
     if (pendingFocusFrameRef.current !== null) {
       cancelAnimationFrame(pendingFocusFrameRef.current);
     }
@@ -1157,13 +1157,13 @@ export function StudioVrmPropPanel({
   function handleClear(): void {
     if (!clearConfirmation) {
       setClearConfirmation(true);
-      setStatusMessage("5초 안에 전체 제거 확인을 누르면 장착된 모든 소품을 제거합니다.");
+      setStatusMessage("5초 안에 전체 제거 확인을 누르면 장착된 모든 소품을 제거해요.");
       return;
     }
     onSelect(null);
     onClear();
     setClearConfirmation(false);
-    setStatusMessage("장착된 모든 소품을 제거했습니다.");
+    setStatusMessage("장착된 모든 소품을 제거했어요.");
     scheduleListFocus(null);
   }
 
@@ -1198,7 +1198,7 @@ export function StudioVrmPropPanel({
 
       {!vrmReady ? (
         <p className="mt-2 rounded-lg border border-warn/35 bg-warn/10 px-2.5 py-2 text-[0.68rem] leading-relaxed text-warn">
-          캐릭터 모델 준비가 끝나면 소품을 추가하고 맞춤 값을 조정할 수 있습니다.
+          캐릭터 모델 준비가 끝나면 소품을 추가하고 맞춤 값을 조정할 수 있어요.
         </p>
       ) : null}
 
@@ -1249,7 +1249,7 @@ export function StudioVrmPropPanel({
 
         {items.length === 0 ? (
           <div className="rounded-lg border border-dashed border-line bg-panel/35 px-3 py-4 text-center">
-            <p className="text-xs font-semibold text-fg-2">{frozenStatus5Text("studio.frozenStatus5.vrmProp.equippedEmpty", "아직 장착된 소품이 없습니다.")}</p>
+            <p className="text-xs font-semibold text-fg-2">{frozenStatus5Text("studio.frozenStatus5.vrmProp.equippedEmpty", "아직 장착된 소품이 없어요.")}</p>
             <p className="mt-1 text-[0.64rem] leading-relaxed text-fg-3">
               아래 추천에서 빠르게 추가하거나 전체 카탈로그를 검색하세요.
             </p>
@@ -1331,7 +1331,7 @@ export function StudioVrmPropPanel({
         <div className="mb-1.5 flex min-h-11 items-center justify-between gap-2">
           <div>
             <p className="text-xs font-bold text-fg-2">최근 · 추천</p>
-            <p className="text-[0.62rem] text-fg-3">자주 쓰는 8종을 바로 추가합니다.</p>
+            <p className="text-[0.62rem] text-fg-3">자주 쓰는 8종을 바로 추가해요.</p>
           </div>
           <span className="text-[0.62rem] tabular-nums text-fg-3">{quickDefinitions.length}/8</span>
         </div>
@@ -1429,7 +1429,7 @@ export function StudioVrmPropPanel({
 
           {filteredDefinitions.length === 0 ? (
             <div className="rounded-lg border border-dashed border-line px-3 py-5 text-center">
-              <p className="text-xs font-semibold text-fg-2">{frozenStatus5Text("studio.frozenStatus5.vrmProp.searchEmpty", "검색 결과가 없습니다.")}</p>
+              <p className="text-xs font-semibold text-fg-2">{frozenStatus5Text("studio.frozenStatus5.vrmProp.searchEmpty", "검색 결과가 없어요.")}</p>
               <button
                 type="button"
                 className={cn("mt-2 min-h-11 rounded-lg border border-line bg-card px-3 text-[0.68rem] font-semibold text-fg-2 hover:bg-raised hover:text-fg", FOCUS_RING)}

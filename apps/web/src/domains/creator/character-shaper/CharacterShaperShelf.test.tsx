@@ -162,7 +162,7 @@ describe("CharacterShaperShelf", () => {
 
   it("filters by tag, teaches the empty state, and clears both filters from it", () => {
     const { onQueryChange, onTagChange } = renderShelf({ query: "없는이름", tag: "noir" });
-    expect(screen.getByText("검색 결과가 없습니다")).toBeTruthy();
+    expect(screen.getByText("검색 결과가 없어요")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "검색·필터 지우기" }));
     expect(onQueryChange).toHaveBeenCalledWith("");
     expect(onTagChange).toHaveBeenCalledWith(null);

@@ -98,22 +98,22 @@ export function parseStudioBg3dModelSourceRestriction(value: unknown): StudioBg3
 export function readStudioBg3dEffectiveModelSourceRestriction(record: {
   readonly sourceRestriction?: StudioBg3dModelSourceRestrictionV1;
 }): StudioBg3dModelSourceRestrictionV1 {
-  if (!plain(record)) throw new TypeError("모델 출처 제한을 읽을 수 있는 정본 record가 필요합니다.");
+  if (!plain(record)) throw new TypeError("모델 출처 제한을 읽을 수 있는 정본 record가 필요해요.");
   const descriptor = Object.getOwnPropertyDescriptor(record, "sourceRestriction");
   if (!descriptor) {
-    if ("sourceRestriction" in record) throw new TypeError("상속된 모델 출처 제한은 사용할 수 없습니다.");
+    if ("sourceRestriction" in record) throw new TypeError("상속된 모델 출처 제한은 사용할 수 없어요.");
     return EFFECTIVE_UNKNOWN;
   }
-  if (!("value" in descriptor) || descriptor.enumerable !== true) throw new TypeError("모델 출처 제한은 own data 필드여야 합니다.");
+  if (!("value" in descriptor) || descriptor.enumerable !== true) throw new TypeError("모델 출처 제한은 own data 필드여야 해요.");
   const parsed = parseStudioBg3dModelSourceRestriction(descriptor.value);
-  if (!parsed) throw new TypeError("명시된 모델 출처 제한이 손상되었거나 지원되지 않습니다.");
+  if (!parsed) throw new TypeError("명시된 모델 출처 제한이 손상되었거나 지원되지 않아요.");
   return parsed;
 }
 
 /** 입력 key 순서와 무관한 정본 JSON이다. 원본 객체의 toJSON이나 getter를 실행하지 않는다. */
 export function fingerprintStudioBg3dModelSourceRestriction(value: StudioBg3dModelSourceRestrictionV1): string {
   const parsed = parseStudioBg3dModelSourceRestriction(value);
-  if (!parsed) throw new TypeError("유효한 모델 출처 제한만 fingerprint로 만들 수 있습니다.");
+  if (!parsed) throw new TypeError("유효한 모델 출처 제한만 fingerprint로 만들 수 있어요.");
   return JSON.stringify(parsed);
 }
 
@@ -123,10 +123,10 @@ export function inheritStudioBg3dModelSourceRestriction(parent: {
   readonly contentHash: StudioBg3dModelSourceRestrictionHash;
   readonly sourceRestriction?: StudioBg3dModelSourceRestrictionV1;
 }): StudioBg3dModelSourceRestrictionV1 {
-  if (!plain(parent)) throw new TypeError("상속할 정본 모델 record가 필요합니다.");
+  if (!plain(parent)) throw new TypeError("상속할 정본 모델 record가 필요해요.");
   const id: unknown = data(parent, "id")?.value, contentHash: unknown = data(parent, "contentHash")?.value;
   if (!isSafeStudioBg3dModelSourceRestrictionRecordId(id) || !hash(contentHash)) {
-    throw new TypeError("직전 모델의 actual record ID와 SHA-256이 필요합니다.");
+    throw new TypeError("직전 모델의 actual record ID와 SHA-256이 필요해요.");
   }
   const previous = readStudioBg3dEffectiveModelSourceRestriction(parent);
   return Object.freeze({ version: 1, modelFileExport: previous.modelFileExport, origin: previous.origin,

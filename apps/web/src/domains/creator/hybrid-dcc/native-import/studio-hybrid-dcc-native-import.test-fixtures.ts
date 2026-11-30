@@ -14,7 +14,7 @@ interface FixtureGltfDocument {
 export function nativeImportGlbFixture(multiple = false): Uint8Array {
   const plain = createStudioUnitCubeMesh(); const mesh = { ...plain, uvLayer: unwrapStudioMeshCornerUvs(plain) };
   const exported = exportStudioHybridDccMeshGlb({ assetId: "cube", mesh, sourceRevision: 1, sourceHash: hashStudioEditableMesh(mesh) });
-  if (!exported.ok) throw new Error("GLB 가져오기 fixture 생성에 실패했습니다.");
+  if (!exported.ok) throw new Error("GLB 가져오기 fixture 생성에 실패했어요.");
   if (!multiple) return Uint8Array.from(exported.bytes);
   const source = new DataView(exported.bytes.buffer, exported.bytes.byteOffset, exported.bytes.byteLength);
   const jsonLength = source.getUint32(12, true);
@@ -24,7 +24,7 @@ export function nativeImportGlbFixture(multiple = false): Uint8Array {
   json.scene = 0; json.scenes = [{ nodes: [0, 1] }];
   json.materials = [{ name: "표면 A" }, { name: "표면 B" }];
   const firstMesh = json.meshes[0]; const primitive = firstMesh?.primitives[0];
-  if (!firstMesh || !primitive) throw new Error("GLB fixture의 메시가 없습니다.");
+  if (!firstMesh || !primitive) throw new Error("GLB fixture의 메시가 없어요.");
   firstMesh.primitives = [0, 1].map((material) => ({ ...primitive, material }));
   const encoded = new TextEncoder().encode(JSON.stringify(json)); const padded = Math.ceil(encoded.length / 4) * 4;
   const bytes = new Uint8Array(28 + padded + bin.length); bytes.fill(32, 20, 20 + padded);

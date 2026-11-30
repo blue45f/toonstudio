@@ -88,17 +88,17 @@ export function encodeStudioLift3dGlb(
   const buffers = buildStudioLift3dRenderBuffers(geometry);
   const vertexCount = buffers.vertexCount;
   if (vertexCount === 0 || buffers.indices.length === 0) {
-    return studioLift3dFailure("degenerate-geometry", "삼각형이 없는 메시는 내보낼 수 없습니다");
+    return studioLift3dFailure("degenerate-geometry", "삼각형이 없는 메시는 내보낼 수 없어요");
   }
   if (geometry.uvs.length !== vertexCount) {
-    return studioLift3dFailure("invalid-option", "UV 개수가 정점 개수와 다릅니다");
+    return studioLift3dFailure("invalid-option", "UV 개수가 정점 개수와 달라요");
   }
 
   let texture = options.texture ?? null;
   if (texture !== null && texture.bytes.byteLength > STUDIO_LIFT3D_LIMITS.maxTextureBytes) {
     warnings.push(studioLift3dWarning(
       "texture-omitted",
-      "원본 이미지가 16MB 를 넘어 텍스처 없이 형상만 내보냈습니다",
+      "원본 이미지가 16MB 를 넘어 텍스처 없이 형상만 내보냈어요",
     ));
     texture = null;
   }
@@ -208,7 +208,7 @@ export function encodeStudioLift3dGlb(
   } catch (error) {
     return studioLift3dFailure(
       "budget-exceeded",
-      error instanceof Error ? error.message : "GLB 컨테이너를 만들지 못했습니다",
+      error instanceof Error ? error.message : "GLB 컨테이너를 만들지 못했어요",
     );
   }
 

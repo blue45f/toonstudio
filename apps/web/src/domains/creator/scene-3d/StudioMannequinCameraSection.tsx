@@ -126,7 +126,7 @@ export function StudioMannequinCameraSection({
 
         {webcamLoadingStage === "engine" ? (
           <p role="status" className="mt-1 text-[0.7rem] leading-relaxed text-fg-3">
-            동작 인식 엔진을 준비하고 있습니다. 처음 실행할 때는 모델을 내려받아 잠시 걸릴 수 있습니다.
+            동작 인식 엔진을 준비하고 있어요. 처음 실행할 때는 모델을 내려받아 잠시 걸릴 수 있어요.
           </p>
         ) : webcamLoadingStage === "camera" ? (
           <p role="status" className="mt-1 text-[0.7rem] leading-relaxed text-fg-3">
@@ -159,7 +159,7 @@ export function StudioMannequinCameraSection({
               onClick={onToggleHandTracking}
               aria-pressed={handTracking}
               aria-busy={handTrackingLoading}
-              title={frozenStatus2Text("studio.frozenStatus2.mannequin.handTrackingTitle", "웹캠에서 손을 인식해 손목 방향을 실시간으로 반영합니다. 손 인식 엔진 준비에 실패해도 신체 동작 인식은 계속됩니다.")}
+              title={frozenStatus2Text("studio.frozenStatus2.mannequin.handTrackingTitle", "웹캠에서 손을 인식해 손목 방향을 실시간으로 반영해요. 손 인식 엔진 준비에 실패해도 신체 동작 인식은 계속돼요.")}
               className={buttonClass({ size: "sm", variant: handTracking ? "solid" : "quiet", className: "justify-center gap-1 text-[0.7rem] pointer-coarse:min-h-11" })}
             >
               {handTrackingLoading ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Hand size={13} aria-hidden />}
@@ -220,7 +220,7 @@ export function StudioMannequinCameraSection({
         type="button"
         onClick={onCapture}
         disabled={capturing || captureDisabled}
-        title={captureDisabled ? "SQLite 저장 상태를 확인한 뒤 캡처할 수 있습니다." : undefined}
+        title={captureDisabled ? "SQLite 저장 상태를 확인한 뒤 캡처할 수 있어요." : undefined}
         className={buttonClass({ size: "md", variant: "solid", className: "w-full gap-1.5 pointer-coarse:min-h-11" })}
       >
         {capturing ? <Loader2 size={15} className="animate-spin" aria-hidden /> : <Camera size={15} aria-hidden />}

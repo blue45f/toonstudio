@@ -23,13 +23,13 @@ function faceUvs(mesh: StudioEditableMesh, faceId: number): ReadonlyArray<readon
   const points: Array<readonly [number, number]> = []; let id = face.he;
   do {
     const edge = mesh.halfEdges[id]; const corner = mesh.uvLayer.corners[id];
-    if (!edge || !corner) throw new Error("UV 코너가 없습니다.");
+    if (!edge || !corner) throw new Error("UV 코너가 없어요.");
     points.push([corner.u, corner.v]); id = edge.next;
   } while (id !== face.he);
   return points;
 }
 function cornerUv(mesh: StudioEditableMesh, id: number): readonly [number, number] {
-  const uv = mesh.uvLayer?.corners[id]; if (!uv) throw new Error("원본 UV 코너가 없습니다."); return [uv.u, uv.v];
+  const uv = mesh.uvLayer?.corners[id]; if (!uv) throw new Error("원본 UV 코너가 없어요."); return [uv.u, uv.v];
 }
 
 describe("위상 명령의 정확한 UV 전달", () => {
@@ -87,7 +87,7 @@ describe("위상 명령의 정확한 UV 전달", () => {
   it("영수증의 복제품과 UV 원본·결과가 바뀐 재사용은 거부한다", () => {
     const source = withUv(); const mutation = value(extrudeStudioEditableMeshFacesWithReceipt(source, [0], 0.25));
     expect(() => remapStudioMeshUvExtrudeRegion(source, { ...mutation, receipt: { ...mutation.receipt } })).toThrow(/발급된/u);
-    const layer = source.uvLayer; if (!layer) throw new Error("UV가 없습니다.");
+    const layer = source.uvLayer; if (!layer) throw new Error("UV가 없어요.");
     const changedSource = { ...source, uvLayer: { ...layer, corners: layer.corners.map((corner) => ({ ...corner, u: corner.u + 1 })) } };
     expect(() => remapStudioMeshUvExtrudeRegion(changedSource, mutation)).toThrow(/일치/u);
     const targetLayer = mutation.mesh.uvLayer; if (!targetLayer) throw new Error("결과 UV가 없습니다.");

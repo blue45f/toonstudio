@@ -476,7 +476,7 @@ export const SHAPER_WEBTOON_UNIVERSE_PROFILES: readonly ShaperWebtoonUniversePro
       id: "chibi-daily-mascot",
       labelKo: "일상 개그 SD 마스코트",
       labelEn: "Chibi Daily Mascot",
-      genreTagKo: "일상·개그·SD",
+      genreTagKo: "일상, 개그, SD",
       descriptionKo: "3등신 통통한 볼살과 왕방울 반짝눈, 동물귀와 오버핏 후드티 SD 캐릭터",
       selection: {
         face: "face-chibi", eye: "eye-gentle", pupil: "pupil-star", nose: "nose-dot",

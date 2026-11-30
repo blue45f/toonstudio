@@ -139,7 +139,7 @@ export function buildStudioMannequinFootContactSnapshot(
     const knee = transforms.get(`${side}LowerLeg` as StudioMannequinJointId);
     const ankle = transforms.get(`${side}Foot` as StudioMannequinJointId);
     if (!hip || !knee || !ankle) {
-      throw new Error(`마네킹 다리 관절이 스펙에 없습니다: ${side}`);
+      throw new Error(`마네킹 다리 관절이 스펙에 없어요: ${side}`);
     }
     const toe = addVec(ankle.position, matApply(ankle.rotation, toeLocal));
     return {
@@ -151,7 +151,7 @@ export function buildStudioMannequinFootContactSnapshot(
   };
 
   const pelvis = transforms.get("pelvis");
-  if (!pelvis) throw new Error("마네킹 골반 관절이 스펙에 없습니다.");
+  if (!pelvis) throw new Error("마네킹 골반 관절이 스펙에 없어요.");
   return {
     root: { x: 0, y: 0, z: 0 },
     pelvis: toVector3D(pelvis.position),

@@ -28,7 +28,7 @@ export function CharacterShaperMobileSheet({ state, onStateChange, title, header
   const stateLabel = characterSheetStateLabel(state);
   const { handleProps } = useStudioBottomSheetGesture({
     activeKey: "character-shaper",
-    ariaLabel: `${title} 시트 높이 — 현재 ${stateLabel}. 위아래로 밀거나 눌러 크기 전환`,
+    ariaLabel: `${title} 시트 높이, 지금은 ${stateLabel}. 위아래로 밀거나 눌러서 크기를 바꿔요`,
     onActivate: () => onStateChange(cycleCharacterSheet(state)),
     onCollapse: () => onStateChange(collapseCharacterSheet(state)),
     onDismiss: () => onStateChange("collapsed"),

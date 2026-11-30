@@ -171,12 +171,12 @@ export function useStudioHybridDccFaceModeling(
   }
   const unavailable: string | null = !run
     ? bt(
-      "이 화면은 읽기 전용이라 면 모델링을 적용할 수 없습니다.",
+      "이 화면은 읽기 전용이라 면 모델링을 적용할 수 없어요.",
       "This view is read-only, so face modeling cannot be applied.",
     )
     : sculpting
       ? bt(
-        "조형 모드에서는 면 모델링을 쓸 수 없습니다. 모델 모드로 돌아가 사용하세요.",
+        "조형 모드에서는 면 모델링을 쓸 수 없어요. 모델 모드로 돌아가 사용하세요.",
         "Face modeling is unavailable in sculpt mode. Go back to model mode to use it.",
       )
       : editingDisabled && !engaged
@@ -249,7 +249,7 @@ export function useStudioHybridDccFaceModeling(
   if (active && engaged) {
     if (tool === "draw") {
       if (drawPoints.length < 3) {
-        hint = bt("점을 3개 이상 찍어야 도형이 닫힙니다.", "Place at least three points to close the shape.");
+        hint = bt("점을 3개 이상 찍어야 도형이 닫혀요.", "Place at least three points to close the shape.");
       } else if (preview && !preview.ok) {
         error = describeStudioFaceModelingFailure(bt, preview, tool);
       }

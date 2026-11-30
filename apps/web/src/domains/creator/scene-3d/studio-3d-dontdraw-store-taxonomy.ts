@@ -154,7 +154,7 @@ export const DONTDRAW_ASSET_FORMAT_BADGES: readonly DontDrawAssetFormatSpec[] = 
   {
     id: "pdf",
     extension: ".pdf",
-    label: "사용 설명서·카탈로그·라이선스 보증서 (PDF)",
+    label: "사용 설명서, 카탈로그, 라이선스 보증서 (PDF)",
     targetApplication: "GuideDoc",
     supportsDynamicRigOrComponents: false,
   },
@@ -165,7 +165,7 @@ export const DONTDRAW_STORE_TAXONOMY: readonly DontDrawTopCategorySpec[] = [
     id: "bg-modern",
     cateNo: 10002,
     label: "3D 배경 · 현대",
-    description: "현대물·학원물·오피스·스릴러 웹툰을 위한 도시·주거·학교·관공서·상업시설 3D 배경",
+    description: "현대물, 학원물, 오피스, 스릴러 웹툰에 쓰는 도시, 주거, 학교, 관공서, 상업시설 3D 배경",
     subCategories: [
       {
         id: "modern-city-street",
@@ -245,7 +245,7 @@ export const DONTDRAW_STORE_TAXONOMY: readonly DontDrawTopCategorySpec[] = [
     id: "bg-fantasy",
     cateNo: 10003,
     label: "3D 배경 · 판타지",
-    description: "로맨스판타지·회빙환·액션판타지 웹툰을 위한 황궁·영지·아카데미·연회장·던전 3D 배경",
+    description: "로맨스판타지, 회빙환, 액션판타지 웹툰에 쓰는 황궁, 영지, 아카데미, 연회장, 던전 3D 배경",
     subCategories: [
       {
         id: "fantasy-city-village",
@@ -301,7 +301,7 @@ export const DONTDRAW_STORE_TAXONOMY: readonly DontDrawTopCategorySpec[] = [
     id: "bg-east-west",
     cateNo: 10004,
     label: "3D 배경 · 동/서양 시대극",
-    description: "동양 사극·무협·선협 및 서양 고전 시대극 전용 건축·거리·내실 배경",
+    description: "동양 사극, 무협, 선협 및 서양 고전 시대극 전용 건축, 거리, 내실 배경",
     subCategories: [
       {
         id: "east-joseon-murim",

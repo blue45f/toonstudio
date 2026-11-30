@@ -66,7 +66,7 @@ export function validateCharacterPsdPasses(
 ): void {
   if (!Array.isArray(passes) || passes.length < 1 || passes.length > CHARACTER_PSD_MAX_PASSES
     || typeof title !== "string" || title.length > 512 || !validSkipped(skipped)) {
-    throw new TypeError("PSD 패스·제목·건너뛴 항목이 올바르지 않습니다.");
+    throw new TypeError("PSD 패스, 제목, 건너뛴 항목이 올바르지 않아요.");
   }
   let width = 0;
   let height = 0;
@@ -77,14 +77,14 @@ export function validateCharacterPsdPasses(
       || !PASS_IDS.has(raw.id) || seen.has(raw.id) || !dimension(raw.width) || !dimension(raw.height)
       || !(raw.rgba instanceof Uint8ClampedArray) || !(raw.rgba.buffer instanceof ArrayBuffer)
       || raw.rgba.byteLength !== raw.width * raw.height * 4) {
-      throw new TypeError("PSD 렌더 패스 저장소가 올바르지 않습니다.");
+      throw new TypeError("PSD 렌더 패스 저장소가 올바르지 않아요.");
     }
-    if (raw.width < CHARACTER_PSD_MIN_WIDTH) throw new RangeError("PSD의 가로 크기는 3픽셀 이상이어야 합니다.");
+    if (raw.width < CHARACTER_PSD_MIN_WIDTH) throw new RangeError("PSD의 가로 크기는 3픽셀 이상이어야 해요.");
     if (seen.size === 0) { width = raw.width; height = raw.height; }
-    if (raw.width !== width || raw.height !== height) throw new TypeError("렌더 패스 크기가 서로 달라 PSD를 만들 수 없습니다.");
+    if (raw.width !== width || raw.height !== height) throw new TypeError("렌더 패스 크기가 서로 달라 PSD를 만들 수 없어요.");
     seen.add(raw.id);
     bytes += raw.rgba.byteLength;
-    if (bytes > CHARACTER_PSD_MAX_INPUT_BYTES) throw new RangeError("PSD 패스 바이트 예산을 초과했습니다.");
+    if (bytes > CHARACTER_PSD_MAX_INPUT_BYTES) throw new RangeError("PSD 패스 바이트 예산을 초과했어요.");
   }
 }
 

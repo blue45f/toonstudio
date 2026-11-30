@@ -116,7 +116,7 @@ describe("StudioVrmPropPanel 자동 그립", () => {
 
     expect(toggle.getAttribute("aria-checked")).toBe("true");
     expect((toggle as HTMLButtonElement).disabled).toBe(false);
-    expect(screen.queryByText(/소품 그립이 현재 포즈보다 우선합니다/)).not.toBeNull();
+    expect(screen.queryByText(/소품 그립이 현재 포즈보다 우선해요/)).not.toBeNull();
     expect(slider.getAttribute("min")).toBe("70");
     expect(slider.getAttribute("max")).toBe("130");
     expect((slider as HTMLInputElement).value).toBe("100");
@@ -139,7 +139,7 @@ describe("StudioVrmPropPanel 자동 그립", () => {
     expect(toggle.getAttribute("aria-checked")).toBe("true");
     expect((toggle as HTMLButtonElement).disabled).toBe(false);
     expect(screen.queryByText(/필요한 손가락 관절을 모두 찾지 못해/)).not.toBeNull();
-    expect(screen.queryByText(/현재 손 포즈는 그대로 유지됩니다/)).not.toBeNull();
+    expect(screen.queryByText(/현재 손 포즈는 그대로 유지돼요/)).not.toBeNull();
     expect(
       (screen.getByRole("slider", { name: "손가락 맞춤 강도" }) as HTMLInputElement).disabled
     ).toBe(true);

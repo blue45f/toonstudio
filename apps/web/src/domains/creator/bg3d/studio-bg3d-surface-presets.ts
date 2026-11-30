@@ -113,7 +113,7 @@ export const STUDIO_BG3D_SURFACE_PRESETS: readonly StudioBg3dSurfacePreset[] = O
   {
     id: "royal-velvet",
     label: "로열 벨벳·패브릭",
-    description: "부드럽게 빛을 머금는 커튼·소파·벨벳 원단 표면",
+    description: "부드럽게 빛을 머금는 커튼, 소파, 벨벳 원단 표면",
     patch: { roughness: 0.84, metalness: 0, ...NEUTRAL_PATCH_BASE },
   },
 ]);

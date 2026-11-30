@@ -40,13 +40,13 @@ export function useStudioHybridDccToonEditor(props: StudioHybridDccViewportProps
     setSeenContext(context); setSeenWorkspace(workspace); epoch.current += 1;
     const applied = pending.current === workspace.session.state.stateHash;
     setSlot("all"); setFields(studioToonEditorFields(initial)); setDirty(false); setApplying(false); setOperationError("");
-    if (dirty || applying) setNotice(applied ? bt("툰 재질을 적용했습니다. 한 번 되돌리기로 복원할 수 있습니다.", "Toon material applied. One undo step restores it.")
-      : bt("문서·계정·선택이 바뀌어 재질 미리보기를 취소했습니다.", "The document, account or selection changed, so the material preview was cancelled."));
+    if (dirty || applying) setNotice(applied ? bt("툰 재질을 적용했어요. 한 번 되돌리기로 복원할 수 있어요.", "Toon material applied. One undo step restores it.")
+      : bt("문서, 계정, 선택이 바뀌어 재질 미리보기를 취소했어요.", "The document, account or selection changed, so the material preview was cancelled."));
     lock.current = false; pending.current = null;
   }
   useEffect(() => { live.current = true; return () => { live.current = false; epoch.current += 1; }; }, []);
   const selectedSlots = slot === "all" ? slots : slots.filter((value) => String(value) === slot);
-  const unavailable = !run ? bt("이 화면은 읽기 전용입니다.", "This view is read-only.")
+  const unavailable = !run ? bt("이 화면은 읽기 전용이에요.", "This view is read-only.")
     : !record ? bt("툰 재질을 편집할 오브젝트를 선택하세요.", "Select an object to edit its toon material.") : "";
   const locked = editingDisabled || applying || Boolean(unavailable) || !enabled;
   const candidate = useMemo(() => {
@@ -56,7 +56,7 @@ export function useStudioHybridDccToonEditor(props: StudioHybridDccViewportProps
   const changed = candidate.material && selectedSlots.some((value) => !bindings[String(value)] || hashStudioHybridDccToonMaterial(bindings[String(value)]!) !== hashStudioHybridDccToonMaterial(candidate.material!));
   const preview: StudioHybridDccToonMaterialPreview | undefined = enabled && !unavailable && dirty && changed && seenContext === context && seenWorkspace === workspace && candidate.material && assetId
     ? { assetId, sourceMeshHash: sourceHash, sourceStateHash: workspace.session.state.stateHash, slots: selectedSlots, material: candidate.material } : undefined;
-  const cancel = () => { if (applying) return; epoch.current += 1; setFields(studioToonEditorFields(bindings[String(selectedSlots[0])] ?? initial)); setDirty(false); setOperationError(""); setNotice(bt("재질 미리보기를 취소했습니다.", "Material preview cancelled.")); };
+  const cancel = () => { if (applying) return; epoch.current += 1; setFields(studioToonEditorFields(bindings[String(selectedSlots[0])] ?? initial)); setDirty(false); setOperationError(""); setNotice(bt("재질 미리보기를 취소했어요.", "Material preview cancelled.")); };
   const cancelFromKey = useEffectEvent(cancel);
   useEffect(() => {
     if (!dirty || applying || !enabled) return;
@@ -70,7 +70,7 @@ export function useStudioHybridDccToonEditor(props: StudioHybridDccViewportProps
   }, [applying, dirty, enabled]);
   useEffect(() => {
     if (!applying || editingDisabled) return;
-    const timer = setTimeout(() => { lock.current = false; pending.current = null; setApplying(false); setOperationError(bt("재질 적용을 확인하지 못했습니다. 작업 기록을 확인하세요.", "The material edit could not be confirmed. Check the activity log.")); }, 0);
+    const timer = setTimeout(() => { lock.current = false; pending.current = null; setApplying(false); setOperationError(bt("재질 적용을 확인하지 못했어요. 작업 기록을 확인하세요.", "The material edit could not be confirmed. Check the activity log.")); }, 0);
     return () => clearTimeout(timer);
   }, [applying, bt, editingDisabled]);
   const execute = (reset: boolean) => {
@@ -81,17 +81,17 @@ export function useStudioHybridDccToonEditor(props: StudioHybridDccViewportProps
     lock.current = true; setApplying(true); setOperationError("");
     run(bt(reset ? "기본 재질로 복원" : "툰 재질 적용", reset ? "Restore default material" : "Apply toon material"), (currentWorkspace, selection) => {
       try {
-        if (!current() || currentWorkspace !== workspace) throw new Error(bt("원본 문서가 바뀌었습니다. 다시 선택하세요.", "The source document changed. Select again."));
+        if (!current() || currentWorkspace !== workspace) throw new Error(bt("원본 문서가 바뀌었어요. 다시 선택하세요.", "The source document changed. Select again."));
         const result = workspaceSetStudioHybridDccToonMaterial(currentWorkspace, assetId, selectedSlots, reset ? null : preview!.material);
-        if (result === workspace) { lock.current = false; setApplying(false); setDirty(false); setNotice(bt("재질에 바뀐 값이 없습니다.", "The material is unchanged.")); }
+        if (result === workspace) { lock.current = false; setApplying(false); setDirty(false); setNotice(bt("재질에 바뀐 값이 없어요.", "The material is unchanged.")); }
         pending.current = result.session.state.stateHash;
         return { workspace: result, selection };
-      } catch (cause) { lock.current = false; setApplying(false); setOperationError(cause instanceof Error ? cause.message : bt("재질을 적용하지 못했습니다.", "Could not apply the material.")); throw cause; }
+      } catch (cause) { lock.current = false; setApplying(false); setOperationError(cause instanceof Error ? cause.message : bt("재질을 적용하지 못했어요.", "Could not apply the material.")); throw cause; }
     }, current);
   };
   return { sectionRef, visible: enabled, fields, dirty, applying, locked, unavailable, slots, slot, preview, canApply: Boolean(preview && !locked),
     canReset: !locked && selectedSlots.some((value) => Boolean(bindings[String(value)])), error: operationError || (dirty ? candidate.error : ""),
-    notice: notice || (preview ? bt("화면은 재질 미리보기입니다. 적용하면 한 번의 편집으로 기록됩니다.", "The view shows a material preview. Apply records one edit.") : dirty && !candidate.error ? bt("재질에 바뀐 값이 없습니다.", "The material is unchanged.") : ""),
+    notice: notice || (preview ? bt("화면은 재질 미리보기예요. 적용하면 한 번의 편집으로 기록돼요.", "The view shows a material preview. Apply records one edit.") : dirty && !candidate.error ? bt("재질에 바뀐 값이 없어요.", "The material is unchanged.") : ""),
     setSlot: (value: string) => { if (locked || value !== "all" && !slots.some((item) => String(item) === value)) return; epoch.current += 1; setSlot(value); const first = value === "all" ? slots[0] : Number(value); setFields(studioToonEditorFields(bindings[String(first)] ?? createStudioHybridDccDefaultToonMaterial())); setDirty(false); setOperationError(""); setNotice(""); },
     setField: <K extends keyof StudioToonEditorFields>(key: K, value: StudioToonEditorFields[K]) => { if (locked) return; setFields((previous) => key === "outlineMode" ? studioToonEditorWidthMode(previous, value as StudioToonEditorFields["outlineMode"]) : { ...previous, [key]: value }); setDirty(true); setNotice(""); setOperationError(""); },
     startPreview: () => { if (!locked) { setDirty(true); setNotice(""); } }, cancel, apply: () => execute(false), reset: () => execute(true) };

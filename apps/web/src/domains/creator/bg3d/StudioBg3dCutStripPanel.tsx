@@ -250,7 +250,7 @@ export function StudioBg3dCutStripPanel({
       }),
     );
     setNotice(
-      `3D 씬을 컷 ${cuts.length + 1}으로 배치했어요. 카메라·포즈·조명이 함께 저장돼 나중에 씬으로 돌아갈 수 있어요.`,
+      `3D 씬을 컷 ${cuts.length + 1}으로 배치했어요. 카메라, 포즈, 조명이 함께 저장돼 나중에 씬으로 돌아갈 수 있어요.`,
     );
   };
 
@@ -262,7 +262,7 @@ export function StudioBg3dCutStripPanel({
       downloadManifestJson(manifest);
     }
     setNotice(
-      `PSD 명세 준비 완료 — ${manifest.cuts.length}컷, ${manifest.documentWidth}×${manifest.documentHeight}px`,
+      `PSD 명세를 준비했어요: ${manifest.cuts.length}컷, ${manifest.documentWidth}×${manifest.documentHeight}px`,
     );
   };
 
@@ -281,7 +281,7 @@ export function StudioBg3dCutStripPanel({
             컷 스트립
           </h2>
           <p className="mt-1 text-[0.625rem] leading-relaxed text-fg-3">
-            세로 스크롤 웹툰 원고의 컷 순서와 화면비를 잡습니다. 컷을 추가하고
+            세로 스크롤 웹툰 원고의 컷 순서와 화면비를 잡아요. 컷을 추가하고
             순서를 맞춘 뒤, PSD 명세로 내보내면 합성·마감 작업에 바로 쓸 수
             있어요.
           </p>
@@ -318,7 +318,7 @@ export function StudioBg3dCutStripPanel({
           </button>
           <p className="mt-1.5 text-[0.625rem] leading-relaxed text-fg-3">
             {sceneCutTemplate
-              ? `${storyboardSceneMetaBadgeKo(sceneCutTemplate.sceneMeta)} — 지금 구도 그대로 컷이 됩니다.`
+              ? `${storyboardSceneMetaBadgeKo(sceneCutTemplate.sceneMeta)}. 지금 구도 그대로 컷이 돼요.`
               : "3D 씬에서 구도를 잡으면 현재 화면을 바로 컷으로 배치할 수 있어요."}
           </p>
         </div>
@@ -360,7 +360,7 @@ export function StudioBg3dCutStripPanel({
 
       {cuts.length === 0 ? (
         <p className="rounded-lg border border-dashed border-line px-3 py-4 text-center text-[0.65rem] leading-relaxed text-fg-3">
-          {t("studio.bg3dPanelStatus.cutStrip.empty", "아직 컷이 없습니다. 화면비를 고르고 “컷 추가”를 눌러 첫 컷을 만들어 보세요.")}
+          {t("studio.bg3dPanelStatus.cutStrip.empty", "아직 컷이 없어요. 화면비를 고르고 “컷 추가”를 눌러 첫 컷을 만들어 보세요.")}
         </p>
       ) : (
         <ol className="flex flex-col gap-1.5" aria-label="컷 순서">
@@ -443,7 +443,7 @@ export function StudioBg3dCutStripPanel({
                       disabled={disabled}
                       onClick={() => onReturnToScene(linkedCut)}
                       aria-label={`${cut.title} 3D 씬으로 복귀`}
-                      title="저장된 카메라·포즈·조명으로 3D 씬을 다시 엽니다"
+                      title="저장된 카메라, 포즈, 조명으로 3D 씬을 다시 열어요"
                       className="grid min-h-7 min-w-7 place-items-center rounded border border-accent/50 bg-accent/15 text-accent hover:bg-accent/25 disabled:opacity-40"
                     >
                       <RotateCcw size={13} aria-hidden />
@@ -492,7 +492,7 @@ export function StudioBg3dCutStripPanel({
         type="button"
         disabled={disabled || cuts.length === 0}
         onClick={handleExportManifest}
-        title="컷 구성·픽셀 치수·PSD 레이어 채널 명세를 JSON으로 내보냅니다"
+        title="컷 구성·픽셀 치수·PSD 레이어 채널 명세를 JSON으로 내보내요"
         className="flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-accent py-2 text-[0.68rem] font-bold text-on-accent shadow-sm transition-all hover:bg-accent/90 disabled:opacity-45"
       >
         <FileDown className="size-3.5" aria-hidden />

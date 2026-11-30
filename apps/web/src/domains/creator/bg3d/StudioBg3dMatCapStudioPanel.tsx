@@ -167,7 +167,7 @@ export function StudioBg3dMatCapStudioPanel({
       >
         <div className="flex items-center justify-between">
           <span className="text-[0.68rem] font-bold text-fg">
-            LT 선화 최적화 MToon 프리셋 ({STUDIO_VRM_MTOON_PRESETS.length}종) & 샷 재질 오버라이드
+            LT 선화에 맞춘 MToon 프리셋 ({STUDIO_VRM_MTOON_PRESETS.length}종) & 샷 재질 오버라이드
           </span>
           <span className="rounded bg-accent/15 px-1.5 py-0.5 text-[0.6rem] font-semibold text-accent">
             {isStudioVrmMtoonLineArtPreset(selectedMtoonPreset) ? "LT 선화 적합" : "연출용 림"}

@@ -137,7 +137,7 @@ it.each(["ordinary-lt", "unlink"])("native 6패스의 %s 전환은 기존 문서
     : { ...f.result, sharedStageMutation: { kind: "unlink" as const } };
   expect(await f.bind(false)(output, f.manifest.anchorElementId)).toBe(false);
   expect(f.commit).not.toHaveBeenCalled(); expect(f.read()).toBe(before);
-  expect(f.setError).toHaveBeenLastCalledWith(expect.stringContaining("아직 지원하지 않습니다"));
+  expect(f.setError).toHaveBeenLastCalledWith(expect.stringContaining("아직 지원하지 않아요"));
 });
 
 it("실제 adapter의 1→2→실행 취소 1→재캡처는 마지막 보존 리비전 2와 선화 번호 3을 결박한다", async () => {

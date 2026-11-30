@@ -1109,7 +1109,7 @@ describe("studio VRM texture-paint project library bridge", () => {
     await expect(inspectStudioVrmTexturePaintJsonExport({ invalid: true })).resolves.toEqual({
       tone: "warn",
       text: expect.stringMatching(
-        /영수증을 검사하지 못했습니다.*\.toonproject\.zip/u,
+        /영수증을 검사하지 못했어요.*\.toonproject\.zip/u,
       ),
     });
   });
@@ -1131,7 +1131,7 @@ describe("studio VRM texture-paint project library bridge", () => {
       expect(presentation).toEqual({
         notice: {
           tone: "warn",
-          text: expect.stringMatching(/로컬 저장소를 확인할 수 없습니다.*\.toonproject\.zip/u),
+          text: expect.stringMatching(/로컬 저장소를 확인할 수 없어요.*\.toonproject\.zip/u),
         },
         alertSuffix: expect.stringMatching(/로컬 저장소를 확인할 수 없어.*archive/u),
       });

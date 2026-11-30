@@ -47,7 +47,7 @@ function validateVec3(value: unknown, field: string): StudioMannequinVec3 {
     || value.length !== 3
     || !value.every((component) => typeof component === "number" && Number.isFinite(component))
   ) {
-    throw new StudioCameraBookmarkError(`${field}는 3개의 유한한 숫자로 이루어진 벡터여야 합니다.`);
+    throw new StudioCameraBookmarkError(`${field}는 3개의 유한한 숫자로 이루어진 벡터여야 해요.`);
   }
   const [x, y, z] = value as [number, number, number];
   return [x, y, z] as const;
@@ -74,7 +74,7 @@ export function createStudioCameraBookmark(
 ): StudioCameraBookmark {
   const name = input.name.trim();
   if (name.length === 0) {
-    throw new StudioCameraBookmarkError("북마크 이름이 비어 있습니다.");
+    throw new StudioCameraBookmarkError("북마크 이름이 비어 있어요.");
   }
   return Object.freeze({
     id: nextBookmarkId(),
@@ -92,7 +92,7 @@ export function addStudioCameraBookmark(
   bookmark: StudioCameraBookmark,
 ): readonly StudioCameraBookmark[] {
   if (bookmarks.some((existing) => existing.id === bookmark.id)) {
-    throw new StudioCameraBookmarkError(`이미 존재하는 북마크입니다: ${bookmark.id}`);
+    throw new StudioCameraBookmarkError(`이미 존재하는 북마크예요: ${bookmark.id}`);
   }
   return [...bookmarks, bookmark];
 }
@@ -120,7 +120,7 @@ export function updateStudioCameraBookmark(
     if (bookmark.id !== id) return bookmark;
     const name = patch.name === undefined ? bookmark.name : patch.name.trim();
     if (name.length === 0) {
-      throw new StudioCameraBookmarkError("북마크 이름이 비어 있습니다.");
+      throw new StudioCameraBookmarkError("북마크 이름이 비어 있어요.");
     }
     return Object.freeze({
       ...bookmark,

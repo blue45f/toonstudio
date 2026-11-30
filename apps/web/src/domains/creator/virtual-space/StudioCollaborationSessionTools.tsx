@@ -25,7 +25,7 @@ export function StudioCollaborationSessionTools({ target, board }: {
       <LivePanel workId={projectId} />
     </Suspense> : <p className="text-sm text-fg-2">{!projectId
       ? "팀원과 함께 작업하려면 프로젝트를 여세요."
-      : board ? "협업 공간의 같은 보드에 그림과 메모를 남깁니다." : "현재 이 편집기에 연결된 협업 세션이 없습니다."}</p>}
+      : board ? "협업 공간의 같은 보드에 그림과 메모를 남겨요." : "현재 이 편집기에 연결된 협업 세션이 없어요."}</p>}
     <a className={linkClass} target="_blank" rel="noopener noreferrer"
       href={projectId ? spacePath + (board ? "?activity=board" : "?activity=people") : studioRoutePath("home")}>
       {projectId ? (board ? "프로젝트 화이트보드 열기" : "공간 참여자 보기") : "프로젝트 열기"}

@@ -22,13 +22,13 @@ export function StudioVirtualSpaceSceneSnapshotSection({
     >
       <legend>
         {bt(
-          "재배치 전 씬 설정 스냅샷 (카메라·조명·가구)",
+          "재배치 전 씬 설정 스냅샷 (카메라, 조명, 가구)",
           "Pre-rearrangement scene snapshots (camera, lighting & furniture)",
         )}
       </legend>
       <p>
         {bt(
-          "재배치 전에 현재 카메라 배율·시점, 조명 시간대·기구, 공간 테마와 가구 배치를 복제 가능한 스냅샷으로 보존합니다.",
+          "재배치 전에 현재 카메라 배율·시점, 조명 시간대·기구, 공간 테마와 가구 배치를 복제 가능한 스냅샷으로 보존해요.",
           "Save a clonable snapshot of camera zoom/view, lighting, theme, and furniture layout before rearranging.",
         )}
       </p>

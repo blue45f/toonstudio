@@ -290,15 +290,15 @@ export function validateToon3DPackage(pkg: Toon3DPackage): Toon3DValidationIssue
   const issues: Toon3DValidationIssue[] = [];
 
   if (!pkg.manifest || pkg.manifest.format !== "toon3d") {
-    issues.push({ severity: "error", field: "manifest.format", message: "올바른 .toon3d 패키지 포맷이 아닙니다." });
+    issues.push({ severity: "error", field: "manifest.format", message: "올바른 .toon3d 패키지 포맷이 아니에요." });
   }
 
   if (!pkg.scene || !Array.isArray(pkg.scene.objects)) {
-    issues.push({ severity: "error", field: "scene.objects", message: "장면 오브젝트 목록이 누락되었습니다." });
+    issues.push({ severity: "error", field: "scene.objects", message: "장면 오브젝트 목록이 누락됐어요." });
   }
 
   if (!pkg.storyboard || !pkg.storyboard.shots || Object.keys(pkg.storyboard.shots).length === 0) {
-    issues.push({ severity: "warning", field: "storyboard.shots", message: "스토리보드에 컷이 최소 1개 이상 필요합니다." });
+    issues.push({ severity: "warning", field: "storyboard.shots", message: "스토리보드에 컷이 최소 1개 이상 필요해요." });
   }
 
   return issues;

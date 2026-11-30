@@ -43,7 +43,7 @@ describe("공간 복제 세션", () => {
     fireEvent.click(screen.getByRole("checkbox"));
     const write = db.kvSet.mockRejectedValueOnce(new DOMException("quota"));
     fireEvent.click(screen.getByRole("button", { name: "이 구성 적용" }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("초안을 저장하지 못했습니다"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("초안을 저장하지 못했어요"));
     expect(screen.getByTestId("world").textContent).toBe(initial.id + "/0");
     expect(await readStudioWorldAuthoringDraft(project)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "이 구성 적용" }));

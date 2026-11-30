@@ -19,7 +19,7 @@ export interface CharacterRasterWorkOptions {
 
 function checkWork(options: CharacterRasterWorkOptions): void {
   if (options.signal?.aborted) {
-    const error = new Error("캐릭터 레이어 계산을 취소했습니다.");
+    const error = new Error("캐릭터 레이어 계산을 취소했어요.");
     error.name = "AbortError";
     throw error;
   }
@@ -36,7 +36,7 @@ export function yieldCharacterRasterWork(options: CharacterRasterWorkOptions = {
     };
     const abort = () => {
       cleanup();
-      const error = new Error("캐릭터 레이어 계산을 취소했습니다.");
+      const error = new Error("캐릭터 레이어 계산을 취소했어요.");
       error.name = "AbortError";
       reject(error);
     };
@@ -57,7 +57,7 @@ export function yieldCharacterRasterWork(options: CharacterRasterWorkOptions = {
 function assertRaster(rgba: Uint8ClampedArray): void {
   if (!(rgba instanceof Uint8ClampedArray) || !(rgba.buffer instanceof ArrayBuffer) ||
     rgba.length === 0 || rgba.length % 4 !== 0 || rgba.length > MAX_EDGE * MAX_EDGE * 4) {
-    throw new TypeError("캐릭터 레이어 RGBA 저장소가 올바르지 않거나 2K 예산을 초과했습니다.");
+    throw new TypeError("캐릭터 레이어 RGBA 저장소가 올바르지 않거나 2K 예산을 초과했어요.");
   }
 }
 
@@ -85,7 +85,7 @@ export async function deriveCharacterShadingLayersCooperatively(
 ): Promise<CharacterShadingLayers> {
   assertRaster(flat);
   assertRaster(beauty);
-  if (flat.length !== beauty.length) throw new TypeError("음영을 분리할 두 패스의 크기가 다릅니다.");
+  if (flat.length !== beauty.length) throw new TypeError("음영을 분리할 두 패스의 크기가 달라요.");
   checkWork(options);
   const shadow = new Uint8ClampedArray(flat.length);
   const highlight = new Uint8ClampedArray(flat.length);
@@ -108,7 +108,7 @@ export async function sobelEdgeAlphaCooperatively(
   assertRaster(rgba);
   if (!Number.isSafeInteger(width) || width < 1 || width > MAX_EDGE ||
     !Number.isSafeInteger(height) || height < 1 || height > MAX_EDGE || rgba.length !== width * height * 4) {
-    throw new TypeError("에지 추출 버퍼 크기가 가로·세로와 맞지 않습니다.");
+    throw new TypeError("에지 추출 버퍼 크기가 가로·세로와 맞지 않아요.");
   }
   checkWork(options);
   const output = new Uint8ClampedArray(rgba.length);

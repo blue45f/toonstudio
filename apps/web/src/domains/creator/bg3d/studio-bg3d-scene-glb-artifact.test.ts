@@ -121,7 +121,7 @@ describe("현재 사용자 장면의 실제 GLB artifact 왕복", () => {
     expect(record(gltf.scene.userData.toonstudioSceneExport).sectionPlaneMetadataOnly).toEqual(f.host.sectionPlane);
     expect(new Box3().setFromObject(exportedNode(gltf.scene, f.primitive.id)).max.y).toBeGreaterThan(0.3);
     f.host.sectionPlane = { ...f.host.sectionPlane, offset: 0.8 };
-    expect(() => assertStudioBg3dSceneGlbSourceCurrent(f.host, source, signal)).toThrow("상태가 바뀌었습니다");
+    expect(() => assertStudioBg3dSceneGlbSourceCurrent(f.host, source, signal)).toThrow("상태가 바뀌었어요");
     expect(f.replace).not.toHaveBeenCalled(); expect(f.commit).not.toHaveBeenCalled();
   });
 

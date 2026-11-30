@@ -66,11 +66,11 @@ describe("StudioVirtualSpaceRecordingBoothPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /녹음 시작/ }));
     const stopButton = await screen.findByRole("button", { name: /녹음 종료/ });
     fireEvent.click(stopButton);
-    const addButton = await screen.findByRole("button", { name: "프로젝트 에셋으로 넣기" });
+    const addButton = await screen.findByRole("button", { name: "프로젝트 소재로 넣기" });
     fireEvent.click(addButton);
     expect(onProjectAsset).toHaveBeenCalledTimes(1);
     expect(onProjectAsset.mock.calls[0]?.[0]).toMatchObject({ kind: "audio", projectId: "project-1" });
-    expect(await screen.findByText("프로젝트 에셋에 넣었어요")).toBeTruthy();
+    expect(await screen.findByText("프로젝트 소재에 넣었어요")).toBeTruthy();
   });
 
   it("저장이 실패하면 실패를 알리고 테이크를 남겨 다시 저장할 수 있다", async () => {
@@ -78,12 +78,12 @@ describe("StudioVirtualSpaceRecordingBoothPanel", () => {
     renderPanel({ onProjectAsset });
     fireEvent.click(screen.getByRole("button", { name: /녹음 시작/ }));
     fireEvent.click(await screen.findByRole("button", { name: /녹음 종료/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "프로젝트 에셋으로 넣기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "프로젝트 소재로 넣기" }));
     expect(await screen.findByText(/저장에 실패했어요/)).toBeTruthy();
-    expect(screen.queryByText("프로젝트 에셋에 넣었어요")).toBeNull();
+    expect(screen.queryByText("프로젝트 소재에 넣었어요")).toBeNull();
     onProjectAsset.mockResolvedValue(true);
     fireEvent.click(screen.getByRole("button", { name: "다시 저장하기" }));
-    expect(await screen.findByText("프로젝트 에셋에 넣었어요")).toBeTruthy();
+    expect(await screen.findByText("프로젝트 소재에 넣었어요")).toBeTruthy();
     expect(onProjectAsset).toHaveBeenCalledTimes(2);
   });
 
@@ -117,7 +117,7 @@ describe("StudioVirtualSpaceRecordingBoothPanel", () => {
     renderPanel({ isGuest: true, onRequireLogin, onProjectAsset });
     fireEvent.click(screen.getByRole("button", { name: /녹음 시작/ }));
     fireEvent.click(await screen.findByRole("button", { name: /녹음 종료/ }));
-    fireEvent.click(await screen.findByRole("button", { name: "프로젝트 에셋으로 넣기" }));
+    fireEvent.click(await screen.findByRole("button", { name: "프로젝트 소재로 넣기" }));
     expect(await screen.findByText(/프로젝트에 넣으려면 로그인/)).toBeTruthy();
     expect(onRequireLogin).toHaveBeenCalledTimes(1);
     expect(onProjectAsset).not.toHaveBeenCalled();

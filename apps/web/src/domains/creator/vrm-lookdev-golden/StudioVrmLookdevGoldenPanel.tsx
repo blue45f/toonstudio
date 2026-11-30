@@ -284,7 +284,7 @@ export function StudioVrmLookdevGoldenPanel({
       ? pick("외부 기준 RGBA · 후보는 기준에서 만든 결함 예제 · 렌더러와 GPU 출처는 미검증", "External reference RGBA · Candidate is a derived fault example · Renderer/GPU provenance unverified")
       : customCandidateFrame
         ? pick("합성 기준·외부 후보 RGBA · 렌더러와 GPU 출처는 미검증", "Synthetic reference/external candidate RGBA · Renderer/GPU provenance unverified")
-        : pick("합성 RGBA 예제 검사 · 실제 캐릭터의 검증 결과가 아닙니다", "Synthetic RGBA example · Not a live character verification");
+        : pick("합성 RGBA 예제 검사 · 실제 캐릭터의 검증 결과가 아니에요", "Synthetic RGBA example · Not a live character verification");
 
   return (
     <section
@@ -318,7 +318,7 @@ export function StudioVrmLookdevGoldenPanel({
           </div>
           <p className="text-xs text-fg-2">
             {pick(
-              "입력 RGBA와 셰이더 로그를 검사하고 예제 수치로 표정·주름·3면 도식을 계산합니다. WebGL 캡처·실제 VRM 검증과 3D 씬 반영은 실행하지 않습니다.",
+              "입력 RGBA와 셰이더 로그를 검사하고 예제 수치로 표정, 주름, 3면 도식을 계산해요. WebGL 캡처·실제 VRM 검증과 3D 씬 반영은 실행하지 않아요.",
               "Checks supplied RGBA/logs and calculates example hair, wrinkle, and turnaround diagrams. No WebGL capture, live VRM verification, or scene changes.",
             )}
           </p>

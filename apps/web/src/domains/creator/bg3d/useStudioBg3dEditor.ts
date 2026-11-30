@@ -234,7 +234,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
     });
     if (!plan.ok) {
       if (plan.reason === "remove-failed") {
-        h.setError("부모를 삭제해도 자식의 월드 변환을 보존할 수 없어 삭제를 취소했습니다.");
+        h.setError("부모를 삭제해도 자식의 월드 변환을 보존할 수 없어 삭제를 취소했어요.");
       }
       return;
     }
@@ -313,7 +313,7 @@ export function useStudioBg3dEditor(props: Record<string, any>) {
           props.onOpenPrecisionModeler(scene);
         } catch (error) {
           console.error(error);
-          h.setError("정밀 3D 모델링으로 안전하게 전환하지 못했습니다. 현재 3D 장면은 그대로 유지됩니다.");
+          h.setError("정밀 3D 모델링으로 안전하게 전환하지 못했어요. 현재 3D 장면은 그대로 유지돼요.");
         }
       }
     : undefined;

@@ -73,7 +73,7 @@ it("저장 실패를 알리고 재시도를 허용한다", async () => {
   detail("작화 퀴즈");
   db.kvSet.mockRejectedValueOnce(new Error("quota"));
   fireEvent.click(store().getByRole("button", { name: "설치" }));
-  expect((await screen.findByRole("alert")).textContent).toContain("저장하지 못했습니다");
+  expect((await screen.findByRole("alert")).textContent).toContain("저장하지 못했어요");
   await ready();
   expect(quiz()).toBeNull();
   fireEvent.click(store().getByRole("button", { name: "설치" }));
@@ -91,7 +91,7 @@ it("저장 공간 읽기가 거부되면 실패를 표시하고 다시 읽어 �
   ownership.busy = true;
   ownership.reset.mockClear();
   render(surface());
-  expect((await screen.findByRole("alert")).textContent).toContain("목록을 열지 못했습니다");
+  expect((await screen.findByRole("alert")).textContent).toContain("목록을 열지 못했어요");
   fireEvent.click(screen.getByRole("button", { name: "다시 읽기" }));
   await waitFor(() => expect(quiz()).toBeTruthy());
   expect(ownership.reset).toHaveBeenCalledTimes(1);

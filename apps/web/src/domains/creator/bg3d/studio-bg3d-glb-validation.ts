@@ -1649,7 +1649,7 @@ export async function validateStudioBg3dGlb(
   return Object.freeze({
     ok: true,
     code: "valid",
-    message: "3D 모델의 무결성·내장 리소스·기기 복잡도 검사를 통과했습니다.",
+    message: "3D 모델의 무결성·내장 리소스·기기 복잡도 검사를 통과했어요.",
     profile: options.profile,
     verifiedSha256: `sha256:${digestResult.digest}`,
     verifiedBytes: bytes,

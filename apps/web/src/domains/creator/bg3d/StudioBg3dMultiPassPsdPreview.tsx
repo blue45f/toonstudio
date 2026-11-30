@@ -144,7 +144,7 @@ export function StudioBg3dMultiPassPsdPreview({
         {canvasFailed ? (
           <p className="px-3 py-6 text-center text-[0.6rem] text-fg-3" role="status">
             {copy(
-              "이 브라우저에서는 미리보기 그림을 그릴 수 없습니다. 레이어 토글과 PSD 저장은 그대로 쓸 수 있습니다.",
+              "이 브라우저에서는 미리보기 그림을 그릴 수 없어요. 레이어 토글과 PSD 저장은 그대로 쓸 수 있어요.",
               "This browser cannot draw the preview image. Layer toggles and PSD export still work.",
             )}
           </p>
@@ -157,7 +157,7 @@ export function StudioBg3dMultiPassPsdPreview({
             style={{ aspectRatio }}
             role="img"
             aria-label={copy(
-              "선화·음영·밑색·배경 레이어 합성 미리보기",
+              "선화, 음영, 밑색, 배경 레이어 합성 미리보기",
               "Composite preview of the line, shading, flat and background layers",
             )}
           />
@@ -214,7 +214,7 @@ export function StudioBg3dMultiPassPsdPreview({
 
       <p className="rounded-lg border border-line bg-panel px-2.5 py-2 text-[0.56rem] leading-relaxed text-fg-3">
         {copy(
-          "Photoshop과 CLIP STUDIO PAINT에서 레이어 구조 그대로 열립니다. 음영 레이어는 곱하기(Multiply)로 기록되어 밑색을 다시 칠해도 그림자가 유지됩니다. 미리보기에서 끈 레이어는 숨김 상태로 저장됩니다.",
+          "Photoshop과 CLIP STUDIO PAINT에서 레이어 구조 그대로 열려요. 음영 레이어는 곱하기(Multiply)로 기록되어 밑색을 다시 칠해도 그림자가 유지돼요. 미리보기에서 끈 레이어는 숨김 상태로 저장돼요.",
           "Opens with its layer structure intact in Photoshop and CLIP STUDIO PAINT. The shading layer is recorded as Multiply, so shadows survive flat-colour repaints. Layers switched off in the preview are saved hidden.",
         )}
       </p>

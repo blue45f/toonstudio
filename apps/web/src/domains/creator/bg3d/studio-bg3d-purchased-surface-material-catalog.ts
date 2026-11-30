@@ -20,7 +20,7 @@ export interface StudioBg3dPurchasedSurfaceMaterial {
 
 function resolution(value: number): 8192 | 2048 {
   if (value === 8192 || value === 2048) return value;
-  throw new Error("구매 재질의 원본 해상도가 등록된 8K·2K와 다릅니다.");
+  throw new Error("구매 재질의 원본 해상도가 등록된 8K·2K와 달라요.");
 }
 
 function sourceVariant(value: string): "native-8k" | "godot-2k" {

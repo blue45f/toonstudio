@@ -45,7 +45,7 @@ describe("StudioBg3dActionFooter mobile UX & WebGL recovery", () => {
     const { rerender } = renderFooter({ webglContextState: "lost" });
     const lostBanner = screen.getByRole("status");
     expect(lostBanner.getAttribute("data-studio-bg3d-webgl-recovery")).toBe("true");
-    expect(lostBanner.textContent).toContain("백그라운드 전환으로 3D 화면이 잠시 중단되었습니다");
+    expect(lostBanner.textContent).toContain("백그라운드 전환으로 3D 화면이 잠시 중단됐어요");
     expect(lostBanner.className).toContain("break-keep");
 
     rerender(
@@ -76,7 +76,7 @@ describe("StudioBg3dActionFooter mobile UX & WebGL recovery", () => {
         onSave={() => undefined}
       />,
     );
-    expect(screen.getByRole("status").textContent).toContain("3D 그래픽 컨텍스트를 복구하고 있습니다");
+    expect(screen.getByRole("status").textContent).toContain("3D 그래픽 컨텍스트를 복구하고 있어요");
   });
 
   it("preserves mobile safe-area footer padding, tabular-nums, and 44px touch targets", () => {

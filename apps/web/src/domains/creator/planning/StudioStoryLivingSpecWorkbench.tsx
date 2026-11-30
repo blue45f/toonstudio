@@ -169,8 +169,8 @@ function buildInitialLivingSpecFromPlanning(
     state = enqueuePendingAiProposal(state, {
       id: `prop-init-${projectId}`, targetEntityId: firstCut.key, op: "update", source: "studio_chat",
       title: `${firstCut.id.code} 도입 연출 밀도 보강`,
-      rationale: "첫 컷의 시선 집중을 높이기 위해 구도 설명과 감정 목표를 선명하게 다듬습니다.",
-      proposedSnapshot: { title: `${firstCut.title} (강조)`, summary: `${firstCut.summary} — 독자 시선 유도용 28mm 광각 도입.` },
+      rationale: "첫 컷의 시선 집중을 높이기 위해 구도 설명과 감정 목표를 선명하게 다듬어요.",
+      proposedSnapshot: { title: `${firstCut.title} (강조)`, summary: `${firstCut.summary}: 독자 시선 유도용 28mm 광각 도입.` },
       evidenceCitations: [{ sourceDocId: firstCut.parentKey ?? "EP-01", quote: firstCut.summary || firstCut.title }],
       createdAt: now,
     });
@@ -311,12 +311,12 @@ export function StudioStoryLivingSpecWorkbench({
 
   const handleMarkCanvasEdited = useCallback((cutKey: string) => {
     persistRecord((prev, now) => ({ ...prev, state: recordCanvasContentChange(prev.state, cutKey, computeStableContentHash(`canvas-edit:${cutKey}:${now}`)) }));
-    setNoticeKo(`${cutKey} 원고 컷 변경을 감지해 '컷 수정됨' 배지를 표시했습니다.`);
+    setNoticeKo(`${cutKey} 원고 컷 변경을 감지해 '컷 수정됨' 배지를 표시했어요.`);
   }, [persistRecord]);
 
   const handleSyncDrift = useCallback((cutKey: string) => {
     persistRecord((prev, now) => ({ ...prev, state: syncCutDriftBadge(prev.state, cutKey, now) }));
-    setNoticeKo(`${cutKey} 컷 원고와 스토리 스펙을 1클릭으로 다시 맞췄습니다.`);
+    setNoticeKo(`${cutKey} 컷 원고와 스토리 스펙을 1클릭으로 다시 맞췄어요.`);
   }, [persistRecord]);
 
   const updateCutApproval = useCallback(
@@ -426,7 +426,7 @@ export function StudioStoryLivingSpecWorkbench({
                   <Table2 className="h-4 w-4 text-accent" aria-hidden />
                   시나리오 표 · 컷 양방향 동기화
                 </h3>
-                <span className="text-xs text-fg-2">행 또는 컷 카드에 마우스를 올리면 서로 강조됩니다</span>
+                <span className="text-xs text-fg-2">행 또는 컷 카드에 마우스를 올리면 서로 강조돼요</span>
               </div>
               <div className="overflow-x-auto rounded-lg border border-line bg-card">
                 <table className="w-full border-collapse text-left text-xs">
@@ -527,7 +527,7 @@ export function StudioStoryLivingSpecWorkbench({
                       ) : null}
                       <button
                         type="button" data-testid={`cut-approval-toggle-${cut.key}`} data-approval-status={approval.status}
-                        onClick={() => updateCutApproval(cut, (cur) => ({ status: APPROVAL_NEXT_STATUS[cur?.status ?? "draft"], shareLinkEnabled: cur?.shareLinkEnabled ?? false }), `${cut.id.code} 컷 승인 상태를 변경했습니다.`)}
+                        onClick={() => updateCutApproval(cut, (cur) => ({ status: APPROVAL_NEXT_STATUS[cur?.status ?? "draft"], shareLinkEnabled: cur?.shareLinkEnabled ?? false }), `${cut.id.code} 컷 승인 상태를 변경했어요.`)}
                         className={cn(BTN_SM, approval.status === "approved" ? "border-good/50 bg-good/10 text-good" : approval.status === "review-requested" ? "border-cool/50 bg-cool/10 text-cool" : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg")}
                       >
                         <ClipboardCheck className="h-3.5 w-3.5" aria-hidden />
@@ -535,7 +535,7 @@ export function StudioStoryLivingSpecWorkbench({
                       </button>
                       <button
                         type="button" data-testid={`cut-share-toggle-${cut.key}`} aria-pressed={approval.shareLinkEnabled}
-                        onClick={() => updateCutApproval(cut, (cur) => ({ status: cur?.status ?? "draft", shareLinkEnabled: !(cur?.shareLinkEnabled ?? false) }), `${cut.id.code} 컷 승인 공유 링크 상태를 전환했습니다.`)}
+                        onClick={() => updateCutApproval(cut, (cur) => ({ status: cur?.status ?? "draft", shareLinkEnabled: !(cur?.shareLinkEnabled ?? false) }), `${cut.id.code} 컷 승인 공유 링크 상태를 전환했어요.`)}
                         className={cn(BTN_SM, approval.shareLinkEnabled ? "border-accent bg-accent-soft text-accent" : "border-line bg-panel text-fg-2 hover:bg-raised hover:text-fg")}
                       >
                         <Link2 className="h-3.5 w-3.5" aria-hidden />
@@ -574,15 +574,15 @@ export function StudioStoryLivingSpecWorkbench({
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg-2">
             <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
               <Sparkles className="h-4 w-4 text-accent" aria-hidden />
-              AI 제안 승인·수정 후 승인·거절 결과가 프로젝트 스펙에 즉시 반영됩니다.
+              AI 제안 승인, 수정 후 승인, 거절 결과가 프로젝트 스펙에 즉시 반영돼요.
             </span>
           </div>
           <StudioAiProposalDiffGate
             state={state}
-            onApprove={(proposalId) => { persistRecord((prev, now) => ({ ...prev, state: approveAiProposal(prev.state, proposalId, now) })); setNoticeKo("AI 변경 제안을 승인해 프로젝트 스펙에 반영했습니다."); }}
-            onEditAndApprove={(proposalId, edited) => { persistRecord((prev, now) => ({ ...prev, state: editAndApproveAiProposal(prev.state, proposalId, edited, now) })); setNoticeKo("제안 내용을 직접 다듬어 승인했습니다."); }}
-            onReject={(proposalId) => { persistRecord((prev, now) => ({ ...prev, state: rejectAiProposal(prev.state, proposalId, now) })); setNoticeKo("AI 변경 제안을 거절했습니다."); }}
-            onConvertMeetingDecisions={(decisions) => { persistRecord((prev, now) => ({ ...prev, state: convertConfirmedDecisionsToProposals(prev.state, decisions, now) })); setNoticeKo("회의록 확정 항목을 승인 대기 큐로 보냈습니다."); }}
+            onApprove={(proposalId) => { persistRecord((prev, now) => ({ ...prev, state: approveAiProposal(prev.state, proposalId, now) })); setNoticeKo("AI 변경 제안을 승인해 프로젝트 스펙에 반영했어요."); }}
+            onEditAndApprove={(proposalId, edited) => { persistRecord((prev, now) => ({ ...prev, state: editAndApproveAiProposal(prev.state, proposalId, edited, now) })); setNoticeKo("제안 내용을 직접 다듬어 승인했어요."); }}
+            onReject={(proposalId) => { persistRecord((prev, now) => ({ ...prev, state: rejectAiProposal(prev.state, proposalId, now) })); setNoticeKo("AI 변경 제안을 거절했어요."); }}
+            onConvertMeetingDecisions={(decisions) => { persistRecord((prev, now) => ({ ...prev, state: convertConfirmedDecisionsToProposals(prev.state, decisions, now) })); setNoticeKo("회의록 확정 항목을 승인 대기 큐로 보냈어요."); }}
             onJumpToTarget={(targetEntityId) => { persistRecord((prev) => ({ ...prev, state: selectStoryNode(prev.state, targetEntityId) })); setActiveTab("synced-3view"); }}
           />
         </div>
@@ -593,14 +593,14 @@ export function StudioStoryLivingSpecWorkbench({
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-panel px-3 py-2 text-xs text-fg-2">
             <span className="inline-flex items-center gap-1.5 font-semibold text-fg">
               <ShieldCheck className="h-4 w-4 text-accent" aria-hidden />
-              변경된 컷만 증분 재검수하며 보완 제안 클릭 시 Diff 게이트 큐로 자동 전송됩니다.
+              변경된 컷만 증분 재검수하며 보완 제안 클릭 시 Diff 게이트 큐로 자동 전송돼요.
             </span>
           </div>
           <StudioSixPerspectiveReviewDrawer
             state={state}
-            onRunIncrementalReview={() => { persistRecord((prev, now) => ({ ...prev, state: runIncrementalSixPerspectiveReview(prev.state, now) })); setNoticeKo("6관점 증분 원고 검수를 완료하고 결과를 저장했습니다."); }}
-            onTriageFinding={(findingId, status) => { persistRecord((prev, now) => ({ ...prev, state: triageReviewFinding(prev.state, findingId, status, now) })); setNoticeKo(`검수 항목 상태를 변경했습니다 (${status}).`); }}
-            onProposeQuickFix={(findingId, optionIndex) => { persistRecord((prev, now) => ({ ...prev, state: proposeReviewQuickFix(prev.state, findingId, optionIndex, now) })); setNoticeKo("선택한 검수 보완안을 AI 제안 Diff 게이트에 등록했습니다."); }}
+            onRunIncrementalReview={() => { persistRecord((prev, now) => ({ ...prev, state: runIncrementalSixPerspectiveReview(prev.state, now) })); setNoticeKo("6관점 증분 원고 검수를 완료하고 결과를 저장했어요."); }}
+            onTriageFinding={(findingId, status) => { persistRecord((prev, now) => ({ ...prev, state: triageReviewFinding(prev.state, findingId, status, now) })); setNoticeKo(`검수 항목 상태를 변경했어요 (${status}).`); }}
+            onProposeQuickFix={(findingId, optionIndex) => { persistRecord((prev, now) => ({ ...prev, state: proposeReviewQuickFix(prev.state, findingId, optionIndex, now) })); setNoticeKo("선택한 검수 보완안을 AI 제안 Diff 게이트에 등록했어요."); }}
             onJumpToNode={(nodeKey) => { persistRecord((prev) => ({ ...prev, state: selectStoryNode(prev.state, nodeKey) })); setActiveTab("synced-3view"); }}
           />
         </div>

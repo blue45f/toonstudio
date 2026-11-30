@@ -71,19 +71,19 @@ function finitePoint(point: StudioMeshVec3): boolean {
 /** 시작·최종 반영에서 화면과 같은 surface 예산·Float32 표현 한계를 확인한다. */
 export function validateStudioSculptStrokeMesh(mesh: StudioEditableMesh): void {
   const authority = validateStudioEditableMeshSerializableAuthority(mesh);
-  if (!authority.ok) throw new Error(`조형 메시의 정본을 확인할 수 없습니다: ${authority.detail}`);
+  if (!authority.ok) throw new Error(`조형 메시의 정본을 확인할 수 없어요: ${authority.detail}`);
   const surface = planStudioMeshSurface(mesh, STUDIO_MESH_SURFACE_INTERACTIVE_BUDGET, {
     allowCreaseMetadata: true, topologyPolicy: "editable",
   });
-  if (!surface.ok) throw new Error(`조형 메시를 표시할 수 없습니다: ${surface.issue.detail}`);
+  if (!surface.ok) throw new Error(`조형 메시를 표시할 수 없어요: ${surface.issue.detail}`);
 }
 
 function validateSource(state: StrokeState): void {
   if (hashStudioEditableMesh(state.source.mesh) !== state.source.meshHash) {
-    throw new Error("조형을 시작한 원본 메시가 바뀌었습니다. 다시 시작하세요.");
+    throw new Error("조형을 시작한 원본 메시가 바뀌었어요. 다시 시작하세요.");
   }
   if (hashStudioEditableMesh(state.mesh) !== state.meshHash) {
-    throw new Error("조형 미리보기의 메시가 발급된 내용과 다릅니다.");
+    throw new Error("조형 미리보기의 메시가 발급된 내용과 달라요.");
   }
 }
 
@@ -121,14 +121,14 @@ export function createStudioSculptStrokeSession(
     || typeof source.workspaceIdentity !== "object" || source.workspaceIdentity === null
     || typeof source.documentStateIdentity !== "object" || source.documentStateIdentity === null
     || !Number.isSafeInteger(source.meshRevision) || source.meshRevision < 1) {
-    throw new Error("조형 원본의 작업대·문서·오브젝트·편집 버전을 확인하세요.");
+    throw new Error("조형 원본의 작업대, 문서, 오브젝트, 편집 버전을 확인하세요.");
   }
   const snapshotBrush = frozenBrush(brush);
   validateStudioSculptStrokeMesh(source.mesh);
-  if (hashStudioEditableMesh(source.mesh) !== source.meshHash) throw new Error("조형 원본 메시의 해시가 현재 내용과 다릅니다.");
+  if (hashStudioEditableMesh(source.mesh) !== source.meshHash) throw new Error("조형 원본 메시의 해시가 현재 내용과 달라요.");
   if (mask !== undefined && mask !== null && (!(mask instanceof Float32Array)
     || mask.length !== source.mesh.vertices.length || mask.some((value) => !Number.isFinite(value)))) {
-    throw new Error("조형 mask는 원본 정점 순서와 같은 길이의 유한 Float32 배열이어야 합니다.");
+    throw new Error("조형 mask는 원본 정점 순서와 같은 길이의 유한 Float32 배열이어야 해요.");
   }
   const session: StudioSculptStrokeSession = { [sessionBrand]: true };
   Object.freeze(session);
@@ -145,17 +145,17 @@ export function appendStudioSculptStrokeSample(
   localPoint: StudioMeshVec3,
 ): StudioSculptStrokeStepResult {
   const state = sessions.get(session);
-  if (!state || state.phase !== "drawing") return { ok: false, detail: "이미 끝났거나 발급되지 않은 조형 gesture입니다." };
+  if (!state || state.phase !== "drawing") return { ok: false, detail: "이미 끝났거나 발급되지 않은 조형 gesture예요." };
   try {
-    if (!finitePoint(localPoint)) throw new Error("조형 위치는 유한한 로컬 좌표여야 합니다.");
-    if (!Number.isSafeInteger(state.sampleCount + 1)) throw new Error("조형 sample 순서의 표현 범위를 넘었습니다.");
+    if (!finitePoint(localPoint)) throw new Error("조형 위치는 유한한 로컬 좌표여야 해요.");
+    if (!Number.isSafeInteger(state.sampleCount + 1)) throw new Error("조형 sample 순서의 표현 범위를 넘었어요.");
     validateSource(state);
     const result = applyStudioSculptStroke(state.mesh, { ...state.brush,
       center: { x: localPoint.x, y: localPoint.y, z: localPoint.z },
     }, state.mask);
     if (!result.ok) throw new Error(result.detail);
     // kernel은 원본 dense 정점 순서를 유지한다. mask는 이 순서에서만 재사용한다.
-    if (state.mask && result.mesh.vertices.length !== state.mask.length) throw new Error("조형 mask의 원본 정점 대응이 바뀌었습니다.");
+    if (state.mask && result.mesh.vertices.length !== state.mask.length) throw new Error("조형 mask의 원본 정점 대응이 바뀌었어요.");
     validateStudioSculptStrokeMesh(result.mesh);
     const meshHash = hashStudioEditableMesh(result.mesh);
     state.mesh = result.mesh;
@@ -168,7 +168,7 @@ export function appendStudioSculptStrokeSample(
     return { ok: true, preview: state.preview };
   } catch (error) {
     discard(state, "failed");
-    return { ok: false, detail: error instanceof Error ? error.message : "조형 gesture를 완료하지 못해 전체 미리보기를 취소했습니다." };
+    return { ok: false, detail: error instanceof Error ? error.message : "조형 gesture를 완료하지 못해 전체 미리보기를 취소했어요." };
   }
 }
 
@@ -178,7 +178,7 @@ export function readStudioSculptStrokePreview(session: StudioSculptStrokeSession
 
 export function sealStudioSculptStrokeSession(session: StudioSculptStrokeSession): StudioSculptStrokeReceipt | null {
   const state = sessions.get(session);
-  if (!state) throw new Error("발급되지 않은 조형 gesture입니다.");
+  if (!state) throw new Error("발급되지 않은 조형 gesture예요.");
   if (state.phase === "sealed") return state.receipt;
   if (state.phase !== "drawing") return null;
   try {
@@ -206,13 +206,13 @@ export function consumeStudioSculptStrokeReceipt<T>(
   commit: (data: StudioSculptStrokeCommitData) => T,
 ): T {
   const state = receipts.get(receipt);
-  if (!state || state.phase !== "sealed" || state.receipt !== receipt) throw new Error("조형 결과가 발급되지 않았거나 취소·사용된 결과입니다.");
+  if (!state || state.phase !== "sealed" || state.receipt !== receipt) throw new Error("조형 결과가 발급되지 않았거나 취소·사용된 결과예요.");
   try {
     validateSource(state);
     validateStudioSculptStrokeMesh(state.mesh);
     state.phase = "committing";
     const result = commit(Object.freeze({ source: state.source, mesh: state.mesh, meshHash: state.meshHash, sampleCount: state.sampleCount }));
-    if (state.phase !== "committing") throw new Error("조형 결과를 확정하는 동안 gesture가 취소됐습니다.");
+    if (state.phase !== "committing") throw new Error("조형 결과를 확정하는 동안 gesture가 취소됐어요.");
     discard(state, "committed");
     return result;
   } catch (error) { discard(state, "failed"); throw error; }

@@ -528,8 +528,8 @@ describe("4. StudioVirtualSpaceLivingPanel 3탭 인터랙티브 UI 및 코드 �
     act(() => vi.advanceTimersByTime(100));
     expect(button.textContent).not.toContain("대기");
     fireEvent.click(button);
-    expect(screen.getByTestId("living-status-banner").textContent).toContain("발동했습니다");
-    expect(screen.getByText(/실제 60fps 측정·작품 반영·동료 연결·기기 저장은 수행하지/)).toBeTruthy();
+    expect(screen.getByTestId("living-status-banner").textContent).toContain("발동했어요");
+    expect(screen.getByText(/실제 60fps 측정, 작품 반영, 동료 연결, 기기 저장은 하지 않아요/)).toBeTruthy();
   });
 
   it("탭 3에서 6종 테마 방 WebP <img>, 내 작품 주인공 불러오기, 가구 충돌 검사, 팀 뽀모도로가 동작한다", () => {
@@ -575,7 +575,7 @@ describe("4. StudioVirtualSpaceLivingPanel 3탭 인터랙티브 UI 및 코드 �
     fireEvent.click(screen.getByRole("button", { name: /90° 회전/ }));
     expect(screen.getByTestId("living-status-banner").textContent).toContain("레퍼런스 자료 책장");
     fireEvent.click(screen.getByRole("button", { name: /제거/ }));
-    expect(screen.getByTestId("living-status-banner").textContent).toContain("제거했습니다");
+    expect(screen.getByTestId("living-status-banner").textContent).toContain("제거했어요");
   });
 
   it("서브폴더 내 모든 소스 파일이 800줄 이하·원시 색 금지·스토리지 금지·BigInt 금지·props 기본객체 금지 계약을 준수한다", () => {

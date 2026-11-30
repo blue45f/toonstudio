@@ -79,7 +79,7 @@ describe("줄자 호스트 ↔ 추론 서비스", () => {
     const { h, calls } = measureHost({ inferenceService: service });
     h.pickMeasurementPoint?.([0.52, 1, 0.5]);
     expect(calls.start).toEqual([[0.5, 1, 0.5]]);
-    expect(String(calls.status.at(-1))).toContain("시작점을 잡았습니다");
+    expect(String(calls.status.at(-1))).toContain("시작점을 잡았어요");
   });
 
   it("추론이 없거나 커서와 멀리 떨어진 점은 치환하지 않는다", () => {

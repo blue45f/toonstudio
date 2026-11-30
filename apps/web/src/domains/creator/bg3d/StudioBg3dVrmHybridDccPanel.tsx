@@ -356,7 +356,7 @@ export function StudioBg3dVrmHybridDccPanel({
         <div className="mb-1.5 flex items-center justify-between">
           <span className="flex items-center gap-1.5 font-semibold text-fg">
             <Layers className="size-3.5 text-accent" />
-            외부 3D 에셋 인테이크 ({hybridDccAndScene3dDiag.externalProvider}) · 다운로드 3D 배경 GLB ({bg3dTripoModels.length}종)
+            외부 3D 소재 인테이크 ({hybridDccAndScene3dDiag.externalProvider}) · 다운로드 3D 배경 GLB ({bg3dTripoModels.length}종)
           </span>
           <span data-testid="bg3d-external-intake-readout" className="text-[11px] text-fg-2">
             모델 {hybridDccAndScene3dDiag.tripoModel} · 삼각형 예산{" "}

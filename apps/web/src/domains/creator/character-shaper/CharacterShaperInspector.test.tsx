@@ -118,7 +118,7 @@ function makeBinding(overrides: Partial<CharacterShaperBinding> = {}): Character
   const catalog: CharacterSlotCatalog = {
     version: 1,
     slots: [
-      { id: "eyes", label: "눈", labelEn: "Eyes", hint: "눈 크기·간격·눈꼬리", group: "identity", icon: "Eye", multi: false },
+      { id: "eyes", label: "눈", labelEn: "Eyes", hint: "눈 크기, 간격, 눈꼬리", group: "identity", icon: "Eye", multi: false },
       { id: "irises", label: "눈동자", labelEn: "Irises", hint: "홍채 크기와 색", group: "identity", icon: "Aperture", multi: false },
       { id: "face-shape", label: "얼굴형", labelEn: "Face", hint: "두상 비율", group: "identity", icon: "ScanFace", multi: false },
       { id: "hair", label: "헤어", labelEn: "Hair", hint: "절차형 헤어", group: "identity", icon: "Scissors", multi: false },
@@ -297,7 +297,7 @@ describe("CharacterShaperInspector per slot", () => {
 
   it("eyes commits supported morphs and refuses the unsupported one", () => {
     const { binding } = renderInspector("eyes");
-    expect(screen.getAllByText("이 모델은 지원하지 않습니다").length).toBe(1);
+    expect(screen.getAllByText("이 모델은 지원하지 않아요").length).toBe(1);
     expect(screen.queryByRole("slider", { name: "눈 간격" })).toBeNull();
 
     commitRange("눈 크기", "0.5");
@@ -317,7 +317,7 @@ describe("CharacterShaperInspector per slot", () => {
     const original = renderInspector("hair", {
       binding: makeBinding({ recipe: makeRecipe({ slots: { ...makeRecipe().slots, hair: "hair:original" } }) }),
     });
-    expect(document.querySelector("[data-character-hair-original-note]")?.textContent).toContain("앞·옆·뒷머리 중 한 부위를 선택");
+    expect(document.querySelector("[data-character-hair-original-note]")?.textContent).toContain("앞, 옆, 뒷머리 중 한 부위를 선택");
     fireEvent.change(screen.getByRole("combobox", { name: "3분할 옆머리 파츠" }), { target: { value: "side-wave" } });
     expect(original.binding.commitHairParams).toHaveBeenLastCalledWith(
       expect.objectContaining({ style: "bob", sidePart: "side-wave", replaceOriginal: true }), "헤어: 옆머리",
@@ -361,10 +361,10 @@ describe("CharacterShaperInspector per slot", () => {
   });
 
   it("body disables the proportion ranges while the rig is applying", () => {
-    const h = makeHost({ proportionRigStatus: "applying", proportionRigMessage: "체형 리그를 적용하는 중입니다." });
+    const h = makeHost({ proportionRigStatus: "applying", proportionRigMessage: "체형 리그를 적용하는 중이에요." });
     renderInspector("body", { h });
     expect((screen.getByRole("slider", { name: "다리 길이" }) as HTMLInputElement).disabled).toBe(true);
-    expect(screen.getByText("체형 리그를 적용하는 중입니다.")).toBeTruthy();
+    expect(screen.getByText("체형 리그를 적용하는 중이에요.")).toBeTruthy();
   });
 
   it("top edits the garment color, its fit and the model's own costume meshes", () => {
@@ -475,6 +475,6 @@ describe("CharacterShaperInspector per slot", () => {
   it("waits for a model before showing the precision controls", () => {
     renderInspector("face-shape", { h: makeHost({ status: "empty" }) });
     expect(screen.queryByRole("slider", { name: "얼굴 너비" })).toBeNull();
-    expect(screen.getByText("모델을 불러오면 이 슬롯의 정밀 조절이 열립니다.")).toBeTruthy();
+    expect(screen.getByText("모델을 불러오면 이 슬롯의 정밀 조절이 열려요.")).toBeTruthy();
   });
 });

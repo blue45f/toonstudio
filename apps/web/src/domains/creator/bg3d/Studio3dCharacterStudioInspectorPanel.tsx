@@ -180,7 +180,7 @@ export function Studio3dCharacterStudioInspectorPanel({
 
   return (
     <section
-      aria-label="투닝 3D 스튜디오 정밀 인스펙터 및 에셋 스토어"
+      aria-label="투닝 3D 스튜디오 정밀 인스펙터 및 소재 스토어"
       data-testid="tooning-3d-studio-inspector-panel"
       className="flex flex-col gap-2.5 rounded-xl border border-line bg-card/70 p-2.5 text-[0.68rem] text-fg"
     >
@@ -195,7 +195,7 @@ export function Studio3dCharacterStudioInspectorPanel({
             decoding="async"
           />
           <Move3d className="h-3.5 w-3.5 text-accent" aria-hidden />
-          <span>투닝 3D 스튜디오 (TD) 정밀 인스펙터 & 3D 에셋 스토어</span>
+          <span>투닝 3D 스튜디오 (TD) 정밀 인스펙터 & 3D 소재 스토어</span>
         </span>
         <button
           type="button"
@@ -221,7 +221,7 @@ export function Studio3dCharacterStudioInspectorPanel({
             { id: "camera23", label: "23종 카메라", icon: Camera },
             { id: "style", label: "7파츠 의상", icon: Palette },
             { id: "action", label: "모션·웹캠", icon: Video },
-            { id: "assetStore", label: "3D 에셋스토어", icon: Box },
+            { id: "assetStore", label: "3D 소재 스토어", icon: Box },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -648,7 +648,7 @@ export function Studio3dCharacterStudioInspectorPanel({
       {inspectorTab === "assetStore" && (
         <div className="flex flex-col gap-2" data-testid="td-3d-asset-store-tab">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="3D 에셋 스토어 카테고리">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="3D 소재 스토어 카테고리">
               {(["씬", "공간", "요소", "포즈", "기타"] as const).map((cat) => (
                 <button
                   key={cat}

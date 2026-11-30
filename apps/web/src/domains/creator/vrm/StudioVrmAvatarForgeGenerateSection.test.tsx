@@ -251,7 +251,7 @@ describe("StudioVrmAvatarForgeGenerateSection hair sway", () => {
     renderSection({ state: createAvatarForgeState("braid-scholar") });
     fireEvent.click(screen.getByRole("button", { name: /헤어 흔들림/u }));
     expect(screen.getByRole("slider", { name: "전체 본 수" })).toBeTruthy();
-    expect(screen.getByText(/땋은 머리는 구슬 수를 그대로 씁니다/u)).toBeTruthy();
+    expect(screen.getByText(/땋은 머리는 구슬 수를 그대로 써요/u)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "묶음·땋은 머리" }));
     expect(screen.queryByRole("slider", { name: "묶음·땋은 머리 본 수" })).toBeNull();

@@ -79,7 +79,7 @@ export function StudioVirtualCharacterPreview(props: StudioVirtualCharacterPrevi
             <Suspense
               fallback={
                 <div role="status" className="rounded-lg border border-line bg-card p-3 text-xs text-fg-2">
-                  3D 웹툰 확장 7선 작업실을 불러오는 중입니다.
+                  3D 웹툰 확장 7선 작업실을 불러오는 중이에요.
                 </div>
               }
             >

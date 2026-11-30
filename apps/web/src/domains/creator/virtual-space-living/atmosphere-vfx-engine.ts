@@ -648,7 +648,7 @@ export function getEmoteRemainingCooldownMs(wheelState: EmoteWheelState, emoteId
 export function triggerRadialEmote(wheelState: EmoteWheelState, sectorIndex: number, nowMs: number): EmoteTriggerResult {
   const sector = RADIAL_EMOTE_SECTORS[sectorIndex] ?? null;
   if (!sector) {
-    return { nextState: wheelState, accepted: false, reason: "invalid-sector", sector: null, remainingCooldownMs: 0, announcementKo: "유효하지 않은 이모트 섹터입니다." };
+    return { nextState: wheelState, accepted: false, reason: "invalid-sector", sector: null, remainingCooldownMs: 0, announcementKo: "유효하지 않은 이모트 섹터예요." };
   }
   const remainingMs = getEmoteRemainingCooldownMs(wheelState, sector.id, nowMs);
   if (remainingMs > 0) {
@@ -675,6 +675,6 @@ export function triggerRadialEmote(wheelState: EmoteWheelState, sectorIndex: num
     reason: "triggered",
     sector,
     remainingCooldownMs: 0,
-    announcementKo: `${sector.labelKo} (${sector.clockPositionKo}) 이모트를 발동했습니다.`,
+    announcementKo: `${sector.labelKo} (${sector.clockPositionKo}) 이모트를 발동했어요.`,
   };
 }

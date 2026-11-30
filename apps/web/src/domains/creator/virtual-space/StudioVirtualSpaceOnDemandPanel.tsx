@@ -10,7 +10,7 @@ export function createStudioVirtualSpacePanel<Props extends object>(load: () => 
     const bt = useBilingual("StudioVirtualSpacePage");
     const { module, failed, retry } = useStudioOnDemandModule(load, true);
     if (failed) return <section role="alert">
-      <p>{bt("패널을 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.", "The panel could not load. Check your connection and try again.")}</p>
+      <p>{bt("패널을 불러오지 못했어요. 연결을 확인한 뒤 다시 시도해 주세요.", "The panel could not load. Check your connection and try again.")}</p>
       <button type="button" onClick={retry}>{bt("패널 다시 불러오기", "Retry loading panel")}</button>
     </section>;
     if (!module) return <p role="status">{bt("패널 불러오는 중…", "Loading panel…")}</p>;

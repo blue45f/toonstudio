@@ -284,7 +284,7 @@ export const STUDIO_BG3D_SURFACE_MATERIAL_ROOM_KITS: readonly StudioBg3dSurfaceM
       id: "industrial_concrete_factory",
       labelKo: "인더스트리얼 공장",
       labelEn: "Industrial Concrete Factory",
-      descriptionKo: "액션·느와르 창고 신을 위한 낡은 콘크리트 바닥 + 공장 벽면 + 녹슨 철판 조합",
+      descriptionKo: "액션·누아르 창고 신에 어울리는 낡은 콘크리트 바닥, 공장 벽면, 녹슨 철판 조합",
       floorMaterialId: "polyhaven-concrete-floor-worn-001",
       wallMaterialId: "polyhaven-factory-wall",
       accentMaterialId: "polyhaven-rusty-metal-02",

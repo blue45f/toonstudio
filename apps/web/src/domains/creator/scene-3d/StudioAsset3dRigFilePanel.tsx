@@ -154,7 +154,7 @@ function RigFileEditor({ scope }: { readonly scope: string }) {
     <section className="flex min-w-0 flex-col gap-2" aria-label="GLB 골격 편집">
       <h3 className="text-sm font-semibold">골격 작업 파일{work ? ` · ${work.name}` : ""}</h3>
       <p className="text-xs text-fg-2">
-        관절 이름과 웨이트를 GLB에 저장합니다. 새 보조 관절에 정점을 연결하려면 메시 영역을 선택해 웨이트를 옮기세요.
+        관절 이름과 웨이트를 GLB에 저장해요. 새 보조 관절에 정점을 연결하려면 메시 영역을 선택해 웨이트를 옮기세요.
       </p>
       <input
         ref={fileInput}

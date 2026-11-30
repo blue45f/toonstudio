@@ -212,7 +212,7 @@ export function projectStudioBg3dDocumentToScene3d(input: {
   ) {
     throw new StudioScene3dProjectionError(
       "missing-viewport-aspect-ratio",
-      "자동 출력 비율을 투영하려면 현재 뷰포트 비율이 필요합니다.",
+      "자동 출력 비율을 투영하려면 현재 뷰포트 비율이 필요해요.",
     );
   }
   const { width, height } = resolveProjectionOutputSize(

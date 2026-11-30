@@ -127,8 +127,8 @@ describe("StudioVrmCharacterLibraryPanel", () => {
   it("renders loading, error, upload-empty, and search-no-result states", () => {
     const view = renderPanel({ entries: [], libraryStatus: "loading" });
 
-    expect(screen.getByText("저장된 캐릭터를 불러오는 중입니다.")).toBeTruthy();
-    expect(screen.getByText(/업로드한 캐릭터가 아직 없습니다/)).toBeTruthy();
+    expect(screen.getByText("저장된 캐릭터를 불러오는 중이에요.")).toBeTruthy();
+    expect(screen.getByText(/업로드한 캐릭터가 아직 없어요/)).toBeTruthy();
     expect(view.container.querySelector('[role="tabpanel"]')?.getAttribute("aria-busy")).toBe("true");
 
     view.rerender(
@@ -396,7 +396,7 @@ describe("StudioVrmCharacterLibraryPanel", () => {
       licenseNotice: {
         label: "니코니 솔리드 라이선스",
         summary:
-          "Alicia Solid · © DWANGO Co., Ltd. — 니코니 솔리드 라이선스가 적용됩니다. 재배포·2차 이용 시 이 라이선스 고지가 필요합니다.",
+          "Alicia Solid · © DWANGO Co., Ltd. — 니코니 솔리드 라이선스가 적용돼요. 재배포·2차 이용 시 이 라이선스 고지가 필요해요.",
         licenseUrl: "https://3d.nicovideo.jp/alicia/rule.html",
       },
     });

@@ -20,7 +20,7 @@ function planned(mesh = surfaceTestQuad()): StudioMeshSurfacePlan {
   const result = planStudioMeshSurface(mesh); if (!result.ok) throw new Error(result.issue.detail); return result.value;
 }
 function glbStreams(mesh: Parameters<typeof planned>[0]) {
-  if (!mesh) throw new Error("원본 메시가 없습니다.");
+  if (!mesh) throw new Error("원본 메시가 없어요.");
   const exported = exportStudioHybridDccMeshGlb({ assetId: "surface", mesh, sourceRevision: 1, sourceHash: hashStudioEditableMesh(mesh) });
   if (!exported.ok) throw new Error(JSON.stringify(exported.report));
   const bytes = exported.bytes, view = new DataView(bytes.buffer), jsonLength = view.getUint32(12, true);
@@ -38,7 +38,7 @@ function interpolate(positions: readonly number[], indices: readonly number[], c
   const hits: Array<{ readonly weights: readonly number[]; readonly uv: readonly number[] }> = [];
   for (let triangle = 0; triangle < indices.length / 3; triangle += 1) {
     const ids = indices.slice(triangle * 3, triangle * 3 + 3); const a = ids[0], b = ids[1], c = ids[2];
-    if (a === undefined || b === undefined || c === undefined) throw new Error("삼각형이 없습니다.");
+    if (a === undefined || b === undefined || c === undefined) throw new Error("삼각형이 없어요.");
     const ax = positions[a * 3] ?? NaN, ay = positions[a * 3 + 1] ?? NaN, bx = positions[b * 3] ?? NaN, by = positions[b * 3 + 1] ?? NaN, cx = positions[c * 3] ?? NaN, cy = positions[c * 3 + 1] ?? NaN;
     const denominator = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
     const wa = ((by - cy) * (.6 - cx) + (cx - bx) * (.3 - cy)) / denominator;

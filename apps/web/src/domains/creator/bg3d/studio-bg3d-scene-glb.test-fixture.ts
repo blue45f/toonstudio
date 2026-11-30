@@ -102,7 +102,7 @@ function readOnlySceneModelAuthority() {
     },
     async mutate<T>(_slot: StudioBg3dLibraryManifestSlot, _refs: (raw: string | null) => readonly StudioOpfsContentHash[],
       _operation: (context: StudioBg3dLibraryMutationContext) => Promise<StudioBg3dLibraryMutationResult<T>>, _signal?: AbortSignal): Promise<T> {
-      mutationAttempts(); throw Error("장면 export fixture는 저장소 쓰기를 허용하지 않습니다.");
+      mutationAttempts(); throw Error("장면 export fixture는 저장소 쓰기를 허용하지 않아요.");
     },
   } satisfies StudioBg3dLibrariesAuthority;
   return { authority, setStoredRecord, persistedRecords, authorityReads: reads, mutationAttempts };
@@ -174,7 +174,7 @@ export async function createSceneGlbFixture(withModel = true, backend: StudioBg3
   const entries = entry ? [entry] : [];
   fixtures.push({ session, entries });
   const addModelVariant = async (requestedBackend: StudioBg3dMaterialBackend) => {
-    if (!record || !verification) throw Error("실제 모델 검증이 있는 fixture가 필요합니다.");
+    if (!record || !verification) throw Error("실제 모델 검증이 있는 fixture가 필요해요.");
     const variant = await loadFixtureVariant(record, verification, base.budgets, requestedBackend);
     entries.push(variant); cache.set(studioBg3dModelCacheKey(record.id, requestedBackend), variant);
     return variant;

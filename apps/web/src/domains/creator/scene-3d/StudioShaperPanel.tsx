@@ -113,7 +113,7 @@ const SECTION_TABS: readonly {
     id: "face",
     labelKo: "얼굴 레시피",
     labelEn: "Face",
-    descriptionKo: "얼굴형·눈·코 — 데생 인형에 즉시 적용",
+    descriptionKo: "얼굴형과 눈, 코를 인형에 바로 적용해요",
     descriptionEn: "Face shape, eyes, nose — applied to the mannequin instantly",
     icon: Smile,
   },
@@ -121,7 +121,7 @@ const SECTION_TABS: readonly {
     id: "outfit",
     labelKo: "외형 코디",
     labelEn: "Outfit",
-    descriptionKo: "헤어·액세서리·의상 — 미리보기로 확인하고 저장",
+    descriptionKo: "헤어와 액세서리, 의상을 미리 보고 저장해요",
     descriptionEn: "Hair, accessories, clothing — preview and save",
     icon: Shirt,
   },
@@ -129,7 +129,7 @@ const SECTION_TABS: readonly {
     id: "body",
     labelKo: "체형",
     labelEn: "Body",
-    descriptionKo: "슬라이더·프리셋 — 인형에 실시간 반영",
+    descriptionKo: "슬라이더와 프리셋을 인형에 바로 반영해요",
     descriptionEn: "Sliders and presets — reflected on the mannequin live",
     icon: PersonStanding,
   },
@@ -137,7 +137,7 @@ const SECTION_TABS: readonly {
     id: "expression",
     labelKo: "표정",
     labelEn: "Expression",
-    descriptionKo: "5종 감정+강도 — VRM 연결 시 적용",
+    descriptionKo: "감정 5종과 강도를 골라요. VRM을 연결하면 적용돼요",
     descriptionEn: "5 emotions with intensity — applied when VRM is connected",
     icon: Laugh,
   },
@@ -145,7 +145,7 @@ const SECTION_TABS: readonly {
     id: "assist",
     labelKo: "추천·포즈",
     labelEn: "Assist",
-    descriptionKo: "장르 레시피·포즈 검수 — 지원 범주만 적용",
+    descriptionKo: "장르 레시피와 포즈를 검수해요. 지원하는 범주에만 적용돼요",
     descriptionEn: "Genre recipes and pose review — supported categories only",
     icon: Sparkles,
   },
@@ -173,14 +173,14 @@ const APPEARANCE_REMOVAL_PRESET: Record<ShaperAppearanceCategory, string> = {
 
 /** VRM 전용 범주 안내 (감사 조치 #2 — 유지). */
 const VRM_ONLY_REASON: Readonly<Partial<Record<ShaperPresetCategory, string>>> = Object.freeze({
-  pupil: "홍채와 동공은 텍스처·morph가 있는 VRM 캐릭터에서 편집합니다.",
-  lip: "입술 형태는 호환 morph가 있는 VRM 캐릭터에서만 안전하게 편집합니다.",
-  ear: "귀 모양은 해당 메시·morph가 있는 VRM 캐릭터에서 편집합니다.",
-  hair: "고품질 헤어는 VRM 캐릭터 조형의 시각 헤어 레시피에서 편집합니다.",
-  top: "상의는 VRM 의상 슬롯과 스키닝 검증이 끝난 에셋만 적용합니다.",
-  bottom: "하의는 VRM 의상 슬롯과 스키닝 검증이 끝난 에셋만 적용합니다.",
-  shoes: "신발은 VRM 의상 슬롯에서 발 리그 호환성을 확인한 뒤 적용합니다.",
-  accessories: "액세서리는 VRM 소품 부착점과 라이선스가 확인된 에셋만 적용합니다.",
+  pupil: "홍채와 동공은 텍스처·morph가 있는 VRM 캐릭터에서 편집해요.",
+  lip: "입술 형태는 호환 morph가 있는 VRM 캐릭터에서만 안전하게 편집해요.",
+  ear: "귀 모양은 해당 메시·morph가 있는 VRM 캐릭터에서 편집해요.",
+  hair: "고품질 헤어는 VRM 캐릭터 조형의 시각 헤어 레시피에서 편집해요.",
+  top: "상의는 VRM 의상 슬롯과 스키닝 검증이 끝난 소재만 적용해요.",
+  bottom: "하의는 VRM 의상 슬롯과 스키닝 검증이 끝난 소재만 적용해요.",
+  shoes: "신발은 VRM 의상 슬롯에서 발 리그 호환성을 확인한 뒤 적용해요.",
+  accessories: "액세서리는 VRM 소품 부착점과 라이선스가 확인된 소재만 적용해요.",
 });
 
 const SHAPER_GUIDE_STORAGE_KEY = "toonstudio.shaper.guide.v1";
@@ -818,9 +818,9 @@ function ColorSwatches({
 }
 
 const GUIDE_STEPS: readonly { readonly ko: string; readonly en: string }[] = [
-  { ko: "얼굴·체형·표정을 골라 캐릭터 레시피를 만드세요", en: "Pick face, body, and expression recipes to build your character" },
+  { ko: "얼굴, 체형, 표정을 골라 캐릭터 레시피를 만드세요", en: "Pick face, body, and expression recipes to build your character" },
   { ko: "외형 코디는 미리보기로 확인하고 저장하세요 (인형 적용 제외)", en: "Preview and save outfits — they are not applied to the mannequin" },
-  { ko: "체형 슬라이더는 데생 인형에 실시간으로 반영됩니다", en: "Body sliders update the mannequin in real time" },
+  { ko: "체형 슬라이더는 데생 인형에 실시간으로 반영돼요", en: "Body sliders update the mannequin in real time" },
 ];
 
 function GuideBanner({ ko, onClose }: { readonly ko: boolean; readonly onClose: () => void }) {
@@ -832,7 +832,7 @@ function GuideBanner({ ko, onClose }: { readonly ko: boolean; readonly onClose: 
     >
       <div className="flex items-start justify-between gap-2">
         <p className="text-[0.66rem] font-extrabold text-fg">
-          {ko ? "10초 가이드 — 이 패널의 사용법" : "10-second guide — how to use this panel"}
+          {ko ? "이 패널 10초 사용법" : "10-second guide — how to use this panel"}
         </p>
         <button
           type="button"
@@ -997,7 +997,7 @@ export function StudioShaperPanel({
     setPreviewPack(captured.value);
     setPackNameDraft("");
     setPackNotice(
-      ko ? `'${captured.value.name}' 팩을 내 스타일 팩에 저장했습니다.` : `Saved '${captured.value.name}' to your style packs.`,
+      ko ? `'${captured.value.name}' 팩을 내 스타일 팩에 저장했어요.` : `Saved '${captured.value.name}' to your style packs.`,
     );
   };
   const makeStylePackShareCode = (pack: CharacterStylePack) => {
@@ -1009,7 +1009,7 @@ export function StudioShaperPanel({
       // 클립보드 접근이 막히면 아래 입력 칸의 코드로 복사하면 된다.
     }
     setPackNotice(
-      ko ? "공유 코드를 만들었습니다. 아래 칸의 코드를 복사해 보내세요." : "Share code created. Copy the code below and send it.",
+      ko ? "공유 코드를 만들었어요. 아래 칸의 코드를 복사해 보내세요." : "Share code created. Copy the code below and send it.",
     );
   };
   const importStylePackFromCode = () => {
@@ -1031,7 +1031,7 @@ export function StudioShaperPanel({
     }
     if (userStylePacks.some((pack) => pack.id === captured.value.id)) {
       setPreviewPack(captured.value);
-      setPackNotice(ko ? "이미 내 스타일 팩에 있는 팩입니다." : "This pack is already in your style packs.");
+      setPackNotice(ko ? "이미 내 스타일 팩에 있는 팩이에요." : "This pack is already in your style packs.");
       return;
     }
     const saved = saveUserCharacterStylePack(readStylePackStorage(), captured.value);
@@ -1042,7 +1042,7 @@ export function StudioShaperPanel({
     setUserStylePacks(saved.value);
     setPreviewPack(captured.value);
     setPackNotice(
-      ko ? `'${captured.value.name}' 팩을 가져와 내 스타일 팩에 저장했습니다.` : `Imported '${captured.value.name}' into your style packs.`,
+      ko ? `'${captured.value.name}' 팩을 가져와 내 스타일 팩에 저장했어요.` : `Imported '${captured.value.name}' into your style packs.`,
     );
   };
   const deleteUserStylePack = (pack: CharacterStylePack) => {
@@ -1054,7 +1054,7 @@ export function StudioShaperPanel({
     }
     setUserStylePacks(removed.value);
     if (previewPack?.id === pack.id) setPreviewPack(null);
-    setPackNotice(ko ? `'${pack.name}' 팩을 삭제했습니다.` : `Deleted '${pack.name}'.`);
+    setPackNotice(ko ? `'${pack.name}' 팩을 삭제했어요.` : `Deleted '${pack.name}'.`);
   };
 
   // ── 체형 ──
@@ -1121,7 +1121,7 @@ export function StudioShaperPanel({
             </h3>
             <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
               {ko
-                ? "현재 데생 인형이 실제로 지원하는 얼굴·체형·포즈만 즉시 적용합니다."
+                ? "현재 데생 인형이 실제로 지원하는 얼굴, 체형, 포즈만 즉시 적용해요."
                 : "Only face, body, and pose categories the mannequin actually supports are applied instantly."}
             </p>
           </div>
@@ -1227,7 +1227,7 @@ export function StudioShaperPanel({
             <details className="group rounded-xl border border-dashed border-line/80 bg-panel/40 px-3 open:pb-2">
               <summary className="flex min-h-11 cursor-pointer items-center gap-1.5 text-xs font-bold text-fg-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
                 <Lock size={11} className="shrink-0 text-fg-3" aria-hidden />
-                {ko ? "VRM 전용 얼굴 옵션 (동공·입술·귀)" : "VRM-only face options (pupils, lips, ears)"}
+                {ko ? "VRM 전용 얼굴 옵션 (동공, 입술, 귀)" : "VRM-only face options (pupils, lips, ears)"}
               </summary>
               <ul className="mt-2 space-y-1.5">
                 {(["pupil", "lip", "ear"] as const).map((category) => (
@@ -1242,7 +1242,7 @@ export function StudioShaperPanel({
               </ul>
               <p className="mt-1.5 text-[0.56rem] leading-relaxed text-fg-3">
                 {ko
-                  ? "VRM 캐릭터를 불러오면 이 패널에서 바로 고를 수 있습니다."
+                  ? "VRM 캐릭터를 불러오면 이 패널에서 바로 고를 수 있어요."
                   : "Load a VRM character to pick these options right here in this panel."}
               </p>
             </details>
@@ -1258,11 +1258,11 @@ export function StudioShaperPanel({
             >
               <p className="flex items-center gap-1.5 text-[0.66rem] font-extrabold text-fg">
                 <Package size={13} className="text-accent" aria-hidden />
-                {ko ? "스타일 팩 — 헤어·의상·소품을 한 번에" : "Style packs — hair, outfit & accessories in one click"}
+                {ko ? "스타일 팩으로 헤어, 의상, 소품을 한 번에" : "Style packs — hair, outfit & accessories in one click"}
               </p>
               <p className="text-[0.6rem] leading-relaxed text-fg-3">
                 {ko
-                  ? "팩 하나가 지금 아래에서 하나씩 고르는 다섯 가지 코디를 통째로 바꿉니다. 미리보기로 바뀔 항목을 확인한 뒤 적용하세요."
+                  ? "팩 하나가 지금 아래에서 하나씩 고르는 다섯 가지 코디를 통째로 바꿔요. 미리보기로 바뀔 항목을 확인한 뒤 적용하세요."
                   : "One pack replaces all five outfit picks below. Preview what changes, then apply."}
               </p>
               <div className="grid grid-cols-2 gap-2">
@@ -1518,7 +1518,7 @@ export function StudioShaperPanel({
               <p className="flex items-start gap-1.5 rounded-xl border border-dashed border-line bg-panel/55 p-2.5 text-[0.6rem] leading-relaxed text-fg-3">
                 <Info size={12} className="mt-0.5 shrink-0" aria-hidden />
                 {ko
-                  ? "호스트 연결 대기 중 — 슬라이더 값은 저장만 되고 인형에는 반영되지 않습니다."
+                  ? "호스트 연결을 기다리고 있어요. 슬라이더 값은 저장만 되고 인형에는 아직 반영되지 않아요."
                   : "Waiting for host connection — slider values are saved only, not applied to the mannequin."}
               </p>
             )}
@@ -1620,7 +1620,7 @@ export function StudioShaperPanel({
             <p className="flex items-start gap-1.5 rounded-xl border border-line bg-panel/55 p-2.5 text-[0.6rem] leading-relaxed text-fg-2">
               <Info size={12} className="mt-0.5 shrink-0 text-fg-3" aria-hidden />
               {ko
-                ? "데생 인형에는 얼굴 리그가 없어 미리보기·저장으로 동작합니다. VRM 캐릭터 연결 시 블렌드셰이프로 적용됩니다."
+                ? "데생 인형에는 얼굴 리그가 없어 미리보기·저장으로 동작해요. VRM 캐릭터 연결 시 블렌드셰이프로 적용돼요."
                 : "The mannequin has no face rig, so this is preview and save only. Applied as blendshapes when a VRM character is connected."}
             </p>
             <div className="grid grid-cols-2 gap-2">
@@ -1678,7 +1678,7 @@ export function StudioShaperPanel({
               <Sparkles size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden />
               <p className="text-[0.61rem] leading-relaxed text-fg-2">
                 {ko
-                  ? `장르 레시피는 현재 인형이 실제로 지원하는 ${supportedCount}개 범주만 바꿉니다. 의상·헤어를 적용한 것처럼 보이게 꾸미지 않습니다.`
+                  ? `장르 레시피는 현재 인형이 실제로 지원하는 ${supportedCount}개 범주만 바꿔요. 의상·헤어를 적용한 것처럼 보이게 꾸미지 않아요.`
                   : `Genre recipes change only the ${supportedCount} categories the mannequin actually supports. They never pretend to apply outfits or hair.`}
               </p>
             </div>
@@ -1761,7 +1761,7 @@ export function StudioShaperPanel({
               <ShieldCheck size={15} className="mt-0.5 shrink-0 text-good" aria-hidden />
               <p className="text-[0.61rem] leading-relaxed text-fg-2">
                 {ko
-                  ? "캡처와 PSD는 현재 3D 장면에서 생성합니다. 콜백이 연결되지 않은 환경에서는 가짜 픽셀이나 빈 PSD를 만들지 않습니다."
+                  ? "캡처와 PSD는 현재 3D 장면에서 생성해요. 콜백이 연결되지 않은 환경에서는 가짜 픽셀이나 빈 PSD를 만들지 않아요."
                   : "Captures and PSDs are generated from the live 3D scene. Without connected callbacks, no fake pixels or empty PSDs are created."}
               </p>
             </div>
@@ -1790,7 +1790,7 @@ export function StudioShaperPanel({
               </p>
               <p className="mt-1">
                 {ko
-                  ? "UV가 있는 VRM 캐릭터의 표면 탭에서 B 브러시, F ColorDrop, I 스포이드를 사용합니다. 데생 인형에는 존재하지 않는 UV 기능을 가짜 토글로 노출하지 않습니다."
+                  ? "UV가 있는 VRM 캐릭터의 표면 탭에서 B 브러시, F ColorDrop, I 스포이드를 사용해요. 데생 인형에는 존재하지 않는 UV 기능을 가짜 토글로 노출하지 않아요."
                   : "Use the B brush, F ColorDrop, and I eyedropper on the surface tab of a VRM character with UVs. No fake toggles for UV features the mannequin does not have."}
               </p>
             </div>

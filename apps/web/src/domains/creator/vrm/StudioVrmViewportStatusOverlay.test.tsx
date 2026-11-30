@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 it.each([
-  ["ko", "VRM을 불러오는 중입니다.", "불러오기에 실패했습니다.", "파일 형식 또는 경로를 확인해 주세요."],
+  ["ko", "VRM을 불러오는 중이에요.", "불러오기에 실패했어요.", "파일 형식 또는 경로를 확인해 주세요."],
   ["en", "Loading the VRM.", "Loading failed.", "Check the file format or path."],
 ])("%s 뷰포트가 로딩과 실패를 안내하고 로더의 오류 상세를 보존한다", (lang, loading, heading, fallback) => {
   useI18n.setState({ lang });

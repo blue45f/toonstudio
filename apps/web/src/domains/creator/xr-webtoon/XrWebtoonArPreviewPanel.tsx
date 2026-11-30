@@ -130,7 +130,7 @@ export function XrWebtoonArPreviewPanel({
               <span aria-hidden style={{ fontSize: 20 }}>💡</span>
               <span>
                 {t(
-                  "이 기기·브라우저에서는 AR을 열 수 없어요. 대신 책상 위 피규어처럼 보여주는 3D 미니어처 미리보기로 같은 캐릭터를 확인할 수 있습니다.",
+                  "이 기기·브라우저에서는 AR을 열 수 없어요. 대신 책상 위 피규어처럼 보여주는 3D 미니어처 미리보기로 같은 캐릭터를 확인할 수 있어요.",
                   "AR can't open on this device or browser. Instead, check the same character as a 3D miniature, like a figurine on your desk.",
                 )}
               </span>

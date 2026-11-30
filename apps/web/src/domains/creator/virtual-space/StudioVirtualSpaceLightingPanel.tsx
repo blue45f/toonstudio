@@ -325,7 +325,7 @@ export function StudioVirtualSpaceLightingPanel({
       </ul>
       {fixtures.length === 0 && (
         <p className="studio-vspace-lighting-empty">
-          {bt("배치된 조명이 없습니다. 데코레이션 에디터에서 조명을 추가하세요.", "No lights placed. Add lights from the decoration editor.")}
+          {bt("배치된 조명이 없어요. 데코레이션 에디터에서 조명을 추가하세요.", "No lights placed. Add lights from the decoration editor.")}
         </p>
       )}
     </section>

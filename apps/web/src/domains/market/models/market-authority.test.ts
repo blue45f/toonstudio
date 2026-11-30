@@ -177,7 +177,7 @@ describe("market authority", () => {
     }));
 
     expect(parsed.state).toBe("invalid");
-    expect(parsed.message).toContain("자동 변환을 지원하지 않습니다");
+    expect(parsed.message).toContain("자동 변환을 지원하지 않아요");
   });
 
   it("isolates authoritative cache entries from the legacy mixed cache generation", () => {

@@ -69,16 +69,16 @@ export function inspectGeometryTopologyAndManifold(
   const manifold = validateBufferGeometryManifold(geometry);
   const issues: string[] = [];
   if (manifold.nonManifoldEdgeCount > 0) {
-    issues.push(`비다양체 엣지 ${manifold.nonManifoldEdgeCount}개 감지 — 불리언 치유나 베벨 폭 조정이 필요해요.`);
+    issues.push(`비다양체 엣지 ${manifold.nonManifoldEdgeCount}개 있어요. 불리언 치유나 베벨 폭 조정이 필요해요.`);
   }
   if (manifold.boundaryEdgeCount > 0) {
-    issues.push(`열린 경계 엣지 ${manifold.boundaryEdgeCount}개 — 단면 캡 생성으로 닫힌 솔리드로 복구해 보세요.`);
+    issues.push(`열린 경계 엣지 ${manifold.boundaryEdgeCount}개 있어요. 단면 캡을 만들어 닫힌 솔리드로 복구해 보세요.`);
   }
   if (manifold.degenerateTriangleCount > 0) {
-    issues.push(`퇴화 삼각형 ${manifold.degenerateTriangleCount}개 — 정점 용접 정밀도를 확인해 주세요.`);
+    issues.push(`퇴화 삼각형 ${manifold.degenerateTriangleCount}개 있어요. 정점 용접 정밀도를 확인해 주세요.`);
   }
   if (!manifold.isGroundedAtY0) {
-    issues.push(`바닥 높이 Y=${manifold.boundsMin[1]}m — 바닥 접지(Y=0)를 적용해 밀착시켜 주세요.`);
+    issues.push(`바닥 높이가 Y=${manifold.boundsMin[1]}m예요. 바닥 접지(Y=0)로 바닥에 붙여 주세요.`);
   }
 
   const statusKo =

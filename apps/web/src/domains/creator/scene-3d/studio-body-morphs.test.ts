@@ -52,6 +52,6 @@ describe("studio body morphs", () => {
   it("알 수 없는 두신 프리셋은 거부됩니다", () => {
     expect(() =>
       applyStudioHeadRatioPreset(BASE, "unknown" as never),
-    ).toThrowError("알 수 없는 두신 프리셋입니다");
+    ).toThrowError("알 수 없는 두신 프리셋이에요");
   });
 });

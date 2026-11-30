@@ -27,7 +27,7 @@ async function loadOpenSkpModuleDefault(): Promise<OpenSkpModuleLike> {
   }
   if (!isOpenSkpModuleLike(loaded)) {
     throw new StudioBg3dSkpConverterUnavailableError(
-      "openskp 패키지의 변환 API(buildScene/toGLB)를 확인하지 못했습니다.",
+      "openskp 패키지의 변환 API(buildScene/toGLB)를 확인하지 못했어요.",
       { reason: "converter-api-mismatch" },
     );
   }

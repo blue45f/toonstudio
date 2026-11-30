@@ -295,7 +295,7 @@ export const STUDIO_WEBTOON_AVATAR_ARCHETYPE_PRESETS: readonly StudioWebtoonAvat
     genreKo: "감성 카페",
     labelKo: "감성 카페 바리스타 모카",
     labelEn: "Atelier Barista Mocha",
-    taglineKo: "카라멜 웨이브 헤어·앞치마·베레모와 따뜻한 라떼 스팀",
+    taglineKo: "카라멜 웨이브 헤어, 앞치마, 베레모와 따뜻한 라떼 스팀",
     recommendedDramaticVfxId: "coffee-healing-steam",
     profile: buildPresetProfile({ skinIdx: 5, hairColorIdx: 13, outfitColorIdx: 5, accentIdx: 7, hairStyle: "wave", outfitStyle: "apron", accessory: "beret", expression: "smile" }),
   },

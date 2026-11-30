@@ -336,7 +336,7 @@ export function recommendReferencePresetCombination(
   if (!box) {
     return {
       ok: false,
-      reason: "이미지에서 인물 실루엣을 찾지 못했습니다. 흰 배경의 전신 설정화(PNG·JPG)를 올려 주세요.",
+      reason: "이미지에서 인물 실루엣을 찾지 못했어요. 흰 배경의 전신 설정화(PNG·JPG)를 올려 주세요.",
     };
   }
   const boxWidth = box.x1 - box.x0 + 1;
@@ -367,7 +367,7 @@ export function recommendReferencePresetCombination(
     dimensions.push({
       dimension: "body",
       entry: bodyEntry,
-      reason: `실루엣 세로:가로 비 ${aspect.toFixed(1)}:1 → 약 ${heads}두신`,
+      reason: `실루엣 세로:가로 비율이 ${aspect.toFixed(1)}:1이라 약 ${heads}두신이에요`,
       evidenceColor: null,
       confidence: bodyConfidence,
     });
@@ -439,10 +439,10 @@ export function recommendReferencePresetCombination(
   const topEntry = findCharacterSlotEntry(`top:${topStyle}`);
   if (topEntry) {
     const topReason = topStyle === "dress"
-      ? `상의 실루엣이 엉덩이 아래까지 한 덩어리로 이어짐 — 하의는 원피스가 대신합니다`
+      ? `상의 실루엣이 엉덩이 아래까지 한 덩어리로 이어져요. 하의는 원피스가 대신해요`
       : topStyle === "hoodie"
         ? `소매·어깨 실루엣이 가슴보다 ${(sleeveWidth / chestWidth).toFixed(1)}배 넓게 퍼짐`
-        : `몸통이 분리된 상·하 실루엣 — 기본 상의`;
+        : `몸통이 위아래로 나뉜 실루엣이라 기본 상의를 골랐어요`;
     dimensions.push({
       dimension: "top",
       entry: topEntry,
@@ -482,7 +482,7 @@ export function recommendReferencePresetCombination(
   }
 
   if (dimensions.length === 0) {
-    return { ok: false, reason: "실루엣은 찾았지만 카탈로그에서 어울리는 프리셋을 고르지 못했습니다. 프리셋을 직접 골라 주세요." };
+    return { ok: false, reason: "실루엣은 찾았지만 카탈로그에서 어울리는 프리셋을 고르지 못했어요. 프리셋을 직접 골라 주세요." };
   }
   return { ok: true, dimensions: Object.freeze(dimensions), coverage };
 }

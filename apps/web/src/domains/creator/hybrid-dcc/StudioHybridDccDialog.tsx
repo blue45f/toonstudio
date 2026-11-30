@@ -187,11 +187,11 @@ export function StudioHybridDccDialog({
                 aria-live="polite"
               >
                 <p className="text-sm font-semibold text-fg">
-                  {bt("3D 작업 복구본을 확인하는 중입니다.", "Checking for recoverable 3D work.")}
+                  {bt("3D 작업 복구본을 확인하는 중이에요.", "Checking for recoverable 3D work.")}
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-fg-2">
                   {bt(
-                    "이전 작업을 안전하게 불러온 뒤 작업대를 엽니다. 닫아도 기존 작업은 변경되지 않습니다.",
+                    "이전 작업을 안전하게 불러온 뒤 작업대를 열어요. 닫아도 기존 작업은 변경되지 않아요.",
                     "Earlier work is loaded safely before the workbench opens. Closing now changes nothing.",
                   )}
                 </p>

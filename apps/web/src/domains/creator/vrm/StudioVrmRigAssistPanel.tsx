@@ -68,8 +68,8 @@ export function StudioVrmRigAssistPanel({
         드로잉 관절 보조
       </h3>
       <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
-        스타일화된 그림 참고용 프리셋입니다. 실제 사람의 연령·건강·장애·해부학적 특성이나
-        안전한 관절 가동 범위를 판단하는 의료 기능이 아닙니다.
+        스타일화된 그림 참고용 프리셋이에요. 실제 사람의 연령, 건강, 장애, 해부학적 특성이나
+        안전한 관절 가동 범위를 판단하는 의료 기능이 아니에요.
       </p>
 
       <label className="mt-2.5 block text-[0.68rem] font-semibold text-fg-2">
@@ -94,7 +94,7 @@ export function StudioVrmRigAssistPanel({
         <label className="flex min-h-9 cursor-pointer items-center justify-between gap-3 text-[0.68rem] font-semibold text-fg-2 pointer-coarse:min-h-11">
           <span>
             전신 IK 보조
-            <span className="ml-1 font-normal text-fg-3">root·골반·척추와 여러 체인을 반복 계산</span>
+            <span className="ml-1 font-normal text-fg-3">root, 골반, 척추와 여러 체인을 반복 계산</span>
           </span>
           <input
             type="checkbox"
@@ -140,8 +140,8 @@ export function StudioVrmRigAssistPanel({
       </label>
       {fullBodyIk && !footPlant ? (
         <p className="mt-1.5 text-[0.62rem] leading-relaxed text-fg-3" role="status">
-          전신 이동은 활성 손·발의 도달 범위를 보조합니다. 양발 고정을 켜면 두 다리까지
-          같은 반복 solve에 참여합니다.
+          전신 이동은 활성 손·발의 도달 범위를 보조해요. 양발 고정을 켜면 두 다리까지
+          같은 반복 solve에 참여해요.
         </p>
       ) : null}
       <div className="mt-2.5 rounded-md border border-line/60 bg-card/45 p-2">
@@ -165,7 +165,7 @@ export function StudioVrmRigAssistPanel({
           <dd className="numeral text-right">{translations.spine.map((value) => value.toFixed(2)).join(" / ")}m</dd>
         </dl>
         <p className="mt-1.5 text-[0.58rem] leading-relaxed text-fg-3">
-          미리보기 동안에는 장면만 바뀌며, 핸들을 놓을 때 포즈와 이동값을 한 번만 저장합니다.
+          미리보기 동안에는 장면만 바뀌며, 핸들을 놓을 때 포즈와 이동값을 한 번만 저장해요.
         </p>
       </div>
       <div className="mt-2.5 rounded-md border border-line/60 bg-card/45 p-2">
@@ -175,7 +175,7 @@ export function StudioVrmRigAssistPanel({
         </div>
         {ikConstraints.length === 0 ? (
           <p className="mt-1.5 text-[0.58rem] leading-relaxed text-fg-3">
-            손·발 마름모를 이동하면 장면 좌표에 고정점이 저장됩니다.
+            손·발 마름모를 이동하면 장면 좌표에 고정점이 저장돼요.
           </p>
         ) : (
           <ul className="mt-1.5 grid gap-1.5">
@@ -229,7 +229,7 @@ export function StudioVrmRigAssistPanel({
           </ul>
         )}
         <p className="mt-1.5 text-[0.58rem] leading-relaxed text-fg-3">
-          사용을 끄면 핸들과 계산에서 제외됩니다. ‘유지’는 다른 포즈 편집 중에도 목표를 함께 풉니다.
+          사용을 끄면 핸들과 계산에서 제외돼요. ‘유지’는 다른 포즈 편집 중에도 목표를 함께 풀어요.
         </p>
       </div>
     </section>

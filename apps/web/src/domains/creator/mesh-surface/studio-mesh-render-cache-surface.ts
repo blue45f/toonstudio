@@ -64,7 +64,7 @@ export function createStudioMeshRenderCacheSurface(
   attributes: SurfaceAttributes,
 ): StudioRenderMeshCacheSurface {
   if (!validBinding(binding) || !validAttributes(attributes, binding.indexCount)) {
-    throw new Error("평가 메시의 표시 속성 또는 기하 연결이 올바르지 않습니다.");
+    throw new Error("평가 메시의 표시 속성 또는 기하 연결이 올바르지 않아요.");
   }
   const content: SurfaceContent = {
     revision: 1, derivedMeshHash: binding.derivedMeshHash, geometryContentHash: binding.geometryContentHash,

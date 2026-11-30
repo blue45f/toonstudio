@@ -306,7 +306,7 @@ export function StudioBg3dSpatialModelerPanel({
 
   const handleRestoreScenesAndTags = () => {
     setStatusBanner(
-      `SKP 장면 ${restoredShots.length}개(카메라·직교투영·숨김 태그), 태그 ${restoredTags.length}개, 다이나믹 컴포넌트 ${restoredHierarchy.dynamicComponents.length}개 예제 복원 계산`,
+      `SKP 장면 ${restoredShots.length}개(카메라, 직교투영, 숨김 태그), 태그 ${restoredTags.length}개, 다이나믹 컴포넌트 ${restoredHierarchy.dynamicComponents.length}개 예제 복원 계산`,
     );
     onRestoreSkpScenes?.(restoredShots.length, restoredTags.length);
   };
@@ -379,7 +379,7 @@ export function StudioBg3dSpatialModelerPanel({
       <StudioBg3dV11UpperRoomAssemblerPanel disabled={disabled} onInsertPrimitives={onInsertScenePrimitives} organization={organization} roomDimensions={roomDimensions} />
       <details className="rounded-xl border border-line p-2.5" data-testid="spatial-modeler-example-tools">
         <summary className="cursor-pointer font-semibold">{t("studio.bg3d.architecture.examples", "모델링 예제 · 계산 미리보기")}</summary>
-        <p className="my-2 text-fg-2">{t("studio.bg3d.architecture.exampleScope", "아래 복원·배열·작도·태양광·CAD 도구는 내장 예제로 계산합니다. 현재 선택한 모델을 편집하거나 내보내지 않습니다. 지형·솔리드 결과는 배치 버튼으로 장면에 추가할 수 있습니다.")}</p>
+        <p className="my-2 text-fg-2">{t("studio.bg3d.architecture.exampleScope", "아래 복원, 배열, 작도, 태양광, CAD 도구는 내장 예제로 계산해요. 현재 선택한 모델을 편집하거나 내보내지 않아요. 지형·솔리드 결과는 배치 버튼으로 장면에 추가할 수 있어요.")}</p>
       {/* 예제 아코디언은 하나씩 펼쳐 숨겨진 내용 검색과 조작을 돕는다. */}
       <div className="space-y-2">
         <details name="spatial-modeler-workbench-accordion" open className="rounded-xl border border-line bg-card p-2.5">
@@ -471,7 +471,7 @@ export function StudioBg3dSpatialModelerPanel({
                 <p className="mt-1 text-[0.62rem] text-fg-3">
                   벽 두께 {wallThicknessMeters}m 대비{" "}
                   {pushPullPreview.holeCut
-                    ? "반대면 도달 → 창문 개구부 자동 관통 절단(Through-Hole Cut) 활성"
+                    ? "반대면에 닿으면 창문 개구부를 자동으로 관통 절단(Through-Hole Cut)해요"
                     : `일반 돌출 (${pushPullPreview.mesh.triangleCount} 삼각형)`}
                 </p>
               </div>

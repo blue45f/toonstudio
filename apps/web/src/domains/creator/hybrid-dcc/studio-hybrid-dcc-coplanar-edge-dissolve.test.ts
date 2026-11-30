@@ -62,7 +62,7 @@ function cubeUv(mesh: StudioEditableMesh, changedCorner = -1): StudioEditableMes
   return { ...mesh, uvLayer: decodeStudioMeshUvLayer({ revision: 1, topologyHash: hashStudioMeshUvTopology(mesh),
     corners: mesh.halfEdges.map((edge) => {
       const p = mesh.vertices[mesh.halfEdges[edge.prev]?.vertex ?? -1]?.position;
-      if (!p) throw new Error("원본 UV 코너가 없습니다.");
+      if (!p) throw new Error("원본 UV 코너가 없어요.");
       return { halfEdgeId: edge.id, u: Math.fround(p.x + 0.5 + (edge.id === changedCorner ? 0.5 : 0)), v: Math.fround(p.y + 0.5) };
     }),
   }, mesh) };

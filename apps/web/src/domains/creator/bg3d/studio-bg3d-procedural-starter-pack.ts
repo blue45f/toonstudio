@@ -298,7 +298,7 @@ export const STUDIO_BG3D_PROCEDURAL_STARTER_ASSETS = Object.freeze([
     id: "ts3d-corridor-module-v1",
     category: "architecture",
     label: "복도 모듈",
-    description: "앞뒤로 이어 붙일 수 있는 바닥·천장·양면 벽 모듈",
+    description: "앞뒤로 이어 붙일 수 있는 바닥, 천장, 양면 벽 모듈",
     tags: ["corridor", "hallway", "modular", "복도", "실내"],
     bounds: { width: 3, height: 2.8, depth: 5 },
     parts: [
@@ -340,7 +340,7 @@ export const STUDIO_BG3D_PROCEDURAL_STARTER_ASSETS = Object.freeze([
     id: "ts3d-door-module-v1",
     category: "opening",
     label: "기본 여닫이문",
-    description: "문짝·문틀·손잡이를 독립 파츠로 편집하는 문 모듈",
+    description: "문짝, 문틀, 손잡이를 독립 파츠로 편집하는 문 모듈",
     tags: ["door", "frame", "opening", "문", "문틀"],
     bounds: { width: 1.2, height: 2.35, depth: 0.14 },
     parts: [
@@ -355,7 +355,7 @@ export const STUDIO_BG3D_PROCEDURAL_STARTER_ASSETS = Object.freeze([
     id: "ts3d-writing-desk-v1",
     category: "furniture",
     label: "작업 책상",
-    description: "상판·다리·가림판을 각각 조절할 수 있는 기본 책상",
+    description: "상판, 다리, 가림판을 각각 조절할 수 있는 기본 책상",
     tags: ["desk", "workstation", "furniture", "책상", "가구"],
     bounds: { width: 1.6, height: 0.78, depth: 0.75 },
     parts: [
@@ -371,7 +371,7 @@ export const STUDIO_BG3D_PROCEDURAL_STARTER_ASSETS = Object.freeze([
     id: "ts3d-basic-chair-v1",
     category: "furniture",
     label: "기본 의자",
-    description: "좌판·등받이·네 다리로 구성한 가벼운 의자",
+    description: "좌판, 등받이, 네 다리로 구성한 가벼운 의자",
     tags: ["chair", "seat", "furniture", "의자", "가구"],
     bounds: { width: 0.55, height: 1, depth: 0.55 },
     parts: [
@@ -484,7 +484,7 @@ export const STUDIO_BG3D_PROCEDURAL_STARTER_ASSETS = Object.freeze([
     id: "ts3d-crosswalk-street-v1",
     category: "street",
     label: "횡단보도 거리",
-    description: "차도·보도·경계석·횡단보도를 묶은 반복 배치용 거리 모듈",
+    description: "차도, 보도, 경계석, 횡단보도를 묶은 반복 배치용 거리 모듈",
     tags: ["street", "road", "crosswalk", "거리", "횡단보도"],
     bounds: { width: 6.4, height: 0.2, depth: 6 },
     parts: buildCrosswalkParts(),
@@ -493,7 +493,7 @@ export const STUDIO_BG3D_PROCEDURAL_STARTER_ASSETS = Object.freeze([
     id: "ts3d-archway-v1",
     category: "architecture",
     label: "사각 아치 통로",
-    description: "기둥·인방·키스톤으로 만든 출입구 블록아웃",
+    description: "기둥, 인방, 키스톤으로 만든 출입구 블록아웃",
     tags: ["archway", "entrance", "architecture", "아치", "통로"],
     bounds: { width: 3, height: 3.1, depth: 0.55 },
     parts: [
@@ -552,8 +552,8 @@ const PACK_BUDGET = STUDIO_BG3D_PROCEDURAL_STARTER_ASSETS.reduce(
 export const STUDIO_BG3D_PROCEDURAL_STARTER_PACK = Object.freeze({
   id: STUDIO_BG3D_PROCEDURAL_STARTER_PACK_ID,
   version: STUDIO_BG3D_PROCEDURAL_STARTER_PACK_VERSION,
-  label: "절차형 3D 캐릭터·배경·소품",
-  description: "외부 파일 없이 BG3D 기본 도형으로 생성되는 41종 오리지널 CC0 에셋",
+  label: "절차형 3D 캐릭터, 배경, 소품",
+  description: "외부 파일 없이 BG3D 기본 도형으로 생성되는 41종 오리지널 CC0 소재",
   provenance: PROVENANCE,
   compatibility: COMPATIBILITY,
   budget: Object.freeze(PACK_BUDGET),

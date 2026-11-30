@@ -392,7 +392,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
         name: currentEntry.name,
       };
     } else {
-      setError(frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.hashOrSizeExceeded", "업로드한 VRM의 콘텐츠 해시를 확인하지 못했거나 휴대 가능한 프로젝트 자산 크기(96MB)를 넘었습니다."));
+      setError(frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.hashOrSizeExceeded", "업로드한 VRM의 콘텐츠 해시를 확인하지 못했거나 휴대 가능한 프로젝트 자산 크기(96MB)를 넘었어요."));
       return null;
     }
 
@@ -473,7 +473,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
     ) {
       setError(
         proportionRigStatus === "reload-required"
-          ? frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.rigUnverifiable", "체형 리그를 안전하게 확인할 수 없습니다. 캐릭터를 다시 불러온 뒤 추가해 주세요.")
+          ? frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.rigUnverifiable", "체형 리그를 안전하게 확인할 수 없어요. 캐릭터를 다시 불러온 뒤 추가해 주세요.")
           : frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.jointsPending", "현재 체형의 관절·의상·소품 계산이 끝난 뒤 다시 추가해 주세요."),
       );
       setStatus("ready");
@@ -481,7 +481,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
     }
     const insertLibraryEntry = libraryEntries.find((entry: VrmLibraryEntry) => entry.id === activeModelId);
     if (insertLibraryEntry?.source === "memory") {
-      setError(frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.memoryOnlyVrm", "현재 캐릭터를 저장하지 못해 이 탭에만 유지합니다. 새로고침하면 사라집니다. 저장 공간을 확보하고 다시 업로드한 뒤 프로젝트에 추가해 주세요."));
+      setError(frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.memoryOnlyVrm", "현재 캐릭터를 저장하지 못해 이 탭에만 유지해요. 새로고침하면 사라져요. 저장 공간을 확보하고 다시 업로드한 뒤 프로젝트에 추가해 주세요."));
       setStatus("ready");
       return;
     }
@@ -505,7 +505,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
     if (texturePaintPersistenceStatus === "error") {
       setError(
         texturePaintPersistenceError
-        || frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.restoreOriginalFailed", "저장된 표면 페인팅 원본을 복원하지 못해 재편집 장면을 안전하게 저장할 수 없습니다."),
+        || frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.restoreOriginalFailed", "저장된 표면 페인팅 원본을 복원하지 못해 재편집 장면을 안전하게 저장할 수 없어요."),
       );
       setStatus("ready");
       return;
@@ -531,7 +531,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
       currentTexturePaintRuntime?.getContentRevision() ?? 0;
 
     if (!currentCapture.gl || !currentCapture.scene || !currentCapture.camera || !currentVrm) {
-      setError(frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.sceneNotReady", "캡처할 VRM 장면이 아직 준비되지 않았습니다."));
+      setError(frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.sceneNotReady", "캡처할 VRM 장면이 아직 준비되지 않았어요."));
       setStatus(vrmRef.current ? "ready" : "error");
       return;
     }
@@ -549,7 +549,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
       return;
     }
     if (!persistentIkCaptureIsReady()) {
-      setError(frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.ikFixing", "손·발 고정점을 현재 포즈에 맞추는 중입니다. 보정 완료 후 다시 추가해 주세요."));
+      setError(frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.ikFixing", "손·발 고정점을 현재 포즈에 맞추는 중이에요. 보정 완료 후 다시 추가해 주세요."));
       setStatus("ready");
       return;
     }
@@ -568,7 +568,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
     }
 
     if (!acquireVrmCaptureOperation("insert")) {
-      setError(frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.captureBusy", "다른 3D 캡처가 진행 중입니다. 완료된 뒤 다시 추가해 주세요."));
+      setError(frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.captureBusy", "다른 3D 캡처가 진행 중이에요. 완료된 뒤 다시 추가해 주세요."));
       setStatus("ready");
       return;
     }
@@ -578,7 +578,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
     if (!captureVisualAuthority || !captureCameraIdentity) {
       resumeOrbit?.();
       releaseVrmCaptureOperation("insert");
-      setError(frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.captureViewNotReady", "추가할 3D 화면과 카메라가 아직 준비되지 않았습니다."));
+      setError(frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.captureViewNotReady", "추가할 3D 화면과 카메라가 아직 준비되지 않았어요."));
       setStatus("ready");
       return;
     }
@@ -645,7 +645,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
         !captureController.signal.aborted
         && !wardrobeCaptureAuthorityIsCurrent()
       ) {
-        setError(frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.wardrobeChanged", "캡처 중 의상 설정이 바뀌어 이미지를 추가하지 않았습니다. 현재 의상으로 다시 추가해 주세요."));
+        setError(frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.wardrobeChanged", "캡처 중 의상 설정이 바뀌어 이미지를 추가하지 않았어요. 현재 의상으로 다시 추가해 주세요."));
         setStatus("ready");
       }
     };
@@ -666,7 +666,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
         await pendingGrip;
       } catch (cause) {
         if (ownsCapture() && !captureController.signal.aborted) {
-          setError(getErrorMessage(cause, frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.captureAddFailed", "3D 데생 인형 캡처를 추가하지 못했습니다.")));
+          setError(getErrorMessage(cause, frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.captureAddFailed", "3D 데생 인형 캡처를 추가하지 못했어요.")));
         }
         captureController.abort();
       }
@@ -726,7 +726,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
             const result = sync();
             if (!result.ok) {
               throw new Error(
-                `${WARDROBE_SLOT_LABELS[slot]} 천 물리를 최신 포즈에 맞추지 못했습니다. 다시 시도해 주세요.`,
+                `${WARDROBE_SLOT_LABELS[slot]} 천 물리를 최신 포즈에 맞추지 못했어요. 다시 시도해 주세요.`,
               );
             }
           }
@@ -734,7 +734,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
           const { displayWidth, displayHeight, width, height } = vrmInsertCaptureSize(gl.domElement, frame ?? editableFrame);
           const bakedPose = bakeStudioVrmRuntimePose(currentVrm);
           if (!bakedPose) {
-            throw new Error("삽입할 VRM 자세를 회전 기반 데이터로 변환하지 못했습니다.");
+            throw new Error("삽입할 VRM 자세를 회전 기반 데이터로 변환하지 못했어요.");
           }
           const poseMetadata = buildVrmPoseDataUrlMetadata({
             ...captureVisualAuthority.fullState,
@@ -750,7 +750,7 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
             surfacePaint,
           );
           if (!sceneDocument) {
-            throw new Error("재편집 가능한 3D 데생 인형 장면을 만들지 못했습니다.");
+            throw new Error("재편집 가능한 3D 데생 인형 장면을 만들지 못했어요.");
           }
           const camera = resolveVrmCaptureCameraForFrame(viewportCamera, sceneDocument, frame, editableFrame);
           releaseCaptureHelpers = acquireVrmCaptureHelperLease({
@@ -790,13 +790,13 @@ export function useStudioVrmPoserRuntimeE(h: StudioVrmPoserHost): void {
             return;
           }
           if (accepted === false) {
-            throw new Error("편집 중 문서가 바뀌어 캡처를 삽입하지 않았습니다. 현재 페이지에서 다시 시도해 주세요.");
+            throw new Error("편집 중 문서가 바뀌어 캡처를 삽입하지 않았어요. 현재 페이지에서 다시 시도해 주세요.");
           }
           inserted = true;
         } catch (caughtError: unknown) {
           if (ownsCapture()) {
             setError(resolveStudioVrmTexturePaintArtifactErrorFromCause(caughtError)
-              ?? getErrorMessage(caughtError, frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.captureAddFailed", "3D 데생 인형 캡처를 추가하지 못했습니다.")));
+              ?? getErrorMessage(caughtError, frozenStatus6Text("studio.frozenStatus6.vrmRuntimeE.captureAddFailed", "3D 데생 인형 캡처를 추가하지 못했어요.")));
             setStatus(vrmRef.current ? "ready" : "error");
           }
         } finally {

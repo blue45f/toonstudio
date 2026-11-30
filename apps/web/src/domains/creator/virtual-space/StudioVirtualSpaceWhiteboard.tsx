@@ -207,11 +207,11 @@ function WhiteboardEmptyBoard({
     <strong>{bt("아직 아무것도 그려지지 않았어요.", "The board is still blank.")}</strong>
     <p>{canDraw
       ? bt(
-        "펜으로 첫 선을 그어보세요. 팀원에게 실시간으로 공유됩니다.",
+        "펜으로 첫 선을 그어보세요. 팀원에게 실시간으로 공유돼요.",
         "Draw your first stroke with the pen — it's shared with your team in real time.",
       )
       : bt(
-        "편집 권한이 있는 팀원이 그리면 여기에 표시됩니다.",
+        "편집 권한이 있는 팀원이 그리면 여기에 표시돼요.",
         "Strokes from teammates with edit access will appear here.",
       )}</p>
     {canDraw ? <button
@@ -269,7 +269,7 @@ function WhiteboardOfflinePanel() {
     <div className="studio-whiteboard-offline-body">
       <strong>{bt("연결을 기다리고 있어요", "Waiting for connection")}</strong>
       <p>{bt(
-        "같은 프로젝트의 참가자와 P2P로 연결 중입니다.",
+        "같은 프로젝트의 참가자와 P2P로 연결 중이에요.",
         "Connecting to teammates in this project over P2P.",
       )}</p>
       <p className="studio-whiteboard-offline-fix">
@@ -406,7 +406,7 @@ export function StudioVirtualSpaceWhiteboard({
       <div className="studio-whiteboard-title">
         <h2>{bt("협업 화이트보드", "Collaboration whiteboard")}</h2>
         <p>{bt(
-          "팀원과 실시간으로 그리고 메모하세요. 다른 사람의 획에는 이름표가 표시됩니다.",
+          "팀원과 실시간으로 그리고 메모하세요. 다른 사람의 획에는 이름표가 표시돼요.",
           "Draw and leave notes with teammates in real time. Strokes from others show a name tag.",
         )}</p>
       </div>
@@ -583,11 +583,11 @@ export function StudioVirtualSpaceWhiteboard({
 
     <p className="studio-whiteboard-foot">{snapshot.canEdit
       ? bt(
-          "지우개와 실행 취소는 내가 만든 항목에만 적용됩니다.",
+          "지우개와 실행 취소는 내가 만든 항목에만 적용돼요.",
           "The eraser and undo apply only to items you made.",
         )
       : bt(
-          "보기 권한으로 참여 중이어서 보드를 수정할 수 없습니다.",
+          "보기 권한으로 참여 중이어서 보드를 수정할 수 없어요.",
           "You joined with view-only access and cannot edit the board.",
         )}</p>
   </section>;

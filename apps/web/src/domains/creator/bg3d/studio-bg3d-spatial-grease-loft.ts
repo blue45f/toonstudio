@@ -235,7 +235,7 @@ export function loftGuideSurfaceFromCurves(input: {
   readonly vSteps?: number;
 }): GuideSurface3D {
   if (input.curves.length < 2 || input.curves.length > 4) {
-    throw new RangeError("가이드 로프트에는 2~4개의 공간 곡선이 필요합니다.");
+    throw new RangeError("가이드 로프트에는 2~4개의 공간 곡선이 필요해요.");
   }
   const uSteps = Math.max(2, Math.min(32, input.uSteps ?? 8));
   const vSteps = Math.max(2, Math.min(32, input.vSteps ?? 8));
@@ -572,7 +572,7 @@ export function serializeSpatialGreaseDocument(doc: SpatialGreaseDocument): {
   if (byteLength > SPATIAL_GREASE_MAX_BYTES) {
     return {
       ok: false,
-      reasonKo: `3D 공간 스트로크 문서 크기가 320KiB 예산(${byteLength}B)을 초과했습니다.`,
+      reasonKo: `3D 공간 스트로크 문서 크기가 320KiB 예산(${byteLength}B)을 초과했어요.`,
       byteLength,
     };
   }

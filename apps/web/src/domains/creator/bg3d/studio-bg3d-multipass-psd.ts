@@ -147,7 +147,7 @@ function assertRgbaShape(
   label: string,
 ): void {
   if (!(rgba instanceof Uint8ClampedArray) || rgba.length !== width * height * 4) {
-    throw new TypeError(`${label} 패스의 크기가 ${width}×${height}와 맞지 않습니다.`);
+    throw new TypeError(`${label} 패스의 크기가 ${width}×${height}와 맞지 않아요.`);
   }
 }
 
@@ -156,7 +156,7 @@ function assertCanvasSize(width: number, height: number): void {
     !Number.isSafeInteger(width) || width < 1 ||
     !Number.isSafeInteger(height) || height < 1
   ) {
-    throw new RangeError("멀티패스 PSD 캔버스 크기가 올바르지 않습니다.");
+    throw new RangeError("멀티패스 PSD 캔버스 크기가 올바르지 않아요.");
   }
 }
 
@@ -206,7 +206,7 @@ export function compositeSourceOver(
   top: Uint8ClampedArray,
 ): Uint8ClampedArray<ArrayBuffer> {
   if (base.length !== top.length) {
-    throw new TypeError("합성할 두 패스의 크기가 다릅니다.");
+    throw new TypeError("합성할 두 패스의 크기가 달라요.");
   }
   const out = new Uint8ClampedArray(base.length);
   for (let i = 0; i < base.length; i += 4) {
@@ -231,7 +231,7 @@ export function compositeMultiplyBlend(
   shade: Uint8ClampedArray,
 ): Uint8ClampedArray<ArrayBuffer> {
   if (base.length !== shade.length) {
-    throw new TypeError("곱하기 합성할 두 패스의 크기가 다릅니다.");
+    throw new TypeError("곱하기 합성할 두 패스의 크기가 달라요.");
   }
   const out = new Uint8ClampedArray(base.length);
   for (let i = 0; i < base.length; i += 4) {
@@ -294,7 +294,7 @@ export function composeBg3dMultiPassLayers(
   // 선화: 장면 주선 + 질감선 + 캐릭터 외곽선
   const line = mergeLineInk([scene.mainLine, scene.textureLine, characterLine]);
   if (line) layers.push({ id: "line", rgba: line });
-  else skipped.push({ pass: "line", reason: "추출된 선화 패스가 없어 선화 레이어를 만들지 않았습니다." });
+  else skipped.push({ pass: "line", reason: "추출된 선화 패스가 없어 선화 레이어를 만들지 않았어요." });
 
   // 음영: 장면 톤 × 캐릭터 그림자를 하나의 곱하기 레이어로
   const tonePresent = scene.tone && !isEmptyRgba(scene.tone);
@@ -306,12 +306,12 @@ export function composeBg3dMultiPassLayers(
   } else if (shadowPresent) {
     layers.push({ id: "shade", rgba: characterShadow! });
   } else {
-    skipped.push({ pass: "shade", reason: "음영으로 쓸 톤·그림자 패스가 없어 음영 레이어를 만들지 않았습니다." });
+    skipped.push({ pass: "shade", reason: "음영으로 쓸 톤·그림자 패스가 없어 음영 레이어를 만들지 않았어요." });
   }
   if (characterHighlight && !isEmptyRgba(characterHighlight)) {
     skipped.push({
       pass: "highlight",
-      reason: "하이라이트는 4레이어(선화/음영/밑색/배경) PSD 예산에 별도 레이어를 두지 않아 저장하지 않았습니다.",
+      reason: "하이라이트는 4레이어(선화/음영/밑색/배경) PSD 예산에 별도 레이어를 두지 않아 저장하지 않았어요.",
     });
   }
 
@@ -325,18 +325,18 @@ export function composeBg3dMultiPassLayers(
   } else if (flatPresent) {
     layers.push({ id: "flat", rgba: characterFlat! });
   } else {
-    skipped.push({ pass: "flat", reason: "베이스 컬러 패스가 없어 밑색 레이어를 만들지 않았습니다." });
+    skipped.push({ pass: "flat", reason: "베이스 컬러 패스가 없어 밑색 레이어를 만들지 않았어요." });
   }
 
   // 배경: 배경 분리 렌더 그대로 (위조하지 않음)
   if (scene.background && !isEmptyRgba(scene.background)) {
     layers.push({ id: "background", rgba: scene.background });
   } else {
-    skipped.push({ pass: "background", reason: "배경 분리 렌더가 없어 배경 레이어를 만들지 않았습니다." });
+    skipped.push({ pass: "background", reason: "배경 분리 렌더가 없어 배경 레이어를 만들지 않았어요." });
   }
 
   if (layers.length === 0) {
-    throw new Error("PSD로 저장할 레이어가 없습니다. 분리 렌더 패스를 먼저 준비해 주세요.");
+    throw new Error("PSD로 저장할 레이어가 없어요. 분리 렌더 패스를 먼저 준비해 주세요.");
   }
   return { width, height, layers: Object.freeze(layers), skipped: Object.freeze(skipped), includedCharacter };
 }
@@ -405,23 +405,23 @@ function admitMultiPassPsdLayers(
   height: number,
   layers: readonly Bg3dMultiPassPsdLayerInput[],
 ): void {
-  if (layers.length < 1) throw new RangeError("PSD로 저장할 레이어가 없습니다.");
+  if (layers.length < 1) throw new RangeError("PSD로 저장할 레이어가 없어요.");
   if (layers.length > STUDIO_BG3D_SHOT_PSD_MAX_LAYERS) {
     throw new RangeError(
-      `멀티패스 PSD는 최대 ${STUDIO_BG3D_SHOT_PSD_MAX_LAYERS}레이어까지 지원합니다.`,
+      `멀티패스 PSD는 최대 ${STUDIO_BG3D_SHOT_PSD_MAX_LAYERS}레이어까지 지원해요.`,
     );
   }
   const pixels = width * height;
   if (!Number.isSafeInteger(pixels) || pixels < 1) {
-    throw new RangeError("멀티패스 PSD 캔버스 크기가 올바르지 않습니다.");
+    throw new RangeError("멀티패스 PSD 캔버스 크기가 올바르지 않아요.");
   }
   if (pixels > STUDIO_BG3D_SHOT_PSD_MAX_CANVAS_PIXELS) {
     throw new RangeError(
-      `멀티패스 PSD 캔버스는 ${STUDIO_BG3D_SHOT_PSD_MAX_CANVAS_PIXELS.toLocaleString("ko-KR")}px까지 지원합니다.`,
+      `멀티패스 PSD 캔버스는 ${STUDIO_BG3D_SHOT_PSD_MAX_CANVAS_PIXELS.toLocaleString("ko-KR")}px까지 지원해요.`,
     );
   }
   if (pixels * layers.length > STUDIO_BG3D_SHOT_PSD_MAX_AGGREGATE_LAYER_PIXELS) {
-    throw new RangeError("멀티패스 PSD 레이어 합계 픽셀이 예산을 넘습니다. 해상도를 낮춰 주세요.");
+    throw new RangeError("멀티패스 PSD 레이어 합계 픽셀이 예산을 넘어요. 해상도를 낮춰 주세요.");
   }
 }
 
@@ -435,10 +435,10 @@ export function buildBg3dMultiPassPsd(input: BuildBg3dMultiPassPsdInput): Bg3dMu
   const ordered = [...BG3D_MULTIPASS_PSD_LAYER_ORDER]
     .map((id) => input.layers.find((layer) => layer.id === id))
     .filter((layer): layer is Bg3dMultiPassPsdLayerInput => !!layer);
-  if (ordered.length === 0) throw new Error("PSD로 저장할 레이어가 없습니다.");
+  if (ordered.length === 0) throw new Error("PSD로 저장할 레이어가 없어요.");
   const seen = new Set<Bg3dMultiPassPsdLayerId>();
   for (const layer of ordered) {
-    if (seen.has(layer.id)) throw new TypeError("멀티패스 PSD 레이어 ID가 중복되었습니다.");
+    if (seen.has(layer.id)) throw new TypeError("멀티패스 PSD 레이어 ID가 중복됐어요.");
     seen.add(layer.id);
     assertRgbaShape(layer.rgba, width, height, BG3D_MULTIPASS_PSD_LAYER_LABELS[layer.id]);
   }
@@ -483,7 +483,7 @@ export function buildBg3dMultiPassPsd(input: BuildBg3dMultiPassPsdInput): Bg3dMu
     });
   } catch (error) {
     throw new Error(
-      `PSD 파일을 만들지 못했습니다: ${error instanceof Error ? error.message : String(error)}`,
+      `PSD 파일을 만들지 못했어요: ${error instanceof Error ? error.message : String(error)}`,
       { cause: error },
     );
   }
@@ -493,7 +493,7 @@ export function buildBg3dMultiPassPsd(input: BuildBg3dMultiPassPsdInput): Bg3dMu
     bytes[0] !== 0x38 || bytes[1] !== 0x42 || bytes[2] !== 0x50 || bytes[3] !== 0x53 ||
     bytes[4] !== 0 || bytes[5] !== 1
   ) {
-    throw new RangeError("멀티패스 PSD 결과가 signature, version 또는 출력 예산을 벗어났습니다.");
+    throw new RangeError("멀티패스 PSD 결과가 signature, version 또는 출력 예산을 벗어났어요.");
   }
   const blobBuffer = bytes.buffer instanceof ArrayBuffer &&
     bytes.byteOffset === 0 && bytes.byteLength === bytes.buffer.byteLength
@@ -515,7 +515,7 @@ export function buildBg3dMultiPassPsd(input: BuildBg3dMultiPassPsdInput): Bg3dMu
 
 /** 영수증 요약 문구 — 패널 상태 배너용. */
 export function multiPassPsdResultMessage(receipt: Bg3dMultiPassPsdReceipt): string {
-  const parts = [`PSD 저장 완료 — 레이어 ${receipt.layerNames.length}개`];
+  const parts = [`PSD를 저장했어요. 레이어 ${receipt.layerNames.length}개`];
   if (receipt.includedCharacter) parts.push("캐릭터 합성 포함");
   if (receipt.skipped.length > 0) parts.push(`건너뜀 ${receipt.skipped.length}건`);
   return parts.join(" · ");

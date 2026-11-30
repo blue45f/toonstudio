@@ -30,7 +30,7 @@ export function useStudioBg3dCatalogModelSeed({ sourceId, ready, sessionKey, imp
         if (signal.aborted) return;
         const item = findStudioBg3dModelInsertBySourceId(sourceId);
         if (!item?.assetUrl || !item.assetLicense) {
-          throw new Error("선택한 배경 소품의 3D 원본을 카탈로그에서 찾을 수 없습니다.");
+          throw new Error("선택한 배경 소품의 3D 원본을 카탈로그에서 찾을 수 없어요.");
         }
         if (item.bundledEnvironmentId) {
           // 설치형 배경은 정본 모델 ID로 연결해야 다른 기기에서도 배포본과 해시로 복원된다.
@@ -38,7 +38,7 @@ export function useStudioBg3dCatalogModelSeed({ sourceId, ready, sessionKey, imp
           return;
         }
         const response = await fetch(item.assetUrl, { signal });
-        if (!response.ok) throw new Error(`${item.label} 모델을 불러오지 못했습니다 (HTTP ${response.status}).`);
+        if (!response.ok) throw new Error(`${item.label} 모델을 불러오지 못했어요 (HTTP ${response.status}).`);
         const blob = await response.blob();
         if (signal.aborted) return;
         const file = new File([blob], `${item.label}.glb`, { type: "model/gltf-binary" });
@@ -48,9 +48,9 @@ export function useStudioBg3dCatalogModelSeed({ sourceId, ready, sessionKey, imp
         const placed = await place([file], {
           status: "licensed", licenseName: item.assetLicense, commercialUse: true, attributionRequired: false,
         }, signal, placement);
-        if (!placed && !signal.aborted) report((previous) => previous ?? `${item.label} 모델을 배치하지 못했습니다.`);
+        if (!placed && !signal.aborted) report((previous) => previous ?? `${item.label} 모델을 배치하지 못했어요.`);
       } catch (error) {
-        if (!signal.aborted) report(error instanceof Error ? error.message : "배경 모델을 불러오지 못했습니다.");
+        if (!signal.aborted) report(error instanceof Error ? error.message : "배경 모델을 불러오지 못했어요.");
       } finally {
         if (!signal.aborted) finish();
       }

@@ -40,15 +40,15 @@ export interface StudioVrmProjectArchiveAttestationDialogProps {
 const ACTOR_OPTIONS = Object.freeze({
   author: {
     label: "VRM 저작자 본인",
-    description: "프로젝트에 포함된 모든 VRM을 직접 만든 저작자입니다.",
+    description: "프로젝트에 포함된 모든 VRM을 직접 만든 저작자예요.",
   },
   "separately-licensed-person": {
     label: "별도 이용 허락을 받은 사람",
-    description: "모든 VRM 저작자 또는 권리자에게 별도 이용 허락을 받았습니다.",
+    description: "모든 VRM 저작자 또는 권리자에게 별도 이용 허락을 받았어요.",
   },
   other: {
     label: "그 밖의 허용 사용자",
-    description: "모든 VRM의 이용 조건이 일반 사용자의 아바타 이용을 허용합니다.",
+    description: "모든 VRM의 이용 조건이 일반 사용자의 아바타 이용을 허용해요.",
   },
 } satisfies Record<ArchiveActorBasis, { readonly label: string; readonly description: string }>);
 
@@ -109,7 +109,7 @@ function validationMessage(input: {
     return {
       ready: false,
       tone: "blocking",
-      text: input.team ? "모든 이용 조건을 확인해야 팀에 컷을 공유할 수 있습니다." : vrmPanelStatusText("studio.vrmPanelStatus.archiveAttestation.unknownBlocksExport", "‘확인하지 못함’이 포함되어 archive 내보내기를 진행할 수 없습니다."),
+      text: input.team ? "모든 이용 조건을 확인해야 팀에 컷을 공유할 수 있어요." : vrmPanelStatusText("studio.vrmPanelStatus.archiveAttestation.unknownBlocksExport", "‘확인하지 못함’이 포함되어 archive 내보내기를 진행할 수 없어요."),
     };
   }
   if (!input.attributionConfirmed) {
@@ -122,7 +122,7 @@ function validationMessage(input: {
   return {
     ready: true,
     tone: "ready",
-    text: input.team ? "이용 조건을 확인했습니다. 팀에 컷을 저장할 수 있습니다." : "필수 확인이 완료되었습니다. VRM을 포함한 archive를 만들 수 있습니다.",
+    text: input.team ? "이용 조건을 확인했어요. 팀에 컷을 저장할 수 있어요." : "필수 확인이 완료됐어요. VRM을 포함한 archive를 만들 수 있어요.",
   };
 }
 
@@ -235,7 +235,7 @@ export function StudioVrmProjectArchiveAttestationDialog({
               {plan.destination === "team-cut" ? "작품 팀에 공유할 VRM 이용 조건" : "VRM archive 이용 조건 확인"}
             </h2>
             <p id={descriptionId} className="mt-1 max-w-[70ch] text-xs leading-relaxed text-fg-2">
-              {plan.destination === "team-cut" ? "이 작품을 볼 수 있는 팀원이 원본 VRM과 채색 파일을 받아 컷을 열 수 있습니다. 작가와 이용 조건을 확인해 주세요." : "원본 VRM 파일이 프로젝트 archive에 포함됩니다. 현재 프로젝트의 실제 이용 맥락을 직접 확인해 주세요."}
+              {plan.destination === "team-cut" ? "이 작품을 볼 수 있는 팀원이 원본 VRM과 채색 파일을 받아 컷을 열 수 있어요. 작가와 이용 조건을 확인해 주세요." : "원본 VRM 파일이 프로젝트 archive에 포함돼요. 현재 프로젝트의 실제 이용 맥락을 직접 확인해 주세요."}
             </p>
           </div>
           <button
@@ -256,7 +256,7 @@ export function StudioVrmProjectArchiveAttestationDialog({
           <fieldset>
             <legend className="text-sm font-bold text-fg">1. 아바타 사용자 관계</legend>
             <p className="mt-1 text-xs leading-relaxed text-fg-3">
-              모든 포함 모델에 공통으로 허용되는 관계만 표시됩니다. 자동 선택되지 않습니다.
+              모든 포함 모델에 공통으로 허용되는 관계만 표시돼요. 자동 선택되지 않아요.
             </p>
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
               {plan.permittedActorBases.map((basis) => {
@@ -300,7 +300,7 @@ export function StudioVrmProjectArchiveAttestationDialog({
               2. 콘텐츠 분류
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-fg-3">
-              네 항목을 모두 선택해야 합니다. ‘확인하지 못함’은 안전을 위해 내보내기를 차단합니다.
+              네 항목을 모두 선택해야 해요. ‘확인하지 못함’은 안전을 위해 내보내기를 차단해요.
             </p>
             <div className="mt-3 divide-y divide-line rounded-xl border border-line bg-card/35">
               {CONTENT_FIELDS.map((field) => (
@@ -355,7 +355,7 @@ export function StudioVrmProjectArchiveAttestationDialog({
               {plan.destination === "team-cut" ? "3. 팀원에게 표시할 크레딧" : "3. archive에 보존할 정확한 크레딧"}
             </h3>
             <p className="mt-1 text-xs leading-relaxed text-fg-3">
-              아래 문자열은 모델 이용 조건에서 가져온 원문입니다. 순서와 내용을 바꾸지 않고 그대로 보존합니다.
+              아래 문자열은 모델 이용 조건에서 가져온 원문이에요. 순서와 내용을 바꾸지 않고 그대로 보존해요.
             </p>
             <ol
               className="mt-3 divide-y divide-line overflow-hidden rounded-xl border border-line bg-canvas/55"
@@ -406,7 +406,7 @@ export function StudioVrmProjectArchiveAttestationDialog({
                 className="mt-0.5 size-4 shrink-0 accent-accent"
               />
               <span className="text-xs font-semibold leading-relaxed text-fg">
-                {plan.destination === "team-cut" ? "표시된 크레딧을 순서와 내용 그대로 팀 컷에 보존합니다." : "표시된 모든 크레딧 원문을 순서와 내용 변경 없이 archive에 보존합니다."}
+                {plan.destination === "team-cut" ? "표시된 크레딧을 순서와 내용 그대로 팀 컷에 보존해요." : "표시된 모든 크레딧 원문을 순서와 내용 변경 없이 archive에 보존해요."}
               </span>
             </label>
           </section>

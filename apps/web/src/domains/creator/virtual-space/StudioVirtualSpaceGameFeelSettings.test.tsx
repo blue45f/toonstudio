@@ -69,7 +69,7 @@ describe("StudioVirtualSpaceGameFeelSettings", () => {
   it("OS reduced-motion이 켜져 있으면 안내 문구와 함께 컨트롤이 비활성화된다", () => {
     mockReducedMotion(true);
     render(<StudioVirtualSpaceGameFeelSettings value={DEFAULT_STUDIO_VIRTUAL_GAME_FEEL} onChange={() => {}} />);
-    expect(screen.getByText(/모든 효과가 자동으로 꺼졌습니다/)).toBeTruthy();
+    expect(screen.getByText(/모든 효과가 자동으로 꺼졌어요/)).toBeTruthy();
     const shake = screen.getByRole("checkbox", { name: /화면 흔들림/ }) as HTMLInputElement;
     expect(shake.disabled).toBe(true);
     openAdvanced();

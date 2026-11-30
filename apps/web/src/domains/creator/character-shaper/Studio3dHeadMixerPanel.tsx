@@ -135,7 +135,7 @@ export function Studio3dHeadMixerPanel({
           checked={isAsymmetric}
           disabled={disabled}
           label="좌우 비대칭 편집"
-          description="눈·광대·턱·귀·입꼬리를 왼쪽과 오른쪽으로 분리해 조절합니다."
+          description="눈, 광대, 턱, 귀, 입꼬리를 왼쪽과 오른쪽으로 분리해 조절해요."
           labelClassName="text-xs font-medium text-fg-2"
           descriptionClassName="text-[0.6875rem] text-fg-3"
           onChange={(checked) => {
@@ -147,7 +147,7 @@ export function Studio3dHeadMixerPanel({
           checked={state.showLoomisGuide}
           disabled={disabled}
           label="루미스·중심선 3D 가이드"
-          description="두개골 구·측면 타원·안면 3등분 기준선을 뷰포트에 투영합니다."
+          description="두개골 구·측면 타원·안면 3등분 기준선을 뷰포트에 투영해요."
           labelClassName="text-xs font-medium text-fg-2"
           descriptionClassName="text-[0.6875rem] text-fg-3"
           onChange={(showLoomisGuide) => onChange({ ...state, showLoomisGuide })}

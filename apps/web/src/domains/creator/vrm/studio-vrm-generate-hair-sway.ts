@@ -42,10 +42,10 @@ export type StudioVrmHairSwayLimit = {
 
 export const STUDIO_VRM_HAIR_SWAY_LIMITS: Readonly<Record<StudioVrmHairSwayParamKey, StudioVrmHairSwayLimit>> =
   Object.freeze({
-    stiffness: { label: "단단함", hint: "높을수록 원래 모양으로 빨리 돌아옵니다", min: 0.3, max: 3, step: 0.05 },
-    gravity: { label: "처짐", hint: "높을수록 아래로 늘어집니다", min: 0, max: 3, step: 0.05 },
-    drag: { label: "공기 저항", hint: "높을수록 흔들림이 빨리 멎습니다", min: 0.4, max: 1.6, step: 0.05 },
-    hitRadius: { label: "충돌 반경", hint: "높을수록 머리·몸을 더 넉넉히 피합니다", min: 0, max: 2, step: 0.05 },
+    stiffness: { label: "단단함", hint: "높을수록 원래 모양으로 빨리 돌아와요", min: 0.3, max: 3, step: 0.05 },
+    gravity: { label: "처짐", hint: "높을수록 아래로 늘어져요", min: 0, max: 3, step: 0.05 },
+    drag: { label: "공기 저항", hint: "높을수록 흔들림이 빨리 멎어요", min: 0.4, max: 1.6, step: 0.05 },
+    hitRadius: { label: "충돌 반경", hint: "높을수록 머리·몸을 더 넉넉히 피해요", min: 0, max: 2, step: 0.05 },
   });
 
 /**
@@ -63,7 +63,7 @@ export const STUDIO_VRM_HAIR_SWAY_LIMITS: Readonly<Record<StudioVrmHairSwayParam
  */
 export const STUDIO_VRM_HAIR_SWAY_BONES = Object.freeze({
   label: "본 수",
-  hint: "흔들리며 휘는 마디 수예요. 많을수록 부드럽게 휘고, 적을수록 곧게 움직여요. 가만히 있을 때 처지는 정도는 비슷하게 맞춥니다.",
+  hint: "흔들리며 휘는 마디 수예요. 많을수록 부드럽게 휘고, 적을수록 곧게 움직여요. 가만히 있을 때 처지는 정도는 비슷하게 맞춰요.",
   min: 2,
   max: 8,
   step: 1,

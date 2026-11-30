@@ -138,7 +138,7 @@ export const OFFICE2D_ROOM_ART_SPECS: Readonly<Record<string, Office2dRoomArtSpe
     workstationId: "nb-lobby-recruit-conservatory",
     badgeKo: "🌿 바이오필릭 웰컴 로비",
     badgeEn: "Biophilic Lobby",
-    sfxKo: "환영합니다 👋",
+    sfxKo: "환영해요 👋",
     sfxEn: "WELCOME 👋",
     accent: "#10b981",
   },

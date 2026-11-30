@@ -62,8 +62,8 @@ export function StudioVrmBroadcastPreviewPanel({
         <div className="min-w-0">
           <h3 id={titleId} className="text-sm font-bold text-fg">방송 미리보기</h3>
           <p id={authorityId} className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-            현재 VRM 장면을 고정 크로마 배경에서 확인합니다. 녹화·송출 연결은 만들지 않으며,
-            카메라와 배경 선택을 프로젝트·OPFS·Undo 기록에 저장하지 않습니다.
+            현재 VRM 장면을 고정 크로마 배경에서 확인해요. 녹화·송출 연결은 만들지 않으며,
+            카메라와 배경 선택을 프로젝트, OPFS, Undo 기록에 저장하지 않아요.
           </p>
         </div>
       </header>
@@ -116,7 +116,7 @@ export function StudioVrmBroadcastPreviewPanel({
           ? error
           : disabledReason
             ? disabledReason
-            : "현재 카메라 구도를 그대로 사용하며 편집 UI와 장면 환경·바닥 그림자만 임시로 숨깁니다."}
+            : "현재 카메라 구도를 그대로 사용하며 편집 UI와 장면 환경·바닥 그림자만 임시로 숨겨요."}
       </p>
 
       <button
@@ -171,7 +171,7 @@ export function StudioVrmBroadcastPreviewOverlay({
         role="status"
         aria-live="polite"
       >
-        방송 미리보기 실행 중 · 녹화와 송출은 외부 도구에서 제어합니다.
+        방송 미리보기 실행 중 · 녹화와 송출은 외부 도구에서 제어해요.
       </p>
     </div>
   );
@@ -214,7 +214,7 @@ export function StudioVrmBroadcastPreviewBridge({
       try {
         result.lease.release();
       } catch {
-        reportError(translateNow("studio.vrmPanelStatus.broadcastPreview.restoreBackgroundFailed", "기존 3D 배경을 복원하지 못했습니다. 편집기를 닫았다가 다시 열어 주세요."));
+        reportError(translateNow("studio.vrmPanelStatus.broadcastPreview.restoreBackgroundFailed", "기존 3D 배경을 복원하지 못했어요. 편집기를 닫았다가 다시 열어 주세요."));
       }
     };
   }, [environmentRef, groundRef, invalidate, receipt, renderer, scene]);

@@ -508,31 +508,31 @@ export const WEBTOON_OUTLINER_TAG_VISIBILITY_PRESETS: Readonly<
     id: "interior-clean-line",
     labelKo: "실내 정밀 선화 모드 (잡동사니·천장등 숨김)",
     hiddenTags: ["ceiling-fixture", "clutter-props", "exterior-trees", "helper-dummies"],
-    descriptionKo: "배경 펜선이 복잡해지는 소품과 천장 조명을 숨겨 깔끔한 실내 선화를 추출합니다.",
+    descriptionKo: "배경 펜선이 복잡해지는 소품과 천장 조명을 숨겨 깔끔한 실내 선화를 추출해요.",
   },
   "hide-ceiling-lights": {
     id: "hide-ceiling-lights",
     labelKo: "하이앵글 컷용 천장·조명 숨김",
     hiddenTags: ["ceiling", "ceiling-fixture", "chandeliers"],
-    descriptionKo: "위에서 내려다보는 부감(High-Angle) 컷에서 시야를 가리는 천장과 샹들리에를 숨깁니다.",
+    descriptionKo: "위에서 내려다보는 부감(High-Angle) 컷에서 시야를 가리는 천장과 샹들리에를 숨겨요.",
   },
   "hide-small-props": {
     id: "hide-small-props",
     labelKo: "원경·와이드 샷용 소품 숨김",
     hiddenTags: ["clutter-props", "tableware", "stationery", "books-detail"],
-    descriptionKo: "전경/설정 샷에서 선 뭉침을 유발하는 미세 소품 태그를 일괄 비활성화합니다.",
+    descriptionKo: "전경/설정 샷에서 선 뭉침을 유발하는 미세 소품 태그를 일괄 비활성화해요.",
   },
   "actor-blocking-clear": {
     id: "actor-blocking-clear",
     labelKo: "인물 작화 동선 확보 (전경 의자·탁자 숨김)",
     hiddenTags: ["foreground-chairs", "center-table", "helper-dummies"],
-    descriptionKo: "캐릭터 전신·상반신 작화 영역과 겹치는 전경 가구를 즉시 숨깁니다.",
+    descriptionKo: "캐릭터 전신·상반신 작화 영역과 겹치는 전경 가구를 즉시 숨겨요.",
   },
   "show-all": {
     id: "show-all",
     labelKo: "모든 Outliner 태그 표시",
     hiddenTags: [],
-    descriptionKo: "숨겨진 모든 SketchUp 태그와 컴포넌트 계층을 표시합니다.",
+    descriptionKo: "숨겨진 모든 SketchUp 태그와 컴포넌트 계층을 표시해요.",
   },
 });
 

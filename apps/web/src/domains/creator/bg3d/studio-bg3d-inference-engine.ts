@@ -875,14 +875,14 @@ export function resolveStudioBg3dInference(query: StudioBg3dInferenceQuery): Stu
     return failureOutcome(
       probeResult.reason,
       probeResult.reason === "invalid-cursor"
-        ? "커서 위치가 올바르지 않아 추론을 건너뜁니다."
-        : "화면 배율이 올바르지 않아 추론을 건너뜁니다.",
+        ? "커서 위치가 올바르지 않아 추론을 건너뛰어요."
+        : "화면 배율이 올바르지 않아 추론을 건너뛰어요.",
     );
   }
   const probe = probeResult.probe;
   const reference = query.referencePoint ?? null;
   if (reference !== null && (!isFiniteVec3(reference) || !isWithinWorldBounds(reference))) {
-    return failureOutcome("invalid-reference", "기준점 좌표가 올바르지 않아 추론을 건너뜁니다.");
+    return failureOutcome("invalid-reference", "기준점 좌표가 올바르지 않아 추론을 건너뛰어요.");
   }
 
   const pointerScale = POINTER_SCALE[query.pointer ?? "mouse"];
@@ -1002,7 +1002,7 @@ export function resolveStudioBg3dInference(query: StudioBg3dInferenceQuery): Stu
 
   let winner = candidates[0] ?? null;
   if (!winner) {
-    if (!probe.anchor) return failureOutcome("no-target", "커서 아래에 잡을 수 있는 위치가 없습니다.");
+    if (!probe.anchor) return failureOutcome("no-target", "커서 아래에 잡을 수 있는 위치가 없어요.");
     winner = baseCandidate({ id: "free", kind: "free", point: probe.anchor, distancePx: 0 });
   }
 

@@ -253,7 +253,7 @@ function FaceModelingBody({ model }: { readonly model: StudioHybridDccFaceModeli
     <div className="space-y-3 border-t border-line p-3" data-studio-hybrid-dcc-face-modeling-body="true">
       <p className="text-[11px] leading-relaxed text-fg-3">
         {bt(
-          "면을 선택한 뒤 거리·도형·경로를 입력해 모델링합니다. 확정하기 전에는 3D 화면에 미리보기만 보이고 문서와 되돌리기 기록은 바뀌지 않으며, 확정은 되돌리기 한 번으로 원래대로 돌아갑니다.",
+          "면을 선택한 뒤 거리, 도형, 경로를 입력해 모델링해요. 확정하기 전에는 3D 화면에 미리보기만 보이고 문서와 되돌리기 기록은 바뀌지 않으며, 확정은 되돌리기 한 번으로 원래대로 돌아가요.",
           "Select a face, then enter a distance, shape or path. Until you confirm, only a preview shows in the 3D view and neither the document nor the undo history changes; confirming is a single undo step.",
         )}
       </p>

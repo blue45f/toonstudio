@@ -101,7 +101,7 @@ describe("2D scene browser", () => {
     render(<Harness />);
     fireEvent.change(screen.getByLabelText("소재 구분"), { target: { value: incompatible.quality } });
     fireEvent.change(screen.getByLabelText("원본 비율"), { target: { value: incompatible.orientation } });
-    expect(screen.getByText(/조건에 맞는 배경이 없습니다/u)).toBeTruthy();
+    expect(screen.getByText(/조건에 맞는 배경이 없어요/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "필터 초기화" }));
     expect(document.querySelectorAll("[data-studio-2d-asset]").length).toBeGreaterThan(0);
   });
@@ -121,7 +121,7 @@ describe("2D scene browser", () => {
     );
 
     rerender(<Studio2dSceneBrowser {...props} groups={[]} loading={false} error={null} />);
-    expect(screen.getByText("조건에 맞는 배경이 없습니다.")).toBeTruthy();
+    expect(screen.getByText("조건에 맞는 배경이 없어요.")).toBeTruthy();
     expect(document.querySelector('[data-studio-surface-state="empty"] img')?.getAttribute("src")).toBe(
       "/brand/theme-scenes/ink-studio.svg",
     );
@@ -175,7 +175,7 @@ describe("2D scene browser", () => {
     fireEvent.click(screen.getByRole("button", { name: `${title} 확대 미리보기` }));
     const dialog = screen.getByRole("dialog", { name: title });
     loadImage(within(dialog).getByAltText(title), previewScene, 200);
-    expect(within(dialog).getByRole("alert").textContent).toContain("재검수 전 삽입할 수 없습니다");
+    expect(within(dialog).getByRole("alert").textContent).toContain("재검수 전 삽입할 수 없어요");
     expect(within(dialog).getByRole("alert").querySelector("img")?.getAttribute("src")).toBe(
       "/brand/theme-scenes/contrast-studio.svg",
     );

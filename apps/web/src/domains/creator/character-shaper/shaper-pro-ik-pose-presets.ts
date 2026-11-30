@@ -79,7 +79,7 @@ export const SHAPER_HAND_SOCKET_PROPS: readonly ShaperHandSocketPropSpec[] = Obj
   {
     kind: "pen",
     labelKo: "펜·스타일러스",
-    hintKo: "엄지·검지·중지 3점 정밀 핀치 그립으로 필기·드로잉 컷에 최적화",
+    hintKo: "엄지, 검지, 중지로 정밀하게 집는 그립이라 필기나 드로잉 컷에 잘 맞아요",
     propIdAlias: "pen",
     gripStyle: "tripod-pinch",
     supportsTwoHanded: false,
@@ -337,7 +337,7 @@ export const SHAPER_DUO_INTERACTION_PRESETS: readonly ShaperDuoInteractionPreset
   {
     id: "collar-grab",
     labelKo: "멱살 잡기",
-    summaryKo: "상대 목깃 높이에 손목 IK를 고정해 긴장감을 극대화하는 드라마·액션 대치",
+    summaryKo: "상대 목깃 높이에 손목 IK를 고정해 긴장감을 높이는 드라마·액션 대치",
     genre: "action",
     contactType: "collar",
     defaultSpacingMeters: 0.62,

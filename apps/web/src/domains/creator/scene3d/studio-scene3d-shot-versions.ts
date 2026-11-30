@@ -81,7 +81,7 @@ export function materializeStudioScene3dVersionedCut(input: StudioScene3dVersion
 export function compareStudioScene3dCutSource(cut: StudioScene3dVersionedCut, input: StudioScene3dCutSource) {
   const current = parseCut(cut);
   const candidate = parseStudioScene3dCutSource(input);
-  if (candidate.scene.documentId !== current.source.scene.documentId) fail("다른 장면의 원본으로 컷을 바꿀 수 없습니다.");
+  if (candidate.scene.documentId !== current.source.scene.documentId) fail("다른 장면의 원본으로 컷을 바꿀 수 없어요.");
   const characterIds = new Set([...Object.keys(current.source.characters), ...Object.keys(candidate.characters)]);
   return owned({
     sceneChanged: hash(current.source.scene) !== hash(candidate.scene) || hash(current.source.legacyBg3d) !== hash(candidate.legacyBg3d)
@@ -108,12 +108,12 @@ export function updateStudioScene3dCutSource(cut: StudioScene3dVersionedCut, inp
   compareStudioScene3dCutSource(cut, input);
   const candidate = parseStudioScene3dCutSource(input);
   const selected = new Set(selection.characterIds);
-  for (const key of selected) if (!candidate.characters[key]) fail("선택한 캐릭터 원본이 없습니다.");
-  if (selection.scene && candidate.scene.revision < cut.source.scene.revision) fail("장면 원본 버전을 되돌릴 수 없습니다.");
+  for (const key of selected) if (!candidate.characters[key]) fail("선택한 캐릭터 원본이 없어요.");
+  if (selection.scene && candidate.scene.revision < cut.source.scene.revision) fail("장면 원본 버전을 되돌릴 수 없어요.");
   for (const key of selected) {
     const previous = cut.source.characters[key];
     const next = candidate.characters[key];
-    if (previous && (next.revision < previous.revision || (next.revision === previous.revision && hash(next) !== hash(previous)))) fail("캐릭터 원본 버전이 이전이거나 같은 버전에 다른 내용이 있습니다.");
+    if (previous && (next.revision < previous.revision || (next.revision === previous.revision && hash(next) !== hash(previous)))) fail("캐릭터 원본 버전이 이전이거나 같은 버전에 다른 내용이 있어요.");
   }
   const characters = { ...cut.source.characters };
   for (const key of selected) characters[key] = candidate.characters[key];
@@ -121,7 +121,7 @@ export function updateStudioScene3dCutSource(cut: StudioScene3dVersionedCut, inp
   const entities = baseScene.entities.map((entity) => {
     if (entity.kind !== "character") return entity;
     const character = characters[entity.characterDocumentId];
-    if (!character) fail("새 캐릭터 원본도 함께 선택해야 합니다.");
+    if (!character) fail("새 캐릭터 원본도 함께 선택해야 해요.");
     return { ...entity, characterRevision: character.revision };
   });
   const assets = baseScene.assets.map((asset) => {
@@ -131,10 +131,10 @@ export function updateStudioScene3dCutSource(cut: StudioScene3dVersionedCut, inp
       const owner = selected.has(entity.characterDocumentId) ? candidate.scene : cut.source.scene;
       const sourceEntity = owner.entities.find((entry) => entry.id === entity.id && entry.kind === "character" && entry.characterDocumentId === entity.characterDocumentId);
       const pinnedAsset = sourceEntity?.kind === "character" ? owner.assets.find((entry) => entry.id === sourceEntity.assetId) : undefined;
-      if (!pinnedAsset) fail("캐릭터의 고정된 원본 asset을 찾지 못했습니다.");
+      if (!pinnedAsset) fail("캐릭터의 고정된 원본 asset을 찾지 못했어요.");
       return { ...pinnedAsset, id: asset.id };
     });
-    if (new Set(required.map(hash)).size > 1) fail("공유 asset의 버전 선택이 충돌합니다. 원본 asset을 분리하거나 같은 버전을 함께 선택하세요.");
+    if (new Set(required.map(hash)).size > 1) fail("공유 asset의 버전 선택이 충돌해요. 원본 asset을 분리하거나 같은 버전을 함께 선택하세요.");
     return required[0] ?? asset;
   });
   const chosenStage = selection.scene ? candidate : cut.source;
@@ -159,6 +159,6 @@ export function approveStudioScene3dVersionedCut(cut: StudioScene3dVersionedCut)
 export function reviewStudioScene3dCutCorrection(cut: StudioScene3dVersionedCut, correction: StudioScene3dCutCorrection): StudioScene3dVersionedCut {
   parseCut(cut);
   const previous = cut.corrections.find((entry) => entry.id === correction.id);
-  if (!previous || previous.elementId !== correction.elementId || previous.kind !== correction.kind) fail("검토할 원본 보정을 찾지 못했습니다.");
+  if (!previous || previous.elementId !== correction.elementId || previous.kind !== correction.kind) fail("검토할 원본 보정을 찾지 못했어요.");
   return parseCut({ ...cut, revision: cut.revision + 1, status: "needs-review", corrections: cut.corrections.map((entry) => entry.id === correction.id ? correction : entry) });
 }

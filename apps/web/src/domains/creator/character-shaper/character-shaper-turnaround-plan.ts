@@ -16,12 +16,12 @@ export interface CharacterBoundsOptions {
   readonly onProgress?: (processedReferences: number, totalReferences: number) => void;
 }
 const MAX_VERTICES = 2_000_000;
-const VERTEX_LIMIT_MESSAGE = "설정화 자동 맞춤은 최대 200만 정점까지 지원합니다.";
+const VERTEX_LIMIT_MESSAGE = "설정화 자동 맞춤은 최대 200만 정점까지 지원해요.";
 const MAX_NODES = 50_000;
 const CHUNK_VERTICES = 8192;
 
 function check(options: CharacterBoundsOptions): void {
-  if (options.signal?.aborted) throw new DOMException("설정화 내보내기를 취소했습니다.", "AbortError");
+  if (options.signal?.aborted) throw new DOMException("설정화 내보내기를 취소했어요.", "AbortError");
   options.assertCurrent?.();
 }
 
@@ -50,7 +50,7 @@ export async function measureCharacterTurnaroundBounds(
   let totalReferences = 0;
   while (stack.length > 0) {
     const object = stack.pop()!;
-    if (++nodes > MAX_NODES) throw new RangeError("설정화 장면의 객체 수가 안전 범위를 초과했습니다.");
+    if (++nodes > MAX_NODES) throw new RangeError("설정화 장면의 객체 수가 안전 범위를 초과했어요.");
     if (!object.visible) continue;
     stack.push(...object.children);
     const mesh = object as Mesh;
@@ -60,7 +60,7 @@ export async function measureCharacterTurnaroundBounds(
     const ranges = visibleRanges(mesh, mesh.geometry.index?.count ?? positions.count);
     if (!ranges.length) continue;
     if ((mesh as Mesh & { isInstancedMesh?: boolean }).isInstancedMesh) {
-      throw new Error("설정화 자동 맞춤은 인스턴스 복제 메시를 아직 지원하지 않습니다.");
+      throw new Error("설정화 자동 맞춤은 인스턴스 복제 메시를 아직 지원하지 않아요.");
     }
     const skinned = mesh as SkinnedMesh;
     if (skinned.isSkinnedMesh) skinned.skeleton.update();
@@ -85,7 +85,7 @@ export async function measureCharacterTurnaroundBounds(
           seen?.add(vertex);
           mesh.getVertexPosition(vertex, point).applyMatrix4(mesh.matrixWorld);
           if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(point.z)) {
-            throw new Error("모델에 올바르지 않은 정점 좌표가 있습니다.");
+            throw new Error("모델에 올바르지 않은 정점 좌표가 있어요.");
           }
           bounds.expandByPoint(point);
         }
@@ -104,7 +104,7 @@ export async function measureCharacterTurnaroundBounds(
   }
   options.onProgress?.(processed, totalReferences);
   check(options);
-  if (bounds.isEmpty() || bounds.getSize(point).length() < 1e-6) throw new Error("설정화에 넣을 표시 중인 모델이 없습니다.");
+  if (bounds.isEmpty() || bounds.getSize(point).length() < 1e-6) throw new Error("설정화에 넣을 표시 중인 모델이 없어요.");
   return bounds;
 }
 
@@ -115,7 +115,7 @@ export function planCharacterTurnaround(
   const size = bounds.getSize(new Vector3());
   if (![...bounds.min.toArray(), ...bounds.max.toArray(), aspect, baseAzimuth].every(Number.isFinite)
     || bounds.isEmpty() || size.length() < 1e-6 || aspect <= 0 || aspect > 10 || ![4, 8].includes(count)) {
-    throw new RangeError("설정화 카메라 범위가 올바르지 않습니다.");
+    throw new RangeError("설정화 카메라 범위가 올바르지 않아요.");
   }
   const center = bounds.getCenter(new Vector3());
   const angles = Array.from({ length: count }, (_, index) => baseAzimuth + index * 2 * Math.PI / count);

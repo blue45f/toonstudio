@@ -22,7 +22,7 @@ function hasMaterial(object: Object3D): object is MaterialObject {
   return entries.length > 0 && entries.every((entry) => entry !== null && typeof entry === "object" && "isMaterial" in entry && entry.isMaterial === true);
 }
 function isOutline(material: Material): boolean {
-  if (!("isOutline" in material) || typeof material.isOutline !== "boolean") throw new Error("툰 기하 pass의 본체·외곽선 구분이 올바르지 않습니다.");
+  if (!("isOutline" in material) || typeof material.isOutline !== "boolean") throw new Error("툰 기하 pass의 본체·외곽선 구분이 올바르지 않아요.");
   return material.isOutline;
 }
 function releaseMaterials(materials: Iterable<Material>): unknown[] {
@@ -56,10 +56,10 @@ export function beginStudioMToonGeometryScope(options: {
       visibility.set(material, material.visible);
       const identity = readStudioMToonRuntimeIdentity(material);
       if (!identity) {
-        if (hasStudioMToonRuntimeRegistration(material)) throw new Error("툰 기하 pass의 등록된 재질 계약이 손상되었습니다.");
+        if (hasStudioMToonRuntimeRegistration(material)) throw new Error("툰 기하 pass의 등록된 재질 계약이 손상됐어요.");
         continue;
       }
-      if (identity.backend !== backend) throw new Error("툰 기하 pass와 표시 backend가 다릅니다.");
+      if (identity.backend !== backend) throw new Error("툰 기하 pass와 표시 backend가 달라요.");
       hasToon = true;
       registered.set(material, { outline: isOutline(material), visible: material.visible });
     }
@@ -67,18 +67,18 @@ export function beginStudioMToonGeometryScope(options: {
   });
   return {
     submit(submitSync) {
-      if (closed || submitting || submitted) throw new Error("종료했거나 제출 중이거나 이미 제출한 툰 기하 pass입니다.");
+      if (closed || submitting || submitted) throw new Error("종료했거나 제출 중이거나 이미 제출한 툰 기하 pass예요.");
       const current: MaterialObject[] = [];
       scene.traverseVisible((object) => { if (hasMaterial(object)) current.push(object); });
       if (current.length !== bindings.length || current.some((object, index) => object !== bindings[index]?.object)
         || [...visibility].some(([material, visible]) => material.visible !== visible)
         || scene.overrideMaterial !== previousOverride || bindings.some(({ object, original, entries }) => object.material !== original
         || (Array.isArray(original) && (original.length !== entries.length || original.some((material, index) => material !== entries[index]))))) {
-        throw new Error("툰 기하 pass 준비 후 장면의 재질 연결이 바뀌었습니다.");
+        throw new Error("툰 기하 pass 준비 후 장면의 재질 연결이 바뀌었어요.");
       }
       for (const [material, previous] of registered) if (readStudioMToonRuntimeIdentity(material)?.backend !== backend
         || isOutline(material) !== previous.outline || material.visible !== previous.visible)
-        throw new Error("툰 기하 pass 제출 전 본체·외곽선 재질 계약이 바뀌었습니다.");
+        throw new Error("툰 기하 pass 제출 전 본체·외곽선 재질 계약이 바뀌었어요.");
       submitting = true;
       submitted = true;
       try {
@@ -97,7 +97,7 @@ export function beginStudioMToonGeometryScope(options: {
             let pass = replacements.get(material);
             if (!pass) {
               pass = createBodyPass(material);
-              if (pass === material || pass === fallbackMaterial) throw new Error("툰 기하 pass는 별도 소유 재질을 생성해야 합니다.");
+              if (pass === material || pass === fallbackMaterial) throw new Error("툰 기하 pass는 별도 소유 재질을 생성해야 해요.");
               replacements.set(material, pass); owned.add(pass);
             }
             return pass;
@@ -114,11 +114,11 @@ export function beginStudioMToonGeometryScope(options: {
       }
     },
     dispose() {
-      if (submitting) throw new Error("툰 기하 pass 제출 중에는 임시 재질을 해제할 수 없습니다.");
+      if (submitting) throw new Error("툰 기하 pass 제출 중에는 임시 재질을 해제할 수 없어요.");
       if (closed) return;
       closed = true;
       const failures = releaseMaterials(owned);
-      if (failures.length) throw new AggregateError(failures, "툰 기하 pass의 임시 재질을 정리하지 못했습니다.");
+      if (failures.length) throw new AggregateError(failures, "툰 기하 pass의 임시 재질을 정리하지 못했어요.");
     },
   };
 }

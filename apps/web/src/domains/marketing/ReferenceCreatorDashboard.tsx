@@ -19,9 +19,9 @@ const LazyHomeLunaPanel = lazyRetry(() => import("./HomeLunaPanel").then((module
 const LazyHomeVividMore = lazyRetry(() => import("./HomeVividMore").then((module) => ({ default: module.HomeVividMore })), "HomeVividMore");
 
 const JOURNEY = [
-  { href: "/create?intent=my-story", domain: "character", icon: Lightbulb, ko: "이야기 준비", en: "Plan your story", detailKo: "인물·세계·첫 장면", detailEn: "Cast, world and first scene" },
-  { href: "/studio/new?lane=blank", domain: "draw", icon: PencilLine, ko: "원고 그리기", en: "Draw your pages", detailKo: "콘티·선화·채색·말풍선", detailEn: "Storyboard, ink, color, balloons" },
-  { href: "/studio?view=exports", domain: "market", icon: PackageCheck, ko: "작품 완성", en: "Finish your work", detailKo: "검수·내보내기·연재", detailEn: "Review, export and publish" },
+  { href: "/create?intent=my-story", domain: "character", icon: Lightbulb, ko: "이야기 준비", en: "Plan your story", detailKo: "인물과 세계, 첫 장면", detailEn: "Cast, world and first scene" },
+  { href: "/studio/new?lane=blank", domain: "draw", icon: PencilLine, ko: "원고 그리기", en: "Draw your pages", detailKo: "콘티, 선화, 채색, 말풍선", detailEn: "Storyboard, ink, color, balloons" },
+  { href: "/studio?view=exports", domain: "market", icon: PackageCheck, ko: "작품 완성", en: "Finish your work", detailKo: "검수, 내보내기, 연재", detailEn: "Review, export and publish" },
 ] as const;
 
 const TASKS = [
@@ -106,7 +106,7 @@ export function ReferenceCreatorDashboard() {
                   value={idea}
                   onChange={(event) => setIdea(event.target.value)}
                   placeholder={searching
-                    ? bi("작품명·작가·태그", "Title, creator or tag")
+                    ? bi("작품명, 작가, 태그", "Title, creator or tag")
                     : bi("예: 비 오는 날의 첫사랑", "e.g. first love on a rainy day")}
                   maxLength={200}
                   autoComplete="off"
@@ -190,7 +190,7 @@ export function ReferenceCreatorDashboard() {
         if (event.currentTarget.open) setMoreVisited(true);
       }}>
         <summary className="vivid-disclosure-summary rd-more-summary">
-          <FolderKanban size={21} aria-hidden="true" /><span><strong>{bi("작업실 더 둘러보기", "Take a look around the studio")}</strong><small>{bi("예시 원고 · 3D · 협업 · 서비스 소개", "Sample artwork · 3D · Collaboration · About")}</small></span><ChevronDown size={18} aria-hidden="true" />
+          <FolderKanban size={21} aria-hidden="true" /><span><strong>{bi("작업실 더 둘러보기", "Take a look around the studio")}</strong><small>{bi("예시 원고, 3D, 협업, 서비스 소개", "Sample artwork · 3D · Collaboration · About")}</small></span><ChevronDown size={18} aria-hidden="true" />
         </summary>
         {moreVisited && <Suspense fallback={<p className="vivid-loading" role="status">{bi("작업실 소개를 불러오는 중…", "Loading the studio preview…")}</p>}><LazyHomeVividMore /></Suspense>}
       </details>

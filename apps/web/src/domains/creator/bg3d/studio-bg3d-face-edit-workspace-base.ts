@@ -39,13 +39,13 @@ export function createStudioBg3dFaceEditWorkspaceBase(input: {
     const source = workspaceComponentSelectionSource(workspace);
     if (!record || !initialTransform || !source || record.meshHash !== initialHash
       || JSON.stringify(initialTransform) !== JSON.stringify(input.transform)) {
-      return { ok: false, messageKo: "원본 메시와 배치를 변경하지 않고 면 편집 권위를 준비하지 못했습니다." };
+      return { ok: false, messageKo: "원본 메시와 배치를 변경하지 않고 면 편집 권위를 준비하지 못했어요." };
     }
     const selection = mutateStudioHybridDccComponentSelection(createStudioHybridDccComponentSelection(), {
       mode: "face", operation: "replace", ids: [], activeId: null, source,
     });
-    if (!selection.ok) return { ok: false, messageKo: "원본 메시의 면 선택을 준비하지 못했습니다." };
+    if (!selection.ok) return { ok: false, messageKo: "원본 메시의 면 선택을 준비하지 못했어요." };
     return { ok: true, value: { kind: input.kind, displayName: input.displayName, workspace, selection: selection.value,
       assetId: input.assetId, initialMeshHash: initialHash, initialTransform, initialUndoDepth: workspace.session.undoStack.length } };
-  } catch { return { ok: false, messageKo: "원본 메시의 독립 면 편집 작업공간을 만들지 못했습니다." }; }
+  } catch { return { ok: false, messageKo: "원본 메시의 독립 면 편집 작업공간을 만들지 못했어요." }; }
 }

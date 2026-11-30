@@ -82,7 +82,7 @@ function ComparisonForActor({ actor, subject, title, onRevoked }: {
       {open ? bt("비교 닫기", "Close comparison") : bt("이전 검수본과 비교", "Compare another snapshot")}
     </button>
     {open ? <div id={id} className="mt-3 space-y-3">
-      <p className="text-sm text-fg-2">{bt("두 검수본을 골라 확인하세요. 아래 의견과 승인 결정은 처음 연 검수본에 남습니다.", "Inspect two snapshots. Notes and approval below still belong to the original review.")}</p>
+      <p className="text-sm text-fg-2">{bt("두 검수본을 골라 확인하세요. 아래 의견과 승인 결정은 처음 연 검수본에 남아요.", "Inspect two snapshots. Notes and approval below still belong to the original review.")}</p>
       {busy ? <p role="status">{bt("접근 가능한 검수 기록을 확인 중…", "Checking available review history…")}</p> : null}
       {choices?.ok ? <>
         <label className="block text-sm">{bt("비교할 검수본", "Snapshot to compare")}
@@ -95,7 +95,7 @@ function ComparisonForActor({ actor, subject, title, onRevoked }: {
           </select>
         </label>
         {!choices.choices.length ? <p className="text-sm">{bt("이 작업에는 비교할 다른 검수본이 없어요.", "This artifact has no other review snapshot to compare.")}</p> : null}
-        {choices.truncated ? <p className="text-xs text-fg-3">{bt("최근 검수 기록 64개까지 표시합니다.", "Showing up to 64 recent review snapshots.")}</p> : null}
+        {choices.truncated ? <p className="text-xs text-fg-3">{bt("최근 검수 기록 64개까지 표시해요.", "Showing up to 64 recent review snapshots.")}</p> : null}
       </> : !busy ? <p role="status">{bt("검수 기록을 다시 확인해 주세요.", "Check the review history again.")}</p> : null}
       {!busy ? <button type="button" className={control} onClick={() => void discover()}>{bt("비교 목록 새로 확인", "Refresh comparison choices")}</button> : null}
       {selected ? <StudioPinnedReviewComparisonImages key={JSON.stringify([base, selected.subject])} base={base} title={title} choice={selected} onRevoked={onRevoked} /> : null}
@@ -167,7 +167,7 @@ export function StudioPinnedReviewComparisonImages({ base, title, choice, onRevo
           </label>
           {side.state.cursor ? <button type="button" className={control} onClick={() => { side.setOrdinal(null); side.state.setCursor(null); }}>{bt("처음 페이지 목록", "First page list")}</button> : null}
           {side.state.result.nextCursor ? <button type="button" className={control} onClick={() => { side.setOrdinal(null); side.state.setCursor(side.state.result?.ok ? side.state.result.nextCursor : null); }}>{bt("다음 페이지 목록", "Next page list")}</button> : null}
-        </> : <><p role="status" className="mt-2 text-sm">{bt("이 버전의 미리보기를 확인 중이거나 사용할 수 없습니다.", "This version's preview is loading or unavailable.")}</p>
+        </> : <><p role="status" className="mt-2 text-sm">{bt("이 버전의 미리보기를 확인 중이거나 사용할 수 없어요.", "This version's preview is loading or unavailable.")}</p>
           {side.state.result ? <button type="button" className={control} onClick={side.state.refresh}>{bt("미리보기 다시 확인", "Check preview again")}</button> : null}</>}
       </div>)}
     </div>
@@ -178,7 +178,7 @@ export function StudioPinnedReviewComparisonImages({ base, title, choice, onRevo
     </label>
     {matchNotice ? <p role="status" className="text-sm text-fg-2">{matchNotice}</p> : null}
     {linked ? <p className="text-xs text-fg-2">{leftPage && rightPage && sameReviewSourcePage(leftPage, rightPage)
-      ? bt("같은 페이지의 상대 스크롤 위치를 연결합니다. 컷 위치가 바뀌면 각각 확인하세요.", "Relative scroll positions are linked within the same page. Verify moved cuts independently.")
+      ? bt("같은 페이지의 상대 스크롤 위치를 연결해요. 컷 위치가 바뀌면 각각 확인하세요.", "Relative scroll positions are linked within the same page. Verify moved cuts independently.")
       : bt("페이지가 서로 달라 스크롤은 독립적으로 움직여요. 다음 페이지 목록도 확인할 수 있어요.", "Different pages scroll independently. Check additional page lists when needed.")}</p> : null}
     {leftPage && rightPage ? <StudioReviewCompareDisplay left={leftPage} right={rightPage} linked={linked}
       leftAllPages={leftAllPages} rightAllPages={rightAllPages}

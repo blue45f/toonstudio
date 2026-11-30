@@ -109,7 +109,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
   const inspectionSelect = (
     <select
       aria-label="부위·방향 확대 검사"
-      title="측면·후면과 착장 접점을 확대합니다. 드래그로 자유롭게 회전할 수 있습니다."
+      title="측면·후면과 착장 접점을 확대해요. 드래그로 자유롭게 회전할 수 있어요."
       disabled={disabled}
       value={inspectionViews.some((view) => view.id === activeCameraId) ? activeCameraId : ""}
       onChange={(event) => pickCamera(event.currentTarget.value)}
@@ -154,7 +154,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
         data-testid="shaper-front-light-toggle"
         aria-pressed={frontLightLocked}
         aria-label="정면 조명 고정"
-        title="조명을 정면에 고정해 얼굴 그림자를 깔끔하게 정리합니다."
+        title="조명을 정면에 고정해 얼굴 그림자를 깔끔하게 정리해요."
         disabled={disabled}
         onClick={handleToggleFrontLight}
         className={cn(
@@ -197,7 +197,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
           <select
             aria-label="카메라 렌즈 초점거리"
             data-testid="shaper-camera-focal-select"
-            title="초점거리를 바꿉니다(24mm 광각 ~ 135mm 망원)."
+            title="초점거리를 바꿔요(24mm 광각 ~ 135mm 망원)."
             disabled={disabled}
             value={String(focalMm)}
             onChange={(event) => handleFocalChange(Number(event.currentTarget.value))}
@@ -234,7 +234,7 @@ export function CharacterShaperCameraControls({ h, compact, slot }: Pick<Charact
         <select
           aria-label="카메라 렌즈 초점거리"
           data-testid="shaper-camera-focal-select"
-          title="초점거리를 바꿉니다(24mm 광각 ~ 135mm 망원)."
+          title="초점거리를 바꿔요(24mm 광각 ~ 135mm 망원)."
           disabled={disabled}
           value={String(focalMm)}
           onChange={(event) => handleFocalChange(Number(event.currentTarget.value))}
@@ -293,7 +293,7 @@ export function CharacterShaperCameraStyleSelect({
         <option value="max">{bt("3ds Max · Alt+중간 회전", "3ds Max · Alt+middle")}</option>
       </select>
       {!settings && !compactPill ? (
-        <span className="block">{bt("셰이퍼 작업실에서만 조작 방식을 바꿀 수 있습니다.", "Control styles are available in the Shaper workspace.")}</span>
+        <span className="block">{bt("셰이퍼 작업실에서만 조작 방식을 바꿀 수 있어요.", "Control styles are available in the Shaper workspace.")}</span>
       ) : null}
     </label>
   );
@@ -403,9 +403,9 @@ export function CharacterShaperGazeSelect({
         </button>
       ) : null}
       {!supported ? (
-        <p className={compactPill ? "sr-only" : undefined}>{bt("이 모델에 VRM LookAt이 없어 시선을 바꿀 수 없습니다.", "This model has no VRM LookAt gaze controller.")}</p>
+        <p className={compactPill ? "sr-only" : undefined}>{bt("이 모델에 VRM LookAt이 없어 시선을 바꿀 수 없어요.", "This model has no VRM LookAt gaze controller.")}</p>
       ) : h.webcamActive ? (
-        <p className={compactPill ? "sr-only" : undefined}>{bt("웹캠 추적 중에는 웹캠이 시선을 제어합니다.", "Webcam tracking currently controls gaze.")}</p>
+        <p className={compactPill ? "sr-only" : undefined}>{bt("웹캠 추적 중에는 웹캠이 시선을 제어해요.", "Webcam tracking currently controls gaze.")}</p>
       ) : null}
     </div>
   );

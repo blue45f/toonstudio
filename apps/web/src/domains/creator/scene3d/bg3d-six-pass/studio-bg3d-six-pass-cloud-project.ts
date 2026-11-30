@@ -23,7 +23,7 @@ async function orderedManifests(project: StudioProjectFile): Promise<readonly St
     let parent: string | null = null;
     while (pending.size) {
       const children = [...pending.values()].filter((manifest) => manifest.parentRevisionId === parent);
-      if (children.length !== 1) throw new Error("6패스 작품 저장의 보존 revision 순서가 단일 부모 이력과 다릅니다.");
+      if (children.length !== 1) throw new Error("6패스 작품 저장의 보존 revision 순서가 단일 부모 이력과 달라요.");
       const manifest = children[0]; result.push(manifest); pending.delete(manifest.renderRevisionId); parent = manifest.renderRevisionId;
     }
   }
@@ -50,14 +50,14 @@ async function copyNativeLines(manifests: readonly StudioBg3dSixPassBundleManife
   for (const manifest of manifests) {
     signal?.throwIfAborted();
     const artifact = manifest.layers.find((layer) => layer.role === "main-line")?.artifact;
-    if (!artifact) throw new Error("6패스 주선화의 원본 영수증이 없습니다.");
+    if (!artifact) throw new Error("6패스 주선화의 원본 영수증이 없어요.");
     const bytes = await authority.get(artifact.contentHash, { verify: true });
-    if (!bytes) throw new Error("복원할 6패스 주선화 본문이 없습니다.");
+    if (!bytes) throw new Error("복원할 6패스 주선화 본문이 없어요.");
     const stored = await lineAuthority.put(bytes, { mime: "image/png" });
     const restored = await lineAuthority.get(artifact.contentHash, { verify: true });
     if (stored.ref.hash !== artifact.contentHash || stored.ref.bytes !== artifact.byteSize || stored.ref.mime !== "image/png"
       || !restored || restored.byteLength !== artifact.byteSize || `sha256:${sha256HexPortable(restored)}` !== artifact.contentHash) {
-      throw new Error("6패스 주선화의 기존 CAS 복원 영수증이 다릅니다.");
+      throw new Error("6패스 주선화의 기존 CAS 복원 영수증이 달라요.");
     }
   }
 }
@@ -77,14 +77,14 @@ async function applyWithOwners<T>(plans: readonly OwnerPlan[], apply: () => T | 
       }
       signal?.throwIfAborted();
       const result = await apply();
-      if (result === false) throw new Error("Studio가 복원된 6패스 작품 원고 적용을 거절했습니다.");
+      if (result === false) throw new Error("Studio가 복원된 6패스 작품 원고 적용을 거절했어요.");
       return result;
     } catch (cause) {
       const failures: unknown[] = [];
       for (const owner of attempted.toReversed()) {
         try { await owner.authority.setOwnerRefs(owner.owner, previous.get(owner) ?? []); } catch (failure) { failures.push(failure); }
       }
-      if (failures.length) throw new AggregateError([cause, ...failures], "6패스 작품 복원 후 owner 참조 보상에 실패했습니다.", { cause });
+      if (failures.length) throw new AggregateError([cause, ...failures], "6패스 작품 복원 후 owner 참조 보상에 실패했어요.", { cause });
       throw cause;
     }
   };
@@ -106,7 +106,7 @@ export async function hydrateStudioBg3dSixPassCloudProject<T>(input: CloudInput 
   }
   await verifyStudioBg3dSixPassProjectNativeBodies(input.project, authority);
   const lineAuthority = await acquireStudioLinked3dPassProductAuthority();
-  if (lineAuthority.kind !== "opfs") throw new Error("6패스 작품 복원에는 기존 주선화의 durable OPFS 권위가 필요합니다.");
+  if (lineAuthority.kind !== "opfs") throw new Error("6패스 작품 복원에는 기존 주선화의 durable OPFS 권위가 필요해요.");
   await copyNativeLines(manifests, authority, lineAuthority, input.signal);
   const plans: OwnerPlan[] = manifests.map((manifest) => ({ authority, native: true,
     owner: studioBg3dSixPassBundleOwner(manifest.pageId, manifest.bundleId, manifest.renderRevisionId),

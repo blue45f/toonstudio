@@ -22,7 +22,7 @@ type MetricModelCache = Pick<StudioBg3dModelRootCacheEntry, "root" | "normalizat
   Partial<Pick<StudioBg3dModelRootCacheEntry, "genericHints">>;
 
 export function studioBg3dModelMetricPolicyMessage(): string {
-  return translateCurrentStaticSourceText("domains.creator.bg3d.modelMetricPolicy", "ko", "원본 미터 치수를 문서의 배율 범위 안에서 보존할 수 없어 모델을 배치하지 않았습니다.");
+  return translateCurrentStaticSourceText("domains.creator.bg3d.modelMetricPolicy", "ko", "원본 미터 치수를 문서의 배율 범위 안에서 보존할 수 없어 모델을 배치하지 않았어요.");
 }
 
 /** 기존 장면 연결은 정책 누락까지 그대로 둔다. 새 라이브러리 배치만 명시된 등록 정책을 읽는다. */

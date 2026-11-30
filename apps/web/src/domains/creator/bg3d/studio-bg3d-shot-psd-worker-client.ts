@@ -41,7 +41,7 @@ function defaultWorkerFactory(): StudioBg3dShotPsdWorkerLike {
 }
 
 function workerError(name: "AbortError" | "TimeoutError" | "WorkerError" | "ProtocolError"): Error {
-  const error = new Error("3D 컷 레이어 PSD Worker를 완료하지 못했습니다.");
+  const error = new Error("3D 컷 레이어 PSD Worker를 완료하지 못했어요.");
   error.name = name;
   return error;
 }

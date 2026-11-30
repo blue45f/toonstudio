@@ -245,7 +245,7 @@ class StudioLocalPreviewDirectTransport implements StudioLiveTransport {
           type: "status",
           status: {
             state: "connecting",
-            message: "공동 공간 연결이 일시 끊겨 재연결 중입니다.",
+            message: "공동 공간 연결이 일시 끊겨 재연결 중이에요.",
             recoverable: true,
           },
         });
@@ -257,7 +257,7 @@ class StudioLocalPreviewDirectTransport implements StudioLiveTransport {
         type: "status",
         status: {
           state: "ready",
-          message: "공동 공간 연결이 복구되었습니다.",
+          message: "공동 공간 연결이 복구됐어요.",
           recoverable: true,
         },
       });

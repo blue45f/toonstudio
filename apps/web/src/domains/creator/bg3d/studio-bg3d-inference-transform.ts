@@ -198,7 +198,7 @@ export function planStudioBg3dInferenceTransformSnap(
     || !isFiniteVec3(input.proposedWorldPosition)
     || !Number.isFinite(input.worldPerPixel)
     || input.worldPerPixel <= 0
-  ) return failure("invalid-input", "드래그 위치 또는 화면 배율이 올바르지 않아 스냅을 건너뜁니다.");
+  ) return failure("invalid-input", "드래그 위치 또는 화면 배율이 올바르지 않아 스냅을 건너뛰어요.");
 
   const bases = input.snapBases
     .filter(isFiniteVec3)
@@ -214,7 +214,7 @@ export function planStudioBg3dInferenceTransformSnap(
     snap: { enabled: false, modes: [] },
     candidates: [],
   });
-  if (!unsnapped.ok) return failure("planner-rejected", "이동 제약을 해석하지 못해 스냅을 건너뜁니다.");
+  if (!unsnapped.ok) return failure("planner-rejected", "이동 제약을 해석하지 못해 스냅을 건너뛰어요.");
   const constrainedDelta = unsnapped.worldDelta;
 
   const geometryModes = input.snap.modes.filter((mode) => mode === "vertex" || mode === "surface");
@@ -322,7 +322,7 @@ export function planStudioBg3dInferenceTransformSnap(
   }
 
   const chosen = best;
-  if (!chosen) return failure("planner-rejected", "스냅 계획을 만들지 못했습니다.");
+  if (!chosen) return failure("planner-rejected", "스냅 계획을 만들지 못했어요.");
   return Object.freeze({
     ok: true,
     plan: chosen.plan,

@@ -42,7 +42,7 @@ export function runStudioOnGenerateAsset({
   const prompt = assetPrompt.trim();
   if (!prompt || assetGenerating) return;
   if (!studioAuthUserId) {
-    setError("생성한 에셋을 라이브러리에 저장하려면 로그인이 필요해요.");
+    setError("생성한 소재를 라이브러리에 저장하려면 로그인이 필요해요.");
     return;
   }
   if (!isStudioAiConfigured(aiSettings) && !freeImageAvailable) {

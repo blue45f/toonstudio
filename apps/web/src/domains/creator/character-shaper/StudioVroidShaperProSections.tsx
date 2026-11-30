@@ -248,7 +248,7 @@ export function VroidProFaceSection({
       </div>
 
       <ProCollapsibleGroup
-        title="얼굴 정밀 파라미터 36종 (엘프귀·홍조·아이라인)"
+        title="얼굴 정밀 파라미터 36종 (엘프귀, 홍조, 아이라인)"
         badge={`${Object.keys(faceResult.blendShapeWeights).length} 활성`}
         defaultOpen
       >

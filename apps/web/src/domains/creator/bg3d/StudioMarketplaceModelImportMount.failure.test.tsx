@@ -20,7 +20,7 @@ describe("optional model catalogue failure isolation", () => {
     const canvas = screen.getByLabelText("작업 캔버스");
     const input = screen.getByRole("textbox", { name: "저장 전 이름" }) as HTMLInputElement;
     fireEvent.change(input, { target: { value: "아직 저장하지 않은 그림" } });
-    expect(screen.getByRole("alert").textContent).toContain("현재 장면은 유지됩니다");
+    expect(screen.getByRole("alert").textContent).toContain("현재 장면은 유지돼요");
     fireEvent.click(screen.getByRole("button", { name: "모델 정보 다시 시도" }));
     expect(state.retry).toHaveBeenCalledTimes(1);
     state.failed = false;

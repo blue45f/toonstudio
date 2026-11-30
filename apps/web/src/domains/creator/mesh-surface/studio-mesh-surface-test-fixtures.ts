@@ -7,7 +7,7 @@ import type { StudioHybridDccMeshGlbExportInput } from "../hybrid-dcc/studio-hyb
 
 export function withSurfaceTestUvs(mesh: StudioEditableMesh, values?: readonly (readonly [number, number])[]): StudioEditableMesh {
   return { ...mesh, uvLayer: decodeStudioMeshUvLayer({ revision: 1, topologyHash: hashStudioMeshUvTopology(mesh), corners: mesh.halfEdges.map((edge) => {
-    const vertex = mesh.vertices[mesh.halfEdges[edge.prev]?.vertex ?? -1]; if (!vertex) throw new Error("UV 원본 정점이 없습니다.");
+    const vertex = mesh.vertices[mesh.halfEdges[edge.prev]?.vertex ?? -1]; if (!vertex) throw new Error("UV 원본 정점이 없어요.");
     const uv = values?.[vertex.id] ?? [vertex.position.x, vertex.position.y];
     return { halfEdgeId: edge.id, u: Math.fround(uv[0]), v: Math.fround(uv[1]) };
   }) }, mesh) };

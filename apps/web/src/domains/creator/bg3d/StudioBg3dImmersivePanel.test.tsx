@@ -63,7 +63,7 @@ describe("StudioBg3dImmersivePanel", () => {
   it("states that device sessions are runtime-only and announces idle support atomically", () => {
     renderPanel();
 
-    expect(screen.getByText(/현재 브라우저 세션에서만 사용합니다/u)).toBeTruthy();
+    expect(screen.getByText(/현재 브라우저 세션에서만 사용해요/u)).toBeTruthy();
     expect(screen.getByText(/OPFS, Undo 기록에는 기기 세션을 저장하지/u)).toBeTruthy();
     const status = screen.getByRole("status");
     expect(status.getAttribute("aria-live")).toBe("polite");
@@ -85,7 +85,7 @@ describe("StudioBg3dImmersivePanel", () => {
     expect(arButton.getAttribute("aria-disabled")).toBe("true");
     expect(vrButton.getAttribute("aria-disabled")).toBe("false");
     fireEvent.click(arButton);
-    expect(screen.getByText(/이 기기에서는 AR을 열 수 없습니다/u)).toBeTruthy();
+    expect(screen.getByText(/이 기기에서는 AR을 열 수 없어요/u)).toBeTruthy();
   });
 
   it("keeps current-scene VR available when no saved shots exist", () => {
@@ -168,8 +168,8 @@ describe("StudioBg3dImmersivePanel", () => {
     code: StudioWebXrSessionErrorCode;
     expected: RegExp;
   }>([
-    { code: "insecure-context", expected: /HTTPS 보안 연결이 필요합니다/u },
-    { code: "unavailable", expected: /WebXR API가 없습니다/u },
+    { code: "insecure-context", expected: /HTTPS 보안 연결이 필요해요/u },
+    { code: "unavailable", expected: /WebXR API가 없어요/u },
     { code: "unsupported", expected: /AR 미니어처 미리보기를 이 기기에서 지원하지/u },
     { code: "request-failed", expected: /권한이 거절됐거나/u },
     { code: "renderer-failed", expected: /3D 렌더러가 WebXR 세션에 연결되지 않아/u },
@@ -220,7 +220,7 @@ describe("StudioBg3dImmersivePanel", () => {
   });
 
   it("honors a parent lock for starts without hiding its reason", () => {
-    const reason = "검증된 3D 장면 원본을 복원하는 중입니다.";
+    const reason = "검증된 3D 장면 원본을 복원하는 중이에요.";
     renderPanel({ disabledReason: reason });
 
     expect(screen.getByRole("status").textContent).toContain(reason);
@@ -238,11 +238,11 @@ describe("StudioBg3dImmersivePanel", () => {
     };
     const view = renderPanel({
       sessionState,
-      disabledReason: "3D 장면을 복원하는 중입니다.",
+      disabledReason: "3D 장면을 복원하는 중이에요.",
     });
 
     expect(screen.getByRole("alert").textContent).toContain("현재 작업 잠금");
-    expect(screen.getByRole("alert").textContent).toContain("3D 장면을 복원하는 중입니다.");
+    expect(screen.getByRole("alert").textContent).toContain("3D 장면을 복원하는 중이에요.");
 
     view.rerender(
       <StudioBg3dImmersivePanel

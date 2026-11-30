@@ -68,10 +68,10 @@ describe("StudioBg3dMultiPassExporterPanel", () => {
   it("explains the 3-step manuscript flow and never silently no-ops without a callback", () => {
     const handleExport = vi.fn();
     render(<StudioBg3dMultiPassExporterPanel />);
-    expect(screen.getByText(/원고 작업을 위한 3단계 빠른 동선/)).toBeDefined();
+    expect(screen.getByText(/원고용 분리본은 세 단계면 만들 수 있어요/)).toBeDefined();
 
     fireEvent.click(screen.getByText("레이어별 패스 렌더링 & 다운로드 시작"));
     expect(handleExport).not.toHaveBeenCalled();
-    expect(screen.getByText(/내보내기 연결이 없습니다/)).toBeDefined();
+    expect(screen.getByText(/내보내기 연결이 없어요/)).toBeDefined();
   });
 });

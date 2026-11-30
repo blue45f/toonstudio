@@ -54,20 +54,20 @@ class Exact {
   readonly one: R = { n: ONE, d: ONE };
   charge(amount = 1): void {
     this.work += amount;
-    if (!Number.isSafeInteger(this.work) || this.work > LIMITS.work) stop("budget-exceeded", "면 치유의 정확한 보간장 검사 예산을 초과했습니다.");
+    if (!Number.isSafeInteger(this.work) || this.work > LIMITS.work) stop("budget-exceeded", "면 치유의 정확한 보간장 검사 예산을 초과했어요.");
   }
   pair(): void {
     this.charge(); this.pairs += 1;
-    if (this.pairs > LIMITS.trianglePairs) stop("budget-exceeded", "면 치유의 삼각형 교차 검사 한도를 초과했습니다.");
+    if (this.pairs > LIMITS.trianglePairs) stop("budget-exceeded", "면 치유의 삼각형 교차 검사 한도를 초과했어요.");
   }
   private bounded(value: bigint): void {
     if ((value < ZERO ? -value : value).toString(2).length > LIMITS.rationalBits) {
-      stop("budget-exceeded", "면 치유의 정확한 수치 계산 범위를 초과했습니다.");
+      stop("budget-exceeded", "면 치유의 정확한 수치 계산 범위를 초과했어요.");
     }
   }
   private fraction(n: bigint, d: bigint): R {
     this.charge();
-    if (d === ZERO) stop("unrenderable-result", "퇴화한 삼각형의 보간 분모를 계산할 수 없습니다.");
+    if (d === ZERO) stop("unrenderable-result", "퇴화한 삼각형의 보간 분모를 계산할 수 없어요.");
     if (n === ZERO) return this.zero;
     if (d < ZERO) { n = -n; d = -d; }
     // 곱셈 직후도 유한한 bit 상한을 확인하여 정규화 전의 큰 수를 누적하지 않는다.
@@ -78,7 +78,7 @@ class Exact {
   }
   scalar(value: number): R {
     this.charge();
-    if (!Number.isFinite(value)) stop("unrenderable-result", "유한하지 않은 위치 또는 보간장 값이 있습니다.");
+    if (!Number.isFinite(value)) stop("unrenderable-result", "유한하지 않은 위치 또는 보간장 값이 있어요.");
     const previous = this.values.get(value); if (previous) return previous;
     if (value === 0) return this.zero;
     this.bytes.setFloat64(0, value, false);
@@ -104,17 +104,17 @@ class Exact {
 
 function checkMeshBudget(mesh: StudioEditableMesh): void {
   if (!hasSupportedStudioCoplanarEdgeDissolveChannels(mesh)) {
-    stop("unsupported-uv", "단일 코너 UV 외의 추가 메시 채널·메타데이터는 치유로 보존할 수 없습니다.");
+    stop("unsupported-uv", "단일 코너 UV 외의 추가 메시 채널·메타데이터는 치유로 보존할 수 없어요.");
   }
   if (!Array.isArray(mesh.vertices) || !Array.isArray(mesh.halfEdges) || !Array.isArray(mesh.faces)
     || mesh.vertices.length > LIMITS.vertices || mesh.halfEdges.length > LIMITS.halfEdges || mesh.faces.length > LIMITS.faces) {
-    stop("budget-exceeded", "면 치유의 전체 메시·주변 음영 검사 크기 한도를 초과했습니다.");
+    stop("budget-exceeded", "면 치유의 전체 메시·주변 음영 검사 크기 한도를 초과했어요.");
   }
 }
 function triple(values: ArrayLike<number>, offset: number): N3 {
   const x = values[offset], y = values[offset + 1], z = values[offset + 2];
   if (x === undefined || y === undefined || z === undefined || ![x, y, z].every(Number.isFinite)) {
-    stop("unrenderable-result", "실제 표면의 위치 또는 코너 법선을 확인하지 못했습니다.");
+    stop("unrenderable-result", "실제 표면의 위치 또는 코너 법선을 확인하지 못했어요.");
   }
   return [x, y, z];
 }
@@ -134,25 +134,25 @@ function readSurface(input: StudioEditableMesh, exact: Exact): Surface {
   if (!loops || projection.indices.length !== plan.triangles.length * 3
     || projection.cornerNormals.length !== plan.triangles.length * 9
     || (mesh.uvLayer !== undefined && projection.cornerUvs?.length !== plan.triangles.length * 6)) {
-    stop("unrenderable-result", "실제 표면의 면·삼각형·코너 stream 대응이 일치하지 않습니다.");
+    stop("unrenderable-result", "실제 표면의 면, 삼각형, 코너 stream 대응이 일치하지 않아요.");
   }
   const byFace = new Map<number, Triangle[]>();
   for (const [index, triangle] of plan.triangles.entries()) {
     exact.charge();
     const read = (corner: 0 | 1 | 2): Corner => {
       const vertexId = triangle.vertexIds[corner], halfEdgeId = triangle.cornerHalfEdgeIds[corner];
-      const vertex = need(mesh.vertices[vertexId], "표면의 원본 정점이 없습니다."), edge = need(mesh.halfEdges[halfEdgeId], "표면의 원본 코너가 없습니다.");
+      const vertex = need(mesh.vertices[vertexId], "표면의 원본 정점이 없어요."), edge = need(mesh.halfEdges[halfEdgeId], "표면의 원본 코너가 없어요.");
       const position: N3 = [vertex.position.x, vertex.position.y, vertex.position.z];
-      const dense = need(projection.indices[index * 3 + corner], "표면의 표시 정점 index가 없습니다.");
+      const dense = need(projection.indices[index * 3 + corner], "표면의 표시 정점 index가 없어요.");
       const displayed = triple(projection.positions, dense * 3), normal = triple(projection.cornerNormals, index * 9 + corner * 3);
       if (vertex.id !== vertexId || edge.face !== triangle.faceId || mesh.halfEdges[edge.prev]?.vertex !== vertexId
-        || dense !== vertexId || displayed.some((value, axis) => value !== Math.fround(need(position[axis], "원본 축이 없습니다.")))) {
-        stop("unrenderable-result", "실제 표면의 정점·면·코너 provenance가 원본과 다릅니다.");
+        || dense !== vertexId || displayed.some((value, axis) => value !== Math.fround(need(position[axis], "원본 축이 없어요.")))) {
+        stop("unrenderable-result", "실제 표면의 정점, 면, 코너 provenance가 원본과 달라요.");
       }
       if (mesh.uvLayer === undefined) return { vertexId, position, displayed, normal };
-      const sourceUv = need(mesh.uvLayer.corners[halfEdgeId], "원본 UV 코너가 없습니다."), offset = index * 6 + corner * 2;
+      const sourceUv = need(mesh.uvLayer.corners[halfEdgeId], "원본 UV 코너가 없어요."), offset = index * 6 + corner * 2;
       const u = projection.cornerUvs?.[offset], v = projection.cornerUvs?.[offset + 1];
-      if (u === undefined || v === undefined || u !== sourceUv.u || v !== sourceUv.v) stop("unsupported-uv", "실제 표면의 코너 UV가 정본과 다릅니다.");
+      if (u === undefined || v === undefined || u !== sourceUv.u || v !== sourceUv.v) stop("unsupported-uv", "실제 표면의 코너 UV가 정본과 달라요.");
       return { vertexId, position, displayed, normal, uv: [u, v] };
     };
     const list = byFace.get(triangle.faceId) ?? [];
@@ -171,12 +171,12 @@ function orient(a: P2, b: P2, c: P2, exact: Exact): R {
 }
 function samePoint(a: P2, b: P2, exact: Exact): boolean { return exact.equal(a[0], b[0]) && exact.equal(a[1], b[1]); }
 function projectionAxes(triangles: readonly Triangle[], displayed: boolean, exact: Exact): { readonly origin: P3; readonly normal: P3; readonly axes: readonly [Axis, Axis] } {
-  const first = need(triangles[0], "보간장을 비교할 원본 삼각형이 없습니다.");
+  const first = need(triangles[0], "보간장을 비교할 원본 삼각형이 없어요.");
   const points = first.corners.map((corner) => point3(displayed ? corner.displayed : corner.position, exact));
-  const origin = need(points[0], "투영 원점이 없습니다."), normal = cross3(subtract3(need(points[1], "투영 점이 없습니다."), origin, exact), subtract3(need(points[2], "투영 점이 없습니다."), origin, exact), exact);
+  const origin = need(points[0], "투영 원점이 없어요."), normal = cross3(subtract3(need(points[1], "투영 점이 없어요."), origin, exact), subtract3(need(points[2], "투영 점이 없어요."), origin, exact), exact);
   const axes: readonly Axis[] = [0, 1, 2]; let dropped: Axis = 0;
   for (const axis of axes) if (exact.compare(exact.abs(normal[axis]), exact.abs(normal[dropped])) > 0) dropped = axis;
-  if (normal[dropped].n === ZERO) stop("unrenderable-result", "원본 삼각형이 퇴화하여 보간장을 비교할 수 없습니다.");
+  if (normal[dropped].n === ZERO) stop("unrenderable-result", "원본 삼각형이 퇴화하여 보간장을 비교할 수 없어요.");
   return { origin, normal, axes: dropped === 0 ? [1, 2] : dropped === 1 ? [0, 2] : [0, 1] };
 }
 function triangles2(triangles: readonly Triangle[], plane: ReturnType<typeof projectionAxes>, displayed: boolean,
@@ -185,12 +185,12 @@ function triangles2(triangles: readonly Triangle[], plane: ReturnType<typeof pro
     const toPoint = (corner: Corner): P2 => {
       const p = point3(displayed ? corner.displayed : corner.position, exact), delta = subtract3(p, plane.origin, exact);
       const distance = exact.add(exact.add(exact.mul(delta[0], plane.normal[0]), exact.mul(delta[1], plane.normal[1])), exact.mul(delta[2], plane.normal[2]));
-      if (distance.n !== ZERO) stop("unrenderable-result", displayed ? "실제 Float32 표면이 같은 평면임을 증명하지 못했습니다." : "원본 f64 표면이 같은 평면임을 증명하지 못했습니다.");
+      if (distance.n !== ZERO) stop("unrenderable-result", displayed ? "실제 Float32 표면이 같은 평면임을 증명하지 못했어요." : "원본 f64 표면이 같은 평면임을 증명하지 못했어요.");
       return [p[plane.axes[0]], p[plane.axes[1]]];
     };
     const a = toPoint(source.corners[0]), b = toPoint(source.corners[1]), c = toPoint(source.corners[2]);
     const area = orient(a, b, c, exact), sign = area.n < ZERO ? -1 : area.n > ZERO ? 1 : 0;
-    if (sign === 0 || sign !== orientation) stop("unrenderable-result", "치유 전후 표면 삼각형의 면적 또는 방향이 다릅니다.");
+    if (sign === 0 || sign !== orientation) stop("unrenderable-result", "치유 전후 표면 삼각형의 면적 또는 방향이 달라요.");
     const points: readonly [P2, P2, P2] = sign < 0 ? [a, c, b] : [a, b, c];
     const corners: readonly [Corner, Corner, Corner] = sign < 0 ? [source.corners[0], source.corners[2], source.corners[1]] : source.corners;
     let minX = a[0], maxX = a[0], minY = a[1], maxY = a[1];
@@ -208,7 +208,7 @@ function deduplicate(points: readonly P2[], exact: Exact): P2[] {
   }
   const first = result[0], last = result.at(-1);
   if (result.length > 1 && first && last && samePoint(first, last, exact)) result.pop();
-  if (result.length > 8) stop("unrenderable-result", "두 삼각형 교차의 꼭짓점 수가 안정적인 범위를 벗어났습니다.");
+  if (result.length > 8) stop("unrenderable-result", "두 삼각형 교차의 꼭짓점 수가 안정적인 범위를 벗어났어요.");
   return result;
 }
 function intersection(left: Triangle2, right: Triangle2, exact: Exact): P2[] {
@@ -216,8 +216,8 @@ function intersection(left: Triangle2, right: Triangle2, exact: Exact): P2[] {
     || exact.compare(left.box[3], right.box[1]) <= 0 || exact.compare(right.box[3], left.box[1]) <= 0) return [];
   let polygon: P2[] = [...left.points];
   for (let edge = 0; edge < 3 && polygon.length > 0; edge++) {
-    const a = need(right.points[edge], "교차 경계가 없습니다."), b = need(right.points[(edge + 1) % 3], "교차 경계가 없습니다.");
-    const clipped: P2[] = []; let previous = need(polygon.at(-1), "교차 원점이 없습니다."), before = orient(a, b, previous, exact);
+    const a = need(right.points[edge], "교차 경계가 없어요."), b = need(right.points[(edge + 1) % 3], "교차 경계가 없어요.");
+    const clipped: P2[] = []; let previous = need(polygon.at(-1), "교차 원점이 없어요."), before = orient(a, b, previous, exact);
     for (const current of polygon) {
       const after = orient(a, b, current, exact), insideBefore = before.n >= ZERO, insideAfter = after.n >= ZERO;
       if (insideBefore !== insideAfter) {
@@ -235,17 +235,17 @@ function area2(polygon: readonly P2[], exact: Exact): R {
   if (polygon.length < 3) return exact.zero;
   let area = exact.zero;
   for (const [index, point] of polygon.entries()) {
-    const next = need(polygon[(index + 1) % polygon.length], "교차 다각형이 닫히지 않습니다.");
+    const next = need(polygon[(index + 1) % polygon.length], "교차 다각형이 닫히지 않아요.");
     area = exact.add(area, exact.sub(exact.mul(point[0], next[1]), exact.mul(point[1], next[0])));
   }
-  if (area.n < ZERO) stop("unrenderable-result", "교차 다각형의 방향을 확인하지 못했습니다.");
+  if (area.n < ZERO) stop("unrenderable-result", "교차 다각형의 방향을 확인하지 못했어요.");
   return area;
 }
 function barycentric(triangle: Triangle2, point: P2, exact: Exact): readonly [R, R, R] {
   const [a, b, c] = triangle.points;
   const weights: readonly [R, R, R] = [exact.div(orient(b, c, point, exact), triangle.area), exact.div(orient(c, a, point, exact), triangle.area), exact.div(orient(a, b, point, exact), triangle.area)];
   if (weights.some((value) => value.n < ZERO) || !exact.equal(exact.add(exact.add(weights[0], weights[1]), weights[2]), exact.one)) {
-    stop("unrenderable-result", "교차점의 삼각형 보간 대응을 확인하지 못했습니다.");
+    stop("unrenderable-result", "교차점의 삼각형 보간 대응을 확인하지 못했어요.");
   }
   return weights;
 }
@@ -253,8 +253,8 @@ function field(triangle: Triangle2, weights: readonly [R, R, R], axis: number, u
   let value = exact.zero;
   for (const [index, corner] of triangle.corners.entries()) {
     const scalar = uv ? corner.uv?.[axis] : corner.normal[axis];
-    if (scalar === undefined) stop(uv ? "unsupported-uv" : "unsupported-normal-field", "실제 코너의 보간장 값이 없습니다.");
-    value = exact.add(value, exact.mul(exact.scalar(scalar), need(weights[index], "보간 가중치가 없습니다.")));
+    if (scalar === undefined) stop(uv ? "unsupported-uv" : "unsupported-normal-field", "실제 코너의 보간장 값이 없어요.");
+    value = exact.add(value, exact.mul(exact.scalar(scalar), need(weights[index], "보간 가중치가 없어요.")));
   }
   return value;
 }
@@ -262,10 +262,10 @@ function compareAt(left: Triangle2, right: Triangle2, point: P2, uv: boolean, ex
   const a = barycentric(left, point, exact), b = barycentric(right, point, exact);
   for (let axis = 0; axis < 3; axis++) {
     if (uv && axis < 2 && !exact.equal(field(left, a, axis, true, exact), field(right, b, axis, true, exact))) {
-      stop("unsupported-uv", "새 삼각분할이 원래의 코너 UV 보간장을 정확히 보존하지 못합니다.");
+      stop("unsupported-uv", "새 삼각분할이 원래의 코너 UV 보간장을 정확히 보존하지 못해요.");
     }
     if (!exact.equal(field(left, a, axis, false, exact), field(right, b, axis, false, exact))) {
-      stop("unsupported-normal-field", "새 삼각분할이 실제 코너 법선 보간장을 보존하지 못합니다.");
+      stop("unsupported-normal-field", "새 삼각분할이 실제 코너 법선 보간장을 보존하지 못해요.");
     }
   }
 }
@@ -273,7 +273,7 @@ function verifyTransformIndependentNormals(left: Triangle2, right: Triangle2, ex
   const a = canonicalRotation(left.corners, (corner) => positionKey(corner.position), exact);
   const b = canonicalRotation(right.corners, (corner) => positionKey(corner.position), exact);
   const sameTriangle = a.every((corner, index) => {
-    const target = need(b[index], "법선 비교의 결과 코너가 없습니다.");
+    const target = need(b[index], "법선 비교의 결과 코너가 없어요.");
     return corner.position.every((value, axis) => value === target.position[axis])
       && corner.normal.every((value, axis) => value === target.normal[axis]);
   });
@@ -283,10 +283,10 @@ function verifyTransformIndependentNormals(left: Triangle2, right: Triangle2, ex
   if ([...left.corners, ...right.corners].every((corner) => corner.normal.every((value, axis) => value === normal[axis]))) return;
   // TODO: 일반 variable smooth 재삼각화는 실제 object/parent normal transform과 current-context fence를 받는 확장이 필요하다.
   // 이 mesh-only API에 없는 변환을 추측하여 화면 보존 성공으로 판정하지 않는다.
-  stop("unsupported-normal-field", "재삼각화된 smooth 법선이 실제 물체 변환 뒤에도 보존됨을 증명할 수 없습니다.");
+  stop("unsupported-normal-field", "재삼각화된 smooth 법선이 실제 물체 변환 뒤에도 보존됨을 증명할 수 없어요.");
 }
 function compareTarget(before: readonly Triangle[], after: readonly Triangle[], uv: boolean, displayed: boolean, exact: Exact): void {
-  const plane = projectionAxes(before, displayed, exact), first = need(before[0], "원본 삼각형이 없습니다.");
+  const plane = projectionAxes(before, displayed, exact), first = need(before[0], "원본 삼각형이 없어요.");
   const project = (corner: Corner): P2 => {
     const p = point3(displayed ? corner.displayed : corner.position, exact); return [p[plane.axes[0]], p[plane.axes[1]]];
   };
@@ -298,15 +298,15 @@ function compareTarget(before: readonly Triangle[], after: readonly Triangle[], 
     exact.pair(); const polygon = intersection(left, right, exact), overlap = area2(polygon, exact);
     if (overlap.n === ZERO) continue;
     verifyTransformIndependentNormals(left, right, exact);
-    oldCoverage[oldIndex] = exact.add(need(oldCoverage[oldIndex], "원본 면적이 없습니다."), overlap);
-    newCoverage[newIndex] = exact.add(need(newCoverage[newIndex], "결과 면적이 없습니다."), overlap);
+    oldCoverage[oldIndex] = exact.add(need(oldCoverage[oldIndex], "원본 면적이 없어요."), overlap);
+    newCoverage[newIndex] = exact.add(need(newCoverage[newIndex], "결과 면적이 없어요."), overlap);
     for (const point of polygon) compareAt(left, right, point, uv, exact);
   }
-  for (const [index, triangle] of oldTriangles.entries()) if (!exact.equal(triangle.area, need(oldCoverage[index], "원본 coverage가 없습니다."))) {
-    stop("unrenderable-result", "치유 결과가 원본 삼각형 영역을 빠짐없이 한 번 덮지 못합니다.");
+  for (const [index, triangle] of oldTriangles.entries()) if (!exact.equal(triangle.area, need(oldCoverage[index], "원본 coverage가 없어요."))) {
+    stop("unrenderable-result", "치유 결과가 원본 삼각형 영역을 빠짐없이 한 번 덮지 못해요.");
   }
-  for (const [index, triangle] of newTriangles.entries()) if (!exact.equal(triangle.area, need(newCoverage[index], "결과 coverage가 없습니다."))) {
-    stop("unrenderable-result", "치유 결과 삼각형의 영역이 원본과 겹치거나 빠졌습니다.");
+  for (const [index, triangle] of newTriangles.entries()) if (!exact.equal(triangle.area, need(newCoverage[index], "결과 coverage가 없어요."))) {
+    stop("unrenderable-result", "치유 결과 삼각형의 영역이 원본과 겹치거나 빠졌어요.");
   }
 }
 
@@ -314,18 +314,18 @@ function positionKey(position: N3): string { return JSON.stringify(position); }
 function vertexKey(vertexId: number, position: N3): string { return `${vertexId}@${positionKey(position)}`; }
 function cornerKey(corner: Corner): string { return vertexKey(corner.vertexId, corner.position); }
 function canonicalRotation<T>(values: readonly T[], key: (value: T) => string, exact: Exact): readonly T[] {
-  if (values.length === 0) stop("unsupported-normal-field", "비대상 면의 원본 경계를 대응시킬 수 없습니다.");
+  if (values.length === 0) stop("unsupported-normal-field", "비대상 면의 원본 경계를 대응시킬 수 없어요.");
   let first = 0;
   for (let candidate = 1; candidate < values.length; candidate++) for (let offset = 0; offset < values.length; offset++) {
     exact.charge();
-    const a = key(need(values[(candidate + offset) % values.length], "면 경계가 없습니다.")), b = key(need(values[(first + offset) % values.length], "면 경계가 없습니다."));
+    const a = key(need(values[(candidate + offset) % values.length], "면 경계가 없어요.")), b = key(need(values[(first + offset) % values.length], "면 경계가 없어요."));
     if (a < b) { first = candidate; break; } if (a > b) break;
   }
   return [...values.slice(first), ...values.slice(0, first)];
 }
 function loopKey(surface: Surface, loop: StudioMeshFaceLoop, exact: Exact): string {
   const key = (id: number): string => {
-    const vertex = need(surface.mesh.vertices[id], "비대상 면의 원본 정점이 없습니다.");
+    const vertex = need(surface.mesh.vertices[id], "비대상 면의 원본 정점이 없어요.");
     return vertexKey(id, [vertex.position.x, vertex.position.y, vertex.position.z]);
   };
   // 같은 위치인 독립 shell도 실제 원본 ID로 구분한다. caller는 정점 ID·위치를 compaction 없이 보존한다.
@@ -336,7 +336,7 @@ function otherFaces(surface: Surface, excluded: ReadonlySet<number>, exact: Exac
   for (const loop of surface.loops) {
     if (excluded.has(loop.id)) continue;
     const key = loopKey(surface, loop, exact);
-    if (faces.has(key)) stop("unsupported-normal-field", "같은 원본 위치 경계의 비대상 면이 중복되어 대응을 증명할 수 없습니다.");
+    if (faces.has(key)) stop("unsupported-normal-field", "같은 원본 위치 경계의 비대상 면이 중복되어 대응을 증명할 수 없어요.");
     faces.set(key, loop);
   }
   return faces;
@@ -345,28 +345,28 @@ function keyedTriangles(triangles: readonly Triangle[], exact: Exact): Map<strin
   const result = new Map<string, readonly Corner[]>();
   for (const triangle of triangles) {
     const corners = canonicalRotation(triangle.corners, cornerKey, exact), key = corners.map(cornerKey).join("|");
-    if (result.has(key)) stop("unsupported-normal-field", "비대상 면의 실제 삼각형이 중복되어 대응할 수 없습니다.");
+    if (result.has(key)) stop("unsupported-normal-field", "비대상 면의 실제 삼각형이 중복되어 대응할 수 없어요.");
     result.set(key, corners);
   }
   return result;
 }
 function compareOthers(source: Surface, result: Surface, selected: ReadonlySet<number>, resultFaceId: number, exact: Exact): void {
   const before = otherFaces(source, selected, exact), after = otherFaces(result, new Set([resultFaceId]), exact);
-  if (before.size !== after.size) stop("unsupported-normal-field", "치유와 무관한 면의 전체 대응이 바뀌었습니다.");
+  if (before.size !== after.size) stop("unsupported-normal-field", "치유와 무관한 면의 전체 대응이 바뀌었어요.");
   for (const [key, loop] of before) {
     const other = after.get(key);
-    if (!other || other.materialSlot !== loop.materialSlot || other.smooth !== loop.smooth) stop("unsupported-normal-field", "비대상 면의 경계 또는 면 속성이 바뀌었습니다.");
-    const a = keyedTriangles(need(source.triangles.get(loop.id), "비대상 원본 삼각형이 없습니다."), exact);
-    const b = keyedTriangles(need(result.triangles.get(other.id), "비대상 결과 삼각형이 없습니다."), exact);
-    if (a.size !== b.size) stop("unsupported-normal-field", "비대상 면의 실제 삼각분할 provenance가 달라졌습니다.");
+    if (!other || other.materialSlot !== loop.materialSlot || other.smooth !== loop.smooth) stop("unsupported-normal-field", "비대상 면의 경계 또는 면 속성이 바뀌었어요.");
+    const a = keyedTriangles(need(source.triangles.get(loop.id), "비대상 원본 삼각형이 없어요."), exact);
+    const b = keyedTriangles(need(result.triangles.get(other.id), "비대상 결과 삼각형이 없어요."), exact);
+    if (a.size !== b.size) stop("unsupported-normal-field", "비대상 면의 실제 삼각분할 provenance가 달라졌어요.");
     for (const [triangleKey, corners] of a) {
       const targets = b.get(triangleKey);
-      if (!targets) stop("unsupported-normal-field", "비대상 면의 실제 삼각형 대응을 증명하지 못했습니다.");
+      if (!targets) stop("unsupported-normal-field", "비대상 면의 실제 삼각형 대응을 증명하지 못했어요.");
       for (const [index, corner] of corners.entries()) {
-        const target = need(targets[index], "비대상 결과 코너가 없습니다."); exact.charge();
+        const target = need(targets[index], "비대상 결과 코너가 없어요."); exact.charge();
         if (corner.displayed.some((value, axis) => value !== target.displayed[axis])
-          || corner.normal.some((value, axis) => value !== target.normal[axis])) stop("unsupported-normal-field", "치유가 인접한 비대상 면의 실제 위치 또는 smooth 법선을 바꿉니다.");
-        if (corner.uv?.[0] !== target.uv?.[0] || corner.uv?.[1] !== target.uv?.[1]) stop("unsupported-uv", "치유가 비대상 면의 실제 UV 코너를 바꿉니다.");
+          || corner.normal.some((value, axis) => value !== target.normal[axis])) stop("unsupported-normal-field", "치유가 인접한 비대상 면의 실제 위치 또는 smooth 법선을 바꿔요.");
+        if (corner.uv?.[0] !== target.uv?.[0] || corner.uv?.[1] !== target.uv?.[1]) stop("unsupported-uv", "치유가 비대상 면의 실제 UV 코너를 바꿔요.");
       }
     }
   }
@@ -378,22 +378,22 @@ export function verifyStudioCoplanarEdgeDissolveFields(source: StudioEditableMes
   try {
     if (sourceFaceIds.length !== 2 || new Set(sourceFaceIds).size !== 2
       || sourceFaceIds.some((id) => !Number.isSafeInteger(id) || id < 0) || !Number.isSafeInteger(resultFaceId) || resultFaceId < 0) {
-      stop("unrenderable-result", "원본 두 면과 결과 한 면의 실제 ID가 필요합니다.");
+      stop("unrenderable-result", "원본 두 면과 결과 한 면의 실제 ID가 필요해요.");
     }
-    if ((source.uvLayer === undefined) !== (result.uvLayer === undefined)) stop("unsupported-uv", "치유 전후의 단일 UV 레이어가 사라지거나 새로 생겼습니다.");
+    if ((source.uvLayer === undefined) !== (result.uvLayer === undefined)) stop("unsupported-uv", "치유 전후의 단일 UV 레이어가 사라지거나 새로 생겼어요.");
     const exact = new Exact(), before = readSurface(source, exact), after = readSurface(result, exact), selected = new Set(sourceFaceIds);
     if (before.mesh.faces.length !== after.mesh.faces.length + 1 || !after.mesh.faces.some((face) => face.id === resultFaceId)) {
-      stop("unrenderable-result", "원본 두 면을 결과 한 면으로 치유한 전체 결과가 아닙니다.");
+      stop("unrenderable-result", "원본 두 면을 결과 한 면으로 치유한 전체 결과가 아니에요.");
     }
-    const oldTriangles = sourceFaceIds.flatMap((id) => need(before.triangles.get(id), "치유할 원본 면의 실제 삼각형이 없습니다."));
-    const newTriangles = need(after.triangles.get(resultFaceId), "치유 결과 면의 실제 삼각형이 없습니다.");
-    if (oldTriangles.length + newTriangles.length > LIMITS.targetTriangles) stop("budget-exceeded", "치유 대상의 삼각형 보간장 검사 한도를 초과했습니다.");
+    const oldTriangles = sourceFaceIds.flatMap((id) => need(before.triangles.get(id), "치유할 원본 면의 실제 삼각형이 없어요."));
+    const newTriangles = need(after.triangles.get(resultFaceId), "치유 결과 면의 실제 삼각형이 없어요.");
+    if (oldTriangles.length + newTriangles.length > LIMITS.targetTriangles) stop("budget-exceeded", "치유 대상의 삼각형 보간장 검사 한도를 초과했어요.");
     compareOthers(before, after, selected, resultFaceId, exact);
     compareTarget(oldTriangles, newTriangles, source.uvLayer !== undefined, false, exact);
     compareTarget(oldTriangles, newTriangles, source.uvLayer !== undefined, true, exact);
     return { ok: true };
   } catch (error) {
     return error instanceof FieldFailure ? { ok: false, code: error.code, detail: error.message }
-      : { ok: false, code: "unrenderable-result", detail: error instanceof Error ? error.message : "면 치유의 실제 표면 보존을 확인하지 못했습니다." };
+      : { ok: false, code: "unrenderable-result", detail: error instanceof Error ? error.message : "면 치유의 실제 표면 보존을 확인하지 못했어요." };
   }
 }

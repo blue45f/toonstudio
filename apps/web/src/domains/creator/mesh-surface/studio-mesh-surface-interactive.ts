@@ -22,22 +22,22 @@ export function inspectStudioMeshSurfaceForInteractiveProjection(mesh: StudioEdi
   try {
     const hasSmooth = mesh.faces.some((face) => face.smooth), hasFlat = mesh.faces.some((face) => !face.smooth);
     if (hasSmooth && (mesh.vertices.some(({ crease }) => crease > 0) || mesh.halfEdges.some(({ crease }) => crease > 0))) {
-      throw new Error("crease가 있는 smooth 메시에는 smoothing-island 렌더 경로가 필요합니다.");
+      throw new Error("crease가 있는 smooth 메시에는 smoothing-island 렌더 경로가 필요해요.");
     }
     const planned = planStudioMeshSurface(mesh, STUDIO_MESH_SURFACE_INTERACTIVE_BUDGET, { allowCreaseMetadata: true, topologyPolicy: "editable" });
     if (!planned.ok) {
       const issue = planned.issue;
       const prefix = issue.code === "surface-budget-exceeded" || issue.code === "mesh-budget-exceeded" || issue.code === "face-corner-budget-exceeded"
-        ? "동기 표면 검사 예산을 초과했습니다. 대용량 worker 경로가 필요합니다."
-        : issue.code === "face-self-intersection" ? "자체 교차하는 면은 표시할 수 없습니다."
-          : issue.code === "face-non-planar" ? "지원하지 않는 비평면 다각형입니다."
-            : "원본 표면의 구조를 검증하지 못했습니다.";
+        ? "동기 표면 검사 예산을 초과했어요. 대용량 worker 경로가 필요해요."
+        : issue.code === "face-self-intersection" ? "자체 교차하는 면은 표시할 수 없어요."
+          : issue.code === "face-non-planar" ? "지원하지 않는 비평면 다각형이에요."
+            : "원본 표면의 구조를 검증하지 못했어요.";
       throw new Error(prefix);
     }
     const plan = planned.value;
     result = { ok: true, value: { faceCount: mesh.faces.length, triangleCount: plan.triangles.length,
       normalMode: hasSmooth && hasFlat ? "split" : hasFlat ? "flat" : "smooth",
       linearWork: plan.work.linear, polygonPairWork: plan.work.polygonPairs, earTests: plan.work.earTests, plan } };
-  } catch (cause) { result = { ok: false, message: cause instanceof Error ? cause.message : "표면을 표시할 수 없습니다." }; }
+  } catch (cause) { result = { ok: false, message: cause instanceof Error ? cause.message : "표면을 표시할 수 없어요." }; }
   cache.set(mesh, result); return result;
 }

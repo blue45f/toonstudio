@@ -134,14 +134,14 @@ export interface CharacterSemanticCaptureDependencies {
 export const CHARACTER_SEMANTIC_PASS_MAX_EDGE = 2048;
 
 const MASK_NOT_FOUND_REASONS: Readonly<Record<CharacterSemanticMaskId, string>> = Object.freeze({
-  "mask-face": "얼굴 메시를 찾지 못했습니다.",
-  "mask-eyes": "눈으로 읽히는 메시도 재질도 없습니다. 눈이 얼굴과 한 재질로 합쳐진 모델은 분리할 수 없습니다.",
-  "mask-hair": "머리카락 메시를 찾지 못했습니다.",
-  "mask-skin": "피부 메시를 찾지 못했습니다.",
-  "mask-top": "상의로 분류된 메시가 없습니다.",
-  "mask-bottom": "하의로 분류된 메시가 없습니다.",
-  "mask-shoes": "신발로 분류된 메시가 없습니다.",
-  "mask-accessory": "액세서리·소품으로 분류된 메시가 없습니다.",
+  "mask-face": "얼굴 메시를 찾지 못했어요.",
+  "mask-eyes": "눈으로 읽히는 메시도 재질도 없어요. 눈이 얼굴과 한 재질로 합쳐진 모델은 분리할 수 없어요.",
+  "mask-hair": "머리카락 메시를 찾지 못했어요.",
+  "mask-skin": "피부 메시를 찾지 못했어요.",
+  "mask-top": "상의로 분류된 메시가 없어요.",
+  "mask-bottom": "하의로 분류된 메시가 없어요.",
+  "mask-shoes": "신발로 분류된 메시가 없어요.",
+  "mask-accessory": "액세서리·소품으로 분류된 메시가 없어요.",
 });
 
 const PROTECTED_MASK: Readonly<Record<ProtectedCategory, CharacterSemanticMaskId>> = Object.freeze({
@@ -202,7 +202,7 @@ type PaintableMaterial = THREE.Material & {
 /* -------------------------------------------------------------------------- */
 
 function abortError(): Error {
-  const error = new Error("캐릭터 레이어 캡처를 취소했습니다.");
+  const error = new Error("캐릭터 레이어 캡처를 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -213,7 +213,7 @@ export function boundCharacterSemanticCaptureSize(
   height: number,
 ): { readonly width: number; readonly height: number } {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1) {
-    throw new RangeError("캐릭터 레이어 캡처 크기가 올바르지 않습니다.");
+    throw new RangeError("캐릭터 레이어 캡처 크기가 올바르지 않아요.");
   }
   const scale = Math.min(
     1,
@@ -554,7 +554,7 @@ export async function captureCharacterSemanticPasses(
   const index = indexCharacterMeshes(vrm, input.garmentRoots ?? [], input.propRoots ?? []);
 
   const beauty = await render("beauty");
-  record("beauty", beauty, "모델이 화면에 보이지 않아 미리보기 패스를 만들지 못했습니다.");
+  record("beauty", beauty, "모델이 화면에 보이지 않아 미리보기 패스를 만들지 못했어요.");
 
   await yieldCharacterRasterWork({ signal, assertCurrent: input.assertCurrent });
   let shadingCount = 0;
@@ -563,18 +563,18 @@ export async function captureCharacterSemanticPasses(
     shadingCount = shading.count;
     return shading.restore;
   });
-  record("flat", flat, "모델이 화면에 보이지 않아 밑색 패스를 만들지 못했습니다.");
+  record("flat", flat, "모델이 화면에 보이지 않아 밑색 패스를 만들지 못했어요.");
 
   const shadingReason = shadingCount === 0
-    ? "MToon(툰) 재질이 없어 음영과 하이라이트를 분리하지 못했습니다."
-    : "빛과 그림자 차이가 없어 레이어를 만들지 않았습니다.";
+    ? "MToon(툰) 재질이 없어 음영과 하이라이트를 분리하지 못했어요."
+    : "빛과 그림자 차이가 없어 레이어를 만들지 않았어요.";
   const shadingLayers = await deriveCharacterShadingLayersCooperatively(flat, beauty, rasterOptions("shading"));
   record("shadow", shadingLayers.shadow, shadingReason);
   record("highlight", shadingLayers.highlight, shadingReason);
   record(
     "line",
     await sobelEdgeAlphaCooperatively(flat, width, height, { inkColor: CHARACTER_INK_HEX }, rasterOptions("line")),
-    "외곽선으로 뽑을 만한 경계가 없습니다.",
+    "외곽선으로 뽑을 만한 경계가 없어요.",
   );
 
   await yieldCharacterRasterWork({ signal, assertCurrent: input.assertCurrent });
@@ -582,12 +582,12 @@ export async function captureCharacterSemanticPasses(
   if (!input.paintTextureProvider) {
     skipped.push({
       pass: "surface-paint",
-      reason: "독립된 표면 드로잉 텍스처가 제공되지 않아 드로잉 레이어를 만들지 않았습니다.",
+      reason: "독립된 표면 드로잉 텍스처가 제공되지 않아 드로잉 레이어를 만들지 않았어요.",
     });
   } else if (!paint || paint.size === 0) {
     skipped.push({
       pass: "surface-paint",
-      reason: "모델 위에 칠한 획이 없어 드로잉 레이어를 만들지 않았습니다.",
+      reason: "모델 위에 칠한 획이 없어 드로잉 레이어를 만들지 않았어요.",
     });
   } else {
     // The drawing layer must carry the strokes, not the strokes with the light rig baked in. Bind
@@ -611,8 +611,8 @@ export async function captureCharacterSemanticPasses(
       "surface-paint",
       painted,
       paintedCount === 0
-        ? "표면 드로잉 텍스처가 현재 모델의 재질과 연결되지 않았습니다."
-        : "칠한 획이 현재 시점에서 보이지 않습니다.",
+        ? "표면 드로잉 텍스처가 현재 모델의 재질과 연결되지 않았어요."
+        : "칠한 획이 현재 시점에서 보이지 않아요.",
     );
   }
 
@@ -627,7 +627,7 @@ export async function captureCharacterSemanticPasses(
     record(
       mask,
       await alphaOnlyCooperatively(isolated, rasterOptions(mask)),
-      `${CHARACTER_SEMANTIC_MASK_LABELS[mask]} 영역이 현재 시점에서 보이지 않습니다.`,
+      `${CHARACTER_SEMANTIC_MASK_LABELS[mask]} 영역이 현재 시점에서 보이지 않아요.`,
     );
   }
 

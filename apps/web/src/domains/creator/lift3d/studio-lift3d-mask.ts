@@ -329,7 +329,7 @@ function resolveMaskMode(
   if (studioLift3dHasUsableAlpha(grid)) return "alpha";
   warnings.push(studioLift3dWarning(
     "alpha-absent",
-    "알파 채널이 없어 테두리 배경색을 키로 잡아 실루엣을 분리했습니다",
+    "알파 채널이 없어 테두리 배경색을 키로 잡아 실루엣을 분리했어요",
   ));
   return "key";
 }
@@ -364,7 +364,7 @@ export function extractStudioLift3dMask(
     if (spread > Math.max(tolerance, 0.05)) {
       warnings.push(studioLift3dWarning(
         "background-key-ambiguous",
-        "모서리마다 배경색이 달라 실루엣 분리가 부정확할 수 있습니다. 배경을 지운 PNG 를 쓰면 정확해집니다",
+        "모서리마다 배경색이 달라 실루엣 분리가 부정확할 수 있어요. 배경을 지운 PNG 를 쓰면 정확해져요",
       ));
     }
     const candidate = new Uint8Array(cellCount);
@@ -394,7 +394,7 @@ export function extractStudioLift3dMask(
     if (largest.droppedRatio > DROPPED_PART_NOTICE_RATIO) {
       warnings.push(studioLift3dWarning(
         "detached-parts-dropped",
-        `본체에서 떨어진 조각 ${Math.round(largest.droppedRatio * 100)}% 를 제외했습니다`,
+        `본체에서 떨어진 조각 ${Math.round(largest.droppedRatio * 100)}% 를 제외했어요`,
       ));
     }
   }
@@ -405,7 +405,7 @@ export function extractStudioLift3dMask(
   if (coverage > 0 && coverage < STUDIO_LIFT3D_LIMITS.thinSubjectCoverage) {
     warnings.push(studioLift3dWarning(
       "thin-subject",
-      "피사체가 화면에서 작아 디테일이 뭉개질 수 있습니다. 원화를 잘라 확대하면 좋아집니다",
+      "피사체가 화면에서 작아 디테일이 뭉개질 수 있어요. 원화를 잘라 확대하면 좋아져요",
     ));
   }
 

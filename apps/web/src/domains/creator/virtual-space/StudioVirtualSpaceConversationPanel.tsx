@@ -51,7 +51,7 @@ export function StudioVirtualSpaceConversationPanel({ self, snapshot, currentCon
     {!snapshot.available ? <p className="mt-2 text-xs text-fg-2" role="status">{bt("이 창에서 같은 프로젝트의 팀 연결을 확인한 뒤 제안할 수 있어요.", "Keep this window active and connect to the same project before proposing a conversation.")}</p> : null}
     {active ? <div className="mt-3 rounded-xl border border-line p-3 text-xs">
       <p>{bt("현재 Bubble", "Current bubble")} · {active.memberIds.map(name).join(", ")}{timerMinutes ? ` · ⏱️ ${timerMinutes}${bt("분 타이머", "m timer")}` : ""}</p>
-      {activeLocked ? <p className="mt-2 font-semibold" data-bubble-locked="true">{bt("🔒 잠긴 대화 — 멤버는 새 제안을 받지 않아요", "🔒 Locked conversation — members won't receive new proposals")}</p> : null}
+      {activeLocked ? <p className="mt-2 font-semibold" data-bubble-locked="true">{bt("🔒 잠긴 대화예요. 멤버는 새 제안을 받지 않아요", "🔒 Locked conversation — members won't receive new proposals")}</p> : null}
       <div className="mt-2 flex flex-wrap gap-2">
         <button type="button" className={button} onClick={() => onLeave(active.id)}>{bt("대화 나가기", "Leave conversation")}</button>
         {isActiveInitiator ? <button type="button" className={button} aria-pressed={activeLocked} onClick={() => onSetLocked(active.id, !activeLocked)}>{activeLocked ? bt("잠금 풀기", "Unlock conversation") : bt("대화 잠그기", "Lock conversation")}</button> : null}

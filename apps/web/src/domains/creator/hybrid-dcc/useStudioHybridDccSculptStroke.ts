@@ -90,7 +90,7 @@ export function useStudioHybridDccSculptStroke(host: StudioHybridDccSculptStroke
     setPreview(null); setPhase("idle"); setNotice(message); setError(failure);
   };
   const cancelledMessage = () => latestLocalize.current(
-    "조형을 취소했습니다. 원본과 편집 이력은 그대로입니다.",
+    "조형을 취소했어요. 원본과 편집 이력은 그대로예요.",
     "Sculpting cancelled. The source and edit history are unchanged.",
   );
 
@@ -165,7 +165,7 @@ export function useStudioHybridDccSculptStroke(host: StudioHybridDccSculptStroke
         else publish();
       }
     } catch (cause) {
-      clearOperation(operation, "", cause instanceof Error ? cause.message : bt("조형 입력을 처리하지 못했습니다.", "Could not process the sculpt input."));
+      clearOperation(operation, "", cause instanceof Error ? cause.message : bt("조형 입력을 처리하지 못했어요.", "Could not process the sculpt input."));
     }
   };
 
@@ -201,7 +201,7 @@ export function useStudioHybridDccSculptStroke(host: StudioHybridDccSculptStroke
       return active.current === operation ? token : null;
     } catch (cause) {
       controller.abort();
-      setError(cause instanceof Error ? cause.message : bt("조형을 시작하지 못했습니다.", "Could not start sculpting."));
+      setError(cause instanceof Error ? cause.message : bt("조형을 시작하지 못했어요.", "Could not start sculpting."));
       return null;
     }
   };
@@ -217,16 +217,16 @@ export function useStudioHybridDccSculptStroke(host: StudioHybridDccSculptStroke
     try {
       const receipt = sealStudioSculptStrokeSession(operation.session);
       if (!receipt) {
-        clearOperation(operation, bt("메시 변화가 없어 편집 이력을 추가하지 않았습니다.", "The mesh did not change, so no edit history was added."));
+        clearOperation(operation, bt("메시 변화가 없어 편집 이력을 추가하지 않았어요.", "The mesh did not change, so no edit history was added."));
         return;
       }
       // 자신의 setWs가 lease를 교체하기 전에 호스트가 동기적으로 발행 완료를 알려준다.
       const published = await latestHost.current.commit(receipt, operation.isCurrent, () => {
-        clearOperation(operation, bt("조형을 적용했습니다. 되돌리기 한 번으로 복원할 수 있습니다.", "Sculpting applied. One undo step restores it."));
+        clearOperation(operation, bt("조형을 적용했어요. 되돌리기 한 번으로 복원할 수 있어요.", "Sculpting applied. One undo step restores it."));
       });
       if (active.current === operation) clearOperation(operation, published ? "" : cancelledMessage());
     } catch (cause) {
-      if (active.current === operation) clearOperation(operation, "", cause instanceof Error ? cause.message : bt("조형을 적용하지 못했습니다.", "Could not apply sculpting."));
+      if (active.current === operation) clearOperation(operation, "", cause instanceof Error ? cause.message : bt("조형을 적용하지 못했어요.", "Could not apply sculpting."));
     }
   };
 

@@ -289,7 +289,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
         attachmentByStorageModelId: attachmentByStorageModelIdRef.current,
       });
     } catch {
-      setError(frozenStatus6Text("studio.frozenStatus6.sceneOps.losslessSourceUnavailable", "현재 장면을 손실 없는 템플릿 원본으로 만들 수 없습니다. 문제가 있는 도형이나 모델을 확인해 주세요."));
+      setError(frozenStatus6Text("studio.frozenStatus6.sceneOps.losslessSourceUnavailable", "현재 장면을 손실 없는 템플릿 원본으로 만들 수 없어요. 문제가 있는 도형이나 모델을 확인해 주세요."));
       return false;
     }
     setIsSavingTemplate(true);
@@ -312,7 +312,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
     } catch (err) {
       console.error(err);
       studioBg3dModalOperationCoordinator.commitIfCurrent(session, () => {
-        setError(frozenStatus6Text("studio.frozenStatus6.sceneOps.templateSaveFailed", "현재 장면 템플릿을 저장하지 못했습니다. 저장 공간을 확인한 뒤 다시 시도해 주세요."));
+        setError(frozenStatus6Text("studio.frozenStatus6.sceneOps.templateSaveFailed", "현재 장면 템플릿을 저장하지 못했어요. 저장 공간을 확인한 뒤 다시 시도해 주세요."));
       });
       return false;
     } finally {
@@ -335,7 +335,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
     } catch (err) {
       console.error(err);
       studioBg3dModalOperationCoordinator.commitIfCurrent(session, () => {
-        setError(frozenStatus6Text("studio.frozenStatus6.sceneOps.templateDeleteFailed", "템플릿을 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요."));
+        setError(frozenStatus6Text("studio.frozenStatus6.sceneOps.templateDeleteFailed", "템플릿을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요."));
       });
     }
   };
@@ -490,7 +490,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
     readView: () => viewportApiRef.current?.readView() ?? sceneBaseDocument.camera,
     canAdmitSceneNodes, replace: replaceCanonicalDocumentState, select: setSelectedIds,
     readAttachments: () => attachmentByStorageModelIdRef.current,
-    onPersistenceRejected: () => setError(frozenStatus6Text("studio.frozenStatus6.sceneOps.generatedPartsRejected", "저장 가능한 장면 용량이나 도형 정보의 범위를 초과해 배치하지 못했습니다.")),
+    onPersistenceRejected: () => setError(frozenStatus6Text("studio.frozenStatus6.sceneOps.generatedPartsRejected", "저장 가능한 장면 용량이나 도형 정보의 범위를 초과해 배치하지 못했어요.")),
     commitHistory: commitImmediateHistoryTransition,
   });
   h.addGeneratedParts = addGeneratedParts;
@@ -558,7 +558,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
       createSeed: () => generateId(),
     });
     if (!allocation) {
-      setError(frozenStatus6Text("studio.frozenStatus6.sceneOps.bundleIdFailed", "템플릿을 한 묶음으로 추적할 안전한 식별자를 만들지 못해 장면을 변경하지 않았습니다."));
+      setError(frozenStatus6Text("studio.frozenStatus6.sceneOps.bundleIdFailed", "템플릿을 한 묶음으로 추적할 안전한 식별자를 만들지 못해 장면을 변경하지 않았어요."));
       return false;
     }
     const parts = rawParts.map((part: BgPrimitive, index: number) => ({ ...part, id: allocation.nodeIds[index] }));
@@ -614,7 +614,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
       entityIds: ids,
     });
     if (!plan.ok) {
-      setError(frozenStatus6Text("studio.frozenStatus6.sceneOps.childTransformUnpreservable", "부모를 삭제해도 자식의 월드 변환을 보존할 수 없어 삭제를 취소했습니다."));
+      setError(frozenStatus6Text("studio.frozenStatus6.sceneOps.childTransformUnpreservable", "부모를 삭제해도 자식의 월드 변환을 보존할 수 없어 삭제를 취소했어요."));
       return false;
     }
     // Dual-write: offered remove-prop grade past/future + production adapter undo spine
@@ -706,7 +706,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
         createSeed: () => generateId(),
       });
       if (!allocation) {
-        setError(frozenStatus6Text("studio.frozenStatus6.sceneOps.cloneBundleIdFailed", "템플릿 복제 묶음의 안전한 식별자를 만들지 못해 장면을 변경하지 않았습니다."));
+        setError(frozenStatus6Text("studio.frozenStatus6.sceneOps.cloneBundleIdFailed", "템플릿 복제 묶음의 안전한 식별자를 만들지 못해 장면을 변경하지 않았어요."));
         return;
       }
       instance.nodes.forEach((node: any, ordinal: number) => {
@@ -787,11 +787,11 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
     templateInstances.map((instance: any) => [instance.id, instance]),
   );
   const templateOrganizationBlockedReason = isCapturing || isBatchRenderingShots
-    ? "3D 장면을 캡처하는 중에는 템플릿을 정리할 수 없습니다."
+    ? "3D 장면을 캡처하는 중에는 템플릿을 정리할 수 없어요."
     : isRestoringScene || isUploadingModel || applyingTemplateId !== null || isSavingTemplate
       ? "장면 또는 템플릿 작업이 끝난 뒤 정리해 주세요."
       : physicsInteractionLocked || isTransforming || placementActive
-        ? "배치·물리·변형 작업을 마친 뒤 템플릿을 정리해 주세요."
+        ? "배치, 물리, 변형 작업을 마친 뒤 템플릿을 정리해 주세요."
         : null;
 
   const templateInstanceSummaries = templateInstances.map((instance: any, index: number) => {
@@ -856,7 +856,7 @@ export function attachStudioBg3dEditorSceneOpsHost(h: Record<string, any>) {
       })
       .catch(() => {
         if (requestStillOwnsCurrentScene()) {
-          setError(frozenStatus6Text("studio.frozenStatus6.sceneOps.organizerLoadFailed", "템플릿 정리 도구를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."));
+          setError(frozenStatus6Text("studio.frozenStatus6.sceneOps.organizerLoadFailed", "템플릿 정리 도구를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."));
         }
       })
       .finally(() => {

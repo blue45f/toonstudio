@@ -28,7 +28,7 @@ export function StudioVrmViewportStatusOverlay({
             </div>
             <p className="mt-4 text-sm font-bold text-fg">VRM 모델을 불러와 장면을 시작하세요.</p>
             <p className="mt-2 text-xs leading-relaxed text-fg-3">
-              내 .vrm 파일을 업로드하거나 모델 라이브러리에서 준비된 모델을 선택하세요. 불러온 뒤 조형, 포즈, 의상과 소품을 자유롭게 편집할 수 있습니다.
+              내 .vrm 파일을 업로드하거나 모델 라이브러리에서 준비된 모델을 선택하세요. 불러온 뒤 조형, 포즈, 의상과 소품을 자유롭게 편집할 수 있어요.
             </p>
             <div className="mt-4 flex justify-center gap-2">
               <button
@@ -60,7 +60,7 @@ export function StudioVrmViewportStatusOverlay({
           <div>
             <Loader2 className="mx-auto animate-spin motion-reduce:animate-none text-accent" size={30} aria-hidden />
             <p className="mt-3 text-sm font-semibold text-fg">
-              {frozenStatus5Text("studio.frozenStatus5.vrmViewport.loading", "VRM을 불러오는 중입니다.")}
+              {frozenStatus5Text("studio.frozenStatus5.vrmViewport.loading", "VRM을 불러오는 중이에요.")}
             </p>
           </div>
         </div>
@@ -75,7 +75,7 @@ export function StudioVrmViewportStatusOverlay({
             <AlertTriangle className="mt-0.5 shrink-0 text-accent" size={16} aria-hidden />
             <div>
               <p className="font-semibold text-fg">
-                {frozenStatus5Text("studio.frozenStatus5.vrmViewport.loadFailed", "불러오기에 실패했습니다.")}
+                {frozenStatus5Text("studio.frozenStatus5.vrmViewport.loadFailed", "불러오기에 실패했어요.")}
               </p>
               <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
                 {error || frozenStatus5Text("studio.frozenStatus5.vrmViewport.loadFailedDetail", "파일 형식 또는 경로를 확인해 주세요.")}

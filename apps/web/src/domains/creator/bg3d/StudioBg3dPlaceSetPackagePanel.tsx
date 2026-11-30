@@ -59,7 +59,7 @@ export function StudioBg3dPlaceSetImpactBadge({
       type="button"
       data-studio-bg3d-place-set-impact-badge="true"
       onClick={onClick}
-      aria-label={`${label} — 영향 목록 열기`}
+      aria-label={`${label} 영향 목록 열기`}
       className={`${className} transition-colors hover:bg-warn/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}
     >
       <BellRing size={11} aria-hidden />
@@ -103,10 +103,10 @@ export function StudioBg3dPlaceSetPackagePanel({
             data-studio-bg3d-place-set-latest="true"
             className="inline-flex min-h-7 items-center rounded-full border border-accent/35 bg-accent/10 px-2 text-[0.62rem] font-semibold text-accent"
           >
-            현재 정본 v{latest.version} — 세트를 열면 이 상태로 시작합니다
+            현재 정본 v{latest.version} — 세트를 열면 이 상태로 시작해요
           </span>
         ) : (
-          <span className="text-xs text-fg-3">{t("studio.bg3dPanelStatus.placeSetPackage.noCanonical", "아직 등록된 정본이 없습니다")}</span>
+          <span className="text-xs text-fg-3">{t("studio.bg3dPanelStatus.placeSetPackage.noCanonical", "아직 등록된 정본이 없어요")}</span>
         )}
         {onPublishCurrent ? (
           <button
@@ -126,7 +126,7 @@ export function StudioBg3dPlaceSetPackagePanel({
           버전 이력
         </h3>
         {versionsDescending.length === 0 ? (
-          <p className="text-xs text-fg-3">{t("studio.bg3dPanelStatus.placeSetPackage.noVersions", "버전이 없습니다.")}</p>
+          <p className="text-xs text-fg-3">{t("studio.bg3dPanelStatus.placeSetPackage.noVersions", "버전이 없어요.")}</p>
         ) : (
           <ul className="flex flex-col gap-1">
             {versionsDescending.map((entry) => (
@@ -160,7 +160,7 @@ export function StudioBg3dPlaceSetPackagePanel({
         </h3>
         {notices.length === 0 ? (
           <p className="text-xs text-fg-3">
-            {t("studio.bg3dPanelStatus.placeSetPackage.noStaleUsage", "옛 정본을 쓰는 회차·컷이 없습니다. 모든 사용처가 현재 정본과 같습니다.")}
+            {t("studio.bg3dPanelStatus.placeSetPackage.noStaleUsage", "옛 정본을 쓰는 회차·컷이 없어요. 모든 사용처가 현재 정본과 같아요.")}
           </p>
         ) : (
           <>

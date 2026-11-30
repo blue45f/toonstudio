@@ -49,7 +49,7 @@ function layout(charts: readonly Chart[], span: number, gap: number): Plan {
   const count = charts.length;
   const candidates = new Set([1, count, Math.max(1, Math.floor(Math.sqrt(count))), Math.ceil(Math.sqrt(count))]);
   for (let columns = 2; columns < count; columns *= 2) candidates.add(columns);
-  if (candidates.size > MAX_LAYOUT_PASSES) fail("budget-exceeded", "UV 배치 탐색 예산을 넘었습니다.");
+  if (candidates.size > MAX_LAYOUT_PASSES) fail("budget-exceeded", "UV 배치 탐색 예산을 넘었어요.");
   let best: { columns: number; scale: number } | null = null;
   for (const columns of [...candidates].sort((a, b) => a - b)) {
     let scale = Infinity; let totalHeight = 0; let rows = 0;
@@ -66,7 +66,7 @@ function layout(charts: readonly Chart[], span: number, gap: number): Plan {
     // 저장한 Float32 폭의 수 ulp 차이로 동률 배치의 행·열이 뒤집히지 않게 한다.
     if (scale > 0 && Number.isFinite(scale) && (!best || scale > best.scale * (1 + 1e-6))) best = { columns, scale };
   }
-  if (!best) fail("margin-infeasible", "현재 아일랜드 수에 요청한 UV 여백을 확보할 수 없습니다. 여백을 줄이세요.");
+  if (!best) fail("margin-infeasible", "현재 아일랜드 수에 요청한 UV 여백을 확보할 수 없어요. 여백을 줄이세요.");
   const cells: Cell[] = [];
   let y = gap;
   for (let start = 0, row = 0; start < count; start += best.columns, row += 1) {
@@ -84,7 +84,7 @@ function layout(charts: readonly Chart[], span: number, gap: number): Plan {
 function verifyPlacement(layer: StudioMeshUvLayer, plan: Plan, margin: number): void {
   let row = -1; let previousRight = -Infinity; let previousRowTop = -Infinity; let rowTop = -Infinity; let rowBottom = Infinity;
   const finishRow = () => {
-    if (rowBottom - previousRowTop < margin) fail("precision-limit", "Float32 UV에서 행 사이 여백을 확보할 수 없습니다. 여백이나 입력 좌표를 조정하세요.");
+    if (rowBottom - previousRowTop < margin) fail("precision-limit", "Float32 UV에서 행 사이 여백을 확보할 수 없어요. 여백이나 입력 좌표를 조정하세요.");
     previousRowTop = rowTop;
   };
   for (const cell of plan.cells) {
@@ -98,7 +98,7 @@ function verifyPlacement(layer: StudioMeshUvLayer, plan: Plan, margin: number): 
       || bounds.minU < margin || bounds.minV < margin || bounds.maxU > 1 - margin || bounds.maxV > 1 - margin
       || bounds.minU < cell.x - ROUNDING_GUARD || bounds.maxU > cell.x + cell.width + ROUNDING_GUARD
       || bounds.minV < cell.y - ROUNDING_GUARD || bounds.maxV > cell.y + cell.height + ROUNDING_GUARD
-      || bounds.minU - previousRight < margin) fail("precision-limit", "Float32 UV에서 형태 또는 여백을 보존할 수 없습니다. 입력 좌표나 여백을 조정하세요.");
+      || bounds.minU - previousRight < margin) fail("precision-limit", "Float32 UV에서 형태 또는 여백을 보존할 수 없어요. 입력 좌표나 여백을 조정하세요.");
     previousRight = bounds.maxU; rowBottom = Math.min(rowBottom, bounds.minV); rowTop = Math.max(rowTop, bounds.maxV);
   }
   finishRow();
@@ -109,7 +109,7 @@ function verifyShape(mesh: StudioEditableMesh, before: StudioMeshUvLayer, after:
     if (edge.twin < 0 || edge.id > edge.twin) continue;
     const twin = mesh.halfEdges[edge.twin]!;
     if (equal(before, edge.id, twin.next) !== equal(after, edge.id, twin.next)
-      || equal(before, edge.next, twin.id) !== equal(after, edge.next, twin.id)) fail("precision-limit", "Float32 UV 정리로 기존 UV 경계의 연결이 달라집니다. 원본을 보존하기 위해 취소했습니다.");
+      || equal(before, edge.next, twin.id) !== equal(after, edge.next, twin.id)) fail("precision-limit", "Float32 UV 정리로 기존 UV 경계의 연결이 달라져요. 원본을 보존하기 위해 취소했어요.");
   }
   for (const face of mesh.faces) {
     const ids = faceLoop(mesh, face.id); const a = ids[0]!;
@@ -117,19 +117,19 @@ function verifyShape(mesh: StudioEditableMesh, before: StudioMeshUvLayer, after:
       const first = ids[index]!; const second = ids[(index + 1) % ids.length]!;
       const b0 = before.corners[first]!; const b1 = before.corners[second]!;
       const a0 = after.corners[first]!; const a1 = after.corners[second]!;
-      if ((b0.u !== b1.u || b0.v !== b1.v) && a0.u === a1.u && a0.v === a1.v) fail("precision-limit", "정리 결과의 Float32 UV 모서리가 새로 접힙니다. 입력 좌표의 크기 차이를 줄이세요.");
+      if ((b0.u !== b1.u || b0.v !== b1.v) && a0.u === a1.u && a0.v === a1.v) fail("precision-limit", "정리 결과의 Float32 UV 모서리가 새로 접혀요. 입력 좌표의 크기 차이를 줄이세요.");
     }
     for (let index = 1; index + 1 < ids.length; index += 1) {
       const b = ids[index]!; const c = ids[index + 1]!;
       const previous = cross(before.corners[a]!, before.corners[b]!, before.corners[c]!);
       const next = cross(after.corners[a]!, after.corners[b]!, after.corners[c]!);
-      if (previous !== 0 && (next === 0 || Math.sign(previous) !== Math.sign(next))) fail("precision-limit", "정리 결과의 Float32 UV 삼각형이 접힙니다. 입력 좌표의 크기 차이를 줄이세요.");
+      if (previous !== 0 && (next === 0 || Math.sign(previous) !== Math.sign(next))) fail("precision-limit", "정리 결과의 Float32 UV 삼각형이 접혀요. 입력 좌표의 크기 차이를 줄이세요.");
     }
   }
 }
 
 export function packStudioMeshCornerUvs(mesh: StudioEditableMesh, options: StudioMeshUvPackOptions = STUDIO_MESH_UV_PACK_DEFAULT_OPTIONS): StudioMeshUvPackResult {
-  if (!options || !Number.isFinite(options.margin) || options.margin < 0 || options.margin > STUDIO_MESH_UV_PACK_MAX_MARGIN || typeof options.rotate !== "boolean") fail("invalid-options", "UV 여백은 0 이상 0.25 이하의 유한 값이며 회전 옵션은 참·거짓이어야 합니다.");
+  if (!options || !Number.isFinite(options.margin) || options.margin < 0 || options.margin > STUDIO_MESH_UV_PACK_MAX_MARGIN || typeof options.rotate !== "boolean") fail("invalid-options", "UV 여백은 0 이상 0.25 이하의 유한 값이며 회전 옵션은 참·거짓이어야 해요.");
   const admitted = validateStudioEditableMeshSerializableAuthority(mesh);
   if (!admitted.ok || !mesh.uvLayer || mesh.faces.length === 0) fail("invalid-source", "현재 메시의 유효한 면 코너 UV를 먼저 펼치세요.");
   const source = mesh.uvLayer;
@@ -138,7 +138,7 @@ export function packStudioMeshCornerUvs(mesh: StudioEditableMesh, options: Studi
   const charts: Chart[] = islands.map((island) => {
     const bounds = emptyBounds(); for (const id of island.cornerIds) include(bounds, source.corners[id]!);
     const width = bounds.maxU - bounds.minU; const height = bounds.maxV - bounds.minV;
-    if (!(width > 0 && height > 0)) fail("collapsed-island", "너비·높이가 있는 아일랜드만 정리할 수 있습니다. 전체가 접힌 UV를 먼저 펼치세요.");
+    if (!(width > 0 && height > 0)) fail("collapsed-island", "너비·높이가 있는 아일랜드만 정리할 수 있어요. 전체가 접힌 UV를 먼저 펼치세요.");
     span = Math.max(span, width, height);
     const rotated = options.rotate && height > width * (1 + 1e-6);
     return { ...island, bounds, rotated, width: rotated ? height : width, height: rotated ? width : height };
@@ -158,7 +158,7 @@ export function packStudioMeshCornerUvs(mesh: StudioEditableMesh, options: Studi
   verifyPlacement(uvLayer, plan, effectiveMargin); verifyShape(mesh, source, uvLayer);
   const rebound = deriveStudioMeshUvIslands({ ...mesh, uvLayer });
   if (rebound.length !== islands.length || rebound.some((island, index) => island.id !== islands[index]?.id
-    || island.faceIds.length !== islands[index]?.faceIds.length || island.faceIds.some((id, face) => id !== islands[index]?.faceIds[face]))) fail("precision-limit", "Float32 UV 정리로 아일랜드 연결이 달라집니다. 원본을 보존하기 위해 취소했습니다.");
+    || island.faceIds.length !== islands[index]?.faceIds.length || island.faceIds.some((id, face) => id !== islands[index]?.faceIds[face]))) fail("precision-limit", "Float32 UV 정리로 아일랜드 연결이 달라져요. 원본을 보존하기 위해 취소했어요.");
   // 새 배치와 Float32 수 ulp 이내이고 이미 같은 여백을 만족하면 재정리로 이력을 늘리지 않는다.
   if (corners.every((corner, id) => Math.abs(corner.u - source.corners[id]!.u) <= ROUNDING_GUARD / 2 && Math.abs(corner.v - source.corners[id]!.v) <= ROUNDING_GUARD / 2)) {
     try { verifyPlacement(source, plan, effectiveMargin); return { uvLayer: source, islandCount: islands.length, rotatedIslandCount: 0, scale: 1, effectiveMargin }; }

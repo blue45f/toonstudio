@@ -98,7 +98,7 @@ export const HERO_VRM_V1_RIGHTS_BOM: HeroVrmRightsBom = Object.freeze({
 
 export const HERO_VRM_V1_LICENSE_NOTICE: BundledVrmLicenseNotice = Object.freeze({
   label: "CC0 1.0 (ToonStudio Original)",
-  summary: "상업 웹툰 연재·변형·2D 리터칭에 출처 표기 없이 자유롭게 사용할 수 있는 자체 제작 VRM 1.0 모델입니다.",
+  summary: "상업 웹툰 연재, 변형, 2D 리터칭에 출처 표기 없이 자유롭게 사용할 수 있는 자체 제작 VRM 1.0 모델이에요.",
   licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
 });
 
@@ -237,7 +237,7 @@ export const STUDIO_VRM_HERO_V1_ENTRIES: readonly StudioVrmHeroV1CatalogEntry[] 
   buildHeroVrmEntry({
     archetypeId: "chibi-mascot",
     nameKo: "모찌 (SD 웹툰 마스코트)",
-    genreKo: "개그·일상·SD컷",
+    genreKo: "개그, 일상, SD컷",
     summaryKo: "3.0등신 데포르메 SD 비율, 트윈테일·후디 착장과 과장 표정 블렌드셰이프 리깅",
     heightM: 1.0638,
     headBodyRatio: 3.0,

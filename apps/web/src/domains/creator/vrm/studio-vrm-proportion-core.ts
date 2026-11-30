@@ -125,7 +125,7 @@ export const STUDIO_VRM_PROPORTION_LIMITS: Readonly<
   Record<StudioVrmProportionKey, StudioVrmProportionLimit>
 > = Object.freeze({
   overallHeight: { label: "전체 키", hint: "관절 간격 전체 배수(두신비 불변)", min: 0.55, max: 1.6, step: 0.01, unit: "×" },
-  headBodyRatio: { label: "두신비(머리 크기)", hint: "클수록 머리가 커지고 두신 수가 줄어듭니다", min: 0.5, max: 3.6, step: 0.01, unit: "×" },
+  headBodyRatio: { label: "두신비(머리 크기)", hint: "클수록 머리가 커지고 두신 수가 줄어들어요", min: 0.5, max: 3.6, step: 0.01, unit: "×" },
   armLength: { label: "팔 길이", hint: "위팔+아래팔", min: 0.6, max: 1.45, step: 0.01, unit: "×" },
   legLength: { label: "다리 길이", hint: "허벅지+정강이", min: 0.55, max: 1.55, step: 0.01, unit: "×" },
   torsoLength: { label: "몸통 길이", hint: "골반→목 밑", min: 0.7, max: 1.35, step: 0.01, unit: "×" },

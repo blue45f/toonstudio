@@ -46,7 +46,7 @@ export function assertStudioBg3dCaptureBudget(input: {
   }
   if ((input.includeSixPass !== undefined && typeof input.includeSixPass !== "boolean")
     || (input.includeSixPass && !input.includeDepth)) {
-    throw new RangeError("6패스 LT 캡처에는 깊이 캡처가 필요합니다.");
+    throw new RangeError("6패스 LT 캡처에는 깊이 캡처가 필요해요.");
   }
   const pixels = input.width * input.height;
   const maximum = input.includeSixPass ? STUDIO_BG3D_SIX_PASS_CAPTURE_MAX_PIXELS : input.includeNormals ? STUDIO_BG3D_NORMAL_CAPTURE_MAX_PIXELS : input.includeDepth ? STUDIO_BG3D_DEPTH_CAPTURE_MAX_PIXELS : STUDIO_BG3D_COLOR_CAPTURE_MAX_PIXELS;

@@ -111,7 +111,7 @@ export function createSkpVffBytes(
 
 /** UTF-16LE 로 들어 있는 같은 길이의 문자열을 처음 한 곳만 바꾼 복사본을 돌려준다(버전 문자열 변조 등). */
 export function replaceUtf16Text(bytes: Uint8Array, from: string, to: string): Uint8Array {
-  if (from.length !== to.length) throw new Error("바꿀 문자열의 길이가 같아야 합니다.");
+  if (from.length !== to.length) throw new Error("바꿀 문자열의 길이가 같아야 해요.");
   const needle = utf16le(from);
   const output = bytes.slice();
   for (let start = 0; start + needle.length <= output.length; start += 1) {
@@ -120,7 +120,7 @@ export function replaceUtf16Text(bytes: Uint8Array, from: string, to: string): U
       return output;
     }
   }
-  throw new Error("바꿀 문자열을 찾지 못했습니다.");
+  throw new Error("바꿀 문자열을 찾지 못했어요.");
 }
 
 const GLB_MAGIC = 0x46546c67;
@@ -177,7 +177,7 @@ export function readGlbJson(glb: Uint8Array): Record<string, unknown> {
   const length = view.getUint32(12, true);
   const text = new TextDecoder().decode(glb.subarray(20, 20 + length));
   const parsed: unknown = JSON.parse(text);
-  if (!isRecord(parsed)) throw new Error("GLB JSON 루트가 객체가 아닙니다.");
+  if (!isRecord(parsed)) throw new Error("GLB JSON 루트가 객체가 아니에요.");
   return parsed;
 }
 

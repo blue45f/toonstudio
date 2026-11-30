@@ -60,7 +60,7 @@ function signedVolume(mesh: StudioGeometryMesh): number {
 /** 와인딩이 만든 면 법선과 저장된 정점 법선 평균의 내적이 음수인 삼각형 인덱스 목록. */
 function flippedTriangles(mesh: StudioGeometryMesh): number[] {
   const normals = mesh.normals;
-  if (!normals) throw new Error("법선이 없습니다.");
+  if (!normals) throw new Error("법선이 없어요.");
   const flipped: number[] = [];
   const triangles = studioGeometryTriangleCount(mesh);
   for (let t = 0; t < triangles; t++) {

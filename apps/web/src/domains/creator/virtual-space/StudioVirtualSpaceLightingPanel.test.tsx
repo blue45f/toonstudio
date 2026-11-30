@@ -79,7 +79,7 @@ describe("조명 패널", () => {
 
   it("기구가 없으면 안내 문구를 표시한다", () => {
     renderPanel({ fixtures: [] });
-    expect(screen.getByText(/배치된 조명이 없습니다/)).not.toBeNull();
+    expect(screen.getByText(/배치된 조명이 없어요/)).not.toBeNull();
   });
 });
 

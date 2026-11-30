@@ -84,7 +84,7 @@ export function StudioPoserPage(): ReactElement {
     try {
       return stagePoserCut(destination.href, owner, raster);
     } catch (cause) {
-      throw new Error(isKo ? "포즈 컷을 보관하지 못했습니다. 저장 공간을 확보한 뒤 다시 시도하거나 PNG로 저장해 주세요."
+      throw new Error(isKo ? "포즈 컷을 보관하지 못했어요. 저장 공간을 확보한 뒤 다시 시도하거나 PNG로 저장해 주세요."
         : "Could not store the pose. Free up storage and retry, or save it as a PNG.", { cause });
     }
   }, [authReady, destination.href, isKo, owner]);
@@ -185,7 +185,7 @@ export function StudioPoserPage(): ReactElement {
                   : pickLang("체형·의상 정밀 워크벤치", "Body & outfit workbench")}
               </span>
               <span className="rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium leading-none tabular-nums text-accent">
-                {pickLang("에셋 140종 · 리깅 66종", "140 assets · 66 rigged")}
+                {pickLang("소재 140종 · 리깅 66종", "140 assets · 66 rigged")}
               </span>
             </button>
           </div>
@@ -207,7 +207,7 @@ export function StudioPoserPage(): ReactElement {
                   pelvisWidth: sliders.hipWidth,
                 }, options?.posePresetId);
                 if (!saved) {
-                  toast(pickLang("체형을 저장하지 못했습니다. 포저의 저장 상태를 확인해 주세요.", "Could not save the body. Check the poser’s storage status."), { tone: "error" });
+                  toast(pickLang("체형을 저장하지 못했어요. 포저의 저장 상태를 확인해 주세요.", "Could not save the body. Check the poser’s storage status."), { tone: "error" });
                   return;
                 }
                 const detailSuffix = options?.archetypeLabelKo

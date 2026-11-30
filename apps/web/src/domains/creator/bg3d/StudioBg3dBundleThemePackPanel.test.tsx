@@ -117,7 +117,7 @@ describe("StudioBg3dBundleThemePackPanel", () => {
     render(<StudioBg3dBundleThemePackPanel onAdd={onAdd} />);
     await screen.findByText(/배치 가능 3종/);
 
-    expect(await screen.findByText(/에셋 파일 배포가 아직 완료되지 않아/)).toBeTruthy();
+    expect(await screen.findByText(/소재 파일 배포가 아직 완료되지 않아/)).toBeTruthy();
     const addButton = screen.getByRole("button", { name: "장면에 배치" }) as HTMLButtonElement;
     expect(addButton.disabled).toBe(true);
     fireEvent.click(addButton);

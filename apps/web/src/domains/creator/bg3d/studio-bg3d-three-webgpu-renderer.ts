@@ -115,7 +115,7 @@ function normalizeDeviceLoss(info: {
   const reason: StudioBg3dWebGpuDeviceLossReason = info?.reason === "destroyed" ? "destroyed" : "unknown";
   const message = typeof info?.message === "string" && info.message.length > 0
     ? info.message.slice(0, 240)
-    : "WebGPU 디바이스 연결이 끊어졌습니다.";
+    : "WebGPU 디바이스 연결이 끊어졌어요.";
   return Object.freeze({ reason, message });
 }
 
@@ -289,9 +289,9 @@ async function initializeStudioBg3dThreeWebGpuRenderer(
       const detail = typeof cause === "object" && cause !== null && "message" in cause ? cause.message : cause;
       const message = typeof detail === "string" ? detail.replace(/\s+/gu, " ").slice(0, 220).trim() : "";
       const type = typeof cause === "object" && cause !== null && "type" in cause ? cause.type : null;
-      const label = type === "GPUValidationError" ? "WebGPU 장면의 렌더 명령을 처리하지 못했습니다"
-        : type === "GPUOutOfMemoryError" ? "WebGPU 장면에 필요한 그래픽 메모리가 부족합니다"
-        : "WebGPU 장면을 그리지 못했습니다";
+      const label = type === "GPUValidationError" ? "WebGPU 장면의 렌더 명령을 처리하지 못했어요"
+        : type === "GPUOutOfMemoryError" ? "WebGPU 장면에 필요한 그래픽 메모리가 부족해요"
+        : "WebGPU 장면을 그리지 못했어요";
       notify?.(message ? `${label} (${message})` : label);
     };
     // R3F의 프레임 콜백과 비동기 GPU 오류는 React의 자식 렌더 경계로 전파되지 않는다.

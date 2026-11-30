@@ -68,7 +68,7 @@ const COUNTER_CAP = 0xffff;
 
 function nonFiniteGeometry(): StudioBg3dSkpParseError {
   return new StudioBg3dSkpParseError(
-    "변환 결과에 유한하지 않은 좌표(NaN 또는 무한대)가 있습니다.",
+    "변환 결과에 유한하지 않은 좌표(NaN 또는 무한대)가 있어요.",
     { reason: "invalid-geometry" },
   );
 }

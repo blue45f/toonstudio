@@ -46,7 +46,7 @@ export function createStudioBg3dSceneKeyboardHandler(ports: StudioBg3dSceneKeybo
     }
     const key = event.key.toLowerCase();
     if (key !== "t" && key !== "r" && key !== "s") return;
-    if (ports.measurementActiveRef.current) ports.cancelMeasurement("변형 도구로 전환해 줄자 측정을 취소했습니다.");
+    if (ports.measurementActiveRef.current) ports.cancelMeasurement("변형 도구로 전환해 줄자 측정을 취소했어요.");
     ports.setTransformMode(key === "t" ? "translate" : key === "r" ? "rotate" : "scale");
   };
 }

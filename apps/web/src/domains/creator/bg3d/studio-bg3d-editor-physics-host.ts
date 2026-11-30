@@ -381,7 +381,7 @@ export function attachStudioBg3dEditorPhysicsHost(h: Record<string, any>) {
     if (physicsPhaseRef.current !== "running") return;
     const session = physicsSessionRef.current;
     if (!session) {
-      failPhysicsPreview("물리 미리보기 세션을 복원하지 못했습니다. 다시 시도해 주세요.");
+      failPhysicsPreview("물리 미리보기 세션을 복원하지 못했어요. 다시 시도해 주세요.");
       return;
     }
     if (physicsPlaybackStartedAtRef.current < 0) physicsPlaybackStartedAtRef.current = timestamp;
@@ -393,7 +393,7 @@ export function attachStudioBg3dEditorPhysicsHost(h: Record<string, any>) {
     );
     const samples = sampleStudioBg3dPhysicsTimeline(session.timeline, currentSeconds);
     if (!samples || !projectStudioBg3dPhysicsSamples(samples, primitiveObjectsRef.current)) {
-      failPhysicsPreview("물리 결과를 현재 3D 오브젝트에 안전하게 표시하지 못했습니다.");
+      failPhysicsPreview("물리 결과를 현재 3D 오브젝트에 안전하게 표시하지 못했어요.");
       return;
     }
     latestPhysicsSamplesRef.current = samples;
@@ -450,7 +450,7 @@ export function attachStudioBg3dEditorPhysicsHost(h: Record<string, any>) {
     if (offset === 0) {
       const initial = sampleStudioBg3dPhysicsTimeline(session.timeline, 0);
       if (!initial || !projectStudioBg3dPhysicsSamples(initial, primitiveObjectsRef.current)) {
-        failPhysicsPreview("물리 미리보기의 시작 자세를 복원하지 못했습니다.");
+        failPhysicsPreview("물리 미리보기의 시작 자세를 복원하지 못했어요.");
         return;
       }
       latestPhysicsSamplesRef.current = initial;
@@ -476,7 +476,7 @@ export function attachStudioBg3dEditorPhysicsHost(h: Record<string, any>) {
     const sourceDocument = sourceSnapshot.document;
     const sourceToken = createStudioBg3dPhysicsSessionSourceToken(sourceSnapshot);
     if (!sourceToken) {
-      setPhysicsError("현재 장면 상태를 물리 세션과 원자적으로 연결하지 못했습니다.");
+      setPhysicsError("현재 장면 상태를 물리 세션과 원자적으로 연결하지 못했어요.");
       transitionPhysicsPhase("error");
       return;
     }
@@ -488,7 +488,7 @@ export function attachStudioBg3dEditorPhysicsHost(h: Record<string, any>) {
       baseDocument: sourceDocument,
     });
     if (!adaptation.ok) {
-      setPhysicsError("현재 장면이 안전 예산을 초과해 물리 미리보기를 시작하지 않았습니다.");
+      setPhysicsError("현재 장면이 안전 예산을 초과해 물리 미리보기를 시작하지 않았어요.");
       transitionPhysicsPhase("error");
       return;
     }
@@ -499,7 +499,7 @@ export function attachStudioBg3dEditorPhysicsHost(h: Record<string, any>) {
       adapted.counts.emittedPrimitives !== sourcePrimitives.length ||
       adapted.counts.emittedCustomModels !== sourceCustomModels.length
     ) {
-      setPhysicsError("장면 원본을 손실 없이 준비하지 못해 물리 미리보기를 시작하지 않았습니다.");
+      setPhysicsError("장면 원본을 손실 없이 준비하지 못해 물리 미리보기를 시작하지 않았어요.");
       transitionPhysicsPhase("error");
       return;
     }
@@ -521,7 +521,7 @@ export function attachStudioBg3dEditorPhysicsHost(h: Record<string, any>) {
         )
       : null;
     if (!physicsJob) {
-      setPhysicsError("선택한 오브젝트의 계층·잠금·변형을 물리 장면으로 안전하게 변환하지 못했습니다.");
+      setPhysicsError("선택한 오브젝트의 계층, 잠금, 변형을 물리 장면으로 안전하게 변환하지 못했어요.");
       transitionPhysicsPhase("error");
       return;
     }
@@ -571,7 +571,7 @@ export function attachStudioBg3dEditorPhysicsHost(h: Record<string, any>) {
         sourceToken,
         physicsRuntimeSourceRef.current,
       )) {
-        failPhysicsPreview("물리 계산 중 장면이 변경되어 오래된 결과를 폐기했습니다. 다시 실행해 주세요.");
+        failPhysicsPreview("물리 계산 중 장면이 변경되어 오래된 결과를 폐기했어요. 다시 실행해 주세요.");
         return;
       }
       const initialDynamicSamples = sampleStudioBg3dPhysicsTimeline(timeline, 0);
@@ -596,8 +596,8 @@ export function attachStudioBg3dEditorPhysicsHost(h: Record<string, any>) {
       console.error("Studio BG3D physics preview failed", caught);
       failPhysicsPreview(
         typeof Worker !== "function"
-          ? "이 브라우저는 격리된 물리 Worker를 지원하지 않습니다. 최신 브라우저에서 다시 시도해 주세요."
-          : "물리 엔진을 준비하거나 계산하지 못했습니다. 오브젝트 수를 줄이고 다시 시도해 주세요.",
+          ? "이 브라우저는 격리된 물리 Worker를 지원하지 않아요. 최신 브라우저에서 다시 시도해 주세요."
+          : "물리 엔진을 준비하거나 계산하지 못했어요. 오브젝트 수를 줄이고 다시 시도해 주세요.",
       );
     } finally {
       if (physicsAbortRef.current === abortController) physicsAbortRef.current = null;
@@ -621,7 +621,7 @@ export function attachStudioBg3dEditorPhysicsHost(h: Record<string, any>) {
       session.sourceToken,
       physicsRuntimeSourceRef.current,
     )) {
-      failPhysicsPreview("물리 미리보기 시작 뒤 장면이 변경되어 현재 자세를 적용하지 않았습니다.");
+      failPhysicsPreview("물리 미리보기 시작 뒤 장면이 변경되어 현재 자세를 적용하지 않았어요.");
       return;
     }
     const currentRuntimeSource = physicsRuntimeSourceRef.current;
@@ -645,7 +645,7 @@ export function attachStudioBg3dEditorPhysicsHost(h: Record<string, any>) {
       hydrated.primitives.length !== currentRuntimeSource.primitives.length ||
       hydrated.customModels.length !== currentRuntimeSource.customModels.length
     ) {
-      failPhysicsPreview("현재 물리 자세를 장면 문서에 손실 없이 적용하지 못했습니다.");
+      failPhysicsPreview("현재 물리 자세를 장면 문서에 손실 없이 적용하지 못했어요.");
       return;
     }
     physicsGenerationRef.current += 1;

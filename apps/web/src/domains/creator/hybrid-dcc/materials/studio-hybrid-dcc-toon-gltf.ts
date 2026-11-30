@@ -30,7 +30,7 @@ export interface StudioHybridDccToonGltfMaterial {
 
 /** CSS hex를 parse하는 renderer 전역 설정과 무관하게 glTF의 linear sRGB로 직렬화한다. */
 export function studioHybridDccToonHexToLinear(color: string): StudioHybridDccLinearColor {
-  if (!/^#[\da-f]{6}$/iu.test(color)) throw new Error("툰 재질 색은 #RRGGBB 형식이어야 합니다.");
+  if (!/^#[\da-f]{6}$/iu.test(color)) throw new Error("툰 재질 색은 #RRGGBB 형식이어야 해요.");
   const linear = (offset: number) => {
     const channel = Number.parseInt(color.slice(offset, offset + 2), 16) / 255;
     return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;

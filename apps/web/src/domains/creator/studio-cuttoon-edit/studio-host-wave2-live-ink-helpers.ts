@@ -109,7 +109,7 @@ export function runStudioSetLivingInkOverlaySurface(input: {
     if (active.transactionCommitted) {
       input.releasePresentation(input.canonicalHandoffToken);
     } else {
-      input.failStroke(active, "캔버스 보기 배율·스크롤 또는 물리 표면이 획 도중 변경되었습니다.");
+      input.failStroke(active, "캔버스 보기 배율·스크롤 또는 물리 표면이 획 도중 변경됐어요.");
     }
   }
 }
@@ -584,7 +584,7 @@ export function runStudioPatchLivingInkMaterial(input: {
   );
   if (hasPersistedLayer) {
     input.setError(
-      "기존 수채 번짐 획의 물리 결과를 바꾸지 않도록 재질을 잠갔습니다. 레이어를 지운 뒤 새 재질로 시작해 주세요.",
+      "기존 수채 번짐 획의 물리 결과를 바꾸지 않도록 재질을 잠갔어요. 레이어를 지운 뒤 새 재질로 시작해 주세요.",
     );
     return;
   }

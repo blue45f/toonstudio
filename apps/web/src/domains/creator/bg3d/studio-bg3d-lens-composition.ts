@@ -4,11 +4,11 @@ import { resolveStudioBg3dMinimumOrbitDistance } from "./studio-bg3d-camera-appl
 import type { StudioBg3dCameraSettings } from "./studio-bg3d-scene-document";
 
 export const STUDIO_BG3D_COMPOSITION_LENSES = [
-  { fov: 90, label: "넓은 공간", description: "방 전체와 큰 배경을 담습니다." },
-  { fov: 65, label: "대화 장면", description: "인물과 주변 공간을 함께 담습니다." },
-  { fov: 50, label: "기본 구도", description: "일상 장면의 자연스러운 원근입니다." },
-  { fov: 35, label: "인물 중심", description: "인물에 집중하고 배경을 정리합니다." },
-  { fov: 20, label: "클로즈업", description: "먼 배경이 가까워 보이는 압축 원근입니다." },
+  { fov: 90, label: "넓은 공간", description: "방 전체와 큰 배경을 담아요." },
+  { fov: 65, label: "대화 장면", description: "인물과 주변 공간을 함께 담아요." },
+  { fov: 50, label: "기본 구도", description: "일상 장면의 자연스러운 원근이에요." },
+  { fov: 35, label: "인물 중심", description: "인물에 집중하고 배경을 정리해요." },
+  { fov: 20, label: "클로즈업", description: "먼 배경이 가까워 보이는 압축 원근이에요." },
 ] as const;
 
 /** Preserve target-plane scale by moving along the existing view ray, without resetting roll/shift. */

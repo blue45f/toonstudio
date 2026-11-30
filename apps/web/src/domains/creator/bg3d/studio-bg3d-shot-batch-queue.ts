@@ -118,7 +118,7 @@ interface VisibilityDocumentLike {
 }
 
 function visibilityAbortError(): Error {
-  const error = new Error("컷 배치 표시 상태 대기를 취소했습니다.");
+  const error = new Error("컷 배치 표시 상태 대기를 취소했어요.");
   error.name = "AbortError";
   return error;
 }

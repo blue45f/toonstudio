@@ -426,7 +426,7 @@ export function StudioBg3dDynamicComponentsPanel({
       >
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-fg">
-            돈드로우(DontDraw) 3D 배경·소품·360° 파노라마 분류
+            돈드로우(DontDraw) 3D 배경, 소품, 360° 파노라마 분류
           </span>
           <span className="font-mono text-xs text-accent">
             {activeBundleValidation.recommendedImportRoute}

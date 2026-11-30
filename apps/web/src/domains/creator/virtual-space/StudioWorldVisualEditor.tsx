@@ -37,17 +37,17 @@ export function StudioWorldVisualEditor({ world, scope, disabled, onChange, onUn
     const blur = () => cancel(); window.addEventListener("blur", blur);
     return () => { gesture.current = null; window.removeEventListener("blur", blur); };
   }, []);
-  const failMessage = (reason: string) => reason === "baked-art" ? bt("배경에 그려진 가구는 직접 움직일 수 없습니다. 별도 이미지 소품을 추가하세요.", "Painted background furniture cannot be moved. Add a separate image prop.")
-    : reason === "rotation" || reason === "size" ? bt("충돌 영역이 있는 소품은 회전·크기를 자동 변경하지 않습니다. 구조 속성을 함께 편집하세요.", "Props with colliders cannot be rotated/resized automatically. Edit the related structural properties together.")
-      : bt("선택·월드 경계·공간 연결을 확인하세요. 초안은 변경하지 않았습니다.", "Check the selection, world boundaries and access paths. The draft was not changed.");
+  const failMessage = (reason: string) => reason === "baked-art" ? bt("배경에 그려진 가구는 직접 움직일 수 없어요. 별도 이미지 소품을 추가하세요.", "Painted background furniture cannot be moved. Add a separate image prop.")
+    : reason === "rotation" || reason === "size" ? bt("충돌 영역이 있는 소품은 회전·크기를 자동 변경하지 않아요. 구조 속성을 함께 편집하세요.", "Props with colliders cannot be rotated/resized automatically. Edit the related structural properties together.")
+      : bt("선택·월드 경계·공간 연결을 확인하세요. 초안은 변경하지 않았어요.", "Check the selection, world boundaries and access paths. The draft was not changed.");
   const commit = (result: WorldLayoutEdit, expected: World = world) => {
     if (latest.current.disabled || latest.current.world !== expected || latest.current.scope !== scope) { cancel(); return; }
     if (!result.ok) { setMessage(failMessage(result.reason)); return; }
     const errors = validateStudioWorldManifest(result.world);
-    if (errors.length) { setMessage(`${bt("공간 검증에 실패해 적용하지 않았습니다.", "World validation failed; nothing was applied.")} ${errors.slice(0, 3).join(" · ")}`); return; }
+    if (errors.length) { setMessage(`${bt("공간 검증에 실패해 적용하지 않았어요.", "World validation failed; nothing was applied.")} ${errors.slice(0, 3).join(" · ")}`); return; }
     if (result.world === expected) return;
     acceptedWorld.current = result.world;
-    onChange(result.world); setMessage(bt("한 번의 배치 변경을 적용했습니다. 실행 취소할 수 있습니다.", "Applied one layout change. It can be undone."));
+    onChange(result.world); setMessage(bt("한 번의 배치 변경을 적용했어요. 실행 취소할 수 있어요.", "Applied one layout change. It can be undone."));
   };
   const select = (item: WorldLayoutTarget, multiple = false) => {
     cancel(); setMessage("");
@@ -98,7 +98,7 @@ export function StudioWorldVisualEditor({ world, scope, disabled, onChange, onUn
   };
   const displayed = preview ?? world, displayedTargets = studioWorldLayoutTargets(displayed, kind);
   return <section className="min-w-0 space-y-3 rounded-xl border border-line bg-card p-3" aria-label={bt("직접 배치 편집", "Visual layout editor")}>
-    <p id={`${id}-help`} className="text-xs text-fg-2">{bt("선택 → 드래그 또는 이동 버튼 → 한 번에 적용. Shift로 여러 항목을 선택하고 Esc로 현재 드래그를 취소합니다. 배경 그림은 고정이며 충돌·시작점은 구조 표시입니다.", "Select, drag or use movement buttons, then apply as one edit. Shift selects multiple items; Escape cancels a drag. Background artwork is fixed; collision/spawn overlays represent structure.")}</p>
+    <p id={`${id}-help`} className="text-xs text-fg-2">{bt("선택 → 드래그 또는 이동 버튼 → 한 번에 적용. Shift로 여러 항목을 선택하고 Esc로 현재 드래그를 취소해요. 배경 그림은 고정이며 충돌·시작점은 구조 표시예요.", "Select, drag or use movement buttons, then apply as one edit. Shift selects multiple items; Escape cancels a drag. Background artwork is fixed; collision/spawn overlays represent structure.")}</p>
     <div className="flex flex-wrap items-center gap-2">
       <label className="text-sm">{bt("배치 대상", "Layout layer")} <select className={control} value={kind} disabled={disabled} onChange={(event) => { cancel(); setKind(event.target.value as WorldLayoutKind); setKeys([]); }}>
         {([["props", "별도 소품", "Separate props"], ["interactions", "도구 연결점", "Tool anchors"], ["colliders", "충돌 영역", "Collision areas"], ["spawns", "시작점", "Spawn points"], ["portals", "이동 지점", "Portals"]] as const).map(([value, ko, en]) => <option key={value} value={value}>{bt(ko, en)}</option>)}</select></label>
@@ -129,12 +129,12 @@ export function StudioWorldVisualEditor({ world, scope, disabled, onChange, onUn
         </g>)}
       </svg>
     </div>
-    {targets.length > 1024 ? <p className="text-xs">{bt("지도에는 처음 1,024개 항목만 표시합니다. 나머지는 속성 편집 목록에서 확인하세요.", "The map shows the first 1,024 entries. Use the property list for the rest.")}</p> : null}
+    {targets.length > 1024 ? <p className="text-xs">{bt("지도에는 처음 1,024개 항목만 표시해요. 나머지는 속성 편집 목록에서 확인하세요.", "The map shows the first 1,024 entries. Use the property list for the rest.")}</p> : null}
     <div className="grid max-h-44 grid-cols-1 gap-1 overflow-auto sm:grid-cols-2" role="group" aria-label={bt("배치 선택 목록", "Layout selection list")}>
       {targets.slice(0, 1024).map((item) => <label className="flex min-h-11 min-w-0 items-center gap-2 rounded border border-line p-2 text-sm" key={item.key}>
         <input type="checkbox" checked={keys.includes(item.key)} disabled={disabled || (!keys.includes(item.key) && keys.length >= 64)} onChange={() => select(item, true)} /><span className="break-all">{item.label}{!item.movable ? ` · ${bt("배경 고정", "Fixed background")}` : locked.includes(item.key) ? ` · ${bt("편집 잠금", "Locked")}` : ""}</span></label>)}
     </div>
-    <p className="text-xs text-fg-3">{chosen.length}{bt("개 선택. 첫 선택이 정렬 기준입니다. 표시 치수가 없는 이미지는 기준점만 표시합니다.", " selected. The first selection is the alignment anchor. Images without explicit dimensions show an anchor only.")}</p>
+    <p className="text-xs text-fg-3">{chosen.length}{bt("개 선택. 첫 선택이 정렬 기준이에요. 표시 치수가 없는 이미지는 기준점만 표시해요.", " selected. The first selection is the alignment anchor. Images without explicit dimensions show an anchor only.")}</p>
     <div className="flex flex-wrap gap-2" role="group" aria-label={bt("선택 배치 조정", "Adjust selected layout")}>
       {([[-1, 0, "왼쪽", "Left"], [1, 0, "오른쪽", "Right"], [0, -1, "위", "Up"], [0, 1, "아래", "Down"]] as const).map(([x, y, ko, en]) => <button key={en} className={control} type="button" disabled={frozen || !chosen.length} onClick={() => move(x * (grid || 1), y * (grid || 1))}>{bt(`선택 ${ko} 이동`, `Move selection ${en.toLowerCase()}`)}</button>)}
       <button className={control} type="button" disabled={disabled || !chosen.length} onClick={() => { cancel(); setLocked((current) => chosen.every((item) => current.includes(item.key)) ? current.filter((key) => !keys.includes(key)) : [...new Set([...current, ...keys])]); }}>{bt("편집 잠금 전환", "Toggle edit lock")}</button>

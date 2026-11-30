@@ -245,7 +245,7 @@ describe("저장 authored model의 재편집 원본 권위", () => {
   it("표식이 없는 유효 GLB의 거부는 실제 authoring reader에 위임한다", async () => {
     const f = await fixture(false);
     expect(await captureStudioBg3dAuthoredModelEditSource(f.host, signal())).toMatchObject({ ok: false, code: "invalid-authoring",
-      messageKo: expect.stringContaining("원본 면 편집 데이터가 없습니다") });
+      messageKo: expect.stringContaining("원본 면 편집 데이터가 없어요") });
   });
 
   it("미리 취소한 capture/reread는 저장 권위를 읽지 않는다", async () => {

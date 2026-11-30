@@ -211,7 +211,7 @@ async function admitAndCacheStudioBg3dModelInternal(
   };
   const cached = args.cache.get(cacheKey);
   if (cached) {
-    if (cached.runtimeVariant !== runtimeVariant) throw new Error("모델 캐시의 재질 backend가 요청과 다릅니다.");
+    if (cached.runtimeVariant !== runtimeVariant) throw new Error("모델 캐시의 재질 backend가 요청과 달라요.");
     assertStudioBg3dModelPlacementAdmission({
       record: args.record,
       cachedRecord: cached.record,

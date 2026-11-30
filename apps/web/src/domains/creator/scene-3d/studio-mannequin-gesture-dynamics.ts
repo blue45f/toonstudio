@@ -286,11 +286,11 @@ export const STUDIO_MANNEQUIN_HAND_CONTACT_TARGETS: readonly {
   readonly label: string;
   readonly desc: string;
 }[] = Object.freeze([
-  { id: "hip", label: "골반 손얹기", desc: "현재 골반 너비·깊이에 맞춰 장골능 표면에 손을 밀착합니다" },
-  { id: "chin", label: "턱 괴기", desc: "현재 두상·턱 길이에 맞춰 턱 밑 표면에 손을 밀착합니다" },
-  { id: "chest", label: "가슴 얹기", desc: "현재 흉곽 두께에 맞춰 대흉근 앞 표면에 손을 밀착합니다" },
-  { id: "occiput", label: "뒷머리 받치기", desc: "현재 두개골 뒤통수 표면에 손을 밀착합니다" },
-  { id: "ground", label: "바닥 손짚기", desc: "무릎·허리를 자연스럽게 낮춰 지면(y=0)에 손바닥을 정확히 접지합니다" },
+  { id: "hip", label: "골반 손얹기", desc: "현재 골반 너비·깊이에 맞춰 장골능 표면에 손을 밀착해요" },
+  { id: "chin", label: "턱 괴기", desc: "현재 두상·턱 길이에 맞춰 턱 밑 표면에 손을 밀착해요" },
+  { id: "chest", label: "가슴 얹기", desc: "현재 흉곽 두께에 맞춰 대흉근 앞 표면에 손을 밀착해요" },
+  { id: "occiput", label: "뒷머리 받치기", desc: "현재 두개골 뒤통수 표면에 손을 밀착해요" },
+  { id: "ground", label: "바닥 손짚기", desc: "무릎·허리를 자연스럽게 낮춰 지면(y=0)에 손바닥을 정확히 접지해요" },
 ]);
 
 export interface StudioMannequinHandContactReport {

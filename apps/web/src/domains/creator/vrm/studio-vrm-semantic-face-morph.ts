@@ -63,7 +63,7 @@ const SEMANTIC_SPECS: readonly SemanticSpec[] = Object.freeze([
   {
     id: "eyeSize",
     label: "눈 크기",
-    hint: "모델 고유 shape key를 우선 사용하고, 없으면 눈 랜드마크 주변 메시를 부드럽게 조형합니다.",
+    hint: "모델 고유 shape key를 우선 사용하고, 없으면 눈 랜드마크 주변 메시를 부드럽게 조형해요.",
     positiveAliases: [
       "eyeSizeBig", "eyesBig", "eyeBig", "eyeLarge", "eyesLarge",
       "eyeScaleUp", "eyesScaleUp", "eyeEnlarge",
@@ -75,7 +75,7 @@ const SEMANTIC_SPECS: readonly SemanticSpec[] = Object.freeze([
   {
     id: "eyeSpacing",
     label: "눈 간격",
-    hint: "전용 morph가 없으면 양 눈 랜드마크를 기준으로 좌우 영역을 대칭 이동합니다.",
+    hint: "전용 morph가 없으면 양 눈 랜드마크를 기준으로 좌우 영역을 대칭 이동해요.",
     positiveAliases: [
       "eyeSpacingWide", "eyesWide", "eyeDistanceWide", "eyesApart",
     ],
@@ -86,7 +86,7 @@ const SEMANTIC_SPECS: readonly SemanticSpec[] = Object.freeze([
   {
     id: "eyeTilt",
     label: "눈꼬리",
-    hint: "표정 morph는 제외하고 고정 눈매 morph 또는 적응형 외안각 조형만 사용합니다.",
+    hint: "표정 morph는 제외하고 고정 눈매 morph 또는 적응형 외안각 조형만 사용해요.",
     positiveAliases: [
       "eyeTiltUp", "eyesTiltUp", "eyeUpturned", "eyesUpturned", "catEye",
     ],
@@ -97,7 +97,7 @@ const SEMANTIC_SPECS: readonly SemanticSpec[] = Object.freeze([
   {
     id: "irisSize",
     label: "홍채 크기",
-    hint: "홍채 전용 morph 또는 분리된 iris/pupil 메시가 확인된 모델에서 조절합니다.",
+    hint: "홍채 전용 morph 또는 분리된 iris/pupil 메시가 확인된 모델에서 조절해요.",
     positiveAliases: [
       "irisSizeBig", "irisBig", "irisLarge", "pupilSizeBig", "pupilBig",
     ],
@@ -108,7 +108,7 @@ const SEMANTIC_SPECS: readonly SemanticSpec[] = Object.freeze([
   {
     id: "noseHeight",
     label: "코 높이",
-    hint: "코 위치 전용 morph를 우선하고, 없으면 얼굴 기준점 주변을 제한 범위에서 이동합니다.",
+    hint: "코 위치 전용 morph를 우선하고, 없으면 얼굴 기준점 주변을 제한 범위에서 이동해요.",
     positiveAliases: [
       "noseHeightHigh", "noseHigh", "noseUp", "nosePositionUp",
     ],
@@ -119,7 +119,7 @@ const SEMANTIC_SPECS: readonly SemanticSpec[] = Object.freeze([
   {
     id: "noseWidth",
     label: "코 너비",
-    hint: "코 폭 shape key 또는 대칭 공간 마스크를 사용합니다.",
+    hint: "코 폭 shape key 또는 대칭 공간 마스크를 사용해요.",
     positiveAliases: [
       "noseWidthWide", "noseWide", "noseBig",
     ],
@@ -130,7 +130,7 @@ const SEMANTIC_SPECS: readonly SemanticSpec[] = Object.freeze([
   {
     id: "mouthWidth",
     label: "입 너비",
-    hint: "미소·발음 expression을 건드리지 않고 입 폭 전용 morph 또는 입 주변 메시만 조형합니다.",
+    hint: "미소·발음 expression을 건드리지 않고 입 폭 전용 morph 또는 입 주변 메시만 조형해요.",
     positiveAliases: [
       "mouthWidthWide", "mouthWide", "lipWidthWide", "lipsWide",
     ],
@@ -141,7 +141,7 @@ const SEMANTIC_SPECS: readonly SemanticSpec[] = Object.freeze([
   {
     id: "lipFullness",
     label: "입술 볼륨",
-    hint: "입술 두께 shape key 또는 입 주변의 깊이·높이 마스크를 사용합니다.",
+    hint: "입술 두께 shape key 또는 입 주변의 깊이·높이 마스크를 사용해요.",
     positiveAliases: [
       "lipFullnessHigh", "lipFull", "lipsFull", "lipThick", "lipsThick",
     ],
@@ -152,7 +152,7 @@ const SEMANTIC_SPECS: readonly SemanticSpec[] = Object.freeze([
   {
     id: "earSize",
     label: "귀 크기",
-    hint: "귀 전용 morph가 없으면 머리 기준 양측 귀 영역만 제한적으로 조형합니다.",
+    hint: "귀 전용 morph가 없으면 머리 기준 양측 귀 영역만 제한적으로 조형해요.",
     positiveAliases: [
       "earSizeBig", "earsBig", "earBig", "earLarge", "earsLarge",
     ],
@@ -299,8 +299,8 @@ export function inspectStudioVrmSemanticFaceMorphProfile(
     nativeTargetCount,
     adaptiveMeshCount,
     message: controls.length > 0
-      ? `모델 morph ${nativeControlCount}종 · 적응형 메시 ${adaptiveControlCount}종을 준비했습니다.`
-      : "얼굴 조형에 사용할 shape key, 얼굴 메시, 머리 랜드마크를 찾지 못했습니다. 두상·턱 비율 편집은 계속 사용할 수 있습니다.",
+      ? `모델 morph ${nativeControlCount}종 · 적응형 메시 ${adaptiveControlCount}종을 준비했어요.`
+      : "얼굴 조형에 사용할 shape key, 얼굴 메시, 머리 랜드마크를 찾지 못했어요. 두상·턱 비율 편집은 계속 사용할 수 있어요.",
   });
 }
 

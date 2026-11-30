@@ -201,7 +201,7 @@ export function defaultProceduralSheetDeps(): ProceduralSheetDeps {
   return {
     createCanvas: (width: number, height: number) => {
       if (typeof document === "undefined") {
-        throw new Error("프로시저럴 스프라이트 시트는 브라우저 환경에서만 생성할 수 있습니다.");
+        throw new Error("프로시저럴 스프라이트 시트는 브라우저 환경에서만 생성할 수 있어요.");
       }
       const canvas = document.createElement("canvas");
       canvas.width = width;
@@ -216,7 +216,7 @@ function assertPalette(palette: ProceduralCharacterPalette): void {
     ["outfit", palette.outfit], ["accent", palette.accent]] as const;
   for (const [name, value] of entries) {
     if (typeof value !== "string" || value.trim().length === 0) {
-      throw new Error(`프로시저럴 팔레트의 ${name} 색상이 비어 있습니다.`);
+      throw new Error(`프로시저럴 팔레트의 ${name} 색상이 비어 있어요.`);
     }
   }
 }
@@ -1054,7 +1054,7 @@ export function buildProceduralCharacterSheet(
   assertPalette(palette);
   const canvas = deps.createCanvas(PROCEDURAL_TEXTURE_SHEET_WIDTH, PROCEDURAL_TEXTURE_SHEET_HEIGHT);
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("2D 캔버스 컨텍스트를 만들지 못했습니다.");
+  if (!ctx) throw new Error("2D 캔버스 컨텍스트를 만들지 못했어요.");
   ctx.clearRect(0, 0, PROCEDURAL_TEXTURE_SHEET_WIDTH, PROCEDURAL_TEXTURE_SHEET_HEIGHT);
   for (const direction of PROCEDURAL_SPRITE_DIRECTIONS) {
     const row = PROCEDURAL_DIRECTION_ROWS[direction] ?? 0;
@@ -1122,7 +1122,7 @@ export function buildProceduralPoseSheet(
   assertPalette(palette);
   const canvas = deps.createCanvas(PROCEDURAL_TEXTURE_POSE_SHEET_WIDTH, PROCEDURAL_TEXTURE_POSE_SHEET_HEIGHT);
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("2D 캔버스 컨텍스트를 만들지 못했습니다.");
+  if (!ctx) throw new Error("2D 캔버스 컨텍스트를 만들지 못했어요.");
   ctx.clearRect(0, 0, PROCEDURAL_TEXTURE_POSE_SHEET_WIDTH, PROCEDURAL_TEXTURE_POSE_SHEET_HEIGHT);
   for (const facing of POSE_FACINGS) {
     const frame = PROCEDURAL_POSE_DIRECTION_FRAMES[facing] ?? 0;
@@ -1154,7 +1154,7 @@ export function buildProceduralPoseSheet(
   assertPalette(palette);
   const canvas = deps.createCanvas(PROCEDURAL_TEXTURE_FRAME_WIDTH, PROCEDURAL_TEXTURE_FRAME_HEIGHT);
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("2D 캔버스 컨텍스트를 만들지 못했습니다.");
+  if (!ctx) throw new Error("2D 캔버스 컨텍스트를 만들지 못했어요.");
   ctx.clearRect(0, 0, PROCEDURAL_TEXTURE_FRAME_WIDTH, PROCEDURAL_TEXTURE_FRAME_HEIGHT);
   // 미리보기 이미지는 물리 2배 해상도로 굽고, 보고 크기는 논리 크기(표시 힌트)를 유지한다.
   ctx.scale(PROCEDURAL_SHEET_RENDER_SCALE, PROCEDURAL_SHEET_RENDER_SCALE);

@@ -80,7 +80,7 @@ export function MarketResourceDetailPage() {
 
       {loading ? (
         <div className="mt-6">
-          <p role="status" className="sr-only">{t("마켓 리소스 상세 정보를 불러오는 중입니다.", "Loading market resource details.")}</p>
+          <p role="status" className="sr-only">{t("마켓 리소스 상세 정보를 불러오는 중이에요.", "Loading market resource details.")}</p>
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]" aria-hidden="true">
             <div className="space-y-3">
               <div className="skeleton aspect-[16/9] w-full rounded-xl" />
@@ -105,7 +105,7 @@ export function MarketResourceDetailPage() {
         <ErrorState
           className="mt-8"
           title={t("지금은 리소스 정보를 불러올 수 없어요", "Resource information is unavailable right now")}
-          message={t("현재 작업이나 내 리소스에는 영향을 주지 않습니다. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.", "This does not affect your current work or your resources. Please check your network connection and try again.")}
+          message={t("현재 작업이나 내 리소스에는 영향을 주지 않아요. 네트워크 상태를 확인한 뒤 다시 시도해 주세요.", "This does not affect your current work or your resources. Please check your network connection and try again.")}
           onRetry={reload}
         />
       ) : (
@@ -118,7 +118,7 @@ export function MarketResourceDetailPage() {
           >
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-semibold text-fg-2">
-                {t("이 에셋을 내 원고 환경에서 바로 점검하거나 비교해 보세요", "Test or compare this asset directly in your manuscript workflow")}
+                {t("이 소재를 내 원고 환경에서 바로 점검하거나 비교해 보세요", "Test or compare this asset directly in your manuscript workflow")}
               </span>
               <Link
                 href="#market-trust-guarantee-heading"
@@ -138,7 +138,7 @@ export function MarketResourceDetailPage() {
                 href="/studio/assets"
                 className="inline-flex min-h-11 items-center rounded-lg border border-accent/40 bg-accent-soft px-3 py-1.5 text-xs font-bold text-accent transition-colors hover:border-accent"
               >
-                {t("Studio 에셋 허브 열기", "Open Studio Asset Hub")}
+                {t("Studio 소재 허브 열기", "Open Studio Asset Hub")}
               </Link>
               <Link
                 href="/market/compare"
@@ -150,17 +150,17 @@ export function MarketResourceDetailPage() {
                 href={`/market/browse?kind=${encodeURIComponent(record.kind)}`}
                 className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/50 hover:text-fg"
               >
-                {t("같은 종류 에셋 더 보기", "More of this kind")}
+                {t("같은 종류 소재 더 보기", "More of this kind")}
               </Link>
             </div>
           </div>
           <FriendlyQuickGuide
             title={t("이 리소스를 쓰기 전에 3가지만 확인하세요", "Check these 3 things before using this resource")}
-            description={t("좋아 보이는 리소스라도 프로젝트 조건과 사용권이 맞아야 안전하게 사용할 수 있습니다.", "Even a great-looking resource is only safe to use when it fits your project conditions and license.")}
+            description={t("좋아 보이는 리소스라도 프로젝트 조건과 사용권이 맞아야 안전하게 사용할 수 있어요.", "Even a great-looking resource is only safe to use when it fits your project conditions and license.")}
             steps={[
-              t("제작 적합성에서 현재 프로젝트와 Studio 버전이 맞는지 확인합니다.", "Check in Production Fit that it matches your current project and Studio version."),
-              t("미리보기와 구성 파일을 보고 원하는 결과가 실제로 들어 있는지 확인합니다.", "Look at the preview and included files to make sure the result you want is actually in there."),
-              t("사용권을 확인한 뒤 내 리소스에 추가하고 Studio에서 설치·시험합니다.", "Check the license, add it to your resources, then install and test it in Studio."),
+              t("제작 적합성에서 현재 프로젝트와 Studio 버전이 맞는지 확인해요.", "Check in Production Fit that it matches your current project and Studio version."),
+              t("미리보기와 구성 파일을 보고 원하는 결과가 실제로 들어 있는지 확인해요.", "Look at the preview and included files to make sure the result you want is actually in there."),
+              t("사용권을 확인한 뒤 내 리소스에 추가하고 Studio에서 설치·시험해요.", "Check the license, add it to your resources, then install and test it in Studio."),
             ]}
           />
           {supports3dTurntable ? (
@@ -170,7 +170,7 @@ export function MarketResourceDetailPage() {
                   role="status"
                   className="rounded-2xl border border-line bg-card p-5 text-xs font-semibold text-fg-2"
                 >
-                  {t("3D 턴테이블 프리뷰를 불러오는 중입니다…", "Loading 3D turntable preview…")}
+                  {t("3D 턴테이블 프리뷰를 불러오는 중이에요…", "Loading 3D turntable preview…")}
                 </div>
               }
             >

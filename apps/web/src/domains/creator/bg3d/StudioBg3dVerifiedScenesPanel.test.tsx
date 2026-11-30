@@ -73,7 +73,7 @@ describe("검증 장면을 기기 라이브러리에서 적용", () => {
       .mockResolvedValue(entry);
     render(<StudioBg3dVerifiedScenesPanel disabled={false} onApply={onApply} />);
     fireEvent.change(screen.getByRole("combobox", { name: "검증 장면" }), { target: { value: preset.id } });
-    fireEvent.click(screen.getByRole("checkbox", { name: "이 모델을 사용할 권리를 확인했습니다" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "이 모델을 사용할 권리를 확인했어요" }));
     const apply = screen.getByRole("button", { name: "기기 라이브러리에서 적용" });
 
     fireEvent.click(apply);
@@ -84,7 +84,7 @@ describe("검증 장면을 기기 라이브러리에서 적용", () => {
 
     fireEvent.click(apply);
     await waitFor(() => expect(onApply).toHaveBeenCalledTimes(1));
-    expect((await screen.findByRole("alert")).textContent).toContain("장면을 배치하지 못했습니다");
+    expect((await screen.findByRole("alert")).textContent).toContain("장면을 배치하지 못했어요");
     await waitFor(() => expect(apply.matches(":disabled")).toBe(false));
 
     fireEvent.click(apply);

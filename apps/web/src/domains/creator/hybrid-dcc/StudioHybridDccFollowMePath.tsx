@@ -15,7 +15,7 @@ export function StudioHybridDccFollowMePath({ model, fieldRef }: {
   return (
     <div className="space-y-2" data-testid="studio-follow-me-path">
       <p id={`${id}-hint`} className="text-xs leading-relaxed text-fg-2">
-        {bt("각 줄에 경로 한 점의 X, Y, Z를 입력하세요. 오브젝트의 좌표와 모델 단위를 사용합니다. 첫 점은 선택 면의 중심이고 첫 구간은 면 바깥 법선 방향입니다. 열린 경로를 지원하며, 되돌아가거나 모델과 겹치는 경로는 적용하지 않습니다.",
+        {bt("각 줄에 경로 한 점의 X, Y, Z를 입력하세요. 오브젝트의 좌표와 모델 단위를 사용해요. 첫 점은 선택 면의 중심이고 첫 구간은 면 바깥 법선 방향이에요. 열린 경로를 지원하며, 되돌아가거나 모델과 겹치는 경로는 적용하지 않아요.",
           "Enter one X, Y, Z path point per line, in object coordinates and model units. Start at the selected face centre and move outward along its normal. Use an open path; paths that turn back or overlap the model cannot be applied.")}
       </p>
       {guide ? <p className="break-words text-xs tabular-nums text-fg-3">

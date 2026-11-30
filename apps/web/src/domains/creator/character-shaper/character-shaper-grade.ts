@@ -126,12 +126,12 @@ const CLOTHES_TSHIRT = "top:tshirt";
 
 /** Production-style omission when highlight cannot be separated. */
 export const SHAPER_HIGHLIGHT_OMISSION_REASON =
-  "MToon(툰) 재질이 없어 음영과 하이라이트를 분리하지 못했습니다.";
+  "MToon(툰) 재질이 없어 음영과 하이라이트를 분리하지 못했어요.";
 
-export const SHAPER_HAIR_OMISSION_REASON = "머리카락 메시를 찾지 못했습니다.";
+export const SHAPER_HAIR_OMISSION_REASON = "머리카락 메시를 찾지 못했어요.";
 
 export const SHAPER_NO_PERSON_REASON =
-  "프레임에서 사람을 찾지 못해 포즈를 바꾸지 않았습니다.";
+  "프레임에서 사람을 찾지 못해 포즈를 바꾸지 않았어요.";
 
 function slotOrFallback(id: string, fallback: string): string {
   return findCharacterSlotEntry(id) ? id : fallback;
@@ -288,7 +288,7 @@ export function parseShaperCharacter(raw: string): ShaperCharacter {
     typeof value.hair !== "string" ||
     typeof value.clothes !== "string"
   ) {
-    throw new Error("캐릭터 저장본을 읽을 수 없습니다.");
+    throw new Error("캐릭터 저장본을 읽을 수 없어요.");
   }
   const recipe = value.recipe
     ? parseCharacterRecipe(JSON.parse(value.recipe))
@@ -344,7 +344,7 @@ export function recommendShaperPresets(
   | { readonly ok: true; readonly suggestion: ShaperPresetSuggestion }
   | { readonly ok: false; readonly reason: string } {
   if (inkRatio(image) < 0.02) {
-    return { ok: false, reason: "참조 이미지에서 실루엣을 찾지 못했습니다." };
+    return { ok: false, reason: "참조 이미지에서 실루엣을 찾지 못했어요." };
   }
   const top = rowBand(image, 0, Math.floor(image.height * 0.35));
   const body = rowBand(image, Math.floor(image.height * 0.35), image.height);
@@ -694,13 +694,13 @@ export function captureShaperCharacter(
     layers.push({ name, rgba, visible: true, blend: "source-over" });
   };
 
-  pushFlat("밑색-얼굴", parts.face, "얼굴 메시를 찾지 못했습니다.");
+  pushFlat("밑색-얼굴", parts.face, "얼굴 메시를 찾지 못했어요.");
   if (!character.hair) {
     omissions.push({ name: "밑색-헤어", reason: SHAPER_HAIR_OMISSION_REASON });
   } else {
     pushFlat("밑색-헤어", parts.hair, SHAPER_HAIR_OMISSION_REASON);
   }
-  pushFlat("밑색-의상", parts.clothes, "상의로 분류된 메시가 없습니다.");
+  pushFlat("밑색-의상", parts.clothes, "상의로 분류된 메시가 없어요.");
 
   if (!isEmptyPass(shading.shadow)) {
     layers.push({

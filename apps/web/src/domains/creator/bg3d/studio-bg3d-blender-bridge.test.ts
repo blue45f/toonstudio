@@ -198,7 +198,7 @@ describe("BG3D 로컬 Blender 단일 작업", () => {
     const create = vi.spyOn(realClient, "createJob");
     const read = vi.spyOn(request.file, "arrayBuffer");
     try {
-      await expect(runStudioBlenderJob({ ...request, client: realClient })).rejects.toThrow(/실행기 버전을 확인하지 못했습니다/u);
+      await expect(runStudioBlenderJob({ ...request, client: realClient })).rejects.toThrow(/실행기 버전을 확인하지 못했어요/u);
       expect(fetchStatus).toHaveBeenCalledExactlyOnceWith(`${client.settings.baseUrl}/v2/status`, expect.objectContaining({ signal: request.signal }));
       expect(read).not.toHaveBeenCalled();
       expect(create).not.toHaveBeenCalled();
@@ -468,7 +468,7 @@ describe("BG3D 로컬 Blender 단일 작업", () => {
       return variant === "other-project" ? { ...cancelled, projectId: "project-b" }
         : variant === "other-id" ? { ...cancelled, id: "job_someone_else" } : cancelled;
     });
-    await expect(runStudioBlenderJob(request)).rejects.toThrow(/중단 여부를 확인하지 못했습니다/u);
+    await expect(runStudioBlenderJob(request)).rejects.toThrow(/중단 여부를 확인하지 못했어요/u);
     expect(client.createJob).toHaveBeenCalledTimes(1);
     expect(client.startJob).toHaveBeenCalledTimes(1);
   });

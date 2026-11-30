@@ -119,7 +119,7 @@ describe("Studio VRM visual pose bone boundary", () => {
     expect(previewSource).toContain("solveStudioVrmFullBodyIk(currentVrm");
     expect(previewSource).toContain("baseTranslations: transaction.baseline.translations");
     expect(previewSource).toContain('(["leftFoot", "rightFoot"] as const).flatMap');
-    expect(previewSource).toContain("양발 고정에 참여하는 다리에 잠긴 관절이 있습니다");
+    expect(previewSource).toContain("양발 고정에 참여하는 다리에 잠긴 관절이 있어요");
     expect(previewSource).toContain("applyStudioVrmRotationPose(currentVrm");
     const convergenceGuard = previewSource.indexOf("if (!canCommitStudioVrmIkResult(result))");
     const latestPreview = previewSource.indexOf("transaction.latest = guardedResult");

@@ -50,22 +50,22 @@ export function StudioBg3dSelectionArrayPanel({
   const selectedCount = selection?.selectedPrimitiveCount ?? 0;
   const addedNodeCount = command.ok ? selectedCount * command.count : 0;
   const unavailableReason = disabled
-    ? t("studio.bg3d.selectionArray.editLocked", "현재 장면의 편집이 잠겨 있어 반복 배치할 수 없습니다.")
+    ? t("studio.bg3d.selectionArray.editLocked", "현재 장면의 편집이 잠겨 있어 반복 배치할 수 없어요.")
     : !selection || !onExecuteSelectionArray
       ? t("studio.bg3d.selectionArray.noScene", "편집 가능한 3D 배경 장면을 열어 주세요.")
       : selection.blockedReason ?? (selectedCount === 0
         ? t("studio.bg3d.selectionArray.noSelection", "장면에서 반복 배치할 도형을 선택하세요.")
         : null);
   const validationError = !command.ok
-    ? t("studio.bg3d.selectionArray.invalidToken", { max: SKETCHUP_ARRAY_MAX_COUNT }, "명령은 *N, Nx, /N 형식으로 입력하세요. N은 1~{max} 사이의 정수입니다.")
+    ? t("studio.bg3d.selectionArray.invalidToken", { max: SKETCHUP_ARRAY_MAX_COUNT }, "명령은 *N, Nx, /N 형식으로 입력하세요. N은 1~{max} 사이의 정수예요.")
     : mode === "linear" && (distance === null || distance === 0)
-      ? t("studio.bg3d.selectionArray.invalidDistance", "간격 또는 전체 거리에 0이 아닌 숫자를 입력하세요. 음수로 반대 방향을 지정할 수 있습니다.")
+      ? t("studio.bg3d.selectionArray.invalidDistance", "간격 또는 전체 거리에 0이 아닌 숫자를 입력하세요. 음수로 반대 방향을 지정할 수 있어요.")
       : mode === "radial" && (angle === null || angle === 0)
-        ? t("studio.bg3d.selectionArray.invalidAngle", "각도에 0이 아닌 숫자를 입력하세요. 음수로 반대 방향을 지정할 수 있습니다.")
+        ? t("studio.bg3d.selectionArray.invalidAngle", "각도에 0이 아닌 숫자를 입력하세요. 음수로 반대 방향을 지정할 수 있어요.")
         : mode === "radial" && (pivotX === null || pivotY === null || pivotZ === null)
           ? t("studio.bg3d.selectionArray.invalidPivot", "회전 중심 X/Y/Z에 유효한 숫자를 입력하세요.")
           : selection && addedNodeCount > selection.availableNodeCount
-            ? t("studio.bg3d.selectionArray.overBudget", { count: addedNodeCount, available: selection.availableNodeCount }, "사본 {count}개는 현재 추가 가능한 도형 {available}개를 초과합니다. 복제 수를 줄이거나 장면을 정리하세요.")
+            ? t("studio.bg3d.selectionArray.overBudget", { count: addedNodeCount, available: selection.availableNodeCount }, "사본 {count}개는 현재 추가 가능한 도형 {available}개를 초과해요. 복제 수를 줄이거나 장면을 정리하세요.")
             : null;
 
   const execute = () => {
@@ -85,11 +85,11 @@ export function StudioBg3dSelectionArrayPanel({
     try {
       result = onExecuteSelectionArray(request);
     } catch {
-      setActionMessage(t("studio.bg3d.selectionArray.executeError", "반복 배치하지 못했습니다. 장면 상태를 확인한 뒤 다시 시도하세요."));
+      setActionMessage(t("studio.bg3d.selectionArray.executeError", "반복 배치하지 못했어요. 장면 상태를 확인한 뒤 다시 시도하세요."));
       return;
     }
     setActionMessage(result.ok
-      ? t("studio.bg3d.selectionArray.executed", { copies: result.copyCount, count: result.addedNodeCount }, "사본 {copies}묶음, 도형 {count}개를 현재 장면에 추가했습니다.")
+      ? t("studio.bg3d.selectionArray.executed", { copies: result.copyCount, count: result.addedNodeCount }, "사본 {copies}묶음, 도형 {count}개를 현재 장면에 추가했어요.")
       : result.messageKo);
   };
   const handleCommandKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -108,7 +108,7 @@ export function StudioBg3dSelectionArrayPanel({
   return (
     <section data-testid="bg3d-selection-array-panel" aria-label={t("studio.bg3d.selectionArray.title", "선택 도형 반복 배치")} className="space-y-3 rounded-xl border border-line bg-card p-3 text-xs text-fg">
       <h3 className="flex items-center gap-1.5 text-sm font-bold"><Copy className="size-4 text-accent" aria-hidden />{t("studio.bg3d.selectionArray.title", "선택 도형 반복 배치")}</h3>
-      <p className="text-fg-2">{t("studio.bg3d.selectionArray.description", "장면에서 선택한 도형을 선형 또는 원형으로 복제합니다. 원본은 그대로 유지합니다.")}</p>
+      <p className="text-fg-2">{t("studio.bg3d.selectionArray.description", "장면에서 선택한 도형을 선형 또는 원형으로 복제해요. 원본은 그대로 유지해요.")}</p>
       <p data-testid="bg3d-array-selection-summary" className="text-fg-2">{t("studio.bg3d.selectionArray.selectedCount", { count: selectedCount, available: selection?.availableNodeCount ?? 0 }, "선택 도형 {count}개 · 추가 가능한 도형 {available}개")}</p>
       {unavailableReason ? <p data-testid="bg3d-array-selection-blocked" role="status" className="text-fg-2">{unavailableReason}</p> : null}
       <form aria-label={t("studio.bg3d.selectionArray.form", "반복 배치 설정")} onSubmit={(event) => { event.preventDefault(); execute(); }} className="space-y-3">
@@ -136,7 +136,7 @@ export function StudioBg3dSelectionArrayPanel({
             }} className={inputClass}>{AXES.map((item) => <option key={item} value={item}>{item.toUpperCase()}</option>)}</select>
           </label>
         </div>
-        <p id={`${inputId}-syntax`} className="text-fg-2">{t("studio.bg3d.selectionArray.syntax", "*N 또는 Nx는 간격마다 N개 사본을 만듭니다. /N은 전체 거리·각도를 N등분해 끝점까지 N개 사본을 만듭니다.")}</p>
+        <p id={`${inputId}-syntax`} className="text-fg-2">{t("studio.bg3d.selectionArray.syntax", "*N 또는 Nx는 간격마다 N개 사본을 만들어요. /N은 전체 거리·각도를 N등분해 끝점까지 N개 사본을 만들어요.")}</p>
         {mode === "linear" ? (
           <label htmlFor={`${inputId}-distance`} className="block space-y-1 text-fg-2"><span>{command.mode === "divide"
             ? t("studio.bg3d.selectionArray.spanMeters", "전체 거리 (m)")
@@ -162,7 +162,7 @@ export function StudioBg3dSelectionArrayPanel({
                   onChange={(event) => { const value = event.target.value; setPivotText((previous) => ({ ...previous, [item]: value })); }} className={inputClass} />
               </label>
             ))}</div>
-            <p className="text-fg-2">{t("studio.bg3d.selectionArray.radialOverlap", "원본과 겹치는 회전은 실행할 수 없습니다. 원본을 포함해 8개를 배치하려면 *7과 45도를 입력하세요.")}</p>
+            <p className="text-fg-2">{t("studio.bg3d.selectionArray.radialOverlap", "원본과 겹치는 회전은 실행할 수 없어요. 원본을 포함해 8개를 배치하려면 *7과 45도를 입력하세요.")}</p>
           </div>
         )}
         <p data-testid="bg3d-array-node-preview" className="text-fg-2">{t("studio.bg3d.selectionArray.preview", { copies: command.ok ? command.count : 0, count: addedNodeCount }, "추가 사본 {copies}묶음 · 도형 총 {count}개")}</p>

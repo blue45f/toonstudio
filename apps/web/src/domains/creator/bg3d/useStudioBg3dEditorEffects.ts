@@ -395,12 +395,12 @@ export function useStudioBg3dEditorEffects(h: Record<string, any>) {
 
   useLayoutEffect(() => {
     if (!surfaceSnapArmedRef.current) return;
-    cancelSurfaceSnap("장면이 변경되어 표면 붙이기 대상을 다시 선택해야 합니다.");
+    cancelSurfaceSnap("장면이 변경되어 표면 붙이기 대상을 다시 선택해야 해요.");
   }, [customModels, primitives, sceneBaseDocument]);
 
   useLayoutEffect(() => {
     if (!surfaceSnapArmedRef.current) return;
-    cancelSurfaceSnap("선택이 변경되어 표면 붙이기를 취소했습니다.");
+    cancelSurfaceSnap("선택이 변경되어 표면 붙이기를 취소했어요.");
   }, [selectedIds]);
 
   useLayoutEffect(() => {
@@ -410,7 +410,7 @@ export function useStudioBg3dEditorEffects(h: Record<string, any>) {
       isTransforming || isUploadingModel || applyingTemplateId !== null || deletingModelId !== null ||
       isStudioBg3dPhysicsTransientPhase(physicsPhase)
     ) {
-      cancelSurfaceSnap("다른 3D 작업이 시작되어 표면 붙이기를 취소했습니다.");
+      cancelSurfaceSnap("다른 3D 작업이 시작되어 표면 붙이기를 취소했어요.");
     }
   }, [
     applyingTemplateId,
@@ -558,7 +558,7 @@ export function useStudioBg3dEditorEffects(h: Record<string, any>) {
       setLtUserPresetLibraryStatus("memory-only");
       setLtUserPresetNotice({
         tone: "error",
-        message: `SQLite/OPFS에서 LT 프리셋을 불러오지 못했습니다. 현재 탭 메모리 임시 · 새로고침 시 사라짐: ${cause instanceof Error ? cause.message : String(cause)}`,
+        message: `SQLite/OPFS에서 LT 프리셋을 불러오지 못했어요. 현재 탭 메모리 임시 · 새로고침 시 사라짐: ${cause instanceof Error ? cause.message : String(cause)}`,
       });
     });
     return () => {
@@ -615,7 +615,7 @@ export function useStudioBg3dEditorEffects(h: Record<string, any>) {
               result.legacyMigration.importedCount > 0
               ? {
                   tone: "success",
-                  message: `기존 템플릿 ${result.legacyMigration.importedCount}개를 SQLite/OPFS로 안전하게 이전했습니다.`,
+                  message: `기존 템플릿 ${result.legacyMigration.importedCount}개를 SQLite/OPFS로 안전하게 이전했어요.`,
                 }
               : null,
           );
@@ -634,7 +634,7 @@ export function useStudioBg3dEditorEffects(h: Record<string, any>) {
             tone: "error",
             message: migrationFailureMessage
               ? `${migrationFailureMessage} ${resolveBg3dTemplateMigrationDataPreservedNote()}`
-              : "SQLite/OPFS 템플릿 저장소를 열지 못했습니다. 브라우저 저장공간과 사이트 권한을 확인한 뒤 다시 시도해 주세요.",
+              : "SQLite/OPFS 템플릿 저장소를 열지 못했어요. 브라우저 저장공간과 사이트 권한을 확인한 뒤 다시 시도해 주세요.",
           });
         });
       });

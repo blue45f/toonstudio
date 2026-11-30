@@ -55,7 +55,7 @@ export function handleStudioHybridDccViewportMeshClick(event: StudioHybridDccVie
   const faceIndex = event.faceIndex;
   if (typeof faceIndex !== "number" || !Number.isSafeInteger(faceIndex) || faceIndex < 0) {
     if (!onBoundaryEndpointPick) ports.onSelect(asset.assetId);
-    ports.onSelectionError?.(frozenStatus2Text("studio.frozenStatus2.hybrid.selectionNotFound", "클릭한 삼각형을 편집 메시의 점·선·면으로 찾지 못했습니다."));
+    ports.onSelectionError?.(frozenStatus2Text("studio.frozenStatus2.hybrid.selectionNotFound", "클릭한 삼각형을 편집 메시의 점·선·면으로 찾지 못했어요."));
     return;
   }
   const source: StudioHybridDccMeshSelectionSource = {
@@ -85,8 +85,8 @@ export function handleStudioHybridDccViewportMeshClick(event: StudioHybridDccVie
       event.pointer, event.camera, event.object.matrixWorld, ports.viewportSize);
     if (nearest === null) {
       ports.onSelectionError?.(selectionMode === "vertex"
-        ? frozenStatus2Text("studio.frozenStatus2.hybrid.clickNearVertex", "꼭짓점 가까이를 클릭해 주세요. 면 가운데는 임의의 점으로 선택하지 않습니다.")
-        : frozenStatus2Text("studio.frozenStatus2.hybrid.clickNearEdge", "모서리 가까이를 클릭해 주세요. 면 가운데는 임의의 선으로 선택하지 않습니다."));
+        ? frozenStatus2Text("studio.frozenStatus2.hybrid.clickNearVertex", "꼭짓점 가까이를 클릭해 주세요. 면 가운데는 임의의 점으로 선택하지 않아요.")
+        : frozenStatus2Text("studio.frozenStatus2.hybrid.clickNearEdge", "모서리 가까이를 클릭해 주세요. 면 가운데는 임의의 선으로 선택하지 않아요."));
       return;
     }
     elementId = nearest;

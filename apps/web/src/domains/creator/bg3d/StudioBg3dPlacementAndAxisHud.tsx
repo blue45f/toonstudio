@@ -75,7 +75,7 @@ export function StudioBg3dPlacementPreviewBar({
           <p id={`${id}-instructions`} className="truncate text-[0.66rem] font-medium text-fg-3 pointer-coarse:whitespace-normal pointer-coarse:break-keep">
             {targetKind === "surface" ? bt("표면", "Surface") : bt("바닥", "Floor")}{" · "}
             <span className="pointer-coarse:hidden">
-              {bt("클릭 확정 · Shift 축 고정 · [ ] 15° 회전", "Click to place · Hold Shift to lock the axis · [ ] to rotate 15°")}
+              {bt("클릭해서 놓고, Shift로 축을 고정하고, [ ]로 15°씩 돌려요", "Click to place · Hold Shift to lock the axis · [ ] to rotate 15°")}
             </span>
             <span className="hidden pointer-coarse:inline">
               {bt("장면을 탭해 배치 · 버튼으로 15° 회전", "Tap the scene to place · Use the buttons to rotate 15°")}
@@ -151,13 +151,13 @@ export function StudioBg3dSnapAndAxisQuickCard({
   return (
     <div className="mb-4 space-y-2.5 rounded-xl border border-line/80 bg-card/70 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs font-bold text-fg">3D 배치 · 축 고정 · 스냅</p>
+        <p className="text-xs font-bold text-fg">3D 배치와 축 고정, 스냅</p>
         <div className="flex items-center gap-1.5">
           <button
             type="button"
             data-testid="bg3d-quick-ground-btn"
             disabled={!hasSelection || selectedIsLocked}
-            title="선택한 오브젝트의 최저점을 바닥(Y=0)에 즉시 맞춥니다"
+            title="선택한 오브젝트의 최저점을 바닥(Y=0)에 즉시 맞춰요"
             className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-line bg-panel px-2.5 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-accent-soft hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-45"
             onClick={onGroundSelected}
           >
@@ -213,7 +213,7 @@ export function StudioBg3dSnapAndAxisQuickCard({
       </div>
 
       <p className="text-[0.65rem] leading-relaxed text-fg-3">
-        {studioBg3dSnapSettingsSummary(snapSettings)} · 기즈모·수치 입력 모두 적용
+        {studioBg3dSnapSettingsSummary(snapSettings)} · 기즈모와 수치 입력에 모두 적용돼요
       </p>
 
       <div className="grid grid-cols-2 gap-2">

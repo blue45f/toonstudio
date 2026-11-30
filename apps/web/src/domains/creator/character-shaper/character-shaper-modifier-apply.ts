@@ -19,9 +19,9 @@ import type {
 export const SHAPER_MODIFIER_LABELS = {
   omitPresetLines: "펜선 제외하고 불러오기 [Alt]+[Click]",
   preserveTargetLines: "적용 대상의 펜선 유지하기 [Shift]+[Click]",
-  mirrorPose: "포즈를 대칭으로 가져옵니다 [Alt]+[Click]",
-  excludeCamera: "카메라 각도를 제외하고 포즈만 가져옵니다 [Shift]+[Click]",
-  cameraOnly: "포즈를 제외하고 카메라 각도만 가져옵니다 [Ctrl]+[Click]",
+  mirrorPose: "포즈를 대칭으로 가져와요 [Alt]+[Click]",
+  excludeCamera: "카메라 각도를 제외하고 포즈만 가져와요 [Shift]+[Click]",
+  cameraOnly: "포즈를 제외하고 카메라 각도만 가져와요 [Ctrl]+[Click]",
 } as const;
 
 export interface ShaperPartPresetModifiers {
@@ -430,18 +430,18 @@ export function resolveShaperPresetColorShapeMode(input: {
   if (input.ctrlKey || input.metaKey) {
     return {
       mode: "shapeOnly",
-      description: "색상을 제외하고 파츠 형태만 가져옵니다 [Ctrl]+[Click]",
+      description: "색상을 제외하고 파츠 형태만 가져와요 [Ctrl]+[Click]",
     };
   }
   if (input.shiftKey) {
     return {
       mode: "colorOnly",
-      description: "형태를 유지하고 파츠 색상만 가져옵니다 [Shift]+[Click]",
+      description: "형태를 유지하고 파츠 색상만 가져와요 [Shift]+[Click]",
     };
   }
   return {
     mode: "both",
-    description: "파츠 형태와 색상을 함께 적용합니다 [Click]",
+    description: "파츠 형태와 색상을 함께 적용해요 [Click]",
   };
 }
 

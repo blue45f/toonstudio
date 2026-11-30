@@ -15,7 +15,7 @@ const sdkUpdate = MToonMaterial.prototype.update, sdkRender = MToonMaterial.prot
 /** SDK의 정확한 함수 하나만 보정한다. 이미 패치되었거나 SDK 원문이 달라졌으면 조용히 다른 shader를 쓰지 않는다. */
 export function patchStudioMToonEqualBoundary(fragmentShader: string): string {
   if (fragmentShader.includes(LINEARSTEP_GUARDED) || fragmentShader.split(LINEARSTEP_SOURCE).length !== 2) {
-    throw new Error("MToon 경계 함수 원문이 일치하지 않거나 중복되어 shader를 안전하게 구성할 수 없습니다.");
+    throw new Error("MToon 경계 함수 원문이 일치하지 않거나 중복되어 shader를 안전하게 구성할 수 없어요.");
   }
   return fragmentShader.replace(LINEARSTEP_SOURCE, LINEARSTEP_GUARDED);
 }
@@ -23,7 +23,7 @@ export function patchStudioMToonEqualBoundary(fragmentShader: string): string {
 /** 원근의 양수 view depth 보정은 유지하고, 직교에서는 clip w=1에 맞춰 깊이 항을 제외한다. */
 export function patchStudioMToonProjectionWidth(vertexShader: string): string {
   if (vertexShader.includes(SCREEN_WIDTH_GUARDED) || vertexShader.split(SCREEN_WIDTH_SOURCE).length !== 2) {
-    throw new Error("MToon 화면폭 문장 원문이 일치하지 않거나 중복되어 shader를 안전하게 구성할 수 없습니다.");
+    throw new Error("MToon 화면폭 문장 원문이 일치하지 않거나 중복되어 shader를 안전하게 구성할 수 없어요.");
   }
   return vertexShader.replace(SCREEN_WIDTH_SOURCE, SCREEN_WIDTH_GUARDED);
 }
@@ -68,7 +68,7 @@ export class StudioMToonMaterial extends MToonMaterial {
     catch (error) { this.dispose(); throw error; }
   }
   override copy(source: MToonMaterial): this {
-    if (source instanceof StudioMToonMaterial && !readStudioMToonRuntimeIdentity(source)) throw new Error("변조된 WebGL MToon 재질을 복제할 수 없습니다.");
+    if (source instanceof StudioMToonMaterial && !readStudioMToonRuntimeIdentity(source)) throw new Error("변조된 WebGL MToon 재질을 복제할 수 없어요.");
     // SDK prototype에 결합된 base copy를 호출해 raw SDK source도 실제 공개 계약대로 복제한다.
     sdkCopy.call(this, studioMToonWebGlCopySource(source));
     this.flatShading = readStudioMToonWebGlFlatShading(source);

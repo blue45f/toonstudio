@@ -130,7 +130,7 @@ export function StudioScene3dArtifactPreview({
           {compare && (
             <span className="text-xs text-fg-3">
               {t(
-                "같은 카메라·배율·참고 조명 · 모델 좌표는 변경하지 않습니다.",
+                "같은 카메라, 배율, 참고 조명 · 모델 좌표는 변경하지 않아요.",
                 "Same camera, scale and reference lighting · model coordinates are unchanged.",
               )}
             </span>
@@ -297,13 +297,13 @@ export function StudioScene3dArtifactPreview({
       <p role="status" aria-live="polite" className="text-xs text-fg-3">
         {error
           ? t(
-              "미리보기 입력·예산·렌더링 검증을 완료하지 못했습니다. 비교를 종료하거나 파일을 별도로 확인하세요. 장면은 변경하지 않았습니다.",
+              "미리보기 입력, 예산, 렌더링 검증을 완료하지 못했어요. 비교를 종료하거나 파일을 별도로 확인하세요. 장면은 변경하지 않았어요.",
               "Preview input, budget or rendering verification failed. Close comparison or inspect the files separately. The scene is unchanged.",
             )
           : !ready
             ? t("미리보기 준비 중…", "Preparing preview…")
             : t(
-                "드래그로 회전 · 휠/핀치로 확대 · 정지 포즈의 참고 뷰이며 최종 원고 품질을 승인하지 않습니다.",
+                "드래그로 회전 · 휠/핀치로 확대 · 정지 포즈의 참고 뷰이며 최종 원고 품질을 승인하지 않아요.",
                 "Drag to orbit · wheel/pinch to zoom · static reference view, not final-output quality approval.",
               )}
       </p>
@@ -327,7 +327,7 @@ export function StudioScene3dArtifactPreview({
       {wireframe && (
         <p className="text-xs text-fg-3">
           {t(
-            "와이어프레임은 재질·투명도를 대신하는 형상 진단 표시입니다.",
+            "와이어프레임은 재질·투명도를 대신하는 형상 진단 표시예요.",
             "Wireframe replaces materials and transparency for geometry inspection.",
           )}
         </p>

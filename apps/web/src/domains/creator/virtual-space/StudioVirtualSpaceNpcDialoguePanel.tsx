@@ -265,16 +265,16 @@ export function StudioVirtualSpaceNpcDialoguePanel({
         "No teammate is connected right now. Create an invitation in Team Commons or wait for them to join.",
       );
     } else if (/소재|에셋|브러시|asset|brush/u.test(normalized)) {
-      response = bt("에셋 아카이브에서 캐릭터·배경·브러시·3D 자료와 버전을 함께 찾을 수 있어요.", "The Asset Archive contains characters, backgrounds, brushes, 3D references and version history.");
+      response = bt("에셋 아카이브에서 캐릭터, 배경, 브러시, 3D 자료를 버전과 함께 찾을 수 있어요.", "The Asset Archive contains characters, backgrounds, brushes, 3D references and version history.");
     } else if (/초대|그룹|팀|invite|group|team/u.test(normalized)) {
-      response = bt("팀 커먼즈에서 제작 그룹을 만들고 멤버·게스트·외부 검수자를 역할별로 초대할 수 있어요.", "Team Commons lets you create production groups and invite members, guests or external reviewers by role.");
+      response = bt("팀 커먼즈에서 제작 그룹을 만들고 멤버, 게스트, 외부 검수자를 역할별로 초대할 수 있어요.", "Team Commons lets you create production groups and invite members, guests or external reviewers by role.");
     } else if (/이벤트|축제|퀘스트|게임|계절|event|festival|quest|game|season/u.test(normalized)) {
       const companion = studioTownCompanionSnapshot(operations);
       const nextEvent = [...studioTownEvents()].sort((left, right) => left.startsAt - right.startsAt)[0];
       const season = studioTownSeasonAt();
       nextMoment = "event";
       response = bt(
-        `${season.labelKo} 기간이에요. ${companion.summaryKo}.${nextEvent ? ` 다음 마을 일정은 “${spaceKoCopula(nextEvent.labelKo)}”.` : ""} 실제 이동·발표·초대는 직접 확인해야 해요.`,
+        `${season.labelKo} 기간이에요. ${companion.summaryKo}.${nextEvent ? ` 다음 마을 일정은 “${spaceKoCopula(nextEvent.labelKo)}”.` : ""} 실제 이동, 발표, 초대는 직접 확인해야 해요.`,
         `${season.labelEn} is active. ${companion.summaryEn}.${nextEvent ? ` The next town event is “${nextEvent.labelEn}”.` : ""} You must explicitly confirm movement, presentations and invitations.`,
       );
     } else {
@@ -347,7 +347,7 @@ export function StudioVirtualSpaceNpcDialoguePanel({
       <button type="submit" className="space-pill-button space-pill-button--primary" disabled={!question.trim()}>{bt("질문", "Ask")}</button>
     </form>
     <footer>{bt(
-      "NPC는 정보를 정리하고 안전한 화면으로 안내해요. 초대·승인·배포·권한 변경은 대신 실행하지 않아요.",
+      "NPC는 정보를 정리하고 안전한 화면으로 안내해요. 초대, 승인, 배포, 권한 변경은 대신 실행하지 않아요.",
       "NPCs summarize information and guide you to safe screens. They never execute invitations, approvals, publishing or permission changes for you.",
     )}</footer>
   </section>;

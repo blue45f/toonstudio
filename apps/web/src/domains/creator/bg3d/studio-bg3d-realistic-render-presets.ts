@@ -80,7 +80,7 @@ export const STUDIO_BG3D_REALISTIC_RENDER_PRESETS: readonly StudioBg3dRealisticR
     Object.freeze({
       id: "daylight-real",
       labelKo: "낮 실사",
-      descriptionKo: "맑은 한낮 — 회벽·원목 마루의 PBR 질감과 짧은 그림자, 또렷한 선화.",
+      descriptionKo: "회벽과 원목 마루의 PBR 질감에 짧은 그림자와 또렷한 선화를 더해요.",
       hdriPresetId: "daylight",
       pbrSurfaceCategory: "plaster-concrete",
       pbrMaterialId: "polyhaven-white-rough-plaster",
@@ -95,7 +95,7 @@ export const STUDIO_BG3D_REALISTIC_RENDER_PRESETS: readonly StudioBg3dRealisticR
     Object.freeze({
       id: "twilight-real",
       labelKo: "황혼 실사",
-      descriptionKo: "노을 역광 — 벽돌·원목의 따뜻한 반사, 긴 그림자, 굵은 외곽선.",
+      descriptionKo: "벽돌과 원목에 따뜻한 반사와 긴 그림자, 굵은 외곽선을 더해요.",
       hdriPresetId: "twilight",
       pbrSurfaceCategory: "brick-stone",
       pbrMaterialId: "polyhaven-brick-wall-001",
@@ -110,7 +110,7 @@ export const STUDIO_BG3D_REALISTIC_RENDER_PRESETS: readonly StudioBg3dRealisticR
     Object.freeze({
       id: "night-real",
       labelKo: "야간 실사",
-      descriptionKo: "야간 실내 — 데님·금속 패브릭의 낮은 반사, 깊은 AO, 가는 선화.",
+      descriptionKo: "데님과 금속 패브릭의 반사는 낮추고 AO는 깊게, 선화는 가늘게 그려요.",
       hdriPresetId: "night",
       pbrSurfaceCategory: "metal-fabric",
       pbrMaterialId: "polyhaven-denim-fabric",
@@ -125,7 +125,7 @@ export const STUDIO_BG3D_REALISTIC_RENDER_PRESETS: readonly StudioBg3dRealisticR
     Object.freeze({
       id: "studio-real",
       labelKo: "스튜디오 실사",
-      descriptionKo: "스튜디오 조명 — 원목 마루·회벽의 균일한 질감, 얕은 AO, 또렷한 선화.",
+      descriptionKo: "원목 마루와 회벽을 고르게 비추고 AO는 얕게, 선화는 또렷하게 그려요.",
       hdriPresetId: "studio",
       pbrSurfaceCategory: "wood",
       pbrMaterialId: "polyhaven-wood-floor",

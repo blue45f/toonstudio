@@ -402,7 +402,7 @@ export function checkFurniturePlacementCollision(
 ): FurnitureCollisionResult {
   const spec = getFurnitureCatalogItem(candidate.catalogId);
   if (!spec) {
-    return { ok: false, reason: "unknown-catalog", collidingInstanceIds: [], effectiveWidthCells: 0, effectiveHeightCells: 0, messageKo: "등록되지 않은 가구 항목입니다." };
+    return { ok: false, reason: "unknown-catalog", collidingInstanceIds: [], effectiveWidthCells: 0, effectiveHeightCells: 0, messageKo: "등록되지 않은 가구 항목이에요." };
   }
   const span = getEffectiveFurnitureSpan(spec, candidate.rotationDeg);
   const col = Math.floor(candidate.col);
@@ -415,7 +415,7 @@ export function checkFurniturePlacementCollision(
       collidingInstanceIds: [],
       effectiveWidthCells: span.widthCells,
       effectiveHeightCells: span.heightCells,
-      messageKo: `${spec.nameKo}(${span.widthCells}×${span.heightCells})가 방 격자 경계를 벗어납니다.`,
+      messageKo: `${spec.nameKo}(${span.widthCells}×${span.heightCells})가 방 격자 경계를 벗어나요.`,
     };
   }
 
@@ -442,7 +442,7 @@ export function checkFurniturePlacementCollision(
       collidingInstanceIds: collidingIds,
       effectiveWidthCells: span.widthCells,
       effectiveHeightCells: span.heightCells,
-      messageKo: `기존 배치 가구(${collidingIds.length}개)와 겹쳐 배치할 수 없습니다.`,
+      messageKo: `기존 배치 가구(${collidingIds.length}개)와 겹쳐 배치할 수 없어요.`,
     };
   }
 
@@ -488,7 +488,7 @@ export function moveFurnitureItem(
     return {
       items: placedItems,
       accepted: false,
-      collision: { ok: false, reason: "unknown-catalog", collidingInstanceIds: [], effectiveWidthCells: 0, effectiveHeightCells: 0, messageKo: "이동할 가구를 찾지 못했습니다." },
+      collision: { ok: false, reason: "unknown-catalog", collidingInstanceIds: [], effectiveWidthCells: 0, effectiveHeightCells: 0, messageKo: "이동할 가구를 찾지 못했어요." },
     };
   }
   const candidate = { ...target, col: Math.floor(nextCol), row: Math.floor(nextRow) };
@@ -507,7 +507,7 @@ export function rotateFurnitureItem(
     return {
       items: placedItems,
       accepted: false,
-      collision: { ok: false, reason: "unknown-catalog", collidingInstanceIds: [], effectiveWidthCells: 0, effectiveHeightCells: 0, messageKo: "회전할 가구를 찾지 못했습니다." },
+      collision: { ok: false, reason: "unknown-catalog", collidingInstanceIds: [], effectiveWidthCells: 0, effectiveHeightCells: 0, messageKo: "회전할 가구를 찾지 못했어요." },
     };
   }
   const candidate: PlacedFurnitureItem = { ...target, rotationDeg: ((target.rotationDeg + 90) % 360) as FurnitureRotationDeg };
@@ -585,15 +585,15 @@ function advanceToNextPomodoroPhase(state: TeamPomodoroState): PomodoroTickResul
       phaseTransitioned: true,
       previousPhase,
       announcementKo: isLongBreak
-        ? `${nextCompleted}회차 스프린트 완료! 팀 긴 휴식(${Math.round(nextDuration / 60)}분)으로 전환합니다.`
-        : `${nextCompleted}회차 스프린트 완료! 팀 짧은 휴식(${Math.round(nextDuration / 60)}분)을 시작합니다.`,
+        ? `${nextCompleted}회차 스프린트 완료! 팀 긴 휴식(${Math.round(nextDuration / 60)}분)으로 전환해요.`
+        : `${nextCompleted}회차 스프린트 완료! 팀 짧은 휴식(${Math.round(nextDuration / 60)}분)을 시작해요.`,
     };
   }
   return {
     nextState: { ...state, phase: "sprint", phaseElapsedSec: 0, phaseDurationSec: preset.sprintDurationSec, syncRevision: state.syncRevision + 1 },
     phaseTransitioned: true,
     previousPhase,
-    announcementKo: `휴식 종료! 다음 팀 스프린트(${Math.round(preset.sprintDurationSec / 60)}분)에 돌입합니다.`,
+    announcementKo: `휴식 종료! 다음 팀 스프린트(${Math.round(preset.sprintDurationSec / 60)}분)에 돌입해요.`,
   };
 }
 

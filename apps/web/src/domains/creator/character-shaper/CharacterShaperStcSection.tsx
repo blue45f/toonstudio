@@ -26,13 +26,13 @@ export function CharacterShaperStcSection({
     binding.commitHairParams(draft.hair, "STC 사진 닮은꼴: 헤어");
     if (draft.colors.skin) binding.commitColor("skin", draft.colors.skin);
     if (draft.colors.iris) binding.commitColor("iris", draft.colors.iris);
-    setAppliedMessage(`초안을 3D 캐릭터에 적용했습니다 (${draft.summary.slice(0, 2).join(" · ")}).`);
+    setAppliedMessage(`초안을 3D 캐릭터에 적용했어요 (${draft.summary.slice(0, 2).join(" · ")}).`);
   };
 
   return (
     <InspectorSection
       title="사진 닮은꼴 3단계 안내 (STC)"
-      hint="사진은 기기 안에서만 미리보기로 쓰며 서버로 전송하지 않습니다."
+      hint="사진은 기기 안에서만 미리보기로 쓰며 서버로 전송하지 않아요."
       collapsible
       defaultOpen={false}
     >

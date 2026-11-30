@@ -40,7 +40,7 @@ function assertFinitePositive(name: string, value: number): void {
   if (!Number.isFinite(value) || value <= 0) {
     throw new StudioBg3dInsertQualityPolicyError(
       "INVALID_INPUT",
-      `${name} 값은 0보다 큰 유한수여야 합니다.`,
+      `${name} 값은 0보다 큰 유한수여야 해요.`,
     );
   }
 }
@@ -136,7 +136,7 @@ export function resolveStudioBg3dInsertQualityPlan(
   if (maxPixels < minimumPixels) {
     throw new StudioBg3dInsertQualityPolicyError(
       "PIXEL_BUDGET_TOO_SMALL",
-      `3D 캡처 픽셀 예산은 최소 ${formatNumber(minimumPixels)}px이어야 합니다.`,
+      `3D 캡처 픽셀 예산은 최소 ${formatNumber(minimumPixels)}px이어야 해요.`,
     );
   }
 

@@ -26,7 +26,7 @@ export function StudioVrmTextureExportButton({ runtime, disabled }: {
       const blob = await exportStudioVrmTexturePaintArchive(runtime, { signal: controller.signal });
       if (!controller.signal.aborted) downloadBlob(blob, "surface-textures.zip");
     } catch (cause) {
-      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : t("studio.vrmPanelStatus.textureExport.exportFailed", "텍스처를 내보내지 못했습니다."));
+      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : t("studio.vrmPanelStatus.textureExport.exportFailed", "텍스처를 내보내지 못했어요."));
     } finally {
       if (active.current === controller) { active.current = null; setBusy(false); }
     }
