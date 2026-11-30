@@ -7,14 +7,23 @@
  *
  *  - **beauty** — the viewport as it is, cleared transparent.
  *  - **flat** — the same frame with MToon shading neutralised (`shadeColorFactor` := base colour,
- *    `shadingShiftFactor`/`shadingToonyFactor` := 1). The light rig is untouched, so the only
- *    difference between the two frames is the toon shading itself.
+ *    `shadingShiftFactor`/`shadingToonyFactor` := 1) and every line draw hidden: the toon outline
+ *    (inverted hull) materials and the 3D pen strokes. The colour layers come from this frame, so
+ *    switching the line layers off leaves clean flats instead of ink baked into them.
  *  - **shadow/highlight** — opaque normalized Multiply/Screen factors inside an isolated colour
- *    group; the group's raster mask applies the captured Beauty alpha exactly once.
- *  - **line** — Sobel over the flat pass (alpha edge ∪ luminance edge). Flat colour excludes toon
- *    shadow boundaries. A dark surface is not itself ink: only its boundaries contribute.
- *  - **surface-paint** — only when the paint runtime hands over its paint-only textures. Like the
- *    Sobel line, this is retained as a hidden extraction reference because flat already carries it.
+ *    group, derived from flat against beauty with the same line draws hidden; the group's raster
+ *    mask applies the clean silhouette exactly once.
+ *  - **line-outer / line-inner** — with toon outlines, a render of the outline draws alone, every
+ *    other draw a holdout (it clears what is behind it, by its alpha when it is translucent), so the
+ *    frame holds exactly the outline the viewport shows whatever order the draws are sorted in. It is
+ *    split by the clean silhouette: ink outside it is the outer contour, ink over the body is an
+ *    inner line where one part passes over another. Without toon outlines, a Sobel over flat, each
+ *    pixel sent to the silhouette or the colour edge, whichever is stronger; the viewport never drew
+ *    those lines, so the PSD keeps them hidden (`lineSource: "extracted"`).
+ *  - **line-ink** — the 3D pen strokes alone, hidden by whatever covers them in the viewport: the
+ *    body, a contour in front, or a translucent part by its alpha.
+ *  - **surface-paint** — only when the paint runtime hands over its paint-only textures. It is
+ *    retained as a hidden extraction reference because flat already carries it.
  *  - **mask-**\* — one alpha silhouette per semantic group, rendered by hiding every other mesh.
  *
  * Honesty rules: a pass that cannot be produced is reported in `skipped` with a Korean reason and
@@ -31,11 +40,19 @@ import { captureStudioVrmRgba, captureStudioVrmRgbaCooperatively } from "../vrm/
 import {
   alphaOnlyCooperatively,
   deriveCharacterShadingLayersCooperatively,
-  sobelEdgeAlphaCooperatively,
+  sobelEdgeSplitCooperatively,
+  splitCharacterOutlineInkCooperatively,
   yieldCharacterRasterWork,
 } from "./character-shaper-cooperative-raster";
 import { CHARACTER_INK_HEX, isEmptyPass } from "./character-shaper-image-math";
 import { isolateCharacterMask } from "./character-shaper-mask-scope";
+import {
+  characterMaterialsOf,
+  collectCharacterLineSources,
+  hideCharacterLines,
+  isolateCharacterLines,
+  uniqueCharacterMaterials,
+} from "./character-shaper-line-scope";
 
 import { CHARACTER_SEMANTIC_MASK_LABELS, CHARACTER_SEMANTIC_MASK_ORDER } from "./character-shaper-psd-assembly";
 import { assembleCharacterPsdInWorker } from "./character-shaper-psd-worker-client";
@@ -100,10 +117,15 @@ export interface CaptureCharacterSemanticPassesInput {
 export interface CharacterSemanticCaptureResult {
   readonly passes: readonly CharacterSemanticPass[];
   readonly skipped: readonly CharacterSemanticSkip[];
+  /**
+   * Where the outer and inner lines came from: the model's toon outline draws as the viewport shows
+   * them, or — when the model draws none — edges extracted from the flat colours.
+   */
+  readonly lineSource: "outline" | "extracted";
 }
 
 export interface ExportCharacterSemanticPsdInput
-  extends CaptureCharacterSemanticPassesInput, BuildCharacterSemanticPsdOptions {
+  extends CaptureCharacterSemanticPassesInput, Omit<BuildCharacterSemanticPsdOptions, "extractedLines"> {
   /** All GPU/material scopes are restored and validated; release helper visibility before encoding. */
   readonly onCaptured?: () => void;
   readonly timeoutMs?: number;
@@ -234,12 +256,6 @@ function isMesh(object: THREE.Object3D): object is THREE.Mesh {
   return (object as Partial<THREE.Mesh>).isMesh === true;
 }
 
-function materialsOf(mesh: THREE.Mesh): THREE.Material[] {
-  const value = mesh.material;
-  const list = Array.isArray(value) ? value : [value];
-  return list.filter((material): material is THREE.Material => Boolean(material));
-}
-
 /** Procedural wardrobe / prop mounts name their root `wardrobe:<slot>:<id>` or `prop:<id>`. */
 function maskFromAncestry(object: THREE.Object3D): CharacterSemanticMaskId | null {
   let node: THREE.Object3D | null = object;
@@ -265,7 +281,7 @@ function maskFromNames(mesh: THREE.Mesh): CharacterSemanticMaskId | null {
   if (own.protected) return PROTECTED_MASK[own.protected];
 
   const categories = new Set<ProtectedCategory>();
-  for (const material of materialsOf(mesh)) {
+  for (const material of characterMaterialsOf(mesh)) {
     const category = classifyMeshName(material.name).protected;
     if (category) categories.add(category);
   }
@@ -372,14 +388,6 @@ function indexCharacterMeshes(
 /* Reversible scene mutations                                                  */
 /* -------------------------------------------------------------------------- */
 
-function uniqueMaterials(meshes: readonly THREE.Mesh[]): THREE.Material[] {
-  const seen = new Set<THREE.Material>();
-  for (const mesh of meshes) {
-    for (const material of materialsOf(mesh)) seen.add(material);
-  }
-  return [...seen];
-}
-
 interface ShadingRestore {
   readonly material: ShadingMaterial;
   readonly shade: ColorLike;
@@ -389,15 +397,15 @@ interface ShadingRestore {
 
 /**
  * Make MToon render its lit colour everywhere: the shade colour becomes the base colour and the
- * shading ramp is pushed fully to the lit side. Outline materials are left alone so the outline
- * draw survives into the flat pass, which is what the line pass harvests.
+ * shading ramp is pushed fully to the lit side. Outline materials are left alone: they carry no
+ * shading, and the passes that keep or hide them do so explicitly.
  */
 function neutralizeCharacterShading(meshes: readonly THREE.Mesh[]): {
   readonly restore: () => void;
   readonly count: number;
 } {
   const saved: ShadingRestore[] = [];
-  for (const raw of uniqueMaterials(meshes)) {
+  for (const raw of uniqueCharacterMaterials(meshes)) {
     const material = raw as ShadingMaterial;
     if (!isStudioVrmMtoonMaterial(material)) continue;
     if (material.isOutline === true) continue;
@@ -429,6 +437,21 @@ function neutralizeCharacterShading(meshes: readonly THREE.Mesh[]): {
   };
 }
 
+/** Apply two scene mutations in order; undo them in reverse even when the second one throws. */
+function stackRestores(first: () => () => void, second: () => () => void): () => void {
+  const undoFirst = first();
+  let undoSecond: () => void;
+  try {
+    undoSecond = second();
+  } catch (error) {
+    undoFirst();
+    throw error;
+  }
+  return () => {
+    try { undoSecond(); } finally { undoFirst(); }
+  };
+}
+
 /** Run one render with a scene mutation in place, undoing it even when the render throws. */
 function withRestore<T>(restore: () => void, run: () => T): T {
   try {
@@ -457,7 +480,7 @@ function bindPaintTextures(
 ): { readonly restore: () => void; readonly painted: number } {
   const saved: PaintRestore[] = [];
   let painted = 0;
-  for (const raw of uniqueMaterials(meshes)) {
+  for (const raw of uniqueCharacterMaterials(meshes)) {
     const material = raw as PaintableMaterial;
     saved.push({
       material,
@@ -535,7 +558,7 @@ export async function captureCharacterSemanticPasses(
     signal, assertCurrent: input.assertCurrent,
     onProgress: (completed: number, total: number) => progress(pass, "derive", completed, total),
   });
-  const render = async (pass: CharacterSemanticPassId, prepareTile?: () => (() => void)) => {
+  const render = async (pass: CharacterSemanticCaptureProgress["pass"], prepareTile?: () => (() => void)) => {
     assertCurrent();
     progress(pass, "render", 0, 1);
     const rgba = dependencies.captureRgbaCooperatively
@@ -553,29 +576,51 @@ export async function captureCharacterSemanticPasses(
   if (signal?.aborted) throw abortError();
   const index = indexCharacterMeshes(vrm, input.garmentRoots ?? [], input.propRoots ?? []);
 
+  const lines = collectCharacterLineSources(index.meshes);
+  const hasLineDraws = lines.outlines.length > 0 || lines.inkRoots.length > 0;
+
   const beauty = await render("beauty");
   record("beauty", beauty, "모델이 화면에 보이지 않아 미리보기 패스를 만들지 못했습니다.");
 
   await yieldCharacterRasterWork({ signal, assertCurrent: input.assertCurrent });
   let shadingCount = 0;
-  const flat = await render("flat", () => {
+  const flat = await render("flat", () => stackRestores(() => hideCharacterLines(lines), () => {
     const shading = neutralizeCharacterShading(index.meshes);
     shadingCount = shading.count;
     return shading.restore;
-  });
+  }));
   record("flat", flat, "모델이 화면에 보이지 않아 밑색 패스를 만들지 못했습니다.");
 
+  // Shading is the toon ramp alone: measured against a beauty frame without the line draws, the
+  // pixels under an inner line still get their real shade and nothing becomes "shadow" for ink.
+  await yieldCharacterRasterWork({ signal, assertCurrent: input.assertCurrent });
+  const shadingReference = hasLineDraws ? await render("shading", () => hideCharacterLines(lines)) : beauty;
   const shadingReason = shadingCount === 0
     ? "MToon(툰) 재질이 없어 음영과 하이라이트를 분리하지 못했습니다."
     : "빛과 그림자 차이가 없어 레이어를 만들지 않았습니다.";
-  const shadingLayers = await deriveCharacterShadingLayersCooperatively(flat, beauty, rasterOptions("shading"));
+  const shadingLayers = await deriveCharacterShadingLayersCooperatively(flat, shadingReference, rasterOptions("shading"));
   record("shadow", shadingLayers.shadow, shadingReason);
   record("highlight", shadingLayers.highlight, shadingReason);
-  record(
-    "line",
-    await sobelEdgeAlphaCooperatively(flat, width, height, { inkColor: CHARACTER_INK_HEX }, rasterOptions("line")),
-    "외곽선으로 뽑을 만한 경계가 없습니다.",
-  );
+
+  await yieldCharacterRasterWork({ signal, assertCurrent: input.assertCurrent });
+  const split = lines.outlines.length > 0
+    ? await splitCharacterOutlineInkCooperatively(
+      await render("line-outer", () => isolateCharacterLines(index.meshes, lines, "outline")),
+      flat, width, height, rasterOptions("line-outer"))
+    : await sobelEdgeSplitCooperatively(flat, width, height, { inkColor: CHARACTER_INK_HEX }, rasterOptions("line-outer"));
+  record("line-outer", split.outer, "바깥 외곽선으로 뽑을 만한 경계가 없습니다.");
+  record("line-inner", split.inner, "안쪽 선으로 뽑을 만한 경계가 없습니다.");
+
+  if (lines.inkRoots.length === 0) {
+    skipped.push({ pass: "line-ink", reason: "모델 위에 그린 3D 펜선이 없어 펜선 레이어를 만들지 않았습니다." });
+  } else {
+    await yieldCharacterRasterWork({ signal, assertCurrent: input.assertCurrent });
+    record(
+      "line-ink",
+      await render("line-ink", () => isolateCharacterLines(index.meshes, lines, "ink")),
+      "그린 3D 펜선이 현재 시점에서 보이지 않습니다.",
+    );
+  }
 
   await yieldCharacterRasterWork({ signal, assertCurrent: input.assertCurrent });
   const paint = input.paintTextureProvider ? input.paintTextureProvider() : null;
@@ -632,7 +677,7 @@ export async function captureCharacterSemanticPasses(
   }
 
   assertCurrent();
-  return { passes, skipped };
+  return { passes, skipped, lineSource: lines.outlines.length > 0 ? "outline" : "extracted" };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -644,7 +689,7 @@ export async function exportCharacterSemanticPsd(
   input: ExportCharacterSemanticPsdInput,
   dependencies: CharacterSemanticCaptureDependencies & { readonly assemblePsd?: typeof assembleCharacterPsdInWorker } = DEFAULT_DEPENDENCIES,
 ): Promise<CharacterSemanticPsdResult> {
-  const { passes, skipped } = await captureCharacterSemanticPasses(input, dependencies);
+  const { passes, skipped, lineSource } = await captureCharacterSemanticPasses(input, dependencies);
   if (input.signal?.aborted) throw abortError();
   input.assertCurrent?.();
   validateCharacterPsdPasses(passes, skipped, input.title);
@@ -654,7 +699,7 @@ export async function exportCharacterSemanticPsd(
   const result = await (dependencies.assemblePsd ?? assembleCharacterPsdInWorker)(passes, skipped, {
     title: input.title, signal: input.signal, timeoutMs: input.timeoutMs,
     ...(input.createHairLayer !== undefined ? { createHairLayer: input.createHairLayer } : {}),
-    ...(input.extractLuminanceOutline !== undefined ? { extractLuminanceOutline: input.extractLuminanceOutline } : {}),
+    extractedLines: lineSource === "extracted",
     // Only the native capture dependency creates storage owned exclusively by this export.
     ownership: dependencies === DEFAULT_DEPENDENCIES ? "transfer" : "copy",
   });

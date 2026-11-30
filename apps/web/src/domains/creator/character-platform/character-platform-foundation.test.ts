@@ -18,8 +18,6 @@ import {
   createCharacterExportPreflight,
   evaluateShaperLauncherRuntimeDiagnostics,
   evaluateShaperPresetServerAssetUpdates,
-  extractShaperOutlineLuminanceToAlpha,
-  planShaperHairThreeLayerSplit,
   resolveShaperInstallerEndpointUrls,
   rewriteShaperReleaseNoticeHtml,
 } from "./export/character-export-preflight";
@@ -252,19 +250,9 @@ describe("Character Platform V2 foundation", () => {
     });
     expect(highResolution.strategy).toBe("tile-worker");
     expect(highResolution.tileEdge).toBe(1024);
-    expect(highResolution.shaperHairThreeLayers).toHaveLength(3);
-    expect(highResolution.shaperHairThreeLayers?.[1]?.blendMode).toBe("multiply");
-    expect(highResolution.shaperLuminanceOutlineFormula).toBe("a = 1 - r");
-
-    const extracted = extractShaperOutlineLuminanceToAlpha(
-      new Uint8ClampedArray([255, 255, 255, 255, 0, 0, 0, 255]),
-      [20, 30, 40],
-    );
-    expect(extracted[3]).toBe(0);
-    expect(extracted[7]).toBe(255);
-    expect(extracted[4]).toBe(20);
-
-    expect(planShaperHairThreeLayerSplit(false)).toHaveLength(0);
+    expect(highResolution.hairGroupLayers.map((layer) => layer.psdLayerName)).toEqual(["머리 선", "머리 음영", "머리 밑색"]);
+    expect(highResolution.hairGroupLayers[1]?.blendMode).toBe("multiply");
+    expect(highResolution).not.toHaveProperty("shaperLuminanceOutlineFormula");
     const assetCheck = evaluateShaperPresetServerAssetUpdates({ hair_01: 1, top_02: 2 }, { hair_01: 2, top_02: 2 });
     expect(assetCheck.compatible).toBe(false);
     expect(assetCheck.outdatedAssetIds).toEqual(["hair_01"]);

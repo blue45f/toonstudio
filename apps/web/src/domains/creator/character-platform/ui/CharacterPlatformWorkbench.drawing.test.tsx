@@ -263,7 +263,9 @@ describe("CharacterPlatformWorkbench drawing mode", () => {
       const psdOptions = screen.getByTestId("shaper-psd-preflight-options");
       expect(psdOptions.textContent).toContain("비활성");
       expect(screen.getByText(/헤어 분리 생략:/u)).toBeTruthy();
-      expect(psdOptions.textContent).toContain("a = 1 - r");
+      expect(psdOptions.textContent).toContain("머리카락 그룹 분리");
+      expect(psdOptions.textContent).not.toContain("a = 1 - r");
+      expect(psdOptions.textContent).not.toContain("SHAPER");
 
       const camSelect = screen.getByTestId("workbench-camera-style-select") as HTMLSelectElement;
       expect(camSelect.value).toBe("unity");

@@ -1,0 +1,304 @@
+{
+  "schema": "toonstudio.shaper-cleanroom-gaps/1",
+  "observedOn": "2026-11-30",
+  "baseCommit": "5e562a969",
+  "observedBasis": "각 격차의 toonstudioToday 와 줄 번호는 이 분석을 함께 커밋한 변경 직전의 main(5e562a969) 기준이다. 같은 변경에서 G01 을 구현했고 G07 의 PSD 항목을 정리했다(각 격차의 status).",
+  "boundary": {
+    "shaperTerms": "https://shaper.webtoons.com/terms/ 제6조②4 — '본 서비스의 리버스 엔지니어링 행위(시스템의 구조 분석을 통해 기술적인 원리를 발견하는 행위)' 금지",
+    "repositoryPolicy": "docs/engines/labs-character-engine-references-2026-10-01.md §5 10항 — 공개 가이드의 워크플로만 재현, 리버스엔지니어링 금지",
+    "notAccessed": [
+      "SHAPER 설치 파일·바이너리·DLL·Unity 에셋",
+      "저장소의 SHAPER 바이너리 분석 문서와 REA 증거"
+    ]
+  },
+  "versionSeen": "SHAPER 1.05: 공동 개발사인 스튜디오 호랑의 공식 블로그 출시일 글(2026-04-23)에 실린 스크린샷 창 제목 'SHAPER 1.05 - 남성5.shaper'에서 확인. 공식 사이트와 공지에는 버전 번호가 없다. 공지는 2026-04-23 정식 출시 1건뿐이며 2026-11-30 기준 업데이트·릴리스 노트가 없다. 공개 튜토리얼 촬영본 타이틀에 'Key Features 20241031'이 표기되어 있다. 사이트 정적 파일의 HTTP Last-Modified는 2026-10-30 10:22:12 GMT이며 배포 시각일 뿐 기능 변경의 근거는 아니다.",
+  "method": "공개 자료(공식 사이트·공지·how-to·공식 영상 제목·설명·썸네일·보도) 수집 2갈래 → 저장소 현황 매핑 → 격차 종합 → 격차마다 저장소 구현 여부와 출처 인용을 반박 검증",
+  "gaps": [
+    {
+      "id": "G01",
+      "area": "export (PSD/PNG/layers)",
+      "title": "레이어 PSD를 외곽선·내부선·3D 펜선·헤어 그룹으로 분리",
+      "userValue": "high",
+      "effort": "M",
+      "shaperBehavior": "공지: 선화·그림자·밑색 등이 레이어별로 분리된 PSD 출력. how-to '각 요소가 레이어별로 분리된 PSD'. 공식 이미지의 레이어 목록은 Hair Line·Hair Shadow·Hair Base·InLine·OutLine·Shadow·Base 7개이고 배경은 투명이다. 공식 영상 설명: 선화(Line)·그림자(Shadow)·밑색(Base)이 각각 레이어로 분리된다. 공동개발사 출시 글 스크린샷의 렌더 패널에서 파일 포맷 'PSD (레이어 분할)'을 고르고 W×H를 지정해 렌더한다. 3D 펜선은 메시로 생성되어 모델의 일부로 렌더된다(공지).",
+      "sources": [
+        "https://shaper.webtoons.com/notice/01/",
+        "https://shaper.webtoons.com/how-to/",
+        "https://shaper.webtoons.com/img/key_feature_04_02.png",
+        "https://www.youtube.com/watch?v=6_aXStYEj7w",
+        "https://blog.naver.com/studiohorang/224262616970"
+      ],
+      "toonstudioToday": "apps/web/src/domains/creator/character-shaper/character-shaper-semantic-psd.ts는 beauty·flat·shadow·highlight·line·surface-paint·mask-* 패스로 PSD를 조립한다. 선은 flat 패스 Sobel(알파 경계 ∪ 휘도 경계) 한 장뿐이라 외곽선과 내부선이 나뉘지 않는다(같은 파일 14행, 573–577행). 패스 ID 목록(apps/web/src/domains/creator/character-shaper/character-shaper-contract.ts:442–456)에도 펜선·외곽선·내부선 패스가 없다. 3D 펜선 리본 그룹은 라이브 씬에 붙어 있다(apps/web/src/domains/creator/character-platform/surface-ink/use-character-surface-ink-runtime.ts:188, character-surface-ink-three-mesh.ts:209–243). 그래서 펜선은 beauty·flat에 밑색처럼 구워지고 line 패스에는 리본 테두리만 남으며, 펜선만 따로 고칠 레이어가 없다. 헤어 그룹은 buildShaperHairThreeLayerGroup('헤어 (SHAPER 3-Layer)')과 extractShaperPsdOutlineAlpha가 만드는데, 둘 다 PsdWriter를 인용한 바이너리 유래 코드다(apps/web/src/domains/creator/character-shaper/character-shaper-psd-assembly.ts:311–347). PSD 최대 변은 2048px(character-shaper-psd-worker-protocol.ts:8)이고, Photoshop·CLIP STUDIO PAINT에서 열어 본 검증은 아직 없다.",
+      "cleanroomDesign": "1) 캡처 패스 3개 추가: 부위 ID 패스(시맨틱 그룹별 무광 단색, 가림 반영), 선형 깊이 패스, 뷰 법선 패스. 기존 협조 타일 렌더러로 순차 렌더하고, 재질 오버라이드는 finally에서 복원하는 기존 규칙을 따른다. 2) 외곽선 = 캐릭터 알파 실루엣 경계를 목표 굵기로 팽창한 것. 내부선 = 실루엣 안쪽에서 (a) 부위 ID 불연속, (b) 국소 깊이 대비 임계를 넘는 깊이 불연속(같은 색 옷의 팔이 몸통 앞을 지날 때), (c) 임계각을 넘는 법선 크리즈를 모은 뒤 외곽선 픽셀을 뺀 것. 임계값은 정책 문서 §1-9의 공개 문헌(Saito–Takahashi 1990 등)을 근거로 자체 결정해 상수 한 곳에 둔다. 3) 3D 펜선 패스: 잉크 그룹(userData.toonstudioSurfaceInk)만 색으로 렌더하고 캐릭터는 깊이 전용(colorWrite=false) 가림막으로 그려 가려진 획을 숨긴다. G03의 잉크 레이어마다 PSD 레이어를 하나씩 만든다. flat·beauty 캡처 때는 잉크 그룹을 숨겨 밑색을 깨끗하게 둔다. 4) 헤어 그룹은 자체 이름으로 재구현한다('헤어' 그룹 안에 '헤어 선'·'헤어 음영'·'헤어 밑색', 선택적으로 '헤어 하이라이트' Screen). 바이너리 유래 두 함수와 'SHAPER' 그룹명은 삭제한다. 5) 레이어 이름은 기존 한국어 체계(밑색·음영·하이라이트·외곽선·내부선·3D 펜선)를 유지하고 SHAPER 레이어 이름을 복제하지 않는다. 6) 검증: 워커 재합성과 beauty의 opaque MAE ≤ 2/255(정책 §4 목표)를 시험한다. Photoshop과 CLIP STUDIO PAINT에서 열어 레이어·블렌드·클리핑을 확인한 영수증을 남긴다. 선택: 타일링으로 PSD 상한 4096px 검토.",
+      "codeArea": "apps/web/src/domains/creator/character-shaper (character-shaper-semantic-psd.ts, character-shaper-psd-assembly.ts, character-shaper-psd-hair.ts, character-shaper-contract.ts), apps/web/src/domains/creator/character-platform/surface-ink",
+      "verified": {
+        "reallyMissing": true,
+        "sourceSupportsClaim": true
+      },
+      "status": "2026-11-30 구현(이 원장과 같은 변경). 툰 외곽선만 그린 렌더(나머지 그리기는 홀드아웃)로 외곽선·내부선을 나누고, 3D 펜선 패스를 따로 두며, 밑색·음영은 선을 숨긴 화면에서 만든다. 머리카락 그룹은 자체 구현했다. PSD 레이어 순서도 바로잡았다(ag-psd 의 children[0] 은 맨 아래 레이어다). 부위 ID·깊이·법선 패스와 Photoshop·CLIP STUDIO PAINT 에서 연 확인은 아직 없다."
+    },
+    {
+      "id": "G02",
+      "area": "AI pose from photo",
+      "title": "사진·웹캠 포즈에 골반 회전·손목 방향·머리·접지 높이 반영",
+      "userValue": "high",
+      "effort": "M",
+      "shaperBehavior": "공식 영상 화면의 '포즈' 패널에 '사진으로 전신 포즈 생성'·'사진으로 손 포즈 생성'·'웹캠으로 전신 포즈 생성'·'웹캠으로 손 포즈 생성' 버튼이 있고, '포즈 편집'에서 오른손·왼손·오른발·왼발마다 IK를 켠다. 영상 설명: 사진을 불러오면 AI가 관절 위치를 분석해 걷는 자세부터 역동적인 액션까지 옮기고, 웹캠 앞 손동작은 손가락 마디마디에 반영한다. how-to: 사진이나 연결된 카메라의 포즈를 즉시 인식한다. 공식 이미지에서는 팔을 교차해 스트레칭하는 사진이 같은 3D 포즈로 바뀌며, 돌린 고개 방향, 교차한 팔, 쥔 주먹까지 반영된다. 공지: 웹캠 실시간 핸드 트래킹과 이미지 분석.",
+      "sources": [
+        "https://shaper.webtoons.com/how-to/",
+        "https://shaper.webtoons.com/notice/01/",
+        "https://www.youtube.com/watch?v=Cy-wOJ3lVY0",
+        "https://shaper.webtoons.com/img/key_feature_03_02.png"
+      ],
+      "toonstudioToday": "사진과 웹캠이 같은 솔버를 쓴다: apps/web/src/domains/creator/vrm/studio-vrm-pose-solver.ts(사진은 studio-vrm-photo-pose.ts:627, 웹캠은 studio-vrm-webcam-tracking.ts:1102에서 호출). 이 솔버는 어깨중심→골반중심 방향을 55%만 slerp한 기울기를 spine 60%·chest 40%로 나누고(58–60행, 144–158행), 팔·다리 two-bone과 발만 푼다. hips(골반 yaw·기울기), 손목(hand 본), 루트 이동은 두 경로 모두 없다. 사진 경로에는 머리·목도 없다(웹캠은 FaceLandmarker로 head/neck만 적용, studio-vrm-webcam-tracking.ts:1028–1029). 그래서 몸을 비튼 액션, 무릎 꿇기·웅크리기, 손바닥 방향이 사진대로 옮겨지지 않는다. 손가락은 apps/web/src/domains/creator/vrm/studio-vrm-hand-solver.ts가 굽힘·벌림·엄지 대립까지 처리한다. 손·발 고정점 IK와 웹캠 포즈 확정(handleCapturePose, useStudioVrmPoserRuntimeC.ts:695)도 있다. 옆모습·가림·다인 입력 정확도는 측정되지 않았다(docs/reports/shaper-competitive-benchmark-2026-09-12.md P2).",
+      "cleanroomDesign": "이미 의존성인 MediaPipe(@mediapipe/tasks-vision 1.2.3, Apache-2.0) 랜드마크만 쓴다. SMPL·MANO 계열은 쓰지 않는다(정책 §5-1). 1) 골반 프레임: 좌우 골반(23·24) 벡터와 골반중심→어깨중심 위쪽 벡터로 hips 회전(yaw·pitch·roll)을 직접 구한다. 어깨선과 골반선의 비틀림각은 spine·chest·upperChest에 가중 분배하고, 다리는 골반 프레임 기준으로 다시 푼다. 2) 손목: 포즈 랜드마크 15–22(손목·새끼·검지·엄지)로 손바닥 프레임을 만든다. 같은 사진의 HandLandmarker 결과가 있으면 손목→중지 MCP, 검지→새끼 MCP 프레임을 우선한다. leftHand/rightHand에 가동범위 클램프로 적용한다. 3) 머리: 사진 경로에서도 코·눈·귀(0–8) 랜드마크나 FaceLandmarker 변환 행렬로 목 4 : 머리 6으로 나눠 적용한다. 4) 접지: FK 뒤 가장 낮은 접촉점(발끝·뒤꿈치·무릎)이 바닥에 닿도록 hips 높이를 푼다. 무릎 높이가 발목 높이에 가까우면 꿇기로 분류한다. 마무리는 기존 접지·지지다각형 솔버로 한다. 5) 단안 깊이 모호성: 미리보기 단계에 팔다리별 '앞/뒤 뒤집기' 토글을 둔다(어깨–손목 축 기준으로 관절 반사). 6) 확정한 포즈에 출처(사진/웹캠)와 썸네일을 붙여 포즈 라이브러리에 저장할 수 있게 한다. 7) 측정: 자체 촬영 또는 CC0 사진에서 뽑은 랜드마크 JSON과 관절각 허용 범위를 고정 시험 데이터로 두고, 관절별 각도 오차와 실패율을 기록한다(카메라 없는 순수 함수 시험).",
+      "codeArea": "apps/web/src/domains/creator/vrm (studio-vrm-pose-solver.ts, studio-vrm-photo-pose*.ts, StudioVrmPhotoPoseScanner.tsx, studio-vrm-webcam-tracking.ts)",
+      "verified": {
+        "reallyMissing": true,
+        "sourceSupportsClaim": true
+      }
+    },
+    {
+      "id": "G03",
+      "area": "line/toon shading",
+      "title": "3D 펜선 도구 완성: 레이어·지우개·대칭 그리기·획 스타일·가상 필압",
+      "userValue": "high",
+      "effort": "M",
+      "shaperBehavior": "공지: 3D 모델 위에 2D 드로잉하듯 선을 그리면 Mesh가 생성되는 '3D 펜선'. 영상 설명: 선이 입체 Mesh로 바뀌어 표면에 붙고, 눈 밑 표현·옷 주름·뿔 질감에 쓴다. 공식 영상 화면의 '펜' 패널 항목: 스타일(양끝이 가는 획 모양), 두께(슬라이더와 숫자), 색('기본 외곽선 색'), 필압('가상 필압'), 레이어 Layer 0–5(레이어마다 보이기 토글), '대칭으로 그리기' 체크. 도구막대의 펜 옆에 지우개가 있다. 공식 이미지에서 주름·눈가선·목 해칭·뿔 해칭을 볼 수 있다. '가상 필압'은 라벨만 공개되어 있고 동작 설명은 없다.",
+      "sources": [
+        "https://shaper.webtoons.com/notice/01/",
+        "https://shaper.webtoons.com/how-to/",
+        "https://www.youtube.com/watch?v=hAi7YCeCcmw",
+        "https://shaper.webtoons.com/img/key_feature_02.png"
+      ],
+      "toonstudioToday": "계약(apps/web/src/domains/creator/contracts/character-document-v3/character-surface-ink.ts:19–59)은 레이어(visible·locked·opacity·blendMode), taperStart/End, pressureWidth/Opacity, smoothing을 갖췄다. 하지만 런타임은 모든 획을 'default' 레이어 하나에 넣는다(apps/web/src/domains/creator/character-platform/surface-ink/use-character-surface-ink-runtime.ts:304). 잉크 패널(apps/web/src/domains/creator/character-platform/ui/CharacterPlatformWorkbench.tsx:517–541)은 색·굵기·불투명도·실행 취소·다시 실행·전체 지우기·JSON 백업만 제공한다. 레이어 목록, 획 단위 지우개(removeStroke는 어느 UI에도 연결되지 않음), 테이퍼·필압 조절, 대칭 그리기가 없다. 대칭 함수 mirrorPenLineStroke는 바이너리 유래 모듈(apps/web/src/domains/creator/character-platform/surface-ink/character-shaper-barycentric-pen-line.ts:493)에만 있고 연결되지 않았다. 같은 모듈에서 가져온 'SHAPER 3정점 삼각기둥 튜브 · 태블릿 2x 필압' 배지가 패널에 보인다(CharacterPlatformWorkbench.tsx:198, 545). 필압은 PointerEvent.pressure를 그대로 쓴다(character-surface-ink-pointer.ts:86–88).",
+      "cleanroomDesign": "1) 잉크 레이어: 패널에 레이어 목록(추가·이름·순서·숨김·잠금·불투명도)을 두고 새 획은 활성 레이어에 넣는다. 레이어는 G01의 PSD 펜선 레이어와 1:1로 대응한다. 2) 지우개: 이미 의존성인 three-mesh-bvh 0.9.18로 잉크 리본 메시를 레이캐스트한다. 획 전체 지우기와, 지운 앵커 구간에서 획을 둘로 나누는 부분 지우기를 둔다. 모두 저작 권위(authoring authority)의 실행 취소 1단계다. 3) 대칭 그리기(자체 구현): 바인드 공간에서 앵커 위치를 캐릭터 정중면(x=0)에 반사하고, BVH 최근접점 질의로 같은 메시의 삼각형+무게중심 좌표를 다시 구한다. 정점 쌍 맵이 필요 없어 비대칭 토폴로지에도 동작한다. 실패하면 기존 'needs-reprojection' 상태로 둔다. 짝 획은 pairId를 공유해 함께 지우거나 고친다. 4) 자체 획 스타일 프리셋(예: 주름·해칭·속눈썹·윤곽 보강): 테이퍼·굵기·필압 응답을 묶고 미리보기 글리프를 보여 준다. 5) 마우스·트랙패드용 가상 필압(자체 정의): 포인터 속도에서 압력을 유도하고(느릴수록 굵게), 1€ 필터로 다듬고, 끝단 테이퍼를 자동 적용한다. 6) 색 모드 '외곽선 색 따라가기': 아트 스타일 팩의 외곽선 색이 바뀌면 잉크 색도 따라간다(character-shaper-art-style-bridge.ts). 고정 색도 그대로 선택할 수 있다. 7) 바이너리 유래 배지와 computeShaperRealTabletWidthMultiplier 가져오기를 삭제한다.",
+      "codeArea": "apps/web/src/domains/creator/character-platform/surface-ink, apps/web/src/domains/creator/character-platform/ui/CharacterPlatformWorkbench.tsx, apps/web/src/domains/creator/contracts/character-document-v3/character-surface-ink.ts",
+      "verified": {
+        "reallyMissing": true,
+        "sourceSupportsClaim": true
+      }
+    },
+    {
+      "id": "G04",
+      "area": "background",
+      "title": "원고·배경 백플레이트와 소실점 기반 카메라 맞춤(투명 윈도우의 브라우저판)",
+      "userValue": "high",
+      "effort": "L",
+      "shaperBehavior": "공지 '투명 윈도우'(기존 파이프라인 호환 항목): 기존에 쓰던 툴 위에 SHAPER를 겹쳐 띄워 원고 구도에 맞춰 실시간으로 모델을 배치한다. 영상 설명: 버튼 하나로 SHAPER 배경이 투명해져 뒤의 포토샵·클립스튜디오 창이 비친다. 배경 그림에 맞는 각도와 크기로 모델을 조절하고, 원고나 배경 이미지의 투시에 맞춰 3D 카메라 앵글을 정밀 조정하며, 이미지를 툴로 불러올 필요가 없다. how-to에는 '투명 배경'이 있다. 개요 영상 설명: 작업 중인 캔버스 위에 SHAPER를 투명하게 띄워 구도를 맞춘다. 언론: 그리기 힘든 복잡한 각도를 3D로 먼저 확인하고 그린다(베타 테스터는 '까다로운 앵글 드로잉을 위한 참고용'으로 평가).",
+      "sources": [
+        "https://shaper.webtoons.com/notice/01/",
+        "https://www.youtube.com/watch?v=rOS_7PNInl8",
+        "https://shaper.webtoons.com/how-to/",
+        "https://www.youtube.com/watch?v=apYVat-DJPI",
+        "https://www.dt.co.kr/article/12059169"
+      ],
+      "toonstudioToday": "브라우저 앱이라 다른 앱 위에 투명하게 겹치는 기능이 없다. 셰이퍼 뷰포트에는 이미지나 컷 배경을 깔아 볼 백플레이트도 없다. apps/web/src/domains/creator/character-shaper/CharacterShaperCompositionGuide.tsx는 삼분할·중앙·5% 안전 영역 DOM 가이드만 그린다. 참고 이미지 서랍(CharacterShaperReferenceDrawer.tsx)은 뷰포트 옆 패널이고 겹쳐 보기 모드가 없다. 연결 컷은 캔버스 해상도를 유지하고 재편집 때 다시 캡처한다(apps/web/src/domains/creator/vrm/studio-vrm-linked-cut-frame.ts, apps/web/src/domains/creator/character-shaper/use-linked-cut-capture.ts). 하지만 포즈를 잡는 동안 그 컷의 배경이 보이지 않아, 투시 맞춤은 컷과 셰이퍼를 오가며 눈대중으로 한다. 화면 공유 캡처 코드는 가상 공간 도메인에 이미 있다(apps/web/src/domains/creator/virtual-space/studio-virtual-space-screen-share.ts).",
+      "cleanroomDesign": "창을 투명하게 만드는 대신 '뒤에 깔기'로 같은 작업을 브라우저 안에서 해결한다. 1) 컷 백플레이트: 컷에서 셰이퍼를 열면, 연결된 캐릭터 레이어를 뺀 나머지 보이는 레이어를 평탄화한다. 이를 알파를 비운 WebGL 캔버스 뒤에 출력 프레임(characterFrameRect)과 픽셀 단위로 맞춰 깐다. 불투명도 조절, 켜기/끄기, '윤곽만' 모드를 둔다. CompositionGuide와 같은 규칙으로 캡처에는 절대 들어가지 않는다. 2) 외부 원고: 이미지를 드롭하거나 붙여넣는다. 또는 사용자가 getDisplayMedia로 고른 포토샵·CSP 창을 실시간 백플레이트로 띄운다. 권한 동의 후에만 동작하고, 녹화·저장·전송은 하지 않으며, 기존 화면 공유 모듈을 재사용한다. 3) 투시 맞춤: 백플레이트 위에 수평선과 소실선 두 쌍을 그린다. 두 직교 소실점 v1·v2와 주점 c에서 초점거리 f=√(−(v1−c)·(v2−c))를 구하고, 수평선 기울기로 roll, 주점–수평선 거리로 pitch를 구해 카메라에 적용한다(공개 기하, Caprile–Torre 1990). 1점 투시면 수평선과 사용자 렌즈값으로 pitch·roll만 맞춘다. 발 위치를 클릭하면 바닥 평면과의 광선 교차로 캐릭터를 그 자리에 세운다. 4) 출력은 컷 프레임 픽셀 크기로 렌더하고 삽입 위치를 유지한다.",
+      "codeArea": "apps/web/src/domains/creator/character-shaper (CharacterShaperCompositionGuide.tsx, character-shaper-framing.ts, character-shaper-camera-runtime.ts, use-linked-cut-capture.ts), apps/web/src/domains/creator/vrm/studio-vrm-linked-cut-frame.ts, apps/web/src/domains/creator/virtual-space/studio-virtual-space-screen-share.ts",
+      "verified": {
+        "reallyMissing": true,
+        "sourceSupportsClaim": true
+      }
+    },
+    {
+      "id": "G05",
+      "area": "face",
+      "title": "참고 얼굴(사진·웹툰 그림)에서 얼굴형·눈·코·입 후보를 3개씩 추천",
+      "userValue": "high",
+      "effort": "L",
+      "shaperBehavior": "how-to: 참고 이미지를 올리면 AI가 분석해 분위기와 스타일이 비슷한 프리셋을 추천한다. 공지: 'AI 프리셋 추천'으로 이미지만으로 원하는 캐릭터 스타일을 구현하고, 눈·코·입 파츠를 프리셋으로 관리한다. 영상 설명: 얼굴 이미지를 넣으면 가장 닮은 눈·코·입·얼굴형 프리셋 조합을 찾아 준다. 공식 이미지와 영상 화면: 입력 이미지 옆에 얼굴형·눈·코·입 범주마다 후보 3개가 나오고 하나가 미리 선택된다. 사용자가 고른 뒤 한 번에 적용한다. 입력 예시는 실사 사진(공식 이미지)과 2D 웹툰 그림(영상 화면) 둘 다다.",
+      "sources": [
+        "https://shaper.webtoons.com/how-to/",
+        "https://shaper.webtoons.com/notice/01/",
+        "https://www.youtube.com/watch?v=9T3aCcaZKg0",
+        "https://shaper.webtoons.com/img/key_feature_03_01.png"
+      ],
+      "toonstudioToday": "얼굴 파츠 추천이 없다. apps/web/src/domains/creator/character-shaper/character-shaper-reference-recommend.ts의 온디바이스 실루엣 휴리스틱은 체형·헤어·상의·하의 4차원만 다룬다(46행, 68행). apps/web/src/domains/creator/vrm/studio-vrm-avatar-reference-recommendation.ts는 MobileNet V3 Small 임베더로 Avatar Forge 전체 프리셋 중 최대 5개를 고른다(maxTopK 5, maxCatalogueEntries 64, 22–30행). 파츠별 후보가 아니다. 얼굴 사진 흐름(apps/web/src/domains/creator/character-shaper/stc-guided-flow.ts)에는 StcFaceAnalysisProvider 계약(247행)만 있고 구현이 없어 중립 기본값에서 시작한다(187행). reference-recommend.ts 하단의 'BoneAIManager/UIAIPreset 내재화' 6슬롯×3순위 격자(491행부터)는 바이너리 유래이며 제품에서 쓰이지 않는다. 얼굴 파츠 카드는 SVG 도해다(G11).",
+      "cleanroomDesign": "1) StcFaceAnalysisProvider의 첫 구현을 온디바이스로 만든다. 웹캠용으로 이미 탑재된 MediaPipe FaceLandmarker를 워커에서 IMAGE 모드로 돌린다. 랜드마크를 눈 사이 거리로 정규화해 기하 기술자를 계산한다: 얼굴형(턱선 세 높이의 폭비, 턱 각, 얼굴 종횡비), 눈(종횡비·기울기·간격·크기), 코(길이·폭), 입(폭·입술 두께비). 결과는 기존 StcFaceFeatureProfile 스키마와 항목별 confidence로 낸다. 신원은 식별하지 않고 사진도 보관하지 않는다(STC_PROVIDER_REQUIREMENTS 준수). 2) 웹툰 그림처럼 검출이 실패하거나 신뢰도가 낮으면, 6점 수동 지정(두 눈 중심, 코끝, 입꼬리 둘, 턱끝)으로 폴백해 같은 기술자를 계산한다. 3) 카탈로그 기술자 색인: 자체 프리셋마다 중립 두상에 적용해 정면 직교로 오프스크린 렌더하고, 같은 추출기로 기술자를 뽑는다. 색인은 버전을 고정해 빌드 때 생성하고 외부 에셋을 쓰지 않는다. 4) 범주별 가중 거리로 상위 3개를 고른다. 실제 렌더 썸네일(G11), 측정값 근거(예: '눈꼬리 +8°'), 신뢰도와 함께 기존 참고 서랍 안에 보여 준다(SHAPER 대화상자는 복제하지 않음). 범주마다 고른 결과는 기존 레시피 커밋으로 실행 취소 1단계에 적용한다. 이산 프리셋 외에 연속 모프 값을 측정치 쪽으로 미세 조정하는 선택지를 둔다. 5) 화풍(실사·웹툰) 구분과 동점 처리에는 기존 MobileNet 임베딩을 보조로 쓴다. 6) 바이너리 유래 격자 블록을 삭제한다. 7) 평가: 자체 그림과 동의받은 사진으로 만든 소규모 세트에 작가가 정답 프리셋을 붙이고, 범주별 top-3 적중률을 측정해 목표치를 문서화한다. FaceLandmarker 모델 카드 라이선스는 배포 전에 기록한다(정책 §5-7).",
+      "codeArea": "apps/web/src/domains/creator/character-shaper (stc-guided-flow.ts, character-shaper-reference-recommend.ts, CharacterShaperReferenceDrawer.tsx, character-shaper-catalog.ts), apps/web/src/domains/creator/vrm/studio-vrm-webcam-tracking.ts",
+      "verified": {
+        "reallyMissing": true,
+        "sourceSupportsClaim": true
+      }
+    },
+    {
+      "id": "G06",
+      "area": "body shaping",
+      "title": "체형 부피·근육 변형(21개 체형 슬라이더 중 12개 무동작 해소)",
+      "userValue": "high",
+      "effort": "L",
+      "shaperBehavior": "how-to 프리셋 범주에 '체형'이 있다. 공식 이미지(사진→포즈)의 3D 캐릭터는 대흉근과 복근 윤곽이 뚜렷한 근육질 상체다. 공식 영상 화면에도 복근 윤곽이 보이는 체형이 있다. 공동개발사 글: 프리셋으로 빠르게 만들고 필요하면 직접 커스터마이징한다. 언론: 연재가 길어져도 캐릭터의 외모와 비율이 변하지 않는다.",
+      "sources": [
+        "https://shaper.webtoons.com/how-to/",
+        "https://shaper.webtoons.com/img/key_feature_03_02.png",
+        "https://www.youtube.com/watch?v=rOS_7PNInl8",
+        "https://blog.naver.com/studiohorang/224262616970",
+        "https://www.dt.co.kr/article/12059169"
+      ],
+      "toonstudioToday": "apps/web/src/domains/creator/character-shaper/StudioBodyRatioMatrixPad.tsx는 '마름~근육 × 슬림~볼륨' 2D 매트릭스와 21개 슬라이더를 보여 준다. 그런데 apps/web/src/domains/creator/character-shaper/studio-webtoon-21-body-and-3part-hair.ts의 toStudioVrmProportions는 이를 StudioVrmProportions의 길이·폭·배율 9개 필드로만 변환한다(apps/web/src/domains/creator/vrm/studio-vrm-proportion-core.ts:100–112). 목 굵기, 어깨 기울기, 가슴 폭, 가슴 볼륨, 허리 폭, 허리선 높이, 골반 너비, 힙 볼륨, 허벅지·종아리·상완·전완 굵기, 이렇게 12개 슬라이더는 메시에 아무 영향이 없다. 게다가 apps/web/src/domains/creator/character-shaper/CharacterShaperInspector.tsx:175–187은 Avatar Forge 상태가 있을 때만 커밋한다. 업로드·샘플 VRM에서는 매트릭스 패드 전체가 무동작이다. 비율 엔진은 메시 왜곡을 피하려고 관절 이동과 균등 스케일만 쓴다.",
+      "cleanroomDesign": "'부피(girth) 채널'을 형태 키로 굽는다. 1) Avatar Forge 절차 메시(apps/web/src/domains/creator/vrm/studio-vrm-humanoid-mesh.ts): 생성기에 목·가슴·허리·골반·상완·전완·허벅지·종아리 단면 반경 배율과 '근육 선명도'를 추가한다. 근육 선명도는 대흉근·복근·삼각근·종아리 등의 저주파 반경 범프로, 프로파일 함수는 자체 정의한다. 모프 타깃으로 구워 토폴로지를 고정하므로 표면 펜선 앵커와 의상이 유지된다. 2) 임의 VRM은 스킨 웨이트 기반 방사 변형기로 처리한다. 바인드 공간에서 정점의 영향 본마다 본 선분의 최근접점에서 바깥 방향 벡터 r_b를 구한다. 그리고 Σw_b·(s_b(t)−1)·r_b만큼 민다(t는 본 위 위치라 근육 볼록 프로파일을 표현할 수 있음). 계산은 워커에서 하고 결과를 'toonstudio:girth' 모프 델타로 만든다. 바인드 공간에 적용하므로 실행 취소, VRM/GLB 내보내기(모프), 포즈와 충돌하지 않는다. 관절 부근은 감쇠한다. 3) 의상 추종: 같은 부피 프로파일을 garment-vertex-conform(이미 chestDepthScale·waistWidthScale 입력이 있음)과 XPBD 치마 충돌 캡슐 반경에 넘긴다. 4) 21개 슬라이더를 모두 실제 채널에 연결한다. 모델이 지원하지 않는 항목은 기존 available/partial/unavailable 규칙대로 사유와 함께 비활성화해, 무동작 슬라이더를 남기지 않는다. 5) 자체 체형 프리셋 6–8종을 부피 벡터로 정의한다(SHAPER 프리셋은 복제하지 않음).",
+      "codeArea": "apps/web/src/domains/creator/character-shaper (studio-webtoon-21-body-and-3part-hair.ts, StudioBodyRatioMatrixPad.tsx, CharacterShaperInspector.tsx), apps/web/src/domains/creator/vrm (studio-vrm-proportion-core.ts, studio-vrm-humanoid-mesh.ts, studio-vrm-garment-vertex-conform.ts)",
+      "verified": {
+        "reallyMissing": true,
+        "sourceSupportsClaim": true
+      }
+    },
+    {
+      "id": "G07",
+      "area": "terms/licensing",
+      "title": "SHAPER 바이너리 유래 코드·문구 격리와 클린룸 재도출",
+      "userValue": "high",
+      "effort": "L",
+      "shaperBehavior": "이용약관 제6조②4호는 '본 서비스의 리버스 엔지니어링 행위(시스템의 구조 분석을 통해 기술적인 원리를 발견하는 행위)'를 금지한다. 제6조④는 SHAPER로 만든 결과물을 공개·상업 이용할 때 출처를 밝히도록 한다. 따라서 SHAPER로 만들지 않은 ToonStudio 산출물에 SHAPER 이름이 들어가면 출처를 오인시킬 소지가 있다. 저장소 정책 §5-10: 공개 가이드의 워크플로만 재현하고 리버스 엔지니어링은 하지 않는다.",
+      "sources": [
+        "https://shaper.webtoons.com/terms/"
+      ],
+      "toonstudioToday": "제품 코드가 가져오는 바이너리 유래 모듈(괄호 안은 이번에 확인한 가져오는 파일 수): apps/web/src/domains/creator/character-shaper/character-shaper-ui-model.ts(20, 640행 'SHAPER reverse-engineered UI/UX tokens'), apps/web/src/domains/creator/contracts/character-document-v3/character-pose-v3.ts(13, 209행 SHAPER_BONE_AI_24_KEYPOINTS), character-shaper-custom-quality.ts(11, EyeballData·BodyData), character-shaper-mtoon-uniforms.ts(7)와 StudioCharacterShaper.tsx:117–136(MaterialData::ToggleShader Space 토글), character-shaper-psd-assembly.ts(6, PsdWriter), character-shaper-gen3d-bridge.ts(4), character-platform/assets/character-canonical-part-plan.ts(4), character-platform/groom/character-shaper-hair-hybrid-spline.ts(2), shaper-pro-ik-pose-engine.ts(2), character-platform/export/character-export-preflight.ts(1), surface-ink/character-shaper-barycentric-pen-line.ts(1), character-shaper-reference-recommend.ts, 그리고 packages/studio-project-model/src/character-kit/quality-gate/outline-policy.ts:140–146. 사용자에게 보이는 문구: CharacterPlatformWorkbench.tsx:545·580, CharacterGroomPanel.tsx:197·207, CharacterCanonicalPartsPanel.tsx:146, pose-v3/CharacterPoseV3Panel.tsx:94, 그리고 PSD 출력 그룹명 '헤어 (SHAPER 3-Layer)'. 시험 전용 바이너리 유래 모듈(네이티브 프리셋 코덱, modifier-apply, AI 본 프리셋 엔진, 멀티패스 PSD 합성기, 안구 이음매 마스크, 셰이더·카메라 컨트롤러, 헤어 식모)도 남아 있다.",
+      "cleanroomDesign": "작가에게 주는 직접 가치는 기능 항목보다 낮지만, G01·G03·G05·G08·G10의 재도출을 막고 법적 위험을 지고 있으므로 실행은 가장 먼저 시작한다. 1) 격리: 금지 목록(위 모듈 경로, 'Assembly-CSharp'·'REA' 표기·0x0200/0x0600 토큰, UI의 'SHAPER' 문자열)에 대한 새 import·문자열 추가를 막는 검사 스크립트를 둔다. scripts/unconnected-code-baseline.json과 같은 래칫 방식으로 0까지 줄인다. 2) 시험 전용 바이너리 유래 모듈과 그 시험은 삭제한다(정책 권고). 3) 사용자 노출 문구와 PSD 그룹명을 먼저 바로 교체한다(작업량 S). 4) 라이브 모듈은 '두 팀' 방식으로 재도출한다. 한 사람은 공개 URL만 근거로 기능 명세(이 목록의 각 항목)를 쓰고, 다른 사람은 기존 바이너리 유래 코드를 보지 않고 구현한다. 그 뒤 기존 모듈을 삭제한다. 순서: 문구·PSD 이름 → 안구(G10) → 렌즈(G08) → 펜(G03) → PSD 헬퍼(G01) → Space 셰이딩 토글(자체 '형태 확인 보기', 충돌 없는 키) → 추천 격자(G05) → pose-v3 키포인트 계약(이미 쓰는 MediaPipe 33 랜드마크 이름으로 교체) → ui-model 토큰 → 헤어 스플라인 → pro-IK → preflight 상수 → canonical-part-plan 주석 → outline-policy 상수. 5) REA를 근거로 '동등 이상(완료)'라고 적은 문서 항목에는 '바이너리 유래, 제외'를 표시한다.",
+      "codeArea": "apps/web/src/domains/creator (character-shaper, character-platform, contracts/character-document-v3), packages/studio-project-model/src/character-kit/quality-gate/outline-policy.ts, scripts",
+      "verified": {
+        "reallyMissing": true,
+        "sourceSupportsClaim": true
+      },
+      "status": "2026-11-30 변경에서 PSD 경로의 바이너리 유래 함수(휘도 반전 선화 추출, 헤어 3-레이어 그룹·계획)와 그 옵션·문구, '헤어 (SHAPER 3-Layer)' 그룹명, 워크벤치의 'SHAPER 휘도 반전 선화 추출' 체크박스를 지웠다. 그래서 위 목록의 character-shaper-psd-assembly.ts(PsdWriter)와 CharacterPlatformWorkbench.tsx:580 항목은 해소됐다. 나머지 모듈은 저장소 소유자의 판단을 기다린다."
+    },
+    {
+      "id": "G08",
+      "area": "camera",
+      "title": "연속 화각 조절·피사체 크기 유지·정확한 출력 픽셀(W×H)",
+      "userValue": "medium",
+      "effort": "S",
+      "shaperBehavior": "렌더 패널의 '카메라 설정'에 화각 슬라이더와 숫자 입력이 있다(화면에 보인 값 50.809·41.499·68.333). '파일 설정'에는 출력 해상도 W·H 숫자 입력(1024×1024), '뷰포트와 동일한 크기로 출력' 체크, 파일 포맷(PNG / PSD (레이어 분할)), 렌더 버튼이 있다. 뷰포트에는 출력 영역을 나타내는 녹색 프레임이 표시된다. 언론: '카메라 앵글의 자유화'로 복잡한 각도를 3D로 먼저 확인한다.",
+      "sources": [
+        "https://blog.naver.com/studiohorang/224262616970",
+        "https://www.youtube.com/watch?v=5DWwGB0fVz0",
+        "https://www.youtube.com/watch?v=rOS_7PNInl8",
+        "https://www.dt.co.kr/article/12059169"
+      ],
+      "toonstudioToday": "렌즈 선택은 apps/web/src/domains/creator/character-shaper/CharacterShaperCameraControls.tsx:199–246의 초점거리 드롭다운(SHAPER_CAMERA_FOCAL_PRESETS 24–135mm)뿐이다. 이 프리셋 목록은 REA 원장 유래라 바이너리 유래 제외 대상이다. 출력 크기는 화면비 프리셋(현재·1:1·3:4·9:16·4:3·16:9, apps/web/src/domains/creator/character-shaper/character-shaper-framing.ts:9–14)과 긴 변 1024/2048/4096(character-shaper-session-settings.ts:54)의 조합이라, 정확한 픽셀 W×H를 넣을 수 없다. PSD는 최대 변 2048px이다(character-shaper-psd-worker-protocol.ts:8).",
+      "cleanroomDesign": "1) 렌즈: 35mm 환산 초점거리 슬라이더(로그 눈금, 자체 범위 예: 12–200mm)와 숫자 입력을 두고 세로 화각을 함께 표시한다. 사진 관례의 표준 초점거리에 스냅 눈금을 두고 키보드로 미세 조정한다. 2) '피사체 크기 유지'(돌리 보정): 렌즈를 바꿀 때 포즈가 적용된 캐릭터 경계 상자의 화면 높이가 유지되도록 카메라를 시선축으로 이동한다(턴어라운드 계획의 경계 계산 재사용). 광각 원근 과장을 슬라이더 하나로 만들 수 있다. 3) 출력: 픽셀 W×H 입력과 비율 잠금을 두고, '현재 뷰포트 크기'와 '연결된 컷 크기'(G04)를 고를 수 있게 한다. 기존 픽셀 예산으로 검증하고, PSD 상한을 넘으면 사유를 표시한다. 4) 바이너리 유래 프리셋 목록을 삭제한다.",
+      "codeArea": "apps/web/src/domains/creator/character-shaper (CharacterShaperCameraControls.tsx, character-shaper-framing.ts, character-shaper-session-settings.ts, character-shaper-psd-worker-protocol.ts)",
+      "verified": {
+        "reallyMissing": true,
+        "sourceSupportsClaim": true
+      }
+    },
+    {
+      "id": "G09",
+      "area": "outfit",
+      "title": "의상 부위별 색(HEX)과 패턴·텍스처",
+      "userValue": "medium",
+      "effort": "M",
+      "shaperBehavior": "공식 영상 화면의 '의상' 패널: 선택 의상 이름, '선택 의상 제거', 그리고 '세부 편집' 아래 '부위 선택' 드롭다운, '선택 부위 색'(색 견본과 HEX 입력), '텍스처 추가' 버튼. how-to 프리셋 범주에 상의·하의·신발·악세사리가 있다.",
+      "sources": [
+        "https://www.youtube.com/watch?v=5DWwGB0fVz0",
+        "https://shaper.webtoons.com/how-to/"
+      ],
+      "toonstudioToday": "apps/web/src/domains/creator/vrm/studio-vrm-wardrobe.ts:485–493의 WardrobeEquip은 아이템당 색 하나와 품·원단만 저장한다. 절차 의상은 GarmentPart 조각(예: 블레이저 몸판·안단·단추, 같은 파일 765–800행)으로 만들어지지만 조각별로 색을 줄 수 없다. 모델 원본 의상은 슬롯 단위 팔레트 견본으로만 덮어 칠한다(apps/web/src/domains/creator/character-shaper/CharacterShaperGarmentSection.tsx:222–255). 부위 선택과 패턴·이미지 텍스처가 없다.",
+      "cleanroomDesign": "1) 영역 모델: 절차 의상 조각마다 colorRegion(몸판·깃·소매단·단추·장식선·안감 등)을 선언한다. 원본 VRM 의상은 재질·프리미티브 단위를 영역으로 노출한다(재질명에서 이름을 만들고 사용자가 바꿀 수 있음). 2) 영역 고르기: 뷰포트에서 의상을 클릭하거나(three-mesh-bvh 레이캐스트 → 영역) 목록에서 고른다. 색은 기존 색 컨트롤과 HEX로 정하고, '같은 색 영역 함께 바꾸기' 옵션을 둔다. 3) 패턴: 캔버스에서 생성하는 자체 절차 패턴(줄무늬, 2–3색 체크·타탄 생성기, 도트, 하운드투스)과 사용자 이미지(데칼 또는 타일). 절차 조각에는 UV로 입히고, UV가 부실하면 의상 로컬 공간 삼평면 투영을 쓴다. 영역마다 배율·회전·오프셋을 둔다. 4) 툰 호환: 패턴은 MToon 기본색 텍스처로만 넣어 음영·하이라이트 분리를 유지한다. PSD 밑색 마스크에 의상 영역 마스크를 추가한다. 5) 저장은 WardrobeEquip v2(regions: 영역별 {color, pattern?})로 한다. 단일 색 문서는 모든 영역이 같은 색인 것으로 읽어 하위 호환을 지킨다.",
+      "codeArea": "apps/web/src/domains/creator/vrm (studio-vrm-wardrobe.ts, studio-vrm-costume.ts), apps/web/src/domains/creator/character-shaper (CharacterShaperGarmentSection.tsx, character-shaper-semantic-psd.ts)",
+      "verified": {
+        "reallyMissing": true,
+        "sourceSupportsClaim": true
+      }
+    },
+    {
+      "id": "G10",
+      "area": "face",
+      "title": "눈동자·캐치라이트 편집(현재 하이라이트 위치 모드는 화면에 효과 없음)",
+      "userValue": "medium",
+      "effort": "M",
+      "shaperBehavior": "공식 개요 영상 화면의 '안구' 패널 항목: '눈동자 텍스처' 미리보기, '하이라이트 텍스처' 미리보기, '위치' 드롭다운, '축', '투명도', '카메라 응시'. 위치 드롭다운은 화면에서 고정 / 카메라 기반 / 조명 기반 / 세계 기반 4개가 확인된다. 뷰포트의 눈 위에 이동 기즈모가 있다. 상태바에는 안구 회전 Shift+방향키, 카메라 응시 On/Off F10이 표시된다. how-to 프리셋 범주에 '눈'·'눈동자'가 있다.",
+      "sources": [
+        "https://www.youtube.com/watch?v=apYVat-DJPI",
+        "https://shaper.webtoons.com/how-to/"
+      ],
+      "toonstudioToday": "apps/web/src/domains/creator/character-shaper/character-shaper-iris-tint.ts는 홍채 재질 HSL 틴트만 한다. 인스펙터(apps/web/src/domains/creator/character-shaper/CharacterShaperInspector.tsx:40–42, 265, 300)는 바이너리 유래 블록(apps/web/src/domains/creator/character-shaper/character-shaper-custom-quality.ts:623–680, EyeballData)의 4개 모드·오프셋·알파를 보여 준다. 그런데 applyEyeballHighlightSettingsToVrm은 재질 불투명도만 바꾸고, 모드와 오프셋은 userData.shaperEyeballHighlight에 기록만 한다. 이를 읽는 렌더 코드가 없어 모드와 오프셋은 화면에 아무 효과가 없다. 하이라이트 모양 5종은 Avatar Forge 생성 아바타에만 있다(VRoid 공개 가이드 기반, apps/web/src/domains/creator/vrm/studio-vroid-atelier-presets.ts:259–320). 시선의 카메라 응시 모드는 이미 있다(CharacterShaperCameraControls.tsx:333).",
+      "cleanroomDesign": "1) 하이라이트를 자체 오버레이로 구현한다. 눈마다 눈 본에 붙인 작은 사각형(또는 데칼)을 홍채 뒤에 그린다. 눈 메시 스텐실로 흰자·홍채 안에만 보이게 하고, 눈꺼풀 깊이에 가려지게 한다. 2) 위치 기준은 자체 정의한다. 눈에 고정: 눈 로컬 오프셋, 눈 회전과 함께 움직인다. 화면 기준: 카메라 공간 방향에 고정해 고개를 돌려도 컷마다 같은 자리에 둔다. 조명 기준: 각막을 구로 근사하고 N=normalize(L+V)인 점에 둔다. 공간 기준: 월드 방향에 고정한다. 3) 모양: 기존 Avatar Forge 5종을 재사용하고, 128² 캔버스에 직접 그리는 하이라이트를 추가한다. 홍채 텍스처 교체·업로드와 동공 크기·링 그라데이션 생성기도 둔다. 4) 양눈 연동, 좌우 반전 옵션, 뷰포트 드래그 배치. 5) PSD에서는 하이라이트 레이어(Screen)나 별도 '눈 하이라이트' 레이어로 출력한다. 6) 바이너리 유래 블록과 쓰이지 않는 userData를 삭제한다.",
+      "codeArea": "apps/web/src/domains/creator/character-shaper (character-shaper-custom-quality.ts, character-shaper-iris-tint.ts, CharacterShaperInspector.tsx), apps/web/src/domains/creator/vrm/studio-vroid-atelier-presets.ts",
+      "verified": {
+        "reallyMissing": true,
+        "sourceSupportsClaim": true
+      }
+    },
+    {
+      "id": "G11",
+      "area": "library/presets",
+      "title": "얼굴 파츠 프리셋 카드를 실제 렌더 썸네일로",
+      "userValue": "medium",
+      "effort": "M",
+      "shaperBehavior": "공식 영상 화면의 프리셋 목록은 파츠를 실제 렌더한 썸네일 격자다(눈1–눈7, 여성눈, 하트눈, '없음' 등). 사용자가 저장한 프리셋에는 저장 배지가 붙는다. AI 추천 대화상자의 후보도 렌더 썸네일이다. how-to: 웹툰 제작에 맞춘 프리셋으로 바로 시작한다.",
+      "sources": [
+        "https://www.youtube.com/watch?v=5qE9CD-PUCg",
+        "https://www.youtube.com/watch?v=apYVat-DJPI",
+        "https://shaper.webtoons.com/how-to/"
+      ],
+      "toonstudioToday": "카드 미리보기는 '결정적 테마 토큰 SVG 도해'다(apps/web/src/domains/creator/character-shaper/character-shaper-contract.ts:76). 얼굴형·눈·코·입·귀·홍채 카드(미리보기 종류 semantic-morph, forge-face, nose, mouth, ears, irises 등)가 모두 도해다. 헤어 카드만 오프스크린 실제 렌더를 쓴다(apps/web/src/domains/creator/character-shaper/character-shaper-hair-thumbnail.ts, A-07). 이 파일 머리말은 헤어 도해가 실제 렌더와 어긋났던 사례를 기록하고 있다.",
+      "cleanroomDesign": "헤어 썸네일 렌더러의 공유 오프스크린 컨텍스트·요청 큐·캐시를 얼굴 파츠로 넓힌다. 현재 모델 머리의 캐시 복제본(또는 중립 기준 두상)에 후보 모프 값을 적용한다. 머리 본과 랜드마크로 정한 자체 크롭(눈·코·입·턱 영역)을 현재 아트 스타일 툰 셰이딩으로 렌더한다. 캐시 키는 (modelId, presetId, morphHash, styleHash)이고, 화면에 보이는 카드만 지연 렌더한다. 지원하지 않는 모델은 기존 불가 사유와 함께 SVG로 폴백한다. G05의 후보 표시에도 같은 썸네일을 쓴다. SHAPER 썸네일과 프레이밍은 복제하지 않는다.",
+      "codeArea": "apps/web/src/domains/creator/character-shaper (character-shaper-hair-thumbnail.ts, CharacterSlotCard.tsx, character-shaper-catalog.ts, character-shaper-preview.tsx)",
+      "verified": {
+        "reallyMissing": true,
+        "sourceSupportsClaim": true
+      }
+    },
+    {
+      "id": "G12",
+      "area": "library/presets",
+      "title": "펜선을 담는 파츠 묶음 프리셋과 교체 시 잉크 처리 선택",
+      "userValue": "medium",
+      "effort": "M",
+      "shaperBehavior": "영상 설명: 캐릭터를 이루는 모든 요소를 프리셋으로 병합해 저장한다. 원하는 파츠를 골라 이름을 붙이고, 하위 항목(레이어)을 포함해 병합하며, 저장한 프리셋은 클릭하면 바로 적용된다. '중년 눈'·'미소년 눈' 같은 스타일을 저장하는 예를 든다. 공개 영상 화면의 저장 대화상자에는 썸네일, 이름, '파트에 그려진 펜선 포함' 체크가 있다. 상태바 힌트: Alt+클릭은 파츠 프리셋에 포함된 펜선을 가져오지 않고, Shift+클릭은 대상 파츠에 그려진 펜선을 지우지 않는다. 공지: 눈·코·입 등 파츠를 프리셋으로 저장해 재사용한다(자산화).",
+      "sources": [
+        "https://www.youtube.com/watch?v=5qE9CD-PUCg",
+        "https://shaper.webtoons.com/notice/01/"
+      ],
+      "toonstudioToday": "프리셋 payload(apps/web/src/domains/creator/character-platform/presets/character-part-preset.ts:28–37)는 슬롯 선택·손 포즈·컨트롤·색·표정·포즈·카메라 샷만 담고 표면 펜선이 없다. 워크벤치는 단일 슬롯 프리셋만 personal 범위로, 썸네일 없이 저장한다(apps/web/src/domains/creator/character-platform/ui/use-character-platform-workbench.ts:430–460). 펜선 획은 meshAssetId와 삼각형만 기억하고 어느 파츠 위인지 모른다. 그래서 파츠를 바꿀 때 잉크를 어떻게 할지 정할 수 없다. 카드의 수정키 클릭은 무시된다(apps/web/src/domains/creator/character-shaper/useCharacterPresetInteraction.ts:85, CharacterSlotCard.tsx:64).",
+      "cleanroomDesign": "1) 파츠 범위: 그릴 때 맞은 메시와 삼각형을 PSD 시맨틱 분류로 판정해 획에 partScope를 저장한다(G03과 함께 작업). 분류는 얼굴 영역(눈·코·입·이마·볼, 정점 마스크 또는 랜드마크), 헤어, 의상 슬롯, 액세서리 인스턴스다. 2) 프리셋 payload v2에 선택적 ink 블록을 둔다. 같은 토폴로지 계열에는 삼각형+무게중심 좌표를 그대로 저장한다. 다른 두상에는 얼굴 영역 표준 매개화(랜드마크 기준 좌표)로 저장해 재투영하고, 실패하면 기존 needs-reprojection 상태로 둔다. 3) 묶음 프리셋: 파츠 체크리스트(예: 눈+눈썹+눈가 주름)와 '펜선 포함' 토글을 둔다. 썸네일은 관련 파츠 영역을 현재 카메라로 오프스크린 렌더한다. 4) 적용할 때 잉크 처리는 숨은 수정키 대신 적용 팝오버의 명시적 선택지로 정한다: '프리셋 펜선 사용(기존 교체)' / '내 펜선 유지' / '둘 다'. 마지막 선택을 기억하고, 키보드 가속키는 자체 단축키 표의 선택 사항으로 둔다. 5) 적용은 기존 레시피 커밋으로 실행 취소 1단계이고, 공유는 기존 personal/project/team 범위를 재사용한다.",
+      "codeArea": "apps/web/src/domains/creator/character-platform/presets, apps/web/src/domains/creator/character-platform/ui/use-character-platform-workbench.ts, apps/web/src/domains/creator/character-shaper/useCharacterPresetInteraction.ts, apps/web/src/domains/creator/contracts/character-document-v3/character-surface-ink.ts",
+      "verified": {
+        "reallyMissing": true,
+        "sourceSupportsClaim": true
+      }
+    },
+    {
+      "id": "G13",
+      "area": "UX",
+      "title": "모델·문서·펜선·페인트를 한 파일로 저장·열기",
+      "userValue": "medium",
+      "effort": "M",
+      "shaperBehavior": "공동개발사 출시 글 스크린샷의 창 제목이 'SHAPER 1.05 - 남성5.shaper'다. 캐릭터 작업을 .shaper 프로젝트 파일 하나로 저장하고 여는 데스크톱 방식이다(Windows/macOS 무료 배포).",
+      "sources": [
+        "https://blog.naver.com/studiohorang/224262616970"
+      ],
+      "toonstudioToday": "캐릭터 문서 v3는 OPFS SQLite에 저장된다(apps/web/src/domains/creator/character-platform/document/character-document-v3-repository.ts). 워크벤치는 문서 v3·표면 펜선·프리셋을 각각 별도 JSON으로 내보낸다(apps/web/src/domains/creator/character-platform/ui/CharacterPlatformWorkbench.tsx:485, 537, 632). 어느 것에도 VRM 바이트, UV 페인트 텍스처, 썸네일이 들어 있지 않다. 그래서 다른 브라우저나 기기로 옮기려면 파일 여러 개를 손으로 맞춰야 한다. .toonchar.zip 가져오기는 Blender 파이프라인 전용이다(apps/web/src/domains/creator/character-shaper/CharacterShaperBlenderPackage.tsx).",
+      "cleanroomDesign": "자체 단일 파일 형식(zip 컨테이너)을 만든다. 내용: manifest(스키마 버전, 항목별 SHA-256, 라이선스 메타데이터), VRM/GLB 원본, 문서 v3 JSON, 펜선 JSON, UV 페인트 PNG, 그룸, 사용한 프리셋, 썸네일. 열 때 해시와 스키마를 검증하고, 버전을 마이그레이션하고, 빠진 항목을 보고한다. File System Access API를 지원하는 브라우저에서는 '제자리 저장'을, 아니면 다운로드를 쓴다. 기존 Blender character-package 매니페스트와 필드 이름을 맞춰 가져오기 경로를 하나로 합치는 것을 검토한다.",
+      "codeArea": "apps/web/src/domains/creator/character-platform (document/character-document-v3-repository.ts, ui/CharacterPlatformWorkbench.tsx), apps/web/src/domains/creator/vrm (studio-vrm-blender-character-package.ts, studio-vrm-texture-paint-persistence.ts)",
+      "verified": {
+        "reallyMissing": true,
+        "sourceSupportsClaim": true
+      }
+    }
+  ],
+  "unreachable": [
+    "https://www.webtoonguide.com/ko/board/news-column/25772: WebFetch와 curl 모두 HTTP 403. 내용은 검색 결과 스니펫으로만 확인했다.",
+    "https://www.webtoonguide.com/en/board/news-column/25772: HTTP 403.",
+    "https://ir.webtoon.com/node/6456/html: HTTP 403. SEC EDGAR의 S-1/A 사본으로 대신했다.",
+    "YouTube 시청 페이지 8개: 7개(apYVat-DJPI, 5qE9CD-PUCg, hAi7YCeCcmw, 9T3aCcaZKg0, rOS_7PNInl8, 6_aXStYEj7w, 5DWwGB0fVz0)는 HTTP 429, Cy-wOJ3lVY0은 LOGIN_REQUIRED였다. 영상 본편은 보지 못했다. 제목은 oEmbed, 설명·게시일은 채널 RSS(https://www.youtube.com/feeds/videos.xml?channel_id=UCcPE9YoR0MWSOta5OQ7yWig), 화면은 공개 썸네일과 자동 생성 프레임(i.ytimg.com maxres1~3)으로 확인했다.",
+    "https://shaper.webtoons.com/sitemap.xml: 404. robots.txt에는 적혀 있지만 파일이 없다.",
+    "https://shaper.webtoons.com/faq/, /guide/, /update/, /en/, /ja/, /notice/02/: 모두 404. FAQ, 매뉴얼, 업데이트·릴리스 노트, 다국어 페이지가 없다.",
+    "설치 파일 링크(https://shaper.webtoons.com/api/clients/download?file_path=windowsInstaller%2FShaperInstaller.exe 와 macInstaller%2FShaperInstaller.zip): 규칙에 따라 일부러 받지 않았다.",
+    "참고: 사용자 요청의 '클라우드 설치 후 REA 역분해·역공학'은 SHAPER 약관 제6조②4와 저장소 정책 labs-character-engine-references §5-10에 따라 하지 않았다. 공개 자료만 사용했다.",
+    "참고(일부러 사용하지 않음): rOS_7PNInl8 썸네일 프레임에서 투명 창 뒤로 개발자 PC의 폴더 내용이 비쳤다. 구현 세부일 뿐 기능이 아니므로 기록하지 않았다.",
+    "참고: 저장소의 SHAPER 관련 문서는 열람하지도 사용하지도 않았다(클린룸). 따라서 'binary-derived, excluded'로 표시할 대상이 없다.",
+    "https://www.webtoonguide.com/ko/board/news-column/25772 (2026-04-23 셰이퍼 기사): HTTP 403/JS 챌린지로 본문을 열지 못했고, 검색 스니펫으로 본 내용은 디지털타임스 기사와 같음",
+    "https://ir.webtoon.com/static-files/df16ceeb-2028-4b19-8a2e-21f027d0f760 (Q1 2026 실적 콜 녹취): HTTP 403",
+    "https://ir.webtoon.com/node/6456/html 및 https://webtoon.gcs-web.com/static-files/17030e49-a54c-4b5e-b46b-88de5358867d: HTTP 403",
+    "YouTube watch 페이지: HTTP 429 속도 제한. 공식 영상 설명은 채널 RSS(https://www.youtube.com/feeds/videos.xml?channel_id=UCcPE9YoR0MWSOta5OQ7yWig)로, 화면은 i.ytimg.com 썸네일로 대신 확인함. 제3자 리뷰 https://www.youtube.com/watch?v=usbhD9gnG-w ('네이버의 무료 3D 툴, 점수는?', 런타임)는 설명을 가져오지 못함",
+    "https://welcon.kocca.kr/ko/support/issue-focus/38: HTTP 404",
+    "https://www.webtoonscorp.com/ko/news: HTTP 404. navercorp.com 보도자료에서도 SHAPER 단독 보도자료는 찾지 못함",
+    "SEC 10-K FY2025(wbtn-20251231.htm): 마지막 약 75k자는 확인하지 않음(앞 300k자에는 SHAPER 언급 없음). SEC 직접 다운로드는 403이어서 WebFetch로 대신 읽음",
+    "의도적으로 접근하지 않음: SHAPER 설치 파일 다운로드 엔드포인트(/api/clients/download?...). 바이너리, DLL, Unity 에셋은 다운로드·분석하지 않음",
+    "지시에 따라 제외하고 열람도 하지 않은 저장소 문서(binary-derived, excluded): docs/reports/competitor-rea-exhaustive-internalization-2026-11-18.md, docs/studio-rea-competitor-benchmark-2026-10-26.md, docs/evidence/rea-competitor-*.json, docs/archive/character-lab/shaper-implementation-review-20261028.md"
+  ]
+}

@@ -149,7 +149,7 @@ describe("Shaper-grade character session", () => {
     const exported = captureShaperCharacter(character, 96, 128);
     expect(transparentFringeViolation({ width: exported.width, height: exported.height, rgba: exported.beauty })).toBe(0);
     const names = exported.layers.map((layer) => layer.name);
-    expect(names).toEqual(expect.arrayContaining(["밑색-얼굴", "밑색-헤어", "밑색-의상", "음영", "주선"]));
+    expect(names).toEqual(expect.arrayContaining(["밑색-얼굴", "밑색-헤어", "밑색-의상", "음영", "선화"]));
     expect(names).not.toContain("하이라이트");
     expect(exported.omissions).toContainEqual({ name: "하이라이트", reason: SHAPER_HIGHLIGHT_OMISSION_REASON });
     const clothes = exported.layers.find((layer) => layer.name === "밑색-의상");

@@ -1,17 +1,17 @@
 import type { CharacterPsdExportReceipt, CharacterSemanticPass, CharacterSemanticPassId } from "./character-shaper-contract";
 import type { CharacterSemanticSkip } from "./character-shaper-psd-assembly";
 
-export const CHARACTER_PSD_WORKER_VERSION = 1;
+export const CHARACTER_PSD_WORKER_VERSION = 2;
 // ag-psd's composite RLE scratch allocation truncates width-1 RGB and width-1/2 RGBA.
 // Keep admission independent of an alpha scan and refuse both narrow widths consistently.
 export const CHARACTER_PSD_MIN_WIDTH = 3;
 export const CHARACTER_PSD_MAX_EDGE = 2048;
-export const CHARACTER_PSD_MAX_PASSES = 14;
-/** 14 RGBA8 passes at 2K; assembly temporaries and the PSD writer are additional Worker memory. */
+export const CHARACTER_PSD_MAX_PASSES = 16;
+/** 16 RGBA8 passes at 2K; assembly temporaries and the PSD writer are additional Worker memory. */
 export const CHARACTER_PSD_MAX_INPUT_BYTES = CHARACTER_PSD_MAX_PASSES * CHARACTER_PSD_MAX_EDGE ** 2 * 4;
 export const CHARACTER_PSD_MAX_OUTPUT_BYTES = 256 * 1024 * 1024;
 const PASS_IDS: ReadonlySet<string> = new Set([
-  "beauty", "flat", "shadow", "highlight", "line", "surface-paint",
+  "beauty", "flat", "shadow", "highlight", "line-outer", "line-inner", "line-ink", "surface-paint",
   "mask-face", "mask-eyes", "mask-hair", "mask-skin", "mask-top", "mask-bottom", "mask-shoes", "mask-accessory",
 ]);
 
@@ -29,7 +29,7 @@ export interface CharacterPsdWorkerRequest {
   readonly passes: readonly CharacterPsdWorkerPass[];
   readonly skipped: readonly CharacterSemanticSkip[];
   readonly createHairLayer?: boolean;
-  readonly extractLuminanceOutline?: boolean;
+  readonly extractedLines?: boolean;
 }
 export type CharacterPsdWorkerResponse =
   | { readonly version: typeof CHARACTER_PSD_WORKER_VERSION; readonly kind: "ready" }
@@ -92,11 +92,11 @@ export function isCharacterPsdWorkerRequest(value: unknown): value is CharacterP
   try {
     if (!object(value)) return false;
     const required = ["version", "kind", "requestId", "title", "passes", "skipped"] as const;
-    const allowed = new Set<string>([...required, "createHairLayer", "extractLuminanceOutline"]);
+    const allowed = new Set<string>([...required, "createHairLayer", "extractedLines"]);
     if (!required.every((key) => Object.hasOwn(value, key))
       || Object.keys(value).some((key) => !allowed.has(key))
       || (value.createHairLayer !== undefined && typeof value.createHairLayer !== "boolean")
-      || (value.extractLuminanceOutline !== undefined && typeof value.extractLuminanceOutline !== "boolean")
+      || (value.extractedLines !== undefined && typeof value.extractedLines !== "boolean")
       || value.version !== CHARACTER_PSD_WORKER_VERSION || value.kind !== "assemble" || !requestId(value.requestId)) return false;
     validateCharacterPsdPasses(value.passes as readonly CharacterSemanticPass[], value.skipped as readonly CharacterSemanticSkip[], value.title as string);
     const buffers = new Set<ArrayBuffer>();

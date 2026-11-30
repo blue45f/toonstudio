@@ -1,10 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { CHARACTER_SLOT_KINDS } from "./character-shaper-contract";
-import {
-  buildShaperHairThreeLayerGroup,
-  extractShaperPsdOutlineAlpha,
-} from "./character-shaper-psd-assembly";
+import { buildCharacterHairGroup } from "./character-shaper-psd-assembly";
 import {
   characterLightingToneLabel,
   characterShaperSlotIcon,
@@ -275,23 +272,15 @@ describe("character-shaper-ui-model key layers", () => {
     expect(resolveShaperContextKeycapStatusGuide({ tab: "groom" })[0]?.keycap).toBe("Shift");
     expect(resolveShaperContextKeycapStatusGuide({ tab: "parts", drawingActive: true })[0]?.keycap).toBe("LMB");
 
-    const outlineAlpha = extractShaperPsdOutlineAlpha(
-      new Uint8ClampedArray([255, 255, 255, 255, 0, 0, 0, 255]),
-      [10, 20, 30],
-    );
-    expect(outlineAlpha[3]).toBe(0);
-    expect(outlineAlpha[7]).toBe(255);
-    expect(outlineAlpha[4]).toBe(10);
-
-    const hairGroup = buildShaperHairThreeLayerGroup({
-      width: 2,
-      height: 1,
-      hairBaseRgba: outlineAlpha,
-      shadowRgba: outlineAlpha,
-      lineRgba: outlineAlpha,
-    });
-    expect(hairGroup.name).toBe("헤어 (SHAPER 3-Layer)");
-    expect(hairGroup.children?.map((c) => c.name)).toEqual(["Hair Line", "Hair Shadow", "Hair Base"]);
-    expect(hairGroup.children?.[1]?.blendMode).toBe("multiply");
+    const pixels = new Uint8ClampedArray([255, 255, 255, 255, 0, 0, 0, 255]);
+    const hairGroup = buildCharacterHairGroup({ width: 2, height: 1, base: pixels, shadow: pixels, line: pixels });
+    expect(hairGroup.name).toBe("머리카락");
+    expect(hairGroup.children?.map((child) => child.name)).toEqual(["머리 선", "머리 음영", "머리 밑색"]);
+    expect(hairGroup.children?.map((child) => [child.blendMode ?? "normal", Boolean(child.clipping), Boolean(child.hidden)])).toEqual([
+      ["normal", true, false],
+      ["multiply", true, false],
+      ["normal", false, false],
+    ]);
+    expect(buildCharacterHairGroup({ width: 2, height: 1, base: pixels }).children?.map((child) => child.name)).toEqual(["머리 밑색"]);
   });
 });

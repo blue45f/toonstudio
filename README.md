@@ -99,7 +99,7 @@ docs/                  현재 정본 문서, ADR, 아카이브(`docs/archive/`)�
 - **웹툰 제작·협업 운영** `/production` — Project Brief부터 StoryLock, Story→Art 인수인계, creative branch/merge, 역할별 검수, 발주·계약·마일스톤·권리·크레딧·지급 검증까지 한 정본으로 관리. 외부 연동은 ICS·mailto·Web Push·Google Workspace 최소 scope·자가호스팅 서명·테스트 결제를 무료 우선 정책으로 제공하며 자세한 설정은 [`docs/production-external-integrations.md`](docs/production-external-integrations.md) 참고
 - **창작 마켓** `/market` — 스튜디오 커뮤니티 마켓플레이스의 공개 발견 표면. 브러시·필터·팔레트·템플릿·3D 프리셋·3D 에셋·에셋 7종 카테고리(클립스튜디오 ASSETS 스타일의 3D 에셋·소품·모델 거래 및 공유 지원), URL 파라미터 필터(검색·종류·라이선스·태그·배급자)와 커서 페이지네이션 탐색, 라이선스·출처·AI 사용 여부가 명시된 리소스 상세, `/studio?assetMarket=community` 딥링크로 스튜디오 자산 메뉴 커뮤니티 탭 즉시 진입. 전 리소스 무료 공유
 - **2D → 3D 변환** `/studio/lift3d` — 캐릭터·소품·배경 원화 한 장을 실루엣 거리장(캐릭터·소품)과 명암 부조(배경)로 읽어 3D 모델로 세우는 스튜디오 도구. 브라우저 안에서만 계산하고(업로드·외부 추론 호출 없음), 결과는 이 앱 자신의 모델 가져오기 게이트를 통과하는 텍스처 GLB 로 나가 배경 3D 씬에 그대로 들어간다. 설계는 [`docs/studio-2d-to-3d-lift.md`](docs/studio-2d-to-3d-lift.md) 참고
-- **캐릭터 셰이퍼** `/studio/character` — 프리셋 카드 15슬롯(얼굴형·눈·눈동자·코·입·귀·헤어·체형·상의·하의·신발·액세서리·표정·포즈·손 포즈)로 3D 캐릭터를 세우는 작업실. 카드 한 번이 곧 되돌리기 한 단계이고, 모델이 지원하지 않는 항목은 이유를 적어 두고 몰래 바꿔치기하지 않는다. 참고 이미지 추천·팔레트 추출·사진/웹캠 포즈는 전부 기기 안에서 처리하고, 결과는 투명 배경 PNG 또는 밑색·음영·하이라이트·주선이 나뉜 레이어 PSD 로 나간다. 사용법은 [`docs/studio/character-shaper.md`](docs/studio/character-shaper.md), 소개는 `/shaper`
+- **캐릭터 셰이퍼** `/studio/character` — 프리셋 카드 15슬롯(얼굴형·눈·눈동자·코·입·귀·헤어·체형·상의·하의·신발·액세서리·표정·포즈·손 포즈)로 3D 캐릭터를 세우는 작업실. 카드 한 번이 곧 되돌리기 한 단계이고, 모델이 지원하지 않는 항목은 이유를 적어 두고 몰래 바꿔치기하지 않는다. 참고 이미지 추천·팔레트 추출·사진/웹캠 포즈는 전부 기기 안에서 처리하고, 결과는 투명 배경 PNG 또는 밑색·음영·하이라이트와 선화(외곽선·내부선·3D 펜선)가 나뉜 레이어 PSD 로 나간다. 사용법은 [`docs/studio/character-shaper.md`](docs/studio/character-shaper.md), 소개는 `/shaper`
 - **⌘K 커맨드 팔레트** — 어디서든 통합 검색
 
 <br/>

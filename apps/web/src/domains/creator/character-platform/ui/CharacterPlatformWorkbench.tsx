@@ -189,7 +189,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
   const [runtimeTestMessage, setRuntimeTestMessage] = useState<string | null>(null);
   const { psdOptions, setPsdOptions, exportEdge, framing } = useCharacterShaperOutputSettings();
   const settings = useCharacterShaperSessionSettings();
-  const { createHairLayer, extractLuminanceOutline } = psdOptions;
+  const { createHairLayer } = psdOptions;
   const [vrmLicensePresetId, setVrmLicensePresetId] = useState<VrmUsageConditionMatrix["presetId"]>("webtoon-serial-ready");
   const activeVrmLicense = VRM_LICENSE_PRESETS.find((item) => item.presetId === vrmLicensePresetId) ?? VRM_LICENSE_PRESETS[0]!;
   const vrmLicenseBadges = summarizeVrmUsageMatrix(activeVrmLicense);
@@ -248,8 +248,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
     hasSurfacePaint: Boolean(h.texturePaintCanUndo || h.texturePaintHasContent || h.texturePaintDirty),
     canonical: workbench.canonicalManifest !== null,
     createHairLayer,
-    extractLuminanceOutline,
-  }), [binding.profile, createHairLayer, exportSize.height, exportSize.width, extractLuminanceOutline, h.texturePaintCanUndo, h.texturePaintDirty, h.texturePaintHasContent, h.transparentBackground, workbench.canonicalManifest, workbench.compatibility]);
+  }), [binding.profile, createHairLayer, exportSize.height, exportSize.width, h.texturePaintCanUndo, h.texturePaintDirty, h.texturePaintHasContent, h.transparentBackground, workbench.canonicalManifest, workbench.compatibility]);
 
   const close = () => {
     runtimeTestAbortRef.current?.abort();
@@ -573,11 +572,7 @@ function CharacterPlatformWorkbenchView({ h, binding, workbench }: {
         <div data-testid="shaper-psd-preflight-options" className="space-y-1.5 rounded-xl border border-line bg-panel/60 p-2 text-[0.64rem] text-fg-2">
           <label className="flex cursor-pointer items-center gap-2">
             <input type="checkbox" className="size-4 accent-accent" checked={createHairLayer} onChange={(event) => setPsdOptions({ ...psdOptions, createHairLayer: event.currentTarget.checked })} />
-            <span>헤어 3-레이어 분리 ({psdPreflight.shaperHairThreeLayers?.map((l) => l.psdLayerName).join(" / ") || "비활성"})</span>
-          </label>
-          <label className="flex cursor-pointer items-center gap-2">
-            <input type="checkbox" className="size-4 accent-accent" checked={extractLuminanceOutline} onChange={(event) => setPsdOptions({ ...psdOptions, extractLuminanceOutline: event.currentTarget.checked })} />
-            <span>SHAPER 휘도 반전 선화 추출 ({psdPreflight.shaperLuminanceOutlineFormula ?? "기본 알파"})</span>
+            <span>머리카락 그룹 분리 ({psdPreflight.hairGroupLayers.map((layer) => layer.psdLayerName).join(" / ") || "비활성"})</span>
           </label>
         </div>
         <p className="text-[0.68rem] text-fg-3">예상 작업 메모리 {formatCharacterBytes(psdPreflight.estimatedResidentBytes)}</p>
