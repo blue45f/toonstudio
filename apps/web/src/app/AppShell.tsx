@@ -109,6 +109,7 @@ const PwaInstallShowcaseHost = lazy(() =>
     default: mod.PwaInstallShowcaseHost,
   })),
 );
+const StudioPwaFileNotice = lazy(() => import("@/domains/creator/studio-shell/StudioPwaFileOpenNotice"));
 const PwaConnectionPulse = lazy(() =>
   import("@/shared/pwa/PwaConnectionPulse").then((mod) => ({
     default: mod.PwaConnectionPulse,
@@ -233,6 +234,7 @@ export function AppShell({
         <Suspense fallback={null}><PwaInstallShowcaseHost /></Suspense>
       ) : null}
       <Suspense fallback={null}><PwaConnectionPulse /></Suspense>
+      <Suspense fallback={null}>{typeof window !== "undefined" && "launchQueue" in window && <StudioPwaFileNotice />}</Suspense>
       {showGlobalOverlays && !immersiveVirtualExperience ? (
         <Suspense fallback={null}><CreatorAdaptiveOnboardingGate /></Suspense>
       ) : null}

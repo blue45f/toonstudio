@@ -98,6 +98,16 @@ describe("Studio 3D LineArt & Screentone Extractor", () => {
     expect(result.linePixelCount).toBeGreaterThan(0);
   });
 
+  it.each([0, 128, 255])("민감도가 높아도 밝기 %i의 단색 면에 DoG 선이 생기지 않는다", (value) => {
+    const width = 24;
+    const height = 24;
+    const rgba = new Uint8ClampedArray(width * height * 4).fill(value);
+    for (let alpha = 3; alpha < rgba.length; alpha += 4) rgba[alpha] = 255;
+
+    const result = extractStudio3DLineArt(rgba, width, height, { algorithm: "dog", threshold: 1 });
+    expect(result.linePixelCount).toBe(0);
+  });
+
   it("extracts 2D vector strokes from edge mask", () => {
     const width = 20;
     const height = 20;

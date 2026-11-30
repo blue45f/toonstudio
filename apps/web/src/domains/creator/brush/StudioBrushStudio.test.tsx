@@ -143,6 +143,17 @@ describe("StudioBrushStudio", () => {
     expect(fullEditor.getAttribute("href")).toBe("/studio/assets/brushes/new");
   });
 
+  it("편집기의 반응 탭에서 새 획의 혼합 모드와 스캐터 설정을 고른다", async () => {
+    const onSettingsChange = vi.fn();
+    render(<StudioBrushStudio {...props({ brushId: "web-scatter-stamp", onSettingsChange })} />);
+    fireEvent.click(screen.getByRole("button", { name: /현재 브러시 편집/ }));
+    fireEvent.click(await screen.findByRole("tab", { name: /반응/ }));
+    fireEvent.change(screen.getByLabelText("새 획의 혼합 모드"), { target: { value: "overlay" } });
+    expect(onSettingsChange).toHaveBeenLastCalledWith(expect.objectContaining({ strokeBlendMode: "overlay" }));
+    fireEvent.change(screen.getByRole("slider", { name: "입력 지점당 스탬프 수" }), { target: { value: "3" } });
+    expect(onSettingsChange).toHaveBeenLastCalledWith(expect.objectContaining({ scatterCount: { count: 3, jitter: 0 } }));
+  });
+
   it("recovers an incompatible brush through one explicit 44px dynamics preset CTA", async () => {
     const onSelectDynamicsPreset = vi.fn();
     render(

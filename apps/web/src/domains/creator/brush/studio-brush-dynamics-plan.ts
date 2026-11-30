@@ -41,7 +41,7 @@ import {
 import {
   resolveStudioBrushScatterStampCount,
   studioBrushScatterCountOf,
-} from "./studio-brush-scatter-count";
+} from "./studio-brush-dynamics-scatter-count";
 import {
   evaluateStudioStrokeAndSubColorRgb,
   isStudioCspBrushExtensionsIdentity,

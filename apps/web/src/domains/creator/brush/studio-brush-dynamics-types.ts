@@ -1,3 +1,5 @@
+import type { StudioBrushBlendMode } from "./studio-brush-composite-settings";
+import type { StudioScatterCountSettings } from "./studio-brush-scatter-count";
 import {
   DEFAULT_STUDIO_STROKE_BUDGET,
   resolveStrokeDabCapacity,
@@ -182,6 +184,8 @@ export interface NormalizedStudioBrushTaperSettings {
 
 /** JSON-persistable user settings. `size` is accepted as an alias for `width`. */
 export interface StudioBrushDynamicsSettings {
+  strokeBlendMode?: StudioBrushBlendMode;
+  scatterCount?: StudioScatterCountSettings;
   version?: number;
   /**
    * Versioned authored-stroke deposit order. Omitted snapshots retain the historical whole-stroke
@@ -228,9 +232,9 @@ export interface StudioBrushDynamicsSettings {
    * Stamps placed at each spacing position (1..16, Procreate Shape "Count" / CSP particle density).
    * Omitted means one stamp, so pre-count snapshots replay byte-identically.
    */
-  scatterCount?: number;
-  /** Seeded per-position variation of `scatterCount` (0..1); at 1 a position stamps 1..count. */
-  scatterCountJitter?: number;
+  stampsPerPosition?: number;
+  /** Seeded per-position variation of `stampsPerPosition` (0..1); at 1 a position stamps 1..count. */
+  stampsPerPositionJitter?: number;
   /** Shared start/end taper applied after property mappings. */
   taper?: StudioBrushTaperSettings | null;
   /** PNG-alpha tip stamp shape (procedural or custom alpha map). */
@@ -510,6 +514,8 @@ export interface NormalizedStudioBrushDynamicsProperty {
 }
 
 export interface NormalizedStudioBrushDynamicsSettings {
+  strokeBlendMode?: StudioBrushBlendMode;
+  scatterCount?: StudioScatterCountSettings;
   version: typeof STUDIO_BRUSH_DYNAMICS_SETTINGS_VERSION;
   /** Omitted for legacy snapshots so their canonical serialization remains byte-stable. */
   depositPipeline?: StudioDynamicBrushDepositPipeline;
@@ -545,9 +551,9 @@ export interface NormalizedStudioBrushDynamicsSettings {
   spacingRatio: number | null;
   scatterRatio: number | null;
   /** Integer 2..16; omitted at the one-stamp identity so canonical JSON of older snapshots is stable. */
-  scatterCount?: number;
+  stampsPerPosition?: number;
   /** 0..1; omitted at zero. Kept while the count is 1 so the editor can remember it. */
-  scatterCountJitter?: number;
+  stampsPerPositionJitter?: number;
   taper: NormalizedStudioBrushTaperSettings;
   tip: NormalizedStudioBrushTipSettings;
   colorDynamics: NormalizedStudioBrushColorDynamicsSettings;

@@ -89,6 +89,14 @@ function openingButtonForText(html: string, text: string): string {
 }
 
 describe("StudioFloodFillPanel advanced-fill presentation", () => {
+  it("선택한 지우기 범위와 실행 동작을 표시하고 채우기 전용 옵션을 접는다", () => {
+    const html = renderPanel({ settings: { ...DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS, lassoFill: "erase-visible" } });
+    expect(html).toContain('value="erase-visible" selected=""');
+    expect(html).toContain("올가미 지우개 켜기");
+    expect(html).toContain("손을 떼면 적용");
+    expect(html).not.toContain('aria-label="채우기 색상 선택"');
+  });
+
   it("renders a main-canvas tool shell without the retired independent preview canvas", () => {
     const html = renderPanel();
 

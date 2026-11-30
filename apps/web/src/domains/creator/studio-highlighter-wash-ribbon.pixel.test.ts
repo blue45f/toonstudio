@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import {
   planStudioDraftPreviewCompositeRuns,
   resolveStudioDraftPreviewCompositeMode,
+  type StudioDraftPreviewCompositeMode,
 } from "./brush/studio-draw-rendering";
 import { planStudioFxBrushPressurePath } from "./studio-fx-brush";
 import {
@@ -95,8 +96,11 @@ function elementRaster(element: DrawEl): Uint8ClampedArray {
 function compositePixels(
   backdrop: Uint8ClampedArray,
   source: Uint8ClampedArray,
-  mode: "source-over" | "backdrop-multiply",
+  mode: StudioDraftPreviewCompositeMode,
 ): Uint8ClampedArray {
+  if (mode !== "source-over" && mode !== "backdrop-multiply") {
+    throw new Error(`형광펜 픽셀 대조에서 지원하지 않는 합성 모드: ${mode}`);
+  }
   const output = new Uint8ClampedArray(backdrop.length);
   for (let index = 0; index < output.length; index += 4) {
     const backdropAlpha = (backdrop[index + 3] ?? 0) / 255;

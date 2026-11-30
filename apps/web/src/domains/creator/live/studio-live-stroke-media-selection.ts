@@ -1,3 +1,4 @@
+import { isStudioBrushBlendMode } from "../brush/studio-brush-composite-settings";
 import { resolveStudioStampBrushKind } from "../brush/studio-brush-stamp-engine";
 import { isDirectLiveDraftEl, isDirectLiveStampDraftEl } from "../brush/studio-draw-rendering";
 import { studioHokusaiProductLivePreset, studioLivingInkSupportsElement } from "../studio-legacy-editor-runtime-helpers";
@@ -30,6 +31,8 @@ export function selectStudioLiveStrokeMedia(
   next: DrawEl,
   input: StudioLiveStrokeMediaSelectionInput,
 ): StudioLiveStrokeMediaSelection {
+  // 획 전체를 독립된 캔버스에서 그린 뒤 배경과 한 번만 합성한다.
+  if (next.mode === "pen" && isStudioBrushBlendMode(next.blendMode)) return { kind: "none" };
   const pixelDirect = isStudioPixelPencilRenderMode(next.brush);
   const materialSelected = next.mode !== "eraser" && Boolean(next.brushEnginePrograms?.material);
   const livingInkSelected = !materialSelected && studioLivingInkSupportsElement(

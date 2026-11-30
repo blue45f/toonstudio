@@ -9,6 +9,8 @@ import { quantizeFixedRateStrokeSample } from "../studio-fixed-rate-stroke-filte
 import { STUDIO_MATERIAL_PRESSURE_MODEL_CANONICAL_V1 } from "../studio-material-pressure-model";
 import { STUDIO_PIXEL_PENCIL_RENDER_MODE } from "../studio-pixel-pencil";
 
+import { normalizeStudioBrushDynamicsSettings } from "./studio-brush-dynamics";
+import { isDirectLiveDraftEl, planStudioDraftPreviewBackdropBoundary, planStudioDraftPreviewCompositeRuns, resolveStudioDraftPreviewActiveLane } from "./studio-draw-rendering";
 import { materializeStudioBrushPackSelection } from "./studio-brush-pack-runtime";
 import { studioCoreBrushCatalogSelection } from "./studio-brush-selection";
 import {
@@ -65,6 +67,20 @@ function input(
 }
 
 describe("planStudioDrawPointerStart", () => {
+  it("프리셋의 혼합 모드를 새 펜 획에 고정하고 각 획을 배경과 독립 합성한다", () => {
+    const brushDynamics = normalizeStudioBrushDynamicsSettings({ strokeBlendMode: "screen" });
+    const stroke = planStudioDrawPointerStart(input({ brushDynamics })).element;
+    expect(stroke.blendMode).toBe("screen");
+    expect(resolveStudioDraftPreviewActiveLane(stroke)).toBe("normal");
+    expect(isDirectLiveDraftEl(stroke)).toBe(false);
+    const secondStroke = { ...stroke, id: "second" };
+    expect(planStudioDraftPreviewCompositeRuns([stroke, secondStroke]).map((run) => run.mode)).toEqual(["screen", "screen"]);
+    expect(planStudioDraftPreviewBackdropBoundary({ incoming: stroke, pending: [stroke, secondStroke],
+      hasRetainedDomBackdrop: false })).toEqual({ action: "flush", reason: "third-blend-run" });
+    expect(planStudioDrawPointerStart(input({ brushDynamics, drawMode: "eraser" })).element.blendMode).toBeUndefined();
+    expect(planStudioDrawPointerStart(input({ brushDynamics: { strokeBlendMode: "invalid" } })).element.blendMode).toBeUndefined();
+    expect(planStudioDrawPointerStart(input()).element).not.toHaveProperty("blendMode");
+  });
   it("captures browser-standard pen sensor provenance and aligned channels for every new pen stroke", () => {
     const plan = planStudioDrawPointerStart(input({
       pointer: {

@@ -455,7 +455,7 @@ function brushSnapshot(
     scatterRatio: scatterAmount > 0 ? scatterAmount * 2 : null,
     // ag-psd parses Scattering `Cnt ` (1..16) and its count dynamics; the normalizer clamps both.
     ...(brush.scatter
-      ? { scatterCount: brush.scatter.count, scatterCountJitter: brush.scatter.countDynamics.jitter }
+      ? { stampsPerPosition: brush.scatter.count, stampsPerPositionJitter: brush.scatter.countDynamics.jitter }
       : {}),
     ...(taperSettings ? { taper: taperSettings } : {}),
     tip,

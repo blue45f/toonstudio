@@ -329,13 +329,13 @@ describe("Studio ABR document conversion", () => {
       patterns: [],
     });
     const [counted, countJitterOnly, oversized] = result.brushes.map((brush) => brush.snapshot.brushDynamics);
-    expect(counted).toMatchObject({ scatterCount: 5, scatterCountJitter: 0.4 });
+    expect(counted).toMatchObject({ stampsPerPosition: 5, stampsPerPositionJitter: 0.4 });
     expect(counted?.scatterRatio).toBeCloseTo(0.6, 5);
     // Count jitter now owns count variation; it no longer stands in for positional scatter.
     expect(countJitterOnly?.scatterRatio).toBeNull();
-    expect(countJitterOnly).not.toHaveProperty("scatterCount");
-    expect(countJitterOnly?.scatterCountJitter).toBe(0.5);
-    expect(oversized?.scatterCount).toBe(16);
-    expect(oversized).not.toHaveProperty("scatterCountJitter");
+    expect(countJitterOnly).not.toHaveProperty("stampsPerPosition");
+    expect(countJitterOnly?.stampsPerPositionJitter).toBe(0.5);
+    expect(oversized?.stampsPerPosition).toBe(16);
+    expect(oversized).not.toHaveProperty("stampsPerPositionJitter");
   });
 });

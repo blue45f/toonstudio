@@ -1,6 +1,8 @@
 import { AlertTriangle, LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent, type ReactElement } from "react";
 
+import { getAuthUserId } from "@/domains/auth/public/session/auth-session-state";
+
 import {
   STUDIO_IMPORT_HANDOFF_QUERY_KEY,
   consumeStudioImportHandoff,
@@ -8,6 +10,11 @@ import {
   type StudioImportHandoff,
   type StudioImportHandoffTarget,
 } from "../studio-import-handoff";
+import {
+  getStudioPwaImportHandoffScope,
+  isStudioPwaImportScopeCurrent,
+  releaseStudioPwaImportHandoff,
+} from "../studio-shell/studio-pwa-import-handoff";
 import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status-i18n-r3c11";
 import { createStudioFileChangeEvent } from "./studio-synthetic-file-change-event";
 
@@ -94,16 +101,32 @@ export function StudioImportHandoffHost(props: StudioImportHandoffHostProps): Re
       reportExpiredHandoff();
       return;
     }
+    const pwaScope = getStudioPwaImportHandoffScope(pending);
+    const rejectUnusableScope = (): boolean => {
+      if (!pwaScope || isStudioPwaImportScopeCurrent(pwaScope, getAuthUserId())) return false;
+      consumeStudioImportHandoff(token);
+      releaseStudioPwaImportHandoff(pending);
+      reportExpiredHandoff();
+      return true;
+    };
+    if (rejectUnusableScope()) return;
     const hasCurrentUnstartedToken = () => mountedRef.current && startedTokenRef.current !== token
       && new URLSearchParams(window.location.search).get(STUDIO_IMPORT_HANDOFF_QUERY_KEY) === token;
     let timerId: number;
-    const clearTimer = () => window.clearTimeout(timerId);
+    const cancelIfUnstarted = () => {
+      if (hasCurrentUnstartedToken()) rejectUnusableScope();
+    };
+    pwaScope?.signal.addEventListener("abort", cancelIfUnstarted, { once: true });
+    const cleanUp = () => {
+      window.clearTimeout(timerId);
+      pwaScope?.signal.removeEventListener("abort", cancelIfUnstarted);
+    };
     const scheduleExpiryCheck = (expiresAt: number) => {
       timerId = window.setTimeout(() => {
         if (!hasCurrentUnstartedToken()) return;
         const stillPending = peekStudioImportHandoff(token);
-        if (stillPending) scheduleExpiryCheck(stillPending.expiresAt);
-        else reportExpiredHandoff();
+        if (!stillPending) reportExpiredHandoff();
+        else if (!rejectUnusableScope()) scheduleExpiryCheck(pwaScope?.expiresAt ?? stillPending.expiresAt);
       }, Math.max(0, expiresAt - Date.now()));
     };
     const waitForWorkspaceOrOperation = (handoff: StudioImportHandoff, workspace: boolean) => {
@@ -113,11 +136,11 @@ export function StudioImportHandoffHost(props: StudioImportHandoffHostProps): Re
           ? prev
           : { state: "waiting", fileName, workspace }
       ));
-      scheduleExpiryCheck(handoff.expiresAt);
+      scheduleExpiryCheck(pwaScope?.expiresAt ?? handoff.expiresAt);
     };
     if (!currentProps.workspaceReady || targetBusy(pending.target, currentProps)) {
       waitForWorkspaceOrOperation(pending, !currentProps.workspaceReady);
-      return clearTimer;
+      return cleanUp;
     }
 
     timerId = window.setTimeout(() => {
@@ -128,6 +151,7 @@ export function StudioImportHandoffHost(props: StudioImportHandoffHostProps): Re
         reportExpiredHandoff();
         return;
       }
+      if (rejectUnusableScope()) return;
       if (!liveProps.workspaceReady || targetBusy(stillPending.target, liveProps)) {
         waitForWorkspaceOrOperation(stillPending, !liveProps.workspaceReady);
         return;
@@ -137,6 +161,7 @@ export function StudioImportHandoffHost(props: StudioImportHandoffHostProps): Re
         reportExpiredHandoff();
         return;
       }
+      releaseStudioPwaImportHandoff(handoff);
       startedTokenRef.current = token;
       setStatus({ state: "idle" });
       const isCurrentToken = () => mountedRef.current && startedTokenRef.current === token
@@ -165,7 +190,7 @@ export function StudioImportHandoffHost(props: StudioImportHandoffHostProps): Re
       }
     }, 0);
 
-    return clearTimer;
+    return cleanUp;
   }, [
     props.handoffToken,
     props.workspaceReady,

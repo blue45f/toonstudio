@@ -21,7 +21,7 @@ import {
   STUDIO_DYNAMIC_BRUSH_CAUSAL_CONTINUATION_SEGMENTS,
   STUDIO_DYNAMIC_BRUSH_CAUSAL_DAB_BUDGET,
 } from "./brush/studio-brush-render-budget";
-import { planStudioBrushScatterExtraStamps, resolveStudioBrushScatterStampCount } from "./brush/studio-brush-scatter-count";
+import { planStudioBrushScatterExtraStamps, resolveStudioBrushScatterStampCount } from "./brush/studio-brush-dynamics-scatter-count";
 import {
   STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_COORDINATE_ABS as MAX_COORDINATE_ABS,
   STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_POINTER_SPEED as MAX_POINTER_SPEED,

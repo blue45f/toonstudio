@@ -1,9 +1,11 @@
 import {
   STUDIO_LIQUIFY_WORKER_PROTOCOL_VERSION,
   assertStudioLiquifyImageData,
+  assertStudioLiquifyField,
   assertStudioLiquifyRequest,
   studioLiquifyRequestTransfers,
   type StudioLiquifyWorkerResponseMessage,
+  type StudioLiquifyWorkerSuccessMessage,
   type StudioLiquifyWorkerRunMessage,
   type StudioLiquifyWorkerRunRequest,
 } from "./studio-liquify-worker-protocol";
@@ -40,6 +42,7 @@ export interface StudioLiquifyWorkerClientResult {
   execution: "worker" | "direct";
   /** false면 스트로크가 유효한 변위 필드를 만들지 못해 dst가 원본 그대로다. */
   applied: boolean;
+  field?: StudioLiquifyWorkerSuccessMessage["field"];
   dst: StudioImageDataLike;
 }
 
@@ -108,6 +111,7 @@ function cloneSafeLiquifyRequest(request: StudioLiquifyWorkerRunRequest): Studio
   assertStudioLiquifyRequest(request);
   const claimedBuffers = new Set<ArrayBuffer>();
   const pixels = {
+    ...(request.retainField ? { retainField: true } : {}),
     src: {
       data: transferableView(request.src.data, claimedBuffers),
       width: request.src.width,
@@ -137,6 +141,7 @@ function cloneSafeLiquifyRequest(request: StudioLiquifyWorkerRunRequest): Studio
   }
   return {
     ...pixels,
+    ...(request.smooth ? { smooth: true } : {}),
     field: {
       originX: request.field.originX,
       originY: request.field.originY,
@@ -168,13 +173,13 @@ async function runLiquifyDirect(
         request.region?.canvasHeight ?? request.src.height,
         { ...request.stroke.options, signal },
       )
-    : request.field;
+    : request.smooth ? (await import("./studio-liquify-refinement")).smoothStudioLiquifyStrokeField(request.field, signal) : request.field;
   if (!field) return { execution: "direct", applied: false, dst: request.dst };
   applyLiquifyDisplacement(request.src, request.dst, field, {
     signal,
     ...(request.region === undefined ? {} : { region: request.region }),
   });
-  return { execution: "direct", applied: true, dst: request.dst };
+  return { execution: "direct", applied: true, dst: request.dst, ...(request.retainField ? { field } : {}) };
 }
 
 function deserializeWorkerError(response: Extract<
@@ -292,6 +297,7 @@ function runLiquifyWithWorker(
         return;
       }
       try {
+        if (request.retainField && response.applied) assertStudioLiquifyField(response.field);
         assertStudioLiquifyImageData(response.dst, "리퀴파이 Worker 결과");
         if (typeof response.applied !== "boolean") {
           throw new TypeError("리퀴파이 Worker 적용 여부가 올바르지 않습니다.");
@@ -304,7 +310,7 @@ function runLiquifyWithWorker(
         return;
       }
       finish(
-        () => resolve({ execution: "worker", applied: response.applied, dst: response.dst }),
+        () => resolve({ execution: "worker", applied: response.applied, dst: response.dst, ...(request.retainField && response.field ? { field: response.field } : {}) }),
         lifecycle.keepAlive === true,
       );
     };

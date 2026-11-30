@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { DialoguePageLike } from "./studio-dialogue-batch";
+import { buildStudioComicOcrPageInput } from "../onnx-comic-ocr/studio-comic-ocr-geometry";
+import type { DialogueElementLike, DialoguePageLike } from "./studio-dialogue-batch";
 import {
   applyOcrTranslationResults,
   buildOcrImportDrafts,
@@ -10,10 +11,15 @@ import {
   ocrBlocksFromPlainText,
   ocrDraftsNeedingTranslation,
   ocrElementIdForDraft,
+  planOcrImportElements,
   setOcrDraftReviewStatus,
+  setOcrDraftSourceText,
   setOcrDraftTranslation,
   summarizeOcrImport,
+  type OcrImportApprovedDraft,
   type OcrImportDraft,
+  type OcrPageInput,
+  type OcrTextBlock,
 } from "./studio-dialogue-ocr-import";
 
 const PANEL = { x: 0, y: 0, w: 720, h: 1200 };
@@ -152,6 +158,61 @@ describe("번역 연결", () => {
   });
 });
 
+describe("번역 로케일(translationLocale)", () => {
+  const build = () =>
+    buildOcrImportDrafts([{ pageId: "p1", blocks: [{ text: "안녕하세요" }, { text: "감사합니다" }] }]).drafts;
+
+  it("로케일과 함께 채우면 그 언어를 기억하고, 같은 글이라도 언어가 바뀌면 검수 상태가 사라진다", () => {
+    const drafts = build();
+    let next = applyOcrTranslationResults(drafts, new Map([[drafts[0].id, "Hello"]]), "en");
+    expect(next[0]).toMatchObject({ translation: "Hello", translationLocale: "en" });
+    next = setOcrDraftReviewStatus(next, next[0].id, "approved");
+    expect(applyOcrTranslationResults(next, new Map([[next[0].id, "Hello"]]), "en")).toBe(next);
+    const relabeled = applyOcrTranslationResults(next, new Map([[next[0].id, "Hello"]]), "es");
+    expect(relabeled[0]).toMatchObject({ translation: "Hello", translationLocale: "es", status: null });
+    // 손으로 고친 번역은 그때의 대상 로케일을 기억한다.
+    expect(setOcrDraftTranslation(relabeled, relabeled[0].id, "Hola", "es")[0]).toMatchObject({ translation: "Hola", translationLocale: "es" });
+  });
+
+  it("로케일 없이 번역문을 바꾸면 언어를 모르는 것으로 두고(지어내지 않는다), 번역이 사라지면 키도 없다", () => {
+    const drafts = applyOcrTranslationResults(build(), new Map([["p1:ocr:0", "Hello"]]), "en");
+    expect(applyOcrTranslationResults(drafts, new Map([["p1:ocr:0", "Hello"]]))).toBe(drafts);
+    const unknown = applyOcrTranslationResults(drafts, new Map([["p1:ocr:0", "Hi"]]));
+    expect(unknown[0]).toMatchObject({ translation: "Hi" });
+    expect(unknown[0] && "translationLocale" in unknown[0]).toBe(false);
+    const sourceFixed = setOcrDraftSourceText(drafts, "p1:ocr:0", "안녕");
+    expect(sourceFixed[0] && "translationLocale" in sourceFixed[0]).toBe(false);
+    expect(sourceFixed[0]).toMatchObject({ sourceText: "안녕", translation: null, status: null });
+  });
+
+  it("대상 로케일을 주면 다른 언어로 번역된 승인 초안은 other-locale로 막고, 언어를 모르는 초안은 그대로 넣는다", () => {
+    let drafts: readonly OcrImportDraft[] = buildOcrImportDrafts([
+      {
+        pageId: "p1",
+        panel: PANEL,
+        blocks: [
+          { id: "en", text: "하나", box: { x: 10, y: 10, width: 100, height: 40 } },
+          { id: "ja", text: "둘", box: { x: 10, y: 200, width: 100, height: 40 } },
+          { id: "unknown", text: "셋", box: { x: 10, y: 400, width: 100, height: 40 } },
+        ],
+      },
+    ]).drafts;
+    drafts = applyOcrTranslationResults(drafts, new Map([["en", "One"]]), "en");
+    drafts = applyOcrTranslationResults(drafts, new Map([["ja", "二"]]), "ja");
+    drafts = applyOcrTranslationResults(drafts, new Map([["unknown", "Three"]]));
+    for (const id of ["en", "ja", "unknown"]) drafts = setOcrDraftReviewStatus(drafts, id, "approved");
+    const pages: DialoguePageLike[] = [{ id: "p1", elements: [] }];
+
+    const plan = planOcrImportElements(pages, drafts, { targetLocale: "ja" });
+    expect(plan.accepted.map((entry) => entry.draft.id)).toEqual(["ja", "unknown"]);
+    expect(plan.blocked).toEqual([{ draftId: "en", reason: "other-locale" }]);
+    expect(planOcrImportElements(pages, drafts).accepted).toHaveLength(3);
+    const built = buildOcrImportElements(pages, drafts, { targetLocale: "en" });
+    expect(built.imported).toBe(2);
+    expect(built.blocked).toEqual([{ draftId: "ja", reason: "other-locale" }]);
+  });
+});
+
 describe("setOcrDraftReviewStatus", () => {
   it("미번역 초안은 승인할 수 없고, 상태가 같으면 같은 배열을 돌려준다", () => {
     const drafts = buildOcrImportDrafts([{ pageId: "p1", blocks: [{ text: "대사" }] }]).drafts;
@@ -244,5 +305,200 @@ describe("summarizeOcrImport / groupOcrDrafts", () => {
     const groups = groupOcrDrafts(drafts);
     expect(groups.map((g) => g.pageId)).toEqual(["p1", "p2"]);
     expect(groups[0].pageIndex).toBe(0);
+  });
+});
+
+describe("말풍선 상자(container)·종류(kind) 전달", () => {
+  it("공급자가 준 말풍선 상자와 종류를 초안에 옮기고, 말풍선 상자는 box와 같은 규칙으로 패널 안에 클램프한다", () => {
+    const { drafts } = buildOcrImportDrafts([
+      {
+        pageId: "p1",
+        panel: PANEL,
+        blocks: [
+          {
+            text: "말풍선 안 대사",
+            kind: "bubble-text",
+            box: { x: 100, y: 100, width: 200, height: 60 },
+            container: { x: 640, y: 80, width: 200, height: 160 },
+          },
+          { text: "그림 위 글자", kind: "free-text", box: { x: 40, y: 600, width: 120, height: 40 } },
+        ],
+      },
+    ]);
+    expect(drafts[0]).toMatchObject({
+      kind: "bubble-text",
+      container: { x: 520, y: 80, width: 200, height: 160 },
+    });
+    expect(drafts[1]?.kind).toBe("free-text");
+    expect(drafts[1]).not.toHaveProperty("container");
+  });
+
+  it("공급자가 주지 않았거나 알 수 없는 값이면 키 자체를 만들지 않는다", () => {
+    // 실행 중에 들어온 알 수 없는 종류 값(타입 밖의 값)을 흉내 낸다.
+    const unknownKind: OcrTextBlock = { text: "이상한 종류" };
+    Reflect.set(unknownKind, "kind", "speech");
+    const { drafts } = buildOcrImportDrafts([
+      {
+        pageId: "p1",
+        panel: PANEL,
+        blocks: [
+          { text: "붙여넣은 대사" },
+          unknownKind,
+          { text: "넓이 없는 상자", container: { x: 10, y: 10, width: 0, height: 40 } },
+          { text: "숫자가 아닌 상자", container: { x: Number.NaN, y: 10, width: 30, height: 40 } },
+        ],
+      },
+    ]);
+    for (const draft of drafts) {
+      expect(draft).not.toHaveProperty("kind");
+      expect(draft).not.toHaveProperty("container");
+    }
+  });
+
+  it("기기 안 OCR 페이지 입력(geometry)이 코어 입력에 그대로 맞물려 종류·말풍선 상자가 초안에 남는다", () => {
+    const input = buildStudioComicOcrPageInput({
+      pageId: "p1",
+      element: { id: "strip", x: 0, y: 0, width: 400, height: 800 },
+      natural: { width: 800, height: 1600 },
+      blocks: [
+        {
+          order: 0,
+          kind: "bubble-text",
+          text: "안녕",
+          confidence: 0.9,
+          textBox: { x1: 100, y1: 100, x2: 300, y2: 160 },
+          container: { x1: 40, y1: 40, x2: 360, y2: 240 },
+        },
+      ],
+    });
+    const coreInput: OcrPageInput = input;
+    const coreBlock: OcrTextBlock | undefined = input.blocks[0];
+    expect(coreBlock?.kind).toBe("bubble-text");
+    const { drafts } = buildOcrImportDrafts([coreInput]);
+    expect(drafts[0]).toMatchObject({
+      id: "strip-ocr-1",
+      kind: "bubble-text",
+      placement: { x: 50, y: 50, width: 100, height: 30, source: "ocr-box" },
+      container: { x: 20, y: 20, width: 160, height: 100 },
+    });
+  });
+});
+
+describe("setOcrDraftSourceText", () => {
+  function translatedAndApproved(): readonly OcrImportDraft[] {
+    let drafts: readonly OcrImportDraft[] = buildOcrImportDrafts([
+      { pageId: "p1", blocks: [{ text: "안넝하세요", confidence: 0.4 }, { text: "감사합니다" }] },
+    ]).drafts;
+    drafts = applyOcrTranslationResults(drafts, new Map(drafts.map((draft) => [draft.id, "번역됨"])));
+    return setOcrDraftReviewStatus(drafts, drafts[0]?.id ?? "", "approved");
+  }
+
+  it("원문을 고치면 그 초안의 번역과 검수 상태가 사라지고, 다른 초안은 참조가 그대로다", () => {
+    const drafts = translatedAndApproved();
+    const first = drafts[0];
+    if (!first) throw new Error("초안이 없습니다");
+    const edited = setOcrDraftSourceText(drafts, first.id, "  안녕하세요  \n\n 반가워요 ");
+    expect(edited[0]).toMatchObject({
+      sourceText: "안녕하세요\n반가워요",
+      translation: null,
+      status: null,
+      confidence: 0.4,
+      lowConfidence: true,
+    });
+    expect(edited[1]).toBe(drafts[1]);
+    expect(ocrDraftsNeedingTranslation(edited)).toEqual([{ id: first.id, text: "안녕하세요\n반가워요" }]);
+  });
+
+  it("정리한 원문이 같거나 비었거나 id가 없으면 같은 배열을 돌려준다", () => {
+    const drafts = translatedAndApproved();
+    const id = drafts[0]?.id ?? "";
+    expect(setOcrDraftSourceText(drafts, id, "  안넝하세요 ")).toBe(drafts);
+    expect(setOcrDraftSourceText(drafts, id, " \n  ")).toBe(drafts);
+    expect(setOcrDraftSourceText(drafts, "없는 id", "새 원문")).toBe(drafts);
+  });
+});
+
+describe("planOcrImportElements", () => {
+  it("들어갈 초안과 막힌 초안을 사유와 함께 나누고, 페이지가 없거나 같은 id가 겹치면 막는다", () => {
+    let drafts: readonly OcrImportDraft[] = buildOcrImportDrafts([
+      {
+        pageId: "p1",
+        panel: PANEL,
+        blocks: [
+          { id: "a", text: "하나", box: { x: 10, y: 10, width: 100, height: 40 } },
+          { id: "b", text: "둘", box: { x: 10, y: 200, width: 100, height: 40 } },
+          { id: "c", text: "셋", box: { x: 10, y: 400, width: 100, height: 40 } },
+        ],
+      },
+      { pageId: "missing", blocks: [{ id: "d", text: "넷" }] },
+    ]).drafts;
+    drafts = applyOcrTranslationResults(drafts, new Map([["a", "One"], ["c", "Three"], ["d", "Four"]]));
+    drafts = setOcrDraftReviewStatus(drafts, "a", "approved");
+    drafts = setOcrDraftReviewStatus(drafts, "c", "needs-edit");
+    drafts = setOcrDraftReviewStatus(drafts, "d", "approved");
+    const repeated = drafts[0];
+    if (!repeated) throw new Error("초안이 없습니다");
+    const pages: DialoguePageLike[] = [{ id: "p1", elements: [] }];
+
+    const plan = planOcrImportElements(pages, [...drafts, repeated]);
+    expect(plan.accepted.map((entry) => [entry.draft.id, entry.elementId])).toEqual([["a", "ocr:a"]]);
+    expect(plan.accepted[0]?.draft).toMatchObject({ translation: "One", status: "approved" });
+    expect(plan.blocked).toEqual([
+      { draftId: "b", reason: "untranslated" },
+      { draftId: "c", reason: "needs-edit" },
+      { draftId: "d", reason: "unplaced" },
+      { draftId: "a", reason: "duplicate-id" },
+    ]);
+  });
+});
+
+describe("buildOcrImportElements 요소 모양", () => {
+  const pages: DialoguePageLike[] = [{ id: "p1", elements: [] }];
+
+  function approvedDrafts(): readonly OcrImportDraft[] {
+    let drafts: readonly OcrImportDraft[] = buildOcrImportDrafts([
+      {
+        pageId: "p1",
+        panel: PANEL,
+        blocks: [{ id: "seg", text: "새 대사", box: { x: 10, y: 20, width: 180, height: 60 } }],
+      },
+    ]).drafts;
+    drafts = applyOcrTranslationResults(drafts, new Map([["seg", "New line"]]));
+    return setOcrDraftReviewStatus(drafts, "seg", "approved");
+  }
+
+  it("기본 요소는 완전한 BubbleEl이다(보이는 speech 말풍선, 꼬리 없음, 이름 없음)", () => {
+    const result = buildOcrImportElements(pages, approvedDrafts());
+    expect(result.pages[0]?.elements[0]).toEqual({
+      id: "ocr:seg",
+      type: "bubble",
+      variant: "speech",
+      text: "New line",
+      x: 10,
+      y: 20,
+      width: 180,
+      height: 60,
+      fill: "#ffffff",
+      textFill: "#1f1a16",
+      rotation: 0,
+      tail: "none",
+    });
+  });
+
+  it("createElement가 있으면 승인된 초안과 요소 id로 요소를 만들고, 다른 id를 돌려줘도 요소 id로 맞춘다", () => {
+    const calls: Array<[OcrImportApprovedDraft, string]> = [];
+    const result = buildOcrImportElements(pages, approvedDrafts(), {
+      createElement(draft, elementId): DialogueElementLike {
+        calls.push([draft, elementId]);
+        return { id: "다른 id", type: "bubble", text: draft.sourceText, name: "직접 만든 요소" };
+      },
+    });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.[0]).toMatchObject({ id: "seg", translation: "New line", status: "approved" });
+    expect(calls[0]?.[1]).toBe("ocr:seg");
+    expect(result.imported).toBe(1);
+    expect(result.pages[0]?.elements).toEqual([
+      { id: "ocr:seg", type: "bubble", text: "새 대사", name: "직접 만든 요소" },
+    ]);
   });
 });

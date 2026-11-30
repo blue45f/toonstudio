@@ -40,6 +40,7 @@ const PhotoshopProStudioWorkbench = lazy(() => import("./photoshop-pro/Photoshop
 interface StudioImageAdjustmentsPanelProps {
   selected: ImageEl;
   readableImageSrc?: string | null;
+  onSelectDust?: (selection: import("./studio-selection-tools").PixelSelection) => void;
   destructiveEditDisabledReason?: string | null;
   filterClipboard: Partial<ImageFilterFields> | null;
   onSetFilterClipboard: (value: Partial<ImageFilterFields> | null) => void;
@@ -150,7 +151,7 @@ function AdjustmentSection({
 }
 
 export function StudioImageAdjustmentsPanel({
-  selected, readableImageSrc, destructiveEditDisabledReason,
+  selected, readableImageSrc, destructiveEditDisabledReason, onSelectDust,
   filterClipboard, onSetFilterClipboard, onPatch, onCreateShadingLayer,
   effectFavoriteState, onToggleEffectFavorite, onRememberEffectRecent,
 }: StudioImageAdjustmentsPanelProps) {
@@ -351,7 +352,19 @@ export function StudioImageAdjustmentsPanel({
 
       <AdjustmentSection title="선화 정리 · 먼지 제거 · 분위기 색감" loadingLabel={sectionLoading}>
         <StudioLineCleanupAndDustSection
-          imageSrc={selected.src}
+          key={JSON.stringify([selected.id, selected.flipped, selected.flippedY])}
+          imageSrc={readableImageSrc ?? selected.src}
+          onSelectDustMask={onSelectDust && readableImageSrc ? async ({ mode, dustSize }, signal) => {
+            const { selectStudioSmallRegions } = await import("./selection/studio-small-region-selection");
+            const selection = await selectStudioSmallRegions(readableImageSrc, {
+              kind: mode === "remove-from-white" ? "ink" : mode === "remove-from-transparency" ? "opaque" : "gap",
+              maxExtent: dustSize ?? 3, flipX: selected.flipped, flipY: selected.flippedY,
+            }, signal);
+            signal.throwIfAborted();
+            if (!selection) return false;
+            onSelectDust(selection);
+            return true;
+          } : undefined}
           onCommitImageSrc={(src) => onPatch({ src })}
           onExtractGradientStops={(stops) => onPatch({ gradientMap: { stops: stops.map((s) => ({ pos: s.pos, color: s.color })) } })}
         />

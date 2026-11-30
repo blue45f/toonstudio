@@ -4,6 +4,7 @@
  * 동일 프리셋 + 동일 스트로크 포인트 입력에 대해 100% 동일한 스탬프 좌표·각도·필압·색상·입자
  * 시퀀스를 생성하며, 2D Canvas 렌더러와 단위 테스트가 함께 사용한다.
  */
+import { resolveStudioScatterCount } from "../studio-brush-scatter-count";
 import type {
   GenerateMasterBrushDabsOptions,
   GlobalMasterBrushDab,
@@ -295,11 +296,7 @@ export function generateMasterBrushDabs(
     );
 
     const scatter = preset.scattering;
-    const jitterCount =
-      scatter.countJitter > 0
-        ? Math.round((rng() * 2 - 1) * scatter.count * scatter.countJitter)
-        : 0;
-    const particleCount = clamp(scatter.count + jitterCount, 1, 10);
+    const particleCount = resolveStudioScatterCount(scatter.count, scatter.countJitter, scatter.countJitter > 0 ? rng() : 0.5, 10);
 
     const perpRad = tangentRad + Math.PI / 2;
     for (let pIdx = 0; pIdx < particleCount; pIdx += 1) {

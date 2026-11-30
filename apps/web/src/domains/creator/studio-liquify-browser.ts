@@ -1,3 +1,4 @@
+import { loadStudioPixelEditBrushRuntime } from "./studio-page-editor-runtime-loaders";
 /** Canvas-factory orchestration for the pure Liquify engine. */
 import {
   LIQUIFY_MAX_DISPLACEMENT_RADIUS_RATIO,
@@ -214,6 +215,8 @@ export async function bakeLiquifyFieldToCanvas(
   createCanvas: LiquifyCanvasFactory,
   options: {
     readonly executionMode?: StudioLiquifyExecutionMode;
+    readonly smooth?: boolean;
+    readonly onField?: (field: LiquifyDisplacementField) => void;
     readonly signal?: AbortSignal;
   } = {}
 ): Promise<(MaskCanvasLike & MaskImageSource) | null> {
@@ -225,10 +228,11 @@ export async function bakeLiquifyFieldToCanvas(
     source,
     w,
     h,
-    { field },
+    { field, smooth: options.smooth },
     createCanvas,
     options.signal,
     options.executionMode ?? "worker",
+    options.onField,
   );
 }
 
@@ -236,10 +240,11 @@ async function bakeLiquifyRequestToCanvas(
   source: MaskImageSource,
   width: number,
   height: number,
-  operation: { readonly field: LiquifyDisplacementField } | { readonly stroke: StudioLiquifyWorkerStrokePlan },
+  operation: { readonly field: LiquifyDisplacementField; readonly smooth?: boolean } | { readonly stroke: StudioLiquifyWorkerStrokePlan },
   createCanvas: LiquifyCanvasFactory,
   signal: AbortSignal | undefined,
   executionMode: StudioLiquifyExecutionMode,
+  onField?: (field: LiquifyDisplacementField) => void,
 ): Promise<(MaskCanvasLike & MaskImageSource) | null> {
   throwIfLiquifyAborted(signal);
   const region = "field" in operation
@@ -265,6 +270,7 @@ async function bakeLiquifyRequestToCanvas(
         dst: workData,
         region: { originX: region.x, originY: region.y, canvasWidth: width, canvasHeight: height },
         field: operation.field,
+        smooth: operation.smooth,
       }
     : {
         src: frozenData,
@@ -272,13 +278,14 @@ async function bakeLiquifyRequestToCanvas(
         region: { originX: region.x, originY: region.y, canvasWidth: width, canvasHeight: height },
         stroke: operation.stroke,
       };
-  const { applied, dst } = await runStudioLiquifyWorker(
-    request,
+  const { applied, dst, field } = await runStudioLiquifyWorker(
+    onField ? { ...request, retainField: true } : request,
     { executionMode, signal }
   );
   if (!applied) return null;
 
   work.ctx.putImageData(restoreCanvasImageData(dst), region.x, region.y);
+  if (field) onField?.(field);
   return work.canvas;
 }
 
@@ -379,6 +386,7 @@ export async function bakeLiquifyStrokeToCanvas(
     flipY?: boolean;
     /** 생략하면 기존과 동일한 Push 모드. */
     mode?: StudioLiquifyMode;
+    onField?: (field: LiquifyDisplacementField) => void;
     /** Independent test/tooling mode selected before work. Product callers omit this for Worker. */
     executionMode?: StudioLiquifyExecutionMode;
     /** 필드 생성과 Worker 실행을 모두 취소한다. */
@@ -390,7 +398,7 @@ export async function bakeLiquifyStrokeToCanvas(
 
   return bakeLiquifyRequestToCanvas(source, prepared.w, prepared.h, {
     stroke: prepared.stroke,
-  }, createCanvas, opts?.signal, opts?.executionMode ?? "worker");
+  }, createCanvas, opts?.signal, opts?.executionMode ?? "worker", opts?.onField);
 }
 
 /**
@@ -495,4 +503,42 @@ export async function bakeLiquifyStrokeRoiPreview(
     sourceWidth: prepared.w,
     sourceHeight: prepared.h,
   };
+}
+
+/** 원본은 재인코딩하지 않고 보관하며, 마지막으로 확정한 획과 같은 이미지에만 보정을 허용한다. */
+export interface StudioRetainedLiquifyStroke {
+  pageId: string;
+  elementId: string;
+  source: string;
+  resultSrc: string;
+  field: LiquifyDisplacementField;
+}
+
+export async function renderStudioEditableLiquifyStroke(input: {
+  target: { src: string; width: number; flipped?: boolean; flippedY?: boolean };
+  points: readonly LiquifyPixelPoint[];
+  radius: number;
+  strength: number;
+  mode: StudioLiquifyMode;
+  retained?: StudioRetainedLiquifyStroke;
+  createCanvas: LiquifyCanvasFactory;
+  signal: AbortSignal;
+}): Promise<{ source: string; resultSrc: string; field: LiquifyDisplacementField } | null> {
+  const { target, retained, signal } = input;
+  const source = retained?.source ?? target.src;
+  const runtime = await loadStudioPixelEditBrushRuntime();
+  const img = await runtime.loadStudioRetouchSourceImage(source, signal);
+  const { width, height } = runtime.studioRetouchSourceDimensions(img);
+  let field: LiquifyDisplacementField | undefined;
+  const onField = (value: LiquifyDisplacementField) => { field = value; };
+  const canvas = retained
+    ? await bakeLiquifyFieldToCanvas(img, width, height, retained.field, input.createCanvas, { smooth: true, onField, signal })
+    : await bakeLiquifyStrokeToCanvas(img, width, height,
+        input.points.map(p => ({ ...p, x: p.x * width, y: p.y * height })),
+        input.radius * width / Math.max(1, target.width), input.strength / 100, input.createCanvas,
+        { mode: input.mode, flipX: target.flipped, flipY: target.flippedY, stabilizer: 0.18, spacingRatio: 0.4, onField, signal },
+      );
+  if (!canvas || !field) return null;
+  const resultSrc = await runtime.encodeStudioRetouchCanvasPng(canvas as HTMLCanvasElement, { signal });
+  return { source, resultSrc, field };
 }

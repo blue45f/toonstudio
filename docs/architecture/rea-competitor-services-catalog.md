@@ -1269,15 +1269,17 @@
 - **DOM 예산**: 관측 `616 DOM` <= 목표 `950 DOM`
 - **도메인 요약**:
   - LlamaGen·투닝플러스·젠툰·Dashtoon·Comicai 스토리→웹툰 12대 엔진 변환 + Mangaplay AI-Free 실시간 코믹 마크업 콘티
-  - Mantra·Ichigo·Mokuro·cotrans·letr.ai 18개국어 자동 식자 + IC-Light/Clipdrop 2D 법선 재조명 + BYOK 12키 자동 로테이션 + 로컬 출처·No-AI 메타데이터 표시
+  - 기기 안 말풍선 글자 읽기(한국어·영어 가로쓰기)·무료 텍스트 AI 번역·원문 지우기·식자(Mantra·Ichigo·Mokuro·cotrans·letr.ai 참조, 2026-11-30 정정: 이전의 18개국어 자동 식자는 근거 없음) + IC-Light/Clipdrop 2D 법선 재조명 + BYOK 12키 자동 로테이션 + 로컬 출처·No-AI 메타데이터 표시
 - **세부 고도화 내재화 기능 (12개)**:
   1. **LlamaGen·투닝플러스·젠툰 스토리→웹툰 & Mangaplay AI-Free 실시간 마크업 콘티** (`studio-story-to-webtoon-fountain`): **92 / 100**
      - **REA 역공학 메커니즘**: LlamaGen·투닝플러스 줄거리→컷 자동 분해기와 Mangaplay Fountain 코믹 마크업(`## PANEL`, `@화자(DNA)`, `!SFX`) 실시간 파서를 통합
      - **내재화 모듈**: `apps/web/src/domains/creator/studio-shell/StudioStoryToWebtoonStartupWorkbench.tsx`
      - **참조 서비스**: LlamaGen.AI, Tooning Plus, Mangaplay Studio, LionRocket GenToon, Onoma AI TooToon, Dashtoon Studio
-  1. **Mantra·Ichigo·Mokuro·cotrans·letr.ai·투닝 AI Losy 18개국어(KO/EN/JA/ZH/ES/FR/AR/HI 등) OCR/식자** (`studio-letr-losy-multilingual-lettering`): **92 / 100**
-     - **REA 역공학 메커니즘**: Mokuro·BallonsTranslator·cotrans 말풍선 마스크 추출/배경 인페인팅 복원과 Mantra·letr.ai 18개국어 다이아몬드 행갈이 식자기를 내장
-     - **내재화 모듈**: `apps/web/src/domains/creator/studio-shell/StudioStoryToWebtoonStartupWorkbench.tsx`
+  1. **기기 안 말풍선 글자 읽기(한국어·영어 가로쓰기)·무료 텍스트 AI 번역·원문 지우기·식자 (Mantra·Ichigo·Mokuro·cotrans·letr.ai·투닝 AI Losy 참조)** (`studio-letr-losy-multilingual-lettering`): **85 / 100**
+     - **정정(2026-11-29)**: 이전 기재(18개국어 OCR/식자 내재화, 92 / 100, 내재화 모듈 `StudioStoryToWebtoonStartupWorkbench.tsx`)는 과대 기재였다. 그 워크벤치의 OCR 식자 모드는 화면뿐이라 그림 픽셀에서 글자를 읽지 않고, 부분 인페인팅 버튼도 표시 상태만 바꾼다. 18개국어 OCR은 근거가 없다.
+     - **REA 역공학 메커니즘(2026-11-29 REA 7회차)**: 평탄화된 웹툰 그림에서 말풍선·글자 검출기(ONNX int8, comic-translate 기본 검출기와 같은 원본의 파생본)가 말풍선과 글자 상자를 찾고, 한국어 PP-OCRv5 인식기(ONNX)가 가로 글줄을 읽는다. 두 모델은 브라우저 WASM에서 돌고 그림은 서버로 보내지 않는다. 읽은 글자만 ToonStudio 서버 무료 텍스트 AI(로그인 필요, 개인 키 불필요)로 번역하고, 사람이 검수한 초안만 원문을 지운 뒤(말풍선 안은 단색 채우기, 밖은 내용 인식 채우기) 투명 상자 말풍선으로 다시 식자한다. 지우기·식자·숨김 원본 백업·로케일 전환은 Undo 한 번으로 되돌릴 수 있는 문서 커밋 하나로 반영한다.
+     - **한계**: 한국어·영어 가로쓰기만 읽는다(세로쓰기·일본어·중국어는 아직 못 읽음). 자동 번역은 한국어 원문을 다른 언어로 옮기는 방향만 된다. 인식기는 원 모델 카드 기준 한국어 줄 정확도 88.0%이고 띄어쓰기가 빠질 수 있어 신뢰도 표시와 원문 고치기·검수를 거친다. 검출기는 학습 출처 검토(`review`) 항목이다.
+     - **내재화 모듈**: `apps/web/src/domains/creator/onnx-comic-ocr/studio-comic-ocr-pipeline.ts`, `apps/web/src/domains/creator/lettering/StudioDialogueOcrImportSection.tsx`
      - **참조 서비스**: Mantra Engine, Ichigo Reader, Mokuro Manga OCR, BallonsTranslator, Manga Translator (cotrans), LETR AI (LetterWorks)
   1. **15개 세부직무 3단계 밀도(Zen 86%) & SAI2/ComfyUI/InvokeAI/SAM 2·로컬 출처 메타데이터 표시** (`studio-15role-zen-3d-lt`): **93 / 100**
      - **REA 역공학 메커니즘**: Photopea(403 DOM)·Excalidraw(206 DOM) 초경량 셸을 역공학해 Zen(86% 캔버스)·직무 문맥형(76%)·워크벤치(64%) 3단계 밀도 전환을 구현

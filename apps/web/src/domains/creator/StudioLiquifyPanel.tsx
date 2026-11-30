@@ -323,13 +323,13 @@ export function StudioLiquifyPanel({
 
             {onReconstruct || onSmooth ? (
               <div>
-                <p className="mb-1.5 text-[0.68rem] font-medium text-fg-3">변위 다듬기</p>
+                <p className="mb-1.5 text-[0.68rem] font-medium text-fg-3">마지막 획 다듬기</p>
                 <div className="flex flex-wrap gap-1.5">
                   {onReconstruct ? (
                     <StudioPanelChip
                       disabled={locked}
                       onClick={onReconstruct}
-                      title="브러시가 닿은 누적 변위를 원래 형태 쪽으로 되돌립니다."
+                      title="마지막 리퀴파이 획을 그리기 직전의 원본을 복원합니다."
                     >
                       <Undo2 className="size-3" aria-hidden />
                       원형 복원

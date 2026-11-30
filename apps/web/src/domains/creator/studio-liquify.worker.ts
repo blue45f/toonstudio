@@ -1,3 +1,4 @@
+import { smoothStudioLiquifyStrokeField } from "./studio-liquify-refinement";
 import { applyLiquifyDisplacement, buildLiquifyDisplacementField } from "./studio-liquify";
 import {
   STUDIO_LIQUIFY_WORKER_PROTOCOL_VERSION,
@@ -53,7 +54,7 @@ workerScope.onmessage = (event) => {
           message.request.region?.canvasHeight ?? src.height,
           message.request.stroke.options,
         )
-      : message.request.field;
+      : message.request.smooth ? smoothStudioLiquifyStrokeField(message.request.field) : message.request.field;
     if (field) applyLiquifyDisplacement(src, dst, field, {
       ...(message.request.region === undefined ? {} : { region: message.request.region }),
     });
@@ -61,6 +62,7 @@ workerScope.onmessage = (event) => {
       type: "studio-liquify/success",
       version: STUDIO_LIQUIFY_WORKER_PROTOCOL_VERSION,
       applied: field !== null,
+      ...(message.request.retainField && field ? { field } : {}),
       dst,
     };
     workerScope.postMessage(response, studioLiquifySuccessTransfers(response));

@@ -16,7 +16,7 @@ import type { StudioImageDataLike } from "./studio-filters";
 
 // #rgb / #rrggbb 허용 정규식.
 const HEX_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
-const MAX_GRADIENT_STOPS = 1024;
+export const MAX_GRADIENT_STOPS = 1024;
 
 /** 0..255 정수로 반올림·클램프 후 2자리 소문자 헥스. */
 function channelHex(v: number): string {

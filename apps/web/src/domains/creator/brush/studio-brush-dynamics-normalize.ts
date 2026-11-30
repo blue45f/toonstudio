@@ -1,3 +1,5 @@
+import { normalizeStudioScatterCount } from "./studio-brush-scatter-count";
+import { studioBrushBlendFromSettings } from "./studio-brush-composite-settings";
 import {
   STUDIO_BRUSH_DYNAMICS_SETTINGS_VERSION,
   STUDIO_DYNAMIC_BRUSH_CAUSAL_STAMP_GRID_RULE_V2_PIN,
@@ -31,7 +33,7 @@ import {
   normalizeStudioBrushColorDynamicsSettings,
   normalizeStudioBrushGrainSettings,
 } from "./studio-brush-material-dynamics";
-import { normalizeStudioBrushScatterCountFields } from "./studio-brush-scatter-count";
+import { normalizeStudioBrushScatterCountFields } from "./studio-brush-dynamics-scatter-count";
 import {
   normalizeStudioBrushDualBrushSettings,
   normalizeStudioBrushTipLayers,
@@ -215,6 +217,8 @@ export function cloneNormalizedSettings(
     ...(settings.causalStampGridRule
       ? { causalStampGridRule: settings.causalStampGridRule }
       : {}),
+    ...(settings.scatterCount ? { scatterCount: { ...settings.scatterCount } } : {}),
+    ...(settings.strokeBlendMode ? { strokeBlendMode: settings.strokeBlendMode } : {}),
     seed: settings.seed,
     fallbackPressure: settings.fallbackPressure,
     maxSpeed: settings.maxSpeed,
@@ -463,6 +467,8 @@ function normalizeProperty(
 /** Sanitizes partial/corrupt persisted settings into finite renderer-safe ranges. */
 export function normalizeStudioBrushDynamicsSettings(value?: unknown): NormalizedStudioBrushDynamicsSettings {
   const source = asRecord(value) ?? {};
+  const scatterCount = normalizeStudioScatterCount(source.scatterCount);
+  const strokeBlendMode = studioBrushBlendFromSettings(source);
   const widthValue = source.width === undefined ? source.size : source.width;
   const width = normalizeProperty(widthValue, INTERNAL_DEFAULT_SETTINGS.width, "width");
   const spacingRatio = normalizeRatio(
@@ -524,6 +530,8 @@ export function normalizeStudioBrushDynamicsSettings(value?: unknown): Normalize
     ...(isStudioBrushDynamicsPresetId(source.presetId)
       ? { presetId: source.presetId }
       : {}),
+    ...(scatterCount ? { scatterCount } : {}),
+    ...(strokeBlendMode ? { strokeBlendMode } : {}),
     seed: uint32(source.seed, INTERNAL_DEFAULT_SETTINGS.seed),
     fallbackPressure: clamp01(finiteNumber(source.fallbackPressure, INTERNAL_DEFAULT_SETTINGS.fallbackPressure)),
     maxSpeed: clamp(finiteNumber(source.maxSpeed, INTERNAL_DEFAULT_SETTINGS.maxSpeed), 0.01, MAX_POINTER_SPEED),

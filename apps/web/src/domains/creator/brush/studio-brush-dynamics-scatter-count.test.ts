@@ -36,7 +36,7 @@ import { materializeAllStudioBrushPackSelections } from "./studio-brush-pack-run
 import {
   normalizeStudioBrushScatterCountFields,
   resolveStudioBrushScatterStampCount,
-} from "./studio-brush-scatter-count";
+} from "./studio-brush-dynamics-scatter-count";
 
 import type { DrawEl } from "../studio-element-model";
 
@@ -189,11 +189,11 @@ describe("scatter count identity (pre-change golden fingerprints)", () => {
 
   it("adds no keys at the one-stamp identity, so explicit defaults serialize like older snapshots", () => {
     for (const [, , settings] of catalogue().slice(0, 12)) {
-      const explicit = normalizeStudioBrushDynamicsSettings({ ...settings, scatterCount: 1, scatterCountJitter: 0 });
+      const explicit = normalizeStudioBrushDynamicsSettings({ ...settings, stampsPerPosition: 1, stampsPerPositionJitter: 0 });
       expect(serializeStudioBrushDynamicsSettingsCanonical(explicit))
         .toBe(serializeStudioBrushDynamicsSettingsCanonical(settings));
-      expect(explicit).not.toHaveProperty("scatterCount");
-      expect(explicit).not.toHaveProperty("scatterCountJitter");
+      expect(explicit).not.toHaveProperty("stampsPerPosition");
+      expect(explicit).not.toHaveProperty("stampsPerPositionJitter");
     }
   });
 });
@@ -212,21 +212,21 @@ describe("scatter count i18n", () => {
 describe("scatter count normalization", () => {
   it("clamps to 1..16 integers and 0..1 jitter, dropping identity values", () => {
     expect(normalizeStudioBrushScatterCountFields({})).toEqual({});
-    expect(normalizeStudioBrushScatterCountFields({ scatterCount: 1, scatterCountJitter: 0 })).toEqual({});
-    expect(normalizeStudioBrushScatterCountFields({ scatterCount: 40, scatterCountJitter: 3 }))
-      .toEqual({ scatterCount: 16, scatterCountJitter: 1 });
-    expect(normalizeStudioBrushScatterCountFields({ scatterCount: 3.6, scatterCountJitter: -1 }))
-      .toEqual({ scatterCount: 4 });
-    expect(normalizeStudioBrushScatterCountFields({ scatterCount: "5", scatterCountJitter: Number.NaN })).toEqual({});
+    expect(normalizeStudioBrushScatterCountFields({ stampsPerPosition: 1, stampsPerPositionJitter: 0 })).toEqual({});
+    expect(normalizeStudioBrushScatterCountFields({ stampsPerPosition: 40, stampsPerPositionJitter: 3 }))
+      .toEqual({ stampsPerPosition: 16, stampsPerPositionJitter: 1 });
+    expect(normalizeStudioBrushScatterCountFields({ stampsPerPosition: 3.6, stampsPerPositionJitter: -1 }))
+      .toEqual({ stampsPerPosition: 4 });
+    expect(normalizeStudioBrushScatterCountFields({ stampsPerPosition: "5", stampsPerPositionJitter: Number.NaN })).toEqual({});
     // Jitter survives a one-stamp count so the editor can set jitter before count.
-    expect(normalizeStudioBrushScatterCountFields({ scatterCount: 1, scatterCountJitter: 0.25 }))
-      .toEqual({ scatterCountJitter: 0.25 });
+    expect(normalizeStudioBrushScatterCountFields({ stampsPerPosition: 1, stampsPerPositionJitter: 0.25 }))
+      .toEqual({ stampsPerPositionJitter: 0.25 });
   });
 
   it("is a canonical fixpoint and round-trips through the editor helper", () => {
     const edited = updateStudioBrushDynamicsScatterCount(sprayDynamics(), { count: 6, jitter: 0.4 });
-    expect(edited.scatterCount).toBe(6);
-    expect(edited.scatterCountJitter).toBe(0.4);
+    expect(edited.stampsPerPosition).toBe(6);
+    expect(edited.stampsPerPositionJitter).toBe(0.4);
     expect(serializeStudioBrushDynamicsSettingsCanonical(edited))
       .toBe(serializeStudioBrushDynamicsSettingsCanonical(normalizeStudioBrushDynamicsSettings(edited)));
     const reset = updateStudioBrushDynamicsScatterCount(edited, { count: 1, jitter: 0 });
@@ -238,18 +238,18 @@ describe("scatter count normalization", () => {
     const counted = updateStudioBrushDynamicsScatterCount(sprayDynamics(), { count: 5, jitter: 0.5 });
     const plain = sprayDynamics({ seed: 7 });
     const mixedIn = mergeStudioBrushMixTraitSection("scatter-orientation", plain, counted);
-    expect(mixedIn.scatterCount).toBe(5);
-    expect(mixedIn.scatterCountJitter).toBe(0.5);
+    expect(mixedIn.stampsPerPosition).toBe(5);
+    expect(mixedIn.stampsPerPositionJitter).toBe(0.5);
     const cleared = mergeStudioBrushMixTraitSection("scatter-orientation", counted, plain);
-    expect(cleared).not.toHaveProperty("scatterCount");
-    expect(cleared).not.toHaveProperty("scatterCountJitter");
+    expect(cleared).not.toHaveProperty("stampsPerPosition");
+    expect(cleared).not.toHaveProperty("stampsPerPositionJitter");
   });
 });
 
 describe("scatter count multiplies stamps per spacing position", () => {
   it("emits count stamps at every causal position, each with its own seeded scatter offset and index", () => {
     const single = causalPlan(sprayDynamics());
-    const counted = causalPlan(sprayDynamics({ scatterCount: 4 }));
+    const counted = causalPlan(sprayDynamics({ stampsPerPosition: 4 }));
     expect(counted).toHaveLength(single.length * 4);
     expect(groupsBySource(counted)).toEqual(single.map(() => 4));
     expect(counted.map((dab) => dab.index)).toEqual(counted.map((_, index) => index));
@@ -271,12 +271,12 @@ describe("scatter count multiplies stamps per spacing position", () => {
     const input = { points: LINE, pressures: LINE_PRESSURES, baseWidth: 10, baseOpacity: 0.8 };
     const single = planStudioDynamicBrush({ ...input, settings }).dabs;
     const counted = planStudioDynamicBrush({
-      ...input, settings: normalizeStudioBrushDynamicsSettings({ ...settings, scatterCount: 3 }),
+      ...input, settings: normalizeStudioBrushDynamicsSettings({ ...settings, stampsPerPosition: 3 }),
     }).dabs;
     expect(groupsBySource(counted)).toEqual(single.map(() => 3));
     expect(counted.map((dab) => dab.index)).toEqual(counted.map((_, index) => index));
     const capped = planStudioDynamicBrush({
-      ...input, settings: normalizeStudioBrushDynamicsSettings({ ...settings, scatterCount: 4 }), maxDabs: 10,
+      ...input, settings: normalizeStudioBrushDynamicsSettings({ ...settings, stampsPerPosition: 4 }), maxDabs: 10,
     });
     expect(capped.dabs.length).toBeLessThanOrEqual(10);
     expect(capped.dabs.at(-1)!.sourceX).toBeCloseTo(190, 6);
@@ -284,7 +284,7 @@ describe("scatter count multiplies stamps per spacing position", () => {
 
   it("keeps spreading the legacy stroke when maxDabs is below twice the count", () => {
     const settings = normalizeStudioBrushDynamicsSettings({
-      ...sprayDynamics({ depositPipeline: undefined }), scatterCount: 16,
+      ...sprayDynamics({ depositPipeline: undefined }), stampsPerPosition: 16,
     });
     const input = { points: LINE, pressures: LINE_PRESSURES, baseWidth: 10, baseOpacity: 0.8 };
     const { dabs } = planStudioDynamicBrush({ ...input, settings, maxDabs: 20 });
@@ -294,7 +294,7 @@ describe("scatter count multiplies stamps per spacing position", () => {
   });
 
   it("stamps the full group on a stationary tap and re-emits it under the same indices once the stroke moves", () => {
-    const settings = sprayDynamics({ scatterCount: 3 });
+    const settings = sprayDynamics({ stampsPerPosition: 3 });
     const first: StudioCausalDynamicBrushSampleV2 = {
       x: 10, y: 40, pressure: 0.5, tangentialPressure: 0, speed: 0, tiltX: 0, tiltY: 0, twist: 0,
     };
@@ -313,7 +313,7 @@ describe("scatter count multiplies stamps per spacing position", () => {
   });
 
   it("keeps incremental live appends identical to the one-shot causal plan", () => {
-    const settings = sprayDynamics({ scatterCount: 5, scatterCountJitter: 0.7 });
+    const settings = sprayDynamics({ stampsPerPosition: 5, stampsPerPositionJitter: 0.7 });
     const samples = Array.from({ length: 12 }, (_, i): StudioCausalDynamicBrushSampleV2 => ({
       x: 10 + i * 17, y: 40 + Math.round(Math.sin(i) * 9), pressure: 0.5, tangentialPressure: 0,
       speed: 0, tiltX: 0, tiltY: 0, twist: 0,
@@ -339,7 +339,7 @@ describe("scatter count multiplies stamps per spacing position", () => {
   });
 
   it("caps the accepted prefix at the stroke ceiling and reports it", () => {
-    const settings = sprayDynamics({ scatterCount: 16 });
+    const settings = sprayDynamics({ stampsPerPosition: 16 });
     const first: StudioCausalDynamicBrushSampleV2 = {
       x: 10, y: 40, pressure: 0.5, tangentialPressure: 0, speed: 0, tiltX: 0, tiltY: 0, twist: 0,
     };
@@ -356,7 +356,7 @@ describe("scatter count multiplies stamps per spacing position", () => {
 describe("scatter count jitter", () => {
   it("varies a position between 1 and count at full jitter and never at zero jitter", () => {
     const full = Array.from({ length: 4000 }, (_, position) =>
-      resolveStudioBrushScatterStampCount({ seed: 99, scatterCount: 6, scatterCountJitter: 1 }, position));
+      resolveStudioBrushScatterStampCount({ seed: 99, stampsPerPosition: 6, stampsPerPositionJitter: 1 }, position));
     expect(Math.min(...full)).toBe(1);
     expect(Math.max(...full)).toBe(6);
     expect(new Set(full).size).toBe(6);
@@ -364,18 +364,18 @@ describe("scatter count jitter", () => {
     expect(mean).toBeGreaterThan(3.2);
     expect(mean).toBeLessThan(3.8);
     const half = Array.from({ length: 4000 }, (_, position) =>
-      resolveStudioBrushScatterStampCount({ seed: 99, scatterCount: 16, scatterCountJitter: 0.5 }, position));
+      resolveStudioBrushScatterStampCount({ seed: 99, stampsPerPosition: 16, stampsPerPositionJitter: 0.5 }, position));
     expect(Math.min(...half)).toBeGreaterThanOrEqual(9);
     expect(Array.from({ length: 50 }, (_, position) =>
-      resolveStudioBrushScatterStampCount({ seed: 5, scatterCount: 7 }, position))).toEqual(Array(50).fill(7));
+      resolveStudioBrushScatterStampCount({ seed: 5, stampsPerPosition: 7 }, position))).toEqual(Array(50).fill(7));
   });
 
   it("is a pure function of the stroke seed, so replays agree and other seeds differ", () => {
-    const sizes = (seed: number) => groupsBySource(causalPlan(sprayDynamics({ seed, scatterCount: 8, scatterCountJitter: 1 })));
+    const sizes = (seed: number) => groupsBySource(causalPlan(sprayDynamics({ seed, stampsPerPosition: 8, stampsPerPositionJitter: 1 })));
     expect(sizes(11)).toEqual(sizes(11));
     expect(sizes(11)).not.toEqual(sizes(12));
     expect(sizes(11).every((size) => size >= 1 && size <= 8)).toBe(true);
-    expect(causalPlan(sprayDynamics({ seed: 11, scatterCount: 8, scatterCountJitter: 1 })))
-      .toEqual(causalPlan(sprayDynamics({ seed: 11, scatterCount: 8, scatterCountJitter: 1 })));
+    expect(causalPlan(sprayDynamics({ seed: 11, stampsPerPosition: 8, stampsPerPositionJitter: 1 })))
+      .toEqual(causalPlan(sprayDynamics({ seed: 11, stampsPerPosition: 8, stampsPerPositionJitter: 1 })));
   });
 });

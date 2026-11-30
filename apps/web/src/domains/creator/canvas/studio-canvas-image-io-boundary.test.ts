@@ -156,7 +156,13 @@ describe("Studio canvas image I/O module boundary", () => {
     );
     expect(callCount(page.sourceFile, "loadStudioPixelEditImage")).toBe(14);
     expect(callCount(rasterEditHelpers.sourceFile, "loadStudioPixelEditImage")).toBe(5);
-    expect(callCount(page.sourceFile, "loadStudioRetouchSourceImage")).toBe(4);
+    // 리퀴파이 확정·재보정은 원본과 취소 신호를 전용 모듈로 넘긴다. 원본 로드는 총 5회로 유지한다.
+    const liquifyBrowser = moduleShape("../studio-liquify-browser.ts");
+    expect(callCount(page.sourceFile, "loadStudioRetouchSourceImage")).toBe(3);
+    expect(callCount(page.sourceFile, "renderStudioEditableLiquifyStroke")).toBe(1);
+    expect(page.source).toMatch(/renderStudioEditableLiquifyStroke\(\{[^}]*?\bsignal:\s*controller\.signal\b/u);
+    expect(liquifyBrowser.exportedDeclarations.has("renderStudioEditableLiquifyStroke")).toBe(true);
+    expect(liquifyBrowser.source.match(/\bruntime\.loadStudioRetouchSourceImage\(\s*source,\s*signal\s*\)/gu)).toHaveLength(1);
     expect(callCount(liquifyPointerHelpers.sourceFile, "loadStudioRetouchSourceImage")).toBe(1);
     expect(page.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(21);
     expect(rasterEditHelpers.source.match(/\bcreateStudioPixelEditCanvas\b/gu)).toHaveLength(6);

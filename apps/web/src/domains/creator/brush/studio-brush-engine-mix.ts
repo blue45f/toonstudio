@@ -19,7 +19,7 @@ import {
   type StudioBrushEngineProgramSet,
 } from "./studio-brush-engine-program-set";
 import { countStudioDynamicBrushMarksPerDab } from "./studio-brush-render-budget";
-import { studioBrushScatterCountSectionOf } from "./studio-brush-scatter-count";
+import { studioBrushScatterCountSectionOf } from "./studio-brush-dynamics-scatter-count";
 import { describeStudioBrushRuntimeSemantics } from "./studio-brush-semantic-quality";
 
 /** Portable trait slices that can be copied between different brush carriers. */

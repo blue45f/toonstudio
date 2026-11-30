@@ -6,7 +6,7 @@ import {
   STUDIO_BRUSH_SCATTER_COUNT_LIMITS,
   studioBrushScatterCountJitterOf,
   studioBrushScatterCountOf,
-} from "./studio-brush-scatter-count";
+} from "./studio-brush-dynamics-scatter-count";
 import { STUDIO_BRUSH_SCATTER_COUNT_I18N_KO } from "./studio-brush-scatter-count-i18n";
 import { RangeRow } from "./StudioBrushSettingRows";
 

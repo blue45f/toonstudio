@@ -14,6 +14,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { useId } from "react";
+import { StudioLassoActionControl } from "./fill/StudioLassoActionControl";
 
 import { computeStudioFloodFillBleedPreview } from "./brush/studio-flood-fill-bleed-preview";
 import {
@@ -178,6 +179,7 @@ export function StudioFloodFillPanel({
     (settings.referenceScope === "reference" && safeReferenceLayerCount === 0) ||
     (settings.referenceScope === "all-visible" && safeVisibleRasterCount === 0);
   const hasAccumulatedPreview = statusMessage?.startsWith("누적 미리보기") ?? false;
+  const erasing = typeof settings.lassoFill === "string";
   const cannotArm = Boolean(targetUnsupportedReason);
   // A missing reference is precisely when the artist needs this control. Keep designation available
   // even when the fill tool itself cannot arm; the panel is rendered only for an image selection.
@@ -226,6 +228,7 @@ export function StudioFloodFillPanel({
       </header>
 
       <div className="space-y-3 p-3">
+        <StudioLassoActionControl settings={settings} disabled={busy} onChange={onSettingsChange} />
         <div>
           <button
             type="button"
@@ -257,6 +260,7 @@ export function StudioFloodFillPanel({
               ? active
                 ? "계산 취소"
                 : "계산 중…"
+              : erasing ? (active ? r3c07StatusText("studio.lassoEraser.stop", "올가미 지우개 종료") : r3c07StatusText("studio.lassoEraser.arm", "올가미 지우개 켜기"))
               : active
                 ? "채우기 도구 종료"
                 : "캔버스에서 채우기"}
@@ -266,6 +270,8 @@ export function StudioFloodFillPanel({
               ? active
                 ? "진행 중에도 이 버튼으로 계산과 채우기 도구를 종료할 수 있습니다."
                 : "이전 계산이 끝나면 채우기 도구를 다시 켤 수 있습니다."
+              : erasing ? r3c07StatusText("studio.lassoEraser.guide", "지울 영역을 둘러싸세요. 손을 떼면 적용되며 한 번에 되돌릴 수 있습니다.")
+              : settings.lassoFill ? r3c07StatusText("studio.lassoEraser.fillGuide", "도구를 켜고 채울 영역을 둘러싸세요.")
               : active
                 ? "캔버스를 탭하면 현재 설정으로 채웁니다."
                 : "도구를 켠 다음 채울 영역을 캔버스에서 탭하세요."}
@@ -283,6 +289,7 @@ export function StudioFloodFillPanel({
           </p>
         ) : null}
 
+        {!erasing && <>
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_4rem] items-end gap-2">
           <div className="min-w-0 pb-1">
             <label htmlFor={`${scopeId}-color`} className="block text-xs font-semibold text-fg-2">
@@ -708,6 +715,7 @@ export function StudioFloodFillPanel({
           </span>
         </p>
 
+        </>}
         {statusMessage || diagnostics || busy ? (
           <div
             role="status"

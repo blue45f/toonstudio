@@ -134,6 +134,31 @@ describe("StudioDialogueTranslatePanel translation-memory bridge", () => {
   });
 });
 
+describe("StudioDialogueTranslatePanel 머리 — 화면 전환 토글이 넷이어도 꺾이지 않는다(UL-8)", () => {
+  it("제목과 닫기는 첫 줄, 토글은 다음 줄에 두고 토글·닫기는 줄지 않으며 긴 공급자 이름은 말줄임한다", () => {
+    const longLabel = "자동: ToonStudio 고성능 AI → 무료 AI";
+    renderPanel({ providerLabel: longLabel, onOcrBuildDrafts: vi.fn() });
+
+    const close = screen.getByRole("button", { name: "대사 번역 닫기" });
+    const toggles = ["OCR 가져오기", "대조 검수", "현지화 QA"].map((name) => screen.getByRole("button", { name }));
+    const titleRow = close.parentElement;
+    const toggleRow = toggles[0]?.parentElement;
+    if (!titleRow || !toggleRow) throw new Error("머리 줄이 없어요");
+    expect(titleRow).not.toBe(toggleRow);
+    expect(titleRow.compareDocumentPosition(toggleRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(close.className).toContain("shrink-0");
+    for (const toggle of toggles) {
+      expect(toggle.parentElement).toBe(toggleRow);
+      expect(toggle.className).toContain("shrink-0");
+      expect(toggle.className).toContain("whitespace-nowrap");
+    }
+    const provider = within(titleRow).getByText(`· ${longLabel}`);
+    expect(provider.className).toContain("truncate");
+    expect(provider.getAttribute("title")).toBe(longLabel);
+    expect(provider.parentElement?.className).toContain("min-w-0");
+  });
+});
+
 // ── 현지화 QA 화면 ──────────────────────────────────────────────────────────
 
 /** 결정적 측정기 — 글자 하나를 fontPx×0.6 폭으로 센다(캔버스 없이 넘침 판정을 재현한다). */

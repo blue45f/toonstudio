@@ -243,7 +243,7 @@ export function bindStudioCuttoonStagePointersDownPixel(
     finishPolyLassoSession,
     isSpacePressed,
     journalPendingPixelSelectionRasterGesture,
-    pixelBrushRadius,
+    pixelBrushRadius, gapRepairPenTargetId,
     pixelCombine,
     pixelDragRef,
     pixelForceCircle,
@@ -311,7 +311,8 @@ export function bindStudioCuttoonStagePointersDownPixel(
       // 됐다 안 됐다"의 원인). 시작점이 선택된 이미지 "밖"이면서 그 자리에 다른 편집 가능한
       // 이미지가 있을 때만 대상을 옮긴다 — 사각/타원은 이미지 밖에서 시작하는 것도 정상이므로
       // (좌표를 0..1 로 클램프한다) 아무것도 없는 빈 곳에서 시작하는 기존 동작은 그대로 둔다.
-      if (pixelTarget) {
+      if (gapRepairPenTargetId && pixelTarget?.id !== gapRepairPenTargetId) return true;
+      if (pixelTarget && !gapRepairPenTargetId) {
         const local = canvasPointToNormalized(pos.x, pos.y, {
           x: pixelTarget.x,
           y: pixelTarget.y,
@@ -409,7 +410,7 @@ export function bindStudioCuttoonStagePointersDownPixel(
       // outline only. Content moves via Transform / content-transform actions.
       if (
         (pixelTool as string) !== "wand"
-        && pixelTool !== "poly-lasso"
+        && pixelTool !== "poly-lasso" && !gapRepairPenTargetId
         && shouldMoveSelectionMarquee({
           hasUsableSelection: isSelectionUsable(existingSelection),
           pointInside: pointInSelection(existingSelection, startNorm, { aspect: frameAspect }),

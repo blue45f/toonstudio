@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
+import type { StudioTextAiProvenance, translateDialogueBatch } from "../ai/studio-ai-client-lazy";
 import { createContextNote } from "../ai/studio-ai-context-note";
+import type { StudioAiPendingOperationInput } from "../ai/studio-ai-provenance-recorder";
+import type { DialogueBatchItem } from "../lettering/studio-dialogue-batch";
+import type { StudioDialogueOcrTranslateRequest } from "../lettering/studio-dialogue-ocr-translate";
 import type { DrawEl, El, FrameEl, ImageEl } from "../studio-element-model";
 import { createStudioMacroSession } from "../studio-macro-recorder";
 import type { PageState } from "../studio-page-state";
@@ -259,6 +263,195 @@ describe("Wave 6 StudioCuttoonEditorHost 추출 헬퍼 단위 검증", () => {
         setTranslateDraft: vi.fn(),
       });
       expect(setTranslateError).toHaveBeenCalledWith("번역할 대사 없음");
+    });
+
+    describe("runStudioExecuteGenerateTranslations — OCR 초안 덮어쓰기(ocr)", () => {
+      const provenance: StudioTextAiProvenance = {
+        provider: "test-provider",
+        model: "test-model",
+        transport: "server",
+        promptVersion: 1,
+        createdAt: "2026-11-30T00:00:00.000Z",
+      };
+      const ocrItems: DialogueBatchItem[] = Array.from({ length: 41 }, (_, index) => ({
+        id: `strip-ocr-${index + 1}`,
+        pageId: "p1",
+        pageIndex: 1,
+        elType: "bubble",
+        text: `대사 ${index + 1}`,
+        hidden: false,
+        locked: false,
+      }));
+
+      function ocrRun(items: readonly DialogueBatchItem[], editorMountedRef = { current: true }) {
+        const onCollected = vi.fn((_results: ReadonlyMap<string, string>, _locale: string) => undefined);
+        const ocr: StudioDialogueOcrTranslateRequest = { items, nothingMessage: "번역할 OCR 초안이 없어요.", onCollected };
+        const deps = {
+          setTranslateError: vi.fn(),
+          setTranslateDraft: vi.fn(),
+          setTranslateProgress: vi.fn(),
+          setTranslateBusy: vi.fn(),
+          canApplyStudioMutation: vi.fn((_ticket: number) => false),
+          beginTrackedStudioAiOperation: vi.fn(
+            (_scope: string, _input: Omit<StudioAiPendingOperationInput, "id">) => "op-translation",
+          ),
+          settleTrackedTextAiOperation: vi.fn(),
+          requestTranslateBatch: vi.fn(
+            async (
+              translationItems: Array<{ id: string; text: string }>,
+              _target: string,
+              _op: string,
+            ): ReturnType<typeof translateDialogueBatch> => ({
+              ok: true,
+              data: { translations: translationItems.map((item) => ({ id: item.id, text: `EN ${item.text}` })), textProvenance: provenance },
+            }),
+          ),
+        };
+        const start = () => runStudioExecuteGenerateTranslations({
+          ...deps,
+          ocr,
+          collaborationAccessRef: { current: { locked: false } },
+          captureStudioMutationTicket: () => 1,
+          editorMountedRef,
+          translateBusy: false,
+          // 캔버스 대사가 있어도 OCR 요청이면 보내지 않는다.
+          pages: [makePage("p1", [{ id: "canvas-bubble", type: "bubble", variant: "speech", text: "캔버스 대사", x: 0, y: 0, width: 80, height: 40, fill: "#ffffff", textFill: "#000000", rotation: 0 }])],
+          nothingToTranslateMessage: "번역할 대사 없음",
+          pendingTextAiProviderContext: () => ({ provider: "test-provider", model: "test-model", transport: "server" }),
+          translateTargetLocale: "en",
+          translateGlossary: "",
+        });
+        return { start, deps, onCollected };
+      }
+
+      it("초안 항목만 청크마다 출처 기록과 함께 보내고, 결과는 onCollected로 돌려준다(문서 티켓·검토 초안 없음)", async () => {
+        const { start, deps, onCollected } = ocrRun(ocrItems);
+        await start();
+        expect(deps.requestTranslateBatch).toHaveBeenCalledTimes(2);
+        const sentIds = deps.requestTranslateBatch.mock.calls.flatMap(([items]) => items.map((item) => item.id));
+        expect(sentIds).toEqual(ocrItems.map((item) => item.id));
+        expect(deps.requestTranslateBatch.mock.calls.map(([, target]) => target)).toEqual(["영어", "영어"]);
+        expect(deps.beginTrackedStudioAiOperation).toHaveBeenCalledTimes(2);
+        expect(deps.beginTrackedStudioAiOperation.mock.calls[0]?.[0]).toBe("translation");
+        expect(deps.beginTrackedStudioAiOperation.mock.calls[0]?.[1]).toMatchObject({ kind: "text", task: "translation" });
+        expect(deps.beginTrackedStudioAiOperation.mock.calls.map(([, input]) => input.prompt).join("")).not.toContain("data:image");
+        expect(deps.settleTrackedTextAiOperation).toHaveBeenCalledTimes(2);
+        expect(deps.canApplyStudioMutation).not.toHaveBeenCalled();
+        expect(deps.setTranslateDraft).not.toHaveBeenCalled();
+        expect(onCollected).toHaveBeenCalledTimes(1);
+        const [results, locale] = onCollected.mock.calls[0] ?? [];
+        expect(locale).toBe("en");
+        expect(results?.size).toBe(41);
+        expect(results?.get("strip-ocr-41")).toBe("EN 대사 41");
+        expect(deps.setTranslateProgress).toHaveBeenCalledWith({ done: 0, total: 2 });
+        expect(deps.setTranslateBusy.mock.calls).toEqual([[true], [false]]);
+      });
+
+      it("보낼 초안이 없으면 ocr.nothingMessage를 오류로 남기고 아무것도 보내지 않는다", async () => {
+        const { start, deps, onCollected } = ocrRun([]);
+        await start();
+        expect(deps.setTranslateError).toHaveBeenCalledWith("번역할 OCR 초안이 없어요.");
+        expect(deps.requestTranslateBatch).not.toHaveBeenCalled();
+        expect(deps.beginTrackedStudioAiOperation).not.toHaveBeenCalled();
+        expect(onCollected).not.toHaveBeenCalled();
+      });
+
+      it("편집기가 닫히면 남은 청크를 보내지 않고 결과도 돌려주지 않는다", async () => {
+        const editorMountedRef = { current: true };
+        const { start, deps, onCollected } = ocrRun(ocrItems, editorMountedRef);
+        deps.requestTranslateBatch.mockImplementationOnce(async (translationItems) => {
+          editorMountedRef.current = false;
+          return { ok: true as const, data: { translations: translationItems.map((item) => ({ id: item.id, text: "x" })), textProvenance: provenance } };
+        });
+        await start();
+        expect(deps.requestTranslateBatch).toHaveBeenCalledTimes(1);
+        expect(onCollected).not.toHaveBeenCalled();
+        expect(deps.settleTrackedTextAiOperation).not.toHaveBeenCalled();
+      });
+
+      it("뒤 청크가 실패해도 앞 청크(이미 정산한) 번역은 초안에 넘기고 오류도 알린다", async () => {
+        const { start, deps, onCollected } = ocrRun(ocrItems);
+        deps.requestTranslateBatch
+          .mockImplementationOnce(async (translationItems) => ({
+            ok: true,
+            data: { translations: translationItems.map((item) => ({ id: item.id, text: `EN ${item.text}` })), textProvenance: provenance },
+          }))
+          .mockImplementationOnce(async () => ({ ok: false, code: "free_exhausted", error: "오늘 무료 AI 사용량을 모두 썼어요." }));
+        await start();
+        expect(deps.requestTranslateBatch).toHaveBeenCalledTimes(2);
+        expect(deps.settleTrackedTextAiOperation).toHaveBeenCalledTimes(2);
+        expect(onCollected).toHaveBeenCalledTimes(1);
+        const [results, locale] = onCollected.mock.calls[0] ?? [];
+        expect(locale).toBe("en");
+        expect(results?.size).toBe(40);
+        expect(results?.get("strip-ocr-1")).toBe("EN 대사 1");
+        expect(results?.has("strip-ocr-41")).toBe(false);
+        expect(deps.setTranslateError).toHaveBeenLastCalledWith("오늘 무료 AI 사용량을 모두 썼어요.");
+        expect(deps.setTranslateBusy.mock.calls).toEqual([[true], [false]]);
+      });
+
+      it("첫 청크부터 실패하면 넘길 결과가 없어 onCollected를 부르지 않는다", async () => {
+        const { start, deps, onCollected } = ocrRun(ocrItems);
+        deps.requestTranslateBatch.mockImplementationOnce(async () => ({ ok: false, code: "network_error", error: "연결이 끊겼어요." }));
+        await start();
+        expect(onCollected).not.toHaveBeenCalled();
+        expect(deps.setTranslateError).toHaveBeenLastCalledWith("연결이 끊겼어요.");
+      });
+
+      it("진행 중에 협업 잠금이 걸리면 남은 청크를 보내지 않고, 정산하지 못한 그 청크 결과는 버린다", async () => {
+        const items: DialogueBatchItem[] = Array.from({ length: 81 }, (_, index) => ({
+          id: `strip-ocr-${index + 1}`,
+          pageId: "p1",
+          pageIndex: 1,
+          elType: "bubble",
+          text: `대사 ${index + 1}`,
+          hidden: false,
+          locked: false,
+        }));
+        const collaborationAccessRef = { current: { locked: false } };
+        const { deps, onCollected } = ocrRun(items);
+        // 호스트처럼 잠금 중에는 출처 기록(시작·정산)이 남지 않는다.
+        const recorded: string[] = [];
+        const settled: string[] = [];
+        let operation = 0;
+        deps.beginTrackedStudioAiOperation.mockImplementation(() => {
+          operation += 1;
+          const id = `op-${operation}`;
+          if (!collaborationAccessRef.current.locked) recorded.push(id);
+          return id;
+        });
+        deps.settleTrackedTextAiOperation.mockImplementation((id: string) => {
+          if (!collaborationAccessRef.current.locked) settled.push(id);
+        });
+        deps.requestTranslateBatch.mockImplementation(async (translationItems) => {
+          // 두 번째 청크를 보내는 동안 역할이 열람자로 바뀌거나 실시간 방이 다시 맞춰진다.
+          if (deps.requestTranslateBatch.mock.calls.length === 2) collaborationAccessRef.current.locked = true;
+          return { ok: true as const, data: { translations: translationItems.map((item) => ({ id: item.id, text: `EN ${item.text}` })), textProvenance: provenance } };
+        });
+        await runStudioExecuteGenerateTranslations({
+          ...deps,
+          ocr: { items, nothingMessage: "번역할 OCR 초안이 없어요.", onCollected },
+          collaborationAccessRef,
+          captureStudioMutationTicket: () => 1,
+          editorMountedRef: { current: true },
+          translateBusy: false,
+          pages: [],
+          nothingToTranslateMessage: "번역할 대사 없음",
+          pendingTextAiProviderContext: () => ({ provider: "test-provider", model: "test-model", transport: "server" }),
+          translateTargetLocale: "en",
+          translateGlossary: "",
+        });
+        expect(deps.requestTranslateBatch).toHaveBeenCalledTimes(2);
+        expect(recorded).toEqual(["op-1", "op-2"]);
+        expect(settled).toEqual(["op-1"]);
+        // 넘긴 번역은 모두 정산한 청크의 것이다(출처 기록 없는 AI 번역문이 초안에 들어가지 않는다).
+        expect(onCollected).toHaveBeenCalledTimes(1);
+        const results = onCollected.mock.calls[0]?.[0];
+        expect(results?.size).toBe(40);
+        expect(results?.has("strip-ocr-41")).toBe(false);
+        expect(deps.setTranslateBusy.mock.calls).toEqual([[true], [false]]);
+        expect(deps.setTranslateProgress).toHaveBeenLastCalledWith(null);
+      });
     });
 
     it("runStudioFitSelectedToFrame·runStudioStopMacroRecord·runStudioUndoBrushDelete·runStudioDownloadAiPublicSummary가 가드를 준수한다", async () => {

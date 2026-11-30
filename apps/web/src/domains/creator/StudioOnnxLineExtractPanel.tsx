@@ -1,209 +1,148 @@
+import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+
 import { r3c07StatusText } from "./studio-panel-status-i18n-r3c07";
-import { Loader2, PencilLine, SlidersHorizontal } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { STUDIO_PHOTO_DEVELOP_PRESETS, resolveStudioPhotoDevelopPreset } from "./studio-photo-develop";
+import { STUDIO_Z_CLASS } from "./studio-z-index";
+import { useStudioModalSheet } from "./useStudioModalSheet";
+import type { SceneRasterAlgorithm, StudioLineExtractMaterial, StudioLineExtractPreview } from "./lt-convert/studio-manuscript-line-extract";
 
-import {
-  STUDIO_PHOTO_DEVELOP_PRESETS,
-  resolveStudioPhotoDevelopPreset,
-} from "./studio-photo-develop";
+import { useT } from "@/shared/lib/i18n";
+import { studioWorkspaceDocumentIdentity } from "./studio-workspace-route";
+import { uid } from "./studio-id";
+import type { StudioInspectorAsideModel } from "./useStudioInspectorAsideModel";
+import { buildManuscriptLineLayerInsertion, resolveManuscriptLineMaterial } from "./lt-convert/studio-manuscript-line-target";
+import "./lt-convert/studio-manuscript-line-labels";
 
-// 사진에서 선 추출 패널 — 참조 사진·포즈 자료를 밑그림용 흑백 선화로
-// 바꾼다. TEED(엣지 검출, MIT)를 기기에서 실행한다(100% 브라우저, 무료).
-// 민감도는 로컬 상태로만 조정하고 버튼을 누를 때 한 번만 실행하는
-// one-shot 패턴(StudioLineCleanupPanel과 동일). 모델·런타임은 실행
-// 시점에 동적 import로 지연 로딩된다.
-//
-// 실행 전에 비파괴 전처리(현상) 프리셋을 고를 수 있다 — 대비·안개
-// 제거·화이트밸런스로 사진 결함을 고쳐 선 추출 품질을 올리는 입력
-// 단계이며, 원본 사진은 바뀌지 않는다. 프리셋을 고르면 원본 선화와
-// 전처리 선화를 나란히 보여줘 비교한 뒤 쓸 수 있고, 결과(onResult)는
-// 전처리를 적용한 선화다. 완성 컷의 톤을 입히는 '색감 맞추기'와는
-// 역할이 다르다(경계: studio-photo-develop.ts 머리말).
-export function StudioOnnxLineExtractPanel({
-  src,
-  onResult,
-}: {
-  src: string;
-  onResult: (dataUrl: string) => void;
-}) {
-  const [sensitivity, setSensitivity] = useState(0.5);
-  const [developPresetId, setDevelopPresetId] = useState("none");
+interface StudioLineExtractProps {
+  readonly src: string;
+  readonly material: StudioLineExtractMaterial;
+  readonly onResult: (dataUrl: string) => boolean | void;
+}
+
+export function StudioManuscriptLineExtractLauncher(props: StudioLineExtractProps) {
+  const [open, setOpen] = useState(false);
+  const t = useT();
+  return <>
+    <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="min-h-11 rounded-lg border border-line bg-panel px-3 text-sm font-medium text-fg">
+      {t("studio.lineExtract.title", "선화 추출")}
+    </button>
+    {open && <StudioManuscriptLineExtractDialog {...props} key={props.src} onClose={() => setOpen(false)} />}
+  </>;
+}
+
+function StudioManuscriptLineExtractDialog({ src, material, onResult, onClose }: StudioLineExtractProps & { onClose: () => void }) {
+  const t = useT();
+  const titleId = useId();
+  const rootRef = useRef<HTMLElement>(document.body);
+  const dialogRef = useRef<HTMLElement>(null);
+  const active = useRef<AbortController | null>(null);
+  const [sensitivity, setSensitivity] = useState(material.kind === "bg3d-lt" ? material.output.line.strength : 0.5);
+  const [widthPx, setWidthPx] = useState(material.kind === "bg3d-lt" ? material.output.line.widthPx : 2);
+  const [algorithm, setAlgorithm] = useState<SceneRasterAlgorithm>("sobel");
+  const [developId, setDevelopId] = useState("none");
+  const [preview, setPreview] = useState<StudioLineExtractPreview | null>(null);
+  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [previews, setPreviews] = useState<{
-    original: string;
-    developed: string | null;
-  } | null>(null);
-  const mountedRef = useRef(true);
-  useEffect(() => {
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
+  const photo = material.kind === "colorize-photo";
+  const materialLabel = photo ? t("studio.lineExtract.photo", "사진") : material.kind === "bg3d-lt" ? t("studio.lineExtract.bg", "3D 배경 캡처") : t("studio.lineExtract.scene", "3D 장면 캡처");
+  const develop = resolveStudioPhotoDevelopPreset(developId);
+  useStudioModalSheet({ activeKey: titleId, dialogRef, rootRef, onDismiss: onClose });
+  useEffect(() => () => active.current?.abort(), []);
 
-  useEffect(() => {
-    setPreviews(null);
-    setError(null);
-  }, [src]);
+  function changeSettings(update: () => void) {
+    setError("");
+    setPreview(null);
+    update();
+  }
 
-  // 프리셋을 바꾸면 이전 비교 결과는 낡은 것이므로 지운다.
-  useEffect(() => {
-    setPreviews(null);
-  }, [developPresetId]);
-
-  const developPreset = resolveStudioPhotoDevelopPreset(developPresetId);
-  const developActive = developPreset.id !== "none";
-
-  const run = async () => {
-    if (busy) return;
+  async function run() {
+    if (active.current) return;
+    const controller = new AbortController();
+    active.current = controller;
     setBusy(true);
-    setError(null);
+    setError("");
+    setPreview(null);
     try {
-      const service = await import("./studio-onnx-line-extract");
-      if (developActive) {
-        // 원본과 전처리를 모두 실행해 나란히 비교할 수 있게 한다.
-        const original = await service.extractLineArtOnDevice(src, {
-          sensitivity,
-        });
-        if (!mountedRef.current) return;
-        const developed = await service.extractLineArtOnDevice(src, {
-          sensitivity,
-          develop: developPreset.settings,
-        });
-        if (!mountedRef.current) return;
-        setPreviews({
-          original: original.dataUrl,
-          developed: developed.dataUrl,
-        });
-        onResult(developed.dataUrl);
-      } else {
-        const result = await service.extractLineArtOnDevice(src, {
-          sensitivity,
-        });
-        if (!mountedRef.current) return;
-        setPreviews({ original: result.dataUrl, developed: null });
-        onResult(result.dataUrl);
-      }
+      const { previewStudioManuscriptLines } = await import("./lt-convert/studio-manuscript-line-extract");
+      const result = await previewStudioManuscriptLines({ src, material, sensitivity, widthPx, algorithm, develop, signal: controller.signal });
+      if (!controller.signal.aborted) setPreview(result);
     } catch (cause) {
-      if (!mountedRef.current) return;
-      setError(
-        cause instanceof Error ? cause.message : r3c07StatusText("studio.panelStatus.r3c07.onnxLineExtract.extractFailed", "선 추출에 실패했어요."),
-      );
+      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : r3c07StatusText("studio.panelStatus.r3c07.onnxLineExtract.extractFailed", "선 추출에 실패했어요."));
     } finally {
-      if (mountedRef.current) setBusy(false);
+      if (!controller.signal.aborted) {
+        active.current = null;
+        setBusy(false);
+      }
     }
-  };
+  }
 
-  return (
-    <div
-      className="flex flex-col gap-2 rounded-xl border border-line bg-panel/50 p-3"
-      data-studio-onnx-line-extract-panel="true"
-    >
-      <div className="flex items-center gap-1.5 text-sm font-medium text-fg">
-        <PencilLine size={14} className="text-accent" aria-hidden />
-        사진에서 선 추출
+  const button = "min-h-11 rounded-lg border border-line bg-card px-3 text-sm text-fg disabled:opacity-50";
+  return createPortal(<div className={`fixed inset-0 flex items-center justify-center bg-black/55 p-3 ${STUDIO_Z_CLASS.modal}`}>
+    <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} data-studio-shortcut-boundary="true" data-studio-onnx-line-extract-panel="true"
+      className="max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-line bg-panel p-4 text-fg">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id={titleId} className="text-base font-bold">{t("studio.lineExtract.title", "선화 추출")} · {materialLabel}</h2>
+        <button type="button" onClick={onClose} className={button}>{t("studio.ltConvert.close", "닫기")}</button>
       </div>
-
-      <div className="flex flex-col gap-1.5">
-        <span className="flex items-center gap-1.5 text-xs text-fg-2">
-          <SlidersHorizontal size={12} className="text-fg-3" aria-hidden />
-          전처리 (사진 현상)
-        </span>
-        <div className="flex flex-wrap gap-1">
-          {STUDIO_PHOTO_DEVELOP_PRESETS.map((preset) => (
-            <button
-              key={preset.id}
-              type="button"
-              aria-pressed={developPresetId === preset.id}
-              title={preset.tip}
-              onClick={() => setDevelopPresetId(preset.id)}
-              disabled={busy}
-              className={
-                developPresetId === preset.id
-                  ? "rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-on-accent disabled:opacity-60"
-                  : "rounded-full border border-line bg-card px-2.5 py-1 text-xs text-fg-2 transition-colors hover:text-fg disabled:opacity-60"
-              }
-            >
-              {preset.label}
-            </button>
-          ))}
-        </div>
-        <p className="text-[0.7rem] leading-relaxed text-fg-3">
-          {developPreset.tip}
-        </p>
+      <fieldset disabled={busy} className="space-y-3 text-sm">
+        {photo && <label className="flex items-center justify-between gap-2">
+          {t("studio.lineExtract.develop", "전처리 (사진 현상)")}
+          <select value={developId} title={develop.tip} onChange={(e) => changeSettings(() => setDevelopId(e.target.value))}>
+            {STUDIO_PHOTO_DEVELOP_PRESETS.map((preset) => <option key={preset.id} value={preset.id}>{t("studio.lineExtract.preset." + preset.id, preset.label)}</option>)}
+          </select>
+        </label>}
+        {material.kind === "scene-3d" && <label className="flex items-center justify-between gap-2">
+          {t("studio.lineExtract.algorithm", "윤곽 검출 방식")}
+          <select value={algorithm} onChange={(e) => {
+            const next = e.target.value;
+            if (next === "sobel" || next === "canny" || next === "dog") changeSettings(() => setAlgorithm(next));
+          }}><option value="sobel">Sobel</option><option value="canny">Canny</option><option value="dog">DoG</option></select>
+        </label>}
+        {!photo && <label className="flex items-center justify-between gap-2">
+          {t("studio.lineExtract.width", "선 굵기")} <input type="range" min="1" max="8" step="1" value={widthPx}
+            onChange={(e) => changeSettings(() => setWidthPx(Number(e.target.value)))} /> <output>{widthPx}px</output>
+        </label>}
+        <label className="flex items-center justify-between gap-2">
+          {material.kind === "bg3d-lt" ? t("studio.lineExtract.strength", "선 강도") : t("studio.lineExtract.sensitivity", "선 민감도")}
+          <input type="range" min="0" max="1" step="0.05" value={sensitivity}
+            onChange={(e) => changeSettings(() => setSensitivity(Number(e.target.value)))} /> <output>{sensitivity.toFixed(2)}</output>
+        </label>
+      </fieldset>
+      {preview && <div className="flex gap-2">
+        {preview.original && <figure className="min-w-0 flex-1"><img src={preview.original} alt={t("studio.lineExtract.original", "원본 사진에서 추출한 선화")} className="max-h-52 w-full object-contain" /><figcaption>{t("studio.ltConvert.tabOriginal", "원본")}</figcaption></figure>}
+        <figure className="min-w-0 flex-1 rounded bg-white"><img src={preview.dataUrl} alt={t("studio.lineExtract.result", "적용할 선화")} className="max-h-52 w-full object-contain" /></figure>
+      </div>}
+      {error && <p role="alert" className="text-sm text-bad">{error}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => void run()} disabled={busy} className={button}>
+          {busy ? t("studio.lineExtract.busy", "선 추출 중…") : t("studio.ltConvert.preview", "미리보기")}
+        </button>
+        <button type="button" disabled={!preview || busy} className={button} onClick={() => {
+          if (!preview) return;
+          if (onResult(preview.dataUrl) !== false) onClose();
+          else setError(t("studio.lineExtract.applyFailed", "원고에 적용하지 못했습니다. 선택한 레이어를 확인해 주세요."));
+        }}>{photo ? t("studio.lineExtract.apply", "사진에 적용") : t("studio.lineExtract.add", "선화 레이어 추가")}</button>
       </div>
+    </section>
+  </div>, document.body);
+}
 
-      {previews && (
-        <div className="flex gap-2">
-          <figure className="min-w-0 flex-1 overflow-hidden rounded-lg border border-line bg-card">
-            <img
-              src={previews.original}
-              alt="원본 사진에서 추출한 선화 미리보기"
-              className="max-h-32 w-full object-contain"
-            />
-            <figcaption className="px-2 py-1 text-[10px] text-fg-3">
-              원본 선화
-            </figcaption>
-          </figure>
-          {previews.developed && (
-            <figure className="min-w-0 flex-1 overflow-hidden rounded-lg border border-accent/50 bg-card">
-              <img
-                src={previews.developed}
-                alt="전처리를 적용한 사진에서 추출한 선화 미리보기"
-                className="max-h-32 w-full object-contain"
-              />
-              <figcaption className="px-2 py-1 text-[10px] text-fg-3">
-                전처리 선화 · {developPreset.label}
-              </figcaption>
-            </figure>
-          )}
-        </div>
-      )}
-
-      <label className="flex items-center justify-between gap-2 text-xs text-fg-2">
-        선 민감도
-        <span className="flex items-center gap-1.5">
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.05}
-            value={sensitivity}
-            onChange={(e) => setSensitivity(Number(e.target.value))}
-            disabled={busy}
-            className="w-24 cursor-pointer accent-accent"
-          />
-          <span className="w-8 text-right text-[10px] tabular-nums text-fg-3">
-            {sensitivity.toFixed(2)}
-          </span>
-        </span>
-      </label>
-
-      <button
-        type="button"
-        onClick={() => void run()}
-        disabled={busy}
-        className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-3 py-2 text-sm font-bold text-on-accent transition-colors hover:bg-accent/90 disabled:cursor-not-allowed disabled:opacity-60"
-      >
-        {busy
-          ? <Loader2 size={14} className="animate-spin" aria-hidden />
-          : <PencilLine size={14} aria-hidden />}
-        {busy ? "선을 추출하는 중…" : "선 추출"}
-      </button>
-
-      {error ? (
-        <p role="alert" className="text-xs leading-relaxed text-bad">
-          {error}
-        </p>
-      ) : (
-        <p className="text-[0.7rem] leading-relaxed text-fg-3">
-          참조 사진의 윤곽만 남겨 밑그림으로 바꿔요 — TEED 모델을 기기에서
-          실행합니다(100% 브라우저, 무료). 민감도를 올리면 옅은 선도
-          잡아냅니다. 전처리는 선 추출에만 쓰이고 원본 사진은 바뀌지
-          않으며, 완성 컷의 색감을 입히는 색감 맞추기와는 다른 단계예요.
-          결과로 현재 이미지가 교체되며 실행 취소로 되돌릴 수 있어요.
-        </p>
-      )}
-    </div>
-  );
+export function StudioOnnxLineExtractPanel({ model }: { model: StudioInspectorAsideModel }) {
+  const { selected, selectedReadableImageSource: src, elements, commit, patchEl, setSelectedId } = model;
+  if (selected?.type !== "image" || !src || selected.locked) return null;
+  const material = resolveManuscriptLineMaterial(selected, elements);
+  if (material.kind === "colorize-photo" && model.selectedWorkAssetDestructiveEditReason) return null;
+  const target = JSON.stringify([
+    model.studioRoute && studioWorkspaceDocumentIdentity(model.studioRoute), model.masterEditMode,
+    model.currentPageId, selected.id, material.kind, material.kind === "bg3d-lt" && material.output.line,
+  ]);
+  return <StudioManuscriptLineExtractLauncher key={target} src={src} material={material} onResult={(dataUrl) => {
+    if (material.kind === "colorize-photo") return patchEl(selected.id, { src: dataUrl });
+    const id = uid();
+    const next = buildManuscriptLineLayerInsertion(selected, elements, id, dataUrl);
+    if (!next || !commit(next)) return false;
+    setSelectedId(id);
+    return true;
+  }} />;
 }

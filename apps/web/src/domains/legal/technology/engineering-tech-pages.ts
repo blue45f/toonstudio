@@ -166,7 +166,7 @@ export const ENGINEERING_PAGES = [
     art: "recovery",
     question: t("실제 구현에서 무엇이 깨졌고 어떻게 고쳤나요?", "What actually broke during implementation, and how was it fixed?"),
     audience: t("깊은 구현 판단과 장애 사례가 궁금한 개발자", "Engineers who want deep implementation calls and incident cases"),
-    readingMinutes: 32,
+    readingMinutes: 33,
   },
   {
     id: "deck",

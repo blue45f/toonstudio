@@ -115,6 +115,13 @@ describe("studio advanced fill settings contract", () => {
 });
 
 describe("normalizeStudioAdvancedFillSettings", () => {
+  it("기존 올가미 채우기와 명시적으로 저장한 지우개 범위를 복구한다", () => {
+    for (const action of [false, true, "erase-current", "erase-visible"] as const) {
+      expect(normalizeStudioAdvancedFillSettings({ version: 1, lassoFill: action }).lassoFill).toBe(action);
+    }
+    expect(normalizeStudioAdvancedFillSettings({ version: 1, lassoFill: "erase-all" }).lassoFill).toBe(false);
+  });
+
   it.each([
     undefined,
     null,

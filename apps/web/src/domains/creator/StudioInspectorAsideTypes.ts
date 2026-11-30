@@ -88,7 +88,7 @@ export interface StudioInspectorAsideHandlers {
   ) => Promise<boolean>;
   activateCanvasTool: (tool: "select" | "draw", drawMode?: DrawMode) => void;
   activatePixelSelectionToolFromInspector: (
-    kind: StudioInspectorPixelSelectionToolId | "quick-select",
+    kind: StudioInspectorPixelSelectionToolId | "quick-select", intent?: "gap-repair",
   ) => void;
   addProceduralArtisticBrushRaster: (src: string, width: number, height: number, name: string, targetPageId: string, targetMasterEditMode: boolean) => boolean;
   replaceDrawWithHokusaiNaturalMedia: StudioHokusaiNaturalMediaReplaceHandler;
@@ -366,6 +366,7 @@ export interface StudioInspectorAsideProps {
   perspectiveEyeLevelY: number | null;
   perspectiveLockHorizon: boolean;
   pixelBrushRadius: number;
+  gapRepairPenActive?: boolean;
   pixelBusy: boolean;
   pixelCombine: SelectionOperationMode;
   pixelForceCircle: boolean;
@@ -466,6 +467,7 @@ export interface StudioInspectorAsideProps {
   setLayerMaskStrength: import("react").Dispatch<import("react").SetStateAction<number>>;
   setLiquifyRadius: import("react").Dispatch<import("react").SetStateAction<number>>;
   setLiquifyMode: import("react").Dispatch<import("react").SetStateAction<StudioLiquifyMode>>;
+  refineLiquifyStroke?: (mode: "reconstruct" | "smooth") => void;
   setLiquifyStrength: import("react").Dispatch<import("react").SetStateAction<number>>;
   setMagicResizeStrategy: import("react").Dispatch<import("react").SetStateAction<MagicResizeStrategy>>;
   setMenu: import("react").Dispatch<import("react").SetStateAction<StudioMenu | null>>;

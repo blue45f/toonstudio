@@ -7,6 +7,7 @@
  * - 상단/우측 소형 컨트롤 바에서만 화면비 전환, 농도 조절, 켜기/끄기를 처리한다.
  * - 단일 컷 높이가 현재 시야 높이의 1.4배를 넘으면 즉시 긴 컷 경고 배지를 표시한다.
  */
+import { createPortal } from "react-dom";
 import { AlertTriangle, Eye, EyeOff, Smartphone } from "lucide-react";
 import { useMemo, useState, type ReactElement } from "react";
 
@@ -39,6 +40,9 @@ export interface StudioWebtoonViewAreaOverlayProps {
   /** 1.4 화면 초과 긴 컷 표시용 선택 컷 목록. */
   readonly panels?: readonly WebtoonViewAreaPanelLike[];
   readonly className?: string;
+  /** 실제 편집기에서는 가림막만 원고 좌표계에 놓고, 조작부는 회전·확대하지 않는다. */
+  readonly maskHost?: HTMLElement;
+  readonly maskTransform?: string;
   readonly onChangeAspectRatio?: (ratio: WebtoonViewAreaAspectRatio) => void;
   readonly onToggleVisible?: (nextVisible: boolean) => void;
   readonly onChangeMaskOpacity?: (nextOpacity: number) => void;
@@ -83,6 +87,8 @@ export function StudioWebtoonViewAreaOverlay({
   showSafeMargins = true,
   panels = [],
   className,
+  maskHost,
+  maskTransform,
   onChangeAspectRatio,
   onToggleVisible,
   onChangeMaskOpacity,
@@ -171,22 +177,7 @@ export function StudioWebtoonViewAreaOverlay({
 
   const maskFill = `oklch(0.10 0.01 70 / ${currentOpacity.toFixed(2)})`;
 
-  return (
-    <div
-      data-webtoon-view-area-overlay="true"
-      data-aspect-ratio={currentRatio}
-      data-mask-visible={isVisible ? "true" : "false"}
-      className={cn(
-        "pointer-events-none relative select-none [word-break:keep-all]",
-        className,
-      )}
-      style={{
-        width: safeCanvasW * safeScale,
-        height: safeCanvasH * safeScale,
-      }}
-    >
-      {/* 상단·하단 반투명 시야 마스크 + 현재 스마트폰 표시 창 프레임 */}
-      {isVisible ? (
+  const mask = isVisible ? (
         <div
           aria-hidden="true"
           data-view-area-mask-layer="true"
@@ -268,7 +259,31 @@ export function StudioWebtoonViewAreaOverlay({
             );
           })}
         </div>
-      ) : null}
+      ) : null;
+
+  return (
+    <div
+      data-webtoon-view-area-overlay="true"
+      data-aspect-ratio={currentRatio}
+      data-mask-visible={isVisible ? "true" : "false"}
+      className={cn(
+        "pointer-events-none relative select-none [word-break:keep-all]",
+        className,
+      )}
+      style={maskHost ? undefined : {
+        width: safeCanvasW * safeScale,
+        height: safeCanvasH * safeScale,
+      }}
+    >
+      {/* 상단·하단 반투명 시야 마스크 + 현재 스마트폰 표시 창 프레임 */}
+      {maskHost && mask ? createPortal(
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 overflow-hidden">
+          <div className="pointer-events-none absolute left-0 top-0 origin-top-left" style={{
+            width: safeCanvasW * safeScale, height: safeCanvasH * safeScale, transform: maskTransform,
+          }}>{mask}</div>
+        </div>,
+        maskHost,
+      ) : mask}
 
       {/* 플로팅 컨트롤 바 (pointer-events-auto, 44px 터치 타깃) */}
       <div

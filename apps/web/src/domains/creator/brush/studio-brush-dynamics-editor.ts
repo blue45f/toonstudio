@@ -144,8 +144,8 @@ export function updateStudioBrushDynamicsScatterCount(
   const normalized = normalizeStudioBrushDynamicsSettings(settings);
   return normalizeStudioBrushDynamicsSettings({
     ...normalized,
-    ...(patch.count === undefined ? {} : { scatterCount: patch.count }),
-    ...(patch.jitter === undefined ? {} : { scatterCountJitter: patch.jitter }),
+    ...(patch.count === undefined ? {} : { stampsPerPosition: patch.count }),
+    ...(patch.jitter === undefined ? {} : { stampsPerPositionJitter: patch.jitter }),
   });
 }
 
