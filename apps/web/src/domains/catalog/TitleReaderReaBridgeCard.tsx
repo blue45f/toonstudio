@@ -1,5 +1,8 @@
 import { Clapperboard, Compass, Library, MessageSquareText } from "lucide-react";
 
+import type { MouseEventHandler } from "react";
+
+import { READER_DIARY_FOCUS_ID, READER_DIARY_HREF } from "@/domains/engagement/public/reader-diary-intent";
 import type { Title } from "@/shared/lib/types";
 
 import {
@@ -20,9 +23,13 @@ const bi = (ko: string, en: string) =>
 export function TitleReaderReaBridgeCard({
   title,
   episode,
+  reopen,
+  onOpenDiary,
 }: {
   readonly title: Title;
   readonly episode: number;
+  readonly reopen?: boolean;
+  readonly onOpenDiary?: MouseEventHandler<HTMLAnchorElement>;
 }) {
   useBilingualI18nRevision();
   const detailPath = `/title/${encodeURIComponent(title.slug)}`;
@@ -48,7 +55,7 @@ export function TitleReaderReaBridgeCard({
     },
     {
       id: "library",
-      href: "/library?tab=diary",
+      href: READER_DIARY_HREF,
       icon: Library,
       label: bi("감상 기록 남기기", "Save reading notes"),
       desc: bi("읽은 회차와 평점·메모를 내 서재에 남겨요", "Log episode progress and notes in your library"),
@@ -64,6 +71,7 @@ export function TitleReaderReaBridgeCard({
 
   return (
     <details
+      open={reopen}
       aria-label={bi("회차 감상 후 이어지는 활동", "Post-episode next steps")}
       data-testid="reader-rea-finish-bridge"
       className="reader-bridge-panel mt-4 rounded-2xl p-4 sm:p-5"
@@ -91,6 +99,9 @@ export function TitleReaderReaBridgeCard({
             <Link
               key={item.id}
               href={item.href}
+              id={item.id === "library" ? READER_DIARY_FOCUS_ID : undefined}
+              data-route-return-focus={item.id === "library" ? READER_DIARY_FOCUS_ID : undefined}
+              onClick={item.id === "library" ? onOpenDiary : undefined}
               className="reader-bridge-card group flex min-h-11 items-start gap-3 rounded-xl p-3 text-left"
             >
               <span className="reader-bridge-icon grid size-9 shrink-0 place-items-center rounded-lg">
