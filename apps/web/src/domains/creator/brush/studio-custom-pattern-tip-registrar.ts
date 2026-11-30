@@ -25,6 +25,8 @@ export interface CustomPatternTipRegisterOptions {
   readonly mode: CustomPatternTipMode;
   readonly colorMode?: CustomPatternTipColorMode;
   readonly targetSize?: CustomPatternTipSize;
+  /** 투명 원고에서는 흰색 잉크도 원래 알파로 찍는다. 기본값은 종이의 명도로 잉크를 분리한다. */
+  readonly useSourceAlpha?: boolean;
   /** 리본 모드 시 좌우 이음새 심리스 블렌드 폭(px, 0..32). 기본 6. */
   readonly ribbonSeamlessOverlapPx?: number;
   /** 스탬프 간격 비율(0.05..2.0). 리본은 1.0 권장. */
@@ -282,7 +284,7 @@ export function registerCustomPatternTipFromPixels(
 
       // 불투명 흑백 그림(종이 위 잉크)도 감지할 수 있도록 알파와 어두운 잉크 강도를 결합한다.
       const lumaDarkness = 255 - Math.round(0.299 * r + 0.587 * g + 0.114 * b);
-      const maskVal = colorMode === "alpha-mask" && a === 255 && lumaDarkness < 255
+      const maskVal = colorMode === "alpha-mask" && !options.useSourceAlpha && a === 255 && lumaDarkness < 255
         ? Math.max(lumaDarkness, Math.round(a * (lumaDarkness / 255)))
         : a;
       alphaOut[idx] = maskVal;

@@ -40,7 +40,7 @@ function lassoAbortError(): DOMException {
   return new DOMException("채우기를 취소했습니다.", "AbortError");
 }
 
-async function loadLassoPixels(
+export async function loadLassoPixels(
   src: string,
   outputSize: { width: number; height: number } | undefined,
   abort?: AbortSignal,

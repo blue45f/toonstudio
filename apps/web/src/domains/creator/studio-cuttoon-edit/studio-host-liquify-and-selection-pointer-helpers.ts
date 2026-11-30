@@ -346,6 +346,7 @@ export function runStudioPixelSelectionPointerSessionFinish(input: {
   readonly setPixelSel: (selection: PixelSelection | null) => void;
   readonly releaseCapture: (session: StudioPixelDragSession) => void;
   readonly clearPreview: () => void;
+  readonly finishBrushStroke?: (id: string, stroke: PixelSelection) => void;
   readonly commitSelectionState: (
     update: StudioPixelSelectionStateUpdate,
     operation: PixelSelectionHistoryOperation,
@@ -389,6 +390,12 @@ export function runStudioPixelSelectionPointerSessionFinish(input: {
     return true;
   }
   if (!input.cancelled) {
+    if (session.drag.tool === "brush" && input.finishBrushStroke) {
+      const drag: SelectionDragState = { ...session.drag, mode: "add" };
+      const stroke = releasePoint ? commitSelectionDragAtPoint(null, drag, releasePoint) : commitSelectionDrag(null, drag);
+      if (stroke) input.finishBrushStroke(session.elId, stroke);
+      return true;
+    }
     input.commitSelectionState(
       (previous) => (
         releasePoint

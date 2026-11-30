@@ -17,6 +17,7 @@ export const STUDIO_LIQUIFY_WORKER_PROTOCOL_VERSION = 1 as const;
 export const STUDIO_LIQUIFY_MAX_IMAGE_PIXELS = 64 * 1024 * 1024;
 
 export interface StudioLiquifyWorkerFieldRunRequest {
+  readonly smooth?: boolean;
   /** 변위 계산의 색 소스(frozen) — 워커에서 읽기만 한다. */
   readonly src: StudioImageDataLike;
   /** src와 동일 픽셀로 미리 채워진 작업 버퍼(work) — 워커가 변위 적용 결과로 덮어써 돌려준다. */
@@ -51,8 +52,7 @@ export interface StudioLiquifyWorkerStrokeRunRequest {
 
 /** 기존 Reconstruct/Smooth용 field 요청과 일반 브러시 stroke 요청을 모두 유지한다. */
 export type StudioLiquifyWorkerRunRequest =
-  | StudioLiquifyWorkerFieldRunRequest
-  | StudioLiquifyWorkerStrokeRunRequest;
+  (StudioLiquifyWorkerFieldRunRequest | StudioLiquifyWorkerStrokeRunRequest) & { readonly retainField?: boolean };
 
 export interface StudioLiquifyWorkerRunMessage {
   type: "studio-liquify/run";
@@ -65,6 +65,7 @@ export interface StudioLiquifyWorkerSuccessMessage {
   version: typeof STUDIO_LIQUIFY_WORKER_PROTOCOL_VERSION;
   /** false면 유효한 변위 필드가 만들어지지 않아 dst가 원본 그대로임을 뜻한다. */
   applied: boolean;
+  field?: LiquifyDisplacementField;
   dst: StudioImageDataLike;
 }
 
@@ -242,6 +243,8 @@ export function assertStudioLiquifyRequest(
       throw new RangeError("리퀴파이 ROI가 전체 이미지 경계를 벗어났습니다.");
     }
   }
+  if (value.retainField !== undefined && typeof value.retainField !== "boolean") throw new TypeError("변위 보존 옵션이 올바르지 않습니다.");
+  if (value.smooth !== undefined && (typeof value.smooth !== "boolean" || "stroke" in value)) throw new TypeError("변위 평활 옵션이 올바르지 않습니다.");
   if ("stroke" in value) {
     assertStudioLiquifyStroke(value.stroke);
     return;
@@ -273,5 +276,7 @@ export function studioLiquifyRequestTransfers(message: StudioLiquifyWorkerRunMes
 }
 
 export function studioLiquifySuccessTransfers(message: StudioLiquifyWorkerSuccessMessage): Transferable[] {
-  return uniqueArrayBufferTransfers([message.dst.data.buffer]);
+  const buffers = [message.dst.data.buffer];
+  if (message.field) buffers.push(message.field.dx.buffer, message.field.dy.buffer);
+  return uniqueArrayBufferTransfers(buffers);
 }

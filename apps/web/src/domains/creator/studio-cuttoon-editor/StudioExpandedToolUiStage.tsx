@@ -23,7 +23,8 @@ import type { StudioStoryEditorFindReplaceProps } from "../lettering/StudioStory
 import type { StudioAiProposalDiffGateProps } from "../planning/StudioAiProposalDiffGate";
 import type { StudioSixPerspectiveReviewDrawerProps } from "../planning/StudioSixPerspectiveReviewDrawer";
 import type { StudioStoryThreeViewWorkspaceProps } from "../planning/StudioStoryThreeViewWorkspace";
-import type { StudioWebtoonViewAreaOverlayProps } from "../reader-preview/StudioWebtoonViewAreaOverlay";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { useStudioDocumentGuide } from "../reader-preview/StudioDocumentGuideContext";
 import type { StudioShadingAssistWiredPanelProps } from "../shading/StudioShadingAssistWiredPanel";
 import type { StudioShadingLightBallOverlayProps } from "../shading/StudioShadingLightBallOverlay";
 import type { Studio3dRadialPieMenuProps } from "../studio-3d-ui/Studio3dRadialPieMenu";
@@ -84,6 +85,7 @@ export interface StudioExpandedToolUiStageProps {
   readonly loadedModule: Record<string, unknown>;
   readonly projectId?: string;
   readonly onBack: () => void;
+  readonly onCloseDrawer?: () => void;
   readonly onActivity: (message: string) => void;
 }
 
@@ -104,7 +106,10 @@ export function StudioExpandedToolUiStage({
   projectId,
   onBack,
   onActivity,
+  onCloseDrawer,
 }: StudioExpandedToolUiStageProps): ReactElement | null {
+  const documentGuide = useStudioDocumentGuide();
+  const bt = useBilingual("StudioExpandedToolUiStage");
   const resolvedProjectId = resolveActiveExpandedProjectId(projectId);
   const [workspace, setWorkspace] = useState<StudioExpandedLiveWorkspaceState>(() => readExpandedLiveWorkspace(resolvedProjectId));
   const [dialoguePages, setDialoguePages] = useState(() => readDialoguePagesFromLivePlanning(resolvedProjectId));
@@ -407,32 +412,16 @@ export function StudioExpandedToolUiStage({
       });
     case "webtoon-view-area-overlay":
       return (
-        <div className="space-y-3">
-          <label className="block rounded-xl border border-line bg-card p-3">
-            <div className="flex items-center justify-between text-xs text-fg-2">
-              <span className="font-medium text-fg">세로 스크롤 위치 미리보기</span>
-              <span className="tabular-nums">{workspace.webtoonViewArea.scrollTop}px</span>
-            </div>
-            <input
-              type="range" aria-label="세로 스크롤 위치" min={0} max={240} value={workspace.webtoonViewArea.scrollTop}
-              onChange={(event) => {
-                const scrollTop = event.currentTarget.valueAsNumber;
-                commitWorkspace("webtoon-view-area-overlay", `세로 시야 스크롤 위치를 ${scrollTop}px로 저장했습니다.`, (prev) => ({ ...prev, webtoonViewArea: { ...prev.webtoonViewArea, scrollTop } }));
-              }}
-              className="mt-2 h-7 w-full cursor-pointer accent-accent"
-            />
-          </label>
-          <div className="flex justify-center overflow-hidden rounded-xl border border-line bg-panel p-2">
-            {renderModuleComponent<StudioWebtoonViewAreaOverlayProps>(loadedModule, primaryExportName, {
-              canvasWidth: 240, canvasHeight: 480, scrollTop: workspace.webtoonViewArea.scrollTop, scale: 1,
-              visible: workspace.webtoonViewArea.visible, aspectRatio: workspace.webtoonViewArea.aspectRatio, maskOpacity: workspace.webtoonViewArea.maskOpacity,
-              panels: [{ id: "p1", y: 20, height: 180 }, { id: "p2", y: 220, height: 220 }],
-              onChangeAspectRatio: (aspectRatio) => commitWorkspace("webtoon-view-area-overlay", `스마트폰 시야 화면비(${aspectRatio})를 저장했습니다.`, (prev) => ({ ...prev, webtoonViewArea: { ...prev.webtoonViewArea, aspectRatio } })),
-              onToggleVisible: (visible) => commitWorkspace("webtoon-view-area-overlay", visible ? "스마트폰 시야 마스크를 켰습니다." : "스마트폰 시야 마스크를 껐습니다.", (prev) => ({ ...prev, webtoonViewArea: { ...prev.webtoonViewArea, visible } })),
-              onChangeMaskOpacity: (maskOpacity) => commitWorkspace("webtoon-view-area-overlay", `시야 마스크 농도를 ${Math.round(maskOpacity * 100)}%로 저장했습니다.`, (prev) => ({ ...prev, webtoonViewArea: { ...prev.webtoonViewArea, maskOpacity } })),
-            })}
-          </div>
-        </div>
+        <button
+          type="button" disabled={!documentGuide} className={cn(CHIP_BTN, CHIP_IDLE)}
+          onClick={() => {
+            if (!documentGuide) return;
+            documentGuide.select(resolvedProjectId);
+            onCloseDrawer?.();
+          }}
+        >
+          {bt("원고에서 휴대폰 한 화면 보기", "Show one phone screen on the canvas")}
+        </button>
       );
     case "mesh-warp-overlay":
       return (

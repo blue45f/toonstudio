@@ -3,6 +3,7 @@ import { Layer } from "react-konva/lib/ReactKonvaCore";
 
 import {
   planStudioDraftPreviewCompositeRuns,
+  resolveStudioDraftPreviewCompositeMode,
   resolveStudioDraftPreviewActiveLane,
 } from "./brush/studio-draw-rendering";
 import { StudioDrawNode } from "./brush/StudioDrawNode";
@@ -31,7 +32,7 @@ function draftPreviewLayerCanvas(layer: Konva.Layer | null): StudioDraftPreviewC
   return layer.getNativeCanvasElement() as StudioDraftPreviewCanvasElement;
 }
 
-/** Applies the only cross-Kanvas-layer blend mode used by draft previews. */
+/** 투명한 미리보기 캔버스 전체를 아래의 원고와 한 번만 합성한다. */
 function applyStudioDraftPreviewCanvasBlend(
   layer: Konva.Layer | null,
   mode: StudioDraftPreviewCompositeRun["mode"],
@@ -39,7 +40,8 @@ function applyStudioDraftPreviewCanvasBlend(
 ): void {
   const canvas = draftPreviewLayerCanvas(layer);
   if (!canvas) return;
-  canvas.style.mixBlendMode = mode === "backdrop-multiply" ? "multiply" : "normal";
+  canvas.style.mixBlendMode = mode === "backdrop-multiply" ? "multiply"
+    : mode === "source-over" ? "normal" : mode;
   canvas.style.zIndex = String(STUDIO_DRAFT_PREVIEW_CANVAS_Z_BASE + stackIndex);
   canvas.dataset.studioDraftPreviewBlend = mode;
 
@@ -162,7 +164,7 @@ export const StudioDraftPreviewLayers = memo(function StudioDraftPreviewLayers({
     if (normalActive) {
       applyStudioDraftPreviewCanvasBlend(
         effectiveNormalLayerRef.current,
-        "source-over",
+        resolveStudioDraftPreviewCompositeMode(normalActive),
         STUDIO_DRAFT_PREVIEW_ACTIVE_CANVAS_Z - STUDIO_DRAFT_PREVIEW_CANVAS_Z_BASE,
       );
       effectiveNormalLayerRef.current?.drawScene();

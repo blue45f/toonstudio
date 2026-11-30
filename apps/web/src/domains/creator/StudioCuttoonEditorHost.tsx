@@ -977,6 +977,7 @@ import {
   type SmartGuideOverlay,
 } from "./studio-smart-guides";
 import { SMUDGE_RADIUS_DEFAULT, SMUDGE_STRENGTH_DEFAULT } from "./studio-smudge";
+import { useStudioGapRepairPen } from "./selection/use-studio-gap-repair-pen";
 import { useStudioStableHandlers } from "./studio-stable-handlers";
 import {
   useStudioZoomGestureEngine,
@@ -9771,8 +9772,6 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const pixelSelectionHistoryRef = useRef(pixelSelectionHistory);
   pixelSelectionHistoryRef.current = pixelSelectionHistory;
   const pixelSelectionDocumentHistoryOwnsLatestEditRef = useRef(false);
-  // "wand"는 이 파일에서만 쓰는 로컬 확장 — StudioSelectionToolsPanel의 activeTool prop은 여전히
-  // SelectionToolKind만 받으므로(export 자체는 안 건드림), 그 패널에 넘길 때는 wand를 null로 좁힌다.
   const [pixelTool, setPixelTool] = useState<SelectionToolKind | "wand" | "quick-select" | null>(null);
   /** 원형 선택 — ellipse 도구를 정원으로 강제. */
   const [pixelForceCircle, setPixelForceCircle] = useState(false);
@@ -9783,6 +9782,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   const [liquifyMode, setLiquifyMode] = useState<StudioLiquifyMode>("push");
   const [liquifyBusy, setLiquifyBusy] = useState(false);
   const liquifyAbortRef = useRef<AbortController | null>(null);
+  const lastLiquifyStroke = useRef<import("./studio-liquify-browser").StudioRetainedLiquifyStroke | null>(null);
   const liquifyDragRef = useRef<StudioLiquifyPointerSession | null>(null);
   /** Live warp overlay (Konva.Image); updated outside React during drag. */
   const liquifyPreviewImageRef = useRef<Konva.Image>(null);
@@ -9823,7 +9823,10 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   }), [cancelLiquifyPointerSession]);
   const [pixelCombine, setPixelCombine] =
     useState<SelectionOperationMode>("replace");
-  const [pixelBusy, setPixelBusy] = useState(false);
+  const [otherPixelBusy, setPixelBusy] = useState(false);
+  const gapPen = useStudioGapRepairPen({ selectedId, currentPageId, masterEditMode, selectedIdRef, activeElementsRef, captureStudioMutationTicket,
+    canApplyStudioMutation, isLatestLayerContentMutationLocked, patchEl, pixelSelectionDocumentHistoryOwnsLatestEditRef, setError, announceDrawingShortcut });
+  const pixelBusy = otherPixelBusy || gapPen.busy;
   // 브러시 선택 반경(캔버스 표시 px) — 드래그 시작 시 요소 폭으로 나눠 정규화 반경으로 넘긴다.
   const [pixelBrushRadius, setPixelBrushRadius] = useState(SELECTION_BRUSH_RADIUS_DEFAULT);
   const [wandTolerance, setWandTolerance] = useState(MAGIC_WAND_TOLERANCE_DEFAULT);
@@ -11330,6 +11333,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       return t("studio.hostReason.fillAnimatedLayer", "애니메이션 레이어는 현재 프레임을 정적 이미지로 만든 뒤 채울 수 있어요.");
     }
     if (timelinePlaying) return t("studio.hostReason.fillTimelinePlaying", "타임라인 재생을 멈춘 뒤 채울 수 있어요.");
+    if (typeof advancedFillSettings.lassoFill === "string") return null;
     const referenceLayerCount = collectOverlappingStudioFillReferenceLayers(
       advancedFillRasterLayers,
       target.id,
@@ -13212,7 +13216,7 @@ const puppetWarpArmed =
   // 캔버스 제스처를 가로채는 도구는 여기서 한 번에 해제한다. 새 도구는 이 경계를
   // 먼저 호출해야 하며, 미적용 advanced-fill preview는 의도적으로 보존한다.
   function disarmAllPixelTools() {
-    cancelStudioRasterPreparation(); cancelLiquifyPointerSession();
+    gapPen.disarm(); cancelStudioRasterPreparation(); cancelLiquifyPointerSession();
     smudgeAbortRef.current?.abort(); smudgeAbortRef.current = null;
     dodgeBurnAbortRef.current?.abort(); dodgeBurnAbortRef.current = null;
     wetMixAbortRef.current?.abort(); wetMixAbortRef.current = null;
@@ -16195,46 +16199,47 @@ const puppetWarpArmed =
     }
   }
 
-  // 문지르기 브러시 — 누적된 정규화 좌표 스트로크로 픽셀을 재인코딩한다.
+  const retainedLiquify = lastLiquifyStroke.current;
+  const canRefineLiquify = !selectedImageMutationLocked && selected?.type === "image"
+    && retainedLiquify?.pageId === currentPageIdRef.current
+    && retainedLiquify.elementId === selected.id && retainedLiquify.resultSrc === selected.src;
+
   async function applyLiquifyStroke(
     elId: string,
     points: readonly StudioRasterRetouchNormalizedPoint[],
     strokeMode: StudioLiquifyMode = liquifyMode,
+    refinement?: "reconstruct" | "smooth",
   ) {
     if (liquifyBusy || liquifyAbortRef.current) return;
     const target = activeElementsRef.current.find((element) => element.id === elId);
     if (!target || target.type !== "image" || activeSurfaceReviewLocked || isEffectivelyLocked(target, groups)) return;
-    const applyPoints = thinStudioLiquifyPointsForApply(points);
+    const retained = lastLiquifyStroke.current;
+    const pageId = currentPageIdRef.current;
+    if (refinement && (!retained || retained.pageId !== pageId || retained.elementId !== elId || retained.resultSrc !== target.src)) return;
+    if (refinement === "reconstruct" && retained) {
+      if (!isLatestLayerContentMutationLocked(elId) && patchEl(elId, { src: retained.source })) {
+        expectStudioRasterImagePresentation({ elementId: elId, src: retained.source });
+      }
+      return;
+    }
     const mutationTicket = captureStudioMutationTicket();
     const controller = new AbortController();
     liquifyAbortRef.current = controller;
     setLiquifyBusy(true);
     try {
-      const [
-        { bakeLiquifyStrokeToCanvas },
-        { encodeStudioRetouchCanvasPng, loadStudioRetouchSourceImage, studioRetouchSourceDimensions },
-      ] = await Promise.all([loadStudioLiquifyBrowserRuntime(), loadStudioPixelEditBrushRuntime()]);
-      const img = await loadStudioRetouchSourceImage(target.src, controller.signal);
-      if (controller.signal.aborted) return;
-      const { width: w, height: h } = studioRetouchSourceDimensions(img);
-      const devicePts = applyPoints.map((p) => ({
-        x: p.x * w, y: p.y * h, ...(p.pressure === undefined ? {} : { pressure: p.pressure }),
-      }));
-      const radiusDevice = (liquifyRadius / Math.max(1, target.width)) * w;
-      const out = await bakeLiquifyStrokeToCanvas(
-        img, w, h, devicePts, radiusDevice, liquifyStrength / 100, createStudioPixelEditCanvas,
-        {
-          flipX: target.flipped ?? false, flipY: target.flippedY ?? false,
-          mode: strokeMode, stabilizer: 0.18, spacingRatio: 0.4, signal: controller.signal,
-        },
-      );
-      if (!out) return;
-      const src = await encodeStudioRetouchCanvasPng(out as HTMLCanvasElement, { signal: controller.signal });
-      if (!canApplyStudioMutation(mutationTicket)) return;
-      if (src !== target.src && !isLatestLayerContentMutationLocked(target.id)) {
-        if (patchEl(target.id, { src } as Partial<El>)) {
-          expectStudioRasterImagePresentation({ elementId: target.id, src });
-        }
+      const { renderStudioEditableLiquifyStroke } = await loadStudioLiquifyBrowserRuntime();
+      const result = await renderStudioEditableLiquifyStroke({
+        target, points: thinStudioLiquifyPointsForApply(points), radius: liquifyRadius, strength: liquifyStrength,
+        mode: strokeMode, retained: refinement === "smooth" ? retained ?? undefined : undefined,
+        createCanvas: createStudioPixelEditCanvas, signal: controller.signal,
+      });
+      if (!result || result.resultSrc === target.src || controller.signal.aborted || !canApplyStudioMutation(mutationTicket)) return;
+      const latest = activeElementsRef.current.find(element => element.id === elId);
+      if (latest?.type !== "image" || latest.src !== target.src || isLatestLayerContentMutationLocked(elId)) return;
+      const src = result.resultSrc;
+      if (patchEl(target.id, { src })) {
+        lastLiquifyStroke.current = { pageId, elementId: elId, ...result };
+        expectStudioRasterImagePresentation({ elementId: target.id, src });
       }
     } catch (err) {
       if (controller.signal.aborted || (err instanceof Error && err.name === "AbortError")) return;
@@ -16317,7 +16322,7 @@ const puppetWarpArmed =
     return runStudioPixelSelectionPointerSessionFinish({
       pointerEvent, cancelled, stage, pixelDragRef, pixelSelRef, setPixelSel,
       releaseCapture: releasePixelSelectionPointerCapture, clearPreview: clearPixelDragPreview,
-      commitSelectionState: commitPixelSelectionState,
+      commitSelectionState: commitPixelSelectionState, finishBrushStroke: gapPen.finish,
     });
   }
   pixelSelectionPointerGlobalEndRef.current = (event, cancelled) =>
@@ -16857,7 +16862,7 @@ const puppetWarpArmed =
     }
     if (
       hasPendingFillStrokes
-      && advancedFillSettings.referenceScope !== "current"
+      && (advancedFillSettings.referenceScope !== "current" || typeof advancedFillSettings.lassoFill === "string")
       && !flushPendingStrokeCommitsRef.current()
     ) {
       const message = t("studio.hostStatus.lineArtCommitFailed", "마지막 선화를 문서에 확정하지 못했어요. 잠금·동기화 상태를 확인한 뒤 다시 시도해 주세요.");
@@ -16886,6 +16891,9 @@ const puppetWarpArmed =
       if (!hasPendingFillStrokes) {
         entry = resolveEntry();
       }
+    }
+    if (entry.mode === "virtual-vector-fill" && typeof advancedFillSettings.lassoFill === "string") {
+      setAdvancedFillStatus(t("studio.lassoEraser.selectRaster", "편집할 래스터 레이어를 선택하세요.")); return;
     }
     if (entry.mode === "virtual-vector-fill") {
       disarmAllPixelTools();
@@ -16958,7 +16966,10 @@ const puppetWarpArmed =
     setAdvancedFillVirtualTarget(null);
     advancedFillVirtualReferenceRef.current = null;
     setTool("select");
-    const readyStatus = automaticallySelected
+    const readyStatus = typeof advancedFillSettings.lassoFill === "string"
+      ? t("studio.lassoEraser.guide", "지울 영역을 둘러싸세요. 손을 떼면 적용되며 한 번에 되돌릴 수 있습니다.")
+      : advancedFillSettings.lassoFill ? t("studio.lassoEraser.fillGuide", "도구를 켜고 채울 영역을 둘러싸세요.")
+      : automaticallySelected
       ? `‘${target.name || elementLabel(target)}’ 레이어를 선택하고 채우기를 준비했어요. 캔버스의 닫힌 영역을 탭하세요.`
       : t("studio.hostFillGuide.tapClosedArea", "캔버스의 닫힌 영역을 탭하세요. 적용 전까지는 문서가 바뀌지 않습니다.");
     if (selected?.id !== target.id || marqueeIds.length > 0) {
@@ -16976,6 +16987,7 @@ const puppetWarpArmed =
   }
 
   function updateAdvancedFillSettings(next: StudioAdvancedFillSettings) {
+    const actionChanged = next.lassoFill !== advancedFillSettingsRef.current.lassoFill;
     advancedFillUserRevisionRef.current += 1;
     advancedFillSettingsRef.current = next;
     setAdvancedFillSettingsState(next);
@@ -16987,6 +16999,7 @@ const puppetWarpArmed =
         ? "설정이 바뀌어 진행 중인 계산과 이전 미리보기를 취소했습니다. 캔버스를 다시 탭하세요."
         : "설정이 바뀌어 이전 채우기 미리보기를 취소했습니다. 캔버스를 다시 탭하세요.",
     );
+    if (actionChanged) setAdvancedFillStatus(null);
   }
 
   function cancelAdvancedFillPreview() {
@@ -17087,26 +17100,15 @@ const puppetWarpArmed =
     setError(null);
   }
 
-  // 탭 채우기와 둘러싸기(래소) 채우기는 같은 호스트 가방·미리보기 계약을 공유한다.
   const studioAdvancedFillRunHost = {
-    advancedFillAbortRef,
-    advancedFillBusy,
-    advancedFillArmed,
-    advancedFillRasterArmed,
-    selected,
-    advancedFillVirtualTarget,
-    setAdvancedFillStatus,
-    captureStudioMutationTicket,
-    pagesHiRef,
-    advancedFillPreview,
-    advancedFillRunIdRef,
-    setAdvancedFillBusy,
-    currentAdvancedFillVectorInput,
-    setAdvancedFillVirtualTarget,
-    advancedFillVirtualReferenceRef,
+    advancedFillAbortRef, advancedFillBusy, advancedFillArmed, advancedFillRasterArmed,
+    selected, advancedFillVirtualTarget, setAdvancedFillStatus,
+    captureStudioMutationTicket, pagesHiRef,
+    advancedFillPreview, advancedFillRunIdRef, setAdvancedFillBusy,
+    currentAdvancedFillVectorInput, setAdvancedFillVirtualTarget, advancedFillVirtualReferenceRef,
     advancedFillSettings,
-    advancedFillRasterLayers,
-    color,
+    advancedFillRasterLayers, color, commit, activeGroupsRef, localHiddenElementIdsRef,
+    advancedFillApplyingRef, activeSurfaceReviewLockedRef, pendingStrokeCommitsRef, t,
     createAdvancedFillSelectionMask,
     canApplyStudioMutation,
     activeElementsRef,
@@ -18037,7 +18039,7 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
       persistPendingStrokeEmergencyAutosaveRef.current("pointerup"),
     perspectiveRayRef,
     perspectiveGuideSnapRef,
-    pickCanvasColorAt,
+    pickCanvasColorAt, gapRepairPenTargetId: gapPen.targetId,
     pixelBrushRadius,
     pixelCombine,
     pixelDragRef,
@@ -18526,7 +18528,6 @@ function clearSelectionForEdit() {
     if (kind === "color-range") return null;
     return kind === "circle" ? "ellipse" : kind;
   }
-
   function isPixelSelectionActivationActive(kind: PixelSelectionActivationKind): boolean {
     if (kind === "color-range") return colorRangePickActive;
     const requestedTool = pixelSelectionToolForActivation(kind);
@@ -18788,7 +18789,7 @@ function clearSelectionForEdit() {
     activatePixelSelectionToolFromInspector(kind);
   }
 
-  function activatePixelSelectionToolFromInspector(kind: PixelSelectionActivationKind): void {
+  function activatePixelSelectionToolFromInspector(kind: PixelSelectionActivationKind, intent?: "gap-repair"): void {
     if (pixelBusy && pixelMarqueeRasterPreparationAbortRef.current === null) {
       announceDrawingShortcut("현재 픽셀 작업을 마친 뒤 선택 도구를 바꿀 수 있어요");
       return;
@@ -18797,7 +18798,7 @@ function clearSelectionForEdit() {
       setError("현재 작업면의 검토 잠금을 먼저 해제하세요.");
       return;
     }
-    const wasActive = isPixelSelectionActivationActive(kind);
+    const wasActive = isPixelSelectionActivationActive(kind) && (intent === "gap-repair") === Boolean(gapPen.targetId);
     disarmAllPixelTools();
     setTool("select");
     setMenu(null);
@@ -18806,6 +18807,7 @@ function clearSelectionForEdit() {
       setError("선택한 이미지 레이어의 편집 잠금을 먼저 해제하거나 다른 이미지를 선택하세요.");
       return;
     }
+    if (intent === "gap-repair" && !gapPen.arm()) return;
     const editableRasterCount = countStudioEditableRasterTargets(elements, groups);
     if (editableRasterCount === 0) {
       void preparePixelMarqueeRasterTarget(kind);
@@ -22082,7 +22084,7 @@ function clearSelectionForEdit() {
       perspectiveLockHorizon={perspectiveLockHorizon}
       perspectiveRulerActive={perspectiveRulerActive}
       pixelArtMode={pixelArtMode}
-      pixelBrushRadius={pixelBrushRadius}
+      pixelBrushRadius={pixelBrushRadius} gapRepairPenActive={Boolean(gapPen.targetId && gapPen.targetId === selectedId && pixelTool === "brush")}
       pixelBusy={pixelBusy}
       pixelCombine={pixelCombine}
       pixelDragPreview={pixelDragPreview}
@@ -22363,6 +22365,7 @@ function clearSelectionForEdit() {
       setLeftPanelOpenWithOverride={setLeftPanelOpenWithOverride}
       setLiquifyMode={setLiquifyMode}
       setLiquifyRadius={setLiquifyRadius}
+      refineLiquifyStroke={canRefineLiquify && selected ? (mode) => void applyLiquifyStroke(selected.id, [], liquifyMode, mode) : undefined}
       setLiquifyStrength={setLiquifyStrength}
       setLivingInkMode={setLivingInkMode}
       setLivingInkScope={setLivingInkScope}

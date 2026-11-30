@@ -271,6 +271,7 @@ function planSamples(
   brushId: string,
   path: readonly { x: number; y: number; pressure: number }[],
   options: {
+    scatterCount?: NormalizedStudioBrushDynamicsSettings["scatterCount"];
     baseSize?: number;
     seed?: number;
     centerX?: number;
@@ -279,6 +280,7 @@ function planSamples(
 ): readonly AnySample[] {
   if (isStudioWebCompetitiveBrushId(brushId)) {
     return planStudioWebCompetitiveSamplesForBrush(brushId, path, {
+      scatterCount: options.scatterCount,
       baseSize: options.baseSize,
       seed: options.seed,
     });
@@ -342,6 +344,7 @@ export function planStudioWebDrawingDynamicDabs(
   );
 
   const samples = planSamples(input.brushId, path, {
+    scatterCount: settings.scatterCount,
     baseSize: baseWidth,
     seed: input.seed ?? settings.seed,
     centerX: input.centerX,

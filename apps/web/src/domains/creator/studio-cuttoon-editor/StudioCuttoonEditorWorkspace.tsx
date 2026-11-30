@@ -14,7 +14,7 @@ import { useStudioInspectorDockSide } from "../studio-inspector-dock";
 import { useMediaQuery } from "@/shared/hooks/use-media-query";
 import { cn } from "@/shared/lib/utils";
 import { StudioCuttoonEditorCanvasColumn } from "./StudioCuttoonEditorCanvasColumn";
-import { StudioCuttoonEditorInspectorColumn } from "./StudioCuttoonEditorInspectorColumn";
+import { StudioInspectorFirstDisplay } from "./StudioInspectorFirstDisplay";
 import { StudioCuttoonEditorPanels } from "./StudioCuttoonEditorPanels";
 import { editorShellStatusText } from "../status-i18n/studio-editor-shell-status-i18n-r3c11";
 import { StudioCuttoonEditorSessionDialogs } from "./StudioCuttoonEditorSessionDialogs";
@@ -24,6 +24,7 @@ import { lazyRetry } from "@/shared/lib/lazy-retry";
 
 import "./studio-cinematic-canvas-v4.css";
 
+const StudioCuttoonEditorInspectorColumn = lazyRetry(() => import("./StudioCuttoonEditorInspectorColumn").then((module) => ({ default: module.StudioCuttoonEditorInspectorColumn })), "StudioCuttoonEditorInspectorColumn");
 const LazyStudioDrawingClarityPaneHeading = lazyRetry(() => import("./StudioDrawingClarityBar").then((module) => ({ default: module.StudioDrawingClarityPaneHeading })), "StudioDrawingClarityPaneHeading");
 const LazyStudioDrawingClarityRail = lazyRetry(() => import("./StudioDrawingClarityBar").then((module) => ({ default: module.StudioDrawingClarityRail })), "StudioDrawingClarityRail");
 const LazyStudioBrushWorkbenchDock = lazy(() => import("../brush/StudioBrushWorkbenchDock").then((module) => ({ default: module.StudioBrushWorkbenchDock })));
@@ -430,10 +431,12 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
               </button>
             </div>
           ) : (
+            <StudioInspectorFirstDisplay compact={compact} layersOpen={clarity?.panel === "layers"}>
             <StudioCuttoonEditorInspectorColumn {...s}
               presentationPanelsHidden={compact ? false : s.presentationPanelsHidden}
               visibleRightPanelOpen={compact ? clarity.panel === "layers" : s.visibleRightPanelOpen}
               setRightPanelOpenWithOverride={compact ? (next) => setClarityPanelOpen("layers", next) : s.setRightPanelOpenWithOverride} />
+            </StudioInspectorFirstDisplay>
           )}
             </div>
           </div>

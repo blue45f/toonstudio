@@ -430,9 +430,9 @@ function computeDoGEdges(
 
   const edges = new Uint8Array(total);
   for (let i = 0; i < total; i += 1) {
-    const diff = blur1[i] - 0.97 * blur2[i];
-    // Hyperbolic tangent or threshold activation for crisp inking
-    if (diff < -threshold * 0.1 || diff > threshold * 0.1) {
+    // 정규화한 두 흐림 값의 차이는 단색 면에서 밝기와 무관하게 0이다.
+    const diff = Math.abs(blur1[i] - blur2[i]);
+    if (diff > threshold * 0.1) {
       edges[i] = 255;
     }
   }

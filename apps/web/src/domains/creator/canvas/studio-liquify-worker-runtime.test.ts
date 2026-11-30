@@ -103,6 +103,29 @@ describe("studio-liquify.worker runtime", () => {
     expect(messages[1].dst.data).not.toEqual(src.data);
   });
 
+  it("마지막 획의 변위를 반환하고 매끄럽게 한 획은 최초 원본에서 다시 그린다", async () => {
+    const { messages, scope } = await loadWorkerHarness();
+    const width = 12, height = 8;
+    const src = { data: Uint8ClampedArray.from({ length: width * height * 4 }, (_, i) => i % 251), width, height };
+    const original = src.data.slice();
+    const stroke = { points: [{ x: 2, y: 3 }, { x: 8, y: 3 }], radiusPx: 3, strength: 0.8 };
+    const submit = (request: StudioLiquifyWorkerRunMessage["request"]) =>
+      scope.onmessage?.(new MessageEvent("message", { data: { type: "studio-liquify/run", version: 1, request } }));
+    submit({ src, dst: { ...src, data: original.slice() }, stroke, retainField: true });
+    const drawn = messages[1];
+    if (drawn?.type !== "studio-liquify/success" || !drawn.field) throw new Error("획의 변위가 없습니다.");
+    const prior = drawn.field.dx.slice();
+    submit({ src, dst: { ...src, data: original.slice() }, field: drawn.field, smooth: true, retainField: true });
+    const smooth = messages[2];
+    if (smooth?.type !== "studio-liquify/success" || !smooth.field) throw new Error("평활 변위가 없습니다.");
+    expect(smooth.field.dx).not.toEqual(prior);
+    expect(drawn.field.dx).toEqual(prior);
+    const expected = { ...src, data: original.slice() };
+    applyLiquifyDisplacement(src, expected, smooth.field);
+    expect(smooth.dst.data).toEqual(expected.data);
+    expect(src.data).toEqual(original);
+  });
+
   it("cropped RGBA에도 전체 canvas 좌표로 field를 만들고 full-frame과 byte-identical하게 적용한다", async () => {
     const { messages, scope } = await loadWorkerHarness();
     const canvasWidth = 20;

@@ -28,6 +28,7 @@ describe("StudioLineCleanupAndDustSection", () => {
 
   it("imageSrc와 onCommitImageSrc가 주어지면 먼지 제거·선화 정리·입체 팽창·분위기 색감이 실제 픽셀 러너를 실행한다", async () => {
     const onCommitImageSrc = vi.fn();
+    const onSelectDustMask = vi.fn(async () => true);
     vi.spyOn(runnerMod, "runStudioRasterDataUrlProcessor").mockImplementation(
       async (_src, processor) => {
         const sample = new Uint8ClampedArray([
@@ -45,32 +46,34 @@ describe("StudioLineCleanupAndDustSection", () => {
       <StudioLineCleanupAndDustSection
         imageSrc="data:image/png;base64,ORIGIN"
         onCommitImageSrc={onCommitImageSrc}
+        onSelectDustMask={onSelectDustMask}
       />,
     );
     openAllDisclosures(container);
 
-    fireEvent.click(screen.getByRole("button", { name: "먼지 마스크 표시" }));
-    await waitFor(() => expect(onCommitImageSrc).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("button", { name: "먼지 선택" }));
+    await waitFor(() => expect(onSelectDustMask).toHaveBeenCalledOnce());
+    expect(onCommitImageSrc).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("button", { name: "먼지 제거 적용" }));
-    await waitFor(() => expect(onCommitImageSrc).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(onCommitImageSrc).toHaveBeenCalledTimes(1));
 
     fireEvent.click(screen.getByRole("button", { name: "휘도→투명도 변환" }));
-    await waitFor(() => expect(onCommitImageSrc).toHaveBeenCalledTimes(3));
-    expect(onCommitImageSrc.mock.calls[2]?.[0]).toContain("_A1_0");
+    await waitFor(() => expect(onCommitImageSrc).toHaveBeenCalledTimes(2));
+    expect(onCommitImageSrc.mock.calls[1]?.[0]).toContain("_A1_0");
 
     fireEvent.click(screen.getByRole("button", { name: "선 색 변경 적용" }));
-    await waitFor(() => expect(onCommitImageSrc).toHaveBeenCalledTimes(4));
+    await waitFor(() => expect(onCommitImageSrc).toHaveBeenCalledTimes(3));
 
     fireEvent.click(screen.getByRole("button", { name: "선 폭 수정 적용" }));
-    await waitFor(() => expect(onCommitImageSrc).toHaveBeenCalledTimes(5));
+    await waitFor(() => expect(onCommitImageSrc).toHaveBeenCalledTimes(4));
 
     fireEvent.click(screen.getByRole("button", { name: "입체 팽창 적용" }));
-    await waitFor(() => expect(onCommitImageSrc).toHaveBeenCalledTimes(6));
+    await waitFor(() => expect(onCommitImageSrc).toHaveBeenCalledTimes(5));
 
     fireEvent.click(screen.getByRole("button", { name: "수묵 담채" }));
     fireEvent.click(screen.getByRole("button", { name: "분위기 색감 적용" }));
-    await waitFor(() => expect(onCommitImageSrc).toHaveBeenCalledTimes(7));
+    await waitFor(() => expect(onCommitImageSrc).toHaveBeenCalledTimes(6));
   });
 
   it("5-스톱 그라데이션 추출 콜백을 전달한다", () => {
