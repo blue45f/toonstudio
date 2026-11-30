@@ -42,12 +42,23 @@ export function zlibCompress(bytes: Uint8Array, level = 1): Uint8Array {
   return new Uint8Array(deflateSync(bytes, { level }));
 }
 
-export type FixtureBlockKind = "rgba" | "gray8" | "mask8";
+export type FixtureBlockKind = "rgba" | "gray8" | "mask8" | "gray1" | "mask1";
 
 export const FIXTURE_FORMATS: Readonly<Record<FixtureBlockKind, { channelOrder: number; channelCount: number; pixelBytesCode: number; decompressedBytes: number }>> = {
   rgba: { channelOrder: 0x21, channelCount: 4, pixelBytesCode: 5, decompressedBytes: BLOCK_PIXELS * 5 },
   gray8: { channelOrder: 0x11, channelCount: 1, pixelBytesCode: 2, decompressedBytes: BLOCK_PIXELS * 2 },
   mask8: { channelOrder: 0x01, channelCount: 0, pixelBytesCode: 1, decompressedBytes: BLOCK_PIXELS },
+  gray1: { channelOrder: 0x11, channelCount: 1, pixelBytesCode: 1, decompressedBytes: (BLOCK_PIXELS / 8) * 2 },
+  mask1: { channelOrder: 0x01, channelCount: 0, pixelBytesCode: 1, decompressedBytes: BLOCK_PIXELS / 8 },
+};
+
+/**
+ * 1비트 형식의 `Parameter` 아홉째 값부터(CELSYS 공식 샘플의 실측값). 열셋째 값 32가 알파 행 바이트 수(1비트)다. 8비트 형식은 앞선 판의
+ * 픽스처 값(열셋째 값 256)을 그대로 쓴다.
+ */
+const ONE_BIT_PARAMETER_TAIL: Readonly<Record<"gray1" | "mask1", readonly number[]>> = {
+  gray1: [8_192, 1, 32, 1, 32, 65_536, FIXTURE_BLOCK_EDGE, FIXTURE_BLOCK_EDGE, 8, 8, 1, 0],
+  mask1: [0, 0, 0, 1, 32, 0, FIXTURE_BLOCK_EDGE, FIXTURE_BLOCK_EDGE, 8, 8, 1, 0],
 };
 
 export interface FixtureAttributeSpec {
@@ -72,9 +83,9 @@ export function encodeOffscreenAttribute(spec: FixtureAttributeSpec): Uint8Array
     utf16be("Parameter"),
     u32be(spec.width, spec.height, columns, rows),
     u32be(format.channelOrder, 1, format.channelCount, format.pixelBytesCode),
-    u32be(65_536, 4, 1_024, 1),
-    u32be(FIXTURE_BLOCK_EDGE, 65_536, FIXTURE_BLOCK_EDGE, spec.kind === "rgba" ? 1_024 : 256),
-    u32be(8, 8, 0, 0),
+    spec.kind === "gray1" || spec.kind === "mask1"
+      ? u32be(...ONE_BIT_PARAMETER_TAIL[spec.kind])
+      : concatBytes(u32be(65_536, 4, 1_024, 1), u32be(FIXTURE_BLOCK_EDGE, 65_536, FIXTURE_BLOCK_EDGE, spec.kind === "rgba" ? 1_024 : 256), u32be(8, 8, 0, 0)),
   );
   const initColor = concatBytes(
     u32be(9),
@@ -160,6 +171,21 @@ export function maskBlockBytes(valueAt: (x: number, y: number) => number): Uint8
   return out;
 }
 
+/** 1비트 평면(행 32바이트 x 256행): 바이트 안에서 상위 비트가 왼쪽 픽셀이다. */
+export function bitPlaneBytes(bitAt: (x: number, y: number) => boolean): Uint8Array {
+  const rowBytes = FIXTURE_BLOCK_EDGE / 8;
+  const out = new Uint8Array(rowBytes * FIXTURE_BLOCK_EDGE);
+  for (let y = 0; y < FIXTURE_BLOCK_EDGE; y += 1) {
+    for (let x = 0; x < FIXTURE_BLOCK_EDGE; x += 1) if (bitAt(x, y)) out[y * rowBytes + (x >> 3)]! |= 0x80 >> (x & 7);
+  }
+  return out;
+}
+
+/** 해제 후 회색 1비트 블록: 알파 평면 뒤에 값 평면(값 1 = 흰색). 128 이상을 1로 본다. */
+export function gray1BlockBytes(pixelAt: (x: number, y: number) => readonly [number, number]): Uint8Array {
+  return concatBytes(bitPlaneBytes((x, y) => pixelAt(x, y)[1] >= 128), bitPlaneBytes((x, y) => pixelAt(x, y)[0] >= 128));
+}
+
 export interface FixtureOffscreenSpec {
   readonly width: number;
   readonly height: number;
@@ -169,7 +195,8 @@ export interface FixtureOffscreenSpec {
   /** 이 번호의 블록은 데이터 없이 둔다(초기 색을 따른다). */
   readonly emptyBlocks?: ReadonlySet<number>;
   /**
-   * 이미지 좌표 (x, y)의 픽셀. `rgba`는 [r, g, b, a], `gray8`은 [gray, alpha], `mask8`은 [value, 0, 0, 0]의 첫 값을 쓴다.
+   * 이미지 좌표 (x, y)의 픽셀. `rgba`는 [r, g, b, a], `gray8`·`gray1`은 [gray, alpha], `mask8`·`mask1`은 [value, 0, 0, 0]의 첫 값을 쓴다
+   * (1비트는 128 이상을 1로 본다).
    * 오프스크린 밖(블록 가장자리의 남는 부분)은 `padding`을 쓴다.
    */
   readonly pixelAt: (x: number, y: number) => readonly number[];
@@ -206,6 +233,8 @@ export function buildOffscreenFixture(spec: FixtureOffscreenSpec): BuiltOffscree
     let raw: Uint8Array;
     if (spec.kind === "rgba") raw = colorBlockBytes((x, y) => sample(x, y) as FixturePixel);
     else if (spec.kind === "gray8") raw = grayBlockBytes((x, y) => sample(x, y) as readonly [number, number]);
+    else if (spec.kind === "gray1") raw = gray1BlockBytes((x, y) => sample(x, y) as readonly [number, number]);
+    else if (spec.kind === "mask1") raw = bitPlaneBytes((x, y) => sample(x, y)[0]! >= 128);
     else raw = maskBlockBytes((x, y) => sample(x, y)[0]!);
     blocks.push({ compressed: zlibCompress(raw, spec.compressionLevel ?? 1), decompressedBytes: format.decompressedBytes });
   }

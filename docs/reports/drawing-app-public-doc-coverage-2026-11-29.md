@@ -19,6 +19,8 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
   - MediBang Paint 공식 사이트(`medibangpaint.com`)의 PC·Steam 릴리스 노트와 튜토리얼.
   - Clip Studio Paint 사용자 가이드 Ver.5.0(`help.clip-studio.com`).
   - Photopea 설명서(`photopea.com/learn`): 조정·필터, 브러시 도구, 흐림 갤러리, 소실점 등.
+  - Krita 설명서(`docs.krita.org`, 2026-11-30 열람): 브러시 센서 목록(`brush_settings/tablet_sensors.html`). 3절의 획 무작위
+    입력에만 썼고, 2절 결과 표의 출처에는 넣지 않았다.
   - 습식 잉크·수채: "Miralab Wet Ink" 라는 공개 저장소·사이트는 없다. 가장 가까운 공개 데모·논문(MoXi, Curtis et al. 1997 등)으로
     대조했다.
 - **분류**: 항목마다 ToonStudio 의 대응 모듈을 찾아 충족(제품에 연결됨), 부분(엔진만 있음·매개변수나 모드가 모자람), 없음으로 나눴다.
@@ -53,6 +55,25 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 색 바꾸기 | ibisPaint 강좌, Photopea 설명서 | `color.replace-color`([blue45f/toonstudio#3020](https://github.com/blue45f/toonstudio/pull/3020)) |
 | 평행선·동심원·방사선 그라데이션 | ibisPaint 강좌 | `render.wave-gradation`(같은 PR) |
 | 시어(비침 무늬) | ibisPaint 강좌 | `texture.sheer`(같은 PR) |
+| 스캐터 점당 개수·개수 지터(순위 19) | 네 앱 | 브러시 동역학 `stampsPerPosition`·`stampsPerPositionJitter`([blue45f/toonstudio#3030](https://github.com/blue45f/toonstudio/pull/3030)) |
+| 리퀴파이 복원·매끄럽게(순위 18) | Procreate 핸드북, GIMP 설명서 | 여러 획 누적 세션·브러시 크기 매끄럽게([blue45f/toonstudio#3033](https://github.com/blue45f/toonstudio/pull/3033)) |
+| 글리치 4방식 | Procreate 핸드북 | `distort.glitch`([blue45f/toonstudio#3034](https://github.com/blue45f/toonstudio/pull/3034)) |
+| 평균색 | Photopea 안내 | `blur.average`(같은 PR) |
+| 젖빛 유리 보통·확대·이동 | ibisPaint 강좌 | `blur.frosted-glass`(같은 PR) |
+| 극좌표(위상·여백, 양방향) | ibisPaint 강좌 | `distort.polar-coordinates`(같은 PR) |
+| 입체화(평행) | ibisPaint 강좌 | `stylize.parallel-extrude`(같은 PR) |
+| 회전 대칭 갈래 수 2~32(홀수 포함) | MediBang 강좌(회전 대칭 펜의 "수", 꽃잎 5갈래) | 대칭 갈래 수 선택지 2·3·4·5·6·8·10·12·16·24·32(같은 PR) |
+| 사각 모자이크 큰 칸 2~256·회전(순위 23) | MediBang 설명서, ibisPaint 강좌 | `pixelate.square`([blue45f/toonstudio#3035](https://github.com/blue45f/toonstudio/pull/3035)) |
+| 렌즈 흐림 빛 강조·조리개(순위 20) | MediBang 설명서, ibisPaint 강좌 | `blur.lens-bokeh`(같은 PR) |
+| 결정화(칸 크기·무작위도·타일링, 순위 82 일부) | CSP 사용 설명서(Filters › Crystallize), Photopea 4.2 안내 | `pixelate.crystallize`(이 줄을 더한 PR) |
+| 획 시작 무작위 회전, 획마다 한 번 정하는 입력(순위 76 일부) | Procreate 핸드북(Shape › Randomized), Krita 설명서(Sensors › Fuzzy Stroke) | 브러시 동역학 입력원 `stroke-random`("획 무작위", 각도에 켜면 −180~180°)(같은 PR) |
+
+2026-11-30 main 에는 다른 작업(커밋 `b82d0862a`, "기존 드로잉 엔진을 원고 편집과 브러시 설정에 연결")이 아래 4절의 1·4·5·6·10·12위에
+해당하는 기능을 연결했다: 올가미 지우개(`fill/studio-lasso-eraser.ts`), 틈 메우기 펜과 작은 영역 선택(`selection/studio-gap-repair-pen.ts`·
+`selection/studio-small-region-selection.ts`), 문서 보기 영역 가이드(`reader-preview/StudioDocumentViewAreaGuide.tsx`), 브러시 합성 방식
+(`brush/studio-brush-composite-settings.ts`), 그라데이션 맵 사용자 라이브러리(`filter/studio-gradient-map-library.ts`), 원고 선화 추출
+(`lt-convert/studio-manuscript-line-extract.ts`). 이 대조는 그 연결이 공개 문서의 세부(예: 올가미 지우개의 "모든 레이어")까지 맞는지
+다시 확인하지 않았다.
 
 같은 날 GPU 커널 세 개(잠재 안료, 셰이더 필압·이빨, 젖은 종이 흐름층)를 소프트웨어 WebGPU·WebGL2 에서 실제로 돌려 CPU 재현과
 대조했다([`brush-filter-rea-internalization-2026-10-29.md`](brush-filter-rea-internalization-2026-10-29.md) 6절).
@@ -63,21 +84,19 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 
 | 순위 | 빈자리 | 출처 | 노력 | 현재 |
 | ---: | --- | --- | --- | --- |
-| 1 | 올가미 지우개 + 모든 레이어 지우기 | CSP·ibisPaint·MediBang | S | 올가미 채우기만 있음 |
+| 1 | 올가미 지우개 + 모든 레이어 지우기 | CSP·ibisPaint·MediBang | S | 다른 작업이 올가미 지우개 연결(3절) |
 | 3 | 더하기(발광)·반전 라이브 혼합 | CSP·ibisPaint | S | 선형 닷지는 병합 베이크 전용 |
-| 4 | 덜 칠한 부분 칠하기 펜 + 먼지→선택 영역 | CSP | S | `fill/studio-fill-leftover.ts` 엔진은 채우기 후처리로만 씀 |
-| 5 | 캔버스 위 휴대폰 한 화면 가이드 | CSP | S | 연재폭 가이드·모바일 미리보기만 |
-| 6 | 브러시별 혼합 모드(그리기 전에 선택) | CSP·Procreate·ibisPaint·Photopea | M | 그린 뒤 인스펙터에서만 |
+| 4 | 덜 칠한 부분 칠하기 펜 + 먼지→선택 영역 | CSP | S | 다른 작업이 틈 메우기 펜·작은 영역 선택 연결(3절) |
+| 5 | 캔버스 위 휴대폰 한 화면 가이드 | CSP | S | 다른 작업이 보기 영역 가이드 연결(3절) |
+| 6 | 브러시별 혼합 모드(그리기 전에 선택) | CSP·Procreate·ibisPaint·Photopea | M | 다른 작업이 브러시 합성 방식 연결(3절) |
 | 7 | 어떤 브러시로든 지우기·문지르기 | CSP·Procreate·MediBang | M | 지우개 프리셋만 |
 | 8 | 손떨림 보정 확장(필압 평활·모션 필터링·빠른 획 강화) | CSP·Procreate·ibisPaint | M | 프리셋 6종 |
 | 9 | 래스터 그라데이션 도구 | ibisPaint | M | 도형·배경 전용 엔진 |
-| 10 | 그라데이션 맵 편집기·사용자 라이브러리 | Procreate·MediBang | M | 정지점 색만 편집 |
+| 10 | 그라데이션 맵 편집기·사용자 라이브러리 | Procreate·MediBang | M | 다른 작업이 사용자 라이브러리 연결(3절) |
 | 11 | 팁·그레인 만들기 + 무이음 자동 반복 | 네 앱 | M | 등록기 엔진만 |
-| 12 | 선화 추출 통합 대화상자 | CSP·MediBang | M | 기능이 흩어져 있음 |
+| 12 | 선화 추출 통합 대화상자 | CSP·MediBang | M | 다른 작업이 원고 선화 추출 대화상자 연결(3절) |
 | 13 | 망점(톤) 체계 확장 | 네 앱 | M | 5모양·16타일 |
 | 17 | 블러 중심·방향·거리 확장 | 네 앱 | M | 중심 고정 |
-| 18 | 리퀴파이 복원·매끄럽게 연결 | Procreate·ibisPaint | S | 엔진·패널 버튼 있음, 마운트가 핸들러를 넘기지 않음(작업 중) |
-| 19 | 스캐터 점당 개수·개수 지터 | 네 앱 | S | 작업 중 |
 
 ## 5. 근거 경계와 확인할 것
 

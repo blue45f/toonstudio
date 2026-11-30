@@ -1,0 +1,185 @@
+/**
+ * `.clip` 레이어 효과 설정(`Layer.LayerEffectInfo`)에서 효과 종류와 켜짐, 테두리 효과의 굵기·색을 읽는다. 효과는 적용하지 않는다.
+ * 사실의 출처는 설계 문서 3.11절에 있다: 배치는 CLIP STUDIO PAINT 5.1.5(macOS)의 읽기·쓰기 함수를 Ghidra로 정적 분석해 알아냈고(R1),
+ * CELSYS 공식 샘플의 실제 BLOB 33개(R0)와 바이트 단위로 맞춰 보았다. 디컴파일한 코드는 옮기지 않았고 아래 배치만 자체 표현으로 적었다.
+ *
+ * 배치(모두 빅엔디언):
+ * - 머리: `u32 전체 길이`(BLOB 시작부터), `u32 판`(0~2만 읽는다. CSP도 3 이상은 읽지 않는다).
+ * - 절 이름: `u32 글자 수` + UTF-16BE 이름. 절은 정해진 순서로 오고 빠질 수 있다.
+ * - `EffectEdge`(테두리, 길이 없음): `u32 켜짐`, `f64 굵기`, 색 `u32` 셋(R·G·B, 0xFFFFFFFF가 최대).
+ * - `EffectTone`(톤, 길이 없음): `u32 켜짐` 뒤에 판 0은 48바이트, 판 1은 56바이트, 판 2는 72바이트가 더 온다. 이 절이 없으면 뒤의 절은
+ *   읽지 않는다(CSP의 읽기 함수도 그렇다).
+ * - 그 뒤 길이 있는 절(`u32 길이`가 그 필드부터 센 절 길이): `EffectTextureMap`(`u32 켜짐`…), `EffectApplyOpacity`, `EffectToneAreaColor`,
+ *   `EffectTonePosterize`, `EffectWaterEdge`(`u32 켜짐`…), `EffectLine`(`u32 켜짐`…). 길이를 따라 건너뛰므로 새 판이 늘린 칸도 읽을 수 있다.
+ */
+
+import { ClipDocumentError } from "./chunked-sqlite-document-types";
+import { clipDiagnosticText } from "./chunked-sqlite-issues";
+import { readClipLayerCell } from "./chunked-sqlite-layer-cells";
+
+import type { ClipReaderContext } from "./chunked-sqlite-document-reader";
+import type { ClipLayerEffectKind, ClipLayerEffects, ClipSqliteValue } from "./chunked-sqlite-document-types";
+import type { ClipIssueList } from "./chunked-sqlite-issues";
+
+/** 효과 설정 BLOB 하나의 상한. 실제 BLOB은 수백 바이트다(R0: 610바이트). 판독기에게는 이보다 1 큰 값을 요청한다. */
+export const CLIP_EFFECT_INFO_MAX_BYTES = 65_536;
+const EFFECT_BATCH = 16;
+/** 판마다 `EffectTone`의 `u32 켜짐` 뒤 바이트 수(R1: 판 0 = f64·u32 셋·f64·u32 다섯, 판 1은 u32 둘, 판 2는 f64 둘을 더 읽는다). */
+const TONE_TAIL_BYTES: readonly number[] = [48, 56, 72];
+const EDGE_TAIL_BYTES = 20;
+const MAX_NAME_CHARS = 64;
+/** 길이 있는 절: 이름, 켜짐 칸이 있는 효과의 종류(없으면 다른 효과의 부속 설정이다). */
+const SIZED_SECTIONS: readonly (readonly [string, ClipLayerEffectKind | null])[] = [
+  ["EffectTextureMap", "texture-map"],
+  ["EffectApplyOpacity", null],
+  ["EffectToneAreaColor", null],
+  ["EffectTonePosterize", null],
+  ["EffectWaterEdge", "water-edge"],
+  ["EffectLine", "line"],
+];
+const KIND_NAMES: Readonly<Record<ClipLayerEffectKind, string>> = {
+  edge: "테두리",
+  tone: "톤",
+  "texture-map": "텍스처",
+  "water-edge": "수채 경계",
+  line: "선 추출",
+};
+
+/** 효과 종류의 한국어 이름(진단 문구와 사전 점검에 쓴다). */
+export function clipLayerEffectKindName(kind: ClipLayerEffectKind): string {
+  return KIND_NAMES[kind];
+}
+
+/** 설정 칸 하나를 푼 결과. `issue`는 알릴 것이 있을 때만 있다(`resource`면 한도 진단이다). */
+export interface ClipLayerEffectParse {
+  readonly effects: ClipLayerEffects | null;
+  readonly issue: { readonly code: string; readonly message: string; readonly resource: boolean } | null;
+}
+
+function invalid(message: string): ClipLayerEffectParse {
+  return { effects: null, issue: { code: "clip-layer-effect-info-invalid", message: `LayerEffectInfo를 읽지 못했다: ${message}`, resource: false } };
+}
+
+/**
+ * `LayerEffectInfo` 칸 하나를 푼다. 판독기는 `CLIP_EFFECT_INFO_MAX_BYTES + 1`바이트까지 돌려주므로 그보다 길면 한도를 넘은 것이다.
+ * 머리의 전체 길이가 BLOB보다 길거나 절이 그 안에 들지 않으면 invalid로 알리고 효과는 null이다.
+ */
+export function parseClipLayerEffectInfo(cell: ClipSqliteValue): ClipLayerEffectParse {
+  if (cell === null) {
+    return { effects: null, issue: { code: "clip-layer-effect-info-missing", message: "LayerEffectAttached가 1인데 LayerEffectInfo가 없어 효과 종류를 모른다", resource: false } };
+  }
+  if (!(cell instanceof Uint8Array)) return invalid("BLOB이 아니다");
+  if (cell.byteLength > CLIP_EFFECT_INFO_MAX_BYTES) {
+    return { effects: null, issue: { code: "clip-layer-effect-info-too-large", message: `LayerEffectInfo가 한도 ${CLIP_EFFECT_INFO_MAX_BYTES}바이트를 넘어 읽지 않았다`, resource: true } };
+  }
+  if (cell.byteLength < 8) return invalid(`머리(8바이트)보다 짧다(${cell.byteLength}바이트)`);
+  const view = new DataView(cell.buffer, cell.byteOffset, cell.byteLength);
+  const end = view.getUint32(0, false);
+  const version = view.getUint32(4, false);
+  if (end < 8 || end > cell.byteLength) return invalid(`머리의 전체 길이 ${end}가 BLOB 길이 ${cell.byteLength}와 맞지 않는다`);
+  if (version >= TONE_TAIL_BYTES.length) {
+    return { effects: null, issue: { code: "clip-layer-effect-version-unknown", message: `LayerEffectInfo 판 ${version}은 읽지 않는다(0~2만 안다)`, resource: false } };
+  }
+  let at = 8;
+  /** 지금 위치의 절 이름이 `name`이면 이름을 건너뛰고 true, 아니면 위치를 두고 false. 이름이 BLOB 밖으로 나가면 null. */
+  const takeName = (name: string): boolean | null => {
+    if (at + 4 > end) return false;
+    const chars = view.getUint32(at, false);
+    if (chars > MAX_NAME_CHARS || at + 4 + chars * 2 > end) return null;
+    if (chars !== name.length) return false;
+    for (let index = 0; index < chars; index += 1) if (view.getUint16(at + 4 + index * 2, false) !== name.charCodeAt(index)) return false;
+    at += 4 + chars * 2;
+    return true;
+  };
+  const enabled: ClipLayerEffectKind[] = [];
+  let edge: ClipLayerEffects["edge"] = null;
+
+  const hasEdge = takeName("EffectEdge");
+  if (hasEdge === null) return invalid("EffectEdge 절 이름이 BLOB 밖으로 나간다");
+  if (hasEdge) {
+    if (at + 4 + EDGE_TAIL_BYTES > end) return invalid("EffectEdge 절이 BLOB 밖으로 나간다");
+    const on = view.getUint32(at, false) !== 0;
+    const component = (offset: number): number => view.getUint32(at + 12 + offset, false) >>> 24;
+    edge = { enabled: on, width: view.getFloat64(at + 4, false), color: { r: component(0), g: component(4), b: component(8) } };
+    if (on) enabled.push("edge");
+    at += 4 + EDGE_TAIL_BYTES;
+  }
+  const hasTone = takeName("EffectTone");
+  if (hasTone === null) return invalid("EffectTone 절 이름이 BLOB 밖으로 나간다");
+  if (hasTone) {
+    const toneBytes = 4 + TONE_TAIL_BYTES[version]!;
+    if (at + toneBytes > end) return invalid("EffectTone 절이 BLOB 밖으로 나간다");
+    if (view.getUint32(at, false) !== 0) enabled.push("tone");
+    at += toneBytes;
+    for (const [name, kind] of SIZED_SECTIONS) {
+      const present = takeName(name);
+      if (present === null) return invalid(`${name} 절 이름이 BLOB 밖으로 나간다`);
+      if (!present) continue;
+      if (at + 4 > end) return invalid(`${name} 절의 길이 칸이 BLOB 밖으로 나간다`);
+      const size = view.getUint32(at, false);
+      const needs = kind === null ? 4 : 8;
+      if (size < needs || at + size > end) return invalid(`${name} 절 길이 ${size}가 남은 ${end - at}바이트와 맞지 않는다`);
+      if (kind !== null && view.getUint32(at + 4, false) !== 0) enabled.push(kind);
+      at += size;
+    }
+  }
+  return { effects: { version, enabled, edge }, issue: null };
+}
+
+/** 효과 설정을 읽을 레이어: 결과 배열의 위치, `Layer.MainId`, 진단에 붙일 경로. */
+export interface ClipLayerEffectTarget {
+  readonly index: number;
+  readonly id: number;
+  readonly path: string;
+}
+
+/**
+ * 대상 레이어(`LayerEffectAttached`가 1인 레이어)의 `LayerEffectInfo`를 레이어 16개씩 레이어 행에서 다시 읽어 푼다. 레이어마다 적용하지 않는
+ * 효과를 `clip-layer-effect-not-applied`(의도된 미지원)로 알린다: 켜진 효과의 이름을 싣고, 설정을 읽지 못했으면 종류 없이 알린다. 설정을
+ * 읽었는데 켜진 효과가 없으면 알리지 않는다. 판독기가 실패해도 가져오기를 멈추지 않는다(중단 신호는 그대로 던진다).
+ */
+export async function readClipLayerEffects(
+  ctx: ClipReaderContext,
+  unsupported: ClipIssueList,
+  targets: readonly ClipLayerEffectTarget[],
+): Promise<Map<number, ClipLayerEffects>> {
+  const effects = new Map<number, ClipLayerEffects>();
+  const pending = new Map<number, ClipLayerEffectTarget[]>();
+  for (const target of targets) pending.set(target.id, [...(pending.get(target.id) ?? []), target]);
+  const notApplied = (target: ClipLayerEffectTarget, parsed: ClipLayerEffects | null): void => {
+    if (parsed !== null && parsed.enabled.length === 0) return;
+    const names = parsed === null ? "LayerEffectAttached = 1" : parsed.enabled.map(clipLayerEffectKindName).join("·");
+    unsupported.add("semantic", "clip-layer-effect-not-applied", `레이어 효과(${names}): 효과를 적용하지 않고 효과 전 픽셀을 싣는다`, target.path);
+  };
+  const settle = (id: number, cell: ClipSqliteValue | undefined): void => {
+    const parsed = cell === undefined ? null : parseClipLayerEffectInfo(cell);
+    for (const target of pending.get(id) ?? []) {
+      if (parsed?.issue != null) {
+        if (parsed.issue.resource) unsupported.add("resource", parsed.issue.code, parsed.issue.message, target.path);
+        else ctx.warnings.add("semantic", parsed.issue.code, parsed.issue.message, target.path);
+      }
+      if (parsed?.effects != null) effects.set(target.index, parsed.effects);
+      notApplied(target, parsed?.effects ?? null);
+    }
+    pending.delete(id);
+  };
+  if (targets.length > 0) {
+    try {
+      const present = await readClipLayerCell(
+        ctx,
+        "레이어 효과 설정",
+        { name: "LayerEffectInfo", limit: CLIP_EFFECT_INFO_MAX_BYTES + 1, textLimit: 0 },
+        [...pending.keys()],
+        EFFECT_BATCH,
+        (id, cell) => settle(id, cell),
+      );
+      if (!present) for (const id of [...pending.keys()]) settle(id, null);
+    } catch (error) {
+      if (!(error instanceof ClipDocumentError && error.code === "reader-failed")) throw error;
+      ctx.warnings.add("semantic", "clip-layer-effect-unreadable", `레이어 효과 설정을 끝까지 읽지 못해 남은 레이어의 effects는 null이다: ${clipDiagnosticText(error.message, 200)}`);
+    }
+  }
+  // 칸을 읽지 못한 레이어(판독기 실패, 행을 다시 집지 못함)도 적용하지 않는 효과는 알린다.
+  for (const id of [...pending.keys()]) settle(id, undefined);
+  return effects;
+}

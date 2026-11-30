@@ -17,6 +17,7 @@ import {
   updateStudioBrushDynamicsTaper,
   type StudioBrushDynamicsPropertyKey,
 } from "./studio-brush-dynamics-editor";
+import { STUDIO_BRUSH_DYNAMICS_SOURCE_I18N_KO } from "./studio-brush-dynamics-source-i18n";
 
 import type {
   NormalizedStudioBrushDynamicsMapping,
@@ -26,6 +27,7 @@ import type {
 } from "./studio-brush-dynamics";
 
 import { SwitchIndicator } from "@/shared/components/ui/switch";
+import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
 const StudioBrushAdvancedCspSection = lazy(() =>
@@ -53,10 +55,14 @@ const OUTPUTS: readonly {
   { id: "roundness", label: "원형도", description: "펜촉의 납작한 정도" },
 ] as const;
 
+type StudioBrushDynamicsSourceI18nKey = keyof typeof STUDIO_BRUSH_DYNAMICS_SOURCE_I18N_KO;
+
 const SOURCES: readonly {
   id: StudioBrushDynamicsUiSource;
   label: string;
   hint: string;
+  /** Translation keys for sources added after the Korean-only list; label/hint stay the fallback. */
+  i18n?: { label: StudioBrushDynamicsSourceI18nKey; hint: StudioBrushDynamicsSourceI18nKey };
 }[] = [
   { id: "pressure", label: "필압", hint: "펜을 누르는 힘" },
   { id: "tangential-pressure", label: "배럴 압력", hint: "지원 펜의 옆면 압력" },
@@ -65,6 +71,15 @@ const SOURCES: readonly {
   { id: "tilt-azimuth", label: "기울기 방향", hint: "펜을 눕힌 방향" },
   { id: "twist", label: "펜 회전", hint: "지원 펜의 배럴 회전" },
   { id: "direction", label: "획 방향", hint: "현재 획이 진행하는 방향" },
+  {
+    id: "stroke-random",
+    label: STUDIO_BRUSH_DYNAMICS_SOURCE_I18N_KO["studio.brushDynamics.source.strokeRandom"],
+    hint: STUDIO_BRUSH_DYNAMICS_SOURCE_I18N_KO["studio.brushDynamics.source.strokeRandomHint"],
+    i18n: {
+      label: "studio.brushDynamics.source.strokeRandom",
+      hint: "studio.brushDynamics.source.strokeRandomHint",
+    },
+  },
   { id: "random", label: "랜덤", hint: "획마다 재현되는 결정론적 변화" },
 ] as const;
 
@@ -79,6 +94,8 @@ function defaultMapping(
   source: StudioBrushDynamicsSource
 ): StudioBrushDynamicsMappingSettings {
   if (property === "angle") {
+    // Procreate Shape "Randomized": a whole-turn rotation drawn once at stroke start, centred on base.
+    if (source === "stroke-random") return { source, mode: "add", from: -180, to: 180, amount: 1, curve: 1 };
     if (source === "direction" || source === "twist" || source === "tilt-azimuth") {
       return { source, mode: "add", from: 0, to: 360, amount: 1, curve: 1 };
     }
@@ -368,6 +385,10 @@ export function StudioBrushDynamicsInputMatrix({
   settings,
   onSettingsChange,
 }: StudioBrushDynamicsControlsProps) {
+  const t = useT();
+  const sources = SOURCES.map((source) => (source.i18n
+    ? { ...source, label: t(source.i18n.label, source.label), hint: t(source.i18n.hint, source.hint) }
+    : source));
   return (
     <details className="group rounded-xl border border-line bg-card/45">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-2.5 px-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
@@ -392,7 +413,7 @@ export function StudioBrushDynamicsInputMatrix({
           재생해도 동일하게 복원돼요.
         </p>
         {OUTPUTS.map((output) => {
-          const activeSources = SOURCES.filter((source) => (
+          const activeSources = sources.filter((source) => (
             inputIsActive(settings, output.id, source.id)
           ));
           return (
@@ -417,7 +438,7 @@ export function StudioBrushDynamicsInputMatrix({
                 />
               </summary>
               <div className="grid gap-1.5 border-t border-line p-2 sm:grid-cols-2">
-                {SOURCES.map((source) => (
+                {sources.map((source) => (
                   <SourceControl
                     key={source.id}
                     settings={settings}

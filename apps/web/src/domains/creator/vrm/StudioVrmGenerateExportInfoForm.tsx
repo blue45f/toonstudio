@@ -45,6 +45,8 @@ export interface StudioVrmGenerateExportInfoFormProps {
   readonly onForgetProfile: () => void;
   readonly onThumbnailModeChange: (mode: StudioVrmThumbnailMode) => void;
   readonly onThumbnailFile: (file: File) => void;
+  /** 자동 썸네일을 골랐을 때 칩 아래에 놓는 촬영 조작(표정·미리 찍기). */
+  readonly autoThumbnail?: ReactNode;
 }
 
 /**
@@ -67,6 +69,7 @@ export function StudioVrmGenerateExportInfoForm({
   onForgetProfile,
   onThumbnailModeChange,
   onThumbnailFile,
+  autoThumbnail,
 }: StudioVrmGenerateExportInfoFormProps) {
   const id = useId();
   const usagePreset = matchStudioVrmUsagePreset(draft);
@@ -266,11 +269,7 @@ export function StudioVrmGenerateExportInfoForm({
             />
           </label>
         ) : null}
-        {thumbnailMode === "auto" ? (
-          <p className="text-[0.58rem] leading-relaxed text-fg-3" data-studio-vrm-thumbnail-auto-hint="">
-            만들 캐릭터를 정면에서 찍어 머리와 어깨를 담아요. 3D 를 그릴 수 없는 기기에서는 조형 미리보기 그림을 써요.
-          </p>
-        ) : null}
+        {thumbnailMode === "auto" ? autoThumbnail : null}
         {thumbnailError ? <p className="text-[0.58rem] font-bold text-danger">{thumbnailError}</p> : null}
       </fieldset>
 

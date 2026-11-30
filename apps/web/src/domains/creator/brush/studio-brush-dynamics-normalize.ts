@@ -33,6 +33,7 @@ import {
   normalizeStudioBrushColorDynamicsSettings,
   normalizeStudioBrushGrainSettings,
 } from "./studio-brush-material-dynamics";
+import { normalizeStudioBrushScatterCountFields } from "./studio-brush-dynamics-scatter-count";
 import {
   normalizeStudioBrushDualBrushSettings,
   normalizeStudioBrushTipLayers,
@@ -71,6 +72,7 @@ const PROPERTY_SALTS: Record<DynamicsPropertyName, number> = {
   angle: 0x510e_527f,
   roundness: 0x9b05_688c,
 };
+const STROKE_RANDOM_SALT = 0x1f83_d9ab; // "stroke-random" source, mixed with the property salt
 
 const INTERNAL_DEFAULT_TAPER: NormalizedStudioBrushTaperSettings = {
   enabled: false,
@@ -226,6 +228,7 @@ export function cloneNormalizedSettings(
       : {}),
     spacingRatio: settings.spacingRatio,
     scatterRatio: settings.scatterRatio,
+    ...normalizeStudioBrushScatterCountFields(settings),
     taper: cloneTaper(settings.taper),
     tip: cloneTip(settings.tip),
     colorDynamics: { ...settings.colorDynamics },
@@ -332,7 +335,8 @@ function isDynamicsSource(value: unknown): value is StudioBrushDynamicsSource {
     || value === "tilt-magnitude"
     || value === "tilt-azimuth"
     || value === "twist"
-    || value === "direction";
+    || value === "direction"
+    || value === "stroke-random";
 }
 
 function getBezierCoordinate(t: number, c1: number, c2: number): number {
@@ -539,6 +543,7 @@ export function normalizeStudioBrushDynamicsSettings(value?: unknown): Normalize
       : {}),
     spacingRatio,
     scatterRatio,
+    ...normalizeStudioBrushScatterCountFields(source),
     taper: normalizeTaper(source.taper),
     tip,
     colorDynamics: normalizeStudioBrushColorDynamicsSettings(source.colorDynamics),
@@ -604,7 +609,7 @@ export function normalizeStudioBrushDynamicsSample(
 }
 
 function sourceValue(
-  source: StudioBrushDynamicsSource,
+  source: Exclude<StudioBrushDynamicsSource, "stroke-random">,
   sample: NormalizedStudioBrushDynamicsSample
 ): { value: number; active: boolean } {
   switch (source) {
@@ -645,7 +650,9 @@ function resolveProperty(
 ): number {
   let value = property.base;
   for (const mapping of property.mappings) {
-    const input = sourceValue(mapping.source, sample);
+    const source = mapping.source, input = source === "stroke-random" // stampIndex 0: one draw per stroke
+      ? { value: seededUnit(seed, 0, STROKE_RANDOM_SALT ^ PROPERTY_SALTS[propertyName]), active: true }
+      : sourceValue(source, sample);
     if (!input.active || mapping.amount <= 0) continue;
     const linearResponse = mapping.invert ? 1 - input.value : input.value;
     const clampedLinear = clamp01(linearResponse);

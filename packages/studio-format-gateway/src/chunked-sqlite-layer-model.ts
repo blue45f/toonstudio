@@ -2,7 +2,7 @@
  * @file chunked-sqlite-layer-model.ts
  * @description `CSFCHUNK` 문서 DB의 `Layer` 행을 해석하는 순수 함수: 열 목록, 값 환산, 레이어 종류 판정, 합성 모드 표, 레이어 트리 평탄화.
  *
- * 근거 수준(중요): 열 이름·값의 의미·트리 규칙은 **제3자가 공개한 명세**에서 가져왔고 우리가 실제 `.clip` 파일로 확인한 것은 없다.
+ * 근거 수준(중요): 열 이름·값의 의미·트리 규칙은 **제3자가 공개한 명세**에서 가져왔다(9차 개정에서 CELSYS 공식 샘플로 집계만 해 봤다).
  * - S1 nanikasheila/CLIP_STUDIO_PAINT_Format `docs/spec/03-canvas-and-layers.md`, `schema-catalog.md` (MIT, 실제 파일 719개로 대조했다고 밝힘.
  *   합성 모드 표는 저자가 CSP와 대조했다고 적음)
  * - S2 wamsoft/clipparse `docs/CLIP_FORMAT.md` (MIT, 실제 파일 4개 측정)

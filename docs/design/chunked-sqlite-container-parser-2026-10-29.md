@@ -76,7 +76,7 @@ ToonStudio는 창작자가 보유한 Clip Studio Paint 문서(`.clip`)와 미리
 - **U3** `CHNKExta` 데이터 블록 내부의 압축·타일 인코딩 — 컨테이너 파서는 경계와 ID까지만 복원한다. 내부는 `chunked-sqlite-blocks.ts`가
   S1·S2의 공개 설명대로 해독하며, 그 근거는 후속 문서에 있다.
 - **U4** `encodeClipContainer` 출력을 Clip Studio Paint가 열 수 있는지 — 직렬화기는 합성 픽스처용이다.
-- **U5** 실제 `.clip` 샘플에 대한 파서의 양성·음성 동작 — 이번 변경에도 실제 샘플이 없다. 세 출처가 일치한다는 사실은 이 항목을
+- **U5** 실제 `.clip` 샘플에 대한 파서의 양성·음성 동작 — 2026-11-30 문서 판독기 9차 개정에서 CELSYS 공식 샘플 `.clip` 26개를 열어 양성 동작을 확인했다(26개 모두 `csfchunk`, 머리 배치 length-then-offset, 진단 0건. [문서 판독기 설계 문서](chunked-sqlite-document-reader-secondary-spec-2026-10-29.md) 7.1절). 음성 동작(손상 파일)은 여전히 합성 시험뿐이다. 그 전까지는 실제 샘플이 없었다. 세 출처가 일치한다는 사실은 이 항목을
   대신하지 못한다.
 
 ---

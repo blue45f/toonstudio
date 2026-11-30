@@ -7,7 +7,7 @@ import { createAvatarForgeState, sanitizeAvatarForgeState, type AvatarForgeState
 import { withAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
 import { readStudioVrmExportGlb } from "./studio-vrm-export-glb-container";
 import { convertStudioVrmToVrm0 } from "./studio-vrm-export-vrm0";
-import { type StudioVrmSkirtAuthoring } from "./studio-vrm-generate-outfit";
+import { isStudioVrmSkirtRootName, type StudioVrmSkirtAuthoring } from "./studio-vrm-generate-outfit";
 import { createStudioVrmGenerateRecipe, exportStudioVrmFromGenerateRecipe } from "./studio-vrm-generate-recipe";
 import {
   STUDIO_VRM_TORSO_SECTION_SHAPES,
@@ -251,23 +251,30 @@ function penetration(scene: Scene): { readonly leg: number; readonly torso: numb
   return { leg: leg * 1000, torso: torso * 1000 };
 }
 
-/** 걷기(±30°@1Hz)·달리기(±45°@1.4Hz) 3초 동안 30프레임 뒤부터의 최대 관통(mm). */
-function cycle(scene: Scene, amplitude: number, hertz: number, knee: number): { readonly leg: number; readonly torso: number } {
-  settle(scene.vrm, {}, 0);
-  let worst = { leg: 0, torso: 0 };
+/** 다리를 3초 동안 앞뒤로 흔들고, 30프레임 뒤부터 3프레임마다 `sample` 을 부른다. */
+function swingLegs(vrm: VRM, amplitude: number, hertz: number, knee: number, sample: () => void): void {
+  settle(vrm, {}, 0);
   for (let frame = 0; frame < 180; frame += 1) {
     const phase = Math.sin(2 * Math.PI * hertz * ((frame + 1) / 60));
-    pose(scene.vrm, {
+    pose(vrm, {
       leftUpperLeg: [-amplitude * phase * DEG, 0, 0],
       rightUpperLeg: [amplitude * phase * DEG, 0, 0],
       leftLowerLeg: [Math.max(0, phase) * knee * DEG, 0, 0],
       rightLowerLeg: [Math.max(0, -phase) * knee * DEG, 0, 0],
     });
-    scene.vrm.update(1 / 60);
+    vrm.update(1 / 60);
     if (frame < 30 || frame % 3 !== 0) continue;
+    sample();
+  }
+}
+
+/** 걷기(±30°@1Hz)·달리기(±45°@1.4Hz) 3초 동안 30프레임 뒤부터의 최대 관통(mm). */
+function cycle(scene: Scene, amplitude: number, hertz: number, knee: number): { readonly leg: number; readonly torso: number } {
+  let worst = { leg: 0, torso: 0 };
+  swingLegs(scene.vrm, amplitude, hertz, knee, () => {
     const now = penetration(scene);
     worst = { leg: Math.max(worst.leg, now.leg), torso: Math.max(worst.torso, now.torso) };
-  }
+  });
   return worst;
 }
 
@@ -439,10 +446,12 @@ describe("generated skirt: VRM 0.0", () => {
 });
 
 describe("generated skirt: running body resize", () => {
-  async function resizable(state: AvatarForgeState, outer?: number) {
+  async function resizable(state: AvatarForgeState, outer?: number, convert?: (bytes: Uint8Array<ArrayBuffer>) => Uint8Array) {
     const humanoid = buildStudioVrmHumanoidMesh(state);
     const body = humanoid.parts.find((part) => part.nodeName === "Body")!.primitives[0]!;
-    const vrm = await load(exportOf(state));
+    const bytes = exportOf(state);
+    const vrm = await load(convert ? convert(bytes) : bytes);
+    if (convert) VRMUtils.rotateVRM0(vrm);
     const scene: Scene = {
       vrm,
       body: skinnedMesh(vrm, "Body"),
@@ -455,22 +464,41 @@ describe("generated skirt: running body resize", () => {
     return { scene, runtime: created.runtime, outer: outer ?? scene.skirt.geometry.getAttribute("position").count };
   }
 
-  /** 지금 자세에서 하의 바깥면 정점 `outer` 개의 다리 관통(mm). */
-  function legDepth(scene: Scene, outer: number): number {
+  /** 첫 흔들림 마디(s = 1/3) 행의 첫 정점: 허리·엉덩이 링 2행 + 뿌리 링에서 첫 마디 앞까지 3행. */
+  const SWINGING_FROM = 5 * 49;
+
+  /** 지금 자세에서 하의 바깥면 정점 `outer` 개의 다리 관통(mm): 전체, 그리고 첫 흔들림 마디부터 아래. */
+  function legDepths(scene: Scene, outer: number): { readonly whole: number; readonly swinging: number } {
     scene.vrm.scene.updateMatrixWorld(true);
     const bodyPositions = skinnedPositions(scene.body);
     const positions = skinnedPositions(scene.skirt, outer);
     const legTubes = scene.rings.legs.map((rings) => tubes(rings, bodyPositions));
-    let worst = 0;
+    let whole = 0;
+    let swinging = 0;
     const point = new Vector3();
     for (let index = 0; index < outer; index += 1) {
       point.set(positions[index * 3]!, positions[index * 3 + 1]!, positions[index * 3 + 2]!);
-      worst = Math.max(worst, depthInside(point, legTubes[0]!), depthInside(point, legTubes[1]!));
+      const depth = Math.max(depthInside(point, legTubes[0]!), depthInside(point, legTubes[1]!));
+      whole = Math.max(whole, depth);
+      if (index >= SWINGING_FROM) swinging = Math.max(swinging, depth);
     }
-    return worst * 1000;
+    return { whole: whole * 1000, swinging: swinging * 1000 };
   }
 
-  it("keeps the thigh capsules on the knees and restores every skirt spring value when the resize is undone", async () => {
+  /** 체인 뿌리마다 같은 쪽(hips 로컬 x 부호) 고관절과, 뿌리에서 그 고관절까지의 hips 로컬 오프셋. */
+  function chainRoots(vrm: VRM) {
+    const hips = vrm.humanoid.getRawBoneNode("hips")!;
+    const hipJoints = (["leftUpperLeg", "rightUpperLeg"] as const).map((bone) => vrm.humanoid.getRawBoneNode(bone)!);
+    expect(hipJoints.every((joint) => joint.parent === hips)).toBe(true);
+    const roots = hips.children.filter((child) => isStudioVrmSkirtRootName(child.name));
+    expect(roots).toHaveLength(STUDIO_VRM_SKIRT_CHAIN_IDS.length);
+    return roots.map((root) => {
+      const joint = hipJoints.find((candidate) => Math.sign(candidate.position.x) === Math.sign(root.position.x))!;
+      return { root, offset: () => root.position.clone().sub(joint.position) };
+    });
+  }
+
+  it("carries each chain root with its hip joint and restores every skirt spring value when the resize is undone", async () => {
     const { scene, runtime } = await resizable(shaped({}, { length: 1 }), OUTER_VERTICES);
     const { vrm } = scene;
     const manager = vrm.springBoneManager!;
@@ -479,14 +507,17 @@ describe("generated skirt: running body resize", () => {
     const capsules = legGroups.map((group) => group.colliders[0]!);
     const skirtJoints = [...manager.joints].filter((joint) => joint.bone.name.startsWith("SkirtJoint_"));
     expect(skirtJoints).toHaveLength(30);
+    const roots = chainRoots(vrm);
     const capture = () => ({
       shapes: capsules.map((collider) => {
         const shape = collider.shape as unknown as { offset: Vector3; tail: Vector3; radius: number };
         return { offset: shape.offset.toArray(), tail: shape.tail.toArray(), radius: shape.radius };
       }),
       joints: skirtJoints.map((joint) => ({ hitRadius: joint.settings.hitRadius, groups: joint.colliderGroups.map((group) => group.name) })),
+      roots: roots.map(({ root }) => root.position.toArray()),
     });
     const authored = capture();
+    const restOffsets = roots.map(({ offset }) => offset());
 
     expect(runtime.apply({ ...NEUTRAL_STUDIO_VRM_PROPORTIONS, overallHeight: 1.6 }).ok).toBe(true);
     vrm.scene.updateMatrixWorld(true);
@@ -498,29 +529,79 @@ describe("generated skirt: running body resize", () => {
       const kneeWorld = vrm.humanoid.getRawBoneNode(knee)!.getWorldPosition(new Vector3());
       expect(tailWorld.distanceTo(kneeWorld) * 1000, knee).toBeLessThan(1);
     });
+    // 체인 뿌리는 넓어진 골반 간격만큼 옮겨져 같은 쪽 고관절과의 rest 오프셋을 지킨다. 다리 그룹도 하나도 빠지지 않는다.
+    roots.forEach(({ root, offset }, index) => {
+      expect(Math.abs(root.position.x - authored.roots[index]![0]!) * 1000, root.name).toBeGreaterThan(10);
+      expect(offset().distanceTo(restOffsets[index]!), root.name).toBeLessThan(1e-9);
+    });
+    expect(capture().joints).toEqual(authored.joints);
+    // 옮긴 자리를 three-vrm 이 rest 로 기억하므로 서 있는 동안 치마가 튀지 않는다.
+    pose(vrm, {});
+    manager.reset();
+    const before = skirtJointWorld(vrm);
+    for (let frame = 0; frame < 5; frame += 1) vrm.update(1 / 60);
+    expect(maxDifference(skirtJointWorld(vrm), before), "first frames after the resize").toBeLessThan(1e-6);
 
     settle(vrm, {}, 0);
     expect(runtime.apply(NEUTRAL_STUDIO_VRM_PROPORTIONS).ok).toBe(true);
     expect(capture()).toEqual(authored);
   }, 120_000);
 
-  it("never shows more leg than the fitted bottoms under the same running resize", async () => {
-    // 실행 중 키를 키우면 hips 에 단 체인이 골반 간격을 따라가지 못하고(설계서 7절 F1), 기본 하의 셸도 같은 이유로
-    // 다리가 비친다(키 1.6 · 보폭 45° 45.6mm). 치마는 같은 자세에서 셸보다 더 비치면 안 된다.
+  it("keeps the swinging rows off the legs at every running height and never shows more leg than the fitted bottoms", async () => {
+    // 포저 체형 슬라이더의 키는 골반 폭(고관절 간격)도 넓히고 좁힌다. 체인 뿌리가 같은 쪽 고관절을 따라가므로 첫
+    // 흔들림 마디 아래 행은 일상 자세·걷기·달리기에서 다리가 비치지 않는다(따라가지 않으면 키 1.6 · 보폭 45° 44.1mm,
+    // 키 0.55 · 달리기 23.9mm). hips·몸통이 받는 허리·엉덩이·뿌리 링은 기본 하의 셸과 같은 이유로 남지만(키 1.6 ·
+    // 벌리기 25° 27.1mm, 셸 40.5mm), 치마 전체로도 같은 동작의 기본 하의보다 더 비치지 않는다.
     const shell = await resizable(createAvatarForgeState("natural-short"));
-    const skirts = await Promise.all([{}, { length: 1 }].map((bottoms) => resizable(shaped({}, bottoms), OUTER_VERTICES)));
-    for (const height of [1.2, 1.6]) {
+    const skirts = await Promise.all(SKIRTS.map((bottoms) => resizable(shaped({}, bottoms), OUTER_VERTICES)));
+    const motions: readonly (readonly [string, (vrm: VRM, sample: () => void) => void])[] = [
+      ...Object.entries(STRICT_POSES).map(([name, angles]) => [name, (vrm: VRM, sample: () => void) => {
+        settle(vrm, angles);
+        sample();
+      }] as const),
+      ["walk", (vrm, sample) => swingLegs(vrm, 30, 1, 20, sample)],
+      ["run", (vrm, sample) => swingLegs(vrm, 45, 1.4, 40, sample)],
+    ];
+    for (const height of [0.55, 0.8, 1.2, 1.6]) {
       for (const subject of [shell, ...skirts]) {
         expect(subject.runtime.apply({ ...NEUTRAL_STUDIO_VRM_PROPORTIONS, overallHeight: height }).ok).toBe(true);
       }
-      for (const [name, angles] of Object.entries(STRICT_POSES)) {
-        settle(shell.scene.vrm, angles);
-        const fitted = legDepth(shell.scene, shell.outer);
+      for (const [name, motion] of motions) {
+        let fitted = 0;
+        motion(shell.scene.vrm, () => {
+          fitted = Math.max(fitted, legDepths(shell.scene, shell.outer).whole);
+        });
         skirts.forEach((subject, index) => {
-          settle(subject.scene.vrm, angles);
-          expect(legDepth(subject.scene, subject.outer), `skirt ${index} · overallHeight ${height} · ${name}`).toBeLessThanOrEqual(fitted + 0.5);
+          let whole = 0;
+          let swinging = 0;
+          motion(subject.scene.vrm, () => {
+            const depth = legDepths(subject.scene, subject.outer);
+            whole = Math.max(whole, depth.whole);
+            swinging = Math.max(swinging, depth.swinging);
+          });
+          const where = `${JSON.stringify(SKIRTS[index])} · overallHeight ${height} · ${name}`;
+          expect(swinging, where).toBeLessThanOrEqual(2);
+          expect(whole, where).toBeLessThanOrEqual(fitted + 0.5);
         });
       }
     }
+  }, 240_000);
+
+  it("pairs the roots by side in the mirrored VRM 0.0 file too", async () => {
+    const { scene, runtime } = await resizable(shaped({}, { length: 1 }), OUTER_VERTICES, convertStudioVrmToVrm0);
+    const roots = chainRoots(scene.vrm);
+    const authored = roots.map(({ root }) => root.position.toArray());
+    const restOffsets = roots.map(({ offset }) => offset());
+    expect(runtime.apply({ ...NEUTRAL_STUDIO_VRM_PROPORTIONS, overallHeight: 1.6 }).ok).toBe(true);
+    roots.forEach(({ root, offset }, index) => {
+      expect(Math.abs(root.position.x - authored[index]![0]!) * 1000, root.name).toBeGreaterThan(10);
+      expect(offset().distanceTo(restOffsets[index]!), root.name).toBeLessThan(1e-9);
+    });
+    // 돌려 놓은 VRM 0.0 의 정규화 본은 앞뒤가 거울이라 같은 걸음을 주려면 X·Z 회전을 뒤집는다(VRM 0.0 시험과 같다).
+    const stride = Object.fromEntries(Object.entries(STRICT_POSES.stride45!).map(([bone, [x, y, z]]) => [bone, [-x, y, -z]])) as Pose;
+    settle(scene.vrm, stride);
+    expect(legDepths(scene, OUTER_VERTICES).swinging, "stride45 at overallHeight 1.6").toBeLessThanOrEqual(2);
+    expect(runtime.apply(NEUTRAL_STUDIO_VRM_PROPORTIONS).ok).toBe(true);
+    expect(roots.map(({ root }) => root.position.toArray())).toEqual(authored);
   }, 120_000);
 });

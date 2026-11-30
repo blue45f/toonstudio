@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { useId } from "react";
 
+import { STUDIO_LIQUIFY_REFINE_I18N_KO } from "./liquify/studio-liquify-refine-i18n";
+
 import {
   LIQUIFY_HARDNESS_RANGE,
   LIQUIFY_MIN_RADIUS_RANGE,
@@ -30,6 +32,8 @@ import { StudioRetouchQuickGuide } from "./StudioRetouchQuickGuide";
 
 import type { LucideIcon } from "lucide-react";
 import type { ReactElement } from "react";
+
+import { useT } from "@/shared/lib/i18n";
 
 type LiquifyModePresentation = {
   mode: StudioLiquifyMode;
@@ -138,6 +142,7 @@ export function StudioLiquifyPanel({
   onOpenTutorial,
 }: StudioLiquifyPanelProps): ReactElement {
   const titleId = useId();
+  const t = useT();
   const help = studioRetouchToolHelp("liquify");
   const locked = busy || disabled;
   const safeMode = normalizeStudioLiquifyMode(mode);
@@ -151,8 +156,6 @@ export function StudioLiquifyPanel({
     || onStabilizerChange
     || onTogglePressureRadius
     || onTogglePressureStrength
-    || onReconstruct
-    || onSmooth
   );
 
   return (
@@ -239,6 +242,42 @@ export function StudioLiquifyPanel({
         readout={`${strength}%`}
       />
 
+      {onReconstruct || onSmooth ? (
+        <div>
+          <p className="mb-1.5 text-[0.68rem] font-medium text-fg-3">
+            {t("studio.liquifyRefine.heading", STUDIO_LIQUIFY_REFINE_I18N_KO["studio.liquifyRefine.heading"])}
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {onReconstruct ? (
+              <StudioPanelChip
+                disabled={locked}
+                onClick={onReconstruct}
+                title={t(
+                  "studio.liquifyRefine.reconstructHint",
+                  STUDIO_LIQUIFY_REFINE_I18N_KO["studio.liquifyRefine.reconstructHint"],
+                )}
+              >
+                <Undo2 className="size-3" aria-hidden />
+                {t("studio.liquifyRefine.reconstruct", STUDIO_LIQUIFY_REFINE_I18N_KO["studio.liquifyRefine.reconstruct"])}
+              </StudioPanelChip>
+            ) : null}
+            {onSmooth ? (
+              <StudioPanelChip
+                disabled={locked}
+                onClick={onSmooth}
+                title={t(
+                  "studio.liquifyRefine.smoothHint",
+                  STUDIO_LIQUIFY_REFINE_I18N_KO["studio.liquifyRefine.smoothHint"],
+                )}
+              >
+                <Waves className="size-3" aria-hidden />
+                {t("studio.liquifyRefine.smooth", STUDIO_LIQUIFY_REFINE_I18N_KO["studio.liquifyRefine.smooth"])}
+              </StudioPanelChip>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
       {hasAdvancedControls ? (
         <details className="group border-t border-line/70 pt-1.5">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-1.5 text-[0.72rem] font-medium text-fg-2 outline-none transition-colors hover:bg-raised/70 focus-visible:ring-2 focus-visible:ring-accent/70 motion-reduce:transition-none [&::-webkit-details-marker]:hidden">
@@ -319,34 +358,6 @@ export function StudioLiquifyPanel({
                 disabled={locked || !pressureAffectsRadius}
                 readout={`${minimumRadius}%`}
               />
-            ) : null}
-
-            {onReconstruct || onSmooth ? (
-              <div>
-                <p className="mb-1.5 text-[0.68rem] font-medium text-fg-3">마지막 획 다듬기</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {onReconstruct ? (
-                    <StudioPanelChip
-                      disabled={locked}
-                      onClick={onReconstruct}
-                      title="마지막 리퀴파이 획을 그리기 직전의 원본을 복원합니다."
-                    >
-                      <Undo2 className="size-3" aria-hidden />
-                      원형 복원
-                    </StudioPanelChip>
-                  ) : null}
-                  {onSmooth ? (
-                    <StudioPanelChip
-                      disabled={locked}
-                      onClick={onSmooth}
-                      title="주변 변위 벡터를 평균내 울퉁불퉁한 왜곡을 부드럽게 합니다."
-                    >
-                      <Waves className="size-3" aria-hidden />
-                      변위 매끄럽게
-                    </StudioPanelChip>
-                  ) : null}
-                </div>
-              </div>
             ) : null}
           </fieldset>
         </details>

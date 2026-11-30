@@ -103,7 +103,7 @@ describe("studio-liquify.worker runtime", () => {
     expect(messages[1].dst.data).not.toEqual(src.data);
   });
 
-  it("마지막 획의 변위를 반환하고 매끄럽게 한 획은 최초 원본에서 다시 그린다", async () => {
+  it("세션 필드를 돌려주고, 다음 획을 합성하며, 매끄럽게 한 누적 필드로 원본에서 다시 굽는다", async () => {
     const { messages, scope } = await loadWorkerHarness();
     const width = 12, height = 8;
     const src = { data: Uint8ClampedArray.from({ length: width * height * 4 }, (_, i) => i % 251), width, height };
@@ -111,15 +111,24 @@ describe("studio-liquify.worker runtime", () => {
     const stroke = { points: [{ x: 2, y: 3 }, { x: 8, y: 3 }], radiusPx: 3, strength: 0.8 };
     const submit = (request: StudioLiquifyWorkerRunMessage["request"]) =>
       scope.onmessage?.(new MessageEvent("message", { data: { type: "studio-liquify/run", version: 1, request } }));
-    submit({ src, dst: { ...src, data: original.slice() }, stroke, retainField: true });
+    submit({ src, dst: { ...src, data: original.slice() }, stroke, returnField: true });
     const drawn = messages[1];
     if (drawn?.type !== "studio-liquify/success" || !drawn.field) throw new Error("획의 변위가 없습니다.");
+    expect(drawn.fieldComposed).toBe(false);
+    expect(drawn.fieldHasDisplacement).toBe(true);
     const prior = drawn.field.dx.slice();
-    submit({ src, dst: { ...src, data: original.slice() }, field: drawn.field, smooth: true, retainField: true });
-    const smooth = messages[2];
-    if (smooth?.type !== "studio-liquify/success" || !smooth.field) throw new Error("평활 변위가 없습니다.");
-    expect(smooth.field.dx).not.toEqual(prior);
+    submit({ src, dst: { ...src, data: original.slice() }, stroke, returnField: true, accumulate: drawn.field });
+    const second = messages[2];
+    if (second?.type !== "studio-liquify/success" || !second.field) throw new Error("합성 변위가 없습니다.");
+    expect(second.fieldComposed).toBe(true);
     expect(drawn.field.dx).toEqual(prior);
+    submit({
+      src, dst: { ...src, data: original.slice() }, field: second.field,
+      refine: { mode: "smooth", amount: 1, radiusPx: 3 },
+    });
+    const smooth = messages[3];
+    if (smooth?.type !== "studio-liquify/success" || !smooth.field) throw new Error("평활 변위가 없습니다.");
+    expect(smooth.field.dx).not.toEqual(second.field.dx);
     const expected = { ...src, data: original.slice() };
     applyLiquifyDisplacement(src, expected, smooth.field);
     expect(smooth.dst.data).toEqual(expected.data);

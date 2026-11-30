@@ -6,18 +6,23 @@ import {
   type StudioLiquifyMode,
 } from "./studio-liquify-contract";
 
+import { STUDIO_LIQUIFY_SESSION_REFINE_MODES } from "./liquify/studio-liquify-session-state";
+
 import type { StudioImageDataLike } from "./studio-filters";
+import type { StudioLiquifySessionRefineMode } from "./liquify/studio-liquify-session-state";
 import type {
   LiquifyDisplacementField,
   LiquifyImageRegion,
   LiquifyPixelPoint,
 } from "./studio-liquify";
 
+/** 클라이언트가 변위 필드 타입을 런타임 모듈(studio-liquify) 없이 쓰도록 프로토콜에서 다시 내보낸다. */
+export type { LiquifyDisplacementField };
+
 export const STUDIO_LIQUIFY_WORKER_PROTOCOL_VERSION = 1 as const;
 export const STUDIO_LIQUIFY_MAX_IMAGE_PIXELS = 64 * 1024 * 1024;
 
 export interface StudioLiquifyWorkerFieldRunRequest {
-  readonly smooth?: boolean;
   /** 변위 계산의 색 소스(frozen) — 워커에서 읽기만 한다. */
   readonly src: StudioImageDataLike;
   /** src와 동일 픽셀로 미리 채워진 작업 버퍼(work) — 워커가 변위 적용 결과로 덮어써 돌려준다. */
@@ -25,6 +30,19 @@ export interface StudioLiquifyWorkerFieldRunRequest {
   /** 생략하면 src/dst가 전체 이미지다. 지정하면 두 버퍼는 같은 전역 crop을 나타낸다. */
   readonly region?: LiquifyImageRegion;
   readonly field: LiquifyDisplacementField;
+  /**
+   * 있으면 `field` 는 복원·매끄럽게 세션의 누적 필드다. Worker 가 이 보정으로 고친 필드로 원본을 굽고
+   * 고친 필드를 응답 `field` 로 돌려준다.
+   */
+  readonly refine?: StudioLiquifyWorkerRefineRequest;
+}
+
+export interface StudioLiquifyWorkerRefineRequest {
+  readonly mode: StudioLiquifySessionRefineMode;
+  /** 0..1 패널 강도. */
+  readonly amount: number;
+  /** 브러시 반경(자연 px). 매끄럽게 커널 크기. */
+  readonly radiusPx: number;
 }
 
 export type StudioLiquifyWorkerStrokeOptions = StudioLiquifyBrushDynamics & {
@@ -48,11 +66,22 @@ export interface StudioLiquifyWorkerStrokeRunRequest {
   /** stroke/field 좌표는 region과 무관하게 전체 canvas 좌표를 유지한다. */
   readonly region?: LiquifyImageRegion;
   readonly stroke: StudioLiquifyWorkerStrokePlan;
+  /**
+   * true면 Worker가 만든 스트로크 변위 필드를 응답에 함께 돌려준다. 복원·매끄럽게 세션이 필드를
+   * 메인 스레드에서 다시 만들지 않고 누적하기 위한 선택 항목이며, 생략하면 응답은 예전과 같다.
+   */
+  readonly returnField?: boolean;
+  /**
+   * `returnField` 와 함께 쓰는 세션 누적 필드. 있으면 Worker 가 이 획 필드를 그 위에 합성해 돌려주고,
+   * 합성 범위가 한도를 넘으면 이 획 필드만 돌려준다(`fieldComposed` 가 false).
+   */
+  readonly accumulate?: LiquifyDisplacementField;
 }
 
 /** 기존 Reconstruct/Smooth용 field 요청과 일반 브러시 stroke 요청을 모두 유지한다. */
 export type StudioLiquifyWorkerRunRequest =
-  (StudioLiquifyWorkerFieldRunRequest | StudioLiquifyWorkerStrokeRunRequest) & { readonly retainField?: boolean };
+  | StudioLiquifyWorkerFieldRunRequest
+  | StudioLiquifyWorkerStrokeRunRequest;
 
 export interface StudioLiquifyWorkerRunMessage {
   type: "studio-liquify/run";
@@ -65,8 +94,13 @@ export interface StudioLiquifyWorkerSuccessMessage {
   version: typeof STUDIO_LIQUIFY_WORKER_PROTOCOL_VERSION;
   /** false면 유효한 변위 필드가 만들어지지 않아 dst가 원본 그대로임을 뜻한다. */
   applied: boolean;
-  field?: LiquifyDisplacementField;
   dst: StudioImageDataLike;
+  /** 세션 요청(`returnField` 스트로크, `refine` 필드)에서만 채운다(전체 canvas 좌표). */
+  field?: LiquifyDisplacementField;
+  /** 스트로크 `accumulate` 합성에 성공했으면 true, 이 획부터 새 세션이면 false. */
+  fieldComposed?: boolean;
+  /** 돌려준 `field` 에 0이 아닌 변위가 남아 있는지. */
+  fieldHasDisplacement?: boolean;
 }
 
 export interface StudioLiquifyWorkerReadyMessage {
@@ -216,6 +250,27 @@ function assertStudioLiquifyStroke(
   }
 }
 
+function assertStudioLiquifyRefine(value: unknown): asserts value is StudioLiquifyWorkerRefineRequest {
+  if (!isRecord(value)) throw new TypeError("리퀴파이 보정 요청 형식이 올바르지 않습니다.");
+  if (
+    typeof value.mode !== "string"
+    || !(STUDIO_LIQUIFY_SESSION_REFINE_MODES as readonly string[]).includes(value.mode)
+  ) {
+    throw new TypeError("리퀴파이 보정 모드가 올바르지 않습니다.");
+  }
+  if (typeof value.amount !== "number" || !Number.isFinite(value.amount)) {
+    throw new TypeError("리퀴파이 보정 강도는 유한한 숫자여야 합니다.");
+  }
+  if (typeof value.radiusPx !== "number" || !Number.isFinite(value.radiusPx)) {
+    throw new TypeError("리퀴파이 보정 반경은 유한한 숫자여야 합니다.");
+  }
+}
+
+/** 이 요청이 응답 `field` 를 받을 자격이 있는지(요청하지 않은 필드는 거부한다). */
+export function studioLiquifyRequestExpectsField(request: StudioLiquifyWorkerRunRequest): boolean {
+  return "stroke" in request ? request.returnField === true : request.refine !== undefined;
+}
+
 export function assertStudioLiquifyRequest(
   value: unknown,
 ): asserts value is StudioLiquifyWorkerRunRequest {
@@ -243,13 +298,19 @@ export function assertStudioLiquifyRequest(
       throw new RangeError("리퀴파이 ROI가 전체 이미지 경계를 벗어났습니다.");
     }
   }
-  if (value.retainField !== undefined && typeof value.retainField !== "boolean") throw new TypeError("변위 보존 옵션이 올바르지 않습니다.");
-  if (value.smooth !== undefined && (typeof value.smooth !== "boolean" || "stroke" in value)) throw new TypeError("변위 평활 옵션이 올바르지 않습니다.");
   if ("stroke" in value) {
     assertStudioLiquifyStroke(value.stroke);
+    if (value.returnField !== undefined && typeof value.returnField !== "boolean") {
+      throw new TypeError("리퀴파이 필드 반환 옵션이 올바르지 않습니다.");
+    }
+    if (value.accumulate !== undefined) {
+      if (value.returnField !== true) throw new TypeError("리퀴파이 누적 필드는 필드 반환 요청에만 쓸 수 있습니다.");
+      assertStudioLiquifyField(value.accumulate, "리퀴파이 누적 변위 필드");
+    }
     return;
   }
   assertStudioLiquifyField(value.field);
+  if (value.refine !== undefined) assertStudioLiquifyRefine(value.refine);
 }
 
 function uniqueArrayBufferTransfers(buffers: readonly ArrayBufferLike[]): Transferable[] {
@@ -272,11 +333,15 @@ export function studioLiquifyRequestTransfers(message: StudioLiquifyWorkerRunMes
   if ("field" in message.request) {
     buffers.push(message.request.field.dx.buffer, message.request.field.dy.buffer);
   }
+  if ("stroke" in message.request && message.request.accumulate) {
+    buffers.push(message.request.accumulate.dx.buffer, message.request.accumulate.dy.buffer);
+  }
   return uniqueArrayBufferTransfers(buffers);
 }
 
 export function studioLiquifySuccessTransfers(message: StudioLiquifyWorkerSuccessMessage): Transferable[] {
-  const buffers = [message.dst.data.buffer];
-  if (message.field) buffers.push(message.field.dx.buffer, message.field.dy.buffer);
-  return uniqueArrayBufferTransfers(buffers);
+  return uniqueArrayBufferTransfers([
+    message.dst.data.buffer,
+    ...(message.field ? [message.field.dx.buffer, message.field.dy.buffer] : []),
+  ]);
 }

@@ -5,9 +5,9 @@
  * 생성 VRM 에만 들어가므로 조형 상태의 `authoring.outfit` 에 둔다(studio-vrm-avatar-forge-authoring). 고르지
  * 않으면 키가 없고 출력은 지금과 같다.
  *
- * 이 모듈은 저작 값(모양·범위·정규화)만 다루고 아무것도 가져오지 않는다. 조형 패널이 처음부터 불러오는
- * 저작 검증기가 이 모듈을 쓰므로, 체형에 맞춘 치마 계획(뿌리·밑단 높이, 퍼짐, 흔들림 세기)은 리그 모듈
- * (studio-vrm-generate-skirt-rig)에 둔다.
+ * 이 모듈은 저작 값(모양·범위·정규화)과 치마 조인트 이름 규칙만 다루고 아무것도 가져오지 않는다. 조형 패널이
+ * 처음부터 불러오는 저작 검증기가 이 모듈을 쓰므로, 체형에 맞춘 치마 계획(뿌리·밑단 높이, 퍼짐, 흔들림 세기)은
+ * 리그 모듈(studio-vrm-generate-skirt-rig)에 둔다.
  */
 
 export const STUDIO_VRM_OUTFIT_BOTTOMS_STYLES = ["skirt"] as const;
@@ -43,6 +43,19 @@ export const STUDIO_VRM_SKIRT_LIMITS: Readonly<Record<StudioVrmSkirtParamKey, St
 
 /** 치마 체인 하나의 흔들리는 마디 수. 메시는 마디 하나에 3행을 둔다. */
 export const STUDIO_VRM_SKIRT_BONES = 3;
+
+/**
+ * 치마 조인트 노드 이름. 포저의 실행 중 체형 보정(studio-vrm-proportion-skirt-roots)이 이 이름으로 체인 뿌리를
+ * 찾으므로, 바꾸면 이미 내보낸 파일에서 그 보정이 꺼진다.
+ */
+export function studioVrmSkirtJointName(chainId: string, step: number): string {
+  return `SkirtJoint_${chainId}_${step}`;
+}
+
+/** 치마 체인 뿌리(첫 조인트, `hips` 의 직계 자식)의 노드 이름인지. */
+export function isStudioVrmSkirtRootName(name: string): boolean {
+  return /^SkirtJoint_.+_0$/.test(name);
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);

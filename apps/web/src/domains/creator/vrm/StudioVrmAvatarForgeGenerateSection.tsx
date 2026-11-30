@@ -22,7 +22,11 @@ import {
   type StudioVrmGenerateExportMetaIssue,
   type StudioVrmThumbnailImage,
 } from "./studio-vrm-generate-export-meta";
-import { countStudioVrmEditedExpressions } from "./studio-vrm-generate-expressions";
+import {
+  countStudioVrmEditedExpressions,
+  STUDIO_VRM_EDITABLE_EXPRESSION_PRESETS,
+  studioVrmCustomExpressionDisplayName,
+} from "./studio-vrm-generate-expressions";
 import {
   countStudioVrmHairSwayScopes,
   matchStudioVrmHairSwayPreset,
@@ -37,7 +41,11 @@ import {
   exportStudioVrmFromGenerateRecipe,
   listStudioVrmGenerateHairSwayChains,
 } from "./studio-vrm-generate-recipe";
-import { rasterizeStudioVrmSvgThumbnail, squareStudioVrmThumbnailImage } from "./studio-vrm-generate-thumbnail";
+import {
+  rasterizeStudioVrmSvgThumbnail,
+  squareStudioVrmThumbnailImage,
+  studioVrmThumbnailDataUrl,
+} from "./studio-vrm-generate-thumbnail";
 import { formatStudioVrmHeadUnits, resolveStudioVrmProportionMetrics } from "./studio-vrm-proportion-core";
 import { resolveStudioVrmGenerateSkirtPlan } from "./studio-vrm-generate-skirt-rig";
 import { describeStudioVrmAvatarForgeState, StudioVrmAvatarForgePreview } from "./StudioVrmAvatarForgePreview";
@@ -49,6 +57,7 @@ import {
 import { StudioVrmGenerateExpressionEditor } from "./StudioVrmGenerateExpressionEditor";
 import { StudioVrmGenerateHairSwayControls } from "./StudioVrmGenerateHairSwayControls";
 import { StudioVrmGenerateOutfitControls } from "./StudioVrmGenerateOutfitControls";
+import { StudioVrmGenerateThumbnailShot, type StudioVrmThumbnailExpressionOption } from "./StudioVrmGenerateThumbnailShot";
 
 import type { AvatarForgeState } from "./studio-vrm-avatar-forge";
 import type { StudioVrmExportMeta } from "./studio-vrm-export-vrm-extension";
@@ -147,6 +156,16 @@ export function StudioVrmAvatarForgeGenerateSection({
     readonly fileName: string;
   } | null>(null);
   const [thumbnailError, setThumbnailError] = useState<string | null>(null);
+  // 자동 썸네일 촬영: 고른 표정과 미리 찍은 사진. 사진은 찍을 때의 레시피·표정과 함께 두고, 둘 다 같을 때만 쓴다.
+  const [thumbnailExpression, setThumbnailExpression] = useState("neutral");
+  const [thumbnailShot, setThumbnailShot] = useState<{
+    readonly recipe: object;
+    readonly expression: string;
+    readonly image: StudioVrmThumbnailImage;
+    readonly url: string;
+  } | null>(null);
+  const [thumbnailShotBusy, setThumbnailShotBusy] = useState(false);
+  const [thumbnailShotFailed, setThumbnailShotFailed] = useState(false);
   const [seenSessionKey, setSeenSessionKey] = useState(sessionKey);
   if (seenSessionKey !== sessionKey) {
     // 렌더 중에 이전 값과 비교해 바로 비운다. 효과로 미루면 이전 캐릭터의 이름이 한 번 그려진다.
@@ -222,19 +241,49 @@ export function StudioVrmAvatarForgeGenerateSection({
 
   // 자동 썸네일은 생성할 캐릭터를 3D 로 정면에서 찍는다. WebGL 이 없거나 그리다 실패하면 조형 미리보기 그림을 쓴다.
   // 렌더 모듈(three·three-vrm)은 이때만 불러와 편집기 첫 로딩에 싣지 않는다.
+  // 썸네일 표정: 무표정, 감정 프리셋, 그리고 VRM 에 실제로 들어가는(조정한) 커스텀 표정. 고른 커스텀 표정을
+  // 지웠으면 무표정으로 찍는다.
+  const thumbnailExpressions: readonly StudioVrmThumbnailExpressionOption[] = [
+    { id: "neutral", label: "기본" },
+    ...STUDIO_VRM_EDITABLE_EXPRESSION_PRESETS.filter((spec) => spec.parts.length > 1).map((spec) => ({ id: spec.name, label: spec.label })),
+    ...(readAvatarForgeVrmAuthoring(previewRecipe.state)?.expressions?.custom ?? [])
+      .filter((entry) => Object.keys(entry.delta).length > 0)
+      .map((entry) => ({ id: entry.name, label: studioVrmCustomExpressionDisplayName(entry) })),
+  ];
+  const shotExpression = thumbnailExpressions.some((option) => option.id === thumbnailExpression) ? thumbnailExpression : "neutral";
+  const canShootThumbnail = typeof WebGL2RenderingContext !== "undefined";
   const renderThumbnail = async (): Promise<StudioVrmThumbnailImage | null> => {
-    if (typeof WebGL2RenderingContext === "undefined") return null;
+    if (!canShootThumbnail) return null;
     try {
       const { renderStudioVrmGenerateThumbnail } = await import("./studio-vrm-generate-render-thumbnail");
-      return await renderStudioVrmGenerateThumbnail(() => exportStudioVrmFromGenerateRecipe(previewRecipe));
+      return await renderStudioVrmGenerateThumbnail(
+        () => exportStudioVrmFromGenerateRecipe(previewRecipe),
+        shotExpression === "neutral" ? {} : { expression: shotExpression },
+      );
     } catch {
       return null;
+    }
+  };
+  const currentShot = thumbnailShot && thumbnailShot.recipe === previewRecipe && thumbnailShot.expression === shotExpression
+    ? thumbnailShot
+    : null;
+
+  const handleThumbnailPreview = async () => {
+    setThumbnailShotBusy(true);
+    setThumbnailShotFailed(false);
+    try {
+      const image = await renderThumbnail();
+      setThumbnailShot(image ? { recipe: previewRecipe, expression: shotExpression, image, url: studioVrmThumbnailDataUrl(image) } : null);
+      setThumbnailShotFailed(!image);
+    } finally {
+      setThumbnailShotBusy(false);
     }
   };
 
   const resolveThumbnail = async (): Promise<StudioVrmThumbnailImage | null> => {
     if (thumbnailMode === "none") return null;
     if (thumbnailMode === "file") return customThumbnail?.image ?? null;
+    if (currentShot) return currentShot.image;
     const rendered = await renderThumbnail();
     if (rendered) return rendered;
     const svg = previewRef.current?.querySelector("svg");
@@ -522,6 +571,22 @@ export function StudioVrmAvatarForgeGenerateSection({
               setThumbnailError(null);
             }}
             onThumbnailFile={(file) => void handleThumbnailFile(file)}
+            autoThumbnail={(
+              <StudioVrmGenerateThumbnailShot
+                canShoot={canShootThumbnail}
+                expression={shotExpression}
+                expressions={thumbnailExpressions}
+                previewUrl={currentShot?.url ?? null}
+                busy={thumbnailShotBusy}
+                failed={thumbnailShotFailed && !currentShot}
+                disabled={disabled || generateBusy}
+                onExpressionChange={(expression) => {
+                  setThumbnailExpression(expression);
+                  setThumbnailShotFailed(false);
+                }}
+                onPreview={() => void handleThumbnailPreview()}
+              />
+            )}
           />
         </OptionDisclosure>
       </div>

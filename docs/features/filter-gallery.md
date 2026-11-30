@@ -1,6 +1,6 @@
 # 필터 갤러리 (효과 스택)
 
-작성 기준일: 2026-11-29 · 대상: 상단 메뉴 **필터 ▸ 필터 갤러리…**
+작성 기준일: 2026-11-30 · 대상: 상단 메뉴 **필터 ▸ 필터 갤러리…**
 
 이 문서는 효과를 여러 겹 쌓아 비파괴로 적용하는 필터 갤러리의 **현재 구현(current)**, 저장 형식, 실행 경로, 효과 목록, 한계를 적는다. 분석·내재화 경위는 [`reports/brush-filter-rea-internalization-2026-10-29.md`](../reports/brush-filter-rea-internalization-2026-10-29.md)에 있다.
 
@@ -167,7 +167,7 @@ interface StudioFilterGalleryStack {
 공개 강좌 주소를 함께 적었다(강좌는 범위·기본값을 밝히지 않아 범위·기본값은 여기서 정했다).
 
 <!-- gallery-table:start -->
-총 116종 · 예술 효과 15 · 붓 터치 7 · 스케치 12 · 텍스처 6 · 스타일화 7 · 왜곡 10 · 픽셀화 8 · 렌더 11 · 노이즈 5 · 흐림 2 · 색 15 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
+총 124종 · 예술 효과 15 · 붓 터치 7 · 스케치 12 · 텍스처 6 · 스타일화 8 · 왜곡 12 · 픽셀화 10 · 렌더 11 · 노이즈 5 · 흐림 5 · 색 15 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
 
 ### 예술 효과 (`artistic`)
 
@@ -240,6 +240,7 @@ interface StudioFilterGalleryStack {
 | `stylize.wind` | 바람 | 밝고 대비가 큰 가장자리에서 바람이 부는 쪽으로 가는 가로 줄을 끌어 바람에 날린 듯 만듭니다. | Photoshop · 바람<br>GIMP · 바람 | 방식, 방향, 세기 | 1 |
 | `stylize.engrave` | 판화 | 높이만큼의 가로 띠마다 띠의 어두운 정도에 비례하는 굵기의 검은 가로선을 새겨 동판화처럼 만듭니다. | GIMP · 판화(Engrave) | 높이, 선 굵기 제한 | 1 |
 | `stylize.perspective-extrude` | 원근 돌출 | 그림·글자의 모양을 소실점 쪽으로 깊이만큼 밀어 낸 입체의 옆면을 측면 색과 깊이 음영으로 원본 뒤에 그려 입체 글자처럼 만듭니다(옆면 알파는 모양 알파, 불투명한 픽셀은 그대로). | ibisPaint · 입체화(원근)(Extrude Perspective)<br>https://ibispaint.com/lecture/index.jsp?no=136 | 소실점 X, 소실점 Y, 깊이, 측면 색, 음영 | 5 |
+| `stylize.parallel-extrude` | 평행 돌출 | 모양을 한 방향으로 나란히 밀어 낸 입체의 옆면을 그림 뒤에 그립니다. 먼 쪽일수록 음영만큼 어둡습니다. | ibisPaint X · 입체화(평행)(Extrude: Parallel) | 방향, 깊이, 측면 색, 음영 | 2.1 |
 
 ### 왜곡 (`distort`)
 
@@ -255,6 +256,8 @@ interface StudioFilterGalleryStack {
 | `distort.kaleidoscope` | 만화경 | 중심 둘레의 각도를 거울 반사한 쐐기 하나로 접어 조각 수만큼 회전 대칭인 만화경 무늬를 만듭니다(그림 밖은 가장자리 반복). | GIMP · 만화경 | 조각 수, 각도, 중심 X, 중심 Y | 2.5 |
 | `distort.mirror` | 미러 | 그림의 절반(사분면이면 왼쪽 위 4분의 1)을 반대쪽에 거울처럼 복사해 좌우·상하·사분면 대칭으로 만듭니다. | 사진·그림 앱 공통 · 미러 효과 | 방향 | 0.2 |
 | `distort.chromatic-aberration` | 색수차 | 빨강·파랑 평면을 서로 반대쪽으로 밀어(초록은 제자리) 색이 갈라진 렌즈 테두리를 만들고 이동·확대·원근(맑은 영역·전환) 방식을 고릅니다. 투명 바탕에서는 덮이지 않은 채널을 흰 종이(기본) 또는 빛 없음(검정)으로 봅니다(알파는 세 채널 덮임 중 큰 값, 그림 밖은 가장자리 반복). | Procreate · 색수차(Chromatic Aberration)<br>ibisPaint · 색수차(이동)·(확대)<br>https://help.procreate.com/procreate/handbook/adjustments/chromatic-aberration<br>https://ibispaint.com/lecture/index.jsp?no=88 | 방식, 세기, 중심 X, 중심 Y, 전환, 감쇠, 각도, 거리, 바탕 | 2.2 |
+| `distort.polar-coordinates` | 극좌표 | 직교 → 극좌표는 그림을 가운데를 감싸는 원으로 감고(위쪽이 바깥), 극좌표 → 직교는 그 원을 띠로 폅니다. 위상으로 이음매를 돌리고 여백으로 구멍·틈을 둡니다. | ibisPaint X · 극좌표(Polar Coordinates: 위상·위아래 여백·좌우 여백)<br>Photoshop · 극좌표 | 변환, 위상, 위아래 여백, 좌우 여백 | 2.3 |
+| `distort.glitch` | 글리치 | 아티팩트(흩어진 줄·어긋난 블록)·웨이브(출렁이는 주사선)·시그널(이어진 줄·흑백/원색 블록)·디버지(색수차·어긋난 줄) 네 방식으로 영상이 고장 난 듯 망가뜨립니다. | Procreate · 글리치(Glitch: Artifact·Wave·Signal·Diverge) | 방식, 글리치, 양, 블록 크기, 확대, 진폭, 주파수, 빨강 이동, 초록 이동, 파랑 이동 | 0.36 |
 
 ### 픽셀화 (`pixelate`)
 
@@ -265,6 +268,8 @@ interface StudioFilterGalleryStack {
 | `pixelate.mezzotint` | 메조틴트 패턴 | 채널마다 고른 모양(점·선·획)의 무작위 문턱값으로 이진화해 0과 255만 남긴 동판화 메조틴트 무늬를 만듭니다(알파 유지). | Photoshop · 메조틴트 | 유형 | 5.5 |
 | `pixelate.video-degradation` | 비디오 열화 | 브라운관 형광체·섀도 마스크 같은 RGB 무늬를 색에 곱하거나 더해 오래된 화면처럼 만듭니다(알파 유지). | GIMP · 비디오 열화 | 무늬, 더하기, 90° 회전 | 0.5 |
 | `pixelate.pixel-art` | 픽셀 아트 | 칸마다 알파 가중 평균으로 줄이고 중앙값 분할 팔레트·디더링·외곽선을 거쳐 최근접 확대해 픽셀 아트로 만듭니다(칸 알파는 평균에 따라 0 또는 255). | Aseprite · 픽셀 아트 작업 흐름<br>Photoshop · 모자이크+인덱스 색상 | 픽셀 크기, 색 수, 디더링, 외곽선 | 1.1 |
+| `pixelate.crystallize` | 결정화 | 흩뿌린 씨앗점마다 가장 가까운 영역을 그 영역의 알파 가중 평균색으로 칠해 결정·보석 같은 무작위 모자이크를 만듭니다. 무작위도 0 이면 완전한 격자, 타일링을 켜면 가장자리가 이어져 이음매 없이 반복되는 텍스처가 됩니다. | CLIP STUDIO PAINT · 결정화(Crystallize: 칸 크기·무작위도·타일링)<br>https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm | 칸 크기, 무작위도, 타일링 | 1.5 |
+| `pixelate.square` | 사각형 모자이크 | 그림을 각도만큼 돌린 정사각 격자로 나누고 칸마다 덮은 픽셀의 알파 가중 평균색으로 칠해 모자이크(가리기 모자이크)를 만듭니다(알파도 칸 평균). | MediBang Paint · 모자이크(Mosaic: 2~256, 기본 16)<br>ibisPaint X · 모자이크(Mosaic)<br>https://medibangpaint.com/en/medibang-pro/manual/effects/mosaic/<br>https://ibispaint.com/lecture/index.jsp?no=65 | 칸 크기, 각도 | 1.05 |
 | `pixelate.triangle` | 삼각형 모자이크 | 그림을 각도만큼 돌린 정삼각형 격자로 나누고 삼각형마다 덮은 픽셀의 알파 가중 평균색으로 칠해 삼각형 모자이크를 만듭니다(알파도 칸 평균). | ibisPaint X · 삼각형 픽셀화(Triangular Pixelate)<br>https://ibispaint.com/lecture/index.jsp?no=124 | 반경, 각도 | 1.2 |
 | `pixelate.hexagon` | 육각형 모자이크 | 그림을 각도만큼 돌린 정육각형(벌집) 격자로 나누고 육각형마다 덮은 픽셀의 알파 가중 평균색으로 칠해 육각형 모자이크를 만듭니다(알파도 칸 평균). | ibisPaint X · 육각형 픽셀화(Hexagonal Pixelate)<br>https://ibispaint.com/lecture/index.jsp?no=122 | 반경, 각도 | 1.3 |
 | `pixelate.color-dots` | 점 모자이크 | 사각형·육각형 격자 칸마다 칸의 알파 가중 평균색으로 둥근 점을 찍고(가장자리는 부드럽게), 점 사이는 투명·흰색·검정·원본 중 고른 바탕으로 채웁니다(투명 바탕이면 점 밖 알파 0). | ibisPaint X · 점(사각형)(Dots (Square))<br>ibisPaint X · 점(육각형)(Dots (Hexagonal))<br>https://ibispaint.com/lecture/index.jsp?no=127<br>https://ibispaint.com/lecture/index.jsp?no=126 | 격자, 칸 크기, 점 크기, 각도, 바탕 | 1.2 |
@@ -301,6 +306,9 @@ interface StudioFilterGalleryStack {
 | --- | --- | --- | --- | --- | ---: |
 | `blur.symmetric-nearest-neighbor` | 대칭 최근접 이웃 | 중심을 사이에 둔 픽셀 쌍마다 중심 색에 더 가까운 쪽만 평균해 경계를 지키며 잡티를 고릅니다. | GIMP · 대칭 최근접 이웃 | 반경 | 28 |
 | `blur.mean-curvature` | 평균 곡률 흐림 | 등고선의 곡률을 따라서만 번지게 해 모서리는 살리고 잔 요철과 계단을 둥글게 다듬습니다. | GIMP · 평균 곡률 흐림 | 반복 | 30 |
+| `blur.average` | 평균색 | 그림 전체를 그 평균색 한 가지로 칠합니다(알파는 그대로라 모양은 남습니다). 섞기로 원본과 섞습니다. | Photopea · 평균(Average) | 섞기 | 0.35 |
+| `blur.frosted-glass` | 젖빛 유리 | 픽셀마다 가까운 픽셀을 무작위로 가져와 젖빛 유리 너머로 보는 듯 흐립니다. 보통은 모든 방향, 확대는 가운데에서 바깥 방향, 이동은 각도 방향으로만 퍼뜨립니다. | ibisPaint X · 젖빛 유리(Frosted Glass: 보통·확대·이동) | 종류, 반경, 편차, 각도 | 2.6 |
+| `blur.lens-bokeh` | 렌즈 흐림 | 카메라 렌즈처럼 원·다각형 조리개 모양으로 흐리며, 빛 문턱보다 밝은 곳에 밝기만큼 무게를 더 줘 빛 방울(보케)이 번져 보이게 합니다. | MediBang Paint · 렌즈 블러(Lens Blur: 반경·밝기)<br>ibisPaint X · 렌즈 블러(Lens Blur: 반경·밝기·방향) | 반경, 밝기, 빛 문턱, 조리개, 방향 | 6.5 |
 
 ### 색 (`color`)
 
@@ -372,6 +380,29 @@ interface StudioFilterGalleryStack {
   (대비·개수로 고른 그라데이션 또는 줄무늬, 파장·각도, 시작 위치). 계단 방지는 사인의 상자 필터 평균(cos × sinc)이다.
 - 비침 무늬(`texture.sheer`): ibisPaint X 강좌 [Filter (Artistic): Sheer](https://ibispaint.com/lecture/index.jsp?no=116)(십자·선·원·
   사각형·육각형, 크기·방향·양). 화면 이름은 기능을 설명하는 우리말 "비침 무늬"를 쓴다.
+
+2026-11-30 에 더한 여덟 효과도 아래 공개 설명만 보고 새로 구현했다(식·범위·기본값은 여기서 정했다).
+
+- 글리치(`distort.glitch`): Procreate 핸드북 [Glitch](https://help.procreate.com/procreate/handbook/adjustments/adjustments-glitch)
+  (아티팩트·웨이브·시그널·디버지 네 방식과 방식별 슬라이더 양·블록 크기·확대, 진폭·주파수, 빨강·초록·파랑 이동의 뜻과 방향, 모든
+  슬라이더가 0 일 때의 결과). 화면 위 가로 끌기로 글리치 양을 바꾸는 조작은 없고 글리치 슬라이더로 정한다.
+- 평균색(`blur.average`): Photopea [2.1 안내](https://blog.photopea.com/photopea-2-1.html)의 필터 목록에 든 Average 와 같은 이름의
+  널리 알려진 동작(그림을 평균색 한 가지로 칠함). 섞기는 여기서 더했다.
+- 젖빛 유리(`blur.frosted-glass`): ibisPaint X 강좌 [Filter (Blur): Frosted Glass](https://ibispaint.com/lecture/index.jsp?no=112)
+  (잡음으로 흐림, 보통·확대·이동, 반경·편차). 이동의 각도는 여기서 더했다.
+- 극좌표(`distort.polar-coordinates`): ibisPaint X 강좌 [Filter (Transform): Polar Coordinates](https://ibispaint.com/lecture/index.jsp?no=131)
+  (극좌표·직교 좌표 변환, 위상, 위아래 여백, 좌우 여백).
+- 평행 돌출(`stylize.parallel-extrude`): ibisPaint X 강좌 [Filter (Style): Extrude](https://ibispaint.com/lecture/index.jsp?no=136)
+  (입체화 평행·원근, 깊이와 색). 원근판은 2026-11-29 의 `stylize.perspective-extrude` 다.
+- 사각형 모자이크(`pixelate.square`): MediBang Paletta 설명서 [Mosaic](https://medibangpaint.com/en/medibang-pro/manual/effects/mosaic/)
+  (세기 2~256, 기본 16)와 ibisPaint X 강좌 [Filter (Blur): Mosaic](https://ibispaint.com/lecture/index.jsp?no=65). 각도는 다른 격자
+  모자이크처럼 더했다.
+- 렌즈 흐림(`blur.lens-bokeh`): MediBang Paletta 설명서 [Blur](https://medibangpaint.com/en/medibang-pro/manual/effects/blur_types/)의
+  Lens Blur(빛을 강조하며 흐림, 반경·밝기)와 ibisPaint X 강좌 [Filter (Blur): Lens Blur](https://ibispaint.com/lecture/index.jsp?no=120)
+  (반경·밝기·방향). 강좌가 "방향"의 뜻을 밝히지 않아 조리개(다각형) 회전으로 정했고, 빛 문턱·조리개 모양은 여기서 더했다.
+- 결정화(`pixelate.crystallize`): CLIP STUDIO PAINT 사용 설명서 [Filters](https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm)
+  의 Crystallize(결정·보석 같은 무작위 모자이크, 칸 크기, 무작위도는 0 이면 완전한 격자, 타일링은 텍스처로 이음매 없이 반복되게
+  가장자리를 맞춤). 칸은 씨앗점마다 가장 가까운 영역(보로노이)이고 칸 색은 격자 모자이크와 같은 알파 가중 평균이다.
 
 ## 5. 한계와 다음 차례
 
@@ -447,11 +478,37 @@ interface StudioFilterGalleryStack {
   - 옆면은 원본 뒤에만 그리므로 완전히 불투명한 그림(사진·페이지 합성)은 바뀌지 않는다. 글자·그림 레이어처럼 투명 바탕이 있는
     대상에 쓴다. 기존 스타일화 "돌출"(격자 블록, Photoshop)은 그대로 두었다.
   - ibisPaint 공개 강좌는 깊이·색만 밝히므로 옆면 색은 측면 색 한 가지에 깊이 음영만 더한다. 강좌가 밝히지 않은 설정(새 기능 안내가
-    이름만 든 매끄러움 등)과 평행 돌출(Extrude (Parallel))은 없다.
+    이름만 든 매끄러움 등)은 없다. 평행 돌출(Extrude (Parallel))은 2026-11-30 에 따로 더했다(`stylize.parallel-extrude`).
   - 작업량 빈틈: 16:1 처럼 아주 긴 띠의 안쪽 끝에 소실점이 있으면 극좌표 반직선이 길어져 실측이 약 4.8~6.7 단위까지 오른다(cost 5,
     2026-11-30 다시 잼). 이때도 작업량 한도가 받는 가장 큰 그림(약 2000만 픽셀)이 약 6초라 이미지 필터 Worker 의 30초 시간 제한 안이다.
   - 가는 선: 옆면 덮임은 반직선의 반지름 칸마다 그 칸이 지나는 원본 픽셀 알파의 최댓값이다(픽셀 경계 걷기). 처음 구현은 칸마다 쌍선형
     표본 하나만 읽어, 심이 1px 이하인 불투명 선의 옆면이 반투명해지고 반직선 줄무늬가 생겼다(2026-11-30 리뷰에서 고침).
+- 2026-11-30 추가한 다섯 효과(슬라이더 19개):
+  - 192×144, 기본값과 방식·종류·변환을 하나씩 바꾼 맥락에서 이웃 칸을 훑었다. 남은 무효 칸은 다른 방식에서만 쓰이는 값뿐이다:
+    글리치의 양·블록 크기는 아티팩트·시그널, 진폭·주파수는 웨이브, 빨강·초록·파랑 이동은 디버지에서만 쓰이고(확대·글리치는 네
+    방식 모두), 젖빛 유리의 각도는 이동에서만 쓰인다. 극좌표·평행 돌출·평균색은 무효 칸이 없다.
+  - 글리치는 처음 구현에서 이동을 정수 px 로 반올림하고 줄·블록을 문턱에서 켜고 끄고 블록 수를 반올림해, 기본값 맥락에서 양
+    슬라이더의 이웃 칸 44개 중 42개가 같은 그림이었다(디버지의 색 이동 한도도 약 3.5px 뿐). 이동을 소수 px(알파를 곱한 쌍선형),
+    줄·블록을 문턱 근처에서 서서히 자라게, 블록 수를 소수로 바꿔 모든 칸이 이어서 바뀐다. 디버지 이동 한도는 짧은 변의 10%(적어도
+    8px)다.
+  - 극좌표는 원 띠 안쪽(가운데 가까이)일수록 원본 가로 한 줄이 짧은 원주에 감겨 표본이 성기다(직교 → 극). 같은 위상·여백으로
+    극 → 직교를 거치면 원래 그림으로 돌아오지만, 그 성긴 부분만큼 흐려진다.
+  - 평행 돌출은 원근 돌출처럼 옆면을 원본 뒤에만 그려 완전히 불투명한 그림은 바뀌지 않는다.
+- 사각형 모자이크·렌즈 흐림(2026-11-30 추가, 슬라이더 6개):
+  - 192×144 에서 이웃 칸을 훑은 무효 칸: 사각형 모자이크 칸 크기가 그림을 다 덮는 값(192px 이상), 렌즈 흐림의 방향은 원 조리개에서
+    쓰이지 않고, 빛 문턱이 그림에서 가장 밝은 픽셀보다 높으면(시험 그림은 97% 위) 무게가 모두 1 이라 같은 그림이다. 팔각형
+    조리개는 반경이 작으면 1° 차이가 정수 px 표본 자리를 하나도 옮기지 못하는 칸이 몇 있다(42칸 중 3칸).
+  - 렌즈 흐림은 표본(12~64개)을 픽셀마다 무작위로 돌린 나선에서 읽어 고운 결이 남는다. 처음 구현은 점 표본만 써 반경보다 훨씬
+    작은 불빛이 몇 개 표본에만 걸려 빛 방울이 얼룩덜룩했고 표본 하나에 약 36ns 였다. 표본 하나가 맡는 넓이만큼 미리 상자 평균하고
+    값을 한 배열에 이어 둬(안쪽 픽셀은 경계 검사 없이 읽음) 고른 빛 방울과 약 7배 빠른 속도(기본값 6.5 단위)를 얻었다.
+- 결정화(2026-11-30 추가, 슬라이더 2개·토글 1개):
+  - 96×72·192×144 에서 이웃 칸을 훑은 무효 칸: 무작위도는 씨앗이 약 0.5px 넘게 움직여야 칸 경계가 픽셀 중심을 넘으므로 칸 크기
+    s px 에서 처음 약 70/s % 는 완전한 격자와 같다(2px 은 약 35%, 20px 은 4% 까지). 칸 하나가 그림을 다 덮는 칸 크기(그림의 긴
+    변 근처부터)에서는 칸 크기·무작위도가 그림을 바꾸지 못한다. 타일링을 켜면 칸이 그림을 정확히 나눠야 해 칸 수가 정수라, 가로·
+    세로 칸 수가 같은 칸 크기는 같은 그림이다(192×144 에서 칸 크기 255가지 중 약 30가지만 다르다).
+  - 가장 가까운 씨앗은 5×5 이웃에서 찾되 가운데 3×3 을 먼저 보고 바깥 줄은 거리 하한으로 거의 건너뛴다. 결과는 25칸을 다 본
+    것과 같고, 다 보던 처음 구현(기본값 약 2.3 단위)의 절반 남짓이다(기본값 1.5).
+- QR 코드 그리기(ibisPaint "Filter (Draw): QR Code")는 갤러리 매개변수에 글자 입력 컨트롤이 없어 아직 없다.
 - 미구현:
   - 겹별 썸네일 미리보기
   - 사용자 프리셋 저장·공유

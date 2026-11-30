@@ -327,11 +327,37 @@ export interface ClipLayer {
    */
   readonly effectsAttached: boolean;
   /**
+   * 레이어 효과 설정(`Layer.LayerEffectInfo`, 설계 문서 3.11절). `effectsAttached`가 true인 레이어만 읽는다. 설정이 없거나
+   * (`clip-layer-effect-info-missing`) 읽을 수 없거나(`clip-layer-effect-info-invalid`·`clip-layer-effect-info-too-large`·
+   * `clip-layer-effect-version-unknown`) 칸을 읽지 못했으면(`clip-layer-effect-unreadable`, `clip-layer-rows-crowded`) null이다.
+   */
+  readonly effects: ClipLayerEffects | null;
+  /**
    * 색조 보정 레이어의 설정(`Layer.FilterLayerInfo`, 설계 문서 3.10절). 보정은 적용하지 않는다. 다른 종류의 레이어거나, 설정이 없거나 머리를
    * 읽을 수 없거나(`clip-adjustment-info-missing`·`clip-adjustment-info-invalid`), 칸을 읽지 못했으면(`clip-adjustment-unreadable`,
    * `clip-layer-rows-crowded`) null이다.
    */
   readonly adjustment: ClipAdjustment | null;
+}
+
+/**
+ * 레이어 효과의 종류(`LayerEffectInfo`의 절 이름, 설계 문서 3.11절): `edge` 테두리(`EffectEdge`), `tone` 톤(`EffectTone`), `texture-map`
+ * 텍스처(`EffectTextureMap`), `water-edge` 수채 경계(`EffectWaterEdge`), `line` 선 추출(`EffectLine`).
+ */
+export type ClipLayerEffectKind = "edge" | "tone" | "texture-map" | "water-edge" | "line";
+
+/** `Layer.LayerEffectInfo`를 푼 결과(설계 문서 3.11절). 효과는 적용하지 않는다. */
+export interface ClipLayerEffects {
+  /** 머리의 판(0~2). */
+  readonly version: number;
+  /** 켜진 효과(절 순서). */
+  readonly enabled: readonly ClipLayerEffectKind[];
+  /** 테두리 효과의 켜짐·굵기(원본 값)·색(8비트). 절이 없으면 null이다. */
+  readonly edge: {
+    readonly enabled: boolean;
+    readonly width: number;
+    readonly color: { readonly r: number; readonly g: number; readonly b: number };
+  } | null;
 }
 
 /** 색조 보정의 종류. 번호(S2 10절만 적었다): 1 밝기·대비, 2 레벨 보정, 3 톤 커브, 4 색상·채도·명도, 5 컬러 밸런스, 6 계조 반전, 7 포스터화, 8 2값화, 9 그라데이션 맵. */

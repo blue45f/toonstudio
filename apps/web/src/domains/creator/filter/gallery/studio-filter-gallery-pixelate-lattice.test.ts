@@ -1,5 +1,5 @@
 /**
- * 필터 갤러리 · 픽셀화 격자 모자이크 3종(삼각형·육각형·점) 시험.
+ * 필터 갤러리 · 픽셀화 격자 모자이크 4종(사각형·삼각형·육각형·점) 시험.
  *
  * - 계약: id·분류·참조(공개 강좌 주소 포함)·매개변수 명세, 결정성(시드와 무관), 작은 그림·양 끝 값, 명세 범위로 읽기, 등록부 순서.
  * - 모자이크: 출력이 같은 픽셀 묶음마다 그 색이 묶음이 덮은 입력의 알파 가중 평균(반올림 안)이고 알파는 평균 알파다. 격자 모양은
@@ -30,6 +30,12 @@ const CASES = EFFECTS.map((effect) => [effect.id, effect] as const);
 const BACKGROUNDS = ["transparent", "white", "black", "original"] as const;
 
 const EXPECTED_REFERENCES: Readonly<Record<string, readonly string[]>> = {
+  "pixelate.square": [
+    "MediBang Paint · 모자이크(Mosaic: 2~256, 기본 16)",
+    "ibisPaint X · 모자이크(Mosaic)",
+    "https://medibangpaint.com/en/medibang-pro/manual/effects/mosaic/",
+    "https://ibispaint.com/lecture/index.jsp?no=65",
+  ],
   "pixelate.triangle": ["ibisPaint X · 삼각형 픽셀화(Triangular Pixelate)", "https://ibispaint.com/lecture/index.jsp?no=124"],
   "pixelate.hexagon": ["ibisPaint X · 육각형 픽셀화(Hexagonal Pixelate)", "https://ibispaint.com/lecture/index.jsp?no=122"],
   "pixelate.color-dots": [
@@ -215,7 +221,7 @@ describe("필터 갤러리 · 픽셀화 격자 모자이크 계약", () => {
 
   it("등록부의 픽셀화 분류 끝에 차례대로 들어가고 스택 작업량에 선언 cost 를 쓴다", () => {
     const pixelate = STUDIO_FILTER_GALLERY_EFFECTS.filter((effect) => effect.category === "pixelate").map((effect) => effect.id);
-    expect(pixelate.slice(-3)).toEqual(["pixelate.triangle", "pixelate.hexagon", "pixelate.color-dots"]);
+    expect(pixelate.slice(-4)).toEqual(["pixelate.square", "pixelate.triangle", "pixelate.hexagon", "pixelate.color-dots"]);
     expect(pixelate.slice(0, 5)).toEqual(["pixelate.facet", "pixelate.fragment", "pixelate.mezzotint", "pixelate.video-degradation", "pixelate.pixel-art"]);
     for (const effect of EFFECTS) {
       expect(findStudioFilterGalleryEffect(effect.id)?.costFor).toBeUndefined();
@@ -275,7 +281,7 @@ describe("필터 갤러리 · 픽셀화 격자 모자이크 계약", () => {
   });
 
   it.each(CASES)("%s 의 크기 매개변수는 문서 px 이라 context.scale 을 곱한다", (_id, effect) => {
-    const key = effect.id === "pixelate.color-dots" ? "cellSize" : "radius";
+    const key = effect.id === "pixelate.color-dots" || effect.id === "pixelate.square" ? "cellSize" : "radius";
     const input = photo(64, 48, [0, 0, 255]);
     const params = { ...defaults(effect), angle: 21 };
     expect(run(effect, { ...params, [key]: 7 }, input, { seed: 7, scale: 2 }).data).toEqual(run(effect, { ...params, [key]: 14 }, input).data);
@@ -386,6 +392,59 @@ describe("필터 갤러리 · 삼각형·육각형 모자이크", () => {
         expect(new Set(groupByOutput(input, output).map((group) => group.output.join(","))).size, `${id} ${angle}°`).toBe(1);
       }
     }
+  });
+});
+
+describe("필터 갤러리 · 사각형 모자이크", () => {
+  const square = byId("pixelate.square");
+
+  it("MediBang 모자이크와 같은 칸 크기 2~256px, 기본 16px 이고 각도는 정사각 격자 한 주기(0~90°)다", () => {
+    const cell = slider(square, "cellSize"), angle = slider(square, "angle");
+    expect([cell.min, cell.max, cell.default]).toEqual([2, 256, 16]);
+    expect([angle.min, angle.max, angle.default]).toEqual([0, 90, 0]);
+  });
+
+  it("출력이 같은 묶음의 색은 덮은 입력의 알파 가중 평균, 알파는 평균 알파다", () => {
+    for (const angle of [0, 13, 30, 47]) {
+      const input = photo(128, 96, [0, 255, 0]);
+      const groups = groupByOutput(input, run(square, { cellSize: 12, angle }, input));
+      expect(groups.length, `${angle}°`).toBeGreaterThan(20);
+      for (const group of groups) {
+        expect(Math.abs(group.alpha / group.count - (group.output[3] ?? 0))).toBeLessThanOrEqual(0.5 + 1e-9);
+        for (let channel = 0; channel < 3; channel += 1) {
+          const expected = group.alpha > 0 ? group.weighted[channel] / group.alpha : 0;
+          expect(Math.abs(expected - (group.output[channel] ?? 0)), `${angle}° 채널 ${channel}`).toBeLessThanOrEqual(0.5 + 1e-9);
+        }
+      }
+    }
+  });
+
+  it("온전한 칸은 넓이가 칸 크기²이고, 0° 에서 경계 상자를 다 채우며 45° 에서 반을 채운다", () => {
+    const input = photo(160, 120);
+    for (const [angle, fillRatio] of [[0, 1], [45, 0.5]] as const) {
+      const cells = interior(groupByOutput(input, run(square, { cellSize: 12, angle }, input)), input);
+      expect(cells.length, `${angle}°`).toBeGreaterThan(10);
+      expect(median(cells.map((cell) => cell.count))).toBeGreaterThan(144 * 0.9);
+      expect(median(cells.map((cell) => cell.count))).toBeLessThan(144 * 1.1);
+      expect(Math.abs(median(cells.map(fill)) - fillRatio), `${angle}°`).toBeLessThan(0.07);
+    }
+  });
+
+  it("0° 와 90° 는 (경계 픽셀 몇 개를 빼면) 같은 격자이고, 칸 하나가 그림을 다 덮으면 한 가지 색, 한 가지 색인 그림은 그대로다", () => {
+    const input = photo(96, 72);
+    const start = run(square, { cellSize: 9.1, angle: 0 }, input).data, end = run(square, { cellSize: 9.1, angle: 90 }, input).data;
+    let differing = 0;
+    for (let offset = 0; offset < start.length; offset += 4) if (start[offset] !== end[offset]) differing += 1;
+    expect(differing / (96 * 72)).toBeLessThan(0.01);
+    // 128×96 의 반 대각선은 80px 이라, 그림 중심에 놓인 한 변 256 칸은 어느 각도에서나 그림을 다 덮는다.
+    const wide = photo(128, 96, [0, 255, 0]);
+    for (const angle of [0, 17, 45, 90]) {
+      const output = run(square, { cellSize: 256, angle }, wide);
+      expect(new Set(groupByOutput(wide, output).map((group) => group.output.join(","))).size, `${angle}°`).toBe(1);
+    }
+    const flat = paint(40, 30, () => [90, 140, 200, 173]);
+    const variants: StudioFilterGalleryParams[] = [{}, { cellSize: 2, angle: 41 }, { cellSize: 256, angle: 60 }];
+    for (const params of variants) expect(run(square, params, flat).data).toEqual(flat.data);
   });
 });
 
@@ -571,6 +630,15 @@ describe("필터 갤러리 · 격자 모자이크 슬라이더 무효 칸", () =
       expect(identicalNeighbours(effect, "radius", sliderValues(effect, "radius", 2, highest), input, base), `${id} ${base.angle}°`).toEqual([]);
     }
     expect(identicalNeighbours(effect, "angle", sliderValues(effect, "angle", angle.min, angle.max), input, {})).toEqual([]);
+  });
+
+  it("사각형: 칸 크기 2~120px(0°·30°)와 각도 0~90° 의 이웃한 칸이 모두 다른 그림을 낸다", () => {
+    // 그림 중심에 놓인 칸이 128×96 을 0° 에서 다 덮는 한 변은 128px, 30° 에서 약 159px 이다.
+    const square = byId("pixelate.square");
+    for (const base of [{ angle: 0 }, { angle: 30 }]) {
+      expect(identicalNeighbours(square, "cellSize", sliderValues(square, "cellSize", 2, 120), input, base), `${base.angle}°`).toEqual([]);
+    }
+    expect(identicalNeighbours(square, "angle", sliderValues(square, "angle", 0, 90), input, {})).toEqual([]);
   });
 
   it("점 모자이크: 칸 크기 2~60px, 점 크기 10~100%, 각도 0~90° 의 이웃한 칸이 두 격자 모두에서 다른 그림을 낸다", () => {

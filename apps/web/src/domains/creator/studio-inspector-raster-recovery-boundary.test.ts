@@ -122,7 +122,9 @@ describe("Studio inspector raster recovery boundary", () => {
     "applySmudgeStroke",
     "applyDodgeBurnStroke",
     "applyWetMixStroke",
-    "applyLiquifyStroke",
+    // 리퀴파이 획·복원·매끄럽게 커밋은 세션 헬퍼에 있다(readStudioCuttoonEditorSource 가 함께 읽는다).
+    "runStudioLiquifyStrokeCommit",
+    "runStudioLiquifyRefinementCommit",
     "bakeHealCloneDragStroke",
   ])("expects an exact presentation only after %s commits its new src", (functionName) => {
     const implementation = functionBody(pageSource, functionName);

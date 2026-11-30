@@ -43,11 +43,11 @@ VRM 포저의 캐릭터 메뉴에서 조형 탭을 열면 아래쪽에 "새 VRM 
 
 본 수는 가닥 하나가 흔들리며 휘는 마디 수예요. 2개부터 8개까지 고를 수 있고, 자동으로 두면 3개예요. 본이 많을수록 가닥이 부드럽게 휘고, 적을수록 곧게 움직여요. 본 수를 바꿔도 가만히 있을 때 처지는 정도는 비슷하게 맞춰요. 본 수를 정하면 머리와 몸의 콜라이더를 그 마디에 다시 맞추기 때문에, 다른 가닥이 부딪히는 범위도 조금 달라질 수 있어요. 본 수는 배율처럼 곱하지 않아요. 가닥, 묶음, 전체 순서로 가장 가까운 단계에서 정한 값을 쓰고, 흔들림 프리셋을 바꿔도 남아요. 땋은 머리는 구슬 하나에 본이 하나라서 본 수를 바꿀 수 없고, 구슬 수는 헤어 길이에 따라 정해져요. 본이 많으면 기기의 화면 갱신 속도에 따라 흔들림이 조금 달라질 수 있어요.
 
-의상 · 하의에서는 몸에 붙는 기본 하의 대신 치마를 고를 수 있어요. 치마는 허리 둘레의 스프링본 10갈래로 흔들리고, 허벅지에 밀려 다리를 비켜 가요. 치마 길이는 엉덩이 바로 아래인 0%부터 허벅지 가운데인 100%까지 고를 수 있고, 무릎에 닿기 전에 멈춰요. 퍼짐을 올리면 밑단이 넓게 퍼져요. 3두신 SD 치비처럼 다리가 아주 짧은 체형은 0%와 100%의 밑단 위치가 같아서 길이를 바꿀 수 없고, 밑단이 기본 하의 높이에 맞춰져요. 4두신 미니처럼 다리가 짧은 체형은 길이를 바꿀 수 있는 폭이 좁아요. 허벅지를 45° 이내로 움직이는 제자리 걷기와 달리기에서는 다리가 치마 밖으로 비치지 않아요. 다만 다리가 아주 긴 체형에 가장 긴 치마를 입히면, 보폭이 클 때 허벅지가 밑단 밖으로 1cm 안쪽까지 비칠 수 있어요. 허벅지를 그보다 크게 드는 자세에서는 다리가 치마 밖으로 비쳐요. 포저의 걷기·달리기 포즈 프리셋과 앉기, 발차기, 무릎 들기가 여기에 해당해요. 앉기와 발차기는 기본 하의와 같은 정도로 비치고, 무릎 들기는 치마가 길수록 더 비쳐서 가장 긴 치마는 기본 하의의 두 배 가까이 비쳐요. 몸을 빠르게 옮기며 달리면 치마가 뒤처지고, 포저의 체형 슬라이더로 키를 키우면 치마가 넓어진 골반을 따라가지 못해 다리가 비칠 수 있어요. 치마는 VRM 0.0으로 내보내도 같은 갈래로 흔들려요.
+의상 · 하의에서는 몸에 붙는 기본 하의 대신 치마를 고를 수 있어요. 치마는 허리 둘레의 스프링본 10갈래로 흔들리고, 허벅지에 밀려 다리를 비켜 가요. 치마 길이는 엉덩이 바로 아래인 0%부터 허벅지 가운데인 100%까지 고를 수 있고, 무릎에 닿기 전에 멈춰요. 퍼짐을 올리면 밑단이 넓게 퍼져요. 3두신 SD 치비처럼 다리가 아주 짧은 체형은 0%와 100%의 밑단 위치가 같아서 길이를 바꿀 수 없고, 밑단이 기본 하의 높이에 맞춰져요. 4두신 미니처럼 다리가 짧은 체형은 길이를 바꿀 수 있는 폭이 좁아요. 허벅지를 45° 이내로 움직이는 제자리 걷기와 달리기에서는 다리가 치마 밖으로 비치지 않아요. 다만 다리가 아주 긴 체형에 가장 긴 치마를 입히면, 보폭이 클 때 허벅지가 밑단 밖으로 1cm 안쪽까지 비칠 수 있어요. 허벅지를 그보다 크게 드는 자세에서는 다리가 치마 밖으로 비쳐요. 포저의 걷기·달리기 포즈 프리셋과 앉기, 발차기, 무릎 들기가 여기에 해당해요. 앉기와 발차기는 기본 하의와 같은 정도로 비치고, 무릎 들기는 치마가 길수록 더 비쳐서 가장 긴 치마는 기본 하의의 두 배 가까이 비쳐요. 몸을 빠르게 옮기며 달리면 치마가 뒤처져 다리가 비칠 수 있어요. 포저의 체형 슬라이더로 키를 바꾸면 치마 갈래가 넓어지거나 좁아진 골반을 따라가요. 다만 키를 크게 키우면 엉덩이 둘레의 치마 윗부분으로 다리가 비칠 수 있어요. 서기, 걷기, 달리기 같은 일상 동작에서는 같은 자세의 기본 하의보다 더 비치지 않아요. 치마는 VRM 0.0으로 내보내도 같은 갈래로 흔들려요.
 
 1. 아바타 정보·이용 조건을 열어 아바타 이름과 제작자를 적어요. 이 칸을 쓰지 않으면 기본 정보로 내보내요. 기본 정보는 제작자가 ToonStudio이고 이용 조건이 제작자 전용이에요. 한 번이라도 고쳤다면 두 칸을 모두 채워야 해요.
 2. 이용 조건 묶음을 고른 뒤 필요한 항목만 바꿔요. 묶음은 제작자 전용, 협업자 허용, 누구나 비영리, 자유 이용 네 가지예요. 과도한 폭력이나 성적 표현, 정치·종교 목적, 반사회·혐오 목적의 허용은 어떤 묶음에서도 켜지지 않으니 필요하면 직접 고르세요.
-3. 썸네일은 세 가지 중에서 골라요. 만들 캐릭터를 3D로 정면에서 찍어 머리와 어깨가 담기게 자동으로 만들거나, 4MB 이하의 PNG 또는 JPEG 이미지를 고르거나, 썸네일 없이 만들 수 있어요. 3D를 그릴 수 없는 기기에서는 자동 썸네일에 조형 미리보기 그림을 써요. 정사각형이 아닌 이미지는 가운데를 잘라 넣어요. 내 이미지를 쓰겠다고 골라 놓고 이미지를 넣지 않으면 VRM을 만들지 않고 알려 줘요.
+3. 썸네일은 세 가지 중에서 골라요. 만들 캐릭터를 3D로 정면에서 찍어 머리와 어깨가 담기게 자동으로 만들거나, 4MB 이하의 PNG 또는 JPEG 이미지를 고르거나, 썸네일 없이 만들 수 있어요. 3D를 그릴 수 없는 기기에서는 자동 썸네일에 조형 미리보기 그림을 써요. 3D로 찍을 때는 기본, 행복, 편안, 놀람, 슬픔, 화남과 조정한 커스텀 표정 가운데 하나를 골라 "미리 찍어 보기"로 확인할 수 있어요. 조형이나 표정을 바꾸지 않으면 미리 찍은 사진이 그대로 들어가요. 정사각형이 아닌 이미지는 가운데를 잘라 넣어요. 내 이미지를 쓰겠다고 골라 놓고 이미지를 넣지 않으면 VRM을 만들지 않고 알려 줘요.
 4. VRM 생성을 누르면 아바타 이름이 파일 이름이 돼요. "다음 캐릭터에도 이 제작자 정보 쓰기"를 켜 두면 제작자와 이용 조건이 이 기기에 기억돼서 다음 캐릭터에도 쓰여요. 기억한 정보를 지우면 이 선택도 꺼져요.
 5. VRM 1.0을 열지 못하는 앱에 넘길 때는 VRM 0.0 내보내기(호환)를 눌러요. 같은 캐릭터를 VRM 0.0 형식으로 바꾼 파일을 이름 끝에 -vrm0을 붙여 내려받아요. 포저와 라이브러리에서는 계속 VRM 1.0 파일을 써요.
 
@@ -114,9 +114,9 @@ SketchUp은 모델을 늘 인치 단위로 저장해요. 변환한 모델의 가
 <!-- legacy-appendix:start -->
 ## 부록: 기존 3D DCC 상세 가이드 (보존 원고)
 
-아래는 인앱 매뉴얼을 정본으로 바꾸기 전에 따로 관리하던 3D DCC 상세 가이드 원문이에요. 인앱 매뉴얼에 아직 옮기지 않은
-엔진 내부 구조 설명이 들어 있어서 생성 문서의 부록으로 그대로 남겨 둬요. 이 부록만은 예외로
-이 파일에서 직접 고칠 수 있고, 다시 생성해도 마커 사이의 내용은 유지돼요.
+아래는 인앱 정본 전환 전에 별도로 유지되던 3D DCC 상세 가이드 원문입니다. 인앱 매뉴얼에 아직 편입되지 않은
+엔진 내부 구조 설명이 포함돼 있어 생성 문서의 부록으로 그대로 보존합니다. 이 부록의 내용만은 예외적으로
+이 파일에서 직접 고칠 수 있고, 재생성해도 마커 사이의 내용은 유지됩니다.
 
 ## 📌 목차
 
@@ -131,7 +131,7 @@ SketchUp은 모델을 늘 인치 단위로 저장해요. 변환한 모델의 가
 9. [파라메트릭 룸 & 빌딩 키트](#9-파라메트릭-룸--빌딩-키트)
 10. [비파괴 Modifier DAG 스택](#10-비파괴-modifier-dag-스택)
 11. [Live 2D↔3D Linked Ink Bridge](#11-live-2d3d-linked-ink-bridge)
-12. [소재 라이선스와 Rights BOM 레지스트리](#12-소재-라이선스와-rights-bom-레지스트리)
+12. [에셋 라이선스 & Rights BOM 레지스트리](#12-에셋-라이선스--rights-bom-레지스트리)
 13. [.toon3d 네이티브 프로젝트 포맷](#13-toon3d-네이티브-프로젝트-포맷)
 14. [성능 최적화 & WebGPU 파이프라인](#14-성능-최적화--webgpu-파이프라인)
 15. [FAQ & 트러블슈팅](#15-faq--트러블슈팅)
@@ -140,14 +140,14 @@ SketchUp은 모델을 늘 인치 단위로 저장해요. 변환한 모델의 가
 
 ## 1. 하이브리드 3D DCC 엔진 개요
 
-ToonStudio Studio의 3D DCC 엔진은 단순히 외부 3D 파일을 불러와 보여주는 뷰어가 아닌, **웹툰 세트장 구축(Build Mode)부터 컷별 구도 조작(Shot Mode), 인체/소품 배치, 2D 만화 선화/톤 자동 추출(Toon Output)**까지 한 화면에서 처리해요.
+ToonStudio Studio의 3D DCC 엔진은 단순히 외부 3D 파일을 불러와 보여주는 뷰어가 아닌, **웹툰 세트장 구축(Build Mode)부터 컷별 구도 조작(Shot Mode), 인체/소품 배치, 2D 만화 선화/톤 자동 추출(Toon Output)**까지 한 화면에서 처리합니다.
 
 ### 핵심 설계 원칙
 
-1. **웹툰 작가를 위한 Live 2D↔3D Bridge**: 3D 배경이나 인체 포즈를 수정한 후에도 작가가 선화 위에 보정한 2D 드로잉 레이어가 파괴되지 않고 추적 유지돼요.
-2. **WebGPU 우선 렌더링 Engine**: Three.js WebGPURenderer와 TSL(Three Shading Language) 기반의 고성능 카툰 툰셰이딩을 브라우저 60fps로 제공해요.
-3. **단일 진실 공급원 (Single Source of Truth)**: 각 오브젝트는 한 시점에 하나의 Geometry Authority를 가지며, 양방향 자동 동기화 때문에 데이터가 서로 어긋나는 일을 막아요.
-4. **비파괴 편집 우선**: Modifier, Feature, Node, Shot Override, Material Override는 항상 원본 데이터를 보존해요.
+1. **웹툰 작가를 위한 Live 2D↔3D Bridge**: 3D 배경이나 인체 포즈를 수정한 후에도 작가가 선화 위에 보정한 2D 드로잉 레이어가 파괴되지 않고 추적 유지됩니다.
+2. **WebGPU 우선 렌더링 Engine**: Three.js WebGPURenderer와 TSL(Three Shading Language) 기반의 고성능 카툰 툰셰이딩을 브라우저 60fps로 제공합니다.
+3. **단일 진실 공급원 (Single Source of Truth)**: 각 오브젝트는 한 시점에 하나의 Geometry Authority를 가지며, 양방향 자동 동기화로 인한 데이터 모순을 방지합니다.
+4. **비파괴 편집 우선**: Modifier, Feature, Node, Shot Override, Material Override는 항상 원본 데이터를 보존합니다.
 
 ### 제품 모드 구분
 
@@ -167,7 +167,7 @@ ToonStudio Studio의 3D DCC 엔진은 단순히 외부 3D 파일을 불러와 �
 
 ## 2. 다중 기하 커널과 Authority 구조
 
-3D 오브젝트의 표현 목적에 따라 7가지 권한(Geometry Authority) 분류로 나눠요. 아래 이름은 웹 저작 프로젝트 V3의 리소스 분류(`StudioWebGeometryAuthority`, `studio-web-runtime/studio-web-authoring-project-v3.ts`)를 따라요:
+3D 오브젝트의 표현 목적에 따라 7가지 권한(Geometry Authority) 분류로 나눕니다. 아래 이름은 웹 저작 프로젝트 V3의 리소스 분류(`StudioWebGeometryAuthority`, `studio-web-runtime/studio-web-authoring-project-v3.ts`)를 따릅니다:
 
 | Authority 명칭 | 설명 및 사용 분야 | 대표 연동 포맷 | 편집 모드 |
 |---|---|---|---|
@@ -177,31 +177,31 @@ ToonStudio Studio의 3D DCC 엔진은 단순히 외부 3D 파일을 불러와 �
 | `sculpt-volume` | Voxel/SDF 기반 자유 조형 스컬프팅 | Dynamic Voxel Mesh | Sculpt |
 | `rigged-character` | 리깅된 캐릭터(프로젝트의 캐릭터 문서 V3와 함께 저장) | 캐릭터 문서 V3 | — |
 | `garment-pattern` | 2D 패턴 및 봉제선 기반 의상 물리 커널 | XPBD Cloth / DXF | Garment |
-| `external-reference` | 외부 3D 앱의 원본 소재 주소 연동 | Blender / SketchUp Bridge | Reference |
+| `external-reference` | 외부 3D 앱 원본 에셋 주소 연동 | Blender / SketchUp Bridge | Reference |
 
 > **코드와 맞춰 둔 점 (2026-10-08 확인)**
-> - 런타임이 실제로 강제하는 기하 커널은 위 7종이 아니라 `half-edge | manifold-solid | render-cache` 3종이에요(`StudioGeometryAuthorityRecord.kernel`, `studio-geometry-authority.ts`). 구멍 없는 견고한 3D 불리언(Boolean) 연산은 `manifold-solid` 커널이 맡아요. 이전 표에 권한처럼 적혀 있던 `manifold-solid`는 이 커널 이름이에요.
-> - 같은 "7종 분류"가 코드에 한 벌 더 있어요(`scene-3d/studio-3d-geometry-authority-manifest.ts`: `editable-mesh | brep-cad | manifold-solid | sculpt-volume | garment-pattern | curve-network | external-reference`). 두 목록은 이름이 일치하지 않고 하나로 통합되어 있지 않으므로, 이름을 인용할 때는 어느 쪽인지 밝혀 주세요.
-> - 편집 모드 열의 Garment·Reference는 하이브리드 DCC 작업대 모드(`model | build | cad | sculpt | material | shot`)에 없는 값이에요.
+> - 런타임이 실제로 강제하는 기하 커널은 위 7종이 아니라 `half-edge | manifold-solid | render-cache` 3종입니다(`StudioGeometryAuthorityRecord.kernel`, `studio-geometry-authority.ts`). 구멍 없는 견고한 3D 불리언(Boolean) 연산은 `manifold-solid` 커널이 맡습니다. 이전 표에 권한처럼 적혀 있던 `manifold-solid`는 이 커널 이름입니다.
+> - 같은 "7종 분류"가 코드에 한 벌 더 있습니다(`scene-3d/studio-3d-geometry-authority-manifest.ts`: `editable-mesh | brep-cad | manifold-solid | sculpt-volume | garment-pattern | curve-network | external-reference`). 두 목록은 이름이 일치하지 않고 하나로 통합되어 있지 않으므로, 이름을 인용할 때는 어느 쪽인지 밝혀 주세요.
+> - 편집 모드 열의 Garment·Reference는 하이브리드 DCC 작업대 모드(`model | build | cad | sculpt | material | shot`)에 없는 값입니다.
 
 ### 변환 규칙 (주의사항)
 
-- **B-Rep → Mesh**: 일반적으로 가능하지만, mesh → 원래 B-Rep feature history 복원은 보장하지 않아요.
-- **Sculpt → Retopo Mesh**: 별도 자산 버전으로 만들어져요. Sculpt volume은 삭제되지 않아요.
-- **Procedural → Editable**: "Make Editable" 시 원본 recipe를 보존한 fork가 생성돼요.
-- **External Import**: 원본 binary를 보존하고 normalized Scene IR을 별도 생성해요.
+- **B-Rep → Mesh**: 일반적으로 가능하지만, mesh → 원래 B-Rep feature history 복원은 보장하지 않습니다.
+- **Sculpt → Retopo Mesh**: 별도 자산 버전으로 만들어집니다. Sculpt volume은 삭제되지 않습니다.
+- **Procedural → Editable**: "Make Editable" 시 원본 recipe를 보존한 fork가 생성됩니다.
+- **External Import**: 원본 binary를 보존하고 normalized Scene IR을 별도 생성합니다.
 
 ---
 
 ## 3. SketchUp 스타일 추론 스냅 엔진
 
-> 2026-10-15 현행화: 이 절은 구현과 어긋난 예전 설명을 코드에 맞춰 고쳤어요. 자세한 동작과 구조, 한계는 [docs/features/3d-inference.md](docs/features/3d-inference.md)를 보세요.
+> 2026-10-15 현행화: 이 절은 구현과 어긋난 예전 설명을 코드 기준으로 고쳤다. 자세한 동작·구조·한계는 [docs/features/3d-inference.md](docs/features/3d-inference.md)를 본다.
 
-건축 배경이나 소품을 배치할 때 줄자(측정), 기즈모 이동, 모델 배치에서 바로 알아볼 수 있는 빠른 맞춤 스냅을 지원해요.
+건축 배경이나 소품을 배치할 때 줄자(측정), 기즈모 이동, 모델 배치에서 직관적이고 빠른 맞춤 스냅을 지원합니다:
 
 ### 추론 포인트 유형
 
-종류는 **모양과 이름**으로 구분해요(색은 보조 신호예요). 마커는 스크린리더가 같은 이름으로 읽어요.
+종류는 **모양과 이름**으로 구분합니다(색은 보조 신호). 마커는 스크린리더가 같은 이름으로 읽습니다.
 
 | 타입 | 마커 모양 | 색 | 설명 |
 |---|---|---|---|
@@ -219,9 +219,9 @@ ToonStudio Studio의 3D DCC 엔진은 단순히 외부 3D 파일을 불러와 �
 - **Z축(파랑, 앞뒤)**: `←` 방향키
 - **Y축(초록, 상하·높이)**: `↑` 방향키
 - **평행·수직 잠금**: `↓` 방향키 (화면에 평행/수직 추론이 보일 때 그 방향을 고정)
-- **기준점에서 연장**: 한 점 위에 잠시 머문 뒤 축 방향으로 움직이면 그 점에서 뻗은 가이드에 붙어요
-- **수직(Perpendicular) / 평행(Parallel)**: 시작점에 닿은 모서리·측정 가이드와의 관계를 자동으로 표시해요
-- 같은 키를 다시 누르면 잠금이 풀리고, 방향키를 쓰는 다른 컨트롤(탭 목록·슬라이더 등) 안에서는 가로채지 않아요
+- **기준점에서 연장**: 한 점 위에 잠시 머문 뒤 축 방향으로 움직이면 그 점에서 뻗은 가이드에 붙습니다
+- **수직(Perpendicular) / 평행(Parallel)**: 시작점에 닿은 모서리·측정 가이드와의 관계를 자동으로 표시합니다
+- 같은 키를 다시 누르면 잠금이 풀리고, 방향키를 쓰는 다른 컨트롤(탭 목록·슬라이더 등) 안에서는 가로채지 않습니다
 
 ### 키보드 단축키
 
@@ -234,14 +234,14 @@ ToonStudio Studio의 3D DCC 엔진은 단순히 외부 3D 파일을 불러와 �
 | `Enter` | 입력한 길이를 정확히 적용 (`2.4m`, `80cm`, `1200mm`, `3'6"`, 단위가 없으면 문서 단위) |
 | `Esc` | 입력 지우기 → 시작점 취소 → 도구 종료 순서로 취소 |
 
-예전 설명에 있던 `Tab`(치수 입력 모드), `Shift`(축 잠금 토글), `G`(격자 간격 변경), `↓`=Z축은 구현과 달라 삭제했어요.
-`Tab`은 포커스 이동 키라 가로채지 않고, 격자 간격은 기존 스냅 설정에서 바꿔요.
+예전 설명에 있던 `Tab`(치수 입력 모드), `Shift`(축 잠금 토글), `G`(격자 간격 변경), `↓`=Z축은 구현과 달라 삭제했습니다.
+`Tab`은 포커스 이동 키라 가로채지 않고, 격자 간격은 기존 스냅 설정에서 바꿉니다.
 
 ---
 
 ## 4. 3D Shot Override & 다중 카메라 컷 동기화
 
-하나의 3D 공간 세트장에 수십 개의 웹툰 연출 컷(Shot)을 생성하고 독립적으로 상태를 관리할 수 있어요:
+하나의 3D 공간 세트장에 수십 개의 웹툰 연출 컷(Shot)을 생성하고 독립적으로 상태를 관리할 수 있습니다:
 
 ### Shot Override 가능 항목
 
@@ -267,12 +267,12 @@ ToonStudio Studio의 3D DCC 엔진은 단순히 외부 3D 파일을 불러와 �
 
 ## 5. 3D CAD 선화 추출기
 
-기계, 자동차, 아파트, 무기 등 정밀 3D CAD 모델(.STEP, .IGES)의 외곽선을 깔끔한 2D 만화 선화로 바꿔요.
+기계, 자동차, 아파트, 무기 등 정밀 3D CAD 모델(.STEP, .IGES)의 외곽선을 깔끔한 2D 만화 선화로 변환합니다:
 
 ### 단계별 사용법
 
 1. `파일 → 3D CAD 모델 삽입` 클릭 후 `.step` 또는 `.iges` 파일 선택
-2. 하이브리드 DCC의 가져오기 어댑터가 파일 텍스트에서 `CARTESIAN_POINT`·`PRODUCT` 등을 읽어 경계 상자(AABB) 껍데기와 점 팬(point-fan) 메시를 만들어요(등급 B, `importStudioStepShell`). **이 가져오기 경로에서는 B-Rep 곡면 분석이나 OpenCascade Tessellation을 하지 않아요.** OpenCascade.js(WASM)는 박스·불리언·회전체·구 같은 OCCT 연산과 STEP 쓰기·읽기 왕복 검증에서 메시를 만들 때 쓰여요.
+2. 하이브리드 DCC의 가져오기 어댑터가 파일 텍스트에서 `CARTESIAN_POINT`·`PRODUCT` 등을 읽어 경계 상자(AABB) 껍데기와 점 팬(point-fan) 메시를 만듭니다(등급 B, `importStudioStepShell`). **이 가져오기 경로에서는 B-Rep 곡면 분석이나 OpenCascade Tessellation을 하지 않습니다.** OpenCascade.js(WASM)는 박스·불리언·회전체·구 같은 OCCT 연산과 STEP 쓰기·읽기 왕복 검증에서 메시를 만들 때 쓰입니다.
 3. `Line Art Extractor` 패널에서 파라미터 조정:
 
 | 파라미터 | 설명 | 기본값 |
@@ -321,10 +321,10 @@ ToonStudio Studio의 3D DCC 엔진은 단순히 외부 3D 파일을 불러와 �
 
 ### 모션 캡처 팁
 
-- 밝은 조명 환경에서 캡처 정확도가 높아져요.
+- 밝은 조명 환경에서 캡처 정확도가 높아집니다.
 - 상반신이 웹캠에 완전히 보이도록 카메라 위치를 조정하세요.
-- 포즈 고정 후 미세 조정은 IK/FK 포저에서 수동으로 보정 가능해요.
-- 복잡한 손 포즈는 손가락 솔버 활성화 후 캡처하면 정확도가 올라가요.
+- 포즈 고정 후 미세 조정은 IK/FK 포저에서 수동으로 보정 가능합니다.
+- 복잡한 손 포즈는 손가락 솔버 활성화 후 캡처하면 정확도가 올라갑니다.
 
 ---
 
@@ -349,12 +349,12 @@ ToonStudio Studio의 3D DCC 엔진은 단순히 외부 3D 파일을 불러와 �
 | glTF 2.0 | `.gltf` | A | scene, mesh, skin, morph, animation, PBR |
 | GLB | `.glb` | A | binary self-contained runtime |
 | VRM 1.0 | `.vrm` | A | humanoid, expression, MToon, spring bone |
-| STEP | `.step/.stp` | B | 가져오기는 텍스트 어댑터(`importStudioStepShell`): 꼭짓점(CARTESIAN_POINT)·제품 이름으로 경계 상자 껍데기와 점 팬 메시를 만들어요. B-Rep 곡면·어셈블리·색은 가져오지 않아요 |
-| IGES | `.igs/.iges` | B (등급표 기준) | STEP과 같은 텍스트 어댑터 경로이며 STEP 엔티티 이름만 찾아요. IGES 고유 레코드(곡면·곡선)는 읽지 않아 `IGES shell without mapped entities`로 보고되고 메시는 만들어지지 않아요 |
+| STEP | `.step/.stp` | B | 가져오기는 텍스트 어댑터(`importStudioStepShell`): 꼭짓점(CARTESIAN_POINT)·제품 이름으로 경계 상자 껍데기와 점 팬 메시를 만듭니다. B-Rep 곡면·어셈블리·색은 가져오지 않습니다 |
+| IGES | `.igs/.iges` | B (등급표 기준) | STEP과 같은 텍스트 어댑터 경로이며 STEP 엔티티 이름만 찾습니다. IGES 고유 레코드(곡면·곡선)는 읽지 않아 `IGES shell without mapped entities`로 보고되고 메시는 만들어지지 않습니다 |
 | OBJ | `.obj/.mtl` | A | mesh, UV, normals, basic material |
 | FBX | `.fbx` | B/C | mesh, skin, animation, material subset |
 | DXF | `.dxf` | B | 2D plan, layer, block, polyline |
-| SketchUp | `.skp` | B (등급표 기준) | 배경 3D 소재 라이브러리가 OpenSKP(MIT, Trimble과 무관한 비공식 파서)로 브라우저 안에서 Worker 변환해 GLB로 가져와요. 지원: SketchUp 2013 이후, 변환 후 단위·크기 확인(m/cm/mm/inch), 변환 보고서(삼각형·재질·이름·경고). 한계: 데스크톱 32MiB·모바일 16MiB·90초 제한, 장면(카메라)·애니메이션·태그 숨김은 가져오지 않음, 일부 파일은 변환 실패(SketchUp에서 GLB·DAE로 내보내 가져와요). 등급표(`studio-dcc-format-matrix.ts`·`studio-3d-geometry-authority-manifest.ts`)도 같은 내용으로 맞춰져 있으며 상세는 `docs/features/skp-import.md`를 따라요 |
+| SketchUp | `.skp` | B (등급표 기준) | 배경 3D 에셋 라이브러리가 OpenSKP(MIT, Trimble과 무관한 비공식 파서)로 브라우저 안에서 Worker 변환해 GLB로 가져옵니다. 지원: SketchUp 2013 이후, 변환 후 단위·크기 확인(m/cm/mm/inch), 변환 보고서(삼각형·재질·이름·경고). 한계: 데스크톱 32MiB·모바일 16MiB·90초 제한, 장면(카메라)·애니메이션·태그 숨김은 가져오지 않음, 일부 파일은 변환 실패(SketchUp에서 GLB·DAE로 내보내 가져옵니다). 등급표(`studio-dcc-format-matrix.ts`·`studio-3d-geometry-authority-manifest.ts`)도 같은 내용으로 맞춰져 있으며 상세는 `docs/features/skp-import.md`를 따릅니다 |
 | Blender | `.blend` | C | bridge plugin 필요 |
 | IFC (BIM) | `.ifc` | B | wall, door, window, space semantic |
 | 3MF | `.3mf` | B | mesh, color, 3D print properties |
@@ -364,7 +364,7 @@ ToonStudio Studio의 3D DCC 엔진은 단순히 외부 3D 파일을 불러와 �
 
 ## 8. 3D Toon Multi-Pass 렌더링 파이프라인
 
-웹툰 컷을 렌더링할 때 시각 채널을 레이어별로 따로 뽑아 PSD 파일로 내보내요.
+웹툰 컷 렌더링 시 독립 비주얼 채널을 레이어로 분리 획득하여 PSD 파일로 내보냅니다:
 
 ### 렌더 패스 목록
 
@@ -411,7 +411,7 @@ ToonStudio Studio의 3D DCC 엔진은 단순히 외부 3D 파일을 불러와 �
 
 ### 카메라 벽 자동 투명화
 
-카메라 시점이 벽 뒤에 위치할 때 작가의 피사체 시야를 가리는 벽을 **자동으로 감지해 투명하게 하거나 숨겨요**.
+카메라 시점이 벽 뒤에 위치할 때 작가의 피사체 시야를 가리는 벽을 **자동 감지하여 투명화/숨김 처리**합니다.
 
 - 투명화 대상 벽은 Inspector 패널에서 수동 선택도 가능
 - 컷(Shot)별로 투명화 설정이 독립 저장됨
@@ -421,7 +421,7 @@ ToonStudio Studio의 3D DCC 엔진은 단순히 외부 3D 파일을 불러와 �
 
 ## 10. 비파괴 Modifier DAG 스택
 
-Blender/3ds Max 스타일의 비파괴 Modifier 연산 파이프라인이에요. 각 Modifier는 독립 파라미터를 가지며, 스택 순서에 따라 순차 적용돼요.
+Blender/3ds Max 스타일의 비파괴 Modifier 연산 파이프라인입니다. 각 Modifier는 독립 파라미터를 가지며, 스택 순서에 따라 순차 적용됩니다.
 
 ### 지원 Modifier 목록
 
@@ -450,11 +450,11 @@ Blender/3ds Max 스타일의 비파괴 Modifier 연산 파이프라인이에요.
 
 ## 11. Live 2D↔3D Linked Ink Bridge
 
-> **💡 경쟁 차별화 핵심 기능**: Clip Studio를 이기는 포인트는 "3D 기능 수"가 아니라, **3D를 고친 뒤에도 2D 작화 보정을 지켜 주는 Live 2D↔3D Bridge**예요.
+> **💡 경쟁 차별화 핵심 기능**: Clip Studio를 이기는 포인트는 "3D 기능 수"가 아니라, **3D 수정 후에도 2D 작화 보정을 유지하는 Live 2D↔3D Bridge**입니다.
 
 ### 개요
 
-Linked Ink Bridge는 3D 오브젝트의 edge/face와 2D 만화 선화(ink stroke) 사이의 **provenance(출처) 연결**을 관리해요.
+Linked Ink Bridge는 3D 오브젝트의 edge/face와 2D 만화 선화(ink stroke) 사이의 **provenance(출처) 연결**을 관리합니다.
 
 ### 재생성 정책 (Regeneration Policy)
 
@@ -466,9 +466,9 @@ Linked Ink Bridge는 3D 오브젝트의 edge/face와 2D 만화 선화(ink stroke
 
 ### 신뢰도(Confidence) 시스템
 
-- 3D topology가 변경되면 각 Linked Ink 스트로크의 **신뢰도(0.0~1.0)**가 재평가돼요.
-- 신뢰도 < 0.5인 스트로크는 **수동 확인 UI**가 표시되어 작가가 검증/수정해요.
-- Persistent ID → Feature Provenance → Geometric Signature → Nearest Projection 순서로 재매칭을 시도해요.
+- 3D topology가 변경되면 각 Linked Ink 스트로크의 **신뢰도(0.0~1.0)**가 재평가됩니다.
+- 신뢰도 < 0.5인 스트로크는 **수동 확인 UI**가 표시되어 작가가 검증/수정합니다.
+- Persistent ID → Feature Provenance → Geometric Signature → Nearest Projection 순서로 재매칭을 시도합니다.
 
 ### 워크플로우 예시
 
@@ -480,11 +480,11 @@ Linked Ink Bridge는 3D 오브젝트의 edge/face와 2D 만화 선화(ink stroke
 
 ---
 
-## 12. 소재 라이선스와 Rights BOM 레지스트리
+## 12. 에셋 라이선스 & Rights BOM 레지스트리
 
 ### 개요
 
-가져온 모든 3D 소재의 **원본 출처, 저작권, 라이선스, 사용 범위, 파생 이력**을 Rights BOM(Bill of Materials)으로 추적해요.
+모든 임포트된 3D 에셋의 **원본 출처, 저작권, 라이선스, 사용 범위, 파생 이력**을 Rights BOM(Bill of Materials)으로 추적합니다.
 
 ### 라이선스 유형
 
@@ -500,11 +500,11 @@ Linked Ink Bridge는 3D 오브젝트의 edge/face와 2D 만화 선화(ink stroke
 
 ### 상용 출판 전 자동 검증
 
-`Rights BOM → 상용 출판 검증`을 실행하면 다음 항목을 자동으로 확인해요.
+`Rights BOM → 상용 출판 검증` 실행 시 다음이 자동 체크됩니다:
 
-- 🔴 **GPL 소재를 상업적으로 쓸 때의 충돌** (소스 공개 의무)
-- 🔴 **NC(비상업) 소재를 상업적으로 쓰려는 시도**
-- 🟡 **라이선스를 확인하지 않은 소재**가 있음
+- 🔴 **GPL 에셋의 상용 사용 충돌** (소스 공개 의무)
+- 🔴 **NC(비상업) 에셋의 상용 사용 시도**
+- 🟡 **라이선스 미확인 에셋** 존재
 - 🟡 **저작자 표기 누락**
 - 🔴 **만료된 라이선스**
 
@@ -551,7 +551,7 @@ project.toon3d (ZIP64 package)
 
 ### RenderCapabilityProfile
 
-WebGPU와 WebGL2를 같은 기능인 것처럼 꾸미지 않고, `RenderCapabilityProfile`로 기능에 등급을 매겨요.
+WebGPU와 WebGL2를 동일 기능으로 가장하지 않고, `RenderCapabilityProfile`로 기능을 등급화합니다:
 
 | 기능 | WebGPU | WebGL2 Fallback |
 |---|---|---|
@@ -582,33 +582,33 @@ WebGPU와 WebGL2를 같은 기능인 것처럼 꾸미지 않고, `RenderCapabili
 
 ## 15. FAQ & 트러블슈팅
 
-### Q: 3D 모델 로드 시 브라우저가 멈춰요
-**A:** 대용량 모델(>100MB)은 Web Worker에서 비동기 파싱돼요. 메인 스레드 차단이 발생하면 `설정 → 성능 → Worker 파싱 강제 활성화`를 확인하세요.
+### Q: 3D 모델 로드 시 브라우저가 멈춥니다
+**A:** 대용량 모델(>100MB)은 Web Worker에서 비동기 파싱됩니다. 메인 스레드 차단이 발생하면 `설정 → 성능 → Worker 파싱 강제 활성화`를 확인하세요.
 
-### Q: STEP 파일을 열 수 없어요
-**A:** 하이브리드 DCC의 STEP·IGES 가져오기는 파일 텍스트에서 `CARTESIAN_POINT`·`PRODUCT` 등을 읽는 경량 어댑터라 WASM을 내려받지 않아요. 읽을 수 있는 항목이 하나도 없으면 가져오기 보고서에 "지원 안 됨"(`no STEP cartesian/product entities`)이 남아요. 파일이 텍스트 형식(STEP은 ISO-10303-21)인지 확인하세요. OpenCascade.js WASM(파일 크기 약 63MB, 65,864,037 바이트)은 OCCT 연산(박스·불리언·회전체 등)을 처음 실행할 때 불러와요. 네트워크 연결과 브라우저 캐시 여유를 확인하세요.
+### Q: STEP 파일을 열 수 없습니다
+**A:** 하이브리드 DCC의 STEP·IGES 가져오기는 파일 텍스트에서 `CARTESIAN_POINT`·`PRODUCT` 등을 읽는 경량 어댑터라 WASM을 내려받지 않습니다. 읽을 수 있는 항목이 하나도 없으면 가져오기 보고서에 "지원 안 됨"(`no STEP cartesian/product entities`)이 남습니다. 파일이 텍스트 형식(STEP은 ISO-10303-21)인지 확인하세요. OpenCascade.js WASM(파일 크기 약 63MB, 65,864,037 바이트)은 OCCT 연산(박스·불리언·회전체 등)을 처음 실행할 때 불러옵니다. 네트워크 연결과 브라우저 캐시 여유를 확인하세요.
 
-### Q: VRM 캐릭터의 Spring Bone이 동작하지 않아요
-**A:** VRM 0.x 모델의 경우 자동으로 1.0 semantic으로 정규화돼요. 정규화 과정에서 일부 Spring Bone 설정이 손실될 수 있으며, Inspector에서 수동 보정 가능해요.
+### Q: VRM 캐릭터의 Spring Bone이 동작하지 않습니다
+**A:** VRM 0.x 모델의 경우 자동으로 1.0 semantic으로 정규화됩니다. 정규화 과정에서 일부 Spring Bone 설정이 손실될 수 있으며, Inspector에서 수동 보정 가능합니다.
 
-### Q: Modifier 적용 후 Undo가 되지 않아요
-**A:** Modifier `Apply(적용)`는 비가역 연산이에요. Apply 전에 자동으로 checkpoint가 생성되며, `파일 → 이전 Checkpoint로 복원`에서 되돌릴 수 있어요.
+### Q: Modifier 적용 후 Undo가 되지 않습니다
+**A:** Modifier `Apply(적용)`는 비가역 연산입니다. Apply 전에 자동으로 checkpoint가 생성되며, `파일 → 이전 Checkpoint로 복원`에서 되돌릴 수 있습니다.
 
-### Q: 웹캠 모션 캡처 정확도가 낮아요
+### Q: 웹캠 모션 캡처 정확도가 낮습니다
 **A:**
 - 밝은 조명 환경에서 촬영하세요.
 - 상반신 전체가 프레임에 들어오도록 카메라를 배치하세요.
-- `손가락 솔버`를 활성화하면 손 인식 정확도가 향상돼요.
-- 배경이 단색인 환경이 인체 분리에 유리해요.
+- `손가락 솔버`를 활성화하면 손 인식 정확도가 향상됩니다.
+- 배경이 단색인 환경이 인체 분리에 유리합니다.
 
-### Q: 선화 추출 결과에 노이즈가 많아요
-**A:** `Crease Angle` 값을 높이면(45°→60°) 불필요한 내부 엣지가 제거돼요. `Line Art Extractor → 노이즈 필터` 슬라이더도 조정해 보세요.
+### Q: 선화 추출 결과에 노이즈가 많습니다
+**A:** `Crease Angle` 값을 높이면(45°→60°) 불필요한 내부 엣지가 제거됩니다. `Line Art Extractor → 노이즈 필터` 슬라이더도 조정해 보세요.
 
-### Q: Linked Ink가 3D 수정 후 깨져요
-**A:** Topology가 크게 변경된 경우(vertex 삭제, Boolean 연산 등) 신뢰도가 낮아질 수 있어요. `Linked Ink → 저신뢰도 스트로크 확인` 메뉴에서 수동 재매칭하거나, `freeze` 정책으로 전환하세요.
+### Q: Linked Ink가 3D 수정 후 깨집니다
+**A:** Topology가 크게 변경된 경우(vertex 삭제, Boolean 연산 등) 신뢰도가 낮아질 수 있습니다. `Linked Ink → 저신뢰도 스트로크 확인` 메뉴에서 수동 재매칭하거나, `freeze` 정책으로 전환하세요.
 
-### Q: 상용 웹툰으로 출판해도 라이선스 문제가 없을까요?
-**A:** `Rights BOM → 상용 출판 검증` 기능을 사용하면 GPL, NC처럼 상업 이용과 충돌하는 소재를 자동으로 찾아 줘요. 출판 전 반드시 실행하세요.
+### Q: 상용 웹툰 출판 시 라이선스 문제가 우려됩니다
+**A:** `Rights BOM → 상용 출판 검증` 기능을 사용하면 GPL, NC 등 상용 충돌 에셋을 자동 감지합니다. 출판 전 반드시 실행하세요.
 
 ---
 

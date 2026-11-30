@@ -111,6 +111,7 @@ import {
   StudioBrushLiveTestPad,
   type StudioBrushLiveTestPadProps,
 } from "./StudioBrushLiveTestPad";
+import { StudioBrushScatterControls } from "./StudioBrushScatterControls";
 import { RangeRow, ToggleRow } from "./StudioBrushSettingRows";
 import { StudioBrushUnifiedMediaControls } from "./StudioBrushUnifiedMediaControls";
 
@@ -862,16 +863,7 @@ export function StudioBrushStudio({
         hint="촉 지름 대비 이동 거리"
         onChange={(ratio) => onSettingsChange(updateStudioBrushDynamicsRatio(settings, "spacing", ratio))}
       />
-      <RangeRow
-        label="산포 반경"
-        value={settings.scatterRatio ?? 0}
-        min={0}
-        max={1.2}
-        step={0.01}
-        display={`${Math.round((settings.scatterRatio ?? 0) * 100)}%`}
-        hint="진행 경로 주변으로 퍼지는 결정론적 입자 반경"
-        onChange={(ratio) => onSettingsChange(updateStudioBrushDynamicsRatio(settings, "scatter", ratio))}
-      />
+      <StudioBrushScatterControls settings={settings} onSettingsChange={onSettingsChange} />
       <RangeRow
         label="촉 크기 무작위"
         value={settings.width.jitter?.mode === "multiply" ? settings.width.jitter.amount : 0}
