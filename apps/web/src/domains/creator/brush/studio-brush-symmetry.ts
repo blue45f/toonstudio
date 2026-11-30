@@ -20,7 +20,7 @@ export interface StudioBrushSymmetryTransform {
 const IDENTITY: StudioBrushSymmetryTransform = { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
 
 /**
- * Persisted/imported documents do not pass through the inspector's 4..16 option list. Keep the
+ * Persisted/imported documents do not pass through the inspector's 2..32 option list. Keep the
  * renderer boundary finite and aligned with the live WebGPU planner, which accepts at most 32
  * radial directions (64 affine copies for kaleidoscope).
  */
@@ -39,9 +39,10 @@ export const STUDIO_BRUSH_MAX_SYMMETRY_VARIATIONS =
  * cache. Callers therefore size their cache by this number and route a wider fan straight to the
  * batch planners, so a big kaleidoscope degrades to the uncached cost instead of below it.
  *
- * Sixteen is the inspector's largest radial count (16) and equally its 8-way kaleidoscope
- * (8 rotations + 8 mirrors). Past that the retained beds — a capped oil stroke holds ~27k run
- * objects per copy — cost more memory than the reuse is worth.
+ * Sixteen covers a 16-way radial fan and an 8-way kaleidoscope (8 rotations + 8 mirrors). The
+ * inspector also offers 24/32-way radial (and kaleidoscope up to 64 copies); those wider fans take
+ * the batch path. Past sixteen the retained beds — a capped oil stroke holds ~27k run objects per
+ * copy — cost more memory than the reuse is worth.
  */
 export const STUDIO_BRUSH_RETAINED_DRAFT_SYMMETRY_VARIATIONS = 16;
 
