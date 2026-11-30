@@ -1,9 +1,9 @@
 import { translateBilingualValueForActiveLocale, useBilingualI18nRevision } from "@/shared/lib/i18n-bilingual-copy";
-import { AlertTriangle, CheckCircle2, FileUp, FolderOpen, Plus, ShieldCheck } from "lucide-react";
-import { useLayoutEffect, useRef, useState, type ChangeEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { AlertTriangle, ArrowLeft, CheckCircle2, FileUp, FolderOpen, Plus, ShieldCheck } from "lucide-react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
+import { Link, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 
-import { useSession } from "@/domains/auth/public/session/auth-session-store";
+import { getAuthUserId, useSession } from "@/domains/auth/public/session/auth-session-store";
 import { buttonClass } from "@/shared/components/ui/button-utils";
 import { cn } from "@/shared/lib/utils";
 
@@ -18,15 +18,36 @@ import {
   studioImportHandoffHref,
   studioImportHandoffTargetForFormat,
 } from "../studio-import-handoff";
+import {
+  isStudioPwaImportScopeCurrent,
+  registerStudioPwaImportHandoff,
+  type StudioPwaImportScope,
+} from "./studio-pwa-import-handoff";
+import {
+  consumeStudioPwaEditorReturn,
+  getEmptyStudioPwaInbox,
+  getStudioPwaInboxFiles,
+  hasStudioPwaEditorReturn,
+  isStudioPwaImportExtension,
+  removeStudioPwaInboxFile,
+  subscribeStudioPwaInbox,
+  type StudioPwaInboxFile,
+} from "./studio-pwa-file-inbox";
 
 const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo =>
   translateBilingualValueForActiveLocale("StudioImportIntake", ko, en);
+
+const expiredReviewMessage = () => bi(
+  "받은 파일 검토가 만료되었어요. 파일을 다시 선택해 주세요.",
+  "File review expired. Choose the file again.",
+);
 
 export type StudioImportIntakeLocale = string;
 
 type Selection = Readonly<{
   file: File;
   item: StudioImportPlanItem;
+  pwaScope?: StudioPwaImportScope;
 }>;
 
 function statusClasses(status: StudioImportPlanItem["status"]): string {
@@ -41,8 +62,105 @@ function statusLabel(status: StudioImportPlanItem["status"], _locale: string): s
   return bi("가져오기 차단", "Import blocked");
 }
 
-function listLabel(values: readonly string[], fallback: string): string {
-  return values.length > 0 ? values.join(" · ") : fallback;
+const importDetailKo: Readonly<Record<string, string>> = Object.freeze({
+  documents: "문서",
+  assets: "에셋",
+  history: "변경 이력",
+  rights: "권리 정보",
+  "project data": "프로젝트 데이터",
+  "document structure": "문서 구조",
+  layers: "레이어",
+  groups: "그룹",
+  masks: "마스크",
+  "text when compatible": "호환되는 텍스트",
+  "large canvas": "대형 캔버스",
+  "basic blend modes": "기본 혼합 모드",
+  pixels: "픽셀",
+  alpha: "알파 채널",
+  "color profile": "색상 프로필",
+  "animation when supported": "지원되는 애니메이션",
+  "wide color": "넓은 색 영역",
+  "high bit depth": "높은 비트 심도",
+  paths: "경로",
+  text: "텍스트",
+  "basic effects": "기본 효과",
+  pages: "페이지",
+  "vector paths when supported": "지원되는 벡터 경로",
+  "text when embedded": "포함된 텍스트",
+  chapters: "챕터",
+  images: "이미지",
+  "reading order": "읽기 순서",
+  metadata: "메타데이터",
+  "page order": "페이지 순서",
+  slides: "슬라이드",
+  "basic shapes": "기본 도형",
+  "brush tip": "브러시 팁",
+  spacing: "간격",
+  "basic dynamics": "기본 브러시 반응",
+  size: "크기",
+  opacity: "불투명도",
+  pressure: "필압",
+  "basic tip": "기본 팁",
+  meshes: "메시",
+  materials: "재질",
+  textures: "텍스처",
+  animation: "애니메이션",
+  "character rig": "캐릭터 리그",
+  expressions: "표정",
+  UVs: "UV 좌표",
+  "materials when supplied": "제공된 재질",
+  video: "영상",
+  audio: "오디오",
+  timing: "타이밍",
+  frames: "프레임",
+  transparency: "투명도",
+  "sample rate": "샘플링 주파수",
+  "bit depth": "비트 심도",
+  "unsupported smart filters": "지원하지 않는 스마트 필터",
+  "some blend modes": "일부 혼합 모드",
+  "unsupported smart objects": "지원하지 않는 스마트 오브젝트",
+  "some effects": "일부 효과",
+  "some private tags": "일부 비공개 태그",
+  scripts: "스크립트",
+  "external resources": "외부 리소스",
+  "unsupported filters": "지원하지 않는 필터",
+  "interactive forms": "대화형 양식",
+  "some transparency effects": "일부 투명도 효과",
+  "unsupported scripting": "지원하지 않는 스크립팅",
+  "vendor-specific layout": "공급업체별 레이아웃",
+  "unsupported metadata": "지원하지 않는 메타데이터",
+  "unsupported animations": "지원하지 않는 애니메이션",
+  "embedded macros": "포함된 매크로",
+  "some charts": "일부 차트",
+  "Photoshop-only dynamics and texture modes": "Photoshop 전용 브러시 반응과 텍스처 모드",
+  "unsupported MyPaint engine behavior": "지원하지 않는 MyPaint 엔진 동작",
+  "unsupported Krita engine behavior": "지원하지 않는 Krita 엔진 동작",
+  "unsupported extensions": "지원하지 않는 확장 기능",
+  "unsafe external resources are rejected": "안전하지 않은 외부 리소스는 허용되지 않음",
+  "unsupported VRM extensions": "지원하지 않는 VRM 확장 기능",
+  rigging: "리깅",
+  "PBR material data": "PBR 재질 데이터",
+  "original color depth": "원본 색 심도",
+  "format is not supported": "지원하지 않는 형식",
+  "executable content is not accepted": "실행 가능한 콘텐츠는 허용되지 않음",
+  "file exceeds the import size limit": "가져오기 크기 한도 초과",
+  "The original file remains linked to the import receipt.": "원본 파일은 가져오기 기록과 연결됩니다.",
+  "For safety, executable files cannot be imported.": "안전상의 이유로 실행 파일을 가져올 수 없습니다.",
+  "Split or optimize the source before importing.": "가져오기 전에 원본을 나누거나 최적화해 주세요.",
+});
+
+function importDetailLabel(value: string): string {
+  const known = Object.hasOwn(importDetailKo, value) ? importDetailKo[value] : undefined;
+  if (known) return bi(known, value);
+  const unknownExtension = "Unknown extension:";
+  if (value.startsWith(unknownExtension)) {
+    return `${bi("인식할 수 없는 확장자:", unknownExtension)}${value.slice(unknownExtension.length)}`;
+  }
+  return value;
+}
+
+function listLabel(values: readonly string[], fallback = ""): string {
+  return values.length > 0 ? values.map(importDetailLabel).join(" · ") : fallback;
 }
 
 /**
@@ -52,25 +170,70 @@ function listLabel(values: readonly string[], fallback: string): string {
 export function StudioImportIntake({ locale }: { readonly locale: StudioImportIntakeLocale }) {
   useBilingualI18nRevision();
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const navigation = useNavigationType();
   const { data: session, ready: ownerReady } = useSession();
   const owner = session?.user?.id ?? null;
   const ownerScope = useRef<AbortController | null>(null);
+  const pwaRead = useRef<{ entry: StudioPwaInboxFile; controller: AbortController } | null>(null);
   useLayoutEffect(() => {
     const scope = new AbortController();
     ownerScope.current = scope;
-    return () => scope.abort();
+    return () => {
+      scope.abort();
+      pwaRead.current?.controller.abort();
+      pwaRead.current = null;
+    };
   }, [owner, ownerReady]);
-  const [selection, setSelection] = useState<Selection | null>(null);
+  const [selected, setSelection] = useState<Selection | null>(null);
+  const [reading, setReading] = useState<StudioPwaInboxFile | null>(null);
   const [failedSelectionFile, setFailedSelectionFile] = useState<File | null>(null);
-  const [message, setMessage] = useState("");
+  const [feedback, setMessage] = useState("");
   const [importing, setImporting] = useState(false);
   const continuingRef = useRef(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const reviewSummaryRef = useRef<HTMLElement | null>(null);
+  const pending = useSyncExternalStore(subscribeStudioPwaInbox, getStudioPwaInboxFiles, getEmptyStudioPwaInbox);
+  const canReturnToEditor = navigation === "PUSH" && ownerReady && !importing && hasStudioPwaEditorReturn(state);
+  const receivedFiles = ownerReady ? pending.filter((entry): entry is StudioPwaInboxFile => (
+    entry.kind === "review" && entry.scope.authUserId === owner && !entry.scope.signal.aborted
+  )) : [];
+  const hiddenSelection = selected?.pwaScope && (!ownerReady || selected.pwaScope.authUserId !== owner || selected.pwaScope.signal.aborted);
+  const selection = hiddenSelection ? null : selected;
+  const message = hiddenSelection ? "" : feedback;
+  useLayoutEffect(() => {
+    if (hiddenSelection) {
+      setSelection(null);
+      setFailedSelectionFile(null);
+      setMessage("");
+    }
+    if (!reading) return;
+    const { signal, expiresAt } = reading.scope;
+    const expired = expiresAt <= Date.now() && !pending.includes(reading);
+    if (!signal.aborted && !expired) return;
+    const activeRead = pwaRead.current;
+    if (activeRead?.entry === reading) {
+      activeRead.controller.abort();
+      pwaRead.current = null;
+    }
+    setReading(null);
+    if (expired && !signal.aborted && ownerReady && reading.scope.authUserId === owner) {
+      setMessage(expiredReviewMessage());
+    }
+  }, [hiddenSelection, reading, pending, owner, ownerReady]);
+  useLayoutEffect(() => {
+    if (!selection?.pwaScope || importing) return;
+    reviewSummaryRef.current?.focus();
+    const timer = window.setTimeout(() => {
+      if (reviewSummaryRef.current?.contains(document.activeElement)) fileInputRef.current?.focus();
+      setSelection(null);
+      setFailedSelectionFile((failed) => failed === selection.file ? null : failed);
+      setMessage(expiredReviewMessage());
+    }, Math.max(0, selection.pwaScope.expiresAt - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [selection, importing]);
 
-  const selectFile = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.currentTarget.files?.[0] ?? null;
-    event.currentTarget.value = "";
-    if (!file) return;
+  const chooseFile = (file: File, pwaScope?: StudioPwaImportScope) => {
     setMessage("");
     setFailedSelectionFile(null);
     try {
@@ -79,10 +242,57 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
         sizeBytes: file.size,
         mimeType: file.type,
       }]);
-      setSelection(Object.freeze({ file, item: plan.items[0]! }));
+      const item = plan.items[0];
+      if (!item) throw new Error("Import preflight failed.");
+      setSelection(Object.freeze({ file, item, ...(pwaScope ? { pwaScope } : {}) }));
     } catch (error) {
       setSelection(null);
       setMessage(error instanceof Error ? error.message : "Import preflight failed.");
+    }
+  };
+
+  const selectFile = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0] ?? null;
+    event.currentTarget.value = "";
+    if (!file) return;
+    pwaRead.current?.controller.abort();
+    pwaRead.current = null;
+    setReading(null);
+    chooseFile(file);
+  };
+
+  const reviewReceivedFile = async (entry: StudioPwaInboxFile) => {
+    const activeRead = pwaRead.current;
+    if (!ownerReady || importing || (activeRead && getStudioPwaInboxFiles().includes(activeRead.entry))
+      || !isStudioPwaImportExtension(entry.file.extension)
+      || !isStudioPwaImportScopeCurrent(entry.scope, getAuthUserId())
+      || !getStudioPwaInboxFiles().includes(entry)) return;
+    pwaRead.current?.controller.abort();
+    const operation = new AbortController();
+    pwaRead.current = { entry, controller: operation };
+    setReading(entry);
+    setSelection(null);
+    setMessage("");
+
+    try {
+      const file = await entry.file.getFile();
+      if (operation.signal.aborted || !isStudioPwaImportScopeCurrent(entry.scope, getAuthUserId())
+        || !removeStudioPwaInboxFile(entry)) return;
+      if (file.name !== entry.file.fileName) {
+        setMessage(bi("받은 파일이 바뀌었습니다. 파일 선택으로 다시 열어 주세요.", "The received file changed. Use the file picker to open it again."));
+        return;
+      }
+      chooseFile(file, entry.scope);
+    } catch {
+      if (!operation.signal.aborted && isStudioPwaImportScopeCurrent(entry.scope, getAuthUserId())
+        && removeStudioPwaInboxFile(entry)) {
+        setMessage(bi("받은 파일을 읽을 수 없어요. 파일 선택으로 다시 열어 주세요.", "Could not read the received file. Use the file picker to open it again."));
+      }
+    } finally {
+      if (pwaRead.current?.controller === operation) {
+        pwaRead.current = null;
+        setReading(null);
+      }
     }
   };
 
@@ -96,11 +306,25 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
     ) {
       return;
     }
+    const pwaScope = selection.pwaScope;
+    if (pwaScope && (!ownerReady || !isStudioPwaImportScopeCurrent(pwaScope, getAuthUserId()))) {
+      setSelection(null);
+      setFailedSelectionFile((failed) => failed === selection.file ? null : failed);
+      setMessage(expiredReviewMessage());
+      return;
+    }
     continuingRef.current = true;
     try {
       if (selection.item.format === "toonstudio") {
-        const signal = ownerScope.current?.signal;
-        if (!ownerReady || !signal || signal.aborted) return;
+        const pageSignal = ownerScope.current?.signal;
+        if (!ownerReady || !pageSignal || pageSignal.aborted) return;
+        const operation = pwaScope ? new AbortController() : undefined;
+        const abortImport = () => operation?.abort();
+        if (operation) {
+          pageSignal.addEventListener("abort", abortImport, { once: true });
+          pwaScope?.signal.addEventListener("abort", abortImport, { once: true });
+        }
+        const signal = operation?.signal ?? pageSignal;
         setImporting(true);
         setMessage("");
         try {
@@ -110,6 +334,7 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
             authUserId: owner, signal,
           });
           if (signal.aborted) return;
+          consumeStudioPwaEditorReturn(state);
           navigate(restored.href, { replace: true });
         } catch (error) {
           if (signal.aborted) return;
@@ -120,6 +345,8 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
             ? error.message
             : bi("ToonStudio 프로젝트 파일을 복원하지 못했습니다.", "The ToonStudio project file could not be restored."));
         } finally {
+          pageSignal.removeEventListener("abort", abortImport);
+          pwaScope?.signal.removeEventListener("abort", abortImport);
           setImporting(false);
         }
         return;
@@ -130,8 +357,11 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
         return;
       }
       try {
-        const handoff = registerStudioImportHandoff(selection.file, selection.item.format);
-        navigate(studioImportHandoffHref(handoff));
+        const href = pwaScope
+          ? registerStudioPwaImportHandoff(selection.file, selection.item.format, pwaScope, getAuthUserId()).href
+          : studioImportHandoffHref(registerStudioImportHandoff(selection.file, selection.item.format));
+        consumeStudioPwaEditorReturn(state);
+        navigate(href);
       } catch (error) {
         setFailedSelectionFile(selection.file);
         setMessage(error instanceof Error ? error.message : "Import handoff failed.");
@@ -146,6 +376,8 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
       || studioImportHandoffTargetForFormat(selection.item.format) !== null
     : false;
   const selectionRejected = Boolean(selection && failedSelectionFile === selection.file);
+  const canContinue = selection !== null && selection.item.status !== "blocked" && !selectionRejected
+    && operational && !importing && (selection.item.format !== "toonstudio" || ownerReady);
   const retryableStorageFailure = Boolean(message && selection?.item.format === "toonstudio" && !selectionRejected);
   const failureKind = message ? classifyStudioProjectOpenFailure(message) : null;
   const Icon = selection?.item.status === "accepted"
@@ -168,20 +400,86 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
             {bi("ToonStudio 작업 파일, PSD·ORA 또는 이미지를 선택하세요. 가져오기 전에 보존되는 레이어를 확인할 수 있어요.", "Choose a ToonStudio project, PSD, ORA or image. Review which layers are kept before importing.")}
           </p>
         </div>
-        <label className={buttonClass({ size: "lg", className: "min-h-11 w-full shrink-0 cursor-pointer gap-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent lg:w-auto" })}>
-          <FileUp size={17} aria-hidden="true" />
-          {bi("파일 선택", "Choose file")}
-          {/* iOS 파일 앱에서도 미등록 확장자를 선택한 뒤 동일한 호환성 검사를 거친다. */}
-          <input
-            ref={fileInputRef}
-            type="file"
-            aria-describedby="studio-import-intake-help"
-            disabled={importing}
-            className="sr-only"
-            onChange={selectFile}
-          />
-        </label>
+        <div className="flex w-full shrink-0 flex-col gap-2 sm:flex-row lg:w-auto">
+          {canReturnToEditor ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (!continuingRef.current && consumeStudioPwaEditorReturn(state)) void navigate(-1);
+              }}
+              className={buttonClass({ variant: "outline", size: "lg", className: "min-h-11 gap-2" })}
+            >
+              <ArrowLeft size={17} aria-hidden="true" />
+              {bi("원고로 돌아가기", "Return to manuscript")}
+            </button>
+          ) : null}
+          <label className={buttonClass({
+            variant: selection?.pwaScope && canContinue ? "outline" : "solid",
+            size: "lg",
+            className: "min-h-11 flex-1 cursor-pointer gap-2 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent",
+          })}>
+            <FileUp size={17} aria-hidden="true" />
+            {bi("파일 선택", "Choose file")}
+            {/* iOS 파일 앱에서도 미등록 확장자를 선택한 뒤 동일한 호환성 검사를 거친다. */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              aria-describedby="studio-import-intake-help"
+              disabled={importing}
+              className="sr-only"
+              onChange={selectFile}
+            />
+          </label>
+        </div>
       </div>
+
+      {receivedFiles.length > 0 ? (
+        <div className="mt-4 rounded-xl border border-line bg-panel p-3">
+          <h3 className="text-sm font-semibold text-fg">{bi("운영체제에서 받은 파일", "Files received from your device")}</h3>
+          <ul className="mt-2 space-y-2">
+            {receivedFiles.map((entry) => {
+              const supported = isStudioPwaImportExtension(entry.file.extension);
+              return (
+                <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="break-all text-sm text-fg">{entry.file.fileName}</p>
+                    {!supported ? (
+                      <p className="mt-1 text-xs text-fg-2">
+                        {bi("이 형식은 운영체제에서 바로 가져올 수 없어요. 지원 파일을 다시 선택해 주세요.", "This format cannot be imported from the operating system. Choose a supported file.")}
+                      </p>
+                    ) : null}
+                  </div>
+                  {supported ? (
+                    <button
+                      type="button"
+                      onClick={() => { void reviewReceivedFile(entry); }}
+                      disabled={importing || (reading !== null && receivedFiles.includes(reading))}
+                      className={buttonClass({ size: "sm", className: "min-h-11" })}
+                    >
+                      {reading === entry ? bi("읽는 중…", "Reading…") : bi("파일 검토", "Review file")}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (reading === entry) {
+                        pwaRead.current?.controller.abort();
+                        pwaRead.current = null;
+                        setReading(null);
+                      }
+                      removeStudioPwaInboxFile(entry);
+                      fileInputRef.current?.focus();
+                    }}
+                    className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}
+                  >
+                    {bi("닫기", "Dismiss")}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
 
       <details className="mt-3 text-xs leading-5 text-fg-2">
         <summary className="min-h-12 cursor-pointer content-center font-semibold">{bi("지원 파일 형식", "Supported file formats")}</summary>
@@ -189,7 +487,7 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
       </details>
 
       {selection ? (
-        <article className="mt-5 rounded-2xl border border-line bg-panel/55 p-4">
+        <article ref={reviewSummaryRef} tabIndex={selection.pwaScope ? -1 : undefined} className="mt-5 rounded-2xl border border-line bg-panel/55 p-4">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -223,23 +521,41 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
               </dl>
               {selection.item.warnings.length > 0 ? (
                 <p className="mt-3 rounded-xl border border-warning/30 bg-warning-soft/10 px-3 py-2 text-xs leading-5 text-warning">
-                  {selection.item.warnings.join(" · ")}
+                  {listLabel(selection.item.warnings)}
                 </p>
               ) : null}
             </div>
-            <button
-              type="button"
-              disabled={selection.item.status === "blocked" || selectionRejected || !operational || importing || (selection.item.format === "toonstudio" && !ownerReady)}
-              onClick={() => { void continueImport(); }}
-              className={buttonClass({ className: "shrink-0 gap-2" })}
-            >
-              {importing
-                ? bi("프로젝트 복원 중…", "Restoring project…")
-                : selection.item.format === "toonstudio"
-                  ? bi("프로젝트 복원", "Restore project")
-                  : bi("편집기에서 가져오기", "Import in editor")}
-              <FileUp size={15} aria-hidden="true" />
-            </button>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={!canContinue}
+                onClick={() => { void continueImport(); }}
+                className={buttonClass({ className: "shrink-0 gap-2" })}
+              >
+                {importing
+                  ? bi("프로젝트 복원 중…", "Restoring project…")
+                  : selection.item.format === "toonstudio"
+                    ? bi("프로젝트 복원", "Restore project")
+                    : selection.pwaScope
+                      ? bi("새 작업으로 열기", "Open as new work")
+                      : bi("편집기에서 가져오기", "Import in editor")}
+                <FileUp size={15} aria-hidden="true" />
+              </button>
+              {selection.pwaScope ? (
+                <button
+                  type="button"
+                  disabled={importing}
+                  onClick={() => {
+                    setSelection(null);
+                    setMessage("");
+                    fileInputRef.current?.focus();
+                  }}
+                  className={buttonClass({ variant: "outline", className: "min-h-11" })}
+                >
+                  {bi("검토 취소", "Cancel review")}
+                </button>
+              ) : null}
+            </div>
           </div>
         </article>
       ) : null}
