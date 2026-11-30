@@ -116,6 +116,8 @@ describe("brush pack format sniffing", () => {
     expect(studioBrushPackFormatOf("group.sutg")).toBe("sutg");
     expect(studioBrushPackFormatOf("paint.bundle")).toBe("bundle");
     expect(studioBrushPackFormatOf("watercolor.brushset")).toBe("brushset");
+    expect(studioBrushPackFormatOf("Inking.BRUSH")).toBe("brushset");
+    expect(studioBrushPackFormatOf("notes.brushes")).toBeNull();
     expect(studioBrushPackFormatOf("saved.json")).toBe("json");
     expect(studioBrushPackFormatOf("nameless", "application/x-photoshop")).toBe("abr");
     expect(studioBrushPackFormatOf("nameless", "application/x-krita-resourcebundle"))
@@ -124,8 +126,8 @@ describe("brush pack format sniffing", () => {
       .toBe("brushset");
   });
 
-  it("advertises .myb, .kpp, and .brushset on the accept list, so the picker can offer them", () => {
-    for (const extension of [".json", ".abr", ".myb", ".kpp", ".sut", ".sutg", ".bundle", ".brushset"]) {
+  it("advertises .myb, .kpp, .brushset, and .brush on the accept list, so the picker can offer them", () => {
+    for (const extension of [".json", ".abr", ".myb", ".kpp", ".sut", ".sutg", ".bundle", ".brushset", ".brush,"]) {
       expect(STUDIO_BRUSH_PACK_ACCEPT).toContain(extension);
     }
   });
@@ -436,60 +438,62 @@ describe("CSP .sut lossless import & Procreate .brushset end-to-end drawability"
   <key>pressureSizeCurve</key><array><string>{0, 0.1}</string><string>{0.5, 0.25}</string><string>{1, 1}</string></array>
 </dict></plist>`);
 
-    const zipEntries = [
+    const buildZip = (zipEntries: readonly { path: string; data: Uint8Array }[]): Uint8Array => {
+      const locals: Uint8Array[] = [];
+      const centrals: Uint8Array[] = [];
+      let offset = 0;
+      for (const entry of zipEntries) {
+        const nameBytes = new TextEncoder().encode(entry.path);
+        const crc = crc32(entry.data);
+        const payload = new Uint8Array(deflateRawSync(entry.data));
+        const local = new Uint8Array(30 + nameBytes.byteLength + payload.byteLength);
+        const lv = new DataView(local.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 8, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, payload.byteLength, true);
+        lv.setUint32(22, entry.data.byteLength, true);
+        lv.setUint16(26, nameBytes.byteLength, true);
+        local.set(nameBytes, 30);
+        local.set(payload, 30 + nameBytes.byteLength);
+        locals.push(local);
+
+        const central = new Uint8Array(46 + nameBytes.byteLength);
+        const cv = new DataView(central.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 8, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, payload.byteLength, true);
+        cv.setUint32(24, entry.data.byteLength, true);
+        cv.setUint16(28, nameBytes.byteLength, true);
+        cv.setUint32(42, offset, true);
+        central.set(nameBytes, 46);
+        centrals.push(central);
+        offset += local.byteLength;
+      }
+      const cdSize = centrals.reduce((s, p) => s + p.byteLength, 0);
+      const eocd = new Uint8Array(22);
+      const ev = new DataView(eocd.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(8, zipEntries.length, true);
+      ev.setUint16(10, zipEntries.length, true);
+      ev.setUint32(12, cdSize, true);
+      ev.setUint32(16, offset, true);
+      return Uint8Array.from([
+        ...locals.flatMap((p) => [...p]),
+        ...centrals.flatMap((p) => [...p]),
+        ...eocd,
+      ]);
+    };
+    const zipBytes = buildZip([
       { path: "brushset.plist", data: manifest },
       { path: "WET1/Brush.archive", data: archiveXml },
       { path: "WET1/Shape.png", data: shapePng },
-    ];
-    const locals: Uint8Array[] = [];
-    const centrals: Uint8Array[] = [];
-    let offset = 0;
-    for (const entry of zipEntries) {
-      const nameBytes = new TextEncoder().encode(entry.path);
-      const crc = crc32(entry.data);
-      const payload = new Uint8Array(deflateRawSync(entry.data));
-      const local = new Uint8Array(30 + nameBytes.byteLength + payload.byteLength);
-      const lv = new DataView(local.buffer);
-      lv.setUint32(0, 0x04034b50, true);
-      lv.setUint16(4, 20, true);
-      lv.setUint16(6, 0x0800, true);
-      lv.setUint16(8, 8, true);
-      lv.setUint32(14, crc, true);
-      lv.setUint32(18, payload.byteLength, true);
-      lv.setUint32(22, entry.data.byteLength, true);
-      lv.setUint16(26, nameBytes.byteLength, true);
-      local.set(nameBytes, 30);
-      local.set(payload, 30 + nameBytes.byteLength);
-      locals.push(local);
-
-      const central = new Uint8Array(46 + nameBytes.byteLength);
-      const cv = new DataView(central.buffer);
-      cv.setUint32(0, 0x02014b50, true);
-      cv.setUint16(4, 20, true);
-      cv.setUint16(6, 20, true);
-      cv.setUint16(8, 0x0800, true);
-      cv.setUint16(10, 8, true);
-      cv.setUint32(16, crc, true);
-      cv.setUint32(20, payload.byteLength, true);
-      cv.setUint32(24, entry.data.byteLength, true);
-      cv.setUint16(28, nameBytes.byteLength, true);
-      cv.setUint32(42, offset, true);
-      central.set(nameBytes, 46);
-      centrals.push(central);
-      offset += local.byteLength;
-    }
-    const cdSize = centrals.reduce((s, p) => s + p.byteLength, 0);
-    const eocd = new Uint8Array(22);
-    const ev = new DataView(eocd.buffer);
-    ev.setUint32(0, 0x06054b50, true);
-    ev.setUint16(8, zipEntries.length, true);
-    ev.setUint16(10, zipEntries.length, true);
-    ev.setUint32(12, cdSize, true);
-    ev.setUint32(16, offset, true);
-    const zipBytes = Uint8Array.from([
-      ...locals.flatMap((p) => [...p]),
-      ...centrals.flatMap((p) => [...p]),
-      ...eocd,
     ]);
 
     const imported = await importStudioProcreateBrushsetBytes(zipBytes, "watercolor.brushset");
@@ -503,6 +507,19 @@ describe("CSP .sut lossless import & Procreate .brushset end-to-end drawability"
     expect(snap.brushDynamics.taper).toMatchObject({ enabled: true, startLength: 0.15, endLength: 0.25 });
     expect(snap.brushDynamics.scatterRatio).toBeCloseTo(0.3, 4);
     expect(drawCoverage(snap).coveredPixels).toBeGreaterThan(200);
+
+    // 단일 브러시 .brush: 세트 목록(brushset.plist) 없이 루트에 Brush.archive 하나인 같은 ZIP 이다.
+    const single = buildZip([
+      { path: "Brush.archive", data: archiveXml },
+      { path: "Shape.png", data: shapePng },
+    ]);
+    expect(studioBrushPackFormatOf("watercolor.brush")).toBe("brushset");
+    const singleImported = await importStudioProcreateBrushsetBytes(single, "watercolor.brush");
+    expect(singleImported.brushes).toHaveLength(1);
+    const singleSnap = singleImported.brushes[0]!.snapshot;
+    expect(singleSnap.strokeWidth).toBe(snap.strokeWidth);
+    expect(singleSnap.brushDynamics.tip.alphaMapBase64).toBe(snap.brushDynamics.tip.alphaMapBase64);
+    expect(drawCoverage(singleSnap).coveredPixels).toBeGreaterThan(200);
   });
 });
 
