@@ -139,9 +139,9 @@ describe("importChunkedSqliteDocument: 벡터 목록", () => {
 
     const layerRowsRequest = log.selects.find((request) => request.table === "Layer" && request.where?.column === "CanvasId");
     expect(layerRowsRequest?.columns.filter((column) => column.name.startsWith("VectorNormal"))).toEqual([
-      { name: "VectorNormalStrokeIndex", limit: 16 },
-      { name: "VectorNormalFillIndex", limit: 16 },
-      { name: "VectorNormalBalloonIndex", limit: 16 },
+      { name: "VectorNormalStrokeIndex", limit: 16, textLimit: 0 },
+      { name: "VectorNormalFillIndex", limit: 16, textLimit: 0 },
+      { name: "VectorNormalBalloonIndex", limit: 16, textLimit: 0 },
     ]);
     expect(linkShapes(log)).toEqual([]);
   });

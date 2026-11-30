@@ -210,7 +210,7 @@ describe("node:sqlite ClipSqliteOpener", () => {
     await expect(Promise.resolve().then(() => database.select({ table: "T", columns: [{ name: "name", textLimit: 1 }], limit: 1 }))).rejects.toThrow("textLimit은 limit과 함께만 쓴다");
   });
 
-  it("present·length 모드와 where·distinct·orderBy·limit을 처리한다", async () => {
+  it("present·length 모드와 where·distinct·orderBy·limit을 처리한다(length는 바이트 길이)", async () => {
     const database = await open();
     const modes = await database.select({
       table: "T",
@@ -219,12 +219,27 @@ describe("node:sqlite ClipSqliteOpener", () => {
       orderBy: "id",
       limit: 10,
     });
-    expect(modes).toEqual([[1n, 7n, 6n], [1n, 2n, 1n], [0n, null, null]]);
+    // '가나다라마바사'는 7글자, UTF-8로 21바이트다.
+    expect(modes).toEqual([[1n, 21n, 6n], [1n, 2n, 1n], [0n, null, null]]);
 
     const limited = await database.select({ table: "T", columns: [{ name: "id" }], orderBy: "id", limit: 2 });
     expect(limited.map((row) => row[0])).toEqual([1n, 2n]);
     const distinct = await database.select({ table: "T", columns: [{ name: "ratio", mode: "present" }], distinct: true, orderBy: "ratio", limit: 10 });
     expect(distinct.map((row) => row[0]).sort()).toEqual([0n, 1n]);
+  });
+
+  it("length 모드는 TEXT도 바이트로 센다: 첫 NUL에서 멈추지 않고, 잘못된 UTF-8의 이어짐 바이트도 하나씩 센다", async () => {
+    const database = await open(
+      databaseWith((setup) => {
+        // `length()`는 앞의 둘을 0과 1로 센다.
+        setup.exec("INSERT INTO T VALUES (8, CAST(x'00616263' AS TEXT), x'', NULL)");
+        setup.exec(`INSERT INTO T VALUES (9, CAST(x'C0${"80".repeat(9)}' AS TEXT), NULL, NULL)`);
+        setup.exec("INSERT INTO T VALUES (10, '', x'00', NULL)");
+      }),
+    );
+    const rows = await database.select({ table: "T", columns: [{ name: "name", mode: "length" }, { name: "data", mode: "length" }], where: { column: "id", in: [8, 9, 10] }, orderBy: "id", limit: 10 });
+
+    expect(rows).toEqual([[4n, 0n], [10n, null], [0n, 1n]]);
   });
 
   it("식별자가 올바르지 않으면 던진다", async () => {

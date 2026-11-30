@@ -24,6 +24,7 @@ import {
   CLIP_CANVAS_ID_COLUMN,
   CLIP_LAYER_COLUMNS,
   CLIP_ROW_ID_COLUMN,
+  clipNumberColumn,
   projectClipLayerRow,
   readClipInteger,
   readClipNumber,
@@ -37,8 +38,8 @@ export interface ClipReaderContext {
   readonly warnings: ClipIssueList;
   readonly signal: AbortSignal | undefined;
   /**
-   * 가져오는 캔버스의 `Canvas.MainId`. 레이어 칸을 행 ID로 읽지 못해 `MainId`로 묶음 조회할 때(`layerRows`가 없거나 `Layer`에 `_PW_ID` 열이
-   * 없을 때) `CanvasId`가 다른 행을 그 레이어의 행으로 받지 않는 데 쓴다(`readClipLayerRows`가 그 캔버스의 행만 레이어로 읽기 때문이다).
+   * 가져오는 캔버스의 `Canvas.MainId`. 레이어 행(`layerRows`) 없이 레이어 칸을 `MainId`로 묶음 조회할 때(시험·도구의 직접 호출)만 돌아온 행의
+   * `CanvasId`를 정수로 읽어 이 값과 견주는 데 쓴다. 레이어 행이 있으면 그 행의 `CanvasId` 셀(`canvasCell`)과 견준다.
    */
   readonly canvasId?: number;
   /**
@@ -98,23 +99,26 @@ export async function selectRows(ctx: ClipReaderContext, request: ClipSqliteSele
       throw new ClipDocumentError(`${request.table} 조회 행의 열 수가 요청(${request.columns.length})과 다르다`, "reader-failed");
     }
     request.columns.forEach((column, at) => {
-      if (cellExceedsLimit(column, row[at])) {
-        throw new ClipDocumentError(`SQLite 판독기가 ${request.table}.${column.name}의 셀을 요청한 길이(${column.limit})보다 길게 돌려줬다`, "reader-failed");
+      const excess = cellLimitExcess(column, row[at]);
+      if (excess !== null) {
+        throw new ClipDocumentError(`SQLite 판독기가 ${request.table}.${column.name}의 셀을 약속보다 길게 돌려줬다(${excess})`, "reader-failed");
       }
     });
   }
   return rows;
 }
 
-/** `limit`을 단 열의 셀이 판독기 약속보다 긴지. TEXT는 바이트 상한(글자 수 × 4) 안이면 UTF-16 단위도 그 수 이하다. */
-function cellExceedsLimit(column: ClipSqliteColumn, cell: ClipSqliteValue | undefined): boolean {
-  if (column.limit === undefined || (column.mode ?? "value") !== "value") return false;
-  if (cell instanceof Uint8Array) return cell.byteLength > column.limit;
-  if (typeof cell === "string") return cell.length > (column.textLimit ?? column.limit) * 4;
-  return false;
+/**
+ * `limit`을 단 열의 셀이 판독기 약속보다 길면 그 길이와 상한을 적은 글을, 아니면 null을 돌려준다. BLOB은 `limit`바이트, TEXT는 UTF-16
+ * `(textLimit ?? limit) × 4`단위까지다(TEXT를 그 수 × 4바이트로 자르면 UTF-16 단위도 그 수 이하다).
+ */
+function cellLimitExcess(column: ClipSqliteColumn, cell: ClipSqliteValue | undefined): string | null {
+  if (column.limit === undefined || (column.mode ?? "value") !== "value") return null;
+  if (cell instanceof Uint8Array) return cell.byteLength > column.limit ? `BLOB ${cell.byteLength}바이트, 상한 ${column.limit}바이트` : null;
+  if (typeof cell !== "string") return null;
+  const bound = (column.textLimit ?? column.limit) * 4;
+  return cell.length > bound ? `TEXT ${cell.length}단위, 상한 ${bound}단위` : null;
 }
-
-const plain = (name: string): ClipSqliteColumn => ({ name });
 
 function missing(required: readonly string[], present: ReadonlySet<string>): string[] {
   return required.filter((name) => !present.has(name));
@@ -185,7 +189,7 @@ export async function readClipCanvas(ctx: ClipReaderContext): Promise<ClipCanvas
   const absent = missing(CANVAS_REQUIRED, columns);
   if (absent.length > 0) throw new ClipDocumentError(`Canvas 표에 필수 열이 없다: ${absent.join(", ")}`, "database-invalid");
   const names: string[] = [...CANVAS_REQUIRED, ...CANVAS_OPTIONAL.filter((name) => columns.has(name))];
-  const rows = await selectRows(ctx, { table: "Canvas", columns: names.map(plain), orderBy: "MainId", limit: 2 });
+  const rows = await selectRows(ctx, { table: "Canvas", columns: names.map((name) => clipNumberColumn(name)), orderBy: "MainId", limit: 2 });
   const row = rows[0];
   if (row === undefined) throw new ClipDocumentError("Canvas 표에 행이 없다", "database-invalid");
   if (rows.length > 1) {
@@ -240,8 +244,8 @@ const LAYER_REQUIRED = ["MainId", "LayerFirstChildIndex", "LayerNextIndex"] as c
 /**
  * 캔버스의 `Layer` 행을 `MainId` 순으로 읽는다. 행(루트 폴더 포함)이 `maxLayers + 1`개를 넘으면 `limit-exceeded`. `MainId`가 되풀이되면 처음
  * 행만 쓴다. 텍스트 칸을 그 행에서 다시 읽을 수 있게, `Layer`에 `_PW_ID` 열이 있으면 행 ID를 `rowId`로, `CanvasId` 열이 있으면 그 셀을
- * `canvasCell`로 남긴다. 되풀이된 `MainId` 행의 행 ID가 처음 행과 같으면(행 ID가 행 ID 별칭이 아닌 표) 어느 행인지 가려낼 수 없어 `rowId`를
- * null로 둔다.
+ * `canvasCell`로 남긴다. 되풀이된 `MainId` 행이 있을 때 `Layer`에 `_PW_ID` 열이 없거나 그 행의 행 ID가 처음 행과 같으면(행 ID가 행 ID 별칭이
+ * 아닌 표) 칸을 어느 행에서 읽을지 가려낼 수 없어 `rowId`를 null로 둔다.
  */
 export async function readClipLayerRows(ctx: ClipReaderContext, canvasId: number): Promise<Map<number, ClipLayerRow>> {
   const columns = await tableColumns(ctx, "Layer");
@@ -281,7 +285,7 @@ export async function readClipLayerRows(ctx: ClipReaderContext, canvasId: number
     const kept = byId.get(projected.id);
     if (kept !== undefined) {
       ctx.warnings.add("semantic", "clip-layer-duplicate-id", `Layer.MainId ${projected.id}가 두 번 나온다. 처음 행만 쓴다`);
-      if (typeof rowId === "number" && kept.rowId === rowId) byId.set(projected.id, { ...kept, rowId: null });
+      if (rowIdAt === undefined || (typeof rowId === "number" && kept.rowId === rowId)) byId.set(projected.id, { ...kept, rowId: null });
       continue;
     }
     byId.set(projected.id, {
@@ -304,7 +308,7 @@ export async function readClipVectorLayerIds(ctx: ClipReaderContext): Promise<Se
       return new Set();
     }
     const limit = ctx.limits.maxLayers + 1;
-    const rows = await selectRows(ctx, { table: "VectorObjectList", columns: [plain("LayerId")], distinct: true, orderBy: "LayerId", limit });
+    const rows = await selectRows(ctx, { table: "VectorObjectList", columns: [clipNumberColumn("LayerId")], distinct: true, orderBy: "LayerId", limit });
     if (rows.length >= limit) {
       ctx.warnings.add("semantic", "clip-vector-list-truncated", "벡터 레이어 목록이 한도를 넘어 일부 벡터 레이어를 래스터로 판정할 수 있다");
     }
@@ -364,7 +368,7 @@ export async function readClipVectorListRows(ctx: ClipReaderContext, layerIds: r
     const limit = maxRows - rows.length + 1;
     const found = await selectRows(ctx, {
       table: "VectorObjectList",
-      columns: [plain("MainId"), plain("LayerId"), externalIdColumn("VectorData")],
+      columns: [clipNumberColumn("MainId"), clipNumberColumn("LayerId"), externalIdColumn("VectorData")],
       where: { column: "LayerId", in: batch },
       orderBy: "MainId",
       limit,
@@ -421,7 +425,7 @@ export async function resolveClipMipmapChains(ctx: ClipReaderContext, mipmapIds:
   for (const batch of chunkClipIds(unique, CLIP_SQLITE_MAX_IN_VALUES)) {
     const rows = await selectRows(ctx, {
       table: "Mipmap",
-      columns: [plain("MainId"), plain("BaseMipmapInfo")],
+      columns: [clipNumberColumn("MainId"), clipNumberColumn("BaseMipmapInfo")],
       where: { column: "MainId", in: batch },
       orderBy: "MainId",
       limit: batch.length,
@@ -439,7 +443,7 @@ export async function resolveClipMipmapChains(ctx: ClipReaderContext, mipmapIds:
   for (const batch of chunkClipIds(infoIds, CLIP_SQLITE_MAX_IN_VALUES)) {
     const rows = await selectRows(ctx, {
       table: "MipmapInfo",
-      columns: [plain("MainId"), plain("Offscreen"), ...(hasScale ? [plain("ThisScale")] : [])],
+      columns: [clipNumberColumn("MainId"), clipNumberColumn("Offscreen"), ...(hasScale ? [clipNumberColumn("ThisScale")] : [])],
       where: { column: "MainId", in: batch },
       orderBy: "MainId",
       limit: batch.length,
@@ -511,7 +515,7 @@ export async function createClipOffscreenReader(ctx: ClipReaderContext): Promise
   return async (ids) => {
     const rows = await selectRows(ctx, {
       table: "Offscreen",
-      columns: [plain("MainId"), { name: "Attribute", limit: CLIP_ATTRIBUTE_MAX_BYTES + 1 }, externalIdColumn("BlockData")],
+      columns: [clipNumberColumn("MainId"), { name: "Attribute", limit: CLIP_ATTRIBUTE_MAX_BYTES + 1, textLimit: 0 }, externalIdColumn("BlockData")],
       where: { column: "MainId", in: ids },
       orderBy: "MainId",
       limit: ids.length,
@@ -570,7 +574,7 @@ async function readPreview(ctx: ClipReaderContext, canvasId: number): Promise<Ui
     ctx.warnings.add("resource", "clip-preview-too-large", `미리보기 PNG ${size}바이트가 한도 ${ctx.limits.maxPreviewBytes}를 넘어 읽지 않았다`);
     return null;
   }
-  // 길이 물음은 TEXT면 글자 수라(잘못된 UTF-8은 SQLite가 몰아 센다) 크기를 막지 못하므로, 값도 한도까지만 BLOB으로 받는다(TEXT는 옮기지 않는다).
+  // 값도 한도까지만 받아 길이 물음과 따로 크기를 막는다. PNG는 BLOB이라 TEXT는 옮기지 않는다(빈 글자가 와서 읽지 못했다고 알린다).
   const rows = await selectRows(ctx, {
     table: "CanvasPreview",
     columns: [{ name: "ImageData", limit: ctx.limits.maxPreviewBytes, textLimit: 0 }],

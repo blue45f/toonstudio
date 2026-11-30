@@ -260,6 +260,13 @@ describe("importChunkedSqliteDocument: 종류 표지 열의 값 형식", () => {
     expect(await kindOf({ ResizableImageInfo: null })).toBe("raster");
   });
 
+  it("TEXT로 든 표지 열도 바이트 길이로 본다: 맨 앞이 NUL이어도 있고 빈 글자는 없다", async () => {
+    // SQLite의 `length()`는 TEXT를 첫 NUL까지 글자로 세어 0을 낸다. 판독기 약속의 길이는 바이트 길이다.
+    expect(await kindOf({ GradationFillInfo: "\u0000ab" })).toBe("fill");
+    expect(await kindOf({ TextLayerString: "\u0000본문" })).toBe("text");
+    expect(await kindOf({ FilterLayerInfo: "" })).toBe("raster");
+  });
+
   it("정수 표지 열은 양의 정수일 때만 있다고 본다(0·NULL·음수·글자는 없다)", async () => {
     expect(await kindOf({ FirstLayerObject: 5 })).toBe("model3d");
     expect(await kindOf({ FirstLayerObject: 0 })).toBe("raster");
@@ -290,7 +297,7 @@ describe("importChunkedSqliteDocument: 종류 표지 열의 값 형식", () => {
 });
 
 describe("importChunkedSqliteDocument: 큰 셀 값", () => {
-  it("이름이 아주 길어도 maxTextCharacters에서 자르고 요청에는 길이 제한이 들어 있다", async () => {
+  it("이름이 아주 길어도 maxTextCharacters에서 자르고, 값을 읽는 열은 모두 판독기가 자르게 요청한다", async () => {
     const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
     const result = await importChunkedSqliteDocument(buildClipDocument({ layers: [{ id: 1, children: [2] }, { id: 2, name: "긴".repeat(10_000), uuid: "u".repeat(10_000), layerType: 1 }] }).bytes, {
       openSqlite: createNodeSqliteOpener({ log }),
@@ -299,16 +306,17 @@ describe("importChunkedSqliteDocument: 큰 셀 값", () => {
     expect(result.layers[0]!.name).toBe("긴".repeat(1024));
     expect(result.layers[0]!.uuid).toBe("u".repeat(1024));
     const layerSelect = log.selects.find((request) => request.table === "Layer")!;
-    // 벡터 연결 열, 행 ID(`_PW_ID`), 캔버스(`CanvasId`)는 정수만 쓰므로 16에서 자른다.
-    expect(layerSelect.columns.filter((column) => column.limit !== undefined).map((column) => [column.name, column.limit])).toEqual([
-      ["LayerName", 4096],
-      ["LayerUuid", 4096],
-      ["VectorNormalStrokeIndex", 16],
-      ["VectorNormalFillIndex", 16],
-      ["VectorNormalBalloonIndex", 16],
-      ["_PW_ID", 16],
-      ["CanvasId", 16],
+    const shape = (name: string) => layerSelect.columns.find((column) => column.name === name);
+    // 이름·UUID는 TEXT도 BLOB과 같은 4,096바이트까지 받는다.
+    expect(["LayerName", "LayerUuid"].map(shape)).toEqual([
+      { name: "LayerName", limit: 4096, textLimit: 1024 },
+      { name: "LayerUuid", limit: 4096, textLimit: 1024 },
     ]);
+    // 정수 열(벡터 연결 열·행 ID 포함)은 수만 받고, 캔버스 셀은 칸을 다시 읽을 때 그대로 견주려고 TEXT도 받는다(64바이트까지).
+    const integers = ["MainId", "LayerOpacity", "VectorNormalStrokeIndex", "VectorNormalFillIndex", "VectorNormalBalloonIndex", "_PW_ID"];
+    expect(integers.map(shape)).toEqual(integers.map((name) => ({ name, limit: 16, textLimit: 0 })));
+    expect(shape("CanvasId")).toEqual({ name: "CanvasId", limit: 16 });
+    expect(layerSelect.columns.filter((column) => (column.mode ?? "value") === "value" && column.limit === undefined)).toEqual([]);
   });
 
   it("Attribute가 1 MiB를 넘으면 읽지 않고 넘쳤다고 알린다(정확히 1 MiB는 구조 검사까지 간다)", async () => {

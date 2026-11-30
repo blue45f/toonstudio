@@ -855,11 +855,11 @@ describe("importChunkedSqliteDocument: SQLite 판독기 약속과 실패", () =>
     expect(modes.TextLayerString).toBe("length");
     expect(modes.GradationFillInfo).toBe("length");
     expect(modes.FilterLayerInfo).toBe("length");
-    // 벡터 연결 열 셋은 레이어 속성과 함께 값을 읽는다(정수만 쓰므로 16에서 자른다).
+    // 벡터 연결 열 셋은 레이어 속성과 함께 값을 읽는다(정수 열이라 수만 받는다).
     expect(layerSelect.columns.filter((column) => column.name.startsWith("VectorNormal"))).toEqual([
-      { name: "VectorNormalStrokeIndex", limit: 16 },
-      { name: "VectorNormalFillIndex", limit: 16 },
-      { name: "VectorNormalBalloonIndex", limit: 16 },
+      { name: "VectorNormalStrokeIndex", limit: 16, textLimit: 0 },
+      { name: "VectorNormalFillIndex", limit: 16, textLimit: 0 },
+      { name: "VectorNormalBalloonIndex", limit: 16, textLimit: 0 },
     ]);
     expect(modes.LayerName).toBe("value");
     expect(Object.keys(modes)).not.toContain("LayerEffectInfo");
@@ -868,7 +868,10 @@ describe("importChunkedSqliteDocument: SQLite 판독기 약속과 실패", () =>
     for (const request of log.selects) {
       expect(request.limit).toBeGreaterThan(0);
       if (request.where !== undefined) expect(request.where.in.length).toBeLessThanOrEqual(500);
+      // 값을 읽는 열은 모두 판독기가 자르게 요청한다(정수 열도 잘못 든 큰 셀이 JavaScript 힙으로 옮겨지지 않게).
+      for (const column of request.columns) if ((column.mode ?? "value") === "value") expect(column.limit, `${request.table}.${column.name}`).toBeDefined();
     }
+    expect(new Set(log.selects.map((request) => request.table))).toEqual(new Set(["Canvas", "Layer", "VectorObjectList", "Mipmap", "MipmapInfo", "Offscreen", "CanvasPreview"]));
   });
 
   it("중단 신호가 서 있으면 DB를 열기 전에 aborted다", async () => {

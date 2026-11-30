@@ -95,23 +95,23 @@ describe("importChunkedSqliteDocument: 텍스트 레이어의 글자 묶음", ()
     const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
     const result = await importSpec({ layers: [{ id: 1, children: ids }, ...ids.map((id) => textLayer(id, `글${id}`))] }, { openSqlite: createNodeSqliteOpener({ log }) });
 
-    // 레이어 행을 읽을 때 행 ID와 캔버스 셀을 함께 읽는다(정수만 쓰므로 16에서 자른다).
+    // 레이어 행을 읽을 때 행 ID와 캔버스 셀을 함께 읽는다. 행 ID는 수만 받고, 캔버스 셀은 그대로 견주려고 TEXT도 받는다(64바이트까지).
     const layerRowsRequest = log.selects.find((request) => request.table === "Layer" && request.where?.column === "CanvasId");
     expect(layerRowsRequest?.columns.slice(-2)).toEqual([
-      { name: "_PW_ID", limit: 16 },
+      { name: "_PW_ID", limit: 16, textLimit: 0 },
       { name: "CanvasId", limit: 16 },
     ]);
     const requests = log.selects.filter(isTextRequest);
     expect(requests.map((request) => request.where?.in.length)).toEqual([16, 4]);
     expect(requests[0]!.columns.map((column) => [column.name, column.limit, column.textLimit])).toEqual([
-      ["MainId", 16, undefined],
+      ["MainId", 16, 0],
       ["TextLayerString", CLIP_TEXT_LIMITS.maxStringCellBytes + 1, undefined],
       // 서식·배열 칸은 BLOB만 뜻이 있어 TEXT 내용은 옮기지 않는다.
       ["TextLayerAttributes", CLIP_TEXT_LIMITS.maxAttributesCellBytes + 1, 0],
       ["TextLayerStringArray", CLIP_TEXT_LIMITS.maxArrayCellBytes + 1, 0],
       ["TextLayerAttributesArray", CLIP_TEXT_LIMITS.maxArrayCellBytes + 1, 0],
       // 돌아온 행이 레이어 행인지(MainId·행 ID·캔버스) 다시 보려고 행 ID와 캔버스도 읽는다.
-      ["_PW_ID", 16, undefined],
+      ["_PW_ID", 16, 0],
       ["CanvasId", 16, undefined],
     ]);
     expect(batchShapes(log)).toEqual([
@@ -627,6 +627,62 @@ describe("텍스트 칸 판독의 경계", () => {
     // 레이어 속성은 처음 행(원래 행)에서 읽지만, 칸은 행 ID로 두 행을 가려낼 수 없어 읽지 않고 알린다.
     expect([byId(sameCanvas.layers, 2).name, byId(sameCanvas.layers, 2).text, byId(sameCanvas.layers, 3).text?.groups[0]?.text]).toEqual(["text-2", null, "셋"]);
     expect(sameCanvas.warnings.map((issue) => [issue.code, issue.message])).toEqual([["clip-layer-duplicate-id", "Layer.MainId 2가 두 번 나온다. 처음 행만 쓴다"], crowdedWarning(1)]);
+  });
+
+  it("CanvasId가 TEXT 친화도이고 행 ID가 되풀이된 표에서 다른 캔버스('2.0')의 행이 MainId·행 ID까지 같아도 그 칸을 읽지 않는다(캔버스 셀을 TEXT 그대로 견준다)", async () => {
+    const result = await importSpec({
+      layers: [{ id: 1, children: [2, 3] }, textLayer(2, "둘"), textLayer(3, "셋")],
+      afterBuild: (run) => {
+        rebuildLayerWithoutRowIdAlias(run);
+        canvasIdAsText(run);
+        // 다른 캔버스(글자 '2.0')에 레이어 2와 MainId·행 ID가 같은 행을 rowid -1로 넣어, 행 ID로 훑을 때 먼저 오게 한다.
+        run("INSERT INTO Layer (rowid, _PW_ID, MainId, CanvasId, LayerName, LayerType, TextLayerString) SELECT -1, _PW_ID, 2, '2.0', 'other', 0, '다른 캔버스' FROM Layer WHERE MainId = 2");
+      },
+    });
+
+    expect([2, 3].map((id) => byId(result.layers, id).text?.groups[0]?.text)).toEqual(["둘", "셋"]);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it("행 ID 열이 없는 표에서 같은 캔버스에 MainId가 되풀이되면 칸을 어느 행에서 읽을지 가려낼 수 없어 읽지 않고 알린다(색인이 순서를 바꿔도)", async () => {
+    // 복제 행은 원래 행의 연결 열을 그대로 가져, 어느 행이 레이어가 되든 레이어 3에 닿는다.
+    const duplicate = (canvas: string) =>
+      `INSERT INTO Layer (MainId, CanvasId, LayerName, LayerType, LayerFolder, LayerFirstChildIndex, LayerNextIndex, TextLayerString) SELECT MainId, ${canvas}, 'dup', LayerType, LayerFolder, LayerFirstChildIndex, LayerNextIndex, '복제' FROM Layer WHERE MainId = 2`;
+    const variants: readonly (readonly string[])[] = [
+      [duplicate("1")],
+      // 레이어 행 조회와 칸 조회가 서로 다른 색인을 타 같은 MainId 행의 순서가 갈리게 한다(지난 판은 이름과 칸을 다른 행에서 읽었다).
+      [duplicate("1"), "CREATE INDEX a ON Layer (CanvasId, MainId, LayerName ASC)", "CREATE INDEX b ON Layer (MainId, LayerName DESC)"],
+      // 친화도 없는 CanvasId에 정수 1과 실수 1.0이 섞여도(둘 다 SQL 비교로 캔버스 1이다) 같다.
+      ["ALTER TABLE Layer DROP COLUMN CanvasId", "ALTER TABLE Layer ADD COLUMN CanvasId", "UPDATE Layer SET CanvasId = CAST(1 AS INTEGER)", duplicate("1.0"), "CREATE INDEX a ON Layer (CanvasId, MainId DESC)"],
+    ];
+    for (const statements of variants) {
+      const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
+      const result = await importSpec(
+        {
+          layers: [{ id: 1, children: [2, 3] }, textLayer(2, "둘"), textLayer(3, "셋")],
+          afterBuild: (run) => {
+            for (const statement of statements) run(statement);
+          },
+        },
+        { openSqlite: withoutRowIdColumn(createNodeSqliteOpener({ log })) },
+      );
+      const layer = byId(result.layers, 2);
+      expect(["text-2", "dup"]).toContain(layer.name);
+      expect([layer.text, byId(result.layers, 3).text?.groups[0]?.text]).toEqual([null, "셋"]);
+      // 가려낼 수 없는 레이어는 묻지 않는다.
+      expect(batchShapes(log)).toEqual([["MainId", 1, 1]]);
+      expect(result.warnings.map((issue) => [issue.code, issue.message])).toEqual([["clip-layer-duplicate-id", "Layer.MainId 2가 두 번 나온다. 처음 행만 쓴다"], crowdedWarning(1)]);
+    }
+
+    // 묶음의 레이어가 모두 가려낼 수 없으면 조회 없이 알린다.
+    const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
+    const alone = await importSpec(
+      { layers: [{ id: 1, children: [2] }, textLayer(2, "둘")], afterBuild: (run) => run(duplicate("1")) },
+      { openSqlite: withoutRowIdColumn(createNodeSqliteOpener({ log })) },
+    );
+    expect(byId(alone.layers, 2).text).toBeNull();
+    expect(batchShapes(log)).toEqual([]);
+    expect(codes(alone.warnings)).toEqual(["clip-layer-duplicate-id", "clip-layer-rows-crowded"]);
   });
 
   it("묶음의 행은 다음 묶음을 묻기 전에 놓는다(앞 묶음의 큰 칸이 다음 조회 동안 남지 않는다)", async () => {

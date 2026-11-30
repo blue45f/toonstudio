@@ -5,7 +5,8 @@
  * 임시 파일 없이 메모리에서 여는 `openUntrustedInMemory`도 둔다(컨테이너 검사 도구가 쓴다).
  *
  * 한계: `limit` 열을 `substr`로 자르므로 SQLite 엔진이 큰 셀 전체를 엔진 메모리에 올릴 수 있다(JS 힙으로 옮기는 양만 제한된다). 신뢰할 수 없는
- * 큰 파일을 여는 앱의 판독기는 `length()`로 크기를 먼저 보고 큰 셀을 읽지 않아야 한다(`ClipSqliteColumn.limit`의 설명 참조).
+ * 큰 파일을 여는 앱의 판독기는 바이트 길이(`octet_length()`, SQLite 3.43 이상)로 크기를 먼저 보고 큰 셀을 읽지 않아야 한다(TEXT에 쓴
+ * `length()`는 글자 수라 크기를 막지 못하고 셀도 엔진에 올린다. `ClipSqliteColumn.limit`의 설명 참조).
  */
 
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -122,7 +123,8 @@ function projection(column: ClipSqliteColumn, alias: string): string {
     case "present":
       return `(${name} IS NOT NULL) AS ${alias}`;
     case "length":
-      return `length(${name}) AS ${alias}`;
+      // 바이트 길이다(TEXT는 DB 인코딩의 바이트). `length()`는 TEXT에서 글자 수라 첫 NUL에서 멈추고 셀을 엔진에 올린다.
+      return `octet_length(${name}) AS ${alias}`;
     default: {
       if (column.limit === undefined) {
         if (column.textLimit !== undefined) throw new Error("textLimit은 limit과 함께만 쓴다");

@@ -482,9 +482,9 @@ export async function importChunkedSqliteDocument(
     const kinds = flat.map((entry) => classifyClipLayer(entry.row, vectorIds.has(entry.row.id)));
     const outcomes: LayerOutcome[] = flat.map(() => ({ extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null }));
     reportKinds(flat, kinds, unsupported);
-    // 텍스트 칸·벡터 연결 열을 레이어 속성을 읽은 행에서 읽도록 그 행들(행 ID)을 넘기고, 행 ID로 읽지 못할 때 다른 캔버스의 같은 MainId 행을
-    // 받지 않도록 캔버스도 알려 준다.
-    const layerCtx: ClipReaderContext = { ...ctx, canvasId: canvas.id, layerRows: rows };
+    // 레이어 속성을 읽은 행들을 넘긴다. 벡터 연결 열은 그 행의 값을 쓰고, 텍스트 칸은 그 행의 행 ID(`_PW_ID`가 없으면 `MainId`)로 다시
+    // 읽으며 돌아온 행의 캔버스를 그 행의 `CanvasId` 셀과 견준다.
+    const layerCtx: ClipReaderContext = { ...ctx, layerRows: rows };
     const texts = await readClipLayerTexts(
       layerCtx,
       unsupported,
