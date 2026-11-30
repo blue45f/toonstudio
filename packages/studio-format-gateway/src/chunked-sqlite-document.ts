@@ -37,6 +37,7 @@
  * 오프스크린은 저장된 데이터가 없는 것으로 본다(S1·S2 일치): 모든 블록이 초기 색을 따른다. 컨테이너를 끝까지 읽은 경우에만 그렇게 본다.
  */
 
+import { readClipLayerAdjustments } from "./chunked-sqlite-adjustment";
 import {
   CLIP_BLOCK_LIMITS,
   ClipBlockError,
@@ -74,8 +75,6 @@ import {
   type ClipLayerKind,
   type ClipLayerMask,
   type ClipSqliteDatabase,
-  type ClipTextContent,
-  type ClipVectorContent,
 } from "./chunked-sqlite-document-types";
 import { ClipIssueList, clipDiagnosticText, quoteDiagnosticText } from "./chunked-sqlite-issues";
 import {
@@ -104,6 +103,7 @@ export const CLIP_BY_DESIGN_UNSUPPORTED_CODES: ReadonlySet<string> = new Set([
   "clip-layer-kind-not-rendered",
   "clip-layer-cache-only",
   "clip-layer-adjustment-not-applied",
+  "clip-layer-effect-not-applied",
   "clip-layer-kind-unsupported",
   "clip-layer-frame-mask-not-stored",
   "clip-offscreen-mono-unsupported",
@@ -501,6 +501,11 @@ export async function importChunkedSqliteDocument(
       },
       { pace },
     );
+    const adjustments = await readClipLayerAdjustments(
+      layerCtx,
+      unsupported,
+      flat.flatMap((entry, index) => (kinds[index] === "adjustment" ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
+    );
 
     if (decodePixels) {
       const setup: DecodeSetup = { bytes, externals, externalsComplete, limits, budget: { decoded: 0, work: 0 }, pace };
@@ -511,7 +516,9 @@ export async function importChunkedSqliteDocument(
 
     const previewPng = await readClipPreviewPng(ctx, canvas.id);
 
-    const layers = flat.map((entry, index) => buildLayer(entry, index, kinds[index]!, outcomes[index]!, texts.get(index) ?? null, vectors.get(index) ?? null));
+    const layers = flat.map((entry, index) =>
+      buildLayer(entry, index, kinds[index]!, outcomes[index]!, { text: texts.get(index) ?? null, vector: vectors.get(index) ?? null, adjustment: adjustments.get(index) ?? null }),
+    );
     return {
       format: "clip-document",
       specProfile: "clip-secondary-spec",
@@ -546,13 +553,14 @@ function reportKinds(flat: readonly ClipFlatLayer[], kinds: readonly ClipLayerKi
     } else if (CACHE_ONLY_KINDS.has(kind)) {
       unsupported.add("semantic", "clip-layer-cache-only", `${kind} 레이어: 편집 정보는 해석하지 않고 저장된 렌더 캐시 픽셀만 읽는다`, path);
     } else if (kind === "adjustment") {
-      unsupported.add("semantic", "clip-layer-adjustment-not-applied", "색조 보정 레이어: 보정 내용을 해석하지 않으며 픽셀도 읽지 않는다", path);
+      unsupported.add("semantic", "clip-layer-adjustment-not-applied", "색조 보정 레이어: 보정을 적용하지 않으며 픽셀도 읽지 않는다(종류와 설정 바이트는 adjustment)", path);
     } else if (kind === "story-info") {
       unsupported.add("semantic", "clip-layer-kind-unsupported", "story-info 레이어: 글자 묶음은 `text`로 읽지만 작품명·화수·작가를 가르지 않으며 픽셀도 읽지 않는다", path);
     } else if (kind === "other") {
       // 의도된 미지원이 아니다: 판정 표 어디에도 맞지 않았다는 뜻이라 실파일 검증이 따로 볼 수 있게 다른 코드를 쓴다.
       unsupported.add("semantic", "clip-layer-kind-unknown", `other 레이어: 명세의 종류 판정 표 어디에도 맞지 않아 종류를 모르며 픽셀도 읽지 않는다 (LayerType ${entry.row.layerType})`, path);
     }
+    if (entry.row.effectsAttached) unsupported.add("semantic", "clip-layer-effect-not-applied", "레이어 효과(LayerEffectAttached = 1): 테두리·톤 같은 효과를 적용하지 않는다", path);
   });
 }
 
@@ -717,8 +725,7 @@ function buildLayer(
   index: number,
   kind: ClipLayerKind,
   outcome: LayerOutcome,
-  text: ClipTextContent | null,
-  vector: ClipVectorContent | null,
+  { text, vector, adjustment }: Pick<ClipLayer, "text" | "vector" | "adjustment">,
 ): ClipLayer {
   const { row } = entry;
   const opacityRaw = row.opacity;
@@ -765,5 +772,7 @@ function buildLayer(
     mask: outcome.mask,
     text,
     vector,
+    effectsAttached: row.effectsAttached,
+    adjustment,
   };
 }

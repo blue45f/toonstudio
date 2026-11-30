@@ -154,6 +154,7 @@ export const CLIP_LAYER_COLUMNS: readonly ClipSqliteColumn[] = Object.freeze([
   numeric("VectorNormalStrokeIndex"),
   numeric("VectorNormalFillIndex"),
   numeric("VectorNormalBalloonIndex"),
+  numeric("LayerEffectAttached"),
 ]);
 
 // ---------------------------------------------------------------------------
@@ -251,6 +252,12 @@ export interface ClipLayerRow {
   readonly markers: ClipLayerMarkers;
   /** 벡터 목록 연결 열 셋. 레이어 속성과 같은 행에서 읽는다. */
   readonly vectorLinks: ClipLayerVectorLinks;
+  /** `LayerEffectAttached`가 1인지(S1 03·스키마 목록: 레이어 효과가 켜짐). 효과의 설정(`LayerEffectInfo`)은 읽지 않는다. */
+  readonly effectsAttached: boolean;
+  /** 값이 있지만 안전 정수가 아니라 기본값으로 읽은 정수 열의 이름(행 투영이 정한 기본값을 쓴 열). 없으면 빈 배열. */
+  readonly invalidColumns: readonly string[];
+  /** `LayerVisibility`가 NULL이거나 열이 없어 보임(1)으로 읽었는지. */
+  readonly visibilityMissing: boolean;
   /**
    * 이 행의 행 ID(`_PW_ID`, S1 02의 SQLite 행 ID). `readClipLayerRows`가 `Layer`에 그 열이 있을 때 채우며 안전 정수가 아니면 null이다. 텍스트
    * 칸을 이 행에서 읽는 데 쓴다. 같은 캔버스에 `MainId`와 행 ID가 모두 같은 행이 또 있거나, `_PW_ID` 열이 없는 표에서 같은 캔버스에 `MainId`가
@@ -277,20 +284,26 @@ function isPresent(cell: ClipSqliteValue | undefined): boolean {
   return cell !== undefined && cell !== null;
 }
 
-function integerOr(cells: ClipRowCells, column: string, fallback: number): number {
-  return readClipInteger(cells(column)) ?? fallback;
-}
+const NO_COLUMNS: readonly string[] = Object.freeze([]);
 
 /**
  * 한 행을 `ClipLayerRow`로 환산한다. `MainId`가 없거나 양의 정수가 아니면 null(그 행은 건너뛴다).
- * 값이 없거나 형식이 맞지 않는 열은 기본값을 쓴다: 표시 1, 불투명도 256, 나머지는 0.
+ * 값이 없거나 형식이 맞지 않는 열은 기본값을 쓴다: 표시 1, 불투명도 256, 나머지는 0(색·연결 열은 null). 값이 있는데 안전 정수가 아니라
+ * 기본값을 쓴 정수 열은 `invalidColumns`에, `LayerVisibility`가 없어 보임으로 읽은 것은 `visibilityMissing`에 남긴다(읽는 쪽이 알린다).
  */
 export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: number): ClipLayerRow | null {
   const id = readClipInteger(cells("MainId"));
   if (id === null || id <= 0) return null;
-  const red = readClipInteger(cells("DrawColorMainRed"));
-  const green = readClipInteger(cells("DrawColorMainGreen"));
-  const blue = readClipInteger(cells("DrawColorMainBlue"));
+  const invalid: string[] = [];
+  const integer = (column: string): number | null => {
+    const cell = cells(column);
+    const value = readClipInteger(cell);
+    if (value === null && cell !== null && cell !== undefined) invalid.push(column);
+    return value;
+  };
+  const red = integer("DrawColorMainRed");
+  const green = integer("DrawColorMainGreen");
+  const blue = integer("DrawColorMainBlue");
   const drawColor =
     red !== null && green !== null && blue !== null && red >= 0 && green >= 0 && blue >= 0
       ? { r: colorChannel(red), g: colorChannel(green), b: colorChannel(blue) }
@@ -298,33 +311,34 @@ export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: numb
   // 종류 표지 열이 "있다"고 보는 기준은 이 구현의 가정이다: 열 값은 BLOB 열이면 바이트 길이, 정수 열이면 값 자체이고 0보다 커야 한다. S1은
   // 표지 열이 NULL이 아니면 그 종류라고만 적었으므로, 길이가 0인 BLOB을 그 종류로 보지 않는 것은 출처가 없는 선택이다. 획 연결 열
   // (`VectorNormalStrokeIndex`)만은 NULL이 아니면(0이어도) 획이 있다고 본다(3.3절).
-  const exists = (column: string): boolean => (readClipInteger(cells(column)) ?? 0) > 0;
+  const exists = (column: string): boolean => (integer(column) ?? 0) > 0;
+  const visibilityCell = cells("LayerVisibility");
   return {
     id,
     name: readClipText(cells("LayerName"), maxTextCharacters) ?? "",
-    layerType: integerOr(cells, "LayerType", 0),
+    layerType: integer("LayerType") ?? 0,
     uuid: readClipText(cells("LayerUuid"), maxTextCharacters),
-    visibility: integerOr(cells, "LayerVisibility", 1),
-    opacity: integerOr(cells, "LayerOpacity", 256),
-    composite: integerOr(cells, "LayerComposite", 0),
-    clip: integerOr(cells, "LayerClip", 0),
-    lock: integerOr(cells, "LayerLock", 0),
-    folder: integerOr(cells, "LayerFolder", 0),
-    firstChild: integerOr(cells, "LayerFirstChildIndex", 0),
-    next: integerOr(cells, "LayerNextIndex", 0),
-    offsetX: integerOr(cells, "LayerOffsetX", 0),
-    offsetY: integerOr(cells, "LayerOffsetY", 0),
-    renderOffsetX: integerOr(cells, "LayerRenderOffscrOffsetX", 0),
-    renderOffsetY: integerOr(cells, "LayerRenderOffscrOffsetY", 0),
-    maskOffsetX: integerOr(cells, "LayerMaskOffsetX", 0),
-    maskOffsetY: integerOr(cells, "LayerMaskOffsetY", 0),
-    maskRenderOffsetX: integerOr(cells, "LayerMaskOffscrOffsetX", 0),
-    maskRenderOffsetY: integerOr(cells, "LayerMaskOffscrOffsetY", 0),
-    renderMipmap: integerOr(cells, "LayerRenderMipmap", 0),
-    maskMipmap: integerOr(cells, "LayerLayerMaskMipmap", 0),
-    drawColorEnabled: integerOr(cells, "DrawColorEnable", 0) !== 0,
+    visibility: integer("LayerVisibility") ?? 1,
+    opacity: integer("LayerOpacity") ?? 256,
+    composite: integer("LayerComposite") ?? 0,
+    clip: integer("LayerClip") ?? 0,
+    lock: integer("LayerLock") ?? 0,
+    folder: integer("LayerFolder") ?? 0,
+    firstChild: integer("LayerFirstChildIndex") ?? 0,
+    next: integer("LayerNextIndex") ?? 0,
+    offsetX: integer("LayerOffsetX") ?? 0,
+    offsetY: integer("LayerOffsetY") ?? 0,
+    renderOffsetX: integer("LayerRenderOffscrOffsetX") ?? 0,
+    renderOffsetY: integer("LayerRenderOffscrOffsetY") ?? 0,
+    maskOffsetX: integer("LayerMaskOffsetX") ?? 0,
+    maskOffsetY: integer("LayerMaskOffsetY") ?? 0,
+    maskRenderOffsetX: integer("LayerMaskOffscrOffsetX") ?? 0,
+    maskRenderOffsetY: integer("LayerMaskOffscrOffsetY") ?? 0,
+    renderMipmap: integer("LayerRenderMipmap") ?? 0,
+    maskMipmap: integer("LayerLayerMaskMipmap") ?? 0,
+    drawColorEnabled: (integer("DrawColorEnable") ?? 0) !== 0,
     drawColor,
-    drawToRenderType: readClipInteger(cells("DrawToRenderOffscreenType")),
+    drawToRenderType: integer("DrawToRenderOffscreenType"),
     markers: {
       text: exists("TextLayerString"),
       fill: exists("GradationFillInfo"),
@@ -335,10 +349,13 @@ export function projectClipLayerRow(cells: ClipRowCells, maxTextCharacters: numb
       vectorStroke: isPresent(cells("VectorNormalStrokeIndex")),
     },
     vectorLinks: {
-      stroke: readClipInteger(cells("VectorNormalStrokeIndex")),
-      fill: readClipInteger(cells("VectorNormalFillIndex")),
-      balloon: readClipInteger(cells("VectorNormalBalloonIndex")),
+      stroke: integer("VectorNormalStrokeIndex"),
+      fill: integer("VectorNormalFillIndex"),
+      balloon: integer("VectorNormalBalloonIndex"),
     },
+    effectsAttached: integer("LayerEffectAttached") === 1,
+    invalidColumns: invalid.length === 0 ? NO_COLUMNS : invalid,
+    visibilityMissing: visibilityCell === null || visibilityCell === undefined,
   };
 }
 

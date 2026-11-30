@@ -175,6 +175,38 @@ function layerRowQuery(ctx: ClipReaderContext, columns: ReadonlySet<string> | nu
   };
 }
 
+/**
+ * 레이어마다 한 행(`selectLayerCells`)에서 칸 하나를 `batchSize`개씩 읽어 `ids`의 순서대로 `onCell`에 넘긴다. 큰 칸이 한꺼번에 메모리에
+ * 올라오지 않게 묶음의 행은 다음 묶음을 묻기 전에 버린다. 행을 다시 집어 오지 못한 레이어는 `onCell`에 오지 않는다(`selectLayerCells`가
+ * 알린다). `Layer`에 그 열이 없으면 묻지 않고 false를 돌려준다.
+ */
+export async function readClipLayerCell(
+  ctx: ClipReaderContext,
+  what: string,
+  column: ClipSqliteColumn,
+  ids: readonly number[],
+  batchSize: number,
+  onCell: (id: number, cell: ClipSqliteValue) => void,
+): Promise<boolean> {
+  const columns = await tableColumns(ctx, "Layer");
+  if (columns?.has(column.name) !== true) return false;
+  const query = layerRowQuery(ctx, columns);
+  for (const batch of chunkClipIds([...new Set(ids)], batchSize)) deliverCells(batch, await selectLayerCells(ctx, what, [column], batch, query), onCell);
+  return true;
+}
+
+/** 묶음의 칸을 `batch` 순서로 넘기고 행을 버린다(`deliverTextRows`와 같은 까닭으로 동기 함수에서 다룬다). */
+function deliverCells(batch: readonly number[], rows: Map<number, readonly ClipSqliteValue[]>, onCell: (id: number, cell: ClipSqliteValue) => void): void {
+  try {
+    for (const id of batch) {
+      const row = rows.get(id);
+      if (row !== undefined) onCell(id, row[1] ?? null);
+    }
+  } finally {
+    rows.clear();
+  }
+}
+
 /** 텍스트 칸을 한 번에 묻는 레이어 수(칸을 읽는 조회 하나도 이 행 수를 넘지 않는다). 배열 칸 하나가 1 MiB까지 올 수 있어 작게 잡는다. */
 const TEXT_CELL_BATCH = 16;
 export const CLIP_TEXT_COLUMNS = ["TextLayerString", "TextLayerAttributes", "TextLayerStringArray", "TextLayerAttributesArray"] as const;
@@ -241,8 +273,8 @@ const VECTOR_LINK_COLUMNS = ["VectorNormalStrokeIndex", "VectorNormalFillIndex",
 
 /**
  * 대상 레이어의 벡터 목록 연결 열 셋. 레이어 행을 알면(`ctx.layerRows`) 레이어 속성과 같은 행에서 함께 읽은 값을 쓰고 조회하지 않는다.
- * 모르면 id마다 한 행(`selectLayerCells`)에서 읽는다. 정수만 연결로 보고, 잘못 든 BLOB은 16바이트, 글자는 64바이트에서 판독기가 잘라 큰
- * 셀이 올라오지 않게 한 뒤 null로 읽는다. 없는 열은 null이다.
+ * 모르면 id마다 한 행(`selectLayerCells`)에서 읽는다. 정수만 연결로 보고, 수만 받도록 요청해(`clipNumberColumn`: 잘못 든 BLOB은
+ * 16바이트, 글자는 옮기지 않는다) 큰 셀이 올라오지 않게 한 뒤 null로 읽는다. 없는 열은 null이다.
  */
 export async function readClipVectorLinks(ctx: ClipReaderContext, layerIds: readonly number[]): Promise<Map<number, ClipLayerVectorLinks>> {
   const links = new Map<number, ClipLayerVectorLinks>();
@@ -257,7 +289,7 @@ export async function readClipVectorLinks(ctx: ClipReaderContext, layerIds: read
   const columns = await tableColumns(ctx, "Layer");
   const present = VECTOR_LINK_COLUMNS.filter((name) => columns?.has(name) === true);
   if (present.length === 0) return links;
-  const requested = present.map((name): ClipSqliteColumn => ({ name, limit: 16 }));
+  const requested = present.map((name) => clipNumberColumn(name));
   const query = layerRowQuery(ctx, columns);
   for (const batch of chunkClipIds([...new Set(layerIds)], CLIP_SQLITE_MAX_IN_VALUES)) {
     for (const [id, row] of await selectLayerCells(ctx, "벡터 연결 열", requested, batch, query)) {

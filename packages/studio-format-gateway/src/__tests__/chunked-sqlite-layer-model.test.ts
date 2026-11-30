@@ -53,6 +53,9 @@ function row(id: number, overrides: Partial<ClipLayerRow> = {}): ClipLayerRow {
     drawToRenderType: null,
     markers: NO_MARKERS,
     vectorLinks: { stroke: null, fill: null, balloon: null },
+    effectsAttached: false,
+    invalidColumns: [],
+    visibilityMissing: false,
     ...overrides,
   };
 }
@@ -189,8 +192,8 @@ describe("CLIP_LAYER_COLUMNS", () => {
     expect(modes.get("MainId")).toBe("value");
     expect(modes.get("LayerName")).toBe("value");
     expect(modes.get("FirstLayerObject")).toBe("value");
-    expect(CLIP_LAYER_COLUMNS).toHaveLength(36);
-    expect(new Set(CLIP_LAYER_COLUMNS.map((column) => column.name)).size).toBe(36);
+    expect(CLIP_LAYER_COLUMNS).toHaveLength(37);
+    expect(new Set(CLIP_LAYER_COLUMNS.map((column) => column.name)).size).toBe(37);
     expect(modes.get("DrawToRenderOffscreenType")).toBe("value");
     expect(Object.isFrozen(CLIP_LAYER_COLUMNS)).toBe(true);
   });
@@ -209,7 +212,7 @@ describe("CLIP_LAYER_COLUMNS", () => {
     // 정수 열은 수가 그대로 오고, 잘못 든 BLOB은 16바이트만, TEXT는 빈 글자로 온다(수만 읽으므로 결과는 같다).
     expect(clipNumberColumn("X")).toEqual({ name: "X", limit: 16, textLimit: 0 });
     const values = CLIP_LAYER_COLUMNS.filter((column) => column.mode === undefined && column.name !== "LayerName" && column.name !== "LayerUuid");
-    expect(values).toHaveLength(30);
+    expect(values).toHaveLength(31);
     expect(values.every((column) => column.limit === 16 && column.textLimit === 0)).toBe(true);
     expect(CLIP_ROW_ID_COLUMN).toEqual({ name: "_PW_ID", limit: 16, textLimit: 0 });
     // 캔버스 셀은 칸을 다시 읽을 때 그대로 견주므로 TEXT도 받는다.
@@ -293,6 +296,39 @@ describe("projectClipLayerRow", () => {
     expect(links({ VectorNormalStrokeIndex: 21, VectorNormalFillIndex: 22n, VectorNormalBalloonIndex: 23 })).toEqual({ stroke: 21, fill: 22, balloon: 23 });
     expect(links({ VectorNormalStrokeIndex: "21", VectorNormalFillIndex: Uint8Array.of(1), VectorNormalBalloonIndex: null })).toEqual({ stroke: null, fill: null, balloon: null });
     expect(links({})).toEqual({ stroke: null, fill: null, balloon: null });
+  });
+
+  it("값이 있는데 안전 정수가 아닌 정수 열은 기본값을 쓰고 invalidColumns에 남긴다(NULL·없는 열은 남기지 않는다)", () => {
+    const projected = projectClipLayerRow(
+      cellsOf({ MainId: 1, LayerOpacity: "x", LayerOffsetX: 1.5, LayerFirstChildIndex: 2 ** 60, DrawColorMainRed: Uint8Array.of(1), VectorNormalFillIndex: "", LayerClip: null, LayerLock: 3 }),
+      100,
+    )!;
+
+    expect([projected.opacity, projected.offsetX, projected.firstChild, projected.drawColor, projected.vectorLinks.fill, projected.lock]).toEqual([256, 0, 0, null, null, 3]);
+    expect(projected.invalidColumns).toEqual(["DrawColorMainRed", "LayerOpacity", "LayerFirstChildIndex", "LayerOffsetX", "VectorNormalFillIndex"]);
+    expect(projectClipLayerRow(cellsOf({ MainId: 1, LayerOpacity: 128 }), 100)!.invalidColumns).toEqual([]);
+  });
+
+  it("LayerVisibility가 NULL이거나 열이 없으면 보임으로 읽고 visibilityMissing을 세운다", () => {
+    const visibility = (values: Record<string, ClipSqliteValue>) => {
+      const projected = projectClipLayerRow(cellsOf({ MainId: 1, ...values }), 100)!;
+      return [projected.visibility, projected.visibilityMissing];
+    };
+
+    expect([visibility({}), visibility({ LayerVisibility: null }), visibility({ LayerVisibility: 0 }), visibility({ LayerVisibility: 3 })]).toEqual([
+      [1, true],
+      [1, true],
+      [0, false],
+      [3, false],
+    ]);
+    // 값이 있지만 정수가 아니면 없는 것이 아니라 잘못된 값이다.
+    expect(projectClipLayerRow(cellsOf({ MainId: 1, LayerVisibility: "x" }), 100)).toMatchObject({ visibility: 1, visibilityMissing: false, invalidColumns: ["LayerVisibility"] });
+  });
+
+  it("LayerEffectAttached가 1일 때만 레이어 효과가 켜졌다고 본다(S1 03)", () => {
+    const attached = (value: ClipSqliteValue | undefined) => projectClipLayerRow(cellsOf(value === undefined ? { MainId: 1 } : { MainId: 1, LayerEffectAttached: value }), 100)!.effectsAttached;
+
+    expect([1, 1n, 0, 2, null, undefined, "1"].map(attached)).toEqual([true, true, false, false, false, false, false]);
   });
 
   it("이름과 UUID는 maxTextCharacters에서 자른다", () => {

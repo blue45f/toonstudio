@@ -4,7 +4,7 @@
  * 내보내기 폴더 계층·클리핑 마스크 보존 검증, CLIP 레이어 변환 어댑터.
  */
 
-import type { ClipLayer } from "./chunked-sqlite-document-types";
+import type { ClipAdjustmentKind, ClipLayer } from "./chunked-sqlite-document-types";
 import type { SourceCreativeFormat } from "./compatibility-report";
 
 export type PreflightLayerKind =
@@ -581,9 +581,32 @@ function clipLayerFontFamilies(layer: ClipLayer): string[] {
   return names;
 }
 
+/** `.clip` 색조 보정 종류 → 프리플라이트의 보정 이름. */
+const CLIP_ADJUSTMENT_TYPES: Readonly<Record<ClipAdjustmentKind, string>> = {
+  "brightness-contrast": "brightness-contrast",
+  levels: "levels",
+  "tone-curve": "curves",
+  "hue-saturation-value": "hue-saturation",
+  "color-balance": "color-balance",
+  invert: "invert",
+  posterize: "posterize",
+  threshold: "threshold",
+  "gradient-map": "gradient-map",
+};
+
+/** `.clip` 레이어 효과. 가져오기가 효과를 적용하지 않고 효과 전 픽셀만 읽으므로, 래스터로 유지되는 효과가 아니라 빠지는 효과로 넘긴다. */
+const CLIP_LAYER_EFFECT: PreflightLayerEffect = { type: "clip-layer-effect", name: "CSP 레이어 효과(테두리·톤 등)", enabled: true };
+
+function clipAdjustmentFields(layer: ClipLayer): Pick<PreflightLayerDescriptor, "adjustmentType"> {
+  const adjustment = layer.adjustment;
+  if (adjustment === null) return {};
+  return { adjustmentType: adjustment.kind === null ? `clip-adjustment-${adjustment.typeCode}` : CLIP_ADJUSTMENT_TYPES[adjustment.kind] };
+}
+
 /**
  * `.clip` 파서(`chunked-sqlite-document`)의 `ClipLayer` 목록을 프리플라이트 입력 구조로 변환한다. 텍스트 레이어는 글자 묶음의 글꼴을
- * `fontFamily`(첫 글꼴)와 `fontFamilies`(나머지)로 넘긴다.
+ * `fontFamily`(첫 글꼴)와 `fontFamilies`(나머지)로 넘긴다. 색조 보정 레이어는 보정 종류를 `adjustmentType`으로, 레이어 효과가 켜진
+ * 레이어(`effectsAttached`)는 빠지는 효과 하나를 `effects`로 넘긴다.
  */
 export function buildPreflightInputFromClipLayers(
   layers: readonly ClipLayer[],
@@ -614,6 +637,8 @@ export function buildPreflightInputFromClipLayers(
       clipToBelow: layer.clipToBelow,
       hasLayerMask: layer.mask !== null,
       ...fontFields(clipLayerFontFamilies(layer)),
+      ...clipAdjustmentFields(layer),
+      ...(layer.effectsAttached ? { effects: [CLIP_LAYER_EFFECT] } : {}),
     })),
   };
 }
