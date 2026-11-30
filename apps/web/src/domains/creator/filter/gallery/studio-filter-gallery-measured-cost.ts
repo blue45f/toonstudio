@@ -98,6 +98,8 @@ export const STUDIO_FILTER_GALLERY_MEASURED_COST_MODELS: Readonly<Record<string,
     selects: { type: { concentric: 1.07, radial: 1.63 }, blend: { multiply: 1.17, screen: 1.14, overlay: 1.27, "soft-light": 1.3 } },
   },
   // 비침 무늬: 원·육각형은 가까운 격자점 넷의 거리를 더하고, 간격이 아주 좁으면 두 띠가 함께 닿는 픽셀이 는다.
+  // 렌즈 흐림: 표본 수 = 반경 × 3 + 6(12~64). 2026-11-30 실측 배율(기본 반경 10 대비).
+  "blur.lens-bokeh": { sliders: { radius: [[1, 1], [10, 1], [15, 1.31], [31, 1.66], [60, 2.05]] } },
   "texture.sheer": {
     sliders: { spacing: [[2, 1.18], [12, 1], [200, 1]], thickness: [[1, 1], [25, 1], [70, 1.09], [100, 1.09]] },
     selects: { pattern: { circle: 1.44, hex: 1.7 } },

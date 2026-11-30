@@ -55,12 +55,14 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 시어(비침 무늬) | ibisPaint 강좌 | `texture.sheer`(같은 PR) |
 | 스캐터 점당 개수·개수 지터(순위 19) | 네 앱 | 브러시 동역학 `stampsPerPosition`·`stampsPerPositionJitter`([blue45f/toonstudio#3030](https://github.com/blue45f/toonstudio/pull/3030)) |
 | 리퀴파이 복원·매끄럽게(순위 18) | Procreate 핸드북, GIMP 설명서 | 여러 획 누적 세션·브러시 크기 매끄럽게([blue45f/toonstudio#3033](https://github.com/blue45f/toonstudio/pull/3033)) |
-| 글리치 4방식 | Procreate 핸드북 | `distort.glitch`(이 문서를 고친 PR) |
+| 글리치 4방식 | Procreate 핸드북 | `distort.glitch`([blue45f/toonstudio#3034](https://github.com/blue45f/toonstudio/pull/3034)) |
 | 평균색 | Photopea 안내 | `blur.average`(같은 PR) |
 | 젖빛 유리 보통·확대·이동 | ibisPaint 강좌 | `blur.frosted-glass`(같은 PR) |
 | 극좌표(위상·여백, 양방향) | ibisPaint 강좌 | `distort.polar-coordinates`(같은 PR) |
 | 입체화(평행) | ibisPaint 강좌 | `stylize.parallel-extrude`(같은 PR) |
 | 회전 대칭 갈래 수 2~32(홀수 포함) | MediBang 강좌(회전 대칭 펜의 "수", 꽃잎 5갈래) | 대칭 갈래 수 선택지 2·3·4·5·6·8·10·12·16·24·32(같은 PR) |
+| 사각 모자이크 큰 칸 2~256·회전(순위 23) | MediBang 설명서, ibisPaint 강좌 | `pixelate.square`(이 줄을 더한 PR) |
+| 렌즈 흐림 빛 강조·조리개(순위 20) | MediBang 설명서, ibisPaint 강좌 | `blur.lens-bokeh`(같은 PR) |
 
 2026-11-30 main 에는 다른 작업(커밋 `b82d0862a`, "기존 드로잉 엔진을 원고 편집과 브러시 설정에 연결")이 아래 4절의 1·4·5·6·10·12위에
 해당하는 기능을 연결했다: 올가미 지우개(`fill/studio-lasso-eraser.ts`), 틈 메우기 펜과 작은 영역 선택(`selection/studio-gap-repair-pen.ts`·

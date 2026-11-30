@@ -80,6 +80,13 @@ describe("실측 costFor", () => {
     expect(sheer.costFor!({ pattern: "line", spacing: 200 })).toBe(sheer.cost);
   });
 
+  it("2026-11-30 에 더한 렌즈 흐림은 반경에 따라 표본 수만큼 무거워진다", () => {
+    const bokeh = effect("blur.lens-bokeh");
+    expect(bokeh.costFor!({ radius: 60 })).toBeCloseTo(bokeh.cost * 2.05, 6);
+    expect(bokeh.costFor!({ radius: 31 })).toBeCloseTo(bokeh.cost * 1.66, 6);
+    expect(bokeh.costFor!({ radius: 1 })).toBe(bokeh.cost);
+  });
+
   it("스택 작업량이 실측 costFor 를 쓴다", () => {
     const heavy = { version: 1 as const, seed: 1, entries: [{ id: "color.quantize", params: { colors: 256, dither: true } }] };
     const light = { version: 1 as const, seed: 1, entries: [{ id: "color.quantize", params: {} }] };
