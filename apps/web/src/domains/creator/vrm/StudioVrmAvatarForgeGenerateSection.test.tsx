@@ -214,6 +214,55 @@ describe("StudioVrmAvatarForgeGenerateSection hair sway", () => {
     expect(screen.getByRole("button", { name: /헤어 흔들림/u }).textContent).toContain("묶음·가닥 1곳");
   });
 
+  it("sets a bone count per scope and drops it once it matches what the scope inherits", () => {
+    const { changes } = renderSection({ state: createAvatarForgeState("hime-noble") });
+    fireEvent.click(screen.getByRole("button", { name: /헤어 흔들림/u }));
+    const global = screen.getByRole("slider", { name: "전체 본 수" });
+    expect((global as HTMLInputElement).value).toBe("3");
+    fireEvent.change(global, { target: { value: "5" } });
+    expect(authoringOf(changes.at(-1))?.hairSway).toEqual({ global: { bones: 5 } });
+    // 프리셋 판정은 움직임만 보므로 요약에 본 수를 따로 적는다.
+    expect(screen.getByRole("button", { name: /헤어 흔들림/u }).textContent).toContain("자동 · 본 5개");
+
+    // 묶음은 전체 값을 물려받고, 다르게 정한 값만 남긴다.
+    fireEvent.click(screen.getByRole("button", { name: "앞머리" }));
+    const bangs = screen.getByRole("slider", { name: "앞머리 본 수" });
+    expect((bangs as HTMLInputElement).value).toBe("5");
+    fireEvent.change(bangs, { target: { value: "3" } });
+    expect(authoringOf(changes.at(-1))?.hairSway?.groups).toEqual({ bang: { bones: 3 } });
+    fireEvent.change(screen.getByRole("slider", { name: "앞머리 본 수" }), { target: { value: "5" } });
+    expect(authoringOf(changes.at(-1))?.hairSway?.groups).toBeUndefined();
+
+    // 범위를 자동으로 되돌리면 본 수도 지운다.
+    fireEvent.click(screen.getByRole("button", { name: "전체" }));
+    fireEvent.click(screen.getByRole("button", { name: /전체 자동으로/u }));
+    expect(authoringOf(changes.at(-1))?.hairSway).toBeUndefined();
+    expect(screen.getByRole("button", { name: /헤어 흔들림/u }).textContent).not.toContain("본 ");
+  });
+
+  it("explains braids instead of offering a bone count they cannot take", () => {
+    // braid-scholar 의 묶음·땋은 머리 묶음에는 땋은 머리 하나뿐이다. 구슬 하나에 본 하나라 본 수를 받지 않는다.
+    renderSection({ state: createAvatarForgeState("braid-scholar") });
+    fireEvent.click(screen.getByRole("button", { name: /헤어 흔들림/u }));
+    expect(screen.getByRole("slider", { name: "전체 본 수" })).toBeTruthy();
+    expect(screen.getByText(/땋은 머리는 구슬 수를 그대로 씁니다/u)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "묶음·땋은 머리" }));
+    expect(screen.queryByRole("slider", { name: "묶음·땋은 머리 본 수" })).toBeNull();
+    expect(screen.getByRole("note").textContent).toContain("땋은 머리는 구슬 하나에 본이 하나라");
+  });
+
+  it("does not show a braid-only group as adjusted for a bone count braids cannot take", () => {
+    // 묶은 머리에서 묶음 본 수를 정한 뒤 땋은 머리(braid-scholar)로 바꾼 상태다. 그 값은 효과도 표시도 없다.
+    renderSection({
+      state: withAvatarForgeVrmAuthoring(createAvatarForgeState("braid-scholar"), { hairSway: { groups: { tail: { bones: 6 } } } }),
+    });
+    expect(screen.getByRole("button", { name: /헤어 흔들림/u }).textContent).not.toContain("묶음·가닥");
+    fireEvent.click(screen.getByRole("button", { name: /헤어 흔들림/u }));
+    fireEvent.click(screen.getByRole("button", { name: "묶음·땋은 머리" }));
+    expect(screen.getByRole("button", { name: /묶음·땋은 머리 자동으로/u }).hasAttribute("disabled")).toBe(true);
+  });
+
   it("offers only the hair groups that actually sway in the generated VRM", () => {
     // 정수리 번은 스프링 체인이 없다. 묶음 탭을 주면 배율을 바꿔도 아무것도 달라지지 않는다.
     renderSection({ state: createAvatarForgeState("elegant-bun") });

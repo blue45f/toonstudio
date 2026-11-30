@@ -38,11 +38,17 @@ import {
   type StudioVrmFacePatchMorphOp,
 } from "./studio-vrm-generate-expressions";
 import {
+  hasStudioVrmHairSwayBones,
+  resolveStudioVrmHairSwayBones,
+  sanitizeStudioVrmHairSwayAuthoring,
+  studioVrmHairSwayGroupForRole,
+} from "./studio-vrm-generate-hair-sway";
+import {
   buildStudioVrmHairRig,
   shapeStudioVrmHairRig,
-  STUDIO_VRM_HAIR_ANCHOR_JOINT,
+  studioVrmHairChainSkin,
   studioVrmHairStrandSpine,
-  type StudioVrmHairChain,
+  type StudioVrmHairPartInput,
   type StudioVrmHairRig,
 } from "./studio-vrm-hair-rig";
 import {
@@ -1474,53 +1480,30 @@ function pushOutsideSkull(
 }
 
 /**
- * 정점을 체인 조인트에 배분한다. `t` 0(뿌리·위) → 1(끝·아래). 이웃한 두 마디에만 실어
- * 선형 보간한다.
- *
- * **뿌리 쪽은 체인의 첫 조인트가 아니라 고정 앵커에 싣는다.** VRM 스프링에서 체인의 첫
- * 항목은 "움직이지 않는 루트"가 아니다 — three-vrm 은 (본, 자식) 쌍마다 조인트를 만들어
- * **첫 본의 회전도 시뮬레이션한다**. 거기에 부착 링을 100% 실으면 링이 축을 중심으로
- * 함께 돌아 두피에서 어긋난다. 앵커는 어떤 스프링에도 들어가지 않으므로 머리만 따라간다.
+ * 헤어 파츠의 두개골 적합 변환과 그 위에 심은 체인. 메시와 흔들림 묶음 판정이 같은 값을 쓴다.
+ * `hairRig` 는 흔들림 저작의 본 수로 다시 놓은 리그, `hairAutoRig` 는 기본 배치 리그다(본 수를 정하지
+ * 않았으면 같은 객체). 흔들림 가닥 목록은 기본 배치에서 뽑아 본 수와 무관하다.
  */
-function hairChainSkin(chain: StudioVrmHairChain, jointBase: number, t: number): MeshSkinBinding {
-  const span = chain.joints.length - 1;
-  const position = meshClamp(t, 0, 1) * span;
-  const lower = Math.min(span - 1, Math.floor(position));
-  const blend = position - lower;
-  const stop = (index: number): number =>
-    index === 0
-      ? jointBase + STUDIO_VRM_HAIR_ANCHOR_JOINT
-      : jointBase + chain.jointOffset + index;
-  const first = stop(lower);
-  if (blend <= 0) return [[first, 1]];
-  return [
-    [first, 1 - blend],
-    [stop(lower + 1), blend],
-  ];
-}
-
-/** 헤어 파츠의 두개골 적합 변환과 그 위에 심은 체인. 메시와 흔들림 묶음 판정이 같은 값을 쓴다. */
 function planHairRig(
   rig: StudioVrmRig,
   state: AvatarForgeState,
   parts: readonly AvatarForgeHairPart[],
-): { readonly transforms: readonly HairTransform[]; readonly hairRig: StudioVrmHairRig | null } {
+): { readonly transforms: readonly HairTransform[]; readonly hairRig: StudioVrmHairRig | null; readonly hairAutoRig: StudioVrmHairRig | null } {
   // 가닥마다 두개골 적합까지 끝난 변환을 먼저 확정한다 — 체인 조인트가 그 변환 위에 놓인다.
   // 여기까지는 **조형 스케일 이전** 좌표다.
   const transforms = parts.map((part) =>
     fitHairPartToSkull(part, hairPartTransform(part, rig.head), rig.head, state.hair.fringe),
   );
-  const hairRig = shapeStudioVrmHairRig(
-    buildStudioVrmHairRig(
-      parts.map((part, index) => ({ part, transform: transforms[index] })),
-      rig.worldRest.head,
-      rig.heightScale,
-    ),
-    rig.worldRest.head,
-    rig.nodeScale.head ?? [1, 1, 1],
-    rig.heightScale,
-  );
-  return { transforms, hairRig };
+  const inputs: StudioVrmHairPartInput[] = parts.map((part, index) => ({ part, transform: transforms[index] }));
+  const head = rig.worldRest.head;
+  const shape = (built: StudioVrmHairRig | null) => shapeStudioVrmHairRig(built, head, rig.nodeScale.head ?? [1, 1, 1], rig.heightScale);
+  const hairAutoRig = shape(buildStudioVrmHairRig(inputs, head, rig.heightScale));
+  const sway = sanitizeStudioVrmHairSwayAuthoring(state.authoring?.hairSway);
+  const hairRig = hasStudioVrmHairSwayBones(sway)
+    ? shape(buildStudioVrmHairRig(inputs, head, rig.heightScale, (part) =>
+      resolveStudioVrmHairSwayBones(sway, studioVrmHairSwayGroupForRole(part.role), part.id)))
+    : hairAutoRig;
+  return { transforms, hairRig, hairAutoRig };
 }
 
 /**
@@ -1530,7 +1513,7 @@ function planHairRig(
 export function buildStudioVrmHumanoidHairRig(state: AvatarForgeState): StudioVrmHairRig | null {
   const parts = buildAvatarForgeHairParts(state);
   if (parts.length === 0) return null;
-  return planHairRig(buildStudioVrmRig({ proportions: state.proportions, face: state.face }), state, parts).hairRig;
+  return planHairRig(buildStudioVrmRig({ proportions: state.proportions, face: state.face }), state, parts).hairAutoRig;
 }
 
 function buildHair(
@@ -1561,7 +1544,7 @@ function buildHair(
       const joint: MeshSkinBinding = [[jointBase + binding.jointOffset, 1]];
       return () => joint;
     }
-    return (t) => hairChainSkin(binding.chain, jointBase, t);
+    return (t) => studioVrmHairChainSkin(binding.chain, jointBase, t);
   };
 
   parts.forEach((part, index) => {
