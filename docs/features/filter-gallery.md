@@ -1,6 +1,6 @@
 # 필터 갤러리 (효과 스택)
 
-작성 기준일: 2026-11-29 · 대상: 상단 메뉴 **필터 ▸ 필터 갤러리…**
+작성 기준일: 2026-11-30 · 대상: 상단 메뉴 **필터 ▸ 필터 갤러리…**
 
 이 문서는 효과를 여러 겹 쌓아 비파괴로 적용하는 필터 갤러리의 **현재 구현(current)**, 저장 형식, 실행 경로, 효과 목록, 한계를 적는다. 분석·내재화 경위는 [`reports/brush-filter-rea-internalization-2026-10-29.md`](../reports/brush-filter-rea-internalization-2026-10-29.md)에 있다.
 
@@ -167,7 +167,7 @@ interface StudioFilterGalleryStack {
 공개 강좌 주소를 함께 적었다(강좌는 범위·기본값을 밝히지 않아 범위·기본값은 여기서 정했다).
 
 <!-- gallery-table:start -->
-총 116종 · 예술 효과 15 · 붓 터치 7 · 스케치 12 · 텍스처 6 · 스타일화 7 · 왜곡 10 · 픽셀화 8 · 렌더 11 · 노이즈 5 · 흐림 2 · 색 15 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
+총 121종 · 예술 효과 15 · 붓 터치 7 · 스케치 12 · 텍스처 6 · 스타일화 8 · 왜곡 12 · 픽셀화 8 · 렌더 11 · 노이즈 5 · 흐림 4 · 색 15 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
 
 ### 예술 효과 (`artistic`)
 
@@ -240,6 +240,7 @@ interface StudioFilterGalleryStack {
 | `stylize.wind` | 바람 | 밝고 대비가 큰 가장자리에서 바람이 부는 쪽으로 가는 가로 줄을 끌어 바람에 날린 듯 만듭니다. | Photoshop · 바람<br>GIMP · 바람 | 방식, 방향, 세기 | 1 |
 | `stylize.engrave` | 판화 | 높이만큼의 가로 띠마다 띠의 어두운 정도에 비례하는 굵기의 검은 가로선을 새겨 동판화처럼 만듭니다. | GIMP · 판화(Engrave) | 높이, 선 굵기 제한 | 1 |
 | `stylize.perspective-extrude` | 원근 돌출 | 그림·글자의 모양을 소실점 쪽으로 깊이만큼 밀어 낸 입체의 옆면을 측면 색과 깊이 음영으로 원본 뒤에 그려 입체 글자처럼 만듭니다(옆면 알파는 모양 알파, 불투명한 픽셀은 그대로). | ibisPaint · 입체화(원근)(Extrude Perspective)<br>https://ibispaint.com/lecture/index.jsp?no=136 | 소실점 X, 소실점 Y, 깊이, 측면 색, 음영 | 5 |
+| `stylize.parallel-extrude` | 평행 돌출 | 모양을 한 방향으로 나란히 밀어 낸 입체의 옆면을 그림 뒤에 그립니다. 먼 쪽일수록 음영만큼 어둡습니다. | ibisPaint X · 입체화(평행)(Extrude: Parallel) | 방향, 깊이, 측면 색, 음영 | 2.1 |
 
 ### 왜곡 (`distort`)
 
@@ -255,6 +256,8 @@ interface StudioFilterGalleryStack {
 | `distort.kaleidoscope` | 만화경 | 중심 둘레의 각도를 거울 반사한 쐐기 하나로 접어 조각 수만큼 회전 대칭인 만화경 무늬를 만듭니다(그림 밖은 가장자리 반복). | GIMP · 만화경 | 조각 수, 각도, 중심 X, 중심 Y | 2.5 |
 | `distort.mirror` | 미러 | 그림의 절반(사분면이면 왼쪽 위 4분의 1)을 반대쪽에 거울처럼 복사해 좌우·상하·사분면 대칭으로 만듭니다. | 사진·그림 앱 공통 · 미러 효과 | 방향 | 0.2 |
 | `distort.chromatic-aberration` | 색수차 | 빨강·파랑 평면을 서로 반대쪽으로 밀어(초록은 제자리) 색이 갈라진 렌즈 테두리를 만들고 이동·확대·원근(맑은 영역·전환) 방식을 고릅니다. 투명 바탕에서는 덮이지 않은 채널을 흰 종이(기본) 또는 빛 없음(검정)으로 봅니다(알파는 세 채널 덮임 중 큰 값, 그림 밖은 가장자리 반복). | Procreate · 색수차(Chromatic Aberration)<br>ibisPaint · 색수차(이동)·(확대)<br>https://help.procreate.com/procreate/handbook/adjustments/chromatic-aberration<br>https://ibispaint.com/lecture/index.jsp?no=88 | 방식, 세기, 중심 X, 중심 Y, 전환, 감쇠, 각도, 거리, 바탕 | 2.2 |
+| `distort.polar-coordinates` | 극좌표 | 직교 → 극좌표는 그림을 가운데를 감싸는 원으로 감고(위쪽이 바깥), 극좌표 → 직교는 그 원을 띠로 폅니다. 위상으로 이음매를 돌리고 여백으로 구멍·틈을 둡니다. | ibisPaint X · 극좌표(Polar Coordinates: 위상·위아래 여백·좌우 여백)<br>Photoshop · 극좌표 | 변환, 위상, 위아래 여백, 좌우 여백 | 2.3 |
+| `distort.glitch` | 글리치 | 아티팩트(흩어진 줄·어긋난 블록)·웨이브(출렁이는 주사선)·시그널(이어진 줄·흑백/원색 블록)·디버지(색수차·어긋난 줄) 네 방식으로 영상이 고장 난 듯 망가뜨립니다. | Procreate · 글리치(Glitch: Artifact·Wave·Signal·Diverge) | 방식, 글리치, 양, 블록 크기, 확대, 진폭, 주파수, 빨강 이동, 초록 이동, 파랑 이동 | 0.36 |
 
 ### 픽셀화 (`pixelate`)
 
@@ -301,6 +304,8 @@ interface StudioFilterGalleryStack {
 | --- | --- | --- | --- | --- | ---: |
 | `blur.symmetric-nearest-neighbor` | 대칭 최근접 이웃 | 중심을 사이에 둔 픽셀 쌍마다 중심 색에 더 가까운 쪽만 평균해 경계를 지키며 잡티를 고릅니다. | GIMP · 대칭 최근접 이웃 | 반경 | 28 |
 | `blur.mean-curvature` | 평균 곡률 흐림 | 등고선의 곡률을 따라서만 번지게 해 모서리는 살리고 잔 요철과 계단을 둥글게 다듬습니다. | GIMP · 평균 곡률 흐림 | 반복 | 30 |
+| `blur.average` | 평균색 | 그림 전체를 그 평균색 한 가지로 칠합니다(알파는 그대로라 모양은 남습니다). 섞기로 원본과 섞습니다. | Photopea · 평균(Average) | 섞기 | 0.35 |
+| `blur.frosted-glass` | 젖빛 유리 | 픽셀마다 가까운 픽셀을 무작위로 가져와 젖빛 유리 너머로 보는 듯 흐립니다. 보통은 모든 방향, 확대는 가운데에서 바깥 방향, 이동은 각도 방향으로만 퍼뜨립니다. | ibisPaint X · 젖빛 유리(Frosted Glass: 보통·확대·이동) | 종류, 반경, 편차, 각도 | 2.6 |
 
 ### 색 (`color`)
 
@@ -372,6 +377,20 @@ interface StudioFilterGalleryStack {
   (대비·개수로 고른 그라데이션 또는 줄무늬, 파장·각도, 시작 위치). 계단 방지는 사인의 상자 필터 평균(cos × sinc)이다.
 - 비침 무늬(`texture.sheer`): ibisPaint X 강좌 [Filter (Artistic): Sheer](https://ibispaint.com/lecture/index.jsp?no=116)(십자·선·원·
   사각형·육각형, 크기·방향·양). 화면 이름은 기능을 설명하는 우리말 "비침 무늬"를 쓴다.
+
+2026-11-30 에 더한 다섯 효과도 아래 공개 설명만 보고 새로 구현했다(식·범위·기본값은 여기서 정했다).
+
+- 글리치(`distort.glitch`): Procreate 핸드북 [Glitch](https://help.procreate.com/procreate/handbook/adjustments/adjustments-glitch)
+  (아티팩트·웨이브·시그널·디버지 네 방식과 방식별 슬라이더 양·블록 크기·확대, 진폭·주파수, 빨강·초록·파랑 이동의 뜻과 방향, 모든
+  슬라이더가 0 일 때의 결과). 화면 위 가로 끌기로 글리치 양을 바꾸는 조작은 없고 글리치 슬라이더로 정한다.
+- 평균색(`blur.average`): Photopea [2.1 안내](https://blog.photopea.com/photopea-2-1.html)의 필터 목록에 든 Average 와 같은 이름의
+  널리 알려진 동작(그림을 평균색 한 가지로 칠함). 섞기는 여기서 더했다.
+- 젖빛 유리(`blur.frosted-glass`): ibisPaint X 강좌 [Filter (Blur): Frosted Glass](https://ibispaint.com/lecture/index.jsp?no=112)
+  (잡음으로 흐림, 보통·확대·이동, 반경·편차). 이동의 각도는 여기서 더했다.
+- 극좌표(`distort.polar-coordinates`): ibisPaint X 강좌 [Filter (Transform): Polar Coordinates](https://ibispaint.com/lecture/index.jsp?no=131)
+  (극좌표·직교 좌표 변환, 위상, 위아래 여백, 좌우 여백).
+- 평행 돌출(`stylize.parallel-extrude`): ibisPaint X 강좌 [Filter (Style): Extrude](https://ibispaint.com/lecture/index.jsp?no=136)
+  (입체화 평행·원근, 깊이와 색). 원근판은 2026-11-29 의 `stylize.perspective-extrude` 다.
 
 ## 5. 한계와 다음 차례
 
@@ -447,11 +466,23 @@ interface StudioFilterGalleryStack {
   - 옆면은 원본 뒤에만 그리므로 완전히 불투명한 그림(사진·페이지 합성)은 바뀌지 않는다. 글자·그림 레이어처럼 투명 바탕이 있는
     대상에 쓴다. 기존 스타일화 "돌출"(격자 블록, Photoshop)은 그대로 두었다.
   - ibisPaint 공개 강좌는 깊이·색만 밝히므로 옆면 색은 측면 색 한 가지에 깊이 음영만 더한다. 강좌가 밝히지 않은 설정(새 기능 안내가
-    이름만 든 매끄러움 등)과 평행 돌출(Extrude (Parallel))은 없다.
+    이름만 든 매끄러움 등)은 없다. 평행 돌출(Extrude (Parallel))은 2026-11-30 에 따로 더했다(`stylize.parallel-extrude`).
   - 작업량 빈틈: 16:1 처럼 아주 긴 띠의 안쪽 끝에 소실점이 있으면 극좌표 반직선이 길어져 실측이 약 4.8~6.7 단위까지 오른다(cost 5,
     2026-11-30 다시 잼). 이때도 작업량 한도가 받는 가장 큰 그림(약 2000만 픽셀)이 약 6초라 이미지 필터 Worker 의 30초 시간 제한 안이다.
   - 가는 선: 옆면 덮임은 반직선의 반지름 칸마다 그 칸이 지나는 원본 픽셀 알파의 최댓값이다(픽셀 경계 걷기). 처음 구현은 칸마다 쌍선형
     표본 하나만 읽어, 심이 1px 이하인 불투명 선의 옆면이 반투명해지고 반직선 줄무늬가 생겼다(2026-11-30 리뷰에서 고침).
+- 2026-11-30 추가한 다섯 효과(슬라이더 19개):
+  - 192×144, 기본값과 방식·종류·변환을 하나씩 바꾼 맥락에서 이웃 칸을 훑었다. 남은 무효 칸은 다른 방식에서만 쓰이는 값뿐이다:
+    글리치의 양·블록 크기는 아티팩트·시그널, 진폭·주파수는 웨이브, 빨강·초록·파랑 이동은 디버지에서만 쓰이고(확대·글리치는 네
+    방식 모두), 젖빛 유리의 각도는 이동에서만 쓰인다. 극좌표·평행 돌출·평균색은 무효 칸이 없다.
+  - 글리치는 처음 구현에서 이동을 정수 px 로 반올림하고 줄·블록을 문턱에서 켜고 끄고 블록 수를 반올림해, 기본값 맥락에서 양
+    슬라이더의 이웃 칸 44개 중 42개가 같은 그림이었다(디버지의 색 이동 한도도 약 3.5px 뿐). 이동을 소수 px(알파를 곱한 쌍선형),
+    줄·블록을 문턱 근처에서 서서히 자라게, 블록 수를 소수로 바꿔 모든 칸이 이어서 바뀐다. 디버지 이동 한도는 짧은 변의 10%(적어도
+    8px)다.
+  - 극좌표는 원 띠 안쪽(가운데 가까이)일수록 원본 가로 한 줄이 짧은 원주에 감겨 표본이 성기다(직교 → 극). 같은 위상·여백으로
+    극 → 직교를 거치면 원래 그림으로 돌아오지만, 그 성긴 부분만큼 흐려진다.
+  - 평행 돌출은 원근 돌출처럼 옆면을 원본 뒤에만 그려 완전히 불투명한 그림은 바뀌지 않는다.
+- QR 코드 그리기(ibisPaint "Filter (Draw): QR Code")는 갤러리 매개변수에 글자 입력 컨트롤이 없어 아직 없다.
 - 미구현:
   - 겹별 썸네일 미리보기
   - 사용자 프리셋 저장·공유

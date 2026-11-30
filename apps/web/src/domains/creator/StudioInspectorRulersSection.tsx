@@ -26,6 +26,13 @@ import type { LayerGroup } from "./studio-layers";
 import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
+/**
+ * 방사·만화경 대칭의 갈래 수 선택지. MediBang Paint 공개 강좌("回転対称ペンを使った花の描き方", 꽃잎 수 5 처럼 홀수 갈래도 쓴다)와
+ * 같은 범위로 2~32 를 연다. 렌더러는 32 갈래(만화경 64 사본)까지 받고, 16 사본을 넘는 부채꼴은 획 계획 캐시 대신 일괄 계획으로
+ * 그린다(`brush/studio-brush-symmetry.ts`).
+ */
+const STUDIO_SYMMETRY_RADIAL_COUNT_OPTIONS = [2, 3, 4, 5, 6, 8, 10, 12, 16, 24, 32] as const;
+
 interface StudioInspectorSymmetrySectionProps {
   symmetryType: "none" | "vertical" | "horizontal" | "radial" | "kaleidoscope" | "silk";
   symmetryRadialCount: number;
@@ -78,7 +85,7 @@ export function StudioInspectorSymmetrySection({
                   onChange={(e) => setSymmetryRadialCount(Number(e.target.value))}
                   className="rounded border border-line bg-card px-1 py-0.5 text-xs text-fg focus-visible:outline focus-visible:outline-accent"
                 >
-                  {[4, 6, 8, 12, 16].map((num) => (
+                  {STUDIO_SYMMETRY_RADIAL_COUNT_OPTIONS.map((num) => (
                     <option key={num} value={num}>{num}방향</option>
                   ))}
                 </select>
