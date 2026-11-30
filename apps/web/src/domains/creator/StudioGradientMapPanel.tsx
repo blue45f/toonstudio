@@ -1,108 +1,116 @@
-/**
- * Studio Gradient Map Panel
- * 선택된 이미지의 그라디언트 맵(Gradient Map) 보정 인스펙터 — 색감 프리셋 + 스톱 색 편집.
- * studio-gradient-map 엔진의 GradientMap을 props로 읽고 onApplyPreset/onEditStopColor/onReset으로만 쓴다.
- * StudioPage에서 분리한 순수 프레젠테이션 컴포넌트(상태 없음).
- */
 import { RotateCcw } from "lucide-react";
+import { useState } from "react";
 
-import {
-  GRADIENT_MAP_PRESETS,
-  isDefaultGradientMap,
-  type GradientMap,
-  type GradientStop,
-} from "./studio-gradient-map";
+import { STUDIO_GRADIENT_EDITOR_MAX_STOPS, createCustomGradientModel, rgbToHex, type StudioCustomGradientModel } from "./drawing/studio-gradient-map";
+import { hexToRgb } from "./color/studio-intermediate-color";
+import { StudioGradientMapPresetLibrary } from "./filter/StudioGradientMapPresetLibrary";
+import { gradientMapFromFilterParams, gradientMapToFilterParams } from "./filter/studio-gradient-map-params";
+import type { StudioAdjustmentEntry } from "./studio-adjustment-stack";
+import { DEFAULT_GRADIENT_MAP, GRADIENT_MAP_PRESETS, normalizeGradientMap, type GradientMap } from "./studio-gradient-map";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
-import { cn } from "@/shared/lib/utils";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 
+const CHIP_CLASS = "min-h-9 rounded-md border border-line px-2 text-[0.65rem] font-semibold text-white [text-shadow:0_1px_2px_black] hover:border-line-strong";
+const SMALL_BUTTON = buttonClass({ size: "sm", variant: "quiet" });
 
-// 프리셋 칩 — 미니 그라디언트를 배경에 깔고 라벨은 가독성을 위해 그림자를 얹는다.
-const CHIP_CLASS =
-  "relative overflow-hidden rounded-md border border-line px-2 py-1 text-[0.6rem] font-medium text-white transition-colors hover:border-line-strong [text-shadow:0_1px_2px_oklch(0_0_0/0.65)]";
-
-/**
- * 색 스톱 배열 → CSS linear-gradient(to right, ...) 문자열.
- * 각 스톱을 "color pos%"로 직렬화한다(pos 0..1 → 0..100%). 순수·결정적.
- */
-function gradientCss(stops: GradientStop[]): string {
-  const parts = stops.map((s) => `${s.color} ${s.pos * 100}%`).join(", ");
-  return `linear-gradient(to right, ${parts})`;
+function gradientCss(map: GradientMap): string {
+  return `linear-gradient(to right, ${map.stops.map((s) => `${s.color} ${s.pos * 100}%`).join(", ")})`;
 }
 
 export function StudioGradientMapPanel({
   value,
-  onApplyPreset,
-  onEditStopColor,
+  onChange,
   onReset,
+  canReset,
 }: {
   value: GradientMap;
-  onApplyPreset: (m: GradientMap) => void;
-  onEditStopColor: (index: number, color: string) => void;
-  onReset: () => void;
+  onChange: (map: GradientMap) => void;
+  onReset?: () => void;
+  canReset?: boolean;
 }): React.ReactElement {
-  // 흑→백 기본 매핑(=흑백)이면 리셋 비활성 + "흑백" 프리셋 칩을 활성으로 표시.
-  const isDefault = isDefaultGradientMap(value);
+  const bt = useBilingual("StudioGradientMapPanel");
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const model = createCustomGradientModel(value.stops.map((s) => ({ position: s.pos, color: hexToRgb(s.color) })));
+
+  function commit(next: StudioCustomGradientModel) {
+    onChange(normalizeGradientMap({ stops: next.stops.map((s) => ({ pos: s.position, color: rgbToHex(...s.color) })) }));
+  }
+
+  function addStop() {
+    let widest = 0;
+    let startIndex = 0;
+    model.stops.forEach((stop, index) => {
+      const next = model.stops[index + 1];
+      if (next && next.position - stop.position > widest) {
+        widest = next.position - stop.position;
+        startIndex = index;
+      }
+    });
+    const a = model.stops[startIndex];
+    const b = model.stops[startIndex + 1];
+    if (!a || !b || widest <= 0) return;
+    commit(model.addStop({
+      position: (a.position + b.position) / 2,
+      color: [(a.color[0] + b.color[0]) / 2, (a.color[1] + b.color[1]) / 2, (a.color[2] + b.color[2]) / 2],
+    }));
+  }
 
   return (
     <div className="space-y-2">
-      {/* 헤더 + 기본(흑백) 복귀 */}
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">그라디언트 맵</p>
-        <button
-          type="button"
-          onClick={onReset}
-          disabled={isDefault}
-          className={buttonClass({ size: "sm", variant: "quiet" })}
-          title="그라디언트 맵을 기본 흑백 매핑으로 되돌립니다."
-        >
-          <RotateCcw className="size-3.5" />
-          원본으로
-        </button>
+        <span className="text-xs font-semibold text-fg-2">{bt("그라데이션 맵", "Gradient map")}</span>
+        {onReset && <button type="button" className={SMALL_BUTTON} disabled={!canReset} onClick={onReset}>
+          <RotateCcw className="size-3.5" />{bt("초기화", "Reset")}
+        </button>}
       </div>
-
-      {/* 현재 매핑 라이브 프리뷰 — value.stops로 그린 가로 그라디언트 바. */}
-      <div
-        className="h-4 w-full rounded border border-line"
-        style={{ backgroundImage: gradientCss(value.stops) }}
-        aria-hidden="true"
-      />
-
-      {/* 색감 프리셋 칩 — 절대값으로 덮어쓴다(누적 아님). 각 칩 배경에 미니 그라디언트. */}
+      <div aria-hidden="true" className="h-4 w-full rounded border border-line" style={{ backgroundImage: gradientCss(value) }} />
       <div className="grid grid-cols-2 gap-1.5">
-        {GRADIENT_MAP_PRESETS.map((preset) => {
-          // 흑백 프리셋만 항등 판정이 가능 — 기본 상태일 때 활성으로 강조한다.
-          const active = preset.id === "mono" && isDefault;
-          return (
-            <button
-              key={preset.id}
-              type="button"
-              onClick={() => onApplyPreset(preset.map)}
-              title={preset.tip}
-              style={{ backgroundImage: gradientCss(preset.map.stops) }}
-              className={cn(CHIP_CLASS, active && "border-accent ring-1 ring-accent")}
-            >
-              {preset.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* 스톱별 색 편집 — 네이티브 컬러 피커 한 줄, 아래에 위치(pos%) 라벨. */}
-      <div className="flex flex-wrap gap-2">
-        {value.stops.map((stop, i) => (
-          <label key={i} className="flex flex-col items-center gap-1">
-            <input
-              type="color"
-              value={stop.color}
-              onChange={(e) => onEditStopColor(i, e.target.value)}
-              className="size-7 cursor-pointer rounded border border-line bg-card p-0"
-              title={`스톱 ${i + 1} 색 (${Math.round(stop.pos * 100)}%)`}
-            />
-            <span className="text-[10px] tabular-nums text-fg-3">{Math.round(stop.pos * 100)}%</span>
-          </label>
+        {GRADIENT_MAP_PRESETS.map((preset) => (
+          <button key={preset.id} type="button" onClick={() => onChange(preset.map)} title={preset.tip}
+            style={{ backgroundImage: gradientCss(preset.map) }} className={CHIP_CLASS}>
+            {preset.label}
+          </button>
         ))}
       </div>
+      {value.stops.map((stop, index) => {
+        const previous = value.stops[index - 1];
+        const next = value.stops[index + 1];
+        const endpoint = !previous || !next;
+        return (
+          <div key={index} className="flex items-center gap-2">
+            <input type="color" value={stop.color} aria-label={`${bt("지점 색상", "Stop color")} ${index + 1}`}
+              onChange={(e) => commit(model.recolorStop(index, hexToRgb(e.target.value)))}
+              className="size-9 shrink-0 rounded border border-line bg-card p-0" />
+            <input type="range" min={(previous?.pos ?? 0) * 100} max={(next?.pos ?? 1) * 100}
+              step="0.1" value={stop.pos * 100} disabled={endpoint}
+              aria-label={`${bt("지점 위치", "Stop position")} ${index + 1}`} aria-valuetext={`${+(stop.pos * 100).toFixed(1)}%`}
+              onChange={(e) => commit(model.moveStop(index, e.currentTarget.valueAsNumber / 100))}
+              className="min-w-0 flex-1 accent-accent" />
+            <span className="w-12 text-right text-xs tabular-nums">{+(stop.pos * 100).toFixed(1)}%</span>
+            <button type="button" className={SMALL_BUTTON} disabled={endpoint}
+              aria-label={`${bt("지점 삭제", "Remove stop")} ${index + 1}`}
+              onClick={() => commit(model.removeStop(index))}>{bt("삭제", "Remove")}</button>
+          </div>
+        );
+      })}
+      <button type="button" className={SMALL_BUTTON} onClick={addStop} disabled={value.stops.length >= STUDIO_GRADIENT_EDITOR_MAX_STOPS}>
+        {bt("색상 지점 추가", "Add color stop")}
+      </button>
+      <button type="button" className={SMALL_BUTTON} aria-expanded={libraryOpen} onClick={() => setLibraryOpen(!libraryOpen)}>
+        {bt("내 프리셋", "My presets")}
+      </button>
+      {libraryOpen && <StudioGradientMapPresetLibrary value={value} onChange={onChange} />}
     </div>
+  );
+}
+
+export function StudioSmartGradientMapPanel({ params, onChange }: {
+  params: StudioAdjustmentEntry["params"];
+  onChange: (params: StudioAdjustmentEntry["params"]) => void;
+}) {
+  return (
+    <StudioGradientMapPanel value={gradientMapFromFilterParams(params) ?? DEFAULT_GRADIENT_MAP}
+      onChange={(map) => onChange(gradientMapToFilterParams(map))} />
   );
 }

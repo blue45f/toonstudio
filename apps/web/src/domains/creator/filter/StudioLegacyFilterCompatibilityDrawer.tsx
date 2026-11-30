@@ -165,11 +165,8 @@ const StudioGradientMapSection = lazy(async () => {
     return (
       <Panel
         value={value}
-        onApplyPreset={(m) => onPatch({ gradientMap: m } as Partial<El>)}
-        onEditStopColor={(i, color) => {
-          const stops = value.stops.map((stop, index) => (index === i ? { ...stop, color } : stop));
-          onPatch({ gradientMap: gradientMap.normalizeGradientMap({ stops }) } as Partial<El>);
-        }}
+        onChange={(map) => onPatch({ gradientMap: map })}
+        canReset={selected.gradientMap != null}
         onReset={() => onPatch({ gradientMap: undefined } as Partial<El>)}
       />
     );

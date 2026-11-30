@@ -19,6 +19,7 @@ import {
   setSelectionFeather, toggleSelectionInvert, emptyPixelSelection, removeLastSubpath, selectAllPixels,
   expandContractSelection, rotateSelection, flipSelection, translateSelection, scaleSelection, isSelectionUsable,
 } from "./studio-selection-tools";
+import { StudioGapRepairPenControl } from "./selection/StudioGapRepairPenControl";
 import { StudioBgRemoveButton } from "./StudioBgRemoveButton";
 import { StudioRasterVectorizeButton } from "./StudioRasterVectorizeButton";
 import { StudioAiColorizeExtras } from "./ai/StudioAiColorizeExtras";
@@ -329,17 +330,9 @@ export function StudioInspectorSelectedImageTools({
                             </p>
                           )}
                           {!selectedWorkAssetDestructiveEditReason ? (
-                            <>
-                              <StudioLineCleanupPanel
-                                src={selected.src}
-                                onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })}
-                              />
-                              <StudioOnnxLineExtractPanel
-                                src={selected.src}
-                                onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })}
-                              />
-                            </>
+                            <StudioLineCleanupPanel src={selected.src} onResult={(dataUrl) => patchEl(selected.id, { src: dataUrl })} />
                           ) : null}
+                          <StudioOnnxLineExtractPanel model={model} />
                         </>
                       ) : null}
                     </Suspense>
@@ -356,7 +349,7 @@ export function StudioInspectorSelectedImageTools({
                       />
                       {selected.type === "image" &&
                       rasterAvailability("filter").entry.enabled ? (
-                        <StudioImageAdjustmentsPanel
+                        <StudioImageAdjustmentsPanel key={JSON.stringify([model.currentPageId, selected.id])} onSelectDust={(next) => { clearPolyLassoDraft(); commitPixelSelectionState(next, "magic-wand"); }}
                           selected={selected}
                           readableImageSrc={selectedReadableImageSource}
                           destructiveEditDisabledReason={selectedWorkAssetDestructiveEditReason}
@@ -400,10 +393,13 @@ export function StudioInspectorSelectedImageTools({
                           onPickTool={activatePixelSelectionToolFromInspector}
                           onRecover={handleRasterRecovery}
                         />
-                        {/* 픽셀 선택 도구 — 사각/타원/자유·다각형 올가미/브러시 + 결합/페더/확장·축소. */}
+                        {!model.masterEditMode && !selectedWorkAssetDestructiveEditReason && !selected.isAnimatedGif && (selected.frames?.length ?? 0) <= 1 && (
+                          <StudioGapRepairPenControl active={Boolean(model.gapRepairPenActive)} disabled={pixelBusy || inspectorInteractionPolicy.selection.disabled}
+                            radius={pixelBrushRadius} onRadiusChange={setPixelBrushRadius} onToggle={() => activatePixelSelectionToolFromInspector("brush", "gap-repair")} />
+                        )}
                         <StudioSelectionToolsPanel
                           selection={pixelSel}
-                          activeTool={pixelTool === "wand" || pixelTool === "quick-select" ? null : pixelTool}
+                          activeTool={model.gapRepairPenActive || pixelTool === "wand" || pixelTool === "quick-select" ? null : pixelTool}
                           combineMode={pixelCombine}
                           busy={pixelBusy}
                           brushRadius={pixelBrushRadius}
@@ -591,6 +587,8 @@ export function StudioInspectorSelectedImageTools({
                           onModeChange={setLiquifyMode}
                           onRadiusChange={setLiquifyRadius}
                           onStrengthChange={setLiquifyStrength}
+                          onReconstruct={model.refineLiquifyStroke && (() => model.refineLiquifyStroke?.("reconstruct"))}
+                          onSmooth={model.refineLiquifyStroke && (() => model.refineLiquifyStroke?.("smooth"))}
                           onOpenTutorial={() => openFeatureTutorial("liquify")}
                         />
                         <StudioHealClonePanel

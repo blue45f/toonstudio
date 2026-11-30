@@ -503,6 +503,7 @@ export type StudioCuttoonEditorViewSessionCore = {
   perspectiveRulerActive: boolean;
   pixelArtMode: import("../studio-pixel-art-mode").StudioPixelArtModeState;
   pixelBrushRadius: number;
+  gapRepairPenActive?: boolean;
   pixelBusy: boolean;
   pixelCombine: "replace" | import("../studio-selection-tools").SelectionCombineMode;
   pixelDragPreview: import("../studio-selection-tools").SelectionDragState | null;

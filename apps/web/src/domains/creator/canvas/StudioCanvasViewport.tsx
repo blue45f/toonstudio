@@ -1,4 +1,6 @@
-import { memo, useCallback, useId } from "react";
+import { memo, Suspense, useCallback, useId } from "react";
+import { StudioDocumentViewAreaGuide } from "../studio-page-lazy-ui";
+import { useStudioDocumentGuide } from "../reader-preview/StudioDocumentGuideContext";
 
 import { CANVAS_W } from "../studio-assets";
 import { studioUiDensityAllows } from "../studio-ui-density";
@@ -37,11 +39,13 @@ export {
   type StudioLivingInkOverlaySurfaceBinding,
 };
 
+
 export const StudioCanvasViewport = memo(function StudioCanvasViewport({
   zoomHostRef,
   ...rest
 }: StudioCanvasViewportProps) {
   const props: StudioCanvasViewportProps = { zoomHostRef, ...rest };
+  const documentGuide = useStudioDocumentGuide();
   useStudioCanvasAutoScale({
     wrapRef: props.wrapRef,
     documentWidth: props.canvasRotation === 90 || props.canvasRotation === 270 ? props.canvasH : CANVAS_W,
@@ -484,6 +488,13 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
           bindZoomHost={bindZoomHost}
         />
       </div>
+      {documentGuide?.projectId && live.pixiMountParent && !props.isExporting && !props.masterEditMode && !existingSourceNotice && !workHydrationFailed ? (
+        <Suspense fallback={null}>
+          <StudioDocumentViewAreaGuide key={documentGuide.projectId} projectId={documentGuide.projectId}
+            host={live.pixiMountParent} viewport={props} transform={live.pixiSceneDocumentTransform}
+            onClose={() => documentGuide.select(null)} />
+        </Suspense>
+      ) : null}
       {!existingSourceNotice && <StudioCanvasInputNotice status={props.canvasInputStatus} id={inputNoticeId} />}
       <StudioCanvasViewportHudOverlays
         viewport={props}

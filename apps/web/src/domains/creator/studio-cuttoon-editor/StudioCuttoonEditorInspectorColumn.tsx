@@ -186,7 +186,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
     perspectiveEyeLevelY,
     perspectiveLockHorizon,
     perspectiveRulerActive,
-    pixelBrushRadius,
+    pixelBrushRadius, gapRepairPenActive,
     pixelBusy,
     pixelCombine,
     pixelForceCircle,
@@ -293,7 +293,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
     setLayerMaskStrength,
     setLiquifyMode,
     setLiquifyRadius,
-    setLiquifyStrength,
+    setLiquifyStrength, refineLiquifyStroke,
     setMagicResizeStrategy,
     setMarqueeIds,
     setMenu,
@@ -615,7 +615,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           perspectiveRulerActive={perspectiveRulerActive}
           perspectiveEyeLevelY={perspectiveEyeLevelY}
           perspectiveLockHorizon={perspectiveLockHorizon}
-          pixelBrushRadius={pixelBrushRadius}
+          pixelBrushRadius={pixelBrushRadius} gapRepairPenActive={gapRepairPenActive}
           pixelBusy={pixelBusy}
           pixelCombine={pixelCombine}
           pixelMagneticLasso={pixelMagneticLasso}
@@ -713,6 +713,7 @@ export function StudioCuttoonEditorInspectorColumn(s: StudioCuttoonEditorViewSes
           setLayerMaskStrength={setLayerMaskStrength}
           setLiquifyRadius={setLiquifyRadius}
           setLiquifyMode={setLiquifyMode}
+          refineLiquifyStroke={refineLiquifyStroke}
           setLiquifyStrength={setLiquifyStrength}
           setMagicResizeStrategy={setMagicResizeStrategy}
           setMenu={setMenu}

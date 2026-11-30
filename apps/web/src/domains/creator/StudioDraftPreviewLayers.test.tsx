@@ -88,6 +88,17 @@ afterEach(() => {
 });
 
 describe("StudioDraftPreviewLayers", () => {
+  it("같은 혼합 모드의 연속 획을 포인터 입력부터 확정 대기까지 각각 배경과 합성한다", () => {
+    const store = new StudioDraftPreviewStore();
+    store.settle(draw("first", { blendMode: "screen" }));
+    store.settle(draw("second", { blendMode: "screen" }));
+    store.setActive(draw("active", { blendMode: "overlay" }));
+    render(<StudioDraftPreviewLayers store={store} />);
+    expect(layerHarness.canvasByName.get("studio-draft-preview-settled-screen-0")?.style.mixBlendMode).toBe("screen");
+    expect(layerHarness.canvasByName.get("studio-draft-preview-settled-screen-1")?.style.mixBlendMode).toBe("screen");
+    expect(layerHarness.canvasByName.get("studio-draft-preview-normal")?.style.mixBlendMode).toBe("overlay");
+  });
+
   it("renders neither a layer nor a node for empty and eraser-only previews", () => {
     const store = new StudioDraftPreviewStore();
     const view = render(<StudioDraftPreviewLayers store={store} />);

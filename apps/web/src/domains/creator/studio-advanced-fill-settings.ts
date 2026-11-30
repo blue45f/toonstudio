@@ -32,7 +32,7 @@ export interface StudioAdvancedFillSettings {
   antiAlias: boolean;
   continuousFill: boolean;
   /** 둘러싸기(래소) 채우기: 켜면 무장 중 드래그가 탭 대신 둘러싸기 경로로 동작한다. 기본 꺼짐. */
-  lassoFill: boolean;
+  lassoFill: boolean | "erase-current" | "erase-visible";
   leakGuard: boolean;
   leakGuardMaxFillRatio: number;
   treatCanvasEdgeAsBoundary: boolean;
@@ -239,10 +239,9 @@ export function normalizeStudioAdvancedFillSettings(raw: unknown): StudioAdvance
       parsed.continuousFill,
       DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS.continuousFill
     ),
-    lassoFill: normalizeBoolean(
-      parsed.lassoFill,
-      DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS.lassoFill
-    ),
+    lassoFill: parsed.lassoFill === "erase-current" || parsed.lassoFill === "erase-visible"
+      ? parsed.lassoFill
+      : parsed.lassoFill === true,
     leakGuard: normalizeBoolean(parsed.leakGuard, DEFAULT_STUDIO_ADVANCED_FILL_SETTINGS.leakGuard),
     leakGuardMaxFillRatio: normalizeSteppedNumber(
       parsed.leakGuardMaxFillRatio,

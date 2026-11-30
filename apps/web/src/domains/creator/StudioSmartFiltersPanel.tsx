@@ -19,6 +19,7 @@ import {
   studioFilterCatalogEntry,
   studioFilterGroupLabel,
 } from "./filter/studio-filter-catalog";
+import { StudioSmartGradientMapPanel } from "./StudioGradientMapPanel";
 import { StudioSmartFilterUnionControls } from "./filter/StudioSmartFilterUnionControls";
 import {
   duplicateStudioEffectEntry,
@@ -320,12 +321,6 @@ const PRESET_OPTIONS: Partial<Record<StudioAdjustmentEngineId, readonly { value:
     { value: "red-boost", label: "레드 부스트" },
     { value: "swap-gbr", label: "RGB → GBR" },
   ],
-  "gradient-map": [
-    { value: "teal-orange", label: "틸 오렌지" },
-    { value: "mono", label: "흑백" },
-    { value: "sepia", label: "세피아" },
-    { value: "sunset", label: "석양" },
-  ],
 };
 
 const CONVOLUTION_PRESETS: readonly {
@@ -494,6 +489,9 @@ function StudioSmartFilterControls({
   entry: StudioAdjustmentEntry;
   onChange: (params: SmartFilterParams) => void;
 }) {
+  if (entry.engine === "gradient-map") {
+    return <StudioSmartGradientMapPanel params={entry.params} onChange={onChange} />;
+  }
   const controls = NUMERIC_CONTROLS[entry.engine] ?? [];
   const presetOptions = PRESET_OPTIONS[entry.engine];
   return (

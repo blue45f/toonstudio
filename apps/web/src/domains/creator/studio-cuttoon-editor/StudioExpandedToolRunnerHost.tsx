@@ -579,6 +579,7 @@ export function StudioExpandedToolRunnerHost({
                 loadedModule={loadedModule}
                 projectId={resolvedProjectId}
                 onBack={onBack}
+                onCloseDrawer={onCloseDrawer}
                 onActivity={setActivityMessage}
               />
               {activityMessage ? (

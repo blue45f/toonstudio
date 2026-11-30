@@ -233,6 +233,7 @@ export type StudioCuttoonStagePointersHost = {
   perspectiveRayRef: any;
   perspectiveGuideSnapRef: any;
   pickCanvasColorAt: any;
+  gapRepairPenTargetId?: string | null;
   pixelBrushRadius: any;
   pixelCombine: any;
   pixelDragRef: any;

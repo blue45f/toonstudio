@@ -16,6 +16,9 @@ import {
   type StudioBrushEngineProgramSet,
 } from "./studio-brush-engine-program-set";
 import type { StudioBrushUnifiedMediaPhysics } from "./studio-brush-studio-constants";
+import { DEFAULT_STUDIO_SCATTER_COUNT, MAX_STUDIO_SCATTER_COUNT } from "./studio-brush-scatter-count";
+import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
+import { STUDIO_BRUSH_BLEND_LABELS, isStudioBrushBlendMode } from "./studio-brush-composite-settings";
 import { RangeRow, ToggleRow } from "./StudioBrushSettingRows";
 
 import { cn } from "@/shared/lib/utils";
@@ -53,6 +56,7 @@ export function StudioBrushUnifiedMediaControls({
   onMediaPhysicsChange,
   defaultOpen = false,
 }: StudioBrushUnifiedMediaControlsProps) {
+  const bt = useBilingual("StudioBrushUnifiedMediaControls");
   const spectralWetActive =
     settings.colorDynamics.pigmentMixProgramId === STUDIO_SPECTRAL_WGM_COLOR_MIX_PROGRAM_ID
     || mediaPhysics.wetMixStrength > 0;
@@ -110,6 +114,31 @@ export function StudioBrushUnifiedMediaControls({
   };
 
   return (
+    <>
+        <label className="flex items-center justify-between gap-3 text-xs text-fg">
+          {bt("새 획의 혼합 모드", "New stroke blend mode")}
+          <select className="rounded border border-line bg-card px-2 py-1"
+            value={settings.strokeBlendMode ?? "source-over"}
+            onChange={(event) => {
+              const { strokeBlendMode: _previous, ...rest } = settings;
+              const mode = event.currentTarget.value;
+              onSettingsChange(isStudioBrushBlendMode(mode) ? { ...rest, strokeBlendMode: mode } : rest);
+            }}>
+            <option value="source-over">{bt("보통", "Normal")}</option>
+            {Object.entries(STUDIO_BRUSH_BLEND_LABELS).map(([mode, label]) => (
+              <option key={mode} value={mode}>{bt(label, mode.replaceAll("-", " "))}</option>
+            ))}
+          </select>
+        </label>
+        {brushId === "web-scatter-stamp" && <>
+          <RangeRow label={bt("입력 지점당 스탬프 수", "Stamps per point")} min={1} max={MAX_STUDIO_SCATTER_COUNT} step={1}
+            value={settings.scatterCount?.count ?? DEFAULT_STUDIO_SCATTER_COUNT}
+            display={String(settings.scatterCount?.count ?? DEFAULT_STUDIO_SCATTER_COUNT)}
+            onChange={(count) => onSettingsChange({ ...settings, scatterCount: { count, jitter: settings.scatterCount?.jitter ?? 0 } })} />
+          <RangeRow label={bt("스탬프 수 편차", "Stamp count jitter")} min={0} max={1} step={0.05}
+            value={settings.scatterCount?.jitter ?? 0} display={`${Math.round((settings.scatterCount?.jitter ?? 0) * 100)}%`}
+            onChange={(jitter) => onSettingsChange({ ...settings, scatterCount: { count: settings.scatterCount?.count ?? DEFAULT_STUDIO_SCATTER_COUNT, jitter } })} />
+        </>}
     <details
       open={defaultOpen}
       data-studio-brush-unified-media="true"
@@ -256,5 +285,6 @@ export function StudioBrushUnifiedMediaControls({
         </div>
       </div>
     </details>
+    </>
   );
 }

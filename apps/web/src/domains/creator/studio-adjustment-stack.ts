@@ -6,6 +6,7 @@ import { STUDIO_ADJUSTMENT_ENGINE_IDS } from "./contracts/studio-adjustment-engi
  * Can live on image elements as `smartFilters` or on a dedicated adjustment layer record.
  */
 
+import { gradientMapFromFilterParams } from "./filter/studio-gradient-map-params";
 import { studioFilterCatalogEntry } from "./filter/studio-filter-catalog";
 import {
   STUDIO_FILTER_UNION_WAVE_KINDS,
@@ -705,34 +706,6 @@ function channelMixerPreset(preset: string | null): ChannelMixer | undefined {
   }
 }
 
-function gradientMapPreset(preset: string | null): GradientMap | undefined {
-  switch (preset) {
-    case "mono":
-      return { stops: [{ pos: 0, color: "#000000" }, { pos: 1, color: "#ffffff" }] };
-    case "sepia":
-      return { stops: [{ pos: 0, color: "#1a0f00" }, { pos: 1, color: "#fff1cf" }] };
-    case "teal-orange":
-      return {
-        stops: [
-          { pos: 0, color: "#06243a" },
-          { pos: 0.5, color: "#3a6b7a" },
-          { pos: 1, color: "#ffb066" },
-        ],
-      };
-    case "sunset":
-      return {
-        stops: [
-          { pos: 0, color: "#000000" },
-          { pos: 0.35, color: "#5a1a4a" },
-          { pos: 0.7, color: "#e0662a" },
-          { pos: 1, color: "#ffe07a" },
-        ],
-      };
-    default:
-      return undefined;
-  }
-}
-
 function stableOperationSeed(id: string): number {
   let hash = 2_166_136_261;
   for (let index = 0; index < id.length; index += 1) {
@@ -1073,7 +1046,7 @@ export function studioAdjustmentOperationToFilterFields(
         break;
       }
       case "gradient-map": {
-        const map = gradientMapPreset(stringParam(p.preset, ["mono", "sepia", "teal-orange", "sunset"]));
+        const map = gradientMapFromFilterParams(p);
         if (map) out.gradientMap = map;
         break;
       }

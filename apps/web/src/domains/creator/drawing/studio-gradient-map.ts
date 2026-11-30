@@ -161,12 +161,14 @@ export function getGradientMapPreset(
 /* 검증·편집 모델                                                         */
 /* ------------------------------------------------------------------ */
 
+export const STUDIO_GRADIENT_EDITOR_MAX_STOPS = 16;
+
 export function validateGradientStops(
   stops: ReadonlyArray<StudioGradientStop>,
 ): { readonly ok: boolean; readonly errors: ReadonlyArray<string> } {
   const errors: string[] = [];
   if (stops.length < 2) errors.push("정지점은 2개 이상이어야 합니다.");
-  if (stops.length > 16) errors.push("정지점은 16개 이하여야 합니다.");
+  if (stops.length > STUDIO_GRADIENT_EDITOR_MAX_STOPS) errors.push("정지점은 16개 이하여야 합니다.");
   for (const stop of stops) {
     if (!Number.isFinite(stop.position) || stop.position < 0 || stop.position > 1) {
       errors.push("정지점 위치는 0..1 범위여야 합니다.");

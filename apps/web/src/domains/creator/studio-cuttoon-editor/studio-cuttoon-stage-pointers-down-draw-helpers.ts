@@ -1,6 +1,7 @@
 /* Extracted stage pointer down-draw helpers from studio-cuttoon-stage-pointers-down-draw.ts. */
 "use no memo";
 
+import { studioBrushBlendFromSettings } from "../brush/studio-brush-composite-settings";
 import { initializeStudioBrushVelocityPressure } from "../brush/studio-brush-velocity-pressure";
 import type { planStudioDraftPreviewBackdropBoundary } from "../brush/studio-draw-rendering";
 import type { planStudioDrawPointerStart } from "../brush/studio-draw-pointer-start-plan";
@@ -45,6 +46,7 @@ export function buildStudioDownDrawBackdropBoundaryInput(
   const backdropPendingBatch = pendingStrokeCommitsRef.current;
   return {
     incoming: {
+      blendMode: strokeDrawMode === "pen" ? studioBrushBlendFromSettings(h.brushDynamics) : undefined,
       brush: strokeDrawMode === "pen" ? brush : undefined,
       fill:
         strokeDrawMode === "lasso-fill"

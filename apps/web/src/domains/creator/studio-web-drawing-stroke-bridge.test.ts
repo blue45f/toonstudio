@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import {
+  normalizeStudioBrushDynamicsSettings,
   planNormalizedStudioDynamicBrushDabs,
   studioBrushDynamicsSettingsForBrushId,
 } from "./brush/studio-brush-dynamics";
@@ -25,6 +26,19 @@ const POINTS = Object.freeze([100, 100, 120, 108, 150, 120, 180, 140, 200, 160])
 const PRESSURES = Object.freeze([0.4, 0.7, 0.9, 0.55, 0.35]);
 
 describe("studio web drawing stroke bridge", () => {
+  it("스캐터 획을 저장·재생해도 지점당 개수·편차 및 기본값을 보존한다", () => {
+    const request = { brushId: "web-scatter-stamp", points: [10, 10], seed: 7 };
+    const settings = (count: number, jitter: number) => normalizeStudioBrushDynamicsSettings({ scatterCount: { count, jitter } });
+    const legacy = planStudioWebDrawingKitOwnedDabs(request, normalizeStudioBrushDynamicsSettings());
+    expect(legacy).toHaveLength(5);
+    expect(planStudioWebDrawingKitOwnedDabs(request, settings(5, 0))).toEqual(legacy);
+    expect(planStudioWebDrawingKitOwnedDabs(request, settings(2, 0))).toHaveLength(2);
+    expect(planStudioWebDrawingKitOwnedDabs(request, settings(500, 0))).toHaveLength(12);
+    const stroke = { ...request, points: POINTS };
+    const varied = planStudioWebDrawingKitOwnedDabs(stroke, settings(5, 1));
+    expect(varied).not.toEqual(planStudioWebDrawingKitOwnedDabs(stroke, settings(5, 0)));
+    expect(planStudioWebDrawingKitOwnedDabs(stroke, normalizeStudioBrushDynamicsSettings(JSON.parse(JSON.stringify(settings(5, 1)))))).toEqual(varied);
+  });
   it("lists every competitive+coloring+assist web brush", () => {
     expect(STUDIO_WEB_DRAWING_ALL_BRUSH_IDS.length).toBeGreaterThanOrEqual(25);
     expect(isStudioWebDrawingBrushId("web-multi-agent")).toBe(true);

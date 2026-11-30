@@ -220,6 +220,7 @@ export type StudioCuttoonEditorViewSessionRest = {
   setLeftPanelOpenWithOverride: (next: import("react").SetStateAction<boolean>, options?: { preserveWideRestore?: boolean | undefined; } | undefined) => void;
   setLiquifyMode: (value: import("react").SetStateAction<"push" | "twirl-clockwise" | "twirl-counterclockwise" | "pinch" | "bloat">) => void;
   setLiquifyRadius: (value: import("react").SetStateAction<number>) => void;
+  refineLiquifyStroke?: (mode: "reconstruct" | "smooth") => void;
   setLiquifyStrength: (value: import("react").SetStateAction<number>) => void;
   setLivingInkMode: (value: import("react").SetStateAction<import("../studio-living-ink-studio-coordinator").StudioLivingInkStrokeMode>) => void;
   setLivingInkScope: (value: import("react").SetStateAction<"all" | "selection">) => void;

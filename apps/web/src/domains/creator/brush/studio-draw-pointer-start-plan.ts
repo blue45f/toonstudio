@@ -33,6 +33,7 @@ import {
   STUDIO_PIXEL_PENCIL_RENDER_MODE,
 } from "../studio-pixel-pencil";
 
+import { studioBrushBlendFromSettings } from "./studio-brush-composite-settings";
 import { normalizeStudioMaterialPointerPressure } from "./studio-brush-velocity-pressure";
 import { isStudioBrushEraserAliasId } from "./studio-brush-alias-profile";
 import { resolveStudioBrushDynamicsSelectionPresetId } from "./studio-brush-dynamics";
@@ -287,12 +288,14 @@ const resolvedStrokeWidth = drawMode === "pixel"
   const outlineStroke = drawMode === "pen"
     ? captureStudioOutlineStrokeContractV1({ brushId: brush, pressureSource: "recorded" })
     : null;
+  const blendMode = drawMode === "pen" ? studioBrushBlendFromSettings(input.brushDynamics) : undefined;
   const common = {
     id: input.id,
     type: "draw" as const,
     stroke: color,
     strokeWidth: resolvedStrokeWidth,
     opacity: brushOpacity,
+    ...(blendMode ? { blendMode } : {}),
     brush: drawMode === "pen"
       ? (brush === STUDIO_PIXEL_PENCIL_RENDER_MODE ? "pen" : brush)
       : namedEraser

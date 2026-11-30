@@ -8,6 +8,7 @@ import {
 import { hasCustomBubbleShape } from "./lettering/studio-bubble-custom-shape";
 import { normalizeExtraTails } from "./lettering/studio-bubble-path";
 import { localizeStudioRasterToolAvailability } from "./render/studio-raster-tool-reason-localization";
+import { StudioSelectionBrushControl } from "./brush/StudioSelectionBrushControl";
 import { CANVAS_W } from "./studio-assets";
 import { collectStudioDocumentColors } from "./studio-document-colors";
 import { containingPanel } from "./studio-element-geometry";
@@ -163,6 +164,12 @@ export function StudioInspectorSelectionSection({
                   />
                 </div>
               ) : null}
+              {(selected.type === "draw" || (selected.type === "image" && model.selectedReadableImageSource)) && (
+                <StudioSelectionBrushControl key={JSON.stringify([currentPageId, selected.id])}
+                  element={selected} readableSrc={model.selectedReadableImageSource} selection={model.pixelSel}
+                  canvasHeight={canvasH} color={color} onApply={model.applySavedBrush} onAnnounce={announceDrawingShortcut}
+                />
+              )}
               {paperVectorRefinementBusy && inspectorInteractionPolicy.selection.disabled ? (
                 <button
                   type="button"

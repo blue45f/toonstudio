@@ -1,3 +1,5 @@
+import type { StudioBrushBlendMode } from "./studio-brush-composite-settings";
+import type { StudioScatterCountSettings } from "./studio-brush-scatter-count";
 import {
   DEFAULT_STUDIO_STROKE_BUDGET,
   resolveStrokeDabCapacity,
@@ -182,6 +184,8 @@ export interface NormalizedStudioBrushTaperSettings {
 
 /** JSON-persistable user settings. `size` is accepted as an alias for `width`. */
 export interface StudioBrushDynamicsSettings {
+  strokeBlendMode?: StudioBrushBlendMode;
+  scatterCount?: StudioScatterCountSettings;
   version?: number;
   /**
    * Versioned authored-stroke deposit order. Omitted snapshots retain the historical whole-stroke
@@ -503,6 +507,8 @@ export interface NormalizedStudioBrushDynamicsProperty {
 }
 
 export interface NormalizedStudioBrushDynamicsSettings {
+  strokeBlendMode?: StudioBrushBlendMode;
+  scatterCount?: StudioScatterCountSettings;
   version: typeof STUDIO_BRUSH_DYNAMICS_SETTINGS_VERSION;
   /** Omitted for legacy snapshots so their canonical serialization remains byte-stable. */
   depositPipeline?: StudioDynamicBrushDepositPipeline;

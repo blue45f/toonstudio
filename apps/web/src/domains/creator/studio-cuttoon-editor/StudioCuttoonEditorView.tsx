@@ -25,6 +25,7 @@ import { StudioCuttoonEditorChrome } from "./StudioCuttoonEditorChrome";
 import { StudioCuttoonEditorDialogs } from "./StudioCuttoonEditorDialogs";
 import { StudioCuttoonEditorHosts } from "./StudioCuttoonEditorHosts";
 import { StudioCuttoonEditorWorkspace } from "./StudioCuttoonEditorWorkspace";
+import { StudioDocumentGuideContext, useStudioDocumentGuideControl } from "../reader-preview/StudioDocumentGuideContext";
 import { StudioDrawingClarityProvider } from "./StudioDrawingClarity";
 import { useStudioDrawingClarity } from "./StudioDrawingClarityContext";
 import { StudioScopedWriteTargetPicker } from "./StudioScopedWriteTargetPicker";
@@ -55,7 +56,12 @@ export type { StudioCuttoonEditorViewSession };
 
 export function StudioCuttoonEditorView(s: StudioCuttoonEditorViewSession) {
   const drawingPresentation = useStudioDrawingPresentation();
-  return <StudioDrawingClarityProvider session={s} presentation={drawingPresentation}><StudioCuttoonEditorViewContent {...s} /></StudioDrawingClarityProvider>;
+  const documentGuide = useStudioDocumentGuideControl(JSON.stringify([s.currentWorkspaceOwnerScope, s.location.pathname, s.workId, s.remixId]));
+  return (
+    <StudioDocumentGuideContext.Provider value={documentGuide}>
+      <StudioDrawingClarityProvider session={s} presentation={drawingPresentation}><StudioCuttoonEditorViewContent {...s} /></StudioDrawingClarityProvider>
+    </StudioDocumentGuideContext.Provider>
+  );
 }
 
 function StudioCuttoonEditorViewContent(s: StudioCuttoonEditorViewSession) {
