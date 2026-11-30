@@ -57,7 +57,7 @@ export class StudioWorldTileRuntime {
         try { this.chunks.set(chunk.key, this.backend.mountChunk(chunk)); }
         catch (error) {
           this.failedChunks.add(chunk.key);
-          this.backend.onError(error instanceof Error ? error.message : "타일 레이어 생성에 실패했습니다.");
+          this.backend.onError(error instanceof Error ? error.message : "타일 레이어 생성에 실패했어요.");
         }
       }
     }
@@ -76,14 +76,14 @@ export class StudioWorldTileRuntime {
       if ("error" in result || result.width !== tileset.imageWidth || result.height !== tileset.imageHeight) {
         this.backend.removeTexture(tileset);
         this.failed.add(id);
-        this.backend.onError("error" in result ? result.error : `타일 이미지 크기가 매니페스트와 다릅니다: ${tileset.name}`);
+        this.backend.onError("error" in result ? result.error : `타일 이미지 크기가 매니페스트와 달라요: ${tileset.name}`);
         return;
       }
       this.loaded.add(id);
       this.reconcile();
     };
     try { this.backend.requestTexture(tileset, complete); }
-    catch { complete({ error: `타일 이미지를 불러오지 못했습니다: ${tileset.name}` }); }
+    catch { complete({ error: `타일 이미지를 불러오지 못했어요: ${tileset.name}` }); }
   }
 
   get diagnostics() {
@@ -193,7 +193,7 @@ export function createStudioWorldTileRuntime(scene: StudioTileScenePort, world: 
       };
       const error = (file: { key: string }) => {
         if (file.key !== key) return;
-        dispose(); done({ error: `타일 이미지를 불러오지 못했습니다: ${tileset.name}` });
+        dispose(); done({ error: `타일 이미지를 불러오지 못했어요: ${tileset.name}` });
       };
       // HTTP 성공 뒤 이미지 해독 실패는 loaderror를 내지 않으므로 batch 종료도 확인한다.
       const batchComplete = () => { if (scene.textures.exists(key)) complete(); else error({ key }); };
@@ -210,18 +210,18 @@ export function createStudioWorldTileRuntime(scene: StudioTileScenePort, world: 
     },
     mountChunk: (chunk) => {
       const first = chunk.tilesets[0];
-      if (!first) throw new Error("비어 있는 타일 청크는 생성할 수 없습니다.");
+      if (!first) throw new Error("비어 있는 타일 청크는 생성할 수 없어요.");
       const map = scene.make.tilemap({ width: chunk.width, height: chunk.height, tileWidth: first.tileWidth, tileHeight: first.tileHeight });
       try {
         for (const tileset of chunk.tilesets) {
           const { key, margin, spacing } = prepare(tileset);
           if (!map.addTilesetImage(tileset.name, key, tileset.tileWidth, tileset.tileHeight, margin, spacing, tileset.firstGid)) {
-            throw new Error(`타일셋을 만들지 못했습니다: ${tileset.name}`);
+            throw new Error(`타일셋을 만들지 못했어요: ${tileset.name}`);
           }
         }
         const layer = map.createBlankLayer(chunk.key, chunk.tilesets.map((tileset) => tileset.name),
           chunk.layer.x + chunk.column * world.tileWidth, chunk.layer.y + chunk.row * world.tileHeight);
-        if (!layer) throw new Error(`타일 레이어를 만들지 못했습니다: ${chunk.layer.name}`);
+        if (!layer) throw new Error(`타일 레이어를 만들지 못했어요: ${chunk.layer.name}`);
         layer.setScale(world.tileWidth / first.tileWidth, world.tileHeight / first.tileHeight).setDepth(chunk.layer.depth).setAlpha(chunk.layer.opacity);
         for (let index = 0; index < chunk.data.length; index += 1) {
           const parsed = options.parseGid(chunk.data[index] ?? 0);

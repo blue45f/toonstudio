@@ -461,7 +461,7 @@ function persistenceNotice(
   if (result.status === "persisted") {
     return frozenStatus3Text("studio.frozenStatus3.wsMenu.noticePersisted", { action }, "{action} · 이 기기 저장을 확인했어요.");
   }
-  return frozenStatus3Text("studio.frozenStatus3.wsMenu.noticeSessionOnly", { action, reason: persistenceFailureText(result.failure) }, "{action} · {reason} 이 세션에서만 유지됩니다.");
+  return frozenStatus3Text("studio.frozenStatus3.wsMenu.noticeSessionOnly", { action, reason: persistenceFailureText(result.failure) }, "{action} · {reason} 이 세션에서만 유지돼요.");
 }
 
 export function StudioWorkspaceMenu({
@@ -742,7 +742,7 @@ export function StudioWorkspaceMenu({
     returnFocus?: HTMLElement | null
   ) {
     if (id === syncedState.activeWorkspaceId) {
-      setNotice(dirty ? frozenStatus3Text("studio.frozenStatus3.wsMenu.noticeCurrentWorkspace", "현재 작업공간입니다. 변경을 버리려면 ‘저장된 배치 다시 불러오기’를 사용하세요.") : frozenStatus3Text("studio.frozenStatus3.wsMenu.noticeAlreadyActive", "이미 사용 중인 작업공간입니다."));
+      setNotice(dirty ? frozenStatus3Text("studio.frozenStatus3.wsMenu.noticeCurrentWorkspace", "현재 작업공간이에요. 변경을 버리려면 ‘저장된 배치 다시 불러오기’를 사용하세요.") : frozenStatus3Text("studio.frozenStatus3.wsMenu.noticeAlreadyActive", "이미 사용 중인 작업공간이에요."));
       setNoticeTone("neutral");
       setError(null);
       return;

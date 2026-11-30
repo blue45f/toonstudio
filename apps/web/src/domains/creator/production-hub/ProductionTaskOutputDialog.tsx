@@ -38,7 +38,7 @@ function CapturePicker({ workId, authRevision, title, disabled, showPreview = fa
     void loadTaskOutputCaptureChoices(workId, { signal: controller.signal }).then((items) => {
       if (current()) setState({ scope, choices: items, error: null });
     }, (cause: unknown) => {
-      if (current()) setState({ scope, choices: null, error: cause instanceof Error ? cause.message : bt("저장된 원고를 확인하지 못했습니다.", "Could not check saved manuscripts.") });
+      if (current()) setState({ scope, choices: null, error: cause instanceof Error ? cause.message : bt("저장된 원고를 확인하지 못했어요.", "Could not check saved manuscripts.") });
     });
     return () => controller.abort();
   }, [workId, authRevision, scope, attempt, onVerified, bt]);
@@ -50,7 +50,7 @@ function CapturePicker({ workId, authRevision, title, disabled, showPreview = fa
       if (!controller.signal.aborted && getAuthSessionRevision() === authRevision) { onVerified(pages); setChecked(pages); setChecking(false); }
     }, (cause: unknown) => {
       if (!controller.signal.aborted && getAuthSessionRevision() === authRevision) {
-        setChecking(false); setPageError(cause instanceof Error ? cause.message : bt("원고 페이지를 확인하지 못했습니다.", "Could not verify manuscript pages."));
+        setChecking(false); setPageError(cause instanceof Error ? cause.message : bt("원고 페이지를 확인하지 못했어요.", "Could not verify manuscript pages."));
       }
     });
     return () => controller.abort();
@@ -64,16 +64,16 @@ function CapturePicker({ workId, authRevision, title, disabled, showPreview = fa
       </select>
     </label>
     {state.error || pageError ? <p role="alert" className="text-sm text-bad">{state.error ?? pageError}</p> : null}
-    {!choices && !state.error ? <p role="status" className="text-sm text-fg-2">{bt("저장 원고를 불러오고 있습니다.", "Loading saved manuscripts.")}</p> : null}
-    {choices?.length === 0 ? <p role="status" className="text-sm text-fg-2">{bt("저장된 검수 원고가 없습니다. Studio에서 원고를 저장하고 고정 검수 이미지를 만든 뒤 다시 확인하세요.", "No saved review manuscript. Save in Studio and create a pinned review capture, then refresh.")}</p> : null}
-    {checking ? <p role="status" className="text-sm text-fg-2">{bt("모든 페이지의 고정 원본과 좌표를 확인하고 있습니다.", "Checking every page against the pinned source.")}</p> : null}
+    {!choices && !state.error ? <p role="status" className="text-sm text-fg-2">{bt("저장 원고를 불러오고 있어요.", "Loading saved manuscripts.")}</p> : null}
+    {choices?.length === 0 ? <p role="status" className="text-sm text-fg-2">{bt("저장된 검수 원고가 없어요. Studio에서 원고를 저장하고 고정 검수 이미지를 만든 뒤 다시 확인하세요.", "No saved review manuscript. Save in Studio and create a pinned review capture, then refresh.")}</p> : null}
+    {checking ? <p role="status" className="text-sm text-fg-2">{bt("모든 페이지의 고정 원본과 좌표를 확인하고 있어요.", "Checking every page against the pinned source.")}</p> : null}
     {showPreview && checked && inputPage ? <>
       <label className="block text-sm">{bt("입력 원고 미리 볼 페이지", "Input manuscript page to preview")}<select className={FIELD} value={inputPage.ordinal} onChange={(event) => setPreviewOrdinal(Number(event.target.value))}>
         {checked.pages.map((page) => <option key={page.pageId} value={page.ordinal}>{bt(`${page.ordinal + 1}페이지`, `Page ${page.ordinal + 1}`)}</option>)}
       </select></label>
       <img className="mx-auto block h-auto w-full max-w-md rounded-lg border border-line" src={inputPage.url}
         alt={bt(`최초 입력 원고 ${inputPage.ordinal + 1}페이지`, `Initial input manuscript page ${inputPage.ordinal + 1}`)} loading="lazy" decoding="async"
-        onError={() => setPageError(bt("입력 이미지가 만료되었거나 불러오지 못했습니다. 저장 원고를 다시 확인하세요.", "The input image expired or could not load. Refresh the saved manuscript."))} />
+        onError={() => setPageError(bt("입력 이미지가 만료되었거나 불러오지 못했어요. 저장 원고를 다시 확인하세요.", "The input image expired or could not load. Refresh the saved manuscript."))} />
     </> : null}
     <button type="button" className={buttonClass({ variant: "outline", size: "sm" })} onClick={() => { onVerified(null); select(""); retry((value) => value + 1); }}>{bt("저장 원고 다시 확인", "Refresh saved manuscripts")}</button>
   </fieldset>;
@@ -109,7 +109,7 @@ function ScopeSelection({ source, draft, patch, onVerified, onError, bt }: {
       onVerified((baseline) => sameScope() && baseline === source ? { ...source, pages: source.pages.map((item) => item.ordinal === fresh.ordinal ? fresh : item) } : baseline);
       setFailed(false);
     } catch (cause) {
-      if (current()) { onVerified((baseline) => sameScope() && baseline === source ? null : baseline); onError(cause instanceof Error ? cause.message : bt("원고 이미지 접근을 확인하지 못했습니다.", "Could not verify access to the manuscript image.")); }
+      if (current()) { onVerified((baseline) => sameScope() && baseline === source ? null : baseline); onError(cause instanceof Error ? cause.message : bt("원고 이미지 접근을 확인하지 못했어요.", "Could not verify access to the manuscript image.")); }
     } finally { if (current()) { controller.current = null; setRenewing(false); } }
   };
   return <fieldset className="space-y-2 rounded-xl border border-line p-3" disabled={!source}>
@@ -126,13 +126,13 @@ function ScopeSelection({ source, draft, patch, onVerified, onError, bt }: {
       </select>
     </label>
     {source ? <p className="text-xs text-fg-2">{bt(`고정 페이지 ${source.pages.length}개 · 저장 버전 ${source.sourceServerRevision}`, `${source.pages.length} pinned pages · saved revision ${source.sourceServerRevision}`)}</p> : null}
-    {draft.selectionMode === "document" ? <p className="text-sm text-fg-2">{bt("문서 안의 모든 페이지를 이 작업의 제출 범위로 명시합니다.", "All document pages will be explicitly bound to this task output.")}</p> : null}
+    {draft.selectionMode === "document" ? <p className="text-sm text-fg-2">{bt("문서 안의 모든 페이지를 이 작업의 제출 범위로 명시해요.", "All document pages will be explicitly bound to this task output.")}</p> : null}
     {source && page ? <>
       <label className="block text-sm">{bt("미리 볼 원고 페이지", "Manuscript page to preview")}<select className={FIELD} value={page.ordinal} onChange={(event) => { generation.current += 1; controller.current?.abort(); controller.current = null; setRenewing(false); setFailed(false); setOrdinal(Number(event.target.value)); }}>
         {source.pages.map((item) => <option key={item.pageId} value={item.ordinal}>{bt(`${item.ordinal + 1}페이지`, `Page ${item.ordinal + 1}`)}</option>)}
       </select></label>
       <div className="relative mx-auto max-w-md overflow-hidden rounded-lg border border-line bg-canvas">
-        {!failed ? <img key={page.url} src={page.url} alt={bt(`제출 원고 ${page.ordinal + 1}페이지`, `Output manuscript page ${page.ordinal + 1}`)} loading="lazy" decoding="async" className="block h-auto w-full" onError={() => setFailed(true)} /> : <p role="status" className="p-4 text-sm text-fg-2">{bt("이미지 주소가 만료되었거나 불러오지 못했습니다. 현재 페이지를 다시 확인하세요.", "The image expired or could not load. Refresh this page.")}</p>}
+        {!failed ? <img key={page.url} src={page.url} alt={bt(`제출 원고 ${page.ordinal + 1}페이지`, `Output manuscript page ${page.ordinal + 1}`)} loading="lazy" decoding="async" className="block h-auto w-full" onError={() => setFailed(true)} /> : <p role="status" className="p-4 text-sm text-fg-2">{bt("이미지 주소가 만료되었거나 불러오지 못했어요. 현재 페이지를 다시 확인하세요.", "The image expired or could not load. Refresh this page.")}</p>}
         {!failed && draft.selectionMode === "frames" ? <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full text-accent" viewBox={`0 0 ${page.mapping.page.width} ${page.mapping.page.height}`} preserveAspectRatio="none">
           {page.mapping.page.frames.map((frame, index) => { const chosen = draft.frameIds.includes(JSON.stringify([page.pageId, frame.id])); return <g key={frame.id}>
             {frame.polygon ? <polygon points={frame.polygon.map((point) => `${point.x},${point.y}`).join(" ")} fill="currentColor" fillOpacity={chosen ? 0.2 : 0} stroke="currentColor" strokeWidth={3} vectorEffect="non-scaling-stroke" />
@@ -144,7 +144,7 @@ function ScopeSelection({ source, draft, patch, onVerified, onError, bt }: {
       <button type="button" disabled={renewing} className={buttonClass({ variant: "outline", size: "sm" })} onClick={() => { void renewImage(); }}>{renewing ? bt("페이지 접근 확인 중", "Checking page access") : bt("현재 페이지 이미지 다시 확인", "Refresh this page image")}</button>
       {draft.selectionMode === "frames" ? <fieldset><legend className="text-sm font-semibold">{bt(`${page.ordinal + 1}페이지의 프레임 선택`, `Select frames on page ${page.ordinal + 1}`)}</legend>
         <div className="flex flex-wrap gap-2 py-2">{page.frameIds.map((id, index) => { const key = JSON.stringify([page.pageId, id]), checked = draft.frameIds.includes(key); return <button key={key} type="button" aria-pressed={checked} className={buttonClass({ variant: checked ? "solid" : "outline", className: "min-h-11" })} onClick={() => toggle("frameIds", key, !checked)}>{bt(`프레임 ${index + 1}`, `Frame ${index + 1}`)}</button>; })}</div>
-        {!page.frameIds.length ? <p className="text-sm text-fg-2">{bt("이 페이지에는 선택 가능한 저장 프레임이 없습니다.", "No saved frames are available on this page.")}</p> : null}
+        {!page.frameIds.length ? <p className="text-sm text-fg-2">{bt("이 페이지에는 선택 가능한 저장 프레임이 없어요.", "No saved frames are available on this page.")}</p> : null}
       </fieldset> : null}
     </> : null}
     {draft.selectionMode === "pages" ? <div className="max-h-64 overflow-y-auto rounded-lg bg-panel p-2">
@@ -196,10 +196,10 @@ export default function ProductionTaskOutputDialog({ aggregate, task, actorId, a
     try {
       await refresh();
       if (current() && !(expectedSave.current && hasConfirmedTaskOutputSave(latestAggregate.current, expectedSave.current))) {
-        setError(bt("원래 제출의 입력·선택 원고·작업 연결을 아직 모두 확인하지 못했습니다. 고정 내용은 유지됩니다. 최신 상태 확인을 다시 시도하거나 프로젝트의 제출 이력을 확인하세요.", "The original submission's inputs, selected manuscript and task link could not all be confirmed yet. Its fixed content is kept. Check the save status again or inspect the project's submission history."));
+        setError(bt("원래 제출의 입력, 선택 원고, 작업 연결을 아직 모두 확인하지 못했어요. 고정 내용은 유지돼요. 최신 상태 확인을 다시 시도하거나 프로젝트의 제출 이력을 확인하세요.", "The original submission's inputs, selected manuscript and task link could not all be confirmed yet. Its fixed content is kept. Check the save status again or inspect the project's submission history."));
       }
     } catch (cause) {
-      if (current()) setError(cause instanceof Error ? cause.message : bt("저장 상태를 확인하지 못했습니다. 고정 내용을 유지한 채 다시 확인할 수 있습니다.", "Could not check the save status. The fixed content is kept for another check."));
+      if (current()) setError(cause instanceof Error ? cause.message : bt("저장 상태를 확인하지 못했어요. 고정 내용을 유지한 채 다시 확인할 수 있어요.", "Could not check the save status. The fixed content is kept for another check."));
     } finally { checkingSave.current = false; if (current()) setConfirming(false); }
   };
   const patch = (value: Partial<TaskOutputFormDraft>) => { if (!sealed) { setDraft((old) => ({ ...old, ...value })); setError(null); } };
@@ -210,35 +210,35 @@ export default function ProductionTaskOutputDialog({ aggregate, task, actorId, a
     try {
       if (command.current && aggregate.submissions.some((item) => item.id === command.current?.submissionId)) {
         if (expectedSave.current && hasConfirmedTaskOutputSave(aggregate, expectedSave.current)) onClose();
-        else setError(bt("같은 제출 ID의 저장 기록이 있습니다. 원래 고정한 입력·원고 범위·작업 연결을 모두 확인하지 못해 다시 쓰지 않았습니다. 최신 프로젝트와 제출 이력을 확인하세요.", "A submission with the same ID is stored. Its original inputs, manuscript scope and task link could not all be confirmed, so no new write was sent. Check the latest project and submission history."));
+        else setError(bt("같은 제출 ID의 저장 기록이 있어요. 원래 고정한 입력·원고 범위·작업 연결을 모두 확인하지 못해 다시 쓰지 않았어요. 최신 프로젝트와 제출 이력을 확인하세요.", "A submission with the same ID is stored. Its original inputs, manuscript scope and task link could not all be confirmed, so no new write was sent. Check the latest project and submission history."));
         return;
       }
-      if (!productionTaskAcceptsOutput(task)) throw new Error(bt("이 상태의 작업에는 새 원고를 제출할 수 없습니다. 허용되는 변경 요청으로 작업 상태를 전환하거나 후속 작업을 만드세요.", "This task does not accept new outputs. Use an allowed change request to transition it, or create a follow-up task."));
+      if (!productionTaskAcceptsOutput(task)) throw new Error(bt("이 상태의 작업에는 새 원고를 제출할 수 없어요. 허용되는 변경 요청으로 작업 상태를 전환하거나 후속 작업을 만드세요.", "This task does not accept new outputs. Use an allowed change request to transition it, or create a follow-up task."));
       const selectedPurpose = !canEdit && scopedPurpose && command.current === null ? await refreshScopedTaskOutputPurpose(scopedPurpose, aggregate, task, actorId) : null;
       if (!current()) return;
       const planned = command.current ?? buildTaskOutputCommand({ aggregate, task, actorId, draft, source, initialSource, ids, at: Date.now() });
       if (selectedPurpose) validateScopedTaskOutputSelection(selectedPurpose, planned);
       const body = command.current ?? { ...planned, ...(selectedPurpose ? { writeContext: selectedPurpose.context } : {}) };
-      if (!taskOutputActorAssignments(aggregate, task, actorId, Date.now()).some((assignment) => assignment.id === body.submittedByAssignmentId)) throw new Error(bt("선택한 제출 역할이 더 이상 유효하지 않습니다.", "The selected submission assignment is no longer valid."));
+      if (!taskOutputActorAssignments(aggregate, task, actorId, Date.now()).some((assignment) => assignment.id === body.submittedByAssignmentId)) throw new Error(bt("선택한 제출 역할이 더 이상 유효하지 않아요.", "The selected submission assignment is no longer valid."));
       if (command.current === null) expectedSave.current = createTaskOutputSaveExpectation(aggregate, task, body, source, initialSource);
       command.current = body; saving.current = true; setSealed(true); setBusy(true); setError(null);
-      await execute(body, bt("작업 산출물과 고정 원고 제출을 저장했습니다.", "Task output and pinned manuscript submitted."));
+      await execute(body, bt("작업 산출물과 고정 원고 제출을 저장했어요.", "Task output and pinned manuscript submitted."));
       if (current()) onClose();
     } catch (cause) {
       if (current()) {
         const disposition = taskOutputRejectionDisposition(cause, actorId, aggregate.projectId);
         if (disposition !== "sealed") { command.current = null; expectedSave.current = null; setSealed(false); }
-        const message = cause instanceof Error ? cause.message : bt("제출하지 못했습니다. 선택한 내용은 유지됩니다.", "Submission failed. Your choices are preserved.");
-        setError(disposition === "permission-denied" ? `${message} ${bt("현재 프로젝트와 원고 권한을 다시 확인하세요. 입력을 수정하거나 창을 닫을 수 있습니다.", "Recheck current project and manuscript access. You can edit the draft or close this dialog.")}` : message);
+        const message = cause instanceof Error ? cause.message : bt("제출하지 못했어요. 선택한 내용은 유지돼요.", "Submission failed. Your choices are preserved.");
+        setError(disposition === "permission-denied" ? `${message} ${bt("현재 프로젝트와 원고 권한을 다시 확인하세요. 입력을 수정하거나 창을 닫을 수 있어요.", "Recheck current project and manuscript access. You can edit the draft or close this dialog.")}` : message);
       }
     } finally { saving.current = false; if (current()) setBusy(false); }
   };
   return <ProductionWorkspaceDialog title={bt("작업 원고 제출", "Submit task manuscript")}
-    description={bt("저장된 검수 원고를 이 작업에 명시적으로 연결합니다. 산출물 정의·작업 연결·첫 제출은 서버가 함께 저장합니다.", "Explicitly bind a saved review manuscript to this task. The server saves the output definition, task link and submission together.")}
+    description={bt("저장된 검수 원고를 이 작업에 명시적으로 연결해요. 산출물 정의, 작업 연결, 첫 제출은 서버가 함께 저장해요.", "Explicitly bind a saved review manuscript to this task. The server saves the output definition, task link and submission together.")}
     onClose={onClose} dirty={JSON.stringify(draft) !== JSON.stringify(emptyTaskOutputDraft()) || Boolean(source || initialSource) || sealed} busy={busy || confirming} wide>
     <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); if (!composing.current) void submit(); }} onCompositionStart={() => { composing.current = true; }} onCompositionEnd={() => { composing.current = false; }}>
       <p className="text-sm font-semibold">{task.title}</p>
-      {!acceptsOutput ? <p role="status" className="rounded-xl border border-warn/30 p-3 text-sm">{bt("이 상태의 작업에는 새 원고를 제출할 수 없습니다. 허용되는 변경 요청으로 작업 상태를 전환하거나 후속 작업을 만드세요. 입력 내용은 창을 닫기 전까지 유지됩니다.", "This task does not accept new outputs. Use an allowed change request to transition it, or create a follow-up task. Your draft is kept until you close this dialog.")}</p> : !assignments.length ? <p role="status" className="rounded-xl border border-warn/30 p-3 text-sm">{bt("현재 시각에 유효한 제출 역할이 없습니다. 담당 범위와 배정 기간을 확인하세요. 입력 내용은 창을 닫기 전까지 유지됩니다.", "No submission assignment is active at this time. Check its scope and assignment period. Your draft is kept until you close this dialog.")}</p> : null}
+      {!acceptsOutput ? <p role="status" className="rounded-xl border border-warn/30 p-3 text-sm">{bt("이 상태의 작업에는 새 원고를 제출할 수 없어요. 허용되는 변경 요청으로 작업 상태를 전환하거나 후속 작업을 만드세요. 입력 내용은 창을 닫기 전까지 유지돼요.", "This task does not accept new outputs. Use an allowed change request to transition it, or create a follow-up task. Your draft is kept until you close this dialog.")}</p> : !assignments.length ? <p role="status" className="rounded-xl border border-warn/30 p-3 text-sm">{bt("현재 시각에 유효한 제출 역할이 없어요. 담당 범위와 배정 기간을 확인하세요. 입력 내용은 창을 닫기 전까지 유지돼요.", "No submission assignment is active at this time. Check its scope and assignment period. Your draft is kept until you close this dialog.")}</p> : null}
       {error ? <p role="alert" className="rounded-xl border border-bad/30 bg-bad/10 p-3 text-sm">{error}</p> : null}
       <fieldset disabled={busy || confirming || sealed || !canSubmit} className="space-y-4">
         <label className="block text-sm">{bt("제출 역할", "Submission assignment")}<select required className={FIELD} value={draft.assignmentId} onChange={(event) => patch({ assignmentId: event.target.value })}>
@@ -268,8 +268,8 @@ export default function ProductionTaskOutputDialog({ aggregate, task, actorId, a
         </select></label>
         {draft.inputMode === "initial-capture" ? <CapturePicker workId={aggregate.workId} authRevision={authRevision} title={bt("최초 입력 원고", "Initial input manuscript")} disabled={busy || sealed} showPreview onVerified={setInitialSource} bt={bt} /> : null}
       </fieldset>
-      {sealed ? <p role="status" className="text-sm text-fg-2">{refresh ? bt("이 제출의 내용과 ID는 고정되어 있습니다. 저장 상태 확인은 원래 요청의 영수증으로 결과를 복구하며 새 제출을 만들지 않습니다.", "This submission's content and IDs are fixed. Checking the save status recovers the original request's receipt without creating another submission.") : bt("이 제출의 내용과 ID는 고정되어 있습니다. 응답을 확인하지 못한 저장은 프로젝트 최신 상태 확인으로 복구하고, 재시도는 같은 내용을 보냅니다.", "This submission's content and IDs are fixed. Recover unconfirmed saves by refreshing the project; retries send the same content.")}</p> : null}
-      {recorded ? <p role="status" className="text-sm text-fg-2">{bt("같은 제출 ID의 저장 기록을 확인했습니다. 원래 입력·선택 원고·작업 연결이 모두 일치하면 창을 닫습니다. 일치 여부가 불명확하면 다시 쓰지 않고 고정 내용을 유지하므로 최신 제출 이력을 확인하세요.", "A record with the same submission ID was found. This dialog closes when its original inputs, selected manuscript and task link all match. An ambiguous result keeps the fixed content without sending another write; check the latest submission history.")}</p> : null}
+      {sealed ? <p role="status" className="text-sm text-fg-2">{refresh ? bt("이 제출의 내용과 ID는 고정되어 있어요. 저장 상태 확인은 원래 요청의 영수증으로 결과를 복구하며 새 제출을 만들지 않아요.", "This submission's content and IDs are fixed. Checking the save status recovers the original request's receipt without creating another submission.") : bt("이 제출의 내용과 ID는 고정되어 있어요. 응답을 확인하지 못한 저장은 프로젝트 최신 상태 확인으로 복구하고, 재시도는 같은 내용을 보내요.", "This submission's content and IDs are fixed. Recover unconfirmed saves by refreshing the project; retries send the same content.")}</p> : null}
+      {recorded ? <p role="status" className="text-sm text-fg-2">{bt("같은 제출 ID의 저장 기록을 확인했어요. 원래 입력, 선택 원고, 작업 연결이 모두 일치하면 창을 닫아요. 일치 여부가 불명확하면 다시 쓰지 않고 고정 내용을 유지하므로 최신 제출 이력을 확인하세요.", "A record with the same submission ID was found. This dialog closes when its original inputs, selected manuscript and task link all match. An ambiguous result keeps the fixed content without sending another write; check the latest submission history.")}</p> : null}
       {sealed && refresh ? <button type="button" className={buttonClass({ className: "min-h-11" })} disabled={busy || confirming} onClick={() => { void confirmSaved(); }}>{confirming ? bt("저장 상태 확인 중", "Checking save status") : bt("저장 상태 확인", "Check save status")}</button>
         : <button type="submit" className={buttonClass({ className: "min-h-11" })} disabled={busy || confirming || recorded || !acceptsOutput || !canSubmit || !assignments.length || (!sealed && (!source || (draft.inputMode === "initial-capture" && !initialSource)))}>{busy ? bt("제출 응답 확인 중", "Waiting for submission acknowledgement") : sealed ? bt("같은 내용으로 다시 제출", "Retry the same submission") : bt("원고 제출 저장", "Save manuscript submission")}</button>}
     </form>

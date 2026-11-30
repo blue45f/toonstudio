@@ -178,7 +178,7 @@ export default function StudioP2pHuddleLauncher({ placement = "floating", idleCh
     const unsubscribe = next.subscribe(() => setSnapshot(next.snapshot()));
     const terminate = () => {
       if (controller.current !== next) return;
-      leave(); setNotice("작업실 연결이 종료되어 카메라와 마이크를 해제했습니다. 연결이 복구되면 다시 참여할 수 있습니다.");
+      leave(); setNotice("작업실 연결이 종료되어 카메라와 마이크를 해제했어요. 연결이 복구되면 다시 참여할 수 있어요.");
     };
     const offRoom = room.subscribe((event) => {
       if (event.type === "transport-status" && (!room.ready || !event.status.recoverable)) terminate();
@@ -197,7 +197,7 @@ export default function StudioP2pHuddleLauncher({ placement = "floating", idleCh
     // P2P가 막힌 환경의 대안: 검증된 회의 링크만 새 탭으로 연다 (외부 서비스 연동 아님).
     const verdict = validateStudioExternalMeetingLink(externalMeetingLink);
     if (!verdict.ok) {
-      setNotice(bt("회의 링크를 확인해 주세요. 알려진 회의 서비스의 https 링크만 열 수 있습니다.", "Check the meeting link. Only https links from known meeting services can be opened."));
+      setNotice(bt("회의 링크를 확인해 주세요. 알려진 회의 서비스의 https 링크만 열 수 있어요.", "Check the meeting link. Only https links from known meeting services can be opened."));
       return;
     }
     setNotice(null);
@@ -206,7 +206,7 @@ export default function StudioP2pHuddleLauncher({ placement = "floating", idleCh
   function submit(event: FormEvent) {
     event.preventDefault();
     if (controller.current?.sendChat(draft)) { setDraft(""); setNotice(null); }
-    else setNotice(creatorSub2StatusText("studio.creatorSub2.status.live.huddle.sendFailed", "메시지를 보내지 못했습니다. 연결이 복구되면 다시 보낼 수 있습니다."));
+    else setNotice(creatorSub2StatusText("studio.creatorSub2.status.live.huddle.sendFailed", "메시지를 보내지 못했어요. 연결이 복구되면 다시 보낼 수 있어요."));
   }
   if (!live.canChat) return null;
   const mediaAvailable = Boolean(navigator.mediaDevices?.getUserMedia);
@@ -229,11 +229,11 @@ export default function StudioP2pHuddleLauncher({ placement = "floating", idleCh
       </header>
       <div className="min-h-0 max-h-[68dvh] space-y-3 overflow-y-auto overscroll-contain p-3">
         {!active ? <div className="space-y-3 text-xs leading-relaxed text-fg-2">
-          <p>{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "참여하면 채팅만 시작됩니다. 마이크·카메라는 직접 켜기 전까지 사용하지 않습니다.")}</p>
-          <p>{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "대화·통화는 브라우저 간 직접 전송하며 기록을 저장하지 않습니다. 상대에게 네트워크 주소가 노출될 수 있으니 신뢰하는 작업자와 사용해 주세요.")}</p>
-          <p>{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "회사망·일부 모바일망에서는 연결되지 않을 수 있습니다. 실패 시 서버 중계로 전환하지 않습니다. 상대방의 녹화·캡처까지 막지는 못합니다.")}</p>
+          <p>{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "참여하면 채팅만 시작돼요. 마이크·카메라는 직접 켜기 전까지 사용하지 않아요.")}</p>
+          <p>{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "대화·통화는 브라우저 간 직접 전송하며 기록을 저장하지 않아요. 상대에게 네트워크 주소가 노출될 수 있으니 신뢰하는 작업자와 사용해 주세요.")}</p>
+          <p>{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "회사망·일부 모바일망에서는 연결되지 않을 수 있어요. 실패 시 서버 중계로 전환하지 않아요. 상대방의 녹화·캡처까지 막지는 못해요.")}</p>
           {availability !== "ready" && <div className="space-y-2" data-studio-huddle-availability={availability}>
-            <p id="studio-huddle-unavailable" role="status" className="text-warn">{live.connectionRecovery === "waiting" || live.connectionRecovery === "retrying" ? bt("채팅·통화 연결을 자동으로 복구하고 있습니다.", "Reconnecting chat and calls automatically.") : bt(...STUDIO_HUDDLE_AVAILABILITY_COPY[availability])}</p>
+            <p id="studio-huddle-unavailable" role="status" className="text-warn">{live.connectionRecovery === "waiting" || live.connectionRecovery === "retrying" ? bt("채팅·통화 연결을 자동으로 복구하고 있어요.", "Reconnecting chat and calls automatically.") : bt(...STUDIO_HUDDLE_AVAILABILITY_COPY[availability])}</p>
             {canRetry && live.connectionRecovery !== "waiting" && live.connectionRecovery !== "retrying" && <button type="button" className={controlClass} onClick={live.retryServer}>
               {bt("다시 시도", "Try again")}
             </button>}
@@ -241,9 +241,9 @@ export default function StudioP2pHuddleLauncher({ placement = "floating", idleCh
           <button className={controlClass} type="button" disabled={!canJoin} aria-describedby={!canJoin ? "studio-huddle-unavailable" : undefined} onClick={join}>{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "동의하고 P2P 채팅 참여")}</button>
         </div> : <>
           <p className="text-xs tabular-nums text-fg-2" role="status">{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "나 포함 ")}{(snapshot?.peers.length ?? 0) + 1}{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "명 참여 · 연결 가능 ")}{snapshot?.availablePeers ?? 0}{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "명")}</p>
-          {(snapshot?.overflowPeerCount ?? 0) > 0 && <p role="status" className="text-xs tabular-nums text-warn">{formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "통화 정원 {v0}명이 가득 차 {v1}명이 아직 참여하지 못하고 있습니다. 직접 연결 보호를 위한 상한이며, 자리가 나면 자동으로 참여합니다."), { v0: String(HUDDLE_MAX_REMOTE_PEERS + 1), v1: String(snapshot?.overflowPeerCount ?? 0) })}</p>}
-          {proximityPeerIds.current ? <p className="rounded-lg bg-accent-soft px-3 py-2 text-[11px] font-medium text-accent" data-studio-p2p-proximity-scope="true" data-studio-p2p-conversation={conversation.current?.id}>{conversation.current ? bt("수락한 대화 참여자에게만 연결합니다.", "Only accepted conversation members are connected.") : translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "가상 스튜디오 근처 대화 · 가까운 팀원만 직접 연결")}</p> : null}
-          {!mediaAvailable && <p role="status" className="text-xs text-warn">{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "이 브라우저는 카메라·마이크를 지원하지 않습니다. 지원하는 브라우저에서 같은 작업실을 열어 주세요. 채팅·활동은 계속 사용할 수 있습니다.")}</p>}
+          {(snapshot?.overflowPeerCount ?? 0) > 0 && <p role="status" className="text-xs tabular-nums text-warn">{formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "통화 정원 {v0}명이 가득 차 {v1}명이 아직 참여하지 못하고 있어요. 직접 연결 보호를 위한 상한이며, 자리가 나면 자동으로 참여해요."), { v0: String(HUDDLE_MAX_REMOTE_PEERS + 1), v1: String(snapshot?.overflowPeerCount ?? 0) })}</p>}
+          {proximityPeerIds.current ? <p className="rounded-lg bg-accent-soft px-3 py-2 text-[11px] font-medium text-accent" data-studio-p2p-proximity-scope="true" data-studio-p2p-conversation={conversation.current?.id}>{conversation.current ? bt("수락한 대화 참여자에게만 연결해요.", "Only accepted conversation members are connected.") : translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "가상 스튜디오 근처 대화 · 가까운 팀원만 직접 연결")}</p> : null}
+          {!mediaAvailable && <p role="status" className="text-xs text-warn">{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "이 브라우저는 카메라·마이크를 지원하지 않아요. 지원하는 브라우저에서 같은 작업실을 열어 주세요. 채팅·활동은 계속 사용할 수 있어요.")}</p>}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             <button className={controlClass} type="button" disabled={busy || !mediaAvailable} aria-pressed={!snapshot?.muted}
               onClick={() => void capture(() => controller.current?.setMicrophone(Boolean(snapshot?.muted)) ?? Promise.resolve())}>
@@ -292,7 +292,7 @@ export default function StudioP2pHuddleLauncher({ placement = "floating", idleCh
           <div className="flex gap-2" aria-label={translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "빠른 리액션")}>{HUDDLE_REACTIONS.map((emoji) =>
             <button key={emoji} className={controlClass} type="button" aria-label={formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "{v0} 리액션 보내기"), { v0: String(emoji) })}
               onClick={() => controller.current?.react(emoji)}>{emoji}</button>)}</div>
-          {!snapshot?.peers.length && <p className="text-xs text-fg-3">{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "아직 참여한 팀원이 없습니다. 같은 작업실에서 팀원이 채팅에 참여하면 자동으로 연결됩니다.")}</p>}
+          {!snapshot?.peers.length && <p className="text-xs text-fg-3">{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "아직 참여한 팀원이 없어요. 같은 작업실에서 팀원이 채팅에 참여하면 자동으로 연결돼요.")}</p>}
           {controller.current && <StudioP2pActivitiesPanel controller={controller.current} />}
           <div ref={log} role="log" aria-label={translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "P2P 대화 기록")} aria-live="polite" aria-relevant="additions" className="max-h-48 space-y-2 overflow-y-auto rounded-xl bg-card p-2 text-xs">
             {snapshot?.messages.map((message) => <div key={message.id} className="break-words">
@@ -315,7 +315,7 @@ export default function StudioP2pHuddleLauncher({ placement = "floating", idleCh
               onKeyDown={(event) => { if (event.key === "Enter" && (event.nativeEvent.isComposing || event.keyCode === 229)) event.preventDefault(); }} />
             <button type="submit" className={controlClass} disabled={!draft.trim() || !snapshot?.peers.length}>{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "전송")}</button>
           </form>
-          <p className="text-[11px] leading-relaxed text-fg-3">{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "이 대화는 기존 세션 채팅과 분리되어 있습니다. 수신 확인은 상대 브라우저 도착을 뜻하며 읽음 확인이 아닙니다. 나가면 기록이 지워집니다.")}</p>
+          <p className="text-[11px] leading-relaxed text-fg-3">{translateCurrentStaticSourceText("domains.creator.live.huddle.StudioP2pHuddleLauncher", "ko", "이 대화는 기존 세션 채팅과 분리되어 있어요. 수신 확인은 상대 브라우저 도착을 뜻하며 읽음 확인이 아니에요. 나가면 기록이 지워져요.")}</p>
         </>}
         {(notice || snapshot?.error) && <p role="status" className="text-xs leading-relaxed text-warn">{notice ?? snapshot?.error}</p>}
       </div>

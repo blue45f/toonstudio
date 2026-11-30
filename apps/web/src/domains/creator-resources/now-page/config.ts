@@ -22,8 +22,8 @@ export const SESSION_PRESETS = [
     label: "퀵스케치",
     tagline: "막힘부터 해제",
     deliverable: "한 문장 훅과 우표 크기 썸네일 다섯 개",
-    constraint: "레퍼런스 탐색 없이 형태·시선·패널 흐름만 결정합니다.",
-    start: "첫 2분 안에 가장 큰 형태부터 그립니다.",
+    constraint: "레퍼런스 탐색 없이 형태·시선·패널 흐름만 결정해요.",
+    start: "첫 2분 안에 가장 큰 형태부터 그려요.",
   },
   {
     id: "focus",
@@ -32,8 +32,8 @@ export const SESSION_PRESETS = [
     label: "집중 제작",
     tagline: "오늘의 기본 루프",
     deliverable: "5컷 썸네일과 첫 장면 러프 한 장",
-    constraint: "레퍼런스는 세 개까지만 보고 곧바로 제작으로 돌아옵니다.",
-    start: "5분 조사, 10분 썸네일, 5분 독해 점검으로 나눕니다.",
+    constraint: "레퍼런스는 세 개까지만 보고 곧바로 제작으로 돌아와요.",
+    start: "5분 조사, 10분 썸네일, 5분 독해 점검으로 나눠요.",
   },
   {
     id: "deep",
@@ -42,8 +42,8 @@ export const SESSION_PRESETS = [
     label: "딥다이브",
     tagline: "연출까지 검증",
     deliverable: "5컷 러프와 색·빛 테스트, 10초 독해 리뷰",
-    constraint: "새 아이디어를 늘리기보다 선택한 한 안의 명료도를 높입니다.",
-    start: "10분 리서치 뒤 남은 30분은 캔버스에서만 보냅니다.",
+    constraint: "새 아이디어를 늘리기보다 선택한 한 안의 명료도를 높여요.",
+    start: "10분 리서치 뒤 남은 30분은 캔버스에서만 보내요.",
   },
 ] as const;
 

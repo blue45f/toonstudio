@@ -160,7 +160,7 @@ function analyzeTransition(
     issues.push(issue(
       "projection-cut",
       "critical",
-      "원근/평행 투영이 컷 사이에서 바뀝니다.",
+      "원근/평행 투영이 컷 사이에서 바뀌어요.",
       "의도한 도식 컷이 아니라면 같은 투영을 유지하거나 전환 컷을 추가하세요.",
     ));
   }
@@ -169,14 +169,14 @@ function analyzeTransition(
     issues.push(issue(
       "reverse-axis-cut",
       "critical",
-      `시선축이 ${Math.round(viewAngleDegrees)}° 뒤집힙니다.`,
+      `시선축이 ${Math.round(viewAngleDegrees)}° 뒤집혀요.`,
       "중립 와이드샷이나 축 이동용 인서트 컷을 사이에 넣어 180도 축 혼란을 줄이세요.",
     ));
   } else if (viewAngleDegrees >= 90) {
     issues.push(issue(
       "large-angle-cut",
       "warning",
-      `카메라 방향이 ${Math.round(viewAngleDegrees)}° 크게 바뀝니다.`,
+      `카메라 방향이 ${Math.round(viewAngleDegrees)}° 크게 바뀌어요.`,
       "시선 방향과 화면 좌우 관계가 유지되는지 컷 스트립에서 확인하세요.",
     ));
   }
@@ -185,14 +185,14 @@ function analyzeTransition(
     issues.push(issue(
       "focal-jump",
       "critical",
-      `화각이 ${Math.round(fovDeltaDegrees)}° 급변합니다.`,
+      `화각이 ${Math.round(fovDeltaDegrees)}° 급변해요.`,
       "중간 화각 샷을 추가하거나 같은 카메라 거리에서 단계적으로 렌즈를 바꾸세요.",
     ));
   } else if (fovDeltaDegrees >= 18) {
     issues.push(issue(
       "focal-jump",
       "warning",
-      `화각이 ${Math.round(fovDeltaDegrees)}° 변합니다.`,
+      `화각이 ${Math.round(fovDeltaDegrees)}° 변해요.`,
       "원근 압축과 얼굴 비율 변화가 의도한 연출인지 확인하세요.",
     ));
   }
@@ -201,14 +201,14 @@ function analyzeTransition(
     issues.push(issue(
       "camera-jump",
       "critical",
-      "피사체 거리 대비 카메라 이동이 매우 큽니다.",
+      "피사체 거리 대비 카메라 이동이 매우 커요.",
       "장소 전환이 아니라면 establishing shot 또는 이동 연결 컷을 추가하세요.",
     ));
   } else if (cameraJumpRatio >= 2.5) {
     issues.push(issue(
       "camera-jump",
       "warning",
-      "피사체 거리 대비 카메라 위치가 크게 바뀝니다.",
+      "피사체 거리 대비 카메라 위치가 크게 바뀌어요.",
       "배경 랜드마크와 인물 화면 방향이 이어지는지 확인하세요.",
     ));
   }
@@ -217,7 +217,7 @@ function analyzeTransition(
     issues.push(issue(
       "target-jump",
       "warning",
-      "주 시선 대상이 장면 규모 이상으로 이동합니다.",
+      "주 시선 대상이 장면 규모 이상으로 이동해요.",
       "새 대상의 위치를 알려주는 리액션·인서트 컷을 먼저 배치하세요.",
     ));
   }
@@ -226,7 +226,7 @@ function analyzeTransition(
     issues.push(issue(
       "roll-jump",
       "warning",
-      `화면 수직축이 ${Math.round(upVectorDeltaDegrees)}° 변합니다.`,
+      `화면 수직축이 ${Math.round(upVectorDeltaDegrees)}° 변해요.`,
       "더치 롤이 의도된 긴장 연출인지 확인하고, 일반 대화 컷에서는 기울기를 완화하세요.",
     ));
   }
@@ -236,7 +236,7 @@ function analyzeTransition(
     issues.push(issue(
       "near-clip-risk",
       "warning",
-      "다음 컷의 근거리 클리핑 면이 피사체에 너무 가깝습니다.",
+      "다음 컷의 근거리 클리핑 면이 피사체에 너무 가까워요.",
       "손·얼굴 클로즈업에서 메쉬가 잘리지 않도록 near clip을 낮추세요.",
     ));
   }
@@ -258,8 +258,8 @@ function analyzeTransition(
     issues.push(issue(
       "duplicate-framing",
       "info",
-      "앞뒤 컷의 구도가 사실상 같습니다.",
-      "대사 리듬을 위한 반복이 아니라면 표정·렌즈·카메라 높이 중 하나를 변화시키세요.",
+      "앞뒤 컷의 구도가 사실상 같아요.",
+      "대사 리듬 때문에 일부러 반복한 게 아니라면 표정이나 렌즈, 카메라 높이 중 하나를 바꿔 보세요.",
     ));
   }
 
@@ -331,7 +331,7 @@ export function analyzeStudioBg3dShotContinuity(
 export function formatStudioBg3dShotContinuitySummary(
   report: StudioBg3dShotContinuityReport,
 ): string {
-  if (report.transitionCount === 0) return "비교할 연속 컷이 없습니다.";
+  if (report.transitionCount === 0) return "비교할 연속 컷이 없어요.";
   if (report.criticalCount > 0) {
     return `연속성 ${report.score}점 · 치명 ${report.criticalCount} · 주의 ${report.warningCount}`;
   }

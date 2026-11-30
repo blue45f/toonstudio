@@ -78,7 +78,7 @@ describe("CreatorMarketplaceReportAction", () => {
     );
     expect((screen.getByRole("button", { name: "로그인 후 신고" }) as HTMLButtonElement).disabled)
       .toBe(true);
-    expect(screen.getByText("로그인한 계정만 마켓 리소스를 신고할 수 있습니다."))
+    expect(screen.getByText("로그인한 계정만 마켓 리소스를 신고할 수 있어요."))
       .toBeTruthy();
 
     rerender(
@@ -131,7 +131,7 @@ describe("CreatorMarketplaceReportAction", () => {
     fireEvent.change(details, { target: { value: "설명과 실제 패키지가 다릅니다." } });
     fireEvent.click(screen.getByRole("button", { name: "신고 제출" }));
 
-    expect(await screen.findByText("신고가 접수되었습니다.")).toBeTruthy();
+    expect(await screen.findByText("신고가 접수되었어요.")).toBeTruthy();
     expect(reportCreatorMarketplaceResource).toHaveBeenCalledTimes(1);
     expect(reportCreatorMarketplaceResource).toHaveBeenCalledWith(resource.id, {
       reason: "misleading",
@@ -142,7 +142,7 @@ describe("CreatorMarketplaceReportAction", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect((screen.getByRole("button", { name: "신고 접수됨" }) as HTMLButtonElement).disabled)
       .toBe(true);
-    expect(screen.getByText(/관리자 검수 전에는 공개 상태가 달라지지 않습니다/u))
+    expect(screen.getByText(/관리자 검수 전에는 공개 상태가 달라지지 않아요/u))
       .toBeTruthy();
   });
 
@@ -157,9 +157,9 @@ describe("CreatorMarketplaceReportAction", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "신고 제출" }));
 
-    expect(await screen.findByText("현재 패키지 주기에 이미 신고했습니다.")).toBeTruthy();
+    expect(await screen.findByText("현재 패키지 주기에 이미 신고했어요.")).toBeTruthy();
     expect(screen.getByText(/같은 관리자 상태와 절대 head 릴리스/u)).toBeTruthy();
-    expect(screen.getByText(/중복 요청은 새 신고로 제출되지 않았습니다/u)).toBeTruthy();
+    expect(screen.getByText(/중복 요청은 새 신고로 제출되지 않았어요/u)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "다시 제출" })).toBeNull();
     expect(reportCreatorMarketplaceResource).toHaveBeenCalledTimes(1);
   });
@@ -183,13 +183,13 @@ describe("CreatorMarketplaceReportAction", () => {
     fireEvent.click(screen.getByRole("button", { name: "신고 제출" }));
 
     expect((await screen.findByRole("alert")).textContent)
-      .toContain("입력한 내용은 유지되었습니다");
+      .toContain("입력한 내용은 그대로 남아 있어요");
     expect((screen.getByLabelText("상세 설명 (선택)") as HTMLTextAreaElement).value)
       .toBe("권리자 확인 자료가 있습니다.");
     expect(reportCreatorMarketplaceResource).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "다시 제출" }));
-    expect(await screen.findByText("신고가 접수되었습니다.")).toBeTruthy();
+    expect(await screen.findByText("신고가 접수되었어요.")).toBeTruthy();
     expect(reportCreatorMarketplaceResource).toHaveBeenCalledTimes(2);
   });
 });

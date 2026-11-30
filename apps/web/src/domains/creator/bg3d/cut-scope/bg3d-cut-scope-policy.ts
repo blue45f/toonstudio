@@ -60,91 +60,91 @@ export const BG3D_EDIT_ACTION_CATALOG: Readonly<
     kind: "camera-orbit",
     scope: "cut-only",
     labelKo: "카메라 구도 이동",
-    summaryKo: "현재 컷의 카메라 위치와 시선만 바뀝니다.",
+    summaryKo: "현재 컷의 카메라 위치와 시선만 바뀌어요.",
     affectsGeometryOrAssets: false,
   }),
   "camera-fov": Object.freeze({
     kind: "camera-fov",
     scope: "cut-only",
     labelKo: "카메라 화각 변경",
-    summaryKo: "현재 컷의 렌즈 화각만 조정합니다.",
+    summaryKo: "현재 컷의 렌즈 화각만 조정해요.",
     affectsGeometryOrAssets: false,
   }),
   "camera-projection": Object.freeze({
     kind: "camera-projection",
     scope: "cut-only",
     labelKo: "원근·직교 투영 전환",
-    summaryKo: "현재 컷의 카메라 투영 방식만 전환합니다.",
+    summaryKo: "현재 컷의 카메라 투영 방식만 전환해요.",
     affectsGeometryOrAssets: false,
   }),
   "wall-cutaway": Object.freeze({
     kind: "wall-cutaway",
     scope: "cut-only",
     labelKo: "벽 컷어웨이 조정",
-    summaryKo: "현재 컷 시야를 가리는 벽만 임시로 가립니다.",
+    summaryKo: "현재 컷 시야를 가리는 벽만 임시로 가려요.",
     affectsGeometryOrAssets: false,
   }),
   "cut-lighting": Object.freeze({
     kind: "cut-lighting",
     scope: "cut-only",
     labelKo: "컷별 조명·노출 조정",
-    summaryKo: "현재 컷의 조명 각도와 노출값만 바뀝니다.",
+    summaryKo: "현재 컷의 조명 각도와 노출값만 바뀌어요.",
     affectsGeometryOrAssets: false,
   }),
   "cut-hidden-tags": Object.freeze({
     kind: "cut-hidden-tags",
     scope: "cut-only",
     labelKo: "컷별 숨김 태그 조정",
-    summaryKo: "현재 컷에서만 선택한 태그 오브젝트를 숨깁니다.",
+    summaryKo: "현재 컷에서만 선택한 태그 오브젝트를 숨겨요.",
     affectsGeometryOrAssets: false,
   }),
   "move-furniture": Object.freeze({
     kind: "move-furniture",
     scope: "shared-background",
     labelKo: "가구 위치 이동",
-    summaryKo: "공유 배경의 가구 배치가 연동된 컷 전체에 영향을 줍니다.",
+    summaryKo: "공유 배경의 가구 배치가 연동된 컷 전체에 영향을 줘요.",
     affectsGeometryOrAssets: true,
   }),
   "rotate-scale-prop": Object.freeze({
     kind: "rotate-scale-prop",
     scope: "shared-background",
     labelKo: "소품 회전·크기 변경",
-    summaryKo: "공유 배경의 소품 형태 변경이 연동된 컷 전체에 반영됩니다.",
+    summaryKo: "공유 배경의 소품 형태 변경이 연동된 컷 전체에 반영돼요.",
     affectsGeometryOrAssets: true,
   }),
   "replace-material": Object.freeze({
     kind: "replace-material",
     scope: "shared-background",
     labelKo: "재질·텍스처 교체",
-    summaryKo: "공유 배경의 재질 교체가 연동된 컷 전체에 반영됩니다.",
+    summaryKo: "공유 배경의 재질 교체가 연동된 컷 전체에 반영돼요.",
     affectsGeometryOrAssets: true,
   }),
   "delete-model": Object.freeze({
     kind: "delete-model",
     scope: "shared-background",
     labelKo: "모델 삭제",
-    summaryKo: "공유 배경에서 모델을 지우면 연동된 다른 컷에서도 사라집니다.",
+    summaryKo: "공유 배경에서 모델을 지우면 연동된 다른 컷에서도 사라져요.",
     affectsGeometryOrAssets: true,
   }),
   "insert-model": Object.freeze({
     kind: "insert-model",
     scope: "shared-background",
     labelKo: "모델 배치 추가",
-    summaryKo: "공유 배경에 추가한 모델이 연동된 컷 전체에 함께 나타납니다.",
+    summaryKo: "공유 배경에 추가한 모델이 연동된 컷 전체에 함께 나타나요.",
     affectsGeometryOrAssets: true,
   }),
   "edit-architecture": Object.freeze({
     kind: "edit-architecture",
     scope: "shared-background",
     labelKo: "벽·바닥 구조 수정",
-    summaryKo: "공유 배경 건축 구조 변경이 연동된 컷 전체에 반영됩니다.",
+    summaryKo: "공유 배경 건축 구조 변경이 연동된 컷 전체에 반영돼요.",
     affectsGeometryOrAssets: true,
   }),
   "replace-shared-hdri": Object.freeze({
     kind: "replace-shared-hdri",
     scope: "shared-background",
     labelKo: "공유 환경광 교체",
-    summaryKo: "배경 공용 환경광이 연동된 컷 전체에 함께 바뀝니다.",
+    summaryKo: "배경 공용 환경광이 연동된 컷 전체에 함께 바뀌어요.",
     affectsGeometryOrAssets: false,
   }),
 });
@@ -352,7 +352,7 @@ export function evaluateBg3dCutScope(
     ? `‘${input.targetLabelKo.trim()}’ `
     : "";
   const confirmationMessageKo = isMultiCutShared
-    ? `${targetPrefix}${actionSpec.labelKo} 변경이 연동된 ${linkedCutCount}컷(컷 #${activeCutNumber} 외 ${formatCutNumberListKo(otherAffectedCutNumbers)})에 반영됩니다.`
+    ? `${targetPrefix}${actionSpec.labelKo} 변경이 연동된 ${linkedCutCount}컷(컷 #${activeCutNumber} 외 ${formatCutNumberListKo(otherAffectedCutNumbers)})에 반영돼요.`
     : null;
 
   return Object.freeze({
@@ -474,7 +474,7 @@ export function applyBg3dMultiCutResolution(
       unaffectedCutIds: decision.otherAffectedCutIds,
       remainingSharedLinkCount,
       updatedCutLinks: Object.freeze(updatedLinks),
-      summaryKo: `컷 #${decision.activeCutNumber}만 별도 배경으로 분리해 적용했습니다. 나머지 ${decision.otherAffectedCutIds.length}컷은 원본 공유 배경을 유지합니다.`,
+      summaryKo: `컷 #${decision.activeCutNumber}만 별도 배경으로 분리해 적용했어요. 나머지 ${decision.otherAffectedCutIds.length}컷은 원본 공유 배경을 유지해요.`,
     });
   }
 
@@ -488,7 +488,7 @@ export function applyBg3dMultiCutResolution(
     unaffectedCutIds: Object.freeze([]),
     remainingSharedLinkCount: decision.linkedCutCount,
     updatedCutLinks: Object.freeze([...linkedCuts]),
-    summaryKo: `연동된 ${decision.linkedCutCount}컷 전체의 공유 배경에 변경을 반영했습니다.`,
+    summaryKo: `연동된 ${decision.linkedCutCount}컷 전체의 공유 배경에 변경을 반영했어요.`,
   });
 }
 
@@ -503,7 +503,7 @@ export function detachStoryboardCutBackground(
 ): readonly StoryboardCut[] {
   const nextSceneId = detachedSceneId.trim();
   if (!nextSceneId) {
-    throw new Error("분리할 배경 씬 ID가 비어 있습니다.");
+    throw new Error("분리할 배경 씬 ID가 비어 있어요.");
   }
 
   return Object.freeze(

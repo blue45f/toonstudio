@@ -4153,7 +4153,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       .catch((err) => {
         if (!editorMountedRef.current || generation !== clipHydrationGenerationRef.current) return;
         setClipStorageState("unavailable");
-        setError(translateNow("studio.hostStatus.clipStorageOpenFailed", { detail: err instanceof Error ? err.message : String(err) }, "SQLite/OPFS 클립 보관함을 열지 못했습니다. 기존 저장 키는 자동으로 읽지 않으며 현재 목록은 저장되지 않았습니다: {detail}"));
+        setError(translateNow("studio.hostStatus.clipStorageOpenFailed", { detail: err instanceof Error ? err.message : String(err) }, "SQLite/OPFS 클립 보관함을 열지 못했어요. 기존 저장 키는 자동으로 읽지 않으며 현재 목록은 저장되지 않았어요: {detail}"));
         clipsLoadRef.current = null;
       });
     return () => {
@@ -4903,7 +4903,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       setBrushPackImporting, productBrushRepository, refreshSavedBrushesFromRepository,
       loadBrushPackImporter: async () => await import("./brush/studio-brush-pack-import"),
       messages: {
-        formatUnknown: t("studio.hostStatus.brushFileFormatUnknown", "브러시 파일 형식을 알아보지 못했어요. .abr · .myb · .kpp · .sut · .sutg · .brushset · .bundle · .json 파일을 선택해 주세요."),
+        formatUnknown: t("studio.hostStatus.brushFileFormatUnknown", "브러시 파일 형식을 알아보지 못했어요. .abr, .myb, .kpp, .sut, .sutg, .brushset, .bundle, .json 파일을 선택해 주세요."),
         abrRedirect: t("studio.hostStatus.abrImportRedirect", "ABR 브러시 팩은 ‘내 브러시’의 가져오기에서 변환해요."),
         jsonRedirect: t("studio.hostStatus.brushJsonImportRedirect", "브러시 설정(.json)은 ‘내 브러시’의 가져오기에서 불러와요."),
         noNewItems: t("studio.hostStatus.brushNoNewItems", "브러시 파일에 새로 저장할 항목이 없어요."),
@@ -6805,7 +6805,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
 
   async function loadCommunityAssetContent(asset: SharedAssetCatalogItem) {
     if (sharedAssetContentInFlightRef.current.has(asset.id)) {
-      throw new Error(t("studio.hostStatus.assetOriginalAlreadyLoading", "이 에셋 원본을 이미 불러오고 있습니다."));
+      throw new Error(t("studio.hostStatus.assetOriginalAlreadyLoading", "이 소재 원본을 이미 불러오고 있어요."));
     }
     sharedAssetContentInFlightRef.current.add(asset.id);
     try {
@@ -6941,7 +6941,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       if (payload.source === "community") {
         const asset = shared.find((candidate) => candidate.id === payload.assetId);
         if (!asset) {
-          setError(t("studio.hostStatus.sharedAssetListChanged", "공유 에셋 목록이 바뀌었습니다. 목록을 새로고침한 뒤 다시 시도해 주세요."));
+          setError(t("studio.hostStatus.sharedAssetListChanged", "공유 소재 목록이 바뀌었어요. 목록을 새로고침한 뒤 다시 시도해 주세요."));
           return;
         }
         const communityAssetCredit = createStudioCommunityAssetCredit({
@@ -6949,7 +6949,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
           licenseUrl: asset.licenseUrl, attributionText: asset.attributionText, containsAi: asset.containsAi,
         });
         if (!communityAssetCredit) {
-          setError(t("studio.hostStatus.communityAssetLicenseUnverified", "사용권을 확인할 수 없는 커뮤니티 에셋은 캔버스에 추가할 수 없습니다."));
+          setError(t("studio.hostStatus.communityAssetLicenseUnverified", "사용권을 확인할 수 없는 커뮤니티 소재는 캔버스에 추가할 수 없어요."));
           return;
         }
         const content = await loadCommunityAssetContent(asset);
@@ -6965,7 +6965,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       }
       if (payload.source === "local") placeAt(payload.src, payload.width, payload.height, false, undefined, assetDropPoint);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.sharedAssetOriginalLoadFailed", "공유 에셋 원본을 불러오지 못했어요."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.sharedAssetOriginalLoadFailed", "공유 소재 원본을 불러오지 못했어요."));
     }
   };
 
@@ -7048,7 +7048,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     runStudioFailHokusaiLiveStroke({
       state, releaseStudioHokusaiLivePresentation, hokusaiLiveOverlaySurfaceRef,
       hokusaiLiveOverlayVisibleRef, clearStudioHokusaiRetainedDraftPixels, setError,
-      errorMessage: t("studio.hostStatus.hokusaiEngineLost", { reason }, "선택한 Hokusai 엔진을 유지하지 못해 이 획을 저장하지 않습니다. 다른 렌더러로 자동 전환하지 않습니다. {reason}"),
+      errorMessage: t("studio.hostStatus.hokusaiEngineLost", { reason }, "선택한 Hokusai 엔진을 유지하지 못해 이 획을 저장하지 않아요. 다른 렌더러로 자동 전환하지 않아요. {reason}"),
     });
   }
 
@@ -7123,7 +7123,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   function appendStudioHokusaiAuthoritativeSuffix(element: DrawEl, requestedStartSampleIndex: number): void {
     runStudioAppendHokusaiAuthoritativeSuffix({
       element, requestedStartSampleIndex, hokusaiLiveStrokeRef, failStudioHokusaiLiveStroke,
-      fallbackErrorMessage: t("studio.hostStatus.authoritySampleSendFailed", "권위 샘플 전송에 실패했습니다."),
+      fallbackErrorMessage: t("studio.hostStatus.authoritySampleSendFailed", "권위 샘플 전송에 실패했어요."),
     });
   }
 
@@ -7199,7 +7199,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
           currentSurface.binding.projection,
         );
         if (presented.status !== "presented") {
-          failStudioHokusaiLiveStroke(state, t("studio.hostStatus.textureFramePresentFailed", "질감 프레임을 캔버스에 표시하지 못했습니다."));
+          failStudioHokusaiLiveStroke(state, t("studio.hostStatus.textureFramePresentFailed", "질감 프레임을 캔버스에 표시하지 못했어요."));
           return;
         }
         if (frame.phase === "live") {
@@ -7231,7 +7231,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         } catch (cause) {
           failStudioHokusaiLiveStroke(
             state,
-            cause instanceof Error ? cause.message : t("studio.hostStatus.initialSampleSendFailed", "초기 샘플 전송에 실패했습니다."),
+            cause instanceof Error ? cause.message : t("studio.hostStatus.initialSampleSendFailed", "초기 샘플 전송에 실패했어요."),
           );
         }
       }
@@ -7239,7 +7239,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       if (hokusaiLiveStrokeRef.current !== state || state.failed) return;
       failStudioHokusaiLiveStroke(
         state,
-        cause instanceof Error ? cause.message : t("studio.hostStatus.naturalMediaWorkerStartFailed", "자연매체 Worker를 시작하지 못했습니다."),
+        cause instanceof Error ? cause.message : t("studio.hostStatus.naturalMediaWorkerStartFailed", "자연매체 Worker를 시작하지 못했어요."),
       );
     });
     appendStudioHokusaiAuthoritativeSuffix(element, 0);
@@ -7364,7 +7364,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     clearStudioLivingInkRetainedDraftPixels(state);
     void livingInkCoordinatorRef.current.cancelStroke(state.strokeId);
     setError(
-      t("studio.hostStatus.livingInkEngineLost", { reason }, "선택한 Living Ink 엔진을 유지하지 못해 이 획을 저장하지 않습니다. 다른 렌더러로 자동 전환하지 않습니다. {reason}"),
+      t("studio.hostStatus.livingInkEngineLost", { reason }, "선택한 Living Ink 엔진을 유지하지 못해 이 획을 저장하지 않아요. 다른 렌더러로 자동 전환하지 않아요. {reason}"),
     );
   }
 
@@ -7429,8 +7429,8 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       livingInkCanonicalHandoffTimerRef.current = null;
       if (!expected || livingInkCanonicalHandoffRef.current !== expected) return;
       const message = [
-        t("studio.hostStatus.livingInkHashVerifyFailed", "수채 번짐 저장 PNG의 실제 바이트 해시와 메인 캔버스 표시 영수증을 확인하지 못했습니다."),
-        t("studio.hostStatus.livingInkSurfaceKept", "물리 표면은 화면에 그대로 보존되며 실행 취소 후 다시 시도할 수 있습니다."),
+        t("studio.hostStatus.livingInkHashVerifyFailed", "수채 번짐 저장 PNG의 실제 바이트 해시와 메인 캔버스 표시 영수증을 확인하지 못했어요."),
+        t("studio.hostStatus.livingInkSurfaceKept", "물리 표면은 화면에 그대로 보존되며 실행 취소 후 다시 시도할 수 있어요."),
       ].join(" ");
       setError(message);
       void livingInkCoordinatorRef.current.failClosed(message);
@@ -7560,7 +7560,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     runStudioAppendLivingInkAuthoritativeSuffix({
       element, requestedStartSampleIndex, livingInkStrokeRef, livingInkConfigRef,
       livingInkCoordinatorRef, failStudioLivingInkStroke,
-      fallbackErrorMessage: t("studio.hostStatus.authoritySampleSendFailed", "권위 샘플 전송에 실패했습니다."),
+      fallbackErrorMessage: t("studio.hostStatus.authoritySampleSendFailed", "권위 샘플 전송에 실패했어요."),
     });
   }
 
@@ -7611,7 +7611,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       livingInkRejectedAuthorityRef.current = null;
       livingInkConfigRef.current = null;
       setLivingInkState("unavailable");
-      setLivingInkStateMessage(qualityFailure ?? translateNow("studio.hostStatus.livingInkFieldUnavailable", "수채 번짐 필드를 만들 수 없습니다."));
+      setLivingInkStateMessage(qualityFailure ?? translateNow("studio.hostStatus.livingInkFieldUnavailable", "수채 번짐 필드를 만들 수 없어요."));
       if (qualityFailure) setError(qualityFailure);
       void livingInkCoordinatorRef.current.dispose();
       return;
@@ -7630,7 +7630,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       livingInkConfigRef.current = null;
       setLivingInkState("failed");
       setLivingInkStateMessage(
-        translateNow("studio.hostStatus.livingInkWorkerAcceptFailed", "로컬 canonical 저장 뒤 Worker 상태 수락에 실패했습니다. PNG는 보존하고 다시 열기 전까지 물리 편집을 비활성화합니다."),
+        translateNow("studio.hostStatus.livingInkWorkerAcceptFailed", "로컬 canonical 저장 뒤 Worker 상태 수락에 실패했어요. PNG는 보존하고 다시 열기 전까지 물리 편집을 비활성화해요."),
       );
       return;
     }
@@ -7696,7 +7696,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       if (!ready && receipt) {
         livingInkAcceptedAuthorityRef.current = null;
         setError(
-          translateNow("studio.hostStatus.livingInkGpuReopenVerifyFailed", "저장된 수채 번짐 PNG는 그대로 보존했지만 GPU 상태 재열기 검증에 실패해 물·정착 편집을 비활성화했습니다."),
+          translateNow("studio.hostStatus.livingInkGpuReopenVerifyFailed", "저장된 수채 번짐 PNG는 그대로 보존했지만 GPU 상태 재열기 검증에 실패해 물·정착 편집을 비활성화했어요."),
         );
         return;
       }
@@ -7712,7 +7712,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       if (!isCurrent() || (cause instanceof DOMException && cause.name === "AbortError")) return;
       const message = cause instanceof Error
         ? cause.message
-        : translateNow("studio.hostStatus.livingInkPngIntegrityFailed", "수채 번짐 저장 PNG 무결성을 확인하지 못했습니다.");
+        : translateNow("studio.hostStatus.livingInkPngIntegrityFailed", "수채 번짐 저장 PNG 무결성을 확인하지 못했어요.");
       livingInkAcceptedAuthorityRef.current = null;
       livingInkRejectedAuthorityRef.current = null;
       livingInkConfigRef.current = null;
@@ -7804,7 +7804,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
       const records = await repository.loadUnrestored(catalogInputOwnerScope, autosaveKey);
       if (cancelled || !stageRef.current) return;
       pendingCatalogInput().restore(records.map((record) => restoreStudioCatalogInputRecovery(record, stageRef.current!, catalogInputScope)));
-    }).catch(() => { if (!cancelled) announceDrawingShortcutRef.current(translateNow("studio.hostStatus.brushInputRecoveryReadFailed", "보관된 브러시 입력을 읽지 못했어요. 원본 저장은 유지됩니다.")); });
+    }).catch(() => { if (!cancelled) announceDrawingShortcutRef.current(translateNow("studio.hostStatus.brushInputRecoveryReadFailed", "보관된 브러시 입력을 읽지 못했어요. 원본 저장은 유지돼요.")); });
     return () => { cancelled = true; };
   }, [catalogInputOwnerScope, catalogInputScope, autosaveKey, pendingCatalogInput]);
   const pendingStrokeAdmissionRef = useRef<StudioPendingStrokeAdmissionQueue | null>(null);
@@ -7862,7 +7862,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     setError(
       cause instanceof Error
         ? `실시간 획 전송: ${cause.message}`
-        : t("studio.hostStatus.liveStrokeTeamDocFailed", "실시간 획을 팀 문서에 추가하지 못했습니다.")
+        : t("studio.hostStatus.liveStrokeTeamDocFailed", "실시간 획을 팀 문서에 추가하지 못했어요.")
     );
   };
   const drawingCrdtPublisherRef = useRef<StudioCrdtLiveStrokePublisher<DrawEl>>(null as never);
@@ -8009,7 +8009,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
   ): void {
     rejectActiveSelectedLiveSurface(
       "WebGPU 라이브 잉크",
-      t("studio.hostStatus.gpuLiveInkUnavailable", { reason }, "선택한 엔진 상태: {reason}. 같은 획을 Canvas2D나 Konva로 이어 그리지 않습니다."),
+      t("studio.hostStatus.gpuLiveInkUnavailable", { reason }, "선택한 엔진 상태: {reason}. 같은 획을 Canvas2D나 Konva로 이어 그리지 않아요."),
       strokeId,
       reason,
     );
@@ -8228,7 +8228,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     setStudioCommentInteractionNotice(null);
     if (!canCreateStudioComment) {
       openStudioCommentInbox();
-      announceDrawingShortcut(t("studio.hostStatus.commentPermissionInboxOpened", "댓글 작성 권한이 없어 검토함을 열었습니다"));
+      announceDrawingShortcut(t("studio.hostStatus.commentPermissionInboxOpened", "댓글 작성 권한이 없어 검토함을 열었어요"));
       return;
     }
     preloadStudioPointCommentComposer();
@@ -8515,7 +8515,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
           setError(
             cause instanceof Error
               ? `WebGPU 최종 획 동기화: ${cause.message}`
-              : t("studio.hostStatus.webgpuStrokeSyncFailed", "WebGPU 최종 획을 협업 문서에 동기화하지 못했습니다."),
+              : t("studio.hostStatus.webgpuStrokeSyncFailed", "WebGPU 최종 획을 협업 문서에 동기화하지 못했어요."),
           );
           cancelRejectedSelectedGpuPendingStroke(strokeId, "crdt-sync-failed");
           return;
@@ -8626,7 +8626,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
     studioCrdtOperationSyncReady, collaborationDocumentLocked,
     collaborationAccessRef, studioCrdtAuthoritativeSaveBarrierRef,
     studioCrdtDocumentRef, setStudioRasterServerAuthority, setStudioRasterHandoffCandidate,
-    scopeChangedMessage: () => hostErrorText("studio.hostError.rasterAuthorityScopeChanged", "래스터 서버 승인 범위가 변경되었습니다."),
+    scopeChangedMessage: () => hostErrorText("studio.hostError.rasterAuthorityScopeChanged", "래스터 서버 승인 범위가 변경됐어요."),
   }), [
     authorizedWorkAssetScopeId, collaborationDocumentLocked, studioAuthUserId,
     studioCrdtAuthoritativeBarrierGeneration, studioCrdtDocument, studioCrdtOperationSyncReady,
@@ -8937,7 +8937,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         renderer.resetActive();
         rejectActiveSelectedLiveSurface(
           "습식 매체",
-          t("studio.hostStatus.liveSurfaceLost", "활성 표면 또는 획 호환성이 사라졌습니다. 다른 렌더러로 전환하지 않습니다."),
+          t("studio.hostStatus.liveSurfaceLost", "활성 표면 또는 획 호환성이 사라졌어요. 다른 렌더러로 전환하지 않아요."),
           next.id,
         );
         return;
@@ -8952,7 +8952,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         renderer.resetActive();
         rejectActiveSelectedLiveSurface(
           "습식 매체",
-          t("studio.hostStatus.liveSurfaceError", { reason: outcome.reason }, "선택 표면 오류: {reason}. 다른 렌더러로 전환하지 않습니다."),
+          t("studio.hostStatus.liveSurfaceError", { reason: outcome.reason }, "선택 표면 오류: {reason}. 다른 렌더러로 전환하지 않아요."),
           next.id,
         );
         return;
@@ -8968,7 +8968,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         renderer.resetActive();
         rejectActiveSelectedLiveSurface(
           "동적 브러시",
-          t("studio.hostStatus.liveSurfaceLost", "활성 표면 또는 획 호환성이 사라졌습니다. 다른 렌더러로 전환하지 않습니다."),
+          t("studio.hostStatus.liveSurfaceLost", "활성 표면 또는 획 호환성이 사라졌어요. 다른 렌더러로 전환하지 않아요."),
           next.id,
         );
         return;
@@ -8980,7 +8980,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         renderer.resetActive();
         rejectActiveSelectedLiveSurface(
           "동적 브러시",
-          t("studio.hostStatus.liveSurfaceError", { reason: outcome.reason }, "선택 표면 오류: {reason}. 다른 렌더러로 전환하지 않습니다."),
+          t("studio.hostStatus.liveSurfaceError", { reason: outcome.reason }, "선택 표면 오류: {reason}. 다른 렌더러로 전환하지 않아요."),
           next.id,
         );
         return;
@@ -8996,7 +8996,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         renderer.resetActive();
         rejectActiveSelectedLiveSurface(
           "리테인드 매체",
-          t("studio.hostStatus.liveSurfaceLost", "활성 표면 또는 획 호환성이 사라졌습니다. 다른 렌더러로 전환하지 않습니다."),
+          t("studio.hostStatus.liveSurfaceLost", "활성 표면 또는 획 호환성이 사라졌어요. 다른 렌더러로 전환하지 않아요."),
           next.id,
         );
         return;
@@ -9008,7 +9008,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         renderer.resetActive();
         rejectActiveSelectedLiveSurface(
           "리테인드 매체",
-          t("studio.hostStatus.liveSurfaceError", { reason: outcome.reason }, "선택 표면 오류: {reason}. 다른 렌더러로 전환하지 않습니다."),
+          t("studio.hostStatus.liveSurfaceError", { reason: outcome.reason }, "선택 표면 오류: {reason}. 다른 렌더러로 전환하지 않아요."),
           next.id,
         );
         return;
@@ -10445,7 +10445,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
           durable: false,
           message: ownershipBusy
             ? STUDIO_WATERMARK_PREFERENCES_OWNERSHIP_BUSY_HINT
-            : translateNow("studio.hostStatus.watermarkLoadFailed", { detail }, "워터마크 설정 저장소를 불러오지 못했습니다. 현재 탭에서만 유지됩니다: {detail}"),
+            : translateNow("studio.hostStatus.watermarkLoadFailed", { detail }, "워터마크 설정 저장소를 불러오지 못했어요. 현재 탭에서만 유지돼요: {detail}"),
           cause,
         }));
       });
@@ -10739,7 +10739,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
         : isExporting ? t("studio.hostReason.filterExporting", "내보내기가 끝난 뒤 필터를 적용하세요.") : null;
   const studioFilterDialogMutationLockReason = !studioFilterDialogImage ||
     studioFilterDialogImage.type !== "image"
-    ? t("studio.hostReason.filterTargetMissing", "필터 대상이 현재 페이지에 없습니다. 대화상자를 닫고 다시 선택해 주세요.")
+    ? t("studio.hostReason.filterTargetMissing", "필터 대상이 현재 페이지에 없어요. 대화상자를 닫고 다시 선택해 주세요.")
     : activeSurfaceReviewLocked
       ? t("studio.hostReason.filterReviewLocked", "검토 잠금을 해제한 뒤 필터를 적용하세요.")
       : studioFilterSessionBusyReason ?? studioFilterDialogImageEditReason ??
@@ -11386,7 +11386,7 @@ export function StudioCuttoonEditor({ remixId, studioRoute, renderEpisodeHandoff
             : advancedFillHasVisibleVectorLineArt
               ? null
               : selectedAdvancedFillRasterReason
-                ?? t("studio.hostReason.fillNoRasterOrLineArt", "채울 래스터 이미지나 표시 중인 벡터 선화가 없습니다.");
+                ?? t("studio.hostReason.fillNoRasterOrLineArt", "채울 래스터 이미지나 표시 중인 벡터 선화가 없어요.");
   const advancedFillRasterArmed =
     selected?.type === "image" && advancedFillTargetUnsupportedReason(selected) === null;
   const advancedFillVectorArmed =
@@ -11459,7 +11459,7 @@ const pixelToolArmed =
     magneticLassoFieldKey, magneticLassoFieldSrc, selectedImageElementId,
     magneticLassoFieldFlipX, magneticLassoFieldFlipY, pixelMagneticFieldRunIdRef,
     pixelMagneticFieldStateRef,
-    fieldLoadFailedMessage: () => translateNow("studio.hostStatus.magneticLassoFieldLoadFailed", "자석 올가미 휘도장을 불러오지 못했습니다."),
+    fieldLoadFailedMessage: () => translateNow("studio.hostStatus.magneticLassoFieldLoadFailed", "자석 올가미 휘도장을 불러오지 못했어요."),
   }), [
     magneticLassoFieldKey, magneticLassoFieldSrc, magneticLassoFieldFlipX,
     magneticLassoFieldFlipY, selectedImageElementId,
@@ -11532,7 +11532,7 @@ const cropArmed =
       return;
     }
     if (removed.kind === "minimum-points") {
-      announceDrawingShortcut(t("studio.hostStatus.bubbleMinPoints", "말풍선 외곽선에는 최소 3개의 점이 필요합니다"));
+      announceDrawingShortcut(t("studio.hostStatus.bubbleMinPoints", "말풍선 외곽선에는 최소 3개의 점이 필요해요"));
     }
   }
 const smudgeArmed =
@@ -11649,7 +11649,7 @@ const puppetWarpArmed =
     void loadStudioDocumentSource({
       workId, authScopeKey: workAuthScopeKey, signal: controller.signal, targetId: resolvedTargetId, remixId,
       isCurrent: () => alive && !controller.signal.aborted,
-      unavailableMessage: translateNow("studio.hostStatus.workLoadFailed", "원고를 불러오지 못했습니다."),
+      unavailableMessage: translateNow("studio.hostStatus.workLoadFailed", "원고를 불러오지 못했어요."),
     })
       .then(async (source) => {
         if (!alive || controller.signal.aborted || !source) return;
@@ -11820,7 +11820,7 @@ const puppetWarpArmed =
       .catch((e) => {
         if (!alive || controller.signal.aborted) return;
         setWorkHydrationFailed(true);
-        const message = e instanceof Error ? e.message : translateNow("studio.hostStatus.workLoadFailed", "원고를 불러오지 못했습니다.");
+        const message = e instanceof Error ? e.message : translateNow("studio.hostStatus.workLoadFailed", "원고를 불러오지 못했어요.");
         setWorkHydrationError(message);
         setError(message);
       });
@@ -11881,12 +11881,12 @@ const puppetWarpArmed =
     loadBgScenes: () => Promise.all([import("./studio-bg-scenes"), import("./studio-bg-scenes-extra")]),
     loadStickerAssets: () => Promise.all([import("./studio-fx-assets"), import("./studio-creature-stickers"), import("./studio-prop-stickers")]),
     errorMessages: {
-      panelLayouts: t("studio.hostStatus.panelLayoutsLoadFailed", "컷 레이아웃을 불러오지 못했습니다."),
-      sceneTemplates: t("studio.hostStatus.sceneTemplatesLoadFailed", "장면 템플릿을 불러오지 못했습니다."),
-      sfxPresets: t("studio.hostStatus.sfxPresetsLoadFailed", "효과음 프리셋을 불러오지 못했습니다."),
-      bgScenes: t("studio.hostStatus.bgScenesLoadFailed", "배경 씬을 불러오지 못했습니다."),
-      stickerAssets: t("studio.hostStatus.stickerAssetsLoadFailed", "스티커 에셋을 불러오지 못했습니다."),
-      emeresFrames: t("studio.hostStatus.emeresFramesLoadFailed", "이메레스 틀을 불러오지 못했습니다."),
+      panelLayouts: t("studio.hostStatus.panelLayoutsLoadFailed", "컷 레이아웃을 불러오지 못했어요."),
+      sceneTemplates: t("studio.hostStatus.sceneTemplatesLoadFailed", "장면 템플릿을 불러오지 못했어요."),
+      sfxPresets: t("studio.hostStatus.sfxPresetsLoadFailed", "효과음 프리셋을 불러오지 못했어요."),
+      bgScenes: t("studio.hostStatus.bgScenesLoadFailed", "배경 씬을 불러오지 못했어요."),
+      stickerAssets: t("studio.hostStatus.stickerAssetsLoadFailed", "스티커 소재를 불러오지 못했어요."),
+      emeresFrames: t("studio.hostStatus.emeresFramesLoadFailed", "이메레스 틀을 불러오지 못했어요."),
     },
   }));
 
@@ -12064,7 +12064,7 @@ const puppetWarpArmed =
       writerRoomAiReview, collaborationDocumentLocked, writerRoomAiBusy,
       captureStudioMutationTicket, canApplyStudioMutation, setWriterRoomAiBusy,
       setWriterRoom, setSharedDocumentNotice, setWriterRoomAiReview, setWriterRoomAiError,
-      toolsLoadFailedMessage: t("studio.hostStatus.writerRoomToolsLoadFailed", "작가실 적용 도구를 불러오지 못했습니다. 다시 시도해 주세요."),
+      toolsLoadFailedMessage: t("studio.hostStatus.writerRoomToolsLoadFailed", "작가실 적용 도구를 불러오지 못했어요. 다시 시도해 주세요."),
     });
   }
   function cancelWriterRoomAi() { writerRoomAiAbortRef.current?.abort(); }
@@ -12225,7 +12225,7 @@ const puppetWarpArmed =
       await renameStudioAssetMutation(id, renamingAssetName);
       setRenamingAssetId(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.assetRenameFailed", "에셋 이름 변경 실패"));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.assetRenameFailed", "소재 이름 변경 실패"));
     }
   }
 
@@ -12303,7 +12303,7 @@ const puppetWarpArmed =
         undefined,
         insertionPlacement
       )) {
-        setError(t("studio.hostStatus.generatedAssetCanvasAddFailed", "생성한 에셋은 라이브러리에 저장했지만 현재 캔버스에는 추가하지 못했어요. 편집 잠금과 동기화 상태를 확인한 뒤 다시 시도해 주세요."));
+        setError(t("studio.hostStatus.generatedAssetCanvasAddFailed", "생성한 소재는 라이브러리에 저장했지만 현재 캔버스에는 추가하지 못했어요. 편집 잠금과 동기화 상태를 확인한 뒤 다시 시도해 주세요."));
         return;
       }
       setAssetPrompt("");
@@ -12311,7 +12311,7 @@ const puppetWarpArmed =
       setMenu(null);
     } catch (err) {
       if (operationId) settleTrackedStudioAiOperation(operationId, { ok: false, code: "http_error" });
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.aiAssetGenerateFailed", "AI 에셋 생성 실패"));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.aiAssetGenerateFailed", "AI 소재 생성 실패"));
     } finally {
       setAssetGenerating(false);
     }
@@ -12445,19 +12445,19 @@ const puppetWarpArmed =
   // ── 커뮤니티 공유 에셋 ────────────────────────────────────────────────
   const loadSharedAssets = async () => runStudioLoadSharedAssets({
     assetSearchQuery, assetSortOrder, setSharedLoading, setSharedError, setShared, setSharedNextOffset,
-    loadFailedMessage: t("studio.hostStatus.sharedAssetsLoadFailed", "공유 에셋을 불러오지 못했어요."),
+    loadFailedMessage: t("studio.hostStatus.sharedAssetsLoadFailed", "공유 소재를 불러오지 못했어요."),
   });
 
   const loadMoreSharedAssets = async () => runStudioLoadMoreSharedAssets({
     sharedNextOffset, sharedLoadingMore, assetSearchQuery, assetSortOrder,
     setSharedLoadingMore, setSharedError, setShared, setSharedNextOffset,
-    nextLoadFailedMessage: t("studio.hostStatus.sharedAssetsNextLoadFailed", "다음 공유 에셋을 불러오지 못했어요."),
+    nextLoadFailedMessage: t("studio.hostStatus.sharedAssetsNextLoadFailed", "다음 공유 소재를 불러오지 못했어요."),
   });
 
   useEffect(() => runStudioLoadCommunityAssetsEffect({
     menu, assetTab, assetSearchQuery, assetSortOrder, setSharedLoading,
     setSharedError, setShared, setSharedNextOffset,
-    loadFailedMessage: () => translateNow("studio.hostStatus.sharedAssetsLoadFailed", "공유 에셋을 불러오지 못했어요."),
+    loadFailedMessage: () => translateNow("studio.hostStatus.sharedAssetsLoadFailed", "공유 소재를 불러오지 못했어요."),
   }), [menu, assetTab, assetSearchQuery, assetSortOrder]);
 
   // 마켓 상세의 "스튜디오에서 불러오기" 딥링크(?assetMarket=community 또는 ?installMarketResource=...)
@@ -12486,9 +12486,9 @@ const puppetWarpArmed =
     studioHasAuthenticatedSession, studioMarketplaceCloudSyncRetryControllerRef,
     setStudioMarketplaceCloudSyncRetryPending, setStudioMarketplaceCloudSyncRetry,
     setError, setStatusNotice,
-    syncFailedMessage: t("studio.hostStatus.accountInstallSyncFailed", "계정 라이브러리 설치 확인을 동기화하지 못했습니다."),
+    syncFailedMessage: t("studio.hostStatus.accountInstallSyncFailed", "계정 라이브러리 설치 확인을 동기화하지 못했어요."),
     formatSyncFailedDetail: (name, issue) =>
-      t("studio.hostStatus.accountInstallSyncFailedDetail", { name, issue }, "{name} · 로컬 설치는 유지됩니다. 계정 설치 확인 실패: {issue}"),
+      t("studio.hostStatus.accountInstallSyncFailedDetail", { name, issue }, "{name} · 로컬 설치는 유지돼요. 계정 설치 확인 실패: {issue}"),
   });
   const openAssetMarketDeepLink = useEffectEvent(async () => {
     const installResourceId = params.get("installMarketResource");
@@ -12593,7 +12593,7 @@ const puppetWarpArmed =
                   guard.assertCurrent();
                   const issue = caught instanceof Error && caught.message.trim()
                     ? caught.message
-                    : t("studio.hostStatus.accountInstallSyncFailed", "계정 라이브러리 설치 확인을 동기화하지 못했습니다.");
+                    : t("studio.hostStatus.accountInstallSyncFailed", "계정 라이브러리 설치 확인을 동기화하지 못했어요.");
                   setStudioMarketplaceCloudSyncRetry({ record, pack, issue });
                   throw caught;
                 }
@@ -12680,7 +12680,7 @@ const puppetWarpArmed =
   async function onShareAsset(asset: StudioAsset, options: StudioAssetShareOptions) {
     await runStudioShareAsset({
       asset, options, studioAuthUserId, setPublishingId, setAssetTab, loadSharedAssets, setError,
-      shareFailedMessage: t("studio.hostStatus.assetShareFailed", "에셋을 공유하지 못했어요."),
+      shareFailedMessage: t("studio.hostStatus.assetShareFailed", "소재를 공유하지 못했어요."),
     });
   }
 
@@ -12696,7 +12696,7 @@ const puppetWarpArmed =
       containsAi: asset.containsAi,
     });
     if (!communityAssetCredit) {
-      setError(t("studio.hostStatus.communityAssetLicenseUnverified", "사용권을 확인할 수 없는 커뮤니티 에셋은 캔버스에 추가할 수 없습니다."));
+      setError(t("studio.hostStatus.communityAssetLicenseUnverified", "사용권을 확인할 수 없는 커뮤니티 소재는 캔버스에 추가할 수 없어요."));
       return;
     }
     const mutationTicket = captureStudioMutationTicket();
@@ -12721,14 +12721,14 @@ const puppetWarpArmed =
       recordCommunityAssetUse(asset.id);
       setMenu(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.sharedAssetOriginalLoadFailed", "공유 에셋 원본을 불러오지 못했어요."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.sharedAssetOriginalLoadFailed", "공유 소재 원본을 불러오지 못했어요."));
     }
   }
 
   async function onDeleteSharedAsset(id: string) {
     await runStudioDeleteSharedAsset({
       id, removeAssetFavorite, loadSharedAssets, setError,
-      deleteFailedMessage: t("studio.hostStatus.sharedAssetDeleteFailed", "공유 에셋을 삭제하지 못했어요."),
+      deleteFailedMessage: t("studio.hostStatus.sharedAssetDeleteFailed", "공유 소재를 삭제하지 못했어요."),
     });
   }
 
@@ -12739,7 +12739,7 @@ const puppetWarpArmed =
   ) {
     await runStudioReportSharedAsset({
       asset, reason, details, studioAuthUserId, announceDrawingShortcut, loadSharedAssets, setError,
-      reportFailedMessage: t("studio.hostStatus.assetReportFailed", "에셋을 신고하지 못했어요."),
+      reportFailedMessage: t("studio.hostStatus.assetReportFailed", "소재를 신고하지 못했어요."),
     });
   }
 
@@ -12858,7 +12858,7 @@ const puppetWarpArmed =
     hasAutosave, sourceHydrationPending, pagesLength: pages.length, elementsLength: elements.length,
     commitPages, setCurrentPageId, setTitle, setQuickStartOpen, setTutorialInitialId,
     setTutorialHubOpen, setError,
-    loadFailedMessage: t("studio.hostStatus.sampleWorkLoadFailed", "예제 작품을 불러오지 못했습니다."),
+    loadFailedMessage: t("studio.hostStatus.sampleWorkLoadFailed", "예제 작품을 불러오지 못했어요."),
   }), [
     autosaveChecked, commitPages, elements.length, hasAutosave, pages.length, params, remixId,
     setCurrentPageId, setQuickStartOpen, setTitle, sourceHydrationPending, t, workHydrated, workId,
@@ -13525,8 +13525,8 @@ const puppetWarpArmed =
       storage: typeof window !== "undefined" ? window.localStorage : null,
       stageRef, selectedId, activePage, activePageIndex, revokeStudioRasterHandoffRef,
       getAuthUserId, readStageInDocumentView, setSelectedId, announceDrawingShortcut, setError,
-      tooLargeMessage: t("studio.hostStatus.reviewCanvasTooLarge", "캔버스가 너무 커서 비교 검수로 보내지 못했습니다. 페이지를 나눠서 다시 시도하세요."),
-      sendFailedMessage: t("studio.hostStatus.reviewSendFailed", "비교 검수로 보내지 못했습니다. 브라우저 저장 공간을 확인하세요."),
+      tooLargeMessage: t("studio.hostStatus.reviewCanvasTooLarge", "캔버스가 너무 커서 비교 검수로 보내지 못했어요. 페이지를 나눠서 다시 시도하세요."),
+      sendFailedMessage: t("studio.hostStatus.reviewSendFailed", "비교 검수로 보내지 못했어요. 브라우저 저장 공간을 확인하세요."),
     });
   }
   function addEl(el: El): boolean {
@@ -13735,7 +13735,7 @@ const puppetWarpArmed =
       marqueeIds: marqueeIdsRef.current, groupId: activeGroupIdRef.current, ownsLocalDraft: ownsSoleLocalDraft() }),
     addImage: addRenderedImage, closeMenu: (target) => setMenuSession((current) =>
       current === target ? reduceStudioMenuSession(current, { type: "tool-menu.close" }) : current),
-    reportReadFailure: () => setError(t("studio.hostStatus.materialFileReadFailed", "소재 파일을 읽지 못했습니다.")),
+    reportReadFailure: () => setError(t("studio.hostStatus.materialFileReadFailed", "소재 파일을 읽지 못했어요.")),
   });
   const applyBg3dRenderedImage = bindStudioBg3dRenderedImage({
     setError, activeElementsRef, readCurrentPage: () => (pagesHistoryRef.current[pagesHiRef.current] ?? pages).find(page => page.id === activePage.id),
@@ -13788,12 +13788,12 @@ const puppetWarpArmed =
     setError(null);
     try {
       const response = await fetch(resolveAssetUrl(asset.src), { headers: { Accept: asset.mimeType } });
-      if (!response.ok) throw new Error(t("studio.hostStatus.materialLoadFailedStatus", { status: response.status }, "소재 파일을 불러오지 못했습니다. ({status})"));
+      if (!response.ok) throw new Error(t("studio.hostStatus.materialLoadFailedStatus", { status: response.status }, "소재 파일을 불러오지 못했어요. ({status})"));
       const blob = await response.blob();
       await verifyStudioRasterAssetBlob(asset, blob);
       const src = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
-        reader.onerror = () => reject(new Error(t("studio.hostStatus.materialFileReadFailed", "소재 파일을 읽지 못했습니다.")));
+        reader.onerror = () => reject(new Error(t("studio.hostStatus.materialFileReadFailed", "소재 파일을 읽지 못했어요.")));
         reader.onload = () => resolve(String(reader.result));
         reader.readAsDataURL(blob);
       });
@@ -13835,7 +13835,7 @@ const puppetWarpArmed =
       setMenu(null);
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.materialCanvasAddFailed", "소재를 캔버스에 추가하지 못했습니다."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.materialCanvasAddFailed", "소재를 캔버스에 추가하지 못했어요."));
       return false;
     } finally {
       setBuiltinRasterBusyId(null);
@@ -14083,7 +14083,7 @@ const puppetWarpArmed =
       } else {
         if (hasActiveDrawingPointerSession()) discardDrawingPointerSession();
         else discardStudioLivingInkStroke(livingInkStroke.strokeId);
-        announceDrawingShortcut(t("studio.hostStatus.livingInkStrokeSaveCanceled", "저장 중이던 수채 번짐 획을 취소했습니다"));
+        announceDrawingShortcut(t("studio.hostStatus.livingInkStrokeSaveCanceled", "저장 중이던 수채 번짐 획을 취소했어요"));
         return;
       }
     }
@@ -14098,7 +14098,7 @@ const puppetWarpArmed =
         // user action. Abort it instead of undoing an unrelated older history snapshot.
         if (hasActiveDrawingPointerSession()) discardDrawingPointerSession();
         else discardStudioHokusaiLiveStroke(hokusaiStroke.strokeId);
-        announceDrawingShortcut(t("studio.hostStatus.naturalMediaStrokeSaveCanceled", "저장 중이던 자연매체 획을 취소했습니다"));
+        announceDrawingShortcut(t("studio.hostStatus.naturalMediaStrokeSaveCanceled", "저장 중이던 자연매체 획을 취소했어요"));
         return;
       }
     }
@@ -15088,7 +15088,7 @@ const puppetWarpArmed =
         }, studioTextAiTransportForOperation(textAiTransport, operationId)),
       messages: {
         generating: t("studio.hostStatus.scenarioGenerating", "장면 구성 생성 중…"),
-        empty: t("studio.hostStatus.scenarioEmpty", "생성된 장면이 없습니다. 스토리를 조금 더 자세히 입력해보세요."),
+        empty: t("studio.hostStatus.scenarioEmpty", "생성된 장면이 없어요. 스토리를 조금 더 자세히 입력해보세요."),
       },
     });
   }
@@ -15383,7 +15383,7 @@ const puppetWarpArmed =
     } catch (e) {
       if (!editorMountedRef.current || generation !== aiPaletteSaveGenerationRef.current) return;
       setAiPaletteSuggestSavedMsg(null);
-      setAiPaletteSuggestError(t("studio.hostStatus.paletteSaveFailed", { detail: e instanceof Error ? e.message : String(e) }, "SQLite/OPFS 팔레트 저장에 실패했습니다. 제안은 현재 탭 메모리에만 남고 라이브러리에는 저장되지 않았습니다: {detail}"));
+      setAiPaletteSuggestError(t("studio.hostStatus.paletteSaveFailed", { detail: e instanceof Error ? e.message : String(e) }, "SQLite/OPFS 팔레트 저장에 실패했어요. 제안은 현재 탭 메모리에만 남고 라이브러리에는 저장되지 않았어요: {detail}"));
     }
   }
 
@@ -15464,7 +15464,7 @@ const puppetWarpArmed =
       },
       setError,
       groupBlockedMessage: t("studio.hostStatus.emeresGroupBlocked", "그룹에 속한 요소는 이메레스로 저장할 수 없어요. 그룹을 해제한 뒤 다시 시도하세요."),
-      saveFailedMessage: t("studio.hostStatus.emeresSaveFailed", "SQLite/OPFS 이메레스 보관함에 저장하지 못했습니다."),
+      saveFailedMessage: t("studio.hostStatus.emeresSaveFailed", "SQLite/OPFS 이메레스 보관함에 저장하지 못했어요."),
     });
   }
   const emeresUnderlayCount = elements.filter((e) => e.emeresSourceId != null).length;
@@ -15488,9 +15488,9 @@ const puppetWarpArmed =
         const { planStudioIllustrationTemplateInsertion } = await import("./catalog/studio-illustration-template-insertion");
         if (!canApplyDeferredComipoAction(deferredAction)) return false;
         const plan = planStudioIllustrationTemplateInsertion(template.id, activeElementsRef.current, canvasH, uid, resolveAssetUrl);
-        if (!plan) throw new Error(t("studio.hostStatus.sceneTemplateNotFound", "장면 템플릿을 찾을 수 없습니다."));
+        if (!plan) throw new Error(t("studio.hostStatus.sceneTemplateNotFound", "장면 템플릿을 찾을 수 없어요."));
         if (masterEditMode && plan.canvasH > canvasH) {
-          throw new Error(t("studio.hostStatus.sceneNeedsLongerCanvas", "이 장면은 더 긴 캔버스가 필요합니다. 일반 페이지에 추가해 주세요."));
+          throw new Error(t("studio.hostStatus.sceneNeedsLongerCanvas", "이 장면은 더 긴 캔버스가 필요해요. 일반 페이지에 추가해 주세요."));
         }
         if (!commit(plan.elements, { canvasH: plan.canvasH })) return false;
         setSelectedId(plan.firstElementId); setTool("select"); setMenu(null);
@@ -15503,7 +15503,7 @@ const puppetWarpArmed =
       if (!canApplyDeferredComipoAction(deferredAction)) return false;
       const result = runStudioPageAddSceneTemplate(studioInsertState(), template.id, uid);
       if (!result.ok) {
-        setError(t("studio.hostStatus.sceneFitFailed", "장면을 이 컷에 맞출 수 없습니다."));
+        setError(t("studio.hostStatus.sceneFitFailed", "장면을 이 컷에 맞출 수 없어요."));
         return false;
       }
       setMenu(null);
@@ -15513,7 +15513,7 @@ const puppetWarpArmed =
     } catch (error) {
       console.error("Failed to load the Studio scene insertion engine:", error);
       if (canApplyDeferredComipoAction(deferredAction)) {
-        setError(error instanceof Error ? error.message : t("studio.hostStatus.sceneInsertEngineLoadFailed", "장면 배치 엔진을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."));
+        setError(error instanceof Error ? error.message : t("studio.hostStatus.sceneInsertEngineLoadFailed", "장면 배치 엔진을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."));
       }
       return false;
     } finally {
@@ -15526,8 +15526,8 @@ const puppetWarpArmed =
       targetFrameId, dialogueScript, comipoActionBusyRef, captureDeferredComipoAction,
       canApplyDeferredComipoAction, studioInsertState, commit, setDialogueScript,
       setMenu, setTool, setError,
-      placeFailedMessage: t("studio.hostStatus.dialoguePlaceFailed", "대사를 컷 안에 배치하지 못했습니다. 대사 길이를 줄여 보세요."),
-      engineLoadFailedMessage: t("studio.hostStatus.dialogueEngineLoadFailed", "대사 배치 엔진을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."),
+      placeFailedMessage: t("studio.hostStatus.dialoguePlaceFailed", "대사를 컷 안에 배치하지 못했어요. 대사 길이를 줄여 보세요."),
+      engineLoadFailedMessage: t("studio.hostStatus.dialogueEngineLoadFailed", "대사 배치 엔진을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."),
     });
   }
 
@@ -15620,7 +15620,7 @@ const puppetWarpArmed =
           return "memory";
         } catch (cause) {
           if (editorMountedRef.current) {
-            setError(cause instanceof Error ? cause.message : t("studio.hostStatus.clipChangeApplyFailed", "클립 변경을 적용하지 못했습니다."));
+            setError(cause instanceof Error ? cause.message : t("studio.hostStatus.clipChangeApplyFailed", "클립 변경을 적용하지 못했어요."));
           }
           return "rejected";
         }
@@ -15658,12 +15658,12 @@ const puppetWarpArmed =
         } catch (validationError) {
           setError(validationError instanceof Error
             ? validationError.message
-            : t("studio.hostStatus.clipChangeApplyFailed", "클립 변경을 적용하지 못했습니다."));
+            : t("studio.hostStatus.clipChangeApplyFailed", "클립 변경을 적용하지 못했어요."));
           return "rejected";
         }
         clipMemoryModeRef.current = true;
         setClipStorageState("memory");
-        setError(t("studio.hostStatus.clipSaveFallback", { detail: cause instanceof Error ? cause.message : String(cause) }, "SQLite/OPFS 저장에 실패해 클립 변경을 현재 탭 메모리에만 유지합니다. 새로고침하면 사라집니다: {detail}"));
+        setError(t("studio.hostStatus.clipSaveFallback", { detail: cause instanceof Error ? cause.message : String(cause) }, "SQLite/OPFS 저장에 실패해 클립 변경을 현재 탭 메모리에만 유지해요. 새로고침하면 사라져요: {detail}"));
         return "memory";
       }
     };
@@ -15969,7 +15969,7 @@ const puppetWarpArmed =
         encode: (out) => encodeStudioPixelEditResultPng(out as HTMLCanvasElement),
         yieldControl: yieldStudioPixelEditMainThread,
       });
-      if (!src) throw new Error(t("studio.hostStatus.adjustCanvasCreateFailed", "조정 캔버스를 만들지 못했습니다."));
+      if (!src) throw new Error(t("studio.hostStatus.adjustCanvasCreateFailed", "조정 캔버스를 만들지 못했어요."));
       if (!canApplyStudioMutation(mutationTicket)) return;
       if (isLatestLayerContentMutationLocked(target.id)) return;
       if (!patchEl(target.id, { src } as Partial<El>)) return;
@@ -15978,7 +15978,7 @@ const puppetWarpArmed =
       setError(null);
     } catch (err) {
       console.error("Failed to apply pixel selection adjust:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.selectionAdjustFailed", "선택 영역 조정에 실패했습니다."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.selectionAdjustFailed", "선택 영역 조정에 실패했어요."));
     } finally {
       setPixelBusy(false);
     }
@@ -16012,7 +16012,7 @@ const puppetWarpArmed =
       await yieldStudioPixelEditMainThread();
       const extracted =
         mask && extractSelectionToCanvas(img, w, h, mask, bounds, createStudioPixelEditCanvas);
-      if (!extracted) throw new Error(t("studio.hostStatus.selectionExtractFailed", "선택 영역을 추출하지 못했습니다."));
+      if (!extracted) throw new Error(t("studio.hostStatus.selectionExtractFailed", "선택 영역을 추출하지 못했어요."));
       await yieldStudioPixelEditMainThread();
       const src = await encodeStudioPixelEditResultPng(extracted.canvas as HTMLCanvasElement);
       // 원본 픽셀 박스 → 표시 정규화(반전 되돌림) → 페이지 좌표. 회전은 프레임이 흡수한다.
@@ -16049,7 +16049,7 @@ const puppetWarpArmed =
           planSelectionAdjust("delete"),
           createStudioPixelEditCanvas
         );
-        if (!cleared) throw new Error(t("studio.hostStatus.selectionDeleteFromOriginalFailed", "원본에서 선택 영역을 지우지 못했습니다."));
+        if (!cleared) throw new Error(t("studio.hostStatus.selectionDeleteFromOriginalFailed", "원본에서 선택 영역을 지우지 못했어요."));
         await yieldStudioPixelEditMainThread();
         cutSrc = await encodeStudioPixelEditResultPng(cleared as HTMLCanvasElement);
       }
@@ -16064,7 +16064,7 @@ const puppetWarpArmed =
       setError(null);
     } catch (err) {
       console.error("Failed to extract pixel selection:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.selectionNewLayerFailed", "선택 영역을 새 레이어로 만들지 못했습니다."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.selectionNewLayerFailed", "선택 영역을 새 레이어로 만들지 못했어요."));
     } finally {
       setPixelBusy(false);
     }
@@ -16114,7 +16114,7 @@ const puppetWarpArmed =
         encode: (out) => encodeStudioPixelEditResultPng(out as HTMLCanvasElement),
         yieldControl: yieldStudioPixelEditMainThread,
       });
-      if (!src) throw new Error(t("studio.hostStatus.transformCanvasCreateFailed", "변형 캔버스를 만들지 못했습니다."));
+      if (!src) throw new Error(t("studio.hostStatus.transformCanvasCreateFailed", "변형 캔버스를 만들지 못했어요."));
       if (!canApplyStudioMutation(mutationTicket)) return;
       if (isLatestLayerContentMutationLocked(target.id)) return;
       // 협업 잠금/스냅샷 경합으로 커밋이 거절되면 마퀴만 먼저 움직여 픽셀과
@@ -16141,7 +16141,7 @@ const puppetWarpArmed =
       setError(null);
     } catch (err) {
       console.error("Failed to apply selection content transform:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.selectionTransformFailed", "선택 내용 변형에 실패했습니다."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.selectionTransformFailed", "선택 내용 변형에 실패했어요."));
     } finally {
       setPixelBusy(false);
     }
@@ -16183,7 +16183,7 @@ const puppetWarpArmed =
         { yieldControl: yieldStudioPixelEditMainThread },
         createStudioPixelEditCanvas,
       );
-      if (!out) throw new Error(t("studio.hostStatus.fillCanvasCreateFailed", "채우기 캔버스를 만들지 못했습니다."));
+      if (!out) throw new Error(t("studio.hostStatus.fillCanvasCreateFailed", "채우기 캔버스를 만들지 못했어요."));
       await yieldStudioPixelEditMainThread();
       const src = await encodeStudioPixelEditResultPng(out as HTMLCanvasElement);
       if (!canApplyStudioMutation(mutationTicket)) return;
@@ -16194,7 +16194,7 @@ const puppetWarpArmed =
       setError(null);
     } catch (err) {
       console.error("Failed to apply content-aware fill:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.contentAwareFillFailed", "콘텐츠 인식 채우기에 실패했습니다."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.contentAwareFillFailed", "콘텐츠 인식 채우기에 실패했어요."));
     } finally {
       setPixelBusy(false);
     }
@@ -16245,7 +16245,7 @@ const puppetWarpArmed =
     } catch (err) {
       if (controller.signal.aborted || (err instanceof Error && err.name === "AbortError")) return;
       console.error("Failed to apply liquify stroke:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.liquifyApplyFailed", "리퀴파이 적용에 실패했습니다."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.liquifyApplyFailed", "리퀴파이 적용에 실패했어요."));
     } finally {
       if (liquifyAbortRef.current === controller) {
         liquifyAbortRef.current = null;
@@ -16342,7 +16342,7 @@ const puppetWarpArmed =
         }
       },
       setSmudgeBusy, setError,
-      applyFailedMessage: t("studio.hostStatus.smudgeApplyFailed", "문지르기를 적용하지 못했습니다."),
+      applyFailedMessage: t("studio.hostStatus.smudgeApplyFailed", "문지르기를 적용하지 못했어요."),
     });
   }
 
@@ -16360,8 +16360,8 @@ const puppetWarpArmed =
         }
       },
       setDodgeBurnBusy, setError,
-      canvasCreateFailedMessage: t("studio.hostStatus.canvasCreateFailed", "캔버스를 만들 수 없습니다."),
-      applyFailedMessage: t("studio.hostStatus.dodgeBurnApplyFailed", "닷지/번을 적용하지 못했습니다."),
+      canvasCreateFailedMessage: t("studio.hostStatus.canvasCreateFailed", "캔버스를 만들 수 없어요."),
+      applyFailedMessage: t("studio.hostStatus.dodgeBurnApplyFailed", "닷지/번을 적용하지 못했어요."),
     });
   }
 
@@ -16415,8 +16415,8 @@ const puppetWarpArmed =
         }
       },
       setWetMixBusy, setError,
-      canvasCreateFailedMessage: t("studio.hostStatus.canvasCreateFailed", "캔버스를 만들 수 없습니다."),
-      applyFailedMessage: t("studio.hostStatus.wetMixApplyFailed", "혼색 브러시를 적용하지 못했습니다."),
+      canvasCreateFailedMessage: t("studio.hostStatus.canvasCreateFailed", "캔버스를 만들 수 없어요."),
+      applyFailedMessage: t("studio.hostStatus.wetMixApplyFailed", "혼색 브러시를 적용하지 못했어요."),
     });
   }
 
@@ -16466,7 +16466,7 @@ const puppetWarpArmed =
         { points: pixelPoints, radiusPx, hardness: layerMaskHardness, strength: layerMaskStrength, mode: layerMaskPaintMode },
         createStudioPixelEditCanvas
       );
-      if (!out) throw new Error(t("studio.hostStatus.maskResultCreateFailed", "마스크 결과를 만들지 못했습니다."));
+      if (!out) throw new Error(t("studio.hostStatus.maskResultCreateFailed", "마스크 결과를 만들지 못했어요."));
       await yieldStudioPixelEditMainThread();
       const maskSrc = await encodeStudioPixelEditResultPng(out as HTMLCanvasElement);
       if (!canApplyStudioMutation(mutationTicket)) return;
@@ -16475,7 +16475,7 @@ const puppetWarpArmed =
       setError(null);
     } catch (err) {
       console.error("Failed to bake layer mask stroke:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.maskApplyFailed", "마스크 적용에 실패했습니다."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.maskApplyFailed", "마스크 적용에 실패했어요."));
     } finally {
       setLayerMaskBusy(false);
     }
@@ -16577,7 +16577,7 @@ const puppetWarpArmed =
         { points: pixelPoints, radiusPx, hardness: filterMaskHardness, strength: filterMaskStrength, mode: filterMaskPaintMode },
         createStudioPixelEditCanvas
       );
-      if (!out) throw new Error(t("studio.hostStatus.filterMaskResultCreateFailed", "필터 마스크 결과를 만들지 못했습니다."));
+      if (!out) throw new Error(t("studio.hostStatus.filterMaskResultCreateFailed", "필터 마스크 결과를 만들지 못했어요."));
       await yieldStudioPixelEditMainThread();
       const filterMaskSrc = await encodeStudioPixelEditResultPng(out as HTMLCanvasElement);
       if (!canApplyStudioMutation(mutationTicket)) return;
@@ -16586,7 +16586,7 @@ const puppetWarpArmed =
       setError(null);
     } catch (err) {
       console.error("Failed to bake filter mask stroke:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.filterMaskApplyFailed", "필터 마스크 적용에 실패했습니다."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.filterMaskApplyFailed", "필터 마스크 적용에 실패했어요."));
     } finally {
       setFilterMaskBusy(false);
     }
@@ -16708,7 +16708,7 @@ const puppetWarpArmed =
     } catch (err) {
       if (controller.signal.aborted || (err instanceof Error && err.name === "AbortError")) return;
       console.error("Failed to bake heal/clone stroke:", err);
-      setError(err instanceof Error ? err.message : t("studio.hostStatus.healBrushApplyFailed", "복구 브러시 적용에 실패했습니다."));
+      setError(err instanceof Error ? err.message : t("studio.hostStatus.healBrushApplyFailed", "복구 브러시 적용에 실패했어요."));
     } finally {
       if (healCloneAbortRef.current === controller) {
         healCloneAbortRef.current = null;
@@ -16725,7 +16725,7 @@ const puppetWarpArmed =
       index, masterEditMode, activeSurfaceReviewLocked, selected, groups,
       pagesHistory, activePageId: activePage.id, setHistoryBrushSourceIndex,
       setHistoryBrushSourceSrc, setError,
-      sourceMissingMessage: t("studio.hostStatus.historyBrushSourceMissing", "이 시점엔 같은 레이어가 없어 히스토리 브러시 소스로 지정할 수 없습니다."),
+      sourceMissingMessage: t("studio.hostStatus.historyBrushSourceMissing", "이 시점엔 같은 레이어가 없어 히스토리 브러시 소스로 지정할 수 없어요."),
     });
   }
 
@@ -16754,8 +16754,8 @@ const puppetWarpArmed =
     return buildStudioAdvancedFillSelectionMask({
       pixelSel, target, width, height,
       createCanvas: createStudioPixelEditCanvas,
-      maskCreateFailedMessage: t("studio.hostStatus.selectionAreaMaskCreateFailed", "선택 영역 마스크를 만들지 못했습니다."),
-      maskReadFailedMessage: t("studio.hostStatus.selectionAreaMaskReadFailed", "선택 영역 마스크를 읽지 못했습니다."),
+      maskCreateFailedMessage: t("studio.hostStatus.selectionAreaMaskCreateFailed", "선택 영역 마스크를 만들지 못했어요."),
+      maskReadFailedMessage: t("studio.hostStatus.selectionAreaMaskReadFailed", "선택 영역 마스크를 읽지 못했어요."),
     });
   }
 
@@ -16902,8 +16902,8 @@ const puppetWarpArmed =
       setMarqueeIds([]);
       const shouldAutoSelectLatestDraw = selected?.type !== "image" && selected?.type !== "draw";
       const readyStatus = entry.target.sourceElementCount > 0
-        ? t("studio.hostFillGuide.vectorReference", { count: entry.target.sourceElementCount }, "표시 중인 벡터 선화 {count}개를 참조합니다. 닫힌 영역을 탭하세요. 적용 전까지 문서는 바뀌지 않습니다.")
-        : t("studio.hostFillGuide.emptyPage", "빈 페이지 전체를 채울 준비가 됐어요. 캔버스를 탭하면 가장 아래에 색 레이어를 만들고, 적용 전까지 문서는 바뀌지 않습니다.");
+        ? t("studio.hostFillGuide.vectorReference", { count: entry.target.sourceElementCount }, "표시 중인 벡터 선화 {count}개를 참조해요. 닫힌 영역을 탭하세요. 적용 전까지 문서는 바뀌지 않아요.")
+        : t("studio.hostFillGuide.emptyPage", "빈 페이지 전체를 채울 준비가 됐어요. 캔버스를 탭하면 가장 아래에 색 레이어를 만들고, 적용 전까지 문서는 바뀌지 않아요.");
       const openInspector = () => {
         if (shouldAutoSelectLatestDraw) {
           for (let i = activeElementsRef.current.length - 1; i >= 0; i -= 1) {
@@ -16968,11 +16968,11 @@ const puppetWarpArmed =
     advancedFillVirtualReferenceRef.current = null;
     setTool("select");
     const readyStatus = typeof advancedFillSettings.lassoFill === "string"
-      ? t("studio.lassoEraser.guide", "지울 영역을 둘러싸세요. 손을 떼면 적용되며 한 번에 되돌릴 수 있습니다.")
+      ? t("studio.lassoEraser.guide", "지울 영역을 둘러싸세요. 손을 떼면 적용되며 한 번에 되돌릴 수 있어요.")
       : advancedFillSettings.lassoFill ? t("studio.lassoEraser.fillGuide", "도구를 켜고 채울 영역을 둘러싸세요.")
       : automaticallySelected
       ? `‘${target.name || elementLabel(target)}’ 레이어를 선택하고 채우기를 준비했어요. 캔버스의 닫힌 영역을 탭하세요.`
-      : t("studio.hostFillGuide.tapClosedArea", "캔버스의 닫힌 영역을 탭하세요. 적용 전까지는 문서가 바뀌지 않습니다.");
+      : t("studio.hostFillGuide.tapClosedArea", "캔버스의 닫힌 영역을 탭하세요. 적용 전까지는 문서가 바뀌지 않아요.");
     if (selected?.id !== target.id || marqueeIds.length > 0) {
       if (automaticallySelected) {
         advancedFillAutoArmTargetRef.current = { targetId: target.id, status: readyStatus };
@@ -17049,7 +17049,7 @@ const puppetWarpArmed =
           noClip: true,
         };
       } catch (error) {
-        const message = resolveStudioVectorReferenceErrorFromCause(error) ?? (error instanceof Error ? error.message : t("studio.hostStatus.vectorFillLayerCreateFailed", "벡터 채색 레이어를 만들지 못했습니다."));
+        const message = resolveStudioVectorReferenceErrorFromCause(error) ?? (error instanceof Error ? error.message : t("studio.hostStatus.vectorFillLayerCreateFailed", "벡터 채색 레이어를 만들지 못했어요."));
         setAdvancedFillStatus(message);
         setError(message);
         return;
@@ -17284,7 +17284,7 @@ const puppetWarpArmed =
     const discardedId = drawingRef.current?.id;
     if (discardedId && pendingStrokeAdmissionRef.current?.has(discardedId)) {
       if (drawingRef.current) pendingStrokeAdmissionRef.current.update(drawingRef.current);
-      pendingStrokeAdmissionRef.current.cancel(discardedId, t("studio.hostStatus.strokeRecoveryKept", "입력 준비 중 접촉이 중단되어 원본을 획 복구에 보관했습니다."));
+      pendingStrokeAdmissionRef.current.cancel(discardedId, t("studio.hostStatus.strokeRecoveryKept", "입력 준비 중 접촉이 중단되어 원본을 획 복구에 보관했어요."));
       drawingRef.current = null;
       releaseDrawingPointerSession();
       stopQuickShapeTracking();
@@ -18288,8 +18288,8 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
   function commitEditText(finalValue: string) {
     return runStudioCommitEditText({
       finalValue, editing, elementById, webtoonTheme, addEl, patchEl, setEditing, endLiveResourceEdit,
-      authorityChangedMessage: t("studio.hostStatus.newTextAuthorityChanged", "원고나 편집 권한이 바뀌어 글자를 추가할 수 없습니다."),
-      insertFailedMessage: t("studio.hostStatus.newTextInsertFailed", "지금은 원고에 글자를 추가할 수 없습니다."),
+      authorityChangedMessage: t("studio.hostStatus.newTextAuthorityChanged", "원고나 편집 권한이 바뀌어 글자를 추가할 수 없어요."),
+      insertFailedMessage: t("studio.hostStatus.newTextInsertFailed", "지금은 원고에 글자를 추가할 수 없어요."),
     });
   }
 
@@ -18769,7 +18769,7 @@ function clearSelectionForEdit() {
       disarmAllPixelTools();
       const { resolveStudioRasterEditErrorFromCause } = await import("./status-i18n/studio-producer-error-i18n-exports-raster");
       setError(preparationError instanceof Error
-        ? (resolveStudioRasterEditErrorFromCause(preparationError) ?? preparationError.message) : t("studio.hostStatus.pixelSelectionRasterPrepareFailed", "픽셀 선택용 래스터 복사본을 준비하지 못했습니다."));
+        ? (resolveStudioRasterEditErrorFromCause(preparationError) ?? preparationError.message) : t("studio.hostStatus.pixelSelectionRasterPrepareFailed", "픽셀 선택용 래스터 복사본을 준비하지 못했어요."));
     } finally {
       if (runId === pixelMarqueeRasterPreparationRunIdRef.current) {
         if (pixelMarqueeRasterPreparationActivationRef.current?.runId === runId) {
@@ -19100,7 +19100,7 @@ function clearSelectionForEdit() {
       ) return;
       const latestContext = currentStudioFilterPageRasterContext(layerName, rasterRuntime, studioSelectedFilterLayerId);
       if (!rasterRuntime.isStudioEditableRasterCopyPlanCurrent(planned.plan, latestContext.input)) {
-        throw new Error(t("studio.hostStatus.filterPreviewPageChanged", "필터 미리보기 준비 중 페이지가 바뀌었습니다. 최신 화면에서 다시 시도해 주세요."));
+        throw new Error(t("studio.hostStatus.filterPreviewPageChanged", "필터 미리보기 준비 중 페이지가 바뀌었어요. 최신 화면에서 다시 시도해 주세요."));
       }
       const image = {
         ...rasterRuntime.materializeStudioEditableRasterCopy({
@@ -19134,7 +19134,7 @@ function clearSelectionForEdit() {
       if (controller.signal.aborted || runId !== studioFilterPreparationRunIdRef.current) return;
       const { resolveStudioRasterEditErrorFromCause } = await import("./status-i18n/studio-producer-error-i18n-exports-raster");
       setError(filterError instanceof Error
-        ? (resolveStudioRasterEditErrorFromCause(filterError) ?? filterError.message) : t("studio.hostStatus.filterPreviewPrepareFailed", "현재 페이지의 필터 미리보기를 준비하지 못했습니다."));
+        ? (resolveStudioRasterEditErrorFromCause(filterError) ?? filterError.message) : t("studio.hostStatus.filterPreviewPrepareFailed", "현재 페이지의 필터 미리보기를 준비하지 못했어요."));
     } finally {
       if (runId === studioFilterPreparationRunIdRef.current) {
         studioFilterPreparationAbortRef.current = null;
@@ -19357,7 +19357,7 @@ function clearSelectionForEdit() {
       }
       const { resolveStudioRasterEditErrorFromCause } = await import("./status-i18n/studio-producer-error-i18n-exports-raster");
       setError(preparationError instanceof Error
-        ? (resolveStudioRasterEditErrorFromCause(preparationError) ?? preparationError.message) : t("studio.hostStatus.editRasterPrepareFailed", "편집용 래스터 복사본을 준비하지 못했습니다."));
+        ? (resolveStudioRasterEditErrorFromCause(preparationError) ?? preparationError.message) : t("studio.hostStatus.editRasterPrepareFailed", "편집용 래스터 복사본을 준비하지 못했어요."));
     } finally {
       if (runId === studioFilterPreparationRunIdRef.current) {
         studioFilterPreparationAbortRef.current = null;
@@ -19550,7 +19550,7 @@ function clearSelectionForEdit() {
   const studioFilterUnavailableReason = studioFilterSessionBusyReason ?? (
     activeSurfaceReviewLocked ? t("studio.hostReason.filterReviewLocked", "검토 잠금을 해제한 뒤 필터를 적용하세요.")
     : studioFilterSharedPage && !studioDirectImageFilterTarget
-      ? t("studio.hostReason.filterSharedPageCompositePending", "공동 작업 문서의 페이지 합성 필터는 준비 중입니다. 지금은 이미지 레이어를 선택해 필터를 적용하세요.")
+      ? t("studio.hostReason.filterSharedPageCompositePending", "공동 작업 문서의 페이지 합성 필터는 준비 중이에요. 지금은 이미지 레이어를 선택해 필터를 적용하세요.")
     : masterEditMode && selected?.type !== "image"
       ? t("studio.hostReason.filterMasterSelectImageLayer", "마스터 편집에서는 필터를 적용할 이미지 레이어를 선택하세요.")
     : masterEditMode && selectedImageMutationLocked
@@ -20007,7 +20007,7 @@ function clearSelectionForEdit() {
       ensureSharedDocumentAvailableForExport,
       sharedDocRequiredError: hostErrorText("studio.hostError.sharedDocRequiredVectorPdf", "공동 문서를 불러온 뒤 벡터 PDF로 내보낼 수 있어요."),
       handleCapturePagesForPreset, activePage, title,
-      captureCreateFailedMessage: t("studio.hostStatus.vectorPdfCaptureCreateFailed", "벡터 PDF용 현재 페이지 캡처를 만들지 못했습니다."),
+      captureCreateFailedMessage: t("studio.hostStatus.vectorPdfCaptureCreateFailed", "벡터 PDF용 현재 페이지 캡처를 만들지 못했어요."),
     });
   }
 
@@ -21236,7 +21236,7 @@ function clearSelectionForEdit() {
       ? livingInkSelectionSnapshot(config)
       : null;
     if (scope === "selection" && !selection) {
-      setError(t("studio.hostStatus.livingInkNoPixelSelection", "현재 수채 번짐 레이어에 사용할 수 있는 픽셀 선택이 없습니다."));
+      setError(t("studio.hostStatus.livingInkNoPixelSelection", "현재 수채 번짐 레이어에 사용할 수 있는 픽셀 선택이 없어요."));
       return;
     }
     const routeKey = `studio-living-ink-action:${activePage.id}:${kind}:${uid()}`;
@@ -21290,7 +21290,7 @@ function clearSelectionForEdit() {
       });
       if (!transaction.ok) throw new Error(transaction.message);
       if (!commit([...transaction.transaction.nextElements], undefined, activePage.id)) {
-        throw new Error(t("studio.hostLivingInk.lockedSaveFailed", { action: kind === "fix" ? t("studio.hostLivingInk.actionFix", "정착") : t("studio.hostLivingInk.actionClear", "지우기") }, "문서가 잠겨 Living Ink {action}를 저장하지 못했습니다."));
+        throw new Error(t("studio.hostLivingInk.lockedSaveFailed", { action: kind === "fix" ? t("studio.hostLivingInk.actionFix", "정착") : t("studio.hostLivingInk.actionClear", "지우기") }, "문서가 잠겨 Living Ink {action}를 저장하지 못했어요."));
       }
       transactionCommitted = true;
       if (livingInkClearRequest) {
@@ -21321,7 +21321,7 @@ function clearSelectionForEdit() {
         livingInkAcceptedAuthorityRef.current = null;
         livingInkRejectedAuthorityRef.current = committedAuthority;
         const actionLabel = kind === "fix" ? t("studio.hostLivingInk.actionFix", "정착") : t("studio.hostLivingInk.actionClear", "지우기");
-        const message = t("studio.hostStatus.livingInkPngSavedStateFailed", { actionLabel }, "{actionLabel} PNG는 저장됐지만 물리 상태 고정에 실패해 재열기 전까지 편집을 비활성화합니다.");
+        const message = t("studio.hostStatus.livingInkPngSavedStateFailed", { actionLabel }, "{actionLabel} PNG는 저장됐지만 물리 상태 고정에 실패해 재열기 전까지 편집을 비활성화해요.");
         setError(message);
         void livingInkCoordinatorRef.current.failClosed(message);
       } else {
@@ -21344,7 +21344,7 @@ function clearSelectionForEdit() {
       setError(
         cause instanceof Error
           ? cause.message
-          : t("studio.hostLivingInk.actionFailed", { action: kind === "fix" ? t("studio.hostLivingInk.actionFix", "정착") : t("studio.hostLivingInk.actionClear", "지우기") }, "수채 번짐 {action}를 완료하지 못했습니다."),
+          : t("studio.hostLivingInk.actionFailed", { action: kind === "fix" ? t("studio.hostLivingInk.actionFix", "정착") : t("studio.hostLivingInk.actionClear", "지우기") }, "수채 번짐 {action}를 완료하지 못했어요."),
       );
     } finally {
       // A committed action remains input-exclusive until StudioKonvaImageNode proves that the

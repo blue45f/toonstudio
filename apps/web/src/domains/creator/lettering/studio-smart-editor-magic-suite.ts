@@ -235,7 +235,7 @@ export function mergeEdSpeechBubbles(
   if (bubbles.length < 2 || bubbles.length > 5) {
     return {
       merged: false,
-      reasonKo: "말풍선 병합(그룹 말풍선)은 2개 이상 5개 이하의 말풍선을 선택해야 실행됩니다.",
+      reasonKo: "말풍선 병합(그룹 말풍선)은 2개 이상 5개 이하의 말풍선을 선택해야 실행돼요.",
       compoundSvgPathD: "",
       sourceBubbleIds: [],
     };
@@ -524,7 +524,7 @@ export function prepareMgMultiImageRetouchJob(params: {
   if (params.referenceImageUrls.length === 0) {
     return {
       valid: false,
-      reasonKo: "AI 리터치를 실행하려면 최소 1장의 참조 이미지를 선택해야 합니다.",
+      reasonKo: "AI 리터치를 실행하려면 최소 1장의 참조 이미지를 선택해야 해요.",
       model: params.model,
       acceptedImages: [],
       compiledPrompt: "",
@@ -533,7 +533,7 @@ export function prepareMgMultiImageRetouchJob(params: {
   if (params.referenceImageUrls.length > 5) {
     return {
       valid: false,
-      reasonKo: "AI 리터치 다중 이미지 합성(최대 5장) 한도를 초과했습니다.",
+      reasonKo: "AI 리터치 다중 이미지 합성(최대 5장) 한도를 초과했어요.",
       model: params.model,
       acceptedImages: params.referenceImageUrls.slice(0, 5),
       compiledPrompt: "",

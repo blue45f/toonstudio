@@ -175,16 +175,16 @@ export function ReferenceAssetsPage() {
       signal: controller.signal,
       headers: { Accept: "application/json" },
     }).then(async (response) => {
-      if (response.status === 429) throw new Error(resourceStatusText("resources.status.referenceAssets.tooManyRequests", "검색 요청이 많습니다. 잠시 후 다시 시도하세요."));
-      if (!response.ok) throw new Error(resourceStatusText("resources.status.referenceAssets.serverConnectFailed", "Met 검색 서버에 연결하지 못했습니다."));
+      if (response.status === 429) throw new Error(resourceStatusText("resources.status.referenceAssets.tooManyRequests", "검색 요청이 많아요. 잠시 후 다시 시도하세요."));
+      if (!response.ok) throw new Error(resourceStatusText("resources.status.referenceAssets.serverConnectFailed", "Met 검색 서버에 연결하지 못했어요."));
       const parsedResult = parseSearchResult(await response.json());
-      if (!parsedResult || parsedResult.provider !== "met") throw new Error(resourceStatusText("resources.status.referenceAssets.responseFormatFailed", "검색 응답 형식을 확인하지 못했습니다."));
+      if (!parsedResult || parsedResult.provider !== "met") throw new Error(resourceStatusText("resources.status.referenceAssets.responseFormatFailed", "검색 응답 형식을 확인하지 못했어요."));
       if (!disposed) setResult(parsedResult);
     }).catch((cause: unknown) => {
       if (disposed) return;
       setRequestError(controller.signal.aborted
-        ? resourceStatusText("resources.status.referenceAssets.searchTimeout", "검색 시간이 초과되었습니다. 조건을 줄이거나 다시 시도하세요.")
-        : cause instanceof Error ? cause.message : resourceStatusText("resources.status.referenceAssets.searchFailed", "검색하지 못했습니다."));
+        ? resourceStatusText("resources.status.referenceAssets.searchTimeout", "검색 시간이 초과됐어요. 조건을 줄이거나 다시 시도하세요.")
+        : cause instanceof Error ? cause.message : resourceStatusText("resources.status.referenceAssets.searchFailed", "검색하지 못했어요."));
     }).finally(() => {
       window.clearTimeout(timeout);
       if (!disposed) setLoading(false);
@@ -272,7 +272,7 @@ export function ReferenceAssetsPage() {
   const toggleSaved = (item: CreatorResource) => {
     const remove = savedIds.has(item.id);
     if (!remove && workspace.saved.length >= 200) {
-      toast(resourceStatusText("resources.status.referenceAssets.boardLimitReached", "연구 보드는 최대 200개까지 저장할 수 있습니다. 기존 자료를 정리한 뒤 다시 시도하세요."), { tone: "error" });
+      toast(resourceStatusText("resources.status.referenceAssets.boardLimitReached", "연구 보드는 최대 200개까지 저장할 수 있어요. 기존 자료를 정리한 뒤 다시 시도하세요."), { tone: "error" });
       return;
     }
     void update((value) => ({
@@ -283,7 +283,7 @@ export function ReferenceAssetsPage() {
           ? value.saved
           : [...value.saved, item],
     })).then((committed) => {
-      if (committed) toast(remove ? "연구 보드에서 제거했습니다." : "연구 보드에 저장했습니다.", { tone: "success" });
+      if (committed) toast(remove ? "연구 보드에서 제거했어요." : "연구 보드에 저장했어요.", { tone: "success" });
     });
   };
 
@@ -291,7 +291,7 @@ export function ReferenceAssetsPage() {
     const currentIds = comparison.map((candidate) => candidate.id);
     const nextIds = nextReferenceComparison(currentIds, item.id, MAX_COMPARISON);
     if (!currentIds.includes(item.id) && nextIds.length === currentIds.length) {
-      toast(`비교 보드에는 최대 ${MAX_COMPARISON}개까지 담을 수 있습니다.`, { tone: "error" });
+      toast(`비교 보드에는 최대 ${MAX_COMPARISON}개까지 담을 수 있어요.`, { tone: "error" });
       return;
     }
     setComparison(nextIds.map((id) => comparison.find((candidate) => candidate.id === id) ?? item));
@@ -391,11 +391,11 @@ export function ReferenceAssetsPage() {
       ) : null}
 
       <div aria-live="polite" aria-atomic="true" className="space-y-2 text-sm leading-6 text-fg-2">
-        {loading ? <p role="status" className="inline-flex items-center gap-2"><Loader2 className="size-4 animate-spin" aria-hidden="true" /> 공개 이용 조건과 작품 메타데이터를 확인하고 있습니다…</p> : null}
+        {loading ? <p role="status" className="inline-flex items-center gap-2"><Loader2 className="size-4 animate-spin" aria-hidden="true" /> 공개 이용 조건과 작품 메타데이터를 확인하고 있어요…</p> : null}
         {formError ? <p role="alert" className="font-semibold text-fg">{formError}</p> : null}
         {requestError ? <p role="alert" className="font-semibold text-fg">{requestError}</p> : null}
         {!loading && result?.message && view.mode === "results" ? <p><Info className="mr-1 inline size-4" aria-hidden="true" /> {result.message}</p> : null}
-        {result?.status === "partial" ? <p>일부 상세 응답은 제외했지만 확인된 자료는 계속 사용할 수 있습니다.</p> : null}
+        {result?.status === "partial" ? <p>일부 상세 응답은 제외했지만 확인된 자료는 계속 사용할 수 있어요.</p> : null}
       </div>
 
       {requestError ? (
@@ -425,21 +425,21 @@ export function ReferenceAssetsPage() {
       ) : null}
 
       {!loading && view.mode === "saved" && savedItems.length === 0 ? (
-        <EmptyState title={resourceStatusText("resources.status.referenceAssets.savedEmpty", "아직 저장한 레퍼런스가 없습니다")} description="검색 결과에서 북마크 버튼을 누르면 공개 이용 정보와 출처를 함께 이 브라우저의 연구 보드에 보관합니다." />
+        <EmptyState title={resourceStatusText("resources.status.referenceAssets.savedEmpty", "아직 저장한 레퍼런스가 없어요")} description="검색 결과에서 북마크 버튼을 누르면 공개 이용 정보와 출처를 함께 이 브라우저의 연구 보드에 보관해요." />
       ) : null}
 
       {!loading && sourceItems.length > 0 && visibleItems.length === 0 ? (
         <EmptyState
-          title={resourceStatusText("resources.status.referenceAssets.filteredEmpty", "현재 결과 필터와 일치하는 자료가 없습니다")}
-          description="결과 내 검색어나 문화권·분류 필터를 줄이면 다시 표시됩니다."
+          title={resourceStatusText("resources.status.referenceAssets.filteredEmpty", "현재 결과 필터와 일치하는 자료가 없어요")}
+          description="결과 내 검색어나 문화권·분류 필터를 줄이면 다시 표시돼요."
           action={<button type="button" className={`${RESOURCE_BUTTON} gap-2`} onClick={() => updateView({ within: "", department: "", culture: "", classification: "" })}><RotateCcw size={15} aria-hidden="true" /> 결과 필터 초기화</button>}
         />
       ) : null}
 
       {!loading && !requestError && view.mode === "results" && search.query && result && result.items.length === 0 ? (
         <EmptyState
-          title={resourceStatusText("resources.status.referenceAssets.verifiedEmpty", "검증해 표시할 자료를 찾지 못했습니다")}
-          description="검색 후보가 있어도 공개 도메인 표시나 안전한 이미지가 확인되지 않으면 제외됩니다. 더 넓은 키워드나 다른 부서로 다시 검색해 보세요."
+          title={resourceStatusText("resources.status.referenceAssets.verifiedEmpty", "검증해 표시할 자료를 찾지 못했어요")}
+          description="검색 후보가 있어도 공개 도메인 표시나 안전한 이미지가 확인되지 않으면 제외돼요. 더 넓은 키워드나 다른 부서로 다시 검색해 보세요."
           action={<button type="button" className={`${RESOURCE_BUTTON} gap-2`} onClick={() => setAdvancedOpen(true)}><SlidersHorizontal size={15} aria-hidden="true" /> 검색 조건 조정</button>}
         />
       ) : null}
@@ -454,17 +454,17 @@ export function ReferenceAssetsPage() {
             <div>
               <ShieldCheck className="size-5 text-accent" aria-hidden="true" />
               <h3 className="mt-3 font-bold text-fg">권리 상태 우선</h3>
-              <p className="mt-2 text-sm leading-6 text-fg-2">공개 도메인·CC0와 안전한 Met 이미지 호스트가 확인된 결과만 화면에 남깁니다.</p>
+              <p className="mt-2 text-sm leading-6 text-fg-2">공개 도메인·CC0와 안전한 Met 이미지 호스트가 확인된 결과만 화면에 남겨요.</p>
             </div>
             <div>
               <Tags className="size-5 text-accent" aria-hidden="true" />
               <h3 className="mt-3 font-bold text-fg">메타데이터 기반 탐색</h3>
-              <p className="mt-2 text-sm leading-6 text-fg-2">부서, 문화권, 시대, 오브젝트 유형, 재료와 태그를 장면 설계의 단서로 사용합니다.</p>
+              <p className="mt-2 text-sm leading-6 text-fg-2">부서, 문화권, 시대, 오브젝트 유형, 재료와 태그를 장면 설계의 단서로 사용해요.</p>
             </div>
             <div>
               <Scale className="size-5 text-accent" aria-hidden="true" />
               <h3 className="mt-3 font-bold text-fg">비교 후 저장</h3>
-              <p className="mt-2 text-sm leading-6 text-fg-2">최대 네 작품을 나란히 비교하고 선택한 자료만 출처와 함께 연구 보드로 넘깁니다.</p>
+              <p className="mt-2 text-sm leading-6 text-fg-2">최대 네 작품을 나란히 비교하고 선택한 자료만 출처와 함께 연구 보드로 넘겨요.</p>
             </div>
           </div>
         </SiteDisclosure>

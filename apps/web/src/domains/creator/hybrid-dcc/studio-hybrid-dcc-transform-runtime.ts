@@ -76,7 +76,7 @@ export function createStudioHybridDccTransformRuntime<T extends StudioHybridDccT
   const changed = () => { if (!disposed) latest().invalidate(); };
   const restoreLatest = () => {
     try { restore(target, latest().source.transform); }
-    catch (error) { latest().onNotice(error instanceof Error ? error.message : "원본 변환을 복원하지 못했습니다."); }
+    catch (error) { latest().onNotice(error instanceof Error ? error.message : "원본 변환을 복원하지 못했어요."); }
   };
   const cancel = (message = "") => {
     if (!gesture && !control.dragging) return false;
@@ -99,7 +99,7 @@ export function createStudioHybridDccTransformRuntime<T extends StudioHybridDccT
       latest().onNotice("변형 중 · Esc 취소");
     } catch (error) {
       cancel();
-      latest().onNotice(error instanceof Error ? error.message : "변형을 시작하지 못했습니다.");
+      latest().onNotice(error instanceof Error ? error.message : "변형을 시작하지 못했어요.");
     }
   };
   const finish = () => {
@@ -120,12 +120,12 @@ export function createStudioHybridDccTransformRuntime<T extends StudioHybridDccT
     if (result.kind === "commit") {
       try {
         state.onCommit(result.assetId, result.transform);
-        state.onNotice("변형을 적용 요청했습니다. 실행 결과는 편집기 상태에서 확인하세요.");
+        state.onNotice("변형을 적용 요청했어요. 실행 결과는 편집기 상태에서 확인하세요.");
       } catch (error) {
         restoreLatest();
-        state.onNotice(error instanceof Error ? error.message : "변형 적용에 실패했습니다.");
+        state.onNotice(error instanceof Error ? error.message : "변형 적용에 실패했어요.");
       }
-    } else state.onNotice(result.kind === "reject" ? result.message : "변경 없음 · 편집 기록을 추가하지 않았습니다.");
+    } else state.onNotice(result.kind === "reject" ? result.message : "변경 없음 · 편집 기록을 추가하지 않았어요.");
     state.invalidate();
   };
   control.attach(target);

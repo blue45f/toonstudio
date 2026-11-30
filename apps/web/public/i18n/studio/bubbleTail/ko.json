@@ -10,7 +10,7 @@
   "studio.bubbleTail.surfaceLabelBottom": "아래",
   "studio.bubbleTail.surfaceLabelLeft": "왼쪽",
   "studio.bubbleTail.surfaceLabelRight": "오른쪽",
-  "studio.bubbleTail.autoAttachHint": "자동 부착 중에는 면·위치·길이가 화자를 따라가요. 밑동 너비와 휘어짐은 계속 조절할 수 있어요.",
+  "studio.bubbleTail.autoAttachHint": "자동 부착 중에는 면, 위치, 길이가 화자를 따라가요. 밑동 너비와 휘어짐은 계속 조절할 수 있어요.",
   "studio.bubbleTail.attachmentPositionVertical": "부착 위치 · 세로",
   "studio.bubbleTail.attachmentPositionHorizontal": "부착 위치 · 가로",
   "studio.bubbleTail.length": "꼬리 길이",
@@ -38,5 +38,5 @@
   "studio.bubbleTail.endAngleCenter": "중앙",
   "studio.bubbleTail.endAngleRight": "오른쪽",
   "studio.bubbleTail.attachmentPosition": "부착 위치",
-  "studio.bubbleTail.continueSpeechSingleTail": "이어 말하기는 한 화자의 긴 대사를 위한 형태라 주 꼬리 하나만 사용해요."
+  "studio.bubbleTail.continueSpeechSingleTail": "이어 말하기는 한 화자가 긴 대사를 이어 갈 때 쓰는 형태라 주 꼬리 하나만 써요."
 }

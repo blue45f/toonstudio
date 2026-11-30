@@ -54,7 +54,7 @@ function Curriculum({ store }: { store: LearningStore }) {
         <div>
           <p className="learn-eyebrow">웹툰 제작 실습실</p>
           <h1>읽고, 움직여 보고<br />나만의 한 컷으로</h1>
-          <p className="learn-intro">이야기의 첫 문장부터 완성 원고까지.<br />눈으로 이해하고 직접 실험하는 웹툰 제작 수업입니다.</p>
+          <p className="learn-intro">이야기의 첫 문장부터 완성 원고까지.<br />눈으로 이해하고 직접 실험하는 웹툰 제작 수업이에요.</p>
           <div className="learn-actions">
             <Link className="learn-primary" to={lessonUrl(next.id)}>{count ? "이어서 학습하기" : "첫 수업 시작하기"} <span aria-hidden="true">→</span></Link>
             <Link className="learn-secondary" to="/learn/glossary">용어부터 찾아보기</Link>
@@ -64,7 +64,7 @@ function Curriculum({ store }: { store: LearningStore }) {
           <span className="learn-eyebrow">첫 세 컷의 설계</span>
           <div className="learn-mini-panels" aria-hidden="true"><span>상황<br /><b>?</b></span><span>변화<br /><b>!</b></span><span>반응<br /><b>→</b></span></div>
           <h2>작은 콘티부터 시작하세요</h2>
-          <p>선이 완벽하지 않아도 괜찮습니다. 독자가 무엇을, 어떤 순서로 읽을지 먼저 실험해 보세요.</p>
+          <p>선이 완벽하지 않아도 괜찮아요. 독자가 무엇을, 어떤 순서로 읽을지 먼저 실험해 보세요.</p>
           <span className="learn-small">학습용 도식 · 작품 예시 아님</span>
         </aside>
       </header>
@@ -117,10 +117,10 @@ function Curriculum({ store }: { store: LearningStore }) {
         <p className="learn-small" role="status">검색 결과 {filtered.length}개</p>
         {filtered.length
           ? <div className="learn-card-grid">{filtered.map((lesson) => <LessonCard key={lesson.id} lesson={lesson} store={store} index={LESSONS.indexOf(lesson)} />)}</div>
-          : <div className="learn-empty"><h3>{learnStatusText("learn.status.content.lessonsEmpty", "일치하는 강좌가 없습니다.")}</h3><p>다른 키워드 또는 전체 과정을 선택해 보세요.</p><button type="button" onClick={() => setParams({})}>검색 초기화</button></div>}
+          : <div className="learn-empty"><h3>{learnStatusText("learn.status.content.lessonsEmpty", "일치하는 강좌가 없어요.")}</h3><p>다른 키워드 또는 전체 과정을 선택해 보세요.</p><button type="button" onClick={() => setParams({})}>검색 초기화</button></div>}
       </section>
       <section className="learn-banner">
-        <div><p className="learn-eyebrow">학습에서 작업으로</p><h2>배운 것을 툰스튜디오에서</h2><p>새 탭에서 직접 따라 하는 기본 실습부터 시작합니다. 작업 자동 생성이나 자동 채점 기능은 아닙니다.</p></div>
+        <div><p className="learn-eyebrow">학습에서 작업으로</p><h2>배운 것을 툰스튜디오에서</h2><p>새 탭에서 직접 따라 하는 기본 실습부터 시작해요. 작업 자동 생성이나 자동 채점 기능은 아니에요.</p></div>
         <Link className="learn-secondary" to="/learn/studio">실습 과정 살펴보기 →</Link>
       </section>
     </>
@@ -186,7 +186,7 @@ function Glossary({ store }: { store: LearningStore }) {
         </label>
         <button type="button" className="min-h-11 min-w-11" aria-pressed={bookmarksOnly} onClick={() => setFilter("saved", bookmarksOnly ? "" : "1")}>저장한 용어 {store.progress.bookmarks.length}</button>
       </div>
-      <p className="learn-small" role="status">{visible.length}개 용어 · 한국어·영문·다른 이름으로 검색할 수 있습니다.</p>
+      <p className="learn-small" role="status">{visible.length}개 용어 · 한국어·영문·다른 이름으로 검색할 수 있어요.</p>
       {selected && <p><Link className="learn-back" to="/learn/glossary">← 전체 용어 보기</Link></p>}
       {visible.length ? (
         <>
@@ -232,12 +232,12 @@ function Glossary({ store }: { store: LearningStore }) {
         </>
       ) : (
         <div className="learn-empty">
-          <h2>{selected ? learnStatusText("learn.status.content.termNotFound", "해당 용어를 찾을 수 없습니다.") : learnStatusText("learn.status.content.termEmpty", "조건에 맞는 용어가 없습니다.")}</h2>
+          <h2>{selected ? learnStatusText("learn.status.content.termNotFound", "해당 용어를 찾을 수 없어요.") : learnStatusText("learn.status.content.termEmpty", "조건에 맞는 용어가 없어요.")}</h2>
           <p>검색어와 분류를 바꾸거나 저장한 용어 필터를 해제해 보세요.</p>
           <button type="button" onClick={() => setParams({})}>전체 용어 보기</button>
         </div>
       )}
-      <p className="learn-small">용어는 제작 맥락에서 풀어쓴 설명입니다. 도구별 기능과 메뉴 이름은 달라질 수 있습니다.</p>
+      <p className="learn-small">용어는 제작 맥락에서 풀어쓴 설명이에요. 도구별 기능과 메뉴 이름은 달라질 수 있어요.</p>
     </>
   );
 }
@@ -248,7 +248,7 @@ function StudioCourses({ store }: { store: LearningStore }) {
       <header className="learn-lesson-header">
         <p className="learn-eyebrow">툰스튜디오 실습 과정</p>
         <h1>배운 것을<br />내 작업으로 연결하기</h1>
-        <p className="learn-intro">툰스튜디오를 새 탭에 열어 따라 하는 자율 실습입니다.<br />종이 또는 다른 드로잉 도구에서도 기본 과제를 연습할 수 있습니다.</p>
+        <p className="learn-intro">툰스튜디오를 새 탭에 열어 따라 하는 자율 실습이에요.<br />종이 또는 다른 드로잉 도구에서도 기본 과제를 연습할 수 있어요.</p>
       </header>
       <div className="learn-card-grid">
         {LESSONS.filter((lesson) => lesson.track === "studio").map((lesson) => (
@@ -257,9 +257,9 @@ function StudioCourses({ store }: { store: LearningStore }) {
       </div>
       <section className="learn-prose">
         <h2>이번에 제공하는 것</h2>
-        <p>세 컷 초안과 레이어 분리 실습, 원리 설명, 조절 가능한 도식, 체크리스트와 확인 퀴즈를 제공합니다. 스튜디오의 기존 작업을 변경하지 않으며 학습 기록과 실제 작품은 별도로 관리됩니다.</p>
+        <p>세 컷 초안과 레이어 분리 실습, 원리 설명, 조절 가능한 도식, 체크리스트와 확인 퀴즈를 제공해요. 스튜디오의 기존 작업을 변경하지 않으며 학습 기록과 실제 작품은 별도로 관리돼요.</p>
         <h2>향후 확장할 과정</h2>
-        <p>실제 앱 화면의 도구 하이라이트, 버전별 작업 단계 안내, 예제 프로젝트 불러오기, 3D·브러시 심화 과정과 Remotion 기반 영상 렌더링은 후속 확장 대상입니다. 현재 동작하는 기능으로 표시하거나 자동 실행하지 않습니다.</p>
+        <p>실제 앱 화면의 도구 하이라이트, 버전별 작업 단계 안내, 예제 프로젝트 불러오기, 3D·브러시 심화 과정과 Remotion 기반 영상 렌더링은 후속 확장 대상이에요. 현재 동작하는 기능으로 표시하거나 자동 실행하지 않아요.</p>
         <a className="learn-secondary" href="/studio" target="_blank" rel="noopener noreferrer">툰스튜디오 열기 (새 탭) ↗</a>
       </section>
     </>
@@ -269,8 +269,8 @@ function StudioCourses({ store }: { store: LearningStore }) {
 function LearningNotFound() {
   return (
     <section className="learn-empty">
-      <h1>{learnStatusText("learn.status.content.pageNotFound", "학습 페이지를 찾을 수 없습니다.")}</h1>
-      <p>주소가 변경되었거나 존재하지 않는 강좌입니다.</p>
+      <h1>{learnStatusText("learn.status.content.pageNotFound", "학습 페이지를 찾을 수 없어요.")}</h1>
+      <p>주소가 변경되었거나 존재하지 않는 강좌예요.</p>
       <Link className="learn-primary" to="/learn">강좌 목록으로</Link>
     </section>
   );
@@ -317,8 +317,8 @@ export function LearnPage() {
         </Routes>
       </div>
       <footer className="learn-local-footer">
-        <p>한국어 학습 콘텐츠 · 로그인 없이 이용 가능 · 학습 기록은 현재 브라우저에만 저장됩니다.</p>
-        <p>공식 문서와 공개 교육 자료를 참고해 본문·도식·과제를 새로 작성했습니다. 특정 교육 기관의 공식 인증 과정이 아닙니다.</p>
+        <p>한국어 학습 콘텐츠 · 로그인 없이 이용 가능 · 학습 기록은 현재 브라우저에만 저장돼요.</p>
+        <p>공식 문서와 공개 교육 자료를 참고해 본문·도식·과제를 새로 작성했어요. 특정 교육 기관의 공식 인증 과정이 아니에요.</p>
         {confirmReset ? (
           <div className="learn-actions" role="group" aria-label="학습 기록 초기화 확인">
             <p>이 브라우저의 학습 완료 기록·메모·저장한 용어를 모두 지울까요?</p>

@@ -212,8 +212,8 @@ export function StudioLiveCollaborationPanelView({
 
       <p className="mt-3 text-xs leading-relaxed text-fg-2">
         {mode === "server"
-          ? "로그인 세션과 작품 권한을 확인한 팀 연결입니다. 화면은 보기를 직접 요청한 피어에게만 전달됩니다."
-          : "다른 사용자와 연결되지 않습니다. 같은 브라우저에서 이 주소를 연 탭끼리 커서와 획의 동작을 이 기기 안에서만 테스트합니다."}
+          ? "로그인 세션과 작품 권한을 확인한 팀 연결이에요. 화면은 보기를 직접 요청한 피어에게만 전달돼요."
+          : "다른 사용자와 연결되지 않아요. 같은 브라우저에서 이 주소를 연 탭끼리 커서와 획의 동작을 이 기기 안에서만 테스트해요."}
       </p>
 
       <StudioLiveCollaborationCommandCenter
@@ -240,7 +240,7 @@ export function StudioLiveCollaborationPanelView({
             <div className="min-w-0 flex-1">
               <p className="text-xs font-semibold text-fg">팀원 커서와 작업 위치</p>
               <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-3">
-                커서를 숨겨도 획·문서 변경·댓글·잠금 동기화는 계속됩니다. 단축키 Ctrl/⌘+Alt+\
+                커서를 숨겨도 획·문서 변경·댓글·잠금 동기화는 계속돼요. 단축키 Ctrl/⌘+Alt+\
               </p>
             </div>
             <button
@@ -362,8 +362,8 @@ export function StudioLiveCollaborationPanelView({
               <p className="text-xs font-bold text-fg">거부된 로컬 변경을 먼저 보존해 주세요</p>
               <p className="mt-1 text-[0.72rem] leading-relaxed text-fg-2">
                 서버 원고와 다른 변경 {recovery.updateCount.toLocaleString("ko-KR")}개를
-                재전송 큐와 분리했습니다. 복구 JSON은 지원팀 또는 검증된 복구 도구가 분석할 수
-                있는 원본 frontier를 포함하며, 현재 원고에 자동으로 다시 적용되지는 않습니다.
+                재전송 큐와 분리했어요. 복구 JSON은 지원팀 또는 검증된 복구 도구가 분석할 수
+                있는 원본 frontier를 포함하며, 현재 원고에 자동으로 다시 적용되지는 않아요.
               </p>
             </div>
           </div>
@@ -390,8 +390,8 @@ export function StudioLiveCollaborationPanelView({
               disabled={!recovery.exported}
               title={
                 recovery.exported
-                  ? "현재 낙관적 화면을 버리고 서버 권위 원고를 새로 엽니다."
-                  : "복구 파일을 먼저 내보내야 서버 원고를 다시 열 수 있습니다."
+                  ? "현재 낙관적 화면을 버리고 서버 권위 원고를 새로 열어요."
+                  : "복구 파일을 먼저 내보내야 서버 원고를 다시 열 수 있어요."
               }
               type="button"
               variant="quiet"
@@ -410,8 +410,8 @@ export function StudioLiveCollaborationPanelView({
         <div className="mt-3 rounded-xl border border-line bg-card/55 p-3">
           <p className="text-xs leading-relaxed text-fg-2">
             {usingLocalFallback
-              ? "현재 이 기기 테스트 모드입니다. 다른 사용자와 연결되지 않으며, 서버가 복구되면 팀 세션을 다시 확인할 수 있습니다."
-              : "서버 연결을 다시 시도하거나, 같은 브라우저 탭끼리만 사용하는 이 기기 테스트 모드로 전환할 수 있습니다."}
+              ? "현재 이 기기 테스트 모드예요. 다른 사용자와 연결되지 않으며, 서버가 복구되면 팀 세션을 다시 확인할 수 있어요."
+              : "서버 연결을 다시 시도하거나, 같은 브라우저 탭끼리만 사용하는 이 기기 테스트 모드로 전환할 수 있어요."}
           </p>
           <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <Button className="min-h-11" type="button" variant="outline" onClick={onRetryServer}>
@@ -421,7 +421,7 @@ export function StudioLiveCollaborationPanelView({
               <Button
                 className="min-h-11"
                 disabled={!localFallbackAllowed}
-                title={localFallbackAllowed ? undefined : frozenStatus2Text("studio.frozenStatus2.live.fallbackUnavailableReason", "권한 회수 또는 인증 실패 뒤에는 이 기기 테스트 모드로 우회할 수 없습니다.")}
+                title={localFallbackAllowed ? undefined : frozenStatus2Text("studio.frozenStatus2.live.fallbackUnavailableReason", "권한 회수 또는 인증 실패 뒤에는 이 기기 테스트 모드로 우회할 수 없어요.")}
                 type="button"
                 variant="quiet"
                 onClick={onUseLocalFallback}
@@ -573,7 +573,7 @@ export function StudioLiveCollaborationPanelView({
           <p className="mt-2 text-xs leading-relaxed text-fg-3">
             {ready
               ? "함께 작업 중인 팀에게 첫 메시지를 보내 보세요."
-              : "연결이 준비되면 채팅을 시작할 수 있습니다."}
+              : "연결이 준비되면 채팅을 시작할 수 있어요."}
           </p>
         )}
         <form
@@ -588,7 +588,7 @@ export function StudioLiveCollaborationPanelView({
             disabled={!ready || !canChat}
             id="studio-live-chat-input"
             maxLength={STUDIO_LIVE_CHAT_TEXT_MAX_LENGTH}
-            placeholder={canChat ? "메시지 입력" : "열람자 권한은 채팅을 보낼 수 없습니다"}
+            placeholder={canChat ? "메시지 입력" : "열람자 권한은 채팅을 보낼 수 없어요"}
             type="text"
             value={chatDraft}
             onFocus={() => setChatInputFocused(true)}
@@ -678,7 +678,7 @@ export function StudioLiveCollaborationPanelView({
             </span>
           </div>
           <p className="mt-1 text-xs leading-relaxed text-fg-3">
-            승인하기 전에는 화면 트랙이나 WebRTC 연결 제안을 만들지 않습니다.
+            승인하기 전에는 화면 트랙이나 WebRTC 연결 제안을 만들지 않아요.
           </p>
           <ul className="mt-2 space-y-2">
             {screenState.pendingRequests.map((request) => {
@@ -851,11 +851,11 @@ export function StudioLiveCollaborationPanelView({
           화면 공유 보안과 범위
         </summary>
         <ul className="space-y-1.5 border-t border-line pt-2 text-xs leading-relaxed text-fg-3">
-          <li>공유 버튼을 누른 뒤 브라우저 선택기에서 허용한 탭·창·화면만 캡처합니다.</li>
-          <li>상대의 보기 요청을 화면 공유자가 개별 승인한 뒤에만 WebRTC로 연결합니다.</li>
-          <li>서버 팀 세션은 공유·보기·승인을 누를 때만 로그인 권한으로 단기 ICE 설정을 받고, TURN은 운영자가 명시한 경우에만 사용하며 브라우저에 영구 저장하지 않습니다.</li>
-          <li>오디오는 요청하지 않으며, 패널을 닫으면 로컬 트랙과 모든 피어 연결을 정리합니다.</li>
-          <li>SDP·ICE 신호는 메모리에서만 전달하고 문서·localStorage·활동 기록에 저장하지 않습니다.</li>
+          <li>공유 버튼을 누른 뒤 브라우저 선택기에서 허용한 탭·창·화면만 캡처해요.</li>
+          <li>상대의 보기 요청을 화면 공유자가 개별 승인한 뒤에만 WebRTC로 연결해요.</li>
+          <li>서버 팀 세션은 공유·보기·승인을 누를 때만 로그인 권한으로 단기 ICE 설정을 받고, TURN은 운영자가 명시한 경우에만 사용하며 브라우저에 영구 저장하지 않아요.</li>
+          <li>오디오는 요청하지 않으며, 패널을 닫으면 로컬 트랙과 모든 피어 연결을 정리해요.</li>
+          <li>SDP·ICE 신호는 메모리에서만 전달하고 문서·localStorage·활동 기록에 저장하지 않아요.</li>
         </ul>
       </details>
     </section>
@@ -924,7 +924,7 @@ export function StudioLiveCollaborationPanel({
               createPeerConnection: () => {
                 const entry = screenIceSessionRef.current;
                 if (!entry || entry.controller !== controller) {
-                  throw new Error("화면 공유 보안 연결이 아직 준비되지 않았습니다.");
+                  throw new Error("화면 공유 보안 연결이 아직 준비되지 않았어요.");
                 }
                 return entry.session.createPeerConnection();
               },
@@ -1005,7 +1005,7 @@ export function StudioLiveCollaborationPanel({
         const session = new StudioScreenIcePolicySession(live.room.workId, {
           onRefreshError: (error, expired) => {
             if (screenControllerRef.current !== controller) return;
-            setScreenError(expired ? frozenStatus2Text("studio.frozenStatus2.live.screenRelayExpired", "화면 공유 중계 자격이 만료되었습니다. 다시 시도해 주세요.") : studioScreenShareErrorMessage(error));
+            setScreenError(expired ? frozenStatus2Text("studio.frozenStatus2.live.screenRelayExpired", "화면 공유 중계 자격이 만료됐어요. 다시 시도해 주세요.") : studioScreenShareErrorMessage(error));
           },
         });
         const unsubscribe = session.subscribeConfigurationChange(() => {
@@ -1098,7 +1098,7 @@ export function StudioLiveCollaborationPanel({
     if (!controller || busyAction) return;
     setScreenError(null);
     if (!controller.rejectScreenRequest(request.viewer.sessionId, request.shareId)) {
-      setScreenError(frozenStatus2Text("studio.frozenStatus2.live.rejectDeliverFailed", "시청 요청 거절을 전달하지 못했습니다. 연결 상태를 확인해 주세요."));
+      setScreenError(frozenStatus2Text("studio.frozenStatus2.live.rejectDeliverFailed", "시청 요청 거절을 전달하지 못했어요. 연결 상태를 확인해 주세요."));
     }
   }
 
@@ -1110,7 +1110,7 @@ export function StudioLiveCollaborationPanel({
       setChatNotice(null);
       return;
     }
-    setChatNotice(frozenStatus2Text("studio.frozenStatus2.live.chatSendFailed", "채팅 메시지를 보내지 못했습니다. 연결 상태를 확인해 주세요."));
+    setChatNotice(frozenStatus2Text("studio.frozenStatus2.live.chatSendFailed", "채팅 메시지를 보내지 못했어요. 연결 상태를 확인해 주세요."));
   }
 
   function handleStopViewer(viewerState: StudioScreenShareViewer) {
@@ -1118,7 +1118,7 @@ export function StudioLiveCollaborationPanel({
     if (!controller || busyAction) return;
     setScreenError(null);
     if (!controller.stopViewer(viewerState.viewer.sessionId, viewerState.shareId)) {
-      setScreenError(frozenStatus2Text("studio.frozenStatus2.live.stopSignalFailed", "시청 종료 신호를 전달하지 못했습니다. 연결 상태를 확인해 주세요."));
+      setScreenError(frozenStatus2Text("studio.frozenStatus2.live.stopSignalFailed", "시청 종료 신호를 전달하지 못했어요. 연결 상태를 확인해 주세요."));
     }
   }
 
@@ -1129,7 +1129,7 @@ export function StudioLiveCollaborationPanel({
     try {
       await live.exportRecovery();
     } catch (recoveryError) {
-      setScreenError(recoveryError instanceof Error ? recoveryError.message : frozenStatus2Text("studio.frozenStatus2.live.recoveryExportFailed", "공동 편집 복구 파일을 내보내지 못했습니다."));
+      setScreenError(recoveryError instanceof Error ? recoveryError.message : frozenStatus2Text("studio.frozenStatus2.live.recoveryExportFailed", "공동 편집 복구 파일을 내보내지 못했어요."));
     } finally {
       setBusyAction(null);
     }
@@ -1147,9 +1147,9 @@ export function StudioLiveCollaborationPanel({
           inviteRole === "editor" ? null : inviteRole
         )
       );
-      setInviteLinkNotice(frozenStatus2Text("studio.frozenStatus2.live.inviteCopied", "초대 링크를 복사했습니다."));
+      setInviteLinkNotice(frozenStatus2Text("studio.frozenStatus2.live.inviteCopied", "초대 링크를 복사했어요."));
     } catch {
-      setScreenError(frozenStatus2Text("studio.frozenStatus2.live.inviteCopyFailed", "초대 링크를 복사하지 못했습니다. 브라우저 클립보드 권한을 확인해 주세요."));
+      setScreenError(frozenStatus2Text("studio.frozenStatus2.live.inviteCopyFailed", "초대 링크를 복사하지 못했어요. 브라우저 클립보드 권한을 확인해 주세요."));
     }
   }
 

@@ -11,7 +11,7 @@
   "account.posts.cta": "창작 스튜디오로 만들기",
   "account.posts.emptyReviewText": "이 회원이 작성한 리뷰가 없어요.",
   "account.activity.emptyTitle": "아직 활동 기록이 없어요.",
-  "account.activity.emptyMessage": "작품에 별점·리뷰를 남기거나 찜·서재에 담아 보세요.",
+  "account.activity.emptyMessage": "작품에 별점이나 리뷰를 남기거나, 찜해서 서재에 담아 보세요.",
   "account.activity.viewTitlesCta": "작품 둘러보기",
   "account.activity.stat.reviews": "작성한 리뷰",
   "account.activity.stat.want": "찜(보고 싶어요)",
@@ -20,7 +20,7 @@
   "account.activity.stat.collections": "컬렉션",
   "account.activity.recentReviewsTitle": "최근 리뷰",
   "account.activity.recentNoText": "별점만 남긴 리뷰",
-  "account.activity.storageHint": "활동 기록은 이 브라우저(및 로그인 시 계정)에 저장돼요. 자세한 목록은 {link}에서 볼 수 있어요.",
+  "account.activity.storageHint": "활동 기록은 이 브라우저에 저장되고, 로그인하면 계정에도 저장돼요. 자세한 목록은 {link}에서 볼 수 있어요.",
   "account.profile.photoTitle": "프로필 사진",
   "account.profile.photoDesc": "메뉴와 댓글 등 내 이름이 보이는 곳에 표시돼요.",
   "account.profile.nameLabel": "이름",
@@ -44,6 +44,6 @@
   "account.profile.loadingError": "프로필을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
   "account.page.eyebrow": "MY ACCOUNT",
   "account.page.title": "내 정보",
-  "account.page.subtitle": "내가 올린 게시물과 활동 기록을 확인하고 프로필을 관리합니다.",
+  "account.page.subtitle": "내가 올린 게시물과 활동 기록을 보고 프로필을 관리해요.",
   "account.page.tabsAria": "내 정보 탭"
 }

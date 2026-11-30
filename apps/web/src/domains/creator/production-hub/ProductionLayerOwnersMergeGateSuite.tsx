@@ -39,7 +39,7 @@ export function ProductionLayerOwnersMergeGateSuite() {
         "LAYEROWNERS Auto-Review Routing & Protected Cut Merge Gate (GitHub + Airtable REA)",
       )}
       description={bt(
-        "레이어 경로 패턴별 필수 오너 그룹(@subteam) 서명, 신규 리비전 업로드 시 기존 승인 자동 무효화(Dismiss Stale Approvals), Airtable 양방향 에셋 롤업 및 필드 잠금을 통합합니다.",
+        "레이어 경로 패턴별 필수 오너 그룹(@subteam) 서명, 신규 리비전 업로드 시 기존 승인 자동 무효화(Dismiss Stale Approvals), Airtable 양방향 소재 롤업 및 필드 잠금을 통합해요.",
         "Unifies LAYEROWNERS pattern sign-offs, stale approval dismissal on new layer revisions, and Airtable linked asset rollups with conditional field locking.",
       )}
       action={
@@ -61,7 +61,7 @@ export function ProductionLayerOwnersMergeGateSuite() {
           </p>
         </div>
         <div className="rounded-xl border border-line bg-panel p-3 text-xs">
-          <p className="text-fg-3">{bt("연결된 3D·브러시 에셋 롤업", "Linked Asset Rollup")}</p>
+          <p className="text-fg-3">{bt("연결된 3D·브러시 소재 롤업", "Linked Asset Rollup")}</p>
           <p className="mt-1 text-base font-bold text-fg tabular-nums">
             {bt(
               `${summary.totalLinkedAssets}개 표준 소재`,
@@ -106,7 +106,7 @@ export function ProductionLayerOwnersMergeGateSuite() {
         <table className="w-full border-separate border-spacing-0 text-left text-xs">
           <caption id={tableCaptionId} className="sr-only">
             {bt(
-              "LAYEROWNERS 패턴별 오너 그룹 승인, 상태 체크, 연결 에셋 롤업 및 병합 게이트 표",
+              "LAYEROWNERS 패턴별 오너 그룹 승인, 상태 체크, 연결 소재 롤업 및 병합 게이트 표",
               "LAYEROWNERS pattern approvals, status checks, linked asset rollups, and merge gate table",
             )}
           </caption>
@@ -122,10 +122,10 @@ export function ProductionLayerOwnersMergeGateSuite() {
                 {bt("오너 승인 쿼럼", "Approval Quorum")}
               </th>
               <th scope="col" className="border-b border-line px-3 py-2.5 font-semibold">
-                {bt("연결 에셋 롤업 (Airtable)", "Linked Assets (Airtable)")}
+                {bt("연결 소재 롤업 (Airtable)", "Linked Assets (Airtable)")}
               </th>
               <th scope="col" className="border-b border-line px-3 py-2.5 font-semibold">
-                {bt("600dpi·sRGB·명명 체크", "Status Checks")}
+                {bt("600dpi, sRGB, 명명 체크", "Status Checks")}
               </th>
               <th scope="col" className="border-b border-line px-3 py-2.5 font-semibold">
                 {bt("필드 잠금 / 액션", "Field Lock / Action")}
@@ -257,7 +257,7 @@ export function ProductionLayerOwnersMergeGateSuite() {
               />
               <span id={revisionHelpId} className="mt-0.5 block text-[0.6875rem] text-fg-3">
                 {bt(
-                  "식별자 해시 입력 시 기존 오너 승인이 0건으로 초기화되고 필드 잠금이 해제됩니다.",
+                  "식별자 해시 입력 시 기존 오너 승인이 0건으로 초기화되고 필드 잠금이 해제돼요.",
                   "Pushing a new revision resets existing approvals to 0 and unlocks the layer fields.",
                 )}
               </span>

@@ -176,7 +176,7 @@ describe("ProductionManuscriptDeliveryHub", () => {
       onOpenFeedback={vi.fn()}
     />);
 
-    expect(screen.getByRole("heading", { name: "링크 공유, 외부 검토, 공식 전달을 구분합니다" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "링크 공유, 외부 검토, 공식 전달을 구분해요" })).toBeTruthy();
     expect(screen.getByText("현재 업무 화면")).toBeTruthy();
     expect(screen.getByText("외부 검토 링크")).toBeTruthy();
     expect(screen.getByText("공식 전달·수신 확인")).toBeTruthy();
@@ -208,7 +208,7 @@ describe("ProductionManuscriptDeliveryHub", () => {
       process={process}
       onOpenFeedback={vi.fn()}
     />);
-    expect((await screen.findByRole("alert")).textContent).toContain("다른 버전으로 자동 대체하지 않았습니다");
+    expect((await screen.findByRole("alert")).textContent).toContain("다른 버전으로 자동 대체하지 않았어요");
     expect(screen.queryByText("SHARE MANAGER review-1")).toBeNull();
     expect(screen.queryByText("OFFICIAL DELIVERY review-1")).toBeNull();
   });
@@ -236,7 +236,7 @@ describe("ProductionManuscriptDeliveryHub", () => {
     await act(async () => { resolveOld({ ...verified, verifiedAt: Date.now(), expiresAt: Date.now() + 15_000 }); });
     expect(screen.queryByText("SHARE MANAGER review-1")).toBeNull();
     await act(async () => { resolveNew({ ok: false, reason: "access-denied" }); });
-    expect((await screen.findByRole("alert")).textContent).toContain("다른 버전으로 자동 대체하지 않았습니다");
+    expect((await screen.findByRole("alert")).textContent).toContain("다른 버전으로 자동 대체하지 않았어요");
   });
 
   it("hides share and delivery authority while offline and re-verifies after reconnection", async () => {

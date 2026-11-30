@@ -196,7 +196,7 @@ function canonicalSources(
 
 function exactChannelValue(value: number): number {
   if (!Number.isInteger(value) || value < 0 || value > 255) {
-    throw new Error("PNG 채널 값이 8-bit 범위를 벗어났습니다.");
+    throw new Error("PNG 채널 값이 8-bit 범위를 벗어났어요.");
   }
   return value;
 }
@@ -211,19 +211,19 @@ export async function decodeStudioBrushR8GrainPng(
   decodePng: StudioBrushR8PngDecoder = defaultDecodePng,
 ): Promise<Uint8Array> {
   const source = normalizeStudioBrushR8TextureGrainSource(sourceValue);
-  if (!source) throw new Error("R8 질감 소스 계약이 올바르지 않습니다.");
+  if (!source) throw new Error("R8 질감 소스 계약이 올바르지 않아요.");
   let image: StudioBrushR8DecodedPng;
   try {
     image = await decodePng(encodedBytes);
   } catch (cause) {
-    throw new Error("R8 질감 PNG를 디코드하지 못했습니다.", { cause });
+    throw new Error("R8 질감 PNG를 디코드하지 못했어요.", { cause });
   }
   if (
     image.bitDepth !== 8
     || image.width !== source.asset.width
     || image.height !== source.asset.height
   ) {
-    throw new Error("R8 질감 PNG의 비트 깊이 또는 고유 크기가 선언과 다릅니다.");
+    throw new Error("R8 질감 PNG의 비트 깊이 또는 고유 크기가 선언과 달라요.");
   }
   const pixels = source.asset.width * source.asset.height;
   const output = new Uint8Array(pixels);
@@ -233,7 +233,7 @@ export async function decodeStudioBrushR8GrainPng(
       || image.channels !== image.components + 1
       || (image.colorModel !== "GREYA" && image.colorModel !== "RGBA")
     ) {
-      throw new Error("alpha R8 질감 PNG에 실제 알파 채널이 없습니다.");
+      throw new Error("alpha R8 질감 PNG에 실제 알파 채널이 없어요.");
     }
     const alphaChannel = image.channels - 1;
     for (let index = 0; index < pixels; index += 1) {
@@ -255,7 +255,7 @@ export async function decodeStudioBrushR8GrainPng(
     image.components !== 3
     || (image.colorModel !== "RGB" && image.colorModel !== "RGBA")
   ) {
-    throw new Error("luminance R8 질감 PNG의 색상 모델이 지원되지 않습니다.");
+    throw new Error("luminance R8 질감 PNG의 색상 모델이 지원되지 않아요.");
   }
   for (let index = 0; index < pixels; index += 1) {
     const red = exactChannelValue(image.getValueByIndex(index, 0));
@@ -291,7 +291,7 @@ function hydrationError(
     sourceKey,
     assetId: source.asset.assetId,
     code,
-    message: cause instanceof Error ? cause.message : "R8 브러시 질감을 불러오지 못했습니다.",
+    message: cause instanceof Error ? cause.message : "R8 브러시 질감을 불러오지 못했어요.",
   });
 }
 
@@ -327,7 +327,7 @@ async function verifiedEncodedBytes(
     || manifest.intrinsicImage.decodedRgbaBytes
       !== source.asset.width * source.asset.height * 4
   ) {
-    throw new Error("R8 질감 에셋 manifest가 저장된 브러시 계약과 정확히 일치하지 않습니다.");
+    throw new Error("R8 질감 소재 manifest가 저장된 브러시 계약과 정확히 일치하지 않아요.");
   }
   const bytes = new Uint8Array(await blob.arrayBuffer());
   if (signal.aborted) throw signal.reason;
@@ -335,7 +335,7 @@ async function verifiedEncodedBytes(
     bytes.byteLength !== source.asset.byteLength
     || await sha256Hex(bytes) !== expectedEncodedSha256
   ) {
-    throw new Error("R8 질감 PNG 바이트 무결성 검증에 실패했습니다.");
+    throw new Error("R8 질감 PNG 바이트 무결성 검증에 실패했어요.");
   }
   return bytes;
 }
@@ -466,7 +466,7 @@ export class StudioBrushR8GrainHydrator {
   private abortRun(): void {
     this.generation += 1;
     this.run?.controller.abort(
-      new DOMException("R8 브러시 질감 하이드레이션 범위가 변경되었습니다.", "AbortError"),
+      new DOMException("R8 브러시 질감 하이드레이션 범위가 변경됐어요.", "AbortError"),
     );
     this.run = null;
   }
@@ -534,7 +534,7 @@ export class StudioBrushR8GrainHydrator {
       stage = "registry";
       const result = this.hydrate(source, decodedBytes);
       if (result.status !== "ready") {
-        throw new Error(`R8 질감 레지스트리가 에셋을 거부했습니다: ${result.reason}`);
+        throw new Error(`R8 질감 레지스트리가 소재를 거부했어요: ${result.reason}`);
       }
       if (!this.isCurrent(run)) return;
       this.items.set(sourceKey, { sourceKey, source, status: "ready" });

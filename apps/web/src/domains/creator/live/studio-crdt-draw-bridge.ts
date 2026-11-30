@@ -205,17 +205,17 @@ function normalizeRendererSignificantR8GrainSource(
 ): StudioCrdtJsonObject | null {
   const grainProperty = ownDataProperty(brushDynamics, "grain");
   if (grainProperty === null) {
-    throw new Error("R8 브러시 그레인 자산 참조가 올바르지 않습니다.");
+    throw new Error("R8 브러시 그레인 자산 참조가 올바르지 않아요.");
   }
   if (!grainProperty.present) return null;
   const sourceProperty = ownDataProperty(grainProperty.value, "source");
   if (sourceProperty === null) {
-    throw new Error("R8 브러시 그레인 자산 참조가 올바르지 않습니다.");
+    throw new Error("R8 브러시 그레인 자산 참조가 올바르지 않아요.");
   }
   if (!sourceProperty.present || sourceProperty.value == null) return null;
   const normalized = normalizeStudioBrushR8TextureGrainSource(sourceProperty.value);
   if (!normalized) {
-    throw new Error("R8 브러시 그레인 자산 참조가 올바르지 않습니다.");
+    throw new Error("R8 브러시 그레인 자산 참조가 올바르지 않아요.");
   }
   return jsonObject(normalized)!;
 }
@@ -257,7 +257,7 @@ function assertStudioInkV2AlignedChannels(
   ] as const;
   for (const [name, values, minimum, maximum] of channels) {
     if (!Array.isArray(values) || values.length !== sampleCount) {
-      throw new Error(`${name} 채널이 획 좌표와 정렬되지 않았습니다.`);
+      throw new Error(`${name} 채널이 획 좌표와 정렬되지 않았어요.`);
     }
     for (const value of values) {
       const upperBoundValid = name === "azimuthAngles"
@@ -269,16 +269,16 @@ function assertStudioInkV2AlignedChannels(
         || value < minimum
         || !upperBoundValid
       ) {
-        throw new Error(`${name} 채널 범위가 올바르지 않습니다.`);
+        throw new Error(`${name} 채널 범위가 올바르지 않아요.`);
       }
     }
   }
   if (element.sampleTimeOffsets?.[0] !== 0) {
-    throw new Error("획 상대 시간은 포인터 시작의 0ms에서 시작해야 합니다.");
+    throw new Error("획 상대 시간은 포인터 시작의 0ms에서 시작해야 해요.");
   }
   for (let index = 1; index < sampleCount; index += 1) {
     if (element.sampleTimeOffsets[index]! < element.sampleTimeOffsets[index - 1]!) {
-      throw new Error("획 상대 시간이 역행했습니다.");
+      throw new Error("획 상대 시간이 역행했어요.");
     }
   }
 }
@@ -305,7 +305,7 @@ function alignedSlice(
 }
 
 function extensionsOf(element: StudioCrdtCompatibleDrawElement): StudioCrdtJsonObject | undefined {
-  if (element.frameClipId !== undefined && (!element.frameClipId || element.frameClipId.length > 160 || /\p{Cc}/u.test(element.frameClipId))) throw new Error("원고 컷 클립 ID가 올바르지 않습니다.");
+  if (element.frameClipId !== undefined && (!element.frameClipId || element.frameClipId.length > 160 || /\p{Cc}/u.test(element.frameClipId))) throw new Error("원고 컷 클립 ID가 올바르지 않아요.");
   const extensions: StudioCrdtJsonObject = {};
   for (const key of EXTENSION_KEYS) {
     const normalized = jsonValue(element[key]);
@@ -313,14 +313,14 @@ function extensionsOf(element: StudioCrdtCompatibleDrawElement): StudioCrdtJsonO
   }
   if (element.brushEnginePrograms !== undefined) {
     if (!isStudioBrushEngineProgramWireValue(element.brushEnginePrograms)) {
-      throw new Error("브러시 엔진 프로그램이 올바르지 않습니다.");
+      throw new Error("브러시 엔진 프로그램이 올바르지 않아요.");
     }
     extensions.brushEnginePrograms = jsonObject(element.brushEnginePrograms)!;
   }
   if (element.legacyPigmentArchive !== undefined) {
     const archive = parseStudioLegacyPigmentArchive(element.legacyPigmentArchive);
     if (!archive || element.id === archive.sourceElementId || element.hidden !== true || !isStudioLegacyPigmentArchiveSource(element)) {
-      throw new Error("외부 혼색 원본의 보관 출처가 올바르지 않습니다.");
+      throw new Error("외부 혼색 원본의 보관 출처가 올바르지 않아요.");
     }
     extensions.legacyPigmentArchive = jsonObject(archive)!;
 
@@ -328,7 +328,7 @@ function extensionsOf(element: StudioCrdtCompatibleDrawElement): StudioCrdtJsonO
   for (const key of STUDIO_LEGACY_PIGMENT_ARCHIVE_ELEMENT_EXTENSION_KEYS) {
     if (element[key] === undefined) continue;
     const value = jsonValue(element[key]);
-    if (value === undefined) throw new Error("보관 원본의 편집 필드가 JSON 계약과 다릅니다.");
+    if (value === undefined) throw new Error("보관 원본의 편집 필드가 JSON 계약과 달라요.");
     extensions[key] = value;
   }
   // Keep this versioned opt-in out of the generic JSON whitelist: an unknown future string must
@@ -344,14 +344,14 @@ function extensionsOf(element: StudioCrdtCompatibleDrawElement): StudioCrdtJsonO
   if (element.outlineStroke !== undefined) {
     const outlineStroke = normalizeStudioOutlineStrokeContract(element.outlineStroke);
     if (!outlineStroke) {
-      throw new Error("외곽선 획 계약이 올바르지 않습니다.");
+      throw new Error("외곽선 획 계약이 올바르지 않아요.");
     }
     extensions.outlineStroke = jsonObject(outlineStroke)!;
   }
   if (element.inkInput !== undefined) {
     const inkInput = normalizeStudioInkInputContract(element.inkInput);
     if (!inkInput) {
-      throw new Error("획 입력 센서 계약이 올바르지 않습니다.");
+      throw new Error("획 입력 센서 계약이 올바르지 않아요.");
     }
     extensions.inkInput = jsonObject(inkInput)!;
   }
@@ -362,10 +362,10 @@ function extensionsOf(element: StudioCrdtCompatibleDrawElement): StudioCrdtJsonO
     || materialMinimumDiameterRatio !== undefined;
   if (hasMaterialPressureSnapshot) {
     if (!isStudioMaterialPressureModel(materialPressureModel)) {
-      throw new Error("획 재질 필압 모델이 올바르지 않습니다.");
+      throw new Error("획 재질 필압 모델이 올바르지 않아요.");
     }
     if (!isStudioMaterialMinimumDiameterRatio(materialMinimumDiameterRatio)) {
-      throw new Error("획 재질 최소 굵기 스냅샷이 올바르지 않습니다.");
+      throw new Error("획 재질 최소 굵기 스냅샷이 올바르지 않아요.");
     }
     extensions.materialPressureModel = materialPressureModel;
     extensions.materialMinimumDiameterRatio = materialMinimumDiameterRatio;
@@ -386,7 +386,7 @@ export function studioDrawElementToCrdtStroke(
     isStudioStrokePaintModel(element.paintModel)
     && !isStudioStrokePaintModelCompatible(element)
   ) {
-    throw new Error("획 페인트 모델과 브러시 합성 모드가 호환되지 않습니다.");
+    throw new Error("획 페인트 모델과 브러시 합성 모드가 호환되지 않아요.");
   }
   const sampleCount = Math.floor(element.points.length / 2);
   if (element.legacyPigmentArchive === undefined) assertStudioInkV2AlignedChannels(element, sampleCount);
@@ -403,7 +403,7 @@ export function studioDrawElementToCrdtStroke(
   if (r8TextureGrain) {
     const grain = brushDynamics?.grain;
     if (!grain || typeof grain !== "object" || Array.isArray(grain)) {
-      throw new Error("R8 브러시 그레인 자산 참조가 올바르지 않습니다.");
+      throw new Error("R8 브러시 그레인 자산 참조가 올바르지 않아요.");
     }
     grain.source = r8TextureGrain;
   }
@@ -418,7 +418,7 @@ export function studioDrawElementToCrdtStroke(
     dynamicMinimumDiameterRatio !== undefined
     && !isStudioDynamicBrushMinimumDiameterRatio(dynamicMinimumDiameterRatio)
   ) {
-    throw new Error("동적 브러시 최소 굵기 스냅샷이 올바르지 않습니다.");
+    throw new Error("동적 브러시 최소 굵기 스냅샷이 올바르지 않아요.");
   }
   // Preserve legacy payload versions. Only newly authored taper-aware spacing requires v5;
   // existing segmented continuation and immutable R8 grain keep their v4 snapshots.

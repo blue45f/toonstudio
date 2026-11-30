@@ -29,43 +29,43 @@ type NextAction =
 function nextAction(process: ProductionManuscriptProcess): NextAction {
   if (!process.headRevision) return {
     title: "첫 작업본을 시작하세요",
-    detail: "편집기에서 원고를 만든 뒤 체크포인트 또는 검수 제출본으로 저장합니다.",
+    detail: "편집기에서 원고를 만든 뒤 체크포인트 또는 검수 제출본으로 저장해요.",
     kind: "editor",
     label: "편집기에서 시작",
   };
   if (process.openRequiredFeedbackCount > 0 || process.latestReview?.status === "changes-requested") return {
     title: `필수 수정 ${process.openRequiredFeedbackCount}개를 처리하세요`,
-    detail: "검수본의 정확한 위치와 담당자를 확인한 뒤 새 revision으로 수정합니다.",
+    detail: "검수본의 정확한 위치와 담당자를 확인한 뒤 새 revision으로 수정해요.",
     kind: "feedback",
     label: "필수 수정 확인",
   };
   if (process.latestReview?.status === "open") return {
     title: "현재 검수를 완료하세요",
-    detail: "의견을 묶어 발행하고 해결 여부를 확인한 뒤 승인 또는 수정 요청을 기록합니다.",
+    detail: "의견을 묶어 발행하고 해결 여부를 확인한 뒤 승인 또는 수정 요청을 기록해요.",
     kind: "feedback",
     label: "검수 계속",
   };
   if (!process.reviewSnapshotRevision || process.hasUnapprovedChanges) return {
     title: "현재 HEAD를 검수 제출본으로 고정하세요",
-    detail: "편집기에서 현재 문서를 검수 제출본으로 저장합니다. Production에서 임의 snapshot을 만들지 않습니다.",
+    detail: "편집기에서 현재 문서를 검수 제출본으로 저장해요. Production에서 임의 snapshot을 만들지 않아요.",
     kind: "editor",
     label: "검수 제출 준비",
   };
   if (!process.approvedRevision) return {
     title: "제출된 검수본을 승인하거나 수정 요청하세요",
-    detail: "고정된 revision만 검수하며 최신 HEAD로 자동 대체하지 않습니다.",
+    detail: "고정된 revision만 검수하며 최신 HEAD로 자동 대체하지 않아요.",
     kind: "feedback",
     label: "검수 결정",
   };
   if (!process.releaseRevision) return {
     title: "승인 FINAL을 출력하거나 공식 전달하세요",
-    detail: "빠른 출력과 수신자·manifest 기반 공식 전달을 목적에 맞게 선택합니다.",
+    detail: "빠른 출력과 수신자·manifest 기반 공식 전달을 목적에 맞게 선택해요.",
     kind: "delivery",
     label: "출력·전달",
   };
   return {
     title: "전달된 RELEASE와 후속 변경을 확인하세요",
-    detail: "전달 기록은 보존됩니다. 후속 변경은 새 HEAD·검수·승인으로 다시 진행합니다.",
+    detail: "전달 기록은 보존돼요. 후속 변경은 새 HEAD, 검수, 승인으로 다시 진행해요.",
     kind: "versions",
     label: "전달 이력 확인",
   };
@@ -90,7 +90,7 @@ export function ProductionUnifiedManuscriptFlow({
     return <section className="rounded-3xl border border-dashed border-line bg-card p-8 text-center">
       <FileCheck2 className="mx-auto size-8 text-fg-3" aria-hidden="true" />
       <h2 className="mt-3 text-lg font-black text-fg">원고 공정을 먼저 선택하세요</h2>
-      <p className="mt-1 text-sm text-fg-2">작업·제출·검수·승인·출력 흐름을 한 화면에서 이어갈 수 있습니다.</p>
+      <p className="mt-1 text-sm text-fg-2">작업, 제출, 검수, 승인, 출력 흐름을 한 화면에서 이어갈 수 있어요.</p>
     </section>;
   }
   const action = nextAction(process);
@@ -148,8 +148,8 @@ export function ProductionUnifiedManuscriptFlow({
           <BookOpenText className="size-5" aria-hidden="true" />
         </span>
         <div>
-          <h2 id="text-lifecycle-title" className="font-black text-fg">텍스트 공정도 같은 제출·검수·승인 기준을 사용합니다</h2>
-          <p className="mt-1 text-sm leading-6 text-fg-2">대본·식자·현지화 문서는 별도 저장소를 만들지 않습니다. 완료본은 읽기 기준으로 보존하고, 수정은 새 체크포인트·제출본으로 이어갑니다.</p>
+          <h2 id="text-lifecycle-title" className="font-black text-fg">텍스트 공정도 같은 제출, 검수, 승인 기준을 사용해요</h2>
+          <p className="mt-1 text-sm leading-6 text-fg-2">대본, 식자, 현지화 문서는 별도 저장소를 만들지 않아요. 완료본은 읽기 기준으로 보존하고, 수정은 새 체크포인트·제출본으로 이어가요.</p>
         </div>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-3">
@@ -180,8 +180,8 @@ export function ProductionUnifiedManuscriptFlow({
       <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
         <div>
           <p className="text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">REVIEW WORKFLOW</p>
-          <h2 id="review-workflow-title" className="mt-2 text-xl font-black text-fg">고정 검수본에서 의견·수정·승인을 처리합니다</h2>
-          <p className="mt-1 text-sm leading-6 text-fg-2">댓글 초안, 묶음 발행, 담당자·기한, 해결·재열기와 승인 결정을 같은 revision에 남깁니다.</p>
+          <h2 id="review-workflow-title" className="mt-2 text-xl font-black text-fg">고정 검수본에서 의견, 수정, 승인을 처리해요</h2>
+          <p className="mt-1 text-sm leading-6 text-fg-2">댓글 초안, 묶음 발행, 담당자·기한, 해결·재열기와 승인 결정을 같은 revision에 남겨요.</p>
         </div>
         <button type="button" onClick={() => onOpen("workbench")} className={buttonClass({ variant: "outline", size: "sm" })}>
           <GitCompareArrows className="size-4" aria-hidden="true" /> 여러 원고 비교

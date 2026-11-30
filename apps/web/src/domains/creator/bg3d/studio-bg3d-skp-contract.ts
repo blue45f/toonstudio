@@ -215,7 +215,7 @@ export class StudioBg3dSkpConversionError extends Error {
 /** 변환기(openskp) 청크를 불러오거나 실행하지 못했다. 기존 공개 이름을 유지한다. */
 export class StudioBg3dSkpConverterUnavailableError extends StudioBg3dSkpConversionError {
   constructor(
-    message = "openskp 패키지를 불러오지 못해 .skp 변환을 사용할 수 없습니다.",
+    message = "openskp 패키지를 불러오지 못해 .skp 변환을 사용할 수 없어요.",
     options: StudioBg3dSkpFailureOptions = {},
   ) {
     super("skp-converter-unavailable", message, { reason: "loader-failed", ...options });
@@ -226,7 +226,7 @@ export class StudioBg3dSkpConverterUnavailableError extends StudioBg3dSkpConvers
 /** 파서가 파일을 거부했거나 변환 결과가 올바르지 않다. 기존 공개 이름을 유지한다. */
 export class StudioBg3dSkpParseError extends StudioBg3dSkpConversionError {
   constructor(
-    message = ".skp 파일 구조를 해석하지 못했습니다.",
+    message = ".skp 파일 구조를 해석하지 못했어요.",
     options: StudioBg3dSkpFailureOptions = {},
   ) {
     super("skp-parse-failed", message, { reason: "parse-error", ...options });

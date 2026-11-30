@@ -330,10 +330,10 @@ function resolvePassOrder(
     pass: StudioBg3dLinkedRenderPass,
   ): StudioBg3dLinkedRenderFailure | null => {
     if (!supported.has(pass)) {
-      return failure("unsupported-pass", `렌더 패스 '${pass}'를 현재 백엔드가 지원하지 않습니다.`);
+      return failure("unsupported-pass", `렌더 패스 '${pass}'를 현재 백엔드가 지원하지 않아요.`);
     }
     if (active.has(pass)) {
-      return failure("dependency-cycle", `렌더 패스 '${pass}'에서 의존성 순환을 발견했습니다.`);
+      return failure("dependency-cycle", `렌더 패스 '${pass}'에서 의존성 순환을 발견했어요.`);
     }
     if (visited.has(pass)) return null;
     active.add(pass);
@@ -408,7 +408,7 @@ export async function createStudioBg3dLinkedRenderPlan(
     typeof raw.pipelineRevision !== "string" ||
     !PIPELINE_PATTERN.test(raw.pipelineRevision)
   ) {
-    return failure("invalid-input", "링크 ID, actor, revision 또는 파이프라인 입력이 올바르지 않습니다.");
+    return failure("invalid-input", "링크 ID, actor, revision 또는 파이프라인 입력이 올바르지 않아요.");
   }
   // Preserve validated primitives across awaited digest boundaries.
   const linkId = raw.linkId;
@@ -421,16 +421,16 @@ export async function createStudioBg3dLinkedRenderPlan(
   const source = readCanonicalRevision(raw.source, STUDIO_BG3D_LINKED_RENDER_MAX_SOURCE_BYTES);
   const options = readCanonicalRevision(raw.options, STUDIO_BG3D_LINKED_RENDER_MAX_OPTIONS_BYTES);
   if (!scene || !source || !options) {
-    return failure("invalid-revision", "scene/source/options canonical revision이 올바르지 않습니다.");
+    return failure("invalid-revision", "scene/source/options canonical revision이 올바르지 않아요.");
   }
   const requested = readPasses(raw.requestedPasses);
   const supported = readPasses(raw.supportedPasses);
   if (!requested || !supported) {
-    return failure("invalid-pass", "요청/지원 렌더 패스 목록이 비었거나 중복·미지원 값을 포함합니다.");
+    return failure("invalid-pass", "요청/지원 렌더 패스 목록이 비었거나 중복·미지원 값을 포함해요.");
   }
   const graph = readGraph(raw.dependencyGraph);
   if (!graph) {
-    return failure("graph-budget-exceeded", "렌더 의존 그래프가 손상됐거나 edge 예산을 넘었습니다.");
+    return failure("graph-budget-exceeded", "렌더 의존 그래프가 손상됐거나 edge 예산을 넘었어요.");
   }
   const ordered = resolvePassOrder(requested, new Set(supported), graph);
   if (!ordered.ok) return ordered;
@@ -439,7 +439,7 @@ export async function createStudioBg3dLinkedRenderPlan(
     !Array.isArray(raw.projections) ||
     raw.projections.length !== STUDIO_BG3D_LINKED_RENDER_DOMAINS.length
   ) {
-    return failure("invalid-dependency", "렌더 projection revision은 모든 도메인을 정확히 한 번 포함해야 합니다.");
+    return failure("invalid-dependency", "렌더 projection revision은 모든 도메인을 정확히 한 번 포함해야 해요.");
   }
   const projectionByDomain = new Map<
     StudioBg3dLinkedRenderDomain,
@@ -457,14 +457,14 @@ export async function createStudioBg3dLinkedRenderPlan(
       !DOMAIN_SET.has(candidate.domain) ||
       projectionByDomain.has(candidate.domain as StudioBg3dLinkedRenderDomain)
     ) {
-      return failure("invalid-dependency", "렌더 projection domain이 누락·중복·손상됐습니다.");
+      return failure("invalid-dependency", "렌더 projection domain이 누락, 중복, 손상됐어요.");
     }
     const revision = readCanonicalRevision(
       { canonical: candidate.canonical, expectedSignature: candidate.expectedSignature },
       STUDIO_BG3D_LINKED_RENDER_MAX_PROJECTION_BYTES,
     );
     if (!revision) {
-      return failure("invalid-dependency", `projection '${candidate.domain}' revision이 올바르지 않습니다.`);
+      return failure("invalid-dependency", `projection '${candidate.domain}' revision이 올바르지 않아요.`);
     }
     totalBytes += UTF8_ENCODER.encode(revision.canonical).byteLength;
     projectionByDomain.set(
@@ -473,14 +473,14 @@ export async function createStudioBg3dLinkedRenderPlan(
     );
   }
   if (totalBytes > STUDIO_BG3D_LINKED_RENDER_MAX_TOTAL_BYTES) {
-    return failure("serialized-budget-exceeded", "링크드 렌더 입력의 합계 byte 예산을 넘었습니다.");
+    return failure("serialized-budget-exceeded", "링크드 렌더 입력의 합계 byte 예산을 넘었어요.");
   }
 
   if (
     !Array.isArray(raw.previousArtifacts) ||
     raw.previousArtifacts.length > STUDIO_BG3D_LINKED_RENDER_PASSES.length
   ) {
-    return failure("cache-budget-exceeded", "패스 cache 항목 예산을 넘었습니다.");
+    return failure("cache-budget-exceeded", "패스 cache 항목 예산을 넘었어요.");
   }
   const artifacts = new Map<
     StudioBg3dLinkedRenderPass,
@@ -504,8 +504,8 @@ export async function createStudioBg3dLinkedRenderPlan(
     ) {
       return validSafeRevision(renderedRevisionValue) &&
         renderedRevisionValue > baseRevision
-        ? failure("stale-render", "미래 scene revision의 cache 결과는 현재 링크에 재사용할 수 없습니다.")
-        : failure("invalid-cache", "이전 링크드 렌더 cache 항목이 손상됐습니다.");
+        ? failure("stale-render", "미래 scene revision의 cache 결과는 현재 링크에 재사용할 수 없어요.")
+        : failure("invalid-cache", "이전 링크드 렌더 cache 항목이 손상됐어요.");
     }
     const dependencies: StudioBg3dLinkedRenderCachedDependency[] = [];
     const dependencyKeys = new Set<StudioBg3dLinkedRenderDependencyKey>();
@@ -517,7 +517,7 @@ export async function createStudioBg3dLinkedRenderPlan(
         !validSignature(entry.signature) ||
         dependencyKeys.has(entry.key)
       ) {
-        return failure("invalid-cache", "cache dependency signature가 손상되거나 중복됐습니다.");
+        return failure("invalid-cache", "cache dependency signature가 손상되거나 중복됐어요.");
       }
       dependencyKeys.add(entry.key);
       dependencies.push({ key: entry.key, signature: entry.signature });
@@ -541,14 +541,14 @@ export async function createStudioBg3dLinkedRenderPlan(
   const revisionSignatures = new Map<string, string>();
   for (const [name, revision] of revisions) {
     const signature = await sha256(revision.canonical);
-    if (!signature) return failure("digest-unavailable", "SHA-256 digest를 사용할 수 없습니다.");
+    if (!signature) return failure("digest-unavailable", "SHA-256 digest를 사용할 수 없어요.");
     if (revision.expectedSignature && revision.expectedSignature !== signature) {
-      return failure("signature-mismatch", `${name} revision이 예상 signature와 일치하지 않습니다.`);
+      return failure("signature-mismatch", `${name} revision이 예상 signature와 일치하지 않아요.`);
     }
     revisionSignatures.set(name, signature);
   }
   const pipelineSignature = await sha256(JSON.stringify(pipelineRevision));
-  if (!pipelineSignature) return failure("digest-unavailable", "파이프라인 signature를 만들 수 없습니다.");
+  if (!pipelineSignature) return failure("digest-unavailable", "파이프라인 signature를 만들 수 없어요.");
 
   const passPlans: StudioBg3dLinkedRenderPassPlan[] = [];
   const renderSignatureByPass = new Map<StudioBg3dLinkedRenderPass, string>();
@@ -571,7 +571,7 @@ export async function createStudioBg3dLinkedRenderPlan(
       pass,
       dependencies,
     }));
-    if (!renderSignature) return failure("digest-unavailable", `패스 '${pass}' signature를 만들 수 없습니다.`);
+    if (!renderSignature) return failure("digest-unavailable", `패스 '${pass}' signature를 만들 수 없어요.`);
     renderSignatureByPass.set(pass, renderSignature);
 
     const previous = artifacts.get(pass);
@@ -610,7 +610,7 @@ export async function createStudioBg3dLinkedRenderPlan(
     refreshPlans.length > STUDIO_BG3D_LINKED_RENDER_MAX_OPERATIONS ||
     lamportBase + refreshPlans.length > Number.MAX_SAFE_INTEGER
   ) {
-    return failure("operation-budget-exceeded", "링크드 렌더 operation 예산 또는 Lamport 범위를 넘었습니다.");
+    return failure("operation-budget-exceeded", "링크드 렌더 operation 예산 또는 Lamport 범위를 넘었어요.");
   }
   const operationIdByPass = new Map<StudioBg3dLinkedRenderPass, string>();
   const operations = refreshPlans.map((passPlan, index) => {

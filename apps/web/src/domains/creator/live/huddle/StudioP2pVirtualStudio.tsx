@@ -54,14 +54,14 @@ const P2P_ZONE_PROP: Record<StudioP2pSpaceZoneId, string> = {
 };
 
 const ZONE_META: Record<StudioP2pSpaceZoneId, { icon: LucideIcon; image: string; href: string; ko: string }> = {
-  lobby: { icon: Compass, image: "/brand/studio-scene.svg", href: "/studio/home", ko: "프로젝트의 현재 상황과 다음 작업을 확인합니다." },
-  writers: { icon: BookOpenText, image: "/assets/studio/cc0-20260906/assets/polyhaven-background-cayley-interior/background.webp", href: "/story-lab", ko: "시놉시스·대본·설정을 함께 다듬습니다." },
-  storyboard: { icon: MapPinned, image: "/assets/studio/backgrounds/webtoon_creator_room.png", href: "/studio/new", ko: "에피소드와 컷 흐름을 한눈에 검토합니다." },
-  lounge: { icon: MessageCircle, image: "/assets/studio/cc0-20260906/assets/polyhaven-background-wooden-lounge/background.webp", href: "/community", ko: "작업 사이 가볍게 대화하고 아이디어를 나눕니다." },
-  assets: { icon: Boxes, image: "/brand/atelier-materials-640.webp", href: "/studio/assets", ko: "배경·브러시·캐릭터·3D 에셋을 찾습니다." },
-  drawing: { icon: Brush, image: "/assets/studio/backgrounds/webtoon_creator_room.png", href: "/studio", ko: "원고와 캔버스의 실제 제작 작업으로 이동합니다." },
-  review: { icon: ClipboardCheck, image: "/assets/virtual-studio/studio-art-v14/rooms/global-ip-pitch-boardroom.webp", href: "/production", ko: "코멘트·수정 요청·승인 흐름을 확인합니다." },
-  assistant: { icon: Handshake, image: "/brand/atelier-process-640.webp", href: "/collaborate", ko: "어시스트·외주 인력을 배정하고 작업을 넘깁니다." },
+  lobby: { icon: Compass, image: "/brand/studio-scene.svg", href: "/studio/home", ko: "프로젝트의 현재 상황과 다음 작업을 확인해요." },
+  writers: { icon: BookOpenText, image: "/assets/studio/cc0-20260906/assets/polyhaven-background-cayley-interior/background.webp", href: "/story-lab", ko: "시놉시스·대본·설정을 함께 다듬어요." },
+  storyboard: { icon: MapPinned, image: "/assets/studio/backgrounds/webtoon_creator_room.png", href: "/studio/new", ko: "에피소드와 컷 흐름을 한눈에 검토해요." },
+  lounge: { icon: MessageCircle, image: "/assets/studio/cc0-20260906/assets/polyhaven-background-wooden-lounge/background.webp", href: "/community", ko: "작업 사이 가볍게 대화하고 아이디어를 나눠요." },
+  assets: { icon: Boxes, image: "/brand/atelier-materials-640.webp", href: "/studio/assets", ko: "배경, 브러시, 캐릭터, 3D 소재를 찾아요." },
+  drawing: { icon: Brush, image: "/assets/studio/backgrounds/webtoon_creator_room.png", href: "/studio", ko: "원고와 캔버스의 실제 제작 작업으로 이동해요." },
+  review: { icon: ClipboardCheck, image: "/assets/virtual-studio/studio-art-v14/rooms/global-ip-pitch-boardroom.webp", href: "/production", ko: "코멘트·수정 요청·승인 흐름을 확인해요." },
+  assistant: { icon: Handshake, image: "/brand/atelier-process-640.webp", href: "/collaborate", ko: "어시스트·외주 인력을 배정하고 작업을 넘겨요." },
 };
 
 function activityLabel(activity: StudioP2pSpaceActivity): string {
@@ -144,7 +144,7 @@ export function StudioP2pVirtualStudio({
           <p className="break-keep">{translateCurrentStaticSourceText(
             "domains.creator.live.huddle.StudioP2pVirtualStudio",
             "ko",
-            "위치·존 상태는 RTCDataChannel로만 공유하며 서버에 저장하지 않습니다.",
+            "위치·존 상태는 RTCDataChannel로만 공유하며 서버에 저장하지 않아요.",
           )}</p>
         </div>
         <span className="p2p-vs-count tabular-nums"><Users size={12} strokeWidth={1.5} aria-hidden />{snapshot.peers.length + 1}</span>
@@ -165,7 +165,7 @@ export function StudioP2pVirtualStudio({
           aria-label={translateCurrentStaticSourceText(
             "domains.creator.live.huddle.StudioP2pVirtualStudio",
             "ko",
-            "가상 스튜디오 지도 배경. 클릭하거나 드래그해 이동하고 방향키로 미세 이동할 수 있습니다.",
+            "가상 스튜디오 지도 배경. 클릭하거나 드래그해 이동하고 방향키로 미세 이동할 수 있어요.",
           )}
           onKeyDown={handleKeyboard}
           onPointerDown={(event) => {
@@ -303,7 +303,7 @@ export function StudioP2pVirtualStudio({
           {translateCurrentStaticSourceText(
             "domains.creator.live.huddle.StudioP2pVirtualStudio",
             "ko",
-            "대화하려는 사람과 같은 공간에서 가까이 이동하면 미디어 연결이 열립니다.",
+            "대화하려는 사람과 같은 공간에서 가까이 이동하면 미디어 연결이 열려요.",
           )}
         </p>
       )}
