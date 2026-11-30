@@ -388,8 +388,8 @@ export function StudioBrushDynamicsInputMatrix({
       </summary>
       <div className="space-y-2 border-t border-line p-2.5">
         <p className="rounded-lg bg-canvas/45 px-2.5 py-2 text-[0.63rem] leading-relaxed text-fg-3">
-          켠 입력은 위에서 아래 순서로 누적됩니다. 랜덤은 같은 획을 다시 열거나 협업으로
-          재생해도 동일하게 복원됩니다.
+          켠 입력은 위에서 아래 순서로 누적돼요. 랜덤은 같은 획을 다시 열거나 협업으로
+          재생해도 동일하게 복원돼요.
         </p>
         {OUTPUTS.map((output) => {
           const activeSources = SOURCES.filter((source) => (

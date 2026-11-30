@@ -93,7 +93,7 @@ describe("번들 렌더의 개인 라이브러리 저장", () => {
     const incomplete = record();
     delete incomplete.bundleSourceCredit;
     persistence.save.mockResolvedValue(incomplete);
-    await expect(saveStudioBundleToPersonalLibrary(record())).rejects.toThrow("권리·출처 기록을 확인하지 못했습니다");
+    await expect(saveStudioBundleToPersonalLibrary(record())).rejects.toThrow("권리·출처 기록을 확인하지 못했어요");
   });
 
   it("저장 실패를 자동 재시도하거나 메모리 성공으로 바꾸지 않는다", async () => {

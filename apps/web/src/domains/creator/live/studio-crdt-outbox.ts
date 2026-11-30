@@ -470,7 +470,7 @@ function requestsFromStoredRows(
 export class LegacyIndexedDbStudioCrdtOutbox implements StudioCrdtOutbox {
   private status: StudioCrdtOutboxStatus = {
     state: "durable",
-    message: "오프라인 CRDT 보관함이 정상입니다.",
+    message: "오프라인 CRDT 보관함이 정상이에요.",
   };
 
   constructor(private readonly persistence?: StudioCrdtOutboxPersistenceAdapter) {}
@@ -480,7 +480,7 @@ export class LegacyIndexedDbStudioCrdtOutbox implements StudioCrdtOutbox {
   }
 
   private markDurable(): void {
-    this.status = { state: "durable", message: "오프라인 CRDT 보관함이 정상입니다." };
+    this.status = { state: "durable", message: "오프라인 CRDT 보관함이 정상이에요." };
   }
 
   private markDegraded(error: unknown): void {
@@ -700,7 +700,7 @@ export class SqliteStudioCrdtOutbox implements StudioCrdtOutbox {
   private databasePromise: Promise<StudioCrdtOutboxDatabase> | null = null;
   private status: StudioCrdtOutboxStatus = {
     state: "durable",
-    message: "SQLite/OPFS CRDT 보관함이 정상입니다.",
+    message: "SQLite/OPFS CRDT 보관함이 정상이에요.",
   };
 
   constructor(options: SqliteStudioCrdtOutboxOptions = {}) {
@@ -885,7 +885,7 @@ export class SqliteStudioCrdtOutbox implements StudioCrdtOutbox {
   private markDurable(): void {
     this.status = {
       state: "durable",
-      message: "SQLite/OPFS CRDT 보관함이 정상입니다.",
+      message: "SQLite/OPFS CRDT 보관함이 정상이에요.",
     };
   }
 
@@ -913,7 +913,7 @@ export class SerializedStudioCrdtOutbox implements StudioCrdtOutbox {
   private readonly delegateState: SerializedDelegateState;
   private status: StudioCrdtOutboxStatus = {
     state: "durable",
-    message: "오프라인 CRDT 보관함이 정상입니다.",
+    message: "오프라인 CRDT 보관함이 정상이에요.",
   };
 
   constructor(
@@ -939,7 +939,7 @@ export class SerializedStudioCrdtOutbox implements StudioCrdtOutbox {
   }
 
   private markDurable(): void {
-    this.status = { state: "durable", message: "오프라인 CRDT 보관함이 정상입니다." };
+    this.status = { state: "durable", message: "오프라인 CRDT 보관함이 정상이에요." };
   }
 
   private markDegraded(error: unknown): void {

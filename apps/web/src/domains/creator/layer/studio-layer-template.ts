@@ -197,7 +197,7 @@ export const BUILTIN_STUDIO_LAYER_TEMPLATES: readonly StudioLayerTemplate[] = Ob
   defineBuiltinTemplate({
     id: "builtin-webtoon-standard-6",
     name: "표준 웹툰 컷 6단",
-    description: "콘티·러프부터 배경, 밑색·명암, 펜선화, 후보정 효과, 말풍선·대사까지 6단으로 분리한 연재 표준 구성입니다.",
+    description: "콘티·러프부터 배경, 밑색·명암, 펜선화, 후보정 효과, 말풍선·대사까지 6단으로 분리한 연재 표준 구성이에요.",
     builtin: true,
     groups: [
       { slotId: "g-draft", name: "1단 · 콘티·밑그림" },
@@ -220,7 +220,7 @@ export const BUILTIN_STUDIO_LAYER_TEMPLATES: readonly StudioLayerTemplate[] = Ob
   defineBuiltinTemplate({
     id: "builtin-rofan-glamour",
     name: "로판 화려 효과 컷",
-    description: "로맨스 판타지 하이라이트 컷을 위한 드레스 레이스, 보석 반사, 꽃잎·후광 발광 레이어 세트입니다.",
+    description: "로맨스 판타지 하이라이트 컷에 쓰는 드레스 레이스, 보석 반사, 꽃잎과 후광 발광 레이어 세트예요.",
     builtin: true,
     groups: [
       { slotId: "g-rofan-bg", name: "후광·배경 보케" },
@@ -239,7 +239,7 @@ export const BUILTIN_STUDIO_LAYER_TEMPLATES: readonly StudioLayerTemplate[] = Ob
   defineBuiltinTemplate({
     id: "builtin-manga-monochrome",
     name: "흑백 출판 만화",
-    description: "인쇄용 1비트 모노크롬 먹선·먹베타·스크린톤·파란선 밑그림을 분리한 출판 원고 구성입니다.",
+    description: "인쇄용 1비트 모노크롬 먹선, 먹베타, 스크린톤, 파란선 밑그림을 나눈 출판 원고 구성이에요.",
     builtin: true,
     groups: [
       { slotId: "g-manga-draft", name: "밑그림 (인쇄 제외)" },
@@ -258,7 +258,7 @@ export const BUILTIN_STUDIO_LAYER_TEMPLATES: readonly StudioLayerTemplate[] = Ob
   defineBuiltinTemplate({
     id: "builtin-bg-character-split",
     name: "배경+인물 분리",
-    description: "3D/원경 배경 팀과 인물 작화 팀이 충돌 없이 협업하도록 원경·인물·전경 소품을 분리한 구조입니다.",
+    description: "3D/원경 배경 팀과 인물 작화 팀이 충돌 없이 협업하도록 원경, 인물, 전경 소품을 나눈 구조예요.",
     builtin: true,
     groups: [
       { slotId: "g-split-bg", name: "원경·3D 배경" },
@@ -470,7 +470,7 @@ function persistTemplates(templates: readonly StudioLayerTemplate[], storage?: S
 /** 새 레이어 템플릿을 검증 후 `localStorage`에 저장(동일 ID는 교체)한다. */
 export function saveLayerTemplateToStorage(template: StudioLayerTemplate, storage?: StudioLayerTemplateStorageLike | null): readonly StudioLayerTemplate[] {
   const validated = validateStudioLayerTemplate(template);
-  if (!validated) throw new Error("유효하지 않은 레이어 템플릿 구조입니다.");
+  if (!validated) throw new Error("유효하지 않은 레이어 템플릿 구조예요.");
   const existing = loadSavedLayerTemplates(storage);
   return persistTemplates([validated, ...existing.filter((item) => item.id !== validated.id)], storage);
 }

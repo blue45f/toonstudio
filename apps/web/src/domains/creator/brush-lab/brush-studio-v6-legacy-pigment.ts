@@ -10,7 +10,7 @@ export function requiresLegacyMixboxStrokeMigration(program: unknown): boolean {
 
 export class BrushStudioV6LegacyPigmentMigrationRequiredError extends Error {
   constructor() {
-    super("이전 Mixbox 획은 색 확인 후 자체 혼색 사본으로 전환해야 표시·내보내기할 수 있습니다. 원본은 유지됩니다.");
+    super("이전 Mixbox 획은 색 확인 후 자체 혼색 사본으로 전환해야 표시·내보내기할 수 있어요. 원본은 유지돼요.");
     this.name = "BrushStudioV6LegacyPigmentMigrationRequiredError";
   }
 }

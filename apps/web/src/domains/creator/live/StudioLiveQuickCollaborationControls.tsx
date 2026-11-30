@@ -226,12 +226,12 @@ export function StudioLiveQuickCollaborationControls({
       : serializeStudioLiveDiagnosticsJson(snapshot);
     if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
       void navigator.clipboard.writeText(json).then(
-        () => announce("장시간 협업 진단 리포트를 복사했습니다."),
-        () => announce("진단 리포트를 복사하지 못했습니다."),
+        () => announce("장시간 협업 진단 리포트를 복사했어요."),
+        () => announce("진단 리포트를 복사하지 못했어요."),
       );
       return;
     }
-    announce("진단 리포트를 준비했습니다.");
+    announce("진단 리포트를 준비했어요.");
   }, [autoDegrade.degraded, recoveryBadge, room]);
 
   const submitCursorChat = (event: FormEvent<HTMLFormElement>) => {
@@ -239,12 +239,12 @@ export function StudioLiveQuickCollaborationControls({
     const text = draft.trim();
     if (!text) return;
     if (!room.sendCursorChat(text)) {
-      announce(creatorSub2StatusText("studio.creatorSub2.status.live.quick.cursorChatFailed", "커서 메시지를 보내지 못했습니다."));
+      announce(creatorSub2StatusText("studio.creatorSub2.status.live.quick.cursorChatFailed", "커서 메시지를 보내지 못했어요."));
       return;
     }
     setDraft("");
     setComposerOpen(false);
-    announce("커서 메시지를 보냈습니다.");
+    announce("커서 메시지를 보냈어요.");
   };
 
   const acceptAttention = () => {
@@ -252,7 +252,7 @@ export function StudioLiveQuickCollaborationControls({
     if (followingSessionId !== attention.participant.sessionId) {
       onToggleFollow(attention.participant.sessionId);
     }
-    announce(`${attention.participant.displayName} 작업 위치를 따라갑니다.`);
+    announce(`${attention.participant.displayName} 작업 위치를 따라가요.`);
     setAttention(null);
   };
 
@@ -280,7 +280,7 @@ export function StudioLiveQuickCollaborationControls({
             : "flex h-9 shrink-0 items-center gap-2 rounded-lg border border-line/60 bg-card/85 px-3 text-[11px] font-medium tabular-nums text-fg-2"}
           data-studio-live-auto-degrade-hud="true"
           role="status"
-          title="동시 접속 인원이 많아 원격 획 트레일을 일시적으로 단순화했습니다."
+          title="동시 접속 인원이 많아 원격 획 트레일을 일시적으로 단순화했어요."
         >
           <Gauge size={14} strokeWidth={1.5} className="shrink-0 text-fg-3" aria-hidden />
           <span>트레일 자동 절감 · {peers.length.toLocaleString("ko-KR")}명</span>
@@ -385,8 +385,8 @@ export function StudioLiveQuickCollaborationControls({
           onClick={() => {
             announce(
               room.requestAttention()
-                ? "팀원에게 현재 작업 위치 초대를 보냈습니다."
-                : creatorSub2StatusText("studio.creatorSub2.status.live.quick.attentionFailed", "현재 페이지 초대를 보내지 못했습니다.")
+                ? "팀원에게 현재 작업 위치 초대를 보냈어요."
+                : creatorSub2StatusText("studio.creatorSub2.status.live.quick.attentionFailed", "현재 페이지 초대를 보내지 못했어요.")
             );
           }}
         >

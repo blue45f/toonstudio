@@ -329,7 +329,7 @@ describe("StudioProjectCreatePage", () => {
   it("starts with browser autosave and defers destination choice until explicit Save", async () => {
     renderCreate();
 
-    expect(screen.getByText(/작업은 이 기기에 자동 저장됩니다|Your work is autosaved on this device/u)).toBeTruthy();
+    expect(screen.getByText(/작업은 이 기기에 자동 저장돼요|Your work is autosaved on this device/u)).toBeTruthy();
     fireEvent.click(createControl("button", {
       name: /세로 연재 웹툰 시작|Start Vertical serial webtoon/u,
     }));

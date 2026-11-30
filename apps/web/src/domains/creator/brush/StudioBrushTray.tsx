@@ -109,8 +109,8 @@ function BrushTraySelectionAlert({
   const blockedSummary = issue.blockedNodeIds.join(", ");
   const message =
     issue.kind === "provider-unavailable"
-      ? `${issue.item.name} — ${t("무폴백·권리 게이트에서 제공되지 않는 재료 엔진이어서 현재 브러시를 그대로 유지합니다", "Unavailable under the no-fallback license/provider gate; keeping the current brush")}${blockedSummary ? ` (${blockedSummary})` : ""}.`
-      : `${issue.item.name} — ${t("캔버스 전환에 실패해 현재 브러시를 그대로 유지합니다", "Canvas switch failed; keeping the current brush")}${issue.detail ? ` (${issue.detail})` : ""}.`;
+      ? `${issue.item.name} — ${t("무폴백·권리 게이트에서 제공되지 않는 재료 엔진이어서 현재 브러시를 그대로 유지해요", "Unavailable under the no-fallback license/provider gate; keeping the current brush")}${blockedSummary ? ` (${blockedSummary})` : ""}.`
+      : `${issue.item.name} — ${t("캔버스 전환에 실패해 현재 브러시를 그대로 유지해요", "Canvas switch failed; keeping the current brush")}${issue.detail ? ` (${issue.detail})` : ""}.`;
   const retryLabel = t("다시 시도", "Retry");
   const dismissLabel = t("닫기", "Dismiss");
 
@@ -298,7 +298,7 @@ export function StudioBrushTray({
   onOpenLibrary,
   libraryOpen = false,
   className,
-  "aria-label": ariaLabel = "빠른 보조 도구 — 즐겨찾기, 최근 사용, 추천",
+  "aria-label": ariaLabel = "빠른 보조 도구: 즐겨찾기, 최근 사용, 추천",
 }: StudioBrushTrayProps): ReactElement {
   const t = useT();
   const trayRootRef = useRef<HTMLDivElement>(null);
@@ -521,7 +521,7 @@ export function StudioBrushTray({
     >
       {proMetadataFailed ? (
         <span role="status" className="sr-only">
-          {t("studio.brushCanvasStatus.brush.trayProMetadataFailed", "프로 브러시 정보를 불러오지 못해 코어 브러시를 표시합니다. 라이브러리를 열어 다시 시도할 수 있습니다.")}
+          {t("studio.brushCanvasStatus.brush.trayProMetadataFailed", "프로 브러시 정보를 불러오지 못해 코어 브러시를 표시해요. 라이브러리를 열어 다시 시도할 수 있어요.")}
         </span>
       ) : null}
       <div
@@ -636,7 +636,7 @@ export function StudioBrushTray({
         aria-expanded={libraryOpen}
         aria-haspopup="dialog"
         aria-label="브러시 전체 라이브러리와 관리 열기"
-        title={`전체 ${STUDIO_BRUSH_LISTED_CATALOG_COUNTS.paint}종 검색·분류·즐겨찾기·기본값 다시 적용`}
+        title={`전체 ${STUDIO_BRUSH_LISTED_CATALOG_COUNTS.paint}종 검색, 분류, 즐겨찾기, 기본값 다시 적용`}
         data-studio-open-brush-library="true"
         className={cn(
           "flex h-11 shrink-0 items-center gap-1 rounded-xl border border-line/70 bg-card/80 px-2 text-[0.62rem] font-bold text-fg-2 hover:border-accent/40 hover:bg-raised hover:text-fg",

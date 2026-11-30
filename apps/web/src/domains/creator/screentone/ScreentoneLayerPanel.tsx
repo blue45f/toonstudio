@@ -191,7 +191,7 @@ export function ScreentoneLayerPanel({
               onClick={() => patch({ invert: current.invert !== true })}
               disabled={disabled}
               aria-pressed={current.invert === true}
-              title="망점과 여백의 잉크 커버리지를 뒤집습니다 (백발 톤)"
+              title="망점과 여백의 잉크 커버리지를 뒤집어요 (백발 톤)"
               className={cn(
                 "rounded-md border px-2 py-0.5 text-[0.66rem] font-medium transition-colors",
                 current.invert === true

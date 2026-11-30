@@ -93,11 +93,11 @@ export async function runStudioApplyCropToSelectedImage(input: {
       flipY: target.flippedY,
     });
     if (!plan) {
-      throw new Error(input.translate("studio.hostStatus.cropRegionCalcFailed", "크롭 영역을 계산하지 못했습니다."));
+      throw new Error(input.translate("studio.hostStatus.cropRegionCalcFailed", "크롭 영역을 계산하지 못했어요."));
     }
     const out = createStudioPixelEditCanvas(plan.source.sw, plan.source.sh);
     if (!out) {
-      throw new Error(input.translate("studio.hostStatus.cropCanvasCreateFailed", "크롭 캔버스를 만들지 못했습니다."));
+      throw new Error(input.translate("studio.hostStatus.cropCanvasCreateFailed", "크롭 캔버스를 만들지 못했어요."));
     }
     out.ctx.drawImage(
       img,
@@ -130,7 +130,7 @@ export async function runStudioApplyCropToSelectedImage(input: {
     input.setError(
       err instanceof Error
         ? err.message
-        : input.translate("studio.hostStatus.imageCropFailed", "이미지 크롭에 실패했습니다."),
+        : input.translate("studio.hostStatus.imageCropFailed", "이미지 크롭에 실패했어요."),
     );
   } finally {
     input.setCropBusy(false);
@@ -169,7 +169,7 @@ export async function runStudioApplyPuppetWarpToSelectedImage(input: {
       flipY: target.flippedY,
     });
     if (!out) {
-      throw new Error(input.translate("studio.hostStatus.puppetWarpResultCreateFailed", "퍼펫 워프 결과를 만들지 못했습니다."));
+      throw new Error(input.translate("studio.hostStatus.puppetWarpResultCreateFailed", "퍼펫 워프 결과를 만들지 못했어요."));
     }
     await yieldStudioPixelEditMainThread();
     const src = await encodeStudioPixelEditResultPng(out as HTMLCanvasElement);
@@ -184,7 +184,7 @@ export async function runStudioApplyPuppetWarpToSelectedImage(input: {
     input.setError(
       err instanceof Error
         ? err.message
-        : input.translate("studio.hostStatus.puppetWarpApplyFailed", "퍼펫 워프 적용에 실패했습니다."),
+        : input.translate("studio.hostStatus.puppetWarpApplyFailed", "퍼펫 워프 적용에 실패했어요."),
     );
   } finally {
     input.setPuppetWarpBusy(false);
@@ -232,13 +232,13 @@ export function runStudioCreateLayerMaskFromSelection(input: {
       if (!maskPlan) return;
       const selectionMask = rasterizeSelectionMask(maskPlan, createStudioPixelEditCanvas);
       if (!selectionMask) {
-        throw new Error(input.translate("studio.hostStatus.selectionMaskCreateFailed", "선택 마스크를 만들지 못했습니다."));
+        throw new Error(input.translate("studio.hostStatus.selectionMaskCreateFailed", "선택 마스크를 만들지 못했어요."));
       }
       const mask = input.outside
         ? invertLayerMaskAlpha(selectionMask, w, h, createStudioPixelEditCanvas)
         : selectionMask;
       if (!mask) {
-        throw new Error(input.translate("studio.hostStatus.maskInvertFailed", "마스크를 반전하지 못했습니다."));
+        throw new Error(input.translate("studio.hostStatus.maskInvertFailed", "마스크를 반전하지 못했어요."));
       }
       await yieldStudioPixelEditMainThread();
       const maskSrc = await encodeStudioPixelEditResultPng(mask as HTMLCanvasElement);
@@ -251,7 +251,7 @@ export function runStudioCreateLayerMaskFromSelection(input: {
       input.setError(
         err instanceof Error
           ? err.message
-          : input.translate("studio.hostStatus.maskFromSelectionFailed", "선택 영역으로 마스크를 만들지 못했습니다."),
+          : input.translate("studio.hostStatus.maskFromSelectionFailed", "선택 영역으로 마스크를 만들지 못했어요."),
       );
     }
   })();
@@ -319,7 +319,7 @@ export async function runStudioBakeHistoryBrushDragStroke(input: {
       createStudioPixelEditCanvas,
     );
     if (!out) {
-      throw new Error(input.translate("studio.hostStatus.historyBrushResultCreateFailed", "히스토리 브러시 결과를 만들지 못했습니다."));
+      throw new Error(input.translate("studio.hostStatus.historyBrushResultCreateFailed", "히스토리 브러시 결과를 만들지 못했어요."));
     }
     await yieldStudioPixelEditMainThread();
     const src = await encodeStudioPixelEditResultPng(out as HTMLCanvasElement);
@@ -332,7 +332,7 @@ export async function runStudioBakeHistoryBrushDragStroke(input: {
     input.setError(
       err instanceof Error
         ? err.message
-        : input.translate("studio.hostStatus.historyBrushApplyFailed", "히스토리 브러시 적용에 실패했습니다."),
+        : input.translate("studio.hostStatus.historyBrushApplyFailed", "히스토리 브러시 적용에 실패했어요."),
     );
   } finally {
     input.setHistoryBrushBusy(false);
@@ -381,7 +381,7 @@ export function runStudioBubbleShapePointerDown(input: {
         input.announceDrawingShortcut(`말풍선 외곽선 점 삭제 · ${nextCount}개`);
       } else if (removed.outcome === "minimum-points") {
         input.announceDrawingShortcut(
-          input.translate("studio.hostStatus.bubbleMinPoints", "말풍선 외곽선에는 최소 3개의 점이 필요합니다"),
+          input.translate("studio.hostStatus.bubbleMinPoints", "말풍선 외곽선에는 최소 3개의 점이 필요해요"),
         );
       }
       return true;

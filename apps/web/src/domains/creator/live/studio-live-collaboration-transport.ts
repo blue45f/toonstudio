@@ -197,7 +197,7 @@ function defaultBroadcastChannelFactory(name: string): StudioBroadcastChannelLik
   } catch (cause) {
     // createStudioLocalLiveTransport 가 지원되지 않을 때 던지는 것과 같은 모양으로 맞춘다.
     // 호출부는 이미 그 문장을 처리하고 있고, 여기서 raw DOMException 이 새면 처리하지 못한다.
-    throw new Error("이 브라우저는 이 기기 탭 테스트 채널을 지원하지 않습니다.", { cause });
+    throw new Error("이 브라우저는 이 기기 탭 테스트 채널을 지원하지 않아요.", { cause });
   }
 }
 
@@ -272,7 +272,7 @@ export class StudioBroadcastChannelTransport implements StudioLiveTransport {
 
   connect(): Promise<void> {
     if (this.closed) {
-      return Promise.reject(new Error("이미 닫힌 로컬 공동작업 채널입니다."));
+      return Promise.reject(new Error("이미 닫힌 로컬 공동작업 채널이에요."));
     }
     this.connected = true;
     return Promise.resolve();
@@ -313,11 +313,11 @@ export class StudioBroadcastChannelTransport implements StudioLiveTransport {
 
   requestCrdtSync(request: StudioCrdtSyncRequest): Promise<StudioCrdtSyncResponse | null> {
     const context = this.crdtContext;
-    if (!this.ready || !context) return Promise.reject(new Error("로컬 CRDT 채널이 준비되지 않았습니다."));
+    if (!this.ready || !context) return Promise.reject(new Error("로컬 CRDT 채널이 준비되지 않았어요."));
     const parsed = parseStudioCrdtSyncRequest(request, { expectedWorkId: context.workId });
-    if (!parsed) return Promise.reject(new Error("CRDT 동기화 요청이 올바르지 않습니다."));
+    if (!parsed) return Promise.reject(new Error("CRDT 동기화 요청이 올바르지 않아요."));
     const previous = this.pendingSync.get(parsed.requestId);
-    if (previous) return Promise.reject(new Error("같은 CRDT 동기화 요청이 이미 진행 중입니다."));
+    if (previous) return Promise.reject(new Error("같은 CRDT 동기화 요청이 이미 진행 중이에요."));
 
     return new Promise((resolve, reject) => {
       const timeout = this.scheduleTimeout(() => {
@@ -339,7 +339,7 @@ export class StudioBroadcastChannelTransport implements StudioLiveTransport {
       } catch {
         this.cancelTimeout(timeout);
         this.pendingSync.delete(parsed.requestId);
-        reject(new Error("로컬 CRDT 동기화 요청을 보내지 못했습니다."));
+        reject(new Error("로컬 CRDT 동기화 요청을 보내지 못했어요."));
       }
     });
   }
@@ -367,9 +367,9 @@ export class StudioBroadcastChannelTransport implements StudioLiveTransport {
 
   publishCrdtUpdate(request: StudioCrdtUpdateRequest): Promise<StudioCrdtUpdateAck> {
     const context = this.crdtContext;
-    if (!this.ready || !context) return Promise.reject(new Error("로컬 CRDT 채널이 준비되지 않았습니다."));
+    if (!this.ready || !context) return Promise.reject(new Error("로컬 CRDT 채널이 준비되지 않았어요."));
     const parsed = parseStudioCrdtUpdateRequest(request, { expectedWorkId: context.workId });
-    if (!parsed) return Promise.reject(new Error("CRDT 업데이트가 올바르지 않습니다."));
+    if (!parsed) return Promise.reject(new Error("CRDT 업데이트가 올바르지 않아요."));
     const duplicate = this.seenUpdateIds.has(parsed.updateId);
     if (!duplicate) {
       this.rememberUpdateId(parsed.updateId);
@@ -392,7 +392,7 @@ export class StudioBroadcastChannelTransport implements StudioLiveTransport {
         );
       } catch {
         this.seenUpdateIds.delete(parsed.updateId);
-        return Promise.reject(new Error("로컬 CRDT 업데이트를 보내지 못했습니다."));
+        return Promise.reject(new Error("로컬 CRDT 업데이트를 보내지 못했어요."));
       }
     }
     return Promise.resolve({
@@ -477,7 +477,7 @@ export const createStudioLocalLiveTransport: StudioLiveTransportFactory = ({
   participant,
 }) => {
   if (!isStudioLocalLiveTransportSupported()) {
-    throw new Error("이 브라우저는 이 기기 탭 테스트 채널을 지원하지 않습니다.");
+    throw new Error("이 브라우저는 이 기기 탭 테스트 채널을 지원하지 않아요.");
   }
   return new StudioBroadcastChannelTransport(roomName, defaultBroadcastChannelFactory, {
     workId,

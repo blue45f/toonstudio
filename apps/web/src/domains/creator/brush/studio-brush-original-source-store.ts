@@ -12,7 +12,7 @@ async function withStore<T>(run: (store: BrushOriginalStore) => Promise<T>, inje
   const { acquireProductStudioAssetCasStore, STUDIO_ASSET_LIBRARY_LOCK_NAME } =
     await import("../studio-asset-library-sqlite-opfs-repository");
   if (typeof navigator === "undefined" || !navigator.locks) {
-    throw new Error("원본 보존에 필요한 OPFS 저장 잠금을 사용할 수 없습니다. 원본 없이 저장하지 않았습니다.");
+    throw new Error("원본 보존에 필요한 OPFS 저장 잠금을 사용할 수 없어요. 원본 없이 저장하지 않았어요.");
   }
   return navigator.locks.request(STUDIO_ASSET_LIBRARY_LOCK_NAME, async () =>
     run(await acquireProductStudioAssetCasStore()));

@@ -87,7 +87,7 @@ export function injectPngRightsTextChunk(
   text: string,
 ): Uint8Array {
   if (!isValidPngBytes(pngBytes)) {
-    throw new Error("유효한 PNG 바이너리 시그니처가 아닙니다.");
+    throw new Error("유효한 PNG 바이너리 시그니처가 아니에요.");
   }
 
   let offset = PNG_SIGNATURE.length;
@@ -104,7 +104,7 @@ export function injectPngRightsTextChunk(
   }
 
   if (iendOffset === -1) {
-    throw new Error("PNG IEND 청크를 찾을 수 없습니다.");
+    throw new Error("PNG IEND 청크를 찾을 수 없어요.");
   }
 
   const textChunk = buildTextChunk(keyword, text);

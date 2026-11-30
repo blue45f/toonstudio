@@ -139,7 +139,7 @@ export function StudioCompetitorCapabilityPanel({
           </div>
           <p className="mt-2 text-xs leading-5 text-fg-3">
             {locale === "ko"
-              ? "계획한 57개 기능을 실제 제품 경로·저장·복구·호환·테스트 근거에 연결했습니다. 외부 실기기와 전문 작가 검증이 끝나기 전에는 ‘완전 대체’ 문구를 표시하지 않습니다."
+              ? "계획한 57개 기능을 실제 제품 경로·저장·복구·호환·테스트 근거에 연결했어요. 외부 실기기와 전문 작가 검증이 끝나기 전에는 ‘완전 대체’ 문구를 표시하지 않아요."
               : "All 57 planned capabilities are connected to product, durability, compatibility and test evidence. A complete replacement claim stays disabled until independent device and creator validation is attached."}
           </p>
         </div>
@@ -203,7 +203,7 @@ export function StudioCompetitorCapabilityPanel({
           </div>
           <p className="mt-2 text-[0.7rem] leading-4 text-fg-3">
             {locale === "ko"
-              ? "아래는 외부 도구에서 참고한 작업 방식입니다. 배치를 선택한 뒤 작업실에서 제공되는 도구를 확인하세요."
+              ? "아래는 외부 도구에서 참고한 작업 방식이에요. 배치를 선택한 뒤 작업실에서 제공되는 도구를 확인하세요."
               : "Reference workflows help you choose a layout. Check the tools available in the workspace before starting."}
           </p>
           <div
@@ -233,7 +233,7 @@ export function StudioCompetitorCapabilityPanel({
               );
             })}
           </div>
-          {matchedWorkflows.length === 0 ? <p role="status" className="mt-3 text-sm text-fg-2">{locale === "ko" ? "일치하는 작업공간이 없습니다." : "No matching workspace."}</p> : null}
+          {matchedWorkflows.length === 0 ? <p role="status" className="mt-3 text-sm text-fg-2">{locale === "ko" ? "일치하는 작업공간이 없어요." : "No matching workspace."}</p> : null}
           <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {matchedWorkflows.map((item) => {
               const isSelected = activeWorkspaceId === item.workspaceId;
@@ -311,7 +311,7 @@ export function StudioCompetitorCapabilityPanel({
             </div>
             <p className="mt-1 text-[0.65rem] leading-4 text-fg-3">
               {locale === "ko"
-                ? "공정과 담당 레이어를 정리하는 미리보기입니다. 개인 직무 선택으로 프로젝트 권한이나 실제 레이어 잠금이 바뀌지 않습니다."
+                ? "공정과 담당 레이어를 정리하는 미리보기예요. 개인 직무 선택으로 프로젝트 권한이나 실제 레이어 잠금이 바뀌지 않아요."
                 : "Preview production stages and layer assignments. Choosing a personal role does not change project permissions or actual layer locks."}
             </p>
             <div className="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-8">

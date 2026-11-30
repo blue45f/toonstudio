@@ -105,7 +105,7 @@ export function StudioSceneAssemblyPanel({
             : "장면 초안을 만들었어요. 슬롯을 확인하고 올려 주세요."
       );
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : creatorRestStatusText("creatorRest.status.sceneAssembly.createFailed", "장면 초안을 만들지 못했습니다."));
+      setError(cause instanceof Error ? cause.message : creatorRestStatusText("creatorRest.status.sceneAssembly.createFailed", "장면 초안을 만들지 못했어요."));
     } finally {
       setBusy(null);
     }
@@ -119,7 +119,7 @@ export function StudioSceneAssemblyPanel({
       await onApply(draft.result);
       setNotice("장면 초안을 캔버스에 올렸습니다. 위치와 크기는 자유롭게 다듬어 주세요.");
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : creatorRestStatusText("creatorRest.status.sceneAssembly.applyFailed", "초안을 올리지 못했습니다."));
+      setError(cause instanceof Error ? cause.message : creatorRestStatusText("creatorRest.status.sceneAssembly.applyFailed", "초안을 올리지 못했어요."));
     } finally {
       setBusy(null);
     }
@@ -213,7 +213,7 @@ export function StudioSceneAssemblyPanel({
                 {matchBySlot.get("background:0") ?? "매칭 자산 없음 (단색 프레임)"}
               </p>
             ) : (
-              <p className="mt-1 text-xs text-fg-3">{creatorRestStatusText("creatorRest.status.sceneAssembly.noPlace", "문장에서 장소를 찾지 못했습니다. 단색 프레임으로 시작합니다.")}</p>
+              <p className="mt-1 text-xs text-fg-3">{creatorRestStatusText("creatorRest.status.sceneAssembly.noPlace", "문장에서 장소를 찾지 못했어요. 단색 프레임으로 시작해요.")}</p>
             )}
           </div>
 

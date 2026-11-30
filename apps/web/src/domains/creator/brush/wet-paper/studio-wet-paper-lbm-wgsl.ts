@@ -113,7 +113,7 @@ export function packStudioWetPaperLbmFields(cells: number, planes: StudioWetPape
   const sections = STUDIO_WET_PAPER_LBM_WGSL_FIELD_SECTIONS;
   const out = new Float32Array(sections.total * cells);
   const put = (plane: ArrayLike<number>, section: number, length: number, name: string): void => {
-    if (plane.length < length) throw new RangeError(`${name} 평면이 ${length}개보다 짧습니다(${plane.length}).`);
+    if (plane.length < length) throw new RangeError(`${name} 평면이 ${length}개보다 짧아요(${plane.length}).`);
     for (let index = 0; index < length; index += 1) out[section * cells + index] = plane[index] as number;
   };
   put(planes.kappa, sections.kappa, 4 * cells, "kappa");

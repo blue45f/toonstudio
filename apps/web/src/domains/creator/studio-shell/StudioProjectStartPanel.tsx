@@ -13,7 +13,7 @@ function projectStartActions(bt: (ko: string, en: string) => string): readonly S
       href: "/studio/new?kind=webtoon&template=webtoon-vertical",
       icon: Lightbulb,
       title: bt("아이디어만 있어요", "I only have an idea"),
-      description: bt("작품 이름과 첫 회차부터 시작하고 기획·콘티·작화 순서로 이어갑니다.", "Start with a title and first episode, then move through planning, storyboard and art."),
+      description: bt("작품 이름과 첫 회차부터 시작하고 기획, 콘티, 작화 순서로 이어가요.", "Start with a title and first episode, then move through planning, storyboard and art."),
       badge: bt("처음 시작 추천", "Recommended first start"),
       visual: "/brand/theme-scenes/ink-studio.svg",
     },
@@ -22,27 +22,27 @@ function projectStartActions(bt: (ko: string, en: string) => string): readonly S
       icon: FileText,
       title: bt("대본이나 콘티가 있어요", "I have a script or storyboard"),
       visual: "/brand/theme-scenes/graphite-studio.svg",
-      description: bt("기존 대본·캐릭터·장면을 정리하고 회차 제작으로 연결합니다.", "Organize existing scripts, characters and scenes, then connect them to production."),
+      description: bt("기존 대본, 캐릭터, 장면을 정리하고 회차 제작으로 연결해요.", "Organize existing scripts, characters and scenes, then connect them to production."),
     },
     {
       href: "/studio/import",
       icon: FileUp,
       title: bt("그리던 파일이 있어요", "I have work-in-progress files"),
       visual: "/brand/atelier-process-640.webp",
-      description: bt("PSD·ORA·이미지·브러시·3D 파일을 분석하고 원본을 보존한 채 가져옵니다.", "Analyze PSD, ORA, image, brush and 3D files while preserving the originals."),
+      description: bt("PSD, ORA, 이미지, 브러시, 3D 파일을 분석하고 원본을 보존한 채 가져와요.", "Analyze PSD, ORA, image, brush and 3D files while preserving the originals."),
     },
     {
       href: "/production",
       icon: UsersRound,
       title: bt("팀 프로젝트를 시작해요", "I am starting a team project"),
       visual: "/brand/production-os-journey.svg",
-      description: bt("역할·마감·인계·검수 기준을 먼저 정하고 함께 제작합니다.", "Set roles, deadlines, handoffs and review rules before producing together."),
+      description: bt("역할, 마감, 인계, 검수 기준을 먼저 정하고 함께 제작해요.", "Set roles, deadlines, handoffs and review rules before producing together."),
     },
     {
       href: "/production/projects/sample-project/overview",
       icon: PlayCircle,
       title: bt("샘플로 먼저 둘러볼게요", "Show me a sample first"),
-      description: bt("기획부터 검토·연재 준비까지 연결된 샘플을 안전하게 체험합니다.", "Explore a safe sample connected from planning through review and publishing."),
+      description: bt("기획부터 검토·연재 준비까지 연결된 샘플을 안전하게 체험해요.", "Explore a safe sample connected from planning through review and publishing."),
       badge: bt("원본 유지", "Original stays intact"),
       visual: "/brand/production-os-hero.svg",
     },
@@ -89,7 +89,7 @@ export function StudioProjectStartPanel({ locale }: { readonly locale: StudioPro
             {bt("지금 무엇을 가지고 있나요?", "What do you have right now?")}
           </h2>
           <p className="mt-1 max-w-3xl break-words text-sm leading-6 text-fg-3">
-            {bt("실력 수준이 아니라 현재 재료를 기준으로 가장 짧은 시작 경로를 안내합니다. 기존 프로젝트는 아래에서 바로 이어서 작업할 수 있습니다.", "The shortest path is based on your current material, not an expertise label. Continue existing projects below.")}
+            {bt("실력 수준이 아니라 현재 재료를 기준으로 가장 짧은 시작 경로를 안내해요. 기존 프로젝트는 아래에서 바로 이어서 작업할 수 있어요.", "The shortest path is based on your current material, not an expertise label. Continue existing projects below.")}
           </p>
         </div>
         <WorkflowTrustBadge state="device-saved" locale={locale} compact={false} className="max-w-full" />

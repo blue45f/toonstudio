@@ -7,7 +7,7 @@ import type {
 } from "./studio-live-collaboration-transport";
 
 export const STUDIO_LIVE_UNSUPPORTED_JAM_MESSAGE =
-  "이 서버는 저장 전 공동 작업실을 지원하지 않습니다. 현재 문서를 먼저 초안으로 저장한 다음 공동 편집을 시작하세요. 협업 서버 설정을 변경했다면 새로고침 후 다시 시도하세요.";
+  "이 서버는 저장 전 공동 작업실을 지원하지 않아요. 현재 문서를 먼저 초안으로 저장한 다음 공동 편집을 시작하세요. 협업 서버 설정을 변경했다면 새로고침 후 다시 시도하세요.";
 
 const ADMISSION_DENIED_PREFIX = "작업실 참여 거절: ";
 

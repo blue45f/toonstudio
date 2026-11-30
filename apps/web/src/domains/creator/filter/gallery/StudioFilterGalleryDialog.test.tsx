@@ -193,8 +193,8 @@ describe("필터 갤러리 대화상자", () => {
     const dialog = screen.getByRole("dialog", { name: "필터 갤러리" });
     expect(dialog.getAttribute("aria-describedby")).toContain("studio-filter-gallery-description");
     const note = document.getElementById("studio-filter-gallery-description");
-    expect(note?.textContent).toContain("선택한 레이어에만 효과를 적용합니다.");
-    expect(note?.textContent).toContain("실행 취소하면 원본이 다시 보입니다.");
+    expect(note?.textContent).toContain("선택한 레이어에만 효과를 적용해요.");
+    expect(note?.textContent).toContain("실행 취소하면 원본이 다시 보여요.");
     expect(screen.queryByRole("radio", { name: "선택 안" })).toBeNull();
     fireEvent.click(effectButton("명도 반전"));
     fireEvent.click(screen.getByRole("button", { name: "적용" }));

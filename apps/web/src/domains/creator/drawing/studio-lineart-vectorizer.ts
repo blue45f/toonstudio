@@ -172,7 +172,7 @@ export async function vectorizeLineartStroke(
     minStepPx: options.minStepPx,
   });
   if (cleaned.length < 2) {
-    return failResult("선화 벡터화에는 최소 2개의 유효한 점이 필요합니다");
+    return failResult("선화 벡터화에는 최소 2개의 유효한 점이 필요해요");
   }
 
   const closeThreshold =
@@ -235,7 +235,7 @@ export async function booleanVectorPaths(
   operator: StudioEngineVectorGeometryBooleanOperator = "unite",
 ): Promise<StudioVectorizeResult> {
   if (!leftPathData || !rightPathData) {
-    return failResult("불리언 연산에는 좌·우 pathData 가 모두 필요합니다");
+    return failResult("불리언 연산에는 좌·우 pathData 가 모두 필요해요");
   }
   return withGeometryProvider(async (provider) => {
     const result = await provider.execute({
@@ -257,7 +257,7 @@ export async function mergeBubbleWithTail(
   tailPathData: string,
 ): Promise<StudioVectorizeResult> {
   if (!bubblePathData || !tailPathData) {
-    return failResult("말풍선 본체와 꼬리 pathData 가 모두 필요합니다");
+    return failResult("말풍선 본체와 꼬리 pathData 가 모두 필요해요");
   }
   return booleanVectorPaths(bubblePathData, tailPathData, "unite");
 }
@@ -270,7 +270,7 @@ export async function mergeBubbleChain(
 ): Promise<StudioVectorizeResult> {
   const nonEmpty = pathDataList.map((p) => p.trim()).filter((p) => p.length > 0);
   if (nonEmpty.length < 2) {
-    return failResult("연결 말풍선 합성에는 최소 2개의 pathData 가 필요합니다");
+    return failResult("연결 말풍선 합성에는 최소 2개의 pathData 가 필요해요");
   }
   return withGeometryProvider(async (provider) => {
     let acc = nonEmpty[0]!;
@@ -295,9 +295,9 @@ export async function simplifyVectorPath(
   pathData: string,
   tolerance: number,
 ): Promise<StudioVectorizeResult> {
-  if (!pathData) return failResult("pathData 가 비어 있습니다");
+  if (!pathData) return failResult("pathData 가 비어 있어요");
   if (!Number.isFinite(tolerance) || tolerance < 0) {
-    return failResult("tolerance 는 0 이상의 숫자여야 합니다");
+    return failResult("tolerance 는 0 이상의 숫자여야 해요");
   }
   return withGeometryProvider(async (provider) => {
     const result = await provider.execute({

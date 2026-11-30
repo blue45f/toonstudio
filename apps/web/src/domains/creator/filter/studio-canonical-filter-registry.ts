@@ -162,7 +162,7 @@ export const STUDIO_CANONICAL_FILTER_CAPABILITIES: readonly StudioCanonicalFilte
         "gauss-blur", "motion-blur", "radial-blur", "rotation-blur", "blur-soft", "blur-more",
       ]),
       legacyInspectorPanelIds: Object.freeze(["StudioImageFilterPanel", "StudioBlurPanel"]),
-      distinctionNoteKo: "가우시안·모션·회전·줌·렌즈 블러는 비파괴 스마트 필터 스택이 단일 정본입니다.",
+      distinctionNoteKo: "가우시안·모션·회전·줌·렌즈 블러는 비파괴 스마트 필터 스택이 단일 정본이에요.",
     }),
     Object.freeze({
       canonicalId: "filter.sharpen-detail",
@@ -180,7 +180,7 @@ export const STUDIO_CANONICAL_FILTER_CAPABILITIES: readonly StudioCanonicalFilte
         "StudioImageFilterPanel", "StudioClarityPanel", "StudioDetailPanel",
       ]),
       distinctionNoteKo:
-        "단순 샤픈·하이패스·미디언·명료도 보정을 스마트 필터 디테일/복구 엔진으로 통합합니다.",
+        "단순 샤픈·하이패스·미디언·명료도 보정을 스마트 필터 디테일/복구 엔진으로 통합해요.",
     }),
     Object.freeze({
       canonicalId: "filter.noise-grain",
@@ -197,7 +197,7 @@ export const STUDIO_CANONICAL_FILTER_CAPABILITIES: readonly StudioCanonicalFilte
       ]),
       cspReaIds: Object.freeze(["add-noise", "perlin-noise", "reduce-noise", "remove-dust"]),
       legacyInspectorPanelIds: Object.freeze(["StudioImageFilterPanel", "StudioGrainPanel"]),
-      distinctionNoteKo: "노이즈·그레인·먼지 제거는 스마트 필터 텍스처/복구 엔진이 정본입니다.",
+      distinctionNoteKo: "노이즈·그레인·먼지 제거는 스마트 필터 텍스처/복구 엔진이 정본이에요.",
     }),
     Object.freeze({
       canonicalId: "filter.color-tone",
@@ -228,7 +228,7 @@ export const STUDIO_CANONICAL_FILTER_CAPABILITIES: readonly StudioCanonicalFilte
         "StudioShadowHighlightPanel",
       ]),
       distinctionNoteKo:
-        "히스토그램 레벨·톤 커브 전용 UI 외 개별 색보정 필터는 비파괴 스마트 필터로 통합합니다.",
+        "히스토그램 레벨·톤 커브 전용 UI 외 개별 색보정 필터는 비파괴 스마트 필터로 통합해요.",
     }),
     Object.freeze({
       canonicalId: "filter.spectral-km7",
@@ -241,7 +241,7 @@ export const STUDIO_CANONICAL_FILTER_CAPABILITIES: readonly StudioCanonicalFilte
       cspReaIds: Object.freeze([]),
       legacyInspectorPanelIds: Object.freeze([]),
       distinctionNoteKo:
-        "RGB 선형 틴트(포토 필터)와 물리적으로 다른 7밴드 Kubelka-Munk 감산 혼색 전용 계층입니다.",
+        "RGB 선형 틴트(포토 필터)와 물리적으로 다른 7밴드 Kubelka-Munk 감산 혼색 전용 계층이에요.",
     }),
     Object.freeze({
       canonicalId: "filter.distort-warp",
@@ -260,7 +260,7 @@ export const STUDIO_CANONICAL_FILTER_CAPABILITIES: readonly StudioCanonicalFilte
         "spiral", "simple-wave", "waveform", "zigzag", "polar-coordinates",
       ]),
       legacyInspectorPanelIds: Object.freeze(["StudioDistortPanel"]),
-      distinctionNoteKo: "비틀기·물결·핀치·웨이브 왜곡은 스마트 필터 변형 엔진이 단일 정본입니다.",
+      distinctionNoteKo: "비틀기·물결·핀치·웨이브 왜곡은 스마트 필터 변형 엔진이 단일 정본이에요.",
     }),
     Object.freeze({
       canonicalId: "filter.light-optics",
@@ -276,7 +276,7 @@ export const STUDIO_CANONICAL_FILTER_CAPABILITIES: readonly StudioCanonicalFilte
       legacyInspectorPanelIds: Object.freeze([
         "StudioImageFilterPanel", "StudioGlowPanel", "StudioLightPanel",
       ]),
-      distinctionNoteKo: "색수차·글로우·빛줄기 효과는 스마트 필터 광학 엔진으로 통합합니다.",
+      distinctionNoteKo: "색수차·글로우·빛줄기 효과는 스마트 필터 광학 엔진으로 통합해요.",
     }),
     Object.freeze({
       canonicalId: "filter.stylize-toon",
@@ -301,7 +301,7 @@ export const STUDIO_CANONICAL_FILTER_CAPABILITIES: readonly StudioCanonicalFilte
         "StudioStylizePanel",
         "StudioInkWashPanel",
       ]),
-      distinctionNoteKo: "스크린톤·하프톤·스케치·모자이크·수묵 스타일화는 스마트 필터로 통합합니다.",
+      distinctionNoteKo: "스크린톤·하프톤·스케치·모자이크·수묵 스타일화는 스마트 필터로 통합해요.",
     }),
     Object.freeze({
       canonicalId: "filter.line-repair",
@@ -317,7 +317,7 @@ export const STUDIO_CANONICAL_FILTER_CAPABILITIES: readonly StudioCanonicalFilte
       galleryEffectIds: Object.freeze([]),
       cspReaIds: Object.freeze(["binarization", "smoothing", "line-width", "lt-line-extract"]),
       legacyInspectorPanelIds: Object.freeze(["StudioImageFilterPanel"]),
-      distinctionNoteKo: "이진화·선화 추출·선폭 보정은 스마트 필터 복구 엔진 및 선화 정리 도구로 통합합니다.",
+      distinctionNoteKo: "이진화·선화 추출·선폭 보정은 스마트 필터 복구 엔진 및 선화 정리 도구로 통합해요.",
     }),
     Object.freeze({
       canonicalId: "filter.layer-outline",
@@ -330,7 +330,7 @@ export const STUDIO_CANONICAL_FILTER_CAPABILITIES: readonly StudioCanonicalFilte
       cspReaIds: Object.freeze(["border-effect"]),
       legacyInspectorPanelIds: Object.freeze(["StudioOutlinePanel"]),
       distinctionNoteKo:
-        "동일한 `selected.outline` 필드를 이중 편집하던 개별 외곽선 패널을 레이어 스타일 패널로 일원화합니다.",
+        "동일한 `selected.outline` 필드를 이중 편집하던 개별 외곽선 패널을 레이어 스타일 패널로 일원화해요.",
     }),
   ]);
 
@@ -370,7 +370,7 @@ export const STUDIO_LEGACY_INSPECTOR_PANEL_SPECS: readonly StudioLegacyInspector
         "noise", "chromatic-aberration", "posterize", "pixelate", "screentone",
         "ink-threshold", "invert", "grayscale", "sepia",
       ]),
-      guidanceKo: "새 보정은 비파괴 스마트 필터에서 순서·마스크와 함께 쌓는 방식을 권장합니다.",
+      guidanceKo: "새 보정은 비파괴 스마트 필터에서 순서·마스크와 함께 쌓는 방식을 권장해요.",
       legacyFields: Object.freeze([
         "blur", "brightness", "contrast", "grayscale", "sepia", "screentone", "lineart",
         "chromatic", "posterize", "noise", "saturation", "hue", "temperature", "sharpen",
@@ -385,7 +385,7 @@ export const STUDIO_LEGACY_INSPECTOR_PANEL_SPECS: readonly StudioLegacyInspector
       canonicalSurface: "filter-gallery",
       canonicalTargetLabelKo: "스마트 필터 · 7밴드 분광 안료 글레이징",
       canonicalEngineIds: Object.freeze(["color-balance", "retro-film"]),
-      guidanceKo: "단순 RGB 색조 대신 스마트 필터 또는 필터 갤러리 KM7 안료 글레이징 사용을 권장합니다.",
+      guidanceKo: "단순 RGB 색조 대신 스마트 필터 또는 필터 갤러리 KM7 안료 글레이징 사용을 권장해요.",
       legacyFields: Object.freeze(["photoFilter"]),
     }),
     Object.freeze({
@@ -407,7 +407,7 @@ export const STUDIO_LEGACY_INSPECTOR_PANEL_SPECS: readonly StudioLegacyInspector
       canonicalSurface: "smart-filter",
       canonicalTargetLabelKo: "스마트 필터 · 디테일",
       canonicalEngineIds: Object.freeze(["unsharp-mask", "smart-sharpen", "high-pass"]),
-      guidanceKo: "미세 대비·선명도 보정은 스마트 필터의 언샤프 마스크·스마트 샤픈을 권장합니다.",
+      guidanceKo: "미세 대비·선명도 보정은 스마트 필터의 언샤프 마스크·스마트 샤픈을 권장해요.",
       legacyFields: Object.freeze(["clarity"]),
     }),
     Object.freeze({
@@ -418,7 +418,7 @@ export const STUDIO_LEGACY_INSPECTOR_PANEL_SPECS: readonly StudioLegacyInspector
       canonicalSurface: "smart-filter",
       canonicalTargetLabelKo: "스마트 필터 · 디테일",
       canonicalEngineIds: Object.freeze(["high-pass", "median-despeckle", "smart-sharpen"]),
-      guidanceKo: "하이패스·미디언·스마트 샤픈은 스마트 필터 스택에서 비파괴로 적용할 수 있습니다.",
+      guidanceKo: "하이패스·미디언·스마트 샤픈은 스마트 필터 스택에서 비파괴로 적용할 수 있어요.",
       legacyFields: Object.freeze(["detail"]),
     }),
     Object.freeze({
@@ -440,7 +440,7 @@ export const STUDIO_LEGACY_INSPECTOR_PANEL_SPECS: readonly StudioLegacyInspector
       canonicalSurface: "smart-filter",
       canonicalTargetLabelKo: "스마트 필터 · 색 균형",
       canonicalEngineIds: Object.freeze(["color-balance"]),
-      guidanceKo: "스마트 필터의 색 균형 엔진과 동일 기능을 제공합니다.",
+      guidanceKo: "스마트 필터의 색 균형 엔진과 동일 기능을 제공해요.",
       legacyFields: Object.freeze(["colorBalance"]),
     }),
     Object.freeze({
@@ -451,7 +451,7 @@ export const STUDIO_LEGACY_INSPECTOR_PANEL_SPECS: readonly StudioLegacyInspector
       canonicalSurface: "smart-filter",
       canonicalTargetLabelKo: "스마트 필터 · 채널 믹서",
       canonicalEngineIds: Object.freeze(["channel-mixer"]),
-      guidanceKo: "스마트 필터의 채널 믹서 엔진과 동일 기능을 제공합니다.",
+      guidanceKo: "스마트 필터의 채널 믹서 엔진과 동일 기능을 제공해요.",
       legacyFields: Object.freeze(["channelMixer"]),
     }),
     Object.freeze({
@@ -462,7 +462,7 @@ export const STUDIO_LEGACY_INSPECTOR_PANEL_SPECS: readonly StudioLegacyInspector
       canonicalSurface: "smart-filter",
       canonicalTargetLabelKo: "스마트 필터 · 색조/채도",
       canonicalEngineIds: Object.freeze(["hue-saturation"]),
-      guidanceKo: "기존 문서의 선택 색상 필드를 유지하기 위한 호환 편집기입니다.",
+      guidanceKo: "기존 문서의 선택 색상 필드를 유지하기 위한 호환 편집기예요.",
       legacyFields: Object.freeze(["selectiveHsl"]),
     }),
     Object.freeze({
@@ -473,7 +473,7 @@ export const STUDIO_LEGACY_INSPECTOR_PANEL_SPECS: readonly StudioLegacyInspector
       canonicalSurface: "smart-filter",
       canonicalTargetLabelKo: "스마트 필터 · 색조/채도",
       canonicalEngineIds: Object.freeze(["hue-saturation"]),
-      guidanceKo: "기존 문서의 생동감 필드를 유지하기 위한 호환 편집기입니다.",
+      guidanceKo: "기존 문서의 생동감 필드를 유지하기 위한 호환 편집기예요.",
       legacyFields: Object.freeze(["vibrance"]),
     }),
     Object.freeze({
@@ -484,7 +484,7 @@ export const STUDIO_LEGACY_INSPECTOR_PANEL_SPECS: readonly StudioLegacyInspector
       canonicalSurface: "smart-filter",
       canonicalTargetLabelKo: "스마트 필터 · 색상 투명화",
       canonicalEngineIds: Object.freeze(["color-to-alpha"]),
-      guidanceKo: "스마트 필터의 색상 투명화 엔진과 동일 기능을 제공합니다.",
+      guidanceKo: "스마트 필터의 색상 투명화 엔진과 동일 기능을 제공해요.",
       legacyFields: Object.freeze(["colorToAlpha"]),
     }),
     Object.freeze({
@@ -495,7 +495,7 @@ export const STUDIO_LEGACY_INSPECTOR_PANEL_SPECS: readonly StudioLegacyInspector
       canonicalSurface: "smart-filter",
       canonicalTargetLabelKo: "스마트 필터 · 그라디언트 맵",
       canonicalEngineIds: Object.freeze(["gradient-map"]),
-      guidanceKo: "스마트 필터 그라디언트 맵 또는 KM7 분광 그라데이션 맵을 권장합니다.",
+      guidanceKo: "스마트 필터 그라디언트 맵 또는 KM7 분광 그라데이션 맵을 권장해요.",
       legacyFields: Object.freeze(["gradientMap"]),
     }),
     Object.freeze({
@@ -506,7 +506,7 @@ export const STUDIO_LEGACY_INSPECTOR_PANEL_SPECS: readonly StudioLegacyInspector
       canonicalSurface: "smart-filter",
       canonicalTargetLabelKo: "스마트 필터 · 섀도우/하이라이트",
       canonicalEngineIds: Object.freeze(["shadow-highlight"]),
-      guidanceKo: "스마트 필터의 섀도우/하이라이트 엔진과 동일 기능을 제공합니다.",
+      guidanceKo: "스마트 필터의 섀도우/하이라이트 엔진과 동일 기능을 제공해요.",
       legacyFields: Object.freeze(["shadowHighlight"]),
     }),
     Object.freeze({
@@ -517,7 +517,7 @@ export const STUDIO_LEGACY_INSPECTOR_PANEL_SPECS: readonly StudioLegacyInspector
       canonicalSurface: "smart-filter",
       canonicalTargetLabelKo: "스마트 필터 · 확산 글로우",
       canonicalEngineIds: Object.freeze(["diffuse-glow"]),
-      guidanceKo: "스마트 필터의 확산 글로우 엔진과 동일 기능을 제공합니다.",
+      guidanceKo: "스마트 필터의 확산 글로우 엔진과 동일 기능을 제공해요.",
       legacyFields: Object.freeze(["glow"]),
     }),
     Object.freeze({
@@ -528,7 +528,7 @@ export const STUDIO_LEGACY_INSPECTOR_PANEL_SPECS: readonly StudioLegacyInspector
       canonicalSurface: "layer-style",
       canonicalTargetLabelKo: "레이어 스타일",
       canonicalEngineIds: Object.freeze([]),
-      guidanceKo: "레이어 스타일 패널에서 같은 외곽선 설정을 직접 편집할 수 있습니다.",
+      guidanceKo: "레이어 스타일 패널에서 같은 외곽선 설정을 직접 편집할 수 있어요.",
       legacyFields: Object.freeze(["outline"]),
     }),
     Object.freeze({
@@ -539,7 +539,7 @@ export const STUDIO_LEGACY_INSPECTOR_PANEL_SPECS: readonly StudioLegacyInspector
       canonicalSurface: "smart-filter",
       canonicalTargetLabelKo: "스마트 필터 · 스크린톤/하프톤",
       canonicalEngineIds: Object.freeze(["screentone", "color-halftone"]),
-      guidanceKo: "스마트 필터의 흑백 스크린톤·컬러 하프톤 엔진을 권장합니다.",
+      guidanceKo: "스마트 필터의 흑백 스크린톤·컬러 하프톤 엔진을 권장해요.",
       legacyFields: Object.freeze(["halftone"]),
     }),
     Object.freeze({
@@ -550,7 +550,7 @@ export const STUDIO_LEGACY_INSPECTOR_PANEL_SPECS: readonly StudioLegacyInspector
       canonicalSurface: "smart-filter",
       canonicalTargetLabelKo: "스마트 필터 · 필름 그레인",
       canonicalEngineIds: Object.freeze(["film-grain-pro", "noise"]),
-      guidanceKo: "스마트 필터의 시네마 필름 그레인·노이즈 엔진을 권장합니다.",
+      guidanceKo: "스마트 필터의 시네마 필름 그레인·노이즈 엔진을 권장해요.",
       legacyFields: Object.freeze(["grain"]),
     }),
     Object.freeze({
@@ -561,7 +561,7 @@ export const STUDIO_LEGACY_INSPECTOR_PANEL_SPECS: readonly StudioLegacyInspector
       canonicalSurface: "smart-filter",
       canonicalTargetLabelKo: "스마트 필터 · 수채화/스타일화",
       canonicalEngineIds: Object.freeze(["watercolor"]),
-      guidanceKo: "기존 문서의 수묵 번짐 필드를 유지하기 위한 호환 편집기입니다.",
+      guidanceKo: "기존 문서의 수묵 번짐 필드를 유지하기 위한 호환 편집기예요.",
       legacyFields: Object.freeze(["inkWash"]),
     }),
     Object.freeze({
@@ -572,7 +572,7 @@ export const STUDIO_LEGACY_INSPECTOR_PANEL_SPECS: readonly StudioLegacyInspector
       canonicalSurface: "smart-filter",
       canonicalTargetLabelKo: "스마트 필터 · 스타일화",
       canonicalEngineIds: Object.freeze(["oil-paint", "emboss", "poster-edges", "cutout"]),
-      guidanceKo: "스마트 필터의 유화·엠보스·포스터 엣지·컷아웃 엔진을 권장합니다.",
+      guidanceKo: "스마트 필터의 유화·엠보스·포스터 엣지·컷아웃 엔진을 권장해요.",
       legacyFields: Object.freeze(["stylize"]),
     }),
     Object.freeze({
@@ -583,7 +583,7 @@ export const STUDIO_LEGACY_INSPECTOR_PANEL_SPECS: readonly StudioLegacyInspector
       canonicalSurface: "smart-filter",
       canonicalTargetLabelKo: "스마트 필터 · 빛줄기/광학",
       canonicalEngineIds: Object.freeze(["god-rays", "diffuse-glow"]),
-      guidanceKo: "스마트 필터의 빛줄기·확산 글로우 엔진을 권장합니다.",
+      guidanceKo: "스마트 필터의 빛줄기·확산 글로우 엔진을 권장해요.",
       legacyFields: Object.freeze(["light"]),
     }),
     Object.freeze({
@@ -594,7 +594,7 @@ export const STUDIO_LEGACY_INSPECTOR_PANEL_SPECS: readonly StudioLegacyInspector
       canonicalSurface: "smart-filter",
       canonicalTargetLabelKo: "스마트 필터 · 연필 스케치",
       canonicalEngineIds: Object.freeze(["pencil-sketch", "pencil-art", "crosshatch"]),
-      guidanceKo: "스마트 필터의 연필 스케치·연필화·교차 해칭 엔진을 권장합니다.",
+      guidanceKo: "스마트 필터의 연필 스케치·연필화·교차 해칭 엔진을 권장해요.",
       legacyFields: Object.freeze(["sketch"]),
     }),
   ]);

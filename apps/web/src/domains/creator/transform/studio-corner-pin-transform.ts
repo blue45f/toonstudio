@@ -454,13 +454,13 @@ export function applyCornerPinTransform(
   const srcQuad = options.sourceQuad ?? createIdentityCornerPinQuad(width, height);
   const validation = validateCornerPinQuad(dstQuad);
   if (!validation.valid) {
-    throw new Error(`유효하지 않은 원근 사각형입니다: ${validation.reason ?? "invalid"}`);
+    throw new Error(`유효하지 않은 원근 사각형이에요: ${validation.reason ?? "invalid"}`);
   }
 
   // 역방향 샘플링: 목적지 픽셀 (u, v) -> 원본 좌표 (x, y) 호모그래피를 직접 푼다.
   const invH = solveHomography8Dof(dstQuad, srcQuad);
   if (!invH) {
-    throw new Error("원근 호모그래피 행렬이 특이(singular) 상태입니다.");
+    throw new Error("원근 호모그래피 행렬이 특이(singular) 상태예요.");
   }
 
   const pts = quadVertices(dstQuad);
@@ -504,7 +504,7 @@ export function packCornerPinTransformUniforms(
   const srcQuad = options.sourceQuad ?? createIdentityCornerPinQuad(sourceWidth, sourceHeight);
   const invH = solveHomography8Dof(dstQuad, srcQuad);
   if (!invH) {
-    throw new Error("원근 호모그래피 행렬이 특이(singular) 상태입니다.");
+    throw new Error("원근 호모그래피 행렬이 특이(singular) 상태예요.");
   }
   const dstWidth = Math.max(1, Math.trunc(options.outputWidth ?? sourceWidth));
   const dstHeight = Math.max(1, Math.trunc(options.outputHeight ?? sourceHeight));

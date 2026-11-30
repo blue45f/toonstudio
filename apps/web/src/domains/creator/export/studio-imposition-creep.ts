@@ -142,7 +142,7 @@ export function planMangaBookletImposition(
   config: SaddleStitchCreepConfig,
 ): ImposedBookletSheetPlan[] {
   if (!Number.isFinite(config.pageCount) || config.pageCount <= 0) {
-    throw new Error("제본 배열할 페이지 수는 1 이상이어야 합니다.");
+    throw new Error("제본 배열할 페이지 수는 1 이상이어야 해요.");
   }
   const totalPages = Math.floor(config.pageCount);
   const padded = Math.ceil(totalPages / 4) * 4;

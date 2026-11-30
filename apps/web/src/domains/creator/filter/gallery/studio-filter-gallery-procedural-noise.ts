@@ -183,7 +183,7 @@ const proceduralNoise: StudioFilterGalleryEffectDef = {
   id: "noise.procedural",
   category: "noise",
   label: "절차적 노이즈",
-  description: "구름·뭉게·능선 양식의 프랙털 노이즈를 크기·옥타브·난류(영역 휨)로 빚어 흑백 또는 채널마다 다른 색으로 원본에 더하거나 덮습니다.",
+  description: "구름·뭉게·능선 양식의 프랙털 노이즈를 크기·옥타브·난류(영역 휨)로 빚어 흑백 또는 채널마다 다른 색으로 원본에 더하거나 덮어요.",
   references: ["Procreate · 노이즈(Noise)", "https://help.procreate.com/procreate/handbook/adjustments/adjustments-noise"],
   params: [PN_STYLE, PN_SCALE, PN_OCTAVES, PN_TURBULENCE, PN_CHANNELS, PN_ADDITIVE, PN_AMOUNT],
   cost: PROCEDURAL_NOISE_COST,

@@ -39,7 +39,7 @@ export function registerStudioPwaImportHandoff(
     throw new Error("받은 파일이 만료되었어요. 파일을 다시 선택해 주세요.");
   }
   const pathname = studioDraftDocumentPathname(
-    createSecureRandomUuid("새 초안에 사용할 안전한 Studio ID를 만들 수 없습니다."),
+    createSecureRandomUuid("새 초안에 사용할 안전한 Studio ID를 만들 수 없어요."),
   );
   const handoff = registerStudioImportHandoff(file, format, now);
   const { token } = handoff;

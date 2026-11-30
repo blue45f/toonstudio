@@ -48,13 +48,13 @@ const COPY = {
   sub: defineBilingualText(
     "StudioQuickShapeGuide",
     "sub",
-    "펜을 떼지 않고 0.5초만 누르고 계세요. 직선·타원·사각형·삼각형으로 자동 보정됩니다.",
+    "펜을 떼지 않고 0.5초만 누르고 계세요. 직선, 타원, 사각형, 삼각형으로 자동 보정돼요.",
     "Keep the pen down for half a second. Auto-corrects to line, ellipse, rectangle, or triangle.",
   ),
   demoAria: defineBilingualText(
     "StudioQuickShapeGuide",
     "demoAria",
-    "퀵쉐이프 동작 데모: 삐뚤빼뚤한 타원이 홀드 후 반듯한 타원으로 보정됩니다",
+    "퀵쉐이프 동작 데모: 삐뚤빼뚤한 타원이 홀드 후 반듯한 타원으로 보정돼요",
     "QuickShape demo: a wobbly ellipse is corrected to a clean ellipse after holding",
   ),
   shapeGroupAria: defineBilingualText(
@@ -86,13 +86,13 @@ const COPY = {
   perfectOn: defineBilingualText(
     "StudioQuickShapeGuide",
     "perfectOn",
-    "두 번째 손가락을 댄 상태 — 완벽한 원이 됩니다",
+    "두 번째 손가락을 대고 있으면 완벽한 원이 돼요",
     "Second finger down — becomes a perfect circle",
   ),
   perfectOff: defineBilingualText(
     "StudioQuickShapeGuide",
     "perfectOff",
-    "두 번째 손가락을 대면 완벽한 원·정사각형·정삼각형이 됩니다",
+    "두 번째 손가락을 대면 완벽한 원, 정사각형, 정삼각형이 돼요",
     "Touch a second finger for a perfect circle, square, or equilateral triangle",
   ),
   replay: defineBilingualText("StudioQuickShapeGuide", "replay", "다시 보기", "Replay"),
@@ -111,7 +111,7 @@ const COPY = {
   step1: defineBilingualText(
     "StudioQuickShapeGuide",
     "step1",
-    "대충 그립니다",
+    "대충 그려요",
     "Sketch roughly",
   ),
   step2: defineBilingualText(
@@ -129,7 +129,7 @@ const COPY = {
   note: defineBilingualText(
     "StudioQuickShapeGuide",
     "note",
-    "애매하면 원본을 그대로 둡니다. 직선은 15° 단위로 스냅됩니다.",
+    "애매하면 원본을 그대로 둬요. 직선은 15° 단위로 스냅돼요.",
     "Keeps your original when unsure. Lines snap to 15° steps.",
   ),
 } as const;

@@ -109,7 +109,7 @@ export class StudioPagesHistoryDurabilityUnavailableError extends Error {
 
   constructor(causes: readonly unknown[]) {
     super(
-      "페이지 실행 취소 기록을 영구 저장할 수 없어 이 탭의 메모리에서만 유지합니다.",
+      "페이지 실행 취소 기록을 영구 저장할 수 없어 이 탭의 메모리에서만 유지해요.",
       { cause: causes.at(-1) },
     );
     this.name = "StudioPagesHistoryDurabilityUnavailableError";

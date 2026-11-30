@@ -438,37 +438,37 @@ export const TEXT_PATH_PRESETS: TextPathPreset[] = [
   {
     id: "straight",
     label: "직선",
-    tip: "휘지 않는 기본 수평선 — 경로 효과를 끕니다.",
+    tip: "휘지 않는 기본 수평선이에요. 경로 효과를 꺼요.",
     value: { shape: "none", curve: 50 },
   },
   {
     id: "arch",
     label: "아치",
-    tip: "글자를 위로 볼록한 아치 모양으로 둥글게 띄웁니다.",
+    tip: "글자를 위로 볼록한 아치 모양으로 둥글게 띄워요.",
     value: { shape: "arcUp", curve: 70 },
   },
   {
     id: "arch-deep",
     label: "깊은 아치",
-    tip: "곡률을 최대로 키워 가파른 무지개형 아치를 만듭니다.",
+    tip: "곡률을 최대로 키워 가파른 무지개형 아치를 만들어요.",
     value: { shape: "arcUp", curve: 100 },
   },
   {
     id: "valley",
     label: "골짜기",
-    tip: "글자를 아래로 볼록한 골짜기 모양으로 처지게 합니다.",
+    tip: "글자를 아래로 볼록한 골짜기 모양으로 처지게 해요.",
     value: { shape: "arcDown", curve: 70 },
   },
   {
     id: "wave",
     label: "물결",
-    tip: "한 골 한 마루로 출렁이는 물결을 따라 글자를 흐르게 합니다.",
+    tip: "한 골 한 마루로 출렁이는 물결을 따라 글자를 흐르게 해요.",
     value: { shape: "wave", curve: 60 },
   },
   {
     id: "circle-up",
     label: "원형 위",
-    tip: "큰 원의 위쪽 호를 따라 글자를 둥글게 감습니다.",
+    tip: "큰 원의 위쪽 호를 따라 글자를 둥글게 감아요.",
     value: { shape: "circleUp", curve: 60 },
   },
 ];

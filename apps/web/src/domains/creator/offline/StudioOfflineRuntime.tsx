@@ -169,7 +169,7 @@ export function StudioOfflineRuntime() {
               phase: "error",
               message: cause instanceof Error
                 ? cause.message
-                : creatorSub2StatusText("studio.creatorSub2.status.offline.runtime.prepareFailed", "오프라인 앱 자동 준비에 실패했습니다. 연결이 복구되면 다시 시도합니다."),
+                : creatorSub2StatusText("studio.creatorSub2.status.offline.runtime.prepareFailed", "오프라인 앱 자동 준비에 실패했어요. 연결이 복구되면 다시 시도해요."),
             });
           }
         } finally {

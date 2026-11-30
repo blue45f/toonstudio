@@ -87,7 +87,7 @@ describe("StudioShortcutProfileManagerSection & 실진입점 연결", () => {
 
     fireEvent.change(textarea, { target: { value: "{broken" } });
     fireEvent.click(screen.getByRole("button", { name: "JSON 검증 후 적용" }));
-    expect(screen.getByText(/JSON 형식이 올바르지 않습니다/)).toBeTruthy();
+    expect(screen.getByText(/JSON 형식이 올바르지 않아요/)).toBeTruthy();
 
     // 유효한 커스텀 JSON 가져오기
     const importedJson = exportShortcutProfileToJson(

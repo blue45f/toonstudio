@@ -11,13 +11,13 @@ export function resolveStudioExportPageSelection(
   expression: string
 ): StudioExportPageSelectionResult {
   if (!Number.isSafeInteger(pageCount) || pageCount < 1) {
-    return { ok: false, message: "내보낼 페이지가 없습니다." };
+    return { ok: false, message: "내보낼 페이지가 없어요." };
   }
   if (!expression.trim()) {
     return { ok: false, message: "내보낼 페이지 번호를 입력하세요. 예: 1, 3–5, 8" };
   }
   if (expression.length > STUDIO_EXPORT_PAGE_SELECTION_MAX_LENGTH) {
-    return { ok: false, message: "페이지 지정이 너무 깁니다. 연속 페이지는 3–5처럼 범위로 입력하세요." };
+    return { ok: false, message: "페이지 지정이 너무 길어요. 연속 페이지는 3–5처럼 범위로 입력하세요." };
   }
   const intervals: { from: number; to: number }[] = [];
   for (const token of expression.split(/[,，]/u)) {
@@ -69,7 +69,7 @@ export function assertStudioExportCaptureComplete(
   expectedCount: number
 ): void {
   if (pages.length !== expectedCount) {
-    throw new Error(`페이지 캡처가 완료되지 않았습니다. ${expectedCount}페이지 중 ${pages.length}페이지만 준비되어 저장을 중단했어요. 다시 내보내세요.`);
+    throw new Error(`페이지 캡처가 완료되지 않았어요. ${expectedCount}페이지 중 ${pages.length}페이지만 준비되어 저장을 중단했어요. 다시 내보내세요.`);
   }
   for (let index = 0; index < pages.length; index += 1) {
     const page = pages[index];

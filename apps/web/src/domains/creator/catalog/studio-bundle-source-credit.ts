@@ -7,7 +7,7 @@ import type { El, FrameEl, ImageEl } from "../studio-element-model";
 export { parseStudioBundleSourceCredit, requireStudioBundleSourceCredit, studioBundleCreditMatchesSource, type StudioBundleSourceCredit } from "@toonstudio/contracts/studio-bundle-source-credit";
 
 export function createStudioBundleSourceCredit(asset: StudioBundleAsset, contentHash: string): StudioBundleSourceCredit {
-  if (contentHash !== `sha256:${asset.sha256}`) throw new TypeError("번들 원본의 콘텐츠 해시가 다릅니다.");
+  if (contentHash !== `sha256:${asset.sha256}`) throw new TypeError("번들 원본의 콘텐츠 해시가 달라요.");
   return requireStudioBundleSourceCredit({
     schema: "toonstudio.bundle-source-credit.v1", assetId: asset.id, ledgerPackId: asset.rights.ledgerPackId,
     contentHash, sourceUrl: asset.sourceUrl, provider: asset.provider,
@@ -28,10 +28,10 @@ export function studioBundleAssetRights(credit: StudioBundleSourceCredit): Studi
 export function studioBundleSourceCreditProperties(input: { readonly bundleSourceCredit?: unknown; readonly contentHash?: unknown; readonly rights?: unknown }): { readonly bundleSourceCredit?: StudioBundleSourceCredit } {
   if (input.bundleSourceCredit === undefined) return {};
   const credit = requireStudioBundleSourceCredit(input.bundleSourceCredit);
-  if (input.contentHash !== credit.contentHash) throw new TypeError("번들 출처 기록과 이미지 콘텐츠 해시가 다릅니다.");
+  if (input.contentHash !== credit.contentHash) throw new TypeError("번들 출처 기록과 이미지 콘텐츠 해시가 달라요.");
   const rights = input.rights;
   if (!rights || typeof rights !== "object" || Array.isArray(rights)
-    || Object.entries(studioBundleAssetRights(credit)).some(([key, value]) => !Object.hasOwn(rights, key) || Reflect.get(rights, key) !== value)) throw new TypeError("번들 출처 기록과 에셋 권리 메타데이터가 다릅니다.");
+    || Object.entries(studioBundleAssetRights(credit)).some(([key, value]) => !Object.hasOwn(rights, key) || Reflect.get(rights, key) !== value)) throw new TypeError("번들 출처 기록과 소재 권리 메타데이터가 달라요.");
   return { bundleSourceCredit: credit };
 }
 
@@ -46,10 +46,10 @@ export function insertStudioAssetWithBundleCredit(asset: StudioAsset, addImage: 
 
 export function canonicalizeStudioBundleCreditElement(value: unknown): unknown {
   if (!value || typeof value !== "object" || Array.isArray(value) || !("bundleSourceCredit" in value) || value.bundleSourceCredit === undefined) return value;
-  if (!("type" in value) || (value.type !== "image" && value.type !== "frame")) throw new TypeError("번들 출처는 이미지·프레임 배경에만 기록할 수 있습니다.");
+  if (!("type" in value) || (value.type !== "image" && value.type !== "frame")) throw new TypeError("번들 출처는 이미지·프레임 배경에만 기록할 수 있어요.");
   const credit = requireStudioBundleSourceCredit(value.bundleSourceCredit);
   const source = value.type === "image" && "src" in value ? value.src : "bg" in value ? value.bg : undefined;
-  if (typeof source !== "string" || !source) throw new TypeError("번들 출처에 연결된 이미지가 없습니다.");
+  if (typeof source !== "string" || !source) throw new TypeError("번들 출처에 연결된 이미지가 없어요.");
   return { ...value, bundleSourceCredit: credit };
 }
 

@@ -54,7 +54,7 @@ describe("StudioMultilingualBalloonFitCard & StudioLocalizationPanel wiring", ()
     expect(screen.getByTestId("balloon-fit-locale-es")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /권장 여유값 반영/ }));
-    expect(screen.getByText(/배치 초안에 반영했습니다/)).toBeTruthy();
+    expect(screen.getByText(/배치 초안에 반영했어요/)).toBeTruthy();
   });
 
   it("4개 국어 리플로우 솔버, 일본어 세로쓰기(Tategaki) 글리프 회전/치환, SFX 메타데이터, CSV/XLIFF 왕복 역주입이 동작한다", () => {

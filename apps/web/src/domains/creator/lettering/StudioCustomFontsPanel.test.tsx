@@ -456,7 +456,7 @@ describe("StudioCustomFontsPanel", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toMatch(/일부 항목을 표시하지 않았어요/u);
-    expect(alert.textContent).toContain("원인: 사용자 글꼴 CAS blob이 없거나 잘렸습니다: font-9");
+    expect(alert.textContent).toContain("원인: 사용자 글꼴 CAS blob이 없거나 잘렸어요: font-9");
   });
 
   it("appends the resolved producer detail to the delete integrity alert", async () => {
@@ -483,7 +483,7 @@ describe("StudioCustomFontsPanel", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toMatch(/무결성 오류로 삭제를 중단했어요/u);
-    expect(alert.textContent).toContain("원인: 사용자 글꼴 SQLite manifest가 손상되었습니다.");
+    expect(alert.textContent).toContain("원인: 사용자 글꼴 SQLite manifest가 손상됐어요.");
   });
 
   it("does not append a detail for a bare code-only storage error", async () => {

@@ -156,7 +156,7 @@ export function VectorStrokeEditor({
         <p className="m-0 text-xs text-fg-3">
           {creatorRestStatusText(
             "creatorRest.status.vectorStroke.empty",
-            "스트로크가 없습니다. 먼저 벡터 레이어에 선을 그리세요."
+            "스트로크가 없어요. 먼저 벡터 레이어에 선을 그리세요."
           )}
         </p>
       ) : (

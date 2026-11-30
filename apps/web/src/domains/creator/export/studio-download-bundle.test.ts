@@ -31,7 +31,7 @@ describe("planStudioDownloadBundleFiles", () => {
 
   it("rejects an empty delivery", () => {
     expect(() => planStudioDownloadBundleFiles([])).toThrow(
-      "다운로드 묶음에 포함할 파일이 없습니다.",
+      "다운로드 묶음에 포함할 파일이 없어요.",
     );
   });
 });

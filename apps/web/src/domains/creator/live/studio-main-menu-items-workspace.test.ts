@@ -167,7 +167,7 @@ describe("window 패널 확장/축소 메뉴", () => {
     const wide = getWideItem(items);
 
     expect(wide.disabled).toBe(true);
-    expect(wide.unavailableReason).toBe("전체화면·브라우저 맞춤에서는 작업 패널을 임시로 숨깁니다.");
+    expect(wide.unavailableReason).toBe("전체화면이나 브라우저 맞춤에서는 작업 패널을 잠시 숨겨요.");
 
     wide.onSelect();
 

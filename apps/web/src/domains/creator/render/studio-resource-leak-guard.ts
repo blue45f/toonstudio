@@ -439,7 +439,7 @@ export class StudioResourceLeakGuard {
       warnings.push(Object.freeze({
         code: "stale-resource",
         severity: staleEntries.length >= 4 ? "critical" : "warning",
-        messageKo: `해제되지 않은 임시 리소스 ${staleEntries.length}건이 생존 한도를 넘겼어요. 자동 정리(sweep)를 권장합니다.`,
+        messageKo: `해제되지 않은 임시 리소스 ${staleEntries.length}건이 생존 한도를 넘겼어요. 자동 정리(sweep)를 권장해요.`,
         affectedIds: Object.freeze(staleEntries.map((entry) => entry.id)),
       }));
     }

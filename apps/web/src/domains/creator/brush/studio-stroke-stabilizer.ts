@@ -25,22 +25,22 @@ export const STUDIO_STABILIZER_MODES = [
   {
     id: "standard",
     label: "고정 주기",
-    description: "보정 0은 코얼레스트 입력을 즉시 반영하고, 0보다 크면 5ms 단계식 필터를 적용합니다.",
+    description: "보정 0은 코얼레스트 입력을 즉시 반영하고, 0보다 크면 5ms 단계식 필터를 적용해요.",
   },
   {
     id: "adaptive",
     label: "속도 적응",
-    description: "느린 선은 더 안정시키고 빠른 플릭은 지연을 줄입니다.",
+    description: "느린 선은 더 안정시키고 빠른 플릭은 지연을 줄여요.",
   },
   {
     id: "precision",
     label: "정밀 추적",
-    description: "펜 끝을 가상의 끈으로 의도적으로 뒤따라 긴 선화와 곡선을 정교하게 만듭니다.",
+    description: "펜 끝을 가상의 끈으로 의도적으로 뒤따라 긴 선화와 곡선을 정교하게 만들어요.",
   },
   {
     id: "weighted",
     label: "무게 추",
-    description: "질량을 가진 추가 펜을 끌듯 따라오고, 이동 속도에서 필압을 도출해 빠른 획 끝이 자연스럽게 가늘어집니다.",
+    description: "질량을 가진 추가 펜을 끌듯 따라오고, 이동 속도에서 필압을 도출해 빠른 획 끝이 자연스럽게 가늘어져요.",
   },
 ] as const;
 
@@ -345,7 +345,7 @@ export function describeStudioStabilizerLatency(
     return {
       kind: "instant",
       label: "즉시",
-      description: "입력 보정을 우회해 펜 위치를 바로 반영합니다.",
+      description: "입력 보정을 우회해 펜 위치를 바로 반영해요.",
       estimatedMs: 0,
     };
   }
@@ -355,7 +355,7 @@ export function describeStudioStabilizerLatency(
     return {
       kind: "variable",
       label: "가변 반응",
-      description: "느린 선은 더 안정시키고 빠른 플릭은 보정을 줄여 반응 시간이 달라집니다.",
+      description: "느린 선은 더 안정시키고 빠른 플릭은 보정을 줄여 반응 시간이 달라져요.",
       estimatedMs: null,
     };
   }
@@ -363,7 +363,7 @@ export function describeStudioStabilizerLatency(
     return {
       kind: "guided",
       label: "의도적 후행",
-      description: "가이드 끈을 따라 선이 펜 끝보다 뒤에서 움직입니다.",
+      description: "가이드 끈을 따라 선이 펜 끝보다 뒤에서 움직여요.",
       estimatedMs: null,
     };
   }
@@ -371,7 +371,7 @@ export function describeStudioStabilizerLatency(
     return {
       kind: "variable",
       label: "물리 후행",
-      description: "무게 추의 관성으로 따라오며, 속도에서 도출한 필압으로 빠른 획 끝이 가늘어집니다.",
+      description: "무게 추의 관성으로 따라오며, 속도에서 도출한 필압으로 빠른 획 끝이 가늘어져요.",
       estimatedMs: null,
     };
   }
@@ -380,7 +380,7 @@ export function describeStudioStabilizerLatency(
   return {
     kind: "estimated",
     label: `약 ${estimatedMs}ms`,
-    description: "고정 주기 지원 브러시에서 큰 이동의 90%를 따라가는 예상 시간입니다.",
+    description: "고정 주기 지원 브러시에서 큰 이동의 90%를 따라가는 예상 시간이에요.",
     estimatedMs,
   };
 }

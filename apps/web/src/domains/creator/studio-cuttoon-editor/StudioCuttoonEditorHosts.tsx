@@ -101,7 +101,7 @@ export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
         className="mx-3 mt-2 flex shrink-0 flex-wrap items-center gap-2 rounded-xl border border-danger/40 bg-danger-soft/20 px-3 py-2 text-xs text-danger"
       >
         <span className="min-w-0 flex-1 font-medium leading-relaxed">
-          {editorShellStatusText("studio.editorShellStatus.hosts.recoverySaveFailed", "이 기기에 복구 기록을 저장하지 못했습니다. 편집은 계속할 수 있지만, 탭을 닫기 전에 프로젝트를 저장하거나 완전한 사본을 받아 주세요.")}
+          {editorShellStatusText("studio.editorShellStatus.hosts.recoverySaveFailed", "이 기기에 복구 기록을 저장하지 못했어요. 편집은 계속할 수 있지만, 탭을 닫기 전에 프로젝트를 저장하거나 완전한 사본을 받아 주세요.")}
         </span>
         <button
           type="button"
@@ -118,7 +118,7 @@ export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
         aria-live="polite"
         className="mx-3 mt-2 shrink-0 rounded-xl border border-warning/35 bg-warning-soft/20 px-3 py-2 text-xs font-medium text-warning"
       >
-        복구 기록을 다시 저장하고 있습니다. 편집은 계속할 수 있습니다.
+        복구 기록을 다시 저장하고 있어요. 편집은 계속할 수 있어요.
       </div>
     ) : null}
     {watermarkPreferenceSnapshot.state === "memory-only" ? (
@@ -179,7 +179,7 @@ export function StudioCuttoonEditorHosts(s: StudioCuttoonEditorViewSession) {
         className="hidden"
         disabled={brushPackImporting}
         onChange={(event) => void handleBrushPackImportFromMenu(event)}
-        aria-label="브러시 가져오기 (ABR · MYB · KPP · SUT · SUTG · Krita 번들 · JSON)"
+        aria-label="브러시 가져오기 (ABR, MYB, KPP, SUT, SUTG, Krita 번들, JSON)"
       />
       <input
         ref={psdImportInputRef}

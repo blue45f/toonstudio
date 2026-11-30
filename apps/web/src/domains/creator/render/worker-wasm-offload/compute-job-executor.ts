@@ -531,7 +531,7 @@ export async function executeStudioComputeJob(
   const start = nowMs();
 
   if (context?.isCancelled?.()) {
-    throw new Error("작업이 실행 시작 전에 취소되었습니다.");
+    throw new Error("작업이 실행 시작 전에 취소됐어요.");
   }
 
   switch (input.type) {
@@ -560,7 +560,7 @@ export async function executeStudioComputeJob(
       const alphaThreshold = input.options.alphaThreshold ?? 24;
       const wasmCount = await runWasmPixelKernel(source, "alpha-mask-count", alphaThreshold);
       if (context?.isCancelled?.()) {
-        throw new Error("다이컷 알파 작업이 취소되었습니다.");
+        throw new Error("다이컷 알파 작업이 취소됐어요.");
       }
       const cutline = generateDieCutSvgFromAlpha(
         source,
@@ -581,7 +581,7 @@ export async function executeStudioComputeJob(
       const source = new Uint8ClampedArray(input.rgba);
       const lumaPass = await runWasmPixelKernel(source, "luma", 204);
       if (context?.isCancelled?.()) {
-        throw new Error("광원 추출 작업이 취소되었습니다.");
+        throw new Error("광원 추출 작업이 취소됐어요.");
       }
       const rig = extract3dLightingRigFrom2dCut(source, input.width, input.height);
       return {

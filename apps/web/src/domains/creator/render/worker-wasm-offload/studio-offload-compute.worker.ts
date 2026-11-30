@@ -36,7 +36,7 @@ function formatWorkerErrorMessage(error: unknown): string {
   if (error instanceof Error && error.message.trim().length > 0) {
     return error.message;
   }
-  return "워커 백그라운드 연산 실행 중 알 수 없는 오류가 발생했습니다.";
+  return "워커 백그라운드 연산 실행 중 알 수 없는 오류가 발생했어요.";
 }
 
 /**
@@ -103,7 +103,7 @@ export function bindStudioOffloadComputeWorkerScope(
         kind: "job-error",
         jobId,
         code: "cancelled",
-        message: "작업이 시작 전 취소되었습니다.",
+        message: "작업이 시작 전 취소됐어요.",
       });
       return;
     }
@@ -120,7 +120,7 @@ export function bindStudioOffloadComputeWorkerScope(
             kind: "job-error",
             jobId,
             code: "cancelled",
-            message: "작업이 완료 직전 취소되었습니다.",
+            message: "작업이 완료 직전 취소됐어요.",
           });
           return;
         }

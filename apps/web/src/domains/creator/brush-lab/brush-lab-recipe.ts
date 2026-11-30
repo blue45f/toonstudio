@@ -20,33 +20,33 @@ export const BRUSH_LAB_MAX_DONORS = 256;
 export const BRUSH_LAB_MAX_RECIPE_CHARS = 32768;
 
 function record(value: unknown): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("레시피 객체가 올바르지 않습니다.");
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("레시피 객체가 올바르지 않아요.");
   return value as Record<string, unknown>;
 }
 function brushId(value: unknown): string {
   if (typeof value !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9:_/-]{0,159}$/u.test(value)) {
-    throw new Error("브러시 식별자가 올바르지 않습니다.");
+    throw new Error("브러시 식별자가 올바르지 않아요.");
   }
   return value;
 }
 
 /** Reject unknown schemas and ambiguous slot ordering instead of silently changing a recipe. */
 export function parseBrushLabRecipe(text: string): BrushLabRecipe {
-  if (text.length > BRUSH_LAB_MAX_RECIPE_CHARS) throw new Error("레시피 파일이 너무 큽니다.");
+  if (text.length > BRUSH_LAB_MAX_RECIPE_CHARS) throw new Error("레시피 파일이 너무 커요.");
   const source = record(JSON.parse(text) as unknown);
-  if (source.version !== 1) throw new Error("지원하지 않는 레시피 버전입니다.");
+  if (source.version !== 1) throw new Error("지원하지 않는 레시피 버전이에요.");
   const carrierId = brushId(source.carrierId);
   if (typeof source.seed !== "number" || !Number.isInteger(source.seed) || source.seed < 0 || source.seed > 0xffffffff) {
-    throw new Error("시드는 0부터 4294967295 사이의 정수여야 합니다.");
+    throw new Error("시드는 0부터 4294967295 사이의 정수여야 해요.");
   }
   if (!Array.isArray(source.slots) || source.slots.length !== BRUSH_LAB_SLOT_IDS.length) {
-    throw new Error("레시피에는 8개의 독립 속성이 필요합니다.");
+    throw new Error("레시피에는 8개의 독립 속성이 필요해요.");
   }
   const slots = BRUSH_LAB_SLOT_IDS.map((id): BrushLabSlot => {
     const matches = (source.slots as unknown[]).map(record).filter((slot) => slot.id === id);
-    if (matches.length !== 1) throw new Error("알 수 없거나 중복된 속성이 있습니다.");
+    if (matches.length !== 1) throw new Error("알 수 없거나 중복된 속성이 있어요.");
     const slot = matches[0]!;
-    if (typeof slot.locked !== "boolean") throw new Error("속성 잠금 값이 올바르지 않습니다.");
+    if (typeof slot.locked !== "boolean") throw new Error("속성 잠금 값이 올바르지 않아요.");
     return { id, sourceId: slot.sourceId === null ? null : brushId(slot.sourceId), locked: slot.locked };
   });
   return { version: 1, carrierId, seed: source.seed, slots };
@@ -169,7 +169,7 @@ export function moveBrushLabHistory<T>(history: BrushLabHistory<T>, direction: "
 
 function assertNotAborted(signal?: AbortSignal): void {
   if (!signal?.aborted) return;
-  const error = new Error("브러시 조합을 취소했습니다.");
+  const error = new Error("브러시 조합을 취소했어요.");
   error.name = "AbortError";
   throw error;
 }
@@ -191,7 +191,7 @@ export async function resolveBrushLabTraits<T>(
     assertNotAborted(signal);
     const source = await load(slot.sourceId);
     assertNotAborted(signal);
-    if (source == null) throw new Error(`조합할 수 없는 속성 소스입니다: ${slot.sourceId}`);
+    if (source == null) throw new Error(`조합할 수 없는 속성 소스예요: ${slot.sourceId}`);
     sources.set(slot.sourceId, source);
   }
   assertNotAborted(signal);

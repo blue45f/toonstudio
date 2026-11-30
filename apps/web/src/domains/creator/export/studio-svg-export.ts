@@ -873,7 +873,7 @@ export function exportPageToSvg(input: SvgExportPageInput): SvgExportResult {
 
   const caveats: string[] = [];
   if (ctx.fonts.size > 0) {
-    caveats.push("글꼴은 SVG 파일에 임베드되지 않아요 — 보는 기기에 설치된 글꼴로 표시돼요.");
+    caveats.push("글꼴은 SVG 파일에 넣지 않아요. 그래서 보는 기기에 설치된 글꼴로 표시돼요.");
   }
 
   const defsMarkup = ctx.defs.length > 0 ? `<defs>${ctx.defs.join("")}</defs>` : "";

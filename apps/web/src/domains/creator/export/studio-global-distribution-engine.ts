@@ -178,10 +178,10 @@ export function evaluateGlobalLaunchReadinessGate(params: {
   let totalCreatorNetKrw = 0;
 
   if (Number.isNaN(Date.parse(params.simulpubReleaseUtcIso))) {
-    blockers.push("유효한 동시연재 UTC 릴리스 시각이 아닙니다");
+    blockers.push("유효한 동시연재 UTC 릴리스 시각이 아니에요");
   }
   if (!params.watermarkPolicyEnabled) {
-    blockers.push("권역별 불법유출 방지 워터마크 정책이 비활성화되어 있습니다");
+    blockers.push("권역별 불법유출 방지 워터마크 정책이 비활성화되어 있어요");
   }
 
   for (const t of params.targets) {

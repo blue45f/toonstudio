@@ -70,7 +70,7 @@ export function isStudioPwaImportExtension(extension: string): boolean {
 export function startStudioPwaEditorReturn(signal: AbortSignal): { readonly studioPwaReturn: string } | undefined {
   if (signal.aborted) return undefined;
   try {
-    const id = createSecureRandomUuid("Studio 복귀 ID를 만들 수 없습니다.");
+    const id = createSecureRandomUuid("Studio 복귀 ID를 만들 수 없어요.");
     editorReturn = { id, signal };
     return { studioPwaReturn: id };
   } catch {

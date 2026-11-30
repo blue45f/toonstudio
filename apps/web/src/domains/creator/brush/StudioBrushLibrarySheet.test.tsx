@@ -401,7 +401,7 @@ describe("StudioBrushLibrarySheet", () => {
 
     const result = screen.getByRole("button", { name: "잎송이 선택" });
     expect(result.tabIndex).toBe(0);
-    expect(screen.getByRole("status").textContent).toBe("1/1개의 브러시가 표시됩니다.");
+    expect(screen.getByRole("status").textContent).toBe("1/1개의 브러시가 표시돼요.");
     expect(screen.getByText(`재질 분류와 관계없이 전체 ${paintCatalogCount}종에서 검색 중`)).toBeTruthy();
   });
 
@@ -448,7 +448,7 @@ describe("StudioBrushLibrarySheet", () => {
     expect(html).toContain('data-studio-brush-search-scope="all"');
     expect(html).toContain('role="status" aria-live="polite"');
     expect(html).toContain(
-      `${beginnerCatalogCount}/${beginnerCatalogCount}개의 브러시가 표시됩니다.`,
+      `${beginnerCatalogCount}/${beginnerCatalogCount}개의 브러시가 표시돼요.`,
     );
   });
 
@@ -468,7 +468,7 @@ describe("StudioBrushLibrarySheet", () => {
     });
 
     expect(screen.getByText(`재질 분류와 관계없이 전체 ${paintCatalogCount}종에서 검색 중`)).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toBe("1/1개의 브러시가 표시됩니다.");
+    expect(screen.getByRole("status").textContent).toBe("1/1개의 브러시가 표시돼요.");
     expect(screen.getByRole("button", { name: "잎송이 선택" })).toBeTruthy();
   });
 
@@ -520,7 +520,7 @@ describe("StudioBrushLibrarySheet", () => {
     );
     expect(tiles.length).toBeGreaterThan(0);
     expect(tiles.every((tile) => tile.dataset.studioBrushEngineLane === "hokusai")).toBe(true);
-    expect(screen.getByRole("status").textContent).toMatch(/개의 브러시가 표시됩니다/);
+    expect(screen.getByRole("status").textContent).toMatch(/개의 브러시가 표시돼요/);
   });
 
   it("shows brush-kind badges and re-applies the active catalogue defaults", async () => {
@@ -567,7 +567,7 @@ describe("StudioBrushLibrarySheet", () => {
     fireEvent.click(screen.getByRole("tab", { name: EXHAUSTIVE_TAB_LABEL }));
 
     expect(screen.getByRole("status").textContent).toBe(
-      `${exhaustiveCatalogCount}/${exhaustiveCatalogCount}개의 브러시가 표시됩니다.`
+      `${exhaustiveCatalogCount}/${exhaustiveCatalogCount}개의 브러시가 표시돼요.`
     );
     expect(container.querySelector("[data-studio-brush-progressive-sentinel]")).toBeNull();
     expect(container.querySelector("[data-studio-brush-progressive-fallback]")).toBeNull();
@@ -626,7 +626,7 @@ describe("StudioBrushLibrarySheet", () => {
 
     // 가상화: 배치 분수 없이 전체 개수를 알리고, 센티넬/폴백을 만들지 않는다.
     expect(screen.getByRole("status").textContent).toBe(
-      `${LARGE_CATALOG_FIXTURE_COUNT}/${LARGE_CATALOG_FIXTURE_COUNT}개의 브러시가 표시됩니다.`,
+      `${LARGE_CATALOG_FIXTURE_COUNT}/${LARGE_CATALOG_FIXTURE_COUNT}개의 브러시가 표시돼요.`,
     );
     expect(
       container.querySelector("[data-studio-brush-progressive-sentinel]"),
@@ -659,7 +659,7 @@ describe("StudioBrushLibrarySheet", () => {
 
     expect(scrollport.scrollTop).toBe(0);
     expect(screen.getByRole("status").textContent).toMatch(
-      /^\d+\/\d+개의 브러시가 표시됩니다\.$/u,
+      /^\d+\/\d+개의 브러시가 표시돼요\.$/u,
     );
   });
 
@@ -676,7 +676,7 @@ describe("StudioBrushLibrarySheet", () => {
     fireEvent.click(screen.getByRole("tab", { name: "전체" }));
 
     expect(screen.getByRole("status").textContent).toBe(
-      `${LARGE_CATALOG_FIXTURE_COUNT}/${LARGE_CATALOG_FIXTURE_COUNT}개의 브러시가 표시됩니다.`,
+      `${LARGE_CATALOG_FIXTURE_COUNT}/${LARGE_CATALOG_FIXTURE_COUNT}개의 브러시가 표시돼요.`,
     );
     expect(container.querySelector("[data-studio-brush-progressive-sentinel]")).toBeNull();
     // 배치 로딩이 없으므로 키보드 사용자는 포커스 가능한 스크롤포트로 직접 이동한다.

@@ -78,7 +78,7 @@ export function StudioLibraryPersonalizePanels({ locale }: { readonly locale: st
             {loadState === "loading" ? <p role="status">{ko ? "분업 계획 도구를 불러오는 중…" : "Loading planning tools…"}</p> : null}
             {loadState === "error" ? (
               <div role="alert" className="space-y-2 text-sm text-fg-2">
-                <p>{ko ? "분업 계획 도구를 불러오지 못했습니다." : "Could not load the planning tools."}</p>
+                <p>{ko ? "분업 계획 도구를 불러오지 못했어요." : "Could not load the planning tools."}</p>
                 <button type="button" className={buttonClass({ variant: "outline" })} onClick={() => { void loadPanel(); }}>
                   {ko ? "다시 불러오기" : "Try again"}
                 </button>

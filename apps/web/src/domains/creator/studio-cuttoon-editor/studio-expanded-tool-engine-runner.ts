@@ -410,9 +410,9 @@ export function executeNamedModuleExport(
       invokedExportName: exportName,
       elapsedMs: 0,
       resultType: "실행 불가",
-      summaryLines: [`${exportName} 항목은 호출 가능한 함수가 아닙니다.`],
+      summaryLines: [`${exportName} 항목은 호출 가능한 함수가 아니에요.`],
       jsonPreview: summarizeValue(target),
-      errorMessage: "호출 가능한 함수가 아닙니다.",
+      errorMessage: "호출 가능한 함수가 아니에요.",
     };
   }
   return runExportSafely(exportName, () =>
@@ -446,7 +446,7 @@ export function executeLiveEngineSample(
     resultType: `내보내기 ${inspection.totalExports}건`,
     summaryLines: [
       `모듈 로드 확인됨 (함수 ${inspection.functions.length}개 · 상수 ${inspection.constants.length}개)`,
-      "무인수 실행 함수가 없어 실제 모듈 내보내기 구조를 표시합니다.",
+      "무인수 실행 함수가 없어 실제 모듈 내보내기 구조를 표시해요.",
     ],
     jsonPreview: safeJsonPreview({
       functions: inspection.functions.map((item) => item.name),

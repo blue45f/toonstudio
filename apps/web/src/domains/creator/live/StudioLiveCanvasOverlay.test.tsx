@@ -39,7 +39,7 @@ function syncedSnapshot(
     lastAckAt: 1_000,
     lastAckServerSequence: "9",
     editsDurablyProtected: true,
-    message: "팀 원고가 실시간으로 동기화됩니다.",
+    message: "팀 원고가 실시간으로 동기화돼요.",
     mode: "server",
     ...overrides,
   };
@@ -690,7 +690,7 @@ describe("StudioLiveCanvasOverlay", () => {
     expect(onCommentPinClick).not.toHaveBeenCalled();
     expect(pin.getAttribute("data-studio-comment-pin-reanchoring")).toBeNull();
     expect(document.querySelector('[data-studio-comment-pin-drag-origin="true"]')).toBeNull();
-    expect(screen.getByRole("status").textContent).toContain("댓글 위치를 옮겼습니다");
+    expect(screen.getByRole("status").textContent).toContain("댓글 위치를 옮겼어요");
 
     fireEvent.click(pin);
     expect(onCommentPinClick).toHaveBeenCalledOnce();
@@ -745,7 +745,7 @@ describe("StudioLiveCanvasOverlay", () => {
     expect(onCommentPinClick).not.toHaveBeenCalled();
     expect(pin.getAttribute("data-studio-comment-pin-reanchoring")).toBeNull();
     expect(document.querySelector('[data-studio-comment-pin-drag-origin="true"]')).toBeNull();
-    expect(screen.getByRole("status").textContent).toContain("댓글 위치를 옮겼습니다");
+    expect(screen.getByRole("status").textContent).toContain("댓글 위치를 옮겼어요");
   });
 
   it("preserves the grab offset when an edge pin is visually clamped inward", () => {
@@ -815,7 +815,7 @@ describe("StudioLiveCanvasOverlay", () => {
     expect(onCommentPinReanchor).not.toHaveBeenCalled();
     expect(onCommentPinClick).not.toHaveBeenCalled();
     expect(document.querySelector('[data-studio-comment-pin-drag-origin="true"]')).toBeNull();
-    expect(screen.getByRole("status").textContent).toContain("이동을 취소했습니다");
+    expect(screen.getByRole("status").textContent).toContain("이동을 취소했어요");
 
     fireEvent.pointerDown(pin, {
       pointerId: 14,
@@ -829,7 +829,7 @@ describe("StudioLiveCanvasOverlay", () => {
     fireEvent.keyDown(pin, { key: "Escape" });
     expect(onCommentPinReanchor).not.toHaveBeenCalled();
     expect(document.querySelector('[data-studio-comment-pin-drag-origin="true"]')).toBeNull();
-    expect(screen.getByRole("status").textContent).toContain("이동을 취소했습니다");
+    expect(screen.getByRole("status").textContent).toContain("이동을 취소했어요");
   });
 
   it("projects a pointer drop through canvas rotation and horizontal flip", () => {
@@ -903,7 +903,7 @@ describe("StudioLiveCanvasOverlay", () => {
       anchor: { type: "point", pageId: "page-1", x: 0.525, y: 0.505 },
       source: "keyboard",
     });
-    expect(screen.getByRole("status").textContent).toContain("크게 옮겼습니다");
+    expect(screen.getByRole("status").textContent).toContain("크게 옮겼어요");
 
     first.focus();
     fireEvent.keyDown(first, { key: "ArrowRight" });
@@ -1349,7 +1349,7 @@ describe("StudioLiveCanvasOverlay", () => {
     );
 
     expect(html).toContain("안전하게 동기화됨");
-    expect(html).toContain("팀 서버와 이 기기의 복구 저장소에 원고를 보호합니다");
+    expect(html).toContain("팀 서버와 이 기기의 복구 저장소에 원고를 보호해요");
     expect(html).toContain('data-studio-presence-dock="true"');
     expect(html).toContain('data-studio-presence-stack="true"');
     expect(html).toContain('data-studio-presence-link="synced"');

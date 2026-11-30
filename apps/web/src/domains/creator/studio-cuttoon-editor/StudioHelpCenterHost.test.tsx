@@ -55,14 +55,14 @@ describe("StudioHelpCenterHost", () => {
     await openHelp({ section: "current-tool", toolCommandId: "tool.pen" });
     expect(screen.getByRole("heading", { name: "펜으로 선 그리기" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "30초 시작" })).toBeTruthy();
-    expect(screen.getByText("선이 그려지지 않습니다")).toBeTruthy();
+    expect(screen.getByText("선이 그려지지 않아요")).toBeTruthy();
     expect(screen.getByText(/B 키/u)).toBeTruthy();
   });
 
   it("도구를 모르면 추측하지 않는다", async () => {
     await openHelp({ section: "current-tool" });
     expect(screen.getByRole("heading", { name: "도움말 홈" })).toBeTruthy();
-    expect(screen.getByText("현재 도구 정보가 아직 연결되지 않았습니다.")).toBeTruthy();
+    expect(screen.getByText("현재 도구 정보가 아직 연결되지 않았어요.")).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "현재 도구 도움말" })).toBeNull();
   });
 

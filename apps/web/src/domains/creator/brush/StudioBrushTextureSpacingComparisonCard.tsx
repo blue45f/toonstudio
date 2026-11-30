@@ -66,7 +66,7 @@ export function StudioBrushTextureSpacingComparisonCard({
 
       {comparison.spacing.clampedForTextureContinuity ? (
         <p className="rounded-md border border-warn/35 bg-warn/10 px-2 py-1 text-[0.58rem] text-warn">
-          질감 구슬 끊김을 막기 위해 문서 간격을 28% 상한으로 자동 보정했습니다.
+          질감 구슬 끊김을 막기 위해 문서 간격을 28% 상한으로 자동 보정했어요.
         </p>
       ) : null}
 

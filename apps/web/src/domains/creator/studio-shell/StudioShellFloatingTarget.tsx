@@ -738,7 +738,7 @@ export function StudioShellFloatingTarget({
         <button
           type="button"
           aria-label={`${definition.label} 숨기기`}
-          title={forceVisible ? "현재 안전 상태 때문에 숨김 후에도 자동 표시됩니다." : "숨기기"}
+          title={forceVisible ? "현재 안전 상태 때문에 숨김 후에도 자동 표시돼요." : "숨기기"}
           className={cn(actionClass, "size-8 px-0")}
           onClick={() => shell.setVisible(definition.visibilityId, false)}
         >

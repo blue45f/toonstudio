@@ -124,7 +124,7 @@ describe("StudioFeatureTutorialHub", () => {
       `전체 기능 ${STUDIO_FEATURE_TUTORIALS.length}개`,
     );
 
-    fireEvent.change(search, { target: { value: "새 색은 추가되지 않습니다" } });
+    fireEvent.change(search, { target: { value: "새 색은 더해지지 않아요" } });
 
     expect(screen.getByRole("status").textContent).toContain("검색 결과 1개");
     expect(screen.getByRole("heading", { name: "색 밀어 섞기 (스머지)" })).toBeTruthy();
@@ -160,7 +160,7 @@ describe("StudioFeatureTutorialHub", () => {
 
     for (const [query, title] of [
       ["휠 역할 버튼", "캔버스 이동·확대와 배율 잠금"],
-      ["그룹 경계 상자", "선택·이동·다중 선택과 그룹"],
+      ["그룹 경계 상자", "객체 고르고 묶어서 옮기기"],
       ["최신 revision", "저장·자동복구와 안전 백업"],
     ]) {
       fireEvent.change(search, { target: { value: query } });

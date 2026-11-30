@@ -66,16 +66,16 @@ export function buildIpSlateFundDdReport(params: {
 
   const riskFlags: string[] = [];
   if (totalTitlesReviewed === 0) {
-    riskFlags.push("심사 대상 작품이 0편입니다.");
+    riskFlags.push("심사 대상 작품이 0편이에요.");
   }
   if (slateCleanRatioPercent < minCleanRatioPercent) {
     riskFlags.push(
-      `슬레이트 상업 클린 통과율(${slateCleanRatioPercent}%)이 최소 기준(${minCleanRatioPercent}%) 미만입니다.`,
+      `슬레이트 상업 클린 통과율(${slateCleanRatioPercent}%)이 최소 기준(${minCleanRatioPercent}%) 미만이에요.`,
     );
   }
   if (batchReport.rightsBlockedCount > 0) {
     riskFlags.push(
-      `저작권 보류 작품 ${batchReport.rightsBlockedCount}편은 투자 배분에서 자동 제외되었습니다.`,
+      `저작권 보류 작품 ${batchReport.rightsBlockedCount}편은 투자 배분에서 자동 제외됐어요.`,
     );
   }
 

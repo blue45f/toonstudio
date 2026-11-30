@@ -41,10 +41,10 @@ function generateSubToolId(): string {
 
 function validateSubToolName(name: string): string {
   const trimmed = name.trim();
-  if (trimmed.length === 0) throw new Error("서브툴 이름이 비어 있습니다.");
+  if (trimmed.length === 0) throw new Error("서브툴 이름이 비어 있어요.");
   if (trimmed.length > SUBTOOL_MAX_NAME_LENGTH) {
     throw new Error(
-      `서브툴 이름은 ${SUBTOOL_MAX_NAME_LENGTH}자를 넘을 수 없습니다.`,
+      `서브툴 이름은 ${SUBTOOL_MAX_NAME_LENGTH}자를 넘을 수 없어요.`,
     );
   }
   return trimmed;
@@ -52,18 +52,18 @@ function validateSubToolName(name: string): string {
 
 function validateSubToolId(id: string): string {
   const trimmed = id.trim();
-  if (trimmed.length === 0) throw new Error("서브툴 식별자가 비어 있습니다.");
+  if (trimmed.length === 0) throw new Error("서브툴 식별자가 비어 있어요.");
   if (trimmed.length > SUBTOOL_MAX_ID_LENGTH) {
-    throw new Error("서브툴 식별자가 너무 깁니다.");
+    throw new Error("서브툴 식별자가 너무 길어요.");
   }
   return trimmed;
 }
 
 function validateBaseBrushId(baseBrushId: string): string {
   const trimmed = baseBrushId.trim();
-  if (trimmed.length === 0) throw new Error("기준 브러시 식별자가 비어 있습니다.");
+  if (trimmed.length === 0) throw new Error("기준 브러시 식별자가 비어 있어요.");
   if (trimmed.length > SUBTOOL_MAX_ID_LENGTH) {
-    throw new Error("기준 브러시 식별자가 너무 깁니다.");
+    throw new Error("기준 브러시 식별자가 너무 길어요.");
   }
   return trimmed;
 }
@@ -112,7 +112,7 @@ export function createSubTool(
 /** 서브툴을 복제한다. 새 id와 생성 시각을 받고, 이름을 지정하지 않으면 "이름 (복사본)"이 된다. */
 export function cloneSubTool(tool: SubTool, name?: string): SubTool {
   const parsed = parseSubTool(tool);
-  if (parsed === null) throw new Error("복제할 서브툴이 올바르지 않습니다.");
+  if (parsed === null) throw new Error("복제할 서브툴이 올바르지 않아요.");
   const cloneName = name === undefined ? `${parsed.name} (복사본)` : name;
   return {
     ...parsed,
@@ -126,14 +126,14 @@ export function cloneSubTool(tool: SubTool, name?: string): SubTool {
 /** 서브툴 이름을 변경한다. */
 export function renameSubTool(tool: SubTool, name: string): SubTool {
   const parsed = parseSubTool(tool);
-  if (parsed === null) throw new Error("이름을 변경할 서브툴이 올바르지 않습니다.");
+  if (parsed === null) throw new Error("이름을 변경할 서브툴이 올바르지 않아요.");
   return { ...parsed, name: validateSubToolName(name) };
 }
 
 /** 파라미터 패치(부분 객체)를 기존 파라미터에 병합하고 정규화한다. */
 export function updateSubToolParams(tool: SubTool, patch: unknown): SubTool {
   const parsed = parseSubTool(tool);
-  if (parsed === null) throw new Error("파라미터를 변경할 서브툴이 올바르지 않습니다.");
+  if (parsed === null) throw new Error("파라미터를 변경할 서브툴이 올바르지 않아요.");
   const patchRecord = isRecord(patch) ? patch : {};
   return {
     ...parsed,
@@ -155,7 +155,7 @@ export function upsertSubTool(
   tool: SubTool,
 ): SubTool[] {
   const parsed = parseSubTool(tool);
-  if (parsed === null) throw new Error("저장할 서브툴이 올바르지 않습니다.");
+  if (parsed === null) throw new Error("저장할 서브툴이 올바르지 않아요.");
   const index = tools.findIndex((item) => item.id === parsed.id);
   if (index === -1) return [...tools, parsed];
   return tools.map((item, itemIndex) =>

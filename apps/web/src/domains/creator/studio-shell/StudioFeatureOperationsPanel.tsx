@@ -77,7 +77,7 @@ export function StudioFeatureOperationsPanel({
           </h2>
           <p className="mt-1 text-sm leading-6 text-fg-2">
             {bt(
-              "권리·품질·마켓·플러그인·게시·보관 기능을 현재 프로젝트의 정본 화면에서 실행합니다.",
+              "권리·품질·마켓·플러그인·게시·보관 기능을 현재 프로젝트의 정본 화면에서 실행해요.",
               "Use rights, quality, market, plugin, publishing and archive capabilities from their canonical project surfaces.",
             )}
           </p>

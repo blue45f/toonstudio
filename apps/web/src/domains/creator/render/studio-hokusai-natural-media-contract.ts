@@ -354,7 +354,7 @@ export function planStudioHokusaiNaturalMediaRender(
 ): StudioHokusaiNaturalMediaPlanResult {
   const settings = normalizedSettings(settingsCandidate);
   if (!settings) {
-    return invalid("invalid-settings", "자연매체 브러시 설정이 올바르지 않습니다.");
+    return invalid("invalid-settings", "자연매체 브러시 설정이 올바르지 않아요.");
   }
   if (
     source.type !== "draw"
@@ -383,7 +383,7 @@ export function planStudioHokusaiNaturalMediaRender(
   if (outlineResolution.status === "unsupported") {
     return invalid(
       "invalid-source",
-      `외곽선 획 계약을 자연매체 크기로 변환할 수 없습니다: ${
+      `외곽선 획 계약을 자연매체 크기로 변환할 수 없어요: ${
         outlineResolution.issue.message
       }`,
     );
@@ -400,7 +400,7 @@ export function planStudioHokusaiNaturalMediaRender(
       sourcePointCount > STUDIO_HOKUSAI_NATURAL_MEDIA_LIMITS.maxSamples
         ? "budget-exceeded"
         : "empty-stroke",
-      "선택한 획의 샘플 수가 자연매체 렌더링 범위를 벗어났습니다.",
+      "선택한 획의 샘플 수가 자연매체 렌더링 범위를 벗어났어요.",
     );
   }
 
@@ -421,7 +421,7 @@ export function planStudioHokusaiNaturalMediaRender(
       || Math.abs(y)
         > STUDIO_HOKUSAI_NATURAL_MEDIA_LIMITS.maxSourceCoordinate
     ) {
-      return invalid("invalid-source", "획에 유효하지 않은 좌표가 포함되어 있습니다.");
+      return invalid("invalid-source", "획에 유효하지 않은 좌표가 포함되어 있어요.");
     }
     minimumX = Math.min(minimumX, x);
     minimumY = Math.min(minimumY, y);
@@ -454,7 +454,7 @@ export function planStudioHokusaiNaturalMediaRender(
     ),
   );
   if (!Number.isFinite(scale) || scale <= 0) {
-    return invalid("budget-exceeded", "획의 렌더링 영역이 너무 큽니다.");
+    return invalid("budget-exceeded", "획의 렌더링 영역이 너무 커요.");
   }
   const rasterWidth = Math.max(1, Math.ceil(logicalWidth * scale));
   const rasterHeight = Math.max(1, Math.ceil(logicalHeight * scale));
@@ -466,7 +466,7 @@ export function planStudioHokusaiNaturalMediaRender(
       > STUDIO_HOKUSAI_NATURAL_MEDIA_LIMITS.maxPixels
     || outputBytes > STUDIO_HOKUSAI_NATURAL_MEDIA_LIMITS.maxRgbaBytes
   ) {
-    return invalid("budget-exceeded", "획의 렌더링 메모리 예산을 초과했습니다.");
+    return invalid("budget-exceeded", "획의 렌더링 메모리 예산을 초과했어요.");
   }
 
   const samples: StudioHokusaiNaturalMediaSample[] = [];

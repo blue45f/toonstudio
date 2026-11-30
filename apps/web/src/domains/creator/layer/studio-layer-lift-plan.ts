@@ -224,10 +224,10 @@ export function planStudioLayerLift(
 
   const allocatedIds = [input.groupId, input.backgroundId, input.foregroundId];
   if (allocatedIds.some((id) => !isValidId(id))) {
-    return failure(input, "invalid-id", "새 그룹과 레이어에 올바른 ID가 필요합니다.");
+    return failure(input, "invalid-id", "새 그룹과 레이어에 올바른 ID가 필요해요.");
   }
   if (input.groupId === "page-root") {
-    return failure(input, "invalid-id", "page-root는 새 레이어 그룹 ID로 사용할 수 없습니다.");
+    return failure(input, "invalid-id", "page-root는 새 레이어 그룹 ID로 사용할 수 없어요.");
   }
   const allocationSet = new Set(allocatedIds);
   const occupiedIds = new Set([
@@ -247,7 +247,7 @@ export function planStudioLayerLift(
     return failure(
       input,
       "duplicate-id",
-      "새 그룹과 레이어 ID는 서로 다르고 문서에서 사용되지 않아야 합니다.",
+      "새 그룹과 레이어 ID는 서로 다르고 문서에서 사용되지 않아야 해요.",
     );
   }
 
@@ -257,34 +257,34 @@ export function planStudioLayerLift(
     return failure(
       input,
       "invalid-output",
-      "배경과 전경 결과가 올바른 PNG data URL이 아닙니다.",
+      "배경과 전경 결과가 올바른 PNG data URL이 아니에요.",
     );
   }
   if (backgroundBytes > MAX_PNG_BYTES || foregroundBytes > MAX_PNG_BYTES) {
     return failure(
       input,
       "invalid-output",
-      "배경과 전경 PNG가 저장 가능한 8MB 한도를 넘습니다.",
+      "배경과 전경 PNG가 저장 가능한 8MB 한도를 넘어요.",
     );
   }
   if (input.outputBasis !== STUDIO_LAYER_LIFT_OUTPUT_BASIS) {
     return failure(
       input,
       "invalid-output-basis",
-      "현재 보이는 이미지 외형을 평탄화한 결과만 레이어로 분리할 수 있습니다.",
+      "현재 보이는 이미지 외형을 평탄화한 결과만 레이어로 분리할 수 있어요.",
     );
   }
   if (input.persistenceScope !== STUDIO_LAYER_LIFT_PERSISTENCE_SCOPE) {
     return failure(
       input,
       "invalid-persistence-scope",
-      "저장된 협업 원고에는 결과 에셋을 먼저 일괄 업로드해야 합니다.",
+      "저장된 협업 원고에는 결과 소재를 먼저 한꺼번에 올려야 해요.",
     );
   }
 
   const groupName = input.groupName ?? STUDIO_LAYER_LIFT_DEFAULT_GROUP_NAME;
   if (!validGroupName(groupName)) {
-    return failure(input, "invalid-group-name", "그룹 이름이 비어 있거나 올바르지 않습니다.");
+    return failure(input, "invalid-group-name", "그룹 이름이 비어 있거나 올바르지 않아요.");
   }
   if (
     input.confidence !== undefined
@@ -294,7 +294,7 @@ export function planStudioLayerLift(
       || input.confidence > 1
     )
   ) {
-    return failure(input, "invalid-confidence", "분리 신뢰도는 0과 1 사이여야 합니다.");
+    return failure(input, "invalid-confidence", "분리 신뢰도는 0과 1 사이여야 해요.");
   }
 
   const sourceFingerprint = fingerprintStudioLayerLiftSource(input);
@@ -302,7 +302,7 @@ export function planStudioLayerLift(
     return failure(
       input,
       "source-unfingerprintable",
-      "원본 레이어 상태를 안전하게 확인할 수 없어 분리를 중단했습니다.",
+      "원본 레이어 상태를 안전하게 확인할 수 없어 분리를 중단했어요.",
     );
   }
 
@@ -337,7 +337,7 @@ export function planStudioLayerLift(
     return failure(
       input,
       "noncontiguous-groups",
-      "분리 결과가 기존 그룹 연속성을 유지하지 못해 적용하지 않았습니다.",
+      "분리 결과가 기존 그룹 연속성을 유지하지 못해 적용하지 않았어요.",
     );
   }
 

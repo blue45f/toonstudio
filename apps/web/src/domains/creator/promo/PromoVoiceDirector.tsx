@@ -425,7 +425,7 @@ export function PromoVoiceDirector({
       ...(provider === "gemini" ? { voice: geminiVoice } : {}),
     }));
     if (provider === "deepgram" && clips.some((clip) => clip.language !== "en")) {
-      setNotice(frozenStatus4Text("studio.frozenStatus4.promo.deepgramEnglishOnly", "현재 연결된 Deepgram Aura 영어 음성은 영문 대사에만 사용해 주세요. 한국어와 일본어는 Gemini 또는 무료 로컬 음성을 사용합니다."));
+      setNotice(frozenStatus4Text("studio.frozenStatus4.promo.deepgramEnglishOnly", "현재 연결된 Deepgram Aura 영어 음성은 영문 대사에만 사용해 주세요. 한국어와 일본어는 Gemini 또는 무료 로컬 음성을 사용해요."));
       return;
     }
     onChange(studio);
@@ -875,7 +875,7 @@ export function PromoVoiceDirector({
               ? frozenStatus4Text("studio.frozenStatus4.promo.cloudChecking", "클라우드 음성 연결 상태를 확인하는 중이에요.")
               : `Gemini ${geminiReady ? "연결됨" : "미연결"} · Deepgram ${deepgramReady ? "연결됨" : "미연결"}`)}
           {hasDeepgramUnsupportedClip
-            ? frozenStatus4Text("studio.frozenStatus4.promo.cloudDeepgramDisabled", " · 현재 대사에 비영문이 있어 Deepgram 버튼은 비활성화됩니다.")
+            ? frozenStatus4Text("studio.frozenStatus4.promo.cloudDeepgramDisabled", " · 현재 대사에 비영문이 있어 Deepgram 버튼은 비활성화돼요.")
             : ""}
         </p>
       </div>

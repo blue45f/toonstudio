@@ -281,7 +281,7 @@ export function readSfntMetrics(input: Uint8Array | ArrayBuffer): StudioSfntRead
     return { ok: true, metrics: readChecked(bytes) };
   } catch (error) {
     if (error instanceof SfntError) return { ok: false, error: error.message };
-    return { ok: false, error: "글꼴 파일을 읽지 못했어요. 파일이 손상됐을 수 있습니다." };
+    return { ok: false, error: "글꼴 파일을 읽지 못했어요. 파일이 손상됐을 수 있어요." };
   }
 }
 
@@ -297,7 +297,7 @@ function readChecked(bytes: Uint8Array): StudioSfntMetrics {
   }
   const hasCffOutlines = versionTag === "OTTO";
   if (version !== 0x00010000 && versionTag !== "true" && !hasCffOutlines) {
-    sfntFail("알 수 없는 글꼴 형식이에요(TTF/OTF만 지원합니다).");
+    sfntFail("알 수 없는 글꼴 형식이에요(TTF/OTF만 지원해요).");
   }
 
   const numTables = u16(bytes, 4);
@@ -309,7 +309,7 @@ function readChecked(bytes: Uint8Array): StudioSfntMetrics {
     const name = tag4(bytes, base);
     const offset = u32(bytes, base + 8);
     const length = u32(bytes, base + 12);
-    if (offset + length > bytes.byteLength) sfntFail(`글꼴 테이블 '${name}'이 파일 끝을 넘어갑니다.`);
+    if (offset + length > bytes.byteLength) sfntFail(`글꼴 테이블 '${name}'이 파일 끝을 넘어가요.`);
     tables.set(name, { offset, length });
   }
 
@@ -492,8 +492,8 @@ export function planFontSubset(metrics: StudioSfntMetrics, texts: readonly strin
   const coverage = metrics.numGlyphs === 0 ? 0 : sortedGlyphs.length / metrics.numGlyphs;
   const summary =
     missing.length === 0
-      ? `글자 ${sortedCodepoints.length}종 · 글리프 ${sortedGlyphs.length}개(전체의 ${(coverage * 100).toFixed(1)}%)를 씁니다.`
-      : `글자 ${sortedCodepoints.length}종 중 ${missing.length}종이 이 글꼴에 없어 빈 글자로 나옵니다.`;
+      ? `글자 ${sortedCodepoints.length}종 · 글리프 ${sortedGlyphs.length}개(전체의 ${(coverage * 100).toFixed(1)}%)를 써요.`
+      : `글자 ${sortedCodepoints.length}종 중 ${missing.length}종이 이 글꼴에 없어 빈 글자로 나와요.`;
   return { codepoints: sortedCodepoints, glyphIds: sortedGlyphs, missing, coverage, summary };
 }
 
@@ -513,7 +513,7 @@ export function estimateSubsetSaving(plan: StudioFontSubsetPlan, fontByteLength:
   return {
     estimatedBytes,
     savedRatio,
-    note: `서브셋 기능이 붙으면 약 ${Math.round(savedRatio * 100)}% 작아질 것으로 보입니다(추정치).`,
+    note: `서브셋 기능이 붙으면 약 ${Math.round(savedRatio * 100)}% 작아질 것으로 보여요(추정치).`,
   };
 }
 

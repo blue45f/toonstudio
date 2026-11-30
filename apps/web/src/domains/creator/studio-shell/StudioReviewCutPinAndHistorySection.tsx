@@ -145,7 +145,7 @@ export function StudioReviewRoleAndPinBoard({
             </h3>
             <p className="mt-0.5 text-xs text-fg-3">
               {bt(
-                "컷을 고른 뒤 프레임 위 원하는 지점을 클릭하면 정확한 (X%, Y%) 좌표가 댓글 대상에 지정됩니다.",
+                "컷을 고른 뒤 프레임 위 원하는 지점을 클릭하면 정확한 (X%, Y%) 좌표가 댓글 대상에 지정돼요.",
                 "Choose a cut and click any point inside the frame to pin exact (X%, Y%) coordinates.",
               )}
             </p>
@@ -325,7 +325,7 @@ export function StudioReviewHistoryRestoreSection({
           </h3>
           <p className="mt-0.5 text-xs text-fg-3">
             {bt(
-              "스냅샷을 남겨 두고 언제든 원하는 시점의 댓글·해결 상태로 안전하게 되돌릴 수 있습니다 (복구 전 현재 상태 자동 백업).",
+              "스냅샷을 남겨 두고 언제든 원하는 시점의 댓글·해결 상태로 안전하게 되돌릴 수 있어요 (복구 전 현재 상태 자동 백업).",
               "Save checkpoints and safely restore any prior snapshot (current state is backed up automatically before restore).",
             )}
           </p>
@@ -345,7 +345,7 @@ export function StudioReviewHistoryRestoreSection({
       <div className="mt-3 space-y-2">
         {sessions.length === 0 ? (
           <p className="rounded-xl border border-dashed border-line p-4 text-center text-xs text-fg-3">
-            {bt("보관된 스냅샷 이력이 아직 없습니다.", "No saved history snapshots yet.")}
+            {bt("보관된 스냅샷 이력이 아직 없어요.", "No saved history snapshots yet.")}
           </p>
         ) : (
           sessions.map((archived) => (

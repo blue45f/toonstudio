@@ -603,7 +603,7 @@ export class StudioWebGpuKm7FilterComputePipeline {
     uniforms: Km7FilterComputeUniformInput,
   ): Km7WebGpuFilterDispatchReceipt {
     if (this.disposed) {
-      throw new Error("StudioWebGpuKm7FilterComputePipeline이 이미 해제되었습니다.");
+      throw new Error("StudioWebGpuKm7FilterComputePipeline이 이미 해제됐어요.");
     }
     const packed = packKm7FilterComputeUniforms(uniforms);
     this.device.queue.writeBuffer(this.uniformBuffer, 0, packed);

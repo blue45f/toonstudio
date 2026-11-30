@@ -127,7 +127,7 @@ export class Scene3dWasm64MemoryPool {
 
   public constructor(options: Scene3dWasm64PoolOptions = {}) {
     const wa = options.webAssembly === undefined ? (typeof WebAssembly === "object" ? WebAssembly : null) : options.webAssembly;
-    if (!wa) throw new Error("WebAssembly 런타임이 존재하지 않아 3D 선형 메모리 풀을 생성할 수 없습니다.");
+    if (!wa) throw new Error("WebAssembly 런타임이 존재하지 않아 3D 선형 메모리 풀을 생성할 수 없어요.");
     const initialPages = Math.max(1, Math.floor(options.initialPages ?? 4));
     const forceMode = options.forceAddressMode ?? "auto";
     const MemoryCtor = wa.Memory as unknown as WasmMemoryCtor;
@@ -139,7 +139,7 @@ export class Scene3dWasm64MemoryPool {
       this.memory = new MemoryCtor({ address: "i64", initial: BigInt(initialPages), maximum: this.maximumPages });
       this.addressMode = "i64"; this.isMemory64 = true; this.fallbackReason = null;
     } else {
-      if (forceMode === "i64") throw new Error("요청한 Wasm64(memory64)가 현재 호스트에서 지원되지 않습니다.");
+      if (forceMode === "i64") throw new Error("요청한 Wasm64(memory64)가 현재 호스트에서 지원되지 않아요.");
       const reqMax = options.maximumPages ?? SCENE3D_WASM32_DEFAULT_MAX_PAGES;
       const capped = reqMax > SCENE3D_WASM32_DEFAULT_MAX_PAGES ? SCENE3D_WASM32_DEFAULT_MAX_PAGES : reqMax;
       this.maximumPages = capped < BigInt(initialPages) ? BigInt(initialPages) : capped;

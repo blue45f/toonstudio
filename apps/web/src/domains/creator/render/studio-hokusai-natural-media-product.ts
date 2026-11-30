@@ -66,7 +66,7 @@ let nextRequestId = 0;
 
 function requestId(): number {
   if (nextRequestId >= Number.MAX_SAFE_INTEGER) {
-    throw new Error("Hokusai 요청 순번 한도에 도달했습니다. 편집기를 다시 열어 주세요.");
+    throw new Error("Hokusai 요청 순번 한도에 도달했어요. 편집기를 다시 열어 주세요.");
   }
   nextRequestId += 1;
   return nextRequestId;
@@ -93,7 +93,7 @@ function errorDetail(error: unknown, fallback: string): string {
 
 function createWorker(): Worker {
   if (typeof Worker !== "function") {
-    throw new Error("이 브라우저는 자연매체 전용 Worker를 지원하지 않습니다.");
+    throw new Error("이 브라우저는 자연매체 전용 Worker를 지원하지 않아요.");
   }
   return new Worker(
     new URL("./studio-hokusai-natural-media.worker.ts", import.meta.url),
@@ -166,7 +166,7 @@ function waitForReady(
   return new Promise((resolve, reject) => {
     let settled = false;
     const timer = globalThis.setTimeout(() => {
-      finish(() => reject(new Error("Hokusai WASM 시작 시간이 초과됐습니다.")));
+      finish(() => reject(new Error("Hokusai WASM 시작 시간이 초과됐어요.")));
     }, STUDIO_HOKUSAI_PRODUCT_STARTUP_TIMEOUT_MS);
     const cleanup = (): void => {
       globalThis.clearTimeout(timer);
@@ -185,11 +185,11 @@ function waitForReady(
     const onError = (event: ErrorEvent): void => {
       event.preventDefault();
       finish(() => reject(new Error(
-        event.message || "Hokusai Worker를 시작하지 못했습니다.",
+        event.message || "Hokusai Worker를 시작하지 못했어요.",
       )));
     };
     const onMessageError = (): void => finish(() => reject(
-      new Error("Hokusai Worker 시작 응답을 읽지 못했습니다."),
+      new Error("Hokusai Worker 시작 응답을 읽지 못했어요."),
     ));
     const onMessage = (event: MessageEvent<unknown>): void => {
       const ready = snapshotReady(event.data);
@@ -202,7 +202,7 @@ function waitForReady(
         finish(() => reject(new Error(failure.detail)));
         return;
       }
-      finish(() => reject(new Error("Hokusai Worker 시작 응답이 손상됐습니다.")));
+      finish(() => reject(new Error("Hokusai Worker 시작 응답이 손상됐어요.")));
     };
     signal.addEventListener("abort", onAbort, { once: true });
     worker.addEventListener("message", onMessage);
@@ -220,7 +220,7 @@ function renderInWorker(
   return new Promise((resolve, reject) => {
     let settled = false;
     const timer = globalThis.setTimeout(() => {
-      finish(() => reject(new Error("Hokusai 자연매체 렌더링 시간이 초과됐습니다.")));
+      finish(() => reject(new Error("Hokusai 자연매체 렌더링 시간이 초과됐어요.")));
     }, STUDIO_HOKUSAI_PRODUCT_RENDER_TIMEOUT_MS);
     const cleanup = (): void => {
       globalThis.clearTimeout(timer);
@@ -239,11 +239,11 @@ function renderInWorker(
     const onError = (event: ErrorEvent): void => {
       event.preventDefault();
       finish(() => reject(new Error(
-        event.message || "Hokusai Worker가 중단됐습니다.",
+        event.message || "Hokusai Worker가 중단됐어요.",
       )));
     };
     const onMessageError = (): void => finish(() => reject(
-      new Error("Hokusai Worker 결과를 읽지 못했습니다."),
+      new Error("Hokusai Worker 결과를 읽지 못했어요."),
     ));
     const onMessage = (event: MessageEvent<unknown>): void => {
       const result = snapshotStudioHokusaiWorkerResultMessage(event.data, {
@@ -268,7 +268,7 @@ function renderInWorker(
         finish(() => reject(new Error(failure.detail)));
         return;
       }
-      finish(() => reject(new Error("Hokusai Worker 결과 검증에 실패했습니다.")));
+      finish(() => reject(new Error("Hokusai Worker 결과 검증에 실패했어요.")));
     };
     signal.addEventListener("abort", onAbort, { once: true });
     worker.addEventListener("message", onMessage);
@@ -291,7 +291,7 @@ async function hashPng(
 ): Promise<`sha256:${string}`> {
   throwIfAborted(signal);
   if (typeof globalThis.crypto?.subtle?.digest !== "function") {
-    throw new Error("PNG 무결성 검증을 위한 Web Crypto를 사용할 수 없습니다.");
+    throw new Error("PNG 무결성 검증을 위한 Web Crypto를 사용할 수 없어요.");
   }
   const digest = await globalThis.crypto.subtle.digest("SHA-256", pngBytes);
   throwIfAborted(signal);
@@ -307,7 +307,7 @@ function pngToDataUrl(
       typeof Blob !== "function"
       || typeof FileReader !== "function"
     ) {
-      reject(new Error("PNG를 문서 이미지로 변환할 수 없습니다."));
+      reject(new Error("PNG를 문서 이미지로 변환할 수 없어요."));
       return;
     }
     const reader = new FileReader();
@@ -337,13 +337,13 @@ function pngToDataUrl(
         typeof result !== "string"
         || !result.startsWith("data:image/png;base64,")
       ) {
-        finish(() => reject(new Error("PNG 데이터 URL이 올바르지 않습니다.")));
+        finish(() => reject(new Error("PNG 데이터 URL이 올바르지 않아요.")));
         return;
       }
       finish(() => resolve(result as `data:image/png;base64,${string}`));
     };
     reader.onerror = () => finish(() => reject(
-      new Error("PNG 데이터 URL 변환에 실패했습니다."),
+      new Error("PNG 데이터 URL 변환에 실패했어요."),
     ));
     reader.onabort = () => finish(() => reject(abortError()));
     signal.addEventListener("abort", onAbort, { once: true });
@@ -413,7 +413,7 @@ export async function probeStudioHokusaiNaturalMediaProduct(
     return Object.freeze({
       available: true,
       message:
-        "Hokusai 0.3.0 · packed dirty-frame WASM · 전용 Worker를 사용할 수 있습니다.",
+        "Hokusai 0.3.0 · packed dirty-frame WASM · 전용 Worker를 사용할 수 있어요.",
       runtime: ready.runtime,
     });
   } catch (error) {
@@ -422,7 +422,7 @@ export async function probeStudioHokusaiNaturalMediaProduct(
     }
     return Object.freeze({
       available: false,
-      message: errorDetail(error, "Hokusai 자연매체 엔진을 사용할 수 없습니다."),
+      message: errorDetail(error, "Hokusai 자연매체 엔진을 사용할 수 없어요."),
     });
   } finally {
     worker?.terminate();
@@ -448,7 +448,7 @@ export async function generateStudioHokusaiNaturalMediaProduct(
   const engineEpoch =
     options.engineEpoch ?? STUDIO_HOKUSAI_PRODUCT_ENGINE_EPOCH;
   if (!Number.isSafeInteger(engineEpoch) || engineEpoch <= 0) {
-    throw new Error("Hokusai 엔진 세대가 올바르지 않습니다.");
+    throw new Error("Hokusai 엔진 세대가 올바르지 않아요.");
   }
   const message: StudioHokusaiWorkerRenderMessage = Object.freeze({
     type: "studio-hokusai/render",
@@ -466,7 +466,7 @@ export async function generateStudioHokusaiNaturalMediaProduct(
     const result = await renderInWorker(worker, message, options.signal);
     const pngHash = await hashPng(result.pngBytes, options.signal);
     if (pngHash !== result.receipt.pngHash) {
-      throw new Error("Hokusai PNG 무결성 검증에 실패했습니다.");
+      throw new Error("Hokusai PNG 무결성 검증에 실패했어요.");
     }
     const src = await pngToDataUrl(result.pngBytes, options.signal);
     const logicalBounds = projectStudioHokusaiDirtyLogicalBounds(
@@ -493,7 +493,7 @@ export async function generateStudioHokusaiNaturalMediaProduct(
       name: `Hokusai ${presetLabel} · ${source.name ?? source.brush ?? "선화"}`,
       receipt: result.receipt,
       message:
-        `선택 획을 ${presetLabel} 자연매체 레이어로 변환했습니다. 원본 벡터는 숨김 보존됩니다.`,
+        `선택 획을 ${presetLabel} 자연매체 레이어로 변환했어요. 원본 벡터는 숨김 보존돼요.`,
     });
   } finally {
     worker?.terminate();

@@ -11,7 +11,7 @@ export async function withStudioHistoryCleanup<T>(
   catch (cause) { cleanupFailure = { cause }; }
   if (!outcome.ok) {
     if (cleanupFailure) throw new AggregateError(
-      [outcome.cause, cleanupFailure.cause], "편집 이력 작업과 저장 권위 정리에 실패했습니다.", { cause: outcome.cause },
+      [outcome.cause, cleanupFailure.cause], "편집 이력 작업과 저장 권위 정리에 실패했어요.", { cause: outcome.cause },
     );
     throw outcome.cause;
   }

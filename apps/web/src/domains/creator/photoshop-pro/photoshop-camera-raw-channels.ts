@@ -114,22 +114,22 @@ export const CAMERA_RAW_PRESETS: readonly {
 }[] = Object.freeze([
   {
     id: "cr-clear-daylight", label: "맑은 웹툰 낮 장면",
-    description: "명암과 색을 또렷하고 화사하게 정돈합니다.",
+    description: "명암과 색을 또렷하고 화사하게 정돈해요.",
     patch: { exposure: 0.2, contrast: 14, shadows: 22, clarity: 18, vibrance: 20, lutPresetId: "webtoon-vivid", lutStrength: 0.45 },
   },
   {
     id: "cr-golden-sunset", label: "노을 감성 장면",
-    description: "따뜻한 오후 햇살과 부드러운 하이라이트를 만듭니다.",
+    description: "따뜻한 오후 햇살과 부드러운 하이라이트를 만들어요.",
     patch: { temperature: 28, tint: 6, highlights: -18, shadows: 15, vibrance: 16, vignette: -18, lutPresetId: "warm-sunset", lutStrength: 0.65 },
   },
   {
     id: "cr-night-thriller", label: "야간 긴장감 장면",
-    description: "차가운 푸른 톤과 깊은 대비, 안개 걷기로 몰입감을 높입니다.",
+    description: "차가운 푸른 톤과 깊은 대비, 안개 걷기로 몰입감을 높여요.",
     patch: { temperature: -30, exposure: -0.35, contrast: 26, dehaze: 22, blacks: -14, vignette: -32, lutPresetId: "cool-noir", lutStrength: 0.6 },
   },
   {
     id: "cr-pastel-romance", label: "로맨스 파스텔 장면",
-    description: "어두운 곳을 포근하게 들어 올리고 파스텔 톤으로 감쌉니다.",
+    description: "어두운 곳을 포근하게 들어 올리고 파스텔 톤으로 감싸요.",
     patch: { temperature: 10, tint: 10, contrast: -12, shadows: 30, whites: -10, clarity: -10, lutPresetId: "pastel-romance", lutStrength: 0.7 },
   },
 ]);
@@ -153,7 +153,7 @@ export function parseCubeLut(cubeText: string): Lut3D {
       if (Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b)) triples.push(clamp01(r), clamp01(g), clamp01(b));
     }
   }
-  if (size < 2 || triples.length < size * size * size * 3) throw new Error("유효한 3D LUT(.cube) 형식이 아닙니다.");
+  if (size < 2 || triples.length < size * size * size * 3) throw new Error("유효한 3D LUT(.cube) 형식이 아니에요.");
   return { title, size, table: new Float32Array(triples.slice(0, size * size * size * 3)) };
 }
 
@@ -486,7 +486,7 @@ export function runBatchActionOnFrames(
 export const WEBTOON_BATCH_ACTION_PRESETS: readonly PhotoshopActionSequence[] = Object.freeze([
   {
     id: "webtoon-episode-finish", name: "웹툰 회차 기본 마감",
-    description: "회차 전체 컷의 밝기·명료도·활기를 통일해 출고 직전 색감을 깔끔하게 맞춥니다.",
+    description: "회차 전체 컷의 밝기·명료도·활기를 통일해 출고 직전 색감을 깔끔하게 맞춰요.",
     steps: [
       { id: "ep-1", label: "기본 톤·명료도 정리", enabled: true, kind: "camera-raw", settings: { exposure: 0.15, contrast: 12, shadows: 18, clarity: 16, vibrance: 18 } },
       { id: "ep-2", label: "웹툰 선명 색감 입히기", enabled: true, kind: "lut-3d", presetId: "webtoon-vivid", strength: 0.35 },
@@ -494,7 +494,7 @@ export const WEBTOON_BATCH_ACTION_PRESETS: readonly PhotoshopActionSequence[] = 
   },
   {
     id: "webtoon-night-drama", name: "야간·긴장감 회차 일괄 보정",
-    description: "밤 장면 컷들에 차분한 푸른 분위기와 깊은 그림자 대비를 한 번에 입힙니다.",
+    description: "밤 장면 컷들에 차분한 푸른 분위기와 깊은 그림자 대비를 한 번에 입혀요.",
     steps: [
       { id: "ng-1", label: "야간 색온도·비네팅", enabled: true, kind: "camera-raw", settings: { temperature: -26, exposure: -0.25, contrast: 22, dehaze: 18, vignette: -25 } },
       { id: "ng-2", label: "야간 블루 톤 마무리", enabled: true, kind: "lut-3d", presetId: "cool-noir", strength: 0.55 },
@@ -502,7 +502,7 @@ export const WEBTOON_BATCH_ACTION_PRESETS: readonly PhotoshopActionSequence[] = 
   },
   {
     id: "webtoon-romance-glow", name: "로맨스 파스텔 일괄 보정",
-    description: "화사하고 부드러운 파스텔 톤과 따뜻한 피부색 균형을 회차 전체에 적용합니다.",
+    description: "화사하고 부드러운 파스텔 톤과 따뜻한 피부색 균형을 회차 전체에 적용해요.",
     steps: [
       { id: "rm-1", label: "포근한 밝기·색온도", enabled: true, kind: "camera-raw", settings: { temperature: 14, tint: 8, shadows: 28, contrast: -8, vibrance: 14 } },
       { id: "rm-2", label: "파스텔 색감 입히기", enabled: true, kind: "lut-3d", presetId: "pastel-romance", strength: 0.6 },
@@ -510,7 +510,7 @@ export const WEBTOON_BATCH_ACTION_PRESETS: readonly PhotoshopActionSequence[] = 
   },
   {
     id: "webtoon-flashback-film", name: "회상 장면 필름 일괄 보정",
-    description: "과거 회상 컷에 따뜻한 필름 색감과 은은한 입자, 주변부 음영을 더합니다.",
+    description: "과거 회상 컷에 따뜻한 필름 색감과 은은한 입자, 주변부 음영을 더해요.",
     steps: [
       { id: "fb-1", label: "필름 입자·비네팅", enabled: true, kind: "camera-raw", settings: { temperature: 20, saturation: -18, vignette: -28, grainAmount: 24, grainSize: 2 } },
       { id: "fb-2", label: "빈티지 필름 색감", enabled: true, kind: "lut-3d", presetId: "vintage-film", strength: 0.65 },

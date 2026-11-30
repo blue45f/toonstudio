@@ -962,7 +962,7 @@ describe("studioAutosaveDocumentBusy", () => {
       [
         new StudioOpfsRecoveryJournalError(
           "LEASE_LOST",
-          "OPFS 복구 저널 writer lease가 만료되었거나 교체되었습니다.",
+          "OPFS 복구 저널 writer lease가 만료되었거나 교체됐어요.",
         ),
         new Error("SQLite autosave authority is unavailable"),
       ],

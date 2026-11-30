@@ -54,17 +54,17 @@ export function exactText(value: unknown, maximum = MAX_TEXT_LENGTH): value is s
 }
 
 export function assertId(value: unknown, label: string): asserts value is string {
-  if (!exactText(value, MAX_ID_LENGTH)) throw new Error(`${label} 식별자가 올바르지 않습니다.`);
+  if (!exactText(value, MAX_ID_LENGTH)) throw new Error(`${label} 식별자가 올바르지 않아요.`);
 }
 
 export function assertLayerGroupId(value: unknown): asserts value is string {
   assertId(value, "레이어 그룹");
-  if (value === "page-root") throw new Error("page-root는 레이어 그룹 식별자로 사용할 수 없습니다.");
+  if (value === "page-root") throw new Error("page-root는 레이어 그룹 식별자로 사용할 수 없어요.");
 }
 
 export function assertFiniteRange(value: unknown, minimum: number, maximum: number, label: string): void {
   if (typeof value !== "number" || !Number.isFinite(value) || value < minimum || value > maximum) {
-    throw new Error(`${label} 값이 허용 범위를 벗어났습니다.`);
+    throw new Error(`${label} 값이 허용 범위를 벗어났어요.`);
   }
 }
 
@@ -74,28 +74,28 @@ export function cloneAndValidateJson(
   depth = 0
 ): StudioCrdtJsonValue {
   if (depth > MAX_JSON_DEPTH || ++state.entries > MAX_JSON_ENTRIES) {
-    throw new Error("획 확장 데이터가 허용 범위를 벗어났습니다.");
+    throw new Error("획 확장 데이터가 허용 범위를 벗어났어요.");
   }
   if (value === null || typeof value === "boolean") return value;
   if (typeof value === "number") {
-    if (!Number.isFinite(value)) throw new Error("획 확장 데이터에 유한하지 않은 수가 있습니다.");
+    if (!Number.isFinite(value)) throw new Error("획 확장 데이터에 유한하지 않은 수가 있어요.");
     return value;
   }
   if (typeof value === "string") {
-    if (value.length > MAX_JSON_STRING_LENGTH) throw new Error("획 확장 문자열이 너무 깁니다.");
+    if (value.length > MAX_JSON_STRING_LENGTH) throw new Error("획 확장 문자열이 너무 길어요.");
     return value;
   }
   if (Array.isArray(value)) {
     return value.map((item) => cloneAndValidateJson(item, state, depth + 1));
   }
-  if (typeof value !== "object") throw new Error("획 확장 데이터는 JSON 형식이어야 합니다.");
+  if (typeof value !== "object") throw new Error("획 확장 데이터는 JSON 형식이어야 해요.");
   const prototype = Object.getPrototypeOf(value);
   if (prototype !== Object.prototype && prototype !== null) {
-    throw new Error("획 확장 데이터는 일반 JSON 객체여야 합니다.");
+    throw new Error("획 확장 데이터는 일반 JSON 객체여야 해요.");
   }
   const result: StudioCrdtJsonObject = {};
   for (const [key, item] of Object.entries(value)) {
-    if (!exactText(key, MAX_TEXT_LENGTH)) throw new Error("획 확장 데이터 키가 올바르지 않습니다.");
+    if (!exactText(key, MAX_TEXT_LENGTH)) throw new Error("획 확장 데이터 키가 올바르지 않아요.");
     result[key] = cloneAndValidateJson(item, state, depth + 1);
   }
   return result;
@@ -104,7 +104,7 @@ export function cloneAndValidateJson(
 export function cloneJsonObject(value: StudioCrdtJsonObject): StudioCrdtJsonObject {
   const cloned = cloneAndValidateJson(value);
   if (!cloned || typeof cloned !== "object" || Array.isArray(cloned)) {
-    throw new Error("획 확장 데이터는 JSON 객체여야 합니다.");
+    throw new Error("획 확장 데이터는 JSON 객체여야 해요.");
   }
   return cloned;
 }
@@ -182,7 +182,7 @@ export function createDeletionOperationId(): string {
   const cryptoApi = globalThis.crypto;
   if (typeof cryptoApi?.randomUUID === "function") return cryptoApi.randomUUID();
   if (typeof cryptoApi?.getRandomValues !== "function") {
-    throw new Error("삭제 작업 식별자를 안전하게 생성할 수 없습니다.");
+    throw new Error("삭제 작업 식별자를 안전하게 생성할 수 없어요.");
   }
   const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6]! & 0x0f) | 0x40;
@@ -206,7 +206,7 @@ export function readCrdtProperties(record: Y.Map<unknown>): StudioCrdtJsonObject
       key.startsWith(UNSET_PROPERTY_PREFIX)
     ) {
       encodedKeyCount += 1;
-      if (encodedKeyCount > 256) throw new Error("CRDT 요소 속성 수가 허용 범위를 초과했습니다.");
+      if (encodedKeyCount > 256) throw new Error("CRDT 요소 속성 수가 허용 범위를 초과했어요.");
     }
   }
   for (const [key, value] of record) {
@@ -249,9 +249,9 @@ export function validateUnsetKeys(
   const seen = new Set<string>();
   for (const key of keys) {
     if (!exactText(key, MAX_TEXT_LENGTH) || !allowed.has(key) || seen.has(key)) {
-      throw new Error("동기화에서 제거할 속성이 올바르지 않습니다.");
+      throw new Error("동기화에서 제거할 속성이 올바르지 않아요.");
     }
-    if (required.includes(key)) throw new Error(`${key} 필수 속성은 제거할 수 없습니다.`);
+    if (required.includes(key)) throw new Error(`${key} 필수 속성은 제거할 수 없어요.`);
     seen.add(key);
   }
 }
@@ -382,7 +382,7 @@ export function assertRasterSafeId(value: unknown, label: string): asserts value
     typeof value !== "string" || value.length === 0 || value.length > MAX_ID_LENGTH ||
     !RASTER_SAFE_ID_PATTERN.test(value)
   ) {
-    throw new Error(`${label} 식별자가 올바르지 않습니다.`);
+    throw new Error(`${label} 식별자가 올바르지 않아요.`);
   }
 }
 
@@ -471,7 +471,7 @@ export function addRasterAsset(
   const existing = assets.get(asset.assetId);
   if (existing) {
     if (canonicalStudioRasterJson(existing) !== canonicalStudioRasterJson(asset)) {
-      throw new Error(`${label}: 같은 assetId가 서로 다른 불변 자산을 가리킵니다.`);
+      throw new Error(`${label}: 같은 assetId가 서로 다른 불변 자산을 가리켜요.`);
     }
     return 0;
   }
@@ -495,7 +495,7 @@ export interface StudioCrdtCompactionResult {
 }
 
 export function mergeStudioCrdtUpdates(updates: readonly Uint8Array[]): Uint8Array {
-  if (updates.length === 0) throw new Error("병합할 CRDT 업데이트가 없습니다.");
+  if (updates.length === 0) throw new Error("병합할 CRDT 업데이트가 없어요.");
   return updates.length === 1 ? updates[0].slice() : Y.mergeUpdates([...updates]);
 }
 

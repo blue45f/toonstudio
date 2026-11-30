@@ -76,7 +76,7 @@ export function StudioCircularTextPanel({
       </div>
 
       <p className="text-xs leading-relaxed text-fg-3">
-        효과음이나 제목 글자를 원을 따라 배치하고 방향·간격을 바로 조절합니다.
+        효과음이나 제목 글자를 원을 따라 배치하고 방향·간격을 바로 조절해요.
       </p>
 
       {enabled && (

@@ -201,7 +201,7 @@ export function ShortsMp4ExporterPanel({
       onExportComplete?.(result);
     } catch (caught: unknown) {
       if (caught instanceof DOMException && caught.name === "AbortError") {
-        setErrorMessage(pick("내보내기가 취소되었습니다.", "Export was cancelled."));
+        setErrorMessage(pick("내보내기가 취소됐어요.", "Export was cancelled."));
       } else {
         setErrorMessage(
           pick(
@@ -281,7 +281,7 @@ export function ShortsMp4ExporterPanel({
           </div>
           <p className="shorts-mp4-subtitle">
             {pick(
-              "웹툰 세로 컷을 브라우저 하드웨어 H.264 MP4 바이너리, 감정 BGM·효과음 WAV 오디오, WebVTT·SRT 자막으로 바로 조립합니다.",
+              "웹툰 세로 컷을 브라우저 하드웨어 H.264 MP4 바이너리, 감정 BGM·효과음 WAV 오디오, WebVTT·SRT 자막으로 바로 조립해요.",
               "Compiles vertical webtoon cuts directly in the browser into H.264 MP4 video, emotion-mixed WAV audio, and WebVTT/SRT subtitles.",
             )}
           </p>

@@ -123,20 +123,20 @@ export function presentStudioLiveCursorQuality(
   if (snapshot.tier === "live") {
     return {
       shortLabel: "커서 실시간",
-      detail: `상대 커서를 ${snapshot.cadenceMs}ms 간격으로 전송합니다.`,
+      detail: `상대 커서를 ${snapshot.cadenceMs}ms 간격으로 전송해요.`,
       tone: "good",
     };
   }
   if (snapshot.tier === "balanced") {
     return {
       shortLabel: "커서 균형",
-      detail: `참여자 수와 연결 상태에 맞춰 ${snapshot.cadenceMs}ms 간격으로 전송합니다. 최신 위치는 유지됩니다.`,
+      detail: `참여자 수와 연결 상태에 맞춰 ${snapshot.cadenceMs}ms 간격으로 전송해요. 최신 위치는 유지돼요.`,
       tone: "cool",
     };
   }
   return {
     shortLabel: "커서 절약",
-    detail: `저속망 또는 대규모 세션을 보호하기 위해 ${snapshot.cadenceMs}ms 간격과 간소화된 궤적을 사용합니다.`,
+    detail: `저속망 또는 대규모 세션을 보호하기 위해 ${snapshot.cadenceMs}ms 간격과 간소화된 궤적을 사용해요.`,
     tone: "warn",
   };
 }

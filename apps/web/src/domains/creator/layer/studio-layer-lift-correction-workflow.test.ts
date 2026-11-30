@@ -295,7 +295,7 @@ describe("Studio Layer Lift correction workflow", () => {
     expect(result).toMatchObject({
       ok: false,
       code: "empty-foreground",
-      message: "보정 결과에 남은 전경이 없어 적용하지 않았습니다.",
+      message: "보정 결과에 남은 전경이 없어 적용하지 않았어요.",
     });
   });
 

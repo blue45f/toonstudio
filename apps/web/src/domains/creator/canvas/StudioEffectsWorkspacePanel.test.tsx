@@ -94,6 +94,6 @@ describe("StudioEffectsWorkspacePanel", () => {
     expect(screen.queryByText("스캔 원고 복원")).toBeNull();
 
     fireEvent.change(search, { target: { value: "존재하지않는효과" } });
-    expect(screen.getByText("일치하는 레시피가 없습니다")).not.toBeNull();
+    expect(screen.getByText("일치하는 레시피가 없어요")).not.toBeNull();
   });
 });

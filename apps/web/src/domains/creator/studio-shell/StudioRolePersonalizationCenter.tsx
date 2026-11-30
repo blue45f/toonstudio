@@ -367,7 +367,7 @@ export function StudioRolePersonalizationCenter({
         if (!alive || controller.signal.aborted) return;
         setProfileError(cause instanceof Error
           ? cause.message
-          : localized(locale, "직무 프로필을 불러오지 못했습니다.", "Could not load your role profile."));
+          : localized(locale, "직무 프로필을 불러오지 못했어요.", "Could not load your role profile."));
       })
       .finally(() => {
         if (alive) setProfileLoading(false);
@@ -423,7 +423,7 @@ export function StudioRolePersonalizationCenter({
         setProductionProjectId(null);
         setProductionError(cause instanceof Error
           ? cause.message
-          : localized(locale, "제작 업무를 불러오지 못했습니다.", "Could not load production work."));
+          : localized(locale, "제작 업무를 불러오지 못했어요.", "Could not load production work."));
       } finally {
         if (alive) setProductionLoading(false);
       }
@@ -460,7 +460,7 @@ export function StudioRolePersonalizationCenter({
         if (!alive || controller.signal.aborted) return;
         setTeamError(cause instanceof Error
           ? cause.message
-          : localized(locale, "팀 직무 정보를 불러오지 못했습니다.", "Could not load team role profiles."));
+          : localized(locale, "팀 직무 정보를 불러오지 못했어요.", "Could not load team role profiles."));
       });
     return () => {
       alive = false;
@@ -476,7 +476,7 @@ export function StudioRolePersonalizationCenter({
         <div className="flex items-center gap-3">
           <Loader2 className="size-5 animate-spin text-accent" aria-hidden="true" />
           <p className="text-sm font-semibold text-fg-2">
-            {localized(locale, "직무별 작업 환경을 준비하고 있습니다.", "Preparing your role-specific workspace.")}
+            {localized(locale, "직무별 작업 환경을 준비하고 있어요.", "Preparing your role-specific workspace.")}
           </p>
         </div>
       </section>
@@ -651,7 +651,7 @@ export function StudioRolePersonalizationCenter({
     } catch (cause) {
       setProfileError(cause instanceof Error
         ? cause.message
-        : localized(locale, "직무 설정을 저장하지 못했습니다.", "Could not save role settings."));
+        : localized(locale, "직무 설정을 저장하지 못했어요.", "Could not save role settings."));
     } finally {
       setOnboardingSaving(false);
     }
@@ -672,7 +672,7 @@ export function StudioRolePersonalizationCenter({
     } catch (cause) {
       setDirectoryError(cause instanceof Error
         ? cause.message
-        : localized(locale, "창작자를 검색하지 못했습니다.", "Could not search creators."));
+        : localized(locale, "창작자를 검색하지 못했어요.", "Could not search creators."));
     } finally {
       setDirectoryLoading(false);
     }
@@ -692,7 +692,7 @@ export function StudioRolePersonalizationCenter({
           <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
             {localized(
               locale,
-              "개인 직무, 프로젝트 담당 역할, 접근 권한을 분리하면서 실제 업무·알림·체크리스트·AI 도구를 현재 프로젝트에 맞게 구성합니다.",
+              "개인 직무, 프로젝트 담당 역할, 접근 권한을 분리하면서 실제 업무·알림·체크리스트·AI 도구를 현재 프로젝트에 맞게 구성해요.",
               "Personalize live work, notifications, checklists and AI tools while keeping personal roles, project assignments and access permissions separate.",
             )}
           </p>
@@ -729,7 +729,7 @@ export function StudioRolePersonalizationCenter({
           title={localized(locale, "직무별 작업실 시작하기", "Set up your role workspace")}
           description={localized(
             locale,
-            "선택 내용은 언제든 바꿀 수 있으며, 공개 항목은 마지막 단계에서 직접 동의한 것만 표시됩니다.",
+            "선택 내용은 언제든 바꿀 수 있으며, 공개 항목은 마지막 단계에서 직접 동의한 것만 표시돼요.",
             "You can change these choices anytime. Only fields explicitly enabled in the final step become public.",
           )}
           className="border-accent/35 bg-accent-soft/20"
@@ -870,8 +870,8 @@ export function StudioRolePersonalizationCenter({
                     </span>
                     <span className="mt-1 block text-[0.7rem] leading-5 text-fg-3">
                       {onboardingVisibility[key]
-                        ? localized(locale, "공개 프로필에 표시됩니다.", "Visible on your public profile.")
-                        : localized(locale, "나와 프로젝트 내부에만 표시됩니다.", "Private to you and project workflows.")}
+                        ? localized(locale, "공개 프로필에 표시돼요.", "Visible on your public profile.")
+                        : localized(locale, "나와 프로젝트 내부에만 표시돼요.", "Private to you and project workflows.")}
                     </span>
                   </span>
                 </label>
@@ -917,7 +917,7 @@ export function StudioRolePersonalizationCenter({
           title={localized(locale, "프로젝트별 직무 모드", "Project role mode")}
           description={localized(
             locale,
-            "이 선택은 현재 프로젝트에만 적용됩니다. 팀 접근 권한과 승인 권한은 변경하지 않습니다.",
+            "이 선택은 현재 프로젝트에만 적용돼요. 팀 접근 권한과 승인 권한은 변경하지 않아요.",
             "This applies only to the current project and never changes team access or approval permissions.",
           )}
           action={activeDefinition ? (
@@ -991,7 +991,7 @@ export function StudioRolePersonalizationCenter({
 
         <Card
           title={localized(locale, "작업 가능량", "Work capacity")}
-          description={localized(locale, "공개 프로필이 아니라 현재 프로젝트 운영에만 사용합니다.", "Used only for the current project, not your public profile.")}
+          description={localized(locale, "공개 프로필이 아니라 현재 프로젝트 운영에만 사용해요.", "Used only for the current project, not your public profile.")}
         >
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
             <label className="text-xs font-bold text-fg-2">
@@ -1038,7 +1038,7 @@ export function StudioRolePersonalizationCenter({
               : "border-line bg-panel text-fg-2",
           )}>
             {capacityPercent === null
-              ? localized(locale, "주간 가능 시간을 입력하면 과부하를 확인할 수 있습니다.", "Enter weekly capacity to detect overload.")
+              ? localized(locale, "주간 가능 시간을 입력하면 과부하를 확인할 수 있어요.", "Enter weekly capacity to detect overload.")
               : localized(
                   locale,
                   `현재 ${capacityPercent}% 배정 · 열린 담당 업무 ${assignedOpenTasks}건`,
@@ -1051,7 +1051,7 @@ export function StudioRolePersonalizationCenter({
       <div className="grid gap-4 xl:grid-cols-2">
         <Card
           title={localized(locale, "지금 처리할 업무", "Work to handle now")}
-          description={localized(locale, "배정, 마감, 차단, 검수와 선행 작업 상태를 종합해 정렬합니다.", "Ranked by assignment, deadline, blockers, reviews and dependency readiness.")}
+          description={localized(locale, "배정, 마감, 차단, 검수와 선행 작업 상태를 종합해 정렬해요.", "Ranked by assignment, deadline, blockers, reviews and dependency readiness.")}
           action={productionLoading ? <Loader2 className="size-4 animate-spin text-accent" aria-hidden="true" /> : (
             <span className="text-xs font-bold text-fg-3">{workQueue.length}</span>
           )}
@@ -1060,7 +1060,7 @@ export function StudioRolePersonalizationCenter({
             <p className="rounded-xl border border-bad/30 bg-bad/10 p-3 text-xs text-bad" role="alert">{productionError}</p>
           ) : workQueue.length === 0 ? (
             <p className="rounded-xl border border-dashed border-line p-5 text-center text-xs leading-5 text-fg-2">
-              {localized(locale, "현재 직무와 직접 연결된 열린 업무가 없습니다. 제작 관리에서 담당자와 직무를 지정하면 여기에 표시됩니다.", "No open work is directly connected to this role. Assign people and production roles to populate this queue.")}
+              {localized(locale, "현재 직무와 직접 연결된 열린 업무가 없어요. 제작 관리에서 담당자와 직무를 지정하면 여기에 표시돼요.", "No open work is directly connected to this role. Assign people and production roles to populate this queue.")}
             </p>
           ) : (
             <div className="space-y-2">
@@ -1107,7 +1107,7 @@ export function StudioRolePersonalizationCenter({
 
         <Card
           title={localized(locale, "직무별 완료 체크", "Role completion checklist")}
-          description={localized(locale, "프로젝트마다 별도로 저장되며 다른 탭에도 즉시 반영됩니다.", "Saved per project and synchronized across open tabs.")}
+          description={localized(locale, "프로젝트마다 별도로 저장되며 다른 탭에도 즉시 반영돼요.", "Saved per project and synchronized across open tabs.")}
         >
           <div className="space-y-2">
             {checklist.map((item) => {
@@ -1147,7 +1147,7 @@ export function StudioRolePersonalizationCenter({
       <div className="grid gap-4 xl:grid-cols-2">
         <Card
           title={localized(locale, "직무별 알림", "Role notifications")}
-          description={localized(locale, "집중·균형·전체·음소거 프리셋 위에 이벤트별 예외를 지정합니다.", "Choose a preset and override individual events when needed.")}
+          description={localized(locale, "집중·균형·전체·음소거 프리셋 위에 이벤트별 예외를 지정해요.", "Choose a preset and override individual events when needed.")}
           action={<Bell className="size-4 text-accent" aria-hidden="true" />}
         >
           <select
@@ -1183,7 +1183,7 @@ export function StudioRolePersonalizationCenter({
 
         <Card
           title={localized(locale, "직무별 AI 작업실", "Role-aware AI workspace")}
-          description={localized(locale, "도구는 현재 직무와 작업 목적만 전달하며 프로젝트 접근 권한을 확대하지 않습니다.", "Tools receive the current role and task intent without expanding project access.")}
+          description={localized(locale, "도구는 현재 직무와 작업 목적만 전달하며 프로젝트 접근 권한을 확대하지 않아요.", "Tools receive the current role and task intent without expanding project access.")}
           action={<Bot className="size-4 text-accent" aria-hidden="true" />}
         >
           <div className="grid gap-2 sm:grid-cols-2">
@@ -1203,7 +1203,7 @@ export function StudioRolePersonalizationCenter({
 
       <Card
         title={localized(locale, "기본 작업환경 개인화", "Default workspace personalization")}
-        description={localized(locale, "활동 목적과 화면 밀도는 기본값으로만 사용되며 프로젝트 역할과 권한을 변경하지 않습니다.", "Goals and workspace density are defaults only and never change project roles or permissions.")}
+        description={localized(locale, "활동 목적과 화면 밀도는 기본값으로만 사용되며 프로젝트 역할과 권한을 변경하지 않아요.", "Goals and workspace density are defaults only and never change project roles or permissions.")}
         action={<Settings2 className="size-4 text-accent" aria-hidden="true" />}
       >
         <div className="grid gap-4 xl:grid-cols-[15rem_18rem_18rem_minmax(0,1fr)]">
@@ -1223,7 +1223,7 @@ export function StudioRolePersonalizationCenter({
               ))}
             </select>
             <span className="mt-1.5 block text-[0.68rem] font-normal leading-5 text-fg-3">
-              {localized(locale, "개인·교육·스튜디오 맥락은 추천과 시작 동선만 바꾸며 권한이나 요금제를 자동 변경하지 않습니다.", "Context changes recommendations and starting paths only; it never changes permissions or plans automatically.")}
+              {localized(locale, "개인·교육·스튜디오 맥락은 추천과 시작 동선만 바꾸며 권한이나 요금제를 자동 변경하지 않아요.", "Context changes recommendations and starting paths only; it never changes permissions or plans automatically.")}
             </span>
           </label>
           <label className="text-xs font-bold text-fg-2">
@@ -1259,7 +1259,7 @@ export function StudioRolePersonalizationCenter({
               <option value="team">{localized(locale, "Team · 협업 동선 우선", "Team · collaboration-first")}</option>
             </select>
             <span className="mt-1.5 block text-[0.68rem] font-normal leading-5 text-fg-3">
-              {localized(locale, "계정 종류를 바꾸지 않습니다. 실제 팀 프로젝트에서는 필요한 협업 UI가 항상 다시 표시됩니다.", "This does not change your account type. Actual team projects always restore the collaboration UI they require.")}
+              {localized(locale, "계정 종류를 바꾸지 않아요. 실제 팀 프로젝트에서는 필요한 협업 UI가 항상 다시 표시돼요.", "This does not change your account type. Actual team projects always restore the collaboration UI they require.")}
             </span>
           </label>
           <div>
@@ -1291,7 +1291,7 @@ export function StudioRolePersonalizationCenter({
           </span>
         </summary>
         <p className="mt-2 text-xs leading-5 text-fg-2">
-          {localized(locale, "추천은 공개에 동의한 직무·전문 분야와 프로젝트 가능량을 근거로 하며 자동 배정하거나 접근 권한을 바꾸지 않습니다.", "Recommendations use only opted-in role evidence and project capacity. They never auto-assign work or alter access permissions.")}
+          {localized(locale, "추천은 공개에 동의한 직무·전문 분야와 프로젝트 가능량을 근거로 하며 자동 배정하거나 접근 권한을 바꾸지 않아요.", "Recommendations use only opted-in role evidence and project capacity. They never auto-assign work or alter access permissions.")}
         </p>
 
         {teamError ? <p className="mt-3 text-xs font-semibold text-bad" role="alert">{teamError}</p> : null}
@@ -1313,7 +1313,7 @@ export function StudioRolePersonalizationCenter({
           </div>
         ) : team ? (
           <p className="mt-4 rounded-xl border border-dashed border-line p-4 text-center text-xs text-fg-2">
-            {localized(locale, `현재 공개 직무 정보로 추천할 팀원이 없습니다. 담당자 없는 업무 ${unassignedTasks}건`, `No team recommendations from public role data. ${unassignedTasks} tasks are unassigned.`)}
+            {localized(locale, `현재 공개 직무 정보로 추천할 팀원이 없어요. 담당자 없는 업무 ${unassignedTasks}건`, `No team recommendations from public role data. ${unassignedTasks} tasks are unassigned.`)}
           </p>
         ) : null}
 
@@ -1396,7 +1396,7 @@ export function StudioRolePersonalizationCenter({
             })}
             {directory.items.length === 0 ? (
               <p className="md:col-span-2 xl:col-span-3 rounded-xl border border-dashed border-line p-4 text-center text-xs text-fg-2">
-                {localized(locale, "조건에 맞고 공개에 동의한 창작자를 찾지 못했습니다.", "No opted-in creators matched these filters.")}
+                {localized(locale, "조건에 맞고 공개에 동의한 창작자를 찾지 못했어요.", "No opted-in creators matched these filters.")}
               </p>
             ) : null}
           </div>
@@ -1408,7 +1408,7 @@ export function StudioRolePersonalizationCenter({
           {localized(locale, "공개 범위·개인정보 설정", "Public visibility and privacy")}
         </summary>
         <p className="mt-2 text-xs leading-5 text-fg-2">
-          {localized(locale, "모든 항목은 기본 비공개입니다. 공개한 정보만 창작자 검색과 팀 추천에 사용됩니다.", "Every field is private by default. Only explicitly shared information is used for discovery and recommendations.")}
+          {localized(locale, "모든 항목은 기본 비공개예요. 공개한 정보만 창작자 검색과 팀 추천에 사용돼요.", "Every field is private by default. Only explicitly shared information is used for discovery and recommendations.")}
         </p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           {([
@@ -1433,7 +1433,7 @@ export function StudioRolePersonalizationCenter({
       {capacityPercent !== null && capacityPercent > 100 ? (
         <div className="flex items-start gap-2 rounded-xl border border-bad/30 bg-bad/10 p-3 text-xs leading-5 text-bad" role="status">
           <AlertTriangle size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
-          {localized(locale, "현재 배정량이 주간 가능 시간을 초과했습니다. 추천은 자동 배정하지 않으며 프로듀서가 일정과 담당자를 최종 결정해야 합니다.", "Current allocation exceeds weekly capacity. Recommendations never auto-assign work; the producer retains the final decision.")}
+          {localized(locale, "현재 배정량이 주간 가능 시간을 초과했어요. 추천은 자동 배정하지 않으며 프로듀서가 일정과 담당자를 최종 결정해야 해요.", "Current allocation exceeds weekly capacity. Recommendations never auto-assign work; the producer retains the final decision.")}
         </div>
       ) : null}
     </section>

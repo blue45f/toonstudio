@@ -112,7 +112,7 @@ export function StudioWebtoonRolePipelineSubPanel(): ReactElement {
       className="space-y-2.5 text-[0.66rem]">
       <p id={scopeNoticeId} data-testid="role-pipeline-scope-notice" className="rounded border border-accent/30 bg-accent-soft/20 p-2 text-fg-2">
         {bi(
-          "분업 계획·권한 예시입니다. 실제 원고·서버 권한·담당자·작업공간은 변경하지 않습니다. 이 탭을 떠나면 계획은 초기화됩니다.",
+          "분업 계획·권한 예시예요. 실제 원고·서버 권한·담당자·작업공간은 변경하지 않아요. 이 탭을 떠나면 계획은 초기화돼요.",
           "This is a production plan and permission preview. It does not change manuscripts, server permissions, assignees or workspaces. The plan resets when you leave this tab.",
         )}
       </p>

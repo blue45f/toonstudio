@@ -282,7 +282,7 @@ const CREATION_MODE_SPRITE_MAP: Readonly<Record<string, StudioVibrantSpriteBindi
   story: { spriteId: "tool-bubble-sfx", accent: "lettering", labelKo: "스토리" },
   character: { spriteId: "emblem-character", accent: "vrm", labelKo: "캐릭터" },
   background: { spriteId: "emblem-bg3d-stage", accent: "bg3d", labelKo: "배경" },
-  assets: { spriteId: "emblem-library", accent: "color", labelKo: "에셋" },
+  assets: { spriteId: "emblem-library", accent: "color", labelKo: "소재" },
   ai: { spriteId: "tool-ai-compass", accent: "ai", labelKo: "AI 디렉터" },
 };
 

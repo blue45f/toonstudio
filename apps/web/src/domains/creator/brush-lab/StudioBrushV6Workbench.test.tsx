@@ -253,7 +253,7 @@ describe("V6 brush experiments in the workbench", () => {
     await act(async () => { resolveSave({ id: "old-recipe", name: captured.name }); });
     expect(save).toHaveBeenCalledWith(captured);
     expect(screen.queryByRole("link", { name: "원고에서 사용하기" })).toBeNull();
-    expect(screen.queryByText(/라이브러리에 저장하고 다시 읽어 확인했습니다/u)).toBeNull();
+    expect(screen.queryByText(/라이브러리에 저장하고 다시 읽어 확인했어요/u)).toBeNull();
     expect(stored()).toMatchObject({ name: "저장 중 새 브러시", tuning: { flow: 0.23 } });
     expect((screen.getByRole("button", { name: "브러시로 저장" }) as HTMLButtonElement).disabled).toBe(false);
     save.mockResolvedValueOnce({ id: "current-recipe", name: "저장 중 새 브러시" });
@@ -333,7 +333,7 @@ describe("V6 brush experiments in the workbench", () => {
     const status = screen.getByRole("status");
     const reason = "Normal-mapped Tip 무폴백 실행 불가";
     expect(within(status).getByText(reason)).toBeTruthy();
-    expect(status.textContent).toContain("자체 안료 팔레트 나이프 레시피를 불러왔습니다.");
+    expect(status.textContent).toContain("자체 안료 팔레트 나이프 레시피를 불러왔어요.");
     expect(status.closest("details")).toBeNull();
     const diagnostics = screen.getByText("진단·비교 정보").closest("details");
     expect(diagnostics?.open).toBe(false);
@@ -346,7 +346,7 @@ describe("V6 brush experiments in the workbench", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "브러시 레시피 검색" }), { target: { value: "mixbox-pigment-spray" } });
     fireEvent.click(screen.getByRole("button", { name: /^자체 잠재 안료 스프레이/u }));
     expect(within(status).queryByText(reason)).toBeNull();
-    expect(status.textContent).toContain("자체 잠재 안료 스프레이 레시피를 불러왔습니다.");
+    expect(status.textContent).toContain("자체 잠재 안료 스프레이 레시피를 불러왔어요.");
     expect(button.disabled).toBe(false);
     expect(diagnostics?.open).toBe(false);
   });
@@ -396,7 +396,7 @@ describe("V6 brush experiments in the workbench", () => {
     });
     const migration = screen.getByRole("region", { name: "이전 안료 브러시 가져오기" });
     expect(localStorage.getItem("toonstudio.brush-program-v6:test")).toBe(before);
-    expect(migration.textContent).toContain("색 결과가 달라질 수 있습니다");
+    expect(migration.textContent).toContain("색 결과가 달라질 수 있어요");
     fireEvent.click(within(migration).getByRole("button", { name: "원본 파일 내려받기" }));
     expect(downloadSource).toHaveBeenCalledExactlyOnceWith(original, "original.brush.json");
     fireEvent.click(within(migration).getByRole("button", { name: "자체 안료로 가져오기" }));
@@ -422,7 +422,7 @@ describe("V6 brush experiments in the workbench", () => {
       }] } });
     });
     const migration = screen.getByRole("region", { name: "이전 안료 브러시 가져오기" });
-    expect(migration.textContent).toContain("색 결과가 달라질 수 있습니다");
+    expect(migration.textContent).toContain("색 결과가 달라질 수 있어요");
     expect(localStorage.getItem("toonstudio.brush-program-v6:test")).toBe(before);
     fireEvent.click(within(migration).getByRole("button", { name: "원본 파일 내려받기" }));
     expect(downloadSource).toHaveBeenCalledExactlyOnceWith(original, "settings.brush.json");

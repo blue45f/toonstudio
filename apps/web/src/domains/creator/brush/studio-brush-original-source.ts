@@ -24,7 +24,7 @@ const verified = new WeakSet<object>();
 const KEYS = ["version", "format", "fileName", "encoding", "byteLength", "sha256"];
 export class StudioBrushOriginalSourceError extends Error {
   constructor() {
-    super("브러시 원본의 형식·크기·해시가 일치하지 않습니다. 원본을 버린 채 저장하거나 가져오지 않았습니다.");
+    super("브러시 원본의 형식·크기·해시가 일치하지 않아요. 원본을 버린 채 저장하거나 가져오지 않았어요.");
     this.name = "StudioBrushOriginalSourceError";
   }
 }
@@ -90,7 +90,7 @@ export function requireStudioBrushOriginalSource(raw: unknown): StudioBrushOrigi
 /** A portable archive must contain its bytes, never a reference to this browser's storage. */
 export function requireEmbeddedStudioBrushOriginalSource(raw: unknown) {
   const source = requireStudioBrushOriginalSource(raw);
-  if (source.encoding !== "base64") throw new Error("원본 바이트를 OPFS에서 검증해 불러와야 합니다.");
+  if (source.encoding !== "base64") throw new Error("원본 바이트를 OPFS에서 검증해 불러와야 해요.");
   return source;
 }
 

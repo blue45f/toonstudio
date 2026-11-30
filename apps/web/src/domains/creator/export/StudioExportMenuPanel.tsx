@@ -438,7 +438,7 @@ export function StudioExportMenuPanel({
         || issue.code === "PAGE_COUNT_INVALID"
       );
       throw new Error(
-        rangeError?.message ?? frozenStatusText("studio.frozenStatus.export.noPagesInSelectedRange", "선택한 페이지 범위에 내보낼 페이지가 없습니다.")
+        rangeError?.message ?? frozenStatusText("studio.frozenStatus.export.noPagesInSelectedRange", "선택한 페이지 범위에 내보낼 페이지가 없어요.")
       );
     }
     const rangeLabel = formatStudioExportPageSelection(plan.indices);
@@ -480,7 +480,7 @@ export function StudioExportMenuPanel({
       const href = handoff.studioPublishHandoffHref(record.id, record.sourceWorkId);
       setPublishHandoffStatus({
         tone: "good",
-        text: frozenStatusText("studio.frozenStatus.export.handoffReady", { count: captured.pages.length, range: captured.rangeLabel }, "{count}페이지를 게시 명령 센터로 전달합니다. ({range})"),
+        text: frozenStatusText("studio.frozenStatus.export.handoffReady", { count: captured.pages.length, range: captured.rangeLabel }, "{count}페이지를 게시 명령 센터로 전달해요. ({range})"),
       });
       if (onNavigateToPublish) onNavigateToPublish(href);
       else window.location.assign(href);
@@ -490,7 +490,7 @@ export function StudioExportMenuPanel({
         tone: "warn",
         text: isStudioExportAbortError(error)
           ? formatStudioExportInPanelAbortMessage(0, null)
-          : error instanceof Error ? error.message : frozenStatusText("studio.frozenStatus.export.handoffFailed", "게시 화면으로 보낼 원고를 준비하지 못했습니다."),
+          : error instanceof Error ? error.message : frozenStatusText("studio.frozenStatus.export.handoffFailed", "게시 화면으로 보낼 원고를 준비하지 못했어요."),
       });
     } finally {
       cancelCtrl.finishJob(ctrl);
@@ -504,7 +504,7 @@ export function StudioExportMenuPanel({
         tone: "warn",
         text: packagePreflight.errors[0]?.message
           ?? packagePreflight.warnings[0]?.message
-          ?? frozenStatusText("studio.frozenStatus.export.dialogueTxtUnavailable", "대사 TXT를 내보낼 수 없습니다."),
+          ?? frozenStatusText("studio.frozenStatus.export.dialogueTxtUnavailable", "대사 TXT를 내보낼 수 없어요."),
       });
       return;
     }
@@ -544,7 +544,7 @@ export function StudioExportMenuPanel({
         tone: "warn",
         text: isStudioExportAbortError(error)
           ? formatStudioExportInPanelAbortMessage(0, null)
-          : error instanceof Error ? error.message : frozenStatusText("studio.frozenStatus.export.rasterFailed", "공개 래스터 파일을 만들지 못했습니다."),
+          : error instanceof Error ? error.message : frozenStatusText("studio.frozenStatus.export.rasterFailed", "공개 래스터 파일을 만들지 못했어요."),
       });
     } finally {
       cancelCtrl.finishJob(ctrl);
@@ -576,7 +576,7 @@ export function StudioExportMenuPanel({
         canvases = await capturePagesForPreset("current");
       }
       if (ctrl.signal.aborted || !mountedRef.current) return;
-      if (canvases.length === 0) throw new Error(frozenStatusText("studio.frozenStatus.export.captureFailed", "내보낼 페이지를 캡처하지 못했습니다."));
+      if (canvases.length === 0) throw new Error(frozenStatusText("studio.frozenStatus.export.captureFailed", "내보낼 페이지를 캡처하지 못했어요."));
       const pngPages: Blob[] = [];
       for (let index = 0; index < canvases.length; index += 1) {
         if (ctrl.signal.aborted || !mountedRef.current) return;
@@ -658,7 +658,7 @@ export function StudioExportMenuPanel({
       if (!mountedRef.current) return;
       setArchiveStatus({
         tone: "warn",
-        text: isStudioExportAbortError(error) ? formatStudioExportInPanelAbortMessage(0, null) : error instanceof Error ? error.message : frozenStatusText("studio.frozenStatus.export.inkmlFailed", "InkML 파일을 만들지 못했습니다."),
+        text: isStudioExportAbortError(error) ? formatStudioExportInPanelAbortMessage(0, null) : error instanceof Error ? error.message : frozenStatusText("studio.frozenStatus.export.inkmlFailed", "InkML 파일을 만들지 못했어요."),
       });
     } finally {
       cancelCtrl.finishJob(ctrl);
@@ -703,7 +703,7 @@ export function StudioExportMenuPanel({
       if (!mountedRef.current) return;
       setArchiveStatus({
         tone: "warn",
-        text: isStudioExportAbortError(error) ? formatStudioExportInPanelAbortMessage(0, null) : error instanceof Error ? error.message : frozenStatusText("studio.frozenStatus.export.willFailed", "WILL v1 파일을 만들지 못했습니다."),
+        text: isStudioExportAbortError(error) ? formatStudioExportInPanelAbortMessage(0, null) : error instanceof Error ? error.message : frozenStatusText("studio.frozenStatus.export.willFailed", "WILL v1 파일을 만들지 못했어요."),
       });
     } finally {
       cancelCtrl.finishJob(ctrl);
@@ -840,7 +840,7 @@ export function StudioExportMenuPanel({
       });
     } catch (error) {
       if (!mountedRef.current) return;
-      setVectorPdfStatus({ tone: "warn", text: isStudioExportAbortError(error) ? formatStudioExportInPanelAbortMessage(0, null) : resolveStudioPdfVectorErrorFromCause(error) ?? (error instanceof Error ? error.message : frozenStatusText("studio.frozenStatus.export.vectorFailed", "벡터 PDF를 만들지 못했습니다.")) });
+      setVectorPdfStatus({ tone: "warn", text: isStudioExportAbortError(error) ? formatStudioExportInPanelAbortMessage(0, null) : resolveStudioPdfVectorErrorFromCause(error) ?? (error instanceof Error ? error.message : frozenStatusText("studio.frozenStatus.export.vectorFailed", "벡터 PDF를 만들지 못했어요.")) });
     } finally {
       cancelCtrl.finishJob(ctrl);
       if (mountedRef.current) setVectorPdfBusy(false);
@@ -978,7 +978,7 @@ export function StudioExportMenuPanel({
       if (exportPresetSlicesFromDocument && scope === "all") {
         if (!packagePreflight.canExport) throw new Error(packagePreflight.errors[0]?.message ?? frozenStatusText("studio.frozenStatus.export.checkSettings", "내보내기 설정을 확인하세요."));
         indices = packagePreflight.pageIndices;
-        if (indices.length === 0) throw new Error(frozenStatusText("studio.frozenStatus.export.noPagesInRange", "선택한 범위에 내보낼 페이지가 없습니다."));
+        if (indices.length === 0) throw new Error(frozenStatusText("studio.frozenStatus.export.noPagesInRange", "선택한 범위에 내보낼 페이지가 없어요."));
         rangeSuffix = ` (${formatStudioExportPageSelection(indices)})`;
       } else if (!exportPresetSlicesFromDocument && scope === "all") {
         const captured = await captureMultiPageExportCanvases();
@@ -1180,7 +1180,7 @@ export function StudioExportMenuPanel({
               className="mt-0.5 h-9 w-full rounded-lg border border-line bg-card px-2 text-xs text-fg outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             />
             <span id="studio-export-page-selection-help" className="mt-1 block leading-snug">
-              쉼표로 페이지를 고르고, 3–5처럼 범위를 함께 입력하세요. 중복을 빼고 원고 순서로 저장합니다.
+              쉼표로 페이지를 고르고, 3–5처럼 범위를 함께 입력하세요. 중복을 빼고 원고 순서로 저장해요.
             </span>
           </label>
         ) : (
@@ -1234,7 +1234,7 @@ export function StudioExportMenuPanel({
           </p>
         ) : (
           <p role="status" className="rounded-md bg-good/10 px-2 py-1.5 text-[0.62rem] leading-snug text-good">
-            {packagePreflight.pageIndices.length}페이지 범위가 유효합니다
+            {packagePreflight.pageIndices.length}페이지 범위가 유효해요
             {packagePreflight.dialogueTxt
               ? ` · 대사 ${packagePreflight.dialogueTxt.cueCount}개`
               : ""}
@@ -1386,14 +1386,14 @@ export function StudioExportMenuPanel({
                 + `· ${Math.round(geometryDpi)}DPI 기록`}
           </p>
           <p className="text-[0.58rem] leading-snug text-fg-3">
-            트림·도련은 픽셀에 적용하지 않습니다 — 캔버스 비율을 유지해 그림을 자르지 않고, 출력
-            크기에 맞춘 해상도만 PNG(pHYs)·JPG(JFIF)·PSD에 기록합니다. WebP·QOI는 규격상 해상도
-            태그를 담지 못합니다. 위 픽셀·DPI는 예상치이며(화면 배율에 따라 1px 차이가 날 수
-            있음), 파일에는 저장된 실제 픽셀에서 실측한 DPI가 기록됩니다.
+            트림과 도련은 픽셀에 적용하지 않아요. 캔버스 비율을 유지해 그림을 자르지 않고, 출력
+            크기에 맞춘 해상도만 PNG(pHYs), JPG(JFIF), PSD에 기록해요. WebP와 QOI는 규격상 해상도
+            태그를 담지 못해요. 위 픽셀과 DPI는 예상치라 화면 배율에 따라 1px 차이가 날 수
+            있고, 파일에는 저장된 실제 픽셀에서 잰 DPI가 기록돼요.
             {printPlan && (printPlan.overflowWidthMm > 0.5 || printPlan.overflowHeightMm > 0.5)
               ? ` 캔버스 비율이 출력 비율과 달라 인쇄 시 ${
                   printPlan.overflowHeightMm >= printPlan.overflowWidthMm ? "세로" : "가로"
-                }가 ${Math.round(Math.max(printPlan.overflowWidthMm, printPlan.overflowHeightMm))}mm 넘칩니다(재단 영역 밖).`
+                }가 ${Math.round(Math.max(printPlan.overflowWidthMm, printPlan.overflowHeightMm))}mm 넘쳐요(재단 영역 밖).`
               : ""}
           </p>
           {printPlan?.issue ? (
@@ -1416,8 +1416,8 @@ export function StudioExportMenuPanel({
               className="flex h-9 w-full items-center justify-center rounded-lg border border-line bg-card text-[0.62rem] font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               title={
                 printPlan.reachable
-                  ? `${printPlan.recommendedScale}×(${printPlan.recommendedWidthPx}×${printPlan.recommendedHeightPx}px)에서 목표 ${Math.round(printPlan.targetDpi)}DPI를 채웁니다`
-                  : `안전 배율 상한 ${printPlan.maxSafeScale}×에서 낼 수 있는 최대 해상도(${Math.round(printPlan.recommendedDpi)}DPI)를 적용합니다`
+                  ? `${printPlan.recommendedScale}×(${printPlan.recommendedWidthPx}×${printPlan.recommendedHeightPx}px)에서 목표 ${Math.round(printPlan.targetDpi)}DPI를 채워요`
+                  : `안전 배율 상한 ${printPlan.maxSafeScale}×에서 낼 수 있는 최대 해상도(${Math.round(printPlan.recommendedDpi)}DPI)를 적용해요`
               }
             >
               배율 권장 {printPlan.recommendedScale}× · {Math.round(printPlan.recommendedDpi)}DPI
@@ -1590,10 +1590,10 @@ export function StudioExportMenuPanel({
           )}
         </div>
         <p className="mt-1 text-[0.6rem] leading-relaxed text-fg-3">
-          CBZ는 선택 범위와 ComicInfo.xml, ORA는 현재 화면의 합성을 보존합니다.
-          {exportCurrentPageToInkMl ? " InkML은 펜 자유곡선의 입력 채널을 검증해 교환합니다." : null}
+          CBZ는 선택 범위와 ComicInfo.xml, ORA는 현재 화면의 합성을 보존해요.
+          {exportCurrentPageToInkMl ? " InkML은 펜 자유곡선의 입력 채널을 검증해 교환해요." : null}
           {exportCurrentPageToWillV1
-            ? " WILL v1은 ToonStudio bounded 공개 명세 프로필이며 Wacom 공식 SDK·인증 파일이 아닙니다."
+            ? " WILL v1은 ToonStudio bounded 공개 명세 프로필이며 Wacom 공식 SDK·인증 파일이 아니에요."
             : null}
         </p>
         <p
@@ -1622,7 +1622,7 @@ export function StudioExportMenuPanel({
               svgBusy || psdBusy || pdfBusy || presetBusy || isExporting || contactBusy || (archiveBusy !== null || vectorPdfBusy)
             }
             className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg border border-line bg-card py-1.5 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-50"
-            title="현재 페이지를 벡터 SVG 파일로 저장 (도형·텍스트·말풍선 벡터 보존)"
+            title="현재 페이지를 벡터 SVG 파일로 저장 (도형, 텍스트, 말풍선은 벡터로 보존)"
           >
             <FileText size={13} /> SVG (벡터, 현재 페이지)
           </button>
@@ -1698,7 +1698,7 @@ export function StudioExportMenuPanel({
           <span className="min-w-0">
             <strong className="block text-xs text-fg">게시 화면으로 바로 보내기</strong>
             <span className="mt-0.5 block text-[0.62rem] leading-snug text-fg-2">
-              선택한 페이지를 로컬 보관함에 안전하게 준비하고 제목과 순서를 유지해 게시 명령 센터로 이동합니다.
+              선택한 페이지를 이 기기에 안전하게 준비하고, 제목과 순서를 그대로 둔 채 게시 명령 센터로 이동해요.
             </span>
           </span>
         </div>
@@ -1872,7 +1872,7 @@ export function StudioExportMenuPanel({
           onClick={exportDialogueTxtPackage}
           disabled={!dialoguePages || !packagePreflight.canExport || !packagePreflight.dialogueTxt}
           className="flex h-11 w-full items-center justify-center gap-1 rounded-lg border border-line bg-card text-[0.68rem] font-semibold text-fg-2 hover:bg-raised focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-40"
-          title="선택한 페이지 범위의 대사를 TXT로 저장합니다"
+          title="선택한 페이지 범위의 대사를 TXT로 저장해요"
         >
           <FileText size={13} aria-hidden /> 대사 TXT 내보내기
           {packagePreflight.dialogueTxt

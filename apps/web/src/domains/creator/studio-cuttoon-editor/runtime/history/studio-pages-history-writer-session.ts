@@ -28,7 +28,7 @@ export function createStudioPagesHistoryWriterSession(
   };
   const write = <T>(operation: () => Promise<T>): Promise<T> => serialize(async () => {
     assertLeader();
-    if (!ownerId) throw new Error("편집 이력 writer가 초기화되지 않았습니다.");
+    if (!ownerId) throw new Error("편집 이력 writer가 초기화되지 않았어요.");
     await recovery.acquireWriter({ ownerId });
     return withStudioHistoryCleanup(async () => {
       assertLeader();

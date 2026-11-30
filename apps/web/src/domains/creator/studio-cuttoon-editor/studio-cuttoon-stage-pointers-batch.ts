@@ -100,7 +100,7 @@ export function bindStudioCuttoonStagePointersBatch(
           !drawingCrdtStrokeActiveRef.current
           || studioCrdtDocumentRef.current !== crdtDocument
         ) {
-          throw new Error("실시간 협업 문서가 획 전송 전에 변경되었습니다.");
+          throw new Error("실시간 협업 문서가 획 전송 전에 변경됐어요.");
         }
         assertStudioScopedDrawContinuation(h.collaborationAccessRef, latestDrawing.id);
         const samples = studioDrawElementSampleSlice(latestDrawing, earliestSample);

@@ -193,12 +193,12 @@ function validateRgbaDimensions(
     width <= 0 ||
     height <= 0
   ) {
-    throw new RangeError(`유효하지 않은 필터 해상도입니다: ${width}×${height}`);
+    throw new RangeError(`유효하지 않은 필터 해상도예요: ${width}×${height}`);
   }
   const expectedBytes = width * height * 4;
   if (rgba.length < expectedBytes) {
     throw new RangeError(
-      `RGBA 버퍼 길이가 부족합니다: actual=${rgba.length}, expected=${expectedBytes}`,
+      `RGBA 버퍼 길이가 부족해요: actual=${rgba.length}, expected=${expectedBytes}`,
     );
   }
   return expectedBytes;

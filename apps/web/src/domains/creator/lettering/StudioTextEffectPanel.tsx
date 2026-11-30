@@ -70,7 +70,7 @@ export function StudioTextEffectPanel({
           type="button"
           onClick={() => onApply(textFxResetPatch())}
           className={buttonClass({ size: "sm", variant: "quiet" })}
-          title="모든 텍스트 효과를 제거하고 원본 스타일로 되돌립니다."
+          title="모든 텍스트 효과를 제거하고 원본 스타일로 되돌려요."
           // 고급 조판 디스클로저 안에서만 보이므로 advanced. 선언이 없으면 밀도 감사가
           // unclassified-control 로 잡는다(그게 이 속성이 있는 이유다).
           data-inspector-control-id="typography.fx.reset"

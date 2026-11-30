@@ -105,7 +105,7 @@ describe("StudioCompetitorCapabilityPanel", () => {
     expect(onSelectWorkspacePreset).toHaveBeenCalledTimes(1);
     expect(onSelectWorkspacePreset).toHaveBeenCalledWith("animation");
     fireEvent.click(screen.getByTestId("competitor-role-filter-producer"));
-    expect(screen.getByRole("status").textContent).toBe("일치하는 작업공간이 없습니다.");
+    expect(screen.getByRole("status").textContent).toBe("일치하는 작업공간이 없어요.");
     fireEvent.click(screen.getByTestId("competitor-role-filter-all"));
     expect(screen.getByText("Rive · Toon Boom · Live2D")).toBeTruthy();
   });

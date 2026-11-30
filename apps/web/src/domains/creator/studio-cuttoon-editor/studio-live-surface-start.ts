@@ -166,7 +166,7 @@ export function bindStudioDrawLiveSurfaces(h: StudioLiveSurfaceHost) {
             ? hokusaiLiveProviderRef.current.state
             : selectedMedia.kind === "living-ink" ? livingInkAdmissionReadinessRef.current.state : null;
           if (providerState === "failed" || providerState === "unavailable") {
-            if (complete) throw new Error("선택한 자연매체 Worker를 준비하지 못해 원본 입력을 획 복구에 보관했습니다.");
+            if (complete) throw new Error("선택한 자연매체 Worker를 준비하지 못해 원본 입력을 획 복구에 보관했어요.");
             return false;
           }
           if (livingInkFinalizingRef.current || hokusaiLiveFinalizingRef.current) return false;
@@ -191,7 +191,7 @@ export function bindStudioDrawLiveSurfaces(h: StudioLiveSurfaceHost) {
               drawingInputSettingsRef.current = null;
               endLiveResourceEdit();
               if (selectedMedia.kind !== "hokusai" && selectedMedia.kind !== "living-ink") {
-                throw new Error("선택한 렌더러에서 획을 시작하지 못해 원본 입력을 획 복구에 보관했습니다.");
+                throw new Error("선택한 렌더러에서 획을 시작하지 못해 원본 입력을 획 복구에 보관했어요.");
               }
             }
             return false;
@@ -205,7 +205,7 @@ export function bindStudioDrawLiveSurfaces(h: StudioLiveSurfaceHost) {
         },
       });
       drawingGesturePreviewPublisherRef.current.cancel(next.id);
-      announceDrawingShortcut("선택한 렌더러를 준비하는 동안 원본 입력을 보관합니다");
+      announceDrawingShortcut("선택한 렌더러를 준비하는 동안 원본 입력을 보관해요");
       return true;
     };
     if (livingInkFinalizingRef.current || hokusaiLiveFinalizingRef.current || admission.pendingBackdrop
@@ -262,7 +262,7 @@ export function bindStudioDrawLiveSurfaces(h: StudioLiveSurfaceHost) {
         liveRetainedMediaOverlayRendererRef.current.resetActive();
         liveDynamicBrushOverlayRendererRef.current.resetActive();
         liveStampOverlayRendererRef.current.resetActive();
-        if (!pinnedMedia) setError(`${providerLabel} 엔진을 현재 사용할 수 없어 획을 시작하지 않았습니다. ${detail}`);
+        if (!pinnedMedia) setError(`${providerLabel} 엔진을 현재 사용할 수 없어 획을 시작하지 않았어요. ${detail}`);
         return false;
       };
 
@@ -300,7 +300,7 @@ export function bindStudioDrawLiveSurfaces(h: StudioLiveSurfaceHost) {
           next.pressures?.[0] ?? 0.5
         ));
       if ((selectedMedia.kind === "stamp") && !stampDirect) {
-        return rejectSelectedSurface("스탬프", "선택한 스탬프 표면을 시작하지 못했습니다.");
+        return rejectSelectedSurface("스탬프", "선택한 스탬프 표면을 시작하지 못했어요.");
       }
 
       // The WebGPU lane is either admitted as the selected provider or rejected. It never hands
@@ -338,10 +338,10 @@ export function bindStudioDrawLiveSurfaces(h: StudioLiveSurfaceHost) {
       gpuLiveSourceJournalRef.current = null;
       gpuLiveSourceJournalFirstStrokeIndexRef.current = 0;
       if (gpuPin && !beginLiveStrokeBackendAudit(next.id, "webgpu")) {
-        return rejectSelectedSurface("WebGPU 라이브 잉크", "백엔드 검증 세션을 시작하지 못했습니다.");
+        return rejectSelectedSurface("WebGPU 라이브 잉크", "백엔드 검증 세션을 시작하지 못했어요.");
       }
       if (gpuPin && (!gpuStartPlan || !beginGpuLiveSourceJournal(next, gpuStartPlan))) {
-        return rejectSelectedSurface("WebGPU 라이브 잉크", "복구 가능한 소스 저널을 만들지 못했습니다.");
+        return rejectSelectedSurface("WebGPU 라이브 잉크", "복구 가능한 소스 저널을 만들지 못했어요.");
       }
 
       // Canvas2D remains a manual compatibility engine. It is never reached from a WebGPU miss.
@@ -372,7 +372,7 @@ export function bindStudioDrawLiveSurfaces(h: StudioLiveSurfaceHost) {
         liveInkOverlayRendererRef.current.resetActive();
       }
       if ((selectedMedia.kind === "canvas2d") && liveInkOverlayEligible && !liveInkOverlayStarted) {
-        return rejectSelectedSurface("Canvas2D 라이브 잉크", "명시적으로 선택한 2D 표면을 시작하지 못했습니다.");
+        return rejectSelectedSurface("Canvas2D 라이브 잉크", "명시적으로 선택한 2D 표면을 시작하지 못했어요.");
       }
 
       const wetInkOverlayStarted = (selectedMedia.kind === "wet")
@@ -382,19 +382,19 @@ export function bindStudioDrawLiveSurfaces(h: StudioLiveSurfaceHost) {
           hidden: next.hidden === true,
         }).status === "started";
       if ((selectedMedia.kind === "wet") && !wetInkOverlayStarted) {
-        return rejectSelectedSurface("습식 매체", "선택한 습식 표면을 시작하지 못했습니다.");
+        return rejectSelectedSurface("습식 매체", "선택한 습식 표면을 시작하지 못했어요.");
       }
 
       const retainedMediaDirect = (selectedMedia.kind === "retained")
         && liveRetainedMediaOverlayRendererRef.current.begin(next).status === "started";
       if ((selectedMedia.kind === "retained") && !retainedMediaDirect) {
-        return rejectSelectedSurface("리테인드 매체", "선택한 매체 표면을 시작하지 못했습니다.");
+        return rejectSelectedSurface("리테인드 매체", "선택한 매체 표면을 시작하지 못했어요.");
       }
 
       const dynamicBrushDirect = (selectedMedia.kind === "dynamic")
         && liveDynamicBrushOverlayRendererRef.current.begin(next).status === "started";
       if ((selectedMedia.kind === "dynamic") && !dynamicBrushDirect) {
-        return rejectSelectedSurface("동적 브러시", "선택한 동적 표면을 시작하지 못했습니다.");
+        return rejectSelectedSurface("동적 브러시", "선택한 동적 표면을 시작하지 못했어요.");
       }
       const strokeSurfaceRoute = resolveStudioStrokeSurfaceRoute({
         strokeId: next.id,
@@ -426,9 +426,9 @@ export function bindStudioDrawLiveSurfaces(h: StudioLiveSurfaceHost) {
           void livingInkCoordinatorRef.current.cancelStroke(next.id);
           if (livingInkMode === "water") {
             livingInkWaterNoopStrokeIdsRef.current.add(next.id);
-            setError("수채 번짐 물 도구 경로를 고정하지 못해 문서를 변경하지 않습니다.");
+            setError("수채 번짐 물 도구 경로를 고정하지 못해 문서를 변경하지 않아요.");
           } else {
-            setError("수채 번짐 포인터 경로를 고정하지 못해 문서를 변경하지 않습니다.");
+            setError("수채 번짐 포인터 경로를 고정하지 못해 문서를 변경하지 않아요.");
           }
           return false;
         } else {

@@ -39,13 +39,13 @@ export function createStudioLiveSignalingServerTransport(
 
   const connectLocal = async (): Promise<void> => {
     if (closed) {
-      throw new Error("이미 닫힌 실시간 시그널 채널입니다.");
+      throw new Error("이미 닫힌 실시간 시그널 채널이에요.");
     }
     if (local) await local.connect();
     connected = true;
     emitControl({
       state: "ready",
-      message: "실시간 시그널에 연결했습니다.",
+      message: "실시간 시그널에 연결했어요.",
       recoverable: true,
     });
   };

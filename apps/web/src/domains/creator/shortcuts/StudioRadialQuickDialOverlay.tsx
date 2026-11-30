@@ -610,7 +610,7 @@ export function StudioRadialQuickDialOverlay({
                   {contextMeta.labelKo} · {editingSlot.directionLabelKo} ({editingSectorIndex + 1}번)
                 </p>
                 <p className="text-[0.68rem] text-fg-3">
-                  원하는 작업을 고르면 현재 상황 프리셋에 바로 반영됩니다.
+                  원하는 작업을 고르면 현재 상황 프리셋에 바로 반영돼요.
                 </p>
               </div>
               <button

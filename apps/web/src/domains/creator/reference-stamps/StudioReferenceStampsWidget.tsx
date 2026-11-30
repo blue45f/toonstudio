@@ -137,9 +137,9 @@ export function StudioReferenceStampsWidget({
         await navigator.clipboard.writeText(svg);
       }
       setCopiedKey(key);
-      setStatusMessage(`${label} SVG 밑그림을 클립보드에 복사했습니다.`);
+      setStatusMessage(`${label} SVG 밑그림을 클립보드에 복사했어요.`);
     } catch {
-      setStatusMessage("클립보드 권한이 없어 복사하지 못했습니다. SVG 저장을 이용해 주세요.");
+      setStatusMessage("클립보드 권한이 없어 복사하지 못했어요. SVG 저장을 이용해 주세요.");
     }
   }
 
@@ -154,7 +154,7 @@ export function StudioReferenceStampsWidget({
       height: turnaroundSheet.height,
     };
     onInsertStamp?.(payload);
-    setStatusMessage(`${payload.nameKo} 밑그림을 적용했습니다.`);
+    setStatusMessage(`${payload.nameKo} 밑그림을 적용했어요.`);
   }
 
   function handleInsertHandStamp(): void {
@@ -169,7 +169,7 @@ export function StudioReferenceStampsWidget({
       height: selectedHandSvg.height,
     };
     onInsertStamp?.(payload);
-    setStatusMessage(`${payload.nameKo} 밑그림을 적용했습니다.`);
+    setStatusMessage(`${payload.nameKo} 밑그림을 적용했어요.`);
   }
 
   return (
@@ -365,7 +365,7 @@ export function StudioReferenceStampsWidget({
                   `turnaround-${headRatio}h-sheet.svg`,
                   turnaroundSheet.svg,
                 );
-                setStatusMessage(`4방향 턴어라운드 ${headRatio}등신 SVG를 저장했습니다.`);
+                setStatusMessage(`4방향 턴어라운드 ${headRatio}등신 SVG를 저장했어요.`);
               }}
               className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
@@ -439,7 +439,7 @@ export function StudioReferenceStampsWidget({
           {/* 24종 스탬프 그리드 */}
           {filteredHandStamps.length === 0 ? (
             <p className="rounded-lg border border-dashed border-line px-3 py-5 text-center text-xs text-fg-3">
-              검색 조건에 맞는 손 포즈 스탬프가 없습니다.
+              검색 조건에 맞는 손 포즈 스탬프가 없어요.
             </p>
           ) : (
             <div
@@ -540,7 +540,7 @@ export function StudioReferenceStampsWidget({
                       `hand-pose-${selectedHandStamp.id}${flipHandHorizontal ? "-flipped" : ""}.svg`,
                       selectedHandSvg.svg,
                     );
-                    setStatusMessage(`${selectedHandStamp.nameKo} SVG를 저장했습니다.`);
+                    setStatusMessage(`${selectedHandStamp.nameKo} SVG를 저장했어요.`);
                   }}
                   className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg-2 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
                 >

@@ -36,11 +36,11 @@ export function StudioSelectionBrushControl(props: Props) {
       if (controller.signal.aborted) return;
       props.onApply(stored);
       props.onAnnounce(authority === "sqlite"
-        ? t("내 브러시에 저장하고 적용했습니다.", "Saved to My Brushes and applied.")
-        : t("이번 세션에 브러시를 적용했습니다. 보관하려면 내 브러시에서 내보내세요.", "Brush applied for this session. Export it from My Brushes to keep it."));
+        ? t("내 브러시에 저장하고 적용했어요.", "Saved to My Brushes and applied.")
+        : t("이번 세션에 브러시를 적용했어요. 보관하려면 내 브러시에서 내보내세요.", "Brush applied for this session. Export it from My Brushes to keep it."));
     } catch (cause) {
       if (!controller.signal.aborted) {
-        setError(cause instanceof Error ? cause.message : t("브러시 팁을 저장하지 못했습니다.", "Could not save the brush tip."));
+        setError(cause instanceof Error ? cause.message : t("브러시 팁을 저장하지 못했어요.", "Could not save the brush tip."));
       }
     } finally {
       request.current = null;

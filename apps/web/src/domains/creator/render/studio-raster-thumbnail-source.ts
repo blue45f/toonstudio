@@ -17,7 +17,7 @@ export interface StudioRasterThumbnailSourceOptions extends StudioRasterSourceLe
 // 원본 full decode가 잠깐 필요할 수 있으므로 모든 썸네일 생성은 한 큐에서 실행한다.
 let previewTail: Promise<void> = Promise.resolve();
 function cancelled(signal?: AbortSignal): void {
-  if (signal?.aborted) throw new StudioRasterSourceLeaseError("aborted", "썸네일 표시 요청이 취소되었습니다.");
+  if (signal?.aborted) throw new StudioRasterSourceLeaseError("aborted", "썸네일 표시 요청이 취소됐어요.");
 }
 async function serialPreview<T>(run: () => Promise<T>, signal?: AbortSignal): Promise<T> {
   const previous = previewTail;
@@ -26,7 +26,7 @@ async function serialPreview<T>(run: () => Promise<T>, signal?: AbortSignal): Pr
   let started = false;
   try {
     await new Promise<void>((resolve, reject) => {
-      const abort = () => { signal?.removeEventListener("abort", abort); reject(new StudioRasterSourceLeaseError("aborted", "썸네일 표시 요청이 취소되었습니다.")); };
+      const abort = () => { signal?.removeEventListener("abort", abort); reject(new StudioRasterSourceLeaseError("aborted", "썸네일 표시 요청이 취소됐어요.")); };
       if (signal?.aborted) { abort(); return; }
       signal?.addEventListener("abort", abort, { once: true });
       void previous.then(() => { signal?.removeEventListener("abort", abort); resolve(); });
@@ -40,7 +40,7 @@ async function serialPreview<T>(run: () => Promise<T>, signal?: AbortSignal): Pr
 export function studioRasterThumbnailDecodeSize(source: { readonly width: number; readonly height: number },
   display: { readonly width: number; readonly height: number }): { readonly width: number; readonly height: number } {
   for (const value of [source.width, source.height, display.width, display.height]) {
-    if (!Number.isFinite(value) || value <= 0) throw new StudioRasterSourceLeaseError("source-limit", "썸네일 표시 크기가 유효하지 않습니다.");
+    if (!Number.isFinite(value) || value <= 0) throw new StudioRasterSourceLeaseError("source-limit", "썸네일 표시 크기가 유효하지 않아요.");
   }
   // 원본 비율을 유지하면서 실제 표시 양축에 필요한 화소를 확보한다. SVG cover의 crop도 유지한다.
   const scale = Math.min(1, Math.max(display.width / source.width, display.height / source.height));
@@ -49,12 +49,12 @@ export function studioRasterThumbnailDecodeSize(source: { readonly width: number
 function canvasFor(width: number, height: number): OffscreenCanvas | HTMLCanvasElement {
   if (typeof OffscreenCanvas === "function") return new OffscreenCanvas(width, height);
   if (typeof document !== "undefined") { const canvas = document.createElement("canvas"); canvas.width = width; canvas.height = height; return canvas; }
-  throw new StudioRasterSourceLeaseError("opfs-unavailable", "썸네일 표시용 캔버스를 만들 수 없습니다.");
+  throw new StudioRasterSourceLeaseError("opfs-unavailable", "썸네일 표시용 캔버스를 만들 수 없어요.");
 }
 async function canvasPng(canvas: OffscreenCanvas | HTMLCanvasElement): Promise<Blob> {
   if ("convertToBlob" in canvas) return await canvas.convertToBlob({ type: "image/png" });
   return await new Promise<Blob>((resolve, reject) => canvas.toBlob((blob) => blob ? resolve(blob)
-    : reject(new StudioRasterSourceLeaseError("invalid-png", "썸네일 PNG를 만들 수 없습니다.")), "image/png"));
+    : reject(new StudioRasterSourceLeaseError("invalid-png", "썸네일 PNG를 만들 수 없어요.")), "image/png"));
 }
 function releaseAll(reservations: readonly StudioRasterSourceBudgetReservation[]): void {
   for (const reservation of reservations) {
@@ -78,7 +78,7 @@ export async function acquireStudioRasterThumbnailSourceLease(source: string,
     try {
       cancelled(options.signal);
       if (original.kind !== "linked-3d-cas" || !original.blob || !original.receipt || typeof createImageBitmap !== "function") {
-        throw new StudioRasterSourceLeaseError("invalid-source", "검증된 CAS 원본과 native 이미지 디코더가 필요합니다.");
+        throw new StudioRasterSourceLeaseError("invalid-source", "검증된 CAS 원본과 native 이미지 디코더가 필요해요.");
       }
       const size = studioRasterThumbnailDecodeSize(original.receipt, { width: options.displayWidth, height: options.displayHeight });
       const rgba = size.width * size.height * 4;
@@ -90,19 +90,19 @@ export async function acquireStudioRasterThumbnailSourceLease(source: string,
         ? [studioRasterSourceResidentBudget, options.budget] : [studioRasterSourceResidentBudget];
       for (const budget of budgets) {
         const reservation = await reserveStudioRasterSourceBudget(budget, request, options.signal);
-        if (!reservation) throw new StudioRasterSourceLeaseError("budget-denied", "썸네일 표시 메모리 예산을 확보하지 못했습니다.");
+        if (!reservation) throw new StudioRasterSourceLeaseError("budget-denied", "썸네일 표시 메모리 예산을 확보하지 못했어요.");
         reservations.push(reservation); cancelled(options.signal);
       }
       bitmap = await createImageBitmap(original.blob, { resizeWidth: size.width, resizeHeight: size.height, resizeQuality: "high" });
       cancelled(options.signal);
-      if (bitmap.width !== size.width || bitmap.height !== size.height) throw new StudioRasterSourceLeaseError("receipt-mismatch", "썸네일 디코더가 요청한 표시 크기를 보존하지 않았습니다.");
+      if (bitmap.width !== size.width || bitmap.height !== size.height) throw new StudioRasterSourceLeaseError("receipt-mismatch", "썸네일 디코더가 요청한 표시 크기를 보존하지 않았어요.");
       canvas = canvasFor(size.width, size.height);
       const context = "convertToBlob" in canvas ? canvas.getContext("2d") : canvas.getContext("2d");
-      if (!context) throw new StudioRasterSourceLeaseError("opfs-unavailable", "썸네일 표시 컨텍스트를 만들 수 없습니다.");
+      if (!context) throw new StudioRasterSourceLeaseError("opfs-unavailable", "썸네일 표시 컨텍스트를 만들 수 없어요.");
       context.drawImage(bitmap, 0, 0);
       const blob = await canvasPng(canvas);
       cancelled(options.signal);
-      if (blob.type !== "image/png" || blob.size < 1 || blob.size > pngMaximum) throw new StudioRasterSourceLeaseError("source-limit", "썸네일 PNG가 예약한 표시 예산을 초과했습니다.");
+      if (blob.type !== "image/png" || blob.size < 1 || blob.size > pngMaximum) throw new StudioRasterSourceLeaseError("source-limit", "썸네일 PNG가 예약한 표시 예산을 초과했어요.");
       bitmap.close(); bitmap = null;
       canvas.width = 0; canvas.height = 0; canvas = null;
       // 생성용 두 표면의 소유권을 해제한 뒤에만 PNG+표시용 한 표면으로 원자 축소한다.

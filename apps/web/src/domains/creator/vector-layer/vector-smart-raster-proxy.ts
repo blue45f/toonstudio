@@ -287,7 +287,7 @@ function normalizeWarpOperation(
 ): VectorSmartRasterWarpOperation {
   if (!isVectorSmartRasterWarpKind(input.kind)) {
     throw new Error(
-      `지원하지 않는 스마트 래스터 워프 종류입니다: ${String(input.kind)}`,
+      `지원하지 않는 스마트 래스터 워프 종류예요: ${String(input.kind)}`,
     );
   }
   const safeId =

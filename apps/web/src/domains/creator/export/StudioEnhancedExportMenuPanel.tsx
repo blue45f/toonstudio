@@ -194,7 +194,7 @@ export function StudioEnhancedExportMenuPanel(
       if (isAbortError(error)) {
         setPackageStatus({
           tone: "warn",
-          text: subStatusText("studio.subStatus.enhanced.cancelled", "다운로드 패키지 생성을 취소했어요. 다시 시도할 수 있습니다."),
+          text: subStatusText("studio.subStatus.enhanced.cancelled", "다운로드 패키지 생성을 취소했어요. 다시 시도할 수 있어요."),
         });
       } else {
         setPackageStatus({
@@ -302,7 +302,7 @@ export function StudioEnhancedExportMenuPanel(
         </div>
         <StudioExportSection id="zip-options" title={exportMenuText("zipOptions")} description={exportMenuText("zipOptionsHelp")}>
           <p className="text-[0.68rem] leading-relaxed text-fg-2">
-            페이지별 이미지와 순서·크기·SHA-256을 기록한 manifest.json을 하나의 ZIP으로 저장합니다.
+            페이지별 이미지와 순서, 크기, SHA-256을 기록한 manifest.json을 하나의 ZIP으로 저장해요.
           </p>
           <p className="mt-1 text-[0.68rem] tabular-nums text-fg-2">
             {context.rangeLabel} · {exportFormatLabel(props.exportFormat)} · {props.exportScale}×

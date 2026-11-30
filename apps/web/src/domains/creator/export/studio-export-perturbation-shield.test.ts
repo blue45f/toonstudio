@@ -95,7 +95,7 @@ describe("studio-export-perturbation-shield — 대역제한 블루노이즈 섭
     expect(result.disclosure.isGuaranteedProtection).toBe(false);
     expect(result.disclosure.kind).toBe("statistical-scraping-deterrent");
     expect(result.disclosure.summaryKo).toContain("보조적 억제");
-    expect(result.disclosure.summaryKo).toContain("보장된 보호 수단이 아닙니다");
+    expect(result.disclosure.summaryKo).toContain("보장된 보호 수단이 아니에요");
     expect(result.disclosure.limitationsKo.length).toBeGreaterThanOrEqual(3);
   });
 });

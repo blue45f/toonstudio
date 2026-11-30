@@ -349,7 +349,7 @@ export function StudioFilterGalleryDialog({
     setAnnouncement(`${label} 효과를 뺐어요.`);
   };
 
-  const lockMessage = mutationLockReason ?? "선택한 이미지 또는 문서가 잠겨 있어 적용할 수 없습니다. 잠금을 해제하면 현재 미리보기 값을 적용할 수 있습니다.";
+  const lockMessage = mutationLockReason ?? "선택한 이미지 또는 문서가 잠겨 있어 적용할 수 없어요. 잠금을 해제하면 현재 미리보기 값을 적용할 수 있어요.";
   const describedBy = ["studio-filter-gallery-description", mutationLocked ? "studio-filter-gallery-lock" : null,
     applicationError ? "studio-filter-gallery-error" : null].filter(Boolean).join(" ");
 
@@ -482,7 +482,7 @@ export function StudioFilterGalleryDialog({
             </div>
             {stack.entries.length === 0 ? (
               <p className="rounded-xl border border-dashed border-line px-3 py-4 text-center text-[0.7rem] text-fg-3">
-                왼쪽에서 효과를 고르면 위에서부터 차례로 쌓여요. 아래로 갈수록 나중에 적용됩니다.
+                왼쪽에서 효과를 고르면 위에서부터 차례로 쌓여요. 아래로 갈수록 나중에 적용돼요.
               </p>
             ) : (
               <ol aria-label="쌓인 효과" className="grid gap-1">
@@ -572,7 +572,7 @@ export function StudioFilterGalleryDialog({
                 ))}
               </div>
               <p className="text-[0.66rem] leading-relaxed text-fg-3">
-                현재 선택{selectionInverted ? "(반전)" : ""}{selectionFeatherPx > 0 ? ` · 페더 ${selectionFeatherPx}px` : ""}를 마스크로 저장합니다.
+                현재 선택{selectionInverted ? "(반전)" : ""}{selectionFeatherPx > 0 ? ` · 페더 ${selectionFeatherPx}px` : ""}를 마스크로 저장해요.
               </p>
             </fieldset>
           ) : null}

@@ -124,7 +124,7 @@ describe("Studio shape picker rich hints", () => {
 
     fireEvent.focus(screen.getByRole("option", { name: "별" }));
     expect(screen.getByRole("tooltip").textContent).toContain(
-      "현재 작업 상태에서는 이 도형을 사용할 수 없습니다."
+      "현재 작업 상태에서는 이 도형을 사용할 수 없어요."
     );
   });
 });

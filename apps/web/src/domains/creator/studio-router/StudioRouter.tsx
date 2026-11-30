@@ -61,7 +61,7 @@ export function StudioRouter() {
       return <StudioPublishRoute resolution={resolution} />;
     case "lift3d":
       return (
-        <Suspense fallback={<StudioRouteLoading label={t("studio.canvas.panelLoading.lift3dWorkbench", "2D → 3D 변환 작업대를 여는 중...")} />}>
+        <Suspense fallback={<StudioRouteLoading label={t("studio.canvas.panelLoading.lift3dWorkbench", "2D를 3D로 바꾸는 작업대를 여는 중…")} />}>
           <StudioLift3dPage initialSubject={resolution.subject} />
         </Suspense>
       );

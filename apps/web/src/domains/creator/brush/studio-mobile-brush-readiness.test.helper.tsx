@@ -31,7 +31,7 @@ export async function runMobileDockLateNotice(
   fireEvent.click(toggle);
   const panel = document.querySelector<HTMLElement>('[data-studio-mobile-workspace-menu="true"]');
   const targetButton = screen.getByRole("button", { name: "브러시 설정 (굵기·색·프리셋)" });
-  if (!panel) throw new Error("실제 도크 메뉴가 없습니다.");
+  if (!panel) throw new Error("실제 도크 메뉴가 없어요.");
   expect(panel.hidden).toBe(false);
   const close = screen.getByRole("button", { name: "지연 안내의 정상 닫기" });
   const betaSelector = '[data-studio-beta-notice="true"]';
@@ -72,7 +72,7 @@ export async function runMobileDockLateNotice(
       }),
       getByRole: () => ({
         click: async () => {
-          throw new Error("보이지 않는 다른 안내를 닫으면 안 됩니다.");
+          throw new Error("보이지 않는 다른 안내를 닫으면 안 돼요.");
         },
       }),
     };

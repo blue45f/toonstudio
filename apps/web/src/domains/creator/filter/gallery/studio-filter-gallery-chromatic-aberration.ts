@@ -146,7 +146,7 @@ const chromaticAberration: StudioFilterGalleryEffectDef = {
   id: "distort.chromatic-aberration",
   category: "distort",
   label: "색수차",
-  description: "빨강·파랑 평면을 서로 반대쪽으로 밀어(초록은 제자리) 색이 갈라진 렌즈 테두리를 만들고 이동·확대·원근(맑은 영역·전환) 방식을 고릅니다. 투명 바탕에서는 덮이지 않은 채널을 흰 종이(기본) 또는 빛 없음(검정)으로 봅니다(알파는 세 채널 덮임 중 큰 값, 그림 밖은 가장자리 반복).",
+  description: "빨강·파랑 평면을 서로 반대쪽으로 밀어(초록은 제자리) 색이 갈라진 렌즈 테두리를 만들고 이동·확대·원근(맑은 영역·전환) 방식을 골라요. 투명 바탕에서는 덮이지 않은 채널을 흰 종이(기본) 또는 빛 없음(검정)으로 봐요(알파는 세 채널 덮임 중 큰 값, 그림 밖은 가장자리 반복).",
   references: [
     "Procreate · 색수차(Chromatic Aberration)",
     "ibisPaint · 색수차(이동)·(확대)",

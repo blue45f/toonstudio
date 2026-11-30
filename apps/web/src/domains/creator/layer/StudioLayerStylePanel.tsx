@@ -78,7 +78,7 @@ export function StudioLayerStylePanel({
       {/* 헤더 + 원본 복귀 — outline 채널이 있으면 테두리까지 함께 지운다. */}
       <div className="flex items-center justify-between gap-2">
         <p className="text-[0.66rem] font-semibold text-fg-3 uppercase tracking-wider">
-          {hasOutlineChannel ? "레이어 스타일 (그림자·모서리·테두리)" : "레이어 스타일 (그림자·모서리)"}
+          {hasOutlineChannel ? "레이어 스타일 (그림자, 모서리, 테두리)" : "레이어 스타일 (그림자·모서리)"}
         </p>
         <button
           type="button"
@@ -87,7 +87,7 @@ export function StudioLayerStylePanel({
             if (hasOutlineChannel) onOutlineChange(undefined);
           }}
           className={buttonClass({ size: "sm", variant: "quiet" })}
-          title="모든 레이어 스타일을 제거하고 원본으로 되돌립니다."
+          title="모든 레이어 스타일을 제거하고 원본으로 되돌려요."
         >
           <RotateCcw className="size-3.5" />
           원본으로

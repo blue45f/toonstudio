@@ -76,7 +76,7 @@ describe("studio-multilingual-balloon-fit", () => {
     expect(ja.risk).toBe("tight");
     expect(ja.minBalloonExpandPx).toBe(0);
     expect(ja.recommendedFontShrinkRatio).toBe(1);
-    expect(ja.guidanceKo).toContain("빠듯합니다");
+    expect(ja.guidanceKo).toContain("빠듯해요");
   });
 
   it("computes recommended font shrink ratio when shrinking stays above the 390px mobile floor", () => {

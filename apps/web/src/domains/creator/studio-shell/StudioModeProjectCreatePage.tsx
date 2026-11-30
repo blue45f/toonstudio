@@ -430,7 +430,7 @@ export function StudioModeProjectCreatePage() {
       setCreating(false);
       setError(cause instanceof Error
         ? cause.message
-        : bt("새 작업을 만들지 못했습니다.", "The new work could not be created."));
+        : bt("새 작업을 만들지 못했어요.", "The new work could not be created."));
       return false;
     }
   }
@@ -601,7 +601,7 @@ export function StudioModeProjectCreatePage() {
           <details ref={advancedSettingsRef} className="mt-4 rounded-3xl border border-line bg-card p-4 sm:p-5" data-studio-create-advanced="true">
             <summary className="min-h-12 cursor-pointer content-center rounded-xl text-sm font-bold text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
               {bt("크기·제작 목적·협업 설정 (선택)", "Size, purpose and collaboration (optional)")}
-              <span className="mt-1 block text-xs font-normal leading-5 text-fg-2">{bt("직접 정할 필요가 있을 때만 바꾸세요. 접어도 선택한 값은 유지됩니다.", "Change these only when needed. Collapsing this section keeps your choices.")}</span>
+              <span className="mt-1 block text-xs font-normal leading-5 text-fg-2">{bt("직접 정할 필요가 있을 때만 바꾸세요. 접어도 선택한 값은 유지돼요.", "Change these only when needed. Collapsing this section keeps your choices.")}</span>
             </summary>
             {!sizeReady ? <p id="studio-create-size-step-reason" role="alert" className="mt-3 text-sm text-danger">{bt("너비와 높이는 1부터 1,000,000 사이의 정수로 입력해 주세요.", "Enter width and height as whole numbers between 1 and 1,000,000.")}</p> : null}
             <fieldset className="mt-4" data-studio-create-custom-size="true">
@@ -669,11 +669,11 @@ export function StudioModeProjectCreatePage() {
               <p className="mt-1.5 text-[0.68rem] leading-5 text-fg-2">
                 {sizeOverride
                   ? bt(
-                    "템플릿 기본 크기와 다르게 직접 지정한 크기로 첫 문서를 만듭니다.",
+                    "템플릿 기본 크기와 다르게 직접 지정한 크기로 첫 문서를 만들어요.",
                     "The first document will use your custom size instead of the template default.",
                   )
                   : bt(
-                    "템플릿 기본 크기가 표시되어 있습니다. 자체 규격(출판·해외 플랫폼 등)이 있을 때만 숫자를 바꾸세요.",
+                    "템플릿 기본 크기가 표시되어 있어요. 자체 규격(출판·해외 플랫폼 등)이 있을 때만 숫자를 바꾸세요.",
                     "Template sizes are shown. Change the numbers only for a custom spec (print, overseas platforms).",
                   )}
               </p>
@@ -738,7 +738,7 @@ export function StudioModeProjectCreatePage() {
             ) : (
               <p className="mt-4 rounded-xl bg-panel/60 px-3 py-2.5 text-xs leading-5 text-fg-2">
                 {bt(
-                  "단일 작업실은 작품 전체 구조 없이 해당 문서와 전문 도구만 준비합니다. 나중에 작품 프로젝트로 이어 만들 수 있습니다.",
+                  "단일 작업실은 작품 전체 구조 없이 해당 문서와 전문 도구만 준비해요. 나중에 작품 프로젝트로 이어 만들 수 있어요.",
                   "A standalone workspace prepares only its document and specialist tools. You can hand it off to a full project later.",
                 )}
               </p>

@@ -133,7 +133,7 @@ describe("StudioReviewPanel approval eligibility", () => {
     const resolveBtn = screen.getByRole("button", { name: "해결 완료" });
     fireEvent.click(resolveBtn);
     fireEvent.click(screen.getByTestId("review-filter-open"));
-    expect(screen.getByText("조건에 맞는 검토 내용이 없습니다.")).toBeTruthy();
+    expect(screen.getByText("조건에 맞는 검토 내용이 없어요.")).toBeTruthy();
 
     fireEvent.click(screen.getByTestId("review-filter-resolved"));
     const reopenBtn = screen.getByRole("button", { name: "다시 열기" });

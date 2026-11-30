@@ -203,7 +203,7 @@ export function StudioSceneDirectionFxPanel({
 
   const handleAddToStack = () => {
     setStackedLayers((prev) => [...prev, artifact].slice(-5));
-    setAppliedNotice(`${artifact.layerMetadata.layerName} 레이어를 스택에 추가했습니다.`);
+    setAppliedNotice(`${artifact.layerMetadata.layerName} 레이어를 스택에 추가했어요.`);
   };
 
   const handleCopyCli = async () => {
@@ -217,7 +217,7 @@ export function StudioSceneDirectionFxPanel({
 
   const handleApply = () => {
     onApplyFxLayer?.(artifact);
-    setAppliedNotice(`${artifact.layerMetadata.layerName} 레이어를 컷에 적용했습니다.`);
+    setAppliedNotice(`${artifact.layerMetadata.layerName} 레이어를 컷에 적용했어요.`);
   };
 
   return (

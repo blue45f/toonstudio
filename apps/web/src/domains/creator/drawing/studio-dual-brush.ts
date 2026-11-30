@@ -129,14 +129,14 @@ export function validateDualBrushConfig(
     config.textureStrength < STUDIO_DUAL_BRUSH_DEFAULTS.minStrength ||
     config.textureStrength > STUDIO_DUAL_BRUSH_DEFAULTS.maxStrength
   ) {
-    errors.push("질감 강도는 0..1 범위여야 합니다.");
+    errors.push("질감 강도는 0..1 범위여야 해요.");
   }
   if (
     !Number.isFinite(config.textureScale) ||
     config.textureScale < STUDIO_DUAL_BRUSH_DEFAULTS.minScale ||
     config.textureScale > STUDIO_DUAL_BRUSH_DEFAULTS.maxScale
   ) {
-    errors.push("질감 스케일은 0.25..4 범위여야 합니다.");
+    errors.push("질감 스케일은 0.25..4 범위여야 해요.");
   }
   return { ok: errors.length === 0, errors: Object.freeze(errors) };
 }

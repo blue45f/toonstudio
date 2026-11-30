@@ -20,28 +20,28 @@ function byteLength(text: string): number {
 }
 function brushFile(value: unknown): string {
   if (typeof value !== "string" || value.length > BRUSH_MAX_BYTES || byteLength(value) > BRUSH_MAX_BYTES) {
-    throw new Error("작업 파일의 각 브러시는 1MB 이하의 JSON이어야 합니다.");
+    throw new Error("작업 파일의 각 브러시는 1MB 이하의 JSON이어야 해요.");
   }
   const parsed: unknown = JSON.parse(value);
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("작업 파일의 브러시 JSON이 올바르지 않습니다.");
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("작업 파일의 브러시 JSON이 올바르지 않아요.");
   // Native brush schema, program registry and carrier checks remain the native importer's job.
   return value;
 }
 
 export function readBrushLabWorkspace(text: string): BrushLabWorkspace {
   if (text.length > BRUSH_LAB_WORKSPACE_MAX_BYTES || byteLength(text) > BRUSH_LAB_WORKSPACE_MAX_BYTES) {
-    throw new Error("브러시 작업 파일은 3MB 이하만 가져올 수 있습니다.");
+    throw new Error("브러시 작업 파일은 3MB 이하만 가져올 수 있어요.");
   }
   const raw: unknown = JSON.parse(text);
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("브러시 작업 파일이 올바르지 않습니다.");
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("브러시 작업 파일이 올바르지 않아요.");
   const source = raw as Record<string, unknown>;
   if (source.kind !== BRUSH_LAB_WORKSPACE_KIND || source.version !== BRUSH_LAB_WORKSPACE_VERSION) {
-    throw new Error("지원하지 않는 브러시 작업 파일 버전입니다.");
+    throw new Error("지원하지 않는 브러시 작업 파일 버전이에요.");
   }
   if (source.generatorRevision !== BRUSH_LAB_GENERATOR_REVISION) {
-    throw new Error("이 작업 파일의 변형 생성기 버전을 지원하지 않습니다. 다른 결과로 자동 대체하지 않습니다.");
+    throw new Error("이 작업 파일의 변형 생성기 버전을 지원하지 않아요. 다른 결과로 자동 대체하지 않아요.");
   }
-  if (!source.recipe || typeof source.recipe !== "object") throw new Error("작업 파일에 조합 레시피가 없습니다.");
+  if (!source.recipe || typeof source.recipe !== "object") throw new Error("작업 파일에 조합 레시피가 없어요.");
   return {
     brush: brushFile(source.brush),
     reference: brushFile(source.reference),

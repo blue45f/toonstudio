@@ -167,16 +167,16 @@ export function validateGradientStops(
   stops: ReadonlyArray<StudioGradientStop>,
 ): { readonly ok: boolean; readonly errors: ReadonlyArray<string> } {
   const errors: string[] = [];
-  if (stops.length < 2) errors.push("정지점은 2개 이상이어야 합니다.");
-  if (stops.length > STUDIO_GRADIENT_EDITOR_MAX_STOPS) errors.push("정지점은 16개 이하여야 합니다.");
+  if (stops.length < 2) errors.push("정지점은 2개 이상이어야 해요.");
+  if (stops.length > STUDIO_GRADIENT_EDITOR_MAX_STOPS) errors.push("정지점은 16개 이하여야 해요.");
   for (const stop of stops) {
     if (!Number.isFinite(stop.position) || stop.position < 0 || stop.position > 1) {
-      errors.push("정지점 위치는 0..1 범위여야 합니다.");
+      errors.push("정지점 위치는 0..1 범위여야 해요.");
       break;
     }
     for (const c of stop.color) {
       if (!Number.isFinite(c) || c < 0 || c > 255) {
-        errors.push("색상 채널은 0..255 범위여야 합니다.");
+        errors.push("색상 채널은 0..255 범위여야 해요.");
         break;
       }
     }
@@ -185,12 +185,12 @@ export function validateGradientStops(
   const sorted = [...positions].sort((a, b) => a - b);
   for (let i = 0; i < positions.length; i += 1) {
     if (positions[i] !== sorted[i]) {
-      errors.push("정지점은 위치 오름차순이어야 합니다.");
+      errors.push("정지점은 위치 오름차순이어야 해요.");
       break;
     }
   }
   if (new Set(positions.map((p) => p.toFixed(6))).size !== positions.length) {
-    errors.push("정지점 위치가 중복됩니다.");
+    errors.push("정지점 위치가 중복돼요.");
   }
   return { ok: errors.length === 0, errors: Object.freeze(errors) };
 }

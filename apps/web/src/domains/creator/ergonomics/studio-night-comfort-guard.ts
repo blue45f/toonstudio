@@ -151,7 +151,7 @@ export function evaluateStudioNightComfortGuard(
       activeReasons,
       primaryReason,
       statusLabelKo: "야간 색온도 꺼짐",
-      statusDetailKo: "UI 크롬과 캔버스 모두 표준 중립 색온도(6500K)로 표시됩니다.",
+      statusDetailKo: "UI 크롬과 캔버스 모두 표준 중립 색온도(6500K)로 표시돼요.",
       domAttributes: {
         "data-studio-night-comfort": "off",
         "data-studio-night-comfort-reason": "none",
@@ -190,7 +190,7 @@ export function evaluateStudioNightComfortGuard(
     activeReasons,
     primaryReason,
     statusLabelKo: `${profile.labelKo} 적용 중 (~${profile.approxKelvin}K)`,
-    statusDetailKo: "UI 크롬에만 난색 눈 보호를 적용하고 캔버스 색상은 원본 그대로 유지합니다.",
+    statusDetailKo: "UI 크롬에만 난색 눈 보호를 적용하고 캔버스 색상은 원본 그대로 유지해요.",
     domAttributes: {
       "data-studio-night-comfort": "active",
       "data-studio-night-comfort-reason": "none",

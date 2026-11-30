@@ -98,7 +98,7 @@ function readableObjPolygonWork(points: readonly (readonly [number, number, numb
     studioNativeObjPolygonLoops(points, {
       spend(amount = 1) {
         work += amount;
-        if (work > available) throw new RangeError("OBJ 다각면을 다시 열 때 필요한 작업량이 한도를 넘었습니다.");
+        if (work > available) throw new RangeError("OBJ 다각면을 다시 열 때 필요한 작업량이 한도를 넘었어요.");
       },
     });
     return work;
@@ -112,7 +112,7 @@ export function exportStudioMeshObj(
   objectName = "mesh",
 ): StudioMeshExportResult {
   const faces = readStudioMeshFaceLoops(mesh);
-  if (!faces) throw new Error("OBJ로 저장할 메시의 면 순환이 올바르지 않습니다.");
+  if (!faces) throw new Error("OBJ로 저장할 메시의 면 순환이 올바르지 않아요.");
   const lines = [`# ToonStudio OBJ export`, `o ${objectName}`];
   const verticesById = new Map(mesh.vertices.map(({ id, position }, index) => [
     id, { number: index + 1, point: [position.x, position.y, position.z] as const },
@@ -122,11 +122,11 @@ export function exportStudioMeshObj(
   }
   const uvCorners = mesh.uvLayer?.corners;
   if (uvCorners && uvCorners.length !== mesh.halfEdges.length) {
-    throw new Error("OBJ로 저장할 메시의 UV 코너 수가 면 위상과 다릅니다.");
+    throw new Error("OBJ로 저장할 메시의 UV 코너 수가 면 위상과 달라요.");
   }
   for (const [index, corner] of (uvCorners ?? []).entries()) {
     if (corner?.halfEdgeId !== index || !Number.isFinite(corner.u) || !Number.isFinite(corner.v)) {
-      throw new Error("OBJ로 저장할 메시의 UV 코너가 올바르지 않습니다.");
+      throw new Error("OBJ로 저장할 메시의 UV 코너가 올바르지 않아요.");
     }
     lines.push(`vt ${corner.u} ${corner.v}`);
   }
@@ -141,14 +141,14 @@ export function exportStudioMeshObj(
     }
     const vertices = face.vertexIds.map((vertexId) => {
       const vertex = verticesById.get(vertexId);
-      if (vertex === undefined) throw new Error("OBJ로 저장할 면의 정점이 없습니다.");
+      if (vertex === undefined) throw new Error("OBJ로 저장할 면의 정점이 없어요.");
       return vertex;
     });
     const corners = vertices.map(({ number }, index) => {
       if (!uvCorners) return String(number);
       const edgeId = face.halfEdgeIds[index];
       if (edgeId === undefined || !uvCorners[edgeId]) {
-        throw new Error("OBJ로 저장할 면의 UV 코너가 없습니다.");
+        throw new Error("OBJ로 저장할 면의 UV 코너가 없어요.");
       }
       return `${number}/${edgeId + 1}`;
     });

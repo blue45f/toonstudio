@@ -249,7 +249,7 @@ const errorDiffusionDither: StudioFilterGalleryEffectDef = {
   id: "color.error-diffusion-dither",
   category: "color",
   label: "오차 확산 디더",
-  description: "적은 색으로 줄이면서 남는 오차를 이웃 픽셀로 퍼뜨려 점묘 같은 계조를 만듭니다.",
+  description: "적은 색으로 줄이면서 남는 오차를 이웃 픽셀로 퍼뜨려 점묘 같은 계조를 만들어요.",
   references: ["Paint.NET · 디더링", "GIMP · 디더", "Krita · 디더", "Photoshop · 인덱스 색상(확산 디더)"],
   params: [
     {
@@ -287,7 +287,7 @@ const quantize: StudioFilterGalleryEffectDef = {
   id: "color.quantize",
   category: "color",
   label: "색 줄이기",
-  description: "그림에서 대표 색을 뽑아 지정한 색 수의 팔레트로 다시 칠합니다.",
+  description: "그림에서 대표 색을 뽑아 지정한 색 수의 팔레트로 다시 칠해요.",
   references: ["Paint.NET · 양자화", "Krita · 팔레트화", "Photoshop · 인덱스 색상", "GIMP · 인덱스 모드 변환"],
   params: [
     { key: "colors", label: "색 수", control: "slider", min: 2, max: 256, step: 1, default: 16 },
@@ -308,7 +308,7 @@ const channelExtreme: StudioFilterGalleryEffectDef = {
   id: "color.channel-extreme",
   category: "color",
   label: "채널 최대화 / 최소화",
-  description: "픽셀마다 가장 큰(또는 가장 작은) 채널만 남기고 나머지 채널을 0으로 만듭니다.",
+  description: "픽셀마다 가장 큰(또는 가장 작은) 채널만 남기고 나머지 채널을 0으로 만들어요.",
   references: ["Krita · 채널 최대화", "Krita · 채널 최소화", "GIMP · 최대 RGB"],
   params: [
     {
@@ -335,7 +335,7 @@ const slopeOffsetPower: StudioFilterGalleryEffectDef = {
   id: "color.slope-offset-power",
   category: "color",
   label: "기울기·오프셋·거듭제곱",
-  description: "영상 색보정의 ASC CDL 식(입력×기울기+오프셋)^거듭제곱과 채도로 톤을 다듬습니다.",
+  description: "영상 색보정의 ASC CDL 식(입력×기울기+오프셋)^거듭제곱과 채도로 톤을 다듬어요.",
   references: ["Krita · 기울기·오프셋·거듭제곱", "ASC CDL · 색 결정 목록"],
   params: [
     { key: "slope", label: "기울기", control: "slider", min: 0, max: 4, step: 0.01, default: 1.2 },
@@ -367,7 +367,7 @@ const colorSplash: StudioFilterGalleryEffectDef = {
   id: "color.color-splash",
   category: "color",
   label: "컬러 스플래시",
-  description: "고른 색상 범위만 원래 색으로 남기고 나머지를 흑백으로 바꿉니다.",
+  description: "고른 색상 범위만 원래 색으로 남기고 나머지를 흑백으로 바꿔요.",
   references: ["사진 앱 공통 · 컬러 스플래시"],
   params: [
     { key: "hue", label: "남길 색상", control: "slider", min: 0, max: 360, step: 1, default: 0, suffix: "°" },
@@ -402,7 +402,7 @@ const splitToning: StudioFilterGalleryEffectDef = {
   id: "color.split-toning",
   category: "color",
   label: "분할 토닝",
-  description: "어두운 영역과 밝은 영역에 서로 다른 색조를 입히되 밝기는 그대로 둡니다.",
+  description: "어두운 영역과 밝은 영역에 서로 다른 색조를 입히되 밝기는 그대로 둬요.",
   references: ["Lightroom · 분할 토닝"],
   params: [
     { key: "highlightHue", label: "밝은 영역 색상", control: "slider", min: 0, max: 360, step: 1, default: 40, suffix: "°" },
@@ -448,7 +448,7 @@ const adaptiveThreshold: StudioFilterGalleryEffectDef = {
   id: "color.adaptive-threshold",
   category: "color",
   label: "적응형 임계값",
-  description: "주변 평균보다 어두운 픽셀만 잉크로 남겨 조명이 고르지 않은 스캔 선화도 깨끗한 흑백으로 바꿉니다(종이 투명을 켜면 알파가 바뀝니다).",
+  description: "주변 평균보다 어두운 픽셀만 잉크로 남겨 조명이 고르지 않은 스캔 선화도 깨끗한 흑백으로 바꿔요(종이 투명을 켜면 알파가 바뀌어요).",
   references: ["OpenCV · 적응형 임계값", "ImageJ · 국소 자동 임계값", "Clip Studio Paint · 선화 추출(작업 흐름)"],
   params: [
     { key: "radius", label: "주변 반경", control: "slider", min: 1, max: 100, step: 1, default: 12, suffix: "px" },
@@ -497,7 +497,7 @@ const dodgeBurn: StudioFilterGalleryEffectDef = {
   id: "color.dodge-burn",
   category: "color",
   label: "닷지 / 번",
-  description: "어두운·중간·밝은 영역 중 고른 톤만 밝게(닷지) 하거나 어둡게(번) 합니다.",
+  description: "어두운·중간·밝은 영역 중 고른 톤만 밝게(닷지) 하거나 어둡게(번) 해요.",
   references: ["Krita · 닷지 필터", "Krita · 번 필터", "Photoshop · 닷지/번 범위"],
   params: [
     {
@@ -529,7 +529,7 @@ const valueInvert: StudioFilterGalleryEffectDef = {
   id: "color.value-invert",
   category: "color",
   label: "명도 반전",
-  description: "색상과 채도는 그대로 두고 명도(HSV의 V)만 뒤집습니다.",
+  description: "색상과 채도는 그대로 두고 명도(HSV의 V)만 뒤집어요.",
   references: ["GIMP · 명도 반전"],
   params: [],
   cost: 0.2,
@@ -550,7 +550,7 @@ const retinex: StudioFilterGalleryEffectDef = {
   id: "color.retinex",
   category: "color",
   label: "레티넥스",
-  description: "여러 크기의 주변 밝기로 나눠 그늘진 곳의 디테일과 색을 살리는 다중 척도 레티넥스 보정입니다.",
+  description: "여러 크기의 주변 밝기로 나눠 그늘진 곳의 디테일과 색을 살리는 다중 척도 레티넥스 보정이에요.",
   references: ["GIMP · 레티넥스"],
   params: [
     {

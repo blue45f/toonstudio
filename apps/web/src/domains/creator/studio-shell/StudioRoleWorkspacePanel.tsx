@@ -96,7 +96,7 @@ export function StudioRoleWorkspacePanel({
       })
       .catch((cause: unknown) => {
         if (!alive || controller.signal.aborted) return;
-        setError(cause instanceof Error ? cause.message : localized(locale, "직무 설정을 불러오지 못했습니다.", "Could not load role settings."));
+        setError(cause instanceof Error ? cause.message : localized(locale, "직무 설정을 불러오지 못했어요.", "Could not load role settings."));
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -144,7 +144,7 @@ export function StudioRoleWorkspacePanel({
               <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
                 {localized(
                   locale,
-                  "글작가, 그림작가, 어시스턴트, 기획자, 프로듀서 등 실제 맡은 일을 선택하면 시작 동선과 추천 도구가 달라집니다.",
+                  "글작가, 그림작가, 어시스턴트, 기획자, 프로듀서 등 실제 맡은 일을 선택하면 시작 동선과 추천 도구가 달라져요.",
                   "Choose the work you actually do—writer, artist, assistant, planner or producer—to personalize starting paths and recommended tools.",
                 )}
               </p>
@@ -176,21 +176,21 @@ export function StudioRoleWorkspacePanel({
   const contextAssist = accountContext === "studio"
     ? {
         title: localized(locale, "팀 제작 흐름을 바로 확인하세요", "Open your team production flow"),
-        description: localized(locale, "배정·마감·검수·인계 상태를 Production에서 우선 확인합니다.", "Review assignments, deadlines, reviews and handoffs in Production."),
+        description: localized(locale, "배정·마감·검수·인계 상태를 Production에서 우선 확인해요.", "Review assignments, deadlines, reviews and handoffs in Production."),
         href: "/production",
         action: localized(locale, "Production 열기", "Open Production"),
       }
     : accountContext === "education"
       ? {
           title: localized(locale, "학습과 실습을 제작 흐름에 연결하세요", "Connect learning directly to practice"),
-          description: localized(locale, "교육 자료와 실습 프로젝트를 오가며 같은 전문 도구를 사용할 수 있습니다.", "Move between learning resources and practice projects while keeping the same professional tools."),
+          description: localized(locale, "교육 자료와 실습 프로젝트를 오가며 같은 전문 도구를 사용할 수 있어요.", "Move between learning resources and practice projects while keeping the same professional tools."),
           href: "/learn",
           action: localized(locale, "교육 자료 보기", "Browse learning resources"),
         }
       : workspaceMode === "guided"
         ? {
             title: localized(locale, "필요할 때 배우고 바로 실습하세요", "Learn only when you need it, then practice immediately"),
-            description: localized(locale, "Guided 모드는 설명과 추천 학습 동선을 더 보여주지만 모든 전문 도구는 그대로 사용할 수 있습니다.", "Guided mode surfaces explanations and learning paths while keeping every professional tool available."),
+            description: localized(locale, "Guided 모드는 설명과 추천 학습 동선을 더 보여주지만 모든 전문 도구는 그대로 사용할 수 있어요.", "Guided mode surfaces explanations and learning paths while keeping every professional tool available."),
             href: "/learn",
             action: localized(locale, "교육 자료 보기", "Browse learning resources"),
           }
@@ -208,7 +208,7 @@ export function StudioRoleWorkspacePanel({
       setProfile(updated);
     } catch (cause) {
       setProfile(previous);
-      setError(cause instanceof Error ? cause.message : localized(locale, "작업 모드를 바꾸지 못했습니다.", "Could not change workspace mode."));
+      setError(cause instanceof Error ? cause.message : localized(locale, "작업 모드를 바꾸지 못했어요.", "Could not change workspace mode."));
     } finally {
       setSavingRole(null);
     }

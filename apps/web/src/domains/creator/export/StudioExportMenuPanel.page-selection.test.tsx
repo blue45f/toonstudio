@@ -119,7 +119,7 @@ describe("selective delivery from the export menu", () => {
     renderExpandedExportPanel(<StudioExportMenuPanel {...props} />);
     selectPages("1, 5");
     fireEvent.click(screen.getByRole("button", { name: "CBZ · 2P" }));
-    await waitFor(() => expect(screen.getByText(/페이지 캡처가 완료되지 않았습니다/u)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/페이지 캡처가 완료되지 않았어요/u)).toBeTruthy());
     expect(encoders.cbz).not.toHaveBeenCalled();
     expect(URL.createObjectURL).not.toHaveBeenCalled();
   });

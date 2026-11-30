@@ -82,8 +82,8 @@ export function renameWorkspaceLayout(
   options: { now?: number } = {},
 ): RenameWorkspaceLayoutResult {
   const trimmed = name.trim();
-  if (trimmed.length === 0) return { ok: false, reason: "이름이 비어 있습니다." };
-  if (trimmed.length > 40) return { ok: false, reason: "이름은 40자까지 입력할 수 있습니다." };
+  if (trimmed.length === 0) return { ok: false, reason: "이름이 비어 있어요." };
+  if (trimmed.length > 40) return { ok: false, reason: "이름은 40자까지 입력할 수 있어요." };
   return {
     ok: true,
     layout: { ...layout, name: trimmed, updatedAt: options.now ?? Date.now() },

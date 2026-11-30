@@ -99,7 +99,7 @@ describe("P2P launcher consent and lifetime", () => {
     environment(); const retryServer = vi.fn();
     render(view(null, true, { availability: "error", mode: "server", serverAvailable: true, retryServer, connectionRecovery: "waiting" }));
     fireEvent.click(screen.getByRole("button", { name: "채팅·통화" }));
-    expect(screen.getByText("채팅·통화 연결을 자동으로 복구하고 있습니다.")).toBeTruthy();
+    expect(screen.getByText("채팅·통화 연결을 자동으로 복구하고 있어요.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "다시 시도" })).toBeNull();
     expect(retryServer).not.toHaveBeenCalled(); expect(getUserMedia).not.toHaveBeenCalled();
   });
@@ -164,7 +164,7 @@ describe("P2P launcher consent and lifetime", () => {
     render(view(room, true, { serverAvailable: true, retryServer }));
     fireEvent.click(screen.getByRole("button", { name: "채팅·통화" }));
     expect(document.querySelector(`[data-studio-huddle-availability="${reason}"]`)).toBeTruthy();
-    expect(screen.getByText(/사용자 설정은 필요하지 않습니다/)).toBeTruthy();
+    expect(screen.getByText(/사용자 설정은 필요하지 않아요/)).toBeTruthy();
     expect(screen.queryByText(/P2P 운영 설정/)).toBeNull();
     expect(screen.getByRole("button", { name: "동의하고 P2P 채팅 참여" }).hasAttribute("disabled")).toBe(true);
     expect(screen.queryByRole("button", { name: "다시 시도" })).toBeNull();

@@ -98,7 +98,7 @@ export function ResearchSynthesisBoard({
       return;
     }
     if (summary.total >= RESEARCH_NOTE_LIMIT) {
-      setNotice(`판단 노트는 최대 ${RESEARCH_NOTE_LIMIT}개까지 보관할 수 있습니다.`);
+      setNotice(`판단 노트는 최대 ${RESEARCH_NOTE_LIMIT}개까지 보관할 수 있어요.`);
       return;
     }
     const id = researchNotebookEntryId();
@@ -110,7 +110,7 @@ export function ResearchSynthesisBoard({
     }));
     setText("");
     setSelectedSourceIds([]);
-    setNotice(`${selectedKind.label} 노트를 저장했습니다.`);
+    setNotice(`${selectedKind.label} 노트를 저장했어요.`);
   };
 
   const submitEntry = (event: FormEvent<HTMLFormElement>) => {
@@ -126,7 +126,7 @@ export function ResearchSynthesisBoard({
     setSelectedSourceIds((current) => {
       if (current.includes(sourceId)) return current;
       if (current.length >= RESEARCH_NOTE_SOURCE_LIMIT) {
-        setNotice(resourceStatusText("resources.status.researchBoard.sourceLimitReached", { limit: RESEARCH_NOTE_SOURCE_LIMIT }, "노트 하나에 자료를 최대 {limit}개까지 연결할 수 있습니다."));
+        setNotice(resourceStatusText("resources.status.researchBoard.sourceLimitReached", { limit: RESEARCH_NOTE_SOURCE_LIMIT }, "노트 하나에 자료를 최대 {limit}개까지 연결할 수 있어요."));
         return current;
       }
       return [...current, sourceId];
@@ -142,10 +142,10 @@ export function ResearchSynthesisBoard({
       parseResearchNotebook(raw);
       if (restoreMode === "replace" && !window.confirm("현재 관찰·질문·결정 노트를 모두 이 백업으로 대체할까요?")) return;
       setNotice(onRestore(raw, restoreMode)
-        ? restoreMode === "replace" ? "판단 노트를 백업으로 대체했습니다." : "현재 판단 노트를 유지하고 백업을 합쳤습니다."
-        : resourceStatusText("resources.status.researchBoard.backupApplyFailed", "판단 노트 백업을 적용하지 못했습니다."));
+        ? restoreMode === "replace" ? "판단 노트를 백업으로 대체했어요." : "현재 판단 노트를 유지하고 백업을 합쳤어요."
+        : resourceStatusText("resources.status.researchBoard.backupApplyFailed", "판단 노트 백업을 적용하지 못했어요."));
     } catch (cause) {
-      setNotice(cause instanceof Error ? cause.message : resourceStatusText("resources.status.researchBoard.backupReadFailed", "판단 노트 백업을 읽지 못했습니다."));
+      setNotice(cause instanceof Error ? cause.message : resourceStatusText("resources.status.researchBoard.backupReadFailed", "판단 노트 백업을 읽지 못했어요."));
     } finally {
       setRestoring(false);
     }
@@ -156,7 +156,7 @@ export function ResearchSynthesisBoard({
       <div>
         <p className="text-xs font-medium text-accent">근거 → 질문 → 결정</p>
         <h2 id="research-synthesis-title" className="mt-1 text-2xl font-semibold">자료를 장면 선택으로 바꾸는 판단 노트</h2>
-        <p className="mt-2 max-w-4xl leading-7 text-fg-2">저장 자료에서 직접 확인한 관찰, 아직 풀리지 않은 질문, 실제 장면에 반영할 결정을 분리해 기록하세요. 연결 자료는 출처 추적을 돕지만 사실이나 권리를 자동 보증하지 않습니다.</p>
+        <p className="mt-2 max-w-4xl leading-7 text-fg-2">저장 자료에서 직접 확인한 관찰, 아직 풀리지 않은 질문, 실제 장면에 반영할 결정을 분리해 기록하세요. 연결 자료는 출처 추적을 돕지만 사실이나 권리를 자동 보증하지 않아요.</p>
       </div>
       <span className="w-fit rounded-md border border-line bg-panel px-2.5 py-1 text-xs text-fg-2 tabular-nums">브라우저 로컬 · 최대 {RESEARCH_NOTE_LIMIT}개</span>
     </header>
@@ -223,7 +223,7 @@ export function ResearchSynthesisBoard({
         <div>
           <p className="text-xs font-medium text-accent">출처 연결</p>
           <h3 id="research-note-sources-title" className="mt-1 font-semibold">저장 보드의 근거 선택</h3>
-          <p className="mt-2 text-xs leading-5 text-fg-2">현재 저장된 자료만 연결합니다. 자료가 보드에서 삭제되어도 노트 자체는 유지됩니다.</p>
+          <p className="mt-2 text-xs leading-5 text-fg-2">현재 저장된 자료만 연결해요. 자료가 보드에서 삭제되어도 노트 자체는 유지돼요.</p>
         </div>
         {resources.length ? <>
           <label htmlFor="research-note-source-search" className="block text-sm font-medium">연결할 저장 자료 검색
@@ -247,11 +247,11 @@ export function ResearchSynthesisBoard({
               />
               <span className="min-w-0"><span className="block truncate font-medium">{resource.title}</span><span className="block truncate text-xs text-fg-2">{resource.creator || resource.credit}</span></span>
             </label>)}
-            {!sourceCandidates.length && <p className="rounded-lg border border-dashed border-line p-4 text-sm text-fg-2">{resourceStatusText("resources.status.researchBoard.sourceSearchEmpty", "검색과 일치하는 저장 자료가 없습니다.")}</p>}
+            {!sourceCandidates.length && <p className="rounded-lg border border-dashed border-line p-4 text-sm text-fg-2">{resourceStatusText("resources.status.researchBoard.sourceSearchEmpty", "검색과 일치하는 저장 자료가 없어요.")}</p>}
           </div>
-        </> : <p className="rounded-lg border border-dashed border-line p-4 text-sm leading-6 text-fg-2">{resourceStatusText("resources.status.researchBoard.sourceEmptyGuide", "먼저 시각 레퍼런스나 판본 자료를 저장하면 판단 노트에 출처를 연결할 수 있습니다.")}</p>}
+        </> : <p className="rounded-lg border border-dashed border-line p-4 text-sm leading-6 text-fg-2">{resourceStatusText("resources.status.researchBoard.sourceEmptyGuide", "먼저 시각 레퍼런스나 판본 자료를 저장하면 판단 노트에 출처를 연결할 수 있어요.")}</p>}
       </aside>
-      <p id="research-note-status" role="status" aria-live="polite" className="text-sm text-fg-2 xl:col-span-5">{error || notice || (!ready ? resourceStatusText("resources.status.researchBoard.notesLoading", "판단 노트를 불러오는 중입니다.") : writable ? r44ResourcesStatusText("r44cat1.creatorResources.researchBoard.localOnlyNote", "노트는 이 브라우저에만 저장되며 계정과 동기화되지 않습니다.") : "이 환경에서는 저장할 수 없어 현재 탭에서만 유지됩니다.")}</p>
+      <p id="research-note-status" role="status" aria-live="polite" className="text-sm text-fg-2 xl:col-span-5">{error || notice || (!ready ? resourceStatusText("resources.status.researchBoard.notesLoading", "판단 노트를 불러오는 중이에요.") : writable ? r44ResourcesStatusText("r44cat1.creatorResources.researchBoard.localOnlyNote", "노트는 이 브라우저에만 저장되며 계정과 동기화되지 않아요.") : "이 환경에서는 저장할 수 없어 현재 탭에서만 유지돼요.")}</p>
     </form>
 
     <div className="grid gap-4 xl:grid-cols-3" aria-label="판단 노트 보드">
@@ -301,7 +301,7 @@ export function ResearchSynthesisBoard({
                   <button type="button" className={RESOURCE_BUTTON} onClick={() => {
                     if (!window.confirm("이 판단 노트를 삭제할까요?")) return;
                     onChange((current) => removeResearchNotebookEntry(current, entry.id));
-                    setNotice("판단 노트를 삭제했습니다.");
+                    setNotice("판단 노트를 삭제했어요.");
                   }}>삭제</button>
                 </div>
               </article>;
@@ -315,13 +315,13 @@ export function ResearchSynthesisBoard({
     <details className="rounded-2xl border border-line bg-panel p-5">
       <summary className="cursor-pointer font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">판단 노트 휴대·복구 · JSON 내보내기와 가져오기</summary>
       <div className="mt-4 space-y-4 border-t border-line pt-4">
-        <p className="text-sm leading-6 text-fg-2">판단 노트는 기존 자료·기획서 백업과 분리된 버전형 JSON입니다. 합치기는 현재 노트를 우선 보존하며, 완전 대체는 명시적으로 확인한 뒤 실행합니다.</p>
+        <p className="text-sm leading-6 text-fg-2">판단 노트는 기존 자료와 기획서 백업과는 따로 저장되는 버전형 JSON이에요. 합치기는 현재 노트를 먼저 보존하고, 완전 대체는 명시적으로 확인한 뒤 실행해요.</p>
         <div className="flex flex-wrap gap-3">
           <button type="button" className={RESOURCE_BUTTON} disabled={!notebook.entries.length} onClick={() => downloadText("toonstudio-research-notes.json", serializeResearchNotebook(notebook), "application/json")}>판단 노트 백업</button>
           <button type="button" className={RESOURCE_BUTTON} disabled={!notebook.entries.length} onClick={() => {
-            if (!window.confirm("현재 관찰·질문·결정 노트를 모두 초기화할까요? 저장 자료와 기획서는 유지됩니다.")) return;
+            if (!window.confirm("현재 관찰·질문·결정 노트를 모두 초기화할까요? 저장 자료와 기획서는 유지돼요.")) return;
             onReset();
-            setNotice("판단 노트를 초기화했습니다.");
+            setNotice("판단 노트를 초기화했어요.");
           }}>판단 노트 초기화</button>
         </div>
         <label htmlFor="research-notebook-replace" className="flex min-h-11 items-center gap-3 text-sm">

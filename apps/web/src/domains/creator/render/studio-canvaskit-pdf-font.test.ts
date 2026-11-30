@@ -203,7 +203,7 @@ describe("sfnt 메트릭 읽기", () => {
     new DataView(font.buffer).setUint32(12 + 8, font.byteLength + 100);
     const result = readSfntMetrics(font);
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toContain("파일 끝을 넘어갑니다");
+    if (!result.ok) expect(result.error).toContain("파일 끝을 넘어가요");
   });
 
   it("unitsPerEm 0은 거절한다(0으로 나누기 방지)", () => {
@@ -360,7 +360,7 @@ describe("서브셋 계획", () => {
     const plan = planFontSubset(metrics, ["A한글Z"]);
     // 코드포인트 오름차순: Z(0x5A) < 글(0xAE00) < 한(0xD55C).
     expect(plan.missing).toEqual([0x5a, 0xae00, 0xd55c]);
-    expect(plan.summary).toContain("빈 글자로 나옵니다");
+    expect(plan.summary).toContain("빈 글자로 나와요");
   });
 
   it("서로게이트 쌍을 하나의 코드포인트로 센다", () => {

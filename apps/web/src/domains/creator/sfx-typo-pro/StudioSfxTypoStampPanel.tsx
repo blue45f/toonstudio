@@ -84,7 +84,7 @@ export function StudioSfxTypoStampPanel({
     });
     setSpec(next);
     setSwapInput(found.translations[targetLocale]);
-    setNotice(`"${found.textKo}" 추천 스타일을 적용했습니다.`);
+    setNotice(`"${found.textKo}" 추천 스타일을 적용했어요.`);
   };
 
   const handleChangeStyle = (styleId: SfxStyleId) => {
@@ -118,14 +118,14 @@ export function StudioSfxTypoStampPanel({
     const swapped = swapSfxLocalizedText(spec, clean, targetLocale);
     setSpec(swapped);
     setNotice(
-      `스타일·배치(${swapped.placement.x}, ${swapped.placement.y})를 유지한 채 "${swapped.text}"(${SFX_LOCALE_LABELS[targetLocale]})로 교체했습니다.`,
+      `스타일·배치(${swapped.placement.x}, ${swapped.placement.y})를 유지한 채 "${swapped.text}"(${SFX_LOCALE_LABELS[targetLocale]})로 교체했어요.`,
     );
   };
 
   const handleRestoreOriginal = () => {
     const restored = swapSfxLocalizedText(spec, spec.originalText, "ko");
     setSpec(restored);
-    setNotice(`원문 "${spec.originalText}"으로 복원했습니다.`);
+    setNotice(`원문 "${spec.originalText}"으로 복원했어요.`);
   };
 
   const handleSaveStamp = () => {
@@ -136,7 +136,7 @@ export function StudioSfxTypoStampPanel({
     const nextList = [stampToSave, ...savedStamps.filter((item) => item.id !== stampToSave.id)].slice(0, 24);
     setSavedStamps(nextList);
     saveSavedSfxStamps(projectId, nextList);
-    setNotice(`"${stampToSave.text}" 스탬프를 로컬 보관함에 저장했습니다.`);
+    setNotice(`"${stampToSave.text}" 스탬프를 로컬 보관함에 저장했어요.`);
   };
 
   const handleDeleteStamp = (stampId: string) => {
@@ -149,12 +149,12 @@ export function StudioSfxTypoStampPanel({
     try {
       if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(model.svgMarkup);
-        setNotice("벡터 SVG 코드를 클립보드에 복사했습니다.");
+        setNotice("벡터 SVG 코드를 클립보드에 복사했어요.");
       } else {
-        setNotice("이 환경에서는 클립보드 복사가 제한됩니다. SVG 저장을 사용해 주세요.");
+        setNotice("이 환경에서는 클립보드 복사가 제한돼요. SVG 저장을 사용해 주세요.");
       }
     } catch {
-      setNotice("클립보드 복사에 실패했습니다. SVG 저장 버튼을 사용해 주세요.");
+      setNotice("클립보드 복사에 실패했어요. SVG 저장 버튼을 사용해 주세요.");
     }
   };
 
@@ -169,7 +169,7 @@ export function StudioSfxTypoStampPanel({
     link.download = `sfx-${spec.placement.cutId}-${spec.styleId}.svg`;
     link.click();
     URL.revokeObjectURL(url);
-    setNotice("벡터 SVG 스탬프 파일을 내려받았습니다.");
+    setNotice("벡터 SVG 스탬프 파일을 내려받았어요.");
   };
 
   return (
@@ -185,7 +185,7 @@ export function StudioSfxTypoStampPanel({
             컷별 자동 효과음(SFX) 타이포 & 원근 벡터 스탬프
           </h3>
           <p className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">
-            의성어에 4종 스타일·2중 외곽선·아치/원근 테이퍼를 적용하고 번역 교체 시 스타일과 컷 배치를 그대로 유지합니다.
+            의성어에 4종 스타일·2중 외곽선·아치/원근 테이퍼를 적용하고 번역 교체 시 스타일과 컷 배치를 그대로 유지해요.
           </p>
         </div>
         <span className="rounded-lg border border-line bg-panel px-2.5 py-1 text-xs font-semibold tabular-nums text-fg-2">

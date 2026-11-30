@@ -198,7 +198,7 @@ export async function runStudioRetryMarketplaceCloudSync({
   const retry = studioMarketplaceCloudSyncRetry;
   if (!retry || studioMarketplaceCloudSyncRetryPending) return;
   if (!studioHasAuthenticatedSession) {
-    setError("계정 설치 확인을 다시 동기화하려면 로그인해 주세요. 로컬 설치는 유지됩니다.");
+    setError("계정 설치 확인을 다시 동기화하려면 로그인해 주세요. 로컬 설치는 유지돼요.");
     return;
   }
   studioMarketplaceCloudSyncRetryControllerRef.current?.abort();
@@ -254,7 +254,7 @@ export async function runStudioShareAsset({
   readonly shareFailedMessage: string;
 }): Promise<void> {
   if (!studioAuthUserId) {
-    setError("에셋을 공유하려면 로그인이 필요해요.");
+    setError("소재를 공유하려면 로그인이 필요해요.");
     return;
   }
   setPublishingId(asset.id);
@@ -320,13 +320,13 @@ export async function runStudioReportSharedAsset({
   readonly reportFailedMessage: string;
 }): Promise<void> {
   if (!studioAuthUserId) {
-    setError("에셋을 신고하려면 로그인이 필요해요.");
+    setError("소재를 신고하려면 로그인이 필요해요.");
     return;
   }
   try {
     const { reportSharedAsset } = await import("@/platform/creator-client");
     await reportSharedAsset(asset.id, { reason, details });
-    announceDrawingShortcut("신고가 접수되었습니다. 검수 결과에 따라 공개 상태가 조정됩니다.");
+    announceDrawingShortcut("신고가 접수됐어요. 검수 결과에 따라 공개 상태가 조정돼요.");
     await loadSharedAssets();
   } catch (err) {
     setError(err instanceof Error ? err.message : reportFailedMessage);

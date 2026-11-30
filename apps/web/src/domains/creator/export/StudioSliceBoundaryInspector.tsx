@@ -396,7 +396,7 @@ export function StudioSliceBoundaryInspector({
       {activeReport.oversizedSliceIndices.length > 0 ? (
         <p role="status" className="rounded bg-warn/10 px-2 py-1 text-warn">
           경계 수동 이동으로 {activeReport.oversizedSliceIndices.map((i) => `${i + 1}장`).join(", ")} 높이가 규격 상한(
-          {formatNumber(activeReport.maxSliceHeight)}px)을 넘었습니다. 안전 여백 자동 맞춤으로 상한 안에 맞출 수 있어요.
+          {formatNumber(activeReport.maxSliceHeight)}px)을 넘었어요. 안전 여백 자동 맞춤으로 상한 안에 맞출 수 있어요.
         </p>
       ) : null}
 

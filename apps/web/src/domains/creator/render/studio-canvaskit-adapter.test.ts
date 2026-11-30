@@ -216,7 +216,7 @@ describe("엔진 해석 — lazy 로더", () => {
       stage: "initialization",
     });
     expect(qualityEngineLoadError()).toContain("WASM 404");
-    expect(qualityEngineLoadError()).toContain("선택한 엔진을 사용할 수 없습니다");
+    expect(qualityEngineLoadError()).toContain("선택한 엔진을 사용할 수 없어요");
   });
 
   it("실패 후 다시 시도할 수 있다(캐시가 실패를 굳히지 않는다)", async () => {

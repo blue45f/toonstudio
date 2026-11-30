@@ -100,7 +100,7 @@ describe("집중 대본 화면", () => {
     render(<StudioStoryDevelopmentPanel projectId={PROJECT} focused onApplyBeats={vi.fn()} />);
     fireEvent.click(await screen.findByText("장면 구성"));
     const title = screen.getByRole("textbox", { name: "장면 제목 또는 장소·시간" }) as HTMLInputElement;
-    const action = screen.getByRole("textbox", { name: "행동·대사·연출 메모" }) as HTMLTextAreaElement;
+    const action = screen.getByRole("textbox", { name: "행동, 대사, 연출 메모" }) as HTMLTextAreaElement;
     fireEvent.change(title, { target: { value: "옥상 · 저녁" } });
     fireEvent.change(action, { target: { value: "소녀가 창문을 연다." } });
     const external = { ...stored, chapters: stored.chapters.map(item => ({ ...item, body: "다른 탭에서 수정한 회차" })) };

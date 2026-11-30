@@ -90,8 +90,8 @@ export function buildStudioAiOptOutManifest(params: {
     rightsHolder,
     policyNotice:
       tdmReservation === 1
-        ? "본 웹툰 원고 및 컷 이미지의 생성형 AI 학습·텍스트/데이터 마이닝(TDM) 수집을 명시적으로 금지합니다."
-        : "권리자 사전 허가 범위 내에서 텍스트/데이터 마이닝을 허용합니다.",
+        ? "본 웹툰 원고 및 컷 이미지의 생성형 AI 학습·텍스트/데이터 마이닝(TDM) 수집을 명시적으로 금지해요."
+        : "권리자 사전 허가 범위 내에서 텍스트/데이터 마이닝을 허용해요.",
     receiptIntegrityHash: params.receipt.integrityHash,
     clearedForCommercialExport: params.receipt.clearedForCommercialExport,
     cutCount: perceptualDHashes.length,
@@ -133,7 +133,7 @@ export function verifyAiOptOutManifestJson(rawJson: string): AiOptOutVerificatio
         validFormat: false,
         optOutEnforced: false,
         integrityVerified: false,
-        summary: "유효한 JSON 객체가 아닙니다.",
+        summary: "유효한 JSON 객체가 아니에요.",
       };
     }
     const obj = parsed as Record<string, unknown>;
@@ -151,7 +151,7 @@ export function verifyAiOptOutManifestJson(rawJson: string): AiOptOutVerificatio
         validFormat: false,
         optOutEnforced: false,
         integrityVerified: false,
-        summary: "ai-training-optout.json 필수 필드가 누락되었습니다.",
+        summary: "ai-training-optout.json 필수 필드가 누락됐어요.",
       };
     }
 
@@ -172,7 +172,7 @@ export function verifyAiOptOutManifestJson(rawJson: string): AiOptOutVerificatio
         validFormat: true,
         optOutEnforced,
         integrityVerified: false,
-        summary: "AI 옵트아웃 매니페스트 해시가 변조되었습니다.",
+        summary: "AI 옵트아웃 매니페스트 해시가 변조됐어요.",
       };
     }
 
@@ -189,7 +189,7 @@ export function verifyAiOptOutManifestJson(rawJson: string): AiOptOutVerificatio
       validFormat: false,
       optOutEnforced: false,
       integrityVerified: false,
-      summary: "ai-training-optout.json 파싱에 실패했습니다.",
+      summary: "ai-training-optout.json 파싱에 실패했어요.",
     };
   }
 }

@@ -11,15 +11,15 @@ import { parseStudioBundleSourceCredit, requireStudioBundleSourceCredit } from "
 import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "studio.panelStatus.bundleLibrary.licenseSpecificUsage": "이용 권리는 각 소품 카드의 라이선스를 따릅니다. CC0 소품은 CC0 조건에 따라 이용·수정·재배포할 수 있습니다. 이 라이브러리는 렌더 이미지 삽입을 제공하며 원본 3D 모델을 내려받는 동선은 제공하지 않습니다.",
+  "studio.panelStatus.bundleLibrary.licenseSpecificUsage": "이용 권리는 각 소품 카드의 라이선스를 따라요. CC0 소품은 CC0 조건에 따라 이용·수정·재배포할 수 있어요. 이 라이브러리는 렌더 이미지 삽입을 제공하며 원본 3D 모델을 내려받는 동선은 제공하지 않아요.",
   "studio.panelStatus.bundleLibrary.personalSave.action": "개인 라이브러리에 저장",
   "studio.panelStatus.bundleLibrary.personalSave.saving": "개인 라이브러리에 저장 중…",
   "studio.panelStatus.bundleLibrary.personalSave.saved": "개인 라이브러리에 저장됨",
   "studio.panelStatus.bundleLibrary.personalSave.retry": "저장 다시 시도",
-  "studio.panelStatus.bundleLibrary.personalSave.success": "개인 라이브러리에 저장했습니다. ‘내 에셋’ 탭에서 다시 사용할 수 있습니다.",
-  "studio.panelStatus.bundleLibrary.personalSave.existing": "이미 저장된 소품입니다. ‘내 에셋’ 탭에서 다시 사용할 수 있습니다.",
-  "studio.panelStatus.bundleLibrary.personalSave.failed": "개인 라이브러리에 저장하지 못했습니다. 저장 공간과 접근 권한을 확인한 뒤 다시 시도해 주세요.",
-  "studio.panelStatus.bundleLibrary.personalSave.refreshFailed": "개인 라이브러리에 저장했습니다. 소재 서재를 다시 열어 ‘내 에셋’ 탭에서 확인해 주세요.",
+  "studio.panelStatus.bundleLibrary.personalSave.success": "개인 라이브러리에 저장했어요. ‘내 소재’ 탭에서 다시 사용할 수 있어요.",
+  "studio.panelStatus.bundleLibrary.personalSave.existing": "이미 저장된 소품이에요. ‘내 소재’ 탭에서 다시 사용할 수 있어요.",
+  "studio.panelStatus.bundleLibrary.personalSave.failed": "개인 라이브러리에 저장하지 못했어요. 저장 공간과 접근 권한을 확인한 뒤 다시 시도해 주세요.",
+  "studio.panelStatus.bundleLibrary.personalSave.refreshFailed": "개인 라이브러리에 저장했어요. 소재 서재를 다시 열어 ‘내 소재’ 탭에서 확인해 주세요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.panelStatus.bundleLibrary.licenseSpecificUsage": "Usage rights follow each item's license. CC0 items may be used, modified and redistributed under CC0. This library inserts rendered images and does not provide downloads of the original 3D models.",
@@ -64,7 +64,7 @@ export async function saveStudioBundleToPersonalLibrary(
   const contentHash = canonicalizeStudioAssetContentHash(record.contentHash);
   const credit = requireStudioBundleSourceCredit(record.bundleSourceCredit);
   if (!contentHash || credit.contentHash !== contentHash || !record.rights?.rightsConfirmed) {
-    throw new TypeError("번들 이미지의 콘텐츠 해시·권리·출처 기록이 일치하지 않습니다.");
+    throw new TypeError("번들 이미지의 콘텐츠 해시·권리·출처 기록이 일치하지 않아요.");
   }
   signal?.throwIfAborted();
   const candidates = await findStudioAssetCandidatesByContentIdentity({contentHash, signal});
@@ -76,6 +76,6 @@ export async function saveStudioBundleToPersonalLibrary(
     kind: record.kind, contentHash, rights: record.rights, bundleSourceCredit: credit,
   });
   // 저장이 끝난 뒤 취소됐어도 이미 완료된 커밋을 실패로 보고하지 않는다.
-  if (!sameBundleAssetIdentity(saved, record)) throw new TypeError("저장한 번들 이미지의 권리·출처 기록을 확인하지 못했습니다.");
+  if (!sameBundleAssetIdentity(saved, record)) throw new TypeError("저장한 번들 이미지의 권리·출처 기록을 확인하지 못했어요.");
   return {asset: saved, reused: false};
 }

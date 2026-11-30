@@ -337,7 +337,7 @@ export function checkBookPageElements(
         label,
         code: "outside-safe",
         message:
-          `「${label}」이 안전 영역을 ${round1(overflow)}mm 벗어났어요 — ` +
+          `「${label}」이 안전 영역을 ${round1(overflow)}mm 벗어났어요. ` +
           `재단·제본 과정에서 잘리거나 읽기 어려워질 수 있어요.`,
         overflowMm: round1(overflow),
       });

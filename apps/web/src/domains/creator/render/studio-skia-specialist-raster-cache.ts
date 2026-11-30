@@ -67,12 +67,12 @@ function positiveSafeInteger(value: unknown, fallback: number): number {
   return Number.isSafeInteger(value) && (value as number) > 0 ? value as number : fallback;
 }
 
-function abortError(message = "Skia 전문 래스터 cache 요청이 취소되었습니다."): DOMException {
+function abortError(message = "Skia 전문 래스터 cache 요청이 취소됐어요."): DOMException {
   return new DOMException(message, "AbortError");
 }
 
 function disposedError(): Error {
-  return new Error("Skia 전문 래스터 cache가 이미 해제되었습니다.");
+  return new Error("Skia 전문 래스터 cache가 이미 해제됐어요.");
 }
 
 function racedWithAbort<T>(promise: Promise<T>, signal: AbortSignal | undefined): Promise<T> {

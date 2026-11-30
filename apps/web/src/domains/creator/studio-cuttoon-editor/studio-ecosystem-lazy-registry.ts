@@ -388,7 +388,7 @@ export async function loadEcosystemModule(loaderId: StudioEcosystemLoaderId): Pr
   const override = runtimeLoaderOverrides.get(loaderId);
   if (override) return override.load();
   const entry = LAZY_ENTRY_BY_ID.get(loaderId);
-  if (!entry) throw new Error(`등록되지 않은 확장 생태계 로더 ID입니다: ${loaderId}`);
+  if (!entry) throw new Error(`등록되지 않은 확장 생태계 로더 ID예요: ${loaderId}`);
   return entry.loader.load();
 }
 

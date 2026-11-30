@@ -79,7 +79,7 @@ export function runStudioResetTransientInkForHistoryTransitionRefs({
       liveDraftDirectRef.current = false;
     },
     cancelAdmissionAndAudits: () => {
-      pendingStrokeAdmissionRef.current?.cancelAll("히스토리 전환으로 이전 획 입력 대기를 종료하고 원본을 복구합니다.");
+      pendingStrokeAdmissionRef.current?.cancelAll("히스토리 전환으로 이전 획 입력 대기를 종료하고 원본을 복구해요.");
       cancelAllLiveStrokeBackendAudits();
     },
     resetGpuRefs: () => {

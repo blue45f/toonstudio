@@ -82,7 +82,7 @@ export function StudioDrawingPaletteFloatingSurface({
           aria-controls={optionsId}
           onClick={onToggleOptions}
           aria-label={`${label} 팔레트 옵션`}
-          title="위치·높이·창 배치 옵션"
+          title="위치, 높이, 창 배치 옵션"
           className={cn(
             "grid size-10 place-items-center text-fg-2 hover:bg-card hover:text-fg",
             optionsOpen && "bg-accent-soft text-accent",

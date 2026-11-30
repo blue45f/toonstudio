@@ -209,7 +209,7 @@ export function renderScreentone(
   const h = Math.floor(height);
   if (!(w > 0) || !(h > 0)) return;
   if (mask != null && mask.length !== w * h) {
-    throw new RangeError("마스크 크기가 캔버스와 다릅니다.");
+    throw new RangeError("마스크 크기가 캔버스와 달라요.");
   }
 
   const ink = options?.ink ?? [0, 0, 0];
@@ -302,10 +302,10 @@ export function toBinaryThreshold(
   const w = Math.floor(source.width);
   const h = Math.floor(source.height);
   if (!(w > 0) || !(h > 0)) {
-    throw new RangeError("2치화 원본 크기가 올바르지 않습니다.");
+    throw new RangeError("2치화 원본 크기가 올바르지 않아요.");
   }
   if (source.data.length < w * h * 4) {
-    throw new RangeError("2치화 원본 데이터 길이가 부족합니다.");
+    throw new RangeError("2치화 원본 데이터 길이가 부족해요.");
   }
   const t =
     typeof threshold === "number" && Number.isFinite(threshold)

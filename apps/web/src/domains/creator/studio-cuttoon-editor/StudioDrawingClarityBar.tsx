@@ -247,8 +247,8 @@ function StudioDrawingClarityDesktopBar({
           <span>{bt("2 3D/배경", "2 3D")}</span>
         </button>
         <button type="button" data-studio-workflow-stage="draw" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" disabled={drawingBlocked} aria-pressed={s.tool === "draw"} onClick={() => runStageViewTransition(() => s.activatePrimaryCanvasTool?.("draw", "pen"))}
-          data-unavailable-reason={drawingBlocked ? bt("현재 편집 권한이 잠겨 있어 작화 모드로 전환할 수 없습니다", "Drawing mode is locked") : undefined}
-          title={drawingBlocked ? bt("현재 편집 권한이 잠겨 있어 작화 모드로 전환할 수 없습니다", "Drawing mode is locked") : bt("작화·채색 도구로 전환", "Switch to drawing and coloring")}>
+          data-unavailable-reason={drawingBlocked ? bt("현재 편집 권한이 잠겨 있어 작화 모드로 전환할 수 없어요", "Drawing mode is locked") : undefined}
+          title={drawingBlocked ? bt("현재 편집 권한이 잠겨 있어 작화 모드로 전환할 수 없어요", "Drawing mode is locked") : bt("작화·채색 도구로 전환", "Switch to drawing and coloring")}>
           <span>{bt("3 작화/채색", "3 Draw")}</span>
         </button>
         <button type="button" data-studio-workflow-stage="lettering" data-studio-allow-press-feedback="true" className="studio-drawing-workflow-step" aria-pressed={s.menu === "bubble"} onClick={() => runStageViewTransition(() => { preloadStudioBubbleToolPopoverBody(); s.setMenu("bubble"); })}>

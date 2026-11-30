@@ -124,14 +124,14 @@ export function transferCanvasControlToOffscreen(
     return {
       ok: false,
       reason: "unsupported-runtime",
-      message: "현재 런타임은 OffscreenCanvas를 지원하지 않습니다.",
+      message: "현재 런타임은 OffscreenCanvas를 지원하지 않아요.",
     };
   }
   if (!canvas || typeof canvas.transferControlToOffscreen !== "function") {
     return {
       ok: false,
       reason: "unsupported-canvas",
-      message: "전달된 캔버스 객체가 transferControlToOffscreen()을 제공하지 않습니다.",
+      message: "전달된 캔버스 객체가 transferControlToOffscreen()을 제공하지 않아요.",
     };
   }
   try {
@@ -143,7 +143,7 @@ export function transferCanvasControlToOffscreen(
       reason: "transfer-failed",
       message: error instanceof Error
         ? error.message
-        : "OffscreenCanvas 제어권 이전에 실패했습니다.",
+        : "OffscreenCanvas 제어권 이전에 실패했어요.",
     };
   }
 }

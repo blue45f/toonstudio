@@ -106,7 +106,7 @@ describe("StudioRasterAssetGrid favorites", () => {
     const emptyHtml = renderToStaticMarkup(
       <StudioRasterAssetGrid {...createProps({ favoriteOnly: true })} />
     );
-    expect(emptyHtml).toContain("아직 즐겨찾기한 소품이 없습니다.");
+    expect(emptyHtml).toContain("아직 즐겨찾기한 소품이 없어요.");
     expect(emptyHtml).toContain("별 버튼을 눌러 자주 쓰는 소품을 이곳에 모아보세요.");
   });
 

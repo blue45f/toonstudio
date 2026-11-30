@@ -178,20 +178,20 @@ export function describePerspectiveSnapStatus(input: {
     return {
       snapEngaged: false,
       badgeLabel: "원근 스냅 꺼짐",
-      detailText: "펜·직선이 자유 방향으로 그려집니다.",
+      detailText: "펜·직선이 자유 방향으로 그려져요.",
     };
   }
   if (count === 0) {
     return {
       snapEngaged: false,
       badgeLabel: "원근자 켜짐 · 소실점 대기",
-      detailText: "소실점을 추가하거나 3D 카메라 프리셋을 적용하면 즉시 스냅됩니다.",
+      detailText: "소실점을 추가하거나 3D 카메라 프리셋을 적용하면 즉시 스냅돼요.",
     };
   }
   const horizonNote = input.lockHorizon ? " · 수평선 고정" : "";
   return {
     snapEngaged: true,
     badgeLabel: `원근 스냅 작동 중 (${count}점)`,
-    detailText: `펜·직선 획이 ${count}개 소실점 방사선에 자동 정렬됩니다${horizonNote}.`,
+    detailText: `펜·직선 획이 ${count}개 소실점 방사선에 자동 정렬돼요${horizonNote}.`,
   };
 }

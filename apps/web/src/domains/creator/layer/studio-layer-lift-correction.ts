@@ -136,7 +136,7 @@ export function applyStudioLayerLiftCorrectionStrokeInPlace(input: {
   if (!dimensions) {
     return failure(
       "invalid-dimensions",
-      "보정 마스크 크기가 지원 범위를 벗어났습니다.",
+      "보정 마스크 크기가 지원 범위를 벗어났어요.",
     );
   }
   if (
@@ -144,7 +144,7 @@ export function applyStudioLayerLiftCorrectionStrokeInPlace(input: {
     || !(input.mask.buffer instanceof ArrayBuffer)
     || input.mask.byteLength !== dimensions.pixels
   ) {
-    return failure("invalid-mask", "보정 마스크 바이트 수가 이미지 크기와 다릅니다.");
+    return failure("invalid-mask", "보정 마스크 바이트 수가 이미지 크기와 달라요.");
   }
 
   const stroke = input.stroke;
@@ -160,7 +160,7 @@ export function applyStudioLayerLiftCorrectionStrokeInPlace(input: {
     || stroke.points.length > STUDIO_LAYER_LIFT_CORRECTION_MAX_POINTS
     || stroke.points.some((point) => !finitePoint(point))
   ) {
-    return failure("invalid-stroke", "포함·제외 보정 획이 올바르지 않습니다.");
+    return failure("invalid-stroke", "포함·제외 보정 획이 올바르지 않아요.");
   }
 
   const value = stroke.mode === "include" ? 255 : 0;
@@ -216,7 +216,7 @@ export function applyStudioLayerLiftCorrectionStroke(input: {
   if (!dimensions) {
     return failure(
       "invalid-dimensions",
-      "보정 마스크 크기가 지원 범위를 벗어났습니다.",
+      "보정 마스크 크기가 지원 범위를 벗어났어요.",
     );
   }
   if (
@@ -224,14 +224,14 @@ export function applyStudioLayerLiftCorrectionStroke(input: {
     || !(input.mask.buffer instanceof ArrayBuffer)
     || input.mask.byteLength !== dimensions.pixels
   ) {
-    return failure("invalid-mask", "보정 마스크 바이트 수가 이미지 크기와 다릅니다.");
+    return failure("invalid-mask", "보정 마스크 바이트 수가 이미지 크기와 달라요.");
   }
 
   let owned: Uint8Array<ArrayBuffer>;
   try {
     owned = new Uint8Array(input.mask);
   } catch {
-    return failure("budget-exceeded", "보정 마스크 작업 메모리를 확보하지 못했습니다.");
+    return failure("budget-exceeded", "보정 마스크 작업 메모리를 확보하지 못했어요.");
   }
   return applyStudioLayerLiftCorrectionStrokeInPlace({
     ...input,

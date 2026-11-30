@@ -287,7 +287,7 @@ export function StudioBubbleEmotionGallery(): ReactElement {
         <div>
           <h2 className="text-lg font-bold text-fg-1">{tx("감정 말풍선 갤러리")}</h2>
           <p className="text-sm text-fg-3">
-            {tx("대사의 감정에 따라 말풍선 모양·글자 크기가 바뀌어요. 대사를 입력하면 6가지 감정으로 바로 미리볼 수 있습니다.")}
+            {tx("대사의 감정에 따라 말풍선 모양·글자 크기가 바뀌어요. 대사를 입력하면 6가지 감정으로 바로 미리볼 수 있어요.")}
           </p>
         </div>
       </header>
@@ -388,7 +388,7 @@ export function StudioBubbleEmotionGallery(): ReactElement {
       <footer className="flex items-start gap-2 rounded-xl bg-bg/60 p-3 text-xs text-fg-4">
         <Wand2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <p>
-          {tx("감정에 따라 말풍선 형태와 글자 크기를 바꾸는 아이디어는 Yang et al.(2021), 생각 말풍선 꼬리는 Comic Chat(Siggraph 1996)에서 가져왔습니다.")}
+          {tx("감정에 따라 말풍선 형태와 글자 크기를 바꾸는 아이디어는 Yang et al.(2021), 생각 말풍선 꼬리는 Comic Chat(Siggraph 1996)에서 가져왔어요.")}
         </p>
       </footer>
     </section>

@@ -90,18 +90,18 @@ export function StudioLayerFilterPresetShelf({
         filters,
       })
     );
-    setAnnouncement(`${normalizedName} 조건 프리셋을 저장했습니다.`);
+    setAnnouncement(`${normalizedName} 조건 프리셋을 저장했어요.`);
     setName("");
   }
 
   function applyPreset(preset: StudioLayerFilterPreset) {
     setFilters(() => cloneStudioLayerNavigatorFilters(preset.filters));
-    setAnnouncement(`${preset.name} 조건 프리셋을 적용했습니다.`);
+    setAnnouncement(`${preset.name} 조건 프리셋을 적용했어요.`);
   }
 
   function deletePreset(preset: StudioLayerFilterPreset) {
     setPresets((current) => removeStudioLayerFilterPreset(current, preset.id));
-    setAnnouncement(`${preset.name} 조건 프리셋을 삭제했습니다.`);
+    setAnnouncement(`${preset.name} 조건 프리셋을 삭제했어요.`);
   }
 
   return (
@@ -113,7 +113,7 @@ export function StudioLayerFilterPresetShelf({
       <div className="flex items-start justify-between gap-2">
         <div>
           <h4 id={`${inputId}-title`} className="text-[0.65rem] font-bold text-fg-2">조건 프리셋</h4>
-          <p className="text-[0.58rem] text-fg-3">현재 구조 필터와 스마트 보기를 브라우저에 저장합니다.</p>
+          <p className="text-[0.58rem] text-fg-3">현재 구조 필터와 스마트 보기를 브라우저에 저장해요.</p>
         </div>
         <span className="shrink-0 rounded-full bg-raised px-1.5 py-0.5 text-[0.55rem] tabular-nums text-fg-3">
           {presets.length}/{STUDIO_LAYER_FILTER_PRESET_LIMIT}
@@ -189,7 +189,7 @@ export function StudioLayerFilterPresetShelf({
         </ul>
       ) : (
         <p className="mt-2 rounded-md border border-dashed border-line px-2 py-1.5 text-[0.58rem] text-fg-3">
-          반복 작업용 조건을 최대 {STUDIO_LAYER_FILTER_PRESET_LIMIT}개 저장할 수 있습니다. 검색 문구는 저장하지 않습니다.
+          반복 작업용 조건을 최대 {STUDIO_LAYER_FILTER_PRESET_LIMIT}개 저장할 수 있어요. 검색 문구는 저장하지 않아요.
         </p>
       )}
 

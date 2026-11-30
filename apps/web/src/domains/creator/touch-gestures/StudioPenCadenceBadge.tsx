@@ -321,7 +321,7 @@ export function StudioPenCadenceBadge({
             onPointerCancel={handleProbePointerUp}
             className="flex min-h-11 touch-none select-none items-center justify-between gap-2 rounded-xl border border-dashed border-line-strong bg-panel/80 px-3 py-2 text-[0.68rem] text-fg-2"
           >
-            <span>이 영역에 스타일러스로 선을 그어 120Hz/240Hz 지연과 지터를 즉시 실측합니다.</span>
+            <span>이 영역에 스타일러스로 선을 그어 120Hz/240Hz 지연과 지터를 즉시 실측해요.</span>
             <span className="shrink-0 font-semibold text-fg-3 tabular-nums">
               표본 {snapshot.sampleCount}건
             </span>

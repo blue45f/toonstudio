@@ -218,7 +218,7 @@ export function StudioDrawingInputHudStrip({
             : bt(`보조 도구 접기 · 활성 ${activeAuxCount}개`, `Collapse auxiliary tools · ${activeAuxCount} active`)
         }
         title={bt(
-          `보조 도구(필압·스냅·반전·대칭·원근·가이드) 접기/펼치기 · 현재 활성 ${activeAuxCount}개`,
+          `필압, 스냅, 반전, 대칭, 원근, 가이드 같은 보조 도구를 접거나 펼쳐요. 지금 ${activeAuxCount}개 켜져 있어요`,
           `Toggle auxiliary drawing tools · ${activeAuxCount} active`,
         )}
       >

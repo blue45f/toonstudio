@@ -45,7 +45,7 @@ describe("resolveStudioDraftOperationSyncAssistant", () => {
     expect(model.visible).toBe(true);
     expect(model.tone).toBe("warning");
     expect(model.compactLabel).toBe("오프라인 변경 1개 검토 필요");
-    expect(model.serverSummary).toContain("아직 확인되지 않았습니다");
+    expect(model.serverSummary).toContain("아직 확인되지 않았어요");
     expect(model.serverSummary).not.toContain("다른 기기에서 이어서 작업");
   });
 
@@ -83,7 +83,7 @@ describe("resolveStudioDraftOperationSyncAssistant", () => {
       localRole: null,
     }));
 
-    expect(model.operationSummary).toBe("팀 서버와 이 기기의 복구 저장소에 원고를 보호합니다.");
+    expect(model.operationSummary).toBe("팀 서버와 이 기기의 복구 저장소에 원고를 보호해요.");
     expect(model.detail).toBe(model.operationSummary);
     expect(model.visible).toBe(false);
     expect(model.tone).toBe("success");
@@ -119,7 +119,7 @@ describe("resolveStudioDraftOperationSyncAssistant", () => {
       serverRevision: null,
     }));
 
-    expect(model.operationSummary).toBe("팀 서버와 이 기기의 복구 저장소에 원고를 보호합니다.");
+    expect(model.operationSummary).toBe("팀 서버와 이 기기의 복구 저장소에 원고를 보호해요.");
     expect(model.serverSummary).toBe("아직 서버 원고가 없습니다. 첫 초안 저장 후 다른 기기에서 이어갈 수 있습니다.");
   });
 
@@ -158,7 +158,7 @@ describe("resolveStudioDraftOperationSyncAssistant", () => {
     expect(model.compactLabel).toBe("오프라인 · 변경 3건 전송 대기");
     expect(model.primaryAction).toBe("retry");
     expect(model.ariaLiveMessage).toBe("오프라인 · 변경 3건 전송 대기. 서버 연결을 기다리고 있어요.");
-    expect(model.operationSummary).toBe("협업 변경 3건이 이 기기의 전송 대기열에 저장됐습니다. 아직 팀 서버에 반영되지 않았습니다.");
+    expect(model.operationSummary).toBe("협업 변경 3건이 이 기기의 전송 대기열에 저장됐어요. 아직 팀 서버에 반영되지 않았어요.");
     expect(model.detail).toBe(model.operationSummary);
     expect(model.serverSummary).toContain("대기 변경이 끝난 뒤");
   });

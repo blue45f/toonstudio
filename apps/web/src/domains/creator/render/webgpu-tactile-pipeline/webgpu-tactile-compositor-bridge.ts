@@ -230,7 +230,7 @@ function buildSelection(backend: NativeRenderBackendId, cap: NativeRenderCapabil
     zeroCopyTileUpload: false,
     maxRecommendedTileCacheCount: 0,
     negotiatedFeatures: Object.freeze([...features]),
-    reason: `${reason} 기능 프로브에 따른 후보이며 실제 GPU/Rust 커널 실행·f16 저장·캐시 용량은 검증하지 않았습니다.`,
+    reason: `${reason} 기능 프로브에 따른 후보이며 실제 GPU/Rust 커널 실행·f16 저장·캐시 용량은 검증하지 않았어요.`,
     selectionScope: "capability-candidate-only" as const,
     executionVerified: false as const,
   });
@@ -240,24 +240,24 @@ function buildSelection(backend: NativeRenderBackendId, cap: NativeRenderCapabil
 export function selectNativeRenderBackend(capabilities: NativeRenderCapabilitySnapshot): NativeBackendSelectionResult {
   const override = capabilities.preferredOverride;
   if (override && override !== "auto" && isBackendViable(override, capabilities)) {
-    return buildSelection(override, capabilities, `요청된 백엔드(${override})가 기능 검증을 통과해 선택되었습니다.`);
+    return buildSelection(override, capabilities, `요청된 백엔드(${override})가 기능 검증을 통과해 선택됐어요.`);
   }
   if (isBackendViable("webgpu-wgsl", capabilities)) {
-    return buildSelection("webgpu-wgsl", capabilities, "WebGPU 어댑터와 스토리지 버퍼 한도에 따라 WGSL 후보를 선택했습니다.");
+    return buildSelection("webgpu-wgsl", capabilities, "WebGPU 어댑터와 스토리지 버퍼 한도에 따라 WGSL 후보를 선택했어요.");
   }
   if (isBackendViable("rust-wasm64", capabilities)) {
     return buildSelection(
       "rust-wasm64",
       capabilities,
       capabilities.webGpuDeviceLost === true
-        ? "WebGPU 디바이스 손실로 Rust Wasm64(memory64) 후보를 선택했습니다."
-        : "memory64 지원 데스크톱 환경에서 2순위 Rust Wasm64 경로를 선택했습니다.",
+        ? "WebGPU 디바이스 손실로 Rust Wasm64(memory64) 후보를 선택했어요."
+        : "memory64 지원 데스크톱 환경에서 2순위 Rust Wasm64 경로를 선택했어요.",
     );
   }
   if (isBackendViable("rust-wasm32-simd", capabilities)) {
-    return buildSelection("rust-wasm32-simd", capabilities, "Wasm SIMD128 기능 프로브에 따라 32비트 SIMD 후보를 선택했습니다.");
+    return buildSelection("rust-wasm32-simd", capabilities, "Wasm SIMD128 기능 프로브에 따라 32비트 SIMD 후보를 선택했어요.");
   }
-  return buildSelection("canvas2d-tile-fallback", capabilities, "WebGPU·Wasm SIMD128 미지원 환경으로 4순위 Canvas2D 안전 폴백을 선택했습니다.");
+  return buildSelection("canvas2d-tile-fallback", capabilities, "WebGPU·Wasm SIMD128 미지원 환경으로 4순위 Canvas2D 안전 폴백을 선택했어요.");
 }
 
 /** 런타임 WebGPU 어댑터 및 Wasm memory64/SIMD128 기능을 안전하게 프로브한다. */
@@ -321,7 +321,7 @@ export function createTileDispatchBatch(options: {
   boundedTactileInteger(options.requests.length, 0, MAX_TACTILE_DISPATCH_COMMANDS, "dispatch commands");
   const requests = options.requests.map((req) => {
     const [tileWidth, tileHeight] = tactileTileDimensions(req.tileWidth ?? tileSize, req.tileHeight ?? tileSize);
-    if (tileWidth > tileSize || tileHeight > tileSize) throw new RangeError("타일 크기가 배치의 tileSize를 초과했습니다.");
+    if (tileWidth > tileSize || tileHeight > tileSize) throw new RangeError("타일 크기가 배치의 tileSize를 초과했어요.");
     return { ...req, tileWidth, tileHeight,
       tileX: boundedTactileInteger(req.tileX, 0, MAX_TACTILE_CANVAS_DIMENSION, "tile x"),
       tileY: boundedTactileInteger(req.tileY, 0, MAX_TACTILE_CANVAS_DIMENSION, "tile y"),
@@ -389,7 +389,7 @@ export function buildKonvaBypassDispatchPlan(input: KonvaBypassPlanInput): Konva
     if (x1 <= x0 || y1 <= y0) continue;
     const firstX = Math.floor(x0 / tileSize); const lastX = Math.floor((x1 - 1) / tileSize);
     const firstY = Math.floor(y0 / tileSize); const lastY = Math.floor((y1 - 1) / tileSize);
-    if (requests.length + (lastX - firstX + 1) * (lastY - firstY + 1) > MAX_TACTILE_DISPATCH_COMMANDS) throw new RangeError("타일 명령 상한을 초과했습니다.");
+    if (requests.length + (lastX - firstX + 1) * (lastY - firstY + 1) > MAX_TACTILE_DISPATCH_COMMANDS) throw new RangeError("타일 명령 상한을 초과했어요.");
     for (let ty = firstY; ty <= lastY; ty += 1) {
       for (let tx = firstX; tx <= lastX; tx += 1) {
         const originX = tx * tileSize;
@@ -629,8 +629,8 @@ export function executeCpuReferenceTilePass(input: CpuReferenceTilePassInput): C
 export function executeTilePassWithFallback(options: { readonly device: WebGpuComputeDeviceLike | null; readonly pass: CpuReferenceTilePassInput }): TileExecutionResult {
   const cpuReferenceResult = executeCpuReferenceTilePass(options.pass);
   const fallbackReason = options.device
-    ? "GPU 저장 버퍼 바인딩·비동기 검증·완료·결과 회수가 연결되지 않아 CPU 참조로 실행했습니다."
-    : "WebGPU 디바이스가 없어 CPU 참조로 실행했습니다.";
+    ? "GPU 저장 버퍼 바인딩·비동기 검증·완료·결과 회수가 연결되지 않아 CPU 참조로 실행했어요."
+    : "WebGPU 디바이스가 없어 CPU 참조로 실행했어요.";
   return Object.freeze({
     executedBackend: "cpu-reference-parity", fallbackTriggered: true, fallbackReason,
     stage: options.pass.stage, workgroupsX: cpuReferenceResult.workgroupsX, workgroupsY: cpuReferenceResult.workgroupsY, cpuReferenceResult,

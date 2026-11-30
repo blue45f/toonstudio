@@ -383,7 +383,7 @@ export function StudioStoryEditorFindReplace({
       {replacePlan.lockedSkipped > 0 ? (
         <p className="flex items-center gap-1.5 text-xs font-medium text-warn tabular-nums">
           <Lock size={13} aria-hidden />
-          잠긴 대사 {replacePlan.lockedSkipped}건은 보호되어 일괄 치환에서 제외됩니다.
+          잠긴 대사 {replacePlan.lockedSkipped}건은 보호되어 일괄 치환에서 제외돼요.
         </p>
       ) : null}
 

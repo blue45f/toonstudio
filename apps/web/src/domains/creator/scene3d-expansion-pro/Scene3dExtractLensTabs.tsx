@@ -101,7 +101,7 @@ export function Scene3dExtractLensTabs({ activeTab }: { readonly activeTab: Extr
           <h3 className="s3e-card-title">1. 원클릭 3D → 한국 웹툰 3계층 선화·톤 추출</h3>
           <p className="s3e-card-desc">
             깊이·법선 버퍼에서 외곽선(G펜 2.4px), 내부 디테일선(마루펜 0.9px), 2단 셀 명암을
-            독립 레이어로 분리합니다.
+            독립 레이어로 분리해요.
           </p>
           <div className="s3e-pill-row" role="group" aria-label="샘플 3D 씬 선택">
             {WEBTOON_EXTRACT_SCENE_PRESETS.map((item) => (
@@ -200,7 +200,7 @@ export function Scene3dExtractLensTabs({ activeTab }: { readonly activeTab: Extr
           <h3 className="s3e-card-title">2. 박력 과장 원근 렌즈 (히어로 퍼스펙티브)</h3>
           <p className="s3e-card-desc">
             카메라에 가까운 손·무기 정점만 1.0x~1.6x 비선형 과장 배율을 적용하고, 인물 몸통과
-            얼굴 비율은 왜곡 없이 1.000x로 유지합니다.
+            얼굴 비율은 왜곡 없이 1.000x로 유지해요.
           </p>
           <div className="s3e-field">
             <div className="s3e-field-head">
@@ -280,8 +280,8 @@ export function Scene3dExtractLensTabs({ activeTab }: { readonly activeTab: Extr
         <div className="s3e-card">
           <h3 className="s3e-card-title">3. 2~4인 커플·액션 자석 포즈 스냅</h3>
           <p className="s3e-card-desc">
-            포옹·손잡기·업기·검 맞대기·등 맞대기 자세에서 키 차이가 변해도 무릎·상체 각도를 자동
-            보정해 손·어깨 접점 오차를 0.000m로 유지합니다.
+            포옹, 손잡기, 업기, 검 맞대기·등 맞대기 자세에서 키 차이가 변해도 무릎·상체 각도를 자동
+            보정해 손·어깨 접점 오차를 0.000m로 유지해요.
           </p>
           <div className="s3e-pill-row" role="group" aria-label="커플·액션 자석 포즈 선택">
             {MULTI_CHARACTER_SNAP_PRESETS.map((preset) => (
@@ -368,7 +368,7 @@ export function Scene3dExtractLensTabs({ activeTab }: { readonly activeTab: Extr
         <h3 className="s3e-card-title">4. 얼굴 미형 툰 그림자(Face SDF) & 시선 자동 추적</h3>
         <p className="s3e-card-desc">
           광원 각도가 바뀌어도 코·광대의 지저분한 그림자를 차단하고, 눈동자가 해부학적 가동 한계
-          안에서 카메라나 상대를 자연스럽게 응시합니다.
+          안에서 카메라나 상대를 자연스럽게 응시해요.
         </p>
         <div className="s3e-field">
           <div className="s3e-field-head">

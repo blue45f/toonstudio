@@ -25,7 +25,7 @@ import type { StudioWillV1OpcWorkerOptions } from "../studio-will-v1-opc-worker-
 export const STUDIO_WILL_V1_EXPORT_PROFILE_LABEL =
   "ToonStudio bounded WILL v1 Annex B public-spec profile" as const;
 export const STUDIO_WILL_V1_EXPORT_DISCLAIMER =
-  "ToonStudio의 공개 명세 기반 bounded profile이며 Wacom 공식 SDK·인증 파일이 아닙니다." as const;
+  "ToonStudio의 공개 명세 기반 bounded profile이며 Wacom 공식 SDK·인증 파일이 아니에요." as const;
 /** UI export deadline. The generic codec keeps its larger host-configurable ceiling. */
 export const STUDIO_WILL_V1_EXPORT_DEFAULT_TIMEOUT_MS = 30_000;
 
@@ -80,14 +80,14 @@ const WILL_MINIMUM_WIDTH = 1 / 10 ** WILL_DECIMAL_PRECISION;
 
 function willV1ExportTimeoutError(timeoutMs: number): Error {
   const error = new Error(
-    `WILL v1 파일을 ${timeoutMs}ms 안에 만들지 못했습니다. 다시 시도해 주세요.`,
+    `WILL v1 파일을 ${timeoutMs}ms 안에 만들지 못했어요. 다시 시도해 주세요.`,
   );
   error.name = "TimeoutError";
   return error;
 }
 
 function willV1ExportAbortError(): Error {
-  const error = new Error("WILL v1 내보내기를 취소했습니다.");
+  const error = new Error("WILL v1 내보내기를 취소했어요.");
   error.name = "AbortError";
   return error;
 }

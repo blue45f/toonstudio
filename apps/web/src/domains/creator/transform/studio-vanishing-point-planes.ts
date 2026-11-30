@@ -121,7 +121,7 @@ export function solveHomography3x3(src: VpQuad, dst: VpQuad): Homography3x3 {
       }
     }
     if (maxVal < 1e-12) {
-      throw new Error("퇴화 사각형이라 호모그래피 행렬을 계산할 수 없습니다.");
+      throw new Error("퇴화 사각형이라 호모그래피 행렬을 계산할 수 없어요.");
     }
     if (pivotRow !== col) {
       [A[col], A[pivotRow]] = [A[pivotRow]!, A[col]!];
@@ -168,7 +168,7 @@ function buildPlaneFromQuad(input: {
   readonly bendAngleDeg: number;
 }): VanishingPointPlane {
   if (!isValidConvexVpQuad(input.quad)) {
-    throw new Error(`유효한 볼록 사각형이 아닙니다: ${input.planeId}`);
+    throw new Error(`유효한 볼록 사각형이 아니에요: ${input.planeId}`);
   }
   const w = Math.max(1e-3, input.widthWorld);
   const h = Math.max(1e-3, input.heightWorld);
@@ -249,7 +249,7 @@ export function tearOffOrthogonalPlane(
   },
 ): VanishingPointCage {
   const parent = cage.planes.get(options.parentPlaneId);
-  if (!parent) throw new Error(`부모 평면을 찾을 수 없습니다: ${options.parentPlaneId}`);
+  if (!parent) throw new Error(`부모 평면을 찾을 수 없어요: ${options.parentPlaneId}`);
   const depth = Math.max(1e-3, options.depthWorld);
   const bendAngleDeg = options.bendAngleDeg ?? 90;
 
@@ -403,7 +403,7 @@ export function tracePointAcrossCageCorner(
   readonly localScale: number;
 } {
   const current = cage.planes.get(startPlaneId);
-  if (!current) throw new Error(`평면을 찾을 수 없습니다: ${startPlaneId}`);
+  if (!current) throw new Error(`평면을 찾을 수 없어요: ${startPlaneId}`);
 
   const rawU = startUv.x + deltaWorld.x;
   const rawV = startUv.y + deltaWorld.y;

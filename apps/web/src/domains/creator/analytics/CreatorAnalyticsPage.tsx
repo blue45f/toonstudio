@@ -148,7 +148,7 @@ export function CreatorAnalyticsPage() {
           <p className="mt-3 max-w-xl text-pretty break-keep text-base leading-relaxed text-fg-2">
             {t(
               "creatorAnalytics.subtitle",
-              "시리즈별 조회·좋아요·댓글·구독 전환과 회차별 리텐션을 한눈에 봅니다."
+              "시리즈별 조회수, 좋아요, 댓글, 구독 전환과 회차별 리텐션을 함께 봐요."
             )}
           </p>
             </div>
@@ -334,7 +334,7 @@ export function CreatorAnalyticsPage() {
                 badge={sampleBadge}
                 insight={t(
                   "creatorAnalytics.traffic.insight",
-                  "어디서 독자가 들어오는지 알면 홍보·연재 전략이 선명해집니다."
+                  "독자가 어디서 들어오는지 알면 홍보와 연재 전략을 세우기 쉬워요."
                 )}
               >
                 <TrafficSources sources={payload.trafficSources} />
@@ -358,7 +358,7 @@ export function CreatorAnalyticsPage() {
 
         {!displayed && !loading && !error && !notConnected ? (
           <p className="py-16 text-center text-sm text-fg-3">
-            {t("creatorAnalytics.empty", "표시할 데이터가 없습니다.")}
+            {t("creatorAnalytics.empty", "표시할 데이터가 없어요.")}
           </p>
         ) : null}
       </Container>

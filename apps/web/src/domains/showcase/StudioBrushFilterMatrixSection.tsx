@@ -71,7 +71,7 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
             </h2>
             <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
               {locale === "ko"
-                ? `ToonStudio는 선택 가능 무료 기본 브러시 ${BRUSH_FILTER_SUMMARY_STATS.selectableFreeBrushes}종(Core+Pro ${BRUSH_FILTER_SUMMARY_STATS.coreProBrushes} + MyPaint CC0 ${BRUSH_FILTER_SUMMARY_STATS.mypaintCc0Brushes} + 글로벌 시그니처 ${BRUSH_FILTER_SUMMARY_STATS.globalSignatureFreeBrushes} · 전체 등록 ${BRUSH_FILTER_SUMMARY_STATS.totalRegisteredBrushes}종, 100% 무료)과 무료 기본 필터 ${BRUSH_FILTER_SUMMARY_STATS.freeFiltersTotal}종(스튜디오 ${BRUSH_FILTER_SUMMARY_STATS.studioCatalogFilters} + Photoshop-Web ${BRUSH_FILTER_SUMMARY_STATS.photoshopWebFilters} + 마스터 LUT/웹툰 ${BRUSH_FILTER_SUMMARY_STATS.masterLutWebtoonFilters})을 실측 정본 그대로 공개합니다. 경쟁 6개 도구의 실제 강점도 숨기지 않고 병기합니다.`
+                ? `ToonStudio는 선택 가능 무료 기본 브러시 ${BRUSH_FILTER_SUMMARY_STATS.selectableFreeBrushes}종(Core+Pro ${BRUSH_FILTER_SUMMARY_STATS.coreProBrushes} + MyPaint CC0 ${BRUSH_FILTER_SUMMARY_STATS.mypaintCc0Brushes} + 글로벌 시그니처 ${BRUSH_FILTER_SUMMARY_STATS.globalSignatureFreeBrushes} · 전체 등록 ${BRUSH_FILTER_SUMMARY_STATS.totalRegisteredBrushes}종, 100% 무료)과 무료 기본 필터 ${BRUSH_FILTER_SUMMARY_STATS.freeFiltersTotal}종(스튜디오 ${BRUSH_FILTER_SUMMARY_STATS.studioCatalogFilters} + Photoshop-Web ${BRUSH_FILTER_SUMMARY_STATS.photoshopWebFilters} + 마스터 LUT/웹툰 ${BRUSH_FILTER_SUMMARY_STATS.masterLutWebtoonFilters})을 실측 정본 그대로 공개해요. 경쟁 6개 도구의 실제 강점도 숨기지 않고 병기해요.`
                 : `ToonStudio ships ${BRUSH_FILTER_SUMMARY_STATS.selectableFreeBrushes} selectable free built-in brushes (${BRUSH_FILTER_SUMMARY_STATS.coreProBrushes} Core+Pro + ${BRUSH_FILTER_SUMMARY_STATS.mypaintCc0Brushes} MyPaint CC0 + ${BRUSH_FILTER_SUMMARY_STATS.globalSignatureFreeBrushes} Global Signature; ${BRUSH_FILTER_SUMMARY_STATS.totalRegisteredBrushes} total registered, 100% free) and ${BRUSH_FILTER_SUMMARY_STATS.freeFiltersTotal} free built-in filters (${BRUSH_FILTER_SUMMARY_STATS.studioCatalogFilters} Studio + ${BRUSH_FILTER_SUMMARY_STATS.photoshopWebFilters} Photoshop-Web + ${BRUSH_FILTER_SUMMARY_STATS.masterLutWebtoonFilters} Master LUT/Webtoon), while crediting every competitor's strengths transparently.`}
             </p>
           </div>
@@ -236,7 +236,7 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
         </h2>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
           {locale === "ko"
-            ? "단순 페인팅 앱과 달리 실제 .pptx OOXML 제작, 미리캔버스·Canva·Figma 올인원 웹 디자인, HLC/CRDT 오프라인 무손실 병합, 홀로그램 WebXR 5-평면 웹툰, 아이디어→완성 웹툰 6단계 파이프라인, UHD 4K~8K 엣지 그리드까지 한 스튜디오에 통합했습니다."
+            ? "단순 페인팅 앱과 달리 실제 .pptx OOXML 제작, 미리캔버스·Canva·Figma 올인원 웹 디자인, HLC/CRDT 오프라인 무손실 병합, 홀로그램 WebXR 5-평면 웹툰, 아이디어→완성 웹툰 6단계 파이프라인, UHD 4K~8K 엣지 그리드까지 한 스튜디오에 통합했어요."
             : "Unifies native .pptx OOXML authoring, MiriCanvas/Canva/Figma web design, HLC/CRDT lossless offline merging, 5-plane Holographic WebXR comics, a 6-stage Idea-to-Webtoon pipeline, and UHD 4K-8K edge rendering inside one workspace."}
         </p>
 
@@ -337,7 +337,7 @@ export function StudioBrushFilterMatrixSection({ locale }: { readonly locale: "k
         </h2>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">
           {locale === "ko"
-            ? "현재 절차적 기본 캐릭터의 미형·다양성 한계를 숨기지 않고 진단하며, 웹툰 실무에 바로 투입 가능한 4대 돌파 아키텍처를 단계별 내재화하고 있습니다."
+            ? "현재 절차적 기본 캐릭터의 미형·다양성 한계를 숨기지 않고 진단하며, 웹툰 실무에 바로 투입 가능한 4대 돌파 아키텍처를 단계별 내재화하고 있어요."
             : "Candidly diagnoses where procedural characters still trail VRoid Studio and CC4 today, paired with our 4-pillar architecture to win webtoon production."}
         </p>
 

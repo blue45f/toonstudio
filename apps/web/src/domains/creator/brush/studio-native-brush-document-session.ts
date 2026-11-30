@@ -22,7 +22,7 @@ interface Lease {
   completed: number;
   idleUntil: number;
 }
-function cancelled(): DOMException { return new DOMException("네이티브 브러시 세션을 종료했습니다.", "AbortError"); }
+function cancelled(): DOMException { return new DOMException("네이티브 브러시 세션을 종료했어요.", "AbortError"); }
 
 /**
  * One inspector, at most one selected Worker, one active operation. No global pool or prewarm.

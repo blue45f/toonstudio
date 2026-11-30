@@ -71,7 +71,7 @@ export function onCrdtBinaryUpdate(this: StudioLiveSocketTransportHost, value: u
   });
   if (!update) {
     this.restartAfterCrdtWireFailure(
-      "손상된 바이너리 공동 편집 업데이트를 감지해 안전하게 다시 연결합니다."
+      "손상된 바이너리 공동 편집 업데이트를 감지해 안전하게 다시 연결해요."
     );
     return;
   }
@@ -161,7 +161,7 @@ export function emitWithAck(this: StudioLiveSocketTransportHost,
       return;
     }
     if (!isRecord(value) || value.ok !== true) {
-      const message = "팀 서버 응답을 확인하지 못했습니다.";
+      const message = "팀 서버 응답을 확인하지 못했어요.";
       onFailure?.(message);
       this.emitStatus({
         state: "error",
@@ -187,7 +187,7 @@ export function emitCrdtWithAck<T>(this: StudioLiveSocketTransportHost,
   if (!this.ready) {
     return Promise.reject(createStudioCrdtRetryableError(
       "disconnected",
-      "팀 CRDT 연결이 준비되지 않았습니다.",
+      "팀 CRDT 연결이 준비되지 않았어요.",
       "connection"
     ));
   }
@@ -203,7 +203,7 @@ export function emitCrdtWithAck<T>(this: StudioLiveSocketTransportHost,
       if (!this.pendingCrdtOperations.delete(operation)) return;
       const error = createStudioCrdtRetryableError(
         "timeout",
-        "팀 서버의 CRDT 응답 시간이 초과되었습니다.",
+        "팀 서버의 CRDT 응답 시간이 초과됐어요.",
         "timeout"
       );
       this.emitStatus({ state: "error", message: error.message, recoverable: true });
@@ -220,7 +220,7 @@ export function emitCrdtWithAck<T>(this: StudioLiveSocketTransportHost,
       ) {
         reject(createStudioCrdtRetryableError(
           "connection_changed",
-          "연결이 변경되어 CRDT 작업을 다시 시도해야 합니다.",
+          "연결이 변경되어 CRDT 작업을 다시 시도해야 해요.",
           "connection"
         ));
         return;
@@ -244,12 +244,12 @@ export function emitCrdtWithAck<T>(this: StudioLiveSocketTransportHost,
         const error = failClosed
           ? createStudioCrdtRetryableError(
               "connection_changed",
-              "바이너리 CRDT 응답을 확인하지 못해 안전하게 다시 연결합니다.",
+              "바이너리 CRDT 응답을 확인하지 못해 안전하게 다시 연결해요.",
               "connection"
             )
           : createStudioCrdtPermanentError(
               "invalid_response",
-              "팀 서버의 CRDT 응답을 확인하지 못했습니다.",
+              "팀 서버의 CRDT 응답을 확인하지 못했어요.",
               "server-response"
             );
         this.emitStatus({ state: "error", message: error.message, recoverable: true });
@@ -264,12 +264,12 @@ export function emitCrdtWithAck<T>(this: StudioLiveSocketTransportHost,
         const error = failClosed
           ? createStudioCrdtRetryableError(
               "connection_changed",
-              "바이너리 CRDT 응답이 손상되어 안전하게 다시 연결합니다.",
+              "바이너리 CRDT 응답이 손상되어 안전하게 다시 연결해요.",
               "connection"
             )
           : createStudioCrdtPermanentError(
               "invalid_response",
-              "팀 서버의 CRDT 응답 형식이 올바르지 않습니다.",
+              "팀 서버의 CRDT 응답 형식이 올바르지 않아요.",
               "server-response"
             );
         this.emitStatus({ state: "error", message: error.message, recoverable: true });
@@ -285,12 +285,12 @@ export function emitCrdtWithAck<T>(this: StudioLiveSocketTransportHost,
         const error = failClosed
           ? createStudioCrdtRetryableError(
               "connection_changed",
-              "바이너리 CRDT 응답 식별자가 일치하지 않아 안전하게 다시 연결합니다.",
+              "바이너리 CRDT 응답 식별자가 일치하지 않아 안전하게 다시 연결해요.",
               "connection"
             )
           : createStudioCrdtPermanentError(
               "response_mismatch",
-              "팀 서버의 CRDT 응답 식별자가 요청과 일치하지 않습니다.",
+              "팀 서버의 CRDT 응답 식별자가 요청과 일치하지 않아요.",
               "server-response"
             );
         this.emitStatus({ state: "error", message: error.message, recoverable: true });

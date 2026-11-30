@@ -212,11 +212,11 @@ export async function loadLocalSystemFontsForLettering(options: LoadLocalSystemF
     rawFonts = await queryLocalFonts();
   } catch (error: unknown) {
     if (isPermissionDeniedError(error)) {
-      return fallbackResult("denied", true, "로컬 폰트 접근 권한이 거부되어 기본 안전 한글 폰트 목록을 표시합니다.");
+      return fallbackResult("denied", true, "로컬 폰트 접근 권한이 거부되어 기본 안전 한글 폰트 목록을 표시해요.");
     }
     const message = error instanceof Error && error.message
       ? error.message
-      : "로컬 시스템 폰트 목록을 불러오지 못해 기본 안전 한글 폰트 목록으로 전환했습니다.";
+      : "로컬 시스템 폰트 목록을 불러오지 못해 기본 안전 한글 폰트 목록으로 전환했어요.";
     return fallbackResult("error", true, message);
   }
 

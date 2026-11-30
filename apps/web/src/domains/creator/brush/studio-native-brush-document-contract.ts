@@ -35,14 +35,14 @@ export interface StudioNativeBrushDocumentResult {
 }
 export function studioNativeBrushSourceRevision(source: DrawEl): string {
   const serialized = JSON.stringify(source);
-  if (serialized.length > 2_000_000) throw new RangeError("선택 획의 설정이 변환 입력 한도를 초과합니다.");
+  if (serialized.length > 2_000_000) throw new RangeError("선택 획의 설정이 변환 입력 한도를 초과해요.");
   return serialized;
 }
 function channel(values: number[] | undefined, count: number, label: string, low: number, high: number): void {
   if (values === undefined) return;
   if (!Array.isArray(values) || values.length !== count
     || values.some((value) => !Number.isFinite(value) || value < low || value > high)) {
-    throw new TypeError(`${label} 입력이 좌표와 일치하지 않거나 범위를 벗어났습니다.`);
+    throw new TypeError(`${label} 입력이 좌표와 일치하지 않거나 범위를 벗어났어요.`);
   }
 }
 /** Explicit re-interpretation of a finished centerline, never a silent replacement of its brush. */
@@ -62,19 +62,19 @@ export function planStudioNativeBrushDocument(
     || (source.blendMode && source.blendMode !== "source-over")
     || (source.symmetry && source.symmetry.type !== "none")
     || source.gradient || source.pattern || source.sketch?.enabled || source.fill) {
-    throw new Error("마스크·클리핑·혼합·대칭·채움 효과가 있는 획은 아직 네이티브 변환을 지원하지 않습니다.");
+    throw new Error("마스크·클리핑·혼합·대칭·채움 효과가 있는 획은 아직 네이티브 변환을 지원하지 않아요.");
   }
   const { documentWidth, documentHeight } = options;
   if (![documentWidth, documentHeight].every((value) => Number.isSafeInteger(value) && value > 0 && value <= 1_000_000)) {
-    throw new RangeError("문서 크기가 올바르지 않습니다.");
+    throw new RangeError("문서 크기가 올바르지 않아요.");
   }
-  if (!nativeBrushProbeEngine(options.engine)) throw new TypeError("지원하지 않는 브러시 엔진입니다.");
+  if (!nativeBrushProbeEngine(options.engine)) throw new TypeError("지원하지 않는 브러시 엔진이에요.");
   if (typeof source.stroke !== "string" || !/^#[0-9a-f]{6}$/iu.test(source.stroke)
     || !Number.isFinite(source.strokeWidth) || source.strokeWidth < 1 || source.strokeWidth > 128) {
-    throw new Error("변환할 획은 #RRGGBB 단색과 1–128px 굵기여야 합니다.");
+    throw new Error("변환할 획은 #RRGGBB 단색과 1–128px 굵기여야 해요.");
   }
   if (options.style === "mypaint-library" && options.engine !== "libmypaint") {
-    throw new Error("CC0 MyPaint 라이브러리 브러시는 libmypaint 엔진에서만 변환할 수 있습니다.");
+    throw new Error("CC0 MyPaint 라이브러리 브러시는 libmypaint 엔진에서만 변환할 수 있어요.");
   }
   const library = options.style === "mypaint-library" ? findStudioMypaintCc0Brush(options.mypaintBrushId ?? "") : null;
   if (options.style === "mypaint-library") {
@@ -89,11 +89,11 @@ export function planStudioNativeBrushDocument(
   };
   validateNativeBrushProbeConfig(config);
   if (source.opacity !== undefined && (!Number.isFinite(source.opacity) || source.opacity <= 0 || source.opacity > 1)) {
-    throw new RangeError("선택 획의 불투명도가 올바르지 않습니다.");
+    throw new RangeError("선택 획의 불투명도가 올바르지 않아요.");
   }
   if (!Array.isArray(source.points) || source.points.length < 2 || source.points.length % 2
     || source.points.length / 2 > NATIVE_BRUSH_PROBE_MAX_SAMPLES) {
-    throw new RangeError("한 번에 최대 8,192개 입력점의 획을 변환할 수 있습니다.");
+    throw new RangeError("한 번에 최대 8,192개 입력점의 획을 변환할 수 있어요.");
   }
   const count = source.points.length / 2;
   channel(source.pressures, count, "필압", 0, 1);
@@ -104,7 +104,7 @@ export function planStudioNativeBrushDocument(
   for (let i = 0; i < source.points.length; i += 2) {
     const x = source.points[i]!, y = source.points[i + 1]!;
     if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x > documentWidth || y > documentHeight) {
-      throw new RangeError("문서 바깥 좌표가 있는 획은 자르지 않고 변환을 중단합니다.");
+      throw new RangeError("문서 바깥 좌표가 있는 획은 자르지 않고 변환을 중단해요.");
     }
     minX = Math.min(minX, x); minY = Math.min(minY, y);
     maxX = Math.max(maxX, x); maxY = Math.max(maxY, y);
@@ -122,22 +122,22 @@ export function planStudioNativeBrushDocument(
   const surface = { width: right - x, height: bottom - y };
   if (library && Math.max(surface.width, surface.height) > NATIVE_BRUSH_DOCUMENT_MAX_DIMENSION) {
     throw new RangeError(`${library.name}: 이 획의 굵기·속도에서 물감이 닿을 수 있는 여백 ${halo}px 까지 넣으면 변환 표면이 `
-      + `${NATIVE_BRUSH_DOCUMENT_MAX_DIMENSION}px 를 넘습니다. 굵기를 줄이거나 획을 짧게 나눠 다시 시도하세요.`);
+      + `${NATIVE_BRUSH_DOCUMENT_MAX_DIMENSION}px 를 넘어요. 굵기를 줄이거나 획을 짧게 나눠 다시 시도하세요.`);
   }
   validateNativeBrushSurface(surface); // Never silently downscale a large source to fit.
   const samples: NativeBrushProbeSample[] = [];
   let lastTime = 0;
   for (let i = 0; i < count; i += 1) {
     const tMs = source.sampleTimeOffsets?.[i] ?? i * 8;
-    if (tMs < lastTime) throw new RangeError("저장된 획 시간이 역전되어 변환하지 않았습니다.");
+    if (tMs < lastTime) throw new RangeError("저장된 획 시간이 역전되어 변환하지 않았어요.");
     lastTime = tMs;
     samples.push({ x: source.points[i * 2]! - x, y: source.points[i * 2 + 1]! - y,
       pressure: source.pressures?.[i] ?? 0.5,
       tiltX: (source.tiltXs?.[i] ?? 0) / 90, tiltY: (source.tiltYs?.[i] ?? 0) / 90, tMs });
   }
   const warnings: string[] = [];
-  if (!source.pressures) warnings.push("저장된 필압이 없어 일정한 필압 0.5로 변환합니다.");
-  if (!source.sampleTimeOffsets) warnings.push("저장된 시간이 없어 입력점마다 8ms 간격으로 재생합니다.");
+  if (!source.pressures) warnings.push("저장된 필압이 없어 일정한 필압 0.5로 변환해요.");
+  if (!source.sampleTimeOffsets) warnings.push("저장된 시간이 없어 입력점마다 8ms 간격으로 재생해요.");
   return { sourceElementId: source.id, sourceRevision: studioNativeBrushSourceRevision(source),
     engine: options.engine, config, surface, bounds: { x, y, ...surface }, samples,
     clipEdges: [x === 0, y === 0, right === documentWidth, bottom === documentHeight], warnings };

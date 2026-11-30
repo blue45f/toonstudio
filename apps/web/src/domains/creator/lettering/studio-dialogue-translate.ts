@@ -241,15 +241,15 @@ export function parseTranslationResponse(
   expectedIds: readonly string[]
 ): { ok: true; translations: Map<string, string> } | { ok: false; error: string } {
   const jsonText = extractJsonArrayLiteral(raw);
-  if (!jsonText) return { ok: false, error: "응답에서 번역 결과(JSON 배열)를 찾을 수 없습니다." };
+  if (!jsonText) return { ok: false, error: "응답에서 번역 결과(JSON 배열)를 찾을 수 없어요." };
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(jsonText);
   } catch {
-    return { ok: false, error: "번역 응답을 해석하지 못했습니다(JSON 형식이 아닙니다)." };
+    return { ok: false, error: "번역 응답을 해석하지 못했어요(JSON 형식이 아니에요)." };
   }
-  if (!Array.isArray(parsed)) return { ok: false, error: "번역 응답 형식이 배열이 아닙니다." };
+  if (!Array.isArray(parsed)) return { ok: false, error: "번역 응답 형식이 배열이 아니에요." };
 
   const expected = new Set(expectedIds);
   const translations = new Map<string, string>();

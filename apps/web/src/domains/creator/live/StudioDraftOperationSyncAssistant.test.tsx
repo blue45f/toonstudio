@@ -103,7 +103,7 @@ describe("StudioDraftOperationSyncAssistant", () => {
     }));
 
     const dialog = screen.getByRole("dialog", { name: "기기·서버 동기화" });
-    expect(within(dialog).getAllByText("팀 서버와 이 기기의 복구 저장소에 원고를 보호합니다.").length)
+    expect(within(dialog).getAllByText("팀 서버와 이 기기의 복구 저장소에 원고를 보호해요.").length)
       .toBeGreaterThan(0);
   });
 
@@ -127,7 +127,7 @@ describe("StudioDraftOperationSyncAssistant", () => {
     }));
 
     const dialog = screen.getByRole("dialog", { name: "기기·서버 동기화" });
-    expect(within(dialog).queryByText("팀 서버와 이 기기의 복구 저장소에 원고를 보호합니다."))
+    expect(within(dialog).queryByText("팀 서버와 이 기기의 복구 저장소에 원고를 보호해요."))
       .toBeNull();
     expect(within(dialog).getAllByText("새 변경이 팀 서버에 모두 반영되었습니다.").length)
       .toBeGreaterThan(0);
@@ -157,9 +157,9 @@ describe("StudioDraftOperationSyncAssistant", () => {
     }));
 
     expect(screen.getByRole("dialog", { name: "기기·서버 동기화" })).not.toBeNull();
-    expect(screen.getByText("이 탭이 원고의 기기 복구 저장을 담당합니다.")).toBeTruthy();
-    expect(screen.getAllByText(/협업 변경 3건이 이 기기의 전송 대기열에 저장됐습니다/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/아직 팀 서버에 반영되지 않았습니다/).length).toBeGreaterThan(0);
+    expect(screen.getByText("이 탭이 원고의 기기 복구 저장을 담당해요.")).toBeTruthy();
+    expect(screen.getAllByText(/협업 변경 3건이 이 기기의 전송 대기열에 저장됐어요/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/아직 팀 서버에 반영되지 않았어요/).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "서버 연결 다시 확인" }));
     expect(retryServer).toHaveBeenCalledTimes(1);
   });
@@ -259,7 +259,7 @@ describe("열린 부유 동기화 창의 늦은 충돌", () => {
     expect(screen.getByRole("dialog")).toBe(dialog);
     expect(within(dialog).getByText("선택 저장 중…")).toBeTruthy();
     await act(async () => { finish(); await decision; });
-    expect(within(dialog).getByText(/공유본 유지 결정을 저장했습니다/)).toBeTruthy();
+    expect(within(dialog).getByText(/공유본 유지 결정을 저장했어요/)).toBeTruthy();
     const section = dialog.querySelector("[data-studio-offline-conflict-resolution]");
     expect(section).not.toBeNull();
     expect(document.activeElement).toBe(section);

@@ -438,7 +438,7 @@ export function evaluateArtJamStrokeMilestone(
     progressToNext01: Number(progressToNext01.toFixed(4)),
     celebrationMessageKo:
       newlyCrossedMilestone !== null
-        ? `축하합니다! 공동 캔버스 누적 ${newlyCrossedMilestone.toLocaleString("en-US")}획을 돌파했습니다!`
+        ? `축하해요! 공동 캔버스 누적 ${newlyCrossedMilestone.toLocaleString("en-US")}획을 돌파했어요!`
         : null,
     celebrationMessageEn:
       newlyCrossedMilestone !== null

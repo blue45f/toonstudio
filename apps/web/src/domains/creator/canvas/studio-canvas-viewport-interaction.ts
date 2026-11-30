@@ -496,9 +496,9 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
   const alignmentSelectionDisabledReason =
     selectionMutationDisabledReason ??
     (selectionLockedCount > 0
-      ? "잠긴 객체가 포함되어 있어 정렬·분배·반전할 수 없어요. 선택 항목의 잠금을 모두 해제하세요."
+      ? "잠긴 객체가 있어서 정렬, 분배, 반전을 할 수 없어요. 선택 항목의 잠금을 모두 해제하세요."
       : topLevelSelectedGroupIds.size > 0 && !completeSelectionGroup
-        ? "여러 그룹의 내부 배치를 보호하려고 정렬·분배·반전을 잠갔어요. 그룹 하나씩 선택해 주세요."
+        ? "여러 그룹의 내부 배치를 지키려고 정렬, 분배, 반전을 잠갔어요. 그룹을 하나씩 선택해 주세요."
         : null);
   // Multi-marquee (2+) or single freehand stroke — strokes have no Konva Transformer, so
   // they share the uniform-resize proxy used for groups (competitive free-scale on one layer).
@@ -598,13 +598,13 @@ export function useStudioCanvasViewportInteraction(props: StudioCanvasViewportPr
     ? localizeText(t, "캔버스 배율 잠금을 먼저 해제하세요.", "studio.canvas.zoomLock.blocked")
     : undefined;
   const viewBusyReason = viewTransformSuppressed
-    ? localizeText(t, "내보내기·저장·타임랩스 캡처가 끝난 뒤 보기를 조절하세요.", "studio.canvas.viewBusyHint")
+    ? localizeText(t, "내보내기, 저장, 타임랩스 캡처가 끝난 뒤 보기를 조절하세요.", "studio.canvas.viewBusyHint")
     : undefined;
   const zoomOutUnavailableReason = viewBusyReason ?? zoomLockedReason ?? (zoomOutAtLimit
-    ? localizeText(t, "최소 축소 배율에 도달했습니다.", "studio.canvas.zoomOutLimitReached")
+    ? localizeText(t, "최소 축소 배율에 도달했어요.", "studio.canvas.zoomOutLimitReached")
     : undefined);
   const zoomInUnavailableReason = viewBusyReason ?? zoomLockedReason ?? (zoomInAtLimit
-    ? localizeText(t, "최대 확대 배율에 도달했습니다.", "studio.canvas.zoomInLimitReached")
+    ? localizeText(t, "최대 확대 배율에 도달했어요.", "studio.canvas.zoomInLimitReached")
     : undefined);
   const toggleWheelCanvasMode = () => {
     commitAppSettings({

@@ -93,7 +93,7 @@ describe("StudioExportBookLayoutSection — 책 구성", () => {
     const group = screen.getByRole("group", { name: "책 구성" });
     expect(within(group).getAllByRole("checkbox")).toHaveLength(3);
     expect(group.textContent).toContain("쪽으로 나누지 않고");
-    expect(group.textContent).toContain("일러스트는 첫 페이지로 직접 넣어야 합니다");
-    expect(group.textContent).toContain("인쇄소 규격이 우선입니다");
+    expect(group.textContent).toContain("일러스트는 첫 페이지로 직접 넣어야 해요");
+    expect(group.textContent).toContain("인쇄소 규격이 우선이에요");
   });
 });

@@ -231,22 +231,22 @@ export function StudioCuttoonEditorDialogs(s: StudioCuttoonEditorViewSession) {
       fallback={(
         <StudioHybridDccRouteColdEntryCover
           detail={hybridDccRouteAccess === "pending"
-            ? editorShellStatusText("studio.editorShellStatus.dialogs.dccGateCheckingDetail", "권한·원고·협업 경계를 확인한 뒤 같은 작품의 3D 작업을 엽니다. 기다리는 동안 캔버스와 로컬 3D 원본은 변경되지 않습니다.")
-            : editorShellStatusText("studio.editorShellStatus.dialogs.dccGateDeniedDetail", "이 작품의 3D 원본을 편집할 수 없어 안전하게 캔버스로 돌아갑니다.")}
+            ? editorShellStatusText("studio.editorShellStatus.dialogs.dccGateCheckingDetail", "권한·원고·협업 경계를 확인한 뒤 같은 작품의 3D 작업을 열어요. 기다리는 동안 캔버스와 로컬 3D 원본은 변경되지 않아요.")
+            : editorShellStatusText("studio.editorShellStatus.dialogs.dccGateDeniedDetail", "이 작품의 3D 원본을 편집할 수 없어 안전하게 캔버스로 돌아가요.")}
           label={hybridDccRouteAccess === "pending"
-            ? editorShellStatusText("studio.editorShellStatus.dialogs.dccGateCheckingLabel", "3D 작업 권한을 확인하는 중입니다.")
-            : editorShellStatusText("studio.editorShellStatus.dialogs.dccGateCheckFailedLabel", "3D 편집 권한을 확인하지 못했습니다.")}
+            ? editorShellStatusText("studio.editorShellStatus.dialogs.dccGateCheckingLabel", "3D 작업 권한을 확인하는 중이에요.")
+            : editorShellStatusText("studio.editorShellStatus.dialogs.dccGateCheckFailedLabel", "3D 편집 권한을 확인하지 못했어요.")}
           onClose={() => setHybridDccOpen(false)}
         />
       )}
     >
       <LazyStudioHybridDccRouteGate
         detail={hybridDccRouteAccess === "pending"
-          ? editorShellStatusText("studio.editorShellStatus.dialogs.dccGateCheckingDetail", "권한·원고·협업 경계를 확인한 뒤 같은 작품의 3D 작업을 엽니다. 기다리는 동안 캔버스와 로컬 3D 원본은 변경되지 않습니다.")
-          : editorShellStatusText("studio.editorShellStatus.dialogs.dccGateDeniedDetail", "이 작품의 3D 원본을 편집할 수 없어 안전하게 캔버스로 돌아갑니다.")}
+          ? editorShellStatusText("studio.editorShellStatus.dialogs.dccGateCheckingDetail", "권한·원고·협업 경계를 확인한 뒤 같은 작품의 3D 작업을 열어요. 기다리는 동안 캔버스와 로컬 3D 원본은 변경되지 않아요.")
+          : editorShellStatusText("studio.editorShellStatus.dialogs.dccGateDeniedDetail", "이 작품의 3D 원본을 편집할 수 없어 안전하게 캔버스로 돌아가요.")}
         label={hybridDccRouteAccess === "pending"
-          ? editorShellStatusText("studio.editorShellStatus.dialogs.dccGateCheckingLabel", "3D 작업 권한을 확인하는 중입니다.")
-          : editorShellStatusText("studio.editorShellStatus.dialogs.dccGateCheckFailedLabel", "3D 편집 권한을 확인하지 못했습니다.")}
+          ? editorShellStatusText("studio.editorShellStatus.dialogs.dccGateCheckingLabel", "3D 작업 권한을 확인하는 중이에요.")
+          : editorShellStatusText("studio.editorShellStatus.dialogs.dccGateCheckFailedLabel", "3D 편집 권한을 확인하지 못했어요.")}
         onClose={() => setHybridDccOpen(false)}
         returnFocus={hybridDccReturnFocusRef.current}
       />
@@ -254,7 +254,7 @@ export function StudioCuttoonEditorDialogs(s: StudioCuttoonEditorViewSession) {
   ) : null}
   {hybridDccOpen ? (
     <StudioSurfaceErrorBoundary
-      detail="3D 도구 화면만 안전하게 닫았습니다. 현재 캔버스, 문서 변경, 공동작업 연결과 실행 취소 기록은 그대로 보존되어 있습니다."
+      detail="3D 도구 화면만 안전하게 닫았어요. 현재 캔버스, 문서 변경, 공동작업 연결과 실행 취소 기록은 그대로 보존되어 있어요."
       onExit={() => setHybridDccOpen(false)}
       resetKey={JSON.stringify([
         hybridDccWorkspaceScope,
@@ -268,15 +268,15 @@ export function StudioCuttoonEditorDialogs(s: StudioCuttoonEditorViewSession) {
           <Suspense
             fallback={(
               <StudioHybridDccRouteColdEntryCover
-                detail={editorShellStatusText("studio.editorShellStatus.dialogs.dccModuleLoadingDetail", "편집 권한과 로컬 복구 범위는 확인됐습니다. 무거운 3D 편집 모듈만 불러오는 중입니다.")}
-                label={editorShellStatusText("studio.editorShellStatus.dialogs.dccModuleLoadingLabel", "전문 3D 제작 도구를 여는 중입니다.")}
+                detail={editorShellStatusText("studio.editorShellStatus.dialogs.dccModuleLoadingDetail", "편집 권한과 로컬 복구 범위는 확인됐어요. 무거운 3D 편집 모듈만 불러오는 중이에요.")}
+                label={editorShellStatusText("studio.editorShellStatus.dialogs.dccModuleLoadingLabel", "전문 3D 제작 도구를 여는 중이에요.")}
                 onClose={() => setHybridDccOpen(false)}
               />
             )}
           >
             <LazyStudioHybridDccRouteGate
-              detail={editorShellStatusText("studio.editorShellStatus.dialogs.dccModuleLoadingDetail", "편집 권한과 로컬 복구 범위는 확인됐습니다. 무거운 3D 편집 모듈만 불러오는 중입니다.")}
-              label={editorShellStatusText("studio.editorShellStatus.dialogs.dccModuleLoadingLabel", "전문 3D 제작 도구를 여는 중입니다.")}
+              detail={editorShellStatusText("studio.editorShellStatus.dialogs.dccModuleLoadingDetail", "편집 권한과 로컬 복구 범위는 확인됐어요. 무거운 3D 편집 모듈만 불러오는 중이에요.")}
+              label={editorShellStatusText("studio.editorShellStatus.dialogs.dccModuleLoadingLabel", "전문 3D 제작 도구를 여는 중이에요.")}
               onClose={() => setHybridDccOpen(false)}
               returnFocus={hybridDccReturnFocusRef.current}
             />
@@ -339,7 +339,7 @@ export function StudioCuttoonEditorDialogs(s: StudioCuttoonEditorViewSession) {
             role="status"
             aria-live="polite"
           >
-            에셋 권리 대장을 만드는 중…
+            소재 권리 대장을 만드는 중…
           </div>
         )}
       >
@@ -381,8 +381,8 @@ export function StudioCuttoonEditorDialogs(s: StudioCuttoonEditorViewSession) {
                           ...choice,
                           disabled: true,
                           description: choice.id === "new-page"
-                            ? `프로젝트 저장 한도 ${STUDIO_PROJECT_MAX_PAGES}페이지 또는 페이지당 요소 한도에 도달했습니다.`
-                            : "현재 페이지에 추가하면 페이지당 요소 저장 한도를 넘습니다.",
+                            ? `프로젝트 저장 한도 ${STUDIO_PROJECT_MAX_PAGES}페이지 또는 페이지당 요소 한도에 도달했어요.`
+                            : "현재 페이지에 추가하면 페이지당 요소 저장 한도를 넘어요.",
                         };
                   })
                 : STUDIO_INTERCHANGE_IMPORT_PLACEMENT_CHOICES.map((choice) =>
@@ -390,7 +390,7 @@ export function StudioCuttoonEditorDialogs(s: StudioCuttoonEditorViewSession) {
                       ? {
                           ...choice,
                           disabled: true,
-                          description: `프로젝트 저장 한도 ${STUDIO_PROJECT_MAX_PAGES}페이지에 도달해 현재 페이지 배치만 사용할 수 있습니다.`,
+                          description: `프로젝트 저장 한도 ${STUDIO_PROJECT_MAX_PAGES}페이지에 도달해 현재 페이지 배치만 사용할 수 있어요.`,
                         }
                       : choice
                   )

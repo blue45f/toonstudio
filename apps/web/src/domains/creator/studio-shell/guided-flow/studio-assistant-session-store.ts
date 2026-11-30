@@ -260,9 +260,9 @@ function resolveStudioAssistantSessionStorage(override: Storage | null | undefin
 function readSessionRecord(storage: Storage, projectId: string, ownerId: string | null): Record<string, unknown> | null {
   const raw = storage.getItem(studioAssistantSessionKey(projectId, ownerId));
   if (raw === null) return null;
-  if (raw.length > MAX_SESSION_CHARS) throw new Error("도우미 탭 기록이 저장 한도를 초과했습니다.");
+  if (raw.length > MAX_SESSION_CHARS) throw new Error("도우미 탭 기록이 저장 한도를 초과했어요.");
   const parsed: unknown = JSON.parse(raw);
-  if (!isRecord(parsed)) throw new Error("도우미 탭 기록의 형식이 잘못되었습니다.");
+  if (!isRecord(parsed)) throw new Error("도우미 탭 기록의 형식이 잘못됐어요.");
   return parsed;
 }
 

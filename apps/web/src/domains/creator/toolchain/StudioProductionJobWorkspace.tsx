@@ -244,7 +244,7 @@ export function StudioProductionJobWorkspace({
 
   const cancelJob = useCallback(async (job: StudioProductionJob): Promise<void> => {
     if (!isCurrent()) return;
-    if (!connection.client) throw new Error(creatorSub2StatusText("studio.creatorSub2.status.toolchain.jobWorkspace.runnerNotConnected", "로컬 실행기에 연결되어 있지 않습니다."));
+    if (!connection.client) throw new Error(creatorSub2StatusText("studio.creatorSub2.status.toolchain.jobWorkspace.runnerNotConnected", "로컬 실행기에 연결되어 있지 않아요."));
     const snapshot = await connection.client.cancelJob(job.remoteId ?? job.id, signal ?? undefined);
     await applySnapshot(snapshot, job);
   }, [applySnapshot, connection.client, isCurrent, signal]);
@@ -259,7 +259,7 @@ export function StudioProductionJobWorkspace({
     name: string,
   ): Promise<void> => {
     if (!isCurrent()) return;
-    if (!connection.client) throw new Error(creatorSub2StatusText("studio.creatorSub2.status.toolchain.jobWorkspace.runnerNotConnected", "로컬 실행기에 연결되어 있지 않습니다."));
+    if (!connection.client) throw new Error(creatorSub2StatusText("studio.creatorSub2.status.toolchain.jobWorkspace.runnerNotConnected", "로컬 실행기에 연결되어 있지 않아요."));
     const blob = await connection.client.downloadOutput(job.remoteId ?? job.id, outputId, signal ?? undefined);
     if (!isCurrent()) return;
     const href = URL.createObjectURL(blob);

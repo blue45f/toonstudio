@@ -182,7 +182,7 @@ export function StudioBrushUnifiedMediaControls({
           </p>
           <ToggleRow
             label="임파스토 릴리프 사용"
-            description="쌓인 물감 능선에 광원 하이라이트와 그림자를 표현합니다"
+            description="쌓인 물감 능선에 광원 하이라이트와 그림자를 표현해요"
             checked={oilPrograms.impastoRelief || mediaPhysics.impastoDepth > 0}
             onChange={handleToggleImpastoRelief}
           />
@@ -193,7 +193,7 @@ export function StudioBrushUnifiedMediaControls({
             max={1}
             step={0.05}
             display={`${Math.round(mediaPhysics.impastoDepth * 100)}%`}
-            hint="높을수록 붓자국 능선이 두껍고 입체적으로 살아납니다"
+            hint="높을수록 붓자국 능선이 두껍고 입체적으로 살아나요"
             onChange={handleImpastoDepthChange}
           />
         </div>
@@ -206,7 +206,7 @@ export function StudioBrushUnifiedMediaControls({
           </p>
           <ToggleRow
             label="스펙트럼 감산 혼색 사용"
-            description="청·황 혼합 시 탁한 회색 대신 선명한 녹색 안료 반응을 유지합니다"
+            description="청·황 혼합 시 탁한 회색 대신 선명한 녹색 안료 반응을 유지해요"
             checked={spectralWetActive}
             onChange={handleToggleSpectralWetMix}
           />
@@ -277,7 +277,7 @@ export function StudioBrushUnifiedMediaControls({
                 max={0.98}
                 step={0.02}
                 display={`${Math.round(mediaPhysics.railroadThreshold * 100)}%`}
-                hint="이 필압 이상으로 누르면 두 갈래 잉크 선이 분리됩니다"
+                hint="이 필압 이상으로 누르면 두 갈래 잉크 선이 분리돼요"
                 onChange={(railroadThreshold) => onMediaPhysicsChange({ railroadThreshold })}
               />
             </>

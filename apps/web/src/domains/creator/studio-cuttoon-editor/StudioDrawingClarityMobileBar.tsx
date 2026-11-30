@@ -94,7 +94,7 @@ export function StudioDrawingClarityMobileBar({
       </button>
       <button type="button" className="studio-drawing-compact-edit-toggle"
         aria-controls="studio-mobile-edit-options" aria-expanded={editBarExpanded}
-        title={bt("페이지·검색·공유 열기", "Open page, search, and share")}
+        title={bt("페이지, 검색, 공유 열기", "Open page, search, and share")}
         onClick={() => setEditBarExpanded(value => !value)}>
         {bt("편집", "Edit")}<span aria-hidden="true">{editBarExpanded ? "▴" : "▾"}</span>
       </button>

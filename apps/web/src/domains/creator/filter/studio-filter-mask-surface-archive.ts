@@ -141,7 +141,7 @@ function isRecord(value: unknown): value is MutableRecord {
 function abortError(signal: AbortSignal): StudioFilterMaskSurfaceArchiveError {
   return new StudioFilterMaskSurfaceArchiveError(
     "aborted",
-    "필터 마스크 archive materialization이 취소되었습니다.",
+    "필터 마스크 archive materialization이 취소됐어요.",
     signal.reason
   );
 }
@@ -158,7 +158,7 @@ function positiveBoundedInteger(
 ): number {
   const resolved = value ?? fallback;
   if (!Number.isSafeInteger(resolved) || resolved < 1 || resolved > maximum) {
-    fail("invalid_input", `${label} 값이 허용 범위를 벗어났습니다.`);
+    fail("invalid_input", `${label} 값이 허용 범위를 벗어났어요.`);
   }
   return resolved;
 }
@@ -216,7 +216,7 @@ function cloneElementsAndCollect(
     ) {
       fail(
         "invalid_reference",
-        `portable archive로 변환할 수 없는 필터 마스크 참조입니다: ${elementPointer}`
+        `portable archive로 변환할 수 없는 필터 마스크 참조예요: ${elementPointer}`
       );
     }
     const cloned: MutableRecord = { ...candidate };
@@ -236,7 +236,7 @@ function snapshotProject(value: unknown): PreparedProjectSnapshot {
   try {
     parsed = parseStudioProjectFile(value);
   } catch (cause) {
-    fail("invalid_input", "필터 마스크를 포함한 프로젝트 snapshot이 올바르지 않습니다.", cause);
+    fail("invalid_input", "필터 마스크를 포함한 프로젝트 snapshot이 올바르지 않아요.", cause);
   }
   const references: MutableSurfaceReference[] = [];
   const pagesList = parsed.pagesList.map((page, pageIndex) => ({
@@ -303,7 +303,7 @@ function assertWorkId(workId: string | null): asserts workId is string {
   ) {
     fail(
       "invalid_input",
-      "work-scoped 필터 마스크를 portable archive로 만들 작품 범위가 올바르지 않습니다."
+      "work-scoped 필터 마스크를 portable archive로 만들 작품 범위가 올바르지 않아요."
     );
   }
 }
@@ -319,7 +319,7 @@ function assertMagicLog(
     || log.undoOperations.length !== 0
     || log.undoAcknowledgements.length !== 0
   ) {
-    fail("surface_invalid", "필터 마스크 CRDT 로그가 불변 Magic v1 계약과 다릅니다.");
+    fail("surface_invalid", "필터 마스크 CRDT 로그가 불변 Magic v1 계약과 달라요.");
   }
   const operation = log.operations[0]!;
   if (
@@ -333,7 +333,7 @@ function assertMagicLog(
       || patch.effect.payload.mediaType !== "image/png"
     ))
   ) {
-    fail("surface_invalid", "필터 마스크 CRDT 작업이 허용된 단일 PNG 합성 형식이 아닙니다.");
+    fail("surface_invalid", "필터 마스크 CRDT 작업이 허용된 단일 PNG 합성 형식이 아니에요.");
   }
 }
 
@@ -353,7 +353,7 @@ function assertReplayResult(
     || result.conflictedOperationIds.length !== 0
     || result.appliedPatchCount !== log.operations[0]!.patches.length
   ) {
-    fail("surface_invalid", "필터 마스크 CRDT 재생이 하나의 확정 PNG 결과로 수렴하지 않았습니다.");
+    fail("surface_invalid", "필터 마스크 CRDT 재생이 하나의 확정 PNG 결과로 수렴하지 않았어요.");
   }
 }
 
@@ -387,14 +387,14 @@ function assertPortablePng(
   ) {
     fail(
       bytes.byteLength > limits.maxAttachmentBytes ? "resource_limit" : "surface_invalid",
-      "필터 마스크 materializer가 archive 계약과 일치하는 단일 PNG를 만들지 못했습니다."
+      "필터 마스크 materializer가 archive 계약과 일치하는 단일 PNG를 만들지 못했어요."
     );
   }
 }
 
 function bytesToBase64(bytes: Uint8Array): string {
   if (typeof globalThis.btoa !== "function") {
-    fail("non_portable", "portable PNG를 인라인 fallback으로 변환할 Base64 기능이 없습니다.");
+    fail("non_portable", "portable PNG를 인라인 fallback으로 변환할 Base64 기능이 없어요.");
   }
   const chunks: string[] = [];
   const chunkSize = 32_768;
@@ -413,7 +413,7 @@ function assertNoEphemeralOrSurfaceReferences(project: StudioProjectFile): void 
       if (/^blob:/iu.test(value) || isStudioFilterMaskSurfaceId(value)) {
         fail(
           "non_portable",
-          "portable project.json에 Blob URL 또는 work-scoped 필터 마스크 참조가 남았습니다."
+          "portable project.json에 Blob URL 또는 work-scoped 필터 마스크 참조가 남았어요."
         );
       }
       continue;
@@ -427,7 +427,7 @@ function assertNoEphemeralOrSurfaceReferences(project: StudioProjectFile): void 
     }
     for (const [key, child] of Object.entries(value)) {
       if (key === "filterMaskSurfaceId") {
-        fail("non_portable", "portable project.json에 필터 마스크 surface 필드가 남았습니다.");
+        fail("non_portable", "portable project.json에 필터 마스크 surface 필드가 남았어요.");
       }
       pending.push(child);
     }
@@ -452,11 +452,11 @@ async function assertCurrent(
     });
   } catch (cause) {
     throwIfAborted(signal);
-    fail("stale", "필터 마스크 archive 범위의 최신 상태를 확인하지 못했습니다.", cause);
+    fail("stale", "필터 마스크 archive 범위의 최신 상태를 확인하지 못했어요.", cause);
   }
   throwIfAborted(signal);
   if (!current) {
-    fail("stale", "작품 또는 프로젝트 세대가 바뀌어 오래된 필터 마스크 archive를 폐기했습니다.");
+    fail("stale", "작품 또는 프로젝트 세대가 바뀌어 오래된 필터 마스크 archive를 폐기했어요.");
   }
 }
 
@@ -476,10 +476,10 @@ async function materializeSurface(
     log = await dependencies.document.getRasterOperationLogAsync(surfaceId, { signal });
   } catch (cause) {
     throwIfAborted(signal);
-    fail("missing_surface", "필터 마스크 CRDT 로그를 읽지 못했습니다.", cause);
+    fail("missing_surface", "필터 마스크 CRDT 로그를 읽지 못했어요.", cause);
   }
   throwIfAborted(signal);
-  if (!log) fail("missing_surface", "필터 마스크 CRDT 로그를 찾을 수 없습니다.");
+  if (!log) fail("missing_surface", "필터 마스크 CRDT 로그를 찾을 수 없어요.");
   assertMagicLog(surfaceId, log);
   await assertCurrent(request, signal, workId, "after-read", surfaceId);
   let result: StudioRasterReplayRuntimeResult;
@@ -495,7 +495,7 @@ async function materializeSurface(
     });
   } catch (cause) {
     throwIfAborted(signal);
-    fail("surface_invalid", "필터 마스크 CRDT 재생에 실패했습니다.", cause);
+    fail("surface_invalid", "필터 마스크 CRDT 재생에 실패했어요.", cause);
   }
   throwIfAborted(signal);
   assertReplayResult(surfaceId, log, result);
@@ -505,7 +505,7 @@ async function materializeSurface(
     blob = await materializePng(result, signal);
   } catch (cause) {
     throwIfAborted(signal);
-    fail("surface_invalid", "필터 마스크 PNG materialization에 실패했습니다.", cause);
+    fail("surface_invalid", "필터 마스크 PNG materialization에 실패했어요.", cause);
   }
   throwIfAborted(signal);
   let bytes: Uint8Array;
@@ -513,7 +513,7 @@ async function materializeSurface(
     bytes = new Uint8Array(await blob.arrayBuffer());
   } catch (cause) {
     throwIfAborted(signal);
-    fail("surface_invalid", "materialized 필터 마스크 PNG를 읽지 못했습니다.", cause);
+    fail("surface_invalid", "materialized 필터 마스크 PNG를 읽지 못했어요.", cause);
   }
   throwIfAborted(signal);
   assertPortablePng(blob, bytes, result, limits);
@@ -544,7 +544,7 @@ export async function prepareStudioFilterMaskSurfaceArchiveExport(
     || typeof dependencies.document.getRasterOperationLogAsync !== "function"
     || typeof dependencies.download !== "function"
   ) {
-    fail("invalid_input", "필터 마스크 archive materialization 입력이 올바르지 않습니다.");
+    fail("invalid_input", "필터 마스크 archive materialization 입력이 올바르지 않아요.");
   }
   const snapshot = snapshotProject(request.project);
   const limits = resolvedLimits(request.limits);
@@ -552,14 +552,14 @@ export async function prepareStudioFilterMaskSurfaceArchiveExport(
     snapshot.references.length > limits.maxReferences
     || snapshot.references.length > STUDIO_PROJECT_ARCHIVE_LIMITS.maxReferences
   ) {
-    fail("resource_limit", "필터 마스크 archive 참조 수가 안전 한도를 넘었습니다.");
+    fail("resource_limit", "필터 마스크 archive 참조 수가 안전 한도를 넘었어요.");
   }
   const surfaceIds = [...new Set(snapshot.references.map(({ surfaceId }) => surfaceId))];
   if (
     surfaceIds.length > FILTER_MASK_ARCHIVE_MAX_SURFACES
     || surfaceIds.length > limits.maxAttachments
   ) {
-    fail("resource_limit", "필터 마스크 surface 수가 archive 안전 한도를 넘었습니다.");
+    fail("resource_limit", "필터 마스크 surface 수가 archive 안전 한도를 넘었어요.");
   }
   if (surfaceIds.length === 0) {
     assertNoEphemeralOrSurfaceReferences(snapshot.project);
@@ -613,7 +613,7 @@ export async function prepareStudioFilterMaskSurfaceArchiveExport(
             if (totalBytes > limits.maxTotalAttachmentBytes) {
               fail(
                 "resource_limit",
-                "materialized 필터 마스크 PNG 합계가 archive 안전 한도를 넘었습니다."
+                "materialized 필터 마스크 PNG 합계가 archive 안전 한도를 넘었어요."
               );
             }
             materialized.set(surfaceId, value);
@@ -636,7 +636,7 @@ export async function prepareStudioFilterMaskSurfaceArchiveExport(
       if (!value) {
         fail(
           "surface_invalid",
-          `필터 마스크 PNG가 누락되어 portable 요소를 만들 수 없습니다: ${reference.pointer}`
+          `필터 마스크 PNG가 누락되어 portable 요소를 만들 수 없어요: ${reference.pointer}`
         );
       }
       reference.element.filterMaskSrc = value.dataUrl;
@@ -657,7 +657,7 @@ export async function prepareStudioFilterMaskSurfaceArchiveExport(
     }
     throw new StudioFilterMaskSurfaceArchiveError(
       "surface_invalid",
-      "필터 마스크 portable archive를 만들지 못했습니다.",
+      "필터 마스크 portable archive를 만들지 못했어요.",
       cause
     );
   } finally {

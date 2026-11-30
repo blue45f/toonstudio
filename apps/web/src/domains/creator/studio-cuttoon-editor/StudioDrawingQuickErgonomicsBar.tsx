@@ -170,18 +170,18 @@ export function StudioDrawingQuickErgonomicsBar({
   }, []);
   const blocked = s.activeSurfaceReviewLocked || s.pageEditLocked || (s.canvasInteractionBlocked && s.scopedCanvasDrawingAvailable !== true);
   const blockedReason = s.activeSurfaceReviewLocked
-    ? bt("검수 잠금 상태에서는 그리기 옵션을 바꿀 수 없습니다", "Drawing options are locked during review")
+    ? bt("검수 잠금 상태에서는 그리기 옵션을 바꿀 수 없어요", "Drawing options are locked during review")
     : s.pageEditLocked
-      ? bt("현재 페이지 편집이 잠겨 있어 옵션을 바꿀 수 없습니다", "Page editing is locked")
+      ? bt("현재 페이지 편집이 잠겨 있어 옵션을 바꿀 수 없어요", "Page editing is locked")
       : s.canvasInteractionBlocked && s.scopedCanvasDrawingAvailable !== true
-        ? bt("현재 편집 권한이 잠겨 있어 그리기 옵션을 바꿀 수 없습니다", "Drawing options are currently locked")
+        ? bt("현재 편집 권한이 잠겨 있어 그리기 옵션을 바꿀 수 없어요", "Drawing options are currently locked")
         : undefined;
   const sizeLocked = Boolean(s.proDrawPrefs?.sizeLocked);
   const zoomPercent = Math.max(1, Math.round((Number.isFinite(s.effScale) ? s.effScale : 1) * 100));
   const zoomDisabled = Boolean(s.zoomLocked || s.viewTransformSuppressed);
   const zoomDisabledReason = s.zoomLocked
-    ? bt("캔버스 배율이 잠겨 있습니다", "Canvas zoom is locked")
-    : s.viewTransformSuppressed ? bt("현재 보기 변환이 일시 제한되어 있습니다", "View transform is temporarily unavailable") : undefined;
+    ? bt("캔버스 배율이 잠겨 있어요", "Canvas zoom is locked")
+    : s.viewTransformSuppressed ? bt("현재 보기 변환이 일시 제한되어 있어요", "View transform is temporarily unavailable") : undefined;
   const activeDrawMode = s.tool !== "draw" ? "inactive" : s.drawMode === "eraser" ? "eraser" : s.drawMode === "shape" ? "shape" : s.drawMode === "pixel" ? "pixel" : "pen";
   const roundedWidth = Math.max(1, Math.round(Number.isFinite(s.strokeWidth) ? s.strokeWidth : 4));
   const opacityPercent = Math.max(1, Math.min(100, Math.round((Number.isFinite(s.brushOpacity) ? (s.brushOpacity ?? 1) : 1) * 100)));
@@ -200,8 +200,8 @@ export function StudioDrawingQuickErgonomicsBar({
   const zoomReasonId = useId();
   const minWidthDisabled = blocked || s.strokeWidth <= 1;
   const maxWidthDisabled = blocked || s.strokeWidth >= 200;
-  const minWidthReason = blocked ? blockedReason : s.strokeWidth <= 1 ? bt("최소 브러시 두께(1px)입니다", "Minimum brush size (1px) reached") : undefined;
-  const maxWidthReason = blocked ? blockedReason : s.strokeWidth >= 200 ? bt("최대 브러시 두께(200px)입니다", "Maximum brush size (200px) reached") : undefined;
+  const minWidthReason = blocked ? blockedReason : s.strokeWidth <= 1 ? bt("이미 가장 얇은 두께예요 (1px)", "Minimum brush size (1px) reached") : undefined;
+  const maxWidthReason = blocked ? blockedReason : s.strokeWidth >= 200 ? bt("이미 가장 두꺼운 두께예요 (200px)", "Maximum brush size (200px) reached") : undefined;
   const stabilizerSafe = Math.max(0, Math.min(3, Math.round(Number.isFinite(s.stabilizer) ? s.stabilizer : 0)));
   const stabilizerLabel = formatStabilizerLabel(s.stabilizer, bt);
   const optionsLiveSummary = `${bt("현재 도구", "Current tool")} ${activeBrushName}, ${bt("두께", "Size")} ${roundedWidth}px, ${bt("불투명도", "Opacity")} ${opacityPercent}%, ${stabilizerLabel}, ${bt("배율", "Zoom")} ${zoomPercent}%`;
@@ -386,7 +386,7 @@ export function StudioDrawingQuickErgonomicsBar({
           aria-label={`${bt("현재 브러시 두께", "Current brush size")} ${roundedWidth}px`}
           aria-expanded={clarity?.panel === "brush"}
           title={bt(
-            "클릭해 펜·브러시 세부 설정 열기 · 마우스 휠로 즉시 두께 조절",
+            "누르면 펜과 브러시 세부 설정이 열려요. 마우스 휠로 두께를 바로 바꿀 수 있어요.",
             "Open detailed brush settings · Scroll wheel to adjust size",
           )}
         >
@@ -430,7 +430,7 @@ export function StudioDrawingQuickErgonomicsBar({
           aria-describedby={blocked && blockedReason ? blockedReasonId : undefined}
           data-studio-disabled-reason={blocked && blockedReason ? blockedReason : undefined}
           onClick={() => s.setStabilizer((current) => cycleStudioStabilizerStrength(current))}
-          title={blocked && blockedReason ? blockedReason : bt("클릭할 때마다 손떨림 보정 강도(꺼짐 → 약함 → 표준 → 강함)를 순환합니다", "Cycle stroke stabilizer strength")}
+          title={blocked && blockedReason ? blockedReason : bt("누를 때마다 손떨림 보정이 꺼짐, 약함, 표준, 강함 순서로 바뀌어요", "Cycle stroke stabilizer strength")}
         >
           <SlidersHorizontal size={15} strokeWidth={1.75} aria-hidden />
           <span>{stabilizerLabel}</span>
@@ -469,7 +469,7 @@ export function StudioDrawingQuickErgonomicsBar({
           s.onChangePressureCurvePreset?.(next, PRESSURE_CURVE_PRESETS[next]);
         }}
         title={blocked && blockedReason ? blockedReason : bt(
-          "펜 필압 감도 전환 (표준 → 부드러움 → 단단함 → 강약 강조)",
+          "누를 때마다 필압 감도가 표준, 부드러움, 단단함, 강약 강조 순서로 바뀌어요",
           "Cycle pen pressure feel (Standard → Soft → Firm → Dynamic)",
         )}
       >
@@ -495,7 +495,7 @@ export function StudioDrawingQuickErgonomicsBar({
           s.onToggleQuickShapeSnap?.(next);
         }}
         title={blocked && blockedReason ? blockedReason : bt(
-          "그린 뒤 잠깐 멈추면 직선·사각형·타원으로 정리합니다",
+          "그린 뒤 잠깐 멈추면 직선, 사각형, 타원으로 정리해요",
           "Hold briefly after drawing to straighten into clean shapes",
         )}
       >
@@ -510,7 +510,7 @@ export function StudioDrawingQuickErgonomicsBar({
           aria-pressed={sizeLocked}
           data-studio-aux-control="true" data-studio-compact-icon-chip="true"
           onClick={() => s.studioOptionsBarsHandlers?.toggleSizeLock?.()}
-          title={bt("브러시를 바꿔도 현재 두께를 유지합니다", "Keep current brush size when switching brushes")}
+          title={bt("브러시를 바꿔도 현재 두께를 유지해요", "Keep current brush size when switching brushes")}
         >
           {sizeLocked ? <Lock size={15} aria-hidden /> : <Unlock size={15} aria-hidden />}
           <span>{bt("크기 고정", "Lock size")}</span>
@@ -548,7 +548,7 @@ export function StudioDrawingQuickErgonomicsBar({
           s.changeStudioSymmetryType?.(resolveNextSymmetryMode(s.symmetryType));
         }}
         title={bt(
-          "대칭 선 모드 전환 (꺼짐 → 수직 → 수평 → 방사 → 만화경 → 실크)",
+          "누를 때마다 대칭 모드가 꺼짐, 수직, 수평, 방사, 만화경, 실크 순서로 바뀌어요",
           "Cycle symmetry guide mode",
         )}
       >

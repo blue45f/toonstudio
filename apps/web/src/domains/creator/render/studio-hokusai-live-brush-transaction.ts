@@ -127,24 +127,24 @@ export function createStudioHokusaiLiveCanonicalTransaction(input: Readonly<{
   ) {
     return failure(
       "source-unavailable",
-      "Hokusai 획의 복원 가능한 원본 자유곡선을 찾지 못했습니다.",
+      "Hokusai 획의 복원 가능한 원본 자유곡선을 찾지 못했어요.",
     );
   }
   if (input.mutationLocked || source.locked) {
-    return failure("source-locked", "잠긴 획에는 Hokusai 결과를 적용할 수 없습니다.");
+    return failure("source-locked", "잠긴 획에는 Hokusai 결과를 적용할 수 없어요.");
   }
   if (typeof input.canonicalImageId !== "string" || input.canonicalImageId.length === 0) {
-    return failure("invalid-image-id", "Hokusai PNG 레이어 ID가 올바르지 않습니다.");
+    return failure("invalid-image-id", "Hokusai PNG 레이어 ID가 올바르지 않아요.");
   }
   if (input.elements.some(({ id }) => id === input.canonicalImageId)) {
-    return failure("duplicate-image-id", "Hokusai PNG 레이어 ID가 기존 요소와 겹칩니다.");
+    return failure("duplicate-image-id", "Hokusai PNG 레이어 ID가 기존 요소와 겹쳐요.");
   }
 
   const sourceRevision = studioHokusaiSourceRevision(source);
   if (sourceRevision !== input.expectedSourceRevision) {
     return failure(
       "source-changed",
-      "Hokusai 처리 뒤 원본 획이 바뀌어 이전 결과를 적용하지 않았습니다.",
+      "Hokusai 처리 뒤 원본 획이 바뀌어 이전 결과를 적용하지 않았어요.",
     );
   }
 
@@ -173,7 +173,7 @@ export function createStudioHokusaiLiveCanonicalTransaction(input: Readonly<{
   ) {
     return failure(
       "canonical-result-invalid",
-      "Hokusai live/commit 패리티 또는 canonical PNG 영수증이 올바르지 않습니다.",
+      "Hokusai live/commit 패리티 또는 canonical PNG 영수증이 올바르지 않아요.",
     );
   }
 
@@ -185,7 +185,7 @@ export function createStudioHokusaiLiveCanonicalTransaction(input: Readonly<{
   if (!documentReceipt) {
     return failure(
       "canonical-result-invalid",
-      "Hokusai 저장 영수증을 문서 형식으로 정규화하지 못했습니다.",
+      "Hokusai 저장 영수증을 문서 형식으로 정규화하지 못했어요.",
     );
   }
 

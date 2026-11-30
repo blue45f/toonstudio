@@ -33,7 +33,7 @@ const HEX_64_PATTERN = /^[0-9a-f]{16}$/;
  */
 export function computeLumaDHash64(luma9x8: Uint8Array | readonly number[]): string {
   if (luma9x8.length !== 72) {
-    throw new Error(`computeLumaDHash64는 정확히 72개(9×8) 휘도 샘플이 필요합니다 (입력: ${luma9x8.length}).`);
+    throw new Error(`computeLumaDHash64는 정확히 72개(9×8) 휘도 샘플이 필요해요 (입력: ${luma9x8.length}).`);
   }
 
   let hi = 0;
@@ -75,7 +75,7 @@ export function hammingDistanceHex64(hashA: string, hashB: string): number {
   const a = hashA.toLowerCase();
   const b = hashB.toLowerCase();
   if (!HEX_64_PATTERN.test(a) || !HEX_64_PATTERN.test(b)) {
-    throw new Error("유효한 16자리 16진수 64비트 해시가 아닙니다.");
+    throw new Error("유효한 16자리 16진수 64비트 해시가 아니에요.");
   }
 
   const hiA = Number.parseInt(a.slice(0, 8), 16) >>> 0;

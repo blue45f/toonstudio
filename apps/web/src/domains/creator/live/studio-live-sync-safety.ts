@@ -54,7 +54,7 @@ export const INITIAL_STUDIO_LIVE_SYNC_SNAPSHOT: StudioLiveSyncSnapshot = {
   lastAckAt: null,
   lastAckServerSequence: null,
   editsDurablyProtected: false,
-  message: "실시간 원고 보호 상태를 확인하는 중입니다.",
+  message: "실시간 원고 보호 상태를 확인하는 중이에요.",
   mode: null,
 };
 
@@ -212,7 +212,7 @@ export function projectStudioLiveSyncSnapshot({
     return {
       ...common,
       phase: "initializing",
-      message: "원고 보호 경로를 마무리하는 중입니다.",
+      message: "원고 보호 경로를 마무리하는 중이에요.",
     };
   }
 
@@ -264,10 +264,10 @@ export function presentStudioLiveSyncSnapshot(
         shortLabel: "안전하게 동기화됨",
         detail:
           snapshot.mode === "local"
-            ? "같은 브라우저의 테스트 탭끼리 연결되었습니다. 팀 서버 승인이 필요한 변경은 이 기기의 복구 저장소에 남겨 둡니다."
+            ? "같은 브라우저의 테스트 탭끼리 연결됐어요. 팀 서버 승인이 필요한 변경은 이 기기의 복구 저장소에 남겨 둬요."
             : snapshot.persistenceDurability === "durable"
-            ? "팀 서버와 이 기기의 복구 저장소에 원고를 보호합니다."
-            : "팀 서버가 새 원고 연산을 승인하고 있습니다.",
+            ? "팀 서버와 이 기기의 복구 저장소에 원고를 보호해요."
+            : "팀 서버가 새 원고 연산을 승인하고 있어요.",
         tone: "good",
         assertive: false,
       };
@@ -275,7 +275,7 @@ export function presentStudioLiveSyncSnapshot(
       return {
         shortLabel: "다른 탭이 편집 중",
         detail:
-          "이 원고는 다른 탭에서 편집하고 있어 여기서는 저장되지 않습니다. 그 탭을 닫으면 이 탭이 이어받습니다.",
+          "이 원고는 다른 탭에서 편집하고 있어 여기서는 저장되지 않아요. 그 탭을 닫으면 이 탭이 이어받아요.",
         tone: "warn",
         assertive: true,
       };
@@ -291,7 +291,7 @@ export function presentStudioLiveSyncSnapshot(
     case "offline-queued":
       return {
         shortLabel: `오프라인 · ${pendingLabel(snapshot.pendingCount)} 보관`,
-        detail: "서버가 다시 연결될 때까지 이 기기의 복구 저장소에 변경을 보관합니다.",
+        detail: "서버가 다시 연결될 때까지 이 기기의 복구 저장소에 변경을 보관해요.",
         tone: "warn",
         assertive: false,
       };
@@ -316,7 +316,7 @@ export function presentStudioLiveSyncSnapshot(
         shortLabel: "저장 보호 필요",
         detail: snapshot.editsDurablyProtected
           ? snapshot.message
-          : "팀 서버와 이 기기의 복구 저장소가 모두 준비되지 않아 새 변경을 안전하게 보장할 수 없습니다.",
+          : "팀 서버와 이 기기의 복구 저장소가 모두 준비되지 않아 새 변경을 안전하게 보장할 수 없어요.",
         tone: "bad",
         assertive: true,
       };

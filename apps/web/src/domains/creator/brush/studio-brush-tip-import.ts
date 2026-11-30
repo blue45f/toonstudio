@@ -19,14 +19,14 @@ export type StudioBrushTipImportErrorCode =
   | "blank";
 
 const ERROR_MESSAGES: Record<StudioBrushTipImportErrorCode, string> = {
-  empty: "PNG 파일이 비어 있습니다. 다른 펜촉 이미지를 선택해 주세요.",
-  type: "PNG 파일만 가져올 수 있습니다. 파일 형식을 PNG로 저장한 뒤 다시 시도해 주세요.",
-  size: "펜촉 PNG는 4MB 이하여야 합니다. 이미지를 줄인 뒤 다시 시도해 주세요.",
-  signature: "올바른 PNG 파일을 읽지 못했습니다. 손상되지 않은 PNG를 선택해 주세요.",
-  dimensions: "펜촉 PNG는 가로·세로 1~4,096px, 총 1,600만 픽셀 이하여야 합니다.",
-  decode: "PNG 이미지를 해석하지 못했습니다. 다른 앱에서 다시 저장한 뒤 시도해 주세요.",
-  canvas: "이 브라우저에서는 펜촉 이미지를 변환할 수 없습니다. 최신 브라우저에서 다시 시도해 주세요.",
-  blank: "펜촉 모양을 찾지 못했습니다. 투명 배경 또는 대비가 뚜렷한 흑백 PNG를 사용해 주세요.",
+  empty: "PNG 파일이 비어 있어요. 다른 펜촉 이미지를 선택해 주세요.",
+  type: "PNG 파일만 가져올 수 있어요. 파일 형식을 PNG로 저장한 뒤 다시 시도해 주세요.",
+  size: "펜촉 PNG는 4MB 이하여야 해요. 이미지를 줄인 뒤 다시 시도해 주세요.",
+  signature: "올바른 PNG 파일을 읽지 못했어요. 손상되지 않은 PNG를 선택해 주세요.",
+  dimensions: "펜촉 PNG는 가로·세로 1~4,096px, 총 1,600만 픽셀 이하여야 해요.",
+  decode: "PNG 이미지를 해석하지 못했어요. 다른 앱에서 다시 저장한 뒤 시도해 주세요.",
+  canvas: "이 브라우저에서는 펜촉 이미지를 변환할 수 없어요. 최신 브라우저에서 다시 시도해 주세요.",
+  blank: "펜촉 모양을 찾지 못했어요. 투명 배경 또는 대비가 뚜렷한 흑백 PNG를 사용해 주세요.",
 };
 
 export class StudioBrushTipImportError extends Error {

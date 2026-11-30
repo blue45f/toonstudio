@@ -112,7 +112,7 @@ export function bindStudioCrdtFrontierReconciliation<Access extends { documentGe
       }
       applyPending(hydrated.frontier, hydrated.sources);
     }).catch((error: unknown) => {
-      if (active && generation === hydrationGeneration) input.reportError(error instanceof Error ? error.message : "6패스 묶음 복원에 실패했습니다.");
+      if (active && generation === hydrationGeneration) input.reportError(error instanceof Error ? error.message : "6패스 묶음 복원에 실패했어요.");
     });
   };
   applyFrontier(observedFrontier, null);

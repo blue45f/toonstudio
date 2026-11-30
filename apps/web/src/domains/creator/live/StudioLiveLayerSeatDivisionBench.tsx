@@ -269,7 +269,7 @@ export function StudioLiveLayerSeatDivisionBench() {
       tone: "good",
       code: "claim-ok",
       message: bt(
-        `${activeActor.labelKo}님이 '${activePreset.labelKo}' 좌석을 '${selectedIntent}' 의도로 점유했습니다.`,
+        `${activeActor.labelKo}님이 '${activePreset.labelKo}' 좌석을 '${selectedIntent}' 의도로 점유했어요.`,
         `${activeActor.labelEn} claimed '${activePreset.labelEn}' seat with '${selectedIntent}' intent.`
       ),
     });
@@ -300,7 +300,7 @@ export function StudioLiveLayerSeatDivisionBench() {
       tone: "good",
       code: "leave-ok",
       message: bt(
-        `임대(${leaseId}) 좌석을 정상 반납했습니다.`,
+        `임대(${leaseId}) 좌석을 정상 반납했어요.`,
         `Released seat lease (${leaseId}).`
       ),
     });
@@ -331,7 +331,7 @@ export function StudioLiveLayerSeatDivisionBench() {
       tone: "good",
       code: "request-ok",
       message: bt(
-        `${activeActor.labelKo}님이 '${activePreset.labelKo}' 좌석 대기열에 등록되었습니다.`,
+        `${activeActor.labelKo}님이 '${activePreset.labelKo}' 좌석 대기열에 등록됐어요.`,
         `${activeActor.labelEn} queued a seat request on '${activePreset.labelEn}'.`
       ),
     });
@@ -362,7 +362,7 @@ export function StudioLiveLayerSeatDivisionBench() {
       tone: "good",
       code: "handoff-ok",
       message: bt(
-        `${activeActor.userId} → ${handoffTargetUserId}로 '${activePreset.labelKo}' 담당 좌석을 인계했습니다.`,
+        `${activeActor.userId} → ${handoffTargetUserId}로 '${activePreset.labelKo}' 담당 좌석을 인계했어요.`,
         `Handed off '${activePreset.labelEn}' seat from ${activeActor.userId} to ${handoffTargetUserId}.`
       ),
     });
@@ -393,7 +393,7 @@ export function StudioLiveLayerSeatDivisionBench() {
       tone: "good",
       code: "takeover-ok",
       message: bt(
-        `모더레이터(${activeActor.userId})가 '${activePreset.labelKo}' 좌석을 강제 인수하고 상태를 진행 중으로 전환했습니다.`,
+        `모더레이터(${activeActor.userId})가 '${activePreset.labelKo}' 좌석을 강제 인수하고 상태를 진행 중으로 전환했어요.`,
         `Moderator (${activeActor.userId}) forcibly took over '${activePreset.labelEn}' and reopened as in-progress.`
       ),
     });
@@ -417,7 +417,7 @@ export function StudioLiveLayerSeatDivisionBench() {
       tone: "good",
       code: "mode-updated",
       message: bt(
-        `'${activePreset.labelKo}' 공유 모드를 '${mode}'로 전환했습니다.`,
+        `'${activePreset.labelKo}' 공유 모드를 '${mode}'로 전환했어요.`,
         `Switched '${activePreset.labelEn}' sharing mode to '${mode}'.`
       ),
     });
@@ -455,7 +455,7 @@ export function StudioLiveLayerSeatDivisionBench() {
           </h3>
           <p className="mt-1 text-xs leading-5 text-fg-2">
             {bt(
-              "콘티·선화·밑색·명암·식자 레이어별로 단독 점유(exclusive), 공동 스트로크(shared-strokes), 공동 요소(shared-elements), 검수 잠금(review-only)을 제어하여 동시 작업 중 브러시·필터 충돌을 원천 차단합니다.",
+              "콘티·선화·밑색·명암·식자 레이어별로 단독 점유(exclusive), 공동 스트로크(shared-strokes), 공동 요소(shared-elements), 검수 잠금(review-only)을 제어하여 동시 작업 중 브러시·필터 충돌을 원천 차단해요.",
               "Prevents simultaneous brush/filter collisions across Storyboard, Inking, Flats, Shading, and Lettering layers via fail-closed seat leases and handoffs."
             )}
           </p>
@@ -670,7 +670,7 @@ export function StudioLiveLayerSeatDivisionBench() {
               </p>
               {activeSeatState.leases.length === 0 ? (
                 <p className="mt-1.5 text-xs text-fg-3">
-                  {bt("점유 중인 세션이 없습니다.", "No active seat leases.")}
+                  {bt("점유 중인 세션이 없어요.", "No active seat leases.")}
                 </p>
               ) : (
                 <ul className="mt-1.5 space-y-1.5">
@@ -702,7 +702,7 @@ export function StudioLiveLayerSeatDivisionBench() {
               </p>
               {activeSeatState.pendingRequests.length === 0 ? (
                 <p className="mt-1.5 text-xs text-fg-3">
-                  {bt("대기 중인 좌석 요청이 없습니다.", "No pending petitions.")}
+                  {bt("대기 중인 좌석 요청이 없어요.", "No pending petitions.")}
                 </p>
               ) : (
                 <ul className="mt-1.5 space-y-1.5">
@@ -738,7 +738,7 @@ export function StudioLiveLayerSeatDivisionBench() {
           </div>
           <p className="mt-1 text-[0.6875rem] leading-4 text-fg-3">
             {bt(
-              "레이어 전체에 영향을 주는 필터(filter)·병합(merge)은 단독 점유(exclusive)에서만 허용됩니다.",
+              "레이어 전체에 영향을 주는 필터(filter)·병합(merge)은 단독 점유(exclusive)에서만 허용돼요.",
               "Layer-wide structural intents (filter, merge) are strictly limited to exclusive mode."
             )}
           </p>

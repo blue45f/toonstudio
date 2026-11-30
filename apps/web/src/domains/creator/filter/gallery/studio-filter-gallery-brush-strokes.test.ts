@@ -126,7 +126,7 @@ describe("필터 갤러리 · 붓 터치 정의", () => {
       expect(effect.references).toEqual(EXPECTED_REFERENCES[effect.id]);
       expect(effect.label).toMatch(HANGUL);
       expect(effect.description).toMatch(HANGUL);
-      expect(effect.description.endsWith("니다.")).toBe(true);
+      expect(effect.description.endsWith("요.")).toBe(true);
       expect(Number.isFinite(effect.cost) && effect.cost > 0).toBe(true);
     }
   });

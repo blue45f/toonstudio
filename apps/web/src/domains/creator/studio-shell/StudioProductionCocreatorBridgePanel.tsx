@@ -28,7 +28,7 @@ export function StudioProductionCocreatorBridgePanel({
             {bi("이야기·그림·검토·이용 조건을 한곳에서 확인", "Story, artwork, review and usage terms in one place")}
           </h2>
           <p className="mt-2 text-xs leading-6 text-fg-2">
-            {bi("이 작품의 초안 확정과 그림 전달, 담당자 확인, 의뢰 범위, 크레딧·보상을 관리합니다.", "Manage draft approval, artwork handoffs, assigned reviews, commissions, credits and compensation for this project.")}
+            {bi("이 작품의 초안 확정과 그림 전달, 담당자 확인, 의뢰 범위, 크레딧·보상을 관리해요.", "Manage draft approval, artwork handoffs, assigned reviews, commissions, credits and compensation for this project.")}
           </p>
         </div>
         <Link className={buttonClass()} to={href}>

@@ -152,10 +152,10 @@ describe("장획 예산 거절", () => {
     expect(cancelled).not.toContain("surface-lost");
     expect(retained).not.toContain("studio.strokeRecovery");
     if (lang === "ko") {
-      expect(retained).toContain("'획 복구'에서 복구할 수 있습니다");
+      expect(retained).toContain("'획 복구'에서 복구할 수 있어요");
       expect(retained).toContain("대칭 수를 줄여");
-      expect(cancelled).toContain("현재 획을 취소했습니다");
-      expect(cancelled).not.toContain("복구할 수 있습니다");
+      expect(cancelled).toContain("현재 획을 취소했어요");
+      expect(cancelled).not.toContain("복구할 수 있어요");
     } else {
       expect(retained).toContain("Stroke Recovery");
       expect(retained).toContain("reduce the symmetry count");

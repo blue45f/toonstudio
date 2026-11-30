@@ -68,7 +68,7 @@ function imageDataToCanvas(imageData: ImageData): HTMLCanvasElement | null {
 
 function defaultSerializeImageData(imageData: ImageData): string {
   const canvas = imageDataToCanvas(imageData);
-  if (!canvas) throw new Error(creatorRestStatusText("creatorRest.status.ltConvert.noCanvas", "이미지를 만들 캔버스가 없습니다."));
+  if (!canvas) throw new Error(creatorRestStatusText("creatorRest.status.ltConvert.noCanvas", "이미지를 만들 캔버스가 없어요."));
   return canvas.toDataURL("image/png");
 }
 
