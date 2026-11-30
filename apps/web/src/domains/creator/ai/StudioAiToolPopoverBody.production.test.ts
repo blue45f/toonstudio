@@ -54,6 +54,16 @@ describe("StudioAiToolPopoverBody webtoon AI production wiring", () => {
     expect(popover).toContain("<StudioAdvancedAiTools");
   });
 
+  it("번역·검수 묶음에 기기 안 '그림 속 글자 번역' 진입 버튼을 두고 키 문구로 OCR 화면을 연다", () => {
+    expect(popover).toContain('import "../lettering/studio-dialogue-ocr-i18n";');
+    expect(popover).toContain('surface: "translate" | "qa" | "review" | "ocr"');
+    expect(popover).toContain('onClick={() => openTranslationSurface("ocr")}');
+    expect(popover).toContain('data-studio-ai-comic-ocr-launcher="true"');
+    expect(popover).toContain('t("studio.aiToolPopover.comicOcr", "그림 속 글자 번역")');
+    expect(popover).toContain('t("studio.aiToolPopover.comicOcrHint", "기기 안에서 읽고, 지우고, 식자해요")');
+    expect(popover).toContain('t("studio.aiToolPopover.comicOcrOpened", "그림 속 글자 번역 화면을 열었어요.")');
+  });
+
   it("hands the complete approved episode into the editable scenario production flow", () => {
     expect(popover).toContain("createStudioAiComicComposerHandoff(plan)");
     expect(popover).toContain("requestStudioAiComicComposerOpen(handoff)");

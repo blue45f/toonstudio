@@ -11,6 +11,7 @@ import type {
   StudioAiPendingOperationInput,
 } from "../ai/studio-ai-provenance-recorder";
 import { collectDialogueItems } from "../lettering/studio-dialogue-batch";
+import type { StudioDialogueOcrTranslateRequest } from "../lettering/studio-dialogue-ocr-translate";
 import {
   chunkDialogueItemsForTranslation,
   localeLabel,
@@ -223,14 +224,23 @@ export async function runStudioExecuteGenerateScenario<Ticket>({
   }
 }
 
+/**
+ * 대사 번역 실행부. 캔버스 대사를 청크로 나눠 AI 설정의 텍스트 경로로 보내고, 청크마다 AI 출처 기록(시작·정산)을
+ * 남긴 뒤 모은 결과를 검토용 초안(setTranslateDraft)에 둔다. `ocr`을 넘기면 캔버스 대사 대신 OCR 초안 항목을 보내고
+ * 결과를 ocr.onCollected로 돌려준다 — 이때는 문서를 건드리지 않으므로 문서 변경 티켓을 보지 않고, 초안도 만들지 않는다.
+ * OCR 길에서는 협업 잠금이 걸리면(잠금 중에는 출처 기록이 남지 않는다) 남은 청크를 보내지 않고 그 청크 결과를 버리며,
+ * 뒤 청크가 실패해도 이미 정산한 앞 청크의 결과는 넘기고 오류를 알린다(초안 보관함은 덮어쓰지 않으므로 안전하다).
+ */
 export async function runStudioExecuteGenerateTranslations<Ticket>({
-  cardContexts, collaborationAccessRef, captureStudioMutationTicket, canApplyStudioMutation,
+  cardContexts, ocr, collaborationAccessRef, captureStudioMutationTicket, canApplyStudioMutation,
   editorMountedRef, translateBusy, pages, setTranslateError, nothingToTranslateMessage,
   setTranslateBusy, setTranslateProgress, pendingTextAiProviderContext,
   beginTrackedStudioAiOperation, settleTrackedTextAiOperation, translateTargetLocale,
   translateGlossary, requestTranslateBatch, setTranslateDraft,
 }: {
   readonly cardContexts?: DialogueTranslationCardContextMap;
+  /** OCR 초안 번역 요청(lettering/studio-dialogue-ocr-translate.ts). 없으면 캔버스 대사를 번역한다. */
+  readonly ocr?: StudioDialogueOcrTranslateRequest;
   readonly collaborationAccessRef: MutableRefObject<{ locked: boolean }>;
   readonly captureStudioMutationTicket: () => Ticket;
   readonly canApplyStudioMutation: (ticket: Ticket) => boolean;
@@ -264,9 +274,9 @@ export async function runStudioExecuteGenerateTranslations<Ticket>({
   if (collaborationAccessRef.current.locked) return;
   const mutationTicket = captureStudioMutationTicket();
   if (translateBusy) return;
-  const items = collectDialogueItems(pages);
+  const items = ocr ? ocr.items : collectDialogueItems(pages);
   if (items.length === 0) {
-    setTranslateError(nothingToTranslateMessage);
+    setTranslateError(ocr ? ocr.nothingMessage : nothingToTranslateMessage);
     return;
   }
   const chunks = chunkDialogueItemsForTranslation(items, cardContexts ? { contexts: cardContexts } : {});
@@ -300,8 +310,11 @@ export async function runStudioExecuteGenerateTranslations<Ticket>({
       localeLabel(translateTargetLocale),
       operationId,
     );
-    if (!canApplyStudioMutation(mutationTicket)) {
+    // OCR 초안 번역은 문서를 바꾸지 않으므로 문서가 바뀌어도 계속한다. 편집기가 닫혔거나 협업 잠금이 걸리면(이 청크는
+    // 정산을 남길 수 없다) 남은 청크를 보내지 않고, 앞서 정산한 청크의 결과만 넘긴다.
+    if (ocr ? !editorMountedRef.current || collaborationAccessRef.current.locked : !canApplyStudioMutation(mutationTicket)) {
       if (editorMountedRef.current) {
+        if (ocr && collected.size > 0) ocr.onCollected(collected, translateTargetLocale);
         setTranslateBusy(false);
         setTranslateProgress(null);
       }
@@ -313,6 +326,7 @@ export async function runStudioExecuteGenerateTranslations<Ticket>({
       result.ok ? result.data.textProvenance : undefined,
     );
     if (!result.ok) {
+      if (ocr && collected.size > 0) ocr.onCollected(collected, translateTargetLocale);
       setTranslateError(result.error);
       setTranslateBusy(false);
       setTranslateProgress(null);
@@ -321,7 +335,8 @@ export async function runStudioExecuteGenerateTranslations<Ticket>({
     for (const entry of result.data.translations) collected.set(entry.id, entry.text);
     setTranslateProgress((p) => (p ? { ...p, done: p.done + 1 } : p));
   }
-  setTranslateDraft(collected);
+  if (ocr) ocr.onCollected(collected, translateTargetLocale);
+  else setTranslateDraft(collected);
   setTranslateBusy(false);
   setTranslateProgress(null);
 }
