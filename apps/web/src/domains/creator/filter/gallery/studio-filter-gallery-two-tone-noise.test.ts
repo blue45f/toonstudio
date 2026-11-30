@@ -1,7 +1,7 @@
 /**
  * 필터 갤러리 · 두 색 노이즈(render.two-tone-noise) 시험.
  *
- * - 계약: id·분류·참조·매개변수 명세, 등록부 순서(렌더 분류 끝), 작업량(옥타브 비례), 작은 그림·양 끝 값, 명세 범위로 읽기,
+ * - 계약: id·분류·참조·매개변수 명세, 등록부 순서(전통 문양 뒤·수미나가시 앞), 작업량(옥타브 비례), 작은 그림·양 끝 값, 명세 범위로 읽기,
  *   context.scale, 시드로 바뀌는 무늬, 왼쪽 위 원점(큰 그림을 자른 결과와 같음).
  * - 색: 바꾸기·불투명도 100% 에서 모든 픽셀이 색 2 와 색 1 사이 선분 위에 있고, 알파와 알파 0 픽셀(숨은 RGB)은 그대로다.
  * - 값 다듬기: 컷오프는 색 2, 감마·오프셋은 색 1 의 몫을 늘리고, 포스터화 N 단계는 색이 N 가지 이하다.
@@ -59,7 +59,7 @@ function roughness(image: StudioFilterGalleryImage, dx: number, dy: number): num
 const sameBytes = (left: Uint8ClampedArray, right: Uint8ClampedArray): boolean => left.every((value, index) => value === right[index]);
 
 describe("필터 갤러리 · 두 색 노이즈 계약", () => {
-  it("정해진 id·분류·참조·매개변수를 갖고 등록부 렌더 분류 끝(전통 문양 뒤)에 들어간다", () => {
+  it("정해진 id·분류·참조·매개변수를 갖고 등록부 렌더 분류 끝 쪽(전통 문양 뒤·수미나가시 앞)에 들어간다", () => {
     expect(effect.id).toBe("render.two-tone-noise");
     expect(isStudioFilterGalleryEffectId(effect.id)).toBe(true);
     expect(effect.category).toBe("render");
@@ -69,7 +69,7 @@ describe("필터 갤러리 · 두 색 노이즈 계약", () => {
       "amount",
     ]);
     const render = STUDIO_FILTER_GALLERY_EFFECTS.filter((candidate) => candidate.category === "render").map((candidate) => candidate.id);
-    expect(render.slice(-2)).toEqual(["render.traditional-pattern", "render.two-tone-noise"]);
+    expect(render.slice(-3)).toEqual(["render.traditional-pattern", "render.two-tone-noise", "render.suminagashi"]);
   });
 
   it("작업량은 옥타브 수에 비례하고 기본값에서 선언 cost 와 같다", () => {
