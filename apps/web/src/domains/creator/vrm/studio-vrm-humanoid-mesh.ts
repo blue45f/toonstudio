@@ -37,6 +37,7 @@ import {
   type StudioVrmFacePatchId,
   type StudioVrmFacePatchMorphOp,
 } from "./studio-vrm-generate-expressions";
+import { sanitizeStudioVrmOutfitAuthoring } from "./studio-vrm-generate-outfit";
 import {
   hasStudioVrmHairSwayBones,
   resolveStudioVrmHairSwayBones,
@@ -68,8 +69,23 @@ import {
   type MeshVec3,
 } from "./studio-vrm-humanoid-mesh-geometry";
 import {
+  STUDIO_VRM_TORSO_SECTION_SHAPES,
+  STUDIO_VRM_TORSO_SEGMENTS as TORSO_SEGMENTS,
+  studioVrmBodyUnit as bodyUnit,
+  studioVrmLegStops,
+  studioVrmSkinMix as mix,
+  studioVrmSkinOnly as only,
+  studioVrmSmoothstep as smoothstep,
+  studioVrmTorsoAnchors as torsoAnchors,
+  studioVrmTorsoSectionHeights,
+  studioVrmTorsoSkin as torsoSkin,
+  type StudioVrmTorsoProfile as TorsoProfile,
+} from "./studio-vrm-humanoid-body-frame";
+import { buildStudioVrmBottomsShell } from "./studio-vrm-humanoid-bottoms";
+import { buildStudioVrmSkirtMesh } from "./studio-vrm-generate-skirt-mesh";
+import { buildStudioVrmSkirtRig, type StudioVrmSkirtRig } from "./studio-vrm-generate-skirt-rig";
+import {
   buildStudioVrmRig,
-  STUDIO_VRM_RIG_NEUTRAL_HEIGHT,
   type StudioVrmRig,
   type StudioVrmRigBone,
   type StudioVrmRigHeadFit,
@@ -81,51 +97,10 @@ import type {
   StudioVrmExportPrimitive,
 } from "./studio-vrm-export-plan";
 
-export { STUDIO_VRM_HUMANOID_MATERIALS };
+export { STUDIO_VRM_HUMANOID_MATERIALS, studioVrmTorsoSectionHeights };
 export const STUDIO_VRM_HUMANOID_MESH_VERSION = 1 as const;
 
-/* -------------------------------------------------------------------------- */
-/* 스킨 바인딩                                                                 */
-/* -------------------------------------------------------------------------- */
-
-function only(rig: StudioVrmRig, bone: StudioVrmRigBone): MeshSkinBinding {
-  return [[rig.jointIndex[bone], 1]];
-}
-
-function mix(
-  rig: StudioVrmRig,
-  from: StudioVrmRigBone,
-  to: StudioVrmRigBone,
-  t: number,
-): MeshSkinBinding {
-  const weight = meshClamp(t, 0, 1);
-  return [
-    [rig.jointIndex[from], 1 - weight],
-    [rig.jointIndex[to], weight],
-  ];
-}
-
-/** 0→1 로 부드럽게 오르는 전이 곡선. 관절 주변 가중치가 각지지 않게 한다. */
-function smoothstep(edge0: number, edge1: number, value: number): number {
-  if (edge1 <= edge0) return value < edge0 ? 0 : 1;
-  const t = meshClamp((value - edge0) / (edge1 - edge0), 0, 1);
-  return t * t * (3 - 2 * t);
-}
-
-/**
- * 몸통 높이 y 에 대한 hips→spine→head 가중치.
- * 허리는 넉넉한 구간에서 섞어야 척추를 숙일 때 배가 접히지 않는다.
- */
-function torsoSkin(rig: StudioVrmRig, y: number, h: number): MeshSkinBinding {
-  const hipsY = rig.worldRest.hips[1];
-  const spineY = rig.worldRest.spine[1];
-  const { neckBaseY, neckTopY } = torsoAnchors(rig);
-
-  if (y >= neckBaseY) {
-    return mix(rig, "spine", "head", smoothstep(neckBaseY, neckTopY, y));
-  }
-  return mix(rig, "hips", "spine", smoothstep(hipsY - 0.03 * h, spineY + 0.11 * h, y));
-}
+// 스킨 바인딩 도우미·몸 단위·몸통 앵커·다리 단면표는 studio-vrm-humanoid-body-frame 에 있다(생성 의상과 공유).
 
 /* -------------------------------------------------------------------------- */
 /* UV 아틀라스                                                                  */
@@ -161,118 +136,7 @@ const UV = Object.freeze({
 /* 몸통·팔다리                                                                 */
 /* -------------------------------------------------------------------------- */
 
-const TORSO_SEGMENTS = 24;
 const LIMB_SEGMENTS = 14;
-
-/**
- * 실루엣 상수는 전부 **중립 신장에 대한 비율**이다(중립 신장 = 1).
- *
- * 값은 상용 VRM 아바타를 실측해 캘리브레이션했다 — 겨드랑이 아래 구간의 몸통 단면과 무릎
- * 아래 다리 단면처럼 T 포즈 팔에 오염되지 않는 구간만 골라 잰 실루엣 프로파일이다.
- * (첫 구현은 몸통이 30~45% 좁고 종아리가 50% 굵어 "빨대 몸통에 통다리"로 보였다.)
- *
- * 비율로 적어 두면 `overallHeight` 로 키를 바꿔도 굵기가 함께 따라오고, 상수만 읽어도
- * 어떤 체형을 노린 것인지 바로 보인다.
- */
-function bodyUnit(rig: StudioVrmRig): number {
-  return heightScale(rig) * STUDIO_VRM_RIG_NEUTRAL_HEIGHT;
-}
-
-/**
- * 중립 대비 선형 배율(중립에서 정확히 1). 세로 오프셋도 이 값을 쓴다.
- *
- * 리그가 직접 주는 값을 쓴다. 골반 높이에서 유추하면 안 된다 — 다리를 늘려도 발바닥이
- * 지면에 남도록 골반이 보정되므로 `legLength` 가 배율에 새어 든다.
- */
-function heightScale(rig: StudioVrmRig): number {
-  return rig.heightScale;
-}
-
-/** 몸통 단면 계획 — [높이, 좌우 반지름 비율, 앞뒤 반지름 비율, 초타원 지수]. */
-type TorsoProfile = readonly [y: number, radiusX: number, radiusZ: number, exponent: number];
-
-/**
- * 몸통·상의가 공유하는 높이 앵커.
- *
- * 목 구간은 어깨(사다리꼴근 꼭대기)에서 **위로만** 쌓는다. 예전에는 목 단면을 머리 관절
- * 기준 고정 오프셋(`headY − 0.085h` …)으로 잡았는데, 머리 관절과 어깨 관절의 간격이
- * `0.1088·neckLength − 0.0188·torsoLength` 배(키 기준)라서 목을 짧게 잡으면 그 높이가
- * 어깨 위 단면보다 **아래로** 내려갔다(중립에서도 1.315 < 1.34, 몸통 1.35·목 0.3 에서는
- * 1.358 < 1.466). 로프트 단면이 역행하면 표면이 가슴 쪽으로 되접혀 목 밑동에 뒤집힌 깔때기가
- * 생긴다. 여기서 단조 증가를 구조적으로 보장한다.
- */
-function torsoAnchors(rig: StudioVrmRig) {
-  const h = heightScale(rig);
-  const hipsY = rig.worldRest.hips[1];
-  const shoulderY = rig.worldRest.leftUpperArm[1];
-  const headY = rig.worldRest.head[1];
-  /** 사다리꼴근 꼭대기 — 몸통 로프트의 마지막 "어깨" 단면. */
-  const trapY = shoulderY + 0.03 * h;
-  /**
-   * 목 단면의 위 끝. 두개골(중심 `headY + 0.088h`, 세로 반경 `0.115h`) 안쪽에 묻히므로
-   * 최소 구간을 확보하려고 위로 밀어도 실루엣에는 나타나지 않는다.
-   */
-  const neckTopY = Math.max(headY + 0.03 * h, trapY + 0.05 * h);
-  const neckSpan = neckTopY - trapY;
-  return {
-    h,
-    hipsY,
-    shoulderY,
-    headY,
-    trapY,
-    neckTopY,
-    /** 목 밑동 — 어깨 단면 바로 위. */
-    neckBaseY: trapY + 0.12 * neckSpan,
-    neckMidY: trapY + 0.55 * neckSpan,
-    crotchY: hipsY - 0.075 * h,
-    waistY: hipsY + 0.13 * h,
-    chestY: shoulderY - 0.06 * h,
-  };
-}
-
-/**
- * 몸통 단면의 **모양** 계획 — [좌우 반지름 비율, 앞뒤 반지름 비율, 초타원 지수].
- * 높이는 {@link studioVrmTorsoSectionHeights} 가 준다. 두 배열의 길이는 같아야 한다.
- */
-const TORSO_SECTION_SHAPES: readonly (readonly [rx: number, rz: number, exponent: number])[] =
-  Object.freeze([
-    [0.085, 0.068, 2.2],
-    [0.094, 0.076, 2.3],
-    [0.096, 0.077, 2.3],
-    [0.078, 0.066, 2.3],
-    [0.09, 0.07, 2.3],
-    [0.106, 0.076, 2.4],
-    [0.116, 0.073, 2.5],
-    [0.098, 0.062, 2.4],
-    [0.036, 0.034, 2.1],
-    [0.03, 0.03, 2],
-    [0.029, 0.029, 2],
-  ] as const);
-
-/**
- * 몸통 로프트가 실제로 쓰는 단면 높이(아래 → 위).
- *
- * **반드시 순증가한다.** 역행하면 로프트가 같은 구간을 두 번 지나 표면이 되접히고, 목 밑동에
- * 아래를 보는 깔때기가 생긴다. 체형 파라미터 전 구간에서 이 불변식이 유지되는지 회귀
- * 테스트가 이 배열을 직접 본다.
- */
-export function studioVrmTorsoSectionHeights(rig: StudioVrmRig): readonly number[] {
-  const { h, hipsY, shoulderY, crotchY, waistY, chestY, trapY, neckBaseY, neckMidY, neckTopY } =
-    torsoAnchors(rig);
-  return [
-    crotchY,
-    hipsY - 0.035 * h,
-    hipsY + 0.025 * h,
-    waistY,
-    meshLerp(waistY, chestY, 0.55),
-    chestY,
-    shoulderY - 0.012 * h,
-    trapY,
-    neckBaseY,
-    neckMidY,
-    neckTopY,
-  ];
-}
 
 function buildTorso(builder: SurfaceBuilder, rig: StudioVrmRig, state: AvatarForgeState): void {
   const { h, waistY, shoulderY } = torsoAnchors(rig);
@@ -280,7 +144,7 @@ function buildTorso(builder: SurfaceBuilder, rig: StudioVrmRig, state: AvatarFor
   const shoulder = meshClamp(state.proportions.shoulderWidth, 0.7, 1.4);
 
   const profiles: readonly TorsoProfile[] = studioVrmTorsoSectionHeights(rig).map((y, index) => {
-    const [rx, rz, exponent] = TORSO_SECTION_SHAPES[index];
+    const [rx, rz, exponent] = STUDIO_VRM_TORSO_SECTION_SHAPES[index];
     return [y, rx, rz, exponent] as const;
   });
 
@@ -571,25 +435,9 @@ function buildLeg(
   side: 1 | -1,
   uvRect: MeshUvRect,
 ): void {
-  const h = heightScale(rig);
   const unit = bodyUnit(rig);
-  const upper = side > 0 ? "leftUpperLeg" : "rightUpperLeg";
-  const lower = side > 0 ? "leftLowerLeg" : "rightLowerLeg";
-  const foot = side > 0 ? "leftFoot" : "rightFoot";
-  const [x, hipY] = rig.worldRest[upper];
-  const kneeY = rig.worldRest[lower][1];
-  const ankleY = rig.worldRest[foot][1];
-
-  const stops: readonly (readonly [y: number, rx: number, rz: number, skin: MeshSkinBinding])[] = [
-    [hipY + 0.05 * h, 0.045, 0.05, mix(rig, "hips", upper, 0.35)],
-    [hipY - 0.04 * h, 0.043, 0.048, mix(rig, "hips", upper, 0.85)],
-    [meshLerp(hipY, kneeY, 0.5), 0.036, 0.041, only(rig, upper)],
-    [kneeY + 0.03 * h, 0.026, 0.031, mix(rig, upper, lower, 0.35)],
-    [kneeY, 0.023, 0.029, mix(rig, upper, lower, 0.55)],
-    [meshLerp(kneeY, ankleY, 0.32), 0.026, 0.032, only(rig, lower)],
-    [meshLerp(kneeY, ankleY, 0.72), 0.018, 0.023, only(rig, lower)],
-    [ankleY, 0.0145, 0.019, mix(rig, lower, foot, 0.4)],
-  ];
+  const x = rig.worldRest[side > 0 ? "leftUpperLeg" : "rightUpperLeg"][0];
+  const stops = studioVrmLegStops(rig, side);
 
   addLoft(
     builder,
@@ -1682,24 +1530,6 @@ function buildTops(rig: StudioVrmRig, state: AvatarForgeState): SurfaceBuilder {
 }
 
 /** 하의 — 허리에서 허벅지 중간까지 퍼지는 스커트 셸. 가랑이 위상 없이 실루엣만 만든다. */
-function buildBottoms(rig: StudioVrmRig): SurfaceBuilder {
-  const builder = new SurfaceBuilder();
-  const { h, hipsY, waistY } = torsoAnchors(rig);
-  const unit = bodyUnit(rig);
-  const thickness = 0.008 * unit;
-
-  const profiles: readonly TorsoProfile[] = [
-    [waistY + 0.012 * h, 0.082, 0.07, 2.35],
-    [hipsY + 0.025 * h, 0.101, 0.082, 2.24],
-    [hipsY - 0.045 * h, 0.116, 0.096, 2.12],
-    [hipsY - 0.118 * h, 0.128, 0.108, 2.04],
-  ];
-  addLoft(builder, profiles.map(([y, rx, rz, exponent], index) => {
-    const base = verticalRing([0, y, 0], rx * unit + thickness, rz * unit + thickness, torsoSkin(rig, y, h), index / (profiles.length - 1), exponent);
-    return base;
-  }), { segments: TORSO_SEGMENTS });
-  return builder;
-}
 
 function buildShoes(rig: StudioVrmRig): SurfaceBuilder {
   const builder = new SurfaceBuilder();
@@ -1732,6 +1562,8 @@ export type StudioVrmHumanoidMesh = {
    * 스킨 `joints` 는 휴머노이드 본(`STUDIO_VRM_RIG_BONES`) **뒤에** 이 순서대로 이어 붙는다.
    */
   readonly hairRig: StudioVrmHairRig | null;
+  /** 치마를 골랐을 때의 치마 체인(`Bottoms` 메시가 치마다). 스킨 `joints` 에서 헤어 조인트 **뒤에** 붙는다. */
+  readonly skirtRig: StudioVrmSkirtRig | null;
 };
 
 function primitiveOf(
@@ -1809,6 +1641,8 @@ export function buildStudioVrmHumanoidMesh(state: AvatarForgeState): StudioVrmHu
     });
   }
 
+  const bottoms = sanitizeStudioVrmOutfitAuthoring(state.authoring?.outfit)?.bottoms;
+  const skirtRig = bottoms ? buildStudioVrmSkirtRig(rig, bottoms) : null;
   parts.push(
     {
       nodeName: "Tops",
@@ -1818,7 +1652,10 @@ export function buildStudioVrmHumanoidMesh(state: AvatarForgeState): StudioVrmHu
     {
       nodeName: "Bottoms",
       meshName: "Bottoms",
-      primitives: [primitiveOf(buildBottoms(rig), STUDIO_VRM_HUMANOID_MATERIALS.bottoms)],
+      primitives: [primitiveOf(
+        skirtRig ? buildStudioVrmSkirtMesh(rig, skirtRig, rig.bones.length + (hair?.hairRig?.joints.length ?? 0)) : buildStudioVrmBottomsShell(rig),
+        STUDIO_VRM_HUMANOID_MATERIALS.bottoms,
+      )],
     },
     {
       nodeName: "Shoes",
@@ -1837,5 +1674,6 @@ export function buildStudioVrmHumanoidMesh(state: AvatarForgeState): StudioVrmHu
       ? STUDIO_VRM_HUMANOID_MORPH_TARGET_NAMES
       : Object.freeze(morphs.map((morph) => morph.name)),
     hairRig: hair?.hairRig ?? null,
+    skirtRig,
   };
 }

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createAvatarForgeState, type AvatarForgeState } from "./studio-vrm-avatar-forge";
+import { createAvatarForgeState, sanitizeAvatarForgeState, type AvatarForgeState } from "./studio-vrm-avatar-forge";
 import { readAvatarForgeVrmAuthoring, withAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
 import {
   createStudioVrmGenerateExportMetaDraft,
@@ -15,6 +15,7 @@ import {
 } from "./studio-vrm-generate-export-meta";
 import { STUDIO_VRM_HAIR_SWAY_MAX_CHAINS, STUDIO_VRM_HAIR_SWAY_PRESETS } from "./studio-vrm-generate-hair-sway";
 import { STUDIO_VRM_GENERATE_GENERATOR } from "./studio-vrm-generate-recipe";
+import { createStudioVrmProportions } from "./studio-vrm-proportion-core";
 import { StudioVrmAvatarForgeGenerateSection } from "./StudioVrmAvatarForgeGenerateSection";
 
 import type { StudioVrmExportProfileStore } from "./studio-vrm-export-profile-store";
@@ -384,5 +385,83 @@ describe("StudioVrmAvatarForgeGenerateSection avatar info", () => {
     // 이번 VRM 에는 입력한 정보가 들어가지만 이 기기에는 다시 저장하지 않는다.
     expect((await readMeta(onGeneratedFile.mock.calls[0][0])).authors).toEqual(["하늘 작가"]);
     expect(store.save).not.toHaveBeenCalled();
+  });
+});
+
+describe("StudioVrmAvatarForgeGenerateSection outfit", () => {
+  const outfitButton = () => screen.getByRole("button", { name: /의상 · 하의/u });
+
+  it("switches between the fitted bottoms and a skirt and tunes the skirt", () => {
+    const { changes } = renderSection({ state: createAvatarForgeState("natural-short") });
+    expect(outfitButton().textContent).toContain("기본 하의");
+    fireEvent.click(outfitButton());
+    const group = screen.getByRole("radiogroup", { name: "하의 종류" });
+    const [fitted, skirt] = within(group).getAllByRole("radio");
+    expect(fitted!.getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByRole("slider", { name: "치마 길이" })).toBeNull();
+
+    fireEvent.click(skirt!);
+    expect(authoringOf(changes.at(-1))?.outfit).toEqual({ bottoms: { style: "skirt" } });
+    expect(outfitButton().textContent).toContain("치마 · 길이 30%");
+    expect(screen.getByText(/ · 치마/u)).toBeTruthy();
+
+    fireEvent.change(screen.getByRole("slider", { name: "치마 길이" }), { target: { value: "0.8" } });
+    fireEvent.change(screen.getByRole("slider", { name: "퍼짐" }), { target: { value: "0.4" } });
+    expect(authoringOf(changes.at(-1))?.outfit).toEqual({ bottoms: { style: "skirt", length: 0.8, flare: 0.4 } });
+    expect(outfitButton().textContent).toContain("치마 · 길이 80% · 퍼짐 40%");
+
+    // 기본 하의로 돌아가면 키를 지워 치마 이전 조형과 같아진다.
+    fireEvent.click(within(screen.getByRole("radiogroup", { name: "하의 종류" })).getAllByRole("radio")[0]!);
+    expect(changes.at(-1)?.authoring).toBeUndefined();
+    expect(outfitButton().textContent).toContain("기본 하의");
+  });
+
+  it("moves through the bottoms choices with the arrow keys and keeps one tab stop", () => {
+    const { changes } = renderSection({ state: createAvatarForgeState("natural-short") });
+    fireEvent.click(outfitButton());
+    const radios = () => within(screen.getByRole("radiogroup", { name: "하의 종류" })).getAllByRole("radio");
+    expect(radios().map((radio) => radio.tabIndex)).toEqual([0, -1]);
+    radios()[0]!.focus();
+    fireEvent.keyDown(radios()[0]!, { key: "ArrowRight" });
+    expect(authoringOf(changes.at(-1))?.outfit).toEqual({ bottoms: { style: "skirt" } });
+    expect(document.activeElement).toBe(radios()[1]);
+    expect(radios().map((radio) => radio.tabIndex)).toEqual([-1, 0]);
+    fireEvent.keyDown(radios()[1]!, { key: "ArrowRight" });
+    expect(changes.at(-1)?.authoring).toBeUndefined();
+    expect(document.activeElement).toBe(radios()[0]);
+    fireEvent.keyDown(radios()[0]!, { key: "End" });
+    expect(authoringOf(changes.at(-1))?.outfit).toEqual({ bottoms: { style: "skirt" } });
+  });
+
+  it("locks the skirt length on short-legged bodies and says why", () => {
+    const base = createAvatarForgeState("natural-short");
+    const chibi = withAvatarForgeVrmAuthoring(
+      sanitizeAvatarForgeState({ ...base, proportions: createStudioVrmProportions("sd-chibi-3") }),
+      { outfit: { bottoms: { style: "skirt" } } },
+    );
+    renderSection({ state: chibi });
+    expect(outfitButton().textContent).toContain("치마 · 길이 고정");
+    fireEvent.click(outfitButton());
+    expect((screen.getByRole("slider", { name: "치마 길이" }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("slider", { name: "퍼짐" }) as HTMLInputElement).disabled).toBe(false);
+    expect(screen.getByRole("note").textContent).toContain("치마 길이를 바꿀 수 없어요");
+  });
+
+  it("disables every outfit control while the section is disabled", () => {
+    render(
+      <StudioVrmAvatarForgeGenerateSection
+        state={withAvatarForgeVrmAuthoring(createAvatarForgeState("natural-short"), { outfit: { bottoms: { style: "skirt" } } })}
+        allowDefaultPreset
+        disabled
+        exportProfileStore={memoryProfileStore()}
+        onChange={vi.fn()}
+      />,
+    );
+    fireEvent.click(outfitButton());
+    for (const radio of within(screen.getByRole("radiogroup", { name: "하의 종류" })).getAllByRole("radio")) {
+      expect((radio as HTMLButtonElement).disabled).toBe(true);
+    }
+    expect((screen.getByRole("slider", { name: "치마 길이" }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("slider", { name: "퍼짐" }) as HTMLInputElement).disabled).toBe(true);
   });
 });

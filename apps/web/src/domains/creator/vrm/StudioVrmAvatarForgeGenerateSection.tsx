@@ -31,9 +31,11 @@ import {
   studioVrmHairSwayTakesBones,
 } from "./studio-vrm-generate-hair-sway";
 import { generateStudioVrmCharacter, type StudioVrmGenerateResult } from "./studio-vrm-generate-mcp";
+import { resolveStudioVrmSkirtParam } from "./studio-vrm-generate-outfit";
 import { createStudioVrmGenerateRecipe, listStudioVrmGenerateHairSwayChains } from "./studio-vrm-generate-recipe";
 import { rasterizeStudioVrmSvgThumbnail, squareStudioVrmThumbnailImage } from "./studio-vrm-generate-thumbnail";
 import { formatStudioVrmHeadUnits, resolveStudioVrmProportionMetrics } from "./studio-vrm-proportion-core";
+import { resolveStudioVrmGenerateSkirtPlan } from "./studio-vrm-generate-skirt-rig";
 import { describeStudioVrmAvatarForgeState, StudioVrmAvatarForgePreview } from "./StudioVrmAvatarForgePreview";
 import {
   StudioVrmGenerateExportInfoForm,
@@ -42,11 +44,12 @@ import {
 } from "./StudioVrmGenerateExportInfoForm";
 import { StudioVrmGenerateExpressionEditor } from "./StudioVrmGenerateExpressionEditor";
 import { StudioVrmGenerateHairSwayControls } from "./StudioVrmGenerateHairSwayControls";
+import { StudioVrmGenerateOutfitControls } from "./StudioVrmGenerateOutfitControls";
 
 import type { AvatarForgeState } from "./studio-vrm-avatar-forge";
 import type { StudioVrmExportMeta } from "./studio-vrm-export-vrm-extension";
 
-type GenerateOption = "expressions" | "hairSway" | "exportInfo";
+type GenerateOption = "expressions" | "hairSway" | "outfit" | "exportInfo";
 
 
 type GeneratedVrm = {
@@ -191,6 +194,11 @@ export function StudioVrmAvatarForgeGenerateSection({
   const swayChains = useMemo(
     () => listStudioVrmGenerateHairSwayChains(JSON.parse(swayAppearanceKey) as AvatarForgeState),
     [swayAppearanceKey],
+  );
+  // 치마 길이를 바꿀 수 있는지는 생성될 체형(비율·얼굴)으로 정해진다. 조형이 바뀔 때만 잰다.
+  const skirtLengthAdjustable = useMemo(
+    () => resolveStudioVrmGenerateSkirtPlan(previewRecipe.state).adjustable,
+    [previewRecipe.state],
   );
   const describedPreview = describeStudioVrmAvatarForgeState(previewRecipe.state);
   const effectiveDraft: StudioVrmGenerateExportMetaDraft = {
@@ -343,6 +351,14 @@ export function StudioVrmAvatarForgeGenerateSection({
   const swaySummary = `${swayPreset ? STUDIO_VRM_HAIR_SWAY_PRESETS.find((preset) => preset.id === swayPreset)?.label : "직접 조정"}${
     swayGroups > 0 ? ` · 묶음·가닥 ${swayGroups}곳` : ""
   }${swayReach !== 1 ? ` · 충돌 반경 ${swayReach.toFixed(2)}×` : ""}${swayBones !== undefined ? ` · 본 ${swayBones}개` : ""}`;
+  const skirt = authoring?.outfit?.bottoms;
+  const percent = (value: number) => `${Math.round(value * 100)}%`;
+  const skirtFlare = skirt ? resolveStudioVrmSkirtParam(skirt, "flare") : 0;
+  const outfitSummary = skirt
+    ? `치마 · 길이 ${skirtLengthAdjustable ? percent(resolveStudioVrmSkirtParam(skirt, "length")) : "고정"}${
+      skirtFlare > 0 ? ` · 퍼짐 ${percent(skirtFlare)}` : ""
+    }`
+    : "기본 하의";
 
   return (
     <div data-studio-vrm-generate="" className="space-y-2.5 border-t border-line/70 px-3.5 py-3">
@@ -387,7 +403,10 @@ export function StudioVrmAvatarForgeGenerateSection({
             <span className="truncate text-xs font-semibold text-fg-2">{previewRecipe.label}</span>
           </span>
           <span className="mt-0.5 block">{describedPreview.face} · {describedPreview.hair}</span>
-          <span className="block">{formatStudioVrmHeadUnits(resolveStudioVrmProportionMetrics(previewRecipe.state.proportions).headUnits)} · {describedPreview.body}</span>
+          <span className="block">
+            {formatStudioVrmHeadUnits(resolveStudioVrmProportionMetrics(previewRecipe.state.proportions).headUnits)} · {describedPreview.body}
+            {skirt ? " · 치마" : ""}
+          </span>
           <span className="mt-1 flex items-center gap-1.5">
             <span
               aria-hidden
@@ -435,6 +454,20 @@ export function StudioVrmAvatarForgeGenerateSection({
             state={state}
             previewState={previewRecipe.state}
             chains={swayChains}
+            disabled={disabled}
+            onChange={onChange}
+          />
+        </OptionDisclosure>
+        <OptionDisclosure
+          id="outfit"
+          title="의상 · 하의"
+          summary={outfitSummary}
+          open={openOption === "outfit"}
+          onToggle={() => toggle("outfit")}
+        >
+          <StudioVrmGenerateOutfitControls
+            state={state}
+            lengthAdjustable={skirtLengthAdjustable}
             disabled={disabled}
             onChange={onChange}
           />
