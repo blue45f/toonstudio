@@ -24,7 +24,10 @@
  *    body, a contour in front, or a translucent part by its alpha.
  *  - **surface-paint** — only when the paint runtime hands over its paint-only textures. It is
  *    retained as a hidden extraction reference because flat already carries it.
- *  - **mask-**\* — one alpha silhouette per semantic group, rendered by hiding every other mesh.
+ *  - **line-hair** — when the PSD splits the hair into its own group: the hair's outline alone, the
+ *    rest holding out, so only the lines the hair itself draws move into that group.
+ *  - **mask-**\* — one alpha per semantic group: the part as the colour frame shows it, line draws
+ *    hidden and every other draw a holdout, so a fringe over the forehead stays out of the face mask.
  *
  * Honesty rules: a pass that cannot be produced is reported in `skipped` with a Korean reason and
  * never faked, an empty pass never becomes a blank layer, and every mutation the capture makes to
@@ -53,6 +56,7 @@ import {
   isolateCharacterLines,
   uniqueCharacterMaterials,
 } from "./character-shaper-line-scope";
+import type { CharacterLineSources } from "./character-shaper-line-scope";
 
 import { CHARACTER_SEMANTIC_MASK_LABELS, CHARACTER_SEMANTIC_MASK_ORDER } from "./character-shaper-psd-assembly";
 import { assembleCharacterPsdInWorker } from "./character-shaper-psd-worker-client";
@@ -112,6 +116,11 @@ export interface CaptureCharacterSemanticPassesInput {
   /** Procedural prop mounts; their meshes join the 액세서리 mask. */
   readonly propRoots?: readonly THREE.Object3D[];
   readonly paintTextureProvider?: CharacterPaintTextureProvider;
+  /**
+   * The PSD will give the hair its own group: also render the hair's outline alone, so only the
+   * lines the hair itself draws move into that group.
+   */
+  readonly createHairLayer?: boolean;
 }
 
 export interface CharacterSemanticCaptureResult {
@@ -437,6 +446,22 @@ function neutralizeCharacterShading(meshes: readonly THREE.Mesh[]): {
   };
 }
 
+/** The outline draws, by mesh and material slot, on the meshes (or slots) the hair mask keeps. */
+function hairOutlineDraws(index: CharacterMeshIndex, lines: CharacterLineSources): Map<THREE.Mesh, Set<number>> {
+  const outlines = new Set(lines.outlines);
+  const hair = new Map<THREE.Mesh, Set<number>>();
+  for (const { mesh, slots } of index.groups.get("mask-hair") ?? []) {
+    const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    list.forEach((material, slot) => {
+      if (!material || !outlines.has(material) || (slots !== null && !slots.has(slot))) return;
+      const kept = hair.get(mesh) ?? new Set<number>();
+      kept.add(slot);
+      hair.set(mesh, kept);
+    });
+  }
+  return hair;
+}
+
 /** Apply two scene mutations in order; undo them in reverse even when the second one throws. */
 function stackRestores(first: () => () => void, second: () => () => void): () => void {
   const undoFirst = first();
@@ -611,6 +636,22 @@ export async function captureCharacterSemanticPasses(
   record("line-outer", split.outer, "바깥 외곽선으로 뽑을 만한 경계가 없습니다.");
   record("line-inner", split.inner, "안쪽 선으로 뽑을 만한 경계가 없습니다.");
 
+  // The hair's own outline, alone: the PSD moves into the hair group only the lines the hair draws,
+  // never a jaw or an arm contour that crosses the back hair.
+  if (input.createHairLayer) {
+    const hairOutlines = hairOutlineDraws(index, lines);
+    if (hairOutlines.size === 0) {
+      skipped.push({ pass: "line-hair", reason: lines.outlines.length === 0
+        ? "툰 외곽선이 없는 모델이라 머리 선을 따로 나누지 않았습니다."
+        : "머리카락에 툰 외곽선이 없어 머리 선을 따로 나누지 않았습니다." });
+    } else {
+      await yieldCharacterRasterWork({ signal, assertCurrent: input.assertCurrent });
+      record("line-hair", await render("line-hair", () => isolateCharacterLines(index.meshes, lines, "outline",
+        (mesh, slot) => hairOutlines.get(mesh)?.has(slot) ?? false)),
+        "머리카락의 외곽선이 현재 시점에서 보이지 않습니다.");
+    }
+  }
+
   if (lines.inkRoots.length === 0) {
     skipped.push({ pass: "line-ink", reason: "모델 위에 그린 3D 펜선이 없어 펜선 레이어를 만들지 않았습니다." });
   } else {
@@ -668,7 +709,9 @@ export async function captureCharacterSemanticPasses(
       continue;
     }
     await yieldCharacterRasterWork({ signal, assertCurrent: input.assertCurrent });
-    const isolated = await render(mask, () => isolateCharacterMask(index.meshes, keep));
+    // The part as the colour frame shows it: no line draws, and whatever is in front still covers it.
+    const isolated = await render(mask, () => stackRestores(() => hideCharacterLines(lines),
+      () => isolateCharacterMask(index.meshes, keep)));
     record(
       mask,
       await alphaOnlyCooperatively(isolated, rasterOptions(mask)),

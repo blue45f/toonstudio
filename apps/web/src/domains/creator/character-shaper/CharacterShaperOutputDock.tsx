@@ -52,7 +52,7 @@ const DRAWER_BUTTONS: readonly { readonly id: DrawerMode; readonly label: string
 const NOTICE_MS = 9000;
 const PSD_PROGRESS_LABELS: Readonly<Record<string, string>> = {
   beauty: "미리보기", flat: "밑색", shading: "음영·하이라이트",
-  "line-outer": "외곽선", "line-inner": "내부선", "line-ink": "3D 펜선",
+  "line-outer": "외곽선", "line-inner": "내부선", "line-ink": "3D 펜선", "line-hair": "머리 선",
   shadow: "음영", highlight: "하이라이트", "surface-paint": "표면 드로잉",
   "mask-face": "얼굴 마스크", "mask-eyes": "눈 마스크", "mask-hair": "머리카락 마스크",
   "mask-skin": "피부 마스크", "mask-top": "상의 마스크", "mask-bottom": "하의 마스크",

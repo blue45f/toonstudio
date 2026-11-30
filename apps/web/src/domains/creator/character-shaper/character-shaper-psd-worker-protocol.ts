@@ -1,17 +1,17 @@
 import type { CharacterPsdExportReceipt, CharacterSemanticPass, CharacterSemanticPassId } from "./character-shaper-contract";
 import type { CharacterSemanticSkip } from "./character-shaper-psd-assembly";
 
-export const CHARACTER_PSD_WORKER_VERSION = 2;
+export const CHARACTER_PSD_WORKER_VERSION = 3;
 // ag-psd's composite RLE scratch allocation truncates width-1 RGB and width-1/2 RGBA.
 // Keep admission independent of an alpha scan and refuse both narrow widths consistently.
 export const CHARACTER_PSD_MIN_WIDTH = 3;
 export const CHARACTER_PSD_MAX_EDGE = 2048;
-export const CHARACTER_PSD_MAX_PASSES = 16;
-/** 16 RGBA8 passes at 2K; assembly temporaries and the PSD writer are additional Worker memory. */
+export const CHARACTER_PSD_MAX_PASSES = 17;
+/** 17 RGBA8 passes at 2K; assembly temporaries and the PSD writer are additional Worker memory. */
 export const CHARACTER_PSD_MAX_INPUT_BYTES = CHARACTER_PSD_MAX_PASSES * CHARACTER_PSD_MAX_EDGE ** 2 * 4;
 export const CHARACTER_PSD_MAX_OUTPUT_BYTES = 256 * 1024 * 1024;
 const PASS_IDS: ReadonlySet<string> = new Set([
-  "beauty", "flat", "shadow", "highlight", "line-outer", "line-inner", "line-ink", "surface-paint",
+  "beauty", "flat", "shadow", "highlight", "line-outer", "line-inner", "line-ink", "line-hair", "surface-paint",
   "mask-face", "mask-eyes", "mask-hair", "mask-skin", "mask-top", "mask-bottom", "mask-shoes", "mask-accessory",
 ]);
 

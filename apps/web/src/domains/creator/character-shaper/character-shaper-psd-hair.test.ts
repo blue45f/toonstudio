@@ -57,6 +57,8 @@ function fixture() {
     // 안쪽 선은 완전히 덮인 머리카락 위에만, 바깥 외곽선은 반투명 가장자리에 있다(실제 캡처와 같은 배치).
     pass("line-inner", [[0, 0, 0, 120], [0, 0, 0, 0], [0, 0, 0, 0]]),
     pass("line-outer", [[0, 0, 0, 0], [0, 0, 0, 80], [0, 0, 0, 0]]),
+    // 머리카락 자신의 외곽선만 따로 그린 패스: 안쪽 선은 머리카락이 그렸다.
+    pass("line-hair", [[0, 0, 0, 120], [0, 0, 0, 0], [0, 0, 0, 0]]),
     pass("mask-hair", [[255, 255, 255, 255], [255, 255, 255, 96], [255, 255, 255, 0]]),
     pass("mask-skin", [[255, 255, 255, 0], [255, 255, 255, 0], [255, 255, 255, 180]])];
   return { passes, appearance };
@@ -117,7 +119,8 @@ describe("PSD 실제 머리카락 색 분리", () => {
   it("반투명 머리 가장자리의 내부선은 선화에 남아, 머리카락 그룹을 나눠도 합성이 같다", async () => {
     // 픽셀 1(머리, f=96)에도 빈 이웃이 없는 내부선이 있다(머리 조각 사이의 좁은 틈 같은 곳).
     const passes = fixture().passes.flatMap((entry) => entry.id === "line-outer" ? []
-      : entry.id === "line-inner" ? [pass("line-inner", [[0, 0, 0, 120], [10, 10, 10, 90], [0, 0, 0, 0]])] : [entry]);
+      : entry.id === "line-inner" ? [pass("line-inner", [[0, 0, 0, 120], [10, 10, 10, 90], [0, 0, 0, 0]])]
+        : entry.id === "line-hair" ? [pass("line-hair", [[0, 0, 0, 120], [10, 10, 10, 90], [0, 0, 0, 0]])] : [entry]);
     const off = await roundtrip(passes, false); const on = await roundtrip(passes, true);
     const hairLine = child(child(child(on.psd.children, "캐릭터")?.children, "머리카락")?.children, "머리 선");
     // 완전히 덮인 픽셀 0 의 선만 머리 선으로 옮긴다. 머리 그룹의 실루엣 마스크가 선을 한 번 더 깎지 않게 한다.
@@ -129,6 +132,18 @@ describe("PSD 실제 머리카락 색 분리", () => {
       const before = composite(off.psd.children ?? [], pixel); const after = composite(on.psd.children ?? [], pixel);
       for (let c = 0; c < 4; c += 1) expect(Math.abs(after[c] - before[c])).toBeLessThanOrEqual(c === 3 ? 1 / 255 : 1);
     }
+  });
+
+  it("다른 부위가 머리카락 위에 그린 선(턱선 등)은 머리 선으로 옮기지 않고 선화에 남긴다", async () => {
+    // 픽셀 0 의 안쪽 선은 머리카락 위에 있지만 머리카락 자신의 외곽선이 그린 것이 아니다.
+    const passes = fixture().passes.map((entry) => entry.id === "line-hair"
+      ? pass("line-hair", [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]) : entry);
+    const { psd, receipt } = await roundtrip(passes, true);
+    expect(receipt.layerNames).not.toContain("머리 선");
+    expect(child(child(psd.children, "선화")?.children, "내부선")?.imageData?.data[3]).toBe(120);
+    // 머리카락 자신의 외곽선 패스가 없으면(툰 외곽선 없음 · 분리 안 함) 아무 선도 옮기지 않는다.
+    const unrouted = await roundtrip(fixture().passes.filter((entry) => entry.id !== "line-hair"), true);
+    expect(unrouted.receipt.layerNames).not.toContain("머리 선");
   });
 
   it("실제 PSD clipping은 머리 음영·선을 머리 밑색 밖의 본체로 번지지 않게 한다", async () => {
@@ -157,6 +172,70 @@ describe("PSD 실제 머리카락 색 분리", () => {
     expect(preflight.warnings).toContainEqual(expect.objectContaining({ code: "hair-split-conditional", message: expect.stringContaining("생략") }));
     const canonical = createCharacterExportPreflight({ format: "psd", width: 1024, height: 1024, transparent: true, profile: { status: "ready" }, canonical: true, createHairLayer: true });
     expect(canonical.hairGroupLayers.map((layer) => layer.psdLayerName)).toEqual(["머리 선", "머리 음영", "머리 밑색"]);
-    expect(canonical.warnings).toContainEqual(expect.objectContaining({ code: "hair-split-conditional", message: expect.stringContaining("겹치지 않습니다") }));
+    expect(canonical.warnings).toContainEqual(expect.objectContaining({ code: "hair-split-conditional", message: expect.stringContaining("툰 외곽선이 그린 안쪽 선만") }));
+  });
+});
+
+describe("PSD 부위 분할 — 반올림 잔차 · 머리카락이 비운 부위 · 머리 경계의 선", () => {
+  const solid = (alpha: number): Pixel => [200, 150, 120, alpha];
+  const flatGroup = (psd: { children?: Layer[] }) => child(child(psd.children, "캐릭터")?.children, "밑색");
+
+  it("부위 마스크가 픽셀을 나눠 가지면(부동소수 · 8비트 반올림 잔차 포함) 미분류 영역을 만들지 않는다", async () => {
+    const flat = [solid(255), solid(255), solid(255)];
+    // 픽셀 0: 눈 178 + 얼굴 77 = 255(정확히 나눔), 픽셀 1: 127 + 127 = 254(반올림), 픽셀 2: 얼굴 100 만(진짜 빈틈).
+    const passes = [pass("beauty", flat), pass("flat", flat),
+      pass("mask-eyes", [[255, 255, 255, 178], [255, 255, 255, 127], [255, 255, 255, 0]]),
+      pass("mask-face", [[255, 255, 255, 77], [255, 255, 255, 127], [255, 255, 255, 100]])];
+    const gap = await roundtrip(passes, false);
+    const remainder = child(flatGroup(gap.psd)?.children, "미분류 영역")?.imageData?.data;
+    expect([remainder?.[3], remainder?.[7], remainder?.[11]]).toEqual([0, 0, 255]);
+    const exact = await roundtrip(passes.map((entry) => entry.id === "mask-face"
+      ? pass("mask-face", [[255, 255, 255, 77], [255, 255, 255, 127], [255, 255, 255, 255]]) : entry), false);
+    expect(exact.receipt.layerNames).not.toContain("미분류 영역");
+    expect(exact.receipt.skipped.map((entry) => entry.pass)).not.toContain("flat");
+    // 잔차는 몫이 있는 가장 아래 부위가 덮어, 밑색이 불투명하게 합성된다.
+    for (let pixel = 0; pixel < 3; pixel += 1) expect(composite(exact.psd.children ?? [], pixel)[3]).toBeCloseTo(1);
+  });
+
+  it("머리카락 경계에만 있던 부위(뒤에서 비친 얼굴)는 머리카락 그룹으로 들어가고 빈 레이어를 남기지 않는다", async () => {
+    const flat = [solid(255), solid(255), solid(255)];
+    const passes = [pass("beauty", flat), pass("flat", flat),
+      pass("mask-face", [[255, 255, 255, 64], [255, 255, 255, 0], [255, 255, 255, 0]]),
+      pass("mask-hair", [[255, 255, 255, 191], [255, 255, 255, 255], [255, 255, 255, 0]]),
+      pass("mask-skin", [[255, 255, 255, 0], [255, 255, 255, 0], [255, 255, 255, 255]])];
+    const split = await roundtrip(passes, true);
+    expect(split.receipt.layerNames).not.toContain("얼굴");
+    expect(split.receipt.skipped).toContainEqual(expect.objectContaining({ pass: "mask-face",
+      reason: expect.stringContaining("머리카락 경계") }));
+    expect(child(flatGroup(split.psd)?.children, "피부")?.imageData?.data[11]).toBe(255);
+    const whole = await roundtrip(passes, false);
+    expect(child(flatGroup(whole.psd)?.children, "얼굴")?.imageData?.data[3]).toBe(64);
+  });
+
+  it("머리카락 외곽선이 경계 너머 다른 부위 위로 지나가면 그 획은 통째로 선화에 남는다", async () => {
+    const flat = [solid(255), solid(255), solid(255)];
+    // 픽셀 0: 머리카락이 다 덮은 곳의 머리 가닥 선. 픽셀 1: 머리카락 가장자리(머리 64 · 얼굴 191)를 지나는 머리카락
+    // 외곽선. 픽셀 2: 같은 외곽선이 얼굴 위에 걸친 곳.
+    const passes = [pass("beauty", flat), pass("flat", flat),
+      pass("line-inner", [[0, 0, 0, 120], [0, 0, 0, 191], [0, 0, 0, 255]]),
+      pass("line-hair", [[0, 0, 0, 120], [0, 0, 0, 191], [0, 0, 0, 255]]),
+      pass("mask-face", [[255, 255, 255, 0], [255, 255, 255, 191], [255, 255, 255, 255]]),
+      pass("mask-hair", [[255, 255, 255, 255], [255, 255, 255, 64], [255, 255, 255, 0]])];
+    const { psd } = await roundtrip(passes, true);
+    const hairLine = child(child(child(psd.children, "캐릭터")?.children, "머리카락")?.children, "머리 선")?.imageData?.data;
+    expect([hairLine?.[3], hairLine?.[7], hairLine?.[11]]).toEqual([120, 0, 0]);
+    const inner = child(child(psd.children, "선화")?.children, "내부선")?.imageData?.data;
+    expect([inner?.[3], inner?.[7], inner?.[11]]).toEqual([0, 191, 255]);
+  });
+
+  it("머리카락 그룹 분리를 끄면 export 예상에서 머리 선 패스를 빼고 작업 메모리도 그만큼 줄인다", () => {
+    const input = { format: "psd" as const, width: 1024, height: 1400, transparent: true, profile: { status: "ready" as const }, canonical: true };
+    const on = createCharacterExportPreflight({ ...input, createHairLayer: true });
+    const off = createCharacterExportPreflight({ ...input, createHairLayer: false });
+    expect(on.passes.find((entry) => entry.pass === "line-hair")?.status).toBe("conditional");
+    expect(off.passes.find((entry) => entry.pass === "line-hair")).toEqual(expect.objectContaining({ status: "skipped",
+      reason: expect.stringContaining("머리카락 그룹 분리를 끄면") }));
+    expect(off.strategy).toBe("direct-main-thread");
+    expect(on.strategy).toBe("tile-worker");
   });
 });

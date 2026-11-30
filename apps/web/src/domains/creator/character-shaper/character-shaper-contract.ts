@@ -450,6 +450,8 @@ export type CharacterSemanticPassId =
   | "line-inner"
   /** 3D pen strokes drawn on the model surface, rendered on their own. */
   | "line-ink"
+  /** The hair's own toon outline, rendered alone to route the hair's lines into its group. */
+  | "line-hair"
   | "surface-paint"
   | "mask-face"
   | "mask-eyes"
