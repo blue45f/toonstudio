@@ -1,0 +1,95 @@
+# 드로잉 앱 공개 문서 기능 대조와 빈자리 순위 — 2026-11-29
+
+작성 기준일: 2026-11-30 · 성격: 특정 시점의 대조 기록(역사 자료). 현재 동작의 정본은 각 기능 문서다.
+
+이 보고서는 주요 드로잉 앱 다섯 곳과 습식 잉크·수채 공개 데모의 **공개 문서**에 적힌 필터·브러시·관련 기능을 ToonStudio 와
+하나씩 대조한 결과, 빈자리 순위, 그중 이미 채운 것을 적는다.
+[`brush-filter-rea-internalization-2026-10-29.md`](brush-filter-rea-internalization-2026-10-29.md) 가 [미확인]으로 남긴
+Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
+
+## 1. 방법과 근거 범위
+
+- **근거**: 각 앱의 공식 공개 문서만 썼다. 앱 바이너리·설치본·웹 번들·셰이더·상수·브러시 파일·프리셋은 열거나 분석하지 않았다.
+  [ADR-0026](../adr/0026-labs-experimental-apps-engine-selection-and-promotion.md) 18항(경쟁 제품은 공개 매뉴얼의 파라미터 의미와
+  기능 목록만 쓴다)을 따른다.
+- **출처**(2026-11-29 열람):
+  - Procreate Handbook v5.4(`help.procreate.com`): 조정 15종, Brush Studio 설정, 듀얼 브러시, 칠하기·문지르기·지우기, Apple Pencil,
+    QuickShape·그리기 도우미 등 22쪽.
+  - ibisPaint X 공식 강좌(`ibispaint.com/lecture`, 영·일 202강, 필터 강좌 76강)와 새 기능 안내(Ver.3.2~14.1).
+  - MediBang Paint 공식 사이트(`medibangpaint.com`)의 PC·Steam 릴리스 노트와 튜토리얼.
+  - Clip Studio Paint 사용자 가이드 Ver.5.0(`help.clip-studio.com`).
+  - Photopea 설명서(`photopea.com/learn`): 조정·필터, 브러시 도구, 흐림 갤러리, 소실점 등.
+  - 습식 잉크·수채: "Miralab Wet Ink" 라는 공개 저장소·사이트는 없다. 가장 가까운 공개 데모·논문(MoXi, Curtis et al. 1997 등)으로
+    대조했다.
+- **분류**: 항목마다 ToonStudio 의 대응 모듈을 찾아 충족(제품에 연결됨), 부분(엔진만 있음·매개변수나 모드가 모자람), 없음으로 나눴다.
+  분류는 대조한 사람의 판단이며, 앱의 실제 동작과 픽셀 단위로 같다는 뜻이 아니다.
+
+## 2. 결과
+
+| 출처 | 항목 | 충족 | 부분 | 없음 |
+| --- | ---: | ---: | ---: | ---: |
+| Procreate | 233 | 121 | 71 | 41 |
+| ibisPaint X | 167 | 111 | 48 | 8 |
+| MediBang Paint | 94 | 63 | 29 | 2 |
+| Clip Studio Paint | 156 | 84 | 68 | 4 |
+| Photopea | 95 | 70 | 19 | 6 |
+| 습식 잉크·수채 공개 데모·논문 | 87 | 42 | 32 | 13 |
+| **합계** | **832** | **491** | **267** | **74** |
+
+- 빈자리 341개(부분 267·없음 74)를 같은 기능끼리 묶어 99개 빈자리로 정리했다. 다시 확인해 충족으로 옮긴 것 7개, 보류 8개다.
+- 빈자리의 대부분(267/341)은 "없음"이 아니라 "부분"이다. 엔진은 있는데 매개변수·모드·제품 연결이 모자란 경우라, 새 엔진보다
+  노출·연결의 비용 대비 효과가 크다.
+- 보류: Apple Pencil Pro 쥐기·두 번 탭·호버(웹 API 없음), Scribble(iPadOS 가 웹 입력란에 제공), Procreate 구버전 호환 토글
+  (Classic Taper·Classic Normal Combine), Photoshop 호환 8bf 플러그인(웹에서 실행 불가), 동작이 공개되지 않은 기능.
+
+## 3. 이미 채운 것
+
+| 빈자리 | 공개 근거 | 구현 |
+| --- | --- | --- |
+| 삼각·육각 픽셀화, 점(사각·육각) | ibisPaint 강좌 | `pixelate.triangle`·`pixelate.hexagon`·`pixelate.color-dots`([blue45f/toonstudio#3019](https://github.com/blue45f/toonstudio/pull/3019)) |
+| 노이즈 양식(구름·뭉게·능선)·크기·옥타브·난류·채널 | Procreate 핸드북 | `noise.procedural`(같은 PR) |
+| 색수차(원근·이동·확대) | Procreate 핸드북, ibisPaint 강좌 | `distort.chromatic-aberration`(같은 PR) |
+| 입체화(원근) | ibisPaint 강좌 | `stylize.perspective-extrude`(같은 PR) |
+| 색 바꾸기 | ibisPaint 강좌, Photopea 설명서 | `color.replace-color`([blue45f/toonstudio#3020](https://github.com/blue45f/toonstudio/pull/3020)) |
+| 평행선·동심원·방사선 그라데이션 | ibisPaint 강좌 | `render.wave-gradation`(같은 PR) |
+| 시어(비침 무늬) | ibisPaint 강좌 | `texture.sheer`(같은 PR) |
+
+같은 날 GPU 커널 세 개(잠재 안료, 셰이더 필압·이빨, 젖은 종이 흐름층)를 소프트웨어 WebGPU·WebGL2 에서 실제로 돌려 CPU 재현과
+대조했다([`brush-filter-rea-internalization-2026-10-29.md`](brush-filter-rea-internalization-2026-10-29.md) 6절).
+
+## 4. 남은 빈자리 상위(다음 차례)
+
+노력은 추정치다(S 1~2일, M 며칠).
+
+| 순위 | 빈자리 | 출처 | 노력 | 현재 |
+| ---: | --- | --- | --- | --- |
+| 1 | 올가미 지우개 + 모든 레이어 지우기 | CSP·ibisPaint·MediBang | S | 올가미 채우기만 있음 |
+| 3 | 더하기(발광)·반전 라이브 혼합 | CSP·ibisPaint | S | 선형 닷지는 병합 베이크 전용 |
+| 4 | 덜 칠한 부분 칠하기 펜 + 먼지→선택 영역 | CSP | S | `fill/studio-fill-leftover.ts` 엔진은 채우기 후처리로만 씀 |
+| 5 | 캔버스 위 휴대폰 한 화면 가이드 | CSP | S | 연재폭 가이드·모바일 미리보기만 |
+| 6 | 브러시별 혼합 모드(그리기 전에 선택) | CSP·Procreate·ibisPaint·Photopea | M | 그린 뒤 인스펙터에서만 |
+| 7 | 어떤 브러시로든 지우기·문지르기 | CSP·Procreate·MediBang | M | 지우개 프리셋만 |
+| 8 | 손떨림 보정 확장(필압 평활·모션 필터링·빠른 획 강화) | CSP·Procreate·ibisPaint | M | 프리셋 6종 |
+| 9 | 래스터 그라데이션 도구 | ibisPaint | M | 도형·배경 전용 엔진 |
+| 10 | 그라데이션 맵 편집기·사용자 라이브러리 | Procreate·MediBang | M | 정지점 색만 편집 |
+| 11 | 팁·그레인 만들기 + 무이음 자동 반복 | 네 앱 | M | 등록기 엔진만 |
+| 12 | 선화 추출 통합 대화상자 | CSP·MediBang | M | 기능이 흩어져 있음 |
+| 13 | 망점(톤) 체계 확장 | 네 앱 | M | 5모양·16타일 |
+| 17 | 블러 중심·방향·거리 확장 | 네 앱 | M | 중심 고정 |
+| 18 | 리퀴파이 복원·매끄럽게 연결 | Procreate·ibisPaint | S | 엔진·패널 버튼 있음, 마운트가 핸들러를 넘기지 않음(작업 중) |
+| 19 | 스캐터 점당 개수·개수 지터 | 네 앱 | S | 작업 중 |
+
+## 5. 근거 경계와 확인할 것
+
+- 기존 `apps/web/src/domains/creator/drawing/studio-procreate-*.ts` 다섯 파일(조정 엔진, Brush Studio, 브러시 프리셋, silica 코덱,
+  기능 모음)의 머리말은 "REA 를 통해 역공학한 Procreate" 라고 적고 Procreate 웹 번들(`procreate-ipad-features.js`,
+  `procreate-handbook-app.js`)의 REA 증거 id 를 근거로 든다. ADR-0026 18항(경쟁 제품의 프리셋 복제·리버스엔지니어링 금지)과의
+  관계를 확인해야 한다. 이 대조와 위 구현은 그 파일을 가져다 쓰지 않았다.
+  - 2026-11-30 확인한 참조처: 브러시 커스텀 실험실 패널(`brush-custom-lab/StudioBrushCustomLabPanel.tsx`)이 브러시 감사 로더
+    (`brush-master-audit/brush-catalog-unified-loader.ts`)를 거쳐 `studio-procreate-brush-presets.ts` 를 가져온다. 형식 변환 계획 표
+    (`studio-format-convert-plan.ts`)가 `studio-procreate-superpowers.ts` 경로를 적고, 마운트되지 않은 쇼케이스가 Brush Studio 를 쓴다.
+    조정 엔진은 시험만 가져온다.
+- 2026-10-29 보고서의 Photopea 행은 REA 증거 id 를 함께 적었다. 이번 대조의 Photopea 항목은 공개 설명서만 근거로 삼았다.
+- 상표·이름: 타사 기능명(StreamLine 등)은 UI 문구로 쓰지 않는다. QR Code 는 DENSO WAVE 의 등록상표다.
+- 자산: 브러시·그레인·톤·무늬 이미지와 프리셋 색 조합은 복제하지 않는다. 절차적으로 만들거나 CC0 출처를 쓴다.
+- 대조 원자료(인벤토리 832개, 99개 순위표, 배정 검증 스크립트)는 작성 세션의 작업 공간에만 있었고 저장소에는 없다.
