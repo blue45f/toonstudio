@@ -42,7 +42,34 @@ describe("StudioBrushDynamicsInputMatrix", () => {
     expect(html).toContain("배럴 압력");
     expect(html).toContain("펜 회전");
     expect(html).toContain("획 방향");
+    expect(html).toContain("획 무작위");
     expect(html).not.toContain("<details open");
+  });
+
+  it("maps stroke random onto angle as a whole-turn rotation drawn once per stroke", () => {
+    const initial = normalizeStudioBrushDynamicsSettings({
+      angle: { base: 0, mappings: [], jitter: null },
+    });
+    const onSettingsChange = vi.fn();
+    render(
+      <StudioBrushDynamicsInputMatrix
+        settings={initial}
+        onSettingsChange={onSettingsChange}
+      />
+    );
+
+    fireEvent.click(screen.getByText("입력원별 반응").closest("summary")!);
+    fireEvent.click(screen.getByText("타원형 펜촉이 향하는 방향").closest("summary")!);
+    fireEvent.click(screen.getByRole("switch", { name: "각도 · 획 무작위 입력 켜기" }));
+
+    const connected = onSettingsChange.mock.calls.at(-1)?.[0];
+    expect(findStudioBrushDynamicsMapping(connected, "angle", "stroke-random")).toMatchObject({
+      mode: "add",
+      from: -180,
+      to: 180,
+      amount: 1,
+    });
+    expect(connected.width).toEqual(initial.width);
   });
 
   it("connects, edits, inverts and removes one source without changing unrelated outputs", () => {
