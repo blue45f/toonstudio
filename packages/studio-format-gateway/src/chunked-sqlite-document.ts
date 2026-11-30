@@ -11,7 +11,7 @@
  * 길이와 SHA-256만 담는다.
  *
  * 근거 수준(중요): 이 코덱이 따른 포맷 사실은 **제3자가 공개한 명세**에서 왔다(출처와 경위는
- * `docs/design/chunked-sqlite-document-reader-secondary-spec-2026-10-29.md` 2절). **우리가 실제 `.clip` 파일을 열어 확인한 것은 없다.**
+ * `docs/design/chunked-sqlite-document-reader-secondary-spec-2026-10-29.md` 2절). 9차 개정에서 CELSYS 공식 샘플 26개(R0)로 가져오기 전체를 돌려 봤다(7.1절).
  * 명세들은 실제 파일을 관찰하거나 대조했다고 밝히지만 CELSYS의 공식 문서가 아니며 일부는 서로 어긋난다.
  * - S1 nanikasheila/CLIP_STUDIO_PAINT_Format `docs/spec/` (MIT, `.clip` 719건·`.cmc` 42건의 코퍼스(한 작성자의 파일)나 CSP로 만든 시험 파일로
  *   확인했다고 밝힘. 항목마다 확신 수준(확인됨·추측·미해명)을 표시함)
@@ -76,6 +76,7 @@ import {
   type ClipLayerMask,
   type ClipSqliteDatabase,
 } from "./chunked-sqlite-document-types";
+import { readClipLayerEffects } from "./chunked-sqlite-effects";
 import { ClipIssueList, clipDiagnosticText, quoteDiagnosticText } from "./chunked-sqlite-issues";
 import {
   CLIP_PASS_THROUGH_COMPOSITE,
@@ -106,7 +107,6 @@ export const CLIP_BY_DESIGN_UNSUPPORTED_CODES: ReadonlySet<string> = new Set([
   "clip-layer-effect-not-applied",
   "clip-layer-kind-unsupported",
   "clip-layer-frame-mask-not-stored",
-  "clip-offscreen-mono-unsupported",
 ]);
 
 /** 오프스크린 좌표(레이어 오프셋 + 렌더 오프셋)로 인정하는 절댓값 상한(부호 있는 32비트 정수의 최댓값). */
@@ -251,9 +251,9 @@ async function decodeOffscreen(setup: DecodeSetup, expect: "image" | "mask", row
     throw error;
   }
   const layout = resolveClipBlockLayout(attribute);
-  const matches = layout !== null && (expect === "mask" ? layout.kind === "mask8" : layout.kind === "rgba" || layout.kind === "gray8");
+  const isMaskLayout = layout?.kind === "mask8" || layout?.kind === "mask1";
+  const matches = layout !== null && (expect === "mask" ? isMaskLayout : !isMaskLayout);
   if (!matches) {
-    if (layout?.kind === "gray1") return failure("clip-offscreen-mono-unsupported", "1비트 단색 오프스크린은 비트 순서를 확인하지 못해 읽지 않는다");
     return failure("clip-offscreen-format", `${expect === "mask" ? "마스크" : "레이어"}에 맞지 않는 블록 형식이다 (채널 순서 0x${attribute.channelOrder.toString(16)}, 바이트 코드 ${attribute.pixelBytesCode})`);
   }
 
@@ -506,6 +506,11 @@ export async function importChunkedSqliteDocument(
       unsupported,
       flat.flatMap((entry, index) => (kinds[index] === "adjustment" ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
     );
+    const effects = await readClipLayerEffects(
+      layerCtx,
+      unsupported,
+      flat.flatMap((entry, index) => (entry.row.effectsAttached ? [{ index, id: entry.row.id, path: layerPath(entry, index) }] : [])),
+    );
 
     if (decodePixels) {
       const setup: DecodeSetup = { bytes, externals, externalsComplete, limits, budget: { decoded: 0, work: 0 }, pace };
@@ -517,7 +522,12 @@ export async function importChunkedSqliteDocument(
     const previewPng = await readClipPreviewPng(ctx, canvas.id);
 
     const layers = flat.map((entry, index) =>
-      buildLayer(entry, index, kinds[index]!, outcomes[index]!, { text: texts.get(index) ?? null, vector: vectors.get(index) ?? null, adjustment: adjustments.get(index) ?? null }),
+      buildLayer(entry, index, kinds[index]!, outcomes[index]!, {
+        text: texts.get(index) ?? null,
+        vector: vectors.get(index) ?? null,
+        adjustment: adjustments.get(index) ?? null,
+        effects: effects.get(index) ?? null,
+      }),
     );
     return {
       format: "clip-document",
@@ -560,7 +570,6 @@ function reportKinds(flat: readonly ClipFlatLayer[], kinds: readonly ClipLayerKi
       // 의도된 미지원이 아니다: 판정 표 어디에도 맞지 않았다는 뜻이라 실파일 검증이 따로 볼 수 있게 다른 코드를 쓴다.
       unsupported.add("semantic", "clip-layer-kind-unknown", `other 레이어: 명세의 종류 판정 표 어디에도 맞지 않아 종류를 모르며 픽셀도 읽지 않는다 (LayerType ${entry.row.layerType})`, path);
     }
-    if (entry.row.effectsAttached) unsupported.add("semantic", "clip-layer-effect-not-applied", "레이어 효과(LayerEffectAttached = 1): 테두리·톤 같은 효과를 적용하지 않는다", path);
   });
 }
 
@@ -725,7 +734,7 @@ function buildLayer(
   index: number,
   kind: ClipLayerKind,
   outcome: LayerOutcome,
-  { text, vector, adjustment }: Pick<ClipLayer, "text" | "vector" | "adjustment">,
+  { text, vector, adjustment, effects }: Pick<ClipLayer, "text" | "vector" | "adjustment" | "effects">,
 ): ClipLayer {
   const { row } = entry;
   const opacityRaw = row.opacity;
@@ -773,6 +782,7 @@ function buildLayer(
     text,
     vector,
     effectsAttached: row.effectsAttached,
+    effects,
     adjustment,
   };
 }

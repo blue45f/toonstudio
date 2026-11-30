@@ -4,6 +4,8 @@
  * 내보내기 폴더 계층·클리핑 마스크 보존 검증, CLIP 레이어 변환 어댑터.
  */
 
+import { clipLayerEffectKindName } from "./chunked-sqlite-effects";
+
 import type { ClipAdjustmentKind, ClipLayer } from "./chunked-sqlite-document-types";
 import type { SourceCreativeFormat } from "./compatibility-report";
 
@@ -594,8 +596,20 @@ const CLIP_ADJUSTMENT_TYPES: Readonly<Record<ClipAdjustmentKind, string>> = {
   "gradient-map": "gradient-map",
 };
 
-/** `.clip` 레이어 효과. 가져오기가 효과를 적용하지 않고 효과 전 픽셀만 읽으므로, 래스터로 유지되는 효과가 아니라 빠지는 효과로 넘긴다. */
+/**
+ * `.clip` 레이어 효과. 가져오기가 효과를 적용하지 않고 효과 전 픽셀만 읽으므로, 래스터로 유지되는 효과가 아니라 빠지는 효과로 넘긴다.
+ * 효과 설정을 읽었으면 켜진 효과마다 하나씩(`clip-layer-effect-<종류>`), 읽지 못했으면 종류 없는 하나를 넘긴다. 켜진 효과가 없으면 넘기지 않는다.
+ */
 const CLIP_LAYER_EFFECT: PreflightLayerEffect = { type: "clip-layer-effect", name: "CSP 레이어 효과(테두리·톤 등)", enabled: true };
+
+function clipEffectFields(layer: ClipLayer): Pick<PreflightLayerDescriptor, "effects"> {
+  if (!layer.effectsAttached) return {};
+  if (layer.effects === null) return { effects: [CLIP_LAYER_EFFECT] };
+  if (layer.effects.enabled.length === 0) return {};
+  return {
+    effects: layer.effects.enabled.map((kind) => ({ type: `clip-layer-effect-${kind}`, name: `CSP 레이어 효과(${clipLayerEffectKindName(kind)})`, enabled: true })),
+  };
+}
 
 function clipAdjustmentFields(layer: ClipLayer): Pick<PreflightLayerDescriptor, "adjustmentType"> {
   const adjustment = layer.adjustment;
@@ -606,7 +620,7 @@ function clipAdjustmentFields(layer: ClipLayer): Pick<PreflightLayerDescriptor, 
 /**
  * `.clip` 파서(`chunked-sqlite-document`)의 `ClipLayer` 목록을 프리플라이트 입력 구조로 변환한다. 텍스트 레이어는 글자 묶음의 글꼴을
  * `fontFamily`(첫 글꼴)와 `fontFamilies`(나머지)로 넘긴다. 색조 보정 레이어는 보정 종류를 `adjustmentType`으로, 레이어 효과가 켜진
- * 레이어(`effectsAttached`)는 빠지는 효과 하나를 `effects`로 넘긴다.
+ * 레이어(`effectsAttached`)는 빠지는 효과를 `effects`로 넘긴다(켜진 효과 종류마다 하나, 설정을 읽지 못했으면 종류 없는 하나).
  */
 export function buildPreflightInputFromClipLayers(
   layers: readonly ClipLayer[],
@@ -638,7 +652,7 @@ export function buildPreflightInputFromClipLayers(
       hasLayerMask: layer.mask !== null,
       ...fontFields(clipLayerFontFamilies(layer)),
       ...clipAdjustmentFields(layer),
-      ...(layer.effectsAttached ? { effects: [CLIP_LAYER_EFFECT] } : {}),
+      ...clipEffectFields(layer),
     })),
   };
 }
