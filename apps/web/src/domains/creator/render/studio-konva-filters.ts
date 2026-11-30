@@ -747,14 +747,13 @@ export function buildImageFilters(
   const appendFilterUnionWave = () => {
     if (!filterUnionWave) return;
     filters.push(F.FilterUnionWave!);
-    attrs.filterUnionKind = filterUnionWave.kind;
-    attrs.filterUnionAmount = filterUnionWave.amount;
-    attrs.filterUnionScale = filterUnionWave.scale;
-    attrs.filterUnionDetail = filterUnionWave.detail;
-    attrs.filterUnionSeed = filterUnionWave.seed;
-    attrs.filterUnionCenterX = filterUnionWave.centerX;
-    attrs.filterUnionCenterY = filterUnionWave.centerY;
-    attrs.filterUnionAngle = filterUnionWave.angle;
+    // 극좌표 방향·보간도 넘겨야 어댑터(studio-filter-union-wave)가 스마트 필터의 "극좌표 → 직교"·최근접 설정을 쓴다.
+    Object.assign(attrs, {
+      filterUnionKind: filterUnionWave.kind, filterUnionAmount: filterUnionWave.amount, filterUnionScale: filterUnionWave.scale,
+      filterUnionDetail: filterUnionWave.detail, filterUnionSeed: filterUnionWave.seed, filterUnionCenterX: filterUnionWave.centerX,
+      filterUnionCenterY: filterUnionWave.centerY, filterUnionAngle: filterUnionWave.angle,
+      filterUnionMode: filterUnionWave.mode ?? "rectangular-to-polar", filterUnionInterpolation: filterUnionWave.interpolation ?? "bilinear",
+    });
   };
 
   // --- 픽셀 이동·기하 왜곡 → 흐림을 가장 먼저 ---
