@@ -76,9 +76,9 @@ function ManualCopyButton() {
       </button>
       <span role="status" className="manual-copy-status">
         {status === "copied"
-          ? bt("주소를 복사했습니다.", "Link copied.")
+          ? bt("주소를 복사했어요.", "Link copied.")
           : status === "failed"
-            ? bt("복사 권한이 없습니다. 아래 주소를 선택해 복사하세요.", "Clipboard blocked. Select the address below to copy it.")
+            ? bt("클립보드 권한이 없어 복사하지 못했어요. 아래 주소를 선택해 직접 복사하세요.","Clipboard blocked. Select the address below to copy it.")
             : ""}
       </span>
       {status === "failed" && <input aria-label={bt("직접 복사할 매뉴얼 주소", "Manual address to copy")} readOnly value={fallback} onFocus={(event) => event.currentTarget.select()} />}

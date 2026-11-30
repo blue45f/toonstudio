@@ -86,7 +86,7 @@ describe("StudioLayerStylePanel — outline 채널(콤보 프리셋 + 이중 외
 
   it("헤더가 테두리를 포함하고, 콤보 칩 3종과 이중 외곽선 컨트롤(슬라이더 +2)을 렌더한다", () => {
     render(<StudioLayerStylePanel {...outlineProps()} />);
-    expect(screen.getByText("레이어 스타일 (그림자·모서리·테두리)")).toBeTruthy();
+    expect(screen.getByText("레이어 스타일 (그림자, 모서리, 테두리)")).toBeTruthy();
     expect(screen.getByText("이중 외곽선 (스티커 테두리)")).toBeTruthy();
     expect(screen.getAllByRole("slider")).toHaveLength(7);
     for (const combo of COMBO_LAYER_STYLE_PRESETS) {

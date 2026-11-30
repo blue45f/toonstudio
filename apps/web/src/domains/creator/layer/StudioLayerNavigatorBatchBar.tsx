@@ -85,7 +85,7 @@ export function StudioLayerNavigatorBatchBar({
         )}
         title={
           outsideSelectionCount > 0
-            ? `전체 선택 ${selectedIds.length}개 중 현재 결과 ${batchSelectedIds.length}개만 일괄 작업 대상입니다.`
+            ? `전체 선택 ${selectedIds.length}개 중 현재 결과 ${batchSelectedIds.length}개만 일괄 작업 대상이에요.`
             : `선택 ${selectedIds.length}개`
         }
       >
@@ -99,7 +99,7 @@ export function StudioLayerNavigatorBatchBar({
         hint={{
           id: "layer-batch-bring-front",
           title: "선택 레이어 맨 앞으로",
-          description: "선택과 그 선택이 속한 그룹을 하나의 안정적인 블록으로 맨 앞에 배치합니다.",
+          description: "선택과 그 선택이 속한 그룹을 하나의 안정적인 블록으로 맨 앞에 배치해요.",
           preview: "layer-actions",
           tip: "⌘⇧] 또는 Ctrl+Shift+] 단축키도 사용할 수 있어요.",
         }}
@@ -127,7 +127,7 @@ export function StudioLayerNavigatorBatchBar({
         hint={{
           id: "layer-batch-send-back",
           title: "선택 레이어 맨 뒤로",
-          description: "선택과 그 선택이 속한 그룹을 하나의 안정적인 블록으로 맨 뒤에 배치합니다.",
+          description: "선택과 그 선택이 속한 그룹을 하나의 안정적인 블록으로 맨 뒤에 배치해요.",
           preview: "layer-actions",
           tip: "⌘⇧[ 또는 Ctrl+Shift+[ 단축키도 사용할 수 있어요.",
         }}
@@ -163,7 +163,7 @@ export function StudioLayerNavigatorBatchBar({
         hint={{
           id: "layer-batch-show",
           title: "선택 레이어 표시",
-          description: "현재 검색 결과 안에서 선택한 숨김 레이어를 다시 보이게 합니다.",
+          description: "현재 검색 결과 안에서 선택한 숨김 레이어를 다시 보이게 해요.",
           preview: "layer-visibility",
         }}
       >
@@ -196,7 +196,7 @@ export function StudioLayerNavigatorBatchBar({
         hint={{
           id: "layer-batch-hide",
           title: "선택 레이어 숨김",
-          description: "선택한 레이어를 문서에서 지우지 않고 캔버스에서만 숨깁니다.",
+          description: "선택한 레이어를 문서에서 지우지 않고 캔버스에서만 숨겨요.",
           preview: "layer-visibility",
           tip: "나중에 눈 아이콘으로 다시 표시할 수 있어요.",
         }}
@@ -228,7 +228,7 @@ export function StudioLayerNavigatorBatchBar({
         hint={{
           id: "layer-batch-lock",
           title: "선택 레이어 잠금",
-          description: "선택한 레이어를 고정해 캔버스에서 실수로 이동하거나 편집하지 않도록 보호합니다.",
+          description: "선택한 레이어를 고정해 캔버스에서 실수로 이동하거나 편집하지 않도록 보호해요.",
           preview: "layer-lock",
         }}
       >
@@ -261,7 +261,7 @@ export function StudioLayerNavigatorBatchBar({
         hint={{
           id: "layer-batch-unlock",
           title: "선택 레이어 잠금 해제",
-          description: "선택한 레이어의 보호 상태를 풀어 다시 이동·변형·편집할 수 있게 합니다.",
+          description: "선택한 레이어의 보호를 풀어 다시 옮기고 변형하고 편집할 수 있게 해요.",
           preview: "layer-lock",
         }}
       >
@@ -296,7 +296,7 @@ export function StudioLayerNavigatorBatchBar({
           title: batchMergeFallbackNote ? "선택 레이어 묶기 (병합 보류)" : "선택 레이어 병합",
           description:
             batchMergeFallbackNote ??
-            "선택한 두 개 이상의 레이어를 표시 순서대로 하나의 결과로 합칩니다.",
+            "선택한 두 개 이상의 레이어를 표시 순서대로 하나의 결과로 합쳐요.",
           preview: "layer-merge",
           tip: "편집 가능한 원본을 유지하려면 병합 전에 프로젝트 체크포인트를 만들어 두세요.",
         }}
@@ -328,7 +328,7 @@ export function StudioLayerNavigatorBatchBar({
           title: flattenVisibleFallbackNote ? "표시 레이어 묶기 (병합 보류)" : "표시 레이어 병합",
           description:
             flattenVisibleFallbackNote ??
-            "현재 보이는 레이어 전체를 화면에 보이는 순서대로 하나의 결과로 합칩니다.",
+            "현재 보이는 레이어 전체를 화면에 보이는 순서대로 하나의 결과로 합쳐요.",
           preview: "layer-merge",
           tip: "숨겨진 레이어는 결과에 포함되지 않아요.",
         }}
@@ -354,7 +354,7 @@ export function StudioLayerNavigatorBatchBar({
         hint={{
           id: "layer-batch-more",
           title: "일괄 작업 더보기",
-          description: "선택 레이어의 그룹·역할·색 라벨·삭제 작업을 한 메뉴에서 실행합니다.",
+          description: "선택한 레이어의 그룹, 역할, 색 라벨, 삭제를 한 메뉴에서 처리해요.",
           preview: "layer-actions",
         }}
       >

@@ -80,30 +80,30 @@ export const MANUAL_REGION_COPY: {
   readonly [S in ManualSurface]: Readonly<Record<ManualRegion<S>, { readonly name: ManualBilingual; readonly hint: ManualBilingual }>>;
 } = {
   editor: {
-    topbar: { name: { ko: "상단 바", en: "Top bar" }, hint: { ko: "파일·저장 상태·내보내기", en: "File, save status, export" } },
-    tools: { name: { ko: "도구 레일", en: "Tool rail" }, hint: { ko: "브러시·지우개·선택·채우기·텍스트", en: "Brush, eraser, select, fill, text" } },
+    topbar: { name: { ko: "상단 바", en: "Top bar" }, hint: { ko: "파일, 저장 상태, 내보내기", en: "File, save status, export" } },
+    tools: { name: { ko: "도구 레일", en: "Tool rail" }, hint: { ko: "브러시, 지우개, 선택, 채우기, 텍스트", en: "Brush, eraser, select, fill, text" } },
     canvas: { name: { ko: "캔버스", en: "Canvas" }, hint: { ko: "원고를 그리고 고치는 곳", en: "Where you draw and edit the page" } },
-    panel: { name: { ko: "레이어·속성 패널", en: "Layers & properties" }, hint: { ko: "레이어 순서·잠금·불투명도·도구 설정", en: "Layer order, lock, opacity, tool settings" } },
+    panel: { name: { ko: "레이어·속성 패널", en: "Layers & properties" }, hint: { ko: "레이어 순서, 잠금, 불투명도, 도구 설정", en: "Layer order, lock, opacity, tool settings" } },
     pages: { name: { ko: "페이지 스트립", en: "Page strip" }, hint: { ko: "컷·페이지 순서와 추가", en: "Panel and page order" } },
   },
   three: {
-    library: { name: { ko: "캐릭터·장면 목록", en: "Characters & scenes" }, hint: { ko: "내 캐릭터·프리셋·모델 고르기", en: "Pick characters, presets, models" } },
-    gizmo: { name: { ko: "세로 도구바", en: "Vertical toolbar" }, hint: { ko: "선택·이동·회전·크기·카메라", en: "Select, move, rotate, scale, camera" } },
+    library: { name: { ko: "캐릭터·장면 목록", en: "Characters & scenes" }, hint: { ko: "내 캐릭터, 프리셋, 모델 고르기", en: "Pick characters, presets, models" } },
+    gizmo: { name: { ko: "세로 도구바", en: "Vertical toolbar" }, hint: { ko: "선택, 이동, 회전, 크기, 카메라", en: "Select, move, rotate, scale, camera" } },
     viewport: { name: { ko: "3D 뷰포트", en: "3D viewport" }, hint: { ko: "드래그로 돌려 보고 구도 잡기", en: "Drag to orbit and frame the shot" } },
-    inspector: { name: { ko: "속성 탭", en: "Property tabs" }, hint: { ko: "얼굴·헤어·의상·체형·조명", en: "Face, hair, outfit, body, lighting" } },
-    poses: { name: { ko: "포즈·썸네일 줄", en: "Pose strip" }, hint: { ko: "기본·앉기·걷기·액션 포즈", en: "Idle, sit, walk, action poses" } },
+    inspector: { name: { ko: "속성 탭", en: "Property tabs" }, hint: { ko: "얼굴, 헤어, 의상, 체형, 조명", en: "Face, hair, outfit, body, lighting" } },
+    poses: { name: { ko: "포즈·썸네일 줄", en: "Pose strip" }, hint: { ko: "기본, 앉기, 걷기, 액션 포즈", en: "Idle, sit, walk, action poses" } },
   },
   ai: {
     director: { name: { ko: "루나 안내", en: "Luna" }, hint: { ko: "연결 상태와 지금 할 수 있는 일", en: "Connection status and what you can do" } },
-    suggestions: { name: { ko: "제안 목록", en: "Suggestions" }, hint: { ko: "스토리·캐릭터·구도·연출·번역", en: "Story, character, composition, directing, translation" } },
-    request: { name: { ko: "요청 입력", en: "Request box" }, hint: { ko: "아이디어 적기·예시 넣기·보내기", en: "Type, use an example, send" } },
-    answer: { name: { ko: "답변·바로가기", en: "Answer & shortcut" }, hint: { ko: "복사·다시 요청·관련 도구 열기", en: "Copy, ask again, open the related tool" } },
+    suggestions: { name: { ko: "제안 목록", en: "Suggestions" }, hint: { ko: "스토리, 캐릭터, 구도, 연출, 번역", en: "Story, character, composition, directing, translation" } },
+    request: { name: { ko: "요청 입력", en: "Request box" }, hint: { ko: "아이디어 적기, 예시 넣기, 보내기", en: "Type, use an example, send" } },
+    answer: { name: { ko: "답변·바로가기", en: "Answer & shortcut" }, hint: { ko: "복사, 다시 요청, 관련 도구 열기", en: "Copy, ask again, open the related tool" } },
   },
   music: {
     mode: { name: { ko: "만들 음악 고르기", en: "Choose the music" }, hint: { ko: "보컬 OST 또는 장면 BGM", en: "Vocal OST or scene BGM" } },
-    presets: { name: { ko: "스타터·테마", en: "Starters & themes" }, hint: { ko: "장르·악기·템포 한 번에 채우기", en: "Fill genre, instruments, tempo at once" } },
-    brief: { name: { ko: "장면·가사·권리 확인", en: "Scene, lyrics, rights" }, hint: { ko: "세부 설정 후 생성", en: "Fine-tune, then generate" } },
-    library: { name: { ko: "나의 사운드트랙", en: "My soundtracks" }, hint: { ko: "미리 듣기·MP3 보관·작품 연결", en: "Preview, keep MP3, link to a work" } },
+    presets: { name: { ko: "스타터·테마", en: "Starters & themes" }, hint: { ko: "장르, 악기, 템포 한 번에 채우기", en: "Fill genre, instruments, tempo at once" } },
+    brief: { name: { ko: "장면, 가사, 권리 확인", en: "Scene, lyrics, rights" }, hint: { ko: "세부 설정 후 생성", en: "Fine-tune, then generate" } },
+    library: { name: { ko: "나의 사운드트랙", en: "My soundtracks" }, hint: { ko: "미리 듣기, MP3 보관, 작품 연결", en: "Preview, keep MP3, link to a work" } },
   },
   toolchain: {
     connection: { name: { ko: "실행기 연결", en: "Runner connection" }, hint: { ko: "주소·토큰 입력 후 연결 확인", en: "Enter URL and token, then check" } },
@@ -112,7 +112,7 @@ export const MANUAL_REGION_COPY: {
     results: { name: { ko: "결과·영수증", en: "Results & receipts" }, hint: { ko: "내려받기와 실행 기록", en: "Download and run records" } },
   },
   publish: {
-    manuscript: { name: { ko: "원고 정리", en: "Manuscript" }, hint: { ko: "이미지 순서·표지·사전 검사", en: "Image order, cover, preflight" } },
+    manuscript: { name: { ko: "원고 정리", en: "Manuscript" }, hint: { ko: "이미지 순서, 표지, 사전 검사", en: "Image order, cover, preflight" } },
     distribution: { name: { ko: "공개 방식", en: "Distribution" }, hint: { ko: "공개 범위·즉시/예약", en: "Visibility, now or scheduled" } },
     preview: { name: { ko: "독자 화면", en: "Reader view" }, hint: { ko: "세로 스크롤·페이지 미리보기", en: "Scroll and page preview" } },
     result: { name: { ko: "게시·공유", en: "Publish & share" }, hint: { ko: "게시 결과와 독자 화면 열기", en: "Result and reader link" } },

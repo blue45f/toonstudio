@@ -16,7 +16,7 @@ const SELECTION_LAYOUT_HINTS = {
   group: {
     id: "selection-layout-group",
     title: "선택 요소 그룹화",
-    description: "선택한 요소 2개 이상을 한 조작 단위로 묶고, 만든 그룹을 계속 선택한 상태로 둡니다.",
+    description: "선택한 요소 2개 이상을 한 조작 단위로 묶고, 만든 그룹을 계속 선택한 상태로 둬요.",
     preview: "selection-layout",
     previewVariant: "group",
     tip: "그룹은 함께 이동·변형되며 레이어 패널에서 한 번에 잠그거나 다시 해제할 수 있어요.",
@@ -24,35 +24,35 @@ const SELECTION_LAYOUT_HINTS = {
   ungroup: {
     id: "selection-layout-ungroup",
     title: "그룹 해제",
-    description: "선택한 그룹의 요소는 그대로 두고, 함께 묶인 관계만 해제합니다.",
+    description: "선택한 그룹의 요소는 그대로 두고, 함께 묶인 관계만 해제해요.",
     tip: "요소의 위치와 앞뒤 순서는 바뀌지 않으며 한 번에 실행 취소할 수 있어요.",
   },
   lock: {
     id: "selection-layout-lock",
     title: "선택 잠금",
-    description: "선택 요소를 실수로 이동하거나 변형하지 않도록 한 번에 잠급니다.",
-    tip: "그룹 전체를 선택했다면 그룹 잠금으로 저장되어 새 멤버에도 일관되게 적용됩니다.",
+    description: "선택 요소를 실수로 이동하거나 변형하지 않도록 한 번에 잠가요.",
+    tip: "그룹 전체를 선택했다면 그룹 잠금으로 저장되어 새 멤버에도 일관되게 적용돼요.",
   },
   unlock: {
     id: "selection-layout-unlock",
     title: "선택 잠금 해제",
-    description: "선택 요소 또는 그룹의 잠금을 한 번에 풀어 다시 편집할 수 있게 합니다.",
+    description: "선택 요소 또는 그룹의 잠금을 한 번에 풀어 다시 편집할 수 있게 해요.",
   },
   front: {
     id: "selection-layout-front",
     title: "맨 앞으로",
-    description: "선택한 요소와 완전한 그룹을 상대 순서 그대로 문서 맨 앞으로 옮깁니다.",
+    description: "선택한 요소와 완전한 그룹을 상대 순서 그대로 문서 맨 앞으로 옮겨요.",
   },
   back: {
     id: "selection-layout-back",
     title: "맨 뒤로",
-    description: "선택한 요소와 완전한 그룹을 상대 순서 그대로 문서 맨 뒤로 옮깁니다.",
+    description: "선택한 요소와 완전한 그룹을 상대 순서 그대로 문서 맨 뒤로 옮겨요.",
   },
   left: {
     id: "selection-layout-align-left",
     title: "왼쪽 정렬",
     description:
-      "하나만 선택하면 포함 패널(없으면 캔버스)의 왼쪽에, 여러 개면 선택 범위의 왼쪽 끝에 맞춥니다.",
+      "하나만 선택하면 포함 패널(없으면 캔버스)의 왼쪽에, 여러 개면 선택 범위의 왼쪽 끝에 맞춰요.",
     preview: "selection-layout",
     previewVariant: "align-left",
   },
@@ -60,7 +60,7 @@ const SELECTION_LAYOUT_HINTS = {
     id: "selection-layout-align-hcenter",
     title: "가로 가운데 정렬",
     description:
-      "하나만 선택하면 포함 패널(없으면 캔버스)의 가로 중앙에, 여러 개면 선택 범위의 가로 중앙에 맞춥니다.",
+      "하나만 선택하면 포함 패널(없으면 캔버스)의 가로 중앙에, 여러 개면 선택 범위의 가로 중앙에 맞춰요.",
     preview: "selection-layout",
     previewVariant: "align-hcenter",
   },
@@ -68,7 +68,7 @@ const SELECTION_LAYOUT_HINTS = {
     id: "selection-layout-align-right",
     title: "오른쪽 정렬",
     description:
-      "하나만 선택하면 포함 패널(없으면 캔버스)의 오른쪽에, 여러 개면 선택 범위의 오른쪽 끝에 맞춥니다.",
+      "하나만 선택하면 포함 패널(없으면 캔버스)의 오른쪽에, 여러 개면 선택 범위의 오른쪽 끝에 맞춰요.",
     preview: "selection-layout",
     previewVariant: "align-right",
   },
@@ -76,7 +76,7 @@ const SELECTION_LAYOUT_HINTS = {
     id: "selection-layout-align-top",
     title: "위쪽 정렬",
     description:
-      "하나만 선택하면 포함 패널(없으면 캔버스)의 위쪽에, 여러 개면 선택 범위의 위쪽 끝에 맞춥니다.",
+      "하나만 선택하면 포함 패널(없으면 캔버스)의 위쪽에, 여러 개면 선택 범위의 위쪽 끝에 맞춰요.",
     preview: "selection-layout",
     previewVariant: "align-top",
   },
@@ -84,7 +84,7 @@ const SELECTION_LAYOUT_HINTS = {
     id: "selection-layout-align-vcenter",
     title: "세로 가운데 정렬",
     description:
-      "하나만 선택하면 포함 패널(없으면 캔버스)의 세로 중앙에, 여러 개면 선택 범위의 세로 중앙에 맞춥니다.",
+      "하나만 선택하면 포함 패널(없으면 캔버스)의 세로 중앙에, 여러 개면 선택 범위의 세로 중앙에 맞춰요.",
     preview: "selection-layout",
     previewVariant: "align-vcenter",
   },
@@ -92,7 +92,7 @@ const SELECTION_LAYOUT_HINTS = {
     id: "selection-layout-align-bottom",
     title: "아래쪽 정렬",
     description:
-      "하나만 선택하면 포함 패널(없으면 캔버스)의 아래쪽에, 여러 개면 선택 범위의 아래쪽 끝에 맞춥니다.",
+      "하나만 선택하면 포함 패널(없으면 캔버스)의 아래쪽에, 여러 개면 선택 범위의 아래쪽 끝에 맞춰요.",
     preview: "selection-layout",
     previewVariant: "align-bottom",
   },
@@ -100,7 +100,7 @@ const SELECTION_LAYOUT_HINTS = {
     id: "selection-layout-distribute-horizontal",
     title: "가로 균등 분배",
     description:
-      "3개 이상 선택했을 때 양 끝 요소의 중심은 고정하고, 사이 요소의 중심을 같은 가로 간격으로 배치합니다.",
+      "3개 이상 선택했을 때 양 끝 요소의 중심은 고정하고, 사이 요소의 중심을 같은 가로 간격으로 배치해요.",
     preview: "selection-layout",
     previewVariant: "distribute-horizontal",
   },
@@ -108,21 +108,21 @@ const SELECTION_LAYOUT_HINTS = {
     id: "selection-layout-distribute-vertical",
     title: "세로 균등 분배",
     description:
-      "3개 이상 선택했을 때 위·아래 끝 요소의 중심은 고정하고, 사이 요소의 중심을 같은 세로 간격으로 배치합니다.",
+      "3개 이상 선택했을 때 위·아래 끝 요소의 중심은 고정하고, 사이 요소의 중심을 같은 세로 간격으로 배치해요.",
     preview: "selection-layout",
     previewVariant: "distribute-vertical",
   },
   duplicate: {
     id: "selection-layout-duplicate",
     title: "선택 복제",
-    description: "선택 항목을 복제합니다. Alt/Option을 누른 채 드래그하면 복제와 배치를 한 번에 끝낼 수 있어요.",
+    description: "선택 항목을 복제해요. Alt/Option을 누른 채 드래그하면 복제와 배치를 한 번에 끝낼 수 있어요.",
     tip: "⌘/Ctrl+D · Alt/⌥+드래그",
   },
   zoomToSelection: {
     id: "selection-layout-zoom-to-selection",
     title: "선택 영역으로 확대",
     description:
-      "선택 범위가 화면 대부분을 채우도록 확대합니다. Figma의 Zoom to selection과 같은 빠른 포커스예요.",
+      "선택 범위가 화면 대부분을 채우도록 확대해요. Figma의 Zoom to selection과 같은 빠른 포커스예요.",
     tip: "단축키 ⇧F",
     preview: "zoom-view",
     previewVariant: "zoom-in",
@@ -131,7 +131,7 @@ const SELECTION_LAYOUT_HINTS = {
     id: "selection-layout-flip-horizontal",
     title: "좌우 반전",
     description:
-      "선택 범위 중심을 기준으로 좌우로 뒤집습니다. 이미지는 그림까지 미러링되고, 여러 개를 골랐다면 배치가 뒤집혀요.",
+      "선택 범위 중심을 기준으로 좌우로 뒤집어요. 이미지는 그림까지 미러링되고, 여러 개를 골랐다면 배치가 뒤집혀요.",
     tip: "단축키 ⇧H",
     preview: "selection-layout",
     previewVariant: "flip-horizontal",
@@ -140,7 +140,7 @@ const SELECTION_LAYOUT_HINTS = {
     id: "selection-layout-flip-vertical",
     title: "상하 반전",
     description:
-      "선택 범위 중심을 기준으로 상하로 뒤집습니다. 이미지는 그림까지 미러링되고, 여러 개를 골랐다면 배치가 뒤집혀요.",
+      "선택 범위 중심을 기준으로 상하로 뒤집어요. 이미지는 그림까지 미러링되고, 여러 개를 골랐다면 배치가 뒤집혀요.",
     tip: "단축키 ⇧V",
     preview: "selection-layout",
     previewVariant: "flip-vertical",
@@ -511,8 +511,8 @@ export function StudioCanvasStatusRail({
           </span>
           <span className="hidden min-w-0 flex-1 truncate text-fg-3 xl:inline">
             {selectionGroupName
-              ? "드래그·방향키 이동 · Alt/⌥ 드래그 복제 · 더블클릭 내부 편집"
-              : "드래그 이동 · Shift 비율·15° · Alt/⌥ 중심·드래그 복제"}
+              ? "드래그나 방향키로 이동, Alt/⌥ 드래그로 복제, 더블클릭으로 안쪽 편집"
+              : "드래그로 이동, Shift로 비율과 15° 고정, Alt/⌥로 중심 기준이나 드래그 복제"}
           </span>
           <div className="ml-auto flex min-w-0 items-center gap-1 overflow-x-auto overscroll-x-contain pb-0.5 [scrollbar-width:thin]">
             {selectionGroupName && onUngroupSelection ? (
@@ -582,7 +582,7 @@ export function StudioCanvasStatusRail({
                 aria-label="선택한 말풍선 병합"
                 title={
                   bubbleMergeDisabledReason ??
-                  "겹친 말풍선을 하나의 외곽선으로 병합합니다(실행취소 1회)."
+                  "겹친 말풍선을 하나의 외곽선으로 병합해요(실행취소 1회)."
                 }
                 className="flex items-center gap-1 rounded-md border border-line bg-card px-2 py-1 font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-card"
               >
@@ -706,7 +706,7 @@ export function StudioCanvasStatusRail({
         >
           <span className="size-1.5 shrink-0 rounded-full bg-line" />
           <span className="truncate">
-            요소를 선택하면 정렬·복제·삭제 명령이 여기에 표시됩니다
+            요소를 선택하면 정렬, 복제, 삭제 명령이 여기에 나와요
           </span>
         </div>
       )}

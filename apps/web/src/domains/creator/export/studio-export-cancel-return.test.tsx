@@ -147,7 +147,7 @@ describe("내보내기 중 취소·작업공간 복귀 시 미완성 산출물 �
     const banner = await screen.findByTestId("studio-export-cancelled-banner");
     expect(banner.getAttribute("data-incomplete-output")).toBe("true");
     expect(banner.textContent).toContain("미완성 산출물 (1/3장 · 완성본 아님)");
-    expect(banner.textContent).toContain("편집 중인 원고는 수정되지 않았으며");
+    expect(banner.textContent).toContain("편집 중인 원고는 바뀌지 않았어요");
     // 성공 문구와 절대 혼동되지 않아야 함
     expect(banner.textContent).not.toContain("저장했어요");
 
@@ -281,8 +281,8 @@ describe("내보내기 중 취소·작업공간 복귀 시 미완성 산출물 �
     fireEvent.click(screen.getByTestId("studio-export-cancel-and-return-btn"));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onWorkspaceNotice).toHaveBeenCalledTimes(1);
-    expect(onWorkspaceNotice.mock.calls[0]?.[0]).toContain("미완성 산출물 (1/3장만 저장됨 — 완성본 아님)");
-    expect(onWorkspaceNotice.mock.calls[0]?.[0]).toContain("편집 중인 원고는 수정되지 않았어요");
+    expect(onWorkspaceNotice.mock.calls[0]?.[0]).toContain("3장 중 1장만 저장된 미완성 산출물이라 완성본이 아니에요");
+    expect(onWorkspaceNotice.mock.calls[0]?.[0]).toContain("편집 중인 원고는 바뀌지 않았어요");
 
     await new Promise((resolve) => setTimeout(resolve, 180));
     expect(savedOnButtonReturn).toEqual(["복귀버튼검증-webtoon-canvas-1of3.png"]);
@@ -327,7 +327,7 @@ describe("내보내기 중 취소·작업공간 복귀 시 미완성 산출물 �
     view2.unmount();
 
     expect(onUnmountNotice).toHaveBeenCalledTimes(1);
-    expect(onUnmountNotice.mock.calls[0]?.[0]).toContain("미완성 산출물 (1/3장만 저장됨 — 완성본 아님)");
+    expect(onUnmountNotice.mock.calls[0]?.[0]).toContain("3장 중 1장만 저장된 미완성 산출물이라 완성본이 아니에요");
 
     await new Promise((resolve) => setTimeout(resolve, 180));
     expect(savedOnUnmount).toEqual(["언마운트검증-webtoon-canvas-1of3.png"]);

@@ -25,7 +25,7 @@ export function MarketCompareToggle({
   const label = selected
     ? "비교 목록에서 제거"
     : blocked
-      ? "비교 목록은 최대 4개까지 담을 수 있습니다"
+      ? "비교 목록은 최대 4개까지 담을 수 있어요"
       : "비교 목록에 추가";
 
   function handleClick(event: ReactMouseEvent<HTMLButtonElement>): void {
