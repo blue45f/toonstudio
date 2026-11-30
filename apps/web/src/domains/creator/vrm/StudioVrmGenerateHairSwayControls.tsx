@@ -5,11 +5,15 @@ import { vrmGenerateStatusText } from "../status-i18n/studio-vrm-generate-status
 import { readAvatarForgeVrmAuthoring, withAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
 import {
   applyStudioVrmHairSwayPreset,
+  inheritedStudioVrmHairSwayBones,
   keepStudioVrmHairSwayChains,
   matchStudioVrmHairSwayPreset,
   resetStudioVrmHairSwayScope,
   resolveStudioVrmHairSwayScope,
+  resolveStudioVrmHairSwayScopeBones,
+  setStudioVrmHairSwayBones,
   setStudioVrmHairSwayParam,
+  STUDIO_VRM_HAIR_SWAY_BONES,
   STUDIO_VRM_HAIR_SWAY_GROUPS,
   STUDIO_VRM_HAIR_SWAY_LIMITS,
   STUDIO_VRM_HAIR_SWAY_PARAM_KEYS,
@@ -53,6 +57,7 @@ export interface StudioVrmGenerateHairSwayControlsProps {
 /**
  * 생성 VRM 헤어의 흔들림 조율. VRoid Studio 처럼 헤어 묶음과 가닥(덩어리)마다 단단함·처짐·충돌 반경을 정하되,
  * 값은 가닥 길이로 자동 조율된 스프링본 값에 곱하는 배율이다(전체 → 묶음 → 가닥 순으로 곱한다).
+ * 본 수만은 곱하지 않고 가닥 → 묶음 → 전체 순으로 가장 가까운 범위의 값을 쓴다. 땋은 머리는 받지 않는다.
  */
 export function StudioVrmGenerateHairSwayControls({
   state,
@@ -82,6 +87,11 @@ export function StudioVrmGenerateHairSwayControls({
   // 가닥이 하나뿐인 묶음은 묶음 배율이 곧 그 가닥 배율이라 가닥 번호 줄을 그리지 않는다. 안내 문구도 이 값을 따른다.
   const showStrandChips = groupChains.length > 1;
   const values = resolveStudioVrmHairSwayScope(authoring, resolvedScope);
+  // 본 수는 땋은 머리가 아닌 가닥에만 걸린다. 범위 안에 그런 가닥이 없으면 슬라이더 대신 안내를 둔다.
+  const scopeChains = selectedChain ? [selectedChain] : activeGroup ? groupChains : chains;
+  const scopeHasStrands = scopeChains.some((chain) => chain.kind !== "braid");
+  const scopeHasBraids = scopeChains.some((chain) => chain.kind === "braid");
+  const scopeGroup = activeGroup ?? undefined;
   const scopeLabel = selectedChain
     ? `${groupLabel(selectedChain.group)} ${selectedChain.order}번 가닥`
     : activeGroup ? groupLabel(activeGroup) : "전체";
@@ -220,6 +230,30 @@ export function StudioVrmGenerateHairSwayControls({
         })}
       </div>
 
+      <div className="space-y-1.5" data-studio-vrm-hair-sway-structure="">
+        {scopeHasStrands ? (
+          <StudioVrmForgeRangeControl
+            label={`${scopeLabel} ${STUDIO_VRM_HAIR_SWAY_BONES.label}`}
+            hint={STUDIO_VRM_HAIR_SWAY_BONES.hint}
+            value={resolveStudioVrmHairSwayScopeBones(authoring, resolvedScope, scopeGroup)}
+            minimum={STUDIO_VRM_HAIR_SWAY_BONES.min}
+            maximum={STUDIO_VRM_HAIR_SWAY_BONES.max}
+            step={STUDIO_VRM_HAIR_SWAY_BONES.step}
+            defaultValue={inheritedStudioVrmHairSwayBones(authoring, resolvedScope, scopeGroup)}
+            unit="개"
+            disabled={disabled}
+            onChange={(value) => emit(setStudioVrmHairSwayBones(authoring, resolvedScope, value, scopeGroup))}
+          />
+        ) : (
+          <p role="note" className="rounded-xl border border-dashed border-line bg-card/55 p-2.5 text-[0.6rem] text-fg-3" data-studio-vrm-hair-sway-braid-bones="">
+            {vrmGenerateStatusText(
+              "studio.vrmGenerateStatus.hairSwayBraidBones",
+              "땋은 머리는 구슬 하나에 본이 하나라 본 수를 바꿀 수 없어요. 구슬 수는 헤어 길이로 정해집니다.",
+            )}
+          </p>
+        )}
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 flex-1 text-[0.58rem] leading-relaxed text-fg-3">
           {selectedChain
@@ -228,6 +262,9 @@ export function StudioVrmGenerateHairSwayControls({
               ? `${scopeLabel} 배율은 전체 배율 위에 한 번 더 곱해집니다.${showStrandChips ? " 가닥 번호를 고르면 그 가닥만 다듬을 수 있어요." : ""}`
               : "전체 배율은 모든 헤어 가닥에 곱해집니다. 묶음을 고르면 그 묶음만 더 다듬을 수 있어요."}
           {" "}충돌 반경은 가만히 있을 때 이미 머리·몸에 닿아 있는 가닥에는 그 거리까지만 커져, 머리카락이 밀려나지 않습니다.
+          {scopeHasStrands
+            ? ` 본 수는 곱하지 않고 가닥 → 묶음 → 전체 순으로 가장 가까운 범위의 값을 씁니다.${scopeHasBraids ? " 땋은 머리는 구슬 수를 그대로 씁니다." : ""}`
+            : ""}
           {" "}생성한 VRM 은 포저 물리에서 바로 흔들립니다.
         </p>
         <button

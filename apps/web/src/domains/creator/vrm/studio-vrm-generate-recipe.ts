@@ -32,6 +32,7 @@ import {
 } from "./studio-vrm-generate-hair-sway";
 import {
   studioVrmHairRigInverseBindMatrices,
+  type StudioVrmHairChainKind,
   type StudioVrmHairRig,
 } from "./studio-vrm-hair-rig";
 import {
@@ -240,8 +241,13 @@ function buildBoneNodes(
   });
 }
 
+/**
+ * 헤어 스프링과 콜라이더. 콜라이더는 기본 배치 리그(`hairAutoRig`)에 맞춘다 — 가닥 하나의 본 수를 바꿔도
+ * 다른 가닥이 부딪히는 몸·두개골 캡슐이 그대로이고, 본 수를 정하지 않은 출력은 이전과 같다.
+ */
 function buildHairSpringBone(
   hairRig: StudioVrmHairRig,
+  hairAutoRig: StudioVrmHairRig,
   rig: StudioVrmRig,
   firstHairNode: number,
   hairPivotNode: number,
@@ -251,7 +257,7 @@ function buildHairSpringBone(
   },
 ): StudioVrmExportSpringBoneConfig {
   const { colliders, colliderGroups, groupsForChain, restSurfaceGap } = buildStudioVrmGeneratedHairColliders(
-    hairRig,
+    hairAutoRig,
     rig,
     hairPivotNode,
     (bone) => STUDIO_VRM_RIG_BONES.indexOf(bone) + FIRST_BONE_NODE,
@@ -305,6 +311,8 @@ export type StudioVrmGenerateHairSwayChain = {
   /** 헤어 리그 체인 id. 가닥별 배율의 키다. */
   readonly id: string;
   readonly group: StudioVrmHairSwayGroupId;
+  /** 땋은 머리는 구슬 하나에 본이 하나라 본 수를 받지 않는다. */
+  readonly kind: StudioVrmHairChainKind;
   /** 같은 묶음 안에서 화면 왼쪽(아바타의 오른쪽, -X)부터 센 1 기반 번호. */
   readonly order: number;
 };
@@ -316,6 +324,7 @@ export function listStudioVrmGenerateHairSwayChains(state: AvatarForgeState): re
   const rows = chains.map((chain) => ({
     id: chain.id,
     group: studioVrmHairSwayGroupForRole(roleOf.get(chain.id)),
+    kind: chain.kind,
     rootX: chain.joints[0]?.worldRest[0] ?? 0,
   }));
   const groupRank = new Map(STUDIO_VRM_HAIR_SWAY_GROUPS.map((group, index) => [group.id, index]));
@@ -324,10 +333,10 @@ export function listStudioVrmGenerateHairSwayChains(state: AvatarForgeState): re
     || left.rootX - right.rootX
     || left.id.localeCompare(right.id, "en"));
   const counts = new Map<StudioVrmHairSwayGroupId, number>();
-  return rows.map(({ id, group }) => {
+  return rows.map(({ id, group, kind }) => {
     const order = (counts.get(group) ?? 0) + 1;
     counts.set(group, order);
-    return { id, group, order };
+    return { id, group, kind, order };
   });
 }
 
@@ -499,7 +508,7 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
     lookAt: generatedLookAt(humanoid),
     ...(hairRig
       ? {
-          springBone: buildHairSpringBone(hairRig, rig, firstHairJointNode, hairPivotNode, {
+          springBone: buildHairSpringBone(hairRig, humanoid.hairAutoRig ?? hairRig, rig, firstHairJointNode, hairPivotNode, {
             authoring: authoring?.hairSway,
             roleOf: hairSwayRoles(state),
           }),

@@ -466,19 +466,21 @@ describe("generate authoring: persistence", () => {
     const longest = renameStudioVrmCustomExpression(expressions, "mine", "표정".repeat(STUDIO_VRM_CUSTOM_EXPRESSION_NAME_MAX_LENGTH / 2));
     if (!longest.ok) throw new Error("expected the rename to succeed");
     expressions = longest.authoring;
+    // 본 수는 범위마다 덮어쓰는 정수라 모든 범위에 넣는다(전체는 자동 3 이 아니어야 남는다).
     const hairSway = {
-      global: { stiffness: 2, gravity: 2, drag: 1.2 },
-      groups: Object.fromEntries(STUDIO_VRM_HAIR_SWAY_GROUP_IDS.map((id) => [id, { stiffness: 0.5, gravity: 1.5, drag: 0.8 }])),
+      global: { stiffness: 2, gravity: 2, drag: 1.2, bones: 8 },
+      groups: Object.fromEntries(STUDIO_VRM_HAIR_SWAY_GROUP_IDS.map((id) => [id, { stiffness: 0.5, gravity: 1.5, drag: 0.8, bones: 2 }])),
       chains: Object.fromEntries(
         Array.from({ length: STUDIO_VRM_HAIR_SWAY_MAX_CHAINS }, (_unused, index) => [
           `wavy-inner-left-${index}`,
-          { stiffness: 0.5, gravity: 1.5, drag: 0.8 },
+          { stiffness: 0.5, gravity: 1.5, drag: 0.8, bones: 3 },
         ]),
       ),
     };
     const avatarForge = withAvatarForgeVrmAuthoring(createAvatarForgeState("wave-diva"), { expressions, hairSway });
     expect(readAvatarForgeVrmAuthoring(avatarForge)?.expressions?.custom).toHaveLength(STUDIO_VRM_MAX_CUSTOM_EXPRESSIONS);
     expect(Object.keys(readAvatarForgeVrmAuthoring(avatarForge)?.hairSway?.chains ?? {})).toHaveLength(STUDIO_VRM_HAIR_SWAY_MAX_CHAINS);
+    expect(readAvatarForgeVrmAuthoring(avatarForge)?.hairSway).toEqual(hairSway);
 
     const scene = {
       ...createDefaultStudioVrmSceneDocument(),

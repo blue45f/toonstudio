@@ -23,8 +23,24 @@
  *    세그먼트 하나에 조인트 하나를 주고 **통째로 강체**로 묶는다(구슬 사슬과 같다).
  *    사슬의 뿌리는 매듭(`<prefix>-tie`)이고 흔들리지 않는다.
  *
+ * ---------------------------------------------------------------------------
+ * 본 수(흔들리는 마디 수)
+ * ---------------------------------------------------------------------------
+ * 가닥·덩어리는 기본으로 뿌리 + 마디 3개를 축 파라미터 0, 1/3, 2/3, 1 에 심는다. 작가가 본 수 B 를
+ * 정하면(`bonesOf`) 그 체인만 다시 놓는다 — 자동(3)인 체인은 위 코드 경로를 그대로 지나 출력이 같다.
+ *  - **배치**: 첫 마디는 1/3 보다 짧아지지 않고(u_1 = max(1/B, 1/3)) 나머지 마디가 아래를 고르게 나눈다.
+ *    콜라이더는 자동 배치 리그에 맞추는데, 그 리그는 1/3 아래만 시험한다. 균일하게 1/8 에 심으면 그
+ *    마디가 두개골 캡슐 안에서 시작해 첫 프레임부터 밀려났다(큰 머리·긴 머리에서 39mm 깊이).
+ *  - **조율**: 자동 조율 값은 같은 가닥의 자동 배치 길이로 뽑고 `stiffness` 만 D/2 배 한다
+ *    (D = Σ(u_i − u_{i−1})·i, 자동 D = 2). three-vrm 은 마디마다 stiffness·dt 와 gravityPower·dt 를
+ *    더한 뒤 뼈 길이로 투영하므로 마디 하나의 평형 꺾임은 gravity/stiffness 로 정해지고 뼈 길이와
+ *    무관하다. 꺾임이 부모 마디를 따라 쌓여 끝의 처짐이 D 에 비례하므로, stiffness 를 D 에 비례하게
+ *    키우면 본 수와 무관하게 가만히 있을 때 처지는 정도가 같다. 중력이 아니라 stiffness 를 맞추는 것은
+ *    바람처럼 중력 밖에서 오는 힘에도 같은 비율이 걸리게 하려는 것이다.
+ *  - 땋은 머리는 구슬 하나에 본 하나라 본 수를 받지 않는다.
+ *
  * 규약
- *  - 조인트는 전부 **비휴머노이드 노드**다. 휴머노이드 본 맵은 15본 그대로다.
+ *  - 조인트는 전부 **비휴머노이드 노드**다. 휴머노이드 본 맵(`STUDIO_VRM_RIG_BONES`, 손가락 포함 45본)에는 들어가지 않는다.
  *  - 체인의 첫 조인트는 `head` 의 자식이고 **흔들리지 않는다**(VRM 스프링의 루트 규약).
  *  - IBM 은 휴머노이드 리그와 같은 규약 — rest 월드 위치의 **역이동만** 담는다.
  */
@@ -41,6 +57,7 @@ import {
   applyTrs,
   meshClamp,
   type MeshMat3,
+  type MeshSkinBinding,
   type MeshVec3,
 } from "./studio-vrm-humanoid-mesh-geometry";
 
@@ -56,6 +73,18 @@ export const STUDIO_VRM_HAIR_RIG_VERSION = 2 as const;
  * 4개 = 뿌리 1 + 흔들리는 마디 3. 땋은 머리는 세그먼트 수가 곧 마디 수라 이 값을 쓰지 않는다.
  */
 export const STUDIO_VRM_HAIR_CHAIN_JOINTS = 4;
+
+/** 가닥·덩어리의 기본 본 수(흔들리는 마디 수). 흔들림 저작의 자동값이 이와 같아야 한다. */
+export const STUDIO_VRM_HAIR_AUTO_BONES = STUDIO_VRM_HAIR_CHAIN_JOINTS - 1;
+
+/** 리그가 받는 본 수의 방어 한도. 제품 입력은 흔들림 저작이 더 좁게 자른다. */
+export const STUDIO_VRM_HAIR_RIG_MAX_BONES = 16;
+
+/** 자동 배치의 축 파라미터(0, 1/3, 2/3, 1). */
+const AUTO_PARAMS: readonly number[] = Array.from(
+  { length: STUDIO_VRM_HAIR_CHAIN_JOINTS },
+  (_unused, index) => index / (STUDIO_VRM_HAIR_CHAIN_JOINTS - 1),
+);
 
 /**
  * 이 높이보다 덜 내려온 덩어리 파츠는 리그를 달지 않는다(머리 관절 기준, 신장 배율 곱하기 전).
@@ -96,10 +125,24 @@ export type StudioVrmHairJoint = {
   readonly hitRadius: number;
 };
 
+export type StudioVrmHairChainKind = "strand" | "blob" | "braid";
+
+/** 본 수를 바꿔 다시 놓은 체인의 배치. 자동 배치 체인과 땋은 머리에는 없다. */
+export type StudioVrmHairChainLayout = {
+  readonly bones: number;
+  /** 조인트를 심은 축 파라미터 t_0..t_B(0 = 뿌리, 1 = 끝). 정점 배분도 이 값으로 나눈다. */
+  readonly params: readonly number[];
+  /** 자동 배치였다면 조인트가 놓였을 자리. 자동 조율은 이 길이로 뽑아 본 수와 무관하게 같은 값을 준다. */
+  readonly tuningPath: readonly MeshVec3[];
+};
+
 export type StudioVrmHairChain = {
   readonly id: string;
+  /** 가닥(`tapered-capsule`) · 덩어리 · 땋은 머리. 땋은 머리는 본 수를 받지 않는다. */
+  readonly kind: StudioVrmHairChainKind;
   /** 앞머리(front) · 옆머리(side) · 뒷머리(back) 3구역 스프링 분류. */
   readonly zone: StudioVrmHairZone;
+  readonly layout?: StudioVrmHairChainLayout;
   /** 뿌리 → 끝 순서. 앞 조인트가 항상 부모다. */
   readonly joints: readonly StudioVrmHairJoint[];
   /** 펼친 조인트 목록에서 이 체인의 첫 조인트 위치. */
@@ -163,7 +206,7 @@ export function studioVrmHairStrandSpine(part: AvatarForgeHairPart, t: number): 
   return [curveX, 1 - t * 2, curveZ];
 }
 
-/** 가닥 굵기(파츠 로컬 반경). `addHairStrand` 의 테이퍼와 같은 식이다. */
+/** 가닥 굵기(파츠 로컬 반경). 충돌 반경용 근사로, 메시 폭(humanoid-mesh 의 `hairClumpWidth`)과는 다른 식이다. */
 function strandRadius(part: AvatarForgeHairPart, t: number): number {
   return Math.max(0.08, 1 - part.taper * t ** 0.72);
 }
@@ -187,9 +230,10 @@ const BRAID_SEGMENT_ID = /^(.+)-seg-(\d+)$/u;
 
 type ChainDraft = {
   readonly id: string;
+  readonly kind: StudioVrmHairChainKind;
   readonly zone: StudioVrmHairZone;
+  readonly layout?: StudioVrmHairChainLayout;
   readonly joints: readonly StudioVrmHairJoint[];
-  readonly length: number;
   /** 이 체인에 강체로 묶일 파츠 id → 체인 안 마디 번호. */
   readonly rigid: ReadonlyMap<string, number>;
   /** 이 체인에 축 방향으로 배분될 파츠 id. */
@@ -209,13 +253,61 @@ function springTuning(
   return resolveStudioVrmHairZoneSpringTuning(length, heightScale, zone);
 }
 
-function chainLength(joints: readonly StudioVrmHairJoint[]): number {
+/** 끝 처짐의 깊이 D = Σ(t_i − t_{i−1})·i. 자동 배치는 2 다. */
+function layoutDepth(params: readonly number[]): number {
+  let depth = 0;
+  for (let index = 1; index < params.length; index += 1) depth += (params[index] - params[index - 1]) * index;
+  return depth;
+}
+
+const AUTO_DEPTH = layoutDepth(AUTO_PARAMS);
+
+function pathLength(points: readonly MeshVec3[]): number {
   let total = 0;
-  for (let index = 1; index < joints.length; index += 1) {
-    const [x, y, z] = subtract(joints[index].worldRest, joints[index - 1].worldRest);
+  for (let index = 1; index < points.length; index += 1) {
+    const [x, y, z] = subtract(points[index], points[index - 1]);
     total += Math.hypot(x, y, z);
   }
   return total;
+}
+
+function chainLength(joints: readonly StudioVrmHairJoint[]): number {
+  return pathLength(joints.map((joint) => joint.worldRest));
+}
+
+/**
+ * 체인 하나의 자동 조율. 다시 놓은 체인은 같은 가닥의 자동 배치 길이로 뽑고 `stiffness` 만 D/2 배 한다
+ * (파일 머리말). 자동 배치 체인은 지금까지와 같은 값이다.
+ */
+function chainTuning(
+  joints: readonly StudioVrmHairJoint[],
+  layout: StudioVrmHairChainLayout | undefined,
+  heightScale: number,
+  zone: StudioVrmHairZone,
+): { stiffness: number; gravityPower: number; dragForce: number } {
+  if (!layout) return springTuning(chainLength(joints), heightScale, zone);
+  const tuning = springTuning(pathLength(layout.tuningPath), heightScale, zone);
+  return { ...tuning, stiffness: (tuning.stiffness * layoutDepth(layout.params)) / AUTO_DEPTH };
+}
+
+/**
+ * 본 수 B 의 축 파라미터. 첫 마디는 자동 배치의 첫 마디(1/3)보다 짧아지지 않고, 나머지 마디가 아래를
+ * 고르게 나눈다. B ≤ 3 이면 균일하다.
+ */
+export function studioVrmHairLayoutParams(bones: number): number[] {
+  const first = Math.max(1 / bones, 1 / STUDIO_VRM_HAIR_AUTO_BONES);
+  return Array.from({ length: bones + 1 }, (_unused, index) => {
+    if (index === 0) return 0;
+    if (index === 1) return first;
+    return first + (1 - first) * ((index - 1) / (bones - 1));
+  });
+}
+
+/** 본 수 요청을 리그가 받는 정수로 맞춘다. 자동과 같으면 `null`(다시 놓지 않는다). */
+function relaidBones(requested: number | undefined): number | null {
+  if (requested === undefined || !Number.isFinite(requested)) return null;
+  const bones = Math.min(STUDIO_VRM_HAIR_RIG_MAX_BONES, Math.max(1, Math.round(requested)));
+  return bones === STUDIO_VRM_HAIR_AUTO_BONES ? null : bones;
 }
 
 function jointsFrom(
@@ -237,8 +329,12 @@ function jointsFrom(
   return joints;
 }
 
-/** 가닥 — 곡선 중심선을 따라 균등하게. */
-function draftStrandChain(input: StudioVrmHairPartInput, headWorldRest: MeshVec3): ChainDraft {
+/** 가닥 — 곡선 중심선을 따라 축 파라미터 순서로. 본 수를 정하지 않았으면 균등하게 세 마디. */
+function draftStrandChain(
+  input: StudioVrmHairPartInput,
+  headWorldRest: MeshVec3,
+  bones: number | null,
+): ChainDraft {
   const { part, transform } = input;
   // 충돌 반경은 스칼라 하나뿐인데 가닥 단면은 납작하다(앞머리는 폭 0.16 · 두께 0.09). 콜라이더를
   // 마주 보는 쪽은 **두께**이므로 평균값은 이미 두께를 39% 넘겨 잡고 있다. 여기서 최대축까지
@@ -246,39 +342,40 @@ function draftStrandChain(input: StudioVrmHairPartInput, headWorldRest: MeshVec3
   // `skullColliderFit` 이 정지 헤어에 맞춰 콜라이더를 넣기 때문이다. 넓은 축은 두피에 **접하는**
   // 방향이라 파고들지 않으므로, 두께와 폭 사이의 평균을 절충값으로 쓴다.
   const girth = (Math.abs(transform.scale[0]) + Math.abs(transform.scale[2])) / 2;
-  const samples = Array.from({ length: STUDIO_VRM_HAIR_CHAIN_JOINTS }, (_unused, index) => {
-    const t = index / (STUDIO_VRM_HAIR_CHAIN_JOINTS - 1);
-    return {
-      world: place(input, studioVrmHairStrandSpine(part, t)),
-      hitRadius: Math.max(0.004, strandRadius(part, t) * girth),
-    };
-  });
-  const joints = jointsFrom(samples, part.id, headWorldRest);
+  const spine = (t: number): MeshVec3 => place(input, studioVrmHairStrandSpine(part, t));
+  const params = bones === null ? AUTO_PARAMS : studioVrmHairLayoutParams(bones);
+  const samples = params.map((t) => ({
+    world: spine(t),
+    hitRadius: Math.max(0.004, strandRadius(part, t) * girth),
+  }));
   return {
     id: part.id,
+    kind: "strand",
     zone: resolveStudioVrmHairZone(part.role, part.id),
-    joints,
-    length: chainLength(joints),
+    ...(bones === null ? {} : { layout: { bones, params, tuningPath: AUTO_PARAMS.map(spine) } }),
+    joints: jointsFrom(samples, part.id, headWorldRest),
     rigid: new Map(),
     blend: [part.id],
   };
 }
 
 /** 덩어리 — 파츠 로컬 Y 를 따라 위에서 아래로. 뒷머리 시트가 여기 해당한다. */
-function draftBlobChain(input: StudioVrmHairPartInput, headWorldRest: MeshVec3): ChainDraft {
+function draftBlobChain(
+  input: StudioVrmHairPartInput,
+  headWorldRest: MeshVec3,
+  bones: number | null,
+): ChainDraft {
   const { part, transform } = input;
   // 충돌 반경은 **앞뒤 두께**로 잡는다. 좌우로 넓은 시트에서 좌우 폭을 쓰면 등에서 크게 떠 버린다.
   const hitRadius = meshClamp(Math.abs(transform.scale[2]), 0.004, 0.06);
-  const samples = Array.from({ length: STUDIO_VRM_HAIR_CHAIN_JOINTS }, (_unused, index) => {
-    const t = index / (STUDIO_VRM_HAIR_CHAIN_JOINTS - 1);
-    return { world: place(input, [0, 1 - t * 2, 0]), hitRadius };
-  });
-  const joints = jointsFrom(samples, part.id, headWorldRest);
+  const axis = (t: number): MeshVec3 => place(input, [0, 1 - t * 2, 0]);
+  const params = bones === null ? AUTO_PARAMS : studioVrmHairLayoutParams(bones);
   return {
     id: part.id,
+    kind: "blob",
     zone: resolveStudioVrmHairZone(part.role, part.id),
-    joints,
-    length: chainLength(joints),
+    ...(bones === null ? {} : { layout: { bones, params, tuningPath: AUTO_PARAMS.map(axis) } }),
+    joints: jointsFrom(params.map((t) => ({ world: axis(t), hitRadius })), part.id, headWorldRest),
     rigid: new Map(),
     blend: [part.id],
   };
@@ -309,7 +406,7 @@ function draftBraidChain(
     if (tie !== undefined && index === 0) return;
     rigid.set(member.part.id, index);
   });
-  return { id: prefix, zone: "back", joints, length: chainLength(joints), rigid, blend: [] };
+  return { id: prefix, kind: "braid", zone: "back", joints, rigid, blend: [] };
 }
 
 /**
@@ -317,11 +414,14 @@ function draftBraidChain(
  *
  * 흔들림 세기는 체인 길이에서 뽑는다 — 짧은 삐침머리가 롱헤어처럼 출렁이면 어색하다.
  * `dragForce` 는 짧을수록 크게(빨리 멎게), `stiffness` 는 짧을수록 크게(덜 휘게) 잡는다.
+ *
+ * `bonesOf` 는 가닥·덩어리 파츠 하나의 본 수(흔들리는 마디 수)를 준다. 없거나 자동(3)이면 기본 배치다.
  */
 export function buildStudioVrmHairRig(
   parts: readonly StudioVrmHairPartInput[],
   headWorldRest: MeshVec3,
   heightScale = 1,
+  bonesOf?: (part: AvatarForgeHairPart) => number,
 ): StudioVrmHairRig | null {
   const minDrop = HAIR_RIG_MIN_DROP * heightScale;
 
@@ -375,13 +475,13 @@ export function buildStudioVrmHairRig(
     // 가닥은 길이와 무관하게 전부 흔들린다. 앞머리도 뿌리가 헤어라인에 고정된 채 끝만
     // 움직이므로 자연스럽다 — 실제 아바타의 앞머리도 스프링본을 단다.
     if (input.part.primitive === "tapered-capsule") {
-      drafts.push(draftStrandChain(input, headWorldRest));
+      drafts.push(draftStrandChain(input, headWorldRest, relaidBones(bonesOf?.(input.part))));
       continue;
     }
     // 덩어리는 **매달린 것만** 흔든다. 정수리에 얹힌 번·삐침머리가 흔들리면 두피에서 떠 보인다.
     if (!HANGING_BLOB_ROLES.has(input.part.role)) continue;
     if (partDrop(input, headWorldRest) <= minDrop) continue;
-    drafts.push(draftBlobChain(input, headWorldRest));
+    drafts.push(draftBlobChain(input, headWorldRest, relaidBones(bonesOf?.(input.part))));
   }
 
   if (parts.length === 0) return null;
@@ -402,10 +502,12 @@ export function buildStudioVrmHairRig(
   for (const draft of drafts) {
     const chain: StudioVrmHairChain = {
       id: draft.id,
+      kind: draft.kind,
       zone: draft.zone,
+      ...(draft.layout ? { layout: draft.layout } : {}),
       joints: draft.joints,
       jointOffset: joints.length,
-      ...springTuning(draft.length, heightScale, draft.zone),
+      ...chainTuning(draft.joints, draft.layout, heightScale, draft.zone),
     };
     chains.push(chain);
     joints.push(...draft.joints);
@@ -423,6 +525,53 @@ export function buildStudioVrmHairRig(
   }
 
   return { version: STUDIO_VRM_HAIR_RIG_VERSION, chains, joints, bindings };
+}
+
+/**
+ * 정점을 체인 조인트에 배분한다. `t` 0(뿌리·위) → 1(끝·아래). 이웃한 두 마디에만 실어
+ * 선형 보간한다. 조인트 번호는 스킨 기준(`jointBase` = 휴머노이드 본 수)이다.
+ *
+ * **뿌리 쪽은 체인의 첫 조인트가 아니라 고정 앵커에 싣는다.** VRM 스프링에서 체인의 첫
+ * 항목은 "움직이지 않는 루트"가 아니다 — three-vrm 은 (본, 자식) 쌍마다 조인트를 만들어
+ * **첫 본의 회전도 시뮬레이션한다**. 거기에 부착 링을 100% 실으면 링이 축을 중심으로
+ * 함께 돌아 두피에서 어긋난다. 앵커는 어떤 스프링에도 들어가지 않으므로 머리만 따라간다.
+ *
+ * 다시 놓은 체인은 조인트를 심은 축 파라미터(`layout.params`) 구간으로 나눈다. 마디가 고르지 않으므로
+ * 균등 구간 식을 쓰면 정점이 엉뚱한 마디에 실린다(본 8 에서 t = 0.125 정점이 t = 1/3 마디에 100%).
+ */
+export function studioVrmHairChainSkin(chain: StudioVrmHairChain, jointBase: number, t: number): MeshSkinBinding {
+  const stop = (index: number): number =>
+    index === 0
+      ? jointBase + STUDIO_VRM_HAIR_ANCHOR_JOINT
+      : jointBase + chain.jointOffset + index;
+  const params = chain.layout?.params;
+  if (params) {
+    const at = meshClamp(t, 0, 1);
+    let lower = params.length - 2;
+    for (let index = 0; index < params.length - 2; index += 1) {
+      if (at < params[index + 1]) {
+        lower = index;
+        break;
+      }
+    }
+    const blend = meshClamp((at - params[lower]) / (params[lower + 1] - params[lower]), 0, 1);
+    if (blend <= 0) return [[stop(lower), 1]];
+    if (blend >= 1) return [[stop(lower + 1), 1]];
+    return [
+      [stop(lower), 1 - blend],
+      [stop(lower + 1), blend],
+    ];
+  }
+  const span = chain.joints.length - 1;
+  const position = meshClamp(t, 0, 1) * span;
+  const lower = Math.min(span - 1, Math.floor(position));
+  const blend = position - lower;
+  const first = stop(lower);
+  if (blend <= 0) return [[first, 1]];
+  return [
+    [first, 1 - blend],
+    [stop(lower + 1), blend],
+  ];
 }
 
 /** 헤어 조인트의 `inverseBindMatrices` — 휴머노이드 리그와 같은 규약(역이동만, 열 우선). */
@@ -464,6 +613,11 @@ export function shapeStudioVrmHairRig(
   // 그대로인데 반경만 1.6 배가 돼 머리카락이 두피에서 밀려난다). 평균을 쓰면 반대로 가장
   // 두꺼워진 축을 감싸지 못한다(깊이를 키우면 Z 두께가 커지는데 반경은 덜 커져 뚫린다).
   const radial = Math.max(scale[0], scale[2]);
+  const shapePoint = (point: MeshVec3): MeshVec3 => [
+    headWorldRest[0] + (point[0] - headWorldRest[0]) * scale[0],
+    headWorldRest[1] + (point[1] - headWorldRest[1]) * scale[1],
+    headWorldRest[2] + (point[2] - headWorldRest[2]) * scale[2],
+  ];
   const moved = new Map<StudioVrmHairJoint, StudioVrmHairJoint>();
   const shapeJoint = (joint: StudioVrmHairJoint): StudioVrmHairJoint => {
     const existing = moved.get(joint);
@@ -475,11 +629,7 @@ export function shapeStudioVrmHairRig(
         joint.localTranslation[1] * scale[1],
         joint.localTranslation[2] * scale[2],
       ],
-      worldRest: [
-        headWorldRest[0] + (joint.worldRest[0] - headWorldRest[0]) * scale[0],
-        headWorldRest[1] + (joint.worldRest[1] - headWorldRest[1]) * scale[1],
-        headWorldRest[2] + (joint.worldRest[2] - headWorldRest[2]) * scale[2],
-      ],
+      worldRest: shapePoint(joint.worldRest),
       hitRadius: joint.hitRadius * radial,
     };
     moved.set(joint, next);
@@ -489,11 +639,13 @@ export function shapeStudioVrmHairRig(
   const joints = rig.joints.map(shapeJoint);
   const chains = rig.chains.map((chain) => {
     const shapedJoints = chain.joints.map(shapeJoint);
+    const layout = chain.layout ? { ...chain.layout, tuningPath: chain.layout.tuningPath.map(shapePoint) } : undefined;
     // 길이가 달라졌으므로 3구역 감쇠 상한을 유지하며 흔들림 세기를 다시 뽑는다.
     return {
       ...chain,
+      ...(layout ? { layout } : {}),
       joints: shapedJoints,
-      ...springTuning(chainLength(shapedJoints), heightScale, chain.zone),
+      ...chainTuning(shapedJoints, layout, heightScale, chain.zone),
     };
   });
   const chainById = new Map(chains.map((chain) => [chain.id, chain]));

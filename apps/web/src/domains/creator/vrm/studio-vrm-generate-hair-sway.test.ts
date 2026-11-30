@@ -4,18 +4,25 @@ import {
   applyStudioVrmHairSway,
   applyStudioVrmHairSwayPreset,
   countStudioVrmHairSwayScopes,
+  hasStudioVrmHairSwayBones,
+  inheritedStudioVrmHairSwayBones,
   keepStudioVrmHairSwayChains,
   matchStudioVrmHairSwayPreset,
   resetStudioVrmHairSwayScope,
+  resolveStudioVrmHairSwayBones,
   resolveStudioVrmHairSwayHitRadiusScale,
   resolveStudioVrmHairSwayScope,
+  resolveStudioVrmHairSwayScopeBones,
   sanitizeStudioVrmHairSwayAuthoring,
+  setStudioVrmHairSwayBones,
   setStudioVrmHairSwayParam,
+  STUDIO_VRM_HAIR_SWAY_BONES,
   STUDIO_VRM_HAIR_SWAY_MAX_CHAINS,
   STUDIO_VRM_HAIR_SWAY_PRESETS,
   studioVrmHairSwayChainScope,
   studioVrmHairSwayGroupForRole,
 } from "./studio-vrm-generate-hair-sway";
+import { STUDIO_VRM_HAIR_AUTO_BONES, STUDIO_VRM_HAIR_RIG_MAX_BONES } from "./studio-vrm-hair-rig";
 
 const CHAIN = { stiffness: 1.2, gravityPower: 0.1, dragForce: 0.6 };
 
@@ -194,5 +201,86 @@ describe("hair sway editing helpers", () => {
       const sanitized = sanitizeStudioVrmHairSwayAuthoring({ global: preset.params });
       expect(resolveStudioVrmHairSwayScope(sanitized, "global")).toEqual({ ...preset.params, hitRadius: 1 });
     }
+  });
+});
+
+describe("hair sway bone count", () => {
+  const strand = studioVrmHairSwayChainScope("bang-blunt-1");
+
+  it("matches the rig's automatic layout and stays inside what the rig accepts", () => {
+    expect(STUDIO_VRM_HAIR_SWAY_BONES.auto).toBe(STUDIO_VRM_HAIR_AUTO_BONES);
+    expect(STUDIO_VRM_HAIR_SWAY_BONES.min).toBeGreaterThanOrEqual(1);
+    expect(STUDIO_VRM_HAIR_SWAY_BONES.max).toBeLessThanOrEqual(STUDIO_VRM_HAIR_RIG_MAX_BONES);
+  });
+
+  it("rounds into 2~8, drops non-numbers and the global automatic value, but keeps a narrower scope's 3", () => {
+    expect(sanitizeStudioVrmHairSwayAuthoring({ global: { bones: 0 } })).toEqual({ global: { bones: 2 } });
+    expect(sanitizeStudioVrmHairSwayAuthoring({ global: { bones: 1 } })).toEqual({ global: { bones: 2 } });
+    expect(sanitizeStudioVrmHairSwayAuthoring({ global: { bones: 5.4 } })).toEqual({ global: { bones: 5 } });
+    // VRoid Studio 의 최대 입력(16)도 상한으로 자른다.
+    expect(sanitizeStudioVrmHairSwayAuthoring({ global: { bones: 16 } })).toEqual({ global: { bones: 8 } });
+    expect(sanitizeStudioVrmHairSwayAuthoring({ global: { bones: "5" } })).toBeUndefined();
+    expect(sanitizeStudioVrmHairSwayAuthoring({ global: { bones: Number.NaN } })).toBeUndefined();
+    // 전체의 자동값은 덮어쓸 것이 없어 키가 남지 않는다. 배율과 섞여도 본 수만 빠진다.
+    expect(sanitizeStudioVrmHairSwayAuthoring({ global: { bones: 3 } })).toBeUndefined();
+    expect(sanitizeStudioVrmHairSwayAuthoring({ global: { bones: 3, stiffness: 2 } })).toEqual({ global: { stiffness: 2 } });
+    // 묶음·가닥의 3 은 위 범위(전체 5)를 덮어쓰는 값이라 남는다.
+    expect(sanitizeStudioVrmHairSwayAuthoring({ global: { bones: 5 }, groups: { bang: { bones: 3 } }, chains: { "bang-blunt-1": { bones: 3 } } }))
+      .toEqual({ global: { bones: 5 }, groups: { bang: { bones: 3 } }, chains: { "bang-blunt-1": { bones: 3 } } });
+  });
+
+  it("uses the nearest scope's value without multiplying: strand > group > global > automatic", () => {
+    expect(resolveStudioVrmHairSwayBones(undefined, "bang", "bang-blunt-1")).toBe(3);
+    const authoring = { global: { bones: 6 }, groups: { bang: { bones: 4 } }, chains: { "bang-blunt-1": { bones: 2 } } };
+    expect(resolveStudioVrmHairSwayBones(authoring, "bang", "bang-blunt-1")).toBe(2);
+    expect(resolveStudioVrmHairSwayBones(authoring, "bang", "bang-blunt-0")).toBe(4);
+    expect(resolveStudioVrmHairSwayBones(authoring, "side", "side-left")).toBe(6);
+    expect(resolveStudioVrmHairSwayScopeBones(authoring, "global")).toBe(6);
+    expect(inheritedStudioVrmHairSwayBones(authoring, "global")).toBe(3);
+    expect(inheritedStudioVrmHairSwayBones(authoring, "bang")).toBe(6);
+    expect(inheritedStudioVrmHairSwayBones(authoring, strand, "bang")).toBe(4);
+    // 배율 범위의 해석은 본 수를 섞지 않는다.
+    expect(resolveStudioVrmHairSwayScope(authoring, strand)).toEqual({ stiffness: 1, gravity: 1, drag: 1, hitRadius: 1 });
+  });
+
+  it("stores a scope's value only while it differs from what the scope inherits", () => {
+    let authoring = setStudioVrmHairSwayBones(undefined, "global", 5);
+    expect(authoring).toEqual({ global: { bones: 5 } });
+    authoring = setStudioVrmHairSwayBones(authoring, "bang", 3);
+    expect(authoring?.groups).toEqual({ bang: { bones: 3 } });
+    // 물려받는 값(전체 5)과 같아지면 그 범위의 값을 지워, 나중에 전체를 바꿀 때 따라가게 한다.
+    expect(setStudioVrmHairSwayBones(authoring, "bang", 5)?.groups).toBeUndefined();
+    authoring = setStudioVrmHairSwayBones(authoring, strand, 3, "bang");
+    expect(authoring?.chains).toBeUndefined();
+    authoring = setStudioVrmHairSwayBones(authoring, strand, 7, "bang");
+    expect(authoring?.chains).toEqual({ "bang-blunt-1": { bones: 7 } });
+    expect(setStudioVrmHairSwayBones(undefined, "global", 3)).toBeUndefined();
+    // 배율을 바꿔도 그 범위의 본 수는 남는다.
+    expect(setStudioVrmHairSwayParam(authoring, "bang", "drag", 1.2)?.groups).toEqual({ bang: { bones: 3, drag: 1.2 } });
+  });
+
+  it("is untouched by presets, ignored by preset matching and cleared with its scope", () => {
+    const authoring = { global: { bones: 6, hitRadius: 1.5 }, groups: { tail: { bones: 2 } }, chains: { "bang-blunt-1": { bones: 4 } } };
+    expect(matchStudioVrmHairSwayPreset(authoring)).toBe("auto");
+    const calm = applyStudioVrmHairSwayPreset(authoring, "calm");
+    expect(matchStudioVrmHairSwayPreset(calm)).toBe("calm");
+    expect(calm?.global?.bones).toBe(6);
+    expect(calm?.groups).toEqual(authoring.groups);
+    expect(resetStudioVrmHairSwayScope(authoring, "global")?.global).toBeUndefined();
+    expect(resetStudioVrmHairSwayScope(authoring, strand)?.chains).toBeUndefined();
+    // 본 수만 정한 범위도 정리·집계 대상이다.
+    expect(keepStudioVrmHairSwayChains(authoring, ["bang-blunt-1"])).toBe(authoring);
+    expect(keepStudioVrmHairSwayChains(authoring, [])?.chains).toBeUndefined();
+    expect(countStudioVrmHairSwayScopes(authoring)).toBe(3);
+    // 움직임 배율은 그대로라 조율 값은 같은 객체다.
+    expect(applyStudioVrmHairSway(CHAIN, authoring, "bang", "bang-blunt-1")).toBe(CHAIN);
+  });
+
+  it("tells whether any scope set a bone count", () => {
+    expect(hasStudioVrmHairSwayBones(undefined)).toBe(false);
+    expect(hasStudioVrmHairSwayBones({ global: { stiffness: 2 }, groups: { bang: { drag: 1.2 } } })).toBe(false);
+    expect(hasStudioVrmHairSwayBones({ global: { bones: 5 } })).toBe(true);
+    expect(hasStudioVrmHairSwayBones({ groups: { side: { bones: 3 } } })).toBe(true);
+    expect(hasStudioVrmHairSwayBones({ chains: { "bang-blunt-1": { bones: 2 } } })).toBe(true);
   });
 });
