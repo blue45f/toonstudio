@@ -15,8 +15,8 @@
  * 확인한 것은 없다. 세 종은 모두 자신들이 가진 실제 파일에서 관찰했다고 밝히지만 CELSYS의 공식 문서는 아니다.
  * - nanikasheila/CLIP_STUDIO_PAINT_Format `docs/spec/01-container.md` (MIT, 실제 파일 719개로 대조했다고 밝힘)
  * - wamsoft/clipparse `docs/CLIP_FORMAT.md` (MIT, 실제 파일 4개로 측정했다고 밝힘)
- * - Inochi2D/clip-d `SPEC.md` (BSD-2-Clause, 저장소의 `COPYING`으로 확인(2026-10-30). 헤더 필드 순서·빅엔디언·청크 순서와 `CHNKExta`가
- *   zlib으로 압축된 이미지·레이어 데이터라는 것만 적음)
+ * - Inochi2D/clip-d `SPEC.md` (BSD-2-Clause, 저장소의 `COPYING`으로 확인(2026-10-30). 헤더 필드 순서·빅엔디언·청크 머리 8바이트·청크
+ *   순서와 `CHNKExta`가 zlib으로 압축된 이미지·레이어 데이터라는 것만 적음)
  * 항목별 교차 확인 표는 `docs/design/chunked-sqlite-container-parser-2026-10-29.md` 2.2절에 있다. 이 모듈은 그 사실만 자체 표현으로
  * 구현했고 어느 쪽의 코드도 옮기지 않았다.
  *

@@ -8,10 +8,12 @@
  * 작품 정보 레이어(`LayerType` 800)도 같은 열을 쓴다. 이 모듈은 묶음을 그대로 돌려주고 뜻을 붙이지 않는다.
  */
 
-import { readClipTextCells, type ClipReaderContext, type ClipTextColumn } from "./chunked-sqlite-document-reader";
 import { ClipDocumentError } from "./chunked-sqlite-document-types";
 import { clipDiagnosticText } from "./chunked-sqlite-issues";
+import { readClipTextCells, type ClipTextColumn } from "./chunked-sqlite-layer-cells";
+import { truncateClipText } from "./chunked-sqlite-layer-model";
 
+import type { ClipReaderContext } from "./chunked-sqlite-document-reader";
 import type { ClipSqliteValue, ClipTextContent, ClipTextGroup, ClipTextRecord } from "./chunked-sqlite-document-types";
 import type { ClipIssueList } from "./chunked-sqlite-issues";
 
@@ -95,8 +97,7 @@ function decodeUtf8Prefix(bytes: Uint8Array): string {
 
 function clipCharacters(text: string, maxCharacters: number): { readonly text: string; readonly truncated: boolean } {
   if (text.length <= maxCharacters) return { text, truncated: false };
-  const clipped = text.slice(0, maxCharacters);
-  return { text: /[\ud800-\udbff]$/u.test(clipped) ? clipped.slice(0, -1) : clipped, truncated: true };
+  return { text: truncateClipText(text, maxCharacters), truncated: true };
 }
 
 /** BLOB 칸을 바이트로 받는다. NULL은 null, 다른 형식(글자·수)은 읽지 않고 알린다. 한도를 넘으면 읽지 않고 알린다. */
@@ -239,10 +240,9 @@ function parseAttributes(bytes: Uint8Array, where: string, maxRecords: number, i
 function decodeFirstBody(value: ClipSqliteValue, limits: ClipTextLimits, issues: ClipTextIssue[]): { readonly text: string; readonly truncated: boolean } {
   if (value === null) return { text: "", truncated: false };
   if (typeof value === "string") {
-    // TEXT 칸은 판독기가 글자 수로 자른다. 칸 한도를 넘었으면 글자 수 한도와 상관없이 잘린 본문이다.
+    // TEXT 칸은 판독기가 앞의 칸 한도 × 4바이트로 자르므로 UTF-16 단위로 칸 한도를 넘으면 잘린 본문이다(글자 수 한도와 상관없다).
     if (value.length <= limits.maxStringCellBytes) return clipCharacters(value, limits.maxGroupCharacters);
-    const sliced = value.slice(0, limits.maxStringCellBytes);
-    const whole = /[\ud800-\udbff]$/u.test(sliced) ? sliced.slice(0, -1) : sliced;
+    const whole = truncateClipText(value, limits.maxStringCellBytes);
     return { text: clipCharacters(whole, limits.maxGroupCharacters).text, truncated: true };
   }
   if (!(value instanceof Uint8Array)) {
@@ -302,6 +302,7 @@ export function parseClipTextLayer(cells: ClipTextCells, limits: ClipTextLimits 
 
 /** 문서 하나에서 읽는 글자 묶음 전체의 상한. 넘으면 그 레이어 뒤의 텍스트는 읽지 않는다(레이어 하나의 상한은 `CLIP_TEXT_LIMITS`). */
 export interface ClipTextDocumentLimits {
+  /** 본문과 글꼴 이름(레코드 57의 두 이름)의 글자 수(UTF-16 코드 단위) 합. */
   readonly maxCharacters: number;
   readonly maxRecords: number;
   /** 묶음 수. 빈 묶음도 하나씩 센다(빈 묶음만으로 메모리를 크게 부풀리지 못하게). */
@@ -326,8 +327,9 @@ export interface ClipTextTarget {
 }
 
 /**
- * 대상 레이어의 텍스트 칸을 읽어 글자 묶음으로 푼다. 칸은 작은 묶음으로 나눠 읽고 행마다 바로 풀어 원본 바이트를 버린다. 문서 전체의 글자 수,
- * 서식 레코드 수, 묶음 수가 `CLIP_TEXT_DOCUMENT_LIMITS`를 넘으면 그 레이어까지만 읽고 한 번 알린다. 결과는 대상의 `index`로 찾는다. 읽지
+ * 대상 레이어의 텍스트 칸을 읽어 글자 묶음으로 푼다. 칸은 레이어 16개씩 묶어 한 번에 16행 이하로 읽고(레이어 행을 알고 `Layer`에
+ * `_PW_ID`가 있으면 그 행의 행 ID로, 아니면 `MainId`로), 묶음의 행을 다 푼 뒤 다음 묶음을 묻기 전에 버린다. 문서 전체의 글자 수, 서식
+ * 레코드 수, 묶음 수가 `CLIP_TEXT_DOCUMENT_LIMITS`를 넘으면 그 레이어까지만 읽고 한 번 알린다. 결과는 대상의 `index`로 찾는다. 읽지
  * 않았거나 읽지 못한 레이어는 결과에 없다(`ClipLayer.text`가 null).
  */
 export async function readClipLayerTexts(
@@ -363,7 +365,8 @@ export async function readClipLayerTexts(
     contents.set(target.index, parsed.content);
     groups += parsed.content.groups.length;
     for (const group of parsed.content.groups) {
-      characters += group.text.length;
+      // 글꼴 이름(레코드 57)도 결과에 남는 글자라서 글자 수에 센다.
+      characters += group.text.length + (group.fontName?.length ?? 0) + (group.fontPostScriptName?.length ?? 0);
       records += group.records.length;
     }
     if (characters > documentLimits.maxCharacters || records > documentLimits.maxRecords || groups > documentLimits.maxGroups) {

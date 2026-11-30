@@ -846,7 +846,7 @@ describe("importChunkedSqliteDocument: SQLite 판독기 약속과 실패", () =>
     expect(await codeOf(() => result)).toBe("reader-failed");
   });
 
-  it("조회는 알려진 표·열·모드만 요청한다(큰 BLOB 열은 길이/존재만 묻는다)", async () => {
+  it("조회는 알려진 표·열·모드만 요청한다(큰 BLOB 열은 길이만 묻는다)", async () => {
     const log: NodeSqliteCallLog = { selects: [], tableColumnCalls: 0, closed: false };
     await importSpec(spec, { openSqlite: createNodeSqliteOpener({ log }) });
 
@@ -855,7 +855,12 @@ describe("importChunkedSqliteDocument: SQLite 판독기 약속과 실패", () =>
     expect(modes.TextLayerString).toBe("length");
     expect(modes.GradationFillInfo).toBe("length");
     expect(modes.FilterLayerInfo).toBe("length");
-    expect(modes.VectorNormalStrokeIndex).toBe("present");
+    // 벡터 연결 열 셋은 레이어 속성과 함께 값을 읽는다(정수만 쓰므로 16에서 자른다).
+    expect(layerSelect.columns.filter((column) => column.name.startsWith("VectorNormal"))).toEqual([
+      { name: "VectorNormalStrokeIndex", limit: 16 },
+      { name: "VectorNormalFillIndex", limit: 16 },
+      { name: "VectorNormalBalloonIndex", limit: 16 },
+    ]);
     expect(modes.LayerName).toBe("value");
     expect(Object.keys(modes)).not.toContain("LayerEffectInfo");
     expect(Object.keys(modes)).not.toContain("FutureColumn");

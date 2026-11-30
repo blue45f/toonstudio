@@ -11,6 +11,7 @@ import {
   readClipInteger,
   readClipNumber,
   readClipText,
+  truncateClipText,
   type ClipLayerMarkers,
   type ClipLayerRow,
   type ClipRowCells,
@@ -48,6 +49,7 @@ function row(id: number, overrides: Partial<ClipLayerRow> = {}): ClipLayerRow {
     drawColor: null,
     drawToRenderType: null,
     markers: NO_MARKERS,
+    vectorLinks: { stroke: null, fill: null, balloon: null },
     ...overrides,
   };
 }
@@ -94,6 +96,16 @@ describe("readClipNumber", () => {
     expect(readClipNumber(null)).toBeNull();
     expect(readClipNumber(undefined)).toBeNull();
     expect(readClipNumber(Uint8Array.of(1))).toBeNull();
+  });
+});
+
+describe("truncateClipText", () => {
+  it("앞의 n자로 자르고, 끝에 서로게이트 쌍의 앞 절반만 남으면 버리며, 원래 글자열과 같은 내용의 사본을 돌려준다", () => {
+    expect(truncateClipText("abcdef", 3)).toBe("abc");
+    expect(truncateClipText("ab😀c", 3)).toBe("ab");
+    expect(truncateClipText("ab😀c", 4)).toBe("ab😀");
+    expect(truncateClipText("가".repeat(20), 16)).toBe("가".repeat(16));
+    expect(truncateClipText("", 3)).toBe("");
   });
 });
 
@@ -158,18 +170,24 @@ describe("clipCompositeModeId", () => {
 });
 
 describe("CLIP_LAYER_COLUMNS", () => {
-  it("큰 BLOB 열은 길이·존재만 묻고 나머지는 값을 읽는다", () => {
+  it("큰 BLOB 열은 길이만 묻고 나머지는 값을 읽는다", () => {
     const modes = new Map(CLIP_LAYER_COLUMNS.map((column) => [column.name, column.mode ?? "value"]));
 
     expect(modes.get("TextLayerString")).toBe("length");
     expect(modes.get("GradationFillInfo")).toBe("length");
     expect(modes.get("FilterLayerInfo")).toBe("length");
-    expect(modes.get("VectorNormalStrokeIndex")).toBe("present");
+    // 벡터 연결 열은 레이어 속성과 같은 행에서 값을 읽는다(정수만 쓰므로 16에서 자른다).
+    expect(modes.get("VectorNormalStrokeIndex")).toBe("value");
+    expect(CLIP_LAYER_COLUMNS.filter((column) => column.name.startsWith("VectorNormal")).map((column) => [column.name, column.limit])).toEqual([
+      ["VectorNormalStrokeIndex", 16],
+      ["VectorNormalFillIndex", 16],
+      ["VectorNormalBalloonIndex", 16],
+    ]);
     expect(modes.get("MainId")).toBe("value");
     expect(modes.get("LayerName")).toBe("value");
     expect(modes.get("FirstLayerObject")).toBe("value");
-    expect(CLIP_LAYER_COLUMNS).toHaveLength(34);
-    expect(new Set(CLIP_LAYER_COLUMNS.map((column) => column.name)).size).toBe(34);
+    expect(CLIP_LAYER_COLUMNS).toHaveLength(36);
+    expect(new Set(CLIP_LAYER_COLUMNS.map((column) => column.name)).size).toBe(36);
     expect(modes.get("DrawToRenderOffscreenType")).toBe("value");
     expect(Object.isFrozen(CLIP_LAYER_COLUMNS)).toBe(true);
   });
@@ -184,6 +202,10 @@ describe("CLIP_LAYER_COLUMNS", () => {
     expect(CLIP_LAYER_COLUMNS.filter((column) => column.limit !== undefined)).toEqual([
       { name: "LayerName", limit: 4096 },
       { name: "LayerUuid", limit: 4096 },
+      // 정수만 쓰는 벡터 연결 열은 16에서 자른다.
+      { name: "VectorNormalStrokeIndex", limit: 16 },
+      { name: "VectorNormalFillIndex", limit: 16 },
+      { name: "VectorNormalBalloonIndex", limit: 16 },
     ]);
   });
 });
@@ -252,8 +274,18 @@ describe("projectClipLayerRow", () => {
     expect(markers({ TextLayerString: 12, GradationFillInfo: 1, FilterLayerInfo: 9, FirstLayerObject: 4, ResizableImageInfo: 8, ComicFrameLineMipmap: 3, VectorNormalStrokeIndex: 1 })).toEqual({
       text: true, fill: true, filter: true, model3d: true, imageMaterial: true, frameLine: true, vectorStroke: true,
     });
-    expect(markers({ TextLayerString: 0, GradationFillInfo: null, FilterLayerInfo: -3, FirstLayerObject: 0, ResizableImageInfo: null, ComicFrameLineMipmap: 0, VectorNormalStrokeIndex: 0 })).toEqual(NO_MARKERS);
-    expect(markers({ VectorNormalStrokeIndex: 2 }).vectorStroke).toBe(false);
+    expect(markers({ TextLayerString: 0, GradationFillInfo: null, FilterLayerInfo: -3, FirstLayerObject: 0, ResizableImageInfo: null, ComicFrameLineMipmap: 0, VectorNormalStrokeIndex: null })).toEqual(NO_MARKERS);
+    // 벡터 획 표지는 연결 열이 NULL이 아니면 있다고 본다(값과 형식은 보지 않는다). 열이 없어도 없다고 본다.
+    expect([0, 21, 21n, "x", Uint8Array.of(1)].map((value) => markers({ VectorNormalStrokeIndex: value }).vectorStroke)).toEqual([true, true, true, true, true]);
+    expect(markers({}).vectorStroke).toBe(false);
+  });
+
+  it("벡터 목록 연결 열 셋을 정수로 읽고, 정수가 아니거나 열이 없으면 null이다", () => {
+    const links = (values: Record<string, ClipSqliteValue>) => projectClipLayerRow(cellsOf({ MainId: 1, ...values }), 100)!.vectorLinks;
+
+    expect(links({ VectorNormalStrokeIndex: 21, VectorNormalFillIndex: 22n, VectorNormalBalloonIndex: 23 })).toEqual({ stroke: 21, fill: 22, balloon: 23 });
+    expect(links({ VectorNormalStrokeIndex: "21", VectorNormalFillIndex: Uint8Array.of(1), VectorNormalBalloonIndex: null })).toEqual({ stroke: null, fill: null, balloon: null });
+    expect(links({})).toEqual({ stroke: null, fill: null, balloon: null });
   });
 
   it("이름과 UUID는 maxTextCharacters에서 자른다", () => {

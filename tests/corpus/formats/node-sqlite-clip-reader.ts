@@ -58,8 +58,9 @@ const SQLITE_HEADER_BYTES = 100;
 /**
  * 머리가 WAL 모드(바이트 18·19 가운데 하나가 2)면 2인 바이트만 1(롤백 저널)로 바꾼 사본을, 아니면 원본을 돌려준다. 메모리 DB는 WAL을 쓸 수
  * 없어 WAL 머리 그대로 불러오면 첫 질의가 SQLITE_CANTOPEN으로 실패한다(SQLite의 `sqlite3_deserialize` 설명이 권하는 우회다). 파일로 열면 WAL
- * 머리도 읽히므로 두 경로의 결과를 맞추려는 것이다. 2가 아닌 값(SQLite가 거부하는 3 이상 등)은 바꾸지 않아 두 경로가 함께 거부한다. 원본
- * 바이트는 바꾸지 않는다: 사본은 늘 새 메모리에 만든다(`Buffer#slice`는 같은 메모리를 가리키는 보기라서 쓰지 않는다).
+ * 머리도 읽히므로 두 경로의 결과를 맞추려는 것이다. 2가 아닌 값은 바꾸지 않아 두 경로가 같은 결과를 낸다(바이트 19가 3 이상이면 둘 다
+ * 거부하고, 바이트 18만 3 이상이면 둘 다 읽기 전용으로 연다). 원본 바이트는 바꾸지 않는다: 사본은 늘 새 메모리에 만든다(`Buffer#slice`는
+ * 같은 메모리를 가리키는 보기라서 쓰지 않는다).
  */
 function withoutWalHeader(databaseBytes: Uint8Array): Uint8Array {
   if (databaseBytes.byteLength < SQLITE_HEADER_BYTES || !FILE_FORMAT_OFFSETS.some((at) => databaseBytes[at] === WAL_FILE_FORMAT)) return databaseBytes;
@@ -123,10 +124,18 @@ function projection(column: ClipSqliteColumn, alias: string): string {
     case "length":
       return `length(${name}) AS ${alias}`;
     default: {
-      if (column.limit === undefined) return `${name} AS ${alias}`;
+      if (column.limit === undefined) {
+        if (column.textLimit !== undefined) throw new Error("textLimit은 limit과 함께만 쓴다");
+        return `${name} AS ${alias}`;
+      }
       if (!Number.isSafeInteger(column.limit) || column.limit < 1) throw new Error(`limit은 1 이상의 정수여야 한다: ${String(column.limit)}`);
-      // TEXT·BLOB만 데이터베이스 안에서 자르고 정수·실수 셀은 그대로 돌려준다(`substr`은 숫자 셀을 문자열로 바꾸기 때문이다).
-      return `CASE WHEN typeof(${name}) IN ('text', 'blob') THEN substr(${name}, 1, ${column.limit}) ELSE ${name} END AS ${alias}`;
+      const textLimit = column.textLimit ?? column.limit;
+      if (!Number.isSafeInteger(textLimit) || textLimit < 0) throw new Error(`textLimit은 0 이상의 정수여야 한다: ${String(column.textLimit)}`);
+      // TEXT·BLOB만 데이터베이스 안에서 자르고 정수·실수 셀은 그대로 돌려준다(`substr`은 숫자 셀을 문자열로 바꾸기 때문이다). TEXT는 글자로 세지
+      // 않고 BLOB으로 바꿔 앞의 `textLimit × 4`바이트로 자른다: TEXT에 쓴 `substr`은 첫 NUL에서 멈추고, 잘못된 UTF-8에서는 이어짐 바이트를
+      // 몇 개든 한 글자로 센다. 빈 BLOB에 `substr`을 쓰면 NULL이 나오므로 빈 BLOB·빈 글자로 되돌린다(TEXT·BLOB 셀은 NULL이 아니다).
+      const text = `coalesce(CAST(substr(CAST(${name} AS BLOB), 1, ${textLimit * 4}) AS TEXT), '')`;
+      return `CASE typeof(${name}) WHEN 'blob' THEN coalesce(substr(${name}, 1, ${column.limit}), x'') WHEN 'text' THEN ${text} ELSE ${name} END AS ${alias}`;
     }
   }
 }
