@@ -217,11 +217,11 @@ const PREP_FACTS: readonly PrepFact[] = [
     },
   },
   {
-    atlasId: "onnx-runtime-web-inference", needles: ["133,224,645", "79MB", "123MB", "SHA-256", "512×512", "2026-10-03"],
+    atlasId: "onnx-runtime-web-inference", needles: ["157,764,436", "79MB", "123MB", "SHA-256", "512×512", "2026-10-03"],
     check: () => {
       const files = onnxModelFiles();
-      expect(files).toHaveLength(8);
-      expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(133_224_645);
+      expect(files).toHaveLength(10);
+      expect(files.reduce((sum, file) => sum + file.bytes, 0)).toBe(157_764_436);
       expect(Math.max(...files.map((file) => file.bytes))).toBe(79_269_994);
       expect(readText("apps", "web", "src", "domains", "creator", "studio-onnx-tag2pix.ts")).toContain("STUDIO_TAG2PIX_INPUT_SIZE = 512");
       expect(cardText("transformers-js-translation")).toContain("123");

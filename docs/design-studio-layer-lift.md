@@ -132,7 +132,7 @@ Inspector의 빠른 이미지 도구에서 진입하되 넓은 교정 화면은 
 2. 마스크 교정과 복수 인물 연결 요소
 3. 일반 일러스트·소품용 라이선스 검증 ONNX 공급자
 4. 협업 asset batch admission과 CRDT 의미 메타데이터
-5. 한국어 OCR과 편집 가능한 `TextEl` 후보
+5. 한국어 OCR과 편집 가능한 `TextEl` 후보 — OCR 엔진은 2026-11-29 REA 7회차에 구현한 기기 안 말풍선 글자 인식의 출력(자연 좌표 상자·신뢰도·읽기 순서를 담은 `StudioComicOcrResult`, 계약은 `apps/web/src/domains/creator/onnx-comic-ocr/studio-comic-ocr-types.ts`)을 다시 쓴다.
 6. 복수 캐릭터·소품·효과 의미 분리
 7. 글꼴·자간·회전·외곽선·그라데이션 복원
 8. 장면 관계를 보존하는 고급 레이아웃 재구성

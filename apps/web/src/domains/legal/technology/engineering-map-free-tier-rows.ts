@@ -654,12 +654,12 @@ export const FREE_TIER_DEVICE_AND_TOOL_ROWS: readonly EngineeringMapRow[] = [
     name: "ONNX Runtime Web",
     cells: {
       use: t(
-        "스튜디오 이미지 도구의 기기 채색·AI 업스케일·애니풍 변환·사진에서 선 추출·배경 제거(일반 피사체)·클릭 물체 선택을 사용자 컴퓨터에서 돌립니다. 이미지를 서버로 보내지 않고 AI 토큰도 쓰지 않습니다.",
-        "Runs the studio image tools on the user's own computer: on-device colorizing, AI upscaling, anime-style conversion, line extraction from photos, background removal for general subjects and click-to-select objects. Images are not sent to a server and no AI tokens are used.",
+        "스튜디오 이미지 도구의 기기 채색·AI 업스케일·애니풍 변환·사진에서 선 추출·배경 제거(일반 피사체)·클릭 물체 선택·말풍선 글자 읽기를 사용자 컴퓨터에서 돌립니다. 이미지를 서버로 보내지 않고 AI 토큰도 쓰지 않습니다(말풍선 글자 번역만 읽은 글자를 서버 무료 텍스트 AI로 보냅니다).",
+        "Runs the studio image tools on the user's own computer: on-device colorizing, AI upscaling, anime-style conversion, line extraction from photos, background removal for general subjects, click-to-select objects and balloon text reading. Images are not sent to a server and no AI tokens are used (only balloon text translation sends the recognized text to the free server text AI).",
       ),
       limit: t(
-        "서버 AI 비용 0(기기가 계산). 처음 쓸 때 모델 파일 8개 합계 133,224,645 B(채색 79,269,994 B 포함, 코드 기록)와 런타임 WASM 26,827,543 B(설치 패키지 실측)를 내려받습니다. 우리 안전 한도: 모델 1 GiB·텐서 512 MiB.",
-        "No server AI cost (the device computes). On first use it downloads eight model files totalling 133,224,645 B (79,269,994 B for colorizing, recorded in code) plus 26,827,543 B of runtime WASM (measured from the installed package). Our safety limits: 1 GiB per model, 512 MiB per tensor.",
+        "서버 AI 비용 0(기기가 계산). 처음 쓸 때 모델 파일 10개 합계 157,764,436 B(채색 79,269,994 B 포함, 코드 기록)와 말풍선 글자 인식 사전 71,345 B, 런타임 WASM 29,520,971 B(onnxruntime-web 1.31.1 설치 패키지 실측)를 내려받습니다. 우리 안전 한도: 모델 1 GiB·텐서 512 MiB.",
+        "No server AI cost (the device computes). On first use it downloads ten model files totalling 157,764,436 B (79,269,994 B for colorizing, recorded in code), the 71,345 B balloon text recognizer dictionary and 29,520,971 B of runtime WASM (onnxruntime-web 1.31.1, measured from the installed package). Our safety limits: 1 GiB per model, 512 MiB per tensor.",
       ),
       "on-exceed": t(
         "WebGPU를 못 쓰면 느린 WASM 경로로 넘어가고(실패한 경로는 다시 쓰지 않음), 모델 해시가 등록값과 다르면 거부합니다. 추론이 끝났을 때 문서가 바뀌었으면 결과를 버립니다.",

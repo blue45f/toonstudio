@@ -131,4 +131,18 @@ describe("Studio workspace recommendation model", () => {
     expect(resolveStudioWorkspaceRecommendation([], "storyboard")).toBeNull();
     expect(studioWorkspaceSearchAliases("unknown")).toEqual([]);
   });
+
+  it("말풍선 글자 읽기는 실제 범위(한국어·영어 가로쓰기)로만 적고 18개국어 OCR 식자를 내세우지 않는다(UL-11)", () => {
+    const eighteenLanguageOcr = /18개국어 (?:OCR|자동 식자)|18개국어 식자|18-lang OCR/iu;
+    const studio = STUDIO_PAGE_BY_PAGE_REA_BENCHMARKS.find((benchmark) => benchmark.id === "studio-role-workspace");
+    // 같은 화면에 보이는 도메인 요약(내재화 기능)과 세부 항목이 서로 어긋나지 않는다.
+    for (const capability of [...(studio?.internalizedCapabilitiesKo ?? []), ...(studio?.internalizedCapabilitiesEn ?? [])]) {
+      expect(capability, capability).not.toMatch(eighteenLanguageOcr);
+    }
+    expect(studio?.internalizedCapabilitiesKo.join(" ")).toContain("기기 안 말풍선 글자 읽기(한국어·영어 가로쓰기)");
+    expect(studio?.internalizedCapabilitiesEn.join(" ")).toContain("on-device balloon text reading (Korean/English horizontal)");
+    for (const match of STUDIO_COMPETITOR_WORKFLOW_QUICK_MATCHES) {
+      for (const capability of match.keyCapabilities) expect(capability, match.id).not.toMatch(eighteenLanguageOcr);
+    }
+  });
 });

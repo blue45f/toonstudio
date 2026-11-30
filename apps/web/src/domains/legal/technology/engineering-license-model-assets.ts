@@ -80,4 +80,20 @@ export const ENGINEERING_MODEL_ASSET_LICENSES: readonly EngineeringModelAssetLic
     role: { ko: "클릭한 점의 물체 마스크를 만드는 기기 안 물체 선택(마스크 디코더)", en: "On-device click-to-select objects (mask decoder)" },
     note: { ko: "2026-11-29 확인: SlimSAM(Apache-2.0)의 Transformers.js ONNX 변환본에서 점 라벨 입력만 int32로 받도록 Cast 노드 하나를 더한 파생본이다. 가중치는 그대로이며 변경 사실을 자산 고지에 적었다.", en: "Reviewed 2026-11-29: derived from the Transformers.js ONNX conversion of SlimSAM (Apache-2.0) by adding one Cast node so the point-label input takes int32. Weights are unchanged and the modification is stated in the asset notice." },
   },
+  {
+    file: "comic-text-bubble-detector-v4s-int8.onnx",
+    license: "Apache-2.0 (modified)",
+    rightsStatus: "declared-permissive",
+    bytes: 11121004,
+    role: { ko: "만화 그림에서 말풍선과 글자 위치를 찾는 기기 안 말풍선 글자 읽기(검출기)", en: "On-device balloon text reading: finds balloons and text in comic images (detector)" },
+    note: { ko: "2026-11-29 확인: 원본 저장소는 카드 머리말에 Apache-2.0만 표기하고 LICENSE·NOTICE 파일이 없어 자산 고지에 Apache License 2.0 전문을 실었다. int32 입출력 Cast 노드 두 개만 더한 파생본이며 가중치는 그대로다. 카드의 학습 설명은 같은 저장소의 다른 파일(r50vd) 기준이고, v4-s의 학습 데이터·기반 체크포인트가 공개되지 않았으며 구조로 추정되는 RT-DETRv4의 DINOv3 교사 증류 조건도 정리되지 않아 학습 출처를 추가 검토한다(배포 점검의 출처 검토 항목). 검출 앞뒤의 처리(조각 나누기·병합 규칙과 기준값, 전처리·점수 문턱·클래스 구분)는 comic-translate(https://github.com/ogkalu2/comic-translate, Apache-2.0, 커밋 8977b91a)의 slicer.py·geometry.py·rtdetr_v2_onnx.py를 TypeScript로 옮기며 고친 것이다(Apache-2.0 제4조 b). 바꾼 점: 마지막 조각을 그림 끝에 맞추고, 남은 부분이 짧으면 조각 수를 줄이는 규칙을 실제로 쓰며, 가로로 긴 그림도 자르고, 상자 좌표를 정수로 자르지 않고 조각 안으로 잘라 넣고, 세 클래스를 따로 병합하며, 이음매 합치기 대신 두 조각에 잘린 상자만 합친다.", en: "Reviewed 2026-11-29: the upstream repository only tags Apache-2.0 in its card front matter and has no LICENSE or NOTICE file, so the asset notice carries the full Apache License 2.0 text. This is a derivative that only adds two int32 input/output Cast nodes; the weights are unchanged. The card's training description refers to a different file in the same repository (r50vd); the training data and base checkpoint of v4-s are undisclosed, and the terms of the DINOv3-teacher distillation used by RT-DETRv4, which the graph structure suggests, are unsettled, so training provenance remains under additional review (a provenance-review item in the distribution check). The processing around detection (slicing and merge rules with their thresholds, preprocessing, score threshold and class handling) was ported to TypeScript, with changes, from slicer.py, geometry.py and rtdetr_v2_onnx.py of comic-translate (https://github.com/ogkalu2/comic-translate, Apache-2.0, commit 8977b91a) (Apache-2.0 section 4(b)). Changes: the last slice ends at the image edge, the rule that reduces the slice count for a short remainder is actually applied, wide images are sliced too, box coordinates are clipped into the slice instead of truncated to integers, the three classes merge separately, and instead of the seam merge only boxes cut across two slices are joined." },
+  },
+  {
+    file: "korean-ppocrv5-mobile-rec.onnx",
+    license: "Apache-2.0",
+    rightsStatus: "declared-permissive",
+    bytes: 13418787,
+    role: { ko: "잘라 낸 한국어·영어 가로 글줄을 글자로 읽는 기기 안 말풍선 글자 읽기(인식기)", en: "On-device balloon text reading: reads cropped horizontal Korean and English text lines (recognizer)" },
+    note: { ko: "2026-11-30 확인: 모델 파일은 원본과 바이트까지 같다. 함께 배포하는 글자 사전 korean-ppocrv5-mobile-rec-dict.json(71,345 B)은 같은 리비전 inference.yml의 character_dict를 JSON 배열로 형식만 바꾼 파생본이고(Apache-2.0 제4조 b), 변경 사실은 사전 자산 고지에 적었다.", en: "Reviewed 2026-11-30: the model file is byte-identical to the upstream file. The bundled character dictionary korean-ppocrv5-mobile-rec-dict.json (71,345 B) is a derivative that only reformats the character_dict of the same revision's inference.yml as a JSON array (Apache-2.0 section 4(b)); the change is stated in the dictionary's asset notice." },
+  },
 ];
