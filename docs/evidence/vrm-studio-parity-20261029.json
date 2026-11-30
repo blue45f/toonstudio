@@ -224,6 +224,86 @@
     "lookAt": {
       "vroidCc0": "7종 모두 firstPerson.lookAtTypeName=Bone, firstPersonBoneOffset (0, 0.06, 0), 커브 xRange 90 · yRange 8~16(가로 안쪽 8~8.9, 가로 바깥 12~14.4, 세로 10~16)",
       "toonStudioBefore": "lookUp·lookDown·lookLeft·lookRight 표정만 있고 VRMC_vrm.lookAt 없음"
+    },
+    "hairBoneSpacing": {
+      "source": "CC0 VRoid Studio 출력 4종(Sendagaya_Shino·Sakurada_Fumiriya·Darkness_Shibu·Sendagaya_Shibu)의 GLB JSON 청크 노드 이동만 읽음(2026-11-30)",
+      "segmentsPerChain": [
+        2,
+        6
+      ],
+      "segmentLengthCvMedian": {
+        "Sendagaya_Shino.vrm": 0.002,
+        "Sakurada_Fumiriya.vrm": 0.001,
+        "Darkness_Shibu.vrm": 0.0,
+        "Sendagaya_Shibu.vrm": 0.0
+      },
+      "note": "헤어 boneGroup 사슬의 마디 길이가 고르다. 생성 VRM 의 본 수 배치는 첫 마디를 가닥 길이의 1/3 로 지키는 의도적 차이를 둔다(콜라이더를 자동 배치 리그에 맞추기 때문)."
+    },
+    "hairBones": {
+      "definition": "본 수 = 가닥·덩어리 체인에서 흔들리는 마디 수(체인 뿌리 제외, 포저의 흔들림 뼈 수와 같은 단위). 범위 2~8, 자동 3. 가닥 > 묶음 > 전체 > 자동 순으로 덮어쓴다. 땋은 머리는 받지 않는다.",
+      "layout": "u_0 = 0, u_1 = max(1/B, 1/3), u_i = u_1 + (1 − u_1)(i − 1)/(B − 1)",
+      "tuning": "자동 배치 길이로 뽑은 자동 조율에서 stiffness 만 D/2 배(D = Σ(u_i − u_{i−1})·i, 자동 2). gravityPower·dragForce·콜라이더는 자동 배치와 같다.",
+      "measurements": {
+        "tool": "three-vrm 3.5.5 재적재, 스크래치 스크립트(vertpen-real·dyn21·grid-real·sag·vrm0gap)",
+        "headPitchUp35VertexPenetrationMm": {
+          "hime-noble": {
+            "auto": 7.0,
+            "1": 60.8,
+            "2": 5.5,
+            "4": 2.4,
+            "8": 1.1
+          },
+          "wave-diva": {
+            "auto": 7.4,
+            "1": 38.4,
+            "2": 8.3,
+            "4": 2.0,
+            "8": 0.0
+          }
+        },
+        "fps30vs60TipGapMaxMm": {
+          "auto": 6.34,
+          "2": 3.37,
+          "8": 17.38,
+          "12": 27.68,
+          "16": 36.89
+        },
+        "restColliderPushMaxMm": {
+          "auto": 8.17,
+          "2": 7.93,
+          "8": 9.99,
+          "12": 11.67,
+          "16": 12.27
+        },
+        "settle60vs600MaxMm": {
+          "stylePresets": {
+            "auto": 0.0,
+            "2": 0.13,
+            "8": 0.0
+          },
+          "bigHeadLongHair": {
+            "auto": 80,
+            "2": 97,
+            "5": 58,
+            "8": 26
+          }
+        },
+        "settledTipVsAutoMaxMm": {
+          "2": 2.18,
+          "4": 1.24,
+          "8": 3.46
+        },
+        "vrm0RestHairGapMaxMm": {
+          "auto": 5.3,
+          "2": 10.2,
+          "4": 9.04,
+          "5": 11.89,
+          "6": 9.11,
+          "7": 11.65,
+          "8": 15.61
+        }
+      },
+      "decision": "하한 2(본 1 은 긴 머리가 고개를 젖힐 때 몸을 6cm 가까이 뚫음), 상한 8(본이 늘수록 30/60fps 차와 정지 밀어냄이 커지고, 가닥 메시 18행이라 본 13 을 넘으면 제 행이 없는 마디가 생김). 흔들림 시작(고정점)은 VRoid 의미 미확인과 고개 젖힘 시 몸통 관통으로 보류."
     }
   },
   "generatedOutputIdentity": {
@@ -276,6 +356,58 @@
       "wolf-rebel": "b5cf08ca805a5087cc158dd279fd08ba865f3f833952c90c3766d8c16e5a7ba7",
       "halfup-idol": "c27b2b10e1058838ea53cfd38dd57a769157d670c85b39fd4b43ff72ebf78e25",
       "pixie-sport": "0464dbbd8e82ff0c56ab5bc41cac0aa9f072428d70aa708019ca832be2f60585"
+    },
+    "hairBones": {
+      "note": "헤어 본 수(2026-11-30). 본 수를 정하지 않았거나 모든 범위가 자동(3)이면 헤어 리그가 기본 배치 코드 경로를 그대로 지난다. 변경 전 커밋과 변경 뒤 작업 트리에서 기본 상태·스타일 프리셋 21종(digests)과 그 21종에 배율(전체 stiffness 1.5·hitRadius 1.4, 앞머리 gravity 0.7, 뒷머리 drag 1.2)을 준 상태(digestsWithMultipliers), 모두 43개의 내보내기 SHA-256 이 같았다. 위 digestsAfterLookAt 은 그 뒤 콜라이더·VRM 0.0 변경으로 바뀌어 지금 값이 아니다.",
+      "baseCommit": "b2dd13f68",
+      "identical": true,
+      "digests": {
+        "default": "3a704aae5bee995a71be4f0ce4ac64f8bd7f0ab8ba89543e23775b639df68245",
+        "natural-short": "3a704aae5bee995a71be4f0ce4ac64f8bd7f0ab8ba89543e23775b639df68245",
+        "soft-bob": "7954073c8179e4aa1c1a504d0826e7647c51b3d2c39cf22a5fbc00b4904f0349",
+        "romance-long": "ae6a6d0ff191b087a15302b8921a9c8ee04628babeb8ffe2016c7e478d66a5f3",
+        "action-pony": "229dc53e4b312a4f5d5c7128661c08a62ba586b68c0f2dc66886499d7243902d",
+        "pop-twin": "cc6ffba457bb54765aba109adcba82138d33d63b6cb3236cddbcea2e8fd37a1f",
+        "elegant-bun": "929517b09ba88529de36bd4b353203902968470bd980e78160238691eaae0859",
+        "androgynous-crop": "634f6e4a6363629064f0274e7fff626266574875f29fed7e49a9e0d52c3120ba",
+        "silver-senior": "850825c4544941c1e7b8dd1b380d1da9e8b1b58d48b7cee853224da4679f2e7e",
+        "fiery-long": "90f410d32f3c607873ad2992cf09e1107667f896cedfdffdb23b52fb33a82cdd",
+        "mint-bob": "99c4fe04966d374bd576963770decc6919e0027dd2833771fe7b51fa4b8384dc",
+        "gold-pony": "41da21418a1f9e7447d76e14ff43200363d7d6d0f60af2d6545239fa733cc9d9",
+        "ink-twin": "074161e4fe46b136dd77adf55e8d8feb74e4e0d5d3d0178aa44d92a6f6b2cb92",
+        "sakura-bun": "0724a5800cdf23ac5fe48ec0807c8d2f3f4939b66ea2af6ca183632a7aecc829",
+        "hero-crop": "aef0396b5992588e34f41bd7aae2601a5ce02088607f5d6e6281e65754be7440",
+        "wave-diva": "3d4221237558947a75ce93655364e43cbf72d9bf74a908146294445538f68612",
+        "braid-scholar": "26a987031e5f5e9b6a245b48732d9782097977c14b497cd7b89076849b8fbccf",
+        "twin-braid-village": "2461276edab2d8440afff5eca19dbccded6cd1a33ae1b2e74e58683746566afa",
+        "hime-noble": "f846408909119d732a74d862cd1c85afb1375d09cb0441982ddc4162f7ee4a4b",
+        "wolf-rebel": "048ccf8be237ebdf37ac5ddc2d73eea0f17d0126c15a650a200b367513c217b0",
+        "halfup-idol": "6078e8ff685e2444be17edd1ed2200035f1de753e44ee7a3ebee766b20df6e01",
+        "pixie-sport": "49c053412395aa7409ca6102b9ba41c63dc7b0cc15e5de5e97c6531ebfe9eee5"
+      },
+      "digestsWithMultipliers": {
+        "natural-short": "4e8c25fb2ed23f537361298cfce092d97bf035bd472dce2ac937ef7df35b6fbf",
+        "soft-bob": "5eee558e4aaed2c773056b394b9d72d5ad41ff788ce0abe1115d4efdf68e7960",
+        "romance-long": "d20443941bcce3a6684e8c2968b8e4f410d2ff4713748b7a58bcbb123df1c92e",
+        "action-pony": "cf57582e1c650e7528f74a0bb620d85329f402da8a4c4fb2b6b380dc40ed5f32",
+        "pop-twin": "46541e5527ef74e3094d8f2feaa6f60ae59b88b821cfd0a61c91a1274bd21a73",
+        "elegant-bun": "62bf48905b763204a470d3a3d8f372001fb76ed666b8f12c471202a1846a74ea",
+        "androgynous-crop": "6593ab8d4fe01eac344e3acce880d2fa7f7de6a14ad759a6ffc1a9aecf3b1847",
+        "silver-senior": "26746271535a2eb2d528fe117555cb6e63b7fc7112fea8c7b5f733f03855c425",
+        "fiery-long": "7bcaee709d49e2a3c3bfc08b77c9cd1231e03c499e40df01e5931cb4ec05850b",
+        "mint-bob": "75a133450757273f4980b78f3f7f7f811084d03c5d520f909533a430989f0d8b",
+        "gold-pony": "a5c93ad3ce497f6c177900aeb849e08a45bc8ef48875705c6897e0a1ed093984",
+        "ink-twin": "9d0347011f9a6c96c483e60e79e49b0f3fa33efd361f5376278fa01eecc7e66b",
+        "sakura-bun": "bcc362aecf1fe97ee4b8ed07a709dc095c59a91a404463060c5a7966a5a97940",
+        "hero-crop": "6d683aade0f97cd693a37dff2de072863b267d31212ef04b56fc126a48123f65",
+        "wave-diva": "47fa902ed1b90f8731803eeff278c50dee700f951969fa12dbf6b8cd3a304e85",
+        "braid-scholar": "3c71dd6874dea541c69af3004064384441a58c89e6307e9e16c2a821f099a939",
+        "twin-braid-village": "55878598998ecdc606e4ba94ec3b3f3f71f5ad4be89b7fbc38fc8597872273e3",
+        "hime-noble": "7564086ad2d5cea5161a898ef01741de40ecfe9525cf398c919b55b24ac8ac56",
+        "wolf-rebel": "347458970a0332aad762253123f09911007a6b9b70e54400ad56e32c0461d9b7",
+        "halfup-idol": "361ca7f5f74e52d15b1e91150942e5afe0b7b9dc212e98a64c81e47ca54e3d90",
+        "pixie-sport": "b0b79b4b74aaa91c6c38183f1fe23f40b46c68229769fc20fb296785e59e5e19"
+      }
     }
   },
   "ratchets": {
@@ -289,7 +421,7 @@
     },
     "unconnectedCode": "변경 전 트리와 발견 목록이 같은 807건(기존 기준선 밖 항목), 차이 0건"
   },
-  "updatedAt": "2026-11-29",
+  "updatedAt": "2026-11-30",
   "rea": {
     "evidenceBundlesCommitted": false,
     "evidenceBundlesNote": "증거 번들(three-vrm-core 18MB 등)은 저장소에 넣지 않았다. 아래 artifactSha256 의 같은 아티팩트에 같은 명령을 다시 실행하면 같은 증거가 재현된다.",
