@@ -1,6 +1,12 @@
 import { VRMHumanoid, type VRM } from "@pixiv/three-vrm";
 import * as THREE from "three";
 
+import {
+  captureStudioVrmSkirtRootFollows,
+  followStudioVrmSkirtRoots,
+  type StudioVrmSkirtRootFollow,
+} from "./studio-vrm-proportion-skirt-roots";
+
 import type { StudioHumanoidBoneName } from "../studio-humanoid-bones";
 import type {
   StudioVrmProportionModelGeneration,
@@ -241,6 +247,8 @@ type CapturedSpringGeometry = {
   readonly joints: readonly CapturedJointRadius[];
   /** Puts every joint back on its initial rotation so rest tails can be read; null without springs. */
   readonly resetJoints: (() => void) | null;
+  /** Generated skirt chain roots on `hips`, each paired with the hip joint it follows. */
+  readonly skirtRoots: readonly StudioVrmSkirtRootFollow[];
 };
 
 /**
@@ -410,7 +418,11 @@ function captureSpringBoneGeometry(vrm: VRM): CapturedSpringGeometry {
       restClearance: restClearance[index] ?? new Map(),
     });
   });
-  return { colliders: captured, joints, resetJoints };
+  const skirtRoots = captureStudioVrmSkirtRootFollows(humanoid?.getRawBoneNode("hips"), [
+    humanoid?.getRawBoneNode("leftUpperLeg"),
+    humanoid?.getRawBoneNode("rightUpperLeg"),
+  ]);
+  return { colliders: captured, joints, resetJoints, skirtRoots };
 }
 
 /**
@@ -510,6 +522,11 @@ function readRestClearance(
  * scaled `head` get thicker along with the strands they model; every other joint reads 1 and is
  * left untouched.
  *
+ * A generated skirt's chain roots hang on `hips` rather than the thighs, so the hip span that
+ * `overallHeight` widens would leave them behind the legs. Each one is moved with the hip joint on
+ * its side (studio-vrm-proportion-skirt-roots) before the resting strands are read, which is also
+ * why this runs ahead of `setInitState()`: three-vrm remembers a joint's rest local matrix there.
+ *
  * Every write is absolute from rest, so dragging a slider out and back lands on the authored
  * values again. That is why the radius is re-derived on both branches: `inherited` is 1 on the
  * unscaled branch, which restores the authored radius rather than leaving a stale one behind.
@@ -566,6 +583,10 @@ function resizeSpringBoneGeometry(
     if (!Number.isFinite(inherited) || inherited <= 0) return false;
     entry.settings.hitRadius = entry.hitRadius * inherited;
   }
+  // Before the resting strands are read: a skirt chain that followed its hip joint keeps the
+  // clearance to the thigh capsule it was authored with, so no leg group comes off it.
+  if (!followStudioVrmSkirtRoots(captured.skirtRoots)) return false;
+  if (captured.skirtRoots.length > 0) root.updateMatrixWorld(true);
   settleRestingStrands(root, captured);
   return true;
 }

@@ -118,3 +118,12 @@ export async function squareStudioVrmThumbnailImage(
     return null;
   }
 }
+
+/** 썸네일 이미지를 `<img>` 에 바로 넣을 data URL 로 바꾼다(미리 찍은 3D 썸네일 미리보기). */
+export function studioVrmThumbnailDataUrl(image: StudioVrmThumbnailImage): string {
+  let binary = "";
+  for (let offset = 0; offset < image.bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...image.bytes.subarray(offset, offset + 0x8000));
+  }
+  return `data:${image.mimeType};base64,${btoa(binary)}`;
+}
