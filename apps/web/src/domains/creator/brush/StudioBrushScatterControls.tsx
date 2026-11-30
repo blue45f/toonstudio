@@ -1,0 +1,68 @@
+import {
+  updateStudioBrushDynamicsRatio,
+  updateStudioBrushDynamicsScatterCount,
+} from "./studio-brush-dynamics-editor";
+import {
+  STUDIO_BRUSH_SCATTER_COUNT_LIMITS,
+  studioBrushScatterCountJitterOf,
+  studioBrushScatterCountOf,
+} from "./studio-brush-dynamics-scatter-count";
+import { STUDIO_BRUSH_SCATTER_COUNT_I18N_KO } from "./studio-brush-scatter-count-i18n";
+import { RangeRow } from "./StudioBrushSettingRows";
+
+import type { NormalizedStudioBrushDynamicsSettings } from "./studio-brush-dynamics";
+
+import { useT } from "@/shared/lib/i18n";
+
+/**
+ * 브러시 스튜디오 "도장 간격과 테이퍼" 탭의 산포 묶음: 산포 반경, 위치당 도장 개수, 개수 무작위.
+ *
+ * 개수와 무작위의 의미는 `studio-brush-scatter-count.ts`(공개 문서 근거 포함)가 정한다. 기본값(1개·0%)
+ * 으로 되돌리면 정규화가 두 키를 다시 지워 기존 브러시와 같은 스냅샷이 된다.
+ */
+export function StudioBrushScatterControls({
+  settings,
+  onSettingsChange,
+}: {
+  settings: NormalizedStudioBrushDynamicsSettings;
+  onSettingsChange: (settings: NormalizedStudioBrushDynamicsSettings) => void;
+}) {
+  const t = useT();
+  const copy = STUDIO_BRUSH_SCATTER_COUNT_I18N_KO;
+  const count = studioBrushScatterCountOf(settings);
+  const jitter = studioBrushScatterCountJitterOf(settings);
+  return (
+    <>
+      <RangeRow
+        label={t("studio.brushScatterCount.radiusLabel", copy["studio.brushScatterCount.radiusLabel"])}
+        value={settings.scatterRatio ?? 0}
+        min={0}
+        max={1.2}
+        step={0.01}
+        display={`${Math.round((settings.scatterRatio ?? 0) * 100)}%`}
+        hint={t("studio.brushScatterCount.radiusHint", copy["studio.brushScatterCount.radiusHint"])}
+        onChange={(ratio) => onSettingsChange(updateStudioBrushDynamicsRatio(settings, "scatter", ratio))}
+      />
+      <RangeRow
+        label={t("studio.brushScatterCount.countLabel", copy["studio.brushScatterCount.countLabel"])}
+        value={count}
+        min={STUDIO_BRUSH_SCATTER_COUNT_LIMITS.count.min}
+        max={STUDIO_BRUSH_SCATTER_COUNT_LIMITS.count.max}
+        step={1}
+        display={String(count)}
+        hint={t("studio.brushScatterCount.countHint", copy["studio.brushScatterCount.countHint"])}
+        onChange={(next) => onSettingsChange(updateStudioBrushDynamicsScatterCount(settings, { count: next }))}
+      />
+      <RangeRow
+        label={t("studio.brushScatterCount.jitterLabel", copy["studio.brushScatterCount.jitterLabel"])}
+        value={jitter}
+        min={STUDIO_BRUSH_SCATTER_COUNT_LIMITS.jitter.min}
+        max={STUDIO_BRUSH_SCATTER_COUNT_LIMITS.jitter.max}
+        step={0.01}
+        display={`${Math.round(jitter * 100)}%`}
+        hint={t("studio.brushScatterCount.jitterHint", copy["studio.brushScatterCount.jitterHint"])}
+        onChange={(next) => onSettingsChange(updateStudioBrushDynamicsScatterCount(settings, { jitter: next }))}
+      />
+    </>
+  );
+}

@@ -18255,7 +18255,6 @@ const beginStudioDrawLiveSurfaces = bindStudioDrawLiveSurfaces({
     });
   }, [activeCatalogBrush.id, catalogInputScope, catalogSelectionRevision, canvasInteractionBlocked, collaborationAccessRef, tool, replayPendingCatalogGesture, initialRecoveryAdmission, autosaveKey]);
 
-
   function startCanvasEditText(id: string) {
     runStudioStartCanvasEditText({
       id, element: elementById.get(id), elements, groups, activeGroupIdRef, applyGroupSelectionState,
