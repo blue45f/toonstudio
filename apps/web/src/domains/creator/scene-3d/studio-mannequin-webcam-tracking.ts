@@ -17,7 +17,7 @@ import {
 } from "../studio-mediapipe-vision-init-arbiter";
 import { solvePoseToVrmBones, type PoseLandmark } from "../vrm/studio-vrm-pose-solver";
 
-import type { StudioMannequinJointId } from "./studio-mannequin-model";
+import { isStudioMannequinJointId, type StudioMannequinJointId } from "./studio-mannequin-model";
 
 export type { PoseLandmark };
 
@@ -448,7 +448,9 @@ export function solvePoseToMannequinJoints(
 
   const result: Partial<MannequinJointRotations> = {};
   for (const [boneName, rotation] of Object.entries(bones)) {
-    result[boneName as StudioMannequinJointId] = rotation;
+    // 데생 인형의 골반 관절은 VRM 의 hips 다. 인형에 없는 관절은 버린다.
+    const joint = boneName === "hips" ? "pelvis" : boneName;
+    if (isStudioMannequinJointId(joint)) result[joint] = rotation;
   }
 
   return result;
