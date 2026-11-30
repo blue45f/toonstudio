@@ -18,6 +18,11 @@ import {
   type StudioBrushDynamicsPropertyKey,
 } from "./studio-brush-dynamics-editor";
 import { STUDIO_BRUSH_DYNAMICS_SOURCE_I18N_KO } from "./studio-brush-dynamics-source-i18n";
+import { STUDIO_BRUSH_COLOR_JITTER_I18N_KO } from "./studio-brush-color-jitter-i18n";
+import {
+  studioBrushValueJitterFromLightnessDarkness,
+  studioBrushValueJitterLightnessDarkness,
+} from "./studio-brush-material-dynamics";
 
 import type {
   NormalizedStudioBrushDynamicsMapping,
@@ -664,7 +669,12 @@ export function StudioBrushColorDynamicsControls({
   settings,
   onSettingsChange,
 }: StudioBrushDynamicsControlsProps) {
+  const t = useT();
   const colorDynamics = settings.colorDynamics;
+  const { lightness, darkness } = studioBrushValueJitterLightnessDarkness(colorDynamics);
+  const setValueRange = (nextLightness: number, nextDarkness: number) => onSettingsChange(
+    updateStudioBrushDynamicsColorDynamics(settings, studioBrushValueJitterFromLightnessDarkness(nextLightness, nextDarkness)),
+  );
   const isJitterActive =
     colorDynamics.hueJitter > 0 ||
     colorDynamics.saturationJitter > 0 ||
@@ -724,18 +734,24 @@ export function StudioBrushColorDynamicsControls({
             )
           }
         />
+        {/* 명도 지터를 밝게·어둡게 두 범위로 나눈다(Procreate Lightness·Darkness). 같으면 예전 명도 지터와 같다. */}
         <CompactRange
-          label="명도 지터 (Value Jitter)"
-          value={colorDynamics.valueJitter}
+          label={t("studio.brushColorJitter.lightness", STUDIO_BRUSH_COLOR_JITTER_I18N_KO["studio.brushColorJitter.lightness"])}
+          value={lightness}
           min={0}
           max={1}
           step={0.01}
-          display={`${Math.round(colorDynamics.valueJitter * 100)}%`}
-          onChange={(valueJitter) =>
-            onSettingsChange(
-              updateStudioBrushDynamicsColorDynamics(settings, { valueJitter }),
-            )
-          }
+          display={`${Math.round(lightness * 100)}%`}
+          onChange={(next) => setValueRange(next, darkness)}
+        />
+        <CompactRange
+          label={t("studio.brushColorJitter.darkness", STUDIO_BRUSH_COLOR_JITTER_I18N_KO["studio.brushColorJitter.darkness"])}
+          value={darkness}
+          min={0}
+          max={1}
+          step={0.01}
+          display={`${Math.round(darkness * 100)}%`}
+          onChange={(next) => setValueRange(lightness, next)}
         />
         <CompactRange
           label="전경/배경색 혼합 지터"

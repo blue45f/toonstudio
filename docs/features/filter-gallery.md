@@ -167,7 +167,7 @@ interface StudioFilterGalleryStack {
 공개 강좌 주소를 함께 적었다(강좌는 범위·기본값을 밝히지 않아 범위·기본값은 여기서 정했다).
 
 <!-- gallery-table:start -->
-총 125종 · 예술 효과 15 · 붓 터치 7 · 스케치 12 · 텍스처 6 · 스타일화 8 · 왜곡 12 · 픽셀화 10 · 렌더 12 · 노이즈 5 · 흐림 5 · 색 15 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
+총 126종 · 예술 효과 15 · 붓 터치 7 · 스케치 12 · 텍스처 6 · 스타일화 8 · 왜곡 12 · 픽셀화 10 · 렌더 12 · 노이즈 6 · 흐림 5 · 색 15 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
 
 ### 예술 효과 (`artistic`)
 
@@ -300,6 +300,7 @@ interface StudioFilterGalleryStack {
 | `noise.slur` | 흘러내림 | 고른 픽셀이 바로 위(가끔 위 대각선) 픽셀을 이어받아 그림이 아래로 녹아 흐르는 듯 보이게 합니다. | GIMP · 흘러내림(Slur) | 무작위 비율, 반복 | 1 |
 | `noise.hsv-noise` | HSV 노이즈 | 색상·채도·명도를 따로 정한 폭 안에서 무작위로 흔들어 색 얼룩 같은 노이즈를 만듭니다. | GIMP · HSV 노이즈 | 고정도, 색상 폭, 채도 폭, 명도 폭 | 3.5 |
 | `noise.procedural` | 절차적 노이즈 | 구름·뭉게·능선 양식의 프랙털 노이즈를 크기·옥타브·난류(영역 휨)로 빚어 흑백 또는 채널마다 다른 색으로 원본에 더하거나 덮습니다. | Procreate · 노이즈(Noise)<br>https://help.procreate.com/procreate/handbook/adjustments/adjustments-noise | 양식, 크기, 옥타브, 난류, 채널, 더하기, 양 | 4 |
+| `noise.remove-tones` | 톤 지우기 | 스캔·병합한 원고에서 점 크기 이하로 떨어진 망점(스크린톤 점)을 찾아 흰색·투명으로 지우거나, 점이 덮던 비율의 회색 면으로 바꿉니다. 이어진 선화와 선에 닿은 점은 남깁니다. | CLIP STUDIO PAINT · 톤 삭제(Remove tones: Delete tones / Change tones to grayscale)<br>https://help.clip-studio.com/en-us/manual_en/390_filters/Smart_Tools.htm | 방식, 점 크기, 어두움 문턱 | 0.7 |
 
 ### 흐림 (`blur`)
 
@@ -382,7 +383,7 @@ interface StudioFilterGalleryStack {
 - 비침 무늬(`texture.sheer`): ibisPaint X 강좌 [Filter (Artistic): Sheer](https://ibispaint.com/lecture/index.jsp?no=116)(십자·선·원·
   사각형·육각형, 크기·방향·양). 화면 이름은 기능을 설명하는 우리말 "비침 무늬"를 쓴다.
 
-2026-11-30 에 더한 아홉 효과도 아래 공개 설명만 보고 새로 구현했다(식·범위·기본값은 여기서 정했다).
+2026-11-30 에 더한 열 효과도 아래 공개 설명만 보고 새로 구현했다(식·범위·기본값은 여기서 정했다).
 
 - 글리치(`distort.glitch`): Procreate 핸드북 [Glitch](https://help.procreate.com/procreate/handbook/adjustments/adjustments-glitch)
   (아티팩트·웨이브·시그널·디버지 네 방식과 방식별 슬라이더 양·블록 크기·확대, 진폭·주파수, 빨강·초록·파랑 이동의 뜻과 방향, 모든
@@ -408,6 +409,9 @@ interface StudioFilterGalleryStack {
   (이름·크기·각도·밀도(일부 무늬만)·투명 바탕·색 바꾸기·무작위 색)와 [유카타 그리기](https://medibangpaint.com/en/use/2019/08/draw-a-yukata-using-a-traditional-japanese-pattern-filter/).
   무늬 일곱 가지(청해파·삼잎·귀갑·칠보·바둑판·비늘·화살깃)는 오래된 공유 문양을 기하로 새로 그렸고 앱의 무늬 목록·타일 이미지는
   쓰지 않았다. 앱은 전경색·배경색을 쓰지만 갤러리 효과는 현재 색을 받지 않아 무늬 색·바탕 색을 매개변수로 둔다.
+- 톤 지우기(`noise.remove-tones`): CLIP STUDIO PAINT 사용 설명서 [Smart Tools](https://help.clip-studio.com/en-us/manual_en/390_filters/Smart_Tools.htm)
+  의 Remove tones(래스터 레이어의 스크린톤을 지우거나 회색으로 바꿈). 설명서 기능은 서버 해석이지만 여기서는 기기 안 연결 성분
+  분석(점 크기 이하로 떨어진 어두운 묶음 = 망점)으로 근사한다.
 
 ## 5. 한계와 다음 차례
 
@@ -522,6 +526,12 @@ interface StudioFilterGalleryStack {
     선에서 구멍이 생겼다. 원 밖이지만 테두리 선이 닿는 앞 원은 테두리 덮임만 더하고 뒤로 계속 찾는다.
   - 작업량: 기본값(청해파) 1.8. 삼잎은 선분 여섯 개의 거리를 재 약 1.95배라 실측 표가 맡고, 무작위 색은 칸이 바뀔 때만 색을 다시
     구해(처음 구현은 픽셀마다 구해 약 1.6배) 약 1.18배다.
+- 톤 지우기(2026-11-30 추가, 슬라이더 2개·선택 1개):
+  - 점 크기·어두움 문턱은 그림에 있는 망점 지름·밝기 값을 넘을 때만 결과를 바꾼다(망점 원고에서는 이웃 칸 대부분이 같은 그림이다).
+  - 한계: 선에 닿은 망점은 선과 한 묶음이라 남고, 점 크기보다 큰 점·선 모양 톤(가는 사선 톤)은 선으로 본다. 회색으로는 망점에서
+    선을 넘지 않고 2 × 점 크기 걸음까지를 톤 영역으로 보므로, 테두리 없는 톤 가장자리는 그만큼 종이 쪽으로 옅게 번진다.
+  - 처음 구현은 회색 영역을 정사각 팽창으로 잡아 패널 테두리 밖으로 새고 선을 따라 흰 줄이 남았다. 선을 막는 측지 팽창으로 고쳤다.
+  - 작업량: 기본값 0.7, 회색으로는 실측 표에서 2.1배.
 - QR 코드 그리기(ibisPaint "Filter (Draw): QR Code")는 갤러리 매개변수에 글자 입력 컨트롤이 없어 아직 없다.
 - 미구현:
   - 겹별 썸네일 미리보기

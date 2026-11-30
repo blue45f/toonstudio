@@ -67,9 +67,11 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 렌즈 흐림 빛 강조·조리개(순위 20) | MediBang 설명서, ibisPaint 강좌 | `blur.lens-bokeh`(같은 PR) |
 | 결정화(칸 크기·무작위도·타일링, 순위 82 일부) | CSP 사용 설명서(Filters › Crystallize), Photopea 4.2 안내 | `pixelate.crystallize`([blue45f/toonstudio#3036](https://github.com/blue45f/toonstudio/pull/3036)) |
 | 획 시작 무작위 회전, 획마다 한 번 정하는 입력(순위 76 일부) | Procreate 핸드북(Shape › Randomized), Krita 설명서(Sensors › Fuzzy Stroke) | 브러시 동역학 입력원 `stroke-random`("획 무작위", 각도에 켜면 −180~180°)(같은 PR) |
-| 전통 문양 일곱 가지(순위 58) | MediBang 안내(和柄フィルター: 이름·크기·각도·밀도·투명 바탕·색 바꾸기·무작위 색) | `render.traditional-pattern`(이 줄을 더한 PR) |
+| 전통 문양 일곱 가지(순위 58) | MediBang 안내(和柄フィルター: 이름·크기·각도·밀도·투명 바탕·색 바꾸기·무작위 색) | `render.traditional-pattern`([blue45f/toonstudio#3037](https://github.com/blue45f/toonstudio/pull/3037)) |
 | 극좌표 역변환(극 → 직교)·최근접 보간이 스마트 필터에서 실제로 그려짐(순위 63 일부) | CSP 사용 설명서, ibisPaint 강좌 | 렌더 속성 누락 수정(같은 PR) |
 | 단일 브러시 `.brush` 가져오기(순위 30 일부) | Procreate 핸드북(브러시 가져오기·공유) | 브러시 파일 선택기·형식 감지에 `.brush` 추가, 기존 `.brushset` 해석기가 루트 `Brush.archive` 를 읽음(같은 PR). `.brushlibrary` 는 아직 없음 |
+| 톤 지우기·회색으로(순위 80) | CSP 사용 설명서(Smart Tools › Remove tones) | `noise.remove-tones`(이 줄을 더한 PR) |
+| 색 지터 밝게·어둡게 분리(순위 67 일부) | Procreate 핸드북(Brush Studio › Color dynamics) | 색 동역학 `valueJitterBalance`, 브러시 설정의 밝게·어둡게 지터 슬라이더(같은 PR) |
 
 2026-11-30 main 에는 다른 작업(커밋 `b82d0862a`, "기존 드로잉 엔진을 원고 편집과 브러시 설정에 연결")이 아래 4절의 1·4·5·6·10·12위에
 해당하는 기능을 연결했다: 올가미 지우개(`fill/studio-lasso-eraser.ts`), 틈 메우기 펜과 작은 영역 선택(`selection/studio-gap-repair-pen.ts`·

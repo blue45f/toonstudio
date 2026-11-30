@@ -104,6 +104,9 @@ export const STUDIO_FILTER_GALLERY_MEASURED_COST_MODELS: Readonly<Record<string,
     sliders: { spacing: [[2, 1.18], [12, 1], [200, 1]], thickness: [[1, 1], [25, 1], [70, 1.09], [100, 1.09]] },
     selects: { pattern: { circle: 1.44, hex: 1.7 } },
   },
+  // 톤 지우기: 회색으로는 연결 성분 분류 뒤 측지 팽창(너비 우선 탐색)과 합 표 두 장의 상자 평균을 더한다(2026-11-30 실측, 기본
+  // 흰색으로 대비 약 1.6~2.1배).
+  "noise.remove-tones": { selects: { mode: { gray: 2.1 } } },
   // 전통 문양: 삼잎은 픽셀마다 선분 여섯 개(삼각형 변·무게중심에서 꼭짓점)의 거리를 재고, 무작위 색은 칸이 바뀔 때 해시 셋과
   // HSV 변환을 더한다. 2026-11-30 실측 배율(기본 청해파 대비). 다른 무늬·투명 바탕·색 바꾸기는 기본값보다 가볍거나 같다.
   "render.traditional-pattern": {
