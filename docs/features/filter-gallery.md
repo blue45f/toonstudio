@@ -171,6 +171,11 @@ interface StudioFilterGalleryStack {
     성기게 둬 색 흐림 20px 도 10px 와 작업량이 같다(처음 구현은 반지름만큼 모두 읽어 약 35 단위였다).
     젖은 가장자리는 거리 변환이 픽셀 수에 비례해 폭과 상관없이 약 0.8~0.95 단위라 1.1, 선화 추출(레벨)은 휘도 표를 보간해 약 0.17
     단위라 0.2 다(처음 구현은 픽셀마다 거듭제곱을 해 중간 점이 100% 가 아니면 약 0.84 단위).
+  - 수미나가시는 효과 정의의 `costFor` 가 픽셀 고정 약 2.2 단위(고리 안 픽셀의 누적 적분 포함) + 방울 자리마다 약 0.5 + 소용돌이마다
+    약 0.45 + 흐름 0.8 + 빗질 0.6 + 원본 그림 바탕 0.9 를 더해 × 1.15 로 낸다(기본 6.8, 자리 40·소용돌이 12·빗질·원본 그림 34.4).
+    자리마다 앞 자리 결과에 기대는 나눗셈·제곱근이 직렬로 이어져 자리 하나가 픽셀당 약 17~20ns 이다. 센 소용돌이(12개·720°)·짧은
+    흐름 물결(진폭 120·길이 20)에서 처음 구현은 경계 픽셀의 부분 표본과 고리를 하나씩 더하는 합산으로 약 80~120 단위까지 늘었다.
+    고리 색의 누적 적분(이분 탐색 두 번), 휜 픽셀의 부분 표본 생략, 크게 퍼진 픽셀의 한 점 따라가기로 같은 설정이 약 9~23 단위다.
   - 픽셀 수 × 켜진 겹의 cost 합이 `STUDIO_FILTER_GALLERY_DIRECT_BUDGET`(512K, 약 25~110ms)을 넘으면 이미지 필터 Worker 경로를 쓴다. 메인 스레드에서 수백 ms~수 초 걸리는 스택이 편집기를 멈추지 않게 하기 위해서다.
   - `STUDIO_FILTER_GALLERY_WORK_BUDGET`(2048²×24, 가장 느린 경우 약 22초)을 넘으면 픽셀을 전혀 바꾸지 않는다. 부분 적용으로 결과가 뒤바뀌지 않게 하고, 이미지 필터 Worker 의 30초 시간 제한을 넘는 실행을 받지 않기 위해서다.
 - **결정성**
@@ -186,7 +191,7 @@ interface StudioFilterGalleryStack {
 공개 강좌 주소를 함께 적었다(강좌는 범위·기본값을 밝히지 않아 범위·기본값은 여기서 정했다).
 
 <!-- gallery-table:start -->
-총 135종 · 예술 효과 17 · 붓 터치 7 · 스케치 15 · 텍스처 6 · 스타일화 8 · 왜곡 12 · 픽셀화 10 · 렌더 13 · 노이즈 6 · 흐림 8 · 색 15 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
+총 136종 · 예술 효과 17 · 붓 터치 7 · 스케치 15 · 텍스처 6 · 스타일화 8 · 왜곡 12 · 픽셀화 10 · 렌더 14 · 노이즈 6 · 흐림 8 · 색 15 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
 
 ### 예술 효과 (`artistic`)
 
@@ -315,6 +320,7 @@ interface StudioFilterGalleryStack {
 | `render.wave-gradation` | 파형 그라데이션 | 두 색 사이를 되풀이하는 물결 그라데이션을 평행선·동심원·방사선 모양으로 만들어 합성하며, 대비를 올리면 또렷한 줄무늬가 됩니다. | ibisPaint X · 평행 그라데이션(Parallel Gradation)<br>ibisPaint X · 동심원 그라데이션(Concentric Gradation)<br>ibisPaint X · 방사선 그라데이션(Radial Line Gradation) | 종류, 파장, 방사선 수, 대비, 위상, 각도, 중심 X, 중심 Y, 색 1, 색 2, 합성 방식 | 1.2 |
 | `render.traditional-pattern` | 전통 문양 | 청해파·삼잎·귀갑·칠보·바둑판·비늘·화살깃 무늬를 크기·각도·밀도·선 굵기와 두 색으로 그려 합성합니다. 투명 바탕이면 무늬만 덮고, 무작위 색이면 무늬마다 색이 달라집니다. | MediBang Paint · 和柄フィルター(이름·크기·각도·밀도·투명 바탕·색 바꾸기·무작위 색)<br>https://medibangpaint.com/use/2018/08/wagara/ | 무늬, 크기, 각도, 밀도, 선 굵기, 무늬 색, 바탕 색, 투명 바탕, 색 바꾸기, 무작위 색, 합성 방식 | 1.8 |
 | `render.two-tone-noise` | 두 색 노이즈 | 층층이 쌓은 기울기 노이즈로 두 색 사이를 칠합니다. 지속성은 잔무늬의 세기, 컷오프는 색 2, 감마는 색 1 의 몫을 늘리고, 가로·세로 늘이기와 각도로 나뭇결·빗줄기처럼 길게 늘입니다. | MediBang Paint · 커스텀 노이즈(Custom Noise: 색 1·2, 불투명도, X·Y, 각도, 옥타브, 지속성, 컷오프, 감마, 오프셋, 합성 방식)<br>https://medibangpaint.com/en/medibang-pro/manual/effects/custom_noise/ | 색 1, 색 2, 크기, 옥타브, 지속성, 컷오프, 감마, 오프셋, 가로 늘이기, 세로 늘이기, 각도, 포스터화, 합성 방식, 불투명도 | 3.6 |
+| `render.suminagashi` | 수미나가시(먹 흘리기) | 물 위에 먹과 물을 번갈아 떨어뜨린 동심 고리를 부채질·소용돌이·빗질로 흘린 마블링 무늬를 그립니다. 원본 그림을 바탕으로 고르면 그림이 물결에 밀려 흐릅니다. | Lu·Jaffer·Jin·Zhao·Mao, Mathematical Marbling(IEEE CG&A 32(6), 2012: 방울·빗살 변환)<br>https://people.csail.mit.edu/jaffer/Marbling/Dropping-Paint<br>https://people.csail.mit.edu/jaffer/Marbling/Mathematics<br>https://people.csail.mit.edu/jaffer/Marbling/Serpentine | 바탕, 고리 색, 먹 색, 둘째 색, 종이·물 색, 방울 자리, 자리마다 고리, 방울 크기, 고르지 않음, 흐름 세기, 흐름 물결 길이, 흐름 방향, 소용돌이 수, 소용돌이 세기, 소용돌이 크기, 빗질, 빗살 수, 빗질 거리, 빗질 방향, 불투명도 | 6.8 |
 
 ### 노이즈 (`noise`)
 
@@ -411,7 +417,7 @@ interface StudioFilterGalleryStack {
 - 비침 무늬(`texture.sheer`): ibisPaint X 강좌 [Filter (Artistic): Sheer](https://ibispaint.com/lecture/index.jsp?no=116)(십자·선·원·
   사각형·육각형, 크기·방향·양). 화면 이름은 기능을 설명하는 우리말 "비침 무늬"를 쓴다.
 
-2026-11-30 에 더한 열아홉 효과도 아래 공개 설명만 보고 새로 구현했다(식·범위·기본값은 여기서 정했다).
+2026-11-30 에 더한 스무 효과도 아래 공개 설명·논문만 보고 새로 구현했다(식·범위·기본값은 여기서 정했다).
 
 - 글리치(`distort.glitch`): Procreate 핸드북 [Glitch](https://help.procreate.com/procreate/handbook/adjustments/adjustments-glitch)
   (아티팩트·웨이브·시그널·디버지 네 방식과 방식별 슬라이더 양·블록 크기·확대, 진폭·주파수, 빨강·초록·파랑 이동의 뜻과 방향, 모든
@@ -464,6 +470,13 @@ interface StudioFilterGalleryStack {
   (칠한 면 테두리에 수채 물감이 고인 듯한 진한 테두리, 폭·세기). 짙게 하는 식(자기 곱)은 여기서 정했다.
 - 선화 추출(레벨)(`sketch.line-levels`): MediBang Paint 사용 설명서 [Line Extraction](https://medibangpaint.com/en/medibang-pro/manual/effects/line_extraction/)
   (스캔·사진한 손그림에서 선만 뽑아 아래 레이어에 칠하게 함, 어두운 점·중간 점·밝은 점). 색 방식(원래 색·잉크 색)은 여기서 더했다.
+- 수미나가시(`render.suminagashi`): 공개 문서 대조의 습식 잉크 항목(순위 99 특수 수묵)을 논문으로 채웠다. S. Lu·A. Jaffer·X. Jin·
+  H. Zhao·X. Mao, "Mathematical Marbling"(IEEE Computer Graphics and Applications 32(6), 2012)과 A. Jaffer 의 공개 노트
+  [Dropping Paint](https://people.csail.mit.edu/jaffer/Marbling/Dropping-Paint)(넓이를 지키는 방울 변환 C + (P − C)√(1 + r²/|P − C|²))·
+  [Mathematics](https://people.csail.mit.edu/jaffer/Marbling/Mathematics)(빗살 z·u^d, 거리에 따라 도는 원형 변환, 역변환은 밀기를
+  뒤집은 것)·[Serpentine](https://people.csail.mit.edu/jaffer/Marbling/Serpentine)(사인 밀기). 한 자리의 동심 방울을 누적 넓이로
+  한 번에 되돌리는 계산, 가우스 모양 소용돌이 a(h) = S·e^(−h²/R²), 둘째 흐름 밀기의 비율, 자리 배치(가운데 + R2 수열), 색 순서·진하기
+  흔들기, 원본 그림 흘리기는 여기서 정했다.
 
 ## 5. 한계와 다음 차례
 
@@ -626,6 +639,16 @@ interface StudioFilterGalleryStack {
   - 아티스틱의 색 경계 지키기는 가로·세로로 나눈 양방향 필터 한 번이라 대각선 경계에서 조금 덜 지키고, 대표색은 그림마다 k-평균으로
     다시 고르므로 비슷한 두 그림의 색면 색이 조금 다를 수 있다. 젖은 가장자리는 알파 경계만 보고(같은 레이어 안 색 경계는 보지 않음)
     그림 테두리는 가장자리로 보지 않는다.
+- 수미나가시(2026-11-30 추가, 슬라이더 14개·선택 3개·색 3개):
+  - 192×144 사진형 그림을 기본값·빗질 한 방향·원본 그림 맥락으로 훑은 무효 칸은 가운데 원이 그림을 통째로 덮는 방울 크기(142 이상)와
+    빗질이 없음일 때의 빗살 수·빗질 거리·방향뿐이다. 기본 소용돌이 크기(90px)는 작은 그림 전체를 돌려 작은 방울이 그림 밖으로 나갈 수
+    있다(시드에 따라 96×72 에서 방울 크기 2~3px 가 같은 그림).
+  - 안티에일리어싱은 픽셀 중심에서 역변환과 야코비안을 함께 따라가 방울 자리에서 반지름 ρ 의 기울기로 픽셀 한 칸이 덮는 ρ 구간을
+    재고, 그 구간에 걸친 고리 색을 길이만큼 섞는 1차원 상자 거르기다(한 자리 안 경계는 곧고 나란하다고 봄). 두 자리에 걸친 픽셀은
+    4×4 부분 표본을 평균하고, 한 픽셀이 처음 물 위에서 4px 넘게 퍼지면 부분 표본 없이 근사하며 100px 넘게 퍼지면 한 점으로 칠한다.
+    그래서 센 소용돌이·짧은 흐름 물결·센 빗질로 고리가 픽셀보다 가늘게 감긴 곳에는 점 잡티(앨리어싱)가 남는다.
+  - 물 고리와 종이 바탕은 같은 종이 색이고, 원본 그림 바탕은 그림 밖을 가장자리 색으로 늘인다. 물 위에서 흐르는 과정(애니메이션)·
+    프리셋·물감 번짐(종이에 떠낼 때의 스밈)은 없다.
 - QR 코드 그리기(ibisPaint "Filter (Draw): QR Code")는 갤러리 매개변수에 글자 입력 컨트롤이 없어 아직 없다.
 - 미구현:
   - 겹별 썸네일 미리보기

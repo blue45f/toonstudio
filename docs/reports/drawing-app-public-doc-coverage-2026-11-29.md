@@ -76,9 +76,10 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 커스텀 노이즈의 두 색·지속성·컷오프·감마·오프셋·늘이기·각도·포스터화(순위 83 일부) | MediBang 설명서(Custom Noise) | 필터 갤러리 `render.two-tone-noise`([blue45f/toonstudio#3042](https://github.com/blue45f/toonstudio/pull/3042)). 프리셋·공유 코드는 없음 |
 | 망점 톤 생성: 선수·농도·각도·위치, 원·사각·마름모·타원·선·십자·X·별·모래, 원본 명암·고정·그라데이션 농도, 풀컬러(순위 13 일부) | CSP 사용 설명서(Screentones), ibisPaint 강좌(Screen Tone) | 필터 갤러리 `sketch.screentone`(같은 PR) |
 | 사진·그림 → 만화 원고(선 + 명도 구간 톤, 순위 14 일부) | CSP 사용 설명서(Convert to lines and tones) | 필터 갤러리 `sketch.lines-and-tones`(같은 PR). 아티스틱(색면) 변환·3D 캡처 입력은 없음 |
-| 사진 → 애니메이션 배경(색면 + 선, 색만·선만, 순위 14 일부) | CSP 사용 설명서(Filters › Artistic) | 필터 갤러리 `artistic.color-and-lines`(이 줄을 더한 PR) |
+| 사진 → 애니메이션 배경(색면 + 선, 색만·선만, 순위 14 일부) | CSP 사용 설명서(Filters › Artistic) | 필터 갤러리 `artistic.color-and-lines`([blue45f/toonstudio#3043](https://github.com/blue45f/toonstudio/pull/3043)) |
 | 수채 젖은 가장자리 필터(폭·세기, 순위 41 일부) | ibisPaint 강좌(Wet Edge) | 필터 갤러리 `artistic.wet-edge`(같은 PR). 레이어 효과·브러시와 공유하는 커널은 아님 |
 | 선화 추출 3점 레벨(어두운·중간·밝은 점, 종이 → 투명, 순위 12 일부) | MediBang 설명서(Line Extraction) | 필터 갤러리 `sketch.line-levels`(같은 PR) |
+| 수미나가시(먹·물 동심 고리, 부채질 흐름·소용돌이·빗질 한 방향/오가기, 원본 그림 흘리기, 순위 99 일부) | Lu·Jaffer 외 "Mathematical Marbling"(IEEE CG&A 2012), Jaffer 공개 노트(Dropping Paint·Mathematics·Serpentine) | 필터 갤러리 `render.suminagashi`(이 줄을 더한 PR). 3D NPR 수채·사진 자동 수채(기존 `watercolor` 엔진)·무지개 자동 스플랫은 그대로 |
 
 2026-11-30 main 에는 다른 작업(커밋 `b82d0862a`, "기존 드로잉 엔진을 원고 편집과 브러시 설정에 연결")이 아래 4절의 1·4·5·6·10·12위에
 해당하는 기능을 연결했다: 올가미 지우개(`fill/studio-lasso-eraser.ts`), 틈 메우기 펜과 작은 영역 선택(`selection/studio-gap-repair-pen.ts`·
