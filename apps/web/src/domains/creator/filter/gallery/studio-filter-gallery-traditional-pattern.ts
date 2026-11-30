@@ -341,5 +341,5 @@ const traditionalPattern: StudioFilterGalleryEffectDef = {
   },
 };
 
-/** 전통 문양 효과(분류 render). 등록부가 렌더 분류 끝(파형 그라데이션 뒤)에 둔다. */
+/** 전통 문양 효과(분류 render). 등록부가 렌더 분류의 파형 그라데이션 뒤(두 색 노이즈 앞)에 둔다. */
 export const STUDIO_FILTER_GALLERY_TRADITIONAL_PATTERN_EFFECTS: readonly StudioFilterGalleryEffectDef[] = [traditionalPattern];

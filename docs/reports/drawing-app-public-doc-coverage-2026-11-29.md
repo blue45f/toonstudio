@@ -72,7 +72,10 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 단일 브러시 `.brush` 가져오기(순위 30 일부) | Procreate 핸드북(브러시 가져오기·공유) | 브러시 파일 선택기·형식 감지에 `.brush` 추가, 기존 `.brushset` 해석기가 루트 `Brush.archive` 를 읽음(같은 PR). `.brushlibrary` 는 아직 없음 |
 | 톤 지우기·회색으로(순위 80) | CSP 사용 설명서(Smart Tools › Remove tones) | `noise.remove-tones`([blue45f/toonstudio#3038](https://github.com/blue45f/toonstudio/pull/3038)) |
 | 색 지터 밝게·어둡게 분리(순위 67 일부) | Procreate 핸드북(Brush Studio › Color dynamics) | 색 동역학 `valueJitterBalance`, 브러시 설정의 밝게·어둡게 지터 슬라이더(같은 PR) |
-| 움직임·방사·회전 흐림의 방향·거리·옮기는 중심(순위 17 일부) | CSP 사용 설명서(Filters › Blur), Procreate 핸드북(Perspective Blur) | 필터 갤러리 `blur.motion`·`blur.radial`·`blur.spin`(이 줄을 더한 PR). 중심은 캔버스 위 끌기 대신 % 슬라이더 |
+| 움직임·방사·회전 흐림의 방향·거리·옮기는 중심(순위 17 일부) | CSP 사용 설명서(Filters › Blur), Procreate 핸드북(Perspective Blur) | 필터 갤러리 `blur.motion`·`blur.radial`·`blur.spin`([blue45f/toonstudio#3040](https://github.com/blue45f/toonstudio/pull/3040)). 중심은 캔버스 위 끌기 대신 % 슬라이더 |
+| 커스텀 노이즈의 두 색·지속성·컷오프·감마·오프셋·늘이기·각도·포스터화(순위 83 일부) | MediBang 설명서(Custom Noise) | 필터 갤러리 `render.two-tone-noise`(이 줄을 더한 PR). 프리셋·공유 코드는 없음 |
+| 망점 톤 생성: 선수·농도·각도·위치, 원·사각·마름모·타원·선·십자·X·별·모래, 원본 명암·고정·그라데이션 농도, 풀컬러(순위 13 일부) | CSP 사용 설명서(Screentones), ibisPaint 강좌(Screen Tone) | 필터 갤러리 `sketch.screentone`(같은 PR) |
+| 사진·그림 → 만화 원고(선 + 명도 구간 톤, 순위 14 일부) | CSP 사용 설명서(Convert to lines and tones) | 필터 갤러리 `sketch.lines-and-tones`(같은 PR). 아티스틱(색면) 변환·3D 캡처 입력은 없음 |
 
 2026-11-30 main 에는 다른 작업(커밋 `b82d0862a`, "기존 드로잉 엔진을 원고 편집과 브러시 설정에 연결")이 아래 4절의 1·4·5·6·10·12위에
 해당하는 기능을 연결했다: 올가미 지우개(`fill/studio-lasso-eraser.ts`), 틈 메우기 펜과 작은 영역 선택(`selection/studio-gap-repair-pen.ts`·
@@ -101,7 +104,8 @@ Procreate·ibisPaint·MediBang 의 기능 범위를 이 대조로 채운다.
 | 10 | 그라데이션 맵 편집기·사용자 라이브러리 | Procreate·MediBang | M | 다른 작업이 사용자 라이브러리 연결(3절) |
 | 11 | 팁·그레인 만들기 + 무이음 자동 반복 | 네 앱 | M | 등록기 엔진만 |
 | 12 | 선화 추출 통합 대화상자 | CSP·MediBang | M | 다른 작업이 원고 선화 추출 대화상자 연결(3절) |
-| 13 | 망점(톤) 체계 확장 | 네 앱 | M | 5모양·16타일 |
+| 13 | 망점(톤) 체계 확장 | 네 앱 | M | 필터 갤러리 망점 톤(선수·농도·각도·위치·9모양·풀컬러, 3절). 톤 레이어 대화상자·명도 구간 분리·망점 브러시는 아직 |
+| 14 | 사진·3D → 웹툰 배경 변환(만화 선+톤 / 아티스틱 색면+선) | CSP·ibisPaint | M | 필터 갤러리 선화·톤 변환(3절). 아티스틱 변환·3D 캡처 입력·선/톤 레이어 나누기는 아직 |
 | 17 | 블러 중심·방향·거리 확장 | 네 앱 | M | 필터 갤러리에 움직임·방사·회전 흐림(중심·방향·거리, 3절). 스마트 필터의 회전·줌 블러는 아직 화면 중심 고정 |
 
 ## 5. 근거 경계와 확인할 것

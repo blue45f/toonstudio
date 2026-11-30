@@ -72,7 +72,7 @@ function gradientIndex(x: number, y: number, seed: number): number {
 }
 
 /** 2차원 기울기 노이즈, 대략 [−1, 1](단위 기울기의 최댓값 √½ 을 √2 로 늘린다). 격자점에서는 0 이다. */
-function gradientNoise(x: number, y: number, seed: number): number {
+export function gradientNoise(x: number, y: number, seed: number): number {
   const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
   const u = fx * fx * fx * (fx * (fx * 6 - 15) + 10), v = fy * fy * fy * (fy * (fy * 6 - 15) + 10);
   const g00 = gradientIndex(ix, iy, seed), g10 = gradientIndex(ix + 1, iy, seed);

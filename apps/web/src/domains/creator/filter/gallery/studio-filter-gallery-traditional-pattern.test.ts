@@ -1,7 +1,7 @@
 /**
  * 필터 갤러리 · 전통 문양(render.traditional-pattern) 시험.
  *
- * - 계약: id·분류·참조·매개변수 명세, 등록부 순서(렌더 분류 끝), 결정성(무작위 색일 때만 시드가 결과를 바꿈), 작은 그림·양 끝 값,
+ * - 계약: id·분류·참조·매개변수 명세, 등록부 순서(렌더 분류의 파형 그라데이션 뒤), 결정성(무작위 색일 때만 시드가 결과를 바꿈), 작은 그림·양 끝 값,
  *   명세 범위로 읽기, context.scale.
  * - 합성: 알파와 투명 픽셀의 숨은 RGB 는 그대로, 투명 바탕은 바탕 부분 원본 유지, 색 바꾸기 = 두 색 맞바꿈, 무작위 색은 무늬 칸마다
  *   다른 색이고 바탕은 바탕 색 그대로, 경계의 바탕 쪽 픽셀은 이웃 무늬 칸 색으로 섞인다.
@@ -125,9 +125,9 @@ describe("필터 갤러리 · 전통 문양 계약", () => {
     expect(pattern.control === "select" ? pattern.options.map((option) => option.value) : []).toEqual([...PATTERNS]);
   });
 
-  it("등록부의 렌더 분류 끝(파형 그라데이션 뒤)에 있고 스택 작업량은 기본값에서 선언 cost, 삼잎·무작위 색에서 실측 배율이다", () => {
+  it("등록부의 렌더 분류에서 파형 그라데이션 뒤·두 색 노이즈 앞에 있고 스택 작업량은 기본값에서 선언 cost, 삼잎·무작위 색에서 실측 배율이다", () => {
     const render = STUDIO_FILTER_GALLERY_EFFECTS.filter((candidate) => candidate.category === "render").map((candidate) => candidate.id);
-    expect(render.slice(-2)).toEqual(["render.wave-gradation", "render.traditional-pattern"]);
+    expect(render.slice(-3)).toEqual(["render.wave-gradation", "render.traditional-pattern", "render.two-tone-noise"]);
     const registered = findStudioFilterGalleryEffect(effect.id)!;
     expect(registered.costFor?.(DEFAULTS)).toBe(effect.cost);
     expect(studioFilterGalleryStackCost({ version: 1, seed: 1, entries: [{ id: effect.id, params: {} }] })).toBe(effect.cost);
