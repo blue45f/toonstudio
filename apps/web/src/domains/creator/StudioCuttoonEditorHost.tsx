@@ -15599,8 +15599,7 @@ const puppetWarpArmed =
 
   // 이미 번역된 로케일 사이를 재생성 없이 토글(로케일 칩). base(OCR 반영 등)는 함께 한 번에 커밋한다.
   function switchToDialogueLocale(locale: string, base: readonly PageState[] = pages): boolean {
-    const next = switchDialogueLocale(base, locale);
-    const applied = next === pages || commitPages(next as PageState[]);
+    const next = switchDialogueLocale(base, locale), applied = next === pages || commitPages(next as PageState[]);
     if (applied) setActiveDialogueLocale(locale);
     return applied;
   }
