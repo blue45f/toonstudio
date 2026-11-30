@@ -452,6 +452,8 @@ zlib 해제기(`inflateZlib`)는 `DecompressionStream` 대신 순수 구현이�
 
 ## 7. 실제 샘플 검증 절차
 
+회차별 샘플 선정, CSP 기준본 작성, 레이어 대조와 판정은 [실제 원고 호환성 검증 절차](../qa/clip-manuscript-compatibility.md)를 따른다.
+
 사용자가 소유하거나 사용 허락을 받은 `.clip` 파일을 `tests/corpus/formats/local-samples/`에 둔다(Git이 무시한다).
 
 ```bash
