@@ -16,7 +16,17 @@
  * Every function here is lazy: nothing in this module loads an asset until
  * the general-subject action actually runs.
  */
+import comicOcrDetectorUrl from "./assets/comic-text-bubble-detector-v4s-int8.onnx?url";
+import comicOcrDictionaryUrl from "./assets/korean-ppocrv5-mobile-rec-dict.json?url";
+import comicOcrRecognizerUrl from "./assets/korean-ppocrv5-mobile-rec.onnx?url";
 import type { StudioOnnxRuntime } from "./studio-onnx-inference-provider";
+import {
+  STUDIO_COMIC_OCR_DETECTOR_BYTE_LENGTH,
+  STUDIO_COMIC_OCR_DICTIONARY_BYTE_LENGTH,
+  STUDIO_COMIC_OCR_DICTIONARY_SHA256,
+  STUDIO_COMIC_OCR_RECOGNIZER_BYTE_LENGTH,
+} from "./onnx-comic-ocr/studio-comic-ocr-models";
+import { StudioComicOcrError } from "./onnx-comic-ocr/studio-comic-ocr-types";
 import {
   STUDIO_ANIMEGAN_MODEL_BYTE_LENGTHS,
   type StudioAnimeganStyleKind,
@@ -37,6 +47,7 @@ import {
 import {
   STUDIO_U2NETP_MODEL_BYTE_LENGTH,
 } from "./studio-onnx-u2netp";
+import { sha256HexPortable } from "./studio-sha256";
 
 let runtimePromise: Promise<StudioOnnxRuntime> | null = null;
 let modelBytesPromise: Promise<Uint8Array> | null = null;
@@ -238,4 +249,241 @@ export function loadStudioSlimSamEncoderBytes(): Promise<Uint8Array> {
 
 export function loadStudioSlimSamDecoderBytes(): Promise<Uint8Array> {
   return loadSlimSamModelBytes("decoder");
+}
+
+/*
+ * 기기 안 만화 글자 인식: 말풍선·글자 검출기, 한국어 글줄 인식기, 인식기 사전(JSON).
+ * 다른 모델처럼 한 번 받은 바이트를 기억하고 실패하면 잊는다. 실패는 사용자 문구 키로 이어지는
+ * StudioComicOcrError로 던진다: 받지 못하면 modelLoad(HTTP 오류는 detail.status), 길이·해시가 등록 정보와
+ * 다르면 modelIntegrity. 모델 SHA-256은 공급자가 세션을 만들기 전에 확인하지만, 사전 JSON은 공급자를 거치지
+ * 않으므로 여기서 SHA-256까지 확인한다. 사전은 `?url`로 받아 JSON 모듈로 번들에 넣지 않는다.
+ *
+ * 멈춘 내려받기(2026-11-30): 내려받기는 호출들이 함께 기다리는 공유 작업이다. 첫 내려받기가 멈춘 채(모바일 망
+ * 전환, 프록시, 캡티브 포털) 사용자가 취소하면, 예전에는 끝나지 않는 약속이 캐시에 남아 다시 읽기가 새 요청 없이
+ * 같은 죽은 요청을 기다렸다. 그래서
+ * - 신호를 넘긴 호출만 기다리던 내려받기는 마지막 호출이 취소되면 끊고 캐시에서 지운다(다음 호출은 새로 받는다).
+ *   신호 없이 기다리는 호출이 하나라도 있으면 끊지 않는다.
+ * - 응답·바이트가 30초 동안 하나도 오지 않으면 끊고 modelLoad로 끝낸다(실패하면 캐시에서 지운다).
+ * - 자산 URL은 정적 `?url` import로 얻는다(배포 빌드에서는 문자열 상수가 된다). 동적 import()는 끊을 수 없고, 멈춘
+ *   모듈 요청은 브라우저 모듈 맵에 남아 다시 import해도 같은 요청을 기다리므로 읽기 경로에 두지 않는다.
+ */
+type StudioComicOcrAssetKind = "detector" | "recognizer" | "dictionary";
+
+/** 내려받는 동안 응답이나 바이트가 이 시간(밀리초) 동안 오지 않으면 멈춘 것으로 보고 끊는다. */
+const STUDIO_COMIC_OCR_ASSET_STALL_MS = 30_000;
+
+function comicOcrAssetError(
+  code: "modelLoad" | "modelIntegrity",
+  detail: Readonly<Record<string, number>> = {},
+  cause?: unknown,
+): StudioComicOcrError {
+  const error = new StudioComicOcrError(code, detail);
+  if (cause !== undefined) {
+    Object.defineProperty(error, "cause", { configurable: true, value: cause });
+  }
+  return error;
+}
+
+/** 응답 본문을 정해진 길이의 버퍼로 읽는다. 조각이 올 때마다 onProgress를 부른다. 길이가 다르면 modelIntegrity. */
+async function readComicOcrAssetBody(
+  response: Response,
+  expectedByteLength: number,
+  onProgress: () => void,
+): Promise<Uint8Array> {
+  const body = response.body;
+  if (body === null) {
+    let whole: Uint8Array;
+    try {
+      whole = new Uint8Array(await response.arrayBuffer());
+    } catch (cause) {
+      throw comicOcrAssetError("modelLoad", {}, cause);
+    }
+    if (whole.byteLength !== expectedByteLength) throw comicOcrAssetError("modelIntegrity");
+    return whole;
+  }
+  const reader = body.getReader();
+  const bytes = new Uint8Array(expectedByteLength);
+  let length = 0;
+  for (;;) {
+    let chunk: ReadableStreamReadResult<Uint8Array>;
+    try {
+      chunk = await reader.read();
+    } catch (cause) {
+      throw comicOcrAssetError("modelLoad", {}, cause);
+    }
+    if (chunk.done) break;
+    onProgress();
+    if (length + chunk.value.byteLength > expectedByteLength) {
+      reader.cancel().catch(() => undefined);
+      throw comicOcrAssetError("modelIntegrity");
+    }
+    bytes.set(chunk.value, length);
+    length += chunk.value.byteLength;
+  }
+  if (length !== expectedByteLength) throw comicOcrAssetError("modelIntegrity");
+  return bytes;
+}
+
+/**
+ * url을 받아 정확히 expectedByteLength 바이트인지 확인한다. abandon이 취소되거나 응답·바이트가
+ * STUDIO_COMIC_OCR_ASSET_STALL_MS 동안 오지 않으면 요청을 끊고 modelLoad로 끝낸다.
+ */
+async function fetchComicOcrAssetBytes(
+  url: string,
+  expectedByteLength: number,
+  abandon: AbortSignal,
+): Promise<Uint8Array> {
+  const controller = new AbortController();
+  const stop = () => controller.abort();
+  abandon.addEventListener("abort", stop, { once: true });
+  let watchdog: ReturnType<typeof setTimeout> | undefined;
+  const rearm = () => {
+    clearTimeout(watchdog);
+    watchdog = setTimeout(stop, STUDIO_COMIC_OCR_ASSET_STALL_MS);
+  };
+  rearm();
+  try {
+    let response: Response;
+    try {
+      response = await fetch(url, { signal: controller.signal });
+    } catch (cause) {
+      throw comicOcrAssetError("modelLoad", {}, cause);
+    }
+    if (!response.ok) {
+      throw comicOcrAssetError("modelLoad", { status: response.status });
+    }
+    rearm();
+    return await readComicOcrAssetBody(response, expectedByteLength, rearm);
+  } finally {
+    clearTimeout(watchdog);
+    abandon.removeEventListener("abort", stop);
+  }
+}
+
+async function loadComicOcrAssetBytesUncached(
+  kind: StudioComicOcrAssetKind,
+  abandon: AbortSignal,
+): Promise<Uint8Array> {
+  if (kind === "detector") {
+    return fetchComicOcrAssetBytes(comicOcrDetectorUrl, STUDIO_COMIC_OCR_DETECTOR_BYTE_LENGTH, abandon);
+  }
+  if (kind === "recognizer") {
+    return fetchComicOcrAssetBytes(comicOcrRecognizerUrl, STUDIO_COMIC_OCR_RECOGNIZER_BYTE_LENGTH, abandon);
+  }
+  const bytes = await fetchComicOcrAssetBytes(
+    comicOcrDictionaryUrl,
+    STUDIO_COMIC_OCR_DICTIONARY_BYTE_LENGTH,
+    abandon,
+  );
+  if (`sha256:${sha256HexPortable(bytes)}` !== STUDIO_COMIC_OCR_DICTIONARY_SHA256) {
+    throw comicOcrAssetError("modelIntegrity");
+  }
+  return bytes;
+}
+
+/** 종류마다 진행 중이거나 끝난 내려받기. */
+const comicOcrAssetDownloads = new Map<StudioComicOcrAssetKind, ComicOcrAssetDownload>();
+
+/** 여러 호출이 함께 기다리는 내려받기 하나. 끝나면(성공) 페이지 수명 동안 기억하고, 실패하면 캐시에서 지운다. */
+class ComicOcrAssetDownload {
+  readonly kind: StudioComicOcrAssetKind;
+  readonly controller = new AbortController();
+  readonly promise: Promise<Uint8Array>;
+  settled = false;
+  /** 신호 없이 기다리는 호출이 있었다(그러면 버려도 끊지 않는다). */
+  pinned = false;
+  /** 신호를 넘기고 아직 기다리는 호출 수. */
+  waiters = 0;
+
+  constructor(kind: StudioComicOcrAssetKind) {
+    this.kind = kind;
+    this.promise = loadComicOcrAssetBytesUncached(kind, this.controller.signal).then(
+      (bytes) => {
+        this.settled = true;
+        return bytes;
+      },
+      (cause: unknown) => {
+        this.settled = true;
+        this.forget();
+        throw cause;
+      },
+    );
+    // 모든 호출이 취소해 아무도 기다리지 않을 때 끊긴 내려받기의 거절이 처리되지 않은 채 남지 않게 한다.
+    this.promise.catch(() => undefined);
+  }
+
+  forget(): void {
+    if (comicOcrAssetDownloads.get(this.kind) === this) comicOcrAssetDownloads.delete(this.kind);
+  }
+
+  /** 신호를 넘긴 호출 하나가 기다린다. 취소되면 신호의 사유로 끝내고, 마지막 호출이었으면 내려받기를 끊는다. */
+  waitWith(signal: AbortSignal): Promise<Uint8Array> {
+    this.waiters += 1;
+    return new Promise<Uint8Array>((resolve, reject) => {
+      let waiting = true;
+      const leave = () => {
+        if (!waiting) return false;
+        waiting = false;
+        this.waiters -= 1;
+        signal.removeEventListener("abort", onAbort);
+        return true;
+      };
+      const onAbort = () => {
+        if (!leave()) return;
+        if (this.waiters === 0 && !this.pinned && !this.settled) {
+          this.forget();
+          this.controller.abort();
+        }
+        const reason: unknown = signal.reason;
+        reject(reason);
+      };
+      signal.addEventListener("abort", onAbort, { once: true });
+      this.promise.then(
+        (bytes) => {
+          if (leave()) resolve(bytes);
+        },
+        (cause: unknown) => {
+          if (leave()) reject(cause);
+        },
+      );
+    });
+  }
+}
+
+function loadComicOcrAssetBytes(
+  kind: StudioComicOcrAssetKind,
+  signal?: AbortSignal,
+): Promise<Uint8Array> {
+  if (signal?.aborted) {
+    const reason: unknown = signal.reason;
+    return Promise.reject(reason);
+  }
+  let download = comicOcrAssetDownloads.get(kind);
+  if (!download) {
+    download = new ComicOcrAssetDownload(kind);
+    comicOcrAssetDownloads.set(kind, download);
+  }
+  if (!signal) {
+    download.pinned = true;
+    return download.promise;
+  }
+  return download.settled ? download.promise : download.waitWith(signal);
+}
+
+/**
+ * 말풍선·글자 검출기 모델(약 11MB) 바이트. SHA-256은 공급자가 확인한다. signal을 넘기면 취소될 때 바로 그 사유로
+ * 끝내고, 그 호출만 기다리던 내려받기는 끊는다.
+ */
+export function loadStudioComicOcrDetectorBytes(signal?: AbortSignal): Promise<Uint8Array> {
+  return loadComicOcrAssetBytes("detector", signal);
+}
+
+/** 한국어 글줄 인식기 모델(약 13MB) 바이트. SHA-256은 공급자가 확인한다. signal은 검출기와 같다. */
+export function loadStudioComicOcrRecognizerBytes(signal?: AbortSignal): Promise<Uint8Array> {
+  return loadComicOcrAssetBytes("recognizer", signal);
+}
+
+/** 인식기 사전 JSON(약 70KB) 바이트. 길이와 SHA-256을 여기서 확인한다. signal은 검출기와 같다. */
+export function loadStudioComicOcrDictionaryBytes(signal?: AbortSignal): Promise<Uint8Array> {
+  return loadComicOcrAssetBytes("dictionary", signal);
 }

@@ -32,6 +32,15 @@ export const REVIEWED_MODEL_FINDINGS = Object.freeze([
     disposition: "review",
     source: "https://github.com/bryandlee/animegan2-pytorch#additional-model-weights",
   },
+  {
+    // 배포하는 int32 입출력 파생본의 바이트다(원본 detector-v4-s_int8.onnx는 11,120,765 B, sha256 5fe9e4f5…).
+    model: "Comic text and bubble detector v4-s (ogkalu)",
+    sha256: "158294491891cf81588912764f05a57c697ec00343b2d2af69101f953790bbdd",
+    byteLength: 11_121_004,
+    status: "apache-repo-tag-undocumented-training-provenance-review",
+    disposition: "review",
+    source: "https://huggingface.co/ogkalu/comic-text-and-bubble-detector/tree/16e8a622f91fabc6b5b65c96d32d1183f8843546",
+  },
 ]);
 
 async function digestFile(path) {
