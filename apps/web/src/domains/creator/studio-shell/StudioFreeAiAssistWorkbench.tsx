@@ -49,8 +49,8 @@ interface ModeWorkspace {
 
 const MODE_CATEGORIES: readonly FreeAiModeCategoryKo[] = [
   "기획·스토리",
-  "연출·3D·채색",
-  "마감·효과·현지화",
+  "연출, 3D, 채색",
+  "마감, 효과, 현지화",
   "MCP 자동화",
 ];
 
@@ -174,7 +174,7 @@ export function StudioFreeAiAssistWorkbench({
     job.abort();
     updateMode(selectedMode, {
       running: false,
-      statusMessage: "무과금 AI 분석 요청을 취소했어요. 입력한 내용은 그대로 남아 있습니다.",
+      statusMessage: "무과금 AI 분석 요청을 취소했어요. 입력한 내용은 그대로 남아 있어요.",
     });
   };
 
@@ -223,7 +223,7 @@ export function StudioFreeAiAssistWorkbench({
         <div className="p-3 pt-0">
           <p className="mb-2 text-xs leading-5 text-fg-2">
             {bt(
-              "무료 클라우드를 사용할 수 없으면 로컬 코치가 제안합니다.",
+              "무료 클라우드를 사용할 수 없으면 로컬 코치가 제안해요.",
               "When free cloud processing is unavailable, the local coach provides suggestions.",
             )}
           </p>

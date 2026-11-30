@@ -152,8 +152,8 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
     specName: "Canvas",
     inV5Spec: true,
     hintKo: {
-      description: "눈금자·원근 도우미처럼 캔버스 위에 겹치는 보조선을 켜고 끕니다.",
-      tip: "페이지 추가·시퀀스는 ‘만화’ 메뉴의 페이지 관리에 있습니다.",
+      description: "눈금자나 원근 도우미처럼 캔버스 위에 겹치는 보조선을 켜고 꺼요.",
+      tip: "페이지 추가와 시퀀스는 ‘만화’ 메뉴의 페이지 관리에 있어요.",
     },
     rows: [
       part(
@@ -192,8 +192,8 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
     specName: "Layer",
     inV5Spec: true,
     hintKo: {
-      description: "레이어를 추가하고 순서를 바꾸고 잘라냅니다.",
-      tip: "메뉴를 열면 오른쪽 패널을 먼저 펼치지 않아도 레이어 순서를 바꿀 수 있습니다.",
+      description: "레이어를 추가하고, 순서를 바꾸고, 잘라내요.",
+      tip: "메뉴를 열면 오른쪽 패널을 먼저 펼치지 않아도 레이어 순서를 바꿀 수 있어요.",
     },
     rows: [
       part(
@@ -228,8 +228,8 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
     specName: "Select",
     inV5Spec: true,
     hintKo: {
-      description: "선택 도구를 고르고, 문서 전체 선택·해제·반전을 실행합니다.",
-      tip: "같은 도구를 한 번 더 고르면 꺼집니다. 툴레일에도 사각·원형·올가미가 있습니다.",
+      description: "선택 도구를 고르고, 문서 전체를 선택하거나 해제하거나 반전해요.",
+      tip: "같은 도구를 한 번 더 고르면 꺼져요. 툴레일에도 사각, 원형, 올가미 선택이 있어요.",
     },
     rows: [
       has(
@@ -270,7 +270,7 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
     labelEn: "Transform",
     specName: "Transform",
     inV5Spec: true,
-    hintKo: { description: "선택 영역과 레이어의 크기·회전·왜곡을 다룹니다." },
+    hintKo: { description: "선택 영역과 레이어의 크기, 회전, 왜곡을 다뤄요." },
     rows: [
       part("Scale/Rotate/Skew/Perspective", "선택 대상에 맞는 자유 변형 진입만. 왜곡·원근은 리터치 패널 안이다.", "transform/pixel-transform"),
       gap("Mesh Warp"),
@@ -339,7 +339,7 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
     labelEn: "Vector",
     specName: "Vector",
     inV5Spec: true,
-    hintKo: { description: "도형·프레임·화살표 같은 벡터 요소를 캔버스에 놓습니다." },
+    hintKo: { description: "도형, 프레임, 화살표 같은 벡터 요소를 캔버스에 놓아요." },
     rows: [
       part("Pen/Bezier/Shape", "SVG 도형·프레임 배치만. 베지어 편집은 없다.", "vector/elements"),
       gap(
@@ -364,7 +364,7 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
     specName: "Text & Balloon",
     inV5Spec: true,
     hintKo: {
-      description: "대사 텍스트와 말풍선을 추가합니다.",
+      description: "대사 텍스트와 말풍선을 넣어요.",
       tip: "말풍선을 먼저 놓고 안쪽을 두 번 눌러 대사를 입력하세요.",
     },
     rows: [
@@ -393,8 +393,8 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
     specName: "Comic & Story",
     inV5Spec: true,
     hintKo: {
-      description: "페이지·톤·대본·연속성까지 회차 전체를 관리합니다.",
-      tip: "콜라주는 여러 칸을 한 번에 배치할 때 씁니다.",
+      description: "페이지, 톤, 대본, 연속성까지 회차 전체를 관리해요.",
+      tip: "콜라주는 여러 칸을 한 번에 배치할 때 써요.",
     },
     rows: [
       part(
@@ -435,7 +435,7 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
     specName: "Animation",
     inV5Spec: true,
     hintKo: {
-      description: "타임라인·프레임 편집과 어니언 스킨을 켭니다.",
+      description: "타임라인과 프레임 편집, 어니언 스킨을 켜요.",
       tip: "프레임 애니메이션은 이미지 레이어를 고른 뒤 여세요.",
     },
     rows: [
@@ -460,7 +460,7 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
     specName: "3D & Physics",
     inV5Spec: true,
     hintKo: {
-      description: "데생 인형·3D 캐릭터·3D 배경을 불러와 각도를 잡습니다.",
+      description: "데생 인형, 3D 캐릭터, 3D 배경을 불러와 각도를 잡아요.",
       tip: "포즈를 잡은 뒤 캔버스로 굽고 그 위에 선을 따세요.",
     },
     rows: [
@@ -484,8 +484,8 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
     specName: "Collaboration",
     inV5Spec: true,
     hintKo: {
-      description: "공유 권한·댓글·검토 승인을 엽니다.",
-      tip: "라이브 세션과 참여자 현황도 팀 패널 안에 있습니다.",
+      description: "공유 권한, 댓글, 검토 승인을 열어요.",
+      tip: "라이브 세션과 참여자 현황도 팀 패널 안에 있어요.",
     },
     rows: [
       has("Share/Permission", "collaboration/team"),
@@ -510,8 +510,8 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
     specName: "Window",
     inV5Spec: true,
     hintKo: {
-      description: "패널을 여닫고 작업공간 밀도와 보조 창을 고릅니다.",
-      tip: "‘캔버스만’은 ` 키로도 바로 들어갑니다.",
+      description: "패널을 열고 닫거나 작업공간 밀도와 보조 창을 골라요.",
+      tip: "‘캔버스만’은 ` 키로도 바로 들어가요.",
     },
     rows: [
       part(
@@ -535,7 +535,7 @@ export const STUDIO_MENU_GROUP_SPEC: readonly StudioMenuGroupSpec[] = Object.fre
         "메뉴바의 상시 명령 바 — 표시 전환과 8슬롯 사용자화(기본: 실행취소·다시실행·초안 저장·내보내기 옵션·화면 맞춤). 드래그 재배치와 구분자 편집은 없다.",
         "window/command-bar",
       ),
-      part("Asset Vault", "템플릿·에셋 패널.", "window/template"),
+      part("Asset Vault", "템플릿·소재 패널.", "window/template"),
       part("Reference Desk", "참고 이미지 창 토글(단일 행).", "window/reference-window"),
       gap("Capability Center"),
       gap("Diagnostics"),

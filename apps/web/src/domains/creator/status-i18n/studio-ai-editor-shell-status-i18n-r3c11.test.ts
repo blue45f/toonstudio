@@ -214,10 +214,10 @@ describe("studio ai/editor-shell/shared-ai status i18n r3c11", () => {
     expectParity(blocks, AI_STATUS_NEW_KEYS);
     expect(blocks.ko["studio.aiStatus.gen3d.failed"]).toBe("생성 실패");
     expect(blocks.ko["studio.aiStatus.referencePack.roleLimitReached"]).toBe(
-      "{role} 역할은 최대 {max}개까지 연결할 수 있습니다.",
+      "{role} 역할은 최대 {max}개까지 연결할 수 있어요.",
     );
     expect(blocks.ko["studio.aiStatus.canon.imageReadFailed"]).toBe(
-      "이미지를 읽지 못했습니다. 다른 파일로 올려 주세요.",
+      "이미지를 읽지 못했어요. 다른 파일로 올려 주세요.",
     );
   });
 
@@ -238,7 +238,7 @@ describe("studio ai/editor-shell/shared-ai status i18n r3c11", () => {
     expect(Object.keys(blocks.ko).length).toBe(EDITOR_SHELL_KEYS.length);
     expectParity(blocks, EDITOR_SHELL_KEYS);
     expect(blocks.ko["studio.editorShellStatus.dialogs.dccGateCheckFailedLabel"]).toBe(
-      "3D 편집 권한을 확인하지 못했습니다.",
+      "3D 편집 권한을 확인하지 못했어요.",
     );
     expect(blocks.ko["studio.editorShellStatus.workspace.brushLibraryOpening"]).toBe(
       "브러시 라이브러리를 여는 중…",

@@ -135,7 +135,7 @@ describe("admin lazy i18n loader", () => {
   it("권한 없음 게이트 문구에 내부 구성 힌트를 노출하지 않는다", () => {
     const body = resolveI18nValue("ko-KR", "admin.gate.forbiddenBody");
     expect(body).toBe(
-      "이 계정에는 관리자 권한이 없습니다. 권한이 필요하면 운영자에게 문의하세요.",
+      "이 계정에는 관리자 권한이 없어요. 권한이 필요하면 운영자에게 문의하세요.",
     );
     expect(body).not.toMatch(/ADMIN_EMAILS|users\.role/);
   });

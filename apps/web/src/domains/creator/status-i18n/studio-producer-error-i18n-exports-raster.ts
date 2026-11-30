@@ -65,8 +65,8 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.pdfVector.xmpTooLarge": "PDF XMP 메타데이터가 1MiB 안전 예산을 초과했어요.",
   "studio.producerError.pdfVector.iccRequired": "PDF/A·PDF/X 후보에는 권리가 확인된 ICC OutputIntent가 필요해요.",
   "studio.producerError.pdfVector.iccTooShort": "PDF OutputIntent ICC 프로파일이 너무 짧아요.",
-  "studio.producerError.pdfVector.iccLengthMismatch": "PDF OutputIntent ICC 프로파일의 선언 크기와 실제 크기가 다릅니다.",
-  "studio.producerError.pdfVector.iccSignatureInvalid": "PDF OutputIntent에 유효한 ICC 프로파일 서명이 없습니다.",
+  "studio.producerError.pdfVector.iccLengthMismatch": "PDF OutputIntent ICC 프로파일의 선언 크기와 실제 크기가 달라요.",
+  "studio.producerError.pdfVector.iccSignatureInvalid": "PDF OutputIntent에 유효한 ICC 프로파일 서명이 없어요.",
   "studio.producerError.pdfVector.iccColorSpaceMismatch": "PDF OutputIntent의 ICC 색공간과 성분 수가 일치하지 않아요.",
   "studio.producerError.pdfVector.trimBoxRequired": "PDF/X-4 페이지 {page}에는 TrimBox가 필요해요.",
   "studio.producerError.pdfVector.trimBoxOutside": "PDF/X-4 페이지 {page}의 TrimBox가 MediaBox를 벗어났어요.",
@@ -152,8 +152,8 @@ const PDF_VECTOR_ERROR_KO: Readonly<Record<StudioPdfVectorErrorCode, string>> = 
   xmpTooLarge: "PDF XMP 메타데이터가 1MiB 안전 예산을 초과했어요.",
   iccRequired: "PDF/A·PDF/X 후보에는 권리가 확인된 ICC OutputIntent가 필요해요.",
   iccTooShort: "PDF OutputIntent ICC 프로파일이 너무 짧아요.",
-  iccLengthMismatch: "PDF OutputIntent ICC 프로파일의 선언 크기와 실제 크기가 다릅니다.",
-  iccSignatureInvalid: "PDF OutputIntent에 유효한 ICC 프로파일 서명이 없습니다.",
+  iccLengthMismatch: "PDF OutputIntent ICC 프로파일의 선언 크기와 실제 크기가 달라요.",
+  iccSignatureInvalid: "PDF OutputIntent에 유효한 ICC 프로파일 서명이 없어요.",
   iccColorSpaceMismatch: "PDF OutputIntent의 ICC 색공간과 성분 수가 일치하지 않아요.",
   trimBoxRequired: "PDF/X-4 페이지 {page}에는 TrimBox가 필요해요.",
   trimBoxOutside: "PDF/X-4 페이지 {page}의 TrimBox가 MediaBox를 벗어났어요.",
@@ -211,37 +211,37 @@ export function resolveStudioPdfVectorErrorFromCause(cause: unknown): string | n
 // ---------------------------------------------------------------------------
 
 registerI18nLocaleEntries("ko", {
-  "studio.producerError.rasterEdit.invalidPageId": "편집용 복사본을 연결할 페이지를 찾지 못했습니다.",
-  "studio.producerError.rasterEdit.invalidDimensionsSource": "현재 페이지는 {requestedPixels}픽셀로 필터 허용치 {maxPixelCount}픽셀을 넘습니다. 페이지를 나누거나 해상도를 낮춰 주세요.",
-  "studio.producerError.rasterEdit.invalidDimensionsPage": "페이지 크기가 올바르지 않습니다. 양수 정수 해상도로 조정해 주세요.",
-  "studio.producerError.rasterEdit.sourceSelectionMismatchEmpty": "요청한 합성 원본 {ids}이(가) 숨김·제외·누락 또는 완전 투명 상태입니다. 표시 상태와 대상을 다시 확인해 주세요.",
-  "studio.producerError.rasterEdit.sourceSelectionMismatchChanged": "숨김 대상으로 지정한 원본 {ids}을(를) 현재 문서에서 찾지 못했습니다.",
-  "studio.producerError.rasterEdit.noVisibleSourceDefault": "편집용 복사본으로 만들 표시 레이어가 없습니다.",
-  "studio.producerError.rasterEdit.noVisibleSourcePixelSelection": "픽셀 선택용 복사본으로 만들 표시 요소가 없습니다. 완전 투명·숨김 레이어가 아닌 선이나 객체를 먼저 추가해 주세요.",
-  "studio.producerError.rasterEdit.sourceLocked": "잠긴 원본 {ids}은(는) 숨길 수 없습니다. 요소 또는 그룹 잠금을 해제한 뒤 다시 시도해 주세요.",
-  "studio.producerError.rasterEdit.sourceBudgetExceededPixels": "표시 레이어 데이터를 안전하게 읽지 못해 편집용 복사본을 만들지 않았습니다.",
-  "studio.producerError.rasterEdit.sourceBudgetExceededBytes": "표시 레이어 데이터가 안전 처리 한도를 넘었습니다. 페이지를 나누거나 표시 레이어 수를 줄여 주세요.",
-  "studio.producerError.rasterEdit.svgBudgetExceeded": "현재 모습의 복사본 데이터가 안전 처리 한도를 넘었습니다. 페이지를 나누거나 표시 레이어 수를 줄여 주세요.",
-  "studio.producerError.rasterEdit.stalePlan": "편집용 래스터를 준비하는 동안 페이지 내용이나 잠금 상태가 바뀌었습니다. 최신 화면에서 다시 시도해 주세요.",
-  "studio.producerError.rasterEdit.invalidCompositeNotPng": "래스터 합성 결과가 올바른 PNG가 아니어서 원본을 변경하지 않았습니다.",
-  "studio.producerError.rasterEdit.invalidCompositePngTooLarge": "필터 합성 PNG가 허용치 {maxBytes}바이트를 넘어 적용하지 않았습니다. 페이지를 나누거나 해상도를 낮춰 주세요.",
-  "studio.producerError.rasterEdit.invalidCompositeLayerMismatch": "필터 합성 레이어가 현재 페이지와 일치하지 않아 원본을 변경하지 않았습니다.",
-  "studio.producerError.rasterEdit.fidelityPrefix": "현재 모습의 복사본을 안전하게 만들지 못해 원본은 그대로 유지했습니다.",
-  "studio.producerError.rasterEdit.fidelityActionWrap": "말풍선·글상자의 글이 상자보다 길어 자동으로 줄이 바뀝니다. 상자를 조금 넓히거나 원하는 자리에서 엔터로 줄을 나눈 뒤 다시 시도해 주세요.",
-  "studio.producerError.rasterEdit.fidelityActionVertical": "세로쓰기 안의 영문·숫자 배치가 달라질 수 있습니다. 해당 텍스트를 가로쓰기로 바꾸거나 줄을 직접 나눈 뒤 다시 시도해 주세요.",
-  "studio.producerError.rasterEdit.fidelityActionExternal": "인터넷 주소로 연결된 이미지가 있습니다. 이미지를 작업 파일에 다시 넣거나 해당 레이어를 잠시 숨긴 뒤 다시 시도해 주세요.",
+  "studio.producerError.rasterEdit.invalidPageId": "편집용 복사본을 연결할 페이지를 찾지 못했어요.",
+  "studio.producerError.rasterEdit.invalidDimensionsSource": "현재 페이지는 {requestedPixels}픽셀로 필터 허용치 {maxPixelCount}픽셀을 넘어요. 페이지를 나누거나 해상도를 낮춰 주세요.",
+  "studio.producerError.rasterEdit.invalidDimensionsPage": "페이지 크기가 올바르지 않아요. 양수 정수 해상도로 조정해 주세요.",
+  "studio.producerError.rasterEdit.sourceSelectionMismatchEmpty": "요청한 합성 원본 {ids}이(가) 숨김·제외·누락 또는 완전 투명 상태예요. 표시 상태와 대상을 다시 확인해 주세요.",
+  "studio.producerError.rasterEdit.sourceSelectionMismatchChanged": "숨김 대상으로 지정한 원본 {ids}을(를) 현재 문서에서 찾지 못했어요.",
+  "studio.producerError.rasterEdit.noVisibleSourceDefault": "편집용 복사본으로 만들 표시 레이어가 없어요.",
+  "studio.producerError.rasterEdit.noVisibleSourcePixelSelection": "픽셀 선택용 복사본으로 만들 표시 요소가 없어요. 완전 투명·숨김 레이어가 아닌 선이나 객체를 먼저 추가해 주세요.",
+  "studio.producerError.rasterEdit.sourceLocked": "잠긴 원본 {ids}은(는) 숨길 수 없어요. 요소 또는 그룹 잠금을 해제한 뒤 다시 시도해 주세요.",
+  "studio.producerError.rasterEdit.sourceBudgetExceededPixels": "표시 레이어 데이터를 안전하게 읽지 못해 편집용 복사본을 만들지 않았어요.",
+  "studio.producerError.rasterEdit.sourceBudgetExceededBytes": "표시 레이어 데이터가 안전 처리 한도를 넘었어요. 페이지를 나누거나 표시 레이어 수를 줄여 주세요.",
+  "studio.producerError.rasterEdit.svgBudgetExceeded": "현재 모습의 복사본 데이터가 안전 처리 한도를 넘었어요. 페이지를 나누거나 표시 레이어 수를 줄여 주세요.",
+  "studio.producerError.rasterEdit.stalePlan": "편집용 래스터를 준비하는 동안 페이지 내용이나 잠금 상태가 바뀌었어요. 최신 화면에서 다시 시도해 주세요.",
+  "studio.producerError.rasterEdit.invalidCompositeNotPng": "래스터 합성 결과가 올바른 PNG가 아니어서 원본을 변경하지 않았어요.",
+  "studio.producerError.rasterEdit.invalidCompositePngTooLarge": "필터 합성 PNG가 허용치 {maxBytes}바이트를 넘어 적용하지 않았어요. 페이지를 나누거나 해상도를 낮춰 주세요.",
+  "studio.producerError.rasterEdit.invalidCompositeLayerMismatch": "필터 합성 레이어가 현재 페이지와 일치하지 않아 원본을 변경하지 않았어요.",
+  "studio.producerError.rasterEdit.fidelityPrefix": "현재 모습의 복사본을 안전하게 만들지 못해 원본은 그대로 유지했어요.",
+  "studio.producerError.rasterEdit.fidelityActionWrap": "말풍선·글상자의 글이 상자보다 길어 자동으로 줄이 바뀌어요. 상자를 조금 넓히거나 원하는 자리에서 엔터로 줄을 나눈 뒤 다시 시도해 주세요.",
+  "studio.producerError.rasterEdit.fidelityActionVertical": "세로쓰기 안의 영문·숫자 배치가 달라질 수 있어요. 해당 텍스트를 가로쓰기로 바꾸거나 줄을 직접 나눈 뒤 다시 시도해 주세요.",
+  "studio.producerError.rasterEdit.fidelityActionExternal": "인터넷 주소로 연결된 이미지가 있어요. 이미지를 작업 파일에 다시 넣거나 해당 레이어를 잠시 숨긴 뒤 다시 시도해 주세요.",
   "studio.producerError.rasterEdit.fidelityActionBlend": "지원되지 않는 혼합 모드 또는 아래 레이어로 자르기 설정을 잠시 끈 뒤 다시 시도해 주세요.",
   "studio.producerError.rasterEdit.fidelityActionFilterEffect": "기존 색보정 효과를 확정하거나 잠시 끈 뒤 다시 시도해 주세요.",
-  "studio.producerError.rasterEdit.fidelityActionStructure": "레이어 구조가 올바르지 않습니다. 해당 레이어를 그룹에서 꺼내거나 복제한 새 레이어로 교체한 뒤 다시 시도해 주세요.",
+  "studio.producerError.rasterEdit.fidelityActionStructure": "레이어 구조가 올바르지 않아요. 해당 레이어를 그룹에서 꺼내거나 복제한 새 레이어로 교체한 뒤 다시 시도해 주세요.",
   "studio.producerError.rasterEdit.fidelityActionFallback": "지원되지 않는 효과나 레이어 설정을 잠시 끄거나 해당 레이어를 숨긴 뒤 다시 시도해 주세요.",
-  "studio.producerError.rasterEdit.aborted": "편집용 래스터 복사본 준비를 취소했습니다.",
-  "studio.producerError.rasterEdit.filterStale": "필터를 준비하는 동안 페이지 내용이 바뀌었습니다. 최신 화면에서 다시 시도해 주세요.",
-  "studio.producerError.rasterEdit.filterResolutionMismatch": "필터 합성 결과의 해상도가 현재 페이지와 다릅니다. 페이지 크기를 확인한 뒤 다시 시도해 주세요.",
-  "studio.producerError.rasterEdit.filterLayerCountMismatch": "필터 합성 결과의 레이어 수가 현재 페이지와 다릅니다. 최신 화면에서 다시 시도해 주세요.",
-  "studio.producerError.rasterEdit.filterNotPng": "필터 합성 결과가 올바른 PNG가 아닙니다. 레이어를 단순화한 뒤 다시 시도해 주세요.",
-  "studio.producerError.rasterEdit.filterPngTooLarge": "필터 합성 PNG가 {pngBytes}바이트로 허용치 {maxBytes}바이트를 넘습니다. 페이지를 나누거나 해상도와 레이어 복잡도를 낮춰 주세요.",
-  "studio.producerError.rasterEdit.copyIdRequired": "편집용 래스터 복사본 id가 필요합니다.",
-  "studio.producerError.rasterEdit.copyResultMismatch": "편집용 래스터 복사본 결과가 현재 계획과 일치하지 않습니다.",
+  "studio.producerError.rasterEdit.aborted": "편집용 래스터 복사본 준비를 취소했어요.",
+  "studio.producerError.rasterEdit.filterStale": "필터를 준비하는 동안 페이지 내용이 바뀌었어요. 최신 화면에서 다시 시도해 주세요.",
+  "studio.producerError.rasterEdit.filterResolutionMismatch": "필터 합성 결과의 해상도가 현재 페이지와 달라요. 페이지 크기를 확인한 뒤 다시 시도해 주세요.",
+  "studio.producerError.rasterEdit.filterLayerCountMismatch": "필터 합성 결과의 레이어 수가 현재 페이지와 달라요. 최신 화면에서 다시 시도해 주세요.",
+  "studio.producerError.rasterEdit.filterNotPng": "필터 합성 결과가 올바른 PNG가 아니에요. 레이어를 단순화한 뒤 다시 시도해 주세요.",
+  "studio.producerError.rasterEdit.filterPngTooLarge": "필터 합성 PNG가 {pngBytes}바이트로 허용치 {maxBytes}바이트를 넘어요. 페이지를 나누거나 해상도와 레이어 복잡도를 낮춰 주세요.",
+  "studio.producerError.rasterEdit.copyIdRequired": "편집용 래스터 복사본 id가 필요해요.",
+  "studio.producerError.rasterEdit.copyResultMismatch": "편집용 래스터 복사본 결과가 현재 계획과 일치하지 않아요.",
 });
 
 registerI18nLocaleEntries("en", {
@@ -299,21 +299,21 @@ const RASTER_EDIT_REASON_KEYS: Readonly<Record<string, string>> = {
 
 /** 키별 ko 원문 템플릿 — 미등록 로케일·미해석 시 폴백이며 이관 전 원문과 동일하다. */
 const RASTER_EDIT_REASON_KO: Readonly<Record<string, string>> = {
-  "studio.producerError.rasterEdit.invalidPageId": "편집용 복사본을 연결할 페이지를 찾지 못했습니다.",
-  "studio.producerError.rasterEdit.invalidDimensionsSource": "현재 페이지는 {requestedPixels}픽셀로 필터 허용치 {maxPixelCount}픽셀을 넘습니다. 페이지를 나누거나 해상도를 낮춰 주세요.",
-  "studio.producerError.rasterEdit.invalidDimensionsPage": "페이지 크기가 올바르지 않습니다. 양수 정수 해상도로 조정해 주세요.",
-  "studio.producerError.rasterEdit.sourceSelectionMismatchEmpty": "요청한 합성 원본 {ids}이(가) 숨김·제외·누락 또는 완전 투명 상태입니다. 표시 상태와 대상을 다시 확인해 주세요.",
-  "studio.producerError.rasterEdit.sourceSelectionMismatchChanged": "숨김 대상으로 지정한 원본 {ids}을(를) 현재 문서에서 찾지 못했습니다.",
-  "studio.producerError.rasterEdit.noVisibleSourceDefault": "편집용 복사본으로 만들 표시 레이어가 없습니다.",
-  "studio.producerError.rasterEdit.noVisibleSourcePixelSelection": "픽셀 선택용 복사본으로 만들 표시 요소가 없습니다. 완전 투명·숨김 레이어가 아닌 선이나 객체를 먼저 추가해 주세요.",
-  "studio.producerError.rasterEdit.sourceLocked": "잠긴 원본 {ids}은(는) 숨길 수 없습니다. 요소 또는 그룹 잠금을 해제한 뒤 다시 시도해 주세요.",
-  "studio.producerError.rasterEdit.sourceBudgetExceededPixels": "표시 레이어 데이터를 안전하게 읽지 못해 편집용 복사본을 만들지 않았습니다.",
-  "studio.producerError.rasterEdit.sourceBudgetExceededBytes": "표시 레이어 데이터가 안전 처리 한도를 넘었습니다. 페이지를 나누거나 표시 레이어 수를 줄여 주세요.",
-  "studio.producerError.rasterEdit.svgBudgetExceeded": "현재 모습의 복사본 데이터가 안전 처리 한도를 넘었습니다. 페이지를 나누거나 표시 레이어 수를 줄여 주세요.",
-  "studio.producerError.rasterEdit.stalePlan": "편집용 래스터를 준비하는 동안 페이지 내용이나 잠금 상태가 바뀌었습니다. 최신 화면에서 다시 시도해 주세요.",
-  "studio.producerError.rasterEdit.invalidCompositeNotPng": "래스터 합성 결과가 올바른 PNG가 아니어서 원본을 변경하지 않았습니다.",
-  "studio.producerError.rasterEdit.invalidCompositePngTooLarge": "필터 합성 PNG가 허용치 {maxBytes}바이트를 넘어 적용하지 않았습니다. 페이지를 나누거나 해상도를 낮춰 주세요.",
-  "studio.producerError.rasterEdit.invalidCompositeLayerMismatch": "필터 합성 레이어가 현재 페이지와 일치하지 않아 원본을 변경하지 않았습니다.",
+  "studio.producerError.rasterEdit.invalidPageId": "편집용 복사본을 연결할 페이지를 찾지 못했어요.",
+  "studio.producerError.rasterEdit.invalidDimensionsSource": "현재 페이지는 {requestedPixels}픽셀로 필터 허용치 {maxPixelCount}픽셀을 넘어요. 페이지를 나누거나 해상도를 낮춰 주세요.",
+  "studio.producerError.rasterEdit.invalidDimensionsPage": "페이지 크기가 올바르지 않아요. 양수 정수 해상도로 조정해 주세요.",
+  "studio.producerError.rasterEdit.sourceSelectionMismatchEmpty": "요청한 합성 원본 {ids}이(가) 숨김·제외·누락 또는 완전 투명 상태예요. 표시 상태와 대상을 다시 확인해 주세요.",
+  "studio.producerError.rasterEdit.sourceSelectionMismatchChanged": "숨김 대상으로 지정한 원본 {ids}을(를) 현재 문서에서 찾지 못했어요.",
+  "studio.producerError.rasterEdit.noVisibleSourceDefault": "편집용 복사본으로 만들 표시 레이어가 없어요.",
+  "studio.producerError.rasterEdit.noVisibleSourcePixelSelection": "픽셀 선택용 복사본으로 만들 표시 요소가 없어요. 완전 투명·숨김 레이어가 아닌 선이나 객체를 먼저 추가해 주세요.",
+  "studio.producerError.rasterEdit.sourceLocked": "잠긴 원본 {ids}은(는) 숨길 수 없어요. 요소 또는 그룹 잠금을 해제한 뒤 다시 시도해 주세요.",
+  "studio.producerError.rasterEdit.sourceBudgetExceededPixels": "표시 레이어 데이터를 안전하게 읽지 못해 편집용 복사본을 만들지 않았어요.",
+  "studio.producerError.rasterEdit.sourceBudgetExceededBytes": "표시 레이어 데이터가 안전 처리 한도를 넘었어요. 페이지를 나누거나 표시 레이어 수를 줄여 주세요.",
+  "studio.producerError.rasterEdit.svgBudgetExceeded": "현재 모습의 복사본 데이터가 안전 처리 한도를 넘었어요. 페이지를 나누거나 표시 레이어 수를 줄여 주세요.",
+  "studio.producerError.rasterEdit.stalePlan": "편집용 래스터를 준비하는 동안 페이지 내용이나 잠금 상태가 바뀌었어요. 최신 화면에서 다시 시도해 주세요.",
+  "studio.producerError.rasterEdit.invalidCompositeNotPng": "래스터 합성 결과가 올바른 PNG가 아니어서 원본을 변경하지 않았어요.",
+  "studio.producerError.rasterEdit.invalidCompositePngTooLarge": "필터 합성 PNG가 허용치 {maxBytes}바이트를 넘어 적용하지 않았어요. 페이지를 나누거나 해상도를 낮춰 주세요.",
+  "studio.producerError.rasterEdit.invalidCompositeLayerMismatch": "필터 합성 레이어가 현재 페이지와 일치하지 않아 원본을 변경하지 않았어요.",
 };
 
 const RASTER_EDIT_FIDELITY_ACTION_KEYS: Readonly<Record<string, string>> = {
@@ -327,12 +327,12 @@ const RASTER_EDIT_FIDELITY_ACTION_KEYS: Readonly<Record<string, string>> = {
 };
 
 const RASTER_EDIT_FIDELITY_ACTION_KO: Readonly<Record<string, string>> = {
-  "studio.producerError.rasterEdit.fidelityActionWrap": "말풍선·글상자의 글이 상자보다 길어 자동으로 줄이 바뀝니다. 상자를 조금 넓히거나 원하는 자리에서 엔터로 줄을 나눈 뒤 다시 시도해 주세요.",
-  "studio.producerError.rasterEdit.fidelityActionVertical": "세로쓰기 안의 영문·숫자 배치가 달라질 수 있습니다. 해당 텍스트를 가로쓰기로 바꾸거나 줄을 직접 나눈 뒤 다시 시도해 주세요.",
-  "studio.producerError.rasterEdit.fidelityActionExternal": "인터넷 주소로 연결된 이미지가 있습니다. 이미지를 작업 파일에 다시 넣거나 해당 레이어를 잠시 숨긴 뒤 다시 시도해 주세요.",
+  "studio.producerError.rasterEdit.fidelityActionWrap": "말풍선·글상자의 글이 상자보다 길어 자동으로 줄이 바뀌어요. 상자를 조금 넓히거나 원하는 자리에서 엔터로 줄을 나눈 뒤 다시 시도해 주세요.",
+  "studio.producerError.rasterEdit.fidelityActionVertical": "세로쓰기 안의 영문·숫자 배치가 달라질 수 있어요. 해당 텍스트를 가로쓰기로 바꾸거나 줄을 직접 나눈 뒤 다시 시도해 주세요.",
+  "studio.producerError.rasterEdit.fidelityActionExternal": "인터넷 주소로 연결된 이미지가 있어요. 이미지를 작업 파일에 다시 넣거나 해당 레이어를 잠시 숨긴 뒤 다시 시도해 주세요.",
   "studio.producerError.rasterEdit.fidelityActionBlend": "지원되지 않는 혼합 모드 또는 아래 레이어로 자르기 설정을 잠시 끈 뒤 다시 시도해 주세요.",
   "studio.producerError.rasterEdit.fidelityActionFilterEffect": "기존 색보정 효과를 확정하거나 잠시 끈 뒤 다시 시도해 주세요.",
-  "studio.producerError.rasterEdit.fidelityActionStructure": "레이어 구조가 올바르지 않습니다. 해당 레이어를 그룹에서 꺼내거나 복제한 새 레이어로 교체한 뒤 다시 시도해 주세요.",
+  "studio.producerError.rasterEdit.fidelityActionStructure": "레이어 구조가 올바르지 않아요. 해당 레이어를 그룹에서 꺼내거나 복제한 새 레이어로 교체한 뒤 다시 시도해 주세요.",
   "studio.producerError.rasterEdit.fidelityActionFallback": "지원되지 않는 효과나 레이어 설정을 잠시 끄거나 해당 레이어를 숨긴 뒤 다시 시도해 주세요.",
 };
 
@@ -340,7 +340,7 @@ const RASTER_EDIT_FIDELITY_ACTION_KO: Readonly<Record<string, string>> = {
 function resolveRasterEditFidelityReason(params?: Readonly<Record<string, string>>): string {
   const prefix = resolveProducerError(
     "studio.producerError.rasterEdit.fidelityPrefix",
-    "현재 모습의 복사본을 안전하게 만들지 못해 원본은 그대로 유지했습니다.",
+    "현재 모습의 복사본을 안전하게 만들지 못해 원본은 그대로 유지했어요.",
   );
   const layers = params?.layers ?? "";
   const moreCount = params?.moreCount ?? "";
@@ -381,14 +381,14 @@ const RASTER_EDIT_ERROR_KEYS: Readonly<Record<StudioRasterEditErrorCode, string>
 };
 
 const RASTER_EDIT_ERROR_KO: Readonly<Record<StudioRasterEditErrorCode, string>> = {
-  aborted: "편집용 래스터 복사본 준비를 취소했습니다.",
-  filterStale: "필터를 준비하는 동안 페이지 내용이 바뀌었습니다. 최신 화면에서 다시 시도해 주세요.",
-  filterResolutionMismatch: "필터 합성 결과의 해상도가 현재 페이지와 다릅니다. 페이지 크기를 확인한 뒤 다시 시도해 주세요.",
-  filterLayerCountMismatch: "필터 합성 결과의 레이어 수가 현재 페이지와 다릅니다. 최신 화면에서 다시 시도해 주세요.",
-  filterNotPng: "필터 합성 결과가 올바른 PNG가 아닙니다. 레이어를 단순화한 뒤 다시 시도해 주세요.",
-  filterPngTooLarge: "필터 합성 PNG가 {pngBytes}바이트로 허용치 {maxBytes}바이트를 넘습니다. 페이지를 나누거나 해상도와 레이어 복잡도를 낮춰 주세요.",
-  copyIdRequired: "편집용 래스터 복사본 id가 필요합니다.",
-  copyResultMismatch: "편집용 래스터 복사본 결과가 현재 계획과 일치하지 않습니다.",
+  aborted: "편집용 래스터 복사본 준비를 취소했어요.",
+  filterStale: "필터를 준비하는 동안 페이지 내용이 바뀌었어요. 최신 화면에서 다시 시도해 주세요.",
+  filterResolutionMismatch: "필터 합성 결과의 해상도가 현재 페이지와 달라요. 페이지 크기를 확인한 뒤 다시 시도해 주세요.",
+  filterLayerCountMismatch: "필터 합성 결과의 레이어 수가 현재 페이지와 달라요. 최신 화면에서 다시 시도해 주세요.",
+  filterNotPng: "필터 합성 결과가 올바른 PNG가 아니에요. 레이어를 단순화한 뒤 다시 시도해 주세요.",
+  filterPngTooLarge: "필터 합성 PNG가 {pngBytes}바이트로 허용치 {maxBytes}바이트를 넘어요. 페이지를 나누거나 해상도와 레이어 복잡도를 낮춰 주세요.",
+  copyIdRequired: "편집용 래스터 복사본 id가 필요해요.",
+  copyResultMismatch: "편집용 래스터 복사본 결과가 현재 계획과 일치하지 않아요.",
 };
 
 /** 표시 지점 전용 해석 (rasterEdit throw 오류): 구조화 오류를 직접 받는 표시 지점이 부른다. */

@@ -690,13 +690,13 @@ export function installStudioCreatorPack(
 ): StudioCreatorPackInstallResult {
   const validation = validateStudioCreatorPack(pack);
   if (!validation.valid) {
-    return { status: "invalid", installedCount: 0, message: validation.issues[0] ?? frozenStatus6Text("studio.frozenStatus6.packRuntime.validationFailed", "팩 검증에 실패했습니다.") };
+    return { status: "invalid", installedCount: 0, message: validation.issues[0] ?? frozenStatus6Text("studio.frozenStatus6.packRuntime.validationFailed", "팩 검증에 실패했어요.") };
   }
   if (pack.entries.every((entry) => entry.delivery.mode === "builtin-ref")) {
-    return { status: "bundled", installedCount: pack.entries.length, message: frozenStatus6Text("studio.frozenStatus6.packRuntime.bundledReference", "이미 Studio에 내장된 안정적인 참조입니다.") };
+    return { status: "bundled", installedCount: pack.entries.length, message: frozenStatus6Text("studio.frozenStatus6.packRuntime.bundledReference", "이미 Studio에 내장된 안정적인 참조예요.") };
   }
   if (!storage) {
-    return { status: "storage-error", installedCount: 0, message: frozenStatus6Text("studio.frozenStatus6.packRuntime.storageUnavailable", "브라우저 로컬 저장소를 사용할 수 없습니다.") };
+    return { status: "storage-error", installedCount: 0, message: frozenStatus6Text("studio.frozenStatus6.packRuntime.storageUnavailable", "브라우저 로컬 저장소를 사용할 수 없어요.") };
   }
   const marker = loadStudioMarketplaceLibrary(storage).packages.find(
     (entry) => entry.packageId === pack.metadata.id,
@@ -715,7 +715,7 @@ export function installStudioCreatorPack(
     };
   }
   if (inspectStudioCreatorPackInstallState(pack, storage) === "installed") {
-    return { status: "already-installed", installedCount: pack.entries.length, message: frozenStatus6Text("studio.frozenStatus6.packRuntime.alreadyInstalled", "동일한 버전이 이미 실제 도구 라이브러리에 설치되어 있습니다.") };
+    return { status: "already-installed", installedCount: pack.entries.length, message: frozenStatus6Text("studio.frozenStatus6.packRuntime.alreadyInstalled", "동일한 버전이 이미 실제 도구 라이브러리에 설치되어 있어요.") };
   }
 
   const snapshot = captureStorage(storage);
@@ -723,7 +723,7 @@ export function installStudioCreatorPack(
     return {
       status: "storage-error",
       installedCount: 0,
-      message: frozenStatus6Text("studio.frozenStatus6.packRuntime.installStorageUnreadable", "브라우저 로컬 저장소를 안전하게 읽을 수 없어 설치하지 않았습니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.packRuntime.installStorageUnreadable", "브라우저 로컬 저장소를 안전하게 읽을 수 없어 설치하지 않았어요."),
     };
   }
   const runtimeStatus = pack.metadata.kind === "brush"
@@ -737,8 +737,8 @@ export function installStudioCreatorPack(
     restoreStorage(storage, snapshot);
     return { status: runtimeStatus, installedCount: 0,
       message: runtimeStatus === "full"
-        ? frozenStatus6Text("studio.frozenStatus6.packRuntime.libraryFull", "해당 Studio 라이브러리가 가득 차서 아무 항목도 설치하지 않았습니다.")
-        : frozenStatus6Text("studio.frozenStatus6.packRuntime.installIncompleteRolledBack", "설치를 완료하지 못해 기존 로컬 라이브러리 상태로 되돌렸습니다."),
+        ? frozenStatus6Text("studio.frozenStatus6.packRuntime.libraryFull", "해당 Studio 라이브러리가 가득 차서 아무 항목도 설치하지 않았어요.")
+        : frozenStatus6Text("studio.frozenStatus6.packRuntime.installIncompleteRolledBack", "설치를 완료하지 못해 기존 로컬 라이브러리 상태로 되돌렸어요."),
     };
   }
 
@@ -752,7 +752,7 @@ export function installStudioCreatorPack(
     || !hasRuntimeItems(pack, storage)
   ) {
     restoreStorage(storage, snapshot);
-    return { status: "storage-error", installedCount: 0, message: frozenStatus6Text("studio.frozenStatus6.packRuntime.installRolledBack", "설치 확인에 실패해 기존 상태로 되돌렸습니다.") };
+    return { status: "storage-error", installedCount: 0, message: frozenStatus6Text("studio.frozenStatus6.packRuntime.installRolledBack", "설치 확인에 실패해 기존 상태로 되돌렸어요.") };
   }
   return {
     status: "installed",
@@ -826,21 +826,21 @@ export function uninstallStudioCreatorPack(
     return {
       status: "invalid",
       installedCount: 0,
-      message: validation.issues[0] ?? frozenStatus6Text("studio.frozenStatus6.packRuntime.validationFailed", "팩 검증에 실패했습니다."),
+      message: validation.issues[0] ?? frozenStatus6Text("studio.frozenStatus6.packRuntime.validationFailed", "팩 검증에 실패했어요."),
     };
   }
   if (pack.entries.every((entry) => entry.delivery.mode === "builtin-ref")) {
     return {
       status: "bundled",
       installedCount: 0,
-      message: frozenStatus6Text("studio.frozenStatus6.packRuntime.bundledNotRemovable", "Studio 내장 참조는 로컬 라이브러리에서 제거하지 않습니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.packRuntime.bundledNotRemovable", "Studio 내장 참조는 로컬 라이브러리에서 제거하지 않아요."),
     };
   }
   if (!storage) {
     return {
       status: "storage-error",
       installedCount: 0,
-      message: frozenStatus6Text("studio.frozenStatus6.packRuntime.storageUnavailable", "브라우저 로컬 저장소를 사용할 수 없습니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.packRuntime.storageUnavailable", "브라우저 로컬 저장소를 사용할 수 없어요."),
     };
   }
 
@@ -853,7 +853,7 @@ export function uninstallStudioCreatorPack(
     return {
       status: "already-uninstalled",
       installedCount: 0,
-      message: frozenStatus6Text("studio.frozenStatus6.packRuntime.noLocalItems", "이 팩이 만든 로컬 항목이 없습니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.packRuntime.noLocalItems", "이 팩이 만든 로컬 항목이 없어요."),
     };
   }
 
@@ -862,7 +862,7 @@ export function uninstallStudioCreatorPack(
     return {
       status: "storage-error",
       installedCount: 0,
-      message: frozenStatus6Text("studio.frozenStatus6.packRuntime.removeStorageUnreadable", "브라우저 로컬 저장소를 안전하게 읽을 수 없어 제거하지 않았습니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.packRuntime.removeStorageUnreadable", "브라우저 로컬 저장소를 안전하게 읽을 수 없어 제거하지 않았어요."),
     };
   }
   const nextLibrary = removeStudioMarketplacePackageFromLibrary(
@@ -883,7 +883,7 @@ export function uninstallStudioCreatorPack(
     return {
       status: "storage-error",
       installedCount: 0,
-      message: frozenStatus6Text("studio.frozenStatus6.packRuntime.removeRolledBack", "제거를 완료하지 못해 기존 로컬 라이브러리 상태로 되돌렸습니다."),
+      message: frozenStatus6Text("studio.frozenStatus6.packRuntime.removeRolledBack", "제거를 완료하지 못해 기존 로컬 라이브러리 상태로 되돌렸어요."),
     };
   }
   return {

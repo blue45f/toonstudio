@@ -11,9 +11,9 @@ import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
   "studio.scene3dStatus.emotionStaging.noPoseMatch": "조건(인원·성별)에 맞는 포즈가 없어요. 표정 제안은 그대로 쓸 수 있어요.",
-  "studio.scene3dStatus.posePresetGrid.exportFailed": "내보내기에 실패했습니다. 다시 시도해 주세요.",
-  "studio.scene3dStatus.posePresetGrid.fileReadFailed": "파일을 읽지 못했습니다. 다시 시도해 주세요.",
-  "studio.scene3dStatus.posePresetGrid.noMatchingPoses": "조건에 맞는 포즈가 없습니다. 필터나 검색어를 바꿔 보세요.",
+  "studio.scene3dStatus.posePresetGrid.exportFailed": "내보내기에 실패했어요. 다시 시도해 주세요.",
+  "studio.scene3dStatus.posePresetGrid.fileReadFailed": "파일을 읽지 못했어요. 다시 시도해 주세요.",
+  "studio.scene3dStatus.posePresetGrid.noMatchingPoses": "조건에 맞는 포즈가 없어요. 필터나 검색어를 바꿔 보세요.",
 });
 
 registerI18nLocaleEntries("en", {

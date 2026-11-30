@@ -374,10 +374,10 @@ export function StudioHybridDccPanel({
     const source = hybridDccSelectionSource(ws);
     if (!source) throw new Error(frozenStatus3Text("studio.frozenStatus3.hybrid.selectObjectFirst", "먼저 오브젝트를 선택하세요."));
     if (componentSelection.mode !== "object" && componentSelection.mode !== "face") {
-      throw new Error(frozenStatus3Text("studio.frozenStatus3.hybrid.faceToolGuide", "면 편집 도구입니다. 3번 키 또는 ‘면’을 누른 뒤 면을 선택하세요."));
+      throw new Error(frozenStatus3Text("studio.frozenStatus3.hybrid.faceToolGuide", "면 편집 도구예요. 3번 키 또는 ‘면’을 누른 뒤 면을 선택하세요."));
     }
     if (componentSelection.mode === "face" && componentSelection.elementIds.length === 0) {
-      throw new Error(frozenStatus3Text("studio.frozenStatus3.hybrid.faceNoneSelected", "선택한 면이 없습니다. 3D 화면에서 편집할 면을 먼저 선택하세요."));
+      throw new Error(frozenStatus3Text("studio.frozenStatus3.hybrid.faceNoneSelected", "선택한 면이 없어요. 3D 화면에서 편집할 면을 먼저 선택하세요."));
     }
     return selectionResultValue(
       resolveStudioHybridDccSelectedOrDefaultFaceIds(componentSelection, source),
@@ -387,10 +387,10 @@ export function StudioHybridDccPanel({
     const source = hybridDccSelectionSource(ws);
     if (!source) throw new Error(frozenStatus3Text("studio.frozenStatus3.hybrid.selectObjectFirst", "먼저 오브젝트를 선택하세요."));
     if (componentSelection.mode !== "object" && componentSelection.mode !== "edge") {
-      throw new Error(frozenStatus3Text("studio.frozenStatus3.hybrid.edgeToolGuide", "모서리 편집 도구입니다. 2번 키 또는 ‘선’을 누른 뒤 모서리를 선택하세요."));
+      throw new Error(frozenStatus3Text("studio.frozenStatus3.hybrid.edgeToolGuide", "모서리 편집 도구예요. 2번 키 또는 ‘선’을 누른 뒤 모서리를 선택하세요."));
     }
     if (componentSelection.mode === "edge" && componentSelection.elementIds.length === 0) {
-      throw new Error(frozenStatus3Text("studio.frozenStatus3.hybrid.edgeNoneSelected", "선택한 모서리가 없습니다. 3D 화면에서 편집할 모서리를 먼저 선택하세요."));
+      throw new Error(frozenStatus3Text("studio.frozenStatus3.hybrid.edgeNoneSelected", "선택한 모서리가 없어요. 3D 화면에서 편집할 모서리를 먼저 선택하세요."));
     }
     return selectionResultValue(
       resolveStudioHybridDccSelectedOrDefaultUndirectedEdgeIds(componentSelection, source),
@@ -400,10 +400,10 @@ export function StudioHybridDccPanel({
     const source = hybridDccSelectionSource(ws);
     if (!source) throw new Error(frozenStatus3Text("studio.frozenStatus3.hybrid.selectObjectFirst", "먼저 오브젝트를 선택하세요."));
     if (componentSelection.mode !== "object" && componentSelection.mode !== "edge") {
-      throw new Error(frozenStatus3Text("studio.frozenStatus3.hybrid.edgeToolGuide", "모서리 편집 도구입니다. 2번 키 또는 ‘선’을 누른 뒤 모서리를 선택하세요."));
+      throw new Error(frozenStatus3Text("studio.frozenStatus3.hybrid.edgeToolGuide", "모서리 편집 도구예요. 2번 키 또는 ‘선’을 누른 뒤 모서리를 선택하세요."));
     }
     if (componentSelection.mode === "edge" && componentSelection.elementIds.length === 0) {
-      throw new Error(frozenStatus3Text("studio.frozenStatus3.hybrid.edgeNoneSelected", "선택한 모서리가 없습니다. 3D 화면에서 편집할 모서리를 먼저 선택하세요."));
+      throw new Error(frozenStatus3Text("studio.frozenStatus3.hybrid.edgeNoneSelected", "선택한 모서리가 없어요. 3D 화면에서 편집할 모서리를 먼저 선택하세요."));
     }
     return selectionResultValue(
       resolveStudioHybridDccSelectedOrDefaultUndirectedEdgeIds(componentSelection, source),
@@ -458,7 +458,7 @@ export function StudioHybridDccPanel({
     try {
       const nextWorkspace = workspaceSelectAsset(ws, assetId);
       const source = hybridDccSelectionSource(nextWorkspace, assetId);
-      if (!source) throw new Error(frozenStatus3Text("studio.frozenStatus3.hybrid.meshSourceNotFound", "선택한 메시 원본을 찾지 못했습니다."));
+      if (!source) throw new Error(frozenStatus3Text("studio.frozenStatus3.hybrid.meshSourceNotFound", "선택한 메시 원본을 찾지 못했어요."));
       setWs(nextWorkspace);
       setComponentSelection((current) => {
         const base = current.mode === mode && current.provenance?.assetId === assetId
@@ -815,11 +815,11 @@ export function StudioHybridDccPanel({
                   <p className="mt-0.5 text-[0.6875rem] text-fg-3">
                     {componentSelection.mode === "object"
                       ? bt(
-                        "위치·회전·크기를 바꾸거나 1·2·3 키로 점·선·면 편집을 시작하세요.",
+                        "위치, 회전, 크기를 바꾸거나 1·2·3 키로 점, 선, 면 편집을 시작하세요.",
                         "Move, rotate or scale it, or press 1, 2 or 3 to edit points, edges or faces.",
                       )
                       : bt(
-                        "3D 화면에서 클릭해 선택합니다. Shift 추가 · Ctrl 전환 · Alt 빼기",
+                        "3D 화면에서 클릭해 선택해요. Shift 추가 · Ctrl 전환 · Alt 빼기",
                         "Click in the 3D view to select. Shift adds · Ctrl toggles · Alt removes",
                       )}
                   </p>
@@ -840,7 +840,7 @@ export function StudioHybridDccPanel({
                     </legend>
                     <p className="mb-2 text-[0.6875rem] leading-relaxed text-fg-3">
                       {bt(
-                        "기즈모로 움직이거나 숫자를 입력하세요. Enter나 다른 칸으로 옮기면 되돌리기 한 번으로 저장됩니다.",
+                        "기즈모로 움직이거나 숫자를 입력하세요. Enter나 다른 칸으로 옮기면 되돌리기 한 번으로 저장돼요.",
                         "Drag the gizmo or type a number. Enter or moving focus saves it as one undo step.",
                       )}
                     </p>
@@ -903,7 +903,7 @@ export function StudioHybridDccPanel({
             ) : (
               <p className="py-6 text-center text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
                 {bt(
-                  "3D 화면이나 장면 목록에서 오브젝트를 고르면 크기·위치와 메시 정보를 보여 줍니다.",
+                  "3D 화면이나 장면 목록에서 오브젝트를 고르면 크기·위치와 메시 정보를 보여 줘요.",
                   "Pick an object in the 3D view or the scene list to see its size, position and mesh details.",
                 )}
               </p>
@@ -960,7 +960,7 @@ export function StudioHybridDccPanel({
                     onClick={() => {
                       try {
                         setWs(workspaceSetAssetVisibility(ws, record.assetId, !visible));
-                        setLog(visible ? frozenStatus3Text("studio.frozenStatus3.hybrid.visibilityNowHidden", { asset: record.assetId }, "{asset} 숨김 · 원본은 그대로 보존됩니다.") : frozenStatus3Text("studio.frozenStatus3.hybrid.visibilityNowShown", { asset: record.assetId }, "{asset} 표시 · 원본은 그대로 보존됩니다."));
+                        setLog(visible ? frozenStatus3Text("studio.frozenStatus3.hybrid.visibilityNowHidden", { asset: record.assetId }, "{asset} 숨김 · 원본은 그대로 보존돼요.") : frozenStatus3Text("studio.frozenStatus3.hybrid.visibilityNowShown", { asset: record.assetId }, "{asset} 표시 · 원본은 그대로 보존돼요."));
                       } catch (error) {
                         setLog(frozenStatus3Text("studio.frozenStatus3.hybrid.visibilityChangeFailed", { detail: error instanceof Error ? error.message : String(error) }, "표시 상태 변경 실패 · {detail}"));
                       }
@@ -973,7 +973,7 @@ export function StudioHybridDccPanel({
             }) : (
               <p className="rounded-lg border border-dashed border-line px-3 py-5 text-center text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
                 {bt(
-                  "큐브나 세트를 만들면 편집할 수 있는 오브젝트가 여기에 나옵니다.",
+                  "큐브나 세트를 만들면 편집할 수 있는 오브젝트가 여기에 나와요.",
                   "Objects you create appear here, ready to edit.",
                 )}
               </p>
@@ -1034,7 +1034,7 @@ export function StudioHybridDccPanel({
           {busy ? bt("작업 처리 중… ", "Working… ") : ""}
           {webglSupported === false && log === defaultReadyLog
             ? bt(
-                "3D 미리보기 대기 · 그래픽 가속(WebGL 2)이 꺼져 있어 3D 화면을 멈췄습니다. 메시 데이터와 파일 가져오기는 안전합니다.",
+                "3D 미리보기 대기 · 그래픽 가속(WebGL 2)이 꺼져 있어 3D 화면을 멈췄어요. 메시 데이터와 파일 가져오기는 안전해요.",
                 "3D preview paused · WebGL 2 hardware acceleration is off. Mesh data and file imports remain safe.",
               )
             : log}

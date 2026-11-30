@@ -17,7 +17,7 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "r5cat1.learn.recordTools.conflictBody": "동시에 편집한 기록을 자동 병합하지 않습니다. 먼저 이 화면의 기록과 다른 탭의 기록을 각각 백업하세요.",
+  "r5cat1.learn.recordTools.conflictBody": "동시에 편집한 기록을 자동 병합하지 않아요. 먼저 이 화면의 기록과 다른 탭의 기록을 각각 백업하세요.",
 });
 
 registerI18nLocaleEntries("en", {

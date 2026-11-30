@@ -17,7 +17,7 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "r44cat1.engagement.notificationSettings.allCategoriesOff": "지금은 모든 종류가 꺼져 있어 알림 센터에 새 알림이 표시되지 않습니다. 필요한 종류만 골라 켜도 됩니다.",
+  "r44cat1.engagement.notificationSettings.allCategoriesOff": "지금은 모든 종류가 꺼져 있어 알림 센터에 새 알림이 표시되지 않아요. 필요한 종류만 골라 켜도 돼요.",
 });
 
 registerI18nLocaleEntries("en", {

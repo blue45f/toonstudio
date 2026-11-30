@@ -133,7 +133,7 @@ export function StudioCuttoonEditorSessionDialogs(s: StudioCuttoonEditorViewSess
                 }
                 const target = elementById.get(studioFilterSession.elementId);
                 if (!target || target.type !== "image") {
-                  setError(editorShellStatusText("studio.editorShellStatus.session.filterTargetMissing", "필터 대상 이미지가 현재 페이지에 없습니다. 다시 선택해 주세요."));
+                  setError(editorShellStatusText("studio.editorShellStatus.session.filterTargetMissing", "필터 대상 이미지가 현재 페이지에 없어요. 다시 선택해 주세요."));
                   return;
                 }
                 const applySessionId = studioFilterSession.id;
@@ -190,7 +190,7 @@ export function StudioCuttoonEditorSessionDialogs(s: StudioCuttoonEditorViewSess
                   setError(
                     selectionFilterError instanceof Error
                       ? selectionFilterError.message
-                      : editorShellStatusText("studio.editorShellStatus.session.filterMaskCreateFailed", "선택 영역 필터 마스크를 만들지 못했습니다."),
+                      : editorShellStatusText("studio.editorShellStatus.session.filterMaskCreateFailed", "선택 영역 필터 마스크를 만들지 못했어요."),
                   );
                 } finally {
                   if (applySessionId === studioFilterSessionIdRef.current) {
@@ -270,7 +270,7 @@ export function StudioCuttoonEditorSessionDialogs(s: StudioCuttoonEditorViewSess
                 setError(
                   filterApplyError instanceof Error
                     ? (resolveRasterError?.(filterApplyError) ?? filterApplyError.message)
-                    : editorShellStatusText("studio.editorShellStatus.session.filterLayerApplyFailed", "페이지 필터 레이어를 적용하지 못했습니다.")
+                    : editorShellStatusText("studio.editorShellStatus.session.filterLayerApplyFailed", "페이지 필터 레이어를 적용하지 못했어요.")
                 );
               } finally {
                 if (applySessionId === studioFilterSessionIdRef.current) {

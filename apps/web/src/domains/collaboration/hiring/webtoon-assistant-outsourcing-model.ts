@@ -243,7 +243,7 @@ export const WEBTOON_SPECIALIZATION_PARTS: readonly WebtoonSpecializationPart[] 
     labelKo: "3D 배경 담당 (모델링·추출·배치)",
     labelEn: "3D Background Specialist",
     defaultScopeKo: "스케치업·블렌더·스냅툰 3D 배경 제작 및 콘티 앵글 맞춤 은선·텍스처 추출 배치",
-    requiredPortfolioCheckpointsKo: ["3D 모델링 또는 스냅툰/스케치업 컷 배치·조명 세팅 샘플", "보유 상업 라이선스 에셋 목록"],
+    requiredPortfolioCheckpointsKo: ["3D 모델링 또는 스냅툰/스케치업 컷 배치·조명 세팅 샘플", "보유 상업 라이선스 소재 목록"],
     primaryTools: ["sketchup", "blender", "snaptoon", "clip-studio-ex"],
   },
   {
@@ -305,7 +305,7 @@ export const WEBTOON_SPECIALIZATION_PARTS: readonly WebtoonSpecializationPart[] 
     slug: "webtoon-pd",
     labelKo: "웹툰 PD (일정·외주 파이프라인 관리)",
     labelEn: "Webtoon Producer (PD)",
-    defaultScopeKo: "어시스턴트 분업 일정 조율, 세이브 원고 버퍼 관리 및 에셋 라이선스 배분",
+    defaultScopeKo: "어시스턴트 분업 일정 조율, 세이브 원고 버퍼 관리 및 소재 라이선스 배분",
     requiredPortfolioCheckpointsKo: ["담당 런칭작/연재작 관리 이력"],
     primaryTools: ["clip-studio-ex"],
   },
@@ -367,7 +367,7 @@ export const BSCOMIC_BOARD_CATEGORIES: Readonly<
     boardType: "W",
     labelKo: "[모집] 모임/파트너",
     labelEn: "Co-Creation Partner & Team",
-    descriptionKo: "공모전·신규 런칭 준비를 위한 글/그림 공동창작 파트너 모집",
+    descriptionKo: "공모전과 신규 런칭을 준비할 글·그림 공동창작 파트너 모집",
   },
   commission: {
     menuId: 309,
@@ -494,13 +494,13 @@ export function evaluateContractHelpdeskSafety(
   if (input.writtenContractConfirmed) {
     passedChecksKo.push("표준 계약서(문화체육관광부 만화 분야 표준계약서 준거) 서면 체결 명시");
   } else {
-    warningsKo.push("서면 계약서 체결 여부가 누락되었습니다. 착수 전 표준계약서 작성이 필수입니다.");
+    warningsKo.push("서면 계약서 체결 여부가 누락되었어요. 착수 전 표준계약서 작성이 필수예요.");
   }
 
   if (input.businessOrWithholdingDeclared) {
     passedChecksKo.push("사업자등록 여부 및 정산 세무 처리(세금계산서 또는 3.3% 원천징수) 주체 명시");
   } else {
-    warningsKo.push("사업자등록 유무 및 정산 방식이 불명확합니다 (방방곡곡 필수 기재 항목).");
+    warningsKo.push("사업자등록 유무 및 정산 방식이 불명확해요 (방방곡곡 필수 기재 항목).");
   }
 
   if (!input.requiresSampleTest || input.isSampleTestPaid) {
@@ -510,25 +510,25 @@ export function evaluateContractHelpdeskSafety(
         : "별도 샘플 테스트 없이 포트폴리오 기반 즉시 심사",
     );
   } else {
-    warningsKo.push("샘플 테스트가 무급으로 설정되어 있습니다. 창작물 실무 테스트는 유급 지급이 권장됩니다.");
+    warningsKo.push("샘플 테스트가 무급으로 설정되어 있어요. 창작물 실무 테스트는 유급 지급이 권장돼요.");
   }
 
   if (input.overtimeCutRateSpecified) {
     passedChecksKo.push("회당 기준 컷수 및 초과 컷당 할증 단가 산정 기준 명시");
   } else {
-    warningsKo.push("회당 기준 컷수 초과 시 추가 단가 기준이 없어 무제한 분량 증가 분쟁 위험이 있습니다.");
+    warningsKo.push("회당 기준 컷수 초과 시 추가 단가 기준이 없어 무제한 분량 증가 분쟁 위험이 있어요.");
   }
 
   if (input.maxFreeRetakeCount <= 2) {
     passedChecksKo.push(`무상 리테이크(수정) 횟수 상한(${input.maxFreeRetakeCount}회) 명시`);
   } else {
-    warningsKo.push(`무상 리테이크 허용 횟수(${input.maxFreeRetakeCount}회)가 과도합니다. 1~2회 상한 설정을 권장합니다.`);
+    warningsKo.push(`무상 리테이크 허용 횟수(${input.maxFreeRetakeCount}회)가 과도해요. 1~2회 상한 설정을 권장해요.`);
   }
 
   if (input.creditAndPortfolioPolicyClear) {
     passedChecksKo.push("작품 크레딧(필명) 표기 및 포트폴리오 공개 허용 시점 명시");
   } else {
-    warningsKo.push("어시스턴트 크레딧 표기 및 런칭 후 포트폴리오 활용 가능 여부가 누락되었습니다.");
+    warningsKo.push("어시스턴트 크레딧 표기 및 런칭 후 포트폴리오 활용 가능 여부가 누락되었어요.");
   }
 
   const totalChecks = 6;
@@ -541,8 +541,8 @@ export function evaluateContractHelpdeskSafety(
     passedChecksKo,
     warningsKo,
     helpdeskAdvisoryKo: isSafeForPublish
-      ? "만화인 헬프데스크 6대 권익 보호 기준을 모두 충족하여 안전하게 구인/외주 공고를 게시할 수 있습니다."
-      : `총 ${warningsKo.length}건의 계약 분쟁 위험 항목이 감지되었습니다. 한국만화영상진흥원 만화인 헬프데스크 사전 계약 검토 권고사항을 반영해 주세요.`,
+      ? "만화인 헬프데스크 6대 권익 보호 기준을 모두 충족하여 안전하게 구인/외주 공고를 게시할 수 있어요."
+      : `총 ${warningsKo.length}건의 계약 분쟁 위험 항목이 감지되었어요. 한국만화영상진흥원 만화인 헬프데스크 사전 계약 검토 권고사항을 반영해 주세요.`,
   };
 }
 

@@ -375,7 +375,7 @@ export function StudioModeExperienceBoundary({
                     onClick={() => {
                       const opened = clickStudioAiSurface(actionId);
                       setNotice(opened
-                        ? (locale === "ko" ? "이 작업에 맞는 AI 도구를 열었습니다." : "Opened the AI tool for this task.")
+                        ? (locale === "ko" ? "이 작업에 맞는 AI 도구를 열었어요." : "Opened the AI tool for this task.")
                         : (locale === "ko" ? "AI 메뉴에서 해당 작업을 이어서 선택하세요." : "Continue from the AI menu and choose the matching action."));
                     }}
                     className="min-h-8 rounded-full border border-line bg-panel px-2.5 text-[0.68rem] font-bold text-fg-2 hover:border-accent/45 hover:bg-accent-soft/50"
@@ -395,7 +395,7 @@ export function StudioModeExperienceBoundary({
                 onClick={() => {
                   const opened = clickStudioExportSurface();
                   setNotice(opened
-                    ? (locale === "ko" ? "내보내기 옵션을 열었습니다." : "Opened export options.")
+                    ? (locale === "ko" ? "내보내기 옵션을 열었어요." : "Opened export options.")
                     : (locale === "ko" ? "상단 메뉴의 내보내기를 이용해 주세요." : "Use Export from the top menu."));
                 }}
                 className={buttonClass({ variant: "outline", size: "sm", className: "gap-1.5" })}
@@ -429,7 +429,7 @@ export function StudioModeExperienceBoundary({
                           );
                           navigate(result.href);
                         } catch (error) {
-                          setNotice(error instanceof Error ? error.message : (locale === "ko" ? "이어 만들기를 시작하지 못했습니다." : "Could not continue production."));
+                          setNotice(error instanceof Error ? error.message : (locale === "ko" ? "이어 만들기를 시작하지 못했어요." : "Could not continue production."));
                         }
                       }}
                       className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-accent/35 bg-accent-soft/40 px-3 text-[0.7rem] font-black text-fg hover:bg-accent-soft"

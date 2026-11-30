@@ -162,18 +162,18 @@ function recommendationReason(
   const maxPerPanel = Math.ceil(dialogue.total / frameCount);
 
   if (dialogue.total === 0) {
-    return "상황과 반응을 이어 붙이기 쉬운 기본 2단 흐름을 유지합니다.";
+    return "상황과 반응을 이어 붙이기 쉬운 기본 2단 흐름을 유지해요.";
   }
   if (dialogue.total === 1) {
-    return "한 대사의 감정과 장면을 넓게 보여 줄 수 있는 단일 강조 컷입니다.";
+    return "한 대사의 감정과 장면을 넓게 보여 줄 수 있는 단일 강조 컷이에요.";
   }
   if (dialogue.maxCharacters > QUICK_COMIC_LONG_DIALOGUE_CHARACTERS) {
-    return `긴 대사를 ${frameCount}컷에 최대 ${maxPerPanel}개씩 분산하고 좁은 컷을 피합니다.`;
+    return `긴 대사를 ${frameCount}컷에 최대 ${maxPerPanel}개씩 분산하고 좁은 컷을 피해요.`;
   }
   if (dialogue.narration > dialogue.speech) {
-    return `나레이션 ${dialogue.narration}개와 장면 흐름을 함께 읽기 쉬운 ${frameCount}컷 구성입니다.`;
+    return `나레이션 ${dialogue.narration}개와 장면 흐름을 함께 읽기 쉬운 ${frameCount}컷 구성이에요.`;
   }
-  return `${dialogue.total}개 대사를 ${frameCount}컷에 최대 ${maxPerPanel}개씩 나눠 읽는 리듬을 만듭니다.`;
+  return `${dialogue.total}개 대사를 ${frameCount}컷에 최대 ${maxPerPanel}개씩 나눠 읽는 리듬을 만들어요.`;
 }
 
 export function recommendQuickComicLayout(
@@ -222,7 +222,7 @@ function statusCopy(status: QuickComicPreflightStatus): {
   if (status === "blocked") {
     return {
       label: "적용 전 수정 필요",
-      summary: "겹침 위험을 먼저 해결해야 페이지에 안전하게 적용할 수 있습니다.",
+      summary: "겹침 위험을 먼저 해결해야 페이지에 안전하게 적용할 수 있어요.",
     };
   }
   if (status === "review") {
@@ -233,7 +233,7 @@ function statusCopy(status: QuickComicPreflightStatus): {
   }
   return {
     label: "적용 준비 완료",
-    summary: "현재 구성은 컷 흐름과 대사 가독성 기준을 통과했습니다.",
+    summary: "현재 구성은 컷 흐름과 대사 가독성 기준을 통과했어요.",
   };
 }
 
@@ -259,7 +259,7 @@ export function createQuickComicPreflightReport(
       code: "assembly-overlap",
       severity: "blocker",
       title: "컷 안에서 요소가 겹칠 수 있어요",
-      detail: "현재 장면·말풍선 조합은 안전 배치를 만들지 못했습니다. 추천 레이아웃을 적용하거나 장면 대상 컷과 대사 길이를 조정하세요.",
+      detail: "현재 장면·말풍선 조합은 안전 배치를 만들지 못했어요. 추천 레이아웃을 적용하거나 장면 대상 컷과 대사 길이를 조정하세요.",
       ...(recommendation.layoutId !== layout.id
         ? { action: "apply-recommended-layout" as const }
         : {}),
@@ -272,15 +272,15 @@ export function createQuickComicPreflightReport(
       code: "placeholder-dialogue",
       severity: "warning",
       title: "예시 말풍선 문구가 남아 있어요",
-      detail: `현재 조립 결과의 예시 말풍선 ${placeholderBubbleCount}개가 그대로 적용됩니다. 대사를 입력하면 조립 엔진이 예시 말풍선을 자동으로 대체합니다.`,
+      detail: `현재 조립 결과의 예시 말풍선 ${placeholderBubbleCount}개가 그대로 적용돼요. 대사를 입력하면 조립 엔진이 예시 말풍선을 자동으로 대체해요.`,
     });
   } else if (dialogue.total === 0 && input.sceneTemplateId === null) {
     issues.push({
       id: "empty-page",
       code: "empty-page",
       severity: "info",
-      title: "빈 컷으로 시작합니다",
-      detail: "레이아웃만 만든 뒤 캔버스에서 직접 장면과 말풍선을 추가할 수 있습니다.",
+      title: "빈 컷으로 시작해요",
+      detail: "레이아웃만 만든 뒤 캔버스에서 직접 장면과 말풍선을 추가할 수 있어요.",
     });
   }
 
@@ -289,8 +289,8 @@ export function createQuickComicPreflightReport(
       id: "panel-density",
       code: "panel-density",
       severity: "warning",
-      title: "한 컷에 대사가 몰립니다",
-      detail: `${dialogue.total}개 대사가 ${panelCount}컷에 최대 ${maxDialogueInPanel}개씩 들어갑니다. 컷을 늘리면 시선 흐름이 안정됩니다.`,
+      title: "한 컷에 대사가 몰려요",
+      detail: `${dialogue.total}개 대사가 ${panelCount}컷에 최대 ${maxDialogueInPanel}개씩 들어가요. 컷을 늘리면 시선 흐름이 안정돼요.`,
       ...(recommendation.layoutId !== layout.id
         ? { action: "apply-recommended-layout" as const }
         : {}),
@@ -303,7 +303,7 @@ export function createQuickComicPreflightReport(
       code: "long-dialogue",
       severity: "warning",
       title: "긴 말풍선이 있어요",
-      detail: `${QUICK_COMIC_LONG_DIALOGUE_CHARACTERS}자를 넘는 대사 ${dialogue.longDialogueCount}개가 있습니다. 가장 긴 문구는 ${dialogue.maxCharacters}자입니다.`,
+      detail: `${QUICK_COMIC_LONG_DIALOGUE_CHARACTERS}자를 넘는 대사 ${dialogue.longDialogueCount}개가 있어요. 가장 긴 문구는 ${dialogue.maxCharacters}자예요.`,
       action: "split-long-dialogue",
     });
   }
@@ -314,15 +314,15 @@ export function createQuickComicPreflightReport(
       code: "mixed-speaker-labels",
       severity: "warning",
       title: "화자 표기가 섞여 있어요",
-      detail: `화자 미지정 대사 ${dialogue.unlabeledSpeech}개는 직전 말풍선 반대편에 놓입니다. 같은 인물의 좌우를 유지하려면 이름을 붙이세요.`,
+      detail: `화자 미지정 대사 ${dialogue.unlabeledSpeech}개는 직전 말풍선 반대편에 놓여요. 같은 인물의 좌우를 유지하려면 이름을 붙이세요.`,
     });
   } else if (dialogue.speakerCount === 0 && dialogue.speech >= 3) {
     issues.push({
       id: "unlabeled-dialogue",
       code: "unlabeled-dialogue",
       severity: "info",
-      title: "대사가 좌우로 번갈아 배치됩니다",
-      detail: "화자 이름이 없으므로 말풍선이 자동으로 좌우 교차됩니다. 인물별 위치를 고정하려면 ‘이름: 대사’ 형식을 사용하세요.",
+      title: "대사가 좌우로 번갈아 배치돼요",
+      detail: "화자 이름이 없으므로 말풍선이 자동으로 좌우 교차돼요. 인물별 위치를 고정하려면 ‘이름: 대사’ 형식을 사용하세요.",
     });
   }
 
@@ -331,8 +331,8 @@ export function createQuickComicPreflightReport(
       id: "missing-scene-anchor",
       code: "missing-scene-anchor",
       severity: "info",
-      title: "대사 중심 페이지입니다",
-      detail: "장면 연출 없이 말풍선만 배치됩니다. 강조 컷이 필요하면 이전 단계에서 장면 템플릿을 선택하세요.",
+      title: "대사 중심 페이지예요",
+      detail: "장면 연출 없이 말풍선만 배치돼요. 강조 컷이 필요하면 이전 단계에서 장면 템플릿을 선택하세요.",
     });
   }
 

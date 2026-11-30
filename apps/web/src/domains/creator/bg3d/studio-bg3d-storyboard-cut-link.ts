@@ -126,7 +126,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function requireId(value: unknown, label: string): string {
   if (typeof value !== "string" || !value.trim() || value.length > 200) {
-    fail(`${label}가 올바르지 않습니다.`);
+    fail(`${label}가 올바르지 않아요.`);
   }
   return value;
 }
@@ -140,31 +140,31 @@ function requireVec3(value: unknown, label: string): StudioBg3dVec3 {
     !Array.isArray(value) || value.length !== 3
     || !value.every((item) => isFiniteNumber(item))
   ) {
-    fail(`${label}는 유한한 숫자 3개여야 합니다.`);
+    fail(`${label}는 유한한 숫자 3개여야 해요.`);
   }
   return [value[0] as number, value[1] as number, value[2] as number];
 }
 
 function validateCamera(value: unknown): StudioBg3dCameraSettings {
-  if (!isRecord(value)) fail("카메라 정보가 올바르지 않습니다.");
+  if (!isRecord(value)) fail("카메라 정보가 올바르지 않아요.");
   const fov = value.fovDegrees;
   if (!isFiniteNumber(fov) || fov <= 0 || fov >= 180) {
-    fail("카메라 화각은 0보다 크고 180보다 작아야 합니다.");
+    fail("카메라 화각은 0보다 크고 180보다 작아야 해요.");
   }
   if (value.projection !== undefined && value.projection !== "perspective" && value.projection !== "orthographic") {
-    fail("카메라 투영 방식이 올바르지 않습니다.");
+    fail("카메라 투영 방식이 올바르지 않아요.");
   }
   if (value.zoom !== undefined && (!isFiniteNumber(value.zoom) || value.zoom <= 0)) {
-    fail("카메라 줌은 양의 유한한 숫자여야 합니다.");
+    fail("카메라 줌은 양의 유한한 숫자여야 해요.");
   }
   if (value.nearClip !== undefined && (!isFiniteNumber(value.nearClip) || value.nearClip <= 0)) {
-    fail("카메라 근접 클립은 양의 유한한 숫자여야 합니다.");
+    fail("카메라 근접 클립은 양의 유한한 숫자여야 해요.");
   }
   let lensShift: readonly [number, number] | undefined;
   if (value.lensShift !== undefined) {
     const shift = value.lensShift;
     if (!Array.isArray(shift) || shift.length !== 2 || !shift.every((item) => isFiniteNumber(item))) {
-      fail("카메라 렌즈 시프트는 유한한 숫자 2개여야 합니다.");
+      fail("카메라 렌즈 시프트는 유한한 숫자 2개여야 해요.");
     }
     lensShift = [shift[0] as number, shift[1] as number];
   }
@@ -183,10 +183,10 @@ function validateCamera(value: unknown): StudioBg3dCameraSettings {
 }
 
 function validateDirectionalLight(value: unknown, label: string) {
-  if (!isRecord(value)) fail(`${label} 정보가 올바르지 않습니다.`);
-  if (typeof value.color !== "string" || !value.color) fail(`${label} 색상이 올바르지 않습니다.`);
-  if (!isFiniteNumber(value.intensity) || value.intensity < 0) fail(`${label} 세기가 올바르지 않습니다.`);
-  if (typeof value.castsShadow !== "boolean") fail(`${label} 그림자 여부가 올바르지 않습니다.`);
+  if (!isRecord(value)) fail(`${label} 정보가 올바르지 않아요.`);
+  if (typeof value.color !== "string" || !value.color) fail(`${label} 색상이 올바르지 않아요.`);
+  if (!isFiniteNumber(value.intensity) || value.intensity < 0) fail(`${label} 세기가 올바르지 않아요.`);
+  if (typeof value.castsShadow !== "boolean") fail(`${label} 그림자 여부가 올바르지 않아요.`);
   return {
     color: value.color,
     direction: requireVec3(value.direction, `${label} 방향`),
@@ -196,9 +196,9 @@ function validateDirectionalLight(value: unknown, label: string) {
 }
 
 function validateLighting(value: unknown): StudioBg3dLightingSettings {
-  if (!isRecord(value)) fail("조명 정보가 올바르지 않습니다.");
-  if (typeof value.ambientColor !== "string" || !value.ambientColor) fail("주변광 색상이 올바르지 않습니다.");
-  if (!isFiniteNumber(value.ambientIntensity) || value.ambientIntensity < 0) fail("주변광 세기가 올바르지 않습니다.");
+  if (!isRecord(value)) fail("조명 정보가 올바르지 않아요.");
+  if (typeof value.ambientColor !== "string" || !value.ambientColor) fail("주변광 색상이 올바르지 않아요.");
+  if (!isFiniteNumber(value.ambientIntensity) || value.ambientIntensity < 0) fail("주변광 세기가 올바르지 않아요.");
   const lighting: StudioBg3dLightingSettings = {
     ambientColor: value.ambientColor,
     ambientIntensity: value.ambientIntensity,
@@ -207,18 +207,18 @@ function validateLighting(value: unknown): StudioBg3dLightingSettings {
   };
   if (value.environment !== undefined) {
     const env = value.environment;
-    if (!isRecord(env)) fail("환경광 정보가 올바르지 않습니다.");
-    if (env.source !== "procedural" && env.source !== "hdri") fail("환경광 소스가 올바르지 않습니다.");
-    if (env.assetId !== null && typeof env.assetId !== "string") fail("환경광 에셋이 올바르지 않습니다.");
-    if (!isFiniteNumber(env.intensity) || !isFiniteNumber(env.rotationDegrees)) fail("환경광 수치가 올바르지 않습니다.");
-    if (typeof env.useAsBackground !== "boolean") fail("환경광 배경 여부가 올바르지 않습니다.");
+    if (!isRecord(env)) fail("환경광 정보가 올바르지 않아요.");
+    if (env.source !== "procedural" && env.source !== "hdri") fail("환경광 소스가 올바르지 않아요.");
+    if (env.assetId !== null && typeof env.assetId !== "string") fail("환경광 소재가 올바르지 않아요.");
+    if (!isFiniteNumber(env.intensity) || !isFiniteNumber(env.rotationDegrees)) fail("환경광 수치가 올바르지 않아요.");
+    if (typeof env.useAsBackground !== "boolean") fail("환경광 배경 여부가 올바르지 않아요.");
     return { ...lighting, environment: deepCopy(env) as unknown as StudioBg3dEnvironmentSettings };
   }
   return lighting;
 }
 
 function validateTransform(value: unknown, label: string): StudioBg3dTransform {
-  if (!isRecord(value)) fail(`${label} 트랜스폼이 올바르지 않습니다.`);
+  if (!isRecord(value)) fail(`${label} 트랜스폼이 올바르지 않아요.`);
   return {
     position: requireVec3(value.position, `${label} 위치`),
     rotation: requireVec3(value.rotation, `${label} 회전`),
@@ -228,16 +228,16 @@ function validateTransform(value: unknown, label: string): StudioBg3dTransform {
 
 function validatePose(value: unknown, label: string): StudioBg3dPoseLayer | null {
   if (value === null) return null;
-  if (!isRecord(value)) fail(`${label} 포즈가 올바르지 않습니다.`);
-  if (typeof value.enabled !== "boolean" || !isFiniteNumber(value.weight)) fail(`${label} 포즈 가중치가 올바르지 않습니다.`);
-  if (!Array.isArray(value.joints) || value.joints.length > MAX_JOINT_OVERRIDES) fail(`${label} 관절 포즈가 올바르지 않습니다.`);
+  if (!isRecord(value)) fail(`${label} 포즈가 올바르지 않아요.`);
+  if (typeof value.enabled !== "boolean" || !isFiniteNumber(value.weight)) fail(`${label} 포즈 가중치가 올바르지 않아요.`);
+  if (!Array.isArray(value.joints) || value.joints.length > MAX_JOINT_OVERRIDES) fail(`${label} 관절 포즈가 올바르지 않아요.`);
   const joints = value.joints.map((joint) => {
     if (!isRecord(joint) || typeof joint.jointKey !== "string" || !joint.jointKey) {
-      fail(`${label} 관절 키가 올바르지 않습니다.`);
+      fail(`${label} 관절 키가 올바르지 않아요.`);
     }
     const rotation = joint.rotationOffset;
     if (!Array.isArray(rotation) || rotation.length !== 4 || !rotation.every((item) => isFiniteNumber(item))) {
-      fail(`${label} 관절 회전은 유한한 숫자 4개여야 합니다.`);
+      fail(`${label} 관절 회전은 유한한 숫자 4개여야 해요.`);
     }
     return {
       jointKey: joint.jointKey,
@@ -249,12 +249,12 @@ function validatePose(value: unknown, label: string): StudioBg3dPoseLayer | null
 
 function validateMorph(value: unknown, label: string): StudioBg3dMorphLayer | null {
   if (value === null) return null;
-  if (!isRecord(value)) fail(`${label} 모프가 올바르지 않습니다.`);
-  if (typeof value.enabled !== "boolean" || !isFiniteNumber(value.weight)) fail(`${label} 모프 가중치가 올바르지 않습니다.`);
-  if (!Array.isArray(value.targets) || value.targets.length > MAX_MORPH_OVERRIDES) fail(`${label} 모프 타깃이 올바르지 않습니다.`);
+  if (!isRecord(value)) fail(`${label} 모프가 올바르지 않아요.`);
+  if (typeof value.enabled !== "boolean" || !isFiniteNumber(value.weight)) fail(`${label} 모프 가중치가 올바르지 않아요.`);
+  if (!Array.isArray(value.targets) || value.targets.length > MAX_MORPH_OVERRIDES) fail(`${label} 모프 타깃이 올바르지 않아요.`);
   const targets = value.targets.map((target) => {
     if (!isRecord(target) || typeof target.targetKey !== "string" || !target.targetKey || !isFiniteNumber(target.weightOffset)) {
-      fail(`${label} 모프 타깃 값이 올바르지 않습니다.`);
+      fail(`${label} 모프 타깃 값이 올바르지 않아요.`);
     }
     return { targetKey: target.targetKey, weightOffset: target.weightOffset };
   });
@@ -262,10 +262,10 @@ function validateMorph(value: unknown, label: string): StudioBg3dMorphLayer | nu
 }
 
 function validatePoseSnapshot(value: unknown): StoryboardScenePoseSnapshot {
-  if (!isRecord(value)) fail("포즈 스냅샷이 올바르지 않습니다.");
+  if (!isRecord(value)) fail("포즈 스냅샷이 올바르지 않아요.");
   const nodeId = requireId(value.nodeId, "노드 ID");
-  if (typeof value.name !== "string") fail("노드 이름이 올바르지 않습니다.");
-  if (typeof value.visible !== "boolean") fail("노드 표시 여부가 올바르지 않습니다.");
+  if (typeof value.name !== "string") fail("노드 이름이 올바르지 않아요.");
+  if (typeof value.visible !== "boolean") fail("노드 표시 여부가 올바르지 않아요.");
   return {
     nodeId,
     name: value.name.slice(0, 200),
@@ -278,34 +278,34 @@ function validatePoseSnapshot(value: unknown): StoryboardScenePoseSnapshot {
 
 function validateImage(value: unknown): StoryboardSceneCaptureImage | null {
   if (value === null) return null;
-  if (!isRecord(value)) fail("캡처 이미지 정보가 올바르지 않습니다.");
+  if (!isRecord(value)) fail("캡처 이미지 정보가 올바르지 않아요.");
   const ref = requireId(value.ref, "캡처 이미지 참조");
   if (
     !Number.isSafeInteger(value.width) || (value.width as number) <= 0 || (value.width as number) > 16384
     || !Number.isSafeInteger(value.height) || (value.height as number) <= 0 || (value.height as number) > 16384
   ) {
-    fail("캡처 이미지 치수는 1–16384px 정수여야 합니다.");
+    fail("캡처 이미지 치수는 1–16384px 정수여야 해요.");
   }
   return { ref, width: value.width as number, height: value.height as number };
 }
 
 /** 메타 값을 검증하고 동결된 정규 사본을 돌려준다. 형식이 깨졌으면 throw한다. */
 export function validateStoryboardSceneCutMeta(value: unknown): StoryboardSceneCutMeta {
-  if (!isRecord(value)) fail("씬 구도 메타가 올바르지 않습니다.");
-  if (value.version !== 1) fail("지원하지 않는 씬 구도 메타 버전입니다.");
-  if (value.sourceKind !== "bg3d" && value.sourceKind !== "poser") fail("씬 출처가 올바르지 않습니다.");
+  if (!isRecord(value)) fail("씬 구도 메타가 올바르지 않아요.");
+  if (value.version !== 1) fail("지원하지 않는 씬 구도 메타 버전이에요.");
+  if (value.sourceKind !== "bg3d" && value.sourceKind !== "poser") fail("씬 출처가 올바르지 않아요.");
   const sceneId = requireId(value.sceneId, "씬 ID");
-  if (value.shotId !== null && typeof value.shotId !== "string") fail("샷 ID가 올바르지 않습니다.");
+  if (value.shotId !== null && typeof value.shotId !== "string") fail("샷 ID가 올바르지 않아요.");
   if (typeof value.capturedAt !== "string" || Number.isNaN(Date.parse(value.capturedAt))) {
-    fail("캡처 시각이 올바르지 않습니다.");
+    fail("캡처 시각이 올바르지 않아요.");
   }
-  if (!isFiniteNumber(value.exposure)) fail("노출 값이 올바르지 않습니다.");
+  if (!isFiniteNumber(value.exposure)) fail("노출 값이 올바르지 않아요.");
   if (!Array.isArray(value.poses) || value.poses.length > STORYBOARD_SCENE_META_MAX_POSES) {
-    fail(`포즈 스냅샷은 ${STORYBOARD_SCENE_META_MAX_POSES}개까지만 보존할 수 있습니다.`);
+    fail(`포즈 스냅샷은 ${STORYBOARD_SCENE_META_MAX_POSES}개까지만 보존할 수 있어요.`);
   }
   const poses = value.poses.map((pose) => validatePoseSnapshot(pose));
   if (new Set(poses.map((pose) => pose.nodeId)).size !== poses.length) {
-    fail("포즈 스냅샷의 노드 ID가 중복됩니다.");
+    fail("포즈 스냅샷의 노드 ID가 중복돼요.");
   }
   return deepFreeze({
     version: 1,
@@ -348,7 +348,7 @@ const ASPECT_IDS = Object.keys(ASPECT_VALUES) as CutAspectRatio[];
 /** 가로/세로 비율에 가장 가까운 컷 화면비를 고른다 (로그 거리 기준). */
 export function nearestCutAspectRatio(ratio: number): CutAspectRatio {
   if (!Number.isFinite(ratio) || ratio <= 0) {
-    throw new Error("화면비를 계산할 수 없습니다.");
+    throw new Error("화면비를 계산할 수 없어요.");
   }
   let best: CutAspectRatio = "1:1-square-medium";
   let bestDistance = Number.POSITIVE_INFINITY;
@@ -386,7 +386,7 @@ function resolveShot(
   if (shotId === null) return null;
   const shot = document.shots?.find((candidate) => candidate.id === shotId);
   if (!shot) {
-    throw new Error(`씬 문서에 없는 샷입니다: ${shotId}`);
+    throw new Error(`씬 문서에 없는 샷이에요: ${shotId}`);
   }
   return shot;
 }
@@ -414,7 +414,7 @@ export function createStoryboardCutFromSceneCapture(
 ): SceneLinkedStoryboardCut {
   const cutId = requireId(input.cutId, "컷 ID");
   if (!Number.isSafeInteger(input.cutNumber) || input.cutNumber <= 0) {
-    throw new Error("컷 번호는 양의 정수여야 합니다.");
+    throw new Error("컷 번호는 양의 정수여야 해요.");
   }
   const shot = resolveShot(input.document, input.shotId);
   const meta = validateStoryboardSceneCutMeta({
@@ -460,7 +460,7 @@ export function reissueSceneLinkedCut(
 ): SceneLinkedStoryboardCut {
   const id = requireId(next.id, "컷 ID");
   if (!Number.isSafeInteger(next.cutNumber) || next.cutNumber <= 0) {
-    throw new Error("컷 번호는 양의 정수여야 합니다.");
+    throw new Error("컷 번호는 양의 정수여야 해요.");
   }
   return Object.freeze({ ...cut, id, cutNumber: next.cutNumber });
 }
@@ -618,11 +618,11 @@ export function serializeStoryboardSceneCutMeta(meta: StoryboardSceneCutMeta): s
 /** 직렬화된 메타를 다시 읽는다. 낯선 파일·깨진 값은 throw로 막는다. */
 export function parseStoryboardSceneCutMeta(text: string): StoryboardSceneCutMeta {
   if (new TextEncoder().encode(text).byteLength > STORYBOARD_SCENE_META_MAX_BYTES) {
-    throw new Error("씬 구도 메타 파일은 256KB 이하만 가져올 수 있습니다.");
+    throw new Error("씬 구도 메타 파일은 256KB 이하만 가져올 수 있어요.");
   }
   const value: unknown = JSON.parse(text);
   if (!isRecord(value) || value.kind !== STORYBOARD_SCENE_META_KIND || value.version !== 1) {
-    throw new Error("지원하는 툰스튜디오 씬 구도 메타 v1 파일이 아닙니다.");
+    throw new Error("지원하는 툰스튜디오 씬 구도 메타 v1 파일이 아니에요.");
   }
   return validateStoryboardSceneCutMeta(value.meta);
 }

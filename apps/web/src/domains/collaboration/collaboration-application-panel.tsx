@@ -36,12 +36,12 @@ export function ApplicationPanel({ data, userId, busy, act }: { data: Collaborat
   if (!userId) return <CollabLogin />;
   if (current && current.status !== "withdrawn") return <section className="rounded-2xl border border-accent/30 bg-accent/5 p-6">
     <h2 className="text-lg font-bold text-fg">내 지원·제안 · {APPLICATION_STATUS[current.status]}</h2>
-    {current.status === "selected" && <p className="mt-3 rounded-xl border border-good/35 bg-good/10 p-3 text-sm font-semibold text-good">합류가 확정됐어요. 작품 접근과 첫 작업은 공고 작성자가 별도 팀 초대로 연결합니다.</p>}
+    {current.status === "selected" && <p className="mt-3 rounded-xl border border-good/35 bg-good/10 p-3 text-sm font-semibold text-good">합류가 확정됐어요. 작품 접근과 첫 작업은 공고 작성자가 별도 팀 초대로 연결해요.</p>}
     <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-fg-2">{current.message}</p>
     <p className="mt-3 break-all text-sm text-fg-3">연락처: {current.contact}</p>
     <PortfolioLink url={current.portfolioUrl} />
     <HiringSnapshotPanel postId={post.id} applicationId={current.id} />
-    <p className="mt-3 text-xs leading-6 text-fg-3">작성자와 본인만 볼 수 있어요. 협의 중 표시는 계약 체결이나 작업실 접근 권한 부여를 뜻하지 않습니다.</p>
+    <p className="mt-3 text-xs leading-6 text-fg-3">작성자와 본인만 볼 수 있어요. 협의 중 표시는 계약 체결이나 작업실 접근 권한 부여를 뜻하지 않아요.</p>
     {current.status !== "selected" && <button type="button" disabled={busy} className={`${collabButton} mt-4`} onClick={() => {
       if (globalThis.confirm("지원을 철회하고 메시지와 연락처를 삭제할까요?")) void act(() => collaborationClient.withdraw(post.id), "지원을 철회하고 연락처를 삭제했어요.");
     }}>지원 철회</button>}
@@ -49,7 +49,7 @@ export function ApplicationPanel({ data, userId, busy, act }: { data: Collaborat
   if (post.status !== "open" || post.expired || post.hidden) return <CollabNotice>이 공고는 현재 새 지원·제안을 받지 않아요.</CollabNotice>;
   return <><HiringSubmissionPanel postId={post.id} postVersion={post.version} busy={busy} act={act} /><form className="space-y-5 rounded-2xl border border-accent/30 bg-panel p-6" onSubmit={(event) => { event.preventDefault(); void apply(); }}>
     <h2 className="text-xl font-bold text-fg">{post.type === "available" ? "작업 제안하기" : "이 공고에 지원하기"}</h2>
-    <p className="text-sm leading-7 text-fg-3">지원서와 연락처는 공고 작성자와 본인만 확인합니다. 필요한 범위의 연락 정보만 적어 주세요.</p>
+    <p className="text-sm leading-7 text-fg-3">지원서와 연락처는 공고 작성자와 본인만 확인해요. 필요한 범위의 연락 정보만 적어 주세요.</p>
     <CollabField label="지원·제안 내용"><textarea disabled={busy} className={collabInput} rows={5} required minLength={20} maxLength={2500} value={message} onChange={(event) => setMessage(event.target.value)} placeholder="경험, 가능한 작업 분량과 일정, 협의하고 싶은 조건을 알려주세요." /></CollabField>
     <CollabField label="비공개 연락처" hint="이메일 또는 연락용 http/https 링크"><input disabled={busy} className={collabInput} required maxLength={250} value={contact} onChange={(event) => setContact(event.target.value)} autoComplete="off" /></CollabField>
     <CollabField label="포트폴리오 주소 (선택)"><input disabled={busy} type="url" className={collabInput} maxLength={500} value={portfolioUrl} onChange={(event) => setPortfolioUrl(event.target.value)} placeholder="https://" /></CollabField>
@@ -81,7 +81,7 @@ const inviteCopy = {
   note: () =>
     translateBilingualPair(
       INVITE_SCOPE,
-      "이 안내는 닫아도 돼요. 초대 정보는 이 브라우저에 7일간 보관됩니다.",
+      "이 안내는 닫아도 돼요. 초대 정보는 이 브라우저에 7일간 보관돼요.",
       "You can close this notice. The invite context is kept in this browser for 7 days.",
     ),
 };
@@ -185,7 +185,7 @@ export function ApplicationsPanel({ id, busy, act }: { id: string; busy: boolean
   }
   return <section className="rounded-2xl border border-line bg-panel p-6">
     <h2 className="text-xl font-bold text-fg">받은 지원·제안</h2>
-    <p className="mt-2 text-xs leading-6 text-fg-3">작성자 전용 · 최근 200건까지 표시합니다. 합류 확정 후 사람·권한 화면에서 실제 팀과 작품 접근을 연결합니다.</p>
+    <p className="mt-2 text-xs leading-6 text-fg-3">작성자 전용 · 최근 200건까지 표시해요. 합류 확정 후 사람·권한 화면에서 실제 팀과 작품 접근을 연결해요.</p>
     {selectedInvite && <div className="mt-4"><InviteNextStepsPanel
       name={selectedInvite.name}
       onContinue={() => navigate(`/team/people?onboard=${encodeURIComponent(selectedInvite.applicationId)}`)}

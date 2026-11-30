@@ -44,18 +44,18 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.promise.normalizeFailed": "약속 원장 항목을 정규화하지 못했어요.",
   "studio.producerError.promise.invalidPatch": "올바르지 않은 약속 원장 수정 내용이에요.",
   "studio.producerError.promise.forbiddenField": "수정할 수 없는 약속 원장 필드예요: {field}",
-  "studio.producerError.promise.warning.MISSING_SEED": "“{label}”의 첫 약속 회차·컷이 연결되지 않았습니다.",
-  "studio.producerError.promise.warning.MISSING_FORESHADOW": "“{label}”의 중간 단서가 아직 연결되지 않았습니다.",
-  "studio.producerError.promise.warning.MISSING_PAYOFF": "“{label}”의 회수 회차·컷이 연결되지 않았습니다.",
+  "studio.producerError.promise.warning.MISSING_SEED": "“{label}”의 첫 약속 회차·컷이 연결되지 않았어요.",
+  "studio.producerError.promise.warning.MISSING_FORESHADOW": "“{label}”의 중간 단서가 아직 연결되지 않았어요.",
+  "studio.producerError.promise.warning.MISSING_PAYOFF": "“{label}”의 회수 회차·컷이 연결되지 않았어요.",
   "studio.producerError.promise.warning.MISSING_INTENTIONAL_REASON": "“{label}”을 의도적으로 미회수한 이유를 기록하세요.",
-  "studio.producerError.promise.warning.UNSCHEDULED_PAYOFF": "“{label}”의 회수 예정 회차가 없습니다.",
-  "studio.producerError.promise.warning.DUE_SOON": "“{label}”의 회수 마감이 {dueEpisode}화로 가까워졌습니다.",
-  "studio.producerError.promise.warning.DUE_NOW": "“{label}”의 회수 마감이 현재 {currentEpisode}화입니다.",
-  "studio.producerError.promise.warning.OVERDUE": "“{label}”의 회수 마감 {dueEpisode}화가 지났습니다.",
-  "studio.producerError.promise.warning.PAYOFF_BEFORE_SEED": "“{label}”의 회수 회차가 첫 약속보다 앞섭니다.",
-  "studio.producerError.promise.warning.FORESHADOW_BEFORE_SEED": "“{label}”의 {episode}화 단서가 첫 약속보다 앞섭니다.",
-  "studio.producerError.promise.warning.FORESHADOW_AFTER_PAYOFF": "“{label}”의 {episode}화 단서가 회수 뒤에 놓였습니다.",
-  "studio.producerError.promise.recapGap": "“{label}”: 마지막 설명은 {lastExplainedEpisode}화, 다음 등장은 {appearanceEpisode}화로 {gapEpisodes}화 간격입니다. 처음 보는 독자를 위해 짧은 리캡을 검토하세요.",
+  "studio.producerError.promise.warning.UNSCHEDULED_PAYOFF": "“{label}”의 회수 예정 회차가 없어요.",
+  "studio.producerError.promise.warning.DUE_SOON": "“{label}”의 회수 마감이 {dueEpisode}화로 가까워졌어요.",
+  "studio.producerError.promise.warning.DUE_NOW": "“{label}”의 회수 마감이 현재 {currentEpisode}화예요.",
+  "studio.producerError.promise.warning.OVERDUE": "“{label}”의 회수 마감 {dueEpisode}화가 지났어요.",
+  "studio.producerError.promise.warning.PAYOFF_BEFORE_SEED": "“{label}”의 회수 회차가 첫 약속보다 앞서요.",
+  "studio.producerError.promise.warning.FORESHADOW_BEFORE_SEED": "“{label}”의 {episode}화 단서가 첫 약속보다 앞서요.",
+  "studio.producerError.promise.warning.FORESHADOW_AFTER_PAYOFF": "“{label}”의 {episode}화 단서가 회수 뒤에 놓였어요.",
+  "studio.producerError.promise.recapGap": "“{label}”: 마지막 설명은 {lastExplainedEpisode}화, 다음 등장은 {appearanceEpisode}화로 {gapEpisodes}화 간격이에요. 처음 보는 독자를 위해 짧은 리캡을 검토하세요.",
 });
 
 registerI18nLocaleEntries("en", {
@@ -119,22 +119,22 @@ const PROMISE_WARNING_KEYS: Readonly<Record<StudioPromisePayoffWarningCode, stri
 };
 
 const PROMISE_WARNING_KO: Readonly<Record<StudioPromisePayoffWarningCode, string>> = {
-  MISSING_SEED: "“{label}”의 첫 약속 회차·컷이 연결되지 않았습니다.",
-  MISSING_FORESHADOW: "“{label}”의 중간 단서가 아직 연결되지 않았습니다.",
-  MISSING_PAYOFF: "“{label}”의 회수 회차·컷이 연결되지 않았습니다.",
+  MISSING_SEED: "“{label}”의 첫 약속 회차·컷이 연결되지 않았어요.",
+  MISSING_FORESHADOW: "“{label}”의 중간 단서가 아직 연결되지 않았어요.",
+  MISSING_PAYOFF: "“{label}”의 회수 회차·컷이 연결되지 않았어요.",
   MISSING_INTENTIONAL_REASON: "“{label}”을 의도적으로 미회수한 이유를 기록하세요.",
-  UNSCHEDULED_PAYOFF: "“{label}”의 회수 예정 회차가 없습니다.",
-  DUE_SOON: "“{label}”의 회수 마감이 {dueEpisode}화로 가까워졌습니다.",
-  DUE_NOW: "“{label}”의 회수 마감이 현재 {currentEpisode}화입니다.",
-  OVERDUE: "“{label}”의 회수 마감 {dueEpisode}화가 지났습니다.",
-  PAYOFF_BEFORE_SEED: "“{label}”의 회수 회차가 첫 약속보다 앞섭니다.",
-  FORESHADOW_BEFORE_SEED: "“{label}”의 {episode}화 단서가 첫 약속보다 앞섭니다.",
-  FORESHADOW_AFTER_PAYOFF: "“{label}”의 {episode}화 단서가 회수 뒤에 놓였습니다.",
+  UNSCHEDULED_PAYOFF: "“{label}”의 회수 예정 회차가 없어요.",
+  DUE_SOON: "“{label}”의 회수 마감이 {dueEpisode}화로 가까워졌어요.",
+  DUE_NOW: "“{label}”의 회수 마감이 현재 {currentEpisode}화예요.",
+  OVERDUE: "“{label}”의 회수 마감 {dueEpisode}화가 지났어요.",
+  PAYOFF_BEFORE_SEED: "“{label}”의 회수 회차가 첫 약속보다 앞서요.",
+  FORESHADOW_BEFORE_SEED: "“{label}”의 {episode}화 단서가 첫 약속보다 앞서요.",
+  FORESHADOW_AFTER_PAYOFF: "“{label}”의 {episode}화 단서가 회수 뒤에 놓였어요.",
 };
 
 const PROMISE_RECAP_KEY = "studio.producerError.promise.recapGap";
 const PROMISE_RECAP_KO =
-  "“{label}”: 마지막 설명은 {lastExplainedEpisode}화, 다음 등장은 {appearanceEpisode}화로 {gapEpisodes}화 간격입니다. 처음 보는 독자를 위해 짧은 리캡을 검토하세요.";
+  "“{label}”: 마지막 설명은 {lastExplainedEpisode}화, 다음 등장은 {appearanceEpisode}화로 {gapEpisodes}화 간격이에요. 처음 보는 독자를 위해 짧은 리캡을 검토하세요.";
 
 /** 표시 지점 전용 해석 (promise throw). */
 export function resolveStudioPromisePayoffError(error: StudioPromisePayoffError): string {
