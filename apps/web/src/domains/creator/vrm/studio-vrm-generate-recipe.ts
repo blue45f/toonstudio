@@ -8,6 +8,7 @@ import {
   type AvatarForgeState,
 } from "./studio-vrm-avatar-forge";
 import { carryAvatarForgeVrmAuthoring, readAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
+import { studioVrmExportError } from "./studio-vrm-export-error";
 import {
   serializeStudioVrmExport,
   type StudioVrmExportMesh,
@@ -30,6 +31,7 @@ import {
   type StudioVrmHairSwayAuthoring,
   type StudioVrmHairSwayGroupId,
 } from "./studio-vrm-generate-hair-sway";
+import { listStudioVrmSpringChainIssues } from "./studio-vrm-generate-spring-chain";
 import {
   studioVrmHairChainStiffnessScale,
   studioVrmHairRigInverseBindMatrices,
@@ -570,5 +572,9 @@ function generatedLookAt(humanoid: StudioVrmHumanoidMesh): StudioVrmExportLookAt
 export function exportStudioVrmFromGenerateRecipe(
   recipe: StudioVrmGenerateRecipe,
 ): Uint8Array<ArrayBuffer> {
-  return serializeStudioVrmExport(buildStudioVrmGenerateAuthoringSnapshot(recipe));
+  const snapshot = buildStudioVrmGenerateAuthoringSnapshot(recipe);
+  // 스프링 체인 구조는 값 검증이 보지 않는다. 헤어·의상 체인이 곧은 사슬이고 서로 노드를 나누지 않는지 본다.
+  const issues = listStudioVrmSpringChainIssues(snapshot);
+  if (issues.length > 0) throw studioVrmExportError("spring-bone-invalid", { issues });
+  return serializeStudioVrmExport(snapshot);
 }

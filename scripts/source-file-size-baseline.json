@@ -538,7 +538,7 @@
     "apps/web/src/domains/creator/vrm/studio-vrm-avatar-forge.ts": 1108,
     "apps/web/src/domains/creator/vrm/studio-vrm-export-plan.ts": 990,
     "apps/web/src/domains/creator/vrm/studio-vrm-export-vrm-extension.ts": 829,
-    "apps/web/src/domains/creator/vrm/studio-vrm-humanoid-mesh.ts": 1951,
+    "apps/web/src/domains/creator/vrm/studio-vrm-humanoid-mesh.ts": 1710,
     "apps/web/src/domains/creator/vrm/studio-vrm-poser-utils.ts": 2862,
     "apps/web/src/domains/creator/vrm/studio-vrm-procedural-scene-props.tsx": 1061,
     "apps/web/src/domains/creator/vrm/studio-vrm-project-library.ts": 849,
