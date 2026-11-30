@@ -1,8 +1,10 @@
 /**
- * 필터 갤러리 · 픽셀화(pixelate) 격자 모자이크 3종 — 삼각형 모자이크, 육각형 모자이크, 점 모자이크.
+ * 필터 갤러리 · 픽셀화(pixelate) 격자 모자이크 4종 — 사각형 모자이크, 삼각형 모자이크, 육각형 모자이크, 점 모자이크.
  *
  * ibisPaint X 공개 강좌(필터 ▸ 픽셀화의 삼각형·육각형 픽셀화, 점(사각형)·점(육각형))의 기능 설명과 슬라이더 이름(반경·각도,
- * 크기·밀도·각도)만 보고 표준 격자 기하로 새로 구현했다. 강좌는 범위·기본값을 밝히지 않아 범위는 여기서 정했다.
+ * 크기·밀도·각도)만 보고 표준 격자 기하로 새로 구현했다. 강좌는 범위·기본값을 밝히지 않아 범위는 여기서 정했다. 사각형
+ * 모자이크(2026-11-30)는 MediBang Paletta 설명서 "Mosaic"(https://medibangpaint.com/en/medibang-pro/manual/effects/mosaic/ —
+ * 세기를 2~256 사이로 정하고 기본은 16)의 범위·기본값을 따르고, 다른 격자처럼 각도를 더했다.
  *   - 격자: 그림 중심을 칸 중심(삼각형은 위로 뾰족한 삼각형 △ 의 무게중심, 육각형·점은 칸 중심)에 두고 각도만큼 돌린 좌표에서 칸을
  *     찾는다. 그래서 반경·칸 크기를 키우면 가운데 칸 하나가 그림을 다 덮을 때까지 결과가 계속 바뀐다(삼각 격자를 꼭짓점에 두면 둘레
  *     여섯 삼각형이 그림을 덮는 반경, 정사각 그림에서 한 변의 약 0.46배부터 여섯 쐐기 그림이 그대로다).
@@ -205,7 +207,7 @@ function sizeInImagePixels(params: StudioFilterGalleryParams, spec: SliderSpec, 
   return Math.max(spec.min, readSlider(params, spec) * scale);
 }
 
-// ── 삼각형·육각형 모자이크 ───────────────────────────────────────
+// ── 사각형·삼각형·육각형 모자이크 ─────────────────────────────────
 
 /** 픽셀마다 자기 칸의 평균색·평균 알파로 칠한다. */
 function paintMosaic(image: StudioFilterGalleryImage, frame: LatticeFrame): void {
@@ -221,6 +223,30 @@ function paintMosaic(image: StudioFilterGalleryImage, frame: LatticeFrame): void
     }
   }
 }
+
+// 정사각 격자는 90° 마다 처음 모양으로 돌아온다. 칸 크기는 MediBang 의 모자이크 세기와 같은 2~256, 기본 16 이다.
+const SQUARE_CELL = paramSlider("cellSize", "칸 크기", 2, 256, 16, "px");
+const SQUARE_ANGLE = paramSlider("angle", "각도", 0, 90, 0, "°");
+
+const square: StudioFilterGalleryEffectDef = {
+  id: "pixelate.square",
+  category: "pixelate",
+  label: "사각형 모자이크",
+  description: "그림을 각도만큼 돌린 정사각 격자로 나누고 칸마다 덮은 픽셀의 알파 가중 평균색으로 칠해 모자이크(가리기 모자이크)를 만듭니다(알파도 칸 평균).",
+  references: [
+    "MediBang Paint · 모자이크(Mosaic: 2~256, 기본 16)",
+    "ibisPaint X · 모자이크(Mosaic)",
+    "https://medibangpaint.com/en/medibang-pro/manual/effects/mosaic/",
+    "https://ibispaint.com/lecture/index.jsp?no=65",
+  ],
+  params: [SQUARE_CELL, SQUARE_ANGLE],
+  // 2026-11-30 실측(512² 사진형 그림, 문서 3절 방법) 기본값 약 1.03, 가장 무거운 칸 크기 2px 도 약 1.13 이라 실측 모델은 없다.
+  cost: 1.05,
+  apply: (image, params, context) => {
+    const pitch = sizeInImagePixels(params, SQUARE_CELL, context);
+    paintMosaic(image, latticeFrame(image, readSlider(params, SQUARE_ANGLE), squareLattice(pitch)));
+  },
+};
 
 const TRIANGLE_RADIUS = paramSlider("radius", "반경", 2, 200, 16, "px");
 // 무게중심 둘레의 삼각 격자는 120° 마다 처음 모양으로 돌아온다(60° 는 가운데가 ▽ 인 다른 배치다).
@@ -329,4 +355,4 @@ const colorDots: StudioFilterGalleryEffectDef = {
   apply: applyColorDots,
 };
 
-export const STUDIO_FILTER_GALLERY_PIXELATE_LATTICE_EFFECTS: readonly StudioFilterGalleryEffectDef[] = [triangle, hexagon, colorDots];
+export const STUDIO_FILTER_GALLERY_PIXELATE_LATTICE_EFFECTS: readonly StudioFilterGalleryEffectDef[] = [square, triangle, hexagon, colorDots];

@@ -167,7 +167,7 @@ interface StudioFilterGalleryStack {
 공개 강좌 주소를 함께 적었다(강좌는 범위·기본값을 밝히지 않아 범위·기본값은 여기서 정했다).
 
 <!-- gallery-table:start -->
-총 121종 · 예술 효과 15 · 붓 터치 7 · 스케치 12 · 텍스처 6 · 스타일화 8 · 왜곡 12 · 픽셀화 8 · 렌더 11 · 노이즈 5 · 흐림 4 · 색 15 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
+총 123종 · 예술 효과 15 · 붓 터치 7 · 스케치 12 · 텍스처 6 · 스타일화 8 · 왜곡 12 · 픽셀화 9 · 렌더 11 · 노이즈 5 · 흐림 5 · 색 15 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
 
 ### 예술 효과 (`artistic`)
 
@@ -268,6 +268,7 @@ interface StudioFilterGalleryStack {
 | `pixelate.mezzotint` | 메조틴트 패턴 | 채널마다 고른 모양(점·선·획)의 무작위 문턱값으로 이진화해 0과 255만 남긴 동판화 메조틴트 무늬를 만듭니다(알파 유지). | Photoshop · 메조틴트 | 유형 | 5.5 |
 | `pixelate.video-degradation` | 비디오 열화 | 브라운관 형광체·섀도 마스크 같은 RGB 무늬를 색에 곱하거나 더해 오래된 화면처럼 만듭니다(알파 유지). | GIMP · 비디오 열화 | 무늬, 더하기, 90° 회전 | 0.5 |
 | `pixelate.pixel-art` | 픽셀 아트 | 칸마다 알파 가중 평균으로 줄이고 중앙값 분할 팔레트·디더링·외곽선을 거쳐 최근접 확대해 픽셀 아트로 만듭니다(칸 알파는 평균에 따라 0 또는 255). | Aseprite · 픽셀 아트 작업 흐름<br>Photoshop · 모자이크+인덱스 색상 | 픽셀 크기, 색 수, 디더링, 외곽선 | 1.1 |
+| `pixelate.square` | 사각형 모자이크 | 그림을 각도만큼 돌린 정사각 격자로 나누고 칸마다 덮은 픽셀의 알파 가중 평균색으로 칠해 모자이크(가리기 모자이크)를 만듭니다(알파도 칸 평균). | MediBang Paint · 모자이크(Mosaic: 2~256, 기본 16)<br>ibisPaint X · 모자이크(Mosaic)<br>https://medibangpaint.com/en/medibang-pro/manual/effects/mosaic/<br>https://ibispaint.com/lecture/index.jsp?no=65 | 칸 크기, 각도 | 1.05 |
 | `pixelate.triangle` | 삼각형 모자이크 | 그림을 각도만큼 돌린 정삼각형 격자로 나누고 삼각형마다 덮은 픽셀의 알파 가중 평균색으로 칠해 삼각형 모자이크를 만듭니다(알파도 칸 평균). | ibisPaint X · 삼각형 픽셀화(Triangular Pixelate)<br>https://ibispaint.com/lecture/index.jsp?no=124 | 반경, 각도 | 1.2 |
 | `pixelate.hexagon` | 육각형 모자이크 | 그림을 각도만큼 돌린 정육각형(벌집) 격자로 나누고 육각형마다 덮은 픽셀의 알파 가중 평균색으로 칠해 육각형 모자이크를 만듭니다(알파도 칸 평균). | ibisPaint X · 육각형 픽셀화(Hexagonal Pixelate)<br>https://ibispaint.com/lecture/index.jsp?no=122 | 반경, 각도 | 1.3 |
 | `pixelate.color-dots` | 점 모자이크 | 사각형·육각형 격자 칸마다 칸의 알파 가중 평균색으로 둥근 점을 찍고(가장자리는 부드럽게), 점 사이는 투명·흰색·검정·원본 중 고른 바탕으로 채웁니다(투명 바탕이면 점 밖 알파 0). | ibisPaint X · 점(사각형)(Dots (Square))<br>ibisPaint X · 점(육각형)(Dots (Hexagonal))<br>https://ibispaint.com/lecture/index.jsp?no=127<br>https://ibispaint.com/lecture/index.jsp?no=126 | 격자, 칸 크기, 점 크기, 각도, 바탕 | 1.2 |
@@ -306,6 +307,7 @@ interface StudioFilterGalleryStack {
 | `blur.mean-curvature` | 평균 곡률 흐림 | 등고선의 곡률을 따라서만 번지게 해 모서리는 살리고 잔 요철과 계단을 둥글게 다듬습니다. | GIMP · 평균 곡률 흐림 | 반복 | 30 |
 | `blur.average` | 평균색 | 그림 전체를 그 평균색 한 가지로 칠합니다(알파는 그대로라 모양은 남습니다). 섞기로 원본과 섞습니다. | Photopea · 평균(Average) | 섞기 | 0.35 |
 | `blur.frosted-glass` | 젖빛 유리 | 픽셀마다 가까운 픽셀을 무작위로 가져와 젖빛 유리 너머로 보는 듯 흐립니다. 보통은 모든 방향, 확대는 가운데에서 바깥 방향, 이동은 각도 방향으로만 퍼뜨립니다. | ibisPaint X · 젖빛 유리(Frosted Glass: 보통·확대·이동) | 종류, 반경, 편차, 각도 | 2.6 |
+| `blur.lens-bokeh` | 렌즈 흐림 | 카메라 렌즈처럼 원·다각형 조리개 모양으로 흐리며, 빛 문턱보다 밝은 곳에 밝기만큼 무게를 더 줘 빛 방울(보케)이 번져 보이게 합니다. | MediBang Paint · 렌즈 블러(Lens Blur: 반경·밝기)<br>ibisPaint X · 렌즈 블러(Lens Blur: 반경·밝기·방향) | 반경, 밝기, 빛 문턱, 조리개, 방향 | 6.5 |
 
 ### 색 (`color`)
 
@@ -391,6 +393,12 @@ interface StudioFilterGalleryStack {
   (극좌표·직교 좌표 변환, 위상, 위아래 여백, 좌우 여백).
 - 평행 돌출(`stylize.parallel-extrude`): ibisPaint X 강좌 [Filter (Style): Extrude](https://ibispaint.com/lecture/index.jsp?no=136)
   (입체화 평행·원근, 깊이와 색). 원근판은 2026-11-29 의 `stylize.perspective-extrude` 다.
+- 사각형 모자이크(`pixelate.square`): MediBang Paletta 설명서 [Mosaic](https://medibangpaint.com/en/medibang-pro/manual/effects/mosaic/)
+  (세기 2~256, 기본 16)와 ibisPaint X 강좌 [Filter (Blur): Mosaic](https://ibispaint.com/lecture/index.jsp?no=65). 각도는 다른 격자
+  모자이크처럼 더했다.
+- 렌즈 흐림(`blur.lens-bokeh`): MediBang Paletta 설명서 [Blur](https://medibangpaint.com/en/medibang-pro/manual/effects/blur_types/)의
+  Lens Blur(빛을 강조하며 흐림, 반경·밝기)와 ibisPaint X 강좌 [Filter (Blur): Lens Blur](https://ibispaint.com/lecture/index.jsp?no=120)
+  (반경·밝기·방향). 강좌가 "방향"의 뜻을 밝히지 않아 조리개(다각형) 회전으로 정했고, 빛 문턱·조리개 모양은 여기서 더했다.
 
 ## 5. 한계와 다음 차례
 
@@ -482,6 +490,13 @@ interface StudioFilterGalleryStack {
   - 극좌표는 원 띠 안쪽(가운데 가까이)일수록 원본 가로 한 줄이 짧은 원주에 감겨 표본이 성기다(직교 → 극). 같은 위상·여백으로
     극 → 직교를 거치면 원래 그림으로 돌아오지만, 그 성긴 부분만큼 흐려진다.
   - 평행 돌출은 원근 돌출처럼 옆면을 원본 뒤에만 그려 완전히 불투명한 그림은 바뀌지 않는다.
+- 사각형 모자이크·렌즈 흐림(2026-11-30 추가, 슬라이더 6개):
+  - 192×144 에서 이웃 칸을 훑은 무효 칸: 사각형 모자이크 칸 크기가 그림을 다 덮는 값(192px 이상), 렌즈 흐림의 방향은 원 조리개에서
+    쓰이지 않고, 빛 문턱이 그림에서 가장 밝은 픽셀보다 높으면(시험 그림은 97% 위) 무게가 모두 1 이라 같은 그림이다. 팔각형
+    조리개는 반경이 작으면 1° 차이가 정수 px 표본 자리를 하나도 옮기지 못하는 칸이 몇 있다(42칸 중 3칸).
+  - 렌즈 흐림은 표본(12~64개)을 픽셀마다 무작위로 돌린 나선에서 읽어 고운 결이 남는다. 처음 구현은 점 표본만 써 반경보다 훨씬
+    작은 불빛이 몇 개 표본에만 걸려 빛 방울이 얼룩덜룩했고 표본 하나에 약 36ns 였다. 표본 하나가 맡는 넓이만큼 미리 상자 평균하고
+    값을 한 배열에 이어 둬(안쪽 픽셀은 경계 검사 없이 읽음) 고른 빛 방울과 약 7배 빠른 속도(기본값 6.5 단위)를 얻었다.
 - QR 코드 그리기(ibisPaint "Filter (Draw): QR Code")는 갤러리 매개변수에 글자 입력 컨트롤이 없어 아직 없다.
 - 미구현:
   - 겹별 썸네일 미리보기
