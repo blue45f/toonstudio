@@ -29,6 +29,8 @@ pnpm exec tsx scripts/inspect-chunked-container.mts tests/corpus/formats/local-s
 
 ## `.clip` 문서 가져오기 요약
 
+실제 원고를 CSP 기준본과 대조할 때는 [원고 호환성 검증 절차](../../../../docs/qa/clip-manuscript-compatibility.md)의 실행 명령과 결과표를 사용한다.
+
 ```bash
 pnpm exec tsx scripts/inspect-chunked-document.mts tests/corpus/formats/local-samples/<파일>.clip
 ```
