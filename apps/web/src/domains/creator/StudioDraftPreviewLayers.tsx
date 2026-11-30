@@ -40,7 +40,8 @@ function applyStudioDraftPreviewCanvasBlend(
 ): void {
   const canvas = draftPreviewLayerCanvas(layer);
   if (!canvas) return;
-  canvas.style.mixBlendMode = mode === "source-over" ? "normal" : mode === "backdrop-multiply" ? "multiply" : mode;
+  canvas.style.mixBlendMode = mode === "backdrop-multiply" ? "multiply"
+    : mode === "source-over" ? "normal" : mode;
   canvas.style.zIndex = String(STUDIO_DRAFT_PREVIEW_CANVAS_Z_BASE + stackIndex);
   canvas.dataset.studioDraftPreviewBlend = mode;
 

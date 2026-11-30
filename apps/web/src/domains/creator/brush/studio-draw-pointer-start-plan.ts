@@ -333,7 +333,6 @@ symmetry: resolveStudioStrokeSymmetry(
         kind: "freehand",
         mode: drawMode === "eraser" ? "eraser" : "pen",
         points: [strokeOrigin.x, strokeOrigin.y],
-        strokeWidth: resolvedStrokeWidth,
         fill: drawMode === "lasso-fill" ? color : undefined,
         pressures: [drawMode === "pixel" ? 1 : pressure],
         pressureModel,
