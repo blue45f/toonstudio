@@ -521,6 +521,7 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       text: null,
       vector: null,
       effectsAttached: false,
+      effects: null,
       adjustment: null,
     }));
 
@@ -557,7 +558,7 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       visibilityRaw: 1, editLocked: false, transparencyLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, opacity: 1, opacityRaw: 256,
       compositeMode: "normal", compositeRaw: 0, passThrough: false,
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: null },
-      drawColor: null, drawColorEnabled: false, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, vector: null, effectsAttached: false, adjustment: null,
+      drawColor: null, drawColorEnabled: false, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, vector: null, effectsAttached: false, effects: null, adjustment: null,
       text: { groups: [group(" 나눔명조 ", "NanumMyeongjo"), group("Jua", "Jua-Regular"), group("나눔명조", null), group(null, "OnlyPostScript"), group("", null), group("A", null)] },
     };
     const raster: ClipLayer = { ...base, index: 1, id: 8, kind: "raster", text: null };
@@ -579,7 +580,7 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       compositeMode: "normal", compositeRaw: 0, passThrough: false,
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: null },
       drawColor: null, drawColorEnabled: false, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, text: null, vector: null,
-      effectsAttached: false, adjustment: { typeCode: 3, kind: "tone-curve", settings: new Uint8Array(0) },
+      effectsAttached: false, effects: null, adjustment: { typeCode: 3, kind: "tone-curve", settings: new Uint8Array(0) },
     };
     const unknown: ClipLayer = { ...base, index: 1, id: 8, adjustment: { typeCode: 12, kind: null, settings: null } };
     const missing: ClipLayer = { ...base, index: 2, id: 9, adjustment: null };
@@ -590,6 +591,7 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       ["curves", undefined],
       ["clip-adjustment-12", undefined],
       [undefined, undefined],
+      // 효과 설정을 읽지 못한 레이어는 종류 없는 효과 하나로 넘긴다.
       [undefined, [{ type: "clip-layer-effect", name: "CSP 레이어 효과(테두리·톤 등)", enabled: true }]],
     ]);
     const report = scanFormatCompatibilityPreflight(input);
@@ -598,6 +600,36 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
     expect(report.unsupportedSmartFiltersAndEffects.map((finding) => [finding.layerId, finding.effectType, finding.reason])).toEqual([
       ["clip-10", "clip-layer-effect", "미지원 레이어 효과('CSP 레이어 효과(테두리·톤 등)')가 제외됩니다."],
     ]);
+  });
+
+  it("CLIP 레이어 효과 설정을 읽었으면 켜진 효과 종류마다 빠지는 효과를 넘기고, 켜진 효과가 없으면 넘기지 않는다", () => {
+    const base: ClipLayer = {
+      index: 0, id: 11, parentIndex: null, depth: 0, kind: "raster", layerType: 1, name: "선화", uuid: null, visible: true, effectiveVisible: true,
+      visibilityRaw: 1, editLocked: false, transparencyLocked: false, lockRaw: 0, clipToBelow: false, folderFlags: 0, opacity: 1, opacityRaw: 256,
+      compositeMode: "normal", compositeRaw: 0, passThrough: false,
+      placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: null },
+      drawColor: null, drawColorEnabled: false, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, text: null, vector: null,
+      effectsAttached: true, adjustment: null,
+      effects: { version: 2, enabled: ["edge", "water-edge"], edge: { enabled: true, width: 7, color: { r: 255, g: 255, b: 255 } } },
+    };
+    const none: ClipLayer = { ...base, index: 1, id: 12, effects: { version: 2, enabled: [], edge: null } };
+    const detached: ClipLayer = { ...base, index: 2, id: 13, effectsAttached: false };
+
+    const input = buildPreflightInputFromClipLayers([base, none, detached], { sourceFileName: "effects.clip" });
+    expect(input.layers.map((layer) => layer.effects)).toEqual([
+      [
+        { type: "clip-layer-effect-edge", name: "CSP 레이어 효과(테두리)", enabled: true },
+        { type: "clip-layer-effect-water-edge", name: "CSP 레이어 효과(수채 경계)", enabled: true },
+      ],
+      undefined,
+      undefined,
+    ]);
+    const report = scanFormatCompatibilityPreflight(input);
+    expect(report.unsupportedSmartFiltersAndEffects.map((finding) => [finding.layerId, finding.effectType])).toEqual([
+      ["clip-11", "clip-layer-effect-edge"],
+      ["clip-11", "clip-layer-effect-water-edge"],
+    ]);
+    expect(report.fullyCompatibleLayers.map((finding) => finding.layerId)).toEqual(["clip-12", "clip-13"]);
   });
 
   it("대량의 반복 하이픈 적대적 엔티티 ID 입력도 ReDoS 없이 50ms 이내 선형 시간에 정확히 정규화한다 (CodeQL #248)", () => {

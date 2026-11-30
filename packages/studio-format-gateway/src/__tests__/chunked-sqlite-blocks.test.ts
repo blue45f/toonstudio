@@ -101,6 +101,7 @@ describe("parseClipOffscreenAttribute: 손으로 적은 알려진 정답 벡터"
       channelOrder: 33,
       channelCount: 4,
       pixelBytesCode: 5,
+      alphaRowBytes: 256,
       initColor: { hasColor: true, packedRgba: 0xff0000ff, extraCount: 0, channelCount: 4 },
       blockSizes: [104, 104],
     });
@@ -401,8 +402,21 @@ describe("resolveClipBlockLayout", () => {
     ["회색 8비트", { channelOrder: 0x11, channelCount: 1, pixelBytesCode: 2 }, { kind: "gray8", decompressedBytes: 131_072 }],
     ["회색 1비트", { channelOrder: 0x11, channelCount: 1, pixelBytesCode: 1 }, { kind: "gray1", decompressedBytes: 16_384 }],
     ["마스크", { channelOrder: 0x01, channelCount: 0, pixelBytesCode: 1 }, { kind: "mask8", decompressedBytes: 65_536 }],
+    ["알파 행 256바이트 마스크", { channelOrder: 0x01, channelCount: 0, pixelBytesCode: 1, alphaRowBytes: 256 }, { kind: "mask8", decompressedBytes: 65_536 }],
+    ["알파 행 32바이트 마스크(1비트)", { channelOrder: 0x01, channelCount: 0, pixelBytesCode: 1, alphaRowBytes: 32 }, { kind: "mask1", decompressedBytes: 8_192 }],
+    ["알파 행 32바이트 회색 1비트", { channelOrder: 0x11, channelCount: 1, pixelBytesCode: 1, alphaRowBytes: 32 }, { kind: "gray1", decompressedBytes: 16_384 }],
+    ["알파 행 256바이트 색", { channelOrder: 0x21, channelCount: 4, pixelBytesCode: 5, alphaRowBytes: 256 }, { kind: "rgba", decompressedBytes: 327_680 }],
   ])("%s", (_name, attribute, expected) => {
     expect(resolveClipBlockLayout(attribute)).toEqual(expected);
+  });
+
+  it.each([
+    [{ channelOrder: 0x01, channelCount: 0, pixelBytesCode: 1, alphaRowBytes: 64 }],
+    [{ channelOrder: 0x11, channelCount: 1, pixelBytesCode: 1, alphaRowBytes: 256 }],
+    [{ channelOrder: 0x11, channelCount: 1, pixelBytesCode: 2, alphaRowBytes: 32 }],
+    [{ channelOrder: 0x21, channelCount: 4, pixelBytesCode: 5, alphaRowBytes: 32 }],
+  ])("알파 행 바이트 수가 형식의 비트 깊이와 맞지 않으면 null이다: %j", (attribute) => {
+    expect(resolveClipBlockLayout(attribute)).toBeNull();
   });
 
   it.each([
@@ -619,13 +633,72 @@ describe("decodeClipOffscreen: 회색과 마스크", () => {
   });
 });
 
+describe("decodeClipOffscreen: 1비트(회색·마스크)", () => {
+  /** 블록 하나짜리 1비트 오프스크린을 해제 후 바이트 `raw`로 만들어 푼다. */
+  function decodeOneBit(kind: "gray1" | "mask1", width: number, height: number, rawBlock: Uint8Array) {
+    const stream = encodeBlockStream([{ compressed: zlibCompress(rawBlock), decompressedBytes: rawBlock.byteLength }]);
+    const attribute = parseClipOffscreenAttribute(encodeOffscreenAttribute({ width, height, kind, blockSizes: stream.blockSizes }));
+    return decodeClipOffscreen({ attribute, payload: stream.payload });
+  }
+
+  it("속성에서 알파 행 바이트 수를 읽어 1비트를 가른다(실측값: 회색 1비트·1비트 마스크 32, 8비트 256)", () => {
+    for (const [kind, expected] of [["gray1", 32], ["mask1", 32], ["mask8", 256], ["gray8", 256], ["rgba", 256]] as const) {
+      expect(parseClipOffscreenAttribute(encodeOffscreenAttribute({ width: 4, height: 4, kind, blockSizes: [CLIP_EMPTY_BLOCK_RECORD_BYTES] })).alphaRowBytes).toBe(expected);
+    }
+  });
+
+  it("1비트 마스크: 손으로 적은 비트를 상위 비트부터 왼쪽 픽셀로 펼친다(알려진 정답)", () => {
+    const rawBlock = new Uint8Array(8_192);
+    rawBlock[0] = 0b1011_0000; // 0행 x0..7
+    rawBlock[1] = 0b0100_0001; // 0행 x8..15
+    rawBlock[32] = 0b0000_0001; // 1행 x0..7
+    const result = decodeOneBit("mask1", 16, 2, rawBlock);
+    expect(result.kind).toBe("mask");
+    expect(Array.from(result.values!.subarray(0, 16))).toEqual([255, 0, 255, 255, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0, 255]);
+    expect(Array.from(result.values!.subarray(16, 24))).toEqual([0, 0, 0, 0, 0, 0, 0, 255]);
+    expect(result.decodedBlocks).toBe(1);
+  });
+
+  it("회색 1비트: 알파 평면 뒤의 값 평면에서 0은 검정, 1은 흰색이다(알려진 정답)", () => {
+    const rawBlock = new Uint8Array(16_384);
+    rawBlock[0] = 0b1110_0000; // 알파: x0..2 불투명
+    rawBlock[8_192] = 0b0101_0000; // 값: x1, x3 흰색(x3은 투명)
+    const result = decodeOneBit("gray1", 4, 1, rawBlock);
+    expect(result.kind).toBe("gray");
+    expect(Array.from(result.pixels!)).toEqual([0, 0, 0, 255, 255, 255, 255, 255, 0, 0, 0, 255, 255, 255, 255, 0]);
+  });
+
+  it("픽스처로 만든 여러 블록의 1비트 회색·마스크를 블록 자리와 가장자리까지 되살린다", () => {
+    const bitAt = (x: number, y: number): boolean => ((x * 7 + y * 3) % 5) < 2;
+    const mask = buildOffscreenFixture({ width: 300, height: 260, kind: "mask1", pixelAt: (x, y) => [bitAt(x, y) ? 255 : 0] });
+    const maskResult = decodeClipOffscreen({ attribute: parseClipOffscreenAttribute(mask.attribute), payload: mask.payload });
+    const gray = buildOffscreenFixture({ width: 300, height: 260, kind: "gray1", pixelAt: (x, y) => [bitAt(y, x) ? 255 : 0, bitAt(x, y) ? 255 : 0] });
+    const grayResult = decodeClipOffscreen({ attribute: parseClipOffscreenAttribute(gray.attribute), payload: gray.payload });
+    for (const [x, y] of [[0, 0], [255, 0], [256, 0], [299, 0], [0, 255], [0, 256], [299, 259], [123, 201]] as const) {
+      expect(maskResult.values![y * 300 + x]).toBe(bitAt(x, y) ? 255 : 0);
+      const at = (y * 300 + x) * 4;
+      expect([grayResult.pixels![at], grayResult.pixels![at + 3]]).toEqual([bitAt(y, x) ? 255 : 0, bitAt(x, y) ? 255 : 0]);
+    }
+    expect(maskResult.decodedBlocks).toBe(4);
+  });
+
+  it("데이터 없는 1비트 블록은 초기 값을 따르고, 해제 후 크기가 8비트 마스크 크기면 stream 오류다", () => {
+    const empty = buildOffscreenFixture({ width: 10, height: 1, kind: "mask1", hasColor: true, packedRgba: 0xffffffff, emptyBlocks: new Set([0]), pixelAt: () => [0] });
+    expect(new Set(decodeClipOffscreen({ attribute: parseClipOffscreenAttribute(empty.attribute), payload: empty.payload }).values)).toEqual(new Set([255]));
+
+    const wrong = encodeBlockStream([{ compressed: zlibCompress(new Uint8Array(65_536)), decompressedBytes: 65_536 }]);
+    const attribute = parseClipOffscreenAttribute(encodeOffscreenAttribute({ width: 10, height: 1, kind: "mask1", blockSizes: wrong.blockSizes }));
+    expect(messageOf(() => decodeClipOffscreen({ attribute, payload: wrong.payload }))).toBe("블록 0의 해제 후 크기 65536가 형식의 8192와 다르다");
+  });
+});
+
 describe("decodeClipOffscreen: 오류와 자원 회계", () => {
   const built = buildOffscreenFixture({ width: 600, height: 300, kind: "rgba", pixelAt: (x, y) => [x % 256, y % 256, 0, 255] });
   const attribute = parseClipOffscreenAttribute(built.attribute);
 
-  it("1비트 단색과 알 수 없는 형식은 format 오류다", () => {
-    const gray1 = { ...attribute, channelOrder: 0x11, channelCount: 1, pixelBytesCode: 1 };
-    expect(codeOf(() => decodeClipOffscreen({ attribute: gray1, payload: built.payload }))).toBe("format");
+  it("1비트 단색 속성에 색 블록이 오면 stream 오류이고 알 수 없는 형식은 format 오류다", () => {
+    const gray1 = { ...attribute, channelOrder: 0x11, channelCount: 1, pixelBytesCode: 1, alphaRowBytes: 32 };
+    expect(codeOf(() => decodeClipOffscreen({ attribute: gray1, payload: built.payload }))).toBe("stream");
     const unknown = { ...attribute, channelOrder: 0x41 };
     expect(codeOf(() => decodeClipOffscreen({ attribute: unknown, payload: built.payload }))).toBe("format");
   });
@@ -633,7 +706,11 @@ describe("decodeClipOffscreen: 오류와 자원 회계", () => {
   it("알 수 없는 형식의 문구는 채널 순서를 16진으로, 채널 수와 바이트 코드를 10진으로 알린다", () => {
     const unknown = { ...attribute, channelOrder: 0x2b, channelCount: 3, pixelBytesCode: 9 };
 
-    expect(messageOf(() => decodeClipOffscreen({ attribute: unknown, payload: built.payload }))).toBe("지원하지 않는 블록 형식이다 (채널 순서 0x2b, 채널 3, 바이트 코드 9)");
+    expect(messageOf(() => decodeClipOffscreen({ attribute: unknown, payload: built.payload }))).toBe(
+      "지원하지 않는 블록 형식이다 (채널 순서 0x2b, 채널 3, 바이트 코드 9, 알파 행 256바이트)",
+    );
+    const short = { ...unknown, alphaRowBytes: null };
+    expect(messageOf(() => decodeClipOffscreen({ attribute: short, payload: built.payload }))).toBe("지원하지 않는 블록 형식이다 (채널 순서 0x2b, 채널 3, 바이트 코드 9)");
   });
 
   it("크기가 0x0인 오프스크린은 초기 색이 있어도 빈 버퍼로 읽는다(0바이트 버퍼에 쓰다 던지지 않는다)", () => {
@@ -1110,8 +1187,8 @@ describe("stepClipOffscreenDecode: 중간에 양보할 수 있는 해독", () =>
   });
 
   it("오류는 generator를 만들 때가 아니라 첫 next()에서 던져진다", () => {
-    const mono = parseClipOffscreenAttribute(encodeOffscreenAttribute({ width: 4, height: 4, kind: "mask8", blockSizes: [CLIP_EMPTY_BLOCK_RECORD_BYTES] }));
-    const steps = stepClipOffscreenDecode({ attribute: { ...mono, channelOrder: 0x11, channelCount: 1, pixelBytesCode: 1 }, payload: null });
+    const mask = parseClipOffscreenAttribute(encodeOffscreenAttribute({ width: 4, height: 4, kind: "mask8", blockSizes: [CLIP_EMPTY_BLOCK_RECORD_BYTES] }));
+    const steps = stepClipOffscreenDecode({ attribute: { ...mask, channelOrder: 0x41 }, payload: null });
 
     expect(() => steps.next()).toThrow(ClipBlockError);
   });

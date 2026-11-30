@@ -3,8 +3,9 @@
  * @description `CSFCHUNK` 문서(`.clip`)의 레이어 픽셀 저장소를 읽는다: `Offscreen.Attribute` BLOB(저장 배치), 외부 청크(`CHNKExta`)의
  * 블록 레코드 열, 블록 하나의 zlib 해제와 픽셀 환원, 오프스크린 전체 조립.
  *
- * 근거 수준(중요): 아래 배치는 **제3자가 공개한 명세 두 종**을 맞춰 본 것이다. 우리가 실제 `.clip` 파일로 확인한 것은 없다. 두 명세는
- * 모두 자신들이 가진 실제 파일에서 관찰한 것이라고 밝히지만 CELSYS의 공식 문서는 아니다.
+ * 근거 수준(중요): 아래 배치는 **제3자가 공개한 명세 두 종**을 맞춰 본 것이다. 두 명세는 모두 자신들이 가진 실제 파일에서 관찰한
+ * 것이라고 밝히지만 CELSYS의 공식 문서는 아니다. 9차 개정에서 CELSYS가 배포하는 공식 샘플 `.clip` 26개(R0)로 이 배치를 실측했고,
+ * 1비트 형식(아래)은 그 실측으로 정했다.
  * - S1 nanikasheila/CLIP_STUDIO_PAINT_Format `docs/spec/04-raster.md` (MIT, 실제 파일 719개로 대조했다고 밝힘)
  * - S2 wamsoft/clipparse `docs/CLIP_FORMAT.md` (MIT, 실제 파일 4개 164,562블록으로 측정했다고 밝힘)
  * 이 파일이 따르는 `Attribute` 값 배치(특히 `InitColor`의 추가 값 개수와 `BlockSize`의 앞 두 값)는 S2가 세부 튜플과 길이 산식까지 적었고
@@ -23,13 +24,16 @@
  *   u32 256, u32 256, u32 데이터 있음` + (있으면 `u32 압축 길이+4, u32 **LE** 압축 길이, zlib 스트림`) + `u32 17, UTF-16BE "BlockDataEndChunk"`.
  *   데이터가 없으면 104바이트, 있으면 압축 길이 + 112바이트.
  * - 해제 후 블록(256x256): 색 `0x21`은 알파 평면 65,536바이트(행 우선) 뒤에 BGRA 262,144바이트(4번째 바이트는 쓰지 않음, 직선 알파),
- *   회색 `0x11` 8비트는 알파 평면 뒤에 회색 평면, 마스크 `0x01`은 한 평면이다. 명세 하나가 알파를 4x4 슈퍼픽셀로 "접는다"고 적은 것은
+ *   회색 `0x11` 8비트는 알파 평면 뒤에 회색 평면, 마스크 `0x01`은 한 평면이다. 1비트(회색 `0x11` 바이트 코드 1, 알파 행 32바이트인 마스크)는
+ *   평면마다 행 32바이트·8,192바이트이고 바이트 안에서 상위 비트가 왼쪽 픽셀이다(R0 실측: 1비트 평면 410개에서 바이트 경계의 값 바뀜 비율이
+ *   상위 비트 우선이면 바이트 안과 비슷하고 하위 비트 우선이면 약 13배였다). 회색 1비트는 알파 평면 뒤에 값 평면이 오고 값 0이 검정이다
+ *   (R0 실측: 단색 레이어의 불투명 픽셀 1억여 개 가운데 90%가 값 0, 선화는 대부분 검은 잉크다). 명세 하나가 알파를 4x4 슈퍼픽셀로 "접는다"고 적은 것은
  *   같은 바이트를 다른 모양의 배열로 본 서술이며 메모리 순서는 행 우선 평면과 같다(두 명세를 맞춰 확인했다).
  * - 데이터 없는 블록은 InitColor 값을 따른다.
  *
  * 가정(Assumed): `has_color`가 0이면 초기 색이 없다고 보고 투명(0)으로 둔다. 마스크의 초기 값은 packed_rgba의 마지막 바이트(알파)다.
- * 미확인(Unknown): `BlockCheckSum` 알고리즘(명세 두 종이 서로 다르게 적어 검증하지 않는다), 1비트 단색 블록의 비트 순서(해독하지 않고
- * 지원하지 않는다고 보고한다), 16비트·CMYK 등 관찰되지 않은 형식.
+ * 미확인(Unknown): `BlockCheckSum` 알고리즘(명세 두 종이 서로 다르게 적어 검증하지 않는다), 단색 레이어의 `MonochromeFillInfo`(흑·백 중
+ * 무엇을 그릴지로 추정, R0의 값이 모두 같아 뜻을 가리지 못했다. 이 판은 검정·흰색으로 그린다), 16비트·CMYK 등 관찰되지 않은 형식.
  */
 
 import { inflateZlib, ZlibInflateError } from "./zlib-inflate";
@@ -83,12 +87,17 @@ export interface ClipOffscreenAttribute {
   readonly channelCount: number;
   /** `BlockDataPixelBytes` 코드: 색 5, 회색 2(8비트)·1(1비트), 알파 1. */
   readonly pixelBytesCode: number;
+  /**
+   * 블록 알파 평면의 행 바이트 수(`Parameter`의 13번째 값): 256이면 8비트, 32면 1비트다(R0 실측. 알파 한 평면 마스크는 앞 네 값이 같아도
+   * 이 값으로 8비트와 1비트가 갈린다). 값이 13개보다 적으면 null이다.
+   */
+  readonly alphaRowBytes: number | null;
   readonly initColor: ClipOffscreenInitColor;
   /** 블록마다 레코드 전체 바이트 수(길이 필드 포함). */
   readonly blockSizes: readonly number[];
 }
 
-export type ClipBlockLayoutKind = "rgba" | "gray8" | "mask8" | "gray1";
+export type ClipBlockLayoutKind = "rgba" | "gray8" | "mask8" | "gray1" | "mask1";
 
 export interface ClipBlockLayout {
   readonly kind: ClipBlockLayoutKind;
@@ -169,6 +178,7 @@ export function parseClipOffscreenAttribute(bytes: Uint8Array, limits: ClipBlock
   const channelOrder = parameterAt(4);
   const channelCount = parameterAt(6);
   const pixelBytesCode = parameterAt(7);
+  const alphaRowBytes = parameter.valueCount > 12 ? parameterAt(12) : null;
 
   const initColorSection = readSection(bytes, view, 16 + parameterLength, initColorLength, "InitColor");
   if (initColorSection.valueCount < 5) throw attributeError(`InitColor 값이 ${initColorSection.valueCount}개뿐이다`);
@@ -204,20 +214,39 @@ export function parseClipOffscreenAttribute(bytes: Uint8Array, limits: ClipBlock
 
   const blockSizes: number[] = [];
   for (let index = 0; index < blockCount; index += 1) blockSizes.push(view.getUint32(blockSection.valuesOffset + (3 + index) * 4, false));
-  return { width, height, columns, rows, channelOrder, channelCount, pixelBytesCode, initColor, blockSizes };
+  return { width, height, columns, rows, channelOrder, channelCount, pixelBytesCode, alphaRowBytes, initColor, blockSizes };
 }
 
+/** 1비트 평면 하나의 바이트 수(행 32바이트 x 256행). */
+const BIT_PLANE_BYTES = BLOCK_PIXELS / 8;
+const BIT_ROW_BYTES = CLIP_BLOCK_EDGE / 8;
+
 /**
- * 속성이 가리키는 블록 형식을 정한다. 관찰된 조합(색, 회색 8비트, 마스크)과 1비트 회색 조합만 알고 나머지는 null이다.
- * 1비트는 `kind: "gray1"`로 구분해 돌려주고 해독은 지원하지 않는다(비트 순서를 확인하지 못했다).
+ * 속성이 가리키는 블록 형식을 정한다. 관찰된 조합(색, 회색 8비트·1비트, 마스크 8비트·1비트)만 알고 나머지는 null이다. 알파 행 바이트 수가
+ * 있으면 형식의 비트 깊이와 맞아야 한다(8비트 256, 1비트 32). 없으면(값이 13개보다 적은 속성) 8비트 마스크로 본다.
  */
-export function resolveClipBlockLayout(attribute: Pick<ClipOffscreenAttribute, "channelOrder" | "channelCount" | "pixelBytesCode">): ClipBlockLayout | null {
+export function resolveClipBlockLayout(
+  attribute: Pick<ClipOffscreenAttribute, "channelOrder" | "channelCount" | "pixelBytesCode"> & { readonly alphaRowBytes?: number | null },
+): ClipBlockLayout | null {
   const { channelOrder, channelCount, pixelBytesCode } = attribute;
-  if (channelOrder === 0x21 && channelCount === 4 && pixelBytesCode === 5) return { kind: "rgba", decompressedBytes: BLOCK_PIXELS * 5 };
-  if (channelOrder === 0x11 && channelCount === 1 && pixelBytesCode === 2) return { kind: "gray8", decompressedBytes: BLOCK_PIXELS * 2 };
-  if (channelOrder === 0x11 && channelCount === 1 && pixelBytesCode === 1) return { kind: "gray1", decompressedBytes: (BLOCK_PIXELS / 8) * 2 };
-  if (channelOrder === 0x01 && channelCount === 0 && pixelBytesCode === 1) return { kind: "mask8", decompressedBytes: BLOCK_PIXELS };
+  const alphaRowBytes = attribute.alphaRowBytes ?? null;
+  const eightBit = alphaRowBytes === null || alphaRowBytes === CLIP_BLOCK_EDGE;
+  const oneBit = alphaRowBytes === BIT_ROW_BYTES;
+  if (channelOrder === 0x21 && channelCount === 4 && pixelBytesCode === 5) return eightBit ? { kind: "rgba", decompressedBytes: BLOCK_PIXELS * 5 } : null;
+  if (channelOrder === 0x11 && channelCount === 1 && pixelBytesCode === 2) return eightBit ? { kind: "gray8", decompressedBytes: BLOCK_PIXELS * 2 } : null;
+  if (channelOrder === 0x11 && channelCount === 1 && pixelBytesCode === 1) {
+    return alphaRowBytes === null || oneBit ? { kind: "gray1", decompressedBytes: BIT_PLANE_BYTES * 2 } : null;
+  }
+  if (channelOrder === 0x01 && channelCount === 0 && pixelBytesCode === 1) {
+    if (oneBit) return { kind: "mask1", decompressedBytes: BIT_PLANE_BYTES };
+    return eightBit ? { kind: "mask8", decompressedBytes: BLOCK_PIXELS } : null;
+  }
   return null;
+}
+
+/** 1비트 평면의 (x, y) 비트. 바이트 안에서 상위 비트가 왼쪽 픽셀이다(R0 실측). */
+function bitAt(plane: Uint8Array, planeOffset: number, x: number, y: number): number {
+  return (plane[planeOffset + y * BIT_ROW_BYTES + (x >> 3)]! >> (7 - (x & 7))) & 1;
 }
 
 export interface ClipBlockRecord {
@@ -376,11 +405,12 @@ export function* stepClipOffscreenDecode(request: ClipOffscreenDecodeRequest): G
   const layout = resolveClipBlockLayout(attribute);
   if (layout === null) {
     throw new ClipBlockError(
-      `지원하지 않는 블록 형식이다 (채널 순서 0x${attribute.channelOrder.toString(16)}, 채널 ${attribute.channelCount}, 바이트 코드 ${attribute.pixelBytesCode})`,
+      `지원하지 않는 블록 형식이다 (채널 순서 0x${attribute.channelOrder.toString(16)}, 채널 ${attribute.channelCount}, 바이트 코드 ${attribute.pixelBytesCode}${
+        attribute.alphaRowBytes === null ? "" : `, 알파 행 ${attribute.alphaRowBytes}바이트`
+      })`,
       "format",
     );
   }
-  if (layout.kind === "gray1") throw new ClipBlockError("1비트 단색 블록은 비트 순서를 확인하지 못해 지원하지 않는다", "format");
 
   // 레코드 구조와 크기를 모두 검증한 뒤에 출력 버퍼를 예약·할당한다. 구조가 깨진 입력은 버퍼를 잡지 않는다. 블록 안의 zlib 본문이 깨진 것은
   // 풀어 봐야 알 수 있으므로 그 경우 버퍼는 이미 잡혀 있다 — 그래서 버퍼를 만들고 채우는 비용은 돌려주지 않는 작업량으로 센다.
@@ -396,7 +426,7 @@ export function* stepClipOffscreenDecode(request: ClipOffscreenDecodeRequest): G
   }
 
   const { width, height, columns } = attribute;
-  const isMask = layout.kind === "mask8";
+  const isMask = layout.kind === "mask8" || layout.kind === "mask1";
   const rgba = initialRgba(attribute.initColor);
   const maskInitial = attribute.initColor.hasColor ? attribute.initColor.packedRgba & 0xff : 0;
   const outputBytes = isMask ? width * height : width * height * 4;
@@ -440,6 +470,24 @@ export function* stepClipOffscreenDecode(request: ClipOffscreenDecodeRequest): G
       for (let y = 0; y < usableHeight; y += 1) {
         output.set(block.subarray(y * CLIP_BLOCK_EDGE, y * CLIP_BLOCK_EDGE + usableWidth), (originY + y) * width + originX);
       }
+    } else if (layout.kind === "mask1") {
+      for (let y = 0; y < usableHeight; y += 1) {
+        const to = (originY + y) * width + originX;
+        for (let x = 0; x < usableWidth; x += 1) output[to + x] = bitAt(block, 0, x, y) * 255;
+      }
+    } else if (layout.kind === "gray1") {
+      // 알파 평면 뒤에 값 평면이 온다. 값 0은 검정, 1은 흰색이다.
+      for (let y = 0; y < usableHeight; y += 1) {
+        let to = ((originY + y) * width + originX) * 4;
+        for (let x = 0; x < usableWidth; x += 1) {
+          const gray = bitAt(block, BIT_PLANE_BYTES, x, y) * 255;
+          output[to] = gray;
+          output[to + 1] = gray;
+          output[to + 2] = gray;
+          output[to + 3] = bitAt(block, 0, x, y) * 255;
+          to += 4;
+        }
+      }
     } else if (layout.kind === "rgba") {
       for (let y = 0; y < usableHeight; y += 1) {
         let to = ((originY + y) * width + originX) * 4;
@@ -482,7 +530,7 @@ export function* stepClipOffscreenDecode(request: ClipOffscreenDecodeRequest): G
   }
 
   return {
-    kind: isMask ? "mask" : layout.kind === "gray8" ? "gray" : "rgba",
+    kind: isMask ? "mask" : layout.kind === "gray8" || layout.kind === "gray1" ? "gray" : "rgba",
     width,
     height,
     pixels: isMask ? null : output,
@@ -494,7 +542,7 @@ export function* stepClipOffscreenDecode(request: ClipOffscreenDecodeRequest): G
 
 /**
  * 오프스크린 하나를 RGBA8(또는 마스크 값)로 조립한다. 블록 하나라도 풀리지 않으면 `ClipBlockError`로 던진다(일부만 채운 레이어는
- * 틀린 그림이다). 1비트 단색과 알 수 없는 형식은 `format`으로 던진다.
+ * 틀린 그림이다). 알 수 없는 형식은 `format`으로 던진다. 1비트 회색은 0·255의 회색, 1비트 마스크는 0·255 값으로 펼친다.
  */
 export function decodeClipOffscreen(request: ClipOffscreenDecodeRequest): ClipOffscreenPixels {
   const steps = stepClipOffscreenDecode(request);

@@ -188,9 +188,10 @@ describe("importChunkedSqliteDocument: 레이어 효과", () => {
 
     expect([2, 3, 4].map((id) => byId(result.layers, id).effectsAttached)).toEqual([true, false, false]);
     const effects = result.unsupported.filter((issue) => issue.code === "clip-layer-effect-not-applied");
-    expect(effects.map((issue) => [issue.message, issue.path])).toEqual([["레이어 효과(LayerEffectAttached = 1): 테두리·톤 같은 효과를 적용하지 않는다", 'layers[2] (id 2 "edge")']]);
+    // 효과 설정(LayerEffectInfo)이 없어 종류 없이 알린다(설정을 읽는 시험은 chunked-sqlite-effects.test.ts).
+    expect(effects.map((issue) => [issue.message, issue.path])).toEqual([["레이어 효과(LayerEffectAttached = 1): 효과를 적용하지 않고 효과 전 픽셀을 싣는다", 'layers[2] (id 2 "edge")']]);
     expect(CLIP_BY_DESIGN_UNSUPPORTED_CODES.has("clip-layer-effect-not-applied")).toBe(true);
-    expect(result.warnings).toEqual([]);
+    expect(codes(result.warnings)).toEqual(["clip-layer-effect-info-missing"]);
   });
 
   it("열이 없으면 효과가 없다고 본다", async () => {

@@ -1060,36 +1060,30 @@ describe("importChunkedSqliteDocument: 한 레이어의 픽셀 실패", () => {
     expect(result.unsupported[0]!.message).toContain("블록 0");
   });
 
-  it("1비트 단색 오프스크린은 읽지 않는다고 알린다", async () => {
-    const mono = buildClipDocument(twoLayers({}));
-    const result = await importChunkedSqliteDocument(mono.bytes, {
-      openSqlite: async (bytes, context) => {
-        const database = await openNodeSqlite(bytes, context);
-        return {
-          tableColumns: (table) => database.tableColumns(table),
-          select: async (request) => {
-            const rows = await database.select(request);
-            if (request.table !== "Offscreen") return rows;
-            return rows.map((row) => {
-              if (Number(row[0]) !== 3030) return row;
-              const attribute = new Uint8Array(row[1] as Uint8Array);
-              const view = new DataView(attribute.buffer);
-              // Parameter 절: 16(머리) + 4 + 18 = 38바이트 뒤 값 열에서 채널 순서(5번째)와 바이트 코드(8번째)를 1비트 회색(0x11, 1)으로 바꾼다.
-              view.setUint32(38 + 4 * 4, 0x11, false);
-              view.setUint32(38 + 4 * 6, 1, false);
-              view.setUint32(38 + 4 * 7, 1, false);
-              return [row[0]!, attribute, row[2]!];
-            });
-          },
-          close: () => database.close(),
-        };
-      },
+  it("1비트 단색 레이어는 회색으로, 1비트 마스크는 0·255 값으로 읽는다(R0 실측 배치)", async () => {
+    const inked = (x: number, y: number): boolean => (x + y) % 3 === 0;
+    const result = await importSpec({
+      layers: [
+        { id: 1, children: [2] },
+        rasterLayer(2, "mono", 6, 3, {
+          raster: { width: 6, height: 3, kind: "gray1", pixelAt: (x, y) => [x === 5 ? 255 : 0, inked(x, y) ? 255 : 0] },
+          mask: { width: 6, height: 3, kind: "mask1", pixelAt: (x) => [x < 3 ? 255 : 0] },
+        }),
+      ],
     });
 
-    // 1비트 단색은 "읽지 않기로 한" 형식이라 의도된 미지원 코드를 쓴다(그 밖의 형식 불일치와 구분한다).
-    expect(codes(result.unsupported)).toEqual(["clip-offscreen-mono-unsupported"]);
-    expect(result.unsupported[0]!.message).toContain("1비트");
-    expect(CLIP_BY_DESIGN_UNSUPPORTED_CODES.has("clip-offscreen-mono-unsupported")).toBe(true);
+    const mono = layerNamed(result, "mono");
+    expect(result.unsupported).toEqual([]);
+    expect(mono.colorMode).toBe("gray");
+    expect(mono.storedBlocks).toBe(1);
+    for (let y = 0; y < 3; y += 1) {
+      for (let x = 0; x < 6; x += 1) {
+        const at = (y * 6 + x) * 4;
+        const gray = x === 5 ? 255 : 0;
+        expect(Array.from(mono.pixels!.subarray(at, at + 4))).toEqual([gray, gray, gray, inked(x, y) ? 255 : 0]);
+      }
+    }
+    expect(Array.from(mono.mask!.values!.subarray(0, 6))).toEqual([255, 255, 255, 0, 0, 0]);
     expect(CLIP_BY_DESIGN_UNSUPPORTED_CODES.has("clip-offscreen-format")).toBe(false);
   });
 
