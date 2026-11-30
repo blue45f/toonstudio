@@ -10,11 +10,13 @@ import { STUDIO_FILTER_GALLERY_ARTISTIC_EXTRA_EFFECTS } from "./studio-filter-ga
 import { STUDIO_FILTER_GALLERY_BLUR_EXTRA_EFFECTS } from "./studio-filter-gallery-blur-extra";
 import { STUDIO_FILTER_GALLERY_BRUSH_STROKES_EFFECTS } from "./studio-filter-gallery-brush-strokes";
 import { STUDIO_FILTER_GALLERY_CHROMATIC_ABERRATION_EFFECTS } from "./studio-filter-gallery-chromatic-aberration";
+import { STUDIO_FILTER_GALLERY_COLOR_AND_LINES_EFFECTS } from "./studio-filter-gallery-color-and-lines";
 import { STUDIO_FILTER_GALLERY_COLOR_EFFECTS } from "./studio-filter-gallery-color";
 import { STUDIO_FILTER_GALLERY_CRYSTALLIZE_EFFECTS } from "./studio-filter-gallery-crystallize";
 import { STUDIO_FILTER_GALLERY_DIRECTIONAL_BLUR_EFFECTS } from "./studio-filter-gallery-directional-blur";
 import { STUDIO_FILTER_GALLERY_DISTORT_EFFECTS } from "./studio-filter-gallery-distort";
 import { STUDIO_FILTER_GALLERY_GLITCH_EFFECTS } from "./studio-filter-gallery-glitch";
+import { STUDIO_FILTER_GALLERY_INK_EDGE_EFFECTS } from "./studio-filter-gallery-ink-edges";
 import { STUDIO_FILTER_GALLERY_DECOR_EFFECTS, STUDIO_FILTER_GALLERY_LIGHT_EFFECTS } from "./studio-filter-gallery-light-decor";
 import { STUDIO_FILTER_GALLERY_LINES_AND_TONES_EFFECTS } from "./studio-filter-gallery-lines-and-tones";
 import { STUDIO_FILTER_GALLERY_EDGE_EFFECTS, STUDIO_FILTER_GALLERY_MAP_EFFECTS } from "./studio-filter-gallery-map-edge";
@@ -56,10 +58,12 @@ import type {
 const FAMILIES: readonly (readonly StudioFilterGalleryEffectDef[])[] = [
   STUDIO_FILTER_GALLERY_ARTISTIC_EFFECTS,
   STUDIO_FILTER_GALLERY_ARTISTIC_EXTRA_EFFECTS,
+  STUDIO_FILTER_GALLERY_COLOR_AND_LINES_EFFECTS,
   STUDIO_FILTER_GALLERY_BRUSH_STROKES_EFFECTS,
   STUDIO_FILTER_GALLERY_SKETCH_EFFECTS,
   STUDIO_FILTER_GALLERY_SCREENTONE_EFFECTS,
   STUDIO_FILTER_GALLERY_LINES_AND_TONES_EFFECTS,
+  STUDIO_FILTER_GALLERY_INK_EDGE_EFFECTS,
   STUDIO_FILTER_GALLERY_TEXTURE_EFFECTS,
   STUDIO_FILTER_GALLERY_SHEER_EFFECTS,
   STUDIO_FILTER_GALLERY_STYLIZE_EFFECTS,
