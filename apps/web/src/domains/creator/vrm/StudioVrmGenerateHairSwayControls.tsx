@@ -15,6 +15,8 @@ import {
   setStudioVrmHairSwayParam,
   STUDIO_VRM_HAIR_SWAY_BONES,
   STUDIO_VRM_HAIR_SWAY_GROUPS,
+  studioVrmHairSwayPatchApplies,
+  studioVrmHairSwayTakesBones,
   STUDIO_VRM_HAIR_SWAY_LIMITS,
   STUDIO_VRM_HAIR_SWAY_PARAM_KEYS,
   STUDIO_VRM_HAIR_SWAY_PRESETS,
@@ -95,11 +97,19 @@ export function StudioVrmGenerateHairSwayControls({
   const scopeLabel = selectedChain
     ? `${groupLabel(selectedChain.group)} ${selectedChain.order}번 가닥`
     : activeGroup ? groupLabel(activeGroup) : "전체";
+  // 땋은 머리만 있는 범위의 본 수는 그 헤어에 닿지 않아 조정으로 보지 않는다(묶은 머리 → 땋은 머리로 바꾼 경우).
+  const chainEdited = (chain: StudioVrmGenerateHairSwayChain) =>
+    studioVrmHairSwayPatchApplies(authoring?.chains?.[chain.id], chain.kind !== "braid");
+  const groupEdited = (id: StudioVrmHairSwayGroupId) => {
+    const members = chains.filter((chain) => chain.group === id);
+    return studioVrmHairSwayPatchApplies(authoring?.groups?.[id], studioVrmHairSwayTakesBones(members))
+      || members.some(chainEdited);
+  };
   const scopeEdited = selectedChain
-    ? Boolean(authoring?.chains?.[selectedChain.id])
-    : activeGroup ? Boolean(authoring?.groups?.[activeGroup]) : Boolean(authoring?.global);
-  const groupEdited = (id: StudioVrmHairSwayGroupId) =>
-    Boolean(authoring?.groups?.[id]) || chains.some((chain) => chain.group === id && authoring?.chains?.[chain.id]);
+    ? chainEdited(selectedChain)
+    : activeGroup
+      ? studioVrmHairSwayPatchApplies(authoring?.groups?.[activeGroup], scopeHasStrands)
+      : Boolean(authoring?.global);
 
   const emit = (hairSway: StudioVrmHairSwayAuthoring | undefined) => {
     onChange(withAvatarForgeVrmAuthoring(state, { hairSway }));
@@ -193,13 +203,13 @@ export function StudioVrmGenerateHairSwayControls({
                   type="button"
                   disabled={disabled}
                   aria-pressed={resolvedScope === chainScope}
-                  aria-label={`${groupLabel(chain.group)} ${chain.order}번 가닥${authoring?.chains?.[chain.id] ? " (조정됨)" : ""}`}
+                  aria-label={`${groupLabel(chain.group)} ${chain.order}번 가닥${chainEdited(chain) ? " (조정됨)" : ""}`}
                   data-studio-vrm-hair-sway-chain={chain.id}
                   className={`${chipClass(resolvedScope === chainScope)} min-w-9`}
                   onClick={() => setScope(chainScope)}
                 >
                   {chain.order}
-                  {authoring?.chains?.[chain.id] ? (
+                  {chainEdited(chain) ? (
                     <span className="ml-1 inline-block size-1.5 rounded-full bg-accent align-middle" aria-hidden />
                   ) : null}
                 </button>

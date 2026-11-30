@@ -29,8 +29,9 @@
  * 가닥·덩어리는 기본으로 뿌리 + 마디 3개를 축 파라미터 0, 1/3, 2/3, 1 에 심는다. 작가가 본 수 B 를
  * 정하면(`bonesOf`) 그 체인만 다시 놓는다 — 자동(3)인 체인은 위 코드 경로를 그대로 지나 출력이 같다.
  *  - **배치**: 첫 마디는 1/3 보다 짧아지지 않고(u_1 = max(1/B, 1/3)) 나머지 마디가 아래를 고르게 나눈다.
- *    콜라이더는 자동 배치 리그에 맞추는데, 그 리그는 1/3 아래만 시험한다. 균일하게 1/8 에 심으면 그
- *    마디가 두개골 캡슐 안에서 시작해 첫 프레임부터 밀려났다(큰 머리·긴 머리에서 39mm 깊이).
+ *    균일하게 1/8 에 심으면 그 마디가 자동 배치에 맞춘 두개골 캡슐 안에서 시작했다(큰 머리·긴 머리에서
+ *    39mm 깊이). 콜라이더는 내보낼 마디에 맞추므로(생성 레시피) 그런 마디 하나가 모든 가닥의 두개골
+ *    보호를 줄이게 된다.
  *  - **조율**: 자동 조율 값은 같은 가닥의 자동 배치 길이로 뽑고 `stiffness` 만 D/2 배 한다
  *    (D = Σ(u_i − u_{i−1})·i, 자동 D = 2). three-vrm 은 마디마다 stiffness·dt 와 gravityPower·dt 를
  *    더한 뒤 뼈 길이로 투영하므로 마디 하나의 평형 꺾임은 gravity/stiffness 로 정해지고 뼈 길이와
@@ -276,6 +277,15 @@ function chainLength(joints: readonly StudioVrmHairJoint[]): number {
 }
 
 /**
+ * 다시 놓은 체인의 `stiffness` 보정 배율 D/2(파일 머리말). 자동 배치 체인과 땋은 머리는 1 이다.
+ * 작가 배율과 그 상한은 이 배율을 걸기 전 값에 걸어야 한다 — 보정한 값에 상한을 걸면 단단한 설정에서
+ * 본 수에 따라 처짐이 달라진다.
+ */
+export function studioVrmHairChainStiffnessScale(chain: Pick<StudioVrmHairChain, "layout">): number {
+  return chain.layout ? layoutDepth(chain.layout.params) / AUTO_DEPTH : 1;
+}
+
+/**
  * 체인 하나의 자동 조율. 다시 놓은 체인은 같은 가닥의 자동 배치 길이로 뽑고 `stiffness` 만 D/2 배 한다
  * (파일 머리말). 자동 배치 체인은 지금까지와 같은 값이다.
  */
@@ -287,7 +297,7 @@ function chainTuning(
 ): { stiffness: number; gravityPower: number; dragForce: number } {
   if (!layout) return springTuning(chainLength(joints), heightScale, zone);
   const tuning = springTuning(pathLength(layout.tuningPath), heightScale, zone);
-  return { ...tuning, stiffness: (tuning.stiffness * layoutDepth(layout.params)) / AUTO_DEPTH };
+  return { ...tuning, stiffness: tuning.stiffness * studioVrmHairChainStiffnessScale({ layout }) };
 }
 
 /**

@@ -22,6 +22,7 @@ import {
 } from "./studio-vrm-hair-rig";
 import { buildStudioVrmHumanoidMesh } from "./studio-vrm-humanoid-mesh";
 import { STUDIO_VRM_RIG_BONES } from "./studio-vrm-humanoid-rig";
+import { STUDIO_VRM_PROPORTION_PRESETS } from "./studio-vrm-proportion-core";
 
 import type { StudioVrmHairSwayAuthoring } from "./studio-vrm-generate-hair-sway";
 
@@ -256,18 +257,12 @@ describe("생성 VRM 헤어 본 수: 조율과 콜라이더", () => {
   ];
 
   it.each(cases.flatMap((entry) => [2, 5, 8].map((bones) => ({ ...entry, bones }))))(
-    "$id · 본 $bones: stiffness 만 D/2 배이고 중력·감쇠·콜라이더는 자동 배치와 같다",
+    "$id · 본 $bones: stiffness 만 D/2 배이고 중력·감쇠는 자동 배치와 같다",
     ({ state, bones }) => {
       const braids = braidSprings(state);
-      const relaidState = withSway(state, { global: { bones } });
-      const base = snapshotOf(state).springBone;
-      const relaid = snapshotOf(relaidState).springBone;
-      // 콜라이더는 자동 배치 리그에 맞춘다 — 본 수를 바꿔도 캡슐·그룹·스프링별 그룹이 같다.
-      expect(relaid?.colliders).toEqual(base?.colliders);
-      expect(relaid?.colliderGroups).toEqual(base?.colliderGroups);
       const baseSprings = springsOf(state);
-      const relaidSprings = springsOf(relaidState);
-      expect(relaidSprings.map((spring) => spring.colliderGroups)).toEqual(baseSprings.map((spring) => spring.colliderGroups));
+      const relaidSprings = springsOf(withSway(state, { global: { bones } }));
+      expect(relaidSprings.map(nameOf)).toEqual(baseSprings.map(nameOf));
       relaidSprings.forEach((spring, index) => {
         const auto = baseSprings[index]!.joints[0]!;
         if (braids.has(nameOf(spring))) {
@@ -283,16 +278,99 @@ describe("생성 VRM 헤어 본 수: 조율과 콜라이더", () => {
     },
   );
 
-  it("작가 배율은 다시 놓은 체인의 자동 조율 위에 그대로 곱해진다", () => {
-    const state = createAvatarForgeState("hime-noble");
-    const multipliers = { global: { stiffness: 1.5, gravity: 0.8 } };
-    const scaled = springsOf(withSway(state, multipliers));
-    const relaid = springsOf(withSway(state, { global: { ...multipliers.global, bones: 5 } }));
-    relaid.forEach((spring, index) => {
-      expect(spring.joints[0]!.stiffness / scaled[index]!.joints[0]!.stiffness, nameOf(spring)).toBeCloseTo(depthOf(5) / 2, 12);
-      expect(spring.joints[0]!.gravityPower).toBe(scaled[index]!.joints[0]!.gravityPower);
-    });
+  it("작가 배율과 그 상한은 본 수 보정 전의 자동 값에 걸린다", () => {
+    // '거의 고정'(단단함 3배)이면 pop-twin 앞머리는 1.71 × 3 = 5.12 다. 본 8 의 보정(11/6)을 먼저 걸고 상한(8)에
+    // 자르면 9.39 가 8 로 깎여 앞머리만 자동보다 더 처진다.
+    for (const [id, multipliers] of [
+      ["hime-noble", { stiffness: 1.5, gravity: 0.8 }],
+      ["pop-twin", { stiffness: 3, gravity: 0.4, drag: 1.6 }],
+    ] as const) {
+      const state = createAvatarForgeState(id);
+      const scaled = springsOf(withSway(state, { global: multipliers }));
+      for (const bones of [2, 5, 8]) {
+        const relaid = springsOf(withSway(state, { global: { ...multipliers, bones } }));
+        relaid.forEach((spring, index) => {
+          expect(spring.joints[0]!.stiffness / scaled[index]!.joints[0]!.stiffness, `${id} 본 ${bones} ${nameOf(spring)}`)
+            .toBeCloseTo(depthOf(bones) / 2, 12);
+          expect(spring.joints[0]!.gravityPower).toBe(scaled[index]!.joints[0]!.gravityPower);
+          expect(spring.joints[0]!.dragForce).toBe(scaled[index]!.joints[0]!.dragForce);
+        });
+      }
+    }
   });
+});
+
+describe("생성 VRM 헤어 본 수: 콜라이더는 내보내는 마디에 맞춘다", () => {
+  // 다시 놓은 마디는 자동 배치 마디 사이(본 2 는 t = 0.5, 본 8 은 0.43~0.9)에 놓인다. 콜라이더를 자동 배치에만 맞추면
+  // 머리가 큰 체형에서 옆머리 가운데 마디가 위팔 캡슐에 8~9cm 묻혀 첫 프레임에 튀고 25cm 다른 자리에 가라앉았다.
+  const bodies = [
+    ...["cartoon-5", "mini-4", "sd-chibi-3"].map((id) => ({ id, proportions: STUDIO_VRM_PROPORTION_PRESETS.find((preset) => preset.id === id)!.proportions })),
+    { id: "두신비 1.5", proportions: undefined },
+  ];
+  const shaped = (presetId: string, body: (typeof bodies)[number]): AvatarForgeState => {
+    const base = createAvatarForgeState(presetId);
+    return sanitizeAvatarForgeState({ ...base, proportions: body.proportions ?? { ...base.proportions, headBodyRatio: 1.5 } });
+  };
+
+  /** 콜라이더가 있을 때와 없을 때 한 프레임 뒤 마디 꼬리 위치의 최대 차 — 정지 상태에서 캡슐에 묻힌 만큼 튄다. */
+  async function firstFrameJump(bytes: Uint8Array): Promise<number> {
+    const tails = async (colliders: boolean) => {
+      const vrm = await load(bytes);
+      const joints = [...(vrm.springBoneManager?.joints ?? [])];
+      if (!colliders) for (const joint of joints) joint.colliderGroups = [];
+      vrm.scene.updateMatrixWorld(true);
+      vrm.springBoneManager?.reset();
+      vrm.update(1 / 60);
+      vrm.scene.updateMatrixWorld(true);
+      return joints.map((joint) => joint.child!.getWorldPosition(new Vector3()));
+    };
+    return widestGap(await tails(true), await tails(false));
+  }
+
+  it.each(AVATAR_FORGE_PRESETS.map(({ id }) => ({ id })))(
+    "$id: 체형을 바꿔도 다시 놓은 마디가 받은 팔·목 캡슐 밖에서 쉬고, 첫 프레임에 자동 배치보다 크게 튀지 않는다",
+    async ({ id }) => {
+      for (const body of bodies) {
+        const state = shaped(id, body);
+        const automatic = await firstFrameJump(exportState(state));
+        for (const bones of [2, 5, 8]) {
+          const relaidState = withSway(state, { global: { bones } });
+          const recipe = createStudioVrmGenerateRecipe({ state: relaidState, allowDefaultPreset: false });
+          const mesh = buildStudioVrmHumanoidMesh(recipe.state);
+          const springBone = buildStudioVrmGenerateAuthoringSnapshot(recipe).springBone;
+          if (!mesh.hairRig || !springBone) continue;
+          const chains = new Map(mesh.hairRig.chains.map((chain) => [`Hair_${chain.id}`, chain]));
+          const groups = springBone.colliderGroups ?? [];
+          const colliders = springBone.colliders ?? [];
+          // 판정은 three-vrm 과 같다: 마디 i(i ≥ 1) 위치를 마디 i−1 의 hitRadius 로 잰다. 몸통·두개골(0·1번)은 하한이
+          // 있어 아래 동역학으로 본다.
+          for (const spring of springBone.springs ?? []) {
+            const chain = chains.get(nameOf(spring));
+            if (!chain) throw new Error(`${nameOf(spring)}: no hair chain`);
+            for (const groupIndex of (spring.colliderGroups ?? []).slice(2)) {
+              const collider = colliders[groups[groupIndex]?.colliders[0] ?? -1];
+              if (!collider || collider.shape !== "capsule" || !collider.tail) throw new Error(`${nameOf(spring)}: missing capsule ${groupIndex}`);
+              const bone = STUDIO_VRM_RIG_BONES[collider.node - 1];
+              if (!bone) throw new Error(`${groups[groupIndex]?.name}: collider is not on a rig bone`);
+              const origin = new Vector3(...mesh.rig.worldRest[bone]);
+              const start = origin.clone().add(new Vector3(...collider.offset));
+              const axis = origin.clone().add(new Vector3(...collider.tail)).sub(start);
+              for (let index = 1; index < chain.joints.length; index += 1) {
+                const point = new Vector3(...chain.joints[index]!.worldRest);
+                const t = Math.min(1, Math.max(0, point.clone().sub(start).dot(axis) / axis.lengthSq()));
+                const gap = point.distanceTo(start.clone().addScaledVector(axis, t)) - collider.radius - chain.joints[index - 1]!.hitRadius;
+                expect(gap, `${id} ${body.id} 본 ${bones} ${nameOf(spring)} → ${groups[groupIndex]?.name} #${index}`).toBeGreaterThanOrEqual(-1e-9);
+              }
+            }
+          }
+          // 몸통이 하한에 붙은 헤어(wave-diva)는 자동 배치도 첫 프레임에 밀린다. 그보다 크게 튀지 않으면 된다
+          // (스타일 21종 × 체형 5가지 × 본 2·5·8 실측 최대 +9.3mm, 고치기 전 +92mm).
+          expect(await firstFrameJump(exportState(relaidState)) - automatic, `${id} ${body.id} 본 ${bones}`).toBeLessThan(0.012);
+        }
+      }
+    },
+    120_000,
+  );
 });
 
 type Settled = { readonly names: string[]; readonly positions: Vector3[]; readonly rest: Vector3[]; readonly skull: Vector3; readonly lastStep: number };
@@ -303,23 +381,25 @@ async function settle(bytes: Uint8Array, colliders: boolean, steps = 200): Promi
   if (!colliders) for (const joint of joints) joint.colliderGroups = [];
   vrm.scene.updateMatrixWorld(true);
   const skull = vrm.humanoid!.getNormalizedBoneNode("head")!.getWorldPosition(new Vector3());
-  const rest = joints.map((joint) => joint.bone.getWorldPosition(new Vector3()));
+  // 마디 원점과 꼬리(체인 끝 마디 포함)를 함께 본다. 끝 마디는 어떤 조인트의 원점도 아니다.
+  const points = () => joints.flatMap((joint) => [joint.bone.getWorldPosition(new Vector3()), joint.child!.getWorldPosition(new Vector3())]);
+  const rest = points();
   const lengths = joints.map((joint) => joint.child!.getWorldPosition(new Vector3()).distanceTo(joint.bone.getWorldPosition(new Vector3())));
   let previous = rest;
   for (let step = 0; step < steps; step += 1) {
-    if (step === steps - 1) previous = joints.map((joint) => joint.bone.getWorldPosition(new Vector3()));
+    if (step === steps - 1) previous = points();
     vrm.update(1 / 60);
   }
   vrm.scene.updateMatrixWorld(true);
-  const positions = joints.map((joint, index) => {
+  joints.forEach((joint, index) => {
     const point = joint.bone.getWorldPosition(new Vector3());
     expect([...point.toArray(), ...joint.bone.quaternion.toArray()].every(Number.isFinite)).toBe(true);
     expect(joint.bone.quaternion.length()).toBeCloseTo(1, 6);
     expect(point.distanceTo(joint.child!.getWorldPosition(new Vector3()))).toBeCloseTo(lengths[index]!, 6);
-    return point;
   });
+  const positions = points();
   return {
-    names: joints.map((joint) => joint.bone.name),
+    names: joints.flatMap((joint) => [joint.bone.name, joint.child!.name]),
     positions,
     rest,
     skull,
@@ -354,7 +434,8 @@ describe("생성 VRM 헤어 본 수: 정지 평형", () => {
         const outward = active.rest[index]!.clone().sub(active.skull).normalize();
         push = Math.max(push, point.clone().sub(control.positions[index]!).dot(outward));
       });
-      // 같은 중력 평형을 빼야 콜라이더만 비교된다(hair-rest 시험과 같은 식, 자동 배치 최대 8.2mm).
+      // 같은 중력 평형을 빼야 콜라이더만 비교된다. hair-rest 시험과 같은 두개골 바깥 방향 지표에 끝 마디를 더했다
+      // (자동 배치 최대 8.2mm, 본 8 10.6mm). 옆·뒤로 미는 것과 체형을 바꾼 경우는 첫 프레임 튐 시험이 본다.
       expect(push, id).toBeLessThan(0.012);
       expect(active.lastStep, id).toBeLessThan(0.0001);
       expect(control.lastStep, id).toBeLessThan(0.0001);
@@ -426,7 +507,8 @@ describe("생성 VRM 헤어 본 수: VRM 0.0 변환", () => {
         }
       });
       // VRM 0.0 은 가닥마다 반경 하나뿐이라 마디별로 가늘어지는 반경을 못 담는다. 콜라이더를 빼면 차이가 0 이고,
-      // 마디가 늘면 그 평균 반경이 닿는 마디의 반경과 더 갈린다(스타일 프리셋 21종: 자동 5.3mm, 본 2~8 최대 15.6mm).
+      // 본 수를 바꾸면(늘리든 줄이든) 그 평균 반경이 닿는 마디의 반경과 더 갈린다(스타일 21종: 자동 5.3mm, 본 2 10.2mm,
+      // 본 8 15.6mm).
       expect(widest, `${id} 본 ${bones}`).toBeLessThan(0.02);
     },
     60_000,

@@ -21,6 +21,7 @@ import {
   STUDIO_VRM_HAIR_SWAY_PRESETS,
   studioVrmHairSwayChainScope,
   studioVrmHairSwayGroupForRole,
+  studioVrmHairSwayPatchApplies,
 } from "./studio-vrm-generate-hair-sway";
 import { STUDIO_VRM_HAIR_AUTO_BONES, STUDIO_VRM_HAIR_RIG_MAX_BONES } from "./studio-vrm-hair-rig";
 
@@ -274,6 +275,24 @@ describe("hair sway bone count", () => {
     expect(countStudioVrmHairSwayScopes(authoring)).toBe(3);
     // 움직임 배율은 그대로라 조율 값은 같은 객체다.
     expect(applyStudioVrmHairSway(CHAIN, authoring, "bang", "bang-blunt-1")).toBe(CHAIN);
+  });
+
+  it("does not count a bone count on a scope whose chains are all braids", () => {
+    // 묶은 머리에서 묶음 본 수를 정한 뒤 땋은 머리로 바꾸면, 그 값은 효과도 표시도 없다.
+    const present = [
+      { id: "braid", group: "tail" as const, kind: "braid" as const },
+      { id: "bang-split-left", group: "bang" as const, kind: "strand" as const },
+    ];
+    expect(countStudioVrmHairSwayScopes({ groups: { tail: { bones: 6 } } }, present)).toBe(0);
+    expect(countStudioVrmHairSwayScopes({ groups: { tail: { bones: 6, drag: 1.2 } } }, present)).toBe(1);
+    expect(countStudioVrmHairSwayScopes({ groups: { bang: { bones: 6 } } }, present)).toBe(1);
+    expect(countStudioVrmHairSwayScopes({ chains: { braid: { bones: 6 } } }, present)).toBe(0);
+    // 종류를 모르는 목록은 본 수를 받는 가닥으로 본다.
+    expect(countStudioVrmHairSwayScopes({ groups: { tail: { bones: 6 } } }, [{ id: "tail-0", group: "tail" }])).toBe(1);
+    expect(studioVrmHairSwayPatchApplies(undefined, true)).toBe(false);
+    expect(studioVrmHairSwayPatchApplies({ bones: 6 }, false)).toBe(false);
+    expect(studioVrmHairSwayPatchApplies({ bones: 6 }, true)).toBe(true);
+    expect(studioVrmHairSwayPatchApplies({ bones: 6, stiffness: 2 }, false)).toBe(true);
   });
 
   it("tells whether any scope set a bone count", () => {

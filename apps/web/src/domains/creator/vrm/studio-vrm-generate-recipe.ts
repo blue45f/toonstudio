@@ -31,6 +31,7 @@ import {
   type StudioVrmHairSwayGroupId,
 } from "./studio-vrm-generate-hair-sway";
 import {
+  studioVrmHairChainStiffnessScale,
   studioVrmHairRigInverseBindMatrices,
   type StudioVrmHairChainKind,
   type StudioVrmHairRig,
@@ -242,12 +243,13 @@ function buildBoneNodes(
 }
 
 /**
- * 헤어 스프링과 콜라이더. 콜라이더는 기본 배치 리그(`hairAutoRig`)에 맞춘다 — 가닥 하나의 본 수를 바꿔도
- * 다른 가닥이 부딪히는 몸·두개골 캡슐이 그대로이고, 본 수를 정하지 않은 출력은 이전과 같다.
+ * 헤어 스프링과 콜라이더. 콜라이더는 내보내는 마디(본 수로 다시 놓은 체인 포함)에 맞춘다. 다시 놓은 마디는
+ * 자동 배치 마디 사이에 놓여, 자동 배치에 맞춘 캡슐 안에서 시작할 수 있다 — 머리가 큰 체형에서는 옆머리
+ * 가운데 마디가 위팔 캡슐에 8~9cm 묻혀 첫 프레임에 튀고 25cm 다른 자리에 가라앉았다. 본 수를 정하지
+ * 않으면 리그가 기본 배치 그대로라 출력이 이전과 같다.
  */
 function buildHairSpringBone(
   hairRig: StudioVrmHairRig,
-  hairAutoRig: StudioVrmHairRig,
   rig: StudioVrmRig,
   firstHairNode: number,
   hairPivotNode: number,
@@ -257,7 +259,7 @@ function buildHairSpringBone(
   },
 ): StudioVrmExportSpringBoneConfig {
   const { colliders, colliderGroups, groupsForChain, restSurfaceGap } = buildStudioVrmGeneratedHairColliders(
-    hairAutoRig,
+    hairRig,
     rig,
     hairPivotNode,
     (bone) => STUDIO_VRM_RIG_BONES.indexOf(bone) + FIRST_BONE_NODE,
@@ -267,7 +269,16 @@ function buildHairSpringBone(
     colliderGroups,
     springs: hairRig.chains.map((chain) => {
       const group = studioVrmHairSwayGroupForRole(sway.roleOf.get(chain.id));
-      const tuning = applyStudioVrmHairSway(chain, sway.authoring, group, chain.id);
+      // 작가 배율과 그 상한은 본 수 보정(D/2) 전의 자동 값에 건다. 보정한 값에 상한(8)을 걸면 '거의 고정'
+      // 같은 단단한 설정에서 본 8 의 앞머리가 자동 배치보다 더 처진다.
+      const stiffnessScale = studioVrmHairChainStiffnessScale(chain);
+      const swayed = applyStudioVrmHairSway(
+        stiffnessScale === 1 ? chain : { ...chain, stiffness: chain.stiffness / stiffnessScale },
+        sway.authoring,
+        group,
+        chain.id,
+      );
+      const tuning = stiffnessScale === 1 ? swayed : { ...swayed, stiffness: swayed.stiffness * stiffnessScale };
       const reach = resolveStudioVrmHairSwayHitRadiusScale(sway.authoring, group, chain.id);
       // 충돌 반경 배율. three-vrm 은 마디 i 의 반경으로 마디 i+1 위치를 판정하므로 그 위치의 정지 여유가
       // 키울 수 있는 상한이다 — 넘기면 가만히 있어도 첫 프레임부터 밀려난다. 콜라이더는 배율 전 반경으로
@@ -508,7 +519,7 @@ export function buildStudioVrmGenerateAuthoringSnapshot(
     lookAt: generatedLookAt(humanoid),
     ...(hairRig
       ? {
-          springBone: buildHairSpringBone(hairRig, humanoid.hairAutoRig ?? hairRig, rig, firstHairJointNode, hairPivotNode, {
+          springBone: buildHairSpringBone(hairRig, rig, firstHairJointNode, hairPivotNode, {
             authoring: authoring?.hairSway,
             roleOf: hairSwayRoles(state),
           }),

@@ -1482,7 +1482,7 @@ function pushOutsideSkull(
 /**
  * 헤어 파츠의 두개골 적합 변환과 그 위에 심은 체인. 메시와 흔들림 묶음 판정이 같은 값을 쓴다.
  * `hairRig` 는 흔들림 저작의 본 수로 다시 놓은 리그, `hairAutoRig` 는 기본 배치 리그다(본 수를 정하지
- * 않았으면 같은 객체). 콜라이더와 흔들림 가닥 목록은 기본 배치에 맞춰 본 수와 무관하게 같다.
+ * 않았으면 같은 객체). 흔들림 가닥 목록은 기본 배치에서 뽑아 본 수와 무관하다.
  */
 function planHairRig(
   rig: StudioVrmRig,
@@ -1520,13 +1520,13 @@ function buildHair(
   rig: StudioVrmRig,
   state: AvatarForgeState,
   materials: StudioVrmExportMaterial[],
-): { readonly primitives: StudioVrmExportPrimitive[]; readonly hairRig: StudioVrmHairRig | null; readonly hairAutoRig: StudioVrmHairRig | null } | null {
+): { readonly primitives: StudioVrmExportPrimitive[]; readonly hairRig: StudioVrmHairRig | null } | null {
   const parts = buildAvatarForgeHairParts(state);
   if (parts.length === 0) return null;
 
   const builders = new Map<number, SurfaceBuilder>();
   const skin = only(rig, "head");
-  const { transforms, hairRig, hairAutoRig } = planHairRig(rig, state, parts);
+  const { transforms, hairRig } = planHairRig(rig, state, parts);
 
   const jointBase = rig.bones.length;
 
@@ -1599,7 +1599,7 @@ function buildHair(
     shapeAboutHead(builder, rig);
     return primitiveOf(builder, material);
   });
-  return { primitives, hairRig, hairAutoRig };
+  return { primitives, hairRig };
 }
 
 /** 저작이 끝난 헤어 정점에 머리 조형 스케일(`T·S·T⁻¹`)을 얹는다. */
@@ -1732,8 +1732,6 @@ export type StudioVrmHumanoidMesh = {
    * 스킨 `joints` 는 휴머노이드 본(`STUDIO_VRM_RIG_BONES`) **뒤에** 이 순서대로 이어 붙는다.
    */
   readonly hairRig: StudioVrmHairRig | null;
-  /** 본 수를 정하지 않았을 때의 기본 배치 리그(정했어도 같은 가닥). 헤어 콜라이더는 이 리그에 맞춘다. */
-  readonly hairAutoRig: StudioVrmHairRig | null;
 };
 
 function primitiveOf(
@@ -1839,6 +1837,5 @@ export function buildStudioVrmHumanoidMesh(state: AvatarForgeState): StudioVrmHu
       ? STUDIO_VRM_HUMANOID_MORPH_TARGET_NAMES
       : Object.freeze(morphs.map((morph) => morph.name)),
     hairRig: hair?.hairRig ?? null,
-    hairAutoRig: hair?.hairAutoRig ?? null,
   };
 }

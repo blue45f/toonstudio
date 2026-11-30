@@ -252,6 +252,17 @@ describe("StudioVrmAvatarForgeGenerateSection hair sway", () => {
     expect(screen.getByRole("note").textContent).toContain("땋은 머리는 구슬 하나에 본이 하나라");
   });
 
+  it("does not show a braid-only group as adjusted for a bone count braids cannot take", () => {
+    // 묶은 머리에서 묶음 본 수를 정한 뒤 땋은 머리(braid-scholar)로 바꾼 상태다. 그 값은 효과도 표시도 없다.
+    renderSection({
+      state: withAvatarForgeVrmAuthoring(createAvatarForgeState("braid-scholar"), { hairSway: { groups: { tail: { bones: 6 } } } }),
+    });
+    expect(screen.getByRole("button", { name: /헤어 흔들림/u }).textContent).not.toContain("묶음·가닥");
+    fireEvent.click(screen.getByRole("button", { name: /헤어 흔들림/u }));
+    fireEvent.click(screen.getByRole("button", { name: "묶음·땋은 머리" }));
+    expect(screen.getByRole("button", { name: /묶음·땋은 머리 자동으로/u }).hasAttribute("disabled")).toBe(true);
+  });
+
   it("offers only the hair groups that actually sway in the generated VRM", () => {
     // 정수리 번은 스프링 체인이 없다. 묶음 탭을 주면 배율을 바꿔도 아무것도 달라지지 않는다.
     renderSection({ state: createAvatarForgeState("elegant-bun") });

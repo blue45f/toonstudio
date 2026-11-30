@@ -57,12 +57,13 @@ export const STUDIO_VRM_HAIR_SWAY_LIMITS: Readonly<Record<StudioVrmHairSwayParam
  *  - 하한 2: 본 1 이면 가닥이 곧은 막대 하나가 되고 콜라이더는 끝만 시험한다. 긴 머리에서 고개를 35° 젖히면
  *    가닥 가운데가 몸을 뚫었다(hime-noble 61mm, wave-diva 38mm. 본 2 는 6·8mm, 자동 7mm).
  *  - 상한 8: 본이 늘수록 흔들림이 프레임 속도를 탄다. 고개를 1초 흔든 뒤 30fps 와 60fps 의 가닥 끝 차이가
- *    자동 6mm, 본 8 17mm, 본 12 28mm, 본 16 37mm 다. 가만히 있을 때 콜라이더가 미는 거리도 본 16 에서
- *    12mm 를 넘는다. 가닥 메시는 길이 방향으로 18행이라 본 13 을 넘기면 제 행이 없는 마디가 생긴다.
+ *    자동 6mm, 본 8 17mm, 본 12 28mm, 본 16 37mm 다. 본마다 2~3mm 씩 고르게 늘어, 8 은 문턱이 아니라 판단이다.
+ *    가만히 있을 때 콜라이더가 미는 거리도 본 16 에서 12mm 를 넘는다. 메시 행도 모자란다 — 가닥(18행)은 본 13,
+ *    뒷머리 시트(16행)는 본 12 를 넘기면 제 행이 없는 마디가 생기고, 구로 그린 덩어리(12행)는 본 7~8 에서 이미 그렇다.
  */
 export const STUDIO_VRM_HAIR_SWAY_BONES = Object.freeze({
   label: "본 수",
-  hint: "흔들리며 휘는 마디 수예요. 많을수록 부드럽게 휘고, 적을수록 곧게 움직여요. 가만히 있을 때 처지는 정도는 거의 같아요.",
+  hint: "흔들리며 휘는 마디 수예요. 많을수록 부드럽게 휘고, 적을수록 곧게 움직여요. 가만히 있을 때 처지는 정도는 비슷하게 맞춥니다.",
   min: 2,
   max: 8,
   step: 1,
@@ -420,17 +421,46 @@ export function resolveStudioVrmHairSwayHitRadiusScale(
 }
 
 /**
+ * 범위 하나의 조정이 그 범위의 가닥에 실제로 닿는가. 땋은 머리만 있는 범위에는 본 수가 닿지 않는다 — 땋은
+ * 머리는 구슬 하나에 본 하나다. 묶은 머리에서 본 수를 정한 뒤 땋은 머리로 바꾸면 그 값은 효과도 표시도
+ * 없으므로 조정으로 세지 않는다(다시 묶은 머리로 바꾸면 다시 쓰인다).
+ */
+export function studioVrmHairSwayPatchApplies(
+  patch: StudioVrmHairSwayPatch | undefined,
+  takesBones: boolean,
+): boolean {
+  if (!patch) return false;
+  return Object.keys(patch).some((key) => takesBones || key !== "bones");
+}
+
+/** 흔들림 가닥 목록의 한 항목. `kind` 가 없으면 본 수를 받는 가닥으로 본다. */
+export type StudioVrmHairSwayPresentChain = {
+  readonly id: string;
+  readonly group: StudioVrmHairSwayGroupId;
+  readonly kind?: "strand" | "blob" | "braid";
+};
+
+/** 가닥 목록 안에 본 수를 받는(땋은 머리가 아닌) 가닥이 있는가. */
+export function studioVrmHairSwayTakesBones(chains: readonly StudioVrmHairSwayPresentChain[]): boolean {
+  return chains.some((chain) => chain.kind !== "braid");
+}
+
+/**
  * 조정한 범위 수(전체 + 묶음 + 가닥). 패널 요약 배지에 쓴다. 생성 VRM 의 가닥 목록을 주면 그 헤어에 있는
- * 묶음·가닥만 센다 — 헤어를 바꾸면 이전 헤어에만 있던 묶음·가닥의 조정은 효과 없이 남는다.
+ * 묶음·가닥만 센다 — 헤어를 바꾸면 이전 헤어에만 있던 묶음·가닥의 조정은 효과 없이 남는다. 땋은 머리만 있는
+ * 범위의 본 수도 같은 이유로 세지 않는다.
  */
 export function countStudioVrmHairSwayScopes(
   authoring: StudioVrmHairSwayAuthoring | undefined,
-  present?: readonly { readonly id: string; readonly group: StudioVrmHairSwayGroupId }[],
+  present?: readonly StudioVrmHairSwayPresentChain[],
 ): number {
   const global = authoring?.global ? 1 : 0;
   if (!present) return global + Object.keys(authoring?.groups ?? {}).length + Object.keys(authoring?.chains ?? {}).length;
   const groups = new Set(present.map((chain) => chain.group));
   return global
-    + [...groups].filter((group) => authoring?.groups?.[group]).length
-    + present.filter((chain) => authoring?.chains?.[chain.id]).length;
+    + [...groups].filter((group) => studioVrmHairSwayPatchApplies(
+      authoring?.groups?.[group],
+      studioVrmHairSwayTakesBones(present.filter((chain) => chain.group === group)),
+    )).length
+    + present.filter((chain) => studioVrmHairSwayPatchApplies(authoring?.chains?.[chain.id], chain.kind !== "braid")).length;
 }
