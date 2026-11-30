@@ -65,6 +65,21 @@ describe("실측 costFor", () => {
     expect(snn.costFor!({ radius: 1 })).toBe(snn.cost);
   });
 
+  it("2026-11-29 에 더한 색 바꾸기·파형 그라데이션·비침 무늬도 무거운 값에서 실측 배율을 낸다", () => {
+    const replace = effect("color.replace-color");
+    expect(replace.costFor!({ count: 5 })).toBeCloseTo(replace.cost * 1.87, 6);
+    expect(replace.costFor!({ count: 5, fuzziness: 100, falloff: 100 })).toBeCloseTo(replace.cost * 1.87 * 1.4 * 1.55, 6);
+    // 허용 범위 0 은 기본값보다 가볍지만 cost 아래로 내리지 않는다.
+    expect(replace.costFor!({ fuzziness: 0, falloff: 0 })).toBe(replace.cost);
+    const wave = effect("render.wave-gradation");
+    expect(wave.costFor!({ type: "radial", blend: "soft-light" })).toBeCloseTo(wave.cost * 1.63 * 1.3, 6);
+    expect(wave.costFor!({ type: "radial", count: 72, contrast: 100 })).toBeCloseTo(wave.cost * 1.63 * 1.05 * 1.06, 6);
+    expect(wave.costFor!({ type: "parallel", blend: "replace", wavelength: 400, count: 1 })).toBe(wave.cost);
+    const sheer = effect("texture.sheer");
+    expect(sheer.costFor!({ pattern: "hex", spacing: 2 })).toBeCloseTo(sheer.cost * 1.7 * 1.18, 6);
+    expect(sheer.costFor!({ pattern: "line", spacing: 200 })).toBe(sheer.cost);
+  });
+
   it("스택 작업량이 실측 costFor 를 쓴다", () => {
     const heavy = { version: 1 as const, seed: 1, entries: [{ id: "color.quantize", params: { colors: 256, dither: true } }] };
     const light = { version: 1 as const, seed: 1, entries: [{ id: "color.quantize", params: {} }] };

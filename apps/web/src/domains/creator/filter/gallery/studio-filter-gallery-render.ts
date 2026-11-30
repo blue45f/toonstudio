@@ -68,7 +68,8 @@ const BLEND_OPTIONS = [
   ["replace", "바꾸기"], ["multiply", "곱하기"], ["screen", "스크린"], ["overlay", "오버레이"], ["soft-light", "소프트 라이트"],
 ] as const;
 type BlendMode = (typeof BLEND_OPTIONS)[number][0];
-const BLEND = choice<BlendMode>("blend", "합성 방식", BLEND_OPTIONS, "replace");
+/** 렌더 계열 공용 합성 방식 선택(파형 그라데이션 모듈도 같은 선택지·기본값을 쓴다). */
+export const BLEND = choice<BlendMode>("blend", "합성 방식", BLEND_OPTIONS, "replace");
 
 /** 한 채널 합성(0~255). base 는 원본, top 은 만든 무늬다. 오버레이·소프트 라이트는 W3C Compositing Level 1 식을 따른다. */
 function blendChannel(mode: BlendMode, base: number, top: number): number {
@@ -91,7 +92,7 @@ function blendChannel(mode: BlendMode, base: number, top: number): number {
 }
 
 /** 만든 색을 offset 픽셀 RGB 에 합성한다. 알파는 건드리지 않고, 알파 0(그림이 없는 곳)은 그대로 둔다. */
-function blendPixel(data: Uint8ClampedArray, offset: number, mode: BlendMode, red: number, green: number, blue: number): void {
+export function blendPixel(data: Uint8ClampedArray, offset: number, mode: BlendMode, red: number, green: number, blue: number): void {
   if (data[offset + 3] === 0) return;
   data[offset] = blendChannel(mode, data[offset]!, red);
   data[offset + 1] = blendChannel(mode, data[offset + 1]!, green);
