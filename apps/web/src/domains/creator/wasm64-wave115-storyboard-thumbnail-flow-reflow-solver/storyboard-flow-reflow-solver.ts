@@ -132,15 +132,15 @@ export function applyStoryboardReflowOperation(
     const sourceIndex = normalized.findIndex((cut) => cut.cutId === operation.cutId);
     const targetCut = sourceIndex >= 0 ? normalized[sourceIndex] : undefined;
     if (!targetCut) {
-      return reject("CUT_NOT_FOUND", `컷(${operation.cutId})을 보드에서 찾을 수 없습니다.`, [operation.cutId]);
+      return reject("CUT_NOT_FOUND", `컷(${operation.cutId})을 보드에서 찾을 수 없어요.`, [operation.cutId]);
     }
     if (!Number.isFinite(operation.targetIndex)) {
-      return reject("INVALID_OPERATION", "이동 대상 위치(targetIndex)는 유한한 정수여야 합니다.", [targetCut.cutId]);
+      return reject("INVALID_OPERATION", "이동 대상 위치(targetIndex)는 유한한 정수여야 해요.", [targetCut.cutId]);
     }
     if (targetCut.lockedAnchor && operation.forceOverrideLock !== true) {
       return reject(
         "LOCKED_ANCHOR",
-        `고정 앵커 컷(${targetCut.cutId}: ${targetCut.titleKo})은 잠금 해제(forceOverrideLock) 없이 이동할 수 없습니다.`,
+        `고정 앵커 컷(${targetCut.cutId}: ${targetCut.titleKo})은 잠금 해제(forceOverrideLock) 없이 이동할 수 없어요.`,
         [targetCut.cutId],
       );
     }
@@ -151,7 +151,7 @@ export function applyStoryboardReflowOperation(
       sourceIndex,
     );
     if (clampedTarget === sourceIndex) {
-      return reject("NO_OP", `컷(${targetCut.cutId})이 이미 #${sourceIndex + 1} 위치에 있습니다.`, [targetCut.cutId]);
+      return reject("NO_OP", `컷(${targetCut.cutId})이 이미 #${sourceIndex + 1} 위치에 있어요.`, [targetCut.cutId]);
     }
     const next = normalized.map(cloneNormalizedCut);
     const moved = next.splice(sourceIndex, 1)[0];
@@ -161,7 +161,7 @@ export function applyStoryboardReflowOperation(
       next,
       operation,
       [targetCut.cutId],
-      `컷 ${targetCut.cutId}를 #${sourceIndex + 1}에서 #${clampedTarget + 1}로 이동했습니다.`,
+      `컷 ${targetCut.cutId}를 #${sourceIndex + 1}에서 #${clampedTarget + 1}로 이동했어요.`,
       projectionOptions,
     );
   }
@@ -169,19 +169,19 @@ export function applyStoryboardReflowOperation(
   if (operation.kind === "move-scene-group") {
     const movedCuts = normalized.filter((cut) => cut.sceneId === operation.sceneId);
     if (movedCuts.length === 0) {
-      return reject("SCENE_NOT_FOUND", `씬(${operation.sceneId})에 속한 컷을 찾을 수 없습니다.`, []);
+      return reject("SCENE_NOT_FOUND", `씬(${operation.sceneId})에 속한 컷을 찾을 수 없어요.`, []);
     }
     const movedIds = movedCuts.map((cut) => cut.cutId);
     const lockedInScene = movedCuts.find((cut) => cut.lockedAnchor);
     if (lockedInScene && operation.forceOverrideLock !== true) {
       return reject(
         "LOCKED_ANCHOR",
-        `씬(${operation.sceneId})에 고정 앵커 컷(${lockedInScene.cutId})이 포함되어 있어 잠금 해제 없이 일괄 이동할 수 없습니다.`,
+        `씬(${operation.sceneId})에 고정 앵커 컷(${lockedInScene.cutId})이 포함되어 있어 잠금 해제 없이 일괄 이동할 수 없어요.`,
         movedIds,
       );
     }
     if (operation.targetBeforeSceneId === operation.sceneId) {
-      return reject("NO_OP", `씬(${operation.sceneId})을 자기 자신 앞으로 이동할 수 없습니다.`, movedIds);
+      return reject("NO_OP", `씬(${operation.sceneId})을 자기 자신 앞으로 이동할 수 없어요.`, movedIds);
     }
     const remaining = normalized
       .filter((cut) => cut.sceneId !== operation.sceneId)
@@ -192,7 +192,7 @@ export function applyStoryboardReflowOperation(
       const targetId = operation.targetBeforeSceneId.trim();
       const targetIdx = remaining.findIndex((cut) => cut.sceneId === targetId);
       if (targetIdx < 0) {
-        return reject("SCENE_NOT_FOUND", `기준 씬(${targetId})을 보드에서 찾을 수 없습니다.`, movedIds);
+        return reject("SCENE_NOT_FOUND", `기준 씬(${targetId})을 보드에서 찾을 수 없어요.`, movedIds);
       }
       insertIndex = targetIdx;
     }
@@ -209,7 +209,7 @@ export function applyStoryboardReflowOperation(
       next,
       operation,
       movedIds,
-      `씬 ${operation.sceneId}(${movedCuts.length}컷)을 ${targetLabel}으로 일괄 이동했습니다.`,
+      `씬 ${operation.sceneId}(${movedCuts.length}컷)을 ${targetLabel}으로 일괄 이동했어요.`,
       projectionOptions,
     );
   }
@@ -218,13 +218,13 @@ export function applyStoryboardReflowOperation(
     const index = normalized.findIndex((cut) => cut.cutId === operation.cutId);
     const target = index >= 0 ? normalized[index] : undefined;
     if (!target) {
-      return reject("CUT_NOT_FOUND", `분할 대상 컷(${operation.cutId})을 찾을 수 없습니다.`, [operation.cutId]);
+      return reject("CUT_NOT_FOUND", `분할 대상 컷(${operation.cutId})을 찾을 수 없어요.`, [operation.cutId]);
     }
     if (target.lockedAnchor && operation.forceOverrideLock !== true) {
-      return reject("LOCKED_ANCHOR", `고정 앵커 컷(${target.cutId})은 잠금 해제 없이 분할할 수 없습니다.`, [target.cutId]);
+      return reject("LOCKED_ANCHOR", `고정 앵커 컷(${target.cutId})은 잠금 해제 없이 분할할 수 없어요.`, [target.cutId]);
     }
     if (operation.splitRatio !== undefined && !Number.isFinite(operation.splitRatio)) {
-      return reject("INVALID_OPERATION", "분할 비율(splitRatio)은 유한한 숫자여야 합니다.", [target.cutId]);
+      return reject("INVALID_OPERATION", "분할 비율(splitRatio)은 유한한 숫자여야 해요.", [target.cutId]);
     }
 
     const ratio = clampNumber(operation.splitRatio ?? 0.5, 0.25, 0.75);
@@ -278,7 +278,7 @@ export function applyStoryboardReflowOperation(
       remapped,
       operation,
       [firstId, secondId],
-      `컷 ${target.cutId}를 ${firstId}(${firstDialogue}자)와 ${secondId}(${secondDialogue}자)로 2분할했습니다.`,
+      `컷 ${target.cutId}를 ${firstId}(${firstDialogue}자)와 ${secondId}(${secondDialogue}자)로 2분할했어요.`,
       projectionOptions,
     );
   }
@@ -291,21 +291,21 @@ export function applyStoryboardReflowOperation(
     if (!first || !second) {
       return reject(
         "CUT_NOT_FOUND",
-        `병합 대상 컷(${operation.firstCutId}, ${operation.secondCutId}) 중 보드에 없는 컷이 있습니다.`,
+        `병합 대상 컷(${operation.firstCutId}, ${operation.secondCutId}) 중 보드에 없는 컷이 있어요.`,
         [operation.firstCutId, operation.secondCutId],
       );
     }
     if (secondIndex !== firstIndex + 1) {
       return reject(
         "NOT_ADJACENT",
-        `인접한 컷만 병합할 수 있습니다(${first.cutId}: #${firstIndex + 1}, ${second.cutId}: #${secondIndex + 1}).`,
+        `인접한 컷만 병합할 수 있어요(${first.cutId}: #${firstIndex + 1}, ${second.cutId}: #${secondIndex + 1}).`,
         [first.cutId, second.cutId],
       );
     }
     if ((first.lockedAnchor || second.lockedAnchor) && operation.forceOverrideLock !== true) {
       return reject(
         "LOCKED_ANCHOR",
-        `고정 앵커 컷이 포함된 쌍(${first.cutId}, ${second.cutId})은 잠금 해제 없이 병합할 수 없습니다.`,
+        `고정 앵커 컷이 포함된 쌍(${first.cutId}, ${second.cutId})은 잠금 해제 없이 병합할 수 없어요.`,
         [first.cutId, second.cutId],
       );
     }
@@ -362,7 +362,7 @@ export function applyStoryboardReflowOperation(
       remapped,
       operation,
       [mergedId],
-      `인접 컷 ${first.cutId}와 ${second.cutId}를 ${mergedId}(총 ${mergedCut.heightPx}px, 대사 ${mergedCut.dialogueCharCount}자)로 병합했습니다.`,
+      `인접 컷 ${first.cutId}와 ${second.cutId}를 ${mergedId}(총 ${mergedCut.heightPx}px, 대사 ${mergedCut.dialogueCharCount}자)로 병합했어요.`,
       projectionOptions,
     );
   }
@@ -371,12 +371,12 @@ export function applyStoryboardReflowOperation(
   const targetIndex = normalized.findIndex((cut) => cut.cutId === operation.cutId);
   const current = targetIndex >= 0 ? normalized[targetIndex] : undefined;
   if (!current) {
-    return reject("CUT_NOT_FOUND", `여백 보강 대상 컷(${operation.cutId})을 찾을 수 없습니다.`, [operation.cutId]);
+    return reject("CUT_NOT_FOUND", `여백 보강 대상 컷(${operation.cutId})을 찾을 수 없어요.`, [operation.cutId]);
   }
   if (!Number.isFinite(operation.extraGutterPx) || operation.extraGutterPx <= 0) {
     return reject(
       "INVALID_OPERATION",
-      "추가 여백(extraGutterPx)은 0보다 큰 유한한 픽셀 값이어야 합니다.",
+      "추가 여백(extraGutterPx)은 0보다 큰 유한한 픽셀 값이어야 해요.",
       [current.cutId],
     );
   }
@@ -388,7 +388,7 @@ export function applyStoryboardReflowOperation(
   );
   const nextGutterPx = Math.min(maxGutterPx, current.gutterBeforePx + Math.round(operation.extraGutterPx));
   if (nextGutterPx === current.gutterBeforePx) {
-    return reject("NO_OP", `컷(${current.cutId}) 앞 여백이 이미 상한(${maxGutterPx}px)에 도달했습니다.`, [current.cutId]);
+    return reject("NO_OP", `컷(${current.cutId}) 앞 여백이 이미 상한(${maxGutterPx}px)에 도달했어요.`, [current.cutId]);
   }
   const next = normalized.map(cloneNormalizedCut);
   next[targetIndex] = { ...current, gutterBeforePx: nextGutterPx };
@@ -397,7 +397,7 @@ export function applyStoryboardReflowOperation(
     next,
     operation,
     [current.cutId],
-    `컷 ${current.cutId} 앞 호흡 여백을 ${current.gutterBeforePx}px에서 ${nextGutterPx}px로 확장했습니다.`,
+    `컷 ${current.cutId} 앞 호흡 여백을 ${current.gutterBeforePx}px에서 ${nextGutterPx}px로 확장했어요.`,
     projectionOptions,
   );
 }
@@ -458,7 +458,7 @@ export function createStoryboardReflowSession(
     },
     undo(): StoryboardHistoryStepResult {
       const previous = past.pop();
-      if (!previous) return makeEmptyStep("되돌릴 이력이 없습니다.");
+      if (!previous) return makeEmptyStep("되돌릴 이력이 없어요.");
       future.push(present);
       present = previous;
       const recomputedSha = computeStoryboardStateSha256Hex(present.cuts);
@@ -474,7 +474,7 @@ export function createStoryboardReflowSession(
     },
     redo(): StoryboardHistoryStepResult {
       const nextSnapshot = future.pop();
-      if (!nextSnapshot) return makeEmptyStep("다시 실행할 이력이 없습니다.");
+      if (!nextSnapshot) return makeEmptyStep("다시 실행할 이력이 없어요.");
       past.push(present);
       present = nextSnapshot;
       const recomputedSha = computeStoryboardStateSha256Hex(present.cuts);

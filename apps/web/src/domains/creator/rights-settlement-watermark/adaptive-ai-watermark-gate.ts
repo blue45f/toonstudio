@@ -690,7 +690,7 @@ export function evaluateWatermarkAttackScenario(embedded: AdaptiveWatermarkEmbed
       ? `${labelKo}: 원본 서명(${extraction.extractedAuthorId}) 생존 확인 및 국소 변조 영역 ${tamperPct}% 탐지 (신뢰도 ${confPct}%).`
       : extraction.verdict === "SURVIVED_WITH_DEGRADATION"
         ? `${labelKo}: 열화 환경에서 원본 서명(${extraction.extractedAuthorId}) 복원 완료 (신뢰도 ${confPct}%).`
-        : `${labelKo}: 유효한 워터마크 페이로드를 복원하지 못했습니다 (신뢰도 ${confPct}%).`;
+        : `${labelKo}: 유효한 워터마크 페이로드를 복원하지 못했어요 (신뢰도 ${confPct}%).`;
   const summaryEn = extraction.verdict === "VERIFIED_INTACT"
     ? `${labelEn}: Author (${extraction.extractedAuthorId}) & work (${extraction.extractedWorkId}) verified intact via CRC-16 (${confPct}% confidence).`
     : extraction.verdict === "TAMPER_DETECTED"
@@ -729,11 +729,11 @@ export function evaluateWatermarkExportPreflightGate(params: {
 
   if (blockedAssets.length > 0) {
     const names = blockedAssets.map((i) => i.assetName).join(", ");
-    push({ id: "rights-bom-clearance", category: "rights-bom", status: "block", titleKo: "Rights BOM 상업 권리·만료 검증", titleEn: "Rights BOM Commercial & Expiry Clearance", detailKo: `출고 차단 에셋(${names}): 비상업 라이선스 또는 만료된 에셋이 포함되었습니다.`, detailEn: `Blocked assets (${names}): non-commercial or expired license detected.` });
+    push({ id: "rights-bom-clearance", category: "rights-bom", status: "block", titleKo: "Rights BOM 상업 권리·만료 검증", titleEn: "Rights BOM Commercial & Expiry Clearance", detailKo: `출고 차단 소재(${names}): 비상업 라이선스 또는 만료된 소재가 포함됐어요.`, detailEn: `Blocked assets (${names}): non-commercial or expired license detected.` });
   } else if (missingAttr.length > 0) {
-    push({ id: "rights-bom-clearance", category: "rights-bom", status: "warn", titleKo: "Rights BOM 출처 표기 권장", titleEn: "Rights BOM Attribution Notice", detailKo: `출처 표기 누락 에셋 ${missingAttr.length}건이 있습니다.`, detailEn: `${missingAttr.length} asset(s) require attribution credit.` });
+    push({ id: "rights-bom-clearance", category: "rights-bom", status: "warn", titleKo: "Rights BOM 출처 표기 권장", titleEn: "Rights BOM Attribution Notice", detailKo: `출처 표기 누락 소재 ${missingAttr.length}건이 있어요.`, detailEn: `${missingAttr.length} asset(s) require attribution credit.` });
   } else {
-    push({ id: "rights-bom-clearance", category: "rights-bom", status: "pass", titleKo: "Rights BOM 상업 권리·만료 검증", titleEn: "Rights BOM Commercial & Expiry Clearance", detailKo: `등록 에셋 ${params.rightsBomItems.length}건 모두 상업 출고 기준을 충족했습니다.`, detailEn: `All ${params.rightsBomItems.length} Rights BOM assets cleared.` });
+    push({ id: "rights-bom-clearance", category: "rights-bom", status: "pass", titleKo: "Rights BOM 상업 권리·만료 검증", titleEn: "Rights BOM Commercial & Expiry Clearance", detailKo: `등록 소재 ${params.rightsBomItems.length}건 모두 상업 출고 기준을 충족했어요.`, detailEn: `All ${params.rightsBomItems.length} Rights BOM assets cleared.` });
   }
 
   push(params.watermarkEmbed.psnrPass
@@ -748,7 +748,7 @@ export function evaluateWatermarkExportPreflightGate(params: {
   if (params.ledgerVerification) {
     push(params.ledgerVerification.valid
       ? { id: "c2pa-ledger-integrity", category: "c2pa-ledger", status: "pass", titleKo: "C2PA v2.1 · 10,000 bps 원장 해시 체인", titleEn: "C2PA v2.1 & 10,000 bps Ledger Hash Chain", detailKo: `${params.ledgerVerification.checkedBlocks}개 블록 해시 체인 및 10,000 bps 지분 정합성 검증 완료.`, detailEn: `${params.ledgerVerification.checkedBlocks} hash-chain blocks and 10,000 bps split verified intact.` }
-      : { id: "c2pa-ledger-integrity", category: "c2pa-ledger", status: "block", titleKo: "C2PA v2.1 · 10,000 bps 원장 해시 체인", titleEn: "C2PA v2.1 & 10,000 bps Ledger Hash Chain", detailKo: `C2PA·정산 원장 무결성 오류 ${params.ledgerVerification.issues.length}건이 감지되어 출고를 차단합니다.`, detailEn: `C2PA/settlement ledger failed verification (${params.ledgerVerification.issues.length} issue(s)); export blocked.` });
+      : { id: "c2pa-ledger-integrity", category: "c2pa-ledger", status: "block", titleKo: "C2PA v2.1 · 10,000 bps 원장 해시 체인", titleEn: "C2PA v2.1 & 10,000 bps Ledger Hash Chain", detailKo: `C2PA·정산 원장 무결성 오류 ${params.ledgerVerification.issues.length}건이 감지되어 출고를 차단해요.`, detailEn: `C2PA/settlement ledger failed verification (${params.ledgerVerification.issues.length} issue(s)); export blocked.` });
   }
 
   const hasBlock = checks.some((c) => c.status === "block");

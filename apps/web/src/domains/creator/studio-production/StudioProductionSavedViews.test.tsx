@@ -50,7 +50,7 @@ describe("saved task view UI", () => {
     expect(f.save).toHaveBeenCalledTimes(1);
     await act(async () => {reject(new Error("quota"));});
     expect(screen.getByLabelText("보기 이름")).toHaveProperty("value", "기한 원고");
-    expect(screen.getByRole("status").textContent).toContain("저장하지 못했습니다");
+    expect(screen.getByRole("status").textContent).toContain("저장하지 못했어요");
     expect(screen.queryByRole("button", {name:"기한 원고"})).toBeNull();
   });
   it("retains the list when deleting fails, without touching tasks or changing active filters", async () => {

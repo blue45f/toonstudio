@@ -175,7 +175,7 @@ describe("기기 · 브라우저 진단", () => {
       .flatMap((group) => group.fields)
       .find((entry) => entry.id === "gpu.render-backend");
     expect(backend?.measured).toBe(false);
-    expect(backend?.value).toContain("보고가 없었습니다");
+    expect(backend?.value).toContain("보고가 없어요");
     expect(formatStudioDiagnosticsText(report)).toContain("(미측정)");
   });
 

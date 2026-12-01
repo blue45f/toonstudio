@@ -119,7 +119,7 @@ describe("StudioEyeFlowSummaryRail", () => {
     fireEvent.click(screen.getByRole("button", { name: "우→좌 만화" }));
     expect(onChangeDirection).toHaveBeenCalledWith("rtl-ttb");
 
-    fireEvent.click(screen.getByRole("button", { name: /눈을 가로지릅니다/ }));
+    fireEvent.click(screen.getByRole("button", { name: /눈을 가로질러요/ }));
     expect(onJumpToPage).toHaveBeenCalledWith("p1");
   });
 
@@ -205,6 +205,6 @@ describe("ReaderPreviewPanel 시선 동선 오버레이 통합", () => {
     // 우→좌 만화 방향으로 전환 시 같은 행 우→좌 배치가 정상으로 재계산됨
     fireEvent.click(screen.getByRole("button", { name: "우→좌 만화" }));
     expect(screen.queryByText(/같은 행 시선 역행/)).toBeNull();
-    expect(screen.getByText(/시선 동선과 꼬리 배치가 안전합니다/)).toBeTruthy();
+    expect(screen.getByText(/시선 동선과 꼬리 배치가 안전해요/)).toBeTruthy();
   });
 });

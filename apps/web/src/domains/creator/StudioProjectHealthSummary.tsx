@@ -122,7 +122,7 @@ export function StudioProjectHealthSummary({
             </span>
           </div>
           <p className="mt-0.5 max-w-[70ch] text-xs leading-relaxed text-fg-3">
-            문서 구조·검토 상태·연결된 사전검사만 결정론적으로 확인합니다. 원고는 업로드하지 않아요.
+            문서 구조, 검토 상태, 연결된 사전검사만 늘 같은 규칙으로 확인해요. 원고는 업로드하지 않아요.
           </p>
         </div>
         <span
@@ -223,7 +223,7 @@ export function StudioProjectHealthSummary({
 
       {result.issues.length > 1 && (
         <p className="mt-2 text-[0.65rem] leading-relaxed text-fg-3">
-          규칙은 서로 다른 위험 관점을 보여주므로 같은 페이지가 여러 항목에 포함될 수 있습니다.
+          규칙마다 보는 위험이 달라서 같은 페이지가 여러 항목에 들어갈 수 있어요.
         </p>
       )}
     </section>

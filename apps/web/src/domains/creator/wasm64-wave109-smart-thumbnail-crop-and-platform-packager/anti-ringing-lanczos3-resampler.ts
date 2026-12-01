@@ -128,14 +128,14 @@ function validateTileBuffer(tile: RgbaTileBuffer): void {
   ) {
     throw new ResamplerError(
       "INVALID_TILE_BUFFER",
-      "RGBA 타일 버퍼의 가로·세로 크기와 바이트 길이(width * height * 4)가 일치하지 않습니다.",
+      "RGBA 타일 버퍼의 가로·세로 크기와 바이트 길이(width * height * 4)가 일치하지 않아요.",
     );
   }
 }
 
 function validateTargetDimensions(targetWidth: number, targetHeight: number): void {
   if (!Number.isInteger(targetWidth) || !Number.isInteger(targetHeight) || targetWidth <= 0 || targetHeight <= 0) {
-    throw new ResamplerError("INVALID_TARGET_DIMENSIONS", "리샘플링 출력 가로·세로 크기는 양의 정수여야 합니다.");
+    throw new ResamplerError("INVALID_TARGET_DIMENSIONS", "리샘플링 출력 가로·세로 크기는 양의 정수여야 해요.");
   }
 }
 
@@ -149,7 +149,7 @@ function resolveCropRect(source: RgbaTileBuffer, sourceCrop?: Rect2D): Rect2D {
     sourceCrop.width <= 0 ||
     sourceCrop.height <= 0
   ) {
-    throw new ResamplerError("INVALID_CROP_RECT", "원본 크롭 사각형 좌표가 유효하지 않습니다.");
+    throw new ResamplerError("INVALID_CROP_RECT", "원본 크롭 사각형 좌표가 유효하지 않아요.");
   }
   return sourceCrop;
 }

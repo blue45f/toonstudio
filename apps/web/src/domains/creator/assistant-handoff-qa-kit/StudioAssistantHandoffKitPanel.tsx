@@ -158,7 +158,7 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
     const spec = getHandoffStageSpec(nextStageId);
     setDocument((prev) => ({ ...prev, stageId: nextStageId }));
     setReceiverName(`${spec.shortLabelKo} 어시스턴트`);
-    setStatusMessage(pick(`${spec.labelKo} 검수 기준으로 전환했습니다.`, `Switched QA criteria to ${spec.labelEn}.`));
+    setStatusMessage(pick(`${spec.labelKo} 검수 기준으로 전환했어요.`, `Switched QA criteria to ${spec.labelEn}.`));
   };
 
   const handleLoadPreset = (variant: "with-issues" | "clean"): void => {
@@ -167,8 +167,8 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
     const nextChecked = variant === "clean" ? getHandoffStageSpec(document.stageId).checklist.map((i) => i.id) : [];
     setCheckedByStage((prev) => ({ ...prev, [document.stageId]: nextChecked }));
     setStatusMessage(variant === "clean"
-      ? pick("규약 준수 모범 원고와 완료 체크리스트를 불러왔습니다.", "Loaded compliant sample document and checklist.")
-      : pick("실무 실수 포함 샘플 원고로 초기화했습니다.", "Loaded realistic sample document with handoff issues."));
+      ? pick("규약 준수 모범 원고와 완료 체크리스트를 불러왔어요.", "Loaded compliant sample document and checklist.")
+      : pick("실무 실수 포함 샘플 원고로 초기화했어요.", "Loaded realistic sample document with handoff issues."));
   };
 
   const handleUpdateLayer = (layerId: string, patch: Partial<StudioLayerInput>): void => {
@@ -176,7 +176,7 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
   };
 
   const handleAddMessyLayer = (): void => {
-    if (document.layers.length >= MAX_HANDOFF_LAYERS) { setStatusMessage(pick("레이어 상한은 256개입니다.", "The layer limit is 256.")); return; }
+    if (document.layers.length >= MAX_HANDOFF_LAYERS) { setStatusMessage(pick("레이어 상한은 256개예요.", "The layer limit is 256.")); return; }
     const seq = customLayerSeq;
     setCustomLayerSeq((n) => n + 1);
     setDocument((prev) => {
@@ -185,15 +185,15 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
       layers: [{ id: uniqueHandoffId(`custom-${seq}`, new Set(prev.layers.map((layer) => layer.id))), name: `레이어 ${seq} 복사본`, visible: true, locked: false, kind: "raster", opacityPct: 100, blendMode: "normal" }, ...prev.layers],
       };
     });
-    setStatusMessage(pick(`"레이어 ${seq} 복사본"을 추가했습니다. 실시간 감사 결과를 확인하세요.`, `Added "레이어 ${seq} 복사본" for live audit.`));
+    setStatusMessage(pick(`"레이어 ${seq} 복사본"을 추가했어요. 실시간 감사 결과를 확인하세요.`, `Added "레이어 ${seq} 복사본" for live audit.`));
   };
 
   const handleApplyRenameOnly = (): void => {
     const res = applyLayerAutoFix(document, { normalizeStatesAndSpec: false });
     setDocument(res.nextDocument);
     setStatusMessage(res.renamedCount > 0
-      ? pick(`${res.renamedCount}개 레이어를 예제 레이어명으로 보정했습니다.`, `Standardized ${res.renamedCount} layer names.`)
-      : pick("모든 레이어가 이미 표준 명명 규약을 충족합니다.", "All layers already follow standard naming."));
+      ? pick(`${res.renamedCount}개 레이어를 예제 레이어명으로 보정했어요.`, `Standardized ${res.renamedCount} layer names.`)
+      : pick("모든 레이어가 이미 표준 명명 규약을 충족해요.", "All layers already follow standard naming."));
   };
 
   const handleAutoFixAll = (): void => {
@@ -202,10 +202,10 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
       setDocument(res.nextDocument);
       setStatusMessage(res.totalFixCount > 0
         ? pick(`총 ${res.totalFixCount}건 일괄 보정 완료 (표준명 ${res.renamedCount} · 누락추가 ${res.addedMissingCount} · 상태 ${res.stateFixCount} · 규격 ${res.specFixCount}).`, `Applied ${res.totalFixCount} fixes.`)
-        : pick("레이어 명명·상태·문서 규격이 이미 모두 기준에 맞습니다.", "Layers and spec already meet all standards."));
+        : pick("레이어 명명·상태·문서 규격이 이미 모두 기준에 맞아요.", "Layers and spec already meet all standards."));
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
-      setStatusMessage(pick("입력 범위·레이어 상한으로 자동 보정할 수 없습니다. 원문은 유지됩니다.", "Input or layer limits prevent auto-fix. The original is preserved."));
+      setStatusMessage(pick("입력 범위·레이어 상한으로 자동 보정할 수 없어요. 원문은 유지돼요.", "Input or layer limits prevent auto-fix. The original is preserved."));
     }
   };
 
@@ -219,7 +219,7 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
   const handleCheckAllStageItems = (): void => {
     const allIds = readiness.stage.checklist.map((item) => item.id);
     setCheckedByStage((prev) => ({ ...prev, [document.stageId]: allIds }));
-    setStatusMessage(pick(`${readiness.stage.labelKo} 체크리스트 ${allIds.length}건을 모두 확인 처리했습니다.`, `Checked all ${allIds.length} stage QA items.`));
+    setStatusMessage(pick(`${readiness.stage.labelKo} 체크리스트 ${allIds.length}건을 모두 확인 처리했어요.`, `Checked all ${allIds.length} stage QA items.`));
   };
 
   const handleUpdateAllocation = (stageId: HandoffStageId, patch: Partial<Pick<StagePayoutAllocationInput, "cutCount" | "ratePerCutKrw">>): void => {
@@ -276,7 +276,7 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
             {pick("어시스턴트·외주 분업 인수인계 & 선화·채색·식자 검수 킷", "Assistant Handoff & Stage QA Kit")}
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
-            {pick("화면의 합성 원고와 입력 가정을 검사하는 CPU 예제입니다. 실제 파일 읽기·레이어 적용·계약·권리 확인·지급·기기 저장은 수행하지 않으며, 닫으면 입력이 사라집니다. 명명·DPI·색공간 규칙은 예시이며 업계 공식 표준을 확인한 결과가 아닙니다.", "CPU example for a synthetic document and entered assumptions. No actual files are read, layers applied, contracts or rights verified, payments made or device storage performed. Inputs disappear when closed. Naming, DPI and color-space rules are examples, not verified industry standards.")}
+            {pick("화면의 합성 원고와 입력한 가정만 검사하는 CPU 예제예요. 실제 파일을 읽거나 레이어에 적용하지 않고, 계약과 권리 확인, 지급, 기기 저장도 하지 않아요. 닫으면 입력이 사라져요. 이름, DPI, 색 공간 규칙은 예시일 뿐 업계 공식 표준을 확인한 결과가 아니에요.", "CPU example for a synthetic document and entered assumptions. No actual files are read, layers applied, contracts or rights verified, payments made or device storage performed. Inputs disappear when closed. Naming, DPI and color-space rules are examples, not verified industry standards.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -390,7 +390,7 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
             </ul>
           ) : (
             <div className="rounded-lg border border-good bg-good-soft px-3 py-2.5 text-xs font-medium text-good [word-break:keep-all]">
-              {pick("모든 필수 레이어 규약·해상도·색공간 및 차단 검수 항목을 통과했습니다.", "Passed all mandatory layer naming, spec, and blocker QA gates.")}
+              {pick("모든 필수 레이어 규약·해상도·색공간 및 차단 검수 항목을 통과했어요.", "Passed all mandatory layer naming, spec, and blocker QA gates.")}
             </div>
           )}
           {readiness.warnings.length > 0 ? (
@@ -441,7 +441,7 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
       {/* 3. 7대 표준 레이어 실시간 감사 & 원클릭 표준명 자동 보정 미리보기 */}
       <div className="space-y-3 rounded-xl border border-line bg-canvas p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("3. 7대 표준 레이어 실시간 감사 & 원클릭 표준명 자동 보정 미리보기", "3. 7-Slot Layer Audit & One-Click Auto-Rename Preview")}</h3>
+          <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("3. 표준 레이어 7종 실시간 점검과 표준 이름 자동 보정 미리보기", "3. 7-Slot Layer Audit & One-Click Auto-Rename Preview")}</h3>
           <div className="flex flex-wrap items-center gap-1.5">
             <button type="button" data-testid="handoff-add-layer-btn" disabled={document.layers.length >= MAX_HANDOFF_LAYERS} onClick={handleAddMessyLayer} className={BTN_OUTLINE}><Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{pick("임의 레이어 추가", "Add Messy Layer")}</button>
             <button type="button" data-testid="handoff-apply-rename-btn" onClick={handleApplyRenameOnly} disabled={changedRenames.length === 0} className={BTN_ACTIVE}><Wand2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />{pick(`표준명 보정 적용 (${changedRenames.length})`, `Apply Renames (${changedRenames.length})`)}</button>
@@ -489,11 +489,11 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
           </div>
           <div data-testid="handoff-rename-preview-panel" className="space-y-2 rounded-xl border border-line bg-raised p-3.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-fg [word-break:keep-all]">{pick("원클릭 표준명 자동 보정 미리보기", "Auto-Rename Preview")}</span>
+              <span className="text-xs font-bold text-fg [word-break:keep-all]">{pick("표준 이름 자동 보정 미리보기", "Auto-Rename Preview")}</span>
               <span className="text-[11px] font-semibold text-fg-3 tabular-nums">{pick(`${changedRenames.length}건 변경 예정`, `${changedRenames.length} renames`)}</span>
             </div>
             {changedRenames.length === 0 ? (
-              <p className="rounded-lg border border-good bg-good-soft px-3 py-2 text-xs text-good [word-break:keep-all]">{pick("변경 대상이 없습니다. 모든 레이어명이 01_LINE~07_TEXT 규약을 준수합니다.", "No renames needed. All layer names match 01_LINE..07_TEXT.")}</p>
+              <p className="rounded-lg border border-good bg-good-soft px-3 py-2 text-xs text-good [word-break:keep-all]">{pick("변경 대상이 없어요. 모든 레이어명이 01_LINE~07_TEXT 규약을 준수해요.", "No renames needed. All layer names match 01_LINE..07_TEXT.")}</p>
             ) : (
               <ul className="space-y-1.5">
                 {changedRenames.map((item) => (
@@ -574,7 +574,7 @@ export function StudioAssistantHandoffKitPanel(props: StudioAssistantHandoffKitP
       {/* 5. 원클릭 인수인계 브리프 (Markdown / JSON) */}
       <div className="space-y-3 rounded-xl border border-line bg-canvas p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("5. 원클릭 인수인계 브리프 & 패키지 내보내기", "5. One-Click Handoff Brief & Package Export")}</h3>
+          <h3 className="text-xs font-bold text-fg [word-break:keep-all]">{pick("5. 인수인계 브리프와 패키지 내보내기", "5. One-Click Handoff Brief & Package Export")}</h3>
           <div className="flex flex-wrap items-center gap-1.5">
             <button type="button" data-testid="handoff-tab-markdown" aria-pressed={previewTab === "markdown"} onClick={() => setPreviewTab("markdown")} className={previewTab === "markdown" ? BTN_ACTIVE : BTN_OUTLINE}><Copy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />Markdown</button>
             <button type="button" data-testid="handoff-tab-json" aria-pressed={previewTab === "json"} onClick={() => setPreviewTab("json")} className={previewTab === "json" ? BTN_ACTIVE : BTN_OUTLINE}><Code2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />JSON</button>

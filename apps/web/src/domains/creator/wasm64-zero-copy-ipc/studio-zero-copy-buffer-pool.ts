@@ -110,14 +110,14 @@ function detectSharedArrayBufferSupport(): boolean {
 
 function assertPositiveCap(value: number, name: string): number {
   if (!Number.isSafeInteger(value) || value <= 0) {
-    throw new RangeError(`StudioZeroCopyBufferPool ${name}는 양의 정수여야 합니다.`);
+    throw new RangeError(`StudioZeroCopyBufferPool ${name}는 양의 정수여야 해요.`);
   }
   return value;
 }
 
 function assertElementLength(length: number): number {
   if (!Number.isSafeInteger(length) || length < 0) {
-    throw new RangeError("버퍼 요소 길이는 0 이상의 안전한 정수여야 합니다.");
+    throw new RangeError("버퍼 요소 길이는 0 이상의 안전한 정수여야 해요.");
   }
   return length;
 }
@@ -226,7 +226,7 @@ export class StudioZeroCopyBufferPool {
     const count = assertElementLength(length);
     if (this.inUseBuffers >= this.maxActiveLeases) {
       throw new RangeError(
-        `StudioZeroCopyBufferPool 동시 대여 상한(${this.maxActiveLeases})을 초과했습니다. release() 누락을 확인하세요.`,
+        `StudioZeroCopyBufferPool 동시 대여 상한(${this.maxActiveLeases})을 초과했어요. release() 누락을 확인하세요.`,
       );
     }
 

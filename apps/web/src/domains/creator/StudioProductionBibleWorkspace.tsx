@@ -31,7 +31,7 @@ const INITIAL_PERSISTENCE: StudioProductionBiblePersistenceResult = {
   backend: "unavailable",
   persisted: false,
   localOnly: true,
-  warning: "SQLite/OPFS 저장 권위를 확인하고 있습니다.",
+  warning: "SQLite/OPFS 저장소를 확인하고 있어요.",
 };
 
 /**

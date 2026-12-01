@@ -577,7 +577,7 @@ describe("Studio marketplace deep link", () => {
     const result = await applyStudioMarketplaceDeepLink("missing-1", deps);
 
     expect(result.status).toBe("error");
-    expect(result.message).toContain("삭제되었거나 공개가 종료");
+    expect(result.message).toContain("삭제됐거나 공개가 끝났을");
     expect(result.message).not.toContain("not-found");
   });
 

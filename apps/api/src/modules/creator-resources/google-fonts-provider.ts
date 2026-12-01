@@ -130,6 +130,6 @@ export async function googleFontsSearch(
     hasMore: page < 20 && matched.length > page * SIZE,
     total: matched.length,
     fetchedAt: source.fetchedAt,
-    message: "Google Fonts 디렉터리의 글꼴 가족·굵기·문자 범위 메타데이터입니다. 한글 지원 여부를 검색할 수 있지만 실제 작품 포함·임베딩·재배포 조건은 각 글꼴 상세 페이지의 라이선스를 확인하세요.",
+    message: "Google Fonts 디렉터리의 글꼴 가족·굵기·문자 범위 메타데이터예요. 한글 지원 여부를 검색할 수 있지만 실제 작품 포함·임베딩·재배포 조건은 각 글꼴 상세 페이지의 라이선스를 확인하세요.",
   };
 }

@@ -241,7 +241,7 @@ implements StudioStorageWorkerRuntime {
       this.#postError({
         loose: studioStorageWorkerLooseCorrelation(value),
         code: "PROTOCOL",
-        message: "Storage Worker 요청 형식 또는 바이트 예산이 올바르지 않습니다.",
+        message: "Storage Worker 요청 형식 또는 바이트 예산이 올바르지 않아요.",
         recoverable: true,
       });
       return;
@@ -251,7 +251,7 @@ implements StudioStorageWorkerRuntime {
       this.#postError({
         request,
         code: "OUT_OF_ORDER_REQUEST",
-        message: "requestSequence는 이전 요청보다 커야 합니다.",
+        message: "requestSequence는 이전 요청보다 커야 해요.",
         recoverable: true,
       });
       return;
@@ -262,7 +262,7 @@ implements StudioStorageWorkerRuntime {
       this.#postError({
         request,
         code: "POISONED",
-        message: "Storage Worker가 저장 오류 뒤 fail-closed 상태입니다.",
+        message: "Storage Worker가 저장 오류 뒤 fail-closed 상태예요.",
         recoverable: false,
       });
       return;
@@ -273,7 +273,7 @@ implements StudioStorageWorkerRuntime {
         this.#postError({
           request,
           code: "OUT_OF_ORDER_COMMAND",
-          message: "commandSequence는 이전 명령보다 커야 합니다.",
+          message: "commandSequence는 이전 명령보다 커야 해요.",
           recoverable: true,
         });
         return;
@@ -366,7 +366,7 @@ implements StudioStorageWorkerRuntime {
       this.#postError({
         request,
         code: "ALREADY_OPEN",
-        message: "먼저 현재 Storage Worker 세션을 닫아야 합니다.",
+        message: "먼저 현재 Storage Worker 세션을 닫아야 해요.",
         recoverable: true,
       });
       return;
@@ -375,7 +375,7 @@ implements StudioStorageWorkerRuntime {
       this.#postError({
         request,
         code: "STALE_EPOCH",
-        message: "새 세션 epoch는 이전 세션보다 커야 합니다.",
+        message: "새 세션 epoch는 이전 세션보다 커야 해요.",
         recoverable: true,
       });
       return;
@@ -416,7 +416,7 @@ implements StudioStorageWorkerRuntime {
         code: "CAPABILITY_UNAVAILABLE",
         message: isStudioOpfsSyncAccessError(error)
           ? error.message
-          : "OPFS sync-access 저장소를 열 수 없습니다.",
+          : "OPFS sync-access 저장소를 열 수 없어요.",
         recoverable: false,
       });
       return;
@@ -455,7 +455,7 @@ implements StudioStorageWorkerRuntime {
       this.#postError({
         request,
         code: "NOT_OPEN",
-        message: "Storage Worker 문서 세션이 열려 있지 않습니다.",
+        message: "Storage Worker 문서 세션이 열려 있지 않아요.",
         recoverable: true,
       });
       return null;
@@ -464,7 +464,7 @@ implements StudioStorageWorkerRuntime {
       this.#postError({
         request,
         code: "STALE_EPOCH",
-        message: "요청의 세션 epoch가 현재 문서와 다릅니다.",
+        message: "요청의 세션 epoch가 현재 문서와 달라요.",
         recoverable: true,
       });
       return null;
@@ -473,7 +473,7 @@ implements StudioStorageWorkerRuntime {
       this.#postError({
         request,
         code: "STALE_REVISION",
-        message: "요청의 문서 revision이 현재 상태와 다릅니다.",
+        message: "요청의 문서 revision이 현재 상태와 달라요.",
         recoverable: true,
       });
       return null;
@@ -521,7 +521,7 @@ implements StudioStorageWorkerRuntime {
       this.#postError({
         request,
         code: "BUDGET_EXCEEDED",
-        message: `쓰기 범위가 이 세션의 최대 ${label} 크기를 넘습니다.`,
+        message: `쓰기 범위가 이 세션의 최대 ${label} 크기를 넘어요.`,
         recoverable: true,
       });
       return false;
@@ -533,7 +533,7 @@ implements StudioStorageWorkerRuntime {
       this.#postError({
         request,
         code: "BUDGET_EXCEEDED",
-        message: "이 세션의 누적 쓰기 바이트 예산을 초과했습니다.",
+        message: "이 세션의 누적 쓰기 바이트 예산을 초과했어요.",
         recoverable: true,
       });
       return false;
@@ -556,7 +556,7 @@ implements StudioStorageWorkerRuntime {
       this.#postError({
         request,
         code: "BUDGET_EXCEEDED",
-        message: `읽기 범위가 현재 ${request.source} 크기를 넘습니다.`,
+        message: `읽기 범위가 현재 ${request.source} 크기를 넘어요.`,
         recoverable: true,
       });
       return;
@@ -679,7 +679,7 @@ implements StudioStorageWorkerRuntime {
       this.#postError({
         request,
         code: "BUDGET_EXCEEDED",
-        message: "truncate 크기가 이 세션의 최대 문서 크기를 넘습니다.",
+        message: "truncate 크기가 이 세션의 최대 문서 크기를 넘어요.",
         recoverable: true,
       });
       return;
@@ -794,7 +794,7 @@ implements StudioStorageWorkerRuntime {
         : "INTERNAL",
       message: isStudioOpfsSyncAccessError(error)
         ? error.message
-        : "Storage Worker 내부 오류로 저장 경로를 안전하게 닫았습니다.",
+        : "Storage Worker 내부 오류로 저장 경로를 안전하게 닫았어요.",
       recoverable: false,
     });
   }

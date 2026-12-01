@@ -111,7 +111,7 @@ function normalizedIdempotencyKey(value: string | undefined): string {
     throw new CreatorIntelligenceAdmissionError(
       "creator_intelligence_idempotency_key_required",
       HttpStatus.BAD_REQUEST,
-      "중복 과금 방지를 위한 요청 식별자가 필요해요. 페이지를 새로고침한 뒤 다시 시도하세요.",
+      "중복 과금을 막으려면 요청 식별자가 필요해요. 페이지를 새로고침한 뒤 다시 시도하세요.",
     );
   }
   return key;
@@ -217,7 +217,7 @@ export class CreatorIntelligencePaidAdmission {
         throw new CreatorIntelligenceAdmissionError(
           "creator_intelligence_duplicate_request",
           HttpStatus.CONFLICT,
-          "동일한 유료 AI 요청이 이미 처리 중이거나 완료됐어요. 자동으로 다시 보내지 않았습니다.",
+          "동일한 유료 AI 요청이 이미 처리 중이거나 완료됐어요. 자동으로 다시 보내지 않았어요.",
           receipt.remainingTtlMs,
         );
       }
@@ -282,7 +282,7 @@ export class CreatorIntelligencePaidAdmission {
       throw new CreatorIntelligenceAdmissionError(
         "creator_intelligence_duplicate_request",
         HttpStatus.CONFLICT,
-        "동일한 유료 AI 요청이 이미 처리 중이거나 완료됐어요. 자동으로 다시 보내지 않았습니다.",
+        "동일한 유료 AI 요청이 이미 처리 중이거나 완료됐어요. 자동으로 다시 보내지 않았어요.",
         Math.max(0, existing.expiresAt - now),
       );
     }

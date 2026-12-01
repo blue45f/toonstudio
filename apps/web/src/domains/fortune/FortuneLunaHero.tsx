@@ -173,7 +173,7 @@ export function FortuneLunaHero({ onSaveTodayCards }: { onSaveTodayCards: (text:
             오늘의 운세 보기 <ArrowRight size={16} />
           </button>
           <p className="text-[11px] leading-relaxed text-fg-3">
-            운세는 재미와 참고용입니다. 계산 기준과 한계는 결과 아래에 밝힙니다.
+            운세는 재미와 참고용이에요. 계산 기준과 한계는 결과 아래에 밝혀요.
           </p>
         </div>
 
@@ -186,7 +186,7 @@ export function FortuneLunaHero({ onSaveTodayCards }: { onSaveTodayCards: (text:
             ))}
           </div>
           <div className="mt-auto flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel/70 px-5 py-4 shadow-[0_18px_44px_-18px_oklch(0.05_0.02_280/0.55)] backdrop-blur-md">
-            <p className="text-fg-2">결과는 카드 단위로 저장·공유할 수 있습니다</p>
+            <p className="text-fg-2">결과는 카드 단위로 저장·공유할 수 있어요</p>
             <div className="flex gap-2">
               <button
                 type="button"

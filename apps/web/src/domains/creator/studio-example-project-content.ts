@@ -16,7 +16,7 @@ export const EXAMPLE_PAGE_ID = "example-page-1";
 
 export const EXAMPLE_PROJECT_TITLE = "예제 · 첫 웹툰 한 컷";
 export const EXAMPLE_PROJECT_DESCRIPTION =
-  "선화·채색·말풍선이 이미 들어 있는 연습용 예제입니다. 마음껏 지우고 다시 그려 보세요. 원본이 망가질 걱정은 없습니다.";
+  "선화, 채색, 말풍선이 이미 들어 있는 연습용 예제예요. 마음껏 지우고 다시 그려 보세요. 원본이 망가질 걱정은 없어요.";
 export const EXAMPLE_DOCUMENT_TITLE = "EP01 원고";
 
 /** 예제 문서 규격. `readStudioLocalCanvasSeed`가 720×1200 → canvasH 1200으로 환산한다. */
@@ -122,7 +122,7 @@ export function buildExampleProjectPage(): PageState {
       id: "example-caption-1",
       type: "text",
       name: "안내 문구",
-      text: "예제예요 — 지우고, 칠하고, 말을 바꿔 보세요.",
+      text: "예제예요. 지우고, 칠하고, 대사를 바꿔 보세요.",
       x: 70,
       y: 1088,
       width: 580,
@@ -172,7 +172,7 @@ export function exampleJourneySteps(editorHref: string = EXAMPLE_EDITOR_HREF): r
       id: "open-example",
       titleKo: "예제 프로젝트 열기",
       titleEn: "Open the example project",
-      hintKo: "선화·채색·말풍선이 든 한 컷이 바로 열립니다.",
+      hintKo: "선화, 채색, 말풍선이 든 한 컷이 바로 열려요.",
       hintEn: "A finished panel with line art, colour and a speech balloon opens right away.",
       href: editorHref,
     },

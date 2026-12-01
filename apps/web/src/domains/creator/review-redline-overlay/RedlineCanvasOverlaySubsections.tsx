@@ -120,7 +120,7 @@ export function RedlineReviewThreadsSection({
           <li className="rlo-thread-item">
             <p className="rlo-thread-note">
               {pick(
-                "선택한 공정에 등록된 붉은펜 검수 핀이 없습니다.",
+                "선택한 공정에 등록된 붉은펜 검수 핀이 없어요.",
                 "No redline pins assigned to this stage.",
               )}
             </p>

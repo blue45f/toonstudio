@@ -59,7 +59,7 @@ export function IpfsContentAddressPanel() {
     setFileName(file.name);
     if (file.size > MAX_FILE_BYTES) {
       setFileError(ko
-        ? `파일이 너무 큽니다. ${formatBytes(MAX_FILE_BYTES)}까지 계산할 수 있습니다.`
+        ? `파일이 너무 커요. ${formatBytes(MAX_FILE_BYTES)}까지 계산할 수 있어요.`
         : `File is too large. CIDs can be computed up to ${formatBytes(MAX_FILE_BYTES)}.`);
       return;
     }
@@ -67,7 +67,7 @@ export function IpfsContentAddressPanel() {
       const bytes = new Uint8Array(await file.arrayBuffer());
       setFileCid(await computeContentCid(bytes));
     } catch {
-      setFileError(ko ? "CID를 계산하지 못했습니다." : "Could not compute the CID.");
+      setFileError(ko ? "CID를 계산하지 못했어요." : "Could not compute the CID.");
     }
   };
 
@@ -94,9 +94,9 @@ export function IpfsContentAddressPanel() {
       // verified-fetch가 블록 해시를 이미 검증한다. raw CID면 바이트까지 재대조한다.
       const verdict = await verifyContentBytes(bytes, parsed.cid);
       const verifyNote = verdict === "match"
-        ? (ko ? "로컬 해시 재검증까지 일치합니다." : "Local hash re-verification also matches.")
+        ? (ko ? "로컬 해시 재검증까지 일치해요." : "Local hash re-verification also matches.")
         : (ko
-          ? "게이트웨이 블록 해시 검증은 통과했습니다(파일 단위 재검증은 raw CID에서만 가능합니다)."
+          ? "게이트웨이 블록 해시 검증은 통과했어요. 파일 단위 재검증은 raw CID에서만 할 수 있어요."
           : "Gateway block-hash verification passed (byte-level re-verification is raw-CID only).");
       const blobUrl = URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer]));
       setFetchState({ kind: "done", byteLength: bytes.byteLength, verifyNote, blobUrl });
@@ -104,7 +104,7 @@ export function IpfsContentAddressPanel() {
       setFetchState({
         kind: "error",
         message: ko
-          ? `가져오지 못했습니다. 게이트웨이에 콘텐츠가 없거나, 검증에 실패했거나, 이 사이트의 보안 정책(CSP)이 게이트웨이 연결을 막았을 수 있습니다. (${error instanceof Error ? error.message : "unknown"})`
+          ? `가져오지 못했어요. 게이트웨이에 콘텐츠가 없거나, 검증에 실패했거나, 이 사이트의 보안 정책(CSP)이 게이트웨이 연결을 막았을 수 있어요. (${error instanceof Error ? error.message : "unknown"})`
           : `Fetch failed. The content may be unavailable on gateways, may have failed verification, or this site's security policy (CSP) may have blocked the gateway connection. (${error instanceof Error ? error.message : "unknown"})`,
       });
     }
@@ -132,7 +132,7 @@ export function IpfsContentAddressPanel() {
           <h2 className="font-bold text-fg">{ko ? "콘텐츠 주소(IPFS)" : "Content addressing (IPFS)"}</h2>
           <p className="mt-1 text-sm leading-6 text-fg-2">
             {ko
-              ? "파일 위치(URL)가 아니라 내용 자체가 주소가 되는 CID를 만듭니다. 같은 파일은 언제나 같은 CID라, 에셋의 무결성을 확인하거나 공유 링크로 쓰는 데 적합합니다. 가져오기는 공개 게이트웨이에서 받은 바이트의 해시를 CID와 직접 대조하며, 브라우저가 네트워크에 파일을 제공하는 기능은 없습니다. 다만 이 사이트의 보안 정책(CSP)은 허용한 주소로만 연결을 열고, 현재 연결 허용 목록(connect-src)에 공개 게이트웨이 주소(ipfs.io·dweb.link·trustless-gateway.link)가 없어 운영 사이트에서는 가져오기가 브라우저에서 차단될 수 있습니다. 그 경우에도 CID 계산·복사·게이트웨이 링크 열기는 그대로 됩니다."
+              ? "파일 위치(URL)가 아니라 내용 자체를 주소로 쓰는 CID를 만들어요. 같은 파일은 언제나 같은 CID가 나와서, 소재가 바뀌지 않았는지 확인하거나 공유 링크로 쓰기 좋아요. 가져오기는 공개 게이트웨이에서 받은 바이트의 해시를 CID와 직접 대조해요. 브라우저가 네트워크에 파일을 내보내지는 않아요. 다만 이 사이트의 보안 정책(CSP)은 허용한 주소로만 연결하는데, 지금 허용 목록(connect-src)에 공개 게이트웨이 주소(ipfs.io, dweb.link, trustless-gateway.link)가 없어서 운영 사이트에서는 브라우저가 가져오기를 막을 수 있어요. 그래도 CID 계산, 복사, 게이트웨이 링크 열기는 그대로 쓸 수 있어요."
               : "A CID addresses content itself, not a location. Identical files always produce the same CID, which suits asset integrity checks and share links. Fetches go through public gateways and compare the downloaded bytes' hash with the CID; the browser does not provide files to the network. However, this site's security policy (CSP) only opens connections to allowed addresses, and its current connect-src allow-list does not include the public gateways (ipfs.io, dweb.link, trustless-gateway.link), so fetching may be blocked by the browser on the production site. CID computation, copying and opening gateway links still work."}
           </p>
         </div>
@@ -198,7 +198,7 @@ export function IpfsContentAddressPanel() {
           </label>
           {parseFailed ? (
             <p role="alert" className="mt-2 text-sm text-danger">
-              {ko ? "CID 형식이 올바르지 않습니다." : "That is not a valid CID."}
+              {ko ? "CID 형식이 올바르지 않아요." : "That is not a valid CID."}
             </p>
           ) : null}
           {parsed ? (
@@ -219,7 +219,7 @@ export function IpfsContentAddressPanel() {
               </button>
               {fetchState.kind === "loading" ? (
                 <p role="status" className="text-xs text-fg-3">
-                  {ko ? "게이트웨이에서 블록을 받아 해시를 대조하는 중입니다…" : "Fetching blocks from gateways and checking hashes…"}
+                  {ko ? "게이트웨이에서 블록을 받아 해시를 대조하는 중이에요…" : "Fetching blocks from gateways and checking hashes…"}
                 </p>
               ) : null}
               {fetchState.kind === "error" ? (
@@ -228,7 +228,7 @@ export function IpfsContentAddressPanel() {
               {fetchState.kind === "done" ? (
                 <div className="space-y-2">
                   <p role="status" className="text-xs leading-5 text-fg-2">
-                    {formatBytes(fetchState.byteLength)} {ko ? "를 검증해 가져왔습니다." : "fetched and verified."} {fetchState.verifyNote}
+                    {formatBytes(fetchState.byteLength)} {ko ? "를 검증해 가져왔어요." : "fetched and verified."} {fetchState.verifyNote}
                   </p>
                   <a
                     href={fetchState.blobUrl}

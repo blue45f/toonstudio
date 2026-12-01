@@ -416,17 +416,17 @@ export function summarizePatternRibbonBrushKo(
 
   const headlineKo = `${result.preset.labelKo} 리본 브러시(${verdictKo}) — 아크-길이 ${fmt(result.totalArcLengthPx, 1)}px · 타일 ${fmt(result.tileCount, 2)}개 · 코너 접힘 ${defectCount}건`;
 
-  const arclengthUniformityLineKo = `목표 타일 간격 ${fmt(result.tileRepeatLengthPx, 1)}px 기준 최대 오차 ${fmt(uniformityErrPct, 2)}%(허용 한계 1.00%)로 포인터 속도 변화 구간에서도 문양 밀도를 고르게 유지했습니다.`;
+  const arclengthUniformityLineKo = `목표 타일 간격 ${fmt(result.tileRepeatLengthPx, 1)}px 기준 최대 오차 ${fmt(uniformityErrPct, 2)}%(허용 한계 1.00%)로 포인터 속도 변화 구간에서도 문양 밀도를 고르게 유지했어요.`;
 
   const cornerGuardLineKo =
     defectFree
-      ? `최대 곡률 ${fmt(result.maxAbsCurvature, 3)} rad/px 구간에 베벨 분할 ${result.bevelInsertedStationCount}개와 내측 오프셋 클램핑 ${result.innerClampedStationCount}개 스테이션을 적용해 자기교차 0건과 음수 면적 쿼드 0건을 확인했습니다.`
-      : `자기교차 ${result.topologyAudit.selfIntersectionCount}건과 음수 면적 쿼드 ${result.topologyAudit.invertedQuadCount}건이 남아 있어 곡률 가드 재조정이 필요합니다.`;
+      ? `최대 곡률 ${fmt(result.maxAbsCurvature, 3)} rad/px 구간에 베벨 분할 ${result.bevelInsertedStationCount}개와 내측 오프셋 클램핑 ${result.innerClampedStationCount}개 스테이션을 적용해 자기교차 0건과 음수 면적 쿼드 0건을 확인했어요.`
+      : `자기교차 ${result.topologyAudit.selfIntersectionCount}건과 음수 면적 쿼드 ${result.topologyAudit.invertedQuadCount}건이 남아 있어 곡률 가드 재조정이 필요해요.`;
 
-  const pressureAndCapLineKo = `필압 ${fmt(result.minPressure, 2)}~${fmt(result.maxPressure, 2)} 범위에 맞춰 리본 폭을 ${fmt(result.minWidthPx, 1)}~${fmt(result.maxWidthPx, 1)}px로 조절했고 시작(${result.startCap.capStyle})·끝단(${result.endCap.capStyle}) 캡을 마감했습니다.`;
+  const pressureAndCapLineKo = `필압 ${fmt(result.minPressure, 2)}~${fmt(result.maxPressure, 2)} 범위에 맞춰 리본 폭을 ${fmt(result.minWidthPx, 1)}~${fmt(result.maxWidthPx, 1)}px로 조절했고 시작(${result.startCap.capStyle})·끝단(${result.endCap.capStyle}) 캡을 마감했어요.`;
 
   const comparisonLineKo = comparison
-    ? `단순 오프셋은 급커브에서 결함 ${comparison.naiveTotalDefects}건이 발생했으나 곡률 가드 리본은 ${comparison.guardedTotalDefects}건으로 줄여 내측 접힘을 차단했습니다.`
+    ? `단순 오프셋은 급커브에서 결함 ${comparison.naiveTotalDefects}건이 발생했으나 곡률 가드 리본은 ${comparison.guardedTotalDefects}건으로 줄여 내측 접힘을 차단했어요.`
     : null;
 
   const bulletLinesKo: string[] = [

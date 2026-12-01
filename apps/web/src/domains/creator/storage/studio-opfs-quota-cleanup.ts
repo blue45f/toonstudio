@@ -104,7 +104,7 @@ export function diagnoseStorageQuota(
       criticalThresholdPercent: 90,
       needsCleanup: false,
       needsBackup: false,
-      summaryKo: "브라우저 저장 공간 정보를 읽을 수 없습니다.",
+      summaryKo: "브라우저 저장 공간 정보를 읽을 수 없어요.",
       actionHintKo: "작업 중인 원고는 프로젝트 파일로 별도 백업해 두세요.",
     };
   }
@@ -143,7 +143,7 @@ export function diagnoseStorageQuota(
       needsCleanup: true,
       needsBackup: false,
       summaryKo: `저장 공간 주의 (${usagePercent.toFixed(1)}% 사용 · 잔여 ${formatStorageBytes(remainingBytes)})`,
-      actionHintKo: "고아 임시 파일 정리로 여유 공간을 확보해 두는 편이 안전합니다.",
+      actionHintKo: "고아 임시 파일 정리로 여유 공간을 확보해 두는 편이 안전해요.",
     };
   }
 
@@ -159,7 +159,7 @@ export function diagnoseStorageQuota(
     needsCleanup: false,
     needsBackup: false,
     summaryKo: `저장 공간 안전 (${usagePercent.toFixed(1)}% 사용 · 잔여 ${formatStorageBytes(remainingBytes)})`,
-    actionHintKo: "로컬 원고 자동 저장과 스냅샷 보관 여유가 충분합니다.",
+    actionHintKo: "로컬 원고 자동 저장과 스냅샷 보관 여유가 충분해요.",
   };
 }
 
@@ -329,7 +329,7 @@ export function planOrphanTempCleanup(
         sizeBytes,
         ageMs,
         decision: "skip-invalid-path",
-        reasonKo: "경로 형식이 안전하지 않아 정리 대상에서 제외했습니다.",
+        reasonKo: "경로 형식이 안전하지 않아 정리 대상에서 제외했어요.",
       });
       continue;
     }
@@ -340,7 +340,7 @@ export function planOrphanTempCleanup(
         sizeBytes,
         ageMs,
         decision: "protect-active-manuscript",
-        reasonKo: "진행 중인 원고 파일이므로 보호합니다.",
+        reasonKo: "진행 중인 원고 파일이므로 보호해요.",
       });
       continue;
     }
@@ -351,7 +351,7 @@ export function planOrphanTempCleanup(
         sizeBytes,
         ageMs,
         decision: "protect-latest-snapshot",
-        reasonKo: "검증된 최신 스냅샷이므로 보호합니다.",
+        reasonKo: "검증된 최신 스냅샷이므로 보호해요.",
       });
       continue;
     }
@@ -366,10 +366,10 @@ export function planOrphanTempCleanup(
         ageMs,
         decision: isActiveProjectFile ? "protect-active-manuscript" : "protect-canonical-file",
         reasonKo: isActiveProjectFile
-          ? "활성 작품의 원고 자산이므로 보호합니다."
+          ? "활성 작품의 원고 자산이므로 보호해요."
           : isCanonical
-            ? "정규 로컬 저장 파일(DB·매니페스트·스냅샷)이므로 보호합니다."
-            : "임시 파일 패턴이 아니므로 안전을 위해 보존합니다.",
+            ? "정규 로컬 저장 파일(DB, 매니페스트, 스냅샷)이므로 보호해요."
+            : "임시 파일 형식이 아니어서 안전하게 보존해요.",
       });
       continue;
     }
@@ -380,7 +380,7 @@ export function planOrphanTempCleanup(
         sizeBytes,
         ageMs,
         decision: "defer-grace-window",
-        reasonKo: "최근 생성된 임시 파일이라 쓰기 경합 방지를 위해 정리 보류합니다.",
+        reasonKo: "최근에 만든 임시 파일이라 쓰기 충돌을 피하려고 정리를 미뤄요.",
       });
       continue;
     }
@@ -390,7 +390,7 @@ export function planOrphanTempCleanup(
       sizeBytes,
       ageMs,
       decision: "delete-orphan-temp",
-      reasonKo: "유예 시간을 지난 고아 임시 파일로 안전하게 정리할 수 있습니다.",
+      reasonKo: "유예 시간을 지난 고아 임시 파일로 안전하게 정리할 수 있어요.",
     });
   }
 
@@ -402,7 +402,7 @@ export function planOrphanTempCleanup(
   const protectedBytes = protectedItems.reduce((sum, item) => sum + item.sizeBytes, 0);
 
   const dryRunSummaryKo = deletable.length === 0
-    ? `정리할 고아 임시 파일이 없습니다 (보호 ${protectedItems.length}건 · 보류 ${deferredItems.length}건).`
+    ? `정리할 고아 임시 파일이 없어요 (보호 ${protectedItems.length}건 · 보류 ${deferredItems.length}건).`
     : `고아 임시 파일 ${deletable.length}건 정리 가능 (${formatStorageBytes(reclaimableBytes)} 회수 예정 · 보호 ${protectedItems.length}건 유지).`;
 
   return {

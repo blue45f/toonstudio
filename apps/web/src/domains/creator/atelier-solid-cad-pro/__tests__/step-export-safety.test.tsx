@@ -45,9 +45,9 @@ describe("미검증 STEP 출력 차단", () => {
   it("CPU/SVG·임시 상태·권리 검사와 제조 검증 미연결을 접근성 설명에도 알린다", () => {
     render(<StudioAtelierSolidCadProPanel />);
     const scope = screen.getByTestId("atelier-solid-scope");
-    expect(scope.textContent).toContain("CPU/SVG");
+    expect(scope.textContent).toContain("CPU와 SVG");
     expect(scope.textContent).toContain("Rights BOM");
-    expect(scope.textContent).toContain("정투상·제조 공차 보증 없음");
+    expect(scope.textContent).toContain("정투상이나 제조 공차는 보증하지 않아요");
     expect(scope.textContent).toContain("패널을 닫기 전");
     expect(screen.getByTestId("atelier-solid-cad-pro-panel").getAttribute("aria-describedby")).toBe(scope.id);
   });

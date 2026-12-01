@@ -173,7 +173,7 @@ export function StudioFeatureAtlasPanel({
             </h2>
             <p className="text-xs leading-relaxed text-fg-2 sm:text-sm [word-break:keep-all]">
               {summary.axisCount}대 기능 축의 {summary.featureCount}개 소개 항목, {summary.differentiatorCount}개 기술·주변기기 카드,{" "}
-              {CREATOR_ROLE_MANUALS.length}가지 역할별 실습 체크리스트를 모았습니다. 항목 수는 구현 완료 기능 수가 아니에요.
+              {CREATOR_ROLE_MANUALS.length}가지 역할별 실습 체크리스트를 모았어요. 항목 수는 구현 완료 기능 수가 아니에요.
             </p>
             <p data-testid="atlas-scope-notice" className="text-xs text-fg-3 [word-break:keep-all]">
               독립 예제와 기존 화면 링크를 구분해 안내해요. 링크는 대표 화면으로 이동하며 소개된 예제의 실제 원고 연결을 보증하지 않아요.
@@ -262,7 +262,7 @@ export function StudioFeatureAtlasPanel({
           {searchResults.totalCount === 0 ? (
             <div className="rounded-xl border border-line bg-card p-6 text-center">
               <p className="text-sm font-semibold text-fg [word-break:keep-all]">
-                일치하는 기능이나 단축키가 없습니다.
+                일치하는 기능이나 단축키가 없어요.
               </p>
               <p className="mt-1 text-xs text-fg-2 [word-break:keep-all]">
                 &ldquo;마찰음&rdquo;, &ldquo;물감 혼색&rdquo;, &ldquo;헤어 이식&rdquo;, &ldquo;WebHID&rdquo;, &ldquo;권리 BOM&rdquo;, &ldquo;Shift+T&rdquo; 같은 말로 다시 찾아보세요.

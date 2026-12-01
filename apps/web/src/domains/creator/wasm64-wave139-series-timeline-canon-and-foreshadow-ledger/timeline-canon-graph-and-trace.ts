@@ -200,7 +200,7 @@ export function auditCausalChronologyGraph(
           relatedEventIds: [sourceEv.raw.eventId, targetId],
           characterIds: [],
           threadId: null,
-          messageKo: `이벤트 ${sourceEv.raw.eventId}의 인과 결과 대상(${targetId})이 연표에 없습니다.`,
+          messageKo: `이벤트 ${sourceEv.raw.eventId}의 인과 결과 대상(${targetId})이 연표에 없어요.`,
           fixHintKo: "존재하는 결과 이벤트 ID로 연결하거나 누락된 씬을 추가하세요.",
         });
         continue;
@@ -223,7 +223,7 @@ export function auditCausalChronologyGraph(
           relatedEventIds: [sourceEv.raw.eventId, targetEv.raw.eventId],
           characterIds: [],
           threadId: null,
-          messageKo: `원인 이벤트 ${sourceEv.raw.eventId}(${sourceEv.raw.worldDateIso})보다 결과 이벤트 ${targetEv.raw.eventId}(${targetEv.raw.worldDateIso})의 세계관 날짜가 앞섭니다.`,
+          messageKo: `원인 이벤트 ${sourceEv.raw.eventId}(${sourceEv.raw.worldDateIso})보다 결과 이벤트 ${targetEv.raw.eventId}(${targetEv.raw.worldDateIso})의 세계관 날짜가 앞서요.`,
           fixHintKo: "인과 화살표 방향을 뒤집거나 두 씬의 세계관 날짜 순서를 맞추세요.",
         });
       }
@@ -246,7 +246,7 @@ export function auditCausalChronologyGraph(
       relatedEventIds: cycleNodes,
       characterIds: [],
       threadId: null,
-      messageKo: `인과 그래프에 닫힌 순환 모순이 존재합니다: ${cycleNodes.join(" → ")} → ${cycleNodes[0]}.`,
+      messageKo: `인과 그래프에 닫힌 순환 모순이 존재해요: ${cycleNodes.join(" → ")} → ${cycleNodes[0]}.`,
       fixHintKo: "순환 고리를 만드는 원인-결과 연결 중 최소 1건을 제거해 비순환 그래프(DAG)로 정리하세요.",
     });
   }
@@ -354,7 +354,7 @@ export function auditSimultaneousLocationTeleports(
           relatedEventIds: [prev.raw.eventId, curr.raw.eventId],
           characterIds: [ch.characterId],
           threadId: null,
-          messageKo: `${ch.nameKo}가 ${prev.raw.worldDateIso} ${prevLocName}(${prev.raw.eventId})에서 ${curr.raw.worldDateIso} ${currLocName}(${curr.raw.eventId})로 ${dayDelta}일 만에 이동했습니다(최소 필요 ${requiredMinDays}일).`,
+          messageKo: `${ch.nameKo}가 ${prev.raw.worldDateIso} ${prevLocName}(${prev.raw.eventId})에서 ${curr.raw.worldDateIso} ${currLocName}(${curr.raw.eventId})로 ${dayDelta}일 만에 이동했어요(최소 필요 ${requiredMinDays}일).`,
           fixHintKo: "이동 경과일을 확보하거나 동일 권역 씬으로 묶고, 원거리 이동이라면 중간 이동 전환 씬을 삽입하세요.",
         });
       }
@@ -394,7 +394,7 @@ export function auditForeshadowThreads(
         relatedEventIds: [thread.setupEventId],
         characterIds: [],
         threadId: thread.threadId,
-        messageKo: `복선 「${thread.titleKo}」의 설치 이벤트(${thread.setupEventId})가 연표에 등록되지 않았습니다.`,
+        messageKo: `복선 「${thread.titleKo}」의 설치 이벤트(${thread.setupEventId})가 연표에 등록되지 않았어요.`,
         fixHintKo: "설치 이벤트 ID를 실제 화차 씬과 연결하거나 누락된 씬을 연표에 추가하세요.",
       });
     }
@@ -417,7 +417,7 @@ export function auditForeshadowThreads(
           relatedEventIds: [thread.setupEventId, payoffId],
           characterIds: [],
           threadId: thread.threadId,
-          messageKo: `복선 「${thread.titleKo}」의 회수 이벤트(${payoffId})가 연표에 존재하지 않습니다.`,
+          messageKo: `복선 「${thread.titleKo}」의 회수 이벤트(${payoffId})가 연표에 존재하지 않아요.`,
           fixHintKo: "회수 이벤트 ID 오타를 확인하거나 해당 회수 씬을 연표에 등록하세요.",
         });
         continue;
@@ -441,7 +441,7 @@ export function auditForeshadowThreads(
           relatedEventIds: [thread.setupEventId, payoffEv.raw.eventId],
           characterIds: [],
           threadId: thread.threadId,
-          messageKo: `복선 「${thread.titleKo}」의 회수 시점(${payoffEv.raw.worldDateIso}, ${payoffEv.raw.episodeNumber}화)이 설치 시점(${setupEv.raw.worldDateIso}, ${setupEv.raw.episodeNumber}화)보다 과거입니다.`,
+          messageKo: `복선 「${thread.titleKo}」의 회수 시점(${payoffEv.raw.worldDateIso}, ${payoffEv.raw.episodeNumber}화)이 설치 시점(${setupEv.raw.worldDateIso}, ${setupEv.raw.episodeNumber}화)보다 과거예요.`,
           fixHintKo: "설치 씬과 회수 씬의 세계관 날짜를 재검토해 인과 순서를 바로잡으세요.",
         });
       }
@@ -477,8 +477,8 @@ export function auditForeshadowThreads(
               : "info";
         const impLabel = FORESHADOW_IMPORTANCE_LABEL_KO[thread.importance];
         const reasonKo = deadlineMissed
-          ? `마감 화차(${thread.targetPayoffDeadlineEpisode}화)를 넘긴 현재 ${currentEpisodeNumber}화까지 회수되지 않았습니다.`
-          : `작품 완결(${currentEpisodeNumber}화) 시점까지 회수되지 않았습니다.`;
+          ? `마감 화차(${thread.targetPayoffDeadlineEpisode}화)를 넘긴 현재 ${currentEpisodeNumber}화까지 회수되지 않았어요.`
+          : `작품 완결(${currentEpisodeNumber}화) 시점까지 회수되지 않았어요.`;
         drafts.push({
           code: "unpaid-foreshadow-chekhov-gun",
           subCode: deadlineMissed ? "deadline-missed" : "series-completed-unpaid",

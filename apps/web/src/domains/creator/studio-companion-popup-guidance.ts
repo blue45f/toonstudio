@@ -26,7 +26,7 @@ export interface StudioCompanionPopupGuidance {
 const POPUP_BLOCKED: StudioCompanionPopupGuidance = Object.freeze({
   escapeHref: null,
   key: "studio.toolsCompanion.open.popupBlocked",
-  text: "팝업이 차단됐습니다. 브라우저에서 팝업을 허용해 주세요.",
+  text: "팝업이 차단됐어요. 브라우저에서 팝업을 허용해 주세요.",
 });
 
 /** 판별 결과만 받아 문구를 고르는 순수 함수 — 테스트가 전역을 흉내 내지 않아도 된다. */

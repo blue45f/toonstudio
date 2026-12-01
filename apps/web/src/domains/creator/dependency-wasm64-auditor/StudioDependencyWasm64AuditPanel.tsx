@@ -247,7 +247,7 @@ export function StudioDependencyWasm64AuditPanel(props: StudioDependencyWasm64Au
           </div>
           <p className="text-xs text-fg-2">
             {pick(
-              `루트 ${plan.manifestPath} 의존성 ${plan.rootRuntimeDependencyCount}종 · ${plan.measuredAt} 의존성 기록으로 전환 계획을 살펴봅니다.`,
+              `루트 ${plan.manifestPath} 의존성 ${plan.rootRuntimeDependencyCount}종 · ${plan.measuredAt} 의존성 기록으로 전환 계획을 살펴봐요.`,
               `Review cutover plans with the ${plan.measuredAt} catalog and ${plan.rootRuntimeDependencyCount} dependencies in ${plan.manifestPath}.`,
             )}
           </p>
@@ -456,7 +456,7 @@ export function StudioDependencyWasm64AuditPanel(props: StudioDependencyWasm64Au
             <span>{pick("단계별 실행 체크리스트", "Wave Execution Checklist")}</span>
           </div>
           {plan.checklist.length === 0 ? (
-            <p className="text-xs text-fg-3">{pick("선택한 웨이브·카테고리에 신규 전환 항목이 없습니다.", "No actionable cutover steps in this wave/category.")}</p>
+            <p className="text-xs text-fg-3">{pick("선택한 웨이브·카테고리에 신규 전환 항목이 없어요.", "No actionable cutover steps in this wave/category.")}</p>
           ) : (
             <ul className="space-y-2">
               {plan.checklist.map((step) => (
@@ -476,7 +476,7 @@ export function StudioDependencyWasm64AuditPanel(props: StudioDependencyWasm64Au
             <span>{pick("전환 전에 확인할 항목", "Checks Before Cutover")}</span>
           </div>
           <p className="text-[11px] text-fg-2">
-            {pick("이 예제는 저장소 임포트 기록을 사용합니다. 현재 임포트 수, 번들 크기, 실기기 FPS는 전환 전에 다시 확인하세요.", "This example uses a recorded import catalog. Recheck import counts, bundle size, and device FPS before cutover.")}
+            {pick("이 예제는 저장소 임포트 기록을 사용해요. 현재 임포트 수, 번들 크기, 실기기 FPS는 전환 전에 다시 확인하세요.", "This example uses a recorded import catalog. Recheck import counts, bundle size, and device FPS before cutover.")}
           </p>
           <ul className="space-y-1.5">
             {plan.unmeasuredBoundaries.map((item) => (
@@ -509,8 +509,8 @@ export function StudioDependencyWasm64AuditPanel(props: StudioDependencyWasm64Au
             {copyFeedback ? (
               <span role="status" data-testid="dep-audit-copy-status" className="inline-flex items-center gap-1 text-xs font-medium text-fg-2">
                 {copyFeedback.copied && <Check className="h-3.5 w-3.5 text-good" aria-hidden="true" />}
-                {copyFeedback.copied ? pick("보고서를 복사했습니다.", "Copied the report.") : pick("미리보기에서 직접 복사해 주세요.", "Copy from the preview.")}
-                {!copyFeedback.notified && pick(" 내보내기 알림은 전달하지 못했습니다.", " The export receiver was not notified.")}
+                {copyFeedback.copied ? pick("보고서를 복사했어요.", "Copied the report.") : pick("미리보기에서 직접 복사해 주세요.", "Copy from the preview.")}
+                {!copyFeedback.notified && pick(" 내보내기 알림은 전달하지 못했어요.", " The export receiver was not notified.")}
               </span>
             ) : null}
             <button type="button" data-testid="dep-audit-copy-btn" onClick={() => void handleCopyExport()} className={BTN_SOLID}>

@@ -53,13 +53,13 @@ export function describePwaInstallResult(result: PwaInstallResult): string {
   switch (result) {
     case "accepted":
     case "installed":
-      return bi("앱 설치 흐름을 완료했습니다.", "App installation flow completed.");
+      return bi("앱 설치 흐름을 완료했어요.", "App installation flow completed.");
     case "manual":
       return bi("iPhone/iPad에서는 Safari 공유 메뉴 → ‘홈 화면에 추가’를 선택하세요.", "On iPhone/iPad, choose Share → Add to Home Screen in Safari.");
     case "dismissed":
-      return bi("설치 요청을 닫았습니다. 필요할 때 다시 시도할 수 있습니다.", "Install request dismissed. You can retry later.");
+      return bi("설치 요청을 닫았어요. 필요할 때 다시 시도할 수 있어요.", "Install request dismissed. You can retry later.");
     case "unavailable":
-      return bi("이 브라우저는 자동 설치 창을 제공하지 않습니다. 브라우저 메뉴의 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 사용하세요.", "The automatic prompt is unavailable. Use Install app or Add to Home Screen from your browser menu.");
+      return bi("이 브라우저는 자동 설치 창을 제공하지 않아요. 브라우저 메뉴의 ‘앱 설치’ 또는 ‘홈 화면에 추가’를 사용하세요.", "The automatic prompt is unavailable. Use Install app or Add to Home Screen from your browser menu.");
   }
 }
 

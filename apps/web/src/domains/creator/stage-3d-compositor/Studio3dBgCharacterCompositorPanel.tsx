@@ -131,7 +131,7 @@ export function Studio3dBgCharacterCompositorPanel({
     const nextFraming = getWebtoonCompositeFramingPreset(next.framingId);
     setState(next);
     setStatusNoticeKo(
-      `"${nextBg.titleKo}"에 맞춰 ${nextFraming.labelKo} 구도·${next.inkPx.toFixed(1)}px 단일 잉크·발밑 접지(0.000m)를 자동 동기화했습니다.`,
+      `"${nextBg.titleKo}"에 맞춰 ${nextFraming.labelKo} 구도·${next.inkPx.toFixed(1)}px 단일 잉크·발밑 접지(0.000m)를 자동 동기화했어요.`,
     );
   };
 
@@ -148,7 +148,7 @@ export function Studio3dBgCharacterCompositorPanel({
   const handleBakeCut = () => {
     onBakeCompositeCut?.(bakePlan);
     setStatusNoticeKo(
-      `분리 레이어 ${bakePlan.enabledCount}/5 패스(${bakePlan.viewportPx[0]}×${bakePlan.viewportPx[1]} · 잉크 ${harmony.inkContract.inkPx.toFixed(1)}px) 컷 베이크를 준비했습니다.`,
+      `분리 레이어 ${bakePlan.enabledCount}/5 패스(${bakePlan.viewportPx[0]}×${bakePlan.viewportPx[1]} · 잉크 ${harmony.inkContract.inkPx.toFixed(1)}px) 컷 베이크를 준비했어요.`,
     );
   };
 
@@ -171,7 +171,7 @@ export function Studio3dBgCharacterCompositorPanel({
       </header>
 
       <p className="text-xs text-fg-2 [word-break:keep-all]">
-        배경과 캐릭터를 하나의 월드 좌표·단일 선 굵기·바닥 접지로 묶어 5개 분리 레이어 컷으로 굽습니다.
+        배경과 캐릭터를 하나의 월드 좌표, 같은 선 굵기, 바닥 접지로 묶어 분리 레이어 5개짜리 컷으로 구워요.
       </p>
 
       {/* ── 원클릭 AI 자동 맞추기 ──────────────────────────────────────────── */}

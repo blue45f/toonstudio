@@ -217,7 +217,7 @@ export function StudioIsometricGridPanel({
           disabled={disabled}
           onClick={onToggleActive}
           aria-label={`아이소메트릭 그리드 ${active ? "끄기" : "켜기"}`}
-          title={disabledReason ?? "자유곡선에는 안내선만 표시하고, 직선 도구는 3방향 축에 맞춥니다."}
+          title={disabledReason ?? "자유곡선에는 안내선만 보여 주고, 직선 도구는 3방향 축에 맞춰요."}
         >
           {active ? "켜짐" : "꺼짐"}
         </StudioToggleChip>
@@ -294,7 +294,7 @@ export function StudioIsometricGridPanel({
             type="button"
             onClick={onResetOrigin}
             disabled={disabled}
-            title={disabledReason ?? "기준점을 캔버스 중앙으로 되돌립니다."}
+            title={disabledReason ?? "기준점을 캔버스 가운데로 되돌려요."}
             className="flex w-full items-center justify-center gap-1 rounded border border-line bg-card py-1 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-raised cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11"
           >
             <RotateCcw className="size-3" aria-hidden />
@@ -402,10 +402,10 @@ export function StudioIsometricGridPanel({
               ) : null}
 
               <p className="text-[0.62rem] leading-relaxed text-fg-3">
-                각 면은 닫힌 벡터로 생성되어 색상과 노드를 따로 편집할 수 있습니다.
+                각 면이 닫힌 벡터로 만들어져서 색상과 노드를 따로 편집할 수 있어요.
               </p>
               <p role="status" aria-live="polite" className="sr-only">
-                {primitiveInsertPending ? "아이소메트릭 입체를 생성하고 있습니다." : ""}
+                {primitiveInsertPending ? "아이소메트릭 입체를 만들고 있어요." : ""}
               </p>
             </div>
           ) : null}
@@ -417,8 +417,8 @@ export function StudioIsometricGridPanel({
               disabled={primitiveControlsDisabled}
               aria-busy={primitiveInsertPending}
               title={primitiveInsertPending
-                ? "아이소메트릭 입체를 생성하고 있습니다."
-                : disabledReason ?? `현재 각도·셀 크기·색상으로 편집 가능한 ${PRIMITIVE_KIND_LABELS[primitiveKind]}를 만듭니다.`}
+                ? "아이소메트릭 입체를 만들고 있어요."
+                : disabledReason ?? `지금 각도, 셀 크기, 색상으로 편집할 수 있는 ${PRIMITIVE_KIND_LABELS[primitiveKind]} 입체를 만들어요.`}
               className="flex w-full items-center justify-center gap-1 rounded border border-accent/45 bg-accent/10 py-1.5 text-[0.68rem] font-semibold text-accent transition-colors hover:bg-accent/15 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11"
             >
               <Box className="size-3" aria-hidden />

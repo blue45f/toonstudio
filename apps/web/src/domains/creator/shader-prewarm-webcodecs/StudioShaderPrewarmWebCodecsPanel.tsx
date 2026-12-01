@@ -271,7 +271,7 @@ export function StudioShaderPrewarmWebCodecsPanel(props: StudioShaderPrewarmWebC
             {pick("CPU 예제 · 셰이더 3-Wave 일정과 WebCodecs 4K 예산", "CPU Example · 3-Wave Shader Schedule & WebCodecs 4K Budget")}
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
-            {pick("12종 메타데이터의 가상 일정·캐시 적중과 코덱 지원·용량 가정을 계산합니다. 실제 WGSL 컴파일·캐시·지원 확인·인코딩·저장은 실행하지 않습니다.", "Models a schedule/cache hits for 12 metadata records and assumed codec/storage budgets, without actual compilation, persisted cache, support checks, encoding or storage.")}
+            {pick("12종 메타데이터의 가상 일정·캐시 적중과 코덱 지원·용량 가정을 계산해요. 실제 WGSL 컴파일, 캐시, 지원 확인, 인코딩, 저장은 하지 않아요.", "Models a schedule/cache hits for 12 metadata records and assumed codec/storage budgets, without actual compilation, persisted cache, support checks, encoding or storage.")}
           </p>
         </div>
         <button type="button" data-testid="reset-shader-webcodecs-btn" disabled={busy} onClick={handleReset} className={BTN_OUTLINE}>
@@ -279,7 +279,7 @@ export function StudioShaderPrewarmWebCodecsPanel(props: StudioShaderPrewarmWebC
         </button>
       </div>
 
-      <p data-testid="shader-codecs-example-scope" className="text-xs text-fg-2 [word-break:keep-all]">{pick("GPU·VideoEncoder·OPFS 미연결 CPU 계획입니다. 스터터·zero-copy·LUFS·서버비는 가정이며, 지원 여부는 확인하지 않았습니다. H.264 software 폴백도 미검증 후보입니다. 용량 통과는 입력한 가정치 판정이며 출고 권한·저장 성공이 아닙니다.", "CPU plan without GPU, VideoEncoder or OPFS integration. Stutter, zero-copy, LUFS and cost are assumptions; support is unverified, including H.264 software fallback. Capacity fit only evaluates input assumptions, without export authority or persistence.")}</p>
+      <p data-testid="shader-codecs-example-scope" className="text-xs text-fg-2 [word-break:keep-all]">{pick("GPU, VideoEncoder, OPFS에 연결하지 않은 CPU 계획이에요. 스터터, zero-copy, LUFS, 서버비는 가정이고 지원 여부는 확인하지 않았어요. H.264 software 폴백도 검증하지 않은 후보예요. 용량 통과는 입력한 가정치로 판정한 결과이며 출고 권한이나 저장 성공을 뜻하지 않아요.", "CPU plan without GPU, VideoEncoder or OPFS integration. Stutter, zero-copy, LUFS and cost are assumptions; support is unverified, including H.264 software fallback. Capacity fit only evaluates input assumptions, without export authority or persistence.")}</p>
       <div data-testid="shader-codecs-plan-state" className="text-xs text-fg-2" aria-live="polite">
         {delivery.status === "pending" ? pick("계획 수신 확인 대기", "Awaiting plan recipient") : delivery.status === "failed" ? pick("계획 알림 실패", "Plan notification failed") : delivery.status === "notified" ? pick("마지막 계획 수신 확인 · 실행 아님", "Last plan acknowledged · not executed") : pick("실제 런타임 미연결 · 로컬 계획", "No runtime connection · local plan")}
         {delivery.status === "failed" ? <button type="button" data-testid="shader-codecs-plan-retry" onClick={delivery.retry} className={BTN_OUTLINE}>{pick("같은 계획 알림 재시도", "Retry plan notification")}</button> : null}

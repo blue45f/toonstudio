@@ -52,7 +52,7 @@ const HEADER_SPRITE_EMBLEMS: readonly { readonly labelKo: string; readonly sprit
   { labelKo: "마켓 시착", spritePath: "/assets/studio/vibrant-sprites/emblem-market.webp" },
   { labelKo: "공동 로열티", spritePath: "/assets/studio/vibrant-sprites/emblem-community.webp" },
   { labelKo: "숏폼·비주얼노벨", spritePath: "/assets/studio/vibrant-sprites/tech-remotion.webp" },
-  { labelKo: "3D·게임 에셋", spritePath: "/assets/studio/vibrant-sprites/tool-bg3d.webp" },
+  { labelKo: "3D·게임 소재", spritePath: "/assets/studio/vibrant-sprites/tool-bg3d.webp" },
 ];
 
 export function StudioIpMarketAndInteractiveGuideHub({
@@ -103,7 +103,7 @@ export function StudioIpMarketAndInteractiveGuideHub({
             </h2>
             <p className="img-hub-lead">
               웹툰 원고를 웹소설·드라마 프리비즈·Remotion 애니·게임 에셋과 비주얼 노벨로 넘기고,
-              마켓 소재 30초 시착·Rights BOM 100% 공동 정산·30초 체험 가이드까지 한곳에서 바로 실행합니다.
+              마켓 소재 30초 시착·Rights BOM 100% 공동 정산·30초 체험 가이드까지 한곳에서 바로 실행해요.
             </p>
           </div>
           <div className="img-hub-sprite-ribbon" aria-label="허브 핵심 기능 엠블럼">

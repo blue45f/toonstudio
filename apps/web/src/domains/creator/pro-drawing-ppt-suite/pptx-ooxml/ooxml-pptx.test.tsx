@@ -544,7 +544,7 @@ describe("PptxDeckStudioTab UI 인터랙션 및 CSS 규율 검증", () => {
     fireEvent.change(fileInput, { target: { files: [mockFile] } });
 
     await waitFor(() => {
-      expect(screen.getByTestId("pptx-studio-status").textContent).toContain("가져오기 완료");
+      expect(screen.getByTestId("pptx-studio-status").textContent).toContain("가져오기를 마쳤어요");
     });
     expect(screen.getByText(/슬라이드 1 \/ 2/)).toBeTruthy();
     expect(screen.getByTestId("pptx-live-slide-stage").textContent).toContain(

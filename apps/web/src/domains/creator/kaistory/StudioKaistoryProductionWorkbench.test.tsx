@@ -29,7 +29,7 @@ describe("StudioKaistoryProductionWorkbench", () => {
     fireEvent.click(screen.getByRole("tab", { name: /3\. editor · 렌더·내보내기/u }));
     fireEvent.click(screen.getByRole("button", { name: "네이버 문법 좌/우 번갈아 배치" }));
     expect(screen.getByRole("status").textContent).toContain(
-      "네이버 문법 말풍선 좌/우 번갈아 배치를 전환했습니다.",
+      "네이버 문법 말풍선 좌/우 번갈아 배치를 전환했어요.",
     );
     fireEvent.click(screen.getByRole("button", { name: "소설(그래픽노블)" }));
     expect(screen.getByText(/그래픽노블 A4 조판 설정/u)).toBeTruthy();

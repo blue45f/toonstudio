@@ -442,7 +442,7 @@ export function calibratePersonalPenProfile(samples: readonly PenCalibrationStro
       medianPressure01: 0.5, p10Pressure01: 0.25, p90Pressure01: 0.78, meanVelocityPxPerSec: 220,
       curvatureJitterIndex01: 0.12, handArchetype: "balanced", tremorLevel: "steady", confidence01: roundTo(valid.length / 12, 2),
       curvePreviewPoints: [0, 0.25, 0.5, 0.75, 1].map((input) => ({ input, output: applyCalibratedPressure(input, 1.0) })),
-      summaryKo: "표본이 적어 중립 기본 필압(γ 1.00 · 안정화 4px)을 유지합니다.",
+      summaryKo: "표본이 적어 중립 기본 필압(γ 1.00 · 안정화 4px)을 유지해요.",
       summaryEn: "Few samples collected; keeping neutral defaults (γ 1.00 · 4px stabilizer).",
     };
   }
@@ -487,10 +487,10 @@ export function calibratePersonalPenProfile(samples: readonly PenCalibrationStro
   const medPct = Math.round(median * 100);
   const summaryKo =
     handArchetype === "light-touch"
-      ? `가벼운 필압(중위 ${medPct}%)에 맞춰 γ ${optimalPressureGamma.toFixed(2)}로 감도를 높이고 안정화 ${stabilizationWindowPx.toFixed(1)}px를 적용했습니다.`
+      ? `가벼운 필압(중위 ${medPct}%)에 맞춰 γ ${optimalPressureGamma.toFixed(2)}로 감도를 높이고 안정화 ${stabilizationWindowPx.toFixed(1)}px를 적용했어요.`
       : handArchetype === "heavy-press"
-        ? `강한 필압(중위 ${medPct}%)의 선 굵기 뭉침을 막기 위해 γ ${optimalPressureGamma.toFixed(2)}로 완충하고 안정화 ${stabilizationWindowPx.toFixed(1)}px를 맞췄습니다.`
-        : `균형 필압(중위 ${medPct}%) 기준으로 γ ${optimalPressureGamma.toFixed(2)} · 안정화 ${stabilizationWindowPx.toFixed(1)}px를 보정했습니다.`;
+        ? `강한 필압(중위 ${medPct}%)의 선 굵기 뭉침을 막기 위해 γ ${optimalPressureGamma.toFixed(2)}로 완충하고 안정화 ${stabilizationWindowPx.toFixed(1)}px를 맞췄어요.`
+        : `균형 필압(중위 ${medPct}%) 기준으로 γ ${optimalPressureGamma.toFixed(2)} · 안정화 ${stabilizationWindowPx.toFixed(1)}px를 보정했어요.`;
   const summaryEn =
     handArchetype === "light-touch"
       ? `Light touch (${medPct}% median) boosted with γ ${optimalPressureGamma.toFixed(2)} and ${stabilizationWindowPx.toFixed(1)}px stabilizer.`
@@ -533,14 +533,14 @@ const mkAction = (
 
 const PHASE_ACTIONS: Record<WorkflowPhaseId, readonly [QuickLauncherAction, QuickLauncherAction, QuickLauncherAction]> = {
   sketch: [
-    mkAction("sketch-perspective", "perspective-ruler", "원근 가이드 켜기", "Perspective Ruler", "러프 구도와 소실점을 빠르게 잡습니다.", "Lock rough perspective and vanishing points.", "G", 1),
+    mkAction("sketch-perspective", "perspective-ruler", "원근 가이드 켜기", "Perspective Ruler", "러프 구도와 소실점을 빠르게 잡아요.", "Lock rough perspective and vanishing points.", "G", 1),
     mkAction("sketch-pencil", "sketch-pencil", "하늘색 러프 연필", "Blue Rough Pencil", "선화와 분리하기 쉬운 저채도 스케치 톤.", "Low-chroma pencil easy to ink over.", "P", 2),
     mkAction("sketch-to-ink", "new-vector-ink-layer", "선화 레이어 생성", "New Ink Layer", "스케치를 25%로 낮추고 펜선 단계로 전환.", "Dim rough to 25% and start vector ink.", "Shift+N", 3),
   ],
   lineart: [
     mkAction("lineart-gpen", "gpen-calibrated", "맞춤 G펜 · 손떨림 보정", "Calibrated G-Pen", "내 필압 감마와 안정화 윈도우를 즉시 적용.", "Apply personal pressure gamma and stabilizer.", "B", 1),
-    mkAction("lineart-eraser", "vector-intersect-eraser", "교차점 벡터 지우개", "Intersection Eraser", "삐져나온 선 끝을 한 번에 정리합니다.", "Trim protruding line ends in one stroke.", "E", 2),
-    mkAction("lineart-ref", "set-reference-layer", "참조 레이어 지정", "Mark as Reference", "틈새 닫기 밑색 채우기 경계를 고정합니다.", "Lock crisp boundary for gap-closing fill.", "R", 3),
+    mkAction("lineart-eraser", "vector-intersect-eraser", "교차점 벡터 지우개", "Intersection Eraser", "삐져나온 선 끝을 한 번에 정리해요.", "Trim protruding line ends in one stroke.", "E", 2),
+    mkAction("lineart-ref", "set-reference-layer", "참조 레이어 지정", "Mark as Reference", "틈새 닫기 밑색 채우기 경계를 고정해요.", "Lock crisp boundary for gap-closing fill.", "R", 3),
   ],
   coloring: [
     mkAction("coloring-bucket", "gap-close-bucket", "틈새 닫기 밑색 채우기", "Gap-Close Flat Fill", "열린 선화 틈의 배경 누수를 자동 차단.", "Fill flats without leaking through small gaps.", "K", 1),
@@ -570,24 +570,24 @@ export function detectWorkflowPhaseAndNextActions(snapshot: CanvasWorkflowSnapsh
   let phase: WorkflowPhaseId = "sketch";
   let completionRatio01 = roundTo(clamp(0.1 + Math.min(snapshot.sketchStrokeCount, 80) / 400, 0.1, 0.26), 2);
   let confidence01 = 0.89;
-  let reasonKo = `스케치 레이어 ${Math.max(1, snapshot.sketchLayerCount)}개(${snapshot.sketchStrokeCount}획) 구도 잡기 단계입니다.`;
+  let reasonKo = `스케치 레이어 ${Math.max(1, snapshot.sketchLayerCount)}개(${snapshot.sketchStrokeCount}획) 구도 잡기 단계예요.`;
   let reasonEn = `Blocking rough layout on ${Math.max(1, snapshot.sketchLayerCount)} sketch layer(s) (${snapshot.sketchStrokeCount} strokes).`;
 
   if (hasColor && allBubblesFilled && (hasShadingOrFx || snapshot.preflightChecked || snapshot.gamutProofed)) {
     phase = "finishing"; completionRatio01 = snapshot.exportReady ? 0.98 : snapshot.gamutProofed ? 0.9 : 0.84; confidence01 = 0.94;
-    reasonKo = "채색·명암과 대사 식자가 완료되어 색역·스크롤 마감 검수 단계입니다.";
+    reasonKo = "채색·명암과 대사 식자가 완료되어 색역·스크롤 마감 검수 단계예요.";
     reasonEn = "Coloring and dialogue lettering are complete; ready for final finishing QA.";
   } else if (hasColor && (hasBubbles || snapshot.sfxLayerCount > 0 || snapshot.colorCoverageRatio01 >= 0.72)) {
     phase = "lettering"; completionRatio01 = 0.72; confidence01 = 0.91;
-    reasonKo = snapshot.emptySpeechBubbleCount > 0 ? `빈 말풍선 ${snapshot.emptySpeechBubbleCount}개가 남아 식자·대사 배치 단계로 감지했습니다.` : "채색 커버리지가 충분해 말풍선·효과음 식자 단계로 전환되었습니다.";
+    reasonKo = snapshot.emptySpeechBubbleCount > 0 ? `빈 말풍선 ${snapshot.emptySpeechBubbleCount}개가 남아 식자·대사 배치 단계로 감지했어요.` : "채색 커버리지가 충분해 말풍선·효과음 식자 단계로 전환됐어요.";
     reasonEn = snapshot.emptySpeechBubbleCount > 0 ? `${snapshot.emptySpeechBubbleCount} empty bubble(s) detected; focused on lettering and SFX.` : "Color coverage is solid; transitioning into dialogue lettering and SFX.";
   } else if (hasColor || (hasInk && snapshot.flatColorLayerCount > 0)) {
     phase = "coloring"; completionRatio01 = roundTo(clamp(0.42 + snapshot.colorCoverageRatio01 * 0.24, 0.42, 0.68), 2); confidence01 = 0.9;
-    reasonKo = `밑색 커버리지 ${Math.round(snapshot.colorCoverageRatio01 * 100)}% 기준으로 채색·명암 단계입니다.`;
+    reasonKo = `밑색 커버리지 ${Math.round(snapshot.colorCoverageRatio01 * 100)}% 기준으로 채색·명암 단계예요.`;
     reasonEn = `Coloring phase detected at ${Math.round(snapshot.colorCoverageRatio01 * 100)}% flat coverage.`;
   } else if (hasInk || snapshot.inkLayerCount > 0) {
     phase = "lineart"; completionRatio01 = roundTo(clamp(0.28 + Math.min(snapshot.inkStrokeCount, 120) / 600, 0.28, 0.46), 2); confidence01 = 0.92;
-    reasonKo = `선화 레이어 ${snapshot.inkLayerCount}개(${snapshot.inkStrokeCount}획)가 활성화되어 펜선 작업 단계입니다.`;
+    reasonKo = `선화 레이어 ${snapshot.inkLayerCount}개(${snapshot.inkStrokeCount}획)가 활성화되어 펜선 작업 단계예요.`;
     reasonEn = `${snapshot.inkLayerCount} ink layer(s) (${snapshot.inkStrokeCount} strokes) active in lineart phase.`;
   }
 

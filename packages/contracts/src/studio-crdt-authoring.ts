@@ -39,15 +39,15 @@ const { reconcileStudioCrdtSceneGraphPages } = createStudioCrdtPageReconciler<St
 
 function baselinePages(baseline: unknown): { document: Record<string, unknown>; pages: AuthoringPage[]; sources: ReadonlyMap<string, StudioCrdtProjectedElement> } {
   const document = authoringRecord(baseline);
-  if (!Array.isArray(document.pagesList)) throw new Error("저장 원고의 pagesList가 없습니다.");
+  if (!Array.isArray(document.pagesList)) throw new Error("저장 원고의 pagesList가 없어요.");
   const pageIds = new Set<string>(), sources = new Map<string, StudioCrdtProjectedElement>();
   const pages = document.pagesList.map((raw) => {
     const page = authoringRecord(raw), id = authoringId(page.id);
-    if (pageIds.has(id) || !Array.isArray(page.elements) || (page.groups !== undefined && !Array.isArray(page.groups))) throw new Error("저장 원고 페이지가 중복되거나 불완전합니다.");
+    if (pageIds.has(id) || !Array.isArray(page.elements) || (page.groups !== undefined && !Array.isArray(page.groups))) throw new Error("저장 원고 페이지가 중복되거나 불완전해요.");
     pageIds.add(id);
     const elements = page.elements.map((value) => {
       const element = authoringRecord(value), elementId = authoringId(element.id);
-      if (typeof element.type !== "string" || !element.type || sources.has(elementId)) throw new Error("원본 원고 요소가 중복되거나 불완전합니다.");
+      if (typeof element.type !== "string" || !element.type || sources.has(elementId)) throw new Error("원본 원고 요소가 중복되거나 불완전해요.");
       const result: StudioCrdtProjectedElement = { ...element, id: elementId, type: element.type }; sources.set(elementId, result); return result;
     });
     return { ...page, id, elements } as AuthoringPage;
@@ -65,8 +65,8 @@ export function materializeStudioAuthoringFromCrdt(input: StudioCrdtAuthoringMat
   for (const record of records.sceneElements) {
     if (record.deleted || record.payload.type !== "reference") continue;
     const source = input.referenceSources?.get(record.id) ?? sources.get(record.id);
-    if (!source || source.type !== record.payload.props.elementType) throw new Error("활성 원고 자산의 원본 본문을 불러올 수 없습니다.");
-    if (!isStudioCrdtProjectionTopologyReference(record.payload) && !isAdmittedStudioCrdtProjectionAsset(source)) throw new Error("활성 원고 자산의 승인된 원본을 확인할 수 없습니다.");
+    if (!source || source.type !== record.payload.props.elementType) throw new Error("활성 원고 자산의 원본 본문을 불러올 수 없어요.");
+    if (!isStudioCrdtProjectionTopologyReference(record.payload) && !isAdmittedStudioCrdtProjectionAsset(source)) throw new Error("활성 원고 자산의 승인된 원본을 확인할 수 없어요.");
   }
   const stages = new Map(readValidatedStudioCrdtSharedStagePages(input.doc).map((entry) => [entry.pageId, entry]));
   const pageRecords = records.pages.map((record) => {

@@ -1146,7 +1146,7 @@ describe("StudioToolsCompanionPage", () => {
     renderCompanion(
       `/studio/tools-companion?session=${sessionId}&id=work-1&id=work-1`,
     );
-    expect(screen.getByRole("alert").textContent).toContain("유효한 작품 범위가 없습니다");
+    expect(screen.getByRole("alert").textContent).toContain("유효한 작품 범위가 없어요");
     expect(FakeBroadcastChannel.instances).toHaveLength(0);
   });
 
@@ -1281,7 +1281,7 @@ describe("StudioToolsCompanionPage", () => {
       name: "Navigator 전용 창 열기 또는 앞으로 가져오기",
     }));
 
-    expect(screen.getByRole("alert").textContent).toContain("팝업이 차단됐습니다");
+    expect(screen.getByRole("alert").textContent).toContain("팝업이 차단됐어요");
   });
 
   it("initializes presentation-safe as transient and synchronizes it without exposing the document title", () => {

@@ -15,10 +15,10 @@ interface StoredHistory { mutation_id: string; revision: number; occurred_at: Da
 interface Receipt { request_digest: string; accepted_revision: number }
 
 function unavailable(): ServiceUnavailableException {
-  return new ServiceUnavailableException({ code: "final_submission_storage_unavailable", message: "최종 제출 점검 저장소를 사용할 수 없습니다. 서버 연결과 migration 준비 상태를 확인해 주세요. 기존 기록은 초기화하지 않습니다." });
+  return new ServiceUnavailableException({ code: "final_submission_storage_unavailable", message: "최종 제출 점검 저장소를 사용할 수 없어요. 서버 연결과 migration 준비 상태를 확인해 주세요. 기존 기록은 초기화하지 않아요." });
 }
 
-function conflict(revision: number, message = "다른 기기에서 기록이 변경되었습니다. 현재 입력을 보관하고 최신 저장본을 다시 확인해 주세요."): ConflictException {
+function conflict(revision: number, message = "다른 기기에서 기록이 변경됐어요. 현재 입력을 보관하고 최신 저장본을 다시 확인해 주세요."): ConflictException {
   return new ConflictException({ code: "final_submission_conflict", currentRevision: revision, message });
 }
 
@@ -71,11 +71,11 @@ export class FinalSubmissionRepository {
 
   private async requireOwner(client: PoolClient, actor: string): Promise<void> {
     if (typeof actor !== "string" || !actor || actor.trim() !== actor || actor.length > 255
-      || [...actor].some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127)) throw new ForbiddenException("관리자 로그인이 필요합니다.");
+      || [...actor].some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127)) throw new ForbiddenException("관리자 로그인이 필요해요.");
     const user = (await client.query<{ role: string }>(
       `SELECT role FROM "user" WHERE id=$1 AND status='active' FOR SHARE`, [actor],
     )).rows[0];
-    if (user?.role !== "admin" && user?.role !== "operator") throw new ForbiddenException("활성 관리자·운영자만 본인의 최종 제출 점검 기록을 사용할 수 있습니다.");
+    if (user?.role !== "admin" && user?.role !== "operator") throw new ForbiddenException("활성 관리자·운영자만 본인의 최종 제출 점검 기록을 사용할 수 있어요.");
     // 트랜잭션이 끝나면 사라지는 RLS 컨텍스트다. 연결 풀의 다음 사용자에게 남지 않는다.
     await client.query("SELECT set_config('toonstudio.final_submission_owner', $1, true)", [actor]);
   }
@@ -139,7 +139,7 @@ export class FinalSubmissionRepository {
       const previous = (await client.query<Receipt>(`SELECT request_digest,accepted_revision FROM admin_final_submission_receipt
         WHERE owner_user_id=$1 AND mutation_id=$2`, [actor, input.mutationId])).rows[0];
       if (previous) {
-        if (previous.request_digest !== requestDigest) throw conflict(current.revision, "같은 저장 요청 ID의 내용이나 요약이 다릅니다. 입력을 보관하고 새 요청으로 저장해 주세요.");
+        if (previous.request_digest !== requestDigest) throw conflict(current.revision, "같은 저장 요청 ID의 내용이나 요약이 달라요. 입력을 보관하고 새 요청으로 저장해 주세요.");
         if (!Number.isInteger(previous.accepted_revision) || previous.accepted_revision < 1 || previous.accepted_revision > current.revision) throw unavailable();
         // 지연 재시도는 현재 원장을 반환해 다른 기기의 후속 편집을 되돌리지 않는다.
         return this.snapshot(client, actor, row);

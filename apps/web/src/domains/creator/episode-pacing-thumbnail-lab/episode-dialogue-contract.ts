@@ -11,33 +11,33 @@ const MAX_CUT_LABEL_LENGTH = 4096;
 const segmenter = new Intl.Segmenter("ko", { granularity: "grapheme" });
 
 function graphemes(text: string): readonly string[] {
-  if (text.length > MAX_BALLOON_TEXT) throw new RangeError("말풍선 원문 상한은 8192자입니다.");
+  if (text.length > MAX_BALLOON_TEXT) throw new RangeError("말풍선 원문 상한은 8192자예요.");
   return Array.from(segmenter.segment(text), (part) => part.segment);
 }
 
 export function assertEpisodeCuts(cuts: readonly EpisodeCutInput[]): void {
-  if (cuts.length > MAX_EPISODE_CUTS) throw new RangeError("회차 예제 상한은 128컷입니다.");
+  if (cuts.length > MAX_EPISODE_CUTS) throw new RangeError("회차 예제 상한은 128컷이에요.");
   const ids = new Set<string>();
   let totalText = 0;
   for (const cut of cuts) {
-    if (!cut.id.trim() || cut.id.length > 256 || ids.has(cut.id)) throw new RangeError("컷 ID는 비어 있지 않고 고유해야 합니다.");
+    if (!cut.id.trim() || cut.id.length > 256 || ids.has(cut.id)) throw new RangeError("컷 ID는 비어 있지 않고 고유해야 해요.");
     ids.add(cut.id);
-    if (!Number.isFinite(cut.tensionLevel)) throw new RangeError("긴장도는 유한한 수여야 합니다.");
-    if (cut.balloons.length > MAX_CUT_BALLOONS) throw new RangeError("컷당 말풍선 상한은 32개입니다.");
-    if (cut.labelKo.length > MAX_CUT_LABEL_LENGTH || cut.labelEn.length > MAX_CUT_LABEL_LENGTH) throw new RangeError("컷 설명 상한은 4096자입니다.");
+    if (!Number.isFinite(cut.tensionLevel)) throw new RangeError("긴장도는 유한한 수여야 해요.");
+    if (cut.balloons.length > MAX_CUT_BALLOONS) throw new RangeError("컷당 말풍선 상한은 32개예요.");
+    if (cut.labelKo.length > MAX_CUT_LABEL_LENGTH || cut.labelEn.length > MAX_CUT_LABEL_LENGTH) throw new RangeError("컷 설명 상한은 4096자예요.");
     const balloonIds = new Set<string>();
     for (const balloon of cut.balloons) {
-      if (!balloon.id.trim() || balloon.id.length > 256 || balloonIds.has(balloon.id)) throw new RangeError("컷 안의 말풍선 ID는 비어 있지 않고 고유해야 합니다.");
+      if (!balloon.id.trim() || balloon.id.length > 256 || balloonIds.has(balloon.id)) throw new RangeError("컷 안의 말풍선 ID는 비어 있지 않고 고유해야 해요.");
       balloonIds.add(balloon.id);
-      if (balloon.text.length > MAX_BALLOON_TEXT || balloon.speaker.length > 4096) throw new RangeError("말풍선 원문·화자 상한을 넘었습니다.");
+      if (balloon.text.length > MAX_BALLOON_TEXT || balloon.speaker.length > 4096) throw new RangeError("말풍선 원문·화자 상한을 넘었어요.");
       totalText += balloon.text.length;
-      if (totalText > MAX_EPISODE_TEXT) throw new RangeError("회차 전체 대사 상한은 131072자입니다.");
+      if (totalText > MAX_EPISODE_TEXT) throw new RangeError("회차 전체 대사 상한은 131072자예요.");
     }
   }
 }
 
 export function countDialogueChars(text: string): { readonly charCount: number; readonly hangulCharCount: number } {
-  if (text.length > MAX_BALLOON_TEXT) throw new RangeError("말풍선 원문 상한은 8192자입니다.");
+  if (text.length > MAX_BALLOON_TEXT) throw new RangeError("말풍선 원문 상한은 8192자예요.");
   const normalized = text.trim().replace(/\s+/gu, " ");
   const characters = graphemes(normalized);
   return { charCount: characters.length, hangulCharCount: characters.filter((part) => /[가-힣ㄱ-ㅎㅏ-ㅣ]/u.test(part)).length };
@@ -45,7 +45,7 @@ export function countDialogueChars(text: string): { readonly charCount: number; 
 
 /** 공백과 개행을 청크에 그대로 포함하고 grapheme 경계에서만 분리한다. */
 export function suggestBalloonTextSplit(text: string, maxChars: number = BALLOON_MAX_CHARS): readonly string[] {
-  if (!Number.isFinite(maxChars)) throw new RangeError("분할 상한은 유한한 수여야 합니다.");
+  if (!Number.isFinite(maxChars)) throw new RangeError("분할 상한은 유한한 수여야 해요.");
   const limit = Math.min(256, Math.max(12, Math.floor(maxChars)));
   const characters = graphemes(text);
   const target = Math.max(12, Math.floor(limit * 0.86));
@@ -109,7 +109,7 @@ export function applySplitSuggestionToCuts(cuts: readonly EpisodeCutInput[], sug
   if (suggestion.reason === "balloon-over-42-chars" && suggestion.balloonId) {
     const original = target.balloons.find((balloon) => balloon.id === suggestion.balloonId);
     if (!original || original.text !== suggestion.originalText) return cuts;
-    if (suggestion.suggestedChunks.length > 1024 || suggestion.suggestedChunks.some((chunk) => chunk.length > MAX_BALLOON_TEXT)) throw new RangeError("분할 제안 상한을 넘었습니다.");
+    if (suggestion.suggestedChunks.length > 1024 || suggestion.suggestedChunks.some((chunk) => chunk.length > MAX_BALLOON_TEXT)) throw new RangeError("분할 제안 상한을 넘었어요.");
     const chunks = suggestion.suggestedChunks.length ? suggestion.suggestedChunks : suggestBalloonTextSplit(original.text);
     if (chunks.join("") !== original.text || chunks.some((chunk) => !chunk)) return cuts;
     const boundaries = new Set([original.text.length, ...Array.from(segmenter.segment(original.text), (part) => part.index)]);

@@ -185,7 +185,7 @@ function assertMandatoryAssetsPresent(kinds: ReadonlySet<CentennialChunkKind>): 
     if (!kinds.has(requiredKind)) {
       throw new CentennialArchiveError(
         "MISSING_MANDATORY_ASSET",
-        `100년 보존 필수 에셋 청크가 누락되었습니다: ${requiredKind}`,
+        `100년 보존에 꼭 필요한 소재 청크가 빠졌어요: ${requiredKind}`,
       );
     }
   }
@@ -201,7 +201,7 @@ function assertNoExternalUrls(
   if (idUrls.length > 0) {
     throw new CentennialArchiveError(
       "EXTERNAL_URL_FORBIDDEN",
-      `청크 메타데이터에 외부 URL이 포함되었습니다: ${idUrls[0]}`,
+      `청크 메타데이터에 외부 URL이 포함됐어요: ${idUrls[0]}`,
       offset,
     );
   }
@@ -209,7 +209,7 @@ function assertNoExternalUrls(
   if (bodyUrls.length > 0) {
     throw new CentennialArchiveError(
       "EXTERNAL_URL_FORBIDDEN",
-      `청크 '${chunkId}' 내부에 미내장 외부 URL이 발견되었습니다: ${bodyUrls[0]}`,
+      `청크 '${chunkId}' 내부에 미내장 외부 URL이 발견됐어요: ${bodyUrls[0]}`,
       offset,
     );
   }
@@ -218,7 +218,7 @@ function assertNoExternalUrls(
 /** 자체 서술 결정론적 `TSVA` v1 바이너리 아카이브 인코딩(입력 순서 무관 비트 동일 출력). */
 export function encodeCentennialArchive(chunks: readonly CentennialArchiveChunkInput[]): Uint8Array {
   if (chunks.length === 0) {
-    throw new CentennialArchiveError("EMPTY_ARCHIVE", "인코딩할 아카이브 청크가 비어 있습니다.");
+    throw new CentennialArchiveError("EMPTY_ARCHIVE", "인코딩할 아카이브 청크가 비어 있어요.");
   }
 
   const normalized = chunks.slice().sort((a, b) => {
@@ -320,7 +320,7 @@ export function decodeCentennialArchive(bytes: Uint8Array): DecodedCentennialArc
     throw new CentennialArchiveError("TRUNCATED_ARCHIVE", `최소 헤더(${TSVA_HEADER_LENGTH}B) 미달`, bytes.length);
   }
   if (bytes[0] !== 0x54 || bytes[1] !== 0x53 || bytes[2] !== 0x56 || bytes[3] !== 0x41) {
-    throw new CentennialArchiveError("INVALID_MAGIC", "TSVA v1 매직 바이트가 일치하지 않습니다.", 0);
+    throw new CentennialArchiveError("INVALID_MAGIC", "TSVA v1 매직 바이트가 일치하지 않아요.", 0);
   }
 
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -347,14 +347,14 @@ export function decodeCentennialArchive(bytes: Uint8Array): DecodedCentennialArc
 
   const chunkCount = view.getUint32(12, false);
   if (chunkCount === 0) {
-    throw new CentennialArchiveError("EMPTY_ARCHIVE", "청크 개수가 0입니다.", 12);
+    throw new CentennialArchiveError("EMPTY_ARCHIVE", "청크가 하나도 없어요.", 12);
   }
   const headerMerkleRootHex = bytesToHexCentennial(bytes.subarray(16, 48));
   const flags = view.getUint32(48, false);
   const tocLength = view.getUint32(52, false);
   const expectedBodyCrc = view.getUint32(56, false);
   if (headerLength + tocLength > totalLength) {
-    throw new CentennialArchiveError("TRUNCATED_ARCHIVE", "TOC 길이가 전체 길이를 초과합니다.", 52);
+    throw new CentennialArchiveError("TRUNCATED_ARCHIVE", "TOC 길이가 전체 길이를 초과해요.", 52);
   }
   if (crc32Centennial(bytes.subarray(headerLength)) !== expectedBodyCrc) {
     throw new CentennialArchiveError("BODY_CRC_MISMATCH", "본문 CRC-32 무결성 검증 실패", headerLength);
@@ -370,7 +370,7 @@ export function decodeCentennialArchive(bytes: Uint8Array): DecodedCentennialArc
 
   for (let i = 0; i < chunkCount; i += 1) {
     if (tocCursor + 46 > tocEnd) {
-      throw new CentennialArchiveError("TRUNCATED_ARCHIVE", "청크 TOC 헤더가 절단되었습니다.", tocCursor);
+      throw new CentennialArchiveError("TRUNCATED_ARCHIVE", "청크 TOC 헤더가 절단됐어요.", tocCursor);
     }
     const kind = CODE_TO_CHUNK_KIND[bytes[tocCursor]];
     if (!kind) {
@@ -387,7 +387,7 @@ export function decodeCentennialArchive(bytes: Uint8Array): DecodedCentennialArc
     const expectedShaHex = bytesToHexCentennial(bytes.subarray(tocCursor + 14, tocCursor + 46));
     const entryEnd = tocCursor + 46 + idLen + mediaLen;
     if (entryEnd > tocEnd) {
-      throw new CentennialArchiveError("TRUNCATED_ARCHIVE", "청크 TOC 문자열이 절단되었습니다.", tocCursor);
+      throw new CentennialArchiveError("TRUNCATED_ARCHIVE", "청크 TOC 문자열이 절단됐어요.", tocCursor);
     }
 
     const chunkId = decodeUtf8Centennial(bytes.subarray(tocCursor + 46, tocCursor + 46 + idLen));
@@ -418,13 +418,13 @@ export function decodeCentennialArchive(bytes: Uint8Array): DecodedCentennialArc
   }
 
   if (tocCursor !== tocEnd || expectedPayloadOffset !== totalLength) {
-    throw new CentennialArchiveError("TRAILING_BYTES", "TOC 또는 페이로드 끝에 미사용 바이트가 있습니다.", expectedPayloadOffset);
+    throw new CentennialArchiveError("TRAILING_BYTES", "TOC 또는 페이로드 끝에 미사용 바이트가 있어요.", expectedPayloadOffset);
   }
   assertMandatoryAssetsPresent(seenKinds);
 
   const merkleTree = buildCentennialMerkleTree(merkleLeaves);
   if (!constantTimeEqualHex(merkleTree.rootHex, headerMerkleRootHex)) {
-    throw new CentennialArchiveError("MERKLE_ROOT_MISMATCH", "헤더 Merkle 루트가 일치하지 않습니다.", 16);
+    throw new CentennialArchiveError("MERKLE_ROOT_MISMATCH", "헤더 Merkle 루트가 일치하지 않아요.", 16);
   }
 
   return {

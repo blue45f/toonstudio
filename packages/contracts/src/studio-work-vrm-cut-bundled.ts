@@ -136,7 +136,7 @@ export const BLOCKED_WORK_VRM_MODELS = [
     status: "rights-blocked",
     reasonCode: "redistribution-commercial-restriction",
     notice:
-      "Meebits 보유자 이용조건은 일반 번들 재배포·상업 서비스 제공 권한으로 간주할 수 없어 카탈로그와 런타임 로드를 차단했습니다.",
+      "Meebits 보유자 이용조건은 일반 번들 재배포·상업 서비스 제공 권한으로 간주할 수 없어 카탈로그와 런타임 로드를 차단했어요.",
   },
   {
     id: "avatar-a",
@@ -145,7 +145,7 @@ export const BLOCKED_WORK_VRM_MODELS = [
     status: "rights-blocked",
     reasonCode: "redistribution-commercial-restriction",
     notice:
-      "pixiv VRoidPreset(AvatarSample A–Z) 조건은 CC0가 아니며 캐릭터 제작 서비스에서의 샘플 데이터 이용을 금지하고, 무수정 원본 파일의 번들 재배포를 허용하지 않아 카탈로그와 런타임 로드를 차단했습니다. (2026-10-14 원문 대조, public/vrm/LICENSES.md 확정 판정 참조)",
+      "pixiv VRoidPreset(AvatarSample A–Z) 조건은 CC0가 아니며 캐릭터 제작 서비스에서의 샘플 데이터 이용을 금지하고, 무수정 원본 파일의 번들 재배포를 허용하지 않아 카탈로그와 런타임 로드를 차단했어요. (2026-10-14 원문 대조, public/vrm/LICENSES.md 확정 판정 참조)",
   },
   {
     id: "avatar-b",
@@ -154,7 +154,7 @@ export const BLOCKED_WORK_VRM_MODELS = [
     status: "rights-blocked",
     reasonCode: "redistribution-commercial-restriction",
     notice:
-      "pixiv VRoidPreset(AvatarSample A–Z) 조건은 CC0가 아니며 캐릭터 제작 서비스에서의 샘플 데이터 이용을 금지하고, 무수정 원본 파일의 번들 재배포를 허용하지 않아 카탈로그와 런타임 로드를 차단했습니다. (2026-10-14 원문 대조, public/vrm/LICENSES.md 확정 판정 참조)",
+      "pixiv VRoidPreset(AvatarSample A–Z) 조건은 CC0가 아니며 캐릭터 제작 서비스에서의 샘플 데이터 이용을 금지하고, 무수정 원본 파일의 번들 재배포를 허용하지 않아 카탈로그와 런타임 로드를 차단했어요. (2026-10-14 원문 대조, public/vrm/LICENSES.md 확정 판정 참조)",
   },
   {
     id: "avatar-c",
@@ -163,7 +163,7 @@ export const BLOCKED_WORK_VRM_MODELS = [
     status: "rights-blocked",
     reasonCode: "redistribution-commercial-restriction",
     notice:
-      "pixiv VRoidPreset(AvatarSample A–Z) 조건은 CC0가 아니며 캐릭터 제작 서비스에서의 샘플 데이터 이용을 금지하고, 무수정 원본 파일의 번들 재배포를 허용하지 않아 카탈로그와 런타임 로드를 차단했습니다. (2026-10-14 원문 대조, public/vrm/LICENSES.md 확정 판정 참조)",
+      "pixiv VRoidPreset(AvatarSample A–Z) 조건은 CC0가 아니며 캐릭터 제작 서비스에서의 샘플 데이터 이용을 금지하고, 무수정 원본 파일의 번들 재배포를 허용하지 않아 카탈로그와 런타임 로드를 차단했어요. (2026-10-14 원문 대조, public/vrm/LICENSES.md 확정 판정 참조)",
   },
   {
     id: "mio",
@@ -172,7 +172,7 @@ export const BLOCKED_WORK_VRM_MODELS = [
     status: "rights-blocked",
     reasonCode: "redistribution-commercial-restriction",
     notice:
-      "파일 임베드 라이선스가 \"Other\"이고 참조 URL이 없으며 저작자가 개인(jin)으로, 원 배포 조건을 확정할 수 없어 재배포를 허용할 근거가 없으므로 카탈로그와 런타임 로드를 차단했습니다. (2026-10-14 원문 대조, public/vrm/LICENSES.md 확정 판정 참조)",
+      "파일 임베드 라이선스가 \"Other\"이고 참조 URL이 없으며 저작자가 개인(jin)으로, 원 배포 조건을 확정할 수 없어 재배포를 허용할 근거가 없으므로 카탈로그와 런타임 로드를 차단했어요. (2026-10-14 원문 대조, public/vrm/LICENSES.md 확정 판정 참조)",
   },
   {
     id: "noa",
@@ -181,6 +181,6 @@ export const BLOCKED_WORK_VRM_MODELS = [
     status: "rights-blocked",
     reasonCode: "redistribution-commercial-restriction",
     notice:
-      "파일 임베드 라이선스가 \"Other\"이고 참조 URL이 없으며 저작자가 개인(jin)으로, 원 배포 조건을 확정할 수 없어 재배포를 허용할 근거가 없으므로 카탈로그와 런타임 로드를 차단했습니다. (2026-10-14 원문 대조, public/vrm/LICENSES.md 확정 판정 참조)",
+      "파일 임베드 라이선스가 \"Other\"이고 참조 URL이 없으며 저작자가 개인(jin)으로, 원 배포 조건을 확정할 수 없어 재배포를 허용할 근거가 없으므로 카탈로그와 런타임 로드를 차단했어요. (2026-10-14 원문 대조, public/vrm/LICENSES.md 확정 판정 참조)",
   },
 ] as const;

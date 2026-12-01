@@ -396,7 +396,7 @@ function assetMatchesChange(
     case "fact":
       return asset.factIds.includes(change.targetId)
         ? {
-            reasonKo: "이 에셋이 해당 사실을 참조해 만들어졌어요",
+            reasonKo: "이 소재가 해당 사실을 참조해 만들어졌어요",
             reasonEn: "This asset was produced against this fact",
           }
         : null;
@@ -407,7 +407,7 @@ function assetMatchesChange(
         && asset.costumeIds.includes(change.beforeCostumeId)
       ) {
         return {
-          reasonKo: "이 에셋이 변경 전 기본 의상을 기준으로 만들어졌어요",
+          reasonKo: "이 소재가 바뀌기 전 기본 의상을 기준으로 만들어졌어요",
           reasonEn: "This asset was produced against the previous default costume",
         };
       }
@@ -417,13 +417,13 @@ function assetMatchesChange(
         && asset.appearanceIds.includes(change.beforeAppearanceId)
       ) {
         return {
-          reasonKo: "이 에셋이 변경 전 기본 외형을 기준으로 만들어졌어요",
+          reasonKo: "이 소재가 바뀌기 전 기본 외형을 기준으로 만들어졌어요",
           reasonEn: "This asset was produced against the previous default appearance",
         };
       }
       return asset.characterIds.includes(change.targetId)
         ? {
-            reasonKo: "이 에셋이 해당 캐릭터를 참조해 만들어졌어요",
+            reasonKo: "이 소재가 해당 캐릭터를 참조해 만들어졌어요",
             reasonEn: "This asset references this character",
           }
         : null;
@@ -431,7 +431,7 @@ function assetMatchesChange(
     case "location":
       return asset.locationIds.includes(change.targetId)
         ? {
-            reasonKo: "이 에셋이 해당 장소를 참조해 만들어졌어요",
+            reasonKo: "이 소재가 해당 장소를 참조해 만들어졌어요",
             reasonEn: "This asset references this location",
           }
         : null;

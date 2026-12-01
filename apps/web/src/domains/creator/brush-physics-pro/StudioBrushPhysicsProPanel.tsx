@@ -148,7 +148,7 @@ export function StudioBrushPhysicsProPanel({
           <h2 className="text-base font-bold text-fg">{pick("물리 브러시 질감 엔진 Pro", "Physical Brush Texture Engine Pro")}</h2>
           <p className="text-xs text-fg-2">
             {pick(
-              "2층 심리스 종이 높이장, 듀얼 결 3중 합성, 수채 웨트 엣지, 2.5D 임파스토 조명, 이종 매체 상호작용을 한 번에 조정합니다.",
+              "2층 심리스 종이 높이장, 듀얼 결 3중 합성, 수채 웨트 엣지, 2.5D 임파스토 조명, 이종 매체 상호작용을 한 번에 조정해요.",
               "Tune 2-layer paper tooth, triple-multiply dual grain, capillary wet-edges, 2.5D impasto lighting, and cross-media physics.",
             )}
           </p>

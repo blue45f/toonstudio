@@ -168,7 +168,7 @@ export interface PrintableSettlementStatement {
 const STREAM_KIND_LABELS_KO: Readonly<Record<RevenueStreamKind, string>> = Object.freeze({
   "serial-episode": "연재 회차 수익",
   "subscription-pool": "구독 수익 풀",
-  "marketplace-sales": "마켓 에셋 판매",
+  "marketplace-sales": "마켓 소재 판매",
 });
 
 const TAX_PROFILE_LABELS_KO: Readonly<Record<TaxWithholdingProfile, string>> = Object.freeze({
@@ -210,7 +210,7 @@ function normalizeReferenceCurrencies(
   const unique: SettlementCurrency[] = [];
   for (const currency of requested) {
     if (!SUPPORTED_SETTLEMENT_CURRENCIES.includes(currency)) {
-      throw new RangeError(`지원하지 않는 정산 참고 통화입니다: ${String(currency)}`);
+      throw new RangeError(`지원하지 않는 정산 참고 통화예요: ${String(currency)}`);
     }
     if (!unique.includes(currency)) unique.push(currency);
   }
@@ -272,7 +272,7 @@ export function buildPrintableSettlementStatement(
   if (scopedRecipientId !== null) {
     const matched = ledger.recipients.filter((entry) => entry.recipientId === scopedRecipientId);
     if (matched.length === 0) {
-      throw new RangeError(`정산 원장에 존재하지 않는 수취인 ID입니다: ${scopedRecipientId}`);
+      throw new RangeError(`정산 원장에 존재하지 않는 수취인 ID예요: ${scopedRecipientId}`);
     }
     targetRecipients = matched;
   }
@@ -465,7 +465,7 @@ export function buildPrintableSettlementStatement(
       ? `STMT-${ledger.settlementId}-${currency}`
       : `STMT-${ledger.settlementId}-${currency}-${scopedRecipientId}`;
   const accountingNoticeKo =
-    "본 명세서는 정수 최소 화폐 단위와 최대 잉여법(Hamilton)으로 산출된 정산 참고 자료입니다. 실제 세무 신고·지급명세서 제출 시 관할 세무서 및 지급일 고시 환율 기준을 최종 확인하세요.";
+    "본 명세서는 정수 최소 화폐 단위와 최대 잉여법(Hamilton)으로 산출된 정산 참고 자료예요. 실제 세무 신고·지급명세서 제출 시 관할 세무서 및 지급일 고시 환율 기준을 최종 확인하세요.";
 
   const plainTextPrintSummary = buildPlainTextPrintSummary({
     documentNumber,

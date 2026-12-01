@@ -219,7 +219,7 @@ describe("local Studio draft collaboration SQLite identity", () => {
       createUuid: () => UUIDS.draftA,
     }, async () => {
       throw new Error("must not open SQLite");
-    })).rejects.toThrow("문서 또는 소유자 범위");
+    })).rejects.toThrow("문서나 소유자 범위");
 
     await expect(loadOrCreateStudioDraftCollaborationIdentity({
       documentScopeKey: "autosave:new-work",
@@ -264,7 +264,7 @@ describe("lazy draft collaboration provision and promotion contract", () => {
         initialSnapshotByteLength: 0,
         now: NOW,
       })
-    ).toThrow("소유하지 않습니다");
+    ).toThrow("소유자가 아니에요");
     expect(() =>
       createStudioDraftCollaborationProvisionRequest({
         identity: identity({ expiresAt: new Date(NOW).toISOString() }),
@@ -347,7 +347,7 @@ describe("lazy draft collaboration provision and promotion contract", () => {
         finalStatus: "published",
         now: NOW + 1,
       })
-    ).toThrow("승격할 수 없습니다");
+    ).toThrow("승격할 수 없어요");
     expect(() =>
       createStudioDraftCollaborationPromotionRequest({
         identity: identity(),
@@ -358,7 +358,7 @@ describe("lazy draft collaboration provision and promotion contract", () => {
         finalStatus: "published",
         now: NOW + 1,
       })
-    ).toThrow("승격할 수 없습니다");
+    ).toThrow("승격할 수 없어요");
     expect(() =>
       createStudioDraftCollaborationPromotionRequest({
         identity: identity(),
@@ -369,7 +369,7 @@ describe("lazy draft collaboration provision and promotion contract", () => {
         finalStatus: "hidden" as never,
         now: NOW + 1,
       })
-    ).toThrow("승격할 수 없습니다");
+    ).toThrow("승격할 수 없어요");
     expect(() =>
       createStudioDraftCollaborationPromotionRequest({
         identity: identity(),
@@ -380,6 +380,6 @@ describe("lazy draft collaboration provision and promotion contract", () => {
         finalStatus: "published",
         now: NOW + 1,
       })
-    ).toThrow("승격할 수 없습니다");
+    ).toThrow("승격할 수 없어요");
   });
 });

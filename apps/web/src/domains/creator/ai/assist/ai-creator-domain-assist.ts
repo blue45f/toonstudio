@@ -139,7 +139,7 @@ export async function runAssistCharacterCanonArchitect(
   const activeRoute = resolveActiveAssistRoute(options.route);
   if (!activeRoute) {
     if (options.fallbackOnError !== false) return buildDeterministicCharacterCanonView(input);
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const requestedModel = resolveAssistRequestModel(
     options.model,
@@ -271,7 +271,7 @@ export async function runAssistPromptEnhancer(
     if (runOptions.fallbackOnError !== false) {
       return buildDeterministicEnhancedPromptView(rawPrompt, enhanceOptions);
     }
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const requestedModel = resolveAssistRequestModel(
     runOptions.model,
@@ -381,7 +381,7 @@ export function buildDeterministicSceneShadingView(
     colorHoldInkHex: "#2E1035",
     subsurfaceScatterHex: "#FB7185",
     coloristCoachingKo:
-      "1단 셀 음영(Multiply)과 피부 경계면에 얇은 서브서피스 스캐터링(채도 높은 코랄/버건디 보더)을 넣으면 웹툰 작화 밀도가 살아납니다.",
+      "1단 셀 음영(Multiply)과 피부 경계면에 얇은 서브서피스 스캐터링(채도 높은 코랄/버건디 보더)을 넣으면 웹툰 작화 밀도가 살아나요.",
     usage: EMPTY_ASSIST_TOKEN_USAGE,
     estimatedUsd: null,
   });
@@ -395,7 +395,7 @@ export async function runAssistSceneShadingDirector(
   const activeRoute = resolveActiveAssistRoute(runOptions.route);
   if (!activeRoute) {
     if (runOptions.fallbackOnError !== false) return buildDeterministicSceneShadingView(config);
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const requestedModel = resolveAssistRequestModel(
     runOptions.model,
@@ -487,7 +487,7 @@ async function runWave18DomainConsistencyEngine<T extends z.ZodTypeAny>(
   const activeRoute = resolveActiveAssistRoute(runOptions.route);
   if (!activeRoute) {
     if (runOptions.fallbackOnError !== false) return null;
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const requestedModel = resolveAssistRequestModel(routed.mergedOptions.model, activeRoute.model || ASSIST_DEFAULT_MODEL_ID);
   const request: Anthropic.MessageCreateParamsNonStreaming = {

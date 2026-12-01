@@ -269,7 +269,7 @@ function decodePackBitsWithExtendedRuns(encoded: Uint8Array, startOffset: number
 /** 기준 타일(`baseTileBytes`) 대비 현재 타일(`targetTileBytes`)을 XOR + 확장 PackBits로 무손실 압축한다. */
 export function compressTileDelta(targetTileBytes: Uint8Array, baseTileBytes: Uint8Array | null = null): CompressedTileDeltaBlob {
   if (baseTileBytes !== null && baseTileBytes.length !== targetTileBytes.length) {
-    throw new Error(`기준 타일 길이(${baseTileBytes.length})와 대상 타일 길이(${targetTileBytes.length})가 다릅니다.`);
+    throw new Error(`기준 타일 길이(${baseTileBytes.length})와 대상 타일 길이(${targetTileBytes.length})가 달라요.`);
   }
   const rawLen = targetTileBytes.length;
   const deltaBuf = new Uint8Array(rawLen);
@@ -300,7 +300,7 @@ export function compressTileDelta(targetTileBytes: Uint8Array, baseTileBytes: Ui
 /** 압축된 타일 델타 블롭을 복원하면서 페이로드·기준 타일·복원 픽셀의 SHA-256 무결성을 모두 검증한다. */
 export function decompressTileDelta(blob: CompressedTileDeltaBlob, baseTileBytes: Uint8Array | null = null): TileDecompressionResult {
   if (!constantTimeEqualHex(sha256TileHex(blob.compressedBytes), blob.payloadHash)) {
-    return failIntegrity("PAYLOAD_HASH_MISMATCH", "압축 타일 페이로드의 SHA-256 해시가 일치하지 않아 복원을 차단했습니다.");
+    return failIntegrity("PAYLOAD_HASH_MISMATCH", "압축 타일 페이로드의 SHA-256 해시가 일치하지 않아 복원을 차단했어요.");
   }
   if (
     blob.compressedBytes.length < DELTA_HEADER_BYTES ||
@@ -308,27 +308,27 @@ export function decompressTileDelta(blob: CompressedTileDeltaBlob, baseTileBytes
     blob.compressedBytes[2] !== DELTA_MAGIC[2] || blob.compressedBytes[3] !== DELTA_MAGIC[3] ||
     blob.compressedBytes[4] !== DELTA_FORMAT_VERSION
   ) {
-    return failIntegrity("CORRUPT_PACKBITS_STREAM", "타일 델타 헤더 매직 또는 형식이 손상되었습니다.");
+    return failIntegrity("CORRUPT_PACKBITS_STREAM", "타일 델타 헤더 매직 또는 형식이 손상됐어요.");
   }
   const view = new DataView(blob.compressedBytes.buffer, blob.compressedBytes.byteOffset, blob.compressedBytes.byteLength);
   if (view.getUint32(6, false) !== blob.rawByteLength) {
-    return failIntegrity("CORRUPT_PACKBITS_STREAM", "헤더의 원본 바이트 길이와 메타데이터가 어긋납니다.");
+    return failIntegrity("CORRUPT_PACKBITS_STREAM", "헤더의 원본 바이트 길이와 메타데이터가 어긋나요.");
   }
   const usesXorBase = ((blob.compressedBytes[5] ?? 0) & FLAG_XOR_BASE) !== 0;
   if (usesXorBase || blob.baseTileHash !== null) {
-    if (baseTileBytes === null) return failIntegrity("BASE_TILE_MISSING", "XOR 델타 복원에 필요한 기준 타일이 없습니다.");
-    if (baseTileBytes.length !== blob.rawByteLength) return failIntegrity("INVALID_TILE_LENGTH", "기준 타일 바이트 길이가 복원 대상과 다릅니다.");
+    if (baseTileBytes === null) return failIntegrity("BASE_TILE_MISSING", "XOR 델타 복원에 필요한 기준 타일이 없어요.");
+    if (baseTileBytes.length !== blob.rawByteLength) return failIntegrity("INVALID_TILE_LENGTH", "기준 타일 바이트 길이가 복원 대상과 달라요.");
     if (blob.baseTileHash !== null && !constantTimeEqualHex(sha256TileHex(baseTileBytes), blob.baseTileHash)) {
-      return failIntegrity("BASE_HASH_MISMATCH", "기준 타일의 SHA-256 해시가 예상값과 다릅니다.");
+      return failIntegrity("BASE_HASH_MISMATCH", "기준 타일의 SHA-256 해시가 예상값과 달라요.");
     }
   }
   const decoded = decodePackBitsWithExtendedRuns(blob.compressedBytes, DELTA_HEADER_BYTES, blob.rawByteLength);
-  if (decoded === null) return failIntegrity("CORRUPT_PACKBITS_STREAM", "PackBits 스트림 구조가 손상되어 타일을 복원할 수 없습니다.");
+  if (decoded === null) return failIntegrity("CORRUPT_PACKBITS_STREAM", "PackBits 스트림 구조가 손상되어 타일을 복원할 수 없어요.");
   if (usesXorBase && baseTileBytes !== null) {
     for (let i = 0; i < decoded.length; i += 1) decoded[i] = (decoded[i] ?? 0) ^ (baseTileBytes[i] ?? 0);
   }
   if (!constantTimeEqualHex(sha256TileHex(decoded), blob.targetTileHash)) {
-    return failIntegrity("TARGET_HASH_MISMATCH", "복원된 타일 픽셀의 SHA-256 해시가 기대값과 다릅니다.");
+    return failIntegrity("TARGET_HASH_MISMATCH", "복원된 타일 픽셀의 SHA-256 해시가 기대값과 달라요.");
   }
   return { ok: true, tileBytes: decoded };
 }
@@ -391,10 +391,10 @@ export class ContentAddressedTileCanvasStore {
     const height = options.height ?? DEFAULT_CANVAS_HEIGHT_PX;
     const tileSize = options.tileSize ?? DEFAULT_TILE_SIZE_PX;
     if (!Number.isInteger(width) || width <= 0 || !Number.isInteger(height) || height <= 0) {
-      throw new Error("캔버스 너비와 높이는 양의 정수여야 합니다.");
+      throw new Error("캔버스 너비와 높이는 양의 정수여야 해요.");
     }
     if (!Number.isInteger(tileSize) || tileSize < 8 || tileSize > 512) {
-      throw new Error("타일 크기는 8~512 범위의 정수여야 합니다.");
+      throw new Error("타일 크기는 8~512 범위의 정수여야 해요.");
     }
     this.canvasId = options.canvasId ?? "episode-8k-canvas";
     this.width = width;
@@ -438,7 +438,7 @@ export class ContentAddressedTileCanvasStore {
   /** 저장된 타일 블롭을 복원하며 SHA-256 무결성을 매 호출마다 검증한다. */
   public readBlobByHashVerified(tileHash: string): TileReadResult {
     const blob = this.blobStore.get(tileHash);
-    if (!blob) return failIntegrity("BLOB_MISSING", `해시(${tileHash.slice(0, 12)}) 타일 블롭이 없습니다.`);
+    if (!blob) return failIntegrity("BLOB_MISSING", `해시(${tileHash.slice(0, 12)}) 타일 블롭이 없어요.`);
     let basePixels: Uint8Array | null = null;
     if (blob.baseTileHash !== null) {
       const baseRes = this.readBlobByHashVerified(blob.baseTileHash);
@@ -448,7 +448,7 @@ export class ContentAddressedTileCanvasStore {
     const decoded = decompressTileDelta(blob, basePixels);
     if (!decoded.ok) return decoded;
     if (!constantTimeEqualHex(blob.targetTileHash, tileHash)) {
-      return failIntegrity("TARGET_HASH_MISMATCH", "저장소 키 해시와 복원된 타일 해시가 다릅니다.");
+      return failIntegrity("TARGET_HASH_MISMATCH", "저장소 키 해시와 복원된 타일 해시가 달라요.");
     }
     return { ok: true, tileHash, pixels: decoded.tileBytes };
   }
@@ -456,7 +456,7 @@ export class ContentAddressedTileCanvasStore {
   /** 지정 좌표 타일의 RGBA 픽셀을 SHA-256 검증 후 반환한다. */
   public readTilePixelsVerified(coord: TileCoord): TileReadResult {
     if (!this.isValidCoord(coord)) {
-      return failIntegrity("TILE_OUT_OF_BOUNDS", `타일 좌표(${coord.layerId}:${coord.tileX}:${coord.tileY})가 범위를 벗어났습니다.`);
+      return failIntegrity("TILE_OUT_OF_BOUNDS", `타일 좌표(${coord.layerId}:${coord.tileX}:${coord.tileY})가 범위를 벗어났어요.`);
     }
     return this.readBlobByHashVerified(this.getTileHash(coord));
   }
@@ -475,7 +475,7 @@ export class ContentAddressedTileCanvasStore {
   /** 수신한 델타 블롭을 SHA-256 검증 후 저장소에 반영한다. 1바이트라도 손상되면 즉시 거부한다. */
   public importVerifiedDeltaBlob(deltaBlob: CompressedTileDeltaBlob): TileReadResult {
     if (deltaBlob.rawByteLength !== this.tileByteLength) {
-      return failIntegrity("INVALID_TILE_LENGTH", `수신 타일 길이(${deltaBlob.rawByteLength})가 규격(${this.tileByteLength})과 다릅니다.`);
+      return failIntegrity("INVALID_TILE_LENGTH", `수신 타일 길이(${deltaBlob.rawByteLength})가 규격(${this.tileByteLength})과 달라요.`);
     }
     let basePixels: Uint8Array | null = null;
     if (deltaBlob.baseTileHash !== null) {
@@ -505,8 +505,8 @@ export class ContentAddressedTileCanvasStore {
 
   /** 타일 픽셀을 저장소에 기록하고 이전 해시 대비 전송 델타와 새 머클 루트를 반환한다. */
   public putTilePixels(coord: TileCoord, rgbaPixels: Uint8Array): TileWriteReceipt {
-    if (!this.isValidCoord(coord)) throw new Error(`유효하지 않은 타일 좌표입니다: ${coord.layerId}:${coord.tileX}:${coord.tileY}`);
-    if (rgbaPixels.length !== this.tileByteLength) throw new Error(`타일 픽셀 버퍼 길이(${rgbaPixels.length})가 규격(${this.tileByteLength})과 다릅니다.`);
+    if (!this.isValidCoord(coord)) throw new Error(`유효하지 않은 타일 좌표예요: ${coord.layerId}:${coord.tileX}:${coord.tileY}`);
+    if (rgbaPixels.length !== this.tileByteLength) throw new Error(`타일 픽셀 버퍼 길이(${rgbaPixels.length})가 규격(${this.tileByteLength})과 달라요.`);
     this.ensureLayer(coord.layerId);
     const tileKey = makeTileKey(coord.layerId, coord.tileX, coord.tileY);
     const previousHash = this.getTileHash(coord);

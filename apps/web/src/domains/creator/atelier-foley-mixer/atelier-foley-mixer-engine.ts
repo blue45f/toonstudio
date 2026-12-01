@@ -532,13 +532,13 @@ const isAmbienceId = (v: unknown): v is AtelierAmbienceId => typeof v === "strin
 const isTactileId = (v: unknown): v is TactileUiPresetId => typeof v === "string" && (TACTILE_UI_PRESET_IDS as readonly string[]).includes(v);
 
 function finite(values: readonly number[]): void {
-  if (values.some((value) => !Number.isFinite(value))) throw new RangeError("Foley 계산 입력은 유한한 수여야 합니다.");
+  if (values.some((value) => !Number.isFinite(value))) throw new RangeError("Foley 계산 입력은 유한한 수여야 해요.");
 }
 
 function assertFoleyConfig(config: FoleyMixerConfig): void {
-  if (!isToolId(config.toolId) || !isPaperId(config.paperId) || !isAmbienceId(config.ambienceId) || !isTactileId(config.tactilePresetId)) throw new RangeError("등록되지 않은 사운드 예제입니다.");
+  if (!isToolId(config.toolId) || !isPaperId(config.paperId) || !isAmbienceId(config.ambienceId) || !isTactileId(config.tactilePresetId)) throw new RangeError("등록되지 않은 사운드 예제예요.");
   finite([config.masterVolume01, config.foleyBusGain01, config.ambienceBusGain01, config.tactileBusGain01, config.currentHour, config.quietHours.startHour, config.quietHours.endHour, ...ATELIER_AMBIENCE_IDS.map((id) => config.ambienceLevels[id])]);
-  if ([config.muted, config.prefersReducedMotion, config.quietHours.enabled].some((value) => typeof value !== "boolean") || !["mute", "attenuate-soft"].includes(config.reducedMotionPolicy)) throw new RangeError("사운드 안전장치 설정이 올바르지 않습니다.");
+  if ([config.muted, config.prefersReducedMotion, config.quietHours.enabled].some((value) => typeof value !== "boolean") || !["mute", "attenuate-soft"].includes(config.reducedMotionPolicy)) throw new RangeError("사운드 안전장치 설정이 올바르지 않아요.");
 }
 
 function sanitizeConfig(config: FoleyMixerConfig): FoleyMixerConfig {
@@ -570,7 +570,7 @@ function sanitizeConfig(config: FoleyMixerConfig): FoleyMixerConfig {
 export function serializeFoleyMixerPreset(config: FoleyMixerConfig, presetName?: string): string {
   assertFoleyConfig(config);
   const cleanName = presetName?.trim() ? presetName : "Atelier Foley Custom";
-  if (cleanName.length > 64) throw new RangeError("프리셋 이름은 64자까지 지원합니다. 원문은 자르지 않습니다.");
+  if (cleanName.length > 64) throw new RangeError("프리셋 이름은 64자까지 지원해요. 원문은 자르지 않아요.");
   const payload: FoleyMixerPresetPayload = {
     schema: FOLEY_MIXER_PRESET_SCHEMA, schemaVersion: 1, name: cleanName, config: sanitizeConfig(config),
   };
@@ -589,35 +589,35 @@ function readClampedUnit(rec: Record<string, unknown>, key: string, fallback: nu
 
 /** 직렬화된 화실 Foley 믹서 프리셋 JSON을 검증·역직렬화한다. */
 export function parseFoleyMixerPreset(rawJson: string): FoleyPresetParseResult {
-  if (rawJson.length > 65536) return { ok: false, errorCode: "invalid-fields", messageKo: "프리셋 JSON은 65,536자까지 지원합니다. 입력 원문은 유지됩니다.", messageEn: "Preset JSON supports up to 65,536 characters. Source input is preserved." };
+  if (rawJson.length > 65536) return { ok: false, errorCode: "invalid-fields", messageKo: "프리셋 JSON은 65,536자까지 지원해요. 입력 원문은 유지돼요.", messageEn: "Preset JSON supports up to 65,536 characters. Source input is preserved." };
   const trimmed = rawJson.trim();
   if (trimmed.length === 0) {
-    return { ok: false, errorCode: "empty-input", messageKo: "프리셋 JSON 내용이 비어 있습니다.", messageEn: "Preset JSON input is empty." };
+    return { ok: false, errorCode: "empty-input", messageKo: "프리셋 JSON 내용이 비어 있어요.", messageEn: "Preset JSON input is empty." };
   }
   let parsed: unknown;
   try { parsed = JSON.parse(trimmed); } catch {
-    return { ok: false, errorCode: "invalid-json", messageKo: "유효한 JSON 형식이 아닙니다.", messageEn: "Input is not valid JSON." };
+    return { ok: false, errorCode: "invalid-json", messageKo: "유효한 JSON 형식이 아니에요.", messageEn: "Input is not valid JSON." };
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    return { ok: false, errorCode: "invalid-schema", messageKo: "프리셋 JSON 최상위는 객체여야 합니다.", messageEn: "Preset JSON root must be an object." };
+    return { ok: false, errorCode: "invalid-schema", messageKo: "프리셋 JSON 최상위는 객체여야 해요.", messageEn: "Preset JSON root must be an object." };
   }
   const root = parsed as Record<string, unknown>;
   if (root.schema !== FOLEY_MIXER_PRESET_SCHEMA || root.schemaVersion !== 1) {
     return {
       ok: false, errorCode: "invalid-schema",
-      messageKo: `지원하지 않는 프리셋 스키마입니다 (${FOLEY_MIXER_PRESET_SCHEMA} v1 필요).`,
+      messageKo: `지원하지 않는 프리셋 스키마예요 (${FOLEY_MIXER_PRESET_SCHEMA} v1 필요).`,
       messageEn: `Unsupported preset schema (expected ${FOLEY_MIXER_PRESET_SCHEMA} v1).`,
     };
   }
   const cfgRaw = root.config;
   if (!cfgRaw || typeof cfgRaw !== "object" || Array.isArray(cfgRaw)) {
-    return { ok: false, errorCode: "invalid-fields", messageKo: "프리셋 config 객체가 누락되었습니다.", messageEn: "Preset config object is missing." };
+    return { ok: false, errorCode: "invalid-fields", messageKo: "프리셋 config 객체가 누락됐어요.", messageEn: "Preset config object is missing." };
   }
   const cfg = cfgRaw as Record<string, unknown>;
   if (!isToolId(cfg.toolId) || !isPaperId(cfg.paperId) || !isAmbienceId(cfg.ambienceId) || !isTactileId(cfg.tactilePresetId)) {
     return {
       ok: false, errorCode: "invalid-fields",
-      messageKo: "화구·종이·앰비언스·촉각 UI 식별자 중 허용되지 않은 값이 있습니다.",
+      messageKo: "화구·종이·앰비언스·촉각 UI 식별자 중 허용되지 않은 값이 있어요.",
       messageEn: "Invalid tool, paper, ambience, or tactile preset identifier.",
     };
   }
@@ -653,7 +653,7 @@ export function parseFoleyMixerPreset(rawJson: string): FoleyPresetParseResult {
     currentHour: normalizeHour(typeof cfg.currentHour === "number" ? cfg.currentHour : 15),
   };
 
-  if (typeof root.name === "string" && root.name.length > 64) return { ok: false, errorCode: "invalid-fields", messageKo: "프리셋 이름은 64자까지 지원합니다. 원문은 자르지 않습니다.", messageEn: "Preset names support up to 64 characters; source is not truncated." };
+  if (typeof root.name === "string" && root.name.length > 64) return { ok: false, errorCode: "invalid-fields", messageKo: "프리셋 이름은 64자까지 지원해요. 원문은 자르지 않아요.", messageEn: "Preset names support up to 64 characters; source is not truncated." };
   const name = typeof root.name === "string" && root.name.trim().length > 0 ? root.name : "Atelier Foley Custom";
   return {
     ok: true,

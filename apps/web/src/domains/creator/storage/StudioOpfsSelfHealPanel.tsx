@@ -100,7 +100,7 @@ function OpfsSelfHealPanelSession({
     const token = ++generationRef.current;
     setBusy(true);
     setErrorMessage(null);
-    setNotice("로컬 저장 용량과 스냅샷 무결성을 점검하고 있습니다.");
+    setNotice("로컬 저장 용량과 스냅샷 무결성을 점검하고 있어요.");
     try {
       const fs = await resolveOpfsFileSystem();
       if (token !== generationRef.current) return;
@@ -130,7 +130,7 @@ function OpfsSelfHealPanelSession({
             verifiedCount: 0,
             corruptedCount: 0,
             entries: [],
-            summaryKo: "이 브라우저 환경에서는 로컬 원고 파일시스템(OPFS)을 열 수 없어 용량만 진단했습니다.",
+            summaryKo: "이 브라우저 환경에서는 로컬 원고 파일시스템(OPFS)을 열 수 없어 용량만 진단했어요.",
           },
           cleanupPlan,
         });
@@ -159,7 +159,7 @@ function OpfsSelfHealPanelSession({
       setNotice(`${nextReport.quota.summaryKo} · ${nextReport.timeline.summaryKo}`);
     } catch (cause) {
       if (token !== generationRef.current) return;
-      setErrorMessage(cause instanceof Error ? cause.message : "로컬 저장소 진단을 완료하지 못했습니다.");
+      setErrorMessage(cause instanceof Error ? cause.message : "로컬 저장소 진단을 완료하지 못했어요.");
       setNotice("");
     } finally {
       if (token === generationRef.current) setBusy(false);
@@ -170,13 +170,13 @@ function OpfsSelfHealPanelSession({
     if (!report || report.cleanupPlan.deletable.length === 0) return;
     const fs = activeFsRef.current;
     if (!fs) {
-      setErrorMessage("로컬 원고 파일시스템에 연결되지 않아 정리를 실행할 수 없습니다.");
+      setErrorMessage("로컬 원고 파일시스템에 연결되지 않아 정리를 실행할 수 없어요.");
       return;
     }
     const token = ++generationRef.current;
     setBusy(true);
     setErrorMessage(null);
-    setNotice("고아 임시 파일만 선별해 정리하고 있습니다. 최신 스냅샷과 진행 중 원고는 보호됩니다.");
+    setNotice("고아 임시 파일만 선별해 정리하고 있어요. 최신 스냅샷과 진행 중 원고는 보호돼요.");
     try {
       const execution = await executeOrphanTempCleanup(report.cleanupPlan, (path) => fs.remove(path));
       if (token !== generationRef.current) return;
@@ -199,7 +199,7 @@ function OpfsSelfHealPanelSession({
       setNotice(execution.summaryKo);
     } catch (cause) {
       if (token !== generationRef.current) return;
-      setErrorMessage(cause instanceof Error ? cause.message : "고아 임시 파일 정리 중 오류가 발생했습니다.");
+      setErrorMessage(cause instanceof Error ? cause.message : "고아 임시 파일 정리 중 오류가 발생했어요.");
     } finally {
       if (token === generationRef.current) setBusy(false);
     }
@@ -209,13 +209,13 @@ function OpfsSelfHealPanelSession({
     if (!vacuumPlan || !vacuumPlan.hasActionableWork) return;
     const fs = activeFsRef.current;
     if (!fs) {
-      setErrorMessage("로컬 원고 파일시스템에 연결되지 않아 중복 정리를 실행할 수 없습니다.");
+      setErrorMessage("로컬 원고 파일시스템에 연결되지 않아 중복 정리를 실행할 수 없어요.");
       return;
     }
     const token = ++generationRef.current;
     setBusy(true);
     setErrorMessage(null);
-    setNotice("SHA-256 콘텐츠 해시 검증 후 중복 에셋을 원자적으로 통합하고 있습니다.");
+    setNotice("SHA-256 콘텐츠 해시 검증 후 중복 소재를 원자적으로 통합하고 있어요.");
     try {
       const timeMachine = createOpfsSnapshotTimeMachine({ fs, projectId });
       const result = await executeOpfsContentDedupeVacuum({
@@ -258,7 +258,7 @@ function OpfsSelfHealPanelSession({
       }
     } catch (cause) {
       if (token !== generationRef.current) return;
-      setErrorMessage(cause instanceof Error ? cause.message : "중복 정리(Vacuum) 실행 중 오류가 발생했습니다.");
+      setErrorMessage(cause instanceof Error ? cause.message : "중복 정리(Vacuum) 실행 중 오류가 발생했어요.");
       setNotice("");
     } finally {
       if (token === generationRef.current) setBusy(false);
@@ -275,7 +275,7 @@ function OpfsSelfHealPanelSession({
       if (onRestoreSnapshot) {
         await onRestoreSnapshot(target);
         if (token !== generationRef.current) return;
-        setNotice(`검증된 스냅샷 #${target.revision} (${target.label}) 복구 요청을 전달했습니다.`);
+        setNotice(`검증된 스냅샷 #${target.revision} (${target.label}) 복구 요청을 전달했어요.`);
         return;
       }
       const { downloadBlob } = await import("../export/studio-export");
@@ -285,10 +285,10 @@ function OpfsSelfHealPanelSession({
         new Blob([serialized], { type: "application/json" }),
         `toonstudio-verified-snapshot-r${target.revision}.json`,
       );
-      setNotice(`검증된 스냅샷 #${target.revision} (SHA-256 ${target.sha256.slice(0, 12)}) 백업 파일을 내려받았습니다.`);
+      setNotice(`검증된 스냅샷 #${target.revision} (SHA-256 ${target.sha256.slice(0, 12)}) 백업 파일을 내려받았어요.`);
     } catch (cause) {
       if (token !== generationRef.current) return;
-      setErrorMessage(cause instanceof Error ? cause.message : "직전 정상 스냅샷 복구에 실패했습니다.");
+      setErrorMessage(cause instanceof Error ? cause.message : "직전 정상 스냅샷 복구에 실패했어요.");
     } finally {
       if (token === generationRef.current) setBusy(false);
     }
@@ -312,7 +312,7 @@ function OpfsSelfHealPanelSession({
             <span>로컬 원고 자가 치유 · 스냅샷 타임머신</span>
           </h4>
           <p className="mt-0.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
-            기기 잔여 용량(75% 주의 · 90% 위험)을 진단하고, 최신 스냅샷과 진행 중 원고는 보호한 채 오래된 고아 임시 파일만 정리하며, 손상 시 직전 정상 스냅샷(SHA-256 검증)을 자동 선출합니다.
+            기기 남은 용량(75% 주의, 90% 위험)을 진단해요. 최신 스냅샷과 작업 중인 원고는 지키면서 오래된 고아 임시 파일만 정리하고, 손상되면 SHA-256으로 검증한 직전 정상 스냅샷을 자동으로 골라요.
           </p>
         </div>
         {quotaBadge ? (
@@ -422,7 +422,7 @@ function OpfsSelfHealPanelSession({
               </div>
               <p className="mt-0.5 text-fg-2 [word-break:keep-all]">{vacuumPlan.summaryKo}</p>
               <p className="mt-0.5 text-fg-3 tabular-nums [word-break:keep-all]">
-                중복 에셋 {vacuumPlan.duplicateFileCount}건 ({vacuumPlan.duplicateGroups.length}그룹) · 고아 CAS 청크 {vacuumPlan.gcOrphanBlobs.length}건 · CAS 포인터 {vacuumPlan.trackedPointerCount}건
+                중복 소재 {vacuumPlan.duplicateFileCount}건 ({vacuumPlan.duplicateGroups.length}그룹) · 고아 CAS 청크 {vacuumPlan.gcOrphanBlobs.length}건 · CAS 포인터 {vacuumPlan.trackedPointerCount}건
               </p>
               {lastVacuumResult && lastVacuumResult.status === "completed" ? (
                 <p className="mt-1 text-good tabular-nums [word-break:keep-all]">

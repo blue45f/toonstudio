@@ -215,7 +215,7 @@ export function CandidateControlCard(props: {
         {audit.prescriptions.length === 0 ? (
           <div className="flex items-center gap-1.5 rounded-lg border border-good bg-good-soft px-3 py-2 text-xs font-medium text-good [word-break:keep-all]">
             <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{pick("이 예제 모델의 안전영역·타이틀·대비 조건을 충족합니다. 공식 규격·저작권 확인은 별도입니다.", "Passes this example model. Official specifications and rights are not verified.")}</span>
+            <span>{pick("이 예제 모델의 안전영역·타이틀·대비 조건을 충족해요. 공식 규격·저작권 확인은 별도예요.", "Passes this example model. Official specifications and rights are not verified.")}</span>
           </div>
         ) : (
           audit.prescriptions.map((rx) => (

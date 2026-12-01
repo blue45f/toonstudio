@@ -163,7 +163,7 @@ export function ProfileSelector({
         <div>
           <h2 id="toolchain-profile-title" className="font-display text-base font-bold text-fg">{bt("사용 범위 프로필", "Usage profile")}</h2>
           <p className="mt-1 text-xs leading-5 text-fg-3 sm:text-sm">
-            {bt("프로필은 기능 숨김이 아니라 라이선스 경계입니다. 비상업 전용 기능은 Research NC에서만 노출됩니다.", "Profiles are license boundaries, not hidden features. Non-commercial modules appear only in Research NC.")}
+            {bt("프로필은 기능 숨김이 아니라 라이선스 경계예요. 비상업 전용 기능은 Research NC에서만 노출돼요.", "Profiles are license boundaries, not hidden features. Non-commercial modules appear only in Research NC.")}
           </p>
         </div>
       </div>
@@ -200,9 +200,9 @@ export function ToonBridgeStartGuide() {
   const bt = useBilingual("ToonBridgeStartGuide");
   const origin = globalThis.location?.origin ?? "";
   const steps = [
-    { ko: "터미널에서 32자 이상의 토큰을 만들고 이 사이트 주소를 허용 목록에 넣습니다.", en: "In a terminal, create a 32+ character token and allow this site's origin." },
-    { ko: "저장소 루트에서 실행기를 켭니다. 외부 프로그램(FFmpeg·Blender 등)은 따로 설치해야 합니다.", en: "Start the runner from the repository root. External programs (FFmpeg, Blender…) are installed separately." },
-    { ko: "위 칸에 실행기 주소와 토큰을 넣고 ‘연결 확인’을 누릅니다. 토큰은 현재 탭에만 저장됩니다.", en: "Enter the runner address and token above and press “Check connection”. The token stays in this tab only." },
+    { ko: "터미널에서 32자 이상의 토큰을 만들고 이 사이트 주소를 허용 목록에 넣어요.", en: "In a terminal, create a 32+ character token and allow this site's origin." },
+    { ko: "저장소 루트에서 실행기를 켜요. 외부 프로그램(FFmpeg·Blender 등)은 따로 설치해야 해요.", en: "Start the runner from the repository root. External programs (FFmpeg, Blender…) are installed separately." },
+    { ko: "위 칸에 실행기 주소와 토큰을 넣고 ‘연결 확인’을 눌러요. 토큰은 현재 탭에만 저장돼요.", en: "Enter the runner address and token above and press “Check connection”. The token stays in this tab only." },
   ];
   return (
     <details className="group mt-4 rounded-xl border border-line bg-card/60 px-3">

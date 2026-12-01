@@ -245,44 +245,44 @@ export function validateCrossHatchingToneWgsl(
   const src = artifact.wgsl;
 
   if (src.trim().length === 0) {
-    errors.push("WGSL 셰이더 본문이 비어 있습니다.");
+    errors.push("WGSL 셰이더 본문이 비어 있어요.");
   }
   if (
     artifact.uniformBufferByteLength !== 64 ||
     artifact.uniformBufferByteLength % 16 !== 0
   ) {
-    errors.push("유니폼 구조체 바이트 크기는 16바이트 정렬된 64바이트여야 합니다.");
+    errors.push("유니폼 구조체 바이트 크기는 16바이트 정렬된 64바이트여야 해요.");
   }
   if (src.includes("NaN") || src.includes("Infinity") || src.includes("undefined")) {
-    errors.push("WGSL 본문에 비정상 리터럴(NaN/Infinity/undefined)이 포함되었습니다.");
+    errors.push("WGSL 본문에 비정상 리터럴(NaN/Infinity/undefined)이 포함됐어요.");
   }
   if (!src.includes("struct CrossHatchUniforms") || !src.includes("struct CurvatureCell")) {
-    errors.push("필수 WGSL 구조체(CrossHatchUniforms 또는 CurvatureCell)가 누락되었습니다.");
+    errors.push("필수 WGSL 구조체(CrossHatchUniforms 또는 CurvatureCell)가 누락됐어요.");
   }
   for (let b = 0; b < 4; b += 1) {
     if (!src.includes(`@group(0) @binding(${b})`)) {
-      errors.push(`필수 바인딩 @group(0) @binding(${b}) 선언이 누락되었습니다.`);
+      errors.push(`필수 바인딩 @group(0) @binding(${b}) 선언이 누락됐어요.`);
     }
   }
   if (!src.includes("@compute @workgroup_size(64)")) {
-    errors.push("컴퓨트 셰이더 워크그룹(@compute @workgroup_size(64)) 선언이 누락되었습니다.");
+    errors.push("컴퓨트 셰이더 워크그룹(@compute @workgroup_size(64)) 선언이 누락됐어요.");
   }
   if (!src.includes("@fragment")) {
-    errors.push("프래그먼트 셰이더(@fragment) 선언이 누락되었습니다.");
+    errors.push("프래그먼트 셰이더(@fragment) 선언이 누락됐어요.");
   }
   if (!src.includes("fwidth(")) {
-    errors.push("fwidth 안티앨리어싱 호출이 누락되었습니다.");
+    errors.push("fwidth 안티앨리어싱 호출이 누락됐어요.");
   }
   for (const ep of artifact.entryPoints) {
     if (!src.includes(`fn ${ep}`)) {
-      errors.push(`선언된 엔트리포인트(${ep})가 본문에 없습니다.`);
+      errors.push(`선언된 엔트리포인트(${ep})가 본문에 없어요.`);
     }
   }
 
   for (let i = 0; i < FORBIDDEN_GLSL_PATTERNS.length; i += 1) {
     const rule = FORBIDDEN_GLSL_PATTERNS[i];
     if (rule.regex.test(src)) {
-      errors.push(`GLSL 금지 구문(${rule.label})이 감지되었습니다.`);
+      errors.push(`GLSL 금지 구문(${rule.label})이 감지됐어요.`);
     }
   }
 
@@ -298,13 +298,13 @@ export function validateCrossHatchingToneWgsl(
     else if (ch === "[") bracketDepth += 1;
     else if (ch === "]") bracketDepth -= 1;
     if (braceDepth < 0 || parenDepth < 0 || bracketDepth < 0) {
-      errors.push("WGSL 괄호 짝이 어긋났습니다.");
+      errors.push("WGSL 괄호 짝이 어긋났어요.");
       break;
     }
   }
-  if (braceDepth !== 0) errors.push("WGSL 중괄호가 닫히지 않았습니다.");
-  if (parenDepth !== 0) errors.push("WGSL 소괄호가 닫히지 않았습니다.");
-  if (bracketDepth !== 0) errors.push("WGSL 대괄호가 닫히지 않았습니다.");
+  if (braceDepth !== 0) errors.push("WGSL 중괄호가 닫히지 않았어요.");
+  if (parenDepth !== 0) errors.push("WGSL 소괄호가 닫히지 않았어요.");
+  if (bracketDepth !== 0) errors.push("WGSL 대괄호가 닫히지 않았어요.");
 
   return {
     valid: errors.length === 0,

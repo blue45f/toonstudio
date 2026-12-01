@@ -36,7 +36,7 @@ describe("AI·무료 운영 관리자 보드", () => {
     expect(screen.queryByRole("button", { name: "합성 Cloudflare 모델" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "필터 초기화" }));
     fireEvent.click(screen.getByRole("button", { name: "Onpod 알림" }));
-    expect(screen.getByText("필터에 맞는 기록이 없습니다.")).toBeTruthy();
+    expect(screen.getByText("필터에 맞는 기록이 없어요.")).toBeTruthy();
   });
 
   it("편집 적용은 화면에만 남고 명시적 저장이 성공해야 기준 리비전이 바뀐다", async () => {
@@ -80,9 +80,9 @@ describe("AI·무료 운영 관리자 보드", () => {
     const imported = aiFixture(); imported.items[0].title = "가져온 합성 모델";
     change("또는 JSON 붙여넣기", JSON.stringify({ ...imported, activity: [], revision: 99, exportedAt: "2026-01-03T00:00:00Z" }));
     fireEvent.click(screen.getByRole("button", { name: "가져오기 내용 검토" }));
-    expect(screen.getByText("기존 승인 대기 항목 1개와 해당 근거를 보존합니다.")).toBeTruthy();
+    expect(screen.getByText("기존 승인 대기 항목 1개와 그 근거는 그대로 보존해요.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "검토한 기록을 화면에 적용" }) as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByLabelText("기존 승인 항목을 보존하고 나머지 기록을 가져온 내용으로 바꿀 것을 확인했습니다."));
+    fireEvent.click(screen.getByLabelText("기존 승인 항목은 보존하고 나머지 기록을 가져온 내용으로 바꾼다는 것을 확인했어요."));
     fireEvent.click(screen.getByRole("button", { name: "검토한 기록을 화면에 적용" }));
     expect(screen.getByRole("button", { name: "보존할 승인 작업" })).toBeTruthy(); expect(screen.getByRole("button", { name: "가져온 합성 모델" })).toBeTruthy(); expect(api.save).not.toHaveBeenCalled();
   });
@@ -108,7 +108,7 @@ describe("AI·무료 운영 관리자 보드", () => {
 
   it("503 읽기 실패를 저장된 빈 보드로 표시하지 않는다", async () => {
     api.load.mockRejectedValue(new AdminApiError(503, "저장 스키마 미준비")); render(<AiOperationsBoard userIdentity="synthetic-admin" />);
-    await screen.findByText("저장 스키마 미준비"); expect(screen.queryByText("저장된 운영 보드가 없습니다")).toBeNull(); expect(screen.queryByRole("button", { name: "공개 기준으로 시작" })).toBeNull();
+    await screen.findByText("저장 스키마 미준비"); expect(screen.queryByText("저장된 운영 보드가 없어요")).toBeNull(); expect(screen.queryByRole("button", { name: "공개 기준으로 시작" })).toBeNull();
   });
 
   it("새 사용자로 전환한 뒤 이전 사용자의 늦은 응답을 표시하지 않는다", async () => {

@@ -322,7 +322,7 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
     setShowBaselinePreview(false);
     setSession((prev) => previewHandGripProposal(prev, null));
     const nextSpec = getHandPropSpec(nextPropId);
-    setStatusMessage(pick(`'${nextSpec.labelKo}'(Ø ${nextSpec.diameterMm}mm) 파지 후보 3안을 갱신했습니다.`, `Updated Top-3 grip proposals for '${nextSpec.labelEn}' (Ø ${nextSpec.diameterMm}mm).`));
+    setStatusMessage(pick(`'${nextSpec.labelKo}'(Ø ${nextSpec.diameterMm}mm) 파지 후보 3안을 갱신했어요.`, `Updated Top-3 grip proposals for '${nextSpec.labelEn}' (Ø ${nextSpec.diameterMm}mm).`));
   };
 
   const handleSelectHandSide = (nextSide: HandSide): void => {
@@ -330,7 +330,7 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
     setTweaks(ZERO_TWEAKS);
     setShowBaselinePreview(false);
     setSession((prev) => previewHandGripProposal(prev, null));
-    setStatusMessage(pick(`파지 대상을 ${nextSide === "left" ? "왼손" : "오른손"} 15관절 리그로 전환했습니다.`, `Switched 15-joint rig target to the ${nextSide} hand.`));
+    setStatusMessage(pick(`파지 대상을 ${nextSide === "left" ? "왼손" : "오른손"} 15관절 리그로 전환했어요.`, `Switched 15-joint rig target to the ${nextSide} hand.`));
   };
 
   const handleSelectIntent = (nextIntent: GripIntent): void => {
@@ -339,7 +339,7 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
     setShowBaselinePreview(false);
     setSession((prev) => previewHandGripProposal(prev, null));
     const meta = GRIP_INTENTS.find((item) => item.id === nextIntent) ?? GRIP_INTENTS[0];
-    setStatusMessage(pick(`행동 의도를 '${meta.labelKo}'으로 바꿨습니다.`, `Switched grip intent to '${meta.labelEn}'.`));
+    setStatusMessage(pick(`행동 의도를 '${meta.labelKo}'으로 바꿨어요.`, `Switched grip intent to '${meta.labelEn}'.`));
   };
 
   const handleTogglePreview = (proposal: HandPropGripProposal): void => {
@@ -349,8 +349,8 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
     setShowBaselinePreview(false);
     setStatusMessage(
       next.previewingProposalId
-        ? pick(`'${proposal.titleKo}' 예제 미리보기 중입니다. 기준 예제 포즈는 유지합니다.`, `Previewing '${proposal.titleEn}'. The example baseline is unchanged.`)
-        : pick("미리보기를 닫았습니다.", "Closed grip preview."),
+        ? pick(`'${proposal.titleKo}' 예제 미리보기 중이에요. 기준 예제 포즈는 유지해요.`, `Previewing '${proposal.titleEn}'. The example baseline is unchanged.`)
+        : pick("미리보기를 닫았어요.", "Closed grip preview."),
     );
   };
 
@@ -360,7 +360,7 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
     setStatusMessage("");
     delivery.run(() => onApply?.(proposal, poseToCommit, next), () => {
       setSession(next); setTweaks(ZERO_TWEAKS); setShowBaselinePreview(false);
-      setStatusMessage(pick("선택한 예제 포즈를 적용했습니다. 외부 3D 장면 변경·저장은 확인하지 않습니다.", "Applied the example pose. External 3D scene changes and saving are unverified."));
+      setStatusMessage(pick("선택한 예제 포즈를 적용했어요. 외부 3D 장면 변경·저장은 확인하지 않아요.", "Applied the example pose. External 3D scene changes and saving are unverified."));
     });
   };
 
@@ -370,7 +370,7 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
     delivery.run(() => onRevert?.(next), () => {
       setSession(next); setTweaks(ZERO_TWEAKS); setShowBaselinePreview(true);
       setPropId(next.current.propId); setHandSide(next.current.handSide); setIntent(next.current.intent);
-      setStatusMessage(pick("예제 기준 손으로 되돌렸습니다. 실제 원본 복원·저장은 확인하지 않습니다.", "Restored the example baseline. Original scene restoration and saving are unverified."));
+      setStatusMessage(pick("예제 기준 손으로 되돌렸어요. 실제 원본 복원·저장은 확인하지 않아요.", "Restored the example baseline. Original scene restoration and saving are unverified."));
     });
   };
 
@@ -383,7 +383,7 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
     setTweaks(ZERO_TWEAKS);
     setShowBaselinePreview(false);
     setSession(createHandGripSessionState(createBaselineHandSnapshot(initialPropId, initialHandSide, initialGripIntent)));
-    setStatusMessage(pick("소품·관절·적용 예제를 초기화했습니다.", "Reset prop, joint, and application examples."));
+    setStatusMessage(pick("소품·관절·적용 예제를 초기화했어요.", "Reset prop, joint, and application examples."));
     });
   };
 
@@ -392,11 +392,11 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
     setStatusMessage("");
     delivery.run(() => {
       if (onExportJson) return onExportJson(jsonText, exportSession);
-      if (typeof navigator === "undefined" || typeof navigator.clipboard?.writeText !== "function") throw new Error(pick("복사를 사용할 수 없습니다. JSON 미리보기에서 직접 복사해 주세요.", "Clipboard unavailable. Copy from the JSON preview."));
+      if (typeof navigator === "undefined" || typeof navigator.clipboard?.writeText !== "function") throw new Error(pick("복사를 사용할 수 없어요. JSON 미리보기에서 직접 복사해 주세요.", "Clipboard unavailable. Copy from the JSON preview."));
       return navigator.clipboard.writeText(jsonText);
     }, () => setStatusMessage(onExportJson
-      ? pick("JSON 전달 콜백을 완료했습니다. 저장 여부는 확인하지 않습니다.", "JSON delivery callback completed. Persistence is unverified.")
-      : pick("예제 리깅 JSON을 클립보드에 복사했습니다.", "Copied the example rig JSON to the clipboard.")));
+      ? pick("JSON 전달 콜백을 완료했어요. 저장 여부는 확인하지 않아요.", "JSON delivery callback completed. Persistence is unverified.")
+      : pick("예제 리깅 JSON을 클립보드에 복사했어요.", "Copied the example rig JSON to the clipboard.")));
   };
 
   const updateFingerDelta = (finger: FingerId, value: number): void => {
@@ -460,7 +460,7 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
           </h2>
           <p data-testid="autogrip-example-disclosure" className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "고정 소품 8종과 관절 각도로 계산하는 합성 SVG 예제입니다. 실제 3D 메시·캐릭터 원본을 읽거나 충돌·장면 적용·원고 저장을 검증하지 않습니다. 콜백 완료도 외부 반영·저장 확인을 뜻하지 않습니다.",
+              "정해 둔 소품 8종과 관절 각도로 계산하는 합성 SVG 예제예요. 실제 3D 메시나 캐릭터 원본을 읽지 않고, 충돌, 장면 적용, 원고 저장도 검증하지 않아요. 콜백이 끝났다고 외부 반영이나 저장이 확인된 것은 아니에요.",
               "Synthetic SVG examples using 8 fixed props and joint angles. Real 3D meshes and original characters are not read; collisions, scene application and manuscript saving are unverified. Callback completion does not confirm external changes or persistence.",
             )}
           </p>
@@ -485,7 +485,7 @@ export function StudioHandPropAutoGripPanel(props: StudioHandPropAutoGripPanelPr
       {delivery.error ? <p role="alert" className="text-xs text-fg">{delivery.error} {pick("같은 버튼을 다시 눌러 재시도해 주세요.", "Use the same button to retry.")}</p> : null}
       {statusMessage || delivery.pending ? (
         <div data-testid="autogrip-status-banner" role="status" aria-live="polite" className="rounded-lg border border-accent bg-accent-soft px-3.5 py-2 text-xs font-medium text-accent [word-break:keep-all]">
-          {delivery.pending ? pick("연결 요청의 완료를 기다리고 있습니다.", "Waiting for callback completion.") : statusMessage}
+          {delivery.pending ? pick("연결 요청의 완료를 기다리고 있어요.", "Waiting for callback completion.") : statusMessage}
         </div>
       ) : null}
 

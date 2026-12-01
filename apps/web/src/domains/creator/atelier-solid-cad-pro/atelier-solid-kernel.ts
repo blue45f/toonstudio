@@ -298,28 +298,28 @@ function resolveFeatureEvaluations(preset: AtelierSolidPresetSpec, params: Ateli
   let wallMm = clamp(params.wallThicknessMm, 1.5, 45), shellGKo: string | null = null, shellGEn: string | null = null;
   if (shellActive && wallMm * 2 >= minSpan * 0.82) {
     const safe = round1(minSpan * 0.36);
-    shellGKo = `쉘 벽두께(${wallMm}mm)가 최소 단면 폭의 82%를 초과해 안전 상한(${safe}mm)으로 차단했습니다.`;
+    shellGKo = `쉘 벽두께(${wallMm}mm)가 최소 단면 폭의 82%를 초과해 안전 상한(${safe}mm)으로 차단했어요.`;
     shellGEn = `Shell wall (${wallMm}mm) exceeds 82% min span; Fail-Closed clamped to ${safe}mm.`;
     wallMm = safe;
   }
   const maxFillet = round1(Math.min(minHalf * 0.42, heightMm * 0.24, shellActive ? wallMm * 0.72 : 999));
   let filletMm = isSup("fillet") ? 0 : Math.max(0, params.filletRadiusMm), flGKo: string | null = null, flGEn: string | null = null;
   if (!isSup("fillet") && filletMm > maxFillet) {
-    flGKo = `필렛 반경 R${filletMm}mm가 자기교차 안전 상한 R${maxFillet}mm를 초과해 Fail-Closed 롤백했습니다.`;
+    flGKo = `필렛 반경 R${filletMm}mm가 자기교차 안전 상한 R${maxFillet}mm를 초과해 Fail-Closed 롤백했어요.`;
     flGEn = `Fillet R${filletMm}mm exceeds self-intersection limit R${maxFillet}mm; Fail-Closed rolled back.`;
     filletMm = Math.max(0.5, round1(maxFillet * 0.75));
   }
   const maxChamfer = round1(Math.min(minHalf * 0.38, heightMm * 0.22, shellActive ? wallMm * 0.65 : 999));
   let chamferMm = isSup("chamfer") ? 0 : Math.max(0, params.chamferSizeMm), chGKo: string | null = null, chGEn: string | null = null;
   if (!isSup("chamfer") && chamferMm > maxChamfer) {
-    chGKo = `챔퍼 C${chamferMm}mm가 안전 상한 C${maxChamfer}mm를 초과해 Fail-Closed 차단했습니다.`;
+    chGKo = `챔퍼 C${chamferMm}mm가 안전 상한 C${maxChamfer}mm를 초과해 Fail-Closed 차단했어요.`;
     chGEn = `Chamfer C${chamferMm}mm exceeds safe limit C${maxChamfer}mm; Fail-Closed clamped.`;
     chamferMm = Math.max(0.5, round1(maxChamfer * 0.75));
   }
   let draftDeg = isSup("draft-angle") ? 0 : Math.max(0, params.draftAngleDeg), drGKo: string | null = null, drGEn: string | null = null;
   if (!isSup("draft-angle") && (draftDeg > 15 || heightMm * Math.tan((draftDeg * Math.PI) / 180) >= minHalf * 0.65)) {
     const safeD = Math.min(15, round1((Math.atan((minHalf * 0.5) / heightMm) * 180) / Math.PI));
-    drGKo = `금형 구배 ${draftDeg}°가 상단 단면 붕괴 상한(${safeD}°)을 초과해 차단했습니다.`;
+    drGKo = `금형 구배 ${draftDeg}°가 상단 단면 붕괴 상한(${safeD}°)을 초과해 차단했어요.`;
     drGEn = `Draft ${draftDeg} deg exceeds collapse limit (${safeD} deg); Fail-Closed clamped.`;
     draftDeg = safeD;
   }

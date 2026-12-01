@@ -22,7 +22,7 @@ describe("StudioFeatureOperationsPanel", () => {
     );
 
     expect(screen.getByRole("heading", { name: "프로젝트 기능과 실제 작업 연결" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "에셋 품질 여권" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "소재 품질 여권" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "사용 권리와 출처 그래프" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "폰트·글리프·임베딩 검사" })).toBeTruthy();
     expect(screen.getByRole("link", { name: /출력 전 검사로 이동/u }).getAttribute("href"))

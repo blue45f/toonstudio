@@ -89,8 +89,8 @@ describe("resolveStudioDraftOperationSyncAssistant", () => {
     expect(model.tone).toBe("success");
     expect(model.compactLabel).toBe("변경 동기화 완료");
     expect(model.primaryAction).toBeNull();
-    expect(model.deviceSummary).toBe("이 기기의 복구 저장 담당을 확인하고 있습니다.");
-    expect(model.serverSummary).toBe("서버 원고 r7까지 확인되어 다른 기기에서 이어서 작업할 수 있습니다.");
+    expect(model.deviceSummary).toBe("이 기기에서 복구 저장을 맡을 탭을 확인하고 있어요.");
+    expect(model.serverSummary).toBe("서버 원고 r7까지 확인돼서 다른 기기에서 이어서 작업할 수 있어요.");
   });
 
   it.each(["checking", "degraded", "unavailable", "not-applicable"] as const)(
@@ -103,7 +103,7 @@ describe("resolveStudioDraftOperationSyncAssistant", () => {
         localCheckpointCount: 20,
       }));
 
-      expect(model.operationSummary).toBe("새 변경이 팀 서버에 모두 반영되었습니다.");
+      expect(model.operationSummary).toBe("새 변경을 팀 서버에 모두 반영했어요.");
       expect(model.detail).not.toContain("복구 저장소");
       expect(model.deviceSummary).toContain("기기 복구 지점 20개");
       expect(model.compactLabel).toBe("변경 동기화 완료");
@@ -120,7 +120,7 @@ describe("resolveStudioDraftOperationSyncAssistant", () => {
     }));
 
     expect(model.operationSummary).toBe("팀 서버와 이 기기의 복구 저장소에 원고를 보호해요.");
-    expect(model.serverSummary).toBe("아직 서버 원고가 없습니다. 첫 초안 저장 후 다른 기기에서 이어갈 수 있습니다.");
+    expect(model.serverSummary).toBe("아직 서버 원고가 없어요. 첫 초안을 저장하면 다른 기기에서 이어 갈 수 있어요.");
   });
 
   it.each<{ label: string; overrides: Partial<StudioDraftOperationSyncAssistantInput> }>([
@@ -160,7 +160,7 @@ describe("resolveStudioDraftOperationSyncAssistant", () => {
     expect(model.ariaLiveMessage).toBe("오프라인 · 변경 3건 전송 대기. 서버 연결을 기다리고 있어요.");
     expect(model.operationSummary).toBe("협업 변경 3건이 이 기기의 전송 대기열에 저장됐어요. 아직 팀 서버에 반영되지 않았어요.");
     expect(model.detail).toBe(model.operationSummary);
-    expect(model.serverSummary).toContain("대기 변경이 끝난 뒤");
+    expect(model.serverSummary).toContain("대기 중인 변경이 끝나면");
   });
 
   it("대기 변경이 없으면 기기나 서버에 저장됐다고 표시하지 않는다", () => {
@@ -218,7 +218,7 @@ describe("resolveStudioDraftOperationSyncAssistant", () => {
     expect(offline.operationSummary).toBe("The device's send queue contains 3 collaboration updates. The team server has not acknowledged them yet.");
     expect(offline.compactLabel).toBe("Offline · Queued updates (3)");
     expect(offline.primaryAction).toBe("retry");
-    expect(offline.serverSummary).toContain("대기 변경이 끝난 뒤");
+    expect(offline.serverSummary).toContain("대기 중인 변경이 끝나면");
   });
 
   it("promotes a rejected local frontier to a recovery export", () => {
@@ -271,8 +271,8 @@ describe("resolveStudioDraftOperationSyncAssistant", () => {
       editsDurablyProtected: true,
     }));
 
-    expect(model.serverSummary).toContain("서버 원고 저장도 완료");
-    expect(model.operationSummary).toContain("이 기기 안의 열린 탭");
+    expect(model.serverSummary).toContain("서버 원고도 저장해야 해요");
+    expect(model.operationSummary).toContain("이 기기에서 열린 탭끼리");
     // 상시 표시 칩의 완료 라벨도 서버가 아닌 기기 탭을 대상으로 적는다.
     expect(model.compactLabel).toBe("기기 탭 동기화 완료");
     expect(model.headline).toContain("열린 탭끼리");

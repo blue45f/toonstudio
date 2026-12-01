@@ -270,19 +270,19 @@ const UTC_TIMESTAMP =
 
 const FAILURE_MESSAGES: Readonly<Record<StudioCodecProviderFailureCode, string>> =
   Object.freeze({
-    "ambiguous-provider": "동일한 codec provider identity가 중복되었습니다.",
-    "input-budget-exceeded": "코덱 입력이 요청 또는 공급자 예산을 초과했습니다.",
-    "input-mutated": "코덱 공급자가 경계 입력을 변경했습니다.",
-    "invalid-manifest": "코덱 공급자 capability manifest가 유효하지 않습니다.",
-    "invalid-provider": "코덱 공급자 계약이 유효하지 않습니다.",
-    "invalid-registry": "코덱 공급자 registry가 유효하지 않습니다.",
-    "invalid-request": "코덱 실행 요청이 유효하지 않습니다.",
-    "license-expired": "코덱 공급자의 명시적 라이선스 grant가 만료되었습니다.",
-    "no-provider": "요청을 정확히 충족하는 명시적 코덱 공급자가 없습니다.",
-    "output-budget-exceeded": "코덱 출력이 요청 또는 공급자 예산을 초과했습니다.",
-    "provider-result-invalid": "코덱 공급자 결과 envelope가 유효하지 않습니다.",
-    "provider-runtime-error": "코덱 공급자 실행이 안전하게 완료되지 않았습니다.",
-    "receipt-mismatch": "코덱 공급자 결과와 경계에서 재계산한 영수증이 일치하지 않습니다.",
+    "ambiguous-provider": "동일한 codec provider identity가 중복됐어요.",
+    "input-budget-exceeded": "코덱 입력이 요청 또는 공급자 예산을 초과했어요.",
+    "input-mutated": "코덱 공급자가 경계 입력을 변경했어요.",
+    "invalid-manifest": "코덱 공급자 capability manifest가 유효하지 않아요.",
+    "invalid-provider": "코덱 공급자 계약이 유효하지 않아요.",
+    "invalid-registry": "코덱 공급자 registry가 유효하지 않아요.",
+    "invalid-request": "코덱 실행 요청이 유효하지 않아요.",
+    "license-expired": "코덱 공급자의 명시적 라이선스 grant가 만료됐어요.",
+    "no-provider": "요청을 정확히 충족하는 명시적 코덱 공급자가 없어요.",
+    "output-budget-exceeded": "코덱 출력이 요청 또는 공급자 예산을 초과했어요.",
+    "provider-result-invalid": "코덱 공급자 결과 envelope가 유효하지 않아요.",
+    "provider-runtime-error": "코덱 공급자 실행이 안전하게 완료되지 않았어요.",
+    "receipt-mismatch": "코덱 공급자 결과와 경계에서 재계산한 영수증이 일치하지 않아요.",
   });
 
 function failure(

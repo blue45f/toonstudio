@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/platform/api", () => ({
   api: { get: mocks.get, post: vi.fn() },
   getApiErrorMessage: async () =>
-    "일부 온라인 기능을 일시적으로 사용할 수 없습니다.",
+    "일부 온라인 기능을 일시적으로 사용할 수 없어요.",
 }));
 vi.mock("@/shared/lib/store", () => ({
   useApp: (selector: (state: typeof mocks.state) => unknown) => selector(mocks.state),

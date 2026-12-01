@@ -193,7 +193,7 @@ export const MOBILE_THREE_MODE_PROFILES: readonly MobileFocusModeProfile[] = Obj
     order: 1,
     labelKo: "스케치",
     labelEn: "Sketch",
-    summaryKo: "한 손 엄지 조작으로 밑그림과 펜선을 빠르게 그립니다.",
+    summaryKo: "한 손 엄지 조작으로 밑그림과 펜선을 빠르게 그려요.",
     summaryEn: "Draft clean sketches with thumb-reach controls.",
     dockActions: Object.freeze([
       { id: "pen", labelKo: "펜", labelEn: "Pen", ariaHintKo: "스케치 펜 선택", kind: "tool" },
@@ -208,7 +208,7 @@ export const MOBILE_THREE_MODE_PROFILES: readonly MobileFocusModeProfile[] = Obj
     order: 2,
     labelKo: "대사 식자",
     labelEn: "Lettering",
-    summaryKo: "가상 키보드가 열려도 하단 도구가 가리지 않게 대사를 입력합니다.",
+    summaryKo: "가상 키보드가 열려도 하단 도구가 가리지 않게 대사를 입력해요.",
     summaryEn: "Type dialogue with keyboard-safe bottom controls.",
     dockActions: Object.freeze([
       { id: "bubble", labelKo: "말풍선", labelEn: "Bubble", ariaHintKo: "새 말풍선 추가", kind: "tool" },
@@ -223,7 +223,7 @@ export const MOBILE_THREE_MODE_PROFILES: readonly MobileFocusModeProfile[] = Obj
     order: 3,
     labelKo: "컷 검수",
     labelEn: "Review",
-    summaryKo: "모바일 세로 스크롤 화면 그대로 컷 흐름과 오타를 검수합니다.",
+    summaryKo: "모바일 세로 스크롤 화면 그대로 컷 흐름과 오타를 검수해요.",
     summaryEn: "Inspect vertical scroll pacing and cut quality.",
     dockActions: Object.freeze([
       { id: "prev-cut", labelKo: "이전 컷", labelEn: "Prev cut", ariaHintKo: "이전 컷으로 이동", kind: "navigation" },
@@ -254,7 +254,7 @@ export function resolveMobileBatterySaverContract(enabled: boolean): MobileBatte
       reduceEffects: true,
       throttleLivePreview: true,
       labelKo: "절전 30fps",
-      statusHintKo: "배터리 절약을 위해 초당 30프레임으로 제한합니다.",
+      statusHintKo: "배터리 절약을 위해 초당 30프레임으로 제한해요.",
     });
   }
   return Object.freeze({
@@ -264,7 +264,7 @@ export function resolveMobileBatterySaverContract(enabled: boolean): MobileBatte
     reduceEffects: false,
     throttleLivePreview: false,
     labelKo: "표준 60fps",
-    statusHintKo: "기본 초당 60프레임으로 화면을 갱신합니다.",
+    statusHintKo: "기본 초당 60프레임으로 화면을 갱신해요.",
   });
 }
 

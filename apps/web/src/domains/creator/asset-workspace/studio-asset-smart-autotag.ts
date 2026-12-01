@@ -635,7 +635,7 @@ export function extractSmartAssetAutotagMetadata(
   } else if (geometry.resolutionTier === "high") {
     addTags(["고해상도"], ["high-res"], "해상도/고해상도");
   } else if (geometry.resolutionTier === "lightweight") {
-    addTags(["경량에셋"], ["lightweight"], "해상도/경량");
+    addTags(["경량 소재"], ["lightweight"], "해상도/경량");
   }
 
   if (extension === "png") {

@@ -133,11 +133,11 @@ export function OfflineConflictResolverPanel({
 
   const modeCaption = localOnly || connectivityMode === "offline"
     ? bt(
-      "단절 중 기기별 변경을 HLC·Vector Clock으로 추적합니다. 재연결 시 겹치지 않는 타일은 자동 병합됩니다.",
+      "단절 중 기기별 변경을 HLC·Vector Clock으로 추적해요. 재연결 시 겹치지 않는 타일은 자동 병합돼요.",
       "Edits are tracked per device with HLC and Vector Clocks while disconnected. Non-overlapping tiles auto-merge on reconnect.",
     )
     : bt(
-      "재연결 시 256×256 타일·레이어 단위 3-Way CRDT 병합 상태를 점검합니다.",
+      "재연결 시 256×256 타일·레이어 단위 3-Way CRDT 병합 상태를 점검해요.",
       "Inspect 256×256 tile and layer 3-way CRDT convergence on reconnect.",
     );
 

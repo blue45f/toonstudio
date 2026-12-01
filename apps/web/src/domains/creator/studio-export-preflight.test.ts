@@ -44,7 +44,7 @@ describe("Studio export preflight", () => {
       blockingCount: 0,
       warningCount: 0,
       findings: [],
-      summaryKo: "내보낼 준비가 되었습니다.",
+      summaryKo: "내보낼 준비가 됐어요.",
       summaryEn: "Ready to export.",
     });
   });

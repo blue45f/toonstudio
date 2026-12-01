@@ -223,13 +223,13 @@ export function createCompanionPairingPayload(input: {
   readonly webrtcOfferFingerprint?: string;
 }): CompanionQrPairingPayload {
   const hostDeviceId = input.hostDeviceId.trim();
-  if (!hostDeviceId) throw new Error("hostDeviceId가 필요합니다.");
+  if (!hostDeviceId) throw new Error("hostDeviceId가 필요해요.");
   const ttlMs = Math.max(5_000, Math.trunc(input.ttlMs ?? DEFAULT_COMPANION_BRIDGE_POLICY.qrTtlMs));
   const seed = `${hostDeviceId}|${input.nowMs}|${input.deterministicNonce ?? "default"}`;
   const derived = deriveSessionArtifacts(seed);
   const capabilities = sanitizeCapabilities(input.allowedCapabilities ?? COMPANION_CAPABILITIES);
   if (capabilities.length === 0) {
-    throw new Error("최소 1개 이상의 컴패니언 권한(capability)이 필요합니다.");
+    throw new Error("최소 1개 이상의 컴패니언 권한(capability)이 필요해요.");
   }
   const preferredTransport = input.preferredTransport ?? "webrtc-datachannel";
 

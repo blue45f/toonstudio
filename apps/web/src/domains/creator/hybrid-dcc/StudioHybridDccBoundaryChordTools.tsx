@@ -21,10 +21,10 @@ export function StudioHybridDccBoundaryChordTools({ model, mode, onModeChange, o
   const t = useT(), id = useId();
   const active = mode !== null || model.engaged;
   const locked = Boolean(unavailable) || busy || model.applying;
-  const status = model.applying ? t("studio.bg3dScene.boundaryChord.status.applying", undefined, "면 나누기를 적용하는 중입니다.")
-    : model.pending ? t("studio.bg3dScene.boundaryChord.status.pending", undefined, "경계선 미리보기를 계산하는 중입니다. 취소하거나 다시 시작할 수 있습니다.")
-      : model.status === "ready" ? t("studio.bg3dScene.boundaryChord.status.ready", undefined, "두 경계의 미리보기입니다. 적용 전에는 원본과 편집 이력이 바뀌지 않습니다.")
-        : model.endpoints.length === 1 ? t("studio.bg3dScene.boundaryChord.status.firstSelected", undefined, "시작점을 선택했습니다. 같은 면의 다른 경계를 선택하세요.")
+  const status = model.applying ? t("studio.bg3dScene.boundaryChord.status.applying", undefined, "면 나누기를 적용하는 중이에요.")
+    : model.pending ? t("studio.bg3dScene.boundaryChord.status.pending", undefined, "경계선 미리보기를 계산하는 중이에요. 취소하거나 다시 시작할 수 있어요.")
+      : model.status === "ready" ? t("studio.bg3dScene.boundaryChord.status.ready", undefined, "두 경계의 미리보기예요. 적용 전에는 원본과 편집 이력이 바뀌지 않아요.")
+        : model.endpoints.length === 1 ? t("studio.bg3dScene.boundaryChord.status.firstSelected", undefined, "시작점을 선택했어요. 같은 면의 다른 경계를 선택하세요.")
           : active ? t("studio.bg3dScene.boundaryChord.status.pickFirst", undefined, "3D 화면에서 선택한 면의 첫 경계를 선택하세요.")
             : t("studio.bg3dScene.boundaryChord.status.idle", undefined, "한 면을 선택하고 모서리 또는 꼭짓점 선택을 시작하세요.");
   return (
@@ -32,7 +32,7 @@ export function StudioHybridDccBoundaryChordTools({ model, mode, onModeChange, o
       className="mt-2 min-w-0 space-y-3 rounded-xl border border-line bg-panel p-3" data-studio-hybrid-dcc-boundary-chord="true">
       <h3 id={`${id}-title`} className="text-xs font-semibold text-fg">{t("studio.bg3dScene.boundaryChord.title", undefined, "경계선으로 면 나누기")}</h3>
       <p id={`${id}-help`} className="text-xs leading-relaxed text-fg-3">
-        {t("studio.bg3dScene.boundaryChord.help", undefined, "선택한 면의 경계 두 곳을 이어 면을 나눕니다. 카메라는 자유롭게 움직여도 됩니다. 내부 도형 그리기는 기존 면 그리기에서 사용하세요.")}
+        {t("studio.bg3dScene.boundaryChord.help", undefined, "선택한 면의 경계 두 곳을 이어 면을 나눠요. 카메라는 자유롭게 움직여도 돼요. 내부 도형 그리기는 기존 면 그리기에서 사용하세요.")}
       </p>
       <div role="group" aria-label={t("studio.bg3dScene.boundaryChord.pickingMode", undefined, "경계점 선택 방식")} className="flex flex-wrap gap-2">
         <button type="button" className={BUTTON} data-studio-boundary-start="edge" aria-pressed={mode === "edge"} disabled={locked || model.pending}

@@ -119,7 +119,7 @@ function resolveEvaluatedAt(evaluatedAt?: string): { readonly iso: string; reado
   const iso = evaluatedAt ?? new Date().toISOString();
   const ms = Date.parse(iso);
   if (!Number.isFinite(ms)) {
-    throw new Error("Rights BOM 평가 시각(evaluatedAt)이 올바른 ISO 날짜 형식이 아닙니다.");
+    throw new Error("Rights BOM 평가 시각(evaluatedAt)이 올바른 ISO 날짜 형식이 아니에요.");
   }
   return { iso, ms };
 }
@@ -173,14 +173,14 @@ export function validateDeliveryRightsBom(
     if (!trimmedId || !trimmedName) {
       pushBlocker(
         "MISSING_ASSET_IDENTITY",
-        `소재 식별자 또는 이름이 비어 있어 권리를 증명할 수 없습니다(${displayId}).`,
+        `소재 식별자 또는 이름이 비어 있어 권리를 증명할 수 없어요(${displayId}).`,
         `Asset identity or name is missing for ${displayId}.`,
         "소재 ID와 표시 이름을 모두 기록한 뒤 다시 검증하세요.",
       );
     } else if (seenIds.has(trimmedId)) {
       pushBlocker(
         "DUPLICATE_ASSET_ID",
-        `소재 ID '${trimmedId}'가 Rights BOM 목록에 중복 등록되어 있습니다.`,
+        `소재 ID '${trimmedId}'가 Rights BOM 목록에 중복 등록되어 있어요.`,
         `Duplicate Rights BOM asset id '${trimmedId}'.`,
         "중복된 소재 항목을 하나로 정리한 뒤 다시 패키지를 생성하세요.",
       );
@@ -197,7 +197,7 @@ export function validateDeliveryRightsBom(
       licenseBlocked = true;
       pushBlocker(
         "NON_COMMERCIAL_LICENSE",
-        `비상업 전용 소재 '${displayName}'(${trimmedCode || "non-commercial"})은 상업 플랫폼 납품에 포함할 수 없습니다.`,
+        `비상업 전용 소재 '${displayName}'(${trimmedCode || "non-commercial"})은 상업 플랫폼 납품에 포함할 수 없어요.`,
         `Non-commercial asset '${displayName}' cannot be included in a commercial delivery pack.`,
         "상업적 이용이 허용된 소재로 교체하거나 원고에서 제거하세요.",
       );
@@ -205,7 +205,7 @@ export function validateDeliveryRightsBom(
       licenseBlocked = true;
       pushBlocker(
         "RESTRICTED_LICENSE",
-        `사용 제한 소재 '${displayName}'(${trimmedCode || "restricted"})은 납품 승인이 차단되었습니다.`,
+        `사용 제한 소재 '${displayName}'(${trimmedCode || "restricted"})은 납품 승인이 차단됐어요.`,
         `Restricted asset '${displayName}' is blocked from platform delivery.`,
         "유효한 상업 연재 계약서를 연결하거나 허용된 대체 소재로 교체하세요.",
       );
@@ -213,7 +213,7 @@ export function validateDeliveryRightsBom(
       licenseBlocked = true;
       pushBlocker(
         "UNKNOWN_LICENSE",
-        `소재 '${displayName}'의 라이선스 코드가 확인되지 않아 안전을 위해 납품을 차단했습니다.`,
+        `소재 '${displayName}'의 라이선스 코드가 확인되지 않아 안전을 위해 납품을 차단했어요.`,
         `Asset '${displayName}' has an unverified or empty license and is blocked fail-closed.`,
         "정확한 라이선스 코드(예: OFL-1.1, CC0-1.0, 상업 구매 라이선스)를 확인해 입력하세요.",
       );
@@ -221,7 +221,7 @@ export function validateDeliveryRightsBom(
       licenseBlocked = true;
       pushBlocker(
         "RESTRICTED_LICENSE",
-        `소재 '${displayName}'의 라이선스 코드(${trimmedCode})에 상업 배포 제한 조건이 포함되어 있습니다.`,
+        `소재 '${displayName}'의 라이선스 코드(${trimmedCode})에 상업 배포 제한 조건이 포함되어 있어요.`,
         `License code '${trimmedCode}' on '${displayName}' restricts commercial distribution.`,
         "GPL/제한 조건이 없는 상업 허용 소재로 교체하세요.",
       );
@@ -229,7 +229,7 @@ export function validateDeliveryRightsBom(
       licenseBlocked = true;
       pushBlocker(
         "NON_COMMERCIAL_LICENSE",
-        `소재 '${displayName}'의 라이선스 코드(${trimmedCode})가 비상업 전용으로 판별되었습니다.`,
+        `소재 '${displayName}'의 라이선스 코드(${trimmedCode})가 비상업 전용으로 판별됐어요.`,
         `License code '${trimmedCode}' on '${displayName}' is non-commercial.`,
         "비상업(NC) 조건이 없는 상업용 라이선스로 교체하세요.",
       );
@@ -246,7 +246,7 @@ export function validateDeliveryRightsBom(
       if (!trimmedAttribution) {
         pushBlocker(
           "ATTRIBUTION_MISSING",
-          `출처 표기 필수 소재 '${displayName}'의 출처 문구가 누락되어 납품이 차단되었습니다.`,
+          `출처 표기 필수 소재 '${displayName}'의 출처 문구가 누락되어 납품이 차단됐어요.`,
           `Attribution text is required for '${displayName}' before delivery.`,
           "권리자와 출처 문구(예: '배경 제공: ○○ / CC-BY 4.0')를 입력해 증명서에 포함하세요.",
         );
@@ -262,14 +262,14 @@ export function validateDeliveryRightsBom(
       if (!Number.isFinite(expiresMs)) {
         pushBlocker(
           "INVALID_EXPIRATION_DATE",
-          `소재 '${displayName}'의 만료일('${asset.expiresAt}')을 해석할 수 없어 납품을 차단했습니다.`,
+          `소재 '${displayName}'의 만료일('${asset.expiresAt}')을 해석할 수 없어 납품을 차단했어요.`,
           `Invalid license expiration date '${asset.expiresAt}' on '${displayName}'.`,
           "YYYY-MM-DD 또는 ISO 날짜 형식으로 라이선스 만료일을 수정하세요.",
         );
       } else if (expiresMs <= evaluatedAtMs) {
         pushBlocker(
           "LICENSE_EXPIRED",
-          `소재 '${displayName}'의 라이선스가 만료되었습니다(${asset.expiresAt.slice(0, 10)}).`,
+          `소재 '${displayName}'의 라이선스가 만료됐어요(${asset.expiresAt.slice(0, 10)}).`,
           `License for '${displayName}' expired on ${asset.expiresAt.slice(0, 10)}.`,
           "라이선스를 갱신하고 새 만료일을 반영한 뒤 납품 패키지를 다시 생성하세요.",
         );
@@ -282,7 +282,7 @@ export function validateDeliveryRightsBom(
             assetId: displayId,
             assetName: displayName,
             category: asset.category,
-            messageKo: `소재 '${displayName}'의 라이선스 만료가 ${daysLeft}일 남았습니다(${asset.expiresAt.slice(0, 10)}).`,
+            messageKo: `소재 '${displayName}'의 라이선스 만료가 ${daysLeft}일 남았어요(${asset.expiresAt.slice(0, 10)}).`,
             messageEn: `License for '${displayName}' expires in ${daysLeft} day(s).`,
             remediationKo: "연재 일정 중 만료되지 않도록 갱신 일정을 미리 확인하세요.",
           }),

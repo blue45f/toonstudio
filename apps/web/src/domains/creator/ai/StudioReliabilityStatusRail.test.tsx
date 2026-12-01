@@ -174,7 +174,7 @@ describe("StudioReliabilityStatusRail", () => {
     expect(banner?.getAttribute("role")).toBe("status");
     expect(screen.getByText(/그림과 문서는 그대로예요/)).toBeTruthy();
     expect(
-      screen.getByText(/GPU가 반복해서 끊겨 이번 세션의 GPU 기능을 중단했습니다/),
+      screen.getByText(/GPU가 반복해서 끊겨 이번 세션에서는 GPU 기능을 껐어요/),
     ).toBeTruthy();
 
     act(() => {
@@ -228,6 +228,6 @@ describe("StudioReliabilityStatusRail", () => {
 
     const notice = document.querySelector("[data-studio-destructive-action-notice]");
     expect(notice?.getAttribute("data-studio-destructive-outcome")).toBe("refused");
-    expect(screen.getByText(/적용하지 못했습니다/)).toBeTruthy();
+    expect(screen.getByText(/적용하지 못했어요/)).toBeTruthy();
   });
 });

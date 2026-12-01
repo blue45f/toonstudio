@@ -143,6 +143,6 @@ describe("OpsCutoverOverviewCard 및 모델 (#111 · #115)", () => {
       target: { value: '{"unrelated":true}' },
     });
     fireEvent.click(screen.getByRole("button", { name: "화이트리스트 검증 후 반영" }));
-    expect(screen.getByRole("alert").textContent).toContain("ops-dashboard 또는 배포 원장 요약 JSON 형식이 아닙니다");
+    expect(screen.getByRole("alert").textContent).toContain("ops-dashboard 또는 배포 원장 요약 JSON 형식이 아니에요");
   });
 });

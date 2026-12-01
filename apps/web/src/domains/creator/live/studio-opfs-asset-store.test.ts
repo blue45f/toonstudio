@@ -596,7 +596,7 @@ describe("studio-opfs-asset-store · OPFS 제품 선택", () => {
     const selection = await selectStudioOpfsFileSystem(scope);
     expect(selection.kind).toBe("memory");
     expect(selection.durability).toBe("memory-only");
-    expect(selection.reason).toMatch(/새로고침하면 사라집니다/u);
+    expect(selection.reason).toMatch(/새로고침하면 사라져요/u);
     expect(localStorageAccesses).toBe(0);
     expect(storage.map.size).toBe(0);
   });

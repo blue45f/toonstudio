@@ -32,6 +32,7 @@ import {
   planNormalizedStudioBrushTipComposition,
   studioBrushDualTipUsesSolidEllipse,
 } from "../brush/studio-brush-tip-composition";
+import { flipStudioBrushTipAlphaMap } from "../brush/studio-brush-tip-flip";
 import {
   buildStudioBrushTipAlphaMap,
   planStudioBrushTipStampWorldSamples,
@@ -508,7 +509,7 @@ export function serializeFreehand(
             composedDab.opacity * composedDab.flow * (boundedFlow ? 1 : strokeOpacity)
           )
         );
-        const alphaMap = tipAlphaMaps[tipIndex] ?? null;
+        const alphaMap = flipStudioBrushTipAlphaMap(tipAlphaMaps[tipIndex] ?? null, composedDab);
         if (tipUsesEllipse[tipIndex] || !alphaMap) {
           // Canvas clamps the circular radius and then scales its Y axis by roundness.
           const radius = Math.max(0.25, (composedDab.size * dabScale) / 2);

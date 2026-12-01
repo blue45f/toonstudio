@@ -65,7 +65,7 @@ describe("restart-safe save intent UI", () => {
   it("retains intent when the handler resolves after only a metadata/error dialog", async () => {
     render(<StudioDraftSaveCenter {...props} />);
     open(); fireEvent.click(screen.getByRole("button", { name: "지금 서버에 저장" }));
-    await screen.findAllByText(/서버 저장 완료를 확인하지 못해/u);
+    await screen.findAllByText(/서버 저장이 끝났는지 확인하지 못해/u);
     expect(await repository.load(scope)).not.toBeNull();
     expect(props.onSaveDraft).toHaveBeenCalledTimes(1);
   });

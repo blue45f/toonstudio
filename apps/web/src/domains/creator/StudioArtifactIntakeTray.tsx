@@ -215,9 +215,9 @@ function ArtifactIntakeTrayCard(props: {
   const placedOnTarget = targetPage ? isArtifactPlacedOn(item, targetPage.id) : false;
   const placement = targetPage ? buildArtifactCutPlacement(item, targetPage.id) : null;
   const placeUnavailableReason = !placement
-    ? "배치할 대상 컷이 없습니다."
+    ? "배치할 컷이 없어요."
     : placedOnTarget
-      ? "이미 선택한 컷에 배치된 산출물입니다."
+      ? "이미 선택한 컷에 배치한 산출물이에요."
       : undefined;
 
   return (

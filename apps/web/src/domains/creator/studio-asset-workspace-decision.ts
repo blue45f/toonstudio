@@ -255,45 +255,45 @@ function applySteps(
   switch (item.source.kind) {
     case "scene-template":
       return Object.freeze([
-        "장면 편집 도구에서 구성과 슬롯을 먼저 확인합니다.",
-        "현재 페이지에 선택한 장면 구성을 적용합니다.",
-        "성공한 적용만 최근 사용 기록에 남깁니다.",
+        "장면 편집 도구에서 구성과 슬롯을 먼저 확인해요.",
+        "현재 페이지에 고른 장면 구성을 적용해요.",
+        "적용에 성공한 것만 최근 사용 기록에 남겨요.",
       ]);
     case "background":
       return Object.freeze([
-        `${STUDIO_INSERT_PLACEMENT_LABELS[placementMode]} 기준으로 배경을 배치합니다.`,
-        "원본 비율과 현재 문서의 안전한 삽입 경로를 유지합니다.",
+        `${STUDIO_INSERT_PLACEMENT_LABELS[placementMode]} 기준으로 배경을 배치해요.`,
+        "원본 비율과 현재 문서의 안전한 삽입 경로를 그대로 지켜요.",
       ]);
     case "element":
       return Object.freeze([
-        "편집 가능한 벡터 요소를 새 객체로 삽입합니다.",
-        "색상·크기·위치를 이후에도 조정할 수 있습니다.",
+        "편집할 수 있는 벡터 요소를 새 객체로 삽입해요.",
+        "색상, 크기, 위치는 나중에도 조정할 수 있어요.",
       ]);
     case "builtin-raster":
       return Object.freeze([
-        "선택한 컷 또는 현재 화면에 원본 비율로 일러스트를 배치합니다.",
+        "선택한 컷이나 현재 화면에 원본 비율 그대로 일러스트를 배치해요.",
         item.source.value.kind === "bubble-decoration"
-          ? "장식 그림과 대사가 독립 레이어로 삽입되어 대사를 계속 편집할 수 있습니다."
-          : "원본 이미지의 크기·회전·위치와 합성 방식을 조정할 수 있습니다.",
+          ? "장식 그림과 대사가 따로 된 레이어로 삽입돼서 대사를 계속 편집할 수 있어요."
+          : "원본 이미지의 크기, 회전, 위치와 합성 방식을 조정할 수 있어요.",
       ]);
     case "object-3d":
       return Object.freeze([
-        "3D 편집 도구에서 선택 모델과 호환성을 확인합니다.",
-        "카메라·조명·렌더 설정을 유지한 채 장면에 배치합니다.",
+        "3D 편집 도구에서 고른 모델과 호환성을 확인해요.",
+        "카메라, 조명, 렌더 설정을 그대로 둔 채 장면에 배치해요.",
       ]);
     case "local":
       return Object.freeze([
-        `${STUDIO_INSERT_PLACEMENT_LABELS[placementMode]} 기준으로 내 에셋 이미지를 배치합니다.`,
-        "원본 비율을 유지하고 독립 이미지 레이어로 삽입합니다.",
+        `${STUDIO_INSERT_PLACEMENT_LABELS[placementMode]} 기준으로 내 소재 이미지를 배치해요.`,
+        "원본 비율을 지키고 따로 된 이미지 레이어로 삽입해요.",
       ]);
     case "native-tool":
       return Object.freeze([
-        "전용 편집 도구를 열어 구조화된 요소를 만듭니다.",
-        "생성 뒤에도 내용과 형태를 계속 편집할 수 있습니다.",
+        "전용 편집 도구를 열어 구조가 있는 요소를 만들어요.",
+        "만든 뒤에도 내용과 형태를 계속 편집할 수 있어요.",
       ]);
     default: {
       const exhaustive: never = item.source;
-      throw new Error(`지원하지 않는 에셋 소스입니다: ${String(exhaustive)}`);
+      throw new Error(`지원하지 않는 소재 출처예요: ${String(exhaustive)}`);
     }
   }
 }
@@ -308,23 +308,23 @@ function applyWarnings(
 ): readonly string[] {
   const warnings: string[] = [];
   if (rights === "review") {
-    warnings.push("라이선스와 원본 출처를 확인한 뒤 사용해야 합니다.");
+    warnings.push("라이선스와 원본 출처를 확인한 뒤에 써야 해요.");
   }
   if (editability === "flattened") {
     warnings.push(item.source.kind === "builtin-raster" && item.source.value.kind === "bubble-decoration"
-      ? "장식 그림은 이미지이며, 함께 추가되는 대사는 별도 텍스트 레이어에서 수정할 수 있습니다."
-      : "평면 에셋이므로 내부 구성 요소를 개별 편집할 수 없습니다.");
+      ? "장식 그림은 이미지이고, 함께 추가되는 대사는 따로 된 텍스트 레이어에서 고칠 수 있어요."
+      : "평면 소재라서 안에 있는 요소를 하나씩 편집할 수는 없어요.");
   }
   if (performanceTier === "heavy") {
-    warnings.push("고품질 에셋으로 GPU 또는 메모리 사용량이 높을 수 있습니다.");
+    warnings.push("고품질 소재라 GPU나 메모리를 많이 쓸 수 있어요.");
   }
   if (item.preview.kind === "none") {
     warnings.push(
-      "정적 미리보기가 없어 연결된 전용 도구에서 최종 모습을 확인해야 합니다.",
+      "정적 미리보기가 없어서 연결된 전용 도구에서 최종 모습을 확인해야 해요.",
     );
   }
   if (placementMode === "selection" && !selectionPlacementAvailable) {
-    warnings.push("현재 선택 영역이 없어 자동 배치로 전환해야 합니다.");
+    warnings.push("지금 선택 영역이 없어서 자동 배치로 바꿔야 해요.");
   }
   return Object.freeze(warnings);
 }

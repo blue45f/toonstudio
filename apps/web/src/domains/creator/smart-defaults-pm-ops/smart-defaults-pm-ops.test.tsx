@@ -324,7 +324,7 @@ describe("StudioSmartFieldGuide · StudioLargePmConveyorConsole UI 및 마감 �
     );
 
     expect(screen.getByText(synopsisField.intentHint)).toBeTruthy();
-    expect(screen.getByRole("alert").textContent).toContain("빈칸 감지");
+    expect(screen.getByRole("alert").textContent).toContain("빈칸이 있어요");
     fireEvent.click(screen.getByRole("button", { name: /빈칸 자동 채움/u }));
     expect(latestValue).toBe(synopsisField.recommendedValue);
   });

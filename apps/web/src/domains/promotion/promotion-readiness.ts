@@ -5,7 +5,7 @@ import { initialPromotionDraft, type PromotionDraft } from "./promotion-draft";
 export function promotionReadiness(draft: PromotionDraft, rawTags: string) {
   const tags = rawTags.split(",").map((tag) => tag.trim()).filter(Boolean);
   const baseline = { ...initialPromotionDraft(), rightsConfirmed: true,
-    title: "작품 소개", seriesTitle: "작품", description: "독자가 작품의 이야기를 이해할 수 있도록 작성한 소개입니다." };
+    title: "작품 소개", seriesTitle: "작품", description: "독자가 작품의 이야기를 이해할 수 있도록 작성한 소개예요." };
   const groups = [
     ["copy", { title: draft.title, seriesTitle: draft.seriesTitle, description: draft.description, stage: draft.stage, genre: draft.genre }],
     ["links", { kind: draft.kind, readingUrl: draft.readingUrl, videoUrl: draft.videoUrl }],

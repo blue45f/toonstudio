@@ -44,14 +44,14 @@ describe("Studio shape picker rich hints", () => {
 
     fireEvent.focus(line);
     expect(screen.getAllByRole("tooltip")).toHaveLength(1);
-    expect(screen.getByRole("tooltip").textContent).toContain("수평·수직·45°");
+    expect(screen.getByRole("tooltip").textContent).toContain("수평, 수직, 45°");
     expect(line.getAttribute("aria-describedby")).toBeTruthy();
 
     fireEvent.blur(line, { relatedTarget: rectangle });
     fireEvent.focus(rectangle, { relatedTarget: line });
     expect(screen.getAllByRole("tooltip")).toHaveLength(1);
     expect(screen.getByRole("tooltip").textContent).toContain("정사각형");
-    expect(document.body.textContent).not.toContain("수평·수직·45°");
+    expect(document.body.textContent).not.toContain("수평, 수직, 45°");
   });
 
   it("preserves native button selection and keyboard-focus semantics in the compact strip", () => {

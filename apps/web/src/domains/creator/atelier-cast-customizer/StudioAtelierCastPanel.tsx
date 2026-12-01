@@ -300,9 +300,9 @@ export function StudioAtelierCastPanel(props: StudioAtelierCastPanelProps): Reac
     const copied = await copying;
     if (req !== copyRequest.current) return;
     const baseMsg = copied
-      ? (kind === "json" ? pick("AtelierCast 매니페스트 JSON을 복사했습니다.", "Copied AtelierCast manifest JSON.") : pick("PrismLight WebGPU WGSL 소스를 복사했습니다.", "Copied PrismLight WebGPU WGSL source."))
+      ? (kind === "json" ? pick("AtelierCast 매니페스트 JSON을 복사했어요.", "Copied AtelierCast manifest JSON.") : pick("PrismLight WebGPU WGSL 소스를 복사했어요.", "Copied PrismLight WebGPU WGSL source."))
       : pick("클립보드 복사 권한이 없어 아래 미리보기에서 직접 복사해 주세요.", "Clipboard unavailable. Copy directly from the preview below.");
-    setStatusMessage(notified ? baseMsg : `${baseMsg} ${pick("내보내기 콜백 처리에 실패했습니다.", "Export callback failed.")}`);
+    setStatusMessage(notified ? baseMsg : `${baseMsg} ${pick("내보내기를 처리하지 못했어요. 다시 시도해 주세요.", "Export callback failed.")}`);
   };
 
   const handleReset = (): void => {
@@ -313,7 +313,7 @@ export function StudioAtelierCastPanel(props: StudioAtelierCastPanelProps): Reac
     setParams(initialArchetype.params);
     setDrawerTab("closed");
     emitChange({ archetypeId: initialArchetype.id, pigmentId: initialArchetype.defaultPigmentId, solverMode: "atelier-coupled", params: initialArchetype.params, simulateWebGl2Fallback: false });
-    setStatusMessage(pick("기본 참조 원형과 WebGPU 파이프라인 계획으로 되돌렸습니다. 실제 GPU는 실행하지 않습니다.", "Reset reference archetype and WebGPU plan. No GPU execution."));
+    setStatusMessage(pick("기본 참조 원형과 WebGPU 파이프라인 계획으로 되돌렸어요. 실제 GPU는 실행하지 않아요.", "Reset reference archetype and WebGPU plan. No GPU execution."));
   };
 
   return (
@@ -344,7 +344,7 @@ export function StudioAtelierCastPanel(props: StudioAtelierCastPanelProps): Reac
             {pick("AtelierCast CPU/SVG 해부학 참조 예제 · WebGPU 설계", "AtelierCast CPU/SVG Anatomy Reference · WebGPU Plan")}
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
-            {pick("CPU 수식과 SVG로 비율·의상 여유·음영 설계를 비교합니다. 관통과 품질 점수는 모형 값이며 실제 메쉬 검사는 하지 않습니다. GPU 실행·캐릭터 생성·캔버스 반영·영구 저장은 연결되지 않았습니다.", "CPU formulas and SVG compare anatomy, clearance, and shading plans. Clipping and quality scores are model values, not mesh validation. GPU execution, character creation, canvas application, and persistence are not connected.")}
+            {pick("CPU 수식과 SVG로 비율, 의상 여유, 음영 설계를 비교해요. 관통 수와 품질 점수는 모형으로 낸 값이고, 실제 메시는 검사하지 않아요. GPU 실행, 캐릭터 생성, 캔버스 반영, 저장과는 연결되지 않았어요.", "CPU formulas and SVG compare anatomy, clearance, and shading plans. Clipping and quality scores are model values, not mesh validation. GPU execution, character creation, canvas application, and persistence are not connected.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -436,7 +436,7 @@ export function StudioAtelierCastPanel(props: StudioAtelierCastPanelProps): Reac
             {ATELIER_PIGMENT_PALETTES.map((p) => (
               <button
                 key={p.id} type="button" data-testid={`atelier-cast-pigment-${p.id}`} aria-pressed={p.id === pigmentId}
-                onClick={() => { setPigmentId(p.id); emitChange({ pigmentId: p.id }); setStatusMessage(pick(`'${p.labelKo}' 안료 조화 패스를 적용했습니다.`, `Applied ${p.labelEn} harmony pass.`)); }}
+                onClick={() => { setPigmentId(p.id); emitChange({ pigmentId: p.id }); setStatusMessage(pick(`'${p.labelKo}' 안료 조화 패스를 적용했어요.`, `Applied ${p.labelEn} harmony pass.`)); }}
                 className={p.id === pigmentId ? BTN_ACTIVE : BTN_OUTLINE}
               >
                 <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: formatOklch(p.darkAnchor) }} aria-hidden="true" />

@@ -171,7 +171,7 @@ describe("Studio ABR document conversion", () => {
   it("rejects aggregate sample dimensions before converting brushes", () => {
     const oversized = sample("too-large", STUDIO_ABR_IMPORT_LIMITS.maxSamplePixels + 1, 1);
     const document = { brushes: [sampledBrush("큰 촉", "too-large")], samples: [oversized], patterns: [] };
-    expect(() => convertStudioAbrDocument(document)).toThrowError(/안전 처리 한도/u);
+    expect(() => convertStudioAbrDocument(document)).toThrowError(/안전하게 처리할 수 있는 한도/u);
   });
 
   it("raises tip resolution to 512~1024px with R8 MIP pyramid and raises width cap to 500px", () => {

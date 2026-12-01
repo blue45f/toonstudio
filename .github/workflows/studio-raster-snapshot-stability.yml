@@ -8,6 +8,10 @@ on:
       - 'apps/web/src/domains/creator/studio-retouch-worker-*.ts'
       - 'apps/web/src/domains/creator/studio-raster-worker-*.ts'
       - 'apps/web/src/domains/creator/studio-abortable-serial-queue.ts'
+      - 'apps/web/src/domains/creator/brush/studio-smudge-worker-client.test.ts'
+      - 'apps/web/src/domains/creator/canvas/studio-retouch-worker-client.test.ts'
+      - 'apps/web/src/domains/creator/studio-cuttoon-editor/studio-raster-worker-idle-stability.test.ts'
+      - 'apps/web/src/domains/creator/scene3d/studio-raster-worker-request-snapshot.test.ts'
       - '.github/workflows/studio-raster-snapshot-stability.yml'
   workflow_dispatch:
   schedule:
@@ -46,11 +50,11 @@ jobs:
       - name: Existing raster behavior and new admission regressions
         run: |
           pnpm exec vitest run \
-            apps/web/src/domains/creator/studio-smudge-worker-client.test.ts \
-            apps/web/src/domains/creator/studio-retouch-worker-client.test.ts \
+            apps/web/src/domains/creator/brush/studio-smudge-worker-client.test.ts \
+            apps/web/src/domains/creator/canvas/studio-retouch-worker-client.test.ts \
             apps/web/src/domains/creator/studio-raster-worker-queue-stability.test.ts \
-            apps/web/src/domains/creator/studio-raster-worker-idle-stability.test.ts \
-            apps/web/src/domains/creator/studio-raster-worker-request-snapshot.test.ts \
+            apps/web/src/domains/creator/studio-cuttoon-editor/studio-raster-worker-idle-stability.test.ts \
+            apps/web/src/domains/creator/scene3d/studio-raster-worker-request-snapshot.test.ts \
             --reporter=default --reporter=json \
             --outputFile.json=/tmp/studio-raster-snapshot-evidence/vitest.json
       - name: Strict lint of affected sources and tests
@@ -61,8 +65,8 @@ jobs:
             apps/web/src/domains/creator/studio-retouch-worker-client.ts \
             apps/web/src/domains/creator/studio-abortable-serial-queue.ts \
             apps/web/src/domains/creator/studio-raster-worker-queue-stability.test.ts \
-            apps/web/src/domains/creator/studio-raster-worker-idle-stability.test.ts \
-            apps/web/src/domains/creator/studio-raster-worker-request-snapshot.test.ts \
+            apps/web/src/domains/creator/studio-cuttoon-editor/studio-raster-worker-idle-stability.test.ts \
+            apps/web/src/domains/creator/scene3d/studio-raster-worker-request-snapshot.test.ts \
             2>&1 | tee /tmp/studio-raster-snapshot-evidence/lint.log
       - name: Full frontend TypeScript check
         run: |

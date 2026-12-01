@@ -205,9 +205,9 @@ function restoreCanvasImageData(image: StudioImageDataLike): StudioImageDataLike
 function throwIfLiquifyAborted(signal: AbortSignal | undefined): void {
   if (!signal?.aborted) return;
   if (typeof DOMException === "function") {
-    throw new DOMException("리퀴파이 계산을 취소했습니다.", "AbortError");
+    throw new DOMException("리퀴파이 계산을 취소했어요.", "AbortError");
   }
-  const error = new Error("리퀴파이 계산을 취소했습니다.");
+  const error = new Error("리퀴파이 계산을 취소했어요.");
   error.name = "AbortError";
   throw error;
 }

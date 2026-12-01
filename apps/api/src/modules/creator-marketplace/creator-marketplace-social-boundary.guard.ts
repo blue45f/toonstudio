@@ -24,7 +24,7 @@ type InteractionResolver = (
 ) => Promise<ReadonlySet<string>>;
 
 const MARKET_BOUNDARY_MESSAGE =
-  "마켓 댓글과 평가는 마켓 전용 API에서만 변경할 수 있습니다.";
+  "마켓 댓글과 평가는 마켓 전용 API에서만 변경할 수 있어요.";
 
 function record(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value)

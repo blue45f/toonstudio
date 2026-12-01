@@ -116,7 +116,7 @@ export function StudioToolbarConfigurator({ value, onApply, onCancel }: {
       <details className="rounded-lg border border-line p-2">
         <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold">보기 방식·일괄 편집</summary>
         <div className="space-y-2">
-      <p className="text-xs leading-relaxed text-fg">사용자 순서와 개수를 유지합니다. 전체 도구는 고정하지 않아도 사용할 수 있습니다.</p>
+      <p className="text-xs leading-relaxed text-fg">내가 정한 순서와 개수를 그대로 지켜요. 고정하지 않은 도구도 전체 도구에서 쓸 수 있어요.</p>
       <label className="flex items-center gap-2 text-xs">보기 방식
         <select aria-label="도구막대 보기 방식" className={action} value={draft.view ?? "single"}
           onChange={(event) => change({ ...draft, view: event.currentTarget.value as StudioToolbarView })}>
@@ -152,9 +152,9 @@ export function StudioToolbarConfigurator({ value, onApply, onCancel }: {
       </div>
       {name.trim() && nameProblem ? <p id={`${id}-name-error`} role="status" className="mt-2 text-xs text-warn">{nameProblem}</p> : null}
     </details>
-    {draft.archivedIds?.length ? <p className="text-xs text-fg-2">이 버전에서 알 수 없는 도구 {draft.archivedIds.length}개의 설정은 보관했으며 실행하지 않습니다.</p> : null}
-    <p role="status" aria-live="polite" className="text-xs text-fg-2">{announcement || (dirty ? "아직 적용하지 않은 구성입니다." : "이동 버튼 또는 Alt+방향키로 정렬할 수 있습니다.")}</p>
-    {conflict ? <div role="alert" className="text-sm text-warn">다른 화면에서 구성이 바뀌었습니다. 최신 구성을 불러온 뒤 다시 편집하세요.
+    {draft.archivedIds?.length ? <p className="text-xs text-fg-2">이 버전에서 알 수 없는 도구 {draft.archivedIds.length}개의 설정은 보관만 하고 실행하지 않아요.</p> : null}
+    <p role="status" aria-live="polite" className="text-xs text-fg-2">{announcement || (dirty ? "아직 적용하지 않은 구성이에요." : "이동 버튼이나 Alt+방향키로 순서를 바꿀 수 있어요.")}</p>
+    {conflict ? <div role="alert" className="text-sm text-warn">다른 화면에서 구성이 바뀌었어요. 최신 구성을 불러온 뒤 다시 편집하세요.
       <button type="button" className={action} onClick={() => { setDirty(false); setSelected([]); }}>최신 구성 불러오기</button>
     </div> : null}
     <footer className="sticky bottom-0 z-10 flex justify-end gap-2 border-t border-line bg-panel py-2">

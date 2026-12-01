@@ -274,7 +274,7 @@ export function withStudioFillPageReferenceLayers(
   const result = [...layers];
   for (const reference of pageReferences) {
     if (!reference.id.trim() || ids.has(reference.id)) {
-      throw new Error("채우기 페이지 참조 id가 없거나 다른 레이어와 겹칩니다.");
+      throw new Error("채우기 페이지 참조 id가 없거나 다른 레이어와 겹쳐요.");
     }
     if (
       !Number.isFinite(reference.pageWidth)
@@ -282,7 +282,7 @@ export function withStudioFillPageReferenceLayers(
       || reference.pageWidth <= 0
       || reference.pageHeight <= 0
     ) {
-      throw new RangeError("채우기 페이지 참조 크기가 올바르지 않습니다.");
+      throw new RangeError("채우기 페이지 참조 크기가 올바르지 않아요.");
     }
     ids.add(reference.id);
     result.push({
@@ -310,7 +310,7 @@ function defaultCanvasFactory(width: number, height: number): StudioFillReferenc
 }
 
 function studioFillReferenceAbortError(): DOMException {
-  return new DOMException("참조 레이어 합성을 취소했습니다.", "AbortError");
+  return new DOMException("참조 레이어 합성을 취소했어요.", "AbortError");
 }
 
 function throwIfStudioFillReferenceAborted(abort?: AbortSignal): void {
@@ -332,10 +332,10 @@ function readStudioFillReferenceBlob(blob: Blob, abort?: AbortSignal): Promise<s
       reader.abort();
       reject(studioFillReferenceAbortError());
     });
-    reader.onerror = () => finish(() => reject(reader.error ?? new Error("참조 PNG를 읽지 못했습니다.")));
+    reader.onerror = () => finish(() => reject(reader.error ?? new Error("참조 PNG를 읽지 못했어요.")));
     reader.onload = () => finish(() => {
       if (typeof reader.result === "string") resolve(reader.result);
-      else reject(new Error("참조 PNG를 data URL로 만들지 못했습니다."));
+      else reject(new Error("참조 PNG를 data URL로 만들지 못했어요."));
     });
     abort?.addEventListener("abort", onAbort, { once: true });
     if (abort?.aborted) {
@@ -373,7 +373,7 @@ export async function encodeStudioFillReferenceCanvas(
     }
     canvas.toBlob!((value) => finish(() => {
       if (value) resolve(value);
-      else reject(new Error("참조 PNG를 인코딩하지 못했습니다."));
+      else reject(new Error("참조 PNG를 인코딩하지 못했어요."));
     }), "image/png");
   });
   throwIfStudioFillReferenceAborted(abort);
@@ -394,15 +394,15 @@ export async function composeStudioFillReferenceImage(
 ): Promise<{ dataUrl: string; layerCount: number }> {
   throwIfStudioFillReferenceAborted(abort);
   const target = layers.find((layer) => layer.id === targetId);
-  if (!target) throw new Error("채우기 대상 레이어를 찾지 못했습니다.");
+  if (!target) throw new Error("채우기 대상 레이어를 찾지 못했어요.");
   // AABB culling occurs before image decoding. It deliberately allows a few false positives for
   // rotated layers, but never drops a layer that can actually overlap the target.
   const selectedLayers = collectOverlappingStudioFillReferenceLayers(layers, targetId, scope);
   if (selectedLayers.length === 0) {
     throw new Error(
       scope === "reference"
-        ? "채우기 참조로 지정된 표시 레이어가 없습니다."
-        : "참조할 표시 래스터 레이어가 없습니다.",
+        ? "채우기 참조로 지정된 표시 레이어가 없어요."
+        : "참조할 표시 래스터 레이어가 없어요.",
     );
   }
 
@@ -413,7 +413,7 @@ export async function composeStudioFillReferenceImage(
     height: targetImage.naturalHeight || targetImage.height,
   };
   if (!targetNatural.width || !targetNatural.height) {
-    throw new Error("채우기 대상 이미지 크기를 확인할 수 없습니다.");
+    throw new Error("채우기 대상 이미지 크기를 확인할 수 없어요.");
   }
   let safeTargetNatural: StudioFillNaturalSize;
   try {
@@ -426,11 +426,11 @@ export async function composeStudioFillReferenceImage(
     throw new RangeError(formatStudioAdvancedFillRasterSizeError(error), { cause: error });
   }
   const output = canvasFactory(safeTargetNatural.width, safeTargetNatural.height);
-  if (!output) throw new Error("참조 레이어 합성 캔버스를 만들 수 없습니다.");
+  if (!output) throw new Error("참조 레이어 합성 캔버스를 만들 수 없어요.");
 
   try {
     const context = output.getContext("2d");
-    if (!context) throw new Error("참조 레이어 합성 캔버스를 만들 수 없습니다.");
+    if (!context) throw new Error("참조 레이어 합성 캔버스를 만들 수 없어요.");
     context.clearRect(0, 0, output.width, output.height);
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = "high";

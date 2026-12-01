@@ -308,7 +308,7 @@ export const SILICON_NPU_TARGETS: readonly SiliconNpuTargetProfile[] = [
 export const WEBTOON_AI_WORKLOADS: readonly WebtoonAiWorkloadProfile[] = [
   {
     id: "lineart-cleanup-vector", order: 1, nameKo: "선화 자동 클린업 · 벡터 보조", nameEn: "Lineart Cleanup & Vector Assist",
-    summaryKo: "거친 스케치 이중선을 단일 벡터 중심선으로 정리하고 끝단 끊김을 보정합니다.",
+    summaryKo: "거친 스케치 이중선을 단일 벡터 중심선으로 정리하고 끝단 끊김을 보정해요.",
     summaryEn: "Cleans rough double-strokes into single vector centerlines with gap repair.",
     inputShape: [1, 3, 512, 512], rawOpCount: 48, baseInferenceUnitsMs: 3.4, baseThermalLoad: 11.4,
     maxAllowedAccuracyLossPct: 1.5, hoverWarmupPriority: "critical", canPauseInTier3: false,
@@ -316,7 +316,7 @@ export const WEBTOON_AI_WORKLOADS: readonly WebtoonAiWorkloadProfile[] = [
   },
   {
     id: "flat-color-segmentation", order: 2, nameKo: "실시간 플랫 채색 세그멘테이션", nameEn: "Real-time Flat Color Segmentation",
-    summaryKo: "열린 선화 경계를 닫힘 영역으로 추정해 밑색 레이어 마스크를 즉시 분리합니다.",
+    summaryKo: "열린 선화 경계를 닫힘 영역으로 추정해 밑색 레이어 마스크를 즉시 분리해요.",
     summaryEn: "Closes open lineart boundaries and splits flat-fill color masks in real time.",
     inputShape: [1, 4, 480, 480], rawOpCount: 58, baseInferenceUnitsMs: 4.3, baseThermalLoad: 12.6,
     maxAllowedAccuracyLossPct: 2.3, hoverWarmupPriority: "high", canPauseInTier3: true,
@@ -324,7 +324,7 @@ export const WEBTOON_AI_WORKLOADS: readonly WebtoonAiWorkloadProfile[] = [
   },
   {
     id: "normal-depth-relight", order: 3, nameKo: "2D→3D 노멀·깊이맵 추정(리라이트)", nameEn: "2D-to-3D Normal & Depth Relight",
-    summaryKo: "캐릭터 명암·역광 리라이트를 위한 법선·깊이 텐서를 연속 추론합니다.",
+    summaryKo: "캐릭터 명암과 역광 리라이트에 쓸 법선·깊이 텐서를 연속으로 추론해요.",
     summaryEn: "Estimates continuous normal and depth tensors for 2D character relighting.",
     inputShape: [1, 3, 360, 360], rawOpCount: 74, baseInferenceUnitsMs: 5.8, baseThermalLoad: 14.2,
     maxAllowedAccuracyLossPct: 1.2, hoverWarmupPriority: "medium", canPauseInTier3: true,
@@ -332,7 +332,7 @@ export const WEBTOON_AI_WORKLOADS: readonly WebtoonAiWorkloadProfile[] = [
   },
   {
     id: "character-consistency-embed", order: 4, nameKo: "캐릭터 얼굴·포즈 일관성 임베딩", nameEn: "Character Face & Pose Embedding",
-    summaryKo: "컷 간 캐릭터 이목구비·체형 비율 편차를 임베딩 거리로 실시간 검수합니다.",
+    summaryKo: "컷 간 캐릭터 이목구비·체형 비율 편차를 임베딩 거리로 실시간 검수해요.",
     summaryEn: "Checks face and pose proportions across panels via identity embeddings.",
     inputShape: [1, 3, 224, 224], rawOpCount: 52, baseInferenceUnitsMs: 3.7, baseThermalLoad: 11.8,
     maxAllowedAccuracyLossPct: 1.9, hoverWarmupPriority: "low", canPauseInTier3: true,
@@ -340,7 +340,7 @@ export const WEBTOON_AI_WORKLOADS: readonly WebtoonAiWorkloadProfile[] = [
   },
   {
     id: "stroke-trajectory-denoise", order: 5, nameKo: "스트로크 궤적 노이즈 제거", nameEn: "Stroke Trajectory Denoiser",
-    summaryKo: "고주파 스타일러스 손떨림과 필압 스파이크를 저지연 1D 컨볼루션으로 안정화합니다.",
+    summaryKo: "고주파 스타일러스 손떨림과 필압 스파이크를 저지연 1D 컨볼루션으로 안정화해요.",
     summaryEn: "Suppresses stylus jitter and pressure spikes with low-latency 1D convolutions.",
     inputShape: [1, 6, 96, 1], rawOpCount: 24, baseInferenceUnitsMs: 1.4, baseThermalLoad: 7.4,
     maxAllowedAccuracyLossPct: 1.3, hoverWarmupPriority: "critical", canPauseInTier3: false,
@@ -352,31 +352,31 @@ export const DEGRADATION_LADDER_SPECS: readonly DegradationTierSpec[] = [
   {
     tier: 0, code: "nominal", controlThreshold01: 0, heatMultiplier: 1.0, inferenceCadenceFrames: 1,
     titleKo: "0단 · 정상 추론", titleEn: "Tier 0 · Nominal",
-    actionKo: "실리콘 기본 양자화와 1프레임 동기 추론, 전체 프리뷰를 그대로 유지합니다.",
+    actionKo: "실리콘 기본 양자화와 1프레임 동기 추론, 전체 프리뷰를 그대로 유지해요.",
     actionEn: "Maintains default precision, 1:1 frame cadence, and all studio previews.",
   },
   {
     tier: 1, code: "quantize-int4", controlThreshold01: 0.22, heatMultiplier: 0.75, inferenceCadenceFrames: 1,
     titleKo: "1단 · INT4 양자화 전환", titleEn: "Tier 1 · INT4 Quantization",
-    actionKo: "가중치를 INT4/W4A8·Palettized 경로로 낮춰 120Hz를 지키며 연산 열을 줄입니다.",
+    actionKo: "가중치를 INT4/W4A8·Palettized 경로로 낮춰 120Hz를 지키며 연산 열을 줄여요.",
     actionEn: "Lowers weights to INT4/W4A8 to cut compute heat while preserving 120Hz drawing.",
   },
   {
     tier: 2, code: "cadence-1-to-2", controlThreshold01: 0.45, heatMultiplier: 0.54, inferenceCadenceFrames: 2,
     titleKo: "2단 · 추론 주기 1→2프레임 분산", titleEn: "Tier 2 · 1-to-2 Frame Cadence",
-    actionKo: "펜 드로잉 렌더링은 목표 Hz를 유지하고 AI 보조 추론만 2프레임 간격으로 분산합니다.",
+    actionKo: "펜 드로잉 렌더링은 목표 Hz를 유지하고 AI 보조 추론만 2프레임 간격으로 분산해요.",
     actionEn: "Keeps pen rendering at target Hz while pacing AI inference to every 2nd frame.",
   },
   {
     tier: 3, code: "pause-noncore-preview", controlThreshold01: 0.68, heatMultiplier: 0.35, inferenceCadenceFrames: 2,
     titleKo: "3단 · 비핵심 프리뷰 일시중지", titleEn: "Tier 3 · Pause Non-Core Previews",
-    actionKo: "리라이트·임베딩·배경 세그멘테이션 실시간 프리뷰를 잠시 멈추고 선화/스트로크만 유지합니다.",
+    actionKo: "리라이트·임베딩·배경 세그멘테이션 실시간 프리뷰를 잠시 멈추고 선화/스트로크만 유지해요.",
     actionEn: "Pauses relight and embedding previews while keeping core stroke/lineart assist active.",
   },
   {
     tier: 4, code: "lightweight-gpu-wasm-fallback", controlThreshold01: 0.86, heatMultiplier: 0.19, inferenceCadenceFrames: 4,
     titleKo: "4단 · WebGPU/WASM 경량 폴백", titleEn: "Tier 4 · WebGPU/WASM Fallback",
-    actionKo: "NPU를 냉각 휴지하고 초경량 WebGPU·WASM 보정으로 넘겨 서멀 클리프(15fps 추락)를 차단합니다.",
+    actionKo: "NPU를 냉각 휴지하고 초경량 WebGPU·WASM 보정으로 넘겨 서멀 클리프(15fps 추락)를 차단해요.",
     actionEn: "Rests the NPU and hands off to lightweight WebGPU/WASM filters to prevent 15fps thermal cliffs.",
   },
 ];
@@ -420,10 +420,10 @@ function resolveQuantizationPass(
     meta.compression >= 3.2 || workload.rawOpCount <= 30 ? "full-sram" : meta.compression >= 1.7 ? "tiled-sram" : "ddr-streaming";
 
   const guardNoteKo = mixedPrecisionGuardApplied
-    ? `가정 손실 한계(${workload.maxAllowedAccuracyLossPct}%)에 따라 혼합 정밀도(${meta.label}) 계획을 선택했습니다. 실제 정확도 검증은 아닙니다.`
+    ? `가정 손실 한계(${workload.maxAllowedAccuracyLossPct}%)에 따라 혼합 정밀도(${meta.label}) 계획을 선택했어요. 실제 정확도 검증은 아니에요.`
     : withinAccuracyBudget
-      ? `${meta.label}의 고정 손실 가정값이 허용 가정(${workload.maxAllowedAccuracyLossPct}%) 안입니다. 실제 양자화·정확도 평가는 하지 않았습니다.`
-      : `강제 ${meta.label} 지정으로 예상 손실(${meta.lossPct}%)이 허용치(${workload.maxAllowedAccuracyLossPct}%)를 초과합니다. Auto 또는 FP16/INT8을 권장합니다.`;
+      ? `${meta.label}의 고정 손실 가정값이 허용 가정(${workload.maxAllowedAccuracyLossPct}%) 안이에요. 실제 양자화·정확도 평가는 하지 않았어요.`
+      : `강제 ${meta.label} 지정으로 예상 손실(${meta.lossPct}%)이 허용치(${workload.maxAllowedAccuracyLossPct}%)를 넘어요. Auto나 FP16/INT8을 권해요.`;
   const guardNoteEn = mixedPrecisionGuardApplied
     ? `Selected a mixed-precision plan (${meta.label}) using the assumed ${workload.maxAllowedAccuracyLossPct}% cap; accuracy is unmeasured.`
     : withinAccuracyBudget
@@ -500,10 +500,10 @@ export function compileWebNnSiliconGraph(input: WebNnGraphCompileInput = {}): We
       ? ["WebGPU Canvas Texture", `Shared MLTensor (${target.shortLabel} Zero-Copy)`, `WebNN ${target.executionProvider} Dispatch`, "WebGPU Direct Composite"]
       : ["WebGPU Canvas Texture", "CPU Staging Readback (#1)", "WebNN Buffer Upload (#2)", `WebNN ${target.executionProvider} Dispatch`, "CPU-to-WebGPU Composite"],
     statusNoteKo: zeroCopyActive
-      ? `모델 분기: Readback 0회 가정 · ${target.executionProvider} 실제 공유 메모리 지원·전송은 미검증입니다.`
+      ? `모델 분기: Readback 0회를 가정해요. ${target.executionProvider}의 실제 공유 메모리 지원과 전송은 확인하지 않았어요.`
       : !zeroCopyRequested
-        ? "모델에서 Zero-Copy를 끄고 스테이징 복사 2회를 가정합니다."
-        : `${target.nameKo} 예제 프로파일은 스테이징 2회 복사를 가정합니다. 실제 NNAPI·AHardwareBuffer 지원은 확인하지 않았습니다.`,
+        ? "모델에서 Zero-Copy를 끄고 스테이징 복사 2회를 가정해요."
+        : `${target.nameKo} 예제 프로파일은 스테이징 2회 복사를 가정해요. 실제 NNAPI·AHardwareBuffer 지원은 확인하지 않았어요.`,
     statusNoteEn: zeroCopyActive
       ? `Model branch: assumes 0 readbacks; shared memory support and transfer on ${target.executionProvider} are unverified.`
       : !zeroCopyRequested
@@ -705,7 +705,7 @@ export function buildWebNnNpuThermalPlan(input: WebNnNpuThermalPlanInput = {}): 
   return {
     schemaVersion: WEBNN_NPU_THERMAL_SCHEMA_VERSION, modelKind: WEBNN_NPU_THERMAL_MODEL_KIND, runtimeEvidence: { ...WEBNN_RUNTIME_EVIDENCE },
     measurementBasis: WEBNN_NPU_THERMAL_MEASUREMENT_BASIS,
-    honestyNoticeKo: "5종 프로파일·융합·양자화 손실·속도·열 계수는 가정값입니다. 고정 산식의 60스텝 상대 열 지수(thermalHeadroom01)와 계획 IR을 계산하며, 실제 WebNN 컨텍스트·NPU 실행·Zero-Copy·양자화·정확도·펜 호버·센서·프레임레이트·온도 측정이나 정책 적용은 하지 않습니다.",
+    honestyNoticeKo: "프로파일 5종과 융합, 양자화 손실, 속도, 열 계수는 모두 가정값이에요. 고정 산식으로 60스텝 상대 열 지수(thermalHeadroom01)와 계획 IR을 계산해요. 실제 WebNN 컨텍스트와 NPU 실행, Zero-Copy, 양자화, 정확도, 펜 호버, 센서, 프레임레이트, 온도는 측정하지 않고 정책도 적용하지 않아요.",
     honestyNoticeEn: "Profiles, fusion, quantization loss, speed, and thermal coefficients are assumptions. Computes a 60-step relative thermal model (thermalHeadroom01) and planning IR. No WebNN context, NPU execution, zero-copy, quantization, accuracy evaluation, pen hover, sensors, frame rates, temperature measurement, or policy application is performed.",
     siliconTarget: compiledGraph.siliconTarget, workload: compiledGraph.workload,
     compiledGraph, thermalSimulation, degradationLadder: structuredClone(DEGRADATION_LADDER_SPECS),

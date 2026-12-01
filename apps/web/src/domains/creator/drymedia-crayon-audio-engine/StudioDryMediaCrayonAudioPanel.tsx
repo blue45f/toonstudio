@@ -295,9 +295,9 @@ export function StudioDryMediaCrayonAudioPanel(props: StudioDryMediaCrayonAudioP
   const busy = delivery.status === "pending" || copy.state === "pending";
   const player = useDryMediaPreview(foley, props.audioContextFactory, (result) => {
     setStatusNote(result.played
-      ? pick("브라우저 원샷의 종료를 확인했습니다. LUFS는 모형 추정값이며 청력 안전 보증이 아닙니다.", "Browser one-shot ended. LUFS is a model estimate, without a hearing-safety guarantee.")
-      : result.reason === "muted" ? pick("음소거 상태라 재생하지 않았습니다.", "Muted: no playback.")
-        : pick(`재생하지 못했습니다(${result.reason}). LUFS 추정과 실제 재생은 별개입니다.`, `Playback failed (${result.reason}). LUFS estimates do not verify playback.`));
+      ? pick("브라우저 원샷의 종료를 확인했어요. LUFS는 모형 추정값이며 청력 안전 보증이 아니에요.", "Browser one-shot ended. LUFS is a model estimate, without a hearing-safety guarantee.")
+      : result.reason === "muted" ? pick("음소거 상태라 재생하지 않았어요.", "Muted: no playback.")
+        : pick(`재생하지 못했어요(${result.reason}). LUFS 추정과 실제 재생은 별개예요.`, `Playback failed (${result.reason}). LUFS estimates do not verify playback.`));
   });
   const deliveryText = delivery.status === "pending" ? pick("수신 확인 대기", "Awaiting recipient")
     : delivery.status === "failed" ? pick("알림 실패 · 같은 결과 재시도 가능", "Notification failed · retry same result")
@@ -307,33 +307,33 @@ export function StudioDryMediaCrayonAudioPanel(props: StudioDryMediaCrayonAudioP
   const handleSelectBrush = (brushId: DryMediaBrushId): void => {
     const next = getDryMediaBrushPreset(brushId);
     setSession((prev) => selectDryMediaBrushPreset(prev, brushId));
-    setStatusNote(pick(`${next.nameKo} 프리셋을 미리봅니다. 적용 버튼으로 확정하세요.`, `Previewing ${next.nameEn}. Click Apply to commit.`));
+    setStatusNote(pick(`${next.nameKo} 프리셋을 미리봐요. 적용 버튼으로 확정하세요.`, `Previewing ${next.nameEn}. Click Apply to commit.`));
   };
   const handleSelectPaper = (paperId: DryMediaPaperId): void => {
     const next = getDryMediaPaperSubstrate(paperId);
     setSession((prev) => previewDryMediaConfigPatch(prev, { paperId }));
-    setStatusNote(pick(`${next.nameKo}(피치 ${next.paperToothPitchPx}px) 종이 결을 반영했습니다.`, `Loaded ${next.nameEn} (${next.paperToothPitchPx}px tooth pitch).`));
+    setStatusNote(pick(`${next.nameKo}(피치 ${next.paperToothPitchPx}px) 종이 결을 반영했어요.`, `Loaded ${next.nameEn} (${next.paperToothPitchPx}px tooth pitch).`));
   };
   const handleApply = (): void => {
     if (delivery.isPending() || copy.isPending() || !session.canApply) return;
     const next = applyDryMediaLabPreview(session);
     setSession(next);
-    setStatusNote(pick(`${activeBrush.nameKo} · ${activePaper.nameKo} 메모리 예제 레시피를 선택했습니다. 실제 원고에는 적용하지 않았습니다.`, `Memory example Applied: ${activeBrush.nameEn} on ${activePaper.nameEn}.`));
+    setStatusNote(pick(`${activeBrush.nameKo} · ${activePaper.nameKo} 메모리 예제 레시피를 선택했어요. 실제 원고에는 적용하지 않았어요.`, `Memory example Applied: ${activeBrush.nameEn} on ${activePaper.nameEn}.`));
     delivery.notify({ config: next.committed, microstructure, foley, session: next });
   };
   const handleRevert = (): void => {
     const next = revertDryMediaLabSession(session);
     setSession(next);
     const restored = getDryMediaBrushPreset(next.committed.brushId);
-    setStatusNote(pick(`이전 메모리 예제(${restored.nameKo})로 되돌렸습니다.`, `Reverted to ${restored.nameEn}.`));
+    setStatusNote(pick(`이전 메모리 예제(${restored.nameKo})로 되돌렸어요.`, `Reverted to ${restored.nameEn}.`));
   };
   const handleToggleMute = (): void => {
     const nextMuted = !activeConfig.foleyMuted;
     setSession((prev) => previewDryMediaConfigPatch(prev, { foleyMuted: nextMuted }));
-    setStatusNote(nextMuted ? pick("청각 Foley 출력을 음소거했습니다.", "Muted acoustic Foley output.") : pick("청각 Foley 시연을 켰습니다. LUFS는 추정값이며 안전을 보증하지 않습니다.", "Foley preview unmuted. LUFS is estimated, without a safety guarantee."));
+    setStatusNote(nextMuted ? pick("청각 Foley 출력을 음소거했어요.", "Muted acoustic Foley output.") : pick("청각 Foley 시연을 켰어요. LUFS는 추정값이며 안전을 보증하지 않아요.", "Foley preview unmuted. LUFS is estimated, without a safety guarantee."));
   };
   const handleAuditionFoley = (): void => {
-    setStatusNote(activeConfig.foleyMuted ? pick("음소거 상태입니다.", "Foley is muted.") : pick("오디오 시작 확인 중 · LUFS는 추정값입니다.", "Awaiting audio start · LUFS is estimated."));
+    setStatusNote(activeConfig.foleyMuted ? pick("음소거 상태예요.", "Foley is muted.") : pick("오디오 시작 확인 중 · LUFS는 추정값이에요.", "Awaiting audio start · LUFS is estimated."));
     player.play();
   };
   const handleCopyJson = (): void => {
@@ -363,7 +363,7 @@ export function StudioDryMediaCrayonAudioPanel(props: StudioDryMediaCrayonAudioP
             </span>
           </div>
           <p className="text-xs text-fg-3 [word-break:keep-all]">
-            {pick("CPU 수치 모형과 SVG로 종이 결·크럼블을 비교합니다. 실제 원고·GPU 렌더러에는 연결되지 않으며 120Hz 비용은 분석 모형입니다.", "CPU/SVG paper and crumb examples; no artwork or GPU renderer connection. The 120Hz cost is an analytical model.")}
+            {pick("CPU 수치 모형과 SVG로 종이 결·크럼블을 비교해요. 실제 원고·GPU 렌더러에는 연결되지 않으며 120Hz 비용은 분석 모형이에요.", "CPU/SVG paper and crumb examples; no artwork or GPU renderer connection. The 120Hz cost is an analytical model.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -379,7 +379,7 @@ export function StudioDryMediaCrayonAudioPanel(props: StudioDryMediaCrayonAudioP
         </div>
       </header>
 
-      <p data-testid="drymedia-example-scope" className="text-xs text-fg-2 [word-break:keep-all]">{pick("실제 Web Audio 원샷은 시연 버튼으로만 실행합니다. 물리·스펙트럼·파형·LUFS·GPU 시간은 독립 계산이며 실측·안전 보증·영구 저장이 아닙니다. 원샷은 노이즈·필터·컴프레서·게인만 실행하고 레시피의 LFO는 실행하지 않습니다.", "Only Audition runs a browser Web Audio one-shot. Physics, spectra, waveforms, LUFS and GPU times are independent calculations, without measurement, safety guarantees or persistence. The one-shot runs noise, filters, compressor and gain, without the recipe LFO.")}</p>
+      <p data-testid="drymedia-example-scope" className="text-xs text-fg-2 [word-break:keep-all]">{pick("실제 Web Audio 원샷은 시연 버튼을 눌렀을 때만 재생해요. 물리, 스펙트럼, 파형, LUFS, GPU 시간은 따로 계산한 값이라 실제로 잰 값이 아니고, 안전을 보증하거나 저장하지도 않아요. 원샷은 노이즈, 필터, 컴프레서, 게인만 쓰고 레시피의 LFO는 쓰지 않아요.", "Only Audition runs a browser Web Audio one-shot. Physics, spectra, waveforms, LUFS and GPU times are independent calculations, without measurement, safety guarantees or persistence. The one-shot runs noise, filters, compressor and gain, without the recipe LFO.")}</p>
       <div data-testid="drymedia-delivery-apply" className="text-xs text-fg-2">{deliveryText}
         {delivery.status === "failed" ? <button type="button" data-testid="drymedia-apply-retry" onClick={delivery.retry} className={BTN_OUTLINE}>{pick("같은 결과 알림 재시도", "Retry notification")}</button> : null}
       </div>
@@ -387,7 +387,7 @@ export function StudioDryMediaCrayonAudioPanel(props: StudioDryMediaCrayonAudioP
         {copy.state === "error" ? <button type="button" data-testid="drymedia-copy-retry" onClick={copy.retry} className={BTN_OUTLINE}>{pick("같은 JSON 복사·알림 재시도", "Retry JSON copy/notification")}</button> : null}
       </div>
       <div role="status" aria-live="polite" data-testid="drymedia-status-banner" className="rounded-lg border border-line bg-raised px-3 py-2 text-xs text-fg-2 [word-break:keep-all]">
-        {statusNote || pick(`${activeBrush.nameKo} · ${activePaper.nameKo} 조합을 미리보는 중입니다. 필압·기울기·겹칠 패스를 조절해 질감과 소리를 확인하세요.`, `Previewing ${activeBrush.nameEn} on ${activePaper.nameEn}. Adjust pressure, tilt, speed, and passes to inspect tactile grain and Foley.`)}
+        {statusNote || pick(`${activeBrush.nameKo} · ${activePaper.nameKo} 조합을 미리보는 중이에요. 필압·기울기·겹칠 패스를 조절해 질감과 소리를 확인하세요.`, `Previewing ${activeBrush.nameEn} on ${activePaper.nameEn}. Adjust pressure, tilt, speed, and passes to inspect tactile grain and Foley.`)}
       </div>
 
       {/* 6종 건식·갈필 매체 프리셋 + 4종 종이 결 */}

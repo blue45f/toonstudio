@@ -11,7 +11,7 @@ interface AccessReceiptRow { request_digest: string; occurred_at: Date }
 interface GrantRow { user_id: string; can_write: boolean; can_export: boolean; updated_at: Date }
 
 const noAccess = (): BusinessPlanAccess => ({ canRead: false, canWrite: false, canExport: false, canManageAccess: false, canClaimOwnership: false });
-const denied = () => new ForbiddenException("사업계획서 자료에 대한 명시적 접근 권한을 확인할 수 없습니다.");
+const denied = () => new ForbiddenException("사업계획서 자료의 명시적 접근 권한을 확인할 수 없어요.");
 
 export function businessPlanDigest(value: unknown): string {
   const stable = (item: unknown): unknown => {
@@ -26,7 +26,7 @@ export function businessPlanDigest(value: unknown): string {
 }
 
 function unavailable(): ServiceUnavailableException {
-  return new ServiceUnavailableException({ code: "business_plan_storage_unavailable", message: "사업계획서 저장소를 사용할 수 없습니다. 잠시 후 다시 시도해주세요." });
+  return new ServiceUnavailableException({ code: "business_plan_storage_unavailable", message: "사업계획서 저장소를 사용할 수 없어요. 잠시 후 다시 시도해주세요." });
 }
 
 function record(row: BoardRow | undefined, access: BusinessPlanAccess): BusinessPlanRecord {
@@ -39,7 +39,7 @@ function record(row: BoardRow | undefined, access: BusinessPlanAccess): Business
 }
 
 function conflict(currentRevision: number): ConflictException {
-  return new ConflictException({ code: "business_plan_conflict", currentRevision, message: "다른 관리자가 보드를 변경했습니다. 작업을 보관하고 최신 버전을 다시 확인해주세요." });
+  return new ConflictException({ code: "business_plan_conflict", currentRevision, message: "다른 관리자가 보드를 변경했어요. 작업을 보관하고 최신 버전을 다시 확인해주세요." });
 }
 
 @Injectable()
@@ -109,7 +109,7 @@ export class BusinessPlanRepository {
   private async accessReceipt(client: PoolClient, actor: string, mutationId: string, digest: string): Promise<BusinessPlanAccessAck | null> {
     const previous = (await client.query<AccessReceiptRow>("SELECT request_digest,occurred_at FROM admin_business_plan_access_audit WHERE actor_user_id=$1 AND mutation_id=$2", [actor, mutationId])).rows[0];
     if (!previous) return null;
-    if (previous.request_digest !== digest) throw new ConflictException("같은 접근 권한 요청 ID의 내용이 다릅니다. 새 요청 ID로 확인해주세요.");
+    if (previous.request_digest !== digest) throw new ConflictException("같은 접근 권한 요청 ID의 내용이 달라요. 새 요청 ID로 확인해주세요.");
     if (!(previous.occurred_at instanceof Date) || !Number.isFinite(previous.occurred_at.getTime())) throw unavailable();
     return { updatedAt: previous.occurred_at.toISOString(), replayed: true };
   }
@@ -189,7 +189,7 @@ export class BusinessPlanRepository {
       )).rows[0];
       if (previous) {
         if (previous.request_digest !== digest) {
-          throw new ConflictException({ code: "business_plan_mutation_reused", currentRevision: currentRow.revision, message: "같은 저장 요청 ID의 내용이 다릅니다. 최신 보드를 확인한 뒤 새 요청으로 저장해주세요." });
+          throw new ConflictException({ code: "business_plan_mutation_reused", currentRevision: currentRow.revision, message: "같은 저장 요청 ID의 내용이 달라요. 최신 보드를 확인한 뒤 새 요청으로 저장해주세요." });
         }
         const snapshot = (await client.query<BoardRow>(
           "SELECT revision,payload,created_at AS updated_at FROM admin_business_plan_revision WHERE revision=$1", [previous.accepted_revision],

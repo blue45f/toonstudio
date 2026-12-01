@@ -62,7 +62,7 @@ export function sanitizeCreatorMarketplacePortableValue(
       throw new CreatorMarketplacePortableValueError(
         "depth",
         path,
-        `제작 원본의 중첩 깊이가 ${limits.maxDepth}단계를 초과했습니다.`,
+        `제작 원본의 중첩 깊이가 ${limits.maxDepth}단계를 초과했어요.`,
       );
     }
     if (value === null || typeof value === "boolean") return value;
@@ -71,7 +71,7 @@ export function sanitizeCreatorMarketplacePortableValue(
         throw new CreatorMarketplacePortableValueError(
           "string-length",
           path,
-          "제작 원본의 단일 문자열이 허용 길이를 초과했습니다.",
+          "제작 원본의 단일 문자열이 허용 길이를 초과했어요.",
         );
       }
       return value;
@@ -81,7 +81,7 @@ export function sanitizeCreatorMarketplacePortableValue(
         throw new CreatorMarketplacePortableValueError(
           "unsupported-number",
           path,
-          "NaN 또는 무한대는 제작 패키지에 저장할 수 없습니다.",
+          "NaN 또는 무한대는 제작 패키지에 저장할 수 없어요.",
         );
       }
       return value;
@@ -95,7 +95,7 @@ export function sanitizeCreatorMarketplacePortableValue(
       throw new CreatorMarketplacePortableValueError(
         "cycle",
         path,
-        "제작 원본에 순환 참조가 포함되어 있습니다.",
+        "제작 원본에 순환 참조가 포함되어 있어요.",
       );
     }
     ancestors.add(value);
@@ -107,7 +107,7 @@ export function sanitizeCreatorMarketplacePortableValue(
           throw new CreatorMarketplacePortableValueError(
             "entries",
             path,
-            "제작 원본의 데이터 항목 수가 허용 범위를 초과했습니다.",
+            "제작 원본의 데이터 항목 수가 허용 범위를 초과했어요.",
           );
         }
         return Array.from(new Uint8Array(typed.buffer, typed.byteOffset, typed.byteLength));
@@ -119,7 +119,7 @@ export function sanitizeCreatorMarketplacePortableValue(
           throw new CreatorMarketplacePortableValueError(
             "entries",
             path,
-            "제작 원본의 데이터 항목 수가 허용 범위를 초과했습니다.",
+            "제작 원본의 데이터 항목 수가 허용 범위를 초과했어요.",
           );
         }
         return value.map((entry, index) => {
@@ -135,7 +135,7 @@ export function sanitizeCreatorMarketplacePortableValue(
         throw new CreatorMarketplacePortableValueError(
           "cycle",
           path,
-          "DOM·Canvas·렌더러 인스턴스는 제작 원본에 직접 저장할 수 없습니다.",
+          "DOM·Canvas·렌더러 인스턴스는 제작 원본에 직접 저장할 수 없어요.",
         );
       }
       const keys = Object.keys(value).sort((left, right) => left.localeCompare(right));
@@ -144,7 +144,7 @@ export function sanitizeCreatorMarketplacePortableValue(
         throw new CreatorMarketplacePortableValueError(
           "entries",
           path,
-          "제작 원본의 데이터 항목 수가 허용 범위를 초과했습니다.",
+          "제작 원본의 데이터 항목 수가 허용 범위를 초과했어요.",
         );
       }
       const result: Record<string, unknown> = {};
@@ -164,7 +164,7 @@ export function sanitizeCreatorMarketplacePortableValue(
     throw new CreatorMarketplacePortableValueError(
       "serialized-size",
       "$",
-      `제작 패키지가 ${(limits.maxSerializedBytes / 1024 / 1024).toFixed(0)}MB 제한을 초과했습니다.`,
+      `제작 패키지가 ${(limits.maxSerializedBytes / 1024 / 1024).toFixed(0)}MB 제한을 초과했어요.`,
     );
   }
   return sanitized;

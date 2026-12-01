@@ -518,8 +518,8 @@ export function summarizeSfxEnvelopeAuditKo(
       measuredText: `최대 오차 ${Math.max(warped.audit.maxCornerError, warped.audit.maxBoundaryError).toExponential(2)}`,
       thresholdText: "< 1e-9",
       detailKo: boundaryPassed
-        ? "4개 3차 베지어 경계와 모서리가 오차 없이 정확히 맞물렸습니다."
-        : "경계 정점 정합 오차가 허용치를 넘었습니다. 모서리 정규화가 필요합니다.",
+        ? "4개 3차 베지어 경계와 모서리가 오차 없이 정확히 맞물렸어요."
+        : "경계 정점 정합 오차가 허용치를 넘었어요. 모서리 정규화가 필요해요.",
     },
     {
       id: "jacobian-foldover",
@@ -529,9 +529,9 @@ export function summarizeSfxEnvelopeAuditKo(
       thresholdText: "접힘 0건 · det(J) > 0",
       detailKo: foldPassed
         ? warped.wasSafelyClamped
-          ? `과도한 곡률 구부림을 안전 감쇠(${fmtNum(warped.dampingFactor * 100, 1)}%)로 보정해 전 격자 접힘 0건을 확보했습니다.`
-          : "격자 전역에서 야코비안 행렬식이 양수를 유지해 글자 뒤집힘이 없습니다."
-        : "일부 격자 셀에서 글리프가 뒤집히거나 겹칩니다. 안전 감쇠를 켜고 다시 배치하세요.",
+          ? `과도한 곡률 구부림을 안전 감쇠(${fmtNum(warped.dampingFactor * 100, 1)}%)로 보정해 전 격자 접힘 0건을 확보했어요.`
+          : "격자 전역에서 야코비안 행렬식이 양수를 유지해 글자 뒤집힘이 없어요."
+        : "일부 격자 셀에서 글리프가 뒤집히거나 겹쳐요. 안전 감쇠를 켜고 다시 배치하세요.",
     },
     {
       id: "fill-inner-contrast",
@@ -540,8 +540,8 @@ export function summarizeSfxEnvelopeAuditKo(
       measuredText: `${fmtNum(outline.fillToInnerContrast, 2)}:1 (OKLab ΔE ${fmtNum(outline.fillToInnerOklabDeltaE, 2)})`,
       thresholdText: `>= ${fmtNum(outline.targetContrastRatio, 1)}:1`,
       detailKo: fillInnerPassed
-        ? "글자 본문과 내부 색테 경계가 또렷하게 분리되어 획 윤곽이 뭉개지지 않습니다."
-        : "본문 색과 내부 색테 대비가 부족합니다. 명도 차이를 더 벌려 주세요.",
+        ? "글자 본문과 내부 색테 경계가 또렷하게 분리되어 획 윤곽이 뭉개지지 않아요."
+        : "본문 색과 내부 색테 대비가 부족해요. 명도 차이를 더 벌려 주세요.",
     },
     {
       id: "dual-ring-bg-contrast",
@@ -550,8 +550,8 @@ export function summarizeSfxEnvelopeAuditKo(
       measuredText: `최악 ${fmtNum(outline.worstDualRingBackgroundContrast, 2)}:1 (무아웃라인 대비 ×${fmtNum(outline.contrastImprovementMultiplier, 2)})`,
       thresholdText: `전 배경 >= ${fmtNum(outline.targetContrastRatio, 1)}:1`,
       detailKo: dualBgPassed
-        ? `배경 표본 ${String(outline.sampleEvaluations.length)}곳 모두에서 이중 링이 효과음을 안정적으로 띄워 줍니다.`
-        : "일부 배경 구간에서 효과음이 묻힙니다. 외부 보호 할로 명도를 재조정하세요.",
+        ? `배경 표본 ${String(outline.sampleEvaluations.length)}곳 모두에서 이중 링이 효과음을 안정적으로 띄워 줘요.`
+        : "일부 배경 구간에서 효과음이 묻혀요. 외부 보호 할로 명도를 재조정하세요.",
     },
     {
       id: "wgsl-shader",
@@ -560,8 +560,8 @@ export function summarizeSfxEnvelopeAuditKo(
       measuredText: `${String(wgslValidation.uniformBufferByteLength)}B 유니폼 · 바인딩 ${String(wgslValidation.bindingCount)}개`,
       thresholdText: "64B 16B 정렬 · fwidth AA · 오류 0건",
       detailKo: wgslPassed
-        ? "64바이트 유니폼 정렬과 fwidth 안티앨리어싱 규격을 모두 충족해 즉시 렌더 파이프라인에 올릴 수 있습니다."
-        : `WGSL 검증 오류 ${String(wgslValidation.errors.length)}건을 먼저 정리해야 합니다.`,
+        ? "64바이트 유니폼 정렬과 fwidth 안티앨리어싱 규격을 모두 충족해 즉시 렌더 파이프라인에 올릴 수 있어요."
+        : `WGSL 검증 오류 ${String(wgslValidation.errors.length)}건을 먼저 정리해야 해요.`,
     },
   ];
 
@@ -578,7 +578,7 @@ export function summarizeSfxEnvelopeAuditKo(
   const headlineKo = `[${statusTag}] "${warped.text}" ${presetLabelKo} 레터링 검수 — 접힘 ${String(warped.audit.foldOverCount)}건, 배경 대비 ${fmtNum(outline.worstDualRingBackgroundContrast, 1)}:1`;
 
   const datePrefix = input.generatedDateIso ? `[${input.generatedDateIso}] ` : "";
-  const summaryParagraphKo = `${datePrefix}"${warped.text}"(${String(warped.glyphs.length)}자)를 ${presetLabelKo} Coons 패치에 배치하고 배경 표본 ${String(outline.sampleEvaluations.length)}곳의 명암을 점검했습니다. 무아웃라인 상태 최악 대비 ${fmtNum(outline.worstNoOutlineContrast, 2)}:1 구간을 이중 링 할로(내부 ${fmtNum(outline.innerStrokePx, 1)}px · 외부 ${fmtNum(outline.outerHaloPx, 1)}px)로 보강해 최소 ${fmtNum(outline.worstDualRingBackgroundContrast, 2)}:1(×${fmtNum(outline.contrastImprovementMultiplier, 2)} 개선)까지 끌어올렸습니다.`;
+  const summaryParagraphKo = `${datePrefix}"${warped.text}"(${String(warped.glyphs.length)}자)를 ${presetLabelKo} Coons 패치에 배치하고 배경 표본 ${String(outline.sampleEvaluations.length)}곳의 명암을 점검했어요. 무아웃라인 상태 최악 대비 ${fmtNum(outline.worstNoOutlineContrast, 2)}:1 구간을 이중 링 할로(내부 ${fmtNum(outline.innerStrokePx, 1)}px · 외부 ${fmtNum(outline.outerHaloPx, 1)}px)로 보강해 최소 ${fmtNum(outline.worstDualRingBackgroundContrast, 2)}:1(×${fmtNum(outline.contrastImprovementMultiplier, 2)} 개선)까지 끌어올렸어요.`;
 
   const bulletLinesKo: string[] = [
     `워프 안전성: 최소 야코비안 det(J) ${fmtNum(warped.audit.minJacobianDet, 1)}, 접힘 ${String(warped.audit.foldOverCount)}건, 아크 회전 폭 ${fmtNum(warped.arcAngleSpanDeg, 1)}°`,

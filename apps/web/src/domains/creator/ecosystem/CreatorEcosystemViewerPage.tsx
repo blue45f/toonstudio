@@ -54,7 +54,7 @@ export function CreatorEcosystemViewerPage() {
   const [curiosity, setCuriosity] = useState(3);
   const [comment, setComment] = useState("");
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("패키지는 이 브라우저에서만 읽으며 서버에 업로드하지 않습니다.");
+  const [notice, setNotice] = useState("패키지는 이 브라우저에서만 읽으며 서버에 업로드하지 않아요.");
   const [manualFeedback, setManualFeedback] = useState(false);
 
   const load = async (file: File | undefined) => {
@@ -62,7 +62,7 @@ export function CreatorEcosystemViewerPage() {
     setError("");
     try {
       const next = parsePackage(await readEcosystemJson(file));
-      if (!next) throw new Error("지원하는 베타 검토 또는 제작 과정 패키지가 아닙니다.");
+      if (!next) throw new Error("지원하는 베타 검토 또는 제작 과정 패키지가 아니에요.");
       setLoaded(next);
       setPageIndex(0); setPanelId(""); setNotice(creatorSub2StatusText("studio.creatorSub2.status.ecosystem.viewer.packageOpened", "패키지를 검증해 열었어요. 편집 원본이나 API 키는 포함되지 않아요."));
     } catch (cause) { setLoaded(null); setError(cause instanceof Error ? cause.message : creatorSub2StatusText("studio.creatorSub2.status.ecosystem.viewer.packageReadFailed", "패키지를 읽지 못했어요.")); }
@@ -80,7 +80,7 @@ export function CreatorEcosystemViewerPage() {
       documentId: loaded.value.documentId, feedback: [feedback],
     });
     downloadEcosystemJson(`${loaded.value.id}-feedback.json`, result);
-    setNotice("검토 응답 파일을 만들었습니다. 원고 제작자에게 직접 전달하세요.");
+    setNotice("검토 응답 파일을 만들었어요. 원고 제작자에게 직접 전달하세요.");
   };
 
   const known = feedbackTarget(loaded);
@@ -90,7 +90,7 @@ export function CreatorEcosystemViewerPage() {
     <header className="mt-3 flex gap-6">
       <div className="min-w-0 max-w-3xl flex-1"><p className="text-xs font-black uppercase tracking-[0.18em] text-accent">PORTABLE REVIEW</p>
         <h1 className="mt-2 text-3xl font-black text-fg sm:text-5xl">검토와 제작 과정을 파일 하나로 여세요.</h1>
-        <p className="mt-3 text-sm leading-7 text-fg-2">로그인이나 공개 링크 없이, 제작자가 보낸 축소 미리보기 패키지를 로컬에서 검토합니다. 파일 자체의 출처와 권리를 별도로 확인하세요.</p>
+        <p className="mt-3 text-sm leading-7 text-fg-2">로그인이나 공개 링크 없이, 제작자가 보낸 축소 미리보기 패키지를 로컬에서 검토해요. 파일 자체의 출처와 권리를 별도로 확인하세요.</p>
       </div>
       <div className="hidden w-60 shrink-0 self-center lg:block xl:w-72" aria-hidden="true">
         <SectionArt image="community" className="aspect-[16/10] w-full rounded-2xl border border-line object-cover" />
@@ -111,7 +111,7 @@ export function CreatorEcosystemViewerPage() {
       </div>
       <form className="rounded-2xl border border-line bg-card p-5" onSubmit={event => { event.preventDefault(); exportFeedback(); }}>
         <h2 className="flex items-center gap-2 text-lg font-black text-fg"><MessageSquareText size={18} className="text-accent" /> 독자 검토</h2>
-        <p className="mt-2 text-xs leading-5 text-fg-3">이해도와 가독성을 묻습니다. 그림 수정 지시나 작가 평가 대신 독자로서 실제로 느낀 점을 적어 주세요.</p>
+        <p className="mt-2 text-xs leading-5 text-fg-3">이해도와 가독성을 물어요. 그림 수정 지시나 작가 평가 대신 독자로서 실제로 느낀 점을 적어 주세요.</p>
         <label className="mt-4 block text-sm font-bold text-fg-2">검토 컷
           <select className={`${CONTROL} mt-1`} value={panelId} onChange={event => setPanelId(event.target.value)}><option value="">페이지 전체</option>
             {loaded.value.pages[pageIndex]?.panels.map(panel => <option key={panel.id} value={panel.id}>{panel.label}</option>)}</select></label>
@@ -125,7 +125,7 @@ export function CreatorEcosystemViewerPage() {
     </section> : null}
     {loaded?.kind === "review" ? <section className="mt-8 rounded-2xl border border-line bg-panel/50 p-4" aria-labelledby="ecosystem-review-heading">
       <h2 id="ecosystem-review-heading" className="text-xl font-black text-fg"><bdi>{loaded.value.title}</bdi></h2>
-      <p className="mt-2 text-sm leading-6 text-fg-2">{bt("텍스트 검토 패키지입니다. 작품 본문은 작가에게서 따로 받아 읽고, 아래 구성을 기준으로 의견을 남겨 주세요.", "This is a text review package. Read the story itself separately from the author, then leave feedback based on the outline below.")}</p>
+      <p className="mt-2 text-sm leading-6 text-fg-2">{bt("텍스트 검토 패키지예요. 작품 본문은 작가에게서 따로 받아 읽고, 아래 구성을 기준으로 의견을 남겨 주세요.", "This is a text review package. Read the story itself separately from the author, then leave feedback based on the outline below.")}</p>
       <ol className="mt-3 grid gap-1 text-sm text-fg-2 sm:grid-cols-2">{loaded.value.pages.map((page, index) => <li key={page.id}><span className="tabular-nums text-fg-3">{index + 1}.</span> <bdi>{page.label}</bdi></li>)}</ol>
       {loaded.value.questions.length ? <ul className="mt-3 list-disc pl-5 text-sm text-fg-2">{loaded.value.questions.map(question => <li key={question}><bdi>{question}</bdi></li>)}</ul> : null}
     </section> : null}

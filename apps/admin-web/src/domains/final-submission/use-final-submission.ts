@@ -50,7 +50,7 @@ export function useFinalSubmission(userIdentity: string) {
     verified.current = false; dirtyRef.current = false; revisionRef.current = null;
     setBoard(null); setHistory([]); setRevision(null); setUpdatedAt(null); setDirty(false); setDenied(true);
     setAccessVerified(false); setSaving(false); setLoading(false); setHasPendingSave(false); setNotice("");
-    setError("최종 제출 점검의 개인 자료 접근 권한을 확인하지 못해 기록을 숨겼습니다.");
+    setError("최종 제출 점검의 개인 자료 접근 권한을 확인하지 못해 기록을 숨겼어요.");
     window.dispatchEvent(new Event("toonstudio:final-submission-access-denied"));
   }, []);
 
@@ -69,14 +69,14 @@ export function useFinalSubmission(userIdentity: string) {
         verified.current = true; setAccessVerified(true);
         if (!pending.current && result.revision !== revisionRef.current) {
           conflictRef.current = true; setConflict(true);
-          setError("다른 창에서 저장 기록이 바뀌었습니다. 현재 초안을 백업한 뒤 최신 기록을 다시 읽어 주세요.");
+          setError("다른 창에서 저장 기록이 바뀌었어요. 현재 초안을 백업한 뒤 최신 기록을 다시 읽어 주세요.");
         }
       } else accept(result);
-      setNotice(result.board ? "내 계정의 서버 기록을 불러왔습니다." : "내 계정의 빈 점검 보드입니다. Sites JSON을 가져오거나 확인한 자료부터 기록할 수 있습니다.");
+      setNotice(result.board ? "내 계정의 서버 기록을 불러왔어요." : "내 계정의 빈 점검 보드예요. Sites JSON을 가져오거나 확인한 자료부터 기록할 수 있어요.");
     } catch (cause) {
       if (!mounted.current || controller.signal.aborted || run !== sequence.current || authority !== authEpoch.current) return;
       if (finalSubmissionAccessDenied(cause)) { revoke(); return; }
-      setError(`서버 기록을 확인하지 못했습니다. 기존 기록은 그대로 유지됩니다. ${message(cause)}`);
+      setError(`서버 기록을 확인하지 못했어요. 기존 기록은 그대로 유지돼요. ${message(cause)}`);
     } finally {
       if (mounted.current && run === sequence.current) setLoading(false);
     }
@@ -111,8 +111,8 @@ export function useFinalSubmission(userIdentity: string) {
 
   function apply(candidate: BoardState, description: string, importing: boolean): string | null {
     if (!verified.current || !current.current || revisionRef.current === null) return "개인 자료 접근 권한과 서버 기록을 먼저 확인해 주세요.";
-    if (saveLock.current || pending.current) return "앞선 저장 결과를 먼저 확인해 주세요. 같은 요청으로 재시도할 수 있습니다.";
-    if (conflictRef.current) return "저장 버전 충돌을 먼저 해결해 주세요. 초안을 백업한 뒤 최신 기록을 읽을 수 있습니다.";
+    if (saveLock.current || pending.current) return "앞선 저장 결과를 먼저 확인해 주세요. 같은 요청으로 재시도할 수 있어요.";
+    if (conflictRef.current) return "저장 버전 충돌을 먼저 해결해 주세요. 초안을 백업한 뒤 최신 기록을 읽을 수 있어요.";
     if (!description.trim() || description.length > 500) return "변경 설명은 1~500자로 기록해 주세요.";
     const versioned = { ...candidate, revision: revisionRef.current };
     const normalized = importing && baseline.current === null
@@ -121,7 +121,7 @@ export function useFinalSubmission(userIdentity: string) {
     const result = parseFinalSubmissionBoard(normalized, baseline.current ?? undefined);
     if (!result.ok) return result.errors.join(" · ");
     current.current = result.value; dirtyRef.current = true; summary.current = description.trim();
-    setBoard(result.value); setDirty(true); setNotice("변경을 화면에 반영했습니다. 상단의 서버 저장을 눌러 보관하세요.");
+    setBoard(result.value); setDirty(true); setNotice("변경을 화면에 반영했어요. 위쪽 ‘서버에 저장’을 눌러 보관하세요.");
     return null;
   }
 
@@ -147,19 +147,19 @@ export function useFinalSubmission(userIdentity: string) {
       if (!mounted.current || controller.signal.aborted || run !== sequence.current || authority !== authEpoch.current) return;
       accept(result);
       setNotice(result.revision > transaction.expectedRevision + 1
-        ? "이 요청은 이미 저장되어 있습니다. 서버의 최신 기록을 불러왔습니다."
-        : "내 계정의 최종 제출 점검 기록을 서버에 저장했습니다.");
+        ? "이 요청은 이미 저장돼 있어요. 서버의 최신 기록을 불러왔어요."
+        : "내 계정의 최종 제출 점검 기록을 서버에 저장했어요.");
     } catch (cause) {
       if (!mounted.current || controller.signal.aborted || run !== sequence.current || authority !== authEpoch.current) return;
       if (finalSubmissionAccessDenied(cause)) { revoke(); return; }
       if (finalSubmissionConflict(cause)) {
         pending.current = null; conflictRef.current = true; setHasPendingSave(false); setConflict(true);
-        setError("다른 창의 변경을 보호하기 위해 저장을 중단했습니다. 현재 초안을 백업한 뒤 최신 기록을 다시 읽어 주세요.");
+        setError("다른 창의 변경을 지키려고 저장을 중단했어요. 현재 초안을 백업한 뒤 최신 기록을 다시 읽어 주세요.");
       } else if (finalSubmissionInputRejected(cause)) {
         pending.current = null; setHasPendingSave(false);
-        setError(`서버가 입력을 거절했습니다. 초안은 유지됩니다. 내용을 보완한 뒤 다시 저장하세요. ${message(cause)}`);
+        setError(`서버가 입력을 거절했어요. 초안은 그대로 남아 있어요. 내용을 보완한 뒤 다시 저장하세요. ${message(cause)}`);
       } else {
-        setError(`저장 결과를 확인하지 못했습니다. 입력을 유지하고 같은 요청으로 재시도합니다. ${message(cause)}`);
+        setError(`저장 결과를 확인하지 못했어요. 입력은 그대로 두고 같은 요청으로 다시 시도해요. ${message(cause)}`);
       }
       dirtyRef.current = true; setDirty(true);
     } finally {
@@ -179,7 +179,7 @@ export function useFinalSubmission(userIdentity: string) {
     } catch (cause) {
       if (!mounted.current || run !== sequence.current || authority !== authEpoch.current) return null;
       if (finalSubmissionAccessDenied(cause)) revoke();
-      else setError(`내보내기 권한을 확인하지 못했습니다. ${message(cause)}`);
+      else setError(`내보내기 권한을 확인하지 못했어요. ${message(cause)}`);
       return null;
     }
   }

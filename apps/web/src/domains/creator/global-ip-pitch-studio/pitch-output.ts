@@ -75,7 +75,7 @@ export function exportPitchBibleMarkdown(deck: PitchBibleDeck, auditInput?: Pitc
     `- **${isEn ? "Findings" : "진단 결과"}**: ${isEn ? "Blockers" : "차단"} ${audit.blockerCount} / ${isEn ? "Warnings" : "경고"} ${audit.warningCount} / ${isEn ? "Exaggeration flags" : "과장 감지"} ${audit.exaggerationIssues.length}`,
     ...(audit.issues.length > 0
       ? audit.issues.map((i) => `- [${i.severity.toUpperCase()}] (${i.slideId}) ${isEn ? i.titleEn : i.titleKo} — ${isEn ? i.fixHintEn : i.fixHintKo}`)
-      : [`- ${isEn ? "No blocking or exaggeration issues detected." : "누락 및 과장 경고 없이 피칭 준비 기준을 충족합니다."}`]),
+      : [`- ${isEn ? "No blocking or exaggeration issues detected." : "누락 및 과장 경고 없이 피칭 준비 기준을 충족해요."}`]),
   ].join("\n");
 }
 

@@ -71,7 +71,7 @@ const DEFAULTS: AppConfig = {
   showSynopsis: true,
   showRelatedInfo: true,
   maintenanceModeEnabled: false,
-  maintenanceMessage: "시스템 점검 중입니다.",
+  maintenanceMessage: "시스템 점검 중이에요.",
 };
 const CONFIG_KEY = "config";
 const MAX_MAINTENANCE_MESSAGE_LENGTH = 500;

@@ -191,7 +191,7 @@ interface StudioFilterGalleryStack {
 공개 강좌 주소를 함께 적었다(강좌는 범위·기본값을 밝히지 않아 범위·기본값은 여기서 정했다).
 
 <!-- gallery-table:start -->
-총 136종 · 예술 효과 17 · 붓 터치 7 · 스케치 15 · 텍스처 6 · 스타일화 8 · 왜곡 12 · 픽셀화 10 · 렌더 14 · 노이즈 6 · 흐림 8 · 색 15 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
+총 139종 · 예술 효과 17 · 붓 터치 7 · 스케치 15 · 텍스처 6 · 스타일화 9 · 왜곡 12 · 픽셀화 10 · 렌더 15 · 노이즈 6 · 흐림 9 · 색 15 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 7
 
 ### 예술 효과 (`artistic`)
 
@@ -270,6 +270,7 @@ interface StudioFilterGalleryStack {
 | `stylize.engrave` | 판화 | 높이만큼의 가로 띠마다 띠의 어두운 정도에 비례하는 굵기의 검은 가로선을 새겨 동판화처럼 만듭니다. | GIMP · 판화(Engrave) | 높이, 선 굵기 제한 | 1 |
 | `stylize.perspective-extrude` | 원근 돌출 | 그림·글자의 모양을 소실점 쪽으로 깊이만큼 밀어 낸 입체의 옆면을 측면 색과 깊이 음영으로 원본 뒤에 그려 입체 글자처럼 만듭니다(옆면 알파는 모양 알파, 불투명한 픽셀은 그대로). | ibisPaint · 입체화(원근)(Extrude Perspective)<br>https://ibispaint.com/lecture/index.jsp?no=136 | 소실점 X, 소실점 Y, 깊이, 측면 색, 음영 | 5 |
 | `stylize.parallel-extrude` | 평행 돌출 | 모양을 한 방향으로 나란히 밀어 낸 입체의 옆면을 그림 뒤에 그립니다. 먼 쪽일수록 음영만큼 어둡습니다. | ibisPaint X · 입체화(평행)(Extrude: Parallel) | 방향, 깊이, 측면 색, 음영 | 2.1 |
+| `stylize.waterdrop` | 물방울(둥글게) | 그린 점과 모양을 유리 위에 맺힌 둥근 물방울로 바꿉니다. 방울마다 제 크기로 둥근 돔 높이를 만들어 광원 쪽에 반짝임, 기울어진 테두리에 진한 물빛, 반대쪽 밖에 그림자를 둡니다(무작위 없음). | ibisPaint X · 물방울(둥글게)(Waterdrop (Rounded)) | 광원 방향, 그림자 거리, 평평함, 높이, 반짝임, 그림자, 물 진하기 | 4.9 |
 
 ### 왜곡 (`distort`)
 
@@ -317,6 +318,7 @@ interface StudioFilterGalleryStack {
 | `render.maze` | 미로 | 시드로 정해지는 완전 미로를 벽 색과 길 색으로 그려 이미지에 합성합니다. | GIMP · 미로 | 칸 크기, 생성 방식, 벽 색, 길 색, 합성 방식 | 0.5 |
 | `render.sinus` | 사인 패턴 | 서로의 위상을 흔드는 두 사인파로 두 색 물결 무늬를 만들어 합성합니다. | GIMP · 사인(Sinus) | 가로 배율, 세로 배율, 복잡도, 색 1, 색 2, 합성 방식 | 1 |
 | `render.difference-clouds` | 차이 구름 | 프랙털 구름을 만들어 이미지와 차이(\|원본 − 구름\|)로 섞습니다. | Photoshop · 차이 구름 | 구름 크기, 세부 단계 | 3.5 |
+| `render.qr-code` | QR 코드 | 글자나 주소를 QR 코드로 만들어 정한 크기·위치·색으로 그림 위에 그립니다. 밝은 칸 칠하기를 끄면 어두운 칸만 그립니다. | ibisPaint X · 그리기 필터 QR 코드(Filter (Draw): QR Code)<br>https://ibispaint.com/lecture/index.jsp?no=145 | 글자, 오류 정정, 크기, 가로 위치, 세로 위치, 여백, 어두운 칸 색, 밝은 칸 색, 밝은 칸·여백 칠하기 | 0.2 |
 | `render.wave-gradation` | 파형 그라데이션 | 두 색 사이를 되풀이하는 물결 그라데이션을 평행선·동심원·방사선 모양으로 만들어 합성하며, 대비를 올리면 또렷한 줄무늬가 됩니다. | ibisPaint X · 평행 그라데이션(Parallel Gradation)<br>ibisPaint X · 동심원 그라데이션(Concentric Gradation)<br>ibisPaint X · 방사선 그라데이션(Radial Line Gradation) | 종류, 파장, 방사선 수, 대비, 위상, 각도, 중심 X, 중심 Y, 색 1, 색 2, 합성 방식 | 1.2 |
 | `render.traditional-pattern` | 전통 문양 | 청해파·삼잎·귀갑·칠보·바둑판·비늘·화살깃 무늬를 크기·각도·밀도·선 굵기와 두 색으로 그려 합성합니다. 투명 바탕이면 무늬만 덮고, 무작위 색이면 무늬마다 색이 달라집니다. | MediBang Paint · 和柄フィルター(이름·크기·각도·밀도·투명 바탕·색 바꾸기·무작위 색)<br>https://medibangpaint.com/use/2018/08/wagara/ | 무늬, 크기, 각도, 밀도, 선 굵기, 무늬 색, 바탕 색, 투명 바탕, 색 바꾸기, 무작위 색, 합성 방식 | 1.8 |
 | `render.two-tone-noise` | 두 색 노이즈 | 층층이 쌓은 기울기 노이즈로 두 색 사이를 칠합니다. 지속성은 잔무늬의 세기, 컷오프는 색 2, 감마는 색 1 의 몫을 늘리고, 가로·세로 늘이기와 각도로 나뭇결·빗줄기처럼 길게 늘입니다. | MediBang Paint · 커스텀 노이즈(Custom Noise: 색 1·2, 불투명도, X·Y, 각도, 옥타브, 지속성, 컷오프, 감마, 오프셋, 합성 방식)<br>https://medibangpaint.com/en/medibang-pro/manual/effects/custom_noise/ | 색 1, 색 2, 크기, 옥타브, 지속성, 컷오프, 감마, 오프셋, 가로 늘이기, 세로 늘이기, 각도, 포스터화, 합성 방식, 불투명도 | 3.6 |
@@ -342,6 +344,7 @@ interface StudioFilterGalleryStack {
 | `blur.average` | 평균색 | 그림 전체를 그 평균색 한 가지로 칠합니다(알파는 그대로라 모양은 남습니다). 섞기로 원본과 섞습니다. | Photopea · 평균(Average) | 섞기 | 0.35 |
 | `blur.frosted-glass` | 젖빛 유리 | 픽셀마다 가까운 픽셀을 무작위로 가져와 젖빛 유리 너머로 보는 듯 흐립니다. 보통은 모든 방향, 확대는 가운데에서 바깥 방향, 이동은 각도 방향으로만 퍼뜨립니다. | ibisPaint X · 젖빛 유리(Frosted Glass: 보통·확대·이동) | 종류, 반경, 편차, 각도 | 2.6 |
 | `blur.lens-bokeh` | 렌즈 흐림 | 카메라 렌즈처럼 원·다각형 조리개 모양으로 흐리며, 빛 문턱보다 밝은 곳에 밝기만큼 무게를 더 줘 빛 방울(보케)이 번져 보이게 합니다. | MediBang Paint · 렌즈 블러(Lens Blur: 반경·밝기)<br>ibisPaint X · 렌즈 블러(Lens Blur: 반경·밝기·방향) | 반경, 밝기, 빛 문턱, 조리개, 방향 | 6.5 |
+| `blur.iris` | 아이리스 흐림 | 타원 가운데는 또렷하게 두고 윤곽으로 갈수록 흐려지게 합니다. 타원 밖은 흐림 값만큼 흐려 초점이 맞은 듯 보입니다(선명한 안쪽 비율, 픽셀마다 다른 반경을 누적합 표 상자 흐림 3번으로, 알파 곱 평면). | Photopea · 흐림 갤러리 아이리스 흐림(Blur Gallery: Iris Blur) | 중심 X, 중심 Y, 가로 크기, 세로 크기, 기울기, 선명한 안쪽, 흐림 | 10 |
 | `blur.motion` | 움직임 흐림 | 각도 방향 직선을 따라 거리만큼 평균해 움직이는 느낌을 줍니다. 앞으로·뒤로를 고르면 한쪽으로만 꼬리를 끌고, 가운데 무겁게 방식은 원래 자리를 더 남깁니다. | CLIP STUDIO PAINT · 움직임 흐림(Motion blur: 세기·각도·흐림 방향·방식)<br>Procreate · 원근 흐림 방향(Perspective Blur: Directional)<br>https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm | 거리, 각도, 흐림 방향, 방식 | 5.7 |
 | `blur.radial` | 방사 흐림 | 중심에서 뻗는 반직선을 따라 평균해 중심으로 빨려 들거나 튀어나오는 줌 느낌을 줍니다. 바깥쪽·안쪽을 고르면 한쪽으로만 꼬리를 끌고, 중심은 그림 크기의 % 로 옮깁니다. | CLIP STUDIO PAINT · 방사 흐림(Radial blur: 세기·방향·방식·중심)<br>Procreate · 원근 흐림 위치(Perspective Blur: Positional)<br>https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm | 세기, 중심 X, 중심 Y, 방향, 방식 | 16 |
 | `blur.spin` | 회전 흐림 | 중심 둘레의 원·타원 호를 따라 회전각만큼 평균해 도는 느낌을 줍니다. 오른쪽·왼쪽을 고르면 한쪽으로만 꼬리를 끌고, 모양(100% 원)과 기울기로 타원을 정합니다. | CLIP STUDIO PAINT · 회전 흐림(Spin blur: 세기·방향·모양·기울기·중심)<br>https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm | 세기(회전각), 중심 X, 중심 Y, 방향, 모양, 기울기, 방식 | 18.3 |
@@ -430,12 +433,18 @@ interface StudioFilterGalleryStack {
   (극좌표·직교 좌표 변환, 위상, 위아래 여백, 좌우 여백).
 - 평행 돌출(`stylize.parallel-extrude`): ibisPaint X 강좌 [Filter (Style): Extrude](https://ibispaint.com/lecture/index.jsp?no=136)
   (입체화 평행·원근, 깊이와 색). 원근판은 2026-11-29 의 `stylize.perspective-extrude` 다.
+- 물방울(둥글게)(`stylize.waterdrop`): ibisPaint X 강좌 [Filter (Style): Waterdrop (Rounded)](https://ibispaint.com/lecture/index.jsp?no=144)
+  (새 레이어에 그린 빗방울 점 → 유리 위 빗방울, 광원 위치·거리·평평함·높이). 광원은 위치 대신 방향으로 받고, 반짝임·그림자 세기와 물
+  진하기는 여기서 더했다. 돔 높이·음영·그림자 식은 공개 설명만 보고 정한 해석이다.
 - 사각형 모자이크(`pixelate.square`): MediBang Paletta 설명서 [Mosaic](https://medibangpaint.com/en/medibang-pro/manual/effects/mosaic/)
   (세기 2~256, 기본 16)와 ibisPaint X 강좌 [Filter (Blur): Mosaic](https://ibispaint.com/lecture/index.jsp?no=65). 각도는 다른 격자
   모자이크처럼 더했다.
 - 렌즈 흐림(`blur.lens-bokeh`): MediBang Paletta 설명서 [Blur](https://medibangpaint.com/en/medibang-pro/manual/effects/blur_types/)의
   Lens Blur(빛을 강조하며 흐림, 반경·밝기)와 ibisPaint X 강좌 [Filter (Blur): Lens Blur](https://ibispaint.com/lecture/index.jsp?no=120)
   (반경·밝기·방향). 강좌가 "방향"의 뜻을 밝히지 않아 조리개(다각형) 회전으로 정했고, 빛 문턱·조리개 모양은 여기서 더했다.
+- 아이리스 흐림(`blur.iris`): Photopea 설명서 [Blur Gallery Filter](https://www.photopea.com/learn/blur-gallery)의 Iris Blur(그림 위
+  타원, 가운데 흐림 0 에서 윤곽 쪽으로 정한 값까지 서서히 커짐). 캔버스 조절점 대신 슬라이더로 받고, 선명한 안쪽 비율은 여기서
+  더했다. 여러 핀의 필드 흐림·경로 흐림은 아직 없다.
 - 결정화(`pixelate.crystallize`): CLIP STUDIO PAINT 사용 설명서 [Filters](https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm)
   의 Crystallize(결정·보석 같은 무작위 모자이크, 칸 크기, 무작위도는 0 이면 완전한 격자, 타일링은 텍스처로 이음매 없이 반복되게
   가장자리를 맞춤). 칸은 씨앗점마다 가장 가까운 영역(보로노이)이고 칸 색은 격자 모자이크와 같은 알파 가중 평균이다.
@@ -443,6 +452,11 @@ interface StudioFilterGalleryStack {
   (이름·크기·각도·밀도(일부 무늬만)·투명 바탕·색 바꾸기·무작위 색)와 [유카타 그리기](https://medibangpaint.com/en/use/2019/08/draw-a-yukata-using-a-traditional-japanese-pattern-filter/).
   무늬 일곱 가지(청해파·삼잎·귀갑·칠보·바둑판·비늘·화살깃)는 오래된 공유 문양을 기하로 새로 그렸고 앱의 무늬 목록·타일 이미지는
   쓰지 않았다. 앱은 전경색·배경색을 쓰지만 갤러리 효과는 현재 색을 받지 않아 무늬 색·바탕 색을 매개변수로 둔다.
+- QR 코드(`render.qr-code`): ibisPaint X 강좌 [Filter (Draw): QR Code](https://ibispaint.com/lecture/index.jsp?no=145)(글자를
+  넣고 크기·색을 고른 뒤 위치를 정함). 기호(모듈 행렬)는 ISO/IEC 18004 를 구현한 `qrcode` 패키지(MIT, 이미 제품 의존성)가
+  만들고 그리기만 새로 썼다. 위치는 캔버스 위 끌기 대신 % 슬라이더이고, 오류 정정 단계·여백·밝은 칸 칠하기는 여기서 더했다.
+  글자 입력을 위해 갤러리 매개변수에 한 줄 글자 칸(`text`, 제어 문자 빼고 최대 글자 수로 자름)을 더했다. "QR Code" 는
+  DENSO WAVE INCORPORATED 의 등록상표다.
 - 톤 지우기(`noise.remove-tones`): CLIP STUDIO PAINT 사용 설명서 [Smart Tools](https://help.clip-studio.com/en-us/manual_en/390_filters/Smart_Tools.htm)
   의 Remove tones(래스터 레이어의 스크린톤을 지우거나 회색으로 바꿈). 설명서 기능은 서버 해석이지만 여기서는 기기 안 연결 성분
   분석(점 크기 이하로 떨어진 어두운 묶음 = 망점)으로 근사한다.
@@ -649,7 +663,15 @@ interface StudioFilterGalleryStack {
     그래서 센 소용돌이·짧은 흐름 물결·센 빗질로 고리가 픽셀보다 가늘게 감긴 곳에는 점 잡티(앨리어싱)가 남는다.
   - 물 고리와 종이 바탕은 같은 종이 색이고, 원본 그림 바탕은 그림 밖을 가장자리 색으로 늘인다. 물 위에서 흐르는 과정(애니메이션)·
     프리셋·물감 번짐(종이에 떠낼 때의 스밈)은 없다.
-- QR 코드 그리기(ibisPaint "Filter (Draw): QR Code")는 갤러리 매개변수에 글자 입력 컨트롤이 없어 아직 없다.
+- QR 코드(2026-12-01 추가, 글자 1개·선택 1개·슬라이더 4개·색 2개·토글 1개):
+  - 글자를 받으려고 갤러리 매개변수에 한 줄 글자 칸(`text`)을 더했다. 등록부 정규화와 커널 읽기가 같은 정리(제어 문자 빼기, 최대
+    글자 수를 코드 포인트로 자르기)를 거친다. 생존 시험(64×48 그림 세 장)에서 모든 컨트롤이 산다. 밝은 칸 색은 밝은 칸 칠하기를
+    끄면 쓰이지 않는다.
+  - 칸이 픽셀보다 작으면(작은 크기·긴 글자) 넓이는 그대로 덮지만 회색 섞임이 많아 스캔이 어려울 수 있다. 위치는 캔버스 위 끌기
+    대신 % 슬라이더이고, 앱이 쓰는 전경색 대신 두 색을 매개변수로 받는다.
+  - 작업량: 512² 기본값(크기 35%) 0.2, QR 넓이(크기의 제곱)에 비례해 100% 에서 1.15(실측 1.06). 약 300자·오류 정정 H 같은 긴
+    글자는 기호 만들기(마스크 8개 평가)에 그림 크기와 상관없이 몇 ms 가 들어 512² 에서 약 2단위였다. 큰 그림일수록 픽셀당 몫이
+    줄어 모델에는 넣지 않았다.
 - 미구현:
   - 겹별 썸네일 미리보기
   - 사용자 프리셋 저장·공유

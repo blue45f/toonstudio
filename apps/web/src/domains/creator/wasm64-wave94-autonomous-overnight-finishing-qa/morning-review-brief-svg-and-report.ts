@@ -344,7 +344,7 @@ export function summarizeMorningQaBriefKo(runResult: OvernightSelfHealingRunResu
   lines.push("");
   lines.push(`1. 야간 자동 복구 완료 (${appliedPatches.length}건)`);
   if (appliedPatches.length === 0) {
-    lines.push("- 자동 복구 대상이 없었습니다.");
+    lines.push("- 자동 복구 대상이 없었어요.");
   } else {
     for (let i = 0; i < appliedPatches.length; i += 1) {
       const p = appliedPatches[i];
@@ -355,7 +355,7 @@ export function summarizeMorningQaBriefKo(runResult: OvernightSelfHealingRunResu
   lines.push("");
   lines.push(`2. 회귀 감지로 자동 되돌린 항목 (${rolledBackPatches.length}건)`);
   if (rolledBackPatches.length === 0) {
-    lines.push("- 회귀 충돌로 취소된 패치가 없습니다.");
+    lines.push("- 회귀 충돌로 취소된 패치가 없어요.");
   } else {
     for (let i = 0; i < rolledBackPatches.length; i += 1) {
       const p = rolledBackPatches[i];
@@ -366,7 +366,7 @@ export function summarizeMorningQaBriefKo(runResult: OvernightSelfHealingRunResu
   lines.push("");
   lines.push(`3. 작가 확인 필요 항목 (${reviewDefects.length}건)`);
   if (reviewDefects.length === 0) {
-    lines.push("- 추가 육안 검토가 필요한 항목이 없습니다.");
+    lines.push("- 추가 육안 검토가 필요한 항목이 없어요.");
   } else {
     for (let i = 0; i < reviewDefects.length; i += 1) {
       const d = reviewDefects[i];
@@ -377,7 +377,7 @@ export function summarizeMorningQaBriefKo(runResult: OvernightSelfHealingRunResu
   lines.push("");
   lines.push(`4. 출고 차단 항목 · Rights BOM / 치명 충돌 (${hardBlockers.length}건)`);
   if (hardBlockers.length === 0) {
-    lines.push("- 출고를 막는 라이선스·치명 결함이 없습니다.");
+    lines.push("- 출고를 막는 라이선스·치명 결함이 없어요.");
   } else {
     for (let i = 0; i < hardBlockers.length; i += 1) {
       const d = hardBlockers[i];

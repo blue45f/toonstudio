@@ -37,6 +37,6 @@ export function StudioSessionMaterialPreview({ workId, asset, title, expiresAt }
   return visible?.url ? <figure className="mt-3"><img className="max-h-64 w-full object-contain" src={visible.url} alt={title} referrerPolicy="no-referrer" />
     <figcaption className="mt-1 text-xs text-fg-3">{bt("현재 권한과 파일 해시를 확인한 미리보기", "Preview verified against current access and file hash")}</figcaption></figure>
     : <p role="status" className="mt-2 text-xs">{visible?.phase === "unavailable"
-      ? bt("파일을 확인하지 못했거나 열람 시간이 끝났습니다. 닫은 뒤 다시 확인하세요.", "The file is unavailable or the read lease expired. Close and reopen to recheck.")
+      ? bt("파일을 확인하지 못했거나 열람 시간이 끝났어요. 닫은 뒤 다시 확인하세요.", "The file is unavailable or the read lease expired. Close and reopen to recheck.")
       : bt("파일 무결성과 열람 권한 확인 중…", "Checking file integrity and access…")}</p>;
 }

@@ -231,8 +231,8 @@ export function buildLocalStudioWriterRoomAiDraft<Stage extends StudioWriterRoom
   const doc = normalizeStudioWriterRoomDocument(input.document);
   const directionNote = (input.direction ?? "").trim().slice(0, 120);
   const rationale = directionNote
-    ? `작가 지시(${directionNote})와 세로 스크롤 웹툰 서사 호흡을 반영해 ${input.stage} 단계 초안을 보강했습니다.`
-    : `한국 웹툰 기승전결 호흡과 클리프행어 긴장감을 기준으로 ${input.stage} 단계 후보 초안을 구성했습니다.`;
+    ? `작가 지시(${directionNote})와 세로 스크롤 웹툰의 흐름을 반영해 ${input.stage} 단계 초안을 보강했어요.`
+    : `한국 웹툰의 기승전결 흐름과 다음 화가 궁금해지는 긴장감을 기준으로 ${input.stage} 단계 후보 초안을 만들었어요.`;
 
   const primaryCharacterIds = doc.stages.premise.characterIds.slice(0, 4);
   const firstBeatId = doc.stages.beats.items[0]?.id ?? "beat-1";

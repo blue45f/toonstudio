@@ -108,7 +108,7 @@ export function StudioSoloDeadlineMeterPanel({
     const next = startStageTimer(state, stageToRun, currentNow);
     commitState(next);
     const label = PRODUCTION_METER_STAGES.find((s) => s.id === stageToRun)?.labelKo ?? stageToRun;
-    setStatusNotice(`${label} 공정 계측 타이머를 시작했습니다.`);
+    setStatusNotice(`${label} 공정 계측 타이머를 시작했어요.`);
   };
 
   const handlePause = () => {
@@ -116,7 +116,7 @@ export function StudioSoloDeadlineMeterPanel({
     setNowMs(currentNow);
     const next = pauseStageTimer(state, currentNow);
     commitState(next);
-    setStatusNotice("공정 계측 타이머를 일시 정지했습니다.");
+    setStatusNotice("공정 계측 타이머를 일시 정지했어요.");
   };
 
   const handleCompleteSession = () => {
@@ -132,7 +132,7 @@ export function StudioSoloDeadlineMeterPanel({
     );
     commitState(next);
     const label = PRODUCTION_METER_STAGES.find((s) => s.id === finishedStage)?.labelKo ?? finishedStage;
-    setStatusNotice(`${label} 세션을 저장해 컷당 소요시간에 반영했습니다 (${cuts}컷).`);
+    setStatusNotice(`${label} 세션을 저장해 컷당 소요시간에 반영했어요 (${cuts}컷).`);
   };
 
   const handleRecordManual = () => {
@@ -150,7 +150,7 @@ export function StudioSoloDeadlineMeterPanel({
     );
     commitState(next);
     const label = PRODUCTION_METER_STAGES.find((s) => s.id === selectedStage)?.labelKo ?? selectedStage;
-    setStatusNotice(`${label} ${durationMinutes}분(${cuts}컷) 기록으로 컷당 평균 속도를 갱신했습니다.`);
+    setStatusNotice(`${label} ${durationMinutes}분(${cuts}컷) 기록으로 컷당 평균 속도를 갱신했어요.`);
   };
 
   return (
@@ -166,7 +166,7 @@ export function StudioSoloDeadlineMeterPanel({
             1인 스튜디오 마감 캘린더 & 공정별 소요시간 계측기
           </h3>
           <p className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">
-            공정별 실제 작업 시간을 로컬에 기록해 컷당 소요시간을 자동 학습하고 휴재 위험도를 계산합니다 (서버 ₩0).
+            공정별 실제 작업 시간을 로컬에 기록해 컷당 소요시간을 자동 학습하고 휴재 위험도를 계산해요 (서버 ₩0).
             {typeof activeTaskCount === "number" ? ` · 현재 연동 작업 ${activeTaskCount}건` : ""}
           </p>
         </div>

@@ -151,7 +151,7 @@ function optionalInputText(input: Record<string, unknown>, key: string, maximumL
   const value = input[key];
   if (value === undefined || value === "") return "";
   if (typeof value !== "string" || value.length > maximumLength || containsControlCharacter(value)) {
-    throw new ResourceInputError("검색 필터 형식이 올바르지 않습니다.");
+    throw new ResourceInputError("검색 필터 형식이 올바르지 않아요.");
   }
   const trimmed = value.trim();
   if (trimmed.length < 2) throw new ResourceInputError("검색 필터는 2자 이상 입력하세요.");
@@ -161,7 +161,7 @@ function optionalInputYear(input: Record<string, unknown>, key: string): number 
   const value = input[key];
   if (value === undefined || value === "") return undefined;
   if ((typeof value !== "string" && typeof value !== "number") || String(value).length > 6) {
-    throw new ResourceInputError("연대 필터 형식이 올바르지 않습니다.");
+    throw new ResourceInputError("연대 필터 형식이 올바르지 않아요.");
   }
   const year = Number(value);
   if (!Number.isInteger(year) || year < -10000 || year > 3000) {
@@ -172,7 +172,7 @@ function optionalInputYear(input: Record<string, unknown>, key: string): number 
 function parseMetFilters(input: Record<string, unknown>): MetSearchFilters {
   const rawField = input.field ?? "all";
   if (typeof rawField !== "string" || !isReferenceSearchField(rawField)) {
-    throw new ResourceInputError("지원하지 않는 검색 범위입니다.");
+    throw new ResourceInputError("지원하지 않는 검색 범위예요.");
   }
   const departmentId = input.departmentId === undefined || input.departmentId === ""
     ? ""
@@ -180,7 +180,7 @@ function parseMetFilters(input: Record<string, unknown>): MetSearchFilters {
       ? input.departmentId.trim()
       : "";
   if (input.departmentId !== undefined && input.departmentId !== "" && !MET_DEPARTMENT_IDS.has(departmentId)) {
-    throw new ResourceInputError("지원하지 않는 Met 부서입니다.");
+    throw new ResourceInputError("지원하지 않는 Met 부서예요.");
   }
   const dateBegin = optionalInputYear(input, "dateBegin");
   const dateEnd = optionalInputYear(input, "dateEnd");
@@ -188,11 +188,11 @@ function parseMetFilters(input: Record<string, unknown>): MetSearchFilters {
     throw new ResourceInputError("연대 범위는 시작 연도와 종료 연도를 함께 입력하세요.");
   }
   if (dateBegin !== undefined && dateEnd !== undefined && dateBegin > dateEnd) {
-    throw new ResourceInputError("시작 연도는 종료 연도보다 늦을 수 없습니다.");
+    throw new ResourceInputError("시작 연도는 종료 연도보다 늦을 수 없어요.");
   }
   const rawHighlight = input.isHighlight;
   if (rawHighlight !== undefined && rawHighlight !== "" && rawHighlight !== "true" && rawHighlight !== "false" && rawHighlight !== true && rawHighlight !== false) {
-    throw new ResourceInputError("대표작 필터 형식이 올바르지 않습니다.");
+    throw new ResourceInputError("대표작 필터 형식이 올바르지 않아요.");
   }
   return {
     field: rawField,
@@ -268,10 +268,10 @@ export function createResourceEngine(options: ResourceEngineOptions) {
     const key = clientId.slice(0, 100);
     const current = clients.get(key);
     if (current) {
-      if (current.count >= LIMIT) throw new ResourceBusyError("요청이 많습니다. 1분 후 다시 검색하세요.");
+      if (current.count >= LIMIT) throw new ResourceBusyError("요청이 많아요. 1분 후 다시 검색하세요.");
       current.count += 1;
     } else {
-      if (clients.size >= 500) throw new ResourceBusyError("검색이 혼잡합니다. 잠시 후 다시 검색하세요.");
+      if (clients.size >= 500) throw new ResourceBusyError("검색이 혼잡해요. 잠시 후 다시 검색하세요.");
       clients.set(key, { until: time + 60000, count: 1 });
     }
   }
@@ -426,8 +426,8 @@ export function createResourceEngine(options: ResourceEngineOptions) {
       fetchedAt: source.fetchedAt,
       total: data.total,
       message: failed
-        ? "일부 작품의 공개 이용 조건이나 상세 정보를 확인하지 못했습니다. 검증된 결과만 표시합니다."
-        : "검색 후보 중 공개 도메인, CC0 표시와 안전한 미리보기가 확인된 작품만 표시합니다.",
+        ? "일부 작품의 공개 이용 조건이나 상세 정보를 확인하지 못했어요. 검증된 결과만 표시해요."
+        : "검색 후보 중 공개 도메인, CC0 표시와 안전한 미리보기가 확인된 작품만 표시해요.",
     };
   }
 
@@ -480,7 +480,7 @@ export function createResourceEngine(options: ResourceEngineOptions) {
       page,
       hasMore: page < 20 && total > page * PAGE_SIZE,
       fetchedAt: source.fetchedAt,
-      message: "Open Library의 사람 중심 저용량 검색 메타데이터입니다. 표지·원문 재배포 권한을 의미하지 않으며 대량 카탈로그 수집에는 공식 데이터 덤프를 사용해야 합니다.",
+      message: "Open Library의 사람 중심 저용량 검색 메타데이터예요. 표지·원문 재배포 권한을 의미하지 않으며 대량 카탈로그 수집에는 공식 데이터 덤프를 사용해야 해요.",
     };
   }
 
@@ -494,7 +494,7 @@ export function createResourceEngine(options: ResourceEngineOptions) {
         page,
         hasMore: false,
         fetchedAt: null,
-        message: "openBD는 일본 도서의 ISBN-10 또는 ISBN-13 정확 조회에 사용합니다.",
+        message: "openBD는 일본 도서의 ISBN-10 또는 ISBN-13 정확 조회에 사용해요.",
       };
     }
     const url = new URL("https://api.openbd.jp/v1/get");
@@ -510,7 +510,7 @@ export function createResourceEngine(options: ResourceEngineOptions) {
         page,
         hasMore: false,
         fetchedAt: source.fetchedAt,
-        message: "openBD에서 일치하는 일본 도서 판본을 찾지 못했습니다.",
+        message: "openBD에서 일치하는 일본 도서 판본을 찾지 못했어요.",
       };
     }
     const item = recordOf(raw);
@@ -537,7 +537,7 @@ export function createResourceEngine(options: ResourceEngineOptions) {
       page,
       hasMore: false,
       fetchedAt: source.fetchedAt,
-      message: "openBD의 일본 도서 소개용 서지정보입니다. 데이터를 임의로 변경하거나 원본 데이터베이스 형태로 재판매하지 않으며 수정·삭제를 서비스에 반영해야 합니다.",
+      message: "openBD의 일본 도서 소개용 서지정보예요. 데이터를 임의로 변경하거나 원본 데이터베이스 형태로 재판매하지 않으며 수정·삭제를 서비스에 반영해야 해요.",
     };
   }
 
@@ -557,7 +557,7 @@ export function createResourceEngine(options: ResourceEngineOptions) {
     }).filter((item): item is CreatorResource => item !== null);
     return { provider: "kakao", status: items.length < Math.min(data.documents.length, PAGE_SIZE) ? "partial" : "ready", items,
       page, hasMore: !meta.is_end && page < 20, fetchedAt: source.fetchedAt,
-      message: "카카오 도서 검색 메타데이터입니다. 표지·본문 재배포 또는 각색 권한을 제공하지 않으며, 같은 제목을 같은 작품으로 자동 병합하지 않습니다." };
+      message: "카카오 도서 검색 메타데이터예요. 표지·본문 재배포 또는 각색 권한을 제공하지 않으며, 같은 제목을 같은 작품으로 자동 병합하지 않아요." };
   }
 
   async function bizinfo(query: string, page: number, key: string): Promise<ResourceSearchResult> {
@@ -583,7 +583,7 @@ export function createResourceEngine(options: ResourceEngineOptions) {
     const unique = [...new Map(mapped.map((item) => [item.id, item])).values()];
     return { provider: "bizinfo", status: "ready", items: unique.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), page,
       hasMore: unique.length > page * PAGE_SIZE, fetchedAt: source.fetchedAt,
-      message: "기업마당 최근 최대 100건 안에서 검색합니다. 전체 웹툰 공모전 목록이 아닙니다. 접수 상태·정확한 마감 시간·신청 자격은 원문에서 확인하세요." };
+      message: "기업마당 최근 최대 100건 안에서 검색해요. 전체 웹툰 공모전 목록이 아니에요. 접수 상태·정확한 마감 시간·신청 자격은 원문에서 확인하세요." };
   }
 
   return {
@@ -604,10 +604,10 @@ export function createResourceEngine(options: ResourceEngineOptions) {
     },
     async search(raw: unknown, clientId = "anonymous"): Promise<ResourceSearchResult> {
       const input = recordOf(raw);
-      if (!isProvider(input.provider)) throw new ResourceInputError("지원하지 않는 데이터 제공처입니다.");
+      if (!isProvider(input.provider)) throw new ResourceInputError("지원하지 않는 데이터 제공처예요.");
       if (typeof input.q !== "string" || input.q.trim().length < 2 || input.q.length > 80 || Array.from(input.q).some((character) => character.charCodeAt(0) < 32)) throw new ResourceInputError("검색어는 2~80자로 입력하세요.");
       const page = input.page === undefined ? 1 : Number(input.page);
-      if ((typeof input.page !== "string" && input.page !== undefined && typeof input.page !== "number") || !Number.isInteger(page) || page < 1 || page > 20) throw new ResourceInputError("페이지는 1~20 범위여야 합니다.");
+      if ((typeof input.page !== "string" && input.page !== undefined && typeof input.page !== "number") || !Number.isInteger(page) || page < 1 || page > 20) throw new ResourceInputError("페이지는 1~20 범위여야 해요.");
       const provider: ResourceProvider = input.provider;
       const metFilters = provider === "met" ? parseMetFilters(input) : null;
       takeClient(clientId);
@@ -617,7 +617,7 @@ export function createResourceEngine(options: ResourceEngineOptions) {
       const key = provider === "tourapi"
         ? env.TOUR_API_SERVICE_KEY?.trim() || env.TOUR_API_KEY?.trim() || ""
         : keyName ? env[keyName]?.trim() ?? "" : "";
-      if (keyName && !key) return result("not_configured", "서버 API 인증키가 등록되지 않았습니다. 공식 사이트에서 직접 확인할 수 있습니다.");
+      if (keyName && !key) return result("not_configured", "서버 API 인증키가 등록되지 않았어요. 공식 사이트에서 직접 확인할 수 있어요.");
       try {
         if (provider === "met" && metFilters) return await met(input.q.trim(), page, metFilters);
         if (isOpenArtProvider(provider)) return await openArtSearch(provider, input.q.trim(), page, request);
@@ -638,7 +638,7 @@ export function createResourceEngine(options: ResourceEngineOptions) {
         if (provider === "bizinfo") return await bizinfo(input.q.trim(), page, key);
         throw new Error("unsupported_provider");
       } catch {
-        return result("unavailable", "제공처 응답을 확인하지 못했습니다. 잠시 후 다시 검색하거나 공식 사이트를 이용하세요.");
+        return result("unavailable", "제공처 응답을 확인하지 못했어요. 잠시 후 다시 검색하거나 공식 사이트를 이용하세요.");
       }
     },
   };

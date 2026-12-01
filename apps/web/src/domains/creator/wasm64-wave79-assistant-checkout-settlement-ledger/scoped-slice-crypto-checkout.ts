@@ -410,24 +410,24 @@ export function createScopedAssistantCheckoutPackage(
   params: CreateScopedCheckoutParams,
 ): ScopedAssistantCheckoutPackage {
   if (!params.packageId.trim() || !params.assistantId.trim()) {
-    throw new Error("packageId와 assistantId는 비어 있을 수 없습니다.");
+    throw new Error("packageId와 assistantId는 비어 있을 수 없어요.");
   }
   if (!params.authorMasterSecret || !params.assistantKey) {
-    throw new Error("authorMasterSecret과 assistantKey가 모두 필요합니다.");
+    throw new Error("authorMasterSecret과 assistantKey가 모두 필요해요.");
   }
   const issuedMs = parseIsoTimestampMs(params.issuedAtIso);
   const expiresMs = parseIsoTimestampMs(params.expiresAtIso);
   if (issuedMs === null || expiresMs === null || expiresMs <= issuedMs) {
-    throw new Error("유효한 issuedAtIso 및 만료 시각(expiresAtIso > issuedAtIso)을 지정해야 합니다.");
+    throw new Error("유효한 issuedAtIso 및 만료 시각(expiresAtIso > issuedAtIso)을 지정해야 해요.");
   }
 
   const uniqueCuts = Array.from(new Set(params.allowedCutIds.map((id) => id.trim()).filter(Boolean))).sort();
-  if (uniqueCuts.length === 0) throw new Error("최소 1개 이상의 배정 컷(allowedCutIds)이 필요합니다.");
+  if (uniqueCuts.length === 0) throw new Error("최소 1개 이상의 배정 컷(allowedCutIds)이 필요해요.");
 
   const uniqueRoles = Array.from(new Set(params.allowedLayerRoles)).sort() as AssistantLayerRole[];
-  if (uniqueRoles.length === 0) throw new Error("최소 1개 이상의 허용 레이어 역할이 필요합니다.");
+  if (uniqueRoles.length === 0) throw new Error("최소 1개 이상의 허용 레이어 역할이 필요해요.");
   for (const role of uniqueRoles) {
-    if (!ASSISTANT_ROLE_SET.has(role)) throw new Error(`보호 레이어 역할(${role})은 체크아웃에 배정할 수 없습니다.`);
+    if (!ASSISTANT_ROLE_SET.has(role)) throw new Error(`보호 레이어 역할(${role})은 체크아웃에 배정할 수 없어요.`);
   }
 
   const allowedCutSet = new Set<string>(uniqueCuts);
@@ -507,37 +507,37 @@ export function openScopedAssistantCheckoutPackage(
   pkg: ScopedAssistantCheckoutPackage, params: OpenScopedCheckoutParams,
 ): OpenScopedCheckoutResult {
   if (params.assistantId !== pkg.header.assistantId) {
-    return failOpen("SIGNATURE_INVALID", "체크아웃 패키지에 지정된 어시스턴트 ID와 요청자가 일치하지 않습니다.");
+    return failOpen("SIGNATURE_INVALID", "체크아웃 패키지에 지정된 어시스턴트 ID와 요청자가 일치하지 않아요.");
   }
   if (params.authorMasterSecret !== undefined) {
     const expectedSeal = computeAuthorLeaseSeal(params.authorMasterSecret, pkg.header, pkg.ciphertextHex, pkg.authTagHex);
     if (!constantTimeEqualHex(expectedSeal, pkg.authorLeaseSealHex)) {
-      return failOpen("SIGNATURE_INVALID", "메인 작가 리스 봉인 서명이 유효하지 않습니다.");
+      return failOpen("SIGNATURE_INVALID", "메인 작가 리스 봉인 서명이 유효하지 않아요.");
     }
   }
   const cipherBytes = hexToBytes(pkg.ciphertextHex);
   if (cipherBytes === null || !constantTimeEqualHex(sha256Hex(pkg.ciphertextHex), pkg.header.ciphertextDigestHex)) {
-    return failOpen("PAYLOAD_TAMPERED", "체크아웃 암호문 다이제스트가 일치하지 않아 변조가 감지되었습니다.");
+    return failOpen("PAYLOAD_TAMPERED", "체크아웃 암호문 다이제스트가 일치하지 않아 변조가 감지됐어요.");
   }
 
   const { encKeyBytes, macKeyHex } = deriveScopedKeys(
     params.assistantKey, "checkout", pkg.header.packageId, pkg.header.assistantId, pkg.header.nonceHex,
   );
   if (!constantTimeEqualHex(computeCheckoutAuthTag(macKeyHex, pkg.header, pkg.ciphertextHex), pkg.authTagHex)) {
-    return failOpen("SIGNATURE_INVALID", "어시스턴트 인증 키 또는 HMAC 태그 검증에 실패했습니다.");
+    return failOpen("SIGNATURE_INVALID", "어시스턴트 인증 키 또는 HMAC 태그 검증에 실패했어요.");
   }
 
   const nowMs = parseIsoTimestampMs(params.nowIso);
   const expiresMs = parseIsoTimestampMs(pkg.header.expiresAtIso);
   if (nowMs === null || expiresMs === null || nowMs > expiresMs) {
-    return failOpen("LEASE_EXPIRED", `체크아웃 리스가 만료되었습니다(만료 시각: ${pkg.header.expiresAtIso}).`);
+    return failOpen("LEASE_EXPIRED", `체크아웃 리스가 만료됐어요(만료 시각: ${pkg.header.expiresAtIso}).`);
   }
 
   let parsed: EncryptedCheckoutPayload;
   try {
     parsed = JSON.parse(utf8Decode(sha256CtrXor(encKeyBytes, pkg.header.nonceHex, cipherBytes))) as EncryptedCheckoutPayload;
   } catch {
-    return failOpen("PAYLOAD_TAMPERED", "복호화된 체크아웃 페이로드를 파싱할 수 없습니다.");
+    return failOpen("PAYLOAD_TAMPERED", "복호화된 체크아웃 페이로드를 파싱할 수 없어요.");
   }
 
   const expectedPayloadSha = sha256Hex(
@@ -547,7 +547,7 @@ export function openScopedAssistantCheckoutPackage(
     !constantTimeEqualHex(expectedPayloadSha, parsed.payloadSha256Hex ?? "") ||
     !constantTimeEqualHex(parsed.watermarkSeedHex ?? "", pkg.header.forensicWatermark.seedHex)
   ) {
-    return failOpen("PAYLOAD_TAMPERED", "복호화 내부 무결성 해시 또는 포렌식 워터마크 시드가 일치하지 않습니다.");
+    return failOpen("PAYLOAD_TAMPERED", "복호화 내부 무결성 해시 또는 포렌식 워터마크 시드가 일치하지 않아요.");
   }
 
   return {
@@ -567,8 +567,8 @@ export function openScopedAssistantCheckoutPackage(
 
 /** 어시스턴트가 편집한 슬라이스를 Encrypt-then-MAC 봉투로 포장해 체크인 제출물을 만든다. */
 export function submitAssistantWorkSlice(params: SubmitAssistantWorkSliceParams): AssistantWorkSliceSubmission {
-  if (!params.submissionId.trim()) throw new Error("submissionId는 비어 있을 수 없습니다.");
-  if (params.editedSlices.length === 0) throw new Error("체크인할 편집 슬라이스가 최소 1개 필요합니다.");
+  if (!params.submissionId.trim()) throw new Error("submissionId는 비어 있을 수 없어요.");
+  if (params.editedSlices.length === 0) throw new Error("체크인할 편집 슬라이스가 최소 1개 필요해요.");
 
   const pkgHeader = params.checkoutPackage.header;
   const nonceHex = params.nonceHex ?? sha256Hex(
@@ -608,7 +608,7 @@ export function mergeVerifiedAssistantWorkSlice(params: MergeVerifiedWorkSlicePa
 
   const expectedSeal = computeAuthorLeaseSeal(authorMasterSecret, pkgHeader, checkoutPackage.ciphertextHex, checkoutPackage.authTagHex);
   if (!constantTimeEqualHex(expectedSeal, checkoutPackage.authorLeaseSealHex)) {
-    return rejectMerge(manuscript, watermarkId, "SIGNATURE_INVALID", "체크아웃 패키지의 메인 작가 리스 봉인 서명이 위조되었거나 손상되었습니다.");
+    return rejectMerge(manuscript, watermarkId, "SIGNATURE_INVALID", "체크아웃 패키지의 메인 작가 리스 봉인 서명이 위조되었거나 손상됐어요.");
   }
   if (
     submission.header.packageId !== pkgHeader.packageId ||
@@ -616,33 +616,33 @@ export function mergeVerifiedAssistantWorkSlice(params: MergeVerifiedWorkSlicePa
     pkgHeader.episodeId !== manuscript.episodeId ||
     submission.header.assistantId !== pkgHeader.assistantId
   ) {
-    return rejectMerge(manuscript, watermarkId, "SIGNATURE_INVALID", "체크인 제출물의 패키지·회차·어시스턴트 식별자가 리스와 일치하지 않습니다.");
+    return rejectMerge(manuscript, watermarkId, "SIGNATURE_INVALID", "체크인 제출물의 패키지·회차·어시스턴트 식별자가 리스와 일치하지 않아요.");
   }
 
   const cipherBytes = hexToBytes(submission.ciphertextHex);
   if (cipherBytes === null || !constantTimeEqualHex(sha256Hex(submission.ciphertextHex), submission.header.ciphertextDigestHex)) {
-    return rejectMerge(manuscript, watermarkId, "PAYLOAD_TAMPERED", "체크인 암호문 다이제스트 불일치로 전송 중 변조가 감지되었습니다.");
+    return rejectMerge(manuscript, watermarkId, "PAYLOAD_TAMPERED", "체크인 암호문 다이제스트 불일치로 전송 중 변조가 감지됐어요.");
   }
 
   const { encKeyBytes, macKeyHex } = deriveScopedKeys(
     assistantKey, "checkin", pkgHeader.packageId, pkgHeader.assistantId, submission.header.nonceHex,
   );
   if (!constantTimeEqualHex(computeSubmissionMac(macKeyHex, submission.header, submission.ciphertextHex), submission.assistantMacHex)) {
-    return rejectMerge(manuscript, watermarkId, "SIGNATURE_INVALID", "어시스턴트 체크인 HMAC 서명이 유효하지 않습니다.");
+    return rejectMerge(manuscript, watermarkId, "SIGNATURE_INVALID", "어시스턴트 체크인 HMAC 서명이 유효하지 않아요.");
   }
 
   const nowMs = parseIsoTimestampMs(nowIso);
   const submittedMs = parseIsoTimestampMs(submission.header.submittedAtIso);
   const expiresMs = parseIsoTimestampMs(pkgHeader.expiresAtIso);
   if (nowMs === null || submittedMs === null || expiresMs === null || nowMs > expiresMs || submittedMs > expiresMs) {
-    return rejectMerge(manuscript, watermarkId, "LEASE_EXPIRED", `체크아웃 리스 기한(${pkgHeader.expiresAtIso})이 만료되어 체크인을 거부했습니다.`);
+    return rejectMerge(manuscript, watermarkId, "LEASE_EXPIRED", `체크아웃 리스 기한(${pkgHeader.expiresAtIso})이 만료되어 체크인을 거부했어요.`);
   }
 
   let parsed: EncryptedSubmissionPayload;
   try {
     parsed = JSON.parse(utf8Decode(sha256CtrXor(encKeyBytes, submission.header.nonceHex, cipherBytes))) as EncryptedSubmissionPayload;
   } catch {
-    return rejectMerge(manuscript, watermarkId, "PAYLOAD_TAMPERED", "체크인 암호문 복호화 페이로드를 해석할 수 없습니다.");
+    return rejectMerge(manuscript, watermarkId, "PAYLOAD_TAMPERED", "체크인 암호문 복호화 페이로드를 해석할 수 없어요.");
   }
 
   const expectedInnerSha = sha256Hex(
@@ -654,7 +654,7 @@ export function mergeVerifiedAssistantWorkSlice(params: MergeVerifiedWorkSlicePa
     !constantTimeEqualHex(expectedInnerSha, parsed.payloadSha256Hex ?? "") ||
     !constantTimeEqualHex(parsed.watermarkSeedHex ?? "", pkgHeader.forensicWatermark.seedHex)
   ) {
-    return rejectMerge(manuscript, watermarkId, "PAYLOAD_TAMPERED", "체크인 내부 다이제스트 또는 포렌식 워터마크가 일치하지 않습니다.");
+    return rejectMerge(manuscript, watermarkId, "PAYLOAD_TAMPERED", "체크인 내부 다이제스트 또는 포렌식 워터마크가 일치하지 않아요.");
   }
 
   // 쓰기 범위 ACL + 낙관적 동시성 기준 다이제스트 전수 검사 (원자성 보장)
@@ -669,11 +669,11 @@ export function mergeVerifiedAssistantWorkSlice(params: MergeVerifiedWorkSlicePa
   for (const slice of parsed.editedSlices) {
     const targetCut = cutById.get(slice.cutId);
     if (!allowedCutSet.has(slice.cutId) || targetCut === undefined) {
-      return rejectMerge(manuscript, watermarkId, "SCOPE_CUT_DENIED", `배정되지 않은 컷(${slice.cutId}) 쓰기 시도를 차단했습니다.`, slice.cutId, slice.layerId);
+      return rejectMerge(manuscript, watermarkId, "SCOPE_CUT_DENIED", `배정되지 않은 컷(${slice.cutId}) 쓰기 시도를 차단했어요.`, slice.cutId, slice.layerId);
     }
     const existingLayer = targetCut.layers.find((layer) => layer.layerId === slice.layerId);
     if (!allowedRoleSet.has(slice.role) || (existingLayer !== undefined && !allowedRoleSet.has(existingLayer.role))) {
-      return rejectMerge(manuscript, watermarkId, "SCOPE_LAYER_DENIED", `허용되지 않은 레이어 역할(${existingLayer?.role ?? slice.role}) 수정 시도를 차단했습니다.`, slice.cutId, slice.layerId);
+      return rejectMerge(manuscript, watermarkId, "SCOPE_LAYER_DENIED", `허용되지 않은 레이어 역할(${existingLayer?.role ?? slice.role}) 수정 시도를 차단했어요.`, slice.cutId, slice.layerId);
     }
 
     const sliceKey = makeSliceKey(slice.cutId, slice.layerId);
@@ -684,10 +684,10 @@ export function mergeVerifiedAssistantWorkSlice(params: MergeVerifiedWorkSlicePa
         checkoutBaseDigest === null || slice.baseDigestHex === null ||
         !constantTimeEqualHex(liveDigest, checkoutBaseDigest) || !constantTimeEqualHex(liveDigest, slice.baseDigestHex)
       ) {
-        return rejectMerge(manuscript, watermarkId, "BASE_DIGEST_CONFLICT", `동일 슬라이스(${sliceKey})가 체크아웃 이후 다른 병합으로 변경되어 충돌했습니다.`, slice.cutId, slice.layerId);
+        return rejectMerge(manuscript, watermarkId, "BASE_DIGEST_CONFLICT", `동일 슬라이스(${sliceKey})가 체크아웃 이후 다른 병합으로 변경되어 충돌했어요.`, slice.cutId, slice.layerId);
       }
     } else if (checkoutBaseDigest !== null || slice.baseDigestHex !== null) {
-      return rejectMerge(manuscript, watermarkId, "BASE_DIGEST_CONFLICT", `대상 레이어(${sliceKey})가 삭제되었거나 기준 다이제스트가 일치하지 않습니다.`, slice.cutId, slice.layerId);
+      return rejectMerge(manuscript, watermarkId, "BASE_DIGEST_CONFLICT", `대상 레이어(${sliceKey})가 삭제되었거나 기준 다이제스트가 일치하지 않아요.`, slice.cutId, slice.layerId);
     }
     let pendingForCut = pendingUpdates.get(slice.cutId);
     if (pendingForCut === undefined) {

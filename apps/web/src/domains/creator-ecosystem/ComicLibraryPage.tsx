@@ -221,7 +221,7 @@ export function ComicLibraryPage() {
         sourceProvider: resource.provider,
         sourceUrl: resource.sourceUrl,
       });
-      setNotice(bt(`「${resource.title}」을 내 책장에 저장했습니다.`, `Saved "${resource.title}" to your bookshelf.`));
+      setNotice(bt(`「${resource.title}」, 내 책장에 저장했어요.`, `Saved "${resource.title}" to your bookshelf.`));
       await loadCollection();
     } catch (cause) {
       setError(await getApiErrorMessage(cause, bt("내 책장에 저장하지 못했어요.", "Couldn't save to your bookshelf.")));
@@ -257,7 +257,7 @@ export function ComicLibraryPage() {
         },
       );
       updateLocal(item.id, result.item);
-      setNotice(bt("책장 상태를 저장했습니다.", "Saved the bookshelf status."));
+      setNotice(bt("책장 상태를 저장했어요.", "Saved the bookshelf status."));
     } catch (cause) {
       setError(await getApiErrorMessage(cause, bt("책장 상태를 저장하지 못했어요.", "Couldn't save the bookshelf status.")));
     } finally {
@@ -270,7 +270,7 @@ export function ComicLibraryPage() {
     try {
       await api.delete(`/creator-ecosystem/library/me/items/${item.id}`);
       setItems((current) => current.filter((value) => value.id !== item.id));
-      setNotice(bt(`「${item.title}」을 책장에서 제거했습니다.`, `Removed "${item.title}" from your bookshelf.`));
+      setNotice(bt(`「${item.title}」, 책장에서 뺐어요.`, `Removed "${item.title}" from your bookshelf.`));
     } catch (cause) {
       setError(await getApiErrorMessage(cause, bt("책장에서 제거하지 못했어요.", "Couldn't remove from your bookshelf.")));
     } finally {
@@ -303,7 +303,7 @@ export function ComicLibraryPage() {
     <CreatorEcosystemLayout
       title={bt("만화 · 웹툰 라이브러리", "Comics · webtoon library")}
       intro={bt(
-        "글로벌·국내 도서 검색 결과를 개인 책장으로 저장하고, 권차·읽음·대여·한정판 상태를 관리합니다. ISBN-13이 있으면 도서관 정보나루의 소장 도서관 조회로 연결합니다.",
+        "국내외 도서 검색 결과를 내 책장에 저장하고, 권차와 읽음, 대여, 한정판 상태를 관리해요. ISBN-13이 있으면 도서관 정보나루에서 소장 도서관을 찾아볼 수 있어요.",
         "Save global and domestic book search results to a personal bookshelf and track volumes, reading, lending, and limited editions. With an ISBN-13 you can look up holdings via the national library data service.",
       )}
     >
@@ -366,7 +366,7 @@ export function ComicLibraryPage() {
               <LibraryBig size={20} className="text-accent" aria-hidden="true" />
               <h2 className="text-xl font-black">{bt("내 책장", "My bookshelf")}</h2>
             </div>
-            <p className="mt-2 text-sm text-fg-2">{bt("소장·읽음·대여·판본 상태를 계정에 저장합니다.", "Ownership, reading, lending, and edition status saved to your account.")}</p>
+            <p className="mt-2 text-sm text-fg-2">{bt("소장·읽음·대여·판본 상태를 계정에 저장해요.", "Ownership, reading, lending, and edition status saved to your account.")}</p>
           </div>
           <label className="w-full max-w-xs text-xs font-bold text-fg-3">
             {bt("도서관 지역코드 (선택)", "Library region code (optional)")}
@@ -374,7 +374,7 @@ export function ComicLibraryPage() {
           </label>
         </div>
         {!userId ? (
-          <p className="mt-5 rounded-xl bg-raised p-4 text-sm text-fg-2">{bt("내 책장 저장은 로그인 후 사용할 수 있습니다.", "Saving to your bookshelf needs sign-in.")}</p>
+          <p className="mt-5 rounded-xl bg-raised p-4 text-sm text-fg-2">{bt("내 책장 저장은 로그인 후 사용할 수 있어요.", "Saving to your bookshelf needs sign-in.")}</p>
         ) : null}
         <div className="mt-5 space-y-4">
           {items.map((item) => (
@@ -462,7 +462,7 @@ export function ComicLibraryPage() {
               <span className="grid size-12 place-items-center rounded-xl bg-gradient-to-br from-accent to-accent-2 text-on-accent">
                 <Search size={22} aria-hidden="true" />
               </span>
-              <p className="text-sm leading-6 text-fg-2">{bt("현재 조건에서 소장 도서관을 확인하지 못했습니다.", "No holding libraries found under the current conditions.")}</p>
+              <p className="text-sm leading-6 text-fg-2">{bt("현재 조건에서 소장 도서관을 확인하지 못했어요.", "No holding libraries found under the current conditions.")}</p>
               <a href={holdings.sourceUrl} target="_blank" rel="noopener noreferrer" className={`${BUTTON} border-accent text-accent`}>
                 {bt("도서관 정보나루에서 직접 확인", "Check on the national library service")}
               </a>

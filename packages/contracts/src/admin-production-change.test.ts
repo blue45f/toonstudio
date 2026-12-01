@@ -47,7 +47,7 @@ test("초안은 미확인으로 시작하며 승인 단계를 건너뛸 수 없�
   assert.strictEqual(record.status,"draft");
   assert.strictEqual(record.data.impact,"unknown");
   assert.deepEqual(allowedTransitions(record),["submitted"]);
-  assert.throws(()=>move(record,"applied"),/이동할 수 없습니다/);
+  assert.throws(()=>move(record,"applied"),/이동할 수 없어요/);
   assert.throws(()=>move(record,"submitted"),/제목/);
 });
 

@@ -202,7 +202,7 @@ describe("SlimSAM 클릭 분리기", () => {
     await expect(segmenter.embed(rgba, plan)).rejects.toThrow("session failed");
     expect(provider.dispose).toHaveBeenCalledTimes(1);
     // 같은 분리기는 실패한 경로를 다시 쓰지 않는다.
-    await expect(segmenter.embed(rgba, plan)).rejects.toThrow("물체 선택 모델을 실행하지 못했습니다.");
+    await expect(segmenter.embed(rgba, plan)).rejects.toThrow("물체 선택 모델을 실행하지 못했어요.");
   });
 
   it("취소하면 경로를 버리지 않고 AbortError로 끝낸다", async () => {

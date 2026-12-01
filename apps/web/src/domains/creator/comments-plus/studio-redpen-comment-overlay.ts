@@ -680,7 +680,7 @@ export function mergeRedpenOverlayStates(
 ): RedpenOverlayThreadState {
   if (local.threadId !== remote.threadId) {
     throw new Error(
-      `서로 다른 스레드(${local.threadId}, ${remote.threadId})의 빨간펜 상태는 병합할 수 없습니다.`,
+      `서로 다른 스레드(${local.threadId}, ${remote.threadId})의 빨간펜 상태는 병합할 수 없어요.`,
     );
   }
   const removedSet = new Set<string>([

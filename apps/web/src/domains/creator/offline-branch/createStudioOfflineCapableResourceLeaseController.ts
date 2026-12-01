@@ -103,7 +103,7 @@ export function createStudioOfflineCapableResourceLeaseController({
     if (!proposalRuntime) return false;
     reportError(null);
     reportNotice(
-      "서버 편집 잠금 없이 로컬 오프라인 제안으로 작업합니다. 재연결 후 정본과 비교해 합칩니다.",
+      "서버 편집 잠금 없이 로컬 오프라인 제안으로 작업해요. 재연결 후 정본과 비교해 합쳐요.",
     );
     return true;
   };

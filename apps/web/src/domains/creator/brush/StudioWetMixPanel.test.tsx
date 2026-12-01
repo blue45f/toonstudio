@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { StudioWetMixPanel, type StudioWetMixPanelProps } from "../StudioWetMixPanel";
 
 import { getStudioWetMixModelPreference, resetStudioWetMixModelPreference } from "./studio-wet-mix-model";
+import { getStudioWetMixTexturePreference, resetStudioWetMixTexturePreference } from "./studio-wet-mix-texture";
+import { STUDIO_WET_MIX_TEXTURE_I18N_EN, STUDIO_WET_MIX_TEXTURE_I18N_KO } from "./studio-wet-mix-texture-i18n";
 
 function baseProps(overrides: Partial<StudioWetMixPanelProps> = {}): StudioWetMixPanelProps {
   return {
@@ -29,6 +31,7 @@ function baseProps(overrides: Partial<StudioWetMixPanelProps> = {}): StudioWetMi
 afterEach(() => {
   cleanup();
   resetStudioWetMixModelPreference();
+  resetStudioWetMixTexturePreference();
 });
 
 describe("StudioWetMixPanel", () => {
@@ -46,7 +49,7 @@ describe("StudioWetMixPanel", () => {
     expect(off.getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("forwards slider changes for size, strength, wetness, pickup, and hardness with readouts", () => {
+  it("forwards slider changes for size, strength, wetness, pickup, hardness and the texture sliders with readouts", () => {
     const onRadiusChange = vi.fn();
     const onStrengthChange = vi.fn();
     const onWetnessChange = vi.fn();
@@ -67,12 +70,12 @@ describe("StudioWetMixPanel", () => {
     );
 
     const sliders = screen.getAllByRole("slider") as HTMLInputElement[];
-    expect(sliders).toHaveLength(5);
+    expect(sliders).toHaveLength(11);
     expect(screen.getByText("32px")).toBeTruthy();
     expect(screen.getByText("60%")).toBeTruthy(); // 도포량 readout
     expect(screen.getByText("70%")).toBeTruthy(); // 혼색율 readout
     expect(screen.getByText("30%")).toBeTruthy(); // 묻힘율 readout
-    expect(screen.getByText("50%")).toBeTruthy(); // 경도 0.5 readout
+    expect(screen.getAllByText("50%")).toHaveLength(2); // 경도 0.5 readout, 물감 양 기본 50%
 
     fireEvent.change(sliders[0]!, { target: { value: "64" } });
     expect(onRadiusChange).toHaveBeenLastCalledWith(64);
@@ -84,6 +87,20 @@ describe("StudioWetMixPanel", () => {
     expect(onPickupChange).toHaveBeenLastCalledWith(10);
     fireEvent.change(sliders[4]!, { target: { value: "0.85" } });
     expect(onHardnessChange).toHaveBeenLastCalledWith(0.85);
+
+    // Procreate Wet Mix › Dilution·Charge·Grade·Blur·Blur Jitter·Wetness Jitter: 탭 단위 선택에 쓰고, 호스트가 획을 보낼 때 읽는다.
+    expect(screen.getByText("물감 흐림")).toBeTruthy();
+    expect(screen.getByText("물감 양")).toBeTruthy();
+    fireEvent.change(sliders[5]!, { target: { value: "30" } });
+    fireEvent.change(sliders[6]!, { target: { value: "80" } });
+    fireEvent.change(sliders[7]!, { target: { value: "20" } });
+    fireEvent.change(sliders[8]!, { target: { value: "40" } });
+    fireEvent.change(sliders[9]!, { target: { value: "25" } });
+    fireEvent.change(sliders[10]!, { target: { value: "60" } });
+    expect(getStudioWetMixTexturePreference()).toEqual({
+      dilution: 0.3, charge: 0.8, grade: 0.2, blur: 0.4, blurJitter: 0.25, wetnessJitter: 0.6,
+    });
+    expect(Object.keys(STUDIO_WET_MIX_TEXTURE_I18N_EN).sort()).toEqual(Object.keys(STUDIO_WET_MIX_TEXTURE_I18N_KO).sort());
   });
 
   it("shows the current paint color as the pigment swatch", () => {
@@ -130,8 +147,8 @@ describe("StudioWetMixPanel", () => {
     expect(screen.getByRole("button", { name: "섞는 방식: RGB 평균" }).getAttribute("aria-pressed")).toBe("true");
     expect(chips.filter((chip) => chip.getAttribute("aria-pressed") === "true")).toHaveLength(1);
     expect(screen.getByTestId("wet-mix-model-description").textContent).toContain("RGB 값을 그대로 평균");
-    // Existing slider contract is unchanged by the model chips.
-    expect(screen.getAllByRole("slider")).toHaveLength(5);
+    // The model chips add no sliders: five base sliders plus the six paint-control sliders.
+    expect(screen.getAllByRole("slider")).toHaveLength(11);
   });
 
   it("selecting a model updates the shared preference read by the stroke host", () => {
@@ -142,7 +159,7 @@ describe("StudioWetMixPanel", () => {
     expect(onMixModelChange).toHaveBeenCalledWith("latent-pigment");
     expect(screen.getByRole("button", { name: "섞는 방식: 잠재 안료" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "섞는 방식: RGB 평균" }).getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getByTestId("wet-mix-model-description").textContent).toContain("파랑과 노랑이 초록");
+    expect(screen.getByTestId("wet-mix-model-description").textContent).toContain("파랑과 노랑을 섞으면 초록");
   });
 
   it("supports a controlled model and locks the model chips with the rest of the panel", () => {

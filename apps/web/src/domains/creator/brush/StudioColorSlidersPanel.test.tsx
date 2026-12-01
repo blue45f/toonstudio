@@ -49,7 +49,7 @@ describe("StudioColorSlidersPanel product color spaces", () => {
   it("keeps all four user CMYK channels instead of re-separating the RGB echo", () => {
     render(<Picker initial="#ffffff" />);
     fireEvent.click(screen.getByRole("tab", { name: "CMYK 슬라이더" }));
-    expect(screen.getByText(/인쇄용 ICC 프로필은 적용되지 않습니다/)).toBeDefined();
+    expect(screen.getByText(/인쇄용 ICC 프로필은 적용되지 않아요/)).toBeDefined();
     edit("CMYK 시안 C 수치 입력", "40");
     edit("CMYK 마젠타 M 수치 입력", "30");
     edit("CMYK 노랑 Y 수치 입력", "20");

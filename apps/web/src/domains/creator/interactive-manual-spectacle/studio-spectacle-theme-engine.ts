@@ -244,16 +244,16 @@ export class StudioSpectacleThemeEngine {
     const theme = this.getTheme(themeId);
     let activeStageLabel = "콘티 ↔ 3D·풀컬러 실시간 비교";
     let stageSummary =
-      "왼쪽 러프 콘티의 동선과 오른쪽 3D 투시·풀컬러 림라이트를 한 화면에서 대조합니다.";
+      "왼쪽 러프 콘티의 동선과 오른쪽 3D 투시·풀컬러 림라이트를 한 화면에서 대조해요.";
 
     if (clamped <= 25) {
       activeStageLabel = "3D·풀컬러 최종 마감 중심 보기";
       stageSummary =
-        "3D 배경 선화 추출, 장르 무드 조명, 최종 풀컬러 마감 완성도를 집중 확인합니다.";
+        "3D 배경 선화 추출, 장르 무드 조명, 최종 풀컬러 마감 완성도를 집중 확인해요.";
     } else if (clamped >= 75) {
       activeStageLabel = "러프 콘티·투시 가이드 중심 보기";
       stageSummary =
-        "연필 콘티 구도와 소실점 보조선이 컷 연출 리듬을 어떻게 잡는지 확인합니다.";
+        "연필 콘티 구도와 소실점 보조선이 컷 연출 리듬을 어떻게 잡는지 확인해요.";
     }
 
     return {
@@ -295,7 +295,7 @@ export class StudioSpectacleThemeEngine {
         sparkleNodes: 0,
         prismGradientCss,
         ariaLiveMessage:
-          "3분 실습 완주! 모션 감쇠 환경에 맞춰 정적 고대비 완료 배지로 표시했습니다.",
+          "3분 실습 완주! 모션 감쇠 환경에 맞춰 정적 고대비 완료 배지로 표시했어요.",
       };
     }
 
@@ -307,7 +307,7 @@ export class StudioSpectacleThemeEngine {
       sparkleNodes: 8,
       prismGradientCss,
       ariaLiveMessage:
-        "3분 실습 완주! 1.5초 OKLCH 프리즘 스튜디오 맥박과 완료 배지가 활성화되었습니다.",
+        "3분 실습 완주! 1.5초 OKLCH 프리즘 스튜디오 맥박과 완료 배지가 활성화됐어요.",
     };
   }
 

@@ -172,7 +172,7 @@ describe("메시지함 페이지", () => {
   it("대화가 없으면 빈 상태와 다음 행동을 안내한다", async () => {
     setSession("authenticated");
     renderPage();
-    expect(await screen.findByText("아직 대화가 없습니다.")).toBeTruthy();
+    expect(await screen.findByText("아직 대화가 없어요.")).toBeTruthy();
     expect(screen.getByRole("link", { name: /새 대화 시작하기/ })).toBeTruthy();
   });
 
@@ -199,7 +199,7 @@ describe("메시지함 페이지", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("메시지 목록을 불러오지 못했어요.");
     // 실패를 빈 상태로 위장하지 않는다 — 빈 받은편지함 문구가 함께 뜨면 안 된다.
-    expect(screen.queryByText("아직 대화가 없습니다.")).toBeNull();
+    expect(screen.queryByText("아직 대화가 없어요.")).toBeNull();
   });
 
   it("목록 오류에서 다시 시도하면 목록을 다시 불러온다", async () => {
@@ -210,7 +210,7 @@ describe("메시지함 페이지", () => {
     renderPage();
     expect(await screen.findByRole("alert")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
-    expect(await screen.findByText("아직 대화가 없습니다.")).toBeTruthy();
+    expect(await screen.findByText("아직 대화가 없어요.")).toBeTruthy();
     expect(mocks.listThreads).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
   });

@@ -29,34 +29,34 @@ function noise(samples: Float32Array, grain: number): void {
 
 async function resumeContext(ctx: PreviewAudioContextLike, signal?: AbortSignal): Promise<void> {
   if (signal?.aborted) throw new CancelledPreview();
-  if (ctx.state === "closed") throw new Error("닫힌 오디오 컨텍스트입니다.");
+  if (ctx.state === "closed") throw new Error("닫힌 오디오 컨텍스트예요.");
   if (ctx.state === undefined || ctx.state === "running") return;
-  if (!ctx.resume) throw new Error("오디오 시작 대기를 해제할 수 없습니다.");
+  if (!ctx.resume) throw new Error("오디오 시작 대기를 해제할 수 없어요.");
   let timer: ReturnType<typeof setTimeout> | undefined;
   let abort: () => void = () => {};
   try {
     await Promise.race([
       Promise.resolve(ctx.resume()),
       new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => reject(new Error("오디오 시작 대기 시간이 초과됐습니다.")), 5000);
+        timer = setTimeout(() => reject(new Error("오디오 시작 대기 시간이 초과됐어요.")), 5000);
         abort = () => reject(new CancelledPreview());
         signal?.addEventListener("abort", abort, { once: true });
         if (signal?.aborted) abort();
       }),
     ]);
-    if (ctx.state !== "running") throw new Error("오디오 컨텍스트가 실행 상태가 아닙니다.");
+    if (ctx.state !== "running") throw new Error("오디오 컨텍스트가 실행 상태가 아니에요.");
   } finally {
     clearTimeout(timer); signal?.removeEventListener("abort", abort);
   }
 }
 
 async function closeOwnedContext(ctx: PreviewAudioContextLike, token: object): Promise<void> {
-  if (!ctx.close) throw new Error("자체 오디오 컨텍스트 정리를 지원하지 않습니다.");
+  if (!ctx.close) throw new Error("자체 오디오 컨텍스트 정리를 지원하지 않아요.");
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     await Promise.race([
       Promise.resolve(ctx.close()).then(() => { activePreviews.delete(token); }),
-      new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new Error("오디오 정리 대기 시간이 초과됐습니다.")), 5000); }),
+      new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new Error("오디오 정리 대기 시간이 초과됐어요.")), 5000); }),
     ]);
   } finally { clearTimeout(timer); }
 }
@@ -90,7 +90,7 @@ export async function playFoleyPreview(
     if (options?.signal?.aborted) throw new CancelledPreview();
     ctx = options?.audioContextFactory ? options.audioContextFactory() : browserContext();
     if (!ctx) return result("unavailable-noop", "no-audio-context");
-    if (!Number.isFinite(ctx.currentTime) || ctx.currentTime < 0 || !Number.isInteger(ctx.sampleRate) || ctx.sampleRate < 8000 || ctx.sampleRate > 192000) throw new Error("오디오 시간·샘플레이트 지원 범위를 벗어났습니다.");
+    if (!Number.isFinite(ctx.currentTime) || ctx.currentTime < 0 || !Number.isInteger(ctx.sampleRate) || ctx.sampleRate < 8000 || ctx.sampleRate > 192000) throw new Error("오디오 시간·샘플레이트 지원 범위를 벗어났어요.");
     await resumeContext(ctx, options?.signal);
     if (options?.signal?.aborted) throw new CancelledPreview();
     const now = ctx.currentTime;
@@ -105,7 +105,7 @@ export async function playFoleyPreview(
       const sampleCount = Math.max(128, Math.round(ctx.sampleRate * durationMs / 1000));
       const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
       const samples = buffer.getChannelData(0);
-      if (!ArrayBuffer.isView(samples) || Object.prototype.toString.call(samples) !== "[object Float32Array]" || samples.length !== sampleCount) throw new Error("오디오 버퍼 길이가 요청과 다릅니다.");
+      if (!ArrayBuffer.isView(samples) || Object.prototype.toString.call(samples) !== "[object Float32Array]" || samples.length !== sampleCount) throw new Error("오디오 버퍼 길이가 요청과 달라요.");
       noise(samples, kind === "stroke" ? graph.friction.fiberGrainDensity01 : 0.25);
       const bufferSource = ctx.createBufferSource(); source = bufferSource; nodes.push(bufferSource); bufferSource.buffer = buffer;
       const bandpass = ctx.createBiquadFilter(); nodes.push(bandpass); bandpass.type = "bandpass";
@@ -120,7 +120,7 @@ export async function playFoleyPreview(
       playback.onended = () => { ended = true; resolve(); };
       abort = () => reject(new CancelledPreview());
       options?.signal?.addEventListener("abort", abort, { once: true });
-      timer = setTimeout(() => reject(new Error("오디오 종료를 관찰하지 못했습니다.")), durationMs + 1000);
+      timer = setTimeout(() => reject(new Error("오디오 종료를 관찰하지 못했어요.")), durationMs + 1000);
       playback.start(now); started = true; playback.stop(now + durationMs / 1000);
       options?.onStarted?.();
       if (options?.signal?.aborted) abort();

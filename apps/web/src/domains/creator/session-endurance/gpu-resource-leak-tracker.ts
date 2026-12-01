@@ -337,7 +337,7 @@ export function createGpuResourceLeakTracker(
           ...deviceRecovery,
           status: "idle",
           lastLostReason: reason,
-          lastNoticeKo: "GPU 디바이스를 정상 종료했습니다.",
+          lastNoticeKo: "GPU 디바이스를 정상 종료했어요.",
           lastEventAtMs: now(),
         });
         emit();
@@ -350,7 +350,7 @@ export function createGpuResourceLeakTracker(
         lossCount: deviceRecovery.lossCount + 1,
         currentAttempt: 0,
         lastLostReason: reason,
-        lastNoticeKo: `GPU 컨텍스트가 중단돼 자동 복구를 시도합니다(유실 자원 ${releasedCount}건 정리).`,
+        lastNoticeKo: `GPU 컨텍스트가 중단돼 자동 복구를 시도해요(유실 자원 ${releasedCount}건 정리).`,
         lastEventAtMs: now(),
       });
       emit();
@@ -382,7 +382,7 @@ export function createGpuResourceLeakTracker(
               status: "recovered",
               recoverySuccessCount: deviceRecovery.recoverySuccessCount + 1,
               currentAttempt: attempt,
-              lastNoticeKo: `GPU 컨텍스트를 ${attempt}회 만에 자동 복구했습니다.`,
+              lastNoticeKo: `GPU 컨텍스트를 ${attempt}회 만에 자동 복구했어요.`,
               lastEventAtMs: now(),
             });
             emit();
@@ -390,7 +390,7 @@ export function createGpuResourceLeakTracker(
             watchDeviceLoop(nextDevice, attachOptions, epoch);
             return;
           }
-          lastError = new Error("GPU 디바이스를 다시 받지 못했습니다.");
+          lastError = new Error("GPU 디바이스를 다시 받지 못했어요.");
         } catch (error) {
           lastError = error;
         }
@@ -401,7 +401,7 @@ export function createGpuResourceLeakTracker(
         ...deviceRecovery,
         status: "cpu-fallback",
         recoveryFailureCount: deviceRecovery.recoveryFailureCount + 1,
-        lastNoticeKo: "GPU 복구 한도를 초과해 안전한 CPU 캔버스 모드로 전환했습니다.",
+        lastNoticeKo: "GPU 복구 한도를 초과해 안전한 CPU 캔버스 모드로 전환했어요.",
         lastEventAtMs: now(),
       });
       emit();
@@ -412,7 +412,7 @@ export function createGpuResourceLeakTracker(
   const tracker: GpuResourceLeakTracker = {
     track(input) {
       const id = input.id.trim();
-      if (!id) throw new Error("GPU 추적 리소스 ID가 비어 있습니다.");
+      if (!id) throw new Error("GPU 추적 리소스 ID가 비어 있어요.");
       if (active.has(id)) releaseEntryInternal(id);
 
       const timestamp = now();
@@ -515,8 +515,8 @@ export function createGpuResourceLeakTracker(
         completedAtMs: timestamp,
         summaryKo:
           reclaimedCount > 0
-            ? `미사용 GPU 캐시 ${reclaimedCount.toLocaleString("ko-KR")}건(${formatStudioOpfsBytes(reclaimedBytes)})을 회수했습니다.`
-            : "정리할 미사용 GPU 캐시가 없습니다.",
+            ? `미사용 GPU 캐시 ${reclaimedCount.toLocaleString("ko-KR")}건(${formatStudioOpfsBytes(reclaimedBytes)})을 회수했어요.`
+            : "정리할 미사용 GPU 캐시가 없어요.",
       });
       lastReclaim = result;
       emit();
@@ -576,7 +576,7 @@ export function createGpuResourceLeakTracker(
         ...deviceRecovery,
         status: "active",
         currentAttempt: 0,
-        lastNoticeKo: "WebGPU 디바이스 상태를 감시 중입니다.",
+        lastNoticeKo: "WebGPU 디바이스 상태를 감시 중이에요.",
         lastEventAtMs: now(),
       });
       emit();

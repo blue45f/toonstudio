@@ -106,7 +106,7 @@ interface StudioAnimaticNotice {
 const FPS_OPTIONS = [6, 12, 24, 30] as const;
 
 const TRANSITION_OPTIONS: readonly { readonly value: StudioAnimaticTransitionKind; readonly label: string }[] = [
-  { value: "cut", label: "컷 — 즉시 전환" },
+  { value: "cut", label: "컷 (즉시 전환)" },
   { value: "fade", label: "페이드" },
   { value: "pan", label: "팬 이동" },
 ];
@@ -137,7 +137,7 @@ function initializePanelState(input: {
       return {
         document: null,
         storageStatus: "empty",
-        documentError: "초기 애니매틱이 다른 작품 범위에 속합니다.",
+        documentError: "처음 불러온 애니매틱이 다른 작품의 것이에요.",
       };
     }
     return { document: validated.document, storageStatus: "empty" };
@@ -562,7 +562,7 @@ export function StudioAnimaticTimelinePanel({
             웹툰 애니매틱
           </h2>
           <p className="mt-0.5 text-[0.63rem] leading-relaxed text-fg-3">
-            페이지·컷의 타이밍과 카메라 동선을 브라우저에서 검수합니다.
+            페이지와 컷의 타이밍, 카메라 동선을 브라우저에서 검수해요.
           </p>
         </div>
         {onClose ? (
@@ -600,7 +600,7 @@ export function StudioAnimaticTimelinePanel({
           </p>
           <p className="mt-0.5">
             음성통화·서버 스트리밍·AI 요청 없이 타이밍 메타데이터만
-            처리합니다. 서버·팀원·다른 기기에는 자동 동기화하지 않습니다.
+            다뤄요. 서버나 팀원, 다른 기기와는 자동으로 동기화하지 않아요.
           </p>
           {panelState.storageError ? (
             <p className="mt-1">{panelState.storageError}</p>
@@ -614,8 +614,8 @@ export function StudioAnimaticTimelinePanel({
             className="flex items-start gap-1.5 rounded-xl border border-warn/35 bg-warn/10 px-2.5 py-2 text-[0.65rem] leading-relaxed text-warn"
           >
             <AlertTriangle size={13} className="mt-0.5 shrink-0" aria-hidden />
-            시스템의 동작 줄이기 설정을 따라 자동 재생·전환·카메라 보간을
-            끕니다. 타임라인을 직접 스크럽해 컷별 정지 화면을 확인하세요.
+            시스템의 동작 줄이기 설정에 따라 자동 재생, 전환, 카메라 보간을
+            꺼요. 타임라인을 직접 스크럽해 컷별 정지 화면을 확인하세요.
           </p>
         ) : null}
 
@@ -727,8 +727,8 @@ export function StudioAnimaticTimelinePanel({
                       (current) =>
                         setStudioAnimaticLoop(current, !current.loop),
                       animatic.loop
-                        ? "반복 재생을 껐습니다."
-                        : "반복 재생을 켰습니다."
+                        ? "반복 재생을 껐어요."
+                        : "반복 재생을 켰어요."
                     )
                   }
                   aria-label="애니매틱 반복 재생"
@@ -859,7 +859,7 @@ export function StudioAnimaticTimelinePanel({
                           current,
                           Number(event.target.value)
                         ),
-                      "미리보기 FPS를 변경했습니다."
+                      "미리보기 FPS를 바꿨어요."
                     )
                   }
                   className={fieldClass}
@@ -887,7 +887,7 @@ export function StudioAnimaticTimelinePanel({
                           current,
                           event.target.value as "cuts" | "vertical-scroll"
                         ),
-                      "미리보기 방식을 변경했습니다."
+                      "미리보기 방식을 바꿨어요."
                     )
                   }
                   className={fieldClass}
@@ -943,7 +943,7 @@ export function StudioAnimaticTimelinePanel({
                               selectedSegment.id,
                               { holdMs: Number(event.target.value) }
                             ),
-                          "컷 hold 시간을 변경했습니다."
+                          "컷 hold 시간을 바꿨어요."
                         )
                       }
                       className={fieldClass}
@@ -965,7 +965,7 @@ export function StudioAnimaticTimelinePanel({
                                   .value as StudioAnimaticTransitionKind,
                               }
                             ),
-                          "컷 전환을 변경했습니다."
+                          "컷 전환을 바꿨어요."
                         )
                       }
                       className={fieldClass}
@@ -999,7 +999,7 @@ export function StudioAnimaticTimelinePanel({
                                 ),
                               }
                             ),
-                          "컷 전환 길이를 변경했습니다."
+                          "컷 전환 길이를 바꿨어요."
                         )
                       }
                       className={fieldClass}
@@ -1056,7 +1056,7 @@ export function StudioAnimaticTimelinePanel({
                                         [field]: Number(event.target.value),
                                       }
                                     ),
-                                  "카메라 키프레임을 변경했습니다."
+                                  "카메라 키프레임을 바꿨어요."
                                 )
                               }
                               className={fieldClass}
@@ -1114,7 +1114,7 @@ export function StudioAnimaticTimelinePanel({
                   </div>
                   {selectedSegment.cues.length === 0 ? (
                     <p className="rounded-xl border border-dashed border-line px-2.5 py-3 text-center text-[0.64rem] text-fg-3">
-                      cue는 소리를 재생하지 않고 타이밍 메타데이터만 표시합니다.
+                      cue는 소리를 재생하지 않고 타이밍 메타데이터만 보여 줘요.
                     </p>
                   ) : (
                     <ul className="space-y-2">
@@ -1138,7 +1138,7 @@ export function StudioAnimaticTimelinePanel({
                                         .value as StudioAnimaticCueKind,
                                     }
                                   ),
-                                "cue 종류를 변경했습니다."
+                                "cue 종류를 바꿨어요."
                               )
                             }
                             className={fieldClass}
@@ -1165,7 +1165,7 @@ export function StudioAnimaticTimelinePanel({
                                     cue.id,
                                     { offsetMs: Number(event.target.value) }
                                   ),
-                                "cue 타이밍을 변경했습니다."
+                                "cue 타이밍을 바꿨어요."
                               )
                             }
                             className={fieldClass}
@@ -1183,7 +1183,7 @@ export function StudioAnimaticTimelinePanel({
                                     cue.id,
                                     { text: event.target.value }
                                   ),
-                                "cue 내용을 변경했습니다."
+                                "cue 내용을 바꿨어요."
                               )
                             }
                             className={fieldClass}
@@ -1198,7 +1198,7 @@ export function StudioAnimaticTimelinePanel({
                                     selectedSegment.id,
                                     cue.id
                                   ),
-                                "cue를 삭제했습니다."
+                                "cue를 삭제했어요."
                               )
                             }
                             aria-label={`${cue.id} cue 삭제`}
@@ -1221,7 +1221,7 @@ export function StudioAnimaticTimelinePanel({
                                       cue.id,
                                       { speaker: event.target.value }
                                     ),
-                                  "대사 cue 화자를 변경했습니다."
+                                  "대사 cue 화자를 바꿨어요."
                                 )
                               }
                               className={cx(fieldClass, "sm:col-span-3")}
@@ -1300,7 +1300,7 @@ export function StudioAnimaticTimelinePanel({
         </div>
         <p className="mt-1.5 flex items-center gap-1 text-[0.58rem] leading-relaxed text-fg-3">
           <Check size={10} aria-hidden />
-          편집 결정과 cue만 저장하며 이미지·음성·영상 데이터는 복제하지 않습니다.
+          편집 결정과 cue만 저장하고, 이미지와 음성, 영상 데이터는 복제하지 않아요.
         </p>
       </footer>
     </section>

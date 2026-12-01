@@ -107,8 +107,8 @@ export function editCharacterGroomGroup(
   edit: (group: CharacterGroomGroup) => CharacterGroomGroup,
 ): CharacterGroomDocument {
   const group = document.groups.find((candidate) => candidate.groupId === groupId);
-  if (!group) throw new Error("선택한 헤어 그룹을 찾을 수 없습니다.");
-  if (group.locked) throw new Error("잠긴 헤어 그룹은 편집할 수 없습니다.");
+  if (!group) throw new Error("선택한 헤어 그룹을 찾을 수 없어요.");
+  if (group.locked) throw new Error("잠긴 헤어 그룹은 편집할 수 없어요.");
   return validateCharacterGroomDocument({
     ...document,
     groups: document.groups.map((candidate) => candidate === group ? edit(group) : candidate),
@@ -131,9 +131,9 @@ export function duplicateCharacterGroomGuide(
 ): CharacterGroomDocument {
   return editCharacterGroomGroup(document, groupId, (group) => {
     const guide = group.guides.find((candidate) => candidate.guideId === guideId);
-    if (!guide) throw new Error("선택한 헤어 가이드를 찾을 수 없습니다.");
+    if (!guide) throw new Error("선택한 헤어 가이드를 찾을 수 없어요.");
     if (guide.points.some((point) => point.surfaceAnchor)) {
-      throw new Error("표면 앵커 가이드는 다시 투영한 뒤 복제할 수 있습니다. 원본 가이드는 보존됩니다.");
+      throw new Error("표면 앵커 가이드는 다시 투영한 뒤 복제할 수 있어요. 원본 가이드는 보존돼요.");
     }
     const rootX = guide.points[0].position[0];
     const anatomicalFit = guide.coordinateSpace === "anatomical-head" ? fit : undefined;
@@ -162,7 +162,7 @@ export function duplicateCharacterGroomGuide(
 
 export function duplicateCharacterGroomGroup(document: CharacterGroomDocument, groupId: string): CharacterGroomDocument {
   const group = document.groups.find((candidate) => candidate.groupId === groupId);
-  if (!group) throw new Error("선택한 헤어 그룹을 찾을 수 없습니다.");
+  if (!group) throw new Error("선택한 헤어 그룹을 찾을 수 없어요.");
   const guideIds = allGuideIds(document);
   const guides = group.guides.map((guide) => {
     const guideId = nextId("groom:guide", guideIds);

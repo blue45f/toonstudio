@@ -335,7 +335,7 @@ export function renderSeriesTimelineCanonSvg(
   const lanesTopY = headerHeight + axisHeight;
   if (visibleTraces.length === 0) {
     parts.push(
-      `<text x="32" y="${fmtCoord(lanesTopY + 30)}" fill="${palette.textSecondary}" font-family="system-ui, -apple-system, sans-serif" font-size="12">등록된 캐릭터 연표가 없습니다.</text>`,
+      `<text x="32" y="${fmtCoord(lanesTopY + 30)}" fill="${palette.textSecondary}" font-family="system-ui, -apple-system, sans-serif" font-size="12">등록된 캐릭터 연표가 없어요.</text>`,
     );
   }
   for (let row = 0; row < visibleTraces.length; row += 1) {
@@ -461,7 +461,7 @@ export function renderSeriesTimelineCanonSvg(
 
   if (visibleThreads.length === 0) {
     parts.push(
-      `<text x="32" y="${fmtCoord(arcBandTopY + 46)}" fill="${palette.textSecondary}" font-family="system-ui, -apple-system, sans-serif" font-size="11.5">등록된 복선 항목이 없습니다.</text>`,
+      `<text x="32" y="${fmtCoord(arcBandTopY + 46)}" fill="${palette.textSecondary}" font-family="system-ui, -apple-system, sans-serif" font-size="11.5">등록된 복선 항목이 없어요.</text>`,
     );
   }
   for (let i = 0; i < visibleThreads.length; i += 1) {
@@ -533,11 +533,11 @@ export function summarizeSeriesTimelineCanonKo(
 
   let headlineKo: string;
   if (audit.verdict === "blocked") {
-    headlineKo = `『${audit.seriesTitleKo}』 ${audit.currentEpisodeNumber}화 연표에서 치명 설정 모순 ${audit.blockerCount}건이 확인돼 콘티 확정을 보류합니다.`;
+    headlineKo = `『${audit.seriesTitleKo}』 ${audit.currentEpisodeNumber}화 연표에서 치명 설정 모순 ${audit.blockerCount}건이 확인돼 콘티 확정을 보류해요.`;
   } else if (audit.verdict === "needs-review") {
-    headlineKo = `『${audit.seriesTitleKo}』 ${audit.currentEpisodeNumber}화 연표에 치명 모순은 없으나 주의 항목 ${audit.warningCount}건의 확인이 필요합니다.`;
+    headlineKo = `『${audit.seriesTitleKo}』 ${audit.currentEpisodeNumber}화 연표에 치명 모순은 없으나 주의 항목 ${audit.warningCount}건의 확인이 필요해요.`;
   } else {
-    headlineKo = `『${audit.seriesTitleKo}』 ${audit.currentEpisodeNumber}화 세계관 연표와 복선 원장이 설정 충돌 없이 통과했습니다.`;
+    headlineKo = `『${audit.seriesTitleKo}』 ${audit.currentEpisodeNumber}화 세계관 연표와 복선 원장이 설정 충돌 없이 통과했어요.`;
   }
 
   const activeIssueKinds: string[] = [];
@@ -552,13 +552,13 @@ export function summarizeSeriesTimelineCanonKo(
 
   const canonHealthSummaryKo =
     activeIssueKinds.length === 0
-      ? `캐릭터 ${audit.totalCharacters}명, 씬 이벤트 ${audit.totalEvents}건 기준 나이·생사·계절·인과·이동 정합성이 모두 일치합니다.`
+      ? `캐릭터 ${audit.totalCharacters}명, 씬 이벤트 ${audit.totalEvents}건 기준 나이·생사·계절·인과·이동 정합성이 모두 일치해요.`
       : `탐지 내역(차단 ${audit.blockerCount} · 주의 ${audit.warningCount} · 참고 ${audit.infoCount}): ${activeIssueKinds.join(", ")}.`;
 
   const fs = audit.foreshadowSummary;
   const foreshadowSummaryKo =
     fs.totalThreads === 0
-      ? "등록된 복선 항목이 없습니다."
+      ? "등록된 복선 항목이 없어요."
       : `복선 회수율 ${payoffPct}(총 ${fs.totalThreads}건 중 회수 완료 ${fs.paidOffCount}건, 기한 초과 미회수 ${fs.overdueUnpaidCount}건, 선행 회수 모순 ${fs.invalidChronologyCount}건, 속편 보류 ${fs.intentionallyOpenSequelCount}건).`;
 
   const characterHighlightsKo: string[] = audit.characterTraces.map((trace) => {
@@ -579,7 +579,7 @@ export function summarizeSeriesTimelineCanonKo(
 
   const actionChecklistKo: string[] =
     audit.issues.length === 0
-      ? ["현재 연표 그대로 작화·식자 공정에 인계해도 됩니다."]
+      ? ["현재 연표 그대로 작화·식자 공정에 인계해도 돼요."]
       : audit.issues.map((issue) => {
           const sevTag =
             issue.severity === "blocker" ? "차단" : issue.severity === "warning" ? "주의" : "참고";

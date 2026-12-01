@@ -76,7 +76,7 @@ export function SubmissionCoordinationEditor({ item, taskOptions, operationOptio
     else onClose();
   }
 
-  return <SubmissionDialog title={item.title || "증빙 연결 항목 추가"} description="선택한 원장의 항목 ID와 직접 입력한 대조 기록을 보관합니다." dirty={JSON.stringify(draft) !== opened} onClose={onClose}>
+  return <SubmissionDialog title={item.title || "증빙 연결 항목 추가"} description="선택한 원장의 항목 ID와 직접 입력한 대조 기록을 보관해요." dirty={JSON.stringify(draft) !== opened} onClose={onClose}>
     <form onSubmit={save} noValidate>
       <div className="fs-dialog-body">
         <nav className="fs-tabs" aria-label="조정 항목 입력 구역">{tabs.map(name =>
@@ -94,7 +94,7 @@ export function SubmissionCoordinationEditor({ item, taskOptions, operationOptio
               <label key={option.id} className="fs-checkbox"><input type="checkbox" checked={draft.related?.includes(option.id) ?? false}
                 onChange={event => update({ related: event.target.checked ? [...(draft.related ?? []), option.id] : (draft.related ?? []).filter(id => id !== option.id) })} />{option.title}</label>
             )}
-            {relatedOptions.every(option => option.id === item.id) && <p className="fs-muted">연결할 다른 조정 항목이 없습니다.</p>}
+            {relatedOptions.every(option => option.id === item.id) && <p className="fs-muted">연결할 다른 조정 항목이 없어요.</p>}
           </fieldset>
           <SubmissionSelect label="우선순위" value={String(draft.priority)} options={[{ value: "1", label: "높음" }, { value: "2", label: "보통" }, { value: "3", label: "낮음" }]} onChange={rank => update({ priority: rank === "1" ? 1 : rank === "3" ? 3 : 2 }, false)} />
           <label className="fs-checkbox"><input type="checkbox" checked={draft.blocking} onChange={event => update({ blocking: event.target.checked }, false)} />해결 전 제출 보류</label>
@@ -121,7 +121,7 @@ export function SubmissionCoordinationEditor({ item, taskOptions, operationOptio
           <label className="fs-checkbox fs-full"><input type="checkbox" checked={draft.latestVerified} onChange={event => update(event.target.checked ? { latestVerified: true } : { latestVerified: false, checkedAt: "" }, false)} />현재 항목과 최신 증빙을 직접 대조함</label>
           <p className="fs-notice fs-full">이 항목의 증빙 판정 <SubmissionBadge status={coordinationStatus(draft)} />{draft.action && <> · {draft.action} 승인 대기</>}</p>
         </div>}
-        <SubmissionError error={stale ? "편집 중 원본 기록이 바뀌었습니다. 대화상자를 닫고 다시 열어 주세요." : error} />
+        <SubmissionError error={stale ? "편집하는 동안 원본 기록이 바뀌었어요. 대화상자를 닫고 다시 열어 주세요." : error} />
       </div>
       <footer className="fs-dialog-footer"><button type="submit" className="fs-button fs-button--primary" disabled={stale}>조정 기록 반영</button></footer>
     </form>

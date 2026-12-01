@@ -62,7 +62,7 @@ describe("studio offline branch scene bridge", () => {
     for (const [previous, next] of [[empty, captured], [captured, renamed], [renamed, deleted]]) {
       expect(planStudioOfflineSceneTransition([previous], [next])).toEqual({
         mutations: [],
-        unsupported: ["page-1: 레이어 보기 변경은 온라인 정본 연결이 필요합니다."],
+        unsupported: ["page-1: 레이어 보기 변경은 온라인 정본 연결이 필요해요."],
       });
     }
     expect(planStudioOfflineSceneTransition([captured], [structuredClone(captured)])).toEqual({

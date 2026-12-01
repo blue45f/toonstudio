@@ -224,7 +224,7 @@ export function createStudioDrawingPracticeDocument(
 ): StudioDrawingPracticeDocument {
   const source = normalizeSource(input.source);
   if (!source || !safeIdentifier(input.attemptId)) {
-    throw new Error("따라 그리기 원본 또는 시도 식별자가 올바르지 않습니다.");
+    throw new Error("따라 그리기 원본이나 시도 식별자가 올바르지 않아요.");
   }
   const fit = fitStudioDrawingPracticeToPage(source, input.viewport);
   return {

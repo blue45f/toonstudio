@@ -273,7 +273,7 @@ export function StudioRevisionCompareView({
               <LoaderCircle size={26} className="mx-auto animate-spin text-accent" aria-hidden />
               <p className="mt-3 text-sm font-semibold text-fg">두 버전을 안전하게 비교하는 중…</p>
               <p className="mt-1 max-w-sm text-xs leading-relaxed text-fg-3">
-                선택한 버전과 현재 서버 기준만 불러옵니다. 이미지 원문과 비공개 AI 프롬프트는 비교 결과에 표시하지 않아요.
+                선택한 버전과 현재 서버 기준만 불러와요. 이미지 원문과 비공개 AI 프롬프트는 비교 결과에 표시하지 않아요.
               </p>
             </div>
           </div>
@@ -298,12 +298,12 @@ export function StudioRevisionCompareView({
               <div className="flex items-start gap-2.5 rounded-xl border border-bad/35 bg-bad/10 px-3 py-3 text-bad">
                 <AlertTriangle size={17} className="mt-0.5 shrink-0" aria-hidden />
                 <div>
-                  <p className="text-xs font-bold">복원하면 게시 연결 정보도 바뀝니다</p>
+                  <p className="text-xs font-bold">복원하면 게시 연결 정보도 바뀌어요</p>
                   {publicationImpact.statusChange ? (
                     <p className="mt-1 text-xs leading-relaxed text-fg-2">
                       공개 상태: {publicationStatusLabel(publicationImpact.statusChange.before)} → {publicationStatusLabel(publicationImpact.statusChange.after)}
                       {publicationImpact.statusChange.before === "published" && publicationImpact.statusChange.after !== "published"
-                        ? " · 현재 공개 중인 작품이 비공개 초안으로 전환됩니다."
+                        ? " · 지금 공개 중인 작품이 비공개 초안으로 바뀌어요."
                         : ""}
                     </p>
                   ) : null}
@@ -321,7 +321,7 @@ export function StudioRevisionCompareView({
                 <div>
                   <p className="text-xs font-bold">서버 r{baseRevision} 이후 로컬 변경 {unsavedDiff.totalChanges.toLocaleString("ko-KR")}건</p>
                   <p className="mt-1 text-xs leading-relaxed text-fg-2">
-                    복원 직전에 현재 편집본을 이름 있는 브라우저 복구 지점으로 자동 보관합니다. 보관에 실패하면 복원도 시작하지 않습니다.
+                    복원 직전에 지금 편집본을 이름 붙인 브라우저 복구 지점으로 자동 보관해요. 보관하지 못하면 복원도 시작하지 않아요.
                   </p>
                 </div>
               </div>
@@ -329,7 +329,7 @@ export function StudioRevisionCompareView({
               <div className="flex items-start gap-2.5 rounded-xl border border-good/25 bg-good-soft/30 px-3 py-3 text-good">
                 <CheckCircle2 size={17} className="mt-0.5 shrink-0" aria-hidden />
                 <div>
-                  <p className="text-xs font-bold">현재 편집본이 서버 r{baseRevision}와 일치합니다</p>
+                  <p className="text-xs font-bold">현재 편집본이 서버 r{baseRevision}와 같아요</p>
                   <p className="mt-1 text-xs leading-relaxed text-fg-3">저장되지 않은 로컬 변경은 감지되지 않았어요.</p>
                 </div>
               </div>
@@ -353,7 +353,7 @@ export function StudioRevisionCompareView({
               <div className="grid min-h-40 place-items-center rounded-xl border border-dashed border-line bg-card/25 px-4 text-center">
                 <div>
                   <CheckCircle2 size={24} className="mx-auto text-good" aria-hidden />
-                  <p className="mt-2 text-sm font-semibold text-fg">편집 의미가 같은 버전입니다</p>
+                  <p className="mt-2 text-sm font-semibold text-fg">편집 내용이 같은 버전이에요</p>
                   <p className="mt-1 text-xs text-fg-3">현재 페이지 위치나 저장 시각처럼 작업 내용이 아닌 차이는 제외했어요.</p>
                 </div>
               </div>
@@ -402,7 +402,7 @@ export function StudioRevisionCompareView({
                 </ol>
                 {diff.truncated ? (
                   <p className="border-t border-line px-3 py-2 text-xs leading-relaxed text-fg-3">
-                    화면 성능을 위해 대표 변경만 표시합니다. 위 합계에는 모든 변경이 포함되어 있어요.
+                    화면 성능을 위해 대표 변경만 보여 줘요. 위 합계에는 모든 변경이 들어 있어요.
                   </p>
                 ) : null}
               </div>
@@ -438,7 +438,7 @@ export function StudioRevisionCompareView({
             >
               <p className="text-xs font-bold text-fg">정말 서버 버전 r{targetRevision}를 현재 버전으로 복원할까요?</p>
               <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                기준 버전이 r{baseRevision}에서 바뀌면 서버가 복원을 거부합니다. 성공하면 복원 기록도 새 버전으로 남습니다.
+                기준 버전이 r{baseRevision}에서 바뀌면 서버가 복원을 거부해요. 성공하면 복원 기록도 새 버전으로 남아요.
               </p>
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <button
@@ -464,7 +464,7 @@ export function StudioRevisionCompareView({
           ) : (
             <div className="flex items-center gap-2">
               <p className="min-w-0 flex-1 text-xs leading-relaxed text-fg-3">
-                {restoreMeaningful ? `복원하면 현재 서버·편집 상태와 다른 버전이 새 기록으로 남습니다.` : r5CreatorStatusText("r5cat1.creator.revisionCompare.noChangeOnRestore", "복원해도 서버와 편집 내용은 달라지지 않아요.")}
+                {restoreMeaningful ? `복원하면 지금 서버와 편집 상태와는 다른 버전이 새 기록으로 남아요.` : r5CreatorStatusText("r5cat1.creator.revisionCompare.noChangeOnRestore", "복원해도 서버와 편집 내용은 달라지지 않아요.")}
               </p>
               <button
                 ref={requestRestoreRef}

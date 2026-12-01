@@ -631,9 +631,9 @@ describe("전달 확인과 합성 예제 경계", () => {
     fireEvent.click(screen.getByTestId("autogrip-export-json-btn"));
     expect(await screen.findByRole("alert")).toBeTruthy();
     expect(screen.getByTestId("autogrip-json-preview")).toBeTruthy();
-    expect(screen.queryByText(/복사했습니다/)).toBeNull();
+    expect(screen.queryByText(/복사했어요/)).toBeNull();
     fireEvent.click(screen.getByTestId("autogrip-export-json-btn"));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("복사했습니다"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("복사했어요"));
     expect(writeText).toHaveBeenCalledTimes(2);
   });
 

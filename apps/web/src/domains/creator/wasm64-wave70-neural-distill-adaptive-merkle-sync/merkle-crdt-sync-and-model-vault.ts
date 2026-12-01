@@ -123,9 +123,9 @@ function vectorClockDominates(
 }
 
 function verifySingleNodeIntegrity(node: MerkleCrdtNode, workspaceHmacKey: string | null): string | null {
-  if (!node.authorId || node.authorId.trim().length === 0) return "authorId가 비어 있습니다.";
+  if (!node.authorId || node.authorId.trim().length === 0) return "authorId가 비어 있어요.";
   if (!Number.isInteger(node.lamportClock) || node.lamportClock <= 0) {
-    return `유효하지 않은 lamportClock(${node.lamportClock})입니다.`;
+    return `유효하지 않은 lamportClock 값이에요(${node.lamportClock}).`;
   }
   const expectedPayloadHash = sha256Hex(canonicalSerialize(node.operation));
   if (!constantTimeEqualHex(node.payloadHash, expectedPayloadHash)) {
@@ -167,7 +167,7 @@ export class MerkleCrdtAssetLedger {
   private readonly vectorClock = new Map<string, number>();
 
   public constructor(peerId: string, workspaceHmacKey: string | null = null) {
-    if (!peerId || peerId.trim().length === 0) throw new Error("peerId는 비어 있을 수 없습니다.");
+    if (!peerId || peerId.trim().length === 0) throw new Error("peerId는 비어 있을 수 없어요.");
     this.peerId = peerId;
     this.workspaceHmacKey = workspaceHmacKey;
   }
@@ -259,7 +259,7 @@ export class MerkleCrdtAssetLedger {
     for (const node of toAdd) {
       for (const pid of node.parentIds) {
         const parent = candidateMap.get(pid);
-        if (!parent) return fail(node.nodeId, `누락된 부모 노드를 참조합니다: parentId=${pid}`);
+        if (!parent) return fail(node.nodeId, `누락된 부모 노드를 참조해요: parentId=${pid}`);
         if (parent.lamportClock >= node.lamportClock) {
           return fail(node.nodeId, `Lamport 인과 순서 위반: parent(${parent.lamportClock}) >= child(${node.lamportClock})`);
         }
@@ -374,7 +374,7 @@ export class MerkleCrdtAssetLedger {
         else if (parent.lamportClock >= node.lamportClock) violations.push(`Lamport 역전 감지: ${pid} -> ${node.nodeId}`);
       }
     });
-    if (this.getOrderedNodes().length !== this.nodesById.size) violations.push("DAG 순환 참조가 감지되었습니다.");
+    if (this.getOrderedNodes().length !== this.nodesById.size) violations.push("DAG 순환 참조가 감지됐어요.");
     return { valid: violations.length === 0, checkedNodeCount: this.nodesById.size, merkleRoot: this.getMerkleRoot(), violations };
   }
 }
@@ -520,7 +520,7 @@ function serializeQuantizedBlock(block: QuantizedMatrixBlock | null): Serialized
 function deserializeQuantizedBlock(raw: SerializedQuantizedBlock | null): QuantizedMatrixBlock | null {
   if (!raw) return null;
   const bytes = hexToBytes(raw.dataHex);
-  if (!bytes) throw new Error("손상된 양자화 가중치 버퍼입니다.");
+  if (!bytes) throw new Error("손상된 양자화 가중치 버퍼예요.");
   const data = raw.bits === 4 ? bytes : new Int8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   return { rows: raw.rows, cols: raw.cols, bits: raw.bits, data, channelScales: Float32Array.from(raw.channelScales) };
 }
@@ -561,16 +561,16 @@ export function issueVaultLeaseGrant(params: {
   readonly expiresAtEpochMs: number;
 }): VaultLeaseGrant {
   const { bundle, vaultMasterSecret } = params;
-  if (!vaultMasterSecret || vaultMasterSecret.length < 16) throw new Error("vaultMasterSecret은 최소 16자 이상이어야 합니다.");
+  if (!vaultMasterSecret || vaultMasterSecret.length < 16) throw new Error("vaultMasterSecret은 최소 16자 이상이어야 해요.");
   if (!bundle.policy.allowedEpisodeIds.includes(params.episodeId)) {
-    throw new Error(`허용되지 않은 회차(${params.episodeId})에는 리스 토큰을 발급할 수 없습니다.`);
+    throw new Error(`허용되지 않은 회차(${params.episodeId})에는 리스 토큰을 발급할 수 없어요.`);
   }
   if (!bundle.policy.allowedDeviceFingerprints.includes(params.deviceFingerprint)) {
-    throw new Error("허용되지 않은 디바이스 지문에는 리스 토큰을 발급할 수 없습니다.");
+    throw new Error("허용되지 않은 디바이스 지문에는 리스 토큰을 발급할 수 없어요.");
   }
   const notBeforeEpochMs = Math.max(bundle.policy.notBeforeEpochMs, params.notBeforeEpochMs ?? params.issuedAtEpochMs);
   const expiresAtEpochMs = Math.min(bundle.policy.expiresAtEpochMs, params.expiresAtEpochMs);
-  if (expiresAtEpochMs <= notBeforeEpochMs) throw new Error("리스 만료 시각은 시작 시각보다 이후여야 합니다.");
+  if (expiresAtEpochMs <= notBeforeEpochMs) throw new Error("리스 만료 시각은 시작 시각보다 이후여야 해요.");
 
   const unsignedLease: Omit<VaultLeaseGrant, "signatureHex"> = {
     leaseId: params.leaseId, vaultId: bundle.vaultId, bundleDigest: bundle.bundleDigest,
@@ -584,13 +584,13 @@ export function issueVaultLeaseGrant(params: {
 /** 작가의 증류 화풍·브러시 가중치를 암호화 금고 번들로 봉인한다. */
 export function sealCreatorStyleVaultBundle(params: SealVaultParams): SealVaultResult {
   const { studentLayer, policy, vaultMasterSecret } = params;
-  if (!vaultMasterSecret || vaultMasterSecret.length < 16) throw new Error("vaultMasterSecret은 최소 16자 이상이어야 합니다.");
-  if (policy.allowRawWeightExport !== false) throw new Error("제로유출 정책상 allowRawWeightExport는 반드시 false여야 합니다.");
+  if (!vaultMasterSecret || vaultMasterSecret.length < 16) throw new Error("vaultMasterSecret은 최소 16자 이상이어야 해요.");
+  if (policy.allowRawWeightExport !== false) throw new Error("제로유출 정책상 allowRawWeightExport는 반드시 false여야 해요.");
   if (policy.allowedEpisodeIds.length === 0 || policy.allowedDeviceFingerprints.length === 0) {
-    throw new Error("허용 회차와 허용 디바이스 목록은 각각 1개 이상이어야 합니다.");
+    throw new Error("허용 회차와 허용 디바이스 목록은 각각 1개 이상이어야 해요.");
   }
   if (policy.expiresAtEpochMs <= policy.notBeforeEpochMs || policy.maxInferenceSessions <= 0) {
-    throw new Error("금고 정책의 유효 기간 또는 세션 한도가 올바르지 않습니다.");
+    throw new Error("금고 정책의 유효 기간 또는 세션 한도가 올바르지 않아요.");
   }
 
   const payload: SerializedDistilledPayload = {
@@ -638,9 +638,9 @@ export function verifyVaultLeaseGrant(params: VerifyVaultLeaseParams): VaultLeas
     allowed: false, denialCode, reasonKo, remainingValidMs: 0,
   });
   const { bundle, lease, vaultMasterSecret, nowEpochMs } = params;
-  if (!Number.isFinite(nowEpochMs) || nowEpochMs < 0) return deny("INVALID_TIMESTAMP", "검증 기준 시각이 유한하지 않습니다.");
+  if (!Number.isFinite(nowEpochMs) || nowEpochMs < 0) return deny("INVALID_TIMESTAMP", "검증 기준 시각이 유한하지 않아요.");
   if (params.requestedAction !== "on-device-inference" || lease.rawExportPermitted !== false) {
-    return deny("RAW_EXTRACTION_FORBIDDEN", "제로유출 정책에 따라 원시 가중치 추출·재학습 접근이 차단되었습니다.");
+    return deny("RAW_EXTRACTION_FORBIDDEN", "제로유출 정책에 따라 원시 가중치 추출·재학습 접근이 차단됐어요.");
   }
 
   const { macKeyHex } = deriveVaultSubkeys(vaultMasterSecret, bundle.vaultId, bundle.nonceHex);
@@ -648,7 +648,7 @@ export function verifyVaultLeaseGrant(params: VerifyVaultLeaseParams): VaultLeas
   const expectedMac = hmacSha256Hex(macKeyHex, macInput);
   const expectedDigest = sha256Hex(`${macInput}:${expectedMac}`);
   if (!constantTimeEqualHex(bundle.bundleMacHex, expectedMac) || !constantTimeEqualHex(bundle.bundleDigest, expectedDigest)) {
-    return deny("BUNDLE_TAMPERED", "금고 번들 무결성 MAC 검증에 실패했습니다.");
+    return deny("BUNDLE_TAMPERED", "금고 번들 무결성 MAC 검증에 실패했어요.");
   }
 
   const unsignedLease: Omit<VaultLeaseGrant, "signatureHex"> = {
@@ -658,29 +658,29 @@ export function verifyVaultLeaseGrant(params: VerifyVaultLeaseParams): VaultLeas
     expiresAtEpochMs: lease.expiresAtEpochMs, allowedAction: lease.allowedAction, rawExportPermitted: lease.rawExportPermitted,
   };
   if (!constantTimeEqualHex(lease.signatureHex, hmacSha256Hex(vaultMasterSecret, computeLeaseSigningInput(unsignedLease)))) {
-    return deny("INVALID_SIGNATURE", "리스 토큰 서명이 유효하지 않습니다.");
+    return deny("INVALID_SIGNATURE", "리스 토큰 서명이 유효하지 않아요.");
   }
   if (lease.vaultId !== bundle.vaultId || !constantTimeEqualHex(lease.bundleDigest, bundle.bundleDigest)) {
-    return deny("VAULT_ID_MISMATCH", "리스 토큰이 대상 모델 금고 번들과 일치하지 않습니다.");
+    return deny("VAULT_ID_MISMATCH", "리스 토큰이 대상 모델 금고 번들과 일치하지 않아요.");
   }
   if (params.revokedLeaseIds && params.revokedLeaseIds.includes(lease.leaseId)) {
-    return deny("LEASE_REVOKED", "이미 폐기된 리스 토큰입니다.");
+    return deny("LEASE_REVOKED", "이미 폐기된 리스 토큰이에요.");
   }
 
   const effectiveNotBefore = Math.max(bundle.policy.notBeforeEpochMs, lease.notBeforeEpochMs);
   const effectiveExpiresAt = Math.min(bundle.policy.expiresAtEpochMs, lease.expiresAtEpochMs);
-  if (nowEpochMs < effectiveNotBefore) return deny("LEASE_NOT_YET_VALID", "리스 사용 가능 시작 시각 이전입니다.");
-  if (nowEpochMs >= effectiveExpiresAt) return deny("LEASE_EXPIRED", "리스 유효 기간이 만료되었습니다.");
+  if (nowEpochMs < effectiveNotBefore) return deny("LEASE_NOT_YET_VALID", "리스 사용 가능 시작 시각 이전이에요.");
+  if (nowEpochMs >= effectiveExpiresAt) return deny("LEASE_EXPIRED", "리스 유효 기간이 만료됐어요.");
   if (params.requestedEpisodeId !== lease.episodeId || !bundle.policy.allowedEpisodeIds.includes(params.requestedEpisodeId)) {
-    return deny("EPISODE_SCOPE_DENIED", "허가되지 않은 회차 범위에서의 접근이 차단되었습니다.");
+    return deny("EPISODE_SCOPE_DENIED", "허가되지 않은 회차 범위에서의 접근이 차단됐어요.");
   }
   if (params.requestedDeviceFingerprint !== lease.deviceFingerprint || !bundle.policy.allowedDeviceFingerprints.includes(params.requestedDeviceFingerprint)) {
-    return deny("DEVICE_SCOPE_DENIED", "허가되지 않은 디바이스에서의 접근이 차단되었습니다.");
+    return deny("DEVICE_SCOPE_DENIED", "허가되지 않은 디바이스에서의 접근이 차단됐어요.");
   }
   if ((params.usedInferenceSessions ?? 0) >= bundle.policy.maxInferenceSessions) {
-    return deny("SESSION_QUOTA_EXCEEDED", "허용된 온디바이스 추론 세션 횟수를 초과했습니다.");
+    return deny("SESSION_QUOTA_EXCEEDED", "허용된 온디바이스 추론 세션 횟수를 초과했어요.");
   }
-  return { allowed: true, denialCode: null, reasonKo: "서명 리스 검증이 완료되었습니다.", remainingValidMs: effectiveExpiresAt - nowEpochMs };
+  return { allowed: true, denialCode: null, reasonKo: "서명 리스 검증이 완료됐어요.", remainingValidMs: effectiveExpiresAt - nowEpochMs };
 }
 
 /** 검증된 리스 범위 안에서만 메모리 내 추론 클로저를 생성한다(원시 가중치 비노출). */
@@ -695,7 +695,7 @@ export function createScopedVaultInferenceRunner(
   const { bundle, lease, vaultMasterSecret } = params;
   const cipherBytes = hexToBytes(bundle.ciphertextHex);
   if (!cipherBytes) {
-    return { ok: false, runner: null, verification: { allowed: false, denialCode: "BUNDLE_TAMPERED", reasonKo: "암호문 형식이 손상되었습니다.", remainingValidMs: 0 } };
+    return { ok: false, runner: null, verification: { allowed: false, denialCode: "BUNDLE_TAMPERED", reasonKo: "암호문 형식이 손상됐어요.", remainingValidMs: 0 } };
   }
   const { encKey } = deriveVaultSubkeys(vaultMasterSecret, bundle.vaultId, bundle.nonceHex);
   const plaintextJson = utf8Decode(sha256CtrXor(encKey, bundle.nonceHex, cipherBytes));

@@ -40,7 +40,7 @@ export function prepareApprovedDialogueReview(input: ApprovedDialoguePair) {
       // 가린 값이 들어간 인용도 원고에서 직접 확인할 수 없으므로 표시하지 않는다.
       const review = parseGroundedDialogueReview(input, value);
       if (!review || !parseGroundedDialogueReview(masked, value)) {
-        throw new BadGatewayException({ code: "DIALOGUE_REVIEW_INVALID_EVIDENCE", message: "AI가 반환한 근거를 원문에서 확인할 수 없습니다." });
+        throw new BadGatewayException({ code: "DIALOGUE_REVIEW_INVALID_EVIDENCE", message: "AI가 반환한 근거를 원문에서 확인할 수 없어요." });
       }
       return review;
     },

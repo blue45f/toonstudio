@@ -207,7 +207,7 @@ function validateVec4AlignedStruct(
   const pattern = new RegExp(`struct\\s+${structName}\\s*\\{([^}]*)\\}`);
   const match = pattern.exec(wgsl);
   if (!match) {
-    errors.push(`필수 16바이트 정렬 구조체 'struct ${structName}'가 누락되었습니다.`);
+    errors.push(`필수 16바이트 정렬 구조체 'struct ${structName}'가 누락됐어요.`);
     return false;
   }
   const bodyLines = match[1]
@@ -215,14 +215,14 @@ function validateVec4AlignedStruct(
     .map((line) => line.trim())
     .filter((line) => line.length > 0 && !line.startsWith("//"));
   if (bodyLines.length === 0) {
-    errors.push(`구조체 '${structName}'의 필드가 비어 있습니다.`);
+    errors.push(`구조체 '${structName}'의 필드가 비어 있어요.`);
     return false;
   }
   let aligned = true;
   for (let i = 0; i < bodyLines.length; i += 1) {
     if (!/:\s*vec4<(?:f32|u32|i32)>\s*,?$/.test(bodyLines[i])) {
       aligned = false;
-      errors.push(`구조체 '${structName}' 필드가 16바이트 vec4 정렬이 아닙니다: ${bodyLines[i]}`);
+      errors.push(`구조체 '${structName}' 필드가 16바이트 vec4 정렬이 아니에요: ${bodyLines[i]}`);
     }
   }
   return aligned;
@@ -240,10 +240,10 @@ export function validateVirtualTileAtlasWgsl(
   const lines = trimmed.length === 0 ? [] : trimmed.split("\n");
 
   if (trimmed.length === 0) {
-    errors.push("WGSL 소스가 비어 있습니다.");
+    errors.push("WGSL 소스가 비어 있어요.");
   }
   if (/\b(?:NaN|Infinity|undefined)\b/.test(wgsl)) {
-    errors.push("WGSL 소스에 비유한 수치(NaN/Infinity/undefined)가 포함되어 있습니다.");
+    errors.push("WGSL 소스에 비유한 수치(NaN/Infinity/undefined)가 포함되어 있어요.");
   }
 
   let braceDepth = 0;
@@ -255,34 +255,34 @@ export function validateVirtualTileAtlasWgsl(
     else if (ch === "}") {
       braceDepth -= 1;
       if (braceDepth < 0) {
-        errors.push("닫는 중괄호 '}'가 여는 중괄호보다 많습니다.");
+        errors.push("닫는 중괄호 '}'가 여는 중괄호보다 많아요.");
         break;
       }
     } else if (ch === "(") parenDepth += 1;
     else if (ch === ")") {
       parenDepth -= 1;
       if (parenDepth < 0) {
-        errors.push("닫는 소괄호 ')'가 여는 소괄호보다 많습니다.");
+        errors.push("닫는 소괄호 ')'가 여는 소괄호보다 많아요.");
         break;
       }
     } else if (ch === "[") bracketDepth += 1;
     else if (ch === "]") {
       bracketDepth -= 1;
       if (bracketDepth < 0) {
-        errors.push("닫는 대괄호 ']'가 여는 대괄호보다 많습니다.");
+        errors.push("닫는 대괄호 ']'가 여는 대괄호보다 많아요.");
         break;
       }
     }
   }
-  if (braceDepth !== 0) errors.push(`중괄호 짝이 맞지 않습니다(잔여 깊이: ${String(braceDepth)}).`);
-  if (parenDepth !== 0) errors.push(`소괄호 짝이 맞지 않습니다(잔여 깊이: ${String(parenDepth)}).`);
-  if (bracketDepth !== 0) errors.push(`대괄호 짝이 맞지 않습니다(잔여 깊이: ${String(bracketDepth)}).`);
+  if (braceDepth !== 0) errors.push(`중괄호 짝이 맞지 않아요(잔여 깊이: ${String(braceDepth)}).`);
+  if (parenDepth !== 0) errors.push(`소괄호 짝이 맞지 않아요(잔여 깊이: ${String(parenDepth)}).`);
+  if (bracketDepth !== 0) errors.push(`대괄호 짝이 맞지 않아요(잔여 깊이: ${String(bracketDepth)}).`);
 
   let uniformAligned16 = true;
   if (typeof artifactOrSource !== "string") {
     if (artifactOrSource.uniformStrideBytes <= 0 || artifactOrSource.uniformStrideBytes % 16 !== 0) {
       uniformAligned16 = false;
-      errors.push(`유니폼 스트라이드(${String(artifactOrSource.uniformStrideBytes)}B)가 16바이트 배수가 아닙니다.`);
+      errors.push(`유니폼 스트라이드(${String(artifactOrSource.uniformStrideBytes)}B)가 16바이트 배수가 아니에요.`);
     }
     if (
       artifactOrSource.pageTableEntryStrideBytes <= 0 ||
@@ -290,12 +290,12 @@ export function validateVirtualTileAtlasWgsl(
     ) {
       uniformAligned16 = false;
       errors.push(
-        `페이지 테이블 엔트리 스트라이드(${String(artifactOrSource.pageTableEntryStrideBytes)}B)가 16바이트 배수가 아닙니다.`,
+        `페이지 테이블 엔트리 스트라이드(${String(artifactOrSource.pageTableEntryStrideBytes)}B)가 16바이트 배수가 아니에요.`,
       );
     }
     if (artifactOrSource.mipMetaStrideBytes <= 0 || artifactOrSource.mipMetaStrideBytes % 16 !== 0) {
       uniformAligned16 = false;
-      errors.push(`MIP 메타 스트라이드(${String(artifactOrSource.mipMetaStrideBytes)}B)가 16바이트 배수가 아닙니다.`);
+      errors.push(`MIP 메타 스트라이드(${String(artifactOrSource.mipMetaStrideBytes)}B)가 16바이트 배수가 아니에요.`);
     }
   }
 
@@ -317,18 +317,18 @@ export function validateVirtualTileAtlasWgsl(
     if (req.regex.test(wgsl)) {
       bindingsFound.push(req.slot);
     } else {
-      errors.push(`@group(0) @binding(${String(req.slot)}) ${req.desc} 선언이 누락되었습니다.`);
+      errors.push(`@group(0) @binding(${String(req.slot)}) ${req.desc} 선언이 누락됐어요.`);
     }
   }
 
   if (!/fn\s+lookup_indirection_entry\s*\(/.test(wgsl)) {
-    errors.push("페이지 테이블 조회 함수 'fn lookup_indirection_entry'가 누락되었습니다.");
+    errors.push("페이지 테이블 조회 함수 'fn lookup_indirection_entry'가 누락됐어요.");
   }
   if (!/fn\s+sample_atlas_slot\s*\(/.test(wgsl)) {
-    errors.push("아틀라스 슬롯 샘플링 함수 'fn sample_atlas_slot'가 누락되었습니다.");
+    errors.push("아틀라스 슬롯 샘플링 함수 'fn sample_atlas_slot'가 누락됐어요.");
   }
   if (!/fn\s+sample_virtual_canvas_with_mip_fallback\s*\(/.test(wgsl)) {
-    errors.push("저해상도 MIP 폴백 체인 함수 'fn sample_virtual_canvas_with_mip_fallback'가 누락되었습니다.");
+    errors.push("저해상도 MIP 폴백 체인 함수 'fn sample_virtual_canvas_with_mip_fallback'가 누락됐어요.");
   }
 
   const entryPoints: string[] = [];
@@ -346,7 +346,7 @@ export function validateVirtualTileAtlasWgsl(
     match = fragmentRegex.exec(wgsl);
   }
   if (entryPoints.length < 2) {
-    errors.push("필수 @compute 및 @fragment 진입점이 모두 존재해야 합니다.");
+    errors.push("필수 @compute 및 @fragment 진입점이 모두 존재해야 해요.");
   }
 
   const glslForbiddenHits: string[] = [];

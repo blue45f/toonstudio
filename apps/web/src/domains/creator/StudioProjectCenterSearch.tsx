@@ -348,7 +348,7 @@ export function StudioProjectCenterSearch(): ReactElement {
         return {
           id: "file-control",
           label: "파일 제어 센터",
-          description: "저장 사본, 복구 준비 상태와 가져오기 호환성을 관리합니다.",
+          description: "저장 사본, 복구 준비 상태, 가져오기 호환성을 관리해요.",
         };
       }
       let matched: IndexedProjectSection | null = null;
@@ -359,7 +359,7 @@ export function StudioProjectCenterSearch(): ReactElement {
       return matched ?? {
         id: "quick-actions",
         label: "빠른 작업",
-        description: "현재 프로젝트에서 바로 실행할 수 있는 작업입니다.",
+        description: "현재 프로젝트에서 바로 실행할 수 있는 작업이에요.",
       };
     };
 
@@ -639,8 +639,8 @@ export function StudioProjectCenterSearch(): ReactElement {
     setFavoriteKeys(next);
     setAnnouncement(
       removing
-        ? `${action.label}을 즐겨찾기에서 해제했습니다.`
-        : `${action.label}을 즐겨찾기에 추가했습니다.`,
+        ? `‘${action.label}’ 즐겨찾기를 해제했어요.`
+        : `‘${action.label}’을(를) 즐겨찾기에 추가했어요.`,
     );
   }, []);
 

@@ -83,7 +83,7 @@ describe("immutable review share manager", () => {
     await openManager();
     const create = screen.getByRole("button", { name: "고정 공유 링크 만들기" });
     fireEvent.click(create);
-    await screen.findByText(/같은 입력으로 다시 시도하면 중복 생성하지 않습니다/);
+    await screen.findByText(/같은 입력으로 다시 시도하면 중복 생성하지 않아요/);
     fireEvent.click(create);
     await waitFor(() => expect(mocks.create).toHaveBeenCalledTimes(2));
     const first = mocks.create.mock.calls[0]?.[1] as PinnedShareCreate;
@@ -101,7 +101,7 @@ describe("immutable review share manager", () => {
     const create = screen.getByRole("button", { name: "고정 공유 링크 만들기" }) as HTMLButtonElement;
     expect(create.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText("공개 권리 확인 근거"), { target: { value: "작가가 이 승인본의 공개 권리를 확인했습니다." } });
-    fireEvent.click(screen.getByRole("checkbox", { name: /명시적으로 동의합니다/ }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /명시적으로 동의해요/ }));
     expect(create.disabled).toBe(false);
     fireEvent.click(create);
     await waitFor(() => expect(mocks.create).toHaveBeenCalledOnce());
@@ -117,7 +117,7 @@ describe("immutable review share manager", () => {
     await openManager();
     fireEvent.change(screen.getByLabelText("사용 목적"), { target: { value: "showcase" } });
     expect((await screen.findByRole("alert")).textContent).toContain("공개 전시는 승인된 검수본에서만 만들 수 있어요.");
-    expect((screen.getByRole("checkbox", { name: /명시적으로 동의합니다/ }) as HTMLInputElement).disabled).toBe(true);
+    expect((screen.getByRole("checkbox", { name: /명시적으로 동의해요/ }) as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "고정 공유 링크 만들기" }) as HTMLButtonElement).disabled).toBe(true);
     expect(mocks.create).not.toHaveBeenCalled();
   });
@@ -148,7 +148,7 @@ describe("immutable review share manager", () => {
 
     await openManager();
     fireEvent.click(screen.getByRole("button", { name: "고정 공유 링크 만들기" }));
-    await screen.findByText(/같은 입력으로 다시 시도하면 중복 생성하지 않습니다/);
+    await screen.findByText(/같은 입력으로 다시 시도하면 중복 생성하지 않아요/);
     const first = mocks.create.mock.calls[0]?.[1] as PinnedShareCreate;
 
     await act(async () => { persistSession({ user: { id: "other" }, token: null }); });

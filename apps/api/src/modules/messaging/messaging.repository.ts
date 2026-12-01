@@ -309,7 +309,7 @@ function projectMessage(
     threadId: row.threadId,
     senderId: row.senderId,
     type: row.type as MessagingMessage["type"],
-    body: row.deletedAt ? "삭제된 메시지입니다." : row.body,
+    body: row.deletedAt ? "삭제된 메시지예요." : row.body,
     metadata: row.deletedAt ? {} : (row.metadata ?? {}),
     createdAt,
     deletedAt: isoOrNull(row.deletedAt),

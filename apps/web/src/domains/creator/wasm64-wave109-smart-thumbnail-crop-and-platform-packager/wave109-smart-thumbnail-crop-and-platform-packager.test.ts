@@ -569,8 +569,8 @@ describe("Wave 109 — 인쇄 안전 OKLCH SVG 검수 시트 & 자연스러운 �
     expect(brief).toContain("안티링잉 Lanczos-3 감사(6종): 오버슈트 0px");
     expect(brief).toContain("네이버 웹툰 회차 썸네일(202×120)");
     expect(brief).toContain("카카오페이지·웹툰 세로형 포스터(600×900)");
-    expect(brief).not.toContain("하는 것을 가능하게 합니다");
-    expect(brief).not.toContain("직관적인 경험을 제공합니다");
-    expect(brief).not.toContain("원활한 워크플로우를 보장합니다");
+    expect(brief).not.toContain("하는 것을 가능하게 해요");
+    expect(brief).not.toContain("직관적인 경험을 제공해요");
+    expect(brief).not.toContain("원활한 워크플로우를 보장해요");
   });
 });

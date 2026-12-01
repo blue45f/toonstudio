@@ -115,7 +115,7 @@ describe("최종 제출 편집·가져오기 안전 경계", () => {
     const view = render(<FinalSubmissionTaskEditor initial={task} board={board} onCommit={commit} onClose={vi.fn()} disabled={false} />);
     fireEvent.change(screen.getByLabelText("다음 조치"), { target: { value: "이전 버전에서 작성한 조치" } });
     view.rerender(<FinalSubmissionTaskEditor initial={task} board={{ ...board, revision: 1 }} onCommit={commit} onClose={vi.fn()} disabled={false} />);
-    expect(screen.getByRole("alert").textContent).toContain("서버 저장 버전이 바뀌었습니다");
+    expect(screen.getByRole("alert").textContent).toContain("서버 저장 버전이 바뀌었어요");
     expect((screen.getByRole("button", { name: "점검 기록 반영" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByLabelText("다음 조치") as HTMLTextAreaElement).value).toBe("이전 버전에서 작성한 조치");
     expect(commit).not.toHaveBeenCalled();

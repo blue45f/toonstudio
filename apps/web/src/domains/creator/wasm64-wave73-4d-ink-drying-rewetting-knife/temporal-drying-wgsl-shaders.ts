@@ -463,14 +463,14 @@ export function validateSingleTemporalWgslContract(
     else if (ch === "(") parenDepth += 1;
     else if (ch === ")") parenDepth -= 1;
     if (braceDepth < 0 || parenDepth < 0) {
-      errors.push("WGSL 괄호 깊이가 음수로 내려갔습니다.");
+      errors.push("WGSL 괄호 깊이가 음수로 내려갔어요.");
       break;
     }
   }
   if (braceDepth !== 0) errors.push(`중괄호 불균형: depth=${braceDepth}`);
   if (parenDepth !== 0) errors.push(`소괄호 불균형: depth=${parenDepth}`);
-  if (contract.uniformByteLength % 16 !== 0) errors.push(`Uniform 크기(${contract.uniformByteLength}B)는 16바이트 배수여야 합니다.`);
-  if (contract.uniformFloatCount * 4 !== contract.uniformByteLength) errors.push("Uniform float 개수와 바이트 크기가 불일치합니다.");
+  if (contract.uniformByteLength % 16 !== 0) errors.push(`Uniform 크기(${contract.uniformByteLength}B)는 16바이트 배수여야 해요.`);
+  if (contract.uniformFloatCount * 4 !== contract.uniformByteLength) errors.push("Uniform float 개수와 바이트 크기가 불일치해요.");
 
   const bindingRegex = /@group\((\d+)\)\s+@binding\((\d+)\)\s+var<(uniform|storage)(?:,\s*(read|read_write))?>\s+(\w+)/g;
   const discoveredBindings: number[] = [];

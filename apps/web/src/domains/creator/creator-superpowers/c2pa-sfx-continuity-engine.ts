@@ -235,14 +235,14 @@ export function buildC2paCopyrightPackage(input: {
 /** C2PA 스트로크 해시 체인의 무결성(위변조·삭제·순서 역전 여부)을 전수 검증한다. */
 export function verifyC2paStrokeChain(pkg: C2paManifestPackage): C2paChainVerificationResult {
   if (pkg.genesisHash !== buildGenesisHash(pkg.workTitle, pkg.authorName, pkg.episodeNumber)) {
-    return { valid: false, verifiedLinks: 0, tamperedIndex: 0, reasonKo: "작품·작가 제네시스 해시가 변조되었습니다." };
+    return { valid: false, verifiedLinks: 0, tamperedIndex: 0, reasonKo: "작품·작가 제네시스 해시가 변조됐어요." };
   }
   if (pkg.strokeChain.length !== pkg.sourceEvents.length) {
     return {
       valid: false,
       verifiedLinks: 0,
       tamperedIndex: Math.min(pkg.strokeChain.length, pkg.sourceEvents.length),
-      reasonKo: "스트로크 원본 수와 체인 링크 수가 일치하지 않습니다(누락 또는 삽입 의심).",
+      reasonKo: "스트로크 원본 수와 체인 링크 수가 일치하지 않아요(누락 또는 삽입 의심).",
     };
   }
 
@@ -253,26 +253,26 @@ export function verifyC2paStrokeChain(pkg: C2paManifestPackage): C2paChainVerifi
     const link = pkg.strokeChain[i]!;
     const sourceEvent = pkg.sourceEvents[i]!;
     if (sourceEvent.timestampMs < prevTimestamp) {
-      return { valid: false, verifiedLinks: i, tamperedIndex: i, reasonKo: `${i + 1}번째 스트로크 타임스탬프가 이전 작업 시각보다 앞섭니다.` };
+      return { valid: false, verifiedLinks: i, tamperedIndex: i, reasonKo: `${i + 1}번째 스트로크 타임스탬프가 이전 작업 시각보다 앞서요.` };
     }
     const recomputedEventHash = sha256Hex(canonicalStrokePayload(sourceEvent));
     const recomputedChainHash = sha256Hex(`${expectedPrev}:${recomputedEventHash}:${i}`);
     if (link.prevHash !== expectedPrev || link.eventHash !== recomputedEventHash || link.chainHash !== recomputedChainHash) {
-      return { valid: false, verifiedLinks: i, tamperedIndex: i, reasonKo: `${i + 1}번째 스트로크(${sourceEvent.strokeId}) 해시 체인 불일치 — 위변조가 감지되었습니다.` };
+      return { valid: false, verifiedLinks: i, tamperedIndex: i, reasonKo: `${i + 1}번째 스트로크(${sourceEvent.strokeId}) 해시 체인 불일치 — 위변조가 감지됐어요.` };
     }
     expectedPrev = link.chainHash;
     prevTimestamp = sourceEvent.timestampMs;
   }
 
   if (pkg.finalChainHash !== expectedPrev) {
-    return { valid: false, verifiedLinks: pkg.strokeChain.length, tamperedIndex: Math.max(0, pkg.strokeChain.length - 1), reasonKo: "최종 서명 체인 해시가 마지막 스트로크와 일치하지 않습니다." };
+    return { valid: false, verifiedLinks: pkg.strokeChain.length, tamperedIndex: Math.max(0, pkg.strokeChain.length - 1), reasonKo: "최종 서명 체인 해시가 마지막 스트로크와 일치하지 않아요." };
   }
 
   return {
     valid: true,
     verifiedLinks: pkg.strokeChain.length,
     tamperedIndex: null,
-    reasonKo: `전체 ${pkg.strokeChain.length}개 스트로크 SHA-256 체인 및 타임랩스 이력이 무결합니다.`,
+    reasonKo: `전체 ${pkg.strokeChain.length}개 스트로크 SHA-256 체인 및 타임랩스 이력이 무결해요.`,
   };
 }
 
@@ -369,7 +369,7 @@ export const SAMPLE_WEBTOON_SCRIPT_LINES: readonly string[] = Object.freeze([
   "엘리시아: 쉿, 조용히 하세요... 문 밖에 기사들이 듣고 있어요.",
   "대공: 감히 내 앞에서 그 이름을 꺼내다니! 당장 꺼져!!",
   "황태자: 하지만 내 심장이 네 앞에서만 두근거려 ♡",
-  "집사: 마차가 정문에 도착했습니다.",
+  "집사: 마차가 정문에 도착했어요.",
 ]);
 
 /** 대본 한 줄의 감정을 6종(anger/whisper/monologue/shock/romance/normal)으로 분류한다. */
@@ -585,7 +585,7 @@ export function auditLongSeriesContinuity(
           id: `timeline-${ep.episodeNumber}`, kind: "timeline-reversal", severity: "error",
           episodeNumber: ep.episodeNumber, previousEpisodeNumber: lastNonFlashbackEp,
           titleKo: "시간선 역전 오류",
-          detailKo: `${ep.episodeNumber}화(Day ${ep.storyDay})가 이전 ${lastNonFlashbackEp}화(Day ${maxNonFlashbackDay})보다 과거 시점으로 표기되었습니다.`,
+          detailKo: `${ep.episodeNumber}화(Day ${ep.storyDay})가 이전 ${lastNonFlashbackEp}화(Day ${maxNonFlashbackDay})보다 과거 시점으로 표기됐어요.`,
           fixHintKo: "회상 씬이라면 '회상(Flashback)' 태그를 켜거나 스토리 일차를 수정하세요.",
         });
       } else {
@@ -615,7 +615,7 @@ export function auditLongSeriesContinuity(
               id: `injury-${snap.characterName}-${snap.injuryKey}-${ep.episodeNumber}`, kind: "injury-location-mismatch", severity: "error",
               episodeNumber: ep.episodeNumber, previousEpisodeNumber: prev.episode,
               titleKo: `${snap.characterName} 부상·흉터 부위 변경`,
-              detailKo: `${prev.episode}화 '${prev.location}'이던 부상(${snap.injuryKey})이 ${ep.episodeNumber}화 '${snap.injuryLocation}'(으)로 바뀌었습니다.`,
+              detailKo: `${prev.episode}화 '${prev.location}'이던 부상(${snap.injuryKey})이 ${ep.episodeNumber}화 '${snap.injuryLocation}'(으)로 바뀌었어요.`,
               fixHintKo: "컷 좌우 반전 실수 여부를 확인하고 캐릭터 시트 기준으로 부위를 통일하세요.",
             });
           } else if (!prev) injuries.set(key, { episode: ep.episodeNumber, location: snap.injuryLocation });
@@ -630,7 +630,7 @@ export function auditLongSeriesContinuity(
             id: `outfit-${snap.characterName}-${snap.sceneId}-${ep.episodeNumber}`, kind: "outfit-mismatch", severity: "warning",
             episodeNumber: ep.episodeNumber, previousEpisodeNumber: prevOutfit.episode,
             titleKo: `${snap.characterName} 동일 씬 의상 불일치`,
-            detailKo: `같은 장면(${snap.sceneId})에서 ${prevOutfit.episode}화 '${prevOutfit.outfit}'이 ${ep.episodeNumber}화 '${snap.outfit}'(으)로 환복 설명 없이 변경되었습니다.`,
+            detailKo: `같은 장면(${snap.sceneId})에서 ${prevOutfit.episode}화 '${prevOutfit.outfit}'이 ${ep.episodeNumber}화 '${snap.outfit}'(으)로 환복 설명 없이 변경됐어요.`,
             fixHintKo: "환복 컷을 넣거나 의상 레이어 색상을 이전 화와 맞추세요.",
           });
         } else sceneOutfits.set(sceneKey, { episode: ep.episodeNumber, outfit: snap.outfit });
@@ -645,7 +645,7 @@ export function auditLongSeriesContinuity(
           id: `honorific-${rel.speaker}-${rel.target}-${ep.episodeNumber}`, kind: "honorific-mismatch", severity: "warning",
           episodeNumber: ep.episodeNumber, previousEpisodeNumber: prevRel.episode,
           titleKo: `${rel.speaker}→${rel.target} 호칭·말투 불일치`,
-          detailKo: `${prevRel.episode}화 '${prevRel.titleUsed}(${prevRel.speechLevel === "formal" ? "존댓말" : "반말"})'에서 ${ep.episodeNumber}화 '${rel.titleUsed}(${rel.speechLevel === "formal" ? "존댓말" : "반말"})'(으)로 관계 전환 없이 변경되었습니다.`,
+          detailKo: `${prevRel.episode}화 '${prevRel.titleUsed}(${prevRel.speechLevel === "formal" ? "존댓말" : "반말"})'에서 ${ep.episodeNumber}화 '${rel.titleUsed}(${rel.speechLevel === "formal" ? "존댓말" : "반말"})'(으)로 관계 전환 없이 변경됐어요.`,
           fixHintKo: "대사 식자에서 호칭을 통일하거나 관계 변화 이벤트로 등록하세요.",
         });
       } else {
@@ -662,10 +662,10 @@ export function auditLongSeriesContinuity(
     const span = Math.max(0, latestEpisode - state.plantedEp);
     const severity: ForeshadowSeverity = span >= 50 ? "critical" : span >= 25 ? "overdue" : "watch";
     const suggestionKo = severity === "critical"
-      ? `50화 이상(${span}화) 미회수 핵심 떡밥입니다. 다음 아크 클라이맥스에 회수 컷을 배치하세요.`
+      ? `50화 이상(${span}화) 미회수 핵심 떡밥이에요. 다음 아크 클라이맥스에 회수 컷을 배치하세요.`
       : severity === "overdue"
-        ? `${span}화째 미회수 상태입니다. 독자 망각 방지를 위해 중간 힌트 컷을 권장합니다.`
-        : `최근(${state.plantedEp}화) 깔린 복선입니다. 회수 목표 화차를 메모해 두세요.`;
+        ? `${span}화째 미회수 상태예요. 독자 망각 방지를 위해 중간 힌트 컷을 권장해요.`
+        : `최근(${state.plantedEp}화) 깔린 복선이에요. 회수 목표 화차를 메모해 두세요.`;
     unresolvedThreads.push({ threadId, title: state.title, plantedEpisode: state.plantedEp, lastMentionedEpisode: state.lastMentionedEp, unresolvedSpanEpisodes: span, severity, suggestionKo });
   }
   unresolvedThreads.sort((a, b) => b.unresolvedSpanEpisodes - a.unresolvedSpanEpisodes);

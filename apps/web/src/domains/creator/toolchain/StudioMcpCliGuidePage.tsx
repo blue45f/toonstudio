@@ -179,7 +179,7 @@ export function StudioMcpCliGuidePage() {
         eyebrow="MCP & CLI Automation"
         title={bt("MCP · CLI 연동 안내", "MCP & CLI Integration Guide")}
         lede={bt(
-          "외부 AI 에이전트(Claude Desktop, Cursor, Codex, Gemini CLI)와 로컬 터미널에서 툰스튜디오의 드로잉·장면 VFX·웹툰 모델러·IP 확장·구인 광장·카페·RBAC 보안 기능을 표준 JSON-RPC 2.0 프로토콜로 제어할 수 있습니다.",
+          "외부 AI 에이전트(Claude Desktop, Cursor, Codex, Gemini CLI)와 로컬 터미널에서 툰스튜디오의 드로잉, 장면 VFX, 웹툰 모델러, IP 확장, 구인 광장, 카페, RBAC 보안 기능을 표준 JSON-RPC 2.0 프로토콜로 제어할 수 있어요.",
           "Control ToonStudio drawing, scene VFX, webtoon modeler, IP expansion, recruitment plaza, cafes, and RBAC security from external AI agents and local terminals over standard JSON-RPC 2.0 MCP.",
         )}
         actions={(
@@ -215,7 +215,7 @@ export function StudioMcpCliGuidePage() {
             </h2>
             <p className="mt-1 text-xs leading-[1.55] text-fg-3">
               {bt(
-                "로컬 상태 파일(--state-file)과 실시간 백엔드(--api-url)를 함께 지정하면 에이전트 작업이 웹 화면에도 즉시 반영됩니다.",
+                "로컬 상태 파일(--state-file)과 실시간 백엔드(--api-url)를 함께 지정하면 에이전트 작업이 웹 화면에도 즉시 반영돼요.",
                 "Combine --state-file with --api-url so agent actions persist locally and sync live to the web studio.",
               )}
             </p>
@@ -235,7 +235,7 @@ export function StudioMcpCliGuidePage() {
             </h3>
             <p className="text-xs leading-[1.6] text-fg-2">
               {bt(
-                "사용 중인 AI 클라이언트의 설정 파일에 tools/toonstudio-mcp/server.mjs를 STDIO 서버로 추가합니다.",
+                "사용 중인 AI 클라이언트의 설정 파일에 tools/toonstudio-mcp/server.mjs를 STDIO 서버로 추가해요.",
                 "Add tools/toonstudio-mcp/server.mjs as a STDIO server in your AI client configuration.",
               )}
             </p>
@@ -253,7 +253,7 @@ export function StudioMcpCliGuidePage() {
             </h3>
             <p className="text-xs leading-[1.6] text-fg-2">
               {bt(
-                "--state-file 옵션을 넘기면 캔버스 생성·선화 스트로크·말풍선·VFX·SVG 내보내기를 여러 단계에 걸쳐 이어서 실행할 수 있습니다.",
+                "--state-file 옵션을 넘기면 캔버스 생성, 선화 스트로크, 말풍선, VFX, SVG 내보내기를 여러 단계에 걸쳐 이어서 실행할 수 있어요.",
                 "Pass --state-file to chain canvas creation, strokes, balloons, VFX, and SVG export across calls.",
               )}
             </p>
@@ -271,7 +271,7 @@ export function StudioMcpCliGuidePage() {
             </h3>
             <p className="text-xs leading-[1.6] text-fg-2">
               {bt(
-                "--api-url을 지정하면 구인 광장 파티, 카페 게시글, RBAC 권한 변경이 NestJS API와 SSE 스트림으로 실시간 전파됩니다.",
+                "--api-url을 지정하면 구인 광장 파티, 카페 게시글, RBAC 권한 변경이 NestJS API와 SSE 스트림으로 실시간 전파돼요.",
                 "Set --api-url to propagate plaza parties, cafe posts, and RBAC changes over NestJS API and SSE.",
               )}
             </p>
@@ -404,11 +404,11 @@ export function StudioMcpCliGuidePage() {
           <li>
             · <strong className="font-medium text-fg">최소 권한 원칙</strong>: 외부 에이전트 드로잉은{" "}
             <code className="font-mono text-[11px] text-fg">mcp:execute_draw</code> 권한이 부여된 역할에서만 허용되며, 역할 변경은{" "}
-            <code className="font-mono text-[11px] text-fg">rbac:manage_roles</code> 권한 검증과 감사 로그 기록을 거칩니다.
+            <code className="font-mono text-[11px] text-fg">rbac:manage_roles</code> 권한 검증과 감사 로그 기록을 거쳐요.
           </li>
           <li>
             · <strong className="font-medium text-fg">원본 비파괴 격리</strong>: MCP/CLI 세션 상태는 지정된 로컬{" "}
-            <code className="font-mono text-[11px] text-fg">--state-file</code>에 분리 저장되어 브라우저 OPFS 원고 원본을 덮어쓰지 않습니다.
+            <code className="font-mono text-[11px] text-fg">--state-file</code>에 분리 저장되어 브라우저 OPFS 원고 원본을 덮어쓰지 않아요.
           </li>
         </ul>
       </section>

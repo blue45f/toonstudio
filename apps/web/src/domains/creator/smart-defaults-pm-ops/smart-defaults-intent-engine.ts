@@ -393,7 +393,7 @@ export function adaptSmartDefaultsFromIntentText(
 
   const audit = auditZeroBlankFields(stages);
   const confidenceScore = Math.min(98, 72 + signals.detectedKeywordsKo.length * 6);
-  const summaryKo = `${signals.detectedKeywordsKo.join(", ")} 의도를 반영해 5단계 ${audit.totalFields}개 항목을 빈칸 0%로 자동 맞춤했습니다.`;
+  const summaryKo = `${signals.detectedKeywordsKo.join(", ")} 의도를 반영해 5단계 ${audit.totalFields}개 항목을 빈칸 0%로 자동 맞춤했어요.`;
 
   return {
     rawIntentText: intentText,

@@ -440,7 +440,7 @@ describe("StudioDialogueTranslatePanel 번역 대조 검수 화면", () => {
     const { onReviewTextChange } = renderReview({ glossary: "민수: Min-su" });
 
     // 원문에 "민수"가 있는데 번역에 정본 "Min-su"가 없다 — 행 단위 위반 표시.
-    expect(screen.getByText(/규칙과 일치하지 않습니다/)).toBeTruthy();
+    expect(screen.getByText(/규칙과 일치하지 않아요/)).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("용어집 위반 1행");
 
     const textareas = screen.getAllByLabelText("1페이지 대사 번역") as HTMLTextAreaElement[];
@@ -517,7 +517,7 @@ describe("StudioDialogueTranslatePanel 현지화 QA 용어집 검사", () => {
     );
 
     expect(screen.queryByText("지적할 곳이 없어요")).toBeNull();
-    expect(screen.getByText(/규칙과 일치하지 않습니다/)).toBeTruthy();
+    expect(screen.getByText(/규칙과 일치하지 않아요/)).toBeTruthy();
   });
 
   it("용어집 규칙을 지킨 초안은 위반 없이 통과한다", () => {
@@ -531,7 +531,7 @@ describe("StudioDialogueTranslatePanel 현지화 QA 용어집 검사", () => {
     );
 
     expect(screen.getByText("지적할 곳이 없어요")).toBeTruthy();
-    expect(screen.queryByText(/규칙과 일치하지 않습니다/)).toBeNull();
+    expect(screen.queryByText(/규칙과 일치하지 않아요/)).toBeNull();
   });
 });
 

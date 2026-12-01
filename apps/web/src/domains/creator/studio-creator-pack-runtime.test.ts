@@ -379,7 +379,7 @@ describe("Studio Creator Pack runtime", () => {
     } satisfies StudioCreatorPackDefinition;
     expect(resolveStudioCreatorBundledCatalogTarget(singlePortablePack)).toMatchObject({
       status: "unsupported",
-      reason: expect.stringContaining("내장 카탈로그 참조가 아닙니다"),
+      reason: expect.stringContaining("내장 카탈로그 참조가 아니에요"),
     });
   });
 });

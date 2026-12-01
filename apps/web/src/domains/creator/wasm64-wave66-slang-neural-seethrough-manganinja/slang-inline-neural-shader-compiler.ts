@@ -211,35 +211,35 @@ export function decodeFloat16(halfBits: number): number {
 
 function validateSpec(spec: InlineNeuralMlpSpec): void {
   if (!spec.shaderId || !/^[a-zA-Z0-9_-]+$/u.test(spec.shaderId)) {
-    throw new Error(`유효하지 않은 shaderId입니다: "${spec.shaderId}"`);
+    throw new Error(`유효하지 않은 shaderId예요: "${spec.shaderId}"`);
   }
   if (!Number.isInteger(spec.inputDim) || spec.inputDim < 1 || spec.inputDim > MAX_INLINE_MLP_INPUT_DIM) {
-    throw new Error(`inputDim(${spec.inputDim})은 1..${MAX_INLINE_MLP_INPUT_DIM} 정수여야 합니다.`);
+    throw new Error(`inputDim(${spec.inputDim})은 1..${MAX_INLINE_MLP_INPUT_DIM} 정수여야 해요.`);
   }
   if (!Number.isInteger(spec.hiddenDim) || spec.hiddenDim < 1 || spec.hiddenDim > MAX_INLINE_MLP_HIDDEN_DIM) {
-    throw new Error(`hiddenDim(${spec.hiddenDim})은 1..${MAX_INLINE_MLP_HIDDEN_DIM} 정수여야 합니다.`);
+    throw new Error(`hiddenDim(${spec.hiddenDim})은 1..${MAX_INLINE_MLP_HIDDEN_DIM} 정수여야 해요.`);
   }
   if (!Number.isInteger(spec.outputDim) || spec.outputDim < 1 || spec.outputDim > MAX_INLINE_MLP_OUTPUT_DIM) {
-    throw new Error(`outputDim(${spec.outputDim})은 1..${MAX_INLINE_MLP_OUTPUT_DIM} 정수여야 합니다.`);
+    throw new Error(`outputDim(${spec.outputDim})은 1..${MAX_INLINE_MLP_OUTPUT_DIM} 정수여야 해요.`);
   }
   const expectedW1 = spec.hiddenDim * spec.inputDim;
   const expectedW2 = spec.outputDim * spec.hiddenDim;
   if (spec.weightsLayer1.length !== expectedW1) {
-    throw new Error(`weightsLayer1 길이(${spec.weightsLayer1.length})가 hiddenDim*inputDim(${expectedW1})과 다릅니다.`);
+    throw new Error(`weightsLayer1 길이(${spec.weightsLayer1.length})가 hiddenDim*inputDim(${expectedW1})과 달라요.`);
   }
   if (spec.biasLayer1.length !== spec.hiddenDim) {
-    throw new Error(`biasLayer1 길이(${spec.biasLayer1.length})가 hiddenDim(${spec.hiddenDim})과 다릅니다.`);
+    throw new Error(`biasLayer1 길이(${spec.biasLayer1.length})가 hiddenDim(${spec.hiddenDim})과 달라요.`);
   }
   if (spec.weightsLayer2.length !== expectedW2) {
-    throw new Error(`weightsLayer2 길이(${spec.weightsLayer2.length})가 outputDim*hiddenDim(${expectedW2})과 다릅니다.`);
+    throw new Error(`weightsLayer2 길이(${spec.weightsLayer2.length})가 outputDim*hiddenDim(${expectedW2})과 달라요.`);
   }
   if (spec.biasLayer2.length !== spec.outputDim) {
-    throw new Error(`biasLayer2 길이(${spec.biasLayer2.length})가 outputDim(${spec.outputDim})과 다릅니다.`);
+    throw new Error(`biasLayer2 길이(${spec.biasLayer2.length})가 outputDim(${spec.outputDim})과 달라요.`);
   }
   for (const tensor of [spec.weightsLayer1, spec.biasLayer1, spec.weightsLayer2, spec.biasLayer2]) {
     for (let i = 0; i < tensor.length; i += 1) {
       if (!Number.isFinite(tensor[i])) {
-        throw new Error(`가중치 텐서에 비유한 값(${String(tensor[i])})이 포함되어 있습니다.`);
+        throw new Error(`가중치 텐서에 비유한 값(${String(tensor[i])})이 포함되어 있어요.`);
       }
     }
   }
@@ -358,7 +358,7 @@ export function compileInlineNeuralShaderToWgsl(
   const entryPoint = spec.entryPoint ?? "cs_inline_neural_brush";
   const workgroupSize: readonly [number, number, number] = spec.workgroupSize ?? [64, 1, 1];
   if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/u.test(entryPoint)) {
-    throw new Error(`유효하지 않은 WGSL entryPoint입니다: "${entryPoint}"`);
+    throw new Error(`유효하지 않은 WGSL entryPoint예요: "${entryPoint}"`);
   }
 
   const qW1 = quantizeTensorBlock(spec.weightsLayer1, spec.quantization);
@@ -451,7 +451,7 @@ function forwardPassFloat32(
   outputActivation: InlineNeuralOutputActivation,
 ): Float32Array {
   if (features.length !== inputDim) {
-    throw new Error(`입력 특징 차원(${features.length})이 모델 inputDim(${inputDim})과 다릅니다.`);
+    throw new Error(`입력 특징 차원(${features.length})이 모델 inputDim(${inputDim})과 달라요.`);
   }
   const hidden = new Float32Array(hiddenDim);
   for (let h = 0; h < hiddenDim; h += 1) {
@@ -484,7 +484,7 @@ export function emulateCompiledWgslInlineMlp(
 ): Float32Array {
   const { inputDim, hiddenDim, outputDim, packedWeightsU32, weightLayout } = compiled;
   if (features.length !== inputDim) {
-    throw new Error(`입력 특징 차원(${features.length})이 모델 inputDim(${inputDim})과 다릅니다.`);
+    throw new Error(`입력 특징 차원(${features.length})이 모델 inputDim(${inputDim})과 달라요.`);
   }
   const hidden = new Float32Array(hiddenDim);
   for (let h = 0; h < hiddenDim; h += 1) {

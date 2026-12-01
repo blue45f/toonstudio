@@ -461,8 +461,8 @@ export function generateTgPlotSuggestionAndQuestions(
   const hasClimax = /배신|추격|폭발|각성|비밀/u.test(canvasText);
 
   const plotSuggestion = hasClimax
-    ? `${shortChar} 앞에 숨겨진 진실의 단서가 드러나지만, 가장 신뢰하던 동료가 예상치 못한 선택을 하며 클리프행어로 전환됩니다.`
-    : `${shortChar}이(가) 첫 번째 시련을 돌파한 직후, 사건의 배후에 있는 인물의 정체가 암시되며 긴장감이 고조됩니다.`;
+    ? `${shortChar} 앞에 숨겨진 진실의 단서가 드러나지만, 가장 신뢰하던 동료가 예상치 못한 선택을 하며 클리프행어로 전환돼요.`
+    : `${shortChar}이(가) 첫 번째 시련을 돌파한 직후, 사건의 배후에 있는 인물의 정체가 암시되며 긴장감이 고조돼요.`;
 
   const modeNoun =
     agentCategory === "webtoon" ? "웹툰 컷" : agentCategory === "novel" ? "웹소설 챕터" : "영화 씬";

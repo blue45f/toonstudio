@@ -9,9 +9,9 @@ import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 export const STUDIO_LIQUIFY_REFINE_I18N_KO = Object.freeze({
   "studio.liquifyRefine.heading": "변위 다듬기",
   "studio.liquifyRefine.reconstruct": "원형 복원",
-  "studio.liquifyRefine.reconstructHint": "이 이미지에 쌓인 리퀴파이 변위 전체를 변형 강도만큼 원본 쪽으로 되돌립니다.",
+  "studio.liquifyRefine.reconstructHint": "이 이미지에 쌓인 리퀴파이 변위 전체를 변형 강도만큼 원본 쪽으로 되돌려요.",
   "studio.liquifyRefine.smooth": "변위 매끄럽게",
-  "studio.liquifyRefine.smoothHint": "이 이미지에 쌓인 리퀴파이 변위 전체를 브러시 크기 규모로 고르게 펴 울퉁불퉁한 왜곡을 줄입니다.",
+  "studio.liquifyRefine.smoothHint": "이 이미지에 쌓인 리퀴파이 변위 전체를 브러시 크기 규모로 고르게 펴 울퉁불퉁한 왜곡을 줄여요.",
 });
 
 export const STUDIO_LIQUIFY_REFINE_I18N_EN = Object.freeze({

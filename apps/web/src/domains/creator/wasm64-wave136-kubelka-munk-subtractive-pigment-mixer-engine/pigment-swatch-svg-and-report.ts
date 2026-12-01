@@ -635,8 +635,8 @@ export function summarizePigmentMixAuditKo(
       measuredText: ksRoundTripMaxError.toExponential(2),
       thresholdText: "< 1.00e-6",
       detailKo: ksAccurate
-        ? "10개 파장 대역 전체에서 반사율 왕복 오차가 기준치 아래로 유지됩니다."
-        : "K/S 왕복 변환 오차가 허용 한도를 넘겼습니다.",
+        ? "10개 파장 대역 전체에서 반사율 왕복 오차가 기준치 아래로 유지돼요."
+        : "K/S 왕복 변환 오차가 허용 한도를 넘겼어요.",
     },
     {
       id: "subtractive-chroma",
@@ -645,8 +645,8 @@ export function summarizePigmentMixAuditKo(
       measuredText: `KM C ${comparison.subtractiveMidpoint.oklch.c.toFixed(3)} / RGB C ${comparison.rgbLinearMidpointOklch.c.toFixed(3)}`,
       thresholdText: "KM 채도 우위 > +0.020",
       detailKo: comparison.isVividGreenMidpoint
-        ? `중앙 혼색이 선명한 녹색(H ${comparison.subtractiveMidpoint.oklch.h.toFixed(1)}°)을 유지해 RGB 선형 보간 대비 채도가 +${comparison.chromaAdvantage.toFixed(3)} 높습니다.`
-        : `RGB 선형 보간 대비 채도 차이는 ${comparison.chromaAdvantage >= 0 ? "+" : ""}${comparison.chromaAdvantage.toFixed(3)}입니다.`,
+        ? `중앙 혼색이 선명한 녹색(H ${comparison.subtractiveMidpoint.oklch.h.toFixed(1)}°)을 유지해 RGB 선형 보간 대비 채도가 +${comparison.chromaAdvantage.toFixed(3)} 높아요.`
+        : `RGB 선형 보간과 비교하면 채도가 ${comparison.chromaAdvantage >= 0 ? "+" : ""}${comparison.chromaAdvantage.toFixed(3)}만큼 차이 나요.`,
     },
     {
       id: "glazing-medium-separation",
@@ -655,8 +655,8 @@ export function summarizePigmentMixAuditKo(
       measuredText: `과슈 은폐 ${(gouacheGlaze.finalHidingPower * 100).toFixed(1)}% vs 수채 ${(wcGlaze.finalHidingPower * 100).toFixed(1)}%`,
       thresholdText: "수채 명도 단조 감소 · 과슈 은폐 우위",
       detailKo: glazingOk
-        ? "수채는 겹칠수록 종이 빛을 남기며 깊어지고, 과슈는 높은 산란으로 바탕을 안정적으로 덮습니다."
-        : "수채 명도 감소 또는 과슈 은폐율 분리가 기준에 못 미칩니다.",
+        ? "수채는 겹칠수록 종이 빛을 남기며 깊어지고, 과슈는 높은 산란으로 바탕을 안정적으로 덮어요."
+        : "수채 명도 감소 또는 과슈 은폐율 분리가 기준에 못 미쳐요.",
     },
     {
       id: "backrun-mass-conservation",
@@ -666,8 +666,8 @@ export function summarizePigmentMixAuditKo(
       thresholdText: "질량 오차 < 1.00e-6",
       detailKo:
         massConserved && edgeOk
-          ? `${medium.nameKo} 타일에서 안료 유실 없이 접촉선 농도 분포가 물리 기준에 맞게 형성되었습니다.`
-          : "모세관 번짐 질량 보존 또는 수채 테두리 농축 비율이 기준을 벗어났습니다.",
+          ? `${medium.nameKo} 타일에서 안료 유실 없이 접촉선 농도 분포가 물리 기준에 맞게 형성됐어요.`
+          : "모세관 번짐 질량 보존 또는 수채 테두리 농축 비율이 기준을 벗어났어요.",
     },
     {
       id: "wgsl-validation",
@@ -676,8 +676,8 @@ export function summarizePigmentMixAuditKo(
       measuredText: `${String(wgslValidation.entryPoints.length)}개 진입점 · ${String(wgslValidation.bindingCount)}개 바인딩`,
       thresholdText: "오류 0건 · 16B 정렬",
       detailKo: wgslValidation.valid
-        ? "16바이트 정렬 유니폼과 컴퓨트·프래그먼트 진입점이 모두 정상 검증되었습니다."
-        : `WGSL 검증 오류 ${String(wgslValidation.errors.length)}건이 확인되었습니다.`,
+        ? "16바이트 정렬 유니폼과 컴퓨트·프래그먼트 진입점이 모두 정상 검증됐어요."
+        : `WGSL 검증 오류 ${String(wgslValidation.errors.length)}건이 확인됐어요.`,
     },
   ];
 
@@ -696,8 +696,8 @@ export function summarizePigmentMixAuditKo(
     : `[${grade}] ${pigmentPairLabelKo} 채색 물리 기준 ${String(failedChecks.length)}건 점검 필요${dateSuffix}`;
 
   const summaryParagraphKo = passed
-    ? `${pigmentPairLabelKo} 50:50 혼합에서 Kubelka-Munk 10-밴드 모델은 OKLCH 채도 ${comparison.subtractiveMidpoint.oklch.c.toFixed(3)}(색상각 ${comparison.subtractiveMidpoint.oklch.h.toFixed(1)}°)를 기록해 일반 RGB 선형 보간(${comparison.rgbLinearMidpointOklch.c.toFixed(3)})의 회색화 현상을 해소했습니다. ${medium.nameKo} 2D 타일은 질량 보존 오차 ${backrun.massConservationRelativeError.toExponential(2)}로 안정 수렴했습니다.`
-    : `${pigmentPairLabelKo} 채색 검증에서 ${failedChecks.map((f) => f.labelKo).join(", ")} 항목이 기준을 충족하지 못했습니다. 해당 파라미터와 셰이더 구성을 확인한 뒤 다시 검증하세요.`;
+    ? `${pigmentPairLabelKo} 50:50 혼합에서 Kubelka-Munk 10-밴드 모델은 OKLCH 채도 ${comparison.subtractiveMidpoint.oklch.c.toFixed(3)}(색상각 ${comparison.subtractiveMidpoint.oklch.h.toFixed(1)}°)를 기록해 일반 RGB 선형 보간(${comparison.rgbLinearMidpointOklch.c.toFixed(3)})의 회색화 현상을 해소했어요. ${medium.nameKo} 2D 타일은 질량 보존 오차 ${backrun.massConservationRelativeError.toExponential(2)}로 안정 수렴했어요.`
+    : `${pigmentPairLabelKo} 채색 검증에서 ${failedChecks.map((f) => f.labelKo).join(", ")} 항목이 기준을 충족하지 못했어요. 해당 파라미터와 셰이더 구성을 확인한 뒤 다시 검증하세요.`;
 
   const bulletLinesKo: readonly string[] = checks.map(
     (c) => `[${c.passed ? "통과" : "보완"}] ${c.labelKo}: ${c.measuredText} (기준 ${c.thresholdText}) — ${c.detailKo}`,

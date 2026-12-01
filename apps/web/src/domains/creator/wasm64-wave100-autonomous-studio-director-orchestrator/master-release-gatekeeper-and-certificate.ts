@@ -312,11 +312,11 @@ function evaluateSevenInvariants(
       passed: rightsBomCleared,
       sourceStageId: "geo-compliance-and-rights-bom",
       detailKo: rightsBomCleared
-        ? "모든 폰트·소품·브러시·오디오 상업 라이선스와 권역 권한이 유효합니다."
+        ? "모든 폰트·소품·브러시·오디오 상업 라이선스와 권역 권한이 유효해요."
         : `권리 BOM 미승인 (만료 ${expiredLicenses}건, 권역 위반 ${territoryViolations}건 또는 스테이지 차단).`,
       remediationKo: rightsBomCleared
         ? null
-        : "만료·권역 제한 에셋을 승인 라이선스로 교체한 뒤 geo-compliance-and-rights-bom 단계부터 체크포인트를 재개하세요.",
+        : "만료·권역 제한 소재를 승인 라이선스로 교체한 뒤 geo-compliance-and-rights-bom 단계부터 체크포인트를 재개하세요.",
     },
     {
       id: "geoComplianceCleared",
@@ -324,8 +324,8 @@ function evaluateSevenInvariants(
       passed: geoComplianceCleared,
       sourceStageId: "geo-compliance-and-rights-bom",
       detailKo: geoComplianceCleared
-        ? "대상 권역 심의 미해결 차단 항목이 0건입니다."
-        : `권역 심의 미해결 차단 ${geoBlockers}건이 남아 있습니다.`,
+        ? "대상 권역 심의 미해결 차단 항목이 0건이에요."
+        : `권역 심의 미해결 차단 ${geoBlockers}건이 남아 있어요.`,
       remediationKo: geoComplianceCleared
         ? null
         : "권역별 비파괴 변형 레이어를 적용해 미해결 심의 차단을 0건으로 만든 뒤 재검증하세요.",
@@ -336,8 +336,8 @@ function evaluateSevenInvariants(
       passed: overnightQaZeroHardBlockers,
       sourceStageId: "overnight-self-healing-qa",
       detailKo: overnightQaZeroHardBlockers
-        ? "미치유 하드 QA 블로커가 0건입니다."
-        : `미치유 하드 QA 블로커 ${unhealedHardQa}건이 남아 있습니다.`,
+        ? "미치유 하드 QA 블로커가 0건이에요."
+        : `미치유 하드 QA 블로커 ${unhealedHardQa}건이 남아 있어요.`,
       remediationKo: overnightQaZeroHardBlockers
         ? null
         : "자동 치유 실패 패널의 선화 결손·말풍선 잘림을 수동 보정한 뒤 overnight-self-healing-qa를 재실행하세요.",
@@ -348,8 +348,8 @@ function evaluateSevenInvariants(
       passed: accessibilityAndCvdPassed,
       sourceStageId: "cvd-mobile-readability-audit",
       detailKo: accessibilityAndCvdPassed
-        ? "색각이상 가독성·모바일 대비·저감 모션 안전 기준을 충족했습니다."
-        : "색각안전 또는 저감 모션 안전 검증을 통과하지 못했습니다.",
+        ? "색각이상 가독성·모바일 대비·저감 모션 안전 기준을 충족했어요."
+        : "색각안전 또는 저감 모션 안전 검증을 통과하지 못했어요.",
       remediationKo: accessibilityAndCvdPassed
         ? null
         : "대비 미달 텍스트·과도한 점멸 모션을 보정한 뒤 cvd-mobile-readability-audit를 재실행하세요.",
@@ -360,8 +360,8 @@ function evaluateSevenInvariants(
       passed: continuityAndCanonPassed,
       sourceStageId: "continuity-bible-check",
       detailKo: continuityAndCanonPassed
-        ? "연속성 바이블 대조 결과 모순이 0건입니다."
-        : `연속성 바이블 모순 ${continuityContradictions}건이 검출되었습니다.`,
+        ? "연속성 바이블 대조 결과 모순이 0건이에요."
+        : `연속성 바이블 모순 ${continuityContradictions}건이 검출됐어요.`,
       remediationKo: continuityAndCanonPassed
         ? null
         : "의상·소품·대사 연속성 충돌을 수정하거나 바이블 기준을 갱신한 뒤 파이프라인을 재실행하세요.",
@@ -373,7 +373,7 @@ function evaluateSevenInvariants(
       sourceStageId: "centennial-c2pa-vault-seal",
       detailKo: centennialVaultSealed
         ? `100년 C2PA 금고 봉인 유효 (${(vaultManifestHash ?? "").slice(0, 12)}).`
-        : "100년 C2PA 금고 봉인이 생성되지 않았거나 검증에 실패했습니다.",
+        : "100년 C2PA 금고 봉인이 생성되지 않았거나 검증에 실패했어요.",
       remediationKo: centennialVaultSealed
         ? null
         : "선행 패키징 차단 사유를 해소한 뒤 centennial-c2pa-vault-seal 단계를 완료해 C2PA 봉인을 발급하세요.",
@@ -384,8 +384,8 @@ function evaluateSevenInvariants(
       passed: allCriticalStagesSucceeded,
       sourceStageId: "multi-format-packager",
       detailKo: allCriticalStagesSucceeded
-        ? `전체 ${runReport.stages.length}개 스테이지가 통과했고 마스터 원본 격리가 유지되었습니다.`
-        : `미완료·차단 스테이지 ${runReport.blockedStageCount + runReport.skippedUpstreamBlockedCount}건 또는 마스터 상태 변형이 감지되었습니다.`,
+        ? `전체 ${runReport.stages.length}개 스테이지가 통과했고 마스터 원본 격리가 유지됐어요.`
+        : `미완료·차단 스테이지 ${runReport.blockedStageCount + runReport.skippedUpstreamBlockedCount}건 또는 마스터 상태 변형이 감지됐어요.`,
       remediationKo: allCriticalStagesSucceeded
         ? null
         : "차단된 선행 스테이지를 수정한 뒤 체크포인트에서 재개해 모든 임계 경로 스테이지를 완료하세요.",
@@ -482,7 +482,7 @@ export function evaluateMasterEpisodeReleaseGate(
     const missingPackagedArtifact =
       packagedSurfaces !== null && !packagedSurfaces.has(target);
     if (missingPackagedArtifact) {
-      blockingReasonsKo.push(`${profile.labelKo} 배포 산출물이 패키저 출력에 누락되었습니다.`);
+      blockingReasonsKo.push(`${profile.labelKo} 배포 산출물이 패키저 출력에 누락됐어요.`);
     }
 
     const decision: SurfaceReleaseDecision =
@@ -642,7 +642,7 @@ export function verifyMasterReleaseCertificateIntegrity(
     actualSha256: certificate.certificateSha256,
     violations,
     reasonKo: valid
-      ? "마스터 출고 인증서 SHA-256 서명과 내부 불변식이 모두 일치합니다."
+      ? "마스터 출고 인증서 SHA-256 서명과 내부 불변식이 모두 일치해요."
       : `인증서 무결성 검증 실패: ${violations.join("; ")}`,
   };
 }

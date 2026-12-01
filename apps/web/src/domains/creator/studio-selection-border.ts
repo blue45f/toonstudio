@@ -21,7 +21,7 @@ export interface StudioSelectionBorderOptions {
 /** Keep displayed pixel units isotropic; never silently promise sub-sample border precision. */
 export function studioSelectionBorderRasterSize(displayWidth: number, displayHeight: number) {
   if (![displayWidth, displayHeight].every((value) => Number.isFinite(value) && value > 0)) {
-    throw new RangeError("선택 테두리의 이미지 크기가 올바르지 않습니다.");
+    throw new RangeError("선택 테두리의 이미지 크기가 올바르지 않아요.");
   }
   assertExactSelectionSize(Math.ceil(displayWidth), Math.ceil(displayHeight));
   const scale = 1;
@@ -101,13 +101,13 @@ export function buildStudioSelectionBorderMask(mask: ColorRangeMask, options: St
   const { width, height, alpha } = mask;
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1
     || alpha.length !== width * height) {
-    throw new RangeError("선택 테두리 마스크와 버퍼 크기가 일치해야 합니다.");
+    throw new RangeError("선택 테두리 마스크와 버퍼 크기가 일치해야 해요.");
   }
   assertExactSelectionSize(width, height);
   studioSelectionBorderRasterSize(options.displayWidth, options.displayHeight);
   if (!Number.isFinite(options.widthPx) || options.widthPx <= 0 || options.widthPx > STUDIO_SELECTION_BORDER_MAX_WIDTH_PX
     || !STUDIO_SELECTION_BORDER_PLACEMENTS.some((placement) => placement.id === options.placement)) {
-    throw new RangeError("선택 테두리 두께 또는 위치가 올바르지 않습니다.");
+    throw new RangeError("선택 테두리 두께 또는 위치가 올바르지 않아요.");
   }
   const xSpacing = options.displayWidth / width;
   const ySpacing = options.displayHeight / height;

@@ -403,7 +403,7 @@ export function StudioBrush3dExtremePanel({
             <h2>CPU 브러시 질감 &amp; 합성 얼굴 NPR 실험실</h2>
           </div>
           <p className="text-xs text-fg-2">
-            CPU에서 브러시 질감과 합성 얼굴·가상 깊이(pseudoDepth) 6패스·IK/PnP 예제를 계산합니다. 실제 3D 씬을 베이크하거나 원고·모델에 반영하지 않습니다.
+            CPU에서 브러시 질감, 합성 얼굴, 가상 깊이(pseudoDepth) 6패스, IK/PnP 예제를 계산해요. 실제 3D 씬을 굽거나 원고와 모델에 반영하지는 않아요.
           </p>
         </div>
 

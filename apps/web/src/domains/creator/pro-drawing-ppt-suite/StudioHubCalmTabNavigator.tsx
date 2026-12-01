@@ -216,7 +216,7 @@ export function StudioHubCalmTabNavigator<T extends string>(props: StudioHubCalm
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-card px-3 py-2.5">
                 <p className="text-xs text-fg-2 [word-break:keep-all]">
-                  {isEn ? "No modules match your search." : "입력한 이름과 일치하는 모듈이 없습니다."}
+                  {isEn ? "No modules match your search." : "입력한 이름과 일치하는 모듈이 없어요."}
                 </p>
                 <button
                   type="button"

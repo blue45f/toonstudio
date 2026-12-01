@@ -387,7 +387,7 @@ export function StudioStylusNeuralCompensationPanel(
           </h2>
           <p className="max-w-3xl text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "기기 예제를 선택하고 필압 곡선과 꺾임·획 끝 보정이 합성 획에 미치는 영향을 비교합니다.",
+              "기기 예제를 선택하고 필압 곡선과 꺾임·획 끝 보정이 합성 획에 미치는 영향을 비교해요.",
               "Choose a device example and compare how pressure curves, corner handling, and taper settings affect a synthetic stroke.",
             )}
           </p>
@@ -561,10 +561,10 @@ export function StudioStylusNeuralCompensationPanel(
         </p>
         {clipboardStatus === "failed" && (
           <p role="status" data-testid="stylus-copy-status" className="text-xs text-fg-2">
-            {pick("복사할 수 없습니다. 화면에 표시된 JSON을 직접 복사해 주세요.", "Could not copy. Copy the displayed JSON manually.")}
+            {pick("복사할 수 없어요. 화면에 표시된 JSON을 직접 복사해 주세요.", "Could not copy. Copy the displayed JSON manually.")}
           </p>
         )}
-        {notificationFailed && <p role="status" className="text-xs text-fg-2">{pick("내보내기 알림을 전달할 수 없습니다.", "Could not notify the export receiver.")}</p>}
+        {notificationFailed && <p role="status" className="text-xs text-fg-2">{pick("내보내기 알림을 전달할 수 없어요.", "Could not notify the export receiver.")}</p>}
         {showJsonPreview ? (
           <pre data-testid="stylus-json-preview" className="max-h-60 overflow-auto rounded-lg border border-line bg-canvas p-3 font-mono text-[11px] text-fg-2">
             {exportBundle.json}

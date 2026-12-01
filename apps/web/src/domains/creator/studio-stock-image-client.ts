@@ -244,17 +244,17 @@ async function parseUnsplashResponse(res: Response): Promise<StudioStockImageRes
   try {
     text = await res.text();
   } catch {
-    return { ok: false, code: "parse_error", error: "응답 본문을 읽지 못했습니다." };
+    return { ok: false, code: "parse_error", error: "응답 본문을 읽지 못했어요." };
   }
   if (!res.ok) {
     const message = extractUnsplashErrorMessage(text) ?? (res.statusText || "알 수 없는 오류");
-    return { ok: false, code: "http_error", error: `요청이 실패했습니다 (HTTP ${res.status}): ${message}` };
+    return { ok: false, code: "http_error", error: `요청이 실패했어요 (HTTP ${res.status}): ${message}` };
   }
-  if (!text) return { ok: false, code: "parse_error", error: "응답이 비어 있습니다." };
+  if (!text) return { ok: false, code: "parse_error", error: "응답이 비어 있어요." };
   try {
     return { ok: true, data: JSON.parse(text) };
   } catch {
-    return { ok: false, code: "parse_error", error: "응답을 해석하지 못했습니다(JSON 형식이 아닙니다)." };
+    return { ok: false, code: "parse_error", error: "응답이 JSON 형식이 아니라서 해석하지 못했어요." };
   }
 }
 
@@ -337,7 +337,7 @@ export async function searchStockPhotos(
       headers: { Authorization: `Client-ID ${accessKey}`, "Accept-Version": "v1" },
     });
   } catch (e) {
-    return { ok: false, code: "network_error", error: e instanceof Error ? e.message : "네트워크 요청에 실패했습니다." };
+    return { ok: false, code: "network_error", error: e instanceof Error ? e.message : "네트워크 요청에 실패했어요." };
   }
 
   const rateLimit = parseUnsplashRateLimit(res);
@@ -347,7 +347,7 @@ export async function searchStockPhotos(
   const body = asRecord(parsed.data);
   const rawResults = body?.results;
   if (!Array.isArray(rawResults)) {
-    return { ok: false, code: "parse_error", error: "검색 결과 목록을 찾을 수 없습니다." };
+    return { ok: false, code: "parse_error", error: "검색 결과 목록을 찾을 수 없어요." };
   }
 
   const photos = rawResults.map(normalizePhoto).filter((p): p is StudioStockPhoto => p !== null);
@@ -374,7 +374,7 @@ export async function triggerStockImageDownload(
   accessKey: string
 ): Promise<StudioStockImageResult<void>> {
   if (!downloadLocationUrl.trim()) {
-    return { ok: false, code: "invalid_input", error: "download_location URL이 없습니다." };
+    return { ok: false, code: "invalid_input", error: "download_location URL이 없어요." };
   }
   if (!isStudioStockImageConfigured(accessKey)) {
     return { ok: false, code: "not_configured", error: "설정에서 Unsplash Access Key를 등록하세요." };
@@ -386,10 +386,10 @@ export async function triggerStockImageDownload(
       headers: { Authorization: `Client-ID ${accessKey}` },
     });
   } catch (e) {
-    return { ok: false, code: "network_error", error: e instanceof Error ? e.message : "네트워크 요청에 실패했습니다." };
+    return { ok: false, code: "network_error", error: e instanceof Error ? e.message : "네트워크 요청에 실패했어요." };
   }
   if (!res.ok) {
-    return { ok: false, code: "http_error", error: `download_location 호출이 실패했습니다 (HTTP ${res.status}).` };
+    return { ok: false, code: "http_error", error: `download_location 호출이 실패했어요 (HTTP ${res.status}).` };
   }
   return { ok: true, data: undefined };
 }
@@ -419,7 +419,7 @@ export function inlineStockPhotoForCanvas(
   return new Promise((resolve) => {
     const img = new globalThis.Image();
     img.crossOrigin = "anonymous";
-    img.onerror = () => resolve({ ok: false, code: "network_error", error: "이미지를 불러오지 못했습니다." });
+    img.onerror = () => resolve({ ok: false, code: "network_error", error: "이미지를 불러오지 못했어요." });
     img.onload = () => {
       const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
       const width = Math.round(img.width * scale);
@@ -429,7 +429,7 @@ export function inlineStockPhotoForCanvas(
       canvas.height = height;
       const ctx = canvas.getContext("2d");
       if (!ctx) {
-        resolve({ ok: false, code: "parse_error", error: "캔버스 컨텍스트를 만들지 못했습니다." });
+        resolve({ ok: false, code: "parse_error", error: "캔버스 컨텍스트를 만들지 못했어요." });
         return;
       }
       ctx.drawImage(img, 0, 0, width, height);
@@ -438,7 +438,7 @@ export function inlineStockPhotoForCanvas(
       } catch {
         // crossOrigin 헤더가 없는 예외적 응답 등으로 캔버스가 오염된 경우(SecurityError) — 정상
         // 흐름에서는 발생하지 않아야 하지만(§5), 방어적으로 안전한 에러로 변환한다.
-        resolve({ ok: false, code: "http_error", error: "이미지를 캔버스에 담지 못했습니다(교차 출처 제한)." });
+        resolve({ ok: false, code: "http_error", error: "교차 출처 제한 때문에 이미지를 캔버스에 담지 못했어요." });
       }
     };
     img.src = url;

@@ -195,10 +195,10 @@ function evaluateCmykSoftProofSample(
   let reasonKo: string | null = null;
   let reasonEn: string | null = null;
   if (isTacExceeded) {
-    reasonKo = `총 잉크량 ${estimatedTacPercent}%가 한도(${maxTacPercent}%)를 초과해 뒷묻음 위험이 있습니다.`;
+    reasonKo = `총 잉크량 ${estimatedTacPercent}%가 한도(${maxTacPercent}%)를 초과해 뒷묻음 위험이 있어요.`;
     reasonEn = `Total ink coverage ${estimatedTacPercent}% exceeds ${maxTacPercent}% TAC limit.`;
   } else if (outsideSrgb || dE >= 5.5) {
-    reasonKo = `CMYK 오프셋 색역 이탈(ΔE ${dE.toFixed(1)}) — 인쇄 시 채도가 낮아집니다.`;
+    reasonKo = `CMYK 오프셋 색역을 벗어났어요(ΔE ${dE.toFixed(1)}). 인쇄하면 채도가 낮아져요.`;
     reasonEn = `Outside CMYK offset gamut (ΔE ${dE.toFixed(1)}) — saturation compresses in print.`;
   }
 
@@ -264,7 +264,7 @@ export function evaluateGamutForMedium(
 
   const summaryKo =
     outOfGamutCount === 0
-      ? `전체 ${evaluations.length}개 샘플이 대상 색역 안에서 안전하게 재현됩니다.`
+      ? `전체 ${evaluations.length}개 샘플이 대상 색역 안에서 안전하게 재현돼요.`
       : `${evaluations.length}개 중 ${outOfGamutCount}개 색역 이탈(최대 ΔE ${maxDeltaE.toFixed(1)}${tacExceededCount > 0 ? ` · TAC 초과 ${tacExceededCount}건` : ""}).`;
   const summaryEn =
     outOfGamutCount === 0

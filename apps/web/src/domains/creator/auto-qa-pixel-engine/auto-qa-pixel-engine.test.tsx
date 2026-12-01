@@ -346,7 +346,7 @@ describe("AutoQaPixelScannerPanel UI · 3개 서브탭 · Calm Atelier 위생 �
 
     fireEvent.click(screen.getByRole("tab", { name: /붉은펜 자동 재검수/i }));
 
-    expect(screen.getByRole("alert").textContent).toContain("수정 누락 핀 1건 발견");
+    expect(screen.getByRole("alert").textContent).toContain("수정 누락 핀 1건을 찾았어요");
 
     const list = screen.getByTestId("redline-reverify-list");
     const rows = within(list).getAllByRole("listitem");
@@ -360,7 +360,7 @@ describe("AutoQaPixelScannerPanel UI · 3개 서브탭 · Calm Atelier 위생 �
     fireEvent.click(firstSimulateBtn);
 
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.getByRole("status").textContent).toContain("누락된 붉은펜 핀이 없습니다");
+    expect(screen.getByRole("status").textContent).toContain("누락된 붉은펜 핀이 없어요");
   });
 
   it("탭 3(2D↔3D 이질감 진단)에서 슬라이더 조작 시 조화 점수가 실시간 반영되고 1클릭 추천 보정이 동작한다", () => {

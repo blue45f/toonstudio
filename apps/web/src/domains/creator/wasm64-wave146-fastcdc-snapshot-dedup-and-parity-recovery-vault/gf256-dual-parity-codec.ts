@@ -52,7 +52,7 @@ export function gf256Mul(a: number, b: number): number {
 export function gf256Inv(a: number): number {
   const x = a & 0xff;
   if (x === 0) {
-    throw new RangeError("GF(256)에서 0의 곱셈 역원은 존재하지 않습니다.");
+    throw new RangeError("GF(256)에서 0의 곱셈 역원은 존재하지 않아요.");
   }
   return GF256_EXP[255 - (GF256_LOG[x] ?? 0)] ?? 1;
 }
@@ -62,7 +62,7 @@ export function gf256Div(a: number, b: number): number {
   const x = a & 0xff;
   const y = b & 0xff;
   if (y === 0) {
-    throw new RangeError("GF(256)에서 0으로 나눌 수 없습니다.");
+    throw new RangeError("GF(256)에서 0으로 나눌 수 없어요.");
   }
   if (x === 0) return 0;
   const diff = (GF256_LOG[x] ?? 0) - (GF256_LOG[y] ?? 0) + 255;
@@ -151,7 +151,7 @@ export function encodeDualParityStripe(
   const k = dataShards.length;
   if (k < 1 || k > MAX_DUAL_PARITY_DATA_SHARDS) {
     throw new RangeError(
-      `이중 패리티 스트라이프 데이터 샤드 수는 1~${MAX_DUAL_PARITY_DATA_SHARDS}개여야 합니다(입력: ${k}).`,
+      `이중 패리티 스트라이프 데이터 샤드 수는 1~${MAX_DUAL_PARITY_DATA_SHARDS}개여야 해요(입력: ${k}).`,
     );
   }
 
@@ -161,7 +161,7 @@ export function encodeDualParityStripe(
   for (let i = 0; i < k; i += 1) {
     const shard = dataShards[i];
     if (!shard) {
-      throw new RangeError(`데이터 샤드[${i}]가 비어 있습니다.`);
+      throw new RangeError(`데이터 샤드[${i}]가 비어 있어요.`);
     }
     originalLengths.push(shard.length);
     dataHashes.push(sha256VaultBytesHex(shard));

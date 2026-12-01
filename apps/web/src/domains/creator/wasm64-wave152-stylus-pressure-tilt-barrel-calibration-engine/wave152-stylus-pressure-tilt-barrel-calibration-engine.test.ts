@@ -635,7 +635,7 @@ describe("Wave 152 — 스타일러스 필압·기울기·배럴 롤 캘리브�
       expect(report.actionItemsKo.length).toBeGreaterThanOrEqual(1);
       expect(report.fullBriefTextKo).toContain(bundle.calibrationManifestSha256Hex);
       // 번역투 금지 표현 검증
-      expect(report.fullBriefTextKo).not.toContain("가능하게 합니다");
+      expect(report.fullBriefTextKo).not.toContain("가능하게 해요");
       expect(report.fullBriefTextKo).not.toContain("직관적인 경험을 제공");
       expect(report.fullBriefTextKo).not.toContain("원활한 워크플로우를 보장");
     });

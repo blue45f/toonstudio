@@ -247,7 +247,7 @@ export function StudioCalmIntentUxPanel(props: StudioCalmIntentUxPanelProps): Re
   const handleSelectStage = (nextStage: WorkflowStageId): void => {
     setStageId(nextStage);
     const next = emitChange({ stageId: nextStage });
-    setStatusMessage(pick(`'${next.stage.labelKo}' 단계 핵심 ${next.visibleControls.length}개 도구만 표시합니다.`, `Focused on ${next.stage.labelEn} with ${next.visibleControls.length} plain controls.`));
+    setStatusMessage(pick(`'${next.stage.labelKo}' 단계 핵심 ${next.visibleControls.length}개 도구만 표시해요.`, `Focused on ${next.stage.labelEn} with ${next.visibleControls.length} plain controls.`));
   };
 
   const handleIntentChange = (nextQuery: string, announce: boolean): void => {
@@ -255,7 +255,7 @@ export function StudioCalmIntentUxPanel(props: StudioCalmIntentUxPanelProps): Re
     setIntentQuery(query);
     setHoveredCardId(null);
     const next = emitChange({ intentQuery: query });
-    if (announce) setStatusMessage(pick(`요청과 관련된 예제 ${next.intentResolution.cards.length}개를 표시합니다.`, `Showing ${next.intentResolution.cards.length} examples for the request.`));
+    if (announce) setStatusMessage(pick(`요청과 관련된 예제 ${next.intentResolution.cards.length}개를 표시해요.`, `Showing ${next.intentResolution.cards.length} examples for the request.`));
   };
 
   const handleApplyCard = (card: IntentActionCard): void => {
@@ -263,7 +263,7 @@ export function StudioCalmIntentUxPanel(props: StudioCalmIntentUxPanelProps): Re
     setStageId(targetStage);
     setHoveredCardId(card.id);
     emitChange({ stageId: targetStage });
-    setStatusMessage(pick(`'${card.titleKo}' 미리보기를 선택했습니다.`, `Selected the '${card.titleEn}' preview.`));
+    setStatusMessage(pick(`'${card.titleKo}' 미리보기를 선택했어요.`, `Selected the '${card.titleEn}' preview.`));
   };
 
   const handleSelectTheme = (nextTheme: AtelierThemeId): void => {
@@ -282,7 +282,7 @@ export function StudioCalmIntentUxPanel(props: StudioCalmIntentUxPanelProps): Re
     const nextLeft = !leftHanded;
     setLeftHanded(nextLeft);
     emitChange({ leftHanded: nextLeft });
-    setStatusMessage(nextLeft ? pick("왼손잡이 미러링을 켰습니다. 8방향 파이 휠과 도구 레일이 좌우 대칭 반전됩니다.", "Enabled left-handed mirror for pie wheel and side rail.") : pick("오른손잡이 기본 배치로 되돌렸습니다.", "Restored standard right-handed layout."));
+    setStatusMessage(nextLeft ? pick("왼손잡이 미러링을 켰어요. 8방향 파이 휠과 도구 레일이 좌우 대칭 반전돼요.", "Enabled left-handed mirror for pie wheel and side rail.") : pick("오른손잡이 기본 배치로 되돌렸어요.", "Restored standard right-handed layout."));
   };
 
   const handleExportJson = async (): Promise<void> => {
@@ -297,16 +297,16 @@ export function StudioCalmIntentUxPanel(props: StudioCalmIntentUxPanelProps): Re
     }
     const copied = await copying;
     if (request !== copyRequest.current) return;
-    const message = copied ? pick("JSON을 복사했습니다.", "Copied the JSON.")
-      : pick("복사할 수 없습니다. 미리보기에서 직접 복사해 주세요.", "Could not copy. Copy from the preview.");
-    setStatusMessage(notified ? message : `${message} ${pick("내보내기 알림을 전달하지 못했습니다.", "The export receiver was not notified.")}`);
+    const message = copied ? pick("JSON을 복사했어요.", "Copied the JSON.")
+      : pick("복사할 수 없어요. 미리보기에서 직접 복사해 주세요.", "Could not copy. Copy from the preview.");
+    setStatusMessage(notified ? message : `${message} ${pick("내보내기 알림을 전달하지 못했어요. 다시 시도해 주세요.", "The export receiver was not notified.")}`);
   };
 
   const handleReset = (): void => {
     setTierId(initTier); setStageId(initStage); setThemeId("ink-slate-dark"); setVisionModeId("normal");
     setIntentQuery("역광 넣어줘"); setLeftHanded(false); setProDrawerOpen(true); setHoveredCardId(null); setShowJsonDrawer(false);
     emitChange({ tierId: initTier, stageId: initStage, themeId: "ink-slate-dark", visionModeId: "normal", intentQuery: "역광 넣어줘", leftHanded: false, proDrawerOpen: true });
-    setStatusMessage(pick("기본 작업 흐름과 테마 설정으로 되돌렸습니다.", "Reset Calm UX tiers, intent, and theme defaults."));
+    setStatusMessage(pick("기본 작업 흐름과 테마 설정으로 되돌렸어요.", "Reset Calm UX tiers, intent, and theme defaults."));
   };
 
   return (
@@ -335,7 +335,7 @@ export function StudioCalmIntentUxPanel(props: StudioCalmIntentUxPanelProps): Re
             {pick("화면 복잡도 3단 압축 · 0-용어 의도 UX · 고대비 색각안전 아틀리에", "3-Tier Screen Compression · Zero-Jargon Intent UX · Color-Safe Atelier")}
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
-            {pick("단계별 도구 배치와 색상 대비를 예제에서 비교합니다. 캔버스 비율과 반응 시간은 설계 가정입니다.", "Compare tool layouts and palette contrast in the examples. Canvas ratios and response times are design assumptions.")}
+            {pick("단계별 도구 배치와 색상 대비를 예제에서 비교해요. 캔버스 비율과 반응 시간은 설계 가정이에요.", "Compare tool layouts and palette contrast in the examples. Canvas ratios and response times are design assumptions.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -351,7 +351,7 @@ export function StudioCalmIntentUxPanel(props: StudioCalmIntentUxPanelProps): Re
       </header>
 
       <div role="status" aria-live="polite" data-testid="calm-ux-status-banner" className="rounded-lg border border-line bg-raised px-3 py-2 text-xs text-fg-2 [word-break:keep-all]">
-        {statusMessage || pick(`현재 '${snapshot.tier.labelKo}' · '${snapshot.stage.labelKo}' 단계입니다. 의도 카드에 마우스를 올리면 캔버스 고스트 미리보기가 즉시 바뀝니다.`, `Active: ${snapshot.tier.labelEn} on ${snapshot.stage.labelEn}. Hover any intent card to preview its ghost overlay.`)}
+        {statusMessage || pick(`현재 '${snapshot.tier.labelKo}' · '${snapshot.stage.labelKo}' 단계예요. 의도 카드에 마우스를 올리면 캔버스 고스트 미리보기가 즉시 바뀌어요.`, `Active: ${snapshot.tier.labelEn} on ${snapshot.stage.labelEn}. Hover any intent card to preview its ghost overlay.`)}
       </div>
 
       {/* 3단 화면 압축 + 6단계 작업 흐름 */}
@@ -444,7 +444,7 @@ export function StudioCalmIntentUxPanel(props: StudioCalmIntentUxPanelProps): Re
             {pick("입력 비우기", "Clear")}
           </button>
         </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label={pick("6종 원클릭 의도 칩", "6 one-click intent chips")}>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={pick("의도 칩 6종", "6 one-click intent chips")}>
           {INTENT_QUICK_CHIPS.map((chip) => {
             const label = isEn ? chip.canonicalQueryEn : chip.canonicalQueryKo;
             const active = snapshot.intentResolution.intentId === chip.id;

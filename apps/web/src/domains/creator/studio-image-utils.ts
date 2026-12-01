@@ -3,10 +3,10 @@
 export function downscaleImageFile(file: File, maxDim = 1280, quality = 0.85) {
   return new Promise<{ src: string; width: number; height: number }>((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error("이미지를 읽지 못했습니다."));
+    reader.onerror = () => reject(new Error("이미지를 읽지 못했어요."));
     reader.onload = () => {
       const img = new globalThis.Image();
-      img.onerror = () => reject(new Error("이미지를 불러오지 못했습니다."));
+      img.onerror = () => reject(new Error("이미지를 불러오지 못했어요."));
       img.onload = () => {
         const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
         const width = Math.round(img.width * scale);

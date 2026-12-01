@@ -144,7 +144,7 @@ describe("StudioRealtimeHttpTicketIssuer", () => {
 
     await expect(
       issuer.issue(request, new AbortController().signal),
-    ).rejects.toThrow("허용 크기를 초과");
+    ).rejects.toThrow("허용 크기를 넘었어요");
     expect(cancel).toHaveBeenCalledOnce();
   });
 

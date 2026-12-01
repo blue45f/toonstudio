@@ -177,8 +177,8 @@ export function compileLayerVramDietPlan(
           reclaimedDenseVramBytes: node.denseVramBytes,
           reclaimedOpfsBytes: node.estimatedOpfsBytes,
           reasonKo: node.visible
-            ? `활성 픽셀 타일이 0개인 빈 래스터 '${node.rawName}'를 정리했습니다.`
-            : `숨겨진 빈 래스터 '${node.rawName}'(활성 타일 0개)를 정리했습니다.`,
+            ? `활성 픽셀 타일이 0개인 빈 래스터 '${node.rawName}'를 정리했어요.`
+            : `숨겨진 빈 래스터 '${node.rawName}'(활성 타일 0개)를 정리했어요.`,
         });
         decisionByLayerId.set(node.id, {
           layerId: node.id,

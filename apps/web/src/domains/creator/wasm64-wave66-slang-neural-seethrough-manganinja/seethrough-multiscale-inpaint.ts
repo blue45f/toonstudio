@@ -34,14 +34,14 @@ export interface ImageSimilarityMetrics {
 
 export function assertValidRgbaImage(image: RgbaImageBuffer): void {
   if (!Number.isInteger(image.width) || image.width <= 0) {
-    throw new Error(`유효하지 않은 이미지 width입니다: ${image.width}`);
+    throw new Error(`유효하지 않은 이미지 width 값이에요: ${image.width}`);
   }
   if (!Number.isInteger(image.height) || image.height <= 0) {
-    throw new Error(`유효하지 않은 이미지 height입니다: ${image.height}`);
+    throw new Error(`유효하지 않은 이미지 height 값이에요: ${image.height}`);
   }
   const expectedLength = image.width * image.height * 4;
   if (image.data.length !== expectedLength) {
-    throw new Error(`RGBA 버퍼 길이(${image.data.length})가 width*height*4(${expectedLength})와 다릅니다.`);
+    throw new Error(`RGBA 버퍼 길이(${image.data.length})가 width*height*4(${expectedLength})와 달라요.`);
   }
 }
 
@@ -416,7 +416,7 @@ export function inpaintOccludedLayerRegion(
   const { width, height, data } = image;
   const count = width * height;
   if (holeMask.length !== count) {
-    throw new Error(`holeMask 길이(${holeMask.length})가 픽셀 수(${count})와 다릅니다.`);
+    throw new Error(`holeMask 길이(${holeMask.length})가 픽셀 수(${count})와 달라요.`);
   }
 
   const requestedScales = Math.max(1, Math.min(5, options.pyramidScales ?? 3));
@@ -513,7 +513,7 @@ export function computeImageSimilarityMetrics(
   assertValidRgbaImage(reference);
   assertValidRgbaImage(candidate);
   if (reference.width !== candidate.width || reference.height !== candidate.height) {
-    throw new Error("유사도 비교 대상 이미지의 크기가 일치하지 않습니다.");
+    throw new Error("유사도 비교 대상 이미지의 크기가 일치하지 않아요.");
   }
   const pixelCount = reference.width * reference.height;
   let sumAbs = 0;

@@ -85,7 +85,7 @@ export function normalizeWebVitalsMetrics(
     inpMs: boundedVitalMs(payload.inpMs),
   };
   if (metrics.lcpMs === null && metrics.cls === null && metrics.inpMs === null) {
-    throw new BadRequestException("측정된 성능 지표가 없습니다.");
+    throw new BadRequestException("측정된 성능 지표가 없어요.");
   }
   return metrics;
 }

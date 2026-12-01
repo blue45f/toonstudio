@@ -180,6 +180,6 @@ describe("StudioScrollPreviewPanel rhythm analysis", () => {
     expect(html).toContain("모바일 390×844 컷 리듬");
     expect(html).toContain('data-mobile-feedback-category="suffocating"');
     expect(html).toContain("여백을");
-    expect(html).toContain("대사 호흡이 살아납니다");
+    expect(html).toContain("대사 호흡이 살아나요");
   });
 });

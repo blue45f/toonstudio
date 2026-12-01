@@ -68,7 +68,7 @@ describe("제한 저장 원문의 기존 SQLite 영속 경계", () => {
   });
   it("SQLite write/readback 불일치를 영속 성공으로 반환하지 않는다", async () => {
     const repo = createStudioScopedSavePendingRepository({ acquireDatabase: async () => ({ ...database, kvSet: async () => undefined }) });
-    await expect(repo.remember(scope, await entry())).rejects.toThrow("다시 읽지 못했습니다");
+    await expect(repo.remember(scope, await entry())).rejects.toThrow("다시 읽지 못했어요");
     expect(await repository().load(scope)).toBeNull();
   });
   it("오래된 ACK는 나중에 저장된 다른 원문을 삭제하지 않는다", async () => {

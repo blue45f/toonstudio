@@ -30,7 +30,7 @@ export function StudioPhotoWebtoonPresetPanel({
           type="button"
           onClick={onReset}
           className={buttonClass({ size: "sm", variant: "quiet" })}
-          title="대비·포스터라이즈·흑백·생동감·명료도·포토 필터·하프톤을 지웁니다(생동감/명료도/포토 필터/하프톤/스타일라이즈 패널에서 직접 만진 값도 함께 지워집니다). 외곽선·글로우·그레인 등은 유지됩니다."
+          title="대비, 포스터라이즈, 흑백, 생동감, 명료도, 포토 필터, 하프톤을 지워요. 생동감, 명료도, 포토 필터, 하프톤, 스타일라이즈 패널에서 직접 만진 값도 함께 지워져요. 외곽선, 글로우, 그레인 같은 보정은 그대로 남아요."
         >
           <RotateCcw className="size-3.5" />
           원본으로
@@ -38,8 +38,8 @@ export function StudioPhotoWebtoonPresetPanel({
       </div>
 
       <p className="text-[0.68rem] text-fg-3">
-        사진 한 장을 원클릭으로 웹툰풍으로 바꿉니다. 외곽선·글로우·그레인 등 이 프리셋이 다루지 않는 보정은 그대로 유지되지만, 생동감·명료도·포토
-        필터·하프톤·스타일라이즈·대비처럼 이 프리셋이 쓰는 값은 해당 전용 패널에서 손으로 맞춘 것이라도 덮어씁니다.
+        사진 한 장을 한 번에 웹툰풍으로 바꿔요. 외곽선, 글로우, 그레인처럼 이 프리셋이 다루지 않는 보정은 그대로 남지만, 생동감, 명료도, 포토
+        필터, 하프톤, 스타일라이즈, 대비처럼 이 프리셋이 쓰는 값은 전용 패널에서 직접 맞춘 값이라도 덮어써요.
       </p>
 
       <div className="flex flex-wrap gap-1.5">

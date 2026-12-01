@@ -518,7 +518,7 @@ describe("Wave 93: 프라이버시 보존 팀 화풍 연합 가중치 델타 엔
 
     const emptySvg = renderFederatedStyleConvergenceSvg([], ledger);
     expect(emptySvg).not.toContain("NaN");
-    expect(emptySvg).toContain("기록된 연합 라운드가 아직 없습니다.");
+    expect(emptySvg).toContain("기록된 연합 라운드가 아직 없어요.");
   });
 
   it("29. summarizeFederatedStyleRoundKo가 번역투 없는 한국어 요약과 예산·롤백 상태를 출력한다", () => {

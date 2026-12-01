@@ -97,7 +97,7 @@ const parallelExtrude: StudioFilterGalleryEffectDef = {
   id: "stylize.parallel-extrude",
   category: "stylize",
   label: "평행 돌출",
-  description: "모양을 한 방향으로 나란히 밀어 낸 입체의 옆면을 그림 뒤에 그립니다. 먼 쪽일수록 음영만큼 어둡습니다.",
+  description: "모양을 한 방향으로 나란히 밀어 낸 입체의 옆면을 그림 뒤에 그려요. 먼 쪽일수록 음영만큼 어두워요.",
   references: ["ibisPaint X · 입체화(평행)(Extrude: Parallel)"],
   params: [PX_ANGLE, PX_DEPTH, PX_COLOR, PX_SHADING],
   cost: 2.1,

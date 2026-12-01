@@ -630,7 +630,7 @@ export function StudioCommandSearchDialog({
         <p role="status" aria-live="polite" className="sr-only">
           {query.trim().length === 0
             ? "검색어를 입력하세요."
-            : `${outcome.totalMatched}개 중 ${outcome.totalShown}개를 표시합니다.`}
+            : `${outcome.totalMatched}개 중 ${outcome.totalShown}개를 보여 줘요.`}
         </p>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">
@@ -639,7 +639,7 @@ export function StudioCommandSearchDialog({
               <p className="px-2 py-3 text-center text-xs leading-relaxed text-fg-3">
                 쓰던 프로그램의 이름 그대로 찾아보세요.
                 <br />
-                다른 앱에서 쓰던 용어를 우리 기능으로 이어 줍니다.
+                다른 앱에서 쓰던 용어로 찾아도 맞는 기능을 알려 드려요.
               </p>
               <StudioCommandSearchBeginnerGuide
                 onPickQuery={(next) => {

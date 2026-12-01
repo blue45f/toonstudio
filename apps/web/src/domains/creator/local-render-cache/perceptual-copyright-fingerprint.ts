@@ -145,15 +145,15 @@ const HEX64_REGEX = /^[0-9a-f]{16}$/;
 function validateSurface(surface: PixelSurfaceInput): 1 | 3 | 4 {
   const channels = surface.channels ?? 4;
   if (!Number.isSafeInteger(surface.width) || surface.width <= 0) {
-    throw new RangeError(`유효하지 않은 이미지 너비입니다: ${surface.width}`);
+    throw new RangeError(`유효하지 않은 이미지 너비예요: ${surface.width}`);
   }
   if (!Number.isSafeInteger(surface.height) || surface.height <= 0) {
-    throw new RangeError(`유효하지 않은 이미지 높이입니다: ${surface.height}`);
+    throw new RangeError(`유효하지 않은 이미지 높이예요: ${surface.height}`);
   }
   const requiredLength = surface.width * surface.height * channels;
   if (surface.data.length < requiredLength) {
     throw new RangeError(
-      `픽셀 버퍼 길이(${surface.data.length})가 예상 크기(${requiredLength})보다 작습니다.`,
+      `픽셀 버퍼 길이(${surface.data.length})가 예상 크기(${requiredLength})보다 작아요.`,
     );
   }
   return channels;
@@ -310,7 +310,7 @@ export function createDHash64FromWords(hiWord: number, loWord: number): DHash64 
 export function parseDHash64Hex(hexInput: string): DHash64 {
   const normalized = hexInput.trim().toLowerCase();
   if (!HEX64_REGEX.test(normalized)) {
-    throw new RangeError(`유효한 16자리 64-bit dHash 16진수 문자열이 아닙니다: "${hexInput}"`);
+    throw new RangeError(`유효한 16자리 64-bit dHash 16진수 문자열이 아니에요: "${hexInput}"`);
   }
   const hi = Number.parseInt(normalized.slice(0, 8), 16) >>> 0;
   const lo = Number.parseInt(normalized.slice(8, 16), 16) >>> 0;
@@ -425,27 +425,27 @@ function classifyDistance(
     return {
       verdict: "critical-duplicate",
       warningRequired: true,
-      summaryKo: `해밍 거리 ${distance}/64 — 무단 복제·트레이싱 고위험 구간입니다. 출고 전 원본 권리를 확인하세요.`,
+      summaryKo: `해밍 거리 ${distance}/64 — 무단 복제·트레이싱 고위험 구간이에요. 출고 전 원본 권리를 확인하세요.`,
     };
   }
   if (distance <= policy.highSimilarityWarningMaxDistance) {
     return {
       verdict: "high-similarity-warning",
       warningRequired: true,
-      summaryKo: `해밍 거리 ${distance}/64 — 레퍼런스와 구도·명암이 과도하게 유사합니다. 리터칭·재배치를 권장합니다.`,
+      summaryKo: `해밍 거리 ${distance}/64 — 레퍼런스와 구도·명암이 과도하게 유사해요. 리터칭·재배치를 권장해요.`,
     };
   }
   if (distance <= policy.moderateResemblanceMaxDistance) {
     return {
       verdict: "moderate-resemblance",
       warningRequired: false,
-      summaryKo: `해밍 거리 ${distance}/64 — 참고 수준 유사도입니다. 필요 시 참고 자료 출처를 기록하세요.`,
+      summaryKo: `해밍 거리 ${distance}/64 — 참고 수준 유사도예요. 필요 시 참고 자료 출처를 기록하세요.`,
     };
   }
   return {
     verdict: "distinct",
     warningRequired: false,
-    summaryKo: `해밍 거리 ${distance}/64 — 독자 구도로 판정되었습니다.`,
+    summaryKo: `해밍 거리 ${distance}/64 — 독자 구도로 판정됐어요.`,
   };
 }
 

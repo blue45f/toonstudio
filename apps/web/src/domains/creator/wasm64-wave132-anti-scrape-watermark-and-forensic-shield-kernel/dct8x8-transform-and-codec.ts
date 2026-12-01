@@ -36,7 +36,7 @@ export function forwardDct8x8(block: ArrayLike<number>): Float64Array {
   if (block.length !== 64) {
     throw new ForensicWatermarkError(
       "INVALID_DCT_BLOCK",
-      `8×8 DCT 입력 블록은 정확히 64개 요소여야 합니다 (입력: ${block.length}).`,
+      `8×8 DCT 입력 블록은 정확히 64개 요소여야 해요 (입력: ${block.length}).`,
     );
   }
   const temp = new Float64Array(64);
@@ -48,7 +48,7 @@ export function forwardDct8x8(block: ArrayLike<number>): Float64Array {
       for (let x = 0; x < 8; x += 1) {
         const val = block[rowOff + x];
         if (!Number.isFinite(val)) {
-          throw new ForensicWatermarkError("INVALID_DCT_BLOCK", "8×8 DCT 입력 블록에 비유한 값이 있습니다.");
+          throw new ForensicWatermarkError("INVALID_DCT_BLOCK", "8×8 DCT 입력 블록에 비유한 값이 있어요.");
         }
         sum += val * DCT_BASIS_8X8[basisRow + x];
       }
@@ -75,7 +75,7 @@ export function inverseDct8x8(coeffs: ArrayLike<number>): Float64Array {
   if (coeffs.length !== 64) {
     throw new ForensicWatermarkError(
       "INVALID_DCT_BLOCK",
-      `8×8 IDCT 입력 계수는 정확히 64개 요소여야 합니다 (입력: ${coeffs.length}).`,
+      `8×8 IDCT 입력 계수는 정확히 64개 요소여야 해요 (입력: ${coeffs.length}).`,
     );
   }
   const temp = new Float64Array(64);
@@ -86,7 +86,7 @@ export function inverseDct8x8(coeffs: ArrayLike<number>): Float64Array {
       for (let u = 0; u < 8; u += 1) {
         const c = coeffs[rowOff + u];
         if (!Number.isFinite(c)) {
-          throw new ForensicWatermarkError("INVALID_DCT_BLOCK", "8×8 IDCT 입력 계수에 비유한 값이 있습니다.");
+          throw new ForensicWatermarkError("INVALID_DCT_BLOCK", "8×8 IDCT 입력 계수에 비유한 값이 있어요.");
         }
         sum += c * DCT_BASIS_8X8[u * 8 + x];
       }
@@ -159,7 +159,7 @@ export function encodeForensicPayloadBits(spec: ForensicPayloadSpec): EncodedFor
   if (creatorId.length === 0 || episodeId.length === 0 || recipientId.length === 0) {
     throw new ForensicWatermarkError(
       "INVALID_PAYLOAD",
-      "creatorId, episodeId, recipientId는 모두 비어 있지 않아야 합니다.",
+      "creatorId, episodeId, recipientId는 모두 비어 있지 않아야 해요.",
     );
   }
 
@@ -170,19 +170,19 @@ export function encodeForensicPayloadBits(spec: ForensicPayloadSpec): EncodedFor
     if (spec.payloadBits.length !== FORENSIC_PAYLOAD_BIT_LENGTH) {
       throw new ForensicWatermarkError(
         "INVALID_PAYLOAD",
-        `payloadBits 길이는 정확히 ${FORENSIC_PAYLOAD_BIT_LENGTH}비트여야 합니다.`,
+        `payloadBits 길이는 정확히 ${FORENSIC_PAYLOAD_BIT_LENGTH}비트여야 해요.`,
       );
     }
     for (let i = 0; i < spec.payloadBits.length; i += 1) {
       if (spec.payloadBits[i] !== 0 && spec.payloadBits[i] !== 1) {
-        throw new ForensicWatermarkError("INVALID_PAYLOAD", "payloadBits 요소는 0 또는 1이어야 합니다.");
+        throw new ForensicWatermarkError("INVALID_PAYLOAD", "payloadBits 요소는 0 또는 1이어야 해요.");
       }
     }
     payloadBits = spec.payloadBits.slice();
     payloadCode = bitsToUint(payloadBits);
   } else if (spec.payloadCode !== undefined) {
     if (!Number.isInteger(spec.payloadCode) || spec.payloadCode < 0 || spec.payloadCode > 0xffff) {
-      throw new ForensicWatermarkError("INVALID_PAYLOAD", "payloadCode는 0~65535 범위의 정수여야 합니다.");
+      throw new ForensicWatermarkError("INVALID_PAYLOAD", "payloadCode는 0~65535 범위의 정수여야 해요.");
     }
     payloadCode = spec.payloadCode;
     payloadBits = uintToBits(payloadCode, 16);
@@ -230,7 +230,7 @@ export interface ForensicKeySchedule {
 export function deriveForensicKeySchedule(secretKey: string): ForensicKeySchedule {
   const trimmedKey = secretKey.trim();
   if (trimmedKey.length < 4) {
-    throw new ForensicWatermarkError("INVALID_KEY", "secretKey는 공백 제외 4자 이상이어야 합니다.");
+    throw new ForensicWatermarkError("INVALID_KEY", "secretKey는 공백 제외 4자 이상이어야 해요.");
   }
 
   const keyHash = sha256Bytes(`toonstudio-w132-key|${trimmedKey}`);
@@ -292,24 +292,24 @@ export function validateTileImage(
   ) {
     throw new ForensicWatermarkError(
       "INVALID_DIMENSIONS",
-      `타일 크기는 최소 ${minDim}×${minDim} 이상인 정수여야 합니다 (입력: ${tile.width}×${tile.height}).`,
+      `타일 크기는 최소 ${minDim}×${minDim} 이상인 정수여야 해요 (입력: ${tile.width}×${tile.height}).`,
     );
   }
   if (tile.width % 8 !== 0 || tile.height % 8 !== 0) {
     throw new ForensicWatermarkError(
       "INVALID_DIMENSIONS",
-      `타일 가로·세로는 8×8 DCT 블록 배수여야 합니다 (입력: ${tile.width}×${tile.height}).`,
+      `타일 가로·세로는 8×8 DCT 블록 배수여야 해요 (입력: ${tile.width}×${tile.height}).`,
     );
   }
   if (tile.format !== "luma-u8" && tile.format !== "rgba-u8") {
-    throw new ForensicWatermarkError("INVALID_PIXEL_BUFFER", `지원하지 않는 포맷입니다: ${String(tile.format)}`);
+    throw new ForensicWatermarkError("INVALID_PIXEL_BUFFER", `지원하지 않는 포맷이에요: ${String(tile.format)}`);
   }
   const channels = tile.format === "rgba-u8" ? 4 : 1;
   const expectedLen = tile.width * tile.height * channels;
   if (!(tile.data instanceof Uint8Array) || tile.data.length !== expectedLen) {
     throw new ForensicWatermarkError(
       "INVALID_PIXEL_BUFFER",
-      `픽셀 버퍼 길이가 일치하지 않습니다 (기대: ${expectedLen}, 실제: ${tile.data?.length ?? 0}).`,
+      `픽셀 버퍼 길이가 일치하지 않아요 (기대: ${expectedLen}, 실제: ${tile.data?.length ?? 0}).`,
     );
   }
   return { blocksX: tile.width / 8, blocksY: tile.height / 8, channels };

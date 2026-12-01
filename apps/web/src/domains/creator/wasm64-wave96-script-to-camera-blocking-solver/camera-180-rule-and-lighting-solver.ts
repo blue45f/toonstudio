@@ -452,8 +452,8 @@ export function solveThreePointLightingForBeat(
     ambientBounceIntensity: roundTo(clamp(0.45 / Math.sqrt(actualRatio), 0.1, 0.38), 3),
     lightingNotesKo:
       actualRatio >= 5.0
-        ? `강한 명암비(${actualRatio}:1)와 날카로운 그림자로 긴장감을 세우고 ${rimKelvin}K 림 라이트로 윤곽을 분리합니다.`
-        : `부드러운 명암비(${actualRatio}:1)와 완만한 필 라이트로 인물 표정과 공간 온기를 또렷하게 살립니다.`,
+        ? `강한 명암비(${actualRatio}:1)와 날카로운 그림자로 긴장감을 세우고 ${rimKelvin}K 림 라이트로 윤곽을 분리해요.`
+        : `부드러운 명암비(${actualRatio}:1)와 완만한 필 라이트로 인물 표정과 공간 온기를 또렷하게 살려요.`,
   };
 }
 
@@ -642,13 +642,13 @@ export function auditCameraBlockingContinuity(
     if (shot.intentionalAxisReset) {
       intentionalAxisResetCount += 1;
       if (measuredSign === 0) {
-        push("axis-180-violation", i, shot.beat.beatId, roundTo(signedDist, 4), AXIS_ON_LINE_EPSILON_M, `${shot.shotCode} 컷이 의도적 축 전환 이후에도 180° 시선 축 위에 걸쳐 있습니다.`);
+        push("axis-180-violation", i, shot.beat.beatId, roundTo(signedDist, 4), AXIS_ON_LINE_EPSILON_M, `${shot.shotCode} 컷이 의도적 축 전환 이후에도 180° 시선 축 위에 걸쳐 있어요.`);
       } else {
         expectedSide = measuredSign;
         consistentSegments += 1;
       }
     } else if (measuredSign === 0 || measuredSign !== expectedSide) {
-      push("axis-180-violation", i, shot.beat.beatId, roundTo(signedDist, 4), expectedSide, `${shot.shotCode} 컷이 명시적 축 전환 없이 180° 시선 축을 넘어 인물 좌우 방향이 뒤집혔습니다.`);
+      push("axis-180-violation", i, shot.beat.beatId, roundTo(signedDist, 4), expectedSide, `${shot.shotCode} 컷이 명시적 축 전환 없이 180° 시선 축을 넘어 인물 좌우 방향이 뒤집혔어요.`);
     } else if (i === 0) {
       consistentSegments += 1;
     }
@@ -661,7 +661,7 @@ export function auditCameraBlockingContinuity(
         if (minAngularSep === null || angleDeg < minAngularSep) minAngularSep = angleDeg;
         const scaleJump = Math.abs(SHOT_SCALE_RANK_MAP[shot.camera.shotScale] - SHOT_SCALE_RANK_MAP[prevShot.camera.shotScale]);
         if (scaleJump < 2 && angleDeg < MIN_30_DEG_CUT_THRESHOLD - 1e-6) {
-          push("jump-cut-under-30-deg", i, shot.beat.beatId, roundTo(angleDeg, 2), MIN_30_DEG_CUT_THRESHOLD, `${prevShot.shotCode}→${shot.shotCode} 연속 컷이 동일 인물(${subjectActor.displayNameKo})에 대해 ${roundTo(angleDeg, 1)}°만 이동해 30° 점프컷 기준에 미달합니다.`, { previousShotIndex: i - 1, actorId: subjectActor.actorId });
+          push("jump-cut-under-30-deg", i, shot.beat.beatId, roundTo(angleDeg, 2), MIN_30_DEG_CUT_THRESHOLD, `${prevShot.shotCode}→${shot.shotCode} 연속 컷이 동일 인물(${subjectActor.displayNameKo})에 대해 ${roundTo(angleDeg, 1)}°만 이동해 30° 점프컷 기준에 미달해요.`, { previousShotIndex: i - 1, actorId: subjectActor.actorId });
         }
       }
     }
@@ -670,14 +670,14 @@ export function auditCameraBlockingContinuity(
       const distXZ = Math.hypot(camPos.x - actor.position.x, camPos.z - actor.position.z);
       if (distXZ < minActorDist) minActorDist = distXZ;
       if (distXZ < actor.personalRadiusMeters - 1e-6) {
-        push("camera-actor-collision", i, shot.beat.beatId, roundTo(distXZ, 3), actor.personalRadiusMeters, `${shot.shotCode} 카메라가 ${actor.displayNameKo} 인물 경계 반경(${actor.personalRadiusMeters}m) 안쪽(${roundTo(distXZ, 2)}m)과 충돌합니다.`, { actorId: actor.actorId });
+        push("camera-actor-collision", i, shot.beat.beatId, roundTo(distXZ, 3), actor.personalRadiusMeters, `${shot.shotCode} 카메라가 ${actor.displayNameKo} 인물 경계 반경(${actor.personalRadiusMeters}m) 안쪽(${roundTo(distXZ, 2)}m)과 충돌해요.`, { actorId: actor.actorId });
       }
     }
 
     const absRoll = Math.abs(shot.camera.rollDeg);
     if (absRoll > maxAbsRoll) maxAbsRoll = absRoll;
     if (absRoll > MAX_READABLE_ROLL_DEG + 1e-6) {
-      push("unreadable-extreme-roll", i, shot.beat.beatId, roundTo(absRoll, 2), MAX_READABLE_ROLL_DEG, `${shot.shotCode} 컷의 더치 롤(${roundTo(absRoll, 1)}°)이 대사 가독 한계(${MAX_READABLE_ROLL_DEG}°)를 넘겼습니다.`);
+      push("unreadable-extreme-roll", i, shot.beat.beatId, roundTo(absRoll, 2), MAX_READABLE_ROLL_DEG, `${shot.shotCode} 컷의 더치 롤(${roundTo(absRoll, 1)}°)이 대사 가독 한계(${MAX_READABLE_ROLL_DEG}°)를 넘겼어요.`);
     }
   }
 
@@ -693,6 +693,6 @@ export function auditCameraBlockingContinuity(
     screenOrderConsistentSegments: Math.max(1, consistentSegments),
     summaryStatusKo: passed
       ? `연속성 감사 통과 (위반 0건, 의도적 축 전환 ${intentionalAxisResetCount}회)`
-      : `연속성 위반 ${violations.length}건 발견 — 촬영 전 카메라 배치 수정이 필요합니다.`,
+      : `연속성 위반 ${violations.length}건 발견 — 촬영 전 카메라 배치 수정이 필요해요.`,
   };
 }

@@ -25,6 +25,6 @@ export function promoPreflight(project: PromoProject): PromoPreflightIssue[] {
     if (voice.startSec >= project.seconds) issues.push({ id: "voice-outside", severity: "warning", message: "내레이션 시작이 영상 밖에 있어 소리가 나오지 않아요. 시작 시간을 줄여 주세요." });
     else if (voice.startSec + voice.durationSec > project.seconds) issues.push({ id: "voice-trimmed", severity: "warning", message: `내레이션 끝 ${(voice.startSec + voice.durationSec - project.seconds).toFixed(1)}초가 영상 길이를 넘어 잘려요. 시작점이나 전체 길이를 조절해 주세요.` });
   }
-  if (!project.audio && !project.voiceover) issues.push({ id: "silent", severity: "warning", message: "현재 무음 영상입니다. 의도한 구성이면 그대로 내보내도 됩니다." });
+  if (!project.audio && !project.voiceover) issues.push({ id: "silent", severity: "warning", message: "현재 무음 영상이에요. 의도한 구성이면 그대로 내보내도 돼요." });
   return issues;
 }

@@ -37,13 +37,13 @@ export function StudioDrawingWorkbenchControls({
       {handlers.restoreDrawingLayout ? (
         <button type="button" className={button} onClick={handlers.restoreDrawingLayout}
           aria-label="드로잉 기본 배치 복원"
-          title="브러시·레이어 중심으로 배치를 복원합니다. 원고, 브러시와 단축키는 바꾸지 않습니다.">
+          title="브러시와 레이어 중심 배치로 되돌려요. 원고, 브러시, 단축키는 바꾸지 않아요.">
           <PanelsTopLeft size={16} aria-hidden /><span className="hidden xl:inline">배치 복원</span>
         </button>
       ) : null}
       {undoAvailable && handlers.undoDrawingLayoutRestore ? (
         <button type="button" className={button} onClick={handlers.undoDrawingLayoutRestore}
-          aria-label="이전 작업 배치로 되돌리기" title="이번 세션에서 복원 직전의 배치로 돌아갑니다">
+          aria-label="이전 작업 배치로 되돌리기" title="이번 세션에서 되돌리기 직전의 배치로 돌아가요">
           <Undo2 size={16} aria-hidden /><span className="hidden xl:inline">이전 배치</span>
         </button>
       ) : null}

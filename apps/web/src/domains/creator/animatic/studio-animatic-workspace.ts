@@ -102,9 +102,9 @@ function validAsset(value: unknown): value is StudioOpfsAssetRef {
 }
 
 function validateSnapshot(value: unknown, workScope: string): StudioAnimaticWorkspaceSnapshot {
-  if (!record(value)) throw new Error("스토리보드 스냅샷이 올바르지 않습니다.");
+  if (!record(value)) throw new Error("스토리보드 스냅샷이 올바르지 않아요.");
   const timing = validateStudioAnimaticDocument(value.timeline);
-  if (!timing.ok || timing.document.workScope !== workScope) throw new Error("다른 작품 또는 유효하지 않은 타임라인입니다.");
+  if (!timing.ok || timing.document.workScope !== workScope) throw new Error("다른 작품 또는 유효하지 않은 타임라인이에요.");
   const artwork = value.artwork;
   const audio = value.audio;
   const markers = value.markers;
@@ -114,9 +114,9 @@ function validateSnapshot(value: unknown, workScope: string): StudioAnimaticWork
     && number(item.width, 1, 16384) && Number.isInteger(item.width)
     && number(item.height, 1, 100000) && Number.isInteger(item.height)
     && number(item.documentWidth, 1, 100000) && number(item.documentHeight, 1, 100000))) {
-    throw new Error("캡처한 페이지 이미지가 올바르지 않습니다.");
+    throw new Error("캡처한 페이지 이미지가 올바르지 않아요.");
   }
-  if (new Set(artwork.map((item) => item.pageId)).size !== artwork.length) throw new Error("페이지 이미지가 중복되었습니다.");
+  if (new Set(artwork.map((item) => item.pageId)).size !== artwork.length) throw new Error("페이지 이미지가 중복됐어요.");
   if (!Array.isArray(audio) || audio.length > ANIMATIC_WORKSPACE_LIMITS.audioTracks || !audio.every((item: unknown) => record(item)
     && id(item.id) && text(item.name, 200) && validAsset(item.asset)
     && (item.asset.mime.startsWith("audio/") || item.asset.mime === "application/octet-stream")
@@ -126,42 +126,42 @@ function validateSnapshot(value: unknown, workScope: string): StudioAnimaticWork
     && item.trimEndMs > item.trimStartMs && number(item.volume, 0, 1) && typeof item.muted === "boolean"
     && Array.isArray(item.waveform) && item.waveform.length <= ANIMATIC_WORKSPACE_LIMITS.waveformBins
     && item.waveform.every((peak: unknown) => number(peak, 0, 1)))) {
-    throw new Error("오디오 길이·트림·볼륨 또는 파형이 올바르지 않습니다.");
+    throw new Error("오디오 길이·트림·볼륨 또는 파형이 올바르지 않아요.");
   }
-  if (!uniqueIds(audio)) throw new Error("오디오 ID가 중복되었습니다.");
+  if (!uniqueIds(audio)) throw new Error("오디오 ID가 중복됐어요.");
   if (!Array.isArray(markers) || markers.length > ANIMATIC_WORKSPACE_LIMITS.markers || !markers.every((item: unknown) => record(item)
     && id(item.id) && text(item.label, 200) && number(item.timeMs, 0, 600000)) || !uniqueIds(markers)) {
-    throw new Error("타임라인 마커가 올바르지 않습니다.");
+    throw new Error("타임라인 마커가 올바르지 않아요.");
   }
   if (!Array.isArray(shots) || shots.length > 180 || !shots.every((item: unknown) => record(item)
     && id(item.segmentId) && text(item.sequence, 120) && text(item.camera, 300) && text(item.notes, 2000))) {
-    throw new Error("시퀀스·카메라 메모가 올바르지 않습니다.");
+    throw new Error("시퀀스·카메라 메모가 올바르지 않아요.");
   }
-  if (new Set(shots.map((item) => item.segmentId)).size !== shots.length) throw new Error("컷의 카메라 메모가 중복되었습니다.");
+  if (new Set(shots.map((item) => item.segmentId)).size !== shots.length) throw new Error("컷의 카메라 메모가 중복됐어요.");
   return { timeline: timing.document, artwork: artwork as StudioAnimaticArtwork[], audio: audio as StudioAnimaticAudioTrack[], markers: markers as StudioAnimaticMarker[], shots: shots as StudioAnimaticShotNote[] };
 }
 
 export function validateStudioAnimaticWorkspace(value: unknown): StudioAnimaticWorkspaceDocument {
   if (!record(value) || value.kind !== ANIMATIC_WORKSPACE_KIND || value.version !== 1 || !id(value.workScope)) {
-    throw new Error("지원하는 ToonStudio 스토리보드 작업 파일이 아닙니다.");
+    throw new Error("지원하는 ToonStudio 스토리보드 작업 파일이 아니에요.");
   }
   const snapshot = validateSnapshot(value, value.workScope);
-  if (!Array.isArray(value.variants) || value.variants.length > ANIMATIC_WORKSPACE_LIMITS.variants) throw new Error("버전은 최대 12개까지 보관할 수 있습니다.");
+  if (!Array.isArray(value.variants) || value.variants.length > ANIMATIC_WORKSPACE_LIMITS.variants) throw new Error("버전은 최대 12개까지 보관할 수 있어요.");
   const variants = value.variants.map((variant: unknown): StudioAnimaticVariant => {
-    if (!record(variant) || !id(variant.id) || !text(variant.name, 200) || !number(variant.createdAt, 0, Number.MAX_SAFE_INTEGER)) throw new Error("보관한 버전이 올바르지 않습니다.");
+    if (!record(variant) || !id(variant.id) || !text(variant.name, 200) || !number(variant.createdAt, 0, Number.MAX_SAFE_INTEGER)) throw new Error("보관한 버전이 올바르지 않아요.");
     return { id: variant.id, name: variant.name, createdAt: variant.createdAt, snapshot: validateSnapshot(variant.snapshot, value.workScope as string) };
   });
-  if (!uniqueIds(variants)) throw new Error("버전 ID가 중복되었습니다.");
+  if (!uniqueIds(variants)) throw new Error("버전 ID가 중복됐어요.");
   if (!Array.isArray(value.reviews) || value.reviews.length > ANIMATIC_WORKSPACE_LIMITS.reviews || !value.reviews.every((review: unknown) => record(review)
     && id(review.id) && (review.variantId === null || (id(review.variantId) && variants.some((variant) => variant.id === review.variantId)))
     && number(review.timeMs, 0, 600000) && text(review.text, 2000) && typeof review.resolved === "boolean") || !uniqueIds(value.reviews)) {
-    throw new Error("검토 의견이 올바르지 않습니다.");
+    throw new Error("검토 의견이 올바르지 않아요.");
   }
   const result: StudioAnimaticWorkspaceDocument = { ...snapshot, kind: ANIMATIC_WORKSPACE_KIND, version: 1, workScope: value.workScope, variants, reviews: value.reviews as StudioAnimaticReview[] };
   const assets = studioAnimaticWorkspaceAssetRefs(result);
-  if (assets.length > ANIMATIC_WORKSPACE_LIMITS.assetCount) throw new Error("미디어 파일 수가 작업 ZIP의 한도를 넘었습니다. 사용하지 않는 버전을 정리하세요.");
-  if (assets.reduce((sum, asset) => sum + asset.bytes, 0) > ANIMATIC_WORKSPACE_LIMITS.assetBytes) throw new Error("스토리보드 이미지·오디오의 총 크기는 256MB 이하여야 합니다.");
-  if (new TextEncoder().encode(JSON.stringify(result)).byteLength > ANIMATIC_WORKSPACE_LIMITS.metadataBytes) throw new Error("스토리보드 메타데이터가 8MB 한도를 넘었습니다.");
+  if (assets.length > ANIMATIC_WORKSPACE_LIMITS.assetCount) throw new Error("미디어 파일 수가 작업 ZIP의 한도를 넘었어요. 사용하지 않는 버전을 정리하세요.");
+  if (assets.reduce((sum, asset) => sum + asset.bytes, 0) > ANIMATIC_WORKSPACE_LIMITS.assetBytes) throw new Error("스토리보드 이미지·오디오의 총 크기는 256MB 이하여야 해요.");
+  if (new TextEncoder().encode(JSON.stringify(result)).byteLength > ANIMATIC_WORKSPACE_LIMITS.metadataBytes) throw new Error("스토리보드 메타데이터가 8MB 한도를 넘었어요.");
   return result;
 }
 
@@ -182,7 +182,7 @@ export function studioAnimaticWorkspaceAssetRefs(workspace: StudioAnimaticWorksp
     for (const item of [...snapshot.artwork, ...snapshot.audio]) {
       const existing = refs.get(item.asset.hash);
       if (existing && (existing.bytes !== item.asset.bytes || existing.mime !== item.asset.mime)) {
-        throw new Error("같은 미디어 해시의 크기 또는 파일 형식이 서로 다릅니다.");
+        throw new Error("같은 미디어 해시의 크기 또는 파일 형식이 서로 달라요.");
       }
       refs.set(item.asset.hash, item.asset);
     }

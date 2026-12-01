@@ -7,10 +7,10 @@ import type { StudioScopedEntityKind, StudioScopedWriteContext, StudioScopedWrit
 
 export class StudioScopedWriteDeniedError extends Error {
   constructor(readonly code: "scope" | "context" | "policy" | "ambiguous" | "unresolved" = "scope") {
-    super({ scope: "담당 범위 밖의 원고나 공용 설정은 변경할 수 없습니다.", context: "새 요소의 담당 위치와 현재 편집 정책을 다시 확인하세요.",
-      policy: "편집 배정이나 정책이 변경됐습니다. 초안을 보존하고 현재 권한을 다시 확인하세요.",
-      ambiguous: "원고의 명시적 귀속이나 효과 범위를 확인할 수 없습니다. 제작 관리자에게 범위 연결을 요청하세요.",
-      unresolved: "아직 병합되지 않은 변경이 있습니다. 초안을 보존하고 최신 원고와 동기화한 뒤 다시 전송하세요." }[code]);
+    super({ scope: "담당 범위 밖의 원고나 공용 설정은 변경할 수 없어요.", context: "새 요소의 담당 위치와 현재 편집 정책을 다시 확인하세요.",
+      policy: "편집 배정이나 정책이 변경됐어요. 초안을 보존하고 현재 권한을 다시 확인하세요.",
+      ambiguous: "원고의 명시적 귀속이나 효과 범위를 확인할 수 없어요. 제작 관리자에게 범위 연결을 요청하세요.",
+      unresolved: "아직 병합되지 않은 변경이 있어요. 초안을 보존하고 최신 원고와 동기화한 뒤 다시 전송하세요." }[code]);
   }
 }
 

@@ -470,7 +470,7 @@ export function measureTileSeamContinuity(
 ): TileSeamContinuityReport {
   assertRgbaBuffer({ width, height, data: rgba });
   if (width < 2 || height < 2 || !Number.isFinite(periodicBoundaryError) || periodicBoundaryError < 0) {
-    throw new RangeError("타일 측정은 최소 2×2이고 경계 오차는 유한한 음이 아닌 수여야 합니다.");
+    throw new RangeError("타일 측정은 최소 2×2이고 경계 오차는 유한한 음이 아닌 수여야 해요.");
   }
   const w = width;
   const h = height;
@@ -584,7 +584,7 @@ export function roughnessToRgbaBuffer(
 ): Uint8ClampedArray {
   const count = assertImageGeometry(width, height);
   if (!(roughnessR instanceof Uint8ClampedArray) || roughnessR.length !== count) {
-    throw new RangeError("거칠기 버퍼 길이는 width × height와 같아야 합니다.");
+    throw new RangeError("거칠기 버퍼 길이는 width × height와 같아야 해요.");
   }
   const rgba = new Uint8ClampedArray(width * height * 4);
   for (let i = 0; i < count; i += 1) {
@@ -604,13 +604,13 @@ export function synthesizeProceduralTexture(
   options?: ProceduralTextureOptions,
 ): ProceduralTextureResult {
   const startMs = typeof performance !== "undefined" ? performance.now() : Date.now();
-  if (!PROCEDURAL_MATERIAL_PRESETS.some((item) => item.id === materialId)) throw new RangeError("알 수 없는 합성 재질입니다.");
+  if (!PROCEDURAL_MATERIAL_PRESETS.some((item) => item.id === materialId)) throw new RangeError("알 수 없는 합성 재질이에요.");
   const requestedWidth = options?.width ?? 128;
   const requestedHeight = options?.height ?? 128;
   assertImageGeometry(requestedWidth, requestedHeight);
-  if (requestedWidth < 16 || requestedHeight < 16 || requestedWidth > 512 || requestedHeight > 512) throw new RangeError("합성 크기는 16~512의 정수여야 합니다.");
+  if (requestedWidth < 16 || requestedHeight < 16 || requestedWidth > 512 || requestedHeight > 512) throw new RangeError("합성 크기는 16~512의 정수여야 해요.");
   for (const value of Object.values(options ?? {})) {
-    if (value !== undefined && !Number.isFinite(value)) throw new RangeError("합성 옵션은 유한한 수여야 합니다.");
+    if (value !== undefined && !Number.isFinite(value)) throw new RangeError("합성 옵션은 유한한 수여야 해요.");
   }
   const preset =
     PROCEDURAL_MATERIAL_PRESETS.find((item) => item.id === materialId) ??

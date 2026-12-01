@@ -164,7 +164,7 @@ export function classifyError(error: unknown): ErrorAnalysis {
       message: inApp.inApp
         ? `${inApp.name ?? "인앱"} 브라우저에서는 이 기능을 쓸 수 없어요. ` +
           `${inApp.escapeHint ?? "주소를 복사해 기본 브라우저에서 열어 주세요."}`
-        : "사용 중인 브라우저가 최신 웹 표준 또는 그래픽 기능을 지원하지 않아 사이트가 정상 작동하지 않을 수 있습니다.",
+        : "사용 중인 브라우저가 최신 웹 표준 또는 그래픽 기능을 지원하지 않아 사이트가 정상 작동하지 않을 수 있어요.",
       details: `${missingInfo} (${errObj.message || String(error) || ""})`,
       isCompatibilityIssue: true,
       missingFeatures: compatResult.missingFeatures,

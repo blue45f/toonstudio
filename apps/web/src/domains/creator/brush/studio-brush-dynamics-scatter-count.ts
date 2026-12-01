@@ -29,15 +29,26 @@ export const STUDIO_BRUSH_SCATTER_COUNT_LIMITS = Object.freeze({
 export interface StudioBrushScatterCountFields {
   readonly stampsPerPosition?: unknown;
   readonly stampsPerPositionJitter?: unknown;
+  readonly scatterLateral?: unknown;
+  readonly scatterLinear?: unknown;
+  /** Procreate Shape › Flip X·Y / Photoshop Flip Jitter: 도장마다 팁을 가로·세로로 뒤집을 확률(0..1, 1=항상). */
+  readonly tipFlipX?: unknown;
+  readonly tipFlipY?: unknown;
 }
 
 export interface NormalizedStudioBrushScatterCountFields {
   stampsPerPosition?: number;
   stampsPerPositionJitter?: number;
+  scatterLateral?: number;
+  scatterLinear?: number;
+  tipFlipX?: number;
+  tipFlipY?: number;
 }
 
 /** 다른 소금과 겹치지 않는 개수 지터 전용 영역(크기·산포 등 속성 지터와 상관이 없어야 한다). */
 const SCATTER_COUNT_JITTER_SALT = 0x2f8f_5c3b;
+/** 팁 뒤집기 무작위 전용 영역(가로·세로가 서로, 그리고 다른 지터와 상관이 없어야 한다). */
+const TIP_FLIP_X_SALT = 0x5bd1_e995, TIP_FLIP_Y_SALT = 0x27d4_eb2f;
 
 function finiteOr(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
@@ -70,6 +81,55 @@ export function studioBrushScatterCountJitterOf(settings: StudioBrushScatterCoun
   return clamp(finiteOr(settings.stampsPerPositionJitter, min), min, max);
 }
 
+/**
+ * Procreate Stroke path › Jitter Lateral·Linear: 산포 반경 안 흩어짐의 옆(획에 수직)·진행 방향 몫(0..1).
+ * 키가 없거나 손상되면 1(예전 둥근 원).
+ */
+export function studioBrushScatterAxisOf(
+  settings: StudioBrushScatterCountFields,
+  axis: "scatterLateral" | "scatterLinear",
+): number {
+  return clamp(finiteOr(settings[axis], 1), 0, 1);
+}
+
+/** 산포 오프셋을 진행 방향(도) 기준 진행·옆 성분으로 나눠 몫을 곱한다. 두 몫이 1 이면 그대로다. */
+export function studioBrushScatterAxisOffset(
+  settings: StudioBrushScatterCountFields,
+  offsetX: number,
+  offsetY: number,
+  directionDegrees: number | undefined,
+): readonly [number, number] {
+  const lateral = studioBrushScatterAxisOf(settings, "scatterLateral");
+  const linear = studioBrushScatterAxisOf(settings, "scatterLinear");
+  if (lateral === 1 && linear === 1) return [offsetX, offsetY];
+  const radians = (finiteOr(directionDegrees, 0) * Math.PI) / 180, cos = Math.cos(radians), sin = Math.sin(radians);
+  const along = (offsetX * cos + offsetY * sin) * linear, across = (offsetY * cos - offsetX * sin) * lateral;
+  return [along * cos - across * sin, along * sin + across * cos];
+}
+
+/** 팁을 뒤집을 확률(0..1). 키가 없거나 손상되면 0(뒤집지 않음). */
+export function studioBrushTipFlipChanceOf(settings: StudioBrushScatterCountFields, axis: "tipFlipX" | "tipFlipY"): number {
+  return clamp(finiteOr(settings[axis], 0), 0, 1);
+}
+
+const NO_TIP_FLIP = Object.freeze({});
+
+/**
+ * 인덱스 `dabIndex` 도장의 뒤집기. 확률 1 은 항상(Procreate Flip X·Y 켬), 그 사이는 시드·인덱스 해시로 정한다(Photoshop Flip
+ * Jitter 는 0.5). 둘 다 0 이면 빈 객체라 dab 에 키가 생기지 않는다.
+ */
+export function studioBrushTipFlipFor(
+  settings: StudioBrushScatterCountFields & { readonly seed: number },
+  dabIndex: number,
+): { readonly flipX?: true; readonly flipY?: true } {
+  const chanceX = studioBrushTipFlipChanceOf(settings, "tipFlipX"), chanceY = studioBrushTipFlipChanceOf(settings, "tipFlipY");
+  if (chanceX <= 0 && chanceY <= 0) return NO_TIP_FLIP;
+  const key = Math.max(0, Math.trunc(dabIndex)), seed = settings.seed >>> 0;
+  const flipX = chanceX >= 1 || (chanceX > 0 && seededUnit(seed, key, TIP_FLIP_X_SALT) < chanceX);
+  const flipY = chanceY >= 1 || (chanceY > 0 && seededUnit(seed, key, TIP_FLIP_Y_SALT) < chanceY);
+  return flipX || flipY ? { ...(flipX ? { flipX: true } : {}), ...(flipY ? { flipY: true } : {}) } : NO_TIP_FLIP;
+}
+
 /** 개수가 1이면 지터와 상관없이 항상 한 위치에 한 도장이다. */
 export function studioBrushScatterCountIsIdentity(settings: StudioBrushScatterCountFields): boolean {
   return studioBrushScatterCountOf(settings) <= 1;
@@ -84,9 +144,15 @@ export function normalizeStudioBrushScatterCountFields(
 ): NormalizedStudioBrushScatterCountFields {
   const count = studioBrushScatterCountOf(source);
   const jitter = studioBrushScatterCountJitterOf(source);
+  const lateral = studioBrushScatterAxisOf(source, "scatterLateral"), linear = studioBrushScatterAxisOf(source, "scatterLinear");
+  const flipX = studioBrushTipFlipChanceOf(source, "tipFlipX"), flipY = studioBrushTipFlipChanceOf(source, "tipFlipY");
   return {
     ...(count > 1 ? { stampsPerPosition: count } : {}),
     ...(jitter > 0 ? { stampsPerPositionJitter: jitter } : {}),
+    ...(lateral < 1 ? { scatterLateral: lateral } : {}),
+    ...(linear < 1 ? { scatterLinear: linear } : {}),
+    ...(flipX > 0 ? { tipFlipX: flipX } : {}),
+    ...(flipY > 0 ? { tipFlipY: flipY } : {}),
   };
 }
 
@@ -136,9 +202,11 @@ export function planStudioBrushScatterExtraStamps<Dab>(
  */
 export function studioBrushScatterCountSectionOf(
   source: StudioBrushScatterCountFields,
-): { stampsPerPosition: number; stampsPerPositionJitter: number } {
+): { stampsPerPosition: number; stampsPerPositionJitter: number; scatterLateral: number; scatterLinear: number } {
   return {
     stampsPerPosition: studioBrushScatterCountOf(source),
     stampsPerPositionJitter: studioBrushScatterCountJitterOf(source),
+    scatterLateral: studioBrushScatterAxisOf(source, "scatterLateral"),
+    scatterLinear: studioBrushScatterAxisOf(source, "scatterLinear"),
   };
 }

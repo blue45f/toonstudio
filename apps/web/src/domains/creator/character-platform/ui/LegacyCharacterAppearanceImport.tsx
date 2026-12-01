@@ -45,7 +45,7 @@ function OwnedImport({ catalog, importPresets, download, buttonClass, owner }: P
     setNotice("");
     setError("");
     try { await action(); }
-    catch { setError(bt("열 수 없습니다. 원본 작업을 저장한 브라우저에서 내보낸 JSON인지 확인하세요.", "Could not open this source. Check the JSON exported from the browser where you saved it.")); }
+    catch { setError(bt("열 수 없어요. 원본 작업을 저장한 브라우저에서 내보낸 JSON인지 확인하세요.", "Could not open this source. Check the JSON exported from the browser where you saved it.")); }
     finally { setBusy(false); }
   };
 
@@ -67,7 +67,7 @@ function OwnedImport({ catalog, importPresets, download, buttonClass, owner }: P
   const keep = async (raw: string, name: string) => {
     try { await (await shelf()).save(raw, name); return true; }
     catch {
-      setError(bt("이 기기에 원본을 보관하지 못했습니다. 원본 JSON 저장으로 파일을 내려받을 수 있습니다.", "Could not keep the source on this device. Use Save original JSON to download it."));
+      setError(bt("이 기기에 원본을 보관하지 못했어요. 원본 JSON 저장으로 파일을 내려받을 수 있어요.", "Could not keep the source on this device. Use Save original JSON to download it."));
       return false;
     }
   };
@@ -75,7 +75,7 @@ function OwnedImport({ catalog, importPresets, download, buttonClass, owner }: P
   return <details className="rounded-2xl border border-line bg-card/70 p-3">
     <summary className="cursor-pointer text-sm font-bold text-fg">{bt("이전 캐릭터 작업 가져오기", "Import older character work")}</summary>
     <p className="my-2 text-xs text-fg-2">{bt(
-      "호환 파츠와 색을 프리셋으로 가져오고 전체 레시피를 이 기기에 보관합니다. 직접 그린 페인트는 레이어별 PNG로 열 수 있습니다.",
+      "호환 파츠와 색을 프리셋으로 가져오고 전체 레시피를 이 기기에 보관해요. 직접 그린 페인트는 레이어별 PNG로 열 수 있어요.",
       "Import compatible parts and colors as presets and keep the whole recipe on this device. Open its original paint as individual PNG layers.",
     )}</p>
     <div className="flex flex-wrap gap-2">
@@ -96,18 +96,18 @@ function OwnedImport({ catalog, importPresets, download, buttonClass, owner }: P
         setSaved([]);
         const looks = readLegacyLookLibrary(window.localStorage.getItem(LEGACY_LOOK_LIBRARY_KEY));
         setSaved(looks);
-        if (!looks.length) setNotice(bt("이 주소에 저장된 룩이 없습니다.", "No older looks were saved on this origin."));
+        if (!looks.length) setNotice(bt("이 주소에 저장된 룩이 없어요.", "No older looks were saved on this origin."));
       })}>{bt("이 기기의 내 룩 찾기", "Find saved looks")}</button>
       <button type="button" disabled={busy} className={buttonClass} onClick={() => void run(async () => {
         setPreview(null);
         const raw = await readLegacyCharacterDraft();
-        if (raw === null) setNotice(bt("이 주소에 저장된 이전 작업이 없습니다.", "No older draft was saved on this origin."));
+        if (raw === null) setNotice(bt("이 주소에 저장된 이전 작업이 없어요.", "No older draft was saved on this origin."));
         else open(raw, "device-draft.character.json");
       })}>{bt("이 기기의 작업 열기", "Open saved draft")}</button>
       <button type="button" disabled={busy || owner === null} className={buttonClass} onClick={() => void run(async () => {
         const entries = await (await shelf()).list();
         setOriginals(entries);
-        if (!entries.length) setNotice(bt("이 기기에 보관한 원본이 없습니다.", "No originals have been kept on this device."));
+        if (!entries.length) setNotice(bt("이 기기에 보관한 원본이 없어요.", "No originals have been kept on this device."));
       })}>{bt("보관한 원본 찾기", "Find retained originals")}</button>
     </div>
     {originals.length > 0 && <label className="mt-2 block text-xs text-fg-2">
@@ -138,19 +138,19 @@ function OwnedImport({ catalog, importPresets, download, buttonClass, owner }: P
         const presets = await legacyAppearancePresets(preview.appearance);
         if (!mounted.current) return;
         if (await importPresets(JSON.stringify(presets)) !== presets.length) {
-          setError(bt("프리셋을 저장하지 못했습니다. 저장 공간을 확인하고 다시 시도하세요.", "Could not save presets. Check your storage and try again."));
+          setError(bt("프리셋을 저장하지 못했어요. 저장 공간을 확인하고 다시 시도하세요.", "Could not save presets. Check your storage and try again."));
           return;
         }
         if (!mounted.current) return;
         const retained = await keep(preview.raw, preview.name);
-        setNotice(bt("내 프리셋에 저장했습니다. 각 항목의 적용 버튼으로 캐릭터에 반영하세요.", "Saved to personal presets. Use Apply on an item to update your character."));
+        setNotice(bt("내 프리셋에 저장했어요. 각 항목의 적용 버튼으로 캐릭터에 반영하세요.", "Saved to personal presets. Use Apply on an item to update your character."));
         if (retained) setPreview(null);
       })}>{bt("호환 항목 가져오기", "Import compatible items")}</button>
       <button type="button" className={buttonClass} disabled={busy || owner === null} onClick={() => void run(async () => {
-        if (await keep(preview.raw, preview.name)) setNotice(bt("이 기기에 보관했습니다. 보관한 원본 찾기에서 다시 열 수 있습니다.", "Kept on this device. Reopen it from Find retained originals."));
+        if (await keep(preview.raw, preview.name)) setNotice(bt("이 기기에 보관했어요. 보관한 원본 찾기에서 다시 열 수 있어요.", "Kept on this device. Reopen it from Find retained originals."));
       })}>{bt("이 기기에 원본 보관", "Keep original on this device")}</button>
       <button type="button" className={buttonClass} disabled={busy} onClick={() => {
-        if (!download(preview.raw, preview.name)) setError(bt("원본 파일을 저장하지 못했습니다.", "Could not save the source file."));
+        if (!download(preview.raw, preview.name)) setError(bt("원본 파일을 저장하지 못했어요. 다시 시도해 주세요.", "Could not save the source file."));
       }}>{bt("원본 JSON 저장", "Save original JSON")}</button>
       <LegacyCharacterPaintRecovery key={preview.serial} paint={preview.paint} buttonClass={buttonClass} />
     </div>}

@@ -74,7 +74,7 @@ describe("클릭 세션의 인코딩 공유와 취소", () => {
   it("그림을 읽지 못하면 알려 주고 기억하지 않는다", async () => {
     const segmenter = fakeSegmenter(async () => embedding);
     const click = createStudioSlimSamClickSession({ segmenter: () => segmenter, readPixels: async () => null });
-    await expect(click.segment(SOURCE, { x: 1, y: 1 })).rejects.toThrow("물체 선택에 쓸 그림을 읽지 못했습니다.");
+    await expect(click.segment(SOURCE, { x: 1, y: 1 })).rejects.toThrow("물체 선택에 쓸 그림을 읽지 못했어요.");
     expect(click.isPrepared(SOURCE)).toBe(false);
     expect(segmenter.embed).not.toHaveBeenCalled();
   });

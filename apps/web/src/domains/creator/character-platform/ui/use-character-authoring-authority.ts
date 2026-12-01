@@ -194,7 +194,7 @@ export function useCharacterAuthoringAuthority(
       setHydrationOwner(null);
       setPersistenceStatus("error");
       setPersistenceError(
-        error instanceof Error ? error.message : "캐릭터 V3 문서를 복원하지 못했습니다.",
+        error instanceof Error ? error.message : "캐릭터 V3 문서를 복원하지 못했어요.",
       );
     });
     return () => {
@@ -238,7 +238,7 @@ export function useCharacterAuthoringAuthority(
       if (generation !== saveGenerationRef.current || hydrationRef.current !== owner) return false;
       setPersistenceStatus("error");
       setPersistenceError(
-        error instanceof Error ? error.message : "캐릭터 V3 문서를 저장하지 못했습니다.",
+        error instanceof Error ? error.message : "캐릭터 V3 문서를 저장하지 못했어요. 편집 내용은 화면에 남아 있으니 다시 저장해 주세요.",
       );
       return false;
     }
@@ -257,7 +257,7 @@ export function useCharacterAuthoringAuthority(
       const document = parseCharacterDocumentV3(JSON.parse(raw));
       const current = authority.getSnapshot().document;
       if (document.documentId !== current.documentId) {
-        throw new Error("현재 캐릭터와 다른 CharacterDocument V3입니다.");
+        throw new Error("현재 캐릭터와 다른 CharacterDocument V3이에요.");
       }
       const result = authority.dispatch({
         commandId: `character.restore/${syncSequenceRef.current++}`,
@@ -268,14 +268,14 @@ export function useCharacterAuthoringAuthority(
         operations: [{ kind: "restore-document", document }],
       });
       if (result.status !== "applied" && result.status !== "noop") {
-        throw new Error(result.reason ?? "캐릭터 백업을 복원하지 못했습니다.");
+        throw new Error(result.reason ?? "캐릭터 백업을 복원하지 못했어요.");
       }
       return await persist();
     } catch (error) {
       if (hydrationRef.current !== owner) return false;
       setPersistenceStatus("error");
       setPersistenceError(
-        error instanceof Error ? error.message : "CharacterDocument V3를 불러오지 못했습니다.",
+        error instanceof Error ? error.message : "CharacterDocument V3를 불러오지 못했어요.",
       );
       return false;
     }

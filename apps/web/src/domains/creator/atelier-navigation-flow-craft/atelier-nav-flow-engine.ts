@@ -295,7 +295,7 @@ export const CANONICAL_INTENT_ROUTES: readonly CanonicalIntentRoute[] = Object.f
   makeRoute("cast-anchor-lab", "solid-cast", "AtelierCast", "캐릭터 일관성 앵커", "Character Consistency Anchor", "/studio/anchor-lab", "G K", "회차 간 얼굴·헤어·의상 비율 흔들림을 방지하는 기준 앵커 시트", "Reference anchor sheets keeping characters consistent", ["앵커", "일관성", "캐릭터유지", "캐릭터시트", "작붕방지", "anchor"], ["solid-3d-stage", "qa-export"], ["cast-character-shaper", "stage-review-export", "draw-canvas-instant"], 5),
   makeRoute("solid-motion-webtoon", "solid-cast", "AtelierSolid", "모션 웹툰 카메라", "Motion Webtoon Camera", "/studio/motion-webtoon", "G M", "2.5D 시차 카메라 이동과 컷 전환 모션 프리뷰 타임라인", "2.5D parallax camera tracks and cut transition timeline", ["모션", "카메라", "무빙툰", "시차", "영상", "motion", "camera"], ["solid-3d-stage", "qa-export"], ["stage-audio-foley", "stage-review-export", "solid-cad-bg3d"], 4),
   makeRoute("stage-virtual-space", "virtual-stage", "AtelierStage", "가상 작업실", "Virtual Studio Stage", "/studio/space", "G S", "실시간 커서·피드백·음성 브리핑이 통합된 팀 공동 작업 공간", "Shared team workspace with live cursors and review pins", ["협업", "가상", "작업실", "팀", "실시간", "화상", "스페이스", "space", "collab", "AtelierStage"], ["lettering-sfx", "qa-export"], ["stage-production-board", "stage-review-export", "stage-collaborate-hub"], 3),
-  makeRoute("stage-production-board", "virtual-stage", "AtelierStage", "연재 제작 보드", "Series Production Board", "/production", "G R", "회차별 콘티·선화·채색·식자 진행률과 마감 일정을 한눈에 추적", "Track episode milestones from rough through final export", ["제작", "일정", "마감", "연재", "보드", "공정", "협업관리", "production", "schedule"], ["sketch-conti", "qa-export"], ["stage-virtual-space", "stage-review-export", "draw-canvas-instant"], 4),
+  makeRoute("stage-production-board", "virtual-stage", "AtelierStage", "연재 제작 보드", "Series Production Board", "/production", "G R", "회차별 콘티, 선화, 채색, 식자 진행률과 마감 일정을 함께 추적", "Track episode milestones from rough through final export", ["제작", "일정", "마감", "연재", "보드", "공정", "협업관리", "production", "schedule"], ["sketch-conti", "qa-export"], ["stage-virtual-space", "stage-review-export", "draw-canvas-instant"], 4),
   makeRoute("stage-audio-foley", "virtual-stage", "AtelierStage", "효과음·배경음 믹서", "Foley & BGM Mixer", "/studio/assets/audio", "G U", "컷 스크롤 위치에 맞춰 효과음·분위기 음원을 배치하고 밸런스 조정", "Cue scroll-synced foley effects and BGM per panel beat", ["오디오", "효과음", "배경음", "사운드", "음악", "bgm", "audio", "foley"], ["lettering-sfx"], ["solid-motion-webtoon", "draw-comic-cuts", "stage-review-export"], 5),
   makeRoute("stage-review-export", "virtual-stage", "AtelierStage", "검수·출고 패키지", "QA & Export Package", "/studio/export", "G E", "권리 BOM 확인·세로 이미지 분할·연속성 검수 후 최종 파일 내보내기", "Verify Rights BOM, slice vertical episodes, and export", ["내보내기", "출고", "검수", "다운로드", "분할", "저장", "패키지", "export", "qa", "publish"], ["qa-export"], ["stage-recovery-vault", "stage-virtual-space", "works-showcase"], 4),
   makeRoute("stage-recovery-vault", "virtual-stage", "CalmChrome", "로컬 복구·오프라인 백업", "Local Recovery & Backup", "/studio/recovery", "G V", "OPFS 스냅샷 복구·충돌 이력 확인·오프라인 작업본 안전 관리", "Recover OPFS snapshots and verify offline backups", ["복구", "백업", "오프라인", "스냅샷", "언두", "recovery", "backup"], ["qa-export"], ["draw-canvas-instant", "stage-review-export", "stage-virtual-space"], 5),
@@ -557,7 +557,7 @@ export function buildVisualUndoTimeline(options?: BuildVisualUndoTimelineOptions
     episodeTitleKo: "EP.07 옥상 대치", episodeTitleEn: "EP.07 Rooftop Standoff",
     activeIndex, headIndex, undoDepth: activeIndex, redoDepth: headIndex - activeIndex, frames,
     resumeBreadcrumbKo: activeFrame.breadcrumbTrailKo, resumeBreadcrumbEn: activeFrame.breadcrumbTrailEn,
-    lastActionSummaryKo: `${activeFrame.labelKo} 시점으로 작업 맥락이 맞춰져 있습니다.`,
+    lastActionSummaryKo: `${activeFrame.labelKo} 시점으로 작업 맥락이 맞춰져 있어요.`,
   });
 }
 
@@ -571,7 +571,7 @@ export function restoreVisualUndoSnapshot(timeline: VisualUndoTimelineState, tar
   return Object.freeze({
     ...timeline, activeIndex: nextIndex, undoDepth: nextIndex, redoDepth: timeline.headIndex - nextIndex,
     frames: nextFrames, resumeBreadcrumbKo: restored.breadcrumbTrailKo, resumeBreadcrumbEn: restored.breadcrumbTrailEn,
-    lastActionSummaryKo: `${restored.labelKo} (${restored.timestampLabel}) 예시 프레임을 선택했습니다.`,
+    lastActionSummaryKo: `${restored.labelKo} (${restored.timestampLabel}) 예시 프레임을 선택했어요.`,
   });
 }
 

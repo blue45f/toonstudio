@@ -23,9 +23,9 @@ workerScope.postMessage({
 
 function serializeWorkerError(error: unknown): StudioHealCloneWorkerFailureMessage["error"] {
   if (error instanceof Error) {
-    return { name: error.name || "Error", message: error.message || "복구 브러시 Worker 실행에 실패했습니다." };
+    return { name: error.name || "Error", message: error.message || "복구 브러시 Worker 실행에 실패했어요." };
   }
-  return { name: "Error", message: "복구 브러시 Worker 실행에 실패했습니다." };
+  return { name: "Error", message: "복구 브러시 Worker 실행에 실패했어요." };
 }
 
 workerScope.onmessage = (event) => {

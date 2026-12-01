@@ -1,6 +1,6 @@
 import { MOTION_IMAGE_BYTES, MOTION_IMAGE_PIXELS, motionImageType } from "./motion-panel-model";
 
-const aborted = () => new DOMException("이미지 불러오기를 취소했습니다.", "AbortError");
+const aborted = () => new DOMException("이미지 불러오기를 취소했어요.", "AbortError");
 /** Local raster files only. Re-encode to a bounded PNG; no remote URLs or metadata are retained. */
 export async function loadMotionImage(file: File, signal: AbortSignal): Promise<string> {
   if (signal.aborted) throw aborted();

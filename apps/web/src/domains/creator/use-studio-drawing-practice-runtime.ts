@@ -282,7 +282,7 @@ export function useStudioDrawingPracticeRuntime(
   }, [commitDocument, document, input]);
 
   const remove = useCallback((): void => {
-    if (commitDocument(null)) input.announce("가이드만 제거했어요. 그린 내용은 그대로 유지됩니다.");
+    if (commitDocument(null)) input.announce("가이드만 지웠어요. 그린 내용은 그대로 남아 있어요.");
   }, [commitDocument, input]);
 
   const openReferencePanel = useCallback((): void => {

@@ -71,7 +71,7 @@ function DeferredShowcase({ open, ...props }: DialogProps & { readonly open: boo
           : Dialog ? bt("설치 안내를 열 수 있어요.", "The installation guide is ready.")
             : bt("설치 안내를 불러오는 중…", "Loading the installation guide…")}</p>
       <p className="mt-2 text-xs leading-5 text-fg-2">{bt(
-        "현재 작업 화면은 그대로 사용할 수 있어요. 설치 안내는 작업을 마친 뒤 확인해도 됩니다.",
+        "현재 작업 화면은 그대로 사용할 수 있어요. 설치 안내는 작업을 마친 뒤 확인해도 돼요.",
         "Your current work surface remains available. You can check the installation guide after finishing your work.",
       )}</p>
       <div className="mt-3 flex flex-wrap gap-2">

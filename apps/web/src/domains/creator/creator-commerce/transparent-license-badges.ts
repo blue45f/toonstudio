@@ -188,7 +188,7 @@ const STATUS_LABELS_KO: Readonly<Record<LicenseGrantStatus, "허용" | "조건�
 function requireNonEmpty(value: string, fieldName: string): string {
   const trimmed = value.trim();
   if (!trimmed) {
-    throw new RangeError(`${fieldName} 값은 비어 있을 수 없습니다.`);
+    throw new RangeError(`${fieldName} 값은 비어 있을 수 없어요.`);
   }
   return trimmed;
 }
@@ -204,7 +204,7 @@ function buildBadgeItem(
       ? spec.maxSeats
       : null;
   if (spec.maxSeats !== undefined && maxSeats === null) {
-    throw new RangeError(`${axis}의 maxSeats는 1 이상의 정수여야 합니다.`);
+    throw new RangeError(`${axis}의 maxSeats는 1 이상의 정수여야 해요.`);
   }
   const attributionRequired = Boolean(spec.attributionRequired);
   const condition = spec.conditionKo?.trim() ?? "";
@@ -223,10 +223,10 @@ function buildBadgeItem(
   const badgeTextKo = `${axisLabelKo}: ${statusLabelKo}${qualifierSuffix}`;
   const detailKo =
     spec.status === "allowed"
-      ? `${axisLabelKo} 용도로 즉시 사용 가능합니다.${qualifierSuffix}`
+      ? `${axisLabelKo} 용도로 즉시 사용 가능해요.${qualifierSuffix}`
       : spec.status === "conditional"
-        ? `${axisLabelKo}은 지정 조건 충족 시 사용 가능합니다.${qualifierSuffix}`
-        : `${axisLabelKo} 용도로는 사용할 수 없습니다.${qualifierSuffix}`;
+        ? `${axisLabelKo}은 지정 조건 충족 시 사용 가능해요.${qualifierSuffix}`
+        : `${axisLabelKo} 용도로는 사용할 수 없어요.${qualifierSuffix}`;
 
   return Object.freeze({
     axis,
@@ -304,25 +304,25 @@ export function checkLicenseUsageEligibility(
   if (usage.commercialSerialization) {
     if (commercialBadge.status === "prohibited") {
       blockedAxes.push("commercial-serialization");
-      warningsKo.push("상업 연재가 금지된 라이선스입니다.");
+      warningsKo.push("상업 연재가 금지된 라이선스예요.");
     } else if (commercialBadge.attributionRequired && usage.attributionIncluded === false) {
       blockedAxes.push("commercial-serialization");
-      warningsKo.push("상업 연재 시 저작자 출처 표기가 필수입니다.");
+      warningsKo.push("상업 연재 시 저작자 출처 표기가 필수예요.");
     }
   }
 
   const seats = usage.assistantSeatCount ?? 0;
   if (!Number.isSafeInteger(seats) || seats < 0) {
-    throw new RangeError("assistantSeatCount는 0 이상의 정수여야 합니다.");
+    throw new RangeError("assistantSeatCount는 0 이상의 정수여야 해요.");
   }
   if (seats > 0) {
     if (assistantBadge.status === "prohibited") {
       blockedAxes.push("assistant-sharing");
-      warningsKo.push("어시스턴트 공유가 허용되지 않는 1인 라이선스입니다.");
+      warningsKo.push("어시스턴트 공유가 허용되지 않는 1인 라이선스예요.");
     } else if (assistantBadge.maxSeats !== null && seats > assistantBadge.maxSeats) {
       blockedAxes.push("assistant-sharing");
       warningsKo.push(
-        `어시 공유 허용 인원(${assistantBadge.maxSeats}인)을 초과했습니다(요청 ${seats}인).`,
+        `어시 공유 허용 인원(${assistantBadge.maxSeats}인)을 초과했어요(요청 ${seats}인).`,
       );
     }
   }
@@ -330,10 +330,10 @@ export function checkLicenseUsageEligibility(
   if (usage.printVolume) {
     if (printBadge.status === "prohibited") {
       blockedAxes.push("print-volume");
-      warningsKo.push("단행본·인쇄 출판이 금지된 라이선스입니다.");
+      warningsKo.push("단행본·인쇄 출판이 금지된 라이선스예요.");
     } else if (printBadge.attributionRequired && usage.attributionIncluded === false) {
       blockedAxes.push("print-volume");
-      warningsKo.push("단행본 출판 시 저작자 출처 표기가 필수입니다.");
+      warningsKo.push("단행본 출판 시 저작자 출처 표기가 필수예요.");
     }
   }
 
@@ -343,7 +343,7 @@ export function checkLicenseUsageEligibility(
     blockedAxes: Object.freeze(blockedAxes),
     warningsKo: Object.freeze(warningsKo),
     summaryKo: eligible
-      ? "요청한 연재·어시 공유·단행본 사용 범위가 라이선스 조건에 부합합니다."
+      ? "요청한 연재·어시 공유·단행본 사용 범위가 라이선스 조건에 부합해요."
       : `라이선스 경계 초과(${blockedAxes.length}건): ${warningsKo.join(" ")}`,
   });
 }
@@ -362,7 +362,7 @@ export function createMarketplaceCardDisclosure(
   if (input.placement === "sponsored-slot") {
     if (input.organicRank !== undefined && input.organicRank !== null) {
       throw new RangeError(
-        "스폰서 슬롯에는 유기적 랭킹 순위(organicRank)를 부여할 수 없습니다(MONETIZATION.md 랭킹 격리 원칙).",
+        "스폰서 슬롯에는 유기적 랭킹 순위(organicRank)를 부여할 수 없어요(MONETIZATION.md 랭킹 격리 원칙).",
       );
     }
     const sponsorCampaignId = requireNonEmpty(input.sponsorCampaignId ?? "", "sponsorCampaignId");
@@ -380,7 +380,7 @@ export function createMarketplaceCardDisclosure(
 
   if (input.sponsorCampaignId) {
     throw new RangeError(
-      "유기적 랭킹 카드에는 스폰서 캠페인 ID를 결합할 수 없습니다(스폰서 슬롯으로 분리 필요).",
+      "유기적 랭킹 카드에는 스폰서 캠페인 ID를 결합할 수 없어요(스폰서 슬롯으로 분리 필요).",
     );
   }
   if (
@@ -389,7 +389,7 @@ export function createMarketplaceCardDisclosure(
     !Number.isSafeInteger(input.organicRank) ||
     input.organicRank < 1
   ) {
-    throw new RangeError("organic-ranking 카드는 1 이상의 정수 organicRank가 필요합니다.");
+    throw new RangeError("organic-ranking 카드는 1 이상의 정수 organicRank가 필요해요.");
   }
 
   return Object.freeze({
@@ -418,7 +418,7 @@ export function partitionMarketplaceListings(
       sponsored.push(card);
     } else {
       if (card.organicRank !== null && seenRanks.has(card.organicRank)) {
-        throw new RangeError(`중복된 유기적 랭킹 순위(${card.organicRank})는 허용되지 않습니다.`);
+        throw new RangeError(`중복된 유기적 랭킹 순위(${card.organicRank})는 허용되지 않아요.`);
       }
       if (card.organicRank !== null) seenRanks.add(card.organicRank);
       organic.push(card);

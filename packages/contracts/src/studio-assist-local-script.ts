@@ -97,8 +97,8 @@ export function buildLocalDialogueLayout(input: string): LocalData<"dialogue-pol
   const [shortLine, shortTail] = splitBalloon(contracted, contracted.length / 2);
   return {
     readabilityNote: [
-      "로컬 코치는 원문 표현과 존댓말을 보존하고 말풍선 호흡을 제안합니다.",
-      quotes.length > 1 ? "인용문이 여러 개여서 첫 대사를 사용했습니다." : "",
+      "로컬 코치는 원문 표현과 존댓말을 보존하고 말풍선 호흡을 제안해요.",
+      quotes.length > 1 ? "인용문이 여러 개여서 첫 대사를 사용했어요." : "",
       source.length > text.length ? "표시 한도를 넘은 뒷부분은 다음 요청에 이어 넣어 주세요." : "",
     ].filter(Boolean).join(" "),
     balloons: [
@@ -108,9 +108,9 @@ export function buildLocalDialogueLayout(input: string): LocalData<"dialogue-pol
       },
       {
         toneLabel: DIALOGUE_TONE_LABELS[1], line: shortLine, subBubble: shortTail,
-        reason: contracted !== text ? "지시대명사를 입말로 줄여 원래 뜻을 유지합니다."
-          : shortTail ? "조건과 높임말을 유지하고 두 말풍선에 나눠 읽도록 했습니다."
-          : "발화를 한 말풍선에 담아 한 호흡에 읽도록 했습니다.",
+        reason: contracted !== text ? "지시대명사를 입말로 줄여 원래 뜻을 유지해요."
+          : shortTail ? "조건과 높임말을 유지하고 두 말풍선에 나눠 읽도록 했어요."
+          : "발화를 한 말풍선에 담아 한 호흡에 읽도록 했어요.",
       },
       {
         toneLabel: DIALOGUE_TONE_LABELS[2], line, subBubble,
@@ -201,18 +201,63 @@ function splitLongAction(scene: string): string[] {
   return chunks;
 }
 
+// 따옴표 여는 문자와 그에 짝이 되는 닫는 문자. 인용 구간은 한 번의 순회로 찾는다.
+const quoteClosers: Readonly<Record<string, string>> = {
+  "“": "”",
+  "‘": "’",
+  '"': '"',
+  "「": "」",
+  "'": "'",
+};
+
+// 문장 종결 부호. 뒤에 공백이 와야 분리 지점이 된다.
+const sentenceEndings = new Set([".", "!", "?", "。", "！", "？"]);
+const whitespace = /\s/u;
+
 function splitSceneSentences(line: string): string[] {
   const beats: string[] = [];
   let start = 0;
   // 따옴표 안의 문장 부호는 분리하지 않아 한 화자의 발화를 중간에 잃지 않는다.
-  const tokens = /“[^”]+”|‘[^’]+’|"[^"]+"|「[^」]+」|'[^'\n]+'|[.!?。！？]\s+/gu;
-  for (const token of line.matchAll(tokens)) {
-    if (/^[.!?。！？]/u.test(token[0])) {
-      const end = token.index + token[0].length;
-      if (/^[“‘"「']/u.test(line.slice(end))) continue;
-      beats.push(line.slice(start, end).trim());
-      start = end;
+  // 기존 정규식 교대(`“[^”]+”|…|[.!?。！？]\s+`)는 닫히지 않은 따옴표가 많은 입력에서
+  // 각 위치마다 대안을 재시도해 다항 시간이 걸리므로(CodeQL js/polynomial-redos),
+  // 따옴표 구간과 문장 종결 부호를 한 번의 순회로 찾는 선형 스캔으로 교체한다.
+  // 각 문자는 최대 한 번씩만 검사하고, 닫는 따옴표는 indexOf 한 번으로 찾는다.
+  // 닫는 따옴표가 남은 행에 더는 없으면 그 뒤의 같은 여는 따옴표도 전부 실패하므로,
+  // 실패한 검사는 종류별로 한 번만 하고 다시 스캔하지 않는다.
+  const exhaustedClosers = new Set<string>();
+  let index = 0;
+  while (index < line.length) {
+    const char = line[index];
+    const closer = quoteClosers[char];
+    if (closer !== undefined) {
+      // 닫는 따옴표가 없거나 바로 붙어 있으면(빈 인용) 인용 구간이 아니므로 한 글자만 건너뛴다.
+      // 호출자는 줄바꿈으로 나눈 행만 넘기므로 작은따옴표 본문에 줄바꿈이 없다는 전제를 쓴다.
+      if (!exhaustedClosers.has(closer)) {
+        const closing = line.indexOf(closer, index + 1);
+        if (closing === -1) {
+          exhaustedClosers.add(closer);
+        } else if (closing > index + 1) {
+          index = closing + 1;
+          continue;
+        }
+      }
+      index += 1;
+      continue;
     }
+    if (sentenceEndings.has(char)) {
+      let end = index + 1;
+      while (end < line.length && whitespace.test(line[end])) end += 1;
+      if (end > index + 1) {
+        // 분리 지점 뒤에 여는 따옴표가 오면 분리하지 않는다.
+        if (quoteClosers[line[end]] === undefined) {
+          beats.push(line.slice(start, end).trim());
+          start = end;
+        }
+        index = end;
+        continue;
+      }
+    }
+    index += 1;
   }
   beats.push(line.slice(start).trim());
   return beats.filter((beat) =>
@@ -270,10 +315,10 @@ export function buildLocalScriptCuts(input: string, title: string): LocalData<"s
     };
   });
   return {
-    episodeGoal: `'${title}' 원고 순서에 따라 ${count}컷으로 나눴습니다.`,
+    episodeGoal: `'${title}' 원고 순서에 따라 ${count}컷으로 나눴어요.`,
     pacingTip: count === 0 ? "나눌 대본이나 장면을 입력해 주세요." :
       "각 컷에서 원고의 행동과 발화를 먼저 확인한 뒤 구도를 조정하세요." +
-      (requested && count !== Number(requested[1]) ? ` 원고에서 나눌 수 있는 장면과 최대 20컷 한도에 맞춰 ${count}컷을 제안합니다.` : "") +
+      (requested && count !== Number(requested[1]) ? ` 원고에서 나눌 수 있는 장면과 최대 20컷 한도에 맞춰 ${count}컷을 제안해요.` : "") +
       (clipped ? " 한 컷의 표시 한도를 넘은 부분은 원문에서 확인하세요." : ""),
     cuts,
   };

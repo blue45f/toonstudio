@@ -65,7 +65,7 @@ function auditSourceSequenceIntegrity(
         panel.panelId,
         panel.panelIndex,
         "WCAG 2.2 SC 1.3.2 Meaningful Sequence",
-        `컷 ${String(panel.panelIndex)}(${panel.panelId})의 컷 순번이 중복되었거나 연속 순서를 벗어났습니다.`,
+        `컷 ${String(panel.panelIndex)}(${panel.panelId})의 컷 순번이 중복되었거나 연속 순서를 벗어났어요.`,
         `expected=${String((prevPanelIndex ?? 0) + 1)}, actual=${String(panel.panelIndex)}`,
       );
     }
@@ -84,7 +84,7 @@ function auditSourceSequenceIntegrity(
           panel.panelId,
           panel.panelIndex,
           "WCAG 2.2 SC 1.3.2 Meaningful Sequence",
-          `컷 ${String(panel.panelIndex)} 대사(${dlg.dialogueId})의 발화 순서(${String(dlg.order)})가 중복되었거나 유효하지 않습니다.`,
+          `컷 ${String(panel.panelIndex)} 대사(${dlg.dialogueId})의 발화 순서(${String(dlg.order)})가 중복되었거나 유효하지 않아요.`,
           `dialogueId=${dlg.dialogueId}, order=${String(dlg.order)}`,
         );
       } else {
@@ -102,7 +102,7 @@ function auditSourceSequenceIntegrity(
           panel.panelId,
           panel.panelIndex,
           "WCAG 2.2 SC 1.3.2 Meaningful Sequence",
-          `컷 ${String(panel.panelIndex)} 대사 발화 순서에 건너뛴 번호가 있습니다.`,
+          `컷 ${String(panel.panelIndex)} 대사 발화 순서에 건너뛴 번호가 있어요.`,
           `orders=[${validDlgOrders.join(",")}]`,
         );
         break;
@@ -133,7 +133,7 @@ function auditLocalePanels(
         src.panelId,
         src.panelIndex,
         "KWCAG 2.2 1.1.1 / WCAG 2.2 SC 1.1.1",
-        `[${locale}] 컷 ${String(src.panelIndex)}(${src.panelId})의 간결 대체텍스트(Alt-Text)가 비어 있습니다.`,
+        `[${locale}] 컷 ${String(src.panelIndex)}(${src.panelId})의 간결 대체텍스트(Alt-Text)가 비어 있어요.`,
         "conciseAlt is empty",
       );
     } else {
@@ -146,7 +146,7 @@ function auditLocalePanels(
           src.panelId,
           src.panelIndex,
           "KWCAG 2.2 1.1.1 Alt-Text Quality",
-          `[${locale}] 컷 ${String(src.panelIndex)} 대체텍스트가 스크린리더 중복 접두사("${prefix}")로 시작합니다.`,
+          `[${locale}] 컷 ${String(src.panelIndex)} 대체텍스트가 스크린리더 중복 접두사("${prefix}")로 시작해요.`,
           `prefix=${prefix}`,
         );
       }
@@ -158,7 +158,7 @@ function auditLocalePanels(
           src.panelId,
           src.panelIndex,
           "KWCAG 2.2 1.1.1 Concise Alt Guideline",
-          `[${locale}] 컷 ${String(src.panelIndex)} 간결 Alt-Text 길이(${String(locOut.conciseAlt.length)}자)가 상한(${String(bloatLimit)}자)을 초과했습니다.`,
+          `[${locale}] 컷 ${String(src.panelIndex)} 간결 Alt-Text 길이(${String(locOut.conciseAlt.length)}자)가 상한(${String(bloatLimit)}자)을 초과했어요.`,
           `length=${String(locOut.conciseAlt.length)}, limit=${String(bloatLimit)}`,
         );
       }
@@ -184,7 +184,7 @@ function auditLocalePanels(
             src.panelId,
             src.panelIndex,
             "WCAG 2.2 SC 1.3.2 Meaningful Sequence",
-            `[${locale}] 컷 ${String(src.panelIndex)} ARIA 노드(${node.nodeId}) 읽기 순서가 불일치합니다.`,
+            `[${locale}] 컷 ${String(src.panelIndex)} ARIA 노드(${node.nodeId}) 읽기 순서가 불일치해요.`,
             `expected=${String(expectedOrder)}, actual=${String(node.readingOrder)}`,
           );
         }
@@ -214,7 +214,7 @@ function auditLocalePanels(
           src.panelId,
           src.panelIndex,
           "WCAG 2.2 SC 1.1.1 / EAA Complete Text Alternative",
-          `[${locale}] 컷 ${String(src.panelIndex)} 대사(${dlg.dialogueId})가 해설 또는 ARIA 읽기 그래프에서 누락되었습니다.`,
+          `[${locale}] 컷 ${String(src.panelIndex)} 대사(${dlg.dialogueId})가 해설 또는 ARIA 읽기 그래프에서 누락됐어요.`,
           `dialogueId=${dlg.dialogueId}`,
         );
       }
@@ -232,7 +232,7 @@ function auditLocalePanels(
           src.panelId,
           src.panelIndex,
           "KWCAG 2.2 1.1.1 Sensory Meaning Equivalent",
-          `[${locale}] 컷 ${String(src.panelIndex)} 효과음("${sfx.visualGlyph || sfx.sfxId}")에 청각 의미 설명이 누락되었습니다.`,
+          `[${locale}] 컷 ${String(src.panelIndex)} 효과음("${sfx.visualGlyph || sfx.sfxId}")에 청각 의미 설명이 누락됐어요.`,
           `sfxId=${sfx.sfxId}`,
         );
       }

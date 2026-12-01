@@ -274,10 +274,10 @@ function assertPageInput(page: StudioPublishHandoffPageInput, index: number): St
     name,
   );
   if (dimensions.width !== page.width || dimensions.height !== page.height) {
-    throw new StudioPublishHandoffError(`${name} 이미지 크기 정보가 실제 바이트와 일치하지 않습니다.`);
+    throw new StudioPublishHandoffError(`${name} 이미지의 크기 정보가 실제 파일과 맞지 않아요.`);
   }
   if (!SUPPORTED_MIME_TYPES.has(mime)) {
-    throw new StudioPublishHandoffError(`${name} 형식은 게시 인계에 사용할 수 없습니다.`);
+    throw new StudioPublishHandoffError(`${name} 형식은 게시 화면으로 넘길 수 없어요.`);
   }
   return Object.freeze({ bytes, mime, width: page.width, height: page.height, name });
 }
@@ -310,7 +310,7 @@ export function createStudioPublishHandoffRepository(
       return { database, assets };
     } catch (cause) {
       throw new StudioPublishHandoffError(
-        "브라우저의 로컬 게시 인계 저장소를 열지 못했습니다. PNG로 내보낸 뒤 게시 화면에서 직접 추가해 주세요.",
+        "브라우저에서 게시 화면으로 넘길 임시 저장소를 열지 못했어요. PNG로 내보낸 뒤 게시 화면에서 직접 추가해 주세요.",
         { cause },
       );
     }
@@ -378,7 +378,7 @@ export function createStudioPublishHandoffRepository(
           || input.pages.length > STUDIO_PUBLISH_HANDOFF_MAX_PAGES
         ) {
           throw new StudioPublishHandoffError(
-            `게시 화면으로 보낼 페이지는 1장 이상 ${STUDIO_PUBLISH_HANDOFF_MAX_PAGES}장 이하여야 합니다.`,
+            `게시 화면으로 보낼 페이지는 1장 이상 ${STUDIO_PUBLISH_HANDOFF_MAX_PAGES}장 이하여야 해요.`,
           );
         }
         const pages = input.pages.map(assertPageInput);
@@ -389,10 +389,10 @@ export function createStudioPublishHandoffRepository(
         })));
         const timestamp = now();
         if (!finiteTimestamp(timestamp)) {
-          throw new StudioPublishHandoffError("게시 인계 시각을 확인하지 못했습니다.");
+          throw new StudioPublishHandoffError("게시 화면으로 넘긴 시각을 확인하지 못했어요.");
         }
         const id = normalizedId(createId());
-        if (!id) throw new StudioPublishHandoffError("게시 인계 식별자를 만들지 못했습니다.");
+        if (!id) throw new StudioPublishHandoffError("게시 화면으로 넘길 ID를 만들지 못했어요.");
         const { database, assets } = await resources();
         await pruneInternal(database, assets, timestamp, 1);
 
@@ -402,7 +402,7 @@ export function createStudioPublishHandoffRepository(
             const stored = await assets.put(page.bytes, { mime: page.mime });
             const verified = await assets.get(stored.ref.hash, { verify: true });
             if (!verified || verified.byteLength !== page.bytes.byteLength) {
-              throw new StudioPublishHandoffError(`${page.name} 게시 인계 파일을 검증하지 못했습니다.`);
+              throw new StudioPublishHandoffError(`${page.name} 파일을 게시 화면으로 넘기기 전에 확인하지 못했어요.`);
             }
             refs.push({
               ...stored.ref,
@@ -438,7 +438,7 @@ export function createStudioPublishHandoffRepository(
           ).catch(() => undefined);
           if (cause instanceof StudioPublishHandoffError) throw cause;
           throw new StudioPublishHandoffError(
-            "게시 화면으로 보낼 원고를 로컬 저장소에 준비하지 못했습니다.",
+            "게시 화면으로 보낼 원고를 이 기기에 준비하지 못했어요.",
             { cause },
           );
         }
@@ -462,23 +462,23 @@ export function createStudioPublishHandoffRepository(
           parsed = JSON.parse(raw);
         } catch {
           await cleanup(database, assets, id);
-          throw new StudioPublishHandoffError("게시 인계 정보가 손상되어 다시 준비해야 합니다.");
+          throw new StudioPublishHandoffError("게시 화면으로 넘긴 정보가 손상됐어요. 다시 준비해야 해요.");
         }
         const record = parseRecord(parsed);
         if (!record || record.id !== id || record.expiresAt <= timestamp) {
           await cleanup(database, assets, id);
-          throw new StudioPublishHandoffError("게시 인계 정보가 만료되었거나 손상되었습니다. 편집기에서 다시 보내 주세요.");
+          throw new StudioPublishHandoffError("게시 화면으로 넘긴 정보가 만료됐거나 손상됐어요. 편집기에서 다시 보내 주세요.");
         }
         const loadedPages: StudioPublishHandoffLoadedPage[] = [];
         try {
           for (const page of record.pages) {
             const bytes = await assets.get(page.hash, { verify: true });
             if (!bytes || bytes.byteLength !== page.bytes) {
-              throw new StudioPublishHandoffError(`${page.name} 원고 파일이 없거나 손상되었습니다.`);
+              throw new StudioPublishHandoffError(`${page.name} 원고 파일이 없거나 손상됐어요.`);
             }
             const dimensions = parseStudioUploadImageDimensions(bytes);
             if (dimensions.width !== page.width || dimensions.height !== page.height) {
-              throw new StudioPublishHandoffError(`${page.name} 원고 크기 정보가 손상되었습니다.`);
+              throw new StudioPublishHandoffError(`${page.name} 원고 크기 정보가 손상됐어요.`);
             }
             loadedPages.push(Object.freeze({
               bytes: Uint8Array.from(bytes),
@@ -491,7 +491,7 @@ export function createStudioPublishHandoffRepository(
         } catch (cause) {
           await cleanup(database, assets, id);
           if (cause instanceof StudioPublishHandoffError) throw cause;
-          throw new StudioPublishHandoffError("게시 인계 원고를 검증하지 못했습니다.", { cause });
+          throw new StudioPublishHandoffError("게시 화면으로 넘긴 원고를 확인하지 못했어요.", { cause });
         }
         const entries = await readIndex(database, assets);
         if (!entries.some((entry) => entry.id === id)) {
@@ -554,7 +554,7 @@ async function encodePublishCanvas(
   index: number,
 ): Promise<StudioPublishHandoffPageInput> {
   if (source.width < 1 || source.height < 1) {
-    throw new StudioPublishHandoffError("비어 있는 캔버스는 게시 화면으로 보낼 수 없습니다.");
+    throw new StudioPublishHandoffError("빈 캔버스는 게시 화면으로 보낼 수 없어요.");
   }
   const scale = Math.min(1, MAX_DIMENSION / Math.max(source.width, source.height));
   const width = Math.max(1, Math.round(source.width * scale));
@@ -564,7 +564,7 @@ async function encodePublishCanvas(
     canvas.width = width;
     canvas.height = height;
     const context = canvas.getContext("2d");
-    if (!context) throw new StudioPublishHandoffError("게시용 원고 캔버스를 만들지 못했습니다.");
+    if (!context) throw new StudioPublishHandoffError("게시용 원고 캔버스를 만들지 못했어요.");
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = "high";
     context.drawImage(source, 0, 0, width, height);
@@ -595,7 +595,7 @@ export async function prepareStudioPublishHandoffFromCanvases(input: {
     || input.canvases.length > STUDIO_PUBLISH_HANDOFF_MAX_PAGES
   ) {
     throw new StudioPublishHandoffError(
-      `게시 화면으로 보낼 페이지는 1장 이상 ${STUDIO_PUBLISH_HANDOFF_MAX_PAGES}장 이하여야 합니다.`,
+      `게시 화면으로 보낼 페이지는 1장 이상 ${STUDIO_PUBLISH_HANDOFF_MAX_PAGES}장 이하여야 해요.`,
     );
   }
   const pages: StudioPublishHandoffPageInput[] = [];
@@ -616,7 +616,7 @@ export async function prepareStudioPublishHandoffFromCanvases(input: {
 function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new StudioPublishHandoffError("게시 인계 원고를 읽지 못했습니다."));
+    reader.onerror = () => reject(new StudioPublishHandoffError("게시 화면으로 넘긴 원고를 읽지 못했어요."));
     reader.onload = () => resolve(String(reader.result));
     reader.readAsDataURL(blob);
   });
@@ -658,7 +658,7 @@ export function studioPublishHandoffHref(
   sourceWorkId?: string | null,
 ): string {
   const normalized = normalizedId(id);
-  if (!normalized) throw new StudioPublishHandoffError("게시 인계 식별자가 올바르지 않습니다.");
+  if (!normalized) throw new StudioPublishHandoffError("게시 화면으로 넘긴 ID가 올바르지 않아요.");
   const workId = normalizedOptionalId(sourceWorkId);
   const base = workId
     ? `/studio/work/${encodeURIComponent(workId)}/publish`

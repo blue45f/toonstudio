@@ -238,7 +238,7 @@ function collectTaskCandidates(
         priorityScore: dueInHours !== null && dueInHours <= policy.dueSoonHours ? 28 : 18,
         confidence: "high",
         title: `${task.title} 예측 정보 보완 필요`,
-        summary: `${dataGaps.join(" · ")} 정보가 없어 자동 예측 신뢰도가 낮습니다.`,
+        summary: `${dataGaps.join(" · ")} 정보가 없어 자동 예측 신뢰도가 낮아요.`,
         evidence: [
           evidence({ key: "missing-forecast-inputs", label: "누락 예측 정보", value: dataGaps.join(", "), threshold: 0, unit: "field", sourceType: "task", sourceId: task.id, observedAt }),
           evidence({ key: "forecast-confidence", label: "일정 예측 신뢰도", value: forecast.confidence, sourceType: "task", sourceId: task.id, observedAt }),
@@ -346,7 +346,7 @@ function collectTaskCandidates(
           title: `${task.title} 마감 전 작업량 위험`,
           summary: gap > 0
             ? `가용시간 대비 ${loadPercent}% · ${Math.round(gap)}시간 부족`
-            : `가용시간 대비 ${loadPercent}% · 여유가 빠르게 줄고 있습니다.`,
+            : `가용시간 대비 ${loadPercent}% · 여유가 빠르게 줄고 있어요.`,
           evidence: [
             evidence({ key: "remaining-hours", label: "남은 예상 공수", value: forecast.remainingHours, unit: "hour", sourceType: "task", sourceId: task.id, observedAt }),
             evidence({ key: "available-hours", label: "마감 전 가용시간", value: forecast.availableHoursBeforeDue, unit: "hour", sourceType: "task", sourceId: task.id, observedAt }),
@@ -506,7 +506,7 @@ function collectProjectCandidates(
       priorityScore: 90,
       confidence: "high",
       title: "작업 의존성 순환",
-      summary: `순환 경로 ${schedule.cyclePaths.length}개로 예상 일정 계산이 제한됩니다.`,
+      summary: `순환 경로 ${schedule.cyclePaths.length}개로 예상 일정 계산이 제한돼요.`,
       evidence: [evidence({ key: "dependency-cycle-count", label: "순환 경로", value: schedule.cyclePaths.length, threshold: 0, unit: "path", sourceType: "project", sourceId: aggregate.projectId, observedAt })],
       affectedTaskIds: taskIds,
       affectedEpisodeIds: taskIds.map((taskId) => aggregate.tasks.find((task) => task.id === taskId)).filter((task): task is ProductionTask => Boolean(task)).map(taskEpisodeId).filter((value): value is string => Boolean(value)),
@@ -678,8 +678,8 @@ function riskFromSignal(
     ownerAssignmentId: existing?.ownerAssignmentId ?? task?.assignmentIds[0] ?? null,
     causeCodes: Object.freeze([signal.ruleKey]),
     earlySignals: Object.freeze(signal.evidence.map((entry) => `${entry.label}: ${String(entry.value ?? "미정")}`)),
-    mitigation: existing?.mitigation ?? "원인을 확인하고 담당자·일정·범위 중 하나 이상을 조정합니다.",
-    contingency: existing?.contingency ?? "해결되지 않으면 작업 분할·외주 전환·게시 일정 변경을 검토합니다.",
+    mitigation: existing?.mitigation ?? "원인을 확인하고 담당자·일정·범위 중 하나 이상을 조정해요.",
+    contingency: existing?.contingency ?? "해결되지 않으면 작업 분할·외주 전환·게시 일정 변경을 검토해요.",
     trigger: signal.summary,
     affectedTaskIds: signal.affectedTaskIds,
     affectedEpisodeIds: signal.affectedEpisodeIds,
@@ -843,7 +843,7 @@ function synchronizeAutomaticRisks(
       return Object.freeze({
         ...risk,
         status: "resolved",
-        resolutionSummary: risk.resolutionSummary ?? "자동 감지 조건이 안정화 기간 동안 다시 나타나지 않았습니다.",
+        resolutionSummary: risk.resolutionSummary ?? "자동 감지 조건이 안정화 기간 동안 다시 나타나지 않았어요.",
         resolvedAt: nowIso,
         lastEvaluatedAt: nowIso,
         updatedAt: nowIso,

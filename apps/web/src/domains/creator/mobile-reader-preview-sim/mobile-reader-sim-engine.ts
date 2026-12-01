@@ -265,7 +265,7 @@ function createEstimateProvenance(noticeKo: string, noticeEn: string): EstimateP
 
 /** 초 단위 완독 시간을 한국어(예: "2분 15초") 또는 영문("2m 15s")으로 포맷한다. */
 export function formatReadDuration(totalSec: number, locale: "ko" | "en" = "ko"): string {
-  if (!Number.isFinite(totalSec)) throw new RangeError("완독 시간은 유한값이어야 합니다.");
+  if (!Number.isFinite(totalSec)) throw new RangeError("완독 시간은 유한값이어야 해요.");
   const safeSec = Math.max(0, Math.round(totalSec));
   const mins = Math.floor(safeSec / 60);
   const remSec = safeSec % 60;
@@ -277,14 +277,14 @@ export function formatReadDuration(totalSec: number, locale: "ko" | "en" = "ko")
 /** 고정 기기 치수 프로필을 ID로 조회한다. */
 export function getMobileDeviceProfile(id: MobileDeviceProfileId): MobileDeviceProfile {
   const profile = MOBILE_DEVICE_PROFILES.find((item) => item.id === id);
-  if (!profile) throw new TypeError("지원하지 않는 기기 프로필입니다.");
+  if (!profile) throw new TypeError("지원하지 않는 기기 프로필이에요.");
   return profile;
 }
 
 /** 플랫폼 뷰어 크롬 프로필을 ID로 조회한다. */
 export function getReaderPlatformProfile(id: ReaderPlatformId): ReaderPlatformChromeProfile {
   const profile = READER_PLATFORM_PROFILES.find((item) => item.id === id);
-  if (!profile) throw new TypeError("지원하지 않는 플랫폼 프로필입니다.");
+  if (!profile) throw new TypeError("지원하지 않는 플랫폼 프로필이에요.");
   return profile;
 }
 
@@ -371,8 +371,8 @@ function countMaxSimultaneousCuts(cuts: readonly AuditedMobileReaderCut[], viewp
  */
 export function auditMobileReaderCuts(options: AuditMobileReaderCutsOptions): MobileReaderAuditResult {
   assertReaderCuts(options.cuts);
-  if (options.chromeVisible !== undefined && typeof options.chromeVisible !== "boolean") throw new TypeError("크롬 표시 여부는 boolean이어야 합니다.");
-  if (options.viewerTheme !== undefined && !["light", "dark"].includes(options.viewerTheme)) throw new TypeError("지원하지 않는 테마입니다.");
+  if (options.chromeVisible !== undefined && typeof options.chromeVisible !== "boolean") throw new TypeError("크롬 표시 여부는 boolean이어야 해요.");
+  if (options.viewerTheme !== undefined && !["light", "dark"].includes(options.viewerTheme)) throw new TypeError("지원하지 않는 테마예요.");
   const device = getMobileDeviceProfile(options.deviceId ?? "iphone-se-375");
   const platform = getReaderPlatformProfile(options.platformId ?? "naver-webtoon");
   const viewerTheme: ViewerThemeMode = options.viewerTheme ?? "dark";
@@ -454,7 +454,7 @@ export function auditMobileReaderCuts(options: AuditMobileReaderCutsOptions): Mo
       code: "readability-font-too-small", severity: "critical", affectedCutIndices: unreadableIndices,
       titleKo: `말풍선 축소 가독성 위험 (${worstFont}px < ${READABILITY_MIN_EFFECTIVE_FONT_PX}px)`,
       titleEn: `Bubble Readability Risk (${worstFont}px < ${READABILITY_MIN_EFFECTIVE_FONT_PX}px)`,
-      detailKo: `${manuscriptWidthPx}px 원고가 ${device.shortLabelKo}(${device.cssWidthPx}px)에서 ${downscalePct}%로 축소되며 ${unreadableIndices.map((i) => `${i + 1}컷`).join("·")}의 실효 폰트가 ${READABILITY_MIN_EFFECTIVE_FONT_PX}px 미만입니다.`,
+      detailKo: `${manuscriptWidthPx}px 원고가 ${device.shortLabelKo}(${device.cssWidthPx}px)에서 ${downscalePct}%로 축소되며 ${unreadableIndices.map((i) => `${i + 1}컷`).join("·")}의 실효 폰트가 ${READABILITY_MIN_EFFECTIVE_FONT_PX}px 미만이에요.`,
       detailEn: `Downscaling ${manuscriptWidthPx}px artwork to ${device.cssWidthPx}px (${downscalePct}%) pushes cuts ${unreadableIndices.map((i) => `#${i + 1}`).join(", ")} below ${READABILITY_MIN_EFFECTIVE_FONT_PX}px.`,
       recommendationKo: `해당 컷의 원고 말풍선 폰트를 최소 ${minRecommendedManuscriptFontPx}px 이상으로 키워 주세요.`,
       recommendationEn: `Increase manuscript bubble font size to at least ${minRecommendedManuscriptFontPx}px.`,
@@ -466,7 +466,7 @@ export function auditMobileReaderCuts(options: AuditMobileReaderCutsOptions): Mo
       code: "dark-mode-white-edge-bleed", severity: "warn", affectedCutIndices: bleedIndices,
       titleKo: `다크 모드 흰 배경 컷 경계 눈부심 위험 (${bleedIndices.length}컷)`,
       titleEn: `Dark Mode White-Edge Bleed Risk (${bleedIndices.length} cuts)`,
-      detailKo: `어두운 뷰어 배경 위에서 ${bleedIndices.map((i) => `${i + 1}컷`).join("·")}의 직각 흰색 경계가 급격한 눈부심(white-edge bleed)을 유발합니다.`,
+      detailKo: `어두운 뷰어 배경 위에서 ${bleedIndices.map((i) => `${i + 1}컷`).join("·")}의 직각 흰색 경계가 급격한 눈부심(white-edge bleed)을 유발해요.`,
       detailEn: `Hard white edges on cuts ${bleedIndices.map((i) => `#${i + 1}`).join(", ")} create abrupt glare against the dark viewer backdrop.`,
       recommendationKo: "경계 처리를 소프트 비네팅·여백 페이드로 바꾸거나 미색 톤 배경을 적용해 눈부심을 줄이세요.",
       recommendationEn: "Apply soft vignette, gutter fade, or a slightly tinted backdrop to soften edge glare.",
@@ -479,7 +479,7 @@ export function auditMobileReaderCuts(options: AuditMobileReaderCutsOptions): Mo
       code: "thumb-comment-bar-overlap", severity: "warn", affectedCutIndices: thumbOverlapIndices,
       titleKo: `하단 댓글바 · 엄지 터치 영역 간섭 위험 (${thumbOverlapIndices.length}컷)`,
       titleEn: `Bottom Comment Bar & Thumb Overlap Risk (${thumbOverlapIndices.length} cuts)`,
-      detailKo: `${platform.shortLabelKo} 하단 크롬(${platform.bottomChromeHeightPx}px)과 엄지 터치 영역이 ${thumbOverlapIndices.map((i) => `${i + 1}컷`).join("·")} 하단 자막을 가릴 수 있습니다.`,
+      detailKo: `${platform.shortLabelKo} 하단 크롬(${platform.bottomChromeHeightPx}px)과 엄지 터치 영역이 ${thumbOverlapIndices.map((i) => `${i + 1}컷`).join("·")} 하단 자막을 가릴 수 있어요.`,
       detailEn: `${platform.shortLabelEn} bottom chrome (${platform.bottomChromeHeightPx}px) and thumb reach zone may obscure bottom captions on cuts ${thumbOverlapIndices.map((i) => `#${i + 1}`).join(", ")}.`,
       recommendationKo: `하단 자막 컷의 여백을 최소 ${maxRequiredGutter}px 이상 확보하거나 자막을 중앙·상단으로 이동하세요.`,
       recommendationEn: `Expand bottom gutter to at least ${maxRequiredGutter}px or move captions away from the bottom edge.`,
@@ -491,7 +491,7 @@ export function auditMobileReaderCuts(options: AuditMobileReaderCutsOptions): Mo
       code: "viewport-cut-overcrowding", severity: "warn", affectedCutIndices: auditedCuts.map((c) => c.index),
       titleKo: `한 화면 컷 과밀 위험 (최대 ${maxSimultaneousCutsInViewport}컷 동시 노출)`,
       titleEn: `Viewport Cut Overcrowding (Up to ${maxSimultaneousCutsInViewport} cuts at once)`,
-      detailKo: `${device.shortLabelKo} 가시 뷰포트(${viewport.visibleViewportHeightPx}px)에 한 번에 ${maxSimultaneousCutsInViewport}컷이 몰려 시선이 분산됩니다.`,
+      detailKo: `${device.shortLabelKo} 가시 뷰포트(${viewport.visibleViewportHeightPx}px)에 한 번에 ${maxSimultaneousCutsInViewport}컷이 몰려 시선이 분산돼요.`,
       detailEn: `Up to ${maxSimultaneousCutsInViewport} cuts appear simultaneously inside the ${viewport.visibleViewportHeightPx}px visible viewport.`,
       recommendationKo: "핵심 컷 높이를 키우거나 컷 사이 여백을 넓혀 한 화면당 1.5~2.8컷 수준으로 정리하세요.",
       recommendationEn: "Increase key cut heights or gutters to keep 1.5-2.8 cuts per viewport.",
@@ -503,7 +503,7 @@ export function auditMobileReaderCuts(options: AuditMobileReaderCutsOptions): Mo
       code: "cut-exceeds-single-viewport", severity: "info", affectedCutIndices: oversizedIndices,
       titleKo: `단일 컷 가시 화면 초과 (${oversizedIndices.length}컷)`,
       titleEn: `Single Cut Exceeds Visible Viewport (${oversizedIndices.length} cuts)`,
-      detailKo: `${oversizedIndices.map((i) => `${i + 1}컷`).join("·")}이 가시 뷰포트 높이의 ${SINGLE_CUT_OVERFLOW_MULTIPLIER}배를 넘어 한눈에 들어오지 않습니다.`,
+      detailKo: `${oversizedIndices.map((i) => `${i + 1}컷`).join("·")}이 가시 뷰포트 높이의 ${SINGLE_CUT_OVERFLOW_MULTIPLIER}배를 넘어 한눈에 들어오지 않아요.`,
       detailEn: `Cuts ${oversizedIndices.map((i) => `#${i + 1}`).join(", ")} exceed ${SINGLE_CUT_OVERFLOW_MULTIPLIER}x the visible viewport height.`,
       recommendationKo: "세로 파노라마 연출이 아니라면 말풍선 위치를 상·하단으로 분산 배치하세요.",
       recommendationEn: "If not an intentional vertical panorama, distribute speech bubbles across scroll stops.",
@@ -519,7 +519,7 @@ export function auditMobileReaderCuts(options: AuditMobileReaderCutsOptions): Mo
   const projectedEpisodeReadTimeMin = round2(projectedEpisodeReadTimeSec / 60);
 
   const provenance = createEstimateProvenance(
-    "합성 컷 메타데이터·고정 기기 치수·독서 속도 가정의 계산 예제입니다. 실제 기기·플랫폼·원고 픽셀·접근성 측정이나 원고 반영·저장은 수행하지 않습니다.",
+    "합성 컷 메타데이터, 고정 기기 치수, 독서 속도 가정으로 계산하는 예제예요. 실제 기기, 플랫폼, 원고 픽셀, 접근성 측정이나 원고 반영과 저장은 하지 않아요.",
     "A calculation example using synthetic cut metadata, fixed device dimensions, and reading speed assumptions. No physical-device, platform, artwork-pixel, or accessibility measurement, manuscript changes, or persistence.",
   );
 

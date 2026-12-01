@@ -21,8 +21,15 @@ import {
   STUDIO_DYNAMIC_BRUSH_CAUSAL_CONTINUATION_SEGMENTS,
   STUDIO_DYNAMIC_BRUSH_CAUSAL_DAB_BUDGET,
 } from "./brush/studio-brush-render-budget";
-import { planStudioBrushScatterExtraStamps, resolveStudioBrushScatterStampCount } from "./brush/studio-brush-dynamics-scatter-count";
+import {
+  planStudioBrushScatterExtraStamps,
+  resolveStudioBrushScatterStampCount,
+  studioBrushScatterAxisOffset,
+  studioBrushTipFlipFor,
+} from "./brush/studio-brush-dynamics-scatter-count";
 import { studioDabColorFields } from "./brush/studio-brush-stroke-color-dynamics";
+import { smoothStudioBrushSamplePressure } from "./brush/studio-brush-pressure-smoothing";
+import { studioBrushStrokeFalloffOpacity } from "./brush/studio-brush-stroke-falloff";
 import {
   STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_COORDINATE_ABS as MAX_COORDINATE_ABS,
   STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_POINTER_SPEED as MAX_POINTER_SPEED,
@@ -394,7 +401,9 @@ function dabAt(
     0.05,
     4_096,
   );
-  const opacity = clamp01(recipe.opacity * taper.opacity);
+  const opacity = clamp01(
+    recipe.opacity * taper.opacity * studioBrushStrokeFalloffOpacity(settings.strokeFalloff, cumulativeDistance),
+  );
   // Only V4 snapshots opt into spacing relative to the final tapered diameter. V2/V3 keep their
   // original station positions, dab indices and seeded material pixels on every replay surface.
   const spacingScale = settings.depositPipeline === STUDIO_DYNAMIC_BRUSH_DEPOSIT_PIPELINE_CAUSAL_V4
@@ -430,6 +439,7 @@ function dabAt(
     recipe.roundness,
   ];
   if (!numeric.every(Number.isFinite)) return null;
+  const [scatterX, scatterY] = studioBrushScatterAxisOffset(settings, recipe.scatterOffsetX, recipe.scatterOffsetY, direction);
   return {
     spacing,
     dab: Object.freeze({
@@ -445,8 +455,8 @@ function dabAt(
       ...(segmentStartFrame
         ? { segmentStartFrame: frozenSegmentFrame(segmentStartFrame) }
         : {}),
-      x: sample.x + recipe.scatterOffsetX,
-      y: sample.y + recipe.scatterOffsetY,
+      x: sample.x + scatterX,
+      y: sample.y + scatterY,
       size,
       opacity,
       flow: recipe.flow,
@@ -456,6 +466,7 @@ function dabAt(
       scatter: recipe.scatter,
       angle: recipe.angle,
       roundness: recipe.roundness,
+      ...studioBrushTipFlipFor(settings, index),
       ...studioDabColorFields(settings, sample),
     }),
   };
@@ -592,8 +603,10 @@ function appendStudioCausalDynamicBrushDepositsCore(
   let dabCapped = false;
   const dabs: StudioDynamicBrushDab[] = [];
 
-  for (const next of samples) {
-    if (!sampleIsValid(next)) return failure("invalid-input");
+  for (const raw of samples) {
+    if (!sampleIsValid(raw)) return failure("invalid-input");
+    // 필압 평활: 앞 샘플이 이미 거른 필압을 들고 있어 실시간 덧붙이기와 저장 뒤 재생이 같다.
+    const next = smoothStudioBrushSamplePressure(previousSample, raw, settings.pressureSmoothing);
     const start = previousSample;
     const dx = next.x - start.x;
     const dy = next.y - start.y;

@@ -47,7 +47,7 @@ export function createFreshIdeasIdeaBankRepository({
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== "object" || parsed === null || !("legacyImported" in parsed)
       || typeof parsed.legacyImported !== "boolean" || !("records" in parsed)) {
-      throw new Error("아이디어 뱅크 저장 형식이 올바르지 않습니다.");
+      throw new Error("아이디어 뱅크 저장 형식이 올바르지 않아요.");
     }
     return { legacyImported: parsed.legacyImported, records: parseIdeaBankSnapshot(parsed.records) };
   }
@@ -91,7 +91,7 @@ export function createFreshIdeasIdeaBankRepository({
       }
       const records = [...current.records, ...additions];
       if (records.length > IDEA_BANK_LIMIT) {
-        throw new Error("아이디어 뱅크 한도를 초과하여 기존 기록을 가져오지 못했습니다.");
+        throw new Error("아이디어 뱅크 한도를 초과하여 기존 기록을 가져오지 못했어요.");
       }
       // 원본에는 쓰지 않는다. 기록과 이관 표식을 동일 SQLite 행으로 커밋한다.
       await persist(database, { legacyImported: true, records });

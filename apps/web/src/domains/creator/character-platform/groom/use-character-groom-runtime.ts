@@ -115,7 +115,7 @@ export function useCharacterGroomRuntime({ h, document, modelKey, originalHairMa
         if (current && result.status === "ready") setRendered({ input, state: { ...result, status: "ready", error: null } });
       }).catch((error: unknown) => {
         if (current) setRendered({ input, state: {
-          status: "error", error: error instanceof Error ? error.message : "헤어 메시를 생성하지 못했습니다.",
+          status: "error", error: error instanceof Error ? error.message : "헤어 메시를 생성하지 못했어요.",
           guideCount: 0, triangleCount: 0, skippedGuideCount: 0,
         } });
       });
@@ -136,7 +136,7 @@ export function useCharacterGroomRuntime({ h, document, modelKey, originalHairMa
       status: enabled && head ? "building" as const : "idle" as const, error: null,
       guideCount: 0, triangleCount: 0, skippedGuideCount: 0,
     }), supported: head !== null,
-    reason: head ? null : "실제 머리 본이 있는 VRM 모델에서 헤어를 편집할 수 있습니다.",
+    reason: head ? null : "실제 머리 본이 있는 VRM 모델에서 헤어를 편집할 수 있어요.",
     retry, readGuideHeadFit,
   };
 }

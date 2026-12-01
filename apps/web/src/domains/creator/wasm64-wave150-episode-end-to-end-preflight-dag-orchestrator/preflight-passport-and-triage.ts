@@ -156,7 +156,7 @@ export function verifyEpisodeReleasePassport(
 
   if (passport.schemaVersion !== EPISODE_RELEASE_PASSPORT_SCHEMA_VERSION) {
     mismatchReasonsKo.push(
-      `지원하지 않는 출고 여권 스키마 버전입니다(${String(passport.schemaVersion)}).`,
+      `지원하지 않는 출고 여권 스키마 버전이에요(${String(passport.schemaVersion)}).`,
     );
   }
 
@@ -188,17 +188,17 @@ export function verifyEpisodeReleasePassport(
     typeof passport.passportSha256Hex === "string" ? passport.passportSha256Hex : "";
 
   if (!isValidSha256Hex(actualSha256Hex)) {
-    mismatchReasonsKo.push("출고 여권 SHA-256 봉인 해시 형식이 올바르지 않습니다.");
+    mismatchReasonsKo.push("출고 여권 SHA-256 봉인 해시 형식이 올바르지 않아요.");
   } else if (!constantTimeHexEquals(expectedSha256Hex, actualSha256Hex)) {
     mismatchReasonsKo.push(
-      "출고 여권 페이로드와 SHA-256 봉인 해시가 일치하지 않습니다(위변조 감지).",
+      "출고 여권 페이로드와 SHA-256 봉인 해시가 일치하지 않아요(위변조 감지).",
     );
   }
 
   const expectedApproved = passport.releaseDecision === "approved";
   if (passport.releaseApproved !== expectedApproved) {
     mismatchReasonsKo.push(
-      "출고 승인 플래그(releaseApproved)와 판정 상태(releaseDecision)가 모순됩니다.",
+      "출고 승인 플래그(releaseApproved)와 판정 상태(releaseDecision)가 모순돼요.",
     );
   }
 
@@ -221,19 +221,19 @@ export function verifyEpisodeReleasePassport(
       blocked !== passport.blockedGateCount ||
       skipped !== passport.skippedGateCount
     ) {
-      mismatchReasonsKo.push("게이트 상태 집계 수치가 게이트별 상태 맵과 일치하지 않습니다.");
+      mismatchReasonsKo.push("게이트 상태 집계 수치가 게이트별 상태 맵과 일치하지 않아요.");
     }
     if (passport.releaseDecision === "approved" && (blocked > 0 || skipped > 0 || warning > 0)) {
-      mismatchReasonsKo.push("차단·생략·경고 게이트가 존재하는데 출고 승인 상태로 기록되었습니다.");
+      mismatchReasonsKo.push("차단·생략·경고 게이트가 존재하는데 출고 승인 상태로 기록됐어요.");
     }
     if (
       passport.releaseDecision === "conditional-pass" &&
       (blocked > 0 || skipped > 0 || passport.strictZeroWarnings)
     ) {
-      mismatchReasonsKo.push("조건부 통과 판정이 차단 게이트 또는 엄격 무경고 정책과 충돌합니다.");
+      mismatchReasonsKo.push("조건부 통과 판정이 차단 게이트 또는 엄격 무경고 정책과 충돌해요.");
     }
   } else if (passport.releaseDecision !== "blocked") {
-    mismatchReasonsKo.push("검증된 게이트 기록이 없는 여권은 출고 승인·조건부 통과가 될 수 없습니다.");
+    mismatchReasonsKo.push("검증된 게이트 기록이 없는 여권은 출고 승인·조건부 통과가 될 수 없어요.");
   }
 
   const valid = mismatchReasonsKo.length === 0;

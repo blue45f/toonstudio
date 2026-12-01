@@ -103,7 +103,7 @@ export class CreatorIntelligenceController {
       }
       if (error instanceof HttpException) throw error;
       throw new HttpException(
-        "외부 창작 도구 제공처의 응답을 확인하지 못했습니다. 잠시 후 다시 시도하세요.",
+        "외부 창작 도구 제공처의 응답을 확인하지 못했어요. 잠시 후 다시 시도하세요.",
         502,
       );
     }

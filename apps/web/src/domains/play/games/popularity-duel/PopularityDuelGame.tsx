@@ -151,7 +151,7 @@ export function PopularityDuelGame({ onExit }: PlayGameProps) {
   const { anchor, challenger, score, best, lastCorrect } = state;
 
   const status = over
-    ? `게임 종료 — 최종 ${score}점, 최고 ${best}점. ${challenger.title}의 조회수는 ${formatViews(challenger.views)}였습니다.`
+    ? `게임 종료! 최종 ${score}점, 최고 ${best}점. ${challenger.title}의 조회수는 ${formatViews(challenger.views)}회였어요.`
     : lastCorrect === true
       ? `정답! ${score}점. 다음 대결: ${challenger.title}의 인기는 더 높을까요, 낮을까요?`
       : `${anchor.title}(조회 ${formatViews(anchor.views)}) 대비 ${challenger.title}의 인기가 더 높을지 낮을지 고르세요.`;
@@ -204,7 +204,7 @@ export function PopularityDuelGame({ onExit }: PlayGameProps) {
                 desc: (
                   <>
                     맞히면 <b className="text-fg">점수 +1</b>, 직전 도전 작품이 다음 기준이 돼요. 한 번이라도 틀리면{" "}
-                    <b className="text-fg">게임 종료</b>—최고 점수는 계속 이어집니다.
+                    <b className="text-fg">게임 종료</b>—최고 점수는 계속 이어져요.
                   </>
                 ),
               },

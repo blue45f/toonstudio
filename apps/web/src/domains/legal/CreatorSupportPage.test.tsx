@@ -250,7 +250,7 @@ describe("CreatorSupportPage 신청 게이트·검증 (F-B17-1)", () => {
 
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("로그인이 필요해요.");
-    expect(alert.textContent).not.toContain("이 작업을 수행할 권한이 없습니다");
+    expect(alert.textContent).not.toContain("이 작업을 할 권한이 없어요");
     expect(
       (screen.getByLabelText("creatorSupport.apply.projectTitle") as HTMLInputElement)
         .value,

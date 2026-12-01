@@ -126,7 +126,7 @@ export function AutoQaLayoutSpecPanel({
     setGateInput((prev) => ({ ...prev, platformId: nextId }));
     const spec = WEBTOON_PLATFORM_SPECS[nextId];
     setStatusNotice(pick(
-      `플랫폼 프리셋을 ${spec.nameKo}(${spec.widthPx}×${spec.maxSliceHeightPx.toLocaleString("ko-KR")}px)으로 전환했습니다.`,
+      `플랫폼 프리셋을 ${spec.nameKo}(${spec.widthPx}×${spec.maxSliceHeightPx.toLocaleString("ko-KR")}px)으로 전환했어요.`,
       `Switched platform preset to ${spec.nameEn} (${spec.widthPx}x${spec.maxSliceHeightPx.toLocaleString("en-US")}px).`,
     ));
   };
@@ -139,7 +139,7 @@ export function AutoQaLayoutSpecPanel({
         return remediateLetteringEntry(entry, metric?.occupancyRatio ?? 1, 1.18);
       }),
     );
-    setStatusNotice(pick("선택한 다국어 식자 경고를 보정했습니다.", "Remediated selected multilingual lettering warning."));
+    setStatusNotice(pick("선택한 다국어 식자 경고를 보정했어요.", "Remediated selected multilingual lettering warning."));
   };
 
   const handleFixAllLettering = (): void => {
@@ -149,7 +149,7 @@ export function AutoQaLayoutSpecPanel({
         return remediateLetteringEntry(entry, metric?.occupancyRatio ?? 1, 1.2);
       }),
     );
-    setStatusNotice(pick("다국어 오버플로우·일본어 구두점·SFX 복원 항목을 일괄 보정했습니다.", "Auto-remediated overflow, JA vertical punctuation, and SFX inpainting."));
+    setStatusNotice(pick("다국어 오버플로우·일본어 구두점·SFX 복원 항목을 일괄 보정했어요.", "Auto-remediated overflow, JA vertical punctuation, and SFX inpainting."));
   };
 
   const tabs: readonly { readonly id: PanelTabId; readonly label: string }[] = [
@@ -172,7 +172,7 @@ export function AutoQaLayoutSpecPanel({
           </div>
           <p className="text-xs text-fg-2">
             {pick(
-              "스마트 여백 스냅 분할, 모바일 360px 가독성·얼굴 가림, 5개 언어 식자 오버플로우, 0-Defect 납품 규격을 로컬에서 즉시 판정합니다.",
+              "스마트 여백 스냅 분할, 모바일 360px 가독성·얼굴 가림, 5개 언어 식자 오버플로우, 0-Defect 납품 규격을 로컬에서 즉시 판정해요.",
               "Verify gutter-snapped slices, 360px mobile readability & face occlusion, 5-language lettering overflow, and 0-Defect platform release gates locally.",
             )}
           </p>
@@ -272,7 +272,7 @@ export function AutoQaLayoutSpecPanel({
                 {([360, 390] as const).map((vw) => (
                   <button key={vw} type="button" aria-pressed={viewportWidthPx === vw} data-testid={`viewport-btn-${vw}`} onClick={() => setViewportWidthPx(vw)} className={`${viewportWidthPx === vw ? BTN_SOLID : BTN_OUTLINE} tabular-nums`}>{vw}px</button>
                 ))}
-                <button type="button" data-testid="mobile-fix-btn" onClick={() => { setMobileCuts(buildRemediatedMobileQaCuts(baseMobileCuts, viewportWidthPx)); setStatusNotice(pick("모바일 폰트·여백·얼굴 가림 보정 시뮬레이션을 적용했습니다.", "Applied simulated mobile readability & occlusion fixes.")); }} className={BTN_OUTLINE}>
+                <button type="button" data-testid="mobile-fix-btn" onClick={() => { setMobileCuts(buildRemediatedMobileQaCuts(baseMobileCuts, viewportWidthPx)); setStatusNotice(pick("모바일 폰트·여백·얼굴 가림 보정 시뮬레이션을 적용했어요.", "Applied simulated mobile readability & occlusion fixes.")); }} className={BTN_OUTLINE}>
                   <Wrench className="h-3.5 w-3.5" aria-hidden="true" /> {pick("자동 보정 시험", "Simulate Fix")}
                 </button>
                 <button type="button" data-testid="mobile-reset-btn" onClick={() => setMobileCuts(baseMobileCuts)} className={BTN_OUTLINE}>
@@ -399,7 +399,7 @@ export function AutoQaLayoutSpecPanel({
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <button type="button" data-testid="gate-clear-all-btn" onClick={() => { setGateInput(buildClearedGateInput(platformId)); setStatusNotice(pick("0-Defect 출고 규격 전 항목을 해소해 출고 잠금을 해제했습니다.", "Resolved all blocking items and unlocked the 0-Defect release gate.")); }} className={BTN_SOLID}>
+              <button type="button" data-testid="gate-clear-all-btn" onClick={() => { setGateInput(buildClearedGateInput(platformId)); setStatusNotice(pick("0-Defect 출고 규격 전 항목을 해소해 출고 잠금을 해제했어요.", "Resolved all blocking items and unlocked the 0-Defect release gate.")); }} className={BTN_SOLID}>
                 <Unlock className="h-3.5 w-3.5" aria-hidden="true" /> {pick("전 항목 해소 · 출고 잠금 해제", "Resolve All & Unlock")}
               </button>
               <button type="button" data-testid="gate-fix-spec-btn" onClick={() => { const spec = WEBTOON_PLATFORM_SPECS[platformId]; setGateInput((prev) => ({ ...prev, exportWidthPx: spec.widthPx, maxSliceHeightPx: spec.maxSliceHeightPx, maxSliceFileSizeMb: 1.65, colorSpace: "sRGB" })); }} className={BTN_OUTLINE}>

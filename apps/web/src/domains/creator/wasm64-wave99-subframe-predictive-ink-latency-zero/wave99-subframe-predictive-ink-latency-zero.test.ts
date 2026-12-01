@@ -636,9 +636,9 @@ describe("Wave 99 — 120Hz 서브프레임 예측 잉크 및 펜 끝 지연 제
     expect(summary.bulletPointsKo.length).toBeGreaterThanOrEqual(6);
     expect(summary.markdownKo).toContain("확정 스트로크 무결성");
     expect(summary.markdownKo).toContain("오염 0건");
-    expect(summary.markdownKo).not.toContain("하는 것을 가능하게 합니다");
-    expect(summary.markdownKo).not.toContain("직관적인 경험을 제공합니다");
-    expect(summary.markdownKo).not.toContain("원활한 워크플로우를 보장합니다");
+    expect(summary.markdownKo).not.toContain("하는 것을 가능하게 해요");
+    expect(summary.markdownKo).not.toContain("직관적인 경험을 제공해요");
+    expect(summary.markdownKo).not.toContain("원활한 워크플로우를 보장해요");
 
     const passthroughSummary = summarizePredictiveInkSessionKo(
       evaluatePredictiveInkLatencyBenchmark({ refreshTarget: "120hz", prefersReducedMotion: true }),

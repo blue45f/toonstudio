@@ -64,7 +64,7 @@ describe("StudioSpatialReaderPage", () => {
     expect(within(screen.getByRole("list", { name: "공간 리더 사용 순서" })).getAllByRole("listitem")).toHaveLength(3);
     expect(screen.getByLabelText(/컷 이미지 여러 장/u)).toBeTruthy();
     expect(screen.getByLabelText(/공간 웹툰 파일\(JSON\)/u)).toBeTruthy();
-    expect(screen.getByText("작품을 열면 이곳에서 감상합니다")).toBeTruthy();
+    expect(screen.getByText("작품을 열면 이곳에서 감상해요")).toBeTruthy();
   });
 
   it("샘플 작품을 열면 감상 화면·조작 안내가 나타나고 키보드로 컷을 넘긴다", async () => {
@@ -267,7 +267,7 @@ describe("StudioSpatialReaderPage", () => {
 
     const notice = await screen.findByTestId("spatial-reader-broken-image-notice");
     expect(notice.textContent).toContain("원본 작품이 아닌 ‘이미지 로드 실패 대체 표시’로 보여 주고 있어요.");
-    expect(notice.textContent).toContain("원본 작품 데이터는 변경되지 않았습니다.");
+    expect(notice.textContent).toContain("원본 작품 데이터는 변경되지 않았어요.");
 
     const fallbackImg = screen.getByRole("img", { name: "[이미지 로드 실패 대체 표시] 깨진 첫 번째 컷 장면" });
     expect(fallbackImg.getAttribute("src")).toContain("data:image/svg+xml;charset=utf-8,");
@@ -309,7 +309,7 @@ describe("StudioSpatialReaderPage", () => {
     const filterInput = await screen.findByTestId("spatial-reader-panel-filter-input");
     await waitFor(() => expect(document.activeElement).toBe(filterInput));
     fireEvent.change(filterInput, { target: { value: "존재하지않는컷999" } });
-    expect(screen.getByTestId("spatial-reader-filter-empty").textContent).toContain("조건에 맞는 컷이 없습니다 (0건)");
+    expect(screen.getByTestId("spatial-reader-filter-empty").textContent).toContain("조건에 맞는 컷이 없어요 (0건)");
     expect(screen.getByRole("img", { name: "위기 장면" })).toBeTruthy();
 
     const resetBtn = screen.getByTestId("spatial-reader-filter-reset");

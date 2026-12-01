@@ -10,7 +10,7 @@ export interface StudioMarketplaceModelImportScope {
 
 function assertCurrent(scope: StudioMarketplaceModelImportScope): void {
   scope.signal?.throwIfAborted();
-  if (!scope.isCurrent()) throw new DOMException("마켓 모델 가져오기가 취소되었습니다.", "AbortError");
+  if (!scope.isCurrent()) throw new DOMException("마켓 모델 가져오기를 취소했어요.", "AbortError");
 }
 
 /** Fetch only the immutable, same-origin catalog file, with a streaming byte cap. */
@@ -21,7 +21,7 @@ async function readModelBytes(path: string, expectedBytes: number, signal?: Abor
     || (mime !== "model/gltf-binary" && mime !== "application/octet-stream")
     || Number(response.headers.get("content-length") ?? 0) > expectedBytes) {
     await response.body?.cancel();
-    throw new Error("마켓 모델 파일을 불러오지 못했습니다.");
+    throw new Error("마켓 모델 파일을 불러오지 못했어요.");
   }
   const reader = response.body.getReader();
   const bytes = new Uint8Array(expectedBytes);
@@ -30,7 +30,7 @@ async function readModelBytes(path: string, expectedBytes: number, signal?: Abor
     for (;;) {
       const chunk = await reader.read();
       if (chunk.done) break;
-      if (chunk.value.byteLength > expectedBytes - offset) throw new Error("모델 파일 크기가 일치하지 않습니다.");
+      if (chunk.value.byteLength > expectedBytes - offset) throw new Error("모델 파일 크기가 맞지 않아요.");
       bytes.set(chunk.value, offset);
       offset += chunk.value.byteLength;
     }
@@ -38,7 +38,7 @@ async function readModelBytes(path: string, expectedBytes: number, signal?: Abor
     await reader.cancel().catch(() => undefined);
     reader.releaseLock();
   }
-  if (offset !== expectedBytes) throw new Error("모델 파일 크기가 일치하지 않습니다.");
+  if (offset !== expectedBytes) throw new Error("모델 파일 크기가 맞지 않아요.");
   return bytes;
 }
 
@@ -49,7 +49,7 @@ export async function prepareStudioMarketplaceCc0ModelScene(
 ): Promise<StudioBg3dSceneDocument> {
   assertCurrent(scope);
   const asset = findStudioMarketplaceCc0Asset(runtimeRef);
-  if (!asset || asset.kind !== "model") throw new Error("검증된 마켓 3D 모델 참조가 아닙니다.");
+  if (!asset || asset.kind !== "model") throw new Error("검증된 마켓 3D 모델 참조가 아니에요.");
   const [library, documents, bytes] = await Promise.all([
     import("./bg3d/bg3d-model-library"),
     import("./bg3d/studio-bg3d-scene-document"),
@@ -65,7 +65,7 @@ export async function prepareStudioMarketplaceCc0ModelScene(
     assertCurrent(scope);
     const model = disposition.records[0];
     if (!model || model.contentHash !== `sha256:${asset.sha256}` || model.byteSize !== asset.bytes) {
-      throw new Error("저장된 마켓 모델의 무결성이 일치하지 않습니다.");
+      throw new Error("저장된 마켓 모델의 무결성 값이 맞지 않아요.");
     }
     const attachment = library.createStudioBg3dModelAttachment(model);
     const scene = documents.normalizeStudioBg3dSceneDocument({
@@ -77,7 +77,7 @@ export async function prepareStudioMarketplaceCc0ModelScene(
         visible: true, locked: false, castsShadow: true, receivesShadow: true,
       }],
     });
-    if (scene.nodes.length !== 1 || scene.attachments.length !== 1) throw new Error("모델 장면 구성이 올바르지 않습니다.");
+    if (scene.nodes.length !== 1 || scene.attachments.length !== 1) throw new Error("모델 장면 구성이 올바르지 않아요.");
     assertCurrent(scope);
     return scene;
   } catch (error) {

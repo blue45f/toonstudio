@@ -235,23 +235,23 @@ export function validateProductionWorkflowProfile(
   profile: ProductionWorkflowProfile,
 ): readonly string[] {
   const issues: string[] = [];
-  if (profile.projectId !== aggregate.projectId) issues.push("프로젝트가 일치하지 않습니다.");
+  if (profile.projectId !== aggregate.projectId) issues.push("프로젝트가 일치하지 않아요.");
   if (!profile.name.trim() || profile.name.length > 120) issues.push("공정 이름은 1~120자로 입력하세요.");
   if (profile.revision !== (aggregate.workflowProfile?.revision ?? 0) + 1)
-    issues.push("공정 설정이 변경되었습니다. 최신 설정을 다시 불러오세요.");
+    issues.push("공정 설정이 변경됐어요. 최신 설정을 다시 불러오세요.");
   if (aggregate.workflowProfile && profile.id !== aggregate.workflowProfile.id)
-    issues.push("공정 설정 식별자는 바꿀 수 없습니다.");
+    issues.push("공정 설정 식별자는 바꿀 수 없어요.");
   if (profile.steps.length < 1 || profile.steps.length > 32) issues.push("공정은 1~32개로 구성하세요.");
   const keys = new Set(profile.steps.map((step) => step.key));
-  if (keys.size !== profile.steps.length) issues.push("공정 키는 중복될 수 없습니다.");
+  if (keys.size !== profile.steps.length) issues.push("공정 키는 중복될 수 없어요.");
   if (
     new Set(profile.steps.map((step) => canonicalProductionProcessKey(step.key))).size !==
     profile.steps.length
   )
-    issues.push("같은 의미의 레거시 공정과 새 공정은 함께 등록할 수 없습니다.");
+    issues.push("같은 의미의 레거시 공정과 새 공정은 함께 등록할 수 없어요.");
   for (const step of profile.steps) {
     if (!/^[a-z][a-z0-9-]{0,79}$/u.test(step.key))
-      issues.push(`${step.name}: 공정 키 형식이 올바르지 않습니다.`);
+      issues.push(`${step.name}: 공정 키 형식이 올바르지 않아요.`);
     if (!step.name.trim() || step.name.length > 120) issues.push("단계 이름은 1~120자로 입력하세요.");
     if (step.description.length > 4000) issues.push(`${step.name}: 작업 안내는 4000자까지 입력하세요.`);
     if (
@@ -265,7 +265,7 @@ export function validateProductionWorkflowProfile(
       step.wipLimit !== null &&
       (!Number.isInteger(step.wipLimit) || step.wipLimit < 1 || step.wipLimit > 1000)
     )
-      issues.push(`${step.name}: 동시 작업 수는 1~1000 또는 제한 없음입니다.`);
+      issues.push(`${step.name}: 동시 작업 수는 1~1000 또는 제한 없음이에요.`);
     if (!Number.isFinite(step.estimateHours) || step.estimateHours < 0 || step.estimateHours > 10000)
       issues.push(`${step.name}: 예상 공수를 확인하세요.`);
     if (
@@ -286,7 +286,7 @@ export function validateProductionWorkflowProfile(
     return cyclic;
   };
   if (profile.steps.some((step) => visit(step.key)))
-    issues.push("선행 공정이 순환합니다. 연결을 한 개 이상 해제하세요.");
+    issues.push("선행 공정이 순환해요. 연결을 한 개 이상 해제하세요.");
   for (const previous of aggregate.workflowProfile?.steps ?? []) {
     if (
       !profile.steps.some(
@@ -299,7 +299,7 @@ export function validateProductionWorkflowProfile(
       )
     ) {
       issues.push(
-        `${previous.name}: 진행할 작업이 남아 있어 삭제할 수 없습니다. 먼저 작업을 완료하거나 다른 공정으로 옮기세요.`,
+        `${previous.name}: 진행할 작업이 남아 있어 삭제할 수 없어요. 먼저 작업을 완료하거나 다른 공정으로 옮기세요.`,
       );
     }
   }
@@ -337,9 +337,9 @@ function validateWorkflowMutation(
     const scopeChanged = previous != null && productionScopeKey(previous.scope) !== productionScopeKey(next.scope);
     const step = stepByKey.get(canonicalProductionProcessKey(next.processKey));
     if (!previous && next.status !== "draft")
-      issues.push(`${next.title}: 새 작업은 초안에서 시작해야 합니다.`);
+      issues.push(`${next.title}: 새 작업은 초안에서 시작해야 해요.`);
     if ((!previous || previous.processKey !== next.processKey) && !step)
-      issues.push(`${next.title}: 설정에 없는 공정입니다.`);
+      issues.push(`${next.title}: 설정에 없는 공정이에요.`);
     if (previous && previous.status !== next.status) {
       try {
         transitionProductionTask({ ...next, status: previous.status }, next.status, completed);
@@ -360,7 +360,7 @@ function validateWorkflowMutation(
         next.dependencyTaskIds.some((id) => id === next.id || !taskIds.has(id)) ||
         new Set(next.dependencyTaskIds).size !== next.dependencyTaskIds.length
       )
-        issues.push(`${next.title}: 선행 작업이 없거나 중복되었습니다.`);
+        issues.push(`${next.title}: 선행 작업이 없거나 중복됐어요.`);
     }
     if (
       !previous ||
@@ -377,11 +377,11 @@ function validateWorkflowMutation(
           assignment.projectId !== after.projectId ||
           !scopeContains(assignment.scope, next.scope)
         )
-          issues.push(`${next.title}: 현재 활동 기간과 작업 범위를 담당할 수 없는 배정입니다.`);
+          issues.push(`${next.title}: 현재 활동 기간과 작업 범위를 담당할 수 없는 배정이에요.`);
       }
     }
     if (new Set(next.briefBlocks?.map((block) => block.id)).size !== (next.briefBlocks?.length ?? 0))
-      issues.push(`${next.title}: 설명 블록 식별자가 중복되었습니다.`);
+      issues.push(`${next.title}: 설명 블록 식별자가 중복됐어요.`);
     if (
       entering &&
       next.status === "in-progress" &&
@@ -401,7 +401,7 @@ function validateWorkflowMutation(
         return assignment?.projectId === next.projectId && scopeContains(assignment.scope, next.scope);
       })
     ) {
-      issues.push(`${next.title}: 이 공정에는 검수자 배정이 필요합니다.`);
+      issues.push(`${next.title}: 이 공정에는 검수자 배정이 필요해요.`);
     }
   }
   for (const step of profile.steps) {
@@ -412,11 +412,11 @@ function validateWorkflowMutation(
       count > productionProcessWip(before.tasks, step.key)
     ) {
       issues.push(
-        `${step.name}: 동시 작업 제한 ${step.wipLimit}개를 초과합니다. 진행 중인 작업을 먼저 마무리하세요.`,
+        `${step.name}: 동시 작업 제한 ${step.wipLimit}개를 초과해요. 진행 중인 작업을 먼저 마무리하세요.`,
       );
     }
   }
-  if (detectTaskDependencyCycles(after.tasks).length) issues.push("작업 의존성에 순환이 있습니다.");
+  if (detectTaskDependencyCycles(after.tasks).length) issues.push("작업 의존성에 순환이 있어요.");
   return [...new Set(issues)];
 }
 export function transitionProductionTaskBatch(
@@ -448,7 +448,7 @@ export function transitionProductionTaskBatch(
     if (entry.toStatus === "in-progress" && !task.assignmentIds.some(available))
       throw new Error(`${task.title}: 작업을 시작하기 전에 현재 활동 기간과 범위에 맞는 활성 담당자를 배정하세요.`);
     if (["internal-review", "external-review"].includes(entry.toStatus) && !task.reviewerAssignmentIds.some(available))
-      throw new Error(`${task.title}: 현재 활동 기간과 범위에 맞는 활성 검수자 배정이 필요합니다.`);
+      throw new Error(`${task.title}: 현재 활동 기간과 범위에 맞는 활성 검수자 배정이 필요해요.`);
     if (["approved", "conditionally-approved"].includes(entry.toStatus))
       throw new Error("승인은 작업 보드가 아니라 고정 검수 절차에서 처리하세요.");
     if (entry.toStatus === "in-progress" && !workflow.hasCurrentDependencyInputs(task))
@@ -459,7 +459,7 @@ export function transitionProductionTaskBatch(
       entry.toStatus === "done" &&
       !workflow.hasCurrentApprovedOutputs(task)
     )
-      throw new Error("승인된 제출본이 연결된 작업만 완료할 수 있습니다.");
+      throw new Error("승인된 제출본이 연결된 작업만 완료할 수 있어요.");
     let next: ProductionTask;
     try {
       next = transitionProductionTask(task, entry.toStatus, completed);
@@ -468,11 +468,11 @@ export function transitionProductionTaskBatch(
       if (detail.includes("pinned input revisions"))
         throw new Error(`${task.title}: 작업을 시작하기 전에 입력 버전을 고정하세요.`, { cause: error });
       if (detail.includes("dependencies are incomplete"))
-        throw new Error(`${task.title}: 선행 작업이 아직 완료되지 않았습니다.`, { cause: error });
+        throw new Error(`${task.title}: 선행 작업이 아직 완료되지 않았어요.`, { cause: error });
       if (detail.includes("must have a deliverable"))
-        throw new Error(`${task.title}: 연결된 산출물이 필요합니다.`, { cause: error });
+        throw new Error(`${task.title}: 연결된 산출물이 필요해요.`, { cause: error });
       throw new Error(
-        `${task.title}: 현재 상태에서는 이 단계로 이동할 수 없습니다. 준비·제작·검수 순서를 확인하세요.`,
+        `${task.title}: 현재 상태에서는 이 단계로 이동할 수 없어요. 준비·제작·검수 순서를 확인하세요.`,
         { cause: error },
       );
     }
@@ -498,9 +498,9 @@ export function buildProductionWorkflowTasks(
   const profile = aggregate.workflowProfile;
   if (!profile) throw new Error("공정 설정을 먼저 저장하세요.");
   if (!aggregate.episodes.some((entry) => entry.episodeId === episodeId))
-    throw new Error("작업을 생성할 회차를 찾을 수 없습니다.");
+    throw new Error("작업을 생성할 회차를 찾을 수 없어요.");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(instanceId))
-    throw new Error("작업 생성 식별자가 올바르지 않습니다.");
+    throw new Error("작업 생성 식별자가 올바르지 않아요.");
   const existing = aggregate.tasks.filter(
     (task) =>
       task.scope.kind === "episode" &&
@@ -517,7 +517,7 @@ export function buildProductionWorkflowTasks(
         .map((task) => task.id);
       const id = `task:${instanceId}:${index}`;
       if (!matches.length && aggregate.tasks.some((task) => task.id === id))
-        throw new Error("작업 생성 식별자가 다른 회차에 사용되었습니다.");
+        throw new Error("작업 생성 식별자가 다른 회차에 사용됐어요.");
       return [step.key, matches.length ? matches : [id]] as const;
     }),
   );
@@ -529,7 +529,7 @@ export function buildProductionWorkflowTasks(
     )
       return [];
     const id = ids.get(step.key)?.[0];
-    if (!id) throw new Error("공정 식별자를 찾을 수 없습니다.");
+    if (!id) throw new Error("공정 식별자를 찾을 수 없어요.");
     const candidates = aggregate.assignments.filter(
       (a) =>
         a.roleType === step.defaultRole &&
@@ -554,7 +554,7 @@ export function buildProductionWorkflowTasks(
         outputDeliverableIds: [],
         dependencyTaskIds: step.dependsOn.flatMap((key) => {
           const dependencies = ids.get(key);
-          if (!dependencies) throw new Error("선행 공정이 없습니다.");
+          if (!dependencies) throw new Error("선행 공정이 없어요.");
           return dependencies;
         }),
         dueAt: null,

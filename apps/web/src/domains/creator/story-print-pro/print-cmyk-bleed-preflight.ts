@@ -322,9 +322,9 @@ export function rgbToCmykSoftProof(
   const isOutOfGamut = deltaE76 > profile.gamutDeltaEThreshold;
 
   const warningKo = isOutOfGamut
-    ? `CMYK 색역 이탈(ΔE ${deltaE76.toFixed(1)}): 인쇄 시 채도가 낮아져 ${formatHex(softProofRgb)} 계열로 표현됩니다.`
+    ? `CMYK 색역 이탈(ΔE ${deltaE76.toFixed(1)}): 인쇄 시 채도가 낮아져 ${formatHex(softProofRgb)} 계열로 표현돼요.`
     : isTacExceeded
-      ? `잉크 총량(TAC)이 ${profile.maxTacPercent}% 한도를 초과해 GCR 감량 보정이 적용되었습니다.`
+      ? `잉크 총량(TAC)이 ${profile.maxTacPercent}% 한도를 초과해 GCR 감량 보정이 적용됐어요.`
       : null;
 
   return {
@@ -500,26 +500,26 @@ export function runPrintCmykBleedPreflight(input: PrintPreflightInput): PrintPre
   if (geometry.dpi < MIN_RECOMMENDED_PRINT_DPI) {
     issues.push({
       code: "LOW_DPI", severity: "BLOCK",
-      messageKo: `해상도가 ${geometry.dpi} DPI입니다. 단행본 오프셋 인쇄는 최소 ${MIN_RECOMMENDED_PRINT_DPI} DPI 이상이어야 합니다.`,
+      messageKo: `해상도가 ${geometry.dpi} DPI예요. 단행본 오프셋 인쇄는 최소 ${MIN_RECOMMENDED_PRINT_DPI} DPI 이상이어야 해요.`,
     });
   }
   if (geometry.bleedMm < MIN_RECOMMENDED_BLEED_MM) {
     issues.push({
       code: "INSUFFICIENT_BLEED", severity: "BLOCK",
-      messageKo: `도련(Bleed)이 ${geometry.bleedMm}mm로 부족합니다. 재단 흰 선 방지를 위해 최소 ${MIN_RECOMMENDED_BLEED_MM}mm를 확보하세요.`,
+      messageKo: `도련(Bleed)이 ${geometry.bleedMm}mm로 부족해요. 재단할 때 흰 선이 생기지 않게 최소 ${MIN_RECOMMENDED_BLEED_MM}mm를 확보하세요.`,
     });
   }
   if (gamutReport.outOfGamutCount > 0) {
     issues.push({
       code: "OUT_OF_GAMUT_COLORS",
       severity: gamutReport.outOfGamutRatio >= 0.35 ? "BLOCK" : "WARN",
-      messageKo: `샘플 ${gamutReport.totalSamples}색 중 ${gamutReport.outOfGamutCount}색이 ${profile.id} CMYK 색역을 벗어났습니다(최대 ΔE ${gamutReport.maxDeltaE76.toFixed(1)}).`,
+      messageKo: `샘플 ${gamutReport.totalSamples}색 중 ${gamutReport.outOfGamutCount}색이 ${profile.id} CMYK 색역을 벗어났어요(최대 ΔE ${gamutReport.maxDeltaE76.toFixed(1)}).`,
     });
   }
   if (gamutReport.tacExceededCount > 0) {
     issues.push({
       code: "TAC_OVERFLOW", severity: "WARN",
-      messageKo: `${gamutReport.tacExceededCount}개 영역이 최대 잉크 총량(${profile.maxTacPercent}%)을 초과해 GCR 자동 감량이 필요합니다.`,
+      messageKo: `${gamutReport.tacExceededCount}개 영역이 최대 잉크 총량(${profile.maxTacPercent}%)을 초과해 GCR 자동 감량이 필요해요.`,
     });
   }
   for (const element of input.criticalElements ?? []) {
@@ -528,20 +528,20 @@ export function runPrintCmykBleedPreflight(input: PrintPreflightInput): PrintPre
         code: "SAFE_MARGIN_VIOLATION",
         severity: isBoxInsideRect(element.boxMm, geometry.trimBoxMm) ? "WARN" : "BLOCK",
         elementId: element.id,
-        messageKo: `핵심 요소 '${element.label}'가 안전여백 밖으로 벗어나 재단 또는 제본 시 잘릴 위험이 있습니다.`,
+        messageKo: `핵심 요소 '${element.label}'가 안전여백 밖으로 벗어나 재단 또는 제본 시 잘릴 위험이 있어요.`,
       });
     }
   }
   if (spine && !spine.signatureMultipleOf4) {
     issues.push({
       code: "PAGE_SIGNATURE_MISMATCH", severity: "BLOCK",
-      messageKo: `내지 ${spine.interiorPageCount}쪽은 4의 배수가 아니어서 인쇄 대수(Signature) 제본이 불가능합니다.`,
+      messageKo: `내지 ${spine.interiorPageCount}쪽은 4의 배수가 아니어서 인쇄 대수(Signature) 제본이 불가능해요.`,
     });
   }
   if (spine && !spine.spineTypographySafe) {
     issues.push({
       code: "NARROW_SPINE_TEXT", severity: "WARN",
-      messageKo: `책등 두께가 ${spine.spineWidthMm}mm로 얇아 책등 제목 인쇄 시 틀어짐 위험이 있습니다(6mm 이상 권장).`,
+      messageKo: `책등 두께가 ${spine.spineWidthMm}mm로 얇아 책등 제목 인쇄 시 틀어짐 위험이 있어요(6mm 이상 권장).`,
     });
   }
 

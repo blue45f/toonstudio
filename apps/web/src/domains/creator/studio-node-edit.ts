@@ -43,12 +43,12 @@ export const NODE_EDIT_DEFAULT_PRESSURE = 0.5;
 export const NODE_EDIT_WIDTH_DRAG_RANGE_PX = 140;
 
 export const NODE_EDIT_TOOLS: { id: NodeEditTool; label: string; tip: string }[] = [
-  { id: "move", label: "이동", tip: "핸들을 끌어 그 지점의 위치를 옮깁니다." },
-  { id: "width", label: "굵기", tip: "핸들을 위아래로 끌어 그 지점의 필압(굵기)을 조절합니다." },
+  { id: "move", label: "이동", tip: "핸들을 끌어 그 지점의 위치를 옮겨요." },
+  { id: "width", label: "굵기", tip: "핸들을 위아래로 끌어 그 지점의 필압(굵기)을 조절해요." },
   {
     id: "smooth",
     label: "스무딩",
-    tip: "핸들을 위로 끌거나 강도 슬라이더를 올려 그 점 주변 구간을 부드럽게 다듬습니다.",
+    tip: "핸들을 위로 끌거나 강도 슬라이더를 올려 그 점 주변 구간을 부드럽게 다듬어요.",
   },
 ];
 
@@ -347,13 +347,13 @@ export const NODE_EDIT_VECTOR_SURGERY_TOOLS: readonly {
   readonly label: string;
   readonly tip: string;
 }[] = [
-  { id: "pinch", label: "벡터선 집기", tip: "선 위의 지점을 집어 주변 호길이 구간을 탄성 있게 끌어당깁니다." },
-  { id: "connect", label: "벡터선 연결", tip: "가까이 맞닿은 두 벡터 선의 끝점을 하나의 연속된 선으로 잇습니다." },
-  { id: "redraw-segment", label: "벡터선 다시 그리기", tip: "선 일부 구간만 새로 덧그려 자연스럽게 치환합니다." },
-  { id: "redraw-width", label: "선폭 다시 그리기", tip: "기존 선의 경로는 유지하고 필압 프로파일만 덧그려 바꿉니다." },
-  { id: "adjust-width", label: "선폭 수정", tip: "지정 배율로 굵게·가늘게 조정하며 1픽셀 이상 남기기를 지원합니다." },
-  { id: "split", label: "선 분할", tip: "지정한 지점에서 벡터 획을 두 개로 나눕니다." },
-  { id: "corner-toggle", label: "모서리 전환", tip: "정점을 뾰족한 각과 부드러운 곡선 사이에서 전환합니다." },
+  { id: "pinch", label: "벡터선 집기", tip: "선 위의 지점을 집어 주변 호길이 구간을 탄성 있게 끌어당길어요." },
+  { id: "connect", label: "벡터선 연결", tip: "가까이 맞닿은 두 벡터 선의 끝점을 이어 한 줄로 만들어요." },
+  { id: "redraw-segment", label: "벡터선 다시 그리기", tip: "선 일부 구간만 새로 덧그려 자연스럽게 치환해요." },
+  { id: "redraw-width", label: "선폭 다시 그리기", tip: "기존 선의 경로는 그대로 두고 필압 프로파일만 덧그려 바꿔요." },
+  { id: "adjust-width", label: "선폭 수정", tip: "지정 배율로 굵게·가늘게 조정하며 1픽셀 이상 남기기를 지원해요." },
+  { id: "split", label: "선 분할", tip: "지정한 지점에서 벡터 획을 둘로 나눠요." },
+  { id: "corner-toggle", label: "모서리 전환", tip: "정점을 뾰족한 각과 부드러운 곡선 사이에서 전환해요." },
 ];
 
 export type {

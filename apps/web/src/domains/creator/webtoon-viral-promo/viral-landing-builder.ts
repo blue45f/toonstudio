@@ -374,7 +374,7 @@ export function buildStandalonePromoLandingHtml(input: WebtoonPromoInput): strin
               `        <a class="cta-link${idx === 0 ? " cta-primary" : ""}" href="${escapeHtml(cta.url)}" target="_blank" rel="noopener noreferrer"><span class="cta-badge">${escapeHtml(cta.badge)}</span><span class="cta-label">${escapeHtml(cta.label)}</span><span aria-hidden="true">↗</span></a>`,
           )
           .join("\n")
-      : `        <p class="empty-cta">연재 플랫폼 링크를 입력하면 이 영역에 바로가기 구독 버튼이 생성됩니다.</p>`;
+      : `        <p class="empty-cta">연재 플랫폼 링크를 입력하면 여기에 구독 바로가기 버튼이 생겨요.</p>`;
 
   const scheduleBadgeHtml = safeSchedule ? `<span class="meta-pill">${safeSchedule}</span>` : "";
 
@@ -592,7 +592,7 @@ export function buildSnsTeaserCardPack(input: WebtoonPromoInput): SnsTeaserCardP
       filename: `${slug}-x-16x9.svg`,
       svg: buildSnsCardSvg({ width: 1200, height: 675, aspectRatio: "16:9", title, tagline, genre, authorName, cuts, theme, ctaSummary }),
       hookCopy: [
-        `신작 <${title}> (${genre}) 공개합니다.`,
+        `신작 <${title}> (${genre}) 공개해요.`,
         `"${cuts[1]}"`,
         primaryLink ? `1화 바로가기: ${primaryLink}` : "타래에서 3컷 하이라이트 이어보기 ↓",
         hashtags.slice(0, 4).join(" "),

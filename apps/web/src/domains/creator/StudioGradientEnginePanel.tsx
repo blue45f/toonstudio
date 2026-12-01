@@ -131,7 +131,7 @@ export function StudioGradientEnginePanel({
             onClick={() => onChange(null)}
             disabled={current == null}
             className={buttonClass({ size: "sm", variant: "quiet" })}
-            title="그라데이션을 제거하고 단색 채우기로 되돌립니다."
+            title="그라데이션을 없애고 단색 채우기로 되돌려요."
           >
             <RotateCcw className="size-3.5" />
             단색으로
@@ -142,11 +142,11 @@ export function StudioGradientEnginePanel({
       {current == null ? (
         <>
           {/* 미적용 — 프리셋에서 시작하거나 기본 스펙으로 직접 만들기 */}
-          <p className="text-[0.66rem] text-fg-3">프리셋을 고르거나 직접 만들어 적용합니다.</p>
+          <p className="text-[0.66rem] text-fg-3">프리셋을 고르거나 직접 만들어 적용해요.</p>
           <PresetGrid current={null} onChange={onChange} />
           <StudioPanelChip
             onClick={() => onChange(normalizeGradientSpec(DEFAULT_GRADIENT_SPEC))}
-            title="기본 2색 선형 그라데이션에서 시작해 색·각도를 직접 편집합니다."
+            title="기본 2색 선형 그라데이션에서 시작해 색과 각도를 직접 편집해요."
           >
             + 직접 만들기
           </StudioPanelChip>
@@ -169,7 +169,7 @@ export function StudioGradientEnginePanel({
                   key={t.id}
                   active={current.type === t.id}
                   onClick={() => onChange(setGradientType(current, t.id))}
-                  title={t.id === "linear" ? "지정한 각도 방향으로 색이 흐릅니다." : "중심에서 바깥으로 색이 퍼집니다."}
+                  title={t.id === "linear" ? "지정한 각도 방향으로 색이 흘러요." : "중심에서 바깥으로 색이 퍼져요."}
                 >
                   {t.label}
                 </StudioToggleChip>
@@ -221,7 +221,7 @@ export function StudioGradientEnginePanel({
                     onClick={() => onChange(removeGradientStop(current, i))}
                     disabled={current.stops.length <= GRADIENT_STOPS_MIN}
                     aria-label={`색 단계 ${i + 1} 삭제`}
-                    title={current.stops.length <= GRADIENT_STOPS_MIN ? r3c07StatusText("studio.panelStatus.r3c07.gradientEngine.stopsMinimum", "색 단계는 최소 2개가 필요해요.") : "이 색 단계를 삭제합니다."}
+                    title={current.stops.length <= GRADIENT_STOPS_MIN ? r3c07StatusText("studio.panelStatus.r3c07.gradientEngine.stopsMinimum", "색 단계는 최소 2개가 필요해요.") : "이 색 단계를 삭제해요."}
                     className="rounded-md border border-line bg-card p-1 text-fg-2 transition-colors hover:bg-raised hover:text-fg disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <X className="size-3" />
@@ -235,8 +235,8 @@ export function StudioGradientEnginePanel({
               }}
               title={
                 current.stops.length < GRADIENT_STOPS_MAX
-                  ? "가장 넓은 구간의 중앙에 중간색 단계를 추가합니다."
-                  : "색 단계는 최대 5개까지입니다."
+                  ? "가장 넓은 구간의 가운데에 중간색 단계를 추가해요."
+                  : "색 단계는 최대 5개까지예요."
               }
             >
               <span className="inline-flex items-center gap-1">

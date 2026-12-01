@@ -528,7 +528,7 @@ describe("Wave 147 — 순수 OKLCH SVG 렌더러 · XSS 이스케이프 · 한�
     expect(warnReport.verdictLabelKo).toBe("실루엣 보정 권장");
 
     for (const text of [passReport.summaryParagraphKo, warnReport.summaryParagraphKo, failReport.summaryParagraphKo]) {
-      expect(text).not.toContain("가능하게 합니다");
+      expect(text).not.toContain("가능하게 해요");
       expect(text).not.toContain("직관적인 경험을 제공");
       expect(text).not.toContain("원활한 워크플로우");
     }

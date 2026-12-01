@@ -57,18 +57,18 @@ test("새 관리자 보드는 빈 상태로 시작하고 저장소 실패와 운
   await page.goto(boardPath);
   await expect(page.getByRole("alert")).toContainText("마이그레이션");
   await expect(page.getByRole("button", { name: "작업 추가", exact: true })).toBeDisabled();
-  await expect(page.getByText("아직 저장된 작업이 없습니다", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("아직 저장된 작업이 없어요", { exact: true })).toHaveCount(0);
   const readsBeforeRetry = server.gets;
   server.getStatus = 200;
   await page.getByRole("button", { name: "다시 불러오기", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "아직 저장된 작업이 없습니다" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "아직 저장된 작업이 없어요" })).toBeVisible();
   expect(server.gets).toBe(readsBeforeRetry + 1);
   expect(server.board.tasks).toHaveLength(0);
   expect(server.requests).toEqual([]);
   const readsBeforeRoleChange = server.gets;
   server.role = "operator";
   await page.evaluate(() => window.dispatchEvent(new Event("toonstudio:auth-session-changed")));
-  await expect(page.getByRole("alert")).toContainText("운영자 권한으로는 열 수 없습니다");
+  await expect(page.getByRole("alert")).toContainText("운영자 권한으로는 열 수 없어요");
   await expect(page.getByRole("heading", { name: "클라우드 작업 보드", exact: true })).toHaveCount(0);
   expect(server.gets).toBe(readsBeforeRoleChange);
 });
@@ -129,7 +129,7 @@ test("필터·칸반·중복 비교·검증·승인 보기와 다섯 편집 탭�
   await expect(page.getByText("서버 저장 이력", { exact: true })).toBeVisible();
   await page.getByLabel("작업 검색", { exact: true }).fill("검색 결과가 없는 작업");
   await expect(page.getByText("서버 저장 이력", { exact: true })).toBeVisible();
-  await expect(page.getByText("보드 전체 저장 기록은 작업 필터와 관계없이 표시됩니다.", { exact: true })).toBeVisible();
+  await expect(page.getByText("보드 전체 저장 기록은 작업 필터와 관계없이 표시돼요.", { exact: true })).toBeVisible();
 });
 
 test("Sites JSON을 검토 후 병합하고 과거 감사 이력을 서버 이력으로 옮기지 않는다", async ({ page }) => {
@@ -143,7 +143,7 @@ test("Sites JSON을 검토 후 병합하고 과거 감사 이력을 서버 이�
   await expect(dialog).toContainText("새 작업 1개를 추가하고 동일 ID 1개");
   expect(server.writes).toHaveLength(0);
   await expect(dialog.getByRole("button", { name: "확인한 내용 병합 저장" })).toBeDisabled();
-  await dialog.getByRole("checkbox", { name: "추가·교체 범위와 최신 기록을 확인했습니다" }).check();
+  await dialog.getByRole("checkbox", { name: "추가·교체 범위와 최신 기록을 확인했어요" }).check();
   await dialog.getByRole("button", { name: "확인한 내용 병합 저장" }).click();
   await expect(dialog).toHaveCount(0);
   expect(server.board.tasks.map(item => item.title)).toEqual(["가져온 작업", "가져온 새 작업"]);
@@ -181,7 +181,7 @@ test("409 충돌은 편집본 다운로드와 최신 기록 비교 뒤에만 재
   await expect(dialog.getByRole("button", { name: "작업 기록 저장", exact: true })).toBeDisabled();
   await dialog.locator("summary").filter({ hasText: "최신 서버 작업 보기" }).click();
   await expect(dialog.locator("pre")).toContainText("다른 기기에서 저장한 내용");
-  await dialog.getByRole("checkbox", { name: "최신 기록과 편집본을 비교했습니다" }).check();
+  await dialog.getByRole("checkbox", { name: "최신 기록과 편집본을 비교했어요" }).check();
   await dialog.getByRole("button", { name: "작업 기록 저장", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   expect(server.writes.map(item => item.expectedRevision)).toEqual([0, 1]);
@@ -198,7 +198,7 @@ test("저장 중 관리자 권한이 만료되면 보드와 편집 대화상자�
   server.saveStatus = 403;
   server.authStatus = 403;
   await dialog.getByRole("button", { name: "작업 기록 저장", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("이전 작업 기록을 닫았습니다");
+  await expect(page.getByRole("alert")).toContainText("이전 작업 기록은 닫았어요");
   await expect(dialog).toHaveCount(0);
   await expect(page.locator(".cloud-workboard")).toHaveCount(0);
   await expect(page.getByText("개인 검토 내용", { exact: true })).toHaveCount(0);

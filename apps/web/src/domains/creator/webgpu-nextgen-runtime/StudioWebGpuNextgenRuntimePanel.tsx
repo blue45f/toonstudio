@@ -105,7 +105,7 @@ export function StudioWebGpuNextgenRuntimePanel({
           </div>
           <p className="text-xs text-fg-2">
             {pick(
-              "Zero-Copy 선형 타일 버스 · 스크린 오차 3D LOD 예산 제어 · P2P 인과 CRDT · SLO 자동 롤백 오라클을 실시간으로 검증합니다.",
+              "Zero-Copy 선형 타일 버스, 화면 오차 기반 3D LOD 예산 제어, P2P 인과 CRDT, SLO 자동 롤백 오라클을 실시간으로 검증해요.",
               "Verify zero-copy linear tile ring buffers, screen-space 3D LOD budgeting, causal P2P CRDT sync, and SLO auto-rollback.",
             )}
           </p>

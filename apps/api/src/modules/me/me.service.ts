@@ -99,7 +99,7 @@ function parseSpoiler(value: unknown): boolean {
 function parseFiniteRating(value: unknown): number {
   const rating = Number(value);
   if (!Number.isFinite(rating) || rating < 0.5 || rating > 5) {
-    throw new BadRequestException("rating은 0.5~5 사이여야 합니다.");
+    throw new BadRequestException("rating은 0.5~5 사이여야 해요.");
   }
   return rating;
 }
@@ -249,7 +249,7 @@ export class MeService {
     if (payload.creatorRoleProfile !== undefined) {
       const creatorRoleProfile = parseCreatorRoleProfileInput(payload.creatorRoleProfile);
       if (!creatorRoleProfile) {
-        throw new BadRequestException("직무 프로필 형식이 올바르지 않습니다.");
+        throw new BadRequestException("직무 프로필 형식이 올바르지 않아요.");
       }
       input.creatorRoleProfile = creatorRoleProfile;
     }
@@ -403,7 +403,7 @@ export class MeService {
         emoji,
       });
       if (result.status === "conflict") {
-        throw new ConflictException("컬렉션 생성 요청이 기존 데이터와 충돌합니다.");
+        throw new ConflictException("컬렉션 생성 요청이 기존 데이터와 충돌해요.");
       }
       return { ok: true, id: result.id, created: result.status === "created" };
     }

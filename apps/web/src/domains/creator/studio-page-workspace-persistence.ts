@@ -502,7 +502,7 @@ function replayStudioPendingExternalWorkspaceSync(
       result.conflictPaths.length > 0
         ? "다른 탭의 변경을 합쳤어요. 겹친 "
           + result.conflictPaths.length
-          + "개 설정은 현재 탭을 유지했습니다."
+          + "개 설정은 현재 탭 값을 유지했어요."
         : result.status === "persisted"
           ? "다른 탭의 변경과 현재 배치를 안전하게 합쳤어요."
           : runtimeFailureNotice(result),

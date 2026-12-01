@@ -61,7 +61,7 @@ function Pane({
           ) : (
             <div className="grid h-full w-full place-items-center px-4 text-center">
               <p className="text-xs leading-relaxed text-fg-3">
-                {version.note ?? "미리보기 이미지가 없는 버전입니다. 버전 정보와 변경 내역으로 비교합니다."}
+                {version.note ?? "미리보기 이미지가 없는 버전이에요. 버전 정보와 변경 내역으로 비교해요."}
               </p>
             </div>
           )}
@@ -126,7 +126,7 @@ export function StudioSideBySideCompare({ initialPair, availableVersions = [], i
           className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent/35 bg-accent-soft/25 px-3 text-xs font-semibold text-accent hover:bg-accent-soft/45">
           <ArrowLeftRight size={14} aria-hidden /> 좌우 교체
         </button>
-        <span className="text-xs text-fg-3">확대·축소는 두 화면에 동시에 적용됩니다.</span>
+        <span className="text-xs text-fg-3">확대·축소는 두 화면에 동시에 적용돼요.</span>
         <span className="ml-auto flex items-center gap-2">
           <button type="button" onClick={() => setViewport((v) => applyComparePan(v, -10, 0))} aria-label="두 화면 함께 왼쪽으로 이동"
             className="min-h-11 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg-2 hover:bg-raised">◀</button>
@@ -168,7 +168,7 @@ export function StudioSideBySideCompare({ initialPair, availableVersions = [], i
         </p>
         {threads.length === 0 ? (
           <p className="mt-2 text-xs leading-relaxed text-fg-3">
-            아직 코멘트 앵커가 없습니다. 검수자가 이미지 위 지적 부위에 앵커를 남기면 여기에 스레드가 모입니다.
+            아직 코멘트 앵커가 없어요. 검수자가 이미지 위 지적 부위에 앵커를 남기면 여기에 스레드가 모여요.
           </p>
         ) : (
           <ul className="mt-2 space-y-2">

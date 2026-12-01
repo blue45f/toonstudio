@@ -30,7 +30,7 @@ export interface BrowserCspSutSqliteReaderOptions {
 function defaultWorkerFactory(): StudioCspSutSqliteWorkerLike {
   if (typeof Worker === "undefined") {
     throw new StudioCspSutSqliteReaderError(
-      "이 브라우저에는 격리 SQLite Worker가 없습니다.",
+      "이 브라우저에는 격리 SQLite Worker가 없어요.",
       "worker-unavailable",
     );
   }
@@ -46,7 +46,7 @@ function readWithWorker(
   options: BrowserCspSutSqliteReaderOptions,
 ): Promise<CspSqliteSnapshot> {
   if (context.signal?.aborted) {
-    return Promise.reject(new StudioCspSutSqliteReaderError("SUT/SUTG 읽기가 취소되었습니다.", "aborted"));
+    return Promise.reject(new StudioCspSutSqliteReaderError("SUT/SUTG 읽기가 취소됐어요.", "aborted"));
   }
   let worker: StudioCspSutSqliteWorkerLike;
   try {
@@ -56,7 +56,7 @@ function readWithWorker(
       cause instanceof StudioCspSutSqliteReaderError
         ? cause
         : new StudioCspSutSqliteReaderError(
-          "격리 SQLite Worker를 시작하지 못했습니다.",
+          "격리 SQLite Worker를 시작하지 못했어요.",
           "worker-unavailable",
           { cause },
         ),
@@ -85,7 +85,7 @@ function readWithWorker(
       if (!isStudioCspSutSqliteWorkerResponse(event.data, requestId)) {
         finish({
           ok: false,
-          error: new StudioCspSutSqliteReaderError("SQLite Worker 응답 계약이 잘못되었습니다.", "worker-failed"),
+          error: new StudioCspSutSqliteReaderError("SQLite Worker 응답 형식이 잘못됐어요.", "worker-failed"),
         });
         return;
       }
@@ -97,15 +97,15 @@ function readWithWorker(
     };
     const onWorkerFailure = (): void => finish({
       ok: false,
-      error: new StudioCspSutSqliteReaderError("SQLite Worker 실행이 실패했습니다.", "worker-failed"),
+      error: new StudioCspSutSqliteReaderError("SQLite Worker 실행에 실패했어요.", "worker-failed"),
     });
     const onAbort = (): void => finish({
       ok: false,
-      error: new StudioCspSutSqliteReaderError("SUT/SUTG 읽기가 취소되었습니다.", "aborted"),
+      error: new StudioCspSutSqliteReaderError("SUT/SUTG 읽기가 취소됐어요.", "aborted"),
     });
     const timeout = setTimeout(() => finish({
       ok: false,
-      error: new StudioCspSutSqliteReaderError("SQLite Worker 읽기 시간이 초과되었습니다.", "timeout"),
+      error: new StudioCspSutSqliteReaderError("SQLite Worker 읽기 시간이 초과됐어요.", "timeout"),
     }), timeoutMs);
     worker.addEventListener("message", onMessage);
     worker.addEventListener("error", onWorkerFailure);
@@ -124,7 +124,7 @@ function readWithWorker(
       finish({
         ok: false,
         error: new StudioCspSutSqliteReaderError(
-          "SQLite 원본 바이트를 격리 Worker로 전송하지 못했습니다.",
+          "SQLite 원본 바이트를 격리 Worker로 보내지 못했어요.",
           "worker-failed",
           { cause },
         ),

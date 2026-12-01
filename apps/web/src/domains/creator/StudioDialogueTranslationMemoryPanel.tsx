@@ -560,7 +560,7 @@ export function StudioDialogueTranslationMemoryPanel({
             번역 메모리
           </h2>
           <p className="mt-0.5 text-[0.63rem] leading-relaxed text-fg-3">
-            작품·화자·언어쌍이 같은 번역을 안전하게 재사용합니다.
+            작품, 화자, 언어쌍이 같은 번역만 골라 안전하게 다시 써요.
           </p>
         </div>
         {onClose ? (
@@ -659,7 +659,7 @@ export function StudioDialogueTranslationMemoryPanel({
                 aria-hidden
               />
               <p>
-                유사 번역은 <strong>자동 적용하지 않습니다.</strong> 원문과
+                비슷한 번역은 <strong>자동으로 적용하지 않아요.</strong> 원문과
                 말투를 직접 비교한 뒤 재사용하세요.
               </p>
             </div>

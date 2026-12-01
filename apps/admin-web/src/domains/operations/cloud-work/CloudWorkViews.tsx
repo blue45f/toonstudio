@@ -60,7 +60,7 @@ function ComparisonCards({ tasks, board, now, onEdit }: Omit<Props, "view" | "la
         <div><span>main</span><code title={task.mainSha}>{shortSha(task.mainSha)}</code><p>{effectiveMain(task, now)}</p><small>병합 커밋 {shortSha(task.mergeSha)}</small><small>{olderMain(task, board.tasks) ? "더 최근의 main 증빙 있음 · 재확인" : freshness(task, now)}</small></div>
       </div>
       <p className="cw-comparison-result"><WorkIcon name="compare" />{sourceComparison(task)}</p>
-      <p>{task.comparisonNote || "내용 비교 근거가 없습니다. SHA 차이만으로 동일 변경 여부를 단정하지 않습니다."}</p>
+      <p>{task.comparisonNote || "내용 비교 근거가 없어요. SHA가 다르다는 것만으로 같은 변경인지 단정하지 않아요."}</p>
       {duplicates.length > 0 && <ul className="cw-warning-list">{duplicates.map(note => <li key={note}>{note}</li>)}</ul>}
       <div className="cw-spread cw-meta"><span>변경 그룹 {task.changeKey || "미기록"} · 배포 {task.deployEnvironment || "환경 미확인"} / {shortSha(task.deploySha)} / 구성 {task.deployConfigKey || "미확인"}</span><WorkLink url={task.comparisonLink}>비교 근거</WorkLink></div>
       <div className="cw-badges"><WorkLink url={task.adminBoardUrl}>운영 원본 보드</WorkLink><WorkLink url={task.sourcePageUrl}>작업 원장</WorkLink></div>
@@ -70,12 +70,12 @@ function ComparisonCards({ tasks, board, now, onEdit }: Omit<Props, "view" | "la
 
 function ApprovalCards({ tasks, now, onEdit }: Pick<Props, "tasks" | "now" | "onEdit">) {
   const approvals = tasks.filter(task => effectiveStage(task, now) === "승인 대기");
-  if (!approvals.length) return <WorkEmpty title="승인 대기 작업이 없습니다" detail="실행이 필요한 작업은 승인 대기 상태에서 범위와 선행 조건을 기록합니다." />;
+  if (!approvals.length) return <WorkEmpty title="승인 대기 작업이 없어요" detail="실행이 필요한 작업은 승인 대기 상태에서 범위와 선행 조건을 기록해요." />;
   return <div className="cw-cards">{approvals.map(task => <article className="cw-approval-card" key={task.id}>
     <div className="cw-spread"><span className="cw-meta">{task.id} · {task.project}</span><WorkBadge tone="purple">{task.action}</WorkBadge></div>
     <button className="cw-title-button" type="button" onClick={() => onEdit(task)}>{task.title}</button>
     <dl className="cw-detail-list"><div><dt>담당 작업</dt><dd>{task.assignment || "미기록"}</dd></div><div><dt>영향 범위</dt><dd>{task.scope || "미기록"}</dd></div><div><dt>선행 조건</dt><dd>{task.prerequisites || "미기록"}</dd></div><div><dt>차단 요인</dt><dd>{task.blockers || "미기록"}</dd></div><div><dt>다음 조치</dt><dd>{task.nextAction || "미기록"}</dd></div></dl>
-    <p className="cw-approval-note"><WorkIcon name="lock" />보드에는 승인 대기 기록만 저장됩니다.</p>
+    <p className="cw-approval-note"><WorkIcon name="lock" />보드에는 승인 대기 기록만 저장돼요.</p>
   </article>)}</div>;
 }
 
@@ -83,10 +83,10 @@ function ActivityList({ board, tasks }: Pick<Props, "board" | "tasks">) {
   const ids = new Set(tasks.map(task => task.id));
   const entries = board.audit.filter(entry => entry.taskId === "cloud-workboard-v1" || ids.has(entry.taskId));
   const sourceEntries = (board.sourceHistory ?? []).filter(entry => !entry.taskId || entry.taskId === "cloud-workboard-v1" || ids.has(entry.taskId));
-  if (!entries.length && !sourceEntries.length) return <WorkEmpty title="변경 이력이 없습니다" detail="서버 저장 이력과 JSON에서 가져온 출처 이력은 따로 표시합니다." />;
-  return <>{entries.length > 0 && <h3>이 보드의 저장 이력</h3>}{entries.some(entry => entry.taskId === "cloud-workboard-v1") && <p className="cw-meta">보드 전체 저장 기록은 작업 필터와 관계없이 표시됩니다.</p>}
+  if (!entries.length && !sourceEntries.length) return <WorkEmpty title="변경 이력이 없어요" detail="서버 저장 이력과 JSON에서 가져온 출처 이력은 따로 표시해요." />;
+  return <>{entries.length > 0 && <h3>이 보드의 저장 이력</h3>}{entries.some(entry => entry.taskId === "cloud-workboard-v1") && <p className="cw-meta">보드 전체 저장 기록은 작업 필터와 관계없이 표시돼요.</p>}
     <ol className="cw-activity-list">{entries.map(entry => <li key={entry.id}><WorkIcon name="history" /><div><strong>{entry.title}</strong><p>{entry.detail}</p><span className="cw-meta">{entry.taskId === "cloud-workboard-v1" ? "보드 전체" : entry.taskId} · {formatTime(entry.at)}</span></div></li>)}</ol>
-    {sourceEntries.length > 0 && <section className="cw-source-history" aria-label="가져온 출처 이력"><h3>가져온 출처 이력</h3><p className="cw-meta">원본 JSON의 사용자 기록입니다. 이 서버에서 실행하거나 검증한 이력이 아닙니다.</p><ol className="cw-activity-list">{sourceEntries.map(entry => <li key={JSON.stringify(entry)}><WorkIcon name="history" /><div><strong>{entry.title}</strong><p>{entry.detail}</p><span className="cw-meta">{entry.taskId || "원본 보드 전체"} · {formatTime(entry.at)}</span></div></li>)}</ol></section>}</>;
+    {sourceEntries.length > 0 && <section className="cw-source-history" aria-label="가져온 출처 이력"><h3>가져온 출처 이력</h3><p className="cw-meta">원본 JSON에 있던 사용자 기록이에요. 이 서버에서 실행하거나 검증한 이력이 아니에요.</p><ol className="cw-activity-list">{sourceEntries.map(entry => <li key={JSON.stringify(entry)}><WorkIcon name="history" /><div><strong>{entry.title}</strong><p>{entry.detail}</p><span className="cw-meta">{entry.taskId || "원본 보드 전체"} · {formatTime(entry.at)}</span></div></li>)}</ol></section>}</>;
 }
 
 export function CloudWorkViews(props: Props) {

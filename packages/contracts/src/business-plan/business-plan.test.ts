@@ -131,7 +131,7 @@ describe("주장 검증과 최신성", () => {
       kind: "시장 규모", crossSourceUrl: "https://example.com/report/?utm_source=test#table",
       crossSourceTitle: "대조 자료", crossNotes: "범위·기간 대조",
     });
-    expect(validateClaim(claim, NOW).errors.some((item) => item.includes("원문과 같습니다"))).toBe(true);
+    expect(validateClaim(claim, NOW).errors.some((item) => item.includes("원문과 같아요"))).toBe(true);
     expect(validateClaim({ ...claim, crossSourceUrl: "https://example.org/independent-report" }, NOW).ok).toBe(true);
     expect(validateClaim({ ...claim, crossSourceUrl: "https://example.org/independent-report", crossNotes: "" }, NOW).ok).toBe(false);
   });
@@ -260,13 +260,13 @@ describe("가져오기 경계와 실행 금지", () => {
     const circular: Record<string, unknown> = { ...state };
     circular.self = circular;
     expect(validateImport(circular, NOW).ok).toBe(false);
-    expect(validateImport({ ...state, tasks: new Array(2) }, NOW).errors).toEqual(["비어 있는 배열 항목은 가져올 수 없습니다."]);
+    expect(validateImport({ ...state, tasks: new Array(2) }, NOW).errors).toEqual(["비어 있는 배열 항목은 가져올 수 없어요."]);
     const withGetter: Record<string, unknown> = { ...state };
     Object.defineProperty(withGetter, "extension", { enumerable: true, get() { throw new Error("실행되면 안 됨"); } });
-    expect(validateImport(withGetter, NOW).errors).toEqual(["실행 가능한 속성은 가져올 수 없습니다."]);
+    expect(validateImport(withGetter, NOW).errors).toEqual(["실행 가능한 속성은 가져올 수 없어요."]);
     const oversize = blank();
     oversize.documents[0].workingText = "가".repeat(400_000);
     oversize.documents[1].workingText = "나".repeat(400_000);
-    expect(validateImport(oversize, NOW).errors).toEqual(["가져오기 파일은 2MiB 이하여야 합니다."]);
+    expect(validateImport(oversize, NOW).errors).toEqual(["가져오기 파일은 2MiB 이하여야 해요."]);
   });
 });

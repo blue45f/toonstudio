@@ -17,7 +17,7 @@ describe("StudioCompanionWindowManager", () => {
       />
     );
 
-    expect(screen.getByText(/최대 4화면으로 확장/)).toBeTruthy();
+    expect(screen.getByText(/최대 4화면까지 넓혀 써요/)).toBeTruthy();
     expect(document.querySelector("[data-companion-window-list]")?.className)
       .toContain("min-[480px]:grid-cols-2");
     const navigator = screen.getByRole("button", { name: "Navigator 전용 창 열기 또는 앞으로 가져오기" });

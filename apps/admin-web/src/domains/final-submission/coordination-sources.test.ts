@@ -45,7 +45,7 @@ describe("두 원본의 제출 조정", () => {
     expect(detail.warnings.join(" ")).toMatch(/플랫폼의 첨부본.*미병합/);
     expect(detail.gaps.join(" ")).toMatch(/스모크/);
     item.evidenceAt = "2026-11-24T12:00:00Z"; record.verifiedAt = "2026-11-25T12:00:00Z";
-    expect(coordinationSourceDetail(board, [record], item).gaps).toContain("새 운영 원본 관측이 있어 최신 증빙 재대조가 필요합니다.");
+    expect(coordinationSourceDetail(board, [record], item).gaps).toContain("새 운영 원본 관측이 있어서 최신 증빙을 다시 대조해야 해요.");
     expect(coordinationSourceDetail(board, [], item).gaps.join(" ")).toMatch(/열람 권한/);
     expect(detail.facts.some(fact => fact.value.includes("이전.docx"))).toBe(true);
     expect(coordinationSourceDetail(board, [], item).warnings).toHaveLength(1);

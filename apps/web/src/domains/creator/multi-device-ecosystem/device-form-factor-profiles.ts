@@ -212,7 +212,7 @@ export const DEVICE_FORM_FACTOR_ORDER: readonly DeviceFormFactorId[] = Object.fr
 export const MULTI_DEVICE_HUB_SUMMARY = Object.freeze({
   titleKo: "멀티 디바이스 생태계 · 워치 · 스마트 TV · 주변기기 허브",
   subtitleKo:
-    "10단계 폼팩터, 디지타이저 필압 커브, WebHID·MIDI·게임패드·풋페달, 워치 크라운·TV 10ft·AR/WebXR을 한곳에서 점검합니다.",
+    "10단계 폼팩터, 디지타이저 필압 커브, WebHID·MIDI·게임패드·풋페달, 워치 크라운·TV 10ft·AR/WebXR을 한곳에서 점검해요.",
   formFactorCount: DEVICE_FORM_FACTOR_ORDER.length,
   spritePaths: MULTI_DEVICE_SPRITE_PATHS,
 } as const);

@@ -116,16 +116,16 @@ export async function executeReferralCreditClaim(input: {
     throw new BadRequestException("유효한 동료 초대 코드를 입력해 주세요.");
   }
   if (inviterUserId === input.inviteeUserId) {
-    throw new BadRequestException("본인의 초대 코드는 등록할 수 없습니다.");
+    throw new BadRequestException("본인의 초대 코드는 등록할 수 없어요.");
   }
   if (await input.store.hasClaimed(input.inviteeUserId)) {
-    throw new ConflictException("이미 동료 초대 보너스를 수령한 계정입니다.");
+    throw new ConflictException("이미 동료 초대 보너스를 수령한 계정이에요.");
   }
 
   const totalNeeded = REFERRAL_BONUS_CREDITS * 2;
   if (input.monthlyPoolGrantedCredits + totalNeeded > MONTHLY_ACTIVITY_CREDIT_POOL_CAP) {
     throw new ConflictException(
-      "이번 달 무상 보너스 크레딧 발행 한도가 모두 소진되었습니다.",
+      "이번 달 무상 보너스 크레딧 발행 한도가 모두 소진됐어요.",
     );
   }
 

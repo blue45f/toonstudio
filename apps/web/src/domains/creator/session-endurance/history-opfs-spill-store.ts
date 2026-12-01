@@ -73,8 +73,8 @@ export function createHistoryOpfsSpillStore(
   const durabilityReason =
     options.durabilityReason
     ?? (durability === "durable"
-      ? "OPFS 영구 스필 저장소를 사용 중입니다."
-      : "메모리 어댑터에서 동작 중입니다(OPFS 선택 시 강제 새로고침 뒤에도 유지).");
+      ? "OPFS 영구 스필 저장소를 사용 중이에요."
+      : "메모리 어댑터에서 동작 중이에요(OPFS 선택 시 강제 새로고침 뒤에도 유지).");
 
   const maxRamBytes = Math.max(4_096, Math.round(options.maxRamBytes ?? HISTORY_SPILL_DEFAULT_MAX_RAM_BYTES));
   const spillBatchSize = Math.max(2, Math.floor(options.spillBatchSize ?? HISTORY_SPILL_DEFAULT_BATCH_SIZE));
@@ -196,17 +196,17 @@ export function createHistoryOpfsSpillStore(
     }
     const raw = await fs.read(segment.path);
     if (!raw) {
-      throw new StudioOpfsError("READ_FAILED", `OPFS 스필 세그먼트를 찾을 수 없습니다: ${segment.path}`);
+      throw new StudioOpfsError("READ_FAILED", `OPFS 스필 세그먼트를 찾을 수 없어요: ${segment.path}`);
     }
     if (calculateStudioCrc32(raw) !== segment.crc32) {
       throw new StudioOpfsError(
         "INTEGRITY_FAILED",
-        `OPFS 스필 세그먼트(${segment.segmentId})의 무결성(CRC-32) 검증에 실패했습니다.`,
+        `OPFS 스필 세그먼트(${segment.segmentId})의 무결성(CRC-32) 검증에 실패했어요.`,
       );
     }
     const plain = await decompressStudioOpfsBytes(raw, segment.codec, compressionScope);
     const entries = parseHistoryDeltaEntries(
-      decodeHistoryJsonBytes(plain, "OPFS 스필 세그먼트 JSON 복호화에 실패했습니다."),
+      decodeHistoryJsonBytes(plain, "OPFS 스필 세그먼트 JSON 복호화에 실패했어요."),
     );
     const bytes = entries.reduce((sum, entry) => sum + entry.estimatedBytes, 0);
     evictHydratedColdCacheToFit(bytes);
@@ -338,18 +338,18 @@ export function createHistoryOpfsSpillStore(
     if (sequence > anchorSequence) {
       const found = hotEntries[sequence - anchorSequence - 1];
       if (!found || found.sequence !== sequence) {
-        throw new StudioOpfsError("CORRUPT_ENTRY", `히스토리 단계(${sequence})를 핫 버퍼에서 찾지 못했습니다.`);
+        throw new StudioOpfsError("CORRUPT_ENTRY", `히스토리 단계(${sequence})를 핫 버퍼에서 찾지 못했어요.`);
       }
       return { entry: found, hydratedFromOpfs: false };
     }
     const seg = findSegmentContaining(sequence);
     if (!seg) {
-      throw new StudioOpfsError("READ_FAILED", `히스토리 단계(${sequence})의 스필 세그먼트가 없습니다.`);
+      throw new StudioOpfsError("READ_FAILED", `히스토리 단계(${sequence})의 스필 세그먼트가 없어요.`);
     }
     const { entries, fromOpfs } = await loadSegmentEntries(seg);
     const found = entries[sequence - seg.fromSequence];
     if (!found || found.sequence !== sequence) {
-      throw new StudioOpfsError("CORRUPT_ENTRY", `스필 세그먼트 내 단계(${sequence}) 인덱스가 일치하지 않습니다.`);
+      throw new StudioOpfsError("CORRUPT_ENTRY", `스필 세그먼트 내 단계(${sequence}) 인덱스가 일치하지 않아요.`);
     }
     return { entry: found, hydratedFromOpfs: fromOpfs };
   };
@@ -505,25 +505,25 @@ export function createHistoryOpfsSpillStore(
       }
 
       const metadata = parseHistoryCheckpointMetadata(
-        decodeHistoryJsonBytes(manifestRaw, "체크포인트 메타데이터를 해석하지 못했습니다."),
+        decodeHistoryJsonBytes(manifestRaw, "체크포인트 메타데이터를 해석하지 못했어요."),
       );
       const anchorRaw = await fs.read(metadata.anchorPath);
-      if (!anchorRaw) throw new StudioOpfsError("READ_FAILED", "히스토리 앵커 스냅샷 파일이 누락됐습니다.");
+      if (!anchorRaw) throw new StudioOpfsError("READ_FAILED", "히스토리 앵커 스냅샷 파일이 누락됐어요.");
       if (calculateStudioCrc32(anchorRaw) !== metadata.anchorCrc32) {
-        throw new StudioOpfsError("INTEGRITY_FAILED", "히스토리 앵커 스냅샷 무결성(CRC-32) 검증에 실패했습니다.");
+        throw new StudioOpfsError("INTEGRITY_FAILED", "히스토리 앵커 스냅샷 무결성(CRC-32) 검증에 실패했어요.");
       }
       const anchorPlain = await decompressStudioOpfsBytes(anchorRaw, metadata.anchorCodec, compressionScope);
       const restoredAnchor = parseHistoryStateRecord(
-        decodeHistoryJsonBytes(anchorPlain, "히스토리 앵커 스냅샷 JSON 복호화에 실패했습니다."),
+        decodeHistoryJsonBytes(anchorPlain, "히스토리 앵커 스냅샷 JSON 복호화에 실패했어요."),
       );
 
       const hotRaw = await fs.read(metadata.hotTailPath);
-      if (!hotRaw) throw new StudioOpfsError("READ_FAILED", "히스토리 핫 테일 파일이 누락됐습니다.");
+      if (!hotRaw) throw new StudioOpfsError("READ_FAILED", "히스토리 핫 테일 파일이 누락됐어요.");
       if (calculateStudioCrc32(hotRaw) !== metadata.hotTailCrc32) {
-        throw new StudioOpfsError("INTEGRITY_FAILED", "히스토리 핫 테일 무결성(CRC-32) 검증에 실패했습니다.");
+        throw new StudioOpfsError("INTEGRITY_FAILED", "히스토리 핫 테일 무결성(CRC-32) 검증에 실패했어요.");
       }
       const restoredHot = parseHistoryDeltaEntries(
-        decodeHistoryJsonBytes(hotRaw, "히스토리 핫 테일 JSON 해석에 실패했습니다."),
+        decodeHistoryJsonBytes(hotRaw, "히스토리 핫 테일 JSON 해석에 실패했어요."),
       );
 
       segments.length = 0;
@@ -553,7 +553,7 @@ export function createHistoryOpfsSpillStore(
       if (cursorSequence > anchorSequence) {
         for (let i = 0; i < cursorSequence - anchorSequence; i += 1) {
           const entry = hotEntries[i];
-          if (!entry) throw new StudioOpfsError("CORRUPT_ENTRY", "체크포인트 복원 중 핫 테일 단계가 누락됐습니다.");
+          if (!entry) throw new StudioOpfsError("CORRUPT_ENTRY", "체크포인트 복원 중 핫 테일 단계가 누락됐어요.");
           restoredCurrent = applyHistoryStatePatch(restoredCurrent, entry.forward);
         }
       } else if (cursorSequence < anchorSequence) {

@@ -114,7 +114,7 @@ describe("CreatorAdaptiveOnboardingGate", () => {
   it("previews role quick actions in order with preset defaults on the final step", async () => {
     render(gateUi());
     await fillWorkspace();
-    expect(screen.getByText("이렇게 적용됩니다")).toBeTruthy();
+    expect(screen.getByText("이렇게 적용돼요")).toBeTruthy();
     const first = screen.getByText("대본·설정 열기");
     const second = screen.getByText("회차 기획 확인");
     const third = screen.getByText("프로젝트 이어가기");
@@ -138,16 +138,16 @@ describe("CreatorAdaptiveOnboardingGate", () => {
     render(gateUi());
     await fillWorkspace();
     // story·balanced 기본 도출은 5개가 켜지지만, 문서에 이미 있는 assignment 끄기가 우선한다.
-    expect(screen.getByText(/알림 종류 10개 중 4개가 켜집니다/)).toBeTruthy();
+    expect(screen.getByText(/알림 종류 10개 중 4개가 켜져요/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("알림 수준"), { target: { value: "all" } });
-    expect(screen.getByText(/알림 종류 10개 중 9개가 켜집니다/)).toBeTruthy();
+    expect(screen.getByText(/알림 종류 10개 중 9개가 켜져요/)).toBeTruthy();
   });
 
   it("saves notification and workspace presets changed in place on the preview step", async () => {
     render(gateUi());
     await fillWorkspace();
     fireEvent.change(screen.getByLabelText("알림 수준"), { target: { value: "muted" } });
-    expect(screen.getByText(/알림 종류 10개 중 0개가 켜집니다/)).toBeTruthy();
+    expect(screen.getByText(/알림 종류 10개 중 0개가 켜져요/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText("기본 편집기 작업공간"), { target: { value: "coloring" } });
     fireEvent.click(screen.getByRole("button", { name: "이 작업실로 시작" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

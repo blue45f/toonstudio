@@ -67,7 +67,7 @@ export class AdminRevenueService {
         .where(eq(monetizationPlans.id, parsed.id))
         .limit(1);
       if (!existing) {
-        throw new BadRequestException("수정 대상 플랜을 찾을 수 없습니다.");
+        throw new BadRequestException("수정 대상 플랜을 찾을 수 없어요.");
       }
 
       const [duplicate] = await db
@@ -81,7 +81,7 @@ export class AdminRevenueService {
         )
         .limit(1);
       if (duplicate) {
-        throw new BadRequestException("동일한 플랜 코드가 이미 존재합니다.");
+        throw new BadRequestException("같은 플랜 코드가 이미 있어요.");
       }
 
       const [updated] = await db
@@ -119,7 +119,7 @@ export class AdminRevenueService {
       .from(monetizationPlans)
       .where(eq(monetizationPlans.code, parsed.code))
       .limit(1);
-    if (duplicate) throw new BadRequestException("중복된 플랜 코드입니다.");
+    if (duplicate) throw new BadRequestException("중복된 플랜 코드예요.");
 
     const [inserted] = await db
       .insert(monetizationPlans)
@@ -297,15 +297,15 @@ export class AdminRevenueService {
       .limit(1);
 
     if (!row?.id) {
-      throw new BadRequestException("수익 이벤트를 찾을 수 없습니다.");
+      throw new BadRequestException("수익 이벤트를 찾을 수 없어요.");
     }
     const currentStatus = parseRevenueStatus(row.status);
     if (!currentStatus) {
-      throw new BadRequestException("수익 이벤트 상태가 손상되어 있습니다.");
+      throw new BadRequestException("수익 이벤트 상태가 손상되어 있어요.");
     }
     if (!canTransitionRevenueStatus(currentStatus, parsed.status)) {
       throw new BadRequestException(
-        `${statusLabel(currentStatus)} 상태는 ${statusLabel(parsed.status)}로 바로 변경할 수 없습니다.`,
+        `${statusLabel(currentStatus)} 상태는 ${statusLabel(parsed.status)}로 바로 변경할 수 없어요.`,
       );
     }
 
@@ -322,7 +322,7 @@ export class AdminRevenueService {
       .set(updates)
       .where(eq(revenueLedger.id, parsed.id))
       .returning();
-    if (!updated) throw new BadRequestException("상태 변경에 실패했습니다.");
+    if (!updated) throw new BadRequestException("상태 변경에 실패했어요.");
 
     const [full] = await db
       .select()
@@ -330,7 +330,7 @@ export class AdminRevenueService {
       .where(eq(revenueLedger.id, parsed.id))
       .limit(1);
     if (!full) {
-      throw new BadRequestException("상태 반영 후 이벤트를 읽어오지 못했습니다.");
+      throw new BadRequestException("상태 반영 후 이벤트를 읽어오지 못했어요.");
     }
 
     void logAuditAction(
@@ -366,15 +366,15 @@ export class AdminRevenueService {
       .limit(1);
 
     if (!row?.id) {
-      throw new BadRequestException("수익 이벤트를 찾을 수 없습니다.");
+      throw new BadRequestException("수익 이벤트를 찾을 수 없어요.");
     }
     const currentStatus = parseRevenueStatus(row.status);
     if (!currentStatus) {
-      throw new BadRequestException("수익 이벤트 상태가 손상되어 있습니다.");
+      throw new BadRequestException("수익 이벤트 상태가 손상되어 있어요.");
     }
     if (currentStatus !== "paid") {
       throw new BadRequestException(
-        "정산은 지급 완료 상태에서만 처리할 수 있습니다.",
+        "정산은 지급 완료 상태에서만 처리할 수 있어요.",
       );
     }
 
@@ -388,7 +388,7 @@ export class AdminRevenueService {
       })
       .where(eq(revenueLedger.id, parsed.id))
       .returning();
-    if (!updated) throw new BadRequestException("정산 처리에 실패했습니다.");
+    if (!updated) throw new BadRequestException("정산 처리에 실패했어요.");
 
     const [full] = await db
       .select()
@@ -397,7 +397,7 @@ export class AdminRevenueService {
       .limit(1);
     if (!full) {
       throw new BadRequestException(
-        "정산 처리 후 이벤트를 읽어오지 못했습니다.",
+        "정산 처리 후 이벤트를 읽어오지 못했어요.",
       );
     }
 

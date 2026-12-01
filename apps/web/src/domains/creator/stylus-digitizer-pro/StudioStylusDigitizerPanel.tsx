@@ -160,7 +160,7 @@ export function StudioStylusDigitizerPanel({
             <PenTool className="h-4 w-4 text-accent" aria-hidden="true" />
             <h2 className="text-base font-bold text-fg">{pick("태블릿 · 디지타이저 7대 하드웨어 프로 엔진", "Stylus & Digitizer 7-Hardware Pro Engine")}</h2>
           </div>
-          <p className="text-xs text-fg-2">{pick("호버 3D 틸트·배럴롤·뒷면지우개·펜전용 팜리젝션·240Hz 예측·1:1 종횡비 잠금·브러시별 독립 필압을 통합 제어합니다.", "Control 3D hover tilt, 360° barrel roll, rear eraser, stylus-only palm lock, 240Hz prediction, 1:1 Force Proportions, and per-brush pressure.")}</p>
+          <p className="text-xs text-fg-2">{pick("호버 3D 틸트, 배럴롤, 뒷면 지우개, 펜 전용 팜 리젝션, 240Hz 예측, 1:1 종횡비 잠금, 브러시별 필압을 한곳에서 조절해요.", "Control 3D hover tilt, 360° barrel roll, rear eraser, stylus-only palm lock, 240Hz prediction, 1:1 Force Proportions, and per-brush pressure.")}</p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-good-soft px-3 py-1 text-xs font-semibold text-good tabular-nums">
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />{`${predictionTelemetry.effectiveInputHz}Hz · -${predictionTelemetry.estimatedLatencySavedMs}ms`}
@@ -263,15 +263,15 @@ export function StudioStylusDigitizerPanel({
           <div className="flex flex-wrap gap-2">
             <button
               type="button" className={stylusToolState.isSpringLoadedActive ? BTN_SOLID : BTN_OUTLINE}
-              onPointerDown={() => { setStylusToolState((s) => stepSpringLoadedStylusTool(s, { type: "press", trigger: "side-primary", timestampMs: Date.now() }, sideBindings)); fireDetent("tool-switch", "사이드버튼 누르는 동안 임시 도구로 전환했습니다.", "Switched to temporary tool while holding side button."); }}
-              onPointerUp={() => { setStylusToolState((s) => stepSpringLoadedStylusTool(s, { type: "release", trigger: "side-primary", timestampMs: Date.now() }, sideBindings)); setStatusMessage(pick("사이드버튼에서 손을 떼어 기본 도구로 즉시 원복했습니다.", "Released side button and reverted to base tool.")); }}
+              onPointerDown={() => { setStylusToolState((s) => stepSpringLoadedStylusTool(s, { type: "press", trigger: "side-primary", timestampMs: Date.now() }, sideBindings)); fireDetent("tool-switch", "사이드버튼 누르는 동안 임시 도구로 전환했어요.", "Switched to temporary tool while holding side button."); }}
+              onPointerUp={() => { setStylusToolState((s) => stepSpringLoadedStylusTool(s, { type: "release", trigger: "side-primary", timestampMs: Date.now() }, sideBindings)); setStatusMessage(pick("사이드버튼에서 손을 떼어 기본 도구로 즉시 원복했어요.", "Released side button and reverted to base tool.")); }}
             >{pick("사이드버튼 홀드 테스트", "Hold Side Button")}</button>
             <button
               type="button" aria-pressed={stylusToolState.isRearEraserActive} className={stylusToolState.isRearEraserActive ? BTN_SOLID : BTN_OUTLINE}
               onClick={() => {
                 const nextButtons = stylusToolState.isRearEraserActive ? 0 : 32;
                 setStylusToolState((s) => stepSpringLoadedStylusTool(s, { type: "rear-eraser", pointerType: "pen", buttons: nextButtons }, sideBindings));
-                fireDetent("tool-switch", nextButtons === 32 ? "펜 뒷면 지우개(buttons=32)로 전환했습니다." : "펜 촉 기본 도구로 복귀했습니다.", nextButtons === 32 ? "Switched to pen rear eraser (buttons=32)." : "Returned to pen nib base tool.");
+                fireDetent("tool-switch", nextButtons === 32 ? "펜 뒷면 지우개(buttons=32)로 전환했어요." : "펜 촉 기본 도구로 복귀했어요.", nextButtons === 32 ? "Switched to pen rear eraser (buttons=32)." : "Returned to pen nib base tool.");
               }}
             >{pick("펜 뒷면 지우개 (buttons=32)", "Pen Rear Eraser (buttons=32)")}</button>
             <button

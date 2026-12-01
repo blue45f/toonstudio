@@ -164,7 +164,7 @@ export interface CrossBorderSettlementStatement {
 }
 
 export const TAX_LEGAL_REVIEW_NOTICE_KO =
-  "세무 법적 최종 확인 안내: 본 정산 계산서는 국가별 표준 원천징수 세율과 참고 환율 기준의 시뮬레이션 결과입니다. 실제 원천징수 신고, 조세조약 적용, 외국납부세액공제 및 부가가치세 처리는 반드시 담당 세무사 또는 관할 세무기관의 최종 법적 확인을 거쳐 확정하세요.";
+  "세무 법적 최종 확인 안내: 본 정산 계산서는 국가별 표준 원천징수 세율과 참고 환율 기준의 시뮬레이션 결과예요. 실제 원천징수 신고, 조세조약 적용, 외국납부세액공제 및 부가가치세 처리는 반드시 담당 세무사 또는 관할 세무기관의 최종 법적 확인을 거쳐 확정하세요.";
 
 function clampNumber(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;
@@ -367,12 +367,12 @@ export function simulateStudioBep(rawInput: StudioBepSimulationInput): StudioBep
 
   let diagnosisKo: string;
   if (bepEpisode !== null) {
-    diagnosisKo = `${bepEpisode}화(정밀 ${exactBepEpisode ?? bepEpisode}화)에 손익분기점(BEP)을 돌파하며, ${plannedEpisodes}화 기준 예상 순이익률은 ${expectedNetMarginPercent}%입니다.`;
+    diagnosisKo = `${bepEpisode}화(정밀 ${exactBepEpisode ?? bepEpisode}화)에 손익분기점(BEP)을 돌파하며, ${plannedEpisodes}화 기준 예상 순이익률은 ${expectedNetMarginPercent}%예요.`;
   } else if (exactBepEpisode !== null) {
-    diagnosisKo = `현재 계획(${plannedEpisodes}화) 안에는 미도달이며, 약 ${Math.ceil(exactBepEpisode)}화 연재 시 손익분기점에 도달합니다.`;
+    diagnosisKo = `현재 계획(${plannedEpisodes}화) 안에는 미도달이며, 약 ${Math.ceil(exactBepEpisode)}화 연재 시 손익분기점에 도달해요.`;
   } else {
     diagnosisKo =
-      "회차당 제작 원가가 스튜디오 회차 수익을 초과해 현재 구조로는 손익분기점에 도달하지 못합니다. 컷 단가 또는 유료 전환율을 조정하세요.";
+      "회차당 제작 원가가 스튜디오 회차 수익을 초과해 현재 구조로는 손익분기점에 도달하지 못해요. 컷 단가 또는 유료 전환율을 조정하세요.";
   }
 
   return {

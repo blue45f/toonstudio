@@ -41,7 +41,7 @@ export const ASSIST_TOOL_CATEGORY_LABELS_KO: Readonly<Record<AssistToolCategory,
     "perspective-ruler": "원근·소실점 자",
     "color-flatting-assist": "밑색 자동 채움 보조",
     "pose-reference-3d": "3D 포즈 참고",
-    "screentone-pattern": "스크린톤·패턴 에셋",
+    "screentone-pattern": "스크린톤·패턴 소재",
     "stroke-stabilizer": "손떨림 보정",
     "generative-fill": "생성형 AI 보조",
     "other-assist": "기타 보조 도구",
@@ -167,14 +167,14 @@ export interface HumanProvenanceVerificationResult {
 function requireNonEmpty(value: string, fieldName: string): string {
   const trimmed = value.trim();
   if (!trimmed) {
-    throw new RangeError(`${fieldName} 값은 비어 있을 수 없습니다.`);
+    throw new RangeError(`${fieldName} 값은 비어 있을 수 없어요.`);
   }
   return trimmed;
 }
 
 function assertNonNegativeFinite(value: number, fieldName: string): number {
   if (!Number.isFinite(value) || value < 0) {
-    throw new RangeError(`${fieldName} 값은 0 이상의 유한수여야 합니다: ${String(value)}`);
+    throw new RangeError(`${fieldName} 값은 0 이상의 유한수여야 해요: ${String(value)}`);
   }
   return value;
 }
@@ -203,7 +203,7 @@ function classifyHumanAuthorshipBadge(params: {
     return Object.freeze({
       tier: "unverified-empty",
       tierLabelKo: "작화 이력 미기록",
-      headlineKo: "작화 스트로크 및 보조 도구 기록이 아직 없습니다",
+      headlineKo: "작화 스트로크 및 보조 도구 기록이 아직 없어요",
       assistSummaryKo,
       c2paDigitalSourceType: "http://cv.iptc.org/newscodes/digitalsourcetype/digitalCreation",
     });
@@ -435,7 +435,7 @@ export function verifyHumanStrokeProvenanceRecord(
     });
 
   if (!record || typeof record !== "object") {
-    return invalid("인간 작화 원장이 유효한 객체 형식이 아닙니다.");
+    return invalid("인간 작화 원장이 유효한 객체 형식이 아니에요.");
   }
 
   const candidate = record as Partial<HumanStrokeProvenanceRecord>;
@@ -453,7 +453,7 @@ export function verifyHumanStrokeProvenanceRecord(
     !Array.isArray(candidate.assistTools) ||
     !Array.isArray(candidate.c2paAssertions)
   ) {
-    return invalid("인간 작화 원장의 스키마·SHA-256·64-bit dHash 형식이 올바르지 않습니다.");
+    return invalid("인간 작화 원장의 스키마·SHA-256·64-bit dHash 형식이 올바르지 않아요.");
   }
 
   const { claimDigestSha256, ...claimBody } = candidate as HumanStrokeProvenanceRecord;
@@ -479,7 +479,7 @@ export function verifyHumanStrokeProvenanceRecord(
       contentHashMatched,
       dHashHammingDistance,
       dHashSimilarity,
-      summaryKo: "인간 작화 비중·보조 도구 목록 또는 dHash 메타데이터가 발급 이후 변조되었습니다.",
+      summaryKo: "인간 작화 비중·보조 도구 목록 또는 dHash 메타데이터가 발급 이후 변조됐어요.",
     });
   }
 
@@ -491,7 +491,7 @@ export function verifyHumanStrokeProvenanceRecord(
       contentHashMatched: false,
       dHashHammingDistance,
       dHashSimilarity,
-      summaryKo: "원고 바이트 SHA-256이 인간 작화 원장에 기록된 해시와 일치하지 않습니다.",
+      summaryKo: "원고 바이트 SHA-256이 인간 작화 원장에 기록된 해시와 일치하지 않아요.",
     });
   }
 
@@ -504,7 +504,7 @@ export function verifyHumanStrokeProvenanceRecord(
       contentHashMatched,
       dHashHammingDistance,
       dHashSimilarity,
-      summaryKo: `64-bit dHash 해밍 거리(${dHashHammingDistance})가 허용 한계(${maxDistance})를 초과했습니다.`,
+      summaryKo: `64-bit dHash 해밍 거리(${dHashHammingDistance})가 허용 한계(${maxDistance})를 초과했어요.`,
     });
   }
 
@@ -515,7 +515,7 @@ export function verifyHumanStrokeProvenanceRecord(
     contentHashMatched,
     dHashHammingDistance,
     dHashSimilarity,
-    summaryKo: `인간 작화 비중(${(candidate.humanStrokePercent ?? 0).toFixed(1)}%) 및 64-bit dHash 원장 무결성 검증을 통과했습니다.`,
+    summaryKo: `인간 작화 비중(${(candidate.humanStrokePercent ?? 0).toFixed(1)}%) 및 64-bit dHash 원장 무결성 검증을 통과했어요.`,
   });
 }
 

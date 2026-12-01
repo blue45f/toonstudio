@@ -114,7 +114,7 @@ export function AutomationHubPage() {
 
   const save = () => {
     saveIntegrationRecipes(recipes, undefined, ownerKey);
-    setMessage(ko ? "이 브라우저에 자동화 구성을 저장했습니다." : "Automation recipes saved in this browser.");
+    setMessage(ko ? "이 브라우저에 자동화 구성을 저장했어요." : "Automation recipes saved in this browser.");
   };
 
   return (
@@ -122,9 +122,9 @@ export function AutomationHubPage() {
       eyebrow={ko ? "워크플로 · 이벤트" : "Workflow · events"}
       title={ko ? "자동화 허브" : "Automation hub"}
       description={ko
-        ? "제작 이벤트를 일정·회의·파일·업무·알림·게시·서명 작업으로 연결합니다. 활성화 전에 공급자 기능과 운영 설정을 서버에서 검증합니다."
+        ? "제작 이벤트를 일정, 회의, 파일, 업무, 알림, 게시, 서명 작업과 이어요. 켜기 전에 서버가 공급자 기능과 운영 설정을 검증해요."
         : "Connect production events to calendar, meeting, file, task, notification, publishing and signing actions. Provider capability is validated before activation."}
-      art={{ kind: "ai", caption: ko ? "브랜드 콘셉트 아트 · 실제 화면이 아닙니다" : "Brand concept art · not a product screen" }}
+      art={{ kind: "ai", caption: ko ? "브랜드 콘셉트 아트 · 실제 화면이 아니에요" : "Brand concept art · not a product screen" }}
     >
       {!definition || !catalog ? (
         loadError ? (
@@ -158,9 +158,9 @@ export function AutomationHubPage() {
             {recipes.length === 0 ? (
               <ActionableEmptyState
                 icon={Workflow}
-                title={ko ? "아직 준비된 자동화 레시피가 없습니다" : "No automation recipes yet"}
+                title={ko ? "아직 준비된 자동화 레시피가 없어요" : "No automation recipes yet"}
                 description={ko
-                  ? "서버에서 제공하는 레시피 템플릿이 아직 없습니다. 공급자 연동 상태를 연동 센터에서 먼저 확인해 보세요."
+                  ? "서버에서 제공하는 레시피 템플릿이 아직 없어요. 공급자 연동 상태를 연동 센터에서 먼저 확인해 보세요."
                   : "No recipe templates are available from the server yet. Check provider connections in the integration center first."}
                 primary={{ href: "/settings/integrations", label: ko ? "연동 센터 열기" : "Open integration center" }}
               />

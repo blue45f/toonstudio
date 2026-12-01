@@ -291,14 +291,14 @@ export function resolveCharacterBibleMentions(
   const warningsKo: string[] = [];
   if (unresolvedHandles.length > 0) {
     warningsKo.push(
-      `미등록 멘션 ${unresolvedHandles.map((h) => `@${h}`).join(", ")}을 바이블에 추가하면 컷 간 외형 이탈을 막을 수 있습니다.`,
+      `미등록 멘션 ${unresolvedHandles.map((h) => `@${h}`).join(", ")}을 바이블에 추가하면 컷 간 외형 이탈을 막을 수 있어요.`,
     );
   }
   if (uniqueEntries.length === 0) {
-    warningsKo.push("대본에 @유진, @세라처럼 @캐릭터명을 넣으면 머리색·의상·VRM 비율이 자동 고정됩니다.");
+    warningsKo.push("대본에 @유진, @세라처럼 @캐릭터명을 넣으면 머리색·의상·VRM 비율이 자동 고정돼요.");
   }
   if (mirrorState.renderInfluence > 75 && uniqueEntries.length > 0) {
-    warningsKo.push("렌더 영향도가 75%를 넘어 세부 표정선이 변형될 수 있습니다. 35~60% 구간을 권장합니다.");
+    warningsKo.push("렌더 영향도가 75%를 넘어 세부 표정선이 변형될 수 있어요. 35~60% 구간을 권장해요.");
   }
 
   const baseScore = uniqueEntries.length > 0 ? 96 : 58;

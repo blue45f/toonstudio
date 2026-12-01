@@ -314,7 +314,7 @@ describe("Wave 63C: CalmChrome GNB·LNB·탑메뉴·푸터 평면 동선 및 적
     expect(restored.frames[2]?.isCurrentHead).toBe(true);
     expect(restored.frames[2]?.canRestore).toBe(false);
     expect(restored.resumeBreadcrumbKo[0]).toBe("3D/캐릭터");
-    expect(restored.lastActionSummaryKo).toContain("예시 프레임을 선택했습니다.");
+    expect(restored.lastActionSummaryKo).toContain("예시 프레임을 선택했어요.");
   });
 
   it("33. restoreVisualUndoSnapshot이 범위 밖 인덱스를 0과 마지막 인덱스로 안전 클램프한다", () => {

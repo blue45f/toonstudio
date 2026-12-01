@@ -30,7 +30,11 @@ import {
 } from "./studio-stroke-corner-sharpen";
 import type { StudioRuledLineConfig } from "./studio-stroke-ruled-line";
 import type { StudioBrushDabColorShift } from "./studio-brush-material-dynamics";
-import { studioBrushInputColorShift, type StudioBrushInputColorSettings } from "./studio-brush-input-color-dynamics";
+import {
+  studioBrushInputColorShift,
+  studioBrushStrokeSecondaryMix,
+  type StudioBrushInputColorSettings,
+} from "./studio-brush-input-color-dynamics";
 import {
   DEFAULT_STUDIO_RULED_LINE_CONFIG,
   normalizeStudioRuledLineConfig,
@@ -200,12 +204,13 @@ export function studioDabColorFields(
     seed: number;
     maxSpeed: number;
     cspBrushExtensions?: NormalizedStudioCspBrushExtensions | null;
-    colorDynamics?: Readonly<{ inputColor?: StudioBrushInputColorSettings }> | null;
+    colorDynamics?: Readonly<{ inputColor?: StudioBrushInputColorSettings; strokeSecondaryJitter?: number }> | null;
   }>,
   sample: Readonly<{ pressure: number; speed: number; tiltX: number; tiltY: number; twist?: number }>,
 ): { subColorMix?: number; strokeColorShift?: StudioBrushDabColorShift } {
   const config = settings.cspBrushExtensions?.strokeColorAndScale, inputColor = settings.colorDynamics?.inputColor;
-  if (!config && !inputColor) return NO_DAB_COLOR;
+  const strokeSecondary = settings.colorDynamics?.strokeSecondaryJitter;
+  if (!config && !inputColor && !strokeSecondary) return NO_DAB_COLOR;
   let shift: StudioBrushDabColorShift | null = config ? studioStrokeColorShift(config, settings.seed) : null;
   let mix = config ? studioSubColorMixWeight(config, {
     pressure: sample.pressure,
@@ -219,6 +224,8 @@ export function studioDabColorFields(
       shift = [(shift?.[0] ?? 0) + input.hue, (shift?.[1] ?? 0) + input.saturation, shift?.[2] ?? 0, input.lightness];
     }
   }
+  // Procreate Stroke color jitter › Secondary color: one primary→secondary weight for the whole stroke.
+  mix = Math.max(mix, studioBrushStrokeSecondaryMix(strokeSecondary, settings.seed));
   return { ...(mix > 0 ? { subColorMix: mix } : {}), ...(shift ? { strokeColorShift: shift } : {}) };
 }
 

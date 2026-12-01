@@ -266,15 +266,15 @@ export function resolveSaveSyncStatusFromSignals(
   const lastSavedAt = receipt?.savedAtMs ?? 0;
   const lastCheckpointAt = lastSavedAt;
 
-  let summaryText = "모든 작업이 로컬에 안전하게 저장되었습니다.";
+  let summaryText = "모든 작업을 이 기기에 안전하게 저장했어요.";
   if (signals.leadership === "follower") {
-    summaryText = "다른 탭에서 편집 중인 문서입니다. 이 탭의 변경은 저장되지 않습니다.";
+    summaryText = "다른 탭에서 편집 중인 문서예요. 이 탭에서 바꾼 내용은 저장되지 않아요.";
   } else if (failed) {
-    summaryText = "임시저장에 실패했습니다. 작업은 메모리에 남아 있지만 내구 저장되지 않았습니다.";
+    summaryText = "임시저장하지 못했어요. 작업은 메모리에 남아 있지만 아직 안전하게 저장되지 않았어요.";
   } else if (receipt === null) {
-    summaryText = "아직 이 기기에 저장된 기록이 없습니다.";
+    summaryText = "아직 이 기기에 저장된 기록이 없어요.";
   } else if (pending > 0) {
-    summaryText = "최근 변경이 아직 이 기기에 내구 저장되지 않았습니다.";
+    summaryText = "최근 변경이 아직 이 기기에 안전하게 저장되지 않았어요.";
   }
   if (!signals.isOnline) summaryText += " (오프라인 모드)";
 

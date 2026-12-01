@@ -83,7 +83,7 @@ export function StudioSmartShapeEditDialog({ source, onConfirm, onCancel }: {
             if (index % 2 === 0) values.push(`${point},${displayed[index + 1]}`); return values;
           }, []).join(" ")} fill="none" stroke={source.stroke} strokeWidth={Math.max(1, source.strokeWidth)} strokeLinecap="round" strokeLinejoin="round" />
         </svg>
-        <p className="mt-1 text-xs text-fg-3">경로 미리보기 · 브러시의 색상·필압·효과는 확정 후 원래 캔버스에서 유지됩니다.</p>
+        <p className="mt-1 text-xs text-fg-3">경로 미리보기 · 브러시의 색상, 필압, 효과는 확정한 뒤 원래 캔버스에서 그대로 유지돼요.</p>
         <button type="button" className={`${CONTROL} mt-2 w-full`} aria-pressed={showOriginal} onClick={() => setShowOriginal(!showOriginal)}>
           {showOriginal ? "교정 결과 보기" : "원래 자유선과 비교"}
         </button>

@@ -64,7 +64,11 @@ export function countStudioVrmAvatarForgeChanges(
     current.semanticFaceMorphs ?? {},
     reference.semanticFaceMorphs ?? {},
   );
-  count += changedNumericRecord(current.proportions, reference.proportions);
+  // 체형 둘레는 키마다 값으로 센다 — 정규화가 매번 새 객체를 만들어 통째로 참조 비교하면 늘 1개가 바뀐 것으로 셌다.
+  const { bodyShape: currentShape, ...currentProportions } = current.proportions;
+  const { bodyShape: referenceShape, ...referenceProportions } = reference.proportions;
+  count += changedNumericRecord(currentProportions, referenceProportions);
+  count += changedNumericRecord(currentShape ?? {}, referenceShape ?? {});
   count += changedNumericRecord(current.hair, reference.hair);
   const referenceAccents = new Map(
     (reference.faceAccents ?? []).map((accent) => [accent.id, accent] as const),

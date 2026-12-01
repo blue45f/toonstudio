@@ -515,9 +515,9 @@ describe("Wave 113: 결정성 · OKLCH SVG 렌더러 · 한국어 QA 보고서 �
     expect(summary.reportTextKo).toContain("은선 제거(HLR)");
     expect(summary.reportTextKo).toContain("1-바운스 GI 색번짐");
     expect(summary.reportTextKo).toContain("2D 캐릭터 조화");
-    expect(summary.reportTextKo).not.toContain("하는 것을 가능하게 합니다");
-    expect(summary.reportTextKo).not.toContain("직관적인 경험을 제공합니다");
-    expect(summary.reportTextKo).not.toContain("원활한 워크플로우를 보장합니다");
+    expect(summary.reportTextKo).not.toContain("하는 것을 가능하게 해요");
+    expect(summary.reportTextKo).not.toContain("직관적인 경험을 제공해요");
+    expect(summary.reportTextKo).not.toContain("원활한 워크플로우를 보장해요");
   });
 
   it("29. 빈 메쉬와 퇴화(면적 0) 삼각형도 예외나 NaN 없이 우아하게 처리한다", () => {

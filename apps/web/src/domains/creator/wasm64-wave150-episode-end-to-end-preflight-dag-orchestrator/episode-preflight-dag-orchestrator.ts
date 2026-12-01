@@ -170,7 +170,7 @@ export function runEpisodePreflightDag(
         warningCount: 0,
         blockedByGateIds,
         rootBlockerGateIds,
-        summaryKo: `상류 게이트 차단(${rootBlockerGateIds.join(", ")})으로 실행을 자동 생략했습니다.`,
+        summaryKo: `상류 게이트 차단(${rootBlockerGateIds.join(", ")})으로 실행을 자동 생략했어요.`,
       };
       gateResults.push(skippedRecord);
       gateById[gateId] = skippedRecord;
@@ -241,12 +241,12 @@ export function runEpisodePreflightDag(
               code: "GATE_EVALUATOR_EXCEPTION",
               severity: "blocker",
               titleKo: `${gate.labelKo} 평가기 실행 오류`,
-              detailKo: `게이트 평가 중 예외가 발생해 fail-closed로 차단했습니다: ${message}`,
+              detailKo: `게이트 평가 중 예외가 발생해 fail-closed로 차단했어요: ${message}`,
               fixHintKo: "게이트 입력 데이터와 평가기 구현을 점검한 뒤 재실행하세요.",
             },
           ],
           durationMs: gate.estimatedComputeMs,
-          summaryKo: `${gate.labelKo} 평가기 예외로 출고 파이프라인을 차단했습니다.`,
+          summaryKo: `${gate.labelKo} 평가기 예외로 출고 파이프라인을 차단했어요.`,
         };
       }
     } else {
@@ -272,7 +272,7 @@ export function runEpisodePreflightDag(
     );
     const metrics = evaluation.metrics ? { ...evaluation.metrics } : {};
     const summaryKo =
-      evaluation.summaryKo?.trim() || `${gate.labelKo} 게이트 검증을 완료했습니다.`;
+      evaluation.summaryKo?.trim() || `${gate.labelKo} 게이트 검증을 완료했어요.`;
 
     const executedRecord: PreflightGateExecutionRecord = {
       gateId,

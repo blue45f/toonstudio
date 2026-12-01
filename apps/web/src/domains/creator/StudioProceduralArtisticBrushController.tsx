@@ -179,7 +179,7 @@ export function StudioProceduralArtisticBrushController({
         setCapabilityMessage(
           result.message
             ?? (result.available
-              ? "전용 GPU Worker를 사용할 수 있습니다."
+              ? "전용 GPU Worker를 쓸 수 있어요."
               : panelStatusText("studio.panelStatus.proceduralBrush.workerUnavailable", "전용 GPU Worker를 사용할 수 없어요.")),
         );
       })
@@ -210,7 +210,7 @@ export function StudioProceduralArtisticBrushController({
     controller.abort();
     setCancelling(true);
     setError(null);
-    setMessage("절차적 질감 생성을 취소하는 중입니다.");
+    setMessage("절차적 질감 생성을 취소하는 중이에요.");
   };
 
   const closeController = (): void => {
@@ -256,7 +256,7 @@ export function StudioProceduralArtisticBrushController({
         ) return;
         setMessage(
           result?.message
-            ?? "절차적 질감을 새 래스터 레이어에 추가했습니다.",
+            ?? "절차적 질감을 새 래스터 레이어에 추가했어요.",
         );
       })
       .catch((generationError: unknown) => {
@@ -275,7 +275,7 @@ export function StudioProceduralArtisticBrushController({
           setBusy(false);
           setCancelling(false);
           if (controller.signal.aborted) {
-            setMessage("절차적 질감 생성을 취소했습니다.");
+            setMessage("절차적 질감 생성을 취소했어요.");
           }
         }
       });
@@ -366,7 +366,7 @@ export function StudioProceduralArtisticBrushController({
             }
             capabilityMessage={
               cancelling
-                ? "렌더링 자원을 정리하며 취소하는 중입니다."
+                ? "렌더링 자원을 정리하면서 취소하는 중이에요."
                 : capabilityMessage
             }
             disabled={disabled}

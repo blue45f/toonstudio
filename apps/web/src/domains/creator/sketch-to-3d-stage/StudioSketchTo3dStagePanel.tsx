@@ -240,7 +240,7 @@ export function StudioSketchTo3dStagePanel({
       setStatusMessage(
         isEn
           ? `Loaded preset "${preset.labelEn}" and solved pose, camera, and 3-point lighting.`
-          : `"${preset.labelKo}" 프리셋을 불러와 3D 포즈·카메라·조명을 역산했습니다.`,
+          : `"${preset.labelKo}" 프리셋을 불러와 3D 포즈, 카메라, 조명을 역산했어요.`,
       );
     },
     [commitStrokes, isEn],
@@ -289,7 +289,7 @@ export function StudioSketchTo3dStagePanel({
     setStatusMessage(
       isEn
         ? `Added stroke #${nextStrokes.length} and updated 3D stage solution.`
-        : `러프 스트로크 ${nextStrokes.length}획을 반영해 3D 스테이지를 갱신했습니다.`,
+        : `러프 스트로크 ${nextStrokes.length}획을 반영해 3D 스테이지를 갱신했어요.`,
     );
   };
 
@@ -300,7 +300,7 @@ export function StudioSketchTo3dStagePanel({
     setStatusMessage(
       isEn
         ? `Removed last stroke (${nextStrokes.length} remaining).`
-        : `마지막 스트로크를 되돌렸습니다 (남은 획 ${nextStrokes.length}개).`,
+        : `마지막 스트로크를 되돌렸어요 (남은 획 ${nextStrokes.length}개).`,
     );
   };
 
@@ -310,7 +310,7 @@ export function StudioSketchTo3dStagePanel({
     setStatusMessage(
       isEn
         ? "Cleared rough canvas. Draw strokes or choose a preset."
-        : "러프 캔버스를 비웠습니다. 직접 그리거나 프리셋을 선택해 주세요.",
+        : "러프 캔버스를 비웠어요. 직접 그리거나 프리셋을 선택해 주세요.",
     );
   };
 
@@ -347,7 +347,7 @@ export function StudioSketchTo3dStagePanel({
           </div>
           <p className="text-xs text-fg-2">
             {pick(
-              "2D 러프 스트로크(머리·척추·팔다리·소실선·그림자 빗금)에서 VRM 포즈·화각·3점 조명을 동시에 역산합니다.",
+              "2D 러프 스트로크(머리, 척추, 팔다리, 소실선, 그림자 빗금)에서 VRM 포즈, 화각, 3점 조명을 동시에 역산해요.",
               "Simultaneously solves VRM humanoid pose, camera lens/angle, and 3-point lighting from 2D rough strokes.",
             )}
           </p>

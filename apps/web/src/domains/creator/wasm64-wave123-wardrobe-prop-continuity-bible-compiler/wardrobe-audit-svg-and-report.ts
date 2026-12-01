@@ -347,7 +347,7 @@ export function renderWardrobeContinuityTimelineSvg(
   if (audit.cutRows.length === 0) {
     svgParts.push(
       `<rect x="${fmt(tableX)}" y="${fmt(bodyY)}" width="${fmt(tableW)}" height="${fmt(bodyRowsH)}" fill="${OKLCH_PALETTE.cardBg}" stroke="${OKLCH_PALETTE.borderSoft}" stroke-width="1"/>`,
-      `<text x="${fmt(tableX + tableW * 0.5)}" y="${fmt(bodyY + 48)}" text-anchor="middle" font-size="13" fill="${OKLCH_PALETTE.inkSecondary}">검수할 컷 관측 데이터가 아직 없습니다.</text>`,
+      `<text x="${fmt(tableX + tableW * 0.5)}" y="${fmt(bodyY + 48)}" text-anchor="middle" font-size="13" fill="${OKLCH_PALETTE.inkSecondary}">검수할 컷 관측 데이터가 아직 없어요.</text>`,
     );
   } else {
     for (let r = 0; r < audit.cutRows.length; r += 1) {
@@ -414,10 +414,10 @@ export function summarizeWardrobeContinuityAuditKo(
 
   const summaryParagraphKo =
     audit.totalCutsAudited === 0
-      ? `${audit.episodeTitleKo}에 제출된 컷 관측 데이터가 아직 없어 기준 점수 ${audit.continuityScore.toFixed(1)}점으로 대기 상태입니다.`
+      ? `${audit.episodeTitleKo}에 제출된 컷 관측 데이터가 아직 없어 기준 점수 ${audit.continuityScore.toFixed(1)}점으로 대기 상태예요.`
       : audit.findings.length === 0
-        ? `총 ${audit.totalCutsAudited}개 컷(${audit.totalSlotChecks}개 슬롯)을 검수한 결과 의상 손상 인과, 필수 소품, 착용 방향, 공식 배색이 모두 일치해 ${audit.continuityScore.toFixed(1)}점으로 원고 통과 기준을 충족했습니다.`
-        : `총 ${audit.totalCutsAudited}개 컷(${audit.totalSlotChecks}개 슬롯)에서 차단 ${audit.blockerCount}건과 경고 ${audit.warningCount}건이 확인되어 연속성 점수는 ${audit.continuityScore.toFixed(1)}점입니다. 마감 전 아래 수정 항목을 먼저 반영해 주세요.`;
+        ? `총 ${audit.totalCutsAudited}개 컷(${audit.totalSlotChecks}개 슬롯)을 검수한 결과 의상 손상 인과, 필수 소품, 착용 방향, 공식 배색이 모두 일치해 ${audit.continuityScore.toFixed(1)}점으로 원고 통과 기준을 충족했어요.`
+        : `총 ${audit.totalCutsAudited}개 컷(${audit.totalSlotChecks}개 슬롯)에서 차단 ${audit.blockerCount}건과 경고 ${audit.warningCount}건이 확인되어 연속성 점수는 ${audit.continuityScore.toFixed(1)}점이에요. 마감 전 아래 수정 항목을 먼저 반영해 주세요.`;
 
   const damageContinuityNotesKo = audit.findings
     .filter((f) => f.code === "spontaneous-damage-healing")
@@ -462,7 +462,7 @@ export function summarizeWardrobeContinuityAuditKo(
   if (recommendedFixesKo.length > 0) {
     lines.push("", "### 어시스턴트 수정 체크리스트", ...recommendedFixesKo.map((r) => `- ${r}`));
   } else {
-    lines.push("", "### 어시스턴트 수정 체크리스트", "- 수정할 작화 연속성 오류가 없습니다.");
+    lines.push("", "### 어시스턴트 수정 체크리스트", "- 수정할 작화 연속성 오류가 없어요.");
   }
 
   return {

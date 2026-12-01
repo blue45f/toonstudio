@@ -215,7 +215,7 @@ export function verifyManuscriptSnapshotIntegrity(
       status: "corrupt-metadata",
       expectedSha256: "",
       actualSha256: "",
-      reasonKo: "스냅샷 레코드가 비어 있거나 손상되었습니다.",
+      reasonKo: "스냅샷 레코드가 비어 있거나 손상됐어요.",
     };
   }
 
@@ -243,7 +243,7 @@ export function verifyManuscriptSnapshotIntegrity(
       status: "corrupt-metadata",
       expectedSha256,
       actualSha256: "",
-      reasonKo: "스냅샷 헤더 또는 SHA-256 메타데이터가 손상되었습니다.",
+      reasonKo: "스냅샷 헤더 또는 SHA-256 메타데이터가 손상됐어요.",
     };
   }
 
@@ -253,7 +253,7 @@ export function verifyManuscriptSnapshotIntegrity(
       status: "scope-mismatch",
       expectedSha256,
       actualSha256: "",
-      reasonKo: "현재 작품과 다른 작품의 스냅샷이어서 적용을 차단했습니다.",
+      reasonKo: "현재 작품과 다른 작품의 스냅샷이어서 적용을 차단했어요.",
     };
   }
 
@@ -266,7 +266,7 @@ export function verifyManuscriptSnapshotIntegrity(
       status: "corrupt-byte-length",
       expectedSha256,
       actualSha256,
-      reasonKo: `스냅샷 크기가 일치하지 않습니다 (기록 ${snapshot.byteLength}B · 실제 ${encoded.byteLength}B).`,
+      reasonKo: `스냅샷 크기가 일치하지 않아요 (기록 ${snapshot.byteLength}B · 실제 ${encoded.byteLength}B).`,
     };
   }
 
@@ -276,7 +276,7 @@ export function verifyManuscriptSnapshotIntegrity(
       status: "corrupt-hash-mismatch",
       expectedSha256,
       actualSha256,
-      reasonKo: "SHA-256 무결성 해시가 일치하지 않아 손상된 스냅샷으로 판정했습니다.",
+      reasonKo: "SHA-256 무결성 해시가 일치하지 않아 손상된 스냅샷으로 판정했어요.",
     };
   }
 
@@ -289,7 +289,7 @@ export function verifyManuscriptSnapshotIntegrity(
           status: "corrupt-json",
           expectedSha256,
           actualSha256,
-          reasonKo: "스냅샷 원고 본문이 유효한 JSON 문서 객체가 아닙니다.",
+          reasonKo: "스냅샷 원고 본문이 유효한 JSON 문서 객체가 아니에요.",
         };
       }
     } catch {
@@ -298,7 +298,7 @@ export function verifyManuscriptSnapshotIntegrity(
         status: "corrupt-json",
         expectedSha256,
         actualSha256,
-        reasonKo: "스냅샷 원고 JSON 구문이 손상되어 복구할 수 없습니다.",
+        reasonKo: "스냅샷 원고 JSON 구문이 손상되어 복구할 수 없어요.",
       };
     }
   }
@@ -308,7 +308,7 @@ export function verifyManuscriptSnapshotIntegrity(
     status: "verified",
     expectedSha256,
     actualSha256,
-    reasonKo: "SHA-256 무결성 검증을 통과했습니다.",
+    reasonKo: "SHA-256 무결성 검증을 통과했어요.",
   };
 }
 
@@ -342,7 +342,7 @@ export function evaluateSnapshotTimeline(
       verifiedCount: 0,
       corruptedCount: 0,
       entries: [],
-      summaryKo: "저장된 로컬 타임머신 스냅샷이 아직 없습니다.",
+      summaryKo: "저장된 로컬 타임머신 스냅샷이 아직 없어요.",
     };
   }
 
@@ -358,7 +358,7 @@ export function evaluateSnapshotTimeline(
           status: "corrupt-json",
           expectedSha256: "",
           actualSha256: "",
-          reasonKo: item.parseErrorKo ?? "스냅샷 파일을 읽거나 JSON으로 해석하지 못했습니다.",
+          reasonKo: item.parseErrorKo ?? "스냅샷 파일을 읽거나 JSON으로 해석하지 못했어요.",
         };
 
     const snapshotId = typeof rec?.snapshotId === "string" && rec.snapshotId.trim()
@@ -418,14 +418,14 @@ export function evaluateSnapshotTimeline(
   if (latestEntry?.integrity.valid) {
     recoveryStatus = "healthy";
     summaryKo = corruptedCount === 0
-      ? `최신 스냅샷(#${latestEntry.revision}) 포함 ${verifiedCount}건 모두 SHA-256 무결성 정상입니다.`
-      : `최신 스냅샷(#${latestEntry.revision})은 정상이며 이전 손상 기록 ${corruptedCount}건을 격리 표기했습니다.`;
+      ? `최신 스냅샷(#${latestEntry.revision}) 포함 ${verifiedCount}건 모두 SHA-256 무결성 정상이에요.`
+      : `최신 스냅샷(#${latestEntry.revision})은 정상이며 이전 손상 기록 ${corruptedCount}건을 격리 표기했어요.`;
   } else if (selfHealed && targetEntry) {
     recoveryStatus = "auto-recovered";
-    summaryKo = `최신 스냅샷 손상을 감지해 직전 정상 스냅샷(#${targetEntry.revision} · ${targetEntry.label})을 자동 복구 대상으로 선출했습니다.`;
+    summaryKo = `최신 스냅샷 손상을 감지해 직전 정상 스냅샷(#${targetEntry.revision} · ${targetEntry.label})을 자동 복구 대상으로 선출했어요.`;
   } else {
     recoveryStatus = "unrecoverable";
-    summaryKo = `검증된 정상 스냅샷이 없습니다 (손상 ${corruptedCount}건). 외부 백업 파일에서 복원해 주세요.`;
+    summaryKo = `검증된 정상 스냅샷이 없어요 (손상 ${corruptedCount}건). 외부 백업 파일에서 복원해 주세요.`;
   }
 
   return {
@@ -457,7 +457,7 @@ function buildSnapshotOpfsPath(projectId: string, revision: number, snapshotId: 
   const paddedRevision = String(Math.max(0, revision)).padStart(6, "0");
   const path = `timemachine/${projectSlug}/snapshot-${paddedRevision}-${snapshotSlug}.json`;
   if (!isValidStudioOpfsPath(path)) {
-    throw new Error(`유효하지 않은 스냅샷 저장 경로입니다: ${path}`);
+    throw new Error(`유효하지 않은 스냅샷 저장 경로예요: ${path}`);
   }
   return path;
 }
@@ -553,7 +553,7 @@ export function createOpfsSnapshotTimeMachine(
           fallbackId,
           fallbackRevision,
           fallbackByteLength: bytes.byteLength,
-          parseErrorKo: "OPFS 스냅샷 파일이 비정상 종료로 손상(JSON 파싱 실패)되었습니다.",
+          parseErrorKo: "OPFS 스냅샷 파일이 비정상 종료로 손상(JSON 파싱 실패)됐어요.",
         });
       }
     }

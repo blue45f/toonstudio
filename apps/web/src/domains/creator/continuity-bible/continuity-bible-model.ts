@@ -246,7 +246,7 @@ export function evaluateCharacterContinuity(
         severity: "warn",
         sinceEpisode: activeOutfit.activeFromEpisode,
         headlineKo: `${episode}화 복장 전환 확인 (${previousOutfit.label} → ${activeOutfit.label})`,
-        actionHintKo: `직전 ${previousEpisode}화 복장과 달라졌습니다. 환복 컷이나 시간 경과 연출이 있는지 확인 후 체크하세요.`,
+        actionHintKo: `직전 ${previousEpisode}화 복장과 달라졌어요. 환복 컷이나 시간 경과 연출이 있는지 확인 후 체크하세요.`,
       });
     } else if (!outfitChecked) {
       warnings.push({
@@ -293,8 +293,8 @@ export function evaluateCharacterContinuity(
         sinceEpisode: scar.sinceEpisode,
         headlineKo: `${scar.sinceEpisode}화 ${scar.locationKo} 누락 체크`,
         actionHintKo: carried
-          ? `${scar.sinceEpisode}화에서 생긴 표식이 이전 화(${previousEpisode}화)부터 이어집니다. 좌우 반전 컷에서도 방향이 뒤집히지 않았는지 점검하세요.`
-          : `이번 ${episode}화에서 새로 발생하는 상처·흉터입니다. 발생 직후 컷부터 일관되게 그려졌는지 확인하세요.`,
+          ? `${scar.sinceEpisode}화에서 생긴 표식이 이전 화(${previousEpisode}화)부터 이어져요. 좌우 반전 컷에서도 방향이 뒤집히지 않았는지 점검하세요.`
+          : `이번 ${episode}화에서 새로 발생하는 상처·흉터예요. 발생 직후 컷부터 일관되게 그려졌는지 확인하세요.`,
       });
     }
   }
@@ -327,7 +327,7 @@ export function evaluateCharacterContinuity(
         severity: "warn",
         sinceEpisode: prop.sinceEpisode,
         headlineKo: `${prop.sinceEpisode}화 핵심 소품(${prop.label}) 누락 체크`,
-        actionHintKo: `주로 ${handPreferenceLabelKo(prop.handPreference)}에 착용/지참하는 소품입니다. 클로즈업·전신 컷에서 빠지지 않았는지 확인하세요.`,
+        actionHintKo: `주로 ${handPreferenceLabelKo(prop.handPreference)}에 착용/지참하는 소품이에요. 클로즈업·전신 컷에서 빠지지 않았는지 확인하세요.`,
       });
     }
   }

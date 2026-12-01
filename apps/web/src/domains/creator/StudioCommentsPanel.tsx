@@ -1012,7 +1012,7 @@ export function StudioCommentsPanel({
             <h2 id={titleId} className="text-sm font-bold text-fg">
               {composerExpanded ? "새 댓글" : "검토 댓글"}
             </h2>
-            <span className="inline-flex items-center gap-1 rounded-md border border-cool/30 bg-cool/10 px-1.5 py-0.5 text-[0.62rem] font-semibold text-cool" title={storageMode === "team" ? "팀 댓글 서버에 안전하게 동기화됩니다." : "프로젝트 파일에 댓글이 함께 저장됩니다."}>
+            <span className="inline-flex items-center gap-1 rounded-md border border-cool/30 bg-cool/10 px-1.5 py-0.5 text-[0.62rem] font-semibold text-cool" title={storageMode === "team" ? "팀 댓글 서버와 안전하게 동기화돼요." : "댓글이 프로젝트 파일에 함께 저장돼요."}>
               <HardDrive size={10} aria-hidden />
               {storageMode === "team" ? "팀 동기화" : "문서 저장"}
             </span>
@@ -1049,7 +1049,7 @@ export function StudioCommentsPanel({
             onClick={onClose}
             aria-label={composerExpanded ? "댓글 작성 닫기" : "검토 댓글 닫기"}
             title={ownedReplyThreadId && ownedReplyBody.trim()
-              ? "닫기 · 작성 중인 답글은 유지됩니다"
+              ? "닫아도 작성 중인 답글은 남아 있어요"
               : "닫기 (Esc)"}
             className="grid size-11 shrink-0 place-items-center rounded-lg border border-line bg-card text-fg-3 transition-colors hover:bg-raised hover:text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:size-9"
           >
@@ -1199,7 +1199,7 @@ export function StudioCommentsPanel({
                     onArmPinPlacement();
                   }}
                   className={QUIET_BUTTON_CLASS}
-                  title="캔버스를 한 번 클릭한 뒤 그 자리에서 바로 댓글을 작성합니다"
+                  title="캔버스를 한 번 클릭하면 그 자리에 바로 댓글을 쓸 수 있어요"
                 >
                   <MapPin size={13} aria-hidden />
                   위치 찍고 댓글
@@ -1212,7 +1212,7 @@ export function StudioCommentsPanel({
                   ? newThreadDisabledReasonId
                   : undefined}
                 title={currentSelectionCommentDisabledReason
-                  ?? "현재 선택한 페이지, 컷 또는 요소에 댓글을 남깁니다"}
+                  ?? "지금 선택한 페이지, 컷, 요소에 댓글을 남겨요"}
                 onClick={() => {
                   if (!closeReplyEditor({ protectDraft: true })) return;
                   setComposerAnchor(activeAnchor);
@@ -1307,7 +1307,7 @@ export function StudioCommentsPanel({
                   aria-label="캔버스 열린 댓글 핀 표시"
                   onClick={onTogglePinsHidden}
                   className={`${QUIET_BUTTON_CLASS} shrink-0 px-3 sm:px-2.5`}
-                  title={pinsHidden ? "캔버스 댓글 핀을 다시 표시합니다 (Shift+C)" : "캔버스 댓글 핀을 숨깁니다 (Shift+C)"}
+                  title={pinsHidden ? "캔버스 댓글 핀을 다시 보여 줘요 (Shift+C)" : "캔버스 댓글 핀을 숨겨요 (Shift+C)"}
                 >
                   {pinsHidden ? <Eye size={13} aria-hidden /> : <EyeOff size={13} aria-hidden />}
                   <span className="sr-only sm:not-sr-only">{pinsHidden ? "핀 표시" : "핀 숨김"}</span>
@@ -1320,7 +1320,7 @@ export function StudioCommentsPanel({
                   aria-label={readMutation === "all" ? frozenStatusText("studio.frozenStatus.comments.markAllBusy", "모든 댓글 읽음 처리 중") : "모든 댓글 읽음 처리"}
                   onClick={() => void markAllRead()}
                   className={`${QUIET_BUTTON_CLASS} shrink-0 px-3 sm:px-2.5`}
-                  title="현재 읽지 않은 팀 댓글을 모두 읽음 처리합니다"
+                  title="읽지 않은 팀 댓글을 모두 읽음으로 표시해요"
                 >
                   <CheckCheck size={13} aria-hidden />
                   <span className="sr-only sm:not-sr-only">{readMutation === "all" ? frozenStatusText("studio.frozenStatus.comments.processing", "처리 중") : "모두 읽음"}</span>
@@ -1528,7 +1528,7 @@ export function StudioCommentsPanel({
                             {isReadOnlyArchive ? (
                               <span
                                 className="inline-flex items-center gap-1 rounded-md border border-line bg-raised px-1.5 py-0.5 text-[0.62rem] font-semibold text-fg-2"
-                                title="팀 댓글 도입 전에 문서에 저장된 댓글입니다. 내용과 위치만 보존됩니다."
+                                title="팀 댓글 기능이 생기기 전에 문서에 저장된 댓글이에요. 내용과 위치만 남아 있어요."
                               >
                                 <HardDrive size={10} aria-hidden />
                                 로컬 보관본 · 읽기 전용
@@ -1621,7 +1621,7 @@ export function StudioCommentsPanel({
                             void markThreadRead(thread.id);
                           }}
                           className="group mt-2 block min-h-11 w-full rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-raised/65 focus-visible:bg-raised/65 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                          title="클릭해 바로 답글을 작성합니다"
+                          title="클릭하면 바로 답글을 쓸 수 있어요"
                         >
                           <span className="block whitespace-pre-wrap break-words text-sm leading-6 text-fg">
                             {thread.body}
@@ -1861,7 +1861,7 @@ export function StudioCommentsPanel({
                             </div>
                             <span
                               className="inline-flex min-h-7 shrink-0 items-center gap-1 rounded-md border border-good/30 bg-good/10 px-2 text-[0.62rem] font-semibold text-good"
-                              title="댓글 내용은 서버나 외부 AI로 전송되지 않습니다."
+                              title="댓글 내용은 서버나 외부 AI로 보내지 않아요."
                             >
                               <ShieldCheck size={11} aria-hidden />
                               로컬 규칙 기반
@@ -1920,8 +1920,8 @@ export function StudioCommentsPanel({
                             >
                               {taskConversionDisabledReason
                                 ?? (thread.assignee
-                                  ? `현재 담당자 ${thread.assignee.displayName}에서 ${currentActor.displayName}(으)로 변경합니다.`
-                                  : `${currentActor.displayName}을(를) 이 댓글의 담당자로 지정합니다.`)}
+                                  ? `담당자를 ${thread.assignee.displayName}에서 ${currentActor.displayName}(으)로 바꿔요.`
+                                  : `${currentActor.displayName}을(를) 이 댓글의 담당자로 지정해요.`)}
                             </p>
                             <button
                               type="button"
@@ -2048,7 +2048,7 @@ export function StudioCommentsPanel({
                             </div>
                           </div>
                           <p className="mt-2 text-[0.65rem] leading-relaxed text-fg-3">
-                            표시 이름만 문서에 저장됩니다. 계정 조회나 서버 권한 부여는 하지 않아요.
+                            표시 이름만 문서에 저장돼요. 계정을 조회하거나 서버 권한을 주지는 않아요.
                           </p>
                         </form>
                       )}

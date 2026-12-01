@@ -181,7 +181,7 @@ export function StudioErgonomicsMasterPanel(props: StudioErgonomicsMasterPanelPr
       profileName, presetId, platform, exportedAtIso: new Date().toISOString(), bindings,
     });
     setJsonBuffer(serialized);
-    setJsonNotice({ tone: "good", text: pick("현재 20종 단축키 프로필을 v1 JSON으로 직렬화했습니다.", "Exported 20 commands as v1 profile JSON.") });
+    setJsonNotice({ tone: "good", text: pick("현재 20종 단축키 프로필을 v1 JSON으로 직렬화했어요.", "Exported 20 commands as v1 profile JSON.") });
   };
 
   const handleImportJson = (): void => {
@@ -248,7 +248,7 @@ export function StudioErgonomicsMasterPanel(props: StudioErgonomicsMasterPanelPr
       className={`space-y-4 rounded-xl border border-line bg-panel p-4 text-fg [word-break:keep-all] ${className ?? ""}`}
     >
       <p data-testid="ergonomics-example-scope" className="text-xs text-fg-2">
-        {pick("독립 예제 · OS·기기를 탐지하지 않으며 실제 단축키·앱 설정·손바닥 방지를 변경하지 않습니다. DOM 접근성 검사와 의료·난독 진단이 아닙니다. 입력은 닫으면 사라지므로 필요한 JSON은 복사해 주세요.", "Standalone example. No OS/device detection or real shortcuts, app settings, or palm rejection changes. This is not a DOM accessibility or medical assessment. Closing discards inputs; copy any JSON you need.")}
+        {pick("따로 떨어진 예제예요. OS나 기기를 알아내지 않고, 실제 단축키, 앱 설정, 손바닥 인식 방지를 바꾸지 않아요. DOM 접근성 검사나 의료·난독 진단도 아니에요. 입력은 닫으면 사라지니 필요한 JSON은 복사해 두세요.", "Standalone example. No OS/device detection or real shortcuts, app settings, or palm rejection changes. This is not a DOM accessibility or medical assessment. Closing discards inputs; copy any JSON you need.")}
       </p>
       <fieldset disabled={action.pending || action.error !== null} aria-busy={action.pending} className="min-w-0 space-y-4 border-0 p-0">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
@@ -261,7 +261,7 @@ export function StudioErgonomicsMasterPanel(props: StudioErgonomicsMasterPanelPr
           </div>
           <p className="text-xs text-fg-2">
             {pick(
-              "도구별 단축키 예제를 정규화하고, 고정 화면 크기와 타이포그래피 입력값으로 배치·가독성 규칙을 비교합니다.",
+              "도구별 단축키 예제를 정규화하고, 고정 화면 크기와 타이포그래피 입력값으로 배치·가독성 규칙을 비교해요.",
               "Normalize example keymaps and compare layout and readability rules using fixed viewport and typography inputs.",
             )}
           </p>
@@ -272,7 +272,7 @@ export function StudioErgonomicsMasterPanel(props: StudioErgonomicsMasterPanelPr
         </span>
       </header>
 
-      <div role="tablist" aria-label={pick("인체공학 마스터 기능 탭", "Ergonomics master feature tabs")} className="flex flex-wrap gap-2">
+      <div role="tablist" aria-label={pick("인체공학 기능 탭", "Ergonomics master feature tabs")} className="flex flex-wrap gap-2">
         {tabs.map((tab) => (
           <button
             key={tab.id} type="button" role="tab" id={`${uid}-tab-${tab.id}`}
@@ -596,7 +596,7 @@ export function StudioErgonomicsMasterPanel(props: StudioErgonomicsMasterPanelPr
                 className="rounded-lg border border-line bg-canvas p-3 text-fg"
               >
                 {pick(
-                  "한글 어절 줄바꿈과 글자 간격을 비교하는 예제입니다. 버튼 크기·포커스 링·모션 처리는 실제 화면에서 별도로 확인해야 합니다.",
+                  "한글 어절 줄바꿈과 글자 간격을 비교하는 예제예요. 버튼 크기·포커스 링·모션 처리는 실제 화면에서 별도로 확인해야 해요.",
                   "This sample compares Hangul wrapping and spacing. Target size, focus rings, and motion behavior require separate checks in the actual screen.",
                 )}
               </div>
@@ -607,7 +607,7 @@ export function StudioErgonomicsMasterPanel(props: StudioErgonomicsMasterPanelPr
                 </div>
               ) : (
                 <div className="rounded-md border border-good bg-good-soft p-2.5 text-xs font-medium text-good">
-                  {pick("입력한 예제 항목이 이 계산의 기준을 충족합니다. 앱 전체의 WCAG 준수나 의학적 효과를 인증하지 않습니다.", "The provided example fields meet these model rules. This does not certify app-wide WCAG compliance or medical effects.")}
+                  {pick("입력한 예제 항목이 이 계산의 기준을 충족해요. 앱 전체의 WCAG 준수나 의학적 효과를 인증하지 않아요.", "The provided example fields meet these model rules. This does not certify app-wide WCAG compliance or medical effects.")}
                 </div>
               )}
             </div>
@@ -618,7 +618,7 @@ export function StudioErgonomicsMasterPanel(props: StudioErgonomicsMasterPanelPr
       {action.pending && <p role="status">{pick("예제 콜백 응답을 기다리고 있어요.", "Waiting for the example callback.")}</p>}
       {action.error !== null && (
         <div role="alert" className="space-y-2 text-xs text-bad">
-          <p>{pick("콜백을 완료하지 못했습니다. 입력과 이전 결과는 유지됩니다.", "The callback failed. Inputs and previous results are kept.")} {action.error}</p>
+          <p>{pick("콜백을 완료하지 못했어요. 입력과 이전 결과는 유지돼요.", "The callback failed. Inputs and previous results are kept.")} {action.error}</p>
           <button type="button" onClick={action.retry} className={PILL_BTN}>{pick("같은 입력으로 다시 시도", "Retry Same Input")}</button>
           <button type="button" onClick={action.reset} className={PILL_BTN}>{pick("오류 닫고 수정", "Dismiss and Edit")}</button>
         </div>

@@ -43,10 +43,10 @@ export const CROP_RESIZE_HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] 
 
 /** 비율 프리셋 칩 목록 — 패널에서 id/라벨/설명으로 사용. */
 export const CROP_ASPECTS: { id: CropAspectId; label: string; ratio: number | null; tip: string }[] = [
-  { id: "free", label: "자유", ratio: null, tip: "비율 제한 없이 자유롭게 조절합니다." },
-  { id: "1:1", label: "1:1", ratio: 1, tip: "정사각형(프로필·썸네일) 비율로 잠급니다." },
-  { id: "4:3", label: "4:3", ratio: 4 / 3, tip: "4:3 표준 가로 비율로 잠급니다." },
-  { id: "16:9", label: "16:9", ratio: 16 / 9, tip: "16:9 와이드 비율로 잠급니다." },
+  { id: "free", label: "자유", ratio: null, tip: "비율 제한 없이 자유롭게 조절해요." },
+  { id: "1:1", label: "1:1", ratio: 1, tip: "프로필이나 썸네일에 쓰는 정사각형 비율로 고정해요." },
+  { id: "4:3", label: "4:3", ratio: 4 / 3, tip: "4:3 표준 가로 비율로 고정해요." },
+  { id: "16:9", label: "16:9", ratio: 16 / 9, tip: "16:9 와이드 비율로 고정해요." },
 ];
 
 /** 비율 프리셋 id → 표시 비율(w/h). 자유·미지정은 null. */

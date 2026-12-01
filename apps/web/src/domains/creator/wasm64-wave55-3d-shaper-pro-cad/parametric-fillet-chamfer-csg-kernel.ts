@@ -296,7 +296,7 @@ export function applyParametricEdgeBevel(
   input: ParametricEdgeBevelInput,
 ): ParametricEdgeBevelResult {
   if (!Number.isFinite(input.radiusMeters) || input.radiusMeters <= 1e-5) {
-    throw new Error("베벨 반경(radiusMeters)은 0보다 큰 유한한 미터 값이어야 합니다.");
+    throw new Error("베벨 반경(radiusMeters)은 0보다 큰 유한한 미터 값이어야 해요.");
   }
   const segments = clampNumber(Math.floor(input.segments ?? 1), 1, 8);
   const minDihedralRad = ((input.minDihedralAngleDeg ?? 25) * Math.PI) / 180;

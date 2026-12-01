@@ -72,7 +72,7 @@ export function PersonalRuntimeWorkspace() {
 
   const [mode, setMode] = useState<PersonalInferenceMode>("image-to-video");
   const [file, setFile] = useState<File | null>(null);
-  const [prompt, setPrompt] = useState(() => bt("캐릭터의 외형과 색상을 유지하고 자연스럽게 눈을 깜빡이며 옷자락이 움직입니다.", "Keep the character's look and colors; blink naturally while the clothes sway."));
+  const [prompt, setPrompt] = useState(() => bt("캐릭터의 외형과 색상을 유지하고 자연스럽게 눈을 깜빡이며 옷자락이 움직여요.", "Keep the character's look and colors; blink naturally while the clothes sway."));
   const [negative, setNegative] = useState("");
   const [seed, setSeed] = useState(42);
   const [frames, setFrames] = useState(49);

@@ -65,7 +65,7 @@ describe("approved immutable review showcase", () => {
     mocks.list.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ items: [first], nextCursor: null });
     render(<MemoryRouter><StudioPinnedReviewShowcasePage /></MemoryRouter>);
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("공개 승인본 목록을 불러오지 못했습니다.");
+    expect(alert.textContent).toContain("공개 승인본 목록을 불러오지 못했어요.");
     expect(screen.getByRole("link", { name: "샘플 검수 흐름 보기" }).getAttribute("href")).toBe("/production/projects/sample-project/episodes/episode-12");
     fireEvent.click(screen.getByRole("button", { name: "다시 확인" }));
     expect(await screen.findByRole("heading", { name: first.title })).toBeTruthy();
@@ -75,7 +75,7 @@ describe("approved immutable review showcase", () => {
   it("keeps ordinary works separate when no approved showcase snapshot exists", async () => {
     mocks.list.mockResolvedValue({ items: [], nextCursor: null });
     render(<MemoryRouter><StudioPinnedReviewShowcasePage /></MemoryRouter>);
-    expect(await screen.findByRole("heading", { name: "현재 공개 중인 승인본이 없습니다" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "현재 공개 중인 승인본이 없어요" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "일반 작품 전시로 돌아가기" }).getAttribute("href")).toBe("/showcase");
   });
 

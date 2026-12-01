@@ -18,17 +18,17 @@ export interface VoiceGuideScript {
 export const VOICE_GUIDE_SCRIPTS: Record<VoiceGuideScriptId, VoiceGuideScript> = {
   home: {
     id: "home",
-    ko: "툰스튜디오에 오신 것을 환영합니다. 콘티, 작화, 채색부터 연재까지 — 웹툰 창작의 전 과정을 한 곳에서 시작해 보세요.",
+    ko: "툰스튜디오에 오신 걸 환영해요. 콘티와 작화, 채색부터 연재까지 웹툰 작업 전 과정을 한곳에서 시작해 보세요.",
     en: "Welcome to ToonStudio. From storyboards to artwork, coloring, and serialization — start your entire webtoon workflow in one place.",
   },
   studio: {
     id: "studio",
-    ko: "크리에이터 스튜디오입니다. 새 작품을 만들고, 회차별 원고와 마감 일정을 관리할 수 있습니다. 왼쪽 도구 모음에서 브러시와 3D 데생 인형을 사용해 보세요.",
+    ko: "크리에이터 스튜디오예요. 새 작품을 만들고 회차별 원고와 마감 일정을 관리할 수 있어요. 왼쪽 도구 모음에서 브러시와 3D 데생 인형을 써 보세요.",
     en: "This is the creator studio. Create new works and manage episode manuscripts and deadlines. Try the brushes and 3D drawing figures in the left toolbar.",
   },
   pricing: {
     id: "pricing",
-    ko: "요금제 안내입니다. 무료 플랜으로 창작 도구를 자유롭게 사용해 보고, 필요할 때 Pro로 업그레이드할 수 있습니다.",
+    ko: "요금제 안내예요. 무료 플랜으로 창작 도구를 마음껏 써 보고, 필요할 때 Pro로 업그레이드할 수 있어요.",
     en: "Here are our plans. Start free with full creative tools, and upgrade to Pro whenever you need more.",
   },
   "product-tour": {

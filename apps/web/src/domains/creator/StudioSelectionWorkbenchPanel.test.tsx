@@ -110,7 +110,7 @@ describe("StudioSelectionWorkbenchPanel", () => {
       selection: { ...emptyPixelSelection(), invert: true },
     });
     expect(openingButtonForLabel(fullImage, "선택 경계 균형 스무딩")).toContain('disabled=""');
-    expect(fullImage).toContain("자유형 또는 점이 충분한 선택 경계");
+    expect(fullImage).toContain("자유형 선택 경계나 점이 충분한 선택 경계");
   });
 
   it("locks all entry points while another pixel operation is busy", () => {

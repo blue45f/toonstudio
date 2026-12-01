@@ -60,7 +60,7 @@ export function StudioInkWashPanel({
           onClick={onReset}
           disabled={isIdentity}
           className={buttonClass({ size: "sm", variant: "quiet" })}
-          title="수묵·번짐·종이결 재질을 제거하고 원본으로 되돌립니다."
+          title="수묵, 번짐, 종이결 재질을 없애고 원본으로 되돌려요."
         >
           <RotateCcw className="size-3.5" />
           원본으로
@@ -68,7 +68,7 @@ export function StudioInkWashPanel({
       </div>
 
       <p className="text-[0.68rem] leading-relaxed text-fg-3">
-        원본을 바꾸지 않고 먹의 농담, 젖은 번짐, 한지 섬유와 안료 과립을 합성합니다. 사진·AI 소스·3D 배경 캡처에도 같은 결과로 적용돼요.
+        원본을 바꾸지 않고 먹의 농담, 젖은 번짐, 한지 섬유와 안료 과립을 합성해요. 사진, AI 소스, 3D 배경 캡처에도 같은 결과로 적용돼요.
       </p>
 
       <div className="flex flex-wrap gap-1.5">
@@ -118,7 +118,7 @@ export function StudioInkWashPanel({
         <span className="flex items-center gap-1.5">
           <StudioPanelChip
             onClick={() => onPatch({ seed: nextSeed(value.seed) })}
-            title="안료 과립과 한지 무늬를 결정적으로 다시 뽑습니다. 같은 시드는 언제나 같은 결과입니다."
+            title="안료 과립과 한지 무늬를 새 시드로 다시 뽑아요. 같은 시드는 언제나 같은 결과를 내요."
           >
             <RefreshCw className="size-3" aria-hidden /> 새 무늬
           </StudioPanelChip>

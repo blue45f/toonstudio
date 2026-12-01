@@ -491,6 +491,6 @@ describe("studio reference-board archive bridge", () => {
       () => false,
       { didApply: (value) => value },
       dependencies,
-    )).rejects.toThrow("안전하게 되돌리지 못했습니다");
+    )).rejects.toThrow("안전하게 되돌리지 못했어요");
   });
 });

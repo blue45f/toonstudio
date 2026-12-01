@@ -311,12 +311,12 @@ function getCompletedStagesFromChunks(chunks: readonly RenderChunkTask[]): Rende
 }
 
 function requireFiniteRange(value: number, label: string, min: number, max = Number.MAX_VALUE): void {
-  if (!Number.isFinite(value) || value < min || value > max) throw new RangeError(`${label}: 유한한 ${min}~${max} 값이 필요합니다.`);
+  if (!Number.isFinite(value) || value < min || value > max) throw new RangeError(`${label}: 유한한 ${min}~${max} 값이 필요해요.`);
 }
 
 function requireUniqueIds(ids: readonly string[], label: string): void {
   if (ids.length === 0 || ids.some((id) => !id.trim()) || new Set(ids).size !== ids.length) {
-    throw new Error(`${label}: 비어 있지 않은 고유 ID가 필요합니다.`);
+    throw new Error(`${label}: 비어 있지 않은 고유 ID가 필요해요.`);
   }
 }
 
@@ -329,18 +329,18 @@ export function createRenderFarmPlan(
   requireUniqueIds(job.cutIds, "컷");
   requireUniqueIds(nodes.map((node) => node.id), "노드");
   requireFiniteRange(job.tilesPerCut, "컷당 타일", 1, 4);
-  if (!Number.isInteger(job.tilesPerCut)) throw new RangeError("컷당 타일은 정수여야 합니다.");
+  if (!Number.isInteger(job.tilesPerCut)) throw new RangeError("컷당 타일은 정수여야 해요.");
   requireFiniteRange(job.globalMemoryBudgetMb, "전체 메모리 예산", Number.MIN_VALUE);
   const highPct = job.backpressureHighPct ?? 80;
   const criticalPct = job.backpressureCriticalPct ?? 92;
   requireFiniteRange(highPct, "백프레셔 경고", Number.MIN_VALUE, 100);
   requireFiniteRange(criticalPct, "백프레셔 상한", highPct, 100);
-  if (criticalPct === highPct) throw new RangeError("백프레셔 상한은 경고보다 커야 합니다.");
+  if (criticalPct === highPct) throw new RangeError("백프레셔 상한은 경고보다 커야 해요.");
   for (const node of nodes) {
     requireFiniteRange(node.throughputMultiplier, "노드 처리량 배율", Number.MIN_VALUE);
     requireFiniteRange(node.memoryBudgetMb, "노드 메모리 예산", Number.MIN_VALUE);
     requireFiniteRange(node.maxConcurrentChunks, "노드 동시 작업 수", 1);
-    if (!Number.isInteger(node.maxConcurrentChunks)) throw new RangeError("노드 동시 작업 수는 정수여야 합니다.");
+    if (!Number.isInteger(node.maxConcurrentChunks)) throw new RangeError("노드 동시 작업 수는 정수여야 해요.");
     for (const value of [node.rttMs, node.jitterMs, node.baselineRttMs, node.baselineJitterMs]) requireFiniteRange(value, "노드 지연 가정값", 0);
     requireFiniteRange(node.packetLossPct, "패킷 손실 가정값", 0, 100);
     requireFiniteRange(node.thermalLoadPct, "온도 부하 가정값", 0, 100);
@@ -639,7 +639,7 @@ export function runOneClickSixPassRender(
   const maxTicks = options?.maxTicks ?? 120;
   requireFiniteRange(tickDurationMs, "틱 시간", Number.MIN_VALUE);
   requireFiniteRange(maxTicks, "최대 틱 수", 1, 10000);
-  if (!Number.isInteger(maxTicks)) throw new RangeError("최대 틱 수는 정수여야 합니다.");
+  if (!Number.isInteger(maxTicks)) throw new RangeError("최대 틱 수는 정수여야 해요.");
   let current = initialState;
   for (let i = 0; i < maxTicks; i += 1) {
     if (current.status === "completed") break;

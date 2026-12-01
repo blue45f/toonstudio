@@ -504,8 +504,8 @@ describe("Wave 145 — 액션 컷 히트스톱·스미어 잔상 및 모션 호 
       const report = summarizeActionImpactSequenceKo(seq);
       expect(report.headlineKo).toContain("혈풍 일섬 결정타");
       expect(report.summaryParagraphKo).toContain("히트스톱");
-      expect(report.summaryParagraphKo).not.toContain("하는 것을 가능하게 합니다");
-      expect(report.summaryParagraphKo).not.toContain("원활한 워크플로우를 보장합니다");
+      expect(report.summaryParagraphKo).not.toContain("하는 것을 가능하게 해요");
+      expect(report.summaryParagraphKo).not.toContain("원활한 워크플로우를 보장해요");
       expect(report.checklistKo.length).toBeGreaterThanOrEqual(5);
       expect(report.actionSequenceSha256Hex).toBe(seq.actionSequenceSha256Hex);
       expect(report.wcagCompliant).toBe(true);

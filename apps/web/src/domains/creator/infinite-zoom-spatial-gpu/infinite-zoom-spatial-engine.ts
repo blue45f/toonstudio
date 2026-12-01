@@ -198,28 +198,28 @@ export const SEMANTIC_ZOOM_BANDS: readonly [
     id: "storyboard-overview", stageOrder: 1, minZoom: 0.01, maxZoom: 0.25,
     minZoomExp: Math.log10(0.01), maxZoomExp: Math.log10(0.25), anchorZoom: 0.06, anchorZoomExp: Math.log10(0.06),
     lodLevel: 3, parallaxWeight: 0.2, depthZ: -1.0, labelKo: "1단계 · 스토리보드 조감도", labelEn: "Band 1 · Storyboard Overview",
-    summaryKo: "전체 회차 스크롤 리듬과 컷 간 시선 동선을 한눈에 배치합니다.", summaryEn: "Lays out full-episode scroll rhythm and panel reading flow at a glance.",
+    summaryKo: "전체 회차 스크롤 리듬과 컷 간 시선 동선을 한 화면에서 배치해요.", summaryEn: "Lays out full-episode scroll rhythm and panel reading flow at a glance.",
     primitivesKo: "컷 경계 박스 · 스크롤 페이싱 열지도 · 시선 동선", primitivesEn: "Panel boxes · pacing heatmap · eye-flow guides",
   },
   {
     id: "manuscript-parallax", stageOrder: 2, minZoom: 0.25, maxZoom: 4,
     minZoomExp: Math.log10(0.25), maxZoomExp: Math.log10(4), anchorZoom: 1, anchorZoomExp: 0,
     lodLevel: 2, parallaxWeight: 1.0, depthZ: 0.0, labelKo: "2단계 · 본 편집 · 2.5D 시차", labelEn: "Band 2 · Manuscript & 2.5D Parallax",
-    summaryKo: "원고 채색·말풍선 조판과 전경/중경/배경 2.5D 깊이 시차를 편집합니다.", summaryEn: "Edits primary coloring, speech balloons, and 2.5D multi-plane parallax depth.",
+    summaryKo: "원고 채색·말풍선 조판과 전경/중경/배경 2.5D 깊이 시차를 편집해요.", summaryEn: "Edits primary coloring, speech balloons, and 2.5D multi-plane parallax depth.",
     primitivesKo: "래스터 타일 · 2.5D 시차 평면 · 말풍선/효과음", primitivesEn: "Raster tiles · 2.5D depth planes · balloons & SFX",
   },
   {
     id: "vector-ink-screentone", stageOrder: 3, minZoom: 4, maxZoom: 64,
     minZoomExp: Math.log10(4), maxZoomExp: Math.log10(64), anchorZoom: 16, anchorZoomExp: Math.log10(16),
     lodLevel: 1, parallaxWeight: 0.6, depthZ: 0.55, labelKo: "3단계 · 벡터 · G펜 · 스크린톤", labelEn: "Band 3 · Vector · G-Pen · Screentone",
-    summaryKo: "해상도 독립 베지어 곡선, G펜 닙 필압 가변폭, 스크린톤 망점을 정밀 보정합니다.", summaryEn: "Refines resolution-independent Bezier curves, G-pen nib width, and halftone dots.",
+    summaryKo: "해상도 독립 베지어 곡선, G펜 닙 필압 가변폭, 스크린톤 망점을 정밀 보정해요.", summaryEn: "Refines resolution-independent Bezier curves, G-pen nib width, and halftone dots.",
     primitivesKo: "3차 베지어 제어점 · G펜 닙 슬릿 · 모아레 억제 망점", primitivesEn: "Cubic Bezier curves · G-pen nib · anti-moire dots",
   },
   {
     id: "micro-fiber-portal", stageOrder: 4, minZoom: 64, maxZoom: 100_000,
     minZoomExp: Math.log10(64), maxZoomExp: Math.log10(100_000), anchorZoom: 1_600, anchorZoomExp: Math.log10(1_600),
     lodLevel: 0, parallaxWeight: 0.25, depthZ: 1.0, labelKo: "4단계 · 종이 섬유 · 극접사 포털", labelEn: "Band 4 · Paper Fiber & Macro Portal",
-    summaryKo: "종이 펄프 요철, 안료 과립 침착, 중첩 포털 내부의 초정밀 서사를 그립니다.", summaryEn: "Renders paper pulp grain, pigment granulation, and nested micro-portal narratives.",
+    summaryKo: "종이 펄프 요철, 안료 과립 침착, 중첩 포털 내부의 초정밀 서사를 그려요.", summaryEn: "Renders paper pulp grain, pigment granulation, and nested micro-portal narratives.",
     primitivesKo: "셀룰로오스 섬유 노멀 · 안료 과립 · 4단 중첩 포털", primitivesEn: "Cellulose fiber normals · pigment granules · 4-tier portals",
   },
 ];
@@ -344,7 +344,7 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 export function alignToWebGpu256(bytes: number): number {
   const safe = Number.isFinite(bytes) ? Math.max(1, Math.ceil(bytes)) : WEBGPU_UNIFORM_OFFSET_ALIGNMENT;
   const aligned = Math.ceil(safe / WEBGPU_UNIFORM_OFFSET_ALIGNMENT) * WEBGPU_UNIFORM_OFFSET_ALIGNMENT;
-  if (!Number.isSafeInteger(aligned)) throw new RangeError("정렬 바이트 수가 안전한 정수 범위를 벗어났습니다.");
+  if (!Number.isSafeInteger(aligned)) throw new RangeError("정렬 바이트 수가 안전한 정수 범위를 벗어났어요.");
   return aligned;
 }
 
@@ -353,7 +353,7 @@ export function computeAlignedTextureBytesPerRow(widthPx: number, bytesPerPixel 
   const safeW = Number.isFinite(widthPx) ? Math.max(1, Math.round(widthPx)) : ATLAS_PAGE_SIZE_PX;
   const safeBpp = Number.isFinite(bytesPerPixel) ? Math.max(1, Math.round(bytesPerPixel)) : 4;
   const rowBytes = safeW * safeBpp;
-  if (!Number.isSafeInteger(rowBytes)) throw new RangeError("텍스처 행 바이트 수가 안전한 정수 범위를 벗어났습니다.");
+  if (!Number.isSafeInteger(rowBytes)) throw new RangeError("텍스처 행 바이트 수가 안전한 정수 범위를 벗어났어요.");
   return alignToWebGpu256(rowBytes);
 }
 
@@ -362,7 +362,7 @@ export function computeFloat32Ulp(value: number): number {
   const view = new DataView(new ArrayBuffer(4));
   view.setFloat32(0, Math.abs(Number.isFinite(value) ? value : 0));
   const exponent = (view.getUint32(0) >>> 23) & 255;
-  if (exponent === 255) throw new RangeError("유한 f32로 표현할 수 없는 값입니다.");
+  if (exponent === 255) throw new RangeError("유한 f32로 표현할 수 없는 값이에요.");
   return 2 ** Math.max(-149, exponent - 127 - 23);
 }
 export function computeFloat64Ulp(value: number): number {
@@ -466,7 +466,7 @@ export function planGpuRingAndAtlasBuffers(input?: GpuBufferPlanInput): GpuRingA
     ? "single-staging-naive"
     : "triple-ring-mega-atlas";
   const frameIndex = Number.isFinite(input?.frameIndex) ? Math.max(0, Math.floor(input?.frameIndex ?? 0)) : 0;
-  if (frameIndex > Number.MAX_SAFE_INTEGER - 1) throw new RangeError("프레임 번호가 안전한 Fence 정수 범위를 벗어났습니다.");
+  if (frameIndex > Number.MAX_SAFE_INTEGER - 1) throw new RangeError("프레임 번호가 안전한 Fence 정수 범위를 벗어났어요.");
   const zoomFactor = clamp(input?.zoomFactor ?? 1, MIN_ZOOM_FACTOR, MAX_ZOOM_FACTOR);
   const activeLayerCount = Math.round(clamp(input?.activeLayerCount ?? 12, 1, 64));
   const dirtyTileCount = Math.round(clamp(input?.dirtyTileCount ?? 48, 1, ATLAS_TOTAL_SLOTS));
@@ -638,9 +638,9 @@ export function evaluateInfiniteZoomScene(input?: InfiniteZoomSceneInput): Infin
     precision, nestedPortals, parallaxLayers, gpuPlan,
     wgslValidation: validateInfiniteZoomWgsl(INFINITE_ZOOM_GPU_ATLAS_WGSL),
     honestScope: {
-      measuredMathKo: "CPU 실측 예제: 같은 f64 좌표의 Math.fround 비교·정렬 계산·WGSL 소스 정적 검사. GPU 출력 비교는 아닙니다.",
+      measuredMathKo: "CPU 실측 예제: 같은 f64 좌표의 Math.fround 비교·정렬 계산·WGSL 소스 정적 검사. GPU 출력 비교는 아니에요.",
       measuredMathEn: "CPU numerical example: same-f64-coordinate Math.fround comparison, alignment arithmetic and static WGSL source checks; no GPU output comparison.",
-      runtimeBoundaryKo: "추정 모델: 시간·스톨·드로우콜·단편화·Fence는 가정한 CPU 계획입니다. GPU 할당·컴파일·실행, 실제 원고 적용·영구 저장은 하지 않습니다.",
+      runtimeBoundaryKo: "추정 모델: 시간·스톨·드로우콜·단편화·Fence는 가정한 CPU 계획이에요. GPU 할당·컴파일·실행, 실제 원고 적용·영구 저장은 하지 않아요.",
       runtimeBoundaryEn: "Estimated CPU plan: timing, stalls, draw calls, fragmentation and fences are assumptions. No GPU allocation, compilation or submission, artwork mutation or persistence.",
     },
   };

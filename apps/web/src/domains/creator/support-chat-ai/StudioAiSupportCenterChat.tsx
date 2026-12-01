@@ -588,7 +588,7 @@ export function StudioAiSupportCenterChat({
           </div>
         </div>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[0.75rem] text-fg-3">
-          <span>비밀번호·API 키·카드번호는 입력하지 마세요. 감지 시 자동 마스킹됩니다.</span>
+          <span>비밀번호, API 키, 카드 번호는 입력하지 마세요. 입력이 감지되면 자동으로 가려요.</span>
           <span className="tabular-nums">
             {draft.length.toLocaleString()} / 2,000자
             {resolvedCount > 0 ? ` · 해결됨 ${resolvedCount}건` : ""}
@@ -610,7 +610,7 @@ export function StudioAiSupportCenterChat({
                 담당자 문의로 넘기기
               </h3>
               <p className="mt-1 text-xs leading-6 text-fg-2">
-                필수 입력은 <strong>문의 한 줄</strong> 1칸뿐이에요. 분류·긴급도·요약·진단 체크리스트는 AI가 대화 내역에서 자동으로 채웠습니다.
+                필수 입력은 <strong>문의 한 줄</strong> 1칸뿐이에요. 분류, 긴급도, 요약, 진단 체크리스트는 AI가 대화 내역에서 자동으로 채웠어요.
               </p>
             </div>
             <button
@@ -642,7 +642,7 @@ export function StudioAiSupportCenterChat({
                     setOneLineIssue(event.target.value);
                     setHandoffSavedMessage(null);
                   }}
-                  placeholder="예: 3화 PDF 내보내기에서 70% 구간에 멈춤 오류가 납니다"
+                  placeholder="예: 3화 PDF 내보내기에서 70% 구간에 멈춤 오류가 나요"
                   className="mt-1.5 min-h-11 w-full rounded-xl border border-line-strong bg-panel px-3.5 text-sm text-fg placeholder:text-fg-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/80"
                 />
               </div>

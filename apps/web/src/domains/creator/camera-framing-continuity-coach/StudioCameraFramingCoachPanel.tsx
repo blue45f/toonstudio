@@ -348,7 +348,7 @@ export function StudioCameraFramingCoachPanel(props: StudioCameraFramingCoachPan
   function changeInput(patch: Partial<CameraFramingCoachInput>): void {
     if (isBusy()) return;
     if (patch.dialogueText !== undefined && patch.dialogueText.length > MAX_CAMERA_DIALOGUE_LENGTH) {
-      setStatusMessage(pick("대사가 너무 깁니다. 이전 입력을 유지합니다.", "The dialogue is too long. The previous text is preserved."));
+      setStatusMessage(pick("대사가 너무 길어요. 이전 입력을 유지해요.", "The dialogue is too long. The previous text is preserved."));
       return;
     }
     setInput((prev) => ({ ...prev, ...patch }));
@@ -372,7 +372,7 @@ export function StudioCameraFramingCoachPanel(props: StudioCameraFramingCoachPan
       gazeDirection: preset.input.prevGazeDirection,
       rig: { focalLengthMm: 50, yawDeg: preset.input.prevCameraYawDeg, pitchDeg: 0, rollDeg: 0 },
     }));
-    setStatusMessage(pick(`'${preset.labelKo}' 상황 프리셋을 불러왔습니다.`, `Loaded '${preset.labelEn}' scene preset.`));
+    setStatusMessage(pick(`'${preset.labelKo}' 상황 프리셋을 불러왔어요.`, `Loaded '${preset.labelEn}' scene preset.`));
   };
 
   const handleTogglePreview = (proposal: CameraFramingProposal): void => {
@@ -381,8 +381,8 @@ export function StudioCameraFramingCoachPanel(props: StudioCameraFramingCoachPan
     setSession(next);
     setStatusMessage(
       next.previewingProposalId
-        ? pick(`'${proposal.titleKo}' 고스트 가이드를 미리보기 중입니다(원본 미변경).`, `Previewing '${proposal.titleEn}' guide (uncommitted).`)
-        : pick("미리보기를 해제했습니다.", "Cleared preview."),
+        ? pick(`'${proposal.titleKo}' 고스트 가이드를 미리보기 중이에요(원본 미변경).`, `Previewing '${proposal.titleEn}' guide (uncommitted).`)
+        : pick("미리보기를 해제했어요.", "Cleared preview."),
     );
   };
 
@@ -392,7 +392,7 @@ export function StudioCameraFramingCoachPanel(props: StudioCameraFramingCoachPan
     setSession(next);
     setAppliedInput(input);
     apply.notify({ proposal, session: next });
-    setStatusMessage(pick("선택한 구도를 메모리 예제에 적용했습니다.", "Applied the selected framing to the in-memory example."));
+    setStatusMessage(pick("선택한 구도를 메모리 예제에 적용했어요.", "Applied the selected framing to the in-memory example."));
   };
 
   const handleRevert = (): void => {
@@ -401,7 +401,7 @@ export function StudioCameraFramingCoachPanel(props: StudioCameraFramingCoachPan
     setSession(next);
     setAppliedInput(null);
     revert.notify(next);
-    setStatusMessage(pick("예제 구도를 처음 상태로 되돌렸습니다.", "Restored the initial example framing."));
+    setStatusMessage(pick("예제 구도를 처음 상태로 되돌렸어요.", "Restored the initial example framing."));
   };
 
   const handleToggleAxisCross = (): void => {
@@ -409,15 +409,15 @@ export function StudioCameraFramingCoachPanel(props: StudioCameraFramingCoachPan
     setSession(next);
     setStatusMessage(
       next.simulateAxisCross
-        ? pick("180° 월선 시뮬레이션을 켰습니다. 반대 반구 경고와 좌우 반전을 확인하세요.", "Enabled 180° axis-crossing simulation.")
-        : pick("180° 월선 시뮬레이션을 끄고 안전 반구로 복귀했습니다.", "Disabled 180° axis-crossing simulation."),
+        ? pick("180° 월선 시뮬레이션을 켰어요. 반대 반구 경고와 좌우 반전을 확인하세요.", "Enabled 180° axis-crossing simulation.")
+        : pick("180° 월선 시뮬레이션을 끄고 안전 반구로 복귀했어요.", "Disabled 180° axis-crossing simulation."),
     );
   };
 
   const handleAutoFixAxis = (): void => {
     const safeYaw = activeView.continuityAudit.recommendedSafeYawDeg;
     setSession(updateCameraRigFineTune(toggleAxisCrossSimulation(session, false), { yawDeg: safeYaw }));
-    setStatusMessage(pick(`방위각을 ${signedDeg(safeYaw)} 안전 반구로 보정했습니다.`, `Corrected yaw to safe hemisphere (${signedDeg(safeYaw)}).`));
+    setStatusMessage(pick(`방위각을 ${signedDeg(safeYaw)} 안전 반구로 보정했어요.`, `Corrected yaw to safe hemisphere (${signedDeg(safeYaw)}).`));
   };
 
   const handleExportJson = (): void => {
@@ -425,7 +425,7 @@ export function StudioCameraFramingCoachPanel(props: StudioCameraFramingCoachPan
     setShowJson(true);
     deliverJson.notify({ text: jsonText, session });
     clipboard.notify(jsonText);
-    setStatusMessage(pick("카메라 구도 예제 JSON을 열었습니다.", "Opened the camera framing example JSON."));
+    setStatusMessage(pick("카메라 구도 예제 JSON을 열었어요.", "Opened the camera framing example JSON."));
   };
 
   const hasActivePreview = Boolean(session.previewingProposalId && top3.some((p) => p.id === session.previewingProposalId));
@@ -465,7 +465,7 @@ export function StudioCameraFramingCoachPanel(props: StudioCameraFramingCoachPan
           </div>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "직전 컷과 대사를 바탕으로 시선 축과 구도를 계산하는 SVG 예제입니다. 적용과 원복은 예제 안에서만 작동합니다. 실제 컷·장면·저장 상태는 이 화면에서 바꾸지 않습니다.",
+              "직전 컷과 대사를 바탕으로 시선 축과 구도를 계산하는 SVG 예제예요. 적용과 원복은 예제 안에서만 작동해요. 실제 컷·장면·저장 상태는 이 화면에서 바꾸지 않아요.",
               "This SVG example calculates sightlines and framing from the previous cut and dialogue. Apply and revert change the example in memory. The actual cut, scene, and saved data stay unchanged.",
             )}
           </p>
@@ -595,7 +595,7 @@ export function StudioCameraFramingCoachPanel(props: StudioCameraFramingCoachPan
               <textarea
                 id={`${uid}-dialogue`} data-testid="camera-dialogue-input" rows={2} maxLength={MAX_CAMERA_DIALOGUE_LENGTH} value={input.dialogueText}
                 onChange={(e) => changeInput({ dialogueText: e.target.value })}
-                placeholder={pick("대사를 입력하면 구도 적합도가 즉시 갱신됩니다.", "Enter dialogue to score framing guides...")}
+                placeholder={pick("대사를 입력하면 구도 적합도가 즉시 갱신돼요.", "Enter dialogue to score framing guides...")}
                 className={`min-h-11 w-full rounded-lg border border-line bg-card px-3 py-2 text-xs text-fg ${FOCUS_RING}`}
               />
             </div>

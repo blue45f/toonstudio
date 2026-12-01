@@ -34,6 +34,19 @@ describe("StudioVrmAvatarForgePreview", () => {
     expect(summary.changedControls).toBeGreaterThanOrEqual(3);
   });
 
+  it("counts an unchanged body shape as no change and each changed girth key once", () => {
+    const base = createAvatarForgeState();
+    const girth = { ...base, proportions: { ...base.proportions, bodyShape: { thighThickness: 0.4, chestDepth: -0.2 } } };
+    // 정규화 · JSON 왕복이 새 객체를 만들어도 같은 값이면 바뀐 것이 없다.
+    expect(countStudioVrmAvatarForgeChanges(girth, { ...girth, proportions: { ...girth.proportions } })).toBe(0);
+    expect(countStudioVrmAvatarForgeChanges(girth, JSON.parse(JSON.stringify(girth)))).toBe(0);
+    expect(describeStudioVrmAvatarForgeState(girth, JSON.parse(JSON.stringify(girth))).changedControls).toBe(0);
+    expect(countStudioVrmAvatarForgeChanges(girth, base)).toBe(2);
+    const edited = { ...girth, proportions: { ...girth.proportions, bodyShape: { thighThickness: 0.5, chestDepth: -0.2 } } };
+    expect(countStudioVrmAvatarForgeChanges(edited, girth)).toBe(1);
+    expect(countStudioVrmAvatarForgeChanges({ ...edited, proportions: { ...edited.proportions, legLength: 1.1 } }, girth)).toBe(2);
+  });
+
   it("keeps the hairless option actually hairless even when a bang preset is selected", () => {
     const state = createAvatarForgeState();
     state.hair = { ...state.hair, style: "none", bangStyle: "full" };

@@ -19,25 +19,25 @@ export function assertCharacterPoseConstraintAdmission(source: VRM, previous: Ch
   }));
   applyCharacterPoseRuntimeV3(rig, candidate);
   for (const control of previous.fixedControllers) {
-    if (!isStudioHumanoidBoneName(control.bone)) throw new Error("고정한 관절을 확인할 수 없습니다.");
+    if (!isStudioHumanoidBoneName(control.bone)) throw new Error("고정한 관절을 확인할 수 없어요.");
     const node = rig.humanoid.getNormalizedBoneNode(control.bone);
-    if (!node) throw new Error(`${control.bone}: 고정한 관절이 모델에 없습니다.`);
+    if (!node) throw new Error(`${control.bone}: 고정한 관절이 모델에 없어요.`);
     const before = previous.bones[control.bone];
     const after = candidate.bones[control.bone];
     if (control.lockRotation && before && after && new Quaternion(...before).angleTo(new Quaternion(...after)) > 1e-6) {
-      throw new Error(`${control.bone}: 회전이 고정된 관절을 변경할 수 없습니다.`);
+      throw new Error(`${control.bone}: 회전이 고정된 관절을 변경할 수 없어요.`);
     }
     const position = positions.get(control.bone);
     if (control.lockPosition && (!position || node.getWorldPosition(new Vector3()).distanceTo(position) > 0.01)) {
-      throw new Error(`${control.bone}: 위치 고정을 벗어나는 포즈입니다. 포즈 도구에서 접점을 조정해 주세요.`);
+      throw new Error(`${control.bone}: 위치 고정을 벗어나는 포즈예요. 포즈 도구에서 접점을 조정해 주세요.`);
     }
   }
   for (const contact of previous.contacts) {
     if (contact.mode !== "hard-pin" || contact.weight <= 0) continue;
-    if (!isStudioHumanoidBoneName(contact.bone)) throw new Error("접점의 관절을 확인할 수 없습니다.");
+    if (!isStudioHumanoidBoneName(contact.bone)) throw new Error("접점의 관절을 확인할 수 없어요.");
     const node = rig.humanoid.getNormalizedBoneNode(contact.bone);
     if (!node || node.getWorldPosition(new Vector3()).distanceTo(new Vector3(...contact.target)) > contact.tolerance + 1e-6) {
-      throw new Error(`${contact.bone}: 고정 접점을 벗어나는 포즈입니다. 포즈 도구에서 먼저 조정해 주세요.`);
+      throw new Error(`${contact.bone}: 고정 접점을 벗어나는 포즈예요. 포즈 도구에서 먼저 조정해 주세요.`);
     }
   }
 }

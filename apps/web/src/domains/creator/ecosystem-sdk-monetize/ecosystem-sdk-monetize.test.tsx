@@ -348,7 +348,7 @@ describe("3. IP 크라우드펀딩 · 지분 100% 불변식 · 가스비 ₩0 SH
       ],
     });
     expect(deficit.netDistributableKrw).toBeLessThan(0);
-    expect(deficit.deficitWarningKo).toContain("초과했습니다");
+    expect(deficit.deficitWarningKo).toContain("초과했어요");
     expect(deficit.tierBreakdown[0]?.overLimit).toBe(true);
   });
 

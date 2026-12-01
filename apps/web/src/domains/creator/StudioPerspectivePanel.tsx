@@ -224,7 +224,7 @@ export function StudioPerspectivePanel({
           aria-label={`원근자 ${active ? "끄기" : "켜기"}`}
           title={
             disabledReason ??
-            "소실점을 향해 선이 자동으로 정렬됩니다. (펜·직선 도구에 적용)"
+            "펜과 직선 도구로 그린 선이 소실점을 향해 자동으로 정렬돼요."
           }
         >
           {active ? "켜짐" : "꺼짐"}
@@ -335,7 +335,7 @@ export function StudioPerspectivePanel({
                   disabled={disabled}
                   onClick={() => onToggleLockHorizon(!lockHorizon)}
                   aria-label={`눈높이 잠금 ${lockHorizon ? "끄기" : "켜기"}`}
-                  title={disabledReason ?? "켜면 소실점 세로 위치가 눈높이에 고정됩니다."}
+                  title={disabledReason ?? "켜면 소실점의 세로 위치가 눈높이에 고정돼요."}
                 >
                   {lockHorizon ? "잠금" : "자유"}
                 </StudioToggleChip>
@@ -356,7 +356,7 @@ export function StudioPerspectivePanel({
                     type="button"
                     disabled={disabled || points.length === 0}
                     onClick={onAlignToEyeLevel}
-                    title={disabledReason ?? "모든 소실점을 눈높이로 맞춥니다."}
+                    title={disabledReason ?? "모든 소실점을 눈높이에 맞춰요."}
                     className="shrink-0 rounded border border-line px-1.5 py-1 text-[0.65rem] font-semibold text-fg-2 transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11"
                   >
                     맞추기
@@ -468,7 +468,7 @@ export function StudioPerspectivePanel({
 
           <p className="flex items-start gap-1 text-[0.68rem] leading-relaxed text-fg-3">
             <Sparkles className="mt-0.5 shrink-0 size-3 text-accent" aria-hidden />
-            소실점 1~3개 + 독립 눈높이로 1·2·3점 원근 수평선을 맞춥니다. 잠그면 VP가 수평선 위에 유지됩니다.
+            소실점 1~3개와 따로 정하는 눈높이로 1점, 2점, 3점 원근의 수평선을 맞춰요. 잠그면 소실점이 수평선 위에 머물러요.
           </p>
         </div>
       )}

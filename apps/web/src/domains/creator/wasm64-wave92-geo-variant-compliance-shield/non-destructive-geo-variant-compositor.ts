@@ -238,7 +238,7 @@ export function evaluateRightsBomForRegion(
         regionCode,
         territory,
         code: "COMMERCIAL_SERIALIZATION_PROHIBITED",
-        messageKo: `에셋 '${asset.displayName}'(${asset.assetId})은 상업 연재 배포가 허용되지 않은 라이선스입니다.`,
+        messageKo: `소재 '${asset.displayName}'(${asset.assetId})의 라이선스는 상업 연재 배포를 허용하지 않아요.`,
       });
     }
 
@@ -257,7 +257,7 @@ export function evaluateRightsBomForRegion(
         regionCode,
         territory,
         code: "TERRITORY_NOT_LICENSED",
-        messageKo: `에셋 '${asset.displayName}'(${asset.assetId})의 허가 권역([${normalizedTerritories.join(", ")}])에 ${regionCode}(${territory})가 포함되지 않았습니다.`,
+        messageKo: `소재 '${asset.displayName}'(${asset.assetId})의 허가 권역([${normalizedTerritories.join(", ")}])에 ${regionCode}(${territory})가 포함되지 않았어요.`,
       });
     }
 
@@ -272,7 +272,7 @@ export function evaluateRightsBomForRegion(
           regionCode,
           territory,
           code: "INVALID_LICENSE_EXPIRY_DATE",
-          messageKo: `에셋 '${asset.displayName}'(${asset.assetId})의 만료일(${asset.expiresOnIso}) 또는 출고 기준일을 확인할 수 없어 출고를 차단합니다.`,
+          messageKo: `소재 '${asset.displayName}'(${asset.assetId})의 만료일(${asset.expiresOnIso}) 또는 출고 기준일을 확인할 수 없어 출고를 차단해요.`,
         });
       } else if (releaseMs > expiryMs) {
         assetBlocked = true;
@@ -283,7 +283,7 @@ export function evaluateRightsBomForRegion(
           regionCode,
           territory,
           code: "LICENSE_EXPIRED",
-          messageKo: `에셋 '${asset.displayName}'(${asset.assetId}) 라이선스가 ${asset.expiresOnIso}에 만료되어 ${normalizedReleaseIso} 출고에 사용할 수 없습니다.`,
+          messageKo: `소재 '${asset.displayName}'(${asset.assetId}) 라이선스가 ${asset.expiresOnIso}에 만료되어 ${normalizedReleaseIso} 출고에 사용할 수 없어요.`,
         });
       }
     }
@@ -303,7 +303,7 @@ export function evaluateRightsBomForRegion(
           regionCode,
           territory,
           code: "UNREGISTERED_ASSET_IN_BOM",
-          messageKo: `패널 레이어가 참조하는 에셋 '${refId}'이 Rights BOM 명세에 등록되지 않았습니다.`,
+          messageKo: `패널 레이어가 참조하는 소재('${refId}')가 Rights BOM 명세에 등록되지 않았어요.`,
         });
       }
     }
@@ -551,12 +551,12 @@ export function verifyRegionalDeliveryManifestIntegrity(
   const actualSha256 = manifest.manifestSha256;
 
   if (!/^[0-9a-f]{64}$/.test(actualSha256)) {
-    issues.push("manifestSha256 형식이 64자리 소문자 16진수 SHA-256이 아닙니다.");
+    issues.push("manifestSha256 형식이 64자리 소문자 16진수 SHA-256이 아니에요.");
   } else if (actualSha256 !== expectedSha256) {
-    issues.push("manifestSha256 해시가 본문 내용과 일치하지 않습니다(매니페스트 변조 의심).");
+    issues.push("manifestSha256 해시가 본문 내용과 일치하지 않아요(매니페스트 변조 의심).");
   }
   if ((manifest.mutatedMasterLayerCount as number) !== 0) {
-    issues.push("마스터 원본 레이어 변경 횟수가 0이 아닙니다.");
+    issues.push("마스터 원본 레이어 변경 횟수가 0이 아니에요.");
   }
 
   const expectedDecision: RegionalDeliveryExportDecision =
@@ -566,7 +566,7 @@ export function verifyRegionalDeliveryManifestIntegrity(
       ? "APPROVED"
       : "BLOCKED";
   if (manifest.exportDecision !== expectedDecision) {
-    issues.push(`exportDecision(${manifest.exportDecision})이 게이트 결과(${expectedDecision})와 모순됩니다.`);
+    issues.push(`exportDecision(${manifest.exportDecision})이 게이트 결과(${expectedDecision})와 모순돼요.`);
   }
 
   return { valid: issues.length === 0, expectedSha256, actualSha256, issues };

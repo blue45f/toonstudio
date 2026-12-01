@@ -187,7 +187,7 @@ export function StudioProductionJobWorkspace({
         || parsedOptions === null
         || Array.isArray(parsedOptions)
       ) {
-        throw new Error("고급 옵션 JSON은 객체여야 합니다.");
+        throw new Error("고급 옵션 JSON은 객체여야 해요.");
       }
       const mergedOptions = mergeStudioProductionOperationOptions(
         selectedTool.id,
@@ -207,7 +207,7 @@ export function StudioProductionJobWorkspace({
       if (!await applySnapshot(remote)) return;
       for (const [index, file] of files.entries()) {
         const input = remote.inputs[index];
-        if (!input) throw new Error("실행기가 입력 슬롯을 보존하지 않았습니다.");
+        if (!input) throw new Error("실행기가 입력 슬롯을 보존하지 않았어요.");
         remote = await connection.client.uploadInput(
           remote.remoteId ?? remote.id,
           input,
@@ -224,7 +224,7 @@ export function StudioProductionJobWorkspace({
         selectedTool.id,
         selectedOperation.id,
       ));
-      setNotice(`${selectedTool.name} · ${selectedOperation.name} 작업을 시작했습니다.`);
+      setNotice(`${selectedTool.name} · ${selectedOperation.name} 작업을 시작했어요.`);
     } finally {
       if (isCurrent()) setSubmittingScope(null);
     }
@@ -295,7 +295,7 @@ export function StudioProductionJobWorkspace({
             {bt("처리 중 작업", "Production jobs")}
           </h2>
           <p className="mt-1 max-w-3xl text-sm leading-6 text-fg-3">
-            {bt("원본은 브라우저가 선택한 로컬 실행기로만 전송됩니다. 실패한 외부 도구를 다른 품질의 결과로 자동 대체하지 않습니다.", "Sources go only to the local runner you chose. A failed tool is never silently replaced by a different-quality result.")}
+            {bt("원본은 브라우저가 선택한 로컬 실행기로만 전송돼요. 실패한 외부 도구를 다른 품질의 결과로 자동 대체하지 않아요.", "Sources go only to the local runner you chose. A failed tool is never silently replaced by a different-quality result.")}
           </p>
         </div>
         <span className={cn(
@@ -405,7 +405,7 @@ export function StudioProductionJobWorkspace({
               {bt("고급 옵션 JSON", "Advanced options (JSON)")}
             </summary>
             <p className="mt-2 text-xs leading-5 text-fg-3">
-              {bt("일반 작업은 위 옵션만으로 충분합니다. 추가 어댑터 옵션이 필요할 때만 JSON 객체를 입력하세요. 같은 키는 위 화면 값이 우선합니다.", "The options above are enough for most jobs. Enter a JSON object only for extra adapter options; on-screen values win for the same key.")}
+              {bt("일반 작업은 위 옵션만으로 충분해요. 추가 어댑터 옵션이 필요할 때만 JSON 객체를 입력하세요. 같은 키는 위 화면 값이 우선해요.", "The options above are enough for most jobs. Enter a JSON object only for extra adapter options; on-screen values win for the same key.")}
             </p>
             <textarea
               value={optionsText}
@@ -433,7 +433,7 @@ export function StudioProductionJobWorkspace({
               {selectedTool
                 ? `${selectedTool.license} · ${selectedTool.description}`
                 : connection.connected
-                  ? bt("설치된 실행 도구가 없습니다. 설치·라이선스 화면에서 설치 상태를 확인하세요.", "No runnable tools yet. Check installs on the Installs & licenses page.")
+                  ? bt("설치된 실행 도구가 없어요. 설치·라이선스 화면에서 설치 상태를 확인하세요.", "No runnable tools yet. Check installs on the Installs & licenses page.")
                   : bt("로컬 제작 실행기에 먼저 연결하세요.", "Connect the local runner first.")}
             </p>
             <button
@@ -476,12 +476,12 @@ export function StudioProductionJobWorkspace({
       <div className="grid gap-3">
         {jobs.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-line-strong bg-panel/40 px-5 py-10 text-center">
-            <p className="text-sm font-bold text-fg">{bt("아직 제작 작업이 없습니다.", "No production jobs yet.")}</p>
-            <p className="mt-1 text-xs leading-5 text-fg-3">{bt("OCR, 벡터화, 영상 변환, 3D 렌더, PDF 검사 결과가 여기에 모입니다.", "OCR, vectorizing, video conversion, 3D renders and PDF checks collect here.")}</p>
+            <p className="text-sm font-bold text-fg">{bt("아직 제작 작업이 없어요.", "No production jobs yet.")}</p>
+            <p className="mt-1 text-xs leading-5 text-fg-3">{bt("OCR, 벡터화, 영상 변환, 3D 렌더, PDF 검사 결과가 여기에 모여요.", "OCR, vectorizing, video conversion, 3D renders and PDF checks collect here.")}</p>
           </div>
         ) : visibleJobs.length === 0 ? (
           <p className="rounded-2xl border border-dashed border-line bg-panel/40 px-5 py-6 text-center text-sm text-fg-3">
-            {bt("이 상태의 작업이 없습니다.", "No jobs with this status.")}
+            {bt("이 상태의 작업이 없어요.", "No jobs with this status.")}
           </p>
         ) : visibleJobs.map((job) => {
           const tool = STUDIO_PRODUCTION_TOOLS.find((entry) => entry.id === job.toolId);
@@ -546,7 +546,7 @@ export function StudioProductionJobWorkspace({
 
               {job.failure ? (
                 <p role="alert" className="mt-3 rounded-xl border border-bad/40 bg-bad/10 px-3 py-2 text-xs leading-5 text-fg">
-                  {job.failure.message} {job.failure.retryable ? bt("다시 시도할 수 있습니다.", "You can try again.") : bt("자동 재시도하지 않습니다.", "No automatic retry.")}
+                  {job.failure.message} {job.failure.retryable ? bt("다시 시도할 수 있어요.", "You can try again.") : bt("자동 재시도하지 않아요.", "No automatic retry.")}
                 </p>
               ) : null}
 

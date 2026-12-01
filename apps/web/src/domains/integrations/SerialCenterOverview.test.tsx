@@ -128,7 +128,7 @@ describe("SerialCenterOverview", () => {
     const create = screen.getByRole("link", { name: /제작 프로젝트 만들러 가기/ });
     expect(create.getAttribute("href")).toBe("/production/projects");
     expect(screen.getByText(/아직 제작 프로젝트가 없어요/).compareDocumentPosition(create) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText(/브라우저에 보관한 원고와 제작 프로젝트는 별도로 관리됩니다/)).toBeTruthy();
+    expect(screen.getByText(/브라우저에 보관한 원고와 제작 프로젝트는 별도로 관리돼요/)).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
@@ -142,7 +142,7 @@ describe("SerialCenterOverview", () => {
     expect(create.getAttribute("href")).toBe("/production/projects");
     expect(screen.getAllByRole("link", { name: "제작 프로젝트 만들러 가기" })).toHaveLength(1);
     expect(create.compareDocumentPosition(explanation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(explanation.textContent).toContain("브라우저에 보관한 원고와 제작 프로젝트는 별도로 관리됩니다");
+    expect(explanation.textContent).toContain("브라우저에 보관한 원고와 제작 프로젝트는 별도로 관리돼요");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(onSelectProject).not.toHaveBeenCalled();
   });

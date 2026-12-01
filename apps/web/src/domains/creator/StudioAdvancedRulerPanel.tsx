@@ -165,7 +165,7 @@ export function StudioAdvancedRulerPanel({
       <div className="flex items-center justify-between gap-2">
         <div>
           <p className="text-xs font-semibold text-fg-3">고급 자</p>
-          <p className="text-[0.58rem] text-fg-3">곡선·어안·평행선·동심원·방사선 가이드는 여러 개 표시하고 하나만 스냅합니다.</p>
+          <p className="text-[0.58rem] text-fg-3">곡선, 어안, 평행선, 동심원, 방사선 가이드는 여러 개를 함께 보여 주지만 스냅은 하나에만 걸려요.</p>
         </div>
         <span className="text-[0.6rem] tabular-nums text-fg-3">
           {document.rulers.length}/{STUDIO_ADVANCED_RULER_MAX_COUNT}
@@ -486,7 +486,7 @@ export function StudioAdvancedRulerPanel({
                 onCommit={(originX, originY) => onPatch(selected.id, { originX, originY })}
               />
               <p className="text-[0.58rem] leading-relaxed text-fg-3">
-                획은 시작점을 지나는 같은 각도의 평행선에 스냅됩니다. 가이드 간격은 표시 전용입니다.
+                획은 시작점을 지나는 같은 각도의 평행선에 스냅돼요. 가이드 간격은 보여 주기만 해요.
               </p>
             </>
           ) : null}
@@ -512,7 +512,7 @@ export function StudioAdvancedRulerPanel({
                 formatReadout={(value) => `${Math.round(value)}px`}
               />
               <p className="text-[0.58rem] leading-relaxed text-fg-3">
-                획은 시작점을 지나는 중심 기준 원에 스냅됩니다. 가이드 간격은 표시 전용입니다.
+                획은 시작점을 지나고 중심이 같은 원에 스냅돼요. 가이드 간격은 보여 주기만 해요.
               </p>
             </>
           ) : null}
@@ -527,7 +527,7 @@ export function StudioAdvancedRulerPanel({
                 onCommit={(centerX, centerY) => onPatch(selected.id, { centerX, centerY })}
               />
               <p className="text-[0.58rem] leading-relaxed text-fg-3">
-                획은 중심에서 시작점을 지나는 방사선에 스냅되고 중심 반대쪽으로는 넘어가지 않습니다.
+                획은 중심에서 시작점을 지나는 방사선에 스냅되고, 중심 반대쪽으로는 넘어가지 않아요.
               </p>
             </>
           ) : null}

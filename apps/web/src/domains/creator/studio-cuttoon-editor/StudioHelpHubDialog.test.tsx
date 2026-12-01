@@ -45,7 +45,7 @@ describe("StudioHelpHubDialog", () => {
   it("routes troubleshooting cards to the measured technical surfaces", () => {
     const { onOpenLegacySection } = renderHub();
     fireEvent.click(screen.getAllByRole("button", { name: "문제 해결" })[0]);
-    fireEvent.click(screen.getByRole("button", { name: /느림 · 검은 화면 · 입력 문제/u }));
+    fireEvent.click(screen.getByRole("button", { name: /느림, 검은 화면, 입력 문제/u }));
     expect(onOpenLegacySection).toHaveBeenCalledExactlyOnceWith("diagnostics");
   });
 

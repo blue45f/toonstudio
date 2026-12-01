@@ -92,8 +92,8 @@ export function StudioEffectsWorkspacePanel({
     onChange(receipt.stack);
     setAnnouncement({
       message: mode === "replace"
-        ? `${receipt.recipe.title} 레시피로 교체했습니다. 기존 ${receipt.replacedCount}개 효과는 이 변경에서 제거되었습니다.`
-        : `${receipt.recipe.title} 레시피 ${receipt.addedCount}개 효과를 현재 스택 뒤에 추가했습니다.`,
+        ? `${receipt.recipe.title} 레시피로 바꿨어요. 기존 효과 ${receipt.replacedCount}개는 이번 변경으로 빠졌어요.`
+        : `${receipt.recipe.title} 레시피의 효과 ${receipt.addedCount}개를 현재 스택 뒤에 추가했어요.`,
       tone: "success",
     });
   }
@@ -113,8 +113,8 @@ export function StudioEffectsWorkspacePanel({
             웹툰 레시피 · 렌더 진단
           </h3>
           <p className="mt-1 max-w-2xl text-[0.63rem] leading-relaxed text-fg-3">
-            현재 스마트 필터 엔진만 조합합니다. 원본·Undo·필터 마스크·내보내기 경로는 그대로 유지됩니다.
-            부하 점수는 기기 시간이 아닌 상대적 휴리스틱입니다.
+            지금 쓰는 스마트 필터 엔진만 조합해요. 원본, 실행 취소, 필터 마스크, 내보내기 경로는 그대로예요.
+            부하 점수는 기기에서 잰 시간이 아니라 상대적인 추정치예요.
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap justify-end gap-1.5">
@@ -131,7 +131,7 @@ export function StudioEffectsWorkspacePanel({
                 if (!clearArmed) return;
                 setClearArmed(false);
                 setAnnouncement({
-                  message: "전체 효과 제거를 취소했습니다.",
+                  message: "전체 효과 제거를 취소했어요.",
                   tone: "info",
                 });
               }}
@@ -139,7 +139,7 @@ export function StudioEffectsWorkspacePanel({
                 if (!clearArmed) {
                   setClearArmed(true);
                   setAnnouncement({
-                    message: "전체 효과를 제거하려면 같은 버튼을 한 번 더 누르세요. 이 변경은 Undo할 수 있습니다.",
+                    message: "전체 효과를 지우려면 같은 버튼을 한 번 더 누르세요. 이 변경은 실행 취소할 수 있어요.",
                     tone: "warning",
                   });
                   return;
@@ -147,7 +147,7 @@ export function StudioEffectsWorkspacePanel({
                 onChange(createEmptyStudioAdjustmentStack());
                 setClearArmed(false);
                 setAnnouncement({
-                  message: "스마트 필터 스택의 모든 효과를 제거했습니다.",
+                  message: "스마트 필터 스택의 효과를 모두 지웠어요.",
                   tone: "success",
                 });
               }}

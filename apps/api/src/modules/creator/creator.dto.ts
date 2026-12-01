@@ -83,7 +83,7 @@ export const SaveCreatorExternalPublicationSchema = z
       "other",
     ]),
     externalUrl: z.url().max(2_048).refine((value) => value.startsWith("https://"), {
-      message: "외부 게시 주소는 HTTPS URL이어야 합니다.",
+      message: "외부 게시 주소는 HTTPS URL이어야 해요.",
     }),
     status: z.enum(["draft", "published", "updated", "removed"]).default("published"),
     publishedAt: z.iso.datetime({ offset: true }).nullable().optional(),

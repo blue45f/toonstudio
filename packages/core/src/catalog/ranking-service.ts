@@ -197,7 +197,7 @@ export function buildRankingReliability({ items }: { items: RankedTitle[] }): Ra
     confidence,
     level,
     label,
-    fallbackReason: "현재 랭킹 경로는 스냅샷 산식 운영 모드라 외부 실시간 보정을 호출하지 않습니다.",
+    fallbackReason: "현재 랭킹 경로는 스냅샷 산식 운영 모드라 외부 실시간 보정을 호출하지 않아요.",
     estimatedCount,
     estimatedShare,
     basis: [

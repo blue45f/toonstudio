@@ -283,19 +283,19 @@ export function buildSafeHistorySessionSlug(sessionId: string): string {
 
 function parsePatch(raw: unknown): HistoryStatePatch {
   if (!isPlainRecord(raw) || !isPlainRecord(raw.set) || !Array.isArray(raw.deleted)) {
-    throw new StudioOpfsError("CORRUPT_ENTRY", "히스토리 델타 패치 형식이 손상됐습니다.");
+    throw new StudioOpfsError("CORRUPT_ENTRY", "히스토리 델타 패치 형식이 손상됐어요.");
   }
   const set: Record<string, HistoryJsonValue> = {};
   for (const [key, value] of Object.entries(raw.set)) {
     if (!isValidJsonValue(value)) {
-      throw new StudioOpfsError("CORRUPT_ENTRY", "히스토리 패치 값에 허용되지 않은 데이터가 있습니다.");
+      throw new StudioOpfsError("CORRUPT_ENTRY", "히스토리 패치 값에 허용되지 않은 데이터가 있어요.");
     }
     set[key] = value;
   }
   const deleted: string[] = [];
   for (const item of raw.deleted) {
     if (typeof item !== "string") {
-      throw new StudioOpfsError("CORRUPT_ENTRY", "히스토리 삭제 키 목록이 손상됐습니다.");
+      throw new StudioOpfsError("CORRUPT_ENTRY", "히스토리 삭제 키 목록이 손상됐어요.");
     }
     deleted.push(item);
   }
@@ -304,7 +304,7 @@ function parsePatch(raw: unknown): HistoryStatePatch {
 
 export function parseHistoryDeltaEntries(raw: unknown): HistoryDeltaEntry[] {
   if (!Array.isArray(raw)) {
-    throw new StudioOpfsError("CORRUPT_ENTRY", "히스토리 델타 배열이 손상됐습니다.");
+    throw new StudioOpfsError("CORRUPT_ENTRY", "히스토리 델타 배열이 손상됐어요.");
   }
   return raw.map((item) => {
     if (
@@ -317,7 +317,7 @@ export function parseHistoryDeltaEntries(raw: unknown): HistoryDeltaEntry[] {
       || typeof item.timestampMs !== "number"
       || typeof item.estimatedBytes !== "number"
     ) {
-      throw new StudioOpfsError("CORRUPT_ENTRY", "히스토리 델타 항목 형식이 올바르지 않습니다.");
+      throw new StudioOpfsError("CORRUPT_ENTRY", "히스토리 델타 항목 형식이 올바르지 않아요.");
     }
     return Object.freeze({
       sequence: item.sequence,
@@ -333,12 +333,12 @@ export function parseHistoryDeltaEntries(raw: unknown): HistoryDeltaEntry[] {
 
 export function parseHistoryStateRecord(raw: unknown): HistorySpillStateRecord {
   if (!isPlainRecord(raw)) {
-    throw new StudioOpfsError("CORRUPT_ENTRY", "히스토리 앵커 스냅샷이 객체가 아닙니다.");
+    throw new StudioOpfsError("CORRUPT_ENTRY", "히스토리 앵커 스냅샷이 객체가 아니에요.");
   }
   const out: Record<string, HistoryJsonValue> = {};
   for (const [key, value] of Object.entries(raw)) {
     if (!isValidJsonValue(value)) {
-      throw new StudioOpfsError("CORRUPT_ENTRY", "히스토리 앵커 스냅샷에 손상된 필드가 있습니다.");
+      throw new StudioOpfsError("CORRUPT_ENTRY", "히스토리 앵커 스냅샷에 손상된 필드가 있어요.");
     }
     out[key] = value;
   }
@@ -358,7 +358,7 @@ function parseSegmentMeta(raw: unknown): HistorySpillSegmentMeta {
     || typeof raw.storedBytes !== "number"
     || typeof raw.crc32 !== "number"
   ) {
-    throw new StudioOpfsError("CORRUPT_ENTRY", "OPFS 스필 세그먼트 메타데이터가 손상됐습니다.");
+    throw new StudioOpfsError("CORRUPT_ENTRY", "OPFS 스필 세그먼트 메타데이터가 손상됐어요.");
   }
   return Object.freeze({
     segmentId: raw.segmentId,
@@ -375,12 +375,12 @@ function parseSegmentMeta(raw: unknown): HistorySpillSegmentMeta {
 
 export function parseHistoryCheckpointMetadata(raw: unknown): HistoryCheckpointMetadata {
   if (!isPlainRecord(raw) || !isPlainRecord(raw.payload) || typeof raw.manifestCrc32 !== "number") {
-    throw new StudioOpfsError("CORRUPT_ENTRY", "체크포인트 봉투가 손상됐습니다.");
+    throw new StudioOpfsError("CORRUPT_ENTRY", "체크포인트 봉투가 손상됐어요.");
   }
   const payload = raw.payload;
   const expectedCrc = calculateStudioCrc32(encodeHistoryJsonBytes(payload));
   if (expectedCrc !== raw.manifestCrc32) {
-    throw new StudioOpfsError("INTEGRITY_FAILED", "체크포인트 메타데이터 무결성(CRC-32) 검증에 실패했습니다.");
+    throw new StudioOpfsError("INTEGRITY_FAILED", "체크포인트 메타데이터 무결성(CRC-32) 검증에 실패했어요.");
   }
   if (
     payload.schemaVersion !== HISTORY_SPILL_SCHEMA_VERSION
@@ -400,7 +400,7 @@ export function parseHistoryCheckpointMetadata(raw: unknown): HistoryCheckpointM
     || !Array.isArray(payload.segments)
     || typeof payload.savedAtMs !== "number"
   ) {
-    throw new StudioOpfsError("CORRUPT_ENTRY", "체크포인트 메타데이터 스키마가 호환되지 않습니다.");
+    throw new StudioOpfsError("CORRUPT_ENTRY", "체크포인트 메타데이터 스키마가 호환되지 않아요.");
   }
 
   return Object.freeze({

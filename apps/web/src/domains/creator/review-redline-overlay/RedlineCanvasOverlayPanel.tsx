@@ -149,7 +149,7 @@ export function RedlineCanvasOverlayPanel({
     readonly ko: string;
     readonly en: string;
   }>({
-    ko: "비출력 붉은펜 오버레이가 최상단에 동기화되었습니다. 핀을 클릭하면 해당 컷 좌표로 자동 점프합니다.",
+    ko: "비출력 붉은펜 오버레이가 최상단에 동기화됐어요. 핀을 클릭하면 해당 컷 좌표로 자동 점프해요.",
     en: "Non-print redline overlay is synced on top. Click any pin to jump directly to its cut coordinates.",
   });
 
@@ -226,11 +226,11 @@ export function RedlineCanvasOverlayPanel({
     setStatusMessage(
       nextVisible
         ? {
-            ko: "비출력 붉은펜 레이어(99_NONPRINT_REDLINE_OVERLAY)를 표시했습니다.",
+            ko: "비출력 붉은펜 레이어(99_NONPRINT_REDLINE_OVERLAY)를 표시했어요.",
             en: "Shown non-print redline layer (99_NONPRINT_REDLINE_OVERLAY).",
           }
         : {
-            ko: "비출력 붉은펜 레이어를 일시 숨김 처리했습니다. 작업 선화만 깔끔하게 확인하세요.",
+            ko: "비출력 붉은펜 레이어를 일시 숨김 처리했어요. 작업 선화만 깔끔하게 확인하세요.",
             en: "Hidden non-print redline layer temporarily so you can inspect clean artwork.",
           },
     );
@@ -260,7 +260,7 @@ export function RedlineCanvasOverlayPanel({
     );
     onViewportJump?.(target, pin);
     setStatusMessage({
-      ko: `#${pin.pinNumber} (${pin.cutId}) 좌표로 자동 점프했습니다 · X ${target.focusCanvasX}px, Y ${target.focusCanvasY}px · 스크롤 (${target.scrollLeft}, ${target.scrollTop}) · ${Math.round(target.zoom * 100)}%`,
+      ko: `#${pin.pinNumber} (${pin.cutId}) 좌표로 자동 점프했어요 · X ${target.focusCanvasX}px, Y ${target.focusCanvasY}px · 스크롤 (${target.scrollLeft}, ${target.scrollTop}) · ${Math.round(target.zoom * 100)}%`,
       en: `Jumped to pin #${pin.pinNumber} (${pin.cutId}) · X ${target.focusCanvasX}px, Y ${target.focusCanvasY}px · scroll (${target.scrollLeft}, ${target.scrollTop}) · ${Math.round(target.zoom * 100)}%`,
     });
   }
@@ -336,7 +336,7 @@ export function RedlineCanvasOverlayPanel({
       const target = computeViewportJumpTarget(createdPin, viewportMetrics);
       onViewportJump?.(target, createdPin);
       setStatusMessage({
-        ko: `새 붉은펜 핀 #${createdPin.pinNumber} (${createdPin.cutId})가 비출력 레이어에 등록되었습니다.`,
+        ko: `새 붉은펜 핀 #${createdPin.pinNumber} (${createdPin.cutId})가 비출력 레이어에 등록됐어요.`,
         en: `Added redline pin #${createdPin.pinNumber} (${createdPin.cutId}) to the non-print layer.`,
       });
     }
@@ -370,7 +370,7 @@ export function RedlineCanvasOverlayPanel({
           </h2>
           <p className="rlo-subtitle">
             {pick(
-              "검수 붉은펜과 음성 메모를 캔버스 최상단 비출력 레이어로 띄워 두고, 핀 클릭으로 컷 좌표에 자동 점프한 뒤 수정 완료를 검수 보드와 즉시 동기화합니다.",
+              "검수 붉은펜과 음성 메모를 캔버스 최상단 비출력 레이어로 띄워 두고, 핀 클릭으로 컷 좌표에 자동 점프한 뒤 수정 완료를 검수 보드와 즉시 동기화해요.",
               "Keep reviewer redline strokes and voice memos on a non-export topmost layer, jump straight to each cut coordinate, and sync completion back to the review board.",
             )}
           </p>

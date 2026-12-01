@@ -142,7 +142,7 @@ export function StudioLineCorrectionControls({
       <p className="text-[0.62rem] leading-relaxed text-fg-3">
         {activeStabilizerPreset
           ? activeStabilizerPreset.description
-          : "프리셋을 고르면 보정 방식과 강도가 목적에 맞게 한 번에 바뀝니다."}
+          : "프리셋을 고르면 보정 방식과 강도가 목적에 맞게 한 번에 바뀌어요."}
       </p>
 
       <label className={cx("flex items-center justify-between gap-2 text-fg-3", touch ? "text-[0.7rem]" : "text-xs")}>
@@ -218,7 +218,7 @@ export function StudioLineCorrectionControls({
       </div>
 
       <label className={cx("flex items-center justify-between gap-2 text-fg-3", touch ? "text-[0.7rem]" : "text-xs")}>
-        <span title="펜을 놓은 뒤 좌표를 한 번 더 정리합니다.">그린 후 보정</span>
+        <span title="펜을 뗀 뒤 좌표를 한 번 더 다듬어요.">그린 후 보정</span>
         <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
           <input
             type="range"

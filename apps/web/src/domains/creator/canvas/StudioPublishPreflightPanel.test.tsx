@@ -152,7 +152,7 @@ describe("StudioPublishPreflightPanel 원스톱 통합 프리플라이트 센터
     expect(screen.getByTestId("publish-preflight-check-rights-bom").textContent).toContain("상업 출고 차단 2건");
     expect(screen.getByTestId("publish-preflight-check-legibility").textContent).toContain("작은 대사 1곳");
     expect(screen.getByTestId("publish-preflight-check-smart-slice").textContent).toContain("여백으로 이동");
-    expect(screen.getByTestId("publish-preflight-summary-banner").textContent).toContain("출고 차단 항목 2개");
+    expect(screen.getByTestId("publish-preflight-summary-banner").textContent).toContain("내보내기를 막는 항목 2개");
 
     // 완전한 백업(archive) 타깃으로 전환하면 개인 백업 모드로 전환되어 상업 차단이 해제된다
     fireEvent.click(screen.getByTestId("publish-preflight-target-archive"));

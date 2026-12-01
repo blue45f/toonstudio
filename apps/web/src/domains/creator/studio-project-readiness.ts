@@ -184,7 +184,7 @@ export function evaluateStudioProjectReadiness(
       "replace-blocked-assets",
       "assets",
       "high",
-      "사용 권리가 맞지 않거나 누락된 에셋을 교체하세요.",
+      "사용 권리가 맞지 않거나 빠진 소재를 바꾸세요.",
       "Replace assets with missing or incompatible usage rights.",
     ));
   } else if (input.assets.warningCount > 0) {

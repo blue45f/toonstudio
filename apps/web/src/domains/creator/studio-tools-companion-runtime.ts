@@ -104,7 +104,7 @@ export function openStudioToolsCompanionForMenu(input: {
     input.announce(
       localize(
         "studio.toolsCompanion.open.readyMessage",
-        "도구 창을 준비 중입니다 · 잠시만 기다려 주세요",
+        "도구 창을 준비 중이에요 · 잠시만 기다려 주세요",
       ),
     );
     return;
@@ -131,7 +131,7 @@ export function openStudioToolsCompanionForMenu(input: {
   input.announce(
     localize(
       "studio.toolsCompanion.open.readyToOpen",
-      "도구 창을 준비 중입니다 · 연결이 끝나면 자동으로 열립니다",
+      "도구 창을 준비 중이에요 · 연결이 끝나면 자동으로 열려요",
     ),
   );
 
@@ -149,13 +149,13 @@ export function openStudioToolsCompanionForMenu(input: {
     abandonReservation(
       localize(
         "studio.toolsCompanion.open.prepareTimeout",
-        "도구 창 준비 시간이 초과됐습니다. 다시 시도해 주세요.",
+        "도구 창 준비 시간이 초과됐어요. 다시 시도해 주세요.",
       ),
     );
   }, 8_000);
   const unavailableMessage = localize(
     "studio.toolsCompanion.open.unavailable",
-    "도구 창을 사용할 수 없습니다. 다시 시도해 주세요.",
+    "도구 창을 사용할 수 없어요. 다시 시도해 주세요.",
   );
 
   void input.ensureRuntime().then((runtime) => {

@@ -217,7 +217,7 @@ const removeTonesEffect: StudioFilterGalleryEffectDef = {
   category: "noise",
   label: "톤 지우기",
   description:
-    "스캔·병합한 원고에서 점 크기 이하로 떨어진 망점(스크린톤 점)을 찾아 흰색·투명으로 지우거나, 점이 덮던 비율의 회색 면으로 바꿉니다. 이어진 선화와 선에 닿은 점은 남깁니다.",
+    "스캔·병합한 원고에서 점 크기 이하로 떨어진 망점(스크린톤 점)을 찾아 흰색·투명으로 지우거나, 점이 덮던 비율의 회색 면으로 바꿔요. 이어진 선화와 선에 닿은 점은 남겨요.",
   references: [
     "CLIP STUDIO PAINT · 톤 삭제(Remove tones: Delete tones / Change tones to grayscale)",
     "https://help.clip-studio.com/en-us/manual_en/390_filters/Smart_Tools.htm",

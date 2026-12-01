@@ -294,9 +294,9 @@ export function generateDialogueInspectionReport(input: {
   }
 
   if (issueCount === 0) {
-    lines.push("점검 완료: 화자 미지정·번역 누락·말풍선 넘침이 없습니다.");
+    lines.push("점검 완료: 화자 미지정·번역 누락·말풍선 넘침이 없어요.");
   } else {
-    lines.push(`총 ${issueCount}건의 점검 항목이 발견되었습니다.`);
+    lines.push(`총 ${issueCount}건의 점검 항목이 발견됐어요.`);
   }
 
   return {

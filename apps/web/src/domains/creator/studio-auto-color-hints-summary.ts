@@ -112,7 +112,7 @@ export function summarizeStudioAutoColorHintPlan(
       : `힌트 계획 차단 · 충돌 ${formatCount(conflictCount)} · 거절 ${formatCount(rejectedCount)}`;
 
   const detailLines: string[] = [
-    `상태: ${statusLabel} (픽셀을 자동으로 덮어쓰지 않습니다)`,
+    `상태: ${statusLabel} (픽셀은 자동으로 덮어쓰지 않아요)`,
     `영역(연결 성분): ${formatCount(regionCount)}`,
     `경계 잉크 픽셀: ${formatCount(boundaryPixelCount)}`,
     `제안 연산: ${formatCount(operationCount)} · 충돌: ${formatCount(conflictCount)} · 거절: ${formatCount(rejectedCount)}`,
@@ -168,7 +168,7 @@ export function summarizeStudioAutoColorHintPlan(
     headline,
     ...detailLines,
     "",
-    "참고: 이 텍스트는 계획 요약입니다. 픽셀 적용은 고급 채우기(Advanced Fill) 등 명시 적용 경로에서만 합니다.",
+    "참고: 이 텍스트는 계획 요약이에요. 픽셀은 고급 채우기(Advanced Fill)처럼 직접 적용하는 경로에서만 바뀌어요.",
   ].join("\n");
 
   return {

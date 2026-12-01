@@ -14,10 +14,10 @@ export function applyProductionWorkflowCommand(
 ): ProductionProjectAggregate {
   if (command.type === "configure-workflow") {
     if ((aggregate.workflowProfile?.revision ?? 0) !== command.expectedWorkflowRevision) {
-      throw new ConflictException("공정 설정이 변경되었습니다. 최신 설정을 확인한 뒤 다시 저장하세요.");
+      throw new ConflictException("공정 설정이 변경됐어요. 최신 설정을 확인한 뒤 다시 저장하세요.");
     }
     const issues = validateProductionWorkflowProfile(aggregate, command.profile);
-    if (issues.length) throw new BadRequestException({ message: "공정 설정을 저장할 수 없습니다.", issues });
+    if (issues.length) throw new BadRequestException({ message: "공정 설정을 저장할 수 없어요.", issues });
     return { ...aggregate, workflowProfile: { ...command.profile, updatedAt: at } };
   }
   if (
@@ -39,7 +39,7 @@ export function applyProductionWorkflowCommand(
     return { ...aggregate, tasks };
   } catch (error) {
     if (error instanceof Error && error.message === "workflow-task-conflict")
-      throw new ConflictException("작업 상태가 변경되었습니다. 최신 상태에서 다시 이동하세요.");
-    throw new BadRequestException(error instanceof Error ? error.message : "작업을 변경할 수 없습니다.");
+      throw new ConflictException("작업 상태가 변경됐어요. 최신 상태에서 다시 이동하세요.");
+    throw new BadRequestException(error instanceof Error ? error.message : "작업을 변경할 수 없어요.");
   }
 }

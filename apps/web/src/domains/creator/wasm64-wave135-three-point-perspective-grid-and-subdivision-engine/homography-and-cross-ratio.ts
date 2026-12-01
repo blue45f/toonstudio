@@ -84,7 +84,7 @@ export function invertHomography3x3(h: Matrix3x3): Matrix3x3 {
   const c22 = h[0] * h[4] - h[1] * h[3];
   const det = h[0] * c00 + h[1] * c01 + h[2] * c02;
   if (!Number.isFinite(det) || Math.abs(det) < 1e-14) {
-    throw new Error("사영 변환 행렬이 특이(Singular) 상태여서 역변환할 수 없습니다.");
+    throw new Error("사영 변환 행렬이 특이(Singular) 상태여서 역변환할 수 없어요.");
   }
   const invDet = 1 / det;
   const raw: Matrix3x3 = [
@@ -106,7 +106,7 @@ export function applyHomography(h: Matrix3x3, pt: Vec2D): Vec2D {
   const y = h[3] * pt.x + h[4] * pt.y + h[5];
   const w = h[6] * pt.x + h[7] * pt.y + h[8];
   if (!Number.isFinite(w) || Math.abs(w) < 1e-12) {
-    throw new Error("사영 변환 결과가 무한 원점에 수렴했습니다.");
+    throw new Error("사영 변환 결과가 무한 원점에 수렴했어요.");
   }
   return { x: x / w, y: y / w };
 }
@@ -255,7 +255,7 @@ export function computeHomographyNormalizedDlt(
   dstPoints: readonly Vec2D[],
 ): Matrix3x3 {
   if (srcPoints.length < 4 || srcPoints.length !== dstPoints.length) {
-    throw new Error("Homography 계산에는 최소 4쌍의 대응점이 필요합니다.");
+    throw new Error("Homography 계산에는 최소 4쌍의 대응점이 필요해요.");
   }
   const srcNorm = normalizePointsHartley(srcPoints);
   const dstNorm = normalizePointsHartley(dstPoints);
@@ -301,7 +301,7 @@ export function computeHomographyNormalizedDlt(
 export function computeCrossRatio1D(a: number, b: number, c: number, d: number): number {
   const denom = (c - b) * (d - a);
   if (!Number.isFinite(denom) || Math.abs(denom) < 1e-14) {
-    throw new Error("교차비 분모가 0에 근접하여 계산할 수 없습니다.");
+    throw new Error("교차비 분모가 0에 근접하여 계산할 수 없어요.");
   }
   return ((c - a) * (d - b)) / denom;
 }
@@ -312,7 +312,7 @@ export function computeCollinearCrossRatio2D(a: Vec2D, b: Vec2D, c: Vec2D, d: Ve
   const dy = d.y - a.y;
   const len = Math.hypot(dx, dy);
   if (!Number.isFinite(len) || len < 1e-12) {
-    throw new Error("교차비 기준 양 끝점이 일치합니다.");
+    throw new Error("교차비 기준 양 끝점이 일치해요.");
   }
   const ux = dx / len;
   const uy = dy / len;

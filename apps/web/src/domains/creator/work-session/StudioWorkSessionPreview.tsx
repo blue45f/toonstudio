@@ -47,7 +47,7 @@ export function StudioWorkSessionPreview({ view, controller, busy, request = nul
       x: el.scrollWidth > el.clientWidth ? Math.min(1, Math.max(0, el.scrollLeft / (el.scrollWidth - el.clientWidth))) : 0,
       y: el.scrollHeight > el.clientHeight ? Math.min(1, Math.max(0, el.scrollTop / (el.scrollHeight - el.clientHeight))) : 0 } });
   };
-  if (revoked) return <p role="status">{bt("고정 입력본의 열람 권한을 다시 확인해야 합니다.", "Access to the pinned input must be rechecked.")}</p>;
+  if (revoked) return <p role="status">{bt("고정 입력본의 열람 권한을 다시 확인해야 해요.", "Access to the pinned input must be rechecked.")}</p>;
   return <section className="space-y-3 rounded-lg border border-line p-3" aria-label={bt("고정 입력본 함께 보기", "View the pinned input together")}>
     <h4 className="font-semibold">{bt("고정 입력본", "Pinned input")}</h4>
     <p className="break-all text-xs text-fg-2">{input.revisionId}</p>
@@ -62,7 +62,7 @@ export function StudioWorkSessionPreview({ view, controller, busy, request = nul
       <button type="button" className={control} disabled={!shared} aria-pressed={followingActive} onClick={() => { if (following) stop(); else { setRequestedSource(null); setFollowing(true); } }}>{followingActive ? bt("따라보기 중지", "Stop following") : bt("공유한 위치 따라보기", "Follow the shared position")}</button>
       {view.capabilities.edit && view.session.status === "active" ? <button type="button" className={control} disabled={busy || !selected} onClick={share}>{bt("이 페이지·위치 공유", "Share this page and position")}</button> : null}
     </div>
-    <p className="text-xs text-fg-2">{bt("공유 버튼을 누른 위치를 주기적으로 확인합니다. 직접 스크롤·터치·페이지 선택하면 따라보기를 멈춥니다. 원고와 편집 도구는 변경하지 않습니다.", "The explicitly shared position refreshes periodically. Scrolling, touch or selecting a page stops following. Your manuscript and editor tools remain unchanged.")}</p>
+    <p className="text-xs text-fg-2">{bt("공유한 위치를 주기적으로 확인해요. 직접 스크롤하거나 화면을 누르거나 페이지를 고르면 따라보기를 멈춰요. 원고와 편집 도구는 바뀌지 않아요.", "The explicitly shared position refreshes periodically. Scrolling, touch or selecting a page stops following. Your manuscript and editor tools remain unchanged.")}</p>
     <div className="flex flex-wrap gap-2" role="group" aria-label={bt("미리보기 이동", "Pan preview")}>
       <button type="button" className={control} onClick={stop} onKeyDown={(event) => {
         const el = viewport.current;
@@ -81,8 +81,8 @@ export function StudioWorkSessionPreview({ view, controller, busy, request = nul
       onLoadCapture={applyPosition}>
       {selected ? <div style={{ width: `${shownZoom * 100}%` }}><StudioReviewImage key={selected.sha256} preview={selected}
         label={bt(`고정 입력본 ${selected.ordinal + 1}페이지`, `Pinned input page ${selected.ordinal + 1}`)} className="block h-auto w-full" figureClassName="m-0" /></div>
-        : <p className="p-4 text-sm" role="status">{followingActive ? bt("공유된 페이지가 현재 미리보기 목록에 없습니다. 다음 목록을 확인하거나 개인 탐색으로 전환하세요.", "The shared page is not in the current preview list. Open another list or stop following.")
-          : bt("미리보기를 불러오는 중이거나 확인할 수 없습니다.", "The preview is loading or unavailable.")}</p>}
+        : <p className="p-4 text-sm" role="status">{followingActive ? bt("공유된 페이지가 지금 미리보기 목록에 없어요. 다음 목록을 확인하거나 따라보기를 멈추고 직접 둘러보세요.", "The shared page is not in the current preview list. Open another list or stop following.")
+          : bt("미리보기를 불러오는 중이거나 확인할 수 없어요.", "The preview is loading or unavailable.")}</p>}
     </div>
     <div className="flex flex-wrap gap-2">
       {previews.cursor ? <button type="button" className={control} onClick={() => { stop(); setRequestedSource(null); setOrdinal(null); previews.setCursor(null); }}>{bt("처음 페이지 목록", "First page list")}</button> : null}

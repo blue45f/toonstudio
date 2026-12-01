@@ -90,7 +90,7 @@ export async function sendCollectionCommand(
       timeout = setTimeout(() => {
         controller.abort();
         reject(new CollectionRequestError(
-          "컬렉션 서버 응답 시간이 초과되었습니다.",
+          "컬렉션 서버 응답 시간이 초과됐어요.",
           true
         ));
       }, COLLECTION_REQUEST_TIMEOUT_MS);
@@ -111,7 +111,7 @@ export async function sendCollectionCommand(
     ]);
   } catch (error) {
     if (error instanceof CollectionRequestError) throw error;
-    throw new CollectionRequestError("컬렉션 서버에 연결하지 못했습니다.", true, null, {
+    throw new CollectionRequestError("컬렉션 서버에 연결하지 못했어요.", true, null, {
       cause: error,
     });
   } finally {
@@ -126,7 +126,7 @@ export async function sendCollectionCommand(
       response.status === 429 ||
       response.status >= 500;
     throw new CollectionRequestError(
-      `컬렉션 요청이 실패했습니다. (${response.status})`,
+      `컬렉션 요청이 실패했어요. (${response.status})`,
       transient,
       response.status
     );
@@ -136,12 +136,12 @@ export async function sendCollectionCommand(
   try {
     payload = await response.json();
   } catch (error) {
-    throw new CollectionRequestError("컬렉션 서버 응답을 확인할 수 없습니다.", false, response.status, {
+    throw new CollectionRequestError("컬렉션 서버 응답을 확인할 수 없어요.", false, response.status, {
       cause: error,
     });
   }
   if (!isCollectionCommandResponse(command, payload)) {
-    throw new CollectionRequestError("컬렉션 서버 응답의 작업 식별자가 일치하지 않습니다.", false, response.status);
+    throw new CollectionRequestError("컬렉션 서버 응답의 작업 식별자가 일치하지 않아요.", false, response.status);
   }
 }
 
@@ -293,7 +293,7 @@ export function queueCollectionOutboxEntry(
           idMap = await waitForCollectionMerge(entry.ownerId);
         } catch (error) {
           throw new CollectionRequestError(
-            "게스트 컬렉션 병합이 끝나지 않아 변경을 보류했습니다.",
+            "게스트 컬렉션 병합이 끝나지 않아 변경을 보류했어요.",
             true,
             null,
             { cause: error }
@@ -305,7 +305,7 @@ export function queueCollectionOutboxEntry(
       const activeFence = currentCollectionFenceForOwner(resolvedEntry.ownerId);
       if (!activeFence) {
         throw new CollectionRequestError(
-          "해당 계정으로 다시 로그인할 때까지 컬렉션 변경을 보류합니다.",
+          "해당 계정으로 다시 로그인할 때까지 컬렉션 변경을 보류해요.",
           true
         );
       }
@@ -353,7 +353,7 @@ export function queueCollectionOutboxEntry(
     onTransientFailure: () => {
       scheduledCollectionMutations.delete(entry.mutationId);
       if (getAppStore().getState().userId === resolvedEntry.ownerId) {
-        toast("컬렉션 변경을 이 기기의 동기화 대기열에 보관했어요. 연결이 복구되면 자동으로 다시 시도합니다.");
+        toast("컬렉션 변경을 이 기기의 동기화 대기열에 보관했어요. 연결이 복구되면 자동으로 다시 시도해요.");
       }
     },
   });

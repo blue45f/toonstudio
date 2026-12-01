@@ -917,7 +917,7 @@ export class StudioLiveRoom {
         resource,
         requestId,
         code: "lock_conflict",
-        message: frozenStatus6Text("studio.frozenStatus6.liveRoom.lockConflictOwner", { owner: conflict.owner.displayName || "다른 편집자" }, `${conflict.owner.displayName || "다른 편집자"}가 이 영역을 편집 중입니다.`),
+        message: frozenStatus6Text("studio.frozenStatus6.liveRoom.lockConflictOwner", { owner: conflict.owner.displayName || "다른 편집자" }, `${conflict.owner.displayName || "다른 편집자"}가 이 영역을 편집 중이에요.`),
         lock: { ...conflict, owner: copyParticipant(conflict.owner) },
       });
     }

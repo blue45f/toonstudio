@@ -45,7 +45,7 @@ export async function generateImageAsset(
 ): Promise<GeneratedCreatorAsset> {
   throw new ServiceUnavailableException({
     code: "USER_AI_CONNECTION_REQUIRED",
-    message: "운영측 이미지 생성은 비활성화되어 있습니다. 통합 AI 설정에서 본인 이미지 API 키를 연결하세요.",
+    message: "운영측 이미지 생성은 비활성화되어 있어요. 통합 AI 설정에서 본인 이미지 API 키를 연결하세요.",
     settingsHref: "/settings/ai",
     operatorFunded: false,
   });

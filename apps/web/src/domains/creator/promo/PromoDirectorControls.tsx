@@ -13,7 +13,7 @@ export function PromoDirectorControls({ project, disabled, onApply, onShortPrese
   const shortOverCap = project.panels.length > promoMaxPanels(PROMO_SHORT_SECONDS);
   return <fieldset className="promo-card" disabled={disabled}>
     <legend>연출 감독 · 무료 로컬 엔진</legend>
-    <p className="promo-muted">목적에 맞는 카메라·전환·효과·읽기 시간을 한 번에 적용합니다. 컷 순서와 입력한 대사는 유지하며, 장면을 새로 생성하는 AI는 아닙니다.</p>
+    <p className="promo-muted">목적에 맞는 카메라, 전환, 효과, 읽기 시간을 한 번에 적용해요. 컷 순서와 입력한 대사는 유지하며, 장면을 새로 생성하는 AI는 아니에요.</p>
     <div className="promo-template-grid">{PROMO_DIRECTOR_TEMPLATES.map((template) => template.id === "short10"
       ? <button type="button" key={template.id} data-promo-short-preset disabled={shortOverCap} aria-describedby="promo-short-preset-note" onClick={onShortPreset}>
         <strong>{template.label}</strong><span>{template.description}</span>
@@ -23,7 +23,7 @@ export function PromoDirectorControls({ project, disabled, onApply, onShortPrese
       </button>)}</div>
     {shortOverCap
       ? <p id="promo-short-preset-note" className="promo-error" role="alert">{subStatusText("studio.subStatus.director.shortOverCap", { max: PROMO_SHORT_MAX_PANELS, current: project.panels.length }, "10초 쇼츠 프리셋은 컷 {max}개까지만 쓸 수 있어요. 지금은 {current}개라서 적용할 수 없어요. 컷은 지우지 않았어요.")}</p>
-      : <p id="promo-short-preset-note" className="promo-muted">10초 쇼츠 트레일러는 전체 길이를 {PROMO_SHORT_SECONDS}초(본편 {PROMO_SHORT_SECONDS - PROMO_ENDING_SECONDS}초 + 마지막 {PROMO_ENDING_SECONDS}초), 화면 비율을 세로 9:16으로 맞추고 컷을 최대 {PROMO_SHORT_MAX_PANELS}개로 제한해요. 컷마다 읽기 시간을 계산해 상대 길이를 다시 맞춥니다.</p>}
+      : <p id="promo-short-preset-note" className="promo-muted">10초 쇼츠 트레일러는 전체 길이를 {PROMO_SHORT_SECONDS}초(본편 {PROMO_SHORT_SECONDS - PROMO_ENDING_SECONDS}초 + 마지막 {PROMO_ENDING_SECONDS}초), 화면 비율을 세로 9:16으로 맞추고 컷을 최대 {PROMO_SHORT_MAX_PANELS}개로 제한해요. 컷마다 읽기 시간을 계산해 상대 길이를 다시 맞춰요.</p>}
     <div className="promo-inline-grid">
       <label htmlFor="promo-caption-style">자막 스타일<select id="promo-caption-style" value={options.captionStyle} onChange={(event) => patch({ captionStyle: event.target.value as typeof options.captionStyle })}><option value="classic">시네마틱</option><option value="boxed">가독성 박스</option><option value="typewriter">타자 등장</option></select></label>
       <label htmlFor="promo-caption-position">자막 위치<select id="promo-caption-position" value={options.captionPosition} onChange={(event) => patch({ captionPosition: event.target.value as typeof options.captionPosition })}><option value="bottom">하단</option><option value="center">중앙</option><option value="top">상단</option></select></label>

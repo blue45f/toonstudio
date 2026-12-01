@@ -679,7 +679,7 @@ export function createStudioIsometricPrimitiveElements(
     && options.ids.every((id) => typeof id === "string" && id.trim().length > 0)
     && new Set(options.ids).size === options.ids.length;
   if (!idsAreValid) {
-    throw new RangeError("아이소메트릭 프리미티브의 각 면에는 서로 다른 문서 ID가 하나씩 필요합니다.");
+    throw new RangeError("아이소메트릭 프리미티브의 각 면에는 서로 다른 문서 ID가 하나씩 필요해요.");
   }
 
   const strokeWidth = clamp(finite(options.strokeWidth, 2), 0.25, 256);

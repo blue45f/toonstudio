@@ -81,12 +81,12 @@ export function finalSubmissionTransitionErrors(next: BoardState, previous: Boar
     const row = next.coordination?.find(item => item.id === old.id);
     if (old.action && row?.action !== old.action) errors.push(`${old.title}: 기존 승인 대기 작업을 유지해 주세요.`);
     if (row && old.latestVerified && coordinationBasisChanged(row, old, next, previous) && (row.latestVerified || row.checkedAt || row.evidenceAt)) {
-      errors.push(`${old.title}: 근거가 바뀌어 확인을 해제한 뒤 변경 내용을 먼저 저장해야 합니다.`);
+      errors.push(`${old.title}: 근거가 바뀌어 확인을 해제한 뒤 변경 내용을 먼저 저장해야 해요.`);
     }
   }
   for (const old of previous.documents) {
     const doc = next.documents.find((item) => item.id === old.id);
-    if (!doc) { errors.push(`${old.label}: 관리 대상 파일은 삭제할 수 없습니다.`); continue; }
+    if (!doc) { errors.push(`${old.label}: 관리 대상 파일은 삭제할 수 없어요.`); continue; }
     if (documentIdentityChanged(doc, old) && (doc.candidateState === "최종본 확정" || doc.candidateEvidence || doc.finalizedAt || doc.lastConfirmedAt || doc.formatStatus !== "미확인" || doc.platform.comparison !== "미확인")) {
       errors.push(`${doc.label}: 기존 확인을 해제하고 기준 파일 변경을 먼저 서버에 저장한 뒤 최종본·형식·첨부 비교를 다시 확인해 주세요.`);
     }
@@ -94,7 +94,7 @@ export function finalSubmissionTransitionErrors(next: BoardState, previous: Boar
   }
   for (const old of previous.tasks) {
     const task = next.tasks.find((item) => item.id === old.id);
-    if (old.approvalRequired && (!task || !task.approvalRequired || task.status !== "승인 대기")) errors.push(`${old.title}: 승인 대기 항목은 삭제하거나 승인 필요 표시를 해제할 수 없습니다.`);
+    if (old.approvalRequired && (!task || !task.approvalRequired || task.status !== "승인 대기")) errors.push(`${old.title}: 승인 대기 항목은 삭제하거나 승인 필요 표시를 해제할 수 없어요.`);
     if (task?.status === "최종 확인" && old.status === "최종 확인" && taskEvidenceChanged(task, old)) errors.push(`${task.title}: 최종 확인을 해제한 변경 기록을 먼저 서버에 저장한 뒤 다시 최종 확인해 주세요.`);
   }
   for (const task of next.tasks.filter((item) => item.status === "최종 확인")) {

@@ -142,7 +142,7 @@ function DagPipelineDiagramSvg(props: {
     <svg
       data-testid="synth-dag-svg" data-stage-count={nodes.length} data-acyclic={String(isAcyclic)}
       data-graph-digest={graphDigest} data-violet-free="true" viewBox="0 0 360 226" role="img"
-      aria-label={isEn ? `Procedural synthesis ${nodes.length}-stage DAG graph` : `절차적 에셋 합성 ${nodes.length}단계 비순환 DAG 파이프라인`}
+      aria-label={isEn ? `Procedural synthesis ${nodes.length}-stage DAG graph` : `절차적 소재 합성 ${nodes.length}단계 비순환 DAG 파이프라인`}
       className="h-56 w-full rounded-xl border border-line-strong bg-canvas text-fg"
     >
       <rect x="0" y="0" width="360" height="226" fill={SVG_DAG_BG} />
@@ -219,7 +219,7 @@ export function StudioProceduralAssetSynthPanel(props: StudioProceduralAssetSynt
     setLineWeightPx(next.defaultLineWeightPx);
     setPigmentHarmony(next.defaultHarmonyId);
     notifySynthesized({ recipeId: next.id, seed: next.defaultSeed, complexityLod: next.defaultLod, weathering01: next.defaultWeathering01, lineWeightPx: next.defaultLineWeightPx, pigmentHarmony: next.defaultHarmonyId, previewChannel });
-    setStatusMessage(pick(`'${next.nameKo}' 생성기를 불러왔습니다(시드 ${next.defaultSeed}, LOD ${next.defaultLod}).`, `Loaded '${next.nameEn}' recipe (seed ${next.defaultSeed}, LOD ${next.defaultLod}).`));
+    setStatusMessage(pick(`'${next.nameKo}' 생성기를 불러왔어요(시드 ${next.defaultSeed}, LOD ${next.defaultLod}).`, `Loaded '${next.nameEn}' recipe (seed ${next.defaultSeed}, LOD ${next.defaultLod}).`));
   };
 
   const handleSeedInput = (raw: string): void => {
@@ -227,20 +227,20 @@ export function StudioProceduralAssetSynthPanel(props: StudioProceduralAssetSynt
     const nextSeed = normalizeSeed(Number.isFinite(parsed) && raw.trim() !== "" ? parsed : seed, synthResult.recipe.defaultSeed);
     setSeed(nextSeed);
     notifySynthesized({ recipeId, seed: nextSeed, complexityLod, weathering01, lineWeightPx, pigmentHarmony, previewChannel });
-    setStatusMessage(pick(`결정론적 시드를 ${nextSeed}로 갱신했습니다.`, `Updated deterministic seed to ${nextSeed}.`));
+    setStatusMessage(pick(`결정론적 시드를 ${nextSeed}로 갱신했어요.`, `Updated deterministic seed to ${nextSeed}.`));
   };
 
   const handleRandomizeSeed = (): void => {
     const nextSeed = nextDeterministicSeed(seed);
     setSeed(nextSeed);
     notifySynthesized({ recipeId, seed: nextSeed, complexityLod, weathering01, lineWeightPx, pigmentHarmony, previewChannel });
-    setStatusMessage(pick(`새 변주 시드 ${nextSeed}로 에셋을 다시 합성했습니다.`, `Synthesized new deterministic variant with seed ${nextSeed}.`));
+    setStatusMessage(pick(`새 변주 시드 ${nextSeed}로 소재를 다시 합성했어요.`, `Synthesized new deterministic variant with seed ${nextSeed}.`));
   };
 
   const handleLodChange = (nextLod: ComplexityLod): void => {
     setComplexityLod(nextLod);
     notifySynthesized({ recipeId, seed, complexityLod: nextLod, weathering01, lineWeightPx, pigmentHarmony, previewChannel });
-    setStatusMessage(pick(`복잡도를 LOD ${nextLod}로 전환했습니다.`, `Switched geometry and PBR complexity to LOD ${nextLod}.`));
+    setStatusMessage(pick(`복잡도를 LOD ${nextLod}로 전환했어요.`, `Switched geometry and PBR complexity to LOD ${nextLod}.`));
   };
 
   const handleWeatheringChange = (pct: number): void => {
@@ -258,7 +258,7 @@ export function StudioProceduralAssetSynthPanel(props: StudioProceduralAssetSynt
     const spec = getPigmentHarmony(nextHarmonyId);
     setPigmentHarmony(spec.id);
     notifySynthesized({ recipeId, seed, complexityLod, weathering01, lineWeightPx, pigmentHarmony: spec.id, previewChannel });
-    setStatusMessage(pick(`탈-바이올렛 안료 팔레트를 '${spec.nameKo}'로 적용했습니다.`, `Applied non-violet pigment harmony '${spec.nameEn}'.`));
+    setStatusMessage(pick(`탈-바이올렛 안료 팔레트를 '${spec.nameKo}'로 적용했어요.`, `Applied non-violet pigment harmony '${spec.nameEn}'.`));
   };
 
   const handleChannelChange = (nextChannel: PreviewChannelId): void => {
@@ -276,10 +276,10 @@ export function StudioProceduralAssetSynthPanel(props: StudioProceduralAssetSynt
   }
   function exportStatusText(): string {
     switch (exportOperation.status) {
-      case "pending": return pick("요청한 원문의 복사·결과 알림을 기다립니다.", "Waiting for snapshot copy and notification.");
-      case "error": return pick("복사 또는 결과 알림에 실패했습니다. 같은 원문으로 다시 시도하세요.", "Copy or notification failed. Retry the same snapshot.");
-      case "success": return pick("요청한 원문을 복사했습니다. 권리 승인이나 프로젝트 저장은 아닙니다.", "Copied the requested snapshot. This does not approve rights or save the project.");
-      default: return statusMessage || pick("6종 CPU SVG 생성기입니다. 3D 메시·PBR 지도·처리시간·VRAM 값은 가정이며 권리·재배포·glbforge 검증은 하지 않았습니다.", "Six CPU SVG generators. 3D, PBR maps, timings, and VRAM are assumptions; rights, redistribution, and glbforge have not been verified.");
+      case "pending": return pick("요청한 원문의 복사·결과 알림을 기다려요.", "Waiting for snapshot copy and notification.");
+      case "error": return pick("복사 또는 결과 알림에 실패했어요. 같은 원문으로 다시 시도하세요.", "Copy or notification failed. Retry the same snapshot.");
+      case "success": return pick("요청한 원문을 복사했어요. 권리 승인이나 프로젝트 저장은 아니에요.", "Copied the requested snapshot. This does not approve rights or save the project.");
+      default: return statusMessage || pick("6종 CPU SVG 생성기예요. 3D 메시, PBR 지도, 처리 시간, VRAM 값은 가정이고, 권리와 재배포, glbforge 검증은 하지 않았어요.", "Six CPU SVG generators. 3D, PBR maps, timings, and VRAM are assumptions; rights, redistribution, and glbforge have not been verified.");
     }
   }
   function sourceText(): string {
@@ -298,7 +298,7 @@ export function StudioProceduralAssetSynthPanel(props: StudioProceduralAssetSynt
     setPreviewChannel("composite");
     setSourceDrawer("closed");
     notifySynthesized({ recipeId: initialRecipe.id, seed: initialSeedVal, complexityLod: initialRecipe.defaultLod, weathering01: initialRecipe.defaultWeathering01, lineWeightPx: initialRecipe.defaultLineWeightPx, pigmentHarmony: initialRecipe.defaultHarmonyId, previewChannel: "composite" });
-    setStatusMessage(pick("초기 생성기와 기본 합성 파라미터로 되돌렸습니다.", "Reset procedural recipe and parameters to defaults."));
+    setStatusMessage(pick("초기 생성기와 기본 합성 파라미터로 되돌렸어요.", "Reset procedural recipe and parameters to defaults."));
   };
 
   const { recipe, mesh3dSummary, pbrMaterialStats, rightsBomCertificate, dagIntegrity } = synthResult;
@@ -330,7 +330,7 @@ export function StudioProceduralAssetSynthPanel(props: StudioProceduralAssetSynt
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "시드와 고정 산식으로 배경·소품 SVG를 생성합니다. PBR·3D·시간·VRAM 수치는 설계 가정입니다. 이력 지문은 서명·CC0 지정·상업 재배포 허가나 기존 Rights BOM 납품 검사 통과를 뜻하지 않습니다.",
+              "시드와 고정 산식으로 배경·소품 SVG를 생성해요. PBR, 3D, 시간, VRAM 수치는 설계 가정이에요. 이력 지문은 서명이나 CC0 지정, 상업 재배포 허가, 기존 Rights BOM 납품 검사 통과를 뜻하지 않아요.",
               "Generate seeded SVG props. PBR, 3D, time, and VRAM numbers are design assumptions. The provenance fingerprint is not a signature, CC0 dedication, commercial clearance, or a pass from the existing Rights BOM delivery gate.",
             )}
           </p>
@@ -357,19 +357,19 @@ export function StudioProceduralAssetSynthPanel(props: StudioProceduralAssetSynt
         {exportOperation.status === "error" ? <button type="button" data-testid="synth-export-retry-btn" className={`${BTN_OUTLINE} ml-2`} onClick={() => { void exportOperation.retry(); }}>{pick("원문 재시도", "Retry snapshot")}</button> : null}
       </div>
 
-      {notification.status === "pending" ? <p role="status" data-testid="synth-notification-pending" className="text-xs text-fg-2">{pick("미리보기는 갱신됐으며 외부 결과 알림을 기다립니다.", "Preview updated; waiting for the external notification.")}</p> : null}
-      {notification.status === "error" ? <p role="alert" className="text-xs text-warn">{pick("미리보기는 유지했습니다. 외부 결과 알림을 다시 시도하세요.", "Preview preserved. Retry the external notification.")} <button type="button" data-testid="synth-notification-retry-btn" className={BTN_OUTLINE} onClick={notification.retry}>{pick("알림 재시도", "Retry notification")}</button></p> : null}
+      {notification.status === "pending" ? <p role="status" data-testid="synth-notification-pending" className="text-xs text-fg-2">{pick("미리보기는 갱신됐으며 외부 결과 알림을 기다려요.", "Preview updated; waiting for the external notification.")}</p> : null}
+      {notification.status === "error" ? <p role="alert" className="text-xs text-warn">{pick("미리보기는 유지했어요. 외부 결과 알림을 다시 시도하세요.", "Preview preserved. Retry the external notification.")} <button type="button" data-testid="synth-notification-retry-btn" className={BTN_OUTLINE} onClick={notification.retry}>{pick("알림 재시도", "Retry notification")}</button></p> : null}
       {/* 6종 웹툰 실전 절차적 에셋 프리셋 */}
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-1.5 text-xs font-semibold text-fg [word-break:keep-all]">
             <Box className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-            {pick("6종 웹툰 실전 절차적 에셋 생성기", "6 Production Webtoon Procedural Asset Recipes")}
+            {pick("6종 웹툰 실전 절차적 소재 생성기", "6 Production Webtoon Procedural Asset Recipes")}
           </h3>
           <span className="text-[11px] text-fg-3 [word-break:keep-all]">{isEn ? recipe.webtoonUsageEn : recipe.webtoonUsageKo}</span>
         </div>
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3" role="group" aria-label={pick("절차적 에셋 프리셋 선택", "Select procedural asset recipe")}>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3" role="group" aria-label={pick("절차적 소재 프리셋 선택", "Select procedural asset recipe")}>
           {PROCEDURAL_ASSET_RECIPES.map((item) => {
             const isActive = item.id === recipeId;
             return (

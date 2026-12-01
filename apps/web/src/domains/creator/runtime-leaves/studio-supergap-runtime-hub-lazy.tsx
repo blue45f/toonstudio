@@ -103,7 +103,7 @@ export function StudioSupergapRuntimeHubLazyHost({
       <EngineStatusBoundary key={attempt} fallback={
         <div className="space-y-3 rounded-2xl border border-line bg-panel p-4 text-fg shadow-xl">
           <div role="alert">
-            <h2 className="text-sm font-bold">{bt("엔진 상태를 불러오지 못했습니다", "Could not load engine status")}</h2>
+            <h2 className="text-sm font-bold">{bt("엔진 상태를 불러오지 못했어요", "Could not load engine status")}</h2>
             <p className="mt-1 text-xs text-fg-2">
               {bt("연결을 확인하고 다시 시도하거나 원고 작업을 계속할 수 있어요.", "Check your connection and retry, or continue editing your manuscript.")}
             </p>

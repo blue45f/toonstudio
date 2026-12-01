@@ -221,7 +221,7 @@ export function saveCreatorEcosystemState(storage: Storage | null | undefined, s
   if (!storage) return;
   const normalized = normalizeCreatorEcosystemState(state);
   const serialized = JSON.stringify(normalized);
-  if (serialized.length > CREATOR_ECOSYSTEM_MAX_BYTES) throw new Error("창작 생태계 기록이 1.5MB 제한을 초과했습니다.");
+  if (serialized.length > CREATOR_ECOSYSTEM_MAX_BYTES) throw new Error("창작 생태계 기록이 1.5MB 제한을 초과했어요.");
   storage.setItem(CREATOR_ECOSYSTEM_STORAGE_KEY, serialized);
 }
 
@@ -239,7 +239,7 @@ export function detectContinuityIssues(facts: readonly ContinuityFact[]): Contin
     const key = `${fact.entity.trim().toLowerCase()}\u0000${fact.field.trim().toLowerCase()}`;
     const before = previous.get(key);
     if (before && before.value.trim().toLowerCase() !== fact.value.trim().toLowerCase() && !fact.transitionReason.trim()) {
-      issues.push({ key, previousId: before.id, currentId: fact.id, message: `${fact.entity}의 ${fact.field}이(가) ${before.episode}화 '${before.value}'에서 ${fact.episode}화 '${fact.value}'(으)로 바뀌었지만 전환 설명이 없습니다.` });
+      issues.push({ key, previousId: before.id, currentId: fact.id, message: `${fact.entity}의 ${fact.field}이(가) ${before.episode}화 '${before.value}'에서 ${fact.episode}화 '${fact.value}'(으)로 바뀌었지만 전환 설명이 없어요.` });
     }
     previous.set(key, fact);
   }
@@ -259,7 +259,7 @@ export interface PreflightFinding {
   safeFix?: "trim-title" | "dedupe-tags";
 }
 export function parsePreflightDocument(value: unknown): PreflightDocument {
-  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("원고 점검 JSON은 객체여야 합니다.");
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("원고 점검 JSON은 객체여야 해요.");
   const source = value as Record<string, unknown>;
   if (!Array.isArray(source.tags) || !Array.isArray(source.pages) || source.pages.length > 500) throw new Error("tags와 pages 배열을 확인하세요.");
   const pages = source.pages.map((page, index) => {
@@ -274,16 +274,16 @@ export function parsePreflightDocument(value: unknown): PreflightDocument {
 }
 export function runPreflight(document: PreflightDocument): PreflightFinding[] {
   const findings: PreflightFinding[] = [];
-  if (!document.title) findings.push({ code: "TITLE_REQUIRED", severity: "error", path: "title", message: "작품 제목이 필요합니다." });
-  if (document.title !== document.title.trim()) findings.push({ code: "TITLE_WHITESPACE", severity: "warning", path: "title", message: "제목 앞뒤 공백을 정리할 수 있습니다.", safeFix: "trim-title" });
+  if (!document.title) findings.push({ code: "TITLE_REQUIRED", severity: "error", path: "title", message: "작품 제목이 필요해요." });
+  if (document.title !== document.title.trim()) findings.push({ code: "TITLE_WHITESPACE", severity: "warning", path: "title", message: "제목 앞뒤 공백을 정리할 수 있어요.", safeFix: "trim-title" });
   const normalizedTags = document.tags.map((tag) => tag.toLowerCase());
-  if (new Set(normalizedTags).size !== normalizedTags.length) findings.push({ code: "DUPLICATE_TAG", severity: "warning", path: "tags", message: "중복 태그를 정리할 수 있습니다.", safeFix: "dedupe-tags" });
+  if (new Set(normalizedTags).size !== normalizedTags.length) findings.push({ code: "DUPLICATE_TAG", severity: "warning", path: "tags", message: "중복 태그를 정리할 수 있어요.", safeFix: "dedupe-tags" });
   document.pages.forEach((page, index) => {
-    if (page.minimumTextPx > 0 && page.minimumTextPx < 18) findings.push({ code: "TEXT_TOO_SMALL", severity: "warning", path: `pages[${index}].minimumTextPx`, message: `${page.id}: 휴대폰에서 대사가 작을 수 있습니다.` });
-    if (page.missingAssets.length) findings.push({ code: "MISSING_ASSET", severity: "error", path: `pages[${index}].missingAssets`, message: `${page.id}: 누락 에셋 ${page.missingAssets.join(", ")}` });
-    if (page.rightsBlocked.length) findings.push({ code: "RIGHTS_BLOCKED", severity: "error", path: `pages[${index}].rightsBlocked`, message: `${page.id}: 사용 권리를 확인하지 못한 에셋 ${page.rightsBlocked.join(", ")}` });
-    if (!page.readingOrderComplete) findings.push({ code: "READING_ORDER", severity: "warning", path: `pages[${index}].readingOrderComplete`, message: `${page.id}: 읽기 순서가 완료되지 않았습니다.` });
-    if (!page.approved) findings.push({ code: "NOT_APPROVED", severity: "warning", path: `pages[${index}].approved`, message: `${page.id}: 승인 상태가 아닙니다.` });
+    if (page.minimumTextPx > 0 && page.minimumTextPx < 18) findings.push({ code: "TEXT_TOO_SMALL", severity: "warning", path: `pages[${index}].minimumTextPx`, message: `${page.id}: 휴대폰에서 대사가 작을 수 있어요.` });
+    if (page.missingAssets.length) findings.push({ code: "MISSING_ASSET", severity: "error", path: `pages[${index}].missingAssets`, message: `${page.id}: 누락 소재 ${page.missingAssets.join(", ")}` });
+    if (page.rightsBlocked.length) findings.push({ code: "RIGHTS_BLOCKED", severity: "error", path: `pages[${index}].rightsBlocked`, message: `${page.id}: 사용 권리를 확인하지 못한 소재 ${page.rightsBlocked.join(", ")}` });
+    if (!page.readingOrderComplete) findings.push({ code: "READING_ORDER", severity: "warning", path: `pages[${index}].readingOrderComplete`, message: `${page.id}: 읽기 순서가 완료되지 않았어요.` });
+    if (!page.approved) findings.push({ code: "NOT_APPROVED", severity: "warning", path: `pages[${index}].approved`, message: `${page.id}: 승인 상태가 아니에요.` });
   });
   return findings;
 }
@@ -322,12 +322,12 @@ export interface BetaReviewPackage {
   questions: string[];
 }
 export function createBetaReviewPackage(title: string, pageLabels: readonly string[]): BetaReviewPackage {
-  if (!title.trim() || !pageLabels.length || pageLabels.length > 100) throw new Error("작품 제목과 1~100개의 검토 페이지가 필요합니다.");
+  if (!title.trim() || !pageLabels.length || pageLabels.length > 100) throw new Error("작품 제목과 1~100개의 검토 페이지가 필요해요.");
   return { kind: "toonstudio-beta-review", version: 1, packageId: crypto.randomUUID(), title: title.trim().slice(0, 120), pages: pageLabels.map((label, index) => ({ id: `page-${index + 1}`, label: label.trim().slice(0, 120) || `${index + 1}페이지` })), questions: ["장면이 이해됐나요?", "대사를 읽기 편했나요?", "다음 장면이 궁금한가요?"] };
 }
 export function parseBetaFeedbackPackage(value: unknown): BetaFeedback[] {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("베타 독자 피드백 파일을 확인하세요.");
   const record = value as Record<string, unknown>;
-  if (record.kind !== "toonstudio-beta-feedback" || record.version !== 1 || !Array.isArray(record.feedback) || record.feedback.length > 100) throw new Error("지원하지 않는 피드백 파일입니다.");
+  if (record.kind !== "toonstudio-beta-feedback" || record.version !== 1 || !Array.isArray(record.feedback) || record.feedback.length > 100) throw new Error("지원하지 않는 피드백 파일이에요.");
   return normalizeCreatorEcosystemState({ version: 1, betaFeedback: record.feedback }).betaFeedback;
 }

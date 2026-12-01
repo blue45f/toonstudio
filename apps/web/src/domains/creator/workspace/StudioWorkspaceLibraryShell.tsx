@@ -37,7 +37,7 @@ export function StudioWorkspaceLibraryShell({ children }: { readonly children: R
       </details>
     </section>
     <footer className="workspace-statusbar">
-      <div><strong>{bt("작품 라이브러리", "Work library")}</strong><small>{bt("보관·복구·저장은 각 작품의 실제 상태를 기준으로 확인합니다.", "Archive, recovery and saving reflect the actual state of each work.")}</small></div>
+      <div><strong>{bt("작품 라이브러리", "Work library")}</strong><small>{bt("보관, 복구, 저장 여부는 작품마다 실제 상태를 기준으로 확인해요.", "Archive, recovery and saving reflect the actual state of each work.")}</small></div>
       <Link href="/home" className="workspace-icon-button"><ArrowLeft size={16} aria-hidden="true" />{bt("내 스튜디오", "My studio")}</Link>
     </footer>
   </div>;

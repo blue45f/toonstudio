@@ -311,7 +311,7 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
     setConstraintOverrides({});
     setFeatureOverrides({});
     emitChange(next.id, next.defaultParams, {}, {});
-    setStatusMessage(pick(`'${next.nameKo}' 프리셋으로 8단계 피처 트리를 재생성했습니다.`, `Loaded '${next.nameEn}' and regenerated 8-step tree.`));
+    setStatusMessage(pick(`'${next.nameKo}' 프리셋으로 8단계 피처 트리를 재생성했어요.`, `Loaded '${next.nameEn}' and regenerated 8-step tree.`));
   };
 
   const updateParam = <K extends keyof ParametricCadParams>(key: K, value: ParametricCadParams[K]): void => {
@@ -327,14 +327,14 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
     const nextC = { ...constraintOverrides, [constraintId]: !enabled };
     setConstraintOverrides(nextC);
     const next = emitChange(presetId, params, nextC, featureOverrides);
-    setStatusMessage(pick(`구속조건을 ${enabled ? "해제" : "적용"}했습니다 (상태: ${next.sketch.dofStatus}, 잔여 DOF ${next.sketch.remainingDof}).`, `Constraint ${enabled ? "off" : "on"} (${next.sketch.dofStatus}, DOF ${next.sketch.remainingDof}).`));
+    setStatusMessage(pick(`구속조건을 ${enabled ? "해제" : "적용"}했어요 (상태: ${next.sketch.dofStatus}, 잔여 DOF ${next.sketch.remainingDof}).`, `Constraint ${enabled ? "off" : "on"} (${next.sketch.dofStatus}, DOF ${next.sketch.remainingDof}).`));
   };
 
   const handleToggleFeature = (featureId: string, enabled: boolean): void => {
     const nextF = { ...featureOverrides, [featureId]: !enabled };
     setFeatureOverrides(nextF);
     const next = emitChange(presetId, params, constraintOverrides, nextF);
-    setStatusMessage(pick(`피처를 ${enabled ? "억제" : "활성화"}하고 하위 트리를 재생성했습니다 (${next.integrity.volumeCm3}cm³).`, `Feature ${enabled ? "suppressed" : "enabled"} (${next.integrity.volumeCm3} cm3).`));
+    setStatusMessage(pick(`피처를 ${enabled ? "억제" : "활성화"}하고 하위 트리를 재생성했어요 (${next.integrity.volumeCm3}cm³).`, `Feature ${enabled ? "suppressed" : "enabled"} (${next.integrity.volumeCm3} cm3).`));
   };
 
   const copyOutput = async (format: "svg" | "json"): Promise<void> => {
@@ -349,9 +349,9 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
     }
     const copied = await copying;
     if (request !== copyRequest.current) return;
-    const message = copied ? pick("파일 내용을 복사했습니다.", "Copied the file contents.")
-      : pick("복사할 수 없습니다. 아래 소스에서 직접 복사해 주세요.", "Could not copy. Copy from the source below.");
-    setStatusMessage(notified ? message : `${message} ${pick("내보내기 알림을 전달하지 못했습니다.", "The export receiver was not notified.")}`);
+    const message = copied ? pick("파일 내용을 복사했어요.", "Copied the file contents.")
+      : pick("복사할 수 없어요. 아래 소스에서 직접 복사해 주세요.", "Could not copy. Copy from the source below.");
+    setStatusMessage(notified ? message : `${message} ${pick("내보내기 알림을 전달하지 못했어요.", "The export receiver was not notified.")}`);
   };
 
   const handleReset = (): void => {
@@ -363,7 +363,7 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
     setFeatureOverrides({});
     setSourceDrawer("closed");
     emitChange(initialPreset.id, initialPreset.defaultParams, {}, {});
-    setStatusMessage(pick("초기 CAD 프리셋과 구속조건으로 되돌렸습니다.", "Reset CAD preset and constraints to defaults."));
+    setStatusMessage(pick("초기 CAD 프리셋과 구속조건으로 되돌렸어요.", "Reset CAD preset and constraints to defaults."));
   };
 
   const dofLabel =
@@ -405,7 +405,7 @@ export function StudioShapr3dCadPanel(props: StudioShapr3dCadPanelProps): ReactE
             {pick("파라메트릭 스케치와 도면 예제", "Parametric Sketch and Drawing Example")}
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
-            {pick("2D 스케치 구속조건을 수치 수렴하고 8단계 파라메트릭 피처 트리·직접 면 돌출·실시간 단면 절단·4면 2D 기술 도면을 한 화면에서 검증합니다.", "Solve 2D sketch constraints numerically, regenerate an 8-step parametric tree with fail-closed guards, inspect live section cuts, and export 4-view 2D technical drawings.")}
+            {pick("2D 스케치 구속조건을 수치 수렴하고 8단계 파라메트릭 피처 트리, 직접 면 돌출, 실시간 단면 절단, 4면 2D 기술 도면을 한 화면에서 검증해요.", "Solve 2D sketch constraints numerically, regenerate an 8-step parametric tree with fail-closed guards, inspect live section cuts, and export 4-view 2D technical drawings.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

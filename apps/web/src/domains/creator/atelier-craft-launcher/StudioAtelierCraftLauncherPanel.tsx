@@ -306,7 +306,7 @@ export function StudioAtelierCraftLauncherPanel(
     if (nextPinState.lastAction === "limit-reached") {
       setStatusMessage(
         pick(
-          `즐겨찾기 핀은 최대 ${nextPinState.maxPinned}개까지 고정할 수 있습니다.`,
+          `즐겨찾기 핀은 최대 ${nextPinState.maxPinned}개까지 고정할 수 있어요.`,
           `You can pin up to ${nextPinState.maxPinned} craft stations.`,
         ),
       );
@@ -327,7 +327,7 @@ export function StudioAtelierCraftLauncherPanel(
     if (isPending()) return;
     setStageFilter("all");
     setQuery("");
-    setStatusMessage(pick("전체 8대 아틀리에 스테이션을 표시합니다.", "Showing all 8 craft stations."));
+    setStatusMessage(pick("전체 8대 아틀리에 스테이션을 표시해요.", "Showing all 8 craft stations."));
   };
 
   const handleLaunchClick = (event: MouseEvent<HTMLAnchorElement>): void => {
@@ -406,7 +406,7 @@ export function StudioAtelierCraftLauncherPanel(
           </h2>
           <p data-testid="craft-launcher-scope" className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "정적 소개 목록과 사전 제작 참고 그림입니다. 계산 예제·가정값을 포함하며 실제 GPU·OPFS 복구·원고 저장·출력의 완료를 뜻하지 않습니다. 핀은 이 화면의 메모리에만 남습니다. 관련 페이지의 경로를 확인한 뒤 이동하세요.",
+              "고정된 소개 목록과 미리 만들어 둔 참고 그림이에요. 계산 예제와 가정값이 섞여 있어서 GPU, OPFS 복구, 원고 저장, 출력이 실제로 끝났다는 뜻은 아니에요. 핀은 이 화면을 연 동안만 남아요. 관련 페이지 경로를 확인한 뒤 이동하세요.",
               "Static catalog descriptions and prepared reference artwork include calculation examples and assumptions. They do not confirm GPU execution, OPFS repair, manuscript saves or export. Pins remain in this view’s memory. Inspect the related page before navigating.",
             )}
           </p>
@@ -435,7 +435,7 @@ export function StudioAtelierCraftLauncherPanel(
       </header>
 
       {notification.status !== "idle" && <div role={notification.status === "failed" ? "alert" : "status"} data-testid="craft-launcher-notification" className="text-xs text-fg-2">
-        {notification.pending ? pick("수신자 알림 처리 중", "Recipient notification pending") : notification.status === "failed" ? pick(`수신자 알림 실패: ${notification.error}`, `Recipient notification failed: ${notification.error}`) : pick("수신자 응답을 확인했습니다. 원고 저장·경로 이동 완료는 각 대상 화면에서 확인하세요.", "Recipient responded. Confirm manuscript saves and navigation at their destination.")}
+        {notification.pending ? pick("수신자 알림 처리 중", "Recipient notification pending") : notification.status === "failed" ? pick(`수신자 알림 실패: ${notification.error}`, `Recipient notification failed: ${notification.error}`) : pick("수신자 응답을 확인했어요. 원고 저장·경로 이동 완료는 각 대상 화면에서 확인하세요.", "Recipient responded. Confirm manuscript saves and navigation at their destination.")}
         {notification.status === "failed" && <button type="button" className={SECONDARY_BTN} onClick={notification.retry}>{pick("알림 다시 시도", "Retry notification")}</button>}
       </div>}
 
@@ -588,8 +588,8 @@ export function StudioAtelierCraftLauncherPanel(
         >
           <p className="text-sm font-semibold text-fg [word-break:keep-all]">
             {stageFilter === "pinned"
-              ? pick("고정된 즐겨찾기 스테이션이 없습니다.", "No pinned stations yet.")
-              : pick("조건에 맞는 아틀리에 스테이션이 없습니다.", "No matching craft stations found.")}
+              ? pick("고정된 즐겨찾기 스테이션이 없어요.", "No pinned stations yet.")
+              : pick("조건에 맞는 아틀리에 스테이션이 없어요.", "No matching craft stations found.")}
           </p>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(

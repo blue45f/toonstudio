@@ -196,10 +196,10 @@ function serializeCutFull(c: ComicCutNode): string {
 /** 에피소드 스냅샷의 정규화된 시맨틱 트리 해시를 결정론적으로 계산한다. */
 export function computeEpisodeTreeHash(snapshot: ComicEpisodeSnapshot): string {
   const requireIds = (ids: readonly string[]): void => {
-    if (ids.some((id) => !id.trim()) || new Set(ids).size !== ids.length) throw new Error("스냅샷의 컷·레이어·말풍선 ID는 각 범위에서 고유하고 비어 있지 않아야 합니다.");
+    if (ids.some((id) => !id.trim()) || new Set(ids).size !== ids.length) throw new Error("스냅샷의 컷·레이어·말풍선 ID는 각 범위에서 고유하고 비어 있지 않아야 해요.");
   };
   const requireNumbers = (values: readonly number[]): void => {
-    if (values.some((value) => !Number.isFinite(value))) throw new RangeError("스냅샷 수치는 유한해야 합니다.");
+    if (values.some((value) => !Number.isFinite(value))) throw new RangeError("스냅샷 수치는 유한해야 해요.");
   };
   requireNumbers([snapshot.episodeNumber]);
   requireIds(snapshot.cuts.map((cut) => cut.id));
@@ -493,7 +493,7 @@ export function planThreeWaySemanticMerge(
 ): ThreeWayMergePlan {
   const oursCommit = getBranchHeadCommit(repo, targetBranch);
   const theirsCommit = getBranchHeadCommit(repo, sourceBranch);
-  if (!oursCommit || !theirsCommit) throw new Error(`브랜치를 찾을 수 없습니다: target=${targetBranch}, source=${sourceBranch}`);
+  if (!oursCommit || !theirsCommit) throw new Error(`브랜치를 찾을 수 없어요: target=${targetBranch}, source=${sourceBranch}`);
   const baseCommitId = findMergeBaseCommitId(repo, oursCommit.id, theirsCommit.id) ?? oursCommit.id;
   const baseCommit = repo.commits[baseCommitId] ?? oursCommit;
 
@@ -597,14 +597,14 @@ export function resolveMergeConflictsAndCommit(
   // 계획 이후 어느 한쪽 HEAD라도 바뀌면 최신 원고를 덮지 않고 재계산을 요구한다.
   if (repo.branches[plan.targetBranch]?.headCommitId !== plan.oursCommitId ||
       repo.branches[plan.sourceBranch]?.headCommitId !== plan.theirsCommitId) {
-    throw new Error("병합 계획 이후 브랜치가 변경되었습니다. 병합 계획을 다시 계산하세요.");
+    throw new Error("병합 계획 이후 브랜치가 변경됐어요. 병합 계획을 다시 계산하세요.");
   }
   const resMap = new Map(resolutions.map((r) => [r.conflictId, r]));
   for (const conflict of plan.conflicts) {
     const res = resMap.get(conflict.conflictId);
-    if (!res) throw new Error(`해결되지 않은 충돌이 있습니다: ${conflict.conflictId}`);
+    if (!res) throw new Error(`해결되지 않은 충돌이 있어요: ${conflict.conflictId}`);
     if (res.choice === "manual" && conflict.entityKind === "balloon" && !res.manualText?.trim()) {
-      throw new Error(`수동 병합 대사 텍스트가 비어 있습니다: ${conflict.conflictId}`);
+      throw new Error(`수동 병합 대사 텍스트가 비어 있어요: ${conflict.conflictId}`);
     }
   }
 
@@ -667,7 +667,7 @@ export function rollbackBranchToCommit(
 ): { readonly repo: SemanticVcsRepository; readonly record: RollbackRecord } {
   const branchRef = repo.branches[branchName];
   const targetCommit = repo.commits[targetCommitId];
-  if (!branchRef || !targetCommit) throw new Error(`롤백 대상 브랜치 또는 커밋을 찾을 수 없습니다: ${branchName}@${targetCommitId}`);
+  if (!branchRef || !targetCommit) throw new Error(`롤백 대상 브랜치 또는 커밋을 찾을 수 없어요: ${branchName}@${targetCommitId}`);
   const mode = options?.mode ?? "revert-commit";
   const reason = options?.reason ?? `커밋 ${targetCommitId} 스냅샷으로 결정론적 롤백`;
   const timestampIso = options?.timestampIso ?? `2026-11-24T10:${String(Math.min(59, (repo.rollbackHistory.length + 1) * 5)).padStart(2, "0")}:00.000Z`;

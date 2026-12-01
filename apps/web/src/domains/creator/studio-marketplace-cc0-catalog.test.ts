@@ -93,7 +93,7 @@ describe("reviewed market CC0 delivery", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(new Uint8Array(asset.bytes + 1))));
     await expect(createStudioCc0ModelFile(asset)).rejects.toThrow("크기 제한");
     vi.stubGlobal("fetch", vi.fn(async () => new Response("not found", { status: 404 })));
-    await expect(createStudioCc0ModelFile(asset)).rejects.toThrow("불러오지 못했습니다");
+    await expect(createStudioCc0ModelFile(asset)).rejects.toThrow("불러오지 못했어요");
   });
   it("rejects images at the GLB boundary", async () => {
     await expect(createStudioCc0ModelFile(STUDIO_MARKETPLACE_CC0_ASSETS[0]!)).rejects.toThrow("3D 모델");

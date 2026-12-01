@@ -339,7 +339,7 @@ export function renderLayerTreeHygieneSvg(
 
   if (visibleNodes.length === 0) {
     parts.push(
-      `<text x="38" y="${fmtCoord(treeY + 58)}" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="${palette.textSecondary}">검사할 레이어 노드가 없습니다.</text>`,
+      `<text x="38" y="${fmtCoord(treeY + 58)}" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="${palette.textSecondary}">검사할 레이어 노드가 없어요.</text>`,
     );
   } else {
     for (let i = 0; i < visibleNodes.length; i += 1) {
@@ -437,10 +437,10 @@ export function summarizeLayerTreeHygieneKo(
   const m = plan.metrics;
 
   if (plan.status === "blocked-integrity-failure" || !audit.safeToCompile) {
-    const headlineKo = `원고 '${audit.documentId}' 레이어 트리에서 무결성 오류 ${audit.integrityErrorCount}건이 발견되어 자동 병합과 정리를 즉시 차단했습니다.`;
-    const namingSummaryKo = `정규화 전 무의미 이름 ${audit.meaninglessNameCount}건이 확인되었으나 트리 구조를 먼저 고쳐야 반영할 수 있습니다.`;
-    const vramSummaryKo = `현재 희소 타일 VRAM ${fmt(m.sparseVramMiB)} MiB(밀집 기준 ${fmt(m.denseVramMiB)} MiB)를 그대로 유지했으며 손실 위험이 있는 병합은 수행하지 않았습니다.`;
-    const barrierSummaryKo = `순환 참조나 누락된 부모 폴더를 복구할 때까지 모든 레이어 ${audit.totalLayerCount}개를 변경 없이 보존합니다.`;
+    const headlineKo = `원고 '${audit.documentId}' 레이어 트리에서 무결성 오류 ${audit.integrityErrorCount}건이 발견되어 자동 병합과 정리를 즉시 차단했어요.`;
+    const namingSummaryKo = `정규화 전 무의미 이름 ${audit.meaninglessNameCount}건이 확인되었으나 트리 구조를 먼저 고쳐야 반영할 수 있어요.`;
+    const vramSummaryKo = `현재 희소 타일 VRAM ${fmt(m.sparseVramMiB)} MiB(밀집 기준 ${fmt(m.denseVramMiB)} MiB)를 그대로 유지했으며 손실 위험이 있는 병합은 수행하지 않았어요.`;
+    const barrierSummaryKo = `순환 참조나 누락된 부모 폴더를 복구할 때까지 모든 레이어 ${audit.totalLayerCount}개를 변경 없이 보존해요.`;
 
     const checklist: string[] = [];
     for (let i = 0; i < audit.issues.length; i += 1) {
@@ -493,17 +493,17 @@ export function summarizeLayerTreeHygieneKo(
 
   const headlineKo =
     verdict === "ready"
-      ? `원고 '${audit.documentId}' 레이어 ${audit.totalLayerCount}개가 스튜디오 명명 규칙과 안전 장벽 기준을 모두 충족합니다.`
-      : `원고 '${audit.documentId}' 레이어 ${plan.layerCountBefore}개를 ${plan.layerCountAfter}개로 정리해 VRAM을 ${fmt(m.totalSavingsFromDenseMiB)} MiB(밀집 대비 ${fmt(m.totalSavingsFromDensePercent)}%) 줄일 수 있습니다.`;
+      ? `원고 '${audit.documentId}' 레이어 ${audit.totalLayerCount}개가 스튜디오 명명 규칙과 안전 장벽 기준을 모두 충족해요.`
+      : `원고 '${audit.documentId}' 레이어 ${plan.layerCountBefore}개를 ${plan.layerCountAfter}개로 정리해 VRAM을 ${fmt(m.totalSavingsFromDenseMiB)} MiB(밀집 대비 ${fmt(m.totalSavingsFromDensePercent)}%) 줄일 수 있어요.`;
 
   const namingSummaryKo =
     renamedCount === 0
-      ? `전체 ${audit.totalLayerCount}개 레이어가 01_GUIDE~09_SFX 표준 코드명을 이미 따르고 있습니다.`
-      : `무의미 이름 ${audit.meaninglessNameCount}건을 포함해 총 ${renamedCount}개 레이어 이름을 01_GUIDE~09_SFX 표준 코드로 정리합니다.`;
+      ? `전체 ${audit.totalLayerCount}개 레이어가 01_GUIDE~09_SFX 표준 코드명을 이미 따르고 있어요.`
+      : `무의미 이름 ${audit.meaninglessNameCount}건을 포함해 총 ${renamedCount}개 레이어 이름을 01_GUIDE~09_SFX 표준 코드로 정리해요.`;
 
-  const vramSummaryKo = `밀집 할당 ${fmt(m.denseVramMiB)} MiB에서 희소 타일 ${fmt(m.sparseVramMiB)} MiB(-${fmt(m.denseToSparseSavingsPercent)}%)로 줄고, 안전 병합 ${plan.mergedGroupCount}묶음과 빈 레이어 ${plan.prunedEmptyLayerCount}개 정리로 최종 ${fmt(m.optimizedVramMiB)} MiB(병합 추가 -${fmt(m.dietMergeSavingsPercent)}%)까지 낮췄습니다. OPFS 디스크는 ${fmt(m.opfsSavingsPercent)}% 절감됩니다.`;
+  const vramSummaryKo = `밀집 할당 ${fmt(m.denseVramMiB)} MiB에서 희소 타일 ${fmt(m.sparseVramMiB)} MiB(-${fmt(m.denseToSparseSavingsPercent)}%)로 줄고, 안전 병합 ${plan.mergedGroupCount}묶음과 빈 레이어 ${plan.prunedEmptyLayerCount}개 정리로 최종 ${fmt(m.optimizedVramMiB)} MiB(병합 추가 -${fmt(m.dietMergeSavingsPercent)}%)까지 낮췄어요. OPFS 디스크는 ${fmt(m.opfsSavingsPercent)}% 절감돼요.`;
 
-  const barrierSummaryKo = `잠금·비파괴 종류·클리핑 경계·이종 블렌드 모드·부분 불투명도 레이어 ${plan.protectedBarrierLayerCount}개는 안전 장벽으로 묶어 픽셀 변형 없이 원본 그대로 지켰습니다.`;
+  const barrierSummaryKo = `잠금·비파괴 종류·클리핑 경계·이종 블렌드 모드·부분 불투명도 레이어 ${plan.protectedBarrierLayerCount}개는 안전 장벽으로 묶어 픽셀 변형 없이 원본 그대로 지켰어요.`;
 
   const checklist: string[] = [];
   if (audit.danglingClipMaskCount > 0) {
@@ -513,7 +513,7 @@ export function summarizeLayerTreeHygieneKo(
   }
   if (audit.redundantClipMaskCount > 0) {
     checklist.push(
-      `빈 레이어나 숨긴 베이스에 걸린 중복 클리핑 ${audit.redundantClipMaskCount}건을 해제하면 작업 실수를 줄입니다.`,
+      `빈 레이어나 숨긴 베이스에 걸린 중복 클리핑 ${audit.redundantClipMaskCount}건을 해제하면 작업 실수를 줄여요.`,
     );
   }
   if (audit.hiddenHeavyLayerCount > 0) {
@@ -524,16 +524,16 @@ export function summarizeLayerTreeHygieneKo(
   }
   if (plan.mergedGroupCount > 0) {
     checklist.push(
-      `동일 역할 일반 래스터 ${plan.mergedGroupCount}묶음은 픽셀 결과가 완전히 같은 구간만 선별해 안전 병합합니다.`,
+      `동일 역할 일반 래스터 ${plan.mergedGroupCount}묶음은 픽셀 결과가 완전히 같은 구간만 선별해 안전 병합해요.`,
     );
   }
   if (plan.prunedEmptyLayerCount > 0) {
     checklist.push(
-      `활성 타일이 0개인 빈 래스터 ${plan.prunedEmptyLayerCount}개를 정리해 불필요한 타일 테이블을 비웁니다.`,
+      `활성 타일이 0개인 빈 래스터 ${plan.prunedEmptyLayerCount}개를 정리해 불필요한 타일 테이블을 비워요.`,
     );
   }
   if (checklist.length === 0) {
-    checklist.push("추가 정리 항목이 없습니다. 바로 다음 공정 어시스턴트에게 인계해도 안전합니다.");
+    checklist.push("추가 정리 항목이 없어요. 바로 다음 공정 어시스턴트에게 인계해도 안전해요.");
   }
 
   const fullTextKo = [

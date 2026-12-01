@@ -88,7 +88,7 @@ describe("실제 작업 큐의 복구 경계", () => {
     expect(create.mock.calls[0]?.[1]?.aborted).toBe(true);
     expect(upload).not.toHaveBeenCalled();
     expect(start).not.toHaveBeenCalled();
-    expect(screen.queryByText(/이전 프로젝트의 준비 요청 실패|작업을 시작했습니다/u)).toBeNull();
-    expect(screen.getByText("아직 제작 작업이 없습니다.")).toBeTruthy();
+    expect(screen.queryByText(/이전 프로젝트의 준비 요청 실패|작업을 시작했어요/u)).toBeNull();
+    expect(screen.getByText("아직 제작 작업이 없어요.")).toBeTruthy();
   });
 });

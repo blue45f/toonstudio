@@ -26,25 +26,25 @@ export function useInfiniteZoomController(props: StudioInfiniteZoomSpatialPanelP
     setStatusMessage(pick(`CPU 예제: ${ko}`, `CPU example: ${en}`));
   }
   function handleZoomExpChange(next: number, ko?: string, en?: string): void {
-    commitChange({ ...currentInput, zoomExp: next }, ko ?? "줌 구성을 변경했습니다. 실제 원고에는 반영하지 않습니다.", en ?? "Zoom configuration changed; no artwork mutation.");
+    commitChange({ ...currentInput, zoomExp: next }, ko ?? "줌 구성을 변경했어요. 실제 원고에는 반영하지 않아요.", en ?? "Zoom configuration changed; no artwork mutation.");
   }
   function handleParallaxChange(next: number): void {
-    commitChange({ ...currentInput, parallaxDepth: next }, "시차 계산 구성을 변경했습니다.", "Parallax calculation changed.");
+    commitChange({ ...currentInput, parallaxDepth: next }, "시차 계산 구성을 변경했어요.", "Parallax calculation changed.");
   }
   function handleWorldOffsetChange(next: number): void {
-    commitChange({ ...currentInput, worldOffsetPx: next }, "같은 f64 좌표의 상대 오차를 다시 계산했습니다.", "Recomputed relative error for the same f64 coordinates.");
+    commitChange({ ...currentInput, worldOffsetPx: next }, "같은 f64 좌표의 상대 오차를 다시 계산했어요.", "Recomputed relative error for the same f64 coordinates.");
   }
   function handleStrategyChange(next: GpuBufferStrategy): void {
-    commitChange({ ...currentInput, gpuStrategy: next }, "가정한 버퍼 전략 모형을 변경했습니다. GPU 실행은 하지 않습니다.", "Buffer strategy model changed; no GPU submission.");
+    commitChange({ ...currentInput, gpuStrategy: next }, "가정한 버퍼 전략 모형을 변경했어요. GPU 실행은 하지 않아요.", "Buffer strategy model changed; no GPU submission.");
   }
   function handleAdvanceFrame(): void {
-    commitChange({ ...currentInput, frameIndex: scene.gpuPlan.stagingRing.frameIndex + 1 }, "계획 프레임의 슬롯을 순환했습니다. 실제 Fence 확인은 아닙니다.", "Advanced the planned slot, without a real fence observation.");
+    commitChange({ ...currentInput, frameIndex: scene.gpuPlan.stagingRing.frameIndex + 1 }, "계획 프레임의 슬롯을 순환했어요. 실제 Fence 확인은 아니에요.", "Advanced the planned slot, without a real fence observation.");
   }
   function handleReset(): void {
     if (delivery.isPending() || copy.isPending()) return;
     setActivePreview("none");
     commitChange({ zoomExp: props.initialZoomExp, parallaxDepth: props.initialParallaxDepth, worldOffsetPx: DEFAULT_WORLD_OFFSET_PX,
-      gpuStrategy: "triple-ring-mega-atlas", frameIndex: 0 }, "예제 구성을 정규화한 초기값으로 복원했습니다.", "Restored normalized initial example configuration.");
+      gpuStrategy: "triple-ring-mega-atlas", frameIndex: 0 }, "예제 구성을 정규화한 초기값으로 복원했어요.", "Restored normalized initial example configuration.");
   }
   function handleCopyJson(): void {
     if (delivery.isPending() || copy.isPending()) return;

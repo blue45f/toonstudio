@@ -151,7 +151,7 @@ function DiaryContent({ titlesById, ownerId, intent }: LibraryDiaryCatalog & {
     else setRead(selectedTitle.id, "reading");
     setNewEntryIds((ids) => ids.includes(saved) ? ids : [...ids, saved]);
     setVisibleCount(FEED_PAGE_SIZE);
-    setAnnouncement(editingId ? "감상 기록을 수정했습니다." : "감상 기록을 저장했습니다.");
+    setAnnouncement(editingId ? "감상 기록을 수정했어요." : "감상 기록을 저장했어요.");
     reset();
   };
 
@@ -159,7 +159,7 @@ function DiaryContent({ titlesById, ownerId, intent }: LibraryDiaryCatalog & {
     if (!matchesCurrentOwner()) return;
     deleteDiaryEntry(id);
     setNewEntryIds((ids) => ids.filter((candidate) => candidate !== id));
-    setAnnouncement("감상 기록을 삭제했습니다.");
+    setAnnouncement("감상 기록을 삭제했어요.");
   };
 
   const edit = (entry: (typeof diaryEntries)[number]) => {
@@ -330,7 +330,7 @@ function DiaryContent({ titlesById, ownerId, intent }: LibraryDiaryCatalog & {
             <p className="eyebrow text-accent">READING DIARY</p>
             <h2 className="mt-1 text-xl font-black text-fg">감상 일기 {diaryEntries.length}</h2>
           </div>
-          <p className="hidden max-w-md text-right text-xs leading-5 text-fg-3 sm:block">기록은 내 서재 데이터와 별도로 보관되며, 스포일러 메모는 공개 리스트에 포함되지 않습니다.</p>
+          <p className="hidden max-w-md text-right text-xs leading-5 text-fg-3 sm:block">기록은 내 서재 데이터와 따로 보관되고, 스포일러 메모는 공개 리스트에 들어가지 않아요.</p>
         </div>
 
         <p className="sr-only" role="status">{announcement}</p>
@@ -339,7 +339,7 @@ function DiaryContent({ titlesById, ownerId, intent }: LibraryDiaryCatalog & {
           <div className="mt-4 rounded-3xl border border-dashed border-line bg-card/50 p-10 text-center">
             <CalendarDays className="mx-auto size-9 text-fg-3" aria-hidden="true" />
             <h3 className="mt-3 font-black text-fg">첫 감상을 기록해 보세요</h3>
-            <p className="mt-1 text-sm text-fg-3">현재 회차를 남기면 다음 방문에 이어 보기 쉽습니다.</p>
+            <p className="mt-1 text-sm text-fg-3">현재 회차를 남기면 다음 방문에 이어 보기 쉬워요.</p>
           </div>
         ) : (
           <>

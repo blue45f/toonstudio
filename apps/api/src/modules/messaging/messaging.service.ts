@@ -44,32 +44,32 @@ import type {
 import type { MessagingRepository } from "./messaging.repository";
 
 function notFoundMessage(target: MessagingNotFoundError["target"]): string {
-  if (target === "user") return "회원을 찾을 수 없습니다.";
-  if (target === "message") return "메시지를 찾을 수 없습니다.";
-  if (target === "context") return "연결할 작품이나 프로젝트를 찾을 수 없습니다.";
-  return "대화를 찾을 수 없습니다.";
+  if (target === "user") return "회원을 찾을 수 없어요.";
+  if (target === "message") return "메시지를 찾을 수 없어요.";
+  if (target === "context") return "연결할 작품이나 프로젝트를 찾을 수 없어요.";
+  return "대화를 찾을 수 없어요.";
 }
 
 function forbiddenMessage(reason: MessagingForbiddenError["reason"]): string {
-  if (reason === "blocked") return "차단 관계에서는 메시지를 주고받을 수 없습니다.";
-  if (reason === "inactive_user") return "현재 메시지를 사용할 수 없는 계정입니다.";
-  if (reason === "request_recipient") return "받은 메시지 요청만 처리할 수 있습니다.";
-  if (reason === "report_own_message") return "본인이 보낸 메시지는 신고할 수 없습니다.";
-  if (reason === "context_access") return "이 작품 또는 프로젝트를 공유할 권한이 없습니다.";
-  return "이 대화에 접근할 수 없습니다.";
+  if (reason === "blocked") return "차단 관계에서는 메시지를 주고받을 수 없어요.";
+  if (reason === "inactive_user") return "현재 메시지를 사용할 수 없는 계정이에요.";
+  if (reason === "request_recipient") return "받은 메시지 요청만 처리할 수 있어요.";
+  if (reason === "report_own_message") return "본인이 보낸 메시지는 신고할 수 없어요.";
+  if (reason === "context_access") return "이 작품 또는 프로젝트를 공유할 권한이 없어요.";
+  return "이 대화에 접근할 수 없어요.";
 }
 
 function conflictMessage(reason: MessagingConflictError["reason"]): string {
-  if (reason === "self") return "자신에게 메시지를 보낼 수 없습니다.";
-  if (reason === "thread_exists") return "이미 이 회원과의 메시지 요청 또는 대화가 있습니다.";
-  if (reason === "already_reported") return "이미 신고한 메시지입니다.";
-  return "현재 대화 상태에서는 이 작업을 할 수 없습니다.";
+  if (reason === "self") return "자신에게 메시지를 보낼 수 없어요.";
+  if (reason === "thread_exists") return "이미 이 회원과의 메시지 요청 또는 대화가 있어요.";
+  if (reason === "already_reported") return "이미 신고한 메시지예요.";
+  return "현재 대화 상태에서는 이 작업을 할 수 없어요.";
 }
 
 function preferenceMessage(receiveFrom: MessagingPreferenceError["receiveFrom"]): string {
-  if (receiveFrom === "followers") return "상대방은 팔로워의 메시지 요청만 받고 있습니다.";
-  if (receiveFrom === "mutuals") return "상대방은 서로 팔로우한 회원의 요청만 받고 있습니다.";
-  return "상대방이 새 메시지 요청을 받지 않고 있습니다.";
+  if (receiveFrom === "followers") return "상대방은 팔로워의 메시지 요청만 받고 있어요.";
+  if (receiveFrom === "mutuals") return "상대방은 서로 팔로우한 회원의 요청만 받고 있어요.";
+  return "상대방이 새 메시지 요청을 받지 않고 있어요.";
 }
 
 async function messagingBoundary<T>(work: () => Promise<T>): Promise<T> {
@@ -86,7 +86,7 @@ async function messagingBoundary<T>(work: () => Promise<T>): Promise<T> {
       throw new ConflictException(conflictMessage(error.reason));
     }
     if (error instanceof MessagingVerificationError) {
-      throw new ForbiddenException("이메일 인증 또는 소셜 로그인을 완료한 뒤 메시지를 보낼 수 있습니다.");
+      throw new ForbiddenException("이메일 인증 또는 소셜 로그인을 완료한 뒤 메시지를 보낼 수 있어요.");
     }
     if (error instanceof MessagingPreferenceError) {
       throw new ForbiddenException(preferenceMessage(error.receiveFrom));
@@ -95,7 +95,7 @@ async function messagingBoundary<T>(work: () => Promise<T>): Promise<T> {
       throw new HttpException(
         {
           statusCode: HttpStatus.TOO_MANY_REQUESTS,
-          message: "메시지 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+          message: "메시지 요청이 너무 많아요. 잠시 후 다시 시도해 주세요.",
           retryAfterSeconds: error.retryAfterSeconds,
           reason: error.reason,
         },
@@ -103,7 +103,7 @@ async function messagingBoundary<T>(work: () => Promise<T>): Promise<T> {
       );
     }
     if (error instanceof MessagingSchemaUnavailableError) {
-      throw new ServiceUnavailableException("메시지 저장소를 준비하는 중입니다. 잠시 후 다시 시도해 주세요.");
+      throw new ServiceUnavailableException("메시지 저장소를 준비하는 중이에요. 잠시 후 다시 시도해 주세요.");
     }
     throw error;
   }

@@ -426,7 +426,7 @@ export function StudioProCommercialPanel({
                     <rect key={l.layerId} x={l.overflowRect!.x} y={l.overflowRect!.y} width={l.overflowRect!.width} height={l.overflowRect!.height} fill="none" stroke="currentColor" strokeWidth={2} className="text-accent" />
                   ))}
                 </svg>
-                <p className="text-[11px] text-fg-2">실선 테두리는 컷 프레임, 점선은 페이지 안전 여백, 강조 박스는 수동 지우개 없이 계산된 돌파 합집합 클립 영역입니다.</p>
+                <p className="text-[11px] text-fg-2">실선 테두리는 컷 프레임, 점선은 페이지 안전 여백, 강조 박스는 수동 지우개 없이 계산된 돌파 합집합 클립 영역이에요.</p>
               </div>
             </div>
           </article>

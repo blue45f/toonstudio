@@ -104,7 +104,7 @@ export function MusicProviderToolkit({
           <h2 className="mt-2 text-xl font-bold">무료 크레딧·MCP·CLI로 제작 이어가기</h2>
           <p className="mt-2 text-sm leading-6 text-fg-2">
             현재 장면 프롬프트를 외부 서비스로 가져가거나 검수용 JSON으로 보관하세요.
-            외부 결과는 자동 게시하지 않으며, 생성 당시 라이선스와 원본을 확인한 뒤 작품에 연결합니다.
+            외부 결과는 자동 게시하지 않으며, 생성 당시 라이선스와 원본을 확인한 뒤 작품에 연결해요.
           </p>
         </div>
         <span className="rounded-full border border-line px-3 py-1.5 text-xs text-fg-3">
@@ -183,15 +183,15 @@ export function MusicProviderToolkit({
         <div className="flex gap-3">
           <ShieldCheck className="mt-0.5 shrink-0 text-accent" size={18} aria-hidden />
           <p className="text-xs leading-5 text-fg-2">
-            <strong className="text-fg">게시 경계:</strong> 무료 크레딧이 곧 상업 이용권을 뜻하지 않습니다.
-            시안 전용 공급자의 결과는 사이트 BGM으로 자동 승격하지 않습니다.
+            <strong className="text-fg">게시 경계:</strong> 무료 크레딧이 곧 상업 이용권을 뜻하지 않아요.
+            시안 전용 공급자의 결과는 사이트 BGM으로 자동 승격하지 않아요.
           </p>
         </div>
         <div className="flex gap-3">
           <TerminalSquare className="mt-0.5 shrink-0 text-accent" size={18} aria-hidden />
           <p className="text-xs leading-5 text-fg-2">
-            <strong className="text-fg">자동화 경계:</strong> MCP·CLI 인증은 각 공급자의 OAuth 또는
-            로컬 환경에서 수행하며 브라우저 번들에 API 키를 저장하지 않습니다.
+            <strong className="text-fg">자동화 경계:</strong> MCP나 CLI 인증은 각 공급자의 OAuth나
+            로컬 환경에서 하고, 브라우저 번들에는 API 키를 저장하지 않아요.
           </p>
         </div>
       </div>

@@ -550,9 +550,9 @@ describe("Wave 110 — FIPS 180-4 SHA-256, OKLCH SVG 매트릭스 및 한국어 
     expect(summary).toContain("잠깐");
     expect(summary).toContain("Seo-yun");
     expect(summary).toContain(glossaryReport.releaseManifestSha256.slice(0, 16));
-    expect(summary).not.toContain("가능하게 합니다");
-    expect(summary).not.toContain("제공합니다");
-    expect(summary).not.toContain("보장합니다");
+    expect(summary).not.toContain("가능하게 해요");
+    expect(summary).not.toContain("제공해요");
+    expect(summary).not.toContain("보장해요");
   });
 
   it("7개 언어 전체를 아우르는 정상 출고 파이프라인이 출고 승인(exportApproved: true)과 100% 가독 통과를 달성한다", () => {

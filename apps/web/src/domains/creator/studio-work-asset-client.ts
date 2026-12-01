@@ -66,7 +66,7 @@ function exactManifest(
     parsed.data.assetId !== expected.assetId ||
     parsed.data.elementType !== expected.elementType
   ) {
-    throw new StudioWorkAssetRequestError("작품 에셋 응답 형식이 올바르지 않습니다.", null);
+    throw new StudioWorkAssetRequestError("작품 소재 응답 형식이 올바르지 않아요.", null);
   }
   return parsed.data;
 }
@@ -90,7 +90,7 @@ function exactLayerLiftBatchReceipt(
   const parsed = StudioWorkAssetLayerLiftBatchReceiptSchema.safeParse(value);
   if (!parsed.success || parsed.data.batchId !== expected.batchId) {
     throw new StudioWorkAssetRequestError(
-      "레이어 분리 에셋 배치 응답 형식이 올바르지 않습니다.",
+      "레이어 분리 소재 배치 응답 형식이 올바르지 않아요.",
       null,
     );
   }
@@ -112,7 +112,7 @@ function exactLayerLiftBatchReceipt(
       )
     ) {
       throw new StudioWorkAssetRequestError(
-        "레이어 분리 에셋 배치 응답이 요청한 산출물과 다릅니다.",
+        "레이어 분리 소재 배치 응답이 요청한 결과물과 달라요.",
         null,
       );
     }
@@ -136,7 +136,7 @@ export async function uploadStudioWorkAssetLayerLiftBatch(
     if (signal?.aborted) {
       throw signal.reason instanceof Error
         ? signal.reason
-        : new DOMException("레이어 분리 에셋 업로드가 취소되었습니다.", "AbortError");
+        : new DOMException("레이어 분리 소재 업로드를 취소했어요.", "AbortError");
     }
     const artifactReceipt = input.artifacts.receipt;
     const verified = await verifyStudioLayerLiftArtifactPairReceipt({
@@ -214,7 +214,7 @@ export async function uploadStudioWorkAssetLayerLiftBatch(
     if (error instanceof StudioWorkAssetRequestError) throw error;
     throw await requestError(
       error,
-      "레이어 분리 에셋 두 개를 원자적으로 업로드하지 못했습니다.",
+      "레이어 분리 소재 두 개를 한 번에 업로드하지 못했어요.",
     );
   }
 }
@@ -233,7 +233,7 @@ export async function getStudioWorkAssetManifest(
   } catch (error) {
     if (signal?.aborted) throw error;
     if (error instanceof StudioWorkAssetRequestError) throw error;
-    throw await requestError(error, "작품 에셋 정보를 불러오지 못했습니다.");
+    throw await requestError(error, "작품 소재 정보를 불러오지 못했어요.");
   }
 }
 
@@ -250,7 +250,7 @@ export async function downloadStudioWorkAsset(
     );
     const responseMime = response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
     if (responseMime !== manifest.mimeType) {
-      throw new StudioWorkAssetRequestError("작품 에셋 MIME 형식이 manifest와 다릅니다.", null);
+      throw new StudioWorkAssetRequestError("작품 소재의 MIME 형식이 manifest와 달라요.", null);
     }
     const bytes = await readBoundedStudioAssetResponse(
       response,
@@ -263,7 +263,7 @@ export async function downloadStudioWorkAsset(
       .map((value) => value.toString(16).padStart(2, "0"))
       .join("");
     if (sha256 !== manifest.sha256) {
-      throw new StudioWorkAssetRequestError("작품 에셋 무결성 검증에 실패했습니다.", null);
+      throw new StudioWorkAssetRequestError("작품 소재 무결성 검증에 실패했어요.", null);
     }
     return {
       manifest,
@@ -272,7 +272,7 @@ export async function downloadStudioWorkAsset(
   } catch (error) {
     if (signal?.aborted) throw error;
     if (error instanceof StudioWorkAssetRequestError) throw error;
-    throw await requestError(error, "작품 에셋 원본을 불러오지 못했습니다.");
+    throw await requestError(error, "작품 소재 원본을 불러오지 못했어요.");
   }
 }
 
@@ -298,7 +298,7 @@ export async function uploadStudioWorkAsset(
   } catch (error) {
     if (signal?.aborted) throw error;
     if (error instanceof StudioWorkAssetRequestError) throw error;
-    throw await requestError(error, "작품 에셋을 업로드하지 못했습니다.");
+    throw await requestError(error, "작품 소재를 업로드하지 못했어요.");
   }
 }
 
@@ -326,12 +326,12 @@ export async function deleteUnreferencedStudioWorkAssetUpload(
       !result || typeof result !== "object" || Array.isArray(result) ||
       typeof (result as { deleted?: unknown }).deleted !== "boolean"
     ) {
-      throw new StudioWorkAssetRequestError("작품 에셋 정리 응답 형식이 올바르지 않습니다.", null);
+      throw new StudioWorkAssetRequestError("작품 소재 정리 응답 형식이 올바르지 않아요.", null);
     }
     return (result as { deleted: boolean }).deleted;
   } catch (error) {
     if (signal?.aborted) throw error;
     if (error instanceof StudioWorkAssetRequestError) throw error;
-    throw await requestError(error, "사용하지 않는 작품 에셋을 정리하지 못했습니다.");
+    throw await requestError(error, "쓰지 않는 작품 소재를 정리하지 못했어요.");
   }
 }

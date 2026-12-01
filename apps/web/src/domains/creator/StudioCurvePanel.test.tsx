@@ -152,7 +152,7 @@ describe("StudioCurvePanel", () => {
     const html = renderCurvePanel();
 
     expect(html).toMatch(/<input[^>]*readOnly=""[^>]*value="0"/);
-    expect(html).toContain("첫 점과 마지막 점의 X 위치는 고정되며 Y만 조절할 수 있습니다.");
+    expect(html).toContain("첫 점과 마지막 점은 X 위치가 고정돼서 Y만 조절할 수 있어요.");
     expect(html).toMatch(/disabled=""[^>]*aria-describedby=/);
     expect(curvePanelSource).toContain(
       "const selectedPointIsEndpoint = selectedIndex === 0 || selectedIndex === curve.length - 1",
@@ -225,7 +225,7 @@ describe("StudioCurvePanel", () => {
     );
 
     expect(html).toMatch(/disabled=""[^>]*title="채널마다 제어점은 최대 16개/);
-    expect(html).toContain("채널마다 최대 16개까지 사용할 수 있습니다.");
+    expect(html).toContain("채널마다 최대 16개까지 쓸 수 있어요.");
     expect(curvePanelSource).toContain("if (curvePointLimitReached) return;");
   });
 
@@ -285,8 +285,8 @@ describe("StudioCurvePanel", () => {
   it("documents the pointer contract next to the keyboard one", () => {
     const html = renderCurvePanel();
 
-    expect(html).toContain("그래프의 빈 곳을 클릭하면 그 자리에 점이 생기고 그대로 드래그됩니다.");
-    expect(html).toContain("점 위를 더블클릭하면 삭제됩니다.");
-    expect(html).toContain("화살표 키로 1, Shift+화살표로 10씩 이동합니다.");
+    expect(html).toContain("그래프의 빈 곳을 클릭하면 그 자리에 점이 생기고 바로 드래그할 수 있어요.");
+    expect(html).toContain("점을 더블클릭하면 지워져요.");
+    expect(html).toContain("화살표 키로 1씩, Shift+화살표로 10씩 옮겨요.");
   });
 });

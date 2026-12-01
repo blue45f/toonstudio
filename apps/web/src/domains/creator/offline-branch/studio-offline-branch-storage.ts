@@ -147,7 +147,7 @@ export async function createProductStudioOfflineBranchStorage(): Promise<StudioO
   const status: StudioOfflineBranchStorageStatus = selection.durability === "durable"
     ? {
         durability: "durable",
-        message: "오프라인 변경과 드로잉 payload를 OPFS와 SQLite에 보호합니다.",
+        message: "오프라인 변경과 드로잉 payload를 OPFS와 SQLite에 보호해요.",
       }
     : {
         durability: "memory-only",
@@ -213,7 +213,7 @@ export function createMemoryStudioOfflineBranchStorage(): StudioOfflineBranchSto
   return {
     status: {
       durability: "memory-only",
-      message: "테스트 메모리 저장소를 사용합니다.",
+      message: "테스트 메모리 저장소를 사용해요.",
     },
     async loadDocument(scope, workId) {
       const value = documents.get(documentKey(scope, workId));

@@ -19,7 +19,7 @@ export const isStudioRolePipelineManagement = (command: StudioScopedWriteManagem
 export function studioRolePipelineProjectId(command: StudioRolePipelineManagement, current: StudioScopedStoredPolicy): string {
   const projectId = command.type === "configure-role-pipeline" || command.type === "restart-role-pipeline"
     ? command.configuration.productionProjectId : current.rolePipeline?.productionProjectId;
-  if (!projectId) throw new BadRequestException("이 프로젝트의 직군별 원고 보호가 아직 설정되지 않았습니다.");
+  if (!projectId) throw new BadRequestException("이 프로젝트의 직군별 원고 보호가 아직 설정되지 않았어요.");
   return projectId;
 }
 
@@ -50,7 +50,7 @@ async function validateConfiguration(query: StudioScopedSql, work: StudioScopedW
   for (const mapping of config.groupMappings) {
     const stage = studioRolePipelineGroupStage(mapping.groupId);
     const task = aggregate.tasks.find((entry) => entry.id === config.stageTasks.find((entry) => entry.stageId === stage)?.taskId);
-    if (!task) throw new BadRequestException("제작 레이어 그룹의 실제 공정 작업이 없습니다.");
+    if (!task) throw new BadRequestException("제작 레이어 그룹의 실제 공정 작업이 없어요.");
     for (const targetId of mapping.targetIds) {
       const target = current.targets.find((entry) => entry.definition.id === targetId);
       if (!target || target.revokedAt !== null || target.definition.productionProjectId !== aggregate.projectId
@@ -66,7 +66,7 @@ async function validateConfiguration(query: StudioScopedSql, work: StudioScopedW
     for (const b of controlled.slice(index + 1).map((entry) => entry?.definition)) {
       if (b && a.pageId === b.pageId && (a.layerId === null || b.layerId === null || a.layerId === b.layerId)
         && (a.frameId === null || b.frameId === null || a.frameId === b.frameId)) {
-        throw new BadRequestException("보호 범위가 겹칩니다. 제작 레이어 그룹마다 서로 구분되는 실제 레이어·컷을 연결하세요.");
+        throw new BadRequestException("보호 범위가 겹쳐요. 제작 레이어 그룹마다 서로 구분되는 실제 레이어·컷을 연결하세요.");
       }
     }
   }
@@ -114,7 +114,7 @@ export async function applyStudioRolePipelineManagement(query: StudioScopedSql, 
   current: StudioScopedStoredPolicy, aggregate: ProductionProjectAggregate, input: StudioScopedWriteManagementCommand,
   command: StudioRolePipelineManagement): Promise<StudioScopedStoredPolicy> {
   const previous = current.rolePipeline;
-  if (command.type !== "handoff-role-pipeline" && !work.access.manageMembers) throw new ForbiddenException("제작 관리자만 원고 보호 정책을 변경할 수 있습니다.");
+  if (command.type !== "handoff-role-pipeline" && !work.access.manageMembers) throw new ForbiddenException("제작 관리자만 원고 보호 정책을 변경할 수 있어요.");
   let pipeline: StudioRolePipelineState;
   if (command.type === "disable-role-pipeline") {
     if (!previous || !stateCanBeReconfigured(previous, aggregate)) throw new ConflictException("인계·승인된 원고는 보호를 끄지 않고 새 제작 작업으로 재작업하세요.");
@@ -126,28 +126,28 @@ export async function applyStudioRolePipelineManagement(query: StudioScopedSql, 
     await validateConfiguration(query, work, current, aggregate, command.configuration);
     pipeline = freshState(command.configuration, previous);
     if (command.type === "restart-role-pipeline") {
-      if (!previous || stateCanBeReconfigured(previous, aggregate)) throw new BadRequestException("재작업할 인계·승인 이력이 없습니다.");
+      if (!previous || stateCanBeReconfigured(previous, aggregate)) throw new BadRequestException("재작업할 인계·승인 이력이 없어요.");
       if (previous.stageTasks.some((old) => command.configuration.stageTasks.some((next) => old.taskId === next.taskId))) {
         throw new BadRequestException("기존 승인 작업은 보존하고 여덟 공정에 새 제작 작업을 연결하세요.");
       }
-      if (work.revision !== command.expectedWorkRevision || work.revision >= CREATOR_WORK_REVISION_MAX) throw new ConflictException("원고 버전이 변경됐습니다. 현재 저장본을 다시 확인하세요.");
-      if (pipeline.history.length >= 1000) throw new ConflictException("제작 인계 이력 한도에 도달했습니다.");
+      if (work.revision !== command.expectedWorkRevision || work.revision >= CREATOR_WORK_REVISION_MAX) throw new ConflictException("원고 버전이 변경됐어요. 현재 저장본을 다시 확인하세요.");
+      if (pipeline.history.length >= 1000) throw new ConflictException("제작 인계 이력 한도에 도달했어요.");
       const oldTask = aggregate.tasks.find((entry) => entry.id === previous.stageTasks.find((entry) => entry.stageId === previous.activeStageId)?.taskId);
       const oldOutput = oldTask && aggregate.deliverables.find((entry) => oldTask.outputDeliverableIds.includes(entry.id) && entry.approvedSubmissionId);
       const priorSubmissionId = previous.history.at(-1)?.submissionId ?? oldOutput?.approvedSubmissionId;
-      if (!priorSubmissionId) throw new BadRequestException("재작업의 이전 승인 근거가 없습니다.");
+      if (!priorSubmissionId) throw new BadRequestException("재작업의 이전 승인 근거가 없어요.");
       pipeline = { ...pipeline, history: [...pipeline.history, { kind: "restart", mutationId: input.mutationId,
         actorUserId: work.actorUserId, fromStageId: previous.activeStageId, toStageId: "story-script",
         submissionId: priorSubmissionId, createdAt: work.now }] };
       const rows = await query.query(sql`UPDATE creator_work SET revision=revision+1,"updatedAt"=${work.now}::timestamptz
         WHERE id=${work.workId} AND revision=${work.revision} RETURNING revision`);
-      if (rows.length !== 1 || rows[0]?.revision !== work.revision + 1) throw new ConflictException("재작업 원고 버전이 변경됐습니다.");
+      if (rows.length !== 1 || rows[0]?.revision !== work.revision + 1) throw new ConflictException("재작업 원고 버전이 변경됐어요.");
       await query.query(sql`INSERT INTO creator_work_revision ("workId",revision,snapshot,"createdAt")
         VALUES (${work.workId},${work.revision + 1},${JSON.stringify(createCreatorWorkRevisionSnapshot(work.work))}::jsonb,${work.now}::timestamptz)`);
     }
   } else {
-    if (!previous?.enabled || previous.approvedAt || previous.history.length >= 1000) throw new ConflictException("현재 인계할 활성 공정이 없습니다.");
-    if (aggregate.revision !== command.expectedProjectRevision) throw new ConflictException("제작 작업이 변경됐습니다. 현재 승인본을 확인하세요.");
+    if (!previous?.enabled || previous.approvedAt || previous.history.length >= 1000) throw new ConflictException("현재 인계할 활성 공정이 없어요.");
+    if (aggregate.revision !== command.expectedProjectRevision) throw new ConflictException("제작 작업이 변경됐어요. 현재 승인본을 확인하세요.");
     const taskId = previous.stageTasks.find((entry) => entry.stageId === previous.activeStageId)?.taskId;
     const task = aggregate.tasks.find((entry) => entry.id === taskId);
     const stageIndex = STUDIO_ROLE_PIPELINE_STAGE_IDS.indexOf(previous.activeStageId);
@@ -157,7 +157,7 @@ export async function applyStudioRolePipelineManagement(query: StudioScopedSql, 
       && aggregate.assignments.some((role) => role.id === id && role.status === "active" && Date.parse(role.startsAt) <= Date.parse(work.now)
         && (role.endsAt === null || Date.parse(role.endsAt) > Date.parse(work.now))
         && aggregate.parties.some((party) => party.id === role.partyId && party.status === "active" && party.accountUserId === work.actorUserId)));
-    if (!work.access.manageMembers && (!actorAssigned || !await accountIsCurrent(query, work, work.actorUserId))) throw new ForbiddenException("현재 공정의 실제 담당자만 인계할 수 있습니다.");
+    if (!work.access.manageMembers && (!actorAssigned || !await accountIsCurrent(query, work, work.actorUserId))) throw new ForbiddenException("현재 공정의 실제 담당자만 인계할 수 있어요.");
     if (!task || !["approved", "done"].includes(task.status) || !productionTaskHasCurrentApprovedOutputs(task, aggregate)
       || !productionTaskHasCurrentDependencyInputs(task, aggregate)
       || (stageIndex > 0 && (!priorTaskId || !task.dependencyTaskIds.includes(priorTaskId)))) {
@@ -166,7 +166,7 @@ export async function applyStudioRolePipelineManagement(query: StudioScopedSql, 
     const outputs = task.outputDeliverableIds.map((id) => aggregate.deliverables.find((entry) => entry.id === id));
     const submissions = outputs.map((output) => aggregate.submissions.find((entry) => entry.id === output?.approvedSubmissionId));
     const submission = submissions[0];
-    if (!submission || submissions.some((entry) => !entry || entry.status !== "approved")) throw new BadRequestException("현재 승인 산출물의 고정 제출본이 없습니다.");
+    if (!submission || submissions.some((entry) => !entry || entry.status !== "approved")) throw new BadRequestException("현재 승인 산출물의 고정 제출본이 없어요.");
     const nextStage = STUDIO_ROLE_PIPELINE_STAGE_IDS[STUDIO_ROLE_PIPELINE_STAGE_IDS.indexOf(previous.activeStageId) + 1] ?? null;
     if (nextStage) {
       const next = aggregate.tasks.find((entry) => entry.id === previous.stageTasks.find((entry) => entry.stageId === nextStage)?.taskId);
@@ -181,7 +181,7 @@ export async function applyStudioRolePipelineManagement(query: StudioScopedSql, 
   const generated = current.grants.map((grant) => grant.id.startsWith(grantPrefix(aggregate.projectId)) && grant.revokedAt === null
     ? { ...grant, revokedAt: work.now } : grant);
   const added = pipeline.enabled && !pipeline.approvedAt ? await grantsForStage(query, work, current, aggregate, pipeline, input.mutationId) : [];
-  if (generated.length + added.length > 100_000) throw new ConflictException("원고 편집 배정 이력의 저장 한도에 도달했습니다. 기존 이력을 보존하고 관리자에게 확인하세요.");
+  if (generated.length + added.length > 100_000) throw new ConflictException("원고 편집 배정 이력의 저장 한도에 도달했어요. 기존 이력을 보존하고 관리자에게 확인하세요.");
   return { ...current, rolePipeline: pipeline, grants: [...generated, ...added] };
 }
 
@@ -189,7 +189,7 @@ export async function applyStudioRolePipelineManagement(query: StudioScopedSql, 
 export async function assertStudioRolePipelineProductionMutation(query: StudioScopedSql, before: ProductionProjectAggregate,
   after: ProductionProjectAggregate): Promise<void> {
   const rows = await query.query(sql`SELECT to_regclass('creator_work_scoped_write_policy') IS NOT NULL AS available`);
-  if (rows.length !== 1 || typeof rows[0]?.available !== "boolean") throw new Error("직군별 원고 보호의 준비 상태를 확인하지 못했습니다.");
+  if (rows.length !== 1 || typeof rows[0]?.available !== "boolean") throw new Error("직군별 원고 보호의 준비 상태를 확인하지 못했어요.");
   if (!rows[0].available) return;
   const pipeline = (await loadStudioScopedPolicy(query, before.workId)).rolePipeline;
   if (!pipeline?.enabled) return;
@@ -205,12 +205,12 @@ export async function assertStudioRolePipelineProductionMutation(query: StudioSc
     if (!next || !allowedStates.includes(next.status) || canonicalJson(task.scope) !== canonicalJson(next.scope)
       || canonicalJson(task.inputRevisionRefs) !== canonicalJson(next.inputRevisionRefs)
       || canonicalJson(task.outputDeliverableIds) !== canonicalJson(next.outputDeliverableIds)) {
-      throw new ConflictException("인계·승인된 작업은 보존해야 합니다. 새 제작 작업과 원고 개정본으로 재작업하세요.");
+      throw new ConflictException("인계·승인된 작업은 보존해야 해요. 새 제작 작업과 원고 개정본으로 재작업하세요.");
     }
     for (const id of task.outputDeliverableIds) {
       const output = before.deliverables.find((entry) => entry.id === id), changed = after.deliverables.find((entry) => entry.id === id);
       if (!output || !changed || output.currentSubmissionId !== changed.currentSubmissionId || output.approvedSubmissionId !== changed.approvedSubmissionId) {
-        throw new ConflictException("인계·승인된 제출본을 교체할 수 없습니다. 새 제작 작업으로 재작업하세요.");
+        throw new ConflictException("인계·승인된 제출본을 교체할 수 없어요. 새 제작 작업으로 재작업하세요.");
       }
     }
   }

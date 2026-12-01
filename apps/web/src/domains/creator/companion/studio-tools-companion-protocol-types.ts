@@ -286,7 +286,7 @@ export const STUDIO_COMPANION_TOOL_LABELS: Record<StudioCompanionToolId, string>
   select: "선택",
   pen: "펜",
   eraser: "지우개",
-  template: "템플릿·에셋",
+  template: "템플릿·소재",
   bubble: "말풍선",
   text: "텍스트",
   layers: "레이어",

@@ -130,7 +130,7 @@ export function StudioSampleManuscriptCard({ compact = false }: { readonly compa
         </h2>
         <p className="mt-1 text-sm leading-6 text-fg-3">
           {bt(
-            "브라우저 저장 공간을 확인한 뒤 다시 시도해 주세요. 내 작품 목록은 그대로 쓸 수 있습니다.",
+            "브라우저 저장 공간을 확인한 뒤 다시 시도해 주세요. 내 작품 목록은 그대로 쓸 수 있어요.",
             "Check your browser storage and try again. Your own work list is unaffected.",
           )}
         </p>
@@ -156,7 +156,7 @@ export function StudioSampleManuscriptCard({ compact = false }: { readonly compa
       >
         <p className="text-sm leading-6 text-fg-3">
           {bt(
-            "샘플 원고는 휴지통에 있어요. 복원하면 구조 뜯어보기와 연습 사본을 다시 쓸 수 있습니다.",
+            "샘플 원고는 휴지통에 있어요. 복원하면 구조 뜯어보기와 연습 사본을 다시 쓸 수 있어요.",
             "The sample manuscript is in Trash. Restore it to inspect its structure and make practice copies again.",
           )}
         </p>
@@ -193,7 +193,7 @@ export function StudioSampleManuscriptCard({ compact = false }: { readonly compa
           </h2>
           <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-3">
             {bt(
-              "빈 캔버스가 아닙니다. 완성된 2페이지 원고를 레이어·톤·말풍선 구조 그대로 열어 보고, 연습 사본에서 원본 위에 겹쳐 따라 그립니다.",
+              "빈 캔버스가 아니에요. 완성된 2페이지 원고를 레이어와 톤, 말풍선 구조 그대로 열어 보고, 연습 사본에서 원본 위에 겹쳐 따라 그려요.",
               "Not a blank canvas: open a finished two-page manuscript with its layer, tone and balloon structure intact, then trace over it in a practice copy.",
             )}
           </p>
@@ -253,7 +253,7 @@ export function StudioSampleManuscriptCard({ compact = false }: { readonly compa
         )}
         <span className="inline-flex items-center gap-1 text-xs font-bold text-fg-3">
           <Lock size={12} aria-hidden="true" />
-          {bt("연습은 사본에서만 — 원본 원고는 바뀌지 않습니다.", "Practice happens in the copy only — the original never changes.")}
+          {bt("연습은 사본에서만 해요. 원본 원고는 바뀌지 않아요.", "Practice happens in the copy only — the original never changes.")}
         </span>
       </div>
 
@@ -277,7 +277,7 @@ export function StudioSampleManuscriptCard({ compact = false }: { readonly compa
       ) : content}
       {copyError ? (
         <p role="alert" className="mt-3 text-xs font-bold text-warning">
-          {bt("연습 사본을 만들지 못했습니다. 브라우저 저장 공간을 확인해 주세요.", "The practice copy couldn't be created. Check your browser storage.")}
+          {bt("연습 사본을 만들지 못했어요. 브라우저 저장 공간을 확인해 주세요.", "The practice copy couldn't be created. Check your browser storage.")}
         </p>
       ) : null}
     </section>

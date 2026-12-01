@@ -175,7 +175,7 @@ export function parseStudioUploadImageDimensions(
   const parsed = parsePng(bytes) ?? parseJpeg(bytes) ?? parseWebp(bytes);
   if (!parsed) {
     throw new StudioUploadImageSafetyError(
-      "PNG, JPG, WebP 이미지 헤더를 확인하지 못했습니다. 파일이 손상되지 않았는지 확인해 주세요."
+      "PNG, JPG, WebP 이미지 헤더를 확인하지 못했어요. 파일이 손상되지 않았는지 확인해 주세요."
     );
   }
   return parsed;
@@ -200,23 +200,23 @@ export function assertStudioUploadSourceBatch(
   for (const file of files) {
     const label = sourceName(file.name);
     if (!Number.isSafeInteger(file.size) || file.size < 1) {
-      throw new StudioUploadImageSafetyError(`${label} 파일이 비어 있거나 크기를 확인할 수 없습니다.`);
+      throw new StudioUploadImageSafetyError(`${label} 파일이 비어 있거나 크기를 확인할 수 없어요.`);
     }
     if (file.size > STUDIO_UPLOAD_MAX_SOURCE_FILE_BYTES) {
       throw new StudioUploadImageSafetyError(
-        `${label} 원본이 12MB를 초과합니다. 먼저 크기를 줄이거나 여러 페이지로 나눠 주세요.`
+        `${label} 원본이 12MB를 넘어요. 먼저 크기를 줄이거나 여러 페이지로 나눠 주세요.`
       );
     }
     const normalizedType = file.type.trim().toLowerCase();
     if (normalizedType && !SUPPORTED_MIME_TYPES.has(normalizedType)) {
       throw new StudioUploadImageSafetyError(
-        `${label} 형식은 지원하지 않습니다. PNG, JPG 또는 WebP로 변환해 주세요.`
+        `${label} 형식은 지원하지 않아요. PNG, JPG, WebP 중 하나로 변환해 주세요.`
       );
     }
     totalBytes += file.size;
     if (!Number.isSafeInteger(totalBytes) || totalBytes > STUDIO_UPLOAD_MAX_SOURCE_BATCH_BYTES) {
       throw new StudioUploadImageSafetyError(
-        "한 번에 선택한 원본 이미지가 48MB를 초과합니다. 모바일 안정성을 위해 나눠서 추가해 주세요."
+        "한 번에 고른 원본 이미지가 48MB를 넘어요. 모바일에서 안정적으로 처리하도록 나눠서 추가해 주세요."
       );
     }
   }
@@ -235,7 +235,7 @@ export function assertStudioUploadDecodedPixels(
   ) {
     const megapixels = Math.max(1, Math.floor(maximumPixels / 1_000_000));
     throw new StudioUploadImageSafetyError(
-      `${sourceName(name)} 해상도가 안전 한도(${megapixels}MP)를 초과합니다. 긴 원고는 여러 페이지로 나눠 주세요.`
+      `${sourceName(name)} 해상도가 안전 한도(${megapixels}MP)를 넘어요. 긴 원고는 여러 페이지로 나눠 주세요.`
     );
   }
   return image;
@@ -250,7 +250,7 @@ export async function inspectStudioUploadSourceImage(
   const normalizedType = file.type.trim().toLowerCase();
   if (normalizedType && normalizedType !== mimeFor(parsed.format)) {
     throw new StudioUploadImageSafetyError(
-      `${sourceName(file.name)} 확장 형식과 실제 이미지 내용이 일치하지 않습니다.`
+      `${sourceName(file.name)} 파일의 확장자와 실제 이미지 형식이 맞지 않아요.`
     );
   }
   return assertStudioUploadDecodedPixels(parsed, maximumPixels, file.name);

@@ -273,9 +273,9 @@ function clonePreset(preset: AtelierInkSignaturePreset): AtelierInkSignaturePres
 
 /** 프리셋 ID를 엄격 검증해 정본 사본을 반환한다(`__proto__`·미등록 ID는 RangeError). */
 export function getAtelierInkPreset(presetId: AtelierInkPresetId): AtelierInkSignaturePreset {
-  if (typeof presetId !== "string") throw new RangeError("프리셋 ID는 문자열이어야 합니다.");
+  if (typeof presetId !== "string") throw new RangeError("프리셋 ID는 문자열이어야 해요.");
   const found = ATELIER_INK_SIGNATURE_PRESETS.find((item) => item.id === presetId);
-  if (!found) throw new RangeError(`알 수 없는 AtelierInk 프리셋 ID입니다: ${presetId}`);
+  if (!found) throw new RangeError(`알 수 없는 AtelierInk 프리셋 ID예요: ${presetId}`);
   return clonePreset(found);
 }
 
@@ -629,7 +629,7 @@ function hasBalancedDelimiters(source: string): boolean {
 /** AtelierInk WGSL 정적 계약 검증기(예약어 충돌 0, 16B 정렬, 컴퓨트 안전 샘플링). */
 export function validateAtelierInkWgsl(source: string = ATELIER_INK_OPTICAL_WGSL): AtelierInkWgslValidationReport {
   if (typeof source !== "string" || source.length > 65_536) {
-    throw new RangeError("WGSL 정적 검사는 65,536자 이하 문자열만 지원합니다.");
+    throw new RangeError("WGSL 정적 검사는 65,536자 이하 문자열만 지원해요.");
   }
   const balanced = hasBalancedDelimiters(source);
   const wgMatch = source.match(/@compute\s+@workgroup_size\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/u);
@@ -684,7 +684,7 @@ export function exportAtelierInkSpecJson(options?: {
     runtimeCore: TOONCORE_RUNTIME_BRAND, computeBackend: SPECTRUM_COMPUTE_BRAND,
     activePreset, report, wgslValidation, wgslByteLength: ATELIER_INK_OPTICAL_WGSL.length,
     runtimeState: report.runtimeState,
-    honestyNoteKo: "본 출력은 ToonCore 결정론적 CPU 해석 모델과 SpectrumCompute WGSL 정적 계약 문자열입니다. 실제 GPU 파이프라인 컴파일·캔버스 반영·영구 저장은 런타임 연결 단계에서 수행됩니다.",
+    honestyNoteKo: "본 출력은 ToonCore 결정론적 CPU 해석 모델과 SpectrumCompute WGSL 정적 계약 문자열이에요. 실제 GPU 파이프라인 컴파일·캔버스 반영·영구 저장은 런타임 연결 단계에서 수행돼요.",
     honestyNoteEn: "This payload contains the ToonCore deterministic CPU analytical model and SpectrumCompute WGSL static source contract. Live GPU compilation, canvas rasterization, and persistence happen in the runtime stage.",
   };
   return { json: JSON.stringify(spec, null, 2), wgsl: ATELIER_INK_OPTICAL_WGSL, spec };

@@ -156,7 +156,7 @@ export function auditRightsCompliance(
         code: "COMMERCIAL_USE_FORBIDDEN",
         itemId: item.id,
         assetName: item.assetName,
-        message: `에셋 '${item.assetName}'은 상업적 이용이 허용되지 않은 라이선스(${item.license})입니다.`,
+        message: `소재 '${item.assetName}'은 상업적 이용을 허용하지 않는 라이선스(${item.license})예요.`,
         severity: "error",
       });
     }
@@ -168,7 +168,7 @@ export function auditRightsCompliance(
           code: "LICENSE_EXPIRED",
           itemId: item.id,
           assetName: item.assetName,
-          message: `에셋 '${item.assetName}'의 라이선스가 만료되었습니다(${new Date(item.expiresAtMs).toISOString().split("T")[0]}).`,
+          message: `소재 '${item.assetName}'의 라이선스가 만료됐어요(${new Date(item.expiresAtMs).toISOString().split("T")[0]}).`,
           severity: "error",
         });
       } else if (item.expiresAtMs - nowMs <= thirtyDaysMs) {
@@ -177,7 +177,7 @@ export function auditRightsCompliance(
           code: "LICENSE_EXPIRING_SOON",
           itemId: item.id,
           assetName: item.assetName,
-          message: `에셋 '${item.assetName}'의 라이선스 만료가 ${daysLeft}일 남았습니다.`,
+          message: `소재 '${item.assetName}'의 라이선스가 ${daysLeft}일 뒤에 만료돼요.`,
           severity: "warning",
         });
       }
@@ -190,7 +190,7 @@ export function auditRightsCompliance(
           code: "MEDIA_TYPE_NOT_PERMITTED",
           itemId: item.id,
           assetName: item.assetName,
-          message: `에셋 '${item.assetName}'은 '${targetUsage.targetMediaType}' 매체 배포 권리가 포함되어 있지 않습니다.`,
+          message: `소재 '${item.assetName}'에는 '${targetUsage.targetMediaType}' 매체에 배포할 권리가 없어요.`,
           severity: "error",
         });
       }

@@ -859,9 +859,9 @@ export function nearestStudioBrushOpacityChip(opacity: unknown): StudioBrushOpac
 }
 
 export const BRUSH_PRESSURE_CURVE_PRESETS = [
-  { id: "soft", label: "민감하게", exponent: 0.65, description: "약한 압력에도 굵기가 빠르게 올라옵니다." },
-  { id: "linear", label: "기본", exponent: 1, description: "입력 필압을 그대로 반영합니다." },
-  { id: "firm", label: "단단하게", exponent: 1.8, description: "더 눌러야 굵기가 크게 올라옵니다." },
+  { id: "soft", label: "민감하게", exponent: 0.65, description: "약하게 눌러도 굵기가 빠르게 올라가요." },
+  { id: "linear", label: "기본", exponent: 1, description: "입력 필압을 그대로 반영해요." },
+  { id: "firm", label: "단단하게", exponent: 1.8, description: "더 세게 눌러야 굵기가 크게 올라가요." },
 ] as const;
 
 export type BrushPressureCurvePresetId = (typeof BRUSH_PRESSURE_CURVE_PRESETS)[number]["id"];

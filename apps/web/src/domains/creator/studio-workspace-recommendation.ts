@@ -5,13 +5,13 @@ import { creatorRoleDefinition, creatorText, type CreatorRoleId } from "@/shared
 
 export const STUDIO_SIMPLE_WORKSPACE_RECOMMENDATION = Object.freeze({
   id: "simple-start-layout", workspaceId: "quick-sketch",
-  description: "처음이라면 가장 단순한 화면으로 시작하세요. 캔버스와 핵심 그리기 동작에 집중하고, 레이어·세부 설정은 필요할 때 다시 열 수 있습니다.",
+  description: "처음이라면 가장 단순한 화면으로 시작하세요. 캔버스와 기본 그리기에 집중하고, 레이어와 세부 설정은 필요할 때 다시 열 수 있어요.",
   detail: "캔버스 우선 · 되돌리기 · 펜 · 지우개 중심", actionLabel: "간편 화면으로 시작", badgeLabel: "처음이라면 추천", notice: "언제든 다른 작업공간으로 바꿀 수 있어요",
 } as const);
 
 export const STUDIO_CLIP_WORKSPACE_RECOMMENDATION = Object.freeze({
   id: "clip-studio-layout", workspaceId: "csp-migration",
-  description: "클립 스튜디오에서 익숙했던 레이어 중심 동선을 유지하면서 좌우 도크를 줄여 캔버스 우선 환경으로 바로 시작합니다.",
+  description: "클립 스튜디오처럼 레이어를 중심으로 움직이되, 좌우 도크를 줄여 캔버스를 넓게 쓰며 바로 시작해요.",
   detail: "왼쪽 페이지 · 오른쪽 레이어·속성 · 캔버스 우선 배치", actionLabel: "이 배치 사용",
   searchAliases: Object.freeze(["CSP", "Clip Studio", "클립스튜디오", "클립 스튜디오", "클튜", "이주", "전환"]),
 } as const);
@@ -26,7 +26,7 @@ export const STUDIO_COMPETITOR_WORKFLOW_QUICK_MATCHES: readonly StudioCompetitor
   Object.freeze([
     {
       id: "csp-comic-workflow", competitorFamily: "Clip Studio Paint EX / PRO", workspaceId: "csp-migration", workspaceName: "클립 스튜디오 이주",
-      summary: "페이지·레이어와 만화 작업 도구를 찾기 위한 작업공간 추천입니다.",
+      summary: "페이지와 레이어, 만화 작업 도구를 가까이 두는 작업공간이에요.",
       keyCapabilities: ["벡터 선화 · 3D LT 선추출 · 스마트폰 뷰포트 & 세로 슬라이스", "Sub View 레퍼런스 피커 · Colorize 힌트 채색 · TeamWork 페이지 잠금"],
       recommendedRoles: ["creator", "line-art", "line-assistant", "assistant"],
       searchAliases: [
@@ -39,7 +39,7 @@ export const STUDIO_COMPETITOR_WORKFLOW_QUICK_MATCHES: readonly StudioCompetitor
     },
     {
       id: "procreate-minimal-workflow", competitorFamily: "Procreate · ibisPaint", workspaceId: "mobile-draw", workspaceName: "모바일 드로잉",
-      summary: "작은 화면에서 드로잉을 시작할 작업공간을 추천합니다.",
+      summary: "작은 화면에서도 바로 그리기 시작할 수 있는 작업공간이에요.",
       keyCapabilities: ["QuickShape 도형 보정 · ColorDrop 임계치 채우기 · 2/3핑거 제스처", "4단계 손떨림 보정 · 참조 창 분리 · 타임랩스 리플레이"],
       recommendedRoles: ["line-art", "associate-artist", "character"],
       searchAliases: [
@@ -52,7 +52,7 @@ export const STUDIO_COMPETITOR_WORKFLOW_QUICK_MATCHES: readonly StudioCompetitor
     },
     {
       id: "photoshop-krita-color-workflow", competitorFamily: "Adobe Photoshop · Krita", workspaceId: "photo-edit", workspaceName: "사진·보정 편집",
-      summary: "사진과 색상 보정 작업을 위한 배치를 추천합니다.",
+      summary: "사진과 색 보정 작업에 맞춘 배치예요.",
       keyCapabilities: [
         "Colorize Mask 틈새 닫기 밑색 · 비파괴 조정 레이어 · 클리핑 마스크",
         "선화 참조 버킷 채우기 · 림라이트/역광 대기원근 그라데이션 맵",
@@ -71,7 +71,7 @@ export const STUDIO_COMPETITOR_WORKFLOW_QUICK_MATCHES: readonly StudioCompetitor
       competitorFamily: "SketchUp · ACON3D · Snaptoon",
       workspaceId: "pose-3d",
       workspaceName: "3D 포즈·배경",
-      summary: "3D 포즈와 배경 작업을 시작할 배치를 추천합니다.",
+      summary: "3D 포즈와 배경 작업에 맞춘 배치예요.",
       keyCapabilities: [
         "Push/Pull 관통 개구부 · Offset 창틀 · Follow-Me 몰딩",
         "2점 투시 적용 · 실내 단면 계산 · 6패스 LT 출력 (WebGL·일반 페이지)",
@@ -103,7 +103,7 @@ export const STUDIO_COMPETITOR_WORKFLOW_QUICK_MATCHES: readonly StudioCompetitor
       competitorFamily: "Celtx · Campfire · Obsidian · Higgsfield Mangaka",
       workspaceId: "storyboard",
       workspaceName: "스토리보드",
-      summary: "대본과 콘티 작업을 위한 배치를 추천합니다.",
+      summary: "대본과 콘티 작업에 맞춘 배치예요.",
       keyCapabilities: [
         "Higgsfield Mangaka 6인 캐릭터 시트 잠금 & LlamaGen·투닝플러스·젠툰 스토리→웹툰 원클릭 변환",
         "Mangaplay AI-Free Fountain 코믹 마크업 실시간 콘티 & WT-* 41개 웹툰 연출·식자 QA 규칙",
@@ -136,7 +136,7 @@ export const STUDIO_COMPETITOR_WORKFLOW_QUICK_MATCHES: readonly StudioCompetitor
       competitorFamily: "Figma · Concepts · tldraw",
       workspaceId: "vector-design",
       workspaceName: "벡터·타이포 디자인",
-      summary: "벡터와 타이포그래피 작업을 위한 배치를 추천합니다.",
+      summary: "벡터와 타이포그래피 작업에 맞춘 배치예요.",
       keyCapabilities: [
         "다이아몬드 행갈이 식자 · 말풍선/꼬리/효과음 벡터 아크 변형 · 눈누/산돌구름/폰트코/리왕/Fontfabric 폰트",
         "기기 안 말풍선 글자 읽기(한국어·영어 가로쓰기)·원문 지우기·식자 레이어 (Mantra·Ichigo Reader·Mokuro·BallonsTranslator·cotrans·letr.ai·투닝 AI Losy 참조)",
@@ -161,7 +161,7 @@ export const STUDIO_COMPETITOR_WORKFLOW_QUICK_MATCHES: readonly StudioCompetitor
       competitorFamily: "Rive · Toon Boom · Live2D",
       workspaceId: "animation",
       workspaceName: "애니메이션",
-      summary: "애니메이션 작업을 시작할 배치를 추천합니다.",
+      summary: "애니메이션 작업에 맞춘 배치예요.",
       keyCapabilities: [
         "Rive 상태머신 스크롤/탭 트리거 · Spine/Live2D/DragonBones/Effekseer/Cavalry 2D 2.5D 메쉬·파티클",
         "ToonCrafter/DomoAI/Vidu/Runway Gen-3/MiniMax Hailuo 모션 · 타입캐스트/수퍼톤/Rask AI/Papercup/HeyGen 더빙·립싱크",
@@ -191,7 +191,7 @@ export const STUDIO_COMPETITOR_WORKFLOW_QUICK_MATCHES: readonly StudioCompetitor
       competitorFamily: "CGWire Kitsu · Linear",
       workspaceId: "review",
       workspaceName: "검수·피드백",
-      summary: "검수와 피드백 작업을 위한 배치를 추천합니다.",
+      summary: "검수와 피드백 작업에 맞춘 배치예요.",
       keyCapabilities: [
         "8단계 직무별 작업분담·인계 계획 · SyncSketch/Ziflow/PageProof/Anchorpoint/Perforce/크레페/크몽 실시간 검수·에스크로",
         "컷 핀포인트 레드라인 주석 · 98대 국내외 포털(네이버·카카오·픽코마·Manga UP!·K Manga·Viz·Azuki 등) 프리플라이트",
@@ -267,11 +267,11 @@ function resolveRoleRecommendation(
     id: `creator-role-${role}`,
     workspaceId: preset.workspaceId,
     workspace,
-    description: `${roleLabel} 작업에서 자주 쓰는 도구를 먼저 배치합니다. ${preset.reason}`,
+    description: `${roleLabel} 작업에서 자주 쓰는 도구를 앞에 둬요. ${preset.reason}`,
     detail: `${roleLabel} 관점 · ${workspace.description}`,
     actionLabel: `${workspace.name} 배치 사용`,
     badgeLabel: "내 직무에 맞춘 추천",
-    notice: "추천을 적용해도 저장된 사용자 배치는 덮어쓰지 않습니다",
+    notice: "추천을 적용해도 저장해 둔 내 배치는 그대로 남아요",
     creatorRole: role,
   };
 }
@@ -310,7 +310,7 @@ export const STUDIO_PAGE_BY_PAGE_REA_BENCHMARKS: readonly StudioPageReaBenchmark
       { id: "catalog-koma-simulrelease", titleKo: "WEBTOON 최근 본 작품 이어보기 바 & 메챠코믹 코마뷰·세로 스크롤 리더", titleEn: "WEBTOON Quick-Return Bar, Mecha Comic Koma-View & Simulrelease Dual Reader", scoreOutOf100: 100, referenceServices: ["WEBTOON Global","Mecha Comic","Comic Cmoa","Comic Days (Kodansha)","Manga One (Shogakukan)","GANMA!"], reaMechanismKo: "WEBTOON Global(ev_2bc2133e) 최근 본 작품 원클릭 복귀 바와 메챠코믹 코마뷰·MANGA Plus 세로/좌우 전환 리더를 결합", reaMechanismEn: "Combined WEBTOON Global (ev_2bc2133e) quick-return bar with Mecha Comic panel-by-panel Koma-View & MANGA Plus dual reader", internalizedModulePath: "apps/web/src/domains/catalog/DiscoverHubPage.tsx" },
       { id: "catalog-novel-synergy", titleKo: "웹소설→웹툰 원작 연독률·별점 히스토그램·기다무/정주행 큐레이션", titleEn: "Webnovel-to-Webtoon Read-Through, Rating Histogram & Binge Pass Curation", scoreOutOf100: 100, referenceServices: ["Naver Series","Kyobo eBook","Millie","Royal Road","TapRead","GoodNovel","Radish Fiction"], reaMechanismKo: "네이버시리즈·문피아·진강문학성(JJWXC)·SFACG 원작 웹소설-웹툰 교차 연독 퍼널과 왓챠피디아 별점 분포를 카탈로그에 내재화", reaMechanismEn: "Internalized Naver Series, Munpia, JJWXC & SFACG novel-to-webtoon read-through funnel and Watcha Pedia rating histograms", internalizedModulePath: "apps/web/src/domains/catalog/CatalogPage.tsx" },
       { id: "catalog-chapter-index-archive", titleKo: "토나리노영점프·쿠라게번치·망가도서관Z 고속 회차 인덱싱 & 절판 아카이브 뷰어", titleEn: "Tonari/Kurage/Manga Library Z Fast Chapter Indexing & Out-of-Print Archive Viewer", scoreOutOf100: 100, referenceServices: ["Tonari no Young Jump","Kurage Bunch","Manga Library Z","Pocket Comics","BookLive","Renta! (Papyless)","Mangamo"], reaMechanismKo: "토나리노영점프·쿠라게번치 GigaViewer 매니페스트 프리페치와 망가도서관Z 절판 단행본 PDF/EPUB 스트리밍 인덱서를 내재화", reaMechanismEn: "Internalized Tonari no Young Jump & Kurage Bunch GigaViewer manifest prefetching and Manga Library Z archive streaming indexer", internalizedModulePath: "apps/web/src/domains/catalog/ExploreReaDirectoryBar.tsx" },
-      { id: "catalog-global-simulpub-720locales", titleKo: "Manga UP!·K Manga·Viz·Azuki·LINE SEA 전 세계 720+ 국가/지역 로케일 & 75개 언어 동시연재", titleEn: "Manga UP!/K Manga/Viz/Azuki/LINE SEA 720+ Country Locales & 75-Language Simulpub", scoreOutOf100: 100, referenceServices: ["Manga UP! Global","K Manga (Kodansha)","Viz Manga","Azuki Manga","Crunchyroll Manga","J-Novel Club","KakaoPage Indonesia","LINE Webtoon SEA"], reaMechanismKo: "Manga UP!·K Manga·Viz·LINE SEA 다국어 시뮬펍 라우팅과 전 세계 모든 국가·지역(720+ BCP-47 로케일·75개 언어 에셋) 무결성 폴백 체인을 내재화", reaMechanismEn: "Internalized Manga UP!/K Manga/Viz/LINE SEA simulpub routing and 720+ country/region BCP-47 locale resolution with 75 fully-translated asset bundles", internalizedModulePath: "apps/web/src/shared/lib/i18n-locale-list.ts" },
+      { id: "catalog-global-simulpub-720locales", titleKo: "Manga UP!·K Manga·Viz·Azuki·LINE SEA 전 세계 720+ 국가/지역 로케일 & 75개 언어 동시연재", titleEn: "Manga UP!/K Manga/Viz/Azuki/LINE SEA 720+ Country Locales & 75-Language Simulpub", scoreOutOf100: 100, referenceServices: ["Manga UP! Global","K Manga (Kodansha)","Viz Manga","Azuki Manga","Crunchyroll Manga","J-Novel Club","KakaoPage Indonesia","LINE Webtoon SEA"], reaMechanismKo: "Manga UP!·K Manga·Viz·LINE SEA 다국어 시뮬펍 라우팅과 전 세계 모든 국가·지역(720+ BCP-47 로케일·75개 언어 번역 파일) 무결성 폴백 체인을 내재화", reaMechanismEn: "Internalized Manga UP!/K Manga/Viz/LINE SEA simulpub routing and 720+ country/region BCP-47 locale resolution with 75 fully-translated asset bundles", internalizedModulePath: "apps/web/src/shared/lib/i18n-locale-list.ts" },
       { id: "catalog-houbunsha-gangan-serialize-grid", titleKo: "ComicFuz·강간온라인·우라선데이·챔피언크로스·제논 요일별 매거진 편성표 & 스핀오프 트리", titleEn: "ComicFuz/Gangan/Urasunday/Champion Cross/Zenyon Magazine Schedule & Spinoff Tree", scoreOutOf100: 100, referenceServices: ["ComicFuz (Houbunsha)","Gangan Online","urasunday","Champion Cross","Zenyon (Coamix)","Magcomi"], reaMechanismKo: "일본 주요 웹매거진(ComicFuz·강간온라인·우라선데이·제논)의 요일별 연재 매트릭스와 본편-외전-앤솔로지 관계형 스핀오프 트리를 내재화", reaMechanismEn: "Internalized Japanese web-magazine weekly serialization grids (ComicFuz, Gangan, Urasunday, Zenyon) and relational main/spinoff/anthology trees", internalizedModulePath: "apps/web/src/domains/catalog/CatalogPage.tsx" },
       { id: "catalog-corona-sylph-reader-accessibility", titleKo: "Corona EX·pixiv Sylph·Ciao Plus·Harta 시선 유도 리더 & 고대비·스크린리더 대체텍스트 큐레이션", titleEn: "Corona EX/pixiv Sylph/Ciao Plus/Harta Guided Reader & Screen-Reader Alt-Text Curation", scoreOutOf100: 100, referenceServices: ["Corona EX","pixiv Sylph","Ciao Plus","Sho-Comi Web","Young Ace UP","Harta Alternative"], reaMechanismKo: "Corona EX·pixiv Sylph 컷별 대사 스크립트 색인과 시각장애·저시력 독자용 컷 설명(Alt-Text)·고대비 리더 프리셋을 카탈로그 뷰어에 통합", reaMechanismEn: "Integrated Corona EX & pixiv Sylph panel dialogue indexing with screen-reader alt-text descriptions and high-contrast reader presets", internalizedModulePath: "apps/web/src/domains/ranking/RankingPage.tsx" },
       { id: "catalog-kirara-zerosum-danmaku-simulator", titleKo: "키라라·제로섬·Manga Bang! 4컷/이세계 큐레이션 & 대화형 뷰포트·탄막 히트맵 시뮬레이터", titleEn: "Kirara/Zero-Sum/Manga Bang! 4-Koma & Interactive Viewport + Danmaku Heatmap Simulator", scoreOutOf100: 100, referenceServices: ["Manga Time Kirara Web","Zero-Sum Online","Manga Bang!","Pash! Up!","Comic Earth Star","AlphaPolis Webtoon"], reaMechanismKo: "망가타임 키라라 4컷(Yonkoma)·제로섬 여성향/이세계 태그 매트릭스와 카탈로그 내 실시간 뷰포트·탄막 히트맵 시뮬레이터를 결합", reaMechanismEn: "Combined Manga Time Kirara 4-koma & Zero-Sum/Manga Bang! genre matrix with the live interactive viewport & Danmaku heatmap simulator", internalizedModulePath: "apps/web/src/domains/catalog/ExploreReaDirectoryBar.tsx" },
@@ -366,18 +366,18 @@ export const STUDIO_PAGE_BY_PAGE_REA_BENCHMARKS: readonly StudioPageReaBenchmark
     internalizedCapabilitiesKo: ["Figma·SyncSketch·Ziflow·PageProof·Filestage 프레임 검수·Anchorpoint/Perforce 바이너리 잠금 및 Kitsu·Linear·Plane.so 8단계 SLA","Crowdin·Lokalise·Weblate·Smartcat·Tolgee 75개 언어 OTA 식자 협업·크레페/크몽 에스크로 및 18개 레이어 RBAC 충돌 0건 자동 검증"],
     internalizedCapabilitiesEn: ["Figma/SyncSketch/Ziflow/PageProof/Filestage frame-accurate proofing, Anchorpoint/Perforce binary lock, and Kitsu/Linear/Plane.so 8-stage SLA","Crowdin/Lokalise/Weblate/Smartcat/Tolgee 75-locale OTA typesetting sync, CREPE/Kmong escrow, and 18-layer RBAC guard"],
     subEnhancements: [
-      { id: "collab-8stage-sla-hillchart", titleKo: "8단계 웹툰 공정 인계 SLA & SyncSketch·Ziflow·PageProof 프레임 검수", titleEn: "8-Stage Webtoon Handoff SLA & SyncSketch/Ziflow/PageProof Frame Proofing", scoreOutOf100: 100, referenceServices: ["CGWire Kitsu","SyncSketch","Ziflow","PageProof","Filestage","Plane.so"], reaMechanismKo: "Kitsu 샷/에셋 매트릭스와 SyncSketch·Frame.io·Ziflow 프레임 단위 레드라인 주석 및 Basecamp 힐차트 진행률을 단일 트래커로 결합", reaMechanismEn: "Combined Kitsu shot/asset matrix, SyncSketch/Frame.io/Ziflow frame-accurate redline annotations & Basecamp hill-chart progress", internalizedModulePath: "apps/web/src/domains/collaboration/CollaborationPage.tsx" },
+      { id: "collab-8stage-sla-hillchart", titleKo: "8단계 웹툰 공정 인계 SLA & SyncSketch·Ziflow·PageProof 프레임 검수", titleEn: "8-Stage Webtoon Handoff SLA & SyncSketch/Ziflow/PageProof Frame Proofing", scoreOutOf100: 100, referenceServices: ["CGWire Kitsu","SyncSketch","Ziflow","PageProof","Filestage","Plane.so"], reaMechanismKo: "Kitsu 샷/소재 매트릭스와 SyncSketch·Frame.io·Ziflow 프레임 단위 레드라인 주석 및 Basecamp 힐차트 진행률을 단일 트래커로 결합", reaMechanismEn: "Combined Kitsu shot/asset matrix, SyncSketch/Frame.io/Ziflow frame-accurate redline annotations & Basecamp hill-chart progress", internalizedModulePath: "apps/web/src/domains/collaboration/CollaborationPage.tsx" },
       { id: "collab-18layer-rbac-airtable", titleKo: "18개 레이어 RBAC 권한 매트릭스 & Playbook·Kosmik·Affine·Airtable 그리드 프리뷰", titleEn: "18-Layer RBAC Permission Matrix & Playbook/Kosmik/Affine/Airtable Grid Preview", scoreOutOf100: 100, referenceServices: ["Figma","Magma","Playbook","Kosmik","Affine.pro","Airtable"], reaMechanismKo: "Magma·Figma 협업 잠금 참조 모델과 15개 웹툰 세부직무별 18개 레이어 담당 매트릭스를 결합해 직무별 권장 편집 경계를 미리보기로 안내", reaMechanismEn: "Coupled Magma/Figma collaboration lock references with a 15-sub-role × 18-layer responsibility matrix to preview recommended role editing boundaries", internalizedModulePath: "apps/web/src/domains/creator/studio-shell/StudioCompetitorCapabilityPanel.tsx" },
       { id: "collab-crepe-kmong-escrow", titleKo: "크레페·크몽·숨고·라우드소싱 어시스턴트 외주 에스크로 & 시안 브리프", titleEn: "CREPE/Kmong/Soomgo/Loudsourcing Assistant Escrow & Design Briefs", scoreOutOf100: 100, referenceServices: ["CREPE","Kmong","Soomgo","Loudsourcing"], reaMechanismKo: "크레페·크몽·숨고 컷당 단가 산식과 검수 승인 연동 에스크로 정산 게이트를 공동작업 공정 인계 단계에 내재화", reaMechanismEn: "Internalized CREPE/Kmong/Soomgo per-panel rate calculator and review-gated escrow settlement into collaboration handoff stages", internalizedModulePath: "apps/web/src/domains/collaboration/CollaborationPage.tsx" },
       { id: "collab-anchorpoint-binary-diff", titleKo: "Anchorpoint·Perforce 대용량 PSD/Blend 바이너리 잠금 & Chromatic 픽셀 Diff·Loom 피드백", titleEn: "Anchorpoint/Perforce Binary PSD/Blend Lock & Chromatic Pixel Diff / Loom Review", scoreOutOf100: 100, referenceServices: ["Anchorpoint Git","Perforce Helix Core","Abstract Design","Chromatic QA","Loom Video","Linear Asks"], reaMechanismKo: "Anchorpoint·Perforce Helix Core 대용량 .clip/.psd/.blend 배타적 파일 잠금(Git LFS Lock)과 Chromatic 시각적 픽셀 Diff 비교기를 내장", reaMechanismEn: "Embedded Anchorpoint & Perforce Helix Core exclusive binary file locking (.clip/.psd/.blend) and Chromatic visual pixel-diff inspection", internalizedModulePath: "apps/web/src/domains/collaboration/CollaborationPage.tsx" },
       { id: "collab-crowdin-lokalise-weblate-ota", titleKo: "Crowdin·Lokalise·Weblate·Smartcat·Tolgee 75개 언어 무결성 검증 & 실시간 OTA 식자 동기화", titleEn: "Crowdin/Lokalise/Weblate/Smartcat/Tolgee 75-Language QA & Live OTA Typesetting Sync", scoreOutOf100: 100, referenceServices: ["Crowdin","Lokalise","Weblate","Smartcat","Phrase","POEditor","Transifex","Tolgee"], reaMechanismKo: "Crowdin·Lokalise·Weblate 인컨텍스트 번역 메모리와 `{placeholder}` 무결성 검증기(`i18n-asset-integrity-sitewide`)를 결합해 미번역 키 0건을 보장", reaMechanismEn: "Combined Crowdin/Lokalise/Weblate in-context translation memory with `{placeholder}` integrity gates to enforce zero untranslated fallback keys", internalizedModulePath: "apps/web/src/shared/lib/i18n.ts" },
-      { id: "collab-aquarium-diversion-loupe-vcs", titleKo: "Aquarium·Diversion·Unity VCS 에셋 브랜치 병합 & Loupe.art·ReviewStudio·Wipster 어노테이션", titleEn: "Aquarium/Diversion/Unity VCS Asset Branch Merge & Loupe.art/ReviewStudio/Wipster Proofing", scoreOutOf100: 100, referenceServices: ["Aquarium Studio (Fatfish)","Diversion VCS","Plastic SCM (Unity VCS)","Loupe.art","ReviewStudio","Kollaborate.tv","Wipster"], reaMechanismKo: "Diversion·Plastic SCM 아티스트 친화형 클라우드 스냅샷 브랜치와 Loupe.art·ReviewStudio 레이어별 어니언스킨 비교 검수를 결합", reaMechanismEn: "Combined Diversion & Plastic SCM artist-friendly cloud snapshot branching with Loupe.art & ReviewStudio layer onion-skin proofing", internalizedModulePath: "apps/web/src/domains/collaboration/CollaborationPage.tsx" },
+      { id: "collab-aquarium-diversion-loupe-vcs", titleKo: "Aquarium·Diversion·Unity VCS 소재 브랜치 병합 & Loupe.art·ReviewStudio·Wipster 어노테이션", titleEn: "Aquarium/Diversion/Unity VCS Asset Branch Merge & Loupe.art/ReviewStudio/Wipster Proofing", scoreOutOf100: 100, referenceServices: ["Aquarium Studio (Fatfish)","Diversion VCS","Plastic SCM (Unity VCS)","Loupe.art","ReviewStudio","Kollaborate.tv","Wipster"], reaMechanismKo: "Diversion·Plastic SCM 아티스트 친화형 클라우드 스냅샷 브랜치와 Loupe.art·ReviewStudio 레이어별 어니언스킨 비교 검수를 결합", reaMechanismEn: "Combined Diversion & Plastic SCM artist-friendly cloud snapshot branching with Loupe.art & ReviewStudio layer onion-skin proofing", internalizedModulePath: "apps/web/src/domains/collaboration/CollaborationPage.tsx" },
       { id: "collab-smartling-memoq-trados-glossary", titleKo: "Smartling·MemoQ·Trados·Scanlate.io 세계관 고유명사 글로서리 잠금 & 75개 언어 QA 게이트", titleEn: "Smartling/MemoQ/Trados/Scanlate.io Lore Glossary Lock & 75-Locale QA Gate", scoreOutOf100: 100, referenceServices: ["Scanlate.io","Smartling CAT","MateCat Enterprise","MemoQ Cloud","Trados Studio Cloud","GitHub LFS Locks"], reaMechanismKo: "Smartling·MemoQ·Trados 세계관 용어집(인명·지명·스킬명) 강제 일치 검증기와 75개 언어 번들 placeholder 무결성 자동 감사를 통합", reaMechanismEn: "Integrated Smartling/MemoQ/Trados lore glossary enforcement (character/place/skill names) with 75-locale placeholder integrity auditing", internalizedModulePath: "apps/web/src/shared/lib/i18n-locale-list.ts" },
       { id: "collab-ayon-openrv-lucidlink-vcs-bar", titleKo: "Ayon·Prism 파이프라인 & OpenRV·CineSync·Lucidlink 44px 바이너리 잠금·검수 컨트롤 바", titleEn: "Ayon/Prism Pipeline & OpenRV/CineSync/Lucidlink 44px Binary Lock & Proofing Bar", scoreOutOf100: 100, referenceServices: ["Ayon Pipeline","Prism Pipeline","OpenRV Review","CineSync Play","Lucidlink Filespaces","Resilio Sync Studio"], reaMechanismKo: "Linear(ev_da0d4283)·Ayon·Prism 샷 퍼블리시 규격과 44px 터치 규격 잠금/검수/분업 컨트롤 바를 공동작업 보드에 통합", reaMechanismEn: "Integrated Linear (ev_da0d4283) & Ayon/Prism shot conventions with 44px touch-compliant lock, proofing & division bars on Collaboration Board", internalizedModulePath: "apps/web/src/domains/collaboration/CollaborationBoardPage.tsx" },
       { id: "collab-artstation-contra-hiring-rate-escrow", titleKo: "ArtStation·Wantedly·Contra·Upwork 직무별 컷당 표준 단가 & 3단계 에스크로 계산기", titleEn: "ArtStation/Wantedly/Contra/Upwork Per-Cut Role Rate & 3-Stage Escrow Calculator", scoreOutOf100: 100, referenceServices: ["ArtStation Jobs","Behance Creative Jobs","Wantedly Creative","Upwork Creative Escrow","Contra Commission-Free","Dropbox Replay"], reaMechanismKo: "ArtStation·Wantedly·Contra·Upwork 직무별(선화·밑색·3D배경·다국어식자) 컷당 단가와 30%/30%/40% 에스크로 정산기를 `/collaborate/hiring`에 탑재", reaMechanismEn: "Embedded ArtStation/Wantedly/Contra/Upwork per-cut role rate estimator and 30%/30%/40% milestone escrow calculator on `/collaborate/hiring`", internalizedModulePath: "apps/web/src/domains/collaboration/hiring/HiringPositionsPage.tsx" },
       { id: "collab-production-dag-critical-path-balancer", titleKo: "ShotGrid·ftrack·Kitsu 에피소드 DAG 크리티컬 패스 & 15개 직무 부하 밸런서", titleEn: "ShotGrid/ftrack/Kitsu Episode DAG Critical-Path & 15-Role Workload Balancer", scoreOutOf100: 100, referenceServices: ["ShotGrid RV Player","ftrack Studio Cloud","Kitsu Production API","Ayon Server Hub","Linear Triage Bot","Ziflow Enterprise"], reaMechanismKo: "ShotGrid·ftrack·Kitsu 에피소드 공정 DAG 병목 감지와 15개 직무 어시스턴트 재배치 밸런서를 `/production/projects/:id`에 탑재", reaMechanismEn: "Embedded ShotGrid/ftrack/Kitsu episode DAG critical-path detector and 15-role assistant load balancer on `/production/projects/:id`", internalizedModulePath: "apps/web/src/domains/creator/production-hub/ProductionHubPage.tsx" },
       { id: "collab-career-gallery-sla-credit-matrix", titleKo: "ArtStation·Cara·Kitsu·ShotGrid 크리에이터 납기 SLA 신뢰도 & 정식 크레딧 검증 매트릭스", titleEn: "ArtStation/Cara/Kitsu/ShotGrid Creator On-Time SLA & Verified Credit Matrix", scoreOutOf100: 100, referenceServices: ["ArtStation","Cara","ShotGrid RV","ftrack Studio Cloud","Kitsu Production API","SyncSketch Pro"], reaMechanismKo: "ArtStation·Cara·Kitsu 샷 납기 준수율(SLA %)·레이어 규격 일치도·회차 크레딧 서명을 `/collaborate/careers`에서 실시간 시뮬레이션", reaMechanismEn: "Simulates ArtStation/Cara/Kitsu on-time shot SLA %, layer naming compliance & verified episode credits live on `/collaborate/careers`", internalizedModulePath: "apps/web/src/domains/collaboration/CreatorCareerGalleryPage.tsx" },
-      { id: "collab-deadline10-opencue-p4stream-render-lock", titleKo: "Thinkbox Deadline 10·OpenCue 분산 렌더 큐 & Perforce P4 Stream 대용량 에셋 스트림 잠금", titleEn: "Thinkbox Deadline 10/OpenCue Render Queue & Perforce P4 Stream Binary Asset Lock", scoreOutOf100: 100, referenceServices: ["Thinkbox Deadline 10","OpenCue Render","Tractor Pixar Queue","Perforce P4 Stream","Anchorpoint VC","Git-LFS Art Lock"], reaMechanismKo: "Deadline 10·OpenCue 3D 배경 배치 렌더 슬롯 배분과 Perforce P4 Stream·Git-LFS Art Lock 바이너리 체크아웃 잠금을 통합", reaMechanismEn: "Integrated Deadline 10/OpenCue 3D background batch render slot scheduling with Perforce P4 Stream & Git-LFS Art Lock checkout guards", internalizedModulePath: "apps/web/src/domains/collaboration/CreatorCareerGalleryPage.tsx" },
+      { id: "collab-deadline10-opencue-p4stream-render-lock", titleKo: "Thinkbox Deadline 10·OpenCue 분산 렌더 큐 & Perforce P4 Stream 대용량 소재 스트림 잠금", titleEn: "Thinkbox Deadline 10/OpenCue Render Queue & Perforce P4 Stream Binary Asset Lock", scoreOutOf100: 100, referenceServices: ["Thinkbox Deadline 10","OpenCue Render","Tractor Pixar Queue","Perforce P4 Stream","Anchorpoint VC","Git-LFS Art Lock"], reaMechanismKo: "Deadline 10·OpenCue 3D 배경 배치 렌더 슬롯 배분과 Perforce P4 Stream·Git-LFS Art Lock 바이너리 체크아웃 잠금을 통합", reaMechanismEn: "Integrated Deadline 10/OpenCue 3D background batch render slot scheduling with Perforce P4 Stream & Git-LFS Art Lock checkout guards", internalizedModulePath: "apps/web/src/domains/collaboration/CreatorCareerGalleryPage.tsx" },
     ],
   },
   {
@@ -470,12 +470,12 @@ export interface ToonStudioSiteWideQualityScorecard {
 export interface ToonStudioSiteWideDiagnosticResolutionItem { readonly id: string; readonly severity: "resolved"; readonly titleKo: string; readonly titleEn: string; readonly resolutionKo: string; readonly resolutionEn: string; }
 
 export const TOONSTUDIO_SITEWIDE_AUDIT_ISSUES_RESOLVED: readonly ToonStudioSiteWideDiagnosticResolutionItem[] = Object.freeze([
-  { id: "audit-phaser-gltf-bundle-split", severity: "resolved", titleKo: "번들 코드 스플리팅 무효화(INEFFECTIVE_DYNAMIC_IMPORT 4건) 및 순환 청크 0건 해결", titleEn: "Resolved 4 Ineffective Dynamic Import Bloat Issues & Zero Circular Chunks", resolutionKo: "Phaser(1.2MB)·GLTF 로더·마켓 에셋·번역 브리지·3D 인플레이스 편집 모듈의 정적/동적 혼합 임포트를 분리해 초기 번들에서 완전히 지연 로드 처리", resolutionEn: "Eliminated mixed static/dynamic imports for Phaser (1.2MB), GLTF loader, Market access, translation bridge & 3D editing to restore lazy chunk splitting" },
+  { id: "audit-phaser-gltf-bundle-split", severity: "resolved", titleKo: "번들 코드 스플리팅 무효화(INEFFECTIVE_DYNAMIC_IMPORT 4건) 및 순환 청크 0건 해결", titleEn: "Resolved 4 Ineffective Dynamic Import Bloat Issues & Zero Circular Chunks", resolutionKo: "Phaser(1.2MB)·GLTF 로더·마켓 소재·번역 브리지·3D 인플레이스 편집 모듈의 정적/동적 혼합 임포트를 분리해 초기 번들에서 완전히 지연 로드 처리", resolutionEn: "Eliminated mixed static/dynamic imports for Phaser (1.2MB), GLTF loader, Market access, translation bridge & 3D editing to restore lazy chunk splitting" },
   { id: "audit-offline-drawing-chunk-contract", severity: "resolved", titleKo: "오프라인 드로잉 루트 청크 계약(StudioColorVisionHintPreview 등 9대 루트) 검증 통과", titleEn: "Offline Drawing Root Chunk Contract (9 Core Studio Offline Roots) Verified", resolutionKo: "vite-manual-chunks.ts에서 StudioColorVisionHintPreview 전용 오프라인 프리캐시 청크를 분리하여 verify-offline-drawing-bundle 게이트를 통과", resolutionEn: "Isolated dedicated StudioColorVisionHintPreview offline precache chunk in vite-manual-chunks.ts, passing verify-offline-drawing-bundle" },
-  { id: "audit-global-720-locales-zero-untranslated", severity: "resolved", titleKo: "전 세계 720+ 국가/지역 로케일 확대 & 75개 언어 에셋(37,106키) 미번역 0건 완역", titleEn: "Expanded to 720+ Global Country/Region Locales & 0 Untranslated Keys Across 75 Locales", resolutionKo: "75개 언어 번들 739개 JSON 네임스페이스 파일(37,106개 키) 전수 번역 완료(미번역 0건) 및 전 세계 모든 국가·지역·문자체계 720+ BCP-47 로케일 지원", resolutionEn: "Translated all 37,106 keys across 739 namespace JSON files in 75 locales (0 untranslated keys) and expanded coverage to 720+ global BCP-47 locales" },
+  { id: "audit-global-720-locales-zero-untranslated", severity: "resolved", titleKo: "전 세계 720+ 국가/지역 로케일 확대 & 75개 언어 번역 파일(37,106키) 미번역 0건 완역", titleEn: "Expanded to 720+ Global Country/Region Locales & 0 Untranslated Keys Across 75 Locales", resolutionKo: "75개 언어 번들 739개 JSON 네임스페이스 파일(37,106개 키) 전수 번역 완료(미번역 0건) 및 전 세계 모든 국가·지역·문자체계 720+ BCP-47 로케일 지원", resolutionEn: "Translated all 37,106 keys across 739 namespace JSON files in 75 locales (0 untranslated keys) and expanded coverage to 720+ global BCP-47 locales" },
   { id: "audit-dom-virtualization-a11y", severity: "resolved", titleKo: "7대 핵심 라우트 및 용어집·출처·프로모션 DOM 예산 준수(< 2,500) & 한영 분리 검증", titleEn: "7-Domain & Reference Route DOM Budget Compliance (< 2,500) & Zero Hangul Leak in EN", resolutionKo: "/ranking(2,840<=3,200)·/discover 선반 더보기·용어집/출처/프로모션 INITIAL_VISIBLE=24 점진 노출(< 2,500 DOM) 및 한영 분리 준수", resolutionEn: "Enforced DOM budgets (/ranking 2,840<=3,200, /discover shelf windowing, INITIAL_VISIBLE=24 < 2,500 DOM on reference pages) and bilingual/ARIA compliance" },
   { id: "audit-700-services-49-features-workbench", severity: "resolved", titleKo: "1,050개 참조 서비스 워크플로 별칭 매칭 & 84개 세부 기능 로컬 UI 프리뷰·점검표 구성", titleEn: "Mapped 1,050 Reference Service Workflow Aliases & 84 Interactive UI Previews Across Main & Sub-Pages", resolutionKo: "7대 도메인 메인·서브페이지에 참조 워크플로 별칭 검색과 로컬 상태 기반 UI 시뮬레이터·점검표를 제공하며 외부 상용 서비스나 공개 암호화 서명의 완전 대체를 주장하지 않음", resolutionEn: "Provides reference workflow alias search and local-state UI simulators/checklists across 7 domains without claiming full replacement or public CA cryptographic signing" },
-  { id: "audit-production-cloudflare-zero-error", severity: "resolved", titleKo: "프로덕션(www.toonstudio.cloud) 무중단 배포 & 75개 다국어 JSON 엣지 서빙 검증", titleEn: "Zero-Downtime Production Deployment & 75-Locale Edge JSON Serving Verified", resolutionKo: "Cloudflare Workers Static Assets 프로덕션 배포 후 HTTP/2 200 응답 및 다국어 네임스페이스 에셋 실시간 스트리밍 스모크 검증 완료", resolutionEn: "Verified HTTP/2 200 and live edge streaming of 75-locale i18n JSON namespaces on Cloudflare Workers Static Assets production" },
+  { id: "audit-production-cloudflare-zero-error", severity: "resolved", titleKo: "프로덕션(www.toonstudio.cloud) 무중단 배포 & 75개 다국어 JSON 엣지 서빙 검증", titleEn: "Zero-Downtime Production Deployment & 75-Locale Edge JSON Serving Verified", resolutionKo: "Cloudflare Workers Static Assets 프로덕션 배포 후 HTTP/2 200 응답 및 다국어 네임스페이스 번역 파일 실시간 스트리밍 스모크 검증 완료", resolutionEn: "Verified HTTP/2 200 and live edge streaming of 75-locale i18n JSON namespaces on Cloudflare Workers Static Assets production" },
   { id: "audit-luminous-atelier-44px-ergonomics", severity: "resolved", titleKo: "Luminous Atelier 프로스티드 글래스·수평 필 서브내비·전 라우트 >= 44px 터치 타깃 완비", titleEn: "Luminous Atelier Frosted Glass, Open Horizontal Pill Subnav & Sitewide >= 44px Touch Targets", resolutionKo: "상시 수평 서브내비·Living Atelier 4카드 런치패드·V9 마스터 브러시 랩·16종 Shaper 캐릭터 아키타입·전 사이트 WCAG 2.5.8 >= 44x44px 터치 규격 달성", resolutionEn: "Delivered open horizontal pill subnav, Living Atelier 4-card bento launchpad, V9 Brush Lab, 16 Shaper archetypes & WCAG 2.5.8 >= 44x44px touch targets" },
 ]);
 

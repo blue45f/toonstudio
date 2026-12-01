@@ -491,7 +491,7 @@ describe("presentStudioAutosaveDocumentLeadership", () => {
     expect(notice.canDraw).toBe(true);
     expect(notice.tone).toBe("good");
     expect(notice.title).toContain("같이 그리는 중");
-    expect(notice.detail).toContain("이 탭에서도 바로 그릴 수 있습니다");
+    expect(notice.detail).toContain("이 탭에서도 바로 그릴 수 있어요");
     expect(notice.actionLabel).toBeNull();
   });
 

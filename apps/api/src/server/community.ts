@@ -256,9 +256,9 @@ export function validateReplyPayload(input: unknown) {
 }
 
 function replyDepthErrorMessage(reason: "missing" | "cycle" | "exceed") {
-  if (reason === "missing") return "답글의 상위 항목을 찾을 수 없습니다.";
-  if (reason === "cycle") return "답글 관계에 순환이 감지되어 처리할 수 없습니다.";
-  return "답글은 최대 4단계까지만 작성할 수 있습니다.";
+  if (reason === "missing") return "답글의 상위 항목을 찾을 수 없어요.";
+  if (reason === "cycle") return "답글 관계에 순환이 감지되어 처리할 수 없어요.";
+  return "답글은 최대 4단계까지만 작성할 수 있어요.";
 }
 
 function buildTagFilterCondition(tag: string) {
@@ -409,7 +409,7 @@ export async function deleteReviewReply(
     .where(and(eq(reviewReplies.id, replyId), eq(reviewReplies.reviewId, reviewId)))
     .limit(1);
   if (!existing) return { deleted: false, soft: false };
-  if (existing.ownerId !== userId && !isAdmin) throw new Error("작성자만 삭제할 수 있습니다.");
+  if (existing.ownerId !== userId && !isAdmin) throw new Error("작성자만 삭제할 수 있어요.");
   const [child] = await db
     .select({ id: reviewReplies.id })
     .from(reviewReplies)
@@ -469,7 +469,7 @@ export async function listFanPosts(
 ): Promise<FanCafePostList> {
   await ensureCommunityTables();
   if (scope !== "all" && !targetId) {
-    throw new Error("특정 scope에서는 targetId가 필요합니다.");
+    throw new Error("특정 scope에서는 targetId가 필요해요.");
   }
 
   const search = String(query ?? "").trim().toLowerCase();
@@ -911,7 +911,7 @@ export async function deleteFanPost(userId: string, id: string, isAdmin: boolean
     .where(eq(fanPosts.id, id))
     .limit(1);
   if (!existing) return { deleted: false };
-  if (existing.ownerId !== userId && !isAdmin) throw new Error("작성자만 삭제할 수 있습니다.");
+  if (existing.ownerId !== userId && !isAdmin) throw new Error("작성자만 삭제할 수 있어요.");
   await db.delete(fanPosts).where(eq(fanPosts.id, id));
   return { deleted: true };
 }
@@ -965,7 +965,7 @@ export async function deleteFanPostReply(
     .where(and(eq(fanPostReplies.id, replyId), eq(fanPostReplies.postId, postId)))
     .limit(1);
   if (!existing) return { deleted: false, soft: false };
-  if (existing.ownerId !== userId && !isAdmin) throw new Error("작성자만 삭제할 수 있습니다.");
+  if (existing.ownerId !== userId && !isAdmin) throw new Error("작성자만 삭제할 수 있어요.");
   const [child] = await db
     .select({ id: fanPostReplies.id })
     .from(fanPostReplies)
@@ -1172,32 +1172,32 @@ export async function createCafe(userId: string, input: ValidatedCafeInput): Pro
   });
   await db.insert(communityCafeMembers).values({ cafeId: id, userId, role: "owner" });
   const created = await getCafeBySlug(slug, userId);
-  if (!created) throw new Error("카페를 생성하지 못했습니다.");
+  if (!created) throw new Error("카페를 생성하지 못했어요.");
   return created;
 }
 
 export async function joinCafe(userId: string, slug: string): Promise<CommunityCafe> {
   await ensureCommunityTables();
   const cafe = await getCafeBySlug(slug, userId);
-  if (!cafe) throw new Error("카페를 찾을 수 없습니다.");
+  if (!cafe) throw new Error("카페를 찾을 수 없어요.");
   if (!cafe.viewerIsMember) {
     await db.insert(communityCafeMembers).values({ cafeId: cafe.id, userId, role: "member" }).onConflictDoNothing();
   }
   const updated = await getCafeBySlug(slug, userId);
-  if (!updated) throw new Error("카페를 찾을 수 없습니다.");
+  if (!updated) throw new Error("카페를 찾을 수 없어요.");
   return updated;
 }
 
 export async function leaveCafe(userId: string, slug: string): Promise<CommunityCafe> {
   await ensureCommunityTables();
   const cafe = await getCafeBySlug(slug, userId);
-  if (!cafe) throw new Error("카페를 찾을 수 없습니다.");
+  if (!cafe) throw new Error("카페를 찾을 수 없어요.");
   if (cafe.viewerRole === "owner") throw new Error("카페장은 탈퇴할 수 없어요. 운영팀에 양도를 문의해 주세요.");
   await db
     .delete(communityCafeMembers)
     .where(and(eq(communityCafeMembers.cafeId, cafe.id), eq(communityCafeMembers.userId, userId)));
   const updated = await getCafeBySlug(slug, userId);
-  if (!updated) throw new Error("카페를 찾을 수 없습니다.");
+  if (!updated) throw new Error("카페를 찾을 수 없어요.");
   return updated;
 }
 
@@ -1221,7 +1221,7 @@ export async function createFanPostReply(input: {
   await ensureCommunityTables();
   const [post] = await db.select({ id: fanPosts.id }).from(fanPosts).where(eq(fanPosts.id, input.postId)).limit(1);
   if (!post) {
-    throw new Error("댓글을 달 게시글을 찾을 수 없습니다.");
+    throw new Error("댓글을 달 게시글을 찾을 수 없어요.");
   }
   const depthCheck = await getFanPostReplyDepth(input.postId, input.parentId ?? null);
   if (!depthCheck.ok) {

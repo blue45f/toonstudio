@@ -169,6 +169,21 @@ describe("StudioVroidShaperProPanel", () => {
     expect(screen.getAllByRole("tab")).toHaveLength(6);
   });
 
+  it("등신대 프리셋은 관절 비율만 바꾸고 저장된 체형 둘레(bodyShape)는 그대로 넘긴다", () => {
+    const { vrm } = createTestVrm();
+    const h = makeHost(vrm);
+    const forge = h.avatarForgeState as { proportions: Record<string, unknown> };
+    forge.proportions = { ...forge.proportions, bodyShape: { thighThickness: 0.6 } };
+    render(<StudioVroidShaperProPanel h={h} binding={makeBinding()} collapsible={false} />);
+
+    fireEvent.click(screen.getByRole("tab", { name: "체형" }));
+    fireEvent.click(screen.getByRole("button", { name: /학원 6\.5등신/u }));
+    expect(h.handleAvatarForgeChange).toHaveBeenCalledWith(expect.objectContaining({
+      presetId: "academy-6.5",
+      proportions: expect.objectContaining({ bodyShape: { thighThickness: 0.6 } }),
+    }));
+  });
+
   it("헤어·얼굴·체형·의상·표정·포즈IK 6개 탭을 1클릭·키보드로 전환하며 커스텀 교체 시 3D 품질 저하 0%를 보장한다", () => {
     const { vrm, originalHair } = createTestVrm();
     const binding = makeBinding();

@@ -240,19 +240,19 @@ export function detectWebNnCapability(probe: WebNnProbeInput = {}): WebNnCapabil
   if (npuAvailable) {
     preferredBackend = "webnn-npu";
     maxConcurrentTasks = 2;
-    summaryKo = "WebNN 전용 NPU로 실시간 스케치 인페인팅·텍스처 합성을 GPU 60fps와 독립 실행합니다.";
+    summaryKo = "WebNN 전용 NPU로 실시간 스케치 인페인팅·텍스처 합성을 GPU 60fps와 독립 실행해요.";
   } else if (webnnGpuAvailable) {
     preferredBackend = "webnn-gpu";
     maxConcurrentTasks = 1;
-    summaryKo = "WebNN GPU 백엔드로 온디바이스 추론을 수행하며 드로잉 프레임 예산을 보호합니다.";
+    summaryKo = "WebNN GPU 백엔드로 기기 안에서 추론하고, 드로잉 프레임 예산을 지켜요.";
   } else if (hasWebGpu) {
     preferredBackend = "webgpu-compute";
     maxConcurrentTasks = 1;
-    summaryKo = "WebNN 미지원 브라우저 — WebGPU 컴퓨트 셰이더 로컬 폴백으로 서버 비용 ₩0을 유지합니다.";
+    summaryKo = "이 브라우저는 WebNN을 지원하지 않아요. WebGPU 컴퓨트 셰이더로 로컬에서 대신 처리해 서버 비용 ₩0을 유지해요.";
   } else {
     preferredBackend = "wasm-simd-cpu";
     maxConcurrentTasks = 1;
-    summaryKo = "WebNN·WebGPU 미지원 환경 — WASM SIMD CPU 안전 폴백 큐로 직렬 처리합니다.";
+    summaryKo = "WebNN과 WebGPU를 지원하지 않는 환경이에요. WASM SIMD CPU 대체 큐로 하나씩 처리해요.";
   }
 
   const fallbackChain: WebNnExecutionBackend[] = [];
@@ -404,11 +404,11 @@ export function detectWebCodecsCapability(
 
   let summaryKo: string;
   if (supported && hasTrackProcessor) {
-    summaryKo = "VideoEncoder + MediaStreamTrackProcessor로 저지연 4:4:4 무손실·고화질 캔버스 미러링이 가능합니다.";
+    summaryKo = "VideoEncoder + MediaStreamTrackProcessor로 저지연 4:4:4 무손실·고화질 캔버스 미러링이 가능해요.";
   } else if (supported) {
-    summaryKo = "VideoEncoder 직접 프레임 인코딩으로 보조 모니터·태블릿 캐스팅을 지원합니다.";
+    summaryKo = "VideoEncoder 직접 프레임 인코딩으로 보조 모니터·태블릿 캐스팅을 지원해요.";
   } else {
-    summaryKo = "WebCodecs 미지원 브라우저 — WebRTC/타일 차분 안전 폴백 미러링으로 자동 전환합니다.";
+    summaryKo = "이 브라우저는 WebCodecs를 지원하지 않아요. WebRTC/타일 차분 미러링으로 자동 전환해요.";
   }
 
   return Object.freeze({
@@ -467,19 +467,19 @@ export function planWebCodecsMirrorProfile(
     transportMode = "webcodecs-local-stream";
     codec = losslessChroma ? "av01.0.12M.08" : "avc1.640033";
     estimatedGlassToGlassMs = input.targetDevice === "secondary-monitor" ? 9 : 19;
-    summaryKo = `${preset.labelKo}에 WebCodecs 하드웨어 인코딩(${chromaSubsampling} · ${effectiveFps}fps) 스트림을 공급합니다.`;
+    summaryKo = `${preset.labelKo}에 WebCodecs 하드웨어 인코딩(${chromaSubsampling} · ${effectiveFps}fps) 스트림을 공급해요.`;
   } else if (capability.hasWebRtcP2p) {
     transportMode = "mediarecorder-webrtc-fallback";
     codec = "vp8-webrtc-fallback";
     fallbackActive = true;
     estimatedGlassToGlassMs = 36;
-    summaryKo = "WebCodecs 미지원으로 표준 WebRTC 미디어 스트림 안전 폴백(4:2:0 · 최대 60fps)을 사용합니다.";
+    summaryKo = "WebCodecs 미지원으로 표준 WebRTC 미디어 스트림 안전 폴백(4:2:0 · 최대 60fps)을 사용해요.";
   } else {
     transportMode = "canvas-tile-delta-fallback";
     codec = "dirty-tile-webp-delta";
     fallbackActive = true;
     estimatedGlassToGlassMs = 48;
-    summaryKo = "WebCodecs·WebRTC 미지원 환경 — 변경된 256px 더티 타일만 압축 전송하는 안전 폴백으로 동작합니다.";
+    summaryKo = "WebCodecs와 WebRTC를 지원하지 않는 환경이에요. 바뀐 256px 타일만 압축해 보내는 방식으로 동작해요.";
   }
 
   return Object.freeze({
@@ -528,10 +528,10 @@ export function evaluateOpfsWebRtcP2pSync(
     estimatedLocalCommitMs: opfsSupported ? 1.8 : 9.5,
     estimatedPeerSyncRttMs: webrtcP2pSupported ? 12 : 65,
     summaryKo: ultraLowLatencyReady
-      ? "OPFS 로컬 SQLite/타일 스냅샷과 WebRTC P2P DataChannel 초저지연 동기화가 모두 준비되었습니다."
+      ? "OPFS 로컬 SQLite/타일 스냅샷과 WebRTC P2P DataChannel 초저지연 동기화가 모두 준비됐어요."
       : opfsSupported
-        ? "OPFS 로컬 저장은 준비되었으며 협업 동기화는 릴레이 폴백 경로로 안전 동작합니다."
-        : "OPFS 미지원 환경 — 메모리 스냅샷 + 수동 아카이브 내보내기 폴백으로 작업을 보호합니다.",
+        ? "OPFS 로컬 저장은 준비되었으며 협업 동기화는 릴레이 폴백 경로로 안전 동작해요."
+        : "OPFS를 지원하지 않는 환경이에요. 메모리 스냅샷과 수동 아카이브 내보내기로 작업을 지켜요.",
   });
 }
 

@@ -481,8 +481,8 @@ export const ECOSYSTEM_CONNECTOR_MATRIX: readonly EcosystemConnectorMatrixRow[] 
   { id: "csp-psd-roundtrip", category: "drawing-3d", nameKo: "Clip Studio Paint / Photoshop", nameEn: "Clip Studio Paint / Photoshop", formatsOrProtocol: ".psd · .clip · XMP LayerUID", mode: "local-roundtrip", rightsBomAware: true, noteKo: "드로잉은 외부 툴 유지 · 비출력 레드라인(99)과 자동 QA만 선택 연결", noteEn: "Keep drawing in external tool; attach non-print redline (99) & Auto QA optionally" },
   { id: "procreate-ipad-bridge", category: "drawing-3d", nameKo: "Procreate (iPad)", nameEn: "Procreate (iPad)", formatsOrProtocol: ".procreate · .psd · LayerUID", mode: "local-roundtrip", rightsBomAware: true, noteKo: "아이패드 콘티·선화를 컷별 레이어 UID 매핑으로 무손실 합류", noteEn: "Losslessly merge iPad roughs/lineart with per-cut layer UID tracking" },
   { id: "blender-sketchup-3d", category: "drawing-3d", nameKo: "Blender / SketchUp / Figma", nameEn: "Blender / SketchUp / Figma", formatsOrProtocol: ".glb · .skp · .svg · SHA-256", mode: "local-roundtrip", rightsBomAware: true, noteKo: "배경 3D 변경 해시 자동 감지 및 파생 컷 Rights BOM 자동 상속", noteEn: "Detects 3D background hash drift and propagates Rights BOM tags automatically" },
-  { id: "cloud-storage-bom", category: "storage-assets", nameKo: "Google Drive · Dropbox · AWS S3/R2", nameEn: "Google Drive · Dropbox · AWS S3/R2", formatsOrProtocol: "Content SHA-256 · Sidecar BOM", mode: "dry-run-adapter", rightsBomAware: true, noteKo: "외부 클라우드 폴더 에셋의 해시 스냅샷 및 라이선스 출처 추적", noteEn: "Tracks SHA-256 snapshots and license provenance on external cloud folders" },
-  { id: "asset-store-bom", category: "storage-assets", nameKo: "ACON3D · Sketchfab · Booth 에셋 BOM", nameEn: "ACON3D · Sketchfab · Booth Asset BOM", formatsOrProtocol: "SPDX / Commercial / Rental Tag", mode: "bom-tag-import", rightsBomAware: true, noteKo: "구매·대여 에셋의 상업/귀속/만료 조건을 컷 출고 게이트와 연결", noteEn: "Links commercial/attribution/rental expiry rules to the cut export gate" },
+  { id: "cloud-storage-bom", category: "storage-assets", nameKo: "Google Drive · Dropbox · AWS S3/R2", nameEn: "Google Drive · Dropbox · AWS S3/R2", formatsOrProtocol: "Content SHA-256 · Sidecar BOM", mode: "dry-run-adapter", rightsBomAware: true, noteKo: "외부 클라우드 폴더 소재의 해시 스냅샷 및 라이선스 출처 추적", noteEn: "Tracks SHA-256 snapshots and license provenance on external cloud folders" },
+  { id: "asset-store-bom", category: "storage-assets", nameKo: "ACON3D · Sketchfab · Booth 소재 BOM", nameEn: "ACON3D · Sketchfab · Booth Asset BOM", formatsOrProtocol: "SPDX / Commercial / Rental Tag", mode: "bom-tag-import", rightsBomAware: true, noteKo: "구매·대여 소재의 상업/귀속/만료 조건을 컷 출고 게이트와 연결", noteEn: "Links commercial/attribution/rental expiry rules to the cut export gate" },
   { id: "webtoon-publish-pack", category: "publishing-platform", nameKo: "네이버·카카오·리디·Tapas·인쇄 단행본", nameEn: "Naver · Kakao · Ridi · Tapas · Print", formatsOrProtocol: "Smart Slice · CMYK/PDF/EPUB", mode: "slice-preset", rightsBomAware: true, noteKo: "외부 툴 원고도 0-Defect 슬라이스·Rights BOM 통과 후 규격 일괄 패키징", noteEn: "Packages external-tool manuscripts via 0-Defect slicing & Rights BOM checks" },
 ];
 
@@ -513,7 +513,7 @@ export const SAMPLE_SAFE_PLUGIN_MANIFEST: OpenPluginManifest = {
   author: "Moonlight Open Tools", runtime: "wasm-sandbox-v1", entryModule: "dist/csp-redline-qa.wasm",
   permissions: ["canvas:read", "qa:annotate"], memoryLimitMb: 64, cpuTimeoutMs: 1200,
   networkPolicy: "none", secretAccess: "forbidden", wasmSha256: sha256Hex("csp-redline-qa-wasm-v1.2.0"),
-  descriptionKo: "외부 CSP PSD의 핀홀과 비출력 레드라인 좌표만 읽기 전용으로 주석 처리합니다.",
+  descriptionKo: "외부 CSP PSD의 핀홀과 비출력 레드라인 좌표만 읽기 전용으로 주석 처리해요.",
   descriptionEn: "Annotates pinholes and non-print redline coordinates on external CSP PSD cuts.",
 };
 

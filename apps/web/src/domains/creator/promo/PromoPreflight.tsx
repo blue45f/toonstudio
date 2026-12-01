@@ -7,7 +7,7 @@ export function PromoPreflight({ issues, disabled, onSeek }: {
 }) {
   return <section className="promo-card promo-preflight" aria-labelledby="promo-preflight-title">
     <h2 id="promo-preflight-title">출력 전 점검 · {issues.length}개 확인</h2>
-    <p className="promo-muted">원본과 편집값을 살펴보는 보조 점검입니다. 경고는 저장을 막지 않으며 영상 품질·저작권을 보증하지 않습니다.</p>
+    <p className="promo-muted">원본과 편집값을 살펴보는 보조 점검이에요. 경고는 저장을 막지 않으며 영상 품질·저작권을 보증하지 않아요.</p>
     {issues.length ? <ul>{issues.map((issue) => {
       const frame = issue.frame;
       return <li key={issue.id} data-severity={issue.severity}>

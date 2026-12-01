@@ -20,10 +20,10 @@ export async function assertJoinableChallenge(challengeId: string): Promise<{ id
       .from(creatorChallenges)
       .where(eq(creatorChallenges.id, challengeId))
       .limit(1);
-    if (!challenge) throw new Error("챌린지를 찾을 수 없습니다.");
+    if (!challenge) throw new Error("챌린지를 찾을 수 없어요.");
     const state = challengeStateOf(challenge.startsAt, challenge.endsAt);
-    if (state === "ended") throw new Error("이미 마감된 챌린지입니다.");
-    if (state === "upcoming") throw new Error("아직 시작 전인 챌린지입니다.");
+    if (state === "ended") throw new Error("이미 마감된 챌린지예요.");
+    if (state === "upcoming") throw new Error("아직 시작 전인 챌린지예요.");
     return { id: challenge.id, title: challenge.title };
   });
 }

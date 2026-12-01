@@ -203,7 +203,7 @@ export interface EpisodeReaderPacingTwinResult {
 }
 
 export const PACING_TWIN_DISCLAIMER_KO =
-  "실측 독자 로그가 아닌 로컬 시각·리듬 시뮬레이션 추정치입니다. 실제 플랫폼 이탈률이나 설문 수치가 아닙니다.";
+  "실측 독자 로그가 아닌 로컬 시각·리듬 시뮬레이션 추정치예요. 실제 플랫폼 이탈률이나 설문 수치가 아니에요.";
 
 function clamp(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;
@@ -214,19 +214,19 @@ function clamp(value: number, min: number, max: number): number {
 
 function validateCuts(cuts: readonly EpisodePacingCutSpec[]): void {
   if (cuts.length === 0) {
-    throw new Error("스크롤 리듬 시뮬레이션을 실행하려면 최소 1개 이상의 컷 명세가 필요합니다.");
+    throw new Error("스크롤 리듬 시뮬레이션을 실행하려면 최소 1개 이상의 컷 명세가 필요해요.");
   }
   for (let i = 0; i < cuts.length; i += 1) {
     const cut = cuts[i];
     if (!cut) continue;
     if (!Number.isFinite(cut.panelHeightPx) || cut.panelHeightPx <= 0) {
-      throw new Error(`컷 '${cut.cutId}'의 panelHeightPx는 0보다 큰 유한한 값이어야 합니다.`);
+      throw new Error(`컷 '${cut.cutId}'의 panelHeightPx는 0보다 큰 유한한 값이어야 해요.`);
     }
     if (!Number.isFinite(cut.whitespaceBeforePx) || cut.whitespaceBeforePx < 0) {
-      throw new Error(`컷 '${cut.cutId}'의 whitespaceBeforePx는 0 이상이어야 합니다.`);
+      throw new Error(`컷 '${cut.cutId}'의 whitespaceBeforePx는 0 이상이어야 해요.`);
     }
     if (!Number.isFinite(cut.dialogueCharCount) || cut.dialogueCharCount < 0) {
-      throw new Error(`컷 '${cut.cutId}'의 dialogueCharCount는 0 이상이어야 합니다.`);
+      throw new Error(`컷 '${cut.cutId}'의 dialogueCharCount는 0 이상이어야 해요.`);
     }
   }
 }
@@ -270,7 +270,7 @@ function evaluateTwistBreathHoldAudits(
         recommendedWhitespaceDeltaPx: shortfall,
         breathHoldSuspenseScore: suspenseScore,
         status: "abrupt",
-        guidanceKo: `반전 컷 직전 세로 여백이 약 ${shortfall}px 짧아 호흡이 급하게 전환됩니다. 직전 여백을 최소 ${recommendedMin}px 이상으로 늘려 긴장감을 확보해 보세요.`,
+        guidanceKo: `반전 컷 직전 세로 여백이 약 ${shortfall}px 짧아 호흡이 급하게 전환돼요. 직전 여백을 최소 ${recommendedMin}px 이상으로 늘려 긴장감을 확보해 보세요.`,
       });
     } else if (actual > maxComfortGap) {
       const excess = actual - maxComfortGap;
@@ -283,7 +283,7 @@ function evaluateTwistBreathHoldAudits(
         recommendedWhitespaceDeltaPx: -excess,
         breathHoldSuspenseScore: suspenseScore,
         status: "over-stretched",
-        guidanceKo: `반전 컷 직전 세로 여백이 ${actual}px로 과도하게 길어 스크롤 맥이 끊길 수 있습니다. 약 ${excess}px 줄여 긴장감을 유지해 보세요.`,
+        guidanceKo: `반전 컷 직전 세로 여백이 ${actual}px로 과도하게 길어 스크롤 맥이 끊길 수 있어요. 약 ${excess}px 줄여 긴장감을 유지해 보세요.`,
       });
     } else {
       // 220px~640px 구간은 한 번의 의도적 엄지 스와이프로 호흡을 멈추기에 이상적이다.
@@ -298,7 +298,7 @@ function evaluateTwistBreathHoldAudits(
         recommendedWhitespaceDeltaPx: 0,
         breathHoldSuspenseScore: suspenseScore,
         status: "well-paced",
-        guidanceKo: `반전 컷 직전 세로 여백(${actual}px)이 충분해 독자가 숨을 고르고 전환을 받아들이기 좋습니다.`,
+        guidanceKo: `반전 컷 직전 세로 여백(${actual}px)이 충분해 독자가 숨을 고르고 전환을 받아들이기 좋아요.`,
       });
     }
   }
@@ -623,7 +623,7 @@ export function simulateEpisodeReaderPacingTwin(
           severity: wall.risk >= 0.72 ? "critical" : "warning",
           fatigueRiskIndex: cutPoint.fatigueRiskIndex,
           recommendedWhitespaceDeltaPx: 0,
-          messageKo: `컷 '${cutPoint.cutId}'에 말풍선 ${cutPoint.effectiveBalloonCount}개(${cutPoint.dialogueCharCount}자)가 몰려 가독 피로가 높습니다. 컷을 둘로 나누거나 대사를 줄여 보세요.`,
+          messageKo: `컷 '${cutPoint.cutId}'에 말풍선 ${cutPoint.effectiveBalloonCount}개(${cutPoint.dialogueCharCount}자)가 몰려 가독 피로가 높아요. 컷을 둘로 나누거나 대사를 줄여 보세요.`,
         });
       } else if (cutSpec.visualComplexityScore >= 0.85 && cutSpec.dialogueCharCount >= 80) {
         riskHotspots.push({
@@ -633,7 +633,7 @@ export function simulateEpisodeReaderPacingTwin(
           severity: "warning",
           fatigueRiskIndex: cutPoint.fatigueRiskIndex,
           recommendedWhitespaceDeltaPx: 0,
-          messageKo: `컷 '${cutPoint.cutId}'은 배경 밀도와 대사량이 동시에 높아 독자 시선이 피로해질 수 있습니다. 배경 톤을 한 단계 정리해 보세요.`,
+          messageKo: `컷 '${cutPoint.cutId}'은 배경 밀도와 대사량이 동시에 높아 독자 시선이 피로해질 수 있어요. 배경 톤을 한 단계 정리해 보세요.`,
         });
       }
       if (monotonySet.has(cutPoint.cutIndex)) {
@@ -644,7 +644,7 @@ export function simulateEpisodeReaderPacingTwin(
           severity: "warning",
           fatigueRiskIndex: cutPoint.fatigueRiskIndex,
           recommendedWhitespaceDeltaPx: 80,
-          messageKo: `컷 '${cutPoint.cutId}' 부근까지 비슷한 크기와 여백의 컷이 4연속 이어져 스크롤 리듬이 단조로워집니다. 컷 높이나 직전 여백에 강약을 주세요.`,
+          messageKo: `컷 '${cutPoint.cutId}' 부근까지 비슷한 크기와 여백의 컷이 4연속 이어져 스크롤 리듬이 단조로워져요. 컷 높이나 직전 여백에 강약을 주세요.`,
         });
       }
     }

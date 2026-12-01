@@ -48,7 +48,7 @@ export function PromotionCoverDropzone({ cover, busy, disabled, onSelect, onRemo
         onChange={(event) => { select(Array.from(event.target.files ?? [])); event.currentTarget.value = ""; }} />
     </label>
     <p className="mt-2 text-xs leading-6 text-fg-2">
-      {bt("JPEG·PNG·WebP, 최대 8MB. 이 기기에서 표지용 JPEG로 변환하며 원본 파일을 외부 이미지 서비스로 보내지 않습니다.", "JPEG, PNG or WebP, up to 8 MB. Converted locally to a cover JPEG without sending the original to an external image service.")}
+      {bt("JPEG·PNG·WebP, 최대 8MB. 이 기기에서 표지용 JPEG로 변환하며 원본 파일을 외부 이미지 서비스로 보내지 않아요.", "JPEG, PNG or WebP, up to 8 MB. Converted locally to a cover JPEG without sending the original to an external image service.")}
     </p>
     {error ? <p role="alert" className="mt-2 text-sm text-bad">{error}</p> : null}
     {cover && validPromotionCover(cover) ? <div className="mt-3 flex flex-wrap items-end gap-3">

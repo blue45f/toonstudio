@@ -46,14 +46,14 @@ function tourCopy(
         ? {
             title: bt("작업을 이어가세요", "Pick up where you left off"),
             body: bt(
-              "마지막으로 펜을 들었던 원고로 바로 돌아갑니다. 지금 이어할 수 있는 작업이 여기 있습니다.",
+              "마지막으로 펜을 들었던 원고로 바로 돌아가요. 지금 이어할 수 있는 작업이 여기 있어요.",
               "Jump straight back to the manuscript you last touched. Your continuing work is right here.",
             ),
           }
         : {
             title: bt("여기서 첫 작품을 시작하세요", "Start your first work here"),
             body: bt(
-              "아직 작품이 없습니다. 이 버튼으로 첫 작품을 만들면, 다음 방문부터는 여기서 이어할 수 있습니다.",
+              "아직 작품이 없어요. 이 버튼으로 첫 작품을 만들면, 다음 방문부터는 여기서 이어할 수 있어요.",
               "You have no work yet. Create your first work with this button — next time, you will pick up right here.",
             ),
           };
@@ -77,7 +77,7 @@ function tourCopy(
       return {
         title: bt("도구는 여기서 꺼내세요", "Grab your tools here"),
         body: bt(
-          "소재 라이브러리부터 가상스튜디오, 환경 설정까지 창작 도구가 모여 있습니다.",
+          "소재 라이브러리부터 가상스튜디오, 환경 설정까지 창작 도구가 모여 있어요.",
           "Your creative tools live here — the materials library, your virtual studio, and settings.",
         ),
       };

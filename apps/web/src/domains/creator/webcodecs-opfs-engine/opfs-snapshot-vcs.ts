@@ -169,7 +169,7 @@ function decodeJsonBytes<T>(bytes: Uint8Array): T {
 function validateBranchName(name: string): string {
   const trimmed = name.trim();
   if (!/^[a-zA-Z0-9가-힣._-]{1,48}$/u.test(trimmed)) {
-    throw new Error(`유효하지 않은 브랜치 이름입니다: "${name}"`);
+    throw new Error(`유효하지 않은 브랜치 이름이에요: "${name}"`);
   }
   return trimmed;
 }
@@ -240,7 +240,7 @@ export class OpfsSnapshotVcsEngine {
     ];
     for (const id of referencedIds) {
       if (id && !this.commitCatalog.has(id)) {
-        throw new Error(`기존 저장 이력이 참조하는 커밋을 읽을 수 없습니다: ${id}`);
+        throw new Error(`기존 저장 이력이 참조하는 커밋을 읽을 수 없어요: ${id}`);
       }
     }
 
@@ -378,11 +378,11 @@ export class OpfsSnapshotVcsEngine {
     await this.ensureInitialized();
     const safeName = validateBranchName(branchName);
     if (this.branchHeads.has(safeName)) {
-      throw new Error(`이미 존재하는 브랜치입니다: "${safeName}"`);
+      throw new Error(`이미 존재하는 브랜치예요: "${safeName}"`);
     }
     const baseCommitId = fromCommitId === undefined ? this.currentHeadCommitId : fromCommitId;
     if (baseCommitId !== null && !this.commitCatalog.has(baseCommitId)) {
-      throw new Error(`기준 커밋을 찾을 수 없습니다: "${baseCommitId}"`);
+      throw new Error(`기준 커밋을 찾을 수 없어요: "${baseCommitId}"`);
     }
     await this.vfs.writeFile(`refs/heads/${safeName}`, TEXT_ENCODER.encode(baseCommitId ?? ""));
     this.branchHeads.set(safeName, baseCommitId);
@@ -402,7 +402,7 @@ export class OpfsSnapshotVcsEngine {
     await this.ensureInitialized();
     const safeName = validateBranchName(branchName);
     if (!this.branchHeads.has(safeName)) {
-      throw new Error(`존재하지 않는 브랜치입니다: "${safeName}"`);
+      throw new Error(`존재하지 않는 브랜치예요: "${safeName}"`);
     }
     const headId = this.branchHeads.get(safeName) ?? null;
     const snapshot = headId ? await this.restoreCommit(headId) : null;
@@ -415,7 +415,7 @@ export class OpfsSnapshotVcsEngine {
   async restoreCommit(commitId: string): Promise<VcsProjectSnapshot> {
     await this.ensureInitialized();
     const commit = this.commitCatalog.get(commitId);
-    if (!commit) throw new Error(`커밋을 찾을 수 없습니다: "${commitId}"`);
+    if (!commit) throw new Error(`커밋을 찾을 수 없어요: "${commitId}"`);
 
     const layers: VcsLayerEntry[] = [];
     for (const entry of commit.layerManifest) {
@@ -423,7 +423,7 @@ export class OpfsSnapshotVcsEngine {
       let cursor = 0;
       for (const chunkId of entry.chunkIds) {
         const chunkBytes = await this.vfs.readFile(`objects/chunks/${chunkId}`);
-        if (!chunkBytes) throw new Error(`청크가 누락되었습니다: ${chunkId}`);
+        if (!chunkBytes) throw new Error(`청크가 누락됐어요: ${chunkId}`);
         assembled.set(chunkBytes, cursor);
         cursor += chunkBytes.byteLength;
       }
@@ -481,7 +481,7 @@ export class OpfsSnapshotVcsEngine {
   /** 두 커밋 간 레이어별 추가·수정·삭제·청크 재사용 델타를 계산한다. */
   diffCommits(fromCommitId: string | null, toCommitId: string): SnapshotDeltaDiff {
     const toCommit = this.commitCatalog.get(toCommitId);
-    if (!toCommit) throw new Error(`대상 커밋을 찾을 수 없습니다: "${toCommitId}"`);
+    if (!toCommit) throw new Error(`대상 커밋을 찾을 수 없어요: "${toCommitId}"`);
     const fromCommit = fromCommitId ? (this.commitCatalog.get(fromCommitId) ?? null) : null;
 
     const prevById = new Map<string, VcsLayerManifestEntry>();
@@ -701,13 +701,13 @@ export async function createSeededWebtoonVcs(
   const head = engine.currentHeadCommitId;
   if (head) {
     const integrity = await engine.verifyIntegrity(head);
-    if (!integrity.valid) throw new Error("기존 저장본의 청크가 손상되었습니다. 예제로 덮어쓰지 않습니다.");
+    if (!integrity.valid) throw new Error("기존 저장본의 청크가 손상됐어요. 예제로 덮어쓰지 않아요.");
     return { engine, latestSnapshot: await engine.restoreCommit(head) };
   }
   if (engine.getStorageStats().commitCount > 0) {
     const recovered = await engine.recoverUnreferencedInitialCommit();
     if (recovered) return { engine, latestSnapshot: recovered };
-    throw new Error("현재 브랜치의 저장본을 확인할 수 없습니다. 기존 이력을 보존합니다.");
+    throw new Error("현재 브랜치의 저장본을 확인할 수 없어요. 기존 이력은 그대로 둬요.");
   }
 
   const bgBytes = makeDeterministicLayerPayload(32_768, 101);

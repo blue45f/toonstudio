@@ -110,7 +110,7 @@ export const STUDIO_EFFECT_RECIPES: readonly StudioEffectRecipe[] = Object.freez
     id: "scan-rescue",
     category: "restore",
     title: "스캔 원고 복원",
-    description: "JPEG 블록과 종이 노이즈를 줄인 뒤 먹선 경계를 다시 정돈합니다.",
+    description: "JPEG 블록과 종이 노이즈를 줄인 뒤 먹선 경계를 다시 정돈해요.",
     tags: ["스캔", "복원", "노이즈", "JPEG", "cleanup", "lineart"],
     featured: true,
     entries: [
@@ -146,7 +146,7 @@ export const STUDIO_EFFECT_RECIPES: readonly StudioEffectRecipe[] = Object.freez
     id: "crisp-ink",
     category: "line-art",
     title: "또렷한 먹선",
-    description: "명암 범위를 정리하고 미세 선을 보강해 축소 후에도 읽히는 선화를 만듭니다.",
+    description: "명암 범위를 정리하고 가는 선을 보강해, 줄여도 잘 보이는 선화를 만들어요.",
     tags: ["먹선", "선화", "펜선", "인킹", "ink", "sharp"],
     featured: true,
     entries: [
@@ -170,7 +170,7 @@ export const STUDIO_EFFECT_RECIPES: readonly StudioEffectRecipe[] = Object.freez
     id: "photo-webtoon-soft",
     category: "color",
     title: "사진 → 부드러운 웹툰",
-    description: "색 경계를 보존하며 면을 단순화하고 윤곽을 가볍게 되살립니다.",
+    description: "색 경계는 지키면서 면을 단순하게 하고 윤곽을 가볍게 되살려요.",
     tags: ["사진", "웹툰", "배경", "셀채색", "photo", "webtoon"],
     featured: true,
     entries: [
@@ -195,7 +195,7 @@ export const STUDIO_EFFECT_RECIPES: readonly StudioEffectRecipe[] = Object.freez
     id: "cel-color-pop",
     category: "color",
     title: "셀 채색 팝",
-    description: "계조를 조금 단순화하고 중간톤 대비와 채도를 올려 컷의 가독성을 높입니다.",
+    description: "계조를 조금 단순하게 하고 중간톤 대비와 채도를 올려 컷을 읽기 쉽게 해요.",
     tags: ["셀채색", "채도", "팝", "애니", "cel", "color"],
     entries: [
       { engine: "posterize", opacity: 0.28, params: { levels: 6 } },
@@ -219,7 +219,7 @@ export const STUDIO_EFFECT_RECIPES: readonly StudioEffectRecipe[] = Object.freez
     id: "cinematic-panel",
     category: "color",
     title: "시네마틱 컷",
-    description: "S 커브, 청록 그림자·따뜻한 하이라이트와 미세 필름 입자를 조합합니다.",
+    description: "S 커브, 청록 그림자, 따뜻한 하이라이트, 고운 필름 입자를 함께 써요.",
     tags: ["시네마틱", "그레이딩", "영화", "필름", "cinematic", "grade"],
     featured: true,
     entries: [
@@ -247,7 +247,7 @@ export const STUDIO_EFFECT_RECIPES: readonly StudioEffectRecipe[] = Object.freez
     id: "night-neon",
     category: "light",
     title: "야간 네온",
-    description: "차가운 색조 위에 윤곽 발광과 제한된 색수차를 더해 밤 장면을 강조합니다.",
+    description: "차가운 색조 위에 윤곽 발광과 약한 색수차를 더해 밤 장면을 살려요.",
     tags: ["야간", "네온", "발광", "도시", "night", "neon", "glow"],
     featured: true,
     entries: [
@@ -273,7 +273,7 @@ export const STUDIO_EFFECT_RECIPES: readonly StudioEffectRecipe[] = Object.freez
     id: "dream-bloom",
     category: "light",
     title: "회상·몽환 블룸",
-    description: "아주 약한 소프트닝과 따뜻한 확산광으로 회상 컷의 공기를 만듭니다.",
+    description: "아주 약한 소프트닝과 따뜻한 확산광으로 회상 컷의 분위기를 만들어요.",
     tags: ["회상", "몽환", "블룸", "로맨스", "dream", "bloom"],
     featured: true,
     entries: [
@@ -301,7 +301,7 @@ export const STUDIO_EFFECT_RECIPES: readonly StudioEffectRecipe[] = Object.freez
     id: "dramatic-rays",
     category: "light",
     title: "극적 빛줄기",
-    description: "광원 중심을 조절할 수 있는 빛줄기와 확산광을 조합해 집중선을 만듭니다.",
+    description: "광원 중심을 조절할 수 있는 빛줄기와 확산광을 겹쳐 집중선을 만들어요.",
     tags: ["빛줄기", "광원", "역광", "극적", "rays", "light"],
     entries: [
       { engine: "god-rays", opacity: 0.68, params: {
@@ -327,7 +327,7 @@ export const STUDIO_EFFECT_RECIPES: readonly StudioEffectRecipe[] = Object.freez
     id: "focus-pull",
     category: "light",
     title: "인물 초점 분리",
-    description: "영역 초점 블러로 중심 피사체를 남기고 주변 시선을 부드럽게 정리합니다.",
+    description: "영역 초점 블러로 가운데 피사체를 남기고 주변 시선을 부드럽게 정리해요.",
     tags: ["인물", "초점", "심도", "보케", "focus", "portrait"],
     entries: [
       { engine: "field-iris-blur", params: {
@@ -345,7 +345,7 @@ export const STUDIO_EFFECT_RECIPES: readonly StudioEffectRecipe[] = Object.freez
     id: "speed-impact",
     category: "motion",
     title: "속도·충격",
-    description: "방향성 블러와 절제된 색수차로 액션 컷의 진행 방향을 강조합니다.",
+    description: "방향성 블러와 약한 색수차로 액션 컷의 진행 방향을 살려요.",
     tags: ["액션", "속도", "충격", "모션", "speed", "impact"],
     featured: true,
     entries: [
@@ -358,7 +358,7 @@ export const STUDIO_EFFECT_RECIPES: readonly StudioEffectRecipe[] = Object.freez
     id: "glitch-panel",
     category: "motion",
     title: "디지털 글리치",
-    description: "미세 파형 왜곡, RGB 노이즈와 색수차를 겹쳐 시스템 오류·불안 장면을 만듭니다.",
+    description: "잔잔한 파형 왜곡, RGB 노이즈, 색수차를 겹쳐 시스템 오류나 불안한 장면을 만들어요.",
     tags: ["글리치", "오류", "사이버", "왜곡", "glitch", "digital"],
     entries: [
       { engine: "wave-warp", opacity: 0.18, params: {
@@ -387,7 +387,7 @@ export const STUDIO_EFFECT_RECIPES: readonly StudioEffectRecipe[] = Object.freez
     id: "mono-screentone",
     category: "print",
     title: "흑백 스크린톤",
-    description: "회색조와 출력 레벨을 정리한 뒤 단색 망점으로 인쇄 원고 느낌을 만듭니다.",
+    description: "회색조와 출력 레벨을 정리한 뒤 단색 망점으로 인쇄 원고 느낌을 내요.",
     tags: ["흑백", "스크린톤", "망점", "만화", "mono", "halftone"],
     featured: true,
     entries: [
@@ -405,7 +405,7 @@ export const STUDIO_EFFECT_RECIPES: readonly StudioEffectRecipe[] = Object.freez
     id: "retro-print",
     category: "print",
     title: "레트로 컬러 인쇄",
-    description: "제한된 계조, CMYK 망점과 필름 열화를 조합해 빈티지 잡지 인쇄를 재현합니다.",
+    description: "줄인 계조, CMYK 망점, 필름 열화를 겹쳐 빈티지 잡지 인쇄를 재현해요.",
     tags: ["레트로", "CMYK", "인쇄", "빈티지", "retro", "print"],
     entries: [
       { engine: "posterize", opacity: 0.32, params: { levels: 6 } },
@@ -429,7 +429,7 @@ export const STUDIO_EFFECT_RECIPES: readonly StudioEffectRecipe[] = Object.freez
     id: "photocopy-zine",
     category: "print",
     title: "복사기 진(Zine)",
-    description: "고대비 복사 질감과 제한된 디더·입자로 거친 독립출판 분위기를 만듭니다.",
+    description: "고대비 복사 질감과 약한 디더, 입자로 거친 독립출판 분위기를 만들어요.",
     tags: ["복사", "진", "펑크", "디더", "photocopy", "zine"],
     entries: [
       { engine: "photocopy", opacity: 0.9, params: {
@@ -457,7 +457,7 @@ export const STUDIO_EFFECT_RECIPES: readonly StudioEffectRecipe[] = Object.freez
     id: "watercolor-paper",
     category: "stylize",
     title: "수채 종이",
-    description: "번짐·과립·종이 질감을 한 스택으로 구성하고 미세 인쇄 입자를 더합니다.",
+    description: "번짐, 과립, 종이 질감을 한 스택에 담고 고운 인쇄 입자를 더해요.",
     tags: ["수채", "종이", "과립", "일러스트", "watercolor", "paper"],
     featured: true,
     entries: [
@@ -850,7 +850,7 @@ export function diagnoseStudioEffectStack(stack: unknown): StudioEffectStackDiag
       id: "empty-stack",
       severity: "info",
       title: "활성 효과 없음",
-      detail: "레시피를 적용하거나 아래 카탈로그에서 필터를 추가하면 원본을 유지한 채 시작할 수 있습니다.",
+      detail: "레시피를 적용하거나 아래 카탈로그에서 필터를 추가하면 원본은 그대로 둔 채 시작할 수 있어요.",
     });
   }
   if (active.length >= 12) {
@@ -858,7 +858,7 @@ export function diagnoseStudioEffectStack(stack: unknown): StudioEffectStackDiag
       id: "long-stack",
       severity: "warning",
       title: "긴 효과 스택",
-      detail: `활성 효과가 ${active.length}개입니다. 결과가 비슷한 항목을 합치거나 비활성 항목을 정리하면 조절과 미리보기가 빨라집니다.`,
+      detail: `켜진 효과가 ${active.length}개예요. 결과가 비슷한 항목을 합치거나 꺼 둔 항목을 정리하면 조절과 미리보기가 빨라져요.`,
     });
   }
   if (expensive.length >= 3) {
@@ -866,7 +866,7 @@ export function diagnoseStudioEffectStack(stack: unknown): StudioEffectStackDiag
       id: "expensive-stack",
       severity: "warning",
       title: "고비용 효과 중첩",
-      detail: `${expensive.slice(0, 3).map((entry) => studioAdjustmentEngineLabel(entry.engine)).join(" · ")} 등이 함께 활성화되어 있습니다. 편집 중에는 50% 미리보기를 권장합니다.`,
+      detail: `${expensive.slice(0, 3).map((entry) => studioAdjustmentEngineLabel(entry.engine)).join(" · ")} 등이 함께 켜져 있어요. 편집하는 동안에는 50% 미리보기를 쓰면 좋아요.`,
     });
   }
   if (blurEntries.length >= 3) {
@@ -874,7 +874,7 @@ export function diagnoseStudioEffectStack(stack: unknown): StudioEffectStackDiag
       id: "blur-stack",
       severity: "warning",
       title: "블러 계열 중첩",
-      detail: `블러·복원 계열이 ${blurEntries.length}개 겹칩니다. 큰 반경 효과를 앞쪽에 두고 세부 보정은 뒤쪽에 두면 의도를 추적하기 쉽습니다.`,
+      detail: `블러와 복원 계열이 ${blurEntries.length}개 겹쳐요. 반경이 큰 효과를 앞에 두고 세부 보정은 뒤에 두면 의도를 따라가기 쉬워요.`,
     });
   }
   if (geometryEntries.length >= 2) {
@@ -882,7 +882,7 @@ export function diagnoseStudioEffectStack(stack: unknown): StudioEffectStackDiag
       id: "geometry-stack",
       severity: "warning",
       title: "기하 왜곡 중첩",
-      detail: `${geometryEntries.map((entry) => studioAdjustmentEngineLabel(entry.engine)).join(" · ")} 순서에 따라 가장자리와 중심점이 크게 달라집니다. 내보내기 전 전체 캔버스 경계를 확인하세요.`,
+      detail: `${geometryEntries.map((entry) => studioAdjustmentEngineLabel(entry.engine)).join(" · ")} 순서에 따라 가장자리와 중심점이 크게 달라져요. 내보내기 전에 캔버스 경계 전체를 확인하세요.`,
     });
   }
 
@@ -892,7 +892,7 @@ export function diagnoseStudioEffectStack(stack: unknown): StudioEffectStackDiag
       id: "alpha-order",
       severity: "warning",
       title: "투명화 이후 효과 있음",
-      detail: "색상 투명화 뒤의 블러·왜곡은 반투명 가장자리를 다시 만들 수 있습니다. 필터 마스크와 알파 가장자리를 확대 확인하세요.",
+      detail: "색상 투명화 뒤에 블러나 왜곡을 두면 반투명 가장자리가 다시 생길 수 있어요. 필터 마스크와 알파 가장자리를 확대해서 확인하세요.",
     });
   }
 
@@ -909,7 +909,7 @@ export function diagnoseStudioEffectStack(stack: unknown): StudioEffectStackDiag
         id: "mono-color-order",
         severity: "info",
         title: "단색 변환 뒤 색 보정",
-        detail: "현재 순서는 원본 색 보정보다 단색 결과의 틴팅에 가깝습니다. 원본 색을 보정하려면 색 효과를 단색 변환 앞쪽으로 이동하세요.",
+        detail: "지금 순서는 원본 색을 보정하기보다 단색 결과에 색을 입히는 쪽에 가까워요. 원본 색을 보정하려면 색 효과를 단색 변환 앞으로 옮기세요.",
       });
     }
   }
@@ -920,7 +920,7 @@ export function diagnoseStudioEffectStack(stack: unknown): StudioEffectStackDiag
       id: "duplicate-engines",
       severity: "info",
       title: "동일 엔진 반복",
-      detail: `${duplicates.join(" · ")}이 3회 이상 반복됩니다. 의도적인 다단 처리인지 불투명도와 순서를 확인하세요.`,
+      detail: `같은 엔진을 3번 이상 썼어요: ${duplicates.join(", ")}. 일부러 여러 번 쓴 것인지 불투명도와 순서를 확인하세요.`,
     });
   }
   if (zeroOpacityCount > 0) {
@@ -928,7 +928,7 @@ export function diagnoseStudioEffectStack(stack: unknown): StudioEffectStackDiag
       id: "zero-opacity",
       severity: "info",
       title: "0% 효과 정리 가능",
-      detail: `불투명도 0% 항목 ${zeroOpacityCount}개는 렌더 체인에서 제외됩니다. 비교용이 아니라면 삭제해 스택을 단순화하세요.`,
+      detail: `불투명도 0% 항목 ${zeroOpacityCount}개는 렌더 체인에서 빠져요. 비교용이 아니라면 지워서 스택을 단순하게 하세요.`,
     });
   }
 

@@ -406,7 +406,7 @@ export class CreditBillingModeService {
     const targetId =
       typeof body?.targetId === "string" ? body.targetId.trim() : "";
     if (targetType !== "plan" && targetType !== "credit-pack") {
-      throw new BadRequestException("사전예약 대상 유형이 올바르지 않습니다.");
+      throw new BadRequestException("사전예약 대상 유형이 올바르지 않아요.");
     }
     if (targetType === "plan") {
       if (!isMembershipPlanId(targetId) || targetId === "free") {

@@ -56,7 +56,7 @@ function messageStudioWorker(
     };
     const timer = setTimeout(() => {
       cleanup();
-      reject(new Error("오프라인 실행 모듈 응답 시간이 초과됐습니다."));
+      reject(new Error("오프라인 실행 모듈 응답 시간이 초과됐어요."));
     }, timeoutMs);
     channel.port1.onmessage = (event: MessageEvent<unknown>) => {
       cleanup();
@@ -64,7 +64,7 @@ function messageStudioWorker(
     };
     channel.port1.onmessageerror = () => {
       cleanup();
-      reject(new Error("오프라인 실행 모듈 응답을 읽지 못했습니다."));
+      reject(new Error("오프라인 실행 모듈 응답을 읽지 못했어요."));
     };
     try { worker.postMessage(data, [channel.port2]); }
     catch (cause) { cleanup(); reject(cause); }
@@ -142,9 +142,9 @@ function sendOfflinePreparationMessage(
   return new Promise<unknown>((resolve, reject) => {
     const channel = new MessageChannel();
     const cleanup = (): void => { clearTimeout(timer); channel.port1.close(); channel.port2.close(); };
-    const timer = setTimeout(() => { cleanup(); reject(new Error("준비 확인 시간이 초과됐습니다. 저장 공간과 연결을 확인하고 다시 시도해 주세요.")); }, 45_000);
+    const timer = setTimeout(() => { cleanup(); reject(new Error("준비 확인 시간이 초과됐어요. 저장 공간과 연결을 확인하고 다시 시도해 주세요.")); }, 45_000);
     channel.port1.onmessage = (event: MessageEvent<unknown>) => { cleanup(); resolve(event.data); };
-    channel.port1.onmessageerror = () => { cleanup(); reject(new Error("오프라인 준비 응답을 읽지 못했습니다.")); };
+    channel.port1.onmessageerror = () => { cleanup(); reject(new Error("오프라인 준비 응답을 읽지 못했어요.")); };
     try { worker.postMessage({ type: STUDIO_OFFLINE_PREPARE_MESSAGE, urls: resources }, [channel.port2]); }
     catch (cause) { cleanup(); reject(cause); }
   });
@@ -169,10 +169,10 @@ function loadedResourceSnapshot(): string[] {
 
 export async function prepareLoadedStudioOfflineResources(): Promise<StudioOfflinePreparationReport> {
   const worker = studioOfflineController();
-  if (!worker) throw new Error("오프라인 실행 모듈이 아직 준비되지 않았습니다. 온라인에서 편집기를 다시 열고 확인해 주세요.");
+  if (!worker) throw new Error("오프라인 실행 모듈이 아직 준비되지 않았어요. 온라인에서 편집기를 다시 열고 확인해 주세요.");
   const resources = loadedResourceSnapshot();
   if (resources.length === 0) throw new Error("편집기가 열리고 기본 도구를 사용한 뒤 다시 준비해 주세요.");
-  if (resources.length > STUDIO_OFFLINE_MAX_RESOURCES) throw new Error("열린 리소스가 준비 한도를 넘었습니다. 프로젝트를 백업한 뒤 기본 드로잉 화면에서 다시 준비해 주세요.");
+  if (resources.length > STUDIO_OFFLINE_MAX_RESOURCES) throw new Error("열린 리소스가 준비 한도를 넘었어요. 프로젝트를 백업한 뒤 기본 드로잉 화면에서 다시 준비해 주세요.");
   let result: unknown = await sendOfflinePreparationMessage(worker, resources);
   // 구버전 서비스워커가 다른 탭·이전 새로고침의 준비 작업 중 busy를 반환하면 잠시 대기 후 재확인한다.
   for (let attempt = 0; attempt < 3 && isStudioOfflinePreparationBusyReply(result); attempt += 1) {
@@ -180,8 +180,8 @@ export async function prepareLoadedStudioOfflineResources(): Promise<StudioOffli
     if (studioOfflineController() !== worker) break;
     result = await sendOfflinePreparationMessage(worker, resources);
   }
-  if (studioOfflineController() !== worker) throw new Error("앱 버전이 바뀌었습니다. 현재 버전에서 오프라인 준비를 다시 확인해 주세요.");
-  if (!isStudioOfflinePreparationReport(result)) throw new Error("오프라인 준비를 확인하지 못했습니다. 다른 준비 작업이 끝나거나 앱 업데이트를 적용한 뒤 다시 시도해 주세요.");
+  if (studioOfflineController() !== worker) throw new Error("앱 버전이 바뀌었어요. 현재 버전에서 오프라인 준비를 다시 확인해 주세요.");
+  if (!isStudioOfflinePreparationReport(result)) throw new Error("오프라인 준비를 확인하지 못했어요. 다른 준비 작업이 끝나거나 앱 업데이트를 적용한 뒤 다시 시도해 주세요.");
   const after = loadedResourceSnapshot();
   if (after.some((url) => !resources.includes(url))) {
     return { ...result, complete: false, missing: [...result.missing, "editor-resources-changed"] };

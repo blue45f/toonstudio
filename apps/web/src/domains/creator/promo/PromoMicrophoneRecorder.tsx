@@ -187,8 +187,8 @@ export function PromoMicrophoneRecorder({
         )}
       </div>
       <p className="promo-muted">
-        최대 3분까지 브라우저에서 녹음하며, 에코 제거·노이즈 억제·자동 게인을
-        지원하는 환경에서는 함께 적용합니다. 녹음 원본은 서버로 전송하지 않습니다.
+        최대 3분까지 브라우저에서 녹음하고, 에코 제거, 노이즈 억제, 자동 게인을
+        지원하는 환경에서는 함께 적용해요. 녹음 원본은 서버로 전송하지 않아요.
         {!supported ? subStatusText("studio.subStatus.mic.unsupported", " 현재 브라우저는 마이크 녹음을 지원하지 않아요.") : ""}
       </p>
       {message ? <p className="promo-muted" role="status">{message}</p> : null}

@@ -12,7 +12,7 @@ function actor(request: Request, response: Response): string {
   const userId = principal?.userId;
   if (!userId || userId.trim() !== userId || userId.length > 255
     || [...userId].some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127)) {
-    throw new ForbiddenException("사업계획서 보드를 이용하려면 관리자 로그인이 필요합니다.");
+    throw new ForbiddenException("사업계획서 보드를 이용하려면 관리자 로그인이 필요해요.");
   }
   return userId;
 }

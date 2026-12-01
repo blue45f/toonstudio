@@ -182,7 +182,7 @@ export function StudioStyleShaderPackExchangePanel({
     setJsonDraft(null);
     setIoNotice({
       kind: "ok",
-      text: pick("원본 SHA-256 서명 상태로 복원했습니다.", "Restored original SHA-256 signed pack."),
+      text: pick("원본 SHA-256 서명 상태로 복원했어요.", "Restored original SHA-256 signed pack."),
     });
   };
 
@@ -195,7 +195,7 @@ export function StudioStyleShaderPackExchangePanel({
     setIoNotice({
       kind: "ok",
       text: pick(
-        `${serialized.fileName} (${serialized.byteLength.toLocaleString()}B) JSON을 복사했습니다.`,
+        `${serialized.fileName} (${serialized.byteLength.toLocaleString()}B) JSON을 복사했어요.`,
         `Copied ${serialized.fileName} (${serialized.byteLength.toLocaleString()}B) JSON.`,
       ),
     });
@@ -251,7 +251,7 @@ export function StudioStyleShaderPackExchangePanel({
       setIoNotice({
         kind: "error",
         text: isKo
-          ? importPlan.blockingIssues[0]?.messageKo ?? "불러오기 조건을 충족하지 못했습니다."
+          ? importPlan.blockingIssues[0]?.messageKo ?? "불러오기 조건을 충족하지 못했어요."
           : importPlan.blockingIssues[0]?.messageEn ?? "Import preconditions failed.",
       });
       return;
@@ -288,7 +288,7 @@ export function StudioStyleShaderPackExchangePanel({
           </h2>
           <p className="text-xs text-fg-2">
             {pick(
-              "화풍 DNA·커스텀 브러시·검증된 WGSL 셰이더·권리 BOM을 FIPS 180-4 SHA-256으로 봉인해 팀 간 충돌 없이 주고받습니다.",
+              "화풍 DNA, 커스텀 브러시, 검증된 WGSL 셰이더, 권리 BOM을 FIPS 180-4 SHA-256으로 봉인해 팀끼리 충돌 없이 주고받아요.",
               "Seal Style DNA, custom brushes, validated WGSL shaders, and Rights BOM with FIPS 180-4 SHA-256 for conflict-safe team exchange.",
             )}
           </p>
@@ -617,7 +617,7 @@ export function StudioStyleShaderPackExchangePanel({
                 ? importPlan.rightsCompatibility.summaryKo
                 : importPlan.rightsCompatibility.summaryEn
               : isKo
-                ? importPlan.blockingIssues[0]?.messageKo ?? "불러오기가 차단되었습니다."
+                ? importPlan.blockingIssues[0]?.messageKo ?? "불러오기가 차단됐어요."
                 : importPlan.blockingIssues[0]?.messageEn ?? "Import blocked."}
           </div>
 

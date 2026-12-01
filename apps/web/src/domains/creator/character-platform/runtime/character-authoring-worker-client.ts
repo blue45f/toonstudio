@@ -128,20 +128,20 @@ function validateResult(result: CharacterAuthoringWorkerResultPayload): Characte
     return Object.freeze({ kind: "groom-guide" as const, guide: document.groups[0]!.guides[0]! });
   }
   if (!isCharacterAuthoringWorkerMeshPayload(result)) {
-    throw new CharacterAuthoringWorkerClientError("protocol", "Worker가 손상된 3D 메시를 반환했습니다.");
+    throw new CharacterAuthoringWorkerClientError("protocol", "Worker가 손상된 3D 메시를 반환했어요.");
   }
   for (const buffer of [result.positions, result.normals, result.uvs]) {
     const values = new Float32Array(buffer);
     for (const value of values) {
       if (!Number.isFinite(value)) {
-        throw new CharacterAuthoringWorkerClientError("protocol", "Worker 메시 좌표에 유한하지 않은 값이 있습니다.");
+        throw new CharacterAuthoringWorkerClientError("protocol", "Worker 메시 좌표에 유한하지 않은 값이 있어요.");
       }
     }
   }
   const indices = new Uint32Array(result.indices);
   for (const index of indices) {
     if (index >= result.vertexCount) {
-      throw new CharacterAuthoringWorkerClientError("protocol", "Worker 메시 인덱스가 정점 범위를 벗어났습니다.");
+      throw new CharacterAuthoringWorkerClientError("protocol", "Worker 메시 인덱스가 정점 범위를 벗어났어요.");
     }
   }
   return result;
@@ -176,7 +176,7 @@ export class CharacterAuthoringWorkerClient {
       }
       snapshot = structuredClone(task);
     } catch (error) {
-      return Promise.reject(new CharacterAuthoringWorkerClientError("invalid-request", "3D 저작 작업을 직렬화하지 못했습니다.", { cause: error }));
+      return Promise.reject(new CharacterAuthoringWorkerClientError("invalid-request", "3D 저작 작업을 직렬화하지 못했어요.", { cause: error }));
     }
     const requestId = this.#allocate("request");
     const generationId = this.#allocate("generation");
@@ -197,7 +197,7 @@ export class CharacterAuthoringWorkerClient {
         try { worker?.terminate(); } catch (error) { cleanupErrors.push(error); }
         if (outcome instanceof CharacterAuthoringWorkerClientError) reject(outcome);
         else if (cleanupErrors.length > 0) reject(new CharacterAuthoringWorkerClientError(
-          "worker-failed", "3D 작업 자원을 완전히 정리하지 못했습니다.", { cause: new AggregateError(cleanupErrors) },
+          "worker-failed", "3D 작업 자원을 완전히 정리하지 못했어요.", { cause: new AggregateError(cleanupErrors) },
         ));
         else resolve(outcome);
       };
@@ -208,7 +208,7 @@ export class CharacterAuthoringWorkerClient {
         if (settled) return;
         try { options.onProgress?.({ stage, progress, requestId, generationId }); }
         catch (error) {
-          settle(new CharacterAuthoringWorkerClientError("task-failed", "3D 작업 진행 상태를 전달하지 못했습니다.", { cause: error }));
+          settle(new CharacterAuthoringWorkerClientError("task-failed", "3D 작업 진행 상태를 전달하지 못했어요.", { cause: error }));
         }
       };
       const complete = (value: CharacterAuthoringWorkerResultPayload) => {
@@ -216,13 +216,13 @@ export class CharacterAuthoringWorkerClient {
         try {
           const expected = snapshot.kind === "build-groom-ribbon" || snapshot.kind === "build-geometry-stroke"
             ? "mesh" : snapshot.kind === "resample-groom-guide" ? "groom-guide" : "document-v3";
-          if (value.kind !== expected) throw new CharacterAuthoringWorkerClientError("protocol", "요청과 다른 3D 작업 결과를 받았습니다.");
+          if (value.kind !== expected) throw new CharacterAuthoringWorkerClientError("protocol", "요청과 다른 3D 작업 결과를 받았어요.");
           const result = validateResult(value);
           notify("ready", 1);
           if (!settled) settle(result);
         } catch (error) {
           settle(error instanceof CharacterAuthoringWorkerClientError ? error
-            : new CharacterAuthoringWorkerClientError("protocol", "Worker 결과를 검증하지 못했습니다.", { cause: error }));
+            : new CharacterAuthoringWorkerClientError("protocol", "Worker 결과를 검증하지 못했어요.", { cause: error }));
         }
       };
       const onAbort = () => cancel("aborted");
@@ -235,7 +235,7 @@ export class CharacterAuthoringWorkerClient {
       try { worker = this.#workerFactory(); }
       catch (error) {
         if (options.allowMainThreadFallback === false) {
-          settle(new CharacterAuthoringWorkerClientError("worker-unavailable", "3D 저작 Worker를 만들지 못했습니다.", { cause: error }));
+          settle(new CharacterAuthoringWorkerClientError("worker-unavailable", "3D 저작 Worker를 만들지 못했어요.", { cause: error }));
           return;
         }
       }
@@ -251,7 +251,7 @@ export class CharacterAuthoringWorkerClient {
           if (settled) return;
           try { complete(executeCharacterAuthoringTask(snapshot)); }
           catch (error) {
-            settle(new CharacterAuthoringWorkerClientError(error instanceof CharacterAuthoringWorkerRuntimeError ? error.code : "task-failed", error instanceof Error ? error.message : "3D 저작 계산에 실패했습니다.", { cause: error }));
+            settle(new CharacterAuthoringWorkerClientError(error instanceof CharacterAuthoringWorkerRuntimeError ? error.code : "task-failed", error instanceof Error ? error.message : "3D 저작 계산에 실패했어요.", { cause: error }));
           }
         }, 0);
         cleanups.push(() => clearTimeout(deferred));
@@ -271,7 +271,7 @@ export class CharacterAuthoringWorkerClient {
         if (response.kind === "progress") {
           const nextStage = stageOrder[response.stage];
           if (nextStage < lastStage || response.progress < lastProgress) {
-            settle(new CharacterAuthoringWorkerClientError("protocol", "Worker 진행률이 역행했습니다."));
+            settle(new CharacterAuthoringWorkerClientError("protocol", "Worker 진행률이 역행했어요."));
             return;
           }
           lastStage = nextStage;
@@ -292,7 +292,7 @@ export class CharacterAuthoringWorkerClient {
       try {
         activeWorker.postMessage({ version: CHARACTER_AUTHORING_WORKER_PROTOCOL_VERSION, kind: "execute", requestId, generationId, inputBytes, task: snapshot });
       } catch (error) {
-        settle(new CharacterAuthoringWorkerClientError("worker-failed", "Worker에 작업을 전달하지 못했습니다.", { cause: error }));
+        settle(new CharacterAuthoringWorkerClientError("worker-failed", "Worker에 작업을 전달하지 못했어요.", { cause: error }));
       }
     });
   }

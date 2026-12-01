@@ -264,7 +264,7 @@ describe("createPalette", () => {
       return `#${hex}`;
     });
     expect(() => createPalette("큰 팔레트", colors)).toThrow(
-      `팔레트 하나에는 최대 ${MAX_COLORS_PER_PALETTE}색만 저장할 수 있습니다.`,
+      `팔레트 하나에는 최대 ${MAX_COLORS_PER_PALETTE}색만 저장할 수 있어요.`,
     );
   });
 });

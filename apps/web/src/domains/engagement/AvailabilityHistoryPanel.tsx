@@ -65,7 +65,7 @@ export function AvailabilityHistoryPanel({ title }: { readonly title: Title }) {
         <div>
           <h3 className="text-sm font-semibold text-fg">이 기기에서 본 변화</h3>
           <p className="mt-1 text-[0.68rem] leading-5 text-fg-3 break-keep">
-            방문할 때 확인된 공개 메타데이터만 비교합니다. 플랫폼 공식 가격 이력이나 실제 새 회차 공개를 보증하지 않습니다.
+            방문할 때 확인된 공개 메타데이터만 비교해요. 플랫폼 공식 가격 이력이나 실제 새 회차 공개를 보증하지 않아요.
           </p>
         </div>
       </div>
@@ -91,8 +91,8 @@ export function AvailabilityHistoryPanel({ title }: { readonly title: Title }) {
           <Eye className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <p>
             {record
-              ? `${formatObservedAt(record.firstObservedAt)}에 첫 기준점을 저장했습니다. 다음 방문부터 제공처·가격 방식·연재 상태 변화가 있으면 여기에 표시됩니다.`
-              : "첫 기준점을 저장하는 중입니다."}
+              ? `${formatObservedAt(record.firstObservedAt)}에 첫 기준점을 저장했어요. 다음 방문부터 제공처·가격 방식·연재 상태 변화가 있으면 여기에 표시돼요.`
+              : "첫 기준점을 저장하는 중이에요."}
           </p>
         </div>
       ) : (
@@ -124,7 +124,7 @@ export function AvailabilityHistoryPanel({ title }: { readonly title: Title }) {
 
       <div className="mt-3 flex items-start gap-2 border-t border-line/50 pt-2.5 text-[0.65rem] leading-5 text-fg-3 break-keep">
         <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-warn" aria-hidden="true" />
-        <p>브라우저 데이터 삭제·기기 변경 시 이 관찰 기록도 사라질 수 있습니다.</p>
+        <p>브라우저 데이터 삭제·기기 변경 시 이 관찰 기록도 사라질 수 있어요.</p>
       </div>
     </section>
   );

@@ -417,29 +417,29 @@ export function summarizePanelBreakoutLayoutKo(
     .join(", ");
 
   const headlineKo = audit.passed
-    ? `컷 돌출 검수 ${verdictKo} — 인접 컷 얼굴·말풍선 침범 0건, 좌우 캔버스 잘림 위반 0건입니다.`
-    : `컷 돌출 검수 ${verdictKo} — 인접 컷 침범 ${audit.neighborCriticalZoneCollisionCount}건, 좌우 캔버스 잘림 ${audit.canvasHorizontalClipViolationCount}건을 바로잡아야 합니다.`;
+    ? `컷 돌출 검수 ${verdictKo} — 인접 컷 얼굴·말풍선 침범 0건, 좌우 캔버스 잘림 위반 0건이에요.`
+    : `컷 돌출 검수 ${verdictKo} — 인접 컷 침범 ${audit.neighborCriticalZoneCollisionCount}건, 좌우 캔버스 잘림 ${audit.canvasHorizontalClipViolationCount}건을 바로잡아야 해요.`;
 
   const panelSummaryLineKo =
     compiled.panels.length > 0
-      ? `전체 ${compiled.panels.length}개 컷(${styleBreakdown})을 캔버스 폭 ${Math.round(compiled.canvasWidthPx)}px 기준으로 컴파일했습니다.`
-      : `등록된 컷이 없어 빈 캔버스(폭 ${Math.round(compiled.canvasWidthPx)}px) 상태로 검수를 마쳤습니다.`;
+      ? `전체 ${compiled.panels.length}개 컷(${styleBreakdown})을 캔버스 폭 ${Math.round(compiled.canvasWidthPx)}px 기준으로 컴파일했어요.`
+      : `등록된 컷이 없어 빈 캔버스(폭 ${Math.round(compiled.canvasWidthPx)}px) 상태로 검수를 마쳤어요.`;
 
   const breakoutSummaryLineKo =
     compiled.totalBreakoutSubjectCount > 0
-      ? `돌출 피사체 ${compiled.totalBreakoutSubjectCount}개가 테두리 위 Z-오더로 승격되어 총 ${Math.round(compiled.totalBreakoutOverflowAreaPx2).toLocaleString("en-US")}px²만큼 거터 위로 튀어나왔습니다.`
-      : `테두리 밖으로 돌출하는 피사체 없이 모든 원화가 컷 경계 안에 깔끔하게 잘렸습니다.`;
+      ? `돌출 피사체 ${compiled.totalBreakoutSubjectCount}개가 테두리 위 Z-오더로 승격되어 총 ${Math.round(compiled.totalBreakoutOverflowAreaPx2).toLocaleString("en-US")}px²만큼 거터 위로 튀어나왔어요.`
+      : `테두리 밖으로 돌출하는 피사체 없이 모든 원화가 컷 경계 안에 깔끔하게 잘렸어요.`;
 
   const collisionSummaryLineKo = audit.passed
-    ? `최대 좌우 캔버스 이탈 비율은 ${(audit.maxHorizontalClipRatioObserved * 100).toFixed(1)}%로 허용 상한(${(compiled.maxHorizontalClipRatio * 100).toFixed(0)}%) 이내입니다.`
-    : `인접 컷 핵심 영역 침범 ${audit.neighborCriticalZoneCollisionCount}건, 좌우 캔버스 ${(compiled.maxHorizontalClipRatio * 100).toFixed(0)}% 초과 잘림 ${audit.canvasHorizontalClipViolationCount}건이 발견됐습니다.`;
+    ? `최대 좌우 캔버스 이탈 비율은 ${(audit.maxHorizontalClipRatioObserved * 100).toFixed(1)}%로 허용 상한(${(compiled.maxHorizontalClipRatio * 100).toFixed(0)}%) 이내예요.`
+    : `인접 컷 핵심 영역 침범 ${audit.neighborCriticalZoneCollisionCount}건, 좌우 캔버스 ${(compiled.maxHorizontalClipRatio * 100).toFixed(0)}% 초과 잘림 ${audit.canvasHorizontalClipViolationCount}건이 발견됐어요.`;
 
   let solverSummaryLineKo: string | null = null;
   if (solveResult) {
     if (solveResult.iterationsUsed === 0 && solveResult.horizontalClamps.length === 0) {
-      solverSummaryLineKo = "초기 배치부터 충돌이 없어 거터 간격과 피사체 위치를 그대로 유지했습니다.";
+      solverSummaryLineKo = "초기 배치부터 충돌이 없어 거터 간격과 피사체 위치를 그대로 유지했어요.";
     } else {
-      solverSummaryLineKo = `자동 거터 확장(${Math.round(solveResult.totalAddedGutterPx)}px 추가)과 수평 안전 보정(${solveResult.horizontalClamps.length}건)으로 모든 충돌을 없앴습니다.`;
+      solverSummaryLineKo = `자동 거터 확장(${Math.round(solveResult.totalAddedGutterPx)}px 추가)과 수평 안전 보정(${solveResult.horizontalClamps.length}건)으로 모든 충돌을 없앴어요.`;
     }
   }
 
@@ -448,14 +448,14 @@ export function summarizePanelBreakoutLayoutKo(
     const col = audit.neighborCriticalZoneCollisions[i];
     if (!col) continue;
     actionLinesKo.push(
-      `[${col.ownerPanelId}] '${col.subjectLabelKo}' 돌출부가 [${col.neighborPanelId}] '${col.zoneLabelKo}'와 ${Math.round(col.overlapAreaPx2)}px² 겹칩니다. 세로 거터를 최소 ${Math.ceil(col.requiredVerticalShiftPx + 16)}px 넓히세요.`,
+      `[${col.ownerPanelId}] '${col.subjectLabelKo}' 돌출부가 [${col.neighborPanelId}] '${col.zoneLabelKo}'와 ${Math.round(col.overlapAreaPx2)}px² 겹쳐요. 세로 거터를 최소 ${Math.ceil(col.requiredVerticalShiftPx + 16)}px 넓히세요.`,
     );
   }
   for (let i = 0; i < audit.canvasHorizontalClipViolations.length; i += 1) {
     const vio = audit.canvasHorizontalClipViolations[i];
     if (!vio) continue;
     actionLinesKo.push(
-      `[${vio.panelId}] '${vio.subjectLabelKo}'가 캔버스 밖으로 ${(vio.clippedOutsideRatio * 100).toFixed(1)}% 잘려 나갑니다. 안쪽으로 수평 이동해 10% 이내로 맞추세요.`,
+      `[${vio.panelId}] '${vio.subjectLabelKo}'가 캔버스 밖으로 ${(vio.clippedOutsideRatio * 100).toFixed(1)}% 잘려 나가요. 안쪽으로 수평 이동해 10% 이내로 맞추세요.`,
     );
   }
   if (audit.zeroOverflowBreakoutSubjectIds.length > 0) {
@@ -464,7 +464,7 @@ export function summarizePanelBreakoutLayoutKo(
     );
   }
   if (actionLinesKo.length === 0) {
-    actionLinesKo.push("추가 교정 항목 없이 바로 원고 출력과 연재 내보내기를 진행해도 됩니다.");
+    actionLinesKo.push("추가 교정 항목 없이 바로 원고 출력과 연재 내보내기를 진행해도 돼요.");
   }
 
   const lines = [

@@ -229,7 +229,7 @@ export function StudioPerfDoctorPanel(props: StudioPerfDoctorPanelProps): ReactE
       className={`space-y-4 rounded-xl border border-line bg-panel p-4 text-fg [word-break:keep-all] ${className ?? ""}`}
     >
       <p data-testid="perf-example-scope" className="text-xs text-fg-2">
-        {pick("독립 예제 · 실제 GPU·OPFS·프레임 측정과 앱 설정은 연결되지 않았습니다. 입력과 결과는 이 패널을 닫으면 사라집니다.", "Standalone example. No live GPU, OPFS, frame measurement, or app settings connection. Closing this panel discards its inputs and results.")}
+        {pick("독립 예제 · 실제 GPU, OPFS, 프레임 측정과 앱 설정은 연결되지 않았어요. 입력과 결과는 이 패널을 닫으면 사라져요.", "Standalone example. No live GPU, OPFS, frame measurement, or app settings connection. Closing this panel discards its inputs and results.")}
       </p>
       <fieldset disabled={action.pending || action.error !== null} aria-busy={action.pending} className="min-w-0 space-y-4 border-0 p-0">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
@@ -242,7 +242,7 @@ export function StudioPerfDoctorPanel(props: StudioPerfDoctorPanelProps): ReactE
           </div>
           <p className="text-xs text-fg-2">
             {pick(
-              "고정 시나리오의 프레임 샘플과 VRAM·타일·WAL 가정값을 계산합니다. 결과 변화는 규칙 기반 예측이며 실제 측정이나 자원 정리가 아닙니다.",
+              "고정 시나리오의 프레임 샘플과 VRAM, 타일, WAL 가정값을 계산해요. 결과 변화는 규칙 기반 예측이며 실제 측정이나 자원 정리가 아니에요.",
               "Calculate fixed frame samples and assumed VRAM, tile, and WAL values. Changes are model projections, not runtime measurements or resource cleanup.",
             )}
           </p>
@@ -637,7 +637,7 @@ export function StudioPerfDoctorPanel(props: StudioPerfDoctorPanelProps): ReactE
       {action.pending && <p role="status">{pick("예제 콜백 응답을 기다리고 있어요.", "Waiting for the example callback.")}</p>}
       {action.error !== null && (
         <div role="alert" className="space-y-2 text-xs text-bad">
-          <p>{pick("콜백을 완료하지 못했습니다. 입력과 이전 결과는 유지됩니다.", "The callback failed. Inputs and previous results are kept.")} {action.error}</p>
+          <p>{pick("콜백을 완료하지 못했어요. 입력과 이전 결과는 유지돼요.", "The callback failed. Inputs and previous results are kept.")} {action.error}</p>
           <button type="button" onClick={action.retry} className={ACTION_BTN}>{pick("같은 입력으로 다시 시도", "Retry Same Input")}</button>
           <button type="button" onClick={action.reset} className={ACTION_BTN}>{pick("오류 닫고 수정", "Dismiss and Edit")}</button>
         </div>

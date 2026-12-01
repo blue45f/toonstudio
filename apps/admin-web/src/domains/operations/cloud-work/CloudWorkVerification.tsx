@@ -17,7 +17,7 @@ function phaseSummary(task: Task, phase: VerificationCheck["phase"], now: number
 
 export function CloudWorkVerification({ tasks, now, onEdit }: Props) {
   return <section aria-label="병합 전후 검증 단계">
-    <p className="cw-meta">현재 SHA·환경·확인 시각에 맞는 증빙만 집계합니다. 단계가 비어 있거나 적용 제외 근거가 없으면 미확인입니다.</p>
+    <p className="cw-meta">현재 SHA, 환경, 확인 시각에 맞는 증빙만 집계해요. 단계가 비어 있거나 적용 제외 근거가 없으면 미확인이에요.</p>
     <div className="cw-verification-scroll"><table className="cw-verification-table"><caption className="cw-sr-only">작업별 병합 전후·운영·정리 검증 현황</caption>
       <thead><tr><th>작업</th>{CHECK_PHASES.map(phase => <th key={phase}>{PHASE_LABELS[phase]}</th>)}</tr></thead>
       <tbody>{tasks.map(task => <tr key={task.id}><td><span className="cw-meta">{task.project} · {task.id}</span><button type="button" className="cw-title-button" onClick={() => onEdit(task)}>{task.title}</button><WorkStage value={effectiveStage(task, now)} /></td>

@@ -46,7 +46,7 @@ export function useBusinessPlan() {
     accessRef.current = closedAccess; dirtyRef.current = false; revisionRef.current = null; claimRequest.current = null;
     setAccess(closedAccess); setAccessVerified(false);
     setBoard(null); setRevision(null); setUpdatedAt(null); setDirty(false); setDenied(true); setSaving(false); setLoading(false); setHasPendingSave(false); setNotice("");
-    setError("사업계획서 접근 권한을 확인하지 못해 기록을 숨겼습니다. 관리자 권한을 다시 확인하세요.");
+    setError("사업계획서 접근 권한을 확인하지 못해 기록을 숨겼어요. 관리자 권한을 다시 확인하세요.");
     window.dispatchEvent(new Event("toonstudio:business-plan-access-denied"));
   }, []);
 
@@ -60,14 +60,14 @@ export function useBusinessPlan() {
       if (preserveDraft && dirtyRef.current && accessRef.current.canWrite && record.access.canWrite) {
         accessRef.current = record.access; setAccess(record.access); setAccessVerified(true);
         if (!pending.current && record.revision !== revisionRef.current) {
-          setConflict(true); setError("서버 기록이 바뀌었습니다. 현재 변경을 검토한 뒤 최신 기록을 다시 읽으세요.");
+          setConflict(true); setError("서버 기록이 바뀌었어요. 현재 변경을 검토한 뒤 최신 기록을 다시 읽으세요.");
         }
       } else accept(record);
-      setNotice(record.access.canClaimOwnership ? "비어 있는 보드입니다. 자료를 입력하기 전에 소유권을 명시적으로 설정하세요." : record.board ? "서버의 저장 기록을 불러왔습니다." : "소유자 전용 새 보드입니다. 아직 원문을 저장하지 않았습니다.");
+      setNotice(record.access.canClaimOwnership ? "비어 있는 보드예요. 자료를 입력하기 전에 소유권을 명시적으로 설정하세요." : record.board ? "서버에 저장된 기록을 불러왔어요." : "소유자 전용 새 보드예요. 아직 원문을 저장하지 않았어요.");
     } catch (cause) {
       if (!mounted.current || controller.signal.aborted || run !== sequence.current) return;
       if (isBusinessPlanAccessDenied(cause)) { revoke(); return; }
-      setError(`서버 기록을 불러오지 못했습니다. 기존 기록을 초기화하지 않았습니다. ${errorMessage(cause)}`);
+      setError(`서버 기록을 불러오지 못했어요. 기존 기록은 초기화하지 않았어요. ${errorMessage(cause)}`);
     } finally {
       if (mounted.current && run === sequence.current) setLoading(false);
     }
@@ -94,13 +94,13 @@ export function useBusinessPlan() {
   }, [dirty]);
 
   function commit(candidate: BusinessPlanState, description: string): string | null {
-    if (denied || !accessVerified || !accessRef.current.canWrite) return "사업계획서 수정 권한이 없습니다. 소유자의 명시적 권한 부여가 필요합니다.";
-    if (loading) return "서버 최신 기록을 불러온 뒤 변경 내용을 반영하세요. 현재 기록은 유지됩니다.";
+    if (denied || !accessVerified || !accessRef.current.canWrite) return "사업계획서 수정 권한이 없어요. 소유자가 명시적으로 권한을 부여해야 해요.";
+    if (loading) return "서버 최신 기록을 불러온 뒤 변경 내용을 반영하세요. 현재 기록은 그대로 유지돼요.";
     const at = new Date().toISOString();
     const result = parseBusinessPlanState({ ...candidate, activity: [...candidate.activity, { id: businessPlanId("activity"), at, type: "수동 기록", text: description }].slice(-1000), savedAt: at });
     if (!result.ok) return result.errors.join(" · ");
     boardRef.current = result.value; dirtyRef.current = true; setBoard(result.value); setDirty(true);
-    setNotice("변경을 현재 화면에 반영했습니다. 서버에 아직 저장하지 않았습니다.");
+    setNotice("변경을 현재 화면에 반영했어요. 아직 서버에는 저장하지 않았어요.");
     return null;
   }
 
@@ -115,18 +115,18 @@ export function useBusinessPlan() {
       pending.current = null; setHasPendingSave(false); setRevision(record.revision); setUpdatedAt(record.updatedAt);
       revisionRef.current = record.revision; accessRef.current = record.access; setAccess(record.access);
       if (JSON.stringify(boardRef.current) === JSON.stringify(transaction.board)) {
-        boardRef.current = record.board; dirtyRef.current = false; setBoard(record.board); setDirty(false); setNotice("사업계획서 기록을 서버에 저장했습니다.");
+        boardRef.current = record.board; dirtyRef.current = false; setBoard(record.board); setDirty(false); setNotice("사업계획서 기록을 서버에 저장했어요.");
       } else {
-        setDirty(true); setNotice("앞서 요청한 기록을 서버에 저장했습니다. 이후 추가한 편집 내용은 다시 저장하세요.");
+        setDirty(true); setNotice("앞서 요청한 기록을 서버에 저장했어요. 이후 추가한 편집 내용은 다시 저장하세요.");
       }
     } catch (cause) {
       if (!mounted.current || controller.signal.aborted || run !== sequence.current) return;
       if (isBusinessPlanAccessDenied(cause)) { revoke(); return; }
       if (isBusinessPlanConflict(cause)) {
         pending.current = null; setHasPendingSave(false); setConflict(true);
-        setError("다른 관리자 또는 창에서 서버 기록을 변경했습니다. 덮어쓰기를 중단했습니다. 현재 JSON을 백업한 뒤 최신 기록을 불러와 변경 내용을 다시 반영하세요.");
+        setError("다른 관리자나 다른 창에서 서버 기록을 바꿨어요. 덮어쓰기를 중단했어요. 현재 JSON을 백업한 뒤 최신 기록을 불러와 변경 내용을 다시 반영하세요.");
       } else {
-        setError(`서버에 저장하지 못했습니다. 현재 입력은 화면에 남아 있지만 새로고침하면 사라질 수 있습니다. JSON 백업을 보관하세요. ${errorMessage(cause)}`);
+        setError(`서버에 저장하지 못했어요. 현재 입력은 화면에 남아 있지만 새로고침하면 사라질 수 있어요. JSON 백업을 보관하세요. ${errorMessage(cause)}`);
       }
       setDirty(true);
       dirtyRef.current = true;
@@ -145,11 +145,11 @@ export function useBusinessPlan() {
       const record = await claimBusinessPlan(mutationId, controller.signal);
       if (!mounted.current || controller.signal.aborted || run !== sequence.current) return;
       claimRequest.current = null; accept(record);
-      setNotice("빈 보드의 소유권을 설정했습니다. 필요한 계정에 읽기·수정·내보내기 권한을 각각 부여할 수 있습니다.");
+      setNotice("빈 보드의 소유권을 설정했어요. 필요한 계정에 읽기, 수정, 내보내기 권한을 각각 부여할 수 있어요.");
     } catch (cause) {
       if (!mounted.current || controller.signal.aborted || run !== sequence.current) return;
       if (isBusinessPlanAccessDenied(cause)) { revoke(); return; }
-      setError(`소유권 설정 결과를 확인하지 못했습니다. 같은 요청으로 다시 확인할 수 있습니다. ${errorMessage(cause)}`);
+      setError(`소유권 설정 결과를 확인하지 못했어요. 같은 요청으로 다시 확인할 수 있어요. ${errorMessage(cause)}`);
     } finally {
       saveLock.current = false;
       if (mounted.current && run === sequence.current) setSaving(false);
@@ -168,7 +168,7 @@ export function useBusinessPlan() {
     } catch (cause) {
       if (!mounted.current || run !== sequence.current) return null;
       if (isBusinessPlanAccessDenied(cause)) revoke();
-      else setError(`내보내기 권한을 확인하지 못해 파일을 만들지 않았습니다. ${errorMessage(cause)}`);
+      else setError(`내보내기 권한을 확인하지 못해 파일을 만들지 않았어요. ${errorMessage(cause)}`);
       return null;
     }
   }

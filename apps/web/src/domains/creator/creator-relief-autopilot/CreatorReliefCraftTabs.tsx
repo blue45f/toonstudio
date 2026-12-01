@@ -374,7 +374,7 @@ export function ScriptBalloonsTabView({
           <p className="cra-empty">
             {t(
               locale,
-              "대본을 붙여넣으면 말풍선 스타일과 호흡 여백이 자동으로 계산됩니다.",
+              "대본을 붙여넣으면 말풍선 스타일과 호흡 여백을 자동으로 계산해요.",
               "Paste dialogue lines above to generate webtoon balloons and vertical gutters.",
             )}
           </p>

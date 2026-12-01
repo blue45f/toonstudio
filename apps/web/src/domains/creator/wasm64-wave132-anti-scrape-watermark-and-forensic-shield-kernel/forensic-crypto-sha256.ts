@@ -157,7 +157,7 @@ export function canonicalizeJsonForHash(value: unknown): string {
     if (!Number.isFinite(value as number)) {
       throw new ForensicWatermarkError(
         "NON_FINITE_PARAMETER",
-        "정규화 매니페스트 JSON에 비유한 숫자를 포함할 수 없습니다.",
+        "정규화 매니페스트 JSON에 비유한 숫자를 포함할 수 없어요.",
       );
     }
     return JSON.stringify(Object.is(value, -0) ? 0 : (value as number));
@@ -176,6 +176,6 @@ export function canonicalizeJsonForHash(value: unknown): string {
   }
   throw new ForensicWatermarkError(
     "INVALID_MANIFEST_INPUT",
-    `매니페스트 직렬화에서 지원하지 않는 타입입니다: ${kind}`,
+    `매니페스트 직렬화에서 지원하지 않는 타입이에요: ${kind}`,
   );
 }

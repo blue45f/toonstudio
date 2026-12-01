@@ -278,7 +278,7 @@ export function AutoFitAndWebtoon3dTabView({
           </span>
         </div>
 
-        <div className="ts-scale-fit__badge-row" role="group" aria-label="3D 에셋 종류">
+        <div className="ts-scale-fit__badge-row" role="group" aria-label="3D 소재 종류">
           {(
             [
               ["character", "3D 캐릭터 (VRM 52)"],

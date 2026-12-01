@@ -44,7 +44,7 @@ export async function previewStudioManuscriptLines(request: StudioLineExtractReq
   const { STUDIO_BG3D_LT_DEPTH_EDGE_MAX_PIXELS } = await import("../bg3d/studio-bg3d-lt-depth-edges");
   assertStudioCanvasDecodedImageSize(width, height, STUDIO_BG3D_LT_DEPTH_EDGE_MAX_PIXELS);
   const surface = createPixelEditCanvas(width, height);
-  if (!surface) throw new Error("선화 캔버스를 만들 수 없습니다.");
+  if (!surface) throw new Error("선화 캔버스를 만들 수 없어요.");
   let pixels: Uint8ClampedArray;
   try {
     surface.ctx.drawImage(image, 0, 0);
@@ -67,7 +67,7 @@ export async function previewStudioManuscriptLines(request: StudioLineExtractReq
       tone: { ...material.output.tone, mode: "none" },
     }, { signal });
     const lines = result.layers.find((layer) => layer.role === "main-line");
-    if (!lines) throw new Error("추출된 선이 없습니다. 선 강도를 조정해 주세요.");
+    if (!lines) throw new Error("추출된 선이 없어요. 선 강도를 조정해 주세요.");
     data = lines.data;
   } else {
     const { extractStudio3DLineArt } = await import("../scene-3d/studio-3d-line-art-extractor");
@@ -75,7 +75,7 @@ export async function previewStudioManuscriptLines(request: StudioLineExtractReq
     const result = extractStudio3DLineArt(pixels, width, height, {
       algorithm, lineThickness: widthPx, threshold: Math.max(1, Math.round(255 * (1 - sensitivity))),
     });
-    if (!result.linePixelCount) throw new Error("추출된 선이 없습니다. 민감도를 조정해 주세요.");
+    if (!result.linePixelCount) throw new Error("추출된 선이 없어요. 민감도를 조정해 주세요.");
     data = new Uint8ClampedArray(result.rgba);
   }
   signal.throwIfAborted();

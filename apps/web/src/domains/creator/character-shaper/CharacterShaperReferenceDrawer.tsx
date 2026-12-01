@@ -725,8 +725,8 @@ export function CharacterShaperReferenceDrawer({
   const webcamLoading = Boolean(h.webcamLoading);
   const webcamError: string | null = typeof h.webcamError === "string" && h.webcamError ? h.webcamError : null;
   const webcamRecoveryHint = h.webcamErrorStage === "engine"
-    ? t("studio.character.reference.webcamEngineRecovery", "추적 모델을 준비하지 못했습니다. 연결을 확인한 뒤 다시 시도하거나 사진 포즈를 사용해 주세요.")
-    : t("studio.character.reference.webcamCameraRecovery", "브라우저의 사이트 설정에서 카메라 권한을 확인하고, 카메라를 사용하는 다른 앱을 닫은 뒤 다시 시도해 주세요. 카메라 없이 사진 포즈도 사용할 수 있습니다.");
+    ? t("studio.character.reference.webcamEngineRecovery", "추적 모델을 준비하지 못했어요. 연결을 확인한 뒤 다시 시도하거나 사진 포즈를 사용해 주세요.")
+    : t("studio.character.reference.webcamCameraRecovery", "브라우저의 사이트 설정에서 카메라 권한을 확인하고, 카메라를 사용하는 다른 앱을 닫은 뒤 다시 시도해 주세요. 카메라 없이 사진 포즈도 사용할 수 있어요.");
   const faceDetected = Boolean(h.faceDetected);
   const showConsent = Boolean(h.showConsent);
   const tracking = (h.trackingOptions ?? {}) as Partial<TrackingOptions>;

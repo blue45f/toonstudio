@@ -59,7 +59,7 @@ function loadTraceBrowserImage(src: string): Promise<HTMLImageElement> {
     image.decoding = "async";
     image.crossOrigin = "anonymous";
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("선택한 이미지를 트레이싱용 픽셀로 읽지 못했습니다."));
+    image.onerror = () => reject(new Error("선택한 이미지를 트레이싱용 픽셀로 읽지 못했어요."));
     image.src = src;
   });
 }
@@ -131,14 +131,14 @@ export async function traceStudioRasterImageViaWorker(
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) throw new Error("트레이싱용 캔버스를 준비하지 못했습니다.");
+  if (!context) throw new Error("트레이싱용 캔버스를 준비하지 못했어요.");
   context.clearRect(0, 0, width, height);
   context.drawImage(decoded, 0, 0, width, height);
   let pixels: ImageData;
   try {
     pixels = context.getImageData(0, 0, width, height);
   } catch {
-    throw new Error("이미지 픽셀에 접근할 수 없습니다. 외부 이미지라면 먼저 편집 가능한 로컬 사본을 만들어 주세요.");
+    throw new Error("이미지 픽셀에 접근할 수 없어요. 외부 이미지라면 먼저 편집 가능한 로컬 사본을 만들어 주세요.");
   }
 
   const job = await runTraceGridJob(
@@ -147,7 +147,7 @@ export async function traceStudioRasterImageViaWorker(
   );
   const layers = job.layers;
   if (layers.length === 0) {
-    throw new Error("트레이싱할 영역을 찾지 못했습니다. 대비가 더 높은 원본으로 다시 시도해 주세요.");
+    throw new Error("트레이싱할 영역을 찾지 못했어요. 대비가 더 높은 원본으로 다시 시도해 주세요.");
   }
 
   const { maskToPathIR } = await import("./studio-opencv-selection");
@@ -202,7 +202,7 @@ export async function traceStudioRasterImageViaWorker(
   }
 
   if (elements.length === 0) {
-    throw new Error("트레이싱할 만큼 뚜렷한 영역을 찾지 못했습니다. 대비가 더 높은 원본으로 다시 시도해 주세요.");
+    throw new Error("트레이싱할 만큼 뚜렷한 영역을 찾지 못했어요. 대비가 더 높은 원본으로 다시 시도해 주세요.");
   }
   const svg = buildStudioImageTraceSvg(svgLayers, {
     x: minX,

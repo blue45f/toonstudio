@@ -612,6 +612,6 @@ export function downloadStudioAutosaveBackup(ctx: StudioAutosaveBackupContext): 
       URL.revokeObjectURL(url);
       setError(null);
     } catch {
-      setError("백업 파일을 만들지 못했어요. 이전 그림은 그대로 두었습니다.");
+      setError("백업 파일을 만들지 못했어요. 이전 그림은 그대로 두었어요.");
     }
 }

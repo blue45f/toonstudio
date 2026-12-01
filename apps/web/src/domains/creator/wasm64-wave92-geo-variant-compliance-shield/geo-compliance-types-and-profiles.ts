@@ -271,7 +271,7 @@ const TRADEMARK_RULE: GeoRegionCategoryRule = {
   blockThreshold: 20,
   allowedRemediations: ["parody-signage-swap", "mosaic-blur-mask"],
   preferredRemediation: "parody-signage-swap",
-  rationaleKo: "실존 상표·간판 노출은 전 권역 패러디 치환 또는 가림 처리가 필요합니다.",
+  rationaleKo: "실존 상표·간판 노출은 전 권역 패러디 치환 또는 가림 처리가 필요해요.",
 };
 
 const PII_RULE: GeoRegionCategoryRule = {
@@ -279,7 +279,7 @@ const PII_RULE: GeoRegionCategoryRule = {
   blockThreshold: 1,
   allowedRemediations: ["pii-synthetic-placeholder", "mosaic-blur-mask"],
   preferredRemediation: "pii-synthetic-placeholder",
-  rationaleKo: "실제 연락처·이메일·차량번호는 전 권역에서 가상 표기로 교체해야 합니다.",
+  rationaleKo: "실제 연락처·이메일·차량번호는 전 권역에서 가상 표기로 교체해야 해요.",
 };
 
 function buildProfile(
@@ -303,28 +303,28 @@ function buildProfile(
         blockThreshold: t.gore[1],
         allowedRemediations: ["recolor-dark-ink", "luminance-glow-cover", "mosaic-blur-mask"],
         preferredRemediation: t.gore[2],
-        rationaleKo: "혈흔·신체 훼손 묘사는 권역 기준에 맞춰 먹색·광원 보정이 필요합니다.",
+        rationaleKo: "혈흔·신체 훼손 묘사는 권역 기준에 맞춰 먹색·광원 보정이 필요해요.",
       },
       "alcohol-tobacco": {
         warnThreshold: t.alcohol[0],
         blockThreshold: t.alcohol[1],
         allowedRemediations: ["parody-signage-swap", "luminance-glow-cover", "mosaic-blur-mask"],
         preferredRemediation: t.alcohol[2],
-        rationaleKo: "주류·흡연 연출은 저연령·MENA 권역에서 라벨 치환 또는 가림이 필요합니다.",
+        rationaleKo: "주류·흡연 연출은 저연령·MENA 권역에서 라벨 치환 또는 가림이 필요해요.",
       },
       "weapon-violence": {
         warnThreshold: t.weapon[0],
         blockThreshold: t.weapon[1],
         allowedRemediations: ["luminance-glow-cover", "recolor-dark-ink", "mosaic-blur-mask"],
         preferredRemediation: t.weapon[2],
-        rationaleKo: "흉기 직접 타격 장면은 권역 등급에 따라 광원 완화가 필요합니다.",
+        rationaleKo: "흉기 직접 타격 장면은 권역 등급에 따라 광원 완화가 필요해요.",
       },
       "wardrobe-exposure": {
         warnThreshold: t.wardrobe[0],
         blockThreshold: t.wardrobe[1],
         allowedRemediations: ["wardrobe-overlay", "luminance-glow-cover", "mosaic-blur-mask"],
         preferredRemediation: t.wardrobe[2],
-        rationaleKo: "노출 수위가 권역 기준을 넘으면 의상 덧입힘 레이어로 가려야 합니다.",
+        rationaleKo: "노출 수위가 권역 기준을 넘으면 의상 덧입힘 레이어로 가려야 해요.",
       },
       "trademark-brand-signage": TRADEMARK_RULE,
       "pii-contact-identifier": PII_RULE,
@@ -338,7 +338,7 @@ function buildProfile(
           "mosaic-blur-mask",
         ],
         preferredRemediation: t.cultural[2],
-        rationaleKo: "민감 문양은 권역별 대체 심볼 레이어로 교체해야 합니다.",
+        rationaleKo: "민감 문양은 권역별 대체 심볼 레이어로 교체해야 해요.",
       },
     },
   };

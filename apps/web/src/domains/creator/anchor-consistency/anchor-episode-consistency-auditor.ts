@@ -232,9 +232,9 @@ function evaluateSlotColor(
   let messageKo = `${slotLabelKo} 팔레트 정상 (ΔE ${deltaE.toFixed(3)})`;
 
   if (suppressedByLightingException) {
-    messageKo = `${slotLabelKo} 색상 변화(ΔE ${deltaE.toFixed(3)})를 의도적 조명 변화로 무시했습니다.`;
+    messageKo = `${slotLabelKo} 색상 변화(ΔE ${deltaE.toFixed(3)})를 의도적 조명 변화로 무시했어요.`;
   } else if (relaxedByMood) {
-    messageKo = `${slotLabelKo} 색상 변화를 '${moodRelaxation.labelKo}' 무드 임계치 완화로 허용했습니다.`;
+    messageKo = `${slotLabelKo} 색상 변화를 '${moodRelaxation.labelKo}' 무드 임계치 완화로 허용했어요.`;
   } else if (exceeded) {
     severity = deltaE >= effectiveMaxDeltaE * 1.65 ? "critical" : "warning";
     messageKo = `${slotLabelKo} 정본 팔레트 이탈 (ΔE ${deltaE.toFixed(3)} > 허용 ${effectiveMaxDeltaE.toFixed(3)})`;
@@ -341,7 +341,7 @@ export function auditSingleCutCharacterConsistency(
       messageKo =
         moodTag === "backlit-silhouette"
           ? `${anchor.labelKo}은(는) 역광 실루엣에서 생략 허용`
-          : `${anchor.labelKo} 소품 앵커가 누락되었습니다`;
+          : `${anchor.labelKo} 소품 앵커가 누락됐어요`;
     } else if (observedSide !== anchor.expectedSide) {
       defect = "flipped";
       severity = "critical";

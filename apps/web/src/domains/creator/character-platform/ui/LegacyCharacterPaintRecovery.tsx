@@ -39,9 +39,9 @@ export function LegacyCharacterPaintRecovery({ paint, buttonClass }: { paint: un
         setImages(readLegacyPaintImages(paint));
       }).catch(() => setInvalid(true));
     }}>{bt("그린 페인트 원본 보기", "View original paint")}</button>
-    {invalid && <p role="alert">{bt("레이어 정보를 읽을 수 없습니다. 원본 JSON을 저장할 수 있습니다.", "Could not read the paint layers. You can still save the original JSON.")}</p>}
+    {invalid && <p role="alert">{bt("레이어 정보를 읽을 수 없어요. 원본 JSON을 저장할 수 있어요.", "Could not read the paint layers. You can still save the original JSON.")}</p>}
   </div>;
-  if (!images.length) return <p>{bt("저장된 페인트 이미지가 없습니다.", "No paint images were saved.")}</p>;
+  if (!images.length) return <p>{bt("저장된 페인트 이미지가 없어요.", "No paint images were saved.")}</p>;
 
   const describe = (image: LegacyPaintImage) => image.slot === null
     ? `${image.part} · ${bt("합성본", "composite")}`
@@ -59,7 +59,7 @@ export function LegacyCharacterPaintRecovery({ paint, buttonClass }: { paint: un
         {bt("원본 PNG 저장", "Download original PNG")} · {selected.width} × {selected.height}
       </a>
     </>}
-    {current && !current.url && <p role="alert">{bt("PNG 형식이나 해상도를 확인할 수 없습니다. 원본 JSON에는 그대로 보존됩니다.", "Could not verify the PNG or its dimensions. The original JSON retains this data.")}</p>}
+    {current && !current.url && <p role="alert">{bt("PNG 형식이나 해상도를 확인할 수 없어요. 원본 JSON에는 그대로 보존돼요.", "Could not verify the PNG or its dimensions. The original JSON retains this data.")}</p>}
     {!current && <p role="status">{bt("PNG 확인 중…", "Checking PNG…")}</p>}
   </div>;
 }

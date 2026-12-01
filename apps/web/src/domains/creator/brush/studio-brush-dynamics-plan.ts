@@ -40,6 +40,8 @@ import {
 } from "./studio-brush-inout-taper";
 import {
   resolveStudioBrushScatterStampCount,
+  studioBrushScatterAxisOffset,
+  studioBrushTipFlipFor,
   studioBrushScatterCountOf,
 } from "./studio-brush-dynamics-scatter-count";
 import {
@@ -59,6 +61,8 @@ import {
   resampleFlatStrokeWithCentripetalV2,
 } from "./studio-brush-natural-media-dab-bridge";
 import { sharpenStrokeCornerSamples } from "./studio-stroke-corner-sharpen";
+import { smoothStudioBrushPressureSeries } from "./studio-brush-pressure-smoothing";
+import { studioBrushStrokeFalloffOpacity } from "./studio-brush-stroke-falloff";
 import { transformStrokeWithRuledLine } from "./studio-stroke-ruled-line";
 
 const MAX_COORDINATE_ABS = 1_000_000;
@@ -327,6 +331,13 @@ function planStudioDynamicBrushFromInput(
   detachSettings = true
 ): StudioDynamicBrushPlan {
   const settings = settingsForPlan(input, normalizedSettings, detachSettings);
+  if (settings.pressureSmoothing && Array.isArray(input.pressures) && input.pressures.length > 1) {
+    // 필압 평활(studio-brush-pressure-smoothing): 원래 점 순서대로 거른 필압을 이후 모든 표본·재표본화가 쓴다.
+    const pressures = smoothStudioBrushPressureSeries(
+      input.points, input.pressures, settings.pressureSmoothing, settings.fallbackPressure,
+    );
+    input = { ...input, pressures };
+  }
   let points = sanitizeStrokePoints(input.points);
   if (points.length === 0) {
     return { dabs: [], sourcePointCount: 0, totalLength: 0, capped: false, settings };
@@ -531,7 +542,9 @@ function planStudioDynamicBrushFromInput(
       STUDIO_BRUSH_DYNAMICS_PROPERTY_LIMITS.width.min,
       STUDIO_BRUSH_DYNAMICS_PROPERTY_LIMITS.width.max
     );
-    const opacity = clamp01(recipe.opacity * taper.opacity);
+    const opacity = clamp01(
+      recipe.opacity * taper.opacity * studioBrushStrokeFalloffOpacity(settings.strokeFalloff, distance),
+    );
     const contactFactor = studioDynamicBrushContactFactor(
       size,
       opacity,
@@ -547,6 +560,7 @@ function planStudioDynamicBrushFromInput(
             ) / 2
         )
       : 0;
+    const [scatterX, scatterY] = studioBrushScatterAxisOffset(settings, recipe.scatterOffsetX, recipe.scatterOffsetY, station.direction);
     const dab: StudioDynamicBrushDab = {
       index,
       progress: station.progress,
@@ -560,8 +574,8 @@ function planStudioDynamicBrushFromInput(
       ...(previousSegmentFrame
         ? { segmentStartFrame: previousSegmentFrame }
         : {}),
-      x: station.x + recipe.scatterOffsetX,
-      y: station.y + recipe.scatterOffsetY,
+      x: station.x + scatterX,
+      y: station.y + scatterY,
       size,
       opacity,
       flow: recipe.flow,
@@ -569,6 +583,7 @@ function planStudioDynamicBrushFromInput(
       scatter: recipe.scatter,
       angle: recipe.angle,
       roundness: recipe.roundness,
+      ...studioBrushTipFlipFor(settings, index),
     };
     const segmentFrame: StudioDynamicBrushSegmentStartFrame = {
       index,
@@ -695,6 +710,7 @@ function planStudioDynamicBrushFromInput(
   const strokeColor = cspExt?.strokeColorAndScale;
   if (
     settings.colorDynamics.inputColor
+    || settings.colorDynamics.strokeSecondaryJitter
     || (strokeColor && (strokeColor.perStrokeColorJitter || (strokeColor.subColorMixSource !== "off" && strokeColor.subColorMaxMix > 0)))
   ) {
     finalDabs = finalDabs.map((dab) => ({

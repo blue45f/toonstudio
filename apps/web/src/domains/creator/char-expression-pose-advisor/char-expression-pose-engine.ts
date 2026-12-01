@@ -126,11 +126,11 @@ function makeBlend(partial: Partial<VrmBlendShapeWeights>): VrmBlendShapeWeights
 }
 
 export const CHARACTER_ARCHETYPES: readonly CharacterArchetypeMeta[] = [
-  { id: "stoic", labelKo: "냉정", labelEn: "Stoic", summaryKo: "표정 폭을 절제하고 시선과 눈썹 각도로 감정을 전달합니다.", summaryEn: "Restrains facial amplitude and leads with crisp brow angle and steady gaze.", expressionScale: 0.72, mouthScale: 0.74, preferredEmotion: "determined", secondaryAffinity: "tired" },
-  { id: "energetic", labelKo: "활발", labelEn: "Energetic", summaryKo: "눈매·입모양 개방감과 상체 제스처를 크게 살립니다.", summaryEn: "Amplifies mouth aperture, upbeat brows, and open upper-body gestures.", expressionScale: 1.14, mouthScale: 1.16, preferredEmotion: "joy", secondaryAffinity: "surprise" },
-  { id: "tsundere", labelKo: "츤데레", labelEn: "Tsundere", summaryKo: "당황·호감을 시선 회피와 약한 눈썹 찌푸림으로 감춥니다.", summaryEn: "Masks warmth or embarrassment with averted gaze and guarded brow tension.", expressionScale: 0.96, mouthScale: 0.92, preferredEmotion: "embarrassed", secondaryAffinity: "anger" },
-  { id: "gentle", labelKo: "온화", labelEn: "Gentle", summaryKo: "눈썹 긴장을 풀고 부드러운 시선과 열린 손바닥을 우선합니다.", summaryEn: "Softens brow tension and prioritizes calm eye contact with open palms.", expressionScale: 0.88, mouthScale: 0.9, preferredEmotion: "joy", secondaryAffinity: "sadness" },
-  { id: "villain", labelKo: "카리스마", labelEn: "Charismatic", summaryKo: "비대칭 미소와 내려다보는 시선, 여유로운 상체 각도를 조합합니다.", summaryEn: "Pairs composed smirk tension with commanding gaze and tilted posture.", expressionScale: 0.94, mouthScale: 0.88, preferredEmotion: "smirk", secondaryAffinity: "determined" },
+  { id: "stoic", labelKo: "냉정", labelEn: "Stoic", summaryKo: "표정 폭을 절제하고 시선과 눈썹 각도로 감정을 전달해요.", summaryEn: "Restrains facial amplitude and leads with crisp brow angle and steady gaze.", expressionScale: 0.72, mouthScale: 0.74, preferredEmotion: "determined", secondaryAffinity: "tired" },
+  { id: "energetic", labelKo: "활발", labelEn: "Energetic", summaryKo: "눈매·입모양 개방감과 상체 제스처를 크게 살려요.", summaryEn: "Amplifies mouth aperture, upbeat brows, and open upper-body gestures.", expressionScale: 1.14, mouthScale: 1.16, preferredEmotion: "joy", secondaryAffinity: "surprise" },
+  { id: "tsundere", labelKo: "츤데레", labelEn: "Tsundere", summaryKo: "당황·호감을 시선 회피와 약한 눈썹 찌푸림으로 감춰요.", summaryEn: "Masks warmth or embarrassment with averted gaze and guarded brow tension.", expressionScale: 0.96, mouthScale: 0.92, preferredEmotion: "embarrassed", secondaryAffinity: "anger" },
+  { id: "gentle", labelKo: "온화", labelEn: "Gentle", summaryKo: "눈썹 긴장을 풀고 부드러운 시선과 열린 손바닥을 우선해요.", summaryEn: "Softens brow tension and prioritizes calm eye contact with open palms.", expressionScale: 0.88, mouthScale: 0.9, preferredEmotion: "joy", secondaryAffinity: "sadness" },
+  { id: "villain", labelKo: "카리스마", labelEn: "Charismatic", summaryKo: "비대칭 미소와 내려다보는 시선, 여유로운 상체 각도를 조합해요.", summaryEn: "Pairs composed smirk tension with commanding gaze and tilted posture.", expressionScale: 0.94, mouthScale: 0.88, preferredEmotion: "smirk", secondaryAffinity: "determined" },
 ];
 
 export const DIALOGUE_EMOTIONS: readonly EmotionMeta[] = [
@@ -149,26 +149,26 @@ export const VRM_BLENDSHAPE_KEYS: readonly (keyof VrmBlendShapeWeights)[] = [
 ];
 
 export const UPPER_BODY_POSE_PRESETS: Readonly<Record<UpperBodyPoseId, UpperBodyPosePreset>> = {
-  "lean-forward-confront": { id: "lean-forward-confront", labelKo: "상체 전경 · 대치", labelEn: "Lean Forward Confront", energyLevel: 5, noteKo: "상체를 12° 앞으로 기울이고 어깨 중심을 상대 쪽으로 밀어 긴장감을 높입니다.", noteEn: "Pitches torso 12° forward to project confrontation and urgency." },
-  "hand-on-chin-think": { id: "hand-on-chin-think", labelKo: "턱 괴기 · 사색", labelEn: "Hand on Chin Think", energyLevel: 2, noteKo: "고개를 살짝 꺾고 무게 중심을 뒤로 빼 침착하고 계산적인 인상을 줍니다.", noteEn: "Tilts head gently while shifting weight back for a reflective read." },
-  "arms-crossed-guard": { id: "arms-crossed-guard", labelKo: "팔짱 · 경계", labelEn: "Arms Crossed Guard", energyLevel: 3, noteKo: "가슴 앞에서 양팔을 교차해 방어선과 단호한 태도를 세웁니다.", noteEn: "Crosses arms across the chest to establish a guarded boundary." },
-  "shoulder-slump-sigh": { id: "shoulder-slump-sigh", labelKo: "어깨 처짐 · 한숨", labelEn: "Shoulder Slump Sigh", energyLevel: 1, noteKo: "양어깨와 흉곽 힘을 빼고 시선을 낮춰 피로감과 체념을 드러냅니다.", noteEn: "Drops shoulder line and lowers sternum to convey fatigue or resignation." },
-  "open-gesture-greet": { id: "open-gesture-greet", labelKo: "양팔 열림 · 환대", labelEn: "Open Gesture Greet", energyLevel: 4, noteKo: "가슴을 열고 팔 간격을 넓혀 밝은 호감과 해방감을 강조합니다.", noteEn: "Opens shoulders and widens arm span for warm, celebratory framing." },
-  "step-back-startled": { id: "step-back-startled", labelKo: "상체 후퇴 · 화들짝", labelEn: "Step Back Startled", energyLevel: 4, noteKo: "상체를 뒤로 젖히며 어깨를 순간 올려 예상 밖의 충격을 시각화합니다.", noteEn: "Pulls upper torso backward with raised shoulders for startled impact." },
-  "shy-hunch-deflect": { id: "shy-hunch-deflect", labelKo: "어깨 움츠림 · 회피", labelEn: "Shy Hunch Deflect", energyLevel: 2, noteKo: "어깨를 안쪽으로 모으고 상체를 15° 비틀어 수줍음·당황을 표현합니다.", noteEn: "Draws shoulders inward with a 15° torso twist to show flustered avoidance." },
-  "heroic-chest-brace": { id: "heroic-chest-brace", labelKo: "가슴 펴기 · 결의", labelEn: "Heroic Chest Brace", energyLevel: 4, noteKo: "척추를 곧게 세우고 턱을 살짝 당겨 흔들리지 않는 각오를 잡습니다.", noteEn: "Squares spine upright with a subtle chin tuck for unwavering resolve." },
-  "tilted-smirk-command": { id: "tilted-smirk-command", labelKo: "고개 기울임 · 여유 제압", labelEn: "Tilted Smirk Command", energyLevel: 3, noteKo: "턱을 살짝 들고 고개를 8° 기울여 상황을 내려다보는 여유를 만듭니다.", noteEn: "Lifts chin slightly with an 8° head tilt for effortless dominance." },
+  "lean-forward-confront": { id: "lean-forward-confront", labelKo: "상체 전경 · 대치", labelEn: "Lean Forward Confront", energyLevel: 5, noteKo: "상체를 12° 앞으로 기울이고 어깨 중심을 상대 쪽으로 밀어 긴장감을 높여요.", noteEn: "Pitches torso 12° forward to project confrontation and urgency." },
+  "hand-on-chin-think": { id: "hand-on-chin-think", labelKo: "턱 괴기 · 사색", labelEn: "Hand on Chin Think", energyLevel: 2, noteKo: "고개를 살짝 꺾고 무게 중심을 뒤로 빼 침착하고 계산적인 인상을 줘요.", noteEn: "Tilts head gently while shifting weight back for a reflective read." },
+  "arms-crossed-guard": { id: "arms-crossed-guard", labelKo: "팔짱 · 경계", labelEn: "Arms Crossed Guard", energyLevel: 3, noteKo: "가슴 앞에서 양팔을 교차해 방어선과 단호한 태도를 세워요.", noteEn: "Crosses arms across the chest to establish a guarded boundary." },
+  "shoulder-slump-sigh": { id: "shoulder-slump-sigh", labelKo: "어깨 처짐 · 한숨", labelEn: "Shoulder Slump Sigh", energyLevel: 1, noteKo: "양어깨와 흉곽 힘을 빼고 시선을 낮춰 피로감과 체념을 드러내요.", noteEn: "Drops shoulder line and lowers sternum to convey fatigue or resignation." },
+  "open-gesture-greet": { id: "open-gesture-greet", labelKo: "양팔 열림 · 환대", labelEn: "Open Gesture Greet", energyLevel: 4, noteKo: "가슴을 열고 팔 간격을 넓혀 밝은 호감과 해방감을 강조해요.", noteEn: "Opens shoulders and widens arm span for warm, celebratory framing." },
+  "step-back-startled": { id: "step-back-startled", labelKo: "상체 후퇴 · 화들짝", labelEn: "Step Back Startled", energyLevel: 4, noteKo: "상체를 뒤로 젖히며 어깨를 순간 올려 예상 밖의 충격을 시각화해요.", noteEn: "Pulls upper torso backward with raised shoulders for startled impact." },
+  "shy-hunch-deflect": { id: "shy-hunch-deflect", labelKo: "어깨 움츠림 · 회피", labelEn: "Shy Hunch Deflect", energyLevel: 2, noteKo: "어깨를 안쪽으로 모으고 상체를 15° 비틀어 수줍음·당황을 표현해요.", noteEn: "Draws shoulders inward with a 15° torso twist to show flustered avoidance." },
+  "heroic-chest-brace": { id: "heroic-chest-brace", labelKo: "가슴 펴기 · 결의", labelEn: "Heroic Chest Brace", energyLevel: 4, noteKo: "척추를 곧게 세우고 턱을 살짝 당겨 흔들리지 않는 각오를 잡아요.", noteEn: "Squares spine upright with a subtle chin tuck for unwavering resolve." },
+  "tilted-smirk-command": { id: "tilted-smirk-command", labelKo: "고개 기울임 · 여유 제압", labelEn: "Tilted Smirk Command", energyLevel: 3, noteKo: "턱을 살짝 들고 고개를 8° 기울여 상황을 내려다보는 여유를 만들어요.", noteEn: "Lifts chin slightly with an 8° head tilt for effortless dominance." },
 };
 
 export const HAND_GESTURE_PRESETS: Readonly<Record<HandGestureId, HandGesturePreset>> = {
-  "pointing-finger": { id: "pointing-finger", labelKo: "검지 지목", labelEn: "Pointing Finger", noteKo: "검지를 곧게 뻗어 상대나 핵심 대상을 명확히 지목합니다.", noteEn: "Extends index finger cleanly toward the target of confrontation." },
-  "clenched-fist": { id: "clenched-fist", labelKo: "꽉 쥔 주먹", labelEn: "Clenched Fist", noteKo: "손가락을 단단히 말아 쥐어 분노나 결의를 손끝까지 전달합니다.", noteEn: "Tightly curls fingers into a tense fist for anger or firm resolve." },
-  "open-palm": { id: "open-palm", labelKo: "펼친 손바닥", labelEn: "Open Palm", noteKo: "손바닥을 자연스럽게 펼쳐 솔직함, 위로, 설득의 뉘앙스를 줍니다.", noteEn: "Relaxes and opens palm outward to convey honesty and warmth." },
-  "peace-relaxed": { id: "peace-relaxed", labelKo: "느슨한 브이 · 경쾌", labelEn: "Peace Relaxed", noteKo: "검지·중지를 가볍게 펼쳐 경쾌하고 여유 있는 리듬을 더합니다.", noteEn: "Splits index and middle fingers casually for upbeat charm." },
-  "chin-rest": { id: "chin-rest", labelKo: "턱 받침", labelEn: "Chin Rest", noteKo: "엄지와 검지로 턱선을 받쳐 관망·추론·여유를 드러냅니다.", noteEn: "Rests thumb and index along the jawline for poise or calculation." },
-  "wave-halt": { id: "wave-halt", labelKo: "손바닥 제지", labelEn: "Wave Halt", noteKo: "손바닥을 정면으로 세워 당황·제지·거리 두기를 즉각 알립니다.", noteEn: "Raises upright palm toward the viewer to pause or deflect." },
-  "chest-hold": { id: "chest-hold", labelKo: "가슴 위 손", labelEn: "Chest Hold", noteKo: "손끝을 가슴 가까이 모아 슬픔, 안도, 진심 어린 감정을 담습니다.", noteEn: "Draws soft fingers over the chest to express sincerity or ache." },
-  "collar-tug": { id: "collar-tug", labelKo: "뒷목 · 옷깃 잡기", labelEn: "Collar Tug", noteKo: "뒷목이나 옷깃을 매만져 민망함·피로·어색함을 자연스럽게 풉니다.", noteEn: "Touches collar or nape to release awkwardness or fatigue." },
+  "pointing-finger": { id: "pointing-finger", labelKo: "검지 지목", labelEn: "Pointing Finger", noteKo: "검지를 곧게 뻗어 상대나 핵심 대상을 명확히 지목해요.", noteEn: "Extends index finger cleanly toward the target of confrontation." },
+  "clenched-fist": { id: "clenched-fist", labelKo: "꽉 쥔 주먹", labelEn: "Clenched Fist", noteKo: "손가락을 단단히 말아 쥐어 분노나 결의를 손끝까지 전달해요.", noteEn: "Tightly curls fingers into a tense fist for anger or firm resolve." },
+  "open-palm": { id: "open-palm", labelKo: "펼친 손바닥", labelEn: "Open Palm", noteKo: "손바닥을 자연스럽게 펼쳐 솔직함, 위로, 설득의 뉘앙스를 줘요.", noteEn: "Relaxes and opens palm outward to convey honesty and warmth." },
+  "peace-relaxed": { id: "peace-relaxed", labelKo: "느슨한 브이 · 경쾌", labelEn: "Peace Relaxed", noteKo: "검지·중지를 가볍게 펼쳐 경쾌하고 여유 있는 리듬을 더해요.", noteEn: "Splits index and middle fingers casually for upbeat charm." },
+  "chin-rest": { id: "chin-rest", labelKo: "턱 받침", labelEn: "Chin Rest", noteKo: "엄지와 검지로 턱선을 받쳐 관망·추론·여유를 드러내요.", noteEn: "Rests thumb and index along the jawline for poise or calculation." },
+  "wave-halt": { id: "wave-halt", labelKo: "손바닥 제지", labelEn: "Wave Halt", noteKo: "손바닥을 정면으로 세워 당황·제지·거리 두기를 즉각 알려요.", noteEn: "Raises upright palm toward the viewer to pause or deflect." },
+  "chest-hold": { id: "chest-hold", labelKo: "가슴 위 손", labelEn: "Chest Hold", noteKo: "손끝을 가슴 가까이 모아 슬픔, 안도, 진심 어린 감정을 담아요.", noteEn: "Draws soft fingers over the chest to express sincerity or ache." },
+  "collar-tug": { id: "collar-tug", labelKo: "뒷목 · 옷깃 잡기", labelEn: "Collar Tug", noteKo: "뒷목이나 옷깃을 매만져 민망함·피로·어색함을 자연스럽게 풀어요.", noteEn: "Touches collar or nape to release awkwardness or fatigue." },
 };
 
 export const PREVIOUS_CUT_PRESETS: readonly PreviousCutPreset[] = [
@@ -258,21 +258,21 @@ export function getArchetypeMeta(id: CharacterArchetype): CharacterArchetypeMeta
   for (const item of CHARACTER_ARCHETYPES) {
     if (item.id === id) return item;
   }
-  throw new TypeError("지원하지 않는 캐릭터 성격입니다.");
+  throw new TypeError("지원하지 않는 캐릭터 성격이에요.");
 }
 
 export function getEmotionMeta(id: DialogueEmotion): EmotionMeta {
   for (const item of DIALOGUE_EMOTIONS) {
     if (item.id === id) return item;
   }
-  throw new TypeError("지원하지 않는 감정입니다.");
+  throw new TypeError("지원하지 않는 감정이에요.");
 }
 
 export function getPreviousCutPreset(id: PreviousCutPresetId): PreviousCutPreset {
   for (const item of PREVIOUS_CUT_PRESETS) {
     if (item.id === id) return item;
   }
-  throw new TypeError("지원하지 않는 직전 컷 프리셋입니다.");
+  throw new TypeError("지원하지 않는 직전 컷 프리셋이에요.");
 }
 
 function extractVisemeFromDialogue(dialogue: string): {
@@ -281,10 +281,10 @@ function extractVisemeFromDialogue(dialogue: string): {
 } {
   const compact = dialogue.replace(/\([^)]*\)/gu, " ").trim().replace(/[\s.,!?~…'"\-·]/gu, "");
   if (compact.length === 0) {
-    return { viseme: "closed", syllable: null, reasonKo: "무언·침묵 대사로 판단해 입을 다문 closed 비젬을 선택했습니다.", reasonEn: "Detected silent line; mapped to closed viseme." };
+    return { viseme: "closed", syllable: null, reasonKo: "무언·침묵 대사로 판단해 입을 다문 closed 비젬을 선택했어요.", reasonEn: "Detected silent line; mapped to closed viseme." };
   }
   if (/^(?:음+|흠+|읍+|윽|쩝|hmm+)$/iu.test(compact)) {
-    return { viseme: "closed", syllable: compact.slice(-1), reasonKo: `입을 다문 콧소리('${compact}')로 감지해 closed 비젬을 적용합니다.`, reasonEn: `Closed-mouth hum ('${compact}') mapped to closed viseme.` };
+    return { viseme: "closed", syllable: compact.slice(-1), reasonKo: `입을 다문 콧소리('${compact}')로 감지해 closed 비젬을 적용해요.`, reasonEn: `Closed-mouth hum ('${compact}') mapped to closed viseme.` };
   }
   for (let i = compact.length - 1; i >= 0; i -= 1) {
     const ch = compact.charAt(i);
@@ -293,31 +293,31 @@ function extractVisemeFromDialogue(dialogue: string): {
       const jungIdx = Math.floor(((code - 0xac00) % 588) / 28);
       const viseme = JUNGSEONG_VISEME_MAP[jungIdx] ?? "aa";
       const vowelLabel = JUNGSEONG_LABELS[jungIdx] ?? "ㅏ";
-      return { viseme, syllable: ch, reasonKo: `마지막 발화 음절 '${ch}'(중성 ${vowelLabel}) 기준으로 ${viseme} 입모양을 매칭했습니다.`, reasonEn: `Matched final syllable '${ch}' (${vowelLabel}) to ${viseme} viseme.` };
+      return { viseme, syllable: ch, reasonKo: `마지막 발화 음절 '${ch}'(중성 ${vowelLabel}) 기준으로 ${viseme} 입모양을 매칭했어요.`, reasonEn: `Matched final syllable '${ch}' (${vowelLabel}) to ${viseme} viseme.` };
     }
   }
   const lastJamo = compact.slice(-1);
   if ("ㅜㅠㅡ".includes(lastJamo)) {
-    return { viseme: "ou", syllable: lastJamo, reasonKo: `자모 표기 '${lastJamo}'에 맞춰 ou 비젬을 선택했습니다.`, reasonEn: `Mapped trailing Jamo '${lastJamo}' to ou viseme.` };
+    return { viseme: "ou", syllable: lastJamo, reasonKo: `자모 표기 '${lastJamo}'에 맞춰 ou 비젬을 선택했어요.`, reasonEn: `Mapped trailing Jamo '${lastJamo}' to ou viseme.` };
   }
   if ("ㅋㅎ".includes(lastJamo)) {
-    return { viseme: "ee", syllable: lastJamo, reasonKo: `웃음 자모 '${lastJamo}'에 맞춰 ee 비젬을 선택했습니다.`, reasonEn: `Mapped laugh Jamo '${lastJamo}' to ee viseme.` };
+    return { viseme: "ee", syllable: lastJamo, reasonKo: `웃음 자모 '${lastJamo}'에 맞춰 ee 비젬을 선택했어요.`, reasonEn: `Mapped laugh Jamo '${lastJamo}' to ee viseme.` };
   }
   const lower = compact.toLowerCase();
   for (let i = lower.length - 1; i >= 0; i -= 1) {
     const ch = lower.charAt(i);
     const mapped = LATIN_VISEME_MAP[ch];
     if (mapped) {
-      return { viseme: mapped, syllable: ch, reasonKo: `영문 모음 '${ch}' 기준 ${mapped} 입모양을 매칭했습니다.`, reasonEn: `Matched vowel '${ch}' to ${mapped} viseme.` };
+      return { viseme: mapped, syllable: ch, reasonKo: `영문 모음 '${ch}' 기준 ${mapped} 입모양을 매칭했어요.`, reasonEn: `Matched vowel '${ch}' to ${mapped} viseme.` };
     }
   }
-  return { viseme: "closed", syllable: null, reasonKo: "뚜렷한 개방 모음이 없어 closed 입모양으로 유지합니다.", reasonEn: "No open vowel detected; keeping closed mouth shape." };
+  return { viseme: "closed", syllable: null, reasonKo: "뚜렷한 개방 모음이 없어 closed 입모양으로 유지해요.", reasonEn: "No open vowel detected; keeping closed mouth shape." };
 }
 
 /** 한국어 대사 텍스트·감정 강도·캐릭터 성격 아키타입을 분석해 8대 감정과 입모양 비젬을 산출한다. */
 export function analyzeDialogueIntent(input: DialogueAnalysisInput): DialogueIntentAnalysis {
   advisorText(input.dialogue, MAX_ADVISOR_DIALOGUE);
-  if (input.intensity !== undefined && !Number.isFinite(input.intensity)) throw new RangeError("감정 강도는 유한한 수여야 합니다.");
+  if (input.intensity !== undefined && !Number.isFinite(input.intensity)) throw new RangeError("감정 강도는 유한한 수여야 해요.");
   const dialogue = input.dialogue;
   const normalizedDialogue = dialogue.normalize("NFC").trim();
   const archetype: CharacterArchetype = input.archetype ?? "stoic";
@@ -438,15 +438,15 @@ function getArchetypeNuancePreset(archetype: CharacterArchetype, emotion: Dialog
 } {
   switch (archetype) {
     case "stoic":
-      return { pose: emotion === "anger" || emotion === "determined" ? "arms-crossed-guard" : "hand-on-chin-think", hand: emotion === "anger" ? "clenched-fist" : "chin-rest", browDelta: -3, yawDelta: 4, pitchDelta: -2, noteKo: "냉정 성격에 맞춰 입 벌림을 줄이고 팔짱·턱 받침으로 감정을 절제했습니다.", noteEn: "Applies stoic restraint with tight mouth amplitude and guarded posture." };
+      return { pose: emotion === "anger" || emotion === "determined" ? "arms-crossed-guard" : "hand-on-chin-think", hand: emotion === "anger" ? "clenched-fist" : "chin-rest", browDelta: -3, yawDelta: 4, pitchDelta: -2, noteKo: "냉정 성격에 맞춰 입 벌림을 줄이고 팔짱·턱 받침으로 감정을 절제했어요.", noteEn: "Applies stoic restraint with tight mouth amplitude and guarded posture." };
     case "energetic":
-      return { pose: emotion === "sadness" || emotion === "tired" ? "shy-hunch-deflect" : "open-gesture-greet", hand: emotion === "anger" ? "pointing-finger" : "peace-relaxed", browDelta: 4, yawDelta: 5, pitchDelta: 3, noteKo: "활발한 캐릭터 결에 맞춰 시선을 높이고 열린 상체·경쾌한 손 동작을 강조했습니다.", noteEn: "Boosts energetic readability with lively brow lift and open gestures." };
+      return { pose: emotion === "sadness" || emotion === "tired" ? "shy-hunch-deflect" : "open-gesture-greet", hand: emotion === "anger" ? "pointing-finger" : "peace-relaxed", browDelta: 4, yawDelta: 5, pitchDelta: 3, noteKo: "활발한 캐릭터 결에 맞춰 시선을 높이고 열린 상체·경쾌한 손 동작을 강조했어요.", noteEn: "Boosts energetic readability with lively brow lift and open gestures." };
     case "tsundere":
-      return { pose: emotion === "anger" ? "arms-crossed-guard" : "shy-hunch-deflect", hand: emotion === "joy" || emotion === "embarrassed" ? "collar-tug" : "wave-halt", browDelta: -5, yawDelta: -14, pitchDelta: -3, noteKo: "츤데레 기질을 살려 시선을 살짝 비틀고 방어적인 손 제스처로 속마음을 숨깁니다.", noteEn: "Uses tsundere averted gaze and defensive hand cues to veil true intent." };
+      return { pose: emotion === "anger" ? "arms-crossed-guard" : "shy-hunch-deflect", hand: emotion === "joy" || emotion === "embarrassed" ? "collar-tug" : "wave-halt", browDelta: -5, yawDelta: -14, pitchDelta: -3, noteKo: "츤데레 기질을 살려 시선을 살짝 비틀고 방어적인 손 제스처로 속마음을 숨겨요.", noteEn: "Uses tsundere averted gaze and defensive hand cues to veil true intent." };
     case "gentle":
-      return { pose: emotion === "sadness" ? "shoulder-slump-sigh" : "open-gesture-greet", hand: emotion === "sadness" || emotion === "embarrassed" ? "chest-hold" : "open-palm", browDelta: 5, yawDelta: 0, pitchDelta: 1, noteKo: "온화한 인상을 유지하도록 눈썹 경사를 완화하고 열린 손바닥으로 시선을 맞춥니다.", noteEn: "Softens brow tilt and centers warm gaze with an open-palm gesture." };
+      return { pose: emotion === "sadness" ? "shoulder-slump-sigh" : "open-gesture-greet", hand: emotion === "sadness" || emotion === "embarrassed" ? "chest-hold" : "open-palm", browDelta: 5, yawDelta: 0, pitchDelta: 1, noteKo: "온화한 인상을 유지하도록 눈썹 경사를 완화하고 열린 손바닥으로 시선을 맞춰요.", noteEn: "Softens brow tilt and centers warm gaze with an open-palm gesture." };
     case "villain":
-      return { pose: "tilted-smirk-command", hand: emotion === "anger" ? "pointing-finger" : "chin-rest", browDelta: -4, yawDelta: 10, pitchDelta: -5, noteKo: "카리스마 연출로 턱을 들고 내려다보는 시선과 여유로운 손 모양을 조합했습니다.", noteEn: "Frames charismatic poise using downward gaze and composed chin rest." };
+      return { pose: "tilted-smirk-command", hand: emotion === "anger" ? "pointing-finger" : "chin-rest", browDelta: -4, yawDelta: 10, pitchDelta: -5, noteKo: "카리스마 연출로 턱을 들고 내려다보는 시선과 여유로운 손 모양을 조합했어요.", noteEn: "Frames charismatic poise using downward gaze and composed chin rest." };
   }
 }
 
@@ -497,7 +497,7 @@ export function checkExpressionContinuity(
     factorsEn.push(`Abrupt upper-body energy shift (${prevEnergy} → ${nextEnergy})`);
   }
   if (factorsKo.length === 0) {
-    factorsKo.push("표정·시선 변화가 자연 연결 범위 안입니다.");
+    factorsKo.push("표정·시선 변화가 자연 연결 범위 안이에요.");
     factorsEn.push("Facial and gaze deltas remain within smooth continuity bounds.");
   }
 
@@ -522,7 +522,7 @@ export function checkExpressionContinuity(
       gazePitch: Math.round((previousCut.gazePitch + target.gazePitch) * 0.5),
       upperBodyPoseId: valenceFlipped ? "arms-crossed-guard" : "hand-on-chin-think",
       handGestureId: valenceFlipped ? "wave-halt" : "open-palm",
-      reasonKo: `직전 '${getEmotionMeta(previousCut.emotion).labelKo}' 컷에서 급변을 막기 위해 표정 가중치·눈썹 각도를 중간값으로 완충했습니다.`,
+      reasonKo: `직전 '${getEmotionMeta(previousCut.emotion).labelKo}' 컷에서 급변을 막기 위해 표정 가중치·눈썹 각도를 중간값으로 완충했어요.`,
       reasonEn: `Blends facial weights and brow tilt midway from '${previousCut.emotion}' to prevent a jarring cut jump.`,
       requiresAuthorApproval: true,
     };
@@ -531,9 +531,9 @@ export function checkExpressionContinuity(
   return {
     expressionJumpScore, severity, emotionDelta, eyebrowDeltaDeg, gazeDeltaDeg, valenceFlipped,
     jumpFactorsKo: factorsKo, jumpFactorsEn: factorsEn,
-    summaryKo: severity === "abrupt-jump" ? `직전 컷 대비 표정 점프(${expressionJumpScore}점)가 큽니다. 중간 전환안 적용을 권장합니다.`
-      : severity === "notice" ? `감정 전환 폭(${expressionJumpScore}점)이 다소 큽니다. 필요 시 완충 전환안으로 다듬으세요.`
-        : `직전 컷과 자연스럽게 이어집니다 (점프 지수 ${expressionJumpScore}점).`,
+    summaryKo: severity === "abrupt-jump" ? `직전 컷 대비 표정 점프(${expressionJumpScore}점)가 커요. 중간 전환안 적용을 권장해요.`
+      : severity === "notice" ? `감정 전환 폭(${expressionJumpScore}점)이 다소 커요. 필요 시 완충 전환안으로 다듬으세요.`
+        : `직전 컷과 자연스럽게 이어져요 (점프 지수 ${expressionJumpScore}점).`,
     summaryEn: severity === "abrupt-jump" ? `Abrupt expression jump (${expressionJumpScore}/100) from previous cut. Bridge transition recommended.`
       : severity === "notice" ? `Noticeable expression shift (${expressionJumpScore}/100). Optional bridge transition available.`
         : `Smooth continuity with previous cut (jump index ${expressionJumpScore}/100).`,
@@ -566,7 +566,7 @@ export function recommendCharacterAdjustments(
     gazeYaw: Math.round(clamp(primaryProfile.gazeYaw, -24, 24)),
     gazePitch: Math.round(clamp(primaryProfile.gazePitch, -18, 18)),
     upperBodyPoseId: primaryProfile.primaryPose, handGestureId: primaryProfile.primaryHand,
-    reasonKo: `'${emotionKo}' 어조와 '${viseme}' 입모양을 ${archMeta.labelKo} 톤으로 맞춘 표준 연출입니다.`,
+    reasonKo: `'${emotionKo}' 어조와 '${viseme}' 입모양을 ${archMeta.labelKo} 톤으로 맞춘 표준 연출이에요.`,
     reasonEn: `Canonical ${primaryEmotion} read with '${viseme}' viseme tuned for ${archMeta.labelEn} archetype.`,
     requiresAuthorApproval: true,
   };
@@ -603,7 +603,7 @@ export function recommendCharacterAdjustments(
     gazePitch: Math.round(clamp(secondaryProfile.gazePitch, -18, 18)),
     upperBodyPoseId: secondaryProfile.primaryPose === p1.upperBodyPoseId ? primaryProfile.secondaryPose : secondaryProfile.primaryPose,
     handGestureId: secondaryProfile.primaryHand === p1.handGestureId ? primaryProfile.secondaryHand : secondaryProfile.primaryHand,
-    reasonKo: `주 감정 '${emotionKo}' 아래 '${secondaryKo}' 여운을 겹쳐 입체적인 대조 컷을 만듭니다.`,
+    reasonKo: `주 감정 '${emotionKo}' 아래 '${secondaryKo}' 여운을 겹쳐 입체적인 대조 컷을 만들어요.`,
     reasonEn: `Layers '${secondaryEmotion}' subtext under '${primaryEmotion}' for dramatic contrast.`,
     requiresAuthorApproval: true,
   };
@@ -645,7 +645,7 @@ export function createAdvisorSessionState(baseline?: CharacterCutSnapshot, previ
 /** 추천안을 실제 원본·적용 상태를 건드리지 않고 미리보기 상태로 토글한다. */
 export function previewAdvisorProposal(state: AdvisorApplyState, proposalId: string | null): AdvisorApplyState {
   assertAdvisorSession(state, ADVISOR_RULES);
-  if (proposalId !== null) { advisorText(proposalId, 256); if (!proposalId.trim()) throw new TypeError("제안 ID가 필요합니다."); }
+  if (proposalId !== null) { advisorText(proposalId, 256); if (!proposalId.trim()) throw new TypeError("제안 ID가 필요해요."); }
   const nextPreviewId = state.previewingProposalId === proposalId ? null : proposalId;
   const nextStatus: AdvisorSessionStatus = nextPreviewId ? "previewing" : state.appliedProposalId ? "applied" : "idle";
   return { ...state, previewingProposalId: nextPreviewId, status: nextStatus };
@@ -654,7 +654,7 @@ export function previewAdvisorProposal(state: AdvisorApplyState, proposalId: str
 /** 작가 승인으로 추천안을 1클릭 비파괴 적용한다(baseline 원본은 항상 보존). */
 export function applyAdvisorProposal(state: AdvisorApplyState, proposal: CharacterAdjustmentProposal): AdvisorApplyState {
   assertAdvisorSession(state, ADVISOR_RULES); assertAdvisorProposal(proposal, ADVISOR_RULES);
-  if (state.history.length >= MAX_ADVISOR_HISTORY - 1) throw new RangeError("되돌리기 여유를 포함한 예제 이력 상한에 도달했습니다.");
+  if (state.history.length >= MAX_ADVISOR_HISTORY - 1) throw new RangeError("되돌리기 여유를 포함한 예제 이력 상한에 도달했어요.");
   const nextTransition: AdvisorStateTransition = {
     step: state.history.length + 1, action: "apply", proposalId: proposal.id, labelKo: `${proposal.titleKo} 적용`,
   };

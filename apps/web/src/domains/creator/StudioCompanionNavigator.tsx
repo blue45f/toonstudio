@@ -300,24 +300,24 @@ export function StudioCompanionNavigator({
         {!connected
           ? tText(
             t,
-            "연결되면 위치 이동을 사용할 수 있습니다.",
+            "연결되면 위치를 옮길 수 있어요.",
             "studio.toolsCompanion.navigator.disconnectedHint",
           )
           : !captureAllowed
             ? tText(
               t,
-              "획을 그리는 동안 캡처를 멈췄습니다. 획이 끝나면 갱신합니다.",
+              "획을 그리는 동안 캡처를 멈췄어요. 획이 끝나면 다시 갱신해요.",
               "studio.toolsCompanion.navigator.captureStoppedHint",
             )
             : imageUrl
               ? tText(
                 t,
-                "주황색 상자가 기본 탭에서 현재 보이는 영역입니다.",
+                "주황색 상자가 기본 탭에서 지금 보이는 영역이에요.",
                 "studio.toolsCompanion.navigator.visibleViewportHint",
               )
               : tText(
                 t,
-                "변경된 캔버스를 압축하는 중입니다.",
+                "바뀐 캔버스를 압축하고 있어요.",
                 "studio.toolsCompanion.navigator.compressionHint",
               )}
       </p>

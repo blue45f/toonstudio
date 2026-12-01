@@ -106,9 +106,9 @@ export function buildStudioFileMenuItems({
       icon: Package,
       disabled: state.interchangeImportBusy || state.collaborationDocumentLocked,
       unavailableReason: state.interchangeImportBusy
-        ? "다른 파일을 가져오는 중입니다."
+        ? "다른 파일을 가져오고 있어요."
         : state.collaborationDocumentLocked
-          ? "문서가 잠겨 있어 파일을 가져올 수 없습니다."
+          ? "문서가 잠겨 있어 파일을 가져올 수 없어요."
           : undefined,
       separatorAfter: true,
       onSelect: () => {
@@ -415,7 +415,7 @@ export function buildStudioViewMenuItems({
       selectionRole: "radio" as const,
       disabled: state.viewTransformSuppressed,
       unavailableReason: state.viewTransformSuppressed
-        ? "보기 변환이 잠긴 동안에는 색각 검수 모드를 바꿀 수 없습니다."
+        ? "보기 변환이 잠긴 동안에는 색각 검수 모드를 바꿀 수 없어요."
         : undefined,
       separatorAfter: mode === "tritanopia",
       onSelect: () => {

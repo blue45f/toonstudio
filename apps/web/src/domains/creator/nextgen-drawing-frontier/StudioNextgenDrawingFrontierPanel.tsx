@@ -216,7 +216,7 @@ export function StudioNextgenDrawingFrontierPanel({
           </div>
           <h2 className="text-base font-bold text-fg">{pick("차세대 드로잉 프런티어 스튜디오", "Nextgen Drawing Frontier Studio")}</h2>
           <p className="text-xs text-fg-2">
-            {pick("제어점 무손실 매체 전환, 수채·유화 건조기, 2D 법선 셀음영, 16-bit HDR, 카메라 구도, 심의 린터와 스마트 심볼을 제어합니다.", "Control lossless hybrid strokes, live wetness drying, 2D normal cel shading, 16-bit HDR, camera framing, dialogue linting, and smart symbols.")}
+            {pick("제어점 무손실 매체 전환, 수채·유화 건조기, 2D 법선 셀음영, 16-bit HDR, 카메라 구도, 심의 린터와 스마트 심볼을 제어해요.", "Control lossless hybrid strokes, live wetness drying, 2D normal cel shading, 16-bit HDR, camera framing, dialogue linting, and smart symbols.")}
           </p>
         </div>
         <span data-testid="frontier-summary-pill" className="rounded-lg border border-line bg-card px-3 py-1.5 text-xs font-semibold tabular-nums text-fg">

@@ -291,21 +291,21 @@ const ExternalReviewSchema = z.object({
 });
 
 export class StudioProductionServerContractError extends Error {
-  constructor(message = "제작 운영 서버 응답 형식이 올바르지 않습니다.") {
+  constructor(message = "제작 운영 서버 응답 형식이 올바르지 않아요.") {
     super(message);
     this.name = "StudioProductionServerContractError";
   }
 }
 export class StudioProductionServerConflictError extends Error {
   constructor(readonly currentRevision: number) {
-    super("다른 장치나 팀원이 먼저 수정했습니다. 최신 제작 운영 데이터를 다시 불러와 주세요.");
+    super("다른 장치나 팀원이 먼저 수정했어요. 최신 제작 운영 데이터를 다시 불러와 주세요.");
     this.name = "StudioProductionServerConflictError";
   }
 }
 
 function canonicalWorkId(value: string): string {
   const parsed = OpaqueIdSchema.safeParse(value.trim());
-  if (!parsed.success) throw new TypeError("작품 ID가 올바르지 않습니다.");
+  if (!parsed.success) throw new TypeError("작품 ID가 올바르지 않아요.");
   return parsed.data;
 }
 
@@ -322,7 +322,7 @@ function parseServerWorkspace(
     `work:${expectedWorkId}`,
   );
   if (!document || document.revision !== envelope.data.revision) {
-    throw new StudioProductionServerContractError("제작 운영 문서 리비전이 서버 응답과 일치하지 않습니다.");
+    throw new StudioProductionServerContractError("제작 운영 문서 리비전이 서버 응답과 일치하지 않아요.");
   }
   return { ...envelope.data, document };
 }
@@ -330,7 +330,7 @@ function parseServerWorkspace(
 function parseServerPersonalKit(value: unknown): StudioServerPersonalKitSnapshot {
   const parsed = PersonalKitEnvelopeSchema.safeParse(value);
   if (!parsed.success || parsed.data.document.updatedAt !== parsed.data.updatedAt) {
-    throw new StudioProductionServerContractError("Personal Kit 응답 형식이 올바르지 않습니다.");
+    throw new StudioProductionServerContractError("Personal Kit 응답 형식이 올바르지 않아요.");
   }
   return parsed.data;
 }
@@ -361,7 +361,7 @@ export async function loadStudioServerProductionWorkspace(
     );
     return parseServerWorkspace(response, workId);
   } catch (error) {
-    return rethrowServerError(error, "제작 운영 데이터를 불러오지 못했습니다.");
+    return rethrowServerError(error, "제작 운영 데이터를 불러오지 못했어요.");
   }
 }
 
@@ -373,12 +373,12 @@ export async function saveStudioServerProductionWorkspace(
 ): Promise<StudioServerProductionSnapshot> {
   const workId = canonicalWorkId(workIdValue);
   const revision = RevisionSchema.safeParse(baseRevision);
-  if (!revision.success) throw new TypeError("기준 리비전이 올바르지 않습니다.");
+  if (!revision.success) throw new TypeError("기준 리비전이 올바르지 않아요.");
   const canonical = parseProductionWorkspace(
     serializeProductionWorkspace(workspace),
     `work:${workId}`,
   );
-  if (!canonical) throw new TypeError("저장할 제작 운영 문서가 비어 있습니다.");
+  if (!canonical) throw new TypeError("저장할 제작 운영 문서가 비어 있어요.");
   try {
     const response = await api.put<unknown>(
       `/creator/works/${encodeURIComponent(workId)}/production`,
@@ -387,7 +387,7 @@ export async function saveStudioServerProductionWorkspace(
     );
     return parseServerWorkspace(response, workId);
   } catch (error) {
-    return rethrowServerError(error, "제작 운영 데이터를 저장하지 못했습니다.");
+    return rethrowServerError(error, "제작 운영 데이터를 저장하지 못했어요.");
   }
 }
 export async function loadStudioServerPersonalKit(
@@ -399,7 +399,7 @@ export async function loadStudioServerPersonalKit(
       { signal },
     ));
   } catch (error) {
-    return rethrowServerError(error, "Personal Kit를 불러오지 못했습니다.");
+    return rethrowServerError(error, "Personal Kit를 불러오지 못했어요.");
   }
 }
 
@@ -411,7 +411,7 @@ export async function saveStudioServerPersonalKit(
   const revision = RevisionSchema.safeParse(baseRevision);
   const document = PersonalKitDocumentSchema.safeParse(documentValue);
   if (!revision.success || !document.success) {
-    throw new TypeError("저장할 Personal Kit 형식이 올바르지 않습니다.");
+    throw new TypeError("저장할 Personal Kit 형식이 올바르지 않아요.");
   }
   try {
     const response = await api.put<unknown>(
@@ -421,14 +421,14 @@ export async function saveStudioServerPersonalKit(
     );
     return parseServerPersonalKit(response);
   } catch (error) {
-    return rethrowServerError(error, "Personal Kit를 저장하지 못했습니다.");
+    return rethrowServerError(error, "Personal Kit를 저장하지 못했어요.");
   }
 }
 
 function parseReviewLink(value: unknown, expectedWorkId: string): StudioServerReviewLink {
   const parsed = ReviewLinkSchema.safeParse(value);
   if (!parsed.success || parsed.data.workId !== expectedWorkId) {
-    throw new StudioProductionServerContractError("검토 링크 응답 형식이 올바르지 않습니다.");
+    throw new StudioProductionServerContractError("검토 링크 응답 형식이 올바르지 않아요.");
   }
   return parsed.data;
 }
@@ -444,15 +444,15 @@ export async function listStudioServerReviewLinks(
       { signal },
     );
     if (!Array.isArray(response) || response.length > MAX_REVIEW_LINKS) {
-      throw new StudioProductionServerContractError("검토 링크 목록 응답 형식이 올바르지 않습니다.");
+      throw new StudioProductionServerContractError("검토 링크 목록 응답 형식이 올바르지 않아요.");
     }
     const links = response.map((item) => parseReviewLink(item, workId));
     if (new Set(links.map((link) => link.id)).size !== links.length) {
-      throw new StudioProductionServerContractError("검토 링크 목록에 중복 항목이 있습니다.");
+      throw new StudioProductionServerContractError("검토 링크 목록에 중복 항목이 있어요.");
     }
     return links;
   } catch (error) {
-    return rethrowServerError(error, "검토 링크를 불러오지 못했습니다.");
+    return rethrowServerError(error, "검토 링크를 불러오지 못했어요.");
   }
 }
 
@@ -467,7 +467,7 @@ function canonicalReviewLinkInput(
     expiresInHours: z.number().int().min(1).max(24 * 30),
   }).strict().safeParse(input);
   if (!parsed.success || new Set(parsed.data.pageIds).size !== parsed.data.pageIds.length) {
-    throw new TypeError("검토 링크 설정이 올바르지 않습니다.");
+    throw new TypeError("검토 링크 설정이 올바르지 않아요.");
   }
   return parsed.data;
 }
@@ -486,11 +486,11 @@ export async function createStudioServerReviewLink(
     );
     const parsed = CreatedReviewLinkSchema.safeParse(response);
     if (!parsed.success || parsed.data.workId !== workId) {
-      throw new StudioProductionServerContractError("생성된 검토 링크 응답 형식이 올바르지 않습니다.");
+      throw new StudioProductionServerContractError("생성된 검토 링크 응답 형식이 올바르지 않아요.");
     }
     return parsed.data;
   } catch (error) {
-    return rethrowServerError(error, "검토 링크를 만들지 못했습니다.");
+    return rethrowServerError(error, "검토 링크를 만들지 못했어요.");
   }
 }
 
@@ -509,12 +509,12 @@ export async function revokeStudioServerReviewLink(
     );
     return parseReviewLink(response, workId);
   } catch (error) {
-    return rethrowServerError(error, "검토 링크를 폐기하지 못했습니다.");
+    return rethrowServerError(error, "검토 링크를 폐기하지 못했어요.");
   }
 }
 function canonicalReviewToken(value: string): string {
   const parsed = z.string().min(32).max(128).regex(/^[A-Za-z0-9_-]+$/u).safeParse(value);
-  if (!parsed.success) throw new TypeError("검토 링크 토큰이 올바르지 않습니다.");
+  if (!parsed.success) throw new TypeError("검토 링크 토큰이 올바르지 않아요.");
   return parsed.data;
 }
 
@@ -530,11 +530,11 @@ export async function loadStudioExternalReview(
     );
     const parsed = ExternalReviewSchema.safeParse(response);
     if (!parsed.success) {
-      throw new StudioProductionServerContractError("외부 검토 응답 형식이 올바르지 않습니다.");
+      throw new StudioProductionServerContractError("외부 검토 응답 형식이 올바르지 않아요.");
     }
     return parsed.data;
   } catch (error) {
-    return rethrowServerError(error, "검토 원고를 불러오지 못했습니다.");
+    return rethrowServerError(error, "검토 원고를 불러오지 못했어요.");
   }
 }
 
@@ -555,7 +555,7 @@ function canonicalExternalFeedbackInput(
     body: z.string().trim().max(4_000),
   }).strict().safeParse(input);
   if (!parsed.success || (parsed.data.kind !== "approve" && parsed.data.body.length === 0)) {
-    throw new TypeError("검토 의견 형식이 올바르지 않습니다.");
+    throw new TypeError("검토 의견 형식이 올바르지 않아요.");
   }
   return parsed.data;
 }
@@ -575,11 +575,11 @@ export async function addStudioExternalReviewFeedback(
     );
     const parsed = ExternalFeedbackSchema.safeParse(response);
     if (!parsed.success) {
-      throw new StudioProductionServerContractError("검토 의견 응답 형식이 올바르지 않습니다.");
+      throw new StudioProductionServerContractError("검토 의견 응답 형식이 올바르지 않아요.");
     }
     return parsed.data;
   } catch (error) {
-    return rethrowServerError(error, "검토 의견을 저장하지 못했습니다.");
+    return rethrowServerError(error, "검토 의견을 저장하지 못했어요.");
   }
 }
 

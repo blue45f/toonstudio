@@ -123,13 +123,13 @@ export function Studio3dWebtoonProPanel({
       outlineFactor1080p: outlineFactor1080,
     });
     setStatusNoticeKo(
-      `캐릭터와 배경 외곽선을 ${inkContract.inkPx.toFixed(1)}px (${inkContract.toneBandCount}단 웹툰 명암)으로 통일했습니다.`,
+      `캐릭터와 배경 외곽선을 ${inkContract.inkPx.toFixed(1)}px (${inkContract.toneBandCount}단 웹툰 명암)으로 통일했어요.`,
     );
   };
 
   const handlePlaceAsset = (asset: KWebtoonHeroGlbAsset) => {
     onPlaceHeroAsset?.(asset);
-    setStatusNoticeKo(`"${asset.titleKo}" 3D 히어로 세트를 장면에 불러왔습니다.`);
+    setStatusNoticeKo(`"${asset.titleKo}" 3D 히어로 세트를 장면에 불러왔어요.`);
   };
 
   return (

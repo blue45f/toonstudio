@@ -238,7 +238,7 @@ export function auditContinuityLinks(cuts: readonly NormalizedStoryboardCut[]): 
           targetCutId,
           sourceIndex,
           targetIndex,
-          reasonKo: `복선 컷(${source.cutId}, #${sourceIndex + 1})이 회수 컷(${targetCutId}, #${targetIndex + 1})보다 뒤에 놓여 인과 순서가 역전되었습니다.`,
+          reasonKo: `복선 컷(${source.cutId}, #${sourceIndex + 1})이 회수 컷(${targetCutId}, #${targetIndex + 1})보다 뒤에 놓여 인과 순서가 역전됐어요.`,
         });
       }
     }

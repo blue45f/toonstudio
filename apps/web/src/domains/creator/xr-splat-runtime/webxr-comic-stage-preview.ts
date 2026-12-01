@@ -222,7 +222,7 @@ export async function detectWebXrComicStageCapabilities(env?: {
       immersiveArSupported: false,
       inlineSupported: false,
       recommendedMode: "fallback-2.5d",
-      fallbackReason: "HTTPS 보안 컨텍스트가 아니므로 2.5D 패럴랙스 폴백으로 전환합니다.",
+      fallbackReason: "HTTPS 보안 컨텍스트가 아니어서 2.5D 패럴랙스 폴백으로 바꿔요.",
     });
   }
 
@@ -234,7 +234,7 @@ export async function detectWebXrComicStageCapabilities(env?: {
       immersiveArSupported: false,
       inlineSupported: false,
       recommendedMode: "fallback-2.5d",
-      fallbackReason: "이 브라우저에서 WebXR API를 지원하지 않아 2.5D 패럴랙스 폴백을 사용합니다.",
+      fallbackReason: "이 브라우저에서 WebXR API를 지원하지 않아 2.5D 패럴랙스 폴백을 사용해요.",
     });
   }
 
@@ -271,7 +271,7 @@ export async function detectWebXrComicStageCapabilities(env?: {
       immersiveArSupported: false,
       inlineSupported: true,
       recommendedMode: "inline",
-      fallbackReason: "AR 패스스루 세션 미지원으로 인라인 WebXR 프리뷰를 사용합니다.",
+      fallbackReason: "AR 패스스루 세션을 지원하지 않아 인라인 WebXR 프리뷰를 써요.",
     });
   }
 
@@ -282,7 +282,7 @@ export async function detectWebXrComicStageCapabilities(env?: {
     immersiveArSupported: false,
     inlineSupported: false,
     recommendedMode: "fallback-2.5d",
-    fallbackReason: "지원되는 WebXR 세션이 없어 2.5D 패럴랙스 폴백을 사용합니다.",
+    fallbackReason: "지원되는 WebXR 세션이 없어 2.5D 패럴랙스 폴백을 사용해요.",
   });
 }
 

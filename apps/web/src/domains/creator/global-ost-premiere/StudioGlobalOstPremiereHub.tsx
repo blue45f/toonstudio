@@ -176,14 +176,14 @@ export function StudioGlobalOstPremiereHub({
       : [...selectedLocales, code];
     setSelectedLocales(next);
     setStatusNoticeKo(
-      `글로벌 SFX 로컬라이징 대상 언어를 ${next.length}개국으로 갱신했습니다.`,
+      `글로벌 SFX 로컬라이징 대상 언어를 ${next.length}개국으로 갱신했어요.`,
     );
   };
 
   const handleSelectAll20Locales = () => {
     const all20 = GLOBAL_20_LOCALIZATION_LOCALES.map((item) => item.code);
     setSelectedLocales(all20);
-    setStatusNoticeKo("글로벌 20개국 전체(RTL·세로쓰기 포함) SFX 리페인팅 배치를 선택했습니다.");
+    setStatusNoticeKo("글로벌 20개국 전체(RTL·세로쓰기 포함) SFX 리페인팅 배치를 선택했어요.");
   };
 
   const handleChangeCraftMinutes = (patch: {
@@ -207,8 +207,8 @@ export function StudioGlobalOstPremiereHub({
     setLeftHandShortcutActive(next);
     setStatusNoticeKo(
       next
-        ? "왼손 단축키·한손 패드 분담 모드를 활성화해 오른손 필압 부담을 낮췄습니다."
-        : "기본 단축키 모드로 전환했습니다.",
+        ? "왼손 단축키·한손 패드 분담 모드를 활성화해 오른손 필압 부담을 낮췄어요."
+        : "기본 단축키 모드로 전환했어요.",
     );
   };
 
@@ -231,7 +231,7 @@ export function StudioGlobalOstPremiereHub({
           <div>
             <h2 className="ts-gop-title">글로벌 20개국 SFX · 웹 OST 시사회 · 작화 신뢰 허브</h2>
             <p className="ts-gop-subtitle">
-              @캐릭터 바이블 고정·20개국 SFX 리페인팅·컷 감정 OST 크로스페이드·독자 시사회/히트맵·인간 작화 증명·건강 코치를 한 화면에서 점검합니다.
+              @캐릭터 바이블 고정, 20개국 SFX 다시 그리기, 컷 감정에 맞춘 OST 크로스페이드, 독자 시사회와 히트맵, 사람이 그렸다는 증명, 건강 코치를 한 화면에서 점검해요.
             </p>
           </div>
         </div>

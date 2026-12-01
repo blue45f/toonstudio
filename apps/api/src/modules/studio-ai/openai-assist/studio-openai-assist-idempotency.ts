@@ -60,11 +60,11 @@ export class StudioOpenAiAssistIdempotency {
       case "request_sent":
         throw error(425, "OPENAI_REQUEST_IN_PROGRESS", "같은 작업이 진행 중이에요. 같은 요청으로 결과를 확인해 주세요.");
       case "request_ambiguous":
-        throw error(409, "OPENAI_REQUEST_OUTCOME_UNKNOWN", "이전 요청이 공급자에 전달됐어요. 과금 여부를 확인할 때까지 같은 작업의 생성을 보류합니다.");
+        throw error(409, "OPENAI_REQUEST_OUTCOME_UNKNOWN", "이전 요청이 공급자에 전달됐어요. 과금 여부를 확인할 때까지 같은 작업의 생성을 보류해요.");
       case "request_succeeded": {
         const cached = this.cache.get(cacheKey);
         if (cached && cached.expiresAt > Date.now()) return JSON.parse(cached.json) as T;
-        throw error(409, "OPENAI_RESULT_ALREADY_PRODUCED", "이 작업은 이미 생성됐어요. 현재 서버에서 이전 결과를 불러올 수 없습니다.");
+        throw error(409, "OPENAI_RESULT_ALREADY_PRODUCED", "이 작업은 이미 생성됐어요. 현재 서버에서 이전 결과를 불러올 수 없어요.");
       }
     }
 

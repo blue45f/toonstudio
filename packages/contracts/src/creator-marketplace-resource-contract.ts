@@ -160,7 +160,7 @@ export const CreatorMarketplaceSemverSchema = z
   .max(CREATOR_MARKETPLACE_SEMVER_MAX_CHARACTERS)
   .refine(
     isCreatorMarketplaceSemver,
-    "버전은 1.2.3, 1.2.3-rc.1 또는 1.2.3+build.7 형태의 SemVer 2.0이어야 합니다."
+    "버전은 1.2.3, 1.2.3-rc.1 또는 1.2.3+build.7 형태의 SemVer 2.0이어야 해요."
   );
 
 /**
@@ -174,27 +174,27 @@ export const CreatorMarketplaceHistoricalSemverSchema = z
   .max(CREATOR_MARKETPLACE_SEMVER_MAX_CHARACTERS)
   .refine(
     (value) => normalizeCreatorMarketplaceLegacySemver(value) !== null,
-    "저장된 마켓 버전 형식이 지원 범위를 벗어났습니다."
+    "저장된 마켓 버전 형식이 지원 범위를 벗어났어요."
   );
 const ResourceKeySchema = z
   .string()
   .trim()
   .min(1)
   .max(160)
-  .regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]*$/u, "리소스 식별자 형식이 올바르지 않습니다.");
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]*$/u, "리소스 식별자 형식이 올바르지 않아요.");
 const Sha256Schema = z.string().regex(/^[0-9a-f]{64}$/u);
 const HttpsUrlSchema = z
   .string()
   .trim()
   .max(500)
   .url()
-  .refine((value) => value.startsWith("https://"), "HTTPS 주소만 사용할 수 있습니다.");
+  .refine((value) => value.startsWith("https://"), "HTTPS 주소만 사용할 수 있어요.");
 
 const ShallowPortableDefinitionSchema = z.custom<
   Record<string, CreatorMarketplaceJsonValue>
 >(
   (value) => isPlainRecord(value) && Object.keys(value).length > 0,
-  "portable JSON definition은 비어 있지 않은 일반 객체여야 합니다."
+  "portable JSON definition은 비어 있지 않은 일반 객체여야 해요."
 );
 
 export const CreatorMarketplaceResourceKindSchema = z.enum(
@@ -260,7 +260,7 @@ export const CreatorMarketplaceResourceSearchQuerySchema = z
   .max(CREATOR_MARKETPLACE_RESOURCE_QUERY_SEARCH_MAX_CHARACTERS)
   .refine(
     (value) => !creatorMarketplaceQueryContainsControlCharacter(value),
-    "검색어에 제어 문자를 사용할 수 없습니다."
+    "검색어에 제어 문자를 사용할 수 없어요."
   );
 export const CreatorMarketplaceResourceTagQuerySchema = z
   .string()
@@ -268,7 +268,7 @@ export const CreatorMarketplaceResourceTagQuerySchema = z
   .max(CREATOR_MARKETPLACE_RESOURCE_QUERY_TAG_MAX_CHARACTERS)
   .refine(
     (value) => !creatorMarketplaceQueryContainsControlCharacter(value),
-    "태그에 제어 문자를 사용할 수 없습니다."
+    "태그에 제어 문자를 사용할 수 없어요."
   );
 export const CreatorMarketplaceResourcePublisherQuerySchema = z
   .string()
@@ -300,7 +300,7 @@ export const CreatorMarketplacePortablePayloadSchema = z
       context.addIssue({
         code: "custom",
         path: ["runtime"],
-        message: "리소스 종류와 portable runtime 식별자가 일치해야 합니다.",
+        message: "리소스 종류와 portable runtime 식별자가 일치해야 해요.",
       });
     }
     if (!issue) {
@@ -459,7 +459,7 @@ function refineCreatorMarketplaceManifest(
       context.addIssue({
         code: "custom",
         path: ["attributionText"],
-        message: "CC BY 계열 리소스에는 출처 표시 문구가 필요합니다.",
+        message: "CC BY 계열 리소스에는 출처 표시 문구가 필요해요.",
       });
     }
     if (
@@ -469,7 +469,7 @@ function refineCreatorMarketplaceManifest(
       context.addIssue({
         code: "custom",
         path: ["license"],
-        message: "외부 허용 리소스를 ToonStudio 표준 사용권으로 재라이선스할 수 없습니다.",
+        message: "외부 허용 리소스를 ToonStudio 표준 사용권으로 재라이선스할 수 없어요.",
       });
     }
 
@@ -479,7 +479,7 @@ function refineCreatorMarketplaceManifest(
         context.addIssue({
           code: "custom",
           path: ["entries", index, "kind"],
-          message: "패키지 종류와 항목 종류가 일치해야 합니다.",
+          message: "패키지 종류와 항목 종류가 일치해야 해요.",
         });
       }
       const normalizedId = entry.id.toLowerCase();
@@ -487,7 +487,7 @@ function refineCreatorMarketplaceManifest(
         context.addIssue({
           code: "custom",
           path: ["entries", index, "id"],
-          message: "패키지 안에서 리소스 식별자는 중복될 수 없습니다.",
+          message: "패키지 안에서 리소스 식별자는 중복될 수 없어요.",
         });
       }
       entryIds.add(normalizedId);
@@ -510,7 +510,7 @@ function refineCreatorMarketplaceManifest(
           context.addIssue({
             code: "custom",
             path: ["entries", index, "delivery", "runtimeRef"],
-            message: "리소스 종류에 등록된 안정적인 built-in 참조만 공유할 수 있습니다.",
+            message: "리소스 종류에 등록된 안정적인 built-in 참조만 공유할 수 있어요.",
           });
         }
         continue;
@@ -523,7 +523,7 @@ function refineCreatorMarketplaceManifest(
         context.addIssue({
           code: "custom",
           path: ["entries", index, "delivery", "mode"],
-          message: "2D/3D 리소스는 절차형 recipe만 portable 콘텐츠로 공유할 수 있습니다.",
+          message: "2D/3D 리소스는 절차형 recipe만 portable 콘텐츠로 공유할 수 있어요.",
         });
       }
       if (
@@ -535,7 +535,7 @@ function refineCreatorMarketplaceManifest(
         context.addIssue({
           code: "custom",
           path: ["entries", index, "delivery", "mode"],
-          message: "브러시·필터·팔레트·템플릿은 적용 가능한 portable JSON으로 공유해야 합니다.",
+          message: "브러시·필터·팔레트·템플릿은 적용 가능한 portable JSON으로 공유해야 해요.",
         });
       }
 
@@ -547,14 +547,14 @@ function refineCreatorMarketplaceManifest(
         context.addIssue({
           code: "custom",
           path: ["entries", index, "delivery", "payload"],
-          message: "리소스 종류와 portable runtime 식별자가 일치해야 합니다.",
+          message: "리소스 종류와 portable runtime 식별자가 일치해야 해요.",
         });
       }
       if (entry.delivery.mediaType !== CREATOR_MARKETPLACE_MEDIA_TYPE_BY_KIND[entry.kind]) {
         context.addIssue({
           code: "custom",
           path: ["entries", index, "delivery", "mediaType"],
-          message: "리소스 종류와 portable JSON 미디어 타입이 일치해야 합니다.",
+          message: "리소스 종류와 portable JSON 미디어 타입이 일치해야 해요.",
         });
       }
       const issue = inspectPortablePayload(entry.delivery.payload);
@@ -592,7 +592,7 @@ function refineCreatorMarketplaceManifest(
         context.addIssue({
           code: "custom",
           path: ["entries", index, "delivery", "byteSize"],
-          message: "선언한 항목 크기와 실제 JSON 크기가 일치하지 않습니다.",
+          message: "선언한 항목 크기와 실제 JSON 크기가 일치하지 않아요.",
         });
       }
     }
@@ -616,7 +616,7 @@ function refineCreatorMarketplaceManifestWithSize(
       context.addIssue({
         code: "custom",
         path: [],
-        message: "공유 manifest가 허용된 크기를 초과했습니다.",
+        message: "공유 manifest가 허용된 크기를 초과했어요.",
       });
     }
 }
@@ -774,7 +774,7 @@ export const CreatorMarketplaceResourceHistoryPageSchema = z
         context.addIssue({
           code: "custom",
           path: ["items", index],
-          message: "릴리스 이력 식별자와 순서는 중복될 수 없습니다.",
+          message: "릴리스 이력 식별자와 순서는 중복될 수 없어요.",
         });
       }
       ids.add(item.id);
@@ -783,14 +783,14 @@ export const CreatorMarketplaceResourceHistoryPageSchema = z
         context.addIssue({
           code: "custom",
           path: ["items", index, "selected"],
-          message: "선택 상태는 요청한 이력 기준 릴리스와 일치해야 합니다.",
+          message: "선택 상태는 요청한 이력 기준 릴리스와 일치해야 해요.",
         });
       }
       if (!page.anchor.listed && item.id === page.anchor.id) {
         context.addIssue({
           code: "custom",
           path: ["items", index, "id"],
-          message: "목록에서 내린 기준 릴리스는 공개 이력에 포함할 수 없습니다.",
+          message: "목록에서 내린 기준 릴리스는 공개 이력에 포함할 수 없어요.",
         });
       }
     }
@@ -812,14 +812,14 @@ export const CreatorMarketplacePackageModerationSnapshotSchema = z
       context.addIssue({
         code: "custom",
         path: ["hiddenAt"],
-        message: "패키지 숨김 상태와 숨김 시각이 일치해야 합니다.",
+        message: "패키지 숨김 상태와 숨김 시각이 일치해야 해요.",
       });
     }
     if (value.revision === 0 && value.state !== "active") {
       context.addIssue({
         code: "custom",
         path: ["revision"],
-        message: "초기 패키지 중재 상태는 공개 상태여야 합니다.",
+        message: "초기 패키지 중재 상태는 공개 상태여야 해요.",
       });
     }
   });
@@ -843,14 +843,14 @@ export const CreatorMarketplaceOwnedReleaseSchema = z
       context.addIssue({
         code: "custom",
         path: ["resource", "isOwner"],
-        message: "소유 릴리스에는 소유자 투영만 사용할 수 있습니다.",
+        message: "소유 릴리스에는 소유자 투영만 사용할 수 있어요.",
       });
     }
     if (value.hidden !== (value.packageModeration.state === "hidden")) {
       context.addIssue({
         code: "custom",
         path: ["hidden"],
-        message: "호환 숨김 값은 패키지 중재 상태에서 파생되어야 합니다.",
+        message: "호환 숨김 값은 패키지 중재 상태에서 파생되어야 해요.",
       });
     }
   });
@@ -1049,7 +1049,7 @@ export const CreatorMarketplaceResourceModerationQueueItemSchema = z
       context.addIssue({
         code: "custom",
         path: ["currentResource", "hidden"],
-        message: "리소스 호환 숨김 값은 현재 패키지 상태에서 파생되어야 합니다.",
+        message: "리소스 호환 숨김 값은 현재 패키지 상태에서 파생되어야 해요.",
       });
     }
     if (!item.currentPackage) return;
@@ -1060,7 +1060,7 @@ export const CreatorMarketplaceResourceModerationQueueItemSchema = z
       context.addIssue({
         code: "custom",
         path: ["currentPackage", "availability"],
-        message: "패키지 중재 상태와 공개 가용성 사유가 일치해야 합니다.",
+        message: "패키지 중재 상태와 공개 가용성 사유가 일치해야 해요.",
       });
     }
     if (
@@ -1071,7 +1071,7 @@ export const CreatorMarketplaceResourceModerationQueueItemSchema = z
       context.addIssue({
         code: "custom",
         path: ["currentPackage", "availability", "currentHead", "id"],
-        message: "공개 head와 중재 대상 head가 일치해야 합니다.",
+        message: "공개 head와 중재 대상 head가 일치해야 해요.",
       });
     }
   });
@@ -1125,14 +1125,14 @@ export const CreatorMarketplaceResourceModerationReceiptSchema = z
       context.addIssue({
         code: "custom",
         path: ["hidden"],
-        message: "응답 숨김 값은 패키지 중재 상태에서 파생되어야 합니다.",
+        message: "응답 숨김 값은 패키지 중재 상태에서 파생되어야 해요.",
       });
     }
     if (receipt.changed !== (receipt.decisionId !== null)) {
       context.addIssue({
         code: "custom",
         path: ["decisionId"],
-        message: "변경된 중재 응답에는 새 결정 식별자가 필요합니다.",
+        message: "변경된 중재 응답에는 새 결정 식별자가 필요해요.",
       });
     }
   });

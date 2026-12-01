@@ -85,11 +85,11 @@ export class HandoffProofAndGuestService {
     const episodeLabel = input.episodeLabel?.trim();
     const creatorName = input.creatorName?.trim();
     if (!workTitle || !episodeLabel || !creatorName) {
-      throw new BadRequestException("작품명, 회차, 작성자 정보가 필요합니다.");
+      throw new BadRequestException("작품명, 회차, 작성자 정보가 필요해요.");
     }
     if (!input.zeroUnauthorizedAiConfirmed) {
       throw new BadRequestException(
-        "무단 학습·미허가 생성물 미혼입 확인이 필요합니다.",
+        "무단 학습·미허가 생성물 미혼입 확인이 필요해요.",
       );
     }
     const assets = Array.isArray(input.verifiedAssets)
@@ -98,7 +98,7 @@ export class HandoffProofAndGuestService {
     const unverified = assets.find((a) => !a.licenseVerified);
     if (unverified) {
       throw new BadRequestException(
-        `사용권 미확인 소재(${unverified.assetName})가 남아 확인서를 발급할 수 없습니다.`,
+        `사용권 미확인 소재(${unverified.assetName})가 남아 확인서를 발급할 수 없어요.`,
       );
     }
 
@@ -145,7 +145,7 @@ export class HandoffProofAndGuestService {
   } {
     const cert = this.certificates.get(certificateId);
     if (!cert) {
-      throw new NotFoundException("발급된 납품 권리 확인서를 찾을 수 없습니다.");
+      throw new NotFoundException("발급된 납품 권리 확인서를 찾을 수 없어요.");
     }
     const valid = expectedDigest ? cert.sha256Digest === expectedDigest : true;
     return { valid, certificate: cert };
@@ -161,7 +161,7 @@ export class HandoffProofAndGuestService {
     const episodeCutLabel = input.episodeCutLabel?.trim();
     const createdByUserId = input.createdByUserId?.trim() || "studio-pd";
     if (!workspaceId || !episodeCutLabel) {
-      throw new BadRequestException("작업방 ID와 검수 대상 회차·컷 정보가 필요합니다.");
+      throw new BadRequestException("작업방 ID와 검수 대상 회차·컷 정보가 필요해요.");
     }
     const ttl = Math.min(Math.max(input.ttlHours ?? 48, 1), 168);
     const now = Date.now();
@@ -183,13 +183,13 @@ export class HandoffProofAndGuestService {
   private assertActiveGuestLink(token: string): GuestReviewLinkRecord {
     const link = this.guestLinks.get(token);
     if (!link) {
-      throw new NotFoundException("유효하지 않은 외부 검수 링크입니다.");
+      throw new NotFoundException("유효하지 않은 외부 검수 링크예요.");
     }
     if (link.status !== "active") {
-      throw new ForbiddenException("회수된 외부 검수 링크입니다.");
+      throw new ForbiddenException("회수된 외부 검수 링크예요.");
     }
     if (Date.parse(link.expiresAt) <= Date.now()) {
-      throw new ForbiddenException("열람 기한이 만료된 외부 검수 링크입니다.");
+      throw new ForbiddenException("열람 기한이 만료된 외부 검수 링크예요.");
     }
     return link;
   }
@@ -231,7 +231,7 @@ export class HandoffProofAndGuestService {
   revokeGuestReviewLink(token: string): GuestReviewLinkRecord {
     const link = this.guestLinks.get(token);
     if (!link) {
-      throw new NotFoundException("회수할 외부 검수 링크를 찾을 수 없습니다.");
+      throw new NotFoundException("회수할 외부 검수 링크를 찾을 수 없어요.");
     }
     const revoked: GuestReviewLinkRecord = {
       ...link,
@@ -249,7 +249,7 @@ export class HandoffProofAndGuestService {
   }): StudioByokPolicyRecord {
     const workspaceId = input.workspaceId?.trim();
     if (!workspaceId) {
-      throw new BadRequestException("작업방 ID가 필요합니다.");
+      throw new BadRequestException("작업방 ID가 필요해요.");
     }
     const record: StudioByokPolicyRecord = {
       workspaceId,

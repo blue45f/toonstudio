@@ -48,7 +48,7 @@ export function StudioMusicModeAndStarterSections({
           {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "1. 무엇을 만들까요?")}
         </h3>
         <p className="mt-1 text-xs leading-5 text-fg-3">
-          {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "사이트용 테마곡처럼 들리게 하려면 보컬 애니 OST를 선택하세요. 장면 BGM은 독서 집중용 연주곡에 맞춥니다.")}
+          {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "사이트용 테마곡처럼 들리게 하려면 보컬 애니 OST를 선택하세요. 장면 BGM은 독서 집중용 연주곡에 맞춰요.")}
         </p>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <button
@@ -99,7 +99,7 @@ export function StudioMusicModeAndStarterSections({
               {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "2. 애니 OST 스타터")}
             </h3>
             <p className="mt-1 text-xs text-fg-3">
-              {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "특정 기존 작품이나 가수를 모사하지 않고, 곡의 역할과 감정 구조만 빠르게 설정합니다.")}
+              {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "특정 기존 작품이나 가수를 모사하지 않고, 곡의 역할과 감정 구조만 빠르게 설정해요.")}
             </p>
           </div>
           <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -128,7 +128,7 @@ export function StudioMusicModeAndStarterSections({
                 : translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "2. 웹툰 장면 테마로 빠르게 시작")}
             </h3>
             <p className="mt-1 text-xs text-fg-3">
-              {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "테마를 누르면 악기·템포·강도·감정 곡선이 함께 설정됩니다.")}
+              {translateCurrentStaticSourceText("domains.creator.music.StudioMusicPage", "ko", "테마를 누르면 악기, 템포, 강도, 감정 곡선이 함께 정해져요.")}
             </p>
           </div>
         </div>
@@ -252,7 +252,7 @@ export function StudioMusicLibrarySection({
         {translateCurrentStaticSourceText(
           "domains.creator.music.StudioMusicPage",
           "ko",
-          "이 브라우저·기기에 저장되는 개인 보관함입니다. 다른 기기와 동기화되지 않으며 브라우저 데이터 삭제 시 사라질 수 있어 MP3를 별도로 보관해 주세요.",
+          "이 브라우저·기기에 저장되는 개인 보관함이에요. 다른 기기와 동기화되지 않으며 브라우저 데이터 삭제 시 사라질 수 있어 MP3를 별도로 보관해 주세요.",
         )}
       </p>
 
@@ -262,7 +262,7 @@ export function StudioMusicLibrarySection({
             {translateCurrentStaticSourceText(
               "domains.creator.music.StudioMusicPage",
               "ko",
-              "보관함을 확인하지 못해 새 유료 생성을 잠시 막았습니다. 위의 ‘보관함 다시 확인’을 눌러 주세요.",
+              "보관함을 확인하지 못해 새 유료 생성을 잠시 막았어요. 위의 ‘보관함 다시 확인’을 눌러 주세요.",
             )}
           </p>
           <p className="mt-2">{loadError}</p>
@@ -279,7 +279,7 @@ export function StudioMusicLibrarySection({
           {translateCurrentStaticSourceText(
             "domains.creator.music.StudioMusicPage",
             "ko",
-            "곡 있습니다. ‘기기에 다시 저장’은 새 생성 요청을 보내지 않습니다. 화면을 떠나기 전에 MP3도 보관해 주세요.",
+            "곡 있어요. ‘기기에 다시 저장’은 새 생성 요청을 보내지 않아요. 화면을 떠나기 전에 MP3도 보관해 주세요.",
           )}
         </p>
       ) : null}
@@ -349,12 +349,12 @@ export function StudioMusicLibrarySection({
               ? translateCurrentStaticSourceText(
                   "domains.creator.music.StudioMusicPage",
                   "ko",
-                  "음원 생성이 완료되어 기기 저장 결과를 확인하고 있습니다. MP3 다운로드는 지금도 가능합니다.",
+                  "음원 생성이 완료되어 기기 저장 결과를 확인하고 있어요. MP3 다운로드는 지금도 가능해요.",
                 )
               : translateCurrentStaticSourceText(
                   "domains.creator.music.StudioMusicPage",
                   "ko",
-                  "장면에 맞는 음악을 생성하고 있습니다. 이 화면에서 결과를 받은 뒤 기기 보관함에 저장합니다.",
+                  "장면에 맞는 음악을 생성하고 있어요. 이 화면에서 결과를 받은 뒤 기기 보관함에 저장해요.",
                 )}
           </p>
         ) : null}
@@ -363,7 +363,7 @@ export function StudioMusicLibrarySection({
             {translateCurrentStaticSourceText(
               "domains.creator.music.StudioMusicPage",
               "ko",
-              "장면의 감정과 길이에 맞는 독창적인 가사 초안을 작성하고 있습니다.",
+              "장면의 감정과 길이에 맞는 독창적인 가사 초안을 작성하고 있어요.",
             )}
           </p>
         ) : null}
@@ -423,7 +423,7 @@ export function StudioMusicLibrarySection({
             {translateCurrentStaticSourceText(
               "domains.creator.music.StudioMusicPage",
               "ko",
-              "실제로 생성된 음원만 이곳에 표시됩니다.",
+              "실제로 생성된 음원만 이곳에 표시돼요.",
             )}
           </p>
         </div>
@@ -442,7 +442,7 @@ export function StudioMusicLibrarySection({
           {translateCurrentStaticSourceText(
             "domains.creator.music.StudioMusicPage",
             "ko",
-            "음악을 만든 후 MP3와 제작 정보를 별도로 보관하세요. 작품에 연결해 만든 곡은 위 게시 연결에서 직접 호스팅한 지속적인 HTTPS MP3 주소를 저장하면 효과툰 독자용 BGM으로 이어집니다. 사이트 전역 OST 승격은 별도 운영 검수를 거칩니다.",
+            "음악을 만든 후 MP3와 제작 정보를 별도로 보관하세요. 작품에 연결해 만든 곡은 위 게시 연결에서 직접 호스팅한 지속적인 HTTPS MP3 주소를 저장하면 효과툰 독자용 BGM으로 이어져요. 사이트 전역 OST 승격은 별도 운영 검수를 거쳐요.",
           )}
         </p>
         <a
@@ -461,7 +461,7 @@ export function StudioMusicLibrarySection({
           {translateCurrentStaticSourceText(
             "domains.creator.music.StudioMusicPage",
             "ko",
-            "상용 이용 범위는 공급자 요금제·용도에 따라 달라집니다. 모든 배포·재판매에 대한 권리를 보장하지 않습니다.",
+            "상업적으로 쓸 수 있는 범위는 공급자 요금제와 용도에 따라 달라요. 모든 배포나 재판매 권리를 보장하지는 않아요.",
           )}
         </p>
       </aside>

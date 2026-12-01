@@ -85,7 +85,7 @@ export class IntegrationRuntimeService {
   ) {
     const record = await this.productionService.getProject(actorUserId, projectId);
     if (write && !record.access.edit) {
-      throw new ForbiddenException("프로젝트 편집 권한이 필요합니다.");
+      throw new ForbiddenException("프로젝트 편집 권한이 필요해요.");
     }
     return record;
   }
@@ -114,7 +114,7 @@ export class IntegrationRuntimeService {
     if (error instanceof IntegrationRuntimeDailyQuotaError) {
       throw new HttpException({
         code: "integration_runtime_daily_quota_exceeded",
-        message: "오늘 실행 가능한 외부 연동 횟수를 모두 사용했습니다.",
+        message: "오늘 실행 가능한 외부 연동 횟수를 모두 사용했어요.",
         limit: error.limit,
         resetAt: error.resetAt.toISOString(),
       }, HttpStatus.TOO_MANY_REQUESTS);
@@ -122,15 +122,15 @@ export class IntegrationRuntimeService {
     if (error instanceof IntegrationRuntimeMutationConflictError) {
       throw new ConflictException({
         code: "idempotency_key_reuse",
-        message: "같은 외부 연동 요청 ID가 다른 내용에 사용되었습니다.",
+        message: "같은 외부 연동 요청 ID가 다른 내용에 사용됐어요.",
       });
     }
     if (error instanceof IntegrationRuntimeMutationInFlightError) {
       throw new ConflictException({
         code: `integration_${error.state}`,
         message: error.state === "uncertain"
-          ? "외부 서비스 처리 결과가 불확실합니다. 공급자 상태를 확인한 뒤 새 요청 ID로 재조정해 주세요."
-          : "같은 외부 연동 요청이 아직 처리 중입니다.",
+          ? "외부 서비스 처리 결과가 불확실해요. 공급자 상태를 확인한 뒤 새 요청 ID로 재조정해 주세요."
+          : "같은 외부 연동 요청이 아직 처리 중이에요.",
         state: error.state,
         externalId: error.externalId,
       });
@@ -190,7 +190,7 @@ export class IntegrationRuntimeService {
     if (!connector.configured) {
       throw new ServiceUnavailableException({
         code: `${connector.providerId}_not_configured`,
-        message: "외부 공급자 실행 설정이 완료되지 않았습니다.",
+        message: "외부 공급자 실행 설정이 완료되지 않았어요.",
       });
     }
 
@@ -270,7 +270,7 @@ export class IntegrationRuntimeService {
       if (error instanceof IntegrationRuntimeConfigurationError) {
         throw new ServiceUnavailableException({
           code: classified.code,
-          message: "외부 공급자 실행 설정이 완료되지 않았습니다.",
+          message: "외부 공급자 실행 설정이 완료되지 않았어요.",
         });
       }
       throw new BadGatewayException({
@@ -278,8 +278,8 @@ export class IntegrationRuntimeService {
         state: classified.uncertain ? "uncertain" : "failed",
         providerStatus: classified.status,
         message: classified.uncertain
-          ? "외부 서비스 결과가 불확실합니다. 자동 재실행하지 말고 공급자 상태를 확인해 주세요."
-          : "외부 서비스가 요청을 거부했습니다. 입력과 공급자 권한을 확인해 주세요.",
+          ? "외부 서비스 결과가 불확실해요. 자동 재실행하지 말고 공급자 상태를 확인해 주세요."
+          : "외부 서비스가 요청을 거부했어요. 입력과 공급자 권한을 확인해 주세요.",
       });
     }
   }

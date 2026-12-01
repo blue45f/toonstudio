@@ -147,7 +147,7 @@ export function inspectStudioLinked3dPassPng(
 export function studioLinked3dPassLocator(
   hash: `sha256:${string}`,
 ): `studio-opfs-cas:sha256:${string}` {
-  if (!SHA256_PATTERN.test(hash)) passError("invalid-input", "3D 패스 hash가 올바르지 않습니다.");
+  if (!SHA256_PATTERN.test(hash)) passError("invalid-input", "3D 패스 hash가 올바르지 않아요.");
   return `${STUDIO_LINKED_3D_PASS_LOCATOR_PREFIX}${hash.slice("sha256:".length)}`;
 }
 
@@ -187,7 +187,7 @@ export function computeStudioLinked3dSceneRevisionSignatures(
   scene: StudioBg3dSceneDocument,
 ): StudioLinked3dSceneRevisionSignatures {
   const serialized = serializeStudioBg3dSceneDocument(scene);
-  if (!serialized) passError("invalid-input", "canonical 3D Scene revision을 직렬화하지 못했습니다.");
+  if (!serialized) passError("invalid-input", "canonical 3D Scene revision을 직렬화하지 못했어요.");
   const attachmentHashById = new Map(scene.attachments.map((attachment) => [
     attachment.id,
     attachment.hash,

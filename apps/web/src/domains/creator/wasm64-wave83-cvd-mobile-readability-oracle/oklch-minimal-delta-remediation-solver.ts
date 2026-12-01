@@ -545,7 +545,7 @@ function auditTextSurface(params: {
     issues.push({
       code: "wcag-contrast-low", severity: "critical", targetId: id, targetKind: kind, targetLabel: label,
       measuredValue: round2(remediation.beforeWcagRatio), requiredValue: minWcag,
-      messageKo: `${surfaceKo} '${label}' 명암비가 ${remediation.beforeWcagRatio.toFixed(2)}:1로 기준(${minWcag.toFixed(1)}:1)보다 낮습니다.`,
+      messageKo: `${surfaceKo} '${label}' 명암비가 ${remediation.beforeWcagRatio.toFixed(2)}:1로 기준(${minWcag.toFixed(1)}:1)보다 낮아요.`,
     });
   }
   if (remediation.beforeOutdoorWcagRatio < minOutdoor) {
@@ -554,14 +554,14 @@ function auditTextSurface(params: {
       severity: kind === "speech-balloon" && remediation.beforeWcagRatio < minWcag ? "critical" : "warning",
       targetId: id, targetKind: kind, targetLabel: label,
       measuredValue: round2(remediation.beforeOutdoorWcagRatio), requiredValue: minOutdoor,
-      messageKo: `야외 반사광 환경에서 ${surfaceKo} '${label}' 명암비가 ${remediation.beforeOutdoorWcagRatio.toFixed(2)}:1까지 떨어집니다.`,
+      messageKo: `야외 반사광 환경에서 ${surfaceKo} '${label}' 명암비가 ${remediation.beforeOutdoorWcagRatio.toFixed(2)}:1까지 떨어져요.`,
     });
   }
   if (remediation.beforeCvd.worstCoreCvdDeltaE < th.cvdMinDeltaE) {
     issues.push({
       code: "cvd-separation-collapsed", severity: "critical", targetId: id, targetKind: kind, targetLabel: label,
       measuredValue: round2(remediation.beforeCvd.worstCoreCvdDeltaE), requiredValue: th.cvdMinDeltaE,
-      messageKo: `색각이상 시야에서 ${surfaceKo} '${label}' 색차(ΔE ${remediation.beforeCvd.worstCoreCvdDeltaE.toFixed(1)})가 기준(${th.cvdMinDeltaE}) 미만입니다.`,
+      messageKo: `색각이상 시야에서 ${surfaceKo} '${label}' 색차(ΔE ${remediation.beforeCvd.worstCoreCvdDeltaE.toFixed(1)})가 기준(${th.cvdMinDeltaE}) 미만이에요.`,
     });
   }
 
@@ -572,7 +572,7 @@ function auditTextSurface(params: {
       code: "mobile-font-too-small", severity: effFont < 11 ? "critical" : "warning",
       targetId: id, targetKind: kind, targetLabel: label,
       measuredValue: round2(effFont), requiredValue: th.minEffectiveFontSizePx,
-      messageKo: `${params.mobileViewportWidthPx}px 모바일에서 ${surfaceKo} '${label}' 글자가 ${effFont.toFixed(1)}px로 축소됩니다(원고 ${recFont}px 이상 권장).`,
+      messageKo: `${params.mobileViewportWidthPx}px 모바일에서 ${surfaceKo} '${label}' 글자가 ${effFont.toFixed(1)}px로 축소돼요(원고 ${recFont}px 이상 권장).`,
     });
   }
 
@@ -585,7 +585,7 @@ function auditTextSurface(params: {
     issues.push({
       code: "mobile-hairline-vanishing", severity: "warning", targetId: id, targetKind: kind, targetLabel: label,
       measuredValue: round2(effStroke), requiredValue: th.minEffectiveStrokeWidthPx,
-      messageKo: `${params.mobileViewportWidthPx}px 축소 시 ${surfaceKo} '${label}' 선폭이 ${effStroke.toFixed(2)}px로 흐려집니다(원고 ${recStroke}px 이상 권장).`,
+      messageKo: `${params.mobileViewportWidthPx}px 축소 시 ${surfaceKo} '${label}' 선폭이 ${effStroke.toFixed(2)}px로 흐려져요(원고 ${recStroke}px 이상 권장).`,
     });
   }
 
@@ -660,7 +660,7 @@ export function auditAndSuggestMinimalReadabilityFixes(input: WebtoonCutReadabil
       issues.push({
         code: "cvd-separation-collapsed", severity: "critical", targetId: p.id, targetKind: "character-silhouette", targetLabel: p.label,
         measuredValue: round2(remediation.beforeCvd.worstCoreCvdDeltaE), requiredValue: thresholds.cvdMinDeltaE,
-        messageKo: `캐릭터·배경 '${p.label}' 쌍이 색각이상 시야에서 겹쳐 보입니다(최저 ΔE ${remediation.beforeCvd.worstCoreCvdDeltaE.toFixed(1)} < 기준 ${thresholds.cvdMinDeltaE}).`,
+        messageKo: `캐릭터·배경 '${p.label}' 쌍이 색각이상 시야에서 겹쳐 보여요(최저 ΔE ${remediation.beforeCvd.worstCoreCvdDeltaE.toFixed(1)} < 기준 ${thresholds.cvdMinDeltaE}).`,
       });
     }
     const effLine = p.lineartWidthPx !== undefined ? Math.max(0, p.lineartWidthPx) * downsampleScale : null;
@@ -672,7 +672,7 @@ export function auditAndSuggestMinimalReadabilityFixes(input: WebtoonCutReadabil
       issues.push({
         code: "mobile-hairline-vanishing", severity: "warning", targetId: p.id, targetKind: "character-silhouette", targetLabel: p.label,
         measuredValue: round2(effLine), requiredValue: thresholds.minEffectiveStrokeWidthPx,
-        messageKo: `캐릭터 '${p.label}' 선화가 ${mobileViewportWidthPx}px 축소 시 ${effLine.toFixed(2)}px로 뭉개집니다(원고 ${recLine}px 이상 권장).`,
+        messageKo: `캐릭터 '${p.label}' 선화가 ${mobileViewportWidthPx}px 축소 시 ${effLine.toFixed(2)}px로 뭉개져요(원고 ${recLine}px 이상 권장).`,
       });
     }
     allIssues.push(...issues);

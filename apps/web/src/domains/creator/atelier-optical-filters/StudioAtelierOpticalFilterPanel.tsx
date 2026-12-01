@@ -312,7 +312,7 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
     setIntensity(preset.defaultIntensity);
     notifyPipeline(
       buildEval({ presetId: nextId, stack: nextStack, intensity: preset.defaultIntensity }),
-      `${preset.titleKo} 프리셋과 추천 비파괴 필터 스택을 적용했습니다.`,
+      `${preset.titleKo} 프리셋과 추천 비파괴 필터 스택을 적용했어요.`,
       `Applied ${preset.titleEn} preset and its non-destructive filter stack.`,
     );
   };
@@ -323,7 +323,7 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
     setStack(nextStack);
     notifyPipeline(
       buildEval({ stack: nextStack }),
-      `${preset.titleKo} 단계를 ${enabled ? "활성화" : "비활성화"}했습니다.`,
+      `${preset.titleKo} 단계를 ${enabled ? "활성화" : "비활성화"}했어요.`,
       `${enabled ? "Enabled" : "Disabled"} ${preset.titleEn} stage.`,
     );
   };
@@ -338,7 +338,7 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
     setStack(nextStack);
     notifyPipeline(
       buildEval({ stack: nextStack }),
-      `${preset.titleKo} 실행 순서를 ${targetIndex + 1}번으로 이동했습니다.`,
+      `${preset.titleKo} 실행 순서를 ${targetIndex + 1}번으로 이동했어요.`,
       `Moved ${preset.titleEn} to execution slot ${targetIndex + 1}.`,
     );
   };
@@ -358,7 +358,7 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
         paperReliefStrength: 0.72, screenAngleDeg: initialScreenAngle, blueNoiseJitter: 0.85,
         lutSize: initialLutSize, toneAngleDeg: 14, skinToneProtection: 0.9, centerSafeRadius: 0.42, splitCurtainPercent: initialSplit,
       }),
-      "AtelierFilter 기본 광학 설정과 비파괴 스택을 복원했습니다.",
+      "AtelierFilter 기본 광학 설정과 비파괴 스택을 복원했어요.",
       "Restored default AtelierFilter optical settings and non-destructive stack.",
     );
   };
@@ -384,7 +384,7 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
       const [copied, delivered] = await Promise.all([clipboardResult, exportResult]);
       if (!mounted.current) return;
       if (currentEvaluation.current !== snapshot) {
-        setStatusMessage(pick("이전 구성의 복사 요청이 끝났습니다. 현재 구성을 다시 복사해 주세요.", "The previous configuration request finished. Copy the current configuration again."));
+        setStatusMessage(pick("이전 구성의 복사 요청이 끝났어요. 현재 구성을 다시 복사해 주세요.", "The previous configuration request finished. Copy the current configuration again."));
         return;
       }
       setCopiedTarget(copied ? target : "none");
@@ -395,8 +395,8 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
       ];
       setCopyError(failures.join(" "));
       setStatusMessage(copied
-        ? pick(`${target.toUpperCase()} 소스를 클립보드에 복사했습니다.`, `Copied ${target.toUpperCase()} source to the clipboard.`)
-        : pick(`${target.toUpperCase()} 복사를 완료하지 못했습니다.`, `${target.toUpperCase()} copy did not complete.`));
+        ? pick(`${target.toUpperCase()} 소스를 클립보드에 복사했어요.`, `Copied ${target.toUpperCase()} source to the clipboard.`)
+        : pick(`${target.toUpperCase()} 복사를 완료하지 못했어요.`, `${target.toUpperCase()} copy did not complete.`));
     } finally {
       copyInFlight.current = false;
       if (mounted.current) setCopyPending(false);
@@ -482,7 +482,7 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
               valueText={`${splitCurtainPercent}%`} min={0} max={100} step={1} value={splitCurtainPercent}
               onChange={(v) => {
                 setSplitCurtainPercent(v);
-                notifyPipeline(buildEval({ splitCurtainPercent: v }), `스플릿 커튼을 ${v}%로 이동했습니다.`, `Moved split curtain to ${v}%.`);
+                notifyPipeline(buildEval({ splitCurtainPercent: v }), `스플릿 커튼을 ${v}%로 이동했어요.`, `Moved split curtain to ${v}%.`);
               }}
             />
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={pick("커튼 빠른 이동", "Quick curtain presets")}>
@@ -496,7 +496,7 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
                   aria-pressed={splitCurtainPercent === opt.val}
                   onClick={() => {
                     setSplitCurtainPercent(opt.val);
-                    notifyPipeline(buildEval({ splitCurtainPercent: opt.val }), `스플릿 커튼을 ${opt.val}%로 맞췄습니다.`, `Set split curtain to ${opt.val}%.`);
+                    notifyPipeline(buildEval({ splitCurtainPercent: opt.val }), `스플릿 커튼을 ${opt.val}%로 맞췄어요.`, `Set split curtain to ${opt.val}%.`);
                   }}
                   className={`${splitCurtainPercent === opt.val ? BTN_ACTIVE : BTN_OUTLINE} tabular-nums`}
                 >
@@ -558,7 +558,7 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
                     <div className="flex shrink-0 items-center gap-1">
                       <button
                         type="button" data-testid={`stack-up-${item.id}`} disabled={idx === 0}
-                        title={idx === 0 ? pick("이미 최상단 실행 순서입니다", "Already at first stage") : pick("위로 이동", "Move up")}
+                        title={idx === 0 ? pick("이미 최상단 실행 순서예요", "Already at first stage") : pick("위로 이동", "Move up")}
                         aria-label={pick(`${preset.titleKo} 위로 이동`, `Move ${preset.titleEn} up`)}
                         onClick={() => handleMoveStage(idx, -1)} className={BTN_ICON}
                       >
@@ -566,7 +566,7 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
                       </button>
                       <button
                         type="button" data-testid={`stack-down-${item.id}`} disabled={idx === stack.length - 1}
-                        title={idx === stack.length - 1 ? pick("이미 최하단 실행 순서입니다", "Already at last stage") : pick("아래로 이동", "Move down")}
+                        title={idx === stack.length - 1 ? pick("이미 최하단 실행 순서예요", "Already at last stage") : pick("아래로 이동", "Move down")}
                         aria-label={pick(`${preset.titleKo} 아래로 이동`, `Move ${preset.titleEn} down`)}
                         onClick={() => handleMoveStage(idx, 1)} className={BTN_ICON}
                       >
@@ -594,7 +594,7 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
                   key={blades} type="button" data-testid={`aperture-blades-${blades}`} aria-pressed={apertureBlades === blades}
                   onClick={() => {
                     setApertureBlades(blades);
-                    notifyPipeline(buildEval({ apertureBlades: blades }), `조리개를 ${blades}날 다각형으로 전환했습니다.`, `Switched aperture to ${blades} blades.`);
+                    notifyPipeline(buildEval({ apertureBlades: blades }), `조리개를 ${blades}날 다각형으로 전환했어요.`, `Switched aperture to ${blades} blades.`);
                   }}
                   className={`${apertureBlades === blades ? BTN_ACTIVE : BTN_OUTLINE} tabular-nums`}
                 >
@@ -606,7 +606,7 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
                   key={deg} type="button" data-testid={`screen-angle-${deg}`} aria-pressed={screenAngleDeg === deg}
                   onClick={() => {
                     setScreenAngleDeg(deg);
-                    notifyPipeline(buildEval({ screenAngleDeg: deg }), `스크린톤 로제트 각도를 ${deg}°로 맞췄습니다.`, `Set screentone rosette angle to ${deg}°.`);
+                    notifyPipeline(buildEval({ screenAngleDeg: deg }), `스크린톤 로제트 각도를 ${deg}°로 맞췄어요.`, `Set screentone rosette angle to ${deg}°.`);
                   }}
                   className={`${screenAngleDeg === deg ? BTN_ACTIVE : BTN_OUTLINE} tabular-nums`}
                 >
@@ -618,7 +618,7 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
                   key={sz} type="button" data-testid={`lut-size-${sz}`} aria-pressed={lutSize === sz}
                   onClick={() => {
                     setLutSize(sz);
-                    notifyPipeline(buildEval({ lutSize: sz }), `3D 테트라헤드랄 LUT를 ${sz}³ 격자로 변경했습니다.`, `Switched 3D tetrahedral LUT to ${sz}³ lattice.`);
+                    notifyPipeline(buildEval({ lutSize: sz }), `3D 테트라헤드랄 LUT를 ${sz}³ 격자로 변경했어요.`, `Switched 3D tetrahedral LUT to ${sz}³ lattice.`);
                   }}
                   className={`${lutSize === sz ? BTN_ACTIVE : BTN_OUTLINE} tabular-nums`}
                 >
@@ -628,14 +628,14 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
             </div>
 
             <div className="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-2">
-              <RangeSlider id={`${fieldPrefix}-intensity`} testId="slider-filter-intensity" label={pick("필터 종합 강도", "Master Intensity")} valueText={`${Math.round(intensity * 100)}%`} min={0} max={1} step={0.02} value={intensity} onChange={(v) => { setIntensity(v); notifyPipeline(buildEval({ intensity: v }), `필터 강도를 ${Math.round(v * 100)}%로 조정했습니다.`, `Set filter intensity to ${Math.round(v * 100)}%.`); }} />
-              <RangeSlider id={`${fieldPrefix}-depth`} testId="slider-focus-depth" label={pick("깊이 포커스 플레인", "Focus Depth Plane")} valueText={focusDepth.toFixed(2)} min={0} max={1} step={0.05} value={focusDepth} onChange={(v) => { setFocusDepth(v); notifyPipeline(buildEval({ focusDepth: v }), `초점 깊이를 ${v.toFixed(2)}로 조정했습니다.`, `Set focus depth to ${v.toFixed(2)}.`); }} />
-              <RangeSlider id={`${fieldPrefix}-aberration`} testId="slider-spherical-aberration" label={pick("조리개 구면수차 링", "Spherical Aberration")} valueText={`${Math.round(sphericalAberration * 100)}%`} min={0} max={1} step={0.05} value={sphericalAberration} onChange={(v) => { setSphericalAberration(v); notifyPipeline(buildEval({ sphericalAberration: v }), `구면수차 링을 ${Math.round(v * 100)}%로 조정했습니다.`, `Set spherical aberration to ${Math.round(v * 100)}%.`); }} />
-              <RangeSlider id={`${fieldPrefix}-tone`} testId="slider-tone-angle" label={pick("OKLCH 톤 각도", "OKLCH Tone Angle")} valueText={`${toneAngleDeg > 0 ? "+" : ""}${toneAngleDeg}°`} min={-45} max={45} step={1} value={toneAngleDeg} onChange={(v) => { setToneAngleDeg(v); notifyPipeline(buildEval({ toneAngleDeg: v }), `OKLCH 톤 각도를 ${v}°로 변경했습니다.`, `Set OKLCH tone angle to ${v}°.`); }} />
-              <RangeSlider id={`${fieldPrefix}-paper`} testId="slider-paper-relief" label={pick("종이 요철 할레이션", "Paper Relief Glow")} valueText={`${Math.round(paperReliefStrength * 100)}%`} min={0} max={1} step={0.05} value={paperReliefStrength} onChange={(v) => { setPaperReliefStrength(v); notifyPipeline(buildEval({ paperReliefStrength: v }), `종이 요철 감응을 ${Math.round(v * 100)}%로 설정했습니다.`, `Set paper relief sensitivity to ${Math.round(v * 100)}%.`); }} />
-              <RangeSlider id={`${fieldPrefix}-noise`} testId="slider-blue-noise" label={pick("블루노이즈 무모아레", "Blue-Noise Anti-Moiré")} valueText={`${Math.round(blueNoiseJitter * 100)}%`} min={0} max={1} step={0.05} value={blueNoiseJitter} onChange={(v) => { setBlueNoiseJitter(v); notifyPipeline(buildEval({ blueNoiseJitter: v }), `블루노이즈 디더링을 ${Math.round(v * 100)}%로 설정했습니다.`, `Set blue-noise jitter to ${Math.round(v * 100)}%.`); }} />
-              <RangeSlider id={`${fieldPrefix}-skin`} testId="slider-skin-protection" label={pick("피부톤 보호 벡터스코프", "Skin-Tone Protection")} valueText={`${Math.round(skinToneProtection * 100)}%`} min={0} max={1} step={0.05} value={skinToneProtection} onChange={(v) => { setSkinToneProtection(v); notifyPipeline(buildEval({ skinToneProtection: v }), `피부톤 보호를 ${Math.round(v * 100)}%로 조정했습니다.`, `Set skin-tone protection to ${Math.round(v * 100)}%.`); }} />
-              <RangeSlider id={`${fieldPrefix}-safe`} testId="slider-center-safe" label={pick("얼굴 중앙 분산 보호 반경", "Face Center Safe Radius")} valueText={centerSafeRadius.toFixed(2)} min={0.2} max={0.65} step={0.05} value={centerSafeRadius} onChange={(v) => { setCenterSafeRadius(v); notifyPipeline(buildEval({ centerSafeRadius: v }), `얼굴 중앙 보호 반경을 ${v.toFixed(2)}로 조정했습니다.`, `Set face center safe radius to ${v.toFixed(2)}.`); }} />
+              <RangeSlider id={`${fieldPrefix}-intensity`} testId="slider-filter-intensity" label={pick("필터 종합 강도", "Master Intensity")} valueText={`${Math.round(intensity * 100)}%`} min={0} max={1} step={0.02} value={intensity} onChange={(v) => { setIntensity(v); notifyPipeline(buildEval({ intensity: v }), `필터 강도를 ${Math.round(v * 100)}%로 조정했어요.`, `Set filter intensity to ${Math.round(v * 100)}%.`); }} />
+              <RangeSlider id={`${fieldPrefix}-depth`} testId="slider-focus-depth" label={pick("깊이 포커스 플레인", "Focus Depth Plane")} valueText={focusDepth.toFixed(2)} min={0} max={1} step={0.05} value={focusDepth} onChange={(v) => { setFocusDepth(v); notifyPipeline(buildEval({ focusDepth: v }), `초점 깊이를 ${v.toFixed(2)}로 조정했어요.`, `Set focus depth to ${v.toFixed(2)}.`); }} />
+              <RangeSlider id={`${fieldPrefix}-aberration`} testId="slider-spherical-aberration" label={pick("조리개 구면수차 링", "Spherical Aberration")} valueText={`${Math.round(sphericalAberration * 100)}%`} min={0} max={1} step={0.05} value={sphericalAberration} onChange={(v) => { setSphericalAberration(v); notifyPipeline(buildEval({ sphericalAberration: v }), `구면수차 링을 ${Math.round(v * 100)}%로 조정했어요.`, `Set spherical aberration to ${Math.round(v * 100)}%.`); }} />
+              <RangeSlider id={`${fieldPrefix}-tone`} testId="slider-tone-angle" label={pick("OKLCH 톤 각도", "OKLCH Tone Angle")} valueText={`${toneAngleDeg > 0 ? "+" : ""}${toneAngleDeg}°`} min={-45} max={45} step={1} value={toneAngleDeg} onChange={(v) => { setToneAngleDeg(v); notifyPipeline(buildEval({ toneAngleDeg: v }), `OKLCH 톤 각도를 ${v}°로 변경했어요.`, `Set OKLCH tone angle to ${v}°.`); }} />
+              <RangeSlider id={`${fieldPrefix}-paper`} testId="slider-paper-relief" label={pick("종이 요철 할레이션", "Paper Relief Glow")} valueText={`${Math.round(paperReliefStrength * 100)}%`} min={0} max={1} step={0.05} value={paperReliefStrength} onChange={(v) => { setPaperReliefStrength(v); notifyPipeline(buildEval({ paperReliefStrength: v }), `종이 요철 감응을 ${Math.round(v * 100)}%로 설정했어요.`, `Set paper relief sensitivity to ${Math.round(v * 100)}%.`); }} />
+              <RangeSlider id={`${fieldPrefix}-noise`} testId="slider-blue-noise" label={pick("블루노이즈 무모아레", "Blue-Noise Anti-Moiré")} valueText={`${Math.round(blueNoiseJitter * 100)}%`} min={0} max={1} step={0.05} value={blueNoiseJitter} onChange={(v) => { setBlueNoiseJitter(v); notifyPipeline(buildEval({ blueNoiseJitter: v }), `블루노이즈 디더링을 ${Math.round(v * 100)}%로 설정했어요.`, `Set blue-noise jitter to ${Math.round(v * 100)}%.`); }} />
+              <RangeSlider id={`${fieldPrefix}-skin`} testId="slider-skin-protection" label={pick("피부톤 보호 벡터스코프", "Skin-Tone Protection")} valueText={`${Math.round(skinToneProtection * 100)}%`} min={0} max={1} step={0.05} value={skinToneProtection} onChange={(v) => { setSkinToneProtection(v); notifyPipeline(buildEval({ skinToneProtection: v }), `피부톤 보호를 ${Math.round(v * 100)}%로 조정했어요.`, `Set skin-tone protection to ${Math.round(v * 100)}%.`); }} />
+              <RangeSlider id={`${fieldPrefix}-safe`} testId="slider-center-safe" label={pick("얼굴 중앙 분산 보호 반경", "Face Center Safe Radius")} valueText={centerSafeRadius.toFixed(2)} min={0.2} max={0.65} step={0.05} value={centerSafeRadius} onChange={(v) => { setCenterSafeRadius(v); notifyPipeline(buildEval({ centerSafeRadius: v }), `얼굴 중앙 보호 반경을 ${v.toFixed(2)}로 조정했어요.`, `Set face center safe radius to ${v.toFixed(2)}.`); }} />
             </div>
           </div>
         </div>
@@ -656,7 +656,7 @@ export function StudioAtelierOpticalFilterPanel(props: StudioAtelierOpticalFilte
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-fg-2">
             <span className="inline-flex items-center gap-1.5">
               <Eye className="h-3.5 w-3.5 text-cool" aria-hidden="true" />
-              {pick("현재 비파괴 필터 스택 순서·조리개 날 수·LUT 격자·커튼 비율이 실시간 반영된 WGSL 소스입니다.", "WGSL source dynamically reflects active filter order, aperture blades, LUT lattice, and curtain ratio.")}
+              {pick("지금 비파괴 필터 스택 순서, 조리개 날 수, LUT 격자, 커튼 비율이 바로 반영된 WGSL 소스예요.", "WGSL source dynamically reflects active filter order, aperture blades, LUT lattice, and curtain ratio.")}
             </span>
             <button type="button" data-testid="copy-wgsl-btn" onClick={() => void handleCopyPayload("wgsl")} disabled={copyPending} aria-busy={copyPending} className={BTN_OUTLINE}>
               {copiedTarget === "wgsl" ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}

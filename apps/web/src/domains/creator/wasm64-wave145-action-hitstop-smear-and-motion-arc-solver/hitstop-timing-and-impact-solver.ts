@@ -439,7 +439,7 @@ export function compileActionImpactSequence(
     appliedFlashCount = 0;
     hitStopFreezeFrames = baseHitStopFreezeFrames + Math.min(2, baseImpactFlashFrames);
     warningsKo.push(
-      "저모션 설정(prefers-reduced-motion)에 따라 카메라 셰이크를 0px로 끄고 고대비 스트로브 플래시 대신 정적 집중선·잔상 스틸 프레임으로 무손실 전환했습니다.",
+      "저모션 설정(prefers-reduced-motion)에 따라 카메라 셰이크를 0px로 끄고 고대비 스트로브 플래시 대신 정적 집중선·잔상 스틸 프레임으로 무손실 전환했어요.",
     );
   } else {
     const rateExceeded = requestedFlashRateHz > WCAG_MAX_IMPACT_FLASH_RATE_HZ + 1e-6;
@@ -454,7 +454,7 @@ export function compileActionImpactSequence(
         appliedFlashCount = Math.min(WCAG_MAX_IMPACT_FLASH_RATE_HZ, maxSafeFlashes);
       }
       warningsKo.push(
-        `요청한 임팩트 플래시 빈도(${requestedFlashRateHz.toFixed(1)}Hz, ${requestedFlashCount}회)가 WCAG 2.3.1 광과민 안전 상한(3.0Hz)을 넘어 1초 구간 ${appliedFlashCount}회(3.0Hz 이하)로 자동 제한했습니다.`,
+        `요청한 임팩트 플래시 빈도(${requestedFlashRateHz.toFixed(1)}Hz, ${requestedFlashCount}회)가 WCAG 2.3.1 광과민 안전 상한(3.0Hz)을 넘어 1초 구간 ${appliedFlashCount}회(3.0Hz 이하)로 자동 제한했어요.`,
       );
     }
   }

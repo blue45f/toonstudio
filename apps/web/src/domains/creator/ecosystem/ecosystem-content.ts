@@ -9,18 +9,18 @@ export interface SceneRecipe { id: string; title: string; environment: SceneEnvi
 export interface SampleWork { id: string; title: string; genre: string; description: string; scenes: readonly string[]; lines: readonly (readonly [string, string])[]; }
 export const ORIGINAL_CONTENT_CREDIT = "ToonStudio 자체 벡터 예제 · 제3자 이미지·생성형 이미지 미사용 · 모든 요소 편집 가능";
 export const SCENE_RECIPES: readonly SceneRecipe[] = [
-  { id: "cafe-talk", title: "카페에서 마주 앉기", environment: "cafe", pose: "sit", mood: "neutral", camera: "아이 레벨 · 투 샷", lesson: "두 사람의 시선과 말풍선 순서를 연결합니다." },
-  { id: "confession", title: "말하기 직전의 망설임", environment: "cafe", pose: "talk", mood: "thinking", camera: "미디엄 투 샷", lesson: "짧은 대사 뒤의 여백으로 멈춤을 만듭니다." },
-  { id: "handoff", title: "물건 건네기", environment: "classroom", pose: "give", mood: "happy", camera: "손동작 중심 투 샷", lesson: "건네는 손과 받는 손이 같은 지점을 향하도록 합니다." },
-  { id: "classroom", title: "교실의 작은 오해", environment: "classroom", pose: "talk", mood: "surprised", camera: "아이 레벨 · 투 샷", lesson: "대사보다 표정을 먼저 읽게 배치합니다." },
-  { id: "office", title: "회의 뒤 짧은 대화", environment: "office", pose: "sit", mood: "thinking", camera: "미디엄 투 샷", lesson: "대화에 필요한 배경 정보만 남깁니다." },
-  { id: "conflict", title: "의견이 부딪치는 순간", environment: "office", pose: "talk", mood: "angry", camera: "대칭 투 샷", lesson: "같은 높이의 인물과 간격으로 대립을 표현합니다." },
-  { id: "shop", title: "편의점에서 다시 만나기", environment: "shop", pose: "give", mood: "happy", camera: "아이 레벨 · 투 샷", lesson: "작은 소품으로 장면의 목적을 분명히 합니다." },
-  { id: "subway", title: "같은 방향으로 가는 두 사람", environment: "subway", pose: "lean", mood: "neutral", camera: "정면 투 샷", lesson: "평행한 배경선과 인물 방향으로 안정감을 만듭니다." },
-  { id: "whisper", title: "귓속말", environment: "subway", pose: "whisper", mood: "thinking", camera: "가까운 투 샷", lesson: "몸의 거리와 작은 말풍선으로 사적인 대화를 표현합니다." },
-  { id: "chase", title: "골목 추격", environment: "alley", pose: "run", mood: "surprised", camera: "진행 방향이 있는 투 샷", lesson: "동작이 향하는 쪽에 여백을 남깁니다." },
-  { id: "reveal", title: "예상과 다른 발견", environment: "alley", pose: "talk", mood: "surprised", camera: "반응 투 샷", lesson: "반전 직전과 직후의 정보량을 다르게 구성합니다." },
-  { id: "reconcile", title: "어깨에 기대기", environment: "cafe", pose: "lean", mood: "happy", camera: "가까운 투 샷", lesson: "거리 변화로 관계의 변화를 보여줍니다." },
+  { id: "cafe-talk", title: "카페에서 마주 앉기", environment: "cafe", pose: "sit", mood: "neutral", camera: "아이 레벨 · 투 샷", lesson: "두 사람의 시선과 말풍선 순서를 연결해요." },
+  { id: "confession", title: "말하기 직전의 망설임", environment: "cafe", pose: "talk", mood: "thinking", camera: "미디엄 투 샷", lesson: "짧은 대사 뒤의 여백으로 멈춤을 만들어요." },
+  { id: "handoff", title: "물건 건네기", environment: "classroom", pose: "give", mood: "happy", camera: "손동작 중심 투 샷", lesson: "건네는 손과 받는 손이 같은 지점을 향하도록 해요." },
+  { id: "classroom", title: "교실의 작은 오해", environment: "classroom", pose: "talk", mood: "surprised", camera: "아이 레벨 · 투 샷", lesson: "대사보다 표정을 먼저 읽게 배치해요." },
+  { id: "office", title: "회의 뒤 짧은 대화", environment: "office", pose: "sit", mood: "thinking", camera: "미디엄 투 샷", lesson: "대화에 필요한 배경 정보만 남겨요." },
+  { id: "conflict", title: "의견이 부딪치는 순간", environment: "office", pose: "talk", mood: "angry", camera: "대칭 투 샷", lesson: "같은 높이의 인물과 간격으로 대립을 표현해요." },
+  { id: "shop", title: "편의점에서 다시 만나기", environment: "shop", pose: "give", mood: "happy", camera: "아이 레벨 · 투 샷", lesson: "작은 소품으로 장면의 목적을 분명히 해요." },
+  { id: "subway", title: "같은 방향으로 가는 두 사람", environment: "subway", pose: "lean", mood: "neutral", camera: "정면 투 샷", lesson: "평행한 배경선과 인물 방향으로 안정감을 만들어요." },
+  { id: "whisper", title: "귓속말", environment: "subway", pose: "whisper", mood: "thinking", camera: "가까운 투 샷", lesson: "몸의 거리와 작은 말풍선으로 사적인 대화를 표현해요." },
+  { id: "chase", title: "골목 추격", environment: "alley", pose: "run", mood: "surprised", camera: "진행 방향이 있는 투 샷", lesson: "동작이 향하는 쪽에 여백을 남겨요." },
+  { id: "reveal", title: "예상과 다른 발견", environment: "alley", pose: "talk", mood: "surprised", camera: "반응 투 샷", lesson: "반전 직전과 직후의 정보량을 다르게 구성해요." },
+  { id: "reconcile", title: "어깨에 기대기", environment: "cafe", pose: "lean", mood: "happy", camera: "가까운 투 샷", lesson: "거리 변화로 관계의 변화를 보여줘요." },
 ];
 export const SAMPLE_WORKS: readonly SampleWork[] = [
   { id: "romance", title: "라테 한 잔의 용기", genre: "로맨스", description: "주문을 잘못 받은 두 사람이 다음 만남을 약속하는 4컷.", scenes: ["cafe-talk", "confession", "handoff", "reconcile"], lines: [["제 라테가 그쪽으로 갔네요.", "그럼 제 용기도 같이 갔을까요?"], ["그건 무슨 뜻이에요?", "같이 마시자고 말하려던 용기요."], ["라테는 돌려드릴게요.", "용기는요?"], ["내일도 가져오세요.", "두 잔 주문해 둘게요."]] },
@@ -129,7 +129,7 @@ function stageElement(element: El, stage: ProcessStage): El {
   return { ...element, fill: element.fill === "transparent" ? "transparent" : stage === "storyboard" ? "#e5e1da" : PAPER, stroke: INK, strokeWidth: stage === "storyboard" ? 1.5 : element.strokeWidth };
 }
 function makePage(title: string, scenes: readonly { recipe: SceneRecipe; lines: readonly [string, string] }[], width: number, stage: ProcessStage, nextId: () => string): PageState {
-  if (!Number.isFinite(width) || width < 320 || width > 8192) throw new Error("예제 원고 너비는 320~8192px이어야 합니다.");
+  if (!Number.isFinite(width) || width < 320 || width > 8192) throw new Error("예제 원고 너비는 320~8192px이어야 해요.");
   const elements: El[] = [{ id: nextId(), type: "text", text: title, x: 40, y: 22, width: 720, fontSize: 28, fill: INK, rotation: 0, fontStyle: "bold", name: "original:title" }];
   scenes.forEach((scene, index) => addScene(elements, scene.recipe, 90 + index * 560, scene.lines, nextId));
   return { id: nextId(), name: title, bg: PAPER, bgGrad: null, canvasH: (90 + scenes.length * 560) * width / 800,
@@ -138,10 +138,10 @@ function makePage(title: string, scenes: readonly { recipe: SceneRecipe; lines: 
 }
 export function createOriginalSample(id: string, width = 800, stage: ProcessStage = "final", nextId: () => string = () => crypto.randomUUID()): PageState {
   const work = SAMPLE_WORKS.find(item => item.id === id);
-  if (!work) throw new Error("등록되지 않은 예제 작품입니다.");
+  if (!work) throw new Error("등록되지 않은 예제 작품이에요.");
   const scenes = work.scenes.map((sceneId, index) => {
     const recipe = SCENE_RECIPES.find(item => item.id === sceneId);
-    if (!recipe || !work.lines[index]) throw new Error("예제 장면 연결이 올바르지 않습니다.");
+    if (!recipe || !work.lines[index]) throw new Error("예제 장면 연결이 올바르지 않아요.");
     return { recipe, lines: work.lines[index] };
   });
   return makePage(work.title, scenes, width, stage, nextId);

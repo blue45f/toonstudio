@@ -525,7 +525,7 @@ export function StudioCharacterShaperUnifiedPanel() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h3 className="csu-section-heading">
-                      5. VRM 1.0 / GLB 규격 검증 &amp; 원클릭 스튜디오 투입
+                      5. VRM 1.0 / GLB 규격 검증과 스튜디오로 보내기
                     </h3>
                     <p className="csu-section-caption">
                       표준 계약 `{CHARACTER_SHAPER_HANDOFF_SCHEMA}`로 캔버스나 3D 배경 스테이지에 바로 넘겨요.

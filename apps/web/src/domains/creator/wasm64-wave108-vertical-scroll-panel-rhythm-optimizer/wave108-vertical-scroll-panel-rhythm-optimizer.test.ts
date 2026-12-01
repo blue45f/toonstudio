@@ -611,8 +611,8 @@ describe("Wave 108 — 세로 스크롤 웹툰 컷 리듬·여백 연출 & 반�
     expect(summary).toContain("단조 반복 감사: 0건");
     expect(summary).toContain("대사 밀도 감사: 통과");
     expect(summary).toContain("모델 추정치, 실측 독자 텔레메트리 아님");
-    expect(summary).not.toContain("가능하게 합니다");
-    expect(summary).not.toContain("제공합니다");
+    expect(summary).not.toContain("가능하게 해요");
+    expect(summary).not.toContain("제공해요");
   });
 
   it("감사기 두 번째 인자로 특정 뷰포트 배열만 전달하면 해당 뷰포트만 감사한다", () => {

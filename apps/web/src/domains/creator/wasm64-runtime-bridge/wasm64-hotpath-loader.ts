@@ -164,7 +164,7 @@ function buildRuntime(
 
   const ensureSlot = (slot: LinearScratchSlot, requiredBytes: number): number => {
     if (!wasmExports || disposed) {
-      throw new Error("Wasm 런타임이 비활성화되었거나 해제되었습니다");
+      throw new Error("Wasm 런타임이 비활성화됐거나 해제됐어요");
     }
     if (requiredBytes <= 0) return 0;
     if (slot.capacity >= requiredBytes && slot.ptr !== 0) return slot.ptr;
@@ -620,7 +620,7 @@ export async function createStudioWasm64HotpathFromBytes(
   const binaryView = new Uint8Array(buffer);
   const { instance } = await WebAssembly.instantiate(buffer, {});
   if (!isRustWasmExports(instance.exports)) {
-    throw new Error("컴파일된 studio-wasm64-drawing-core.wasm 필수 export 시그니처가 누락되었습니다");
+    throw new Error("컴파일된 studio-wasm64-drawing-core.wasm 필수 export 시그니처가 누락됐어요");
   }
   const dual = createDualAddressWidthWasmAdapter<RawRustWasmExports>(instance.exports, {
     binaryBytes: binaryView,

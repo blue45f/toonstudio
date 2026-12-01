@@ -569,21 +569,21 @@ export function proposeCutDriftCorrectionsTop3(
   return [
     buildCandidate(
       1, "minimal-nudge", "최소 미세 보정", "Minimal Subtle Nudge",
-      "작화 선맛과 표정 과장은 남기고 허용 오차를 넘긴 비율만 최소한으로 안쪽에 맞춥니다.",
+      "작화 선맛과 표정 과장은 남기고 허용 오차를 넘긴 비율만 최소한으로 안쪽에 맞춰요.",
       "Keeps hand-drawn style while nudging only out-of-range ratios back inside tolerance.",
       minimalCut, [],
     ),
     buildCandidate(
       2, "spec-exact", "설정집 정밀 정합", "Exact Model Sheet Lock",
-      "등신·눈 간격·눈 높이·턱선 폭과 가르마를 캐릭터 설정집 기준선과 100% 일치시킵니다.",
+      "등신·눈 간격·눈 높이·턱선 폭과 가르마를 캐릭터 설정집 기준선과 100% 일치시켜요.",
       "Locks head ratio, eye spacing, eye height, jaw width, and hair part 100% to the model sheet.",
       exactCut, [],
     ),
     buildCandidate(
       3, "accessory-full-restore", "의상·소품 체크 복구", "Costume & Prop Restore",
       missingAccessories.length > 0
-        ? `누락된 필수 소품 ${missingAccessories.length}종 오버레이를 복구하고 이탈 비율·가르마를 정리합니다.`
-        : "필수 소품 체크를 확정하고 이탈 비율·가르마를 설정집 기준으로 깔끔하게 복구합니다.",
+        ? `누락된 필수 소품 ${missingAccessories.length}종 오버레이를 복구하고 이탈 비율·가르마를 정리해요.`
+        : "필수 소품 체크를 확정하고 이탈 비율·가르마를 설정집 기준으로 깔끔하게 복구해요.",
       missingAccessories.length > 0
         ? `Restores ${missingAccessories.length} missing prop overlay(s) and aligns drifted proportions and hair part.`
         : "Confirms required props and aligns drifted proportions and hair part to the model sheet.",
@@ -651,7 +651,7 @@ export function applyCutCorrection(
   const proposed = validateDriftCut(candidate.proposedMetrics);
   if (proposed.cutId !== currentCut.cutId || proposed.cutNumber !== currentCut.cutNumber || candidate.requiresAuthorApproval !== true
     || !["minimal-nudge", "spec-exact", "accessory-full-restore"].includes(candidate.strategy)
-    || candidate.id !== `${currentCut.cutId}:${candidate.strategy}`) throw new RangeError("후보가 현재 컷과 연결되지 않습니다.");
+    || candidate.id !== `${currentCut.cutId}:${candidate.strategy}`) throw new RangeError("후보가 현재 컷과 연결되지 않아요.");
   driftText(candidate.titleKo); driftText(candidate.titleEn);
   const spec = getModelSheetSpec(session.archetypeId);
   const scoreBefore = auditSingleCutDrift(spec, currentCut).cutScore;

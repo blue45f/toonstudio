@@ -66,7 +66,7 @@ import { normalizeColorToAlpha, isIdentityColorToAlpha } from "../studio-color-t
 import { curveKonvaFilter, normalizeCurve, normalizeCurveChannels, isIdentityCurve, isIdentityCurveChannels, curveToFlat } from "../studio-curves";
 import { detailKonvaFilter, normalizeDetail, isIdentityDetail } from "../studio-detail";
 import { distortKonvaFilter, normalizeDistort, isIdentityDistort } from "../studio-distort";
-import { STUDIO_PIXEL_FILTERS, type StudioImageDataLike } from "../studio-filters";
+import { STUDIO_PIXEL_FILTERS, STUDIO_POSTERIZE_MAX_LEVELS, type StudioImageDataLike } from "../studio-filters";
 import { glowKonvaFilter, normalizeGlow, isIdentityGlow } from "../studio-glow";
 import { gradientMapKonvaFilter, normalizeGradientMap, gradientMapToFlat } from "../studio-gradient-map";
 import { grainKonvaFilter, normalizeGrain, isIdentityGrain } from "../studio-grain";
@@ -544,7 +544,7 @@ export function registerStudioKonvaFilters(konva: KonvaLike): void {
     const rawLevels = this.attrs?.posterize;
     if (typeof rawLevels !== "number" || !Number.isFinite(rawLevels) || rawLevels <= 0) return;
     // 1단계 포스터화는 수학적으로 정의되지 않는다(255 / 0). 활성값은 최소 2단계.
-    const levels = Math.min(8, Math.max(2, Math.round(rawLevels)));
+    const levels = Math.min(STUDIO_POSTERIZE_MAX_LEVELS, Math.max(2, Math.round(rawLevels)));
     const step = 255 / (levels - 1);
     for (let i = 0; i < data.length; i += 4) {
       data[i] = Math.round(data[i]! / step) * step;
@@ -993,6 +993,7 @@ export function buildImageFilters(
     attrs.cbShadows = cb.shadows;
     attrs.cbMidtones = cb.midtones;
     attrs.cbHighlights = cb.highlights;
+    if (cb.preserveLuminosity === true) attrs.cbPreserve = 1; // 밝기 유지(CSP)는 켰을 때만 1(pfPreserve 관례)
   }
   if (hasActiveChannelMixer(el)) {
     filters.push(F.ChannelMixer!);
@@ -1098,7 +1099,7 @@ export function buildImageFilters(
   }
   if (isActivePositive(el.posterize)) {
     filters.push(F.Posterize!);
-    attrs.posterize = clampFinite(Math.round(el.posterize!), 2, 8);
+    attrs.posterize = clampFinite(Math.round(el.posterize!), 2, STUDIO_POSTERIZE_MAX_LEVELS);
   }
   if (isActivePositive(el.noise)) {
     filters.push(F.Noise!);

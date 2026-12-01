@@ -707,7 +707,7 @@ export function createStudioEditablePageRasterContext(
         ? "공동 작업 문서에서는 편집용 래스터 복사본 동기화를 준비 중이에요. 개인 문서에서 픽셀 선택을 사용해 주세요."
         : "공동 작업 문서의 페이지 합성 필터는 모든 참여자에게 동일한 픽셀 결과를 전달할 수 있도록 준비 중이에요. 지금은 선택 이미지 필터를 사용해 주세요."
       : hasLocallyHiddenSource
-        ? "‘나만 숨기기’ 레이어를 먼저 다시 표시해 주세요. 개인 표시 상태는 공유·저장되는 필터 합성본에 포함하지 않습니다."
+        ? "‘나만 숨기기’ 레이어를 먼저 다시 표시해 주세요. 개인 표시 상태는 공유·저장되는 필터 합성본에 포함하지 않아요."
         : context.masterEditMode
           ? "마스터 편집을 끝낸 뒤 현재 페이지 합성 필터를 사용할 수 있어요."
           : context.reviewLocked
@@ -835,7 +835,7 @@ function analyzeStudioRasterPreparationSources(
   for (const element of visibleContributing) {
     const invalidGeometry = invalidElementGeometryReason(element);
     if (invalidGeometry) {
-      structurallyUnsupported.set(element.id, `${invalidGeometry}가 올바르지 않습니다.`);
+      structurallyUnsupported.set(element.id, `${invalidGeometry}가 올바르지 않아요.`);
       continue;
     }
     if (duplicateElementIds.has(element.id)) {

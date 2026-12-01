@@ -83,7 +83,7 @@ async function choose() {
   await page.getByText("손가락이 대사 방향을 가리킴", { exact: true }).waitFor();
 }
 const connect = () => page.getByRole("button", { name: "선택한 작업에 연결", exact: true });
-const complete = () => page.getByText("제작 작업에 연결했어요. 의견과 원래 검수본은 그대로 보존됩니다.", { exact: true }).waitFor();
+const complete = () => page.getByText("제작 작업에 연결했어요. 의견과 원래 검수본은 그대로 보존돼요.", { exact: true }).waitFor();
 try {
   for (const width of [1280, 390]) {
     await load(width); await choose(); assert.equal(writes.length, 0);

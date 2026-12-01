@@ -36,7 +36,7 @@ function assertNonEmptyField(value: string, fieldName: string): string {
   if (trimmed.length === 0) {
     throw new ForensicWatermarkError(
       "INVALID_MANIFEST_INPUT",
-      `${fieldName} 필드는 비워 둘 수 없습니다.`,
+      `${fieldName} 필드는 비워 둘 수 없어요.`,
     );
   }
   return trimmed;
@@ -60,13 +60,13 @@ export function compileAntiScrapeRightsManifest(
   if (!/^\d{4}-\d{2}-\d{2}$/.test(issuedDate)) {
     throw new ForensicWatermarkError(
       "INVALID_MANIFEST_INPUT",
-      `issuedDate는 YYYY-MM-DD 형식이어야 합니다 (입력: ${issuedDate}).`,
+      `issuedDate는 YYYY-MM-DD 형식이어야 해요 (입력: ${issuedDate}).`,
     );
   }
   if (!/^[0-9a-f]{4,16}$/.test(payloadHex)) {
     throw new ForensicWatermarkError(
       "INVALID_MANIFEST_INPUT",
-      `watermarkPayloadHex는 4~16자리 16진수여야 합니다 (입력: ${payloadHex}).`,
+      `watermarkPayloadHex는 4~16자리 16진수여야 해요 (입력: ${payloadHex}).`,
     );
   }
   if (spec.policyUrl !== undefined) {
@@ -74,7 +74,7 @@ export function compileAntiScrapeRightsManifest(
     if (!/^https:\/\/[^\s<>"]+$/.test(trimmedUrl)) {
       throw new ForensicWatermarkError(
         "INVALID_MANIFEST_INPUT",
-        "policyUrl은 공백이나 제어 문자 없는 https:// 주소여야 합니다.",
+        "policyUrl은 공백이나 제어 문자 없는 https:// 주소여야 해요.",
       );
     }
   }

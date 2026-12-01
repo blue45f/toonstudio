@@ -415,7 +415,7 @@ export function auditScrollTensionCurve(rawCuts: readonly ScrollPacingCut[]): Sc
       severity: cliffhangerStrength < 56 ? "critical" : "warn", cutNumbers: tailCuts,
       titleKo: `엔딩 여운 약화 · 클리프행어 강도 ${cliffhangerStrength}점`,
       titleEn: `Soft Ending · Cliffhanger Strength ${cliffhangerStrength}`,
-      detailKo: `마지막 ${tailCuts.length}컷(${tailCuts[0]}~${tailCuts[tailCuts.length - 1]}컷) 템포 가속과 절단 여백이 부족합니다.`,
+      detailKo: `마지막 ${tailCuts.length}컷(${tailCuts[0]}~${tailCuts[tailCuts.length - 1]}컷) 템포 가속과 절단 여백이 부족해요.`,
       detailEn: `Final ${tailCuts.length} cuts (${tailCuts[0]}-${tailCuts[tailCuts.length - 1]}) need tighter acceleration and sharper cut-off.`,
     });
   }
@@ -536,9 +536,9 @@ export function proposeScrollPacingAdjustmentsTop3(rawCuts: readonly ScrollPacin
   }
   const p1 = buildProposal(
     1, "tension-gutter-expansion", "긴장 여백 확장안", "Tension Gutter Expansion",
-    "반전·고백 직전 세로 여백을 +180~320px 늘려 독자의 스크롤 속도를 늦추고 임팩트를 키웁니다.",
+    "반전·고백 직전 세로 여백을 +180~320px 늘려 독자의 스크롤 속도를 늦추고 임팩트를 키워요.",
     "Add +180 to +320px vertical breathing space before climax cuts to build scroll anticipation.",
-    ko1.length > 0 ? ko1 : ["핵심 전환 구간 여백 비율을 유지합니다."],
+    ko1.length > 0 ? ko1 : ["핵심 전환 구간 여백 비율을 유지해요."],
     en1.length > 0 ? en1 : ["Maintain existing transition gutter cadence."],
     baseCuts, baseAudit, cutsP1,
   );
@@ -587,9 +587,9 @@ export function proposeScrollPacingAdjustmentsTop3(rawCuts: readonly ScrollPacin
   }
   const p2 = buildProposal(
     2, "closeup-impact-boost", "클로즈업·임팩트 컷 확대안", "Close-Up & Impact Boost",
-    "핵심 컷 높이와 클로즈업을 키우고, 평탄 구간 변주와 과밀 대사 분리로 몰입 호흡을 되살립니다.",
+    "핵심 컷 높이와 클로즈업을 키우고, 평탄 구간 변주와 과밀 대사 분리로 몰입 호흡을 되살려요.",
     "Enlarge hero close-ups, punctuate flat runs, and split dense dialogue blocks for cleaner reading flow.",
-    ko2.length > 0 ? ko2 : ["핵심 컷 구도와 대사 밀도가 균형 잡혀 있습니다."],
+    ko2.length > 0 ? ko2 : ["핵심 컷 구도와 대사 밀도가 균형 잡혀 있어요."],
     en2.length > 0 ? en2 : ["Hero framing and dialogue density are already balanced."],
     baseCuts, baseAudit, cutsP2,
   );
@@ -616,9 +616,9 @@ export function proposeScrollPacingAdjustmentsTop3(rawCuts: readonly ScrollPacin
   }
   const p3 = buildProposal(
     3, "cliffhanger-surge", "엔딩 클리프행어 극대화안", "Cliffhanger Surge Finale",
-    "마지막 3컷의 템포를 빠르게 당긴 뒤 최종 컷 직전 긴 여백과 짧은 대사로 다음 화 클릭을 유도합니다.",
+    "마지막 3컷의 템포를 빠르게 당긴 뒤 최종 컷 직전 긴 여백과 짧은 대사로 다음 화 클릭을 유도해요.",
     "Accelerate the last 3 beats into a long suspense gutter and razor-sharp final cut-off.",
-    ko3.length > 0 ? ko3 : ["최소 3컷 이상 구간에서 엔딩 가속안을 계산합니다."],
+    ko3.length > 0 ? ko3 : ["최소 3컷 이상 구간에서 엔딩 가속안을 계산해요."],
     en3.length > 0 ? en3 : ["Requires at least 3 cuts to tune ending acceleration."],
     baseCuts, baseAudit, cutsP3,
   );
@@ -633,7 +633,7 @@ function pushHistory(
   summaryEn: string,
 ): { readonly revision: number; readonly history: readonly ScrollPacingHistoryEntry[] } {
   const revision = session.revision + 1;
-  if (!Number.isSafeInteger(revision)) throw new RangeError("예제 이력 번호가 안전 정수 한도에 도달했습니다. 원본은 유지됩니다.");
+  if (!Number.isSafeInteger(revision)) throw new RangeError("예제 이력 번호가 안전 정수 한도에 도달했어요. 원본은 유지돼요.");
   const entry: ScrollPacingHistoryEntry = { entryId: `rev-${revision}`, revision, action, summaryKo, summaryEn };
   return { revision, history: [entry, ...session.history].slice(0, 24) };
 }
@@ -711,7 +711,7 @@ export function revertLastPacingAdjustment(session: ScrollPacingSessionState): S
   if (session.undoStack.length === 0) return session;
   const previousCuts = session.undoStack[session.undoStack.length - 1];
   const nextStack = session.undoStack.slice(0, -1);
-  const meta = pushHistory(session, "revert-last", "직전 컷 호흡 변경을 한 단계 되돌렸습니다.", "Reverted the latest pacing adjustment by one step.");
+  const meta = pushHistory(session, "revert-last", "직전 컷 호흡 변경을 한 단계 되돌렸어요.", "Reverted the latest pacing adjustment by one step.");
   return {
     ...session, workingCuts: cloneCuts(previousCuts), previewProposalId: null, undoStack: nextStack,
     appliedStrategyIds: nextStack.length === 0 ? [] : session.appliedStrategyIds, ...meta,
@@ -720,6 +720,6 @@ export function revertLastPacingAdjustment(session: ScrollPacingSessionState): S
 
 export function revertAllPacingAdjustments(session: ScrollPacingSessionState): ScrollPacingSessionState {
   assertPacingSession(session);
-  const meta = pushHistory(session, "revert-all", "모든 컷 여백·긴장도 변경을 프리셋 원본으로 되돌렸습니다.", "Restored all cuts to the original episode baseline.");
+  const meta = pushHistory(session, "revert-all", "모든 컷 여백·긴장도 변경을 프리셋 원본으로 되돌렸어요.", "Restored all cuts to the original episode baseline.");
   return { ...session, workingCuts: cloneCuts(session.baselineCuts), previewProposalId: null, appliedStrategyIds: [], undoStack: [], ...meta };
 }

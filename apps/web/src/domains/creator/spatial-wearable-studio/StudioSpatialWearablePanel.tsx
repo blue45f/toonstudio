@@ -272,7 +272,7 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
     const preset = getMultiDevicePreset(presetId);
     setActiveDeviceIds([...preset.deviceIds]);
     setSyncTransportMode(preset.recommendedTransport);
-    setStatusMessage(pick(`${preset.labelKo} 조합을 적용했습니다.`, `Applied ${preset.labelEn} setup.`));
+    setStatusMessage(pick(`${preset.labelKo} 조합을 적용했어요.`, `Applied ${preset.labelEn} setup.`));
   };
 
   const handleToggleDevice = (deviceId: SpatialDeviceId): void => {
@@ -281,8 +281,8 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
     setActiveDeviceIds((prev) => (prev.includes(deviceId) ? prev.filter((id) => id !== deviceId) : [...prev, deviceId]));
     setStatusMessage(
       exists
-        ? pick(`${spec.shortLabelKo} 연결을 해제했습니다.`, `Disconnected ${spec.shortLabelEn}.`)
-        : pick(`${spec.shortLabelKo} 노드를 활성화했습니다.`, `Enabled ${spec.shortLabelEn}.`),
+        ? pick(`${spec.shortLabelKo} 연결을 해제했어요.`, `Disconnected ${spec.shortLabelEn}.`)
+        : pick(`${spec.shortLabelKo} 노드를 활성화했어요.`, `Enabled ${spec.shortLabelEn}.`),
     );
   };
 
@@ -300,7 +300,7 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
       ...prev, presetId: preset.id, perspectiveGridType: preset.defaultGridType,
       gridOpacityPct: preset.defaultGridOpacityPct, showDeadlineTimer: preset.showDeadlineTimer,
     }));
-    setStatusMessage(pick(`AR 글래스 HUD를 ${preset.labelKo} 프로필로 전환했습니다.`, `Switched AR HUD to ${preset.labelEn}.`));
+    setStatusMessage(pick(`AR 글래스 HUD를 ${preset.labelKo} 프로필로 전환했어요.`, `Switched AR HUD to ${preset.labelEn}.`));
   };
 
   const handleReset = (): void => {
@@ -316,7 +316,7 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
     setBreakIntervalMinutes(50);
     setHapticNudgeEnabled(true);
     setArHudOptions({ presetId: "perspective-grid-minimal", perspectiveGridType: "2-point", gridOpacityPct: 18, showDeadlineTimer: true, deadlineRemainingMinutes: 45, peripheralCorner: "top-right" });
-    setStatusMessage(pick("공간·웨어러블 생태계 설정을 기본값으로 복원했습니다.", "Restored spatial wearable defaults."));
+    setStatusMessage(pick("공간·웨어러블 생태계 설정을 기본값으로 복원했어요.", "Restored spatial wearable defaults."));
   };
 
   const handleCopyJson = (): void => {
@@ -364,7 +364,7 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
             {pick("멀티 디바이스 공간 창작 생태계 시뮬레이터", "Multi-Device Spatial Creation Ecosystem")}
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
-            {pick("비전 프로(WebXR)·AR 스마트 글래스·스마트 워치·맥/태블릿/폰 협업 토폴로지와 6DoF 공간 배치를 설계·점검합니다.", "Simulate Vision Pro WebXR, AR glasses HUD, watch dial controls, and Mac/tablet/phone multi-screen topology.")}
+            {pick("비전 프로(WebXR), AR 스마트 글래스, 스마트 워치, 맥/태블릿/폰 협업 구성과 6DoF 공간 배치를 설계하고 점검해요.", "Simulate Vision Pro WebXR, AR glasses HUD, watch dial controls, and Mac/tablet/phone multi-screen topology.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -383,8 +383,8 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
         {topologyNotification.error ? <p role="alert">{pick("기기 조합 예제 전달 실패", "Topology example delivery failed")} <button type="button" data-testid="spatial-topology-retry" disabled={topologyNotification.pending} onClick={topologyNotification.retry} className={BTN_OUTLINE}>{pick("전달 재시도", "Retry delivery")}</button></p> : null}
         {rigNotification.error ? <p role="alert">{pick("배치 예제 전달 실패", "Rig example delivery failed")} <button type="button" data-testid="spatial-rig-retry" disabled={rigNotification.pending} onClick={rigNotification.retry} className={BTN_OUTLINE}>{pick("전달 재시도", "Retry delivery")}</button></p> : null}
         {delivery.state === "pending" ? <p>{pick("클립보드 복사·예제 전달 중", "Copying and delivering example")}</p> : null}
-        {delivery.state === "error" ? <p role="alert">{pick("복사 또는 전달 실패. 완료된 복사는 반복하지 않습니다.", "Copy or delivery failed. Completed copies are not repeated.")} <button type="button" data-testid="spatial-copy-retry" onClick={delivery.retry} className={BTN_OUTLINE}>{pick("복사·전달 재시도", "Retry copy or delivery")}</button></p> : null}
-        {delivery.state === "copied" ? <p>{pick("클립보드에 복사했습니다. 장치·원고·서버에는 적용하거나 저장하지 않았습니다.", "Copied to clipboard. No device, manuscript, or server changes were made.")}</p> : null}
+        {delivery.state === "error" ? <p role="alert">{pick("복사 또는 전달 실패. 완료된 복사는 반복하지 않아요.", "Copy or delivery failed. Completed copies are not repeated.")} <button type="button" data-testid="spatial-copy-retry" onClick={delivery.retry} className={BTN_OUTLINE}>{pick("복사·전달 재시도", "Retry copy or delivery")}</button></p> : null}
+        {delivery.state === "copied" ? <p>{pick("클립보드에 복사했어요. 장치, 원고, 서버에는 적용하거나 저장하지 않았어요.", "Copied to clipboard. No device, manuscript, or server changes were made.")}</p> : null}
       </div>
 
       {statusMessage ? (
@@ -500,7 +500,7 @@ export function StudioSpatialWearablePanel(props: StudioSpatialWearablePanelProp
             {topology.conflicts.length === 0 ? (
               <div className="flex items-center gap-2 rounded-lg border border-good bg-good-soft px-3 py-2 text-xs font-medium text-good [word-break:keep-all]">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {pick("역할 충돌 및 대역폭·지연 경고가 없습니다.", "No role conflicts, bandwidth caps, or latency warnings.")}
+                {pick("역할 충돌 및 대역폭·지연 경고가 없어요.", "No role conflicts, bandwidth caps, or latency warnings.")}
               </div>
             ) : (
               topology.conflicts.map((c) => (

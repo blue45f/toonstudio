@@ -81,7 +81,7 @@ test("storage failure stays an error rather than a fake empty list", async ({ pa
   // 저장소 오류(503)는 서버 본문을 그대로 노출하지 않고 플랫폼 표준 안내(api-error.ts)로 바뀌어 보인다.
   const alert = page.getByRole("alert");
   await expect(alert.getByRole("heading", { name: "공고 목록을 지금 불러올 수 없어요" })).toBeVisible();
-  await expect(alert).toContainText("일부 온라인 기능을 일시적으로 사용할 수 없습니다. 입력한 내용은 그대로 유지됩니다.");
+  await expect(alert).toContainText("일부 온라인 기능을 일시적으로 사용할 수 없어요. 입력한 내용은 그대로 유지돼요.");
   await expect(page.getByRole("button", { name: "다시 불러오기", exact: true })).toBeVisible();
   await expect(page.getByText("조건에 맞는 공고가 아직 없어요.")).toHaveCount(0);
 });

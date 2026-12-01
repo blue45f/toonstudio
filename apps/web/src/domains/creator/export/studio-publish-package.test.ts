@@ -670,7 +670,7 @@ describe("privacy-safe manifest migration and serialization", () => {
 
   it("rejects malformed, future, and excessively large manifests", () => {
     expect(() => parseStudioPublishPackageManifest("{bad")).toThrow("JSON");
-    expect(() => parseStudioPublishPackageManifest(null)).toThrow("올바르지 않은");
+    expect(() => parseStudioPublishPackageManifest(null)).toThrow("올바르지 않아요");
     expect(() => parseStudioPublishPackageManifest({ version: 2 })).toThrow("최신 버전");
     expect(() =>
       parseStudioPublishPackageManifest({
@@ -727,16 +727,16 @@ describe("privacy-safe manifest migration and serialization", () => {
         sha256: "f".repeat(64),
       }));
 
-    expect(() => finalizeStudioPublishPackageManifest(planned, actual.slice(1))).toThrow("생성되지 않았습니다");
+    expect(() => finalizeStudioPublishPackageManifest(planned, actual.slice(1))).toThrow("만들어지지 않았어요");
     expect(() => finalizeStudioPublishPackageManifest(planned, [
       ...actual,
       { fileName: "unexpected.json", mimeType: "application/json", byteSize: 1, sha256: "e".repeat(64) },
     ])).toThrow("manifest에 없는");
-    expect(() => finalizeStudioPublishPackageManifest(planned, [...actual, actual[0]])).toThrow("중복");
+    expect(() => finalizeStudioPublishPackageManifest(planned, [...actual, actual[0]])).toThrow("겹쳐요");
     expect(() => finalizeStudioPublishPackageManifest(planned, [
       { ...actual[0], mimeType: "application/json" },
       ...actual.slice(1),
-    ])).toThrow("형식이 manifest와 다릅니다");
+    ])).toThrow("형식이 manifest와 달라요");
   });
 });
 

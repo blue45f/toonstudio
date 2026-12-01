@@ -56,6 +56,14 @@ const INVARIANT_FIXTURES: Record<string, ImageFilterFields> = {
   colorBalance: {
     colorBalance: { shadows: [10, 0, -5], midtones: [0, 0, 0], highlights: [0, 5, 0] },
   },
+  colorBalanceKeepBrightness: {
+    colorBalance: {
+      shadows: [10, 0, -5],
+      midtones: [0, 0, 0],
+      highlights: [0, 5, 0],
+      preserveLuminosity: true,
+    },
+  },
   channelMixer: {
     channelMixer: {
       red: { r: 0.8, g: 0.2, b: 0, constant: 0 },

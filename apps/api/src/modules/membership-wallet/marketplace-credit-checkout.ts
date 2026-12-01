@@ -123,7 +123,7 @@ export async function checkoutMarketplaceWithCredits(
     throw new MarketplaceCreditCheckoutError(
       "marketplace_checkout_invalid_input",
       400,
-      "구매자·상품·요청 식별자가 필요합니다.",
+      "구매자·상품·요청 식별자가 필요해요.",
     );
   }
 
@@ -132,7 +132,7 @@ export async function checkoutMarketplaceWithCredits(
     throw new MarketplaceCreditCheckoutError(
       PAID_OPERATIONS_DISABLED,
       403,
-      "유료 운영이 비활성화되어 있어 마켓 크레딧 결제를 실행할 수 없습니다.",
+      "유료 운영이 비활성화되어 있어 마켓 크레딧 결제를 실행할 수 없어요.",
       { releaseId },
     );
   }
@@ -142,7 +142,7 @@ export async function checkoutMarketplaceWithCredits(
     throw new MarketplaceCreditCheckoutError(
       "marketplace_already_entitled",
       409,
-      "이미 이용권을 보유한 상품입니다. 다시 결제하지 않습니다.",
+      "이미 이용권을 보유한 상품이에요. 다시 결제하지 않아요.",
       { releaseId, productId: decision.product.productId },
     );
   }
@@ -150,7 +150,7 @@ export async function checkoutMarketplaceWithCredits(
     throw new MarketplaceCreditCheckoutError(
       "marketplace_free_item",
       400,
-      "이 상품은 무료 획득 경로를 이용하세요. 크레딧 결제가 필요하지 않습니다.",
+      "이 상품은 무료 획득 경로를 이용하세요. 크레딧 결제가 필요하지 않아요.",
       { releaseId },
     );
   }
@@ -159,7 +159,7 @@ export async function checkoutMarketplaceWithCredits(
     throw new MarketplaceCreditCheckoutError(
       "marketplace_free_item",
       400,
-      "이 상품은 무료 획득 경로를 이용하세요. 크레딧 결제가 필요하지 않습니다.",
+      "이 상품은 무료 획득 경로를 이용하세요. 크레딧 결제가 필요하지 않아요.",
       { releaseId },
     );
   }
@@ -188,7 +188,7 @@ export async function checkoutMarketplaceWithCredits(
     throw new MarketplaceCreditCheckoutError(
       "marketplace_entitlement_failed",
       409,
-      "마켓 이용권 부여에 실패했습니다. 관리자 대조가 필요합니다.",
+      "마켓 이용권 부여에 실패했어요. 관리자 대조가 필요해요.",
       {
         buyerPaymentId: receipt.buyerPaymentId,
         buyerCaptured: true,

@@ -83,41 +83,41 @@ function validateTileInput(input: CinematicLensTileInput): {
   const { width, height, rgba, depthMeters, textSafeBoxes } = input;
 
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
-    throw new Error(`유효하지 않은 타일 크기입니다: ${String(width)}x${String(height)}`);
+    throw new Error(`유효하지 않은 타일 크기예요: ${String(width)}x${String(height)}`);
   }
   const pixelCount = width * height;
   if (pixelCount > MAX_SUPPORTED_TILE_PIXELS) {
-    throw new Error(`타일 픽셀 수가 상한(${String(MAX_SUPPORTED_TILE_PIXELS)})을 초과했습니다.`);
+    throw new Error(`타일 픽셀 수가 상한(${String(MAX_SUPPORTED_TILE_PIXELS)})을 초과했어요.`);
   }
   if (!(rgba instanceof Uint8ClampedArray) || rgba.length !== pixelCount * 4) {
     throw new Error(
-      `RGBA 버퍼 길이(${String(rgba?.length)})가 타일 크기(${String(pixelCount * 4)})와 일치하지 않습니다.`,
+      `RGBA 버퍼 길이(${String(rgba?.length)})가 타일 크기(${String(pixelCount * 4)})와 일치하지 않아요.`,
     );
   }
   if (depthMeters !== undefined) {
     if (!(depthMeters instanceof Float32Array) || depthMeters.length !== pixelCount) {
       throw new Error(
-        `깊이 맵 길이(${String(depthMeters?.length)})가 픽셀 수(${String(pixelCount)})와 일치하지 않습니다.`,
+        `깊이 맵 길이(${String(depthMeters?.length)})가 픽셀 수(${String(pixelCount)})와 일치하지 않아요.`,
       );
     }
     for (let i = 0; i < pixelCount; i += 1) {
       if (!Number.isFinite(depthMeters[i]) || depthMeters[i] <= 0) {
-        throw new Error(`깊이 맵 인덱스 ${String(i)}에 비유효 깊이값(${String(depthMeters[i])})이 있습니다.`);
+        throw new Error(`깊이 맵 인덱스 ${String(i)}에 비유효 깊이값(${String(depthMeters[i])})이 있어요.`);
       }
     }
   }
 
   const intensity = input.intensity ?? 1.0;
   if (!Number.isFinite(intensity) || intensity < 0 || intensity > 1.5) {
-    throw new Error(`광학 효과 강도(intensity)가 허용 범위(0..1.5) 밖입니다: ${String(intensity)}`);
+    throw new Error(`광학 효과 강도(intensity)가 허용 범위(0..1.5) 밖이에요: ${String(intensity)}`);
   }
   const focusDistanceM = input.focusDistanceM ?? preset.focusDistanceM;
   if (!Number.isFinite(focusDistanceM) || focusDistanceM <= (preset.focalLengthMm / 1000) * 1.1) {
-    throw new Error(`초점 거리(focusDistanceM)가 물리 하한보다 작거나 비유한입니다: ${String(focusDistanceM)}`);
+    throw new Error(`초점 거리(focusDistanceM)가 물리 하한보다 작거나 비유한이에요: ${String(focusDistanceM)}`);
   }
   const apertureFStop = input.apertureFStop ?? preset.apertureFStop;
   if (!Number.isFinite(apertureFStop) || apertureFStop < 0.7 || apertureFStop > 32) {
-    throw new Error(`조리개 값(apertureFStop)이 허용 범위(0.7..32) 밖입니다: ${String(apertureFStop)}`);
+    throw new Error(`조리개 값(apertureFStop)이 허용 범위(0.7..32) 밖이에요: ${String(apertureFStop)}`);
   }
 
   const sanitizedBoxes: TextSafeBox[] = [];
@@ -132,7 +132,7 @@ function validateTileInput(input: CinematicLensTileInput): {
         box.width < 0 ||
         box.height < 0
       ) {
-        throw new Error(`대사 보호 영역 #${String(i)} 좌표 또는 크기가 유효하지 않습니다.`);
+        throw new Error(`대사 보호 영역 #${String(i)} 좌표 또는 크기가 유효하지 않아요.`);
       }
       sanitizedBoxes.push({
         id: box.id ?? `text-safe-${String(i + 1)}`,

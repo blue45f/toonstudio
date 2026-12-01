@@ -188,7 +188,7 @@ export function diffTeamStylePacks(
   }
 
   const summaryKo = identical
-    ? "두 팀 팩의 5개 섹션과 SHA-256 봉인이 완전히 일치합니다."
+    ? "두 팀 팩의 5개 섹션과 SHA-256 봉인이 완전히 일치해요."
     : `변경 섹션 ${changedSections.length}건 · 팔레트 ΔE ${paletteMeanDeltaE} · 브러시 +${brushAddedIds.length}/-${brushRemovedIds.length}/~${brushModified.length} · 셰이더 +${shaderAddedIds.length}/-${shaderRemovedIds.length}/~${shaderModified.length}`;
   const summaryEn = identical
     ? "Both packs have identical content and SHA-256 seal across all 5 sections."
@@ -276,7 +276,7 @@ function assessRightsCompatibility(
     issues.push(
       Object.freeze({
         code: "ROYALTY_SPLIT_INVALID",
-        messageKo: `로열티 합계가 10,000 bps가 아닙니다(현재 ${royaltyTotalBps} bps).`,
+        messageKo: `로열티 합계가 10,000 bps가 아니에요(현재 ${royaltyTotalBps} bps).`,
         messageEn: `Royalty split sum must equal 10,000 bps (got ${royaltyTotalBps} bps).`,
       }),
     );
@@ -288,7 +288,7 @@ function assessRightsCompatibility(
       issues.push(
         Object.freeze({
           code: "COMMERCIAL_LICENSE_INCOMPATIBLE",
-          messageKo: `현재 팩 라이선스(${rightsBom.licenseTier})는 상업 연재에 사용할 수 없습니다.`,
+          messageKo: `현재 팩 라이선스(${rightsBom.licenseTier})는 상업 연재에 사용할 수 없어요.`,
           messageEn: `Pack license tier (${rightsBom.licenseTier}) is not cleared for commercial publication.`,
         }),
       );
@@ -297,7 +297,7 @@ function assessRightsCompatibility(
       issues.push(
         Object.freeze({
           code: "THIRD_PARTY_PROVENANCE_UNCLEARED",
-          messageKo: `상업 권리가 미확보된 외부 출처 항목이 포함되어 있습니다: ${unclearedIds.join(", ")}`,
+          messageKo: `상업 권리가 미확보된 외부 출처 항목이 포함되어 있어요: ${unclearedIds.join(", ")}`,
           messageEn: `Third-party provenance entries lack commercial clearance: ${unclearedIds.join(", ")}`,
         }),
       );
@@ -309,7 +309,7 @@ function assessRightsCompatibility(
     issues.push(
       Object.freeze({
         code: "INTERNAL_DRAFT_NOT_PUBLISHABLE",
-        messageKo: "내부 검수 전용(internal-draft-only) 팩은 외부 에디토리얼에 발행할 수 없습니다.",
+        messageKo: "내부 검수 전용(internal-draft-only) 팩은 외부 에디토리얼에 발행할 수 없어요.",
         messageEn: "Internal draft packs cannot be published in editorial mode.",
       }),
     );
@@ -325,7 +325,7 @@ function assessRightsCompatibility(
     royaltyTotalBps,
     summaryKo: compatible
       ? `권리 BOM 호환 확인 완료 (${rightsBom.licenseTier} · 로열티 ${royaltyTotalBps} bps)`
-      : issues[0]?.messageKo ?? "권리 BOM 호환성 검증에 실패했습니다.",
+      : issues[0]?.messageKo ?? "권리 BOM 호환성 검증에 실패했어요.",
     summaryEn: compatible
       ? `Rights BOM compatible (${rightsBom.licenseTier} · ${royaltyTotalBps} bps)`
       : issues[0]?.messageEn ?? "Rights BOM compatibility check failed.",
@@ -347,7 +347,7 @@ export function planTeamStylePackImport(
     blockingIssues.push(
       Object.freeze({
         code: "INTEGRITY_FAILED",
-        messageKo: `서명 무결성 검증 실패로 불러오기가 차단되었습니다 (${integrity.summaryKo}).`,
+        messageKo: `서명 무결성 검증 실패로 불러오기가 차단됐어요 (${integrity.summaryKo}).`,
         messageEn: `Import blocked by failed signature verification (${integrity.summaryEn}).`,
       }),
     );
@@ -403,10 +403,10 @@ export function planTeamStylePackImport(
   }
 
   if (overwrite > 0) {
-    warnings.push(`덮어쓰기 모드: 기존 스튜디오 프리셋 ${overwrite}건을 새 팀 팩 항목으로 교체합니다.`);
+    warnings.push(`덮어쓰기 모드: 기존 스튜디오 프리셋 ${overwrite}건을 새 팀 팩 항목으로 교체해요.`);
   }
   if (!pack.rightsBom.redistributionAllowed) {
-    warnings.push("외부 재배포가 제한된 팩입니다. 팀 내부 작업 공간에서만 사용하세요.");
+    warnings.push("외부 재배포가 제한된 팩이에요. 팀 내부 작업 공간에서만 사용하세요.");
   }
 
   return Object.freeze({
@@ -498,7 +498,7 @@ export function parseTeamStylePackJson(rawJson: string): TsPackParseResult {
     return Object.freeze({
       ok: false,
       errorCode: "INVALID_JSON",
-      messageKo: "비어 있는 .tspack.json 입력입니다.",
+      messageKo: "비어 있는 .tspack.json 입력이에요.",
       messageEn: "Empty .tspack.json input.",
     });
   }
@@ -506,7 +506,7 @@ export function parseTeamStylePackJson(rawJson: string): TsPackParseResult {
     return Object.freeze({
       ok: false,
       errorCode: "PAYLOAD_TOO_LARGE",
-      messageKo: ".tspack.json 파일 크기가 512 KiB 제한을 초과했습니다.",
+      messageKo: ".tspack.json 파일 크기가 512 KiB 제한을 초과했어요.",
       messageEn: ".tspack.json exceeds the 512 KiB limit.",
     });
   }
@@ -517,7 +517,7 @@ export function parseTeamStylePackJson(rawJson: string): TsPackParseResult {
     return Object.freeze({
       ok: false,
       errorCode: "INVALID_JSON",
-      messageKo: "JSON 문법이 올바르지 않아 .tspack.json을 해석할 수 없습니다.",
+      messageKo: "JSON 문법이 올바르지 않아 .tspack.json을 해석할 수 없어요.",
       messageEn: "Malformed JSON in .tspack.json payload.",
     });
   }
@@ -536,7 +536,7 @@ export function parseTeamStylePackJson(rawJson: string): TsPackParseResult {
     return Object.freeze({
       ok: false,
       errorCode: "INVALID_SCHEMA",
-      messageKo: "필수 섹션 또는 .tspack.json 스키마 형식이 올바르지 않습니다.",
+      messageKo: "필수 섹션 또는 .tspack.json 스키마 형식이 올바르지 않아요.",
       messageEn: "Missing required sections or invalid .tspack.json schema.",
     });
   }

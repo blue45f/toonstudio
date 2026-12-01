@@ -403,8 +403,8 @@ describe("StudioScreenShareController", () => {
 
     controller.close();
     resolveCapture(fakeStream([videoTrack, audioTrack]));
-    await expect(first).rejects.toThrow("종료");
-    await expect(second).rejects.toThrow("종료");
+    await expect(first).rejects.toThrow("끝났어요");
+    await expect(second).rejects.toThrow("끝났어요");
     expect(videoTrack.stopCalls).toBe(1);
     expect(audioTrack.stopCalls).toBe(1);
     expect(room.announcements).toEqual([]);
@@ -706,7 +706,7 @@ describe("StudioScreenShareController", () => {
     });
     room.emit({
       type: "transport-status",
-      status: { state: "ready", message: "팀 서버 재연결", recoverable: true },
+      status: { state: "ready", message: "팀 서버에 다시 연결", recoverable: true },
     });
 
     await vi.waitFor(() =>
@@ -723,10 +723,10 @@ describe("StudioScreenShareController", () => {
     room.sendResult = false;
     room.emit({
       type: "transport-status",
-      status: { state: "ready", message: "팀 서버 재연결", recoverable: true },
+      status: { state: "ready", message: "팀 서버에 다시 연결", recoverable: true },
     });
     await vi.waitFor(() =>
-      expect(errors).toEqual([expect.stringContaining("다시 알리지 못했습니다")])
+      expect(errors).toEqual([expect.stringContaining("다시 알리지 못했어요")])
     );
     expect(getDisplayMedia).toHaveBeenCalledTimes(1);
     expect(createPeerConnection).not.toHaveBeenCalled();
@@ -748,7 +748,7 @@ describe("StudioScreenShareController", () => {
     await controller.startShare();
     room.emit({
       type: "transport-status",
-      status: { state: "ready", message: "팀 서버 재연결", recoverable: true },
+      status: { state: "ready", message: "팀 서버에 다시 연결", recoverable: true },
     });
     controller.stopShare();
     await Promise.resolve();
@@ -923,7 +923,7 @@ describe("StudioScreenShareController", () => {
 
     await expect(
       controller.approveScreenRequest(viewers.at(-1)!.sessionId, "share-1")
-    ).rejects.toThrow(`최대 ${STUDIO_SCREEN_SHARE_MAX_VIEWERS}명`);
+    ).rejects.toThrow(`${STUDIO_SCREEN_SHARE_MAX_VIEWERS}명까지`);
     expect(createPeerConnection).toHaveBeenCalledTimes(STUDIO_SCREEN_SHARE_MAX_VIEWERS);
     expect(room.accesses.at(-1)?.decision).toBe("rejected");
     controller.close();
@@ -963,7 +963,7 @@ describe("StudioScreenShareController", () => {
       );
     }
 
-    await vi.waitFor(() => expect(errors).toEqual([expect.stringContaining("너무 많이 대기")]));
+    await vi.waitFor(() => expect(errors).toEqual([expect.stringContaining("후보가 너무 많아")]));
     expect(peer.closed).toBe(true);
     expect(controller.getState().viewers).toEqual([]);
     expect(room.accesses.at(-1)).toEqual({
@@ -1004,7 +1004,7 @@ describe("StudioScreenShareController", () => {
       );
     }
 
-    await vi.waitFor(() => expect(errors).toEqual([expect.stringContaining("너무 많이 대기")]));
+    await vi.waitFor(() => expect(errors).toEqual([expect.stringContaining("후보가 너무 많아")]));
     expect(controller.getState().watching).toBeNull();
     expect(room.accesses.at(-1)).toEqual({
       target: remote.sessionId,

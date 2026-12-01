@@ -29,7 +29,7 @@ export function assertOnDevicePrivacyContract(
   contract: unknown,
 ): asserts contract is OnDevicePrivacyContract {
   if (typeof contract !== "object" || contract === null) {
-    throw new Error("온디바이스 프라이버시 계약 객체가 비어 있습니다.");
+    throw new Error("온디바이스 프라이버시 계약 객체가 비어 있어요.");
   }
   const c = contract as Record<string, unknown>;
   if (
@@ -40,7 +40,7 @@ export function assertOnDevicePrivacyContract(
     c.storageBackend !== "opfs-sqlite-local"
   ) {
     throw new Error(
-      "온디바이스 제로 업로드 계약 위반: 외부 전송이나 원격 모델 업로드 설정은 허용되지 않습니다.",
+      "온디바이스 제로 업로드 계약 위반: 외부 전송이나 원격 모델 업로드 설정은 허용되지 않아요.",
     );
   }
 }
@@ -413,10 +413,10 @@ export function verifySeriesCanonSnapshot(snapshot: SignedSeriesCanonSnapshot): 
   readonly reason?: string;
 } {
   if (!snapshot || typeof snapshot !== "object" || !snapshot.payload) {
-    return { valid: false, reason: "스냅샷 구조가 올바르지 않습니다." };
+    return { valid: false, reason: "스냅샷 구조가 올바르지 않아요." };
   }
   if (snapshot.checksumAlgorithm !== "SHA-256") {
-    return { valid: false, reason: "지원하지 않는 체크섬 알고리즘입니다." };
+    return { valid: false, reason: "지원하지 않는 체크섬 알고리즘이에요." };
   }
   try {
     assertOnDevicePrivacyContract(snapshot.payload.privacyContract);
@@ -425,10 +425,10 @@ export function verifySeriesCanonSnapshot(snapshot: SignedSeriesCanonSnapshot): 
   }
   const serialized = canonicalSerializeCanon(snapshot.payload);
   if (!constantTimeEqualHex(computeLocalSha256Hex(serialized), snapshot.checksumHex)) {
-    return { valid: false, reason: "SHA-256 체크섬이 일치하지 않아 스냅샷 손상·변조가 감지되었습니다." };
+    return { valid: false, reason: "SHA-256 체크섬이 일치하지 않아 스냅샷 손상·변조가 감지됐어요." };
   }
   if (snapshot.byteLength !== utf8Encode(serialized).length) {
-    return { valid: false, reason: "스냅샷 바이트 길이가 직렬화 본문과 일치하지 않습니다." };
+    return { valid: false, reason: "스냅샷 바이트 길이가 직렬화 본문과 일치하지 않아요." };
   }
   return { valid: true };
 }
@@ -444,7 +444,7 @@ export class OnDeviceSeriesCanonIndex {
   private readonly dismissedFindingKeys = new Set<string>();
 
   public constructor(init: OnDeviceSeriesCanonIndexInit) {
-    if (!init.seriesId.trim()) throw new Error("연재 작품 식별자(seriesId)는 비워 둘 수 없습니다.");
+    if (!init.seriesId.trim()) throw new Error("연재 작품 식별자(seriesId)는 비워 둘 수 없어요.");
     this.seriesId = init.seriesId.trim();
     this.seriesTitle = init.seriesTitle.trim() || init.seriesId.trim();
   }
@@ -477,7 +477,7 @@ export class OnDeviceSeriesCanonIndex {
   /** 기존 캐릭터에 영구/아크 특징을 추가하거나 갱신한다. */
   public upsertCharacterTrait(characterId: string, trait: CanonicalCharacterTrait): void {
     const existing = this.characters.get(characterId);
-    if (!existing) throw new Error(`캐릭터 '${characterId}'가 로컬 캐논 인덱스에 없습니다.`);
+    if (!existing) throw new Error(`캐릭터 '${characterId}'가 로컬 캐논 인덱스에 없어요.`);
     const nextTraits = existing.traits.filter((item) => item.traitId !== trait.traitId);
     nextTraits.push(trait);
     this.upsertCharacter({ ...existing, traits: nextTraits });
@@ -490,7 +490,7 @@ export class OnDeviceSeriesCanonIndex {
     transition: TraitStatusTransition,
   ): void {
     const existing = this.characters.get(characterId);
-    if (!existing) throw new Error(`캐릭터 '${characterId}'가 로컬 캐논 인덱스에 없습니다.`);
+    if (!existing) throw new Error(`캐릭터 '${characterId}'가 로컬 캐논 인덱스에 없어요.`);
     let found = false;
     const updatedTraits = existing.traits.map((trait) => {
       if (trait.traitId !== traitId) return trait;
@@ -502,7 +502,7 @@ export class OnDeviceSeriesCanonIndex {
         ),
       };
     });
-    if (!found) throw new Error(`캐릭터 '${characterId}'에서 특징 '${traitId}'를 찾을 수 없습니다.`);
+    if (!found) throw new Error(`캐릭터 '${characterId}'에서 특징 '${traitId}'를 찾을 수 없어요.`);
     this.upsertCharacter({ ...existing, traits: updatedTraits });
   }
 

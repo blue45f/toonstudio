@@ -89,7 +89,7 @@ class ReaderRuntime implements SpatialReaderRuntime {
   };
   private readonly onPageHide = () => { void this.end(); };
   private readonly onContextLost = (event: Event) => {
-    event.preventDefault(); this.options.onError("그래픽 연결이 끊겼습니다. 공간 리더를 닫고 다시 열어 주세요. 원고는 변경되지 않았습니다."); void this.end();
+    event.preventDefault(); this.options.onError("그래픽 연결이 끊겼어요. 공간 리더를 닫고 다시 열어 주세요. 원고는 변경되지 않았어요."); void this.end();
   };
   private releaseSessionResources(): void {
     if (this.session) { this.session.removeEventListener("select", this.onSelect); this.session.removeEventListener("visibilitychange", this.onVisibilityChange); }
@@ -101,12 +101,12 @@ class ReaderRuntime implements SpatialReaderRuntime {
   }
   private readonly onVisibilityChange = () => {
     this.clearDwell(); this.stickLatch.clear(); this.reticle.visible = false; this.pointer.visible = false;
-    if (this.session?.visibilityState === "visible") this.options.onMessage("읽기를 이어갈 수 있습니다. 위치가 어긋났다면 중앙 정렬을 눌러 주세요.");
+    if (this.session?.visibilityState === "visible") this.options.onMessage("읽기를 이어갈 수 있어요. 위치가 어긋났다면 중앙 정렬을 눌러 주세요.");
   };
   async start(mode: StudioWebXrMode): Promise<void> {
-    if (this.disposed) throw new Error("리더가 닫혔습니다.");
+    if (this.disposed) throw new Error("리더가 닫혔어요.");
     if (!this.snapshot?.pages.length) throw new Error("먼저 읽을 이미지를 열어 주세요.");
-    if (this.session || this.controller.state.status === "requesting") throw new Error("이미 XR 전환이 진행 중입니다.");
+    if (this.session || this.controller.state.status === "requesting") throw new Error("이미 XR 전환이 진행 중이에요.");
     this.mode = mode; this.needsRecenter = true; this.awaitingPlacement = mode === "immersive-ar";
     this.renderer.xr.setFramebufferScaleFactor(SPATIAL_READER_QUALITY[this.snapshot.settings.quality].framebufferScale);
     this.scene.background = mode === "immersive-ar" ? null : new Color(THEMES[this.snapshot.settings.theme]);
@@ -115,7 +115,7 @@ class ReaderRuntime implements SpatialReaderRuntime {
     if (this.disposed) return;
     this.session = session; session.addEventListener("select", this.onSelect); session.addEventListener("visibilitychange", this.onVisibilityChange);
     this.renderer.setAnimationLoop(this.onFrame);
-    this.options.onMessage(mode === "immersive-ar" ? "주변을 살펴 표면 표시를 찾고 누르면 배치합니다. 표면을 못 찾으면 현재 시점 앞에서 읽을 수 있습니다." : "이전·다음 또는 컨트롤러 스틱으로 읽으세요. 손가락 집기 선택도 같은 버튼을 사용합니다.");
+    this.options.onMessage(mode === "immersive-ar" ? "주변을 살펴 표면 표시를 찾고 누르면 배치해요. 표면을 못 찾으면 현재 시점 앞에서 읽을 수 있어요." : "이전·다음 또는 컨트롤러 스틱으로 읽으세요. 손가락 집기 선택도 같은 버튼을 사용해요.");
     if (mode === "immersive-ar") void this.requestHitTest(session);
   }
   private async requestHitTest(session: XRSession): Promise<void> {
@@ -128,14 +128,14 @@ class ReaderRuntime implements SpatialReaderRuntime {
       if (this.disposed || this.session !== session) { source.cancel(); return; }
       this.hitSource = source;
     } catch {
-      if (!this.disposed && this.session === session) { this.awaitingPlacement = false; this.options.onMessage("이 기기에서는 표면 감지를 사용할 수 없어 시점 앞에 배치했습니다. 중앙 정렬·거리·크기로 조절하세요."); }
+      if (!this.disposed && this.session === session) { this.awaitingPlacement = false; this.options.onMessage("이 기기에서는 표면 감지를 사용할 수 없어 시점 앞에 배치했어요. 중앙 정렬, 거리, 크기로 조절하세요."); }
     }
   }
   async end(): Promise<void> {
     // Use the authority's disposal fence while renderer attachment is in flight.
     if (this.controller.state.status === "requesting") { await this.dispose(); return; }
     await this.controller.end(); this.releaseSessionResources();
-    if (this.controller.requiresRendererRecreation && !this.disposed) this.options.onError("기기 세션이 연결 중 종료됐습니다. 공간 리더를 닫고 다시 열어 주세요.");
+    if (this.controller.requiresRendererRecreation && !this.disposed) this.options.onError("기기 세션이 연결 중 종료됐어요. 공간 리더를 닫고 다시 열어 주세요.");
   }
   recenter(): void {
     this.needsRecenter = true; this.awaitingPlacement = this.mode === "immersive-ar" && this.hitSource !== null;
@@ -204,7 +204,7 @@ class ReaderRuntime implements SpatialReaderRuntime {
       }).catch((error: unknown) => {
         if (this.disposed || generation !== this.generation) return;
         releaseSpatialReaderTexture(mesh.material.map as CanvasTexture | null); mesh.material.map = makeSpatialReaderLabel("이미지 불러오기 실패"); mesh.material.needsUpdate = true;
-        if (slot.offset === 0) this.options.onError(error instanceof Error ? error.message : "이미지를 열지 못했습니다.");
+        if (slot.offset === 0) this.options.onError(error instanceof Error ? error.message : "이미지를 열지 못했어요.");
       });
     }
   }
@@ -214,7 +214,7 @@ class ReaderRuntime implements SpatialReaderRuntime {
     this.lastCommandTime = time;
     if (this.dwellAction === action) this.dwellFired = true;
     if (action === "recenter") this.recenter();
-    else if (action === "exit") void this.end().catch(() => this.options.onError("XR 종료를 완료하지 못했습니다. 기기 시스템의 종료 메뉴를 사용해 주세요."));
+    else if (action === "exit") void this.end().catch(() => this.options.onError("XR 종료를 완료하지 못했어요. 기기 시스템의 종료 메뉴를 사용해 주세요."));
     else this.options.onCommand(action);
   }
   private readonly onSelect = (event: XRInputSourceEvent) => {
@@ -234,7 +234,7 @@ class ReaderRuntime implements SpatialReaderRuntime {
         this.forward.subVectors(this.stage.position, this.viewerPosition).setY(0);
         if (this.forward.lengthSq() > 0.001) this.stage.rotation.set(0, Math.atan2(-this.forward.x, -this.forward.z), 0);
         this.awaitingPlacement = false; this.reticle.visible = false;
-        this.options.onMessage("표면 위치에 배치했습니다. 다시 놓으려면 중앙 정렬을 누르세요. 방·카메라·공간 좌표는 저장하지 않습니다.");
+        this.options.onMessage("표면 위치에 배치했어요. 다시 놓으려면 중앙 정렬을 누르세요. 방, 카메라, 공간 좌표는 저장하지 않아요.");
       }
     } catch { /* A source can disappear mid-gesture; ignore its stale pose. */ }
   };

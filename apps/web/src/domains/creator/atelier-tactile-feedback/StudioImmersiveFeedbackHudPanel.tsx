@@ -445,7 +445,7 @@ export function StudioImmersiveFeedbackHudPanel(props: StudioImmersiveFeedbackHu
             {isEn ? feedbackState.viewport.summaryEn : feedbackState.viewport.summaryKo}
           </p>
           <p data-testid="tactile-preview-scope" className="max-w-2xl text-xs leading-relaxed text-fg-2">
-            {pick("고정 레이아웃 목표와 타이머로 HUD를 시연합니다. 캔버스 면적은 실측 전이며 실제 원고 편집·실행취소·OPFS 저장은 수행하지 않습니다.", "Fixed layout targets and timers demonstrate the HUD. Canvas area is unmeasured; manuscript editing, undo, and OPFS writes are not performed.")}
+            {pick("정해 둔 레이아웃 목표와 타이머로 HUD를 시연해요. 캔버스 면적은 아직 실제로 재지 않았고, 원고 편집이나 실행 취소, OPFS 저장은 하지 않아요.", "Fixed layout targets and timers demonstrate the HUD. Canvas area is unmeasured; manuscript editing, undo, and OPFS writes are not performed.")}
           </p>
         </div>
 
@@ -609,12 +609,12 @@ export function StudioImmersiveFeedbackHudPanel(props: StudioImmersiveFeedbackHu
         </div>
         {copyStatus === "copied" ? (
           <p role="status" data-testid="tactile-copy-status" className="text-xs text-good">
-            {pick("촉각 피드백 토큰 JSON 규격을 클립보드에 복사했습니다.", "Copied tactile feedback token JSON spec to clipboard.")}
+            {pick("촉각 피드백 토큰 JSON 규격을 클립보드에 복사했어요.", "Copied tactile feedback token JSON spec to clipboard.")}
           </p>
         ) : null}
         {copyStatus === "error" ? (
           <p role="alert" data-testid="tactile-copy-error" className="text-xs text-warn">
-            {pick("클립보드 접근에 실패했습니다. 아래 JSON 미리보기에서 직접 복사하세요.", "Clipboard write failed. Copy directly from the JSON preview below.")}
+            {pick("클립보드 접근에 실패했어요. 아래 JSON 미리보기에서 직접 복사하세요.", "Clipboard write failed. Copy directly from the JSON preview below.")}
           </p>
         ) : null}
         {jsonOpen ? (

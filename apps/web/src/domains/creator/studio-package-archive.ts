@@ -179,7 +179,7 @@ function resolveLimit(
   if (!Number.isSafeInteger(value) || value < 0 || value > hardMaximum) {
     throw archiveError(
       "LIMIT_INVALID",
-      `${key} 한도는 0 이상 ${hardMaximum.toLocaleString("en-US")} 이하의 정수여야 합니다.`
+      `${key} 한도는 0 이상 ${hardMaximum.toLocaleString("en-US")} 이하의 정수여야 해요.`
     );
   }
   return value;
@@ -228,12 +228,12 @@ function parseTimestamp(value: StudioPackageArchiveBuildOptions["modifiedAt"]): 
     if (!/(?:Z|[+-]\d{2}:\d{2})$/u.test(source)) {
       throw archiveError(
         "TIMESTAMP_INVALID",
-        "결정적 ZIP 시간을 위해 문자열 timestamp에는 Z 또는 UTC 오프셋이 필요합니다."
+        "결정적 ZIP 시간을 위해 문자열 timestamp에는 Z 또는 UTC 오프셋이 필요해요."
       );
     }
     date = new Date(source);
   } else {
-    throw archiveError("TIMESTAMP_INVALID", "ZIP timestamp 형식이 올바르지 않습니다.");
+    throw archiveError("TIMESTAMP_INVALID", "ZIP timestamp 형식이 올바르지 않아요.");
   }
 
   const time = date.getTime();
@@ -241,7 +241,7 @@ function parseTimestamp(value: StudioPackageArchiveBuildOptions["modifiedAt"]): 
   if (!Number.isFinite(time) || year < 1980 || year > 2107) {
     throw archiveError(
       "TIMESTAMP_INVALID",
-      "ZIP timestamp는 1980-01-01부터 2107-12-31 사이여야 합니다."
+      "ZIP timestamp는 1980-01-01부터 2107-12-31 사이여야 해요."
     );
   }
   return {
@@ -269,10 +269,10 @@ function hasUnpairedSurrogate(value: string): boolean {
 
 function validatePath(value: unknown, maxPathBytes: number): EncodedPath {
   if (typeof value !== "string" || value.length === 0) {
-    throw archiveError("PATH_INVALID", "archive 파일 경로가 비어 있습니다.", undefined, "pathEmpty");
+    throw archiveError("PATH_INVALID", "archive 파일 경로가 비어 있어요.", undefined, "pathEmpty");
   }
   if (hasUnpairedSurrogate(value)) {
-    throw archiveError("PATH_INVALID", "archive 파일 경로의 Unicode 문자열이 올바르지 않습니다.", value, "pathUnicodeInvalid");
+    throw archiveError("PATH_INVALID", "archive 파일 경로의 Unicode 문자열이 올바르지 않아요.", value, "pathUnicodeInvalid");
   }
   const path = value.normalize("NFKC");
   if (
@@ -287,7 +287,7 @@ function validatePath(value: unknown, maxPathBytes: number): EncodedPath {
     }) ||
     UNSAFE_BIDI_CHARACTER.test(path)
   ) {
-    throw archiveError("PATH_INVALID", "절대 경로 또는 안전하지 않은 문자가 포함되어 있습니다.", value, "pathUnsafeCharacter");
+    throw archiveError("PATH_INVALID", "절대 경로 또는 안전하지 않은 문자가 포함되어 있어요.", value, "pathUnsafeCharacter");
   }
 
   const segments = path.split("/");
@@ -300,7 +300,7 @@ function validatePath(value: unknown, maxPathBytes: number): EncodedPath {
       /[. ]$/u.test(segment) ||
       WINDOWS_RESERVED_NAME.test(segment)
     ) {
-      throw archiveError("PATH_INVALID", "archive 경로에 안전하지 않은 구간이 포함되어 있습니다.", value, "pathUnsafeSegment");
+      throw archiveError("PATH_INVALID", "archive 경로에 안전하지 않은 구간이 포함되어 있어요.", value, "pathUnsafeSegment");
     }
   }
 
@@ -309,7 +309,7 @@ function validatePath(value: unknown, maxPathBytes: number): EncodedPath {
     const limit = Math.min(ZIP16_MAX, maxPathBytes).toLocaleString("en-US");
     throw archiveError(
       "PATH_INVALID",
-      `archive 파일 경로는 UTF-8 ${limit}바이트 이하여야 합니다.`,
+      `archive 파일 경로는 UTF-8 ${limit}바이트 이하여야 해요.`,
       value,
       "pathTooLong",
       { limit }
@@ -323,10 +323,10 @@ function sourceSize(source: unknown, path: string): number {
   if (source instanceof Uint8Array) size = source.byteLength;
   else if (source instanceof ArrayBuffer) size = source.byteLength;
   else if (typeof Blob !== "undefined" && source instanceof Blob) size = source.size;
-  else throw archiveError("SOURCE_INVALID", "지원하지 않는 archive 파일 데이터입니다.", path);
+  else throw archiveError("SOURCE_INVALID", "지원하지 않는 archive 파일 데이터예요.", path);
 
   if (!Number.isSafeInteger(size) || size < 0) {
-    throw archiveError("SOURCE_INVALID", "archive 파일 크기가 올바르지 않습니다.", path);
+    throw archiveError("SOURCE_INVALID", "archive 파일 크기가 올바르지 않아요.", path);
   }
   return size;
 }
@@ -335,14 +335,14 @@ function snapshotSource(source: unknown, path: string): StudioPackageArchiveSour
   if (source instanceof Uint8Array) return source.slice();
   if (source instanceof ArrayBuffer) return source.slice(0);
   if (typeof Blob !== "undefined" && source instanceof Blob) return source;
-  throw archiveError("SOURCE_INVALID", "지원하지 않는 archive 파일 데이터입니다.", path);
+  throw archiveError("SOURCE_INVALID", "지원하지 않는 archive 파일 데이터예요.", path);
 }
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("archive 조립을 취소했습니다.", "AbortError");
+    return new DOMException("archive 조립을 취소했어요.", "AbortError");
   }
-  const error = new Error("archive 조립을 취소했습니다.");
+  const error = new Error("archive 조립을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -368,14 +368,14 @@ async function readSource(
       bytes = new Uint8Array(await source.arrayBuffer());
     } catch (cause) {
       const detail = cause instanceof Error ? `: ${cause.message}` : "";
-      throw archiveError("SOURCE_INVALID", `Blob 데이터를 읽지 못했습니다${detail}`, path);
+      throw archiveError("SOURCE_INVALID", `Blob 데이터를 읽지 못했어요${detail}`, path);
     }
   }
   throwIfAborted(signal);
   if (bytes.byteLength !== expectedSize) {
     throw archiveError(
       "SOURCE_SIZE_MISMATCH",
-      "archive 파일을 읽는 동안 크기가 변경되었거나 잘못 보고되었습니다.",
+      "archive 파일을 읽는 동안 크기가 변경되었거나 잘못 보고됐어요.",
       path
     );
   }
@@ -384,7 +384,7 @@ async function readSource(
 
 function assertZip32(value: number, label: string): void {
   if (!Number.isSafeInteger(value) || value < 0 || value > ZIP32_MAX) {
-    throw archiveError("ZIP32_OVERFLOW", `${label}이 ZIP32 한도를 넘었습니다.`);
+    throw archiveError("ZIP32_OVERFLOW", `${label}이 ZIP32 한도를 넘었어요.`);
   }
 }
 
@@ -479,16 +479,16 @@ function planArchive(
   options: StudioPackageArchiveBuildOptions
 ): PlannedArchive {
   if (!Array.isArray(entries)) {
-    throw archiveError("SOURCE_INVALID", "archive 파일 목록이 배열이 아닙니다.");
+    throw archiveError("SOURCE_INVALID", "archive 파일 목록이 배열이 아니에요.");
   }
   if (entries.length > ZIP16_MAX) {
-    throw archiveError("ZIP32_OVERFLOW", "ZIP32는 최대 65,535개 파일만 포함할 수 있습니다.");
+    throw archiveError("ZIP32_OVERFLOW", "ZIP32는 최대 65,535개 파일만 포함할 수 있어요.");
   }
   const limits = resolveLimits(options.limits, options.sizeProfile);
   if (entries.length > limits.maxFiles) {
     throw archiveError(
       "ENTRY_COUNT_LIMIT",
-      `archive는 최대 ${limits.maxFiles.toLocaleString("en-US")}개 파일을 포함할 수 있습니다.`
+      `archive는 최대 ${limits.maxFiles.toLocaleString("en-US")}개 파일을 포함할 수 있어요.`
     );
   }
   const timestamp = parseTimestamp(options.modifiedAt);
@@ -498,22 +498,22 @@ function planArchive(
 
   for (const entry of entries) {
     if (typeof entry !== "object" || entry === null) {
-      throw archiveError("SOURCE_INVALID", "archive 파일 항목이 올바르지 않습니다.");
+      throw archiveError("SOURCE_INVALID", "archive 파일 항목이 올바르지 않아요.");
     }
     const encodedPath = validatePath(entry.path, limits.maxPathBytes);
     if (seen.has(encodedPath.comparisonKey)) {
-      throw archiveError("PATH_DUPLICATE", "archive 안에서 파일 경로가 충돌합니다.", encodedPath.path, "pathDuplicate");
+      throw archiveError("PATH_DUPLICATE", "archive 안에서 파일 경로가 충돌해요.", encodedPath.path, "pathDuplicate");
     }
     seen.add(encodedPath.comparisonKey);
     const source = snapshotSource(entry.data, encodedPath.path);
     const size = sourceSize(source, encodedPath.path);
     if (size > ZIP32_MAX) {
-      throw archiveError("ZIP32_OVERFLOW", "개별 파일이 ZIP32 크기 한도를 넘었습니다.", encodedPath.path);
+      throw archiveError("ZIP32_OVERFLOW", "개별 파일이 ZIP32 크기 한도를 넘었어요.", encodedPath.path);
     }
     if (size > limits.maxEntryBytes) {
       throw archiveError(
         "ENTRY_SIZE_LIMIT",
-        `개별 archive 파일은 ${limits.maxEntryBytes.toLocaleString("en-US")}바이트 이하여야 합니다.`,
+        `개별 archive 파일은 ${limits.maxEntryBytes.toLocaleString("en-US")}바이트 이하여야 해요.`,
         encodedPath.path
       );
     }
@@ -521,7 +521,7 @@ function planArchive(
     if (!Number.isSafeInteger(totalBytes) || totalBytes > limits.maxTotalBytes) {
       throw archiveError(
         "TOTAL_SIZE_LIMIT",
-        `archive 원본 합계는 ${limits.maxTotalBytes.toLocaleString("en-US")}바이트 이하여야 합니다.`
+        `archive 원본 합계는 ${limits.maxTotalBytes.toLocaleString("en-US")}바이트 이하여야 해요.`
       );
     }
     drafts.push({ ...encodedPath, source, size });
@@ -553,7 +553,7 @@ function planArchive(
   if (archiveBytes > limits.maxArchiveBytes) {
     throw archiveError(
       "ARCHIVE_SIZE_LIMIT",
-      `완성 archive는 ${limits.maxArchiveBytes.toLocaleString("en-US")}바이트 이하여야 합니다.`
+      `완성 archive는 ${limits.maxArchiveBytes.toLocaleString("en-US")}바이트 이하여야 해요.`
     );
   }
   return {
@@ -582,7 +582,7 @@ export async function buildStudioPackageArchiveBytes(
   try {
     for (let index = 0; index < plan.entries.length; index += 1) {
       const entry = plan.entries[index];
-      if (!entry) throw archiveError("SOURCE_INVALID", "archive 파일 준비 상태가 올바르지 않습니다.");
+      if (!entry) throw archiveError("SOURCE_INVALID", "archive 파일 준비 상태가 올바르지 않아요.");
       const sourceData = await readSource(entry.source, entry.size, entry.path, options.signal);
       const { crc32, data } = await crc32Session.run(sourceData, { signal: options.signal });
       processedBytes += data.byteLength;
@@ -611,7 +611,7 @@ export async function buildStudioPackageArchiveBytes(
   try {
     output = new Uint8Array(plan.archiveBytes);
   } catch {
-    throw archiveError("ARCHIVE_SIZE_LIMIT", "브라우저가 archive 출력 메모리를 할당하지 못했습니다.");
+    throw archiveError("ARCHIVE_SIZE_LIMIT", "브라우저가 archive 출력 메모리를 할당하지 못했어요.");
   }
   let cursor = 0;
   for (const entry of prepared) cursor = writeLocalHeader(output, cursor, entry, plan.timestamp);
@@ -624,7 +624,7 @@ export async function buildStudioPackageArchiveBytes(
     plan.centralDirectoryBytes
   );
   if (cursor !== output.byteLength) {
-    throw archiveError("ZIP32_OVERFLOW", "ZIP32 출력 길이 계산이 일치하지 않습니다.");
+    throw archiveError("ZIP32_OVERFLOW", "ZIP32 출력 길이 계산이 일치하지 않아요.");
   }
   return output;
 }
@@ -714,7 +714,7 @@ export async function buildStudioPackageArchiveBlob(
   try {
     for (let index = 0; index < plan.entries.length; index += 1) {
       const entry = plan.entries[index];
-      if (!entry) throw archiveError("SOURCE_INVALID", "archive 파일 준비 상태가 올바르지 않습니다.");
+      if (!entry) throw archiveError("SOURCE_INVALID", "archive 파일 준비 상태가 올바르지 않아요.");
       const sourceData = await readSource(entry.source, entry.size, entry.path, options.signal);
       const { crc32, data } = await crc32Session.run(sourceData, { signal: options.signal });
       const headerEntry: BlobHeaderEntry = {
@@ -754,7 +754,7 @@ export async function buildStudioPackageArchiveBlob(
     plan.centralDirectoryBytes
   );
   if (eocdEnd !== eocd.byteLength) {
-    throw archiveError("ZIP32_OVERFLOW", "ZIP32 출력 길이 계산이 일치하지 않습니다.");
+    throw archiveError("ZIP32_OVERFLOW", "ZIP32 출력 길이 계산이 일치하지 않아요.");
   }
   const mimeType = options.mimeType?.trim() || "application/zip";
   const blob = new Blob(
@@ -762,7 +762,7 @@ export async function buildStudioPackageArchiveBlob(
     { type: mimeType }
   );
   if (blob.size !== plan.archiveBytes) {
-    throw archiveError("SOURCE_SIZE_MISMATCH", "완성 archive 크기가 계획과 일치하지 않습니다.");
+    throw archiveError("SOURCE_SIZE_MISMATCH", "완성 archive 크기가 계획과 일치하지 않아요.");
   }
   return blob;
 }

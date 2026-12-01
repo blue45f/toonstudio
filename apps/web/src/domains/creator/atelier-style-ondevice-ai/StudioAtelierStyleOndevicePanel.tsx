@@ -307,7 +307,7 @@ export function StudioAtelierStyleOndevicePanel(props: StudioAtelierStyleOndevic
     setSiliconId(nextSiliconId);
     const next = emitChange({ siliconId: nextSiliconId });
     setStatusMessage(pick(
-      `${next.dispatchMatrix.silicon.nameKo}의 연산 경로를 표시했습니다.`,
+      `${next.dispatchMatrix.silicon.nameKo}의 연산 경로를 표시했어요.`,
       `Showing planned compute paths for ${next.dispatchMatrix.silicon.nameEn}.`,
     ));
   };
@@ -321,8 +321,8 @@ export function StudioAtelierStyleOndevicePanel(props: StudioAtelierStyleOndevic
     const copied = await copying;
     if (req !== copyReq.current) return;
     const base = copied
-      ? pick("AtelierStyle · ToonSilicon JSON 매니페스트를 복사했습니다.", "Copied AtelierStyle · ToonSilicon JSON manifest.")
-      : pick("JSON 미리보기를 열었습니다. 아래에서 직접 선택해 복사해 주세요.", "Opened JSON preview below for manual copy.");
+      ? pick("AtelierStyle · ToonSilicon JSON 매니페스트를 복사했어요.", "Copied AtelierStyle · ToonSilicon JSON manifest.")
+      : pick("JSON 미리보기를 열었어요. 아래에서 직접 선택해 복사해 주세요.", "Opened JSON preview below for manual copy.");
     setStatusMessage(callbackOk ? base : `${base} ${pick("내보내기 콜백 전달 실패", "Export callback failed.")}`);
   };
 
@@ -331,7 +331,7 @@ export function StudioAtelierStyleOndevicePanel(props: StudioAtelierStyleOndevic
     const copied = await copyText(snapshot.wgslKernel);
     if (req !== copyReq.current) return;
     setStatusMessage(copied
-      ? pick(`'${snapshot.transform.style.labelKo}' WGSL 컴퓨트 커널을 복사했습니다.`, `Copied WGSL kernel for ${snapshot.transform.style.labelEn}.`)
+      ? pick(`'${snapshot.transform.style.labelKo}' WGSL 컴퓨트 커널을 복사했어요.`, `Copied WGSL kernel for ${snapshot.transform.style.labelEn}.`)
       : pick("아래 WGSL 커널 코드 영역에서 직접 복사해 주세요.", "Copy the WGSL kernel from the preview below."));
   };
 
@@ -340,7 +340,7 @@ export function StudioAtelierStyleOndevicePanel(props: StudioAtelierStyleOndevic
     setStyleStrength(DEFAULT_STYLE_STRENGTH); setPaperGrainIntensity(DEFAULT_PAPER_GRAIN_INTENSITY); setLineContrast(DEFAULT_LINE_CONTRAST);
     setShowJsonPreview(false);
     emitChange({ styleId: initialStyle, mode: initialMode, siliconId: initialSilicon, styleStrength: DEFAULT_STYLE_STRENGTH, paperGrainIntensity: DEFAULT_PAPER_GRAIN_INTENSITY, lineContrast: DEFAULT_LINE_CONTRAST });
-    setStatusMessage(pick("화풍·변환 모드·슬라이더·실리콘 설정을 기본값으로 되돌렸습니다.", "Reset style, mode, sliders, and silicon selection."));
+    setStatusMessage(pick("화풍·변환 모드·슬라이더·실리콘 설정을 기본값으로 되돌렸어요.", "Reset style, mode, sliders, and silicon selection."));
   };
 
   const strengthId = `${uid}-strength`;
@@ -374,7 +374,7 @@ export function StudioAtelierStyleOndevicePanel(props: StudioAtelierStyleOndevic
             {pick("7대 웹툰 화풍 실시간 양방향 변환 & PC·모바일 온디바이스 AI", "7 Webtoon Styles Bidirectional Transform & PC/Mobile On-Device AI")}
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
-            {pick("일곱 가지 화풍의 변환 결과를 미리 보고, 기기별 AI 연산 경로 계획을 확인합니다.", "Preview seven style transformations and see the planned AI paths for each device.")}
+            {pick("일곱 가지 화풍의 변환 결과를 미리 보고, 기기별 AI 연산 경로 계획을 확인해요.", "Preview seven style transformations and see the planned AI paths for each device.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -399,7 +399,7 @@ export function StudioAtelierStyleOndevicePanel(props: StudioAtelierStyleOndevic
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-1.5 text-xs font-semibold text-fg [word-break:keep-all]">
             <Brush className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-            {pick("7대 웹툰 화풍 원클릭 스위처 (AtelierStyle)", "7 Webtoon Genre Style Presets (AtelierStyle)")}
+            {pick("웹툰 화풍 7종 바로 바꾸기 (AtelierStyle)", "7 Webtoon Genre Style Presets (AtelierStyle)")}
           </h3>
           <span className="font-mono text-[11px] text-fg-3 tabular-nums">{activeStyle.brandStack}</span>
         </div>

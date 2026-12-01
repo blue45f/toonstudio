@@ -662,7 +662,7 @@ describe("Wave 146 — 순수 OKLCH SVG 대시보드 & 한국어 내구성 QA �
     expect(renderSnapshotVaultHealthSvg(healedHealth)).toContain("자동 치유 완료");
     const healedBrief = summarizeSnapshotVaultHealthKo(healedHealth, cmp);
     expect(healedBrief.overallGrade).toBe("healed");
-    expect(healedBrief.fullBriefTextKo).toContain("100% 동일하게 되살렸습니다");
+    expect(healedBrief.fullBriefTextKo).toContain("100% 동일하게 되살렸어요");
     expect(healedBrief.reportSha256Hex).toMatch(/^[0-9a-f]{64}$/);
 
     vault.dropChunkDataForTest(stripe.dataChunkIds[0] ?? "");
@@ -681,7 +681,7 @@ describe("Wave 146 — 순수 OKLCH SVG 대시보드 & 한국어 내구성 QA �
     const svg = renderSnapshotVaultHealthSvg(health);
     const briefA = summarizeSnapshotVaultHealthKo(health);
     const briefB = summarizeSnapshotVaultHealthKo(health);
-    expect(svg).toContain("커밋된 원고 스냅샷이 아직 없습니다.");
+    expect(svg).toContain("커밋된 원고 스냅샷이 아직 없어요.");
     expect(svg).not.toContain("NaN");
     expect(briefA.overallGrade).toBe("healthy");
     expect(briefA.reportSha256Hex).toBe(briefB.reportSha256Hex);

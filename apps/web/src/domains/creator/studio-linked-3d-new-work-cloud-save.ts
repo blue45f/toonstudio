@@ -78,7 +78,7 @@ export type StudioLinked3dProvisionalWorkUpdatePayload = Pick<
 
 function assertRevision(value: number, label: string): number {
   if (!Number.isSafeInteger(value) || value < 1 || value > 2_147_483_647) {
-    throw new Error(`${label} 작품 revision이 올바르지 않습니다.`);
+    throw new Error(`${label} 작품 revision이 올바르지 않아요.`);
   }
   return value;
 }
@@ -95,7 +95,7 @@ function assertRoomScope(
     room.draftDocumentId !== identity.draftDocumentId
     || room.ownerScopeKey !== identity.ownerScopeKey
   ) {
-    throw new Error("임시 cloud-save 작업실이 현재 초안과 일치하지 않습니다.");
+    throw new Error("임시 cloud-save 작업실이 현재 초안과 일치하지 않아요.");
   }
 }
 
@@ -143,7 +143,7 @@ export async function saveStudioLinked3dNewWorkThroughCloudRoom(input: {
   assertFresh();
   if (input.createPayload.remixFromId !== undefined && input.createPayload.remixFromId !== null) {
     throw new Error(
-      "연결형 3D 리믹스 신규 저장은 원본 provenance를 원자 승격할 수 없어 지원하지 않습니다.",
+      "연결형 3D 리믹스 신규 저장은 원본 provenance를 원자 승격할 수 없어 지원하지 않아요.",
     );
   }
   const room = input.existingRoom ?? await input.dependencies.provision(
@@ -197,7 +197,7 @@ export async function saveStudioLinked3dNewWorkThroughCloudRoom(input: {
       "저장된",
     );
     if (revision !== baseRevision + 1) {
-      throw new Error("임시 cloud-save 작품 revision이 정확히 한 세대 전진하지 않았습니다.");
+      throw new Error("임시 cloud-save 작품 revision이 정확히 한 세대 전진하지 않았어요.");
     }
   } catch (cause) {
     try {
@@ -205,7 +205,7 @@ export async function saveStudioLinked3dNewWorkThroughCloudRoom(input: {
     } catch (cleanupCause) {
       throw new AggregateError(
         [cause, cleanupCause],
-        "임시 cloud-save 저장과 미참조 3D pass 정리를 모두 완료하지 못했습니다.",
+        "임시 cloud-save 저장과 미참조 3D pass 정리를 모두 완료하지 못했어요.",
         { cause: cleanupCause },
       );
     }
@@ -225,7 +225,7 @@ export async function saveStudioLinked3dNewWorkThroughCloudRoom(input: {
   );
   assertRoomScope(promoted, input.identity);
   if (promoted.status !== "promoted" || promoted.provisionalWorkId !== workId) {
-    throw new Error("임시 cloud-save 작업실의 원자 승격 영수증이 일치하지 않습니다.");
+    throw new Error("임시 cloud-save 작업실의 원자 승격 영수증이 일치하지 않아요.");
   }
   // Promotion consumed this local draft even if the route/document became stale while awaiting
   // the response. Retire first so another new document cannot resolve the promoted room again.

@@ -477,7 +477,7 @@ export class StudioAiStoryboardDirector {
         globalKWebtoonReadiness: {
           verticalScrollRhythmScore: 100,
           localizationSafeBubbleRatio: 1,
-          summary: "대본 또는 간단한 스케치를 입력하면 글로벌 K-웹툰 연출 지표가 계산됩니다.",
+          summary: "대본 또는 간단한 스케치를 입력하면 글로벌 K-웹툰 연출 지표가 계산돼요.",
         },
       };
     }
@@ -509,8 +509,8 @@ export class StudioAiStoryboardDirector {
         localizationSafeBubbleRatio,
         summary:
           localizationSafeBubbleRatio >= 0.85
-            ? "모바일 세로 스크롤 호흡과 다국어 번역 말풍선 여유 공간이 모두 안정적입니다."
-            : "일부 컷의 대사 밀도가 높습니다. 글로벌 번역(영어·스페인어)을 위해 대사를 두 컷으로 나누는 것을 권장합니다.",
+            ? "모바일 세로 스크롤 호흡과 다국어 번역 말풍선 여유 공간이 모두 안정적이에요."
+            : "일부 컷의 대사 밀도가 높아요. 글로벌 번역(영어·스페인어)을 위해 대사를 두 컷으로 나누는 것을 권장해요.",
       },
     };
   }

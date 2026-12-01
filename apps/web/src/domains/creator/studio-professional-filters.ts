@@ -239,7 +239,7 @@ export class StudioProfessionalFilterWorkerRequiredError extends Error {
   readonly code = "STUDIO_PROFESSIONAL_FILTER_WORKER_REQUIRED";
 
   constructor() {
-    super("이 전문 필터는 큰 이미지에서 CPU Worker가 필요합니다.");
+    super("이 전문 필터는 큰 이미지에서 CPU Worker가 필요해요.");
     this.name = "StudioProfessionalFilterWorkerRequiredError";
   }
 }

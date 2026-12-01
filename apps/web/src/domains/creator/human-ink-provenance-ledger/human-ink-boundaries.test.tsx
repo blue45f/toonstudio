@@ -269,7 +269,7 @@ it("ACK 대기 중 추가된 알림이 거절된 뒤 제거되면 복사 성공�
   view.rerender(<StudioHumanInkLedgerPanel />);
   fireEvent.click(screen.getByTestId("human-ink-export-retry-btn"));
   await waitFor(() => expect(screen.getByTestId("human-ink-export-retry-btn")).toBeTruthy());
-  expect(screen.queryByText(/요청한 표본 JSON을 복사했습니다/u)).toBeNull();
+  expect(screen.queryByText(/요청한 표본 JSON을 복사했어요/u)).toBeNull();
   view.rerender(<StudioHumanInkLedgerPanel onExportJson={latest} />);
   fireEvent.click(screen.getByTestId("human-ink-export-retry-btn"));
   await waitFor(() => expect(latest).toHaveBeenCalledOnce());

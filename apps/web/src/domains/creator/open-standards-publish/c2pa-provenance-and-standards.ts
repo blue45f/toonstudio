@@ -284,29 +284,29 @@ export function verifyC2paManifestIntegrity(manifest: C2paProvenanceManifest): C
     return ref !== undefined && link.index === ref.index && link.label === ref.label &&
       link.prevHash === ref.prevHash && link.payloadHash === ref.payloadHash && link.linkHash === ref.linkHash;
   });
-  if (!intactChain) fail("HASH_CHAIN_BROKEN", "SHA-256 프로비넌스 해시 체인이 끊어졌거나 레이어/에셋이 변조되었습니다.", "SHA-256 provenance hash chain is broken or a payload was tampered.");
+  if (!intactChain) fail("HASH_CHAIN_BROKEN", "SHA-256 프로비넌스 해시 체인이 끊어졌거나 레이어/소재가 변조됐어요.", "SHA-256 provenance hash chain is broken or a payload was tampered.");
 
   const claimPayload = computeClaimPayload(manifest);
   const recomputedClaimSha256 = sha256Hex(claimPayload);
-  if (recomputedClaimSha256 !== manifest.claimSha256) fail("CLAIM_HASH_MISMATCH", "C2PA 클레임 다이제스트가 기록된 claimSha256과 불일치합니다.", "C2PA claim digest mismatches recorded claimSha256.");
+  if (recomputedClaimSha256 !== manifest.claimSha256) fail("CLAIM_HASH_MISMATCH", "C2PA 클레임 다이제스트가 기록된 claimSha256과 불일치해요.", "C2PA claim digest mismatches recorded claimSha256.");
 
   const expectedJumbf = buildJumbfBoxes(manifest.assertions, recomputedClaimSha256, claimPayload);
   const jumbfOk = manifest.jumbfBoxes.length === expectedJumbf.length && manifest.jumbfBoxes.every((box, idx) => {
     const ref = expectedJumbf[idx];
     return ref !== undefined && box.boxType === ref.boxType && box.contentSha256 === ref.contentSha256;
   });
-  if (!jumbfOk) fail("JUMBF_BOX_MISMATCH", "JUMBF 컨테이너 박스 무결성 해시가 불일치합니다.", "JUMBF container box digests do not match expected manifest payload.");
+  if (!jumbfOk) fail("JUMBF_BOX_MISMATCH", "JUMBF 컨테이너 박스 무결성 해시가 불일치해요.", "JUMBF container box digests do not match expected manifest payload.");
 
   const recomputedManifestSha256 = sha256Hex(canonicalizeJson({ claimSha256: manifest.claimSha256, hashChain: manifest.hashChain, jumbfBoxes: manifest.jumbfBoxes }));
-  if (recomputedManifestSha256 !== manifest.manifestSha256) fail("MANIFEST_HASH_MISMATCH", "최종 C2PA 매니페스트 봉인 해시(manifestSha256)가 변조되었습니다.", "Final sealed manifestSha256 does not match recomputed digest.");
+  if (recomputedManifestSha256 !== manifest.manifestSha256) fail("MANIFEST_HASH_MISMATCH", "최종 C2PA 매니페스트 봉인 해시(manifestSha256)가 변조됐어요.", "Final sealed manifestSha256 does not match recomputed digest.");
 
   const tm = manifest.assertions.trainingMining.data.entries;
   const antiAiDeclared = tm["c2pa.ai_training"].use === "notAllowed" && tm["c2pa.ai_generative_training"].use === "notAllowed" && tm["c2pa.data_mining"].use === "notAllowed";
-  if (!antiAiDeclared) fail("ANTI_AI_NOT_DECLARED", "c2pa.training-mining(AI 비학습) 선언이 notAllowed가 아닙니다.", "c2pa.training-mining assertion does not strictly declare notAllowed.");
+  if (!antiAiDeclared) fail("ANTI_AI_NOT_DECLARED", "c2pa.training-mining(AI 비학습) 선언이 notAllowed가 아니에요.", "c2pa.training-mining assertion does not strictly declare notAllowed.");
 
   const expectedRights = evaluateRightsBomSummary(manifest.ingredients);
   if (canonicalizeJson(expectedRights) !== canonicalizeJson(manifest.assertions.rightsBom.data)) {
-    fail("RIGHTS_BOM_MISMATCH", "Rights BOM 요약이 포함된 외부 에셋 목록과 불일치합니다.", "Rights BOM summary disagrees with embedded ingredient licenses.");
+    fail("RIGHTS_BOM_MISMATCH", "Rights BOM 요약이 포함된 외부 소재 목록과 불일치해요.", "Rights BOM summary disagrees with embedded ingredient licenses.");
   }
 
   return {

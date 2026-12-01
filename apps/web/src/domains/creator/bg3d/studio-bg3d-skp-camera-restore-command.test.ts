@@ -48,7 +48,7 @@ function fixture(source = availableSource()) {
   const page = source.manifest.pages.items.find(({ parallel }) => parallel);
   if (!page) throw new Error("평행 Page가 없습니다.");
   const scopeKey = inspectStudioBg3dSkpSourceSelection(host).scopeKey;
-  if (!scopeKey) throw new Error("선택이 없습니다.");
+  if (!scopeKey) throw new Error("선택이 없어요.");
   return { host, model, root, source, page, view, commit, request: { scopeKey, pageKey: page.key }, camera: () => camera };
 }
 

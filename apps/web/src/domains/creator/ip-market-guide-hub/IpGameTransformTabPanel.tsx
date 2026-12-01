@@ -108,7 +108,7 @@ export function IpGameTransformTabPanel({
                 aria-pressed={selected}
                 onClick={() => {
                   setDirection(item.direction);
-                  onNotify?.(`${item.labelKo} 변환 파이프라인으로 전환했습니다.`);
+                  onNotify?.(`${item.labelKo} 변환 파이프라인으로 전환했어요.`);
                 }}
               >
                 <img

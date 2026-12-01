@@ -83,9 +83,9 @@ export function createStudioU2netpModelRegistry(): StudioOnnxModelRegistry {
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("전경 분리를 취소했습니다.", "AbortError");
+    return new DOMException("전경 분리를 취소했어요.", "AbortError");
   }
-  const error = new Error("전경 분리를 취소했습니다.");
+  const error = new Error("전경 분리를 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -120,11 +120,11 @@ export function preprocessStudioU2netpInput(
 ): Float32Array {
   if (width !== STUDIO_U2NETP_INPUT_SIZE || height !== STUDIO_U2NETP_INPUT_SIZE) {
     throw new RangeError(
-      `U-2-Netp 입력은 ${STUDIO_U2NETP_INPUT_SIZE}×${STUDIO_U2NETP_INPUT_SIZE} 래스터만 허용합니다.`,
+      `U-2-Netp 입력은 ${STUDIO_U2NETP_INPUT_SIZE}×${STUDIO_U2NETP_INPUT_SIZE} 래스터만 허용해요.`,
     );
   }
   if (rgba.length !== INPUT_PIXELS * 4) {
-    throw new RangeError("U-2-Netp 입력 RGBA 버퍼 길이가 이미지 크기와 일치하지 않습니다.");
+    throw new RangeError("U-2-Netp 입력 RGBA 버퍼 길이가 이미지 크기와 일치하지 않아요.");
   }
   let max = 0;
   for (let index = 0; index < rgba.length; index += 4) {
@@ -154,20 +154,20 @@ export function normalizeStudioU2netpSaliency(
   data: Float32Array,
 ): Float32Array {
   if (data.length !== INPUT_PIXELS) {
-    throw new RangeError("U-2-Netp 출력 평면 길이가 모델 크기와 일치하지 않습니다.");
+    throw new RangeError("U-2-Netp 출력 평면 길이가 모델 크기와 일치하지 않아요.");
   }
   let min = Number.POSITIVE_INFINITY;
   let max = Number.NEGATIVE_INFINITY;
   for (const value of data) {
     if (!Number.isFinite(value)) {
-      throw new RangeError("U-2-Netp 출력에 유한하지 않은 값이 포함되어 있습니다.");
+      throw new RangeError("U-2-Netp 출력에 유한하지 않은 값이 포함되어 있어요.");
     }
     if (value < min) min = value;
     if (value > max) max = value;
   }
   const range = max - min;
   if (!(range > 0)) {
-    throw new RangeError("U-2-Netp 출력이 평탄해 전경을 판정할 수 없습니다.");
+    throw new RangeError("U-2-Netp 출력이 평탄해 전경을 판정할 수 없어요.");
   }
   const confidence = new Float32Array(INPUT_PIXELS);
   for (let index = 0; index < INPUT_PIXELS; index += 1) {
@@ -187,10 +187,10 @@ export function studioU2netpMaskFromOutputs(
 ): StudioU2netpConfidenceMask {
   const primary = outputs[STUDIO_U2NETP_PRIMARY_OUTPUT_NAME];
   if (!primary || primary.elementType !== "float32") {
-    throw new RangeError("U-2-Netp 융합 출력이 없거나 형식이 다릅니다.");
+    throw new RangeError("U-2-Netp 융합 출력이 없거나 형식이 달라요.");
   }
   if (!(primary.data instanceof Float32Array)) {
-    throw new RangeError("U-2-Netp 융합 출력 데이터 형식이 다릅니다.");
+    throw new RangeError("U-2-Netp 융합 출력 데이터 형식이 달라요.");
   }
   return Object.freeze({
     width: STUDIO_U2NETP_INPUT_SIZE,
@@ -269,7 +269,7 @@ export function createStudioU2netpForegroundSegmenter(
     rgba: Uint8Array | Uint8ClampedArray,
     signal?: AbortSignal,
   ): Promise<StudioU2netpSegmentation> => {
-    if (disposed) throw new Error("U-2-Netp 분리기가 이미 해제되었습니다.");
+    if (disposed) throw new Error("U-2-Netp 분리기가 이미 해제됐어요.");
     throwIfAborted(signal);
     const data = preprocessStudioU2netpInput(
       rgba,
@@ -333,7 +333,7 @@ export function createStudioU2netpForegroundSegmenter(
     }
     throw lastFailure instanceof Error
       ? lastFailure
-      : new Error("일반 피사체 분리 모델을 실행하지 못했습니다.");
+      : new Error("일반 피사체 분리 모델을 실행하지 못했어요.");
   };
 
   return Object.freeze({

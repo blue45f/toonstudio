@@ -43,6 +43,7 @@
  */
 
 import { STUDIO_HUMANOID_BONE_NAMES, type StudioHumanoidBoneName } from "../studio-humanoid-bones";
+import { sanitizeStudioVrmBodyShape, type StudioVrmBodyShape } from "./studio-vrm-body-shape-core";
 import {
   MAX_BONE_DEPTH,
   hipsTargetOffset,
@@ -96,6 +97,8 @@ export type StudioVrmProportionKey = (typeof STUDIO_VRM_PROPORTION_KEYS)[number]
  * - `neckLength` — neck→head 세그먼트 길이.
  * - `shoulderWidth` — 쇄골+어깨 좌우 오프셋(팔 자체 길이는 불변).
  * - `handScale` / `footScale` — 손·발 서브트리 균등 배수(손가락·발가락 포함).
+ * - `bodyShape` — 굵기·볼륨·어깨 기울기·허리선 높이 12개(-1..1, studio-vrm-body-shape-core). 관절을 옮기지 않고
+ *   스킨 메시 모프로만 반영되므로 플랜은 읽지 않는다. 모두 중립이면 키 자체가 없다(중립 비교의 JSON 이 그대로다).
  */
 export type StudioVrmProportions = {
   readonly version: typeof STUDIO_VRM_PROPORTION_VERSION;
@@ -109,6 +112,7 @@ export type StudioVrmProportions = {
   readonly handScale: number;
   readonly footScale: number;
   readonly neckLength: number;
+  readonly bodyShape?: StudioVrmBodyShape;
 };
 
 export type StudioVrmProportionLimit = {
@@ -415,6 +419,7 @@ export function sanitizeStudioVrmProportions(raw: unknown): StudioVrmProportions
     typeof source.presetId === "string" && source.presetId.trim()
       ? source.presetId.trim().slice(0, 64)
       : undefined;
+  const bodyShape = sanitizeStudioVrmBodyShape(source.bodyShape);
 
   return {
     version: STUDIO_VRM_PROPORTION_VERSION,
@@ -428,6 +433,7 @@ export function sanitizeStudioVrmProportions(raw: unknown): StudioVrmProportions
     handScale: clampParam(source.handScale, "handScale"),
     footScale: clampParam(source.footScale, "footScale"),
     neckLength: clampParam(source.neckLength, "neckLength"),
+    ...(bodyShape ? { bodyShape } : {}),
   };
 }
 

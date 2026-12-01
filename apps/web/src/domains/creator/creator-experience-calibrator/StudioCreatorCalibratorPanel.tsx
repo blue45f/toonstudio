@@ -230,7 +230,7 @@ export function StudioCreatorCalibratorPanel({
           <h2 className="text-base font-bold text-fg">{pick("창작자 체감 캘리브레이터", "Creator Experience Calibrator")}</h2>
           <p className="text-xs text-fg-2">
             {pick(
-              "디바이스 4분할 색역 교정, 손힘 자동 필압 맞춤, 360px 독자 스크롤·다국어 보이스 호흡을 한곳에서 검증합니다.",
+              "디바이스 4분할 색역 교정, 손힘 자동 필압 맞춤, 360px 독자 스크롤·다국어 보이스 호흡을 한곳에서 검증해요.",
               "Verify 4-way device color proof, on-device pen pressure fit, and 360px scroll plus multilingual voice pacing.",
             )}
           </p>

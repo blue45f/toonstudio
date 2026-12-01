@@ -157,9 +157,9 @@ describe("StudioFigmaDesignPanel", () => {
     expect(opacity.disabled).toBe(false);
     expect(opacity.placeholder).toBe("혼합");
     expect(screen.getByText("2개 선택 · 공통 속성")).toBeTruthy();
-    expect(screen.getByText(/비율을 유지/u)).toBeTruthy();
+    expect(screen.getByText(/비율을 지키면서/u)).toBeTruthy();
     expect(screen.getByText(/모든 대상이 한 번에/u)).toBeTruthy();
-    expect(screen.getByText(/대상마다 다른 속성은 한 개만 선택/u)).toBeTruthy();
+    expect(screen.getByText(/대상마다 다른 속성은 하나만 선택/u)).toBeTruthy();
     expect(
       screen
         .getByText("2개 선택 · 공통 속성")

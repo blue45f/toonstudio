@@ -56,10 +56,10 @@ async function readFileAsUint8Array(file: File): Promise<Uint8Array> {
       if (reader.result instanceof ArrayBuffer) {
         resolve(new Uint8Array(reader.result));
       } else {
-        reject(new Error("파일 바이너리를 읽지 못했습니다."));
+        reject(new Error("파일 바이너리를 읽지 못했어요."));
       }
     };
-    reader.onerror = () => reject(new Error("파일 읽기 중 오류가 발생했습니다."));
+    reader.onerror = () => reject(new Error("파일 읽기 중 오류가 발생했어요."));
     reader.readAsArrayBuffer(file);
   });
 }
@@ -97,7 +97,7 @@ export function PptxDeckStudioTab({
   const [transitionPulseKey, setTransitionPulseKey] = useState(0);
   const [statusTone, setStatusTone] = useState<"info" | "good" | "warn">("info");
   const [statusMessage, setStatusMessage] = useState(
-    "실제 PowerPoint · Keynote · LibreOffice에서 열리는 OOXML .pptx를 로컬에서 즉시 생성하거나 가져올 수 있습니다.",
+    "PowerPoint, Keynote, LibreOffice에서 열리는 OOXML .pptx를 로컬에서 바로 만들거나 가져올 수 있어요.",
   );
 
   const safeSlideIdx = Math.min(Math.max(0, selectedSlideIdx), Math.max(0, deck.slides.length - 1));
@@ -134,7 +134,7 @@ export function PptxDeckStudioTab({
     setSelectedSlideIdx(0);
     setTransitionPulseKey((k) => k + 1);
     setStatusTone("info");
-    setStatusMessage(`'${nextDeck.title}' 프리셋(${nextDeck.slides.length}슬라이드)을 불러왔습니다.`);
+    setStatusMessage(`'${nextDeck.title}' 프리셋(${nextDeck.slides.length}슬라이드)을 불러왔어요.`);
   };
 
   const handleSelectSlide = (idx: number) => {
@@ -152,7 +152,7 @@ export function PptxDeckStudioTab({
     setSelectedSlideIdx(deck.slides.length);
     setTransitionPulseKey((k) => k + 1);
     setStatusTone("info");
-    setStatusMessage(`슬라이드 ${deck.slides.length + 1}을 추가했습니다.`);
+    setStatusMessage(`슬라이드 ${deck.slides.length + 1}을 추가했어요.`);
   };
 
   const handleDuplicateSlide = () => {
@@ -172,7 +172,7 @@ export function PptxDeckStudioTab({
     });
     setSelectedSlideIdx(safeSlideIdx + 1);
     setStatusTone("info");
-    setStatusMessage(`슬라이드 ${safeSlideIdx + 1}을 복제했습니다.`);
+    setStatusMessage(`슬라이드 ${safeSlideIdx + 1}을 복제했어요.`);
   };
 
   const handleMoveSlide = (direction: -1 | 1) => {
@@ -198,7 +198,7 @@ export function PptxDeckStudioTab({
     }));
     setSelectedSlideIdx(Math.max(0, safeSlideIdx - 1));
     setStatusTone("info");
-    setStatusMessage("선택한 슬라이드를 삭제했습니다.");
+    setStatusMessage("선택한 슬라이드를 삭제했어요.");
   };
 
   const handlePlayAnimations = () => {
@@ -210,7 +210,7 @@ export function PptxDeckStudioTab({
     if (prefersReducedMotion() || typeof requestAnimationFrame !== "function") {
       setPlaybackElapsedMs(totalMs);
       setStatusTone("info");
-      setStatusMessage("동작 축소 설정에 따라 최종 애니메이션 프레임을 즉시 표시했습니다.");
+      setStatusMessage("동작 축소 설정에 따라 최종 애니메이션 프레임을 즉시 표시했어요.");
       return;
     }
 
@@ -285,10 +285,10 @@ export function PptxDeckStudioTab({
       const warnSuffix =
         parsed.warnings.length > 0 ? ` (참고: ${parsed.warnings.join(" / ")})` : "";
       setStatusMessage(
-        `'${file.name}' 가져오기 완료 — ${parsed.slideCount}개 슬라이드를 편집 모드로 복원했습니다.${warnSuffix}`,
+        `'${file.name}' 가져오기를 마쳤어요. 슬라이드 ${parsed.slideCount}개를 편집 모드로 복원했어요.${warnSuffix}`,
       );
     } catch (error) {
-      const detail = error instanceof Error ? error.message : "유효한 OOXML .pptx 파일이 아닙니다.";
+      const detail = error instanceof Error ? error.message : "유효한 OOXML .pptx 파일이 아니에요.";
       setStatusTone("warn");
       setStatusMessage(`.pptx 가져오기 실패: ${detail}`);
     }

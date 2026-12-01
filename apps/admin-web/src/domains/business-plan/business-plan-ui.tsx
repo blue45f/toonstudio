@@ -29,7 +29,7 @@ export function formText(data: FormData, name: string, preserveWhitespace = fals
 }
 
 export function errorMessage(cause: unknown): string {
-  return cause instanceof Error ? cause.message : "기록을 처리하지 못했습니다. 입력과 연결을 확인하세요.";
+  return cause instanceof Error ? cause.message : "기록을 처리하지 못했어요. 입력과 연결을 확인하세요.";
 }
 
 export function BusinessPlanError({ error }: { error: string }) {
@@ -91,7 +91,7 @@ export function BusinessPlanDialog({ title, description, children, onClose, dirt
   return <div className="bp-overlay">
     <div className={`bp-dialog ${wide ? "bp-dialog--wide" : ""}`} ref={container} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}>
       <header className="bp-dialog-header"><div><p className="bp-eyebrow">사업계획서 작업 기록</p><h2 id={titleId}>{title}</h2><p id={descriptionId}>{description}</p></div><button type="button" ref={dismiss} className="bp-button bp-button--quiet" onClick={() => requestClose.current()} aria-label="대화상자 닫기">닫기</button></header>
-      {confirmClose && <div className="bp-close-confirm" role="alert"><p>이 창의 입력을 아직 보드에 반영하지 않았습니다.</p><div className="bp-actions"><button type="button" className="bp-button" onClick={() => setConfirmClose(false)}>계속 작성</button><button type="button" className="bp-button bp-button--danger" onClick={onClose}>입력을 버리고 닫기</button></div></div>}
+      {confirmClose && <div className="bp-close-confirm" role="alert"><p>이 창의 입력을 아직 보드에 반영하지 않았어요.</p><div className="bp-actions"><button type="button" className="bp-button" onClick={() => setConfirmClose(false)}>계속 작성</button><button type="button" className="bp-button bp-button--danger" onClick={onClose}>입력을 버리고 닫기</button></div></div>}
       {children}
     </div>
   </div>;
@@ -119,7 +119,7 @@ export function CheckField({ label, name, checked = false, hint }: { label: stri
 
 export function BusinessPlanFormFooter({ label = "보드에 반영", children }: { label?: string; children?: ReactNode }) {
   const { canWrite } = useBusinessPlanPermissions();
-  return <footer className="bp-dialog-footer"><span>{children ?? "반영한 내용은 상단의 ‘서버에 저장’으로 저장합니다."}</span><button disabled={!canWrite} type="submit" className="bp-button bp-button--primary">{label}</button></footer>;
+  return <footer className="bp-dialog-footer"><span>{children ?? "반영한 내용은 위쪽 ‘서버에 저장’ 버튼으로 저장해요."}</span><button disabled={!canWrite} type="submit" className="bp-button bp-button--primary">{label}</button></footer>;
 }
 
 export function BusinessPlanLink({ url, children }: { url: string; children: ReactNode }) {

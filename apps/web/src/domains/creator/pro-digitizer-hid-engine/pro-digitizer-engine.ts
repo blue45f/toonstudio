@@ -397,7 +397,7 @@ export function evaluatePressureCurve(rawPressure: number, curve: PressureCurveC
 }
 
 export function samplePressureCurvePoints(curve: PressureCurveConfig, segments = 32): readonly PressureBezierPoint[] {
-  if (!Number.isFinite(segments)) throw new RangeError("곡선 샘플 수는 유한값이어야 합니다.");
+  if (!Number.isFinite(segments)) throw new RangeError("곡선 샘플 수는 유한값이어야 해요.");
   const count = Math.max(4, Math.min(128, Math.round(segments)));
   const points: PressureBezierPoint[] = [];
   for (let i = 0; i <= count; i += 1) {
@@ -510,7 +510,7 @@ export function normalizePointerSampleBatch(
     const tiltShadingFactor = profile.capabilities.altitudeAzimuth && profile.maxTiltDeg > 0
       ? roundTo(clamp((tiltDeg - 10) / Math.max(15, profile.maxTiltDeg - 10), 0, 1), 4) : 0;
     const roundedVelocity = roundTo(velocityPxPerSec, 1);
-    if (!Number.isFinite(velocityPxPerSec) || !Number.isFinite(roundedVelocity)) throw new RangeError("샘플 시각 차의 속도를 유한 수치로 표현할 수 없습니다.");
+    if (!Number.isFinite(velocityPxPerSec) || !Number.isFinite(roundedVelocity)) throw new RangeError("샘플 시각 차의 속도를 유한 수치로 표현할 수 없어요.");
 
     normalized.push({
       rawX: roundTo(rawX, 3), rawY: roundTo(rawY, 3), x: roundTo(outX, 3), y: roundTo(outY, 3),
@@ -529,7 +529,7 @@ export function normalizePointerSampleBatch(
   const avgDelta = positiveDeltasMs.length > 0 ? positiveDeltasMs.reduce((s, v) => s + v, 0) / positiveDeltasMs.length : 0;
   const reportRate = avgDelta > 0 ? 1000 / avgDelta : 0;
   const effectiveReportRateHz = roundTo(reportRate, 1);
-  if (!Number.isFinite(reportRate) || !Number.isFinite(effectiveReportRateHz)) throw new RangeError("샘플 시각 차의 리포트율을 유한 수치로 표현할 수 없습니다.");
+  if (!Number.isFinite(reportRate) || !Number.isFinite(effectiveReportRateHz)) throw new RangeError("샘플 시각 차의 리포트율을 유한 수치로 표현할 수 없어요.");
   const rawJitter = computeMeanSecondDifference(rawCoords);
   const smoothJitter = computeMeanSecondDifference(smoothCoords);
   const lastSample = normalized[normalized.length - 1];
@@ -562,26 +562,26 @@ function failHid(errorCode: HidReportParseErrorCode, messageKo: string, messageE
 
 /** 클린룸 USB HID Digitizer (Usage Page 0x0D) 표준 16바이트 입력 리포트 파서 (fail-closed, BigInt 미사용). */
 export function parseStandardHidDigitizerReport(buffer: unknown): HidDigitizerParseResult {
-  if (!(buffer instanceof Uint8Array)) return failHid("INVALID_BUFFER_TYPE", "HID 리포트 입력은 Uint8Array 버퍼여야 합니다.", "HID report input must be a Uint8Array.");
-  if (buffer.byteLength < USB_HID_STANDARD_REPORT_MIN_BYTES) return failHid("BUFFER_TOO_SHORT", `표준 HID 0x0D 리포트는 최소 ${USB_HID_STANDARD_REPORT_MIN_BYTES}바이트가 필요합니다 (수신: ${buffer.byteLength}바이트).`, `Standard HID 0x0D report requires >= ${USB_HID_STANDARD_REPORT_MIN_BYTES} bytes (received ${buffer.byteLength}).`);
+  if (!(buffer instanceof Uint8Array)) return failHid("INVALID_BUFFER_TYPE", "HID 리포트 입력은 Uint8Array 버퍼여야 해요.", "HID report input must be a Uint8Array.");
+  if (buffer.byteLength < USB_HID_STANDARD_REPORT_MIN_BYTES) return failHid("BUFFER_TOO_SHORT", `표준 HID 0x0D 리포트는 최소 ${USB_HID_STANDARD_REPORT_MIN_BYTES}바이트가 필요해요 (수신: ${buffer.byteLength}바이트).`, `Standard HID 0x0D report requires >= ${USB_HID_STANDARD_REPORT_MIN_BYTES} bytes (received ${buffer.byteLength}).`);
   const reportId = buffer[0] ?? 0;
   if (reportId !== USB_HID_STANDARD_PEN_REPORT_ID) {
     const hexId = `0x${reportId.toString(16).padStart(2, "0")}`;
-    return failHid("UNSUPPORTED_REPORT_ID", `지원하지 않는 HID Report ID입니다 (기대: 0x02, 수신: ${hexId}).`, `Unsupported HID Report ID (expected 0x02, received ${hexId}).`);
+    return failHid("UNSUPPORTED_REPORT_ID", `지원하지 않는 HID Report ID예요(기대값 0x02, 받은 값 ${hexId}).`, `Unsupported HID Report ID (expected 0x02, received ${hexId}).`);
   }
   const rawBitfield = buffer[1] ?? 0;
   const x = readUint16LE(buffer, 2);
   const y = readUint16LE(buffer, 4);
-  if (x > USB_HID_LOGICAL_COORD_MAX || y > USB_HID_LOGICAL_COORD_MAX) return failHid("COORDINATE_OUT_OF_RANGE", `HID 좌표가 논리 상한(${USB_HID_LOGICAL_COORD_MAX})을 초과했습니다 (X=${x}, Y=${y}).`, `HID coordinates exceed logical max ${USB_HID_LOGICAL_COORD_MAX} (X=${x}, Y=${y}).`);
+  if (x > USB_HID_LOGICAL_COORD_MAX || y > USB_HID_LOGICAL_COORD_MAX) return failHid("COORDINATE_OUT_OF_RANGE", `HID 좌표가 논리 상한(${USB_HID_LOGICAL_COORD_MAX})을 초과했어요 (X=${x}, Y=${y}).`, `HID coordinates exceed logical max ${USB_HID_LOGICAL_COORD_MAX} (X=${x}, Y=${y}).`);
   const tipPressure = readUint16LE(buffer, 6);
   const encodedMax = readUint16LE(buffer, 14);
   const logicalPressureMax = encodedMax === 0 ? USB_HID_DEFAULT_PRESSURE_MAX : encodedMax;
-  if (logicalPressureMax < 255 || tipPressure > logicalPressureMax) return failHid("PRESSURE_OUT_OF_RANGE", `필압 값(${tipPressure})이 논리 최대값(${logicalPressureMax}) 범위를 벗어났습니다.`, `Tip pressure (${tipPressure}) exceeds [0..${logicalPressureMax}].`);
+  if (logicalPressureMax < 255 || tipPressure > logicalPressureMax) return failHid("PRESSURE_OUT_OF_RANGE", `필압 값(${tipPressure})이 논리 최대값(${logicalPressureMax}) 범위를 벗어났어요.`, `Tip pressure (${tipPressure}) exceeds [0..${logicalPressureMax}].`);
   const tiltXDeg = readInt8(buffer, 8);
   const tiltYDeg = readInt8(buffer, 9);
-  if (tiltXDeg < -90 || tiltXDeg > 90 || tiltYDeg < -90 || tiltYDeg > 90) return failHid("INVALID_TILT_RANGE", `기울기 값이 ±90° 범위를 벗어났습니다 (TiltX=${tiltXDeg}°, TiltY=${tiltYDeg}°).`, `Tilt exceeds ±90° (TiltX=${tiltXDeg}°, TiltY=${tiltYDeg}°).`);
+  if (tiltXDeg < -90 || tiltXDeg > 90 || tiltYDeg < -90 || tiltYDeg > 90) return failHid("INVALID_TILT_RANGE", `기울기 값이 ±90° 범위를 벗어났어요 (TiltX=${tiltXDeg}°, TiltY=${tiltYDeg}°).`, `Tilt exceeds ±90° (TiltX=${tiltXDeg}°, TiltY=${tiltYDeg}°).`);
   const rawTwist = readUint16LE(buffer, 10);
-  if (rawTwist > 360) return failHid("INVALID_TWIST_RANGE", `배럴 회전(Twist) 값이 0~360° 범위를 벗어났습니다 (수신: ${rawTwist}°).`, `Barrel twist exceeds 0..360° (received ${rawTwist}°).`);
+  if (rawTwist > 360) return failHid("INVALID_TWIST_RANGE", `배럴 회전(Twist) 값이 0~360° 범위를 벗어났어요 (수신: ${rawTwist}°).`, `Barrel twist exceeds 0..360° (received ${rawTwist}°).`);
   const dialDelta = readInt8(buffer, 12);
   const expressKeyMask = buffer[13] ?? 0;
   const activeExpressKeys: number[] = [];
@@ -725,18 +725,18 @@ export function exportDigitizerConfigJson(snapshot: DigitizerCalibrationSnapshot
   const json = JSON.stringify({ schema: DIGITIZER_CONFIG_SCHEMA_VERSION, standards: profile.openStandards, ...config,
     provenance: { dataSourceKind: "example", hardwareVerified: false, deviceConnected: false,
       latencyMeasured: false, packetLayout: "synthetic-16-byte", cleanRoomStandardOnly: true,
-      hidUsagePageHex: "0x0D", noteKo: "정적 프로필·곡선·합성 패킷 예제입니다. 실제 장치 호환·압력 단계·지연·인증을 검증하지 않습니다." },
+      hidUsagePageHex: "0x0D", noteKo: "정적 프로필·곡선·합성 패킷 예제예요. 실제 장치 호환·압력 단계·지연·인증을 검증하지 않아요." },
   }, null, 2);
-  if (json.length > MAX_DIGITIZER_JSON_CHARS) throw new RangeError("JSON 예제 한도를 초과했습니다. 원문을 줄이거나 잘라내지 않습니다.");
+  if (json.length > MAX_DIGITIZER_JSON_CHARS) throw new RangeError("JSON 예제 한도를 초과했어요. 원문을 줄이거나 잘라내지 않아요.");
   return json;
 }
 
 /** JSON 문법과 지원 모델을 검증한다. 실패한 원문을 자르거나 기본값으로 교체하지 않는다. */
 export function importDigitizerConfigJson(rawJson: string): ImportDigitizerConfigResult {
   if (typeof rawJson !== "string" || rawJson.length > MAX_DIGITIZER_JSON_CHARS) return {
-    ok: false, errorCode: "INVALID_JSON", messageKo: "JSON 예제는 최대 1048576자입니다.", messageEn: "JSON is limited to 1048576 characters.",
+    ok: false, errorCode: "INVALID_JSON", messageKo: "JSON 예제는 최대 1048576자예요.", messageEn: "JSON is limited to 1048576 characters.",
   };
   let parsed: unknown;
-  try { parsed = JSON.parse(rawJson); } catch { return { ok: false, errorCode: "INVALID_JSON", messageKo: "JSON 문법을 해석할 수 없습니다.", messageEn: "Malformed JSON payload." }; }
+  try { parsed = JSON.parse(rawJson); } catch { return { ok: false, errorCode: "INVALID_JSON", messageKo: "JSON 문법을 해석할 수 없어요.", messageEn: "Malformed JSON payload." }; }
   return validateDigitizerConfig(parsed, CONFIG_RULES);
 }

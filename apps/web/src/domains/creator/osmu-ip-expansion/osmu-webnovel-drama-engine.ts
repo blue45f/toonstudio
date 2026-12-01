@@ -158,7 +158,7 @@ export function adaptWebtoonToWebnovel(episode: WebtoonEpisodeSource): WebnovelA
   const cuts = episode.cuts;
 
   if (cuts.length === 0) {
-    const emptyHook = `${episode.seriesTitle} ${chapterTitle} — 등록된 웹툰 컷이 없어 산문 초안을 생성할 수 없습니다.`;
+    const emptyHook = `${episode.seriesTitle} ${chapterTitle}: 등록된 웹툰 컷이 없어 산문 초안을 만들 수 없어요.`;
     return {
       seriesTitle: episode.seriesTitle,
       episodeNumber: episode.episodeNumber,
@@ -414,7 +414,7 @@ export function adaptWebnovelToWebtoonOutline(
         totalSourceParagraphs: 0,
         preservedTextRatioPercent: 0,
       },
-      markdownExport: "# 웹툰 콘티 시트\n\n입력된 웹소설 본문이 없습니다.\n",
+      markdownExport: "# 웹툰 콘티 시트\n\n입력된 웹소설 본문이 없어요.\n",
     };
   }
 

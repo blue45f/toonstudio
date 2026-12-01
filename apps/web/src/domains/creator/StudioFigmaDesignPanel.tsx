@@ -127,8 +127,8 @@ export function StudioFigmaDesignPanel({
           <p className="truncate text-[0.6875rem] font-medium text-fg-3">
             {multi
               ? precisionControls
-                ? "위치·크기·회전·불투명도를 묶음 전체에 적용합니다"
-                : "위치와 불투명도는 묶음 전체에 함께 적용됩니다"
+                ? "위치, 크기, 회전, 불투명도를 묶음 전체에 적용해요"
+                : "위치와 불투명도는 묶음 전체에 함께 적용돼요"
               : "위치·크기는 캔버스 핸들 또는 아래 변형에서"}
           </p>
         </div>

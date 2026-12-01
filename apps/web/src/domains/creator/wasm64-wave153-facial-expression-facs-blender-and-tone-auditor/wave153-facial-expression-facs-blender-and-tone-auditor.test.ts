@@ -648,6 +648,6 @@ describe("Wave 153 — SHA-256 결정론, 순수 OKLCH SVG & 한국어 QA 브리
     expect(failSummary).toContain("수정 필요");
     expect(failSummary).toContain("[차단]");
     expect(failSummary).toContain("bad-1");
-    expect(failSummary).not.toContain("가능하게 합니다");
+    expect(failSummary).not.toContain("가능하게 해요");
   });
 });

@@ -330,7 +330,7 @@ export function StudioHiatusShieldPanel({
     }));
     setStatusFeedback(
       bt(
-        `병목 ${split.integrityCheck.totalOriginalCuts}컷을 ${sizesText}으로 무중복 분할했습니다 (${split.parallelSpeedupFactor}배 단축).`,
+        `병목 ${split.integrityCheck.totalOriginalCuts}컷을 ${sizesText}으로 무중복 분할했어요 (${split.parallelSpeedupFactor}배 단축).`,
         `Split ${split.integrityCheck.totalOriginalCuts} cuts into ${sizesText} with zero overlap (${split.parallelSpeedupFactor}x faster).`,
       ),
     );
@@ -367,7 +367,7 @@ export function StudioHiatusShieldPanel({
       ].slice(0, 8),
     }));
     setStatusFeedback(
-      bt(`비상 연재 방어 ${code}안을 활성화했습니다.`, `Activated Emergency Defense Plan ${code}.`),
+      bt(`비상 연재 방어 ${code}안을 활성화했어요.`, `Activated Emergency Defense Plan ${code}.`),
     );
   };
 
@@ -390,7 +390,7 @@ export function StudioHiatusShieldPanel({
     setClockOverride(null);
     setContinuousWorkMinutes(initialContinuousWorkMinutes);
     setAcknowledgedBreakCycle(0);
-    setStatusFeedback(bt("휴재 방지 관제실을 초기 상태로 복원했습니다.", "Reset Hiatus Shield Control Room."));
+    setStatusFeedback(bt("휴재 방지 관제실을 초기 상태로 복원했어요.", "Reset Hiatus Shield Control Room."));
   };
 
   const bufferBadge = tierLabel(riskReport.bufferTier);
@@ -581,7 +581,7 @@ export function StudioHiatusShieldPanel({
             >
               <p className="text-xs text-fg-2">
                 {bt(
-                  `심야 무음 모드(${coachingSurface.lateNightPolicy.formattedLocalTime}) · 조기 경보 ${riskReport.earlyWarnings.length}건이 팝업 없이 접혀 있습니다.`,
+                  `심야 무음 모드(${coachingSurface.lateNightPolicy.formattedLocalTime}) · 조기 경보 ${riskReport.earlyWarnings.length}건이 팝업 없이 접혀 있어요.`,
                   `Silent night mode (${coachingSurface.lateNightPolicy.formattedLocalTime}) · ${riskReport.earlyWarnings.length} early warnings silently collapsed.`,
                 )}
               </p>

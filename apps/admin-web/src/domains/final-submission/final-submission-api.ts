@@ -21,16 +21,16 @@ async function requestSubmission(path: string, signal?: AbortSignal, body?: Save
   if (!response.ok) {
     const reason = record(payload) && typeof payload.message === "string" ? sanitizeAdminDiagnosticText(payload.message) : "서버 연결과 관리자 로그인 상태를 확인해 주세요.";
     throw new AdminApiError(response.status, response.status === 404 || response.status === 503
-      ? `최종 제출 점검 저장 기능을 사용할 수 없습니다. 서버 준비 상태를 확인한 뒤 다시 시도해 주세요. ${reason}` : reason);
+      ? `최종 제출 점검 저장 기능을 사용할 수 없어요. 서버 준비 상태를 확인한 뒤 다시 시도해 주세요. ${reason}` : reason);
   }
   return payload;
 }
 
 export function parseFinalSubmissionRecord(value: unknown, ownerUserId: string): FinalSubmissionRecord {
-  const invalid = () => new AdminApiError(502, "최종 제출 점검의 서버 기록을 검증하지 못했습니다. 기존 기록을 변경하지 않았습니다.");
+  const invalid = () => new AdminApiError(502, "최종 제출 점검의 서버 기록을 검증하지 못했어요. 기존 기록은 바꾸지 않았어요.");
   if (!record(value)) throw invalid();
   if (!ownerUserId.trim() || value.ownerUserId !== ownerUserId) {
-    throw new AdminApiError(403, "확인된 관리자 계정과 자료 소유자가 다릅니다. 로그인 상태를 다시 확인하세요.");
+    throw new AdminApiError(403, "확인된 관리자 계정과 자료 소유자가 달라요. 로그인 상태를 다시 확인하세요.");
   }
   if (typeof value.revision !== "number" || !Number.isSafeInteger(value.revision) || value.revision < 0
     || (value.updatedAt !== null && (typeof value.updatedAt !== "string" || !value.updatedAt || !isFinalSubmissionDate(value.updatedAt)))
@@ -66,10 +66,10 @@ export async function saveFinalSubmission(ownerUserId: string, request: SaveFina
   const parsed = parseFinalSubmissionBoard(request.board);
   if (!parsed.ok) throw new Error(parsed.errors.join(" · "));
   if (!Number.isSafeInteger(request.expectedRevision) || request.expectedRevision < 0 || request.board.revision !== request.expectedRevision) {
-    throw new Error("서버에서 확인한 저장 버전을 기준으로 저장해야 합니다.");
+    throw new Error("서버에서 확인한 저장 버전을 기준으로 저장해야 해요.");
   }
   const result = parseFinalSubmissionRecord(await requestSubmission("/api/admin/final-submission/save", signal, request), ownerUserId);
-  if (!result.board || result.revision <= request.expectedRevision) throw new AdminApiError(502, "저장 결과를 확인하지 못했습니다. 같은 요청으로 다시 확인해 주세요.");
+  if (!result.board || result.revision <= request.expectedRevision) throw new AdminApiError(502, "저장 결과를 확인하지 못했어요. 같은 요청으로 다시 확인해 주세요.");
   return result;
 }
 

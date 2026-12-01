@@ -239,7 +239,7 @@ export const WORKFLOW_STAGES: readonly WorkflowStageSpec[] = [
     ],
     proDrawerExtras: [
       ctrl("scroll-rhythm", "스크롤 호흡선", "Scroll Rhythm", "모바일 한 화면 시선 안내", "Phone viewport pacing", "pro"),
-      ctrl("thumbnail-strip", "전체 컷 지도", "Cut Overview", "회차 흐름 한눈에 보기", "Whole-episode strip", "pro"),
+      ctrl("thumbnail-strip", "전체 컷 지도", "Cut Overview", "회차 흐름 전체 보기", "Whole-episode strip", "pro"),
     ],
   },
   {
@@ -335,8 +335,8 @@ export const CREATIVE_INTENT_CATALOG: readonly CreativeIntentDefinition[] = [
     keywords: ["역광", "후광", "테두리 빛", "노을 빛", "빛 넣어", "조명", "backlight", "rim light", "rim", "glow"],
     ghostOverlayBadgeKo: "고스트 미리보기 · 인물 오른쪽 위 따뜻한 역광 테두리", ghostOverlayBadgeEn: "Ghost Preview · Warm upper-right rim light edge",
     cards: [
-      card("rim-backlight-apply", "인물 뒤 부드러운 역광 얹기", "Add Soft Rim Backlight", "캐릭터 어깨와 머리카락 가장자리에 따뜻한 빛 테두리를 자연스럽게 두릅니다.", "Wraps a clean warm edge light around shoulders and hair silhouettes.", "오른쪽 위 광원 기준으로 인물 윤곽에만 밝은 금빛 테두리가 반투명하게 미리 겹칩니다.", "Overlays a soft warm highlight along the upper-right character silhouette.", "역광 바로 얹기", "Apply Backlight", 2, "lighting.rim-backlight"),
-      card("rim-backlight-tone", "노을빛 · 달빛 분위기 고르기", "Pick Sunset or Moonlight Tone", "장면 시간대에 맞춰 역광 색온도와 부드러움만 손쉽게 바꿉니다.", "Switches rim warmth between golden sunset and cool moonlight in one click.", "배경은 그대로 둔 채 인물 가장자리 빛 색감만 석양·달빛으로 즉시 바뀌어 보입니다.", "Previews golden-hour and moonlit rim tints without altering background art.", "빛 분위기 바꾸기", "Switch Light Mood", 2, "lighting.rim-temperature"),
+      card("rim-backlight-apply", "인물 뒤 부드러운 역광 얹기", "Add Soft Rim Backlight", "캐릭터 어깨와 머리카락 가장자리에 따뜻한 빛 테두리를 자연스럽게 둘러요.", "Wraps a clean warm edge light around shoulders and hair silhouettes.", "오른쪽 위 광원 기준으로 인물 윤곽에만 밝은 금빛 테두리가 반투명하게 미리 겹쳐요.", "Overlays a soft warm highlight along the upper-right character silhouette.", "역광 바로 얹기", "Apply Backlight", 2, "lighting.rim-backlight"),
+      card("rim-backlight-tone", "노을빛 · 달빛 분위기 고르기", "Pick Sunset or Moonlight Tone", "장면 시간대에 맞춰 역광 색온도와 부드러움만 손쉽게 바꿔요.", "Switches rim warmth between golden sunset and cool moonlight in one click.", "배경은 그대로 둔 채 인물 가장자리 빛 색감만 석양·달빛으로 즉시 바뀌어 보여요.", "Previews golden-hour and moonlit rim tints without altering background art.", "빛 분위기 바꾸기", "Switch Light Mood", 2, "lighting.rim-temperature"),
     ],
   },
   {
@@ -344,8 +344,8 @@ export const CREATIVE_INTENT_CATALOG: readonly CreativeIntentDefinition[] = [
     keywords: ["손이 어색", "손 어색", "손가락", "손 포즈", "손 모양", "손 고쳐", "awkward hand", "fix hand", "hand pose", "fingers"],
     ghostOverlayBadgeKo: "고스트 미리보기 · 자연스러운 손가락 관절 안내선 겹침", ghostOverlayBadgeEn: "Ghost Preview · Natural finger-joint alignment overlay",
     cards: [
-      card("hand-fix-relax", "손가락 관절 자연스럽게 다듬기", "Relax Awkward Hand Joints", "무리하게 꺾인 손가락 각도와 손바닥 비율을 사람 손에 맞게 바로잡습니다.", "Corrects stiff finger angles and palm proportions to natural anatomy.", "지금 그린 손 위에 자연스럽게 굽은 다섯 손가락 안내선이 반투명하게 겹쳐 보입니다.", "Displays a translucent relaxed five-finger guide right over your sketch.", "손 안내선 올리기", "Show Hand Guide", 3, "pose.hand-anatomy-guide"),
-      card("hand-fix-presets", "자주 쓰는 손 포즈 6종 대보기", "Try 6 Everyday Hand Poses", "컵 쥐기·가리키기·주먹 쥔 손을 현재 컷 카메라 각도에 맞춰 바로 얹습니다.", "Drops holding, pointing, or clenched hand guides matched to cut perspective.", "고른 손 포즈가 컷 시점에 맞춰 반투명 윤곽으로 따라오며 좌우 손 전환도 바로 됩니다.", "Matches the selected hand pose to cut camera angle with instant left/right flip.", "손 포즈 고르기", "Pick Hand Pose", 3, "pose.hand-quick-presets"),
+      card("hand-fix-relax", "손가락 관절 자연스럽게 다듬기", "Relax Awkward Hand Joints", "무리하게 꺾인 손가락 각도와 손바닥 비율을 사람 손에 맞게 바로잡아요.", "Corrects stiff finger angles and palm proportions to natural anatomy.", "지금 그린 손 위에 자연스럽게 굽은 다섯 손가락 안내선이 반투명하게 겹쳐 보여요.", "Displays a translucent relaxed five-finger guide right over your sketch.", "손 안내선 올리기", "Show Hand Guide", 3, "pose.hand-anatomy-guide"),
+      card("hand-fix-presets", "자주 쓰는 손 포즈 6종 대보기", "Try 6 Everyday Hand Poses", "컵 쥐기·가리키기·주먹 쥔 손을 현재 컷 카메라 각도에 맞춰 바로 얹어요.", "Drops holding, pointing, or clenched hand guides matched to cut perspective.", "고른 손 포즈가 컷 시점에 맞춰 반투명 윤곽으로 따라오며 좌우 손 전환도 바로 돼요.", "Matches the selected hand pose to cut camera angle with instant left/right flip.", "손 포즈 고르기", "Pick Hand Pose", 3, "pose.hand-quick-presets"),
     ],
   },
   {
@@ -353,8 +353,8 @@ export const CREATIVE_INTENT_CATALOG: readonly CreativeIntentDefinition[] = [
     keywords: ["크레용", "파스텔", "도화지", "종이 질감", "거친 질감", "갈필", "crayon", "pastel", "paper grain", "dry media"],
     ghostOverlayBadgeKo: "고스트 미리보기 · 도화지 결이 살아나는 크레용 브러시 촉감", ghostOverlayBadgeEn: "Ghost Preview · Textured cardstock crayon stroke feel",
     cards: [
-      card("crayon-switch", "거친 도화지 크레용으로 바꾸기", "Switch to Cardstock Crayon", "힘을 빼면 종이 결이 비치고 세게 누르면 진하게 뭉개지는 크레용 촉감으로 전환합니다.", "Reveals paper tooth on light strokes and rich waxy buildup on firm pressure.", "현재 선택한 색으로 도화지 위를 스친 크레용 붓터치 견본이 캔버스 옆에 미리 나타납니다.", "Shows a live sample stroke of waxy grain on textured paper with your active color.", "크레용 브러시 쓰기", "Use Crayon Brush", 1, "brush.crayon-cardstock"),
-      card("crayon-paper-strength", "종이 거칠기 단계 고르기", "Pick Paper Tooth Roughness", "매끈한 스케치북·도화지·거친 수채화지 3단계 중에서 원하는 결만 고릅니다.", "Choose among smooth sketchbook, drawing cardstock, or coarse watercolor paper.", "화면 바탕에 선택한 종이 결이 은은하게 깔려 선의 긁힘 정도를 즉시 확인합니다.", "Applies a gentle paper-tooth overlay so stroke breakup is visible before drawing.", "종이 결 맞추기", "Set Paper Tooth", 2, "canvas.paper-tooth"),
+      card("crayon-switch", "거친 도화지 크레용으로 바꾸기", "Switch to Cardstock Crayon", "힘을 빼면 종이 결이 비치고 세게 누르면 진하게 뭉개지는 크레용 촉감으로 전환해요.", "Reveals paper tooth on light strokes and rich waxy buildup on firm pressure.", "현재 선택한 색으로 도화지 위를 스친 크레용 붓터치 견본이 캔버스 옆에 미리 나타나요.", "Shows a live sample stroke of waxy grain on textured paper with your active color.", "크레용 브러시 쓰기", "Use Crayon Brush", 1, "brush.crayon-cardstock"),
+      card("crayon-paper-strength", "종이 거칠기 단계 고르기", "Pick Paper Tooth Roughness", "매끈한 스케치북·도화지·거친 수채화지 3단계 중에서 원하는 결만 골라요.", "Choose among smooth sketchbook, drawing cardstock, or coarse watercolor paper.", "화면 바탕에 선택한 종이 결이 은은하게 깔려 선의 긁힘 정도를 즉시 확인해요.", "Applies a gentle paper-tooth overlay so stroke breakup is visible before drawing.", "종이 결 맞추기", "Set Paper Tooth", 2, "canvas.paper-tooth"),
     ],
   },
   {
@@ -362,8 +362,8 @@ export const CREATIVE_INTENT_CATALOG: readonly CreativeIntentDefinition[] = [
     keywords: ["용량", "가볍게", "압축", "파일 크기", "업로드 제한", "용량 줄여", "file size", "compress", "smaller", "slim"],
     ghostOverlayBadgeKo: "고스트 미리보기 · 선명도 유지 18.4MB → 4.2MB 비교선", ghostOverlayBadgeEn: "Ghost Preview · Crisp 18.4MB to 4.2MB split check",
     cards: [
-      card("size-slim-auto", "화질 그대로 업로드 용량 줄이기", "Slim File Size Without Blur", "검정 선과 말풍선 글자는 또렷하게 지키면서 불필요한 파일 크기만 70% 이상 줄입니다.", "Keeps crisp black ink and dialogue sharp while cutting total file weight over 70%.", "원고 중앙에 전·후 비교선과 예상 용량(18.4MB → 4.2MB)이 미리 표시됩니다.", "Shows a live before/after split line and projected size drop (18.4MB to 4.2MB).", "가볍게 정리하기", "Slim Episode Now", 3, "export.smart-slim"),
-      card("size-slim-slice", "연재 플랫폼 규격에 맞춰 나누기", "Slice for Platform Upload", "긴 세로 원고를 연재처 최대 가로·세로 제한에 딱 맞게 여러 장으로 나눠 저장합니다.", "Splits tall vertical episodes cleanly into platform-ready upload strips.", "원고 위에 잘릴 경계선과 01·02·03 장 번호가 반투명 점선으로 미리 보입니다.", "Displays translucent cut guides and numbered slice markers across the scroll.", "규격대로 나누기", "Slice & Save", 3, "export.platform-slice"),
+      card("size-slim-auto", "화질 그대로 업로드 용량 줄이기", "Slim File Size Without Blur", "검정 선과 말풍선 글자는 또렷하게 지키면서 불필요한 파일 크기만 70% 이상 줄여요.", "Keeps crisp black ink and dialogue sharp while cutting total file weight over 70%.", "원고 중앙에 전·후 비교선과 예상 용량(18.4MB → 4.2MB)이 미리 표시돼요.", "Shows a live before/after split line and projected size drop (18.4MB to 4.2MB).", "가볍게 정리하기", "Slim Episode Now", 3, "export.smart-slim"),
+      card("size-slim-slice", "연재 플랫폼 규격에 맞춰 나누기", "Slice for Platform Upload", "긴 세로 원고를 연재처 최대 가로·세로 제한에 딱 맞게 여러 장으로 나눠 저장해요.", "Splits tall vertical episodes cleanly into platform-ready upload strips.", "원고 위에 잘릴 경계선과 01·02·03 장 번호가 반투명 점선으로 미리 보여요.", "Displays translucent cut guides and numbered slice markers across the scroll.", "규격대로 나누기", "Slice & Save", 3, "export.platform-slice"),
     ],
   },
   {
@@ -371,8 +371,8 @@ export const CREATIVE_INTENT_CATALOG: readonly CreativeIntentDefinition[] = [
     keywords: ["굿즈", "칼선", "키링", "아크릴", "스티커", "도무송", "cutline", "dieline", "keychain", "sticker", "goods"],
     ghostOverlayBadgeKo: "고스트 미리보기 · 캐릭터 바깥 2.5mm 여백 칼선 & 고리 구멍", ghostOverlayBadgeEn: "Ghost Preview · 2.5mm character margin cutline & ring hole",
     cards: [
-      card("goods-cutline-auto", "아크릴 키링 · 스티커 칼선 자동 생성", "Auto Keychain & Sticker Cutline", "캐릭터 바깥 여백 2.5mm를 매끄럽게 감싸는 칼선과 고리 구멍을 한 번에 만듭니다.", "Generates a smooth 2.5mm outer margin cutline and hanging hole around artwork.", "캐릭터 둘레의 칼선 테두리와 윗쪽 3mm 고리 구멍 위치가 원고 위에 미리 겹쳐 보입니다.", "Overlays the smooth outer cut contour and top 3mm keyring hole right on canvas.", "칼선 만들기", "Build Cutline", 2, "goods.auto-cutline"),
-      card("goods-white-underbase", "인쇄소 흰색 밑판 빈틈 확인", "Check Print White Underbase", "투명 아크릴 뒤에 깔릴 흰색 영역이 비어 있거나 튀어나온 곳이 없는지 점검합니다.", "Verifies white backing coverage so transparent acrylic prints never look washed out.", "흰색 밑판이 들어갈 영역은 부드러운 색으로, 투명 여백은 격자로 미리 구분해 보여줍니다.", "Highlights solid white backing areas against a clear checkerboard margin.", "밑판 점검하기", "Inspect Underbase", 2, "goods.white-underbase"),
+      card("goods-cutline-auto", "아크릴 키링 · 스티커 칼선 자동 생성", "Auto Keychain & Sticker Cutline", "캐릭터 바깥 여백 2.5mm를 매끄럽게 감싸는 칼선과 고리 구멍을 한 번에 만들어요.", "Generates a smooth 2.5mm outer margin cutline and hanging hole around artwork.", "캐릭터 둘레의 칼선 테두리와 윗쪽 3mm 고리 구멍 위치가 원고 위에 미리 겹쳐 보여요.", "Overlays the smooth outer cut contour and top 3mm keyring hole right on canvas.", "칼선 만들기", "Build Cutline", 2, "goods.auto-cutline"),
+      card("goods-white-underbase", "인쇄소 흰색 밑판 빈틈 확인", "Check Print White Underbase", "투명 아크릴 뒤에 깔릴 흰색 영역이 비어 있거나 튀어나온 곳이 없는지 점검해요.", "Verifies white backing coverage so transparent acrylic prints never look washed out.", "흰색 밑판이 들어갈 영역은 부드러운 색으로, 투명 여백은 격자로 미리 구분해 보여줘요.", "Highlights solid white backing areas against a clear checkerboard margin.", "밑판 점검하기", "Inspect Underbase", 2, "goods.white-underbase"),
     ],
   },
   {
@@ -380,8 +380,8 @@ export const CREATIVE_INTENT_CATALOG: readonly CreativeIntentDefinition[] = [
     keywords: ["3d 창틀", "창틀", "창문", "실내 창", "배경 창", "window frame", "3d window", "window prop"],
     ghostOverlayBadgeKo: "고스트 미리보기 · 벽면 눈높이에 맞춘 3D 창틀과 햇살 무늬", ghostOverlayBadgeEn: "Ghost Preview · Wall-snapped 3D window & floor sunbeam",
     cards: [
-      card("window-frame-snap", "컷 원근에 맞는 3D 창틀 놓기", "Snap 3D Window Frame to Wall", "방 벽면 각도에 창틀을 자석처럼 붙이고 바닥에 떨어지는 햇살 무늬까지 함께 맞춥니다.", "Snaps a clean window frame to your room perspective with matching floor sunlight.", "현재 컷 눈높이선에 맞춘 반투명 창틀과 사선 햇살 그림자가 실시간으로 따라옵니다.", "Follows your cut horizon with a translucent window outline and angled sunlight.", "창틀 배치하기", "Place Window", 3, "scene3d.window-frame"),
-      card("window-frame-ink", "창틀을 내 펜 굵기 선화로 따기", "Convert Window to Matching Ink", "배치한 3D 창틀 모서리를 캐릭터와 위화감 없는 깔끔한 먹선으로 바꿔 올립니다.", "Extracts crisp ink lines matched to your current G-Pen width for seamless framing.", "창틀의 절반은 입체 형태, 나머지 절반은 깔끔한 선화 결과로 분할 미리 보입니다.", "Shows a split preview comparing the solid window against extracted ink lines.", "선화로 굽기", "Bake Ink Lines", 2, "scene3d.window-to-ink"),
+      card("window-frame-snap", "컷 원근에 맞는 3D 창틀 놓기", "Snap 3D Window Frame to Wall", "방 벽면 각도에 창틀을 자석처럼 붙이고 바닥에 떨어지는 햇살 무늬까지 함께 맞춰요.", "Snaps a clean window frame to your room perspective with matching floor sunlight.", "현재 컷 눈높이선에 맞춘 반투명 창틀과 사선 햇살 그림자가 실시간으로 따라와요.", "Follows your cut horizon with a translucent window outline and angled sunlight.", "창틀 배치하기", "Place Window", 3, "scene3d.window-frame"),
+      card("window-frame-ink", "창틀을 내 펜 굵기 선화로 따기", "Convert Window to Matching Ink", "배치한 3D 창틀 모서리를 캐릭터와 위화감 없는 깔끔한 먹선으로 바꿔 올려요.", "Extracts crisp ink lines matched to your current G-Pen width for seamless framing.", "창틀의 절반은 입체 형태, 나머지 절반은 깔끔한 선화 결과로 분할 미리 보여요.", "Shows a split preview comparing the solid window against extracted ink lines.", "선화로 굽기", "Bake Ink Lines", 2, "scene3d.window-to-ink"),
     ],
   },
   {
@@ -389,8 +389,8 @@ export const CREATIVE_INTENT_CATALOG: readonly CreativeIntentDefinition[] = [
     keywords: ["전개도", "종이", "페이퍼크래프트", "접기", "종이 모형", "디오라마", "papercraft", "unfold", "paper net", "fold"],
     ghostOverlayBadgeKo: "고스트 미리보기 · A4 자르는 선 · 접는 선 · 번호 풀칠 날개", ghostOverlayBadgeEn: "Ghost Preview · A4 cut, fold & numbered glue-tab sheet",
     cards: [
-      card("papercraft-net-open", "A4 오려 접는 종이 전개도 펼치기", "Unfold A4 Printable Paper Net", "캐릭터·배경 모형을 인쇄해 가위로 오리고 접는 번호 매긴 도면으로 자동 펼칩니다.", "Flattens your character or set piece into an A4 sheet with numbered glue tabs.", "재단 실선, 바깥접기·안쪽접기 점선, 맞붙일 번호가 종이 위에 미리 배치됩니다.", "Previews cut outlines, mountain/valley dashes, and matched tab numbers on A4.", "전개도 펼치기", "Unfold Sheet", 3, "goods.papercraft-unfold"),
-      card("papercraft-fold-check", "0°→90° 접힘 순서 미리 확인", "Preview 0°→90° Fold Sequence", "평면 도면이 입체 굿즈로 접히는 과정을 미리 돌려 보며 겹침 오류를 방지합니다.", "Scrubs flat-to-3D folding so every tab and crease aligns before printing.", "도면이 종이 두께 그대로 천천히 세워지는 입체 조립 프리뷰가 옆에 열립니다.", "Opens a side-by-side animated fold preview with cardstock thickness.", "접힘 미리보기", "Preview Folding", 2, "goods.papercraft-fold-preview"),
+      card("papercraft-net-open", "A4 오려 접는 종이 전개도 펼치기", "Unfold A4 Printable Paper Net", "캐릭터·배경 모형을 인쇄해 가위로 오리고 접는 번호 매긴 도면으로 자동 펼쳐요.", "Flattens your character or set piece into an A4 sheet with numbered glue tabs.", "재단 실선, 바깥접기·안쪽접기 점선, 맞붙일 번호가 종이 위에 미리 배치돼요.", "Previews cut outlines, mountain/valley dashes, and matched tab numbers on A4.", "전개도 펼치기", "Unfold Sheet", 3, "goods.papercraft-unfold"),
+      card("papercraft-fold-check", "0°→90° 접힘 순서 미리 확인", "Preview 0°→90° Fold Sequence", "평면 도면이 입체 굿즈로 접히는 과정을 미리 돌려 보며 겹침 오류를 방지해요.", "Scrubs flat-to-3D folding so every tab and crease aligns before printing.", "도면이 종이 두께 그대로 천천히 세워지는 입체 조립 프리뷰가 옆에 열려요.", "Opens a side-by-side animated fold preview with cardstock thickness.", "접힘 미리보기", "Preview Folding", 2, "goods.papercraft-fold-preview"),
     ],
   },
   {
@@ -398,8 +398,8 @@ export const CREATIVE_INTENT_CATALOG: readonly CreativeIntentDefinition[] = [
     keywords: ["저작권", "출처", "라이선스", "상업", "증명", "확인서", "원본 증명", "copyright", "rights", "license", "proof"],
     ghostOverlayBadgeKo: "고스트 미리보기 · 소재 상업 이용 안전표 & 창작 이력 확인서", ghostOverlayBadgeEn: "Ghost Preview · Commercial rights ledger & creation proof",
     cards: [
-      card("rights-bom-audit", "사용 소재 상업 이용 안전 점검표", "Verify Commercial Asset Rights", "이 화에 들어간 배경·브러시·폰트가 연재·출판·굿즈에 안전한지 한눈에 점검합니다.", "Checks every background, brush, and font for commercial publishing safety.", "사용한 모든 소재 옆에 상업 안전 표시와 출처 표기 안내가 목록으로 미리 열립니다.", "Lists every used asset with clear commercial safety badges and credit notes.", "소재 권리 확인", "Check Rights", 2, "rights.commercial-audit"),
-      card("rights-authorship-cert", "내 창작 작업 이력 확인서 내보내기", "Export Authorship Proof Sheet", "초안부터 마감까지 직접 그린 단계별 기록을 깔끔한 제출용 확인서로 묶어 저장합니다.", "Bundles your timestamped sketch-to-finish history into a shareable proof report.", "작업 시작 시각, 단계별 수정 흐름, 사용 소재 목록이 한 장 요약 문서로 미리 보입니다.", "Previews a single-page authorship summary with timeline milestones and asset credits.", "확인서 만들기", "Export Proof", 3, "rights.authorship-certificate"),
+      card("rights-bom-audit", "사용 소재 상업 이용 안전 점검표", "Verify Commercial Asset Rights", "이 화에 들어간 배경, 브러시, 폰트를 연재·출판·굿즈에 써도 되는지 한 번에 점검해요.", "Checks every background, brush, and font for commercial publishing safety.", "사용한 모든 소재 옆에 상업 안전 표시와 출처 표기 안내가 목록으로 미리 열려요.", "Lists every used asset with clear commercial safety badges and credit notes.", "소재 권리 확인", "Check Rights", 2, "rights.commercial-audit"),
+      card("rights-authorship-cert", "내 창작 작업 이력 확인서 내보내기", "Export Authorship Proof Sheet", "초안부터 마감까지 직접 그린 단계별 기록을 깔끔한 제출용 확인서로 묶어 저장해요.", "Bundles your timestamped sketch-to-finish history into a shareable proof report.", "작업 시작 시각, 단계별 수정 흐름, 사용 소재 목록이 한 장 요약 문서로 미리 보여요.", "Previews a single-page authorship summary with timeline milestones and asset credits.", "확인서 만들기", "Export Proof", 3, "rights.authorship-certificate"),
     ],
   },
 ] as const;
@@ -591,7 +591,7 @@ export function resolveCreativeIntent(rawQuery: string, fallbackStageId: Workflo
   return {
     query: trimmed, matched: false, intentId: "stage-guided-fallback", confidence: 0.45, recommendedStage: stage.id,
     ghostOverlayBadgeKo: `고스트 미리보기 · ${stage.labelKo} 7개 핵심 도구 집중`, ghostOverlayBadgeEn: `Ghost Preview · ${stage.labelEn} 7-control focus`,
-    cards: [card(`stage-guide-${stage.id}`, `${stage.labelKo} 핵심 도구 바로 열기`, `Open ${stage.labelEn} Core Tools`, `지금 작업 중인 '${stage.labelKo}'에서 가장 자주 쓰는 '${lead.labelKo}' 중심 7개 도구로 안내합니다.`, `Focuses your canvas on the 7 essential tools for ${stage.labelEn}, starting with ${lead.labelEn}.`, "필요한 도구 7개만 부드럽게 강조되고 나머지 복잡한 메뉴는 화면 뒤로 숨겨집니다.", "Softly highlights the 7 relevant tools while keeping distracting menus tucked away.", "이 단계로 맞추기", "Focus Stage", 1, `stage.focus.${stage.id}`)],
+    cards: [card(`stage-guide-${stage.id}`, `${stage.labelKo} 핵심 도구 바로 열기`, `Open ${stage.labelEn} Core Tools`, `지금 작업 중인 '${stage.labelKo}'에서 가장 자주 쓰는 '${lead.labelKo}' 중심 7개 도구로 안내해요.`, `Focuses your canvas on the 7 essential tools for ${stage.labelEn}, starting with ${lead.labelEn}.`, "필요한 도구 7개만 부드럽게 강조되고 나머지 복잡한 메뉴는 화면 뒤로 숨겨져요.", "Softly highlights the 7 relevant tools while keeping distracting menus tucked away.", "이 단계로 맞추기", "Focus Stage", 1, `stage.focus.${stage.id}`)],
     jargonFreeVerified: true,
   };
 }

@@ -76,13 +76,13 @@ function sanitizeFinite(
 ): number {
   if (value === undefined) return fallback;
   if (!Number.isFinite(value)) {
-    warnings.push(`${warningLabel} 값이 비유한 수치여서 기본값(${fallback})으로 보정했습니다.`);
+    warnings.push(`${warningLabel} 값이 비유한 수치여서 기본값(${fallback})으로 보정했어요.`);
     return fallback;
   }
   if (value < min || value > max) {
     const clamped = clampNumber(value, min, max);
     warnings.push(
-      `${warningLabel} 값(${value})이 허용 범위(${min}~${max})를 벗어나 ${clamped}로 보정했습니다.`,
+      `${warningLabel} 값(${value})이 허용 범위(${min}~${max})를 벗어나 ${clamped}로 보정했어요.`,
     );
     return clamped;
   }
@@ -178,7 +178,7 @@ function normalizeCut(
     narrativeBeatKind = raw.narrativeBeatKind;
   } else {
     warnings.push(
-      `${cutId}.narrativeBeatKind 값이 유효하지 않아 'dialogue-exchange'로 보정했습니다.`,
+      `${cutId}.narrativeBeatKind 값이 유효하지 않아 'dialogue-exchange'로 보정했어요.`,
     );
   }
 
@@ -257,7 +257,7 @@ export function simulateEpisodeScrollRetention(
   const rawCuts = Array.isArray(input.cuts) ? input.cuts : [];
 
   if (rawCuts.length === 0) {
-    warnings.push("분석할 컷 데이터가 비어 있어 시뮬레이션을 빈 상태로 마감했습니다.");
+    warnings.push("분석할 컷 데이터가 비어 있어 시뮬레이션을 빈 상태로 마감했어요.");
     const emptyManifest = {
       episodeId,
       episodeTitle,

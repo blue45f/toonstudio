@@ -74,7 +74,7 @@ export function StudioSyncTimeMachinePanel({ projectId }: StudioSyncTimeMachineP
   const [activeTab, setActiveTab] = useState<SyncPanelTabId>("delta");
   const [stepCounter, setStepCounter] = useState<number>(1);
   const [noticeKo, setNoticeKo] = useState<string>(
-    "256KB 청크 차분 동기화와 60초 자동 저널 타임머신이 준비되었습니다.",
+    "256KB 청크 차분 동기화와 60초 자동 저널 타임머신이 준비됐어요.",
   );
 
   // 1) 차분 동기화 & 오프라인 큐 상태
@@ -217,7 +217,7 @@ export function StudioSyncTimeMachinePanel({ projectId }: StudioSyncTimeMachineP
     );
     const nextDirty = [...new Set([...current, ...additions])].sort((a, b) => a - b);
     setDirtyChunksByAsset((prev) => ({ ...prev, [selectedAssetPreset.assetId]: nextDirty }));
-    setNoticeKo(`${selectedAssetPreset.labelKo} 변경 청크 ${nextDirty.length}개 반영 — 차분 청크만 계산했습니다.`);
+    setNoticeKo(`${selectedAssetPreset.labelKo} 변경 청크 ${nextDirty.length}개를 반영했어요. 바뀐 청크만 계산했어요.`);
   }
 
   function handleEnqueueOfflineChange(conflictTarget: boolean): void {
@@ -249,8 +249,8 @@ export function StudioSyncTimeMachinePanel({ projectId }: StudioSyncTimeMachineP
     );
     setNoticeKo(
       conflictTarget
-        ? `${targetCutId} 동시 수정 작업을 오프라인 큐에 적재했습니다. 재연결 시 안전 브랜치 분기를 검증합니다.`
-        : `${targetCutId} 신규 레이어 변경을 오프라인 큐에 적재했습니다(초기 백오프 ${computeExponentialBackoffMs(1, selectedRegion.rttMs)}ms).`,
+        ? `${targetCutId} 동시 수정 작업을 오프라인 큐에 적재했어요. 재연결 시 안전 브랜치 분기를 검증해요.`
+        : `${targetCutId} 신규 레이어 변경을 오프라인 큐에 적재했어요(초기 백오프 ${computeExponentialBackoffMs(1, selectedRegion.rttMs)}ms).`,
     );
   }
 
@@ -316,7 +316,7 @@ export function StudioSyncTimeMachinePanel({ projectId }: StudioSyncTimeMachineP
         snapshots: Object.freeze([...prev.snapshots, created]),
       }),
     );
-    setNoticeKo(`릴리즈 스냅샷(${tag})을 타임머신에 기록했습니다.`);
+    setNoticeKo(`릴리즈 스냅샷(${tag})을 타임머신에 기록했어요.`);
   }
 
   function handleAutoJournalCheckpoint(): void {
@@ -336,14 +336,14 @@ export function StudioSyncTimeMachinePanel({ projectId }: StudioSyncTimeMachineP
         snapshots: Object.freeze([...prev.snapshots, created]),
       }),
     );
-    setNoticeKo(`60초 자동 저널 체크포인트(${created.snapshotId})를 기록했습니다.`);
+    setNoticeKo(`60초 자동 저널 체크포인트(${created.snapshotId})를 기록했어요.`);
   }
 
   function handleRollbackSnapshot(targetSnapshotId: string): void {
     const result = rollbackToTimeMachineSnapshot(timeline, targetSnapshotId, advanceTimestamp());
     setTimeline(result.nextTimeline);
     setNoticeKo(
-      `${result.restoredSnapshot.releaseTag ?? result.restoredSnapshot.snapshotId} 시점으로 복원했습니다. 직전 상태는 안전 백업(${result.safetySnapshot.snapshotId})으로 보존되었습니다.`,
+      `${result.restoredSnapshot.releaseTag ?? result.restoredSnapshot.snapshotId} 시점으로 복원했어요. 직전 상태는 안전 백업(${result.safetySnapshot.snapshotId})으로 보존됐어요.`,
     );
   }
 
@@ -362,7 +362,7 @@ export function StudioSyncTimeMachinePanel({ projectId }: StudioSyncTimeMachineP
     const corrected = applyStyleLockAutoCorrection(activeCutSample, activeBibleEntry);
     setCutSamples((prev) => Object.freeze(prev.map((item) => (item.cutId === corrected.cutId ? corrected : item))));
     setNoticeKo(
-      `${activeCutSample.cutId}에 ${activeBibleEntry.characterNameKo} 아트 바이블 1클릭 자동 보정(선폭 ${activeBibleEntry.standardLineWidthPx}px)을 적용했습니다.`,
+      `${activeCutSample.cutId}에 ${activeBibleEntry.characterNameKo} 아트 바이블 1클릭 자동 보정(선폭 ${activeBibleEntry.standardLineWidthPx}px)을 적용했어요.`,
     );
   }
 
@@ -379,7 +379,7 @@ export function StudioSyncTimeMachinePanel({ projectId }: StudioSyncTimeMachineP
     setIssuedTokens((prev) => Object.freeze([issued, ...prev]));
     setSelectedTokenId(issued.tokenId);
     setNoticeKo(
-      `${issued.recipientNameKo} 대상 Zero-Leak 토큰(${issued.allowedCutStart}~${issued.allowedCutEnd}컷 · ${issued.watermarkId})을 발급했습니다.`,
+      `${issued.recipientNameKo} 대상 Zero-Leak 토큰(${issued.allowedCutStart}~${issued.allowedCutEnd}컷 · ${issued.watermarkId})을 발급했어요.`,
     );
   }
 
@@ -387,7 +387,7 @@ export function StudioSyncTimeMachinePanel({ projectId }: StudioSyncTimeMachineP
     setIssuedTokens((prev) =>
       Object.freeze(prev.map((token) => (token.tokenId === tokenId ? revokeZeroLeakAccessToken(token) : token))),
     );
-    setNoticeKo(`토큰(${tokenId}) 권한을 즉시 회수했습니다.`);
+    setNoticeKo(`토큰(${tokenId}) 권한을 즉시 회수했어요.`);
   }
 
   function handleRunAccessCheck(): void {
@@ -467,7 +467,7 @@ export function StudioSyncTimeMachinePanel({ projectId }: StudioSyncTimeMachineP
         <div role="tabpanel" aria-label="차분 동기화 및 오프라인 큐" data-testid="sync-tm-panel-delta" className="ts-sync-tm">
           <div className="ts-sync-tm__controls-row">
             <label className="ts-sync-tm__field" htmlFor="stm-asset-select">
-              <span className="ts-sync-tm__field-label">대용량 원고·3D 에셋</span>
+              <span className="ts-sync-tm__field-label">대용량 원고·3D 소재</span>
               <select
                 id="stm-asset-select"
                 className="ts-sync-tm__select"
@@ -553,7 +553,7 @@ export function StudioSyncTimeMachinePanel({ projectId }: StudioSyncTimeMachineP
             <div className="ts-sync-tm__card">
               <h4 className="ts-sync-tm__section-title">오프라인 큐 ({offlineQueue.length}건)</h4>
               {offlineQueue.length === 0 ? (
-                <p className="ts-sync-tm__meta">대기 중인 오프라인 변경이 없습니다. 위 버튼으로 큐 적재를 검증할 수 있습니다.</p>
+                <p className="ts-sync-tm__meta">대기 중인 오프라인 변경이 없어요. 위 버튼으로 큐 적재를 검증할 수 있어요.</p>
               ) : (
                 <ul className="ts-sync-tm__list" data-testid="sync-tm-offline-queue-list">
                   {offlineQueue.map((entry) => (
@@ -590,7 +590,7 @@ export function StudioSyncTimeMachinePanel({ projectId }: StudioSyncTimeMachineP
             <div className="ts-sync-tm__card">
               <h4 className="ts-sync-tm__section-title">충돌 자동 안전 브랜치 로그 ({conflictBranches.length}건)</h4>
               {conflictBranches.length === 0 ? (
-                <p className="ts-sync-tm__meta">동시 수정 충돌 시 원격 레이어를 덮어쓰지 않고 별도 안전 브랜치로 분리 보존합니다.</p>
+                <p className="ts-sync-tm__meta">동시 수정 충돌 시 원격 레이어를 덮어쓰지 않고 별도 안전 브랜치로 분리 보존해요.</p>
               ) : (
                 <ul className="ts-sync-tm__list" data-testid="sync-tm-conflict-branch-list">
                   {conflictBranches.map((branch) => (

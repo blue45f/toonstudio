@@ -60,11 +60,11 @@ function serializeWorkerError(error: unknown): StudioImageFilterWorkerFailureMes
       : {};
     return {
       name: error.name || "Error",
-      message: error.message || "이미지 필터 Worker 실행에 실패했습니다.",
+      message: error.message || "이미지 필터 Worker 실행에 실패했어요.",
       ...structured,
     };
   }
-  return { name: "Error", message: "이미지 필터 Worker 실행에 실패했습니다." };
+  return { name: "Error", message: "이미지 필터 Worker 실행에 실패했어요." };
 }
 
 function postSourceFailure(
@@ -125,7 +125,7 @@ workerScope.onmessage = (event) => {
       postSourceFailure(
         message.sourceId,
         message.sourceGeneration,
-        new Error("이미지 필터 Worker 상주 원본의 정체성이 일치하지 않습니다."),
+        new Error("이미지 필터 Worker 상주 원본의 정체성이 일치하지 않아요."),
         message.requestId,
       );
       return;

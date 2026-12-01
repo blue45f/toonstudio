@@ -122,7 +122,7 @@ test("390px 운영자 화면에서 필터·10상태 칸반·읽기 전용 비교
   await page.goto(path);
   await expect(page.getByRole("button", { name: "새 변경 요청", exact: true })).toBeDisabled();
   await page.getByRole("combobox", { name: "영향도 필터", exact: true }).selectOption("low");
-  await expect(page.getByRole("heading", { name: "조건에 맞는 요청이 없습니다" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "조건에 맞는 요청이 없어요" })).toBeVisible();
   await page.getByRole("button", { name: "필터 초기화", exact: true }).click();
   await page.getByRole("button", { name: "칸반 보기", exact: true }).click();
   await expect(page.locator(".pc-kanban-column")).toHaveCount(10);

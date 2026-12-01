@@ -55,7 +55,7 @@ export function SpatialReaderEditPanel({
       </summary>
       <p className="mt-3 text-xs leading-relaxed text-fg-2">
         {bt(
-          "깊이 레이어는 따로 준비한 투명 PNG를 사용합니다. 자동으로 추론한 3D라고 표시하지 않아요. 편집하면 열린 AR/VR 세션을 종료하고 화면을 다시 구성합니다.",
+          "깊이 레이어는 따로 준비한 투명 PNG를 사용해요. 자동으로 추론한 3D라고 표시하지 않아요. 편집하면 열린 AR/VR 세션을 종료하고 화면을 다시 구성해요.",
           "Depth layers use transparent PNGs you prepare; they are never labeled as inferred 3D. Editing closes any open AR/VR session and rebuilds the view.",
         )}
       </p>

@@ -353,7 +353,7 @@ export function createCreatorMarketplaceAuthoringDraft(
     summary: "",
     description: "",
     tags: [],
-    source: { mode: "blank", name: "새 에셋" },
+    source: { mode: "blank", name: "새 소재" },
     brush: {
       engineNodes: [createCreatorMarketplaceBrushEngineNode("dab-stamp")],
       originalEnginePrograms: [],
@@ -668,19 +668,19 @@ export function validateCreatorMarketplaceAuthoringDraft(
     diagnostics.push({ id, severity, step, message, action });
   };
 
-  if (draft.title.trim().length < 2) add("title", "error", "source", "에셋 이름이 너무 짧습니다.", "이름을 2자 이상 입력하세요.");
-  if (draft.summary.trim().length < 12) add("summary", "warning", "source", "검색 카드 요약이 짧습니다.", "용도와 결과를 한 문장으로 설명하세요.");
-  if (draft.description.trim().length < 30) add("description", "warning", "source", "상세 사용 설명이 부족합니다.", "권장 설정과 사용 예를 추가하세요.");
-  if (draft.tags.length < 2) add("tags", "warning", "source", "검색 태그가 부족합니다.", "스타일·용도 태그를 2개 이상 추가하세요.");
+  if (draft.title.trim().length < 2) add("title", "error", "source", "소재 이름이 너무 짧아요.", "이름을 2자 이상 입력하세요.");
+  if (draft.summary.trim().length < 12) add("summary", "warning", "source", "검색 카드 요약이 짧아요.", "용도와 결과를 한 문장으로 설명하세요.");
+  if (draft.description.trim().length < 30) add("description", "warning", "source", "상세 사용 설명이 부족해요.", "권장 설정과 사용 예를 추가하세요.");
+  if (draft.tags.length < 2) add("tags", "warning", "source", "검색 태그가 부족해요.", "스타일·용도 태그를 2개 이상 추가하세요.");
 
   if (draft.kind === "brush") {
     const enabled = draft.brush.engineNodes.filter((node) => node.enabled);
-    if (enabled.length === 0) add("brush-engine", "error", "recipe", "활성 브러시 엔진이 없습니다.", "엔진 패스를 하나 이상 활성화하세요.");
-    if (enabled.some((node) => node.backend === "webgpu") && !draft.compatibility.webgpu) add("webgpu-contract", "error", "compatibility", "WebGPU 엔진이 있지만 WebGPU 호환성이 꺼져 있습니다.", "백엔드를 바꾸거나 WebGPU 요구사항을 명시하세요.");
-    if (enabled.some((node) => node.backend === "webgl2") && !draft.compatibility.webgl2) add("webgl-contract", "error", "compatibility", "WebGL2 엔진이 있지만 WebGL2 호환성이 꺼져 있습니다.", "호환성 표를 수정하세요.");
-    if (enabled.some((node) => node.backend === "wasm") && !draft.compatibility.wasm) add("wasm-contract", "error", "compatibility", "WASM 엔진이 있지만 WASM 호환성이 꺼져 있습니다.", "WASM 요구사항을 명시하세요.");
-    if (enabled.some((node) => node.engine === "dual-brush") && enabled.length < 2) add("dual-brush-input", "error", "recipe", "듀얼 브러시에 결합할 두 번째 엔진이 없습니다.", "기본·보조 엔진을 함께 구성하세요.");
-    if (draft.brush.originalEnginePrograms.length > 0 && enabled.every((node) => node.sourceProgram === undefined)) add("engine-program-loss", "error", "recipe", "Brush Studio enginePrograms가 게시 레시피에서 분리됐습니다.", "Studio 원본 엔진 프로그램을 다시 가져오세요.");
+    if (enabled.length === 0) add("brush-engine", "error", "recipe", "활성 브러시 엔진이 없어요.", "엔진 패스를 하나 이상 활성화하세요.");
+    if (enabled.some((node) => node.backend === "webgpu") && !draft.compatibility.webgpu) add("webgpu-contract", "error", "compatibility", "WebGPU 엔진이 있지만 WebGPU 호환성이 꺼져 있어요.", "백엔드를 바꾸거나 WebGPU 요구사항을 명시하세요.");
+    if (enabled.some((node) => node.backend === "webgl2") && !draft.compatibility.webgl2) add("webgl-contract", "error", "compatibility", "WebGL2 엔진이 있지만 WebGL2 호환성이 꺼져 있어요.", "호환성 표를 수정하세요.");
+    if (enabled.some((node) => node.backend === "wasm") && !draft.compatibility.wasm) add("wasm-contract", "error", "compatibility", "WASM 엔진이 있지만 WASM 호환성이 꺼져 있어요.", "WASM 요구사항을 명시하세요.");
+    if (enabled.some((node) => node.engine === "dual-brush") && enabled.length < 2) add("dual-brush-input", "error", "recipe", "듀얼 브러시에 결합할 두 번째 엔진이 없어요.", "기본·보조 엔진을 함께 구성하세요.");
+    if (draft.brush.originalEnginePrograms.length > 0 && enabled.every((node) => node.sourceProgram === undefined)) add("engine-program-loss", "error", "recipe", "Brush Studio enginePrograms가 게시 레시피에서 분리됐어요.", "Studio 원본 엔진 프로그램을 다시 가져오세요.");
   }
 
   const qualityScenarios = Array.isArray(draft.technical.qualityScenarios)
@@ -693,23 +693,23 @@ export function validateCreatorMarketplaceAuthoringDraft(
       "quality-plan",
       "error",
       "preview",
-      `필수 품질 시나리오 ${missingQualityScenarios.length}개가 계획되지 않았습니다.`,
+      `필수 품질 시나리오 ${missingQualityScenarios.length}개가 계획되지 않았어요.`,
       "미리보기 단계에서 필수 시나리오를 선택하고 실제 결과를 첨부하세요.",
     );
   }
-  if (draft.media.length === 0) add("preview", "warning", "preview", "실사용 미리보기가 없습니다.", "커버 또는 스트로크 테스트 시트를 추가하세요.");
+  if (draft.media.length === 0) add("preview", "warning", "preview", "실사용 미리보기가 없어요.", "커버 또는 스트로크 테스트 시트를 추가하세요.");
   if (draft.media.some((media) => media.alt.trim().length < 3)) {
-    add("preview-alt", "error", "preview", "대체 텍스트가 없는 미리보기가 있습니다.", "각 미디어가 무엇을 검증하는지 설명하세요.");
+    add("preview-alt", "error", "preview", "대체 텍스트가 없는 미리보기가 있어요.", "각 미디어가 무엇을 검증하는지 설명하세요.");
   }
   if (draft.bundle.some((item) => !item.name.trim() || !item.role.trim())) {
-    add("bundle-metadata", "error", "bundle", "이름 또는 역할이 비어 있는 번들 항목이 있습니다.", "설치 항목의 이름과 역할을 입력하세요.");
+    add("bundle-metadata", "error", "bundle", "이름 또는 역할이 비어 있는 번들 항목이 있어요.", "설치 항목의 이름과 역할을 입력하세요.");
   }
-  if (draft.release.mode === "update" && !draft.release.previousResourceId) add("update-parent", "error", "release", "업데이트 대상 리소스가 없습니다.", "기존 마켓 리소스를 선택하세요.");
-  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u.test(draft.release.version)) add("semver", "error", "release", "버전이 SemVer 형식이 아닙니다.", "예: 1.2.0 또는 2.0.0-beta.1");
-  if (!draft.rights.originalWorkAttested) add("rights-original", "error", "rights", "원본 제작 권리 확인이 필요합니다.", "권리 확인 항목에 동의하세요.");
-  if (!draft.rights.previewRightsAttested) add("rights-preview", "error", "rights", "미리보기 미디어 권리 확인이 필요합니다.", "미디어 권리 항목에 동의하세요.");
-  if (draft.rights.containsThirdPartyContent && !draft.rights.thirdPartyAttribution.trim()) add("third-party-attribution", "error", "rights", "제3자 콘텐츠 출처가 비어 있습니다.", "출처와 허가 범위를 기록하세요.");
-  if (!draft.compatibility.mouse && !draft.compatibility.touch && !draft.compatibility.stylus) add("input-device", "error", "compatibility", "지원 입력 장치가 없습니다.", "마우스·터치·펜 중 하나를 선택하세요.");
+  if (draft.release.mode === "update" && !draft.release.previousResourceId) add("update-parent", "error", "release", "업데이트 대상 리소스가 없어요.", "기존 마켓 리소스를 선택하세요.");
+  if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u.test(draft.release.version)) add("semver", "error", "release", "버전이 SemVer 형식이 아니에요.", "예: 1.2.0 또는 2.0.0-beta.1");
+  if (!draft.rights.originalWorkAttested) add("rights-original", "error", "rights", "원본 제작 권리 확인이 필요해요.", "권리 확인 항목에 동의하세요.");
+  if (!draft.rights.previewRightsAttested) add("rights-preview", "error", "rights", "미리보기 미디어 권리 확인이 필요해요.", "미디어 권리 항목에 동의하세요.");
+  if (draft.rights.containsThirdPartyContent && !draft.rights.thirdPartyAttribution.trim()) add("third-party-attribution", "error", "rights", "제3자 콘텐츠 출처가 비어 있어요.", "출처와 허가 범위를 기록하세요.");
+  if (!draft.compatibility.mouse && !draft.compatibility.touch && !draft.compatibility.stylus) add("input-device", "error", "compatibility", "지원 입력 장치가 없어요.", "마우스·터치·펜 중 하나를 선택하세요.");
   return diagnostics;
 }
 

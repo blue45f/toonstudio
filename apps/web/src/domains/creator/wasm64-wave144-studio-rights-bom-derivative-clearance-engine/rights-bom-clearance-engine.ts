@@ -263,8 +263,8 @@ export function compileRequiredAttributionCreditsKo(
     .map((entry) => entry.assetId);
   const formattedBlockKo =
     creditLinesKo.length > 0
-      ? ["[사용 어셋 저작자 표기]", ...creditLinesKo.map((line) => `- ${line}`)].join("\n")
-      : "필수 저작자 표기 대상 어셋이 없습니다.";
+      ? ["[사용 소재 저작자 표기]", ...creditLinesKo.map((line) => `- ${line}`)].join("\n")
+      : "필수 저작자 표기 대상 소재가 없어요.";
 
   return {
     entries: rawEntries,
@@ -309,9 +309,9 @@ function auditSingleAsset(
       category: asset.category,
       code: "non-commercial-license-blocker",
       severity: "blocker",
-      messageKo: `${asset.nameKo}(${LICENSE_TIER_LABELS_KO[asset.licenseTier]})은 비상업 라이선스이므로 상업 출고에 포함할 수 없습니다.`,
+      messageKo: `${asset.nameKo}(${LICENSE_TIER_LABELS_KO[asset.licenseTier]})은 비상업 라이선스이므로 상업 출고에 포함할 수 없어요.`,
       remediationHintKo:
-        "동일 카테고리의 상업 라이선스 어셋으로 교체하거나 저작권자와 상업 이용 계약을 별도 체결하세요.",
+        "동일 카테고리의 상업 라이선스 소재로 교체하거나 저작권자와 상업 이용 계약을 별도 체결하세요.",
       missingScopes: requestedScopes,
       daysUntilExpiry: null,
       seatOverflowCount: 0,
@@ -326,9 +326,9 @@ function auditSingleAsset(
       category: asset.category,
       code: "editorial-only-in-commercial",
       severity: "blocker",
-      messageKo: `${asset.nameKo}은 보도·편집 전용(Editorial Only) 라이선스이므로 상업 웹툰·2차 저작물 출고에 사용할 수 없습니다.`,
+      messageKo: `${asset.nameKo}은 보도·편집 전용(Editorial Only) 라이선스이므로 상업 웹툰·2차 저작물 출고에 사용할 수 없어요.`,
       remediationHintKo:
-        "상업 모델·재산권 클리어런스가 완료된 대체 어셋으로 교체하세요.",
+        "상업 모델·재산권 클리어런스가 완료된 대체 소재로 교체하세요.",
       missingScopes: requestedScopes,
       daysUntilExpiry: null,
       seatOverflowCount: 0,
@@ -343,9 +343,9 @@ function auditSingleAsset(
       category: asset.category,
       code: "derivative-scope-not-covered",
       severity: "blocker",
-      messageKo: `${asset.nameKo} 라이선스에 목표 배포 범위(${formatScopeListKo(missingRequestedScopes)}) 권한이 빠져 있습니다.`,
+      messageKo: `${asset.nameKo} 라이선스에 목표 배포 범위(${formatScopeListKo(missingRequestedScopes)}) 권한이 빠져 있어요.`,
       remediationHintKo:
-        "확장 2차 저작물(단행본·영상화·굿즈·글로벌) 권한을 포함한 라이선스로 업그레이드하거나 안전 대체 어셋으로 교체하세요.",
+        "확장 2차 저작물(단행본·영상화·굿즈·글로벌) 권한을 포함한 라이선스로 업그레이드하거나 안전 대체 소재로 교체하세요.",
       missingScopes: missingRequestedScopes,
       daysUntilExpiry: null,
       seatOverflowCount: 0,
@@ -363,7 +363,7 @@ function auditSingleAsset(
         category: asset.category,
         code: "license-expired",
         severity: "blocker",
-        messageKo: `${asset.nameKo}의 출고 기준일(${releaseDateIso}) 또는 만료일(${asset.expiresOnIso}) 형식이 유효하지 않아 출고를 보류합니다.`,
+        messageKo: `${asset.nameKo}의 출고 기준일(${releaseDateIso}) 또는 만료일(${asset.expiresOnIso}) 형식이 유효하지 않아 출고를 보류해요.`,
         remediationHintKo: "YYYY-MM-DD 형식의 정확한 계약 만료일을 확인해 갱신하세요.",
         missingScopes: [],
         daysUntilExpiry: null,
@@ -379,9 +379,9 @@ function auditSingleAsset(
           category: asset.category,
           code: "license-expired",
           severity: "blocker",
-          messageKo: `${asset.nameKo} 라이선스가 출고 기준일(${releaseDateIso}) 기준 ${Math.abs(daysUntilExpiry)}일 전(${asset.expiresOnIso})에 만료되었습니다.`,
+          messageKo: `${asset.nameKo} 라이선스가 출고 기준일(${releaseDateIso}) 기준 ${Math.abs(daysUntilExpiry)}일 전(${asset.expiresOnIso})에 만료됐어요.`,
           remediationHintKo:
-            "라이선스를 즉시 갱신하거나 유효 기간이 남은 상업 대체 어셋으로 교체하세요.",
+            "라이선스를 즉시 갱신하거나 유효 기간이 남은 상업 대체 소재로 교체하세요.",
           missingScopes: [],
           daysUntilExpiry,
           seatOverflowCount: 0,
@@ -394,7 +394,7 @@ function auditSingleAsset(
           category: asset.category,
           code: "license-expiring-soon",
           severity: "warning",
-          messageKo: `${asset.nameKo} 라이선스가 ${daysUntilExpiry}일 뒤(${asset.expiresOnIso}) 만료 예정입니다.`,
+          messageKo: `${asset.nameKo} 라이선스가 ${daysUntilExpiry}일 뒤(${asset.expiresOnIso}) 만료 예정이에요.`,
           remediationHintKo:
             "차기 회차 출고나 단행본 인쇄 전에 갱신 일정을 PD 일정표에 등록하세요.",
           missingScopes: [],
@@ -422,10 +422,10 @@ function auditSingleAsset(
       code: "seat-capacity-exceeded",
       severity: "blocker",
       messageKo: seatMetricsValid
-        ? `${asset.nameKo}의 현재 팀 사용 좌석(${asset.activeTeamSeatsUsed}석)이 계약 한도(${asset.seatLimit}석)를 ${seatOverflowCount}석 초과했습니다.`
-        : `${asset.nameKo}의 좌석 수 메타데이터가 손상되어 출고를 보류합니다.`,
+        ? `${asset.nameKo}의 현재 팀 사용 좌석(${asset.activeTeamSeatsUsed}석)이 계약 한도(${asset.seatLimit}석)를 ${seatOverflowCount}석 초과했어요.`
+        : `${asset.nameKo}의 좌석 수 메타데이터가 손상되어 출고를 보류해요.`,
       remediationHintKo:
-        "추가 좌석 라이선스를 구매하거나 팀 인원을 수용하는 기업형 대체 어셋으로 교체하세요.",
+        "추가 좌석 라이선스를 구매하거나 팀 인원을 수용하는 기업형 대체 소재로 교체하세요.",
       missingScopes: [],
       daysUntilExpiry,
       seatOverflowCount,
@@ -440,7 +440,7 @@ function auditSingleAsset(
       category: asset.category,
       code: "missing-attribution-credit",
       severity: "blocker",
-      messageKo: `${asset.nameKo}은 저작자 표기가 필수이나 회차 엔딩 크레딧에 누락되었습니다.`,
+      messageKo: `${asset.nameKo}은 저작자 표기가 필수이나 회차 엔딩 크레딧에 누락됐어요.`,
       remediationHintKo: `엔딩 크레딧에 다음 문구를 추가하세요: ${suggestedCreditLineKo ?? asset.nameKo}`,
       missingScopes: [],
       daysUntilExpiry,

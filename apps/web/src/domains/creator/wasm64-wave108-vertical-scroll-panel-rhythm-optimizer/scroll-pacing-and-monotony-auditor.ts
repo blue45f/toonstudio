@@ -539,7 +539,7 @@ function computePacingHealthScoreAndHints(
   if (layout.cuts.length === 0) {
     return {
       score: 100,
-      hintsKo: ["배치된 컷이 없어 세로 스크롤 리듬 검사를 생략했습니다."],
+      hintsKo: ["배치된 컷이 없어 세로 스크롤 리듬 검사를 생략했어요."],
     };
   }
 
@@ -583,7 +583,7 @@ function computePacingHealthScoreAndHints(
         ? `${wall.cutIds[0]}–${wall.cutIds[wall.cutIds.length - 1]}`
         : wall.cutIds[0] ?? `${Math.round(wall.peakViewportTopYPx)}px 부근`;
     hintsKo.push(
-      `${rangeLabel} 구간의 한 화면 대사가 ${wall.visibleDialogueChars}자로 권장 상한(${maxCharsPerViewport}자)을 넘습니다. 컷 높이를 키우거나 대사를 인접 컷으로 나누세요.`,
+      `${rangeLabel} 구간의 한 화면 대사가 ${wall.visibleDialogueChars}자로 권장 상한(${maxCharsPerViewport}자)을 넘어요. 컷 높이를 키우거나 대사를 인접 컷으로 나누세요.`,
     );
   });
 
@@ -594,13 +594,13 @@ function computePacingHealthScoreAndHints(
     const firstId = run.cutIds[0] ?? `#${run.startCutIndex + 1}`;
     const lastId = run.cutIds[run.cutIds.length - 1] ?? `#${run.endCutIndex + 1}`;
     hintsKo.push(
-      `${firstId}–${lastId} 구간(${run.runLength}컷)의 높이와 여백이 거의 같아 스크롤 리듬이 단조롭습니다. 클로즈업 높이 변주나 호흡 여백을 넣어 주세요.`,
+      `${firstId}–${lastId} 구간(${run.runLength}컷)의 높이와 여백이 거의 같아 스크롤 리듬이 단조로워요. 클로즈업 높이 변주나 호흡 여백을 넣어 주세요.`,
     );
   }
 
   if (hintsKo.length === 0) {
     hintsKo.push(
-      "반전 스포일러 노출 0px, 대사 밀집 구간과 단조 반복이 없어 모바일 세로 스크롤 호흡이 안정적입니다.",
+      "반전 스포일러 노출 0px, 대사 밀집 구간과 단조 반복이 없어 모바일 세로 스크롤 호흡이 안정적이에요.",
     );
   }
 

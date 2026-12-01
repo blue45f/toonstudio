@@ -462,7 +462,7 @@ export function summarizeCinematicLensOpticsKo(
       lines.push(`  · ${audit.warnings[i]}`);
     }
   } else {
-    lines.push("- 감독 소견: 중심부 선명도와 대사 가독성을 해치지 않으면서 의도한 시네마틱 렌즈 질감을 그대로 살렸습니다.");
+    lines.push("- 감독 소견: 중심부 선명도와 대사 가독성을 해치지 않으면서 의도한 시네마틱 렌즈 질감을 그대로 살렸어요.");
   }
 
   return lines.join("\n");

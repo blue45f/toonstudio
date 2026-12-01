@@ -22,21 +22,21 @@ export function useRadianceController(props: StudioWebGpuRadiancePanelProps, sou
   }
   function handleSelectScenario(id: RadianceScenarioId): void {
     const scenario = getRadianceLightingScenario(id);
-    commitScene({ ...currentInput, scenarioId: scenario.id, keyLightX: scenario.defaultKeyLightX, keyLightY: scenario.defaultKeyLightY, temperaturePresetId: "scenario-default" }, `${scenario.titleKo} 예제를 선택했습니다. 실제 원고에는 반영하지 않습니다.`, `${scenario.titleEn} example selected; no artwork mutation.`);
+    commitScene({ ...currentInput, scenarioId: scenario.id, keyLightX: scenario.defaultKeyLightX, keyLightY: scenario.defaultKeyLightY, temperaturePresetId: "scenario-default" }, `${scenario.titleKo} 예제를 선택했어요. 실제 원고에는 반영하지 않아요.`, `${scenario.titleEn} example selected; no artwork mutation.`);
   }
   function handleChangeCascades(value: number): void {
-    commitScene({ ...currentInput, cascadeLevels: value }, "계층 수와 휴리스틱 조명 계수를 변경했습니다.", "Changed the level count and heuristic lighting coefficient.");
+    commitScene({ ...currentInput, cascadeLevels: value }, "계층 수와 휴리스틱 조명 계수를 변경했어요.", "Changed the level count and heuristic lighting coefficient.");
   }
   function handleSelectTemp(id: LightTemperaturePresetId): void {
     const preset = LIGHT_TEMPERATURE_PRESETS.find(value => value.id === id) ?? LIGHT_TEMPERATURE_PRESETS[0];
-    commitScene({ ...currentInput, temperaturePresetId: id }, `${preset.labelKo}(${preset.kelvinLabel} 라벨) 색 프리셋을 선택했습니다.`, `Selected ${preset.labelEn} (${preset.kelvinLabel} label) color preset.`);
+    commitScene({ ...currentInput, temperaturePresetId: id }, `${preset.labelKo}(${preset.kelvinLabel} 라벨) 색 프리셋을 선택했어요.`, `Selected ${preset.labelEn} (${preset.kelvinLabel} label) color preset.`);
   }
   function handleReset(): void {
-    commitScene({ scenarioId: props.initialScenarioId, cascadeLevels: props.initialCascadeLevels }, "예제 설정을 정규화한 초기값으로 되돌렸습니다.", "Restored normalized initial example settings.");
+    commitScene({ scenarioId: props.initialScenarioId, cascadeLevels: props.initialCascadeLevels }, "예제 설정을 정규화한 초기값으로 되돌렸어요.", "Restored normalized initial example settings.");
   }
   function handleCopyWgsl(): void {
     if (delivery.isPending() || copy.isPending()) return;
-    setStatusMessage(pick(`${activeShaderTab} WGSL 복사 요청 · 결과를 확인 중입니다.`, `${activeShaderTab} WGSL copy requested · awaiting confirmation.`));
+    setStatusMessage(pick(`${activeShaderTab} WGSL 복사를 요청했어요. 결과를 확인하고 있어요.`, `${activeShaderTab} WGSL copy requested · awaiting confirmation.`));
     copy.copy("wgsl", sources[activeShaderTab], evaluation);
   }
   function handleExportJson(): void {

@@ -26,7 +26,7 @@ const DREAMS = [
   { words: ["고양이", "강아지", "개가", "동물"], name: "동물과의 만남", meaning: "호기심·친밀감·독립성을 연상하는 이야기 소재", prompt: "동물의 행동을 사람 캐릭터의 성격으로 바꿔 보세요." },
   { words: ["뱀", "용", "호랑이"], name: "강렬한 존재", meaning: "힘·변신·낯선 감정을 상상하는 상징", prompt: "무서움과 신기함 중 어떤 느낌이 컸는지 기록해 보세요." },
   { words: ["돼지", "돈", "보석", "보물"], name: "소중한 것", meaning: "갖고 싶은 것 또는 나에게 중요한 가치를 생각하는 소재", prompt: "재물이나 당첨을 예고하지 않아요. 지금 소중한 것 세 가지를 적어 보세요." },
-  { words: ["이빨", "치아", "빠지"], name: "변화와 상실", meaning: "변화 앞에서 느낀 어색함을 돌아볼 수 있는 장면", prompt: "불행이나 질병의 징조가 아닙니다. 기억에 남은 느낌만 가볍게 적어 보세요." },
+  { words: ["이빨", "치아", "빠지"], name: "변화와 상실", meaning: "변화 앞에서 느낀 어색함을 돌아볼 수 있는 장면", prompt: "불행이나 질병의 징조가 아니에요. 기억에 남은 느낌만 가볍게 적어 보세요." },
   { words: ["학교", "시험", "수업"], name: "배움과 평가", meaning: "준비·기대·평가에 대한 경험을 연상하는 배경", prompt: "꿈속 시험에 정답이 없다면 어떤 문제를 내고 싶나요?" },
   { words: ["죽", "장례", "유령"], name: "끝과 새로운 장면", meaning: "끝맺음이나 낯선 전환을 상상하는 이야기 모티프", prompt: "실제 죽음을 예고하지 않아요. 이 장면 뒤에 따뜻한 에필로그를 붙여 보세요." },
   { words: ["꽃", "나무", "숲"], name: "성장과 계절", meaning: "기다림·돌봄·변화하는 계절을 연상하는 풍경", prompt: "그 풍경의 계절과 향기를 짧게 묘사해 보세요." },
@@ -39,7 +39,7 @@ export function matchFortuneDream(text: string): FortuneSection[] {
   if (!value) throw new Error("기억나는 꿈의 장면이나 단어를 입력해 주세요.");
   const matches = DREAMS.filter((d) => d.words.some((w) => value.includes(w)));
   return matches.length ? matches.slice(0, 4).map((d) => ({ title: d.name, body: d.meaning, items: [d.prompt] }))
-    : [{ title: "아직 이름 붙이지 않은 꿈", body: "사전에 없는 장면도 좋은 창작 재료입니다. 억지로 길흉을 붙이지 않아도 괜찮아요.", items: ["장소·등장인물·가장 강한 감정을 하나씩 적어 보세요.", "꿈의 결말을 다르게 그려 보는 것도 좋은 시작이에요."] }];
+    : [{ title: "아직 이름 붙이지 않은 꿈", body: "사전에 없는 장면도 좋은 창작 재료예요. 억지로 길흉을 붙이지 않아도 괜찮아요.", items: ["장소·등장인물·가장 강한 감정을 하나씩 적어 보세요.", "꿈의 결말을 다르게 그려 보는 것도 좋은 시작이에요."] }];
 }
 export function fortuneLifeNumber(date: string) {
   resolveFortuneBirth({ date });

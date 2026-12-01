@@ -62,7 +62,7 @@ describe("durable save intent: shared SQLite authority, no automatic replay", ()
     const repo = createStudioDurableSaveIntentRepository({ acquireDatabase: async () => ({
       ...database, kvSet: async () => undefined,
     }) });
-    await expect(repo.remember(scope, 1)).rejects.toThrow("다시 읽지 못했습니다");
+    await expect(repo.remember(scope, 1)).rejects.toThrow("다시 읽지 못했어요");
   });
   it("does not discard existing data when quota rejects the next write", async () => {
     const previous = await repository().remember(scope, 1);
@@ -77,7 +77,7 @@ describe("durable save intent: shared SQLite authority, no automatic replay", ()
     const repo = createStudioDurableSaveIntentRepository({ acquireDatabase: async () => ({
       ...database, kvDelete: async () => undefined,
     }) });
-    await expect(repo.clear(scope, entry.id)).rejects.toThrow("지우지 못했습니다");
+    await expect(repo.clear(scope, entry.id)).rejects.toThrow("지우지 못했어요");
     expect(await repository().load(scope)).toEqual(entry);
   });
   it("preserves corrupt rows and does not fall back to sessionStorage or IndexedDB", async () => {
@@ -117,7 +117,7 @@ describe("durable save intent: shared SQLite authority, no automatic replay", ()
     vi.useFakeTimers();
     try {
       const bounded = boundStudioSaveIntentOperation(new Promise<void>(() => undefined));
-      const failure = expect(bounded).rejects.toThrow("지연");
+      const failure = expect(bounded).rejects.toThrow("늦어지고 있어요");
       await vi.advanceTimersByTimeAsync(2001);
       await failure;
     } finally { vi.useRealTimers(); }

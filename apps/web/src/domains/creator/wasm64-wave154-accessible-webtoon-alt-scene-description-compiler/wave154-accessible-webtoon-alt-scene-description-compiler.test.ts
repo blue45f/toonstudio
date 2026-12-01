@@ -564,8 +564,8 @@ describe("Wave 154 — 웹툰 3개국어 접근성 Alt-Text·장면 해설 및 K
     expect(compiled.accessibilityManifestSha256Hex).toMatch(/^[0-9a-f]{64}$/);
     expect(report.altCoveragePercent).toBe(100);
     expect(Number.isNaN(report.averageConciseAltChars)).toBe(false);
-    expect(exportScreenReaderTranscriptText(compiled)).toContain("등록된 컷이 없습니다.");
-    expect(svg).toContain("표시할 컷 데이터가 없습니다.");
+    expect(exportScreenReaderTranscriptText(compiled)).toContain("등록된 컷이 없어요.");
+    expect(svg).toContain("표시할 컷 데이터가 없어요.");
     expect(svg).not.toContain("NaN");
   });
 

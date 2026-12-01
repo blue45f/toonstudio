@@ -31,7 +31,7 @@ export async function magicWandScanFromImage(
   const img = await loadFloodFillSourceImage(src);
   const naturalW = img.naturalWidth || img.width;
   const naturalH = img.naturalHeight || img.height;
-  if (!naturalW || !naturalH) throw new Error("이미지 크기를 확인할 수 없습니다.");
+  if (!naturalW || !naturalH) throw new Error("이미지 크기를 확인할 수 없어요.");
 
   const maxDim = opts?.maxTraceDim ?? MAGIC_WAND_TRACE_MAX_DIM;
   const scale = Math.min(1, maxDim / Math.max(naturalW, naturalH));
@@ -42,7 +42,7 @@ export async function magicWandScanFromImage(
   canvas.width = traceW;
   canvas.height = traceH;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("캔버스를 만들 수 없습니다.");
+  if (!ctx) throw new Error("캔버스를 만들 수 없어요.");
   ctx.imageSmoothingEnabled = false; // 다운스케일 시 색 경계가 번지지 않도록(허용 오차 매칭 안정화).
   ctx.drawImage(img, 0, 0, traceW, traceH);
   const { data } = ctx.getImageData(0, 0, traceW, traceH);
@@ -85,7 +85,7 @@ export async function sampleImageLuminanceField(
   const img = await loadFloodFillSourceImage(src);
   const naturalW = img.naturalWidth || img.width;
   const naturalH = img.naturalHeight || img.height;
-  if (!naturalW || !naturalH) throw new Error("이미지 크기를 확인할 수 없습니다.");
+  if (!naturalW || !naturalH) throw new Error("이미지 크기를 확인할 수 없어요.");
 
   const maxDim = opts?.maxDim ?? MAGNETIC_LASSO_FIELD_MAX_DIM;
   const scale = Math.min(1, maxDim / Math.max(naturalW, naturalH));
@@ -96,12 +96,12 @@ export async function sampleImageLuminanceField(
   canvas.width = fieldW;
   canvas.height = fieldH;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("캔버스를 만들 수 없습니다.");
+  if (!ctx) throw new Error("캔버스를 만들 수 없어요.");
   ctx.translate(opts?.flipX ? fieldW : 0, opts?.flipY ? fieldH : 0);
   ctx.scale(opts?.flipX ? -1 : 1, opts?.flipY ? -1 : 1);
   ctx.drawImage(img, 0, 0, fieldW, fieldH);
   const { data } = ctx.getImageData(0, 0, fieldW, fieldH);
   const field = luminanceFieldFromRgba(data, fieldW, fieldH);
-  if (!field) throw new Error("이미지의 휘도장을 만들 수 없습니다.");
+  if (!field) throw new Error("이미지의 휘도장을 만들 수 없어요.");
   return field;
 }

@@ -15,49 +15,49 @@ function plainRecord(value: unknown): value is Record<string, unknown> {
 
 export function parseGlbJson(bytes: Uint8Array): Record<string, unknown> {
   if (bytes.byteLength < GLB_HEADER_BYTES + GLB_CHUNK_HEADER_BYTES) {
-    throw new Error("3D 에셋 파일이 완전하지 않습니다.");
+    throw new Error("3D 소재 파일이 완전하지 않아요.");
   }
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (view.getUint32(0, true) !== GLB_MAGIC || view.getUint32(4, true) !== GLB_VERSION) {
-    throw new Error("GLB 2.0 형식만 사용할 수 있습니다.");
+    throw new Error("GLB 2.0 형식만 사용할 수 있어요.");
   }
   if (view.getUint32(8, true) !== bytes.byteLength) {
-    throw new Error("3D 에셋의 선언 길이와 실제 크기가 다릅니다.");
+    throw new Error("3D 소재의 선언 길이와 실제 크기가 달라요.");
   }
   let chunkOffset = GLB_HEADER_BYTES;
   let jsonChunks = 0;
   let binaryChunks = 0;
   while (chunkOffset < bytes.byteLength) {
     if (bytes.byteLength - chunkOffset < GLB_CHUNK_HEADER_BYTES) {
-      throw new Error("3D 에셋 내부 블록이 완전하지 않습니다.");
+      throw new Error("3D 소재 내부 블록이 완전하지 않아요.");
     }
     const chunkLength = view.getUint32(chunkOffset, true);
     const chunkType = view.getUint32(chunkOffset + 4, true);
     const chunkEnd = chunkOffset + GLB_CHUNK_HEADER_BYTES + chunkLength;
     if (chunkLength % 4 !== 0 || chunkEnd > bytes.byteLength) {
-      throw new Error("3D 에셋 내부 블록 경계가 올바르지 않습니다.");
+      throw new Error("3D 소재 내부 블록 경계가 올바르지 않아요.");
     }
     if (chunkType === GLB_JSON_CHUNK) jsonChunks += 1;
     else if (chunkType === GLB_BIN_CHUNK) binaryChunks += 1;
-    else throw new Error("지원하지 않는 3D 에셋 내부 블록이 있습니다.");
+    else throw new Error("지원하지 않는 3D 소재 내부 블록이 있어요.");
     if (
       jsonChunks > 1 ||
       binaryChunks > 1 ||
       (chunkOffset === GLB_HEADER_BYTES && chunkType !== GLB_JSON_CHUNK)
     ) {
-      throw new Error("3D 에셋 내부 블록 구성이 올바르지 않습니다.");
+      throw new Error("3D 소재 내부 블록 구성이 올바르지 않아요.");
     }
     chunkOffset = chunkEnd;
   }
   if (chunkOffset !== bytes.byteLength || jsonChunks !== 1) {
-    throw new Error("3D 에셋 장면 블록이 없습니다.");
+    throw new Error("3D 소재 장면 블록이 없어요.");
   }
   return parseAdmittedGlbJsonPrefix(bytes);
 }
 
 /** 업로드 검증을 마친 불변 GLB에서 장면 설명만 읽는다. 바이너리 메시 블록은 필요 없다. */
 export function parseAdmittedGlbJsonPrefix(bytes: Uint8Array): Record<string, unknown> {
-  if (bytes.byteLength < GLB_HEADER_BYTES + GLB_CHUNK_HEADER_BYTES) throw new Error("3D 에셋 장면 헤더가 없습니다.");
+  if (bytes.byteLength < GLB_HEADER_BYTES + GLB_CHUNK_HEADER_BYTES) throw new Error("3D 소재 장면 헤더가 없어요.");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const jsonLength = view.getUint32(GLB_HEADER_BYTES, true);
   const jsonType = view.getUint32(GLB_HEADER_BYTES + 4, true);
@@ -67,7 +67,7 @@ export function parseAdmittedGlbJsonPrefix(bytes: Uint8Array): Record<string, un
     jsonLength > GLB_MAX_JSON_BYTES ||
     GLB_HEADER_BYTES + GLB_CHUNK_HEADER_BYTES + jsonLength > bytes.byteLength
   ) {
-    throw new Error("3D 에셋 장면 설명이 올바르지 않습니다.");
+    throw new Error("3D 소재 장면 설명이 올바르지 않아요.");
   }
   let decoded: string;
   try {
@@ -81,22 +81,22 @@ export function parseAdmittedGlbJsonPrefix(bytes: Uint8Array): Record<string, un
     }
     decoded = decoded.slice(0, contentEnd);
   } catch {
-    throw new Error("3D 에셋 장면 설명의 인코딩이 올바르지 않습니다.");
+    throw new Error("3D 소재 장면 설명의 인코딩이 올바르지 않아요.");
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(decoded);
   } catch {
-    throw new Error("3D 에셋 장면 설명을 해석할 수 없습니다.");
+    throw new Error("3D 소재 장면 설명을 해석할 수 없어요.");
   }
   if (!plainRecord(parsed) || !plainRecord(parsed.asset) || parsed.asset.version !== "2.0") {
-    throw new Error("GLB 2.0 장면 정보가 없습니다.");
+    throw new Error("GLB 2.0 장면 정보가 없어요.");
   }
   for (const collectionName of ["buffers", "images"] as const) {
     const collection = parsed[collectionName];
     if (!Array.isArray(collection)) continue;
     if (collection.some((entry) => plainRecord(entry) && typeof entry.uri === "string")) {
-      throw new Error("외부 리소스를 참조하는 3D 에셋은 사용할 수 없습니다.");
+      throw new Error("외부 리소스를 참조하는 3D 소재는 사용할 수 없어요.");
     }
   }
   return parsed;

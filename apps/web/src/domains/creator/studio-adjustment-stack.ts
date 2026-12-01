@@ -12,6 +12,7 @@ import {
   STUDIO_FILTER_UNION_WAVE_KINDS,
   type StudioFilterUnionWaveKind,
 } from "./filter/studio-filter-pack-registry";
+import { STUDIO_POSTERIZE_MAX_LEVELS } from "./studio-filters";
 
 import type { InkWash } from "./brush/studio-ink-wash";
 import type { StudioFilterUnionWave } from "./filter/studio-filter-union-wave";
@@ -919,7 +920,7 @@ export function studioAdjustmentOperationToFilterFields(
         out.pixelate = Math.min(40, Math.max(1, Math.round(finiteNumber(p.size, 8))));
         break;
       case "posterize":
-        out.posterize = Math.min(8, Math.max(2, Math.round(finiteNumber(p.levels, 5))));
+        out.posterize = Math.min(STUDIO_POSTERIZE_MAX_LEVELS, Math.max(2, Math.round(finiteNumber(p.levels, 5))));
         break;
       case "ink-threshold":
         out.inkThreshold = Math.min(1, Math.max(0, finiteNumber(p.level, 0.5)));

@@ -57,7 +57,7 @@ export function readStudioCrdtBg3dCandidateLocations(before: Y.Doc, update: Uint
     const location = locate(item);
     if (!location?.root.startsWith("scene-element:") || (location.key !== "pageId" && location.key !== "layerId")) continue;
     const encoded = location.root.slice("scene-element:".length), elementId = decodeURIComponent(encoded);
-    if (!isBoundedStudioCrdtId(elementId) || encodeURIComponent(elementId) !== encoded) throw new Error("6패스 후보 요소 식별자가 올바르지 않습니다.");
+    if (!isBoundedStudioCrdtId(elementId) || encodeURIComponent(elementId) !== encoded) throw new Error("6패스 후보 요소 식별자가 올바르지 않아요.");
     for (const value of item.content.getContent()) result.push({ elementId, property: location.key, value });
   }
   return result;

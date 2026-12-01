@@ -257,9 +257,9 @@ export async function readOpfsContentAddressedAsset(fs: StudioOpfsFileSystem, pa
   const pointer = parseOpfsCasPointer(raw);
   if (!pointer) return raw;
   const blob = await fs.read(pointer.blobPath);
-  if (blob === null) throw new StudioOpfsError("CORRUPT_ENTRY", `중복 제거 저장 청크(${pointer.sha256.slice(0, 12)})를 찾을 수 없습니다.`);
+  if (blob === null) throw new StudioOpfsError("CORRUPT_ENTRY", `중복 제거 저장 청크(${pointer.sha256.slice(0, 12)})를 찾을 수 없어요.`);
   if (blob.byteLength !== pointer.byteLength || sha256HexPortable(blob) !== pointer.sha256) {
-    throw new StudioOpfsError("INTEGRITY_FAILED", `저장 청크(${pointer.sha256.slice(0, 12)})의 SHA-256 무결성 검증에 실패했습니다.`);
+    throw new StudioOpfsError("INTEGRITY_FAILED", `저장 청크(${pointer.sha256.slice(0, 12)})의 SHA-256 무결성 검증에 실패했어요.`);
   }
   return blob;
 }
@@ -298,9 +298,9 @@ export async function withOpfsVacuumCrossTabLock<T>(
     let taskStarted = false;
     try {
       return await webLocks.request(lockName, { mode: "exclusive", ifAvailable: true }, async (lock) => {
-        if (!lock) return result(false, "web-locks", "other-tab", null, "다른 탭에서 같은 작품의 OPFS 중복 정리(Vacuum)를 실행 중입니다. 완료 후 다시 시도해 주세요.");
+        if (!lock) return result(false, "web-locks", "other-tab", null, "다른 탭에서 같은 작품의 OPFS 중복 정리(Vacuum)를 실행 중이에요. 완료 후 다시 시도해 주세요.");
         taskStarted = true;
-        return result(true, "web-locks", tabId, await task("web-locks"), "Web Locks(navigator.locks) 배타 잠금을 획득했습니다.");
+        return result(true, "web-locks", tabId, await task("web-locks"), "Web Locks(navigator.locks) 배타 잠금을 획득했어요.");
       });
     } catch (error) {
       if (taskStarted) throw error;
@@ -338,10 +338,10 @@ export async function withOpfsVacuumCrossTabLock<T>(
       channel.postMessage({ type: "probe", lockName, requesterId: tabId, sentAtMs: mySentAtMs });
       postClaim();
       await new Promise<void>((resolve) => { setTimeout(resolve, negotiationMs); });
-      if (conflictHolderId !== null) return result(false, "broadcast-channel", conflictHolderId, null, "다른 탭이 BroadcastChannel 잠금으로 OPFS 중복 정리(Vacuum)를 실행 중입니다. 완료 후 다시 시도해 주세요.");
+      if (conflictHolderId !== null) return result(false, "broadcast-channel", conflictHolderId, null, "다른 탭이 BroadcastChannel 잠금으로 OPFS 중복 정리(Vacuum)를 실행 중이에요. 완료 후 다시 시도해 주세요.");
       holding = true;
       postBusy();
-      return result(true, "broadcast-channel", tabId, await task("broadcast-channel"), "BroadcastChannel 폴백 배타 잠금을 획득했습니다.");
+      return result(true, "broadcast-channel", tabId, await task("broadcast-channel"), "BroadcastChannel 폴백 배타 잠금을 획득했어요.");
     } finally {
       if (holding) { holding = false; channel.postMessage({ type: "release", lockName, holderId: tabId }); }
       channel.removeEventListener("message", onMessage);
@@ -349,10 +349,10 @@ export async function withOpfsVacuumCrossTabLock<T>(
     }
   }
 
-  if (activeSingleTabLocks.has(lockName)) return result(false, "single-tab-fallback", "current-tab", null, "이미 현재 탭에서 OPFS 중복 정리(Vacuum)가 진행 중입니다.");
+  if (activeSingleTabLocks.has(lockName)) return result(false, "single-tab-fallback", "current-tab", null, "이미 현재 탭에서 OPFS 중복 정리(Vacuum)가 진행 중이에요.");
   activeSingleTabLocks.add(lockName);
   try {
-    return result(true, "single-tab-fallback", tabId, await task("single-tab-fallback"), "단일 탭 잠금을 획득했습니다.");
+    return result(true, "single-tab-fallback", tabId, await task("single-tab-fallback"), "단일 탭 잠금을 획득했어요.");
   } finally {
     activeSingleTabLocks.delete(lockName);
   }
@@ -442,7 +442,7 @@ async function scanOpfsForVacuum(options: StudioOpfsVacuumPlanOptions): Promise<
     .filter(([sha256]) => !referencedHashesAfter.has(sha256))
     .map(([sha256, info]) => ({
       sha256, blobPath: layout.blobPath(sha256), byteLength: info.byteLength,
-      reasonKo: info.valid ? "참조 카운트가 0인 미사용 CAS 청크입니다." : "참조가 없고 해시가 불일치하는 손상 고아 청크입니다.",
+      reasonKo: info.valid ? "참조 카운트가 0인 미사용 CAS 청크예요." : "참조가 없고 해시가 불일치하는 손상 고아 청크예요.",
     }))
     .sort((a, b) => a.blobPath.localeCompare(b.blobPath));
 
@@ -451,8 +451,8 @@ async function scanOpfsForVacuum(options: StudioOpfsVacuumPlanOptions): Promise<
   const estimatedSavingsRatio = totalOpfsBytesBefore > 0 ? reclaimableBytes / totalOpfsBytesBefore : 0;
   const hasActionableWork = duplicateGroups.length > 0 || gcOrphanBlobs.length > 0 || staleStagingPaths.length > 0;
   const summaryKo = !hasActionableWork
-    ? `중복 제거 대상이 없습니다 (검사 ${scannedFileCount}건 · CAS 포인터 ${livePointerByPath.size}건 유지).`
-    : `중복 에셋 ${duplicateFileCount}건(${duplicateGroups.length}그룹) · 고아 청크 ${gcOrphanBlobs.length}건 정리 시 약 ${formatStorageBytes(reclaimableBytes)} (${(estimatedSavingsRatio * 100).toFixed(1)}%) 회수 가능합니다.`;
+    ? `중복 제거 대상이 없어요 (검사 ${scannedFileCount}건 · CAS 포인터 ${livePointerByPath.size}건 유지).`
+    : `중복 소재 ${duplicateFileCount}건(${duplicateGroups.length}그룹) · 고아 청크 ${gcOrphanBlobs.length}건 정리 시 약 ${formatStorageBytes(reclaimableBytes)} (${(estimatedSavingsRatio * 100).toFixed(1)}%) 회수 가능해요.`;
 
   return {
     layout, rawBytesByPath, livePointerByPath, previousIndex, previousIndexBytes,
@@ -534,7 +534,7 @@ async function rollbackVacuumTx(
 }
 
 const assertNotAborted = (signal?: AbortSignal): void => {
-  if (signal?.aborted) throw new StudioOpfsError("WRITE_FAILED", "중복 정리(Vacuum)가 중단되어 변경 사항을 롤백했습니다.");
+  if (signal?.aborted) throw new StudioOpfsError("WRITE_FAILED", "중복 정리(Vacuum)가 중단되어 변경 사항을 롤백했어요.");
 };
 
 export async function executeOpfsContentDedupeVacuum(options: StudioOpfsVacuumExecuteOptions): Promise<StudioOpfsVacuumExecutionResult> {
@@ -568,7 +568,7 @@ export async function executeOpfsContentDedupeVacuum(options: StudioOpfsVacuumEx
         for (const group of plan.duplicateGroups) {
           assertNotAborted(signal);
           const sourceBytes = group.rawPaths[0] ? scan.rawBytesByPath.get(group.rawPaths[0]) : undefined;
-          if (!sourceBytes) throw new StudioOpfsError("READ_FAILED", `원본 바이트를 읽지 못했습니다: ${group.sha256}`);
+          if (!sourceBytes) throw new StudioOpfsError("READ_FAILED", `원본 바이트를 읽지 못했어요: ${group.sha256}`);
           if (!group.blobAlreadyExists) {
             await fs.write(group.blobPath, sourceBytes);
             stagedBlobs.push({ sha256: group.sha256, blobPath: group.blobPath });
@@ -576,7 +576,7 @@ export async function executeOpfsContentDedupeVacuum(options: StudioOpfsVacuumEx
           }
           const verified = await fs.read(group.blobPath);
           if (!verified || verified.byteLength !== sourceBytes.byteLength || sha256HexPortable(verified) !== group.sha256 || !bytesEqual(verified, sourceBytes)) {
-            throw new StudioOpfsError("INTEGRITY_FAILED", `CAS 청크(${group.sha256.slice(0, 12)}) 0손실 무결성 검증에 실패했습니다.`);
+            throw new StudioOpfsError("INTEGRITY_FAILED", `CAS 청크(${group.sha256.slice(0, 12)}) 0손실 무결성 검증에 실패했어요.`);
           }
         }
 
@@ -585,14 +585,14 @@ export async function executeOpfsContentDedupeVacuum(options: StudioOpfsVacuumEx
           for (const path of group.rawPaths) {
             assertNotAborted(signal);
             const rawBytes = scan.rawBytesByPath.get(path);
-            if (!rawBytes) throw new StudioOpfsError("READ_FAILED", `원본 스냅샷을 찾을 수 없습니다: ${path}`);
+            if (!rawBytes) throw new StudioOpfsError("READ_FAILED", `원본 스냅샷을 찾을 수 없어요: ${path}`);
             const pointer: StudioOpfsCasPointerRecord = { schema: STUDIO_OPFS_CAS_POINTER_SCHEMA, sha256: group.sha256, byteLength: group.rawByteLength, assetKind: group.assetKind, blobPath: group.blobPath };
             await fs.write(path, toJsonBytes(pointer));
             replacedSources.push({ path, sha256: group.sha256, rawBytes });
             onStage?.("after-pointer-written", path);
             const parsedBack = parseOpfsCasPointer((await fs.read(path)) ?? new Uint8Array(0));
             if (!parsedBack || parsedBack.sha256 !== group.sha256 || parsedBack.blobPath !== group.blobPath) {
-              throw new StudioOpfsError("INTEGRITY_FAILED", `포인터 기록 검증에 실패했습니다: ${path}`);
+              throw new StudioOpfsError("INTEGRITY_FAILED", `포인터 기록 검증에 실패했어요: ${path}`);
             }
           }
         }
@@ -604,7 +604,7 @@ export async function executeOpfsContentDedupeVacuum(options: StudioOpfsVacuumEx
         indexMutated = true;
         const verifiedIndex = parseCasIndex(await fs.read(layout.indexPath));
         if (!verifiedIndex || verifiedIndex.generation !== nextIndex.generation) {
-          throw new StudioOpfsError("INTEGRITY_FAILED", "CAS 인덱스 커밋 검증에 실패했습니다.");
+          throw new StudioOpfsError("INTEGRITY_FAILED", "CAS 인덱스 커밋 검증에 실패했어요.");
         }
 
         // 4단계: 커밋 완료 후 참조 카운트 0 고아 청크 GC 및 스테이징 저널 정리

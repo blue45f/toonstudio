@@ -146,7 +146,7 @@ function rejectCsrfRequest(res: Response): void {
   res.status(403).json({
     statusCode: 403,
     error: "Forbidden",
-    message: "요청 출처를 확인할 수 없습니다.",
+    message: "요청 출처를 확인할 수 없어요.",
   });
 }
 

@@ -45,7 +45,7 @@ describe("resolved comment to explicit task completion", () => {
     fireEvent.click(screen.getByRole("checkbox", { name: c.context.criteria[1] })); expect(complete.disabled).toBe(false); expect(io.complete).not.toHaveBeenCalled();
     fireEvent.click(complete); await screen.findByText(/검수 근거와 함께 작업 완료가 기록/u);
     expect(io.complete).toHaveBeenCalledOnce(); expect(io.complete.mock.calls[0]?.[1]).toMatchObject({ confirmedCriteria: c.context.criteria, baseRevision: 4 });
-    expect(screen.getByText(/공식 승인 버전·배포는 실행하지/u)).toBeTruthy();
+    expect(screen.getByText(/공식 승인 버전 만들기, 배포는 하지/u)).toBeTruthy();
   });
   it("clears checks when the source digest changes and performs no write", async () => {
     draw(); await open(); for (const criterion of c.context.criteria) fireEvent.click(screen.getByRole("checkbox", { name: criterion }));

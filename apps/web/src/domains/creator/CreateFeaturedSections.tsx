@@ -125,7 +125,7 @@ export function CreateFeaturedSections() {
   const featured = useShowcaseResource<FeaturedData>(
     "featured",
     loadFeatured,
-    bt("추천 작품을 불러오지 못했습니다.", "Couldn't load featured works."),
+    bt("추천 작품을 불러오지 못했어요.", "Couldn't load featured works."),
   );
 
   if (featured.status === "loading" || featured.status === "idle") {

@@ -75,7 +75,7 @@ export function CharacterSfxTabPanel({
               <div>
                 <h3 className="ts-gop-card-title">@캐릭터 바이블 일관성 멘션 &amp; 실시간 미러</h3>
                 <p className="ts-gop-subtitle">
-                  대본에 @유진·@세라·@카이를 적으면 머리색·의상·팔레트·VRM ID·비율 락이 자동 고정됩니다.
+                  대본에 @유진·@세라·@카이를 적으면 머리색·의상·팔레트·VRM ID·비율 락이 자동 고정돼요.
                 </p>
               </div>
             </div>
@@ -200,7 +200,7 @@ export function CharacterSfxTabPanel({
                 height={28}
               />
               <div>
-                <h3 className="ts-gop-card-title">글로벌 20개국 원클릭 SFX 리페인팅 계획기</h3>
+                <h3 className="ts-gop-card-title">20개국 SFX 다시 그리기 계획</h3>
                 <p className="ts-gop-subtitle">{sfxPlan.summaryKo}</p>
               </div>
             </div>
@@ -273,7 +273,7 @@ export function CharacterSfxTabPanel({
             {sfxPlan.plans.length > 6 ? (
               <p className="ts-gop-subtitle ts-gop-num">
                 외 {sfxPlan.plans.length - 6}개국 로컬라이징 계획이 배치에 포함되어 총{" "}
-                {sfxPlan.plans.length}개국 일괄 출고 준비가 완료되었습니다.
+                {sfxPlan.plans.length}개국 일괄 출고 준비가 완료됐어요.
               </p>
             ) : null}
           </div>

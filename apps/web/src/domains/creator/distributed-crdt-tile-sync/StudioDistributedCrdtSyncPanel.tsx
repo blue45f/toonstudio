@@ -390,7 +390,7 @@ export function StudioDistributedCrdtSyncPanel(props: StudioDistributedCrdtSyncP
             </span>
           </div>
           <p data-testid="crdt-runtime-boundary" className="text-xs text-fg-2 [word-break:keep-all]">
-            {pick("메모리의 레이어별 최신 메타데이터만 병합하는 예제입니다. 실제 전송·OPFS 저장·GPU 실행 없음. 원고 픽셀과 필기 궤적은 다루지 않으며 지연은 측정하지 않습니다.", "In-memory latest-metadata-per-layer model. No network, OPFS persistence, GPU execution, manuscript pixels or stroke geometry. Latency is unmeasured.")}
+            {pick("메모리의 레이어별 최신 메타데이터만 병합하는 예제예요. 실제 전송·OPFS 저장·GPU 실행 없음. 원고 픽셀과 필기 궤적은 다루지 않으며 지연은 측정하지 않아요.", "In-memory latest-metadata-per-layer model. No network, OPFS persistence, GPU execution, manuscript pixels or stroke geometry. Latency is unmeasured.")}
           </p>
         </div>
         <button type="button" data-testid="reset-crdt-panel-btn" onClick={() => runAction(() => handleSelectScenario(scenarioId))} className={BTN_OUTLINE}>

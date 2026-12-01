@@ -78,7 +78,7 @@ describe("배치 UI의 상태·알림·복사", () => {
     const failed = vi.fn(async () => { throw new Error("receiver failed"); }); const latest = vi.fn();
     const view = render(<StudioBalloonSfxProposerPanel onApply={failed} />);
     fireEvent.click(screen.getByTestId("proposer-apply-btn-1"));
-    await waitFor(() => expect(screen.getByTestId("proposer-notification-apply").textContent).toContain("실패"));
+    await waitFor(() => expect(screen.getByTestId("proposer-notification-apply").textContent).toContain("알리지 못했어요"));
     view.rerender(<StudioBalloonSfxProposerPanel onApply={latest} />);
     fireEvent.click(screen.getByTestId("proposer-retry-apply"));
     expect(latest.mock.calls[0]).toEqual(failed.mock.calls[0]);

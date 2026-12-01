@@ -231,7 +231,7 @@ describe("200% 확대 및 키보드 전용 도구→옵션→캔버스→저장 
     const saveBtn = screen.getByRole("button", { name: "초안 저장" });
     const saveDescId = saveBtn.getAttribute("aria-describedby");
     expect(saveDescId).toBeTruthy();
-    expect(document.getElementById(saveDescId!)?.textContent).toContain("아직 이 기기에 저장된 기록이 없습니다");
+    expect(document.getElementById(saveDescId!)?.textContent).toContain("아직 이 기기에 저장된 기록이 없어요");
 
     act(() => {
       store.noteDurableReceipt({
@@ -243,12 +243,12 @@ describe("200% 확대 및 키보드 전용 도구→옵션→캔버스→저장 
       });
     });
     expect(document.getElementById(saveDescId!)?.textContent).toContain(
-      "모든 작업이 로컬에 안전하게 저장되었습니다",
+      "모든 작업을 이 기기에 안전하게 저장했어요",
     );
 
     act(() => {
       store.noteEditGeneration(3);
     });
-    expect(document.getElementById(saveDescId!)?.textContent).toContain("내구 저장되지 않았습니다");
+    expect(document.getElementById(saveDescId!)?.textContent).toContain("안전하게 저장되지 않았어요");
   });
 });

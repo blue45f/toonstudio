@@ -504,7 +504,7 @@ const suminagashi: StudioFilterGalleryEffectDef = {
   id: "render.suminagashi",
   category: "render",
   label: "수미나가시(먹 흘리기)",
-  description: "물 위에 먹과 물을 번갈아 떨어뜨린 동심 고리를 부채질·소용돌이·빗질로 흘린 마블링 무늬를 그립니다. 원본 그림을 바탕으로 고르면 그림이 물결에 밀려 흐릅니다.",
+  description: "물 위에 먹과 물을 번갈아 떨어뜨린 동심 고리를 부채질·소용돌이·빗질로 흘린 마블링 무늬를 그려요. 원본 그림을 바탕으로 고르면 그림이 물결에 밀려 흘러요.",
   references: [
     "Lu·Jaffer·Jin·Zhao·Mao, Mathematical Marbling(IEEE CG&A 32(6), 2012: 방울·빗살 변환)",
     "https://people.csail.mit.edu/jaffer/Marbling/Dropping-Paint",

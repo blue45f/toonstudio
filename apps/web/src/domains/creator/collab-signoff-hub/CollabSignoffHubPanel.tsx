@@ -114,13 +114,13 @@ export function CollabSignoffHubPanel({
     if (nextBoard.activeStageIds.join(",") !== beforeStages && nextBoard.activeStageIds.length > 0) {
       setSelectedStageId(nextBoard.activeStageIds[0]);
       const promoted = nextBoard.activeStageIds.map((id) => pick(SIGNOFF_STAGE_META[id].labelKo, SIGNOFF_STAGE_META[id].labelEn)).join(" + ");
-      setStatusNotice(pick(`${cutId} 승인 완료 — 미해결 반려 0건 확인, ${promoted} 결재선으로 자동 승격했습니다.`, `${cutId} approved — 0 unresolved rejections; auto-advanced to ${promoted}.`));
+      setStatusNotice(pick(`${cutId} 승인 완료. 미해결 반려가 없어서 ${promoted} 결재선으로 자동 승격했어요.`, `${cutId} approved — 0 unresolved rejections; auto-advanced to ${promoted}.`));
       return;
     }
     setStatusNotice(
       status === "approved"
-        ? pick(`${cutId} 컷을 승인했습니다.`, `Approved ${cutId}.`)
-        : pick(`${cutId} 컷만 부분 반려했습니다. 기존 승인 컷은 그대로 유지됩니다.`, `Requested changes on ${cutId} only; previously approved cuts remain intact.`),
+        ? pick(`${cutId} 컷을 승인했어요.`, `Approved ${cutId}.`)
+        : pick(`${cutId} 컷만 부분 반려했어요. 기존 승인 컷은 그대로 유지돼요.`, `Requested changes on ${cutId} only; previously approved cuts remain intact.`),
     );
   };
 
@@ -129,7 +129,7 @@ export function CollabSignoffHubPanel({
     const nextBoard = approveRemainingCutsInStage(board, selectedStageId, pick("정하윤 작가", "Hayun Jeong"), false);
     setBoard(nextBoard);
     if (nextBoard.activeStageIds.join(",") !== beforeStages && nextBoard.activeStageIds.length > 0) setSelectedStageId(nextBoard.activeStageIds[0]);
-    setStatusNotice(pick("현재 단계의 대기·검수중 컷을 일괄 승인했습니다.", "Approved remaining pending cuts in this stage."));
+    setStatusNotice(pick("현재 단계의 대기·검수중 컷을 일괄 승인했어요.", "Approved remaining pending cuts in this stage."));
   };
 
   const handleToggleParallel = (): void => {
@@ -137,19 +137,19 @@ export function CollabSignoffHubPanel({
     const nextBoard = toggleParallelBgLineartMode(board, nextParallel);
     setBoard(nextBoard);
     if (nextBoard.activeStageIds[0]) setSelectedStageId(nextBoard.activeStageIds[0]);
-    setStatusNotice(nextParallel ? pick("선화 + 3D 배경 병렬 게이트 모드로 전환했습니다.", "Switched to parallel Lineart + 3D BG gate mode.") : pick("7단계 완전 순차 결재선 모드로 전환했습니다.", "Switched to strict 7-stage sequential gate mode."));
+    setStatusNotice(nextParallel ? pick("선화 + 3D 배경 병렬 게이트 모드로 전환했어요.", "Switched to parallel Lineart + 3D BG gate mode.") : pick("7단계 완전 순차 결재선 모드로 전환했어요.", "Switched to strict 7-stage sequential gate mode."));
   };
 
   const applyExternalFeedback = (rawJson: string): void => {
     setImportError("");
     const parsed = parseExternalReviewFeedbackJson(rawJson);
     if (parsed.items.length === 0) {
-      setImportError(pick(parsed.errorMessageKo ?? "유효한 피드백이 없습니다.", parsed.errorMessageEn ?? "No valid feedback found."));
+      setImportError(pick(parsed.errorMessageKo ?? "유효한 피드백이 없어요.", parsed.errorMessageEn ?? "No valid feedback found."));
       return;
     }
     const res = importExternalReviewFeedback(board, parsed.items, { defaultStageId: blindStageId });
     setBoard(res.board);
-    setStatusNotice(pick(`외부 PD 피드백 ${res.appliedCount}건(${res.appliedCutIds.join(", ")})을 결재 보드에 귀속했습니다 (승인 ${res.approvedCount} · 반려 ${res.changesRequestedCount}).`, `Imported ${res.appliedCount} external PD feedback item(s) (${res.appliedCutIds.join(", ")}) — ${res.approvedCount} approved, ${res.changesRequestedCount} changes requested.`));
+    setStatusNotice(pick(`외부 PD 피드백 ${res.appliedCount}건(${res.appliedCutIds.join(", ")})을 결재 보드에 귀속했어요 (승인 ${res.approvedCount} · 반려 ${res.changesRequestedCount}).`, `Imported ${res.appliedCount} external PD feedback item(s) (${res.appliedCutIds.join(", ")}) — ${res.approvedCount} approved, ${res.changesRequestedCount} changes requested.`));
   };
 
   const tabs: readonly { readonly id: HubTabId; readonly label: string }[] = [
@@ -175,7 +175,7 @@ export function CollabSignoffHubPanel({
             </span>
           </div>
           <p className="text-xs text-fg-2">
-            {pick("7단계 다중 직무 결재선, 컷별 부분 승인·반려, 워터마크 외부 블라인드 HTML 패키지, v1→v3 회귀 핀 및 공정 SLA를 로컬에서 투명하게 관리합니다.", "Manage 7-stage multi-role sign-off gates, partial cut approvals, watermarked blind review HTML packages, and v1-v3 regression SLA metrics locally.")}
+            {pick("직무 7단계 결재선, 컷별 부분 승인과 반려, 워터마크를 넣은 외부 블라인드 HTML 패키지, v1부터 v3까지의 회귀 핀, 공정 SLA를 이 기기 안에서 관리해요.", "Manage 7-stage multi-role sign-off gates, partial cut approvals, watermarked blind review HTML packages, and v1-v3 regression SLA metrics locally.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
@@ -245,7 +245,7 @@ export function CollabSignoffHubPanel({
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
                 <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg"><Layers className="h-4 w-4 text-accent" aria-hidden="true" />{pick(`${SIGNOFF_STAGE_META[selectedStageId].labelKo} 컷별 부분 승인·반려`, `${SIGNOFF_STAGE_META[selectedStageId].labelEn} Partial Cut Sign-off`)}</h3>
-                <p className="text-xs text-fg-2">{pick("특정 컷만 반려해도 이미 승인된 타 컷의 승인은 무효화되지 않습니다.", "Rejecting one cut preserves approvals on all other cuts.")}</p>
+                <p className="text-xs text-fg-2">{pick("특정 컷만 반려해도 이미 승인된 타 컷의 승인은 무효화되지 않아요.", "Rejecting one cut preserves approvals on all other cuts.")}</p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={pick("반려 사유 태그 선택", "Rejection reason tags")}>
                 {REJECTION_REASON_TAGS.map((tag) => {
@@ -330,10 +330,10 @@ export function CollabSignoffHubPanel({
             <p className="text-xs font-semibold text-fg-2">{pick(`워터마크 패턴: ${blindPackage.tokenSpec.watermarkText}`, `Watermark pattern: ${blindPackage.tokenSpec.watermarkText}`)}</p>
             <p className="text-[11px] text-fg-3">{pick(blindPackage.tokenSpec.honestyNoticeKo, blindPackage.tokenSpec.honestyNoticeEn)}</p>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={BTN_SOLID} onClick={() => { triggerLocalDownload(blindPackage.htmlFilename, blindPackage.html, "text/html;charset=utf-8"); setStatusNotice(pick(`${blindPackage.htmlFilename} 블라인드 HTML 다운로드를 시작했습니다.`, `Downloaded ${blindPackage.htmlFilename}.`)); }}>
+              <button type="button" className={BTN_SOLID} onClick={() => { triggerLocalDownload(blindPackage.htmlFilename, blindPackage.html, "text/html;charset=utf-8"); setStatusNotice(pick(`${blindPackage.htmlFilename} 블라인드 HTML 다운로드를 시작했어요.`, `Downloaded ${blindPackage.htmlFilename}.`)); }}>
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />{pick("정적 블라인드 HTML 다운로드", "Download Blind HTML")}
               </button>
-              <button type="button" className={BTN_OUTLINE} onClick={() => { triggerLocalDownload(blindPackage.jsonFilename, blindPackage.tokenSpecJson, "application/json;charset=utf-8"); setStatusNotice(pick(`${blindPackage.jsonFilename} 토큰 스펙 JSON을 저장했습니다.`, `Downloaded ${blindPackage.jsonFilename}.`)); }}>
+              <button type="button" className={BTN_OUTLINE} onClick={() => { triggerLocalDownload(blindPackage.jsonFilename, blindPackage.tokenSpecJson, "application/json;charset=utf-8"); setStatusNotice(pick(`${blindPackage.jsonFilename} 토큰 스펙 JSON을 저장했어요.`, `Downloaded ${blindPackage.jsonFilename}.`)); }}>
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />{pick("토큰 스펙 JSON 다운로드", "Download Token JSON")}
               </button>
               <button type="button" className={BTN_OUTLINE} onClick={() => setShowHtmlPreview((v) => !v)}>
@@ -372,7 +372,7 @@ export function CollabSignoffHubPanel({
           <div className="flex flex-col gap-2.5 border-t border-line pt-4">
             <h3 className="flex items-center gap-1.5 text-sm font-bold text-fg"><AlertTriangle className="h-4 w-4 text-bad" aria-hidden="true" />{pick("해결 후 재오픈된 회귀 핀 경고", "Reopened Regressed Pin Alerts")}</h3>
             {slaReport.regressedPins.length === 0 ? (
-              <p className="rounded-lg bg-good-soft px-3 py-2 text-xs font-semibold text-good">{pick("적발된 회귀 핀이 없습니다.", "No regressed pins detected.")}</p>
+              <p className="rounded-lg bg-good-soft px-3 py-2 text-xs font-semibold text-good">{pick("적발된 회귀 핀이 없어요.", "No regressed pins detected.")}</p>
             ) : (
               <ul className="flex flex-col gap-2">
                 {slaReport.regressedPins.map((pin) => (

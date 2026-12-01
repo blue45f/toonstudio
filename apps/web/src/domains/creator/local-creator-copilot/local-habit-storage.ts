@@ -59,7 +59,7 @@ export function importLocalHabitsFromJson(jsonText: string): ImportLocalHabitsRe
   if (!trimmed) {
     return {
       ok: false, state: null, errorCode: "empty",
-      errorMessageKo: "가져올 JSON 데이터가 비어 있습니다.",
+      errorMessageKo: "가져올 JSON 데이터가 비어 있어요.",
       errorMessageEn: "Import JSON payload is empty.",
       externalBytesTransmitted: 0,
     };
@@ -67,7 +67,7 @@ export function importLocalHabitsFromJson(jsonText: string): ImportLocalHabitsRe
   if (trimmed.length > MAX_IMPORT_JSON_BYTES) {
     return {
       ok: false, state: null, errorCode: "payload-too-large",
-      errorMessageKo: "JSON 크기가 1 MiB 제한을 초과했습니다.",
+      errorMessageKo: "JSON 크기가 1 MiB 제한을 초과했어요.",
       errorMessageEn: "JSON payload exceeds the 1 MiB safety limit.",
       externalBytesTransmitted: 0,
     };
@@ -78,7 +78,7 @@ export function importLocalHabitsFromJson(jsonText: string): ImportLocalHabitsRe
   } catch {
     return {
       ok: false, state: null, errorCode: "invalid-json",
-      errorMessageKo: "올바른 JSON 형식이 아닙니다.",
+      errorMessageKo: "올바른 JSON 형식이 아니에요.",
       errorMessageEn: "Malformed JSON syntax.",
       externalBytesTransmitted: 0,
     };
@@ -86,7 +86,7 @@ export function importLocalHabitsFromJson(jsonText: string): ImportLocalHabitsRe
   if (!isPlainRecord(parsed) || parsed.schemaVersion !== LOCAL_HABIT_SNAPSHOT_SCHEMA_VERSION) {
     return {
       ok: false, state: null, errorCode: "invalid-schema",
-      errorMessageKo: "지원하지 않는 스냅샷 버전(v1 필요)입니다.",
+      errorMessageKo: "지원하지 않는 스냅샷 버전(v1 필요)이에요.",
       errorMessageEn: "Unsupported habit snapshot schema version (v1 required).",
       externalBytesTransmitted: 0,
     };
@@ -217,7 +217,7 @@ export async function saveLocalHabitsSnapshotToOpfs(
   if (!manager) {
     return {
       saved: false, backend: "memory-only", bytesWritten: 0, externalBytesTransmitted: 0,
-      reason: "OPFS를 지원하지 않는 환경이므로 메모리 전용 모드로 동작합니다.",
+      reason: "OPFS를 지원하지 않는 환경이므로 메모리 전용 모드로 동작해요.",
     };
   }
   try {

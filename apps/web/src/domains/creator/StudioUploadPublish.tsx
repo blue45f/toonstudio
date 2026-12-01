@@ -743,7 +743,7 @@ export function StudioUploadPublish({ workId: routeWorkId }: StudioUploadPublish
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-2">
           완성된 이미지를 그대로 올려 공유하세요. 여러 장을 순서대로 배치하면 세로 스크롤 웹툰처럼 읽을 수
-          있습니다.
+          있어요.
         </p>
       </header>
 
@@ -829,18 +829,18 @@ export function StudioUploadPublish({ workId: routeWorkId }: StudioUploadPublish
           className="mb-4 rounded-xl border border-warn/40 bg-warn/10 px-3 py-3 text-sm"
           role="note"
         >
-          <p className="font-semibold text-fg">읽기 전용 공동 원고입니다</p>
+          <p className="font-semibold text-fg">읽기 전용 공동 원고예요</p>
           <p className="mt-1 leading-relaxed text-fg-2">
             {sharedMeta.role === "commenter" ? "검토자" : "열람자"} 권한으로 원고를 볼 수
-            있지만 이미지·작품 정보·서버 원본은 변경할 수 없습니다.
+            있지만 이미지, 작품 정보, 서버 원본은 바꿀 수 없어요.
           </p>
         </div>
       )}
 
       {workId && hydrationStatus === "ready" && sharedCanEdit && !sharedCanPublish && (
         <div className="mb-4 rounded-xl border border-line bg-card/60 px-3 py-2 text-sm text-fg-2" role="note">
-          공동 편집 변경 사항은 저장할 수 있습니다. 공개·비공개 상태와 연결 작품은 소유자만
-          변경할 수 있습니다.
+          공동 편집 변경 사항은 저장할 수 있어요. 공개·비공개 상태와 연결 작품은 소유자만
+          바꿀 수 있어요.
         </div>
       )}
 
@@ -1026,7 +1026,7 @@ export function StudioUploadPublish({ workId: routeWorkId }: StudioUploadPublish
               type="button"
               onClick={() => handlePublish("published")}
               disabled={!loggedIn || publishLocked || saving || pages.length === 0 || !title.trim()}
-              title={workId && !sharedCanPublish ? "게시 상태는 작품 소유자만 변경할 수 있습니다." : undefined}
+              title={workId && !sharedCanPublish ? "게시 상태는 작품 소유자만 바꿀 수 있어요." : undefined}
               className={buttonClass({ size: "md", variant: "solid", className: "min-h-11 w-full gap-1.5" })}
             >
               {saving ? <Loader2 size={15} className="animate-spin motion-reduce:animate-none" /> : <Send size={15} />}

@@ -195,7 +195,7 @@ export function renderScrollSyncBgmCueSvg(
     const reasonText =
       audit.validationIssues.length > 0
         ? audit.validationIssues[0].messageKo
-        : "유효한 BGM 큐시트가 없어 포락선을 그릴 수 없습니다.";
+        : "유효한 BGM 큐시트가 없어 포락선을 그릴 수 없어요.";
     return [
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${fmtNum(width)} ${fmtNum(emptyHeight)}" width="${fmtNum(width)}" height="${fmtNum(emptyHeight)}" role="img" aria-label="${titleText}">`,
       `<rect x="0" y="0" width="${fmtNum(width)}" height="${fmtNum(emptyHeight)}" fill="${OKLCH_BG}" rx="12" />`,
@@ -508,7 +508,7 @@ export function summarizeScrollSyncBgmCueKo(
   lines.push("");
   lines.push("### 화성·라우드니스 검수 결과");
   if (audit.findings.length === 0) {
-    lines.push("- 검출된 오류나 주의 항목이 없습니다. 전 구간 정전력 크로스페이드와 화성 전환이 안정적입니다.");
+    lines.push("- 검출된 오류나 주의 항목이 없어요. 전 구간 정전력 크로스페이드와 화성 전환이 안정적이에요.");
   } else {
     for (let i = 0; i < audit.findings.length; i += 1) {
       const f = audit.findings[i];

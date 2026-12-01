@@ -17,7 +17,7 @@ const review = z.object({
   validUntil: z.iso.datetime({ offset: true }).nullable(),
 }).strict().superRefine((value, context) => {
   if (value.state === "approved" && (!value.approvedModes.length || !value.subjectDigest || !value.evidenceRef)) {
-    context.addIssue({ code: "custom", message: "승인에는 운영 모드·배포물 digest·검토 근거가 필요합니다." });
+    context.addIssue({ code: "custom", message: "승인에는 운영 모드·배포물 digest·검토 근거가 필요해요." });
   }
 });
 export const OperationPolicyDraftSchema = z.object({

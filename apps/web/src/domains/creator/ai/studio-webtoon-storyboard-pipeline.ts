@@ -376,12 +376,12 @@ export function runWebtoonStoryboardMasterPipeline(
     estimatedTimeSavedMinutes,
     proProductionGuide:
       `[${resolvedArtistStyle.artistLabel}] 화풍 DNA(${artistStyleDna.summaryKo}) 및 캐릭터 고정 시드(${genvasCharacterPoseLock.characterIdentityToken})가 ` +
-      `전 컷(${directingResult.totalCuts}컷)에 일관 바인딩되어 콘티·선화·밑색·명암 4레이어 분업 및 글로벌 식자 공수를 약 ${estimatedTimeSavedMinutes}분 단축합니다.`,
+      `전 컷(${directingResult.totalCuts}컷)에 일관 바인딩되어 콘티·선화·밑색·명암 4레이어 분업 및 글로벌 식자 공수를 약 ${estimatedTimeSavedMinutes}분 단축해요.`,
     aspiringCreatorCurriculum: Object.freeze([
-      "1단계 (구도·스케치): 간단한 도형·실루엣과 동세선만으로 샷 스케일(CU/FS)과 카메라 앵글을 설계합니다.",
-      "2단계 (스토리라인·호흡): 기·승·전·결 4막 텐션 곡선과 회차 엔딩 클리프행어 직전 180px 스크롤 여백 원리를 익힙니다.",
-      "3단계 (대사·말풍선): 모바일 1말풍선 28자 이내 분할과 감정별 말풍선 외곽선(외침·속삭임·독백)을 매칭합니다.",
-      "4단계 (글로벌 K-웹툰): 영어·일본어·스페인어 번역 팽창률(최대 1.42배)을 고려해 말풍선 안전 여백을 확보합니다.",
+      "1단계 (구도·스케치): 간단한 도형·실루엣과 동세선만으로 샷 스케일(CU/FS)과 카메라 앵글을 설계해요.",
+      "2단계 (스토리라인·호흡): 기·승·전·결 4막 텐션 곡선과 회차 엔딩 클리프행어 직전 180px 스크롤 여백 원리를 익혀요.",
+      "3단계 (대사·말풍선): 모바일 1말풍선 28자 이내 분할과 감정별 말풍선 외곽선(외침·속삭임·독백)을 매칭해요.",
+      "4단계 (글로벌 K-웹툰): 영어·일본어·스페인어 번역 팽창률(최대 1.42배)을 고려해 말풍선 안전 여백을 확보해요.",
     ]),
     globalKContentPlatformScore,
     supportedGlobalPlatforms: Object.freeze([

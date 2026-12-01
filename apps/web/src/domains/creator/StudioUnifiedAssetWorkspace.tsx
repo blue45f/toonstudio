@@ -431,7 +431,7 @@ export function StudioUnifiedAssetWorkspace({
   return (
     <section
       ref={workspaceRef}
-      aria-label={bi("통합 에셋 작업 공간", "Unified asset workspace")}
+      aria-label={bi("통합 소재 작업 공간", "Unified asset workspace")}
       data-studio-unified-asset-workspace="true"
       data-studio-asset-workspace-layout="results-first"
       className="studio-unified-assets"
@@ -460,7 +460,7 @@ export function StudioUnifiedAssetWorkspace({
         <div>
           <div className="relative">
             <label htmlFor={searchId} className="sr-only">
-              {bi("에셋 통합 검색", "Search all assets")}
+              {bi("소재 통합 검색", "Search all assets")}
             </label>
             <Search
               size={16}
@@ -483,7 +483,7 @@ export function StudioUnifiedAssetWorkspace({
               <button
                 type="button"
                 onClick={() => changeQuery("")}
-                aria-label={bi("통합 에셋 검색어 지우기", "Clear asset search")}
+                aria-label={bi("통합 소재 검색어 지우기", "Clear asset search")}
                 className="absolute right-0 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-fg-3"
               >
                 <X size={16} aria-hidden="true" />
@@ -648,7 +648,7 @@ export function StudioUnifiedAssetWorkspace({
               ) : (
                 <p className="py-3 text-xs text-fg-3">
                   {bi(
-                    "에셋을 선택하면 실제 미리보기와 적용 옵션이 표시됩니다.",
+                    "소재를 고르면 실제 미리보기와 적용 옵션이 나타나요.",
                     "Select an asset to preview it and choose how to apply it."
                   )}
                 </p>

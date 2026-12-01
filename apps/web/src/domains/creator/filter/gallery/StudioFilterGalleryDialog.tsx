@@ -205,6 +205,21 @@ function ParamControl({
           />
         </label>
       );
+    case "text":
+      return (
+        <div className="grid gap-1">
+          <label htmlFor={id} className={labelClass}>{spec.label}</label>
+          <input
+            id={id}
+            type="text"
+            value={typeof value === "string" ? value : spec.default}
+            maxLength={spec.maxLength}
+            disabled={disabled}
+            onChange={(event) => onChange(event.currentTarget.value)}
+            className={cn("min-h-9 rounded-lg border border-line bg-card px-2 text-xs text-fg", STUDIO_FOCUS_RING)}
+          />
+        </div>
+      );
   }
 }
 

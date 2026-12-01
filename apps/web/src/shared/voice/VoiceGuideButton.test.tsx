@@ -75,7 +75,7 @@ describe("VoiceGuideButton", () => {
     render(<VoiceGuideButton scriptId="home" />);
     fireEvent.click(screen.getByRole("button", { name: "자막 보기" }));
     const caption = screen.getByRole("status");
-    expect(caption.textContent).toContain("툰스튜디오에 오신 것을 환영합니다");
+    expect(caption.textContent).toContain("툰스튜디오에 오신 걸 환영해요");
     fireEvent.click(screen.getByRole("button", { name: "자막 숨기기" }));
     expect(screen.queryByRole("status")).toBeNull();
   });

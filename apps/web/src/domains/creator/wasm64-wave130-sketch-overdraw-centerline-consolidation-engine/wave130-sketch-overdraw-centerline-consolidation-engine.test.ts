@@ -636,7 +636,7 @@ describe("Wave 130 — 다중 겹침 러프 스케치 단일 먹선 중앙선 �
     expect(report.fullTextKo).toContain("□ ");
     expect(report.fullTextKo).toContain("  ㅇ ");
     expect(report.accuracyLineKo).not.toBeNull();
-    expect(report.fullTextKo).not.toContain("가능하게 합니다");
+    expect(report.fullTextKo).not.toContain("가능하게 해요");
     expect(report.fullTextKo).not.toContain("직관적인 경험을 제공");
     expect(report.fullTextKo).not.toContain("원활한 워크플로우를 보장");
   });

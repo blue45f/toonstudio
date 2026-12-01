@@ -336,7 +336,7 @@ describe("production collaboration model", () => {
       fileSpecificationConfirmed: true,
       ndaConfirmed: true,
       paymentConditionConfirmed: true,
-    }).blockingReasons).toEqual(["제한된 작업 접근권이 발급되지 않았습니다."]);
+    }).blockingReasons).toEqual(["제한된 작업 접근권이 발급되지 않았어요."]);
   });
 
   it("prevents publication when the credit manifest is stale or rights are disputed", () => {

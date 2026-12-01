@@ -60,10 +60,10 @@ function publicHttpsUrl(value: string, base?: URL): URL {
   try {
     url = base ? new URL(value, base) : new URL(value);
   } catch {
-    throw artifactError("3D 공급자가 올바르지 않은 결과 주소를 반환했습니다.");
+    throw artifactError("3D 공급자가 올바르지 않은 결과 주소를 반환했어요.");
   }
   if (url.protocol !== "https:" || url.username || url.password) {
-    throw artifactError("3D 공급자가 안전하지 않은 결과 주소를 반환했습니다.");
+    throw artifactError("3D 공급자가 안전하지 않은 결과 주소를 반환했어요.");
   }
   return url;
 }
@@ -75,7 +75,7 @@ function responseHeader(
   const value = response.headers[name.toLowerCase()];
   if (Array.isArray(value)) {
     if (value.length !== 1) {
-      throw artifactError("3D 공급자 응답 헤더가 올바르지 않습니다.");
+      throw artifactError("3D 공급자 응답 헤더가 올바르지 않아요.");
     }
     return value[0];
   }
@@ -89,11 +89,11 @@ async function readBoundedBytes(
   const contentLengthValue = responseHeader(response, "content-length");
   if (contentLengthValue) {
     if (!/^\d+$/u.test(contentLengthValue)) {
-      throw artifactError("3D 공급자 결과 크기 정보가 올바르지 않습니다.");
+      throw artifactError("3D 공급자 결과 크기 정보가 올바르지 않아요.");
     }
     const contentLength = Number(contentLengthValue);
     if (!Number.isSafeInteger(contentLength) || contentLength > maximumBytes) {
-      throw artifactError("3D 결과 파일이 내부 저장 한도를 초과했습니다.");
+      throw artifactError("3D 결과 파일이 내부 저장 한도를 초과했어요.");
     }
   }
 
@@ -103,12 +103,12 @@ async function readBoundedBytes(
     total += chunk.byteLength;
     if (total > maximumBytes) {
       response.cancel();
-      throw artifactError("3D 결과 파일이 내부 저장 한도를 초과했습니다.");
+      throw artifactError("3D 결과 파일이 내부 저장 한도를 초과했어요.");
     }
     chunks.push(chunk);
   }
   if (total === 0) {
-    throw artifactError("3D 공급자 결과 파일이 비어 있습니다.");
+    throw artifactError("3D 공급자 결과 파일이 비어 있어요.");
   }
   const bytes = new Uint8Array(total);
   let offset = 0;
@@ -130,7 +130,7 @@ function glbContentType(
     || bytes[2] !== 0x54
     || bytes[3] !== 0x46
   ) {
-    throw artifactError("3D 공급자 결과가 유효한 GLB 파일이 아닙니다.");
+    throw artifactError("3D 공급자 결과가 유효한 GLB 파일이 아니에요.");
   }
   const declaredLength = new DataView(
     bytes.buffer,
@@ -138,14 +138,14 @@ function glbContentType(
     bytes.byteLength,
   ).getUint32(8, true);
   if (declaredLength !== bytes.byteLength) {
-    throw artifactError("3D 공급자 결과 길이가 GLB 헤더와 일치하지 않습니다.");
+    throw artifactError("3D 공급자 결과 길이가 GLB 헤더와 일치하지 않아요.");
   }
   const type = responseHeader(response, "content-type")
     ?.split(";")[0]
     ?.trim()
     .toLowerCase();
   if (type && type !== "model/gltf-binary" && type !== "application/octet-stream") {
-    throw artifactError("3D 공급자가 GLB가 아닌 콘텐츠 형식을 반환했습니다.");
+    throw artifactError("3D 공급자가 GLB가 아닌 콘텐츠 형식을 반환했어요.");
   }
   return "model/gltf-binary";
 }
@@ -172,10 +172,10 @@ function thumbnailContentType(
     && String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
   const detected = png ? "image/png" : jpeg ? "image/jpeg" : webp ? "image/webp" : null;
   if (!detected) {
-    throw artifactError("3D 썸네일이 지원되는 PNG/JPEG/WebP 형식이 아닙니다.");
+    throw artifactError("3D 썸네일이 지원되는 PNG/JPEG/WebP 형식이 아니에요.");
   }
   if (header && header !== detected && header !== "application/octet-stream") {
-    throw artifactError("3D 썸네일 콘텐츠 형식이 파일 내용과 일치하지 않습니다.");
+    throw artifactError("3D 썸네일 콘텐츠 형식이 파일 내용과 일치하지 않아요.");
   }
   return detected;
 }
@@ -195,7 +195,7 @@ async function fetchArtifact(
 
   for (let redirect = 0; redirect <= MAX_REDIRECTS; redirect += 1) {
     if (visited.has(source.href)) {
-      throw artifactError("3D 결과 다운로드 리디렉션이 반복됩니다.");
+      throw artifactError("3D 결과 다운로드 리디렉션이 반복돼요.");
     }
     visited.add(source.href);
 
@@ -204,9 +204,9 @@ async function fetchArtifact(
       endpoint = await resolveStudioRemoteReferenceEndpoint(source, dnsResolver);
     } catch (error) {
       if (error instanceof StudioRemoteReferenceNetworkPolicyError) {
-        throw artifactError("3D 공급자가 안전하지 않은 결과 주소를 반환했습니다.");
+        throw artifactError("3D 공급자가 안전하지 않은 결과 주소를 반환했어요.");
       }
-      throw artifactError("3D 공급자 결과 주소의 네트워크 경로를 확인하지 못했습니다.");
+      throw artifactError("3D 공급자 결과 주소의 네트워크 경로를 확인하지 못했어요.");
     }
 
     const timeoutSignal = AbortSignal.timeout(ARTIFACT_FETCH_TIMEOUT_MS);
@@ -225,7 +225,7 @@ async function fetchArtifact(
       response.cancel();
       const location = responseHeader(response, "location");
       if (!location || redirect === MAX_REDIRECTS) {
-        throw artifactError("3D 결과 다운로드 리디렉션을 확인하지 못했습니다.");
+        throw artifactError("3D 결과 다운로드 리디렉션을 확인하지 못했어요.");
       }
       source = publicHttpsUrl(location, source);
       continue;
@@ -233,7 +233,7 @@ async function fetchArtifact(
     if (response.statusCode !== 200) {
       response.cancel();
       throw artifactError(
-        `3D 결과를 내부 저장소로 복사하지 못했습니다 (HTTP ${response.statusCode}).`,
+        `3D 결과를 내부 저장소로 복사하지 못했어요 (HTTP ${response.statusCode}).`,
       );
     }
     try {
@@ -246,7 +246,7 @@ async function fetchArtifact(
       throw error;
     }
   }
-  throw artifactError("3D 결과 다운로드 리디렉션이 너무 많습니다.");
+  throw artifactError("3D 결과 다운로드 리디렉션이 너무 많아요.");
 }
 
 function ownedBytes(bytes: Uint8Array): Uint8Array<ArrayBuffer> {
@@ -394,7 +394,7 @@ export class CreatorIntelligenceMeshArtifactService {
     readonly contentType: string;
   }> {
     const storage = this.storage;
-    if (!storage) throw artifactError("3D 결과 내부 저장소에 연결할 수 없습니다.");
+    if (!storage) throw artifactError("3D 결과 내부 저장소에 연결할 수 없어요.");
     const signed = await storage.createSignedReadUrl({
       object: artifact.object,
       expiresInSeconds: SIGNED_READ_SECONDS,

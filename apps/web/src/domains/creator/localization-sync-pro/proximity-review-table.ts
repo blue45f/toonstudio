@@ -260,7 +260,7 @@ export function transitionScreenShareState(
   switch (event.type) {
     case "request-share": {
       if (state.status !== "idle" && state.status !== "ended" && state.status !== "error") {
-        return reject(`현재 '${state.presenterName ?? "발표자"}'가 화면을 공유 중입니다. 종료 후 전환하세요.`);
+        return reject(`현재 '${state.presenterName ?? "발표자"}'가 화면을 공유 중이에요. 종료 후 전환하세요.`);
       }
       return bump(
         {
@@ -273,50 +273,50 @@ export function transitionScreenShareState(
           iceCandidateCount: 0,
           lastErrorKo: null,
         },
-        `${event.presenterName} 화면공유 권한을 요청했습니다.`,
+        `${event.presenterName} 화면공유 권한을 요청했어요.`,
       );
     }
     case "offer-created": {
       if (state.status !== "requesting" && state.status !== "negotiating-offer") {
-        return reject("화면공유 요청 상태에서만 SDP Offer를 생성할 수 있습니다.");
+        return reject("화면공유 요청 상태에서만 SDP Offer를 생성할 수 있어요.");
       }
       return bump({ status: "awaiting-answer", offerSdpHash: event.offerSdpHash }, "SDP Offer 생성 완료 · 참여자 응답 대기 중");
     }
     case "answer-received": {
       if (state.status !== "awaiting-answer") {
-        return reject("SDP Answer 대기 상태가 아닙니다.");
+        return reject("SDP Answer 대기 상태가 아니에요.");
       }
-      return bump({ status: "streaming", answerSdpHash: event.answerSdpHash }, "WebRTC 화면공유 스트리밍이 시작되었습니다.");
+      return bump({ status: "streaming", answerSdpHash: event.answerSdpHash }, "WebRTC 화면공유 스트리밍이 시작됐어요.");
     }
     case "ice-candidate-added": {
       if (state.status === "idle" || state.status === "ended") {
-        return reject("활성 세션이 없어 ICE 후보를 추가할 수 없습니다.");
+        return reject("활성 세션이 없어 ICE 후보를 추가할 수 없어요.");
       }
       return bump({ iceCandidateCount: state.iceCandidateCount + 1 }, `ICE 경로 후보 ${state.iceCandidateCount + 1}개 수집됨`);
     }
     case "pause": {
-      if (state.status !== "streaming") return reject("스트리밍 중에만 일시 정지할 수 있습니다.");
-      return bump({ status: "paused" }, "화면공유를 일시 정지했습니다.");
+      if (state.status !== "streaming") return reject("스트리밍 중에만 일시 정지할 수 있어요.");
+      return bump({ status: "paused" }, "화면공유를 일시 정지했어요.");
     }
     case "resume": {
-      if (state.status !== "paused") return reject("일시 정지 상태에서만 재개할 수 있습니다.");
-      return bump({ status: "streaming" }, "화면공유 스트리밍을 재개했습니다.");
+      if (state.status !== "paused") return reject("일시 정지 상태에서만 재개할 수 있어요.");
+      return bump({ status: "streaming" }, "화면공유 스트리밍을 재개했어요.");
     }
     case "viewer-joined": {
       const next = state.viewerIds.includes(event.viewerId) ? state.viewerIds : Object.freeze([...state.viewerIds, event.viewerId]);
-      return bump({ viewerIds: next }, `합평 참여자(${event.viewerId})가 화면공유에 연결되었습니다.`);
+      return bump({ viewerIds: next }, `합평 참여자(${event.viewerId})가 화면공유에 연결됐어요.`);
     }
     case "viewer-left": {
-      return bump({ viewerIds: Object.freeze(state.viewerIds.filter((id) => id !== event.viewerId)) }, `참여자(${event.viewerId})가 화면공유에서 나갔습니다.`);
+      return bump({ viewerIds: Object.freeze(state.viewerIds.filter((id) => id !== event.viewerId)) }, `참여자(${event.viewerId})가 화면공유에서 나갔어요.`);
     }
     case "stop": {
-      return bump({ status: "ended", viewerIds: Object.freeze([]) }, "화면공유가 정상 종료되었습니다.");
+      return bump({ status: "ended", viewerIds: Object.freeze([]) }, "화면공유가 정상 종료됐어요.");
     }
     case "fail": {
       return bump({ status: "error", lastErrorKo: event.reasonKo }, `화면공유 오류: ${event.reasonKo}`);
     }
     case "reset": {
-      return { ok: true, state: createInitialScreenShareSignalState(), messageKo: "화면공유 시그널링 상태를 초기화했습니다." };
+      return { ok: true, state: createInitialScreenShareSignalState(), messageKo: "화면공유 시그널링 상태를 초기화했어요." };
     }
   }
 }

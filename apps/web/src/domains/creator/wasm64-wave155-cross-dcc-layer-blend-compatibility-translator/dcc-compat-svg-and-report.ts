@@ -512,7 +512,7 @@ export function renderDccCompatibilityAuditSvg(
   const rowsStartY = tableHeaderY + layerHeaderHeight;
   if (visibleLayers.length === 0) {
     lines.push(
-      `<text x="512" y="${fmtCoord(rowsStartY + 26)}" text-anchor="middle" font-family="${FONT_SANS}" font-size="12" fill="${OKLCH_PALETTE.inkMuted}">검사할 레이어가 없습니다.</text>`,
+      `<text x="512" y="${fmtCoord(rowsStartY + 26)}" text-anchor="middle" font-family="${FONT_SANS}" font-size="12" fill="${OKLCH_PALETTE.inkMuted}">검사할 레이어가 없어요.</text>`,
     );
   } else {
     for (let i = 0; i < visibleLayers.length; i += 1) {
@@ -531,7 +531,7 @@ export function renderDccCompatibilityAuditSvg(
   if (overflowCount > 0) {
     const overflowY = rowsStartY + visibleLayers.length * rowHeight + 18;
     lines.push(
-      `<text x="48" y="${fmtCoord(overflowY)}" font-family="${FONT_SANS}" font-size="11" fill="${OKLCH_PALETTE.inkMuted}">${escapeDccAuditXml(`외 ${overflowCount}개 레이어는 전체 감사 매니페스트에 포함되어 있습니다.`)}</text>`,
+      `<text x="48" y="${fmtCoord(overflowY)}" font-family="${FONT_SANS}" font-size="11" fill="${OKLCH_PALETTE.inkMuted}">${escapeDccAuditXml(`외 ${overflowCount}개 레이어는 전체 감사 매니페스트에 포함되어 있어요.`)}</text>`,
     );
   }
 
@@ -569,10 +569,10 @@ export function summarizeDccTranslationAuditKo(
       isStrictLossless: true,
       compatibilityScore: audit.compatibilityScore,
       routeLabelKo,
-      headlineKo: `무손실 전환 확인: ${routeLabelKo} 구간에서 모든 레이어(${audit.totalLayerCount}개)가 원형 그대로 유지됩니다 (호환성 ${audit.compatibilityScore}점).`,
-      summaryParagraphKo: `문서 「${audit.documentTitleKo}」의 레이어 ${audit.totalLayerCount}개를 사전 감사한 결과 블렌드모드 근사, 강제 래스터화, 색심도 축소, 통과 폴더 격리 위험이 한 건도 발견되지 않았습니다. 최대 OKLab 색차는 0.0000이며 추가 보정 없이 바로 전달할 수 있습니다.`,
+      headlineKo: `무손실 전환 확인: ${routeLabelKo} 구간에서 모든 레이어(${audit.totalLayerCount}개)가 원형 그대로 유지돼요 (호환성 ${audit.compatibilityScore}점).`,
+      summaryParagraphKo: `문서 「${audit.documentTitleKo}」의 레이어 ${audit.totalLayerCount}개를 사전 감사한 결과 블렌드모드 근사, 강제 래스터화, 색심도 축소, 통과 폴더 격리 위험이 한 건도 발견되지 않았어요. 최대 OKLab 색차는 0.0000이며 추가 보정 없이 바로 전달할 수 있어요.`,
       actionItemsKo: [
-        "별도 사전 래스터화나 불투명도 보정 없이 바로 원고를 넘기면 됩니다.",
+        "별도 사전 래스터화나 불투명도 보정 없이 바로 원고를 넘기면 돼요.",
       ],
       riskBreakdownLinesKo: [
         `직매핑 무손실 레이어: ${audit.exactMatchLayerCount}/${audit.totalLayerCount}개`,
@@ -586,7 +586,7 @@ export function summarizeDccTranslationAuditKo(
     audit.auditGrade === "FAIL" ? "출고 전 수정 권장" : "부분 손실 주의";
   const headlineKo = `${headlinePrefix}: ${audit.sourceProfile.shortLabel} → ${audit.targetProfile.shortLabel} 변환에서 차단 ${audit.blockers.length}건·경고 ${audit.warnings.length}건 감지 (호환성 ${audit.compatibilityScore}점)`;
 
-  const summaryParagraphKo = `문서 「${audit.documentTitleKo}」의 전체 ${audit.totalLayerCount}개 레이어 가운데 ${audit.exactMatchLayerCount}개는 무손실로 유지되지만, 블렌드모드 근사 ${audit.approximatedBlendLayerCount}건·래스터화 강제 ${audit.rasterizationRiskLayerCount}건·색심도 밴딩 위험 ${audit.bitDepthBandingLayerCount}건·통과 폴더 격리 ${audit.passThroughFlattenLayerCount}건이 확인되었습니다. 실측 평균 OKLab 색차는 ${audit.meanDocumentOklabDeltaE.toFixed(4)}, 최대 색차는 ${audit.maxDocumentOklabDeltaE.toFixed(4)}입니다.`;
+  const summaryParagraphKo = `문서 「${audit.documentTitleKo}」의 전체 ${audit.totalLayerCount}개 레이어 가운데 ${audit.exactMatchLayerCount}개는 무손실로 유지되지만, 블렌드모드 근사 ${audit.approximatedBlendLayerCount}건·래스터화 강제 ${audit.rasterizationRiskLayerCount}건·색심도 밴딩 위험 ${audit.bitDepthBandingLayerCount}건·통과 폴더 격리 ${audit.passThroughFlattenLayerCount}건이 확인됐어요. 실측 평균 OKLab 색차는 ${audit.meanDocumentOklabDeltaE.toFixed(4)}, 최대 색차는 ${audit.maxDocumentOklabDeltaE.toFixed(4)} 수준이에요.`;
 
   const actionItemsKo: string[] = [];
   for (let i = 0; i < audit.flattenedLayers.length; i += 1) {
@@ -594,10 +594,10 @@ export function summarizeDccTranslationAuditKo(
     if (layer.blendMappingStatus === "approximated-blend" && layer.sourceBlendMode !== "pass-through") {
       const opacityAdvice =
         layer.recommendedOpacity !== layer.sourceOpacity
-          ? ` 불투명도를 ${Math.round(layer.sourceOpacity * 100)}%에서 ${Math.round(layer.recommendedOpacity * 100)}%로 맞추면 색차를 줄일 수 있습니다.`
+          ? ` 불투명도를 ${Math.round(layer.sourceOpacity * 100)}%에서 ${Math.round(layer.recommendedOpacity * 100)}%로 맞추면 색차를 줄일 수 있어요.`
           : "";
       actionItemsKo.push(
-        `「${layer.nameKo}」 레이어는 ${BLEND_MODE_LABEL_KO[layer.sourceBlendMode]} 대신 ${BLEND_MODE_LABEL_KO[layer.targetBlendMode]}로 대체됩니다(ΔE ${layer.oklabMeanDeltaE.toFixed(4)}).${opacityAdvice}`,
+        `「${layer.nameKo}」 레이어는 ${BLEND_MODE_LABEL_KO[layer.sourceBlendMode]} 대신 ${BLEND_MODE_LABEL_KO[layer.targetBlendMode]}로 대체돼요(ΔE ${layer.oklabMeanDeltaE.toFixed(4)}).${opacityAdvice}`,
       );
     }
     for (let r = 0; r < layer.risks.length; r += 1) {

@@ -297,7 +297,7 @@ export function clusterSignaturePaletteOklch(
         confidence: 0,
         confidencePercent: 0,
         observationCount: 0,
-        rationaleKo: "색상 관측 이력이 없어 로컬 팔레트를 아직 구성하지 않았습니다.",
+        rationaleKo: "색상 관측 이력이 없어 로컬 팔레트를 아직 구성하지 않았어요.",
         rationaleEn: "No local color observations yet to build a signature palette.",
       },
     };
@@ -466,7 +466,7 @@ export function clusterSignaturePaletteOklch(
       confidence: overallConfidence,
       confidencePercent: Math.round(overallConfidence * 100),
       observationCount: observations.length,
-      rationaleKo: `로컬 색상 사용 ${observations.length}건을 Oklab 지각 공간에서 ${swatches.length}개 군집으로 요약했습니다.`,
+      rationaleKo: `로컬 색상 사용 ${observations.length}건을 Oklab 지각 공간에서 ${swatches.length}개 군집으로 요약했어요.`,
       rationaleEn: `Clustered ${observations.length} local color samples in Oklab space into ${swatches.length} signature swatches.`,
     },
   };
@@ -543,7 +543,7 @@ export function recommendNextBrush(
       confidence,
       confidencePercent: Math.round(confidence * 100),
       observationCount: fallbackTop.totalUses,
-      rationaleKo: `직전 전이 표본이 없어 로컬 최다 사용 브러시(${fallbackTop.labelKo}, ${fallbackTop.totalUses}회)를 제안합니다.`,
+      rationaleKo: `직전 전이 표본이 없어 로컬 최다 사용 브러시(${fallbackTop.labelKo}, ${fallbackTop.totalUses}회)를 제안해요.`,
       rationaleEn: `No direct transition yet; suggesting most-used local brush (${fallbackTop.labelEn}, ${fallbackTop.totalUses} uses).`,
     },
   };
@@ -699,7 +699,7 @@ export function discoverRepeatedMacros(
         confidence,
         confidencePercent: Math.round(confidence * 100),
         observationCount: cand.occurrences,
-        rationaleKo: `동일한 ${steps.length}단계 연속 작업이 로컬에서 ${cand.occurrences}회 반복 관측되었습니다.`,
+        rationaleKo: `동일한 ${steps.length}단계 연속 작업이 로컬에서 ${cand.occurrences}회 반복 관측됐어요.`,
         rationaleEn: `Observed the same ${steps.length}-step action sequence ${cand.occurrences} times locally.`,
       },
     };

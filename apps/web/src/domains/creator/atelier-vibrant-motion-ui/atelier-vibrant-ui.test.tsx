@@ -496,7 +496,7 @@ describe("5. StudioAtelierVibrantUiPanel 라이브 UI 렌더링 및 인터랙션
     const onExportCss = vi.fn().mockRejectedValue(new Error("unavailable destination"));
     render(<StudioAtelierVibrantUiPanel onExportCss={onExportCss} />);
     fireEvent.click(screen.getByTestId("atelier-vivid-copy-css-btn"));
-    await waitFor(() => expect(screen.getByTestId("atelier-vivid-status-banner").textContent).toContain("외부 내보내기에 실패했습니다."));
+    await waitFor(() => expect(screen.getByTestId("atelier-vivid-status-banner").textContent).toContain("외부로 내보내지 못했어요."));
     expect(screen.getByTestId("atelier-vivid-export-preview").getAttribute("data-format")).toBe("css");
   });
 

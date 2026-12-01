@@ -153,7 +153,7 @@ export class AccountMergeDataConflictError extends AccountMergeError {
   constructor() {
     super(
       "ACCOUNT_MERGE_DATA_CONFLICT",
-      "두 계정에 같은 종류의 중복 데이터가 있어 자동 통합할 수 없어요. 어떤 데이터도 변경되지 않았습니다.",
+      "두 계정에 같은 종류의 중복 데이터가 있어 자동 통합할 수 없어요. 어떤 데이터도 변경되지 않았어요.",
       409,
     );
     this.name = "AccountMergeDataConflictError";
@@ -380,7 +380,7 @@ export async function assertTransferPermissions(
     if (!(await canUpdateReference(client, reference))) {
       throw new AccountMergeError(
         "ACCOUNT_MERGE_MANUAL_REQUIRED",
-        "이 계정에는 자동 이전할 수 없는 보호 데이터가 있어요. 데이터는 변경되지 않았습니다. 운영팀을 통해 안전하게 통합해 주세요.",
+        "이 계정에는 자동 이전할 수 없는 보호 데이터가 있어요. 데이터는 변경되지 않았어요. 운영팀에 요청해 안전하게 통합해 주세요.",
         409,
       );
     }

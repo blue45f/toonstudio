@@ -396,8 +396,8 @@ export function auditSceneLightingConsistency(
         drawnValue: `${round1(drawnShadowAngleDeg)}°`,
         deltaMagnitude: round1(angleErrorDeg),
         messageKo: isReverseFlip
-          ? `${cut.cutNumber}컷 그림자 방향이 기대 투영(${round1(resolved.projection.expectedScreenShadowAngleDeg)}°)과 ${round1(angleErrorDeg)}° 어긋나 반대로 뒤집혔습니다.`
-          : `${cut.cutNumber}컷 그림자 방향이 기대 투영(${round1(resolved.projection.expectedScreenShadowAngleDeg)}°)보다 ${round1(angleErrorDeg)}° 벗어났습니다.`,
+          ? `${cut.cutNumber}컷 그림자 방향이 기대 투영(${round1(resolved.projection.expectedScreenShadowAngleDeg)}°)과 ${round1(angleErrorDeg)}° 어긋나 반대로 뒤집혔어요.`
+          : `${cut.cutNumber}컷 그림자 방향이 기대 투영(${round1(resolved.projection.expectedScreenShadowAngleDeg)}°)보다 ${round1(angleErrorDeg)}° 벗어났어요.`,
         fixHintKo: `카메라 방위 ${round1(resolved.cameraYawDeg)}° 기준 바닥 그림자 각도를 ${round1(resolved.projection.expectedScreenShadowAngleDeg)}°로 돌려 맞추세요.`,
       });
     }
@@ -414,7 +414,7 @@ export function auditSceneLightingConsistency(
         expectedValue: `${round1(expectedLen)}x`,
         drawnValue: `${round1(drawnShadowLengthRatio)}x`,
         deltaMagnitude: round1(relLengthError * 100),
-        messageKo: `${cut.cutNumber}컷 광원 고도(${round1(resolved.lightElevationDeg)}°) 기준 기대 그림자 길이(${round1(expectedLen)}x)보다 ${directionDesc}(${round1(drawnShadowLengthRatio)}x) 그려졌습니다.`,
+        messageKo: `${cut.cutNumber}컷 광원 고도(${round1(resolved.lightElevationDeg)}°) 기준 기대 그림자 길이(${round1(expectedLen)}x)보다 ${directionDesc}(${round1(drawnShadowLengthRatio)}x) 그려졌어요.`,
         fixHintKo: `캐릭터 신장 대비 그림자 길이를 약 ${round1(expectedLen)}배(${round1(expectedLen * resolved.objectHeightM)}m) 수준으로 조절하세요.`,
       });
     }
@@ -431,7 +431,7 @@ export function auditSceneLightingConsistency(
         expectedValue: RIM_SIDE_LABELS_KO[resolved.projection.expectedRimSide],
         drawnValue: RIM_SIDE_LABELS_KO[drawnRimSide],
         deltaMagnitude: strongHorizontal ? 180 : 90,
-        messageKo: `${cut.cutNumber}컷 광원 방향은 ${RIM_SIDE_LABELS_KO[resolved.projection.expectedRimSide]}인데 작화에서는 ${RIM_SIDE_LABELS_KO[drawnRimSide]}로 찍혀 모순됩니다.`,
+        messageKo: `${cut.cutNumber}컷 광원 방향은 ${RIM_SIDE_LABELS_KO[resolved.projection.expectedRimSide]}인데 작화에서는 ${RIM_SIDE_LABELS_KO[drawnRimSide]}로 찍혀 모순돼요.`,
         fixHintKo: `외곽 하이라이트 레이어를 ${RIM_SIDE_LABELS_KO[resolved.projection.expectedRimSide]} 쪽 윤곽선으로 옮기세요.`,
       });
     }
@@ -459,7 +459,7 @@ export function auditSceneLightingConsistency(
             expectedValue: `고도 ${round1(prevEval.lightElevationDeg)}° / ${prevEval.colorTemperatureK}K`,
             drawnValue: `고도 ${round1(resolved.lightElevationDeg)}° / ${resolved.colorTemperatureK}K`,
             deltaMagnitude: round1(Math.max(elevJumpDeg, kelvinJumpK / 50)),
-            messageKo: `${prevEval.cutNumber}컷→${cut.cutNumber}컷 사이에 시간 경과 표기 없이 태양 고도(${round1(elevJumpDeg)}° 변화) 또는 색온도(${kelvinJumpK}K 변화)가 급변했습니다.`,
+            messageKo: `${prevEval.cutNumber}컷→${cut.cutNumber}컷 사이에 시간 경과 표기 없이 태양 고도(${round1(elevJumpDeg)}° 변화) 또는 색온도(${kelvinJumpK}K 변화)가 급변했어요.`,
             fixHintKo: `시간 경과 컷이면 isTimeJumpCut을 표시하고, 연속 시간대라면 직전 컷(${round1(prevEval.localSolarHour)}시)과 동일한 광원 시간대로 통일하세요.`,
           });
         }

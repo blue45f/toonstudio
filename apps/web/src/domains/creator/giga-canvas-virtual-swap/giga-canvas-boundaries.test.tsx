@@ -79,7 +79,7 @@ describe("상한·저장 근거·실패 경계", () => {
       await waitFor(() => expect(screen.getByTestId("swap-panel-status").textContent).toContain("복사 실패"));
       expect(screen.getByTestId("swap-json-preview").textContent).toContain("toonstudio.giga-canvas-virtual-swap.v1");
       writeText.mockResolvedValue(undefined); fireEvent.click(screen.getByTestId("export-swap-json-btn"));
-      await waitFor(() => expect(screen.getByTestId("swap-panel-status").textContent).toContain("복사했습니다"));
+      await waitFor(() => expect(screen.getByTestId("swap-panel-status").textContent).toContain("복사했어요"));
     } finally { if (previous) Object.defineProperty(navigator, "clipboard", previous); else Reflect.deleteProperty(navigator, "clipboard"); }
   });
   it("내보내기 수신자의 비동기 거부도 처리하고 재시도할 수 있다", async () => {

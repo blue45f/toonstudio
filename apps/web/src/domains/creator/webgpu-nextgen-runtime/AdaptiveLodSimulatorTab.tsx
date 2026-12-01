@@ -322,7 +322,7 @@ export function AdaptiveLodSimulatorTab({ isKo }: AdaptiveLodSimulatorTabProps):
         <table className="w-full border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-line bg-raised text-fg-2">
-              <th className="px-3 py-2 font-semibold">{pick("3D 에셋", "3D Asset")}</th>
+              <th className="px-3 py-2 font-semibold">{pick("3D 소재", "3D Asset")}</th>
               <th className="px-3 py-2 font-semibold">{pick("분류", "Category")}</th>
               <th className="px-3 py-2 text-right font-semibold">{pick("거리", "Distance")}</th>
               <th className="px-3 py-2 text-right font-semibold">

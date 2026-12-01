@@ -86,12 +86,12 @@ const EASU_TAP_OFFSETS: readonly (readonly [number, number])[] = [
 
 function assertValidRgbaBuffer(buffer: RgbaImageBuffer, label: string): void {
   if (buffer.width <= 0 || buffer.height <= 0) {
-    throw new RangeError(`${label}: width/height는 양수여야 합니다.`);
+    throw new RangeError(`${label}: width/height는 양수여야 해요.`);
   }
   const expected = buffer.width * buffer.height * 4;
   if (buffer.data.length !== expected) {
     throw new RangeError(
-      `${label}: 버퍼 길이(${buffer.data.length})가 ${buffer.width}x${buffer.height}x4(${expected})와 일치하지 않습니다.`,
+      `${label}: 버퍼 길이(${buffer.data.length})가 ${buffer.width}x${buffer.height}x4(${expected})와 일치하지 않아요.`,
     );
   }
 }
@@ -171,7 +171,7 @@ export function upscaleBilinearRgba(
 ): RgbaImageBuffer {
   assertValidRgbaBuffer(input, "upscaleBilinearRgba");
   if (targetWidth <= 0 || targetHeight <= 0) {
-    throw new RangeError("targetWidth/targetHeight는 양수여야 합니다.");
+    throw new RangeError("targetWidth/targetHeight는 양수여야 해요.");
   }
 
   const outData = new Uint8ClampedArray(targetWidth * targetHeight * 4);
@@ -220,7 +220,7 @@ export function upscaleFsrEasuRgba(
 ): FsrEasuResult {
   assertValidRgbaBuffer(input, "upscaleFsrEasuRgba");
   if (targetWidth <= 0 || targetHeight <= 0) {
-    throw new RangeError("targetWidth/targetHeight는 양수여야 합니다.");
+    throw new RangeError("targetWidth/targetHeight는 양수여야 해요.");
   }
 
   const edgeDirectionality = clamp01(options.edgeDirectionality ?? 1.0);

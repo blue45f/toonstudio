@@ -275,25 +275,25 @@ export function compareHlcTimestamp(left: HlcTimestamp, right: HlcTimestamp): nu
 }
 
 export const OFFLINE_STACK_LAYERS: readonly OfflineStackLayerSpec[] = [
-  { id: "sw-precache-shell", order: 1, brand: LOOM_SYNC_BRAND, titleKo: "Service Worker Precached Shell", titleEn: "Service Worker Precached Shell", detailKo: "크리티컬 앱 셸·i18n 사전을 원자적 캐시(toonstudio-emergency-drawing-shell-v2)로 선적재합니다.", detailEn: "Atomically precaches the critical app shell and studio i18n bundles for zero-network boot.", artifactRef: "/offline-draw/sw.js" },
-  { id: "coop-coep-isolation", order: 2, brand: TOON_CORE_BRAND, titleKo: "COOP/COEP 교차 출처 격리", titleEn: "COOP/COEP Cross-Origin Isolation", detailKo: "same-origin · require-corp 헤더로 SharedArrayBuffer와 ToonCore WASM64 워커를 오프라인에서도 유지합니다.", detailEn: "Maintains SharedArrayBuffer and ToonCore WASM64 workers offline via same-origin and require-corp headers.", artifactRef: "config/http-response-headers.json" },
-  { id: "portable-emergency-canvas", order: 3, brand: TOON_CORE_BRAND, titleKo: "/offline-draw/portable.html 비상 캔버스", titleEn: "/offline-draw/portable.html Emergency Canvas", detailKo: "네트워크 완전 단절·메인 번들 손상 시에도 즉시 진입하는 독립 경량 비상 드로잉 경로입니다.", detailEn: "Self-contained emergency drawing surface that boots even when the network is completely severed.", artifactRef: "/offline-draw/portable.html" },
-  { id: "sqlite-wasm-wal", order: 4, brand: TOON_CORE_BRAND, titleKo: "SQLite WASM WAL 원장", titleEn: "SQLite WASM WAL Ledger", detailKo: "모든 스트로크·레이어·3D 배치 변경을 프레임 체크섬과 함께 Write-Ahead Log에 즉시 커밋합니다.", detailEn: "Commits every stroke, layer edit, and 3D placement into a checksummed Write-Ahead Log.", artifactRef: "opfs://tooncore/episode.sqlite-wal" },
-  { id: "opfs-cas-tiles", order: 5, brand: LOOM_SYNC_BRAND, titleKo: "OPFS CAS 256×256 타일 저장소", titleEn: "OPFS CAS 256×256 Tile Store", detailKo: "변경된 256×256 타일 블록만 콘텐츠 해시(CAS)로 로컬 저장해 중복 쓰기와 용량을 절감합니다.", detailEn: "Persists mutated 256×256 tiles in content-addressable OPFS blocks to eliminate redundant writes.", artifactRef: "opfs://loomsync/cas-tiles-256/" },
-  { id: "multitab-leader-lock", order: 6, brand: LOOM_SYNC_BRAND, titleKo: "Multi-Tab Leader Lock", titleEn: "Multi-Tab Leader Lock", detailKo: "단일 리더 탭에만 WAL 쓰기 권한을 부여해 다중 탭 동시 편집 시 스플릿 브레인을 차단합니다.", detailEn: "Grants exclusive WAL writer authority to one leader tab so multi-tab sessions never corrupt state.", artifactRef: "navigator.locks::loomsync-wal-leader" },
-  { id: "hlc-crdt-delta-replay", order: 7, brand: LOOM_SYNC_BRAND, titleKo: "재연결 HLC CRDT 델타 재생", titleEn: "Reconnect HLC CRDT Delta Replay", detailKo: "온라인 복귀 시 변경 타일만 RLE-Delta로 압축 전송하고 HLC 인과 전순서로 무충돌 수렴합니다.", detailEn: "Uploads only RLE-Delta compressed dirty tiles on reconnect and converges deterministically via HLC ordering.", artifactRef: "loomsync://hlc-crdt/rle-delta-v1" },
+  { id: "sw-precache-shell", order: 1, brand: LOOM_SYNC_BRAND, titleKo: "Service Worker Precached Shell", titleEn: "Service Worker Precached Shell", detailKo: "크리티컬 앱 셸·i18n 사전을 원자적 캐시(toonstudio-emergency-drawing-shell-v2)로 선적재해요.", detailEn: "Atomically precaches the critical app shell and studio i18n bundles for zero-network boot.", artifactRef: "/offline-draw/sw.js" },
+  { id: "coop-coep-isolation", order: 2, brand: TOON_CORE_BRAND, titleKo: "COOP/COEP 교차 출처 격리", titleEn: "COOP/COEP Cross-Origin Isolation", detailKo: "same-origin · require-corp 헤더로 SharedArrayBuffer와 ToonCore WASM64 워커를 오프라인에서도 유지해요.", detailEn: "Maintains SharedArrayBuffer and ToonCore WASM64 workers offline via same-origin and require-corp headers.", artifactRef: "config/http-response-headers.json" },
+  { id: "portable-emergency-canvas", order: 3, brand: TOON_CORE_BRAND, titleKo: "/offline-draw/portable.html 비상 캔버스", titleEn: "/offline-draw/portable.html Emergency Canvas", detailKo: "네트워크 완전 단절·메인 번들 손상 시에도 즉시 진입하는 독립 경량 비상 드로잉 경로예요.", detailEn: "Self-contained emergency drawing surface that boots even when the network is completely severed.", artifactRef: "/offline-draw/portable.html" },
+  { id: "sqlite-wasm-wal", order: 4, brand: TOON_CORE_BRAND, titleKo: "SQLite WASM WAL 원장", titleEn: "SQLite WASM WAL Ledger", detailKo: "모든 스트로크·레이어·3D 배치 변경을 프레임 체크섬과 함께 Write-Ahead Log에 즉시 커밋해요.", detailEn: "Commits every stroke, layer edit, and 3D placement into a checksummed Write-Ahead Log.", artifactRef: "opfs://tooncore/episode.sqlite-wal" },
+  { id: "opfs-cas-tiles", order: 5, brand: LOOM_SYNC_BRAND, titleKo: "OPFS CAS 256×256 타일 저장소", titleEn: "OPFS CAS 256×256 Tile Store", detailKo: "변경된 256×256 타일 블록만 콘텐츠 해시(CAS)로 로컬 저장해 중복 쓰기와 용량을 절감해요.", detailEn: "Persists mutated 256×256 tiles in content-addressable OPFS blocks to eliminate redundant writes.", artifactRef: "opfs://loomsync/cas-tiles-256/" },
+  { id: "multitab-leader-lock", order: 6, brand: LOOM_SYNC_BRAND, titleKo: "Multi-Tab Leader Lock", titleEn: "Multi-Tab Leader Lock", detailKo: "단일 리더 탭에만 WAL 쓰기 권한을 부여해 다중 탭 동시 편집 시 스플릿 브레인을 차단해요.", detailEn: "Grants exclusive WAL writer authority to one leader tab so multi-tab sessions never corrupt state.", artifactRef: "navigator.locks::loomsync-wal-leader" },
+  { id: "hlc-crdt-delta-replay", order: 7, brand: LOOM_SYNC_BRAND, titleKo: "재연결 HLC CRDT 델타 재생", titleEn: "Reconnect HLC CRDT Delta Replay", detailKo: "온라인 복귀 시 변경 타일만 RLE-Delta로 압축 전송하고 HLC 인과 전순서로 무충돌 수렴해요.", detailEn: "Uploads only RLE-Delta compressed dirty tiles on reconnect and converges deterministically via HLC ordering.", artifactRef: "loomsync://hlc-crdt/rle-delta-v1" },
 ] as const;
 
 export const OFFLINE_CAPABILITY_BOUNDARY: readonly OfflineCapabilityBoundaryItem[] = [
-  { id: "offline-drawing-layers", tier: "offline-100-percent", brand: TOON_CORE_BRAND, titleKo: "2D 드로잉 · 브러시 · 레이어 편집", titleEn: "2D Drawing, Brushes & Layer Editing", reasonKo: "ToonCore 로컬 엔진과 캐시된 셸에서 네트워크 0바이트로 100% 동작합니다.", reasonEn: "Runs 100% locally in ToonCore with zero network requests once precached." },
-  { id: "offline-3d-cad-stage", tier: "offline-100-percent", brand: ATELIER_STAGE_BRAND, titleKo: "AtelierStage 3D 배경 배치 · CAD 모델링", titleEn: "AtelierStage 3D Staging & CAD Modeling", reasonKo: "로컬 캐시된 3D 씬·소품과 WASM 커널로 인터넷 없이 구도와 배치를 편집합니다.", reasonEn: "Stages cached 3D scenes and parametric CAD props fully offline inside local WASM kernels." },
-  { id: "offline-opfs-wal-save", tier: "offline-100-percent", brand: LOOM_SYNC_BRAND, titleKo: "SQLite WASM WAL + OPFS CAS 로컬 저장", titleEn: "SQLite WASM WAL + OPFS CAS Local Persistence", reasonKo: "Multi-Tab Leader Lock 보호 아래 브라우저 OPFS에 무손실 자동 저장·복구됩니다.", reasonEn: "Auto-saves losslessly to browser OPFS under Multi-Tab Leader Lock protection." },
-  { id: "offline-ondevice-npu-export", tier: "offline-100-percent", brand: KILN_EXPORT_BRAND, titleKo: "온디바이스 NPU 보조 · 로컬 KilnExport 출고", titleEn: "On-Device NPU Assist & Local KilnExport", reasonKo: "기기 내 WebNN/NPU 가속과 로컬 PNG/4K 인코딩은 서버 호출 없이 완료됩니다.", reasonEn: "Local WebNN/NPU passes and KilnExport rendering finish without server calls." },
-  { id: "offline-portable-emergency", tier: "offline-100-percent", brand: TOON_CORE_BRAND, titleKo: "/offline-draw/portable.html 비상 캔버스", titleEn: "/offline-draw/portable.html Emergency Canvas", reasonKo: "오프라인 프리캐시 완료 후 망 단절 상태에서도 즉시 드로잉을 이어갑니다.", reasonEn: "Provides an immediate standalone canvas whenever offline precache is installed." },
-  { id: "net-initial-sw-install", tier: "network-required", brand: LOOM_SYNC_BRAND, titleKo: "최초 1회 방문 및 Service Worker 설치", titleEn: "First-Time Visit & Service Worker Install", reasonKo: "브라우저에 앱 셸이 한 번도 설치되지 않은 초기 상태에서는 최초 1회 온라인 접속이 필요합니다.", reasonEn: "A clean browser profile requires one initial online visit to precache the Service Worker shell." },
-  { id: "net-cloud-llm", tier: "network-required", brand: ATELIER_STAGE_BRAND, titleKo: "클라우드 LLM · 원격 서버 추론", titleEn: "Cloud LLM & Remote Server Inference", reasonKo: "외부 클라우드 대형 모델 API는 온라인 복귀 전까지 큐 대기 상태로 보류됩니다.", reasonEn: "Cloud-hosted LLM APIs stay queued until network connectivity returns." },
-  { id: "net-remote-team-sync", tier: "network-required", brand: LOOM_SYNC_BRAND, titleKo: "원격 팀원 실시간 LoomSync 델타 송수신", titleEn: "Remote Team Realtime LoomSync Sync", reasonKo: "오프라인 편집은 로컬 WAL에 안전 누적되며, 팀원 화면 반영은 재연결 즉시 자동 재생됩니다.", reasonEn: "Offline edits stay durable in local WAL and replay to remote teammates upon reconnection." },
-  { id: "net-external-payment", tier: "network-required", brand: KILN_EXPORT_BRAND, titleKo: "외부 결제 · 라이선스 정산 검증", titleEn: "External Billing & License Settlement", reasonKo: "결제 승인 및 원격 영수증 검증은 보안상 실시간 네트워크 연결이 필수입니다.", reasonEn: "Payment authorization and remote receipt verification strictly require live network access." },
+  { id: "offline-drawing-layers", tier: "offline-100-percent", brand: TOON_CORE_BRAND, titleKo: "2D 드로잉 · 브러시 · 레이어 편집", titleEn: "2D Drawing, Brushes & Layer Editing", reasonKo: "ToonCore 로컬 엔진과 캐시된 셸에서 네트워크 0바이트로 100% 동작해요.", reasonEn: "Runs 100% locally in ToonCore with zero network requests once precached." },
+  { id: "offline-3d-cad-stage", tier: "offline-100-percent", brand: ATELIER_STAGE_BRAND, titleKo: "AtelierStage 3D 배경 배치 · CAD 모델링", titleEn: "AtelierStage 3D Staging & CAD Modeling", reasonKo: "로컬 캐시된 3D 씬·소품과 WASM 커널로 인터넷 없이 구도와 배치를 편집해요.", reasonEn: "Stages cached 3D scenes and parametric CAD props fully offline inside local WASM kernels." },
+  { id: "offline-opfs-wal-save", tier: "offline-100-percent", brand: LOOM_SYNC_BRAND, titleKo: "SQLite WASM WAL + OPFS CAS 로컬 저장", titleEn: "SQLite WASM WAL + OPFS CAS Local Persistence", reasonKo: "Multi-Tab Leader Lock 보호 아래 브라우저 OPFS에 무손실 자동 저장·복구돼요.", reasonEn: "Auto-saves losslessly to browser OPFS under Multi-Tab Leader Lock protection." },
+  { id: "offline-ondevice-npu-export", tier: "offline-100-percent", brand: KILN_EXPORT_BRAND, titleKo: "온디바이스 NPU 보조 · 로컬 KilnExport 출고", titleEn: "On-Device NPU Assist & Local KilnExport", reasonKo: "기기 내 WebNN/NPU 가속과 로컬 PNG/4K 인코딩은 서버 호출 없이 완료돼요.", reasonEn: "Local WebNN/NPU passes and KilnExport rendering finish without server calls." },
+  { id: "offline-portable-emergency", tier: "offline-100-percent", brand: TOON_CORE_BRAND, titleKo: "/offline-draw/portable.html 비상 캔버스", titleEn: "/offline-draw/portable.html Emergency Canvas", reasonKo: "오프라인 프리캐시 완료 후 망 단절 상태에서도 즉시 드로잉을 이어가요.", reasonEn: "Provides an immediate standalone canvas whenever offline precache is installed." },
+  { id: "net-initial-sw-install", tier: "network-required", brand: LOOM_SYNC_BRAND, titleKo: "최초 1회 방문 및 Service Worker 설치", titleEn: "First-Time Visit & Service Worker Install", reasonKo: "브라우저에 앱 셸이 한 번도 설치되지 않은 초기 상태에서는 최초 1회 온라인 접속이 필요해요.", reasonEn: "A clean browser profile requires one initial online visit to precache the Service Worker shell." },
+  { id: "net-cloud-llm", tier: "network-required", brand: ATELIER_STAGE_BRAND, titleKo: "클라우드 LLM · 원격 서버 추론", titleEn: "Cloud LLM & Remote Server Inference", reasonKo: "외부 클라우드 대형 모델 API는 온라인 복귀 전까지 큐 대기 상태로 보류돼요.", reasonEn: "Cloud-hosted LLM APIs stay queued until network connectivity returns." },
+  { id: "net-remote-team-sync", tier: "network-required", brand: LOOM_SYNC_BRAND, titleKo: "원격 팀원 실시간 LoomSync 델타 송수신", titleEn: "Remote Team Realtime LoomSync Sync", reasonKo: "오프라인 편집은 로컬 WAL에 안전 누적되며, 팀원 화면 반영은 재연결 즉시 자동 재생돼요.", reasonEn: "Offline edits stay durable in local WAL and replay to remote teammates upon reconnection." },
+  { id: "net-external-payment", tier: "network-required", brand: KILN_EXPORT_BRAND, titleKo: "외부 결제 · 라이선스 정산 검증", titleEn: "External Billing & License Settlement", reasonKo: "결제 승인 및 원격 영수증 검증은 보안상 실시간 네트워크 연결이 필수예요.", reasonEn: "Payment authorization and remote receipt verification strictly require live network access." },
 ] as const;
 
 export function getOfflineCapabilityBoundary(): readonly OfflineCapabilityBoundaryItem[] {
@@ -383,21 +383,21 @@ export function runOfflineOutageSimulation(input?: OfflineSimulationInput): Offl
       id: "stage-1-precache-isolation", step: 1, status: coldInstallBlocked || !norm.coopCoepEnabled ? "warn" : "pass",
       titleKo: "SW 앱 셸 프리캐시 · COOP/COEP · 비상 캔버스 검증", titleEn: "SW Precache Shell, COOP/COEP & Emergency Canvas",
       metricLabel: coldInstallBlocked ? "초회 설치 필요" : norm.coopCoepEnabled ? "COOP/COEP 격리 + portable.html 준비" : "COOP/COEP 미활성(단일 스레드 폴백)",
-      summaryKo: coldInstallBlocked ? "최초 1회 온라인 방문 전에는 Service Worker 앱 셸을 설치할 수 없어 오프라인 진입 전 선설치가 필요합니다." : "Service Worker Precached Shell과 /offline-draw/portable.html 비상 경로가 확인되어 무망 부팅이 가능합니다.",
+      summaryKo: coldInstallBlocked ? "최초 1회 온라인 방문 전에는 Service Worker 앱 셸을 설치할 수 없어 오프라인 진입 전 선설치가 필요해요." : "Service Worker Precached Shell과 /offline-draw/portable.html 비상 경로가 확인되어 무망 부팅이 가능해요.",
       summaryEn: coldInstallBlocked ? "One initial online visit is required before Service Worker precache can boot offline." : "Service Worker Precached Shell and /offline-draw/portable.html are verified for zero-network boot.",
     },
     {
       id: "stage-2-network-sever", step: 2, status: "pass",
       titleKo: "비행기 모드 진입 · Multi-Tab Leader Lock 확보", titleEn: "Airplane Mode Sever & Multi-Tab Leader Lock",
       metricLabel: `HTTP/WS 0패킷 · 리더 1 / 대기 ${norm.peerTabCount - 1}탭`,
-      summaryKo: "네트워크 완전 단절 상태에서 tab-leader-01이 단독 WAL 쓰기 락을 확보하고 대기 탭 쓰기를 차단합니다.",
+      summaryKo: "네트워크 완전 단절 상태에서 tab-leader-01이 단독 WAL 쓰기 락을 확보하고 대기 탭 쓰기를 차단해요.",
       summaryEn: "Network fully severed; tab-leader-01 holds the sole WAL writer lock while standby tabs stay fenced.",
     },
     {
       id: "stage-3-offline-authoring", step: 3, status: "pass",
       titleKo: "오프라인 작화 · SQLite WASM WAL + OPFS CAS 기록", titleEn: "Offline Authoring into SQLite WASM WAL + OPFS CAS",
       metricLabel: `스트로크 ${norm.offlineStrokeCount} · 레이어 ${norm.layerEditCount} · 3D ${norm.stage3dPlacementCount}`,
-      summaryKo: `총 ${localOps.length}건의 로컬 편집이 SQLite WASM WAL 프레임과 ${dirtyTileCount}개 OPFS CAS 256×256 타일에 커밋되었습니다.`,
+      summaryKo: `총 ${localOps.length}건의 로컬 편집이 SQLite WASM WAL 프레임과 ${dirtyTileCount}개 OPFS CAS 256×256 타일에 커밋됐어요.`,
       summaryEn: `Committed ${localOps.length} offline edits to SQLite WASM WAL frames and ${dirtyTileCount} OPFS CAS 256×256 tiles.`,
     },
     {
@@ -405,21 +405,21 @@ export function runOfflineOutageSimulation(input?: OfflineSimulationInput): Offl
       titleKo: norm.simulateTabCrash ? "갑작스런 탭 크래시 시뮬레이션 → WAL 무손실 복구" : "정상 재기동 WAL 체크포인트 검증",
       titleEn: norm.simulateTabCrash ? "Sudden Tab Crash Simulation → Zero-Loss WAL Recovery" : "Clean Restart WAL Checkpoint Check",
       metricLabel: `복구 ${walFramesRecovered}/${walFramesCommitted} 프레임 · 손실 ${lostBytes}B`,
-      summaryKo: "비정상 종료 직후 재부팅 시 모든 WAL 체크섬과 OPFS CAS 타일이 대조되어 바이트 손실 0건을 검증했습니다.",
+      summaryKo: "비정상 종료 직후 재부팅 시 모든 WAL 체크섬과 OPFS CAS 타일이 대조되어 바이트 손실 0건을 검증했어요.",
       summaryEn: "Post-crash reboot verified every WAL checksum and OPFS CAS tile with 0 bytes lost.",
     },
     {
       id: "stage-5-reconnect-rle-delta", step: 5, status: "pass",
       titleKo: "온라인 재연결 · 256×256 변경 타일 RLE-Delta 압축 업로드", titleEn: "Online Reconnect · 256×256 Dirty Tile RLE-Delta Upload",
       metricLabel: `${dirtyTileCount}/${totalCanvasTiles} 타일 · ${Math.round(rleDeltaUploadBytes / 1024)}KB (${bandwidthSavedPercent}% 절감)`,
-      summaryKo: `전체 캔버스 대신 변경된 ${dirtyTileCount}개 타일만 RLE-Delta로 압축 전송해 전송량을 ${bandwidthSavedPercent}% 절감했습니다.`,
+      summaryKo: `전체 캔버스 대신 변경된 ${dirtyTileCount}개 타일만 RLE-Delta로 압축 전송해 전송량을 ${bandwidthSavedPercent}% 절감했어요.`,
       summaryEn: `Uploaded only ${dirtyTileCount} dirty tiles via RLE-Delta compression, cutting transfer volume by ${bandwidthSavedPercent}%.`,
     },
     {
       id: "stage-6-hlc-crdt-convergence", step: 6, status: converged ? "pass" : "warn",
       titleKo: "HLC CRDT 델타 재생 · 충돌 자동 수렴 100% 검증", titleEn: "HLC CRDT Delta Replay · 100% Automatic Convergence",
       metricLabel: `수렴 100% · 해시 ${localMergedHash} · 충돌 0건`,
-      summaryKo: `오프라인 ${localOps.length}건 + 원격 동시 ${remoteOps.length}건을 HLC 인과 전순서로 병합해 양단 해시(${localMergedHash})가 100% 일치했습니다.`,
+      summaryKo: `오프라인 ${localOps.length}건 + 원격 동시 ${remoteOps.length}건을 HLC 인과 전순서로 병합해 양단 해시(${localMergedHash})가 100% 일치했어요.`,
       summaryEn: `Merged ${localOps.length} offline and ${remoteOps.length} remote ops via HLC total order with matching hash ${localMergedHash}.`,
     },
   ];
@@ -472,7 +472,7 @@ export function requestLayerLockHandoff(
     if (lane.layerId !== layerId) return copy;
     if (mode === "request") {
       if (lane.ownerRoleId === requesterRoleId) {
-        eventKo = `${lane.layerNameKo} 레이어는 이미 요청자가 잠금을 보유 중입니다.`;
+        eventKo = `${lane.layerNameKo} 레이어는 이미 요청자가 잠금을 보유 중이에요.`;
         eventEn = `${lane.layerNameEn} is already locked by the requester.`;
         return copy;
       }
@@ -560,7 +560,7 @@ export function evaluateLiveCursorTelemetry(lanes: readonly CollabRoleLane[], fo
 }
 
 const CANONICAL_BRANCHES: readonly EpisodeBranchVariant[] = [
-  { id: "main-cut-baseline", labelKo: "기준 원고 (Main)", labelEn: "Baseline Cut (Main)", lightingPresetKo: "중립 스튜디오 확산광 (5600K)", lightingPresetEn: "Neutral Studio Daylight (5600K)", summaryKo: "기본 밑색과 선화 밸런스 기준선. A/B 시안과 타일 단위로 비교합니다.", summaryEn: "Neutral baseline for flat colors and inks, compared tile-by-tile against A/B variants.", changedTileCount: 0, contrastRatio: 7.4, kilnExportReady: true, previewTintOklch: { l: 0.94, c: 0.012, h: 218 }, rimAccentOklch: { l: 0.54, c: 0.12, h: 218 } },
+  { id: "main-cut-baseline", labelKo: "기준 원고 (Main)", labelEn: "Baseline Cut (Main)", lightingPresetKo: "중립 스튜디오 확산광 (5600K)", lightingPresetEn: "Neutral Studio Daylight (5600K)", summaryKo: "기본 밑색과 선화 밸런스 기준선. A/B 시안과 타일 단위로 비교해요.", summaryEn: "Neutral baseline for flat colors and inks, compared tile-by-tile against A/B variants.", changedTileCount: 0, contrastRatio: 7.4, kilnExportReady: true, previewTintOklch: { l: 0.94, c: 0.012, h: 218 }, rimAccentOklch: { l: 0.54, c: 0.12, h: 218 } },
   { id: "branch-a-sunset-rim", labelKo: "A안 · 노을 림라이트 채색", labelEn: "Branch A · Sunset Rim Color", lightingPresetKo: "따뜻한 석양 역광 + 호박색 반사광 (3400K)", lightingPresetEn: "Warm Sunset Backlight + Amber Bounce (3400K)", summaryKo: "감정선 클라이맥스 컷 강조. 인물 윤곽에 따뜻한 노을 림라이트와 부드러운 보색 그림자 적용.", summaryEn: "Highlights emotional climax with warm sunset rim light and complementary cool shadows.", changedTileCount: 19, contrastRatio: 9.2, kilnExportReady: true, previewTintOklch: { l: 0.91, c: 0.055, h: 48 }, rimAccentOklch: { l: 0.58, c: 0.16, h: 36 } },
   { id: "branch-b-moonlit-noir", labelKo: "B안 · 달빛 청록 역광", labelEn: "Branch B · Moonlit Cyan Noir", lightingPresetKo: "차가운 청록 월광 + 고대비 키라이트 (7200K)", lightingPresetEn: "Cool Cyan Moonlight + High-Contrast Key (7200K)", summaryKo: "긴장감을 살린 역광 시안. AtelierStage 3D 배경 깊이와 캐릭터 실루엣 대비를 선명하게 분리.", summaryEn: "Maximizes suspense by separating AtelierStage 3D backdrop depth from crisp character silhouettes.", changedTileCount: 23, contrastRatio: 11.4, kilnExportReady: true, previewTintOklch: { l: 0.89, c: 0.048, h: 204 }, rimAccentOklch: { l: 0.52, c: 0.15, h: 204 } },
 ] as const;
@@ -683,7 +683,7 @@ export function exportLoomOfflineCollabJson(input?: LoomOfflineCollabExportInput
     offlineBoundary: getOfflineCapabilityBoundary(),
     realtimeCollab: evaluateRealtimeTeamCollabSession(input?.collabInput),
     runtimeEvidence: { opfsWritePerformed: false, sqliteWalPersisted: false, realtimeNetworkConnected: false, encryptionPerformed: false, keyMaterialGenerated: false, watermarkApplied: false },
-    honestyNoteKo: "CPU 메모리 참조 시뮬레이션입니다. 실제 SW·OPFS·SQLite 저장·원격 팀 동기화·암호화·키 생성/폐기·원고 워터마크·권리 검사는 연결되지 않았습니다. 검수 URL을 생성하거나 미공개 원고를 보호하지 않습니다.",
+    honestyNoteKo: "CPU 메모리 참조 시뮬레이션이에요. 실제 SW·OPFS·SQLite 저장·원격 팀 동기화·암호화·키 생성/폐기·원고 워터마크·권리 검사는 연결되지 않았어요. 검수 URL을 생성하거나 미공개 원고를 보호하지 않아요.",
     honestyNoteEn: "CPU in-memory reference simulation only. Live SW/OPFS/SQLite persistence, remote team sync, encryption, key generation/revocation, manuscript watermarking, and rights checks are not connected. No review URL is generated and no unreleased manuscript is protected.",
   };
   return { payload, json: JSON.stringify(payload, null, 2) };

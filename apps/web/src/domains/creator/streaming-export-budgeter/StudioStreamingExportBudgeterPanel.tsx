@@ -191,7 +191,7 @@ export function StudioStreamingExportBudgeterPanel({
     const nextBudget = category === "webtoon" ? comparison.webtoon : category === "print" ? comparison.print : comparison.broadcast;
     syncPipelineToBudget(
       nextBudget,
-      `${nextBudget.preset.labelKo} 기준으로 스트리밍 대기열(${nextBudget.totalTileChunks}타일)을 갱신했습니다.`,
+      `${nextBudget.preset.labelKo} 기준으로 스트리밍 대기열(${nextBudget.totalTileChunks}타일)을 갱신했어요.`,
       `Loaded streaming queue (${nextBudget.totalTileChunks} tiles) for ${nextBudget.preset.labelEn}.`,
     );
   };
@@ -207,7 +207,7 @@ export function StudioStreamingExportBudgeterPanel({
     setPipeline(started);
     setStatusNotice(
       pick(
-        `${activeBudget.preset.shortLabelKo} 스트리밍 출고를 시작했습니다(총 ${started.totalChunks}타일 · 60fps 예산 보호).`,
+        `${activeBudget.preset.shortLabelKo} 스트리밍 출고를 시작했어요(총 ${started.totalChunks}타일 · 60fps 예산 보호).`,
         `Started streaming export for ${activeBudget.preset.shortLabelEn} (${started.totalChunks} tiles, 60fps protected).`,
       ),
     );
@@ -225,7 +225,7 @@ export function StudioStreamingExportBudgeterPanel({
     });
     setStatusNotice(
       pick(
-        `편집 부하 ${editorWorkMs.toFixed(1)}ms 조건에서 ${frames}프레임 스트리밍 슬라이스를 실행했습니다.`,
+        `편집 부하 ${editorWorkMs.toFixed(1)}ms 조건에서 ${frames}프레임 스트리밍 슬라이스를 실행했어요.`,
         `Executed ${frames} streaming frame slice(s) under ${editorWorkMs.toFixed(1)}ms editor load.`,
       ),
     );
@@ -234,22 +234,22 @@ export function StudioStreamingExportBudgeterPanel({
   const handlePauseOrResume = (): void => {
     if (pipeline.status === "paused" || pipeline.status === "throttled") {
       setPipeline((prev) => resumeStreamingPipeline(prev));
-      setStatusNotice(pick("일시정지된 지점부터 스트리밍 출고를 재개했습니다.", "Resumed streaming export from saved tile cursor."));
+      setStatusNotice(pick("일시정지된 지점부터 스트리밍 출고를 재개했어요.", "Resumed streaming export from saved tile cursor."));
       return;
     }
     setPipeline((prev) => pauseStreamingPipeline(prev));
-    setStatusNotice(pick("진행률을 유지한 채 스트리밍 출고를 일시정지했습니다.", "Paused streaming export while preserving progress."));
+    setStatusNotice(pick("진행률을 유지한 채 스트리밍 출고를 일시정지했어요.", "Paused streaming export while preserving progress."));
   };
 
   const handleCancel = (): void => {
     setPipeline((prev) => cancelStreamingPipeline(prev, pick("사용자가 스트리밍 출고를 취소함", "Cancelled by user")));
-    setStatusNotice(pick("스트리밍 출고를 취소하고 임시 타일 메모리를 즉시 해제했습니다.", "Cancelled export and released active tile buffers."));
+    setStatusNotice(pick("스트리밍 출고를 취소하고 임시 타일 메모리를 즉시 해제했어요.", "Cancelled export and released active tile buffers."));
   };
 
   const handleReset = (): void => {
     syncPipelineToBudget(
       activeBudget,
-      "현재 매체 규격과 워터마크 정책으로 스트리밍 파이프라인을 초기화했습니다.",
+      "현재 매체 규격과 워터마크 정책으로 스트리밍 파이프라인을 초기화했어요.",
       "Reset streaming pipeline with current medium spec and watermark policy.",
     );
   };
@@ -313,7 +313,7 @@ export function StudioStreamingExportBudgeterPanel({
           </div>
           <p className="text-xs text-fg-2">
             {pick(
-              "작업 중에도 웹툰·단행본·방송 4K 규격의 해상도·색역·VRAM/RAM·타일 청크 수를 실시간 계산하고 60fps(≤16.7ms)를 지키며 백그라운드 스트리밍 출고를 수행합니다.",
+              "작업 중에도 웹툰, 단행본, 방송 4K 규격의 해상도, 색역, VRAM/RAM, 타일 청크 수를 실시간 계산하고 60fps(≤16.7ms)를 지키면서 백그라운드에서 스트리밍 출고를 해요.",
               "Continuously computes resolution, color gamut, VRAM/RAM, and tile counts across Webtoon, Print CMYK, and 4K Broadcast while keeping edits inside the 60fps (≤16.7ms) frame budget.",
             )}
           </p>

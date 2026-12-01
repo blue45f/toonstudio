@@ -75,7 +75,7 @@ export function generateAudioCueSheet(rhythmReport: CutRhythmAnalysisReport): Au
   const firstCut = cuts[0];
   const lastCut = cuts[cuts.length - 1];
   if (!firstCut || !lastCut) {
-    throw new Error("오디오 큐시트를 생성할 웹툰 컷이 없습니다.");
+    throw new Error("오디오 큐시트를 생성할 웹툰 컷이 없어요.");
   }
 
   const beatGridFrames: number[] = [];
@@ -260,7 +260,7 @@ export function buildRemotionPromoManifest(
   const sequences: RemotionSequenceSpec[] = rhythmReport.cuts.map((cut, index) => {
     const track = trackEntries.get(cut.id);
     if (!track) {
-      throw new Error(`컷(${cut.id})에 대응하는 패럴랙스 트랙을 찾을 수 없습니다.`);
+      throw new Error(`컷(${cut.id})에 대응하는 패럴랙스 트랙을 찾을 수 없어요.`);
     }
     return {
       sequenceId: `seq-${String(index + 1).padStart(2, "0")}-${cut.id}`,

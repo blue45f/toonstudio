@@ -63,3 +63,25 @@ export function studioBrushInputColorShift(
   }
   return { hue, saturation, lightness: Math.min(1, Math.max(-1, lightness)), secondary };
 }
+
+/**
+ * Procreate Color dynamics › Stroke color jitter › Secondary color (Handbook v5.4): each stroke is a random shade between
+ * the primary and secondary colours. Normalizer field: 0..1, omitted at 0 so legacy canonical JSON is unchanged.
+ */
+export function studioBrushStrokeSecondaryJitterField(value: unknown): { strokeSecondaryJitter?: number } {
+  const amount = typeof value === "number" && Number.isFinite(value) ? Math.min(1, Math.max(0, value)) : 0;
+  return amount > 0 ? { strokeSecondaryJitter: amount } : {};
+}
+
+/** The stroke's secondary weight, uniform in [0, amount) from the stroke seed alone (same for every dab of the stroke). */
+export function studioBrushStrokeSecondaryMix(amount: number | undefined, strokeSeed: number): number {
+  if (!amount || !(amount > 0)) return 0;
+  let h = (strokeSeed ^ 0x6a09_e667) >>> 0;
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x7feb_352d) >>> 0;
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x846c_a68b) >>> 0;
+  h ^= h >>> 16;
+  // `^` yields a signed int32; `>>> 0` keeps the unit value in [0, 1).
+  return ((h >>> 0) / 0x1_0000_0000) * Math.min(1, amount);
+}

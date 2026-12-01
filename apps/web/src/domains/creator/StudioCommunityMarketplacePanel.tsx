@@ -250,7 +250,7 @@ const KIND_OPTIONS: readonly {
   {
     id: "asset",
     labelKey: "studio.community.kind.asset",
-    labelFallback: "에셋",
+    labelFallback: "소재",
     Icon: BadgeCheck,
   },
   {
@@ -286,7 +286,7 @@ const KIND_OPTIONS: readonly {
   {
     id: "3d-asset",
     labelKey: "studio.community.kind.threeDAsset",
-    labelFallback: "3D 에셋",
+    labelFallback: "3D 소재",
     Icon: Cuboid,
   },
 ];
@@ -303,13 +303,13 @@ const KIND_LABEL: Readonly<Record<CreatorMarketplaceResourceKind, string>> =
   });
 const KIND_LABEL_FALLBACK: Readonly<Record<CreatorMarketplaceResourceKind, string>> =
   Object.freeze({
-    asset: "에셋",
+    asset: "소재",
     brush: "브러시",
     filter: "필터",
     palette: "팔레트",
     template: "템플릿",
     "3d-preset": "3D",
-    "3d-asset": "3D 에셋",
+    "3d-asset": "3D 소재",
   });
 
 const LICENSE_LABEL: Readonly<Record<CreatorMarketplaceResourceLicense, string>> =
@@ -478,7 +478,7 @@ function StudioCloudLibraryUnavailableCard({
         role={issue ? "alert" : "status"}
         className="mt-2 rounded-md border border-warn/25 bg-warn/10 px-2 py-1.5 text-[0.55rem] leading-relaxed text-warn"
       >
-        {reason} {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "기존 계정 취득·설치 확인 이력은 보존되지만 이 카드에서는 설치할 수 없습니다.")}</p>
+        {reason} {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "기존 계정의 취득 기록과 설치 확인 이력은 그대로 남지만, 이 카드에서는 설치할 수 없어요.")}</p>
       <button
         ref={membershipButtonRef}
         type="button"
@@ -815,7 +815,7 @@ function CommunityRecordCard({
       ].includes(result.status);
       if (removing) {
         onStatus(
-          `${record.name} · ${result.message} 계정 라이브러리 멤버십과 과거 설치 확인은 유지됩니다.`,
+          `${record.name} · ${result.message} 계정 라이브러리 멤버십과 과거 설치 확인은 그대로 남아요.`,
           localFailure,
         );
       } else if (
@@ -841,7 +841,7 @@ function CommunityRecordCard({
         onStatus(
           `${record.name} · ${result.message}${
             result.status === "installed" && !cloudAuthenticated
-              ? " 로그인하지 않아 계정 라이브러리에는 기록하지 않았습니다."
+              ? " 로그인하지 않아서 계정 라이브러리에는 기록하지 않았어요."
               : ""
           }`,
           localFailure,
@@ -852,7 +852,7 @@ function CommunityRecordCard({
       if (cloudOperationGenerationRef.current !== operationGeneration) return;
       onStatus(caught instanceof PublicRevalidationError
         ? caught.message
-        : `${record.name} · ${errorText(caught, "로컬 설치 작업을 완료하지 못했습니다.")}`, true);
+        : `${record.name} · ${errorText(caught, "로컬 설치를 끝내지 못했어요. 잠시 뒤 다시 설치해 주세요.")}`, true);
     } finally {
       if (publicActionControllerRef.current === publicController) {
         publicActionControllerRef.current = null;
@@ -943,13 +943,13 @@ function CommunityRecordCard({
         inserted
           ? tText(
             t,
-            `${marketplaceImageAssetName(selectedAsset)}을(를) 현재 캔버스 위치에 삽입했습니다.`,
+            `${marketplaceImageAssetName(selectedAsset)}을(를) 현재 캔버스 위치에 삽입했어요.`,
             "studio.community.useAsset.success",
             { resourceName: marketplaceImageAssetName(selectedAsset) },
           )
           : tText(
             t,
-            `${marketplaceImageAssetName(selectedAsset)}을(를) 삽입하지 못했습니다. 캔버스 잠금과 저장 상태를 확인해주세요.`,
+            `${marketplaceImageAssetName(selectedAsset)}을(를) 삽입하지 못했어요. 캔버스 잠금과 저장 상태를 확인해 주세요.`,
             "studio.community.useAsset.failed",
             { resourceName: marketplaceImageAssetName(selectedAsset) },
           ),
@@ -1040,7 +1040,7 @@ function CommunityRecordCard({
               {cloudLibraryItem.confirmation.state === "confirmed"
                 ? formatI18nTemplate(translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", " · Studio v{v0} 설치 확인 이력"), { v0: String(cloudLibraryItem.confirmation.resourceVersion) })
                 : translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", " · 확인된 Studio 설치 없음")}
-              {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", ". 현재 기기의 설치 상태는 아래 로컬 버튼이 별도로 확인합니다.")}</span>
+              {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", ". 이 기기의 설치 상태는 아래 로컬 버튼으로 따로 확인해요.")}</span>
           </p>
           {onCloudMembershipChange ? (
             <button
@@ -1096,7 +1096,7 @@ function CommunityRecordCard({
             disabled={publicActionPending === "asset"}
             aria-label={tText(
               t,
-              "{resourceName} 에셋 선택",
+              "{resourceName} 소재 선택",
               "studio.community.record.selectAssetAria",
               { resourceName: record.name },
             )}
@@ -1173,7 +1173,7 @@ function CommunityRecordCard({
         ) : null}
       {cloudSyncIssue ? (
         <p role="alert" className="mt-2 rounded-md border border-warn/25 bg-warn/10 px-2 py-1.5 text-[0.55rem] leading-relaxed text-warn">
-          {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "로컬 설치는 유지됩니다. 계정 동기화만 다시 시도하세요: ")}{cloudSyncIssue}
+          {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "로컬 설치는 그대로 남아 있어요. 계정 동기화만 다시 시도하세요: ")}{cloudSyncIssue}
         </p>
       ) : null}
       <CreatorMarketplaceReportAction
@@ -1450,7 +1450,7 @@ export function ShareResourceForm({
       if (!canApplySubmissionResult()) return;
       const successMessage = tText(
         t,
-        '"{resourceName}"을(를) 무료 공유 마켓에 게시했습니다.',
+        '"{resourceName}"을(를) 마켓에 게시했어요.',
         "studio.community.share.publishSuccess",
         { resourceName: published.name },
       );
@@ -1485,12 +1485,12 @@ export function ShareResourceForm({
       </div>
       {filterLoadError ? (
         <p role="alert" className="rounded-lg border border-bad/25 bg-bad/10 px-2.5 py-2 text-[0.58rem] text-bad">
-          {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "필터 카탈로그 SQL을 읽지 못했습니다: ")}{filterLoadError}
+          {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "필터 카탈로그 SQL을 읽지 못했어요: ")}{filterLoadError}
         </p>
       ) : null}
       {creativeLoadError ? (
         <p role="alert" className="rounded-lg border border-bad/25 bg-bad/10 px-2.5 py-2 text-[0.58rem] text-bad">
-          {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "브러시·팔레트 SQLite를 읽지 못했습니다: ")}{creativeLoadError}
+          {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "브러시·팔레트 SQLite를 읽지 못했어요: ")}{creativeLoadError}
         </p>
       ) : null}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-1.5">
@@ -1555,14 +1555,14 @@ export function ShareResourceForm({
               </p>
               <p className="mt-1">
                 {ownedHead.hidden
-                  ? translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "관리자 검수로 숨겨진 패키지는 숨김이 해제되기 전까지 다시 공개하거나 새 릴리스를 게시할 수 없습니다.")
+                  ? translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "관리자 검수로 숨겨진 패키지는 숨김이 풀리기 전까지 다시 공개하거나 새 릴리스를 게시할 수 없어요.")
                   : ownedHead.delistedAt
-                    ? translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "목록에서 내린 현재 헤드여도 더 높은 새 버전을 게시하면 이 패키지의 후속 헤드가 됩니다.")
-                  : translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "더 높은 새 버전을 게시하면 이 패키지의 후속 헤드가 됩니다.")}
+                    ? translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "목록에서 내린 현재 헤드여도 더 높은 새 버전을 게시하면 이 패키지의 다음 헤드가 돼요.")
+                  : translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "더 높은 새 버전을 게시하면 이 패키지의 다음 헤드가 돼요.")}
               </p>
             </>
           ) : (
-            <p>{translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "이 후보와 정확히 일치하는 기존 packageId가 없어 v1.0.0을 첫 릴리스로 제안합니다.")}</p>
+            <p>{translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "이 후보와 정확히 일치하는 기존 packageId가 없어서 v1.0.0을 첫 릴리스로 제안해요.")}</p>
           )}
         </div>
       ) : null}
@@ -2325,7 +2325,7 @@ export function StudioCommunityMarketplacePanel({
                       ))}
                     </div>
                     <p className="mt-1.5 text-[0.55rem] leading-relaxed text-fg-3">
-                      {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "계정 보관 상태는 이 기기의 로컬 설치·제거와 별개입니다. 설치 버튼은 현재 기기의 실제 저장소를 다시 확인합니다.")}</p>
+                      {translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "계정 보관 상태는 이 기기의 로컬 설치나 제거와 따로 관리돼요. 설치 버튼은 이 기기의 실제 저장소를 다시 확인해요.")}</p>
                   </div>
                 ) : (
                   <>
@@ -2513,8 +2513,8 @@ export function StudioCommunityMarketplacePanel({
                   <p role="status" className="mt-2 rounded-lg border border-dashed border-line px-3 py-5 text-center text-xs text-fg-3">
                     {view === "library"
                       ? libraryView === "active"
-                        ? translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "계정 라이브러리의 활성 항목이 없습니다. 공개 마켓 상세에서 먼저 추가하세요.")
-                        : translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "계정 라이브러리에 보관된 항목이 없습니다.")
+                        ? translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "계정 라이브러리에 활성 항목이 없어요. 공개 마켓 상세에서 먼저 추가하세요.")
+                        : translateCurrentStaticSourceText("domains.creator.StudioCommunityMarketplacePanel", "ko", "계정 라이브러리에 보관된 항목이 없어요.")
                       : t("studio.community.panel.empty")}
                   </p>
                 ) : null}

@@ -236,7 +236,7 @@ export function CollaborationHubPage() {
         preference,
       );
       setPreference(result.item);
-      setNotice(bt("제안 수신 설정을 저장했습니다.", "Saved your proposal receiving settings."));
+      setNotice(bt("제안 수신 설정을 저장했어요.", "Saved your proposal receiving settings."));
       await refreshPublicCreators();
     } catch (cause) {
       setError(await getApiErrorMessage(cause, bt("제안 수신 설정을 저장하지 못했어요.", "Couldn't save your proposal receiving settings.")));
@@ -254,7 +254,7 @@ export function CollaborationHubPage() {
         { ...business, consentAccepted: true },
       );
       setBusiness(result.item);
-      setNotice(bt("기업·단체 정보를 저장했습니다. 변경된 정보는 다시 인증이 필요합니다.", "Saved your organization info. Changed info needs re-verification."));
+      setNotice(bt("기업·단체 정보를 저장했어요. 변경된 정보는 다시 인증이 필요해요.", "Saved your organization info. Changed info needs re-verification."));
     } catch (cause) {
       setError(await getApiErrorMessage(cause, bt("기업·단체 정보를 저장하지 못했어요.", "Couldn't save your organization info.")));
     } finally {
@@ -270,7 +270,7 @@ export function CollaborationHubPage() {
         "/creator-ecosystem/collaboration/me/business-profile/submit-verification",
       );
       setBusiness(result.item);
-      setNotice(bt("기업 인증 검토를 요청했습니다.", "Requested business verification review."));
+      setNotice(bt("기업 인증 검토를 요청했어요.", "Requested business verification review."));
     } catch (cause) {
       setError(await getApiErrorMessage(cause, bt("기업 인증 요청을 처리하지 못했어요.", "Couldn't process the verification request.")));
     } finally {
@@ -305,7 +305,7 @@ export function CollaborationHubPage() {
       setProposalSummary("");
       setRightsRequested("");
       setProjectUrl("");
-      setNotice(bt("협업 제안을 전송했습니다.", "Sent the collaboration proposal."));
+      setNotice(bt("협업 제안을 전송했어요.", "Sent the collaboration proposal."));
       await refreshPrivate();
     } catch (cause) {
       setError(await getApiErrorMessage(cause, bt("협업 제안을 보내지 못했어요.", "Couldn't send the collaboration proposal.")));
@@ -331,7 +331,7 @@ export function CollaborationHubPage() {
     <CreatorEcosystemLayout
       title={bt("작가 IP 협업", "Creator IP collaboration") + " · " + screens.find((screen) => screen.id === activeScreen)?.label}
       intro={bt(
-        "굿즈·영상·브랜드·출판·애니메이션·게임·판권 제안을 구조화합니다. 작가는 받을 제안 범위와 미인증 제안 허용 여부를 직접 정하고, 기업은 인증 상태와 예산·권리 범위를 명시해 제안합니다.",
+        "굿즈, 영상, 브랜드, 출판, 애니메이션, 게임, 판권 제안을 정해진 양식으로 주고받아요. 작가는 받을 제안 범위와 인증 안 된 제안을 받을지 직접 정하고, 기업은 인증 상태와 예산, 권리 범위를 밝혀서 제안해요.",
         "Structured proposals for goods, video, brand, publishing, animation, game, and licensing deals. Creators set which proposal types and unverified senders they accept; businesses state verification, budget, and rights up front.",
       )}
     >
@@ -339,7 +339,7 @@ export function CollaborationHubPage() {
       {!userId ? (
         <div className="rounded-2xl border border-line bg-panel p-5 text-sm leading-6 text-fg-2">
           {bt(
-            "작가 제안 설정, 기업 인증, 제안 송수신은 로그인 후 사용할 수 있습니다. 공개된 협업 가능 작가 목록은 아래에서 확인할 수 있습니다.",
+            "작가 제안 설정, 기업 인증, 제안 송수신은 로그인 후 사용할 수 있어요. 공개된 협업 가능 작가 목록은 아래에서 확인할 수 있어요.",
             "Proposal settings, business verification, and sending/receiving proposals need sign-in. The public creator directory is listed below.",
           )}
         </div>
@@ -358,7 +358,7 @@ export function CollaborationHubPage() {
 
       <section hidden={activeScreen !== "creators"} className="rounded-2xl border border-line bg-panel p-5">
         <h2 className="text-xl font-black">{bt("협업 가능한 작가", "Open for collaboration")}</h2>
-        <p className="mt-2 text-sm text-fg-2">{bt("작가가 직접 공개하고 제안 유형을 선택한 프로필만 표시합니다.", "Only profiles creators published themselves, with their chosen proposal types.")}</p>
+        <p className="mt-2 text-sm text-fg-2">{bt("작가가 직접 공개하고 제안 유형을 선택한 프로필만 표시해요.", "Only profiles creators published themselves, with their chosen proposal types.")}</p>
         <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {creators.map((creator) => (
             <button
@@ -371,7 +371,7 @@ export function CollaborationHubPage() {
             >
               <CreatorArtBand creator={creator} />
               <span className="font-black">{creator.name}</span>
-              <span className="mt-2 block text-xs leading-5 text-fg-3">{creator.note || bt("협업 제안을 받고 있습니다.", "Accepting collaboration proposals.")}</span>
+              <span className="mt-2 block text-xs leading-5 text-fg-3">{creator.note || bt("협업 제안을 받고 있어요.", "Accepting collaboration proposals.")}</span>
               <span className="mt-3 flex flex-wrap gap-1.5">
                 {creator.acceptedTypes.slice(0, 4).map((type) => (
                   <span key={type} className="rounded-full bg-raised px-2 py-1 text-[11px]">
@@ -396,7 +396,7 @@ export function CollaborationHubPage() {
               <h3 className="text-lg font-black">{bt("아직 공개된 협업 가능 작가가 없어요", "No creators are listed yet")}</h3>
               <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-fg-2">
                 {bt(
-                  "작가님이 먼저 프로필을 공개하면 제안이 시작됩니다. 제안 수신 설정에서 협업 가능 목록에 올라가 보세요.",
+                  "작가님이 먼저 프로필을 공개하면 제안이 시작돼요. 제안 수신 설정에서 협업 가능 목록에 올라가 보세요.",
                   "Proposals start when creators publish their profiles. List yourself from the proposal settings above.",
                 )}
               </p>
@@ -419,7 +419,7 @@ export function CollaborationHubPage() {
               <h2 id="collab-canvas-title" className="text-xl font-black">{bt("실시간 공동 캔버스", "Live co-drawing canvas")}</h2>
               <p className="mt-1 text-sm leading-6 text-fg-2">
                 {bt(
-                  "제안을 주고받기 전에, 같은 캔버스에서 함께 그려 보세요. 캔버스를 열면 라이브 세션이 시작되고, 열린 화면의 주소를 동료에게 보내면 같은 캔버스에 바로 들어옵니다.",
+                  "제안을 주고받기 전에, 같은 캔버스에서 함께 그려 보세요. 캔버스를 열면 라이브 세션이 시작되고, 열린 화면의 주소를 동료에게 보내면 같은 캔버스에 바로 들어와요.",
                   "Before proposals go back and forth, try drawing together on one canvas. Opening the canvas starts a live session — share the opened page's address and your collaborators join the same canvas right away.",
                 )}
               </p>
@@ -467,7 +467,7 @@ export function CollaborationHubPage() {
               />
               <span>
                 {bt("미인증 기업·단체의 제안도 허용", "Also allow proposals from unverified organizations")}
-                <span className="mt-1 block text-xs text-fg-3">{bt("기본값은 인증된 제안만 허용하는 것이 안전합니다.", "Safest default: only allow verified proposals.")}</span>
+                <span className="mt-1 block text-xs text-fg-3">{bt("인증된 제안만 받도록 두는 게 안전해요.", "Safest default: only allow verified proposals.")}</span>
               </span>
             </label>
             <textarea
@@ -743,7 +743,7 @@ function ProposalList({
               </h3>
               <p className="mx-auto mt-1.5 max-w-md text-sm leading-6 text-fg-2">
                 {emptyArt === "inbox"
-                  ? bt("제안 수신 설정을 저장하고 프로필을 공개하면 제안이 도착하기 시작합니다.", "Save your proposal settings and publish your profile to start receiving proposals.")
+                  ? bt("제안 수신 설정을 저장하고 프로필을 공개하면 제안이 도착하기 시작해요.", "Save your proposal settings and publish your profile to start receiving proposals.")
                   : bt("협업 가능한 작가 목록에서 마음에 드는 작가에게 첫 제안을 보내 보세요.", "Send your first proposal to a creator from the open directory.")}
               </p>
             </div>

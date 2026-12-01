@@ -341,7 +341,7 @@ describe("StudioCompanionReferenceDisplay", () => {
 
     expect(container.querySelector("img")?.style.transform)
       .toContain("translate3d(24px, 12px, 0)");
-    expect(screen.getByRole("status").textContent).toContain("위치를 옮겼습니다");
+    expect(screen.getByRole("status").textContent).toContain("위치를 옮겼어요");
   });
 
   it("pinch-zooms around the moving centroid and transitions to one-finger pan", () => {
@@ -412,7 +412,7 @@ describe("StudioCompanionReferenceDisplay", () => {
 
     expect(container.querySelector("img")?.style.transform)
       .toBe("translate3d(95px, 35px, 0) scale(1.5)");
-    expect(screen.getByRole("status").textContent).toContain("핀치 확대를 마쳤습니다");
+    expect(screen.getByRole("status").textContent).toContain("핀치 확대를 마쳤어요");
     expect(setPointerCapture).toHaveBeenCalledTimes(2);
     expect(releasePointerCapture).toHaveBeenCalledWith(42);
     expect(releasePointerCapture).toHaveBeenCalledWith(41);
@@ -656,7 +656,7 @@ describe("StudioCompanionReferenceDisplay", () => {
     expect(container.querySelector("img")?.style.transform)
       .toBe("translate3d(-12.5px, 12.5px, 0) scale(1.25)");
     expect(screen.getByRole("status").textContent)
-      .not.toContain("포인터 위치를 유지했습니다");
+      .not.toContain("포인터 위치는 그대로예요");
 
     fireEvent.click(screen.getByRole("button", { name: "스포이드" }));
     fireEvent.click(viewport, { button: 0, clientX: 200, clientY: 100 });
@@ -786,12 +786,12 @@ describe("StudioCompanionReferenceDisplay", () => {
 
     fireEvent.wheel(viewport, { clientX: 150, clientY: 150, deltaY: -40 });
     fireEvent.wheel(viewport, { clientX: 150, clientY: 150, deltaY: -40 });
-    expect(screen.getByRole("status").textContent).not.toContain("포인터 위치를 유지했습니다");
+    expect(screen.getByRole("status").textContent).not.toContain("포인터 위치는 그대로예요");
 
     act(() => vi.advanceTimersByTime(149));
-    expect(screen.getByRole("status").textContent).not.toContain("포인터 위치를 유지했습니다");
+    expect(screen.getByRole("status").textContent).not.toContain("포인터 위치는 그대로예요");
     act(() => vi.advanceTimersByTime(1));
-    expect(screen.getByRole("status").textContent).toContain("포인터 위치를 유지했습니다");
+    expect(screen.getByRole("status").textContent).toContain("포인터 위치는 그대로예요");
   });
 
   it("toggles fit and original 100% on double click without stealing picker or touch gestures", () => {

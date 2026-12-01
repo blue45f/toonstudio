@@ -59,7 +59,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("이미지를 불러오지 못했습니다."));
+    img.onerror = () => reject(new Error("이미지를 불러오지 못했어요."));
     img.src = src;
   });
 }
@@ -126,13 +126,13 @@ export async function cleanupLineArt(
   const img = await loadImage(src);
   const w = img.naturalWidth || img.width;
   const h = img.naturalHeight || img.height;
-  if (!w || !h) throw new Error("이미지 크기를 확인할 수 없습니다.");
+  if (!w || !h) throw new Error("이미지 크기를 확인할 수 없어요.");
 
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("캔버스를 만들 수 없습니다.");
+  if (!ctx) throw new Error("캔버스를 만들 수 없어요.");
   ctx.drawImage(img, 0, 0, w, h);
   const imageData = ctx.getImageData(0, 0, w, h);
 

@@ -3,8 +3,15 @@ import { Euler, Vector3, type Object3D, type SkinnedMesh } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { describe, expect, it } from "vitest";
 
+import {
+  resolveBodyMatrixTo21Sliders,
+  toStudioVrmProportions,
+} from "../character-shaper/studio-webtoon-21-body-and-3part-hair";
+
 import { createAvatarForgeState, sanitizeAvatarForgeState, type AvatarForgeState } from "./studio-vrm-avatar-forge";
 import { withAvatarForgeVrmAuthoring } from "./studio-vrm-avatar-forge-authoring";
+import { bakeStudioVrmBodyShape } from "./studio-vrm-body-shape-bake";
+import { STUDIO_VRM_BODY_SHAPE_GAINS } from "./studio-vrm-body-shape-core";
 import { readStudioVrmExportGlb } from "./studio-vrm-export-glb-container";
 import { convertStudioVrmToVrm0 } from "./studio-vrm-export-vrm0";
 import { isStudioVrmSkirtRootName, type StudioVrmSkirtAuthoring } from "./studio-vrm-generate-outfit";
@@ -64,14 +71,32 @@ const LIMIT_POSES: Readonly<Record<string, { readonly pose: Pose; readonly cap: 
   kick100: { pose: { leftUpperLeg: [-100 * DEG, 0, 0] }, cap: 60 },
 };
 
+/**
+ * 시험 체형. 뒤 셋은 체형 둘레를 구운 몸이다 — 허벅지가 굵어지거나 골반만 좁아지면(허벅지는 그대로) 천과 조인트 ·
+ * 다리 콜라이더도 그 몸에 맞춰 구워야 일상 동작에서 다리가 치마를 뚫지 않는다. 마지막은 2D 체형 패드 모서리(1, 1)를
+ * 커밋한 비율 그대로다(관절 비율 + 둘레).
+ */
 const BODIES: readonly (readonly [string, Readonly<Record<string, unknown>>])[] = [
   ["neutral", {}],
   ["sd-chibi-3", { ...createStudioVrmProportions("sd-chibi-3") }],
   ["legLength 1.55", { legLength: 1.55 }],
   ["overallHeight 0.55", { overallHeight: 0.55 }],
+  ["thighThickness +1", { bodyShape: { thighThickness: 1 } }],
+  ["hipWidth -1", { bodyShape: { hipWidth: -1 } }],
+  ["pad (1, 1)", { ...toStudioVrmProportions(resolveBodyMatrixTo21Sliders({ muscularityX: 1, fullnessY: 1 })) }],
 ];
 
 const SKIRTS: readonly Bottoms[] = [{ length: 0 }, {}, { length: 1 }, { length: 1, flare: 1 }];
+
+/**
+ * 한계 자세 상한에 더하는 허벅지 굵기 몫(mm). 한계 자세의 관통은 hips 에 묶인 엉덩이 링을 든 허벅지가 지나가는 구조
+ * 한계라, 허벅지 반지름(고관절 아래 앞뒤 0.048 몸 단위)이 둘레로 굵어진 만큼까지만 더 깊어질 수 있다. 측정(굵기 +1,
+ * 반지름 +16.9mm): 앉기 38.3 → 49.0 · 발차기 56.8 → 69.8mm. 일상 자세는 그대로 2mm 다(측정 0.0).
+ */
+function thighGrowthAllowance(state: AvatarForgeState): number {
+  const thigh = Math.max(0, state.proportions.bodyShape?.thighThickness ?? 0);
+  return 1000 * thigh * STUDIO_VRM_BODY_SHAPE_GAINS.thighThickness * 0.048 * studioVrmBodyUnit(buildStudioVrmHumanoidMesh(state).rig);
+}
 
 function shaped(patch: Readonly<Record<string, unknown>>, bottoms: Bottoms): AvatarForgeState {
   const base = createAvatarForgeState("natural-short");
@@ -309,7 +334,9 @@ describe("generated skirt: rest", () => {
     for (const [label, patch] of BODIES) {
       for (const bottoms of [{ length: 0 }, { length: 1, flare: 1 }]) {
         const state = shaped(patch, bottoms);
-        const authored = buildStudioVrmHumanoidMesh(state).parts.find((part) => part.nodeName === "Bottoms")!.primitives[0]!;
+        // 둘레는 내보낼 때 굽는다(studio-vrm-body-shape-bake). 정지 상태는 구운 천과 같아야 한다.
+        const authored = bakeStudioVrmBodyShape(buildStudioVrmHumanoidMesh(state), state.proportions.bodyShape)
+          .parts.find((part) => part.nodeName === "Bottoms")!.primitives[0]!;
         const scene = await sceneOf(state);
         pose(scene.vrm, {});
         scene.vrm.springBoneManager?.reset();
@@ -362,7 +389,9 @@ describe("generated skirt: penetration", () => {
     async ({ label, patch }) => {
       const report: string[] = [];
       for (const bottoms of SKIRTS) {
-        const scene = await sceneOf(shaped(patch, bottoms));
+        const state = shaped(patch, bottoms);
+        const scene = await sceneOf(state);
+        const allowance = thighGrowthAllowance(state);
         // 다리가 긴 체형에 가장 긴 치마는 보폭 45° 에 허벅지가 밑단을 조금 민다(퍼짐 0 에서 6.6mm, 설계서 7절).
         const strictLeg = label === "legLength 1.55" && bottoms.length === 1 ? 8 : 2;
         for (const [name, angles] of Object.entries(STRICT_POSES)) {
@@ -376,7 +405,7 @@ describe("generated skirt: penetration", () => {
           settle(scene.vrm, angles);
           const depth = penetration(scene);
           report.push(`${JSON.stringify(bottoms)} ${name} ${depth.leg.toFixed(1)}/${depth.torso.toFixed(1)}`);
-          expect(depth.leg, `${label} ${JSON.stringify(bottoms)} ${name} leg`).toBeLessThanOrEqual(cap);
+          expect(depth.leg, `${label} ${JSON.stringify(bottoms)} ${name} leg`).toBeLessThanOrEqual(cap + allowance);
           expect(depth.torso, `${label} ${JSON.stringify(bottoms)} ${name} torso`).toBeLessThanOrEqual(2);
         }
         for (const [name, amplitude, hertz, knee] of [["walk", 30, 1, 20], ["run", 45, 1.4, 40]] as const) {

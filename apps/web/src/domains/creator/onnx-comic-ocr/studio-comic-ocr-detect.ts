@@ -87,7 +87,7 @@ interface StudioComicOcrAxisPlan {
 
 function assertImageSize(width: number, height: number): void {
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) {
-    throw new RangeError("글자 인식에 쓸 그림 크기가 올바르지 않습니다.");
+    throw new RangeError("글자 인식에 쓸 그림 크기가 올바르지 않아요.");
   }
 }
 
@@ -154,7 +154,7 @@ export function planStudioComicOcrSlices(width: number, height: number): StudioC
  */
 export function preprocessStudioComicOcrDetectorRgba(rgba: Uint8ClampedArray | Uint8Array): Float32Array {
   if (rgba.length !== DETECTOR_PIXELS * 4) {
-    throw new RangeError("검출기 입력 RGBA 버퍼 길이가 640×640과 맞지 않습니다.");
+    throw new RangeError("검출기 입력 RGBA 버퍼 길이가 640×640과 맞지 않아요.");
   }
   const data = new Float32Array(3 * DETECTOR_PIXELS);
   const greenPlane = DETECTOR_PIXELS;
@@ -207,13 +207,13 @@ export function parseStudioComicOcrDetections(
   threshold: number = STUDIO_COMIC_OCR_LIMITS.detectScoreThreshold,
 ): StudioComicOcrDetection[] {
   if (scores.length !== labels.length || boxes.length !== labels.length * 4) {
-    throw new RangeError("검출기 출력(labels·boxes·scores)의 길이가 서로 맞지 않습니다.");
+    throw new RangeError("검출기 출력(labels·boxes·scores)의 길이가 서로 맞지 않아요.");
   }
   if (!isUsableSlice(slice)) {
-    throw new RangeError("검출 조각의 위치나 크기가 올바르지 않습니다.");
+    throw new RangeError("검출 조각의 위치나 크기가 올바르지 않아요.");
   }
   if (!Number.isFinite(threshold)) {
-    throw new RangeError("검출 점수 문턱값이 올바르지 않습니다.");
+    throw new RangeError("검출 점수 문턱값이 올바르지 않아요.");
   }
   const detections: StudioComicOcrDetection[] = [];
   for (let index = 0; index < labels.length; index += 1) {

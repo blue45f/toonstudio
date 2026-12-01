@@ -24,7 +24,7 @@ function page(elements: El[]): PageState {
 }
 function original(): El[] { return [text("text-before"), image(), text("text-after")]; }
 function targetPlan(next: El[]) { return planStudioOfflineSceneTransition([page(original())], [page(next)]); }
-const referenceError = "cafe-existing: 에셋 참조 요소는 서버 정본 연결 후 수정해 주세요.";
+const referenceError = "cafe-existing: 소재 참조 요소는 서버 정본 연결 후 수정해 주세요.";
 const insertionCases = [0, 1, 2, 3, "chain", "updated-chain", "delete-before", "delete-after", "replace-before"] as const;
 function insertedElements(position: (typeof insertionCases)[number]): El[] {
   const next = structuredClone(original());
@@ -111,7 +111,7 @@ describe("오프라인 변경에서 불변 참조와 실제 참조 편집 구분
   it("소재의 페이지 이동은 계속 거절한다", () => {
     const previous = [page(original()), { ...page([]), id: "page-2" }];
     const next = [page(original().filter((element) => element.id !== "cafe-existing")), { ...page([image()]), id: "page-2" }];
-    expect(planStudioOfflineSceneTransition(previous, next).unsupported).toContain("cafe-existing: 페이지 간 요소 이동은 온라인 정본 연결이 필요합니다.");
+    expect(planStudioOfflineSceneTransition(previous, next).unsupported).toContain("cafe-existing: 페이지 간 요소 이동은 온라인 정본 연결이 필요해요.");
   });
 
   it("참조를 일반 대사 종류로 바꾸어도 거절한다", () => {

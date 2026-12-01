@@ -195,7 +195,7 @@ export function StudioVoiceToBalloonPanel({
     setSelectedPresetId(next.id);
     setCues(next.cues);
     setSelectedCueId(next.cues[0]?.id ?? "");
-    setNoticeText(`"${next.nameKo}" 프리셋으로 전환했습니다.`);
+    setNoticeText(`"${next.nameKo}" 프리셋으로 전환했어요.`);
   };
 
   const handleResetPreset = (): void => {
@@ -204,7 +204,7 @@ export function StudioVoiceToBalloonPanel({
     setMaxCharsPerLine(DEFAULT_MAX_CHARS_PER_LINE);
     setMinVerticalGutterPx(DEFAULT_MIN_VERTICAL_GUTTER_PX);
     setIncludeSfx(true);
-    setNoticeText("프리셋 기본 운율과 조판 설정으로 복원했습니다.");
+    setNoticeText("프리셋 기본 운율과 조판 설정으로 복원했어요.");
   };
 
   const updateSelectedCue = (patch: Partial<VoiceProsodyCue>): void => {
@@ -230,7 +230,7 @@ export function StudioVoiceToBalloonPanel({
     };
     setCues((prev) => [...prev, nextCue]);
     setSelectedCueId(nextId);
-    setNoticeText(`대사 #${nextIndex}을 추가했습니다.`);
+    setNoticeText(`대사 #${nextIndex}을 추가했어요.`);
   };
 
   const handleCopyLayoutJson = async (): Promise<void> => {
@@ -238,19 +238,19 @@ export function StudioVoiceToBalloonPanel({
     try {
       if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(serialized);
-        setNoticeText("800px 말풍선 조판 JSON을 클립보드에 복사했습니다.");
+        setNoticeText("800px 말풍선 조판 JSON을 클립보드에 복사했어요.");
         return;
       }
     } catch {
       // 클립보드 권한이 없는 환경에서는 안내 메시지만 표시한다.
     }
-    setNoticeText("조판 JSON 생성이 완료되었습니다. 다운로드 버튼으로 저장할 수 있습니다.");
+    setNoticeText("조판 JSON 생성이 완료됐어요. 다운로드 버튼으로 저장할 수 있어요.");
   };
 
   const handleDownloadLayoutJson = (): void => {
     const serialized = serializeVoiceBalloonLayout(layout);
     downloadJsonFile(`voice-balloon-layout-${activePreset.id}.json`, serialized);
-    setNoticeText(`voice-balloon-layout-${activePreset.id}.json 파일을 내보냈습니다.`);
+    setNoticeText(`voice-balloon-layout-${activePreset.id}.json 파일을 내보냈어요.`);
   };
 
   return (
@@ -272,7 +272,7 @@ export function StudioVoiceToBalloonPanel({
           </h2>
           <p className="max-w-2xl text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
             침묵 간격(ms), 피크 음압(dB), 피치 기울기, 감정 태그를 로컬에서 분석해 모바일 최적
-            한 줄 {maxCharsPerLine}자 이내 어절 줄바꿈과 0겹침 여백, 키네틱 SFX 배치를 자동 계산합니다.
+            한 줄 {maxCharsPerLine}자 이내 어절 줄바꿈과 0겹침 여백, 키네틱 SFX 배치를 자동 계산해요.
           </p>
         </div>
 

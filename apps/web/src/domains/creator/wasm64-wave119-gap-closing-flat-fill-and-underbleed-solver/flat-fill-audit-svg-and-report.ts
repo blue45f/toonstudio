@@ -546,25 +546,25 @@ export function summarizeGapClosingFlatFillKo(
       passed: gapClosedOk,
       detailKo: gapClosedOk
         ? comparison.naiveLeakedToBorder
-          ? `일반 채색에서 외곽까지 새어 나간 ${String(comparison.preventedLeakPixelCount)}px를 브리지 ${String(comparison.bridgePixelCount)}px로 막아 누출을 0px로 줄였습니다.`
-          : `선화 내부 ${String(comparison.gapClosedFilledPixelCount)}px를 경계 누출 없이 채웠습니다.`
-        : `틈새 밀봉 채색이 완료되지 않았거나 외곽 누출 ${String(comparison.leakedPixels)}px가 남아 있습니다.`,
+          ? `일반 채색에서 외곽까지 새어 나간 ${String(comparison.preventedLeakPixelCount)}px를 브리지 ${String(comparison.bridgePixelCount)}px로 막아 누출을 0px로 줄였어요.`
+          : `선화 내부 ${String(comparison.gapClosedFilledPixelCount)}px를 경계 누출 없이 채웠어요.`
+        : `틈새 밀봉 채색이 완료되지 않았거나 외곽 누출 ${String(comparison.leakedPixels)}px가 남아 있어요.`,
     },
     {
       id: "anti-halo-zero",
       labelKo: "안티앨리어싱 흰 테두리(할로) 제거",
       passed: haloZeroOk,
       detailKo: haloZeroOk
-        ? `반투명 먹선 경계의 흰 테두리 ${String(trappingReport.naiveWhiteHaloPixelCount)}px를 모두 메워 잔여 할로 0px(제거율 ${haloPctText}%)를 확인했습니다.`
-        : `반투명 먹선 경계에 잔여 흰 할로 ${String(trappingReport.remainingWhiteHaloPixelCount)}px가 남아 있습니다.`,
+        ? `반투명 먹선 경계의 흰 테두리 ${String(trappingReport.naiveWhiteHaloPixelCount)}px를 모두 메워 잔여 할로 0px(제거율 ${haloPctText}%)를 확인했어요.`
+        : `반투명 먹선 경계에 잔여 흰 할로 ${String(trappingReport.remainingWhiteHaloPixelCount)}px가 남아 있어요.`,
     },
     {
       id: "neighbor-cross-bleed-zero",
       labelKo: "이웃 색상 구역 교차 침범 방지",
       passed: crossBleedZeroOk,
       detailKo: crossBleedZeroOk
-        ? `${regionSummaryLabel} 구역이 맞닿은 먹선 ${String(trappingReport.sharedBorderPixelCount)}px 구간에서 이웃 안쪽 침범 0px를 유지했습니다.`
-        : `이웃 구역 침범 ${String(trappingReport.neighborCrossBleedPixelCount)}px 또는 보로노이 경계 위반 ${String(trappingReport.voronoiHalfPlaneViolationCount)}px가 감지되었습니다.`,
+        ? `${regionSummaryLabel} 구역이 맞닿은 먹선 ${String(trappingReport.sharedBorderPixelCount)}px 구간에서 이웃 안쪽 침범 0px를 유지했어요.`
+        : `이웃 구역 침범 ${String(trappingReport.neighborCrossBleedPixelCount)}px 또는 보로노이 경계 위반 ${String(trappingReport.voronoiHalfPlaneViolationCount)}px가 감지됐어요.`,
     },
   ];
 
@@ -585,20 +585,20 @@ export function summarizeGapClosingFlatFillKo(
 
   const headlineKo =
     verdict === "pass"
-      ? `선화 틈새 밀봉과 안티-할로 언더블리드 검수를 모두 통과했습니다(누출 0px · 잔여 할로 0px · 교차 침범 0px).`
+      ? `선화 틈새 밀봉과 안티-할로 언더블리드 검수를 모두 통과했어요(누출 0px · 잔여 할로 0px · 교차 침범 0px).`
       : verdict === "attention"
-        ? `일부 경계 누출 또는 흰 테두리가 남아 있어 밀봉 폭(${String(comparison.maxGapWidthPx)}px)이나 언더블리드 반경(${String(trappingReport.maxUnderbleedRadiusPx)}px) 조정이 필요합니다.`
-        : `시드 좌표 또는 선화 버퍼 검증에 실패해 안전하게 채색을 중단했습니다.`;
+        ? `일부 경계 누출 또는 흰 테두리가 남아 있어 밀봉 폭(${String(comparison.maxGapWidthPx)}px)이나 언더블리드 반경(${String(trappingReport.maxUnderbleedRadiusPx)}px) 조정이 필요해요.`
+        : `시드 좌표 또는 선화 버퍼 검증에 실패해 안전하게 채색을 중단했어요.`;
 
   const summaryLinesKo: string[] = [
     `[틈새 밀봉 비교] 일반 채색 ${String(comparison.naiveFilledPixelCount)}px(${comparison.naiveLeakedToBorder ? "경계 누출" : "내부 한정"}) 대비 틈새 밀봉 채색 ${String(comparison.gapClosedFilledPixelCount)}px(누출 ${String(comparison.leakedPixels)}px, 밀봉 브리지 ${String(comparison.bridgePixelCount)}px).`,
-    `[안티-할로 언더블리드] 대상 구역(${regionSummaryLabel})에서 초기 흰 할로 ${String(trappingReport.naiveWhiteHaloPixelCount)}px 중 ${String(trappingReport.naiveWhiteHaloPixelCount - trappingReport.remainingWhiteHaloPixelCount)}px를 제거해 잔여 할로 ${String(trappingReport.remainingWhiteHaloPixelCount)}px(제거율 ${haloPctText}%)를 기록했습니다.`,
-    `[구역 분리 안전성] 언더블리드 확장 ${String(trappingReport.totalUnderbleedAddedPixels)}px가 모두 각 구역의 최단 보로노이 반평면 안에 머물러 이웃 구역 교차 침범은 ${String(trappingReport.neighborCrossBleedPixelCount)}px입니다.`,
+    `[안티-할로 언더블리드] 대상 구역(${regionSummaryLabel})에서 초기 흰 할로 ${String(trappingReport.naiveWhiteHaloPixelCount)}px 중 ${String(trappingReport.naiveWhiteHaloPixelCount - trappingReport.remainingWhiteHaloPixelCount)}px를 제거해 잔여 할로 ${String(trappingReport.remainingWhiteHaloPixelCount)}px(제거율 ${haloPctText}%)를 기록했어요.`,
+    `[구역 분리 안전성] 언더블리드 확장 ${String(trappingReport.totalUnderbleedAddedPixels)}px가 모두 각 구역의 최단 보로노이 반평면 안에 머물러 이웃 구역 교차 침범은 ${String(trappingReport.neighborCrossBleedPixelCount)}px이에요.`,
   ];
 
   if (trappingReport.rejectedRegionIds.length > 0) {
     summaryLinesKo.push(
-      `[제외된 시드] 유효하지 않거나 중복된 시드 ${String(trappingReport.rejectedRegionIds.length)}건(${trappingReport.rejectedRegionIds.join(", ")})은 안전하게 건너뛰었습니다.`,
+      `[제외된 시드] 유효하지 않거나 중복된 시드 ${String(trappingReport.rejectedRegionIds.length)}건(${trappingReport.rejectedRegionIds.join(", ")})은 안전하게 건너뛰었어요.`,
     );
   }
 

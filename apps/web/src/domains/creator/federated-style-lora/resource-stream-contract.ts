@@ -5,7 +5,7 @@ export const MAX_SYNTHETIC_BYTES = 16 * 1024 * 1024;
 const TIERS: readonly string[] = ["thumb", "working", "print-4k"];
 
 export function assertTier(tier: ResourceLodTier): void {
-  if (!TIERS.includes(tier)) throw new RangeError("지원하지 않는 LOD 예제입니다.");
+  if (!TIERS.includes(tier)) throw new RangeError("지원하지 않는 LOD 예제예요.");
 }
 
 export function assertVersion(version: SemanticVersion): void {
@@ -20,14 +20,14 @@ export function assertAsset(asset: SemanticResourceAsset): void {
   requireFinite(asset.yOffsetPx, "컷 위치", 0); requireFinite(asset.heightPx, "컷 높이", Number.MIN_VALUE);
   for (const tier of ["thumb", "working", "print-4k"] as const) {
     requireInteger(asset.lodByteSizes[tier], "합성 바이트 수", 64, MAX_SYNTHETIC_BYTES);
-    if (!/^[a-f0-9]{64}$/i.test(asset.lodHashes[tier])) throw new RangeError("청크 체크섬 형식이 올바르지 않습니다.");
+    if (!/^[a-f0-9]{64}$/i.test(asset.lodHashes[tier])) throw new RangeError("청크 체크섬 형식이 올바르지 않아요.");
   }
 }
 
 export function assertCache(cache: OpfsLruCacheState): void {
   assertBudget(cache.budgetBytes);
   requireInteger(cache.usedBytes, "모델 사용량", 0, cache.budgetBytes);
-  if (new Set(cache.entries.map((entry) => entry.chunkKey)).size !== cache.entries.length || cache.entries.reduce((sum, entry) => sum + entry.byteSize, 0) !== cache.usedBytes) throw new RangeError("중복 캐시 키 또는 사용량 불일치입니다.");
+  if (new Set(cache.entries.map((entry) => entry.chunkKey)).size !== cache.entries.length || cache.entries.reduce((sum, entry) => sum + entry.byteSize, 0) !== cache.usedBytes) throw new RangeError("중복 캐시 키 또는 사용량 불일치예요.");
 }
 
 export function assertViewport(viewport: ViewportScrollState): void {
@@ -39,6 +39,6 @@ export function assertViewport(viewport: ViewportScrollState): void {
 }
 
 export function assertCatalog(assets: readonly SemanticResourceAsset[]): void {
-  if (new Set(assets.map((asset) => asset.resourceId)).size !== assets.length) throw new RangeError("리소스 ID가 중복되었습니다.");
+  if (new Set(assets.map((asset) => asset.resourceId)).size !== assets.length) throw new RangeError("리소스 ID가 중복됐어요.");
   for (const asset of assets) assertAsset(asset);
 }

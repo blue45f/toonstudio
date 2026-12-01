@@ -249,7 +249,7 @@ export function analyzeReaderPreviewPage(
         message: `과도하게 긴 컷 — ${cut.screens}화면`,
         detail:
           `${cut.index + 1}번째 컷이 ${cut.screens}화면으로, 한 번에 스크롤해도 ` +
-          `끝이 보이지 않습니다. 3화면 이하로 나누거나 컷 사이에 호흡 컷을 넣어 보세요.`,
+          `끝이 보이지 않아요. 3화면 이하로 나누거나 컷 사이에 호흡 컷을 넣어 보세요.`,
       });
     } else if (cut.screens < READER_PREVIEW_SHORT_CUT_SCREENS && cut.height > 0) {
       pushWarning({
@@ -261,7 +261,7 @@ export function analyzeReaderPreviewPage(
         message: `과도하게 짧은 컷 — ${cut.screens}화면`,
         detail:
           `${cut.index + 1}번째 컷이 ${cut.screens}화면으로, 스크롤 중에 ` +
-          `스쳐 지나가 독자가 인식하지 못할 수 있습니다. 앞뒤 컷과 합치거나 ` +
+          `스쳐 지나가 독자가 인식하지 못할 수 있어요. 앞뒤 컷과 합치거나 ` +
           `세로 길이를 늘려 보세요.`,
       });
     }
@@ -272,10 +272,10 @@ export function analyzeReaderPreviewPage(
         pageId: page.id,
         cutIndex: cut.index,
         elementId: cut.id,
-        message: `컷이 겹쳐 있습니다 — ${cut.index + 1}번째 컷`,
+        message: `${cut.index + 1}번째 컷이 겹쳐 있어요`,
         detail:
           `${cut.index + 1}번째 컷이 다음 컷과 ${Math.abs(round(cut.gapAfterPx))}px ` +
-          `겹칩니다. 독자 화면에서는 두 컷의 경계가 뭉개져 보입니다.`,
+          `겹쳐요. 독자 화면에서는 두 컷의 경계가 뭉개져 보여요.`,
       });
     }
   }
@@ -298,10 +298,10 @@ export function analyzeReaderPreviewPage(
         pageId: page.id,
         cutIndex: null,
         elementId: element.id ?? null,
-        message: `대사가 너무 작습니다 — 독자 폭 환산 ${readerFontPx}px`,
+        message: `대사가 너무 작아요(독자 폭 환산 ${readerFontPx}px)`,
         detail:
           `말풍선/대사 텍스트가 독자 화면에서 ${readerFontPx}px로 보여 권장 ` +
-          `최소값(${READER_PREVIEW_MIN_DIALOGUE_FONT_PX}px)에 못 미칩니다. ` +
+          `최소값(${READER_PREVIEW_MIN_DIALOGUE_FONT_PX}px)에 못 미쳐요. ` +
           `폰트를 키우거나 말풍선을 넓혀 보세요.`,
       });
     }
@@ -321,10 +321,10 @@ export function analyzeReaderPreviewPage(
           pageId: page.id,
           cutIndex: null,
           elementId: element.id ?? null,
-          message: "대사가 안전영역을 침범합니다",
+          message: "대사가 안전영역을 침범해요",
           detail:
             `대사 요소가 좌우 ${READER_PREVIEW_SAFE_AREA_INSET_PX}px 안전영역을 ` +
-            `벗어났습니다. 노치·엣지 제스처 영역과 겹쳐 잘리거나 터치가 씹힐 수 있습니다.`,
+            `벗어났어요. 노치·엣지 제스처 영역과 겹쳐 잘리거나 터치가 씹힐 수 있어요.`,
         });
       }
     }

@@ -18,8 +18,251 @@ const CANONICAL_PREFIX_PATTERN =
 const COPY_NOISE_TOKEN_PATTERN =
   /(?:^|[\s_-])(?:copy(?:\s+of)?|복사본|복사|사본)(?:$|[\s_(-]|[0-9])/iu;
 
-const GENERIC_LAYER_NAME_PATTERN =
-  /^(?:(?:새[\s_-]*)?(?:래스터[\s_-]*|레스터[\s_-]*|벡터[\s_-]*|조정[\s_-]*)?(?:레이어|폴더|그룹|layer|folder|group|raster|vector|new[\s_-]+layer|untitled|무제|임시|temp|tmp|test|테스트|복사본|복사|사본|copy)(?:[\s_-]*(?:of[\s_-]+)?(?:layer|레이어|폴더|group|그룹)?[\s_-]*[0-9]*[\s_-]*(?:copy|복사본|복사|사본)?[\s_-]*(?:\(\s*[0-9]+\s*\)|\[\s*[0-9]+\s*\]|[0-9]+)?)*|[0-9]+|[a-z]{1,2}[0-9]*|asdf+|qwer+|zzz+)$/iu;
+/**
+ * 무의미 레이어명 판정 — CodeQL js/redos 대응 선형 시간 토크나이저.
+ *
+ * 기존 거대 정규식(GENERIC_LAYER_NAME_PATTERN)은 중첩 수량자(`(?:...)*` 안에
+ * `[\s_-]*`, `[0-9]*`, 선택 그룹이 겹침) 탓에 불일치 입력에서 지수 백트래킹이
+ * 발생했다. 예: '댬ㅌ' + '…' 반복 입력.
+ *
+ * 아래 파서는 같은 언어(접두사 '새'/래스터 계열 + 핵심 단어 + 꼬리 토큰 반복,
+ * 숫자만, 영문 1~2자+숫자, asdf+/qwer+/zzz+)를 한 번의 왼쪽→오른쪽 스캔으로
+ * 판정한다. 각 문자는 최대 한 번씩만 검사하고 백트래킹이 없어 선형 시간이다.
+ * 꼬리는 작은 결정적 상태 기계(phase)로 검사한다. phase는 현재 반복 안에서
+ * 어디까지 왔는지(0: 시작, 1: of 뒤, 2: 보조 단어 뒤, 3: 첫 숫자 뒤,
+ * 4: 복사 단어 뒤, 5: 끝 숫자/괄호 숫자 뒤)만 기억하며, 순서가 앞선 토큰이
+ * 오면 새 반복으로 간주해 phase를 해당 토큰 위치로 되돌린다.
+ */
+
+// 꼬리에서 허용되는 보조 단어(긴 것부터 시도한다).
+const GENERIC_TAIL_SECONDARY_WORDS: readonly string[] = [
+  "layer",
+  "group",
+  "레이어",
+  "폴더",
+  "그룹",
+];
+
+// 꼬리에서 허용되는 복사 단어('복사본'을 '복사'보다 먼저 시도한다).
+const GENERIC_TAIL_COPY_WORDS: readonly string[] = [
+  "복사본",
+  "copy",
+  "복사",
+  "사본",
+];
+
+// 핵심 앞부분의 수식 단어.
+const GENERIC_PREFIX_WORDS: readonly string[] = [
+  "래스터",
+  "레스터",
+  "벡터",
+  "조정",
+];
+
+// 핵심 단어(긴 것부터 시도한다).
+const GENERIC_CORE_WORDS: readonly string[] = [
+  "untitled",
+  "folder",
+  "raster",
+  "vector",
+  "layer",
+  "group",
+  "복사본",
+  "레이어",
+  "테스트",
+  "폴더",
+  "그룹",
+  "무제",
+  "임시",
+  "temp",
+  "tmp",
+  "test",
+  "copy",
+  "복사",
+  "사본",
+];
+
+function isSeparatorChar(ch: string): boolean {
+  return ch === "_" || ch === "-" || /\s/u.test(ch);
+}
+
+function isWhitespaceChar(ch: string): boolean {
+  return /\s/u.test(ch);
+}
+
+function isDigitChar(ch: string): boolean {
+  return ch >= "0" && ch <= "9";
+}
+
+function isAsciiLetterChar(ch: string): boolean {
+  return (ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z");
+}
+
+function skipSeparators(text: string, pos: number): number {
+  let i = pos;
+  while (i < text.length && isSeparatorChar(text[i])) i += 1;
+  return i;
+}
+
+/** `word`와 `pos` 위치의 텍스트가 ASCII 대소문자를 무시하고 일치하는지 검사한다. */
+function matchWordAt(text: string, pos: number, word: string): boolean {
+  if (pos + word.length > text.length) return false;
+  for (let i = 0; i < word.length; i += 1) {
+    const actual = text.charCodeAt(pos + i);
+    const expected = word.charCodeAt(i);
+    if (actual === expected) continue;
+    if (actual >= 65 && actual <= 90 && actual + 32 === expected) continue;
+    if (actual >= 97 && actual <= 122 && actual - 32 === expected) continue;
+    return false;
+  }
+  return true;
+}
+
+/** `words` 중 `pos`에서 일치하는 단어의 길이를 반환한다. 없으면 0이다. */
+function matchAnyWordAt(text: string, pos: number, words: readonly string[]): number {
+  for (let i = 0; i < words.length; i += 1) {
+    if (matchWordAt(text, pos, words[i])) return words[i].length;
+  }
+  return 0;
+}
+
+/** `( 12 )` 또는 `[ 12 ]` 형태의 괄호 숫자 길이를 반환한다. 아니면 0이다. */
+function matchBracketedNumberAt(text: string, pos: number): number {
+  const open = text[pos];
+  const close = open === "(" ? ")" : open === "[" ? "]" : "";
+  if (close === "") return 0;
+  let i = pos + 1;
+  while (i < text.length && isWhitespaceChar(text[i])) i += 1;
+  const digitStart = i;
+  while (i < text.length && isDigitChar(text[i])) i += 1;
+  if (i === digitStart) return 0;
+  while (i < text.length && isWhitespaceChar(text[i])) i += 1;
+  if (i >= text.length || text[i] !== close) return 0;
+  return i + 1 - pos;
+}
+
+/**
+ * 핵심 단어 뒤의 꼬리를 검사한다. 구분자, `of`(뒤에 구분자 필수), 보조 단어,
+ * 숫자, 복사 단어, 괄호/대괄호 숫자가 반복되는 형태만 허용한다.
+ */
+function isGenericNameTail(text: string, pos: number): boolean {
+  // 현재 반복 안에서의 위치: 0 시작, 1 of 뒤, 2 보조 단어 뒤, 3 첫 숫자 뒤,
+  // 4 복사 단어 뒤, 5 끝 숫자/괄호 숫자 뒤.
+  let phase = 0;
+  let i = pos;
+  for (;;) {
+    i = skipSeparators(text, i);
+    if (i >= text.length) return true;
+    const ch = text[i];
+    if (ch === "(" || ch === "[") {
+      const length = matchBracketedNumberAt(text, i);
+      if (length === 0) return false;
+      i += length;
+      phase = 5;
+      continue;
+    }
+    if (isDigitChar(ch)) {
+      while (i < text.length && isDigitChar(text[i])) i += 1;
+      if (phase === 3 || phase === 4) phase = 5;
+      else phase = 3;
+      continue;
+    }
+    if (
+      matchWordAt(text, i, "of") &&
+      i + 2 < text.length &&
+      isSeparatorChar(text[i + 2])
+    ) {
+      i += 2;
+      phase = 1;
+      continue;
+    }
+    const secondaryLength = matchAnyWordAt(text, i, GENERIC_TAIL_SECONDARY_WORDS);
+    if (secondaryLength > 0) {
+      i += secondaryLength;
+      phase = 2;
+      continue;
+    }
+    const copyLength = matchAnyWordAt(text, i, GENERIC_TAIL_COPY_WORDS);
+    if (copyLength > 0) {
+      i += copyLength;
+      phase = 4;
+      continue;
+    }
+    return false;
+  }
+}
+
+/** 핵심 단어(`new` + 구분자 + `layer` 포함)의 길이를 반환한다. 없으면 0이다. */
+function matchGenericCoreAt(text: string, pos: number): number {
+  if (matchWordAt(text, pos, "new")) {
+    const i = skipSeparators(text, pos + 3);
+    if (i > pos + 3 && matchWordAt(text, i, "layer")) return i + 5 - pos;
+  }
+  return matchAnyWordAt(text, pos, GENERIC_CORE_WORDS);
+}
+
+/** `asdf+`, `qwer+`, `zzz+` 형태(고정 접두사 + 같은 문자 1개 이상)인지 검사한다. */
+function isFixedPrefixRepeatedCharName(
+  text: string,
+  prefix: string,
+  repeatChar: string,
+): boolean {
+  if (!matchWordAt(text, 0, prefix)) return false;
+  const upperRepeat = repeatChar.toUpperCase();
+  let i = prefix.length;
+  if (i >= text.length) return false;
+  while (i < text.length && (text[i] === repeatChar || text[i] === upperRepeat)) {
+    i += 1;
+  }
+  return i === text.length;
+}
+
+/**
+ * 기존 GENERIC_LAYER_NAME_PATTERN과 같은 언어를 선형 시간에 판정한다.
+ * 입력은 `isMeaninglessLayerName`에서 이미 trim된 문자열이다.
+ */
+function isGenericLayerName(trimmed: string): boolean {
+  if (trimmed.length === 0) return false;
+
+  let allDigits = true;
+  for (let i = 0; i < trimmed.length; i += 1) {
+    if (!isDigitChar(trimmed[i])) {
+      allDigits = false;
+      break;
+    }
+  }
+  if (allDigits) return true;
+
+  // [a-z]{1,2}[0-9]*
+  let i = 0;
+  if (isAsciiLetterChar(trimmed[i])) {
+    i += 1;
+    if (i < trimmed.length && isAsciiLetterChar(trimmed[i])) i += 1;
+    while (i < trimmed.length && isDigitChar(trimmed[i])) i += 1;
+    if (i === trimmed.length) return true;
+  }
+
+  if (
+    isFixedPrefixRepeatedCharName(trimmed, "asd", "f") ||
+    isFixedPrefixRepeatedCharName(trimmed, "qwe", "r") ||
+    isFixedPrefixRepeatedCharName(trimmed, "zz", "z")
+  ) {
+    return true;
+  }
+
+  // 핵심 이름: [새] [래스터/레스터/벡터/조정] 핵심 단어 꼬리*
+  let pos = 0;
+  if (trimmed[pos] === "새") {
+    pos = skipSeparators(trimmed, pos + 1);
+  }
+  const prefixLength = matchAnyWordAt(trimmed, pos, GENERIC_PREFIX_WORDS);
+  if (prefixLength > 0) {
+    pos = skipSeparators(trimmed, pos + prefixLength);
+  }
+  const coreLength = matchGenericCoreAt(trimmed, pos);
+  if (coreLength === 0) return false;
+  return isGenericNameTail(trimmed, pos + coreLength);
+}
 
 const NOISE_STRIP_PATTERNS: readonly RegExp[] = [
   /\bcopy\s+of\b/giu,
@@ -79,7 +322,7 @@ export function isMeaninglessLayerName(rawName: string): boolean {
   const trimmed = rawName.trim();
   if (trimmed.length === 0) return true;
   if (COPY_NOISE_TOKEN_PATTERN.test(trimmed)) return true;
-  if (GENERIC_LAYER_NAME_PATTERN.test(trimmed)) return true;
+  if (isGenericLayerName(trimmed)) return true;
   const cleaned = trimmed
     .replace(/[\s_-]+/gu, "")
     .replace(/[()[\]0-9]+/gu, "");

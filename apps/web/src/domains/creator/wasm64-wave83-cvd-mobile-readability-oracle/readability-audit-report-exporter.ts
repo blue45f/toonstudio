@@ -305,7 +305,7 @@ export function buildReadabilityOracleScorecard(audit: CutReadabilityAuditResult
         currentEffectivePx: round1(e.effectiveFontSizePx),
         requiredEffectivePx: round1(audit.thresholds.minEffectiveFontSizePx),
         recommendedSourcePx: e.recommendedSourceFontSizePx,
-        hintKo: `${surfaceKo} '${e.label}' 글자를 원고 ${e.recommendedSourceFontSizePx}px 이상으로 키우면 360px 화면에서 ${round1(audit.thresholds.minEffectiveFontSizePx)}px 이상으로 읽힙니다.`,
+        hintKo: `${surfaceKo} '${e.label}' 글자를 원고 ${e.recommendedSourceFontSizePx}px 이상으로 키우면 360px 화면에서 ${round1(audit.thresholds.minEffectiveFontSizePx)}px 이상으로 읽혀요.`,
       });
     }
     if (e.effectiveStrokeWidthPx !== null && e.recommendedSourceStrokeWidthPx !== null) {
@@ -342,10 +342,10 @@ export function buildReadabilityOracleScorecard(audit: CutReadabilityAuditResult
     grade === "A" ? "출고 준비 완료" : grade === "B" ? "미세 보정 권장" : "출고 전 가독성 보정 필요";
   const headlineKo =
     grade === "A"
-      ? "색각이상 시야와 360px 모바일 야외 환경 기준을 모두 통과했습니다."
+      ? "색각이상 시야와 360px 모바일 야외 환경 기준을 모두 통과했어요."
       : grade === "B"
-        ? `가독성 주의 항목 ${warningCount}건이 있습니다. 원클릭 미세 보정으로 완성도를 높일 수 있습니다.`
-        : `즉시 확인이 필요한 항목 ${criticalCount}건(주의 ${warningCount}건)이 발견되었습니다. 원클릭 OKLCH 패치 ${oneClickPatchTokens.length}건이 준비되었습니다.`;
+        ? `가독성 주의 항목 ${warningCount}건이 있어요. 원클릭 미세 보정으로 완성도를 높일 수 있어요.`
+        : `즉시 확인이 필요한 항목 ${criticalCount}건(주의 ${warningCount}건)이 발견됐어요. 원클릭 OKLCH 패치 ${oneClickPatchTokens.length}건이 준비됐어요.`;
 
   const base: Omit<ReadabilityOracleScorecard, "markdownReportKo"> = {
     cutId: audit.cutId, cutTitle: audit.cutTitle, overallGrade: grade, overallScore: score,

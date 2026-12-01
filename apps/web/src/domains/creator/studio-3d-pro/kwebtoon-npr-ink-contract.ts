@@ -349,12 +349,12 @@ export function applyUnifiedMToonInkContract(
 
   if (convertedCount === 0) {
     warningsKo.push(
-      "변환된 외곽선 재질이 없습니다. 원본 VRM에 외곽선이 없는 경우 배경과 같은 통합 외곽선 패스를 사용하세요.",
+      "변환된 외곽선 재질이 없어요. 원본 VRM에 외곽선이 없는 경우 배경과 같은 통합 외곽선 패스를 사용하세요.",
     );
   }
   if (skippedNoneModeCount > 0) {
     warningsKo.push(
-      `외곽선이 비활성(none)으로 저장된 재질 ${skippedNoneModeCount}개는 별도 헐 외곽선 패스가 필요합니다.`,
+      `외곽선이 비활성(none)으로 저장된 재질 ${skippedNoneModeCount}개는 별도 헐 외곽선 패스가 필요해요.`,
     );
   }
 

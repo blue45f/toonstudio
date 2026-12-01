@@ -73,7 +73,7 @@ function subsystemStatusBadgeClass(status: SupergapSubsystemStatus): string {
 
 function describeHardwareConnectionKo(bridge: HardwareBridgeStatus | null, checking: boolean) {
   if (checking) {
-    return { title: "네이티브 연결 확인 중", detail: "이 기기의 데스크톱 앱 연결을 확인합니다." };
+    return { title: "네이티브 연결 확인 중", detail: "이 기기의 데스크톱 앱 연결을 확인해요." };
   }
   if (!bridge) {
     return { title: "네이티브 연결 확인 전", detail: "연결 확인을 눌러 장치 응답을 확인할 수 있어요." };
@@ -86,7 +86,7 @@ function describeHardwareConnectionKo(bridge: HardwareBridgeStatus | null, check
   }
   return {
     title: "네이티브 연결 없음",
-    detail: "브라우저에서 예제 진단을 실행할 수 있어요. 실제 그래픽 성능은 원고를 열고 확인합니다.",
+    detail: "브라우저에서 예제 진단을 실행할 수 있어요. 실제 그래픽 성능은 원고를 열고 확인해요.",
   };
 }
 
@@ -349,7 +349,7 @@ export function StudioSupergapStatusDrawer({
         </summary>
 
         <div className="border-t border-line px-2 pb-2">
-          <p className="px-1 pt-2 text-xs text-fg-2">준비된 예시 데이터로 항목을 점검합니다.</p>
+          <p className="px-1 pt-2 text-xs text-fg-2">준비된 예시 데이터로 항목을 점검해요.</p>
           {groups.map(({ label, items }) => (
             <details key={label} name="studio-runtime-diagnostic-group" className="group/diagnostic" data-runtime-diagnostic-group={label}>
               <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 border-b border-line px-1 text-xs font-semibold text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">

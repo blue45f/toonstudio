@@ -31,7 +31,7 @@ export async function getCreatorMarketplaceSocialPage(
       { signal },
     ));
   } catch (error) {
-    throw await toApiError(error, "마켓 댓글과 리뷰를 불러오지 못했습니다.");
+    throw await toApiError(error, "마켓 댓글과 리뷰를 불러오지 못했어요.");
   }
 }
 
@@ -48,7 +48,7 @@ export async function createCreatorMarketplaceComment(
       { signal },
     ));
   } catch (error) {
-    throw await toApiError(error, "댓글을 등록하지 못했습니다.");
+    throw await toApiError(error, "댓글을 등록하지 못했어요.");
   }
 }
 
@@ -63,7 +63,7 @@ export async function deleteCreatorMarketplaceComment(
       { signal },
     ));
   } catch (error) {
-    throw await toApiError(error, "댓글을 삭제하지 못했습니다.");
+    throw await toApiError(error, "댓글을 삭제하지 못했어요.");
   }
 }
 
@@ -79,7 +79,7 @@ export async function toggleCreatorMarketplaceCommentLike(
       { signal },
     ));
   } catch (error) {
-    throw await toApiError(error, "댓글 반응을 변경하지 못했습니다.");
+    throw await toApiError(error, "댓글 반응을 변경하지 못했어요.");
   }
 }
 
@@ -96,7 +96,7 @@ export async function upsertCreatorMarketplaceReview(
       { signal },
     ));
   } catch (error) {
-    throw await toApiError(error, "리뷰를 저장하지 못했습니다.");
+    throw await toApiError(error, "리뷰를 저장하지 못했어요.");
   }
 }
 
@@ -110,7 +110,7 @@ export async function deleteCreatorMarketplaceReview(
       { signal },
     ));
   } catch (error) {
-    throw await toApiError(error, "리뷰를 삭제하지 못했습니다.");
+    throw await toApiError(error, "리뷰를 삭제하지 못했어요.");
   }
 }
 
@@ -126,6 +126,6 @@ export async function toggleCreatorMarketplaceReviewHelpful(
       { signal },
     ));
   } catch (error) {
-    throw await toApiError(error, "리뷰 도움 반응을 변경하지 못했습니다.");
+    throw await toApiError(error, "리뷰 도움 반응을 변경하지 못했어요.");
   }
 }

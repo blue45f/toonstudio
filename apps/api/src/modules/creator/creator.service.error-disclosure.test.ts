@@ -127,10 +127,10 @@ describe("CreatorService 오류 메시지 노출 경계", () => {
   });
 
   it("조회 도메인 오류는 기존처럼 404 로 전달된다", async () => {
-    server.listCreatorWorkReleases.mockRejectedValue(new Error("작품 릴리스를 찾을 수 없습니다."));
+    server.listCreatorWorkReleases.mockRejectedValue(new Error("작품 릴리스를 찾을 수 없어요."));
     const error = await rejection(service().listWorkReleases("missing"));
     expect(error).toBeInstanceOf(NotFoundException);
-    expect((error as NotFoundException).message).toBe("작품 릴리스를 찾을 수 없습니다.");
+    expect((error as NotFoundException).message).toBe("작품 릴리스를 찾을 수 없어요.");
   });
 });
 
@@ -168,7 +168,7 @@ describe("CreatorService 공동 문서 저장 오류 경계", () => {
     if (!(error instanceof HttpException)) throw new Error("기존 도메인 오류의 HTTP 변환이 필요합니다.");
     expect(error.getStatus()).toBe(status);
     if (status === 409) expect(error.getResponse()).toMatchObject({ code: "creator_work_revision_conflict", currentRevision: 3 });
-    else expect(error.message).toBe("이 작품의 원본 문서를 저장할 권한이 없습니다.");
+    else expect(error.message).toBe("이 작품의 원본 문서를 저장할 권한이 없어요.");
   });
 
   it.each([driverFailure, connectionFailure])("공동 저장의 미확인 DB 오류는 공개 정보가 제한된 503으로 유지한다", async (makeError) => {

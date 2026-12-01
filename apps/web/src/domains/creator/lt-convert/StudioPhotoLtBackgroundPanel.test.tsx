@@ -106,7 +106,7 @@ describe("StudioPhotoLtBackgroundPanel", () => {
   it("사진을 읽지 못하면 오류와 다시 고르기를 보여준다", async () => {
     renderPanel({
       decodeFile: async () => {
-        throw new Error("이미지 파일을 읽지 못했습니다.");
+        throw new Error("이미지 파일을 읽지 못했어요.");
       },
     });
     const input = screen.getByLabelText("사진 고르기", { selector: "input" });
@@ -114,7 +114,7 @@ describe("StudioPhotoLtBackgroundPanel", () => {
       target: { files: [new File(["x"], "bad.png", { type: "image/png" })] },
     });
     await waitFor(() => {
-      expect(screen.getByRole("alert").textContent).toContain("읽지 못했습니다");
+      expect(screen.getByRole("alert").textContent).toContain("읽지 못했어요");
     });
     expect(screen.getByRole("button", { name: "다른 사진 고르기" })).toBeTruthy();
   });

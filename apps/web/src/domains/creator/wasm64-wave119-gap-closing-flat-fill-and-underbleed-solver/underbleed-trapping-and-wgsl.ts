@@ -185,7 +185,7 @@ export function synthesizeAntiHaloUnderbleedFlats(
     !Number.isFinite(maxUnderbleedRadiusPx) || maxUnderbleedRadiusPx < 1 || maxUnderbleedRadiusPx > 8
   ) {
     return createEmptyUnderbleedFailure(
-      "언더블리드 임계값 또는 반경 옵션이 유효 범위를 벗어났습니다.",
+      "언더블리드 임계값 또는 반경 옵션이 유효 범위를 벗어났어요.",
       barrier, inkSolidThreshold, haloMinAlpha, maxUnderbleedRadiusPx, connectivity,
     );
   }
@@ -367,8 +367,8 @@ export function synthesizeAntiHaloUnderbleedFlats(
   return {
     ok,
     reasonKo: !hasValidRegion
-      ? "유효하게 채색된 시드 구역이 없어 언더블리드 합성을 완료할 수 없습니다."
-      : `총 ${String(regions.filter((r) => r.ok).length)}개 구역의 흰 할로 ${String(naiveWhiteHaloPixelCount)}px를 모두 메웠고 이웃 교차 침범은 0px입니다.`,
+      ? "유효하게 채색된 시드 구역이 없어 언더블리드 합성을 완료할 수 없어요."
+      : `총 ${String(regions.filter((r) => r.ok).length)}개 구역의 흰 할로 ${String(naiveWhiteHaloPixelCount)}px를 모두 메웠고 이웃 교차 침범은 없어요(0px).`,
     width, height, maxGapWidthPx, inkThreshold, inkSolidThreshold, haloMinAlpha,
     maxUnderbleedRadiusPx, connectivity, sanitizedInkAlpha,
     coreOwnerMap, trappedOwnerMap, underbleedAddedMask, naiveHaloMask, remainingHaloMask,
@@ -549,7 +549,7 @@ function checkBalancedDelimiters(source: string, label: string, errors: string[]
     else if (ch === "}") braces -= 1;
     else if (ch === "(") parens += 1;
     else if (ch === ")") parens -= 1;
-    if (braces < 0 || parens < 0) { errors.push(`${label}: 괄호 깊이가 음수로 내려갔습니다.`); return; }
+    if (braces < 0 || parens < 0) { errors.push(`${label}: 괄호 깊이가 음수로 내려갔어요.`); return; }
   }
   if (braces !== 0) errors.push(`${label}: 중괄호 불균형(depth=${String(braces)})`);
   if (parens !== 0) errors.push(`${label}: 소괄호 불균형(depth=${String(parens)})`);
@@ -593,23 +593,23 @@ export function validateGapClosingFlatFillWgsl(
   const isUniform16ByteAligned =
     Number.isInteger(uniformByteLength) && uniformByteLength >= 16 && uniformByteLength % 16 === 0;
 
-  if (!isUniform16ByteAligned) errors.push(`유니폼 크기(${String(uniformByteLength)}B)는 16바이트의 양의 배수여야 합니다.`);
-  if (computeSrc.trim().length === 0) errors.push("갭 클로징 컴퓨트 WGSL 소스가 비어 있습니다.");
-  if (fragSrc.trim().length === 0) errors.push("언더블리드 프래그먼트 WGSL 소스가 비어 있습니다.");
+  if (!isUniform16ByteAligned) errors.push(`유니폼 크기(${String(uniformByteLength)}B)는 16바이트의 양의 배수여야 해요.`);
+  if (computeSrc.trim().length === 0) errors.push("갭 클로징 컴퓨트 WGSL 소스가 비어 있어요.");
+  if (fragSrc.trim().length === 0) errors.push("언더블리드 프래그먼트 WGSL 소스가 비어 있어요.");
 
   checkBalancedDelimiters(computeSrc, "compute", errors);
   checkBalancedDelimiters(fragSrc, "fragment", errors);
 
   const computeStructBytes = measureUniformStructBytes(computeSrc, "GapClosingUniforms");
-  if (computeStructBytes === null) errors.push("컴퓨트 셰이더에 GapClosingUniforms 구조체가 없습니다.");
+  if (computeStructBytes === null) errors.push("컴퓨트 셰이더에 GapClosingUniforms 구조체가 없어요.");
   else if (computeStructBytes % 16 !== 0 || computeStructBytes !== uniformByteLength) {
-    errors.push(`GapClosingUniforms 크기(${String(computeStructBytes)}B)가 선언 크기(${String(uniformByteLength)}B)와 불일치합니다.`);
+    errors.push(`GapClosingUniforms 크기(${String(computeStructBytes)}B)가 선언 크기(${String(uniformByteLength)}B)와 불일치해요.`);
   }
 
   const fragStructBytes = measureUniformStructBytes(fragSrc, "UnderbleedCompositeUniforms");
-  if (fragStructBytes === null) errors.push("프래그먼트 셰이더에 UnderbleedCompositeUniforms 구조체가 없습니다.");
+  if (fragStructBytes === null) errors.push("프래그먼트 셰이더에 UnderbleedCompositeUniforms 구조체가 없어요.");
   else if (fragStructBytes % 16 !== 0 || fragStructBytes !== uniformByteLength) {
-    errors.push(`UnderbleedCompositeUniforms 크기(${String(fragStructBytes)}B)가 선언 크기(${String(uniformByteLength)}B)와 불일치합니다.`);
+    errors.push(`UnderbleedCompositeUniforms 크기(${String(fragStructBytes)}B)가 선언 크기(${String(uniformByteLength)}B)와 불일치해요.`);
   }
 
   const computeBindings = collectBindings(computeSrc);
@@ -641,7 +641,7 @@ export function validateGapClosingFlatFillWgsl(
     const rule = FORBIDDEN_GLSL_RULES[i];
     if (rule.pattern.test(combinedStripped)) {
       forbiddenGlslTokensFound.push(rule.token);
-      errors.push(`금지된 GLSL 토큰(${rule.token})이 감지되었습니다.`);
+      errors.push(`금지된 GLSL 토큰(${rule.token})이 감지됐어요.`);
     }
   }
 

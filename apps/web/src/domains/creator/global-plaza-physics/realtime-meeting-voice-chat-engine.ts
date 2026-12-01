@@ -284,7 +284,7 @@ export function toggleVoiceMute(session: VoiceSessionState): VoiceSessionState {
     ...session,
     muted: nextMuted,
     eventLog: [
-      nextMuted ? "내 마이크를 음소거했습니다." : "내 마이크를 켰습니다.",
+      nextMuted ? "내 마이크를 음소거했어요." : "내 마이크를 켰어요.",
       ...session.eventLog.slice(0, 7),
     ],
   };
@@ -296,7 +296,7 @@ export function toggleHandRaise(session: VoiceSessionState): VoiceSessionState {
     ...session,
     handRaised: nextHand,
     eventLog: [
-      nextHand ? "발언 요청(손들기)을 올렸습니다." : "손들기를 내렸습니다.",
+      nextHand ? "발언 요청(손들기)을 올렸어요." : "손들기를 내렸어요.",
       ...session.eventLog.slice(0, 7),
     ],
   };
@@ -310,7 +310,7 @@ export function toggleScreenShare(session: VoiceSessionState): VoiceSessionState
     eventLog: [
       nextShare
         ? `${session.activeRoomNameKo}에 원고 캔버스 화면 공유 시작`
-        : "화면 공유를 종료했습니다.",
+        : "화면 공유를 종료했어요.",
       ...session.eventLog.slice(0, 7),
     ],
   };

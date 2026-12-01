@@ -32,9 +32,9 @@ export function buildContentBrief(pack: ContentPack, format: ContentFormat, reso
   const premise = `## 창작 가정\n${pack.premise}\n\n`;
   const observation = `## 직접 관찰할 질문\n${pack.observe.map((item) => `- [ ] ${item}`).join("\n")}\n\n`;
   const sections: Record<ContentFormat, string> = {
-    storyboard: `## 5컷 설계\n1. 도입 — ${pack.premise}\n2. 관찰 — ${pack.observe[0]}을 드러내는 클로즈업을 그립니다.\n3. 갈등 — 같은 소품을 두 인물이 다르게 해석하는 행동을 배치합니다.\n4. 선택 — 대사 대신 손·발·시선의 변화로 결정을 보여줍니다.\n5. 전환 — ${pack.twist}\n\n## 연출 점검\n- [ ] 말풍선을 지워도 행동의 인과가 보이나요?\n- [ ] 넓은 컷과 가까운 컷의 크기를 달리했나요?\n- [ ] 참고 이미지의 구도를 그대로 복제하지 않고 새 장면을 설계했나요?\n\n`,
+    storyboard: `## 5컷 설계\n1. 도입 — ${pack.premise}\n2. 관찰 — ${pack.observe[0]}을 드러내는 클로즈업을 그려요.\n3. 갈등 — 같은 소품을 두 인물이 다르게 해석하는 행동을 배치해요.\n4. 선택 — 대사 대신 손·발·시선의 변화로 결정을 보여줘요.\n5. 전환 — ${pack.twist}\n\n## 연출 점검\n- [ ] 말풍선을 지워도 행동의 인과가 보이나요?\n- [ ] 넓은 컷과 가까운 컷의 크기를 달리했나요?\n- [ ] 참고 이미지의 구도를 그대로 복제하지 않고 새 장면을 설계했나요?\n\n`,
     world: `## 세계관 설정 워크시트\n- 공간과 시대: 직접 작성 / 서로 다른 시대의 자료를 혼합했다면 표시\n- 인물이 살아가는 규칙: 직접 작성\n- 생활 도구와 재료: 출처를 확인한 사실과 창작 변경을 각각 기록\n- 광원·이동 동선·거리: 직접 작성\n- 장면의 예외: ${pack.twist}\n\n## 제작 산출물\n- [ ] 배경 전체 구도 1장\n- [ ] 주요 소품 정면·측면 스케치\n- [ ] 의상·재질·장소별 출처 대응표\n\n`,
-    comparison: `## 자료 비교 워크시트\n각 자료에 대해 다음 항목을 직접 채우세요. 메타데이터만으로 형태나 색채를 추론하지 않습니다.\n\n${resources.length ? resources.map((item, index) => `### ${index + 1}. ${escapeText(item.title)}\n- 관찰한 형태·재료: 직접 작성\n- 다른 자료와 같은 점 / 다른 점: 직접 작성\n- 내 장면에 반영할 점: 직접 작성\n- 확인한 사실 / 창작 해석: 분리해서 작성\n`).join("\n") : "자료를 검색해 보드에 저장한 뒤 출처를 선택하세요.\n"}\n`,
+    comparison: `## 자료 비교 워크시트\n각 자료에 대해 다음 항목을 직접 채우세요. 메타데이터만으로 형태나 색채를 추론하지 않아요.\n\n${resources.length ? resources.map((item, index) => `### ${index + 1}. ${escapeText(item.title)}\n- 관찰한 형태·재료: 직접 작성\n- 다른 자료와 같은 점 / 다른 점: 직접 작성\n- 내 장면에 반영할 점: 직접 작성\n- 확인한 사실 / 창작 해석: 분리해서 작성\n`).join("\n") : "자료를 검색해 보드에 저장한 뒤 출처를 선택하세요.\n"}\n`,
   };
   const memo = `## 나의 제작 메모\n${escapeText(notes.slice(0, 2000).trim()) || "아직 작성하지 않음"}\n\n`;
   const rights = "## 제작 전 확인\n- [ ] 원문에서 최신 이용조건·제3자 권리를 확인했어요.\n- [ ] 도서 메타데이터를 저장한 것은 표지·본문·각색 허락이 아님을 확인했어요.\n- [ ] 선택한 자료만 참고 출처로 기재했으며 자동으로 작품에 사용하지 않았어요.\n\n";

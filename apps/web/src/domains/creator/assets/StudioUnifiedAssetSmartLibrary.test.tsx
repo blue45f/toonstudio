@@ -131,11 +131,11 @@ describe("StudioUnifiedAssetSmartLibrary", () => {
 
   it("combines format and editability filters before rendering the existing workspace", () => {
     renderLibrary();
-    fireEvent.click(screen.getByRole("button", { name: "에셋 형식 3D" }));
+    fireEvent.click(screen.getByRole("button", { name: "소재 형식 3D" }));
     expect(screen.getByTestId("visible-items").textContent).toBe("교실 의자");
 
-    fireEvent.click(screen.getByRole("button", { name: "에셋 형식 전체 형식" }));
-    fireEvent.click(screen.getByRole("checkbox", { name: "계속 편집 가능한 에셋만" }));
+    fireEvent.click(screen.getByRole("button", { name: "소재 형식 전체 형식" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "계속 편집할 수 있는 소재만" }));
     expect(screen.getByTestId("visible-items").textContent).toContain("교실 의자");
     expect(screen.getByTestId("visible-items").textContent).toContain("반짝 효과");
     expect(screen.getByTestId("visible-items").textContent).not.toContain("비 오는 밤 학교");

@@ -128,7 +128,7 @@ export function StudioOpenEcosystemPanel({
     setConnectors((prev) => prev.map((c) => (c.provider === provider ? ((nextEnabled = !c.enabled), { ...c, enabled: nextEnabled }) : c)));
     onConnectorToggle?.(provider, nextEnabled);
     setStatusNotice(pick(
-      `${PROVIDER_METADATA[provider].nameKo} 커넥터를 ${nextEnabled ? "활성화" : "비활성화"}했습니다 (Dry-Run 모드).`,
+      `${PROVIDER_METADATA[provider].nameKo} 커넥터를 ${nextEnabled ? "활성화" : "비활성화"}했어요 (Dry-Run 모드).`,
       `${nextEnabled ? "Enabled" : "Disabled"} ${PROVIDER_METADATA[provider].nameEn} connector (Dry-Run mode).`,
     ));
   };
@@ -151,8 +151,8 @@ export function StudioOpenEcosystemPanel({
     setLastWebhookResult(res);
     if (!replayDuplicate) setLastDeliverySeq(seq);
     setStatusNotice(res.duplicate
-      ? pick(`중복 웹훅(${res.deliveryId}) 재전송을 멱등성 원장으로 차단했습니다 (중복 반영 0건).`, `Blocked duplicate webhook (${res.deliveryId}) via idempotency ledger (0 duplicate writes).`)
-      : pick(`${PROVIDER_METADATA[selectedProvider].nameKo} 웹훅 HMAC 서명 검증 완료 → ${cutId} 상태가 ${res.nextToonStudioStatus ?? "unknown"}로 동기화되었습니다.`, `Verified ${PROVIDER_METADATA[selectedProvider].nameEn} HMAC webhook -> ${cutId} synced to ${res.nextToonStudioStatus ?? "unknown"}.`));
+      ? pick(`중복 웹훅(${res.deliveryId}) 재전송을 멱등성 원장으로 차단했어요 (중복 반영 0건).`, `Blocked duplicate webhook (${res.deliveryId}) via idempotency ledger (0 duplicate writes).`)
+      : pick(`${PROVIDER_METADATA[selectedProvider].nameKo} 웹훅 HMAC 서명을 검증했고, ${cutId} 상태가 ${res.nextToonStudioStatus ?? "unknown"}로 동기화됐어요.`, `Verified ${PROVIDER_METADATA[selectedProvider].nameEn} HMAC webhook -> ${cutId} synced to ${res.nextToonStudioStatus ?? "unknown"}.`));
   };
 
   const handleToggleOptionalModule = (moduleId: ToonStudioOptionalModuleId): void => {
@@ -192,7 +192,7 @@ export function StudioOpenEcosystemPanel({
     onPluginValidate?.(check);
     setStatusNotice(check.valid
       ? pick(`Wasm 샌드박스 보안 검증 통과 (${check.securityGrade} · 메모리 ${check.effectiveMemoryLimitMb}MB).`, `Wasm sandbox validation passed (${check.securityGrade} · ${check.effectiveMemoryLimitMb}MB).`)
-      : pick(`위험 권한·정책 ${check.errors.length}건이 감지되어 플러그인 로드를 차단했습니다.`, `Blocked plugin load: detected ${check.errors.length} security policy violation(s).`));
+      : pick(`위험 권한·정책 ${check.errors.length}건이 감지되어 플러그인 로드를 차단했어요.`, `Blocked plugin load: detected ${check.errors.length} security policy violation(s).`));
   };
 
   const tabs: readonly { readonly id: OpenEcosystemTabId; readonly label: string }[] = [
@@ -221,7 +221,7 @@ export function StudioOpenEcosystemPanel({
             <span className="rounded-full bg-raised px-2.5 py-0.5 text-[11px] font-semibold text-fg-2">{workTitle} · {episodeTitle}</span>
           </div>
           <p className="text-xs text-fg-2">
-            {pick("Clip Studio·Photoshop·Blender로 계속 그리면서 Jira·Linear·Slack·ToonStudio 검수·QA·Rights BOM·출판만 선택 연결합니다.", "Keep drawing in Clip Studio, Photoshop, or Blender while selectively connecting Jira, Linear, Slack, ToonStudio QA, Rights BOM, and publishing.")}
+            {pick("Clip Studio, Photoshop, Blender에서 계속 그리면서 Jira, Linear, Slack과 ToonStudio 검수, QA, Rights BOM, 출판 중 필요한 것만 골라 연결해요.", "Keep drawing in Clip Studio, Photoshop, or Blender while selectively connecting Jira, Linear, Slack, ToonStudio QA, Rights BOM, and publishing.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
@@ -377,7 +377,7 @@ export function StudioOpenEcosystemPanel({
             </div>
 
             <div className="rounded-xl border border-line bg-card p-3.5 text-xs">
-              <h3 className="font-bold text-fg">{pick("3D/클라우드 에셋 SHA-256 · Rights BOM 상속", "3D/Cloud Asset SHA-256 & Rights BOM Inheritance")}</h3>
+              <h3 className="font-bold text-fg">{pick("3D/클라우드 소재 SHA-256 · Rights BOM 상속", "3D/Cloud Asset SHA-256 & Rights BOM Inheritance")}</h3>
               <ul data-testid="byot-asset-list" className="mt-2.5 flex flex-col gap-1.5 tabular-nums">
                 {assetRows.map((item) => (
                   <li key={item.assetId} className="flex flex-col gap-1 rounded-lg border border-line bg-canvas px-2.5 py-2">
@@ -436,7 +436,7 @@ export function StudioOpenEcosystemPanel({
           </div>
 
           <div className="rounded-xl border border-line bg-card p-3.5 text-xs">
-            <h3 className="font-bold text-fg">{pick("에셋 스토어 · 스토리지 · 출판 플랫폼 커넥터 매트릭스", "Asset Store, Cloud Storage & Publishing Connector Matrix")}</h3>
+            <h3 className="font-bold text-fg">{pick("소재 스토어, 스토리지, 출판 플랫폼 연결 표", "Asset Store, Cloud Storage & Publishing Connector Matrix")}</h3>
             <div className="mt-2.5 grid gap-2 md:grid-cols-2">
               {ECOSYSTEM_CONNECTOR_MATRIX.map((row) => (
                 <article key={row.id} className="flex flex-col gap-1 rounded-lg border border-line bg-canvas p-2.5">

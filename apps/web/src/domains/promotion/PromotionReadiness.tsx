@@ -25,9 +25,9 @@ export function PromotionReadiness({ draft, tags }: { readonly draft: PromotionD
       </div>)}
     </div>
     <p className="mt-3 text-sm leading-6 text-fg-2">
-      {state.ready ? bt("필수 검사가 완료되었습니다. 미리 보기를 확인하고 게시하세요.", "Required checks passed. Review your preview before publishing.") : state.error}
+      {state.ready ? bt("필수 검사가 완료됐어요. 미리 보기를 확인하고 게시하세요.", "Required checks passed. Review your preview before publishing.") : state.error}
     </p>
-    <p className="mt-1 text-xs text-fg-3">{bt("표지와 작품 링크는 선택 사항입니다. 홍보 영상 유형에는 지원되는 영상 링크가 필요합니다.", "Cover and reading links are optional. Trailers require a supported video link.")}</p>
+    <p className="mt-1 text-xs text-fg-3">{bt("표지와 작품 링크는 선택 사항이에요. 홍보 영상 유형에는 지원되는 영상 링크가 필요해요.", "Cover and reading links are optional. Trailers require a supported video link.")}</p>
     <details className="mt-4 rounded-xl border border-line bg-card p-3" open>
       <summary className="min-h-11 cursor-pointer content-center text-sm font-semibold">{bt("독자에게 보일 소개 미리 보기", "Reader preview")}</summary>
       <article className="mt-3 grid min-w-0 grid-cols-[5rem_minmax(0,1fr)] gap-4 sm:grid-cols-[6rem_minmax(0,1fr)]">

@@ -438,7 +438,7 @@ describe("Studio linked 3D pass project archive", () => {
       archive: imported,
       authority,
       apply: () => false,
-    })).rejects.toThrow("owner 참조 일부를 되돌리지 못했습니다");
+    })).rejects.toThrow("owner 참조 일부를 되돌리지 못했어요");
     expect(order).toEqual([
       `install:${ownerA}`,
       `install:${ownerB}`,

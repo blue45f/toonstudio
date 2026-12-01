@@ -10,17 +10,17 @@ export async function decodeStudioAnimaticAudio(blob: Blob): Promise<AudioBuffer
   const audio = new Audio();
   try {
     const duration = await new Promise<number>((resolve, reject) => {
-      const timeout = setTimeout(() => reject(new Error("오디오 파일 정보를 읽는 시간이 초과되었습니다.")), 15000);
+      const timeout = setTimeout(() => reject(new Error("오디오 파일 정보를 읽는 시간이 초과됐어요.")), 15000);
       audio.preload = "metadata";
       audio.onloadedmetadata = () => { clearTimeout(timeout); resolve(audio.duration); };
-      audio.onerror = () => { clearTimeout(timeout); reject(new Error("이 브라우저에서 읽을 수 없는 오디오 파일입니다.")); };
+      audio.onerror = () => { clearTimeout(timeout); reject(new Error("이 브라우저에서 읽을 수 없는 오디오 파일이에요.")); };
       audio.src = url;
     });
-    if (!Number.isFinite(duration) || duration <= 0 || duration > 600) throw new Error("오디오는 최대 10분까지 가져올 수 있습니다.");
+    if (!Number.isFinite(duration) || duration <= 0 || duration > 600) throw new Error("오디오는 최대 10분까지 가져올 수 있어요.");
     const context = new AudioContext();
     try {
       const buffer = await context.decodeAudioData(await blob.arrayBuffer());
-      if (buffer.length * buffer.numberOfChannels * 4 > ANIMATIC_WORKSPACE_LIMITS.assetBytes) throw new Error("오디오의 압축 해제 크기가 256MB를 넘습니다.");
+      if (buffer.length * buffer.numberOfChannels * 4 > ANIMATIC_WORKSPACE_LIMITS.assetBytes) throw new Error("오디오의 압축 해제 크기가 256MB를 넘어요.");
       return buffer;
     } finally { await context.close().catch(() => undefined); }
   } finally {
@@ -50,7 +50,7 @@ export function useStudioAnimaticMedia(workspace: StudioAnimaticWorkspaceDocumen
           const reservedBytes = studioAnimaticPngDecodedBytes(bytes, ANIMATIC_WORKSPACE_LIMITS.assetBytes - decodedBytes);
           const bitmap = await createImageBitmap(blob);
           if (!active) { bitmap.close(); return; }
-          if (bitmap.width * bitmap.height * 4 !== reservedBytes) { bitmap.close(); throw new Error("PNG 헤더와 실제 이미지 크기가 다릅니다."); }
+          if (bitmap.width * bitmap.height * 4 !== reservedBytes) { bitmap.close(); throw new Error("PNG 헤더와 실제 이미지 크기가 달라요."); }
           decodedBytes += bitmap.width * bitmap.height * 4;
           images.set(ref.hash, bitmap);
         } else {
@@ -59,7 +59,7 @@ export function useStudioAnimaticMedia(workspace: StudioAnimaticWorkspaceDocumen
           decodedBytes += buffer.length * buffer.numberOfChannels * 4;
           audio.set(ref.hash, buffer);
         }
-        if (decodedBytes > ANIMATIC_WORKSPACE_LIMITS.assetBytes) throw new Error("미리보기에 필요한 이미지·오디오가 256MB를 넘습니다. 사용하지 않는 버전이나 트랙을 정리하세요.");
+        if (decodedBytes > ANIMATIC_WORKSPACE_LIMITS.assetBytes) throw new Error("미리보기에 필요한 이미지·오디오가 256MB를 넘어요. 사용하지 않는 버전이나 트랙을 정리하세요.");
       }
       if (active) setState({ images, audio, busy: false, error: null });
     })().catch((error: unknown) => {

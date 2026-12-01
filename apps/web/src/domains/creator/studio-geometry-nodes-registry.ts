@@ -186,9 +186,9 @@ function requireMesh(
   key: string
 ): StudioGeometryResult<StudioGeometryMesh> {
   const value = ctx.inputs[key];
-  if (!value) return studioGeometryFail("missing-input", `입력 "${key}" 가 연결되지 않았습니다.`);
+  if (!value) return studioGeometryFail("missing-input", `입력 "${key}" 가 연결되지 않았어요.`);
   if (value.kind !== "geometry") {
-    return studioGeometryFail("input-type-mismatch", `입력 "${key}" 는 지오메트리여야 합니다.`);
+    return studioGeometryFail("input-type-mismatch", `입력 "${key}" 는 지오메트리여야 해요.`);
   }
   return studioGeometryOk(value.mesh);
 }
@@ -198,9 +198,9 @@ function requirePoints(
   key: string
 ): StudioGeometryResult<StudioGeometryPoints> {
   const value = ctx.inputs[key];
-  if (!value) return studioGeometryFail("missing-input", `입력 "${key}" 가 연결되지 않았습니다.`);
+  if (!value) return studioGeometryFail("missing-input", `입력 "${key}" 가 연결되지 않았어요.`);
   if (value.kind !== "points") {
-    return studioGeometryFail("input-type-mismatch", `입력 "${key}" 는 포인트여야 합니다.`);
+    return studioGeometryFail("input-type-mismatch", `입력 "${key}" 는 포인트여야 해요.`);
   }
   return studioGeometryOk(value.points);
 }
@@ -227,7 +227,7 @@ const DEGREES_TO_RADIANS = Math.PI / 180;
 const cubeNode: StudioGeometryNodeDefinition = {
   type: "mesh-cube",
   label: "정육면체",
-  summary: "면마다 정점을 분리한 박스. 세그먼트를 올리면 면이 격자로 쪼개집니다.",
+  summary: "면마다 정점을 분리한 박스예요. 세그먼트를 올리면 면이 격자로 쪼개져요.",
   inputs: [],
   outputs: [socket("geometry", "지오메트리", "geometry")],
   params: [
@@ -246,7 +246,7 @@ const cubeNode: StudioGeometryNodeDefinition = {
 const sphereNode: StudioGeometryNodeDefinition = {
   type: "mesh-sphere",
   label: "UV 구",
-  summary: "위도·경도 격자 구. 극에서는 퇴화 삼각형을 만들지 않습니다.",
+  summary: "위도·경도 격자 구. 극에서는 퇴화 삼각형을 만들지 않아요.",
   inputs: [],
   outputs: [socket("geometry", "지오메트리", "geometry")],
   params: [
@@ -270,7 +270,7 @@ const sphereNode: StudioGeometryNodeDefinition = {
 const cylinderNode: StudioGeometryNodeDefinition = {
   type: "mesh-cylinder",
   label: "원기둥",
-  summary: "옆면 + 선택형 캡. 캡을 끄면 열린 튜브가 됩니다.",
+  summary: "옆면 + 선택형 캡. 캡을 끄면 열린 튜브가 돼요.",
   inputs: [],
   outputs: [socket("geometry", "지오메트리", "geometry")],
   params: [
@@ -296,7 +296,7 @@ const cylinderNode: StudioGeometryNodeDefinition = {
 const gridNode: StudioGeometryNodeDefinition = {
   type: "mesh-grid",
   label: "격자 평면",
-  summary: "XY 평면에 놓인 격자(법선 +Z). 압출·불리언의 프로파일 입력으로 씁니다.",
+  summary: "XY 평면에 놓인 격자(법선 +Z). 압출·불리언의 프로파일 입력으로 써요.",
   inputs: [],
   outputs: [socket("geometry", "지오메트리", "geometry")],
   params: [
@@ -322,7 +322,7 @@ const gridNode: StudioGeometryNodeDefinition = {
 const transformNode: StudioGeometryNodeDefinition = {
   type: "transform",
   label: "트랜스폼",
-  summary: "이동·회전(XYZ 오일러, 도)·스케일. 이동은 벡터 소켓으로 덮어쓸 수 있습니다.",
+  summary: "이동·회전(XYZ 오일러, 도)·스케일. 이동은 벡터 소켓으로 덮어쓸 수 있어요.",
   inputs: [
     socket("geometry", "지오메트리", "geometry"),
     socket("translation", "이동", "vector", true),
@@ -371,7 +371,7 @@ const transformNode: StudioGeometryNodeDefinition = {
 const joinNode: StudioGeometryNodeDefinition = {
   type: "join",
   label: "합치기",
-  summary: "두 지오메트리를 하나로 병합합니다(불리언이 아니라 단순 결합).",
+  summary: "두 지오메트리를 하나로 합쳐요. 불리언 연산이 아니라 단순히 이어 붙여요.",
   inputs: [socket("a", "A", "geometry"), socket("b", "B", "geometry", true)],
   outputs: [socket("geometry", "지오메트리", "geometry")],
   params: [],
@@ -382,7 +382,7 @@ const joinNode: StudioGeometryNodeDefinition = {
     const meshes: StudioGeometryMesh[] = [a.value];
     if (bValue) {
       if (bValue.kind !== "geometry") {
-        return studioGeometryFail("input-type-mismatch", '입력 "b" 는 지오메트리여야 합니다.');
+        return studioGeometryFail("input-type-mismatch", '입력 "b" 는 지오메트리여야 해요.');
       }
       meshes.push(bValue.mesh);
     }
@@ -394,7 +394,7 @@ const joinNode: StudioGeometryNodeDefinition = {
 const subdivideNode: StudioGeometryNodeDefinition = {
   type: "subdivide",
   label: "세분화(선형)",
-  summary: "삼각형을 중점으로 4등분합니다. 곡면 스무딩이 아니라 각진 채로 조밀해집니다.",
+  summary: "삼각형을 중점으로 4등분해요. 곡면을 매끄럽게 하는 게 아니라 각진 채로 촘촘해져요.",
   inputs: [socket("geometry", "지오메트리", "geometry"), socket("iterations", "반복", "int", true)],
   outputs: [socket("geometry", "지오메트리", "geometry")],
   params: [
@@ -419,7 +419,7 @@ const subdivideNode: StudioGeometryNodeDefinition = {
 const extrudeNode: StudioGeometryNodeDefinition = {
   type: "extrude",
   label: "압출(솔리디파이)",
-  summary: "정점 법선 방향으로 두께를 줍니다. 열린 면은 측면 벽이 생겨 닫힌 입체가 됩니다.",
+  summary: "정점 법선 방향으로 두께를 줘요. 열린 면은 측면 벽이 생겨 닫힌 입체가 돼요.",
   inputs: [
     socket("geometry", "지오메트리", "geometry"),
     socket("distance", "거리", "float", true),
@@ -448,7 +448,7 @@ const extrudeNode: StudioGeometryNodeDefinition = {
 const distributeNode: StudioGeometryNodeDefinition = {
   type: "distribute-points-on-faces",
   label: "면에 포인트 뿌리기",
-  summary: "면적 가중 시드 샘플링. 최소 간격을 보장하는 푸아송 디스크가 아닙니다.",
+  summary: "면적 가중 시드 샘플링. 최소 간격을 보장하는 푸아송 디스크가 아니에요.",
   inputs: [socket("geometry", "지오메트리", "geometry")],
   outputs: [socket("points", "포인트", "points")],
   params: [
@@ -472,7 +472,7 @@ const distributeNode: StudioGeometryNodeDefinition = {
 const instanceNode: StudioGeometryNodeDefinition = {
   type: "instance-on-points",
   label: "포인트에 인스턴스",
-  summary: "포인트마다 인스턴스 메시를 복제합니다(예산 상한 1024개).",
+  summary: "포인트마다 인스턴스 메시를 복제해요. 최대 1024개까지 만들어요.",
   inputs: [socket("instance", "인스턴스", "geometry"), socket("points", "포인트", "points")],
   outputs: [socket("geometry", "지오메트리", "geometry")],
   params: [
@@ -505,7 +505,7 @@ const booleanNode: StudioGeometryNodeDefinition = {
   type: "mesh-boolean",
   label: "불리언(평면)",
   summary:
-    "같은 평면 위 두 프로파일을 결합합니다. 임의 3D CSG 가 아니며 비평면 입력은 거부합니다.",
+    "같은 평면 위 두 프로파일을 결합해요. 임의 3D CSG 가 아니며 비평면 입력은 거부해요.",
   inputs: [socket("a", "A", "geometry"), socket("b", "B", "geometry")],
   outputs: [socket("geometry", "지오메트리", "geometry")],
   params: [
@@ -537,7 +537,7 @@ const booleanNode: StudioGeometryNodeDefinition = {
 const vectorNode: StudioGeometryNodeDefinition = {
   type: "value-vector",
   label: "벡터 값",
-  summary: "상수 벡터. 이동·노이즈 좌표 입력으로 씁니다.",
+  summary: "상수 벡터. 이동·노이즈 좌표 입력으로 써요.",
   inputs: [],
   outputs: [socket("vector", "벡터", "vector")],
   params: [
@@ -557,7 +557,7 @@ const vectorNode: StudioGeometryNodeDefinition = {
 const noiseNode: StudioGeometryNodeDefinition = {
   type: "noise-value",
   label: "노이즈 값",
-  summary: "시드 프랙탈 값 노이즈(옥타브 1~5). 좌표 벡터를 받아 [0,1) 실수를 냅니다.",
+  summary: "시드 프랙탈 값 노이즈(옥타브 1~5). 좌표 벡터를 받아 [0,1) 실수를 내요.",
   inputs: [socket("position", "좌표", "vector", true)],
   outputs: [socket("value", "값", "float")],
   params: [
@@ -582,7 +582,7 @@ const noiseNode: StudioGeometryNodeDefinition = {
 const randomNode: StudioGeometryNodeDefinition = {
   type: "random-value",
   label: "난수 값",
-  summary: "시드에서 뽑은 [min,max) 실수. 같은 시드는 항상 같은 값입니다.",
+  summary: "시드에서 뽑은 [min,max) 실수. 같은 시드는 항상 같은 값이에요.",
   inputs: [],
   outputs: [socket("value", "값", "float")],
   params: [
@@ -600,7 +600,7 @@ const randomNode: StudioGeometryNodeDefinition = {
 const attributeMathNode: StudioGeometryNodeDefinition = {
   type: "attribute-math",
   label: "속성 연산",
-  summary: "point 도메인 위치 속성에 벡터 산술을 적용합니다(0 나눗셈은 0).",
+  summary: "point 도메인 위치 속성에 벡터 연산을 적용해요. 0으로 나누면 결과는 0이에요.",
   inputs: [socket("geometry", "지오메트리", "geometry"), socket("b", "B", "vector", true)],
   outputs: [socket("geometry", "지오메트리", "geometry")],
   params: [
@@ -628,7 +628,7 @@ const attributeMathNode: StudioGeometryNodeDefinition = {
     if (rawOp === "dot" || rawOp === "length") {
       return studioGeometryFail(
         "unsupported-operation",
-        `${rawOp} 은 스칼라를 만들어 위치 속성으로 되돌릴 수 없습니다.`
+        `${rawOp} 은 스칼라를 만들어 위치 속성으로 되돌릴 수 없어요.`
       );
     }
     const b = inputVector(ctx, "b", [
@@ -656,7 +656,7 @@ const attributeMathNode: StudioGeometryNodeDefinition = {
 const outputNode: StudioGeometryNodeDefinition = {
   type: "output",
   label: "출력",
-  summary: "그래프의 결과를 읽어가는 종단 노드입니다.",
+  summary: "그래프의 결과를 읽어가는 종단 노드예요.",
   inputs: [socket("geometry", "지오메트리", "geometry")],
   outputs: [socket("geometry", "지오메트리", "geometry")],
   params: [],

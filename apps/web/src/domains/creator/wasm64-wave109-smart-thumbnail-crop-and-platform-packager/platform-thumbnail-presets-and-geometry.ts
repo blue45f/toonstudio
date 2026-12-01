@@ -348,7 +348,7 @@ function validateFiniteRect(rect: Rect2D, label: string): void {
     rect.width <= 0 ||
     rect.height <= 0
   ) {
-    throw new SmartThumbnailError("INVALID_BOX_SPEC", `${label}의 사각형 좌표·크기가 유효하지 않습니다.`);
+    throw new SmartThumbnailError("INVALID_BOX_SPEC", `${label}의 사각형 좌표·크기가 유효하지 않아요.`);
   }
 }
 
@@ -359,20 +359,20 @@ export function validateSourceSpec(source: SmartThumbnailSourceSpec): void {
     source.sourceWidthPx <= 0 ||
     source.sourceHeightPx <= 0
   ) {
-    throw new SmartThumbnailError("INVALID_SOURCE_DIMENSIONS", "원본 캔버스 가로·세로 크기는 양의 유한수여야 합니다.");
+    throw new SmartThumbnailError("INVALID_SOURCE_DIMENSIONS", "원본 캔버스 가로·세로 크기는 양의 유한수여야 해요.");
   }
   const canvasRect: Rect2D = { x: 0, y: 0, width: source.sourceWidthPx, height: source.sourceHeightPx };
   for (let i = 0; i < source.subjects.length; i += 1) {
     const s = source.subjects[i];
     if (!Number.isFinite(s.priority) || s.priority < 1 || s.priority > 10) {
-      throw new SmartThumbnailError("INVALID_SUBJECT_SPEC", `피사체(${s.subjectId})의 priority는 1~10 범위여야 합니다.`);
+      throw new SmartThumbnailError("INVALID_SUBJECT_SPEC", `피사체(${s.subjectId})의 priority는 1~10 범위여야 해요.`);
     }
     validateFiniteRect(s.faceBox, `피사체(${s.subjectId}) faceBox`);
     if (!Number.isFinite(s.eyeLinePoint.x) || !Number.isFinite(s.eyeLinePoint.y)) {
-      throw new SmartThumbnailError("INVALID_SUBJECT_SPEC", `피사체(${s.subjectId}) eyeLinePoint가 유한수가 아닙니다.`);
+      throw new SmartThumbnailError("INVALID_SUBJECT_SPEC", `피사체(${s.subjectId}) eyeLinePoint가 유한수가 아니에요.`);
     }
     if (!isRectContainedIn(s.faceBox, canvasRect)) {
-      throw new SmartThumbnailError("INVALID_SUBJECT_SPEC", `피사체(${s.subjectId}) faceBox가 원본 캔버스 영역을 벗어났습니다.`);
+      throw new SmartThumbnailError("INVALID_SUBJECT_SPEC", `피사체(${s.subjectId}) faceBox가 원본 캔버스 영역을 벗어났어요.`);
     }
     if (s.fullBodyBox) validateFiniteRect(s.fullBodyBox, `피사체(${s.subjectId}) fullBodyBox`);
   }

@@ -22,7 +22,7 @@ export async function loadOperationPolicy(client: PoolClient, lock: "read" | "sh
   const row = (await client.query<{ revision: number; payload: unknown; updated_at: Date }>(
     `SELECT revision,payload,updated_at FROM production_operation_policy WHERE id=1${suffix}`)).rows[0];
   const parsed = OperationPolicyDraftSchema.safeParse(row?.payload);
-  if (!row || !parsed.success) throw new ServiceUnavailableException("운영 정책이 준비되지 않았습니다. 관리자에게 문의해주세요.");
+  if (!row || !parsed.success) throw new ServiceUnavailableException("운영 정책이 준비되지 않았어요. 관리자에게 문의해주세요.");
   return { revision: row.revision, draft: parsed.data, updatedAt: row.updated_at.toISOString() };
 }
 /** In the same transaction as the quota-consuming command, preventing a mode-change race. */
@@ -35,7 +35,7 @@ export async function workspaceAdmissionPolicy(client: PoolClient) {
 }
 function preview(record: OperationPolicyRecord, input: OperationPolicyProposal): OperationPolicyPreview {
   if (record.revision !== input.expectedRevision) throw new ConflictException({ code: "operation_policy_conflict", currentRevision: record.revision,
-    message: "다른 관리자가 설정을 변경했습니다. 최신 내용을 다시 확인해주세요." });
+    message: "다른 관리자가 설정을 변경했어요. 최신 내용을 다시 확인해주세요." });
   const fingerprint = runtimeLicenseFingerprint();
   const changes: string[] = [];
   if (record.draft.mode !== input.draft.mode) changes.push(`운영 모드: ${record.draft.mode} → ${input.draft.mode}`);
@@ -44,7 +44,7 @@ function preview(record: OperationPolicyRecord, input: OperationPolicyProposal):
   }
   if (policyDigest(record.draft.releaseReview) !== policyDigest(input.draft.releaseReview)) changes.push("배포물 라이선스 검토 근거 변경");
   if (policyDigest(record.draft.featureReviews) !== policyDigest(input.draft.featureReviews)) changes.push("기능별 라이선스 검토 근거 변경");
-  changes.push("기존 회원·작품·파일은 보존됩니다. 결제·자동 가입·정기 청구는 활성화되지 않습니다.");
+  changes.push("기존 회원·작품·파일은 보존돼요. 결제·자동 가입·정기 청구는 활성화되지 않아요.");
   return { expectedRevision: record.revision,
     digest: policyDigest({ revision: record.revision, draft: input.draft, fingerprint }),
     blockedReasons: operationTransitionBlockers(input.draft, fingerprint, new Date()),
@@ -61,12 +61,12 @@ export class OperationPolicyRepository {
   }
   private async requireAdmin(client: PoolClient, actor: string): Promise<void> {
     const row = (await client.query<{ role: string }>(`SELECT role FROM "user" WHERE id=$1 AND status='active' FOR SHARE`, [actor])).rows[0];
-    if (row?.role !== "admin") throw new ForbiddenException("운영 모드는 서비스 관리자만 관리할 수 있습니다.");
+    if (row?.role !== "admin") throw new ForbiddenException("운영 모드는 서비스 관리자만 관리할 수 있어요.");
   }
   async publicPolicy(actor: string) {
     return this.transaction(async (client) => {
       const user = await client.query(`SELECT id FROM "user" WHERE id=$1 AND status='active'`, [actor]);
-      if (!user.rowCount) throw new ForbiddenException("로그인이 필요합니다.");
+      if (!user.rowCount) throw new ForbiddenException("로그인이 필요해요.");
       return resolveOperationPolicy(await loadOperationPolicy(client), runtimeLicenseFingerprint(), new Date());
     });
   }
@@ -93,7 +93,7 @@ export class OperationPolicyRepository {
         "SELECT request_digest,accepted_revision FROM production_operation_policy_receipt WHERE actor_user_id=$1 AND mutation_id=$2",
         [actor, input.mutationId])).rows[0];
       if (previous) {
-        if (previous.request_digest !== policyDigest(input)) throw new ConflictException("같은 요청 ID의 내용이 다릅니다.");
+        if (previous.request_digest !== policyDigest(input)) throw new ConflictException("같은 요청 ID의 내용이 달라요.");
         return { acceptedRevision: previous.accepted_revision };
       }
       const impact = preview(record, input);

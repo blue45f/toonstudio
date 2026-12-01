@@ -233,7 +233,7 @@ describe("Wave 80: 100% 온디바이스 연재 작화 연속성 로컬 가드레
     });
     const flip = res.findings.find((f) => f.kind === "chirality-flip");
     expect(flip?.severity).toBe("blocker");
-    expect(flip?.messageKo).toContain("3화 14컷에서 왼쪽 볼에 생긴 흉터가 이번 컷에서는 오른쪽으로 반전되었습니다");
+    expect(flip?.messageKo).toContain("3화 14컷에서 왼쪽 볼에 생긴 흉터가 이번 컷에서는 오른쪽으로 반전됐어요");
     expect(flip?.suggestedFix.targetValue).toBe("right");
   });
 

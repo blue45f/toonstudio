@@ -281,7 +281,7 @@ export function StudioWebGpuRadiancePanel(props: StudioWebGpuRadiancePanelProps)
           </div>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "20×12 CPU analytic SDF·휴리스틱 조명과 미컴파일 WGSL 설계를 비교합니다. 실제 JFA·Radiance Cascade 실행이나 GPU 결과와의 parity 검증은 하지 않았습니다.",
+              "20×12 CPU analytic SDF·휴리스틱 조명과 컴파일하지 않은 WGSL 설계를 비교해요. 실제 JFA·Radiance Cascade를 실행하거나 GPU 결과와 일치하는지(parity) 검증하지는 않았어요.",
               "Compares a 20×12 analytic CPU SDF/heuristic lighting example with uncompiled WGSL design. No executed JFA/radiance cascade solver or GPU output parity verification.",
             )}
           </p>
@@ -291,7 +291,7 @@ export function StudioWebGpuRadiancePanel(props: StudioWebGpuRadiancePanelProps)
           <span>{pick("초기값 복원", "Reset")}</span>
         </button>
       </header>
-      <p data-testid="radiance-example-scope" className="text-xs text-fg-2 [word-break:keep-all]">{pick("독립 CPU/SVG 예제입니다. 광선 수·계층 수는 조명 계수와 자원 계획에 쓰이며 GPU 할당·컴파일·제출·실측, 실제 원고 적용·영구 저장은 하지 않습니다.", "Independent CPU/SVG example. Ray/level counts drive heuristic coefficients and resource planning, without GPU allocation, compilation, submission, profiling, artwork mutation or persistence.")}</p>
+      <p data-testid="radiance-example-scope" className="text-xs text-fg-2 [word-break:keep-all]">{pick("독립된 CPU/SVG 예제예요. 광선 수와 계층 수는 조명 계수와 자원 계획에만 써요. GPU 할당, 컴파일, 제출, 실측은 하지 않고 실제 원고에 적용하거나 저장하지도 않아요.", "Independent CPU/SVG example. Ray/level counts drive heuristic coefficients and resource planning, without GPU allocation, compilation, submission, profiling, artwork mutation or persistence.")}</p>
       <div data-testid="radiance-delivery" className="text-xs text-fg-2" aria-live="polite">
         {delivery.status === "pending" ? pick("예제 수신 확인 대기", "Awaiting example recipient") : delivery.status === "failed" ? pick("예제 알림 실패", "Example notification failed") : delivery.status === "notified" ? pick("마지막 예제 수신 확인 · 원고 적용 아님", "Last example acknowledged · no artwork mutation") : pick("실제 원고 미연결 · 로컬 예제", "No artwork connection · local example")}
         {delivery.status === "failed" ? <button type="button" data-testid="radiance-scene-retry" onClick={delivery.retry} className={BTN_OUTLINE}>{pick("같은 예제 알림 재시도", "Retry example notification")}</button> : null}
@@ -351,10 +351,10 @@ export function StudioWebGpuRadiancePanel(props: StudioWebGpuRadiancePanelProps)
           </div>
           <div className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2">
             <SliderControl id={`${sliderPrefix}-cascades`} testId="slider-cascade-levels" label={pick("캐스케이드 깊이", "Cascade Depth")} valueText={`${cascadeLevels}`} min={MIN_CASCADE_LEVELS} max={MAX_CASCADE_LEVELS} step={1} value={cascadeLevels} onChange={handleChangeCascades} />
-            <SliderControl id={`${sliderPrefix}-rays`} testId="slider-base-rays" label={pick("C0 기본 광선 밀도", "C0 Base Rays")} valueText={`${baseRayCount}r`} min={MIN_BASE_RAY_COUNT} max={MAX_BASE_RAY_COUNT} step={2} value={baseRayCount} onChange={(v) => { commitScene({ ...currentInput, baseRayCount: v }, `기본 광선 밀도를 ${v}광선으로 변경했습니다.`, `Updated base ray count to ${v}.`); }} />
-            <SliderControl id={`${sliderPrefix}-penumbra`} testId="slider-penumbra-softness" label={pick("반그림자 부드러움", "Penumbra Softness")} valueText={penumbraSoftness.toFixed(2)} min={0.1} max={1.0} step={0.05} value={penumbraSoftness} onChange={(v) => { commitScene({ ...currentInput, penumbraSoftness: v }, `반그림자 부드러움을 ${v.toFixed(2)}로 조정했습니다.`, `Set penumbra softness to ${v.toFixed(2)}.`); }} />
-            <SliderControl id={`${sliderPrefix}-rim`} testId="slider-rim-cut" label={pick("셀 림라이트 컷", "Cel Rim Cut")} valueText={rimCutThreshold.toFixed(2)} min={0.15} max={0.9} step={0.05} value={rimCutThreshold} onChange={(v) => { commitScene({ ...currentInput, rimCutThreshold: v }, `셀 림라이트 컷 임계값을 ${v.toFixed(2)}로 변경했습니다.`, `Set cel rim cut threshold to ${v.toFixed(2)}.`); }} />
-            <SliderControl id={`${sliderPrefix}-bounce`} testId="slider-bounce-gi" label={pick("바운스 GI 강도", "Bounce GI Strength")} valueText={`${Math.round(bounceGiStrength * 100)}%`} min={0} max={1.5} step={0.05} value={bounceGiStrength} onChange={(v) => { commitScene({ ...currentInput, bounceGiStrength: v }, `바운스 색 번짐 강도를 ${Math.round(v * 100)}%로 조정했습니다.`, `Set bounce GI strength to ${Math.round(v * 100)}%.`); }} />
+            <SliderControl id={`${sliderPrefix}-rays`} testId="slider-base-rays" label={pick("C0 기본 광선 밀도", "C0 Base Rays")} valueText={`${baseRayCount}r`} min={MIN_BASE_RAY_COUNT} max={MAX_BASE_RAY_COUNT} step={2} value={baseRayCount} onChange={(v) => { commitScene({ ...currentInput, baseRayCount: v }, `기본 광선 밀도를 ${v}광선으로 변경했어요.`, `Updated base ray count to ${v}.`); }} />
+            <SliderControl id={`${sliderPrefix}-penumbra`} testId="slider-penumbra-softness" label={pick("반그림자 부드러움", "Penumbra Softness")} valueText={penumbraSoftness.toFixed(2)} min={0.1} max={1.0} step={0.05} value={penumbraSoftness} onChange={(v) => { commitScene({ ...currentInput, penumbraSoftness: v }, `반그림자 부드러움을 ${v.toFixed(2)}로 조정했어요.`, `Set penumbra softness to ${v.toFixed(2)}.`); }} />
+            <SliderControl id={`${sliderPrefix}-rim`} testId="slider-rim-cut" label={pick("셀 림라이트 컷", "Cel Rim Cut")} valueText={rimCutThreshold.toFixed(2)} min={0.15} max={0.9} step={0.05} value={rimCutThreshold} onChange={(v) => { commitScene({ ...currentInput, rimCutThreshold: v }, `셀 림라이트 컷 임계값을 ${v.toFixed(2)}로 변경했어요.`, `Set cel rim cut threshold to ${v.toFixed(2)}.`); }} />
+            <SliderControl id={`${sliderPrefix}-bounce`} testId="slider-bounce-gi" label={pick("바운스 GI 강도", "Bounce GI Strength")} valueText={`${Math.round(bounceGiStrength * 100)}%`} min={0} max={1.5} step={0.05} value={bounceGiStrength} onChange={(v) => { commitScene({ ...currentInput, bounceGiStrength: v }, `바운스 색 번짐 강도를 ${Math.round(v * 100)}%로 조정했어요.`, `Set bounce GI strength to ${Math.round(v * 100)}%.`); }} />
           </div>
         </div>
 
@@ -364,8 +364,8 @@ export function StudioWebGpuRadiancePanel(props: StudioWebGpuRadiancePanelProps)
             <span>{pick("주광원 위치 · 탈-바이올렛 OKLCH 색온도 프리셋", "Key Light Position & Non-Violet OKLCH Temperature")}</span>
           </div>
           <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-            <SliderControl id={`${sliderPrefix}-lx`} testId="slider-key-light-x" label={pick("주광원 X 좌표", "Key Light X")} valueText={keyLightX.toFixed(2)} min={0.06} max={0.94} step={0.02} value={keyLightX} onChange={(v) => { commitScene({ ...currentInput, keyLightX: v }, `주광원 X 좌표를 ${v.toFixed(2)}로 이동했습니다.`, `Moved key light X to ${v.toFixed(2)}.`); }} />
-            <SliderControl id={`${sliderPrefix}-ly`} testId="slider-key-light-y" label={pick("주광원 Y 좌표", "Key Light Y")} valueText={keyLightY.toFixed(2)} min={0.06} max={0.94} step={0.02} value={keyLightY} onChange={(v) => { commitScene({ ...currentInput, keyLightY: v }, `주광원 Y 좌표를 ${v.toFixed(2)}로 이동했습니다.`, `Moved key light Y to ${v.toFixed(2)}.`); }} />
+            <SliderControl id={`${sliderPrefix}-lx`} testId="slider-key-light-x" label={pick("주광원 X 좌표", "Key Light X")} valueText={keyLightX.toFixed(2)} min={0.06} max={0.94} step={0.02} value={keyLightX} onChange={(v) => { commitScene({ ...currentInput, keyLightX: v }, `주광원 X 좌표를 ${v.toFixed(2)}로 이동했어요.`, `Moved key light X to ${v.toFixed(2)}.`); }} />
+            <SliderControl id={`${sliderPrefix}-ly`} testId="slider-key-light-y" label={pick("주광원 Y 좌표", "Key Light Y")} valueText={keyLightY.toFixed(2)} min={0.06} max={0.94} step={0.02} value={keyLightY} onChange={(v) => { commitScene({ ...currentInput, keyLightY: v }, `주광원 Y 좌표를 ${v.toFixed(2)}로 이동했어요.`, `Moved key light Y to ${v.toFixed(2)}.`); }} />
           </div>
           <div className="flex flex-wrap gap-1.5" role="group" aria-label={pick("광원 색온도 프리셋", "Light temperature presets")}>
             {LIGHT_TEMPERATURE_PRESETS.map((preset) => (

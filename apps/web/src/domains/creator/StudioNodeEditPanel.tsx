@@ -67,7 +67,7 @@ export function StudioNodeEditPanel({
   const refinementStatus = refinementBusy
     ? "경로를 정리하는 중..."
     : refinementUnavailableReason
-      ?? "점을 줄여 경로를 가볍게 만들거나 곡선을 자연스럽게 다듬습니다.";
+      ?? "점을 줄여 경로를 가볍게 만들거나 곡선을 자연스럽게 다듬어요.";
 
   return (
     <div className="mt-2.5 space-y-2 rounded-xl border border-line bg-card/45 p-2.5">
@@ -77,7 +77,7 @@ export function StudioNodeEditPanel({
         <StudioToggleChip
           active={active}
           onClick={onToggle}
-          title={active ? "노드 편집을 끕니다." : "노드 편집을 켜고 선 위의 점을 조절합니다."}
+          title={active ? "노드 편집을 꺼요." : "노드 편집을 켜고 선 위의 점을 조절해요."}
         >
           <span className="inline-flex items-center gap-1">
             <Spline className="size-3" aria-hidden />
@@ -136,32 +136,32 @@ export function StudioNodeEditPanel({
 
           {!widthModeSupported && (
             <p className="text-[0.68rem] text-fg-3">
-              이 브러시는 필압 굵기를 표현하지 않아 &apos;굵기&apos; 모드가 화면에 반영되지 않습니다.
-              펜·G펜·마커 브러시에서 사용하세요.
+              이 브러시는 필압 굵기를 표현하지 않아서 &apos;굵기&apos; 모드가 화면에 반영되지 않아요.
+              펜, G펜, 마커 브러시에서 쓰세요.
             </p>
           )}
 
           {/* 사용법 힌트 — 편집할 점이 부족하면 대신 안내 */}
           {handleCount < 2 ? (
             <p role="status" className="text-[0.72rem] text-fg-3">
-              편집할 점이 부족합니다.
+              편집할 점이 부족해요.
             </p>
           ) : (
             <p className="text-[0.72rem] leading-relaxed text-fg-3" role="status">
-              핸들을 끌어 선의 모양을 바꾸고, 굵기 모드에서는 위아래로 끌어 필압을 조절합니다. 편집은
-              즉시 반영되며 ⌘Z로 되돌릴 수 있습니다.
+              핸들을 끌어 선의 모양을 바꾸고, 굵기 모드에서는 위아래로 끌어 필압을 조절해요. 편집은
+              바로 반영되고 ⌘Z로 되돌릴 수 있어요.
             </p>
           )}
           {tool === "smooth" && handleCount >= 2 && (
             <p className="text-[0.68rem] text-fg-3">
-              핸들을 고른 뒤 위로 끌면 더 부드럽게, 아래로 끌면 원본에 가깝게 다듬어집니다. 슬라이더는
-              다음 드래그의 시작 강도를 정합니다.
+              핸들을 고른 뒤 위로 끌면 더 부드럽게, 아래로 끌면 원본에 가깝게 다듬어져요. 슬라이더는
+              다음 드래그의 시작 강도를 정해요.
             </p>
           )}
         </>
       ) : (
         <p className="text-[0.72rem] leading-relaxed text-fg-3">
-          노드 편집을 시작하면 선 위에 조절 핸들이 나타납니다. 점을 옮기거나 굵기를 조절해 보세요.
+          노드 편집을 시작하면 선 위에 조절 핸들이 나타나요. 점을 옮기거나 굵기를 조절해 보세요.
         </p>
       )}
 
@@ -193,7 +193,7 @@ export function StudioNodeEditPanel({
               disabled={refinementDisabled}
               onClick={() => onRefine("simplify")}
               className={PANEL_CHIP_CLASS}
-              title={refinementUnavailableReason ?? "불필요한 점을 줄여 경로를 가볍게 만듭니다."}
+              title={refinementUnavailableReason ?? "필요 없는 점을 줄여 경로를 가볍게 만들어요."}
             >
               단순화
             </button>
@@ -202,7 +202,7 @@ export function StudioNodeEditPanel({
               disabled={refinementDisabled}
               onClick={() => onRefine("smooth")}
               className={PANEL_CHIP_CLASS}
-              title={refinementUnavailableReason ?? "경로의 꺾임을 자연스러운 곡선으로 다듬습니다."}
+              title={refinementUnavailableReason ?? "경로의 꺾인 부분을 자연스러운 곡선으로 다듬어요."}
             >
               부드럽게
             </button>
@@ -235,7 +235,7 @@ export function StudioNodeEditPanel({
               id="studio-node-refinement-selection-help"
               className="text-[0.65rem] leading-relaxed text-fg-3"
             >
-              선택 도구로 전환합니다. Esc를 누르면 선택을 취소할 수 있어요.
+              선택 도구로 바뀌어요. Esc를 누르면 선택을 취소할 수 있어요.
             </p>
           ) : null}
         </section>

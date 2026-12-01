@@ -6,8 +6,8 @@ settings:
 
 overrides:
   glob@>=9.0.0 <14.0.2: 14.0.2
-  minimatch@<4: file:patches/minimatch-3-security
-  minimatch@>=4 <11: file:patches/minimatch-10-security
+  minimatch@<4: 3.1.5
+  minimatch@>=4 <11: 10.2.6
   minimatch@>=11.0.0 <11.0.1: 11.0.1
   follow-redirects@>=1.16.0 <1.16.2: 1.16.2
   handlebars: '>=4.7.10'
@@ -27,9 +27,8 @@ overrides:
   fast-uri@>=3.0.0 <3.1.9: 3.1.9
   socket.io-parser@>=4.0.0 <4.2.7: 4.2.7
   socket.io: 4.8.4
-  brace-expansion@>=3.0.0 <5.0.12: 5.0.12
+  brace-expansion@<5.0.12: 5.0.12
   node-forge: '>=1.4.0'
-  braces@>=3.0.0 <3.0.4: file:patches/braces
   engine.io@>=6.6.0 <6.6.10: 6.6.10
   js-yaml@>=4.0.0 <4.3.2: 4.3.2
   postcss@>=8.0.0 <8.5.23: 8.5.23
@@ -75,8 +74,11 @@ patchedDependencies:
   '@pixiv/three-vrm@3.5.5': 4eb550f0a96bf28d0cb4ce73226a939a1c21188b7d4fbf67aec1363aba8c6ee4
   '@react-three/fiber@9.6.1': 68f1cb873dce662afa8148b10c5896d9e74acdcf70313881d944c1588be4c222
   ag-psd@31.0.1: 45b44b0b2c25317b0030248e3145d7abfd4e40c1620b98fc4a211b45341e6d2c
+  braces@3.0.3: 08a8df7a89fac0c773bc078d483681205e9ddef64bc8f1932b4f3297d1b8e6d2
   ktx2-encoder@0.6.0: 20ab5cce62142bddaf85f69af8a41633b64f264f931b3ef71c8a57c3e0de5c74
   manifold-3d@3.5.1: 53990fc6cbf1cc1a3839a32a88a8a1d4b76e28d2699332b21e2afeca78e466ad
+  minimatch@10.2.6: 4a460eb5e6d091fe67972731d765e191b41a9edad2584a3793aa221ca56ca181
+  minimatch@3.1.5: aca1d8399af2982e5768804674be5b9e960aca1163ca31ae6516db8e30699822
   openskp@1.3.0: 68b4e19d0b31d0fad5f13ae1e86d54b0e45a31ddc749fee45735a5dd5b01ddf1
   p5.brush@2.2.1: 6b307bc36f52c10edfb448c81f93799eeba30e77015abf4031960ce9907a78cb
 
@@ -5061,8 +5063,8 @@ packages:
     resolution: {integrity: sha512-Vh3dmFbc4wZeox7M9I/0L9GfFd83Su4+yCck/OF9Gi/P/dAHn0RT7X4K9R7gMNMhDck3DvhR6QXsnQdjjgwNvQ==}
     engines: {node: 20 || >=22}
 
-  braces@file:patches/braces:
-    resolution: {directory: patches/braces, type: directory}
+  braces@3.0.3:
+    resolution: {integrity: sha512-yQbXgO/OSZVD2IsiLlro+7Hf6Q18EJrKSEsdoMzKePKXct3gvD8oLcOQdIzGupr5Fj+EDe8gO/lxc1BzfMpxvA==}
     engines: {node: '>=8'}
 
   bresenham-zingl@0.2.8:
@@ -7291,6 +7293,10 @@ packages:
   minimalistic-assert@1.0.1:
     resolution: {integrity: sha512-UtJcAD4yEaGtjPezWuO9wC4nwUnVH/8/Im3yEHQP4b67cXlD/Qr9hdITCU1xDbSEXg2XKNaP8jsReV7vQd00/A==}
 
+  minimatch@10.2.6:
+    resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
+    engines: {node: 18 || 20 || >=22}
+
   minimatch@11.0.1:
     resolution: {integrity: sha512-t+Vn6DX4wPCxS23y03C0uhF7S1jpi1GfqPrnlEipCJaA2ykiNbMkVlDutZtmvLfRcUN6R8AYVlzTsQrT4RZoLQ==}
     engines: {node: 18 || 20 || >=22}
@@ -7299,12 +7305,8 @@ packages:
     resolution: {integrity: sha512-KCFkfyjqerNlSstjlhIGNXIKZGA/6O4V4RlhZ+Dsr621SPPw0mzlypE9D9ZOoPiVefHID+j7/XuMMlqfD/F60Q==}
     engines: {node: 20 || >=22}
 
-  minimatch@file:patches/minimatch-10-security:
-    resolution: {directory: patches/minimatch-10-security, type: directory}
-    engines: {node: 18 || 20 || >=22}
-
-  minimatch@file:patches/minimatch-3-security:
-    resolution: {directory: patches/minimatch-3-security, type: directory}
+  minimatch@3.1.5:
+    resolution: {integrity: sha512-VgjWUsnnT6n+NUk6eZq77zeFdpW2LWDzP6zFGrCbHXiYNul5Dzqk2HHQ5uFH2DNW5Xbp8+jVzaeNt94ssEEl4w==}
 
   minimist@1.2.8:
     resolution: {integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==}
@@ -13193,7 +13195,7 @@ snapshots:
     dependencies:
       balanced-match: 4.0.4
 
-  braces@file:patches/braces:
+  braces@3.0.3(patch_hash=08a8df7a89fac0c773bc078d483681205e9ddef64bc8f1932b4f3297d1b8e6d2):
     dependencies:
       fill-range: 7.1.1
 
@@ -14091,7 +14093,7 @@ snapshots:
       eslint: 10.15.0(jiti@2.7.0)
       eslint-import-context: 0.1.9(unrs-resolver@1.12.2)
       is-glob: 4.0.3
-      minimatch: file:patches/minimatch-10-security
+      minimatch: 10.2.6(patch_hash=4a460eb5e6d091fe67972731d765e191b41a9edad2584a3793aa221ca56ca181)
       semver: 7.8.6
       stable-hash-x: 0.2.0
       unrs-resolver: 1.12.2
@@ -14115,7 +14117,7 @@ snapshots:
       hasown: 2.0.4
       jsx-ast-utils: 3.3.5
       language-tags: 1.0.9
-      minimatch: file:patches/minimatch-3-security
+      minimatch: 3.1.5(patch_hash=aca1d8399af2982e5768804674be5b9e960aca1163ca31ae6516db8e30699822)
       object.fromentries: 2.0.8
       safe-regex-test: 1.1.0
       string.prototype.includes: 2.0.1
@@ -14632,7 +14634,7 @@ snapshots:
       fs.realpath: 1.0.0
       inflight: 1.0.6
       inherits: 2.0.4
-      minimatch: file:patches/minimatch-3-security
+      minimatch: 3.1.5(patch_hash=aca1d8399af2982e5768804674be5b9e960aca1163ca31ae6516db8e30699822)
       once: 1.4.0
       path-is-absolute: 1.0.1
 
@@ -15532,7 +15534,7 @@ snapshots:
 
   micromatch@4.0.8:
     dependencies:
-      braces: file:patches/braces
+      braces: 3.0.3(patch_hash=08a8df7a89fac0c773bc078d483681205e9ddef64bc8f1932b4f3297d1b8e6d2)
       picomatch: 2.3.2
 
   mikktspace@1.1.1: {}
@@ -15581,6 +15583,10 @@ snapshots:
 
   minimalistic-assert@1.0.1: {}
 
+  minimatch@10.2.6(patch_hash=4a460eb5e6d091fe67972731d765e191b41a9edad2584a3793aa221ca56ca181):
+    dependencies:
+      brace-expansion: 5.0.12
+
   minimatch@11.0.1:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.0
@@ -15591,11 +15597,7 @@ snapshots:
       '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.0.13
 
-  minimatch@file:patches/minimatch-10-security:
-    dependencies:
-      brace-expansion: 5.0.12
-
-  minimatch@file:patches/minimatch-3-security:
+  minimatch@3.1.5(patch_hash=aca1d8399af2982e5768804674be5b9e960aca1163ca31ae6516db8e30699822):
     dependencies:
       brace-expansion: 5.0.12
 
@@ -17459,7 +17461,7 @@ snapshots:
 
   type-coverage-core@2.31.2(typescript@6.0.3):
     dependencies:
-      minimatch: file:patches/minimatch-10-security
+      minimatch: 10.2.6(patch_hash=4a460eb5e6d091fe67972731d765e191b41a9edad2584a3793aa221ca56ca181)
       normalize-path: 3.0.0
       tslib: 2.9.1
       tsutils: 3.21.0(typescript@6.0.3)

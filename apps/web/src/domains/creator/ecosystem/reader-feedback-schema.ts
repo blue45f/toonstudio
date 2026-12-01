@@ -74,7 +74,7 @@ const targetSchema = z.strictObject({
   title: titleSchema,
   episode: z.number().int().min(1).max(LIMITS.maxEpisode).nullable(),
 }).refine((target) => (target.kind === "manual") === (target.id === null), {
-  message: "manual 대상만 id가 없어야 합니다.",
+  message: "manual 대상만 id가 없어야 해요.",
   path: ["id"],
 });
 
@@ -84,7 +84,7 @@ const cutPointSchema = z.strictObject({
   /** 독자가 본 전체 컷 수. 패키지에서 알 수 있을 때만 있다. */
   cutCount: z.number().int().min(1).max(LIMITS.maxCut).nullable(),
 }).refine((point) => point.cutCount === null || point.cut <= point.cutCount, {
-  message: "컷 번호가 전체 컷 수보다 큽니다.",
+  message: "컷 번호가 전체 컷 수보다 커요.",
   path: ["cut"],
 });
 
@@ -103,7 +103,7 @@ const readingSchema = z.discriminatedUnion("status", [
 ]);
 
 const emotionsSchema = z.array(z.enum(READER_EMOTION_IDS)).max(LIMITS.maxEmotions)
-  .refine((emotions) => new Set(emotions).size === emotions.length, { message: "감정 태그가 중복됩니다." });
+  .refine((emotions) => new Set(emotions).size === emotions.length, { message: "감정 태그가 중복돼요." });
 
 export const readerFeedbackResponseSchema = z.strictObject({
   /**
@@ -120,7 +120,7 @@ export const readerFeedbackResponseSchema = z.strictObject({
   comment: commentSchema,
   spoiler: z.boolean(),
 }).refine((response) => hasAnyAnswer(response), {
-  message: "내용이 없는 응답입니다.",
+  message: "내용이 없는 응답이에요.",
   path: ["ratings"],
 });
 

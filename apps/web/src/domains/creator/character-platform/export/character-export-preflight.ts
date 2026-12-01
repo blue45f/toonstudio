@@ -137,7 +137,7 @@ function ensureDimensions(width: number, height: number): void {
   ) {
     throw new CharacterExportPreflightError(
       "invalid-dimensions",
-      `내보내기 크기는 1~${MAX_EXPORT_EDGE}px의 정수여야 합니다.`,
+      `내보내기 크기는 1~${MAX_EXPORT_EDGE}px의 정수여야 해요.`,
     );
   }
 }
@@ -156,12 +156,12 @@ function semanticPassStatus(
 ): CharacterExportPassPlan {
   const feature = report.features.find((item) => item.id === "semantic-psd");
   if (feature?.status === "supported") {
-    return plan(pass, "planned", "공식 시맨틱 파츠에서 직접 생성합니다.");
+    return plan(pass, "planned", "공식 시맨틱 파츠에서 직접 생성해요.");
   }
   if (feature?.status === "partial") {
-    return plan(pass, "conditional", "모델의 메시·재질 구조에 따라 생략될 수 있습니다.");
+    return plan(pass, "conditional", "모델의 메시·재질 구조에 따라 생략될 수 있어요.");
   }
-  return plan(pass, "skipped", "이 모델에서 분리 가능한 파츠 구조를 찾지 못했습니다.");
+  return plan(pass, "skipped", "이 모델에서 분리 가능한 파츠 구조를 찾지 못했어요.");
 }
 
 function psdPassPlan(
@@ -173,16 +173,16 @@ function psdPassPlan(
   const ready = report.grade !== "viewer";
   if (pass === "beauty") {
     return ready
-      ? plan(pass, "planned", "현재 카메라의 캐릭터 미리보기를 저장합니다.")
-      : plan(pass, "skipped", "캐릭터 렌더가 아직 준비되지 않았습니다.");
+      ? plan(pass, "planned", "현재 카메라의 캐릭터 미리보기를 저장해요.")
+      : plan(pass, "skipped", "캐릭터 렌더가 아직 준비되지 않았어요.");
   }
   if (pass === "surface-paint") {
     const feature = report.features.find((item) => item.id === "surface-paint");
     if (feature?.status !== "supported") {
-      return plan(pass, "skipped", feature?.reason ?? "표면 채색을 사용할 수 없습니다.");
+      return plan(pass, "skipped", feature?.reason ?? "표면 채색을 사용할 수 없어요.");
     }
-    if (hasSurfacePaint === true) return plan(pass, "planned", "현재 표면 채색 레이어를 저장합니다.");
-    return plan(pass, "conditional", "표면 채색 픽셀이 있을 때만 레이어를 만듭니다.");
+    if (hasSurfacePaint === true) return plan(pass, "planned", "현재 표면 채색 레이어를 저장해요.");
+    return plan(pass, "conditional", "표면 채색 픽셀이 있을 때만 레이어를 만들어요.");
   }
   if (pass === "line-hair") {
     if (createHairLayer === false) return plan(pass, "skipped", "머리카락 그룹 분리를 끄면 머리 선을 따로 그리지 않습니다.");
@@ -197,8 +197,8 @@ function psdPassPlan(
   }
   if (pass === "flat" || pass === "shadow" || pass === "highlight" || pass === "line-outer" || pass === "line-inner") {
     return ready
-      ? plan(pass, "conditional", "현재 재질과 렌더 상태에서 유효한 픽셀이 있을 때 생성합니다.")
-      : plan(pass, "skipped", "캐릭터 렌더가 아직 준비되지 않았습니다.");
+      ? plan(pass, "conditional", "현재 재질과 렌더 상태에서 유효한 픽셀이 있을 때 생성해요.")
+      : plan(pass, "skipped", "캐릭터 렌더가 아직 준비되지 않았어요.");
   }
   return semanticPassStatus(pass, report);
 }
@@ -230,8 +230,8 @@ export function createCharacterExportPreflight(
   const passes = input.format === "png"
     ? Object.freeze([
         compatibility.grade === "viewer"
-          ? plan("beauty", "skipped", "캐릭터 렌더가 아직 준비되지 않았습니다.")
-          : plan("beauty", "planned", "현재 카메라의 캐릭터 이미지를 저장합니다."),
+          ? plan("beauty", "skipped", "캐릭터 렌더가 아직 준비되지 않았어요.")
+          : plan("beauty", "planned", "현재 카메라의 캐릭터 이미지를 저장해요."),
       ])
     : Object.freeze(PSD_PASS_ORDER.map((passId) => psdPassPlan(passId, compatibility, input.hasSurfacePaint, input.createHairLayer)));
   const plannedCount = passes.filter((item) => item.status === "planned").length;
@@ -249,30 +249,30 @@ export function createCharacterExportPreflight(
       : "tile-worker";
   const warnings: CharacterExportPreflightWarning[] = [];
   if (compatibility.grade === "viewer") {
-    warnings.push({ code: "model-not-ready", message: "캐릭터 렌더가 준비되지 않아 출력할 수 없습니다." });
+    warnings.push({ code: "model-not-ready", message: "캐릭터 렌더가 준비되지 않아 출력할 수 없어요." });
   } else if (compatibility.grade !== "canonical" && (compatibility.partialCount > 0 || compatibility.unsupportedCount > 0)) {
     warnings.push({
       code: "compatibility-limited",
-      message: `현재 모델은 ${compatibility.label}입니다. 일부 PSD 레이어가 생략될 수 있습니다.`,
+      message: `현재 모델 호환 등급: ${compatibility.label}. 일부 PSD 레이어가 빠질 수 있어요.`,
     });
   }
   if (strategy === "tile-worker") {
     warnings.push({
       code: "high-memory",
-      message: `예상 작업 메모리 ${formatCharacterBytes(estimatedResidentBytes)} · 타일 Worker 방식으로 처리합니다.`,
+      message: `예상 작업 메모리 ${formatCharacterBytes(estimatedResidentBytes)} · 타일 Worker 방식으로 처리해요.`,
     });
   }
   if (input.format === "psd" && input.hasSurfacePaint !== true) {
-    warnings.push({ code: "surface-paint-empty", message: "표면 채색 픽셀이 없으면 해당 레이어는 생략됩니다." });
+    warnings.push({ code: "surface-paint-empty", message: "표면 채색 픽셀이 없으면 해당 레이어는 생략돼요." });
   }
   if (input.transparent) {
-    warnings.push({ code: "transparent-background", message: "배경은 투명 알파로 저장됩니다." });
+    warnings.push({ code: "transparent-background", message: "배경은 투명 알파로 저장돼요." });
   }
   const hairPass = passes.find((entry) => entry.pass === "mask-hair");
   if (input.format === "psd" && input.createHairLayer !== false) {
     warnings.push({ code: "hair-split-conditional", message: hairPass?.status === "skipped"
       ? `헤어 분리 생략: ${hairPass.reason}`
-      : "실제 밑색과 보이는 머리카락이 있을 때만 머리카락 그룹(선 · 음영 · 밑색)을 나눕니다. 머리카락의 툰 외곽선이 그린 안쪽 선만 그 그룹으로 옮기고, 툰 외곽선이 없는 머리카락이면 선을 옮기지 않습니다." });
+      : "실제 밑색과 보이는 머리카락이 있을 때만 머리카락 그룹(선, 음영, 밑색)을 나눠요. 머리카락의 툰 외곽선이 그린 안쪽 선만 그 그룹으로 옮기고, 툰 외곽선이 없는 머리카락이면 선을 옮기지 않아요." });
   }
 
   return Object.freeze({
@@ -322,8 +322,8 @@ export function evaluateShaperPresetServerAssetUpdates(
     outdatedAssetIds: Object.freeze(outdatedAssetIds),
     summaryKo:
       outdatedAssetIds.length === 0
-        ? "모든 파츠 에셋 버전 최신 호환"
-        : `에셋 업데이트 권장 ${outdatedAssetIds.length}건 (${outdatedAssetIds.join(", ")})`,
+        ? "모든 파츠 소재가 최신 버전과 호환돼요"
+        : `소재 업데이트 권장 ${outdatedAssetIds.length}건 (${outdatedAssetIds.join(", ")})`,
   });
 }
 

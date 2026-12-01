@@ -604,7 +604,7 @@ export function executeRoleAutopilot(input: RoleAutopilotRunInput): RoleAutopilo
         titleKo: step.titleKo,
         status: "locked-manual",
         savedHoursPerWeek: 0,
-        outputDetailKo: "수동 오버라이드 잠금이 설정되어 AI 자동 실행을 건너뛰고 작가 수동 작업본을 유지했습니다.",
+        outputDetailKo: "수동 오버라이드 잠금이 설정되어 AI 자동 실행을 건너뛰고 작가 수동 작업본을 유지했어요.",
         manualOverridePreserved: true,
       };
     }
@@ -632,7 +632,7 @@ export function executeRoleAutopilot(input: RoleAutopilotRunInput): RoleAutopilo
     lockedStepCount,
     stepResults,
     metrics,
-    deliverableSummaryKo: `${profile.labelKo} 원클릭 자동화(${executedStepCount}/${profile.steps.length}단계 실행, 수동 잠금 ${lockedStepCount}건)로 주당 약 ${estimatedWeeklySavedHours.toFixed(1)}시간 절감을 산출했습니다.`,
+    deliverableSummaryKo: `${profile.labelKo} 원클릭 자동화(${executedStepCount}/${profile.steps.length}단계 실행, 수동 잠금 ${lockedStepCount}건)로 주당 약 ${estimatedWeeklySavedHours.toFixed(1)}시간 절감을 산출했어요.`,
   };
 }
 

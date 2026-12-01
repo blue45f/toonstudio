@@ -57,7 +57,7 @@ export function usePlayJournal() {
     const favorites = current.favorites.includes(game) ? current.favorites.filter((id) => id !== game) : [...current.favorites, game].slice(-40);
     const next = { ...current, favorites };
     setJournal(next);
-    setWarning(writeJournal(next) ? "" : "저장 공간을 사용할 수 없어 즐겨찾기는 새로고침 후 유지되지 않습니다.");
+    setWarning(writeJournal(next) ? "" : "저장 공간을 사용할 수 없어 즐겨찾기는 새로고침 후 유지되지 않아요.");
   };
   return { journal, toggleFavorite, warning };
 }

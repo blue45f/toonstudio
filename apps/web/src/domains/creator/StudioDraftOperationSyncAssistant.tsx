@@ -472,7 +472,7 @@ export function StudioDraftOperationSyncAssistant({
           ) : null}
 
           <p className="mt-3 text-xs leading-relaxed text-fg-3">
-            기기 복구 저장, 변경 단위 서버 승인, 서버 원고 버전은 서로 다른 보호 단계입니다. 충돌이나 권한 문제가 생기면 자동 덮어쓰기 대신 버전·복구 확인 흐름을 사용합니다.
+            기기 복구 저장, 변경 단위 서버 승인, 서버 원고 버전은 서로 다른 보호 단계예요. 충돌이나 권한 문제가 생기면 자동으로 덮어쓰지 않고 ‘버전·복구 확인’으로 안내해요.
           </p>
         </div>
   ) : null;

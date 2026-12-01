@@ -357,7 +357,7 @@ describe("5. 증명 영수증 JSON & Markdown 내보내기", () => {
 
   it("exportHotspotParityMarkdown이 검증 전/후 상태를 마크다운 표와 증명 다이제스트로 출력한다", () => {
     const before = exportHotspotParityMarkdown(createInitialHotspotSession("km16-pigment-mix"), "ko");
-    expect(before).toContain("아직 Verify 단계를 실행하지 않았다");
+    expect(before).toContain("아직 Verify 단계를 실행하지 않았어요");
 
     const after = exportHotspotParityMarkdown(runFullVerifiedPortFlow("km16-pigment-mix"), "ko");
     expect(after).toContain("sha-fnv32-");

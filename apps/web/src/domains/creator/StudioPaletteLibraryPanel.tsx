@@ -689,7 +689,7 @@ export function StudioPaletteLibraryPanel({
       <div className="mb-2">
         <p className="text-xs font-semibold text-fg">내 팔레트</p>
         <p className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3">
-          GPL·Adobe·JASC·CSS·JSON을 한 곳에서 교환합니다.
+          GPL, Adobe, JASC, CSS, JSON 팔레트를 한곳에서 주고받아요.
         </p>
       </div>
 

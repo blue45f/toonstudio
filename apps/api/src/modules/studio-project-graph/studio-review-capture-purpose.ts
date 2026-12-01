@@ -25,7 +25,7 @@ export async function authorizeStudioReviewCaptureBootstrap(client: PoolClient, 
   capture: StudioReviewPreviewCapture, projectId: string, input: CreateStudioArtifact | CreateStudioProjectGraph): Promise<void> {
   const source = await loadStudioReviewCaptureSource(client, actor, capture.workId, capture.writeContext);
   if (source.revision !== capture.sourceServerRevision || studioReviewPreviewDigest(source.doc) !== capture.sourceContentDigest) {
-    throw new ConflictException("저장 원고가 변경됐습니다. 최신 원고를 다시 캡처하세요.");
+    throw new ConflictException("저장 원고가 변경됐어요. 최신 원고를 다시 캡처하세요.");
   }
   assertStudioReviewCaptureBootstrapShape(capture, projectId, input);
 }
@@ -38,6 +38,6 @@ export function assertStudioReviewCaptureBootstrapShape(capture: StudioReviewPre
     || input.artifact.kind !== "review-snapshot" || canonicalJson(input.artifact.scope) !== canonicalJson({ projectId })
     || input.initialRevision.id !== `review-initial-${digest}` || input.initialRevision.rootGraphHash !== capture.sourceContentDigest
     || input.initialRevision.blobRefs.length !== 0) {
-    throw new ForbiddenException("검수 캡처 목적의 원고만 만들 수 있습니다.");
+    throw new ForbiddenException("검수 캡처 목적의 원고만 만들 수 있어요.");
   }
 }

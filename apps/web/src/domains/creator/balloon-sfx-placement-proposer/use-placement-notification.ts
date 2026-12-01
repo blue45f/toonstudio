@@ -39,7 +39,7 @@ export function usePlacementNotification<T>(callback?: (value: T) => void | Prom
 
 export function usePlacementClipboard() {
   return usePlacementNotification<string>((text) => {
-    if (typeof navigator === "undefined" || typeof navigator.clipboard?.writeText !== "function") throw new Error("클립보드를 지원하지 않습니다.");
+    if (typeof navigator === "undefined" || typeof navigator.clipboard?.writeText !== "function") throw new Error("클립보드를 지원하지 않아요.");
     return navigator.clipboard.writeText(text);
   });
 }

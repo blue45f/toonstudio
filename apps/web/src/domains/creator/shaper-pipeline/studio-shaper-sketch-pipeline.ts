@@ -185,7 +185,7 @@ function validateSketch(sketch: unknown, role: string): StudioSketchInput {
     throw new StudioSketchPipelineError(
       "uploading",
       "invalid-input",
-      `${role} 스케치 입력이 올바르지 않습니다.`,
+      `${role} 스케치 입력이 올바르지 않아요.`,
     );
   }
   return candidate as StudioSketchInput;
@@ -206,32 +206,32 @@ export async function runStudioSketchToModelPipeline(
     steps.push({ stage, enteredAt: clock(), detail });
   };
 
-  enter("uploading", "정면·측면 스케치를 업로드합니다.");
+  enter("uploading", "정면·측면 스케치를 업로드해요.");
   const raw = (input ?? {}) as { front?: unknown; side?: unknown };
   const front = validateSketch(raw.front, "정면");
   const side = validateSketch(raw.side, "측면");
   if (front.view !== "front" || side.view !== "side") {
-    throw new StudioSketchPipelineError("uploading", "invalid-input", "정면/측면 구도가 뒤바뀌었습니다.");
+    throw new StudioSketchPipelineError("uploading", "invalid-input", "정면/측면 구도가 뒤바뀌었어요.");
   }
 
   let analysis: StudioSketchAnalysis;
-  enter("analyzing", "스케치에서 체형·의상 정보를 분석합니다.");
+  enter("analyzing", "스케치에서 체형·의상 정보를 분석해요.");
   try {
     analysis = await provider.analyze({ front, side });
   } catch (error) {
-    throw new StudioSketchPipelineError("analyzing", "provider-failed", `분석 단계에서 오류가 발생했습니다: ${String(error)}`);
+    throw new StudioSketchPipelineError("analyzing", "provider-failed", `분석 단계에서 오류가 발생했어요: ${String(error)}`);
   }
 
   let model: StudioSketchCharacterModel;
-  enter("generating", "분석 결과를 3D 캐릭터 모델로 생성합니다.");
+  enter("generating", "분석 결과를 3D 캐릭터 모델로 생성해요.");
   try {
     model = await provider.generate(analysis, { front, side });
   } catch (error) {
-    throw new StudioSketchPipelineError("generating", "provider-failed", `생성 단계에서 오류가 발생했습니다: ${String(error)}`);
+    throw new StudioSketchPipelineError("generating", "provider-failed", `생성 단계에서 오류가 발생했어요: ${String(error)}`);
   }
 
-  enter("registering", "생성된 모델을 데생 인형 시스템에 등록합니다.");
-  enter("done", "파이프라인이 완료되었습니다.");
+  enter("registering", "생성된 모델을 데생 인형 시스템에 등록해요.");
+  enter("done", "파이프라인이 완료됐어요.");
   return { steps, model };
 }
 
@@ -255,7 +255,7 @@ export function adaptSketchModelToMannequinRegistration(
 ): StudioMannequinRegistration {
   const trimmed = displayName.trim();
   if (trimmed.length === 0) {
-    throw new StudioSketchPipelineError("registering", "invalid-input", "등록할 캐릭터 이름이 비어 있습니다.");
+    throw new StudioSketchPipelineError("registering", "invalid-input", "등록할 캐릭터 이름이 비어 있어요.");
   }
   const seed = hashSketchSeed(`${model.modelId}|${trimmed}`);
   return {
@@ -324,7 +324,7 @@ export function applyStudioShaperPosePreset(
   poseId: StudioShaperPosePresetId,
 ): StudioPoseReferenceOutputParams {
   if (!STUDIO_SHAPER_POSE_PRESET_IDS.includes(poseId)) {
-    throw new StudioSketchPipelineError("generating", "invalid-input", `알 수 없는 포즈 프리셋입니다: ${String(poseId)}`);
+    throw new StudioSketchPipelineError("generating", "invalid-input", `알 수 없는 포즈 프리셋이에요: ${String(poseId)}`);
   }
   const seed = posePresetSeed(poseId);
   const cameraByPose: Record<StudioShaperPosePresetId, { angle: number; elevation: number }> = {

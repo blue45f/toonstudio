@@ -276,11 +276,11 @@ export function StudioToonSiliconPanel(props: StudioToonSiliconPanelProps): Reac
       const maybePromise = props.onPlanChange(nextPlan);
       if (maybePromise && typeof maybePromise.catch === "function") {
         void maybePromise.catch(() => {
-          setStatusMessage(pick("상위 상태 동기화 콜백에서 오류가 발생했습니다.", "Plan change callback reported an error."));
+          setStatusMessage(pick("상위 상태 동기화 콜백에서 오류가 발생했어요.", "Plan change callback reported an error."));
         });
       }
     } catch {
-      setStatusMessage(pick("상위 상태 동기화 콜백에서 오류가 발생했습니다.", "Plan change callback reported an error."));
+      setStatusMessage(pick("상위 상태 동기화 콜백에서 오류가 발생했어요.", "Plan change callback reported an error."));
     }
   };
 
@@ -295,7 +295,7 @@ export function StudioToonSiliconPanel(props: StudioToonSiliconPanelProps): Reac
   const handleSelectSilicon = (item: ModernSiliconProfile): void => {
     applyPatch(
       { siliconId: item.id },
-      `${item.nameKo} 기준으로 CPU·WebGPU·NPU/TPU 배정표를 갱신했습니다.`,
+      `${item.nameKo} 기준으로 CPU·WebGPU·NPU/TPU 배정표를 갱신했어요.`,
       `Updated 3-unit dispatch plan for ${item.nameEn}.`,
     );
   };
@@ -316,15 +316,15 @@ export function StudioToonSiliconPanel(props: StudioToonSiliconPanelProps): Reac
       try {
         await props.onExportJson(planJson, plan);
       } catch {
-        setStatusMessage(pick("JSON 내보내기 콜백 처리 중 오류가 발생했습니다.", "Export callback failed."));
+        setStatusMessage(pick("JSON 내보내기 콜백 처리 중 오류가 발생했어요.", "Export callback failed."));
         return;
       }
     }
 
     setStatusMessage(
       clipboardCopied
-        ? pick(`${plan.siliconProfile.shortLabel} ToonSilicon 배정 매니페스트 JSON을 복사했습니다.`, `Copied ${plan.siliconProfile.shortLabel} ToonSilicon dispatch manifest JSON.`)
-        : pick("클립보드 접근이 제한되어 아래 JSON 미리보기를 열었습니다.", "Clipboard unavailable; opened the JSON manifest preview below."),
+        ? pick(`${plan.siliconProfile.shortLabel} ToonSilicon 배정 매니페스트 JSON을 복사했어요.`, `Copied ${plan.siliconProfile.shortLabel} ToonSilicon dispatch manifest JSON.`)
+        : pick("클립보드 접근이 제한되어 아래 JSON 미리보기를 열었어요.", "Clipboard unavailable; opened the JSON manifest preview below."),
     );
   };
 
@@ -339,7 +339,7 @@ export function StudioToonSiliconPanel(props: StudioToonSiliconPanelProps): Reac
     setShowJsonPreview(false);
     const { plan: nextPlan } = exportToonSiliconPlanJson(defaults);
     notifyPlanChange(nextPlan);
-    setStatusMessage(pick("ToonSilicon 8대 실리콘 배정 설정을 초기값으로 되돌렸습니다.", "Reset ToonSilicon dispatch settings to defaults."));
+    setStatusMessage(pick("ToonSilicon 8대 실리콘 배정 설정을 초기값으로 되돌렸어요.", "Reset ToonSilicon dispatch settings to defaults."));
   };
 
   const { computeUnits, runtimeBoundary, siliconProfile } = plan;
@@ -385,7 +385,7 @@ export function StudioToonSiliconPanel(props: StudioToonSiliconPanelProps): Reac
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "8대 모던 실리콘의 CPU SIMD · WebGPU · NPU/TPU 3대 연산 유닛 배정과 6대 ToonStudio 워크로드 실행 경로를 설계합니다.",
+              "최신 실리콘 8종에서 CPU SIMD, WebGPU, NPU/TPU 연산 유닛 배정과 ToonStudio 워크로드 6종의 실행 경로를 설계해요.",
               "Plans 3-unit CPU SIMD, WebGPU, and NPU/TPU dispatch and 6 ToonStudio workload routes across 8 modern silicon targets.",
             )}
           </p>
@@ -439,7 +439,7 @@ export function StudioToonSiliconPanel(props: StudioToonSiliconPanelProps): Reac
                 type="button"
                 data-testid={`toon-silicon-env-${env}`}
                 aria-pressed={state.environment === env}
-                onClick={() => applyPatch({ environment: env }, `계획 대상 환경을 '${ENV_LABELS[env].ko}'로 바꿨습니다. 실제 환경은 전환하지 않습니다.`, `Selected '${ENV_LABELS[env].en}' as the plan target; the actual runtime is unchanged.`)}
+                onClick={() => applyPatch({ environment: env }, `계획 대상 환경을 '${ENV_LABELS[env].ko}'로 바꿨어요. 실제 환경은 전환하지 않아요.`, `Selected '${ENV_LABELS[env].en}' as the plan target; the actual runtime is unchanged.`)}
                 className={`${state.environment === env ? BTN_ACTIVE : BTN_OUTLINE} justify-start text-left`}
               >
                 {isEn ? ENV_LABELS[env].en : ENV_LABELS[env].ko}
@@ -453,7 +453,7 @@ export function StudioToonSiliconPanel(props: StudioToonSiliconPanelProps): Reac
                 type="button"
                 data-testid={`toon-silicon-memory-${mode}`}
                 aria-pressed={state.memoryMode === mode}
-                onClick={() => applyPatch({ memoryMode: mode }, `메모리 주소 모드를 '${MEMORY_LABELS[mode].ko}'로 전환했습니다.`, `Switched memory address mode to '${MEMORY_LABELS[mode].en}'.`)}
+                onClick={() => applyPatch({ memoryMode: mode }, `메모리 주소 모드를 '${MEMORY_LABELS[mode].ko}'로 전환했어요.`, `Switched memory address mode to '${MEMORY_LABELS[mode].en}'.`)}
                 className={state.memoryMode === mode ? BTN_ACTIVE : BTN_OUTLINE}
               >
                 {isEn ? MEMORY_LABELS[mode].en : MEMORY_LABELS[mode].ko}
@@ -549,7 +549,7 @@ export function StudioToonSiliconPanel(props: StudioToonSiliconPanelProps): Reac
             {pick("6대 ToonStudio 워크로드 최적 디스패치 경로표", "6 ToonStudio Workload Optimal Dispatch Routes")}
           </div>
           <span className="text-[11px] text-fg-3 [word-break:keep-all]">
-            {pick("워크로드를 선택하면 상단 3유닛 도해가 즉시 갱신됩니다.", "Select a workload to inspect its 3-unit balance above.")}
+            {pick("워크로드를 선택하면 상단 3유닛 도해가 즉시 갱신돼요.", "Select a workload to inspect its 3-unit balance above.")}
           </span>
         </div>
 
@@ -565,7 +565,7 @@ export function StudioToonSiliconPanel(props: StudioToonSiliconPanelProps): Reac
                 onClick={() =>
                   applyPatch(
                     { focusWorkloadId: route.workloadId },
-                    `'${route.nameKo}' 워크로드의 3유닛 부하 분산과 텐서 정렬 경로를 표시합니다.`,
+                    `'${route.nameKo}' 워크로드의 3유닛 부하 분산과 텐서 정렬 경로를 표시해요.`,
                     `Focused 3-unit balance and tensor route for '${route.nameEn}'.`,
                   )
                 }

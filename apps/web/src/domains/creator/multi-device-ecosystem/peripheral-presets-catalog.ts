@@ -28,7 +28,7 @@ export const STYLUS_PRESSURE_PRESETS: Readonly<
     minOutput: 0.1,
     maxOutput: 1,
     labelKo: "가볍게 (손목 부담 최소)",
-    summaryKo: "살짝만 대도 선 굵기가 빠르게 살아나 장시간 연재 작업에 편합니다.",
+    summaryKo: "살짝만 대도 선 굵기가 빠르게 살아나 장시간 연재 작업에 편해요.",
   }),
   balanced: Object.freeze({
     preset: "balanced",
@@ -37,7 +37,7 @@ export const STYLUS_PRESSURE_PRESETS: Readonly<
     minOutput: 0.06,
     maxOutput: 1,
     labelKo: "표준 균형 (G펜 기본)",
-    summaryKo: "입력 필압을 선형에 가깝게 반영해 선화 강약 조절이 일정합니다.",
+    summaryKo: "입력 필압을 선형에 가깝게 반영해 선화 강약 조절이 일정해요.",
   }),
   heavy: Object.freeze({
     preset: "heavy",
@@ -46,7 +46,7 @@ export const STYLUS_PRESSURE_PRESETS: Readonly<
     minOutput: 0.04,
     maxOutput: 1,
     labelKo: "묵직하게 (정밀 세선)",
-    summaryKo: "초반 가는 선을 넓게 확보해 세밀한 털·눈동자 묘사에 유리합니다.",
+    summaryKo: "초반 가는 선을 넓게 확보해 세밀한 털·눈동자 묘사에 유리해요.",
   }),
 });
 
@@ -137,7 +137,7 @@ export const WEBHID_CONTROLLER_PRESETS: Readonly<
     id: "tourbox-neo-elite",
     displayName: "TourBox Neo / Elite",
     vendorIdHex: "0x0483",
-    descriptionKo: "노브·스크롤·다이얼 3축으로 브러시 크기, 캔버스 회전, 타임라인 프레임 이동을 조작합니다.",
+    descriptionKo: "노브, 스크롤, 다이얼 3축으로 브러시 크기, 캔버스 회전, 타임라인 프레임 이동을 조작해요.",
     bindings: Object.freeze([
       Object.freeze({ controlId: "knob.cw", controlLabelKo: "노브 시계", actionId: "brush.size+", actionLabelKo: "브러시 크기 +2px", stepValue: 2 }),
       Object.freeze({ controlId: "knob.ccw", controlLabelKo: "노브 반시계", actionId: "brush.size-", actionLabelKo: "브러시 크기 -2px", stepValue: -2 }),
@@ -151,7 +151,7 @@ export const WEBHID_CONTROLLER_PRESETS: Readonly<
     id: "loupedeck-ct-live",
     displayName: "Loupedeck CT / Live",
     vendorIdHex: "0x2ec2",
-    descriptionKo: "6개 촉각 다이얼과 LCD 터치 패드로 불투명도·색온도·레이어·3D 카메라를 제어합니다.",
+    descriptionKo: "6개 촉각 다이얼과 LCD 터치 패드로 불투명도, 색온도, 레이어, 3D 카메라를 제어해요.",
     bindings: Object.freeze([
       Object.freeze({ controlId: "dial.1", controlLabelKo: "좌상 다이얼", actionId: "brush.size", actionLabelKo: "브러시 굵기 조절", stepValue: 2 }),
       Object.freeze({ controlId: "dial.2", controlLabelKo: "좌중 다이얼", actionId: "brush.opacity", actionLabelKo: "브러시 불투명도", stepValue: 5 }),

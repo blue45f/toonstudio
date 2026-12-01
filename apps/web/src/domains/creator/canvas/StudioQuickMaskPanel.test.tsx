@@ -101,7 +101,7 @@ describe("StudioQuickMaskPanel", () => {
 
   it("surfaces mode-specific and busy status copy", () => {
     const { rerender } = render(<StudioQuickMaskPanel {...props({ brushMode: "erase" })} />);
-    expect(screen.getByRole("status").textContent).toContain("선택 영역에서 빠집니다");
+    expect(screen.getByRole("status").textContent).toContain("선택 영역에서 빠져요");
     rerender(<StudioQuickMaskPanel {...props({ busy: true })} />);
     expect(screen.getByRole("status").textContent).toContain("변환하는 중");
   });

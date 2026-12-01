@@ -87,7 +87,7 @@ export type StudioRolePipelineManagement = z.infer<typeof StudioRolePipelineMana
 
 export const studioRolePipelineGroupStage = (groupId: StudioRolePipelineGroupId): StudioRolePipelineStageId => {
   const stage = STUDIO_ROLE_PIPELINE_STAGES.find((entry) => entry.groupIds.includes(groupId));
-  if (!stage) throw new Error("제작 레이어 그룹의 정본 공정이 없습니다.");
+  if (!stage) throw new Error("제작 레이어 그룹의 정본 공정이 없어요.");
   return stage.id;
 };
 export function studioRolePipelineControlledTargetIds(pipeline: StudioRolePipelineState | null | undefined): readonly string[] {

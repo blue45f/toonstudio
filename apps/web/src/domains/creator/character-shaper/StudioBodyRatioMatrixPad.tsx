@@ -10,7 +10,8 @@ import {
   HAIR_COLOR_TOKEN_PRESETS,
   SIDE_HAIR_PART_OPTIONS,
   WEBTOON_21_BODY_SLIDER_SPECS,
-  WEBTOON_BODY_GIRTH_PENDING_REASON,
+  WEBTOON_BODY_GIRTH_SLIDER_IDS,
+  WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON,
   WEBTOON_BODY_RIG_SLIDER_IDS,
   createDefaultBodyAndHairState,
   resolveBodyMatrixTo21Sliders,
@@ -18,6 +19,7 @@ import {
   switchThreePartHairStyle,
   type BodySliderGroupId,
   type StudioWebtoonBodyAndHairState,
+  type WebtoonBodySliderId,
 } from "./studio-webtoon-21-body-and-3part-hair";
 
 import { cn } from "@/shared/lib/utils";
@@ -27,6 +29,8 @@ export interface StudioBodyRatioMatrixPadProps {
   readonly disabled?: boolean;
   readonly hairEditor?: ReactNode;
   readonly className?: string;
+  /** 둘레를 바꿀 스킨 메시가 없는 모델이면 그 이유. 둘레 슬라이더 12개를 잠그고 이 문구를 보여 준다. */
+  readonly girthLockReason?: string | null;
   readonly onChange: (next: StudioWebtoonBodyAndHairState) => void;
 }
 
@@ -50,6 +54,7 @@ export function StudioBodyRatioMatrixPad({
   disabled = false,
   className,
   hairEditor,
+  girthLockReason = null,
   onChange,
 }: StudioBodyRatioMatrixPadProps) {
   const [activeTab, setActiveTab] = useState<"body" | "hair">("body");
@@ -69,6 +74,8 @@ export function StudioBodyRatioMatrixPad({
     () => WEBTOON_21_BODY_SLIDER_SPECS.filter((spec) => spec.group === bodyGroup),
     [bodyGroup],
   );
+  const isLocked = (id: WebtoonBodySliderId) =>
+    !WEBTOON_BODY_RIG_SLIDER_IDS.has(id) || (girthLockReason !== null && WEBTOON_BODY_GIRTH_SLIDER_IDS.has(id));
 
   const commitMatrix = (muscularityX: number, fullnessY: number) => {
     if (disabled) return;
@@ -246,13 +253,13 @@ export function StudioBodyRatioMatrixPad({
           </div>
 
           <div className="mt-2 space-y-1.5">
-            {visibleSliders.some((spec) => !WEBTOON_BODY_RIG_SLIDER_IDS.has(spec.id)) ? (
+            {visibleSliders.some((spec) => isLocked(spec.id)) ? (
               <p id={pendingReasonId} className="rounded-lg border border-line/80 bg-panel px-2.5 py-1.5 text-[0.6875rem] text-fg-3">
-                {WEBTOON_BODY_GIRTH_PENDING_REASON}
+                {girthLockReason ?? WEBTOON_BODY_GIRTH_UNAVAILABLE_REASON}
               </p>
             ) : null}
             {visibleSliders.map((spec) => {
-              const applied = WEBTOON_BODY_RIG_SLIDER_IDS.has(spec.id);
+              const applied = !isLocked(spec.id);
               return (
               <label key={spec.id} className={cn("block rounded-lg border border-line/80 bg-panel px-2.5 py-1.5", !applied && "opacity-60")}>
                 <div className="flex items-center justify-between text-xs">

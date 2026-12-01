@@ -69,7 +69,7 @@ describe("검수 메타데이터 모형의 보안 경계", () => {
   it("UI와 JSON도 공유 불가·암호화 미실행 상태를 명시한다", () => {
     render(<StudioLoomOfflineCollabPanel />);
     expect(screen.getByTestId("e2ee-verification-badge").textContent).toContain("공유 불가");
-    expect(screen.getByTestId("e2ee-review-url").textContent).toContain("생성하지 않습니다");
+    expect(screen.getByTestId("e2ee-review-url").textContent).toContain("생성하지 않아요");
     const { payload } = exportLoomOfflineCollabJson();
     expect(payload.runtimeEvidence).toMatchObject({ opfsWritePerformed: false, sqliteWalPersisted: false, encryptionPerformed: false, keyMaterialGenerated: false, realtimeNetworkConnected: false });
     expect(payload.realtimeCollab.e2eeVerification.valid).toBe(false);

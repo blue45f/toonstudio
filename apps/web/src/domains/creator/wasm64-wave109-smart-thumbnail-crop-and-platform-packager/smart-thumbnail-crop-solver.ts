@@ -496,10 +496,10 @@ function solveSinglePresetCrop(
 
   const lowResolutionWarning = finalEval.upscaleRatio > options.upscaleWarningThreshold;
   const warningsKo: string[] = [];
-  if (!finalEval.primaryFaceFullyContained) warningsKo.push("주연 얼굴 일부가 크롭 영역 밖으로 벗어났습니다.");
-  if (finalEval.primaryEyeOccludedByUiBadge) warningsKo.push("플랫폼 UI 배지 영역이 주연 시선 좌표를 가립니다.");
+  if (!finalEval.primaryFaceFullyContained) warningsKo.push("주연 얼굴 일부가 크롭 영역 밖으로 벗어났어요.");
+  if (finalEval.primaryEyeOccludedByUiBadge) warningsKo.push("플랫폼 UI 배지 영역이 주연 시선 좌표를 가려요.");
   if (lowResolutionWarning) {
-    warningsKo.push(`업스케일 배율(${finalEval.upscaleRatio.toFixed(2)}배)이 권장 한계(${options.upscaleWarningThreshold.toFixed(1)}배)를 초과합니다.`);
+    warningsKo.push(`업스케일 배율(${finalEval.upscaleRatio.toFixed(2)}배)이 권장 한계(${options.upscaleWarningThreshold.toFixed(1)}배)를 초과해요.`);
   }
 
   return {
@@ -532,7 +532,7 @@ export function computeNaiveCenterCrop(
 ): { readonly cropWindow: Rect2D; readonly primaryFaceContainedRatio: number; readonly primaryFaceFullyContained: boolean } {
   validateSourceSpec(sourceSpec);
   const preset = PLATFORM_THUMBNAIL_PRESETS[presetId];
-  if (!preset) throw new SmartThumbnailError("UNKNOWN_PRESET_ID", `알 수 없는 프리셋입니다: ${String(presetId)}`);
+  if (!preset) throw new SmartThumbnailError("UNKNOWN_PRESET_ID", `알 수 없는 프리셋이에요: ${String(presetId)}`);
 
   const { maxWidth, maxHeight } = computeMaxInscribedSize(sourceSpec.sourceWidthPx, sourceSpec.sourceHeightPx, preset.targetAspectRatio);
   const cropWindow: Rect2D = {
@@ -557,7 +557,7 @@ export function solveSmartThumbnailCrops(
 ): SmartThumbnailCropSolution {
   validateSourceSpec(sourceSpec);
   if (presetIds.length === 0) {
-    throw new SmartThumbnailError("EMPTY_PRESET_LIST", "최소 1개 이상의 플랫폼 프리셋을 지정해야 합니다.");
+    throw new SmartThumbnailError("EMPTY_PRESET_LIST", "최소 1개 이상의 플랫폼 프리셋을 지정해야 해요.");
   }
   const resolvedOptions: Required<SmartThumbnailSolverOptions> = {
     upscaleWarningThreshold: options?.upscaleWarningThreshold ?? 2.0,
@@ -576,7 +576,7 @@ export function solveSmartThumbnailCrops(
 
   for (let i = 0; i < presetIds.length; i += 1) {
     const preset = PLATFORM_THUMBNAIL_PRESETS[presetIds[i]];
-    if (!preset) throw new SmartThumbnailError("UNKNOWN_PRESET_ID", `알 수 없는 플랫폼 프리셋입니다: ${String(presetIds[i])}`);
+    if (!preset) throw new SmartThumbnailError("UNKNOWN_PRESET_ID", `알 수 없는 플랫폼 프리셋이에요: ${String(presetIds[i])}`);
     const solved = solveSinglePresetCrop(sourceSpec, preset, sortedSubjects, resolvedOptions);
     crops.push(solved);
     if (!solved.primaryFaceFullyContained) allPrimaryFacesContained = false;

@@ -452,8 +452,8 @@ export function summarizeDualThemeAuditKo(
 
   const summaryParagraphKo =
     verification.beforeDefectCount === 0
-      ? `총 ${result.remediatedInput.cuts.length}개 컷을 4종 독자 뷰어(라이트 페이퍼·세피아 페이퍼·다크 슬레이트·OLED 트루블랙)에서 검사한 결과, 투명 여백 효과음 사라짐·OLED 암부 뭉개짐·눈부심 급전환·말풍선 대비 미달이 모두 0건으로 확인됐습니다.`
-      : `총 ${result.remediatedInput.cuts.length}개 컷에서 검출된 ${verification.beforeDefectCount}건의 출고 위험을 원본 픽셀 손상 없이 외곽 림·백킹 플레이트 ${elementPatches.length}건과 완충 거터 ${gutterRamps.length}건으로 교정했습니다. 보정 뒤 4종 뷰어 최저 대비는 WCAG ${verification.minWcagAcrossAllThemesAfter.toFixed(2)}:1, APCA |Lc| ${verification.minApcaAbsLcAcrossAllThemesAfter.toFixed(1)}입니다.`;
+      ? `총 ${result.remediatedInput.cuts.length}개 컷을 4종 독자 뷰어(라이트 페이퍼·세피아 페이퍼·다크 슬레이트·OLED 트루블랙)에서 검사한 결과, 투명 여백 효과음 사라짐·OLED 암부 뭉개짐·눈부심 급전환·말풍선 대비 미달이 모두 0건으로 확인됐어요.`
+      : `총 ${result.remediatedInput.cuts.length}개 컷에서 검출된 ${verification.beforeDefectCount}건의 출고 위험을 원본 픽셀 손상 없이 외곽 림·백킹 플레이트 ${elementPatches.length}건과 완충 거터 ${gutterRamps.length}건으로 교정했어요. 보정 뒤 4종 뷰어 최저 대비는 WCAG ${verification.minWcagAcrossAllThemesAfter.toFixed(2)}:1, APCA |Lc| ${verification.minApcaAbsLcAcrossAllThemesAfter.toFixed(1)} 수준이에요.`;
 
   const defectCodes: readonly DualThemeDefectCode[] = [
     "dark-mode-ink-vanish",
@@ -484,7 +484,7 @@ export function summarizeDualThemeAuditKo(
     if (r) appliedFixesKo.push(`[${r.fromCutId}->${r.toCutId}] ${r.rationaleKo}`);
   }
   if (appliedFixesKo.length === 0) {
-    appliedFixesKo.push("추가 보정 레이어 없이 원본 그대로 출고 기준을 충족합니다.");
+    appliedFixesKo.push("추가 보정 레이어 없이 원본 그대로 출고 기준을 충족해요.");
   }
 
   const checklistKo: readonly string[] = [

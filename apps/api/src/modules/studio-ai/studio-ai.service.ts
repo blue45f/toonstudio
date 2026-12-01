@@ -267,7 +267,7 @@ function providerFailure(
             ? "FREE_AI_PROVIDER_QUOTA_EXHAUSTED"
             : "AI_BILLING_QUOTA_EXHAUSTED",
           message: classification.kind === STUDIO_AI_FREE_QUOTA_FAILOVER_REASON
-            ? "이 무료 AI 제공자의 사용량이 소진됐습니다. 다음 무료 제공자를 확인합니다."
+            ? "이 무료 AI 제공자의 사용량이 소진됐어요. 다음 무료 제공자를 확인해요."
             : "AI 제공자의 잔액 또는 패키지 사용 한도가 소진됐어요.",
         },
         HttpStatus.TOO_MANY_REQUESTS,
@@ -370,7 +370,7 @@ function dailyQuotaExceededException(): HttpException {
   return new HttpException(
     {
       code: "FREE_AI_POOL_EXHAUSTED",
-      message: "오늘의 자동 무료 AI 사용량이 모두 소진되었습니다. 개인 무료 API 키를 입력하거나 UTC 자정 이후 다시 시도하세요.",
+      message: "오늘의 자동 무료 AI 사용량이 모두 소진됐어요. 개인 무료 API 키를 입력하거나 UTC 자정 이후 다시 시도하세요.",
       settingsHref: "/settings/ai",
     },
     HttpStatus.TOO_MANY_REQUESTS,
@@ -551,8 +551,8 @@ export class StudioAiService {
       throw new ServiceUnavailableException({
         code: "FREE_AI_POOL_UNAVAILABLE",
         message: providerPreference === "auto"
-          ? "자동 무료 AI가 아직 연결되지 않았습니다. 개인 무료 API 키를 입력하면 계속 사용할 수 있습니다."
-          : "선택한 무료 AI 제공자가 준비되지 않았습니다. 자동 선택이나 개인 무료 API 키를 이용하세요.",
+          ? "자동 무료 AI가 아직 연결되지 않았어요. 개인 무료 API 키를 입력하면 계속 사용할 수 있어요."
+          : "선택한 무료 AI 제공자가 준비되지 않았어요. 자동 선택이나 개인 무료 API 키를 이용하세요.",
         settingsHref: "/settings/ai",
       });
     }
@@ -973,7 +973,7 @@ export class StudioAiService {
             throw new HttpException(
               {
                 code: "FREE_AI_POOL_EXHAUSTED",
-                message: "연결된 자동 무료 AI 제공자가 모두 무료 한도 또는 요청 제한 상태입니다. 개인 무료 API 키를 입력하거나 제한 해제 후 다시 시도하세요.",
+                message: "연결된 자동 무료 AI 제공자가 모두 무료 한도 또는 요청 제한 상태예요. 개인 무료 API 키를 입력하거나 제한 해제 후 다시 시도하세요.",
                 settingsHref: "/settings/ai",
               },
               HttpStatus.TOO_MANY_REQUESTS,

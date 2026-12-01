@@ -27,6 +27,6 @@ describe("작품에 포함되는 저장 선택", () => {
   it("손상된 저장 선택은 가져오기 중에 조용히 삭제하지 않는다", () => {
     const invalid = project();
     Object.assign(invalid.pagesList[0]!.elements[0]!.savedSelections, { items: [{ id: "bad", name: "손상", selection: null }] });
-    expect(() => parseStudioProjectFile(invalid)).toThrow("저장 선택");
+    expect(() => parseStudioProjectFile(invalid)).toThrow("저장한 선택");
   });
 });

@@ -456,7 +456,7 @@ export class CreatorEcosystemService {
         status: "not_configured",
         items: [],
         sourceUrl: DATA4LIBRARY_SOURCE,
-        message: "도서관 정보나루 API 인증키가 없어 공식 사이트 연결만 제공합니다.",
+        message: "도서관 정보나루 API 인증키가 없어 공식 사이트 연결만 제공해요.",
       };
     }
     const url = new URL("https://data4library.kr/api/libSrchByBook");
@@ -492,7 +492,7 @@ export class CreatorEcosystemService {
         status: "unavailable",
         items: [],
         sourceUrl: DATA4LIBRARY_SOURCE,
-        message: "도서관 정보나루 응답 크기가 허용 범위를 초과했습니다.",
+        message: "도서관 정보나루 응답 크기가 허용 범위를 초과했어요.",
       };
     }
     let items: ReturnType<typeof parseLibraryHoldingsXml>;
@@ -511,7 +511,7 @@ export class CreatorEcosystemService {
       items,
       sourceUrl: DATA4LIBRARY_SOURCE,
       fetchedAt: new Date().toISOString(),
-      message: "소장 정보는 제공기관 수집 시점 기준입니다. 실제 대출 가능 여부는 해당 도서관에서 확인해 주세요.",
+      message: "소장 정보는 제공기관 수집 시점 기준이에요. 실제 대출 가능 여부는 해당 도서관에서 확인해 주세요.",
     };
   }
 

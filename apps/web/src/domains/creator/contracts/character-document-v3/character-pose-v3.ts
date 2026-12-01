@@ -101,61 +101,61 @@ function bounded01(value: number): boolean {
 }
 
 function assertId(value: string, field: string): void {
-  if (!ID.test(value)) throw new CharacterPoseV3Error("CHARACTER_POSE_ID_INVALID", `${field} 형식이 올바르지 않습니다.`);
+  if (!ID.test(value)) throw new CharacterPoseV3Error("CHARACTER_POSE_ID_INVALID", `${field} 형식이 올바르지 않아요.`);
 }
 
 export function validateCharacterPoseDocumentV3(
   input: CharacterPoseDocumentV3,
 ): CharacterPoseDocumentV3 {
   if (input.schemaVersion !== CHARACTER_POSE_DOCUMENT_VERSION) {
-    throw new CharacterPoseV3Error("CHARACTER_POSE_VERSION_UNSUPPORTED", "지원하지 않는 Pose 문서 버전입니다.");
+    throw new CharacterPoseV3Error("CHARACTER_POSE_VERSION_UNSUPPORTED", "지원하지 않는 Pose 문서 버전이에요.");
   }
   assertId(input.poseId, "poseId");
   if (!Number.isSafeInteger(input.generationId) || input.generationId < 0) {
-    throw new CharacterPoseV3Error("CHARACTER_POSE_GENERATION_INVALID", "Pose generationId가 올바르지 않습니다.");
+    throw new CharacterPoseV3Error("CHARACTER_POSE_GENERATION_INVALID", "Pose generationId가 올바르지 않아요.");
   }
   if (!finiteTuple(input.root.position, 3) || !finiteTuple(input.root.rotation, 4)) {
-    throw new CharacterPoseV3Error("CHARACTER_POSE_ROOT_INVALID", "Pose Root Transform이 올바르지 않습니다.");
+    throw new CharacterPoseV3Error("CHARACTER_POSE_ROOT_INVALID", "Pose Root Transform이 올바르지 않아요.");
   }
   if (!bounded01(input.confidence.overall)) {
-    throw new CharacterPoseV3Error("CHARACTER_POSE_CONFIDENCE_INVALID", "전체 신뢰도는 0~1이어야 합니다.");
+    throw new CharacterPoseV3Error("CHARACTER_POSE_CONFIDENCE_INVALID", "전체 신뢰도는 0~1이어야 해요.");
   }
   for (const [region, value] of Object.entries(input.confidence.regions)) {
     if (!REGIONS.includes(region as CharacterPoseRegion) || !bounded01(Number(value))) {
-      throw new CharacterPoseV3Error("CHARACTER_POSE_CONFIDENCE_INVALID", "영역 신뢰도가 올바르지 않습니다.");
+      throw new CharacterPoseV3Error("CHARACTER_POSE_CONFIDENCE_INVALID", "영역 신뢰도가 올바르지 않아요.");
     }
   }
   for (const [bone, value] of Object.entries(input.bones)) {
     assertId(bone, "bone");
     if (!finiteTuple(value, 4)) {
-      throw new CharacterPoseV3Error("CHARACTER_POSE_BONE_INVALID", `${bone} Quaternion이 올바르지 않습니다.`);
+      throw new CharacterPoseV3Error("CHARACTER_POSE_BONE_INVALID", `${bone} Quaternion이 올바르지 않아요.`);
     }
   }
   for (const [bone, value] of Object.entries(input.confidence.joints)) {
     assertId(bone, "confidence.joint");
     if (!bounded01(value)) {
-      throw new CharacterPoseV3Error("CHARACTER_POSE_CONFIDENCE_INVALID", `${bone} 신뢰도가 올바르지 않습니다.`);
+      throw new CharacterPoseV3Error("CHARACTER_POSE_CONFIDENCE_INVALID", `${bone} 신뢰도가 올바르지 않아요.`);
     }
   }
   for (const [region, value] of Object.entries(input.regionWeights)) {
     if (!REGIONS.includes(region as CharacterPoseRegion) || !bounded01(Number(value))) {
-      throw new CharacterPoseV3Error("CHARACTER_POSE_REGION_WEIGHT_INVALID", "영역 가중치는 0~1이어야 합니다.");
+      throw new CharacterPoseV3Error("CHARACTER_POSE_REGION_WEIGHT_INVALID", "영역 가중치는 0~1이어야 해요.");
     }
   }
   const ids = new Set<string>();
   const acceptUnique = (id: string) => {
     assertId(id, "constraint.id");
-    if (ids.has(id)) throw new CharacterPoseV3Error("CHARACTER_POSE_DUPLICATE_ID", `중복 제약 ID가 있습니다: ${id}`);
+    if (ids.has(id)) throw new CharacterPoseV3Error("CHARACTER_POSE_DUPLICATE_ID", `중복 제약 ID가 있어요: ${id}`);
     ids.add(id);
   };
   for (const effector of input.effectors) {
     acceptUnique(effector.id);
     assertId(effector.bone, "effector.bone");
     if (!finiteTuple(effector.target, 3) || !bounded01(effector.weight)) {
-      throw new CharacterPoseV3Error("CHARACTER_POSE_EFFECTOR_INVALID", `${effector.id} Effector가 올바르지 않습니다.`);
+      throw new CharacterPoseV3Error("CHARACTER_POSE_EFFECTOR_INVALID", `${effector.id} Effector가 올바르지 않아요.`);
     }
     if (effector.rotation && !finiteTuple(effector.rotation, 4)) {
-      throw new CharacterPoseV3Error("CHARACTER_POSE_EFFECTOR_INVALID", `${effector.id} 회전이 올바르지 않습니다.`);
+      throw new CharacterPoseV3Error("CHARACTER_POSE_EFFECTOR_INVALID", `${effector.id} 회전이 올바르지 않아요.`);
     }
   }
   for (const contact of input.contacts) {
@@ -163,7 +163,7 @@ export function validateCharacterPoseDocumentV3(
     assertId(contact.bone, "contact.bone");
     if (!finiteTuple(contact.target, 3) || !bounded01(contact.weight)
       || !Number.isFinite(contact.tolerance) || contact.tolerance < 0) {
-      throw new CharacterPoseV3Error("CHARACTER_POSE_CONTACT_INVALID", `${contact.id} 접점이 올바르지 않습니다.`);
+      throw new CharacterPoseV3Error("CHARACTER_POSE_CONTACT_INVALID", `${contact.id} 접점이 올바르지 않아요.`);
     }
   }
   for (const controller of input.fixedControllers) {
@@ -171,7 +171,7 @@ export function validateCharacterPoseDocumentV3(
     assertId(controller.bone, "controller.bone");
   }
   if (![input.stylization.exaggeration, input.stylization.silhouetteWeight].every(bounded01)) {
-    throw new CharacterPoseV3Error("CHARACTER_POSE_STYLIZATION_INVALID", "Pose 스타일 가중치는 0~1이어야 합니다.");
+    throw new CharacterPoseV3Error("CHARACTER_POSE_STYLIZATION_INVALID", "Pose 스타일 가중치는 0~1이어야 해요.");
   }
   if (input.solveReceipt) {
     assertId(input.solveReceipt.solverRevision, "solveReceipt.solverRevision");
@@ -180,7 +180,7 @@ export function validateCharacterPoseDocumentV3(
       || input.solveReceipt.iterations < 0
       || !Number.isFinite(input.solveReceipt.maximumError)
       || input.solveReceipt.maximumError < 0) {
-      throw new CharacterPoseV3Error("CHARACTER_POSE_RECEIPT_INVALID", "Pose Solve Receipt가 올바르지 않습니다.");
+      throw new CharacterPoseV3Error("CHARACTER_POSE_RECEIPT_INVALID", "Pose Solve Receipt가 올바르지 않아요.");
     }
   }
   return Object.freeze({

@@ -15,14 +15,14 @@ export function RhythmOperationStatus({ channel, status, retry, pending, isEn }:
   const isCopy = channel === "clipboard";
   let message: string;
   if (isCopy) {
-    if (status === "failed") message = isEn ? "Clipboard copy failed; the original text is preserved." : "클립보드 복사에 실패했습니다. 원문은 유지됩니다.";
-    else if (status === "pending") message = isEn ? "Waiting for the clipboard response…" : "클립보드 응답을 기다리고 있습니다…";
-    else message = isEn ? "Clipboard copy completed. This does not confirm document or file storage." : "클립보드 복사 완료. 원고·파일 저장 완료를 뜻하지 않습니다.";
+    if (status === "failed") message = isEn ? "Clipboard copy failed; the original text is preserved." : "클립보드에 복사하지 못했어요. 원문은 그대로 있어요.";
+    else if (status === "pending") message = isEn ? "Waiting for the clipboard response…" : "클립보드 응답을 기다리고 있어요…";
+    else message = isEn ? "Clipboard copy completed. This does not confirm document or file storage." : "클립보드에 복사했어요. 원고나 파일이 저장됐다는 뜻은 아니에요.";
   } else {
-    if (status === "failed") message = isEn ? "Example notification failed; the in-memory result is preserved." : "예제 결과 알림에 실패했습니다. 메모리 계산 결과는 유지됩니다.";
-    else if (status === "pending") message = isEn ? "Notifying the example result…" : "예제 결과를 알리는 중입니다…";
-    else if (status === "local-only") message = isEn ? "No example receiver is connected; only the in-memory preview changed." : "예제 수신자 미연결. 화면의 메모리 미리보기만 바뀌었습니다.";
-    else message = isEn ? "Example result notified. No document apply or save was confirmed." : "예제 결과 알림을 마쳤습니다. 원고 적용·저장 완료를 뜻하지 않습니다.";
+    if (status === "failed") message = isEn ? "Example notification failed; the in-memory result is preserved." : "예제 결과를 알리지 못했어요. 메모리 계산 결과는 그대로 있어요.";
+    else if (status === "pending") message = isEn ? "Notifying the example result…" : "예제 결과를 알리는 중이에요…";
+    else if (status === "local-only") message = isEn ? "No example receiver is connected; only the in-memory preview changed." : "연결된 예제 수신자가 없어요. 화면의 메모리 미리보기만 바뀌었어요.";
+    else message = isEn ? "Example result notified. No document apply or save was confirmed." : "예제 결과를 알렸어요. 원고에 적용되거나 저장됐다는 뜻은 아니에요.";
   }
   const testId = isCopy ? "rhythm-copy-status" : `rhythm-notification-${channel}`;
   const retryTestId = isCopy ? "retry-clipboard" : `retry-${channel}-notification`;

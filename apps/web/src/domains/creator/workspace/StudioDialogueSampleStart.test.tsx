@@ -42,7 +42,7 @@ it("사본 저장이 끝날 때까지 중복 입력을 막고 저장 실패를 �
   expect(start.disabled).toBe(true);
   expect(persistence.persist).toHaveBeenCalledOnce();
   await act(async () => { resolve("unavailable"); });
-  expect((await screen.findByRole("alert")).textContent).toContain("저장하지 못했습니다");
+  expect((await screen.findByRole("alert")).textContent).toContain("저장하지 못했어요");
   expect(screen.getByText("/studio")).toBeTruthy();
   expect(start.disabled).toBe(false);
 });

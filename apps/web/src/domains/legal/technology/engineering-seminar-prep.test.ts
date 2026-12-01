@@ -164,19 +164,19 @@ const PREP_FACTS: readonly PrepFact[] = [
     },
   },
   {
-    atlasId: "oss-pnpm-patches-no-unsafe-eval", needles: ["포크 2개", "30.0.1", "toon-fabric", "unsafe-eval", "braces", "깊이 100"],
+    atlasId: "oss-pnpm-patches-no-unsafe-eval", needles: ["포크 1개", "30.0.1", "toon-fabric", "unsafe-eval", "braces", "깊이 100"],
     check: () => {
       // 패치 개수는 하드코딩하지 않고 pnpm-workspace.yaml 의 patchedDependencies 에서 센다. 패치 파일 수와도 맞아야 한다.
       const count = patchedDependencyCount();
       expect(readdirSync(repo("patches")).filter((name) => name.endsWith(".patch"))).toHaveLength(count);
       const item = questions.find((candidate) => candidate.atlasId === "oss-pnpm-patches-no-unsafe-eval");
       expect(item?.answer.ko).toContain(`pnpm 패치 ${count}개`);
-      expect(item?.answer.en).toContain(`${["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"][count]} pnpm patches`);
+      expect(item?.answer.en).toContain(`${["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"][count]} pnpm patches`);
       const cargo = readText("crates", "vendor", "wgpu-toon", "Cargo.toml");
       expect(cargo).toMatch(/name = "wgpu"\s+version = "30\.0\.1"/u);
       expect(cargo).toContain("toon-fabric = []");
-      expect(flat("pnpm-workspace.yaml")).toContain("'braces@>=3.0.0 <3.0.4': 'file:patches/braces'");
-      expect(readText("patches", "braces", "lib", "constants.js")).toContain("MAX_DEPTH: 100,");
+      expect(flat("pnpm-workspace.yaml")).toContain("braces@3.0.3: patches/braces@3.0.3.patch");
+      expect(readText("patches", "braces@3.0.3.patch")).toContain("MAX_DEPTH: 100,");
       // 카드의 패치 개수 표기는 카드 담당이 갱신하므로 숫자는 묻지 않고 '3개는 new Function' 구조만 본다.
       expect(cardText("oss-pnpm-patches-no-unsafe-eval")).toMatch(/패치 \d+개 중 3개는 new Function/u);
     },

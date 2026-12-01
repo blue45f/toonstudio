@@ -264,7 +264,7 @@ export function computeFoldableHingeAvoidance(
       safeMarginPx: margin,
       primaryCanvasRect: Object.freeze({ x: 0, y: 0, width, height }),
       secondaryToolRect: null,
-      summaryKo: "단일 연속 화면 · 전체 영역을 원고 캔버스로 활용합니다.",
+      summaryKo: "단일 연속 화면 · 전체 영역을 원고 캔버스로 활용해요.",
       isPointInHingeZone: () => false,
     });
   }

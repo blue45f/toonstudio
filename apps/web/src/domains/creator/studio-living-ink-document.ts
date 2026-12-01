@@ -174,13 +174,13 @@ export async function verifyStudioLivingInkCanonicalImageAuthority(input: Readon
   ) {
     return canonicalImageFailure(
       "receipt-invalid",
-      "수채 번짐 물리 영수증 또는 operation journal이 손상되었습니다.",
+      "수채 번짐 물리 영수증 또는 operation journal이 손상됐어요.",
     );
   }
   if (receipt.pageId !== input.expectedPageId) {
     return canonicalImageFailure(
       "page-mismatch",
-      "수채 번짐 PNG 영수증이 현재 페이지를 가리키지 않습니다.",
+      "수채 번짐 PNG 영수증이 현재 페이지를 가리키지 않아요.",
     );
   }
   if (
@@ -192,14 +192,14 @@ export async function verifyStudioLivingInkCanonicalImageAuthority(input: Readon
   ) {
     return canonicalImageFailure(
       "geometry-mismatch",
-      "수채 번짐 저장 PNG의 문서 좌표 또는 크기가 영수증과 다릅니다.",
+      "수채 번짐 저장 PNG의 문서 좌표 또는 크기가 영수증과 달라요.",
     );
   }
   const bytes = decodeCanonicalPngDataUrl(input.image.src);
   if (!bytes) {
     return canonicalImageFailure(
       "png-invalid",
-      "수채 번짐 저장 레이어가 실제 PNG 바이트가 아닙니다.",
+      "수채 번짐 저장 레이어가 실제 PNG 바이트가 아니에요.",
     );
   }
   const actual = await sha256Bytes(bytes);
@@ -207,7 +207,7 @@ export async function verifyStudioLivingInkCanonicalImageAuthority(input: Readon
   if (actual !== receipt.canonicalPngSha256) {
     return canonicalImageFailure(
       "png-sha256-mismatch",
-      "수채 번짐 저장 PNG의 실제 바이트 SHA-256이 저장 영수증과 다릅니다.",
+      "수채 번짐 저장 PNG의 실제 바이트 SHA-256이 저장 영수증과 달라요.",
     );
   }
   return Object.freeze({
@@ -292,10 +292,10 @@ export function createStudioLivingInkCanonicalTransaction(input: Readonly<{
   const source = sourceIndex >= 0 ? input.elements[sourceIndex] : null;
   const drawSource = source?.type === "draw" ? source as DrawEl : null;
   if (input.sourceElementId && (!drawSource || drawSource.hidden === true)) {
-    return failure("source-unavailable", "수채 번짐의 복원 가능한 원본 자유곡선을 찾지 못했습니다.");
+    return failure("source-unavailable", "수채 번짐의 복원 가능한 원본 자유곡선을 찾지 못했어요.");
   }
   if (drawSource && (input.mutationLocked || drawSource.locked)) {
-    return failure("source-locked", "잠긴 획에는 수채 번짐 결과를 적용할 수 없습니다.");
+    return failure("source-locked", "잠긴 획에는 수채 번짐 결과를 적용할 수 없어요.");
   }
 
   const existingImageIndex = input.elements.findIndex((element) =>
@@ -306,7 +306,7 @@ export function createStudioLivingInkCanonicalTransaction(input: Readonly<{
     existingImageIndex < 0
     && input.elements.some(({ id }) => id === input.canonicalImageId)
   ) {
-    return failure("duplicate-image-id", "수채 번짐 PNG 레이어 ID가 기존 요소와 겹칩니다.");
+    return failure("duplicate-image-id", "수채 번짐 PNG 레이어 ID가 기존 요소와 겹쳐요.");
   }
 
   const previousReceipt = existingImageIndex >= 0
@@ -320,7 +320,7 @@ export function createStudioLivingInkCanonicalTransaction(input: Readonly<{
     ],
   });
   if (!receipt || !input.result.src.startsWith("data:image/png;base64,")) {
-    return failure("canonical-invalid", "수채 번짐 물리 상태 또는 저장 PNG 영수증이 올바르지 않습니다.");
+    return failure("canonical-invalid", "수채 번짐 물리 상태 또는 저장 PNG 영수증이 올바르지 않아요.");
   }
 
   const next = input.elements.slice();

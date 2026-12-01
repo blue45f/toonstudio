@@ -106,7 +106,7 @@ export function planMovieToCelImport(
 
   const warnings: string[] = [];
   if (trimmedDurationSec <= 0) {
-    warnings.push("선택한 트림 구간의 길이가 0초여서 가져올 프레임이 없습니다.");
+    warnings.push("선택한 트림 구간의 길이가 0초여서 가져올 프레임이 없어요.");
     return {
       sourceDurationSec,
       sourceFps,
@@ -124,7 +124,7 @@ export function planMovieToCelImport(
 
   if (targetTimelineFps > sourceFps + 1e-6) {
     warnings.push(
-      `목표 타임라인 속도(${targetTimelineFps}fps)가 원본 영상 속도(${sourceFps}fps)보다 높아 일부 프레임이 반복 노출됩니다.`,
+      `목표 타임라인 속도(${targetTimelineFps}fps)가 원본 영상 속도(${sourceFps}fps)보다 높아 일부 프레임이 반복 노출돼요.`,
     );
   }
 
@@ -135,7 +135,7 @@ export function planMovieToCelImport(
 
   if (truncatedByCap) {
     warnings.push(
-      `요청 구간(${rawCount}장)이 최대 프레임 한도(${maxFramesCap}장)를 초과하여 앞쪽 ${finalCount}장만 가져옵니다.`,
+      `요청 구간(${rawCount}장)이 최대 프레임 한도(${maxFramesCap}장)를 초과하여 앞쪽 ${finalCount}장만 가져와요.`,
     );
   }
 
@@ -208,7 +208,7 @@ export async function extractVideoFramesWithAdapter(
   try {
     for (let i = 0; i < total; i += 1) {
       if (options.signal?.aborted) {
-        throw new Error("동영상 프레임 가져오기가 사용자에 의해 취소되었습니다.");
+        throw new Error("동영상 프레임 가져오기가 사용자에 의해 취소됐어요.");
       }
       const item = plan.plannedCels[i]!;
       let decoded = cacheBySourceFrame.get(item.sourceFrameIndex);

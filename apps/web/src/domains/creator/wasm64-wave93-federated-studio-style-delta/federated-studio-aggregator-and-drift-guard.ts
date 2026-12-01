@@ -122,7 +122,7 @@ export function canonicalSerializeFederated(value: unknown): string {
     return JSON.stringify(value);
   }
   if (typeof value === "number") {
-    if (!Number.isFinite(value)) throw new Error("정규 직렬화 대상에 유한하지 않은 숫자가 포함되었습니다.");
+    if (!Number.isFinite(value)) throw new Error("정규 직렬화 대상에 유한하지 않은 숫자가 포함됐어요.");
     return JSON.stringify(Object.is(value, -0) ? 0 : value);
   }
   if (Array.isArray(value)) {
@@ -625,7 +625,7 @@ export function computeAssistantStyleAlignment(
     const normalizedDrift = Math.abs(signedDeltaToTeam) / spec.scaleSpan;
     const tuningHintKo =
       normalizedDrift < 1e-6
-        ? `${spec.labelKo} 항목은 팀 기준과 일치합니다.`
+        ? `${spec.labelKo} 항목은 팀 기준과 일치해요.`
         : `${spec.labelKo} 차이 ${Math.abs(signedDeltaToTeam).toFixed(2)}${spec.unitLabel}: ${
             signedDeltaToTeam >= 0 ? spec.increaseActionKo : spec.decreaseActionKo
           }`;

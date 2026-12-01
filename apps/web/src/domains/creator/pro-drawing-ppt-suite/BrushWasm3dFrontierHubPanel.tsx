@@ -472,7 +472,7 @@ export function BrushWasm3dFrontierHubPanel() {
               <p className="text-xs text-fg-2 [word-break:keep-all]">
                 {isEn
                   ? "Click Run Live Oracle to execute real-time catalog audit, 16-band Kubelka-Munk optical mix, and 5-axis zero-copy soak directly in your browser."
-                  : "버튼을 누르면 현재 브라우저에서 194종 브러시 정합 감사, 16파장 Kubelka-Munk 광학 혼색, 5축 제로카피 소크 벤치마크를 직접 실행해 실측합니다."}
+                  : "버튼을 누르면 현재 브라우저에서 194종 브러시 정합 감사, 16파장 Kubelka-Munk 광학 혼색, 5축 제로카피 소크 벤치마크를 직접 실행해 실측해요."}
               </p>
             )}
           </div>
@@ -480,7 +480,7 @@ export function BrushWasm3dFrontierHubPanel() {
           <Suspense
             fallback={
               <p className="p-4 text-xs text-fg-2">
-                {isEn ? "Loading next-gen studio engine..." : "차세대 드로잉·Wasm64 엔진을 불러오는 중입니다…"}
+                {isEn ? "Loading next-gen studio engine..." : "차세대 드로잉·Wasm64 엔진을 불러오는 중이에요…"}
               </p>
             }
           >

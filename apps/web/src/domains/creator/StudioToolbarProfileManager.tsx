@@ -27,13 +27,13 @@ export function StudioToolbarProfileManager({ value, onChange }: {
     if (problem) { setError(problem); return; }
     if (!profiles.some((profile) => profile.id === editing)) return;
     onChange({ ...value, profiles: profiles.map((profile) => profile.id === editing ? { ...profile, name: trimmed } : profile) });
-    setMessage("구성 이름을 변경했습니다. 구성 적용을 누르면 저장됩니다.");
+    setMessage("구성 이름을 바꿨어요. 구성 적용을 누르면 저장돼요.");
     if (editing) returnFocus(editing);
     setEditing(null); setError("");
   };
   return <section aria-label="저장한 도구 구성" className="mt-3 space-y-2">
     <h4 ref={heading} tabIndex={-1} className="text-xs font-semibold">내 구성 {profiles.length}/12</h4>
-    {profiles.length === 12 ? <p className="text-xs text-fg-2">저장 한도에 도달했습니다. 사용하지 않는 구성을 삭제하면 새 구성을 저장할 수 있습니다.</p> : null}
+    {profiles.length === 12 ? <p className="text-xs text-fg-2">저장 한도에 닿았어요. 쓰지 않는 구성을 지우면 새 구성을 저장할 수 있어요.</p> : null}
     <ul className="space-y-2">
       {profiles.map((profile) => <li key={profile.id} className="space-y-2 rounded-lg border border-line p-2">
         <div className="flex flex-wrap gap-2">
@@ -63,28 +63,28 @@ export function StudioToolbarProfileManager({ value, onChange }: {
           {error ? <p role="alert" className="text-xs text-warn">{error}</p> : null}
         </div> : null}
         {updating === profile.id ? <div className="space-y-2" role="group" aria-label={`${profile.name} 구성 업데이트 확인`}>
-          <p className="text-xs text-fg-2">현재 도구 {value.visibleIds.length}개와 보기 방식을 이 이름에 저장할까요? 구성 적용 전에는 저장되지 않습니다.</p>
+          <p className="text-xs text-fg-2">현재 도구 {value.visibleIds.length}개와 보기 방식을 이 이름에 저장할까요? 구성 적용을 누르기 전에는 저장되지 않아요.</p>
           <button type="button" className={action} aria-label={`${profile.name} 구성 업데이트 확인`}
             onClick={() => {
               onChange({ ...value, activeProfileId: profile.id, profiles: profiles.map((item) => item.id === profile.id
                 ? { ...item, visibleIds: [...value.visibleIds], view: value.view ?? "single" } : item) });
-              setUpdating(null); setMessage("현재 배치로 갱신했습니다. 구성 적용을 누르면 저장됩니다."); returnFocus(profile.id);
+              setUpdating(null); setMessage("지금 배치로 바꿨어요. 구성 적용을 누르면 저장돼요."); returnFocus(profile.id);
             }}>업데이트 확인</button>
           <button type="button" className={`${action} ml-2`} onClick={() => { setUpdating(null); returnFocus(profile.id); }}>업데이트 취소</button>
         </div> : null}
         {deleting === profile.id ? <div className="space-y-2" role="group" aria-label={`${profile.name} 구성 삭제 확인`}>
-          <p className="text-xs text-fg-2">이 구성을 삭제할까요? 현재 도구 배치는 유지되며 구성 적용 전에는 저장되지 않습니다.</p>
+          <p className="text-xs text-fg-2">이 구성을 삭제할까요? 지금 도구 배치는 그대로 남고, 구성 적용을 누르기 전에는 저장되지 않아요.</p>
           <button type="button" className={action} aria-label={`${profile.name} 구성 삭제 확인`}
             onClick={() => {
               onChange({ ...value, profiles: profiles.filter((item) => item.id !== profile.id),
                 activeProfileId: value.activeProfileId === profile.id ? null : value.activeProfileId });
-              setDeleting(null); setMessage("구성을 삭제했습니다. 구성 적용을 누르면 저장됩니다."); returnFocus(profile.id);
+              setDeleting(null); setMessage("구성을 삭제했어요. 구성 적용을 누르면 저장돼요."); returnFocus(profile.id);
             }}>삭제 확인</button>
           <button type="button" className={`${action} ml-2`} onClick={() => { setDeleting(null); returnFocus(profile.id); }}>삭제 취소</button>
         </div> : null}
       </li>)}
     </ul>
-    {!profiles.length ? <p className="text-xs text-fg-2">아래에서 현재 배치를 이름 있는 구성으로 저장할 수 있습니다.</p> : null}
+    {!profiles.length ? <p className="text-xs text-fg-2">아래에서 지금 배치에 이름을 붙여 구성으로 저장할 수 있어요.</p> : null}
     {message ? <p role="status" className="text-xs text-fg-2">{message}</p> : null}
   </section>;
 }

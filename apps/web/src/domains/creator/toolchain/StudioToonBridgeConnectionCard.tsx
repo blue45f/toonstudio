@@ -32,7 +32,7 @@ export function StudioToonBridgeConnectionCard({
           <div>
             <h2 id={`${fieldId}-title`} className="font-display text-base font-bold text-fg">{bt("로컬 제작 실행기", "Local production runner")}</h2>
             <p className="mt-1 max-w-2xl text-xs leading-5 text-fg-3 sm:text-sm">
-              {bt("외부 GPL·LGPL·AGPL 도구는 앱 번들에 넣지 않고 이 컴퓨터의 별도 프로세스에서 실행합니다. 토큰은 현재 탭에만 저장됩니다.", "GPL, LGPL and AGPL tools stay out of the app bundle and run as a separate process on this computer. The token is kept in this tab only.")}
+              {bt("외부 GPL, LGPL, AGPL 도구는 앱 번들에 넣지 않고 이 컴퓨터의 별도 프로세스에서 실행해요. 토큰은 현재 탭에만 저장돼요.", "GPL, LGPL and AGPL tools stay out of the app bundle and run as a separate process on this computer. The token is kept in this tab only.")}
             </p>
           </div>
         </div>

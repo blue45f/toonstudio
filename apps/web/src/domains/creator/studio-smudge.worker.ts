@@ -22,9 +22,9 @@ workerScope.postMessage({
 
 function serializeWorkerError(error: unknown): StudioSmudgeWorkerFailureMessage["error"] {
   if (error instanceof Error) {
-    return { name: error.name || "Error", message: error.message || "문지르기 Worker 실행에 실패했습니다." };
+    return { name: error.name || "Error", message: error.message || "문지르기 Worker 실행에 실패했어요." };
   }
-  return { name: "Error", message: "문지르기 Worker 실행에 실패했습니다." };
+  return { name: "Error", message: "문지르기 Worker 실행에 실패했어요." };
 }
 
 workerScope.onmessage = (event) => {

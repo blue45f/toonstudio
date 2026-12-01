@@ -164,7 +164,7 @@ export const PRECISION_LIGHTING_PRESETS: Readonly<Record<PrecisionLightingPreset
   "morning-north-window": Object.freeze({
     id: "morning-north-window",
     labelKo: "북향 아침 자연광",
-    summaryKo: "부드러운 산란광으로 베벨 하이라이트와 원목 질감을 살립니다.",
+    summaryKo: "부드러운 산란광으로 베벨 하이라이트와 원목 질감을 살려요.",
     keyLightKelvin: 5800,
     keyIntensity: 2.2,
     fillIntensity: 1.1,
@@ -175,7 +175,7 @@ export const PRECISION_LIGHTING_PRESETS: Readonly<Record<PrecisionLightingPreset
   "golden-hour-rim": Object.freeze({
     id: "golden-hour-rim",
     labelKo: "노을 역광 림라이트",
-    summaryKo: "낮은 고도의 따뜻한 주광과 선명한 외곽 림라이트로 웹툰 감성을 끌어올립니다.",
+    summaryKo: "낮은 고도의 따뜻한 주광과 선명한 외곽 림라이트로 웹툰 감성을 끌어올려요.",
     keyLightKelvin: 3600,
     keyIntensity: 2.9,
     fillIntensity: 0.7,
@@ -186,7 +186,7 @@ export const PRECISION_LIGHTING_PRESETS: Readonly<Record<PrecisionLightingPreset
   "rofan-candle-warm": Object.freeze({
     id: "rofan-candle-warm",
     labelKo: "로판 촛불 웜톤",
-    summaryKo: "브러시드 황동과 아치 기둥의 미세 챔퍼에 따뜻한 반사광을 얹습니다.",
+    summaryKo: "브러시드 황동과 아치 기둥의 미세 챔퍼에 따뜻한 반사광을 얹어요.",
     keyLightKelvin: 2700,
     keyIntensity: 2.4,
     fillIntensity: 0.55,
@@ -197,7 +197,7 @@ export const PRECISION_LIGHTING_PRESETS: Readonly<Record<PrecisionLightingPreset
   "studio-neutral-ao": Object.freeze({
     id: "studio-neutral-ao",
     labelKo: "스튜디오 중립 AO 검수광",
-    summaryKo: "색 편향 없이 노멀·베벨·접지 그림자 결함만 또렷하게 확인하는 검수용 조명입니다.",
+    summaryKo: "색 편향 없이 노멀, 베벨, 접지 그림자 결함만 또렷하게 확인하는 검수용 조명이에요.",
     keyLightKelvin: 6500,
     keyIntensity: 2.0,
     fillIntensity: 1.35,

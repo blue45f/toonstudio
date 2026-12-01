@@ -173,19 +173,19 @@ interface StrategySpec {
 const LAYOUT_STRATEGIES: readonly [StrategySpec, StrategySpec, StrategySpec] = [
   {
     id: "balanced-flow", titleKo: "균형 시선 흐름", titleEn: "Balanced Scroll Flow",
-    summaryKo: "세로 Z-패턴 읽기 순서와 화자 근접도, 상·하단 여백을 균형 있게 배분합니다.",
+    summaryKo: "세로 Z-패턴 읽기 순서와 화자 근접도, 상·하단 여백을 균형 있게 배분해요.",
     summaryEn: "Balances vertical Z-pattern flow, mouth proximity, and edge breathing room.",
     idealMouthDist: 255, mouthWeight: 26, haloWeight: 55, zPatternWeight: 28, verticalStepMin: 56, sfxScale: 1.0, sfxPoolIndex: 0,
   },
   {
     id: "compact-anchor", titleKo: "화자 밀착 집중", titleEn: "Speaker Anchor Focus",
-    summaryKo: "꼬리 길이를 줄여 화자 인식 속도를 높이고 반대 여백에 한글 효과음을 세웁니다.",
+    summaryKo: "꼬리 길이를 줄여 화자 인식 속도를 높이고 반대 여백에 한글 효과음을 세워요.",
     summaryEn: "Shortens balloon tails near speaker mouths and counterbalances SFX in open space.",
     idealMouthDist: 185, mouthWeight: 42, haloWeight: 38, zPatternWeight: 16, verticalStepMin: 44, sfxScale: 0.94, sfxPoolIndex: 1,
   },
   {
     id: "dramatic-breathing", titleKo: "여백 강조 연출", titleEn: "Dramatic Breathing Space",
-    summaryKo: "인물 주변 여백을 넉넉히 비워 감정선과 큰 효과음의 시각적 여운을 키웁니다.",
+    summaryKo: "인물 주변 여백을 넉넉히 비워 감정선과 큰 효과음의 시각적 여운을 키워요.",
     summaryEn: "Maximizes negative space around figures with generous vertical cadence and bold SFX.",
     idealMouthDist: 330, mouthWeight: 16, haloWeight: 92, zPatternWeight: 24, verticalStepMin: 84, sfxScale: 1.12, sfxPoolIndex: 2,
   },

@@ -288,22 +288,22 @@ function mapRawOpsDashboardToCandidate(raw: Record<string, unknown>): Record<str
 export function parseOpsCutoverDashboardJson(rawJson: string): OpsCutoverImportResult {
   const trimmed = rawJson.trim();
   if (!trimmed) {
-    return { ok: false, error: "붙여넣은 JSON이 비어 있습니다. `node scripts/ops-dashboard.mjs --json` 출력을 입력하세요." };
+    return { ok: false, error: "붙여넣은 JSON이 비어 있어요. `node scripts/ops-dashboard.mjs --json` 출력을 입력하세요." };
   }
   if (trimmed.length > MAX_IMPORT_BYTES) {
-    return { ok: false, error: "입력 JSON이 허용 크기(512KB)를 초과했습니다." };
+    return { ok: false, error: "입력 JSON이 허용 크기(512KB)를 넘었어요." };
   }
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(trimmed);
   } catch {
-    return { ok: false, error: "유효한 JSON 형식이 아닙니다. ops-dashboard --json 전체 출력을 확인하세요." };
+    return { ok: false, error: "유효한 JSON 형식이 아니에요. ops-dashboard --json 전체 출력을 확인하세요." };
   }
 
   const record = asRecord(parsed);
   if (!record || (!asRecord(record.migrations) && !asRecord(record.deploymentLedger))) {
-    return { ok: false, error: "ops-dashboard 또는 배포 원장 요약 JSON 형식이 아닙니다(migrations 필드 누락)." };
+    return { ok: false, error: "ops-dashboard 또는 배포 원장 요약 JSON 형식이 아니에요. migrations 필드가 없어요." };
   }
 
   const candidate = mapRawOpsDashboardToCandidate(record);
@@ -313,7 +313,7 @@ export function parseOpsCutoverDashboardJson(rawJson: string): OpsCutoverImportR
   if (!audit.ok) {
     return {
       ok: false,
-      error: `화이트리스트 안전성 검증을 통과하지 못했습니다(${audit.violations.join(", ")}).`,
+      error: `화이트리스트 안전성 검증을 통과하지 못했어요(${audit.violations.join(", ")}).`,
     };
   }
 

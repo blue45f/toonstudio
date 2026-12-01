@@ -168,13 +168,13 @@ export function evaluateWebtoonIpValuation(
     {
       id: "lever-episodes",
       title: "연재 회차 +20화 축적",
-      actionDetail: "장기 정주행 볼륨을 늘려 플랫폼 프로모션 및 패키지 노출 경쟁력을 높입니다.",
+      actionDetail: "장기 정주행 볼륨을 늘려 플랫폼 프로모션 및 패키지 노출 경쟁력을 높여요.",
       nextInput: { ...sanitized, episodeCount: Math.min(500, sanitized.episodeCount + 20) },
     },
     {
       id: "lever-completion",
       title: "완독률 +10%p 개선",
-      actionDetail: "컷 간 여백과 엔딩 훅 리듬을 다듬어 다음 화 자동 이탈을 줄입니다.",
+      actionDetail: "컷 간 여백과 엔딩 훅 리듬을 다듬어 다음 화 자동 이탈을 줄여요.",
       nextInput: {
         ...sanitized,
         completionRatePercent: Math.min(100, sanitized.completionRatePercent + 10),
@@ -183,7 +183,7 @@ export function evaluateWebtoonIpValuation(
     {
       id: "lever-paid-conversion",
       title: "유료 전환율 +2.5%p 상승",
-      actionDetail: "미리보기 직전 클리프행어 강도를 높여 결제 전환 효율을 끌어올립니다.",
+      actionDetail: "미리보기 직전 클리프행어 강도를 높여 결제 전환 효율을 끌어올려요.",
       nextInput: {
         ...sanitized,
         paidConversionRatePercent: Math.min(40, sanitized.paidConversionRatePercent + 2.5),
@@ -192,7 +192,7 @@ export function evaluateWebtoonIpValuation(
     {
       id: "lever-global-languages",
       title: "글로벌 번역 +2개 언어 추가",
-      actionDetail: "효과음·말풍선 분리 레이어를 활용해 영어·일본어·동남아 연재를 동시 확장합니다.",
+      actionDetail: "효과음·말풍선 분리 레이어를 활용해 영어·일본어·동남아 연재를 동시 확장해요.",
       nextInput: {
         ...sanitized,
         globalLanguageCount: Math.min(12, sanitized.globalLanguageCount + 2),
@@ -239,7 +239,7 @@ export function evaluateWebtoonIpValuation(
   return {
     isEstimate: true,
     estimateNotice:
-      "본 금액은 입력 지표와 투명한 가중치 공식으로 산출한 시뮬레이션 추정치이며 실제 계약·매출을 보장하지 않습니다.",
+      "본 금액은 입력 지표와 투명한 가중치 공식으로 산출한 시뮬레이션 추정치이며 실제 계약·매출을 보장하지 않아요.",
     sanitizedInput: sanitized,
     conservativeKrwMan,
     baseKrwMan,

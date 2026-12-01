@@ -19,7 +19,7 @@ interface QueuedTask<Request, Result> {
 }
 
 function abortError(): Error {
-  const message = "대기 중인 래스터 작업을 취소했습니다.";
+  const message = "대기 중인 래스터 작업을 취소했어요.";
   if (typeof DOMException === "function") return new DOMException(message, "AbortError");
   const error = new Error(message);
   error.name = "AbortError";

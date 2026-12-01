@@ -421,7 +421,7 @@ export function syncRedlineResolutionToReviewBoard(
   const targetPin = changedPin as RedlinePinThread | null;
   const syncEventSummaryKo = targetPin
     ? `#${targetPin.pinNumber} (${targetPin.cutId}) → ${statusSpec.labelKo} 동기화 완료 · 잔여 미해결 ${metrics.openCount}건`
-    : "지정한 붉은펜 핀을 찾지 못해 동기화를 건너뛰었습니다.";
+    : "지정한 붉은펜 핀을 찾지 못해 동기화를 건너뛰었어요.";
   const syncEventSummaryEn = targetPin
     ? `Synced #${targetPin.pinNumber} (${targetPin.cutId}) to ${statusSpec.labelEn} · ${metrics.openCount} open remaining`
     : "Skipped sync because the target redline pin was not found.";

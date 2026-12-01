@@ -273,27 +273,27 @@ export const ATELIER_SURFACE_THEMES: readonly AtelierSurfaceTheme[] = [
 export const ATELIER_BRUSH_GRAIN_SWATCHES: readonly BrushGrainSwatch[] = [
   {
     id: "hanji-mulberry", labelKo: "순지 닥섬유", labelEn: "Hanji Mulberry", paperWeightGsm: 180, toothDensity: 0.62, inkAbsorbency: 0.78, grainSpacingPx: 7,
-    craftNoteKo: "긴 닥나무 섬유결이 먹선 번짐을 부드럽게 잡아줍니다.", craftNoteEn: "Long mulberry fibers gently hold ink feathering.",
+    craftNoteKo: "긴 닥나무 섬유결이 먹선 번짐을 부드럽게 잡아줘요.", craftNoteEn: "Long mulberry fibers gently hold ink feathering.",
     baseTone: ok(0.952, 0.018, 85), grainTone: ok(0.84, 0.022, 78), strokeTone: ok(0.24, 0.016, 65),
   },
   {
     id: "gpen-bristol", labelKo: "원고 브리스톨", labelEn: "G-Pen Bristol", paperWeightGsm: 220, toothDensity: 0.18, inkAbsorbency: 0.32, grainSpacingPx: 14,
-    craftNoteKo: "매끄러운 표면으로 G펜 세선과 톤 붙이기에 끊김이 없습니다.", craftNoteEn: "Smooth hot-press finish built for crisp G-pen lineart.",
+    craftNoteKo: "매끄러운 표면으로 G펜 세선과 톤 붙이기에 끊김이 없어요.", craftNoteEn: "Smooth hot-press finish built for crisp G-pen lineart.",
     baseTone: ok(0.985, 0.004, 90), grainTone: ok(0.91, 0.006, 90), strokeTone: ok(0.18, 0.01, 225),
   },
   {
     id: "charcoal-laid", labelKo: "목탄 레이드지", labelEn: "Charcoal Laid", paperWeightGsm: 260, toothDensity: 0.88, inkAbsorbency: 0.64, grainSpacingPx: 5,
-    craftNoteKo: "일정한 횡골이 목탄·콘테의 거친 명암 입자를 살려냅니다.", craftNoteEn: "Rhythmic laid ribs catch dry charcoal and conte grain.",
+    craftNoteKo: "일정한 횡골이 목탄·콘테의 거친 명암 입자를 살려내요.", craftNoteEn: "Rhythmic laid ribs catch dry charcoal and conte grain.",
     baseTone: ok(0.92, 0.016, 80), grainTone: ok(0.76, 0.02, 74), strokeTone: ok(0.25, 0.018, 60),
   },
   {
     id: "watercolor-rough", labelKo: "황목 수채지", labelEn: "Rough Cotton 300g", paperWeightGsm: 300, toothDensity: 0.94, inkAbsorbency: 0.92, grainSpacingPx: 4,
-    craftNoteKo: "깊은 요철과 높은 흡수율로 습식 번짐과 드라이브러시를 표현합니다.", craftNoteEn: "Deep cold-press valleys support wet blooms and drybrush.",
+    craftNoteKo: "깊은 요철과 높은 흡수율로 습식 번짐과 드라이브러시를 표현해요.", craftNoteEn: "Deep cold-press valleys support wet blooms and drybrush.",
     baseTone: ok(0.96, 0.014, 88), grainTone: ok(0.82, 0.018, 82), strokeTone: ok(0.41, 0.11, 158),
   },
   {
     id: "marker-vellum", labelKo: "마카 벨럼지", labelEn: "Marker Vellum", paperWeightGsm: 150, toothDensity: 0.12, inkAbsorbency: 0.21, grainSpacingPx: 18,
-    craftNoteKo: "뒤배임 없는 반투명 표면으로 알코올 마카 그라데이션이 깔끔합니다.", craftNoteEn: "Bleed-resistant vellum tuned for clean marker washes.",
+    craftNoteKo: "뒤배임 없는 반투명 표면으로 알코올 마카 그라데이션이 깔끔해요.", craftNoteEn: "Bleed-resistant vellum tuned for clean marker washes.",
     baseTone: ok(0.972, 0.007, 96), grainTone: ok(0.895, 0.01, 94), strokeTone: ok(0.44, 0.13, 42),
   },
 ] as const;

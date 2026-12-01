@@ -39,7 +39,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "classic-manga",
     label: "클래식 만화",
-    tip: "흑백 변환과 강한 대비에 흑색 망점과 옅은 필름 그레인을 얹어 정통 출판 만화 톤을 냅니다.",
+    tip: "흑백 변환과 강한 대비에 흑색 망점과 옅은 필름 그레인을 얹어 정통 출판 만화 톤을 내요.",
     category: "만화",
     patch: {
       grayscale: true,
@@ -51,7 +51,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "american-comic",
     label: "아메리칸 코믹",
-    tip: "고운 CMYK 망점에 채도와 대비를 더해 미국 코믹스풍 컬러 인쇄 질감을 만듭니다.",
+    tip: "고운 CMYK 망점에 채도와 대비를 더해 미국 코믹스풍 컬러 인쇄 질감을 만들어요.",
     category: "만화",
     patch: {
       saturation: 0.3,
@@ -62,7 +62,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "pen-drawing",
     label: "펜 드로잉",
-    tip: "복사기 톤으로 윤곽만 검은 잉크로 남기고 흑백으로 정리해 펜 선화 느낌을 냅니다.",
+    tip: "복사기 톤으로 윤곽만 검은 잉크로 남기고 흑백으로 정리해 펜 선화 느낌을 내요.",
     category: "만화",
     patch: {
       grayscale: true,
@@ -73,7 +73,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "screentone",
     label: "스크린톤",
-    tip: "흑백 변환에 촘촘한 흑색 망점과 대비를 더해 망가 스크린톤 음영을 깔아 줍니다.",
+    tip: "흑백 변환에 촘촘한 흑색 망점과 대비를 더해 망가 스크린톤 음영을 깔아 줘요.",
     category: "만화",
     patch: {
       grayscale: true,
@@ -84,7 +84,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "webtoon-cel",
     label: "웹툰 셀",
-    tip: "색을 몇 단계로 평탄화하고 생기·선명도를 끌어올려 깔끔한 컬러 셀 음영을 냅니다. 3D 캐릭터 캡처를 한국형 컬러 웹툰 컷처럼 보이게 합니다.",
+    tip: "색을 몇 단계로 평탄화하고 생기·선명도를 끌어올려 깔끔한 컬러 셀 음영을 내요. 3D 캐릭터 캡처를 한국형 컬러 웹툰 컷처럼 보이게 해요.",
     category: "만화",
     patch: {
       contrast: 8,
@@ -96,7 +96,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "clean-lineart",
     label: "클린 라인아트",
-    tip: "소벨 에지 검출로 윤곽만 검은 선으로 남기고 배경을 하얗게 비워 깔끔한 흑백 선화(콘티·러프 스케치)를 만듭니다.",
+    tip: "소벨 에지 검출로 윤곽만 검은 선으로 남기고 배경을 하얗게 비워 깔끔한 흑백 선화(콘티·러프 스케치)를 만들어요.",
     category: "만화",
     patch: {
       lineart: true,
@@ -105,7 +105,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "sumi-e-webtoon",
     label: "수묵 웹툰",
-    tip: "사진·3D 배경을 먹의 농담, 젖은 가장자리 번짐, 한지 섬유와 안료 과립으로 바꿔 동양화풍 장면 컷을 만듭니다.",
+    tip: "사진·3D 배경을 먹의 농담, 젖은 가장자리 번짐, 한지 섬유와 안료 과립으로 바꿔 동양화풍 장면 컷을 만들어요.",
     category: "만화",
     patch: {
       inkWash: { strength: 86, spread: 3, edgeBleed: 56, granulation: 46, paper: 62, inkColor: "#20282c", seed: 41 },
@@ -116,7 +116,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "noir",
     label: "느와르",
-    tip: "흑백에 강렬한 대비와 거친 필름 그레인, 짙은 비네트로 누아르 분위기를 만듭니다.",
+    tip: "흑백에 강렬한 대비와 거친 필름 그레인, 짙은 비네트로 누아르 분위기를 만들어요.",
     category: "시네마틱",
     patch: {
       grayscale: true,
@@ -145,7 +145,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "cyberpunk",
     label: "사이버펑크",
-    tip: "그림자는 청색, 하이라이트는 마젠타로 물들이고 네온 광채와 광선 스트릭으로 사이버펑크를 연출합니다.",
+    tip: "그림자는 청색, 하이라이트는 마젠타로 물들이고 네온 광채와 광선 스트릭으로 사이버펑크를 연출해요.",
     category: "시네마틱",
     patch: {
       contrast: 14,
@@ -158,7 +158,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "golden-hour",
     label: "골든아워",
-    tip: "따뜻한 주황 포토 필터에 황금빛 라이트 릭과 생기를 더해 해 질 녘 골든아워를 감쌉니다.",
+    tip: "따뜻한 주황 포토 필터에 황금빛 라이트 릭과 생기를 더해 해 질 녘 골든아워를 감싸요.",
     category: "시네마틱",
     patch: {
       brightness: 0.04,
@@ -172,7 +172,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "vintage-film",
     label: "빈티지 필름",
-    tip: "검정을 들어올린 페이드 커브에 따뜻한 색조와 필름 그레인을 더해 빛바랜 필름 톤을 냅니다.",
+    tip: "검정을 들어올린 페이드 커브에 따뜻한 색조와 필름 그레인을 더해 빛바랜 필름 톤을 내요.",
     category: "빈티지",
     patch: {
       curve: [
@@ -189,7 +189,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "sepia-tone",
     label: "세피아 톤",
-    tip: "누런 세피아 변환에 필름 그레인과 대비를 더해 오래된 사진 같은 색조를 만듭니다.",
+    tip: "누런 세피아 변환에 필름 그레인과 대비를 더해 오래된 사진 같은 색조를 만들어요.",
     category: "빈티지",
     patch: {
       sepia: true,
@@ -200,7 +200,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "super-8mm",
     label: "8mm",
-    tip: "주사선 텍스처와 페이드 커브, 낮은 채도로 8mm 홈비디오 같은 빈티지 화면을 냅니다.",
+    tip: "주사선 텍스처와 페이드 커브, 낮은 채도로 8mm 홈비디오 같은 빈티지 화면을 내요.",
     category: "빈티지",
     patch: {
       saturation: -0.15,
@@ -218,7 +218,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "pastel",
     label: "파스텔",
-    tip: "채도를 낮추고 중간톤을 끌어올린 부드러운 커브로 화사한 파스텔 무드를 만듭니다.",
+    tip: "채도를 낮추고 중간톤을 끌어올린 부드러운 커브로 화사한 파스텔 무드를 만들어요.",
     category: "감성",
     patch: {
       brightness: 0.08,
@@ -233,7 +233,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "dreamy",
     label: "꿈결",
-    tip: "넓게 번지는 부드러운 글로우와 생기, 옅은 햇살로 몽환적인 꿈결 장면을 연출합니다.",
+    tip: "넓게 번지는 부드러운 글로우와 생기, 옅은 햇살로 몽환적인 꿈결 장면을 연출해요.",
     category: "감성",
     patch: {
       brightness: 0.06,
@@ -245,7 +245,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "fresh-cool",
     label: "청량",
-    tip: "차가운 색온도에 생기와 선명도를 더해 맑고 청량한 한낮 공기를 표현합니다.",
+    tip: "차가운 색온도에 생기와 선명도를 더해 맑고 청량한 한낮 공기를 표현해요.",
     category: "감성",
     patch: {
       temperature: -22,
@@ -259,7 +259,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "high-contrast-bw",
     label: "하이콘 흑백",
-    tip: "흑백에 강한 대비와 선명도를 더해 또렷하고 강렬한 모노크롬을 만듭니다.",
+    tip: "흑백에 강한 대비와 선명도를 더해 또렷하고 강렬한 모노크롬을 만들어요.",
     category: "흑백",
     patch: {
       grayscale: true,
@@ -276,7 +276,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "ink-bw",
     label: "잉크 흑백",
-    tip: "흑백 변환에 스탬프 잉크 도장을 얹어 강렬한 흑백 2계조 실루엣을 찍습니다.",
+    tip: "흑백 변환에 스탬프 잉크 도장을 얹어 강렬한 흑백 2계조 실루엣을 찍어요.",
     category: "흑백",
     patch: {
       grayscale: true,
@@ -288,7 +288,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "pop-art",
     label: "팝아트",
-    tip: "큼직한 CMYK 망점에 채도를 크게 올려 리히텐슈타인풍 팝아트 도트를 강하게 입힙니다.",
+    tip: "큼직한 CMYK 망점에 채도를 크게 올려 리히텐슈타인풍 팝아트 도트를 강하게 입혀요.",
     category: "실험",
     patch: {
       saturation: 0.5,
@@ -299,7 +299,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "oil-painting",
     label: "유화",
-    tip: "이웃 색을 뭉치는 유화 스타일화에 선명도와 생기를 더해 두꺼운 붓 터치 질감을 만듭니다.",
+    tip: "이웃 색을 뭉치는 유화 스타일화에 선명도와 생기를 더해 두꺼운 붓 터치 질감을 만들어요.",
     category: "실험",
     patch: {
       stylize: { type: "oilPaint", strength: 85, detail: 4 },
@@ -310,7 +310,7 @@ export const STUDIO_LOOKS: StudioLook[] = [
   {
     id: "solaris",
     label: "솔라리",
-    tip: "밝은 톤을 부분 반전하는 솔라리제이션에 채도를 더해 몽환적이고 이질적인 색조를 만듭니다.",
+    tip: "밝은 톤을 부분 반전하는 솔라리제이션에 채도를 더해 몽환적이고 이질적인 색조를 만들어요.",
     category: "실험",
     patch: {
       saturation: 0.2,

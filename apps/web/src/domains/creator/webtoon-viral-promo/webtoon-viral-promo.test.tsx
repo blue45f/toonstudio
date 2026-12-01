@@ -308,7 +308,7 @@ describe("webtoon-viral-promo: 정적 홍보 랜딩 · 3종 SNS SVG · 팬덤 �
     expect(revokeObjectUrlSpy).toHaveBeenCalledWith("blob:promo-download-url");
 
     fireEvent.click(screen.getByRole("button", { name: "HTML 코드 복사" }));
-    expect(screen.getByRole("status").textContent).toContain("복사했습니다");
+    expect(screen.getByRole("status").textContent).toContain("복사했어요");
 
     // SNS SVG 다운로드 트리거
     const svgDownloadButtons = screen.getAllByRole("button", { name: "SVG 다운로드" });

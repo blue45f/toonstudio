@@ -59,7 +59,7 @@ function SceneCard({ scene, disabled, onPick, onPreview }: {
       </p>}
       {asset && !isLargeStudio2dAsset(asset) && <p className="text-[0.64rem] text-fg-3">소형 컷용 · 확대 주의</p>}
       {state.reason === "timeout" && <p className="text-[0.64rem] text-bad">{panelStatusText("studio.panelStatus.sceneBrowser.imageDelayed", "연결이 지연됐어요. 다시 불러와 주세요.")}</p>}
-      {status === "mismatch" && <p className="text-[0.64rem] text-bad">원본 크기가 검수 기록과 다릅니다.</p>}
+      {status === "mismatch" && <p className="text-[0.64rem] text-bad">원본 크기가 검수 기록과 달라요.</p>}
       {(status === "error" || status === "mismatch") ? <button type="button" className="w-full rounded-lg border border-bad/40 px-1 py-1.5 text-xs text-bad"
         onClick={retry}>{panelStatusText("studio.panelStatus.sceneBrowser.imageReload", "이미지 다시 불러오기")}</button>
         : <button type="button" aria-label={`${title} 삽입`} disabled={disabled || status !== "ready"}
@@ -100,7 +100,7 @@ export function Studio2dSceneBrowser({ groups, query, onQueryChange, genre, onGe
   return <div className="min-w-0 space-y-3" data-studio-2d-browser="true">
     <div className="rounded-xl border border-line bg-card p-3">
       <p className="text-xs font-bold text-fg">2D 장면 라이브러리</p>
-      <p className="mt-1 text-[0.7rem] leading-relaxed text-fg-3">이미지를 누르면 확대 미리보기, 삽입 버튼을 누르면 기존 패널 선택 범위에 배치됩니다.</p>
+      <p className="mt-1 text-[0.7rem] leading-relaxed text-fg-3">이미지를 누르면 크게 미리 보고, 삽입 버튼을 누르면 지금 고른 패널 범위에 놓여요.</p>
     </div>
     <div className="relative">
       <label htmlFor={`${id}-search`} className="sr-only">배경 이름·장소·분위기 검색</label>

@@ -204,7 +204,7 @@ function parseCursor(
   } catch {
     throw new BadRequestException({
       code: "creator_marketplace_cursor_invalid",
-      message: "마켓 목록 커서가 올바르지 않습니다.",
+      message: "마켓 목록 커서가 올바르지 않아요.",
     });
   }
 }
@@ -284,7 +284,7 @@ export class CreatorMarketplaceService {
     if (sort === "relevance" && !query.search) {
       throw new BadRequestException({
         code: "creator_marketplace_relevance_requires_search",
-        message: "관련도순 정렬에는 검색어가 필요합니다.",
+        message: "관련도순 정렬에는 검색어가 필요해요.",
       });
     }
     const queryHash = cursorQueryHash({
@@ -370,7 +370,7 @@ export class CreatorMarketplaceService {
       this.logFailure("list", error);
       throw new ServiceUnavailableException({
         code: "creator_marketplace_unavailable",
-        message: "공유 리소스 마켓을 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.",
+        message: "공유 리소스 마켓을 불러올 수 없어요. 잠시 후 다시 시도해 주세요.",
       });
     }
   }
@@ -383,7 +383,7 @@ export class CreatorMarketplaceService {
     if (sort === "relevance" && !query.search) {
       throw new BadRequestException({
         code: "creator_marketplace_relevance_requires_search",
-        message: "관련도순 정렬에는 검색어가 필요합니다.",
+        message: "관련도순 정렬에는 검색어가 필요해요.",
       });
     }
     const queryHash = cursorQueryHash({
@@ -430,7 +430,7 @@ export class CreatorMarketplaceService {
       this.logFailure("list-owned-heads", error);
       throw new ServiceUnavailableException({
         code: "creator_marketplace_owned_heads_unavailable",
-        message: "내 마켓 패키지 상태를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.",
+        message: "내 마켓 패키지 상태를 불러올 수 없어요. 잠시 후 다시 시도해 주세요.",
       });
     }
   }
@@ -444,7 +444,7 @@ export class CreatorMarketplaceService {
       if (!anchor) {
         throw new NotFoundException({
           code: "creator_marketplace_history_anchor_not_found",
-          message: "릴리스 이력을 확인할 마켓 리소스를 찾지 못했습니다.",
+          message: "릴리스 이력을 확인할 마켓 리소스를 찾지 못했어요.",
         });
       }
       const anchorRecord = projectRecord(anchor);
@@ -493,7 +493,7 @@ export class CreatorMarketplaceService {
       this.logFailure("history", error);
       throw new ServiceUnavailableException({
         code: "creator_marketplace_history_unavailable",
-        message: "마켓 릴리스 이력을 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.",
+        message: "마켓 릴리스 이력을 불러올 수 없어요. 잠시 후 다시 시도해 주세요.",
       });
     }
   }
@@ -504,7 +504,7 @@ export class CreatorMarketplaceService {
       if (!row) {
         throw new NotFoundException({
           code: "creator_marketplace_identity_not_found",
-          message: "확인할 마켓 릴리스 식별자를 찾지 못했습니다.",
+          message: "확인할 마켓 릴리스 식별자를 찾지 못했어요.",
         });
       }
       return CreatorMarketplaceResourceIdentitySchema.parse({
@@ -525,7 +525,7 @@ export class CreatorMarketplaceService {
       this.logFailure("identity", error);
       throw new ServiceUnavailableException({
         code: "creator_marketplace_identity_unavailable",
-        message: "마켓 릴리스 식별자를 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+        message: "마켓 릴리스 식별자를 확인할 수 없어요. 잠시 후 다시 시도해 주세요.",
       });
     }
   }
@@ -542,7 +542,7 @@ export class CreatorMarketplaceService {
       if (!head) {
         throw new NotFoundException({
           code: "creator_marketplace_owned_history_not_found",
-          message: "내 마켓 패키지 이력을 찾지 못했습니다.",
+          message: "내 마켓 패키지 이력을 찾지 못했어요.",
         });
       }
       const rows = await this.repository.listOwnedPackageHistory({
@@ -567,7 +567,7 @@ export class CreatorMarketplaceService {
       this.logFailure("list-owned-history", error);
       throw new ServiceUnavailableException({
         code: "creator_marketplace_owned_history_unavailable",
-        message: "내 마켓 패키지 이력을 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.",
+        message: "내 마켓 패키지 이력을 불러올 수 없어요. 잠시 후 다시 시도해 주세요.",
       });
     }
   }
@@ -594,7 +594,7 @@ export class CreatorMarketplaceService {
         this.logFailure("detail", error);
         throw new ServiceUnavailableException({
           code: "creator_marketplace_unavailable",
-          message: "공유 리소스를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.",
+          message: "공유 리소스를 불러올 수 없어요. 잠시 후 다시 시도해 주세요.",
         });
       }
     }
@@ -605,7 +605,7 @@ export class CreatorMarketplaceService {
     if (repoFailed) {
       throw new ServiceUnavailableException({
         code: "creator_marketplace_unavailable",
-        message: "공유 리소스를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.",
+        message: "공유 리소스를 불러올 수 없어요. 잠시 후 다시 시도해 주세요.",
       });
     }
     throw new NotFoundException();
@@ -619,7 +619,7 @@ export class CreatorMarketplaceService {
     if (!parsedManifest.success) {
       throw new BadRequestException({
         code: "creator_marketplace_manifest_invalid",
-        message: "공유 리소스 manifest가 올바르지 않습니다.",
+        message: "공유 리소스 manifest가 올바르지 않아요.",
       });
     }
     const manifest = parsedManifest.data;
@@ -627,7 +627,7 @@ export class CreatorMarketplaceService {
     if (entryHashMismatch !== null) {
       throw new BadRequestException({
         code: "creator_marketplace_entry_hash_mismatch",
-        message: `${entryHashMismatch + 1}번째 리소스의 콘텐츠 해시가 일치하지 않습니다.`,
+        message: `${entryHashMismatch + 1}번째 리소스의 콘텐츠 해시가 일치하지 않아요.`,
       });
     }
     const canonicalManifest = canonicalizeCreatorMarketplaceJson(manifest);
@@ -644,7 +644,7 @@ export class CreatorMarketplaceService {
           {
             code: "creator_marketplace_publish_rate_limited",
             message:
-              "공유 패키지를 너무 자주 게시하고 있습니다. 잠시 후 다시 시도해 주세요.",
+              "공유 패키지를 너무 자주 게시하고 있어요. 잠시 후 다시 시도해 주세요.",
           },
           HttpStatus.TOO_MANY_REQUESTS
         );
@@ -656,7 +656,7 @@ export class CreatorMarketplaceService {
       throw new ServiceUnavailableException({
         code: "creator_marketplace_publish_gate_unavailable",
         message:
-          "게시 요청을 안전하게 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+          "게시 요청을 안전하게 확인할 수 없어요. 잠시 후 다시 시도해 주세요.",
       });
     }
 
@@ -683,20 +683,20 @@ export class CreatorMarketplaceService {
             : "creator_marketplace_resource_version_equivocation",
           message: error.reason === "downgrade"
             ? `현재 최신 버전 ${error.latestVersion}보다 높은 SemVer로 게시해 주세요.`
-            : `현재 최신 버전 ${error.latestVersion}과 SemVer 우선순위가 같은 릴리스는 다시 게시할 수 없습니다.`,
+            : `현재 최신 버전 ${error.latestVersion}과 SemVer 우선순위가 같은 릴리스는 다시 게시할 수 없어요.`,
         });
       }
       if (error instanceof CreatorMarketplaceResourceDuplicateError) {
         throw new ConflictException({
           code: "creator_marketplace_resource_duplicate",
-          message: "같은 패키지 버전 또는 동일한 manifest를 이미 공유했습니다.",
+          message: "같은 패키지 버전 또는 동일한 manifest를 이미 공유했어요.",
         });
       }
       if (error instanceof HttpException) throw error;
       this.logFailure("publish", error);
       throw new ServiceUnavailableException({
         code: "creator_marketplace_publish_unavailable",
-        message: "공유 패키지를 게시할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+        message: "공유 패키지를 게시할 수 없어요. 잠시 후 다시 시도해 주세요.",
       });
     } finally {
       try {
@@ -712,7 +712,7 @@ export class CreatorMarketplaceService {
   async deleteOwned(publisherId: string, id: string): Promise<{ delisted: true }> {
     try {
       if (!(await this.repository.deleteOwned(publisherId, id))) {
-        throw new NotFoundException("목록에서 내릴 공유 리소스를 찾을 수 없습니다.");
+        throw new NotFoundException("목록에서 내릴 공유 리소스를 찾을 수 없어요.");
       }
       return { delisted: true };
     } catch (error) {
@@ -720,7 +720,7 @@ export class CreatorMarketplaceService {
       this.logFailure("delete", error);
       throw new ServiceUnavailableException({
         code: "creator_marketplace_delete_unavailable",
-        message: "공유 리소스를 목록에서 내릴 수 없습니다. 잠시 후 다시 시도해 주세요.",
+        message: "공유 리소스를 목록에서 내릴 수 없어요. 잠시 후 다시 시도해 주세요.",
       });
     }
   }
@@ -734,7 +734,7 @@ export class CreatorMarketplaceService {
       if (!result) {
         throw new NotFoundException({
           code: "creator_marketplace_relist_target_not_found",
-          message: "다시 등록할 내 마켓 리소스를 찾지 못했습니다.",
+          message: "다시 등록할 내 마켓 리소스를 찾지 못했어요.",
         });
       }
       return CreatorMarketplaceResourceRelistReceiptSchema.parse({
@@ -750,15 +750,15 @@ export class CreatorMarketplaceService {
             ? "creator_marketplace_relist_non_head"
             : "creator_marketplace_relist_moderated",
           message: error.reason === "non-head"
-            ? "최신 패키지 릴리스만 다시 등록할 수 있습니다."
-            : "관리자가 숨긴 릴리스는 소유자가 다시 등록할 수 없습니다.",
+            ? "최신 패키지 릴리스만 다시 등록할 수 있어요."
+            : "관리자가 숨긴 릴리스는 소유자가 다시 등록할 수 없어요.",
         });
       }
       if (error instanceof HttpException) throw error;
       this.logFailure("relist", error);
       throw new ServiceUnavailableException({
         code: "creator_marketplace_relist_unavailable",
-        message: "마켓 리소스를 다시 등록할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+        message: "마켓 리소스를 다시 등록할 수 없어요. 잠시 후 다시 시도해 주세요.",
       });
     }
   }
@@ -787,25 +787,25 @@ export class CreatorMarketplaceService {
         if (error.reason === "not-found") {
           throw new NotFoundException({
             code: "creator_marketplace_report_target_not_found",
-            message: "신고할 수 있는 공개 마켓 리소스를 찾지 못했습니다.",
+            message: "신고할 수 있는 공개 마켓 리소스를 찾지 못했어요.",
           });
         }
         if (error.reason === "self-report") {
           throw new BadRequestException({
             code: "creator_marketplace_self_report_forbidden",
-            message: "자신이 배포한 마켓 리소스는 신고할 수 없습니다.",
+            message: "자신이 배포한 마켓 리소스는 신고할 수 없어요.",
           });
         }
         if (error.reason === "duplicate") {
           throw new ConflictException({
             code: "creator_marketplace_report_duplicate",
-            message: "현재 패키지 릴리스 주기에서 이미 신고했습니다.",
+            message: "현재 패키지 릴리스 주기에서 이미 신고했어요.",
           });
         }
         throw new HttpException(
           {
             code: "creator_marketplace_report_rate_limited",
-            message: "오늘 제출할 수 있는 마켓 신고 수를 초과했습니다.",
+            message: "오늘 제출할 수 있는 마켓 신고 수를 초과했어요.",
           },
           HttpStatus.TOO_MANY_REQUESTS
         );
@@ -814,7 +814,7 @@ export class CreatorMarketplaceService {
       this.logFailure("report", error);
       throw new ServiceUnavailableException({
         code: "creator_marketplace_report_unavailable",
-        message: "마켓 리소스를 신고할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+        message: "마켓 리소스를 신고할 수 없어요. 잠시 후 다시 시도해 주세요.",
       });
     }
   }
@@ -841,7 +841,7 @@ export class CreatorMarketplaceService {
       this.logFailure("list-moderation", error);
       throw new ServiceUnavailableException({
         code: "creator_marketplace_moderation_unavailable",
-        message: "마켓 신고 검수 목록을 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.",
+        message: "마켓 신고 검수 목록을 불러올 수 없어요. 잠시 후 다시 시도해 주세요.",
       });
     }
   }
@@ -860,7 +860,7 @@ export class CreatorMarketplaceService {
       if (!result) {
         throw new NotFoundException({
           code: "creator_marketplace_orphan_report_not_found",
-          message: "종결할 마켓 신고를 찾지 못했습니다.",
+          message: "종결할 마켓 신고를 찾지 못했어요.",
         });
       }
       return CreatorMarketplaceOrphanReportDismissReceiptSchema.parse({
@@ -875,15 +875,15 @@ export class CreatorMarketplaceService {
             ? "creator_marketplace_orphan_report_still_attached"
             : "creator_marketplace_orphan_report_already_closed",
           message: error.reason === "attached"
-            ? "리소스가 남아 있는 신고는 리소스 중재 경로에서 처리해야 합니다."
-            : "이미 종결된 신고는 다시 변경할 수 없습니다.",
+            ? "리소스가 남아 있는 신고는 리소스 중재 경로에서 처리해야 해요."
+            : "이미 종결된 신고는 다시 변경할 수 없어요.",
         });
       }
       if (error instanceof HttpException) throw error;
       this.logFailure("orphan-dismiss", error);
       throw new ServiceUnavailableException({
         code: "creator_marketplace_orphan_report_unavailable",
-        message: "고아 마켓 신고를 종결할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+        message: "고아 마켓 신고를 종결할 수 없어요. 잠시 후 다시 시도해 주세요.",
       });
     }
   }
@@ -904,7 +904,7 @@ export class CreatorMarketplaceService {
       if (!result) {
         throw new NotFoundException({
           code: "creator_marketplace_moderation_target_not_found",
-          message: "검수할 마켓 리소스를 찾지 못했습니다.",
+          message: "검수할 마켓 리소스를 찾지 못했어요.",
         });
       }
       return CreatorMarketplaceResourceModerationReceiptSchema.parse({
@@ -930,14 +930,14 @@ export class CreatorMarketplaceService {
       if (error instanceof CreatorMarketplaceModerationRejectedError) {
         throw new ConflictException({
           code: "creator_marketplace_moderation_source_report_invalid",
-          message: "검수 기준 신고가 이 패키지의 열린 신고와 일치하지 않습니다.",
+          message: "검수 기준 신고가 이 패키지의 열린 신고와 일치하지 않아요.",
         });
       }
       if (error instanceof HttpException) throw error;
       this.logFailure("moderate", error);
       throw new ServiceUnavailableException({
         code: "creator_marketplace_moderation_unavailable",
-        message: "마켓 리소스를 검수할 수 없습니다. 잠시 후 다시 시도해 주세요.",
+        message: "마켓 리소스를 검수할 수 없어요. 잠시 후 다시 시도해 주세요.",
       });
     }
   }

@@ -106,10 +106,10 @@ const PHI = (1 + Math.sqrt(5)) / 2;
 const clampNum = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
 
 const FOCAL_META: Record<CameraFocalLengthMm, { readonly ko: string; readonly en: string; readonly adviceKo: string; readonly adviceEn: string }> = {
-  24: { ko: "24mm 광각 · 역동적 액션", en: "24mm Wide · Dynamic Action", adviceKo: "근경 과장과 빠른 원근 수렴으로 액션 타격감·광활한 배경 컷에 적합합니다.", adviceEn: "Strong foreground exaggeration and tight vanishing points suit dynamic action & wide worlds." },
-  35: { ko: "35mm 준광각 · 스토리텔링", en: "35mm Narrative · Storytelling", adviceKo: "인물과 주변 공간 정보를 균형 있게 담아 일상·대화·상황 설정 컷에 최적입니다.", adviceEn: "Balances character expression with environmental context for everyday narrative beats." },
-  50: { ko: "50mm 표준 · 자연 시야", en: "50mm Standard · Natural Eye", adviceKo: "왜곡이 적은 자연 원근으로 독자 몰입이 필요한 정면 대화·심리 묘사에 안정적입니다.", adviceEn: "Low-distortion natural perspective keeps dialogue and psychological scenes grounded." },
-  85: { ko: "85mm 망원 · 인물 클로즈업", en: "85mm Telephoto · Portrait", adviceKo: "배경 압축 효과가 커서 감정 클로즈업·로맨스·엔딩 클리프행어 컷에 강합니다.", adviceEn: "High background compression isolates faces for emotional close-ups and cliffhangers." },
+  24: { ko: "24mm 광각 · 역동적 액션", en: "24mm Wide · Dynamic Action", adviceKo: "근경 과장과 빠른 원근 수렴으로 액션 타격감·광활한 배경 컷에 적합해요.", adviceEn: "Strong foreground exaggeration and tight vanishing points suit dynamic action & wide worlds." },
+  35: { ko: "35mm 준광각 · 스토리텔링", en: "35mm Narrative · Storytelling", adviceKo: "인물과 주변 공간 정보를 균형 있게 담아 일상, 대화, 상황 설정 컷에 잘 맞아요.", adviceEn: "Balances character expression with environmental context for everyday narrative beats." },
+  50: { ko: "50mm 표준 · 자연 시야", en: "50mm Standard · Natural Eye", adviceKo: "왜곡이 적은 자연 원근으로 독자 몰입이 필요한 정면 대화·심리 묘사에 안정적이에요.", adviceEn: "Low-distortion natural perspective keeps dialogue and psychological scenes grounded." },
+  85: { ko: "85mm 망원 · 인물 클로즈업", en: "85mm Telephoto · Portrait", adviceKo: "배경 압축 효과가 커서 감정 클로즈업, 로맨스, 엔딩 클리프행어 컷에 강해요.", adviceEn: "High background compression isolates faces for emotional close-ups and cliffhangers." },
 };
 
 /** 24/35/50/85mm 광학 화각, 3분할, 황금나선, 아이레벨·2점 소실점 오버레이를 계산한다. */
@@ -198,27 +198,27 @@ interface SpellingRule { readonly pattern: RegExp; readonly replacement: string;
 interface PlatformRule { readonly platform: CompliancePlatformId; readonly severity: DialogueLintSeverity; readonly pattern: RegExp; readonly suggestion: string; readonly messageKo: string; readonly messageEn: string; }
 
 const SPELLING_RULES: readonly SpellingRule[] = [
-  { pattern: /되요/gu, replacement: "돼요", messageKo: "맞춤법 오류: '되요'는 '돼요'가 바른 표기입니다.", messageEn: "Spelling: use '돼요' instead of '되요'." },
+  { pattern: /되요/gu, replacement: "돼요", messageKo: "맞춤법 오류: '되요'는 '돼요'가 바른 표기예요.", messageEn: "Spelling: use '돼요' instead of '되요'." },
   { pattern: /안되(?=[.!?\s,]|$)/gu, replacement: "안 돼", messageKo: "맞춤법·띄어쓰기: 문장 끝 '안되'는 '안 돼'로 교정하세요.", messageEn: "Spelling: use '안 돼' at clause end." },
-  { pattern: /몇일/gu, replacement: "며칠", messageKo: "맞춤법 오류: '몇일'은 '며칠'이 표준어입니다.", messageEn: "Spelling: use '며칠' instead of '몇일'." },
-  { pattern: /어떻해/gu, replacement: "어떡해", messageKo: "맞춤법 오류: '어떻해'는 '어떡해'로 써야 합니다.", messageEn: "Spelling: use '어떡해' instead of '어떻해'." },
-  { pattern: /어의없/gu, replacement: "어이없", messageKo: "맞춤법 오류: '어의없-'은 '어이없-'이 표준어입니다.", messageEn: "Spelling: use '어이없-' instead of '어의없-'." },
+  { pattern: /몇일/gu, replacement: "며칠", messageKo: "맞춤법 오류: '몇일'은 '며칠'이 표준어예요.", messageEn: "Spelling: use '며칠' instead of '몇일'." },
+  { pattern: /어떻해/gu, replacement: "어떡해", messageKo: "맞춤법 오류: '어떻해'는 '어떡해'로 써야 해요.", messageEn: "Spelling: use '어떡해' instead of '어떻해'." },
+  { pattern: /어의없/gu, replacement: "어이없", messageKo: "맞춤법 오류: '어의없-'은 '어이없-'이 표준어예요.", messageEn: "Spelling: use '어이없-' instead of '어의없-'." },
   { pattern: /금새/gu, replacement: "금세", messageKo: "맞춤법 오류: '금새'는 '금세'로 교정하세요.", messageEn: "Spelling: use '금세' instead of '금새'." },
-  { pattern: /오랫만/gu, replacement: "오랜만", messageKo: "맞춤법 오류: '오랫만'은 '오랜만'이 표준어입니다.", messageEn: "Spelling: use '오랜만' instead of '오랫만'." },
-  { pattern: /역활/gu, replacement: "역할", messageKo: "맞춤법 오류: '역활'은 '역할'이 표준어입니다.", messageEn: "Spelling: use '역할' instead of '역활'." },
-  { pattern: /할께/gu, replacement: "할게", messageKo: "맞춤법 오류: '할께'는 '할게'가 바른 표기입니다.", messageEn: "Spelling: use '할게' instead of '할께'." },
-  { pattern: /갯수/gu, replacement: "개수", messageKo: "맞춤법 오류: '갯수'는 '개수'로 표기합니다.", messageEn: "Spelling: use '개수' instead of '갯수'." },
+  { pattern: /오랫만/gu, replacement: "오랜만", messageKo: "맞춤법 오류: '오랫만'은 '오랜만'이 표준어예요.", messageEn: "Spelling: use '오랜만' instead of '오랫만'." },
+  { pattern: /역활/gu, replacement: "역할", messageKo: "맞춤법 오류: '역활'은 '역할'이 표준어예요.", messageEn: "Spelling: use '역할' instead of '역활'." },
+  { pattern: /할께/gu, replacement: "할게", messageKo: "맞춤법 오류: '할께'는 '할게'가 바른 표기예요.", messageEn: "Spelling: use '할게' instead of '할께'." },
+  { pattern: /갯수/gu, replacement: "개수", messageKo: "맞춤법 오류: '갯수'는 '개수'로 표기해요.", messageEn: "Spelling: use '개수' instead of '갯수'." },
 ];
 
 const PLATFORM_COMPLIANCE_RULES: readonly PlatformRule[] = [
-  { platform: "naver", severity: "error", pattern: /죽어버려|스스로\s*끝내/gu, suggestion: "사라져 버려", messageKo: "네이버 웹툰 심의 경고: 자해·극단적 표현은 등급 반려 대상입니다.", messageEn: "Naver Webtoon compliance: self-harm or fatal phrasing triggers rating rejection." },
-  { platform: "naver", severity: "warning", pattern: /꺼져버려|미친\s*놈/gu, suggestion: "물러나", messageKo: "네이버 웹툰 심의 주의: 과격한 비속어는 순화 표현을 권장합니다.", messageEn: "Naver Webtoon advisory: soften harsh profanity for all-ages visibility." },
-  { platform: "kakao", severity: "error", pattern: /불법\s*도박|칼로\s*찔러/gu, suggestion: "무기로 제압해", messageKo: "카카오웹툰 심의 경고: 사행성 권유·직접적 흉기 가해 묘사는 재심 대상입니다.", messageEn: "Kakao Webtoon compliance: direct weapon assault or illegal gambling triggers review." },
-  { platform: "kakao", severity: "warning", pattern: /상표명\s*콜라|유명\s*명품백/gu, suggestion: "탄산음료", messageKo: "카카오웹툰 편집 주의: 실존 상표 직접 노출은 가상 브랜드 치환이 안전합니다.", messageEn: "Kakao Webtoon advisory: replace real-world brand names with fictional ones." },
-  { platform: "japan", severity: "error", pattern: /미성년\s*음주|고등학생\s*흡연|未成年飲酒|未成年喫煙/gu, suggestion: "탄산음료를 마시며", messageKo: "일본(피코마/라인망가) 심의 경고: 미성년 음주·흡연 묘사는 현지 반려 사유입니다.", messageEn: "Japan (Piccoma/LINE Manga) compliance: underage drinking or smoking is restricted." },
+  { platform: "naver", severity: "error", pattern: /죽어버려|스스로\s*끝내/gu, suggestion: "사라져 버려", messageKo: "네이버 웹툰 심의 경고: 자해·극단적 표현은 등급 반려 대상이에요.", messageEn: "Naver Webtoon compliance: self-harm or fatal phrasing triggers rating rejection." },
+  { platform: "naver", severity: "warning", pattern: /꺼져버려|미친\s*놈/gu, suggestion: "물러나", messageKo: "네이버 웹툰 심의 주의: 과격한 비속어는 순화 표현을 권장해요.", messageEn: "Naver Webtoon advisory: soften harsh profanity for all-ages visibility." },
+  { platform: "kakao", severity: "error", pattern: /불법\s*도박|칼로\s*찔러/gu, suggestion: "무기로 제압해", messageKo: "카카오웹툰 심의 경고: 사행성 권유·직접적 흉기 가해 묘사는 재심 대상이에요.", messageEn: "Kakao Webtoon compliance: direct weapon assault or illegal gambling triggers review." },
+  { platform: "kakao", severity: "warning", pattern: /상표명\s*콜라|유명\s*명품백/gu, suggestion: "탄산음료", messageKo: "카카오웹툰 편집 주의: 실존 상표 직접 노출은 가상 브랜드 치환이 안전해요.", messageEn: "Kakao Webtoon advisory: replace real-world brand names with fictional ones." },
+  { platform: "japan", severity: "error", pattern: /미성년\s*음주|고등학생\s*흡연|未成年飲酒|未成年喫煙/gu, suggestion: "탄산음료를 마시며", messageKo: "일본(피코마/라인망가) 심의 경고: 미성년 음주·흡연 묘사는 현지 반려 사유예요.", messageEn: "Japan (Piccoma/LINE Manga) compliance: underage drinking or smoking is restricted." },
   { platform: "japan", severity: "warning", pattern: /담배\s*한\s*대/gu, suggestion: "사탕 하나", messageKo: "일본 플랫폼 주의: 흡연 장면은 성인 연령 표기 및 연기 수위를 확인하세요.", messageEn: "Japan platform advisory: smoking references require age-verified character context." },
-  { platform: "north-america", severity: "error", pattern: /\b(?:kill yourself|self-harm|underage drinking)\b/giu, suggestion: "back down now", messageKo: "북미(WEBTOON/Tapas) 심의 경고: 자해·미성년 음주 표현은 글로벌 차단 대상입니다.", messageEn: "North America (WEBTOON/Tapas) compliance: self-harm or underage drinking violates guidelines." },
-  { platform: "north-america", severity: "warning", pattern: /\b(?:bloodbath|damn idiot)\b/giu, suggestion: "total chaos", messageKo: "북미 플랫폼 주의: 강한 욕설·고어 표현은 Young Adult 콘텐츠 경고가 필요합니다.", messageEn: "North America advisory: strong profanity or gore requires Mature content advisory." },
+  { platform: "north-america", severity: "error", pattern: /\b(?:kill yourself|self-harm|underage drinking)\b/giu, suggestion: "back down now", messageKo: "북미(WEBTOON/Tapas) 심의 경고: 자해·미성년 음주 표현은 글로벌 차단 대상이에요.", messageEn: "North America (WEBTOON/Tapas) compliance: self-harm or underage drinking violates guidelines." },
+  { platform: "north-america", severity: "warning", pattern: /\b(?:bloodbath|damn idiot)\b/giu, suggestion: "total chaos", messageKo: "북미 플랫폼 주의: 강한 욕설·고어 표현은 Young Adult 콘텐츠 경고가 필요해요.", messageEn: "North America advisory: strong profanity or gore requires Mature content advisory." },
 ];
 
 function damerauLevenshtein(a: string, b: string): number {
@@ -272,7 +272,7 @@ export function lintDialogueComplianceAndGlossary(input: DialogueLintInput): Dia
         pushIssue({
           category: "glossary-typo", severity: "error", platformScope: "all",
           startOffset: idx, endOffset: idx + wrong.length, matchedText: wrong, suggestions: [entry.canonical],
-          messageKo: `고유명사 오타: 설정집 정식 명칭 '${entry.canonical}'과(와) 다릅니다.`,
+          messageKo: `고유명사 오타: 설정집 정식 명칭 '${entry.canonical}'과(와) 달라요.`,
           messageEn: `Glossary mismatch: expected canonical name '${entry.canonical}'.`,
         });
         pos = idx + wrong.length;
@@ -324,7 +324,7 @@ export function lintDialogueComplianceAndGlossary(input: DialogueLintInput): Dia
     pushIssue({
       category: "spelling-typo", severity: "warning", platformScope: "all",
       startOffset: start, endOffset: start + matched.length, matchedText: matched, suggestions: [word],
-      messageKo: `반복 오탈자: '${word}'이(가) 연속 중복되었습니다.`,
+      messageKo: `반복 오탈자: '${word}'이(가) 연속 중복됐어요.`,
       messageEn: `Repeated word typo: duplicate '${word}'.`,
     });
   }

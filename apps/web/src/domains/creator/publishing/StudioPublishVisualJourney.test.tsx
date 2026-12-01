@@ -46,6 +46,6 @@ describe("일러스트 발행 안내의 사용자 조작", () => {
     for (const art of view.container.querySelectorAll("img")) fireEvent.error(art);
     fireEvent.click(screen.getByRole("button", { name: /게시 전에 독자 화면/ }));
     expect(onSelect).toHaveBeenCalledExactlyOnceWith("review");
-    expect(screen.getByText(/세로 스크롤·페이지 보기와 사전검사 결과/)).toBeTruthy();
+    expect(screen.getByText(/세로 스크롤과 페이지 보기, 사전검사 결과/)).toBeTruthy();
   });
 });

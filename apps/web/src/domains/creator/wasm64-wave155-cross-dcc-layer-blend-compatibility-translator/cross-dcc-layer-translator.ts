@@ -381,8 +381,8 @@ function translateSingleLayerRecursive(
           code: "pass-through-group-flatten-risk",
           severity: hasActiveChildEffects ? "blocker" : "warning",
           messageKo: hasActiveChildEffects
-            ? `「${node.nameKo}」 통과(Pass-Through) 폴더가 ${targetProfile.shortLabel}에서 격리 일반 폴더로 바뀌어 하위 효과 레이어 ${affectedChildren.length}건의 배경 합성이 깨집니다.`
-            : `「${node.nameKo}」 통과(Pass-Through) 폴더가 ${targetProfile.shortLabel}에서 일반 폴더로 격리됩니다.`,
+            ? `「${node.nameKo}」 통과(Pass-Through) 폴더가 ${targetProfile.shortLabel}에서 격리 일반 폴더로 바뀌어 하위 효과 레이어 ${affectedChildren.length}건의 배경 합성이 깨져요.`
+            : `「${node.nameKo}」 통과(Pass-Through) 폴더가 ${targetProfile.shortLabel}에서 일반 폴더로 격리돼요.`,
           mitigationKo: hasActiveChildEffects
             ? "폴더 내부의 발광·곱하기·보정 레이어를 폴더 밖으로 꺼내거나 별도 합성본을 고정한 뒤 내보내세요."
             : "추후 폴더 안에 보정·광원 레이어를 넣지 않도록 폴더 구조를 점검하세요.",
@@ -411,7 +411,7 @@ function translateSingleLayerRecursive(
         layerNameKo: node.nameKo,
         code: "blend-mode-approximated",
         severity,
-        messageKo: `「${node.nameKo}」의 ${BLEND_MODE_LABEL_KO[node.blendMode]} 모드가 ${targetProfile.shortLabel}에 없어 ${BLEND_MODE_LABEL_KO[targetBlendMode]}로 근사 변환됩니다 (평균 OKLab ΔE ${oklabMeanDeltaE.toFixed(4)})${opacityNote}.`,
+        messageKo: `「${node.nameKo}」의 ${BLEND_MODE_LABEL_KO[node.blendMode]} 모드가 ${targetProfile.shortLabel}에 없어 ${BLEND_MODE_LABEL_KO[targetBlendMode]}로 근사 변환돼요 (평균 OKLab ΔE ${oklabMeanDeltaE.toFixed(4)})${opacityNote}.`,
         mitigationKo:
           recommendedOpacity !== safeOpacity
             ? `타깃 파일에서 블렌드모드를 ${BLEND_MODE_LABEL_KO[targetBlendMode]}로 바꾸고 불투명도를 ${formatOpacityPercent(recommendedOpacity)}로 맞추세요.`

@@ -242,7 +242,7 @@ export function analyzeVerticalEyeFlow(strip: VerticalStripInput): VerticalEyeFl
     const existing = prescriptionMap.get(nodeKey(next.panelId, next.nodeId));
     if (!existing) { prescriptionMap.set(nodeKey(next.panelId, next.nodeId), next); return; }
     const panel = resolvedPanels.find((candidate) => candidate.panelId === next.panelId);
-    if (!panel) throw new RangeError("처방 대상 패널을 찾을 수 없습니다.");
+    if (!panel) throw new RangeError("처방 대상 패널을 찾을 수 없어요.");
     const mergedX = clamp(existing.currentLocal.x + existing.dx + next.dx, panel.width * MIN_SAFE_MARGIN_X_RATIO, panel.width * MAX_SAFE_MARGIN_X_RATIO);
     const mergedY = clamp(existing.currentLocal.y + existing.dy + next.dy, MIN_SAFE_MARGIN_Y_PX, Math.max(MIN_SAFE_MARGIN_Y_PX + 20, existing.targetLocal.y));
     prescriptionMap.set(nodeKey(next.panelId, next.nodeId), {
@@ -288,7 +288,7 @@ export function analyzeVerticalEyeFlow(strip: VerticalStripInput): VerticalEyeFl
             kind: "reverse-backtrack",
             severity: upwardPx >= 45 ? "critical" : "warning",
             panelId: curr.panelId, nodeId: curr.nodeId, relatedNodeId: prev.nodeId,
-            messageKo: `시선 역주행 감지: "${prev.labelKo}" → "${curr.labelKo}" 구간에서 독자 시선이 위쪽으로 ${upwardPx}px 역점프합니다.`,
+            messageKo: `시선 역주행: "${prev.labelKo}" 다음 "${curr.labelKo}"에서 독자 시선이 위로 ${upwardPx}px 거슬러 올라가요.`,
             messageEn: `Reverse eye-flow jump: "${prev.labelEn}" → "${curr.labelEn}" forces an upward ${upwardPx}px backtrack.`,
           });
 
@@ -302,7 +302,7 @@ export function analyzeVerticalEyeFlow(strip: VerticalStripInput): VerticalEyeFl
             nodeId: curr.nodeId, panelId: curr.panelId, labelKo: curr.labelKo, labelEn: curr.labelEn,
             issueKind: "reverse-backtrack", currentLocal: { x: curr.localX, y: curr.localY },
             dx: 0, dy: dyFix, targetLocal: { x: curr.localX, y: roundTo(safeTargetY, 1) },
-            reasonKo: `역방향 시선 점프(${upwardPx}px)를 해소하기 위해 말풍선을 아래쪽으로 ${dyFix >= 0 ? `+${dyFix}` : dyFix}px 재배치합니다.`,
+            reasonKo: `시선이 ${upwardPx}px 거슬러 오르지 않도록 말풍선을 아래로 ${dyFix >= 0 ? `+${dyFix}` : dyFix}px 옮겨요.`,
             reasonEn: `Shift anchor vertically by ${dyFix >= 0 ? `+${dyFix}` : dyFix}px to eliminate the ${upwardPx}px upward backtrack.`,
           });
         }
@@ -323,7 +323,7 @@ export function analyzeVerticalEyeFlow(strip: VerticalStripInput): VerticalEyeFl
               kind: "ping-pong-fatigue",
               severity: spanRatio >= 0.6 ? "critical" : "warning",
               panelId: curr.panelId, nodeId: curr.nodeId, relatedNodeId: prev.nodeId,
-              messageKo: `좌우 핑퐁 피로: "${prev.labelKo}" → "${curr.labelKo}" 수평 이동이 폭의 ${swingPct}%로 급격해 눈의 왕복 피로를 유발합니다.`,
+              messageKo: `좌우 핑퐁 피로: "${prev.labelKo}" 다음 "${curr.labelKo}"까지 수평 이동이 폭의 ${swingPct}%나 돼서 눈이 좌우로 오가며 지치기 쉬워요.`,
               messageEn: `Horizontal ping-pong fatigue: ${swingPct}% strip-width whip from "${prev.labelEn}" to "${curr.labelEn}".`,
             });
 
@@ -339,7 +339,7 @@ export function analyzeVerticalEyeFlow(strip: VerticalStripInput): VerticalEyeFl
               nodeId: curr.nodeId, panelId: curr.panelId, labelKo: curr.labelKo, labelEn: curr.labelEn,
               issueKind: "ping-pong-fatigue", currentLocal: { x: curr.localX, y: curr.localY },
               dx: dxFix, dy: dyLift, targetLocal: { x: roundTo(curr.localX + dxFix, 1), y: roundTo(curr.localY + dyLift, 1) },
-              reasonKo: `급격한 좌우 왕복을 완만한 S-커브 통로로 완화하기 위해 dx=${dxFix}px, dy=${dyLift}px 이동을 처방합니다.`,
+              reasonKo: `급한 좌우 왕복이 완만한 S-커브가 되도록 dx=${dxFix}px, dy=${dyLift}px 옮기기를 권해요.`,
               reasonEn: `Pull anchor into S-curve corridor (dx=${dxFix}px, dy=${dyLift}px) to reduce ping-pong fatigue.`,
             });
           }
@@ -372,7 +372,7 @@ export function analyzeVerticalEyeFlow(strip: VerticalStripInput): VerticalEyeFl
           kind: "dead-trap",
           severity: alignment < -0.48 || upwardTrap ? "critical" : "warning",
           panelId: curr.panelId, nodeId: curr.nodeId, relatedNodeId: next.nodeId,
-          messageKo: `시선 막힘(Dead Trap): "${curr.labelKo}"의 시선·액션 방향이 다음 앵커("${next.labelKo}")와 반대이거나 닫힌 여백 벽을 향합니다.`,
+          messageKo: `시선 막힘(Dead Trap): "${curr.labelKo}"의 시선·액션 방향이 다음 앵커("${next.labelKo}")와 반대이거나 닫힌 여백 벽을 향해요.`,
           messageEn: `Eye-flow dead trap: "${curr.labelEn}" gaze/action vector points away from "${next.labelEn}" or into a closed edge.`,
         });
         const safeCenterX = clamp(curr.localX, curr.panelWidth * 0.25, curr.panelWidth * 0.75);
@@ -383,7 +383,7 @@ export function analyzeVerticalEyeFlow(strip: VerticalStripInput): VerticalEyeFl
           issueKind: "dead-trap", currentLocal: { x: curr.localX, y: curr.localY },
           dx: dxFix, dy: 0, targetLocal: { x: roundTo(safeCenterX, 1), y: curr.localY },
           recommendedGazeVector: { dx: roundTo(desiredGaze.dx, 2), dy: roundTo(desiredGaze.dy, 2) },
-          reasonKo: `시선·액션 출구를 다음 앵커 방향(${roundTo(desiredGaze.dx, 2)}, ${roundTo(desiredGaze.dy, 2)})으로 열고 안쪽 여백으로 보정합니다.`,
+          reasonKo: `시선·액션 출구를 다음 앵커 방향(${roundTo(desiredGaze.dx, 2)}, ${roundTo(desiredGaze.dy, 2)})으로 열고 안쪽 여백으로 보정해요.`,
           reasonEn: `Redirect gaze/action exit toward next anchor (${roundTo(desiredGaze.dx, 2)}, ${roundTo(desiredGaze.dy, 2)}).`,
         });
       }
@@ -394,7 +394,7 @@ export function analyzeVerticalEyeFlow(strip: VerticalStripInput): VerticalEyeFl
       defects.push({
         defectId: JSON.stringify(["margin", curr.panelId, curr.nodeId]),
         kind: "dead-trap", severity: "warning", panelId: curr.panelId, nodeId: curr.nodeId,
-        messageKo: `모서리 시선 막힘: "${curr.labelKo}"가 컷 경계 끝단에 밀착해 다음 컷으로의 시선 탈출을 가로막습니다.`,
+        messageKo: `모서리 시선 막힘: "${curr.labelKo}" 위치가 컷 경계 끝에 붙어 있어 시선이 다음 컷으로 빠져나가지 못해요.`,
         messageEn: `Edge dead trap: "${curr.labelEn}" is pinned against the panel border, blocking clean exit flow.`,
       });
       const targetX = clamp(curr.localX, curr.panelWidth * 0.2, curr.panelWidth * 0.8);
@@ -404,7 +404,7 @@ export function analyzeVerticalEyeFlow(strip: VerticalStripInput): VerticalEyeFl
         issueKind: "dead-trap", currentLocal: { x: curr.localX, y: curr.localY },
         dx: roundTo(targetX - curr.localX, 1), dy: roundTo(targetY - curr.localY, 1),
         targetLocal: { x: roundTo(targetX, 1), y: roundTo(targetY, 1) },
-        reasonKo: `컷 외곽선 밀착을 풀어 안쪽 안전 통로(dx=${roundTo(targetX - curr.localX, 1)}px, dy=${roundTo(targetY - curr.localY, 1)}px)로 이동합니다.`,
+        reasonKo: `컷 외곽선에서 떼어 안쪽 안전 통로(dx=${roundTo(targetX - curr.localX, 1)}px, dy=${roundTo(targetY - curr.localY, 1)}px)로 옮겨요.`,
         reasonEn: `Pull trapped margin anchor inward (dx=${roundTo(targetX - curr.localX, 1)}px, dy=${roundTo(targetY - curr.localY, 1)}px).`,
       });
     }
@@ -431,10 +431,10 @@ export function analyzeVerticalEyeFlow(strip: VerticalStripInput): VerticalEyeFl
       deltaPx, status,
       reasonKo:
         status === "optimal"
-          ? `${rule.labelKo} 의도에 맞는 적정 여백(${rule.minPx}~${rule.maxPx}px)입니다.`
+          ? `${rule.labelKo} 의도에 맞는 여백이에요(${rule.minPx}~${rule.maxPx}px).`
           : status === "too-tight"
-            ? `${rule.labelKo} 호흡 대비 여백(${p.gutterAfterPx}px)이 좁습니다. +${deltaPx}px 확장을 권장합니다.`
-            : `${rule.labelKo} 템포 대비 여백(${p.gutterAfterPx}px)이 과도합니다. ${deltaPx}px 축소를 권장합니다.`,
+            ? `${rule.labelKo} 호흡에 비해 여백(${p.gutterAfterPx}px)이 좁아요. 여백을 +${deltaPx}px 조정하길 권해요.`
+            : `${rule.labelKo} 템포에 비해 여백(${p.gutterAfterPx}px)이 너무 넓어요. 여백을 ${deltaPx}px 조정하길 권해요.`,
       reasonEn:
         status === "optimal"
           ? `Gutter fits ${rule.labelEn} target (${rule.minPx}-${rule.maxPx}px).`
@@ -463,8 +463,8 @@ export function analyzeVerticalEyeFlow(strip: VerticalStripInput): VerticalEyeFl
   const grade: EyeFlowGrade = flowScore >= 85 ? "optimal" : flowScore >= 68 ? "readable" : flowScore >= 45 ? "fatiguing" : "broken";
   const summaryKo =
     defects.length === 0 && gutterIssueCount === 0
-      ? `세로 스크롤 시선이 막힘 없이 자연스러운 ${curvePattern === "smooth-s-curve" ? "S-커브" : "Z-커브"} 궤적을 형성합니다.`
-      : `시선 결함 ${defects.length}건(역주행 ${reverseJumpCount} · 핑퐁 ${pingPongCount} · 막힘 ${deadTrapCount}) 및 여백 조정 ${gutterIssueCount}건이 감지되었습니다.`;
+      ? `세로 스크롤 시선이 막힘 없이 자연스러운 ${curvePattern === "smooth-s-curve" ? "S-커브" : "Z-커브"}를 그려요.`
+      : `시선 결함 ${defects.length}건(역주행 ${reverseJumpCount}, 핑퐁 ${pingPongCount}, 막힘 ${deadTrapCount})과 여백 조정 ${gutterIssueCount}건을 찾았어요.`;
   const summaryEn =
     defects.length === 0 && gutterIssueCount === 0
       ? `Vertical eye-flow forms a clean ${curvePattern} trajectory with zero reader friction.`
@@ -486,7 +486,7 @@ export function applyEyeFlowPrescriptions(
 ): VerticalStripInput {
   assertStrip(strip);
   const report = providedReport ?? analyzeVerticalEyeFlow(strip);
-  if (report.inputSignature !== stripSignature(strip)) throw new RangeError("콘티가 변경되었습니다. 처방을 다시 계산하세요.");
+  if (report.inputSignature !== stripSignature(strip)) throw new RangeError("콘티가 바뀌었어요. 처방을 다시 계산하세요.");
   requireUnique(report.anchorPrescriptions.map((p) => nodeKey(p.panelId, p.nodeId)));
   requireUnique(report.gutterPrescriptions.map((g) => g.panelId));
   for (const rx of report.anchorPrescriptions) {
@@ -495,14 +495,14 @@ export function applyEyeFlowPrescriptions(
     requireFinite([rx.currentLocal.x, rx.currentLocal.y, rx.targetLocal.x, rx.targetLocal.y, rx.dx, rx.dy]);
     if (!panel || !node || Math.abs(node.x - rx.currentLocal.x) > 0.051 || Math.abs(node.y - rx.currentLocal.y) > 0.051 ||
         rx.targetLocal.x < 0 || rx.targetLocal.x > panel.width || rx.targetLocal.y < 0 || rx.targetLocal.y > panel.height) {
-      throw new RangeError("처방 대상·원본 좌표·목표 범위가 일치하지 않습니다.");
+      throw new RangeError("처방 대상, 원본 좌표, 목표 범위가 서로 맞지 않아요.");
     }
   }
   const anchors = new Map(report.anchorPrescriptions.map((p) => [nodeKey(p.panelId, p.nodeId), p]));
   const gutters = new Map(report.gutterPrescriptions.map((g) => [g.panelId, g]));
   const result = { ...strip, panels: strip.panels.map((panel) => {
     const gutter = gutters.get(panel.panelId);
-    if (gutter && (!Number.isFinite(gutter.recommendedGutterPx) || gutter.recommendedGutterPx < 0 || gutter.currentGutterPx !== panel.gutterAfterPx)) throw new RangeError("여백 처방이 유효하지 않습니다.");
+    if (gutter && (!Number.isFinite(gutter.recommendedGutterPx) || gutter.recommendedGutterPx < 0 || gutter.currentGutterPx !== panel.gutterAfterPx)) throw new RangeError("여백 처방이 유효하지 않아요.");
     return { ...panel, gutterAfterPx: gutter?.recommendedGutterPx ?? panel.gutterAfterPx, nodes: panel.nodes.map((node) => {
       const rx = anchors.get(nodeKey(panel.panelId, node.id));
       return rx ? { ...node, x: rx.targetLocal.x, y: rx.targetLocal.y,
@@ -538,7 +538,7 @@ export const DEMO_VERTICAL_STRIPS: readonly VerticalStripInput[] = [
     stripId: "crisis-rooftop-strip",
     titleKo: "옥상 위기 · 결함 집중 진단 4컷",
     titleEn: "Rooftop Crisis (Multi-Defect Audit)",
-    descriptionKo: "역주행 말풍선·좌우 핑퐁 피로·시선 벽 막힘·반전 여백 부족이 모두 포함된 진단 샘플입니다.",
+    descriptionKo: "역주행 말풍선, 좌우 핑퐁 피로, 시선 벽 막힘, 반전 여백 부족을 모두 넣은 진단 샘플이에요.",
     descriptionEn: "Diagnostic 4-panel strip featuring upward backtrack, ping-pong whip, gaze dead trap, and tight gutter.",
     stripWidthPx: 800,
     panels: [
@@ -578,7 +578,7 @@ export const DEMO_VERTICAL_STRIPS: readonly VerticalStripInput[] = [
     stripId: "smooth-romance-s-curve",
     titleKo: "카페 로맨스 · 정석 S-커브 4컷",
     titleEn: "Cafe Romance (Textbook S-Curve)",
-    descriptionKo: "완만한 S-커브 말풍선 흐름과 감정 여운 여백이 조화를 이루는 모범 세로 스크롤 콘티입니다.",
+    descriptionKo: "말풍선이 완만한 S-커브로 흐르고 감정 여운 여백이 잘 어울리는 모범 세로 스크롤 콘티예요.",
     descriptionEn: "Fluid S-curve reading cadence with natural gaze handoffs and balanced emotional gutters.",
     stripWidthPx: 800,
     panels: [
@@ -618,7 +618,7 @@ export const DEMO_VERTICAL_STRIPS: readonly VerticalStripInput[] = [
     stripId: "action-z-curve-rush",
     titleKo: "추격전 · 고속 Z-커브 액션 3컷",
     titleEn: "Chase Sequence (Fast Z-Curve)",
-    descriptionKo: "짧은 액션 여백으로 속도를 끌어올리되 마지막 반전 직전 여백 부족을 점검하는 액션 콘티입니다.",
+    descriptionKo: "짧은 액션 여백으로 속도를 끌어올리면서, 마지막 반전 직전에 여백이 모자라지 않은지 점검하는 액션 콘티예요.",
     descriptionEn: "High-tempo action Z-curve strip testing compact action gutters and cliffhanger pause.",
     stripWidthPx: 800,
     panels: [

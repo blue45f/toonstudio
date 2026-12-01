@@ -407,7 +407,7 @@ export function auditSinglePanelGazeFlow(
       nextPanelId: null,
       elementIds: [rev.earlierVisualId, rev.laterVisualId],
       metricValue: rev.earlierScriptOrder - rev.laterScriptOrder,
-      messageKo: `말풍선 '${rev.earlierVisualId}'(대본 ${rev.earlierScriptOrder}번)이 '${rev.laterVisualId}'(대본 ${rev.laterScriptOrder}번)보다 먼저 읽혀 발화 순서가 뒤집힙니다.`,
+      messageKo: `말풍선 '${rev.earlierVisualId}'(대본 ${rev.earlierScriptOrder}번)이 '${rev.laterVisualId}'(대본 ${rev.laterScriptOrder}번)보다 먼저 읽혀 발화 순서가 뒤집혀요.`,
     });
   }
 
@@ -426,7 +426,7 @@ export function auditSinglePanelGazeFlow(
         hit.secondEdgeElementIds[1],
       ],
       metricValue: i + 1,
-      messageKo: `시선 구간(${hit.firstEdgeElementIds[0]}→${hit.firstEdgeElementIds[1]})과 (${hit.secondEdgeElementIds[0]}→${hit.secondEdgeElementIds[1]})이 컷 내부(${round2(hit.point.x * 100)}%, ${round2(hit.point.y * 100)}%)에서 교차합니다.`,
+      messageKo: `시선 구간(${hit.firstEdgeElementIds[0]}→${hit.firstEdgeElementIds[1]})과 (${hit.secondEdgeElementIds[0]}→${hit.secondEdgeElementIds[1]})이 컷 내부(${round2(hit.point.x * 100)}%, ${round2(hit.point.y * 100)}%)에서 교차해요.`,
     });
   }
 
@@ -440,7 +440,7 @@ export function auditSinglePanelGazeFlow(
       nextPanelId: null,
       elementIds: [leak.elementId],
       metricValue: leak.rayDistanceToEdge,
-      messageKo: `요소 '${leak.elementId}'의 시선이 내부 대상 없이 ${edgeLabelKo(leak.leakEdge)} 밖으로 빠져 독자 집중이 분산됩니다.`,
+      messageKo: `요소 '${leak.elementId}'의 시선이 내부 대상 없이 ${edgeLabelKo(leak.leakEdge)} 밖으로 빠져 독자 집중이 분산돼요.`,
     });
   }
 
@@ -582,7 +582,7 @@ export function auditCutHandoff(
           toAudit.gazePath[0]?.elementId ?? toAudit.panel.panelId,
         ],
         metricValue: effectiveJumpRatio,
-        messageKo: `컷 '${fromAudit.panel.panelId}' 출구에서 '${toAudit.panel.panelId}' 진입점까지 수평 도약(${round2(effectiveJumpRatio * 100)}%)이 커 시선이 끊깁니다.`,
+        messageKo: `컷 '${fromAudit.panel.panelId}' 출구에서 '${toAudit.panel.panelId}' 진입점까지 수평 도약(${round2(effectiveJumpRatio * 100)}%)이 커 시선이 끊겨요.`,
       }
     : null;
 

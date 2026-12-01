@@ -130,7 +130,7 @@ export const STUDIO_INSERT_HUB_CATEGORY_LABELS: Readonly<
   element: "요소·효과",
   media: "이미지·AI",
   "3d": "3D",
-  mine: "내 에셋",
+  mine: "내 소재",
 });
 
 export const STUDIO_INSERT_HUB_COLLECTION_LABELS: Readonly<

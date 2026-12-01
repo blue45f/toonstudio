@@ -531,7 +531,7 @@ describe("Wave 95 — 3D 장면 그래프 컴파일러, 모션 저감, WGSL, SVG
     const optics = createSpatialOpticsConfig("mobile-parallax-window");
     const emptyScene = compileSpatialTheaterSceneGraph([], optics, { prefersReducedMotion: true });
     const svg = renderSpatialDepthCrossSectionSvg(emptyScene);
-    expect(svg).toContain("표시할 레이어가 없습니다.");
+    expect(svg).toContain("표시할 레이어가 없어요.");
     expect(svg).toContain("단안");
     expect(svg).not.toContain("NaN");
     expect(svg).not.toContain("Infinity");
@@ -553,7 +553,7 @@ describe("Wave 95 — 3D 장면 그래프 컴파일러, 모션 저감, WGSL, SVG
     expect(summary.reportTextKo).toContain("가려짐 여백 점검");
     expect(summary.reportTextKo).toContain("모션 저감 모드");
     expect(summary.reportTextKo).toContain("렌더 예산");
-    expect(summary.reportTextKo).not.toContain("가능하게 합니다");
+    expect(summary.reportTextKo).not.toContain("가능하게 해요");
     expect(summary.reportTextKo).not.toContain("직관적인 경험을 제공");
     expect(summary.reportTextKo).not.toContain("원활한 워크플로우");
   });

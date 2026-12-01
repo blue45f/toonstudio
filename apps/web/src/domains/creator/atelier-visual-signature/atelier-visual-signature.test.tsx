@@ -65,7 +65,7 @@ describe("계산 미리보기와 측정 범위", () => {
   it("테마 전환은 패널 미리보기로 알리고 실제 원고·브러시 연결과 임시 상태 범위를 안내한다", () => {
     render(<StudioAtelierVisualSignaturePanel />);
     expect(screen.getByTestId("atelier-visual-signature-panel").getAttribute("aria-label")).toContain("미리보기");
-    expect(screen.getByTestId("atelier-sig-scope").textContent).toContain("원고·브러시에는 적용되지 않습니다");
+    expect(screen.getByTestId("atelier-sig-scope").textContent).toContain("실제 원고나 브러시에는 적용되지 않아요");
     expect(screen.getByTestId("atelier-sig-scope").textContent).toContain("패널을 닫기 전");
     fireEvent.click(screen.getByTestId("atelier-sig-theme-ink-obsidian"));
     expect(screen.getByTestId("atelier-sig-status-banner").textContent).toContain("미리보기");

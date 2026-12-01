@@ -449,7 +449,7 @@ describe("5. StudioToonSiliconPanel 제어판 UI · 3유닛 SVG 도해 · 인터
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(onExportJson.mock.calls[0]?.[0]).toContain("silicon-capability-and-dispatch-architecture");
     expect(screen.getByTestId("toon-silicon-json-preview").textContent).toContain("google-tensor-tpu");
-    expect(screen.getByTestId("toon-silicon-status-message").textContent).toContain("복사했습니다");
+    expect(screen.getByTestId("toon-silicon-status-message").textContent).toContain("복사했어요");
   });
 
   it("클립보드 접근이 실패해도 오류 없이 JSON 미리보기 폴백 안내를 표시한다", async () => {
@@ -459,7 +459,7 @@ describe("5. StudioToonSiliconPanel 제어판 UI · 3유닛 SVG 도해 · 인터
     render(<StudioToonSiliconPanel />);
     fireEvent.click(screen.getByTestId("toon-silicon-copy-json-btn"));
     await waitFor(() => {
-      expect(screen.getByTestId("toon-silicon-status-message").textContent).toContain("미리보기를 열었습니다");
+      expect(screen.getByTestId("toon-silicon-status-message").textContent).toContain("미리보기를 열었어요");
     });
     expect(screen.getByTestId("toon-silicon-json-preview")).toBeTruthy();
   });

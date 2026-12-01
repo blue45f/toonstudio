@@ -32,7 +32,7 @@ export class StudioScopedWriteRepository {
     return db.transaction(async (transaction) => {
       await transaction.execute(studioCrdtWorkAdvisoryLockQuery(workId));
       const query = studioScopedDrizzle(transaction), work = await lockStudioScopedWork(query, workId, actorUserId, true);
-      if (!work.access.manageMembers && input.command.type !== "handoff-role-pipeline") throw new ForbiddenException("제작 관리자만 편집 범위를 연결할 수 있습니다.");
+      if (!work.access.manageMembers && input.command.type !== "handoff-role-pipeline") throw new ForbiddenException("제작 관리자만 편집 범위를 연결할 수 있어요.");
       const requestHash = studioScopedRequestHash(input);
       const receipt = await loadStudioScopedReceipt(query, work, "management", input.mutationId, requestHash);
       // 과거 성공을 재실행하지 않고 현재 계정에 보이는 정책을 다시 반환한다.
@@ -45,9 +45,9 @@ export class StudioScopedWriteRepository {
       const current = await loadStudioScopedPolicy(query, workId, true);
       if (input.expectedPolicyVersion !== current.policyVersion || current.policyVersion !== hint.policyVersion) {
         throw new ConflictException({ code: "studio_scoped_policy_changed", policyVersion: current.policyVersion,
-          message: "편집 정책이 변경됐습니다. 현재 범위를 확인한 뒤 다시 적용하세요." });
+          message: "편집 정책이 변경됐어요. 현재 범위를 확인한 뒤 다시 적용하세요." });
       }
-      if (current.policyVersion >= 2_147_483_647) throw new ConflictException("편집 정책 버전 한도에 도달했습니다.");
+      if (current.policyVersion >= 2_147_483_647) throw new ConflictException("편집 정책 버전 한도에 도달했어요.");
       let targets = [...current.targets], grants = [...current.grants];
       const ownership = { ...current.ownership }, command = input.command;
       if (isStudioRolePipelineManagement(command)) {
@@ -60,7 +60,7 @@ export class StudioScopedWriteRepository {
         await this.persist(query, work, { ...changed, policyVersion: current.policyVersion + 1 }, input, requestHash);
         return studioScopedPolicyForActor(query, work);
       } else if (command.type === "register-target") {
-        if (!aggregate || targets.some((target) => target.definition.id === command.target.id)) throw new ConflictException("기존 범위 ID를 다시 사용할 수 없습니다.");
+        if (!aggregate || targets.some((target) => target.definition.id === command.target.id)) throw new ConflictException("기존 범위 ID를 다시 사용할 수 없어요.");
         const task = aggregate.tasks.find((entry) => entry.id === command.target.taskId);
         if (!task || !scopeContains(projectScope(aggregate.projectId), command.target.scope)
           || !scopeContains(task.scope, command.target.scope)
@@ -85,7 +85,7 @@ export class StudioScopedWriteRepository {
         for (const entry of created) ownership[scopedEntityKey(entry.kind, entry.id, target.definition.pageId)] = entry.targetId;
         targets.push(target);
       } else if (command.type === "grant") {
-        if (!aggregate || grants.some((grant) => grant.id === command.id)) throw new ConflictException("기존 배정 ID를 다시 사용할 수 없습니다.");
+        if (!aggregate || grants.some((grant) => grant.id === command.id)) throw new ConflictException("기존 배정 ID를 다시 사용할 수 없어요.");
         const roles = aggregate.assignments.filter((entry) => entry.id === command.assignmentId), role = roles[0];
         const party = role && aggregate.parties.find((entry) => entry.id === role.partyId);
         if (roles.length !== 1 || !role || !party?.accountUserId || party.status !== "active") throw new StudioScopedWriteDeniedError("policy");
@@ -106,7 +106,7 @@ export class StudioScopedWriteRepository {
         const pipelineRecipient = fullRecipient && currentTask?.assignmentIds.includes(role.id)
           && command.targetIds.every((id) => permitted.has(id));
         if (actor.length !== 1 || actor[0]?.accountStatus !== "active" || (!limitedRecipient && !pipelineRecipient)) {
-          throw new BadRequestException("활성 열람·댓글 계정 또는 현재 분업 정책에 명시한 전체 편집 담당자에만 배정할 수 있습니다.");
+          throw new BadRequestException("활성 열람·댓글 계정 또는 현재 분업 정책에 명시한 전체 편집 담당자에만 배정할 수 있어요.");
         }
         const starts = Date.parse(grant.startsAt), ends = grant.endsAt === null ? Infinity : Date.parse(grant.endsAt);
         if (starts < Date.parse(role.startsAt) || ends <= starts || (role.endsAt !== null && ends > Date.parse(role.endsAt))
@@ -114,7 +114,7 @@ export class StudioScopedWriteRepository {
         grants.push(grant);
       } else if (command.type === "revoke-target") {
         if (studioRolePipelineControlledTargetIds(current.rolePipeline).includes(command.targetId)) {
-          throw new ConflictException("활성 분업 정책의 실제 원고 연결은 해제할 수 없습니다. 편집 권한은 배정 회수나 역할 중지로 회수하세요.");
+          throw new ConflictException("활성 분업 정책의 실제 원고 연결은 해제할 수 없어요. 편집 권한은 배정 회수나 역할 중지로 회수하세요.");
         }
         if (!targets.some((target) => target.definition.id === command.targetId && target.revokedAt === null)) throw new ConflictException("현재 활성 범위를 선택하세요.");
         targets = targets.map((target) => target.definition.id === command.targetId ? { ...target, revokedAt: work.now } : target);

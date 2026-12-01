@@ -84,19 +84,19 @@ const IdSchema = z
   .trim()
   .min(1)
   .max(STUDIO_AUTO_ACTION_LIMITS.maxIdCodeUnits)
-  .refine((value) => !hasControlCharacters(value), "ID에 제어 문자를 사용할 수 없습니다.");
+  .refine((value) => !hasControlCharacters(value), "ID에는 제어 문자를 쓸 수 없어요.");
 
 const DisplayNameSchema = z
   .string()
   .trim()
   .min(1)
   .max(STUDIO_AUTO_ACTION_LIMITS.maxNameCodeUnits)
-  .refine((value) => !hasControlCharacters(value), "이름에 제어 문자를 사용할 수 없습니다.");
+  .refine((value) => !hasControlCharacters(value), "이름에는 제어 문자를 쓸 수 없어요.");
 
 const ColorSchema = z
   .string()
   .trim()
-  .regex(COLOR_PATTERN, "색상은 #RGB, #RRGGBB 또는 #RRGGBBAA 형식이어야 합니다.")
+  .regex(COLOR_PATTERN, "색상은 #RGB, #RRGGBB, #RRGGBBAA 중 한 형식으로 적어 주세요.")
   .transform((value) => value.toLowerCase());
 
 const ElementTypeSchema = z.enum(ELEMENT_TYPES);
@@ -208,7 +208,7 @@ export const StudioAutoActionSetSchema = z
         context.addIssue({
           code: "custom",
           path: ["commands", index, "id"],
-          message: `명령 ID가 중복되었습니다: ${commandId}`,
+          message: `명령 ID가 중복돼요: ${commandId}`,
         });
       }
       if (commandId) seen.add(commandId);
@@ -294,7 +294,7 @@ const DEFAULT_STUDIO_AUTO_ACTION_SET_INPUT = {
   version: STUDIO_AUTO_ACTION_SET_VERSION,
   id: "built-in-dialogue-readability",
   name: "대사 가독성 정리",
-  description: "텍스트와 말풍선 대사를 Pretendard 32px의 짙은 잉크색으로 통일합니다.",
+  description: "텍스트와 말풍선 대사를 Pretendard 32px, 짙은 잉크색으로 맞춰요.",
   commands: [
     {
       id: "dialogue-font",
@@ -336,7 +336,7 @@ class StudioAutoActionPageTransformError extends Error {
 
 class StudioAutoActionCancelledError extends Error {
   constructor() {
-    super("Auto Action 실행이 취소되었습니다.");
+    super("Auto Action 실행이 취소됐어요.");
     this.name = "StudioAutoActionCancelledError";
   }
 }
@@ -408,7 +408,7 @@ function assertSafeStructuredValue(root: unknown): void {
 
 function zodIssueMessage(error: z.ZodError): string {
   const issue = error.issues[0];
-  if (!issue) return "Action Set 형식이 올바르지 않습니다.";
+  if (!issue) return "Action Set 형식이 올바르지 않아요. 파일을 확인한 뒤 다시 열어 주세요.";
   const path = issue.path.length > 0 ? `${issue.path.join(".")}: ` : "";
   return `${path}${issue.message}`;
 }
@@ -511,13 +511,13 @@ function resolveTargetPages<P extends StudioAutoActionPageBase>(
   if (scope.kind === "all") return { targetPageIds: pages.map((page) => page.id), warnings: [] };
   if (scope.kind === "current") {
     if (currentPageId && byId.has(currentPageId)) return { targetPageIds: [currentPageId], warnings: [] };
-    return { targetPageIds: [], warnings: ["현재 페이지를 찾을 수 없어 실행 대상이 없습니다."] };
+    return { targetPageIds: [], warnings: ["현재 페이지를 찾을 수 없어서 실행할 대상이 없어요."] };
   }
   const requested = new Set(scope.pageIds);
   const targetPageIds = pages.filter((page) => requested.has(page.id)).map((page) => page.id);
   const missing = scope.pageIds.filter((pageId) => !byId.has(pageId));
   const warnings = missing.length > 0
-    ? [`선택한 페이지 ${missing.length}개를 문서에서 찾지 못했습니다: ${missing.join(", ")}`]
+    ? [`선택한 페이지 ${missing.length}개를 문서에서 찾지 못했어요: ${missing.join(", ")}`]
     : [];
   return { targetPageIds, warnings };
 }
@@ -576,7 +576,7 @@ function readElement(
       pageId,
       commandId,
       code: "invalid_element",
-      message: `${pageId}의 ${elementIndex + 1}번째 요소 형식이 안전하지 않습니다.`,
+      message: `${pageId}의 ${elementIndex + 1}번째 요소 형식이 안전하지 않아요.`,
     });
   }
   if (typeof value.id !== "string" || !value.id || typeof value.type !== "string" || !value.type) {
@@ -584,7 +584,7 @@ function readElement(
       pageId,
       commandId,
       code: "invalid_element",
-      message: `${pageId}의 ${elementIndex + 1}번째 요소 ID/타입이 올바르지 않습니다.`,
+      message: `${pageId}의 ${elementIndex + 1}번째 요소의 ID나 타입이 올바르지 않아요.`,
     });
   }
   return value;
@@ -707,7 +707,7 @@ function applyCommandToPage<P extends StudioAutoActionPageBase>(
       pageId: page.id,
       commandId: command.id,
       code: "command_failed",
-      message: `지원하지 않는 페이지 명령입니다: ${command.type}`,
+      message: `지원하지 않는 페이지 명령이에요: ${command.type}`,
     });
   }
   const preset = gradeByPresetId.get(command.preset);
@@ -716,7 +716,7 @@ function applyCommandToPage<P extends StudioAutoActionPageBase>(
       pageId: page.id,
       commandId: command.id,
       code: "command_failed",
-      message: `색보정 프리셋을 찾을 수 없습니다: ${command.preset}`,
+      message: `색보정 프리셋을 찾을 수 없어요: ${command.preset}`,
     });
   }
   const currentGrade = page.grade;
@@ -725,7 +725,7 @@ function applyCommandToPage<P extends StudioAutoActionPageBase>(
       pageId: page.id,
       commandId: command.id,
       code: "invalid_page",
-      message: `${page.id}의 페이지 색보정 데이터가 안전하지 않습니다.`,
+      message: `${page.id}의 페이지 색보정 데이터가 안전하지 않아요.`,
     });
   }
   const gradeRecord = isPlainRecord(currentGrade) ? currentGrade : {};
@@ -790,7 +790,7 @@ function buildPlan<P extends StudioAutoActionPageBase>(
   for (const command of prepared.actionSet.commands) {
     const impact = emptyStepImpact(command);
     if (!command.enabled) {
-      impact.warnings.push("비활성화된 명령이라 건너뛰었습니다.");
+      impact.warnings.push("꺼 둔 명령이라 건너뛰었어요.");
       steps.push(impact);
       continue;
     }
@@ -816,20 +816,20 @@ function buildPlan<P extends StudioAutoActionPageBase>(
               pageId,
               commandId: command.id,
               code: "command_failed" as const,
-              message: `${pageId}에서 명령을 실행하지 못했습니다.`,
+              message: `${pageId}에서 명령을 실행하지 못했어요.`,
             };
         failures.push(failure);
         failedPageIds.add(pageId);
       }
     }
-    if (impact.matchedPages === 0) impact.warnings.push("필터에 맞는 페이지 또는 요소가 없습니다.");
-    else if (impact.affectedPages === 0) impact.warnings.push("대상 값이 이미 같아 변경할 내용이 없습니다.");
+    if (impact.matchedPages === 0) impact.warnings.push("필터에 맞는 페이지나 요소가 없어요.");
+    else if (impact.affectedPages === 0) impact.warnings.push("대상 값이 이미 같아서 바꿀 내용이 없어요.");
     steps.push(impact);
   }
 
   const warnings = [...prepared.warnings];
-  if (prepared.targetPageIds.length === 0) warnings.push("실행 대상 페이지가 없습니다.");
-  if (failures.length > 0) warnings.push(`페이지 ${failedPageIds.size}개에서 검증 또는 명령 실행에 실패했습니다.`);
+  if (prepared.targetPageIds.length === 0) warnings.push("실행할 페이지가 없어요.");
+  if (failures.length > 0) warnings.push(`페이지 ${failedPageIds.size}개에서 검증이나 명령 실행에 실패했어요.`);
   return {
     pages: workingPages,
     plan: {
@@ -905,7 +905,7 @@ export async function executeStudioAutoAction<P extends StudioAutoActionPageBase
         affectedPageIds: [],
         affectedElementCount: 0,
         mutationCount: 0,
-        warnings: ["실행 전에 취소되었습니다."],
+        warnings: ["실행하기 전에 취소했어요."],
         failures: [],
       },
       failures: [],
@@ -969,7 +969,7 @@ export async function executeStudioAutoAction<P extends StudioAutoActionPageBase
                 pageId,
                 commandId: command.id,
                 code: "command_failed" as const,
-                message: `${pageId}에서 명령을 실행하지 못했습니다.`,
+                message: `${pageId}에서 명령을 실행하지 못했어요.`,
               };
           failures.push(failure);
           failedPageIds.add(pageId);

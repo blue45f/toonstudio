@@ -2,6 +2,7 @@ import { createStudioAbortableSerialQueue } from "./studio-abortable-serial-queu
 import {
   assertStudioRetouchWorkerRequest,
   STUDIO_RETOUCH_DIRECT_MAX_IMAGE_PIXELS,
+  STUDIO_WET_MIX_OPTIONAL_UNIT_SETTINGS,
   STUDIO_RETOUCH_WORKER_PROTOCOL_VERSION,
   studioRetouchRequestTransfers,
   type StudioRetouchWorkerResponseMessage,
@@ -9,6 +10,8 @@ import {
   type StudioRetouchWorkerRunRequest,
 } from "./studio-retouch-worker-protocol";
 import { applyStudioRetouchWorkerRequest } from "./studio-retouch-worker-runtime";
+
+import type { WetMixSettings } from "./brush/studio-wet-mix";
 
 export interface StudioRetouchWorkerLike {
   onmessage: ((event: MessageEvent<StudioRetouchWorkerResponseMessage>) => void) | null;
@@ -57,7 +60,7 @@ export function createStudioRetouchModuleWorker(): StudioRetouchWorkerLike | nul
   }) as unknown as StudioRetouchWorkerLike;
 }
 
-function createAbortError(message = "리터치 계산을 취소했습니다."): Error {
+function createAbortError(message = "리터치 계산을 취소했어요."): Error {
   if (typeof DOMException === "function") return new DOMException(message, "AbortError");
   const error = new Error(message);
   error.name = "AbortError";
@@ -65,7 +68,7 @@ function createAbortError(message = "리터치 계산을 취소했습니다."): 
 }
 
 function createTimeoutError(): Error {
-  const error = new Error("리터치 Worker가 제한 시간 안에 완료되지 않았습니다.");
+  const error = new Error("리터치 Worker가 제한 시간 안에 완료되지 않았어요.");
   error.name = "TimeoutError";
   return error;
 }
@@ -117,6 +120,12 @@ function cloneSafeRequest(
     radiusPx, hardness, strength, wetness, pickup, paintColor,
     loadDepletion, initialLoad, mixModel,
   } = request.settings;
+  // Optional unit-interval paint controls (Procreate Wet Mix): forward exactly the keys the protocol validates, only when set.
+  const paintControls: Partial<Pick<WetMixSettings, (typeof STUDIO_WET_MIX_OPTIONAL_UNIT_SETTINGS)[number][0]>> = {};
+  for (const [key] of STUDIO_WET_MIX_OPTIONAL_UNIT_SETTINGS) {
+    const value = request.settings[key];
+    if (value !== undefined) paintControls[key] = value;
+  }
   return {
     ...raster,
     kind: request.kind,
@@ -126,6 +135,7 @@ function cloneSafeRequest(
       ...(loadDepletion === undefined ? {} : { loadDepletion }),
       ...(initialLoad === undefined ? {} : { initialLoad }),
       ...(mixModel === undefined ? {} : { mixModel }),
+      ...paintControls,
     },
   };
 }
@@ -137,7 +147,7 @@ function runRetouchDirect(
   throwIfAborted(signal);
   if (request.w * request.h > STUDIO_RETOUCH_DIRECT_MAX_IMAGE_PIXELS) {
     throw new RangeError(
-      "리터치 Worker를 사용할 수 없어 직접 계산 안전 상한을 초과한 이미지를 중단했습니다.",
+      "리터치 Worker를 사용할 수 없어 직접 계산 안전 상한을 초과한 이미지를 중단했어요.",
     );
   }
   const { data } = applyStudioRetouchWorkerRequest(request);
@@ -217,7 +227,7 @@ function runRetouchWithWorker(
         // Fail closed instead of inspecting it in a synchronous fallback.
         const transferError = error instanceof Error
           ? error
-          : new Error("리터치 Worker로 픽셀 소유권을 전송하지 못했습니다.");
+          : new Error("리터치 Worker로 픽셀 소유권을 전송하지 못했어요.");
         finish(() => reject(transferError));
       }
     };
@@ -230,7 +240,7 @@ function runRetouchWithWorker(
         || typeof response !== "object"
         || response.version !== STUDIO_RETOUCH_WORKER_PROTOCOL_VERSION
       ) {
-        finish(() => reject(new Error("리터치 Worker가 알 수 없는 응답을 반환했습니다.")));
+        finish(() => reject(new Error("리터치 Worker가 알 수 없는 응답을 반환했어요.")));
         return;
       }
       if (response.type === "studio-retouch/ready") {
@@ -238,7 +248,7 @@ function runRetouchWithWorker(
         return;
       }
       if (!requestPosted) {
-        finish(() => reject(new Error("리터치 Worker가 준비 전에 결과를 반환했습니다.")));
+        finish(() => reject(new Error("리터치 Worker가 준비 전에 결과를 반환했어요.")));
         return;
       }
       if (response.type === "studio-retouch/failure") {
@@ -248,7 +258,7 @@ function runRetouchWithWorker(
           || typeof response.error.name !== "string"
           || typeof response.error.message !== "string"
         ) {
-          finish(() => reject(new Error("리터치 Worker가 알 수 없는 응답을 반환했습니다.")));
+          finish(() => reject(new Error("리터치 Worker가 알 수 없는 응답을 반환했어요.")));
           return;
         }
         finish(() => reject(deserializeWorkerError(response)));
@@ -262,7 +272,7 @@ function runRetouchWithWorker(
         || !(response.data instanceof Uint8ClampedArray)
         || response.data.byteLength !== request.w * request.h * 4
       ) {
-        finish(() => reject(new Error("리터치 Worker 결과가 요청과 일치하지 않습니다.")));
+        finish(() => reject(new Error("리터치 Worker 결과가 요청과 일치하지 않아요.")));
         return;
       }
       finish(
@@ -274,18 +284,18 @@ function runRetouchWithWorker(
       event.preventDefault?.();
       if (!requestPosted) {
         rejectWorkerUnavailable(
-          "리터치 Worker가 준비되기 전에 사용할 수 없게 되었습니다.",
+          "리터치 Worker가 준비되기 전에 사용할 수 없게 됐어요.",
           event.error ?? event.message,
         );
         return;
       }
       const error = event.error instanceof Error
         ? event.error
-        : new Error(event.message || "리터치 Worker 실행 중 오류가 발생했습니다.");
+        : new Error(event.message || "리터치 Worker 실행 중 오류가 발생했어요.");
       finish(() => reject(error));
     };
 
-    worker.onmessageerror = () => rejectWorkerUnavailable("리터치 Worker 응답을 읽지 못했습니다.");
+    worker.onmessageerror = () => rejectWorkerUnavailable("리터치 Worker 응답을 읽지 못했어요.");
 
     signal?.addEventListener("abort", onAbort, { once: true });
     lifecycle.disposeSignal?.addEventListener("abort", onAbort, { once: true });
@@ -297,7 +307,7 @@ function runRetouchWithWorker(
       postRequest();
     } else {
       readyTimer = setTimeout(
-        () => rejectWorkerUnavailable("리터치 Worker 준비 시간이 초과되었습니다."),
+        () => rejectWorkerUnavailable("리터치 Worker 준비 시간이 초과됐어요."),
         boundedTimeout(options.readyTimeoutMilliseconds, DEFAULT_READY_TIMEOUT_MS),
       );
     }
@@ -400,7 +410,7 @@ function runRetouchWithSharedModuleWorker(
     }
     const worker = sharedRetouchWorker;
     if (!worker) {
-      throw createWorkerUnavailableError("리터치 Worker를 만들 수 없습니다.", creationError);
+      throw createWorkerUnavailableError("리터치 Worker를 만들 수 없어요.", creationError);
     }
     const epoch = sharedRetouchWorkerEpoch;
     const controller = new AbortController();
@@ -448,14 +458,14 @@ export async function runStudioRetouchWorker(
     return runRetouchWithSharedModuleWorker(cloneSafe, options);
   }
   const factory = options.workerFactory;
-  if (!factory) throw createWorkerUnavailableError("리터치 Worker를 만들 수 없습니다.");
+  if (!factory) throw createWorkerUnavailableError("리터치 Worker를 만들 수 없어요.");
 
   let worker: StudioRetouchWorkerLike | null;
   try {
     worker = factory();
   } catch (error) {
-    throw createWorkerUnavailableError("리터치 Worker를 만들 수 없습니다.", error);
+    throw createWorkerUnavailableError("리터치 Worker를 만들 수 없어요.", error);
   }
-  if (!worker) throw createWorkerUnavailableError("리터치 Worker를 만들 수 없습니다.");
+  if (!worker) throw createWorkerUnavailableError("리터치 Worker를 만들 수 없어요.");
   return runRetouchWithWorker(worker, cloneSafe, options);
 }

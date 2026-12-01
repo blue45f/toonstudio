@@ -171,7 +171,7 @@ export function analyzeEpisodeTensionCurve(cuts: readonly EpisodeTensionCut[]): 
       flatlineStretches: [],
       pacingDragCutIndices: [],
       endingHookScore: 0,
-      recommendationsKo: ["분석할 컷 데이터가 없습니다. 최소 4컷 이상 입력해 텐션 곡선을 확인하세요."],
+      recommendationsKo: ["분석할 컷 데이터가 없어요. 최소 4컷 이상 입력해 텐션 곡선을 확인하세요."],
     };
   }
 
@@ -235,26 +235,26 @@ export function analyzeEpisodeTensionCurve(cuts: readonly EpisodeTensionCut[]): 
   const recommendationsKo: string[] = [];
   if (climaxPlacementStatus === "too-early") {
     recommendationsKo.push(
-      `클라이맥스(${peakPoint.cutIndex}컷, 진행률 ${Math.round(climaxPositionRatio * 100)}%)가 초반에 쏠려 있습니다. 후반 70~95% 구간에 반전 컷을 추가하세요.`,
+      `클라이맥스(${peakPoint.cutIndex}컷, 진행률 ${Math.round(climaxPositionRatio * 100)}%)가 초반에 쏠려 있어요. 후반 70~95% 구간에 반전 컷을 추가하세요.`,
     );
   } else if (climaxPlacementStatus === "too-flat") {
-    recommendationsKo.push("전체 텐션 진폭이 좁아 평탄합니다. 감정이나 액션 고점을 75점 이상으로 끌어올리는 핵심 컷을 배치하세요.");
+    recommendationsKo.push("전체 텐션 진폭이 좁아 평탄해요. 감정이나 액션 고점을 75점 이상으로 끌어올리는 핵심 컷을 배치하세요.");
   } else {
     recommendationsKo.push(
-      `클라이맥스가 후반 핵심 구간(${peakPoint.cutIndex}컷, 진행률 ${Math.round(climaxPositionRatio * 100)}%)에 안정적으로 자리 잡았습니다.`,
+      `클라이맥스가 후반 핵심 구간(${peakPoint.cutIndex}컷, 진행률 ${Math.round(climaxPositionRatio * 100)}%)에 안정적으로 자리 잡았어요.`,
     );
   }
   if (pacingDragCutIndices.length > 0) {
     recommendationsKo.push(
-      `설명 대사 과밀 구간(${pacingDragCutIndices.join(", ")}컷)에서 호흡이 처집니다. 말풍선을 두 컷으로 나누거나 반응 컷을 끼워 넣으세요.`,
+      `설명 대사 과밀 구간(${pacingDragCutIndices.join(", ")}컷)에서 호흡이 처져요. 말풍선을 두 컷으로 나누거나 반응 컷을 끼워 넣으세요.`,
     );
   }
   if (flatlineStretches.length > 0) {
     const first = flatlineStretches[0];
-    recommendationsKo.push(`${first.startCut}~${first.endCut}컷이 저긴장 평탄 구간입니다. 독자 스크롤 이탈을 막기 위해 시각적 전환 컷을 넣어주세요.`);
+    recommendationsKo.push(`${first.startCut}~${first.endCut}컷이 저긴장 평탄 구간이에요. 독자 스크롤 이탈을 막기 위해 시각적 전환 컷을 넣어주세요.`);
   }
   if (endingHookScore < 68) {
-    recommendationsKo.push("마지막 컷의 다음 화 유도 훅이 약합니다. 미해결 질문이나 시선 클로즈업으로 끝맺음을 보강하세요.");
+    recommendationsKo.push("마지막 컷의 다음 화 유도 훅이 약해요. 미해결 질문이나 시선 클로즈업으로 끝맺음을 보강하세요.");
   }
 
   return {
@@ -398,7 +398,7 @@ export function validateBranchingStoryGraph(graph: BranchingStoryGraph): Branchi
   if (reachableEndingIds.length === 0) issues.push("도달 가능한 엔딩 없음");
 
   const summaryKo = isValid
-    ? `총 ${graph.nodes.length}개 분기 컷과 ${reachableEndingIds.length}개 엔딩이 막힘과 루프 없이 정상 연결됐습니다.`
+    ? `총 ${graph.nodes.length}개 분기 컷과 ${reachableEndingIds.length}개 엔딩이 막힘과 루프 없이 정상 연결됐어요.`
     : `분기 그래프 수정 필요: ${issues.join(" · ")}`;
 
   return {

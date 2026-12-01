@@ -64,7 +64,7 @@ describe("Studio voice ICE policy lease", () => {
       iceCandidatePoolSize: 0,
     });
     lease.close();
-    expect(() => lease.createPeerConnection()).toThrow(/이미 종료/u);
+    expect(() => lease.createPeerConnection()).toThrow(/이미 끝났어요/u);
   });
 
   it("passes only the in-memory short-lived TURN policy to new peer connections", async () => {
@@ -187,7 +187,7 @@ describe("Studio voice ICE policy lease", () => {
     const lease = await acquireStudioVoiceIcePolicyLease("work-expired", dependencies);
 
     now = expiresAt + 1;
-    expect(() => lease.createPeerConnection()).toThrow(/자격 증명이 만료/u);
+    expect(() => lease.createPeerConnection()).toThrow(/인증 정보가 만료/u);
     await vi.waitFor(() => expect(onRefreshError).toHaveBeenCalledWith(expect.any(Error), true));
     lease.close();
   });

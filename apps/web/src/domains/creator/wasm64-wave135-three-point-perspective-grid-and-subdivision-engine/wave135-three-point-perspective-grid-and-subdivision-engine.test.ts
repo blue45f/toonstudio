@@ -609,8 +609,8 @@ describe("Wave 135 — 3점 투시 자동 그리드·소실점 역추정 & 원�
       expect(brief).toContain("교차비 불변량 최대 오차");
       expect(brief).toContain("3D 원근 계단 구조 검증");
       expect(brief).toContain("SHA-256 (FIPS 180-4):");
-      expect(brief).not.toContain("하는 것을 가능하게 합니다");
-      expect(brief).not.toContain("직관적인 경험을 제공합니다");
+      expect(brief).not.toContain("하는 것을 가능하게 해요");
+      expect(brief).not.toContain("직관적인 경험을 제공해요");
     });
 
     it("단일 선분 오차 헬퍼가 소실점을 정확히 지나는 선분에 대해 < 1e-10° 오차를 반환한다", () => {

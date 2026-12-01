@@ -178,15 +178,15 @@ export async function createFeedbackReply(input: { postId: string; parentId?: st
   await db.transaction(async (tx) => {
     const [post] = await tx.select({ id: feedbackPosts.id, status: feedbackPosts.status }).from(feedbackPosts)
       .where(and(eq(feedbackPosts.id, input.postId), eq(feedbackPosts.hidden, false))).for("update").limit(1);
-    if (!post) throw new FeedbackError("답변할 게시글을 찾을 수 없습니다.", 404);
+    if (!post) throw new FeedbackError("답변할 게시글을 찾을 수 없어요.", 404);
     const seen = new Set<string>();
     let parentId = input.parentId ?? null;
     while (parentId) {
-      if (seen.size >= MAX_DEPTH || seen.has(parentId)) throw new FeedbackError("답변은 최대 4단계까지만 작성할 수 있습니다.");
+      if (seen.size >= MAX_DEPTH || seen.has(parentId)) throw new FeedbackError("답변은 최대 4단계까지만 작성할 수 있어요.");
       seen.add(parentId);
       const [parent] = await tx.select({ parentId: feedbackReplies.parentId }).from(feedbackReplies)
         .where(and(eq(feedbackReplies.id, parentId), eq(feedbackReplies.postId, input.postId))).limit(1);
-      if (!parent) throw new FeedbackError("답변의 상위 항목을 찾을 수 없습니다.");
+      if (!parent) throw new FeedbackError("답변의 상위 항목을 찾을 수 없어요.");
       parentId = parent.parentId;
     }
     await tx.insert(feedbackReplies).values({ ...input, id, parentId: input.parentId ?? null, createdAt });
@@ -202,7 +202,7 @@ export async function setFeedbackVote(postId: string, userId: string, voted: boo
   return db.transaction(async (tx) => {
     const [post] = await tx.select({ id: feedbackPosts.id }).from(feedbackPosts)
       .where(and(eq(feedbackPosts.id, postId), eq(feedbackPosts.hidden, false))).for("update").limit(1);
-    if (!post) throw new FeedbackError("공감할 게시글을 찾을 수 없습니다.", 404);
+    if (!post) throw new FeedbackError("공감할 게시글을 찾을 수 없어요.", 404);
     if (voted) await tx.insert(feedbackVotes).values({ postId, userId }).onConflictDoNothing();
     else await tx.delete(feedbackVotes).where(and(eq(feedbackVotes.postId, postId), eq(feedbackVotes.userId, userId)));
     const [count] = await tx.select({ value: sql<number>`count(*)` }).from(feedbackVotes).where(eq(feedbackVotes.postId, postId));
@@ -219,7 +219,7 @@ export async function updateFeedbackProgress(postId: string, userId: string, pro
   await db.transaction(async (tx) => {
     const [post] = await tx.select({ progress: feedbackPosts.progress }).from(feedbackPosts)
       .where(and(eq(feedbackPosts.id, postId), eq(feedbackPosts.hidden, false))).for("update").limit(1);
-    if (!post) throw new FeedbackError("게시글을 찾을 수 없습니다.", 404);
+    if (!post) throw new FeedbackError("게시글을 찾을 수 없어요.", 404);
     if (expectedProgress && post.progress !== expectedProgress) throw new FeedbackError("처리 상태가 변경되었어요. 새로고침 후 다시 확인해 주세요.", 409);
     if (post.progress === progress) return;
     const now = new Date();

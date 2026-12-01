@@ -49,11 +49,11 @@ export const COMMUNITY_SCOPE_LABEL_WITH_ALL: Record<FanCafeScopeFilter, string> 
 };
 
 export const FAN_CAFE_SCOPE_COPY: Record<FanCafeScopeFilter, string> = {
-  all: "작품·작가·펜카페·소모임의 실시간 실타래를 한 화면에서 탐색합니다.",
-  title: "작품 해석, 정주행 메모, 팬아트 아이디어를 한 곳에 모읍니다.",
-  author: "작가의 세계관, 연재 흐름, 차기작 기대를 독자들이 함께 정리합니다.",
-  pencafe: "창작자·커뮤니티 간 소규모 모임, 번역자, 편집자, 플랫폼별 소통 채널을 운영합니다.",
-  cafe: "같은 장르를 파는 독자들이 모이는 소모임. 가입하면 글을 쓸 수 있습니다.",
+  all: "작품, 작가, 펜카페, 소모임의 글타래를 한 화면에서 실시간으로 둘러봐요.",
+  title: "작품 해석, 정주행 메모, 팬아트 아이디어를 한 곳에 모아요.",
+  author: "작가의 세계관, 연재 흐름, 차기작 기대를 독자들이 함께 정리해요.",
+  pencafe: "창작자와 커뮤니티의 소모임, 번역자와 편집자 모임, 플랫폼별 소통 채널이 모여 있어요.",
+  cafe: "같은 장르를 파는 독자들이 모이는 소모임. 가입하면 글을 쓸 수 있어요.",
 };
 
 
@@ -86,10 +86,10 @@ export const COMMUNITY_SORT_LABEL: Record<CommunitySortOption, string> = COMMUNI
 );
 
 export const COMMUNITY_SCOPE_DESCRIPTION: Record<Exclude<FanCafeScopeFilter, "all">, string> = {
-  title: "작품별 토론 스레드를 한 곳에 모아 탐색합니다.",
-  author: "작가 작품과 에피소드 중심으로 토론이 올라옵니다.",
-  pencafe: "번역·편집·연재 운영 노하우를 함께 정리합니다.",
-  cafe: "회원이 직접 만든 장르 소모임을 둘러보고 가입합니다.",
+  title: "작품별 토론 스레드를 한 곳에 모아 탐색해요.",
+  author: "작가 작품과 에피소드 중심으로 토론이 올라와요.",
+  pencafe: "번역·편집·연재 운영 노하우를 함께 정리해요.",
+  cafe: "회원이 직접 만든 장르 소모임을 둘러보고 가입해요.",
 };
 
 export function parseCommunityScope(value: string | null | undefined): Exclude<FanCafeScopeFilter, "all"> | null {

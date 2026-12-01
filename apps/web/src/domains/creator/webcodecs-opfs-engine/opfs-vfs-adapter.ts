@@ -248,7 +248,7 @@ export class BrowserOpfsVfsAdapter implements OpfsVfsAdapter {
 
   async writeFile(relPath: string, data: Uint8Array): Promise<void> {
     const resolved = await this.resolveParent(relPath, true);
-    if (!resolved) throw new Error("저장할 파일 경로가 비어 있습니다.");
+    if (!resolved) throw new Error("저장할 파일 경로가 비어 있어요.");
     const fh = await resolved.dir.getFileHandle(resolved.fileName, { create: true });
     const writable = await fh.createWritable();
     try {
@@ -259,7 +259,7 @@ export class BrowserOpfsVfsAdapter implements OpfsVfsAdapter {
         try {
           await writable.abort();
         } catch (abortError) {
-          throw new AggregateError([error, abortError], "파일 저장과 중단에 실패했습니다.", { cause: abortError });
+          throw new AggregateError([error, abortError], "파일을 저장하지 못했고 저장 중단도 실패했어요.", { cause: abortError });
         }
       }
       throw error;

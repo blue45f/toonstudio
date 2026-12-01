@@ -165,7 +165,7 @@ export function StudioScopedHandoffDrawer({
     if (!parsedReturn) {
       setMergePreview({
         ok: false, code: "invalid-return-schema", offendingCutIds: [], offendingLayerIds: [],
-        message: bt("반납 패킷 JSON 또는 토큰 형식을 해독할 수 없습니다.", "Could not decode the return packet JSON or token."),
+        message: bt("반납 패킷 JSON 또는 토큰 형식을 해독할 수 없어요.", "Could not decode the return packet JSON or token."),
       });
       return;
     }
@@ -221,7 +221,7 @@ export function StudioScopedHandoffDrawer({
             </h2>
             <p id={descId} className="mt-1 text-xs leading-5 text-fg-2">
               {bt(
-                "배정 컷과 허용 레이어 역할만 잠금 해제해 링크로 전달하고, 반납 시 불변 cutId와 SHA-256으로 무결성을 검증합니다.",
+                "배정 컷과 허용 레이어 역할만 잠금 해제해 링크로 전달하고, 반납 시 불변 cutId와 SHA-256으로 무결성을 검증해요.",
                 "Share only assigned cuts and allowed layer roles without accounts, then verify return SHA-256 integrity by immutable cutId.",
               )}
             </p>
@@ -447,7 +447,7 @@ export function StudioScopedHandoffDrawer({
                   {mergePreview.reorderedCutIds.length > 0 ? (
                     <p data-testid="scoped-handoff-reorder-notice" className="rounded-lg border border-warn/40 bg-warning-soft px-3 py-2 text-xs text-fg">
                       {bt(
-                        `메인 원고 컷 순서가 변경되었으나 배열 인덱스가 아닌 불변 cutId(${mergePreview.reorderedCutIds.join(", ")}) + 기준 리비전 해시로 안전 매칭했습니다.`,
+                        `메인 원고의 컷 순서가 바뀌었지만, 배열 위치 대신 바뀌지 않는 cutId(${mergePreview.reorderedCutIds.join(", ")})와 기준 리비전 해시로 안전하게 맞췄어요.`,
                         `Cut order changed in main manuscript; safely matched by immutable cutId (${mergePreview.reorderedCutIds.join(", ")}) + baseline revision hash.`,
                       )}
                     </p>

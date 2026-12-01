@@ -6,7 +6,7 @@ export const CREATOR_ASSET_LICENSES = [
     attributionRequired: false,
     commercialUse: true,
     url: null,
-    description: "ToonStudio에서 완성 작품의 일부로 편집·사용할 수 있고, 원본 에셋 자체의 재판매는 허용하지 않습니다.",
+    description: "ToonStudio에서 완성 작품의 일부로 편집·사용할 수 있고, 원본 소재 자체의 재판매는 허용하지 않아요.",
   },
   {
     id: "toonstudio-standard",
@@ -15,7 +15,7 @@ export const CREATOR_ASSET_LICENSES = [
     attributionRequired: false,
     commercialUse: true,
     url: null,
-    description: "ToonStudio에서 완성 작품의 일부로 편집·사용할 수 있고, 원본 에셋 자체의 재판매는 허용하지 않습니다.",
+    description: "ToonStudio에서 완성 작품의 일부로 편집·사용할 수 있고, 원본 소재 자체의 재판매는 허용하지 않아요.",
   },
   {
     id: "cc0-1.0",
@@ -24,7 +24,7 @@ export const CREATOR_ASSET_LICENSES = [
     attributionRequired: false,
     commercialUse: true,
     url: "https://creativecommons.org/publicdomain/zero/1.0/",
-    description: "저작자가 허용한 범위에서 출처 표시 없이 상업·비상업 용도로 사용할 수 있습니다.",
+    description: "저작자가 허용한 범위에서 출처 표시 없이 상업·비상업 용도로 사용할 수 있어요.",
   },
   {
     id: "cc-by-4.0",
@@ -33,7 +33,7 @@ export const CREATOR_ASSET_LICENSES = [
     attributionRequired: true,
     commercialUse: true,
     url: "https://creativecommons.org/licenses/by/4.0/",
-    description: "저작자와 사용권을 표시하면 상업·비상업 용도로 사용할 수 있습니다.",
+    description: "저작자와 사용권을 표시하면 상업·비상업 용도로 사용할 수 있어요.",
   },
   {
     id: "cc-by-nc-4.0",
@@ -42,7 +42,7 @@ export const CREATOR_ASSET_LICENSES = [
     attributionRequired: true,
     commercialUse: false,
     url: "https://creativecommons.org/licenses/by-nc/4.0/",
-    description: "저작자와 사용권을 표시한 비상업적 용도로만 사용할 수 있습니다.",
+    description: "저작자와 사용권을 표시한 비상업적 용도로만 사용할 수 있어요.",
   },
 ] as const;
 
@@ -91,7 +91,7 @@ export function creatorAssetSerializedResponseBytes(value: unknown): number {
  */
 export function assertCreatorAssetListResponseBudget(value: unknown): void {
   if (creatorAssetSerializedResponseBytes(value) > CREATOR_ASSET_LIST_RESPONSE_MAX_BYTES) {
-    throw new Error("공유 에셋 목록 응답이 안전한 전송 크기를 초과했습니다.");
+    throw new Error("공유 소재 목록 응답이 안전한 전송 크기를 초과했어요.");
   }
 }
 

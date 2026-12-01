@@ -123,7 +123,7 @@ export function extractStudioLtLineMask(
   lineLayer: StudioLtConvertPixelSource,
 ): StudioLtLineMask {
   if (!lineLayer || typeof lineLayer !== "object") {
-    throw new StudioLtConvertError("invalid-input", "LT 선화 레이어가 필요합니다.");
+    throw new StudioLtConvertError("invalid-input", "LT 선화 레이어가 필요해요.");
   }
   const { width, height } = lineLayer;
   if (
@@ -134,19 +134,19 @@ export function extractStudioLtLineMask(
   ) {
     throw new StudioLtConvertError(
       "invalid-input",
-      `LT 선화 레이어 크기가 올바르지 않습니다(${String(width)}x${String(height)}).`,
+      `LT 선화 레이어 크기가 올바르지 않아요(${String(width)}x${String(height)}).`,
     );
   }
   const pixels = width * height;
   if (pixels > STUDIO_LT_CONVERT_MAX_PIXELS) {
     throw new StudioLtConvertError(
       "budget-exceeded",
-      `LT 변환 이미지 예산을 초과했습니다(${pixels.toLocaleString("ko-KR")}px).`,
+      `LT 변환 이미지 예산을 초과했어요(${pixels.toLocaleString("ko-KR")}px).`,
     );
   }
   const data = lineLayer.data;
   if (!data || typeof data.length !== "number" || data.length < pixels * 4) {
-    throw new StudioLtConvertError("invalid-input", "LT 선화 레이어 픽셀 버퍼가 올바르지 않습니다.");
+    throw new StudioLtConvertError("invalid-input", "LT 선화 레이어 픽셀 버퍼가 올바르지 않아요.");
   }
   const mask = new Uint8Array(pixels);
   let pixelCount = 0;
@@ -412,7 +412,7 @@ export function convertStudioLtResultToVectorLine(
   options: StudioLtVectorLineOptions = {},
 ): StudioLtVectorLineConversion {
   if (!result || typeof result !== "object") {
-    throw new StudioLtConvertError("invalid-input", "LT 변환 결과가 필요합니다.");
+    throw new StudioLtConvertError("invalid-input", "LT 변환 결과가 필요해요.");
   }
   const id = options.id ?? "lt-vector-line";
   const name = options.name ?? "LT 주선 · 벡터";

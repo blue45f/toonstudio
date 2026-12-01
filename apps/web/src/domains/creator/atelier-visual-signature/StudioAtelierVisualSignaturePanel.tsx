@@ -316,9 +316,9 @@ export function StudioAtelierVisualSignaturePanel(props: StudioAtelierVisualSign
     const copied = await copying;
     if (request !== copyRequest.current) return;
     const baseMsg = copied
-      ? pick("OKLCH CSS 디자인 토큰을 복사했습니다.", "Copied OKLCH CSS design tokens.")
+      ? pick("OKLCH CSS 디자인 토큰을 복사했어요.", "Copied OKLCH CSS design tokens.")
       : pick("클립보드 복사가 제한되어 아래 미리보기에서 직접 복사해 주세요.", "Clipboard blocked; copy from the preview below.");
-    setStatusMessage(notified ? baseMsg : `${baseMsg} ${pick("내보내기 콜백 전달에 실패했습니다.", "Export callback failed.")}`);
+    setStatusMessage(notified ? baseMsg : `${baseMsg} ${pick("내보내기를 전달하지 못했어요. 다시 시도해 주세요.", "Export callback failed.")}`);
   };
 
   const handleCopyJson = async (): Promise<void> => {
@@ -328,8 +328,8 @@ export function StudioAtelierVisualSignaturePanel(props: StudioAtelierVisualSign
     const copied = await copyText(jsonOutput);
     if (request !== copyRequest.current) return;
     setStatusMessage(copied
-      ? pick("비주얼 시그니처 JSON 명세를 복사했습니다.", "Copied visual signature JSON spec.")
-      : pick("JSON 미리보기를 열었습니다. 직접 선택해 복사해 주세요.", "Opened JSON preview for manual copy."));
+      ? pick("비주얼 시그니처 JSON 명세를 복사했어요.", "Copied visual signature JSON spec.")
+      : pick("JSON 미리보기를 열었어요. 직접 선택해 복사해 주세요.", "Opened JSON preview for manual copy."));
   };
 
   const handleReset = (): void => {
@@ -337,7 +337,7 @@ export function StudioAtelierVisualSignaturePanel(props: StudioAtelierVisualSign
     setAngularVelocityDegPerSec(0); setSnapEnabled(true); setDialMode("canvas-rotation");
     setBrushSwatchId("hanji-mulberry"); setShowTokenDrawer(false);
     emitSnapshot({ themeId: initialTheme, innerRadiusPx: 12, paddingPx: 8, rawAngleDeg: 15, angularVelocityDegPerSec: 0, snapEnabled: true, dialMode: "canvas-rotation", brushSwatchId: "hanji-mulberry" });
-    setStatusMessage(pick("아틀리에 테마·곡률·다이얼 설정을 기본값으로 되돌렸습니다.", "Reset atelier theme, geometry, and dial defaults."));
+    setStatusMessage(pick("아틀리에 테마·곡률·다이얼 설정을 기본값으로 되돌렸어요.", "Reset atelier theme, geometry, and dial defaults."));
   };
 
   return (
@@ -363,7 +363,7 @@ export function StudioAtelierVisualSignaturePanel(props: StudioAtelierVisualSign
             {pick("아틀리에 3단 표면 사다리 · 동심원 곡률 · 로터리 다이얼 시그니처", "Atelier 3-Tier Surface Ladder · Concentric Curvature · Rotary Dial Signature")}
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
-            {pick("프리셋 색상·곡률·다이얼을 SVG로 미리 보고, OKLCH 토큰의 WCAG 2.2 · APCA 대비를 계산합니다.", "Preview preset colors, geometry and dials in SVG, and calculate WCAG 2.2 and APCA contrast from OKLCH tokens.")}
+            {pick("프리셋 색상·곡률·다이얼을 SVG로 미리 보고, OKLCH 토큰의 WCAG 2.2 · APCA 대비를 계산해요.", "Preview preset colors, geometry and dials in SVG, and calculate WCAG 2.2 and APCA contrast from OKLCH tokens.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -380,7 +380,7 @@ export function StudioAtelierVisualSignaturePanel(props: StudioAtelierVisualSign
       </header>
 
       <p id={`${uid}-scope`} data-testid="atelier-sig-scope" className="text-xs text-fg-2 [word-break:keep-all]">
-        {pick("패널 안의 계산 미리보기이며 실제 원고·브러시에는 적용되지 않습니다. 눈부심·청색광과 실제 화면 접근성은 측정하지 않습니다. 설정은 임시 상태이므로 패널을 닫기 전 필요한 CSS·JSON을 복사해 주세요.", "This panel previews calculations; it does not apply them to the manuscript or brush. Glare, blue light and rendered accessibility are not measured. Settings are temporary; copy the CSS or JSON before closing the panel.")}
+        {pick("패널 안에서만 계산하는 미리보기라 실제 원고나 브러시에는 적용되지 않아요. 눈부심, 청색광, 실제 화면 접근성은 재지 않아요. 설정은 임시로만 남으니 패널을 닫기 전에 필요한 CSS와 JSON을 복사해 두세요.", "This panel previews calculations; it does not apply them to the manuscript or brush. Glare, blue light and rendered accessibility are not measured. Settings are temporary; copy the CSS or JSON before closing the panel.")}
       </p>
       <div role="status" aria-live="polite" data-testid="atelier-sig-status-banner" className="rounded-lg border border-line bg-raised px-3 py-2 text-xs text-fg-2 [word-break:keep-all]">
         {statusMessage || pick(`현재 '${snapshot.theme.labelKo}' 미리보기 · 총 ${snapshot.violetAudit.inspectedTokenCount}개 OKLCH 토큰 검사(바이올렛 0건)`, `Previewing '${snapshot.theme.labelEn}' · Inspected ${snapshot.violetAudit.inspectedTokenCount} OKLCH tokens (0 violet).`)}

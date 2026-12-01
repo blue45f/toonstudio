@@ -770,11 +770,11 @@ export function serialize2dCutRelightBridgeJson(config: StudioRigConfig): string
 /** 2D 컷 리라이트 JSON 브리지 문자열의 스키마·광원 배열·그림자 캐처 무결성을 검증한다. */
 export function validate2dCutRelightBridge(jsonText: string): RelightBridgeValidationResult {
   try {
-    if (jsonText.length > 65536) return { valid: false, errorKo: "조명 예제 JSON의 지원 길이를 넘었습니다.", payload: null };
+    if (jsonText.length > 65536) return { valid: false, errorKo: "조명 예제 JSON의 지원 길이를 넘었어요.", payload: null };
     const parsed: unknown = JSON.parse(jsonText);
-    if (!isRelightBridge(parsed)) return { valid: false, errorKo: "조명 브리지 필수 구조·범위·광원 슬롯이 올바르지 않습니다.", payload: null };
+    if (!isRelightBridge(parsed)) return { valid: false, errorKo: "조명 브리지 필수 구조, 범위, 광원 슬롯이 올바르지 않아요.", payload: null };
     return { valid: true, errorKo: null, payload: parsed };
   } catch {
-    return { valid: false, errorKo: "JSON 구문 파싱에 실패했습니다.", payload: null };
+    return { valid: false, errorKo: "JSON 구문 파싱에 실패했어요.", payload: null };
   }
 }

@@ -389,10 +389,10 @@ export function summarizeCurvilinearSessionKo(
 
   const modeNoteKo =
     report.camera.mode === "5pt-panini"
-      ? "수직 건축선은 직선으로 고정되고 수평선만 곡면으로 휘어집니다."
+      ? "수직 건축선은 직선으로 고정되고 수평선만 곡면으로 휘어져요."
       : report.camera.mode === "6pt-spherical-dual"
-        ? `전·후면 이중 반구 투시로 적도 이음새를 ${seamSplitTotal}회 자동 분할했습니다.`
-        : "모든 직선 프롭과 브러시 획이 측지선 곡률에 맞춰 자연스럽게 굽어집니다.";
+        ? `전·후면 이중 반구 투시로 적도 이음새를 ${seamSplitTotal}회 자동 분할했어요.`
+        : "모든 직선 프롭과 브러시 획이 측지선 곡률에 맞춰 자연스럽게 굽어져요.";
 
   const wgslNoteKo = report.wgslArtifact
     ? ` WebGPU 셰이더(${report.wgslArtifact.uniformBufferByteLength}B 유니폼) 준비 완료.`
@@ -400,10 +400,10 @@ export function summarizeCurvilinearSessionKo(
 
   const summaryParagraphKo =
     `현재 캔버스는 ${modeLabelKo}(시야각 ${fovDegrees}°)로 설정되어 있으며 ` +
-    `화면 안에 ${activeVps.length}개 소실점(${vpSummary})이 잡혀 있습니다. ` +
+    `화면 안에 ${activeVps.length}개 소실점(${vpSummary})이 잡혀 있어요. ` +
     `야코비안 단축 배율은 ${foreshorteningRange.min}~${foreshorteningRange.max}배(최대 이방성 ${roundedAniso}배), ` +
-    `측지선 최대 굴절 편차는 ${roundedBend}px입니다. ` +
-    `3D 프롭 ${props.length}개(곡면 선분 ${propCurveCount}개)와 굴절 브러시 ${strokes.length}획(스탬프 ${stampCount}개, 평균 스냅 오차 ${meanSnapResidualPx}px)을 반영했습니다. ` +
+    `측지선 최대 굴절 편차는 ${roundedBend}px이에요. ` +
+    `3D 프롭 ${props.length}개(곡면 선분 ${propCurveCount}개)와 굴절 브러시 ${strokes.length}획(스탬프 ${stampCount}개, 평균 스냅 오차 ${meanSnapResidualPx}px)을 반영했어요. ` +
     `${modeNoteKo}${wgslNoteKo}`;
 
   const bulletLinesKo: readonly string[] = [

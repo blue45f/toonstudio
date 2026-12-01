@@ -345,22 +345,22 @@ export function summarizeCrossHatchingAuditKo(
 
   const silhouetteVerdictKo =
     metrics.outsideMaskPointCount === 0
-      ? "실루엣 바깥으로 삐져나온 펜선이 한 점도 없어 외곽선이 깔끔합니다."
-      : `실루엣 바깥 침범 정점이 ${metrics.outsideMaskPointCount}건 남아 있어 외곽 클리핑 재검토가 필요합니다.`;
+      ? "실루엣 바깥으로 삐져나온 펜선이 한 점도 없어 외곽선이 깔끔해요."
+      : `실루엣 바깥 침범 정점이 ${metrics.outsideMaskPointCount}건 남아 있어 외곽 클리핑 재검토가 필요해요.`;
 
   let toneVerdictKo: string;
   if (metrics.totalStrokeCount === 0) {
-    toneVerdictKo = "유효 마스크 영역이 비어 있거나 너무 작아 해칭 스트로크를 배치하지 않았습니다.";
+    toneVerdictKo = "유효 마스크 영역이 비어 있거나 너무 작아 해칭 스트로크를 배치하지 않았어요.";
   } else if (tz.monotonicToneOrderPassed) {
-    toneVerdictKo = `암부 밀도(${formatPercent(tz.shadowDensity)})가 중간톤(${formatPercent(tz.midtoneDensity)})보다 높고 하이라이트(${formatPercent(tz.highlightDensity)})는 백지로 비워 흑백 양감이 또렷합니다.`;
+    toneVerdictKo = `암부 밀도(${formatPercent(tz.shadowDensity)})가 중간톤(${formatPercent(tz.midtoneDensity)})보다 높고 하이라이트(${formatPercent(tz.highlightDensity)})는 백지로 비워 흑백 양감이 또렷해요.`;
   } else {
-    toneVerdictKo = `암부(${formatPercent(tz.shadowDensity)})·중간톤(${formatPercent(tz.midtoneDensity)})·하이라이트(${formatPercent(tz.highlightDensity)}) 간 밀도 계조가 역전되어 조도 임계치 조정이 필요합니다.`;
+    toneVerdictKo = `암부(${formatPercent(tz.shadowDensity)})·중간톤(${formatPercent(tz.midtoneDensity)})·하이라이트(${formatPercent(tz.highlightDensity)}) 간 밀도 계조가 역전되어 조도 임계치 조정이 필요해요.`;
   }
 
   const layerBreakdownKo =
     result.styleId === "noir-parallel-engraving"
-      ? `누아르 판화 기준에 맞춰 1층 평행 조각선 ${lc[1]}가닥만 배치했고 교차 계층(2·3층)은 비활성화했습니다.`
-      : `1층 기본 빗금 ${lc[1]}가닥, 2층 교차 해칭 ${lc[2]}가닥, 3층 코어 섀도우 ${lc[3]}가닥이 암부 깊이에 따라 차례로 쌓였습니다.`;
+      ? `누아르 판화 기준에 맞춰 1층 평행 조각선 ${lc[1]}가닥만 배치했고 교차 계층(2·3층)은 비활성화했어요.`
+      : `1층 기본 빗금 ${lc[1]}가닥, 2층 교차 해칭 ${lc[2]}가닥, 3층 코어 섀도우 ${lc[3]}가닥이 암부 깊이에 따라 차례로 쌓였어요.`;
 
   const shadowSideKo =
     metrics.horizontalBiasNormalized > 0.04
@@ -371,7 +371,7 @@ export function summarizeCrossHatchingAuditKo(
 
   const headlineKo = `${surfaceLabelKo} · ${styleLabelKo} 펜선 검수 요약 (총 ${metrics.totalStrokeCount}가닥)`;
   const summaryParagraphKo = [
-    `${surfaceLabelKo} 위에 ${styleLabelKo} 스타일로 총 ${metrics.totalStrokeCount}가닥의 곡률 추종 펜선을 올렸습니다.`,
+    `${surfaceLabelKo} 위에 ${styleLabelKo} 스타일로 총 ${metrics.totalStrokeCount}가닥의 곡률 추종 펜선을 올렸어요.`,
     toneVerdictKo,
     `${layerBreakdownKo} 현재 펜선 밀집 중심은 ${shadowSideKo}에 놓여 있으며 ${silhouetteVerdictKo}`,
   ].join(" ");

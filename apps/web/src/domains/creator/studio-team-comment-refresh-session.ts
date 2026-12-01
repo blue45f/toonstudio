@@ -90,7 +90,7 @@ export function createStudioTeamCommentRefreshSession(
       dependencies.visibilityTarget.removeEventListener("visibilitychange", onLifecycleChange);
       dependencies.onlineTarget.removeEventListener("online", onLifecycleChange);
       dependencies.onlineTarget.removeEventListener("offline", onLifecycleChange);
-      controller.abort(new DOMException("팀 댓글 동기화 범위가 변경되었습니다.", "AbortError"));
+      controller.abort(new DOMException("팀 댓글 동기화 범위가 바뀌었어요.", "AbortError"));
       dependencies.onBusyChange?.(false);
     },
   };

@@ -162,7 +162,7 @@ function readOptionalBoolean(record: Record<string, unknown>, key: string): bool
 export function assertValidLoopbackBaseUrl(rawUrl: string): string {
   const trimmed = rawUrl.trim();
   if (!trimmed) {
-    throw new LoopbackBridgeSecurityError("invalid-url", "루프백 브릿지 주소가 비어 있습니다.");
+    throw new LoopbackBridgeSecurityError("invalid-url", "루프백 브릿지 주소가 비어 있어요.");
   }
 
   let parsed: URL;
@@ -171,21 +171,21 @@ export function assertValidLoopbackBaseUrl(rawUrl: string): string {
   } catch {
     throw new LoopbackBridgeSecurityError(
       "invalid-url",
-      `루프백 브릿지 URL 형식이 올바르지 않습니다: ${trimmed}`,
+      `루프백 브릿지 URL 형식이 올바르지 않아요: ${trimmed}`,
     );
   }
 
   if (parsed.protocol !== "http:") {
     throw new LoopbackBridgeSecurityError(
       "unsupported-protocol",
-      `로컬 루프백 브릿지는 http:// 프로토콜만 허용합니다(입력: ${parsed.protocol}).`,
+      `로컬 루프백 브릿지는 http:// 프로토콜만 허용해요(입력: ${parsed.protocol}).`,
     );
   }
 
   if (parsed.username || parsed.password) {
     throw new LoopbackBridgeSecurityError(
       "credentials-in-url",
-      "루프백 URL 안에 자격증명을 포함할 수 없습니다. Authorization 헤더를 사용하세요.",
+      "루프백 URL 안에 자격증명을 포함할 수 없어요. Authorization 헤더를 사용하세요.",
     );
   }
 
@@ -193,7 +193,7 @@ export function assertValidLoopbackBaseUrl(rawUrl: string): string {
   if (!ALLOWED_LOOPBACK_HOSTS.has(normalizedHost)) {
     throw new LoopbackBridgeSecurityError(
       "non-loopback-host",
-      `보안상 127.0.0.1 또는 localhost만 연결할 수 있습니다(차단된 호스트: ${parsed.hostname}).`,
+      `보안상 127.0.0.1 또는 localhost만 연결할 수 있어요(차단된 호스트: ${parsed.hostname}).`,
     );
   }
 
@@ -202,7 +202,7 @@ export function assertValidLoopbackBaseUrl(rawUrl: string): string {
     if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
       throw new LoopbackBridgeSecurityError(
         "invalid-port",
-        `루프백 포트 범위(1..65535)를 벗어났습니다: ${parsed.port}`,
+        `루프백 포트 범위(1..65535)를 벗어났어요: ${parsed.port}`,
       );
     }
   }
@@ -219,7 +219,7 @@ function resolveLoopbackBaseUrl(config: DesktopLoopbackBridgeConfig): string {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new LoopbackBridgeSecurityError(
       "invalid-port",
-      `루프백 포트 범위(1..65535)를 벗어났습니다: ${String(port)}`,
+      `루프백 포트 범위(1..65535)를 벗어났어요: ${String(port)}`,
     );
   }
   return assertValidLoopbackBaseUrl(`http://${host}:${port}`);
@@ -229,14 +229,14 @@ function parseHealthPayload(raw: unknown): DesktopLoopbackHealthResponse {
   if (!isRecord(raw)) {
     throw new LoopbackBridgeTransportError(
       "invalid-response",
-      "데스크톱 브릿지 헬스 응답이 JSON 객체 형식이 아닙니다.",
+      "데스크톱 브릿지 헬스 응답이 JSON 객체 형식이 아니에요.",
     );
   }
   const rawStatus = raw.status;
   if (rawStatus !== "ok" && rawStatus !== "degraded") {
     throw new LoopbackBridgeTransportError(
       "invalid-response",
-      `데스크톱 브릿지 헬스 상태값이 유효하지 않습니다: ${String(rawStatus)}`,
+      `데스크톱 브릿지 헬스 상태값이 유효하지 않아요: ${String(rawStatus)}`,
     );
   }
   const protocolVersion = readOptionalNumber(raw, "protocolVersion") ?? 1;
@@ -317,7 +317,7 @@ export class DesktopLoopbackBridgeTransport implements NativeBridgeTransport {
     if (!response.ok) {
       throw new LoopbackBridgeTransportError(
         "http-error",
-        `데스크톱 루프백 IPC 요청이 HTTP ${response.status} 오류를 반환했습니다.`,
+        `데스크톱 루프백 IPC 요청이 HTTP ${response.status} 오류를 반환했어요.`,
         response.status,
       );
     }
@@ -351,7 +351,7 @@ export class DesktopLoopbackBridgeTransport implements NativeBridgeTransport {
     } catch {
       throw new LoopbackBridgeTransportError(
         "invalid-response",
-        "데스크톱 루프백 헬스 응답 JSON을 해석하지 못했습니다.",
+        "데스크톱 루프백 헬스 응답 JSON을 해석하지 못했어요.",
       );
     }
     return parseHealthPayload(json);
@@ -394,7 +394,7 @@ export class DesktopLoopbackBridgeTransport implements NativeBridgeTransport {
     if (!this.fetchImpl) {
       throw new LoopbackBridgeTransportError(
         "fetch-unavailable",
-        "현재 런타임에서 fetch API를 사용할 수 없어 WebGPU 브라우저 경로로 폴백합니다.",
+        "현재 런타임에서 fetch API를 사용할 수 없어 WebGPU 브라우저 경로로 폴백해요.",
       );
     }
 
@@ -423,7 +423,7 @@ export class DesktopLoopbackBridgeTransport implements NativeBridgeTransport {
       const message = caught instanceof Error ? caught.message : String(caught);
       throw new LoopbackBridgeTransportError(
         "network-error",
-        `데스크톱 루프백 데몬에 연결할 수 없습니다: ${message}`,
+        `데스크톱 루프백 데몬에 연결할 수 없어요: ${message}`,
       );
     } finally {
       if (timer !== null) {
@@ -460,7 +460,7 @@ export async function probeDesktopLoopbackBridge(
     };
   } catch (caught) {
     const fallbackReason =
-      caught instanceof Error ? caught.message : "데스크톱 루프백 데몬이 응답하지 않습니다.";
+      caught instanceof Error ? caught.message : "데스크톱 루프백 데몬이 응답하지 않아요.";
     return {
       connected: false,
       baseUrl: transport.baseUrl,

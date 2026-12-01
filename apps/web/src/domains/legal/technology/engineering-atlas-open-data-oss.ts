@@ -12,29 +12,29 @@ export const OPEN_DATA_OSS_CARDS: readonly EngineeringAtlasEntry[] = [
     id: "oss-pnpm-patches-no-unsafe-eval",
     category: "open-data",
     name: "pnpm patch",
-    title: t("고쳐서 쓰는 오픈소스: pnpm 패치 9개와 unsafe-eval 없는 실행", "Open source we patch: nine pnpm patches and running without unsafe-eval"),
+    title: t("고쳐서 쓰는 오픈소스: pnpm 패치 12개와 unsafe-eval 없는 실행", "Open source we patch: twelve pnpm patches and running without unsafe-eval"),
     status: "live",
-    tagline: t("패치 9개 중 3개는 new Function 문제를 풀어 CSP를 풀지 않고도 동작하게 합니다.", "Three of nine patches tackle new Function so libraries run without relaxing the CSP."),
+    tagline: t("패치 12개 중 3개는 new Function 문제를 풀어 CSP를 풀지 않고도 동작하게 합니다.", "Three of twelve patches tackle new Function so libraries run without relaxing the CSP."),
     background: [
       t(
-        "오픈소스는 가져다 쓰는 것이 기본이지만, 우리 사정에 맞지 않는 곳이 생기면 둘 중 하나를 고릅니다. 원본 프로젝트가 고쳐 주기를 기다리거나, 우리 쪽에서 작게 고쳐 쓰는 것입니다. pnpm 패치는 설치된 패키지의 특정 버전 위에 작은 수정 파일(diff)을 얹는 방법이라, 원본을 통째로 복사하는 포크보다 변경 범위가 작고 눈에 잘 띕니다. 지금 패치 9개를 쓰고, 소스를 통째로 저장소에 두고 고친 포크는 wgpu-toon과 braces 둘입니다.",
-        "Open source is normally used as it comes, but when something does not fit, there are two choices: wait for the original project to fix it, or patch it a little ourselves. A pnpm patch lays a small diff over one exact version of an installed package, so the change is smaller and easier to see than a fork that copies the whole source. Nine patches are in use today, plus two forks that keep the whole source in the repository: wgpu-toon and braces.",
+        "오픈소스는 가져다 쓰는 것이 기본이지만, 우리 사정에 맞지 않는 곳이 생기면 둘 중 하나를 고릅니다. 원본 프로젝트가 고쳐 주기를 기다리거나, 우리 쪽에서 작게 고쳐 쓰는 것입니다. pnpm 패치는 설치된 패키지의 특정 버전 위에 작은 수정 파일(diff)을 얹는 방법이라, 원본을 통째로 복사하는 포크보다 변경 범위가 작고 눈에 잘 띕니다. 지금 패치 12개를 쓰고, 소스를 통째로 저장소에 두고 고친 포크는 wgpu-toon 하나입니다.",
+        "Open source is normally used as it comes, but when something does not fit, there are two choices: wait for the original project to fix it, or patch it a little ourselves. A pnpm patch lays a small diff over one exact version of an installed package, so the change is smaller and easier to see than a fork that copies the whole source. Twelve patches are in use today, plus one fork that keeps the whole source in the repository: wgpu-toon.",
       ),
       t(
         "가장 중요한 이유는 보안 설정입니다. 운영 CSP의 script-src는 'wasm-unsafe-eval'만 열고 'unsafe-eval'은 열지 않습니다. 그런데 일부 라이브러리는 문자열로 코드를 만드는 new Function을 씁니다. 세 패치가 이를 다루는 방식은 둘입니다. manifold-3d와 ktx2-encoder는 패치한 파일의 new Function 2곳을 정적 코드로 바꿔 0곳이 됐고(설치본 검색으로 확인), @gltf-transform/functions는 호출을 없앤 것이 아니라 Function()을 쓰는 이미지 커널(ndarray 계열)을 처음 필요할 때만 불러오게 미뤘습니다. CSP를 풀지 않고 라이브러리를 고친 것입니다.",
         "The main reason is a security setting. The production CSP script-src opens only 'wasm-unsafe-eval' and not 'unsafe-eval', yet some libraries use new Function, which builds code from strings. Three patches address this in two ways. In manifold-3d and ktx2-encoder the two new Function sites in the patched files became static code and now number zero (checked by searching the installed copies); @gltf-transform/functions does not remove a call but loads its Function-using image kernels (the ndarray family) only when first needed. The libraries were fixed instead of loosening the CSP.",
       ),
       t(
-        "나머지 여섯 패치는 이유가 다릅니다. React Three Fiber는 폐기된 THREE.Clock 경고를 피하고, @pixiv/three-vrm 계열 두 패키지는 three 0.187의 TSL normalView 심볼 변경에 맞추며, p5.brush는 소프트웨어 WebGL에서 같은 seed도 픽셀이 달라지던 셰이더 미분을 유한 차분으로 바꾸고, ag-psd는 브라우저에 없는 Node util 호출을 없애며, openskp는 면 병합 출력을 보존합니다. minimatch는 저장소 보안 백포트이고 braces는 패치가 아니라 저장소 포크입니다. 수정 릴리스가 나오지 않은 취약점 때문에, 3.0.3에 미배포 수정과 중첩 깊이 100 상한을 더한 사본(patches/braces)으로 취약 범위를 대체했습니다. 관리 원칙은 정확한 버전에만 묶고, 업그레이드 때마다 다시 검토하고, 검증 장치를 두는 것입니다.",
-        "The other six patches have different reasons. React Three Fiber avoids the deprecated THREE.Clock warning; two @pixiv/three-vrm packages align MToon TSL nodes with the normalView rename in three 0.187; p5.brush swaps shader derivatives that gave different pixels for the same seed on software WebGL for finite differences; ag-psd drops a Node util call that browsers lack; and openskp preserves face-merge outputs. minimatch uses repository security backports, and braces is a repository fork, not a patch: because the vulnerability has no upstream fix, the vulnerable range is replaced by a copy of 3.0.3 plus unreleased upstream fixes and a nesting-depth cap of 100 (patches/braces). The management rules are to pin to an exact version, to review at every upgrade and to keep a verification mechanism.",
+        "나머지 아홉 패치는 이유가 다릅니다. React Three Fiber는 폐기된 THREE.Clock 경고를 피하고, @pixiv/three-vrm 계열 두 패키지는 three 0.187의 TSL normalView 심볼 변경에 맞추며, p5.brush는 소프트웨어 WebGL에서 같은 seed도 픽셀이 달라지던 셰이더 미분을 유한 차분으로 바꾸고, ag-psd는 브라우저에 없는 Node util 호출을 없애며, openskp는 면 병합 출력을 보존합니다. minimatch와 braces는 보안 패치입니다. minimatch는 레지스트리 수정판(3.1.5·10.2.6) 위에 업스트림에 수정이 없는 GHSA-g3hv 백포트를 얹었고, braces는 레지스트리 3.0.3 위에 미배포 업스트림 수정과 중첩 깊이 100 상한을 패치로 얹었습니다. 관리 원칙은 정확한 버전에만 묶고, 업그레이드 때마다 다시 검토하고, 검증 장치를 두는 것입니다.",
+        "The other nine patches have different reasons. React Three Fiber avoids the deprecated THREE.Clock warning; two @pixiv/three-vrm packages align MToon TSL nodes with the normalView rename in three 0.187; p5.brush swaps shader derivatives that gave different pixels for the same seed on software WebGL for finite differences; ag-psd drops a Node util call that browsers lack; and openskp preserves face-merge outputs. minimatch and braces are security patches: minimatch layers a GHSA-g3hv backport (no upstream fix) over the registry fixed versions 3.1.5 and 10.2.6, and braces layers unreleased upstream fixes and a nesting-depth cap of 100 over registry 3.0.3. The management rules are to pin to an exact version, to review at every upgrade and to keep a verification mechanism.",
       ),
       t(
-        "한계도 말해야 합니다. 상류에 반영된 근거(PR·이슈)를 저장소에서 찾지 못했고, 패치는 정확한 버전에 묶여 있어 라이브러리를 올릴 때마다 다시 써야 합니다. 또 CSP 호환은 라이브러리 전체가 아니라 검증한 작업 9개 기준이며, 선택적 이미지 API 전부가 호환된 것은 아닙니다. braces 포크는 레지스트리 패키지가 아니라 pnpm audit 대상에서 빠지므로 이후 권고는 직접 확인해야 합니다.",
-        "The limits must be stated too. No evidence of upstream acceptance (PRs or issues) was found in the repository, and because patches are tied to an exact version, each library upgrade means rewriting them. CSP compatibility also holds for the nine verified jobs, not for whole libraries, and not every optional image API became compatible. The braces fork is not a registry package, so pnpm audit skips it and later advisories must be checked by hand.",
+        "한계도 말해야 합니다. 상류에 반영된 근거(PR·이슈)를 저장소에서 찾지 못했고, 패치는 정확한 버전에 묶여 있어 라이브러리를 올릴 때마다 다시 써야 합니다. 또 CSP 호환은 라이브러리 전체가 아니라 검증한 작업 9개 기준이며, 선택적 이미지 API 전부가 호환된 것은 아닙니다. braces는 이제 레지스트리 패키지라 pnpm audit 대상이지만, 깊이 100 가드는 패치로 얹은 것이라 이후 권고는 패치와 함께 직접 확인해야 합니다. minimatch도 마찬가지입니다. 백포트를 얹은 10.2.6은 스캐너에 GHSA-g3hv 취약으로 보이므로 패치 적용 여부를 테스트로 지킵니다.",
+        "The limits must be stated too. No evidence of upstream acceptance (PRs or issues) was found in the repository, and because patches are tied to an exact version, each library upgrade means rewriting them. CSP compatibility also holds for the nine verified jobs, not for whole libraries, and not every optional image API became compatible. braces is a registry package now, so pnpm audit covers it, but the depth-100 guard is a patch, so later advisories must be checked by hand together with the patch. The same applies to minimatch: 10.2.6 with the backport still looks vulnerable to GHSA-g3hv to scanners, so the tests guard that the patch is applied.",
       ),
     ],
     keyPoints: [
-      t("패치 9개 중 3개는 new Function 문제를 풀어 CSP를 풀지 않습니다", "Three of nine patches address new Function, no CSP relaxation"),
+      t("패치 12개 중 3개는 new Function 문제를 풀어 CSP를 풀지 않습니다", "Three of twelve patches address new Function, no CSP relaxation"),
       t("정확한 버전에 묶고, 업그레이드 때마다 다시 검토합니다", "Pinned to exact versions and reviewed at every upgrade"),
       t("문자열 코드 생성을 금지한 Node와 실제 CSP로 확인합니다", "Verified in Node with code generation off and under the real CSP"),
     ],
@@ -82,9 +82,9 @@ export const OPEN_DATA_OSS_CARDS: readonly EngineeringAtlasEntry[] = [
         paths: ["patches/@react-three__fiber@9.6.1.patch", "patches/p5.brush@2.2.1.patch", "patches/ag-psd@31.0.1.patch"],
       },
       {
-        feature: t("개발 도구 · braces 보안 포크", "Dev tooling · the braces security fork"),
-        role: t("ESLint 경계 검사가 쓰는 micromatch가 braces 취약 범위를 거쳐, 패치 대신 중첩 깊이 100 상한을 더한 저장소 사본으로 대체했고 회귀 시험이 낡은 사본을 잡습니다.", "The micromatch behind the ESLint boundary check pulls in the vulnerable braces range, so a repository copy with a nesting-depth cap of 100 replaces it instead of a patch, and a regression test catches a stale copy."),
-        paths: ["patches/braces/README.md", "scripts/braces-security-compat.test.mjs", "pnpm-workspace.yaml"],
+        feature: t("개발 도구 · braces 보안 패치", "Dev tooling · the braces security patch"),
+        role: t("ESLint 경계 검사가 쓰는 micromatch가 braces 취약 범위를 거쳐, 레지스트리 3.0.3에 중첩 깊이 100 상한 패치를 얹었고 회귀 시험이 낡은 패치를 잡습니다.", "The micromatch behind the ESLint boundary check pulls in the vulnerable braces range, so registry 3.0.3 carries a nesting-depth cap of 100 as a patch, and a regression test catches a stale patch."),
+        paths: ["patches/braces@3.0.3.patch", "scripts/braces-security-compat.test.mjs", "pnpm-workspace.yaml"],
       },
     ],
     samples: [
@@ -150,8 +150,8 @@ if (output.trim() !== "8") throw new Error("patch is broken: " + output); //~ �
     chapterIds: ["open-source", "infrastructure"],
     talk: {
       pitch: t(
-        "오픈소스는 가져다 쓰는 것만이 아니라 필요하면 작게 고쳐 씁니다. pnpm 패치 9개를 쓰고, 그중 3개는 라이브러리 안의 new Function을 걷어 내거나(2개) 필요할 때까지 미뤄서(1개) 운영 보안 정책(CSP)을 풀지 않고도 3D 불리언과 압축이 돌아가게 했습니다. 통째로 복사해 고친 포크는 wgpu-toon과 braces 둘입니다. 패치마다 정확한 버전에 묶고 검증 장치를 둡니다.",
-        "We do not only consume open source; we patch it a little when needed. Nine pnpm patches are in use, and three of them either remove new Function from libraries (two) or postpone loading it until needed (one), so 3D booleans and compression run without relaxing the production security policy (CSP). The two forks that copy the whole source are wgpu-toon and braces. Each patch is tied to an exact version and backed by a verification mechanism.",
+        "오픈소스는 가져다 쓰는 것만이 아니라 필요하면 작게 고쳐 씁니다. pnpm 패치 12개를 쓰고, 그중 3개는 라이브러리 안의 new Function을 걷어 내거나(2개) 필요할 때까지 미뤄서(1개) 운영 보안 정책(CSP)을 풀지 않고도 3D 불리언과 압축이 돌아가게 했습니다. 통째로 복사해 고친 포크는 wgpu-toon 하나입니다. 패치마다 정확한 버전에 묶고 검증 장치를 둡니다.",
+        "We do not only consume open source; we patch it a little when needed. Twelve pnpm patches are in use, and three of them either remove new Function from libraries (two) or postpone loading it until needed (one), so 3D booleans and compression run without relaxing the production security policy (CSP). The one fork that copies the whole source is wgpu-toon. Each patch is tied to an exact version and backed by a verification mechanism.",
       ),
       analogy: t(
         "가전제품을 통째로 새로 사는 대신 맞지 않는 플러그에 어댑터를 하나 끼워 쓰는 것과 같습니다. 어댑터 규격이 바뀌면(라이브러리 업그레이드) 다시 맞춰야 합니다.",
@@ -187,9 +187,9 @@ if (output.trim() !== "8") throw new Error("patch is broken: " + output); //~ �
     },
     technologies: ["pnpm", "CSP", "WebAssembly", "glTF Transform", "Manifold"],
     facts: [
-      { value: "7", label: t("pnpm 패치 수(braces는 패치가 아니라 포크)", "pnpm patches (braces is a fork, not a patch)"), source: "pnpm-workspace.yaml" },
+      { value: "12", label: t("pnpm 패치 수", "pnpm patches"), source: "pnpm-workspace.yaml" },
       { value: "2 → 0", label: t("manifold-3d 패치 파일의 new Function 수", "new Function sites in the patched manifold-3d file"), source: "patches/manifold-3d@3.5.1.patch" },
-      { value: "100", label: t("braces 포크의 중첩 깊이 상한(MAX_DEPTH)", "Nesting-depth cap in the braces fork (MAX_DEPTH)"), source: "patches/braces/lib/constants.js" },
+      { value: "100", label: t("braces 패치의 중첩 깊이 상한(MAX_DEPTH)", "Nesting-depth cap in the braces patch (MAX_DEPTH)"), source: "patches/braces@3.0.3.patch" },
       { value: "9", label: t("실제 CSP로 돌린 검증 작업 수", "Jobs run under the real CSP"), source: "docs/reports/studio-scene3d-specialist-toolchain-2026-09-19.md" },
     ],
     reviewedAt: "2026-10-07",
@@ -551,8 +551,8 @@ try {
         "Using open source means bringing hundreds of other people's code packages into our service; if one is quietly changed or turns out vulnerable, our service is affected. This is called supply-chain risk, like not noticing that a restaurant's ingredient supplier changed. ToonStudio keeps several layers of defence.",
       ),
       t(
-        "① 버전 고정: 핵심 라이브러리는 정확한 버전(zod 4.6.7, three 0.186.1, vitest 4.1.12)으로 묶고, 전이 의존성은 pnpm overrides 63개로 고치며, CI는 pnpm install --frozen-lockfile로 잠금 파일과 어긋나면 멈춥니다. ② 설치 스크립트 차단: 설치 때 빌드 스크립트를 실행해도 되는 패키지는 6개뿐이고 sharp·onnxruntime-node 등은 명시적으로 거부합니다. ③ 감사: audit:security는 보안 권고 예외를 허용하지 않고, 라이선스 감사와 번들 경계 검사가 이어집니다.",
-        "1 Version pinning: core libraries are tied to exact versions (zod 4.6.7, three 0.186.1, vitest 4.1.12), transitive ones are corrected by 63 pnpm overrides, and CI stops on pnpm install --frozen-lockfile when the lockfile disagrees. 2 Install-script blocking: only six packages may run build scripts at install time, and sharp, onnxruntime-node and others are explicitly denied. 3 Audits: audit:security allows no advisory exceptions, followed by the license audit and the bundle-boundary check.",
+        "① 버전 고정: 핵심 라이브러리는 정확한 버전(zod 4.6.7, three 0.186.1, vitest 4.1.12)으로 묶고, 전이 의존성은 pnpm overrides 62개로 고치며, CI는 pnpm install --frozen-lockfile로 잠금 파일과 어긋나면 멈춥니다. ② 설치 스크립트 차단: 설치 때 빌드 스크립트를 실행해도 되는 패키지는 6개뿐이고 sharp·onnxruntime-node 등은 명시적으로 거부합니다. ③ 감사: audit:security는 보안 권고 예외를 허용하지 않고, 라이선스 감사와 번들 경계 검사가 이어집니다.",
+        "1 Version pinning: core libraries are tied to exact versions (zod 4.6.7, three 0.186.1, vitest 4.1.12), transitive ones are corrected by 62 pnpm overrides, and CI stops on pnpm install --frozen-lockfile when the lockfile disagrees. 2 Install-script blocking: only six packages may run build scripts at install time, and sharp, onnxruntime-node and others are explicitly denied. 3 Audits: audit:security allows no advisory exceptions, followed by the license audit and the bundle-boundary check.",
       ),
       t(
         "④ 실행 때는 출처와 해시를 고정합니다. 운영 CSP가 외부 스크립트·WASM 실행을 막으므로 ONNX Runtime·MediaPipe의 WASM은 빌드 해시가 붙은 same-origin 자산으로 싣고, ONNX 모델 파일 10개(합계 157,764,436 바이트)는 저장소 안에 두고 길이와 SHA-256을 확인한 뒤에야 세션을 만듭니다(말풍선 글자 인식 사전 JSON도 로더가 길이와 SHA-256을 직접 확인합니다). 무거운 엔진은 동적 import 로만 불러오고, 정적 그래프에 돌아오면 번들 검사가 실패합니다.",
@@ -574,11 +574,11 @@ try {
       title: t("공급망 방어선", "Supply-chain lines of defence"),
       caption: t("설치 전·설치 때·배포 전·실행 때 네 겹으로 막고, 맨 아래 칸에 알려진 예외를 따로 적습니다.", "Four layers cover before install, at install, before release and at run time, with known exceptions listed in the last row."),
       alt: t(
-        "첫째 방어선은 정확한 버전 고정과 overrides 63개, 잠금 파일입니다. 둘째는 설치 때 실행되는 빌드 스크립트를 6개만 허용하는 것입니다. 셋째는 배포 전 보안·라이선스·번들 경계 감사입니다. 넷째는 실행 때 same-origin WASM과 ONNX 모델의 SHA-256 확인입니다. 마지막 칸은 MediaPipe 모델 런타임 다운로드 등 알려진 예외입니다.",
-        "The first line is exact version pins, 63 overrides and the lockfile. The second allows only six build scripts at install time. The third is the pre-release security, license and bundle-boundary audits. The fourth is same-origin WASM and SHA-256 checks of ONNX models at run time. The last row lists known exceptions such as the MediaPipe model downloaded at run time.",
+        "첫째 방어선은 정확한 버전 고정과 overrides 62개, 잠금 파일입니다. 둘째는 설치 때 실행되는 빌드 스크립트를 6개만 허용하는 것입니다. 셋째는 배포 전 보안·라이선스·번들 경계 감사입니다. 넷째는 실행 때 same-origin WASM과 ONNX 모델의 SHA-256 확인입니다. 마지막 칸은 MediaPipe 모델 런타임 다운로드 등 알려진 예외입니다.",
+        "The first line is exact version pins, 62 overrides and the lockfile. The second allows only six build scripts at install time. The third is the pre-release security, license and bundle-boundary audits. The fourth is same-origin WASM and SHA-256 checks of ONNX models at run time. The last row lists known exceptions such as the MediaPipe model downloaded at run time.",
       ),
       layers: [
-        { id: "pin", label: t("① 설치 전: 버전 고정", "1 Before install: pins"), sub: t("정확한 버전 · overrides 63개 · 잠금 파일 고정 설치", "Exact versions, 63 overrides, frozen-lockfile install"), tone: "server", chips: ["pnpm"] },
+        { id: "pin", label: t("① 설치 전: 버전 고정", "1 Before install: pins"), sub: t("정확한 버전 · overrides 62개 · 잠금 파일 고정 설치", "Exact versions, 62 overrides, frozen-lockfile install"), tone: "server", chips: ["pnpm"] },
         { id: "scripts", label: t("② 설치 때: 스크립트 차단", "2 At install: script blocking"), sub: t("빌드 스크립트 허용 6개 · 나머지는 명시적 거부", "Six allowed build scripts; the rest explicitly denied"), tone: "server" },
         { id: "audit", label: t("③ 배포 전: 감사", "3 Before release: audits"), sub: t("보안 권고 예외 금지 · 라이선스 감사 · 번들 경계", "No advisory exceptions, license audit, bundle boundary"), tone: "good" },
         { id: "runtime", label: t("④ 실행 때: 같은 출처·해시", "4 At run time: origin and hash"), sub: t("WASM은 same-origin · ONNX 모델은 SHA-256 확인", "WASM same-origin; ONNX models checked by SHA-256"), tone: "local", chips: ["ONNX Runtime Web", "SRI"] },
@@ -589,7 +589,7 @@ try {
     usage: [
       {
         feature: t("설치·CI 정책", "Install and CI policy"),
-        role: t("pnpm overrides 63개, 빌드 스크립트 허용 6개와 명시 거부, 잠금 파일 고정 설치로 의존성을 고정합니다.", "Fixes dependencies with 63 pnpm overrides, six allowed build scripts with explicit denials, and frozen-lockfile installs."),
+        role: t("pnpm overrides 62개, 빌드 스크립트 허용 6개와 명시 거부, 잠금 파일 고정 설치로 의존성을 고정합니다.", "Fixes dependencies with 62 pnpm overrides, six allowed build scripts with explicit denials, and frozen-lockfile installs."),
         paths: ["pnpm-workspace.yaml", "pnpm-lock.yaml", ".github/workflows/architecture-boundaries.yml"],
       },
       {
@@ -630,8 +630,8 @@ overrides:
   ws: '>=8.21.0' #~ 전이 의존성의 취약 버전을 고쳐진 버전으로 수렴시킨다 ## converge vulnerable transitive versions to fixed ones
 `, "#"),
         explain: t(
-          "pnpm-workspace.yaml의 발췌입니다. 실제 파일은 허용 6개(@nestjs/core, @sentry/cli, @swc/core, esbuild, unrs-resolver, workerd), 명시 거부 여러 개, overrides 63개를 담고 있습니다. 거부 목록은 pnpm 11의 엄격한 설치 모드에서 설치가 실패하지 않게 하는 역할도 합니다.",
-          "An excerpt of pnpm-workspace.yaml. The real file holds six allowed packages (@nestjs/core, @sentry/cli, @swc/core, esbuild, unrs-resolver, workerd), several explicit denials and 63 overrides. The denials also keep installs from failing under pnpm 11's strict mode.",
+          "pnpm-workspace.yaml의 발췌입니다. 실제 파일은 허용 6개(@nestjs/core, @sentry/cli, @swc/core, esbuild, unrs-resolver, workerd), 명시 거부 여러 개, overrides 62개를 담고 있습니다. 거부 목록은 pnpm 11의 엄격한 설치 모드에서 설치가 실패하지 않게 하는 역할도 합니다.",
+          "An excerpt of pnpm-workspace.yaml. The real file holds six allowed packages (@nestjs/core, @sentry/cli, @swc/core, esbuild, unrs-resolver, workerd), several explicit denials and 62 overrides. The denials also keep installs from failing under pnpm 11's strict mode.",
         ),
         source: "pnpm-workspace.yaml",
       },
@@ -685,8 +685,8 @@ export async function loadVerifiedModel(url: string, expected: { bytes: number; 
         {
           question: t("새 취약점이 나오면 어떻게 합니까?", "What happens when a new vulnerability appears?"),
           answer: t(
-            "audit:security가 pnpm audit를 예외 없이 돌리고, 전이 의존성은 overrides로 고쳐진 버전으로 올립니다. overrides는 현재 63개입니다.",
-            "audit:security runs pnpm audit with no exceptions, and transitive dependencies are raised to fixed versions through overrides, 63 of them today.",
+            "audit:security가 pnpm audit를 예외 없이 돌리고, 전이 의존성은 overrides로 고쳐진 버전으로 올립니다. overrides는 현재 62개입니다.",
+            "audit:security runs pnpm audit with no exceptions, and transitive dependencies are raised to fixed versions through overrides, 62 of them today.",
           ),
         },
         {

@@ -221,7 +221,7 @@ export function QuizGame({ onExit }: PlayGameProps) {
   if (titles.length < 4) {
     return (
       <div className="flex min-h-[18rem] flex-col items-center justify-center gap-3 text-center">
-        <p className="text-sm text-fg-2">문제를 만들 웹툰이 부족합니다.</p>
+        <p className="text-sm text-fg-2">문제를 만들 웹툰이 부족해요.</p>
         <Button variant="outline" size="sm" onClick={onExit}>
           다른 게임
         </Button>
@@ -250,7 +250,7 @@ export function QuizGame({ onExit }: PlayGameProps) {
             새로 시작
           </Button>
         </div>
-        <p className="text-xs text-fg-3">진행 상황은 이 브라우저에만 저장됩니다.</p>
+        <p className="text-xs text-fg-3">진행 상황은 이 브라우저에만 저장돼요.</p>
       </div>
     );
   }
@@ -275,7 +275,7 @@ export function QuizGame({ onExit }: PlayGameProps) {
         </div>
         <p className="max-w-xs text-sm text-fg-3" aria-live="polite">
           {perfect
-            ? "🏆 만점! 진정한 웹툰 마스터입니다."
+            ? "🏆 만점! 진정한 웹툰 마스터예요."
             : score >= 7
               ? "👏 대단해요! 웹툰을 꽤 잘 아시는군요."
               : score >= 4
@@ -440,7 +440,7 @@ export function QuizGame({ onExit }: PlayGameProps) {
       <p className="min-h-[1.25rem] text-center text-sm" aria-live="polite">
         {answered ? (
           wasCorrect ? (
-            <span className="font-semibold text-good">정답입니다! 🎉</span>
+            <span className="font-semibold text-good">정답이에요! 🎉</span>
           ) : (
             <span className="font-semibold text-bad">
               아쉬워요. 정답은 「{answer?.title}」

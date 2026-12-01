@@ -165,13 +165,13 @@ export function createC2paProvenanceChain(
   signingKey: string,
 ): C2paProvenanceChain {
   if (!episodeId.trim() || !signingKey) {
-    throw new CentennialArchiveError("EMPTY_ARCHIVE", "회차 식별자와 서명 키는 비어 있을 수 없습니다.");
+    throw new CentennialArchiveError("EMPTY_ARCHIVE", "회차 식별자와 서명 키는 비어 있을 수 없어요.");
   }
   const identityUrls = detectExternalNetworkUrls(
     encodeUtf8Centennial(canonicalSerializeCentennial(creatorIdentity)),
   );
   if (identityUrls.length > 0) {
-    throw new CentennialArchiveError("EXTERNAL_URL_FORBIDDEN", `창작자 정보에 외부 URL이 포함되었습니다: ${identityUrls[0]}`);
+    throw new CentennialArchiveError("EXTERNAL_URL_FORBIDDEN", `창작자 정보에 외부 URL이 포함됐어요: ${identityUrls[0]}`);
   }
   return {
     schemaVersion: "c2pa-toonstudio-chain/1.0",
@@ -193,7 +193,7 @@ export function appendC2paAssertion(
     encodeUtf8Centennial(canonicalSerializeCentennial(assertion)),
   );
   if (externalUrls.length > 0) {
-    throw new CentennialArchiveError("EXTERNAL_URL_FORBIDDEN", `C2PA 클레임에 외부 URL이 포함되었습니다: ${externalUrls[0]}`);
+    throw new CentennialArchiveError("EXTERNAL_URL_FORBIDDEN", `C2PA 클레임에 외부 URL이 포함됐어요: ${externalUrls[0]}`);
   }
   const index = chain.entries.length;
   const claimId = `urn:toonstudio:c2pa:claim:${chain.episodeId}:${index}`;
@@ -260,11 +260,11 @@ export function verifyC2paProvenanceChain(
   });
 
   if (chain.entries.length === 0) {
-    return fail(null, "EMPTY_CHAIN", "C2PA 출처 체인에 서명된 클레임이 없습니다.");
+    return fail(null, "EMPTY_CHAIN", "C2PA 출처 체인에 서명된 클레임이 없어요.");
   }
   const expectedAnchor = computeGenesisAnchorHmac(chain.episodeId, chain.creatorIdentity, signingKey);
   if (!constantTimeEqualHex(expectedAnchor, chain.genesisAnchorHmacHex)) {
-    return fail(0, "INVALID_GENESIS_ANCHOR", "체인의 제네시스 서명 또는 서명 키가 일치하지 않습니다.");
+    return fail(0, "INVALID_GENESIS_ANCHOR", "체인의 제네시스 서명 또는 서명 키가 일치하지 않아요.");
   }
 
   let expectedPrev = C2PA_GENESIS_PREVIOUS_HASH;
@@ -274,32 +274,32 @@ export function verifyC2paProvenanceChain(
       return fail(i, "INDEX_SEQUENCE_BROKEN", `클레임 순서 불일치(기대 ${i}, 실제 ${entry.index}).`);
     }
     if (entry.episodeId !== chain.episodeId) {
-      return fail(i, "EPISODE_ID_MISMATCH", `클레임 #${i}의 회차 식별자가 체인과 다릅니다.`);
+      return fail(i, "EPISODE_ID_MISMATCH", `클레임 #${i}의 회차 식별자가 체인과 달라요.`);
     }
     if (entry.claimId !== `urn:toonstudio:c2pa:claim:${chain.episodeId}:${i}`) {
-      return fail(i, "CLAIM_ID_MISMATCH", `클레임 #${i}의 URN 식별자가 변조되었습니다.`);
+      return fail(i, "CLAIM_ID_MISMATCH", `클레임 #${i}의 URN 식별자가 변조됐어요.`);
     }
     if (!constantTimeEqualHex(entry.previousClaimSha256, expectedPrev)) {
-      return fail(i, "PREVIOUS_HASH_MISMATCH", `클레임 #${i}의 이전 해시 연결이 끊어졌습니다.`);
+      return fail(i, "PREVIOUS_HASH_MISMATCH", `클레임 #${i}의 이전 해시 연결이 끊어졌어요.`);
     }
     if (detectExternalNetworkUrls(encodeUtf8Centennial(canonicalSerializeCentennial(entry))).length > 0) {
-      return fail(i, "EXTERNAL_URL_FORBIDDEN", `클레임 #${i}에 외부 URL이 포함되었습니다.`);
+      return fail(i, "EXTERNAL_URL_FORBIDDEN", `클레임 #${i}에 외부 URL이 포함됐어요.`);
     }
     if (!constantTimeEqualHex(entry.payloadSha256, computePayloadSha256(entry))) {
-      return fail(i, "PAYLOAD_HASH_MISMATCH", `클레임 #${i}의 본문 내용이 서명 이후 변경되었습니다.`);
+      return fail(i, "PAYLOAD_HASH_MISMATCH", `클레임 #${i}의 본문 내용이 서명 이후 변경됐어요.`);
     }
     const expectedClaim = computeClaimSha256(chain.creatorIdentity, i, entry.previousClaimSha256, entry.payloadSha256);
     if (!constantTimeEqualHex(entry.claimSha256, expectedClaim)) {
-      return fail(i, "CLAIM_HASH_MISMATCH", `클레임 #${i}의 해시 다이제스트가 일치하지 않습니다.`);
+      return fail(i, "CLAIM_HASH_MISMATCH", `클레임 #${i}의 해시 다이제스트가 일치하지 않아요.`);
     }
     if (!constantTimeEqualHex(entry.hmacSignatureHex, computeEntrySignature(signingKey, entry))) {
-      return fail(i, "INVALID_SIGNATURE", `클레임 #${i}의 HMAC-SHA256 서명이 유효하지 않습니다.`);
+      return fail(i, "INVALID_SIGNATURE", `클레임 #${i}의 HMAC-SHA256 서명이 유효하지 않아요.`);
     }
     expectedPrev = entry.claimSha256;
   }
 
   if (!constantTimeEqualHex(chain.headClaimSha256, expectedPrev)) {
-    return fail(chain.entries.length - 1, "HEAD_HASH_MISMATCH", "체인 헤드 해시가 마지막 클레임과 다릅니다.");
+    return fail(chain.entries.length - 1, "HEAD_HASH_MISMATCH", "체인 헤드 해시가 마지막 클레임과 달라요.");
   }
   return {
     valid: true,

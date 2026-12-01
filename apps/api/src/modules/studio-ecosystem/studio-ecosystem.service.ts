@@ -248,7 +248,7 @@ export class StudioEcosystemService {
   }): { readonly assignment: RoleAssignmentRecord; readonly audit: SecurityAuditEntry } {
     const actor = this.assignments.get(input.actorUserId);
     if (!actor || !canAssignTargetRole(actor.roleId, input.roleId)) {
-      throw new ForbiddenException("해당 보안 역할을 부여할 수 있는 권한이 없습니다.");
+      throw new ForbiddenException("해당 보안 역할을 부여할 수 있는 권한이 없어요.");
     }
 
     const previousRole = this.assignments.get(input.targetUserId)?.roleId ?? "none";
@@ -292,7 +292,7 @@ export class StudioEcosystemService {
   }): EcosystemPlazaPartyRecord {
     const cleanTitle = input.title.trim();
     if (cleanTitle.length < 2) {
-      throw new BadRequestException("파티 모집 제목은 2자 이상이어야 합니다.");
+      throw new BadRequestException("파티 모집 제목은 2자 이상이어야 해요.");
     }
     const party: EcosystemPlazaPartyRecord = {
       partyId: `party-${this.plazaParties.length + 1}-${Date.now().toString(36)}`,
@@ -318,9 +318,9 @@ export class StudioEcosystemService {
 
   assignPlazaSlot(partyId: string, slotId: string, avatarId: string) {
     const party = this.plazaParties.find((p) => p.partyId === partyId);
-    if (!party) throw new BadRequestException("존재하지 않는 구인 광장 파티입니다.");
+    if (!party) throw new BadRequestException("존재하지 않는 구인 광장 파티예요.");
     const slot = party.slots.find((s) => s.slotId === slotId);
-    if (!slot) throw new BadRequestException("존재하지 않는 파티 슬롯입니다.");
+    if (!slot) throw new BadRequestException("존재하지 않는 파티 슬롯이에요.");
     const handoffReviewPath = `/collaborate/workspace?party=${encodeURIComponent(partyId)}&slot=${encodeURIComponent(slotId)}`;
     if (slot.filledAvatarIds.includes(avatarId)) {
       return {
@@ -331,7 +331,7 @@ export class StudioEcosystemService {
       };
     }
     if (slot.filledAvatarIds.length >= slot.requiredCount) {
-      throw new BadRequestException("해당 파티 슬롯 정원이 이미 마감되었습니다.");
+      throw new BadRequestException("해당 파티 슬롯 정원이 이미 마감됐어요.");
     }
     slot.filledAvatarIds.push(avatarId);
     this.persistState();
@@ -413,7 +413,7 @@ export class StudioEcosystemService {
   }): EcosystemPlazaPresenceRecord {
     const cleanUserId = (input.userId ?? "").trim();
     if (!cleanUserId) {
-      throw new BadRequestException("대기 상태를 갱신할 사용자 식별자가 필요합니다.");
+      throw new BadRequestException("대기 상태를 갱신할 사용자 식별자가 필요해요.");
     }
     const allowed: readonly PlazaPresenceAvailability[] = [
       "urgent-sub-ready",
@@ -466,23 +466,23 @@ export class StudioEcosystemService {
     const attachments = input.attachments ?? [];
 
     if (cleanTitle.length < 2) {
-      throw new BadRequestException("게시글 제목은 2자 이상이어야 합니다.");
+      throw new BadRequestException("게시글 제목은 2자 이상이어야 해요.");
     }
     if (!cleanBody && attachments.length === 0) {
-      throw new BadRequestException("본문 또는 이미지 첨부가 필요합니다.");
+      throw new BadRequestException("본문 또는 이미지 첨부가 필요해요.");
     }
     if (attachments.length > MAX_CAFE_IMAGES) {
-      throw new BadRequestException(`이미지는 최대 ${MAX_CAFE_IMAGES}장까지 첨부할 수 있습니다.`);
+      throw new BadRequestException(`이미지는 최대 ${MAX_CAFE_IMAGES}장까지 첨부할 수 있어요.`);
     }
     for (const att of attachments) {
       if (!ALLOWED_IMAGE_MIMES.has(att.mimeType)) {
-        throw new BadRequestException("PNG, JPG, WebP, GIF 이미지만 업로드할 수 있습니다.");
+        throw new BadRequestException("PNG, JPG, WebP, GIF 이미지만 업로드할 수 있어요.");
       }
       if (att.sizeBytes <= 0 || att.sizeBytes > MAX_CAFE_IMAGE_BYTES) {
-        throw new BadRequestException("이미지 크기는 10MB 이하여야 합니다.");
+        throw new BadRequestException("이미지 크기는 10MB 이하여야 해요.");
       }
       if (!att.dataUrl.startsWith("data:image/")) {
-        throw new BadRequestException("올바른 이미지 데이터 URL 형식이 아닙니다.");
+        throw new BadRequestException("올바른 이미지 데이터 URL 형식이 아니에요.");
       }
     }
 

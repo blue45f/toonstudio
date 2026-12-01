@@ -62,7 +62,7 @@ function canonicalElementInput(pageId: string, element: El): {
   }
   const value = studioElementToCrdtSceneElement(pageId, element);
   if (value.payload.type === "reference") {
-    throw new Error("에셋 참조 요소는 서버 정본 연결 후 수정해 주세요.");
+    throw new Error("소재 참조 요소는 서버 정본 연결 후 수정해 주세요.");
   }
   return { targetType: "scene-element", value };
 }
@@ -211,7 +211,7 @@ function planElementMutations(
         ? canonicalElementInput(previous.id, previousElement)
         : null;
       if (previousEncoded && previousEncoded.targetType !== encoded.targetType) {
-        unsupported.push(`${element.id}: 요소 종류 변경은 온라인 정본 연결이 필요합니다.`);
+        unsupported.push(`${element.id}: 요소 종류 변경은 온라인 정본 연결이 필요해요.`);
         continue;
       }
       const previousBeforeId = previousIndex < 0 || !previousEncoded
@@ -231,7 +231,7 @@ function planElementMutations(
     } catch (cause) {
       unsupported.push(
         // A4 D4 (R13) 집계자 예외: unsupported는 문자열 배열 경계라, 구조화 오류는 코드가 문자열로 굳기 전인 이 누적 지점에서 해석한다(설계 §3.2).
-        `${element.id}: ${resolveStudioCrdtPageBridgeErrorFromCause(cause) ?? (cause instanceof Error ? cause.message : "오프라인 제안으로 변환하지 못했습니다.")}`,
+        `${element.id}: ${resolveStudioCrdtPageBridgeErrorFromCause(cause) ?? (cause instanceof Error ? cause.message : "오프라인 제안으로 변환하지 못했어요.")}`,
       );
     }
   }
@@ -249,7 +249,7 @@ function planElementMutations(
       workingElements = workingElements.filter((candidate) => candidate.id !== element.id);
     } catch (cause) {
       unsupported.push(
-        `${element.id}: ${resolveStudioCrdtPageBridgeErrorFromCause(cause) ?? (cause instanceof Error ? cause.message : "오프라인 삭제 제안을 만들지 못했습니다.")}`,
+        `${element.id}: ${resolveStudioCrdtPageBridgeErrorFromCause(cause) ?? (cause instanceof Error ? cause.message : "오프라인 삭제 제안을 만들지 못했어요.")}`,
       );
     }
   }
@@ -274,7 +274,7 @@ function planGroupMutations(
     .filter((id) => previousById.has(id));
   if (stableStudioOfflineBranchJson(previousCommonOrder)
     !== stableStudioOfflineBranchJson(nextCommonOrder)) {
-    unsupported.push(`${next.id}: 레이어 그룹 순서 변경은 온라인 정본 연결이 필요합니다.`);
+    unsupported.push(`${next.id}: 레이어 그룹 순서 변경은 온라인 정본 연결이 필요해요.`);
   }
 
   for (const group of nextGroups) {
@@ -331,10 +331,10 @@ export function planStudioOfflineSceneTransition(
     && stableStudioOfflineBranchJson(previousPageOrder)
       !== stableStudioOfflineBranchJson(nextPageOrder)
   ) {
-    unsupported.push("페이지 순서 변경은 온라인 정본 연결이 필요합니다.");
+    unsupported.push("페이지 순서 변경은 온라인 정본 연결이 필요해요.");
   }
   for (const id of movedIds) {
-    unsupported.push(`${id}: 페이지 간 요소 이동은 온라인 정본 연결이 필요합니다.`);
+    unsupported.push(`${id}: 페이지 간 요소 이동은 온라인 정본 연결이 필요해요.`);
   }
 
   for (const page of nextPages) {
@@ -354,18 +354,18 @@ export function planStudioOfflineSceneTransition(
         canvasH: page.canvasH,
       })
     ) {
-      unsupported.push(`${page.id}: 페이지 배경·크기 변경은 온라인 정본 연결이 필요합니다.`);
+      unsupported.push(`${page.id}: 페이지 배경·크기 변경은 온라인 정본 연결이 필요해요.`);
     }
     if (stableStudioOfflineBranchJson(previous.layerComps ?? [])
       !== stableStudioOfflineBranchJson(page.layerComps ?? [])) {
-      unsupported.push(`${page.id}: 레이어 보기 변경은 온라인 정본 연결이 필요합니다.`);
+      unsupported.push(`${page.id}: 레이어 보기 변경은 온라인 정본 연결이 필요해요.`);
     }
     mutations.push(...planElementMutations(previous, page, movedIds, unsupported));
     mutations.push(...planGroupMutations(previous, page, unsupported));
   }
   for (const page of previousPages) {
     if (!nextPages.some((candidate) => candidate.id === page.id)) {
-      unsupported.push(`${page.id}: 페이지 삭제는 온라인 정본 연결이 필요합니다.`);
+      unsupported.push(`${page.id}: 페이지 삭제는 온라인 정본 연결이 필요해요.`);
     }
   }
   return { mutations, unsupported };
@@ -571,14 +571,14 @@ export function prepareStudioOfflineBranchReapplication(
   payloadBytes: Uint8Array | null,
 ): StudioOfflinePreparedMutation | null {
   if (!canonicalPages.some((page) => page.id === operation.pageId)) {
-    throw new Error("공유 원고에서 페이지가 삭제됐습니다.");
+    throw new Error("공유 원고에서 페이지가 삭제됐어요.");
   }
   if (operation.action === "upsert") {
-    if (!payloadBytes) throw new Error("내 변경 자료를 찾지 못했습니다.");
+    if (!payloadBytes) throw new Error("내 변경 자료를 찾지 못했어요.");
     const envelope = decodeStudioOfflineBranchPayload(payloadBytes, operation.targetType);
     if (envelope.value.id !== operation.targetId || envelope.value.pageId !== operation.pageId
       || stateFingerprint(envelope.value, operation.beforeId) !== operation.resultFingerprint) {
-      throw new Error("내 변경의 대상과 내용이 보관 기록과 일치하지 않습니다.");
+      throw new Error("내 변경의 대상과 내용이 보관 기록과 일치하지 않아요.");
     }
   }
   const desired = projectStudioOfflineBranchOperation(canonicalPages, operation, payloadBytes);

@@ -81,7 +81,7 @@ describe("Studio production toolchain pages", () => {
     expect(screen.getByRole("heading", { name: "제작 작업 큐" })).toBeTruthy();
     expect(screen.getByText("연결 안 됨")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "처리 중 작업" })).toBeTruthy();
-    expect(screen.getByText("아직 제작 작업이 없습니다.")).toBeTruthy();
+    expect(screen.getByText("아직 제작 작업이 없어요.")).toBeTruthy();
   });
 
   it("GAP-R6-04: 파이프라인 트랙 및 상태 필터 토글이 44px 최소 타깃·명시적 포커스 링·선택 상태·방향키 이동 계약을 충족한다", () => {

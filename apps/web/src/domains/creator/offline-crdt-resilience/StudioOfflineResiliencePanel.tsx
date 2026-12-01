@@ -174,7 +174,7 @@ export function StudioOfflineResiliencePanel(props: StudioOfflineResiliencePanel
     setOpLog([...opLog, nextOp]);
     setOpSeq((prev) => prev + 1);
     setLastCompaction(null);
-    setNotice(pick(`중복 덮어쓰기 연산 ${nextOp.opId}를 오프라인 큐에 적재했습니다.`, `Queued overwrite op ${nextOp.opId}.`));
+    setNotice(pick(`중복 덮어쓰기 연산 ${nextOp.opId}를 오프라인 큐에 적재했어요.`, `Queued overwrite op ${nextOp.opId}.`));
   };
 
   const handleInjectConcurrentConflict = (): void => {
@@ -205,7 +205,7 @@ export function StudioOfflineResiliencePanel(props: StudioOfflineResiliencePanel
     setOpLog([...opLog, opDesktop, opIpad]);
     setOpSeq((prev) => prev + 2);
     setLastCompaction(null);
-    setNotice(pick(`동일 Lamport ${nextLamport} 동시 편집 충돌 쌍을 오프라인 큐에 주입했습니다.`, `Injected concurrent edit pair at Lamport ${nextLamport}.`));
+    setNotice(pick(`동일 Lamport ${nextLamport} 동시 편집 충돌 쌍을 오프라인 큐에 주입했어요.`, `Injected concurrent edit pair at Lamport ${nextLamport}.`));
   };
 
   const handleRunCompaction = (): void => {
@@ -228,7 +228,7 @@ export function StudioOfflineResiliencePanel(props: StudioOfflineResiliencePanel
     setLastCompaction(null);
     setClockA({ "ipad-main": 4, "desktop-studio": 0, "assist-pen": 0 });
     setClockB({ "ipad-main": 2, "desktop-studio": 1, "assist-pen": 0 });
-    setNotice(pick("오프라인 CRDT 연산 큐를 초기 시나리오로 복원했습니다.", "Reset offline CRDT operation log."));
+    setNotice(pick("오프라인 CRDT 연산 큐를 초기 시나리오로 복원했어요.", "Reset offline CRDT operation log."));
   };
 
   const handleInjectCorruption = (target: string | "parity"): void => {
@@ -240,7 +240,7 @@ export function StudioOfflineResiliencePanel(props: StudioOfflineResiliencePanel
     setRecoveryReport(null);
     setNotice(
       pick(
-        target === "parity" ? "XOR 패리티 블록에 비트 손상을 주입했습니다." : `${target} 청크에 OPFS 비트 손상을 주입했습니다.`,
+        target === "parity" ? "XOR 패리티 블록에 비트 손상을 주입했어요." : `${target} 청크에 OPFS 비트 손상을 주입했어요.`,
         target === "parity" ? "Injected bit-rot into XOR parity block." : `Injected OPFS bit-rot into ${target}.`,
       ),
     );
@@ -260,7 +260,7 @@ export function StudioOfflineResiliencePanel(props: StudioOfflineResiliencePanel
     setStripe(createDefaultManuscriptParityStripe(256));
     setCorruptStep(0);
     setRecoveryReport(null);
-    setNotice(pick("OPFS 16K 원고 청크와 XOR 패리티를 원본 정상 상태로 초기화했습니다.", "Reset OPFS 16K chunks & XOR parity."));
+    setNotice(pick("OPFS 16K 원고 청크와 XOR 패리티를 원본 정상 상태로 초기화했어요.", "Reset OPFS 16K chunks & XOR parity."));
   };
 
   const dispatchLease = (action: TabWriterLeaseAction): void => {
@@ -277,7 +277,7 @@ export function StudioOfflineResiliencePanel(props: StudioOfflineResiliencePanel
     const fresh = createInitialTabWriterLeaseState(5000);
     setLeaseState(fresh);
     leaseNotification.notify(fresh);
-    setNotice(pick("멀티탭 단일 쓰기 잠금 시뮬레이터를 초기 상태(에폭 1)로 복원했습니다.", "Reset multi-tab writer lease state to Epoch 1."));
+    setNotice(pick("멀티탭 단일 쓰기 잠금 시뮬레이터를 초기 상태(에폭 1)로 복원했어요.", "Reset multi-tab writer lease state to Epoch 1."));
   };
 
   const tabs: readonly { readonly id: OfflineResilienceTabId; readonly label: string; readonly icon: ReactElement }[] = [
@@ -299,7 +299,7 @@ export function StudioOfflineResiliencePanel(props: StudioOfflineResiliencePanel
       aria-label={pick("오프라인 CRDT · OPFS 청크 패리티 · 멀티탭 단일 쓰기 잠금 내구성 랩", "Offline CRDT · OPFS Chunk Parity · Multi-Tab Writer Lease Lab")}
       className={`space-y-4 rounded-xl border border-line bg-panel p-4 text-fg [word-break:keep-all] ${className ?? ""}`}
     >
-      <p data-testid="offline-example-scope" className="rounded-lg border border-line bg-card p-3 text-xs text-fg-2">{pick("메모리 계산 예제입니다. 실제 원고·OPFS·CRDT 큐를 읽거나 저장하지 않으며 브라우저 탭 잠금도 적용하지 않습니다. 새로 열면 초기화됩니다.", "In-memory computation examples; actual documents, OPFS and CRDT queues are not read or saved, and browser tab locks are not applied. Reopening resets the example.")}</p>
+      <p data-testid="offline-example-scope" className="rounded-lg border border-line bg-card p-3 text-xs text-fg-2">{pick("메모리 계산 예제예요. 실제 원고, OPFS, CRDT 큐를 읽거나 저장하지 않으며 브라우저 탭 잠금도 적용하지 않아요. 새로 열면 초기화돼요.", "In-memory computation examples; actual documents, OPFS and CRDT queues are not read or saved, and browser tab locks are not applied. Reopening resets the example.")}</p>
       <ExampleNotificationStatus status={compactionNotification.status} retry={compactionNotification.retry} retryTestId="retry-compaction-notification" isEn={!isKo} />
       <ExampleNotificationStatus status={recoveryNotification.status} retry={recoveryNotification.retry} retryTestId="retry-recovery-notification" isEn={!isKo} />
       <ExampleNotificationStatus status={leaseNotification.status} retry={leaseNotification.retry} retryTestId="retry-lease-notification" isEn={!isKo} />
@@ -314,7 +314,7 @@ export function StudioOfflineResiliencePanel(props: StudioOfflineResiliencePanel
           </div>
           <p className="text-xs text-fg-2">
             {pick(
-              "벡터시계·XOR 패리티·펜싱 토큰 계산을 메모리에서 비교합니다. 압축 후보와 원문 예제 큐를 분리해 보존합니다.",
+              "벡터시계·XOR 패리티·펜싱 토큰 계산을 메모리에서 비교해요. 압축 후보와 원문 예제 큐를 분리해 보존해요.",
               "Compare vector clocks, XOR parity and fencing tokens in memory. Compaction candidates remain separate from the original example queue.",
             )}
           </p>

@@ -176,7 +176,7 @@ function resolvePrimaryMeta(input: FreshIdeasStorySeedInput) {
   const lensId: AnyLensId = lens?.id ?? modeC?.recommendedLensId ?? "contrarian-take";
   const lensLabelKo = lens ? `${lens.indexTag} · ${lens.labelKo}` : modeC?.hybridFusion.combinedLabelKo || "통합 에디토리얼 시드";
   const headlineKo = lens?.headlineKo || modeC?.osmuPackage.linkedInFeedCut.headlineVariants.directThesisKo || `${sourceTitle}의 숨은 갈등을 여는 첫 장면`;
-  const angleKo = lens?.angleKo || stripLeadingTag(modeC?.hybridFusion.bottom60ProofResolutionKo ?? "") || `${sourceTitle}의 핵심 기준선과 갈등 축을 장면 단위로 풀어냅니다.`;
+  const angleKo = lens?.angleKo || stripLeadingTag(modeC?.hybridFusion.bottom60ProofResolutionKo ?? "") || `${sourceTitle}의 핵심 기준선과 갈등 축을 장면 단위로 풀어내요.`;
   return { sourceTitle, lensId, lensLabelKo, headlineKo, angleKo, register };
 }
 
@@ -326,7 +326,7 @@ export function buildLivingSpecSeedFromFreshIdeas(
       op: "update",
       source: "cross_doc_sync",
       title: `아이디어 리믹스 시드 반영 · ${meta.lensLabelKo}`,
-      rationale: `${meta.sourceTitle}의 ${meta.lensLabelKo} 관점에서 도출한 목표·핵심 갈등·${cutSeed.cuts.length}컷 초안을 회차 명세에 연결합니다.`,
+      rationale: `${meta.sourceTitle}의 ${meta.lensLabelKo} 관점에서 도출한 목표·핵심 갈등·${cutSeed.cuts.length}컷 초안을 회차 명세에 연결해요.`,
       proposedSnapshot: nodeSnapshot,
       evidenceCitations,
       createdAt: input.createdAt,

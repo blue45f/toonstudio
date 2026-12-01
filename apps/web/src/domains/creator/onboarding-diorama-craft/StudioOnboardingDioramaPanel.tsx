@@ -600,7 +600,7 @@ export function StudioOnboardingDioramaPanel(props: StudioOnboardingDioramaPanel
             <div>
               <h3 className="text-sm font-bold text-fg">{pick("창작자 성향 4문항 맞춤 스타터 매처", "4-Question Creator Starter Matcher")}</h3>
               <p className="text-[11px] text-fg-2">
-                {pick("장르·목표·기기·선호 화구를 고르면 브러시·종이·배경·작업실 경로가 즉시 재계산됩니다.", "Pick genre, goal, device, and medium to generate a tailored brush, paper, backdrop, and studio route.")}
+                {pick("장르, 목표, 기기, 선호 화구를 고르면 브러시, 종이, 배경, 작업실 경로가 즉시 재계산돼요.", "Pick genre, goal, device, and medium to generate a tailored brush, paper, backdrop, and studio route.")}
               </p>
             </div>
           </div>

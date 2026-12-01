@@ -1,5 +1,5 @@
 const DEFAULT_SECURE_RANDOM_ID_ERROR =
-  "이 환경에서는 안전한 식별자를 만들 수 없습니다.";
+  "이 환경에서는 안전한 식별자를 만들 수 없어요.";
 
 /** Creates an RFC 4122 version 4 UUID using Web Crypto only. */
 export function createSecureRandomUuid(
@@ -51,11 +51,11 @@ export function createSecureRandomString(
   errorMessage = DEFAULT_SECURE_RANDOM_ID_ERROR,
 ): string {
   if (!Number.isSafeInteger(length) || length < 0) {
-    throw new RangeError("토큰 길이는 0 이상의 정수여야 합니다.");
+    throw new RangeError("토큰 길이는 0 이상의 정수여야 해요.");
   }
   const symbols = Array.from(alphabet);
   if (symbols.length < 2 || symbols.length > 0x1_0000) {
-    throw new RangeError("토큰 알파벳은 2자 이상 65,536자 이하여야 합니다.");
+    throw new RangeError("토큰 알파벳은 2자 이상 65,536자 이하여야 해요.");
   }
   if (length === 0) return "";
   const cryptoApi = globalThis.crypto;

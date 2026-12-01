@@ -605,12 +605,12 @@ export function StudioDraftSaveCenter({
           ? bt("서버에 저장 중", "Saving to server")
           : null;
   const recordMetrics = <StudioDraftSaveRecordMetrics checkpointCount={checkpointCount} serverRevision={serverRevision} serverRevisionLoading={serverRevisionLoading} serverRevisionCount={serverRevisions.length} lastServerSaveAt={lastServerSaveAt} loadingLabel={frozenStatus4Text("studio.frozenStatus4.draft.revisionsLoading", "버전 기록 불러오는 중")} />;
-  const recordExplanation = <p className="mt-3 text-[0.68rem] leading-relaxed text-fg-3">             같은 탭의 저장 예약과 재실행 후 확인할 기기 기록은 구분됩니다. 저장 대기 기록은 원고 저장 완료를 뜻하지 않습니다. 원고 복구·기기 저장 상태를 확인하고 프로젝트 백업을 보관해 주세요. 충돌 시에는 자동 덮어쓰기 대신 버전 비교·복원 흐름을 사용합니다.           </p>;
+  const recordExplanation = <p className="mt-3 text-[0.68rem] leading-relaxed text-fg-3">             같은 탭의 저장 예약과 다시 연 뒤 확인할 기기 기록은 서로 달라요. 저장 대기 기록이 있다고 원고 저장이 끝난 것은 아니에요. 원고 복구 상태와 기기 저장 상태를 확인하고 프로젝트 백업을 보관해 주세요. 충돌하면 자동으로 덮어쓰지 않고 ‘버전 비교·복원’으로 넘어가요.           </p>;
   const protectionInfo = (
           <div className="mt-3 rounded-xl border border-line bg-card/70 px-3 py-2.5 text-xs text-fg-2">
             <p className="font-bold text-fg">2단계 자동 보호</p>
             <p className="mt-1 leading-relaxed">
-              기기 복구 체크포인트와 서버 저장 번호는 별개입니다. 편집이 멈춘 뒤 약 {formatStudioDraftSaveInterval(STUDIO_SERVER_AUTOSAVE_IDLE_MS)}가 지나면 서버 자동 저장도 시도합니다.
+              기기 복구 체크포인트와 서버 저장 번호는 따로 관리돼요. 편집이 멈추고 약 {formatStudioDraftSaveInterval(STUDIO_SERVER_AUTOSAVE_IDLE_MS)}가 지나면 서버 자동 저장도 시도해요.
             </p>
           </div>
   );
@@ -741,8 +741,8 @@ export function StudioDraftSaveCenter({
               <p className="font-bold">서버 저장 예약 보존 중</p>
               <p className="mt-1 leading-relaxed">
                 {deferredSaveDurable
-                  ? "원고 본문을 복제하지 않고 저장 의도만 이 탭의 세션 저장소에 기록했습니다. 새로고침 후에도 복구합니다."
-                  : "현재 탭 메모리에만 예약되어 있습니다. 새로고침하거나 탭을 닫기 전에 연결 후 저장해 주세요."}
+                  ? "원고 본문은 복제하지 않고 저장하려던 기록만 이 탭의 세션 저장소에 남겼어요. 새로고침해도 다시 불러와요."
+                  : "지금 탭 메모리에만 예약돼 있어요. 새로고침하거나 탭을 닫기 전에 연결해서 저장해 주세요."}
                 {deferredSaveQueuedAt === null ? "" : ` · 예약 ${formatStudioDraftSaveTime(deferredSaveQueuedAt)}`}
               </p>
               <button

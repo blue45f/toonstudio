@@ -93,7 +93,7 @@ function LoomCollabBoardSvg(props: {
       data-follow-role={collabReport.cursorTelemetry.followTargetRoleId ?? "none"}
       data-branch-id={collabReport.activeBranch.id}
       viewBox="0 0 760 314" role="img"
-      aria-label={isEn ? "LoomSync collaborative webtoon canvas with dirty tiles, 4 cursors, spatial pins, and redlines" : "LoomSync 실시간 협업 캔버스 보드 — 변경 타일, 4인 라이브 커서, 공간 핀 및 빨간펜"}
+      aria-label={isEn ? "LoomSync collaborative webtoon canvas with dirty tiles, 4 cursors, spatial pins, and redlines" : "LoomSync 실시간 협업 캔버스 보드: 변경 타일, 4인 라이브 커서, 공간 핀, 빨간펜"}
       className="h-auto w-full rounded-xl border border-line bg-card text-fg"
     >
       <text x="16" y="24" fontSize="11.5" fontWeight="700" fill="currentColor">
@@ -341,7 +341,7 @@ export function StudioLoomOfflineCollabPanel(props: StudioLoomOfflineCollabPanel
             {pick("비행기 모드 무손실 오프라인 검증 & 4인 실시간 협업 스튜디오", "Airplane-Mode Zero-Loss Verifier & 4-Role Live Collab Studio")}
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
-            {pick("CPU 메모리 모형으로 오프라인 복구·타일 병합·4역할 협업·검수 메타데이터를 비교합니다. 실제 저장·팀 연결·암호화·공유 링크는 연결되지 않았습니다.", "Compare outage recovery, tile merge, team collaboration, and review metadata in a CPU memory model. Live persistence, team networking, encryption, and shared links are not connected.")}
+            {pick("CPU 메모리 모형으로 오프라인 복구, 타일 병합, 역할 4개 협업, 검수 메타데이터를 비교해요. 실제 저장, 팀 연결, 암호화, 공유 링크와는 연결되지 않았어요.", "Compare outage recovery, tile merge, team collaboration, and review metadata in a CPU memory model. Live persistence, team networking, encryption, and shared links are not connected.")}
           </p>
         </div>
 
@@ -364,7 +364,7 @@ export function StudioLoomOfflineCollabPanel(props: StudioLoomOfflineCollabPanel
       {copyStatus === "error" ? (
         <div role="alert" className="flex items-center gap-2 rounded-lg border border-bad bg-bad-soft px-3 py-2 text-xs text-bad [word-break:keep-all]">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {pick("클립보드 복사에 실패했습니다. 하단 JSON 미리보기에서 직접 복사해 주세요.", "Clipboard copy failed. Use the JSON preview below to copy manually.")}
+          {pick("클립보드 복사에 실패했어요. 하단 JSON 미리보기에서 직접 복사해 주세요.", "Clipboard copy failed. Use the JSON preview below to copy manually.")}
         </div>
       ) : null}
 
@@ -641,7 +641,7 @@ export function StudioLoomOfflineCollabPanel(props: StudioLoomOfflineCollabPanel
             <span className="font-mono text-fg-3 tabular-nums">{`Model checksum ${collabReport.e2eeLink.watermarkDigest} · Download Off`}</span>
           </div>
           <div className="font-mono text-xs font-semibold text-fg">{collabReport.e2eeLink.watermarkText}</div>
-          <div data-testid="e2ee-review-url" className="truncate font-mono text-[11px] text-fg-2">{collabReport.e2eeLink.reviewUrl || pick("실제 검수 URL과 암호키를 생성하지 않습니다.", "No live review URL or cryptographic key is generated.")}</div>
+          <div data-testid="e2ee-review-url" className="truncate font-mono text-[11px] text-fg-2">{collabReport.e2eeLink.reviewUrl || pick("실제 검수 URL과 암호키를 생성하지 않아요.", "No live review URL or cryptographic key is generated.")}</div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line/60 pt-2">

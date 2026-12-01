@@ -343,16 +343,16 @@ export function summarizeXpbdClothHairBakeKo(bake: HeroWebtoonFreezeFrameBake): 
 
   const silhouetteAssessmentKo =
     `${windDirKo}에 맞춰 ${bake.presetLabelKo} 자락이 기본 자세 대비 ${sweepText}배 펼쳐졌고, ` +
-    `꼬리 끝단 수평 변위는 ${tailDx}px로 잡혔습니다(베이크 프레임 #${bake.bakedFrameIndex}/${bake.totalSimulatedSteps}).`;
+    `꼬리 끝단 수평 변위는 ${tailDx}px로 잡혔어요(베이크 프레임 #${bake.bakedFrameIndex}/${bake.totalSimulatedSteps}).`;
 
   const physicsAuditKo =
     `${materialLabelKo} 물성 기준으로 구조 신축 오차는 최대 ${stretchPct}%(허용 2.00% 미만)에 머물렀으며, ` +
-    `인체 캡슐 충돌체 관통은 ${bake.colliderPenetrationCount}건(접촉 ${bake.state.metrics.colliderContactCount}개 입자)입니다.`;
+    `인체 캡슐 충돌체 관통은 ${bake.colliderPenetrationCount}건이에요(접촉 ${bake.state.metrics.colliderContactCount}개 입자).`;
 
   const inkingGuideKo =
     `추출된 파이프 주름 ${counts["pipe-fold"]}개는 루트에서 하단으로 힘 있게 긋고, ` +
     `드레이프 주름 ${counts["drape-fold"]}개는 중간 음영 경계선으로 정리한 뒤, ` +
-    `하단 펄럭임 마루 ${counts["wind-flutter-crest"]}개는 바람 끝단 강약 펜선으로 마무리하십시오.`;
+    `하단 펄럭임 마루 ${counts["wind-flutter-crest"]}개는 바람 끝단 강약 펜선으로 마무리하세요.`;
 
   const checklistKo: readonly string[] = [
     `실루엣 확장도 ${sweepText}배와 외곽선(${bake.outerContourPolyline.length}점)을 펜선 1차 레이어에 배치`,

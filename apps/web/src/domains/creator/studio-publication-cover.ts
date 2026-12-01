@@ -89,7 +89,7 @@ export function resolveStudioPublicationCoverCropRect(
     || !Number.isFinite(targetAspectRatio)
     || targetAspectRatio <= 0
   ) {
-    throw new Error("표지 크롭 영역을 계산할 수 없습니다.");
+    throw new Error("표지를 자를 영역을 계산할 수 없어요.");
   }
   const normalizedFocalX = clampUnit(focalX);
   const normalizedFocalY = clampUnit(focalY);

@@ -90,7 +90,7 @@ export function diffTileCanvasManifests(
     localManifest.height !== remoteManifest.height ||
     localManifest.tileSize !== remoteManifest.tileSize
   ) {
-    throw new Error("캔버스 크기 또는 타일 규격이 다른 매니페스트는 비교할 수 없습니다.");
+    throw new Error("캔버스 크기 또는 타일 규격이 다른 매니페스트는 비교할 수 없어요.");
   }
 
   const allKeys = new Set<string>([

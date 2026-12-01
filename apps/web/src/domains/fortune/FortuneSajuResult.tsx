@@ -25,7 +25,7 @@ export function FortuneSajuResult({
       {/* 사주 8자 격자 표 */}
       <div className="space-y-3">
         <h4 className="text-xs font-bold text-fg-3 uppercase tracking-wider">사주 원판 (四柱八字)</h4>
-        {saju.birthTimeKnown === false && <p className="text-xs text-fg-3">출생시간 미상 · 시주를 제외한 6글자 분석입니다.</p>}
+        {saju.birthTimeKnown === false && <p className="text-xs text-fg-3">출생시간 미상 · 시주를 제외한 6글자 분석이에요.</p>}
         {saju.calculationNotes && <details className="text-xs text-fg-3"><summary>{tx("계산 기준과 한계")}</summary>{saju.calculationNotes.map((note) => <p key={note}>{note}</p>)}</details>}
         <div className="grid grid-cols-4 gap-2 text-center">
           {/* 열 헤더: 시, 일, 월, 년 */}

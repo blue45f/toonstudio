@@ -227,12 +227,12 @@ export function StudioEyeFlowSummaryRail({
       <div className="mt-2.5 space-y-1.5">
         {summary.totalBalloons === 0 ? (
           <p className="rounded-lg border border-dashed border-line px-2.5 py-2.5 text-xs leading-5 text-fg-3">
-            말풍선을 배치하면 Z-패턴 시선 흐름과 얼굴 가림을 자동으로 점검합니다.
+            말풍선을 배치하면 Z-패턴 시선 흐름과 얼굴 가림을 자동으로 점검해요.
           </p>
         ) : summary.issues.length === 0 ? (
           <p className="flex items-center gap-1.5 rounded-lg border border-dashed border-line px-2.5 py-2.5 text-xs leading-5 text-fg-2">
             <ShieldCheck size={14} aria-hidden className="shrink-0 text-accent" />
-            <span>말풍선 {summary.totalBalloons}개의 시선 동선과 꼬리 배치가 안전합니다.</span>
+            <span>말풍선 {summary.totalBalloons}개의 시선 동선과 꼬리 배치가 안전해요.</span>
           </p>
         ) : (
           <ul className="max-h-56 space-y-1.5 overflow-y-auto">

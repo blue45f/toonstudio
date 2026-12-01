@@ -437,7 +437,7 @@ export function renderThreePointPerspectiveSvg(
   const firstAlert =
     rig.distortionAlerts.length > 0
       ? rig.distortionAlerts[0].messageKo
-      : "광각 왜곡·소실점 근접·수심 이탈 경보 없이 안정된 3점 투시 구도입니다.";
+      : "광각 왜곡·소실점 근접·수심 이탈 경보 없이 안정된 3점 투시 구도예요.";
   lines.push(
     `  <rect x="16" y="522" width="${String(svgW - 32)}" height="82" rx="10" fill="${PERSPECTIVE_SVG_OKLCH.cardBg}" stroke="${PERSPECTIVE_SVG_OKLCH.borderSoft}" stroke-width="1" />`,
     `  <text x="32" y="548" font-family="${FONT_SANS}" font-size="11.5" font-weight="700" fill="${PERSPECTIVE_SVG_OKLCH.inkPrimary}">투시 리깅 매니페스트 지문 (FIPS 180-4 SHA-256)</text>`,

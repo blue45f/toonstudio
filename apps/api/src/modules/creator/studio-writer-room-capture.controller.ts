@@ -20,7 +20,7 @@ export class StudioWriterRoomCaptureController {
   @Header("Referrer-Policy", "no-referrer")
   read(@Param(new ZodValidationPipe(CaptureParams)) params: CaptureParams,
     @Query(new ZodValidationPipe(CaptureQuery)) query: CaptureQuery, @Headers("x-user-id") actor?: string) {
-    if (!actor) throw new ForbiddenException("로그인이 필요합니다.");
+    if (!actor) throw new ForbiddenException("로그인이 필요해요.");
     const { productionProjectId, submissionId, ...pin } = query;
     return this.repository.read(actor, { productionProjectId, submissionId, subject: { schemaVersion: 1, workId: params.id, reviewId: params.reviewId, ...pin } });
   }

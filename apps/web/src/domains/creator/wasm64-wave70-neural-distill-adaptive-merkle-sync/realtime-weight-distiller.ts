@@ -108,20 +108,20 @@ function createDeterministicRng(seed: number): () => number {
 function assertFiniteFloat32(values: Float32Array, label: string): void {
   for (let i = 0; i < values.length; i += 1) {
     if (!Number.isFinite(values[i])) {
-      throw new Error(`${label}[${i}]에 유한하지 않은 부동소수점 값이 포함되어 있습니다.`);
+      throw new Error(`${label}[${i}]에 유한하지 않은 부동소수점 값이 포함되어 있어요.`);
     }
   }
 }
 
 function validateTeacherLayer(teacher: TeacherLinearLayer): void {
-  if (!teacher.layerId || teacher.layerId.trim().length === 0) throw new Error("teacher.layerId는 비어 있을 수 없습니다.");
-  if (!Number.isInteger(teacher.inputDim) || teacher.inputDim <= 0) throw new Error("teacher.inputDim은 양의 정수여야 합니다.");
-  if (!Number.isInteger(teacher.outputDim) || teacher.outputDim <= 0) throw new Error("teacher.outputDim은 양의 정수여야 합니다.");
+  if (!teacher.layerId || teacher.layerId.trim().length === 0) throw new Error("teacher.layerId는 비어 있을 수 없어요.");
+  if (!Number.isInteger(teacher.inputDim) || teacher.inputDim <= 0) throw new Error("teacher.inputDim은 양의 정수여야 해요.");
+  if (!Number.isInteger(teacher.outputDim) || teacher.outputDim <= 0) throw new Error("teacher.outputDim은 양의 정수여야 해요.");
   if (teacher.weights.length !== teacher.outputDim * teacher.inputDim) {
-    throw new Error(`teacher.weights 길이(${teacher.weights.length})가 outputDim*inputDim과 일치하지 않습니다.`);
+    throw new Error(`teacher.weights 길이(${teacher.weights.length})가 outputDim*inputDim과 일치하지 않아요.`);
   }
   if (teacher.bias.length !== teacher.outputDim) {
-    throw new Error(`teacher.bias 길이(${teacher.bias.length})가 outputDim과 일치하지 않습니다.`);
+    throw new Error(`teacher.bias 길이(${teacher.bias.length})가 outputDim과 일치하지 않아요.`);
   }
   assertFiniteFloat32(teacher.weights, "teacher.weights");
   assertFiniteFloat32(teacher.bias, "teacher.bias");
@@ -140,10 +140,10 @@ export function packInt4Values(values: readonly number[] | Int8Array): Uint8Arra
 
 /** 니블 패킹된 INT4 버퍼를 부호 있는 Int8Array([-7, 7])로 무손실 복원한다. */
 export function unpackInt4Values(packed: Uint8Array, elementCount: number): Int8Array {
-  if (!Number.isInteger(elementCount) || elementCount < 0) throw new Error("elementCount는 0 이상의 정수여야 합니다.");
+  if (!Number.isInteger(elementCount) || elementCount < 0) throw new Error("elementCount는 0 이상의 정수여야 해요.");
   const requiredBytes = Math.ceil(elementCount / 2);
   if (packed.length < requiredBytes) {
-    throw new Error(`INT4 패킹 버퍼 길이(${packed.length})가 필요한 바이트(${requiredBytes})보다 작습니다.`);
+    throw new Error(`INT4 패킹 버퍼 길이(${packed.length})가 필요한 바이트(${requiredBytes})보다 작아요.`);
   }
   const out = new Int8Array(elementCount);
   for (let i = 0; i < elementCount; i += 1) {
@@ -396,8 +396,8 @@ export function computeTemperatureScaledKlDivergence(
   studentLogits: ArrayLike<number>,
   temperature = 2.0,
 ): number {
-  if (teacherLogits.length !== studentLogits.length) throw new Error("KL 발산 대상 로짓 차원이 일치하지 않습니다.");
-  if (!Number.isFinite(temperature) || temperature <= 0) throw new Error("temperature는 0보다 큰 유한 실수여야 합니다.");
+  if (teacherLogits.length !== studentLogits.length) throw new Error("KL 발산 대상 로짓 차원이 일치하지 않아요.");
+  if (!Number.isFinite(temperature) || temperature <= 0) throw new Error("temperature는 0보다 큰 유한 실수여야 해요.");
   const pT = computeTemperatureSoftmax(teacherLogits, temperature);
   const pS = computeTemperatureSoftmax(studentLogits, temperature);
   let kl = 0;
@@ -442,7 +442,7 @@ function forwardStudentLinearOnly(
 ): Float64Array {
   if (mode === "low-rank-svd" && left && right) return multiplyQuantizedBlockVec(left, multiplyQuantizedBlockVec(right, input));
   if (direct) return multiplyQuantizedBlockVec(direct, input);
-  throw new Error("학생 레이어 가중치 블록이 비어 있습니다.");
+  throw new Error("학생 레이어 가중치 블록이 비어 있어요.");
 }
 
 /** 증류된 학생 레이어의 유효 FP32 등가 가중치 행렬 [outputDim x inputDim]을 복원한다. */
@@ -478,9 +478,9 @@ export function distillTeacherToStudentWeights(
 ): DistilledStudentLayer {
   validateTeacherLayer(teacher);
   const bits: QuantizationBitWidth = options.quantizationBits ?? 4;
-  if (bits !== 4 && bits !== 8) throw new Error("quantizationBits는 4 또는 8이어야 합니다.");
+  if (bits !== 4 && bits !== 8) throw new Error("quantizationBits는 4 또는 8이어야 해요.");
   const temperature = options.temperature ?? 2.0;
-  if (!Number.isFinite(temperature) || temperature <= 0) throw new Error("temperature는 0보다 큰 유한 실수여야 합니다.");
+  if (!Number.isFinite(temperature) || temperature <= 0) throw new Error("temperature는 0보다 큰 유한 실수여야 해요.");
 
   const minEnergyRetention = Math.max(0.5, Math.min(0.9999, options.minEnergyRetention ?? 0.985));
   const powerIterations = Math.max(6, Math.min(128, Math.round(options.powerIterations ?? 28)));
@@ -492,7 +492,7 @@ export function distillTeacherToStudentWeights(
 
   if (options.targetRank !== undefined) {
     if (!Number.isInteger(options.targetRank) || options.targetRank <= 0 || options.targetRank > maxPossibleRank) {
-      throw new Error(`targetRank는 1..${maxPossibleRank} 범위의 정수여야 합니다.`);
+      throw new Error(`targetRank는 1..${maxPossibleRank} 범위의 정수여야 해요.`);
     }
   }
 
@@ -527,7 +527,7 @@ export function distillTeacherToStudentWeights(
     : generateSyntheticCalibrationProbes(inputDim, options.syntheticProbeCount ?? 24, seed);
   for (let p = 0; p < probes.length; p += 1) {
     const probe = probes[p];
-    if (!probe || probe.length !== inputDim) throw new Error(`calibrationInputs[${p}] 길이가 inputDim(${inputDim})과 일치하지 않습니다.`);
+    if (!probe || probe.length !== inputDim) throw new Error(`calibrationInputs[${p}] 길이가 inputDim(${inputDim})과 일치하지 않아요.`);
     assertFiniteFloat32(probe, `calibrationInputs[${p}]`);
   }
 
@@ -668,7 +668,7 @@ export function evaluateDistilledStudentLayer(
   input: Float32Array,
 ): StudentInferenceResult {
   if (input.length !== student.inputDim) {
-    throw new Error(`입력 벡터 차원(${input.length})이 student.inputDim(${student.inputDim})과 일치하지 않습니다.`);
+    throw new Error(`입력 벡터 차원(${input.length})이 student.inputDim(${student.inputDim})과 일치하지 않아요.`);
   }
   assertFiniteFloat32(input, "student.input");
   const linear = forwardStudentLinearOnly(student.decompositionMode, student.leftFactor, student.rightFactor, student.directWeights, input);

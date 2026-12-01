@@ -85,7 +85,7 @@ export class PersonalCloudController {
       throw new HttpException({ error: error.message, code: error.code }, error.status);
     }
     this.logger.error("Personal cloud request failed", error instanceof Error ? error.stack : undefined);
-    throw new HttpException({ error: "개인 저장소 요청을 완료하지 못했습니다." }, 502);
+    throw new HttpException({ error: "개인 저장소 요청을 완료하지 못했어요." }, 502);
   }
 
   @Get("status")

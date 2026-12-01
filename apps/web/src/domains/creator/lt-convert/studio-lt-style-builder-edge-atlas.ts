@@ -193,7 +193,7 @@ function resampleStrokeProfile(
   readonly wobbleAmplitudePx: number;
 } {
   if (samples.length < 2) {
-    throw new Error("펜촉 스트로크 샘플은 최소 2개 이상의 점이 필요합니다.");
+    throw new Error("펜촉 스트로크 샘플은 최소 2개 이상의 점이 필요해요.");
   }
 
   const cumulative: number[] = [0];
@@ -277,7 +277,7 @@ export function buildStyleBuilderStrokeAtlas(input: {
 
   if (buckets.length < STYLE_BUILDER_MIN_BUCKETS) {
     throw new Error(
-      `스타일 빌더 아틀라스는 최소 ${STYLE_BUILDER_MIN_BUCKETS}개 이상의 길이 버킷이 필요합니다.`,
+      `스타일 빌더 아틀라스는 최소 ${STYLE_BUILDER_MIN_BUCKETS}개 이상의 길이 버킷이 필요해요.`,
     );
   }
 
@@ -721,15 +721,15 @@ export function serializeStyleBuilderAtlas(atlas: StyleBuilderStrokeAtlas): stri
 export function deserializeStyleBuilderAtlas(rawJson: string): StyleBuilderStrokeAtlas {
   const parsed: unknown = JSON.parse(rawJson);
   if (!parsed || typeof parsed !== "object") {
-    throw new Error("유효하지 않은 선화 스타일 아틀라스 JSON입니다.");
+    throw new Error("유효하지 않은 선화 스타일 아틀라스 JSON이에요.");
   }
   const obj = parsed as Partial<StyleBuilderStrokeAtlas>;
   if (obj.schemaVersion !== 1 || !Array.isArray(obj.buckets)) {
-    throw new Error("선화 스타일 아틀라스 버전 또는 버킷 구조가 올바르지 않습니다.");
+    throw new Error("선화 스타일 아틀라스 버전 또는 버킷 구조가 올바르지 않아요.");
   }
   if (obj.buckets.length < STYLE_BUILDER_MIN_BUCKETS) {
     throw new Error(
-      `복원된 선화 아틀라스에 최소 ${STYLE_BUILDER_MIN_BUCKETS}개 버킷이 필요합니다.`,
+      `복원된 선화 아틀라스에 최소 ${STYLE_BUILDER_MIN_BUCKETS}개 버킷이 필요해요.`,
     );
   }
   return {

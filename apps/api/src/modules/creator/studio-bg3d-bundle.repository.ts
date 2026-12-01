@@ -48,7 +48,7 @@ const artifactKey = (key: StudioBg3dBundleKey) => and(eq(studioBg3dBundleArtifac
 /** manifest에 없는 role을 업로드나 서명 URL로 확장하지 않는다. */
 export function studioBg3dBundleExpectedArtifact(manifest: StudioBg3dSixPassBundleManifest, role: StudioBg3dBundleArtifactRole) {
   const artifact = role === "scene" ? manifest.scene : manifest.layers.find((layer) => layer.role === role)?.artifact;
-  if (!artifact) throw new ConflictException("6패스 manifest에 없는 출력 역할입니다.");
+  if (!artifact) throw new ConflictException("6패스 manifest에 없는 출력 역할이에요.");
   return artifact;
 }
 export function studioBg3dBundleObjectMatches(manifest: StudioBg3dSixPassBundleManifest, role: StudioBg3dBundleArtifactRole, object: PrivateObjectReference): boolean {
@@ -60,20 +60,20 @@ export function studioBg3dBundleObjectMatches(manifest: StudioBg3dSixPassBundleM
 async function authorize(transaction: Transaction, actor: string, workId: string, operation: "view" | "edit", context?: StudioScopedWriteContext) {
   if (operation === "edit") { await authorizeStudioScopedAssetPurpose(transaction, actor, workId, context); return; }
   const work = await lockStudioScopedWork(studioScopedDrizzle(transaction), workId, actor, false);
-  if (!work.access.view) throw new ForbiddenException("이 원고의 6패스 출력을 볼 권한이 없습니다.");
+  if (!work.access.view) throw new ForbiddenException("이 원고의 6패스 출력을 볼 권한이 없어요.");
 }
 export async function readStudioBg3dBundleRecordInTransaction(transaction: Transaction, key: StudioBg3dBundleKey): Promise<StudioBg3dBundleRecord> {
   const [row] = await transaction.select().from(studioBg3dBundleRevisions).where(whereKey(key)).limit(1);
-  if (!row) throw new NotFoundException("6패스 revision을 찾지 못했습니다.");
+  if (!row) throw new NotFoundException("6패스 revision을 찾지 못했어요.");
   const manifest = parseStudioBg3dSixPassBundleManifest(row.manifest);
   const manifestHash = hashStudioBg3dSixPassBundleManifest(manifest);
-  if (manifestHash !== row.manifestHash || (row.state !== "prepared" && row.state !== "sealed")) throw new ConflictException("6패스 revision 저장 영수증이 손상되었습니다.");
+  if (manifestHash !== row.manifestHash || (row.state !== "prepared" && row.state !== "sealed")) throw new ConflictException("6패스 revision 저장 영수증이 손상됐어요.");
   const rows = await transaction.select().from(studioBg3dBundleArtifacts).where(artifactKey(key));
   const artifacts = rows.map((entry) => {
-    if (!(STUDIO_BG3D_BUNDLE_ARTIFACT_ROLES as readonly string[]).includes(entry.role)) throw new ConflictException("6패스 출력 역할이 손상되었습니다.");
+    if (!(STUDIO_BG3D_BUNDLE_ARTIFACT_ROLES as readonly string[]).includes(entry.role)) throw new ConflictException("6패스 출력 역할이 손상됐어요.");
     const role = entry.role as StudioBg3dBundleArtifactRole;
     const object = PrivateObjectReferenceSchema.parse(entry.objectReference);
-    if (!studioBg3dBundleObjectMatches(manifest, role, object) || entry.contentHash !== object.digest || entry.byteSize !== object.byteLength) throw new ConflictException("6패스 출력 영수증이 manifest와 다릅니다.");
+    if (!studioBg3dBundleObjectMatches(manifest, role, object) || entry.contentHash !== object.digest || entry.byteSize !== object.byteLength) throw new ConflictException("6패스 출력 영수증이 manifest와 달라요.");
     return { role, object };
   });
   return { manifest, manifestHash, state: row.state, sealedAt: row.sealedAt?.toISOString() ?? null, artifacts };
@@ -94,7 +94,7 @@ export async function readStudioBg3dBundleSealedChainInTransaction(transaction: 
       const manifest = parseStudioBg3dSixPassBundleManifest(row.manifest);
       if (manifest.bundleId !== key.bundleId || manifest.renderRevisionId !== row.renderRevisionId
         || manifest.parentRevisionId !== row.parentRevisionId || hashStudioBg3dSixPassBundleManifest(manifest) !== row.manifestHash)
-        studioBg3dBundleChainFailure("봉인된 6패스 이력의 식별자·manifest hash가 손상되었습니다.");
+        studioBg3dBundleChainFailure("봉인된 6패스 이력의 식별자·manifest hash가 손상됐어요.");
       byteCount += new TextEncoder().encode(JSON.stringify(manifest)).byteLength + 1;
       // 다음 batch를 읽기 전에 누적 본문을 제한하며, 마지막에는 응답·state 전체의 정확한 UTF-8 크기를 검사한다.
       assertStudioBg3dBundleChainByteCount(byteCount);
@@ -107,9 +107,9 @@ export async function readStudioBg3dBundleSealedChainInTransaction(transaction: 
 }
 async function parentRecord(transaction: Transaction, workId: string, manifest: StudioBg3dSixPassBundleManifest) {
   const chain = await readStudioBg3dBundleSealedChainInTransaction(transaction, { workId, bundleId: manifest.bundleId });
-  if (chain.sealedTipRevisionId !== manifest.parentRevisionId) throw new ConflictException("6패스 부모 revision이 현재 봉인된 revision과 다릅니다. 최신 원고를 다시 확인하세요.");
+  if (chain.sealedTipRevisionId !== manifest.parentRevisionId) throw new ConflictException("6패스 부모 revision이 현재 봉인된 revision과 달라요. 최신 원고를 다시 확인하세요.");
   try { assertStudioBg3dSixPassBundleTransition(chain.revisions.at(-1) ?? null, manifest); }
-  catch { throw new ConflictException("6패스 revision의 부모·레이어·그룹 식별자가 기존 원본과 다릅니다."); }
+  catch { throw new ConflictException("6패스 revision의 부모·레이어·그룹 식별자가 기존 원본과 달라요."); }
   // 본문 업로드나 quota 예약보다 먼저 기존 sealed 이력과 새 후보가 같은 문서 예산 안인지 확인한다.
   buildStudioBg3dBundleSealedChain({ workId, bundleId: manifest.bundleId }, [...chain.revisions, manifest]);
 }
@@ -146,7 +146,7 @@ export async function verifyStudioBg3dSealedReferencesInTransaction(transaction:
     records.set(cacheKey, record);
     if (record.state !== "sealed" || record.manifestHash !== ref.manifestHash || record.artifacts.length !== 7
       || !record.manifest.layers.some((layer) => layer.role === ref.role && layer.elementId === ref.elementId))
-      throw new ConflictException("문서의 6패스 참조가 이 작품에 봉인된 원본과 다릅니다.");
+      throw new ConflictException("문서의 6패스 참조가 이 작품에 봉인된 원본과 달라요.");
   }
 }
 
@@ -176,7 +176,7 @@ export class DrizzleStudioBg3dBundleRepository implements StudioBg3dBundleReposi
     return db.transaction(async (transaction) => {
       await authorize(transaction, actor, workId, "view");
       const [work] = await transaction.select({ owner: creatorWorks.userId }).from(creatorWorks).where(eq(creatorWorks.id, workId));
-      if (!work) throw new NotFoundException("원고를 찾지 못했습니다.");
+      if (!work) throw new NotFoundException("원고를 찾지 못했어요.");
       const [readiness, policy, usage, daily] = await Promise.all([
         transaction.execute(sql`SELECT coalesce(has_table_privilege(current_user,to_regclass('public.studio_bg3d_bundle_revision'),'SELECT') AND has_any_column_privilege(current_user,to_regclass('public.studio_bg3d_bundle_revision'),'INSERT'),false)
           AND coalesce(has_table_privilege(current_user,to_regclass('public.studio_bg3d_bundle_artifact'),'SELECT') AND has_any_column_privilege(current_user,to_regclass('public.studio_bg3d_bundle_artifact'),'INSERT'),false)
@@ -195,14 +195,14 @@ export class DrizzleStudioBg3dBundleRepository implements StudioBg3dBundleReposi
       await authorize(transaction, actor, workId, "edit", context);
       if (manifest.version === 2) {
         const result = await transaction.execute(sql`SELECT ${vrmBundleSchemaReady} AS ready`);
-        if (result.rows[0]?.ready !== true) throw new ConflictException("팀 캐릭터 6패스 저장소가 아직 준비되지 않았습니다.");
+        if (result.rows[0]?.ready !== true) throw new ConflictException("팀 캐릭터 6패스 저장소가 아직 준비되지 않았어요.");
         await readSixPassWorkVrmCutActorHash(transaction, workId, manifest);
       }
       const key = { workId, bundleId: manifest.bundleId, renderRevisionId: manifest.renderRevisionId };
       const [existing] = await transaction.select().from(studioBg3dBundleRevisions).where(whereKey(key)).limit(1);
       const manifestHash = hashStudioBg3dSixPassBundleManifest(manifest);
       if (existing) {
-        if (existing.manifestHash !== manifestHash) throw new ConflictException("이미 사용한 6패스 revision ID의 원본을 바꿀 수 없습니다.");
+        if (existing.manifestHash !== manifestHash) throw new ConflictException("이미 사용한 6패스 revision ID의 원본을 바꿀 수 없어요.");
         return readStudioBg3dBundleRecordInTransaction(transaction, key);
       }
       await parentRecord(transaction, workId, manifest);
@@ -228,13 +228,13 @@ export class DrizzleStudioBg3dBundleRepository implements StudioBg3dBundleReposi
     return db.transaction(async (transaction) => {
       await authorize(transaction, actor, key.workId, "edit", context);
       const record = await readStudioBg3dBundleRecordInTransaction(transaction, key);
-      if (!studioBg3dBundleObjectMatches(record.manifest, role, object)) throw new ConflictException("업로드 객체가 6패스 manifest와 다릅니다.");
+      if (!studioBg3dBundleObjectMatches(record.manifest, role, object)) throw new ConflictException("업로드 객체가 6패스 manifest와 달라요.");
       const previous = record.artifacts.find((entry) => entry.role === role);
       if (previous) {
-        if (JSON.stringify(previous.object) !== JSON.stringify(object)) throw new ConflictException("이미 저장한 6패스 객체 위치를 바꿀 수 없습니다.");
+        if (JSON.stringify(previous.object) !== JSON.stringify(object)) throw new ConflictException("이미 저장한 6패스 객체 위치를 바꿀 수 없어요.");
         return record;
       }
-      if (record.state !== "prepared") throw new ConflictException("봉인한 6패스 revision을 변경할 수 없습니다.");
+      if (record.state !== "prepared") throw new ConflictException("봉인한 6패스 revision을 변경할 수 없어요.");
       await transaction.insert(studioBg3dBundleArtifacts).values({ ...key, role, contentHash: object.digest, byteSize: object.byteLength, objectReference: object });
       return readStudioBg3dBundleRecordInTransaction(transaction, key);
     });
@@ -246,9 +246,9 @@ export class DrizzleStudioBg3dBundleRepository implements StudioBg3dBundleReposi
       if (record.state === "sealed") return record;
       await readSixPassWorkVrmCutActorHash(transaction, key.workId, record.manifest);
       await parentRecord(transaction, key.workId, record.manifest);
-      if (record.artifacts.length !== 7 || !STUDIO_BG3D_BUNDLE_ARTIFACT_ROLES.every((role) => record.artifacts.some((entry) => entry.role === role))) throw new ConflictException("장면과 여섯 PNG가 모두 저장된 뒤에만 6패스를 봉인할 수 있습니다.");
+      if (record.artifacts.length !== 7 || !STUDIO_BG3D_BUNDLE_ARTIFACT_ROLES.every((role) => record.artifacts.some((entry) => entry.role === role))) throw new ConflictException("장면과 여섯 PNG가 모두 저장된 뒤에만 6패스를 봉인할 수 있어요.");
       const [work] = await transaction.select({ owner: creatorWorks.userId }).from(creatorWorks).where(eq(creatorWorks.id, key.workId));
-      if (!work) throw new NotFoundException("원고를 찾지 못했습니다.");
+      if (!work) throw new NotFoundException("원고를 찾지 못했어요.");
       const [policy, usage] = await Promise.all([resolveEffectiveResourcePolicy(transaction, work.owner), readMembershipStorageUsage(transaction, work.owner)]);
       if (usage.totalBytes > policy.storageBytes) throw new MembershipResourceQuotaError("storage", usage.totalBytes, 0, policy.storageBytes);
       await transaction.update(studioBg3dBundleRevisions).set({ state: "sealed", sealedAt: new Date() }).where(whereKey(key));

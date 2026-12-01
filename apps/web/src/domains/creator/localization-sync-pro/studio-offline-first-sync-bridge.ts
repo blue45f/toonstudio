@@ -563,7 +563,7 @@ export function createOfflineFirstSyncBridge(
         const waitingCount = state.queue.filter((q) => q.status === "pending" || q.status === "retrying").length;
         return Object.freeze({
           attempted: 0, synced: 0, retried: 0, failed: 0, mergedConflicts: 0, manualConflicts: 0, skippedOffline: true,
-          summaryKo: `오프라인 시연입니다. 대기 작업 ${waitingCount}건은 현재 세션 메모리에만 있으며 화면을 닫으면 사라집니다.`,
+          summaryKo: `오프라인 시연이에요. 대기 작업 ${waitingCount}건은 현재 세션 메모리에만 있으며 화면을 닫으면 사라져요.`,
         });
       }
 
@@ -571,7 +571,7 @@ export function createOfflineFirstSyncBridge(
       if (eligible.length === 0) {
         return Object.freeze({
           attempted: 0, synced: 0, retried: 0, failed: 0, mergedConflicts: 0, manualConflicts: 0, skippedOffline: false,
-          summaryKo: "동기화 시연에 대기 중인 샘플 변경사항이 없습니다.",
+          summaryKo: "동기화 시연에 대기 중인 샘플 변경사항이 없어요.",
         });
       }
 

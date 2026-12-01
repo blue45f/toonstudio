@@ -180,7 +180,7 @@ export function computeDynamicLodProfile(input: DynamicLodInput): DynamicLodProf
 
   let nextIndex = currentIndex;
   let direction: "hold" | "downgraded" | "recovered" = "hold";
-  let reasonKo = "목표 프레임 예산 내에서 현재 LOD 등급을 안정적으로 유지합니다.";
+  let reasonKo = "목표 프레임 예산 내에서 현재 LOD 등급을 안정적으로 유지해요.";
 
   const severeOverBudget = observedFrameTimeMs > frameBudgetMs * 1.6;
   const moderateOverBudget = observedFrameTimeMs > frameBudgetMs * 1.12;
@@ -189,27 +189,27 @@ export function computeDynamicLodProfile(input: DynamicLodInput): DynamicLodProf
   if (input.pressureState === "critical") {
     nextIndex = 3;
     direction = nextIndex > currentIndex ? "downgraded" : "hold";
-    reasonKo = "Compute Pressure critical 감지 — 60fps 방어를 위해 L3 퍼포먼스 등급으로 즉시 강등합니다.";
+    reasonKo = "Compute Pressure가 critical이에요. 60fps를 지키려고 L3 성능 등급으로 바로 낮춰요.";
   } else if (input.pressureState === "serious") {
     const floorIndex = Math.max(2, currentIndex + (moderateOverBudget ? 1 : 0));
     nextIndex = Math.min(3, floorIndex);
     direction = nextIndex > currentIndex ? "downgraded" : "hold";
-    reasonKo = "Compute Pressure serious 감지 — 그림자·파티클·수채화 서브스텝을 단계 하향합니다.";
+    reasonKo = "Compute Pressure가 serious예요. 그림자, 파티클, 수채화 서브스텝을 한 단계 낮춰요.";
   } else if (severeOverBudget) {
     nextIndex = Math.min(3, currentIndex + 2);
     direction = nextIndex > currentIndex ? "downgraded" : "hold";
-    reasonKo = `프레임 타임(${observedFrameTimeMs}ms)이 예산(${frameBudgetMs}ms)의 160%를 초과해 2단계 즉시 강등합니다.`;
+    reasonKo = `프레임 타임(${observedFrameTimeMs}ms)이 예산(${frameBudgetMs}ms)의 160%를 초과해 2단계 즉시 강등해요.`;
   } else if (moderateOverBudget && overBudgetFrames >= 1) {
     nextIndex = Math.min(3, currentIndex + 1);
     direction = nextIndex > currentIndex ? "downgraded" : "hold";
-    reasonKo = `프레임 타임(${observedFrameTimeMs}ms) 초과로 파티클·그림자·수채화 서브스텝을 1단계 낮춥니다.`;
+    reasonKo = `프레임 타임(${observedFrameTimeMs}ms) 초과로 파티클·그림자·수채화 서브스텝을 1단계 낮춰요.`;
   } else if (input.pressureState === "fair") {
     if (currentIndex === 0 && observedFrameTimeMs > frameBudgetMs * 0.92) {
       nextIndex = 1;
       direction = "downgraded";
-      reasonKo = "Compute Pressure fair 상태에서 프레임 여유가 좁아 L1 하이 등급으로 선제 조정합니다.";
+      reasonKo = "Compute Pressure fair 상태에서 프레임 여유가 좁아 L1 하이 등급으로 선제 조정해요.";
     } else {
-      reasonKo = "Compute Pressure fair 상태 — 상승 복구를 보류하고 현재 등급을 유지합니다.";
+      reasonKo = "Compute Pressure가 fair예요. 등급을 올리지 않고 지금 등급을 유지해요.";
     }
   } else if (
     (input.pressureState === "nominal" || input.pressureState === "unavailable")
@@ -219,7 +219,7 @@ export function computeDynamicLodProfile(input: DynamicLodInput): DynamicLodProf
   ) {
     nextIndex = currentIndex - 1;
     direction = "recovered";
-    reasonKo = `안정 프레임 ${stableFrames}회 연속 달성(${observedFrameTimeMs}ms) — 품질을 1단계 점진 복구합니다.`;
+    reasonKo = `안정 프레임을 ${stableFrames}회 연속으로 지켰어요(${observedFrameTimeMs}ms). 품질을 1단계씩 천천히 되돌려요.`;
   }
 
   const tier = LOD_TIER_ORDER[nextIndex] ?? "balanced";

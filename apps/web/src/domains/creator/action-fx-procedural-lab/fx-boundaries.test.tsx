@@ -70,7 +70,7 @@ describe("FX 예제 결과 알림·브라우저 출력", () => {
     render(<StrictMode><Parent /></StrictMode>);
     expect(calls).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId("parent-count").textContent).toBe("1");
-    expect(screen.getByTestId("fx-scope-notice").textContent).toContain("고정 원형");
+    expect(screen.getByTestId("fx-scope-notice").textContent).toContain("직접 지정한 원형 마스크");
   });
 
   it("자동 알림 대기 중 중복을 막고 거절 후 최신 수신자로 같은 레이어를 재시도한다", async () => {

@@ -288,7 +288,7 @@ export class StudioToneArtifactWorkerRequiredError extends Error {
   readonly code = "STUDIO_TONE_ARTIFACT_WORKER_REQUIRED";
 
   constructor() {
-    super("이 톤·압축 정리 필터는 큰 이미지에서 CPU Worker가 필요합니다.");
+    super("이 톤·압축 정리 필터는 큰 이미지에서 CPU Worker가 필요해요.");
     this.name = "StudioToneArtifactWorkerRequiredError";
   }
 }

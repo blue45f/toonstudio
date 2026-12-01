@@ -125,14 +125,14 @@ export function scanFiveBlindSpotAxes(
       labelKo: "숨은 전환 비용",
       score100: hasCostSignal ? 92 : 81,
       headlineKo: `겉으로 안 보이는 ${topic} 초기 4주 재교육·컨텍스트 전환 비용`,
-      summaryKo: `도입 비용만 계산하고 기존 숙련 공정과의 병행 기간에 발생하는 산출량 저하를 빠뜨리는 사각지대입니다. ${decon.survivorshipBiasNoteKo}`,
+      summaryKo: `도입 비용만 계산하고 기존 숙련 공정과의 병행 기간에 발생하는 산출량 저하를 빠뜨리는 사각지대예요. ${decon.survivorshipBiasNoteKo}`,
     },
     {
       axis: "legal-ip-risk",
       labelKo: "저작권·권리 정합성",
       score100: hasIpSignal ? 94 : 78,
-      headlineKo: `상용 납품 직전에 발목 잡는 ${topic} 에셋 출처·2차 판권 계약 공백`,
-      summaryKo: `제작 속도만 높였다가 외부 라이선스 증빙과 2차 저작물 권리 범위가 비어 납품이 보류되는 리스크를 점검합니다.`,
+      headlineKo: `상용 납품 직전에 발목 잡는 ${topic} 소재 출처·2차 판권 계약 공백`,
+      summaryKo: `제작 속도만 높였다가 외부 라이선스 증빙과 2차 저작물 권리 범위가 비어 납품이 보류되는 리스크를 점검해요.`,
     },
     {
       axis: "org-politics",
@@ -146,7 +146,7 @@ export function scanFiveBlindSpotAxes(
       labelKo: "국내 시장 비대칭",
       score100: bundle.isForeignContext ? 93 : 76,
       headlineKo: `해외 베스트 프랙티스를 국내 주간 마감 체계에 그대로 옮길 때 깨지는 지점`,
-      summaryKo: `국내 플랫폼의 주간 연재 호흡, 고밀도 모바일 세로 스크롤 규격, 승인 문화를 반영해 적용 조건을 재설계해야 합니다.`,
+      summaryKo: `국내 플랫폼의 주간 연재 호흡, 고밀도 모바일 세로 스크롤 규격, 승인 문화를 반영해 적용 조건을 재설계해야 해요.`,
     },
   ];
 
@@ -170,7 +170,7 @@ export function generateFiveOrthogonalLenses(
   const topic = bundle.primaryTopic;
   const isLowDensity = bundle.densityTier === "low-density";
   const lowDensityReinforcementKo = isLowDensity
-    ? "원문이 짧은 단문·인용구이므로 표면 재진술을 피하고 현장에서 실패하는 경계 조건과 반대 사례를 보강했습니다."
+    ? "원문이 짧은 단문·인용구이므로 표면 재진술을 피하고 현장에서 실패하는 경계 조건과 반대 사례를 보강했어요."
     : undefined;
 
   const metricsText =
@@ -185,13 +185,13 @@ export function generateFiveOrthogonalLenses(
   };
 
   const contrarianAngleByMode: Record<ContrarianIntensityMode, string> = {
-    "conditional-nuance": `무조건적인 찬반 대신 팀 규모와 숙련도 경계를 세분화합니다. ${decon.boundaryConditionKo}`,
-    "root-cause-flip": `흔히 기능을 더 얹으면 해결된다고 보지만 실제 병목은 ${decon.concreteBehaviorTerms[0] ?? "공정 간 핸드오프"}입니다. ${decon.boundaryConditionKo}`,
-    "priority-inversion": `실행 순서를 뒤집어 산출량 확대보다 검수 반려 기준 합의를 첫 단계에 배치합니다. ${decon.logicalLeapKo}을 먼저 교정합니다.`,
+    "conditional-nuance": `무조건적인 찬반 대신 팀 규모와 숙련도 경계를 세분화해요. ${decon.boundaryConditionKo}`,
+    "root-cause-flip": `흔히 기능을 더 얹으면 해결된다고 보지만 실제 병목은 ${decon.concreteBehaviorTerms[0] ?? "공정 간 핸드오프"}에 있어요. ${decon.boundaryConditionKo}`,
+    "priority-inversion": `실행 순서를 뒤집어 산출량 확대보다 검수 반려 기준 합의를 첫 단계에 배치해요. ${decon.logicalLeapKo}을 먼저 교정해요.`,
   };
 
   const regulatedSafetyNoteKo = isRegulated
-    ? `민감 도메인(${bundle.regulatedDomain}) 안전선 적용: 의학적·법률적·투자 자문 단정을 배제하고 제도·운영 절차의 조건부 한계만 다룹니다.`
+    ? `민감 도메인(${bundle.regulatedDomain}) 안전선 적용: 의학적·법률적·투자 자문 단정을 배제하고 제도·운영 절차의 조건부 한계만 다뤄요.`
     : undefined;
 
   const contrarianCard: FreshIdeaLensCardV2 = {
@@ -218,7 +218,7 @@ export function generateFiveOrthogonalLenses(
     labelKo: "경험담 오프닝",
     labelEn: "Personal Story Hook",
     headlineKo: `${topic} 체크리스트에서 불필요한 3단계를 덜어낸 첫 주에 벌어진 일`,
-    angleKo: `가짜 무용담 대신 본인의 실제 전환 장면을 채워 넣는 4박자 회고 구조입니다. ${decon.invertedMetaphorKo}`,
+    angleKo: `가짜 무용담 대신 본인의 실제 전환 장면을 채워 넣는 4박자 회고 구조예요. ${decon.invertedMetaphorKo}`,
     effortTagKo: "20분 회고 에세이",
     experienceSlotPromptKo: `[실제 경험 슬롯: ${topic} 작업을 진행하며 수동 재작업 때문에 마감 직전 병목을 겪고 규칙을 바꿨던 구체적 사건]`,
     fourBeatArcKo: Object.freeze([
@@ -233,7 +233,7 @@ export function generateFiveOrthogonalLenses(
   };
 
   const lowDensitySkipNoteKo = isLowDensity
-    ? "원문이 짧은 인용구라 무리한 외부 통계 추정을 생략하고, 내일 당장 직접 측정할 수 있는 현장 관찰 지표 2건으로 전환했습니다."
+    ? "원문이 짧은 인용구라 무리한 외부 통계 추정을 생략하고, 내일 당장 직접 측정할 수 있는 현장 관찰 지표 2건으로 전환했어요."
     : undefined;
 
   const dataCard: FreshIdeaLensCardV2 = bundle.isDataHeavy
@@ -243,7 +243,7 @@ export function generateFiveOrthogonalLenses(
         labelKo: "데이터 검증",
         labelEn: "Data & Evidence",
         headlineKo: `숫자(${metricsText}) 이면에서 현장 작업자의 1시간을 갉아먹던 숨은 병목 해부`,
-        angleKo: `원문이 이미 수치 중심이므로 통계를 더 얹지 않고, 핵심 수치 1건(${bundle.extractedMetrics[0] ?? "핵심 지표"})을 만들어낸 현장 행동 패턴을 미시 사례로 역추적합니다. 상관관계를 인과로 과장하지 않도록 표본 조건을 함께 명시합니다.`,
+        angleKo: `원문이 이미 수치 중심이므로 통계를 더 얹지 않고, 핵심 수치 1건(${bundle.extractedMetrics[0] ?? "핵심 지표"})을 만들어낸 현장 행동 패턴을 미시 사례로 역추적해요. 상관관계를 인과로 과장하지 않도록 표본 조건을 함께 명시해요.`,
         effortTagKo: "30분 미시 케이스",
         dataFlipToMicroStory: true,
         retrievalPlaceholdersKo: Object.freeze([
@@ -258,7 +258,7 @@ export function generateFiveOrthogonalLenses(
         labelKo: "데이터 검증",
         labelEn: "Data & Evidence",
         headlineKo: `감각적 논쟁 대신 주간 수정 리드타임과 검수 반려율로 검증하는 ${topic} 효율`,
-        angleKo: `${decon.logicalLeapKo}을 바로잡기 위해 실제 측정 지표(${metricsText})를 전후 대조합니다. 표본 조건과 팀 규모 차이를 분리해 상관관계 왜곡을 차단합니다.`,
+        angleKo: `${decon.logicalLeapKo}을 바로잡기 위해 실제 측정 지표(${metricsText})를 전후 대조해요. 표본 조건과 팀 규모 차이를 분리해 상관관계 왜곡을 차단해요.`,
         effortTagKo: "35분 리서치·지표",
         dataFlipToMicroStory: false,
         lowDensitySkipNoteKo,
@@ -276,20 +276,20 @@ export function generateFiveOrthogonalLenses(
     labelKo: "실전 플레이북",
     labelEn: "Practical Playbook",
     headlineKo: `전사 결재 없이 오늘 오후 30분 안에 끝내는 ${topic} 기준선 점검표`,
-    angleKo: `개인 또는 소팀 권한으로 당장 실행해 산출물을 손에 쥐는 3단계 실행안입니다. ${isLowDensity ? "짧은 원문의 공백을 메우기 위해 단계별 실패 역지표를 함께 제시합니다." : ""}`.trim(),
+    angleKo: `개인 또는 소팀 권한으로 당장 실행해 산출물을 손에 쥐는 3단계 실행안이에요. ${isLowDensity ? "짧은 원문의 공백을 메우기 위해 단계별 실패 역지표를 함께 제시해요." : ""}`.trim(),
     effortTagKo: "25분 실전 가이드",
     lowDensityReinforcementKo,
     playbookStepsKo: Object.freeze([
       {
-        actionKo: "30분 진단: 최근 완료한 작업물 3건에서 가장 오래 걸린 수정 구간 1곳만 표시합니다.",
+        actionKo: "30분 진단: 최근 완료한 작업물 3건에서 가장 오래 걸린 수정 구간 1곳만 표시해요.",
         doneCriteriaKo: "완료 기준 (Done): 반복 병목 Top 1과 평균 소요시간(분) 메모 1장 확보",
       },
       {
-        actionKo: "기준선 잠금: 팀 내 임의 변형이 잦은 핵심 규격·톤 파라미터 2개만 기본값으로 고정합니다.",
+        actionKo: "기준선 잠금: 팀 내 임의 변형이 잦은 핵심 규격·톤 파라미터 2개만 기본값으로 고정해요.",
         doneCriteriaKo: "완료 기준 (Done): 팀 공용 프리셋 또는 5줄 체크리스트 문서 저장",
       },
       {
-        actionKo: "1회 파일럿 검증: 다음 1건에 새 규칙을 적용해 수정 횟수와 검수 통과 여부를 기록합니다.",
+        actionKo: "1회 파일럿 검증: 다음 1건에 새 규칙을 적용해 수정 횟수와 검수 통과 여부를 기록해요.",
         doneCriteriaKo: "완료 기준 (Done): 전후 리드타임 비교표 1행 및 다음 주 유지/폐기 판정 완료",
       },
     ]),
@@ -353,7 +353,7 @@ export const EXTENDED_LENS_PACK: readonly ExtendedLensDefinition[] = Object.free
       labelKo: "역사적 평행이론",
       labelEn: "Historical Parallel",
       headlineKo: `${b.primaryTopic} 전환기가 DTP·컨테이너 표준화 초기와 닮은 구조`,
-      angleKo: `과거 산업 전환기에도 승자는 도구 제작사가 아니라 표준 포맷과 검수 규격을 선점한 쪽이었습니다. ${d.boundaryConditionKo}`,
+      angleKo: `과거 산업 전환기에도 승자는 도구 제작사가 아니라 표준 포맷과 검수 규격을 선점한 쪽이었어요. ${d.boundaryConditionKo}`,
       effortTagKo: "35분 비교 칼럼",
       preservedUrls: b.preservedUrls,
     }),
@@ -370,7 +370,7 @@ export const EXTENDED_LENS_PACK: readonly ExtendedLensDefinition[] = Object.free
       labelKo: "안티 패턴 부검",
       labelEn: "Failure Autopsy",
       headlineKo: `${b.primaryTopic} 조언을 어설프게 따라 하다 마감 직전 무너지는 3가지 패턴`,
-      angleKo: `${d.survivorshipBiasNoteKo} 기준선 미고정, 예외 케이스 방치, 사후 검수 누락이 연쇄 붕괴를 부릅니다.`,
+      angleKo: `${d.survivorshipBiasNoteKo} 기준선 미고정, 예외 케이스 방치, 사후 검수 누락이 연쇄 붕괴를 불러요.`,
       effortTagKo: "25분 실패 부검",
       preservedUrls: b.preservedUrls,
     }),
@@ -387,7 +387,7 @@ export const EXTENDED_LENS_PACK: readonly ExtendedLensDefinition[] = Object.free
       labelKo: "이종 산업 비유",
       labelEn: "Cross-Domain Analogy",
       headlineKo: `항공기 이륙 전 체크리스트와 주방 브리게이드로 풀어낸 ${b.primaryTopic} 작동 원리`,
-      angleKo: `${d.invertedMetaphorKo} 전문 주방이 피크 타임에 레시피를 즉흥 변경하지 않듯, 창작 공정도 사전 준비와 실행을 분리해야 합니다.`,
+      angleKo: `${d.invertedMetaphorKo} 전문 주방이 피크 타임에 레시피를 즉흥 변경하지 않듯, 창작 공정도 사전 준비와 실행을 분리해야 해요.`,
       effortTagKo: "20분 비유 에세이",
       preservedUrls: b.preservedUrls,
     }),
@@ -404,7 +404,7 @@ export const EXTENDED_LENS_PACK: readonly ExtendedLensDefinition[] = Object.free
       labelKo: "3년 뒤 미래 역산",
       labelEn: "3-Year Backcast",
       headlineKo: `2029년 시점에서 되돌아보면 지금 ${b.primaryTopic} 논쟁의 80%는 과도기 소음이다`,
-      angleKo: `3년 뒤 기본 인프라가 된 상태에서 살아남는 경쟁력은 툴 숙련도가 아니라 ${d.concreteBehaviorTerms[0] ?? "품질 기준선 설계"} 역량입니다.`,
+      angleKo: `3년 뒤 기본 인프라가 된 상태에서 살아남는 경쟁력은 툴 숙련도가 아니라 ${d.concreteBehaviorTerms[0] ?? "품질 기준선 설계"} 역량이에요.`,
       effortTagKo: "30분 전망 글",
       preservedUrls: b.preservedUrls,
     }),
@@ -421,7 +421,7 @@ export const EXTENDED_LENS_PACK: readonly ExtendedLensDefinition[] = Object.free
       labelKo: "비용·단위경제 해부",
       labelEn: "Unit Economics Lens",
       headlineKo: `도입 라이선스 비용보다 4배 크게 작용하는 ${b.primaryTopic} 전환·재교육 단위경제`,
-      angleKo: `겉으로 보이는 구독료보다 팀원 1인당 학습 곡선과 초기 4주간의 산출량 저하를 손익분기점 계산식에 넣어야 정확한 ROI가 나옵니다.`,
+      angleKo: `겉으로 보이는 구독료보다 팀원 1인당 학습 곡선과 초기 4주간의 산출량 저하를 손익분기점 계산식에 넣어야 정확한 ROI가 나와요.`,
       effortTagKo: "40분 재무 분석",
       retrievalPlaceholdersKo: Object.freeze(["[팀원 1인당 시간당 인건비(원) 및 초기 적응 기간(주)]"]),
       preservedUrls: b.preservedUrls,
@@ -439,7 +439,7 @@ export const EXTENDED_LENS_PACK: readonly ExtendedLensDefinition[] = Object.free
       labelKo: "초심자 오해 교정",
       labelEn: "Myth vs. Reality",
       headlineKo: `${b.primaryTopic} 입문자가 가장 먼저 믿었다가 3개월 뒤 버리는 오해 3가지`,
-      angleKo: `${d.unspokenAssumptionsKo[0]}와 현장 실무의 실제 제약 조건을 1:1 대조해 시행착오 기간을 줄입니다.`,
+      angleKo: `${d.unspokenAssumptionsKo[0]}와 현장 실무의 실제 제약 조건을 1:1 대조해 시행착오 기간을 줄여요.`,
       effortTagKo: "20분 대조표",
       preservedUrls: b.preservedUrls,
     }),
@@ -456,7 +456,7 @@ export const EXTENDED_LENS_PACK: readonly ExtendedLensDefinition[] = Object.free
       labelKo: "실전 도구 파이프라인",
       labelEn: "Workflow & Stack",
       headlineKo: `${b.primaryTopic} 개념을 내일 업무에 바로 꽂는 최소 도구 조합과 핸드오프 규칙`,
-      angleKo: `거창한 올인원 교체 대신 입력·검증·배포 3단계 경계에 가벼운 자동 검수 게이트만 끼워 넣는 실전 스택을 정리합니다.`,
+      angleKo: `거창한 올인원 교체 대신 입력·검증·배포 3단계 경계에 가벼운 자동 검수 게이트만 끼워 넣는 실전 스택을 정리해요.`,
       effortTagKo: "30분 스택 가이드",
       preservedUrls: b.preservedUrls,
     }),
@@ -473,7 +473,7 @@ export const EXTENDED_LENS_PACK: readonly ExtendedLensDefinition[] = Object.free
       labelKo: "윤리·역량 트레이드오프",
       labelEn: "Uncomfortable Trade-off",
       headlineKo: `${b.primaryTopic} 자동화로 속도를 얻는 대신 팀이 조용히 잃어가는 주니어 기본기`,
-      angleKo: `${d.secondOrderChainKo} 단기 효율을 높일수록 기초 판단력을 훈련할 기회가 줄어드는 역설을 정면으로 짚습니다.`,
+      angleKo: `${d.secondOrderChainKo} 단기 효율을 높일수록 기초 판단력을 훈련할 기회가 줄어드는 역설을 정면으로 짚어요.`,
       effortTagKo: "35분 성찰 칼럼",
       preservedUrls: b.preservedUrls,
     }),
@@ -490,7 +490,7 @@ export const EXTENDED_LENS_PACK: readonly ExtendedLensDefinition[] = Object.free
       labelKo: "10x·0.1x 스케일 실험",
       labelEn: "10x / 0.1x Scale Test",
       headlineKo: `1인 제작실(0.1x)과 50인 스튜디오(10x)에서 ${b.primaryTopic} 법칙이 정반대로 뒤집히는 순간`,
-      angleKo: `${d.boundaryConditionKo} 규모가 10배 커지면 의사소통 비용이, 10분의 1로 줄면 의사결정 속도가 승부를 가릅니다.`,
+      angleKo: `${d.boundaryConditionKo} 규모가 10배 커지면 의사소통 비용이, 10분의 1로 줄면 의사결정 속도가 승부를 갈라요.`,
       effortTagKo: "25분 스케일 분석",
       preservedUrls: b.preservedUrls,
     }),
@@ -504,27 +504,27 @@ export function recommendExtendedLensSwap(
     return Object.freeze({
       replaceCoreLensId: "personal-story-hook",
       withExtendedLensId: "unit-economics",
-      rationaleKo: "정량 표·보고서 소스이므로 경험담 대신 비용·단위경제 해부(10) 렌즈 결합이 설득력이 높습니다.",
+      rationaleKo: "정량 표·보고서 소스이므로 경험담 대신 비용·단위경제 해부(10) 렌즈 결합이 설득력이 높아요.",
     });
   }
   if (bundle.sourceKindTags.includes("changelog-pr") || bundle.sourceKindTags.includes("meeting-transcript")) {
     return Object.freeze({
       replaceCoreLensId: "personal-story-hook",
       withExtendedLensId: "failure-autopsy",
-      rationaleKo: "릴리즈 로그·회의록은 안티 패턴 부검(07) 렌즈로 실무 리스크를 짚을 때 반응이 좋습니다.",
+      rationaleKo: "릴리즈 로그·회의록은 안티 패턴 부검(07) 렌즈로 실무 리스크를 짚을 때 반응이 좋아요.",
     });
   }
   if (bundle.sourceKindTags.includes("community-comments") || bundle.sourceKindTags.includes("youtube-transcript")) {
     return Object.freeze({
       replaceCoreLensId: "what-they-missed",
       withExtendedLensId: "myth-vs-reality",
-      rationaleKo: "댓글·자막 소스는 초심자 오해 교정(11) 렌즈로 현장 오해를 바로잡을 때 공유율이 높습니다.",
+      rationaleKo: "댓글·자막 소스는 초심자 오해 교정(11) 렌즈로 현장 오해를 바로잡을 때 공유율이 높아요.",
     });
   }
   return Object.freeze({
     replaceCoreLensId: "what-they-missed",
     withExtendedLensId: "scale-10x-01x",
-    rationaleKo: "일반 아티클은 10x·0.1x 스케일 실험(14)을 덧붙이면 조직 규모별 적용 경계가 선명해집니다.",
+    rationaleKo: "일반 아티클은 10x·0.1x 스케일 실험(14)을 덧붙이면 조직 규모별 적용 경계가 선명해져요.",
   });
 }
 

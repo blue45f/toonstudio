@@ -384,7 +384,7 @@ export function analyzeStudioStoryContinuity(
           previous,
           current,
           [previous.costumeId, current.costumeId].filter((id): id is string => id !== null),
-          "의상 변경 근거가 등록되지 않았습니다.",
+          "의상이 바뀐 이유가 등록되지 않았어요.",
           "The costume changed without a registered transition.",
         ));
       }
@@ -396,7 +396,7 @@ export function analyzeStudioStoryContinuity(
           previous,
           current,
           [previous.appearanceId, current.appearanceId].filter((id): id is string => id !== null),
-          "외형 변경 근거가 등록되지 않았습니다.",
+          "외형이 바뀐 이유가 등록되지 않았어요.",
           "The appearance changed without a registered transition.",
         ));
       }
@@ -409,7 +409,7 @@ export function analyzeStudioStoryContinuity(
           previous,
           current,
           healedInjuries,
-          "이전 장면의 부상이 설명 없이 사라졌습니다.",
+          "이전 장면의 부상이 설명 없이 사라졌어요.",
           "An injury disappeared without an explained transition.",
         ));
       }
@@ -422,7 +422,7 @@ export function analyzeStudioStoryContinuity(
           previous,
           current,
           missingProps,
-          "인물이 들고 있던 소품이 설명 없이 사라졌습니다.",
+          "인물이 들고 있던 소품이 설명 없이 사라졌어요.",
           "A carried prop disappeared without an explained transition.",
         ));
       }
@@ -435,7 +435,7 @@ export function analyzeStudioStoryContinuity(
           previous,
           current,
           forgottenFacts,
-          "인물이 이미 알고 있던 정보를 잊은 상태로 바뀌었습니다.",
+          "인물이 이미 알던 정보를 잊은 상태로 바뀌었어요.",
           "The character regressed to not knowing an established fact.",
         ));
       }
@@ -447,7 +447,7 @@ export function analyzeStudioStoryContinuity(
           previous,
           current,
           [previous.locationId, current.locationId].filter((id): id is string => id !== null),
-          "장소 이동 근거가 등록되지 않았습니다.",
+          "장소를 옮긴 이유가 등록되지 않았어요.",
           "The location changed without a registered transition.",
         ));
       }

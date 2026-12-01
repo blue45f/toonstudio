@@ -199,8 +199,8 @@ export function buildStudioPitchPptx(input: StudioPitchPptxInput): Uint8Array {
     .map((slide) => ({ title: slide.title.trim(), body: slide.body.trim() }))
     .filter((slide) => slide.title.length > 0 || slide.body.length > 0)
     .slice(0, 100);
-  if (!title) throw new Error("PPTX 제목이 필요합니다.");
-  if (slides.length === 0) throw new Error("PPTX에 포함할 슬라이드가 필요합니다.");
+  if (!title) throw new Error("PPTX 제목이 필요해요.");
+  if (slides.length === 0) throw new Error("PPTX에 포함할 슬라이드가 필요해요.");
 
   const entries: ZipEntry[] = [
     asEntry("[Content_Types].xml", contentTypes(slides.length)),

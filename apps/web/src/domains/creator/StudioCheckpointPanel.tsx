@@ -78,12 +78,12 @@ function revisionStepSummary(revision: number, baseRevision: number | undefined)
 
 function modeGuideCopy(tab: "local" | "server" | "collab"): string {
   if (tab === "local") {
-    return "이 기기 저장은 현재 브라우저 전용 스냅샷입니다. ‘이 시점 복원’을 누르면 바로 덮어쓰지 않고 확인 창이 먼저 열립니다(페이지는 ⌘Z 가능 · 제목·마스터 등 문서 정보는 체크포인트 값으로 교체).";
+    return "이 기기 저장은 지금 브라우저에만 남는 스냅샷이에요. ‘이 시점 복원’을 누르면 바로 덮어쓰지 않고 확인 창이 먼저 열려요. 페이지는 ⌘Z로 되돌릴 수 있지만, 제목과 마스터 같은 문서 정보는 체크포인트 값으로 바뀌어요.";
   }
   if (tab === "server") {
-    return "계정 기록은 서버 저장마다 자동 누적됩니다. ‘변경 검토’는 현재 원고를 바꾸지 않는 읽기 전용 비교이며, 복원 확정 시 현재 편집본을 이 기기에 자동 백업한 뒤 새 저장 버전으로 기록합니다.";
+    return "계정 기록은 서버에 저장할 때마다 자동으로 쌓여요. ‘변경 검토’는 현재 원고를 바꾸지 않고 비교만 해요. 복원을 확정하면 지금 편집본을 이 기기에 자동으로 백업한 뒤 새 저장 버전으로 기록해요.";
   }
-  return "협업 워크벤치는 이 기기 보관본과 서버 버전을 현재 원고 변경 없이 나란히 대조합니다.";
+  return "협업 워크벤치는 현재 원고를 바꾸지 않고 이 기기 보관본과 서버 버전을 나란히 비교해요.";
 }
 
 function projectPageLabels(project: StudioProjectFile): Readonly<Record<string, string>> {
@@ -418,8 +418,8 @@ export function StudioCheckpointPanel({
   ];
   const collabPlaceholder: CompareVersion = {
     id: "collab-empty",
-    label: "비교할 버전이 없습니다",
-    note: "저장 기록을 하나 이상 만들면 두 버전을 나란히 비교할 수 있습니다.",
+    label: "비교할 버전이 없어요",
+    note: "저장 기록을 하나 이상 만들면 두 버전을 나란히 비교할 수 있어요.",
   };
   const collabPair = {
     left: collabVersions[0] ?? collabPlaceholder,
@@ -443,7 +443,7 @@ export function StudioCheckpointPanel({
           <div className="min-w-0 flex-1">
             <h2 id={dialogTitleId} className="text-base font-bold tracking-tight text-fg">저장 기록</h2>
             <p id={dialogDescriptionId} className="mt-0.5 text-xs leading-relaxed text-fg-3">
-              지금 그림을 남겨 두거나 이전 시점을 안전하게 검토·복원할 수 있어요. 이 기기 보관본과 계정 서버 버전을 구분해 보여 드립니다.
+              지금 그림을 남겨 두거나 이전 시점을 안전하게 검토·복원할 수 있어요. 이 기기 보관본과 계정 서버 버전을 나눠서 보여 드려요.
             </p>
           </div>
           <button
@@ -682,7 +682,7 @@ export function StudioCheckpointPanel({
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-semibold tabular-nums text-fg">현재 서버 저장 #{serverCurrentRevision}</p>
                   <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-                    저장마다 자동 생성하며 최신 20개를 보존합니다. 다른 창이 먼저 저장하면 덮어쓰지 않고 충돌을 알려요.
+                    저장할 때마다 자동으로 만들고 최신 20개를 보관해요. 다른 창이 먼저 저장하면 덮어쓰지 않고 충돌을 알려요.
                   </p>
                 </div>
                 <button
@@ -703,7 +703,7 @@ export function StudioCheckpointPanel({
                   <div>
                     <Cloud size={24} className="mx-auto text-fg-3" aria-hidden />
                     <p className="mt-2 text-sm font-semibold text-fg-2">{panelStatusText("studio.panelStatus.checkpoint.serverEmpty", "아직 서버에 저장된 버전이 없어요")}</p>
-                    <p className="mt-1 text-xs text-fg-3">로그인한 작품을 저장하면 서버 버전이 자동으로 기록됩니다.</p>
+                    <p className="mt-1 text-xs text-fg-3">로그인한 작품을 저장하면 서버 버전이 자동으로 기록돼요.</p>
                   </div>
                 </div>
               ) : (
@@ -749,8 +749,8 @@ export function StudioCheckpointPanel({
 
         <p className="shrink-0 border-t border-line px-4 py-2 text-xs leading-relaxed text-fg-3">
           {visibleTab === "local"
-            ? `이 기기에 저장은 기기 변경에 유지되지 않으므로 JSON 또는 프로젝트 백업 파일도 함께 보관하세요. 최신 ${STUDIO_CHECKPOINT_LIMIT}개까지 저장합니다.`
-            : "서버 복원은 기존 기록을 덮어쓰지 않고 새 저장 버전으로 기록됩니다. 작품 소유자에게만 목록과 내용이 열립니다."}
+            ? `이 기기에 저장한 기록은 기기를 바꾸면 따라오지 않으니 JSON이나 프로젝트 백업 파일도 함께 보관하세요. 최신 ${STUDIO_CHECKPOINT_LIMIT}개까지 저장해요.`
+            : "서버 복원은 기존 기록을 덮어쓰지 않고 새 저장 버전으로 남아요. 목록과 내용은 작품 소유자만 볼 수 있어요."}
         </p>
         </div>
         )}

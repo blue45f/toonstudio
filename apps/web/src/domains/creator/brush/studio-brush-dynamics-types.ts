@@ -242,6 +242,16 @@ export interface StudioBrushDynamicsSettings {
   stampsPerPosition?: number;
   /** Seeded per-position variation of `stampsPerPosition` (0..1); at 1 a position stamps 1..count. */
   stampsPerPositionJitter?: number;
+  /** Procreate Fall Off 0..1 (studio-brush-stroke-falloff). */
+  strokeFalloff?: number;
+  /** Krita Smooth Pressure-style smoothing 0..1 (studio-brush-pressure-smoothing). */
+  pressureSmoothing?: number;
+  /** Procreate Jitter Lateral·Linear shares 0..1 of the scatter disk (studio-brush-dynamics-scatter-count). */
+  scatterLateral?: number;
+  scatterLinear?: number;
+  /** Procreate Flip X·Y / Photoshop Flip Jitter: chance 0..1 that a dab mirrors its tip (studio-brush-tip-flip). */
+  tipFlipX?: number;
+  tipFlipY?: number;
   /** Shared start/end taper applied after property mappings. */
   taper?: StudioBrushTaperSettings | null;
   /** PNG-alpha tip stamp shape (procedural or custom alpha map). */
@@ -561,6 +571,16 @@ export interface NormalizedStudioBrushDynamicsSettings {
   stampsPerPosition?: number;
   /** 0..1; omitted at zero. Kept while the count is 1 so the editor can remember it. */
   stampsPerPositionJitter?: number;
+  /** 0..1; omitted at zero. */
+  strokeFalloff?: number;
+  /** 0..1; omitted at zero. */
+  pressureSmoothing?: number;
+  /** 0..1; omitted at 1 (round scatter). */
+  scatterLateral?: number;
+  scatterLinear?: number;
+  /** 0..1; omitted at 0. */
+  tipFlipX?: number;
+  tipFlipY?: number;
   taper: NormalizedStudioBrushTaperSettings;
   tip: NormalizedStudioBrushTipSettings;
   colorDynamics: NormalizedStudioBrushColorDynamicsSettings;
@@ -730,6 +750,9 @@ export interface StudioDynamicBrushDab {
   scatter: number;
   angle: number;
   roundness: number;
+  /** Present (true) only when this dab mirrors its tip horizontally / vertically (studio-brush-tip-flip). */
+  flipX?: boolean;
+  flipY?: boolean;
   /** Mix weight 0..1 toward the brush's second colour (CSP sub colour, Procreate colour pressure/tilt). */
   subColorMix?: number;
   /** CSP per-stroke HSV shift plus the Procreate pen-input hue/saturation/lightness shift. */

@@ -97,7 +97,7 @@ function ReviewEditor({
       return;
     }
     if (approvalRequired && status === "resolved" && !canApprove) {
-      setError("승인 필수 검수는 승인 권한이 있는 구성원만 해결할 수 있습니다.");
+      setError("승인 필수 검수는 승인 권한이 있는 구성원만 해결할 수 있어요.");
       return;
     }
     onCommit((current) => ({
@@ -115,14 +115,14 @@ function ReviewEditor({
             approvalRequired,
           }
         : candidate),
-    }), `“${nextTitle}” 검수 항목을 저장했습니다.`);
+    }), `“${nextTitle}” 검수 항목을 저장했어요.`);
     setError(null);
   };
 
   const toggleResolved = () => {
     const resolving = issue.status === "open";
     if (resolving && issue.approvalRequired && !canApprove) {
-      setError("승인 필수 검수는 승인 권한이 있는 구성원만 해결할 수 있습니다.");
+      setError("승인 필수 검수는 승인 권한이 있는 구성원만 해결할 수 있어요.");
       return;
     }
     onCommit((current) => ({
@@ -130,14 +130,14 @@ function ReviewEditor({
       reviews: current.reviews.map((candidate) => candidate.id === issue.id
         ? { ...candidate, status: resolving ? "resolved" : "open" }
         : candidate),
-    }), resolving ? "검수 항목을 해결했습니다." : "검수 항목을 다시 열었습니다.");
+    }), resolving ? "검수 항목을 해결했어요." : "검수 항목을 다시 열었어요.");
   };
 
   const remove = () => {
     onCommit((current) => ({
       ...current,
       reviews: current.reviews.filter((candidate) => candidate.id !== issue.id),
-    }), `“${issue.title}” 검수 항목을 삭제했습니다.`);
+    }), `“${issue.title}” 검수 항목을 삭제했어요.`);
   };
 
   return (

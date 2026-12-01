@@ -222,7 +222,7 @@ function checkLightingContinuity(
       severity,
       titleKo: `주광원 방향 급변 (${roundedDelta}° 이탈)`,
       titleEn: `Key light azimuth jump (${roundedDelta}° shift)`,
-      detailKo: `같은 씬(${cut.sceneNameKo})에서 #${anchor.cutNumber}컷(${prevAz}°) 대비 #${cut.cutNumber}컷 주광원 방위각이 ${currAz}°로 ${roundedDelta}° 급변했습니다(허용 ${config.maxLightAzimuthJumpDeg}° 미만).`,
+      detailKo: `같은 씬(${cut.sceneNameKo})에서 주광원 방위각이 #${anchor.cutNumber}컷(${prevAz}°)에서 #${cut.cutNumber}컷(${currAz}°)으로 ${roundedDelta}°나 갑자기 바뀌었어요(허용 ${config.maxLightAzimuthJumpDeg}° 미만).`,
       detailEn: `Within ${cut.sceneNameEn}, key light azimuth jumped from ${prevAz}° (Cut #${anchor.cutNumber}) to ${currAz}° (Cut #${cut.cutNumber}), a ${roundedDelta}° shift (limit < ${config.maxLightAzimuthJumpDeg}°).`,
       metrics: {
         previousAzimuthDeg: prevAz,
@@ -277,7 +277,7 @@ function checkPropContinuity(
             character: char,
             titleKo: `${char.nameKo} · ${prevProp.labelKo} 소품 증발`,
             titleEn: `${char.nameEn} · ${prevProp.labelEn} vanished`,
-            detailKo: `#${tracker.sceneCutNumber}컷에서 착용 중이던 ${prevProp.labelKo}(${meta.ko})가 같은 씬 #${cut.cutNumber}컷에서 이유 없이 사라졌습니다.`,
+            detailKo: `#${tracker.sceneCutNumber}컷에서 착용 중이던 ${prevProp.labelKo}(${meta.ko})가 같은 씬 #${cut.cutNumber}컷에서 이유 없이 사라졌어요.`,
             detailEn: `${prevProp.labelEn} (${meta.en}) worn in Cut #${tracker.sceneCutNumber} disappeared without a story cue in Cut #${cut.cutNumber}.`,
             metrics: {
               propKind: prevProp.kind,
@@ -311,7 +311,7 @@ function checkPropContinuity(
           character: char,
           titleKo: `${char.nameKo} · ${currProp.labelKo} 돌연 출현`,
           titleEn: `${char.nameEn} · ${currProp.labelEn} appeared suddenly`,
-          detailKo: `#${tracker.sceneCutNumber}컷에 없던 ${currProp.labelKo}(${meta.ko})가 같은 씬 #${cut.cutNumber}컷에 착용 이벤트 없이 갑작스레 등장했습니다.`,
+          detailKo: `#${tracker.sceneCutNumber}컷에 없던 ${currProp.labelKo}(${meta.ko})가 같은 씬 #${cut.cutNumber}컷에 착용 이벤트 없이 갑작스레 등장했어요.`,
           detailEn: `${currProp.labelEn} (${meta.en}) was absent in Cut #${tracker.sceneCutNumber} but appeared abruptly in Cut #${cut.cutNumber}.`,
           metrics: {
             propKind: currProp.kind,
@@ -357,7 +357,7 @@ function checkPropContinuity(
             character: char,
             titleKo: `${char.nameKo} · 영구 표식(${prevProp.labelKo}) 누락`,
             titleEn: `${char.nameEn} · Permanent mark (${prevProp.labelEn}) missing`,
-            detailKo: `#${existingPerm.cutNumber}컷부터 유지되던 ${prevProp.labelKo}(${meta.ko})가 씬 전환 후 #${cut.cutNumber}컷에서 누락되었습니다.`,
+            detailKo: `#${existingPerm.cutNumber}컷부터 유지되던 ${prevProp.labelKo}(${meta.ko})가 씬 전환 후 #${cut.cutNumber}컷에서 누락됐어요.`,
             detailEn: `Permanent ${prevProp.labelEn} (${meta.en}) from Cut #${existingPerm.cutNumber} is missing after scene change in Cut #${cut.cutNumber}.`,
             metrics: {
               propKind: prevProp.kind,
@@ -427,7 +427,7 @@ function checkLeftRightFlipContinuity(
           character: char,
           titleKo: `${char.nameKo} · ${flipInfo.labelKo} 좌우 반전`,
           titleEn: `${char.nameEn} · ${flipInfo.labelEn} flipped L↔R`,
-          detailKo: `#${tracker.lastNonMirrorCutNumber}컷에서 ${formatSideKo(prevProp.side)}이던 ${currProp.labelKo}가 #${cut.cutNumber}컷에서 ${formatSideKo(currProp.side)}으로 뒤집혔습니다.`,
+          detailKo: `#${tracker.lastNonMirrorCutNumber}컷에서 ${formatSideKo(prevProp.side)}이던 ${currProp.labelKo}가 #${cut.cutNumber}컷에서 ${formatSideKo(currProp.side)}으로 뒤집혔어요.`,
           detailEn: `${currProp.labelEn} moved from ${formatSideEn(prevProp.side)} (Cut #${tracker.lastNonMirrorCutNumber}) to ${formatSideEn(currProp.side)} (Cut #${cut.cutNumber}).`,
           metrics: {
             propKind: currProp.kind,
@@ -512,7 +512,7 @@ function checkLeftRightFlipContinuity(
           character: char,
           titleKo: `${char.nameKo} · ${trait.labelKo} 좌우 반전`,
           titleEn: `${char.nameEn} · ${trait.labelEn} flipped L↔R`,
-          detailKo: `#${tracker.lastNonMirrorCutNumber}컷 기준 ${formatSideKo(prevVal)} ${trait.labelKo}가 #${cut.cutNumber}컷에서 ${formatSideKo(currVal)}으로 뒤집혔습니다.`,
+          detailKo: `#${tracker.lastNonMirrorCutNumber}컷 기준 ${formatSideKo(prevVal)} ${trait.labelKo}가 #${cut.cutNumber}컷에서 ${formatSideKo(currVal)}으로 뒤집혔어요.`,
           detailEn: `${trait.labelEn} flipped from ${formatSideEn(prevVal)} (Cut #${tracker.lastNonMirrorCutNumber}) to ${formatSideEn(currVal)} (Cut #${cut.cutNumber}).`,
           metrics: { previousSide: prevVal, currentSide: currVal },
           patchSummaryKo: `#${cut.cutNumber}컷 ${char.nameKo} ${trait.labelKo}를 ${formatSideKo(prevVal)}으로 복원`,
@@ -623,7 +623,7 @@ function checkColorContinuity(
           character: char,
           titleKo: `${char.nameKo} · ${s.labelKo} 색감 급변 (ΔE00 ${roundedDelta.toFixed(1)})`,
           titleEn: `${char.nameEn} · ${s.labelEn} color shift (ΔE00 ${roundedDelta.toFixed(1)})`,
-          detailKo: `#${tracker.colorBaselineCutNumber}컷(${formatOklchSummary(s.prevColor)}) 대비 #${cut.cutNumber}컷 ${s.labelKo} OKLCH 색차가 ΔE00 ${roundedDelta.toFixed(2)}로 임계치(${s.threshold})를 초과했습니다.`,
+          detailKo: `#${tracker.colorBaselineCutNumber}컷(${formatOklchSummary(s.prevColor)}) 대비 #${cut.cutNumber}컷 ${s.labelKo} OKLCH 색차가 ΔE00 ${roundedDelta.toFixed(2)}로 임계치(${s.threshold})를 초과했어요.`,
           detailEn: `${s.labelEn} OKLCH shifted from Cut #${tracker.colorBaselineCutNumber} (${formatOklchSummary(s.prevColor)}) by ΔE00 ${roundedDelta.toFixed(2)} in Cut #${cut.cutNumber} (limit ${s.threshold}).`,
           metrics: {
             colorSlot: s.slot,

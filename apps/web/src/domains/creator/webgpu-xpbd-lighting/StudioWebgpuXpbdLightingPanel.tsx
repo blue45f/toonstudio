@@ -333,7 +333,7 @@ export function StudioWebgpuXpbdLightingPanel({
             <h2>CPU XPBD 물리·SDF 광원 프리뷰 · WGSL 구조 검사</h2>
           </div>
           <p className="text-xs text-fg-2">
-            예제 리그의 물리와 광원을 CPU에서 계산합니다. 실제 VRM·원고에는 반영하지 않으며 GPU 셰이더는 실행하지 않습니다.
+            예제 리그의 물리와 광원을 CPU에서 계산해요. 실제 VRM이나 원고에는 반영하지 않고, GPU 셰이더도 실행하지 않아요.
           </p>
         </div>
 

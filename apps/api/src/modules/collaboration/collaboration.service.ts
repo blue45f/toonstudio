@@ -53,7 +53,7 @@ export class CollaborationService {
     catch (error) {
       if (error instanceof HttpException) throw error;
       this.logger.warn("Collaboration persistence unavailable; request was not acknowledged as successful.");
-      throw new ServiceUnavailableException("구인·의뢰 저장소에 연결하지 못했어요. 등록·지원 완료로 처리되지 않았습니다. 잠시 후 다시 시도해 주세요.");
+      throw new ServiceUnavailableException("구인·의뢰 저장소에 연결하지 못했어요. 등록·지원 완료로 처리되지 않았어요. 잠시 후 다시 시도해 주세요.");
     }
   }
   async list(raw: Record<string, unknown>, viewerId?: string) {

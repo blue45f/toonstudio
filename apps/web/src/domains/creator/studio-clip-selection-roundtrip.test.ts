@@ -136,7 +136,7 @@ describe("selection projection keeps strict JSON storage", () => {
     expect(source).toStrictEqual(before);
     expect(Object.getPrototypeOf((prepared as { metadata: object }).metadata)).toBe(Object.prototype);
     const clip = { id: "clip", name: "clip", createdAt: 1, els: [source] };
-    expect(() => clipRuntime.serializeStudioSavedClipLibrary([clip])).toThrow(/canonical JSON/);
+    expect(() => clipRuntime.serializeStudioSavedClipLibrary([clip])).toThrow(/표준 JSON/);
     expect(() => clipRuntime.serializeStudioSavedClipLibrary([{ ...clip, els: [prepared] }])).not.toThrow();
   });
 

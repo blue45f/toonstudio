@@ -55,7 +55,7 @@ describe("StudioFigmaDesignPanel production multi-selection", () => {
     expect(rotation.disabled).toBe(false);
     // A marquee stores no shared angle, so the box is an increment that reads 0.
     expect(rotation.value).toBe("0");
-    expect(screen.getByText(/현재 비율을 유지/u)).toBeTruthy();
+    expect(screen.getByText(/지금 비율을 지키면서/u)).toBeTruthy();
     expect(screen.getByText(/선택 중심을 기준/u)).toBeTruthy();
   });
 

@@ -149,7 +149,7 @@ async getAdminMe(userId: string) {
       // DB 일시 장애(예: 무료 DB 데이터전송 쿼터 초과)면 관리자 확인 불가 → 500 대신 403(관리자 아님)으로
       // 안전 처리. 프론트(auth-menu)는 비-2xx를 "관리자 아님"으로 우아하게 처리하므로 콘솔 500이 사라진다.
       console.error(`[admin/me] check failed, treating as non-admin: ${(error as Error)?.message ?? error}`);
-      throw new ForbiddenException("관리자 권한을 확인할 수 없습니다.");
+      throw new ForbiddenException("관리자 권한을 확인할 수 없어요.");
     }
   }
 
@@ -233,7 +233,7 @@ async setMaintenanceMode(userId: string, enabled: boolean, message?: string) {
     await requireAdminUser(userId);
     const updated = await setAppConfig({
       maintenanceModeEnabled: enabled,
-      maintenanceMessage: message ?? "시스템 점검 중입니다.",
+      maintenanceMessage: message ?? "시스템 점검 중이에요.",
     });
     void logAuditAction(userId, "MAINTENANCE_TOGGLE", "system", null, { enabled, message });
     return updated;
@@ -244,7 +244,7 @@ async revokeAllSessions(userId: string) {
     await ensureAdminSchema();
     await dbClient.execute(`UPDATE "user" SET "sessionVersion" = "sessionVersion" + 1`);
     void logAuditAction(userId, "SYSTEM_REVOKE_ALL_SESSIONS", "system", null, {});
-    return { ok: true, message: "모든 사용자의 기존 로그인 세션이 무효화되었습니다." };
+    return { ok: true, message: "모든 사용자의 기존 로그인 세션이 무효화됐어요." };
   }
 
 async getAuditLogs(
@@ -319,7 +319,7 @@ async upsertPromo(userId: string, payload: Record<string, unknown>) {
     });
 
     const savedId = String(result.rows[0]?.id ?? "");
-    if (!savedId) throw new BadRequestException("저장된 프로모션을 확인할 수 없습니다. 다시 시도해 주세요.");
+    if (!savedId) throw new BadRequestException("저장된 프로모션을 확인할 수 없어요. 다시 시도해 주세요.");
     void logAuditAction(userId, "PROMO_UPSERT", "promo", savedId, { code, discountType, discountValue });
     return { ok: true, id: savedId, code };
   }
@@ -434,7 +434,7 @@ async addSecurityIpRule(userId: string, ipAddress: string, reason = "보안 우�
       args: [trimmedIp],
     })).rows[0];
     const savedId = String(saved?.id ?? "");
-    if (!savedId) throw new BadRequestException("저장된 IP 규칙을 확인할 수 없습니다. 다시 시도해 주세요.");
+    if (!savedId) throw new BadRequestException("저장된 IP 규칙을 확인할 수 없어요. 다시 시도해 주세요.");
     void logAuditAction(userId, "SECURITY_IP_BLOCK", "security", savedId, { ipAddress: trimmedIp, reason: saved.reason });
     return { ok: true, id: savedId, ipAddress: trimmedIp };
   }

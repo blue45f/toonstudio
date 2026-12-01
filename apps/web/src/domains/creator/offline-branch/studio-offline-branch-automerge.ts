@@ -81,7 +81,7 @@ function assertNoConflicts(
     const conflicts = Automerge.getConflicts(object as never, key as never);
     if (conflicts && Object.keys(conflicts).length > 0) {
       if (label === "offline branch resolutions") {
-        throw new Error("충돌 처리 기록 자체에 서로 다른 선택이 있습니다. 원본 변경을 그대로 보존했습니다.");
+        throw new Error("충돌 처리 기록 자체에 서로 다른 선택이 있어요. 원본 변경을 그대로 보존했어요.");
       }
       throw new Error(`${label} contains unresolved Automerge conflicts`);
     }
@@ -142,7 +142,7 @@ function assertDocument(doc: StudioOfflineBranchDocument): Uint8Array {
     throw new Error("offline branch schema version is unsupported");
   }
   if (doc.schemaVersion === STUDIO_OFFLINE_BRANCH_DOCUMENT_VERSION && !record(doc.resolutions)) {
-    throw new Error("오프라인 충돌 처리 지원 문서에 처리 기록이 없습니다.");
+    throw new Error("오프라인 충돌 처리 지원 문서에 처리 기록이 없어요.");
   }
   assertNoConflicts(doc, [
     "schemaVersion",
@@ -454,7 +454,7 @@ export class StudioOfflineBranchAutomergeEngine {
     if (receipts.length === 0) return;
     for (const receipt of receipts) {
       if (this.document.resolutions?.[receipt.operationId]) {
-        throw new Error("이미 처리한 오프라인 변경에 정본 수신 확인을 추가할 수 없습니다. 원본 변경은 보존돼 있습니다.");
+        throw new Error("이미 처리한 오프라인 변경에 정본 수신 확인을 추가할 수 없어요. 원본 변경은 보존돼 있어요.");
       }
       if (!this.document.operations[receipt.operationId]
         || !validReceipt(receipt, receipt.operationId)) {
@@ -516,29 +516,29 @@ export class StudioOfflineBranchAutomergeEngine {
       || original.actorId !== this.localActorId || resolution.actorId !== this.localActorId
       || !Number.isSafeInteger(updatedAt) || updatedAt < 0
       || resolution.resolvedAt < original.createdAt || resolution.resolvedAt > updatedAt) {
-      throw new Error("충돌 처리 요청의 사용자 또는 시각 정보가 올바르지 않습니다.");
+      throw new Error("충돌 처리 요청의 사용자 또는 시각 정보가 올바르지 않아요.");
     }
     const existing = this.document.resolutions?.[original.id];
     if (existing) {
       if (existing.action !== resolution.action) {
-        throw new Error("이미 저장된 선택과 다른 요청입니다. 현재 기기의 선택과 원본 변경을 그대로 보존했습니다.");
+        throw new Error("이미 저장된 선택과 다른 요청이에요. 현재 기기의 선택과 원본 변경을 그대로 보존했어요.");
       }
       return this.snapshot();
     }
     if (!this.document.conflicts[original.id] || this.document.receipts[original.id]
       || updatedAt < this.document.branch.updatedAt) {
-      throw new Error("이미 정본에 전달됐거나 더 이상 유효하지 않은 충돌입니다. 원본 변경을 그대로 보존했습니다.");
+      throw new Error("이미 정본에 전달됐거나 더 이상 유효하지 않은 충돌이에요. 원본 변경을 그대로 보존했어요.");
     }
     const parsed = replacement === null ? null : parseStudioOfflineBranchOperation(replacement);
     if (resolution.action === "keep-canonical") {
-      if (replacement !== null) throw new Error("정본 유지 선택에는 새 재적용 작업을 함께 보관할 수 없습니다.");
+      if (replacement !== null) throw new Error("정본 유지 선택에는 새 재적용 작업을 함께 보관할 수 없어요.");
     } else if (!parsed || parsed.id !== resolution.replacementOperationId
       || !validReplacement(original, parsed) || parsed.createdAt > updatedAt
       || this.document.operations[parsed.id] || this.document.dedupe[parsed.dedupeKey]) {
-      throw new Error("재적용 작업의 대상 또는 결과가 원본 변경과 일치하지 않습니다.");
+      throw new Error("재적용 작업의 대상 또는 결과가 원본 변경과 일치하지 않아요.");
     }
     if (parsed && Object.keys(this.document.operations).length >= STUDIO_OFFLINE_BRANCH_LIMITS.maxOperations) {
-      throw new Error("오프라인 작업 보관 한도를 초과해 재적용하지 못했습니다. 원본 변경은 보존돼 있습니다.");
+      throw new Error("오프라인 작업 보관 한도를 초과해 재적용하지 못했어요. 원본 변경은 보존돼 있어요.");
     }
     const previousBytes = this.save();
     const next = Automerge.change(this.document, {
@@ -645,7 +645,7 @@ export class StudioOfflineBranchAutomergeEngine {
         ? idMap.get(resolution.replacementOperationId)
         : null;
       if (!operationId || (resolution.replacementOperationId && !replacementOperationId)) {
-        throw new Error("다른 기기의 충돌 처리 기록이 올바른 원본 작업을 가리키지 않습니다.");
+        throw new Error("다른 기기의 충돌 처리 기록이 올바른 원본 작업을 가리키지 않아요.");
       }
       const mapped: StudioOfflineBranchResolution = {
         ...resolution,
@@ -654,11 +654,11 @@ export class StudioOfflineBranchAutomergeEngine {
       };
       const original = mergedOperations.get(operationId);
       if (!original || original.actorId !== mapped.actorId || this.document.receipts[operationId]) {
-        throw new Error("다른 기기의 충돌 처리 기록이 사용자 또는 정본 수신 확인 경계와 일치하지 않습니다. 현재 기기의 선택과 원본 변경을 그대로 보존했습니다.");
+        throw new Error("다른 기기의 충돌 처리 기록이 사용자 또는 정본 수신 확인 경계와 일치하지 않아요. 현재 기기의 선택과 원본 변경을 그대로 보존했어요.");
       }
       const current = selectedResolutions.get(operationId);
       if (current && !sameResolutionMeaning(current, mapped)) {
-        throw new Error("두 기기의 충돌 처리 선택이 다릅니다. 현재 기기의 선택과 원본 변경을 그대로 보존했으며 다른 기기의 변경도 부분 반영하지 않았습니다.");
+        throw new Error("두 기기의 충돌 처리 선택이 달라요. 현재 기기의 선택과 원본 변경을 그대로 보존했으며 다른 기기의 변경도 부분 반영하지 않았어요.");
       }
       if (!current) {
         resolutionUpdates.push(mapped);
@@ -673,7 +673,7 @@ export class StudioOfflineBranchAutomergeEngine {
       const incomingReceipt = remote.receipts[operation.id];
       if (incomingReceipt) {
         if (selectedResolutions.has(localId)) {
-          throw new Error("다른 기기의 정본 수신 확인이 저장된 충돌 처리 선택과 충돌합니다. 현재 기기의 선택과 원본 변경을 그대로 보존했습니다.");
+          throw new Error("다른 기기의 정본 수신 확인이 저장된 충돌 처리 선택과 충돌해요. 현재 기기의 선택과 원본 변경을 그대로 보존했어요.");
         }
         const mapped = { ...incomingReceipt, operationId: localId };
         const current = this.document.receipts[localId];

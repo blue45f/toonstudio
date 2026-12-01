@@ -24,9 +24,9 @@ workerScope.postMessage({
 
 function serializeWorkerError(error: unknown): StudioLiquifyWorkerFailureMessage["error"] {
   if (error instanceof Error) {
-    return { name: error.name || "Error", message: error.message || "리퀴파이 Worker 실행에 실패했습니다." };
+    return { name: error.name || "Error", message: error.message || "리퀴파이 Worker 실행에 실패했어요." };
   }
-  return { name: "Error", message: "리퀴파이 Worker 실행에 실패했습니다." };
+  return { name: "Error", message: "리퀴파이 Worker 실행에 실패했어요." };
 }
 
 // 기본 client가 capacity 1로 직렬화하므로 이 런타임은 ready를 한 번만 보낸 뒤 순차 run 요청을

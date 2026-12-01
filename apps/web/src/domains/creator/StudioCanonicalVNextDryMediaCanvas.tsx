@@ -741,7 +741,7 @@ export function StudioCanonicalVNextDryMediaCanvas({
             ? r3c07StatusText("studio.panelStatus.r3c07.canonicalDryMedia.lastGoodKept", " 마지막으로 검증된 WebGPU 프레임을 유지해요.")
             : r3c07StatusText("studio.panelStatus.r3c07.canonicalDryMedia.framesHidden", " 이 엔진의 프레임은 표시하지 않아요.")}
           {" "}
-          선택을 해제한 뒤 다시 선택하면 같은 엔진을 명시적으로 재시도할 수 있습니다.
+          선택을 해제했다가 다시 선택하면 같은 엔진으로 다시 시도할 수 있어요.
         </div>
       ) : null}
     </>

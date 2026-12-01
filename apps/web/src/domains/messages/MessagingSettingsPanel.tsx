@@ -92,7 +92,7 @@ export function MessagingSettingsPanel({ onClose }: { onClose: () => void }) {
             {preferences && (
               <section className="rounded-2xl border border-line bg-card p-5">
                 <h3 className="font-semibold">새 메시지 요청</h3>
-                <p className="mt-1 text-xs leading-relaxed text-fg-2">처음 연락하는 회원 중 누구의 요청을 받을지 정합니다.</p>
+                <p className="mt-1 text-xs leading-relaxed text-fg-2">처음 연락하는 회원 중 누구의 요청을 받을지 정해요.</p>
                 <select
                   aria-label="새 메시지 요청 수신 범위"
                   value={preferences.receiveFrom}
@@ -112,7 +112,7 @@ export function MessagingSettingsPanel({ onClose }: { onClose: () => void }) {
                 >
                   <span>
                     <span className="block text-sm font-medium">읽음 표시 공유</span>
-                    <span className="mt-0.5 block text-xs text-fg-2">내가 메시지를 읽었는지 상대에게 보여 줍니다.</span>
+                    <span className="mt-0.5 block text-xs text-fg-2">내가 메시지를 읽었는지 상대에게 보여 줘요.</span>
                   </span>
                   <input
                     id="message-read-receipt"
@@ -130,7 +130,7 @@ export function MessagingSettingsPanel({ onClose }: { onClose: () => void }) {
                 >
                   <span>
                     <span className="block text-sm font-medium">이메일 알림</span>
-                    <span className="mt-0.5 block text-xs text-fg-2">읽지 않은 새 메시지가 쌓이면 이메일로 알려 줍니다. 제작 알림(마감·승인·멘션)의 유형별 설정은 각 작품의 알림 정책에서 정합니다.</span>
+                    <span className="mt-0.5 block text-xs text-fg-2">읽지 않은 새 메시지가 쌓이면 이메일로 알려 줘요. 제작 알림(마감·승인·멘션)의 유형별 설정은 각 작품의 알림 정책에서 정해요.</span>
                   </span>
                   <input
                     id="message-email-notification"
@@ -146,7 +146,7 @@ export function MessagingSettingsPanel({ onClose }: { onClose: () => void }) {
 
             <section className="rounded-2xl border border-line bg-card p-5">
               <h3 className="font-semibold">차단한 회원</h3>
-              <p className="mt-1 text-xs text-fg-2">차단한 회원과는 새 요청이나 메시지를 주고받을 수 없습니다.</p>
+              <p className="mt-1 text-xs text-fg-2">차단한 회원과는 새 요청이나 메시지를 주고받을 수 없어요.</p>
               {blocks.length === 0 ? (
                 <p className="mt-4 rounded-xl bg-panel px-4 py-5 text-center text-sm text-fg-2">{t("messages.status.settings.blockedEmpty", "차단한 회원이 없어요.")}</p>
               ) : (

@@ -1107,7 +1107,7 @@ export function StudioReferencePanel({
       flipY: view.flipY,
     });
     if (!hex) {
-      setColorInteractionStatus("투명 영역이거나 이미지 표시 범위 밖입니다. 이미지 안쪽을 선택해 주세요.");
+      setColorInteractionStatus("투명한 곳이거나 이미지 밖이에요. 이미지 안쪽을 눌러 주세요.");
       return;
     }
     applyReferenceColor(hex);
@@ -1158,7 +1158,7 @@ export function StudioReferencePanel({
     event.preventDefault();
     event.stopPropagation();
     setEyedropperActive(false);
-    setColorInteractionStatus("참고 이미지 스포이드 모드를 종료했습니다.");
+    setColorInteractionStatus("참고 이미지 스포이드 모드를 껐어요.");
   }
 
   function beginItemDrag(
@@ -1610,7 +1610,7 @@ export function StudioReferencePanel({
           aria-live="polite"
           className="shrink-0 border-b border-warning/30 bg-warning/10 px-2 py-1 text-[0.61rem] leading-relaxed text-warning"
         >
-          레퍼런스 캔버스 배치는 현재 세션 메모리에서만 유지됩니다.
+          레퍼런스 캔버스 배치는 현재 세션 메모리에만 남아요.
         </p>
       ) : null}
 
@@ -1820,7 +1820,7 @@ export function StudioReferencePanel({
           className="absolute inset-x-0 bottom-0 flex h-12 items-center gap-1 overflow-x-auto border-t border-line bg-card px-2"
         >
           {document.items.length === 0 ? (
-            <span className="text-[0.62rem] text-fg-3">이미지를 추가하면 레이어가 여기에 표시됩니다.</span>
+            <span className="text-[0.62rem] text-fg-3">이미지를 추가하면 레이어가 여기에 나타나요.</span>
           ) : document.items.map((item, index) => {
             const asset = resolveReferenceAsset(item, assets);
             const label = referenceItemLabel(item, asset);
@@ -1925,7 +1925,7 @@ export function StudioReferencePanel({
                 )}
               </div>
               <p className="mt-1 text-[0.54rem] leading-relaxed text-fg-3">
-                서버가 공개 HTTP(S) 주소와 최대 3MB 이미지만 확인하며, 내부망·비공개 주소로 향하는 위험한 리디렉션은 차단합니다.
+                서버는 공개 HTTP(S) 주소와 3MB 이하 이미지만 확인하고, 내부망이나 비공개 주소로 가는 위험한 리디렉션은 막아요.
               </p>
             </form>
             <label className="relative mb-2 block shrink-0">
@@ -1935,7 +1935,7 @@ export function StudioReferencePanel({
                 value={pickerQuery}
                 onChange={(event) => setPickerQuery(event.target.value)}
                 placeholder={`이름으로 찾기 (${assets.length}개)`}
-                aria-label="에셋 이름 검색"
+                aria-label="소재 이름 검색"
                 className="h-8 w-full rounded-lg border border-line bg-card pl-7 pr-2 text-[0.7rem] text-fg outline-none placeholder:text-fg-3 focus:border-accent/60"
               />
             </label>
@@ -1964,7 +1964,7 @@ export function StudioReferencePanel({
                 </p>
               ) : filteredAssets.length === 0 ? (
                 <p className="px-3 py-7 text-center text-[0.68rem] text-fg-3">
-                  &ldquo;{pickerQuery}&rdquo;와 일치하는 에셋이 없어요.
+                  &ldquo;{pickerQuery}&rdquo;와 일치하는 소재가 없어요.
                 </p>
               ) : (
                 <div className="grid grid-cols-3 gap-1.5">
@@ -2090,7 +2090,7 @@ export function StudioReferencePanel({
               disabled={!effectiveSelectedAsset || !onStartDrawingPractice}
               title={
                 effectiveSelectedAsset
-                  ? "선택한 이미지를 현재 페이지의 비출력 가이드로 사용합니다."
+                  ? "선택한 이미지를 현재 페이지의 출력하지 않는 가이드로 써요."
                   : frozenStatusText("studio.frozenStatus.reference.assetNotFoundOnDevice", "이 기기에서 원본 소재를 찾을 수 없어요.")
               }
               onClick={() => {
@@ -2110,7 +2110,7 @@ export function StudioReferencePanel({
                 disabled={!effectiveSelectedAsset}
                 title={
                   effectiveSelectedAsset
-                    ? "선택한 이미지를 비교 검수 소스 풀에 넣습니다."
+                    ? "선택한 이미지를 비교 검수용 소스 모음에 넣어요."
                     : frozenStatusText("studio.frozenStatus.reference.assetNotFoundOnDevice", "이 기기에서 원본 소재를 찾을 수 없어요.")
                 }
                 onClick={() => {
@@ -2182,8 +2182,8 @@ export function StudioReferencePanel({
                         const next = !current;
                         setColorInteractionStatus(
                           next
-                            ? "선택 이미지에서 색을 누르세요. Enter 또는 Space는 이미지 중앙 색을 선택합니다."
-                            : "참고 이미지 스포이드 모드를 종료했습니다."
+                            ? "선택한 이미지에서 색을 누르세요. Enter나 Space를 누르면 이미지 가운데 색을 골라요."
+                            : "참고 이미지 스포이드 모드를 껐어요."
                         );
                         return next;
                       });
@@ -2260,7 +2260,7 @@ export function StudioReferencePanel({
 
                 {colorAnalysisStatus === "ready" ? (
                   <p className="mt-2 text-[0.61rem] leading-relaxed text-fg-3">
-                    색상 분석은 이 브라우저에서만 실행됩니다. 흑백 보기 중에도 원본 이미지 색상을 선택합니다.
+                    색상 분석은 이 브라우저에서만 실행돼요. 흑백 보기 중에도 원본 이미지의 색을 골라요.
                   </p>
                 ) : null}
                 {colorInteractionStatus ? (

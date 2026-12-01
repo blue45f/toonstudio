@@ -98,7 +98,7 @@ const STUDIO_FILTER_REASON_EN: Readonly<Record<string, string>> = {
     "For now, please use the selected-image filter.",
   "‘나만 숨기기’ 레이어를 먼저 다시 표시해 주세요.":
     "Please show the layers you hid with “hide for me only” first.",
-  "개인 표시 상태는 공유·저장되는 필터 합성본에 포함하지 않습니다.":
+  "개인 표시 상태는 공유·저장되는 필터 합성본에 포함하지 않아요.":
     "Personal visibility is never baked into a filter composite that is shared or saved.",
   "마스터 편집을 끝낸 뒤 현재 페이지 합성 필터를 사용할 수 있어요.":
     "Finish master editing to use the current-page composite filter.",
@@ -172,7 +172,7 @@ const STUDIO_FILTER_REASON_EN: Readonly<Record<string, string>> = {
     "Temporarily turn off unsupported effects or layer settings, or hide that layer, then try again.",
 
   // 필터 메뉴의 일반 문구(구체적 사유를 못 구했을 때) — studio-main-menu-items-filter.ts
-  "현재 편집 상태에서는 필터를 적용할 수 없습니다.":
+  "현재 편집 상태에서는 필터를 적용할 수 없어요.":
     "Filters cannot be applied in the current editing state.",
 };
 

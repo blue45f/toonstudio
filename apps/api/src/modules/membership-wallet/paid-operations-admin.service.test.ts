@@ -38,7 +38,7 @@ describe("PaidOperationsAdminService", () => {
       new InMemoryPaidOperationsSettingStore(),
     );
     await expect(service.adminGetPaidOperations("user-1")).rejects.toThrow(
-      "관리자 권한이 필요합니다.",
+      "관리자 권한이 필요해요.",
     );
   });
 
@@ -56,7 +56,7 @@ describe("PaidOperationsAdminService", () => {
     const service = new PaidOperationsAdminService(store);
     await expect(
       service.adminSetPaidOperations({ adminId: "admin-1", enabled: "yes" }),
-    ).rejects.toThrow("유료 운영 값은 true/false여야 합니다.");
+    ).rejects.toThrow("유료 운영 값은 true/false여야 해요.");
     expect(await store.getPaidOperationsEnabled()).toBe(false);
   });
 

@@ -373,7 +373,7 @@ export function ChromeProHardwareAndMediaSection({
               ) : (
                 <p className="text-xs text-fg-2 [word-break:keep-all]">
                   {bi(
-                    "버튼을 누르면 48×48 절차적 종이 높이맵 위에서 10스텝 유체 수채화 침강과 메탈릭 스펙큘러 합성을 직접 계산합니다.",
+                    "버튼을 누르면 48×48 절차적 종이 높이맵 위에서 10스텝 유체 수채화 침강과 메탈릭 스펙큘러 합성을 직접 계산해요.",
                     "Click the button to run 10-step fluid watercolor valley granulation and metallic specular shading on a 48×48 procedural heightmap.",
                   )}
                 </p>
@@ -539,7 +539,7 @@ export function ChromeProHardwareAndMediaSection({
               ) : (
                 <p className="text-xs text-fg-2 [word-break:keep-all]">
                   {bi(
-                    "버튼을 누르면 Display-P3 표준 테스트 차트(좌측 인쇄 안전 피부·회색톤 / 우측 광색역 네온 원색)의 CMYK 색역 이탈 영역을 즉시 검출합니다.",
+                    "버튼을 누르면 Display-P3 표준 테스트 차트(좌측 인쇄 안전 피부·회색톤 / 우측 광색역 네온 원색)의 CMYK 색역 이탈 영역을 즉시 검출해요.",
                     "Click the button to detect CMYK out-of-gamut regions on a Display-P3 test chart (print-safe neutrals on left, wide-gamut primaries on right).",
                   )}
                 </p>

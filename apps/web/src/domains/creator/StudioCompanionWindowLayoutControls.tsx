@@ -63,8 +63,8 @@ function describePersistence(
     return {
       label: "현재 세션만",
       detail: enabled
-        ? "브라우저 저장이 제한되어 창을 닫기 전까지만 기억합니다."
-        : "브라우저 저장이 제한되어 켜더라도 현재 세션에서만 유지됩니다.",
+        ? "브라우저 저장이 제한돼서 창을 닫기 전까지만 기억해요."
+        : "브라우저 저장이 제한돼서 켜더라도 지금 세션에서만 유지돼요.",
       warning: true,
     };
   }
@@ -72,7 +72,7 @@ function describePersistence(
   if (!enabled) {
     return {
       label: "기억 꺼짐",
-      detail: "켜면 이 역할의 창 위치와 크기를 자동으로 기억합니다.",
+      detail: "켜면 이 역할의 창 위치와 크기를 자동으로 기억해요.",
       warning: false,
     };
   }
@@ -80,14 +80,14 @@ function describePersistence(
   if (hasSavedLayout) {
     return {
       label: "배치 저장됨",
-      detail: "다음에 같은 역할의 창을 열면 저장된 배치로 복원합니다.",
+      detail: "다음에 같은 역할의 창을 열면 저장된 배치로 되살려요.",
       warning: false,
     };
   }
 
   return {
     label: "이동 후 저장",
-    detail: "창을 옮기거나 크기를 바꾸면 이 역할의 배치를 기억합니다.",
+    detail: "창을 옮기거나 크기를 바꾸면 이 역할의 배치를 기억해요.",
     warning: false,
   };
 }
@@ -171,7 +171,7 @@ export function StudioCompanionWindowLayoutControls({
             </span>
           </div>
           <p id={descriptionId} className="mt-0.5 text-[0.66rem] leading-relaxed text-fg-3">
-            역할마다 독립적으로 위치와 크기를 복원합니다.
+            역할마다 위치와 크기를 따로 되살려요.
           </p>
         </div>
       </div>
@@ -247,8 +247,8 @@ export function StudioCompanionWindowLayoutControls({
         {persistence.detail}
       </p>
       <p id={privacyId} className="mt-0.5 break-words text-[0.61rem] leading-relaxed text-fg-3">
-        창 위치·크기와 복원에 필요한 최소한의 모니터 크기·배율·상대 배치 특성만 이 기기에 저장합니다.
-        모니터 이름·ID와 작품·세션·계정 정보는 저장하지 않습니다.
+        창 위치와 크기, 그리고 되살리는 데 꼭 필요한 모니터 크기, 배율, 상대 배치 정보만 이 기기에 저장해요.
+        모니터 이름과 ID, 작품, 세션, 계정 정보는 저장하지 않아요.
       </p>
     </section>
   );

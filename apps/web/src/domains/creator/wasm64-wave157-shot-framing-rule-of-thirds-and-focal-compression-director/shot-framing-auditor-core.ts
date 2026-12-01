@@ -436,7 +436,7 @@ export function auditPanelShotFraming(
       defects.push({
         code: "tangent-joint-crop",
         severity: "blocker",
-        messageKo: `${edgeKo}가 ${jointKo} 중심(거리 ${roundFramingValue(check.dist * 100, 1)}%)을 정면 절단했습니다. ${recKo}`,
+        messageKo: `${edgeKo}가 ${jointKo} 중심(거리 ${roundFramingValue(check.dist * 100, 1)}%)을 정면 절단했어요. ${recKo}`,
         metricValue: roundFramingValue(check.dist, 5),
         thresholdValue: roundFramingValue(jointMargin, 5),
         jointDetail: detail,
@@ -452,8 +452,8 @@ export function auditPanelShotFraming(
       code: "cramped-headroom",
       severity: isClipped ? "blocker" : "warning",
       messageKo: isClipped
-        ? `정수리가 컷 상단 밖으로 잘렸습니다(헤드룸 ${roundFramingValue(headroomRatio * 100, 1)}%). 상단 크롭을 올려 최소 ${roundFramingValue(minHeadroom * 100, 1)}% 여유를 확보하세요.`
-        : `정수리가 컷 상단에 지나치게 붙어 답답합니다(헤드룸 ${roundFramingValue(headroomRatio * 100, 1)}% < ${roundFramingValue(minHeadroom * 100, 1)}%).`,
+        ? `정수리가 컷 상단 밖으로 잘렸어요(헤드룸 ${roundFramingValue(headroomRatio * 100, 1)}%). 상단 크롭을 올려 최소 ${roundFramingValue(minHeadroom * 100, 1)}% 여유를 확보하세요.`
+        : `정수리가 컷 상단에 지나치게 붙어 답답해요(헤드룸 ${roundFramingValue(headroomRatio * 100, 1)}% < ${roundFramingValue(minHeadroom * 100, 1)}%).`,
       metricValue: roundFramingValue(headroomRatio, 5),
       thresholdValue: roundFramingValue(minHeadroom, 5),
     });
@@ -465,7 +465,7 @@ export function auditPanelShotFraming(
     defects.push({
       code: "excessive-dead-headroom",
       severity: "warning",
-      messageKo: `머리 위 빈 여백이 지나치게 넓어 시선이 흩어집니다(헤드룸 ${roundFramingValue(headroomRatio * 100, 1)}% > ${roundFramingValue(maxHeadroom * 100, 1)}%).`,
+      messageKo: `머리 위 빈 여백이 지나치게 넓어 시선이 흩어져요(헤드룸 ${roundFramingValue(headroomRatio * 100, 1)}% > ${roundFramingValue(maxHeadroom * 100, 1)}%).`,
       metricValue: roundFramingValue(headroomRatio, 5),
       thresholdValue: roundFramingValue(maxHeadroom, 5),
     });
@@ -479,7 +479,7 @@ export function auditPanelShotFraming(
     defects.push({
       code: "insufficient-lead-room",
       severity: "warning",
-      messageKo: `인물이 ${dirKo}을 보지만 앞쪽 리드룸(${roundFramingValue(leadRoomRatio * 100, 1)}%)이 뒤쪽 여백(${roundFramingValue(backRoomRatio * 100, 1)}%)보다 좁아 시선이 컷 벽에 막혔습니다.`,
+      messageKo: `인물이 ${dirKo}을 보지만 앞쪽 리드룸(${roundFramingValue(leadRoomRatio * 100, 1)}%)이 뒤쪽 여백(${roundFramingValue(backRoomRatio * 100, 1)}%)보다 좁아 시선이 컷 벽에 막혔어요.`,
       metricValue: roundFramingValue(leadRoomRatio, 5),
       thresholdValue: roundFramingValue(backRoomRatio, 5),
     });
@@ -489,7 +489,7 @@ export function auditPanelShotFraming(
     defects.push({
       code: "weak-power-point-alignment",
       severity: "warning",
-      messageKo: `주요 눈 초점이 가장 가까운 구도 교점(${nearest.point.id})에서 ${roundFramingValue(powerPointDistanceNorm * 100, 1)}% 이탈했습니다(허용 ${roundFramingValue(maxPowerDist * 100, 1)}%).`,
+      messageKo: `주요 눈 초점이 가장 가까운 구도 교점(${nearest.point.id})에서 ${roundFramingValue(powerPointDistanceNorm * 100, 1)}% 이탈했어요(허용 ${roundFramingValue(maxPowerDist * 100, 1)}%).`,
       metricValue: roundFramingValue(powerPointDistanceNorm, 5),
       thresholdValue: roundFramingValue(maxPowerDist, 5),
     });

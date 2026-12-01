@@ -23,13 +23,13 @@ export function BusinessPlanAccess() {
       const current = ++sequence.current;
       setAccess((previous) => ({ ...previous, phase: "checking", error: "" }));
       void loadAdminIdentity(signal).then((actor) => {
-        if (actor.role !== "admin" && actor.role !== "operator") throw new Error("사업계획서는 활성 관리자·운영자 중 별도 권한을 받은 계정만 이용할 수 있습니다.");
+        if (actor.role !== "admin" && actor.role !== "operator") throw new Error("사업계획서는 별도 권한을 받은 활성 관리자나 운영자 계정만 이용할 수 있어요.");
         if (active && current === sequence.current && !signal.aborted) {
           setAccess({ phase: "ready", actor, error: "" });
         }
       }).catch((cause: unknown) => {
         if (active && current === sequence.current && !signal.aborted) {
-          setAccess({ phase: "denied", actor: null, error: cause instanceof Error ? cause.message : "관리자 권한 확인에 실패했습니다." });
+          setAccess({ phase: "denied", actor: null, error: cause instanceof Error ? cause.message : "관리자 권한을 확인하지 못했어요." });
         }
       });
     };
@@ -46,7 +46,7 @@ export function BusinessPlanAccess() {
       deniedByBoard = true;
       controller?.abort();
       sequence.current += 1;
-      setAccess({ phase: "denied", actor: null, error: "사업계획서 접근 권한을 확인할 수 없습니다. 로그인 상태와 관리자 권한을 다시 확인해 주세요." });
+      setAccess({ phase: "denied", actor: null, error: "사업계획서 접근 권한을 확인할 수 없어요. 로그인 상태와 관리자 권한을 다시 확인해 주세요." });
     };
     check();
     window.addEventListener("focus", check);
@@ -66,7 +66,7 @@ export function BusinessPlanAccess() {
   }, [attempt]);
 
   return <section className="admin-business-plan-access" aria-label="사업계획서 관리자 권한 확인">
-    {access.phase === "checking" && <p role="status">서버에서 관리자 권한을 확인하고 있습니다.</p>}
+    {access.phase === "checking" && <p role="status">서버에서 관리자 권한을 확인하고 있어요.</p>}
     {access.phase === "denied" && <div className="policy-alert" role="alert">
       <p>{access.error}</p>
       <button type="button" onClick={() => setAttempt((value) => value + 1)}>관리자 권한 다시 확인</button>

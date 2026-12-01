@@ -67,7 +67,7 @@ export function CharacterShaperLandingPage() {
 
   const shaperTitle = bt("캐릭터 셰이퍼", "Character Shaper");
   const shaperDescription = bt(
-    "프리셋으로 3D 웹툰 캐릭터를 만들고, 사진·웹캠으로 포즈를 잡고, 모델 위에 직접 그려 투명 PNG와 레이어 PSD로 컷에 넣는 브라우저 도구입니다. 설치 없이 스튜디오에서 바로 엽니다.",
+    "프리셋으로 3D 웹툰 캐릭터를 만들고, 사진이나 웹캠으로 포즈를 잡은 뒤, 모델 위에 직접 그려 투명 PNG와 레이어 PSD로 컷에 넣는 브라우저 도구예요. 설치하지 않고 스튜디오에서 바로 열 수 있어요.",
     "Create 3D webtoon characters from presets, pose them with photos or a webcam, draw directly on the model, and drop them into your panels as transparent PNGs and layered PSDs — right in the studio, no installation.",
   );
   const socialTitle = bt("캐릭터 셰이퍼 · 툰스튜디오", "Character Shaper · ToonStudio");
@@ -132,7 +132,7 @@ export function CharacterShaperLandingPage() {
                 fallback={
                   <div className="rounded-xl border border-line bg-card p-4 text-xs text-fg-2">
                     {bt(
-                      "통합 3D 캐릭터 셰이퍼와 페이지 구조 지도를 불러오는 중입니다.",
+                      "통합 3D 캐릭터 셰이퍼와 페이지 구조 지도를 불러오는 중이에요.",
                       "Loading the unified 3D character shaper and page consolidation map.",
                     )}
                   </div>

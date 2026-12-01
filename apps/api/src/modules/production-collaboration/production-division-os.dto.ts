@@ -107,9 +107,9 @@ export const DivisionAssetKeySchema = z
   .trim()
   .min(1)
   .max(320)
-  .regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,319}$/u, "유효한 에셋 키 형식이 아닙니다.")
+  .regex(/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,319}$/u, "유효한 소재 키 형식이 아니에요.")
   .refine((value) => !value.includes("..") && !value.includes("//"), {
-    message: "에셋 키에 경로 탐색 문자열을 포함할 수 없습니다.",
+    message: "소재 키에 경로 탐색 문자열을 포함할 수 없어요.",
   });
 
 export const DivisionRevHashSchema = z
@@ -118,7 +118,7 @@ export const DivisionRevHashSchema = z
   .min(6)
   .max(160)
   .regex(/^(?:sha256:[0-9a-f]{64}|rev:[A-Za-z0-9._:-]{2,140}|[0-9a-f]{12,64})$/u, {
-    message: "유효한 리비전 해시 형식이 아닙니다.",
+    message: "유효한 리비전 해시 형식이 아니에요.",
   });
 
 export const DivisionRedlinePointSchema = z
@@ -140,7 +140,7 @@ export const DivisionRedlineStrokeSchema = z
       .string()
       .trim()
       .max(2_048)
-      .regex(/^https:\/\//u, "음성 핀 URL은 https:// 형식이어야 합니다.")
+      .regex(/^https:\/\//u, "음성 핀 URL은 https:// 형식이어야 해요.")
       .optional(),
   })
   .strict();
@@ -158,7 +158,7 @@ export const ExplicitSlicePlanSchema = z
   })
   .strict()
   .refine((slice) => slice.cutEnd >= slice.cutStart, {
-    message: "종료 컷(cutEnd)은 시작 컷(cutStart)보다 크거나 같아야 합니다.",
+    message: "종료 컷(cutEnd)은 시작 컷(cutStart)보다 크거나 같아야 해요.",
   });
 
 export const EpisodePartitionParamsSchema = z
@@ -183,7 +183,7 @@ export const PartitionEpisodeSlicesSchema = z
   })
   .strict()
   .refine((body) => Boolean(body.slices && body.slices.length > 0) || typeof body.totalCuts === "number", {
-    message: "직접 슬라이스 목록(slices) 또는 전체 컷 수(totalCuts) 중 하나를 지정해야 합니다.",
+    message: "직접 슬라이스 목록(slices) 또는 전체 컷 수(totalCuts) 중 하나를 지정해야 해요.",
   });
 
 export const SliceParamsSchema = z

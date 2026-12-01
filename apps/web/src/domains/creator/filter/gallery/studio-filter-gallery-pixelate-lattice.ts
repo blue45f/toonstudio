@@ -232,7 +232,7 @@ const square: StudioFilterGalleryEffectDef = {
   id: "pixelate.square",
   category: "pixelate",
   label: "사각형 모자이크",
-  description: "그림을 각도만큼 돌린 정사각 격자로 나누고 칸마다 덮은 픽셀의 알파 가중 평균색으로 칠해 모자이크(가리기 모자이크)를 만듭니다(알파도 칸 평균).",
+  description: "그림을 각도만큼 돌린 정사각 격자로 나누고 칸마다 덮은 픽셀의 알파 가중 평균색으로 칠해 모자이크(가리기 모자이크)를 만들어요(알파도 칸 평균).",
   references: [
     "MediBang Paint · 모자이크(Mosaic: 2~256, 기본 16)",
     "ibisPaint X · 모자이크(Mosaic)",

@@ -406,20 +406,20 @@ export function createTimecodeReviewPin(input: {
   const segmentId = input.segmentId.trim();
   const reviewerAlias = input.reviewerAlias.trim();
   if (!shareTokenScope) {
-    throw new Error("게스트 리뷰 핀은 공유 토큰 범위(shareTokenScope)가 필수입니다.");
+    throw new Error("게스트 리뷰 핀은 공유 토큰 범위(shareTokenScope)가 필수예요.");
   }
   if (!segmentId) {
-    throw new Error("리뷰 핀 대상 세그먼트 ID가 비어 있습니다.");
+    throw new Error("리뷰 핀 대상 세그먼트 ID가 비어 있어요.");
   }
   if (!reviewerAlias) {
-    throw new Error("리뷰어 별칭을 입력해야 합니다.");
+    throw new Error("리뷰어 별칭을 입력해야 해요.");
   }
 
   const validatedStrokes: ReviewDrawoverStroke[] = [];
   for (const stroke of input.drawoverStrokes ?? []) {
     const trimmedPath = stroke.pathD.trim();
     if (!SAFE_SVG_PATH_PATTERN.test(trimmedPath)) {
-      throw new Error(`허용되지 않는 SVG 경로 구문이 포함되어 있습니다: ${stroke.id}`);
+      throw new Error(`허용되지 않는 SVG 경로 구문이 포함되어 있어요: ${stroke.id}`);
     }
     validatedStrokes.push({
       ...stroke,

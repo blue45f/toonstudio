@@ -102,23 +102,23 @@ export function StudioSaveStatusBar({
     const kind = advanced.announcement;
     if (kind === "saved") {
       setAnnouncement(hasLocalReceipt
-        ? bi("모든 변경이 이 기기에 저장됐습니다.", "All changes saved on this device.")
-        : bi("아직 이 기기에 저장된 기록이 없습니다.", "No save has been recorded on this device yet."));
+        ? bi("모든 변경이 이 기기에 저장됐어요.", "All changes saved on this device.")
+        : bi("아직 이 기기에 저장된 기록이 없어요.", "No save has been recorded on this device yet."));
     } else if (kind === "failed") {
       setAnnouncement(bi(
-        "저장이 확인되지 않았습니다. 화면을 닫기 전에 다시 시도해 주세요.",
+        "저장됐는지 확인하지 못했어요. 화면을 닫기 전에 다시 시도해 주세요.",
         "Save could not be confirmed. Please retry before closing this page.",
       ));
     } else if (kind === "connection-lost") {
-      setAnnouncement(bi("연결이 끊겼습니다.", "Connection lost."));
+      setAnnouncement(bi("연결이 끊겼어요.", "Connection lost."));
     } else if (kind === "recovered") {
       setAnnouncement(hasLocalReceipt
         ? bi(
-          "연결이 복구됐고 모든 변경이 이 기기에 저장됐습니다.",
+          "연결이 돌아왔고 모든 변경이 이 기기에 저장됐어요.",
           "Connection restored and all changes saved on this device.",
         )
         : bi(
-          "연결이 복구됐습니다. 아직 이 기기에 저장된 기록이 없습니다.",
+          "연결이 돌아왔어요. 아직 이 기기에 저장된 기록은 없어요.",
           "Connection restored. No save has been recorded on this device yet.",
         ));
     }

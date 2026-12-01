@@ -136,7 +136,7 @@ function canonicalizeBg3dSceneElement(value: unknown): unknown {
   const serialized = serializeStudioBg3dSceneDocument(migrated);
   const scene = serialized ? parseStudioBg3dSceneDocument(serialized) : null;
   if (!scene) {
-    throw new Error("3D 배경 장면 데이터가 손상되었거나 지원하지 않는 버전입니다.");
+    throw new Error("3D 배경 장면 데이터가 손상되었거나 지원하지 않는 버전이에요.");
   }
   return { ...value, bg3dScene: scene };
 }
@@ -153,7 +153,7 @@ function canonicalizeVrmSceneElement(value: unknown): unknown {
   const serialized = serializeStudioVrmSceneDocument(migrated);
   const scene = serialized ? parseStudioVrmSceneDocument(serialized) : null;
   if (!scene) {
-    throw new Error("3D 데생 인형 장면 데이터가 손상되었거나 지원하지 않는 버전입니다.");
+    throw new Error("3D 데생 인형 장면 데이터가 손상되었거나 지원하지 않는 버전이에요.");
   }
   return { ...value, vrmScene: scene };
 }
@@ -161,7 +161,7 @@ function canonicalizeVrmSceneElement(value: unknown): unknown {
 function canonicalizeStudio3dSceneElement(value: unknown): unknown {
   assertStudioLegacyPigmentArchiveElement(value);
   if (isRecord(value) && value.legacyPigmentArchive !== undefined && value.linked3dCorrection !== undefined
-    && !parseStudioLinked3dCorrectionProvenance(value.linked3dCorrection)) throw new Error("보관 원본의 3D 보정 출처가 올바르지 않습니다.");
+    && !parseStudioLinked3dCorrectionProvenance(value.linked3dCorrection)) throw new Error("보관 원본의 3D 보정 출처가 올바르지 않아요.");
   value = canonicalizeStudioBundleCreditElement(value);
   if (isRecord(value) && value.psdSource !== undefined) {
     const source = parseStudioPsdSource(value.psdSource);
@@ -177,7 +177,7 @@ function canonicalizeStudio3dSceneElement(value: unknown): unknown {
 function canonicalizeBg3dSceneElements(value: unknown): unknown {
   if (!Array.isArray(value)) return value;
   if (value.length > STUDIO_PROJECT_MAX_ELEMENTS_PER_PAGE_OR_MASTER) {
-    throw new Error("마스터 요소 수가 프로젝트 안전 한도를 넘었습니다.");
+    throw new Error("마스터 요소 수가 프로젝트 안전 한도를 넘었어요.");
   }
   return value.map(canonicalizeStudio3dSceneElement);
 }
@@ -185,10 +185,10 @@ function canonicalizeBg3dSceneElements(value: unknown): unknown {
 function canonicalizeProjectBg3dScenes(project: StudioProjectFile): StudioProjectFile {
   const pagesList = project.pagesList.map((page) => {
     if (page.elements.some(hasStudioBg3dSixPassImageMarker) && !hasStudioSixPassBundleProjectContent([page], null)) {
-      throw new Error("6패스 묶음 레이어에 보존된 v5 manifest가 없습니다.");
+      throw new Error("6패스 묶음 레이어에 보존된 v5 manifest가 없어요.");
     }
     if (page.bg3dLtBundles !== undefined && !hasStudioBg3dSixPassBundleStateEnvelope(page.bg3dLtBundles)) {
-      throw new Error("6패스 묶음의 보존 계약이 손상되었거나 지원하지 않는 버전입니다.");
+      throw new Error("6패스 묶음의 보존 계약이 손상되었거나 지원하지 않는 버전이에요.");
     }
     const elements = page.elements.map(canonicalizeStudio3dSceneElement);
     const review = "review" in page
@@ -198,36 +198,36 @@ function canonicalizeProjectBg3dScenes(project: StudioProjectFile): StudioProjec
       ? undefined
       : parseStudioDrawingAssistDocument(page.drawingAssist);
     if (page.drawingAssist !== undefined && !drawingAssist) {
-      throw new Error("페이지 드로잉 보조 설정이 손상되었거나 지원하지 않는 버전입니다.");
+      throw new Error("페이지 드로잉 보조 설정이 손상되었거나 지원하지 않는 버전이에요.");
     }
     const drawingPractice = page.drawingPractice === undefined
       ? undefined
       : parseStudioDrawingPracticeDocument(page.drawingPractice);
     if (page.drawingPractice !== undefined && !drawingPractice) {
-      throw new Error("페이지 따라 그리기 설정이 손상되었거나 지원하지 않는 버전입니다.");
+      throw new Error("페이지 따라 그리기 설정이 손상되었거나 지원하지 않는 버전이에요.");
     }
     const colorProof = page.colorProof === undefined ? undefined : parseStudioColorProofDocument(page.colorProof);
-    if (colorProof === null) throw new Error("페이지 ICC 설정이 손상되었거나 지원하지 않는 버전입니다.");
+    if (colorProof === null) throw new Error("페이지 ICC 설정이 손상되었거나 지원하지 않는 버전이에요.");
     const layerComps = page.layerComps === undefined ? undefined : parseStudioLayerComps(page.layerComps);
-    if (layerComps === null) throw new Error("페이지 레이어 보기 정보가 손상되었거나 허용 범위를 벗어났습니다.");
+    if (layerComps === null) throw new Error("페이지 레이어 보기 정보가 손상되었거나 허용 범위를 벗어났어요.");
     const shared3dStage = page.shared3dStage === undefined
       ? undefined
       : migrateStudioShared3dStageCollectionDocument(page.shared3dStage);
     if (page.shared3dStage !== undefined && !shared3dStage) {
-      throw new Error("페이지 공유 3D Stage 연결이 손상되었거나 지원하지 않는 버전입니다.");
+      throw new Error("페이지 공유 3D Stage 연결이 손상되었거나 지원하지 않는 버전이에요.");
     }
     const linked3dRender = page.linked3dRender === undefined
       ? undefined
       : parseStudioLinked3dRenderDocument(page.linked3dRender);
     if (page.linked3dRender !== undefined && !linked3dRender) {
-      throw new Error("페이지 연결형 3D 렌더 인덱스가 손상되었거나 지원하지 않는 버전입니다.");
+      throw new Error("페이지 연결형 3D 렌더 인덱스가 손상되었거나 지원하지 않는 버전이에요.");
     }
     const reservedState = validateStudioLinked3dReservedPageState({
       value: linked3dRender,
       elements: elements as readonly StudioLinked3dRenderElementLike[],
     });
     if (!reservedState.ok) {
-      throw new Error(`페이지 연결형 3D reserved 상태가 Canvas 권위와 다릅니다: ${resolveStudioLinked3dError(reservedState)}`);
+      throw new Error(`페이지 연결형 3D reserved 상태가 Canvas 권위와 달라요: ${resolveStudioLinked3dError(reservedState)}`);
     }
     if (linked3dRender) {
       const validation = validateStudioLinked3dRenderDocumentAgainstPage({
@@ -236,7 +236,7 @@ function canonicalizeProjectBg3dScenes(project: StudioProjectFile): StudioProjec
         shared3dStage: shared3dStage ?? undefined,
       });
       if (!validation.ok) {
-        throw new Error(`페이지 연결형 3D 렌더 인덱스가 Canvas 권위와 다릅니다: ${resolveStudioLinked3dError(validation)}`);
+        throw new Error(`페이지 연결형 3D 렌더 인덱스가 Canvas 권위와 달라요: ${resolveStudioLinked3dError(validation)}`);
       }
     }
     const canonicalPage = {
@@ -255,7 +255,7 @@ function canonicalizeProjectBg3dScenes(project: StudioProjectFile): StudioProjec
         // Use the same normalized, aggregate page envelope as collaboration.
         studioPageToCrdtPage(canonicalPage);
       } catch (cause) {
-        throw new Error("페이지 보기와 따라 그리기 설정이 저장 가능한 범위를 벗어났습니다.", { cause });
+        throw new Error("페이지 보기와 따라 그리기 설정이 저장 가능한 범위를 벗어났어요.", { cause });
       }
     }
     return canonicalPage;
@@ -268,19 +268,19 @@ function canonicalizeProjectBg3dScenes(project: StudioProjectFile): StudioProjec
           elements: elements as readonly StudioLinked3dRenderElementLike[],
         });
         if (!reservedState.ok) {
-          throw new Error("문서 마스터에 page-owned 연결형 3D locator나 correction이 있습니다.");
+          throw new Error("문서 마스터에 page-owned 연결형 3D locator나 correction이 있어요.");
         }
         return { ...project.master, elements };
       })()
     : project.master;
   if (isRecord(master) && master.bg3dLtBundles !== undefined) {
-    throw new Error("6패스 묶음은 문서 마스터에 저장할 수 없습니다.");
+    throw new Error("6패스 묶음은 문서 마스터에 저장할 수 없어요.");
   }
   const referenceBoard = project.referenceBoard === undefined
     ? undefined
     : parseStudioReferenceBoardDocument(project.referenceBoard);
   if (project.referenceBoard !== undefined && !referenceBoard) {
-    throw new Error("레퍼런스 캔버스 데이터가 손상되었거나 지원하지 않는 버전입니다.");
+    throw new Error("레퍼런스 캔버스 데이터가 손상되었거나 지원하지 않는 버전이에요.");
   }
   return {
     ...project,
@@ -297,7 +297,7 @@ export function parseStudioProjectFile(value: unknown): StudioProjectFile {
   const current = CurrentProjectSchema.safeParse(value);
   if (current.success) return canonicalizeProjectBg3dScenes(current.data);
   const legacy = LegacyProjectSchema.safeParse(value);
-  if (!legacy.success) throw new Error("올바르지 않은 ToonStudio 프로젝트 파일입니다.");
+  if (!legacy.success) throw new Error("올바르지 않은 ToonStudio 프로젝트 파일이에요.");
   const { pages, version: _legacyVersion, ...restLegacy } = legacy.data;
   const upgraded = CurrentProjectSchema.parse({
     ...restLegacy,

@@ -54,7 +54,7 @@ export class TrafficAnalyticsController {
     proof: string | undefined,
   ): void {
     if (proof !== TOONSPECTRUM_CSRF_HEADER_VALUE) {
-      throw new ForbiddenException("트래픽 수집 요청의 출처를 확인할 수 없습니다.");
+      throw new ForbiddenException("트래픽 수집 요청의 출처를 확인할 수 없어요.");
     }
 
     const origin = singleHeader(request.headers.origin);
@@ -63,7 +63,7 @@ export class TrafficAnalyticsController {
         !isSameRequestOrigin(origin, request)
         && !isAllowedCsrfOrigin(origin)
       ) {
-        throw new ForbiddenException("트래픽 수집 요청의 출처를 확인할 수 없습니다.");
+        throw new ForbiddenException("트래픽 수집 요청의 출처를 확인할 수 없어요.");
       }
       return;
     }
@@ -74,7 +74,7 @@ export class TrafficAnalyticsController {
       fetchSite !== "same-origin"
       || (fetchMode !== "cors" && fetchMode !== "same-origin")
     ) {
-      throw new ForbiddenException("트래픽 수집 요청의 출처를 확인할 수 없습니다.");
+      throw new ForbiddenException("트래픽 수집 요청의 출처를 확인할 수 없어요.");
     }
   }
 

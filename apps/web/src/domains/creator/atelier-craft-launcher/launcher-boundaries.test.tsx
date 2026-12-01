@@ -39,7 +39,7 @@ describe("런처 입력·알림·소개 범위 경계", () => {
       expect(station).not.toHaveProperty("estimatedStartTimeEn");
     }
     render(<StudioAtelierCraftLauncherPanel locale="ko" />);
-    expect(screen.getByTestId("craft-launcher-scope").textContent).toContain("정적 소개");
+    expect(screen.getByTestId("craft-launcher-scope").textContent).toContain("고정된 소개 목록");
     expect(screen.getByTestId("craft-launcher-scope").textContent).toContain("원고 저장");
     expect(screen.getByTestId("craft-launcher-summary-counts").textContent).toContain("목록 기준");
   });

@@ -205,7 +205,7 @@ export function auditCutAgainstStyleDna(dna: WorkStyleDnaProfile, cut: StyleDnaC
       severity: lineMeanDriftPct > tol.lineMeanDriftMaxPct * 1.8 ? "critical" : "warn",
       expectedLabel: `${dna.line.meanPx.toFixed(2)}px (±${tol.lineMeanDriftMaxPct}%)`, actualLabel: `${cutStroke.mean.toFixed(2)}px`,
       deltaValue: roundTo(cutStroke.mean - dna.line.meanPx, 3),
-      messageKo: `평균 선 굵기가 기준 대비 ${lineMeanDriftPct.toFixed(1)}% 이탈했습니다.`,
+      messageKo: `평균 선 굵기가 기준 대비 ${lineMeanDriftPct.toFixed(1)}% 이탈했어요.`,
       messageEn: `Mean stroke weight drifted ${lineMeanDriftPct.toFixed(1)}% from work DNA.`,
     });
   } else {
@@ -217,7 +217,7 @@ export function auditCutAgainstStyleDna(dna: WorkStyleDnaProfile, cut: StyleDnaC
       category: "line-weight", metric: "strokeStdDevPx", severity: "warn",
       expectedLabel: `σ ${dna.line.stdDevPx.toFixed(2)}px`, actualLabel: `σ ${cutStroke.stdDev.toFixed(2)}px`,
       deltaValue: roundTo(cutStroke.stdDev - dna.line.stdDevPx, 3),
-      messageKo: `필압 강약 편차가 기준과 ${lineStdDriftPct.toFixed(1)}% 다릅니다.`,
+      messageKo: `필압 강약 편차가 기준과 ${lineStdDriftPct.toFixed(1)}% 달라요.`,
       messageEn: `Stroke pressure variance drifted ${lineStdDriftPct.toFixed(1)}%.`,
     });
   }
@@ -242,7 +242,7 @@ export function auditCutAgainstStyleDna(dna: WorkStyleDnaProfile, cut: StyleDnaC
       expectedLabel: `OKLCH H ${dna.shadow.meanHueDeg.toFixed(1)}° (${dna.shadow.temperatureTone})`,
       actualLabel: `OKLCH H ${cutHue.toFixed(1)}° (${classifyShadowTemperature(cutC, cutHue)})`,
       deltaValue: roundTo(hueShiftNeeded, 2),
-      messageKo: `그림자 색온도(OKLCH H)가 기준 대비 ${absHueDelta.toFixed(1)}° 벗어났습니다.`,
+      messageKo: `그림자 색온도(OKLCH H)가 기준 대비 ${absHueDelta.toFixed(1)}° 벗어났어요.`,
       messageEn: `Shadow OKLCH hue shifted ${absHueDelta.toFixed(1)}° from DNA.`,
     });
   } else {
@@ -254,7 +254,7 @@ export function auditCutAgainstStyleDna(dna: WorkStyleDnaProfile, cut: StyleDnaC
       category: "shadow-oklch", metric: "shadowLightness", severity: "warn",
       expectedLabel: `L ${dna.shadow.meanLightness.toFixed(3)}`, actualLabel: `L ${cutL.toFixed(3)}`,
       deltaValue: roundTo(-lightnessDelta, 4),
-      messageKo: "그림자 명도(OKLCH L)가 기준 범위 밖입니다.",
+      messageKo: "그림자 명도(OKLCH L)가 기준 범위 밖이에요.",
       messageEn: "Shadow lightness (OKLCH L) is outside DNA tolerance.",
     });
   }
@@ -264,7 +264,7 @@ export function auditCutAgainstStyleDna(dna: WorkStyleDnaProfile, cut: StyleDnaC
       category: "shadow-oklch", metric: "shadowChroma", severity: "info",
       expectedLabel: `C ${dna.shadow.meanChroma.toFixed(3)}`, actualLabel: `C ${cutC.toFixed(3)}`,
       deltaValue: roundTo(-chromaDelta, 4),
-      messageKo: "그림자 채도(OKLCH C)가 기준과 차이납니다.",
+      messageKo: "그림자 채도(OKLCH C)가 기준과 차이나요.",
       messageEn: "Shadow chroma (OKLCH C) differs from DNA.",
     });
   }
@@ -275,7 +275,7 @@ export function auditCutAgainstStyleDna(dna: WorkStyleDnaProfile, cut: StyleDnaC
       severity: Math.abs(contrastDelta) > tol.contrastDeltaLDriftMax * 1.8 ? "critical" : "warn",
       expectedLabel: `ΔL ${dna.shadow.meanContrastDeltaL.toFixed(3)}`, actualLabel: `ΔL ${cut.lightShadowContrastDeltaL.toFixed(3)}`,
       deltaValue: roundTo(-contrastDelta, 4),
-      messageKo: "명암 대비(ΔL)가 대표 화 DNA와 차이납니다.",
+      messageKo: "명암 대비(ΔL)가 대표 화 DNA와 차이나요.",
       messageEn: "Light-to-shadow contrast (ΔL) drifted from DNA.",
     });
   }
@@ -291,7 +291,7 @@ export function auditCutAgainstStyleDna(dna: WorkStyleDnaProfile, cut: StyleDnaC
     deviations.push({
       category: "balloon-typography", metric: "fontFamily", severity: "critical",
       expectedLabel: dna.balloon.primaryFontFamily, actualLabel: cutFont, deltaValue: 1,
-      messageKo: `말풍선 폰트(${cutFont})가 잠금 폰트(${dna.balloon.primaryFontFamily})와 불일치합니다.`,
+      messageKo: `말풍선 폰트(${cutFont})가 잠금 폰트(${dna.balloon.primaryFontFamily})와 불일치해요.`,
       messageEn: `Balloon font (${cutFont}) does not match locked font (${dna.balloon.primaryFontFamily}).`,
     });
   }
@@ -302,7 +302,7 @@ export function auditCutAgainstStyleDna(dna: WorkStyleDnaProfile, cut: StyleDnaC
       category: "balloon-typography", metric: "letterSpacingEm", severity: "warn",
       expectedLabel: `${dna.balloon.meanLetterSpacingEm.toFixed(3)}em`, actualLabel: `${cutTracking.toFixed(3)}em`,
       deltaValue: roundTo(-trackingDelta, 4),
-      messageKo: `말풍선 자간이 기준(${dna.balloon.meanLetterSpacingEm.toFixed(3)}em)에서 이탈했습니다.`,
+      messageKo: `말풍선 자간이 기준(${dna.balloon.meanLetterSpacingEm.toFixed(3)}em)에서 이탈했어요.`,
       messageEn: `Balloon letter-spacing drifted from DNA (${dna.balloon.meanLetterSpacingEm.toFixed(3)}em).`,
     });
   }
@@ -313,7 +313,7 @@ export function auditCutAgainstStyleDna(dna: WorkStyleDnaProfile, cut: StyleDnaC
       category: "balloon-typography", metric: "outlineWidthPx", severity: "warn",
       expectedLabel: `${dna.balloon.meanOutlineWidthPx.toFixed(2)}px`, actualLabel: `${cutOutline.toFixed(2)}px`,
       deltaValue: roundTo(-outlineDelta, 3),
-      messageKo: `말풍선 외곽선 굵기가 기준(${dna.balloon.meanOutlineWidthPx.toFixed(2)}px)과 다릅니다.`,
+      messageKo: `말풍선 외곽선 굵기가 기준(${dna.balloon.meanOutlineWidthPx.toFixed(2)}px)과 달라요.`,
       messageEn: `Balloon outline width drifted from DNA (${dna.balloon.meanOutlineWidthPx.toFixed(2)}px).`,
     });
   }
@@ -415,13 +415,13 @@ export function validateInteractiveStoryGraph(graph: InteractiveStoryGraph): Int
 
   for (const node of graph.nodes) {
     if (nodeMap.has(node.id)) {
-      issues.push({ code: "DUPLICATE_NODE_ID", severity: "error", nodeId: node.id, messageKo: `중복 노드 ID(${node.id})가 존재합니다.`, messageEn: `Duplicate node ID (${node.id}) detected.` });
+      issues.push({ code: "DUPLICATE_NODE_ID", severity: "error", nodeId: node.id, messageKo: `중복 노드 ID(${node.id})가 존재해요.`, messageEn: `Duplicate node ID (${node.id}) detected.` });
     } else {
       nodeMap.set(node.id, node);
     }
     if (node.cutImageUrl && sanitizeMediaUrl(node.cutImageUrl).rejected) {
       unsafeUrlNodeIds.push(node.id);
-      issues.push({ code: "UNSAFE_MEDIA_URL", severity: "error", nodeId: node.id, messageKo: `노드(${node.id})에 안전하지 않은 이미지 URL이 포함되었습니다.`, messageEn: `Unsafe image URL in node (${node.id}).` });
+      issues.push({ code: "UNSAFE_MEDIA_URL", severity: "error", nodeId: node.id, messageKo: `노드(${node.id})에 안전하지 않은 이미지 URL이 포함됐어요.`, messageEn: `Unsafe image URL in node (${node.id}).` });
     }
   }
 
@@ -431,7 +431,7 @@ export function validateInteractiveStoryGraph(graph: InteractiveStoryGraph): Int
       edgeCount += 1;
       if (!nodeMap.has(edge.targetNodeId)) {
         brokenEdgeIds.push(edge.id);
-        issues.push({ code: "BROKEN_TARGET_EDGE", severity: "error", nodeId: node.id, edgeId: edge.id, messageKo: `선택지(${edge.id})가 없는 노드(${edge.targetNodeId})를 가리킵니다.`, messageEn: `Choice (${edge.id}) points to missing node (${edge.targetNodeId}).` });
+        issues.push({ code: "BROKEN_TARGET_EDGE", severity: "error", nodeId: node.id, edgeId: edge.id, messageKo: `선택지(${edge.id})가 없는 노드(${edge.targetNodeId})를 가리켜요.`, messageEn: `Choice (${edge.id}) points to missing node (${edge.targetNodeId}).` });
       }
     }
   }
@@ -439,7 +439,7 @@ export function validateInteractiveStoryGraph(graph: InteractiveStoryGraph): Int
   const reachableSet = new Set<string>();
   const depthMap = new Map<string, number>();
   if (!nodeMap.has(graph.startNodeId)) {
-    issues.push({ code: "MISSING_START_NODE", severity: "error", nodeId: graph.startNodeId, messageKo: `시작 노드(${graph.startNodeId})를 찾을 수 없습니다.`, messageEn: `Start node (${graph.startNodeId}) not found.` });
+    issues.push({ code: "MISSING_START_NODE", severity: "error", nodeId: graph.startNodeId, messageKo: `시작 노드(${graph.startNodeId})를 찾을 수 없어요.`, messageEn: `Start node (${graph.startNodeId}) not found.` });
   } else {
     const queue = [graph.startNodeId];
     reachableSet.add(graph.startNodeId);
@@ -461,12 +461,12 @@ export function validateInteractiveStoryGraph(graph: InteractiveStoryGraph): Int
 
   const unreachableNodeIds = graph.nodes.filter((n) => !reachableSet.has(n.id)).map((n) => n.id);
   for (const nodeId of unreachableNodeIds) {
-    issues.push({ code: "UNREACHABLE_NODE", severity: "error", nodeId, messageKo: `노드(${nodeId})는 시작점에서 도달 불가합니다.`, messageEn: `Node (${nodeId}) is unreachable from start.` });
+    issues.push({ code: "UNREACHABLE_NODE", severity: "error", nodeId, messageKo: `노드(${nodeId})는 시작점에서 도달 불가해요.`, messageEn: `Node (${nodeId}) is unreachable from start.` });
   }
 
   const endingNodeIds = graph.nodes.filter((n) => n.isEnding && reachableSet.has(n.id)).map((n) => n.id);
   if (endingNodeIds.length === 0 && reachableSet.size > 0) {
-    issues.push({ code: "NO_ENDING_NODE", severity: "error", messageKo: "도달 가능한 엔딩 노드가 없습니다.", messageEn: "No reachable ending node exists." });
+    issues.push({ code: "NO_ENDING_NODE", severity: "error", messageKo: "도달 가능한 엔딩 노드가 없어요.", messageEn: "No reachable ending node exists." });
   }
 
   const reverseAdj = new Map<string, string[]>();
@@ -496,7 +496,7 @@ export function validateInteractiveStoryGraph(graph: InteractiveStoryGraph): Int
       deadEndNodeIds.push(node.id);
       issues.push({
         code: "DEAD_END_NODE", severity: "error", nodeId: node.id,
-        messageKo: `노드(${node.id})는 엔딩으로 이어지지 않는 데드엔드입니다.`,
+        messageKo: `노드(${node.id})는 엔딩으로 이어지지 않는 데드엔드예요.`,
         messageEn: `Node (${node.id}) is a dead end with no path to an ending.`,
       });
     }
@@ -522,7 +522,7 @@ export function validateInteractiveStoryGraph(graph: InteractiveStoryGraph): Int
             const trapped = cyclePath.every((id) => !canReachEnding.has(id));
             issues.push({
               code: "CYCLE_DETECTED", severity: trapped ? "error" : "warning", nodeId: nextId,
-              messageKo: `순환 경로(${cyclePath.join(" → ")})가 감지되었습니다.`,
+              messageKo: `순환 경로(${cyclePath.join(" → ")})가 감지됐어요.`,
               messageEn: `Cycle detected (${cyclePath.join(" -> ")}).`,
             });
           }
@@ -662,7 +662,7 @@ export function createDemoInteractiveStoryGraph(variant: "clean" | "defective" =
     workId: "moonlit-clocktower-audit", title: "자정의 시계탑 (결함 진단 샘플)", author: "ToonStudio QA", locale: "ko", startNodeId: "scene-start",
     nodes: [
       ...baseNodes.slice(0, 2),
-      { id: "scene-roof", title: "끊긴 환기구 (데드엔드)", caption: "선택지 없이 막힌 미완성 분기입니다.", choices: [] },
+      { id: "scene-roof", title: "끊긴 환기구 (데드엔드)", caption: "선택지 없이 막힌 미완성 분기예요.", choices: [] },
       { id: "scene-loop-a", title: "무한 복도 A", caption: "서로 순환하는 고립 분기 A", choices: [{ id: "ch-loop-ab", label: "복도 B로", targetNodeId: "scene-loop-b" }] },
       { id: "scene-loop-b", title: "무한 복도 B", caption: "서로 순환하는 고립 분기 B", choices: [{ id: "ch-loop-ba", label: "복도 A로", targetNodeId: "scene-loop-a" }] },
       ...baseNodes.slice(3),

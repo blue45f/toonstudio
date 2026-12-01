@@ -96,11 +96,11 @@ function sanitizePolygon2D(raw: readonly Vec2[]): Vec2[] {
     }
   }
   if (deduped.length < 3) {
-    throw new Error("닫힌 2D 스케치 폴리곤은 최소 3개의 서로 다른 꼭짓점이 필요합니다.");
+    throw new Error("닫힌 2D 스케치 폴리곤은 최소 3개의 서로 다른 꼭짓점이 필요해요.");
   }
   const area = signedArea2D(deduped);
   if (Math.abs(area) < 1e-9) {
-    throw new Error("면적이 0에 가까운 스케치 폴리곤은 솔리드로 돌출할 수 없습니다.");
+    throw new Error("면적이 0에 가까운 스케치 폴리곤은 솔리드로 돌출할 수 없어요.");
   }
   return area < 0 ? deduped.reverse() : deduped;
 }
@@ -199,12 +199,12 @@ export function triangulateSimplePolygon2D(polygon: readonly Vec2[]): CadTriangl
  */
 export function extrudeSketchPushPull(input: PushPullExtrudeInput): CadSolidMesh {
   if (!Number.isFinite(input.heightMeters) || input.heightMeters <= 1e-5) {
-    throw new Error("Push/Pull 돌출 높이는 0보다 큰 유한한 미터 값이어야 합니다.");
+    throw new Error("Push/Pull 돌출 높이는 0보다 큰 유한한 미터 값이어야 해요.");
   }
   const poly = sanitizePolygon2D(input.polygon);
   const topScale = input.topScale ?? 1;
   if (!Number.isFinite(topScale) || topScale <= 0.05) {
-    throw new Error("상단 테이퍼 배율(topScale)은 0.05보다 커야 합니다.");
+    throw new Error("상단 테이퍼 배율(topScale)은 0.05보다 커야 해요.");
   }
   const n = poly.length;
   const baseY = input.baseElevationY ?? 0;
@@ -272,7 +272,7 @@ export function extrudeSketchPushPull(input: PushPullExtrudeInput): CadSolidMesh
 export function revolveProfileSolid(input: RevolveProfileInput): CadSolidMesh {
   const segments = Math.max(8, Math.floor(input.segments ?? 24));
   if (input.profile.length < 2) {
-    throw new Error("축 회전 프로파일은 최소 2개 이상의 단면점이 필요합니다.");
+    throw new Error("축 회전 프로파일은 최소 2개 이상의 단면점이 필요해요.");
   }
 
   const cleaned: Vec2[] = [];
@@ -284,7 +284,7 @@ export function revolveProfileSolid(input: RevolveProfileInput): CadSolidMesh {
     cleaned.push([r, y]);
   }
   if (cleaned.length < 2) {
-    throw new Error("유효한 회전 프로파일 구간이 부족합니다.");
+    throw new Error("유효한 회전 프로파일 구간이 부족해요.");
   }
 
   const isClosedLoop = input.closedLoop ?? false;
@@ -299,7 +299,7 @@ export function revolveProfileSolid(input: RevolveProfileInput): CadSolidMesh {
       points.push([0, last[1]]);
     }
   } else if (points.length < 3 || points.some((p) => p[0] <= 1e-5)) {
-    throw new Error("닫힌 루프 회전(토러스형)은 3개 이상이며 모든 점의 반지름이 0보다 커야 합니다.");
+    throw new Error("닫힌 루프 회전(토러스형)은 3개 이상이며 모든 점의 반지름이 0보다 커야 해요.");
   }
 
   const rawVertices: Vec3[] = [];
@@ -419,14 +419,14 @@ function alignRingPhase(prev: readonly Vec2[], curr: readonly Vec2[]): Vec2[] {
  */
 export function loftCrossSectionsSolid(input: LoftSolidInput): CadSolidMesh {
   if (input.sections.length < 2) {
-    throw new Error("다단 로프트 솔리드에는 최소 2개 이상의 단면이 필요합니다.");
+    throw new Error("다단 로프트 솔리드에는 최소 2개 이상의 단면이 필요해요.");
   }
   const sorted = [...input.sections].sort((a, b) => a.yMeters - b.yMeters);
   for (let i = 1; i < sorted.length; i += 1) {
     const prevY = sorted[i - 1]?.yMeters ?? 0;
     const currY = sorted[i]?.yMeters ?? 0;
     if (currY - prevY <= 1e-5) {
-      throw new Error("로프트 단면들의 높이(yMeters)는 서로 달라야 합니다.");
+      throw new Error("로프트 단면들의 높이(yMeters)는 서로 달라야 해요.");
     }
   }
 
@@ -503,7 +503,7 @@ export function insetExtrudePlanarFace(
   input: FaceInsetExtrudeInput,
 ): CadSolidMesh {
   if (!Number.isFinite(input.insetMeters) || input.insetMeters <= 1e-5) {
-    throw new Error("면 인셋 거리(insetMeters)는 0보다 큰 미터 값이어야 합니다.");
+    throw new Error("면 인셋 거리(insetMeters)는 0보다 큰 미터 값이어야 해요.");
   }
   const targetNormal = vec3Normalize(input.targetNormal ?? [0, 1, 0]);
   const cosTol = Math.cos(((input.angleToleranceDeg ?? 5) * Math.PI) / 180);
@@ -532,7 +532,7 @@ export function insetExtrudePlanarFace(
     }
   }
   if (selectedSet.size === 0) {
-    throw new Error("지정한 법선 방향에 해당하는 평면 영역을 솔리드에서 찾지 못했습니다.");
+    throw new Error("지정한 법선 방향에 해당하는 평면 영역을 솔리드에서 찾지 못했어요.");
   }
 
   // 선택 영역의 경계 방향 반모서리(외곽 루프) 추출
@@ -566,7 +566,7 @@ export function insetExtrudePlanarFace(
   }
   const startVertex = nextVertexMap.keys().next().value;
   if (startVertex === undefined) {
-    throw new Error("선택한 평면의 경계 루프를 구성할 수 없습니다.");
+    throw new Error("선택한 평면의 경계 루프를 구성할 수 없어요.");
   }
 
   const loopIndices: number[] = [];
@@ -580,7 +580,7 @@ export function insetExtrudePlanarFace(
     cursor = next;
   }
   if (loopIndices.length < 3 || loopIndices.length !== nextVertexMap.size) {
-    throw new Error("단일 단순 경계 루프를 가진 평면만 인셋 돌출할 수 있습니다.");
+    throw new Error("단일 단순 경계 루프를 가진 평면만 인셋 돌출할 수 있어요.");
   }
 
   // 평면 내 오프셋 교차점 계산
@@ -617,7 +617,7 @@ export function insetExtrudePlanarFace(
     return [vec3Dot(rel, basisU), vec3Dot(rel, basisV)];
   });
   if (signedArea2D(insetPoly2D) <= 1e-7) {
-    throw new Error("인셋 거리가 대상 면 크기보다 너무 커서 자기 교차가 발생했습니다.");
+    throw new Error("인셋 거리가 대상 면 크기보다 너무 커서 자기 교차가 발생했어요.");
   }
 
   const rawVertices: Vec3[] = [...solid.vertices];

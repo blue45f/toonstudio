@@ -25,7 +25,7 @@ export const LOCAL_VISUAL_SALIENCY_PRIVACY_GUARANTEE: VisualSaliencyPrivacyGuara
   processingScope: "local-on-device-panel-buffer",
   isSimulationEstimate: true,
   disclaimerKo:
-    "독자 개인정보나 실제 시선 추적 로그를 수집·전송하지 않고 로컬 컷 화소로만 계산한 시각 현저성 추정치입니다.",
+    "독자 개인정보나 실제 시선 추적 로그를 수집·전송하지 않고 로컬 컷 화소로만 계산한 시각 현저성 추정치예요.",
 };
 
 export interface RgbaPanelBuffer { readonly width: number; readonly height: number; readonly data: Uint8ClampedArray | Uint8Array; }
@@ -133,14 +133,14 @@ const pointInsideRect = (x: number, y: number, r: PanelRectPx, m = 0): boolean =
 
 function validatePanelBuffer(panel: RgbaPanelBuffer): void {
   if (!Number.isInteger(panel.width) || !Number.isInteger(panel.height)) {
-    throw new Error("웹툰 컷 버퍼의 width와 height는 양의 정수여야 합니다.");
+    throw new Error("웹툰 컷 버퍼의 width와 height는 양의 정수여야 해요.");
   }
   if (panel.width < 4 || panel.height < 4) {
-    throw new Error("시각 현저성 분석은 최소 4×4 화소 이상의 컷 버퍼가 필요합니다.");
+    throw new Error("시각 현저성 분석은 최소 4×4 화소 이상의 컷 버퍼가 필요해요.");
   }
   const req = panel.width * panel.height * 4;
   if (panel.data.length < req) {
-    throw new Error(`RGBA 버퍼 길이가 부족합니다: 필요=${req}바이트, 실제=${panel.data.length}바이트`);
+    throw new Error(`RGBA 버퍼 길이가 부족해요: 필요=${req}바이트, 실제=${panel.data.length}바이트`);
   }
 }
 
@@ -616,7 +616,7 @@ export function auditBalloonFirstGazePriority(input: BalloonGazeAuditInput): Bal
   const saliency =
     input.saliency ??
     (() => {
-      if (!input.panel) throw new Error("auditBalloonFirstGazePriority는 saliency 결과 또는 panel 버퍼 중 하나가 필요합니다.");
+      if (!input.panel) throw new Error("auditBalloonFirstGazePriority는 saliency 결과 또는 panel 버퍼 중 하나가 필요해요.");
       return computePanelVisualSaliencyMap(input.panel, {
         ...input.saliencyOptions,
         speechBalloons: input.speechBalloons,
@@ -669,23 +669,23 @@ export function auditBalloonFirstGazePriority(input: BalloonGazeAuditInput): Bal
     ((firstKind === "background-clutter" && balloonGazeRank !== 1) || (distractionRatio >= threshold && balloonGazeRank !== 1));
 
   let severity: BalloonGazeAuditSeverity = "pass";
-  let guidanceKo = "첫 시선이 의도한 말풍선에 안정적으로 안착합니다. 배경과의 시각 대비 균형이 양호합니다.";
+  let guidanceKo = "첫 시선이 의도한 말풍선에 안정적으로 안착해요. 배경과의 시각 대비 균형이 양호해요.";
   if (primaryBalloon === null) {
     severity = "caution";
-    guidanceKo = "비교할 대표 말풍선 영역이 지정되지 않아 전체 시각 현저성 분포만 확인했습니다.";
+    guidanceKo = "비교할 대표 말풍선 영역이 지정되지 않아 전체 시각 현저성 분포만 확인했어요.";
   } else if (backgroundHijackDetected) {
     severity = "hijack";
     const hijackQuad = firstFix && firstFix.matchedTargetKind === "background-clutter" ? firstFix.quadrantKo : bgQuadKo;
-    guidanceKo = `이 컷에서 시선이 첫 말풍선보다 ${hijackQuad} 고대비 배경으로 먼저 쏠립니다. 배경 명암 대비나 선 밀도를 한 단계 낮추고 말풍선 테두리와 대사 대비를 높여 보세요.`;
+    guidanceKo = `이 컷에서 시선이 첫 말풍선보다 ${hijackQuad} 고대비 배경으로 먼저 쏠려요. 배경 명암 대비나 선 밀도를 한 단계 낮추고 말풍선 테두리와 대사 대비를 높여 보세요.`;
   } else if (balloonGazeRank !== 1) {
     severity = "caution";
     guidanceKo =
       firstKind === "character-face"
-        ? "첫 시선이 인물 얼굴에 먼저 머문 뒤 첫 말풍선으로 이어집니다. 대사를 가장 먼저 읽히게 하려면 말풍선 위치와 명도 대비를 소폭 강조해 보세요."
-        : "첫 시선이 대표 말풍선 이외의 주요 피사체로 먼저 이동합니다. 읽기 순서가 의도와 맞는지 한 번 점검해 보세요.";
+        ? "첫 시선이 인물 얼굴에 먼저 머문 뒤 첫 말풍선으로 이어져요. 대사를 가장 먼저 읽히게 하려면 말풍선 위치와 명도 대비를 소폭 강조해 보세요."
+        : "첫 시선이 대표 말풍선 이외의 주요 피사체로 먼저 이동해요. 읽기 순서가 의도와 맞는지 한 번 점검해 보세요.";
   } else if (distractionRatio >= 0.9) {
     severity = "caution";
-    guidanceKo = `첫 시선은 말풍선에 안착하지만 ${bgQuadKo} 배경의 시각 대비가 말풍선과 비슷해 주의가 분산될 수 있습니다.`;
+    guidanceKo = `첫 시선은 말풍선에 안착하지만 ${bgQuadKo} 배경의 시각 대비가 말풍선과 비슷해 주의가 분산될 수 있어요.`;
   }
 
   return {

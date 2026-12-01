@@ -493,7 +493,7 @@ export class MultiverseEpisodeDagStore {
 
   /** 분기 선택지 또는 자동 진행/재합류 엣지를 추가한다. */
   public addEdge(edge: ChoiceEdge): ChoiceEdge {
-    if (this.edgeIdSet.has(edge.edgeId)) throw new Error(`이미 등록된 분기 엣지 ID입니다: ${edge.edgeId}`);
+    if (this.edgeIdSet.has(edge.edgeId)) throw new Error(`이미 등록된 분기 엣지 ID예요: ${edge.edgeId}`);
     this.edgeIdSet.add(edge.edgeId);
     this.edgeList.push(edge);
     return edge;
@@ -604,7 +604,7 @@ export function auditMultiverseDagStructure(dag: MultiverseEpisodeDag): Structur
         severity: "error",
         edgeId: edge.edgeId,
         cutId: hasFrom ? edge.toCutId : edge.fromCutId,
-        messageKo: `분기 엣지 '${edge.edgeId}'가 존재하지 않는 컷(${edge.fromCutId} -> ${edge.toCutId})을 참조합니다.`,
+        messageKo: `분기 엣지 '${edge.edgeId}'가 존재하지 않는 컷(${edge.fromCutId} -> ${edge.toCutId})을 참조해요.`,
       });
       continue;
     }
@@ -613,7 +613,7 @@ export function auditMultiverseDagStructure(dag: MultiverseEpisodeDag): Structur
 
   const reachableSet = new Set<string>();
   if (!Object.prototype.hasOwnProperty.call(dag.cuts, dag.startCutId)) {
-    defects.push({ code: "missing-start-cut", severity: "error", cutId: dag.startCutId, messageKo: `에피소드 시작 컷 '${dag.startCutId}'을 찾을 수 없습니다.` });
+    defects.push({ code: "missing-start-cut", severity: "error", cutId: dag.startCutId, messageKo: `에피소드 시작 컷 '${dag.startCutId}'을 찾을 수 없어요.` });
   } else {
     const queue = [dag.startCutId];
     reachableSet.add(dag.startCutId);
@@ -642,11 +642,11 @@ export function auditMultiverseDagStructure(dag: MultiverseEpisodeDag): Structur
     if (isEnding) declaredEndingCutIds.push(cutId);
     if (!reachableSet.has(cutId)) {
       orphanCutIds.push(cutId);
-      defects.push({ code: "unreachable-orphan-cut", severity: "error", cutId, messageKo: `${cut.cutNumber}컷('${cut.titleKo}', ${cutId})이 시작 컷에서 도달할 수 없는 고아 컷입니다.` });
+      defects.push({ code: "unreachable-orphan-cut", severity: "error", cutId, messageKo: `${cut.cutNumber}컷('${cut.titleKo}', ${cutId})이 시작 컷에서 도달할 수 없는 고아 컷이에요.` });
     } else {
       if ((incomingReachableCount.get(cutId) ?? 0) >= 2) reconvergenceCutIds.push(cutId);
       if ((outgoingByCut.get(cutId) ?? []).length === 0 && !isEnding) {
-        defects.push({ code: "dead-end-non-ending-cut", severity: "error", cutId, messageKo: `${cut.cutNumber}컷('${cut.titleKo}', ${cutId})에 진출 엣지도 없고 엔딩 태그도 없는 막다른 컷입니다.` });
+        defects.push({ code: "dead-end-non-ending-cut", severity: "error", cutId, messageKo: `${cut.cutNumber}컷('${cut.titleKo}', ${cutId})에 진출 엣지도 없고 엔딩 태그도 없는 막다른 컷이에요.` });
       }
     }
     for (const ref of collectCutLayerRefs(cut)) {
@@ -657,7 +657,7 @@ export function auditMultiverseDagStructure(dag: MultiverseEpisodeDag): Structur
           severity: "error",
           cutId,
           assetHash: ref.assetHash,
-          messageKo: `${cut.cutNumber}컷('${cut.titleKo}')의 '${ref.layerId}' 레이어가 누락·손상된 자산 해시(${ref.assetHash.slice(0, 12)})를 참조합니다.`,
+          messageKo: `${cut.cutNumber}컷('${cut.titleKo}')의 '${ref.layerId}' 레이어가 누락·손상된 자산 해시(${ref.assetHash.slice(0, 12)})를 참조해요.`,
         });
       }
     }
@@ -688,7 +688,7 @@ export function auditMultiverseDagStructure(dag: MultiverseEpisodeDag): Structur
                 cutId: edge.toCutId,
                 edgeId: edge.edgeId,
                 cycleNodeIds: closedPath,
-                messageKo: `종료 조건 없는 무한 순환 루프가 감지되었습니다: ${closedPath.join(" → ")}.`,
+                messageKo: `종료 조건 없는 무한 순환 루프가 감지됐어요: ${closedPath.join(" → ")}.`,
               });
             }
           }

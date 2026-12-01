@@ -271,14 +271,14 @@ export function StudioSceneSnapshotPanel({
               </span>
             </div>
             <p className="mt-1 text-xs leading-relaxed text-fg-3">
-              현재 페이지의 레이어, 배경, 메모, 테마와 애니메이션을 함께 보관합니다.
+              현재 페이지의 레이어, 배경, 메모, 테마와 애니메이션을 함께 보관해요.
             </p>
           </div>
         </div>
         <p className="mt-3 flex items-start gap-2 rounded-xl border border-line bg-card px-3 py-2.5 text-xs leading-relaxed text-fg-2">
           <Users size={16} className="mt-0.5 shrink-0 text-fg-3" aria-hidden="true" />
-          팀 공유와 에셋 마켓 게시는 아직 지원하지 않습니다. 이 브라우저의 개인
-          라이브러리에만 저장됩니다.
+          팀 공유와 마켓 게시는 아직 지원하지 않아요. 이 브라우저의 개인
+          라이브러리에만 저장돼요.
         </p>
       </header>
 
@@ -297,7 +297,7 @@ export function StudioSceneSnapshotPanel({
             <div>
               <h3 className="text-xs font-bold text-fg">현재 페이지 보관</h3>
               <p className="mt-0.5 text-[0.7rem] text-fg-3">
-                원본 data URL과 3D 편집 데이터에는 안전 용량 제한이 적용됩니다.
+                원본 data URL과 3D 편집 데이터에는 안전 용량 제한이 적용돼요.
               </p>
             </div>
             <span className="shrink-0 text-[0.68rem] tabular-nums text-fg-3">
@@ -452,8 +452,8 @@ export function StudioSceneSnapshotPanel({
                   </div>
 
                   <p className="mt-2 text-[0.68rem] leading-relaxed text-warning">
-                    적용하면 현재 페이지 전체가 이 스냅샷으로 교체됩니다. 최종 확인과
-                    실행은 편집기가 담당합니다.
+                    적용하면 현재 페이지 전체가 이 스냅샷으로 바뀌어요. 최종 확인과
+                    실행은 편집기에서 해요.
                   </p>
 
                   {deleting ? (

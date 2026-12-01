@@ -191,7 +191,7 @@ export function fakeOrt(options: FakeOrtOptions = {}) {
     return kind === "detector" ? detectorSession : recognizerSession;
   });
   const runtime = { InferenceSession: { create }, Tensor: FakeTensor };
-  if (!isFakeOnnxRuntime(runtime)) throw new Error("가짜 ORT 런타임 모양이 틀렸습니다.");
+  if (!isFakeOnnxRuntime(runtime)) throw new Error("가짜 ORT 런타임 모양이 틀렸어요.");
   return { runtime, create, events, createOptions, detectorFeeds, recognizerFeeds };
 }
 

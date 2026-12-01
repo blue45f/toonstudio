@@ -98,7 +98,7 @@ describe("international discovery providers", () => {
     expect(result.items).toEqual([]);
     expect(result.total).toBe(0);
     expect(result.hasMore).toBe(false);
-    expect(result.message).toContain("찾지 못했습니다");
+    expect(result.message).toContain("찾지 못했어요");
   });
 
   it("keeps other Wikimedia upstream HTTP errors on the failure path (F-B14-2)", async () => {
@@ -119,7 +119,7 @@ describe("international discovery providers", () => {
     const result = await engine.search({ provider: "wikimedia", q: "없는문서제목" }, "wikimedia-404-client");
     expect(result.status).toBe("ready");
     expect(result.items).toEqual([]);
-    expect(result.message).toContain("찾지 못했습니다");
+    expect(result.message).toContain("찾지 못했어요");
   });
 
   it("still reports unavailable when a keyless search provider answers 404 (F-B14-2 control)", async () => {

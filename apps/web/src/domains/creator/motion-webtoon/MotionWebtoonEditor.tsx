@@ -593,7 +593,7 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
                   </label>
                   <p className="mw-empty-hint">
                     {t(
-                      "크기·밝기·색감 보정은 AI 자동 연출이 대사 감정에 맞춰 이미 적용했습니다.",
+                      "크기, 밝기, 색감 보정은 AI 자동 연출이 대사 감정에 맞춰 이미 적용했어요.",
                       "Size, brightness, and tone were already tuned by AI auto-direction from dialogue emotion.",
                     )}
                   </p>
@@ -705,7 +705,7 @@ export function MotionWebtoonEditor(props: MotionWebtoonEditorProps): JSX.Elemen
             )}
             {episode.cuts.length === 0 && (
               <p className="mw-empty-desc">
-                {t("컷을 추가하면 재생 타임라인이 여기에 표시됩니다.", "Add a cut and the playback timeline will appear here.")}
+                {t("컷을 추가하면 재생 타임라인이 여기에 표시돼요.", "Add a cut and the playback timeline will appear here.")}
               </p>
             )}
             <ol className="mw-timeline">

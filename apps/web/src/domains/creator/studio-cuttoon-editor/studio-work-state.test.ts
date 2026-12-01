@@ -51,7 +51,7 @@ describe("Studio user-facing work state", () => {
       activeJobs: 3,
     })).toMatchObject({
       id: "processing",
-      detailKo: "작업 3건을 처리하고 있습니다. 원고 편집은 계속할 수 있습니다.",
+      detailKo: "작업 3건을 처리하고 있어요. 원고 편집은 계속할 수 있어요.",
     });
   });
 

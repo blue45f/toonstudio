@@ -125,8 +125,8 @@ export function auditThumbnailAndFirst3Cuts(input: ThumbnailAndFirst3CutsInput):
     return {
       mode, simulatedWidthPx: targetWidthPx, simulatedHeightPx, edgeContrastRatio, blendsIntoFeed, feedScore,
       verdictKo: blendsIntoFeed
-        ? `${mode === "light" ? "라이트" : "다크"} 피드 배경과 카드 테두리가 섞입니다(대비 ${edgeContrastRatio}:1).`
-        : `${mode === "light" ? "라이트" : "다크"} 피드에서 카드 윤곽과 인물이 또렷합니다(대비 ${edgeContrastRatio}:1).`,
+        ? `${mode === "light" ? "라이트" : "다크"} 피드 배경과 카드 테두리가 섞여요(대비 ${edgeContrastRatio}:1).`
+        : `${mode === "light" ? "라이트" : "다크"} 피드에서 카드 윤곽과 인물이 또렷해요(대비 ${edgeContrastRatio}:1).`,
       verdictEn: blendsIntoFeed
         ? `Thumbnail border blends into ${mode} feed (${edgeContrastRatio}:1 edge contrast).`
         : `Card silhouette separates cleanly on ${mode} feed (${edgeContrastRatio}:1 edge contrast).`,
@@ -154,7 +154,7 @@ export function auditThumbnailAndFirst3Cuts(input: ThumbnailAndFirst3CutsInput):
     cutScoreSum += clampedScore;
     first3CutsAudit.push({
       cutIndex: cut.cutIndex, hookScore: clampedScore, textWallRisk, scrollDelayRisk,
-      noteKo: textWallRisk ? `${cut.cutIndex}컷 대사(${cut.wordCount}단어)가 길어 초반 이탈 위험이 높습니다.` : scrollDelayRisk ? `첫 시각 후크 도달(${cut.scrollDepthToHookPx}px)이 늦습니다.` : cut.hasVisualHook && cut.hasEmotionalConflict ? `${cut.cutIndex}컷 시각·감정 후크가 즉시 작동합니다.` : `${cut.cutIndex}컷에 시각 또는 감정 갈등 후크를 보강하세요.`,
+      noteKo: textWallRisk ? `${cut.cutIndex}컷 대사(${cut.wordCount}단어)가 길어 초반 이탈 위험이 높아요.` : scrollDelayRisk ? `첫 시각 후크 도달(${cut.scrollDepthToHookPx}px)이 늦어요.` : cut.hasVisualHook && cut.hasEmotionalConflict ? `${cut.cutIndex}컷의 시각·감정 후크가 바로 통해요.` : `${cut.cutIndex}컷에 시각 또는 감정 갈등 후크를 보강하세요.`,
       noteEn: textWallRisk ? `Cut ${cut.cutIndex} has ${cut.wordCount} words, risking an early text-wall bounce.` : scrollDelayRisk ? `Visual hook arrives late at ${cut.scrollDepthToHookPx}px scroll depth.` : cut.hasVisualHook && cut.hasEmotionalConflict ? `Cut ${cut.cutIndex} delivers strong visual and narrative pull.` : `Reinforce Cut ${cut.cutIndex} with a clearer visual or emotional cue.`,
     });
   }
@@ -169,7 +169,7 @@ export function auditThumbnailAndFirst3Cuts(input: ThumbnailAndFirst3CutsInput):
     improvementActions.push({
       priority: "high", target: "thumbnail",
       titleKo: "160px 피드용 인물·얼굴 클로즈업 확대", titleEn: "Zoom in character & face for 160px feeds",
-      detailKo: `현재 인물 ${characterOccupancyPercent}%·얼굴 ${faceOccupancyPercent}%입니다. 인물을 35% 이상, 얼굴을 11% 이상으로 확대하세요.`,
+      detailKo: `지금 인물은 ${characterOccupancyPercent}%, 얼굴은 ${faceOccupancyPercent}%를 차지해요. 인물을 35% 이상, 얼굴을 11% 이상으로 키우세요.`,
       detailEn: `Character occupies ${characterOccupancyPercent}% (face ${faceOccupancyPercent}%). Scale >= 35% / face >= 11%.`,
     });
   }
@@ -177,7 +177,7 @@ export function auditThumbnailAndFirst3Cuts(input: ThumbnailAndFirst3CutsInput):
     improvementActions.push({
       priority: "high", target: "title",
       titleKo: "제목 명암 대비(WCAG AA 4.5:1) 및 축소 폰트 상향", titleEn: "Raise title WCAG AA contrast (>= 4.5:1) & 160px font size",
-      detailKo: `현재 제목 대비 ${titleContrastRatio}:1, 160px 환산 ${renderedTitleFontPxAt160}px입니다. 2줄 이하·대비 4.5:1 이상을 확보하세요.`,
+      detailKo: `지금 제목 대비는 ${titleContrastRatio}:1, 160px 기준 글자 크기는 ${renderedTitleFontPxAt160}px예요. 2줄 이하로 줄이고 대비를 4.5:1 이상으로 높이세요.`,
       detailEn: `Title contrast is ${titleContrastRatio}:1 at ${renderedTitleFontPxAt160}px effective height. Keep <= 2 lines with >= 4.5:1 contrast.`,
     });
   }
@@ -186,7 +186,7 @@ export function auditThumbnailAndFirst3Cuts(input: ThumbnailAndFirst3CutsInput):
     improvementActions.push({
       priority: "medium", target: "light-dark-feed",
       titleKo: `${targetFeedKo} 경계 분리 림·배경 대비 보강`, titleEn: "Add inner rim contrast for light/dark feed separation",
-      detailKo: `라이트 대비 ${lightFeedAudit.edgeContrastRatio}:1 / 다크 대비 ${darkFeedAudit.edgeContrastRatio}:1입니다. 카드 외곽 림 프레임을 보강하세요.`,
+      detailKo: `라이트 피드 대비 ${lightFeedAudit.edgeContrastRatio}:1, 다크 피드 대비 ${darkFeedAudit.edgeContrastRatio}:1이에요. 카드 외곽 림 프레임을 보강하세요.`,
       detailEn: `Light edge ${lightFeedAudit.edgeContrastRatio}:1 vs Dark edge ${darkFeedAudit.edgeContrastRatio}:1. Add subtle rim framing.`,
     });
   }
@@ -194,7 +194,7 @@ export function auditThumbnailAndFirst3Cuts(input: ThumbnailAndFirst3CutsInput):
     improvementActions.push({
       priority: "high", target: "first-3-cuts",
       titleKo: "첫 3컷 텍스트 밀도 축소 및 800px 이내 후크 배치", titleEn: "Trim opening text wall & land hook within 800px",
-      detailKo: `첫 3컷 후크 점수 ${first3CutsHookScore}점입니다. 초반 설명 문장을 줄이고 첫 스크롤에 시각 질문을 배치하세요.`,
+      detailKo: `첫 3컷 후크 점수 ${first3CutsHookScore}점이에요. 초반 설명 문장을 줄이고 첫 스크롤에 시각 질문을 배치하세요.`,
       detailEn: `First-3-cuts hook score is ${first3CutsHookScore}/100. Condense exposition and surface core tension early.`,
     });
   }
@@ -360,7 +360,7 @@ export function analyzeErgonomicFatigueAndRemap(input: ErgonomicSessionInput): E
       previousBinding: meta.defaultBinding,
       recommendedOneHandKey: slot.key,
       recommendedMouseWheel: input.mouseWheelAvailable ? slot.wheel : "휠 미사용(한 손 단일키 전용)",
-      rationaleKo: `세션 최빈 ${rank}위(${usageCount}회) 도구를 조합키(${meta.defaultBinding}) 없이 한 손 홈열로 재배치합니다.`,
+      rationaleKo: `이번 세션에서 ${rank}번째로 많이 쓴 도구(${usageCount}회)를 조합키(${meta.defaultBinding}) 없이 한 손으로 누르는 홈열로 옮겨요.`,
       rationaleEn: `Moves #${rank} most-used tool (${usageCount} uses) from ${meta.defaultBinding} to a single-key / wheel trigger.`,
     };
   });
@@ -552,11 +552,11 @@ export function buildOfflineVaultAndQrMirrorSession(input: OfflineVaultQrInput):
   const snapshotFresh = Number.isFinite(snapshotMs) && Math.abs(safeIssuedMs - snapshotMs) <= 24 * 3600_000;
 
   const checklist: OpfsChecklistItem[] = [
-    { id: "opfs-origin-storage", status: input.opfsAvailable ? "pass" : "fail", labelKo: "OPFS 로컬 금고 마운트", labelEn: "OPFS Origin-Private Vault Mount", detailKo: input.opfsAvailable ? "SQLite·타일 버퍼가 OPFS 로컬 금고에 격리 보관됩니다." : "OPFS 사용 불가 · 브라우저 저장소 권한을 확인하세요.", detailEn: input.opfsAvailable ? "SQLite WAL and raster tiles are isolated inside OPFS." : "OPFS unavailable; check origin storage permission." },
-    { id: "checksum-integrity", status: corruptedFilePaths.length > 0 ? "fail" : unpersistedFilePaths.length > 0 ? "warn" : "pass", labelKo: "파일 체크섬 · OPFS 영속성 무결성", labelEn: "File Checksum & OPFS Persistence", detailKo: corruptedFilePaths.length > 0 ? `체크섬 불일치 ${corruptedFilePaths.length}건(${corruptedFilePaths.join(", ")}). 즉시 복구 필요.` : unpersistedFilePaths.length > 0 ? `미기록 파일 ${unpersistedFilePaths.length}건을 플러시하세요.` : `전체 ${input.files.length}개 연재 파일 체크섬과 OPFS 기록이 100% 일치합니다.`, detailEn: corruptedFilePaths.length > 0 ? `Checksum mismatch in ${corruptedFilePaths.length} file(s): ${corruptedFilePaths.join(", ")}.` : unpersistedFilePaths.length > 0 ? `${unpersistedFilePaths.length} file(s) pending OPFS flush.` : `All ${input.files.length} vault files verified 100%.` },
+    { id: "opfs-origin-storage", status: input.opfsAvailable ? "pass" : "fail", labelKo: "OPFS 로컬 금고 마운트", labelEn: "OPFS Origin-Private Vault Mount", detailKo: input.opfsAvailable ? "SQLite·타일 버퍼가 OPFS 로컬 금고에 격리 보관돼요." : "OPFS를 쓸 수 없어요. 브라우저 저장소 권한을 확인하세요.", detailEn: input.opfsAvailable ? "SQLite WAL and raster tiles are isolated inside OPFS." : "OPFS unavailable; check origin storage permission." },
+    { id: "checksum-integrity", status: corruptedFilePaths.length > 0 ? "fail" : unpersistedFilePaths.length > 0 ? "warn" : "pass", labelKo: "파일 체크섬 · OPFS 영속성 무결성", labelEn: "File Checksum & OPFS Persistence", detailKo: corruptedFilePaths.length > 0 ? `체크섬이 맞지 않는 파일이 ${corruptedFilePaths.length}건 있어요(${corruptedFilePaths.join(", ")}). 바로 복구하세요.` : unpersistedFilePaths.length > 0 ? `아직 기록되지 않은 파일 ${unpersistedFilePaths.length}건을 플러시하세요.` : `전체 ${input.files.length}개 연재 파일 체크섬과 OPFS 기록이 100% 일치해요.`, detailEn: corruptedFilePaths.length > 0 ? `Checksum mismatch in ${corruptedFilePaths.length} file(s): ${corruptedFilePaths.join(", ")}.` : unpersistedFilePaths.length > 0 ? `${unpersistedFilePaths.length} file(s) pending OPFS flush.` : `All ${input.files.length} vault files verified 100%.` },
     { id: "storage-headroom", status: headroomSafe ? "pass" : freeHeadroomRatio >= 0.08 ? "warn" : "fail", labelKo: "오프라인 저장 여유 공간", labelEn: "Offline Storage Headroom", detailKo: `가용 여력 ${(freeHeadroomRatio * 100).toFixed(1)}% (${Math.round(freeBytes / (1024 * 1024))} MiB 남음).`, detailEn: `${(freeHeadroomRatio * 100).toFixed(1)}% headroom (${Math.round(freeBytes / (1024 * 1024))} MiB free).` },
     { id: "airplane-zero-network", status: input.airplaneModeActive && input.pendingSyncOps > 0 ? "warn" : "pass", labelKo: "비행기 모드 무통신 봉인", labelEn: "Airplane-Mode Zero-Network Seal", detailKo: input.airplaneModeActive ? `오프라인 봉인 활성 · 대기 동기화 ${input.pendingSyncOps}건 로컬 저널 보관.` : "온라인 대기 중 · 비행기 모드 전환 시 무통신 작업 유지.", detailEn: input.airplaneModeActive ? `Offline seal active · ${input.pendingSyncOps} sync op(s) safely queued locally.` : "Ready for airplane mode with zero remote dependencies." },
-    { id: "snapshot-freshness", status: snapshotFresh ? "pass" : "warn", labelKo: "최근 복구 스냅샷 신선도", labelEn: "Recovery Snapshot Freshness", detailKo: snapshotFresh ? `최신 복구 스냅샷(${input.lastSnapshotIso}) 확인 완료.` : `스냅샷(${input.lastSnapshotIso})이 오래되었습니다. 출발 전 갱신 권장.`, detailEn: snapshotFresh ? `Recent recovery snapshot (${input.lastSnapshotIso}) verified.` : `Snapshot (${input.lastSnapshotIso}) is stale; capture checkpoint.` },
+    { id: "snapshot-freshness", status: snapshotFresh ? "pass" : "warn", labelKo: "최근 복구 스냅샷 신선도", labelEn: "Recovery Snapshot Freshness", detailKo: snapshotFresh ? `최신 복구 스냅샷(${input.lastSnapshotIso})을 확인했어요.` : `스냅샷(${input.lastSnapshotIso})이 오래됐어요. 출발 전에 갱신하세요.`, detailEn: snapshotFresh ? `Recent recovery snapshot (${input.lastSnapshotIso}) verified.` : `Snapshot (${input.lastSnapshotIso}) is stale; capture checkpoint.` },
   ];
 
   const failCount = checklist.filter((c) => c.status === "fail").length;

@@ -328,7 +328,7 @@ export const CHARACTER_LAB_INTEGRATION_CHECKLIST: readonly CharacterLabChecklist
   { id: "promote-webgpu-default-negotiator", phase: "phase-2-render", status: "ready-contract", sourceModule: "apps/character-lab/src/render (수동 백엔드 선택)", targetModule: "ToonCore WebGPU Default Negotiator", titleKo: "WebGPU 우선·WebGL2 폴백 경로 계획 (런타임 미연결)", titleEn: "Plan WebGPU-first and WebGL2 fallback routes; runtime not connected", verificationGate: "백엔드 비교 계획과 실제 GPU 미실행 상태를 함께 표시" },
   { id: "replace-linear-scale-with-cage-refit", phase: "phase-2-render", status: "ready-contract", sourceModule: "apps/character-lab/src/domains/humanoid", targetModule: "AtelierCast Coupled Blendshape & Cage Refit Solver", titleKo: "단순 선형 본 스케일링 → 해부학 연동·케이지 리핏 솔버 교체", titleEn: "Replace linear bone scaling with coupled blendshape and cage refit", verificationGate: "5종 웹툰 원형 전 구간 메쉬 관통 0건 · 비율 파탄 0건" },
   { id: "bind-prismlight-wgsl-lookdev", phase: "phase-2-render", status: "ready-contract", sourceModule: "apps/character-lab/src/render (기본 툰 셰이더)", targetModule: "PrismLight Face-SDF · 3-Layer Eye · Angel-Ring WGSL", titleKo: "PrismLight Face-SDF·3층 안구·엔젤링·테이퍼 외곽선 WGSL 바인딩", titleEn: "Bind PrismLight Face-SDF, 3-layer eye, angel-ring, and tapered outline WGSL", verificationGate: "정적 WGSL 계약 통과 + 16B Uniform 정렬 + 탈-바이올렛 5안료 검증" },
-  { id: "lazy-bridge-kit-assets", phase: "phase-3-assets", status: "planned-migration", sourceModule: "apps/character-lab/public/assets/characters/toonstudio-kit-v1", targetModule: "apps/web lazy asset loader (/studio/character)", titleKo: "모듈 키트 GLB 에셋 지연 로드 연결 (Studio 초기 번들 경계 준수)", titleEn: "Lazy-load modular kit GLB assets while respecting Studio eager bundle guard", verificationGate: "check:studio-eager-graph 통과 + SHA-256 키트 무결성 확인" },
+  { id: "lazy-bridge-kit-assets", phase: "phase-3-assets", status: "planned-migration", sourceModule: "apps/character-lab/public/assets/characters/toonstudio-kit-v1", targetModule: "apps/web lazy asset loader (/studio/character)", titleKo: "모듈 키트 GLB 소재 지연 로드 연결 (Studio 초기 번들 경계 준수)", titleEn: "Lazy-load modular kit GLB assets while respecting Studio eager bundle guard", verificationGate: "check:studio-eager-graph 통과 + SHA-256 키트 무결성 확인" },
   { id: "sync-export-psd-png-opfs", phase: "phase-3-assets", status: "planned-migration", sourceModule: "apps/character-lab/src/export (PNG · PSD · GLB · 레시피)", targetModule: "apps/web OPFS SQLite 작업 세션 스냅샷", titleKo: "투명 PNG·레이어 PSD·GLB·레시피 내보내기를 스튜디오 OPFS 세션과 연동", titleEn: "Connect transparent PNG, layered PSD, GLB, and recipe exports to Studio OPFS", verificationGate: "투명 PNG 모서리 알파 0 규약 및 레시피 재열기 100% 일치" },
 ];
 
@@ -495,7 +495,7 @@ export function negotiateAtelier3dWebGpuDefault(probe?: WebGpuProbeInput): Ateli
     laneId: "atelier-svg-safe-preview", labelKo: "AtelierCast CPU/SVG 참조 예제", labelEn: "AtelierCast CPU/SVG Reference Example",
     computeSkinningEnabled: false, faceSdfPassEnabled: false, threeLayerEyeEnabled: false,
     instancedHairEnabled: false, distanceTaperOutlineEnabled: false, fallbackTriggered: false,
-    reasonKo: `CPU/SVG 해석 모형입니다. GPU·WebGL 실행, 메쉬 충돌 검사, 캔버스 반영, 영구 저장은 수행하지 않습니다. ${softwareAdapter ? "소프트웨어 WebGPU 제외 조건 · " : ""}비교 계획: ${plannedBackend} ${plannedPassCount}패스.`,
+    reasonKo: `CPU/SVG 해석 모형이에요. GPU·WebGL 실행, 메쉬 충돌 검사, 캔버스 반영, 저장은 하지 않아요. ${softwareAdapter ? "소프트웨어 WebGPU 제외 조건 · " : ""}비교 계획: ${plannedBackend} ${plannedPassCount}패스.`,
     reasonEn: `CPU/SVG analytical model only. No GPU/WebGL execution, mesh collision validation, canvas application, or persistence. Comparison plan: ${plannedBackend}, ${plannedPassCount} passes.`,
     activePassCount: 0,
   };
@@ -547,15 +547,15 @@ export function validateAtelierCastWgsl(source: string = ATELIER_CAST_WEBGPU_LOO
   const hasComputeSkinningEntry = /\bfn\s+atelier_cast_compute_skinning\b/u.test(source);
   const withinBindingLimit = bindings.length > 0 && bindings.length <= ATELIER_MAX_WGSL_BINDINGS;
 
-  if (!balancedDelimiters) errors.push("WGSL 괄호 쌍이 일치하지 않습니다.");
-  if (entryPoints.length < 3) errors.push("필수 compute/vertex/fragment 엔트리포인트가 부족합니다.");
-  if (!withinBindingLimit) errors.push(`바인딩 수(${bindings.length})가 허용 범위(1~${ATELIER_MAX_WGSL_BINDINGS})를 벗어납니다.`);
+  if (!balancedDelimiters) errors.push("WGSL 괄호 쌍이 일치하지 않아요.");
+  if (entryPoints.length < 3) errors.push("필수 compute/vertex/fragment 엔트리포인트가 부족해요.");
+  if (!withinBindingLimit) errors.push(`바인딩 수(${bindings.length})가 허용 범위(1~${ATELIER_MAX_WGSL_BINDINGS})를 벗어나요.`);
   if (reservedKeywordCollisions.length > 0) errors.push(`WGSL 예약어 충돌: ${reservedKeywordCollisions.join(", ")}`);
-  if (!hasFaceSdfFunction) errors.push("Face-SDF 함수가 누락되었습니다.");
-  if (!hasThreeLayerEyeFunction) errors.push("3층 안구 함수가 누락되었습니다.");
-  if (!hasHairAngelRingFunction) errors.push("이방성 헤어 엔젤링 함수가 누락되었습니다.");
-  if (!hasAdaptiveOutlineEntry) errors.push("거리 적응형 테이퍼 외곽선 엔트리가 누락되었습니다.");
-  if (!hasComputeSkinningEntry) errors.push("컴퓨트 스키닝 엔트리가 누락되었습니다.");
+  if (!hasFaceSdfFunction) errors.push("Face-SDF 함수가 누락됐어요.");
+  if (!hasThreeLayerEyeFunction) errors.push("3층 안구 함수가 누락됐어요.");
+  if (!hasHairAngelRingFunction) errors.push("이방성 헤어 엔젤링 함수가 누락됐어요.");
+  if (!hasAdaptiveOutlineEntry) errors.push("거리 적응형 테이퍼 외곽선 엔트리가 누락됐어요.");
+  if (!hasComputeSkinningEntry) errors.push("컴퓨트 스키닝 엔트리가 누락됐어요.");
 
   return {
     validationKind: "static-source-contract", gpuCompiled: false, valid: errors.length === 0,
@@ -642,7 +642,7 @@ export function exportAtelierCastManifestJson(snapshot: AtelierCastSnapshot): st
   return JSON.stringify({
     schemaVersion: snapshot.schemaVersion,
     runtimeState: snapshot.runtimeState,
-    honestyNoteKo: "CPU/SVG 참조 예제입니다. 관통·품질 점수는 해석 모형 값이며 실제 메쉬 검사나 성능 실측이 아닙니다. GPU 실행·캐릭터 생성·파일 저장은 연결되지 않았습니다.",
+    honestyNoteKo: "CPU/SVG 참조 예제예요. 관통·품질 점수는 해석 모형 값이며 실제 메쉬 검사나 성능 실측이 아니에요. GPU 실행·캐릭터 생성·파일 저장은 연결되지 않았어요.",
     brands: { customizer: snapshot.brand, lookdev: snapshot.lookdevBrand, runtime: snapshot.runtimeBrand },
     archetypeId: snapshot.archetype.id, solverMode: snapshot.solverMode, params: snapshot.params,
     anatomyRefit: { measurementBasis: snapshot.anatomy.measurementBasis, meshValidated: false, measuredMeshClippingCount: null, regime: snapshot.anatomy.regime, clavicleSpanCm: snapshot.anatomy.clavicleSpanCm, ribcageWidthCm: snapshot.anatomy.ribcageWidthCm, collarCageClearanceMm: snapshot.anatomy.collarCageClearanceMm, meshClippingCount: snapshot.anatomy.meshClippingCount, proportionBreakCount: snapshot.anatomy.proportionBreakCount },

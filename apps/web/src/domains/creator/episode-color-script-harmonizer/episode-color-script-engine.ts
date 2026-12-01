@@ -291,7 +291,7 @@ export function findNarrativeColorTemplateById(
   const matched = NARRATIVE_COLOR_TEMPLATES.find((t) => t.id === templateId);
   if (matched) return matched;
   const fallback = NARRATIVE_COLOR_TEMPLATES[0];
-  if (!fallback) throw new Error("내장 서사 컬러 템플릿이 비어 있습니다.");
+  if (!fallback) throw new Error("내장 서사 컬러 템플릿이 비어 있어요.");
   return fallback;
 }
 

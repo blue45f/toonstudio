@@ -132,13 +132,13 @@ function staticPage(origin: string, kind: "ranking" | "play"): PublicOgPage {
   return kind === "ranking"
     ? page(origin, "/ranking", {
         title: "툰스튜디오 통합 랭킹",
-        description: "웹툰과 웹소설의 인기·평점·관심 흐름을 한눈에 살펴보세요.",
+        description: "웹툰과 웹소설의 인기, 평점, 관심 흐름을 살펴보세요.",
         cacheControl: CACHEABLE,
         schemaType: "CollectionPage",
       })
     : page(origin, "/play", {
         title: "ToonStudio 창작 놀이터",
-        description: "드로잉, 색감, 이야기와 웹툰 표현을 가볍게 실험하는 창작 놀이터입니다.",
+        description: "드로잉, 색감, 이야기와 웹툰 표현을 가볍게 실험하는 창작 놀이터예요.",
         cacheControl: CACHEABLE,
         schemaType: "CollectionPage",
       });
@@ -307,7 +307,7 @@ function pencafePage(
   const title = `${name} 펜카페`;
   return page(origin, canonicalPath, {
     title,
-    description: `${name} 독자와 창작자가 대화, 번역 소식과 창작 노하우를 나누는 공개 펜카페입니다.`,
+    description: `${name} 독자와 창작자가 대화, 번역 소식과 창작 노하우를 나누는 공개 펜카페예요.`,
     imageAlt: title,
     cacheControl: CACHEABLE,
     schemaType: "CollectionPage",

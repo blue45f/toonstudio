@@ -549,42 +549,42 @@ export function summarizeStylusCalibrationKo(
 
   const pressureTransferNoteKo =
     `공유 물리 하중 구간은 ${fmtOne(rt.sharedForceMinGf)}~${fmtOne(rt.sharedForceMaxGf)}gf이며 ` +
-    `기기 왕복 최대 오차는 ${fmtSciOrFixed(rt.maxRoundTripError)}입니다. ` +
+    `기기 왕복 최대 오차는 ${fmtSciOrFixed(rt.maxRoundTripError)} 수준이에요. ` +
     `Fritsch-Carlson 필압 곡선(${bundle.pressureCurve.name})은 ${mono.sampleCount}개 구간에서 ` +
-    `단조 위반 ${mono.violationCount}건, 오버슈트 ${mono.overshootCount}건으로 안정적입니다.`;
+    `단조 위반 ${mono.violationCount}건, 오버슈트 ${mono.overshootCount}건으로 안정적이에요.`;
 
   const rotSourceKo = ROTATION_SOURCE_LABELS_KO[bundle.lowTiltStamp.rotationSource];
   const barrelAndTiltNoteKo =
-    `배럴 롤 연속 언랩 결과 360° 플립 글리치 ${br.flipGlitchCount}건(최대 각도 변화 ${fmtOne(br.maxAbsStepDeg)}°)입니다. ` +
+    `배럴 롤 연속 언랩 결과 360° 플립 글리치는 ${br.flipGlitchCount}건이에요(최대 각도 변화 ${fmtOne(br.maxAbsStepDeg)}°). ` +
     `${dst.displayNameKo} 회전 기준은 '${rotSourceKo}'이며, ` +
     `수직(${fmt(bundle.verticalStamp.clampedAltitudeDeg)}°) 종횡비 ${fmtOne(bundle.verticalStamp.aspectRatio)}:1에서 ` +
-    `저고도(${fmt(bundle.lowTiltStamp.clampedAltitudeDeg)}°) 셰이딩 시 ${fmtOne(bundle.lowTiltStamp.aspectRatio)}:1로 매끄럽게 펼쳐집니다.`;
+    `저고도(${fmt(bundle.lowTiltStamp.clampedAltitudeDeg)}°) 셰이딩 시 ${fmtOne(bundle.lowTiltStamp.aspectRatio)}:1로 매끄럽게 펼쳐져요.`;
 
   const jitterFilterNoteKo =
     `One-Euro 속도 적응 필터가 저속 정밀 선화 지터 RMS를 ${fmtOne(fc.oneEuro.lowSpeedJitterReductionPercent)}% 낮추면서 ` +
-    `고속 휘두름 지연은 ${fmtOne(fc.oneEuro.highSpeedLagPx)}px로 묶었습니다` +
+    `고속 휘두름 지연은 ${fmtOne(fc.oneEuro.highSpeedLagPx)}px로 묶었어요` +
     `(고정 EMA ${fmtOne(fc.fixedEma.highSpeedLagPx)}px 대비 지연 ${fmtOne(fc.highSpeedLagReductionPercent)}% 단축).`;
 
   const actionItemsKo: string[] = [];
   const iafDelta = dst.initialActivationForceGf - src.initialActivationForceGf;
   if (iafDelta > 0.5) {
     actionItemsKo.push(
-      `${dst.displayNameKo}의 초기 활성 하중(${fmt(dst.initialActivationForceGf)}gf)이 ${src.displayNameKo}(${fmt(src.initialActivationForceGf)}gf)보다 ${fmtOne(iafDelta)}gf 높습니다. 머리카락·속눈썹처럼 가벼운 극세선 구간에는 부드러운 초기 커브를 권장합니다.`,
+      `${dst.displayNameKo}의 초기 활성 하중(${fmt(dst.initialActivationForceGf)}gf)이 ${src.displayNameKo}(${fmt(src.initialActivationForceGf)}gf)보다 ${fmtOne(iafDelta)}gf 높아요. 머리카락·속눈썹처럼 가벼운 극세선 구간에는 부드러운 초기 커브를 권장해요.`,
     );
   }
   if (dst.maxForceGf < src.maxForceGf) {
     actionItemsKo.push(
-      `${dst.displayNameKo} 최대 하중(${fmt(dst.maxForceGf)}gf)을 초과하는 강한 필압은 1.0으로 포화됩니다. 강약 대비가 큰 펜선은 상단 15% 구간을 여유 있게 두세요.`,
+      `${dst.displayNameKo} 최대 하중(${fmt(dst.maxForceGf)}gf)을 초과하는 강한 필압은 1.0으로 포화돼요. 강약 대비가 큰 펜선은 상단 15% 구간을 여유 있게 두세요.`,
     );
   }
   if (!dst.supportsBarrelRoll) {
     actionItemsKo.push(
-      `${dst.displayNameKo}은 하드웨어 배럴 롤 센서가 없어 '${rotSourceKo}'으로 치즐 닙 방향을 맞춥니다.`,
+      `${dst.displayNameKo}은 하드웨어 배럴 롤 센서가 없어 '${rotSourceKo}'으로 치즐 닙 방향을 맞춰요.`,
     );
   }
   if (actionItemsKo.length === 0) {
     actionItemsKo.push(
-      "현재 필압·기울기·지터 보정값이 기준치를 모두 만족하므로 별도 조정 없이 원고 작업에 바로 투입할 수 있습니다.",
+      "현재 필압·기울기·지터 보정값이 기준치를 모두 만족하므로 별도 조정 없이 원고 작업에 바로 투입할 수 있어요.",
     );
   }
 

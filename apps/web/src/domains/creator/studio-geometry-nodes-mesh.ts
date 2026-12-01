@@ -211,10 +211,10 @@ export function createStudioGeometryMesh(
 ): StudioGeometryResult<StudioGeometryMesh> {
   const { positions, indices } = input;
   if (positions.length % 3 !== 0) {
-    return studioGeometryFail("invalid-position-count", `positions=${positions.length} 은 3의 배수가 아닙니다.`);
+    return studioGeometryFail("invalid-position-count", `positions=${positions.length} 은 3의 배수가 아니에요.`);
   }
   if (indices.length % 3 !== 0) {
-    return studioGeometryFail("invalid-index-count", `indices=${indices.length} 은 3의 배수가 아닙니다.`);
+    return studioGeometryFail("invalid-index-count", `indices=${indices.length} 은 3의 배수가 아니에요.`);
   }
   const vertexCount = positions.length / 3;
   const triangleCount = indices.length / 3;
@@ -227,10 +227,10 @@ export function createStudioGeometryMesh(
   for (let i = 0; i < positions.length; i++) {
     const v = positions[i];
     if (!Number.isFinite(v)) {
-      return studioGeometryFail("non-finite", `positions[${i}] 가 유한수가 아닙니다.`);
+      return studioGeometryFail("non-finite", `positions[${i}] 가 유한수가 아니에요.`);
     }
     if (v > STUDIO_GEOMETRY_MAX_WORLD_COORDINATE || v < -STUDIO_GEOMETRY_MAX_WORLD_COORDINATE) {
-      return studioGeometryFail("budget-exceeded", `positions[${i}]=${v} 가 월드 상한을 넘습니다.`);
+      return studioGeometryFail("budget-exceeded", `positions[${i}]=${v} 가 월드 상한을 넘어요.`);
     }
   }
   for (let i = 0; i < indices.length; i++) {
@@ -253,14 +253,14 @@ export function createStudioGeometryMesh(
   if (normals) {
     for (let i = 0; i < normals.length; i++) {
       if (!Number.isFinite(normals[i])) {
-        return studioGeometryFail("non-finite", `normals[${i}] 가 유한수가 아닙니다.`);
+        return studioGeometryFail("non-finite", `normals[${i}] 가 유한수가 아니에요.`);
       }
     }
   }
   if (uvs) {
     for (let i = 0; i < uvs.length; i++) {
       if (!Number.isFinite(uvs[i])) {
-        return studioGeometryFail("non-finite", `uvs[${i}] 가 유한수가 아닙니다.`);
+        return studioGeometryFail("non-finite", `uvs[${i}] 가 유한수가 아니에요.`);
       }
     }
   }
@@ -273,14 +273,14 @@ export function createStudioGeometryPoints(
   budgets: StudioGeometryBudgets = STUDIO_GEOMETRY_DEFAULT_BUDGETS
 ): StudioGeometryResult<StudioGeometryPoints> {
   if (positions.length % 3 !== 0) {
-    return studioGeometryFail("invalid-position-count", `positions=${positions.length} 은 3의 배수가 아닙니다.`);
+    return studioGeometryFail("invalid-position-count", `positions=${positions.length} 은 3의 배수가 아니에요.`);
   }
   if (positions.length / 3 > budgets.maxVertices) {
     return studioGeometryFail("budget-exceeded", `포인트 ${positions.length / 3} > 상한 ${budgets.maxVertices}`);
   }
   for (let i = 0; i < positions.length; i++) {
     if (!Number.isFinite(positions[i])) {
-      return studioGeometryFail("non-finite", `positions[${i}] 가 유한수가 아닙니다.`);
+      return studioGeometryFail("non-finite", `positions[${i}] 가 유한수가 아니에요.`);
     }
   }
   if (normals && normals.length !== positions.length) {
@@ -507,7 +507,7 @@ export function toStudioBg3dCanonicalGeometryPayload(
   const vertexCount = studioGeometryVertexCount(mesh);
   const triangleCount = studioGeometryTriangleCount(mesh);
   if (vertexCount === 0 || triangleCount === 0) {
-    return studioGeometryFail("empty-geometry", "정점 또는 삼각형이 없어 렌더 페이로드로 못 바꿉니다.");
+    return studioGeometryFail("empty-geometry", "정점이나 삼각형이 없어 렌더 데이터로 바꿀 수 없어요.");
   }
   const normals = mesh.normals ?? studioGeometryComputeVertexNormals(mesh);
   const attributes: StudioBg3dCanonicalGeometryAttribute[] = [

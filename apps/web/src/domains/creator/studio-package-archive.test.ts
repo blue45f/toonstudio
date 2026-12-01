@@ -92,7 +92,7 @@ function parseStoredZip(bytes: Uint8Array): ParsedArchive {
   const eocdOffset = bytes.byteLength - 22;
   if (uint32(bytes, eocdOffset) !== EOCD_SIGNATURE) throw new Error("EOCD signature가 다릅니다.");
   if (uint16(bytes, eocdOffset + 4) !== 0 || uint16(bytes, eocdOffset + 6) !== 0) {
-    throw new Error("다중 디스크 ZIP은 지원하지 않습니다.");
+    throw new Error("다중 디스크 ZIP은 지원하지 않아요.");
   }
   if (uint16(bytes, eocdOffset + 20) !== 0) throw new Error("예상하지 않은 ZIP comment입니다.");
 
@@ -265,7 +265,7 @@ describe("studio-package-archive ZIP32 writer", () => {
         { crc32ExecutionMode: "worker" },
       ),
     ).rejects.toThrow(
-      "CRC32 계산 Worker를 사용할 수 없습니다",
+      "CRC32 계산 Worker를 쓸 수 없어요",
     );
     expect(data.byteLength).toBe(1024 * 1024 + 1);
   });

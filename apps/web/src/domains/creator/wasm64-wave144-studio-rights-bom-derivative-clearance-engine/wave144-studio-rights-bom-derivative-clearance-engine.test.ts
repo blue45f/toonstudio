@@ -299,7 +299,7 @@ describe("Wave 144 — Rights BOM 2차 저작물 상업 라이선스 감사 & �
     const custom = compileRequiredAttributionCreditsKo([makeAsset({ attributionRequired: true, attributionTemplateKo: "3D 배경 협찬: 아틀리에" })]);
     expect(custom.creditLinesKo).toEqual(["3D 배경 협찬: 아틀리에"]);
     const empty = compileRequiredAttributionCreditsKo([makeAsset({ attributionRequired: false })]);
-    expect(empty.formattedBlockKo).toBe("필수 저작자 표기 대상 어셋이 없습니다.");
+    expect(empty.formattedBlockKo).toBe("필수 저작자 표기 대상 소재가 없어요.");
   });
 
   it("25. 6종 어셋 카테고리가 모두 포함된 스튜디오 에피소드 감사가 정확히 집계된다", () => {
@@ -514,7 +514,7 @@ describe("Wave 144 — Rights BOM 2차 저작물 상업 라이선스 감사 & �
     expect(report).toContain("비상업 테스트 배경");
     expect(report).toContain("만료 임박 타이틀 서체");
     expect(report).toContain("서울 야경 옥상 프로 에디션");
-    expect(report).toContain("[사용 어셋 저작자 표기]");
+    expect(report).toContain("[사용 소재 저작자 표기]");
     expect(report).toContain(audit.clearanceCertificateSha256Hex);
   });
 

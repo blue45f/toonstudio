@@ -139,13 +139,17 @@ export function updateStudioBrushDynamicsRatio(
  */
 export function updateStudioBrushDynamicsScatterCount(
   settings: unknown,
-  patch: Readonly<{ count?: number; jitter?: number }>
+  patch: Readonly<{ count?: number; jitter?: number; lateral?: number; linear?: number; flipX?: number; flipY?: number }>
 ): NormalizedStudioBrushDynamicsSettings {
   const normalized = normalizeStudioBrushDynamicsSettings(settings);
   return normalizeStudioBrushDynamicsSettings({
     ...normalized,
     ...(patch.count === undefined ? {} : { stampsPerPosition: patch.count }),
     ...(patch.jitter === undefined ? {} : { stampsPerPositionJitter: patch.jitter }),
+    ...(patch.lateral === undefined ? {} : { scatterLateral: patch.lateral }),
+    ...(patch.linear === undefined ? {} : { scatterLinear: patch.linear }),
+    ...(patch.flipX === undefined ? {} : { tipFlipX: patch.flipX }),
+    ...(patch.flipY === undefined ? {} : { tipFlipY: patch.flipY }),
   });
 }
 
@@ -210,4 +214,20 @@ export function updateStudioBrushDynamicsColorDynamics(
       ...patch,
     }),
   });
+}
+
+/** Krita Smooth Pressure-style amount 0..1; 0 removes the key (studio-brush-pressure-smoothing). */
+export function updateStudioBrushDynamicsPressureSmoothing(
+  settings: unknown,
+  pressureSmoothing: number
+): NormalizedStudioBrushDynamicsSettings {
+  return normalizeStudioBrushDynamicsSettings({ ...normalizeStudioBrushDynamicsSettings(settings), pressureSmoothing });
+}
+
+/** Procreate Fall Off amount 0..1; 0 removes the key (studio-brush-stroke-falloff). */
+export function updateStudioBrushDynamicsStrokeFalloff(
+  settings: unknown,
+  strokeFalloff: number
+): NormalizedStudioBrushDynamicsSettings {
+  return normalizeStudioBrushDynamicsSettings({ ...normalizeStudioBrushDynamicsSettings(settings), strokeFalloff });
 }

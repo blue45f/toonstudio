@@ -241,7 +241,7 @@ export const WORKSPACE_HIERARCHY_LEVELS: readonly WorkspaceHierarchyLevelSpec[] 
     depth: 1,
     labelKo: "Organization (법인 · 연합 본부)",
     exampleKo: "블루아틀리에 스튜디오 그룹",
-    purposeKo: "전사 보안 정책·통합 청구·공유 에셋 볼트·SSO 경계",
+    purposeKo: "전사 보안 정책·통합 청구·공유 소재 보관소·SSO 경계",
   },
   {
     id: "brand-label",
@@ -305,7 +305,7 @@ export const STUDIO_GOVERNANCE_TIERS: Readonly<
     id: "solo",
     labelKo: "1인 솔로 작가",
     headcountLabelKo: "1명 + AI 팀원",
-    summaryKo: "결재·배정 메뉴를 완전히 숨기고 90% 캔버스와 AI 자동 보완에 집중합니다.",
+    summaryKo: "결재·배정 메뉴를 완전히 숨기고 90% 캔버스와 AI 자동 보완에 집중해요.",
     activeHierarchyLevels: ["series", "episode", "cut"],
     enabledPipelineStages: ["conti", "lineart", "flatting", "shading", "lettering-loc", "final-bom"],
     approvalChromeMode: "hidden",
@@ -313,9 +313,9 @@ export const STUDIO_GOVERNANCE_TIERS: Readonly<
     payoutLedgerEnabled: false,
     aiBackfillAutoEnabled: true,
     signatureFeaturesKo: [
-      "결재·RBAC UI 자동 숨김으로 캔버스 몰입 극대화",
+      "결재·권한 메뉴를 자동으로 숨겨 캔버스에 집중",
       "비어 있는 직군(3D·밑색·번역·숏폼) AI 팀원 즉시 자동 배치",
-      "로컬 SQLite WASM + OPFS 자동 저장과 Rights BOM 원클릭 점검",
+      "로컬 SQLite WASM과 OPFS 자동 저장, Rights BOM 바로 점검",
     ],
     spritePath: ACADEMY_ROLES_SPRITE_PATHS.emblemStudio,
   },
@@ -323,7 +323,7 @@ export const STUDIO_GOVERNANCE_TIERS: Readonly<
     id: "amateur-club",
     labelKo: "아마추어 · 동아리 릴레이",
     headcountLabelKo: "3~12명 동아리·합작",
-    summaryKo: "대학 만화동아리·단편 릴레이 합작을 위한 가벼운 컷 순번 바통 터치와 공동 크레딧 룸입니다.",
+    summaryKo: "대학 만화동아리와 단편 릴레이 합작에 맞춘 가벼운 컷 순번 바통 터치와 공동 크레딧 룸이에요.",
     activeHierarchyLevels: ["brand-label", "series", "episode", "cut"],
     enabledPipelineStages: ["conti", "lineart", "flatting", "shading", "lettering-loc", "final-bom"],
     approvalChromeMode: "lightweight-relay",
@@ -341,7 +341,7 @@ export const STUDIO_GOVERNANCE_TIERS: Readonly<
     id: "classroom-edu",
     labelKo: "학원 · 대학 교육생 클래스",
     headcountLabelKo: "강사 1~3명 + 수강생 15~60명",
-    summaryKo: "웹툰 학원·대학 전공 수업을 위한 강사 라이브 첨삭 핀, 과제함 제출, 주차별 루브릭 평가 워크스페이스입니다.",
+    summaryKo: "웹툰 학원과 대학 전공 수업에서 쓰는 강사 라이브 첨삭 핀, 과제함 제출, 주차별 루브릭 평가 작업 공간이에요.",
     activeHierarchyLevels: ["organization", "brand-label", "episode", "cut"],
     enabledPipelineStages: ["conti", "bg3d-vrm", "lineart", "flatting", "shading", "lettering-loc"],
     approvalChromeMode: "instructor-rubric",
@@ -359,7 +359,7 @@ export const STUDIO_GOVERNANCE_TIERS: Readonly<
     id: "duo-trio",
     labelKo: "2~3인 소규모 팀",
     headcountLabelKo: "2~3명 (글·그림·어시)",
-    summaryKo: "메인 작가와 채색·배경 어시스턴트가 컷 단위 원클릭 바통 터치로 호흡을 맞춥니다.",
+    summaryKo: "메인 작가와 채색·배경 어시스턴트가 컷 단위 바통 터치로 호흡을 맞춰요.",
     activeHierarchyLevels: ["series", "episode", "cut"],
     enabledPipelineStages: PIPELINE_STAGE_ORDER,
     approvalChromeMode: "lightweight-relay",
@@ -377,7 +377,7 @@ export const STUDIO_GOVERNANCE_TIERS: Readonly<
     id: "studio-8",
     labelKo: "7~8인 스튜디오 제작팀",
     headcountLabelKo: "6~12명 전담 분업 셀",
-    summaryKo: "8단계 표준 분업 파이프라인, 캐릭터 바이블 팔레트 강제 동기화, 마감 SLA 병목 경보를 상시 가동합니다.",
+    summaryKo: "8단계 표준 분업 파이프라인, 캐릭터 바이블 팔레트 강제 동기화, 마감 SLA 병목 경보를 상시 가동해요.",
     activeHierarchyLevels: ["brand-label", "series", "episode", "cut"],
     enabledPipelineStages: PIPELINE_STAGE_ORDER,
     approvalChromeMode: "full-gate",
@@ -395,7 +395,7 @@ export const STUDIO_GOVERNANCE_TIERS: Readonly<
     id: "agency-30plus",
     labelKo: "30인+ 웹툰 에이전시",
     headcountLabelKo: "30명+ 멀티 레이블·다작품",
-    summaryKo: "5계층 워크스페이스(Organization→Label→Series→Episode→Cut), 6역할 RBAC, 외주 샌드박스·세션 워터마크를 통합 통제합니다.",
+    summaryKo: "5계층 워크스페이스(Organization→Label→Series→Episode→Cut), 6역할 RBAC, 외주 샌드박스·세션 워터마크를 통합 통제해요.",
     activeHierarchyLevels: ["organization", "brand-label", "series", "episode", "cut"],
     enabledPipelineStages: PIPELINE_STAGE_ORDER,
     approvalChromeMode: "full-gate",
@@ -413,7 +413,7 @@ export const STUDIO_GOVERNANCE_TIERS: Readonly<
     id: "cross-studio-federation",
     labelKo: "스튜디오 간 연합 룸 (Federation)",
     headcountLabelKo: "2개+ 스튜디오 연합 제작",
-    summaryKo: "다수 제작사·글로벌 현지화 스튜디오가 공유 세계관 Canon Hub와 공유 에셋 볼트를 보안 격리된 연합 룸에서 공동 운영합니다.",
+    summaryKo: "다수 제작사·글로벌 현지화 스튜디오가 공유 세계관 Canon Hub와 공유 소재 보관소를 보안 격리된 연합 룸에서 공동 운영해요.",
     activeHierarchyLevels: ["organization", "brand-label", "series", "episode", "cut"],
     enabledPipelineStages: PIPELINE_STAGE_ORDER,
     approvalChromeMode: "federated-council",
@@ -422,7 +422,7 @@ export const STUDIO_GOVERNANCE_TIERS: Readonly<
     aiBackfillAutoEnabled: false,
     signatureFeaturesKo: [
       "공유 세계관 Canon Hub(캐릭터 바이블·연표·금칙어 멀티 스튜디오 실시간 동기화)",
-      "공유 에셋 볼트(3D 배경·VRM·브러시 라이선스 교차 Rights BOM 자동 추적)",
+      "공유 소재 보관소(3D 배경·VRM·브러시 라이선스 교차 Rights BOM 자동 추적)",
       "스튜디오 간 연합 룸(상대 법인 미공개 회차 차단 + 컷 단위 합동 검수·정산)",
     ],
     spritePath: ACADEMY_ROLES_SPRITE_PATHS.emblemBg3d,
@@ -447,7 +447,7 @@ export const RBAC_ACTION_LABELS: Readonly<Record<StudioRbacActionId, string>> = 
   "view-sandbox-cuts-only": "배정된 외주 샌드박스 컷(3~5장)만 열람",
   "leave-pin-review": "좌표 핀 피드백 및 수정 요청",
   "export-commercial-master": "상업용 마스터 원본 반출",
-  "manage-federation-canon": "연합 Canon Hub·공유 에셋 볼트 관리",
+  "manage-federation-canon": "연합 Canon Hub·공유 소재 보관소 관리",
 });
 
 export const STUDIO_RBAC_ROLES: Readonly<Record<StudioRbacRoleId, StudioRbacRoleSpec>> =
@@ -455,7 +455,7 @@ export const STUDIO_RBAC_ROLES: Readonly<Record<StudioRbacRoleId, StudioRbacRole
     "ep-pd": {
       id: "ep-pd",
       labelKo: "EP · 총괄 PD",
-      scopeSummaryKo: "조직·정산·최종 BOM 출고·연합 룸 거버넌스를 총괄하며 원고 직접 수정은 잠금 보호합니다.",
+      scopeSummaryKo: "조직·정산·최종 BOM 출고·연합 룸 거버넌스를 총괄하며 원고 직접 수정은 잠금 보호해요.",
       allowedActions: [
         "manage-org",
         "manage-billing-payout",
@@ -470,7 +470,7 @@ export const STUDIO_RBAC_ROLES: Readonly<Record<StudioRbacRoleId, StudioRbacRole
     "ad-lead": {
       id: "ad-lead",
       labelKo: "AD · 작화팀장",
-      scopeSummaryKo: "작화 품질·캐릭터 바이블 통일·전 공정 레이어 교정 및 컷 바통 터치 승인을 맡습니다.",
+      scopeSummaryKo: "작화 품질·캐릭터 바이블 통일·전 공정 레이어 교정 및 컷 바통 터치 승인을 맡아요.",
       allowedActions: [
         "approve-final-bom",
         "assign-cuts",
@@ -484,7 +484,7 @@ export const STUDIO_RBAC_ROLES: Readonly<Record<StudioRbacRoleId, StudioRbacRole
     "main-author": {
       id: "main-author",
       labelKo: "메인 작가",
-      scopeSummaryKo: "작품 연출·전 공정 레이어 편집·컷 배정 및 최종 출고 승인을 함께 결정합니다.",
+      scopeSummaryKo: "작품 연출·전 공정 레이어 편집·컷 배정 및 최종 출고 승인을 함께 결정해요.",
       allowedActions: [
         "approve-final-bom",
         "assign-cuts",
@@ -498,7 +498,7 @@ export const STUDIO_RBAC_ROLES: Readonly<Record<StudioRbacRoleId, StudioRbacRole
     "stage-assist": {
       id: "stage-assist",
       labelKo: "선화·채색·배경·식자 어시",
-      scopeSummaryKo: "전체 흐름 맥락을 보되 자기 담당 공정 레이어만 편집하며 이전 공정은 읽기 전용으로 보호됩니다.",
+      scopeSummaryKo: "전체 흐름 맥락을 보되 자기 담당 공정 레이어만 편집하며 이전 공정은 읽기 전용으로 보호돼요.",
       allowedActions: [
         "edit-assigned-stage-only",
         "view-full-episode",
@@ -508,13 +508,13 @@ export const STUDIO_RBAC_ROLES: Readonly<Record<StudioRbacRoleId, StudioRbacRole
     "outsource-guest": {
       id: "outsource-guest",
       labelKo: "외주 게스트",
-      scopeSummaryKo: "세션 워터마크가 적용된 배정 컷 3~5장 샌드박스만 열람·작업하며 타 컷과 원본 마스터는 완전 차단됩니다.",
+      scopeSummaryKo: "세션 워터마크가 적용된 배정 컷 3~5장 샌드박스만 열람·작업하며 타 컷과 원본 마스터는 완전 차단돼요.",
       allowedActions: ["edit-assigned-stage-only", "view-sandbox-cuts-only"],
     },
     "client-reviewer": {
       id: "client-reviewer",
       labelKo: "독자 · 클라이언트 리뷰어",
-      scopeSummaryKo: "고정 검수본 열람과 좌표 핀 코멘트만 허용되며 레이어 편집·원본 다운로드가 불가합니다.",
+      scopeSummaryKo: "고정 검수본 열람과 좌표 핀 코멘트만 허용되며 레이어 편집·원본 다운로드가 불가해요.",
       allowedActions: ["view-full-episode", "leave-pin-review"],
     },
   });

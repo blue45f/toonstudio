@@ -382,7 +382,7 @@ export function StudioStoryboardOmnibusTabView({
                   <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
                   <span>
                     <strong>{syncedPreset.shotId}</strong> 프리셋이 가상 스튜디오 채널(
-                    <code>{OMNIBUS_VIRTUAL_STUDIO_EVENT}</code>)에 동기화되었습니다 (#
+                    <code>{OMNIBUS_VIRTUAL_STUDIO_EVENT}</code>)에 동기화됐어요 (#
                     {syncedPreset.syncSequence}).
                   </span>
                 </div>
@@ -410,7 +410,7 @@ export function StudioStoryboardOmnibusTabView({
           ) : (
             <div className="gbiz-banner">
               아래 컷 카드에서 <strong>가상 스튜디오 프리셋 동기화</strong>를 누르면 카메라 렌즈·구도·OKLCH 조명·3D 액터 블로킹이 실시간 가상 스튜디오 채널(
-              <code>{OMNIBUS_VIRTUAL_STUDIO_EVENT}</code>)로 즉시 전달됩니다.
+              <code>{OMNIBUS_VIRTUAL_STUDIO_EVENT}</code>)로 즉시 전달돼요.
             </div>
           )}
         </div>

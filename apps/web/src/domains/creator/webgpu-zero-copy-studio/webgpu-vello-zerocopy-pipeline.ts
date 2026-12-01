@@ -182,7 +182,7 @@ export class ZeroCopyGpuRingBridge {
     if (options.externalBackingBuffer) {
       if (options.externalBackingBuffer.byteLength < totalRequired) {
         throw new RangeError(
-          `외부 백킹 버퍼 크기(${options.externalBackingBuffer.byteLength})가 링 용량(${totalRequired})보다 작습니다.`,
+          `외부 백킹 버퍼 크기(${options.externalBackingBuffer.byteLength})가 링 용량(${totalRequired})보다 작아요.`,
         );
       }
       this.backingBuffer = options.externalBackingBuffer;
@@ -209,12 +209,12 @@ export class ZeroCopyGpuRingBridge {
 
   acquireZeroCopySlice(byteLength: number): ZeroCopyBufferSlice {
     if (!Number.isFinite(byteLength) || byteLength <= 0) {
-      throw new RangeError(`유효하지 않은 슬라이스 크기입니다: ${byteLength}`);
+      throw new RangeError(`유효하지 않은 슬라이스 크기예요: ${byteLength}`);
     }
     const alignedLen = alignUp(Math.ceil(byteLength), this.alignment);
     if (alignedLen > this.slotByteLength) {
       throw new RangeError(
-        `요청 크기(${alignedLen}B)가 단일 링 슬롯 상한(${this.slotByteLength}B)을 초과합니다.`,
+        `요청 크기(${alignedLen}B)가 단일 링 슬롯 상한(${this.slotByteLength}B)을 초과해요.`,
       );
     }
     if (this.slotCursor + alignedLen > this.slotByteLength) {
@@ -238,7 +238,7 @@ export class ZeroCopyGpuRingBridge {
 
   planGpuUpload(slice: ZeroCopyBufferSlice, dstOffset = 0): ZeroCopyUploadPlan {
     if (slice.buffer !== this.backingBuffer) {
-      throw new Error("다른 백킹 버퍼에서 생성된 슬라이스는 제로카피 업로드할 수 없습니다.");
+      throw new Error("다른 백킹 버퍼에서 생성된 슬라이스는 제로카피 업로드할 수 없어요.");
     }
     return {
       backend: this.resolveExecutionMode(),

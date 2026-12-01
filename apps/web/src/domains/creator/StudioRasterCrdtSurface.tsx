@@ -258,7 +258,7 @@ export function StudioRasterCrdtSurface({
         if (!active || controller.signal.aborted || generationRef.current !== generation) return;
         callbacksRef.current.onConflict?.(result.conflictedOperationIds);
         callbacksRef.current.onError?.(
-          `동시 픽셀 편집 ${result.conflictedOperationIds.length}건이 다른 기준 픽셀과 충돌해 벡터 원본으로 복구했습니다.`
+          `동시 픽셀 편집 ${result.conflictedOperationIds.length}건이 다른 기준 픽셀과 충돌해서 벡터 원본으로 되돌렸어요.`
         );
         return;
       }

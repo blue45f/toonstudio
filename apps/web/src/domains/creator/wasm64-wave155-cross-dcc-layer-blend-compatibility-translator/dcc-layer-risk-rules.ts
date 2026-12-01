@@ -98,7 +98,7 @@ export function appendNonBlendLayerRisks(
       layerNameKo: node.nameKo,
       code: "vector-rasterization-loss",
       severity: "blocker",
-      messageKo: `「${node.nameKo}」 벡터 먹선 레이어가 ${targetProfile.shortLabel}에서 래스터화되어 선폭 재조정·확대 무손실 편집을 잃습니다.`,
+      messageKo: `「${node.nameKo}」 벡터 먹선 레이어가 ${targetProfile.shortLabel}에서 래스터화되어 선폭 재조정·확대 무손실 편집을 잃어요.`,
       mitigationKo: `선화 수정은 원본(${sourceDcc}) 또는 ToonStudio 마스터에서 마친 뒤 고해상도(600 DPI 이상)로 확정 전달하세요.`,
       measuredDeltaE: 0,
     });
@@ -110,7 +110,7 @@ export function appendNonBlendLayerRisks(
       layerNameKo: node.nameKo,
       code: "screentone-rasterization-loss",
       severity: "blocker",
-      messageKo: `「${node.nameKo}」 라이브 망점 톤 레이어가 ${targetProfile.shortLabel}에서 픽셀로 굳어져 선수(LPI)·각도 수정이 막힙니다.`,
+      messageKo: `「${node.nameKo}」 라이브 망점 톤 레이어가 ${targetProfile.shortLabel}에서 픽셀로 굳어져 선수(LPI)·각도 수정이 막혀요.`,
       mitigationKo: "최종 출력 해상도에 맞춰 망점을 확정하거나 ToonStudio 마스터에서 라이브 톤 원본을 유지하세요.",
       measuredDeltaE: 0,
     });
@@ -122,7 +122,7 @@ export function appendNonBlendLayerRisks(
       layerNameKo: node.nameKo,
       code: "text-outline-loss",
       severity: "warning",
-      messageKo: `「${node.nameKo}」 식자 레이어가 ${targetProfile.shortLabel}에서 편집 불가 상태로 변환되어 대사 교정과 외곽선 재렌더가 막힙니다.`,
+      messageKo: `「${node.nameKo}」 식자 레이어가 ${targetProfile.shortLabel}에서 편집 불가 상태로 변환되어 대사 교정과 외곽선 재렌더가 막혀요.`,
       mitigationKo: "다국어 현지화·대사 교정용 식자 스크립트와 말풍선 분리 레이어를 별도 보관하세요.",
       measuredDeltaE: 0,
     });
@@ -134,7 +134,7 @@ export function appendNonBlendLayerRisks(
       layerNameKo: node.nameKo,
       code: "adjustment-layer-flatten-risk",
       severity: "blocker",
-      messageKo: `「${node.nameKo}」 비파괴 톤 커브 보정 레이어를 ${targetProfile.shortLabel}가 지원하지 않아 색보정이 하단 픽셀에 직접 병합됩니다.`,
+      messageKo: `「${node.nameKo}」 비파괴 톤 커브 보정 레이어를 ${targetProfile.shortLabel}가 지원하지 않아 색보정이 하단 픽셀에 직접 병합돼요.`,
       mitigationKo: "색보정 전 원본 채색 레이어를 백업해 두고 톤 커브 수치를 작업 시트에 기록하세요.",
       measuredDeltaE: 0,
     });
@@ -146,7 +146,7 @@ export function appendNonBlendLayerRisks(
       layerNameKo: node.nameKo,
       code: "3d-reference-rasterization-loss",
       severity: "warning",
-      messageKo: `「${node.nameKo}」 ${LAYER_KIND_LABEL_KO[node.layerKind]} 레이어가 ${targetProfile.shortLabel}에서 2D 스냅샷으로 고정됩니다.`,
+      messageKo: `「${node.nameKo}」 ${LAYER_KIND_LABEL_KO[node.layerKind]} 레이어가 ${targetProfile.shortLabel}에서 2D 스냅샷으로 고정돼요.`,
       mitigationKo: "카메라 앵글 확정 후 선화 추출본과 함께 원본 3D 씬을 프로젝트 폴더에 남겨 두세요.",
       measuredDeltaE: 0,
     });
@@ -158,7 +158,7 @@ export function appendNonBlendLayerRisks(
       layerNameKo: node.nameKo,
       code: "bitdepth-banding-risk",
       severity: severeDrop ? "blocker" : "warning",
-      messageKo: `「${node.nameKo}」 색심도가 ${node.bitDepth}-bit에서 ${targetBitDepth}-bit로 축소되어 그라데이션 밴딩이 생길 수 있습니다.`,
+      messageKo: `「${node.nameKo}」 색심도가 ${node.bitDepth}-bit에서 ${targetBitDepth}-bit로 축소되어 그라데이션 밴딩이 생길 수 있어요.`,
       mitigationKo: severeDrop
         ? "32-bit HDR 광원을 톤매핑한 뒤 미세 디더링(0.5~1% 노이즈)을 적용해 내보내세요."
         : "암부·배경 그라데이션 레이어에 약한 디더링을 적용해 8-bit 계조 꺾임을 완화하세요.",

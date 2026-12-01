@@ -587,7 +587,7 @@ describe("Wave 103 — 순수 OKLCH SVG 렌더러 및 한국어 배경 연출 �
     expect(fullText).toContain("보호구역");
     expect(fullText).toContain("다양성");
     expect(fullText).toContain("원경→근경 역순 정렬 통과");
-    expect(fullText).not.toContain("가능하게 합니다");
+    expect(fullText).not.toContain("가능하게 해요");
     expect(fullText).not.toContain("직관적인 경험을 제공");
     expect(fullText).not.toContain("원활한 워크플로우");
 

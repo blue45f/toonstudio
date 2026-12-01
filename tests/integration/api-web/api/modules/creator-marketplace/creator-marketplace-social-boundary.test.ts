@@ -59,7 +59,7 @@ describe("creator marketplace social boundaries", () => {
     expect(eligibility).toContain('qualification: "studio"');
     expect(eligibility).toContain('qualification: "library"');
     expect(eligibility).toContain(
-      "Studio에서 설치를 완료한 뒤 평가할 수 있습니다.",
+      "Studio에서 설치를 완료한 뒤 평가할 수 있어요.",
     );
     expect(reviews).toContain("Studio 설치 확인 완료");
     expect(reviews).toContain("계정 소장 확인");
@@ -97,7 +97,7 @@ describe("creator marketplace social boundaries", () => {
     expect(moduleSource).toContain("CreatorMarketplaceSocialService");
     expect(service).toContain("review.ownerId === userId");
     expect(service).toContain(
-      "자신의 리뷰에는 도움 반응을 남길 수 없습니다.",
+      "자신의 리뷰에는 도움 반응을 남길 수 없어요.",
     );
   });
 

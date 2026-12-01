@@ -191,7 +191,7 @@ function parseStoredReview(
     );
     const content = boundedText(
       parsed.content,
-      "작성된 리뷰 내용이 없습니다.",
+      "작성된 리뷰 내용이 없어요.",
       CREATOR_MARKETPLACE_SOCIAL_REVIEW_MAX_CHARACTERS,
     );
     const roleTag = nullableBoundedText(
@@ -245,7 +245,7 @@ function parseStoredReview(
     title: "Studio 활용 리뷰",
     content: boundedText(
       value,
-      "작성된 리뷰 내용이 없습니다.",
+      "작성된 리뷰 내용이 없어요.",
       CREATOR_MARKETPLACE_SOCIAL_REVIEW_MAX_CHARACTERS,
     ),
     roleTag: null,
@@ -349,14 +349,14 @@ export class CreatorMarketplaceSocialService {
   ): Promise<ReviewEligibility> {
     if (resource.publisher.id === userId) {
       throw new ForbiddenException(
-        "배급자는 자신의 리소스를 평가할 수 없습니다.",
+        "배급자는 자신의 리소스를 평가할 수 없어요.",
       );
     }
     const evidence = await this.membershipEvidence(resource, [userId]);
     const membership = evidence.get(userId);
     if (!membership) {
       throw new ForbiddenException(
-        "계정 라이브러리에 리소스를 추가한 뒤 평가할 수 있습니다.",
+        "계정 라이브러리에 리소스를 추가한 뒤 평가할 수 있어요.",
       );
     }
     if (membership.studioInstallVerified) {
@@ -367,7 +367,7 @@ export class CreatorMarketplaceSocialService {
     }
     if (studioVerificationSupported(resource)) {
       throw new ForbiddenException(
-        "Studio에서 설치를 완료한 뒤 평가할 수 있습니다.",
+        "Studio에서 설치를 완료한 뒤 평가할 수 있어요.",
       );
     }
     return {
@@ -670,16 +670,16 @@ export class CreatorMarketplaceSocialService {
         ))
         .limit(1);
       if (!parent) {
-        throw new NotFoundException("답글 대상 댓글을 찾을 수 없습니다.");
+        throw new NotFoundException("답글 대상 댓글을 찾을 수 없어요.");
       }
       if (parent.parentId) {
         throw new BadRequestException(
-          "답글은 한 단계까지만 작성할 수 있습니다.",
+          "답글은 한 단계까지만 작성할 수 있어요.",
         );
       }
       if (parent.deletedAt) {
         throw new BadRequestException(
-          "삭제된 댓글에는 답글을 작성할 수 없습니다.",
+          "삭제된 댓글에는 답글을 작성할 수 없어요.",
         );
       }
     }
@@ -714,10 +714,10 @@ export class CreatorMarketplaceSocialService {
         eq(reviewReplies.reviewId, key),
       ))
       .limit(1);
-    if (!comment) throw new NotFoundException("댓글을 찾을 수 없습니다.");
+    if (!comment) throw new NotFoundException("댓글을 찾을 수 없어요.");
     if (comment.deletedAt) return this.page(resourceId, userId);
     if (comment.ownerId !== userId && !(await isAdminUser(userId))) {
-      throw new ForbiddenException("작성자만 댓글을 삭제할 수 있습니다.");
+      throw new ForbiddenException("작성자만 댓글을 삭제할 수 있어요.");
     }
 
     await db.transaction(async (transaction) => {
@@ -762,7 +762,7 @@ export class CreatorMarketplaceSocialService {
       ))
       .limit(1);
     if (!comment || comment.deletedAt) {
-      throw new NotFoundException("댓글을 찾을 수 없습니다.");
+      throw new NotFoundException("댓글을 찾을 수 없어요.");
     }
 
     await db.transaction(async (transaction) => {
@@ -837,7 +837,7 @@ export class CreatorMarketplaceSocialService {
         eq(reviews.userId, userId),
       ))
       .limit(1);
-    if (!review) throw new NotFoundException("내 리뷰를 찾을 수 없습니다.");
+    if (!review) throw new NotFoundException("내 리뷰를 찾을 수 없어요.");
 
     await db.transaction(async (transaction) => {
       await transaction
@@ -864,10 +864,10 @@ export class CreatorMarketplaceSocialService {
         eq(reviews.hidden, false),
       ))
       .limit(1);
-    if (!review) throw new NotFoundException("리뷰를 찾을 수 없습니다.");
+    if (!review) throw new NotFoundException("리뷰를 찾을 수 없어요.");
     if (review.ownerId === userId) {
       throw new ForbiddenException(
-        "자신의 리뷰에는 도움 반응을 남길 수 없습니다.",
+        "자신의 리뷰에는 도움 반응을 남길 수 없어요.",
       );
     }
 

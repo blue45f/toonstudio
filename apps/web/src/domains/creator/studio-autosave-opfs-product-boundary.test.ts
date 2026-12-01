@@ -175,7 +175,7 @@ describe("Studio OPFS + SQLite autosave product boundary", () => {
     expect(discovery).toContain('saved?.authority === "browser-storage-compatibility"');
     expect(discovery).toContain('? "legacy-unversioned"');
     expect(discovery).toContain("reportStudioSaveAuthorityDegraded(");
-    expect(discovery).toContain("JSON 백업만 허용합니다");
+    expect(discovery).toContain("JSON 백업만 허용해요");
     expect(autosaveSession).not.toContain("writeAutosaveCompatibilitySnapshot");
   });
 

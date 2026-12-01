@@ -33,7 +33,7 @@ export function createStudioScopedSavePendingRepository(options: { readonly acqu
         const existing = await db.kvGet(STUDIO_SCOPED_SAVE_PENDING_NAMESPACE, key);
         if (existing !== null) return decodeStudioScopedSavePending(existing, scope);
         await db.kvSet(STUDIO_SCOPED_SAVE_PENDING_NAMESPACE, key, raw);
-        if (await db.kvGet(STUDIO_SCOPED_SAVE_PENDING_NAMESPACE, key) !== raw) throw new Error("이전 저장 원문을 기기에서 다시 읽지 못했습니다. 서버 전송을 시작하지 않았습니다.");
+        if (await db.kvGet(STUDIO_SCOPED_SAVE_PENDING_NAMESPACE, key) !== raw) throw new Error("이전 저장 원문을 기기에서 다시 읽지 못했어요. 서버 전송을 시작하지 않았어요.");
         emitStudioScopedSavePending(key, true); return candidate;
       });
     },
@@ -44,7 +44,7 @@ export function createStudioScopedSavePendingRepository(options: { readonly acqu
         if (raw === null) { emitStudioScopedSavePending(key, false); return true; }
         if ((await decodeStudioScopedSavePending(raw, scope)).body.mutationId !== mutationId) return false;
         await db.kvDelete(STUDIO_SCOPED_SAVE_PENDING_NAMESPACE, key);
-        if (await db.kvGet(STUDIO_SCOPED_SAVE_PENDING_NAMESPACE, key) !== null) throw new Error("서버 저장은 확인했지만 기기의 이전 저장 기록을 정리하지 못했습니다.");
+        if (await db.kvGet(STUDIO_SCOPED_SAVE_PENDING_NAMESPACE, key) !== null) throw new Error("서버 저장은 확인했지만 기기의 이전 저장 기록을 정리하지 못했어요.");
         emitStudioScopedSavePending(key, false); return true;
       });
     },

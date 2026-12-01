@@ -494,7 +494,7 @@ export async function registerStudioCustomFont(
     } else if (font.dataUrl) {
       source = customFontFaceSource({ dataUrl: font.dataUrl });
     } else {
-      throw new Error("검증된 글꼴 바이트가 없습니다.");
+      throw new Error("검증된 글꼴 데이터가 없어요.");
     }
     const face = createFontFace(font.family, source);
     await face.load();

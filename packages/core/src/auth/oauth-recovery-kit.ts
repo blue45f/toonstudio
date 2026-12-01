@@ -285,87 +285,87 @@ export function classifyOAuthRecoveryError(
   if (text.includes("state_mismatch") || text.includes("bad_state") || text.includes("missing_state")) {
     return makeClassification(
       text.includes("missing_state") ? "missing_state" : "state_mismatch", provider, "security", "relogin",
-      "로그인 보안 확인이 일치하지 않습니다",
-      "다른 탭에서 로그인을 새로 시작했거나 요청이 만료되었습니다. 처음부터 다시 로그인해 주세요.",
+      "로그인 보안 확인이 일치하지 않아요",
+      "다른 탭에서 로그인을 새로 시작했거나 요청이 만료됐어요. 처음부터 다시 로그인해 주세요.",
       `${label} 다시 로그인`, { requiresReauthentication: true },
     );
   }
   if (text.includes("state_expired")) {
     return makeClassification(
-      "state_expired", provider, "security", "relogin", "로그인 유효 시간이 지났습니다",
-      "보안을 위해 로그인 요청은 10분 동안만 유지됩니다. 로그인 버튼을 다시 눌러 주세요.",
+      "state_expired", provider, "security", "relogin", "로그인 유효 시간이 지났어요",
+      "보안을 위해 로그인 요청은 10분 동안만 유지돼요. 로그인 버튼을 다시 눌러 주세요.",
       `${label} 다시 로그인`, { requiresReauthentication: true },
     );
   }
   if (text.includes("pkce")) {
     return makeClassification(
       text.includes("missing") ? "pkce_missing_verifier" : "pkce_mismatch", provider, "security", "relogin",
-      "보안 검증 코드(PKCE)를 확인하지 못했습니다",
-      "브라우저 저장소가 초기화되었거나 잘못된 경로로 돌아왔습니다. 로그인을 처음부터 다시 진행해 주세요.",
+      "보안 검증 코드(PKCE)를 확인하지 못했어요",
+      "브라우저 저장소가 초기화되었거나 잘못된 경로로 돌아왔어요. 로그인을 처음부터 다시 진행해 주세요.",
       `${label} 다시 로그인`, { requiresReauthentication: true },
     );
   }
   if (text.includes("disallowed_useragent") || text.includes("in_app_webview_disallowed")) {
     return makeClassification(
       "in_app_webview_disallowed", provider, "popup", "open-external-browser",
-      "앱 내 브라우저에서는 로그인할 수 없습니다",
-      `${label} 보안 정책상 인앱 브라우저 로그인이 제한됩니다. 기본 브라우저(Safari·Chrome)에서 열어 주세요.`,
+      "앱 내 브라우저에서는 로그인할 수 없어요",
+      `${label} 보안 정책상 인앱 브라우저 로그인이 제한돼요. 기본 브라우저(Safari·Chrome)에서 열어 주세요.`,
       "기본 브라우저에서 열기",
     );
   }
   if (text.includes("popup_blocked") || text.includes("coop_blocked")) {
     return makeClassification(
       text.includes("coop_blocked") ? "coop_blocked" : "popup_blocked", provider, "popup", "redirect-fallback",
-      "로그인 팝업 창이 차단되었습니다",
-      "팝업을 열지 못해 현재 화면에서 바로 이동하는 로그인 방식으로 전환합니다.", "현재 창에서 로그인",
+      "로그인 팝업 창이 차단됐어요",
+      "팝업을 열지 못해 현재 화면에서 바로 이동하는 로그인 방식으로 전환해요.", "현재 창에서 로그인",
     );
   }
   if (text.includes("access_denied") || text.includes("popup_closed_by_user") || text.includes("user_cancelled")) {
     return makeClassification(
-      "user_cancelled", provider, "user-cancelled", "dismiss", "로그인이 취소되었습니다",
-      `${label} 로그인 동의가 완료되지 않았습니다. 원하실 때 다시 시도해 주세요.`, "다시 로그인",
+      "user_cancelled", provider, "user-cancelled", "dismiss", "로그인이 취소됐어요",
+      `${label} 로그인 동의가 완료되지 않았어요. 원하실 때 다시 시도해 주세요.`, "다시 로그인",
     );
   }
   if (text.includes("koe205")) {
     return makeClassification(
-      "koe205", "kakao", "configuration", "contact-support", "카카오 동의 항목 설정을 확인해야 합니다",
-      "카카오 앱에 아직 활성화되지 않은 동의 항목이 요청되었습니다. 기본 프로필 로그인으로 전환하거나 관리자에게 알려 주세요.",
+      "koe205", "kakao", "configuration", "contact-support", "카카오 동의 항목 설정을 확인해야 해요",
+      "카카오 앱에 아직 활성화되지 않은 동의 항목이 요청됐어요. 기본 프로필 로그인으로 전환하거나 관리자에게 알려 주세요.",
       "다른 방식으로 로그인",
     );
   }
   if (text.includes("koe006") || text.includes("koe101") || text.includes("koe303")) {
     const code = text.includes("koe006") ? "koe006" : text.includes("koe101") ? "koe101" : "koe303";
     return makeClassification(
-      code, "kakao", "configuration", "contact-support", "카카오 로그인 연결 설정에 문제가 있습니다",
-      "Redirect URI 또는 앱 키 설정이 일치하지 않아 카카오 인증을 완료하지 못했습니다. 잠시 후 다시 시도하거나 관리자에게 문의해 주세요.",
+      code, "kakao", "configuration", "contact-support", "카카오 로그인 연결 설정에 문제가 있어요",
+      "Redirect URI 또는 앱 키 설정이 일치하지 않아 카카오 인증을 완료하지 못했어요. 잠시 후 다시 시도하거나 관리자에게 문의해 주세요.",
       "돌아가기",
     );
   }
   if (status === 409 || text.includes("account_link_required")) {
     return makeClassification(
       "account_link_required", provider, "account-conflict", "link-existing-account",
-      "같은 이메일의 기존 계정이 있습니다",
-      "계정 보호를 위해 자동 병합하지 않습니다. 기존 계정으로 먼저 로그인한 뒤 설정에서 소셜 계정을 연결해 주세요.",
+      "같은 이메일의 기존 계정이 있어요",
+      "계정 보호를 위해 자동 병합하지 않아요. 기존 계정으로 먼저 로그인한 뒤 설정에서 소셜 계정을 연결해 주세요.",
       "기존 계정으로 로그인",
     );
   }
   if (text.includes("email_unverified")) {
     return makeClassification(
-      "email_unverified", provider, "security", "dismiss", "인증된 이메일이 필요합니다",
+      "email_unverified", provider, "security", "dismiss", "인증된 이메일이 필요해요",
       `${label} 계정에서 이메일 인증을 마친 뒤 다시 로그인해 주세요.`, "확인",
     );
   }
   if (status === 401 || status === 403 || TERMINAL_AUTH_CODES.some((code) => text.includes(code))) {
     const code = text.includes("koe320") ? "koe320" : text.includes("invalid_grant") ? "invalid_grant" : "session_expired";
     return makeClassification(
-      code, provider, "token", "relogin", "인증 세션이 만료되었습니다",
-      "인증 토큰을 더 이상 갱신할 수 없습니다. 안전하게 다시 로그인해 주세요.", "다시 로그인",
+      code, provider, "token", "relogin", "인증 세션이 만료됐어요",
+      "인증 토큰을 더 이상 갱신할 수 없어요. 안전하게 다시 로그인해 주세요.", "다시 로그인",
       { requiresReauthentication: true },
     );
   }
   if (status === 429) {
     return makeClassification(
-      "rate_limited", provider, "network", "retry", "로그인 요청이 잠시 몰렸습니다",
+      "rate_limited", provider, "network", "retry", "로그인 요청이 잠시 몰렸어요",
       "짧은 대기 후 자동으로 다시 시도하거나 몇 초 뒤에 눌러 주세요.", "잠시 후 다시 시도",
       { retryable: true },
     );
@@ -373,15 +373,15 @@ export function classifyOAuthRecoveryError(
   if ((status !== undefined && status >= 500 && status <= 599) || status === 408 || isNetworkLikeErrorText(text)) {
     return makeClassification(
       status !== undefined && status >= 500 ? `http_${status}` : "transient_network_error", provider, "network", "retry",
-      "인증 서버 연결이 일시적으로 불안정합니다",
-      "네트워크나 외부 인증 서버 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요.", "다시 시도",
+      "인증 서버 연결이 일시적으로 불안정해요",
+      "네트워크나 외부 인증 서버 응답이 지연되고 있어요. 잠시 후 다시 시도해 주세요.", "다시 시도",
       { retryable: true },
     );
   }
   return makeClassification(
     shape.code?.trim().toLowerCase() || "oauth_unknown_error", provider, "network", "relogin",
-    `${label} 로그인을 완료하지 못했습니다`,
-    "일시적인 오류로 인증이 중단되었습니다. 다시 로그인을 시도해 주세요.", "다시 시도",
+    `${label} 로그인을 완료하지 못했어요`,
+    "일시적인 오류로 인증이 중단됐어요. 다시 로그인을 시도해 주세요.", "다시 시도",
   );
 }
 
@@ -429,8 +429,8 @@ export function validateOAuthCallbackSecurity(
           provider,
           "security",
           "reuse-existing-session",
-          "이미 로그인이 완료되었습니다",
-          "중복된 로그인 응답을 감지해 기존 인증 세션을 그대로 유지합니다.",
+          "이미 로그인이 완료됐어요",
+          "중복된 로그인 응답을 감지해 기존 인증 세션을 그대로 유지해요.",
           "계속하기",
         ),
         true,
@@ -488,7 +488,7 @@ export function resolveOAuthPopupFallback(input: OAuthPopupFallbackInput): OAuth
       strategy: "external-browser-handoff",
       reasonCode: "in_app_webview_disallowed",
       redirectUrl,
-      messageKo: "인앱 브라우저에서는 Google 보안 정책으로 팝업 로그인이 차단됩니다. 기본 브라우저(Chrome·Safari)에서 열어 로그인해 주세요.",
+      messageKo: "인앱 브라우저에서는 Google 보안 정책으로 팝업 로그인이 차단돼요. 기본 브라우저(Chrome·Safari)에서 열어 로그인해 주세요.",
     };
   }
   if (errorText.includes("popup_closed_by_user") || errorText.includes("access_denied") || errorText.includes("user_cancelled")) {
@@ -497,7 +497,7 @@ export function resolveOAuthPopupFallback(input: OAuthPopupFallbackInput): OAuth
       strategy: "popup",
       reasonCode: "user_cancelled",
       redirectUrl,
-      messageKo: "사용자가 로그인 창을 닫았습니다. 원하실 때 다시 시도해 주세요.",
+      messageKo: "사용자가 로그인 창을 닫았어요. 원하실 때 다시 시도해 주세요.",
     };
   }
   if (input.isStandalonePwa) {
@@ -506,7 +506,7 @@ export function resolveOAuthPopupFallback(input: OAuthPopupFallbackInput): OAuth
       strategy: "redirect",
       reasonCode: "standalone_pwa_redirect",
       redirectUrl,
-      messageKo: "설치된 웹 앱(PWA) 환경에서는 안정적인 로그인을 위해 같은 창 리다이렉트로 이동합니다.",
+      messageKo: "설치된 웹 앱(PWA) 환경에서는 안정적인 로그인을 위해 같은 창 리다이렉트로 이동해요.",
     };
   }
   if (errorText.includes("cross-origin-opener-policy") || errorText.includes("coop")) {
@@ -515,7 +515,7 @@ export function resolveOAuthPopupFallback(input: OAuthPopupFallbackInput): OAuth
       strategy: "redirect",
       reasonCode: "coop_blocked",
       redirectUrl,
-      messageKo: "브라우저 창 보안 정책으로 팝업 통신이 막혀 현재 창 로그인으로 전환합니다.",
+      messageKo: "브라우저 창 보안 정책으로 팝업 통신이 막혀 현재 창 로그인으로 전환해요.",
     };
   }
   const popupBlocked =
@@ -529,7 +529,7 @@ export function resolveOAuthPopupFallback(input: OAuthPopupFallbackInput): OAuth
       strategy: "redirect",
       reasonCode: "popup_blocked",
       redirectUrl,
-      messageKo: "브라우저가 팝업을 차단했습니다. 현재 창에서 바로 로그인 페이지로 이동합니다.",
+      messageKo: "브라우저가 팝업을 차단했어요. 현재 창에서 바로 로그인 페이지로 이동해요.",
     };
   }
   return {
@@ -537,7 +537,7 @@ export function resolveOAuthPopupFallback(input: OAuthPopupFallbackInput): OAuth
     strategy: "popup",
     reasonCode: "popup_ready",
     redirectUrl,
-    messageKo: "팝업 로그인 창이 정상적으로 열렸습니다.",
+    messageKo: "팝업 로그인 창이 정상적으로 열렸어요.",
   };
 }
 

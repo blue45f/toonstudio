@@ -189,6 +189,6 @@ export function assertStudioSelectionBorderWorkerRequest(request: StudioSelectio
     || !["inside", "center", "outside"].includes(request.placement)
     || !Number.isFinite(request.displayWidth) || request.displayWidth <= 0
     || !Number.isFinite(request.displayHeight) || request.displayHeight <= 0) {
-    throw new RangeError("선택 테두리 Worker 요청이 올바르지 않습니다.");
+    throw new RangeError("선택 테두리 Worker 요청이 올바르지 않아요.");
   }
 }

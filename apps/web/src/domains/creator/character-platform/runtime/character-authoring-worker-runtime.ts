@@ -41,10 +41,10 @@ function meshPayload(mesh: {
     + mesh.uvs.byteLength + mesh.indices.byteLength;
   if (!Number.isSafeInteger(vertexCount) || vertexCount <= 0
     || !Number.isSafeInteger(triangleCount) || triangleCount < 0) {
-    throw new CharacterAuthoringWorkerRuntimeError("task-failed", "3D 파생 메시의 크기가 올바르지 않습니다.");
+    throw new CharacterAuthoringWorkerRuntimeError("task-failed", "3D 파생 메시의 크기가 올바르지 않아요.");
   }
   if (byteLength <= 0 || byteLength > CHARACTER_AUTHORING_WORKER_MAX_OUTPUT_BYTES) {
-    throw new CharacterAuthoringWorkerRuntimeError("output-too-large", "3D 파생 메시가 Worker 출력 한도를 넘었습니다.");
+    throw new CharacterAuthoringWorkerRuntimeError("output-too-large", "3D 파생 메시가 Worker 출력 한도를 넘었어요.");
   }
   return Object.freeze({
     kind: "mesh" as const,
@@ -75,10 +75,10 @@ export function executeCharacterAuthoringTask(
 ): CharacterAuthoringWorkerResultPayload {
   const bytes = estimateCharacterAuthoringTaskBytes(task);
   if (bytes <= 0 || bytes > CHARACTER_AUTHORING_WORKER_MAX_INPUT_BYTES) {
-    throw new CharacterAuthoringWorkerRuntimeError("input-too-large", "3D 저작 작업이 Worker 입력 한도를 넘었습니다.");
+    throw new CharacterAuthoringWorkerRuntimeError("input-too-large", "3D 저작 작업이 Worker 입력 한도를 넘었어요.");
   }
   if (characterAuthoringTaskPointCount(task) > CHARACTER_AUTHORING_WORKER_MAX_POINTS) {
-    throw new CharacterAuthoringWorkerRuntimeError("point-budget-exceeded", "3D 저작 작업의 제어점 수가 안전 한도를 넘었습니다.");
+    throw new CharacterAuthoringWorkerRuntimeError("point-budget-exceeded", "3D 저작 작업의 제어점 수가 안전 한도를 넘었어요.");
   }
   try {
     switch (task.kind) {
@@ -103,7 +103,7 @@ export function executeCharacterAuthoringTask(
         // 재샘플 결과도 Groom 원본 문서의 2048점 한도 안에서 생성해야 한다.
         if (!Number.isFinite(length) || !Number.isFinite(task.spacing) || task.spacing <= 0
           || Math.ceil(length / task.spacing) + 1 > 2048) {
-          throw new CharacterAuthoringWorkerRuntimeError("point-budget-exceeded", "재샘플 가이드가 2048점 한도를 넘습니다. 간격을 늘려 다시 시도해 주세요.");
+          throw new CharacterAuthoringWorkerRuntimeError("point-budget-exceeded", "재샘플 가이드가 2048점 한도를 넘어요. 간격을 늘려 다시 시도해 주세요.");
         }
         return Object.freeze({
           kind: "groom-guide" as const,
@@ -117,10 +117,10 @@ export function executeCharacterAuthoringTask(
         const outputBytes = vertexCount * (3 + 3 + 2) * Float32Array.BYTES_PER_ELEMENT
           + indexCount * Uint32Array.BYTES_PER_ELEMENT;
         if (!Number.isSafeInteger(samples) || samples <= 0 || samples > CHARACTER_AUTHORING_WORKER_MAX_POINTS) {
-          throw new CharacterAuthoringWorkerRuntimeError("point-budget-exceeded", "Groom 곡선의 파생점 수가 안전 한도를 넘습니다.");
+          throw new CharacterAuthoringWorkerRuntimeError("point-budget-exceeded", "Groom 곡선의 파생점 수가 안전 한도를 넘어요.");
         }
         if (outputBytes > CHARACTER_AUTHORING_WORKER_MAX_OUTPUT_BYTES) {
-          throw new CharacterAuthoringWorkerRuntimeError("output-too-large", "Groom 파생 메시가 Worker 출력 한도를 넘습니다.");
+          throw new CharacterAuthoringWorkerRuntimeError("output-too-large", "Groom 파생 메시가 Worker 출력 한도를 넘어요.");
         }
         return meshPayload(buildCharacterGroomRibbon(task.guide, task.profile));
       }
@@ -131,7 +131,7 @@ export function executeCharacterAuthoringTask(
     if (error instanceof CharacterAuthoringWorkerRuntimeError) throw error;
     throw new CharacterAuthoringWorkerRuntimeError(
       "task-failed",
-      error instanceof Error ? error.message : "3D 저작 Worker 작업을 실행하지 못했습니다.",
+      error instanceof Error ? error.message : "3D 저작 Worker 작업을 실행하지 못했어요.",
       { cause: error },
     );
   }

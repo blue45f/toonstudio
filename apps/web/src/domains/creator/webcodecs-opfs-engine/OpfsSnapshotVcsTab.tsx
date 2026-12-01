@@ -54,7 +54,7 @@ function operationFailureKo(operation: string, error: unknown): string {
   const detail = error instanceof Error ? error.message : String(error);
   const reason =
     typeof error === "object" && error !== null && "name" in error && error.name === "QuotaExceededError"
-      ? "저장 공간이 부족합니다. 기기 공간을 확보한 뒤 다시 시도해 주세요."
+      ? "저장 공간이 부족해요. 기기 공간을 확보한 뒤 다시 시도해 주세요."
       : detail;
   return `${operation} 실패: ${reason}`;
 }
@@ -121,7 +121,7 @@ export function OpfsSnapshotVcsTab({
         engineRef.current = engine;
         onBackendReady?.(engine.backendKind);
         setView(buildViewState(engine, latestSnapshot));
-        if (initializationAttempt > 0) onNotify("저장소에 다시 연결했습니다.");
+        if (initializationAttempt > 0) onNotify("저장소에 다시 연결했어요.");
       },
       (error: unknown) => {
         if (!active) return;
@@ -182,7 +182,7 @@ export function OpfsSnapshotVcsTab({
     }
     setView(buildViewState(engine, snap ?? view.latestSnapshot));
     setNewBranchName("");
-    onNotify(`"${candidate}" 브랜치를 분기하고 체크아웃했습니다.`);
+    onNotify(`"${candidate}" 브랜치를 새로 만들고 전환했어요.`);
   };
 
   const handleSwitchBranch = async (branchName: string): Promise<void> => {
@@ -198,7 +198,7 @@ export function OpfsSnapshotVcsTab({
       finishOperation();
     }
     setView(buildViewState(engine, snap));
-    onNotify(`"${branchName}" 브랜치로 전환했습니다.`);
+    onNotify(`"${branchName}" 브랜치로 전환했어요.`);
   };
 
   const handleCommitSnapshot = async (): Promise<void> => {
@@ -262,7 +262,7 @@ export function OpfsSnapshotVcsTab({
       finishOperation();
     }
     setView(buildViewState(engine, result.restoredSnapshot, result.rollbackCommit?.id ?? targetId));
-    onNotify(`커밋 ${targetId} 상태로 무손실 롤백을 완료했습니다(청크 무결성 검증 통과).`);
+    onNotify(`커밋 ${targetId} 상태로 손실 없이 되돌렸어요(청크 무결성 검증 통과).`);
   };
 
   const handleSelectCommitDiff = (commitId: string): void => {
@@ -275,7 +275,7 @@ export function OpfsSnapshotVcsTab({
     <div className="space-y-4" aria-busy={pendingOperation !== null}>
       {pendingOperation ? (
         <p aria-live="polite" className="text-xs text-fg-2">
-          {pendingOperation} 중입니다. 완료 후 다음 작업을 할 수 있습니다.
+          {pendingOperation} 중이에요. 끝나면 다음 작업을 할 수 있어요.
         </p>
       ) : null}
       {view.errorKo ? (
@@ -511,7 +511,7 @@ export function OpfsSnapshotVcsTab({
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-fg-3">스냅샷 이력을 불러오는 중입니다.</p>
+            <p className="text-xs text-fg-3">스냅샷 이력을 불러오는 중이에요.</p>
           )}
         </div>
       </div>

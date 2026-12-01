@@ -126,7 +126,7 @@ describe("draft save center product boundary", () => {
     expect(model).toContain("저장 충돌을 검토해 주세요");
     expect(model).toContain("actionableServerConflict");
     expect(center).toContain("버전·체크포인트");
-    expect(center).toContain("자동 덮어쓰기 대신 버전 비교·복원 흐름");
+    expect(center).toContain("자동으로 덮어쓰지 않고 ‘버전 비교·복원’으로 넘어가요");
     expect(center).toContain('aria-live="polite"');
     expect(center).toContain('event.key !== "Escape"');
   });

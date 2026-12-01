@@ -16,7 +16,7 @@ const CommandDto = createZodDto(studioWorkSessionCommandSchema);
 export class StudioWorkSessionService {
   constructor(@Inject(StudioWorkSessionRepository) readonly repository: StudioWorkSessionRepository) {}
   async run<T>(actor: string | undefined, operation: (actorId: string, repository: StudioWorkSessionRepository) => Promise<T>) {
-    if (!actor?.trim()) throw new ForbiddenException("로그인이 필요합니다.");
+    if (!actor?.trim()) throw new ForbiddenException("로그인이 필요해요.");
     try { return await operation(actor.trim(), this.repository); } catch (error) {
       if (!(error instanceof StudioWorkSessionRepositoryError) && !(error instanceof StudioWorkSessionCommandError)) throw error;
       const body = { code: `studio_work_session_${error.code}`, message: "현재 작업 세션의 권한, 입력본과 버전을 다시 확인하세요." };

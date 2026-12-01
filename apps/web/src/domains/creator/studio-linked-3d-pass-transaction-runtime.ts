@@ -40,7 +40,7 @@ function finitePositiveInteger(value: unknown): value is number {
 
 function decodePngDataUrl(value: unknown): Uint8Array {
   if (typeof value !== "string" || !value.startsWith(PNG_DATA_URL_PREFIX)) {
-    passError("invalid-png", "연결형 3D 패스가 PNG data URL이 아닙니다.");
+    passError("invalid-png", "연결형 3D 패스가 PNG data URL이 아니에요.");
   }
   const base64 = value.slice(PNG_DATA_URL_PREFIX.length);
   if (
@@ -49,21 +49,21 @@ function decodePngDataUrl(value: unknown): Uint8Array {
     || !isStandardBase64(base64)
     || typeof globalThis.atob !== "function"
   ) {
-    passError("invalid-png", "연결형 3D PNG 인코딩이 손상되었거나 안전 한도를 넘었습니다.");
+    passError("invalid-png", "연결형 3D PNG 인코딩이 손상되었거나 안전 한도를 넘었어요.");
   }
   let binary: string;
   try {
     binary = globalThis.atob(base64);
   } catch (cause) {
-    passError("invalid-png", "연결형 3D PNG를 해독하지 못했습니다.", cause);
+    passError("invalid-png", "연결형 3D PNG를 해독하지 못했어요.", cause);
   }
   if (binary.length === 0 || binary.length > STUDIO_LINKED_3D_PASS_MAX_PNG_BYTES) {
-    passError("invalid-png", "연결형 3D PNG 바이트 수가 안전 한도를 벗어났습니다.");
+    passError("invalid-png", "연결형 3D PNG 바이트 수가 안전 한도를 벗어났어요.");
   }
   const bytes = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
   if (PNG_SIGNATURE.some((byte, index) => bytes[index] !== byte)) {
-    passError("invalid-png", "연결형 3D 패스의 PNG signature가 올바르지 않습니다.");
+    passError("invalid-png", "연결형 3D 패스의 PNG signature가 올바르지 않아요.");
   }
   return bytes;
 }
@@ -72,27 +72,27 @@ export async function prepareStudioLinked3dLinePassRuntime(
   input: PrepareStudioLinked3dLinePassInput,
 ): Promise<StudioLinked3dPreparedPass> {
   if (input.authority.kind !== "opfs") {
-    passError("opfs-unavailable", "연결형 3D 패스에는 durable OPFS CAS가 필요합니다.");
+    passError("opfs-unavailable", "연결형 3D 패스에는 durable OPFS CAS가 필요해요.");
   }
   if (!SHA256_PATTERN.test(input.sourceHash)) {
-    passError("invalid-input", "연결형 3D 패스 source hash가 올바르지 않습니다.");
+    passError("invalid-input", "연결형 3D 패스 source hash가 올바르지 않아요.");
   }
   const signatures = computeStudioLinked3dSceneRevisionSignatures(input.scene);
   if (input.sourceHash !== signatures.sceneHash) {
-    passError("invalid-input", "연결형 3D 패스 source hash가 canonical Scene과 다릅니다.");
+    passError("invalid-input", "연결형 3D 패스 source hash가 canonical Scene과 달라요.");
   }
   const lineLayers = input.layers.filter(({ role }) => role === "main-line");
   if (lineLayers.length !== 1) {
-    passError("invalid-input", "연결형 3D line pass는 main-line 레이어를 정확히 하나 요구합니다.");
+    passError("invalid-input", "연결형 3D line pass는 main-line 레이어를 정확히 하나 요구해요.");
   }
   const layer = lineLayers[0]!;
   if (!finitePositiveInteger(layer.width) || !finitePositiveInteger(layer.height)) {
-    passError("invalid-input", "연결형 3D line pass 크기가 올바르지 않습니다.");
+    passError("invalid-input", "연결형 3D line pass 크기가 올바르지 않아요.");
   }
   const bytes = decodePngDataUrl(layer.pngDataUrl);
   const pngHeader = inspectStudioLinked3dPassPng(bytes);
   if (!pngHeader || pngHeader.width !== layer.width || pngHeader.height !== layer.height) {
-    passError("invalid-png", "연결형 3D PNG의 실제 IHDR 크기가 line pass receipt와 다릅니다.");
+    passError("invalid-png", "연결형 3D PNG의 실제 IHDR 크기가 line pass receipt와 달라요.");
   }
   const put = await input.authority.put(bytes, { mime: "image/png" });
   const actualHash = sha256Bytes(bytes);
@@ -101,11 +101,11 @@ export async function prepareStudioLinked3dLinePassRuntime(
     || put.ref.bytes !== bytes.byteLength
     || put.ref.mime !== "image/png"
   ) {
-    passError("integrity-mismatch", "OPFS CAS 영수증이 3D line pass 바이트와 다릅니다.");
+    passError("integrity-mismatch", "OPFS CAS 영수증이 3D line pass 바이트와 달라요.");
   }
   const verified = await input.authority.get(actualHash, { verify: true });
   if (!verified || verified.byteLength !== bytes.byteLength || sha256Bytes(verified) !== actualHash) {
-    passError("integrity-mismatch", "OPFS CAS에서 3D line pass를 정확히 다시 읽지 못했습니다.");
+    passError("integrity-mismatch", "OPFS CAS에서 3D line pass를 정확히 다시 읽지 못했어요.");
   }
   const artifact = Object.freeze({
     pass: "line" as const,
@@ -176,7 +176,7 @@ export async function commitStudioLinked3dPreparedPassRuntime<T>(
   input: CommitStudioLinked3dPreparedPassInput<T>,
 ): Promise<T> {
   if (input.authority.kind !== "opfs" || !input.ownerId.trim()) {
-    passError("opfs-unavailable", "연결형 3D pass owner를 durable OPFS에 결박하지 못했습니다.");
+    passError("opfs-unavailable", "연결형 3D pass owner를 durable OPFS에 결박하지 못했어요.");
   }
   return await sequenceStudioLinked3dPassOwnerMutationRuntime(
     input.authority,
@@ -194,7 +194,7 @@ export async function commitStudioLinked3dPreparedPassRuntime<T>(
         await input.authority.setOwnerRefs(input.ownerId, nextRefs);
         const result = input.apply(input.prepared.descriptor);
         if (result === false) {
-          passError("commit-rejected", "Studio 문서가 3D pass commit을 거절했습니다.");
+          passError("commit-rejected", "Studio 문서가 3D pass commit을 거절했어요.");
         }
         return result;
       } catch (cause) {
@@ -207,7 +207,7 @@ export async function commitStudioLinked3dPreparedPassRuntime<T>(
         if (rollbackFailure !== undefined) {
           throw new AggregateError(
             [cause, rollbackFailure],
-            "연결형 3D pass commit 실패 뒤 owner 참조를 되돌리지 못했습니다.",
+            "연결형 3D pass commit 실패 뒤 owner 참조를 되돌리지 못했어요.",
             { cause },
           );
         }

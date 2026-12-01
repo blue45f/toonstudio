@@ -44,11 +44,11 @@ export async function performJoin(
   ack?: StudioLiveAckCallback<StudioLiveJoinResult>
 ): Promise<StudioLiveAck<StudioLiveJoinResult>> {
   if (!this.isCurrentJoinTransition(client, transitionSequence)) {
-    return reply(ack, failure("not_joined", "더 최신 작업실 참가 요청으로 대체되었습니다."));
+    return reply(ack, failure("not_joined", "더 최신 작업실 참가 요청으로 대체됐어요."));
   }
   let pendingIdentityClaim: StudioLiveIdentityClaim | null = null;
   const rejectInvalidSession = (rollbackRoom?: string): StudioLiveFailure => {
-    const response = failure("unauthenticated", "로그인 세션이 만료되었습니다. 다시 로그인해 주세요.");
+    const response = failure("unauthenticated", "로그인 세션이 만료됐어요. 다시 로그인해 주세요.");
     reply(ack, response);
     client.emit("studio:error", response);
     // Disconnect is the fail-closed boundary. Never wait for a distributed adapter leave: an
@@ -63,7 +63,7 @@ export async function performJoin(
   // version bump must not use the previously cached user id to enter another work.
   const authenticated = await this.socketAuthentication.revalidate(client);
   if (!this.isCurrentJoinTransition(client, transitionSequence)) {
-    return reply(ack, failure("not_joined", "더 최신 작업실 참가 요청으로 대체되었습니다."));
+    return reply(ack, failure("not_joined", "더 최신 작업실 참가 요청으로 대체됐어요."));
   }
   const principal = authenticated ? this.socketAuthentication.principal(client) : undefined;
   const userId = principal?.userId ?? null;
@@ -79,7 +79,7 @@ export async function performJoin(
   try {
     const team = await this.creatorService.getWorkTeam(userId, input.workId);
     if (!this.isCurrentJoinTransition(client, transitionSequence)) {
-      return reply(ack, failure("not_joined", "더 최신 작업실 참가 요청으로 대체되었습니다."));
+      return reply(ack, failure("not_joined", "더 최신 작업실 참가 요청으로 대체됐어요."));
     }
     if (!this.isSocketPrincipalCurrent(client, principal, userId)) {
       return rejectInvalidSession();
@@ -90,7 +90,7 @@ export async function performJoin(
       team.viewer.status !== "active" ||
       !team.viewer.capabilities.view
     ) {
-      return reply(ack, failure("forbidden", "이 작품의 실시간 작업실에 참여할 권한이 없습니다."));
+      return reply(ack, failure("forbidden", "이 작품의 실시간 작업실에 참여할 권한이 없어요."));
     }
     await this.studioCrdtService.assertReaderCapability(input.workId, input.readerCapabilities);
     if (input.readerCapabilities) client.data.studioReaderCapabilities = input.readerCapabilities; else delete client.data.studioReaderCapabilities;
@@ -101,7 +101,7 @@ export async function performJoin(
     if (!isStudioLiveAuthorizationLeaseCurrent(authorizationExpiresAt, now)) {
       return reply(
         ack,
-        failure("forbidden", "임시 협업 작업실이 만료되었습니다. 새 작업실을 만들어 주세요.")
+        failure("forbidden", "임시 협업 작업실이 만료됐어요. 새 작업실을 만들어 주세요.")
       );
     }
     const member = team.members.find((candidate) => candidate.userId === userId);
@@ -119,11 +119,11 @@ export async function performJoin(
         this.isCurrentJoinTransition(client, transitionSequence) &&
         roomOccupancy.length >= STUDIO_LIVE_ROOM_MAX_PARTICIPANTS
       ) {
-        return reply(ack, failure("rate_limited", "작업실 정원은 최대 30명입니다."));
+        return reply(ack, failure("rate_limited", "작업실 정원은 최대 30명이에요."));
       }
     }
 
-    if (!(await resetStudioBg3dReaderRoom(this, client, transitionSequence))) return reply(ack, failure("not_joined", "기능 원본의 수신 방을 안전하게 전환하지 못했습니다."));
+    if (!(await resetStudioBg3dReaderRoom(this, client, transitionSequence))) return reply(ack, failure("not_joined", "기능 원본의 수신 방을 안전하게 전환하지 못했어요."));
 
     // Join the adapter room before committing authoritative in-memory state. The coordinator
     // owns only adapter I/O and rollback ordering; socket/generation policy remains here.
@@ -145,10 +145,10 @@ export async function performJoin(
       }
     }
     if (enteredRoomState === "socket_stale") {
-      return reply(ack, failure("not_joined", "실시간 작업실 연결이 종료되었습니다."));
+      return reply(ack, failure("not_joined", "실시간 작업실 연결이 종료됐어요."));
     }
     if (enteredRoomState === "generation_stale") {
-      return reply(ack, failure("not_joined", "더 최신 작업실 참가 요청으로 대체되었습니다."));
+      return reply(ack, failure("not_joined", "더 최신 작업실 참가 요청으로 대체됐어요."));
     }
     if (!this.isSocketPrincipalCurrent(client, principal, userId)) {
       return rejectInvalidSession(joinedNewRoom ? nextRoom : undefined);
@@ -166,7 +166,7 @@ export async function performJoin(
       if (currentParticipant) this.removeParticipant(client.id, "revoked");
       return reply(
         ack,
-        failure("not_joined", "바이너리 공동 편집 채널을 안전하게 전환하지 못했습니다.")
+        failure("not_joined", "바이너리 공동 편집 채널을 안전하게 전환하지 못했어요.")
       );
     }
     if (
@@ -180,7 +180,7 @@ export async function performJoin(
           () => this.disconnectRoomIsolationFailure(client)
         );
       }
-      return reply(ack, failure("not_joined", "더 최신 작업실 참가 요청으로 대체되었습니다."));
+      return reply(ack, failure("not_joined", "더 최신 작업실 참가 요청으로 대체됐어요."));
     }
 
     const identityAdmission = await this.claimClientIdentity(
@@ -202,7 +202,7 @@ export async function performJoin(
           () => this.disconnectRoomIsolationFailure(client)
         );
       }
-      return reply(ack, failure("not_joined", "더 최신 작업실 참가 요청으로 대체되었습니다."));
+      return reply(ack, failure("not_joined", "더 최신 작업실 참가 요청으로 대체됐어요."));
     }
     if (identityAdmission.status !== "claimed") {
       if (joinedNewRoom) {
@@ -217,11 +217,11 @@ export async function performJoin(
         identityAdmission.status === "conflict"
           ? failure(
               "forbidden",
-              "같은 브라우저 작업 식별자가 다른 계정에서 사용 중입니다. 작업실을 새로 열어 주세요."
+              "같은 브라우저 작업 식별자가 다른 계정에서 사용 중이에요. 작업실을 새로 열어 주세요."
             )
           : failure(
               "temporarily_unavailable",
-              "실시간 작업 식별자를 안전하게 확인하지 못했습니다. 잠시 후 다시 시도해 주세요."
+              "실시간 작업 식별자를 안전하게 확인하지 못했어요. 잠시 후 다시 시도해 주세요."
             )
       );
     }
@@ -253,12 +253,12 @@ export async function performJoin(
         await this.rollbackPendingIdentityClaim(client, identityAdmission.claim);
         this.clearSocketIdentityClaims(client);
         this.removeSwitchedParticipantIfCurrent(client.id, existing);
-        return reply(ack, failure("not_joined", "실시간 작업실 연결이 종료되었습니다."));
+        return reply(ack, failure("not_joined", "실시간 작업실 연결이 종료됐어요."));
       }
       if (leftPreviousRoomState === "generation_stale") {
         await this.rollbackPendingIdentityClaim(client, identityAdmission.claim);
         this.removeSwitchedParticipantIfCurrent(client.id, existing);
-        return reply(ack, failure("not_joined", "더 최신 작업실 참가 요청으로 대체되었습니다."));
+        return reply(ack, failure("not_joined", "더 최신 작업실 참가 요청으로 대체됐어요."));
       }
       if (!this.isSocketPrincipalCurrent(client, principal, userId)) {
         await this.rollbackPendingIdentityClaim(client, identityAdmission.claim);
@@ -304,7 +304,7 @@ export async function performJoin(
       }
       return reply(
         ack,
-        failure("forbidden", "임시 협업 작업실이 만료되었습니다. 새 작업실을 만들어 주세요.")
+        failure("forbidden", "임시 협업 작업실이 만료됐어요. 새 작업실을 만들어 주세요.")
       );
     }
     // Authoritative connection cap. The pre-I/O check above can be raced by this account's own
@@ -359,13 +359,13 @@ export async function performJoin(
       if (!isStudioLiveAuthorizationLeaseCurrent(participant.authorizationExpiresAt)) {
         this.revokeParticipant(client.id);
       }
-      return reply(ack, failure("not_joined", "더 최신 작업실 상태로 대체되었습니다."));
+      return reply(ack, failure("not_joined", "더 최신 작업실 상태로 대체됐어요."));
     }
 
     await this.studioCrdtService.assertReaderCapability(input.workId, input.readerCapabilities);
     const required = await this.studioCrdtService.requiredReaderCapabilities(input.workId);
     if (!(await joinStudioBg3dReaderRoom(this, client, nextRoom, transitionSequence))) return reply(ack, failure("not_joined", "최신 작업실 참가 정보로 다시 연결해 주세요."));
-    if (!this.isCurrentJoinTransition(client, transitionSequence) || this.participantsBySocket.get(client.id) !== participant) return reply(ack, failure("not_joined", "더 최신 작업실 참가 요청으로 대체되었습니다."));
+    if (!this.isCurrentJoinTransition(client, transitionSequence) || this.participantsBySocket.get(client.id) !== participant) return reply(ack, failure("not_joined", "더 최신 작업실 참가 요청으로 대체됐어요."));
     if (!this.isSocketPrincipalCurrent(client, principal, userId) || !isStudioLiveAuthorizationLeaseCurrent(participant.authorizationExpiresAt)) return rejectInvalidSession();
     const crdtWireSelectionEpoch = crypto.randomUUID();
     this.crdtBinarySelectionBySocket.set(client.id, {
@@ -401,7 +401,7 @@ export async function performJoin(
       await this.rollbackPendingIdentityClaim(client, pendingIdentityClaim);
     }
     this.logger.warn({ workId: input.workId, socketId: client.id }, "studio live join denied");
-    return reply(ack, failure("forbidden", "이 작품의 실시간 작업실에 참여할 수 없습니다."));
+    return reply(ack, failure("forbidden", "이 작품의 실시간 작업실에 참여할 수 없어요."));
   }
 }
 
@@ -619,7 +619,7 @@ export function disconnectReplacedClientIdentities(
   for (const connectionId of connectionIds) {
     this.server.to(connectionId).emit("studio:access:revoked", {
       workId,
-      message: "같은 브라우저 작업 세션이 새 연결로 교체되었습니다.",
+      message: "같은 브라우저 작업 세션이 새 연결로 교체됐어요.",
     });
     try {
       this.server.in(connectionId).disconnectSockets(true);

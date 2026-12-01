@@ -154,7 +154,7 @@ export function evaluateCanaryReleaseHealth(
       severity: "rollback",
       observed: snapshot.frameDropRate,
       threshold: slo.frameDropRollbackRate,
-      summaryKo: `프레임 드롭률 ${(snapshot.frameDropRate * 100).toFixed(2)}%가 롤백 임계치(${(slo.frameDropRollbackRate * 100).toFixed(1)}%)를 초과했습니다.`,
+      summaryKo: `프레임 드롭률 ${(snapshot.frameDropRate * 100).toFixed(2)}%가 롤백 임계치(${(slo.frameDropRollbackRate * 100).toFixed(1)}%)를 초과했어요.`,
       summaryEn: `Frame drop rate ${(snapshot.frameDropRate * 100).toFixed(2)}% exceeded rollback threshold (${(slo.frameDropRollbackRate * 100).toFixed(1)}%).`,
     });
     penalty += 38;
@@ -165,7 +165,7 @@ export function evaluateCanaryReleaseHealth(
       severity: "hold",
       observed: snapshot.frameDropRate,
       threshold: slo.frameDropHoldRate,
-      summaryKo: `프레임 드롭률 ${(snapshot.frameDropRate * 100).toFixed(2)}%가 보류 기준(${(slo.frameDropHoldRate * 100).toFixed(1)}%) 이상입니다.`,
+      summaryKo: `프레임 드롭률 ${(snapshot.frameDropRate * 100).toFixed(2)}%가 보류 기준(${(slo.frameDropHoldRate * 100).toFixed(1)}%) 이상이에요.`,
       summaryEn: `Frame drop rate ${(snapshot.frameDropRate * 100).toFixed(2)}% reached hold threshold (${(slo.frameDropHoldRate * 100).toFixed(1)}%).`,
     });
     penalty += 16;
@@ -179,7 +179,7 @@ export function evaluateCanaryReleaseHealth(
       severity: "rollback",
       observed: snapshot.p95FrameTimeMs,
       threshold: slo.p95FrameTimeRollbackMs,
-      summaryKo: `p95 프레임 시간 ${snapshot.p95FrameTimeMs.toFixed(2)}ms가 한계치(${slo.p95FrameTimeRollbackMs.toFixed(2)}ms)를 초과했습니다.`,
+      summaryKo: `p95 프레임 시간 ${snapshot.p95FrameTimeMs.toFixed(2)}ms가 한계치(${slo.p95FrameTimeRollbackMs.toFixed(2)}ms)를 초과했어요.`,
       summaryEn: `p95 frame time ${snapshot.p95FrameTimeMs.toFixed(2)}ms exceeded rollback limit (${slo.p95FrameTimeRollbackMs.toFixed(2)}ms).`,
     });
     penalty += 30;
@@ -190,7 +190,7 @@ export function evaluateCanaryReleaseHealth(
       severity: "hold",
       observed: snapshot.p95FrameTimeMs,
       threshold: slo.p95FrameTimeHoldMs,
-      summaryKo: `p95 프레임 시간 ${snapshot.p95FrameTimeMs.toFixed(2)}ms가 60fps 목표(${slo.p95FrameTimeHoldMs.toFixed(2)}ms)를 웃돕니다.`,
+      summaryKo: `p95 프레임 시간 ${snapshot.p95FrameTimeMs.toFixed(2)}ms가 60fps 목표(${slo.p95FrameTimeHoldMs.toFixed(2)}ms)를 웃돌아요.`,
       summaryEn: `p95 frame time ${snapshot.p95FrameTimeMs.toFixed(2)}ms exceeded 60fps target (${slo.p95FrameTimeHoldMs.toFixed(2)}ms).`,
     });
     penalty += 14;
@@ -204,7 +204,7 @@ export function evaluateCanaryReleaseHealth(
       severity: "rollback",
       observed: shaderCompileFailureRate,
       threshold: slo.shaderFailureRollbackRate,
-      summaryKo: `WebGL 셰이더 컴파일 실패율 ${(shaderCompileFailureRate * 100).toFixed(2)}% (${safeShaderFailures}/${safeShaderAttempts})로 즉시 롤백이 필요합니다.`,
+      summaryKo: `WebGL 셰이더 컴파일 실패율 ${(shaderCompileFailureRate * 100).toFixed(2)}% (${safeShaderFailures}/${safeShaderAttempts})로 즉시 롤백이 필요해요.`,
       summaryEn: `WebGL shader compile failure rate ${(shaderCompileFailureRate * 100).toFixed(2)}% (${safeShaderFailures}/${safeShaderAttempts}) triggered rollback.`,
     });
     penalty += 42;
@@ -215,7 +215,7 @@ export function evaluateCanaryReleaseHealth(
       severity: "hold",
       observed: shaderCompileFailureRate,
       threshold: slo.shaderFailureHoldRate,
-      summaryKo: `WebGL 셰이더 컴파일 실패율 ${(shaderCompileFailureRate * 100).toFixed(2)}%가 경고 임계치를 넘었습니다.`,
+      summaryKo: `WebGL 셰이더 컴파일 실패율 ${(shaderCompileFailureRate * 100).toFixed(2)}%가 경고 임계치를 넘었어요.`,
       summaryEn: `WebGL shader compile failure rate ${(shaderCompileFailureRate * 100).toFixed(2)}% exceeded warning limit.`,
     });
     penalty += 18;
@@ -232,7 +232,7 @@ export function evaluateCanaryReleaseHealth(
       severity: "rollback",
       observed: safeWasmFaults,
       threshold: slo.wasmFaultRollbackCount,
-      summaryKo: `WASM 메모리 폴트 ${safeWasmFaults}건(비율 ${(wasmMemoryFaultRate * 100).toFixed(3)}%)이 감지되어 즉시 롤백합니다.`,
+      summaryKo: `WASM 메모리 폴트 ${safeWasmFaults}건(비율 ${(wasmMemoryFaultRate * 100).toFixed(3)}%)이 감지되어 즉시 롤백해요.`,
       summaryEn: `Detected ${safeWasmFaults} WASM memory fault(s) (rate ${(wasmMemoryFaultRate * 100).toFixed(3)}%), triggering rollback.`,
     });
     penalty += 45;
@@ -243,7 +243,7 @@ export function evaluateCanaryReleaseHealth(
       severity: "hold",
       observed: safeWasmFaults,
       threshold: slo.wasmFaultHoldCount,
-      summaryKo: `단발성 WASM 메모리 폴트 ${safeWasmFaults}건이 기록되어 승격을 보류하고 추적합니다.`,
+      summaryKo: `단발성 WASM 메모리 폴트 ${safeWasmFaults}건이 기록되어 승격을 보류하고 추적해요.`,
       summaryEn: `Recorded ${safeWasmFaults} isolated WASM memory fault(s); holding promotion.`,
     });
     penalty += 20;
@@ -257,7 +257,7 @@ export function evaluateCanaryReleaseHealth(
       severity: "rollback",
       observed: errorBudgetBurnRate,
       threshold: slo.errorBudgetBurnRollback,
-      summaryKo: `HTTP 5xx 오류율 ${(http5xxRate * 100).toFixed(2)}%(예산 소진율 ${errorBudgetBurnRate.toFixed(1)}x)가 롤백 한도를 넘었습니다.`,
+      summaryKo: `HTTP 5xx 오류율 ${(http5xxRate * 100).toFixed(2)}%(예산 소진율 ${errorBudgetBurnRate.toFixed(1)}x)가 롤백 한도를 넘었어요.`,
       summaryEn: `HTTP 5xx rate ${(http5xxRate * 100).toFixed(2)}% (${errorBudgetBurnRate.toFixed(1)}x error budget burn) breached rollback limit.`,
     });
     penalty += 40;
@@ -268,7 +268,7 @@ export function evaluateCanaryReleaseHealth(
       severity: "hold",
       observed: errorBudgetBurnRate,
       threshold: slo.errorBudgetBurnHold,
-      summaryKo: `HTTP 5xx 오류 예산 소진율 ${errorBudgetBurnRate.toFixed(1)}x가 주의 기준(${slo.errorBudgetBurnHold.toFixed(1)}x)을 넘었습니다.`,
+      summaryKo: `HTTP 5xx 오류 예산 소진율 ${errorBudgetBurnRate.toFixed(1)}x가 주의 기준(${slo.errorBudgetBurnHold.toFixed(1)}x)을 넘었어요.`,
       summaryEn: `HTTP error budget burn rate ${errorBudgetBurnRate.toFixed(1)}x exceeded hold threshold (${slo.errorBudgetBurnHold.toFixed(1)}x).`,
     });
     penalty += 15;
@@ -282,7 +282,7 @@ export function evaluateCanaryReleaseHealth(
       severity: "hold",
       observed: safeSamples,
       threshold: slo.minSampleCount,
-      summaryKo: `관측 표본(${safeSamples}/${slo.minSampleCount}) 또는 관측 시간(${snapshot.observationWindowSec}s/${slo.minObservationWindowSec}s)이 승격 정족수 미만입니다.`,
+      summaryKo: `관측 표본(${safeSamples}/${slo.minSampleCount}) 또는 관측 시간(${snapshot.observationWindowSec}s/${slo.minObservationWindowSec}s)이 승격에 필요한 최소치보다 적어요.`,
       summaryEn: `Observation samples (${safeSamples}/${slo.minSampleCount}) or window (${snapshot.observationWindowSec}s/${slo.minObservationWindowSec}s) below promotion quorum.`,
     });
     penalty += 10;
@@ -303,7 +303,7 @@ export function evaluateCanaryReleaseHealth(
       ? `즉시 직전 안정 SHA로 트래픽을 100% 복구하고 ${triggers.filter((t) => t.severity === "rollback").length}건의 SLO 위반 원인을 차단하세요.`
       : decision === "hold"
         ? `카나리 트래픽(${snapshot.canaryTrafficPct}%)을 동결한 채 추가 표본과 경보 지표를 관찰하세요.`
-        : `모든 GPU·WASM·HTTP SLO가 정상 범위입니다. ${snapshot.releaseVersion}을 전체 트래픽으로 승격할 수 있습니다.`;
+        : `모든 GPU·WASM·HTTP SLO가 정상 범위예요. ${snapshot.releaseVersion}을 전체 트래픽으로 승격할 수 있어요.`;
 
   const recommendedActionEn =
     decision === "rollback"

@@ -326,7 +326,7 @@ export function renderBalloonTypesetAuditSvg(
     );
     parts.push(
       `<text x="${fmt(widthPx / 2)}" y="${fmt(stripY + 30)}" font-size="12" text-anchor="middle" fill="${OKLCH_PALETTE.textMuted}">` +
-        `${escapeTypesetXml("컴파일된 다국어 말풍선 항목이 없습니다.")}</text>`,
+        `${escapeTypesetXml("컴파일된 다국어 말풍선 항목이 없어요.")}</text>`,
     );
   } else {
     for (let i = 0; i < summaries.length; i += 1) {

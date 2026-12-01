@@ -44,7 +44,7 @@ function serializeFailure(
   const message =
     error instanceof Error && error.message
       ? error.message
-      : "자동 채색 힌트 Worker 실행에 실패했습니다.";
+      : "자동 채색 힌트 Worker 실행에 실패했어요.";
   return {
     type: "studio-auto-color-hints/failure",
     version: STUDIO_AUTO_COLOR_HINTS_WORKER_PROTOCOL_VERSION,
@@ -67,7 +67,7 @@ workerScope.onmessage = (event) => {
         serializeFailure(
           correlation.requestId,
           correlation.generation,
-          new Error("자동 채색 힌트 Worker 요청 프로토콜이 올바르지 않습니다."),
+          new Error("자동 채색 힌트 Worker 요청 프로토콜이 올바르지 않아요."),
           "protocol-error",
         ),
         [],
@@ -80,7 +80,7 @@ workerScope.onmessage = (event) => {
       serializeFailure(
         message.requestId,
         message.generation,
-        new Error("자동 채색 힌트 Worker는 한 세대에 하나의 작업만 허용합니다."),
+        new Error("자동 채색 힌트 Worker는 한 세대에 작업 하나만 받아요."),
         "protocol-error",
       ),
       [],

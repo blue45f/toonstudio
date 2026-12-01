@@ -117,10 +117,10 @@ export function ResendKeyConnectCard() {
       </div>
 
       <p className="mt-4 text-sm leading-6 text-fg-2">
-        Resend에서 발급한 내 API 키를 등록하면 뉴스레터 발송이 실제 이메일로 나갑니다.
-        키가 없으면 발송은 로컬 기록만 남고 메일은 나가지 않습니다. 발송은 ToonStudio
+        Resend에서 발급한 내 API 키를 등록하면 뉴스레터 발송이 실제 이메일로 나가요.
+        키가 없으면 발송은 로컬 기록만 남고 메일은 나가지 않아요. 발송은 ToonStudio
         서버 릴레이를 거치며, 릴레이가 준비되지 않은 환경에서는 발송이 실패로 기록되고
-        초안은 그대로 남습니다.
+        초안은 그대로 남아요.
       </p>
 
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
@@ -134,8 +134,8 @@ export function ResendKeyConnectCard() {
           <ExternalLink className="h-3.5 w-3.5" aria-hidden />
         </a>
         <span className="text-xs text-fg-3">
-          키는 <code className="font-mono">re_</code>로 시작합니다. 실제 발송에는 Resend에서
-          발신 도메인 인증(SPF/DKIM)도 필요합니다.
+          키는 <code className="font-mono">re_</code>로 시작해요. 실제 발송에는 Resend에서
+          발신 도메인 인증(SPF/DKIM)도 필요해요.
         </span>
       </div>
 
@@ -150,10 +150,10 @@ export function ResendKeyConnectCard() {
           />
           <p className="mt-2 text-xs leading-5 text-fg-3" role="status" aria-live="polite">
             {status === "registered"
-              ? "키를 등록했어요. 연결 테스트는 하지 않으며, 첫 발송에서 키가 확인됩니다."
+              ? "키를 등록했어요. 연결 테스트는 따로 하지 않고, 첫 발송 때 키를 확인해요."
               : status === "save_failed"
                 ? integrationsStatusText("integrations.status.resend.saveFailed", "키를 저장하지 못했어요. 이 탭에서 다시 시도해 주세요.")
-                : "키는 이 탭을 여는 동안만 유지됩니다. 탭을 닫으면 다시 등록해야 합니다."}
+                : "키는 이 탭을 여는 동안만 유지돼요. 탭을 닫으면 다시 등록해야 해요."}
           </p>
         </div>
       ) : (
@@ -206,7 +206,7 @@ export function ResendKeyConnectCard() {
               </p>
             ) : status === "too_short" ? (
               <p className="mt-2 text-xs font-medium text-danger" role="alert">
-                키가 너무 짧습니다. Resend에서 복사한 키 전체를 붙여 넣어 주세요.
+                키가 너무 짧아요. Resend에서 복사한 키 전체를 붙여 넣어 주세요.
               </p>
             ) : status === "save_failed" ? (
               <p className="mt-2 text-xs font-medium text-danger" role="alert">
@@ -214,7 +214,7 @@ export function ResendKeyConnectCard() {
               </p>
             ) : input.trim() && !input.trim().startsWith(RESEND_API_KEY_PREFIX) ? (
               <p className="mt-2 text-xs text-fg-3">
-                Resend 키는 보통 <code className="font-mono">re_</code>로 시작합니다. 다른
+                Resend 키는 보통 <code className="font-mono">re_</code>로 시작해요. 다른
                 서비스의 키가 아닌지 확인해 주세요.
               </p>
             ) : input.trim() ? (

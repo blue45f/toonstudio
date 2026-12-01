@@ -192,7 +192,7 @@ export class StudioMediaInferenceService {
     const { store } = this.configuration(); await store.patch(owner,id,"cancel-requested",null);
     if (!job.provider_id) return publicJob(await store.patch(owner,id,"cancelled",null));
     try { await this.json(`/api/jobs/${encodeURIComponent(job.provider_id)}/cancel`, {}); }
-    catch { throw new ServiceUnavailableException("서버에서 취소를 확인하지 못했어요. 다른 사용자의 작업을 중단하는 전체 취소는 실행하지 않습니다."); }
+    catch { throw new ServiceUnavailableException("서버에서 취소를 확인하지 못했어요. 다른 사용자의 작업을 중단하는 전체 취소는 실행하지 않아요."); }
     return this.get(owner,id);
   }
   async artifact(owner: string, id: string, index: number) {

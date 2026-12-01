@@ -79,7 +79,7 @@ export interface StudioDestructiveActionRequest {
 export const STUDIO_DESTRUCTIVE_UNDO_HINT =
   "실행 취소(Ctrl/⌘+Z)로 되돌릴 수 있어요.";
 export const STUDIO_DESTRUCTIVE_IRREVERSIBLE_HINT =
-  "되돌릴 수 없어요. 실행 취소로도 복구되지 않습니다.";
+  "되돌릴 수 없어요. 실행 취소로도 복구되지 않아요.";
 export const STUDIO_DESTRUCTIVE_DOCUMENT_UNTOUCHED_HINT =
   "그림 문서는 바뀌지 않아요.";
 
@@ -289,7 +289,7 @@ function committedSummary(request: StudioDestructiveActionRequest): string {
 }
 
 function refusedSummary(request: StudioDestructiveActionRequest): string {
-  return `${request.title}을(를) 적용하지 못했습니다. 문서가 잠겼거나 저장 중일 수 있어요.`;
+  return `${request.title} 작업을 적용하지 못했어요. 문서가 잠겼거나 저장 중일 수 있어요.`;
 }
 
 /**
@@ -315,7 +315,7 @@ export async function runStudioDestructiveAction(
     }
   } catch (cause: unknown) {
     outcome = "failed";
-    summary = `${request.title} 중 오류가 났습니다: ${
+    summary = `${request.title} 중에 오류가 났어요: ${
       cause instanceof Error ? cause.message : String(cause)
     }`;
   }
@@ -361,7 +361,7 @@ export function recordStudioDestructiveOutcome(input: {
       ? committedSummary(request)
       : outcome === "refused"
         ? refusedSummary(request)
-        : `${request.title} 중 오류가 났습니다.`);
+        : `${request.title} 중에 오류가 났어요.`);
   pushRecord({
     id: request.id,
     title: request.title,

@@ -96,12 +96,12 @@ function documentDetail(detail: SourceDetail, doc: DocumentRecord, item: Coordin
   );
   detail.links.push({label: label + " 원본", url: doc.sourceUrl}, {label: label + " 플랫폼 근거", url: platform.evidenceUrl});
   if (platform.comparison === "차이 확인" || (sha256(doc.fileHash) && sha256(platform.hash) && doc.fileHash.toLowerCase() !== platform.hash.toLowerCase())) {
-    detail.warnings.push(label + " 후보와 플랫폼의 첨부본이 다릅니다.");
+    detail.warnings.push(label + " 후보와 플랫폼의 첨부본이 달라요.");
   } else if (platform.version && doc.version && platform.version !== doc.version) {
-    detail.warnings.push(label + " 후보 버전과 플랫폼 버전이 다릅니다.");
+    detail.warnings.push(label + " 후보 버전과 플랫폼 버전이 달라요.");
   }
   if (item.file && item.file === doc.fileName && sha256(item.digest) && sha256(doc.fileHash) && item.digest.toLowerCase() !== doc.fileHash.toLowerCase()) {
-    detail.warnings.push(label + " 파일명이 같지만 조정 기록과 원본 후보 해시가 다릅니다.");
+    detail.warnings.push(label + " 파일명은 같지만 조정 기록과 원본 후보의 해시가 달라요.");
   }
 }
 
@@ -109,7 +109,7 @@ function operationDetail(detail: SourceDetail, record: WorkspaceRecord, item: Co
   const evidenceAt = Date.parse(item.evidenceAt);
   const sourceDates = [record.verifiedAt, record.sourceDate, record.changeIdentity?.mergeProof?.observedAt, record.operationalState?.approvalEvidence?.at,
     ...(record.evidence ?? []).map(proof => proof.collectedAt)];
-  if (sourceDates.some(at => at && Number.isFinite(evidenceAt) && Date.parse(at) > evidenceAt)) detail.gaps.push("새 운영 원본 관측이 있어 최신 증빙 재대조가 필요합니다.");
+  if (sourceDates.some(at => at && Number.isFinite(evidenceAt) && Date.parse(at) > evidenceAt)) detail.gaps.push("새 운영 원본 관측이 있어서 최신 증빙을 다시 대조해야 해요.");
   const freshness = workspaceFreshness(record);
   if (freshness.tone !== "good") detail.gaps.push("운영 원본 근거 · " + freshness.label);
   const identity = record.changeIdentity;
@@ -138,18 +138,18 @@ function operationDetail(detail: SourceDetail, record: WorkspaceRecord, item: Co
   if (record.deployedSha) detail.facts.push({label: "원본 배포 SHA", value: record.deployedSha});
   const prState = record.operationalState?.pullRequestStatus;
   if (prState === "open" || prState === "closed-unmerged" || identity?.pullRequestState === "open" || identity?.pullRequestState === "closed-unmerged") {
-    detail.warnings.push("연결한 운영 원본에 미병합 PR이 기록돼 있습니다.");
+    detail.warnings.push("연결한 운영 원본에 미병합 PR이 기록돼 있어요.");
   }
   const deployed = record.operationalState?.deploymentStatus;
   if (["applied","smoke-passed"].includes(deployed ?? "") && (record.evidenceTarget?.kind !== "deployment" || !assessWorkspaceEvidenceSet(record.evidence ?? [], record.evidenceTarget).current)) {
-    detail.gaps.push("운영 원본의 배포 기록에 현재 대상과 일치하는 스모크 증빙이 필요합니다.");
+    detail.gaps.push("운영 원본의 배포 기록에 현재 대상과 일치하는 스모크 증빙이 필요해요.");
   }
   if (item.repo && identity?.repository && normalizeWorkspaceRepository(item.repo) !== normalizeWorkspaceRepository(identity.repository)) {
-    detail.warnings.push("연결한 운영 원본과 조정 기록의 저장소가 다릅니다.");
+    detail.warnings.push("연결한 운영 원본과 조정 기록의 저장소가 달라요.");
   }
   const sourceSha = identity?.headSha || record.localSha;
   if (workspaceEvidenceSha(item.commit) && workspaceEvidenceSha(sourceSha) && item.commit.toLowerCase() !== sourceSha.toLowerCase()) {
-    detail.warnings.push("운영 원본 head와 제출 대상 커밋이 다릅니다.");
+    detail.warnings.push("운영 원본 head와 제출 대상 커밋이 달라요.");
   }
 }
 
@@ -163,13 +163,13 @@ export function coordinationSourceDetail(board: BoardState, records: readonly Wo
     const docs = task.id === "PLATFORM-01" ? board.documents : board.documents.filter(doc => doc.id === task.docId);
     for (const doc of docs) documentDetail(detail, doc, item);
   } else {
-    if (item.sourceTaskId) detail.gaps.push("연결된 제출 원본의 실제 기록을 확인하지 못했습니다.");
+    if (item.sourceTaskId) detail.gaps.push("연결된 제출 원본의 실제 기록을 확인하지 못했어요.");
     detail.facts.push({label: "제출 원본", value: "미확인 · 제출 점검 보드에서 연결할 항목을 선택하세요."});
   }
   const record = records.find(source => visibleRecord(source) && source.id === item.operationId);
   if (record) operationDetail(detail, record, item);
   else {
-    if (item.operationId) detail.gaps.push("연결된 운영 원본과 현재 열람 권한을 확인하지 못했습니다.");
+    if (item.operationId) detail.gaps.push("연결된 운영 원본과 현재 열람 권한을 확인하지 못했어요.");
     detail.facts.push({label: "운영 원본", value: "미확인 · 열람 가능한 운영 기록을 연결하세요."});
   }
   detail.links = detail.links.filter(link => isSafeUrl(link.url));

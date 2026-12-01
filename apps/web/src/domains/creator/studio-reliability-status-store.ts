@@ -136,13 +136,13 @@ export function composeStudioSafeModeQuality(
 export function describeStudioSafeModeReason(reason: StudioSafeModeReason): string {
   switch (reason) {
     case "gpu-device-lost":
-      return "GPU 연결이 끊겨 선택한 GPU 기능을 사용할 수 없습니다";
+      return "GPU 연결이 끊겨 선택한 GPU 기능을 쓸 수 없어요";
     case "gpu-permanently-demoted":
-      return "GPU가 반복해서 끊겨 이번 세션의 GPU 기능을 중단했습니다";
+      return "GPU가 반복해서 끊겨 이번 세션에서는 GPU 기능을 껐어요";
     case "storage-pressure":
-      return "저장 공간이 부족해 임시 렌더 품질을 낮췄습니다";
+      return "저장 공간이 부족해 임시 렌더 품질을 낮췄어요";
     case "manual":
-      return "직접 켠 안전 모드입니다";
+      return "직접 켠 안전 모드예요";
   }
 }
 

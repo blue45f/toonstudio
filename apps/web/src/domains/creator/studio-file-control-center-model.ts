@@ -28,7 +28,7 @@ export const STUDIO_FILE_CONTROL_ACTIONS: readonly StudioFileControlActionSpec[]
     Object.freeze({
       id: "new-work",
       label: "새 작업 준비",
-      description: "템플릿 또는 웹툰 마법사에서 새 작업을 준비합니다.",
+      description: "템플릿이나 웹툰 마법사로 새 작업을 준비해요.",
       buttonMatchers: Object.freeze([
         Object.freeze(["빠른 시작", "새 작업"]),
         Object.freeze(["빠른 시작"]),
@@ -37,7 +37,7 @@ export const STUDIO_FILE_CONTROL_ACTIONS: readonly StudioFileControlActionSpec[]
     Object.freeze({
       id: "named-version",
       label: "이름 붙인 버전",
-      description: "지금 그림을 남겨 두고, 나중에 이전 그림을 다시 엽니다.",
+      description: "지금 그림을 남겨 두고, 나중에 이전 그림을 다시 열어요.",
       buttonMatchers: Object.freeze([
         Object.freeze(["저장 기록"]),
         Object.freeze(["버전 체크포인트"]),
@@ -47,13 +47,13 @@ export const STUDIO_FILE_CONTROL_ACTIONS: readonly StudioFileControlActionSpec[]
     Object.freeze({
       id: "archive-copy",
       label: "이 기기에 완전 사본",
-      description: "원본 자산을 포함한 .toonproject.zip 아카이브를 저장합니다.",
+      description: "원본 소재까지 담은 .toonproject.zip 아카이브를 저장해요.",
       buttonMatchers: Object.freeze([Object.freeze(["아카이브 백업"])]),
     }),
     Object.freeze({
       id: "archive-recovery",
       label: "아카이브에서 복구",
-      description: "무결성을 검증한 프로젝트 아카이브를 엽니다.",
+      description: "무결성을 확인한 프로젝트 아카이브를 열어요.",
       buttonMatchers: Object.freeze([
         Object.freeze(["아카이브 복구"]),
         Object.freeze(["프로젝트 아카이브", "가져오기"]),
@@ -62,7 +62,7 @@ export const STUDIO_FILE_CONTROL_ACTIONS: readonly StudioFileControlActionSpec[]
     Object.freeze({
       id: "project-json-import",
       label: "JSON 백업 가져오기",
-      description: "가벼운 ToonStudio 프로젝트 JSON 백업을 엽니다.",
+      description: "가벼운 ToonStudio 프로젝트 JSON 백업을 열어요.",
       buttonMatchers: Object.freeze([
         Object.freeze(["프로젝트", "가져오기"]),
         Object.freeze(["JSON", "가져오기"]),
@@ -71,13 +71,13 @@ export const STUDIO_FILE_CONTROL_ACTIONS: readonly StudioFileControlActionSpec[]
     Object.freeze({
       id: "psd-import",
       label: "PSD 가져오기",
-      description: "PSD의 레이어 구조와 호환성 진단을 거쳐 가져옵니다.",
+      description: "PSD의 레이어 구조와 호환성을 진단한 뒤 가져와요.",
       buttonMatchers: Object.freeze([Object.freeze(["PSD", "가져오기"])]),
     }),
     Object.freeze({
       id: "interchange-import",
       label: "ORA · CBZ · WILL 가져오기",
-      description: "공개·교환용 문서 형식을 형식별 파이프라인으로 엽니다.",
+      description: "공개 교환 형식의 문서를 형식별 변환기로 열어요.",
       buttonMatchers: Object.freeze([
         Object.freeze(["ORA", "CBZ", "WILL", "가져오기"]),
         Object.freeze(["ORA", "가져오기"]),
@@ -128,7 +128,7 @@ export interface StudioFileCompatibilityReport {
 const UNSUPPORTED_BRIDGES: Readonly<Record<string, readonly string[]>> = Object.freeze({
   ".clip": Object.freeze([
     "CLIP STUDIO PAINT에서 편집 구조가 필요하면 PSD/PSB 사본, 범용 레이어 교환은 ORA로 내보낸 뒤 가져오세요.",
-    "원본 .clip 문서는 별도로 보관하세요. ToonStudio은 .clip 완전 왕복을 주장하지 않습니다.",
+    "원본 .clip 문서는 따로 보관하세요. ToonStudio는 .clip을 손실 없이 주고받는다고 보장하지 않아요.",
   ]),
   ".cmc": Object.freeze([
     "CLIP STUDIO의 다중 페이지 프로젝트를 페이지별 PSD/ORA와 원본 .cmc 폴더로 함께 보관하세요.",
@@ -137,7 +137,7 @@ const UNSUPPORTED_BRIDGES: Readonly<Record<string, readonly string[]>> = Object.
     "Krita에서 ORA 또는 PSD 사본을 만들고, 원본 .kra는 편집 기준본으로 별도 보관하세요.",
   ]),
   ".pdf": Object.freeze([
-    "페이지별 PNG/PSD로 변환한 뒤 가져오세요. PDF의 폰트·벡터·페이지 상자는 현재 직접 복원하지 않습니다.",
+    "페이지별 PNG나 PSD로 변환한 뒤 가져오세요. PDF의 폰트, 벡터, 페이지 상자는 아직 직접 복원하지 않아요.",
   ]),
   ".ppt": Object.freeze(["슬라이드를 PNG 또는 PDF로 내보낸 뒤 페이지별로 가져오세요."]),
   ".pptx": Object.freeze(["슬라이드를 PNG 또는 PDF로 내보낸 뒤 페이지별로 가져오세요."]),
@@ -242,22 +242,22 @@ function summaryFor(
   extension: string,
 ): string {
   if (extension === ".zip" && !capability) {
-    return "일반 ZIP은 프로젝트 형식으로 식별할 수 없습니다. ToonStudio이 만든 .toonproject.zip만 복구하세요.";
+    return "일반 ZIP은 프로젝트 파일인지 알 수 없어요. ToonStudio가 만든 .toonproject.zip만 복구하세요.";
   }
   if (!capability) {
-    return `${extension || "확장자 없는 파일"} 형식은 현재 감사된 가져오기 레지스트리에 없습니다.`;
+    return `${extension || "확장자 없는 파일"} 형식은 검증을 마친 가져오기 형식 목록에 없어요.`;
   }
   switch (tier) {
     case "native":
-      return `${capability.label}은 프로젝트 구조와 포함 자산을 보존하는 정식 이동·복구 경로입니다.`;
+      return `${capability.label}은 프로젝트 구조와 포함된 소재를 그대로 옮기고 복구하는 정식 경로예요.`;
     case "structured":
-      return `${capability.label}은 가져올 수 있지만 원본 앱 전용 기능은 변환되거나 누락될 수 있습니다.`;
+      return `${capability.label}은 가져올 수 있지만 원본 앱 전용 기능은 바뀌거나 빠질 수 있어요.`;
     case "bridge":
-      return `${capability.label} 파이프라인은 현재 UI에 완전히 연결되지 않았거나 브라우저 런타임에 의존합니다.`;
+      return `${capability.label} 가져오기는 아직 화면에 다 연결되지 않았거나, 브라우저 환경에 따라 동작이 달라져요.`;
     case "blocked":
-      return `${capability.label} 파일이 현재 감사된 단일 파일 용량 한도를 넘습니다.`;
+      return `${capability.label} 파일이 한 파일당 용량 한도를 넘었어요.`;
     case "unsupported":
-      return `${capability.label}은 현재 직접 가져오기를 지원하지 않습니다.`;
+      return `${capability.label}은 아직 직접 가져올 수 없어요.`;
   }
 }
 

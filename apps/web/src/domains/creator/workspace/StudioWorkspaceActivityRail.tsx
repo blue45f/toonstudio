@@ -24,10 +24,10 @@ export function StudioWorkspaceActivityRail({ project, links, resume, resumeLabe
   ];
   return <aside className="workspace-activity" aria-label={bt("현재 작품과 다음 작업", "Current work and next steps")}>
     <section className="workspace-resume-card">
-      <p className="workspace-eyebrow">{project ? bt("이어서 만들기", "CONTINUE CREATING") : bt("첫 작품을 위한 자리", "A PLACE FOR YOUR FIRST STORY")}</p>
+      <p className="workspace-eyebrow">{project ? bt("이어서 만들기", "CONTINUE CREATING") : bt("첫 작품을 시작하는 곳", "A PLACE FOR YOUR FIRST STORY")}</p>
       <div className="workspace-resume-symbol" aria-hidden="true">{project ? project.title.trim().slice(0, 1) || "T" : "+"}</div>
-      <h2>{project?.title ?? bt("당신의 이야기를 시작해 보세요.", "Make room for your story.")}</h2>
-      <p className="workspace-resume-description">{resume?.summary ?? (project ? bt("작업하던 작품으로 돌아가 다음 장면을 이어가세요.", "Return to your work and continue the next scene.") : bt("작품을 만들면 이 공간에서 원고, 소재, 동료가 하나로 이어집니다.", "Create a work to bring manuscripts, materials and collaborators together."))}</p>
+      <h2>{project?.title ?? bt("나만의 이야기를 시작해 보세요.", "Make room for your story.")}</h2>
+      <p className="workspace-resume-description">{resume?.summary ?? (project ? bt("작업하던 작품으로 돌아가 다음 장면을 이어가세요.", "Return to your work and continue the next scene.") : bt("작품을 만들면 원고와 소재, 동료가 이곳에서 하나로 이어져요.", "Create a work to bring manuscripts, materials and collaborators together."))}</p>
       <Link className="workspace-primary" data-workspace-resume={project ? "true" : undefined} href={project ? links.resume : STUDIO_START_GATEWAY_HREF}>
         {project ? resumeLabel ?? bt("작품 이어하기", "Continue work") : bt("내 첫 작품 만들기", "Create my first work")}<ArrowRight size={18} aria-hidden="true" />
       </Link>
@@ -38,6 +38,6 @@ export function StudioWorkspaceActivityRail({ project, links, resume, resumeLabe
         <Link key={href} href={href}><Icon size={19} aria-hidden="true" /><span><strong>{title}</strong><small>{detail}</small></span><ArrowRight size={15} aria-hidden="true" /></Link>,
       )}</div>
     </section>
-    <p className="workspace-privacy-note"><LockKeyhole size={15} aria-hidden="true" /><span>{bt("작업 원고와 공개 작품은 분리됩니다. 공유 권한은 작업별로 확인하세요.", "Private manuscripts stay separate from public work. Check access in each workspace.")}</span></p>
+    <p className="workspace-privacy-note"><LockKeyhole size={15} aria-hidden="true" /><span>{bt("작업 중인 원고와 공개 작품은 따로 관리돼요. 공유 권한은 작업마다 확인하세요.", "Private manuscripts stay separate from public work. Check access in each workspace.")}</span></p>
   </aside>;
 }

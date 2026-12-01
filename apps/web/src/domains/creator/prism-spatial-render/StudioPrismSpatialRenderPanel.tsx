@@ -331,7 +331,7 @@ export function StudioPrismSpatialRenderPanel(props: StudioPrismSpatialRenderPan
     const preset = getPrismScenePreset(sceneId);
     applyInputUpdate(
       { sceneId: preset.id },
-      `AtelierStage ${preset.labelKo}(${preset.totalObjects.toLocaleString("en-US")}객체) 씬으로 전환했습니다.`,
+      `AtelierStage ${preset.labelKo}(${preset.totalObjects.toLocaleString("en-US")}객체) 씬으로 전환했어요.`,
       `Switched to AtelierStage ${preset.labelEn} (${preset.totalObjects.toLocaleString("en-US")} objects).`,
     );
   }
@@ -340,7 +340,7 @@ export function StudioPrismSpatialRenderPanel(props: StudioPrismSpatialRenderPan
     const nextEnabled = !report.config.hiZEnabled;
     applyInputUpdate(
       { hiZEnabled: nextEnabled },
-      nextEnabled ? "Hi-Z 공격적 차폐 컬링을 활성화했습니다." : "Hi-Z 차폐 컬링을 끄고 프러스텀 기준선으로 전환했습니다.",
+      nextEnabled ? "Hi-Z 공격적 차폐 컬링을 활성화했어요." : "Hi-Z 차폐 컬링을 끄고 프러스텀 기준선으로 전환했어요.",
       nextEnabled ? "Enabled Hi-Z aggressive occlusion culling." : "Disabled Hi-Z culling to compare frustum baseline.",
     );
   }
@@ -349,21 +349,21 @@ export function StudioPrismSpatialRenderPanel(props: StudioPrismSpatialRenderPan
     if (typeof navigator !== "undefined" && typeof navigator.clipboard?.writeText === "function") {
       void navigator.clipboard.writeText(manifestJson)
         .then(() => {
-          if (mountedRef.current) setStatusMessage(pick("PrismRender JSON 매니페스트를 클립보드에 복사했습니다.", "Copied PrismRender JSON manifest to clipboard."));
+          if (mountedRef.current) setStatusMessage(pick("PrismRender JSON 매니페스트를 클립보드에 복사했어요.", "Copied PrismRender JSON manifest to clipboard."));
         })
         .catch(() => {
-          if (mountedRef.current) setStatusMessage(pick("클립보드 쓰기에 실패했습니다. 아래 JSON 미리보기를 이용해 주세요.", "Clipboard write failed. Use the JSON preview below."));
+          if (mountedRef.current) setStatusMessage(pick("클립보드 쓰기에 실패했어요. 아래 JSON 미리보기를 이용해 주세요.", "Clipboard write failed. Use the JSON preview below."));
         });
       return;
     }
     setShowJsonPreview(true);
-    setStatusMessage(pick("클립보드 API가 없어 JSON 미리보기를 열었습니다.", "Clipboard unavailable; opened JSON preview."));
+    setStatusMessage(pick("클립보드 API가 없어 JSON 미리보기를 열었어요.", "Clipboard unavailable; opened JSON preview."));
   }
 
   function handleExportJson(): void {
     setShowJsonPreview(true);
     onExportJson?.(manifestJson, report);
-    setStatusMessage(pick("PrismRender JSON 매니페스트를 생성해 미리보기에 표시했습니다.", "Generated PrismRender JSON manifest preview."));
+    setStatusMessage(pick("PrismRender JSON 매니페스트를 생성해 미리보기에 표시했어요.", "Generated PrismRender JSON manifest preview."));
   }
 
   function handleReset(): void {
@@ -371,7 +371,7 @@ export function StudioPrismSpatialRenderPanel(props: StudioPrismSpatialRenderPan
     const nextReport = buildPrismSpatialRenderReport(defaults);
     setInputState(defaults);
     onReportChange?.(nextReport);
-    setStatusMessage(pick("PrismRender 제어 값을 초기값으로 복원했습니다.", "Restored default PrismRender parameters."));
+    setStatusMessage(pick("PrismRender 제어 값을 초기값으로 복원했어요.", "Restored default PrismRender parameters."));
   }
 
   const { culling, spatialHash, depthSynthesis, config } = report;
@@ -391,7 +391,7 @@ export function StudioPrismSpatialRenderPanel(props: StudioPrismSpatialRenderPan
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "AtelierStage 4종 3D 웹툰 씬의 프러스텀·Hi-Z 차폐 컬링과 LOD 0..3 절감률, 24×24 공간 해시 브러시 근접 탐색 실측, 4층 2.5D 깊이 Z-분리 마스크를 통합 제어합니다.",
+              "AtelierStage 4종 3D 웹툰 씬의 프러스텀·Hi-Z 차폐 컬링과 LOD 0..3 절감률, 24×24 공간 해시 브러시 근접 탐색 실측, 4층 2.5D 깊이 Z-분리 마스크를 통합 제어해요.",
               "Inspects AtelierStage 4-scene frustum/Hi-Z occlusion culling and LOD 0..3 draw-call reduction, measured 24×24 spatial-hash bristle pairs, and 4-layer 2.5D depth Z-masks.",
             )}
           </p>
@@ -448,28 +448,28 @@ export function StudioPrismSpatialRenderPanel(props: StudioPrismSpatialRenderPan
               <label htmlFor={lodSliderId} className="font-semibold text-fg-2 [word-break:keep-all]">{pick("LOD 거리 바이어스", "LOD Distance Bias")}</label>
               <span data-testid="lod-bias-readout" className="font-mono font-bold text-fg tabular-nums">{config.lodBias >= 0 ? `+${config.lodBias.toFixed(2)}` : config.lodBias.toFixed(2)}</span>
             </div>
-            <input id={lodSliderId} data-testid="lod-bias-slider" type="range" min={MIN_LOD_BIAS} max={MAX_LOD_BIAS} step={0.25} value={config.lodBias} onChange={(e) => applyInputUpdate({ lodBias: Number(e.target.value) }, `LOD 바이어스를 ${Number(e.target.value).toFixed(2)}로 조정했습니다.`, `Adjusted LOD bias to ${Number(e.target.value).toFixed(2)}.`)} className={`h-11 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
+            <input id={lodSliderId} data-testid="lod-bias-slider" type="range" min={MIN_LOD_BIAS} max={MAX_LOD_BIAS} step={0.25} value={config.lodBias} onChange={(e) => applyInputUpdate({ lodBias: Number(e.target.value) }, `LOD 바이어스를 ${Number(e.target.value).toFixed(2)}로 조정했어요.`, `Adjusted LOD bias to ${Number(e.target.value).toFixed(2)}.`)} className={`h-11 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
           </div>
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[11px]">
               <label htmlFor={gridSliderId} className="font-semibold text-fg-2 [word-break:keep-all]">{pick("공간 해시 셀 격자", "Spatial Hash Grid")}</label>
               <span data-testid="grid-size-readout" className="font-mono font-bold text-fg tabular-nums">{`${config.gridSize}×${config.gridSize}`}</span>
             </div>
-            <input id={gridSliderId} data-testid="grid-size-slider" type="range" min={MIN_SPATIAL_HASH_GRID_SIZE} max={MAX_SPATIAL_HASH_GRID_SIZE} step={4} value={config.gridSize} onChange={(e) => applyInputUpdate({ gridSize: Number(e.target.value) }, `공간 해시 격자를 ${e.target.value}×${e.target.value} 셀로 재구성했습니다.`, `Rebuilt spatial hash grid to ${e.target.value}×${e.target.value} cells.`)} className={`h-11 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
+            <input id={gridSliderId} data-testid="grid-size-slider" type="range" min={MIN_SPATIAL_HASH_GRID_SIZE} max={MAX_SPATIAL_HASH_GRID_SIZE} step={4} value={config.gridSize} onChange={(e) => applyInputUpdate({ gridSize: Number(e.target.value) }, `공간 해시 격자를 ${e.target.value}×${e.target.value} 셀로 재구성했어요.`, `Rebuilt spatial hash grid to ${e.target.value}×${e.target.value} cells.`)} className={`h-11 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
           </div>
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[11px]">
               <label htmlFor={particleSliderId} className="font-semibold text-fg-2 [word-break:keep-all]">{pick("브러시 모 입자 수", "Bristle Particles")}</label>
               <span data-testid="particle-count-readout" className="font-mono font-bold text-fg tabular-nums">{`${config.particleCount}`}</span>
             </div>
-            <input id={particleSliderId} data-testid="particle-count-slider" type="range" min={MIN_BRISTLE_PARTICLES} max={MAX_BRISTLE_PARTICLES} step={12} value={config.particleCount} onChange={(e) => applyInputUpdate({ particleCount: Number(e.target.value) }, `브러시 모 입자를 ${e.target.value}개로 재계산했습니다.`, `Recalculated bristle dynamics for ${e.target.value} particles.`)} className={`h-11 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
+            <input id={particleSliderId} data-testid="particle-count-slider" type="range" min={MIN_BRISTLE_PARTICLES} max={MAX_BRISTLE_PARTICLES} step={12} value={config.particleCount} onChange={(e) => applyInputUpdate({ particleCount: Number(e.target.value) }, `브러시 모 입자를 ${e.target.value}개로 재계산했어요.`, `Recalculated bristle dynamics for ${e.target.value} particles.`)} className={`h-11 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
           </div>
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[11px]">
               <label htmlFor={depthSliderId} className="font-semibold text-fg-2 [word-break:keep-all]">{pick("2.5D Z-분리 강도", "2.5D Z-Separation")}</label>
               <span data-testid="depth-separation-readout" className="font-mono font-bold text-fg tabular-nums">{`${Math.round(config.depthSeparationStrength * 100)}%`}</span>
             </div>
-            <input id={depthSliderId} data-testid="depth-separation-slider" type="range" min={MIN_DEPTH_SEPARATION} max={MAX_DEPTH_SEPARATION} step={0.05} value={config.depthSeparationStrength} onChange={(e) => applyInputUpdate({ depthSeparationStrength: Number(e.target.value) }, `2.5D 깊이 분리 강도를 ${Math.round(Number(e.target.value) * 100)}%로 조정했습니다.`, `Adjusted 2.5D depth separation to ${Math.round(Number(e.target.value) * 100)}%.`)} className={`h-11 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
+            <input id={depthSliderId} data-testid="depth-separation-slider" type="range" min={MIN_DEPTH_SEPARATION} max={MAX_DEPTH_SEPARATION} step={0.05} value={config.depthSeparationStrength} onChange={(e) => applyInputUpdate({ depthSeparationStrength: Number(e.target.value) }, `2.5D 깊이 분리 강도를 ${Math.round(Number(e.target.value) * 100)}%로 조정했어요.`, `Adjusted 2.5D depth separation to ${Math.round(Number(e.target.value) * 100)}%.`)} className={`h-11 w-full cursor-pointer accent-accent ${FOCUS_RING}`} />
           </div>
         </div>
       </div>

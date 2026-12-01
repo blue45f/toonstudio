@@ -139,7 +139,7 @@ function renderAltGaugePanel(
   const rows = report.panelMetrics.slice(0, 8);
   if (rows.length === 0) {
     out.push(
-      `    <text x="${fmtNum(panelX + 18)}" y="${fmtNum(panelY + 72)}" fill="${OKLCH_PALETTE.inkSecondary}" font-size="12">표시할 컷 데이터가 없습니다.</text>`,
+      `    <text x="${fmtNum(panelX + 18)}" y="${fmtNum(panelY + 72)}" fill="${OKLCH_PALETTE.inkSecondary}" font-size="12">표시할 컷 데이터가 없어요.</text>`,
       `  </g>`,
     );
     return out;
@@ -290,7 +290,7 @@ function renderAriaTimelinePanel(
   const rows: readonly PanelAccessibilityAuditRow[] = report.panelMetrics.slice(0, 10);
   if (rows.length === 0) {
     out.push(
-      `    <text x="${fmtNum(panelX + 18)}" y="${fmtNum(panelY + 76)}" fill="${OKLCH_PALETTE.inkSecondary}" font-size="12">ARIA 읽기 노드가 없습니다.</text>`,
+      `    <text x="${fmtNum(panelX + 18)}" y="${fmtNum(panelY + 76)}" fill="${OKLCH_PALETTE.inkSecondary}" font-size="12">ARIA 읽기 노드가 없어요.</text>`,
       `  </g>`,
     );
     return out;
@@ -407,7 +407,7 @@ export function summarizeAccessibilityAuditKo(
   ];
 
   if (report.defects.length === 0) {
-    lines.push("- 조치 사항: 출고 차단 및 주의 결함 없음. 바로 배포해도 됩니다.");
+    lines.push("- 조치 사항: 출고 차단 및 주의 결함 없음. 바로 배포해도 돼요.");
   } else {
     lines.push("", "## 검출 결함 목록");
     for (let i = 0; i < report.defects.length; i += 1) {

@@ -269,7 +269,7 @@ export function StudioNoCodeShaderGridPanel({
     onCadenceEvaluated?.(evaluated);
     setCadenceNotice(
       pick(
-        "휴식 리듬이 반영되어 작업 타이머가 부드럽게 초기화되었습니다 (로컬 메모리 전용 · 외부 전송 0 B).",
+        "휴식 리듬이 반영되어 작업 타이머가 부드럽게 초기화됐어요 (로컬 메모리 전용 · 외부 전송 0 B).",
         "Break recorded and local work timer gently reset (in-memory only · 0 bytes transmitted).",
       ),
     );
@@ -299,7 +299,7 @@ export function StudioNoCodeShaderGridPanel({
         </h2>
         <p className="text-xs text-fg-2">
           {pick(
-            "자연어·컬러 스와치로 유효 WGSL 셰이더와 결정론적 프리뷰를 만들고, 콘텐츠 주소화 타일 캐시·워크스틸링과 비의료 로컬 휴식 리듬을 한곳에서 점검합니다.",
+            "자연어·컬러 스와치로 유효 WGSL 셰이더와 결정론적 프리뷰를 만들고, 콘텐츠 주소화 타일 캐시·워크스틸링과 비의료 로컬 휴식 리듬을 한곳에서 점검해요.",
             "Build validated WGSL shaders from prompts or swatches, simulate content-addressed work-stealing tile grids, and follow gentle local-only break pacing.",
           )}
         </p>

@@ -27,9 +27,9 @@ export const STUDIO_PATHFINDER_JOIN_STYLES: {
   label: string;
   tip: string;
 }[] = [
-  { id: "miter", label: "뾰족하게", tip: "코너를 예각으로 연장해 만듭니다. 너무 날카로우면 자동으로 경사로 바뀝니다." },
-  { id: "bevel", label: "경사로", tip: "코너를 직선으로 잘라 잇습니다. 날카로운 도형에서 안전합니다." },
-  { id: "round", label: "둥글게", tip: "코너를 원호로 잇습니다. 스티커·뱃지 윤곽에 어울립니다." },
+  { id: "miter", label: "뾰족하게", tip: "코너를 예각으로 연장해 만들어요. 너무 날카로우면 자동으로 경사로 바뀌어요." },
+  { id: "bevel", label: "경사로", tip: "코너를 직선으로 잘라 이어요. 날카로운 도형에서도 안전해요." },
+  { id: "round", label: "둥글게", tip: "코너를 원호로 이어요. 스티커나 배지 윤곽에 잘 어울려요." },
 ];
 
 export function isStudioPathfinderJoinStyle(value: string): value is StudioPathfinderJoinStyle {

@@ -97,7 +97,7 @@ function detectFatigueWalls(
         code: "text-density-fatigue-wall",
         severity,
         titleKo: PACING_BOTTLENECK_LABELS_KO["text-density-fatigue-wall"],
-        descriptionKo: `연속 ${run.length}컷(${first.cutId}~${last.cutId})에 걸쳐 고대사 밀도 또는 설명 컷이 호흡 여백 없이 이어져 인지 피로벽이 형성됐습니다(최대 ${round1(maxDensity)}자/뷰포트).`,
+        descriptionKo: `연속 ${run.length}컷(${first.cutId}~${last.cutId})에 걸쳐 고대사 밀도 또는 설명 컷이 호흡 여백 없이 이어져 인지 피로벽이 형성됐어요(최대 ${round1(maxDensity)}자/뷰포트).`,
         affectedCutIds: run.map((item) => item.cutId),
         affectedCutIndices: run.map((item) => item.cutIndex),
         scrollRangeStart: first.scrollProgressStart,
@@ -195,7 +195,7 @@ export function auditEpisodePacingAndCliffhanger(
       code: "missing-opening-hook",
       severity: openingPeakTension < 0.4 ? "high" : "medium",
       titleKo: PACING_BOTTLENECK_LABELS_KO["missing-opening-hook"],
-      descriptionKo: `초반 15% 구간에 독자 시선을 붙잡는 도입 훅이 약합니다(구간 최대 긴장도 ${round1(openingPeakTension * 100)}%).`,
+      descriptionKo: `초반 15% 구간에 독자 시선을 붙잡는 도입 훅이 약해요(구간 최대 긴장도 ${round1(openingPeakTension * 100)}%).`,
       affectedCutIds: openingCuts.map((c) => c.cutId),
       affectedCutIndices: openingCuts.map((c) => c.cutIndex),
       scrollRangeStart: firstOpening?.scrollProgressStart ?? 0,
@@ -232,7 +232,7 @@ export function auditEpisodePacingAndCliffhanger(
       code: "mid-episode-sag",
       severity: midPeakTension < 0.48 ? "high" : "medium",
       titleKo: PACING_BOTTLENECK_LABELS_KO["mid-episode-sag"],
-      descriptionKo: `중반부(35~65% 스크롤) 구간에 반전 비트나 긴장 정점이 없어 템포가 늘어집니다(최대 긴장도 ${round1(midPeakTension * 100)}%).`,
+      descriptionKo: `중반부(35~65% 스크롤) 구간에 반전 비트나 긴장 정점이 없어 템포가 늘어져요(최대 긴장도 ${round1(midPeakTension * 100)}%).`,
       affectedCutIds: midCuts.map((c) => c.cutId),
       affectedCutIndices: midCuts.map((c) => c.cutIndex),
       scrollRangeStart: firstMid?.scrollProgressStart ?? MID_EPISODE_WINDOW_START,
@@ -272,7 +272,7 @@ export function auditEpisodePacingAndCliffhanger(
       code: "weak-cliffhanger-ending",
       severity: belowEpisodeAverage || cliffhangerPeakTension < 0.52 ? "high" : "medium",
       titleKo: PACING_BOTTLENECK_LABELS_KO["weak-cliffhanger-ending"],
-      descriptionKo: `종반 90~100% 구간의 긴장도(${round1(cliffhangerPeakTension * 100)}%)가 회차 평균(${round1(simulation.averageTensionScore * 100)}%)보다 낮거나 클리프행어 비트 없이 평탄하게 끝납니다.`,
+      descriptionKo: `종반 90~100% 구간의 긴장도(${round1(cliffhangerPeakTension * 100)}%)가 회차 평균(${round1(simulation.averageTensionScore * 100)}%)보다 낮거나 클리프행어 비트 없이 평탄하게 끝나요.`,
       affectedCutIds: endingCuts.map((c) => c.cutId),
       affectedCutIndices: endingCuts.map((c) => c.cutIndex),
       scrollRangeStart: firstEnd?.scrollProgressStart ?? CLIFFHANGER_WINDOW_START,
@@ -296,7 +296,7 @@ export function auditEpisodePacingAndCliffhanger(
         code: "cramped-gutter-rhythm",
         severity: deficit >= 60 ? "high" : "medium",
         titleKo: PACING_BOTTLENECK_LABELS_KO["cramped-gutter-rhythm"],
-        descriptionKo: `${current.cutId}→${next.cutId} 전환 여백이 ${current.gutterAfterPx}px로 권장 호흡 기준(${requiredPx}px)보다 좁아 시선이 압박됩니다.`,
+        descriptionKo: `${current.cutId}→${next.cutId} 전환 여백이 ${current.gutterAfterPx}px로 권장 호흡 기준(${requiredPx}px)보다 좁아 시선이 압박돼요.`,
         affectedCutIds: [current.cutId, next.cutId],
         affectedCutIndices: [current.cutIndex, next.cutIndex],
         scrollRangeStart: current.scrollProgressStart,
@@ -487,7 +487,7 @@ export function optimizeEpisodeGutterPacing(
             : Math.max(requiredPx, transitionMinGutterPx);
         targetGutterPx = Math.max(targetGutterPx, Math.min(maxGutterPx, reliefTarget));
         reason = "cramped-transition-breath";
-        reasonKo = `${current.cutId}→${next.cutId} 전환 호흡 기준(${requiredPx}px)을 충족하도록 여백을 확장했습니다.`;
+        reasonKo = `${current.cutId}→${next.cutId} 전환 호흡 기준(${requiredPx}px)을 충족하도록 여백을 확장했어요.`;
       }
     }
 
@@ -501,7 +501,7 @@ export function optimizeEpisodeGutterPacing(
       if (targetGutterPx < breathGutterPx) {
         targetGutterPx = Math.min(maxGutterPx, breathGutterPx);
         reason = "fatigue-wall-breath-gutter";
-        reasonKo = `연속 고대사 피로벽을 끊기 위해 ${current.cutId} 하단에 호흡 거터(${targetGutterPx}px)를 배치했습니다.`;
+        reasonKo = `연속 고대사 피로벽을 끊기 위해 ${current.cutId} 하단에 호흡 거터(${targetGutterPx}px)를 배치했어요.`;
       }
       consecutiveDenseInPass = 0;
     } else if (
@@ -512,7 +512,7 @@ export function optimizeEpisodeGutterPacing(
     ) {
       targetGutterPx = Math.min(maxGutterPx, breathGutterPx);
       reason = "dense-text-relief-gutter";
-      reasonKo = `단일 컷 대사 밀도(${round1(current.charsPerViewportScreen)}자/뷰포트)가 높아 호흡 여백(${targetGutterPx}px)을 보강했습니다.`;
+      reasonKo = `단일 컷 대사 밀도(${round1(current.charsPerViewportScreen)}자/뷰포트)가 높아 호흡 여백(${targetGutterPx}px)을 보강했어요.`;
       consecutiveDenseInPass = 0;
     }
 
@@ -526,7 +526,7 @@ export function optimizeEpisodeGutterPacing(
       if (targetGutterPx < dramaticPauseGutterPx) {
         targetGutterPx = Math.min(maxGutterPx, dramaticPauseGutterPx);
         reason = "cliffhanger-dramatic-pause-gutter";
-        reasonKo = `클리프행어 컷(${next.cutId}) 직전에 정적 긴장 거터(${targetGutterPx}px)를 배치해 임팩트를 높였습니다.`;
+        reasonKo = `클리프행어 컷(${next.cutId}) 직전에 정적 긴장 거터(${targetGutterPx}px)를 배치해 임팩트를 높였어요.`;
       }
     }
 

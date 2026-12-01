@@ -422,11 +422,11 @@ export function emptyWorkspace(): CreatorWorkspace { return { version: 1, saved:
 
 export function parseWorkspace(raw: string | null): CreatorWorkspace {
   if (!raw) return emptyWorkspace();
-  if (new TextEncoder().encode(raw).length > 1000000) throw new Error("저장 파일이 너무 큽니다. 1 MB 이하 파일을 사용하세요.");
+  if (new TextEncoder().encode(raw).length > 1000000) throw new Error("저장 파일이 너무 커요. 1 MB 이하 파일을 사용하세요.");
   const v = recordOf(JSON.parse(raw));
-  if (v.version !== 1 || !Array.isArray(v.saved) || v.saved.length > 200 || !Array.isArray(v.checks) || v.checks.length > 200) throw new Error("지원하지 않는 창작 보드 형식입니다.");
+  if (v.version !== 1 || !Array.isArray(v.saved) || v.saved.length > 200 || !Array.isArray(v.checks) || v.checks.length > 200) throw new Error("지원하지 않는 창작 보드 형식이에요.");
   const saved = v.saved.map(parseResource);
-  if (saved.some((item) => !item)) throw new Error("출처 또는 이용조건이 유효하지 않은 항목이 있습니다.");
+  if (saved.some((item) => !item)) throw new Error("출처 또는 이용조건이 유효하지 않은 항목이 있어요.");
   const story: Record<string, string> = {};
   const incomingStory = recordOf(v.story);
   for (const field of STORY_FIELDS) story[field] = typeof incomingStory[field] === "string" ? incomingStory[field].slice(0, 2000) : "";
@@ -451,13 +451,13 @@ function assetAttributionLines(item: CreatorResource): string {
 }
 
 export function attributionMarkdown(items: readonly CreatorResource[]): string {
-  return "# 창작 자료 출처 기록\n\n검색·열람 권한은 이미지 재배포 허가와 다릅니다. 제작에 사용하기 전 원문 조건을 다시 확인하세요.\n\n" + items.map((item) =>
+  return "# 창작 자료 출처 기록\n\n검색·열람 권한은 이미지 재배포 허가와 달라요. 제작에 사용하기 전 원문 조건을 다시 확인하세요.\n\n" + items.map((item) =>
     `## ${markdownText(item.title)}\n- 제공처: ${RESOURCE_LABELS[item.provider]}\n- 저작자: ${markdownText(item.creator || "원문 확인")}\n- 원문: ${item.sourceUrl}\n- 이용조건: ${item.license}\n- 반입 범위: ${item.provenance?.importPermission ?? "metadata-only"}\n- 권리 메모: ${markdownText(item.provenance?.rightsStatement ?? "원문 확인")}\n- 크레딧: ${markdownText(item.credit)}\n${assetAttributionLines(item)}- 조회일: ${item.fetchedAt}\n`,
   ).join("\n");
 }
 
 export function storyMarkdown(story: Record<string, string>): string {
-  return "# 웹툰 기획 워크시트\n\n직접 작성하는 기획 도구입니다. AI 생성 결과가 아닙니다.\n\n" + STORY_FIELDS.map((field) =>
+  return "# 웹툰 기획 워크시트\n\n직접 작성하는 기획 도구예요. AI 생성 결과가 아니에요.\n\n" + STORY_FIELDS.map((field) =>
     `## ${STORY_LABELS[field]}\n${markdownText(story[field] || "아직 작성하지 않음")}\n`,
   ).join("\n");
 }
@@ -479,11 +479,11 @@ function foldIcs(line: string): string {
 
 export function deadlineCalendar(item: CreatorResource, now = new Date()): string {
   const day = dateOnly(item.deadline);
-  if (item.provider !== "bizinfo" || !day) throw new Error("확인된 마감일이 없습니다.");
+  if (item.provider !== "bizinfo" || !day) throw new Error("확인된 마감일이 없어요.");
   const nextDay = new Date(Date.parse(`${day}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
   return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ToonStudio//Creator Resources//KO", "CALSCALE:GREGORIAN",
     "BEGIN:VEVENT", `UID:${encodeURIComponent(item.id)}@toonstudio.cloud`, `DTSTAMP:${now.toISOString().replace(/[-:]/gu, "").replace(/\.\d{3}/u, "")}`,
     `DTSTART;VALUE=DATE:${day.replaceAll("-", "")}`, `DTEND;VALUE=DATE:${nextDay.replaceAll("-", "")}`,
-    `SUMMARY:${icsText(item.title)} 마감일 확인`, `DESCRIPTION:${icsText(`한국 시간 기준 마감일 참고 일정입니다. 정확한 접수 시간과 변경 여부는 원문에서 확인하세요.\n${item.sourceUrl}`)}`,
+    `SUMMARY:${icsText(item.title)} 마감일 확인`, `DESCRIPTION:${icsText(`한국 시간 기준 마감일 참고 일정이에요. 정확한 접수 시간과 변경 여부는 원문에서 확인하세요.\n${item.sourceUrl}`)}`,
     `URL:${item.sourceUrl}`, "END:VEVENT", "END:VCALENDAR", ""].map(foldIcs).join("\r\n");
 }

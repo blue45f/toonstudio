@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import type { FeedbackComment, FeedbackEntry } from "../packages/core/src/feedback";
 import type { Page } from "@playwright/test";
 
-const unavailableMessage = "일부 온라인 기능을 일시적으로 사용할 수 없습니다. 입력한 내용은 그대로 유지됩니다.";
+const unavailableMessage = "일부 온라인 기능을 일시적으로 사용할 수 없어요. 입력한 내용은 그대로 유지돼요.";
 
 const fixture = (index: number, category: FeedbackEntry["category"] = "bug"): FeedbackEntry => ({
   id: `post-${index}`, category, title: ["필터 적용 후 브러시가 멈춰요", "자주 쓰는 에셋을 한곳에 모으고 싶어요", "레이어 이름 일괄 변경 기능을 요청해요"][index % 3],

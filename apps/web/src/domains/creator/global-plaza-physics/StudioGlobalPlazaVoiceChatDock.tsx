@@ -82,9 +82,9 @@ export function StudioGlobalPlazaVoiceChatDock({
       {/* 포커스 타임 격리 안내 */}
       {isFocusDnd ? (
         <div className="gpp-focus-banner text-xs" role="status" data-testid="gpp-voice-dnd-notice">
-          <p className="font-bold text-fg">집중 작업 모드 활성화 — 광장 알림·군중 소음 차단 중</p>
+          <p className="font-bold text-fg">집중 작업 모드 켜짐: 광장 알림과 주변 소음을 막고 있어요</p>
           <p className="mt-0.5 text-fg-2">
-            캔버스 작화 중 외부 음성과 알림이 침투하지 않습니다. 상단에서 광장 오픈 모드로 전환하면 회의실 음성에 즉시 재합류합니다.
+            캔버스 작화 중 외부 음성과 알림이 침투하지 않아요. 상단에서 광장 오픈 모드로 전환하면 회의실 음성에 즉시 재합류해요.
           </p>
         </div>
       ) : null}

@@ -105,7 +105,7 @@ export interface StudioSlimSamResizePlan {
 /** 긴 변을 1024로 맞춘 크기(SamProcessor와 같이 반올림). 크기가 잘못되면 RangeError. */
 export function planStudioSlimSamResize(width: number, height: number): StudioSlimSamResizePlan {
   if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width < 1 || height < 1) {
-    throw new RangeError("물체 선택에 쓸 그림 크기가 올바르지 않습니다.");
+    throw new RangeError("물체 선택에 쓸 그림 크기가 올바르지 않아요.");
   }
   const scale = STUDIO_SLIMSAM_INPUT_SIZE / Math.max(width, height);
   const fit = (value: number) => Math.min(STUDIO_SLIMSAM_INPUT_SIZE, Math.max(1, Math.floor(value * scale + 0.5)));
@@ -122,7 +122,7 @@ export function preprocessStudioSlimSamPixels(
 ): Float32Array {
   const { resizedWidth: width, resizedHeight: height } = plan;
   if (rgba.length !== width * height * 4) {
-    throw new RangeError("물체 선택 입력 RGBA 버퍼 길이가 크기와 맞지 않습니다.");
+    throw new RangeError("물체 선택 입력 RGBA 버퍼 길이가 크기와 맞지 않아요.");
   }
   const data = new Float32Array(3 * INPUT_PIXELS);
   for (let y = 0; y < height; y += 1) {
@@ -165,10 +165,10 @@ export function upsampleStudioSlimSamMask(
   plan: StudioSlimSamResizePlan,
 ): Uint8Array {
   if (logits.length !== STUDIO_SLIMSAM_MASK_CANDIDATES * MASK_PIXELS) {
-    throw new RangeError("물체 선택 마스크 출력 길이가 모델 크기와 맞지 않습니다.");
+    throw new RangeError("물체 선택 마스크 출력 길이가 모델 크기와 맞지 않아요.");
   }
   if (!Number.isInteger(maskIndex) || maskIndex < 0 || maskIndex >= STUDIO_SLIMSAM_MASK_CANDIDATES) {
-    throw new RangeError("물체 선택 마스크 후보 번호가 올바르지 않습니다.");
+    throw new RangeError("물체 선택 마스크 후보 번호가 올바르지 않아요.");
   }
   const { width, height } = plan;
   const offset = maskIndex * MASK_PIXELS;
@@ -247,8 +247,8 @@ export interface CreateStudioSlimSamPointSegmenterOptions {
 }
 
 function createAbortError(): Error {
-  if (typeof DOMException === "function") return new DOMException("물체 선택을 취소했습니다.", "AbortError");
-  const error = new Error("물체 선택을 취소했습니다.");
+  if (typeof DOMException === "function") return new DOMException("물체 선택을 취소했어요.", "AbortError");
+  const error = new Error("물체 선택을 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -266,7 +266,7 @@ function isAbortFailure(cause: unknown, signal?: AbortSignal): boolean {
 function float32Output(outputs: Readonly<Record<string, StudioOnnxTensorValue>>, name: string, elements: number): Float32Array {
   const value = outputs[name];
   if (!value || value.elementType !== "float32" || !(value.data instanceof Float32Array) || value.data.length !== elements) {
-    throw new RangeError(`물체 선택 모델 출력(${name})이 없거나 형식이 다릅니다.`);
+    throw new RangeError(`물체 선택 모델 출력(${name})이 없거나 형식이 달라요.`);
   }
   return value.data;
 }
@@ -309,7 +309,7 @@ export function createStudioSlimSamPointSegmenter(
     inputs: readonly StudioOnnxTensorValue[],
     signal?: AbortSignal,
   ): Promise<{ readonly result: StudioOnnxInferenceResult; readonly route: StudioOnnxExecutionProvider }> => {
-    if (disposed) throw new Error("물체 선택 분리기가 이미 해제되었습니다.");
+    if (disposed) throw new Error("물체 선택 분리기가 이미 해제됐어요.");
     throwIfAborted(signal);
     const bytes = await bytesOf(kind);
     throwIfAborted(signal);
@@ -344,7 +344,7 @@ export function createStudioSlimSamPointSegmenter(
         await provider.dispose().catch(() => undefined);
       }
     }
-    throw lastFailure instanceof Error ? lastFailure : new Error("물체 선택 모델을 실행하지 못했습니다.");
+    throw lastFailure instanceof Error ? lastFailure : new Error("물체 선택 모델을 실행하지 못했어요.");
   };
 
   const serialize = <T>(work: () => Promise<T>): Promise<T> => {
@@ -383,7 +383,7 @@ export function createStudioSlimSamPointSegmenter(
         ]), segmentOptions.signal);
         const scores = float32Output(result.outputs, "iou_scores", STUDIO_SLIMSAM_MASK_CANDIDATES);
         const best = pickStudioSlimSamMask(scores);
-        if (best < 0) throw new RangeError("물체 선택 모델이 쓸 수 있는 마스크를 내지 않았습니다.");
+        if (best < 0) throw new RangeError("물체 선택 모델이 쓸 수 있는 마스크를 내지 않았어요.");
         const logits = float32Output(result.outputs, "pred_masks", STUDIO_SLIMSAM_MASK_CANDIDATES * MASK_PIXELS);
         return Object.freeze({
           width: embedding.plan.width,
@@ -414,7 +414,7 @@ export function applyStudioSlimSamMaskToPixels(
   mode: "add" | "erase",
 ): number {
   if (pixels.length !== mask.length * 4) {
-    throw new RangeError("물체 선택 마스크 크기가 편집 중인 마스크와 다릅니다.");
+    throw new RangeError("물체 선택 마스크 크기가 편집 중인 마스크와 달라요.");
   }
   let changed = 0;
   for (let index = 0; index < mask.length; index += 1) {

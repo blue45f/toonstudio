@@ -66,7 +66,7 @@ describe("MotionWebtoonAnimeToonWizard", () => {
     // 3단계: 결과 — 제목 제안 + 자막 자동 생성 요약
     const titleInput = screen.getByLabelText("애니툰 제목") as HTMLInputElement;
     expect(titleInput.value).toBe("달빛 기사 애니툰");
-    expect(screen.getByText(/자막 1개가 자동 생성됐습니다/)).toBeTruthy();
+    expect(screen.getByText(/자막 1개가 자동 생성됐어요/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "편집기에서 다듬기" }));
     expect(onOpenDraft).toHaveBeenCalledTimes(1);
@@ -97,7 +97,7 @@ describe("MotionWebtoonAnimeToonWizard", () => {
     fireEvent.click(screen.getByRole("button", { name: /애니툰으로 만들기/ }));
     fireEvent.click(screen.getByRole("button", { name: "이 회차로 변환" }));
     fireEvent.click(screen.getByRole("button", { name: /애니툰 자동 생성/ }));
-    expect(screen.getByRole("alert").textContent).toContain("컷이 없어 변환할 수 없습니다");
+    expect(screen.getByRole("alert").textContent).toContain("컷이 없어 변환할 수 없어요");
     expect(onOpenDraft).not.toHaveBeenCalled();
   });
 
@@ -112,6 +112,6 @@ describe("MotionWebtoonAnimeToonWizard", () => {
     fireEvent.click(screen.getByRole("button", { name: /애니툰 자동 생성/ }));
     fireEvent.click(screen.getByRole("button", { name: "편집기에서 다듬기" }));
     expect(onOpenDraft).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert").textContent).toContain("저장하지 못했습니다");
+    expect(screen.getByRole("alert").textContent).toContain("저장하지 못했어요");
   });
 });

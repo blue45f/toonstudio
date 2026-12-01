@@ -125,7 +125,7 @@ describe("StudioOpfsSelfHealPanel", () => {
     await waitFor(() => {
       expect(screen.getByTestId("self-heal-vacuum-preview").textContent).toContain("회수 가능");
     });
-    expect(screen.getByTestId("self-heal-vacuum-preview").textContent).toContain("중복 에셋 10건");
+    expect(screen.getByTestId("self-heal-vacuum-preview").textContent).toContain("중복 소재 10건");
 
     const vacuumButton = screen.getByRole("button", { name: /중복 정리\(Vacuum\)/u });
     expect((vacuumButton as HTMLButtonElement).disabled).toBe(false);
@@ -164,7 +164,7 @@ describe("StudioOpfsSelfHealPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "저장소·무결성 진단" }));
     await waitFor(() => {
-      expect(screen.getByTestId("self-heal-vacuum-preview").textContent).toContain("중복 에셋 2건");
+      expect(screen.getByTestId("self-heal-vacuum-preview").textContent).toContain("중복 소재 2건");
     });
 
     fireEvent.click(screen.getByRole("button", { name: /중복 정리\(Vacuum\)/u }));

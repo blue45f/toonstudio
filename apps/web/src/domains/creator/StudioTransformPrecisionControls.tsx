@@ -90,7 +90,7 @@ export function StudioTransformPrecisionControls({
             disabled
               ? interactionDisabledReason ?? r3c07StatusText("studio.panelStatus.r3c07.transformPrecision.ratioLockUnavailable", "현재 편집 상태에서는 비율 잠금을 바꿀 수 없어요.")
               : multi
-                ? "여러 개 선택은 배치를 보존하도록 항상 같은 비율로 크기를 조절합니다."
+                ? "여러 개를 고르면 배치가 흐트러지지 않게 항상 같은 비율로 크기를 조절해요."
                 : supportsAspectLock
                   ? aspectLocked ? "가로세로 비율 잠금 해제" : "가로세로 비율 잠금"
                   : "이 요소는 가로세로 크기를 함께 저장하지 않아요."
@@ -115,7 +115,7 @@ export function StudioTransformPrecisionControls({
           disabled={disabled}
           title={
             interactionDisabledReason
-            ?? (scaleStrokeWidth ? "선 굵기를 크기와 함께 확대합니다" : "선 굵기는 유지하고 배치와 크기만 바꿉니다")
+            ?? (scaleStrokeWidth ? "선 굵기도 크기와 함께 키워요" : "선 굵기는 그대로 두고 배치와 크기만 바꿔요")
           }
           data-inspector-control-id="selection.scale-stroke-width"
           data-inspector-priority="advanced"

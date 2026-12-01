@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'apps/web/src/domains/creator/studio-retouch-raster-gesture*.ts'
+      - 'apps/web/src/domains/creator/canvas/studio-retouch-raster-gesture*.test.ts'
       - 'apps/web/src/domains/creator/studio-selection-tools.ts'
       - 'apps/web/src/domains/creator/studio-liquify-contract.ts'
       - '.github/workflows/studio-retouch-gesture-stability.yml'
@@ -45,15 +46,15 @@ jobs:
         run: |
           set -o pipefail
           pnpm exec vitest run \
-            apps/web/src/domains/creator/studio-retouch-raster-gesture.test.ts \
-            apps/web/src/domains/creator/studio-retouch-raster-gesture-stability.test.ts \
+            apps/web/src/domains/creator/canvas/studio-retouch-raster-gesture.test.ts \
+            apps/web/src/domains/creator/canvas/studio-retouch-raster-gesture-stability.test.ts \
             2>&1 | tee /tmp/studio-retouch-evidence/tests.log
       - name: Strict lint for the changed product and tests
         run: |
           set -o pipefail
           pnpm exec eslint --max-warnings=0 \
             apps/web/src/domains/creator/studio-retouch-raster-gesture.ts \
-            apps/web/src/domains/creator/studio-retouch-raster-gesture-stability.test.ts \
+            apps/web/src/domains/creator/canvas/studio-retouch-raster-gesture-stability.test.ts \
             2>&1 | tee /tmp/studio-retouch-evidence/lint.log
       - name: Complete frontend TypeScript check
         run: |

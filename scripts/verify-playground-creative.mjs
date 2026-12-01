@@ -92,7 +92,7 @@ try {
     if (i < 4) await page.getByRole('button', { name: '다음 색 도전 →', exact: true }).click();
   }
   await expect(page.getByRole('button', { name: '새로운 5라운드', exact: true })).toBeVisible();
-  await expect(page.locator('.play-feedback')).toContainText('5라운드를 마쳤습니다');
+  await expect(page.locator('.play-feedback')).toContainText('5라운드를 마쳤어요');
   done('complete five-round color exercise');
 
   await open('palette-lab');

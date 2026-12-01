@@ -219,7 +219,7 @@ const colorAndLines: StudioFilterGalleryEffectDef = {
   id: "artistic.color-and-lines",
   category: "artistic",
   label: "색·선 아티스틱",
-  description: "사진을 애니메이션 배경처럼 바꿉니다. 색 경계를 지키며 고르게 흐린 뒤 몇 가지 대표색으로 줄인 색면에, 윤곽선을 뽑아 굵기·불투명도·부드러움을 맞춰 얹습니다(색만·선만도 고를 수 있습니다).",
+  description: "사진을 애니메이션 배경처럼 바꿔요. 색 경계를 지키며 고르게 흐린 뒤 몇 가지 대표색으로 줄인 색면에, 윤곽선을 뽑아 굵기·불투명도·부드러움을 맞춰 얹어요(색만·선만도 고를 수 있어요).",
   references: [
     "CLIP STUDIO PAINT · 아티스틱(Artistic: 색과 선·색만·선만, 선 굵기·단순함·밀도·불투명도·안티에일리어싱, 색 섞기·색 흐림·색 수)",
     "https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm",
