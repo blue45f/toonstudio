@@ -70,7 +70,7 @@ fn round_clamp_u8(v: f32) -> u8 {
 
 /// `#![no_std]` 결정론적 `sqrt(x)` (`x >= 0.0`).
 ///
-/// IEEE-754 비트 초기 추정 후 `f64` 뉴턴-랩슨 5회 반복으로 전 `f32` 구간에서 0 ULP 정확 반올림을 보장한다.
+/// IEEE-754 비트 초기 추정 후 `f64` 뉴턴-랩슨 5회 반복으로 정규 구간(`x >= 1e-12`)에서 `f32` 정밀도를 보장한다.
 #[inline]
 pub(crate) fn sqrt_f32(x: f32) -> f32 {
     if !x.is_finite() || x <= 0.0 {
@@ -147,12 +147,13 @@ fn checked_pixels(width: usize, height: usize) -> Result<usize, FastKernelError>
         .ok_or(FastKernelError::InvalidDimensions)
 }
 
-/// 1. 3D 의상·헤어 XPBD 거리 제약 제자리 다중 반복 솔버.
+/// 1. 3D 의상·헤어 XPBD 거리 제약 제자리 다중 반복 솔버 (반복 독립 라그랑주 승수 `λ` 누적).
 ///
 /// - `positions`: `[x0, y0, z0, ...]` 길이 `vertex_count * 3`
 /// - `inv_mass`: 정점별 역질량 (`0.0`이면 고정 핀), 길이 `vertex_count`
 /// - `edges`: `[a0, b0, ...]` 정점 인덱스 쌍, 길이 `edge_count * 2`
 /// - `rest_lengths`: 엣지별 정지 길이 (`>= 0.0`), 길이 `edge_count`
+/// - `lambdas`: 호출 진입 시 0으로 초기화되어 반복 간 누적되는 엣지별 라그랑주 승수 스크래치, 길이 `edge_count`
 /// - `compliance`: XPBD 유연도 (`>= 0.0`, `0.0`이면 완전 강체)
 /// - `dt`: 서브스텝 시간 간격 (`> 0.0`)
 /// - 반환값: 실제 투영을 적용한 누적 제약 처리 횟수.
@@ -162,6 +163,7 @@ pub fn xpbd_cloth_distance_step(
     inv_mass: &[f32],
     edges: &[u32],
     rest_lengths: &[f32],
+    lambdas: &mut [f32],
     vertex_count: usize,
     edge_count: usize,
     iterations: usize,
@@ -196,6 +198,7 @@ pub fn xpbd_cloth_distance_step(
         || inv_mass.len() != vertex_count
         || edges.len() != edge_idx_len
         || rest_lengths.len() != edge_count
+        || lambdas.len() != edge_count
     {
         return Err(FastKernelError::BufferLengthMismatch);
     }
@@ -227,6 +230,9 @@ pub fn xpbd_cloth_distance_step(
         return Ok(0);
     }
 
+    // 서브스텝 시작 시 엣지별 라그랑주 승수 누적기를 0으로 초기화해 반복 수 독립 수렴을 보장한다.
+    lambdas.fill(0.0);
+
     let mut solved_count: usize = 0;
 
     for _iter in 0..iterations {
@@ -249,28 +255,43 @@ pub fn xpbd_cloth_distance_step(
             let dy = positions[b3 + 1] - positions[a3 + 1];
             let dz = positions[b3 + 2] - positions[a3 + 2];
             let dist_sq = dx * dx + dy * dy + dz * dz;
-            if !dist_sq.is_finite() || dist_sq <= MIN_DISTANCE_SQ {
+            if !dist_sq.is_finite() {
                 continue;
             }
-            let dist = sqrt_f32(dist_sq);
-            if dist <= MIN_DISTANCE {
-                continue;
-            }
+            let rest = rest_lengths[e];
+            // 두 정점이 일치(붕괴)하고 정지 길이가 양수이면 결정론적 +X 법선으로 복구한다.
+            let (dist, nx, ny, nz) = if dist_sq <= MIN_DISTANCE_SQ {
+                if rest <= 0.0 {
+                    continue;
+                }
+                (0.0, 1.0, 0.0, 0.0)
+            } else {
+                let d = sqrt_f32(dist_sq);
+                if d <= MIN_DISTANCE {
+                    if rest <= 0.0 {
+                        continue;
+                    }
+                    (0.0, 1.0, 0.0, 0.0)
+                } else {
+                    let inv_d = 1.0 / d;
+                    (d, dx * inv_d, dy * inv_d, dz * inv_d)
+                }
+            };
 
             let denom = w_sum + alpha_tilde;
             if !denom.is_finite() || denom <= 0.0 {
                 continue;
             }
-            let c_err = dist - rest_lengths[e];
-            let d_lambda = -c_err / denom;
+            let c_err = dist - rest;
+            let d_lambda = (-c_err - alpha_tilde * lambdas[e]) / denom;
             if !d_lambda.is_finite() {
                 continue;
             }
-
-            let inv_dist = 1.0 / dist;
-            let nx = dx * inv_dist;
-            let ny = dy * inv_dist;
-            let nz = dz * inv_dist;
+            let next_lambda = lambdas[e] + d_lambda;
+            if !next_lambda.is_finite() {
+                continue;
+            }
+            lambdas[e] = next_lambda;
 
             if wa > 0.0 {
                 let scale_a = wa * d_lambda;
@@ -329,8 +350,11 @@ fn pigment_pair_flux(
         let rate = (adv_gain * wp * (wp - wq)).min(0.18);
         -rate * cp
     };
-    // 모든 인접 링크의 반대칭 플럭스를 각 셀당 0.24 상한으로 묶어 비음성·질량 보존을 보장한다.
-    clamp_f32(j_diff + j_adv, -0.24 * cp, 0.24 * cq)
+    // 공급 셀 보유량(0.24*c)과 수신 셀 포화 여유(0.25*(1-c))를 동시에 제한해
+    // 포화 경계에서도 [0, 1] 클램핑 질량 손실을 차단하고 반대칭성 f(p,q) = -f(q,p)를 보존한다.
+    let lo = -(0.24 * cp).min(0.25 * (1.0 - cq));
+    let hi = (0.24 * cq).min(0.25 * (1.0 - cp));
+    clamp_f32(j_diff + j_adv, lo, hi)
 }
 
 /// 2. 2D 가변 점성 수채 모세관 확산·증발·커피링 역류(Backrun) 보존형 스텝.

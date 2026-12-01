@@ -127,7 +127,7 @@ interface AdaptedWave2KernelsExports {
   readonly wasm_alloc: (byteLen: number) => number;
   readonly wasm_free: (ptr: number, byteLen: number) => void;
   readonly toonstudio_xpbd_cloth_distance_step: (
-    positionsPtr: number, invMassPtr: number, edgesPtr: number, restLengthsPtr: number,
+    positionsPtr: number, invMassPtr: number, edgesPtr: number, restLengthsPtr: number, lambdasPtr: number,
     vertexCount: number, edgeCount: number, iterations: number, compliance: number, dt: number,
   ) => number;
   readonly toonstudio_wet_paper_capillary_step: (
@@ -302,6 +302,7 @@ function buildWasmWave2Runtime(
       const massPtr = ensureSlot(1, invMass.byteLength);
       const edgePtr = edgeCount > 0 ? ensureSlot(2, edges.byteLength) : 0;
       const restPtr = edgeCount > 0 ? ensureSlot(3, restLengths.byteLength) : 0;
+      const lambdasPtr = edgeCount > 0 ? ensureSlot(4, edgeCount * 4) : 0;
 
       const memBuf = exportsObj.memory.buffer;
       new Float32Array(memBuf, posPtr, positions.length).set(positions);
@@ -312,7 +313,7 @@ function buildWasmWave2Runtime(
       }
       const solved = assertCode(
         exportsObj.toonstudio_xpbd_cloth_distance_step(
-          posPtr, massPtr, edgePtr, restPtr,
+          posPtr, massPtr, edgePtr, restPtr, lambdasPtr,
           vertexCount >>> 0, edgeCount >>> 0, iterations >>> 0, compliance, dt,
         ),
         "toonstudio_xpbd_cloth_distance_step",
