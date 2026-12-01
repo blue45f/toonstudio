@@ -25,13 +25,13 @@ export function useNestBoard(active: boolean, onUnauthorized: (message: string) 
       current.current = null;
       setView(null);
       pending.current = null;
-      deny.current("관리자 권한을 다시 확인해야 합니다. 저장된 기록을 닫았습니다.");
+      deny.current("관리자 권한을 다시 확인해야 해요. 저장된 기록은 닫았어요.");
       return;
     }
     const collided = cause instanceof AdminApiError && cause.status === 409;
     setConflict(collided);
-    setError(collided ? "다른 기록이 먼저 저장되었습니다. 초안을 내보내고 최신 기록을 다시 읽으세요."
-      : cause instanceof Error ? cause.message : "서버 기록을 처리하지 못했습니다.");
+    setError(collided ? "다른 기록이 먼저 저장됐어요. 초안을 내보내고 최신 기록을 다시 읽으세요."
+      : cause instanceof Error ? cause.message : "서버 기록을 처리하지 못했어요.");
   }, []);
 
   const reload = useCallback(async (): Promise<boolean> => {

@@ -77,7 +77,7 @@ test("403 응답 뒤 저장된 기록을 숨기고 재인증을 요구한다", a
   await page.getByRole("textbox", { name: "메모 · 차단 요인", exact: true }).fill("거부 후 노출하면 안 되는 합성 초안");
   server.saveStatus = 403; server.identityStatus = 403;
   await page.getByRole("button", { name: "검증 기록 저장", exact: true }).click();
-  await expect(page.getByText(/관리자 권한을 다시 확인해야 합니다/u)).toBeVisible();
+  await expect(page.getByText(/관리자 권한을 다시 확인해야 해요/u)).toBeVisible();
   await expect(page.getByRole("navigation", { name: "NestJS 보드 화면" })).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "관리자 권한 다시 확인" }).click();
@@ -88,7 +88,7 @@ test("저장 충돌은 초안 내보내기와 확인 후 재읽기로 복구한�
   const server = await installServer(page); await page.goto(boardPath); await openScenario(page);
   await page.getByRole("textbox", { name: "메모 · 차단 요인", exact: true }).fill("충돌해도 보존할 초안"); server.saveStatus = 409;
   await page.getByRole("button", { name: "검증 기록 저장", exact: true }).click();
-  await expect(page.getByText(/다른 기록이 먼저 저장되었습니다/u)).toBeVisible();
+  await expect(page.getByText(/다른 기록이 먼저 저장됐어요/u)).toBeVisible();
   await expect(page.getByRole("textbox", { name: "메모 · 차단 요인", exact: true })).toHaveValue("충돌해도 보존할 초안");
   const downloadPromise = page.waitForEvent("download"); await page.getByRole("button", { name: "초안 JSON 내보내기", exact: true }).click();
   const download = await downloadPromise; const path = await download.path();
@@ -130,7 +130,7 @@ test("390px에서 넘침 없이 시나리오와 키보드 편집을 제공한다
   await expect(page.getByRole("button", { name: "NestJS 대화상자 닫기" })).toBeFocused();
   await page.keyboard.press("Shift+Tab"); await expect(page.getByRole("button", { name: "검증 기록 저장", exact: true })).toBeFocused();
   await page.getByRole("textbox", { name: "메모 · 차단 요인", exact: true }).fill("모바일 초안");
-  await page.keyboard.press("Escape"); await expect(page.getByText("저장하지 않은 변경이 있습니다.", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape"); await expect(page.getByText("저장하지 않은 변경이 있어요.", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "계속 편집", exact: true }).click();
   await page.screenshot({ path: testInfo.outputPath("nestjs-editor-390.png"), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);

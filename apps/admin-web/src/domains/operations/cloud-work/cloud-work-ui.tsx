@@ -49,7 +49,7 @@ export function WorkLink({ url, children }: { url: string; children: ReactNode }
   return href ? <a className="cw-source-link" href={href} target="_blank" rel="noopener noreferrer">{children}<WorkIcon name="link" size={12} /></a> : <span className="cw-muted">{children}</span>;
 }
 
-export function WorkEmpty({ title = "조건에 맞는 작업이 없습니다", detail = "검색어와 필터를 변경해 보세요." }: { title?: string; detail?: string }) {
+export function WorkEmpty({ title = "조건에 맞는 작업이 없어요", detail = "검색어와 필터를 바꿔 보세요." }: { title?: string; detail?: string }) {
   return <div className="cw-empty"><WorkIcon name="list" size={28} /><h3>{title}</h3><p>{detail}</p></div>;
 }
 

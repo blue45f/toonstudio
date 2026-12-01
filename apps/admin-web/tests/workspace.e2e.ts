@@ -223,7 +223,7 @@ test("빈 비공개 보관함 소유자는 별도 확인 버튼을 누른 뒤에
   await page.getByRole("navigation", { name: "업무 모듈" }).getByRole("button", { name: /사업계획·제출/u }).click();
   await page.getByRole("button", { name: "비공개 이전 자료 보관함 만들기", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "비공개 이전 자료 보관함 만들기", exact: true });
-  await expect(dialog).toContainText("기존 자료나 다른 소유자가 있으면 생성하지 않습니다");
+  await expect(dialog).toContainText("기존 자료나 다른 소유자가 있으면 생성하지 않아요");
   expect(fixture.writes).toEqual([]);
   await dialog.getByRole("button", { name: "내 계정을 소유자로 지정", exact: true }).click();
   await expect(dialog).toHaveCount(0);

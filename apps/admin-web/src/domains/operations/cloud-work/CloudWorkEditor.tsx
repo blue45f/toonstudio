@@ -19,9 +19,9 @@ const SOURCE: Field[] = [
   { key: "repo", label: "저장소 URL" }, { key: "localPath", label: "로컬 경로" },
   { key: "localBranch", label: "로컬 브랜치" }, { key: "remoteBranch", label: "원격 브랜치" },
   { key: "localSha", label: "로컬 전체 SHA" }, { key: "remoteSha", label: "원격 전체 SHA" },
-  { key: "mainSha", label: "main 전체 SHA" }, { key: "changeKey", label: "동일 변경 그룹", hint: "같은 저장소에서 동일 변경으로 비교할 기록에 같은 값을 입력합니다." },
+  { key: "mainSha", label: "main 전체 SHA" }, { key: "changeKey", label: "동일 변경 그룹", hint: "같은 저장소에서 동일 변경으로 비교할 기록에는 같은 값을 입력하세요." },
   { key: "pr", label: "PR URL" }, { key: "comparisonLink", label: "main 비교 근거 URL" },
-  { key: "baseBranch", label: "PR 대상 브랜치", hint: "main 외 브랜치로 병합한 이력은 main 반영과 구분합니다." }, { key: "mergeSha", label: "병합 커밋 전체 SHA" },
+  { key: "baseBranch", label: "PR 대상 브랜치", hint: "main이 아닌 브랜치로 병합한 이력은 main 반영과 구분해요." }, { key: "mergeSha", label: "병합 커밋 전체 SHA" },
   { key: "comparisonNote", label: "로컬·원격·main 비교 메모", long: true },
   { key: "ciSha", label: "CI 대상 전체 SHA" }, { key: "ciLink", label: "CI 결과 URL" }, { key: "ciNote", label: "CI 결과 메모", long: true },
 ];
@@ -43,7 +43,7 @@ function TimeField({ label, value, onChange }: { label: string; value: string; o
 }
 
 function RiskEvidenceEditor({ task, update }: { task: Task; update: (patch: Partial<Task>) => void }) {
-  return <><WorkCallout>신호마다 직접 확인한 근거를 선택하세요. 현재 대상 SHA와 연결되지 않거나 24시간이 지난 증빙은 현재 신호를 확정하지 않습니다.</WorkCallout>
+  return <><WorkCallout>신호마다 직접 확인한 근거를 선택하세요. 현재 대상 SHA와 연결되지 않거나 24시간이 지난 증빙으로는 현재 신호를 확정하지 않아요.</WorkCallout>
     {(Object.entries(RISK_LABELS) as [keyof Task["risks"], string][]).map(([key, label]) => <fieldset className="cw-risk-evidence" key={key}><legend>{label}</legend>
       <div className="cw-form-grid"><WorkField label={`${label} 신호`}><WorkSelect label={`${label} 신호`} value={task.risks[key]} options={SIGNALS} onChange={value => update({ risks: { ...task.risks, [key]: value } })} /></WorkField><div><span className="cw-meta">현재 판정</span><p>{currentRisk(task, key)}</p></div></div>
       <div className="cw-risk-evidence-list">{task.evidence.length ? task.evidence.map(evidence => <label className="cw-check" key={evidence.id}><input type="checkbox" aria-label={`${label} 근거: ${evidence.title || "제목 미입력"}`} checked={task.riskEvidenceIds[key].includes(evidence.id)} onChange={event => update({ riskEvidenceIds: { ...task.riskEvidenceIds, [key]: event.target.checked ? [...task.riskEvidenceIds[key], evidence.id] : task.riskEvidenceIds[key].filter(id => id !== evidence.id) } })} /><span>{evidence.title || "제목 미입력"}<small>{formatTime(evidence.observedAt)} · {evidence.subjectSha || "대상 SHA 미확인"}</small></span></label>) : <p className="cw-muted">근거·로그 탭에서 증빙을 먼저 등록하세요.</p>}</div>
@@ -53,7 +53,7 @@ function RiskEvidenceEditor({ task, update }: { task: Task; update: (patch: Part
 
 function MigrationIdentifiers({ task, update }: { task: Task; update: (patch: Partial<Task>) => void }) {
   const [value, setValue] = useState(task.migrationIds.join("\n"));
-  return <WorkField label="마이그레이션 식별자" wide hint="식별자를 한 줄에 하나씩 입력합니다."><textarea aria-label="마이그레이션 식별자" rows={3} value={value} onChange={event => {
+  return <WorkField label="마이그레이션 식별자" wide hint="식별자를 한 줄에 하나씩 입력하세요."><textarea aria-label="마이그레이션 식별자" rows={3} value={value} onChange={event => {
     setValue(event.target.value);
     update({ migrationIds: event.target.value.split("\n").map(item => item.trim()).filter(Boolean) });
   }} /></WorkField>;
@@ -63,7 +63,7 @@ function EvidenceEditor({ task, update }: { task: Task; update: (patch: Partial<
   const evidenceChange = (index: number, patch: Partial<Evidence>) => update({ evidence: task.evidence.map((item, itemIndex) => itemIndex === index ? { ...item, ...patch } : item) });
   const addEvidence = () => update({ evidence: [...task.evidence, { id: crypto.randomUUID(), title: "", url: "", kind: "GitHub", summary: "", observedAt: "", occurredAt: "", subjectSha: "" }] });
   return <>
-    <WorkCallout>확인 시각은 직접 관측한 시점으로 입력하세요. CI·배포·main 판정에는 해당 URL과 전체 SHA가 일치하는 증빙이 필요합니다. 과거 대화만으로 검증 완료를 기록할 수 없습니다.</WorkCallout>
+    <WorkCallout>확인 시각은 직접 관측한 시점으로 입력하세요. CI, 배포, main 판정에는 URL과 전체 SHA가 일치하는 증빙이 필요해요. 과거 대화만으로는 검증 완료를 기록할 수 없어요.</WorkCallout>
     <div className="cw-section-heading"><h3>근거 자료 <span>{task.evidence.length}/30</span></h3><button type="button" disabled={task.evidence.length >= 30} onClick={addEvidence}><WorkIcon name="add" />근거 추가</button></div>
     {task.evidence.map((item, index) => <fieldset className="cw-evidence-card" key={item.id}><legend>근거 {index + 1}</legend>
       <div className="cw-form-grid">
@@ -129,26 +129,26 @@ export function CloudWorkEditor(props: Props) {
     if (await props.onSave(result.data)) props.onClose();
   };
   return <WorkDialog title={props.initial.title || "새 작업 기록"} onClose={close} wide>
-    <div className="cw-dialog-summary"><span className="cw-meta">{task.id}</span><WorkBadge>{task.project}</WorkBadge><span className="cw-meta">기록 수정은 외부 작업을 실행하지 않습니다.</span></div>
+    <div className="cw-dialog-summary"><span className="cw-meta">{task.id}</span><WorkBadge>{task.project}</WorkBadge><span className="cw-meta">기록을 수정해도 외부 작업은 실행하지 않아요.</span></div>
     <div className="cw-editor-tabs" role="tablist" aria-label="작업 상세 구분">{TABS.map(name => <button type="button" role="tab" aria-selected={tab === name} key={name} onClick={() => setTab(name)}>{name}</button>)}</div>
     <div className="cw-dialog-body" role="tabpanel" aria-label={tab}>
       {(props.error || error) && <div className="cw-error" role="alert">{error || props.error}</div>}
-      {props.conflict && <WorkCallout tone="warning" title="저장 충돌 · 편집본 유지"><p>편집본을 내려받고 최신 기록을 불러오세요. 재조회 후에는 변경 내용을 직접 비교해야 다시 저장할 수 있습니다.</p><button type="button" disabled={props.saving} onClick={props.onReload}><WorkIcon name="refresh" />최신 기록 불러오기</button></WorkCallout>}
-      {remoteUpdated && <WorkCallout tone="warning" title="최신 기록이 변경되었습니다"><p>아래 최신 작업과 현재 편집본을 비교하세요. 저장하면 이 작업의 편집 내용이 최신 기록에 반영됩니다.</p><details><summary>최신 서버 작업 보기</summary><pre>{props.latest ? JSON.stringify(props.latest, null, 2) : "최신 서버에 이 작업이 없습니다."}</pre></details><label className="cw-check"><input type="checkbox" checked={!revisionChanged} onChange={event => setReviewedRevision(event.target.checked ? props.revision : props.openedRevision)} />최신 기록과 편집본을 비교했습니다</label></WorkCallout>}
+      {props.conflict && <WorkCallout tone="warning" title="저장 충돌 · 편집본 유지"><p>편집본을 내려받고 최신 기록을 불러오세요. 다시 불러온 뒤에는 변경 내용을 직접 비교해야 다시 저장할 수 있어요.</p><button type="button" disabled={props.saving} onClick={props.onReload}><WorkIcon name="refresh" />최신 기록 불러오기</button></WorkCallout>}
+      {remoteUpdated && <WorkCallout tone="warning" title="최신 기록이 바뀌었어요"><p>아래 최신 작업과 현재 편집본을 비교하세요. 저장하면 이 작업의 편집 내용이 최신 기록에 반영돼요.</p><details><summary>최신 서버 작업 보기</summary><pre>{props.latest ? JSON.stringify(props.latest, null, 2) : "최신 서버에 이 작업이 없어요."}</pre></details><label className="cw-check"><input type="checkbox" checked={!revisionChanged} onChange={event => setReviewedRevision(event.target.checked ? props.revision : props.openedRevision)} />최신 기록과 편집본을 비교했어요</label></WorkCallout>}
       {tab === "개요" && <div className="cw-form-grid">
         <WorkField label="작업 제목" wide><input aria-label="작업 제목" data-autofocus value={task.title} maxLength={300} onChange={event => update({ title: event.target.value })} /></WorkField>
         <WorkField label="프로젝트"><input aria-label="프로젝트" list="cloud-work-projects" value={task.project} maxLength={300} onChange={event => update({ project: event.target.value })} /><datalist id="cloud-work-projects">{props.projects.map(project => <option key={project} value={project} />)}</datalist></WorkField>
         <WorkField label="담당자"><input aria-label="담당자" value={task.owner} maxLength={300} onChange={event => update({ owner: event.target.value })} /></WorkField>
         <WorkField label="담당 조치 유형"><WorkSelect label="담당 조치 유형" value={task.action} options={ACTIONS} onChange={value => { const action = value as Task["action"]; update({ action, stage: restricted({ ...task, action }) ? "승인 대기" : task.stage }); }} /></WorkField>
-        <WorkField label="현재 상태" hint={restricted(task) ? "실행 조치는 승인 대기로 고정됩니다." : undefined}><WorkSelect label="현재 상태" value={task.stage} options={restricted(task) ? ["승인 대기"] : STAGES} onChange={stage => update({ stage: stage as Task["stage"] })} /></WorkField>
+        <WorkField label="현재 상태" hint={restricted(task) ? "실행 조치는 승인 대기로 고정돼요." : undefined}><WorkSelect label="현재 상태" value={task.stage} options={restricted(task) ? ["승인 대기"] : STAGES} onChange={stage => update({ stage: stage as Task["stage"] })} /></WorkField>
         <WorkField label="우선순위"><WorkSelect label="우선순위" value={task.priority} options={["높음", "보통", "낮음"]} onChange={priority => update({ priority: priority as Task["priority"] })} /></WorkField>
         <TimeField label="최종 확인 시점" value={task.verifiedAt} onChange={verifiedAt => update({ verifiedAt })} />
-        <p className="cw-meta cw-wide">최종 확인 시점은 증빙을 직접 확인한 시각입니다. 편집·저장 시각으로 자동 갱신하지 않습니다.</p>
+        <p className="cw-meta cw-wide">최종 확인 시점은 증빙을 직접 확인한 시각이에요. 편집하거나 저장한 시각으로 자동 갱신하지 않아요.</p>
         <TextFields fields={OVERVIEW} task={task} update={update} />
       </div>}
       {tab === "소스·CI" && <div className="cw-form-grid">
         <TextFields fields={SOURCE} task={task} update={update} />
-        <WorkField label="로컬 변경 파일 수" hint="미확인은 빈칸으로 둡니다."><input aria-label="로컬 변경 파일 수" type="number" min={0} max={100000} value={task.dirtyFiles ?? ""} onChange={event => update({ dirtyFiles: event.target.value === "" ? null : Number(event.target.value) })} /></WorkField>
+        <WorkField label="로컬 변경 파일 수" hint="확인하지 못했으면 빈칸으로 두세요."><input aria-label="로컬 변경 파일 수" type="number" min={0} max={100000} value={task.dirtyFiles ?? ""} onChange={event => update({ dirtyFiles: event.target.value === "" ? null : Number(event.target.value) })} /></WorkField>
         <WorkField label="PR 상태"><WorkSelect label="PR 상태" value={task.prState} options={["미확인", "열림", "닫힘", "병합됨"]} onChange={prState => update({ prState: prState as Task["prState"] })} /></WorkField>
         <WorkField label="PR 초안 여부"><WorkSelect label="PR 초안 여부" value={task.prDraft === null ? "미확인" : task.prDraft ? "초안" : "초안 아님"} options={["미확인", "초안", "초안 아님"]} onChange={value => update({ prDraft: value === "미확인" ? null : value === "초안" })} /></WorkField>
         <WorkField label="main 포함 판정"><WorkSelect label="main 포함 판정" value={task.mainInclusion} options={MAIN} onChange={mainInclusion => update({ mainInclusion: mainInclusion as Task["mainInclusion"] })} /></WorkField>
@@ -157,17 +157,17 @@ export function CloudWorkEditor(props: Props) {
       </div>}
       {tab === "검증·정리" && <CloudWorkVerificationEditor task={task} update={update} />}
       {tab === "운영·신호" && <>
-        <WorkCallout>운영 상태는 관측한 범위의 기록입니다. 배포·마이그레이션·계정 변경은 이 화면에서 실행되지 않습니다.</WorkCallout>
+        <WorkCallout>운영 상태는 관측한 범위의 기록이에요. 배포, 마이그레이션, 계정 변경은 이 화면에서 실행되지 않아요.</WorkCallout>
         <div className="cw-form-grid">
           {([ ["deploy", "배포"], ["migration", "마이그레이션"], ["account", "계정 설정"], ["infra", "인프라 설정"] ] as const).map(([key, label]) => <WorkField key={key} label={`${label} 상태`}><WorkSelect label={`${label} 상태`} value={task[`${key}Status`]} options={OPS} onChange={value => update({ [`${key}Status`]: value })} /></WorkField>)}
-          <TextFields fields={[{ key: "deploySha", label: "배포 전체 SHA" }, { key: "deployId", label: "배포 ID" }, { key: "deployEnvironment", label: "배포 환경" }, { key: "deployConfigKey", label: "배포 설정 식별값", hint: "같은 SHA라도 환경·설정이 다르면 같은 배포로 판단하지 않습니다. 비밀값을 입력하지 마세요." }, { key: "deployLink", label: "배포 근거 URL" }, { key: "deployNote", label: "배포 범위 메모", long: true }, { key: "migrationTarget", label: "마이그레이션 대상 DB", hint: "비밀번호 없는 대상 이름·식별자만 기록합니다." }, { key: "migrationNote", label: "마이그레이션 범위 메모", long: true }, { key: "accountNote", label: "계정 설정 범위 메모", long: true }, { key: "infraNote", label: "인프라 설정 범위 메모", long: true }]} task={task} update={update} />
+          <TextFields fields={[{ key: "deploySha", label: "배포 전체 SHA" }, { key: "deployId", label: "배포 ID" }, { key: "deployEnvironment", label: "배포 환경" }, { key: "deployConfigKey", label: "배포 설정 식별값", hint: "같은 SHA라도 환경이나 설정이 다르면 같은 배포로 보지 않아요. 비밀값은 입력하지 마세요." }, { key: "deployLink", label: "배포 근거 URL" }, { key: "deployNote", label: "배포 범위 메모", long: true }, { key: "migrationTarget", label: "마이그레이션 대상 DB", hint: "비밀번호를 뺀 대상 이름과 식별자만 기록하세요." }, { key: "migrationNote", label: "마이그레이션 범위 메모", long: true }, { key: "accountNote", label: "계정 설정 범위 메모", long: true }, { key: "infraNote", label: "인프라 설정 범위 메모", long: true }]} task={task} update={update} />
           <MigrationIdentifiers task={task} update={update} />
           <TextFields fields={[{ key: "riskNote", label: "신호 근거와 차단 내용", long: true }]} task={task} update={update} />
         </div>
         <RiskEvidenceEditor task={task} update={update} />
       </>}
       {tab === "근거·로그" && <EvidenceEditor task={task} update={update} />}
-      {discard && <WorkCallout tone="warning" title="저장하지 않은 편집 내용이 있습니다"><p>편집본을 내려받거나 편집을 계속할 수 있습니다.</p><button type="button" onClick={props.onClose}>편집 취소하고 닫기</button><button type="button" onClick={() => setDiscard(false)}>계속 편집</button></WorkCallout>}
+      {discard && <WorkCallout tone="warning" title="저장하지 않은 편집 내용이 있어요"><p>편집본을 내려받거나 편집을 계속할 수 있어요.</p><button type="button" onClick={props.onClose}>편집 취소하고 닫기</button><button type="button" onClick={() => setDiscard(false)}>계속 편집</button></WorkCallout>}
     </div>
     <footer className="cw-dialog-footer"><button type="button" onClick={() => props.onBackup(task)}><WorkIcon name="download" />편집본 JSON</button><div><button type="button" disabled={props.saving} onClick={close}>닫기</button><button type="button" className="cw-primary" disabled={props.saving || props.unavailable || props.conflict || revisionChanged} onClick={() => void save()}>{props.saving ? "저장 중…" : "작업 기록 저장"}</button></div></footer>
   </WorkDialog>;

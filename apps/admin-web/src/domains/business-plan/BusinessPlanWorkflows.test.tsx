@@ -101,11 +101,11 @@ describe("사업계획서 근거·문서·최종 점검", () => {
   });
 
   it("멘토 반영은 문서·위치·근거를 요구하고 수동 점검에는 확인 메모가 필요하다", async () => {
-    await show(); fireEvent.click(screen.getByRole("button", { name: "요청 추가" })); change("멘토 요청 제목", "테스트 피드백"); change("멘토 요청 원문", "공정 비교 근거를 보완해 주세요"); fireEvent.click(screen.getByRole("checkbox", { name: "위 근거와 문서 위치에서 반영을 확인했습니다" })); apply();
+    await show(); fireEvent.click(screen.getByRole("button", { name: "요청 추가" })); change("멘토 요청 제목", "테스트 피드백"); change("멘토 요청 원문", "공정 비교 근거를 보완해 주세요"); fireEvent.click(screen.getByRole("checkbox", { name: "위 근거와 문서 위치에서 반영을 확인했어요" })); apply();
     expect(within(screen.getByRole("dialog")).getByRole("alert").textContent).toMatch(/문서|반영|근거/u);
     change("반영 문서", "DOC-01"); change("반영 페이지·문단 위치", "2장 3문단"); change("반영 근거·실제 변경 내용", "테스트 비교 조건을 본문에 추가함"); apply();
     expect((await currentBoard()).mentor[0]).toMatchObject({ reflected: true, documentId: "DOC-01", location: "2장 3문단" });
-    fireEvent.click(screen.getByRole("button", { name: "공식 양식과 제출 안내 원문 대조 수동 점검 편집" })); fireEvent.click(screen.getByRole("checkbox", { name: "항목을 실제 확인했습니다" })); apply();
+    fireEvent.click(screen.getByRole("button", { name: "공식 양식과 제출 안내 원문 대조 수동 점검 편집" })); fireEvent.click(screen.getByRole("checkbox", { name: "항목을 실제로 확인했어요" })); apply();
     expect(within(screen.getByRole("dialog")).getByRole("alert").textContent).toMatch(/메모|근거/u);
     change("실제 확인한 내용·남은 오류", "테스트 양식의 문항 순서를 대조함"); apply();
     expect((await currentBoard()).checks[0].checked).toBe(true);
@@ -131,7 +131,7 @@ describe("사업계획서 근거·문서·최종 점검", () => {
 
   it("미확인 일정을 추측하지 않고 KST 일시·공식 출처·메모로 확인 기록을 만든다", async () => {
     await show(); fireEvent.click(screen.getByRole("button", { name: "일정·프로젝트 편집" })); expect((screen.getByLabelText("일정 1 일시 (KST)") as HTMLInputElement).value).toBe("");
-    fireEvent.click(screen.getByRole("checkbox", { name: "일정 1을 공식 원문에서 확인했습니다" })); apply(); expect(within(screen.getByRole("dialog")).getByRole("alert")).toBeTruthy();
+    fireEvent.click(screen.getByRole("checkbox", { name: "일정 1을 공식 원문에서 확인했어요" })); apply(); expect(within(screen.getByRole("dialog")).getByRole("alert")).toBeTruthy();
     change("일정 1 일시 (KST)", "2026-12-15T16:30"); change("일정 1 공식 출처", "https://example.com/notice"); change("일정 1 확인 메모", "테스트 공고의 마감 시각 대조"); apply();
     expect((await currentBoard()).project.deadlines[0]).toMatchObject({ at: "2026-12-15T16:30:00+09:00", verified: true });
   });

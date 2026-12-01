@@ -27,13 +27,13 @@ export function WorkspaceAccessManager({ onClose, onDenied }: { onClose: () => v
     void loadWorkspaceAccess(controller.signal).then(value => { if (!controller.signal.aborted) setAccess(value); }).catch((cause: unknown) => {
       if (controller.signal.aborted) return;
       if (cause instanceof AdminApiError && [401, 403].includes(cause.status)) onDeniedRef.current();
-      else setError(cause instanceof Error ? cause.message : "권한 목록을 읽지 못했습니다.");
+      else setError(cause instanceof Error ? cause.message : "권한 목록을 읽지 못했어요.");
     });
     return () => { controller.abort(); request.current?.abort(); pending.current = null; };
   }, []);
   async function save() {
     if (busy || !access || !userId.trim()) return;
-    if (typeof crypto.randomUUID !== "function") { setError("안전한 변경 식별자를 만들 수 없습니다."); return; }
+    if (typeof crypto.randomUUID !== "function") { setError("안전한 변경 식별자를 만들 수 없어요."); return; }
     const value = { userId: userId.trim(), canRead, canWrite: canRead && canWrite, canExport: canRead && canExport };
     const previous = pending.current;
     const input = previous && previous.userId === value.userId && previous.canRead === value.canRead && previous.canWrite === value.canWrite && previous.canExport === value.canExport
@@ -45,16 +45,16 @@ export function WorkspaceAccessManager({ onClose, onDenied }: { onClose: () => v
       await saveWorkspaceAccess(input, controller.signal);
       const latest = await loadWorkspaceAccess(controller.signal);
       if (controller.signal.aborted) return;
-      pending.current = null; setAccess(latest); setNotice("비공개 이전 자료의 접근 권한을 저장했습니다.");
+      pending.current = null; setAccess(latest); setNotice("비공개 이전 자료의 접근 권한을 저장했어요.");
     } catch (cause) {
       if (controller.signal.aborted) return;
       if (cause instanceof AdminApiError && [401, 403].includes(cause.status)) { setAccess(null); pending.current = null; onDeniedRef.current(); }
-      else setError(cause instanceof Error ? cause.message : "접근 권한을 저장하지 못했습니다.");
+      else setError(cause instanceof Error ? cause.message : "접근 권한을 저장하지 못했어요.");
     } finally { if (!controller.signal.aborted) setBusy(false); }
   }
-  return <WorkspaceDialog title="비공개 이전 자료 접근 권한" description="이 보관함의 소유자가 허용한 활성 관리자·운영자만 자료를 볼 수 있습니다. 전문 사업계획서 보드의 권한은 해당 보드에서 관리합니다." busy={busy} onClose={onClose}>
+  return <WorkspaceDialog title="비공개 이전 자료 접근 권한" description="이 보관함의 소유자가 허용한 활성 관리자나 운영자만 자료를 볼 수 있어요. 전문 사업계획서 보드의 권한은 그 보드에서 관리해요." busy={busy} onClose={onClose}>
     <div className="workspace-dialog-body"><WorkspaceFormError error={error} /><p role="status">{notice}</p>
-      {!access ? <p>소유자 권한을 확인하고 있습니다.</p> : <>
+      {!access ? <p>소유자 권한을 확인하고 있어요.</p> : <>
         <p>소유자: {access.ownerUserId}</p>
         <ul>{access.grants.map(grant => <li key={grant.userId}><button type="button" disabled={busy} onClick={() => { setUserId(grant.userId); setRead(true); setWrite(grant.canWrite); setExport(grant.canExport); }}>{grant.userId}</button> · 읽기{grant.canWrite ? " · 편집" : ""}{grant.canExport ? " · 내보내기" : ""}</li>)}</ul>
         <fieldset disabled={busy}><legend>허용 계정 변경</legend>
@@ -63,7 +63,7 @@ export function WorkspaceAccessManager({ onClose, onDenied }: { onClose: () => v
           <label><input type="checkbox" checked={canWrite} disabled={!canRead} onChange={event => setWrite(event.target.checked)} />이전 자료 가져오기 허용</label>
           <label><input type="checkbox" checked={canExport} disabled={!canRead} onChange={event => setExport(event.target.checked)} />JSON 내보내기 허용</label>
         </fieldset>
-        <p>{canRead ? `${userId.trim() || "선택한 계정"}에게 선택한 권한을 적용합니다.` : `${userId.trim() || "선택한 계정"}의 비공개 이전 자료 접근을 회수합니다. 다음 서버 요청부터 거부됩니다.`}</p>
+        <p>{canRead ? `${userId.trim() || "선택한 계정"}에게 선택한 권한을 적용해요.` : `${userId.trim() || "선택한 계정"}의 비공개 이전 자료 접근을 회수해요. 다음 서버 요청부터 거부돼요.`}</p>
       </>}
     </div><footer className="workspace-dialog-footer"><button type="button" onClick={onClose} disabled={busy}>닫기</button><button type="button" onClick={() => void save()} disabled={busy || !access || !userId.trim() || userId.trim() === access.ownerUserId}>접근 권한 적용</button></footer>
   </WorkspaceDialog>;

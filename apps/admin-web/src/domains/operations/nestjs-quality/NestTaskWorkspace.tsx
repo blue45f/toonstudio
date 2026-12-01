@@ -24,8 +24,8 @@ export function NestTaskWorkspace({ tasks, section, canEdit, onOpen, onAdd }: {
   }).sort((a, b) => a.priority.localeCompare(b.priority) || a.id.localeCompare(b.id)), [tasks, section, includeClosed, status, category, search]);
 
   return <section>
-    {section === "scenarios" && <p className="nest-notice">시나리오 설계와 실행 결과를 구분합니다. 모의 소켓·메모리 테스트는 실제 Nest + 인증 + Socket.IO + PostgreSQL 전체 경로의 실행 증거를 대신하지 않습니다.</p>}
-    {section === "approvals" && <p className="nest-notice">버전 정렬·코드 수정·PR 병합·운영 배포의 검토 메모만 기록합니다. 저장은 해당 작업을 실행하거나 승인하지 않습니다.</p>}
+    {section === "scenarios" && <p className="nest-notice">시나리오 설계와 실행 결과를 구분해요. 모의 소켓이나 메모리 테스트가 실제 Nest + 인증 + Socket.IO + PostgreSQL 전체 경로의 실행 증거를 대신하지는 않아요.</p>}
+    {section === "approvals" && <p className="nest-notice">버전 정렬, 코드 수정, PR 병합, 운영 배포의 검토 메모만 기록해요. 저장해도 그 작업을 실행하거나 승인하지 않아요.</p>}
     <div className="nest-panel">
       <div className="nest-toolbar nest-between"><div className="nest-tabs"><button type="button" aria-pressed={layout === "list"} onClick={() => setLayout("list")}>작업 목록</button><button type="button" aria-pressed={layout === "kanban"} onClick={() => setLayout("kanban")}>6상태 보드</button></div><span>{visible.length}개 표시</span>{canEdit && section !== "approvals" && <button type="button" onClick={onAdd}>검증 항목 추가</button>}</div>
       <div className="nest-filters">

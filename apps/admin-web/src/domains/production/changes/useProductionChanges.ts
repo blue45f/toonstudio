@@ -32,13 +32,13 @@ export function useProductionChanges(verified: boolean, canWrite: boolean, onUna
       enabled.current = false;
       writable.current = false;
       pending.current = null;
-      deny.current("제작 변경 보드 접근 권한을 다시 확인해야 합니다. 이전 계정의 기록을 닫았습니다.");
+      deny.current("제작 변경 보드 접근 권한을 다시 확인해야 해요. 이전 계정의 기록은 닫았어요.");
       return;
     }
     const collided = cause instanceof AdminApiError && cause.status === 409;
     setConflict(collided);
-    setError(collided ? "다른 변경이 먼저 저장되었습니다. 미저장 초안을 내보낸 뒤 최신 요청을 다시 불러오세요. 이전 버전으로 덮어쓰지 않았습니다."
-      : cause instanceof Error ? cause.message : "제작 변경 기록을 처리하지 못했습니다.");
+    setError(collided ? "다른 변경이 먼저 저장됐어요. 저장하지 않은 초안을 내보낸 뒤 최신 요청을 다시 불러오세요. 이전 버전으로 덮어쓰지 않았어요."
+      : cause instanceof Error ? cause.message : "제작 변경 기록을 처리하지 못했어요.");
   }, []);
 
   const load = useCallback(async (): Promise<RequestRecord[] | null> => {

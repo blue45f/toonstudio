@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 
 export type FinalSubmissionCommit = (candidate: BoardState, summary: string) => string | null;
 export const submissionValue = (value: string) => value.trim() || "미확인";
-export const SUBMISSION_DATE_HINT = "날짜만 알면 YYYY-MM-DD, 시각은 +09:00 또는 Z를 포함하세요. 시간대가 없으면 ‘시간대 미확인’으로 표시합니다.";
+export const SUBMISSION_DATE_HINT = "날짜만 알면 YYYY-MM-DD로, 시각은 +09:00 또는 Z를 붙여 입력하세요. 시간대가 없으면 ‘시간대 미확인’으로 표시해요.";
 
 export function submissionDate(value: string | null | undefined): string {
   if (!value || !isFinalSubmissionDate(value)) return "미확인";
@@ -54,14 +54,14 @@ export function SubmissionSelect({ label, value, options, onChange, disabled = f
 
 export function SubmissionLinksEditor({ title, links, onChange, disabled = false }: { title: string; links: Link[]; onChange: (links: Link[]) => void; disabled?: boolean }) {
   return <fieldset className="fs-fieldset"><legend>{title}</legend>
-    {!links.length && <p className="fs-muted">등록된 참조가 없습니다.</p>}
+    {!links.length && <p className="fs-muted">등록된 참조가 없어요.</p>}
     {links.map((link, index) => <div className="fs-link-row" key={index}>
       <SubmissionField label={`${title} ${index + 1} 이름`} value={link.label} disabled={disabled} onChange={(label) => onChange(links.map((item, position) => position === index ? { ...item, label } : item))} />
       <SubmissionField label={`${title} ${index + 1} 링크`} type="url" value={link.url} disabled={disabled} onChange={(url) => onChange(links.map((item, position) => position === index ? { ...item, url } : item))} />
       <button type="button" className="fs-button" disabled={disabled} aria-label={`${title} ${index + 1} 제거`} onClick={() => onChange(links.filter((_, position) => position !== index))}>제거</button>
     </div>)}
     <button type="button" className="fs-button" disabled={disabled || links.length >= 30} onClick={() => onChange([...links, { label: "", url: "" }])}>{title} 추가</button>
-    <p className="fs-muted">파일명과 참조 링크만 기록합니다. 원본 파일을 업로드하거나 교체하지 않습니다.</p>
+    <p className="fs-muted">파일명과 참조 링크만 기록해요. 원본 파일을 업로드하거나 교체하지 않아요.</p>
   </fieldset>;
 }
 
@@ -100,7 +100,7 @@ export function SubmissionDialog({ title, description, children, onClose, dirty 
 
   return <div className="fs-overlay"><div className="fs-dialog" ref={container} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}>
     <header className="fs-dialog-header"><div><p className="fs-eyebrow">1R · 최종 제출 점검</p><h2 id={titleId}>{title}</h2><p id={descriptionId}>{description}</p></div><button ref={close} type="button" className="fs-button" onClick={() => requestClose.current()} aria-label="점검 대화상자 닫기">닫기</button></header>
-    {confirmClose && <div className="fs-close-confirm" role="alert"><p>아직 반영하지 않은 입력이 있습니다.</p><div className="fs-actions"><button type="button" className="fs-button" onClick={() => setConfirmClose(false)}>계속 작성</button><button type="button" className="fs-button" onClick={onClose}>입력을 버리고 닫기</button></div></div>}
+    {confirmClose && <div className="fs-close-confirm" role="alert"><p>아직 반영하지 않은 입력이 있어요.</p><div className="fs-actions"><button type="button" className="fs-button" onClick={() => setConfirmClose(false)}>계속 작성</button><button type="button" className="fs-button" onClick={onClose}>입력을 버리고 닫기</button></div></div>}
     {children}
   </div></div>;
 }

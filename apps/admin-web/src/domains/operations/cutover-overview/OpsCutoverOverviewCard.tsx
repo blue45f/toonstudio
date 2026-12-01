@@ -51,7 +51,7 @@ export function OpsCutoverOverviewCard({
       blockedCategories: result.blockedCategories,
     });
     setExportedPreview(null);
-    setNotice("화이트리스트 검증을 통과한 ops-dashboard 스냅샷을 반영했습니다.");
+    setNotice("화이트리스트 검증을 통과한 ops-dashboard 스냅샷을 반영했어요.");
   }
 
   function resetToBaseline() {
@@ -60,7 +60,7 @@ export function OpsCutoverOverviewCard({
     setImportError("");
     setAuditBanner(null);
     setExportedPreview(null);
-    setNotice("2026-11-23 정본 기준 스냅샷으로 되돌렸습니다.");
+    setNotice("2026-11-23 정본 기준 스냅샷으로 되돌렸어요.");
   }
 
   function previewWhitelistedExport() {
@@ -69,7 +69,7 @@ export function OpsCutoverOverviewCard({
       setExportedPreview(json);
       setNotice("화이트리스트 직렬화 검증 완료 — .env 키·내부 호스트·자격증명 0건.");
     } catch (error) {
-      setImportError(error instanceof Error ? error.message : "안전 JSON 직렬화에 실패했습니다.");
+      setImportError(error instanceof Error ? error.message : "안전 JSON으로 직렬화하지 못했어요.");
     }
   }
 
@@ -88,7 +88,7 @@ export function OpsCutoverOverviewCard({
           <h2 id="ops-cutover-overview-title">운영·배포 원장 · DB 133/133 통합 조회</h2>
           <p>
             Cloudflare·서울 onpod 배포 원장, DB 마이그레이션 정합성, CodeQL 경보, 모바일 3D 감사 수치를
-            화이트리스트 경계 안에서 한 번에 확인합니다.
+            화이트리스트 경계 안에서 한 번에 확인해요.
             {actorLabel ? ` (확인 계정: ${actorLabel})` : ""}
           </p>
         </div>
@@ -197,7 +197,7 @@ export function OpsCutoverOverviewCard({
         <div className="ops-cutover-import__body">
           <p>
             <code>node scripts/ops-dashboard.mjs --json</code> 결과를 붙여넣으면 화이트리스트 스키마로
-            필터링해 카드에 반영합니다. 배포 실행이나 외부 자동 조회는 수행하지 않습니다.
+            필터링해 카드에 반영해요. 배포를 실행하거나 외부를 자동으로 조회하지는 않아요.
           </p>
           <label>
             ops-dashboard JSON 입력

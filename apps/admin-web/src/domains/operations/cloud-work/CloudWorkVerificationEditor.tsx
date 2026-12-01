@@ -25,7 +25,7 @@ export function CloudWorkVerificationEditor({ task, update }: Props) {
   };
   const missingPhases = CHECK_PHASES.filter(phase => !task.verificationChecks.some(check => check.phase === phase));
   return <>
-    <WorkCallout>검증 대상 SHA·환경·원문 링크와 직접 확인한 시각을 기록하세요. 대상이 바뀌거나 근거가 오래되면 현재 판정은 미확인이며, 기록된 결과는 보존됩니다.</WorkCallout>
+    <WorkCallout>검증 대상 SHA, 환경, 원문 링크와 직접 확인한 시각을 기록하세요. 대상이 바뀌거나 근거가 오래되면 현재 판정은 미확인이 되고, 기록된 결과는 그대로 보존돼요.</WorkCallout>
     <div className="cw-section-heading"><h3>검증 단계 <span>{task.verificationChecks.length}/{MAX_CHECKS}</span></h3>
       <button type="button" disabled={!missingPhases.length || task.verificationChecks.length + missingPhases.length > MAX_CHECKS} onClick={() => update({ verificationChecks: [...task.verificationChecks, ...missingPhases.map(phase => blankCheck(phase))] })}><WorkIcon name="add" />기본 단계 추가</button>
     </div>
@@ -49,7 +49,7 @@ export function CloudWorkVerificationEditor({ task, update }: Props) {
               <WorkBadge tone={state === "실패" ? "red" : state === "통과" || state === "해당 없음" ? "teal" : "gray"}>현재 판정: {state}</WorkBadge>
               <button type="button" className="cw-danger-text" aria-label={`${label} 기록 제거`} onClick={() => update({ verificationChecks: task.verificationChecks.filter(item => item.id !== check.id) })}><WorkIcon name="x" />기록 제거</button>
             </div>
-            {state !== check.state && <p className="cw-warning-text">기록된 결과는 {check.state}입니다. 대상 SHA·환경과 근거의 최신성을 다시 확인하세요.</p>}
+            {state !== check.state && <p className="cw-warning-text">기록된 결과는 {check.state} 상태예요. 대상 SHA와 환경, 근거의 최신성을 다시 확인하세요.</p>}
             <div className="cw-form-grid">
               <WorkField label={`${label} 항목`} wide><input aria-label={`${label} 항목`} maxLength={300} value={check.label} onChange={event => change(check.id, { label: event.target.value })} /></WorkField>
               <WorkField label={`${label} 기록된 결과`}><WorkSelect label={`${label} 기록된 결과`} value={check.state} options={CHECK_STATES} onChange={value => change(check.id, { state: value as VerificationCheck["state"] })} /></WorkField>
@@ -68,10 +68,10 @@ export function CloudWorkVerificationEditor({ task, update }: Props) {
     <div className="cw-section-heading"><h3>워킹트리·브랜치 보존과 정리</h3></div>
     <div className="cw-form-grid">
       <WorkField label="정리 상태"><WorkSelect label="정리 상태" value={task.cleanupStatus} options={OPS} onChange={value => update({ cleanupStatus: value as Task["cleanupStatus"] })} /></WorkField>
-      {([["worktreeCount", "등록 워킹트리 수"], ["unmergedBranchCount", "미병합 브랜치 수"], ["stashCount", "stash 수"]] as const).map(([key, label]) => <WorkField label={label} key={key} hint="확인하지 못한 수량은 빈칸으로 둡니다."><input aria-label={label} type="number" min={0} max={100000} value={task[key] ?? ""} onChange={event => update({ [key]: event.target.value === "" ? null : Number(event.target.value) })} /></WorkField>)}
+      {([["worktreeCount", "등록 워킹트리 수"], ["unmergedBranchCount", "미병합 브랜치 수"], ["stashCount", "stash 수"]] as const).map(([key, label]) => <WorkField label={label} key={key} hint="확인하지 못한 수량은 빈칸으로 두세요."><input aria-label={label} type="number" min={0} max={100000} value={task[key] ?? ""} onChange={event => update({ [key]: event.target.value === "" ? null : Number(event.target.value) })} /></WorkField>)}
       <WorkField label="원본 보존·정리 범위" wide><textarea aria-label="원본 보존·정리 범위" maxLength={6000} rows={3} value={task.preservationNote} onChange={event => update({ preservationNote: event.target.value })} /></WorkField>
       <WorkField label="보존 확인 근거 URL" wide><input aria-label="보존 확인 근거 URL" maxLength={2000} value={task.preservationLink} onChange={event => update({ preservationLink: event.target.value })} /></WorkField>
     </div>
-    <WorkCallout tone="warning">브랜치 삭제와 변경 사항 폐기는 개요의 담당 조치 유형에서 선택해 승인 대기로 기록합니다. 검증 항목 제거는 보드의 편집이며 저장소 명령을 실행하지 않습니다.</WorkCallout>
+    <WorkCallout tone="warning">브랜치 삭제와 변경 사항 폐기는 개요의 담당 조치 유형에서 골라 승인 대기로 기록해요. 검증 항목을 지우는 것은 보드 편집일 뿐이고, 저장소 명령은 실행하지 않아요.</WorkCallout>
   </>;
 }

@@ -39,26 +39,26 @@ export function BusinessPlanAccessDialog({ onClose, onDenied }: { onClose: () =>
       pending.current = null;
       const refreshed = await loadBusinessPlanAccess(request.signal);
       if (request.signal.aborted) return;
-      setList(refreshed); setNotice(transaction.canRead ? "지정한 계정의 접근 권한을 저장했습니다." : "지정한 계정의 접근 권한을 철회했습니다.");
+      setList(refreshed); setNotice(transaction.canRead ? "지정한 계정의 접근 권한을 저장했어요." : "지정한 계정의 접근 권한을 철회했어요.");
     } catch (cause) {
       if (request.signal.aborted) return;
       if (isBusinessPlanAccessDenied(cause)) onDenied();
-      else setError(`${errorMessage(cause)} 결과가 불분명한 경우 같은 요청으로 다시 확인합니다.`);
+      else setError(`${errorMessage(cause)} 결과가 분명하지 않으면 같은 요청으로 다시 확인해요.`);
     } finally {
       lock.current = false; if (!request.signal.aborted) setBusy(false);
     }
   }
 
-  return <BusinessPlanDialog title="사업 자료 접근 권한" description="소유자만 기존 계정 ID를 지정해 읽기·수정·내보내기 권한을 부여하거나 철회할 수 있습니다." onClose={onClose}>
+  return <BusinessPlanDialog title="사업 자료 접근 권한" description="소유자만 기존 계정 ID를 지정해 읽기, 수정, 내보내기 권한을 부여하거나 철회할 수 있어요." onClose={onClose}>
     <div className="bp-dialog-body">
       <BusinessPlanError error={error} />
-      {!list && !error && <p role="status">접근 권한을 확인하고 있습니다.</p>}
+      {!list && !error && <p role="status">접근 권한을 확인하고 있어요.</p>}
       {notice && <p className="bp-notice" role="status">{notice}</p>}
       {list && <>
         <p className="bp-private-identity">소유자: {list.ownerUserId}</p>
         <form onSubmit={(event) => { event.preventDefault(); void change({ userId: userId.trim(), canRead: true, canWrite, canExport }); }}>
           <label className="bp-field"><span>권한을 받을 기존 계정 ID</span><input value={userId} onChange={(event) => setUserId(event.target.value)} maxLength={255} required disabled={busy || Boolean(pending.current)} /></label>
-          <p className="bp-muted">활성 관리자 또는 운영자 계정을 입력하세요. 기본 부여 범위는 읽기이며, 수정과 내보내기는 각각 선택합니다.</p>
+          <p className="bp-muted">활성 관리자나 운영자 계정을 입력하세요. 읽기 권한은 기본으로 부여하고, 수정과 내보내기는 각각 선택해요.</p>
           <label className="bp-checkbox"><input type="checkbox" checked={canWrite} onChange={(event) => setCanWrite(event.target.checked)} disabled={busy || Boolean(pending.current)} /><span>수정 허용</span></label>
           <label className="bp-checkbox"><input type="checkbox" checked={canExport} onChange={(event) => setCanExport(event.target.checked)} disabled={busy || Boolean(pending.current)} /><span>내보내기 허용</span></label>
           <button type="submit" className="bp-button bp-button--primary" disabled={busy || (!userId.trim() && !pending.current)}>{busy ? "권한 확인 중…" : pending.current ? "같은 권한 변경 다시 확인" : "지정 계정에 권한 부여"}</button>
@@ -67,7 +67,7 @@ export function BusinessPlanAccessDialog({ onClose, onDenied }: { onClose: () =>
           <div><strong>{grant.userId}</strong><small>읽기 · 수정 {grant.canWrite ? "허용" : "불가"} · 내보내기 {grant.canExport ? "허용" : "불가"}</small></div>
           <button type="button" className="bp-button bp-button--danger" disabled={busy || Boolean(pending.current)} onClick={() => void change({ userId: grant.userId, canRead: false, canWrite: false, canExport: false })}>권한 철회</button>
         </li>)}</ul>
-        {!list.grants.length && <p className="bp-empty">명시적으로 권한을 받은 계정이 없습니다.</p>}
+        {!list.grants.length && <p className="bp-empty">명시적으로 권한을 받은 계정이 없어요.</p>}
       </>}
     </div>
   </BusinessPlanDialog>;
