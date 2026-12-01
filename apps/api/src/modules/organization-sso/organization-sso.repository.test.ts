@@ -1,8 +1,10 @@
 import { createSign, generateKeyPairSync } from "node:crypto";
+import { readFileSync } from "node:fs";
 import type { Pool } from "pg";
 import { describe, expect, it, vi } from "vitest";
 import { ConflictException, ForbiddenException, NotFoundException } from "@nestjs/common";
 import { OrganizationSsoRepository } from "./organization-sso.repository";
+import { clearSamlRequestCachesForTest, seedSamlRequestIdForTest } from "./organization-sso-saml";
 import { issueSsoState } from "./organization-sso-state";
 import type { OrganizationRole } from "@toonstudio/contracts/production-organization";
 
@@ -64,10 +66,21 @@ function fakeIdpFetch(idToken: string): typeof fetch {
 }
 
 interface ProviderRow {
-  id: string; organization_id: string; display_name: string; issuer: string; client_id: string;
-  client_secret_ciphertext: string; allowed_domains: string[]; auto_provision: boolean;
+  id: string; organization_id: string; kind: string; display_name: string; issuer: string; client_id: string | null;
+  client_secret_ciphertext: string | null; saml_sso_url: string | null; saml_certificate: string | null;
+  allowed_domains: string[]; auto_provision: boolean;
   require_sso: boolean; enabled: boolean; created_at: Date; updated_at: Date;
 }
+
+/** SAML 테스트용 가상 IdP fixture. 인증서는 테스트 전용 자체 서명이다. */
+const SAML_FIXTURE = (name: string) =>
+  readFileSync(new URL(`./organization-sso-saml.fixtures/${name}`, import.meta.url), "utf8");
+const SAML_CERT = SAML_FIXTURE("idp-cert.pem");
+const SAML_RESPONSE_IN_RESPONSE_TO = Buffer.from(SAML_FIXTURE("saml-response-in-response-to.xml"), "utf8").toString("base64");
+const SAML_RESPONSE_VALID = Buffer.from(SAML_FIXTURE("saml-response-valid.xml"), "utf8").toString("base64");
+const SAML_RESPONSE_EXPIRED = Buffer.from(SAML_FIXTURE("saml-response-expired.xml"), "utf8").toString("base64");
+const SAML_CERT_FINGERPRINT = "7E:22:F3:32:9B:39:80:D9:27:75:01:2A:5D:22:CE:08:7A:0A:D4:3D:C7:5C:9A:31:AB:86:82:F7:E3:69:58:A6";
+const SAML_REDIRECT_URI = "https://toonstudio.test/api/auth/sso/provider-1/callback";
 
 interface FakeState {
   orgRoles: Map<string, OrganizationRole>;
@@ -102,10 +115,23 @@ function initialState(): FakeState {
 }
 
 const createInput = {
+  kind: "oidc" as const,
   displayName: "예시 회사 SSO",
   issuer: ISSUER,
   clientId: CLIENT_ID,
   clientSecret: "client-secret-1",
+  allowedDomains: ["example.com"],
+  autoProvision: false,
+  requireSso: false,
+  enabled: true,
+};
+
+const samlCreateInput = {
+  kind: "saml" as const,
+  displayName: "예시 SAML IdP",
+  issuer: "https://idp.example.test/saml",
+  samlSsoUrl: "https://idp.example.test/sso/saml",
+  samlCertificate: SAML_CERT,
   allowedDomains: ["example.com"],
   autoProvision: false,
   requireSso: false,
@@ -198,7 +224,10 @@ function fixture(state: FakeState = initialState(), fetchImpl: typeof fetch = fe
       if (duplicate) throw Object.assign(new Error("duplicate key"), { code: "23505" });
       state.providers.set(String(values[0]), {
         id: String(values[0]), organization_id: String(values[1]), display_name: String(values[2]),
-        issuer: String(values[3]), client_id: String(values[4]), client_secret_ciphertext: String(values[5]),
+        issuer: String(values[3]), client_id: values[4] == null ? null : String(values[4]),
+        client_secret_ciphertext: values[5] == null ? null : String(values[5]),
+        kind: String(values[11]), saml_sso_url: values[12] == null ? null : String(values[12]),
+        saml_certificate: values[13] == null ? null : String(values[13]),
         allowed_domains: values[6] as string[], auto_provision: Boolean(values[7]), require_sso: Boolean(values[8]),
         enabled: Boolean(values[9]), created_at: new Date(), updated_at: new Date(),
       });
@@ -208,8 +237,13 @@ function fixture(state: FakeState = initialState(), fetchImpl: typeof fetch = fe
       const row = state.providers.get(String(values[0]));
       if (row) {
         row.display_name = String(values[2]);
-        row.client_id = String(values[3]);
-        row.client_secret_ciphertext = String(values[4]);
+        if (sql.includes("saml_sso_url")) {
+          row.saml_sso_url = String(values[3]);
+          row.saml_certificate = String(values[4]);
+        } else {
+          row.client_id = values[3] == null ? null : String(values[3]);
+          row.client_secret_ciphertext = values[4] == null ? null : String(values[4]);
+        }
         row.allowed_domains = values[5] as string[];
         row.auto_provision = Boolean(values[6]);
         row.require_sso = Boolean(values[7]);
@@ -276,6 +310,32 @@ async function seedProvider(state: FakeState, overrides: Partial<ProviderRow> = 
   return created.id;
 }
 
+/**
+ * SAML 제공자 행을 직접 심는다. fixture의 ACS URL이 provider-1에 묶여 있어
+ * id를 고정한다. 등록 경로(createProvider)는 별도 테스트에서 검증한다.
+ */
+function seedSamlProvider(state: FakeState, overrides: Partial<ProviderRow> = {}): string {
+  state.providers.set("provider-1", {
+    id: "provider-1",
+    organization_id: ORG,
+    kind: "saml",
+    display_name: "예시 SAML IdP",
+    issuer: "https://idp.example.test/saml",
+    client_id: null,
+    client_secret_ciphertext: null,
+    saml_sso_url: "https://idp.example.test/sso/saml",
+    saml_certificate: SAML_CERT,
+    allowed_domains: ["example.com"],
+    auto_provision: false,
+    require_sso: false,
+    enabled: true,
+    created_at: new Date(),
+    updated_at: new Date(),
+    ...overrides,
+  });
+  return "provider-1";
+}
+
 describe("organization-sso repository", () => {
   it("SSO 설정은 대표·운영 관리자만 하고 일반 구성원은 거절된다", async () => {
     const { repository } = fixture();
@@ -309,6 +369,7 @@ describe("organization-sso repository", () => {
     const created = await repository.createProvider(OWNER, ORG, createInput);
     const before = state.providers.get(created.id)?.client_secret_ciphertext;
     const updated = await repository.updateProvider(OWNER, ORG, created.id, {
+      kind: "oidc",
       displayName: "바뀐 이름", clientId: CLIENT_ID, allowedDomains: ["example.com"],
       autoProvision: true, requireSso: false, enabled: true,
     });
@@ -342,6 +403,7 @@ describe("organization-sso repository", () => {
     const enabledId = await seedProvider(state);
     const disabled = await repository.createProvider(OWNER, ORG, { ...createInput, issuer: "https://login2.example.test", displayName: "꺼진 제공자" });
     await repository.updateProvider(OWNER, ORG, disabled.id, {
+      kind: "oidc",
       displayName: "꺼진 제공자", clientId: CLIENT_ID, allowedDomains: ["example.com"],
       autoProvision: false, requireSso: false, enabled: false,
     });
@@ -481,5 +543,170 @@ describe("organization-sso repository", () => {
     state.missingSsoTable = true;
     const { repository } = fixture(state);
     expect(await repository.isPasswordLoginBlockedForUser(MEMBER)).toBe(false);
+  });
+
+  it("SAML 제공자를 등록하면 지문이 보이고 client_id는 없다", async () => {
+    const { repository } = fixture();
+    const created = await repository.createProvider(OWNER, ORG, samlCreateInput);
+    expect(created.kind).toBe("saml");
+    expect(created.samlSsoUrl).toBe("https://idp.example.test/sso/saml");
+    expect(created.samlCertificateFingerprint).toBe(SAML_CERT_FINGERPRINT);
+    expect(created.clientIdMasked).toBeNull();
+    expect("clientSecret" in created).toBe(false);
+  });
+
+  it("SAML 제공자 등록 때 인증서가 가짜면 거절한다", async () => {
+    const { repository } = fixture();
+    await expect(repository.createProvider(OWNER, ORG, {
+      ...samlCreateInput,
+      samlCertificate: "-----BEGIN CERTIFICATE-----\nQUJD\n-----END CERTIFICATE-----",
+    })).rejects.toBeInstanceOf(ConflictException);
+    await expect(repository.createProvider(OWNER, ORG, {
+      ...samlCreateInput, samlSsoUrl: "http://idp.example.test/sso",
+    })).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it("SAML 제공자 수정 때 인증서를 비우면 기존 인증서가 유지되고 종류는 바꿀 수 없다", async () => {
+    const { repository, state } = fixture();
+    const created = await repository.createProvider(OWNER, ORG, samlCreateInput);
+    const before = state.providers.get(created.id)?.saml_certificate;
+    const updated = await repository.updateProvider(OWNER, ORG, created.id, {
+      kind: "saml",
+      displayName: "바뀐 SAML IdP", samlSsoUrl: "https://idp.example.test/sso/saml",
+      allowedDomains: ["example.com"], autoProvision: true, requireSso: false, enabled: true,
+    });
+    expect(updated.displayName).toBe("바뀐 SAML IdP");
+    expect(state.providers.get(created.id)?.saml_certificate).toBe(before);
+    await expect(repository.updateProvider(OWNER, ORG, created.id, {
+      kind: "oidc",
+      displayName: "바뀐 SAML IdP", clientId: CLIENT_ID, allowedDomains: ["example.com"],
+      autoProvision: false, requireSso: false, enabled: true,
+    })).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it("SAML 로그인 시작은 IdP SSO URL에 SAMLRequest를 붙인다", async () => {
+    const { repository, state } = fixture();
+    seedSamlProvider(state);
+    const started = await repository.buildLoginStart("provider-1", SAML_REDIRECT_URI);
+    expect(started.authorizeUrl.startsWith("https://idp.example.test/sso/saml?")).toBe(true);
+    expect(started.authorizeUrl).toContain("SAMLRequest=");
+    expect(started.nonce).toBe("");
+    expect(started.codeVerifier).toBe("");
+  });
+
+  it("SAML로 기존 구성원이 로그인에 성공하고 계정이 연결된다", async () => {
+    clearSamlRequestCachesForTest();
+    await seedSamlRequestIdForTest("provider-1", "_request-1");
+    const { repository, state } = fixture();
+    seedSamlProvider(state);
+    const loginState = issueSsoState("provider-1");
+    const result = await repository.completeSamlLogin("provider-1", {
+      samlResponse: SAML_RESPONSE_IN_RESPONSE_TO,
+      state: loginState,
+      expectedState: loginState,
+      redirectUri: SAML_REDIRECT_URI,
+    });
+    expect(result.userId).toBe(MEMBER);
+    expect(result.email).toBe("hee@example.com");
+    expect(result.sessionVersion).toBe(2);
+    expect(result.isNewAccount).toBe(false);
+    expect(result.role).toBe("member");
+    expect(state.accounts).toHaveLength(1);
+    expect(state.accounts[0]).toMatchObject({ provider: "sso:provider-1", userId: MEMBER, providerAccountId: "hee@example.com" });
+    expect(state.audits.at(-1)?.action).toBe("organization.sso.login");
+  });
+
+  it("SAML 로그인은 InResponseTo가 없거나 만료·변조된 응답을 거부한다", async () => {
+    clearSamlRequestCachesForTest();
+    const { repository, state } = fixture();
+    seedSamlProvider(state);
+    const loginState = issueSsoState("provider-1");
+    await expect(repository.completeSamlLogin("provider-1", {
+      samlResponse: SAML_RESPONSE_VALID,
+      state: loginState,
+      expectedState: loginState,
+      redirectUri: SAML_REDIRECT_URI,
+    })).rejects.toMatchObject({ code: "invalid_response" });
+    await expect(repository.completeSamlLogin("provider-1", {
+      samlResponse: SAML_RESPONSE_EXPIRED,
+      state: loginState,
+      expectedState: loginState,
+      redirectUri: SAML_REDIRECT_URI,
+    })).rejects.toMatchObject({ code: "invalid_response" });
+    const tampered = Buffer.from(
+      SAML_FIXTURE("saml-response-valid.xml").replace("hee@example.com", "evil@example.com"),
+      "utf8",
+    ).toString("base64");
+    await expect(repository.completeSamlLogin("provider-1", {
+      samlResponse: tampered,
+      state: loginState,
+      expectedState: loginState,
+      redirectUri: SAML_REDIRECT_URI,
+    })).rejects.toMatchObject({ code: "invalid_response" });
+    expect(state.accounts.length).toBe(0);
+  });
+
+  it("SAML 로그인은 구성원이 아니면 행을 만들지 않고 거절한다", async () => {
+    clearSamlRequestCachesForTest();
+    await seedSamlRequestIdForTest("provider-1", "_request-1");
+    const { repository, state } = fixture();
+    seedSamlProvider(state);
+    // fixture 이메일(hee@example.com)은 구성원이지만, 조직에서 제거된 상태로 만든다.
+    state.orgRoles.delete(`${ORG}:${MEMBER}`);
+    const loginState = issueSsoState("provider-1");
+    await expect(repository.completeSamlLogin("provider-1", {
+      samlResponse: SAML_RESPONSE_IN_RESPONSE_TO,
+      state: loginState,
+      expectedState: loginState,
+      redirectUri: SAML_REDIRECT_URI,
+    })).rejects.toMatchObject({ code: "membership_required" });
+    expect(state.accounts.length).toBe(0);
+  });
+
+  it("SAML 로그인은 state가 틀리면 거절한다", async () => {
+    const { repository, state } = fixture();
+    seedSamlProvider(state);
+    const loginState = issueSsoState("provider-1");
+    await expect(repository.completeSamlLogin("provider-1", {
+      samlResponse: SAML_RESPONSE_IN_RESPONSE_TO,
+      state: "tampered-state",
+      expectedState: loginState,
+      redirectUri: SAML_REDIRECT_URI,
+    })).rejects.toMatchObject({ code: "bad_state" });
+  });
+
+  it("SAML 제공자의 SP 메타데이터를 만든다", async () => {
+    const { repository, state } = fixture();
+    seedSamlProvider(state);
+    const result = await repository.getSamlServiceProviderMetadata(OWNER, ORG, "provider-1", SAML_REDIRECT_URI);
+    expect(result.metadataXml).toContain("https://toonstudio.test/api/auth/sso/saml");
+    expect(result.metadataXml).toContain("https://toonstudio.test/api/auth/sso/provider-1/callback");
+    await expect(repository.getSamlServiceProviderMetadata(MEMBER, ORG, "provider-1", SAML_REDIRECT_URI)).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it("IdP 메타데이터 파싱은 관리자만 할 수 있다", async () => {
+    const { repository, state } = fixture();
+    seedSamlProvider(state);
+    const metadata = `<?xml version="1.0"?>
+<md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" entityID="https://idp.example.test/saml">
+  <md:IDPSSODescriptor protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">
+    <md:KeyDescriptor use="signing">
+      <ds:KeyInfo xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+        <ds:X509Data><ds:X509Certificate>${SAML_CERT.replace(/-----BEGIN CERTIFICATE-----|-----END CERTIFICATE-----|\s+/gu, "")}</ds:X509Certificate></ds:X509Data>
+      </ds:KeyInfo>
+    </md:KeyDescriptor>
+    <md:SingleSignOnService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST" Location="https://idp.example.test/sso/saml"/>
+  </md:IDPSSODescriptor>
+</md:EntityDescriptor>`;
+    const parsed = await repository.parseSamlIdpMetadataForOrganization(OWNER, ORG, metadata);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.entityId).toBe("https://idp.example.test/saml");
+      expect(parsed.ssoUrl).toBe("https://idp.example.test/sso/saml");
+      expect(parsed.certificate).toBe(SAML_CERT.trim());
+    }
+    await expect(repository.parseSamlIdpMetadataForOrganization(MEMBER, ORG, metadata)).rejects.toBeInstanceOf(ForbiddenException);
+    const bad = await repository.parseSamlIdpMetadataForOrganization(OWNER, ORG, "not xml");
+    expect(bad.ok).toBe(false);
   });
 });

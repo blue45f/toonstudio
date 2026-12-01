@@ -96,6 +96,7 @@ describe.skipIf(!url)("organization sso server contract actual Postgres", () => 
   it("제공자를 등록하고 조회한다", async () => {
     repository = new OrganizationSsoRepository(pool, fetch);
     const created = await repository.createProvider(ownerId, orgId, {
+      kind: "oidc",
       displayName: "예시 회사 SSO", issuer: ISSUER, clientId: CLIENT_ID, clientSecret: "client-secret-1",
       allowedDomains: ["example.com"], autoProvision: false, requireSso: false, enabled: true,
     });
@@ -138,12 +139,14 @@ describe.skipIf(!url)("organization sso server contract actual Postgres", () => 
   it("requireSso를 켜면 일반 구성원의 비밀번호 로그인이 차단된다", async () => {
     const created = (await repository.listProviders(ownerId, orgId)).providers[0];
     await repository.updateProvider(ownerId, orgId, created.id, {
+      kind: "oidc",
       displayName: "예시 회사 SSO", clientId: CLIENT_ID, allowedDomains: ["example.com"],
       autoProvision: false, requireSso: true, enabled: true,
     });
     expect(await repository.isPasswordLoginBlockedForUser(memberId)).toBe(true);
     expect(await repository.isPasswordLoginBlockedForUser(ownerId)).toBe(false);
     await repository.updateProvider(ownerId, orgId, created.id, {
+      kind: "oidc",
       displayName: "예시 회사 SSO", clientId: CLIENT_ID, allowedDomains: ["example.com"],
       autoProvision: false, requireSso: false, enabled: true,
     });

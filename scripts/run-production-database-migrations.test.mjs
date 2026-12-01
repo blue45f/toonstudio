@@ -52,13 +52,13 @@ import {
 
 test("manifest lists every numbered SQL migration exactly once in order", () => {
   const manifest = loadMigrationManifest();
-  expect(manifest).toHaveLength(146);
+  expect(manifest).toHaveLength(147);
   expect(manifest[0].id).toBe("0001_studio_ai_usage_ledger");
   expect(manifest[130].id).toBe("0131_studio_space_poll");
   expect(manifest[132].id).toBe("0133_production_division_os");
   expect(manifest[134].id).toBe("0135_studio_ai_image_generation_ledger");
-  expect(manifest.at(-1).id).toBe("0146_corporate_quotation");
-  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(146);
+  expect(manifest.at(-1).id).toBe("0147_organization_sso_saml");
+  expect(new Set(manifest.map(({ checksum }) => checksum)).size).toBe(147);
 });
 
 test("음성 검수 함수 복구는 기배포 0093 원문과 체크섬을 보존한다", () => {
@@ -2145,4 +2145,33 @@ test("0146 법인 견적서 마이그레이션은 추가형 장부 테이블만 
   expect(sql).toContain('"businessNumber" ~ \'^\\d{10}$\'');
   expect(sql).toContain('"amountKrw" = "quantity" * "unitPriceKrw"');
   expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
+});
+
+test("0147 조직 SSO SAML 마이그레이션은 추가·완화형 변경만 한다", () => {
+  // 0147은 기존 organization_sso_provider 테이블에 컬럼을 더하고
+  // NOT NULL을 완화하며 CHECK를 종류별 조건으로 교체한다. 0145·0146과 달리
+  // ALTER TABLE이 합법이라, 금지 목록에서 ALTER TABLE을 빼고 파괴적
+  // 변경(DROP TABLE/COLUMN·TRUNCATE·DELETE FROM·RENAME)만 금지한다.
+  // 매니페스트는 0147까지 등록돼 있다.
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0147_organization_sso_saml.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const body = sql.replace(/^--.*$/gmu, "").trim();
+  expect(body).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
+  expect(sql).toContain('ADD COLUMN IF NOT EXISTS "kind" text NOT NULL DEFAULT \'oidc\'');
+  expect(sql).toContain('ADD COLUMN IF NOT EXISTS "saml_sso_url" text');
+  expect(sql).toContain('ADD COLUMN IF NOT EXISTS "saml_certificate" text');
+  expect(sql).toContain('ALTER COLUMN "client_id" DROP NOT NULL');
+  expect(sql).toContain('ALTER COLUMN "client_secret_ciphertext" DROP NOT NULL');
+  expect(sql).toContain('"organization_sso_provider_kind_check"');
+  expect(sql).toContain('"organization_sso_provider_issuer_kind_check"');
+  expect(sql).toContain('"organization_sso_provider_oidc_fields_check"');
+  expect(sql).toContain('"organization_sso_provider_saml_fields_check"');
+  expect(sql).toContain('"organization_sso_provider_saml_sso_url_check"');
+  expect(sql).toContain('"organization_sso_provider_saml_certificate_check"');
+  expect(body).not.toMatch(/\b(?:DROP TABLE|DROP COLUMN|TRUNCATE|DELETE FROM|RENAME)\b/iu);
 });

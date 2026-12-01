@@ -89,6 +89,30 @@ export function isAppleOAuthFormPostCallback(req: Request): boolean {
   );
 }
 
+/**
+ * 조직 SSO SAML도 Apple과 같은 cross-site form_post 콜백이다. IdP가
+ * SAMLResponse를 application/x-www-form-urlencoded로 POST한다. 컨트롤러가
+ * 서명된 브라우저 바운드 state 쿠키를 요구하고 SAML Assertion 서명을
+ * 검증하므로, 예외는 정확한 콜백 경로에만 둔다. 제공자 id는 경로의
+ * 한 세그먼트이며, 다른 /api/auth/sso/* 경로는 예외가 아니다.
+ */
+export function isSamlFormPostCallback(req: Request): boolean {
+  if (req.method.toUpperCase() !== "POST") return false;
+  const contentType = singleHeaderValue(req.headers["content-type"])
+    ?.toLowerCase()
+    .split(";", 1)[0]
+    ?.trim();
+  if (contentType !== "application/x-www-form-urlencoded") return false;
+  const candidates = [
+    normalizedRequestPath(req.path),
+    normalizedRequestPath(req.originalUrl),
+  ];
+  return candidates.some(
+    (path) =>
+      path !== null && /^\/api\/auth\/sso\/[^/]+\/callback$/u.test(path),
+  );
+}
+
 function singleHeaderValue(value: string | string[] | undefined): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
@@ -155,7 +179,8 @@ function rejectCsrfRequest(res: Response): void {
  *
  * Header-authenticated CLI/server calls bypass this browser-only boundary.
  * Unsafe-method path exceptions are forbidden except the exact Apple form_post
- * callback above; that route carries its own signed state + nonce proof.
+ * callback and the exact SAML form_post callback above; those routes carry
+ * their own signed state + signature proof.
  */
 export function createCsrfProtectionMiddleware(
   env: NodeJS.ProcessEnv = process.env,
@@ -170,6 +195,10 @@ export function createCsrfProtectionMiddleware(
       return;
     }
     if (isAppleOAuthFormPostCallback(req)) {
+      next();
+      return;
+    }
+    if (isSamlFormPostCallback(req)) {
       next();
       return;
     }
