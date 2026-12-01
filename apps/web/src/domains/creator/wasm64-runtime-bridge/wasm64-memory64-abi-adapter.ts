@@ -262,6 +262,7 @@ export function probeWasmInstanceMemory64(exportsObj: WebAssembly.Exports): bool
  */
 export const WASM64_PTR_PARAM_INDICES: Readonly<Record<string, readonly number[]>> = Object.freeze({
   wasm_apply_impasto_lighting_rgba: [0, 1, 4],
+  wasm_atrous_denoise_step_rgba: [0, 1],
   wasm_audio_biquad_eq_stereo: [0, 1, 4, 5],
   wasm_audio_mix_master_stereo: [0, 3, 4, 5, 6, 7],
   wasm_audio_resample_mono: [0, 2],
@@ -278,6 +279,7 @@ export const WASM64_PTR_PARAM_INDICES: Readonly<Record<string, readonly number[]
   wasm_flood_fill_rgba: [0, 1, 9],
   wasm_fnv1a_checksum: [0],
   wasm_gaussian_blur_rgba: [0, 1, 2],
+  wasm_hairline_dark_ridge_binarize_u8: [0, 1],
   wasm_liquify_displace_rgba: [0, 1, 5, 6],
   wasm_magic_wand_mask: [0, 1, 2, 10],
   wasm_mix_pigments_km16_strip: [0, 1],
@@ -297,6 +299,7 @@ export const WASM64_PTR_PARAM_INDICES: Readonly<Record<string, readonly number[]
   wasm_solve_two_bone_ik_3d: [0, 2],
   wasm_stamp_tactile_bristle: [0, 1, 8],
   wasm_step_verlet_spring_chains_soa: [0, 1, 2, 3, 4, 8],
+  wasm_subink_antibleed_dilate_u8: [0, 1, 2],
   wasm_unsharp_mask_rgba: [0, 1],
   wasm_vector_expand_stroke_outline: [0, 4],
   wasm_vector_flatten_bezier_arc_len: [0, 2, 3],

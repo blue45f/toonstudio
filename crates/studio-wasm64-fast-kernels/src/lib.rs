@@ -19,8 +19,12 @@ mod allocator;
 #[cfg(any(target_family = "wasm", test))]
 mod free_list_validation;
 
+pub mod extra_kernels;
 pub mod kernels;
 
+pub use extra_kernels::{
+    atrous_denoise_step_rgba, hairline_dark_ridge_binarize_u8, subink_antibleed_dilate_u8,
+};
 pub use kernels::{
     meijster_edt2d_sq_f32, oil_bristle_stamp_accumulate_rgba, pack_bc1_tile_rgba_to_64bit,
     sdf_gap_close_flood_fill_u8, FastKernelError, OilBristleConfig,
@@ -28,8 +32,10 @@ pub use kernels::{
 
 /// FFI ABI 버전 번호.
 pub const FAST_KERNELS_ABI_VERSION: u32 = 1;
-/// 4종 외곽 루프 커널 기능 비트마스크 (`0b1111 = 0x0F`).
+/// 기본 4종 외곽 루프 커널 기능 비트마스크 (`0b1111 = 0x0F`, Wave-54 하위 호환 유지).
 pub const FAST_KERNELS_CAPABILITIES: u32 = 0x0F;
+/// 확장 3종 커널 기능 비트마스크 (`0b0111 = 0x07`: À-Trous | 600DPI Hairline | Sub-Ink Anti-Bleed).
+pub const FAST_KERNELS_EXT_CAPABILITIES: u32 = 0x07;
 
 /// 선형 메모리 할당 정렬(16바이트).
 const WASM_ALLOC_ALIGN: usize = 16;
@@ -74,10 +80,12 @@ pub mod wasm_ffi {
     use core::slice;
 
     use crate::{
-        count_to_i32, map_kernel_error, meijster_edt2d_sq_f32, oil_bristle_stamp_accumulate_rgba,
-        pack_bc1_tile_rgba_to_64bit, ranges_overlap, sdf_gap_close_flood_fill_u8, OilBristleConfig,
-        FAST_KERNELS_ABI_VERSION, FAST_KERNELS_CAPABILITIES, FFI_ERR_INVALID_DIMENSIONS,
-        FFI_ERR_NULL_OR_ALIAS, WASM_ALLOC_ALIGN,
+        atrous_denoise_step_rgba, count_to_i32, hairline_dark_ridge_binarize_u8, map_kernel_error,
+        meijster_edt2d_sq_f32, oil_bristle_stamp_accumulate_rgba, pack_bc1_tile_rgba_to_64bit,
+        ranges_overlap, sdf_gap_close_flood_fill_u8, subink_antibleed_dilate_u8, OilBristleConfig,
+        FAST_KERNELS_ABI_VERSION, FAST_KERNELS_CAPABILITIES, FAST_KERNELS_EXT_CAPABILITIES,
+        FFI_ERR_INVALID_DIMENSIONS, FFI_ERR_INVALID_PARAMETER, FFI_ERR_NULL_OR_ALIAS,
+        WASM_ALLOC_ALIGN,
     };
 
     /// ABI 버전(`1`)을 반환한다.
@@ -86,10 +94,16 @@ pub mod wasm_ffi {
         FAST_KERNELS_ABI_VERSION
     }
 
-    /// 4종 커널 기능 비트마스크(`0x0F`)를 반환한다.
+    /// 기본 4종 커널 기능 비트마스크(`0x0F`)를 반환한다.
     #[no_mangle]
     pub extern "C" fn wasm_fast_kernels_capabilities() -> u32 {
         FAST_KERNELS_CAPABILITIES
+    }
+
+    /// 확장 3종 커널 기능 비트마스크(`0x07`)를 반환한다.
+    #[no_mangle]
+    pub extern "C" fn wasm_fast_kernels_ext_capabilities() -> u32 {
+        FAST_KERNELS_EXT_CAPABILITIES
     }
 
     /// 컴파일된 타깃의 선형 메모리 포인터 비트폭(`wasm64` = 64, `wasm32` = 32)을 반환한다.
@@ -351,6 +365,163 @@ pub mod wasm_ffi {
             Err(err) => map_kernel_error(err),
         }
     }
+
+    /// 5. 5×5 B3-스플라인 엣지 보존 양방향 À-Trous 디노이즈 1패스 FFI 진입점.
+    ///
+    /// # Safety
+    /// `src_rgba_ptr`와 `dst_rgba_ptr`는 각각 `width * height * 4`바이트의 유효 비중첩 메모리여야 한다.
+    #[no_mangle]
+    pub unsafe extern "C" fn wasm_atrous_denoise_step_rgba(
+        src_rgba_ptr: *const u8,
+        dst_rgba_ptr: *mut u8,
+        width: u32,
+        height: u32,
+        step_size: u32,
+        sigma_color: f32,
+        sigma_spatial: f32,
+    ) -> i32 {
+        if src_rgba_ptr.is_null() || dst_rgba_ptr.is_null() {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        let Some(pixels) = (width as usize).checked_mul(height as usize) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        let Some(rgba_len) = pixels.checked_mul(4) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        if pixels == 0 {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        }
+        if ranges_overlap(
+            src_rgba_ptr as usize,
+            rgba_len,
+            dst_rgba_ptr as usize,
+            rgba_len,
+        ) {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        // SAFETY: null/오버플로/비중첩을 위에서 검증했다.
+        let (src, dst) = unsafe {
+            (
+                slice::from_raw_parts(src_rgba_ptr, rgba_len),
+                slice::from_raw_parts_mut(dst_rgba_ptr, rgba_len),
+            )
+        };
+        match atrous_denoise_step_rgba(
+            src,
+            dst,
+            width as usize,
+            height as usize,
+            step_size as usize,
+            sigma_color,
+            sigma_spatial,
+        ) {
+            Ok(processed) => count_to_i32(processed),
+            Err(err) => map_kernel_error(err),
+        }
+    }
+
+    /// 6. 600DPI 흑백 펜선 4방향 어두운 능선 응답 + 국소 대비 적응형 1비트 이진화 FFI 진입점.
+    ///
+    /// # Safety
+    /// `gray_ptr`와 `out_bits_ptr`는 각각 `width * height`바이트의 유효 비중첩 메모리여야 한다.
+    #[no_mangle]
+    pub unsafe extern "C" fn wasm_hairline_dark_ridge_binarize_u8(
+        gray_ptr: *const u8,
+        out_bits_ptr: *mut u8,
+        width: u32,
+        height: u32,
+        global_threshold: u32,
+        ridge_threshold: u32,
+    ) -> i32 {
+        if gray_ptr.is_null() || out_bits_ptr.is_null() {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        let Some(pixels) = (width as usize).checked_mul(height as usize) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        if pixels == 0 {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        }
+        if global_threshold > 255 || ridge_threshold > 255 {
+            return FFI_ERR_INVALID_PARAMETER;
+        }
+        if ranges_overlap(gray_ptr as usize, pixels, out_bits_ptr as usize, pixels) {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        // SAFETY: null/오버플로/파라미터 범위/비중첩을 위에서 검증했다.
+        let (gray, out_bits) = unsafe {
+            (
+                slice::from_raw_parts(gray_ptr, pixels),
+                slice::from_raw_parts_mut(out_bits_ptr, pixels),
+            )
+        };
+        match hairline_dark_ridge_binarize_u8(
+            gray,
+            out_bits,
+            width as usize,
+            height as usize,
+            global_threshold as u8,
+            ridge_threshold as u8,
+        ) {
+            Ok(ink_pixels) => count_to_i32(ink_pixels),
+            Err(err) => map_kernel_error(err),
+        }
+    }
+
+    /// 7. 깊이 우선 서브-잉크 안티-블리드 팽창 FFI 진입점.
+    ///
+    /// # Safety
+    /// `ink_alpha_ptr`, `labels_in_ptr`, `labels_out_ptr`는 각각 `width * height`바이트의 유효 메모리이며
+    /// `labels_out_ptr`는 입력 버퍼들과 겹치지 않아야 한다.
+    #[no_mangle]
+    pub unsafe extern "C" fn wasm_subink_antibleed_dilate_u8(
+        ink_alpha_ptr: *const u8,
+        labels_in_ptr: *const u8,
+        labels_out_ptr: *mut u8,
+        width: u32,
+        height: u32,
+        ink_floor: u32,
+        max_radius: u32,
+    ) -> i32 {
+        if ink_alpha_ptr.is_null() || labels_in_ptr.is_null() || labels_out_ptr.is_null() {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        let Some(pixels) = (width as usize).checked_mul(height as usize) else {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        };
+        if pixels == 0 {
+            return FFI_ERR_INVALID_DIMENSIONS;
+        }
+        if ink_floor > 255 {
+            return FFI_ERR_INVALID_PARAMETER;
+        }
+        if ranges_overlap(ink_alpha_ptr as usize, pixels, labels_out_ptr as usize, pixels)
+            || ranges_overlap(labels_in_ptr as usize, pixels, labels_out_ptr as usize, pixels)
+        {
+            return FFI_ERR_NULL_OR_ALIAS;
+        }
+        // SAFETY: null/오버플로/파라미터 범위/비중첩을 위에서 검증했다.
+        let (ink_alpha, labels_in, labels_out) = unsafe {
+            (
+                slice::from_raw_parts(ink_alpha_ptr, pixels),
+                slice::from_raw_parts(labels_in_ptr, pixels),
+                slice::from_raw_parts_mut(labels_out_ptr, pixels),
+            )
+        };
+        match subink_antibleed_dilate_u8(
+            ink_alpha,
+            labels_in,
+            labels_out,
+            width as usize,
+            height as usize,
+            ink_floor as u8,
+            max_radius as usize,
+        ) {
+            Ok(filled) => count_to_i32(filled),
+            Err(err) => map_kernel_error(err),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -484,5 +655,442 @@ mod tests {
         let probe = (32 * 64 + 46) * 4;
         assert!(canvas[probe + 3] > 0);
         assert!(canvas[probe] > 35);
+    }
+
+    #[test]
+    fn exp_neg_f32_matches_std_exp_within_tight_tolerance() {
+        for i in 0..=800 {
+            let x = (i as f32) * 0.1;
+            let approx = extra_kernels::exp_neg_f32(x);
+            let exact = (-x).exp();
+            let err = (approx - exact).abs();
+            let rel = if exact > 1e-30 { err / exact } else { err };
+            assert!(
+                rel < 1e-5,
+                "x={x}: approx={approx}, exact={exact}, rel={rel}"
+            );
+        }
+        assert_eq!(extra_kernels::exp_neg_f32(0.0), 1.0);
+        assert_eq!(extra_kernels::exp_neg_f32(-5.0), 1.0);
+        assert_eq!(extra_kernels::exp_neg_f32(100.0), 0.0);
+        assert_eq!(extra_kernels::exp_neg_f32(f32::NAN), 0.0);
+    }
+
+    #[test]
+    fn atrous_denoise_smooths_flat_noise_while_preserving_crisp_ink_edge() {
+        let w = 32usize;
+        let h = 32usize;
+        let mut src = vec![0u8; w * h * 4];
+        // 좌측 절반(x < 16): 밝은 종이(240 ± 노이즈 14), 우측 절반(x >= 16): 어두운 잉크(20 ± 노이즈 6)
+        for y in 0..h {
+            for x in 0..w {
+                let off = (y * w + x) * 4;
+                let checker = if (x + y) % 2 == 0 { 1i32 } else { -1i32 };
+                if x < 16 {
+                    let v = (240 + checker * 14).clamp(0, 255) as u8;
+                    src[off] = v;
+                    src[off + 1] = v;
+                    src[off + 2] = v;
+                    src[off + 3] = 255;
+                } else {
+                    let v = (20 + checker * 6).clamp(0, 255) as u8;
+                    src[off] = v;
+                    src[off + 1] = v;
+                    src[off + 2] = v;
+                    src[off + 3] = 255;
+                }
+            }
+        }
+
+        let mut dst = vec![0u8; src.len()];
+        let processed = atrous_denoise_step_rgba(&src, &mut dst, w, h, 1, 28.0, 1.8)
+            .expect("atrous ok");
+        assert_eq!(processed, w * h);
+
+        // 평탄 노이즈 영역(x=4..12, y=4..28)의 분산이 현저히 감소해야 한다.
+        let mut src_abs_err = 0i32;
+        let mut dst_abs_err = 0i32;
+        for y in 4..28 {
+            for x in 4..12 {
+                let off = (y * w + x) * 4;
+                src_abs_err += (i32::from(src[off]) - 240).abs();
+                dst_abs_err += (i32::from(dst[off]) - 240).abs();
+            }
+        }
+        assert!(
+            dst_abs_err * 3 < src_abs_err,
+            "noise not smoothed enough: src={src_abs_err}, dst={dst_abs_err}"
+        );
+
+        // 잉크 경계(x=15 밝은 쪽 vs x=16 어두운 쪽)는 색 번짐 없이 선명하게 유지되어야 한다.
+        for y in 4..28 {
+            let bright_edge = dst[(y * w + 15) * 4];
+            let dark_edge = dst[(y * w + 16) * 4];
+            assert!(bright_edge >= 230, "bright edge bled at y={y}: {bright_edge}");
+            assert!(dark_edge <= 30, "dark edge bled at y={y}: {dark_edge}");
+        }
+    }
+
+    #[test]
+    fn atrous_denoise_multi_octave_step_size_is_safe_and_validates_params() {
+        let mut src = vec![128u8; 8 * 8 * 4];
+        let mut dst = vec![0u8; src.len()];
+        assert_eq!(
+            atrous_denoise_step_rgba(&src, &mut dst, 8, 8, 4, 20.0, 2.0),
+            Ok(64)
+        );
+        // 단색 버퍼는 그대로 보존되어야 한다.
+        assert_eq!(dst, src);
+
+        assert_eq!(
+            atrous_denoise_step_rgba(&src, &mut dst, 0, 8, 1, 20.0, 2.0),
+            Err(FastKernelError::InvalidDimensions)
+        );
+        assert_eq!(
+            atrous_denoise_step_rgba(&src, &mut dst, 8, 8, 0, 20.0, 2.0),
+            Err(FastKernelError::InvalidParameter)
+        );
+        assert_eq!(
+            atrous_denoise_step_rgba(&src, &mut dst, 8, 8, 1, -1.0, 2.0),
+            Err(FastKernelError::InvalidParameter)
+        );
+        assert_eq!(
+            atrous_denoise_step_rgba(&src, &mut dst, 8, 8, 1, 20.0, f32::NAN),
+            Err(FastKernelError::InvalidParameter)
+        );
+        src.pop();
+        assert_eq!(
+            atrous_denoise_step_rgba(&src, &mut dst, 8, 8, 1, 20.0, 2.0),
+            Err(FastKernelError::BufferLengthMismatch)
+        );
+    }
+
+    #[test]
+    fn hairline_dark_ridge_preserves_faint_4_orientation_hairlines_and_blocks_parallel_fusion() {
+        let w = 48usize;
+        let h = 48usize;
+        let mut gray = vec![255u8; w * h];
+
+        // 1) 수평 0° 희미한 안티앨리어싱 세선 2가닥 (y=8, y=10, 밝기 178, 사이 골짜기 y=9 밝기 215)
+        for x in 4..44 {
+            gray[8 * w + x] = 178;
+            gray[9 * w + x] = 215;
+            gray[10 * w + x] = 178;
+        }
+        // 2) 수직 90° 희미한 세선 (x=8, y=18..42, 밝기 196)
+        for y in 18..42 {
+            gray[y * w + 8] = 196;
+        }
+        // 3) 대각선 45° 세선 (밝기 185)
+        for t in 0..16 {
+            gray[(18 + t) * w + (16 + t)] = 185;
+        }
+        // 4) 대각선 135° 세선 (밝기 192)
+        for t in 0..16 {
+            gray[(36 - t) * w + (28 + t)] = 192;
+        }
+        // 5) 고립 1px 먼지 점 (x=42, y=42, 밝기 165) — 잉크로 승격되면 안 된다.
+        gray[42 * w + 42] = 165;
+
+        let mut bits = vec![0u8; w * h];
+        let ink_count = hairline_dark_ridge_binarize_u8(&gray, &mut bits, w, h, 128, 20)
+            .expect("hairline ok");
+        assert!(ink_count >= 100);
+
+        // 평행 수평선 두 가닥은 100% 생존하되, 중간 골짜기(y=9)는 단 1px도 유착되지 않아야 한다.
+        for x in 6..42 {
+            assert_eq!(bits[8 * w + x], 1, "top parallel strand dropped at x={x}");
+            assert_eq!(bits[9 * w + x], 0, "parallel strands fused at x={x}");
+            assert_eq!(bits[10 * w + x], 1, "bottom parallel strand dropped at x={x}");
+        }
+        // 수직 90° 희미한 세선(196) 생존
+        for y in 20..40 {
+            assert_eq!(bits[y * w + 8], 1, "vertical hairline dropped at y={y}");
+        }
+        // 대각선 45° · 135° 희미한 세선 생존
+        for t in 2..14 {
+            assert_eq!(bits[(18 + t) * w + (16 + t)], 1, "45deg hairline dropped at t={t}");
+            assert_eq!(bits[(36 - t) * w + (28 + t)], 1, "135deg hairline dropped at t={t}");
+        }
+        // 고립 1px 먼지는 억제되어야 한다.
+        assert_eq!(bits[42 * w + 42], 0);
+    }
+
+    #[test]
+    fn hairline_dark_ridge_handles_shaded_paper_uniform_gray_and_errors() {
+        let w = 24usize;
+        let h = 24usize;
+        // 1) 균일한 중간 회색(160) 배경은 전역 임계(128) 위에서 잉크 0픽셀이어야 한다.
+        let uniform = vec![160u8; w * h];
+        let mut bits = vec![1u8; w * h];
+        let ink = hairline_dark_ridge_binarize_u8(&uniform, &mut bits, w, h, 128, 20)
+            .expect("uniform ok");
+        assert_eq!(ink, 0);
+        assert!(bits.iter().all(|&b| b == 0));
+
+        // 2) 어두운 음영 종이(186) 위 2px 굵기 펜선(138): 전역 128 초과지만 국소 대비로 복구되어야 한다.
+        let mut shaded = vec![186u8; w * h];
+        for x in 4..20 {
+            shaded[10 * w + x] = 138;
+            shaded[11 * w + x] = 138;
+        }
+        let ink_shaded = hairline_dark_ridge_binarize_u8(&shaded, &mut bits, w, h, 128, 20)
+            .expect("shaded ok");
+        assert!(ink_shaded >= 24);
+        assert_eq!(bits[10 * w + 12], 1);
+        assert_eq!(bits[11 * w + 12], 1);
+        assert_eq!(bits[2 * w + 2], 0);
+
+        // 3) 파라미터/버퍼 오류 검증
+        assert_eq!(
+            hairline_dark_ridge_binarize_u8(&shaded, &mut bits, 0, h, 128, 20),
+            Err(FastKernelError::InvalidDimensions)
+        );
+        assert_eq!(
+            hairline_dark_ridge_binarize_u8(&shaded, &mut bits, w, h, 128, 0),
+            Err(FastKernelError::InvalidParameter)
+        );
+        assert_eq!(
+            hairline_dark_ridge_binarize_u8(&shaded[..10], &mut bits, w, h, 128, 20),
+            Err(FastKernelError::BufferLengthMismatch)
+        );
+    }
+
+    #[test]
+    fn subink_antibleed_diagonal_edge_and_radius_zero_and_errors() {
+        let w = 8usize;
+        let h = 8usize;
+        let mut ink = vec![0u8; w * h];
+        let mut labels_in = vec![0u8; w * h];
+        labels_in[2 * w + 2] = 4;
+        // 대각선 인접 반투명 잉크 픽셀 (3, 3)만 잉크가 있고 직교 이웃은 비할당
+        ink[3 * w + 3] = 64;
+        let mut labels_out = vec![0u8; w * h];
+
+        // max_radius=0이면 원본만 복사하고 확장 수 0 반환
+        assert_eq!(
+            subink_antibleed_dilate_u8(&ink, &labels_in, &mut labels_out, w, h, 16, 0),
+            Ok(0)
+        );
+        assert_eq!(labels_out, labels_in);
+
+        // max_radius=1이면 대각선 반투명 잉크(3,3)가 4로 채워짐
+        assert_eq!(
+            subink_antibleed_dilate_u8(&ink, &labels_in, &mut labels_out, w, h, 16, 1),
+            Ok(1)
+        );
+        assert_eq!(labels_out[3 * w + 3], 4);
+        assert_eq!(labels_out[4 * w + 4], 0);
+
+        assert_eq!(
+            subink_antibleed_dilate_u8(&ink, &labels_in, &mut labels_out, w, h, 0, 1),
+            Err(FastKernelError::InvalidParameter)
+        );
+        assert_eq!(
+            subink_antibleed_dilate_u8(&ink[..4], &labels_in, &mut labels_out, w, h, 16, 1),
+            Err(FastKernelError::BufferLengthMismatch)
+        );
+    }
+
+    #[test]
+    fn subink_antibleed_dilates_under_ink_with_depth_priority_and_zero_cross_bleed() {
+        let w = 24usize;
+        let h = 16usize;
+        let mut ink = vec![0u8; w * h];
+        let mut labels_in = vec![0u8; w * h];
+
+        // x=0..9: 영역 1 (배경 피부), x=10..12: 3px 잉크 선(AA 80 | 불투명 255 | AA 80),
+        // x=13..18: 영역 3 (전경 머리카락), x=19: 불투명 잉크 240, x=20..23: 미할당 비선화 배경(0)
+        for y in 0..h {
+            for x in 0..w {
+                let idx = y * w + x;
+                if x <= 9 {
+                    labels_in[idx] = 1;
+                } else if x == 10 || x == 12 {
+                    ink[idx] = 80;
+                } else if x == 11 {
+                    ink[idx] = 255;
+                } else if (13..=18).contains(&x) {
+                    labels_in[idx] = 3;
+                } else if x == 19 {
+                    ink[idx] = 240;
+                }
+            }
+        }
+
+        let mut labels_out = vec![0u8; w * h];
+        let filled = subink_antibleed_dilate_u8(&ink, &labels_in, &mut labels_out, w, h, 16, 4)
+            .expect("antibleed ok");
+        assert_eq!(filled, h * 4); // x=10, 11, 12, 19 총 4열
+
+        for y in 0..h {
+            // 기존 열린 코어 영역(0..=9, 13..=18)은 100% 무변조
+            for x in 0..=9 {
+                assert_eq!(labels_out[y * w + x], 1);
+            }
+            for x in 13..=18 {
+                assert_eq!(labels_out[y * w + x], 3);
+            }
+            // 좌측 AA 가장자리(x=10)는 영역 1, 우측 AA 가장자리(x=12)는 영역 3 -> 교차 번짐 0
+            assert_eq!(labels_out[y * w + 10], 1);
+            assert_eq!(labels_out[y * w + 12], 3);
+            // 중앙 불투명 잉크(x=11)는 2단계에서 1 vs 3 경합 -> 전경 깊이 우선(3) 승리
+            assert_eq!(labels_out[y * w + 11], 3);
+            // 우측 잉크(x=19)는 영역 3으로 채워지되, 그 너머 비선화 영역(x=20..23)으로는 절대 누출 0건
+            assert_eq!(labels_out[y * w + 19], 3);
+            for x in 20..w {
+                assert_eq!(labels_out[y * w + x], 0, "leaked past ink at x={x}, y={y}");
+            }
+        }
+    }
+
+    #[test]
+    #[allow(unsafe_code)]
+    fn ffi_ext_entrypoints_enforce_null_alias_and_bounds_safety() {
+        assert_eq!(wasm_ffi::wasm_fast_kernels_capabilities(), 0x0F);
+        assert_eq!(wasm_ffi::wasm_fast_kernels_ext_capabilities(), 0x07);
+
+        let mut buf_a = vec![100u8; 4 * 4 * 4];
+        let mut buf_b = vec![0u8; 4 * 4 * 4];
+
+        // null 포인터 및 별칭(overlap) 거부
+        unsafe {
+            assert_eq!(
+                wasm_ffi::wasm_atrous_denoise_step_rgba(
+                    core::ptr::null(),
+                    buf_b.as_mut_ptr(),
+                    4,
+                    4,
+                    1,
+                    20.0,
+                    1.5
+                ),
+                FFI_ERR_NULL_OR_ALIAS
+            );
+            assert_eq!(
+                wasm_ffi::wasm_atrous_denoise_step_rgba(
+                    buf_a.as_ptr(),
+                    buf_a.as_mut_ptr(),
+                    4,
+                    4,
+                    1,
+                    20.0,
+                    1.5
+                ),
+                FFI_ERR_NULL_OR_ALIAS
+            );
+            assert_eq!(
+                wasm_ffi::wasm_atrous_denoise_step_rgba(
+                    buf_a.as_ptr(),
+                    buf_b.as_mut_ptr(),
+                    4,
+                    4,
+                    1,
+                    20.0,
+                    1.5
+                ),
+                16
+            );
+
+            let mut gray = vec![255u8; 16];
+            let mut bits = vec![0u8; 16];
+            assert_eq!(
+                wasm_ffi::wasm_hairline_dark_ridge_binarize_u8(
+                    gray.as_ptr(),
+                    gray.as_mut_ptr(),
+                    4,
+                    4,
+                    128,
+                    20
+                ),
+                FFI_ERR_NULL_OR_ALIAS
+            );
+            assert_eq!(
+                wasm_ffi::wasm_hairline_dark_ridge_binarize_u8(
+                    gray.as_ptr(),
+                    bits.as_mut_ptr(),
+                    4,
+                    4,
+                    256,
+                    20
+                ),
+                FFI_ERR_INVALID_PARAMETER
+            );
+            assert_eq!(
+                wasm_ffi::wasm_hairline_dark_ridge_binarize_u8(
+                    gray.as_ptr(),
+                    bits.as_mut_ptr(),
+                    4,
+                    4,
+                    128,
+                    0
+                ),
+                FFI_ERR_INVALID_PARAMETER
+            );
+            gray[5] = 40;
+            assert_eq!(
+                wasm_ffi::wasm_hairline_dark_ridge_binarize_u8(
+                    gray.as_ptr(),
+                    bits.as_mut_ptr(),
+                    4,
+                    4,
+                    128,
+                    20
+                ),
+                1
+            );
+
+            let ink = vec![200u8; 16];
+            let mut labels_in = vec![0u8; 16];
+            labels_in[0] = 2;
+            let mut labels_out = vec![0u8; 16];
+            assert_eq!(
+                wasm_ffi::wasm_subink_antibleed_dilate_u8(
+                    ink.as_ptr(),
+                    labels_in.as_ptr(),
+                    labels_in.as_mut_ptr(),
+                    4,
+                    4,
+                    16,
+                    2
+                ),
+                FFI_ERR_NULL_OR_ALIAS
+            );
+            assert_eq!(
+                wasm_ffi::wasm_subink_antibleed_dilate_u8(
+                    ink.as_ptr(),
+                    labels_in.as_ptr(),
+                    labels_out.as_mut_ptr(),
+                    4,
+                    4,
+                    0,
+                    2
+                ),
+                FFI_ERR_INVALID_PARAMETER
+            );
+            assert_eq!(
+                wasm_ffi::wasm_subink_antibleed_dilate_u8(
+                    ink.as_ptr(),
+                    labels_in.as_ptr(),
+                    labels_out.as_mut_ptr(),
+                    4,
+                    4,
+                    256,
+                    2
+                ),
+                FFI_ERR_INVALID_PARAMETER
+            );
+            assert!(
+                wasm_ffi::wasm_subink_antibleed_dilate_u8(
+                    ink.as_ptr(),
+                    labels_in.as_ptr(),
+                    labels_out.as_mut_ptr(),
+                    4,
+                    4,
+                    16,
+                    2
+                ) > 0
+            );
+        }
     }
 }
