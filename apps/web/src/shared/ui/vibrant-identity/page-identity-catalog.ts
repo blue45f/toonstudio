@@ -293,7 +293,7 @@ export const VIBRANT_PAGE_IDENTITY_CATALOG: Readonly<
     id: "tech-lab",
     emblemSrc: "/assets/studio/vibrant-sprites/emblem-tech-lab.webp",
     emblemAlt: bi("유리 온실 실험실 안에 기어·설계도·꿀벌이 담긴 기술 연구소 엠블럼", "Isometric glass greenhouse lab emblem with gears, blueprints, and worker bees"),
-    roleBadge: bi("차세대 웹 기술 랩", "Next-Gen Web Tech Lab"),
+    roleBadge: bi("웹 기술 · 아키텍처 랩", "Web Tech & Architecture Lab"),
     headline: bi("WebGPU·SQLite OPFS·Remotion·스웜 아키텍처를 직접 점검하세요", "Inspect WebGPU, SQLite OPFS, Remotion, and AI architecture live"),
     summary: bi("브라우저가 지원하는 최신 API와 제작 파이프라인을 어떻게 구현했는지 그대로 공개해요.", "Explore live browser API probes and production engineering recipes."),
     steps: [

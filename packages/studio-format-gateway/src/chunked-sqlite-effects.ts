@@ -1,6 +1,6 @@
 /**
  * `.clip` 레이어 효과 설정(`Layer.LayerEffectInfo`)에서 효과 종류와 켜짐, 테두리 효과의 굵기·색을 읽는다. 효과는 적용하지 않는다.
- * 사실의 출처는 설계 문서 3.11절에 있다: 배치는 CLIP STUDIO PAINT 5.1.5(macOS)의 읽기·쓰기 함수를 Ghidra로 정적 분석해 알아냈고(R1),
+ * 사실의 출처는 설계 문서 3.11절에 있다: 배치는 CLIP STUDIO PAINT 5.1.5(macOS)의 읽기·쓰기 함수를 정적 분석해 알아냈고(R1),
  * CELSYS 공식 샘플의 실제 BLOB 33개(R0)와 바이트 단위로 맞춰 보았다. 디컴파일한 코드는 옮기지 않았고 아래 배치만 자체 표현으로 적었다.
  *
  * 배치(모두 빅엔디언):
@@ -12,7 +12,7 @@
  *   +20 `u32` 고정 농도, +24 `f64` 선 수, +40 각도(12차 개정. 뜻은 제3자 명세 S1의 검증 기록 V6 6장, 자리와 형은 R1과 같다).
  * - 그 뒤 길이 있는 절(`u32 길이`가 그 필드부터 센 절 길이): `EffectTextureMap`(`u32 켜짐`…), `EffectApplyOpacity`, `EffectToneAreaColor`,
  *   `EffectTonePosterize`, `EffectWaterEdge`(`u32` 테두리 종류…), `EffectLine`(`u32 켜짐`…). 길이를 따라 건너뛰므로 새 판이 늘린 칸도 읽을 수 있다.
- * - 16차 개정: 텍스처, 톤의 불투명도 반영과 포스터화 쌍, 수채 경계의 값을 읽는다. 배치는 R1의 쓰기 함수(0x1027e5184)와 같고 R0의 BLOB 33개와
+ * - 16차 개정: 텍스처, 톤의 불투명도 반영과 포스터화 쌍, 수채 경계의 값을 읽는다. 배치는 R1의 쓰기 함수와 같고 R0의 BLOB 33개와
  *   맞춰 보았다. 선 추출은 켜짐만 읽는다(칸 이름은 설계 문서 3.11절).
  * - 19차 개정: 칸 이름을 CSP의 효과 객체 접근 함수 이름(R1의 이름 표)에 맞췄다. 텍스처의 +8은 강도(`EffectRate`), +12는 평균 농도다. 수채 경계
  *   절의 첫 칸은 켜짐이 아니라 테두리 효과의 종류(`EdgeType`)다. CSP는 테두리가 켜져 있을 때 종류가 1이면 수채 경계, 아니면 테두리를 그린다.
@@ -155,7 +155,7 @@ export function parseClipLayerEffectInfo(cell: ClipSqliteValue): ClipLayerEffect
       posterize,
     };
   }
-  // 테두리 효과는 켜짐과 종류로 하나만 정하고 절 순서대로 맨 앞에 둔다(R1: 0x1027ee9d0은 켜져 있을 때 종류가 1이면 수채 경계를 그린다).
+  // 테두리 효과는 켜짐과 종류로 하나만 정하고 절 순서대로 맨 앞에 둔다(R1: 효과 그리기 함수는 켜져 있을 때 종류가 1이면 수채 경계를 그린다).
   const kinds: ClipLayerEffectKind[] = edge?.enabled === true ? [edgeType === 1 ? "water-edge" : "edge", ...enabled] : enabled;
   return { effects: { version, enabled: kinds, edge, tone, textureMap, waterEdge }, issue: null };
 }

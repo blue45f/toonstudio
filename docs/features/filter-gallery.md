@@ -209,7 +209,7 @@ interface StudioFilterGalleryStack {
 공개 강좌 주소를 함께 적었다(강좌는 범위·기본값을 밝히지 않아 범위·기본값은 여기서 정했다).
 
 <!-- gallery-table:start -->
-총 142종 · 예술 효과 17 · 붓 터치 7 · 스케치 16 · 텍스처 6 · 스타일화 9 · 왜곡 12 · 픽셀화 10 · 렌더 15 · 노이즈 6 · 흐림 9 · 색 16 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 8
+총 147종 · 예술 효과 17 · 붓 터치 7 · 스케치 16 · 텍스처 6 · 스타일화 9 · 왜곡 15 · 픽셀화 10 · 렌더 15 · 노이즈 7 · 흐림 10 · 색 16 · 가장자리 3 · 빛과 그림자 4 · 장식 4 · 매핑 8
 
 ### 예술 효과 (`artistic`)
 
@@ -305,7 +305,10 @@ interface StudioFilterGalleryStack {
 | `distort.kaleidoscope` | 만화경 | 중심 둘레의 각도를 거울 반사한 쐐기 하나로 접어 조각 수만큼 회전 대칭인 만화경 무늬를 만듭니다(그림 밖은 가장자리 반복). | GIMP · 만화경 | 조각 수, 각도, 중심 X, 중심 Y | 2.5 |
 | `distort.mirror` | 미러 | 그림의 절반(사분면이면 왼쪽 위 4분의 1)을 반대쪽에 거울처럼 복사해 좌우·상하·사분면 대칭으로 만듭니다. | 사진·그림 앱 공통 · 미러 효과 | 방향 | 0.2 |
 | `distort.chromatic-aberration` | 색수차 | 빨강·파랑 평면을 서로 반대쪽으로 밀어(초록은 제자리) 색이 갈라진 렌즈 테두리를 만들고 이동·확대·원근(맑은 영역·전환) 방식을 고릅니다. 투명 바탕에서는 덮이지 않은 채널을 흰 종이(기본) 또는 빛 없음(검정)으로 봅니다(알파는 세 채널 덮임 중 큰 값, 그림 밖은 가장자리 반복). | Procreate · 색수차(Chromatic Aberration)<br>ibisPaint · 색수차(이동)·(확대)<br>https://help.procreate.com/procreate/handbook/adjustments/chromatic-aberration<br>https://ibispaint.com/lecture/index.jsp?no=88 | 방식, 세기, 중심 X, 중심 Y, 전환, 감쇠, 각도, 거리, 바탕 | 2.2 |
-| `distort.polar-coordinates` | 극좌표 | 직교 → 극좌표는 그림을 가운데를 감싸는 원으로 감고(위쪽이 바깥), 극좌표 → 직교는 그 원을 띠로 폅니다. 위상으로 이음매를 돌리고 여백으로 구멍·틈을 둡니다. | ibisPaint X · 극좌표(Polar Coordinates: 위상·위아래 여백·좌우 여백)<br>Photoshop · 극좌표 | 변환, 위상, 위아래 여백, 좌우 여백 | 2.3 |
+| `distort.polar-coordinates` | 극좌표 | 직교 → 극좌표는 그림을 가운데를 감싸는 원으로 감고(위쪽이 바깥), 극좌표 → 직교는 그 원을 띠로 폅니다. 위상으로 이음매를 돌리고 여백으로 구멍·틈을 둡니다. 구면화는 내접 타원 안을 공 겉면에 비춘 듯 가운데를 부풀립니다(반구 정사영). | ibisPaint X · 극좌표(Polar Coordinates: 위상·위아래 여백·좌우 여백)<br>CLIP STUDIO PAINT · 극좌표(Polar coordinates: 직교 → 극·극 → 직교·구면화)<br>Photoshop · 극좌표 | 변환, 위상, 위아래 여백, 좌우 여백 | 2.3 |
+| `distort.curved-surface` | 곡면 | 그림을 원통이나 공 겉면에 비친 것처럼 휘게 합니다. 세기가 양수면 앞으로 볼록, 음수면 뒤로 오목해지고, 범위를 반지름·모양으로 좁힐 수 있습니다(정규화 거리 r 의 원본을 볼록 (2/π)·asin(r)·오목 sin(r·π/2) 쪽으로 세기만큼). | CLIP STUDIO PAINT · 곡면(Curved surface: 세기·방식·각도·범위·반지름·모양) | 세기, 방식, 원통 각도, 범위, 반지름, 모양, 중심 X, 중심 Y | 3.4 |
+| `distort.panorama` | 파노라마 변환 | 360° 카메라로 찍은 파노라마처럼 원통에 펼쳐 휘게 합니다. 중심축과 나란한 직선은 곧게 남고, 가장자리 빈틈은 확대 배율로 가립니다(원통 각도 θ 의 원본 (tan θ, 높이 ÷ cos θ)). | CLIP STUDIO PAINT · 파노라마 변환(Convert to Panorama: 왜곡·각도·확대 배율) | 왜곡, 중심축 각도, 확대 배율, 중심 X, 중심 Y | 2.3 |
+| `distort.geometric` | 기하 왜곡 | 그림을 렌즈처럼 휘게 합니다. 왜곡이 양수면 가운데가 밖으로 볼록(술통), 음수면 안으로 오목(실패)해지고, 가장자리 빈틈은 확대 배율로 가립니다(원본 반지름 r·(1 − 0.5·d·r²)). | CLIP STUDIO PAINT · 기하 왜곡(Geometric Distortion: 왜곡·확대 배율) | 왜곡, 확대 배율, 중심 X, 중심 Y | 2.3 |
 | `distort.glitch` | 글리치 | 아티팩트(흩어진 줄·어긋난 블록)·웨이브(출렁이는 주사선)·시그널(이어진 줄·흑백/원색 블록)·디버지(색수차·어긋난 줄) 네 방식으로 영상이 고장 난 듯 망가뜨립니다. | Procreate · 글리치(Glitch: Artifact·Wave·Signal·Diverge) | 방식, 글리치, 양, 블록 크기, 확대, 진폭, 주파수, 빨강 이동, 초록 이동, 파랑 이동 | 0.36 |
 
 ### 픽셀화 (`pixelate`)
@@ -353,6 +356,7 @@ interface StudioFilterGalleryStack {
 | `noise.hsv-noise` | HSV 노이즈 | 색상·채도·명도를 따로 정한 폭 안에서 무작위로 흔들어 색 얼룩 같은 노이즈를 만듭니다. | GIMP · HSV 노이즈 | 고정도, 색상 폭, 채도 폭, 명도 폭 | 3.5 |
 | `noise.procedural` | 절차적 노이즈 | 구름·뭉게·능선 양식의 프랙털 노이즈를 크기·옥타브·난류(영역 휨)로 빚어 흑백 또는 채널마다 다른 색으로 원본에 더하거나 덮습니다. | Procreate · 노이즈(Noise)<br>https://help.procreate.com/procreate/handbook/adjustments/adjustments-noise | 양식, 크기, 옥타브, 난류, 채널, 더하기, 양 | 4 |
 | `noise.remove-tones` | 톤 지우기 | 스캔·병합한 원고에서 점 크기 이하로 떨어진 망점(스크린톤 점)을 찾아 흰색·투명으로 지우거나, 점이 덮던 비율의 회색 면으로 바꿉니다. 이어진 선화와 선에 닿은 점은 남깁니다. | CLIP STUDIO PAINT · 톤 삭제(Remove tones: Delete tones / Change tones to grayscale)<br>https://help.clip-studio.com/en-us/manual_en/390_filters/Smart_Tools.htm | 방식, 점 크기, 어두움 문턱 | 0.7 |
+| `noise.smart-smoothing` | 스마트 스무딩 | 키운 그림의 계단 같은 픽셀 결을 매끄럽게 펴고 선은 조금 세웁니다. 세기 약·중·강은 2·3·4배로 키운 그림에 맞추고, 노이즈 제거를 켜면 점 잡음도 걷습니다. | CLIP STUDIO PAINT · 스마트 스무딩(Smart Smoothing: 세기 약·중·강, 노이즈 제거)<br>https://help.clip-studio.com/en-us/manual_en/390_filters/Smart_Tools.htm | 세기, 노이즈 제거, 섞기 | 7.5 |
 
 ### 흐림 (`blur`)
 
@@ -364,6 +368,7 @@ interface StudioFilterGalleryStack {
 | `blur.frosted-glass` | 젖빛 유리 | 픽셀마다 가까운 픽셀을 무작위로 가져와 젖빛 유리 너머로 보는 듯 흐립니다. 보통은 모든 방향, 확대는 가운데에서 바깥 방향, 이동은 각도 방향으로만 퍼뜨립니다. | ibisPaint X · 젖빛 유리(Frosted Glass: 보통·확대·이동) | 종류, 반경, 편차, 각도 | 2.6 |
 | `blur.lens-bokeh` | 렌즈 흐림 | 카메라 렌즈처럼 원·다각형 조리개 모양으로 흐리며, 빛 문턱보다 밝은 곳에 밝기만큼 무게를 더 줘 빛 방울(보케)이 번져 보이게 합니다. | MediBang Paint · 렌즈 블러(Lens Blur: 반경·밝기)<br>ibisPaint X · 렌즈 블러(Lens Blur: 반경·밝기·방향) | 반경, 밝기, 빛 문턱, 조리개, 방향 | 6.5 |
 | `blur.iris` | 아이리스 흐림 | 타원 가운데는 또렷하게 두고 윤곽으로 갈수록 흐려지게 합니다. 타원 밖은 흐림 값만큼 흐려 초점이 맞은 듯 보입니다(선명한 안쪽 비율, 픽셀마다 다른 반경을 누적합 표 상자 흐림 3번으로, 알파 곱 평면). | Photopea · 흐림 갤러리 아이리스 흐림(Blur Gallery: Iris Blur) | 중심 X, 중심 Y, 가로 크기, 세로 크기, 기울기, 선명한 안쪽, 흐림 | 10 |
+| `blur.field` | 필드 흐림 | 핀마다 흐림 값을 정하면 그 사이가 이어서 바뀌며 흐려집니다. 핀이 하나면 그림 전체가 고르게 흐려집니다(픽셀마다 핀까지의 역거리 제곱 가중으로 반경, 아이리스 흐림과 같은 누적합 표 상자 흐림 3번, 알파 곱 평면). | Photopea · 흐림 갤러리 필드 흐림(Blur Gallery: Field Blur) | 핀 수, 핀 1~3 X·Y·흐림 | 10 |
 | `blur.motion` | 움직임 흐림 | 각도 방향 직선을 따라 거리만큼 평균해 움직이는 느낌을 줍니다. 앞으로·뒤로를 고르면 한쪽으로만 꼬리를 끌고, 가운데 무겁게 방식은 원래 자리를 더 남깁니다. | CLIP STUDIO PAINT · 움직임 흐림(Motion blur: 세기·각도·흐림 방향·방식)<br>Procreate · 원근 흐림 방향(Perspective Blur: Directional)<br>https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm | 거리, 각도, 흐림 방향, 방식 | 5.7 |
 | `blur.radial` | 방사 흐림 | 중심에서 뻗는 반직선을 따라 평균해 중심으로 빨려 들거나 튀어나오는 줌 느낌을 줍니다. 바깥쪽·안쪽을 고르면 한쪽으로만 꼬리를 끌고, 중심은 그림 크기의 % 로 옮깁니다. | CLIP STUDIO PAINT · 방사 흐림(Radial blur: 세기·방향·방식·중심)<br>Procreate · 원근 흐림 위치(Perspective Blur: Positional)<br>https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm | 세기, 중심 X, 중심 Y, 방향, 방식 | 16 |
 | `blur.spin` | 회전 흐림 | 중심 둘레의 원·타원 호를 따라 회전각만큼 평균해 도는 느낌을 줍니다. 오른쪽·왼쪽을 고르면 한쪽으로만 꼬리를 끌고, 모양(100% 원)과 기울기로 타원을 정합니다. | CLIP STUDIO PAINT · 회전 흐림(Spin blur: 세기·방향·모양·기울기·중심)<br>https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm | 세기(회전각), 중심 X, 중심 Y, 방향, 모양, 기울기, 방식 | 18.3 |
@@ -451,7 +456,12 @@ interface StudioFilterGalleryStack {
 - 젖빛 유리(`blur.frosted-glass`): ibisPaint X 강좌 [Filter (Blur): Frosted Glass](https://ibispaint.com/lecture/index.jsp?no=112)
   (잡음으로 흐림, 보통·확대·이동, 반경·편차). 이동의 각도는 여기서 더했다.
 - 극좌표(`distort.polar-coordinates`): ibisPaint X 강좌 [Filter (Transform): Polar Coordinates](https://ibispaint.com/lecture/index.jsp?no=131)
-  (극좌표·직교 좌표 변환, 위상, 위아래 여백, 좌우 여백).
+  (극좌표·직교 좌표 변환, 위상, 위아래 여백, 좌우 여백). 구면화는 CLIP STUDIO PAINT 사용 설명서 [Filters](https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm)
+  의 Polar coordinates › Spherize(그림을 공 겉면에 비춘 것처럼)다. 내접 타원·반구 정사영((2/π)·asin(r))은 여기서 정했다.
+- 곡면·파노라마 변환·기하 왜곡(`distort.curved-surface`·`distort.panorama`·`distort.geometric`): CLIP STUDIO PAINT 사용 설명서
+  [Filters](https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm)의 Distort › Curved surface(세기 ±·원통/구면·각도·범위 반지름·모양),
+  Convert to Panorama(왜곡·중심축 각도·확대 배율), Geometric Distortion(왜곡 ±·확대 배율). 캔버스 위 중심 끌기 대신 중심 X·Y 슬라이더로
+  받고, 사상 식(asin·sin 섞기, 원통 투영, r² 반지름 보정)과 값 범위는 여기서 정했다.
 - 평행 돌출(`stylize.parallel-extrude`): ibisPaint X 강좌 [Filter (Style): Extrude](https://ibispaint.com/lecture/index.jsp?no=136)
   (입체화 평행·원근, 깊이와 색). 원근판은 2026-11-29 의 `stylize.perspective-extrude` 다.
 - 물방울(둥글게)(`stylize.waterdrop`): ibisPaint X 강좌 [Filter (Style): Waterdrop (Rounded)](https://ibispaint.com/lecture/index.jsp?no=144)
@@ -465,7 +475,9 @@ interface StudioFilterGalleryStack {
   (반경·밝기·방향). 강좌가 "방향"의 뜻을 밝히지 않아 조리개(다각형) 회전으로 정했고, 빛 문턱·조리개 모양은 여기서 더했다.
 - 아이리스 흐림(`blur.iris`): Photopea 설명서 [Blur Gallery Filter](https://www.photopea.com/learn/blur-gallery)의 Iris Blur(그림 위
   타원, 가운데 흐림 0 에서 윤곽 쪽으로 정한 값까지 서서히 커짐). 캔버스 조절점 대신 슬라이더로 받고, 선명한 안쪽 비율은 여기서
-  더했다. 여러 핀의 필드 흐림·경로 흐림은 아직 없다.
+  더했다. 경로 흐림은 아직 없다.
+- 필드 흐림(`blur.field`): 같은 Photopea 설명서의 Field Blur(흐림 값을 가진 점, 값이 다른 점을 여러 개 두면 고급 흐림). 캔버스
+  조절점 대신 핀 수(1~3)와 핀마다 위치·흐림 슬라이더로 받는다. 핀 사이 보간(역거리 제곱 가중, 짧은 변 기준 거리)은 여기서 정했다.
 - 결정화(`pixelate.crystallize`): CLIP STUDIO PAINT 사용 설명서 [Filters](https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm)
   의 Crystallize(결정·보석 같은 무작위 모자이크, 칸 크기, 무작위도는 0 이면 완전한 격자, 타일링은 텍스처로 이음매 없이 반복되게
   가장자리를 맞춤). 칸은 씨앗점마다 가장 가까운 영역(보로노이)이고 칸 색은 격자 모자이크와 같은 알파 가중 평균이다.
@@ -478,6 +490,12 @@ interface StudioFilterGalleryStack {
   만들고 그리기만 새로 썼다. 위치는 캔버스 위 끌기 대신 % 슬라이더이고, 오류 정정 단계·여백·밝은 칸 칠하기는 여기서 더했다.
   글자 입력을 위해 갤러리 매개변수에 한 줄 글자 칸(`text`, 제어 문자 빼고 최대 글자 수로 자름)을 더했다. "QR Code" 는
   DENSO WAVE INCORPORATED 의 등록상표다.
+- 스마트 스무딩(`noise.smart-smoothing`): CLIP STUDIO PAINT 사용 설명서 [Smart Tools](https://help.clip-studio.com/en-us/manual_en/390_filters/Smart_Tools.htm)
+  의 Smart Smoothing(해상도를 바꾸거나 변형해 키운 그림의 픽셀 노이즈를 줄이고 매끄럽게 함, 세기 약·중·강은 2·3·4배로 키운 그림용,
+  노이즈 제거 선택). 설명서 기능은 학습 모델이지만 여기서는 결정적 근사다. 노이즈 제거를 켜면 3×3 중앙값, 이어서 배율 k 로 넓이
+  평균해 줄이고 Catmull-Rom 큐빅(가장 가까운 두 표본 사이로 잘라 링잉 없음)으로 다시 키운 뒤 반경 ⌈k/2⌉ 상자 흐림 기준
+  언샤프 마스크(40%)로 선을 조금 세운다. 알파를 곱한 값으로 계산하고, 칸 정렬은 그림 왼쪽 위 기준이다. 단계·언샤프 양은 여기서
+  정했다.
 - 톤 지우기(`noise.remove-tones`): CLIP STUDIO PAINT 사용 설명서 [Smart Tools](https://help.clip-studio.com/en-us/manual_en/390_filters/Smart_Tools.htm)
   의 Remove tones(래스터 레이어의 스크린톤을 지우거나 회색으로 바꿈). 설명서 기능은 서버 해석이지만 여기서는 기기 안 연결 성분
   분석(점 크기 이하로 떨어진 어두운 묶음 = 망점)으로 근사한다.

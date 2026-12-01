@@ -76,6 +76,8 @@ describe("studio liquify commercial modes", () => {
       "bloat",
       "crystals",
       "edge",
+      "push-left",
+      "push-right",
     ]);
     expect(new Set(STUDIO_LIQUIFY_MODES).size).toBe(STUDIO_LIQUIFY_MODES.length);
     expect(normalizeStudioLiquifyMode("pinch")).toBe("pinch");
@@ -142,6 +144,39 @@ describe("studio liquify commercial modes", () => {
     // 선 위의 점은 제자리 — 점으로 모으는 오므리기와 다르다.
     expect(vectorAt(edge, 40, 50)).toEqual([0, 0]);
     expect(Math.abs(vectorAt(pinch, 40, 50)[0])).toBeGreaterThan(0);
+  });
+
+  it("왼쪽·오른쪽 밀기는 밀기 변위를 획 진행 방향의 왼쪽·오른쪽으로 90° 돌린다(CSP Push left·right)", () => {
+    const stroke = [{ x: 30, y: 50 }, { x: 70, y: 50 }];
+    const push = buildLiquifyDisplacementField(stroke, 20, 1, 100, 100, { mode: "push" })!;
+    const left = buildLiquifyDisplacementField(stroke, 20, 1, 100, 100, { mode: "push-left" })!;
+    const right = buildLiquifyDisplacementField(stroke, 20, 1, 100, 100, { mode: "push-right" })!;
+    // 오른쪽(+x)으로 그은 획: 왼쪽은 화면 위(−y), 오른쪽은 화면 아래(+y)다.
+    const [leftX, leftY] = vectorAt(left, 50, 50);
+    const [rightX, rightY] = vectorAt(right, 50, 50);
+    expect(leftY).toBeLessThan(0);
+    expect(rightY).toBeGreaterThan(0);
+    expect(Math.abs(leftX)).toBeLessThan(1e-6);
+    expect(Math.abs(rightX)).toBeLessThan(1e-6);
+    // 같은 dab·가중치를 쓰므로 모든 칸이 밀기 벡터 (x, y) 를 (y, −x)·(−y, x) 로 돌린 값과 같다.
+    for (const field of [left, right]) {
+      expect([field.originX, field.originY, field.width, field.height])
+        .toEqual([push.originX, push.originY, push.width, push.height]);
+    }
+    for (let index = 0; index < push.dx.length; index += 1) {
+      expect(left.dx[index]).toBeCloseTo(push.dy[index]!, 5);
+      expect(left.dy[index]).toBeCloseTo(-push.dx[index]!, 5);
+      expect(right.dx[index]).toBeCloseTo(-push.dy[index]!, 5);
+      expect(right.dy[index]).toBeCloseTo(push.dx[index]!, 5);
+    }
+    // 위로(−y) 그으면 왼쪽 밀기는 화면 왼쪽(−x)으로 민다.
+    const upward = buildLiquifyDisplacementField([{ x: 50, y: 70 }, { x: 50, y: 30 }], 20, 1, 100, 100, { mode: "push-left" })!;
+    expect(vectorAt(upward, 50, 50)[0]).toBeLessThan(0);
+  });
+
+  it.each<StudioLiquifyMode>(["push-left", "push-right"])("%s 도 방향이 필요해 이동 없는 한 점은 null 이다", (mode) => {
+    expect(buildLiquifyDisplacementField([center], 12, 0.5, 100, 100, { mode })).toBeNull();
+    expect(buildLiquifyDisplacementField([center, { x: 56, y: 50 }], 12, 0.5, 100, 100, { mode })).not.toBeNull();
   });
 
   it.each<StudioLiquifyMode>([

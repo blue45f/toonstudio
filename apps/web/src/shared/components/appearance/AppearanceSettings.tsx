@@ -1,4 +1,4 @@
-import { Check, Monitor, RotateCcw, Sparkles } from "lucide-react";
+import { Check, Monitor, Palette, RotateCcw } from "lucide-react";
 import { useId, useState } from "react";
 
 import { CreatorExperienceModeSwitch } from "@/shared/components/CreatorExperienceModeSwitch";
@@ -127,7 +127,7 @@ export function AppearanceSettings({ initialScope = "site" }: { initialScope?: A
             return (
               <section className="appearance-theme-group" data-theme-group={group} key={group} aria-labelledby={`${id}-${group}`}>
                 <header className="appearance-theme-group-heading">
-                  <h3 id={`${id}-${group}`}>{group === "signature" && <Sparkles size={15} aria-hidden />}{copy.title}</h3>
+                  <h3 id={`${id}-${group}`}>{group === "signature" && <Palette size={15} aria-hidden="true" />}{copy.title}</h3>
                   <p>{copy.description}</p>
                 </header>
                 <div className="appearance-grid">

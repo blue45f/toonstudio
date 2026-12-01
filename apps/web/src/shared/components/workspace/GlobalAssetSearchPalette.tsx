@@ -3,11 +3,11 @@ import {
   Box,
   Brush,
   CornerDownLeft,
+  Grid2x2,
   Layers,
   Music,
   Search,
   ShieldCheck,
-  Sparkles,
   UserRound,
   X,
 } from "lucide-react";
@@ -52,7 +52,7 @@ function CategoryGlyph({ category }: { readonly category: GlobalAssetCatalogEntr
     case "3d-hero": return <Box size={15} strokeWidth={1.8} aria-hidden="true" />;
     case "background": return <Layers size={15} strokeWidth={1.8} aria-hidden="true" />;
     case "brush": return <Brush size={15} strokeWidth={1.8} aria-hidden="true" />;
-    case "texture": return <Sparkles size={15} strokeWidth={1.8} aria-hidden="true" />;
+    case "texture": return <Grid2x2 size={15} strokeWidth={1.8} aria-hidden="true" />;
     case "pose": return <UserRound size={15} strokeWidth={1.8} aria-hidden="true" />;
     case "sfx": return <Music size={15} strokeWidth={1.8} aria-hidden="true" />;
   }

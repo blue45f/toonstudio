@@ -44,6 +44,29 @@ describe("Studio vector-only retouch gesture journal", () => {
     expect(canApplyStudioPendingRasterRetouchGesture(released, points)).toBe(true);
   });
 
+  it("liquify push-left/right need a direction like push, so a single tap never replays", () => {
+    for (const liquifyMode of ["push", "push-left", "push-right", "pinch"] as const) {
+      const started = beginStudioPendingRasterRetouchGesture({
+        liquifyMode,
+        pageId: "page-1",
+        point: { x: 20, y: 40 },
+        pointer: { pointerId: 3, pointerType: "pen", pressure: 0.5 },
+        runId: 4,
+        tool: "liquify",
+      });
+      expect(started).not.toBeNull();
+      if (!started) return;
+      const released = endStudioPendingRasterRetouchGesture(
+        started,
+        { pointerId: 3, pointerType: "pen", pressure: 0.5 },
+        { cancelled: false },
+      );
+      const points = normalizeStudioPendingRasterRetouchGesture(released, frame);
+      expect(points).toHaveLength(1);
+      expect(canApplyStudioPendingRasterRetouchGesture(released, points)).toBe(liquifyMode === "pinch");
+    }
+  });
+
   it("detaches a finalized point snapshot from its single-owner mutable journal", () => {
     const started = beginStudioPendingRasterRetouchGesture({
       liquifyMode: "push",

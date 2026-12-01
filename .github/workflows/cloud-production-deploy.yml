@@ -569,3 +569,22 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/lib/deploy-manifest-briefing.mjs --write-step-summary
+
+      - name: Evaluate multi-AI 4-state lifecycle & conditional optional deploy lanes
+        if: always()
+        shell: bash
+        env:
+          RESOLVED_MODE: ${{ needs.verify-release-gate.outputs.resolved_mode }}
+          RELEASE_SHA: ${{ needs.verify-release-gate.outputs.release_sha }}
+          WEB_SHA: ${{ needs.cloudflare-web.outputs.web_sha }}
+          API_SHA: ${{ needs.deploy-onpod-api.outputs.api_sha }}
+          PREVIOUS_WORKER_VERSION_ID: ${{ needs.cloudflare-web.outputs.previous_worker_version_id }}
+          PREVIOUS_API_IMAGE: ${{ needs.deploy-onpod-api.outputs.previous_api_image }}
+          SMOKE_STATUS: ${{ steps.post_smoke.outcome }}
+          ENABLE_B2_MIRROR: ${{ vars.ENABLE_B2_MIRROR }}
+          ENABLE_READ_SHARDS_PUBLISH: ${{ vars.ENABLE_READ_SHARDS_PUBLISH }}
+          ENABLE_TURSO_READ_SYNC: ${{ vars.ENABLE_TURSO_READ_SYNC }}
+          ENABLE_DENO_LANE: ${{ vars.ENABLE_DENO_LANE }}
+        run: |
+          set -euo pipefail
+          node scripts/check-multi-ai-deploy-lifecycle.mjs --check --plan-optional-lanes --write-summary

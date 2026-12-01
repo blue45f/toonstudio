@@ -51,6 +51,8 @@ export interface StudioShadingLightBallOverlayProps {
   readonly onClose?: () => void;
   readonly disabled?: boolean;
   readonly className?: string;
+  /** false면 구면/방향광 단추와 M 키를 숨긴다(자동 명암 패널은 맨 위 "형태 읽기"가 형태를 정한다). 기본 true. */
+  readonly modelToggle?: boolean;
 }
 
 const TRANSITION_CLASS =
@@ -200,6 +202,7 @@ export function StudioShadingLightBallOverlay({
   onClose,
   disabled = false,
   className,
+  modelToggle = true,
 }: StudioShadingLightBallOverlayProps): ReactElement {
   const gradId = useId().replace(/:/g, "");
   const sphereRef = useRef<HTMLDivElement | null>(null);
@@ -215,7 +218,7 @@ export function StudioShadingLightBallOverlay({
   const azimuthDeg = normalizeAzimuthDeg(value.azimuthDeg);
   const elevationDeg = clampElevationDeg(value.elevationDeg);
   const rimLightStrength = Math.round(clamp(value.rimLightStrength, 0, 100));
-  const isSpherical = value.shadingModel === "spherical-volume";
+  const isSpherical = value.shadingModel !== "linear";
   const anchorX = clamp(value.anchorX ?? 0.5, 0.08, 0.92);
   const anchorY = clamp(value.anchorY ?? 0.42, 0.1, 0.9);
 
@@ -288,6 +291,7 @@ export function StudioShadingLightBallOverlay({
       onClose();
       return;
     }
+    if (!modelToggle && (event.key === "m" || event.key === "M")) return;
     const patch = stepLightBallByKey(
       {
         azimuthDeg,
@@ -396,6 +400,7 @@ export function StudioShadingLightBallOverlay({
       ) : null}
 
       {/* 구면 / 방향광 모드 전환 — 44px 터치 타깃 */}
+      {modelToggle ? (
       <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="광원 형태 선택">
         <button
           type="button"
@@ -432,6 +437,7 @@ export function StudioShadingLightBallOverlay({
           <span>방향광</span>
         </button>
       </div>
+      ) : null}
 
       {/* 인터랙티브 3D 구면 광원 볼 트랙 */}
       <div className="flex flex-col items-center gap-2">
@@ -444,7 +450,7 @@ export function StudioShadingLightBallOverlay({
           aria-valuemin={0}
           aria-valuemax={360}
           aria-valuenow={azimuthDeg}
-          aria-valuetext={`방위각 ${azimuthDeg}도, 고도각 ${elevationDeg}도, ${modeLabel}, 림라이트 ${rimLightStrength}%`}
+          aria-valuetext={`방위각 ${azimuthDeg}도, 고도각 ${elevationDeg}도, ${modelToggle ? `${modeLabel}, ` : ""}림라이트 ${rimLightStrength}%`}
           data-testid="shading-light-ball-track"
           data-dragging={draggingSphere ? "true" : "false"}
           onPointerDown={handleSpherePointerDown}
@@ -640,7 +646,7 @@ export function StudioShadingLightBallOverlay({
       </label>
 
       <p className="text-[0.68rem] leading-relaxed text-fg-3">
-        구를 드래그하거나 방향키(←→ 방위, ↑↓ 고도, M 전환, [/] 림라이트)로 광원을 바로 조절할 수 있어요.
+        구를 드래그하거나 방향키(←→ 방위, ↑↓ 고도{modelToggle ? ", M 전환" : ""}, [/] 림라이트)로 광원을 바로 조절할 수 있어요.
       </p>
     </div>
   );

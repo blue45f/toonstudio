@@ -7,10 +7,10 @@ import {
   Compass,
   FileCode2,
   Minus,
-  Sparkles,
   Star,
+  Target,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 
 import {
   CAPABILITY_STATUS_META,
@@ -43,7 +43,7 @@ function StatusIcon({ status }: { readonly status: CapabilityStatus }) {
     case "partial":
       return <Clock size={14} className="shrink-0 text-warn" aria-hidden="true" />;
     case "target":
-      return <Sparkles size={14} className="shrink-0 text-cool" aria-hidden="true" />;
+      return <Target size={14} className="shrink-0 text-cool" aria-hidden="true" />;
     case "native-strength":
       return <Star size={14} className="shrink-0 text-cool" aria-hidden="true" />;
     case "limited":
@@ -81,6 +81,9 @@ function StatusBadge({
   );
 }
 
+const FOCUS_RING_CLASS =
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-transparent focus-visible:ring-2 focus-visible:ring-accent";
+
 function EvidenceBlock({
   criterion,
   locale,
@@ -101,7 +104,10 @@ function EvidenceBlock({
         onClick={onToggle}
         aria-expanded={expanded}
         data-testid={`compare-evidence-toggle-${criterion.id}`}
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className={cn(
+          "inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-accent transition-colors hover:bg-raised",
+          FOCUS_RING_CLASS,
+        )}
       >
         <FileCode2 size={14} aria-hidden="true" />
         <span>
@@ -206,6 +212,8 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
   const [expandedEvidenceIds, setExpandedEvidenceIds] = useState<ReadonlySet<string>>(
     () => new Set(["spectral-pigment-km7"]),
   );
+  const [minToolNotice, setMinToolNotice] = useState(false);
+  const tabRefs = useRef<Partial<Record<ComparisonAxisId, HTMLButtonElement | null>>>({});
 
   const activeAxis = getComparisonAxis(activeAxisId);
   const visibleProfiles = [
@@ -218,12 +226,17 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
     if (!group) return;
     setFocusGroupId(groupId);
     setSelectedOthers(group.competitors);
+    setMinToolNotice(false);
   }
 
   function handleToggleCompetitor(id: CompetitorId) {
     if (id === "toonstudio") return;
     const exists = selectedOthers.includes(id);
-    if (exists && selectedOthers.length <= 1) return;
+    if (exists && selectedOthers.length <= 1) {
+      setMinToolNotice(true);
+      return;
+    }
+    setMinToolNotice(false);
     const next = exists
       ? selectedOthers.filter((item) => item !== id)
       : [...selectedOthers, id];
@@ -234,6 +247,22 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
         && group.competitors.every((item) => next.includes(item)),
     );
     setFocusGroupId(matchingGroup?.id ?? "all");
+  }
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) {
+    const total = COMPARISON_AXES.length;
+    let nextIndex = -1;
+    if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % total;
+    else if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + total) % total;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = total - 1;
+    if (nextIndex < 0) return;
+
+    const targetAxis = COMPARISON_AXES[nextIndex];
+    if (!targetAxis) return;
+    event.preventDefault();
+    setActiveAxisId(targetAxis.id);
+    tabRefs.current[targetAxis.id]?.focus();
   }
 
   function handleToggleEvidence(criterionId: string) {
@@ -253,7 +282,7 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="font-display text-xs font-bold tracking-[0.12em] text-accent uppercase">
+          <p className="font-display text-xs font-bold tracking-[0.06em] text-accent uppercase">
             {locale === "ko" ? "5-AXIS CAPABILITY MATRIX" : "5-AXIS CAPABILITY MATRIX"}
           </p>
           <h2
@@ -266,6 +295,7 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
           </h2>
         </div>
         <div
+          role="group"
           className="flex flex-wrap items-center gap-2 text-xs text-fg-3"
           aria-label={locale === "ko" ? "상태 범례" : "Status legend"}
         >
@@ -284,20 +314,24 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
         aria-label={locale === "ko" ? "비교 영역 선택" : "Select comparison axis"}
         className="mt-5 flex flex-wrap gap-2 border-b border-line/70 pb-4"
       >
-        {COMPARISON_AXES.map((axis) => {
+        {COMPARISON_AXES.map((axis, index) => {
           const selected = axis.id === activeAxisId;
           return (
             <button
               key={axis.id}
+              ref={(node) => { tabRefs.current[axis.id] = node; }}
               type="button"
               role="tab"
               id={`compare-tab-${axis.id}`}
+              tabIndex={selected ? 0 : -1}
               aria-selected={selected}
               aria-controls={`compare-panel-${axis.id}`}
               data-testid={`compare-axis-tab-${axis.id}`}
               onClick={() => setActiveAxisId(axis.id)}
+              onKeyDown={(event) => handleTabKeyDown(event, index)}
               className={cn(
-                "inline-flex min-h-11 items-center rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                "inline-flex min-h-11 items-center rounded-xl border px-3.5 py-2 text-sm font-semibold transition-colors",
+                FOCUS_RING_CLASS,
                 selected
                   ? "border-accent bg-accent-soft text-accent"
                   : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
@@ -328,7 +362,8 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
                   data-testid={`compare-group-${group.id}`}
                   onClick={() => handleSelectFocusGroup(group.id)}
                   className={cn(
-                    "inline-flex min-h-11 items-center rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                    "inline-flex min-h-11 items-center rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
+                    FOCUS_RING_CLASS,
                     active
                       ? "border-accent bg-accent-soft text-accent"
                       : "border-line bg-card text-fg-2 hover:border-line-strong hover:text-fg",
@@ -350,18 +385,22 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
           <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={locale === "ko" ? "비교 도구 선택" : "Toggle compared tools"}>
             {OTHER_COMPETITORS.map((profile) => {
               const selected = selectedOthers.includes(profile.id);
+              const isLastSelected = selected && selectedOthers.length <= 1;
               return (
                 <button
                   key={profile.id}
                   type="button"
                   aria-pressed={selected}
+                  aria-disabled={isLastSelected || undefined}
                   data-testid={`compare-tool-toggle-${profile.id}`}
                   onClick={() => handleToggleCompetitor(profile.id)}
                   className={cn(
-                    "inline-flex min-h-11 items-center rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                    "inline-flex min-h-11 items-center rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors",
+                    FOCUS_RING_CLASS,
                     selected
                       ? "border-line-strong bg-raised text-fg"
                       : "border-line/70 bg-card/50 text-fg-3 hover:text-fg-2",
+                    isLastSelected && "cursor-not-allowed opacity-85",
                   )}
                 >
                   {profile.name}
@@ -369,6 +408,17 @@ export function CompetitorComparisonMatrix({ locale }: CompetitorComparisonMatri
               );
             })}
           </div>
+          <p
+            role="status"
+            aria-live="polite"
+            className={minToolNotice ? "mt-2 text-xs font-medium text-warn" : "sr-only"}
+          >
+            {minToolNotice
+              ? (locale === "ko"
+                  ? "비교하려면 ToonStudio 외에 최소 1개 도구를 선택해 두어야 해요."
+                  : "Keep at least one competitor selected alongside ToonStudio.")
+              : ""}
+          </p>
         </div>
       </div>
 

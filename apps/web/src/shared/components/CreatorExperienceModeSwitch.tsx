@@ -1,4 +1,4 @@
-import { LayoutDashboard, Sparkles } from "lucide-react";
+import { Boxes, LayoutDashboard, type LucideIcon } from "lucide-react";
 
 import { useI18n } from "@/shared/lib/i18n";
 import {
@@ -6,9 +6,9 @@ import {
   type CreatorExperienceMode,
 } from "@/shared/lib/creator-experience-mode";
 
-const OPTIONS: readonly { mode: CreatorExperienceMode; ko: string; en: string; icon: typeof Sparkles }[] = [
+const OPTIONS: readonly { mode: CreatorExperienceMode; ko: string; en: string; icon: LucideIcon }[] = [
   { mode: "classic", ko: "목록 보기", en: "List view", icon: LayoutDashboard },
-  { mode: "virtual-studio", ko: "공간 보기", en: "Space view", icon: Sparkles },
+  { mode: "virtual-studio", ko: "공간 보기", en: "Space view", icon: Boxes },
 ];
 
 export function CreatorExperienceModeSwitch({

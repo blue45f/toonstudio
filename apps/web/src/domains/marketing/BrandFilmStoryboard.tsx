@@ -1,6 +1,6 @@
-import { ArrowRight, BookOpen, Brush, Clapperboard, Rocket, Sparkles, type LucideIcon } from "lucide-react";
+import { ArrowRight, BookOpen, Brush, Clapperboard, Film, Pause, Play, Rocket, type LucideIcon } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import Link from "@/shared/navigation/router-link";
 import {
@@ -29,7 +29,7 @@ interface Chapter {
   readonly href: string;
 }
 
-const CHAPTERS: readonly Chapter[] = [
+const CHAPTERS: readonly [Chapter, ...Chapter[]] = [
   {
     id: "imagine",
     icon: BookOpen,
@@ -39,7 +39,7 @@ const CHAPTERS: readonly Chapter[] = [
     image960: "/brand/atelier-process-960.webp",
     title: { ko: "아이디어를 첫 장면으로", en: "Turn an idea into a first scene" },
     body: {
-      ko: "기획과 대본을 완벽하게 준비한 뒤 시작할 필요가 없어요. 지금 가진 아이디어에서 바로 장면과 컷으로 이어가요.",
+      ko: "기획과 대본을 처음부터 다 준비한 뒤 시작할 필요가 없어요. 지금 가진 아이디어에서 바로 장면과 컷으로 이어가요.",
       en: "You do not need a perfect plan first. Start from the material you have and move directly into scenes and panels.",
     },
     action: { ko: "기획에서 시작", en: "Start planning" },
@@ -96,6 +96,8 @@ const COPY = {
     visualAlt: "ToonStudio Remotion 브랜드 필름 챕터를 설명하는 비주얼",
     chapterLabel: "영상 챕터",
     clipBadge: "생성형 AI 배경 영상",
+    pauseBackdrop: "배경 영상 일시정지",
+    playBackdrop: "배경 영상 재생",
   },
   en: {
     eyebrow: "4 SCENES · STORYBOARD",
@@ -104,6 +106,8 @@ const COPY = {
     visualAlt: "Visual explaining a ToonStudio Remotion brand-film chapter",
     chapterLabel: "Film chapters",
     clipBadge: "AI-generated backdrop",
+    pauseBackdrop: "Pause backdrop video",
+    playBackdrop: "Play backdrop video",
   },
 } as const;
 
@@ -125,12 +129,28 @@ export function BrandFilmStoryboard() {
   const copy = translateParallelBilingualCopy(t, "brandFilmStoryboard", COPY);
   const reducedMotion = useReducedMotion();
   const [activeId, setActiveId] = useState<ChapterId>("imagine");
-  const active = CHAPTERS.find((chapter) => chapter.id === activeId) ?? CHAPTERS[0];
+  const [videoPaused, setVideoPaused] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const active: Chapter = CHAPTERS.find((chapter) => chapter.id === activeId) ?? CHAPTERS[0];
   const activeTitle = translateBilingualText(t, `brandFilmStoryboard.chapter.${active.id}.title`, active.title);
   const activeBody = translateBilingualText(t, `brandFilmStoryboard.chapter.${active.id}.body`, active.body);
   const activeAction = translateBilingualText(t, `brandFilmStoryboard.chapter.${active.id}.action`, active.action);
   const ActiveIcon = active.icon;
   const activeClip = brandFilmSceneClip(active.id);
+  const isVideoPaused = Boolean(reducedMotion) || videoPaused;
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (isVideoPaused) {
+      video.pause();
+    } else {
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        void playPromise.catch(() => undefined);
+      }
+    }
+  }, [isVideoPaused, active.id]);
 
   return (
     <section className="brand-film-storyboard" aria-labelledby="brand-film-storyboard-title">
@@ -143,7 +163,7 @@ export function BrandFilmStoryboard() {
       </header>
 
       <div className="brand-film-storyboard__layout">
-        <nav className="brand-film-storyboard__chapters" aria-label={copy.chapterLabel}>
+        <div role="group" className="brand-film-storyboard__chapters" aria-label={copy.chapterLabel}>
           {CHAPTERS.map((chapter, index) => {
             const Icon = chapter.icon;
             const selected = chapter.id === active.id;
@@ -161,7 +181,7 @@ export function BrandFilmStoryboard() {
               </button>
             );
           })}
-        </nav>
+        </div>
 
         <div className="brand-film-storyboard__stage">
           <AnimatePresence mode="wait" initial={false}>
@@ -188,7 +208,8 @@ export function BrandFilmStoryboard() {
               {activeClip ? (
                 <div className="brand-film-storyboard__detail-media" aria-hidden="true">
                   <video
-                    autoPlay
+                    ref={videoRef}
+                    autoPlay={!isVideoPaused}
                     muted
                     loop
                     playsInline
@@ -205,10 +226,23 @@ export function BrandFilmStoryboard() {
               <p>{activeBody}</p>
               <Link href={active.href}>{activeAction}<ArrowRight size={15} aria-hidden="true" /></Link>
               {activeClip ? (
-                <span className="brand-film-storyboard__clip-badge">
-                  <Sparkles size={13} aria-hidden="true" />
-                  {copy.clipBadge}
-                </span>
+                <div className="brand-film-storyboard__clip-controls">
+                  <span className="brand-film-storyboard__clip-badge">
+                    <Film size={13} aria-hidden="true" />
+                    {copy.clipBadge}
+                  </span>
+                  {!reducedMotion ? (
+                    <button
+                      type="button"
+                      className="brand-film-storyboard__clip-toggle"
+                      aria-pressed={videoPaused}
+                      onClick={() => setVideoPaused((prev) => !prev)}
+                    >
+                      {videoPaused ? <Play size={13} aria-hidden="true" /> : <Pause size={13} aria-hidden="true" />}
+                      <span>{videoPaused ? copy.playBackdrop : copy.pauseBackdrop}</span>
+                    </button>
+                  ) : null}
+                </div>
               ) : null}
             </motion.div>
           </AnimatePresence>

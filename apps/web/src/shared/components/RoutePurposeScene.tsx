@@ -1,6 +1,6 @@
 import { WORKFLOW_BY_ROUTE_KIND } from "./site-experience/workflow-route-art";
 import { workflowIllustrationSource, workflowIllustrationSources } from "./site-experience/workflow-illustration";
-import { BadgeCheck, Box, Boxes, Brush, CalendarClock, Compass, FolderKanban, Gamepad2, GraduationCap, Layers3, MessageCircleMore, Pause, Play, ScanSearch, ShieldCheck, Sparkles, Workflow, type LucideIcon } from "lucide-react";
+import { BadgeCheck, Box, Boxes, Brush, CalendarClock, Compass, FolderKanban, Gamepad2, GraduationCap, Layers3, MessageCircleMore, Pause, Play, ScanSearch, ShieldCheck, Workflow, type LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useAtelierMotion } from "./site-experience/use-atelier-motion";
 import { useT } from "@/shared/lib/i18n";
@@ -150,7 +150,7 @@ export function RoutePurposeScene({
         aria-label={copyLocale === "ko" ? `${title} 화면 안내` : `${title} page guide`}
       >
         <div className="route-purpose-scene__copy">
-          <p className="route-purpose-scene__eyebrow"><Sparkles size={14} aria-hidden="true" />{profile.eyebrow[copyLocale]}</p>
+          <p className="route-purpose-scene__eyebrow"><Compass size={14} aria-hidden="true" />{profile.eyebrow[copyLocale]}</p>
           <h2>{title}</h2>
           <p className="route-purpose-scene__purpose">{purpose}</p>
           <div className="route-purpose-scene__meta" aria-label={copyLocale === "ko" ? "페이지 사용 범위" : "Page scope"}>

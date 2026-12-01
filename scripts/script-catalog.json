@@ -1,0 +1,267 @@
+{
+  "schemaVersion": "toonstudio.script-catalog.v1",
+  "status": "current",
+  "updatedAt": "2026-12-01",
+  "policy": {
+    "packageScriptsEntrypoint": "pnpm run scripts:help",
+    "integrityGate": "pnpm run check:package-scripts-catalog",
+    "hygieneGate": "pnpm run audit:repo-hygiene:check",
+    "rootCompatibilityNote": "기존 scripts/*.{mjs,mts,ts,py,sh} 경로는 CI 워크플로·package.json·계약 테스트가 직접 호출하므로 임의 이동하지 않고 6대 기능 카테고리와 하위 디렉터리 카탈로그로 색인한다."
+  },
+  "categories": [
+    {
+      "id": "deploy-auth",
+      "title": "배포 · 인증 · 클라우드 인프라",
+      "summary": "Cloudflare Static/R2/Apex/Realtime/Analytics 및 서울 onpod 수동 배포·사전 점검·인증 동기화·원점 스모크",
+      "recommendedCommands": [
+        "pnpm run deploy:doctor -- --json",
+        "pnpm run deploy:verify",
+        "pnpm run deploy:preflight",
+        "pnpm run deploy:web:dry-run",
+        "pnpm run deploy:status:origin"
+      ],
+      "entrypoints": [
+        "scripts/dispatch-cloud-deploy.mjs",
+        "scripts/deploy-cloudflare-static.mjs",
+        "scripts/setup-deploy-auth.mjs",
+        "scripts/deployment-preflight.mjs",
+        "scripts/verify-free-infrastructure-policy.mjs",
+        "scripts/verify-render-core-origin.mjs",
+        "scripts/verify-production-post-deploy-smoke.mjs"
+      ]
+    },
+    {
+      "id": "architecture-ratchet",
+      "title": "아키텍처 · 래칫 · 저장소 위생",
+      "summary": "모노레포 경계·레이아웃·800줄 파일 크기·Studio 진입 그래프·고아 코드·카탈로그 무결성·저장소 위생 게이트",
+      "recommendedCommands": [
+        "pnpm run validate:architecture",
+        "pnpm run validate:app-boundaries",
+        "pnpm run validate:source-layout",
+        "pnpm run check:package-scripts-catalog",
+        "pnpm run audit:repo-hygiene:check"
+      ],
+      "entrypoints": [
+        "scripts/validate-architecture.mjs",
+        "scripts/validate-source-layout.mjs",
+        "scripts/validate-app-boundaries.mjs",
+        "scripts/check-source-file-size.mjs",
+        "scripts/check-studio-eager-graph.mjs",
+        "scripts/check-unconnected-code.mjs",
+        "scripts/check-package-scripts-catalog.mjs",
+        "scripts/audit-repo-hygiene.mjs"
+      ]
+    },
+    {
+      "id": "typecheck-build-bundle",
+      "title": "타입 · 빌드 · 번들 · 공급망",
+      "summary": "샤드 타입체크, 변경 파일 린트, 번들·Remotion 청크 예산, 정적 CSP, 제3자 고지서 및 워크스페이스 링크 검증",
+      "recommendedCommands": [
+        "pnpm run lint:quick",
+        "pnpm run typecheck",
+        "pnpm run build",
+        "pnpm run check:studio-bundle",
+        "pnpm run verify:csp",
+        "pnpm run audit:licenses"
+      ],
+      "entrypoints": [
+        "scripts/typecheck-shards.mjs",
+        "scripts/type-coverage-shards.mjs",
+        "scripts/lint-changed.mjs",
+        "scripts/check-studio-bundle.mjs",
+        "scripts/check-product-tour-remotion-chunks.mjs",
+        "scripts/verify-static-csp.mjs",
+        "scripts/generate-third-party-notices.mjs",
+        "scripts/verify-pnpm-lockfile.mjs",
+        "scripts/verify-workspace-package-links.mjs"
+      ]
+    },
+    {
+      "id": "studio-3d-blender",
+      "title": "스튜디오 · 2D/3D 엔진 · 블렌더",
+      "summary": "WebGPU·Hokusai WASM·브러시·필터·BG3D·VRM 자산 복구·렌더러 역할 원장·Blender 5.x 헤드리스 파이프라인",
+      "recommendedCommands": [
+        "pnpm run verify:studio-engine",
+        "pnpm run verify:studio-brushes",
+        "pnpm run verify:studio-hokusai-wasm",
+        "pnpm run verify:studio-3d-web-authoring",
+        "pnpm run check:studio-vrm-assets",
+        "pnpm run verify:toolchain-coverage"
+      ],
+      "entrypoints": [
+        "scripts/verify-studio-engine.mjs",
+        "scripts/verify-studio-brushes.mts",
+        "scripts/verify-studio-hokusai-wasm.mjs",
+        "scripts/verify-studio-bg3d-webgpu-engine.mjs",
+        "scripts/repair-studio-vrm-models.ts",
+        "scripts/studio-toolchain-check.ts",
+        "scripts/generate-studio-renderer-roles.mts"
+      ]
+    },
+    {
+      "id": "test-qa",
+      "title": "테스트 · QA · 로컬 풀스택",
+      "summary": "변경분 단위 테스트, PostgreSQL/Redis 통합 러너, 로컬 풀스택 기동·시드·스모크, 시각 UX 및 접근성 회귀 감사",
+      "recommendedCommands": [
+        "pnpm run test:fast",
+        "pnpm run local:test:check",
+        "pnpm run test:a11y",
+        "pnpm run test:collab-stability",
+        "pnpm run audit:sitewide-visual-ux"
+      ],
+      "entrypoints": [
+        "scripts/run-changed-unit-tests.mjs",
+        "scripts/run-postgres-integration-tests.mjs",
+        "scripts/run-redis-integration-tests.mjs",
+        "scripts/local-test-stack.mjs",
+        "scripts/verify-local-full-stack.mjs",
+        "scripts/audit-sitewide-visual-ux.mjs"
+      ]
+    },
+    {
+      "id": "docs-harness",
+      "title": "문서 · 하네스 · 카탈로그 · 보안 스캔",
+      "summary": "에이전트 하네스 무결성, 관리 문서 권위·링크 검증, 스크립트 탐색 CLI, 매뉴얼·i18n·작품 카탈로그 생성, Secretlint",
+      "recommendedCommands": [
+        "pnpm run harness:doctor",
+        "pnpm run harness:check",
+        "pnpm run scripts:help",
+        "pnpm run validate:documentation",
+        "pnpm run verify:studio-manual-docs",
+        "pnpm run quality:secrets:changed"
+      ],
+      "entrypoints": [
+        "scripts/agent-harness.mjs",
+        "scripts/validate-documentation.mjs",
+        "scripts/repo-scripts-catalog.mjs",
+        "scripts/generate-studio-manual.mjs",
+        "scripts/generate-i18n-builtins.mjs",
+        "scripts/build-static-catalog.ts",
+        "scripts/secretlint-files.mjs",
+        "scripts/prepare-git-hooks.mjs"
+      ]
+    }
+  ],
+  "directories": [
+    {
+      "path": "scripts/lib/",
+      "category": "architecture-ratchet",
+      "status": "active",
+      "purpose": "배포·래칫·위생 스캐너·번들·브라우저 하네스가 공유하는 재사용 순수 모듈"
+    },
+    {
+      "path": "scripts/blender/",
+      "category": "studio-3d-blender",
+      "status": "active",
+      "purpose": "Blender 5.x 헤드리스 3D 캐릭터·배경·UV·GLB 생성 및 시각 검증 파이프라인"
+    },
+    {
+      "path": "scripts/ux-audit/",
+      "category": "test-qa",
+      "status": "active",
+      "purpose": "멀티 라우트 시각·접근성·카피 UX 자동 감사 하니스"
+    },
+    {
+      "path": "scripts/local-fullstack/",
+      "category": "test-qa",
+      "status": "active",
+      "purpose": "격리 PostgreSQL·API·Web 로컬 풀스택 기동·시드·스모크 러너"
+    },
+    {
+      "path": "scripts/crawlers/",
+      "category": "docs-harness",
+      "status": "active",
+      "purpose": "수동 작품 카탈로그·연관 정보 수집 모듈(자동 스케줄 워크플로 금지)"
+    },
+    {
+      "path": "scripts/seed/",
+      "category": "test-qa",
+      "status": "active",
+      "purpose": "개발·마켓플레이스·페르소나용 DB 시드 스크립트"
+    },
+    {
+      "path": "scripts/dontdraw/",
+      "category": "studio-3d-blender",
+      "status": "active",
+      "purpose": "승인 에셋 인테이크 및 권리·무결성 경계 검증 스크립트"
+    },
+    {
+      "path": "scripts/qa/",
+      "category": "test-qa",
+      "status": "active",
+      "purpose": "장시간 소크·크로스 브라우저 QA 설정 및 러너"
+    },
+    {
+      "path": "scripts/accessibility-sweep-20261107/",
+      "category": "test-qa",
+      "status": "active",
+      "purpose": "라우트 접근성 인벤토리·계약 회귀 스위트(CI 필수 Vitest 대상)"
+    },
+    {
+      "path": "scripts/project-roundtrip-audit-20261107/",
+      "category": "test-qa",
+      "status": "active",
+      "purpose": "프로젝트 왕복 마이그레이션·장애 주입 회귀 테스트"
+    },
+    {
+      "path": "scripts/studio-hair-stack/",
+      "category": "studio-3d-blender",
+      "status": "active",
+      "purpose": "헤어 스택 접촉·측정·리뷰 보조 하네스"
+    },
+    {
+      "path": "scripts/virtual-studio/",
+      "category": "studio-3d-blender",
+      "status": "active",
+      "purpose": "가상 스튜디오 LPC 캐릭터 빌드·테스트 및 스타일팩 재생성 맵"
+    },
+    {
+      "path": "scripts/studio-quality-assets-20260913/",
+      "category": "studio-3d-blender",
+      "status": "historical",
+      "purpose": "2026-09-13 2D/3D 자산 출처 원장 및 재현성 검증 도우미"
+    },
+    {
+      "path": "scripts/dev/",
+      "category": "studio-3d-blender",
+      "status": "active",
+      "purpose": "잠재 안료 혼합 리포트·비교 등 개발자 로컬 실험·분석 도구"
+    },
+    {
+      "path": "scripts/experiments/",
+      "category": "studio-3d-blender",
+      "status": "historical",
+      "purpose": "2026-09-08 복구 엔진 실험 아카이브(역사 자료)"
+    },
+    {
+      "path": "scripts/__tests__/",
+      "category": "test-qa",
+      "status": "active",
+      "purpose": "스크립트 보조 단위 테스트 스위트"
+    },
+    {
+      "path": "scripts/tests/",
+      "category": "test-qa",
+      "status": "active",
+      "purpose": "스크립트 통합·회귀 테스트 스위트"
+    },
+    {
+      "path": "scripts/fixtures/",
+      "category": "test-qa",
+      "status": "active",
+      "purpose": "스크립트 테스트 전용 정적 픽스처"
+    },
+    {
+      "path": "scripts/data/",
+      "category": "docs-harness",
+      "status": "active",
+      "purpose": "스크립트 실행에 사용하는 정적 참조 데이터"
+    },
+    {
+      "path": "scripts/types/",
+      "category": "typecheck-build-bundle",
+      "status": "active",
+      "purpose": "스크립트 전용 공용 TypeScript 선언(.d.ts)"
+    }
+  ]
+}

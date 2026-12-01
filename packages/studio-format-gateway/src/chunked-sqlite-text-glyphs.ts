@@ -17,13 +17,13 @@ import type { ClipTextGroup, ClipTextLayout } from "./chunked-sqlite-text-types"
 
 /** 좌표로 인정하는 절댓값 상한(부호 있는 32비트 정수의 최댓값). 픽셀 해독과 같다. */
 const MAX_COORDINATE = 2 ** 31 - 1;
-/** 꼬리 객체의 도형 종류(S1 05). CSP는 `PWVectorBalloon::IsTailObject`(본 말풍선이 자기가 아닌 객체)로 가린다(R1, 3.8절). */
+/** 꼬리 객체의 도형 종류(S1 05). CSP는 내부 함수(본 말풍선이 자기가 아닌 객체)로 가린다(R1, 3.8절). */
 const TAIL_SHAPES: ReadonlySet<number> = new Set([0x111, 0x311]);
-/** CSP의 도 → 라디안 상수(0x104666d58). `Math.PI / 180`과 같은 배정밀도 값이다. */
+/** CSP의 도 → 라디안 상수. `Math.PI / 180`과 같은 배정밀도 값이다. */
 const RADIANS_PER_DEGREE = Math.PI / 180;
 /** 레코드 66과 함께 기울기·정렬 오프셋을 끄는 렌더러 판의 하한 아래 값(R1: 판이 이보다 크고 레코드 66이 1이면 쓰지 않는다). */
 const MODERN_VERSION_FLOOR = 1002;
-/** 가운데 정렬이 여유에 곱하는 값(R1: `GetTextAlignmentOffset`이 읽는 상수 0x104663690). */
+/** 가운데 정렬이 여유에 곱하는 값(R1: CSP 내부 함수가 읽는 상수). */
 const CENTER_ALIGNMENT_FACTOR = 0.5;
 /** 레코드 64의 단위(1/100 px. R1: 서식 처리 함수가 100.0으로 나눠 넣는다). */
 const CENTIPIXELS_PER_PIXEL = 100;
@@ -40,14 +40,14 @@ interface Affine {
   readonly f: number;
 }
 
-/** 기울기(R1 `FPWAddSkewToMatrix2D` 0x10244b205): M ← [[1, tan x], [tan y, 1]] × M. 연산 순서는 CSP의 명령 순서를 따른다(끝자리가 갈리지 않게). */
+/** 기울기(R1 CSP 내부 함수): M ← [[1, tan x], [tan y, 1]] × M. 연산 순서는 CSP의 명령 순서를 따른다(끝자리가 갈리지 않게). */
 function skewAffine(m: Affine, xDegrees: number, yDegrees: number): Affine {
   const tx = Math.tan(xDegrees * RADIANS_PER_DEGREE);
   const ty = Math.tan(yDegrees * RADIANS_PER_DEGREE);
   return { a: tx * m.d + m.a, b: tx * m.e + m.b, c: tx * m.f + m.c, d: ty * m.a + m.d, e: ty * m.b + m.e, f: m.c * ty + m.f };
 }
 
-/** 회전(R1 `FPWAddRotationToMatrix2D` 0x10244b182): M ← [[cos, −sin], [sin, cos]] × M. */
+/** 회전(R1 CSP 내부 함수): M ← [[cos, −sin], [sin, cos]] × M. */
 function rotateAffine(m: Affine, degrees: number): Affine {
   const radians = degrees * RADIANS_PER_DEGREE;
   const sin = Math.sin(radians);
@@ -62,9 +62,9 @@ interface Point {
 }
 
 /**
- * 정렬 오프셋(24차 개정, R1 `PWTextObject::GetTextAlignmentOffset` 0x102995fd8). 틀의 꼭짓점(`frame`으로 옮긴 (i·w, j·h). 번호는 j·2 + i,
- * 0x1029831a4)과 글자 범위의 꼭짓점(레코드 64 ÷ 100. 왼쪽 위·오른쪽 위·오른쪽 아래·왼쪽 아래 순서)에서 변 벡터의 차이(여유)를 잰다.
- * 세로쓰기(`PWTextObject::IsVertical`)는 위 변(꼭짓점 1 − 0, 점 1 − 0)의 여유를 방식(레코드 55) 0이면 전부, 1이면 절반 옮기고, 가로쓰기는
+ * 정렬 오프셋(24차 개정, R1 CSP 내부 함수). 틀의 꼭짓점(`frame`으로 옮긴 (i·w, j·h). 번호는 j·2 + i)
+ *과 글자 범위의 꼭짓점(레코드 64 ÷ 100. 왼쪽 위·오른쪽 위·오른쪽 아래·왼쪽 아래 순서)에서 변 벡터의 차이(여유)를 잰다.
+ * 세로쓰기(CSP 내부 함수)는 위 변(꼭짓점 1 − 0, 점 1 − 0)의 여유를 방식(레코드 55) 0이면 전부, 1이면 절반 옮기고, 가로쓰기는
  * 오른쪽 변(꼭짓점 3 − 1, 점 2 − 1)의 여유를 방식 2면 전부, 1이면 절반 옮긴다. 그 밖의 방식은 0이다. 칸마다 0.50000001 규칙으로 반올림한다.
  * 레코드 64가 없으면 CSP처럼 네 점을 (0, 0)으로 본다(생성자가 0으로 채운다).
  */
@@ -88,11 +88,11 @@ function alignmentShift(frame: Affine, frameWidth: number, frameHeight: number, 
 
 /**
  * 회전·기울기·뒤집기와 정렬 오프셋이 캐시의 왼쪽 위를 옮기는 양(23·24차 개정, R1). CSP는 캐시를 변환해 그려 두고(R0: 돌린 묶음의 캐시가 돌린
- * 외접 크기였다) 놓을 때 round(모서리 0) + 정렬 오프셋 + floor(외접의 왼쪽 위)만큼 옮긴다(묶음 그리기 0x1029960dc).
- * - 모서리 0(`CalcMatrix` 0x1029967a8, 모서리 0x1029831a4): 단위 행렬에서 중심(레코드 42 크기의 절반)을 빼고 뒤집기 부호를 곱한 뒤 기울기·회전을
- *   곱하고 중심을 더한 행렬의 이동 칸. 반올림은 0.50000001 규칙(0x1029960dc).
- * - 외접(`GetCacheOffscreenDrawOffset` 0x102996674): 뒤집기 부호만 둔 행렬에 기울기·회전을 곱해 (0, 0, 레코드 63의 폭·높이)를 옮긴 외접
- *   (`FPWMultiplyMatrix2DToBound` 0x10244ace6)의 왼쪽 위를 내림(`FPWCastToIntRectExpand` 0x10244c7fa: 비면 (0, 0)).
+ * 외접 크기였다) 놓을 때 round(모서리 0) + 정렬 오프셋 + floor(외접의 왼쪽 위)만큼 옮긴다(묶음 그리기).
+ * - 모서리 0(CSP 내부 함수, 모서리): 단위 행렬에서 중심(레코드 42 크기의 절반)을 빼고 뒤집기 부호를 곱한 뒤 기울기·회전을
+ *   곱하고 중심을 더한 행렬의 이동 칸. 반올림은 0.50000001 규칙.
+ * - 외접(CSP 내부 함수): 뒤집기 부호만 둔 행렬에 기울기·회전을 곱해 (0, 0, 레코드 63의 폭·높이)를 옮긴 외접
+ *   (CSP 내부 함수)의 왼쪽 위를 내림(CSP 내부 함수: 비면 (0, 0)).
  * - 정렬 오프셋(`alignmentShift`): 레코드 53이 1일 때만.
  * 변환과 정렬 오프셋이 없으면 셋 다 정확히 0이다. `legacy`가 아니면(판이 1002보다 크고 레코드 66이 1) 기울기와 정렬 오프셋을 쓰지 않는다.
  */
@@ -146,7 +146,7 @@ export function placeClipTextImage(group: ClipTextGroup, balloons: readonly Clip
   }
   if (group.bounds === null) return { placed: false, code: "clip-text-image-unplaced", message: "서식 레코드 42(외접 사각형)가 없어 글자 이미지를 놓을 자리를 정할 수 없다" };
   const layout = group.layout;
-  // R1: 판이 1002보다 크고 레코드 66이 1이면 CSP는 기울기와 정렬 오프셋을 쓰지 않는다(0x1029967a8, 0x102995fd8).
+  // R1: 판이 1002보다 크고 레코드 66이 1이면 CSP는 기울기와 정렬 오프셋을 쓰지 않는다.
   const modern = layout !== null && layout.rendererVersion !== null && layout.rendererVersion > MODERN_VERSION_FLOOR && layout.modernLayout;
   let centerX = 0;
   let centerY = 0;
@@ -163,7 +163,7 @@ export function placeClipTextImage(group: ClipTextGroup, balloons: readonly Clip
     if (balloon === undefined) {
       balloonMissing = true;
     } else {
-      // CSP는 정수 사각형의 중심을 산술 시프트로 구한다(내림. 0x10244c007).
+      // CSP는 정수 사각형의 중심을 산술 시프트로 구한다(내림).
       centerX = Math.floor((balloon.bounds.left + balloon.bounds.right) / 2);
       centerY = Math.floor((balloon.bounds.top + balloon.bounds.bottom) / 2);
     }
@@ -194,7 +194,7 @@ interface DecodedImage {
 }
 
 /**
- * 직선 알파 RGBA8 `source`를 `target`의 (dx, dy)에 보통 합성으로 얹는다(CSP: `PWVOffscreenFunction::Composite`, 보통 합성, 불투명도 256).
+ * 직선 알파 RGBA8 `source`를 `target`의 (dx, dy)에 보통 합성으로 얹는다(CSP: CSP 내부 함수, 보통 합성, 불투명도 256).
  * 겹치지 않는 곳은 그대로 옮겨진다. 겹치는 곳은 원본 위(source over)로 섞고 반올림한다.
  */
 function compositeOver(target: Uint8Array, targetWidth: number, source: Uint8Array, sourceWidth: number, sourceHeight: number, dx: number, dy: number): void {

@@ -15,7 +15,7 @@ import {
   StickyNote,
   UserPlus,
 } from "lucide-react";
-import { Suspense, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import Link from "@/shared/navigation/router-link";
@@ -71,9 +71,7 @@ import {
   StudioWorkspaceInbox,
   StudioWorldPublicationPanel,
   WorkSessionWorkspace,
-  LazyVirtualThreeAvatarPicker,
 } from "./space-lazy-panels";
-import { VirtualThreeThemePanel } from "../three/ui/VirtualThreeThemePanel";
 import type { useVirtualSpaceYjsDoc } from "../crdt/studio-virtual-space-yjs-doc";
 import type { VirtualSpacePermissions } from "../state/use-virtual-space-permissions";
 import type { useVirtualSpaceSocialAndMedia } from "../state/use-virtual-space-social-and-media";
@@ -482,33 +480,22 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
       return (
         <StudioVirtualSpacePanelGate active>
           <StudioVirtualAvatarPersistenceNotice status={avatarSaveStatus} onRetry={retryAvatarChoice} personal={personal} />
-          {stageKind === "three" ? (
-            <>
-              <VirtualThreeThemePanel />
-              <Suspense fallback={<p role="status">{bt("3D 아바타 목록을 불러오는 중…", "Loading 3D avatars…")}</p>}>
-                <LazyVirtualThreeAvatarPicker avatarIndex={avatarIndex >= 0 ? avatarIndex : 0} onSelect={selectAvatar} />
-              </Suspense>
-            </>
-          ) : (
-            <section className="space-panel-section" aria-label={bt("내 캐릭터", "My character")}>
-              <StudioVirtualThemeCharacterPicker mode="all" includeAuto stageKind={stageKind} identity={fallbackIdentity} artStyle={artStyle} spaceTheme={preferences.spaceTheme} avatarIndex={avatarIndex} onSelect={selectAvatar} />
-            </section>
-          )}
+          <section className="space-panel-section" aria-label={bt("내 캐릭터", "My character")}>
+            <StudioVirtualThemeCharacterPicker mode="all" includeAuto stageKind={stageKind} identity={fallbackIdentity} artStyle={artStyle} spaceTheme={preferences.spaceTheme} avatarIndex={avatarIndex} onSelect={selectAvatar} />
+          </section>
           <SpaceAvatarDetailSection identity={fallbackIdentity} />
-          {stageKind !== "three" ? (
-            <fieldset className="space-panel-section studio-vspace-art-style-picker">
-              <legend>{bt("공간 아트 스타일", "World art direction")}</legend>
-              <p className="space-panel-note">{bt(studioVirtualArtStyleScopeNote(stageKind).ko, studioVirtualArtStyleScopeNote(stageKind).en)}</p>
-              <div className="studio-vspace-art-style-grid">
-                {STUDIO_VIRTUAL_ART_STYLES.map((style) => (
-                  <button key={style.key} type="button" data-art-style={style.key} aria-pressed={artStyle === style.key} title={bt(style.descriptionKo, style.descriptionEn)} onClick={() => preferences.selectArtStyle(style.key)}>
-                    <StudioVirtualExperienceArtPreview kind="landmarks" artStyle={style.key} frame={0} preserveAspectRatio="xMidYMid slice" />
-                    <small>{bt(style.labelKo, style.labelEn)}</small>
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          ) : null}
+          <fieldset className="space-panel-section studio-vspace-art-style-picker">
+            <legend>{bt("공간 아트 스타일", "World art direction")}</legend>
+            <p className="space-panel-note">{bt(studioVirtualArtStyleScopeNote(stageKind).ko, studioVirtualArtStyleScopeNote(stageKind).en)}</p>
+            <div className="studio-vspace-art-style-grid">
+              {STUDIO_VIRTUAL_ART_STYLES.map((style) => (
+                <button key={style.key} type="button" data-art-style={style.key} aria-pressed={artStyle === style.key} title={bt(style.descriptionKo, style.descriptionEn)} onClick={() => preferences.selectArtStyle(style.key)}>
+                  <StudioVirtualExperienceArtPreview kind="landmarks" artStyle={style.key} frame={0} preserveAspectRatio="xMidYMid slice" />
+                  <small>{bt(style.labelKo, style.labelEn)}</small>
+                </button>
+              ))}
+            </div>
+          </fieldset>
           {!personal && permissions.canEditSpace ? (
             <button type="button" className="space-link-row" onClick={openWorldEditor}>
               <Brush size={17} aria-hidden />
@@ -522,18 +509,14 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
       return (
         <StudioVirtualSpacePanelGate active>
           <SpaceAtmosphereSettings value={atmosphere} localOnly={connectivityLocalOnly} onChange={changeAtmosphere} />
-          {stageKind === "three" ? (
-            <VirtualThreeThemePanel />
-          ) : (
-            <StudioVirtualSpaceEnvironmentPanel
-              value={preferences.environmentPreference}
-              artStyle={artStyle}
-              onChange={preferences.selectEnvironmentPreference}
-              spaceTheme={preferences.spaceTheme}
-              onSpaceThemeChange={preferences.selectSpaceTheme}
-            />
-          )}
-          {/* 2D·3D 공통: 0~24시 시간대 태양 고도·실내등 디머 패널을 3D 모드에서도 완전 활성화 */}
+          <StudioVirtualSpaceEnvironmentPanel
+            value={preferences.environmentPreference}
+            artStyle={artStyle}
+            onChange={preferences.selectEnvironmentPreference}
+            spaceTheme={preferences.spaceTheme}
+            onSpaceThemeChange={preferences.selectSpaceTheme}
+          />
+          {/* 0~24시 시간대 태양 고도·실내등 디머 패널 */}
           <StudioVirtualSpaceLightingPanel
             fixtures={lighting.lightFixtures}
             ambient={lighting.lightAmbient}

@@ -1,0 +1,338 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { createRepository, git, isolatedEnvironment, runCli, writeTree } from "./lib/code-structure-gates-test-support.mjs";
+import {
+  BASELINE_SCHEMA,
+  BaselineError,
+  DEFAULT_BASELINE,
+  ROOT,
+  UsageError,
+  checkLineHygiene,
+  checkPathHygiene,
+  parseArguments,
+  parseStagedDiffAdditions,
+  parseUnifiedDiff,
+  unquoteGitPath,
+  validateBaseline,
+} from "./check-naming-hygiene.mjs";
+
+const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
+const SCRIPT = fileURLToPath(new URL("./check-naming-hygiene.mjs", import.meta.url));
+
+function commitAll(root, message = "초기 커밋") {
+  git(root, ["config", "user.name", "Test Bot"]);
+  git(root, ["config", "user.email", "test@example.com"]);
+  git(root, ["add", "-A"]);
+  git(root, ["commit", "--quiet", "--no-verify", "-m", message]);
+}
+
+test("규칙 A + #4/#5/#9/#10: 이력·버전·접합·유니코드 우회를 차단하고 일반 영단어·표준 API/규격 경로는 허용한다", () => {
+  const blocked = [
+    ["apps/web/src/domains/creator/wave140-tile-budget.ts", "wave"],
+    ["apps/web/src/domains/creator/StudioWave100Panel.tsx", "wave"],
+    ["apps/web/src/domains/creator/studio-wave-2.ts", "wave"],
+    ["apps/web/src/domains/creator/wave140tile.ts", "wave"],
+    ["scripts/track30-deploy-gate.mjs", "track"],
+    ["scripts/track-12-audit.mjs", "track"],
+    ["apps/web/src/domains/creator/phase2-balloon-adapter.ts", "phase"],
+    ["apps/web/src/domains/creator/StudioPhase6Suite.tsx", "phase"],
+    ["apps/web/src/domains/learn/sprint-12-planner.ts", "sprint"],
+    ["apps/web/src/domains/creator/nextgen-brush-preview.tsx", "nextgen"],
+    ["apps/web/src/domains/creator/next gen.ts", "nextgen"],
+    ["apps/web/src/domains/creator/studio-assets-20260913.ts", "date-stamp"],
+    ["apps/web/src/domains/creator/brush-engine-v2.ts", "version-suffix"],
+    ["apps/web/src/domains/creator/brushv2.ts", "version-suffix"],
+    ["apps/web/src/domains/creator/brush/v2/engine.ts", "version-suffix"],
+    ["apps/web/src/domains/creator/pose-v3/panel.tsx", "version-suffix"],
+    ["apps/web/src/domains/creator/StudioBrushV6Workbench.tsx", "version-suffix"],
+  ];
+  for (const [filePath, expectedRule] of blocked) {
+    const hits = checkPathHygiene(filePath);
+    assert.ok(hits.some((h) => h.category === "history-version" && h.rule === expectedRule), `${filePath} -> ${expectedRule}`);
+  }
+
+  const allowed = [
+    "apps/api/src/platform/database/migrations/20260908_add_profile_v2.sql",
+    "apps/api/src/platform/database/migration-archive/20250101_legacy_v3.sql",
+    "docs/architecture/studio-v3-20260924.md",
+    "apps/web/public/assets/3d/environments/refined-v6/scene.glb",
+    "data/asset-releases/20260913-v2/manifest.json",
+    ".github/actions/checkout@v4/action.yml",
+    "apps/api/src/api/v2/users.ts",
+    "apps/api/src/routes/v2/health.ts",
+    "apps/api/src/schema/v3/event.ts",
+    "apps/api/src/oauth/v2/token.ts",
+    "packages/studio-format-gateway/src/gltf-v2-loader.ts",
+    "apps/api/src/openapi-v3-spec.ts",
+    "apps/api/src/storage/AwsSigV4Signer.ts",
+    "apps/web/src/domains/creator/assets/korean-ppocrv5-mobile-rec.onnx",
+    "apps/web/src/shared/lib/rfc9842-zstd-dict.ts",
+    "apps/api/src/http/http2-http3-transport.ts",
+    "apps/web/src/domains/creator/webgl2-fallback.ts",
+    "apps/web/src/domains/creator/sine-wave.ts",
+    "apps/web/src/domains/play/SketchSprint.tsx",
+    "apps/web/src/domains/creator/audio-track-2.ts",
+    "apps/web/src/domains/creator/render-phase-1.ts",
+    "apps/web/src/domains/creator/audio-waveform.ts",
+  ];
+  for (const filePath of allowed) {
+    assert.deepEqual(checkPathHygiene(filePath), [], `오탐 발생: ${filePath}`);
+  }
+});
+
+test("규칙 B + #4/#5/#9/#11: PascalCase·접합·유니코드·구분자 상표 우회를 차단하고 일반어·HTTP CSP·확장자는 허용한다", () => {
+  const blocked = [
+    ["apps/web/src/domains/creator/ai/nanobanana-generator.ts", "nano-banana"], // naming-hygiene-allow-test
+    ["apps/web/src/domains/creator/ai/nano\u200Bbanana.ts", "nano-banana"], // naming-hygiene-allow-test
+    ["apps/web/src/domains/creator/ai/나노바나나-프리셋.ts", "nano-banana"], // naming-hygiene-allow-test
+    ["apps/web/src/domains/creator/Live2DRigEngine.tsx", "live2d"],
+    ["apps/web/src/domains/creator/live~2d.ts", "live2d"],
+    ["apps/web/src/domains/creator/Shapr3DPanel.tsx", "shaper"],
+    ["apps/web/src/domains/creator/StudioCharacterShaper.tsx", "shaper"],
+    ["apps/web/src/domains/creator/drawing/procreate-streamline.ts", "procreate"],
+    ["apps/web/src/domains/creator/drawing/StudioClipStudioPanel.tsx", "clip-studio"],
+    ["apps/web/src/domains/creator/brush/StudioCspBrushPanel.tsx", "csp"],
+    ["apps/web/src/csp-policy/StudioCspBrushPanel.tsx", "csp"],
+    ["apps/web/src/domains/creator/filter/photoshoplike.ts", "photoshop"],
+    ["apps/web/src/domains/creator/bg3d/sketchup-direct-modeling.ts", "sketchup"],
+    ["apps/web/src/domains/creator/sculpt/z+brush.ts", "zbrush"],
+    ["apps/web/src/domains/creator/ｆｉｇｍａ-panel.ts", "figma"],
+    ["apps/web/src/domains/creator/ai/canva-magic-studio.ts", "canva"],
+    ["apps/web/src/domains/creator/production-hub/ProductionNotionWiki.tsx", "notion"],
+    ["apps/web/src/domains/creator/virtual-space/gather-virtual-room.ts", "gather"],
+    ["apps/web/src/domains/creator/virtual-space/zep-plaza-stage.ts", "zep"],
+    ["apps/web/src/domains/creator/virtual-space/so work.ts", "sowork"],
+    ["apps/web/src/domains/creator/planning/PlotrStoryWorkbench.tsx", "plotr"],
+    ["apps/web/src/domains/creator/review/StudioCrecoCollabViewer.tsx", "creco"],
+    ["apps/web/src/domains/creator/studio-shell/TooningSection.tsx", "tooning"],
+    ["apps/web/src/domains/creator/ai/gentoon-generator.ts", "gentoon"],
+    ["apps/web/src/domains/creator/ai/mid journey.ts", "midjourney"],
+    ["apps/web/src/domains/creator/ai/dall-e-adapter.ts", "dall-e"],
+    ["apps/web/src/domains/creator/video/sora-video-bridge.ts", "sora"],
+    ["apps/web/src/domains/creator/video/kling-motion-driver.ts", "kling"],
+  ];
+  for (const [filePath, expectedRule] of blocked) {
+    const hits = checkPathHygiene(filePath);
+    assert.ok(hits.some((h) => h.category === "competitor-brand" && h.rule === expectedRule), `${filePath} -> ${expectedRule}`);
+  }
+
+  const allowed = [
+    "apps/web/src/domains/creator/canvas/StudioCanvasViewport.tsx",
+    "apps/web/src/domains/creator/canvaskit-quality-worker.ts",
+    "scripts/verify-static-csp.mjs",
+    "apps/api/src/security/csp.ts",
+    "apps/api/src/http/helmet-csp.ts",
+    "apps/api/src/http/csp-builder.ts",
+    "apps/api/src/http/csp-headers.ts",
+    "apps/web/src/domains/creator/analytics/AnalyticsPanel.tsx",
+    "apps/web/src/shared/scatter-gather.ts",
+    "apps/web/src/shared/basic-notion-helper.ts",
+    "apps/web/src/shared/sora-font-loader.ts",
+    "tests/fixtures/sample.procreate",
+    "packages/studio-format-gateway/src/psd-parser.ts",
+    "packages/studio-format-gateway/src/clip-archive-reader.ts",
+    "packages/studio-format-gateway/src/skp-mesh-importer.ts",
+  ];
+  for (const filePath of allowed) {
+    assert.deepEqual(checkPathHygiene(filePath), [], `오탐 발생: ${filePath}`);
+  }
+});
+
+test("규칙 C + #5/#6/#12: 프로덕션 예외 주석 무효화, 유니코드 정규화, 브러시 데이터 파일 정밀 한정 검증", () => {
+  const brushFile = "apps/web/src/domains/creator/brush/rough-pencil-presets.ts";
+  const brushTest = "apps/web/src/domains/creator/brush/rough-pencil-presets.test.ts";
+  const prodUi = "apps/web/src/domains/creator/ui/generator-panel.tsx";
+
+  // #6: 프로덕션 파일에서는 ALLOW_TEST_MARKER 가 무효다
+  assert.equal(checkLineHygiene(prodUi, 10, 'const t = "3D 셰이퍼"; // naming-hygiene-allow-test')[0]?.rule, "content-trademark"); // naming-hygiene-allow-test
+  assert.equal(checkLineHygiene(brushFile, 11, '  label: "연필 V5", // naming-hygiene-allow-test')[0]?.rule, "brush-version-label");
+  // 테스트·픽스처에서는 허용
+  assert.deepEqual(checkLineHygiene(brushTest, 12, '  label: "연필 V5", // naming-hygiene-allow-test'), []);
+
+  // #5: NFKC + 제로폭 문자 우회 차단
+  assert.equal(checkLineHygiene(prodUi, 13, 'const x = "나노\u200B바나나";')[0]?.rule, "content-trademark"); // naming-hygiene-allow-test
+  assert.equal(checkLineHygiene(brushFile, 14, '  label: "연필 Ｖ５",')[0]?.rule, "brush-version-label");
+  assert.equal(checkLineHygiene(brushFile, 15, '  name: "Ink V2",')[0]?.rule, "brush-version-label");
+  assert.equal(checkLineHygiene(brushFile, 16, 'const presets = ["거친 잉크 V3"];')[0]?.rule, "brush-version-label");
+
+  // #12: 빌드 프리셋·일반 brush-lab 엔진·부분키(token/filename/schemaName)·오류 메시지 오탐 없음
+  assert.deepEqual(checkLineHygiene("tailwind.preset.js", 1, '  name: "Theme V2",'), []);
+  assert.deepEqual(checkLineHygiene("eslint-preset.mjs", 1, '  name: "Rules V3",'), []);
+  assert.deepEqual(checkLineHygiene("apps/brush-lab/src/engine/physics.ts", 1, '  name: "Solver V2",'), []);
+  assert.deepEqual(checkLineHygiene(brushFile, 20, '  token: "session V2",'), []);
+  assert.deepEqual(checkLineHygiene(brushFile, 21, '  filename: "brush-v2.png",'), []);
+  assert.deepEqual(checkLineHygiene(brushFile, 22, '  schemaName: "brush-preset-v2",'), []);
+  assert.deepEqual(checkLineHygiene(brushFile, 23, '  throw new Error("Unsupported preset format V3");'), []);
+  assert.deepEqual(checkLineHygiene(brushFile, 24, '  console.log("migrate V1 to V2");'), []);
+  assert.deepEqual(checkLineHygiene(brushFile, 25, '  label: "거친 4B 연필",'), []);
+});
+
+test("#3 diff 파서: 본문 위조 헤더(++ b/docs/x.md, ++ /dev/null), 공백 탭, C-인용 경로를 안전하게 처리한다", () => {
+  const spoofedDiff = [
+    "diff --git a/apps/web/src/ui/panel.tsx b/apps/web/src/ui/panel.tsx",
+    "--- a/apps/web/src/ui/panel.tsx",
+    "+++ b/apps/web/src/ui/panel.tsx",
+    "@@ -0,0 +1,4 @@",
+    "+++ b/docs/x.md",
+    '+const leaked1 = "3D 셰이퍼";', // naming-hygiene-allow-test
+    "+++ /dev/null",
+    '+const leaked2 = "나노바나나";', // naming-hygiene-allow-test
+  ].join("\n");
+  const parsed = parseUnifiedDiff(spoofedDiff);
+  assert.equal(parsed.malformed, false);
+  assert.equal(parsed.additions.length, 4);
+  assert.ok(parsed.additions.every((a) => a.file === "apps/web/src/ui/panel.tsx"));
+
+  const spacedDiff = [
+    "diff --git a/apps/web/src/brush/my brush presets.ts b/apps/web/src/brush/my brush presets.ts",
+    "--- /dev/null",
+    "+++ b/apps/web/src/brush/my brush presets.ts\t",
+    "@@ -0,0 +1,1 @@",
+    '+export const label = "연필 V5";',
+  ].join("\n");
+  assert.equal(parseStagedDiffAdditions(spacedDiff)[0]?.file, "apps/web/src/brush/my brush presets.ts");
+  assert.equal(unquoteGitPath('"b/src/\\"quoted\\" \\355\\225\\234.ts"\t'), 'b/src/"quoted" 한.ts');
+});
+
+test("#1/#2/#3/#13 CLI End-to-End: 기준선 변조·--no-verify 커밋·diff 위조·레거시 디렉터리 신규 clean 파일 허용 검증", (t) => {
+  const root = createRepository(t, {
+    "apps/web/src/character-shaper/legacy-wave12-tile.ts": 'export const legacy = "3D 셰이퍼";\n', // naming-hygiene-allow-test
+    "apps/web/src/StudioFigmaDesignPanel.tsx": "export const panel = 1;\n",
+    "apps/web/src/tile-streaming-budget.ts": "export const budget = 1;\n",
+    "apps/web/src/brush/pencil-presets.ts": 'export const pencil = { label: "거친 4B 연필" };\n',
+    "docs/exempt-source.ts": 'export const note = "3D 셰이퍼";\n', // naming-hygiene-allow-test
+  });
+  git(root, ["branch", "-M", "main"]);
+  commitAll(root, "초기 커밋");
+
+  const init = runCli(SCRIPT, root, ["--init-baseline", "--json"]);
+  assert.equal(init.status, 0, init.output);
+  const initJson = JSON.parse(init.stdout);
+  assert.equal(initJson.totalLegacyFiles, 2);
+  assert.equal(initJson.totalLegacyDirectories, 1);
+  commitAll(root, "기준선 커밋");
+
+  // #1: 기준선 파일을 지우고 --init-baseline 재실행 시도 -> Git 이력에 존재하므로 거부(종료 코드 1)
+  const baselineFullPath = path.join(root, DEFAULT_BASELINE);
+  const savedRaw = readFileSync(baselineFullPath, "utf8");
+  rmSync(baselineFullPath);
+  assert.equal(runCli(SCRIPT, root, ["--init-baseline"]).status, 1);
+  assert.equal(runCli(SCRIPT, root, ["--staged"]).status, 2);
+  writeFileSync(baselineFullPath, savedRaw, "utf8");
+
+  // #1: 워킹트리 기준선에 임의로 신규 위반 파일을 수동 추가하면 변조 감지로 즉시 거부
+  writeTree(root, { "apps/web/src/wave99-cheat.ts": "export const cheat = 1;\n" });
+  const tampered = JSON.parse(savedRaw);
+  tampered.legacyFiles = [...tampered.legacyFiles, "apps/web/src/wave99-cheat.ts"].sort();
+  tampered.totalLegacyFiles = tampered.legacyFiles.length;
+  writeFileSync(baselineFullPath, `${JSON.stringify(tampered, null, 2)}\n`, "utf8");
+  assert.equal(runCli(SCRIPT, root, ["--all"]).status, 1);
+  assert.equal(runCli(SCRIPT, root, ["--tighten"]).status, 1);
+  writeFileSync(baselineFullPath, savedRaw, "utf8");
+  rmSync(path.join(root, "apps/web/src/wave99-cheat.ts"));
+
+  // #13: 기존 레거시 디렉터리 아래에 깨끗한 신규 파일 추가는 허용, 나쁜 파일명·신규 레거시 디렉터리는 차단
+  writeTree(root, { "apps/web/src/character-shaper/joint-ik-solver.ts": "export const ik = 1;\n" });
+  git(root, ["add", "apps/web/src/character-shaper/joint-ik-solver.ts"]);
+  assert.equal(runCli(SCRIPT, root, ["--staged"]).status, 0);
+  assert.equal(runCli(SCRIPT, root, ["--all"]).status, 0);
+  commitAll(root, "기존 레거시 폴더 내 기능명 파일 추가");
+
+  writeTree(root, { "apps/web/src/character-shaper/wave140-joint.ts": "export const x = 1;\n" });
+  assert.equal(runCli(SCRIPT, root, ["--all"]).status, 1);
+  rmSync(path.join(root, "apps/web/src/character-shaper/wave140-joint.ts"));
+
+  writeTree(root, { "apps/web/src/wave140-new-dir/joint-ik-solver.ts": "export const x = 1;\n" });
+  assert.equal(runCli(SCRIPT, root, ["--all"]).status, 1);
+  rmSync(path.join(root, "apps/web/src/wave140-new-dir"), { recursive: true, force: true });
+
+  // #3: diff.noprefix=true + diff.mnemonicPrefix=true + .gitattributes -diff + 공백 파일명 + 100% rename 방어
+  git(root, ["config", "diff.noprefix", "true"]);
+  git(root, ["config", "diff.mnemonicPrefix", "true"]);
+  writeTree(root, {
+    ".gitattributes": "*.ts -diff\n",
+    "apps/web/src/brush/my brush presets.ts": 'export const x = { label: "연필 V5" };\n',
+  });
+  git(root, ["add", ".gitattributes", "apps/web/src/brush/my brush presets.ts"]);
+  assert.equal(runCli(SCRIPT, root, ["--staged"]).status, 1);
+  git(root, ["rm", "-f", "--quiet", ".gitattributes", "apps/web/src/brush/my brush presets.ts"]);
+
+  git(root, ["mv", "docs/exempt-source.ts", "apps/web/src/renamed-from-docs.ts"]);
+  assert.equal(runCli(SCRIPT, root, ["--staged"]).status, 1);
+  git(root, ["mv", "apps/web/src/renamed-from-docs.ts", "docs/exempt-source.ts"]);
+
+  // #2: --no-verify 로 커밋한 콘텐츠 위반을 --all --base main 으로 차단
+  git(root, ["checkout", "-q", "-b", "feature/test-bypass"]);
+  writeTree(root, { "apps/web/src/brush/pencil-presets.ts": 'export const pencil = { label: "연필 V5" };\n' });
+  commitAll(root, "우회 커밋");
+  const baseCheck = runCli(SCRIPT, root, ["--all", "--base", "main", "--json"]);
+  assert.equal(baseCheck.status, 1);
+  assert.equal(JSON.parse(baseCheck.stdout).contentViolations[0]?.rule, "brush-version-label");
+
+  // 정상 복구 후 레거시 디렉터리 전체 정리 -> --tighten 단조 감소 검증
+  writeTree(root, { "apps/web/src/brush/pencil-presets.ts": 'export const pencil = { label: "부드러운 2B 연필" };\n' });
+  rmSync(path.join(root, "apps/web/src/character-shaper"), { recursive: true, force: true });
+  commitAll(root, "레거시 디렉터리 완전 정리");
+  const tightened = runCli(SCRIPT, root, ["--tighten", "--json"]);
+  assert.equal(tightened.status, 0, tightened.output);
+  const tj = JSON.parse(tightened.stdout);
+  assert.equal(tj.totalLegacyFiles, 1);
+  assert.equal(tj.totalLegacyDirectories, 0);
+  assert.equal(tj.droppedCount, 2);
+
+  // 정리된 디렉터리명으로 재생성 시 차단
+  writeTree(root, { "apps/web/src/character-shaper/joint-ik-solver.ts": "export const ik = 1;\n" });
+  assert.equal(runCli(SCRIPT, root, ["--all"]).status, 1);
+});
+
+test("#1/#7: 기준선 엄격 검증, CLI 옵션 검증, 심볼릭 링크 실행 가드 검증", (t) => {
+  assert.throws(() => parseArguments(["--staged", "--all"]), UsageError);
+  assert.throws(() => parseArguments(["--staged", "--base", "main"]), UsageError);
+  assert.throws(() => parseArguments(["--tighten", "--init-baseline"]), UsageError);
+  assert.throws(() => parseArguments(["--all", "--dry-run"]), UsageError);
+
+  const valid = {
+    schema: BASELINE_SCHEMA,
+    totalLegacyFiles: 1,
+    totalLegacyDirectories: 1,
+    categoryCounts: { "history-version": 1, "competitor-brand": 1 },
+    legacyDirectories: ["apps/web/src/character-shaper"],
+    legacyFiles: ["apps/web/src/brush-v2.ts"],
+  };
+  assert.doesNotThrow(() => validateBaseline(valid));
+  for (const broken of [
+    null,
+    { ...valid, legacyFiles: ["apps/web/src/clean-file.ts"] },
+    { ...valid, legacyDirectories: ["apps/web/src/clean-dir"] },
+    { ...valid, legacyFiles: ["apps/web/src/brush-v2.ts", "apps/web/src/brush-v2.ts"], totalLegacyFiles: 2 },
+    { ...valid, legacyFiles: ["./apps/web/src/brush-v2.ts"] },
+    { ...valid, legacyFiles: ["z-v2.ts", "a-v2.ts"], totalLegacyFiles: 2 },
+  ]) {
+    assert.throws(() => validateBaseline(broken), BaselineError);
+  }
+
+  // #7: 심볼릭 링크로 호출해도 main()이 정상 실행된다
+  const linkDir = mkdtempSync(path.join(tmpdir(), "toonstudio-naming-symlink-"));
+  (t.onTestFinished ?? t.after.bind(t))(() => rmSync(linkDir, { force: true, recursive: true }));
+  const linkPath = path.join(linkDir, "check-naming-link.mjs");
+  symlinkSync(SCRIPT, linkPath);
+  const res = spawnSync(process.execPath, [linkPath, "--help"], { encoding: "utf8", env: isolatedEnvironment() });
+  assert.equal(res.status, 0);
+  assert.match(res.stdout, /--init-baseline/u);
+});
+
+test("실저장소 전체 스캔(--all)이 현재 기준선 및 Git 이력과 일치하며 통과한다", () => {
+  const result = runCli(SCRIPT, ROOT, ["--all", "--json"]);
+  assert.equal(result.status, 0, result.output);
+  const payload = JSON.parse(result.stdout);
+  assert.equal(payload.ok, true);
+  assert.equal(payload.summary.newPathViolations, 0);
+  assert.equal(payload.summary.contentViolations, 0);
+  assert.ok(payload.summary.legacyBaselineFiles > 0);
+  assert.ok(payload.summary.legacyBaselineDirectories > 0);
+});

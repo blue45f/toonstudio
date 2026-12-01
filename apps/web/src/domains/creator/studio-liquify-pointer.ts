@@ -1,4 +1,8 @@
-import { normalizeStudioLiquifyMode, type StudioLiquifyMode } from "./studio-liquify-contract";
+import {
+  isDirectionalStudioLiquifyMode,
+  normalizeStudioLiquifyMode,
+  type StudioLiquifyMode,
+} from "./studio-liquify-contract";
 
 import type { SelectionFrame, SelPoint } from "./studio-selection-tools";
 
@@ -106,8 +110,8 @@ export function endStudioLiquifyPointerSession(
     // The lift sample bypasses move throttling: a quick down→up drag still has a direction vector.
     points = [...points, pointWithPointerPressure(release, pointer)];
   }
-  // Push는 이동 방향이 필요하지만, 중심 기반 Twirl/Pinch/Bloat는 포인터다운 한 점 자체가 dab이다.
-  if (points.length < (session.mode === "push" ? 2 : 1)) {
+  // 밀기(왼쪽·오른쪽 포함)는 이동 방향이 필요하지만, 중심 기반 Twirl/Pinch/Bloat는 포인터다운 한 점 자체가 dab이다.
+  if (points.length < (isDirectionalStudioLiquifyMode(session.mode) ? 2 : 1)) {
     return { kind: "discarded", session: null };
   }
   return { kind: "apply", session: null, elId: session.elId, points };

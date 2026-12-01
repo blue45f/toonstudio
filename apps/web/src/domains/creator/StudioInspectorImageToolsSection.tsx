@@ -26,6 +26,7 @@ import { StudioAiColorizeExtras } from "./ai/StudioAiColorizeExtras";
 import { StudioPanelLoading } from "./StudioLazySurfaceFallback";
 import { StudioMagicWandPanel } from "./StudioMagicWandPanel";
 import { StudioOnnxInspectorImageTools } from "./ai/StudioOnnxInspectorImageTools";
+import { applyStudioShadingCommit } from "./shading/studio-shading-layer-commit-plan";
 import { StudioFreeImageLayerEditLauncher } from "./ai/StudioFreeImageLayerEditLauncher";
 import { StudioSelectionWorkbenchPanel } from "./StudioSelectionWorkbenchPanel";
 import { StudioRasterToolRecoveryPanel, StudioInspectorFilterLauncher, StudioInspectorPixelSelectionLauncher } from "./StudioRasterToolRecoveryPanel";
@@ -352,20 +353,7 @@ export function StudioInspectorSelectedImageTools({
                           filterClipboard={filterClipboard}
                           onSetFilterClipboard={setFilterClipboard}
                           onPatch={(patch) => patchEl(selected.id, patch)}
-                          onCreateShadingLayer={({ dataUrl, name, blendMode, clipBelow }) => {
-                            const index = elements.findIndex((el) => el.id === selected.id);
-                            if (index < 0) return false;
-                            const shadeEl: El = {
-                              id: uid(), type: "image", src: dataUrl, x: selected.x, y: selected.y,
-                              width: selected.width, height: selected.height, rotation: selected.rotation ?? 0,
-                              opacity: 1, name, blendMode, clipBelow, groupId: selected.groupId, frameClipId: selected.frameClipId,
-                            };
-                            const next = elements.slice();
-                            next.splice(index + 1, 0, shadeEl);
-                            if (!commit(next)) return false;
-                            setSelectedId(shadeEl.id);
-                            return true;
-                          }}
+                          onCommitShading={(request) => applyStudioShadingCommit(model, request, uid)}
                           effectFavoriteState={effectFavoriteState}
                           onToggleEffectFavorite={toggleEffectFavorite}
                           onRememberEffectRecent={rememberEffectRecent}

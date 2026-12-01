@@ -73,6 +73,17 @@ describe("StudioAiToolPopoverBody webtoon AI production wiring", () => {
     expect(popover).toContain('t("studio.aiToolPopover.layerEditHint", "선택한 그림에서 열어요 · 지우기는 기기에서 무제한")');
   });
 
+  it("그림 레이어 AI 입체 명암 진입 버튼은 자동 명암(AI 입체)에 열기를 요청하고 결과를 알린다", () => {
+    expect(popover).toContain('import "../shading/studio-shading-depth-i18n";');
+    expect(popover).toContain('data-studio-ai-shading-depth-launcher="true"');
+    expect(popover).toContain('requestStudioShadingAssistOpen("depth")');
+    expect(popover).toContain("studioShadingAssistRouteNoticeKey(routed.outcome)");
+    expect(popover).toContain('t("studio.aiToolPopover.shadingDepth", "그림 레이어 AI 입체 명암")');
+    expect(popover).toContain('t("studio.aiToolPopover.shadingDepthHint", "선택한 그림에서 열어요 · 기기 안·무제한")');
+    // 모델·워커는 버튼을 눌러도 이 묶음에 들어오지 않는다(형태 읽기를 눌러야 동적 import).
+    expect(popover).not.toContain("onnx-depth");
+  });
+
   it("hands the complete approved episode into the editable scenario production flow", () => {
     expect(popover).toContain("createStudioAiComicComposerHandoff(plan)");
     expect(popover).toContain("requestStudioAiComicComposerOpen(handoff)");

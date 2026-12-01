@@ -8,19 +8,15 @@ import { addStudioVirtualDecorationSafely } from "./studio-virtual-space-decorat
 import { studioOfficeEnvironmentManifest } from "./studio-virtual-space-office-environments";
 import type { StudioVirtualSpacePhaserCanvasProps } from "./studio-virtual-space-phaser-canvas-model";
 import type { StudioVirtualSpaceSnapshot } from "./studio-virtual-space-presence";
-import type { StudioVirtualSpaceThreeStageProps } from "./three/studio-virtual-space-three-stage-props";
 import { DEFAULT_STUDIO_WORLD_MANIFEST } from "./studio-virtual-space-world-manifest";
-import { VirtualThreeThemeProvider } from "./three/ui/VirtualThreeThemeProvider";
 import { StudioVirtualSpaceStageSurface, type StudioVirtualSpaceStageSurfaceProps } from "./StudioVirtualSpaceStageSurface";
 
 const stages = vi.hoisted(() => ({
-  three: vi.fn<(props: StudioVirtualSpaceThreeStageProps) => void>(),
   office: vi.fn<(props: StudioVirtualSpacePhaserCanvasProps) => void>(),
   legacy: vi.fn<(props: StudioVirtualSpacePhaserCanvasProps) => void>(),
 }));
 vi.mock("./office2d/StudioOffice2dCanvas", () => ({ StudioOffice2dCanvas: (props: StudioVirtualSpacePhaserCanvasProps) => { stages.office(props); return null; } }));
 vi.mock("./office2d/StudioVirtualSpaceStages", () => ({
-  StudioVirtualSpaceThreeStage: (props: StudioVirtualSpaceThreeStageProps) => { stages.three(props); return null; },
   StudioVirtualSpaceLegacyStage: (props: StudioVirtualSpacePhaserCanvasProps) => { stages.legacy(props); return null; },
 }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
@@ -49,22 +45,13 @@ function forestInput(stageKind: StudioVirtualSpaceStageSurfaceProps["stageKind"]
     twoD: { ...props.twoD, decorations: studioVirtualDecorationPreset("creator-garden") } };
 }
 
-describe("가상 공간 renderer 라우터", () => {
-  it("Three에는 2D 표현 필드 없이 공통 논리 authority와 독립 테마만 전달한다", () => {
-    const props = input("three");
-    render(<VirtualThreeThemeProvider spaceScopeId="space/router" acquireStorage={() => null}><StudioVirtualSpaceStageSurface {...props} /></VirtualThreeThemeProvider>);
-    const actual = stages.three.mock.calls.at(-1)?.[0];
-    if (!actual) throw new Error("Three 입력이 없습니다.");
-    expect(actual.theme.id).toBe("creator-campus");
-    expect(actual.themeRequestRevision).toBe(0);
-    expect(actual.onThemePreviewChange).toBeTypeOf("function");
-    expect(actual.bridge).toBe(props.logical.bridge);
-    expect(actual.manifest).toBe(props.logical.manifest);
-    expect(actual.snapshot).toBe(props.logical.snapshot);
-    expect(actual.onLocalState).toBe(props.logical.onLocalState);
-    expect(actual.onPortal).toBe(props.logical.onPortal);
-    for (const key of Object.keys(props.twoD)) expect(Object.hasOwn(actual, key)).toBe(false);
-    expect(stages.office).not.toHaveBeenCalled();
+describe("가상 공간 renderer 라우터 (순수 2D 단일화)", () => {
+  it("런타임에 과거 three 값이 들어와도 3D 스테이지를 마운트하지 않고 StudioOffice2dCanvas로 정규화한다", () => {
+    const props = input("office2d");
+    const legacyThreeStageKind = "three" as unknown as StudioVirtualSpaceStageSurfaceProps["stageKind"];
+    render(<StudioVirtualSpaceStageSurface {...props} stageKind={legacyThreeStageKind} />);
+    expect(stages.office).toHaveBeenCalledTimes(1);
+    expect(stages.office.mock.calls.at(-1)?.[0]).toEqual({ ...props.twoD, ...props.logical });
     expect(stages.legacy).not.toHaveBeenCalled();
   });
 
@@ -73,7 +60,6 @@ describe("가상 공간 renderer 라우터", () => {
     render(<StudioVirtualSpaceStageSurface {...props} />);
     const calls = stageKind === "office2d" ? stages.office.mock.calls : stages.legacy.mock.calls;
     expect(calls.at(-1)?.[0]).toEqual({ ...props.twoD, ...props.logical });
-    expect(stages.three).not.toHaveBeenCalled();
   });
 
   it.each(["office2d", "legacy"] as const)("%s는 최초 레거시 배치·소파 추가·실행 취소 원본의 기존 장식을 같은 위치에 표시한다", stageKind => {
@@ -122,22 +108,14 @@ describe("가상 공간 renderer 라우터", () => {
     expect(actual.onPeerSelect).toBe(props.twoD.onPeerSelect);
   });
 
-  it("장식이 있는 2D와 Three를 오가도 Three 입력을 격리하고 복귀 위치를 유지한다", () => {
+  it("장식이 있는 office2d와 저작(legacy)을 오가도 복귀 시 장식 좌표를 유지한다", () => {
     const props = forestInput("office2d");
-    const renderStage = (stageKind: StudioVirtualSpaceStageSurfaceProps["stageKind"]) =>
-      <VirtualThreeThemeProvider spaceScopeId="space/router-transition" acquireStorage={() => null}>
-        <StudioVirtualSpaceStageSurface {...props} stageKind={stageKind} />
-      </VirtualThreeThemeProvider>;
-    const view = render(renderStage("office2d"));
+    const view = render(<StudioVirtualSpaceStageSurface {...props} stageKind="office2d" />);
     const initial = stages.office.mock.calls.at(-1)?.[0].decorations;
     expect(initial?.placements[0]).toMatchObject({ x: 684, y: 715 });
-    view.rerender(renderStage("three"));
-    const actual = stages.three.mock.calls.at(-1)?.[0];
-    if (!actual) throw new Error("Three 입력이 없습니다.");
-    for (const key of Object.keys(props.twoD)) expect(Object.hasOwn(actual, key)).toBe(false);
-    expect(actual.manifest).toBe(props.logical.manifest);
-    expect(actual.snapshot).toBe(props.logical.snapshot);
-    view.rerender(renderStage("office2d"));
-    expect(stages.office.mock.calls.at(-1)?.[0].decorations).toBe(initial);
+    view.rerender(<StudioVirtualSpaceStageSurface {...props} stageKind="legacy" />);
+    expect(stages.legacy.mock.calls.at(-1)?.[0].decorations).toEqual(initial);
+    view.rerender(<StudioVirtualSpaceStageSurface {...props} stageKind="office2d" />);
+    expect(stages.office.mock.calls.at(-1)?.[0].decorations).toEqual(initial);
   });
 });

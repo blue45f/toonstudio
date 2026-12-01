@@ -6,8 +6,8 @@
  * (`studio-vrm-hair-preview-source`)에 씌워 머리 부분만 찍는다. 두상은 실측 타원체를 피부색 구로
  * 단순화한다 — 카드가 보여 주는 것은 "이 모델에 이 스타일을 씌우면 생기는 헤어 실루엣·색" 이다.
  *
- * WebGL 컨텍스트는 화면 밖 캔버스 하나를 공유하고, 요청은 한 줄로 세워 차례로 그린다.
- * 같은 요청(헤어 + 두상)은 캐시에서 바로 돌려준다.
+ * WebGL 컨텍스트 · 직렬 요청 큐 · 캐시는 얼굴 파츠 카드(G11)와 함께 쓰는 공용 모듈
+ * (`character-shaper-offscreen-renderer.ts`)에 있다. 같은 요청(헤어 + 두상)은 캐시에서 바로 돌려준다.
  */
 import * as THREE from "three";
 
@@ -20,6 +20,13 @@ import {
 import { addAvatarForgeHairParts, disposeAvatarForgeObject } from "../vrm/studio-vrm-avatar-forge-hair-object";
 
 import { characterHairThumbnailKey } from "./character-hair-thumbnail-source";
+import {
+  CHARACTER_SHAPER_OFFSCREEN_CANCELLED,
+  CharacterShaperThumbnailCache,
+  acquireCharacterShaperOffscreenRenderer,
+  encodeCharacterShaperCanvas,
+  enqueueCharacterShaperOffscreenJob,
+} from "./character-shaper-offscreen-renderer";
 
 import type { StudioVrmHeadFit } from "../vrm/studio-vrm-head-fit";
 
@@ -41,10 +48,7 @@ const SKIN = "#f1d3c2";
 const SHIRT = "#d9d6d0";
 const CACHE_LIMIT = 96;
 
-let renderer: THREE.WebGLRenderer | null = null;
-let rendererFailed = false;
-let queue: Promise<unknown> = Promise.resolve();
-const cache = new Map<string, Promise<string | null>>();
+const cache = new CharacterShaperThumbnailCache(CACHE_LIMIT);
 
 /** 얼굴이 −z 인 VRM0 두상도 카드에서는 같은 방향(+z)으로 돌려 찍는다. */
 function facingFront(head: StudioVrmHeadFit): StudioVrmHeadFit {
@@ -55,30 +59,6 @@ function facingFront(head: StudioVrmHeadFit): StudioVrmHeadFit {
     eyeCenter: [-head.eyeCenter[0], head.eyeCenter[1], -head.eyeCenter[2]],
     frontSign: 1,
   };
-}
-
-function acquireRenderer(): THREE.WebGLRenderer | null {
-  if (renderer || rendererFailed) return renderer;
-  if (typeof document === "undefined") {
-    rendererFailed = true;
-    return null;
-  }
-  try {
-    const canvas = document.createElement("canvas");
-    canvas.width = CHARACTER_HAIR_THUMBNAIL_SIZE.width;
-    canvas.height = CHARACTER_HAIR_THUMBNAIL_SIZE.height;
-    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
-    renderer.setPixelRatio(1);
-    renderer.setSize(CHARACTER_HAIR_THUMBNAIL_SIZE.width, CHARACTER_HAIR_THUMBNAIL_SIZE.height, false);
-    renderer.setClearColor(0x000000, 0);
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    return renderer;
-  } catch (error) {
-    // WebGL 이 없는 환경(헤드리스 소프트웨어 미지원 등)에서는 선화 도해를 그대로 쓴다.
-    rendererFailed = true;
-    console.warn("[character-shaper] 헤어 썸네일 렌더러를 만들 수 없어 도해를 표시해요.", error);
-    return null;
-  }
 }
 
 function buildScene(state: AvatarForgeState, head: StudioVrmHeadFit) {
@@ -158,24 +138,18 @@ function frameCamera(head: StudioVrmHeadFit, hair: THREE.Object3D): THREE.Perspe
   return camera;
 }
 
-async function encode(canvas: HTMLCanvasElement): Promise<string | null> {
-  if (typeof canvas.toBlob === "function" && typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-    return blob ? URL.createObjectURL(blob) : null;
-  }
-  return typeof canvas.toDataURL === "function" ? canvas.toDataURL("image/png") : null;
-}
-
 function renderNow(hair: AvatarForgeHairParams, headInput: StudioVrmHeadFit | null): Promise<string | null> {
-  const target = acquireRenderer();
+  const target = acquireCharacterShaperOffscreenRenderer(CHARACTER_HAIR_THUMBNAIL_SIZE);
   if (!target) return Promise.resolve(null);
+  // 공유 렌더러를 얼굴 카드가 톤 매핑을 켠 채로 넘겨줄 수 있으므로 헤어 카드는 예전처럼 끈다.
+  target.toneMapping = THREE.NoToneMapping;
   const head = facingFront(headInput ?? STANDARD_HEAD);
   const state = sanitizeAvatarForgeState({ version: AVATAR_FORGE_VERSION, hair: { ...hair, replaceOriginal: false } });
   const { scene, owned, hair: hairGroup } = buildScene(state, head);
   try {
     const camera = frameCamera(head, hairGroup);
     target.render(scene, camera);
-    return encode(target.domElement);
+    return encodeCharacterShaperCanvas(target.domElement);
   } finally {
     disposeAvatarForgeObject(hairGroup);
     owned.traverse((child) => {
@@ -197,28 +171,9 @@ export function renderCharacterHairThumbnail(
 ): Promise<string | null> {
   const key = characterHairThumbnailKey(hair, head);
   const cached = cache.get(key);
-  if (cached) {
-    cache.delete(key);
-    cache.set(key, cached);
-    return cached;
-  }
-  const job = queue.then(
-    () => new Promise<void>((resolve) => {
-      // 카드 여러 장이 한 프레임에 몰려도 편집기 입력을 막지 않게 한 장씩 양보한다.
-      if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => resolve());
-      else setTimeout(resolve, 0);
-    }),
-  ).then(() => renderNow(hair, head));
-  queue = job.catch(() => null);
+  if (cached) return cached;
+  const job = enqueueCharacterShaperOffscreenJob(() => renderNow(hair, head))
+    .then((result) => (result === CHARACTER_SHAPER_OFFSCREEN_CANCELLED ? null : result));
   cache.set(key, job);
-  while (cache.size > CACHE_LIMIT) {
-    const oldest = cache.keys().next().value;
-    if (oldest === undefined) break;
-    const stale = cache.get(oldest);
-    cache.delete(oldest);
-    void stale?.then((url) => {
-      if (url && url.startsWith("blob:") && typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(url);
-    });
-  }
   return job;
 }

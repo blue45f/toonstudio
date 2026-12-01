@@ -48,38 +48,31 @@ export const creatorWorks = pgTable(
     views: integer("views").notNull().default(0),
     // 편집 저장용 단조 증가 버전. 공개 작품 정렬/조회수와 무관하며, 소유자의 낙관적 충돌 방지에만 사용.
     revision: integer("revision").notNull().default(1),
-    // 연재 시리즈(코미코 베스트도전 스타일) — 설정 시 시리즈의 한 회차가 된다.
-    // FK는 의도적으로 생략(reviewLikes.reviewId와 동일 관례) — 런타임 ensure DDL과 push 양쪽 호환.
+    // 연재 시리즈·챌린지 연동(FK는 의도적으로 생략, 런타임 ensure DDL/push 양쪽 호환)
     seriesId: text("seriesId"),
-    episodeNo: integer("episodeNo"), // 시리즈 내 회차 번호(서버가 max+1 자동 부여)
-    // 창작 챌린지(툰스푼 창작 작업실 스타일) — 설정 시 해당 챌린지 참여작.
+    episodeNo: integer("episodeNo"),
     challengeId: text("challengeId"),
-    // 리믹스 (이어서 편집하기) 원작 ID 링크
+    // 리믹스 (이어서 편집하기) 원작 ID 링크 및 휴지통 소프트 삭제(30일 후 완전 삭제)
     remixFromId: text("remixFromId"),
-    // 휴지통(소프트 삭제): 설정되면 일반 목록·공개 보드·검색에서 제외된다.
-    // 복원하면 null로 되돌리고, 30일이 지나면 자동 완전 삭제된다.
     deletedAt: timestamp("deletedAt", { mode: "date", withTimezone: true }),
-    deletedBy: text("deletedBy").references(() => users.id, {
-      onDelete: "set null",
-    }),
+    deletedBy: text("deletedBy").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("createdAt", { mode: "date" }).$defaultFn(() => new Date()),
     updatedAt: timestamp("updatedAt", { mode: "date" }).$defaultFn(() => new Date()),
   },
   (t) => [
-    index("idx_creator_work_user_created").on(t.userId, t.createdAt), // 내 작품/작가 보드
-    index("idx_creator_work_title_created").on(t.titleId, t.createdAt), // 작품별 팬 창작물
-    index("idx_creator_work_status_created").on(t.status, t.createdAt), // 공개 보드 최신순
-    index("creator_work_series_idx").on(t.seriesId, t.episodeNo), // 시리즈 회차 정렬
-    index("creator_work_challenge_idx").on(t.challengeId), // 챌린지 참여작
-    index("idx_creator_work_remix").on(t.remixFromId), // 리믹스 쿼리 최적화
-    index("idx_creator_work_trash").on(t.deletedAt, t.updatedAt), // 휴지통 목록
+    index("idx_creator_work_user_created").on(t.userId, t.createdAt),
+    index("idx_creator_work_title_created").on(t.titleId, t.createdAt),
+    index("idx_creator_work_status_created").on(t.status, t.createdAt),
+    index("creator_work_series_idx").on(t.seriesId, t.episodeNo),
+    index("creator_work_challenge_idx").on(t.challengeId),
+    index("idx_creator_work_remix").on(t.remixFromId),
+    index("idx_creator_work_trash").on(t.deletedAt, t.updatedAt),
     check("creator_work_revision_value_positive_check", sql`${t.revision} >= 1`),
   ]
 );
 
 // 저장 전 협업은 첫 공유/초대 시점에만 hidden draft creator_work를 만들고 이 marker를 붙인다.
-// 멤버십·댓글·CRDT는 처음부터 workId를 참조하므로, 실제 저장 승격에서는 FK를 복사하거나 재키잉하지
-// 않는다. active marker의 expiresAt은 임시 작업실 lease이며 cleanup은 work 삭제 cascade로 수행한다.
+// 멤버십·댓글·CRDT는 workId를 참조하며, active marker는 work 삭제 cascade로 정리된다.
 export const creatorDraftCollaborationRooms = pgTable(
   "creator_draft_collaboration_room",
   {

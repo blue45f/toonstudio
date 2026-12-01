@@ -1,6 +1,7 @@
 import {
   applyStudioVrmAdaptiveFaceMorphs,
   inspectStudioVrmAdaptiveFaceProfile,
+  type StudioVrmFaceRuntimeTarget,
 } from "./studio-vrm-adaptive-face-deformer";
 import {
   sanitizeAvatarForgeSemanticFaceMorphs,
@@ -8,7 +9,6 @@ import {
   type AvatarForgeSemanticFaceMorphState,
 } from "./studio-vrm-avatar-forge";
 
-import type { VRM } from "@pixiv/three-vrm";
 import type * as THREE from "three";
 
 type MorphMesh = THREE.Mesh & {
@@ -209,7 +209,7 @@ function morphMesh(object: THREE.Object3D): MorphMesh | null {
   return candidate;
 }
 
-function discoverBindings(vrm: VRM | null | undefined): readonly InternalBinding[] {
+function discoverBindings(vrm: StudioVrmFaceRuntimeTarget | null | undefined): readonly InternalBinding[] {
   if (!vrm) return [];
   const bindings: InternalBinding[] = [];
   vrm.scene.traverse((object) => {
@@ -249,7 +249,7 @@ function discoverBindings(vrm: VRM | null | undefined): readonly InternalBinding
 }
 
 export function inspectStudioVrmSemanticFaceMorphProfile(
-  vrm: VRM | null | undefined,
+  vrm: StudioVrmFaceRuntimeTarget | null | undefined,
 ): StudioVrmSemanticFaceMorphProfile {
   const bindings = discoverBindings(vrm);
   const adaptive = inspectStudioVrmAdaptiveFaceProfile(vrm);
@@ -314,7 +314,7 @@ function clamp01(value: number): number {
  * table, and adaptive deformation restores the original geometry object byte-for-byte on release.
  */
 export function applyStudioVrmSemanticFaceMorphs(
-  vrm: VRM | null | undefined,
+  vrm: StudioVrmFaceRuntimeTarget | null | undefined,
   rawState: AvatarForgeSemanticFaceMorphState | null | undefined,
 ): () => void {
   if (!vrm) return () => undefined;

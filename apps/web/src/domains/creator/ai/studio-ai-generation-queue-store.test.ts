@@ -239,6 +239,29 @@ describe("studio-ai-generation-queue-store (AC-001 9-state lifecycle)", () => {
     expect(jobs.get("keep-1")?.status).toBe("awaiting-confirmation");
   });
 
+  it("조명 보정은 자리표시 없이 실패하고, 저장돼 있던 미완료 조명 보정은 불러올 때 자동 명암으로 옮겼다는 사유로 취소한다", async () => {
+    const storage = createMemoryStorage();
+    const store = createStudioAiGenerationQueueStore({ documentId: "relight-moved", storage });
+    await store.hydrate();
+    store.submitForConfirmation({ id: "relight-1", skill: "relight", prompt: "왼쪽 위 석양 역광", privacy: "local" });
+    store.confirm("relight-1", true);
+    const ran = await store.executeQueuedJob("relight-1", { stepDelayMs: 0 });
+    expect(ran.status).toBe("failed");
+    expect(ran.error?.message).toContain("자동 명암");
+    expect(store.getSnapshot().artifacts["relight-1"]).toBeUndefined();
+
+    store.submitForConfirmation({ id: "relight-2", skill: "relight", prompt: "림라이트 추가", privacy: "local" });
+    store.submitForConfirmation({ id: "fill-2", skill: "image-fill", prompt: "하늘", privacy: "local" });
+    const reopened = createStudioAiGenerationQueueStore({ documentId: "relight-moved", storage });
+    expect(await reopened.hydrate()).toBe(true);
+    const jobs = new Map(reopened.getSnapshot().jobs.map((job) => [job.id, job]));
+    expect(jobs.get("relight-2")?.status).toBe("cancelled");
+    expect(jobs.get("relight-2")?.audit.at(-1)?.detail).toBe("moved-to-shading");
+    // REA 8로 옮긴 작업은 그대로 그쪽 사유다.
+    expect(jobs.get("fill-2")?.audit.at(-1)?.detail).toBe("moved-to-layer-edit");
+    expect(jobs.get("relight-1")?.status).toBe("failed");
+  });
+
   it("persists queue to local storage and recovers interrupted running jobs on reload", async () => {
     const storage = createMemoryStorage();
     const store1 = createStudioAiGenerationQueueStore({
@@ -257,10 +280,11 @@ describe("studio-ai-generation-queue-store (AC-001 9-state lifecycle)", () => {
     await store1.executeQueuedJob(approvedJob.id, { stepDelayMs: 0 });
     store1.approve(approvedJob.id);
 
+    // 조명 보정(relight)은 자동 명암으로 옮겨 불러올 때 취소되므로(REA 9회차), 중단 복구는 옮기지 않은 작업으로 본다.
     const interruptedJob = store1.submitForConfirmation({
       id: "job-running",
-      skill: "relight",
-      prompt: "노을 역광 보정",
+      skill: "character-consistency",
+      prompt: "주인공 측면 놀란 표정",
       privacy: "cloud-provider",
     });
     store1.confirm(interruptedJob.id, true);

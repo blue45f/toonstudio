@@ -56,7 +56,7 @@ import {
   isStudioVirtualDemoPreviewProject,
 } from "./studio-virtual-space-local-preview-transport";
 import { useStudioWorldPublication } from "./world-publication/use-studio-world-publication";
-import { readStudioVirtualStageMode, resolveStudioVirtualStageKind } from "./office2d/studio-virtual-space-stage-mode";
+import { resolveStudioVirtualStageKind } from "./office2d/studio-virtual-space-stage-mode";
 
 function decodeProjectId(projectId: string): string {
   try {
@@ -349,7 +349,7 @@ export function StudioVirtualSpacePage({ projectIdOverride, homeHeader, personal
 
   if (entryOpen || resumeGate) {
     const guestMode = isGuest;
-    const stageKind = resolveStudioVirtualStageKind({ engineMode: readStudioVirtualStageMode(location.search) === "3d" ? "3d" : "2d",
+    const stageKind = resolveStudioVirtualStageKind({ engineMode: "2d",
       authoringMode: new URLSearchParams(location.search).get("worldEdit") === "1" && !isGuest, search: location.search });
     return <StudioVirtualSpaceEntryLobby
       stageKind={stageKind} identity={`space:${decodedProjectId}`}
@@ -386,9 +386,8 @@ export function StudioVirtualSpacePage({ projectIdOverride, homeHeader, personal
     />;
   }
 
-  // 무대 렌더러는 기본 2D 오피스 캔버스(StudioOffice2dCanvas)와 지연 로드 3D 무대
-  // (Three.js + Hero BG 6~12씬 + Hero VRM 1.0 8종)를 지원하며, 레거시 Phaser 무대는
-  // 월드 저작(`worldEdit=1`) 및 `?stage=legacy` 호환 경로로 격리되어 있다.
+  // 무대 렌더러는 순수 2D 오피스 캔버스(StudioOffice2dCanvas)로 단일화되어 있으며, 레거시 Phaser 무대는
+  // 월드 저작(`worldEdit=1`) 및 `?stage=legacy` 호환 경로로만 격리되어 있다.
   // 팀·게스트 공간은 Yjs 공간 CRDT 문서를 활성화하고, 개인 솔로 공간은 로컬 영속을 사용한다.
   return (
     <StudioLiveCollaborationProvider

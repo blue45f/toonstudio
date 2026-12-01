@@ -15,6 +15,7 @@ import { STUDIO_FILTER_GALLERY_COLOR_EFFECTS } from "./studio-filter-gallery-col
 import { STUDIO_FILTER_GALLERY_CRYSTALLIZE_EFFECTS } from "./studio-filter-gallery-crystallize";
 import { STUDIO_FILTER_GALLERY_DIRECTIONAL_BLUR_EFFECTS } from "./studio-filter-gallery-directional-blur";
 import { STUDIO_FILTER_GALLERY_IRIS_BLUR_EFFECTS } from "./studio-filter-gallery-iris-blur";
+import { STUDIO_FILTER_GALLERY_FIELD_BLUR_EFFECTS } from "./studio-filter-gallery-field-blur";
 import { STUDIO_FILTER_GALLERY_DISTORT_EFFECTS } from "./studio-filter-gallery-distort";
 import { STUDIO_FILTER_GALLERY_GLITCH_EFFECTS } from "./studio-filter-gallery-glitch";
 import { STUDIO_FILTER_GALLERY_INK_EDGE_EFFECTS } from "./studio-filter-gallery-ink-edges";
@@ -31,9 +32,11 @@ import { STUDIO_FILTER_GALLERY_PERSPECTIVE_EXTRUDE_EFFECTS } from "./studio-filt
 import { STUDIO_FILTER_GALLERY_PIXELATE_EFFECTS } from "./studio-filter-gallery-pixelate";
 import { STUDIO_FILTER_GALLERY_PIXELATE_LATTICE_EFFECTS } from "./studio-filter-gallery-pixelate-lattice";
 import { STUDIO_FILTER_GALLERY_POLAR_EFFECTS } from "./studio-filter-gallery-polar";
+import { STUDIO_FILTER_GALLERY_CSP_DISTORT_EFFECTS } from "./studio-filter-gallery-csp-distort";
 import { STUDIO_FILTER_GALLERY_PROCEDURAL_NOISE_EFFECTS } from "./studio-filter-gallery-procedural-noise";
 import { STUDIO_FILTER_GALLERY_QR_CODE_EFFECTS } from "./studio-filter-gallery-qr-code";
 import { STUDIO_FILTER_GALLERY_REMOVE_TONES_EFFECTS } from "./studio-filter-gallery-remove-tones";
+import { STUDIO_FILTER_GALLERY_SMART_SMOOTHING_EFFECTS } from "./studio-filter-gallery-smart-smoothing";
 import { STUDIO_FILTER_GALLERY_RENDER_EFFECTS } from "./studio-filter-gallery-render";
 import { STUDIO_FILTER_GALLERY_REPLACE_COLOR_EFFECTS } from "./studio-filter-gallery-replace-color";
 import { STUDIO_FILTER_GALLERY_RETRO_FILM_EFFECTS } from "./studio-filter-gallery-retro-film";
@@ -82,6 +85,7 @@ const FAMILIES: readonly (readonly StudioFilterGalleryEffectDef[])[] = [
   STUDIO_FILTER_GALLERY_DISTORT_EFFECTS,
   STUDIO_FILTER_GALLERY_CHROMATIC_ABERRATION_EFFECTS,
   STUDIO_FILTER_GALLERY_POLAR_EFFECTS,
+  STUDIO_FILTER_GALLERY_CSP_DISTORT_EFFECTS,
   STUDIO_FILTER_GALLERY_GLITCH_EFFECTS,
   STUDIO_FILTER_GALLERY_PIXELATE_EFFECTS,
   STUDIO_FILTER_GALLERY_CRYSTALLIZE_EFFECTS,
@@ -95,9 +99,11 @@ const FAMILIES: readonly (readonly StudioFilterGalleryEffectDef[])[] = [
   STUDIO_FILTER_GALLERY_NOISE_EFFECTS,
   STUDIO_FILTER_GALLERY_PROCEDURAL_NOISE_EFFECTS,
   STUDIO_FILTER_GALLERY_REMOVE_TONES_EFFECTS,
+  STUDIO_FILTER_GALLERY_SMART_SMOOTHING_EFFECTS,
   STUDIO_FILTER_GALLERY_BLUR_EFFECTS,
   STUDIO_FILTER_GALLERY_BLUR_EXTRA_EFFECTS,
   STUDIO_FILTER_GALLERY_IRIS_BLUR_EFFECTS,
+  STUDIO_FILTER_GALLERY_FIELD_BLUR_EFFECTS,
   STUDIO_FILTER_GALLERY_DIRECTIONAL_BLUR_EFFECTS,
   STUDIO_FILTER_GALLERY_COLOR_EFFECTS,
   STUDIO_FILTER_GALLERY_SPECTRAL_PIGMENT_EFFECTS,

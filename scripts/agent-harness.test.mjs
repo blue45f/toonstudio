@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { chmodSync, cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 const { test } = process.env.VITEST ? await import("vitest") : await import("node:test");
 
@@ -18,6 +19,54 @@ test("루트 AGENTS.md는 REA 역공학 기본 엔진으로 Ghidra 강제 정책
   const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8");
   assert.match(agents, /provider_id:\s*"ghidra"/u);
   assert.match(agents, /REA_ANALYSIS_PROVIDER=ghidra/u);
+});
+
+test("루트 AGENTS.md와 훅은 기능 중심 네이밍 래칫 및 4단계 수명주기 규율을 강제한다", () => {
+  const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8");
+  assert.match(agents, /### 기능 중심 네이밍 및 다중 AI 규율 강제/u);
+  assert.match(agents, /scripts\/check-naming-hygiene\.mjs/u);
+  assert.match(agents, /pnpm run deploy:doctor -- --json/u);
+  assert.match(agents, /node scripts\/deploy-secrets-map\.mjs --json/u);
+  for (const stage of ["active-core", "optional-offload-lane", "on-demand-burst-only", "retired-forbidden"]) {
+    assert.ok(agents.includes(stage), `AGENTS.md 4단계 수명주기 누락: ${stage}`);
+  }
+
+  const preCommit = readFileSync(join(ROOT, ".husky/pre-commit"), "utf8");
+  const checkIndex = preCommit.indexOf("node scripts/agent-harness.mjs check");
+  const namingIndex = preCommit.indexOf("node scripts/check-naming-hygiene.mjs --staged");
+  assert.ok(checkIndex >= 0 && namingIndex > checkIndex, "pre-commit에서 harness check 직후 네이밍 검사를 실행해야 한다");
+
+  const harnessSource = readFileSync(join(ROOT, "scripts/agent-harness.mjs"), "utf8");
+  assert.match(harnessSource, /check-naming-hygiene\.mjs",\s*"--all"/u);
+  assert.match(harnessSource, /--base=\$\{baseRef\}/u);
+  assert.match(harnessSource, /realpathSync/u);
+});
+
+test("inspectHarness는 주석·우회(|| true)된 pre-commit 훅과 실행 권한 누락을 탐지한다", (t) => {
+  const tempRoot = mkdtempSync(join(tmpdir(), "toonstudio-harness-hook-"));
+  (t.onTestFinished ?? t.after.bind(t))(() => rmSync(tempRoot, { force: true, recursive: true }));
+  for (const rel of [
+    "AGENTS.md", "package.json", ".gitignore", "commitlint.config.cjs",
+    ".github/workflows/ci.yml", ".husky/pre-commit", ".husky/prepare-commit-msg", ".husky/pre-push",
+  ]) {
+    cpSync(join(ROOT, rel), join(tempRoot, rel));
+  }
+
+  // 주석 처리 및 || true 우회 차단
+  const hookPath = join(tempRoot, ".husky/pre-commit");
+  writeFileSync(hookPath, "#!/usr/bin/env sh\nnode scripts/agent-harness.mjs check\n# node scripts/check-naming-hygiene.mjs --staged\n", "utf8");
+  assert.ok(inspectHarness(tempRoot).some((p) => p.includes("기능 중심 네이밍 위생 검사")));
+
+  writeFileSync(hookPath, "#!/usr/bin/env sh\nnode scripts/agent-harness.mjs check\nnode scripts/check-naming-hygiene.mjs --staged || true\n", "utf8");
+  assert.ok(inspectHarness(tempRoot).some((p) => p.includes("기능 중심 네이밍 위생 검사")));
+
+  // 실행 권한(0o111) 누락 차단
+  writeFileSync(hookPath, "#!/usr/bin/env sh\nnode scripts/agent-harness.mjs check\nnode scripts/check-naming-hygiene.mjs --staged\n", "utf8");
+  if (process.platform !== "win32") {
+    chmodSync(hookPath, 0o644);
+    assert.ok(inspectHarness(tempRoot).some((p) => p.includes(".husky/pre-commit 실행 권한 누락")));
+    chmodSync(hookPath, 0o755);
+  }
 });
 
 test("문서 전용 변경은 무거운 코드 검증 대상으로 분류하지 않는다", () => {

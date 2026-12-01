@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  canManageOrganizationSso,
+  maskSsoClientId,
+  normalizeSsoAllowedDomains,
+  normalizeSsoDomain,
+  normalizeSsoIssuer,
+  ssoAccountProvider,
+  ssoDomainOfEmail,
+  ssoIssuerHost,
+} from "./organization-sso";
+
+describe("organization-sso contract", () => {
+  it("SSO 설정은 대표·운영 관리자만 할 수 있다", () => {
+    expect(canManageOrganizationSso("owner")).toBe(true);
+    expect(canManageOrganizationSso("admin")).toBe(true);
+    expect(canManageOrganizationSso("manager")).toBe(false);
+    expect(canManageOrganizationSso("member")).toBe(false);
+    expect(canManageOrganizationSso("guest")).toBe(false);
+  });
+
+  it("도메인을 소문자로 정규화하고 잘못된 형태를 거른다", () => {
+    expect(normalizeSsoDomain("  Example.COM ")).toBe("example.com");
+    expect(normalizeSsoDomain("회사.kr")).toBeNull();
+    expect(normalizeSsoDomain("no-dot")).toBeNull();
+    expect(normalizeSsoDomain("a..b.com")).toBeNull();
+    expect(normalizeSsoDomain("")).toBeNull();
+    expect(normalizeSsoDomain(42)).toBeNull();
+  });
+
+  it("허용 도메인 목록은 1~10개, 중복·잘못된 값 불가", () => {
+    expect(normalizeSsoAllowedDomains(["a.com", "b.com"])).toEqual(["a.com", "b.com"]);
+    expect(normalizeSsoAllowedDomains([])).toBeNull();
+    expect(normalizeSsoAllowedDomains(["a.com", "A.COM"])).toBeNull();
+    expect(normalizeSsoAllowedDomains(["a.com", "bad"])).toBeNull();
+    expect(normalizeSsoAllowedDomains(Array.from({ length: 11 }, (_, i) => `d${i}.com`))).toBeNull();
+  });
+
+  it("이메일에서 도메인을 뽑는다", () => {
+    expect(ssoDomainOfEmail("hee@Example.com")).toBe("example.com");
+    expect(ssoDomainOfEmail("no-at")).toBeNull();
+    expect(ssoDomainOfEmail("a@b@c.com")).toBeNull();
+  });
+
+  it("issuer는 https만 허용하고 끝 슬래시를 제거한다", () => {
+    expect(normalizeSsoIssuer("https://accounts.google.com")).toBe("https://accounts.google.com");
+    expect(normalizeSsoIssuer("https://login.microsoftonline.com/tenant-1/v2.0/")).toBe(
+      "https://login.microsoftonline.com/tenant-1/v2.0",
+    );
+    expect(normalizeSsoIssuer("http://accounts.google.com")).toBeNull();
+    expect(normalizeSsoIssuer("https://example.com/?x=1")).toBeNull();
+    expect(normalizeSsoIssuer("https://example.com/#section")).toBeNull();
+    expect(normalizeSsoIssuer("https://example.com:8443")).toBeNull();
+    expect(normalizeSsoIssuer("not a url")).toBeNull();
+    expect(ssoIssuerHost("https://login.microsoftonline.com/tenant-1/v2.0")).toBe("login.microsoftonline.com");
+  });
+
+  it("client_id는 앞 4자리만 노출한다", () => {
+    expect(maskSsoClientId("abcdef-1234.apps.googleusercontent.com")).toBe("abcd…");
+  });
+
+  it("SSO 계정 provider 값은 제공자마다 구분된다", () => {
+    expect(ssoAccountProvider("provider-1")).toBe("sso:provider-1");
+    expect(ssoAccountProvider("provider-1")).not.toBe(ssoAccountProvider("provider-2"));
+  });
+});

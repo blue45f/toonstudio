@@ -8,6 +8,7 @@
 import { ArrowRightLeft, Layers, Lock, Sparkles } from "lucide-react";
 import { createElement, useEffect, useState, type ComponentType, type ReactElement } from "react";
 
+import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 import type { StudioAnimCanvasOverlayProps } from "../animation/StudioAnimCanvasOverlay";
 import type { StudioBg3dWallCutawayToggleProps } from "../bg3d/StudioBg3dWallCutawayToggle";
@@ -25,7 +26,8 @@ import type { StudioSixPerspectiveReviewDrawerProps } from "../planning/StudioSi
 import type { StudioStoryThreeViewWorkspaceProps } from "../planning/StudioStoryThreeViewWorkspace";
 import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import { useStudioDocumentGuide } from "../reader-preview/StudioDocumentGuideContext";
-import type { StudioShadingAssistWiredPanelProps } from "../shading/StudioShadingAssistWiredPanel";
+import { requestStudioShadingAssistOpen, studioShadingAssistRouteNoticeKey } from "../shading/studio-shading-assist-open-request";
+import "../shading/studio-shading-depth-i18n";
 import type { StudioShadingLightBallOverlayProps } from "../shading/StudioShadingLightBallOverlay";
 import type { Studio3dRadialPieMenuProps } from "../studio-3d-ui/Studio3dRadialPieMenu";
 import type { StudioUnified3dStageShellProps } from "../studio-3d-ui/StudioUnified3dStageShell";
@@ -65,12 +67,9 @@ import {
   createSampleLightTableState,
   createSampleMeshLattice,
   createSampleSelectionPromptItems,
-  createSampleShadingImageEl,
   createSampleSurfaceStrokeConfig,
   createSampleSurfaceStrokes,
   createSampleWallCutawayConfig,
-  decodeSampleShadingImage,
-  encodeSampleWorkbenchPng,
 } from "./studio-expanded-tool-ui-samples";
 
 function renderModuleComponent<P extends object>(mod: Record<string, unknown>, exportName: string, props: P): ReactElement | null {
@@ -110,6 +109,7 @@ export function StudioExpandedToolUiStage({
 }: StudioExpandedToolUiStageProps): ReactElement | null {
   const documentGuide = useStudioDocumentGuide();
   const bt = useBilingual("StudioExpandedToolUiStage");
+  const t = useT();
   const resolvedProjectId = resolveActiveExpandedProjectId(projectId);
   const [workspace, setWorkspace] = useState<StudioExpandedLiveWorkspaceState>(() => readExpandedLiveWorkspace(resolvedProjectId));
   const [dialoguePages, setDialoguePages] = useState(() => readDialoguePagesFromLivePlanning(resolvedProjectId));
@@ -177,12 +177,20 @@ export function StudioExpandedToolUiStage({
 
   switch (loaderId) {
     case "shading-assist-panel":
-      return renderModuleComponent<StudioShadingAssistWiredPanelProps>(loadedModule, primaryExportName, {
-        selected: createSampleShadingImageEl(), readableImageSrc: "workbench://sample-character",
-        decodeSource: decodeSampleShadingImage, encodePng: encodeSampleWorkbenchPng,
-        onPatch: () => onActivity("현재 레이어 음영 설정을 반영했어요."),
-        onCreateShadingLayer: (payload) => { onActivity(`${payload.name} 음영 레이어를 생성했어요.`); return true; },
-      });
+      // 예제 그림 무대에서 "레이어를 만들었어요"라고 알리던 거짓 경로 대신, 선택한 그림 레이어의 실제 자동 명암을 연다(REA 9회차).
+      return (
+        <div className="space-y-2 rounded-xl border border-line bg-card p-3 text-xs" data-studio-expanded-shading-assist="true">
+          <p className="leading-relaxed text-fg-2">{t("studio.shadingDepth.expanded.body", "자동 음영 보조는 선택한 그림 레이어에서 실제로 동작해요.")}</p>
+          <button type="button" className={cn(CHIP_BTN, CHIP_IDLE, "font-semibold")} onClick={() => {
+            const routed = requestStudioShadingAssistOpen("depth");
+            const [noticeKey, noticeKo] = studioShadingAssistRouteNoticeKey(routed.outcome);
+            onActivity(t(noticeKey, { reason: routed.reason ?? "" }, noticeKo));
+            if (routed.outcome === "opened") onCloseDrawer?.();
+          }}>
+            {t("studio.shadingDepth.expanded.open", "선택한 그림에서 열기")}
+          </button>
+        </div>
+      );
     case "shading-light-ball-overlay":
       return renderModuleComponent<StudioShadingLightBallOverlayProps>(loadedModule, primaryExportName, {
         variant: "embedded", value: lightBall,

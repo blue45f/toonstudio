@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { Film } from "lucide-react";
 
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 
@@ -27,7 +27,7 @@ export function ProductTourIntroBackdrop() {
         height={PRODUCT_TOUR_INTRO_CLIP.height}
       />
       <span className="product-tour__clip-badge">
-        <Sparkles size={13} aria-hidden="true" />
+        <Film size={13} aria-hidden="true" />
         {bi("생성형 AI 배경 영상", "AI-generated backdrop")}
       </span>
     </div>
@@ -107,7 +107,7 @@ export function ProductTourOutroBand() {
           <h2 id="product-tour-outro-title" className="mk-h2">{copy.title}</h2>
           <p className="mk-body">{copy.body}</p>
           <span className="product-tour__clip-badge product-tour__clip-badge--static">
-            <Sparkles size={13} aria-hidden="true" />
+            <Film size={13} aria-hidden="true" />
             {bi("생성형 AI 배경 영상", "AI-generated backdrop")}
           </span>
         </div>

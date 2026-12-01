@@ -1,4 +1,4 @@
-import { Film, GitBranch, Play, Sparkles, Tv } from "lucide-react";
+import { Clapperboard, Film, GitBranch, Play, Tv } from "lucide-react";
 
 import { MiniPoster } from "./rank-row";
 
@@ -20,7 +20,7 @@ import Link from "@/shared/navigation/router-link";
 const EXT_ICON: Record<MediaAdaptation["kind"], typeof Tv> = {
   drama: Tv,
   movie: Film,
-  anime: Sparkles,
+  anime: Clapperboard,
   ott: Tv,
 };
 

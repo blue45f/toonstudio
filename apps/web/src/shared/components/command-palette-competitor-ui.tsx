@@ -1,5 +1,5 @@
 import { Command } from "cmdk";
-import { CornerDownLeft, Sparkles } from "lucide-react";
+import { Compass, CornerDownLeft } from "lucide-react";
 
 import { COMPETITOR_VENDOR_LABELS } from "./command-palette-competitor-aliases";
 
@@ -37,7 +37,7 @@ export function CommandPaletteBeginnerQuickStart({
   return (
     <div data-slot="command-palette-beginner-quickstart" className="px-3 pb-2 pt-1">
       <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-fg-3 break-keep">
-        <Sparkles size={12} className="text-accent" aria-hidden="true" />
+        <Compass size={12} className="text-accent" aria-hidden="true" />
         <span>처음이라면 바로 시작 · CSP·포토샵·스케치업·프로크리에이트 용어도 그대로 검색</span>
       </div>
       <div className="flex flex-wrap gap-1.5">

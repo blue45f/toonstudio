@@ -1,6 +1,6 @@
 import { defineBilingualText, translateParallelBilingualCopy, useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
 import { SITE_URL } from "@toonstudio/core/business";
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Clapperboard, MonitorPlay, Ratio, Sparkles, Subtitles } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, Clapperboard, Film, MonitorPlay, Ratio, Subtitles } from "lucide-react";
 import { useRef, type MouseEvent } from "react";
 
 import { BRAND_FILM_CLOSING_CLIP } from "./brand-clips";
@@ -232,7 +232,7 @@ export function BrandFilmPage() {
             <h2 id="brand-film-closing-title" className="mk-h2">{copy.closingTitle}</h2>
             <p className="mk-body">{copy.closingBody}</p>
             <span className="brand-film-page__clip-badge">
-              <Sparkles size={13} aria-hidden="true" />
+              <Film size={13} aria-hidden="true" />
               {copy.backdropBadge}
             </span>
           </div>

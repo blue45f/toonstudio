@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "toonstudio.deploy-template-status.v1",
+  "directory": "deploy/capability-worker",
+  "status": "archived-template-do-not-deploy",
+  "updatedAt": "2026-12-01",
+  "activeProductionTarget": false,
+  "autoDeployed": false,
+  "sealedFiles": [
+    "render.yaml",
+    "fly.toml",
+    "railway.json"
+  ],
+  "fileClassifications": {
+    "render.yaml": {
+      "lifecycleState": "retired-forbidden",
+      "reason": "서울 onpod 컷오버(2026-10-23)로 Render 인프라는 완전 퇴역했으며 재배포를 금지한다."
+    },
+    "fly.toml": {
+      "lifecycleState": "archived-template-do-not-deploy",
+      "reason": "과거 썸네일 capability worker 실험용 보관 템플릿이며 현역 운영 배포 대상이 아니다."
+    },
+    "railway.json": {
+      "lifecycleState": "archived-template-do-not-deploy",
+      "reason": "과거 썸네일 capability worker 실험용 보관 템플릿이며 현역 운영 배포 대상이 아니다."
+    },
+    "Dockerfile": {
+      "lifecycleState": "archived-template-do-not-deploy",
+      "reason": "현역 Core API 이미지는 .github/workflows/cloud-production-deploy.yml의 build-api-container에서만 발행한다."
+    }
+  },
+  "canonicalReferences": {
+    "deployManifest": "deploy/DEPLOY_MANIFEST.json",
+    "lifecycleManifest": "config/deployment/multi-ai-infra-lifecycle.json",
+    "cloudDeployWorkflow": ".github/workflows/cloud-production-deploy.yml"
+  },
+  "aiGuidance": "이 디렉터리의 render.yaml·fly.toml·railway.json은 보관·격리된 비활성 템플릿입니다. 운영 배포에는 오직 pnpm run deploy:cloud -- --smart --watch 및 deploy/DEPLOY_MANIFEST.json을 사용하세요."
+}

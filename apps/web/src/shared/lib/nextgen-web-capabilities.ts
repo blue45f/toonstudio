@@ -1,4 +1,4 @@
-// 차세대·실험 웹 API 능력 감지 레지스트리.
+// 최신·실험 웹 API 능력 감지 레지스트리.
 //
 // 툰스튜디오의 실험 기능(설정의 "실험 기능" 섹션)이 공통으로 쓰는 단일 감지 지점이다.
 // 원칙: 감지는 절대 던지지 않는다 — API가 없거나 접근이 막히면 그냥 "미지원"이다.
@@ -200,7 +200,7 @@ const DETECTORS: Readonly<Record<NextgenCapabilityId, () => boolean>> = {
   "virtual-keyboard": () => navigatorHas("virtualKeyboard"),
 };
 
-/** 현재 환경의 차세대 API 지원 여부를 전부 감지한다. 어떤 경우에도 던지지 않는다. */
+/** 현재 환경의 실험 웹 API 지원 여부를 전부 감지한다. 어떤 경우에도 던지지 않는다. */
 export function detectNextgenCapabilities(): NextgenCapabilityMap {
   const result = {} as Record<NextgenCapabilityId, boolean>;
   for (const id of NEXTGEN_CAPABILITY_IDS) {

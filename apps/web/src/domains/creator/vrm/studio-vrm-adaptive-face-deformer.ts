@@ -1,12 +1,32 @@
 import * as THREE from "three";
 
+import {
+  measureStudioVrmAdaptiveFaceLandmarks,
+  type StudioVrmAdaptiveFaceLandmarks,
+  type StudioVrmAdaptiveFaceLandmarkSource,
+  type StudioVrmAdaptiveFaceMeshRole,
+} from "./studio-vrm-adaptive-face-landmarks";
+
 import type {
   AvatarForgeSemanticFaceMorphId,
   AvatarForgeSemanticFaceMorphState,
 } from "./studio-vrm-avatar-forge";
-import type { VRM } from "@pixiv/three-vrm";
+import type { StudioVrmHeadMeasureTarget } from "./studio-vrm-head-measure";
+import type { VRMHumanBoneName } from "@pixiv/three-vrm";
 
-export type StudioVrmAdaptiveFaceMeshRole = "skin" | "eye" | "iris" | "ear";
+/**
+ * 얼굴 조형 런타임이 읽는 VRM 의 일부(장면 그래프와 사람형 본 조회). 라이브 VRM 과 셰이퍼 얼굴 카드
+ * 썸네일의 격리된 머리 복제본(G11)이 같은 함수를 쓰도록 구조 타입으로 받는다.
+ */
+export type StudioVrmFaceRuntimeTarget = Readonly<{
+  scene: THREE.Object3D;
+  humanoid?: Readonly<{
+    getNormalizedBoneNode(name: VRMHumanBoneName): THREE.Object3D | null;
+    getRawBoneNode(name: VRMHumanBoneName): THREE.Object3D | null;
+  }> | null;
+}>;
+
+export type { StudioVrmAdaptiveFaceMeshRole } from "./studio-vrm-adaptive-face-landmarks";
 
 export type StudioVrmAdaptiveFaceCapability = Readonly<{
   id: AvatarForgeSemanticFaceMorphId;
@@ -23,24 +43,23 @@ export type StudioVrmAdaptiveFaceProfile = Readonly<{
 
 type FaceMesh = THREE.Mesh<THREE.BufferGeometry, THREE.Material | THREE.Material[]>;
 
-type MeshBinding = Readonly<{
+type MeshBinding = StudioVrmAdaptiveFaceLandmarkSource & Readonly<{
   mesh: FaceMesh;
-  role: StudioVrmAdaptiveFaceMeshRole;
-  basis: FaceBasis;
+  /** 모델 좌표의 이동량을 메시 로컬로 되돌리는 선형 변환. */
+  toLocal: THREE.Matrix3;
 }>;
 
-type FaceBasis = Readonly<{
-  right: THREE.Vector3;
-  up: THREE.Vector3;
-  forward: THREE.Vector3;
-  leftEye: THREE.Vector3;
-  rightEye: THREE.Vector3;
-  eyeMid: THREE.Vector3;
-  nose: THREE.Vector3;
-  mouth: THREE.Vector3;
-  leftEar: THREE.Vector3;
-  rightEar: THREE.Vector3;
-  unit: number;
+/** 역할 메시 정점과 같은 자리를 공유하는(용접된) 다른 메시. 이음매가 벌어지지 않게 같은 장을 따른다. */
+type FollowerBinding = Readonly<{
+  mesh: FaceMesh;
+  toModel: THREE.Matrix4;
+  toLocal: THREE.Matrix3;
+}>;
+
+type Discovery = Readonly<{
+  bindings: readonly MeshBinding[];
+  followers: readonly FollowerBinding[];
+  landmarks: StudioVrmAdaptiveFaceLandmarks | null;
 }>;
 
 const FACE_CONTROL_IDS: readonly AvatarForgeSemanticFaceMorphId[] = Object.freeze([
@@ -66,6 +85,20 @@ const SKIN_CONTROLS = new Set<AvatarForgeSemanticFaceMorphId>([
   "earSize",
 ]);
 
+/** 조형이 바꿔 끼운 지오메트리 → 조형 전 원본. 머리 복제본이 라이브 조형이 걸린 순간에도 원본에서 시작하게 한다. */
+const adaptiveSourceGeometries = new WeakMap<THREE.BufferGeometry, THREE.BufferGeometry>();
+
+/** 적응형 조형이 지금 끼워 둔 지오메트리면 조형 전 원본을, 아니면 그대로 돌려준다(읽기 전용). */
+export function resolveStudioVrmAdaptiveFaceSourceGeometry(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
+  let current = geometry;
+  let source = adaptiveSourceGeometries.get(current);
+  while (source) {
+    current = source;
+    source = adaptiveSourceGeometries.get(current);
+  }
+  return current;
+}
+
 function normalizeName(value: string): string {
   return value
     .normalize("NFKC")
@@ -82,13 +115,16 @@ function materialNames(mesh: FaceMesh): string[] {
     .filter(Boolean);
 }
 
-function meshRole(mesh: FaceMesh): StudioVrmAdaptiveFaceMeshRole | null {
-  const names = normalizeName([mesh.name, ...materialNames(mesh)].join(" "));
-  if (/(hair|bang|fringe|brow|lash|cloth|dress|shirt|jacket|accessory|weapon)/u.test(names)) {
+/**
+ * 메시 역할. 속눈썹·아이라인은 눈과 함께 움직여야 해서(눈만 커지고 속눈썹이 남으면 어긋난다)
+ * 눈 역할로, 하이라이트·눈 장식은 홍채와 같이 커지도록 홍채 역할로 둔다. 눈썹은 조형하지 않는다.
+ */
+function meshRole(names: string): StudioVrmAdaptiveFaceMeshRole | null {
+  if (/(hair|bang|fringe|brow|cloth|dress|shirt|jacket|accessory|weapon)/u.test(names)) {
     return null;
   }
-  if (/(iris|pupil|hitomi|doukou)/u.test(names)) return "iris";
-  if (/(eye|eyeball|whiteeye|sclera)/u.test(names)) return "eye";
+  if (/(iris|pupil|hitomi|doukou|highlight|eye extra)/u.test(names)) return "iris";
+  if (/(eye|eyeball|whiteeye|sclera|lash|mastuge|matsuge)/u.test(names)) return "eye";
   if (/(ear|ears|mimi)/u.test(names)) return "ear";
   if (/(face|head|skin|body|avatar|base)/u.test(names)) return "skin";
   return null;
@@ -100,149 +136,100 @@ function isFaceMesh(object: THREE.Object3D): object is FaceMesh {
   return Boolean(mesh.isMesh && position && position.itemSize >= 3 && position.count >= 12);
 }
 
-function averageScale(object: THREE.Object3D): number {
-  const scale = object.getWorldScale(new THREE.Vector3());
-  return Math.max(1e-5, (Math.abs(scale.x) + Math.abs(scale.y) + Math.abs(scale.z)) / 3);
-}
-
-function transformDirectionToLocal(mesh: FaceMesh, direction: THREE.Vector3): THREE.Vector3 {
-  const inverse = mesh.matrixWorld.clone().invert();
-  return direction.clone().transformDirection(inverse).normalize();
-}
-
-function worldPointToLocal(mesh: FaceMesh, point: THREE.Vector3): THREE.Vector3 {
-  return mesh.worldToLocal(point.clone());
-}
-
-function createWorldLandmarks(vrm: VRM): Readonly<{
-  head: THREE.Object3D;
-  leftEye: THREE.Vector3;
-  rightEye: THREE.Vector3;
-  right: THREE.Vector3;
-  up: THREE.Vector3;
-  forward: THREE.Vector3;
-  unit: number;
-}> | null {
-  const head = vrm.humanoid?.getNormalizedBoneNode?.("head")
-    ?? vrm.humanoid?.getRawBoneNode?.("head")
-    ?? null;
-  if (!head) return null;
-  vrm.scene.updateMatrixWorld(true);
-  head.updateWorldMatrix(true, true);
-
-  const headPosition = head.getWorldPosition(new THREE.Vector3());
-  const headQuaternion = head.getWorldQuaternion(new THREE.Quaternion());
-  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(headQuaternion).normalize();
-  const headRight = new THREE.Vector3(1, 0, 0).applyQuaternion(headQuaternion).normalize();
-  const headForward = new THREE.Vector3(0, 0, 1).applyQuaternion(headQuaternion).normalize();
-  const leftEyeNode = vrm.humanoid?.getNormalizedBoneNode?.("leftEye")
-    ?? vrm.humanoid?.getRawBoneNode?.("leftEye")
-    ?? null;
-  const rightEyeNode = vrm.humanoid?.getNormalizedBoneNode?.("rightEye")
-    ?? vrm.humanoid?.getRawBoneNode?.("rightEye")
-    ?? null;
-
-  const sceneHeight = Math.max(
-    0.5,
-    new THREE.Box3().setFromObject(vrm.scene).getSize(new THREE.Vector3()).y,
-  );
-  const fallbackUnit = sceneHeight * 0.034;
-  const fallbackEyeMid = headPosition.clone()
-    .addScaledVector(up, fallbackUnit * 1.08)
-    .addScaledVector(headForward, fallbackUnit * 0.22);
-  const leftEye = leftEyeNode
-    ? leftEyeNode.getWorldPosition(new THREE.Vector3())
-    : fallbackEyeMid.clone().addScaledVector(headRight, -fallbackUnit * 0.55);
-  const rightEye = rightEyeNode
-    ? rightEyeNode.getWorldPosition(new THREE.Vector3())
-    : fallbackEyeMid.clone().addScaledVector(headRight, fallbackUnit * 0.55);
-  const eyeVector = rightEye.clone().sub(leftEye);
-  const unit = Math.max(fallbackUnit * 0.6, eyeVector.length());
-  const right = eyeVector.lengthSq() > 1e-8 ? eyeVector.normalize() : headRight;
-  const forward = right.clone().cross(up);
-  if (forward.lengthSq() < 1e-8) forward.copy(headForward);
-  else forward.normalize();
-  if (forward.dot(headForward) < 0) forward.negate();
-
-  return { head, leftEye, rightEye, right, up, forward, unit };
-}
-
-function basisFromBoundingBox(
-  mesh: FaceMesh,
-  role: StudioVrmAdaptiveFaceMeshRole,
-  world: ReturnType<typeof createWorldLandmarks>,
-): FaceBasis | null {
-  const position = mesh.geometry.getAttribute("position");
-  if (!position) return null;
-  mesh.geometry.computeBoundingBox();
-  const box = mesh.geometry.boundingBox;
-  if (!box) return null;
-  const size = box.getSize(new THREE.Vector3());
-  if (![size.x, size.y, size.z].every((value) => Number.isFinite(value) && value >= 0)) return null;
-
+/**
+ * 메시 로컬 → 모델 좌표. 스킨 메시는 바인드 행렬(포즈·시선과 무관한 바인드 공간)을, 일반 메시는
+ * 장면 기준 월드 행렬을 쓴다. VRM0 회전(`rotateVRM0`)이 장면에 걸려 있어도 결과는 파일 좌표다.
+ */
+function modelMatrix(vrm: StudioVrmHeadMeasureTarget, mesh: FaceMesh): THREE.Matrix4 {
+  if (mesh instanceof THREE.SkinnedMesh) return mesh.bindMatrix.clone();
   mesh.updateWorldMatrix(true, false);
-  if (world) {
-    const leftEye = worldPointToLocal(mesh, world.leftEye);
-    const rightEye = worldPointToLocal(mesh, world.rightEye);
-    const right = transformDirectionToLocal(mesh, world.right);
-    const up = transformDirectionToLocal(mesh, world.up);
-    const forward = transformDirectionToLocal(mesh, world.forward);
-    const eyeMid = leftEye.clone().add(rightEye).multiplyScalar(0.5);
-    const measuredUnit = leftEye.distanceTo(rightEye);
-    const fallbackUnit = world.unit / averageScale(mesh);
-    const unit = Math.max(1e-5, measuredUnit > 1e-5 ? measuredUnit : fallbackUnit);
-    return {
-      right,
-      up,
-      forward,
-      leftEye,
-      rightEye,
-      eyeMid,
-      nose: eyeMid.clone().addScaledVector(up, -0.52 * unit).addScaledVector(forward, 0.1 * unit),
-      mouth: eyeMid.clone().addScaledVector(up, -1.08 * unit).addScaledVector(forward, 0.06 * unit),
-      leftEar: eyeMid.clone().addScaledVector(right, -1.26 * unit).addScaledVector(up, -0.1 * unit),
-      rightEar: eyeMid.clone().addScaledVector(right, 1.26 * unit).addScaledVector(up, -0.1 * unit),
-      unit,
-    };
-  }
-
-  if (role !== "skin" && role !== "eye" && role !== "iris" && role !== "ear") return null;
-  const center = box.getCenter(new THREE.Vector3());
-  const unit = Math.max(1e-5, size.x * 0.36);
-  const right = new THREE.Vector3(1, 0, 0);
-  const up = new THREE.Vector3(0, 1, 0);
-  const forward = new THREE.Vector3(0, 0, 1);
-  const eyeMid = center.clone().addScaledVector(up, size.y * 0.12).setZ(box.max.z);
-  const leftEye = eyeMid.clone().addScaledVector(right, -unit * 0.5);
-  const rightEye = eyeMid.clone().addScaledVector(right, unit * 0.5);
-  return {
-    right,
-    up,
-    forward,
-    leftEye,
-    rightEye,
-    eyeMid,
-    nose: eyeMid.clone().addScaledVector(up, -0.52 * unit),
-    mouth: eyeMid.clone().addScaledVector(up, -1.08 * unit),
-    leftEar: eyeMid.clone().addScaledVector(right, -1.26 * unit),
-    rightEar: eyeMid.clone().addScaledVector(right, 1.26 * unit),
-    unit,
-  };
+  return new THREE.Matrix4().copy(vrm.scene.matrixWorld).invert().multiply(mesh.matrixWorld);
 }
 
-function discoverBindings(vrm: VRM | null | undefined): readonly MeshBinding[] {
-  if (!vrm) return [];
-  const world = createWorldLandmarks(vrm);
+function usedVertices(geometry: THREE.BufferGeometry, visit: (vertex: number) => boolean): boolean {
+  const index = geometry.index;
+  if (index) {
+    for (let item = 0; item < index.count; item += 1) if (visit(index.getX(item))) return true;
+    return false;
+  }
+  const count = geometry.getAttribute("position")?.count ?? 0;
+  for (let vertex = 0; vertex < count; vertex += 1) if (visit(vertex)) return true;
+  return false;
+}
+
+/**
+ * 위치 해시(1µm 격자). 같은 자리의 분할 정점은 메시가 달라도 같은 값이 된다. 충돌하면 따라 움직일
+ * 메시가 하나 늘 뿐(같은 장을 따르므로 모양은 그대로)이라 문자열 키 대신 빠른 정수 해시를 쓴다.
+ */
+function positionKey(point: THREE.Vector3): number {
+  const x = Math.round(point.x * 1e6);
+  const y = Math.round(point.y * 1e6);
+  const z = Math.round(point.z * 1e6);
+  return (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) >>> 0;
+}
+
+/** 얼굴 장(field)이 닿을 수 있는 범위(눈 사이 중점 기준 구)와 메시 상자가 겹치는지. */
+function nearFace(
+  mesh: FaceMesh,
+  toModel: THREE.Matrix4,
+  landmarks: StudioVrmAdaptiveFaceLandmarks,
+): boolean {
+  if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+  const box = mesh.geometry.boundingBox;
+  if (!box) return false;
+  const center = landmarks.eyes[0].center.clone().add(landmarks.eyes[1].center).multiplyScalar(0.5);
+  return box.clone().applyMatrix4(toModel).intersectsSphere(new THREE.Sphere(center, landmarks.unit * 2.5));
+}
+
+function findFollowers(
+  bindings: readonly MeshBinding[],
+  allCandidates: readonly FollowerBinding[],
+  landmarks: StudioVrmAdaptiveFaceLandmarks,
+): FollowerBinding[] {
+  const candidates = allCandidates.filter((candidate) => nearFace(candidate.mesh, candidate.toModel, landmarks));
+  if (candidates.length === 0) return [];
+  const keys = new Set<number>();
+  const point = new THREE.Vector3();
+  for (const binding of bindings) {
+    if (!nearFace(binding.mesh, binding.toModel, landmarks)) continue;
+    const position = binding.mesh.geometry.getAttribute("position");
+    usedVertices(binding.mesh.geometry, (vertex) => {
+      keys.add(positionKey(point.fromBufferAttribute(position, vertex).applyMatrix4(binding.toModel)));
+      return false;
+    });
+  }
+  return candidates.filter((candidate) => {
+    const position = candidate.mesh.geometry.getAttribute("position");
+    return usedVertices(candidate.mesh.geometry, (vertex) =>
+      keys.has(positionKey(point.fromBufferAttribute(position, vertex).applyMatrix4(candidate.toModel))));
+  });
+}
+
+function discover(vrm: StudioVrmHeadMeasureTarget | null | undefined, withFollowers = false): Discovery {
+  if (!vrm) return { bindings: [], followers: [], landmarks: null };
+  vrm.scene.updateMatrixWorld(true);
   const bindings: MeshBinding[] = [];
+  const candidates: FollowerBinding[] = [];
   vrm.scene.traverse((object) => {
     if (!isFaceMesh(object)) return;
-    const role = meshRole(object);
-    if (!role) return;
-    const basis = basisFromBoundingBox(object, role, world);
-    if (!basis) return;
-    bindings.push(Object.freeze({ mesh: object, role, basis }));
+    const toModel = modelMatrix(vrm, object);
+    if (Math.abs(toModel.determinant()) < 1e-12) return;
+    const toLocal = new THREE.Matrix3().setFromMatrix4(toModel.clone().invert());
+    const names = normalizeName([object.name, ...materialNames(object)].join(" "));
+    const role = meshRole(names);
+    if (role) bindings.push(Object.freeze({ mesh: object, role, toModel, toLocal, names }));
+    else if (withFollowers) candidates.push(Object.freeze({ mesh: object, toModel, toLocal }));
   });
-  return Object.freeze(bindings);
+  if (bindings.length === 0) return { bindings, followers: [], landmarks: null };
+  const landmarks = measureStudioVrmAdaptiveFaceLandmarks(vrm, bindings);
+  return { bindings, followers: landmarks ? findFollowers(bindings, candidates, landmarks) : [], landmarks };
+}
+
+/** 조형 기준점(모델 좌표). 진단·테스트용이며 기준점을 못 잡으면 null. */
+export function inspectStudioVrmAdaptiveFaceLandmarks(
+  vrm: StudioVrmHeadMeasureTarget | null | undefined,
+): StudioVrmAdaptiveFaceLandmarks | null {
+  return discover(vrm).landmarks;
 }
 
 function supports(binding: MeshBinding, id: AvatarForgeSemanticFaceMorphId): boolean {
@@ -255,9 +242,10 @@ function supports(binding: MeshBinding, id: AvatarForgeSemanticFaceMorphId): boo
 }
 
 export function inspectStudioVrmAdaptiveFaceProfile(
-  vrm: VRM | null | undefined,
+  vrm: StudioVrmFaceRuntimeTarget | null | undefined,
 ): StudioVrmAdaptiveFaceProfile {
-  const bindings = discoverBindings(vrm);
+  const { bindings: discovered, landmarks } = discover(vrm);
+  const bindings = landmarks ? discovered : [];
   const capabilities = FACE_CONTROL_IDS.flatMap((id) => {
     const matching = bindings.filter((binding) => supports(binding, id));
     if (matching.length === 0) return [];
@@ -283,137 +271,160 @@ function clampSemanticValue(value: unknown): number {
   return Math.min(1, Math.max(-1, numeric));
 }
 
-function smoothWeight(
-  point: THREE.Vector3,
-  center: THREE.Vector3,
-  basis: FaceBasis,
-  radiusRight: number,
-  radiusUp: number,
-  radiusForward: number,
+/**
+ * 타원체 마스크 가중치. 정규화 거리 `plateau` 안은 1(그 안은 강체처럼 같이 움직인다), 1 밖은 0,
+ * 사이는 smoothstep 이라 위치·기울기가 모두 이어진다.
+ */
+function ellipsoidWeight(
+  relative: THREE.Vector3,
+  depth: number,
+  radiusX: number,
+  radiusY: number,
+  radiusDepth: number,
+  plateau: number,
 ): number {
-  const relative = point.clone().sub(center);
-  const x = relative.dot(basis.right) / Math.max(1e-5, radiusRight);
-  const y = relative.dot(basis.up) / Math.max(1e-5, radiusUp);
-  const z = relative.dot(basis.forward) / Math.max(1e-5, radiusForward);
+  const x = relative.x / Math.max(1e-6, radiusX);
+  const y = relative.y / Math.max(1e-6, radiusY);
+  const z = depth / Math.max(1e-6, radiusDepth);
   const distance = Math.sqrt(x * x + y * y + z * z);
   if (distance >= 1) return 0;
-  const t = 1 - distance;
+  if (distance <= plateau) return 1;
+  const t = (1 - distance) / (1 - plateau);
   return t * t * (3 - 2 * t);
 }
 
-function addScaled(target: THREE.Vector3, direction: THREE.Vector3, amount: number): void {
-  if (amount !== 0) target.addScaledVector(direction, amount);
+/** 정점마다 새 벡터를 만들지 않도록 쓰는 작업용 벡터(장 계산은 동기·단일 스레드다). */
+const SCRATCH_RELATIVE = new THREE.Vector3();
+
+type FieldInput = Readonly<{
+  landmarks: StudioVrmAdaptiveFaceLandmarks;
+  state: AvatarForgeSemanticFaceMorphState;
+  enabled: ReadonlySet<AvatarForgeSemanticFaceMorphId>;
+  /** 홍채 크기는 홍채 메시에만 건다. 나머지 항은 역할과 무관한 같은 위치 함수다. */
+  iris: boolean;
+}>;
+
+function value(input: FieldInput, id: AvatarForgeSemanticFaceMorphId): number {
+  return input.enabled.has(id) ? clampSemanticValue(input.state[id]) : 0;
 }
 
-function eyeDelta(
-  point: THREE.Vector3,
-  center: THREE.Vector3,
-  side: -1 | 1,
-  basis: FaceBasis,
-  state: AvatarForgeSemanticFaceMorphState,
-  enabled: ReadonlySet<AvatarForgeSemanticFaceMorphId>,
-): THREE.Vector3 {
-  const unit = basis.unit;
-  const delta = new THREE.Vector3();
-  const weight = smoothWeight(point, center, basis, 0.78 * unit, 0.56 * unit, 0.5 * unit);
-  if (weight <= 0) return delta;
-  const relative = point.clone().sub(center);
-  const x = relative.dot(basis.right);
-  const y = relative.dot(basis.up);
-  if (enabled.has("eyeSize")) {
-    const value = clampSemanticValue(state.eyeSize);
-    addScaled(delta, basis.right, x * 0.22 * value * weight);
-    addScaled(delta, basis.up, y * 0.22 * value * weight);
-    addScaled(delta, basis.forward, unit * 0.025 * value * weight);
-  }
-  if (enabled.has("eyeSpacing")) {
-    addScaled(
-      delta,
-      basis.right,
-      side * unit * 0.14 * clampSemanticValue(state.eyeSpacing) * weight,
+function addEyeField(point: THREE.Vector3, input: FieldInput, delta: THREE.Vector3): void {
+  const { landmarks } = input;
+  const unit = landmarks.unit;
+  const size = value(input, "eyeSize");
+  const spacing = value(input, "eyeSpacing");
+  const tilt = value(input, "eyeTilt");
+  if (size === 0 && spacing === 0 && tilt === 0) return;
+  const relative = SCRATCH_RELATIVE;
+  for (const eye of landmarks.eyes) {
+    relative.subVectors(point, eye.center);
+    const depth = relative.z * landmarks.frontSign;
+    const radiusX = Math.max(eye.halfWidth * 1.3, unit * 0.3);
+    const weight = ellipsoidWeight(
+      relative,
+      depth,
+      radiusX,
+      Math.max(eye.halfHeight * 1.5, unit * 0.22),
+      unit * 0.38,
+      0.35,
     );
+    if (weight <= 0) continue;
+    // 눈 크기: 눈 중심 기준 확대 + 살짝 앞으로. 간격: 바깥(+side)으로 평행 이동. 꼬리: 바깥쪽만 위로.
+    delta.x += relative.x * 0.22 * size * weight + eye.side * unit * 0.08 * spacing * weight;
+    delta.y += relative.y * 0.22 * size * weight;
+    delta.z += landmarks.frontSign * unit * 0.02 * size * weight;
+    const outer = Math.max(-1, Math.min(1, (relative.x * eye.side) / radiusX));
+    delta.y += unit * 0.06 * outer * tilt * weight;
   }
-  if (enabled.has("eyeTilt")) {
-    const normalizedOuter = Math.max(-1, Math.min(1, (x / (0.72 * unit)) * side));
-    addScaled(
-      delta,
-      basis.up,
-      unit * 0.1 * normalizedOuter * clampSemanticValue(state.eyeTilt) * weight,
+}
+
+function addIrisField(point: THREE.Vector3, input: FieldInput, delta: THREE.Vector3): void {
+  const { landmarks } = input;
+  const size = input.iris ? value(input, "irisSize") : 0;
+  if (size === 0) return;
+  const eyes = landmarks.irises.length === 2 ? landmarks.irises : landmarks.eyes;
+  const relative = SCRATCH_RELATIVE;
+  for (const eye of eyes) {
+    relative.subVectors(point, eye.center);
+    const depth = relative.z * landmarks.frontSign;
+    const weight = ellipsoidWeight(
+      relative,
+      depth,
+      eye.halfWidth * 1.6,
+      eye.halfHeight * 1.6,
+      landmarks.unit * 0.4,
+      0.7,
     );
+    if (weight <= 0) continue;
+    delta.x += relative.x * 0.3 * size * weight;
+    delta.y += relative.y * 0.3 * size * weight;
   }
-  if (enabled.has("irisSize")) {
-    const value = clampSemanticValue(state.irisSize);
-    addScaled(delta, basis.right, x * 0.32 * value * weight);
-    addScaled(delta, basis.up, y * 0.32 * value * weight);
-  }
-  return delta;
 }
 
-function skinDelta(
-  point: THREE.Vector3,
-  basis: FaceBasis,
-  state: AvatarForgeSemanticFaceMorphState,
-  enabled: ReadonlySet<AvatarForgeSemanticFaceMorphId>,
-): THREE.Vector3 {
-  const unit = basis.unit;
-  const delta = new THREE.Vector3();
-  delta.add(eyeDelta(point, basis.leftEye, -1, basis, state, enabled));
-  delta.add(eyeDelta(point, basis.rightEye, 1, basis, state, enabled));
-
-  const noseWeight = smoothWeight(point, basis.nose, basis, 0.48 * unit, 0.62 * unit, 0.55 * unit);
-  if (noseWeight > 0) {
-    const relative = point.clone().sub(basis.nose);
-    if (enabled.has("noseHeight")) {
-      addScaled(delta, basis.up, unit * 0.14 * clampSemanticValue(state.noseHeight) * noseWeight);
-    }
-    if (enabled.has("noseWidth")) {
-      addScaled(
-        delta,
-        basis.right,
-        relative.dot(basis.right) * 0.25 * clampSemanticValue(state.noseWidth) * noseWeight,
-      );
+function addNoseMouthField(point: THREE.Vector3, input: FieldInput, delta: THREE.Vector3): void {
+  const { landmarks } = input;
+  const unit = landmarks.unit;
+  const relative = SCRATCH_RELATIVE;
+  const noseHeight = value(input, "noseHeight");
+  const noseWidth = value(input, "noseWidth");
+  if (noseHeight !== 0 || noseWidth !== 0) {
+    relative.subVectors(point, landmarks.nose);
+    const weight = ellipsoidWeight(relative, relative.z * landmarks.frontSign, unit * 0.22, unit * 0.34, unit * 0.32, 0.3);
+    if (weight > 0) {
+      delta.y += unit * 0.07 * noseHeight * weight;
+      delta.x += (point.x - landmarks.midX) * 0.3 * noseWidth * weight;
     }
   }
-
-  const mouthWeight = smoothWeight(point, basis.mouth, basis, 0.82 * unit, 0.42 * unit, 0.48 * unit);
-  if (mouthWeight > 0) {
-    const relative = point.clone().sub(basis.mouth);
-    if (enabled.has("mouthWidth")) {
-      addScaled(
-        delta,
-        basis.right,
-        relative.dot(basis.right) * 0.28 * clampSemanticValue(state.mouthWidth) * mouthWeight,
-      );
-    }
-    if (enabled.has("lipFullness")) {
-      const fullness = clampSemanticValue(state.lipFullness);
-      addScaled(delta, basis.forward, unit * 0.09 * fullness * mouthWeight);
-      addScaled(delta, basis.up, relative.dot(basis.up) * 0.16 * fullness * mouthWeight);
-    }
-  }
-
-  if (enabled.has("earSize")) {
-    for (const center of [basis.leftEar, basis.rightEar]) {
-      const weight = smoothWeight(point, center, basis, 0.5 * unit, 0.86 * unit, 0.48 * unit);
-      if (weight <= 0) continue;
-      const relative = point.clone().sub(center);
-      const value = clampSemanticValue(state.earSize);
-      addScaled(delta, basis.right, relative.dot(basis.right) * 0.22 * value * weight);
-      addScaled(delta, basis.up, relative.dot(basis.up) * 0.22 * value * weight);
-      addScaled(delta, basis.forward, relative.dot(basis.forward) * 0.16 * value * weight);
+  const mouthWidth = value(input, "mouthWidth");
+  const lipFullness = value(input, "lipFullness");
+  if (mouthWidth !== 0 || lipFullness !== 0) {
+    relative.subVectors(point, landmarks.mouth);
+    // 입안(치아·혀)은 표면보다 3~4cm 뒤에 있어 깊이 반경을 넉넉히 둔다.
+    const weight = ellipsoidWeight(
+      relative,
+      relative.z * landmarks.frontSign,
+      Math.max(landmarks.mouthHalfWidth * 1.5, unit * 0.3),
+      unit * 0.22,
+      unit * 0.55,
+      0.3,
+    );
+    if (weight > 0) {
+      delta.x += (point.x - landmarks.midX) * 0.25 * mouthWidth * weight;
+      delta.y += relative.y * 0.16 * lipFullness * weight;
+      delta.z += landmarks.frontSign * unit * 0.04 * lipFullness * weight;
     }
   }
-
-  const maximum = unit * 0.22;
-  if (delta.length() > maximum) delta.setLength(maximum);
-  return delta;
 }
 
-function bindingEnabledControls(
-  binding: MeshBinding,
-  excluded: ReadonlySet<AvatarForgeSemanticFaceMorphId>,
-): ReadonlySet<AvatarForgeSemanticFaceMorphId> {
-  return new Set(FACE_CONTROL_IDS.filter((id) => !excluded.has(id) && supports(binding, id)));
+function addEarField(point: THREE.Vector3, input: FieldInput, delta: THREE.Vector3): void {
+  const { landmarks } = input;
+  const size = value(input, "earSize");
+  if (size === 0) return;
+  const unit = landmarks.unit;
+  const relative = SCRATCH_RELATIVE;
+  for (const ear of landmarks.ears) {
+    relative.subVectors(point, ear.center);
+    const depth = relative.z * landmarks.frontSign;
+    const weight = ellipsoidWeight(relative, depth, unit * 0.3, unit * 0.45, unit * 0.4, 0.3);
+    if (weight <= 0) continue;
+    // 귀뿌리(rootX)보다 바깥만 옆으로 키워 두피 안쪽으로 파고들지 않게 한다.
+    const outward = Math.max(0, (point.x - ear.rootX) * ear.side);
+    delta.x += ear.side * outward * 0.3 * size * weight;
+    delta.y += relative.y * 0.25 * size * weight;
+    delta.z += relative.z * 0.2 * size * weight;
+  }
+}
+
+/** 모델 좌표 한 점의 이동량. 같은 위치면 어느 메시의 정점이든 같은 값을 돌려준다(이음매 보존). */
+function fieldDelta(point: THREE.Vector3, input: FieldInput, delta: THREE.Vector3): THREE.Vector3 {
+  delta.set(0, 0, 0);
+  addEyeField(point, input, delta);
+  addIrisField(point, input, delta);
+  addNoseMouthField(point, input, delta);
+  addEarField(point, input, delta);
+  const maximum = input.landmarks.unit * 0.12;
+  if (delta.lengthSq() > maximum * maximum) delta.setLength(maximum);
+  return delta;
 }
 
 function hasActiveValue(
@@ -423,46 +434,75 @@ function hasActiveValue(
   return [...ids].some((id) => Math.abs(clampSemanticValue(state[id])) > 1e-5);
 }
 
-function deformBinding(
-  binding: MeshBinding,
-  state: AvatarForgeSemanticFaceMorphState,
-  excluded: ReadonlySet<AvatarForgeSemanticFaceMorphId>,
+type DeformTarget = Readonly<{
+  mesh: FaceMesh;
+  toModel: THREE.Matrix4;
+  toLocal: THREE.Matrix3;
+  iris: boolean;
+}>;
+
+type DeformedBuffer = Readonly<{ attribute: THREE.BufferAttribute; moved: Uint8Array }> | null;
+
+/**
+ * 정점 버퍼 하나를 장(field)에 따라 옮긴다. VRoid 처럼 여러 프리미티브가 한 버퍼를 나눠 쓰면 같은
+ * 결과를 재사용하고, 결과 속성도 원본처럼 그 프리미티브들이 함께 쓴다.
+ */
+function deformBuffer(source: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, target: DeformTarget, input: FieldInput): DeformedBuffer {
+  const positions = new Float32Array(source.count * 3);
+  const moved = new Uint8Array(source.count);
+  const local = new THREE.Vector3();
+  const model = new THREE.Vector3();
+  const delta = new THREE.Vector3();
+  let any = false;
+  for (let index = 0; index < source.count; index += 1) {
+    local.set(source.getX(index), source.getY(index), source.getZ(index));
+    model.copy(local).applyMatrix4(target.toModel);
+    fieldDelta(model, input, delta);
+    if (delta.x !== 0 || delta.y !== 0 || delta.z !== 0) {
+      any = true;
+      moved[index] = 1;
+      local.add(delta.applyMatrix3(target.toLocal));
+    }
+    positions[index * 3] = local.x;
+    positions[index * 3 + 1] = local.y;
+    positions[index * 3 + 2] = local.z;
+  }
+  return any ? { attribute: new THREE.Float32BufferAttribute(positions, 3), moved } : null;
+}
+
+function deformTarget(
+  binding: DeformTarget,
+  input: FieldInput,
+  cache: Map<unknown, Map<string, DeformedBuffer>>,
 ): (() => void) | null {
-  const enabled = bindingEnabledControls(binding, excluded);
-  if (!hasActiveValue(state, enabled)) return null;
   const originalGeometry = binding.mesh.geometry;
   const source = originalGeometry.getAttribute("position");
   if (!source) return null;
-
-  const deformed = originalGeometry.clone();
-  const positions = new Float32Array(source.count * 3);
-  const point = new THREE.Vector3();
-  for (let index = 0; index < source.count; index += 1) {
-    point.set(source.getX(index), source.getY(index), source.getZ(index));
-    const leftDistance = point.distanceTo(binding.basis.leftEye);
-    const rightDistance = point.distanceTo(binding.basis.rightEye);
-    const delta = binding.role === "skin" || binding.role === "ear"
-      ? skinDelta(point, binding.basis, state, enabled)
-      : eyeDelta(
-          point,
-          leftDistance <= rightDistance ? binding.basis.leftEye : binding.basis.rightEye,
-          leftDistance <= rightDistance ? -1 : 1,
-          binding.basis,
-          state,
-          enabled,
-        );
-    positions[index * 3] = point.x + delta.x;
-    positions[index * 3 + 1] = point.y + delta.y;
-    positions[index * 3 + 2] = point.z + delta.z;
+  let perSource = cache.get(source);
+  if (!perSource) {
+    perSource = new Map();
+    cache.set(source, perSource);
   }
-  deformed.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  if (deformed.getAttribute("normal")) deformed.computeVertexNormals();
+  const key = `${binding.iris ? "iris" : "face"}:${binding.toModel.elements.join(",")}`;
+  let buffer = perSource.get(key);
+  if (buffer === undefined) {
+    buffer = deformBuffer(source, binding, input);
+    perSource.set(key, buffer);
+  }
+  const deformedBuffer = buffer;
+  if (!deformedBuffer || !usedVertices(originalGeometry, (vertex) => deformedBuffer.moved[vertex] === 1)) return null;
+
+  // 법선은 원본을 그대로 둔다. 다시 계산하면 UV 이음매로 나뉜 정점의 법선이 갈라져 음영에 금이 간다.
+  const deformed = originalGeometry.clone();
+  deformed.setAttribute("position", deformedBuffer.attribute);
   deformed.computeBoundingBox();
   deformed.computeBoundingSphere();
   binding.mesh.geometry = deformed;
+  adaptiveSourceGeometries.set(deformed, originalGeometry);
 
   return () => {
     if (binding.mesh.geometry === deformed) binding.mesh.geometry = originalGeometry;
+    adaptiveSourceGeometries.delete(deformed);
     deformed.dispose();
   };
 }
@@ -471,15 +511,32 @@ function deformBinding(
  * Applies bounded, smooth, reversible geometry-space corrections when a model does not expose a
  * dedicated native morph. Native semantic channels are passed through `excludedSemanticIds` and
  * therefore always win. The original geometry object is restored byte-for-byte on release.
+ * 기준점은 보이는 눈·피부 메시에서 잰다(`studio-vrm-adaptive-face-landmarks.ts`).
  */
 export function applyStudioVrmAdaptiveFaceMorphs(
-  vrm: VRM | null | undefined,
+  vrm: StudioVrmFaceRuntimeTarget | null | undefined,
   state: AvatarForgeSemanticFaceMorphState | null | undefined,
   excludedSemanticIds: ReadonlySet<AvatarForgeSemanticFaceMorphId> = new Set(),
 ): () => void {
   if (!vrm || !state) return () => undefined;
-  const releases = discoverBindings(vrm)
-    .map((binding) => deformBinding(binding, state, excludedSemanticIds))
+  if (!hasActiveValue(state, new Set(FACE_CONTROL_IDS.filter((id) => !excludedSemanticIds.has(id))))) {
+    return () => undefined;
+  }
+  const { bindings, followers, landmarks } = discover(vrm, true);
+  if (!landmarks) return () => undefined;
+  // 역할마다 켜는 항을 다르게 두면 메시 경계에서 같은 자리의 정점이 갈라진다. 위치 함수는 하나로 두고
+  // 홍채 크기만 홍채 메시에 건다. 고유 morph 가 있는 항(excludedSemanticIds)은 어디에도 걸지 않는다.
+  const enabled = new Set(FACE_CONTROL_IDS.filter((id) => !excludedSemanticIds.has(id)));
+  const targets: DeformTarget[] = [
+    ...bindings
+      .filter((binding) => FACE_CONTROL_IDS.some((id) => supports(binding, id) && enabled.has(id)))
+      .filter((binding) => nearFace(binding.mesh, binding.toModel, landmarks))
+      .map((binding) => ({ ...binding, iris: binding.role === "iris" })),
+    ...followers.map((follower) => ({ ...follower, iris: false })),
+  ];
+  const cache = new Map<unknown, Map<string, DeformedBuffer>>();
+  const releases = targets
+    .map((target) => deformTarget(target, { landmarks, state, enabled, iris: target.iris }, cache))
     .filter((release): release is () => void => release !== null);
   return () => {
     for (let index = releases.length - 1; index >= 0; index -= 1) releases[index]();

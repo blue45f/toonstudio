@@ -1,6 +1,6 @@
 import "./vibrant-page-motion.css";
 
-import { ArrowRight, ChevronRight, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronRight, Layers } from "lucide-react";
 import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { useInRouterContext } from "react-router-dom";
 
@@ -156,7 +156,7 @@ export function VibrantPageIdentityBanner({
                 data-testid={`vibrant-emblem-fallback-${spec.id}`}
                 aria-hidden="true"
               >
-                <Sparkles size={28} strokeWidth={1.6} aria-hidden="true" />
+                <Layers size={28} strokeWidth={1.6} aria-hidden="true" />
               </span>
             ) : (
               <img

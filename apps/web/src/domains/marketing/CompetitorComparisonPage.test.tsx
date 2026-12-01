@@ -173,4 +173,42 @@ describe("CompetitorComparisonPage", () => {
     expect(screen.getByRole("button", { name: "DOCX로 내려받기" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Markdown으로 내려받기" })).toBeTruthy();
   });
+
+  it("supports roving tabIndex, Arrow/Home/End tab navigation, legend group role, forced-colors focus, and min-1 competitor aria-disabled guidance", () => {
+    renderPage();
+
+    expect(screen.getByRole("group", { name: "상태 범례" })).toBeTruthy();
+
+    const firstTab = screen.getByTestId(`compare-axis-tab-${COMPARISON_AXES[0]!.id}`);
+    const secondTab = screen.getByTestId(`compare-axis-tab-${COMPARISON_AXES[1]!.id}`);
+    const lastTab = screen.getByTestId(`compare-axis-tab-${COMPARISON_AXES.at(-1)!.id}`);
+
+    expect(firstTab.getAttribute("tabindex")).toBe("0");
+    expect(secondTab.getAttribute("tabindex")).toBe("-1");
+    expect(firstTab.className).toContain("focus-visible:outline-transparent");
+    expect(firstTab.className).not.toContain("focus-visible:outline-none");
+
+    firstTab.focus();
+    fireEvent.keyDown(firstTab, { key: "ArrowRight" });
+    expect(secondTab.getAttribute("aria-selected")).toBe("true");
+    expect(secondTab.getAttribute("tabindex")).toBe("0");
+    expect(document.activeElement).toBe(secondTab);
+
+    fireEvent.keyDown(secondTab, { key: "End" });
+    expect(lastTab.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(lastTab);
+
+    fireEvent.keyDown(lastTab, { key: "Home" });
+    expect(firstTab.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(firstTab);
+
+    // 1개 도구만 남기면 aria-disabled 로 표시되고 해제 시도 시 안내 문구를 노출한다
+    fireEvent.click(screen.getByTestId("compare-group-webtoon-core"));
+    fireEvent.click(screen.getByTestId("compare-tool-toggle-creco"));
+    fireEvent.click(screen.getByTestId("compare-tool-toggle-acon3d"));
+    const lastRemaining = screen.getByTestId("compare-tool-toggle-csp");
+    expect(lastRemaining.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(lastRemaining);
+    expect(screen.getByRole("status").textContent).toContain("최소 1개 도구를 선택해 두어야 해요.");
+  });
 });

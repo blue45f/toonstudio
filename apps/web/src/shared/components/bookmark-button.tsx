@@ -40,14 +40,14 @@ export function BookmarkButton({
         if (next) {
           // 담기 성공 축하 — 아이콘 3D 플립 + 파티클 + pop + 햅틱. 해제는 조용히.
           setFlipKey((k) => k + 1);
-          celebrate(e.currentTarget, { chars: ["📚", "✨", "💖"], count: 12, spread: 0.8, sfx: "pop" });
+          celebrate(e.currentTarget, { chars: ["📚", "🔖", "💖"], count: 12, spread: 0.8, sfx: "pop" });
         }
         toast(next ? t("toast.bookmarkAdded") : t("toast.bookmarkRemoved"), {
           tone: next ? "success" : "default",
         });
       }}
       className={cn(
-        "grid min-h-11 min-w-11 place-items-center rounded-lg border backdrop-blur-md transition-all duration-150 ease-out-expo active:scale-90",
+        "grid min-h-11 min-w-11 place-items-center rounded-lg border backdrop-blur-md transition-[background-color,border-color,color,transform] duration-150 ease-out-expo active:scale-90 motion-reduce:transition-none motion-reduce:transform-none",
         active
           ? "border-accent/40 bg-accent text-on-accent"
           : "border-[oklch(0.95_0.01_85/0.22)] bg-[oklch(0.16_0.01_70/0.58)] text-[oklch(0.95_0.01_85/0.86)] hover:bg-[oklch(0.22_0.012_68/0.72)] hover:text-fg",

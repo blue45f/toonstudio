@@ -1,4 +1,4 @@
-import { CheckCircle2, Coins, Lock, Sparkles, Unlock } from "lucide-react";
+import { Bell, CheckCircle2, Coins, Lock, Unlock } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -214,7 +214,7 @@ export function MembershipCreditGatePanel({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-black tracking-[0.12em] text-accent">
+          <p className="text-xs font-black tracking-[0.06em] text-accent">
             {creditPurchasesEnabled
               ? "CREDIT SUBSCRIPTION & TOP-UP"
               : paidOn
@@ -402,7 +402,7 @@ export function MembershipCreditGatePanel({
         >
           <div className="min-w-0">
             <p className="flex items-center gap-1.5 text-xs font-bold text-fg">
-              <Sparkles size={14} className="text-accent" aria-hidden />
+              <Bell size={14} className="text-accent" aria-hidden="true" />
               {bi(
                 "정식 출시 알림 · 크레딧 플랜 사전예약 (결제 0원 · 비용 청구 없음)",
                 "Official Launch Alert · Pre-Register Credit Plan (0 KRW)",

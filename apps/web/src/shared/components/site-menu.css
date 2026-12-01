@@ -472,7 +472,7 @@
   .site-bottom-tabs__ink { width: calc((100% - 2rem) / var(--tab-count, 5)); margin-left: 1rem; }
 }
 
-/* 차세대 CSS 모던 전환: @starting-style 드로어 열림 & animation-timeline: view() 미세 등장 */
+/* 최신 CSS 모던 전환: @starting-style 드로어 열림 & animation-timeline: view() 미세 등장 */
 @media (prefers-reduced-motion: no-preference) {
   [data-site-menu-panel] {
     transition:
