@@ -392,6 +392,10 @@
 }
 .hip-engine-link:hover { border-color: var(--color-fg-2); background: var(--color-panel); color: var(--color-fg); }
 .hip-engine-link:active { transform: scale(0.98); }
+.hip-engine-link:focus-visible,
+.hip-btn-primary:focus-visible,
+.hip-btn-secondary:focus-visible,
+.hip-chip:focus-visible { outline: 2px solid var(--hip-forest); outline-offset: 2px; }
 .hip-engine-link--primary {
   border-color: transparent;
   background: var(--hip-forest);
@@ -432,7 +436,7 @@
   .hip-chip:active,
   .hip-btn-primary:active,
   .hip-btn-secondary:active,
-  .hip-engine-link:active { transform: none; }
+  .hip-engine-link:active { transform: none; scale: none; }
 }
 :root[data-design-theme="contrast"] .hip-band,
 :root[data-design-theme="contrast"] .hip-card,
@@ -455,4 +459,8 @@
   .hip-btn-secondary,
   .hip-engine-link,
   .hip-engine-link--primary { border: 1px solid ButtonText; background: ButtonFace; color: ButtonText; }
+  .hip-chip:focus-visible,
+  .hip-btn-primary:focus-visible,
+  .hip-btn-secondary:focus-visible,
+  .hip-engine-link:focus-visible { outline: 2px solid Highlight; outline-offset: 2px; }
 }

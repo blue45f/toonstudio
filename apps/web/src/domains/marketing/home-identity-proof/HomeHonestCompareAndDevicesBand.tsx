@@ -6,11 +6,11 @@ import {
   Footprints,
   Gamepad2,
   HardDrive,
+  Monitor,
   Network,
   Scale,
   ShieldCheck,
   Smartphone,
-  Sparkles,
 } from "lucide-react";
 
 import { useBilingualLocalizer } from "@/shared/lib/i18n-bilingual-copy";
@@ -36,7 +36,7 @@ function renderDeviceIcon(id: CompanionHardwareItem["id"]) {
       return <Smartphone size={15} aria-hidden="true" />;
     case "foot-pedal":
       return <Footprints size={15} aria-hidden="true" />;
-    case "joycon-midi":
+    case "gamepad-midi":
       return <Gamepad2 size={15} aria-hidden="true" />;
     case "eink-board":
       return <BookOpen size={15} aria-hidden="true" />;
@@ -66,8 +66,8 @@ function renderQuickLinkIcon(id: CreatorEngineQuickLink["id"]) {
 }
 
 /**
- * 공개 홈(/) 정직한 3행 "왕복 제거" 비교표 + 보조 하드웨어 연결 스트립.
- * 타사가 앞서는 지점을 먼저 밝혀 신뢰를 세운 뒤, 5개 앱 왕복 제거와 기기 우선 저장의 실질 이점을 제시한다.
+ * 공개 홈(/) 정직한 3행 "왕복 제거" 비교표 + 창작 엔진 3대 혜택 카드 + 보조 하드웨어 연결 스트립.
+ * 전용 앱이 앞서는 지점을 먼저 밝혀 신뢰를 세운 뒤, 여러 앱 왕복 제거와 기기 우선 저장의 실질 이점을 제시한다.
  */
 export function HomeHonestCompareAndDevicesBand() {
   const bi = useBilingualLocalizer("domains.marketing.HomeHonestCompareAndDevicesBand");
@@ -85,14 +85,14 @@ export function HomeHonestCompareAndDevicesBand() {
         </span>
         <h2 id="home-honest-compare-title">
           {bi(
-            "타사가 앞서는 점부터 밝히고, 줄어드는 왕복을 보여 드립니다",
-            "Clear about where others lead — and where app-hopping disappears",
+            "전용 앱이 앞서는 점부터 밝히고, 줄어드는 왕복을 보여 드립니다",
+            "Clear about where dedicated tools lead — and where app-hopping disappears",
           )}
         </h2>
         <p>
           {bi(
-            "기존 드로잉 도구를 억지로 버릴 필요는 없습니다. ToonStudio는 다섯 개 앱을 오가며 잃어버리던 흐름을 탭 하나로 모읍니다.",
-            "You never have to abandon tools you love. ToonStudio consolidates the five-app handoff loop into one browser tab.",
+            "기존 드로잉 도구를 억지로 버릴 필요는 없습니다. ToonStudio는 여러 앱을 오가며 끊기던 작업 흐름을 브라우저 탭 하나로 모읍니다.",
+            "You never have to abandon tools you love. ToonStudio brings disconnected multi-app handoffs into one browser tab.",
           )}
         </p>
       </div>
@@ -199,7 +199,7 @@ export function HomeHonestCompareAndDevicesBand() {
             {bi("가지고 있는 기기도 보조 작업 도구로 연결됩니다", "Use devices you already own as studio companions")}
           </h3>
           <Link href={COMPANION_DEVICES_ROUTE} className="hip-btn-secondary min-h-11">
-            <Sparkles size={14} aria-hidden="true" />
+            <Monitor size={14} aria-hidden="true" />
             {bi("내 기기·환경 호환성 확인", "Check device & browser compatibility")}
           </Link>
         </div>

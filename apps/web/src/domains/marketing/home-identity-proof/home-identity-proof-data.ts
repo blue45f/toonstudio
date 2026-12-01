@@ -39,7 +39,7 @@ export interface HonestContrastRow {
 }
 
 export interface CompanionHardwareItem {
-  readonly id: "phone-qr" | "foot-pedal" | "joycon-midi" | "eink-board";
+  readonly id: "phone-qr" | "foot-pedal" | "gamepad-midi" | "eink-board";
   readonly title: BilingualCopy;
   readonly detail: BilingualCopy;
 }
@@ -57,7 +57,7 @@ export interface CreatorEngineQuickLink {
   readonly href:
     | typeof INFRASTRUCTURE_ARCHITECTURE_ROUTE
     | typeof COMPANION_DEVICES_ROUTE
-    | typeof ENGINEERING_GUIDES_ROUTE;
+    | typeof COMPANION_DEVICES_MANUAL_ROUTE;
   readonly label: BilingualCopy;
   readonly primary?: boolean;
 }
@@ -68,31 +68,32 @@ export const TRY_STUDIO_ROUTE = "/studio" as const;
 export const COMPANION_DEVICES_ROUTE = "/devices" as const;
 export const INFRASTRUCTURE_ARCHITECTURE_ROUTE = "/about/technology/infrastructure" as const;
 export const ENGINEERING_GUIDES_ROUTE = "/about/technology/guides" as const;
+export const COMPANION_DEVICES_MANUAL_ROUTE = "/about/technology/guides#companion-devices" as const;
 
 /** 타사가 앞서는 지점을 먼저 인정한 뒤 왕복 제거와 기기 우선 저장의 이점을 나란히 밝힌다. */
 export const HONEST_CONTRAST_ROWS: readonly HonestContrastRow[] = [
   {
     id: "honest-limit",
     kind: "competitor-lead",
-    badge: { ko: "타사가 앞서는 점 먼저 인정", en: "Where others still lead" },
+    badge: { ko: "전용 앱이 앞서는 점 먼저 인정", en: "Where dedicated tools still lead" },
     title: { ko: "브러시 생태계와 세부 필압 커스터마이징 깊이", en: "Mature brush libraries and fine nib tuning" },
     detail: {
-      ko: "방대한 브러시 생태계와 미세 커스터마이징 깊이는 Clip Studio Paint · Procreate가 여전히 앞섭니다.",
-      en: "Clip Studio Paint and Procreate still lead in mature brush ecosystems and deep nib customization.",
+      ko: "방대한 사용자 브러시 생태계와 세밀한 펜촉 커스터마이징 깊이는 오래된 전용 드로잉 앱이 여전히 앞섭니다.",
+      en: "Long-established dedicated drawing apps still lead in vast community brush ecosystems and fine nib customization.",
     },
     note: {
-      ko: "PSD 가져오기·내보내기 호환으로 익숙한 도구와 함께 쓸 수 있습니다.",
-      en: "Coexists with your current tools via PSD import and export.",
+      ko: "PSD 가져오기·내보내기 호환으로 익숙한 드로잉 도구와 함께 쓸 수 있으며, 제품별 비교는 비교표(/about/compare)에서 출처와 함께 확인합니다.",
+      en: "Coexists with your current drawing tools via PSD import and export; see attributed tool-by-tool comparisons on /about/compare.",
     },
   },
   {
     id: "workflow-consolidation",
     kind: "toonstudio-advantage",
-    badge: { ko: "왕복 제거", en: "No app-hopping" },
-    title: { ko: "5개 앱 왕복을 브라우저 탭 하나로 정리", en: "Replace five disconnected apps with one browser tab" },
+    badge: { ko: "왕복 제거", en: "Fewer app handoffs" },
+    title: { ko: "여러 앱 왕복을 브라우저 탭 하나로 정리", en: "Consolidate disconnected apps into one browser tab" },
     detail: {
-      ko: "CSP · SketchUp · 포토샵 · 노션 · 카톡을 오가며 파일을 저장하고 넘기던 콘티, 3D 배경 구도, 작화, 식자, 팀 피드백을 탭 하나에 묶었습니다.",
-      en: "Storyboard, 3D scene framing, drawing, lettering, and team feedback stay inside one tab instead of bouncing files across five apps.",
+      ko: "드로잉 앱·3D 툴·문서 앱·메신저를 오가며 파일을 저장하고 넘기던 콘티, 3D 배경 구도, 작화, 식자, 팀 피드백을 브라우저 탭 하나에 묶었습니다.",
+      en: "Storyboard, 3D scene framing, drawing, lettering, and team feedback stay inside one browser tab instead of bouncing files across drawing apps, 3D tools, docs, and messengers.",
     },
     note: {
       ko: "한 화가 완성될 때까지 창을 갈아타고 다시 내보내는 시간을 줄입니다.",
@@ -128,9 +129,9 @@ export const COMPANION_HARDWARE_ITEMS: readonly CompanionHardwareItem[] = [
     detail: { ko: "실행 취소·브러시 전환·화면 이동을 발로 조작", en: "Trigger undo, brush switch, and pan hands-free" },
   },
   {
-    id: "joycon-midi",
-    title: { ko: "조이콘 · MIDI 다이얼", en: "Joy-Con & MIDI dials" },
-    detail: { ko: "한 손 컨트롤러로 캔버스 회전과 브러시 크기 조절", en: "Rotate canvas and dial brush size one-handed" },
+    id: "gamepad-midi",
+    title: { ko: "게임패드 · MIDI 다이얼", en: "Gamepad & MIDI dials" },
+    detail: { ko: "한 손 게임패드와 MIDI 노브로 캔버스 회전과 브러시 크기 조절", en: "Rotate canvas and dial brush size with a one-hand gamepad or MIDI knob" },
   },
   {
     id: "eink-board",
@@ -146,25 +147,25 @@ export const CREATOR_ENGINE_BENEFIT_CARDS: readonly CreatorEngineBenefitCard[] =
     badge: { ko: "원격 4K 렌더링", en: "Remote 4K rendering" },
     title: { ko: "내 집 PC를 나만의 4K 원격 렌더 팜으로", en: "Turn your home PC into a private 4K render farm" },
     detail: {
-      ko: "외출 중 태블릿·노트북에서도 집 데스크톱 GPU로 3D·4K 컷을 암호화 직결 렌더링하며, 미공개 원고가 외부 서버를 거치지 않습니다.",
-      en: "Render 3D scenes and 4K cuts over an encrypted direct link to your home desktop GPU from a tablet or laptop—without routing unreleased pages through external servers.",
+      ko: "외출 중 태블릿·노트북에서도 집 데스크톱 GPU로 3D·4K 컷을 암호화 연결로 렌더링하며, 직결 P2P 연결 시 중앙 서버를 거치지 않고 릴레이 사용 시에도 종단간 암호화를 유지합니다.",
+      en: "Render 3D scenes and 4K panels on your home desktop GPU from a tablet or laptop—direct P2P bypasses central servers, and relay fallback stays end-to-end encrypted.",
     },
     highlight: {
-      ko: "집 PC가 꺼져 있으면 작업 중인 기기 GPU로 끊김 없이 이어집니다.",
-      en: "If your home PC is offline, rendering continues smoothly on your current device GPU.",
+      ko: "집 PC가 꺼져 있거나 응답이 지연되면 작업 중인 기기의 로컬 GPU로 자동 전환됩니다.",
+      en: "If your home PC is offline or unreachable, rendering automatically switches to your current device GPU.",
     },
   },
   {
     id: "offline-instant-save",
-    badge: { ko: "오프라인 즉시 저장", en: "Instant offline save" },
-    title: { ko: "인터넷이 끊겨도 0.2초 즉시 저장·복구", en: "0.2s local save and recovery even offline" },
+    badge: { ko: "로컬 우선 저장", en: "Local-first saving" },
+    title: { ko: "인터넷이 끊겨도 브라우저 로컬 우선 저장·복구", en: "Browser-first local save and recovery even offline" },
     detail: {
-      ko: "브라우저 로컬 엔진 우선 편집으로 대용량 원고도 지연 없이 작업하고, 재연결 시 팀원과 안전하게 동기화합니다.",
-      en: "Work on large episodes with zero lag using browser-first local editing, then sync safely with your team as soon as you reconnect.",
+      ko: "네트워크 응답을 기다리지 않는 브라우저 로컬 저장을 우선해 대용량 원고도 안정적으로 편집하고, 재연결 시 팀원과 변경분을 동기화합니다.",
+      en: "Edit large manuscripts reliably with browser-first local saving without waiting on network round-trips, then sync changes with your team once you reconnect.",
     },
     highlight: {
-      ko: "기차 안이나 카페 Wi-Fi가 흔들려도 마감 작업이 멈추지 않습니다.",
-      en: "Unstable train or cafe Wi-Fi never stops your deadline workflow.",
+      ko: "이동 중이나 Wi-Fi가 불안정한 환경에서도 로컬 저장본을 유지한 채 작업을 이어갈 수 있습니다.",
+      en: "Keep your local save intact and continue working even on unstable mobile or cafe Wi-Fi.",
     },
   },
   {
@@ -172,12 +173,12 @@ export const CREATOR_ENGINE_BENEFIT_CARDS: readonly CreatorEngineBenefitCard[] =
     badge: { ko: "원고 주권 · 저작권 보호", en: "Manuscript sovereignty" },
     title: { ko: "창작자 원고 주권 · 온디바이스 저작권 증명", en: "Creator manuscript sovereignty & on-device provenance" },
     detail: {
-      ko: "미공개 원고는 AI 학습 경로에서 원천 격리하고, 내 기기에서 직접 C2PA 원본 증명을 생성합니다.",
-      en: "Keep unreleased manuscripts isolated from AI training paths and sign C2PA origin credentials directly on your own device.",
+      ko: "미공개 원고는 기본 비학습 경로로 분리해 보관하고, 내 기기에서 직접 C2PA 원본 서명을 생성합니다.",
+      en: "Keep unreleased manuscripts separated on default non-training paths and sign C2PA origin credentials directly on your own device.",
     },
     highlight: {
-      ko: "출고 전 소재 라이선스와 창작자 원본 이력을 한 번에 확인합니다.",
-      en: "Verify asset licenses and authorship proof together before release.",
+      ko: "출고 전 등록 소재의 라이선스와 창작자 서명 이력을 함께 점검할 수 있습니다.",
+      en: "Review registered asset licenses and creator signing history together before release.",
     },
   },
 ];
@@ -193,12 +194,12 @@ export const CREATOR_ENGINE_QUICK_LINKS: readonly CreatorEngineQuickLink[] = [
   {
     id: "devices",
     href: COMPANION_DEVICES_ROUTE,
-    label: { ko: "보조 디바이스 연결 가이드", en: "Companion device connection guide" },
+    label: { ko: "멀티기기 연결 허브", en: "Multi-device connection hub" },
   },
   {
     id: "guides",
-    href: ENGINEERING_GUIDES_ROUTE,
-    label: { ko: "기술 매뉴얼 전체 보기", en: "View all technical manuals" },
+    href: COMPANION_DEVICES_MANUAL_ROUTE,
+    label: { ko: "보조 디바이스 기술 매뉴얼", en: "Companion device technical manual" },
   },
 ];
 
