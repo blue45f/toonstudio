@@ -20,6 +20,25 @@ test("루트 AGENTS.md는 REA 역공학 기본 엔진으로 Ghidra 강제 정책
   assert.match(agents, /REA_ANALYSIS_PROVIDER=ghidra/u);
 });
 
+test("루트 AGENTS.md와 훅은 기능 중심 네이밍 래칫 및 4단계 수명주기 규율을 강제한다", () => {
+  const agents = readFileSync(join(ROOT, "AGENTS.md"), "utf8");
+  assert.match(agents, /### 기능 중심 네이밍 및 다중 AI 규율 강제/u);
+  assert.match(agents, /scripts\/check-naming-hygiene\.mjs/u);
+  assert.match(agents, /pnpm run deploy:doctor -- --json/u);
+  assert.match(agents, /node scripts\/deploy-secrets-map\.mjs --json/u);
+  for (const stage of ["active-core", "optional-offload-lane", "on-demand-burst-only", "retired-forbidden"]) {
+    assert.ok(agents.includes(stage), `AGENTS.md 4단계 수명주기 누락: ${stage}`);
+  }
+
+  const preCommit = readFileSync(join(ROOT, ".husky/pre-commit"), "utf8");
+  const checkIndex = preCommit.indexOf("node scripts/agent-harness.mjs check");
+  const namingIndex = preCommit.indexOf("node scripts/check-naming-hygiene.mjs --staged");
+  assert.ok(checkIndex >= 0 && namingIndex > checkIndex, "pre-commit에서 harness check 직후 네이밍 검사를 실행해야 한다");
+
+  const harnessSource = readFileSync(join(ROOT, "scripts/agent-harness.mjs"), "utf8");
+  assert.match(harnessSource, /check-naming-hygiene\.mjs",\s*"--all"/u);
+});
+
 test("문서 전용 변경은 무거운 코드 검증 대상으로 분류하지 않는다", () => {
   const result = classifyChangedFiles(["AGENTS.md", "docs/operations/agent-harness.md"]);
   assert.equal(result.docsOnly, true);

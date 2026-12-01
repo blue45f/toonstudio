@@ -26,6 +26,8 @@ const REQUIRED_FILES = [
   ".husky/prepare-commit-msg",
   ".husky/pre-push",
   "scripts/verify-pre-push.sh",
+  "scripts/check-naming-hygiene.mjs",
+  "config/naming-hygiene-ratchet.json",
   ".github/pull_request_template.md",
   "docs/operations/agent-harness.md",
   "deploy/DEPLOY_MANIFEST.json",
@@ -133,6 +135,8 @@ export function inspectHarness(root = ROOT) {
       "pnpm harness:verify",
       'provider_id: "ghidra"',
       "REA_ANALYSIS_PROVIDER=ghidra",
+      "### 기능 중심 네이밍 및 다중 AI 규율 강제",
+      "scripts/check-naming-hygiene.mjs",
       "## 8. 운영 및 배포 정책",
       "### LLM 공통 배포 요약 카드",
       "deploy/DEPLOY_MANIFEST.json",
@@ -183,8 +187,12 @@ export function inspectHarness(root = ROOT) {
   }
 
   const preCommitPath = join(root, ".husky/pre-commit");
-  if (!existsSync(preCommitPath) || !read(root, ".husky/pre-commit").includes("agent-harness.mjs check")) {
+  const preCommitContent = existsSync(preCommitPath) ? read(root, ".husky/pre-commit") : "";
+  if (!preCommitContent.includes("agent-harness.mjs check")) {
     problems.push("pre-commit에 하네스 무결성 검사가 연결되지 않음");
+  }
+  if (!preCommitContent.includes("check-naming-hygiene.mjs --staged")) {
+    problems.push("pre-commit에 기능 중심 네이밍 위생 검사가 연결되지 않음");
   }
 
   return problems;
@@ -288,6 +296,7 @@ function collectChangedFiles({ base, staged }) {
 
 function verify(options) {
   if (!check()) return;
+  run(process.execPath, ["scripts/check-naming-hygiene.mjs", "--all"]);
   if (options.prePush) {
     run("sh", ["scripts/verify-pre-push.sh"]);
     return;
