@@ -497,7 +497,7 @@ describe("5. StudioHeterogeneousSiliconPanel UI · 순수 시맨틱 SVG · 로�
 
       fireEvent.click(screen.getByTestId("copy-ort-ep-btn"));
       expect(screen.queryByTestId("router-status-message")).toBeNull();
-      await waitFor(() => expect(screen.getByTestId("router-status-message").textContent).toContain("JSON을 복사했습니다"));
+      await waitFor(() => expect(screen.getByTestId("router-status-message").textContent).toContain("JSON을 복사했어요"));
       expect(writeText).toHaveBeenCalledWith(preview.textContent);
     } finally {
       if (previous) Object.defineProperty(navigator, "clipboard", previous);

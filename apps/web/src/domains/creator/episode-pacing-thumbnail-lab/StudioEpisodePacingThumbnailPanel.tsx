@@ -186,7 +186,7 @@ export function StudioEpisodePacingThumbnailPanel(props: StudioEpisodePacingThum
   const handleLoadPreset = (nextId: EpisodePresetId): void => {
     const preset = getEpisodeHookPreset(nextId);
     setPresetId(preset.id); setCuts(preset.cuts); setEpisodeTitle(preset.episodeTitle);
-    setStatusMessage(pick(`'${preset.labelKo}' 프리셋을 불러왔습니다.`, `Loaded '${preset.labelEn}' preset.`));
+    setStatusMessage(pick(`'${preset.labelKo}' 프리셋을 불러왔어요.`, `Loaded '${preset.labelEn}' preset.`));
   };
 
   const handleUpdateCut = (cutIndex: number, patch: Partial<EpisodeCutInput>): void => {
@@ -197,7 +197,7 @@ export function StudioEpisodePacingThumbnailPanel(props: StudioEpisodePacingThum
   const handleUpdateBalloonText = (cutIndex: number, balloonId: string, text: string): void => {
     const original = cuts[cutIndex]?.balloons.find((balloon) => balloon.id === balloonId);
     if (!original) return;
-    if (text.length > MAX_BALLOON_TEXT || totalText - original.text.length + text.length > MAX_EPISODE_TEXT) { setStatusMessage(pick("대사 입력 상한을 넘었습니다. 기존 원문은 유지됩니다.", "Dialogue input exceeds the limit. The existing text is preserved.")); return; }
+    if (text.length > MAX_BALLOON_TEXT || totalText - original.text.length + text.length > MAX_EPISODE_TEXT) { setStatusMessage(pick("대사 입력 상한을 넘었어요. 기존 원문은 유지돼요.", "Dialogue input exceeds the limit. The existing text is preserved.")); return; }
     setCuts((prev) => prev.map((cut, idx) => (idx !== cutIndex ? cut : {
       ...cut, balloons: cut.balloons.map((b) => (b.id === balloonId ? { ...b, text } : b)),
     })));
@@ -205,7 +205,7 @@ export function StudioEpisodePacingThumbnailPanel(props: StudioEpisodePacingThum
 
   const handleAddBalloon = (cutIndex: number): void => {
     const text = pick("새 대사를 입력하세요.", "New dialogue line.");
-    if (totalText + text.length > MAX_EPISODE_TEXT) { setStatusMessage(pick("회차 대사 상한에 도달했습니다.", "The episode dialogue limit has been reached.")); return; }
+    if (totalText + text.length > MAX_EPISODE_TEXT) { setStatusMessage(pick("회차 대사 상한에 도달했어요.", "The episode dialogue limit has been reached.")); return; }
     setCuts((prev) => prev.map((cut, index) => {
       if (index !== cutIndex || cut.balloons.length >= MAX_CUT_BALLOONS) return cut;
       const id = uniqueEpisodeId("b-add", new Set(prev.flatMap((item) => item.balloons.map((balloon) => balloon.id))));
@@ -219,28 +219,28 @@ export function StudioEpisodePacingThumbnailPanel(props: StudioEpisodePacingThum
 
   const handleAddCut = (): void => {
     const text = pick("잠깐, 이 흔적은 뭐지?", "Wait, what is this trace?");
-    if (cuts.length >= MAX_EPISODE_CUTS || totalText + text.length > MAX_EPISODE_TEXT) { setStatusMessage(pick("회차 예제 상한에 도달했습니다.", "The episode example limit has been reached.")); return; }
+    if (cuts.length >= MAX_EPISODE_CUTS || totalText + text.length > MAX_EPISODE_TEXT) { setStatusMessage(pick("회차 예제 상한에 도달했어요.", "The episode example limit has been reached.")); return; }
     setCuts((prev) => {
       if (prev.length >= MAX_EPISODE_CUTS) return prev;
       const id = uniqueEpisodeId("cut-add", new Set(prev.map((cut) => cut.id)));
       return [...prev, { id, labelKo: `${prev.length + 1}컷 · 추가 컷`, labelEn: `Cut ${prev.length + 1} · Added`, role: "reaction", emotion: "tense", actionShift: "clear", tensionLevel: 68, endingHookKind: "question", balloons: [{ id: `${id}-b`, speaker: pick("주인공", "Lead"), kind: "speech", text }] }];
     });
-    setStatusMessage(pick("메모리 예제 끝에 새 컷을 추가했습니다.", "Appended a cut to the in-memory example."));
+    setStatusMessage(pick("메모리 예제 끝에 새 컷을 추가했어요.", "Appended a cut to the in-memory example."));
   };
 
   const handleRemoveCut = (cutIndex: number): void => {
     if (cuts.length <= 1) return;
     setCuts((prev) => prev.filter((_, idx) => idx !== cutIndex));
-    setStatusMessage(pick(`${cutIndex + 1}번 컷을 제거했습니다.`, `Removed cut ${cutIndex + 1}.`));
+    setStatusMessage(pick(`${cutIndex + 1}번 컷을 제거했어요.`, `Removed cut ${cutIndex + 1}.`));
   };
 
   const handleApplySplit = (suggestion: DialogueSplitSuggestion): void => {
     try {
       const next = applySplitSuggestionToCuts(cuts, suggestion);
       setCuts(next);
-      setStatusMessage(next === cuts ? pick("원문이 바뀌어 오래된 분할 제안을 적용하지 않았습니다.", "The source changed; the stale split was not applied.") : pick("분할 제안 초안을 메모리 예제에 적용했습니다. 실제 원고는 바꾸지 않습니다.", "Applied a split draft to the in-memory example. Actual artwork is unchanged."));
+      setStatusMessage(next === cuts ? pick("원문이 바뀌어 오래된 분할 제안을 적용하지 않았어요.", "The source changed; the stale split was not applied.") : pick("분할 제안 초안을 메모리 예제에 적용했어요. 실제 원고는 바꾸지 않아요.", "Applied a split draft to the in-memory example. Actual artwork is unchanged."));
     } catch {
-      setStatusMessage(pick("예제 상한으로 분할할 수 없습니다. 원문은 유지됩니다.", "The split exceeds example limits. The original text is preserved."));
+      setStatusMessage(pick("예제 상한으로 분할할 수 없어요. 원문은 유지돼요.", "The split exceeds example limits. The original text is preserved."));
     }
   };
 
@@ -260,7 +260,7 @@ export function StudioEpisodePacingThumbnailPanel(props: StudioEpisodePacingThum
   const handleResetThumbnails = (): void => {
     setCandidateA(DEFAULT_THUMBNAIL_CANDIDATE_A); setCandidateB(DEFAULT_THUMBNAIL_CANDIDATE_B);
     setActiveBadges(THUMBNAIL_BADGE_KINDS); setShowOverlays(true);
-    setStatusMessage(pick("썸네일 A/B 후보를 기본 비교안으로 복원했습니다.", "Restored default A/B thumbnail candidates."));
+    setStatusMessage(pick("썸네일 A/B 후보를 기본 비교안으로 복원했어요.", "Restored default A/B thumbnail candidates."));
   };
 
   const handleCopyReport = (): void => {
@@ -302,7 +302,7 @@ export function StudioEpisodePacingThumbnailPanel(props: StudioEpisodePacingThum
             {pick("초반 3컷 흡인력 · 대사 벽 감지 · 썸네일 A/B 안전영역 스튜디오", "Opening 3-Cut Hook, Dialogue Wall & Thumbnail A/B Lab")}
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
-            {isEn ? pacingAnalysis.heuristicDisclaimerEn : pacingAnalysis.heuristicDisclaimerKo} {pick("CPU·합성 예제이며 실제 독자 분석·이미지 인식·원고 반영·저장·저작권 확인은 하지 않습니다. 닫으면 입력이 사라집니다.", "CPU and synthetic example only: no actual reader telemetry, image recognition, artwork apply, storage or rights verification. Inputs disappear when closed.")}
+            {isEn ? pacingAnalysis.heuristicDisclaimerEn : pacingAnalysis.heuristicDisclaimerKo} {pick("CPU로 계산하는 합성 예제예요. 실제 독자 분석, 이미지 인식, 원고 반영, 저장, 저작권 확인은 하지 않아요. 닫으면 입력이 사라져요.", "CPU and synthetic example only: no actual reader telemetry, image recognition, artwork apply, storage or rights verification. Inputs disappear when closed.")}
           </p>
         </div>
 

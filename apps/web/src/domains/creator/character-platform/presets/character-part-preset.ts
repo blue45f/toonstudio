@@ -173,10 +173,10 @@ export function createCharacterPartPreset(
   const presetId = cleanText(input.presetId, 128);
   const name = cleanText(input.name, 60);
   if (!presetId || !name) {
-    throw new CharacterPartPresetError("CHARACTER_PRESET_NAME", "프리셋 이름과 식별자가 필요합니다.");
+    throw new CharacterPartPresetError("CHARACTER_PRESET_NAME", "프리셋 이름과 식별자가 필요해요.");
   }
   if (input.kind === "slot" && !input.slot) {
-    throw new CharacterPartPresetError("CHARACTER_PRESET_SLOT", "파츠 프리셋에는 슬롯이 필요합니다.");
+    throw new CharacterPartPresetError("CHARACTER_PRESET_SLOT", "파츠 프리셋에는 슬롯이 필요해요.");
   }
   const now = input.now ?? new Date().toISOString();
   const payload: CharacterPartPresetPayload = Object.freeze({
@@ -247,7 +247,7 @@ export function isCharacterPartPresetV1(value: unknown): value is CharacterPartP
 
 export function parseCharacterPartPresetV1(value: unknown): CharacterPartPresetV1 {
   if (!isCharacterPartPresetV1(value)) {
-    throw new CharacterPartPresetError("CHARACTER_PRESET_INVALID", "캐릭터 프리셋 형식이 올바르지 않습니다.");
+    throw new CharacterPartPresetError("CHARACTER_PRESET_INVALID", "캐릭터 프리셋 형식이 올바르지 않아요.");
   }
   return value;
 }
@@ -269,7 +269,7 @@ export function applyCharacterPartPreset(
       ok: false,
       document,
       applied: Object.freeze([]),
-      skipped: Object.freeze([{ path: "model.topologyFamily", reason: "대상 캐릭터 계열과 호환되지 않습니다." }]),
+      skipped: Object.freeze([{ path: "model.topologyFamily", reason: "대상 캐릭터 계열과 호환되지 않아요." }]),
     });
   }
 
@@ -289,7 +289,7 @@ export function applyCharacterPartPreset(
         recipe = { ...recipe, handPose: { ...recipe.handPose, ...cloneHandPose(handPose) } };
         applied.push("recipe.handPose");
       } else {
-        skipped.push({ path: "recipe.handPose", reason: "저장된 손 포즈가 없습니다." });
+        skipped.push({ path: "recipe.handPose", reason: "저장된 손 포즈가 없어요." });
       }
     } else {
       const first = selections[0];
@@ -297,7 +297,7 @@ export function applyCharacterPartPreset(
         recipe = { ...recipe, slots: { ...recipe.slots, [slot]: cloneSelection(first) } };
         applied.push(`recipe.slots.${slot}`);
       } else {
-        skipped.push({ path: `recipe.slots.${slot}`, reason: "저장된 파츠 선택이 없습니다." });
+        skipped.push({ path: `recipe.slots.${slot}`, reason: "저장된 파츠 선택이 없어요." });
       }
     }
   }
@@ -305,7 +305,7 @@ export function applyCharacterPartPreset(
   const customControls = { ...document.customControls };
   for (const [key, value] of Object.entries(preset.payload.controls ?? {})) {
     if (!Number.isFinite(value)) {
-      skipped.push({ path: `customControls.${key}`, reason: "유효하지 않은 수치입니다." });
+      skipped.push({ path: `customControls.${key}`, reason: "유효하지 않은 수치예요." });
       continue;
     }
     customControls[key] = value;
@@ -315,7 +315,7 @@ export function applyCharacterPartPreset(
   const colors = { ...document.colors } as Record<string, string | null>;
   for (const [key, value] of Object.entries(preset.payload.colors ?? {})) {
     if (!(key in colors)) {
-      skipped.push({ path: `colors.${key}`, reason: "대상 문서에 없는 색상 채널입니다." });
+      skipped.push({ path: `colors.${key}`, reason: "대상 문서에 없는 색상 채널이에요." });
       continue;
     }
     colors[key] = value;

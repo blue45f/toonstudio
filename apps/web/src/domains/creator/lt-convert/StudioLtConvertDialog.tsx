@@ -218,7 +218,7 @@ export function StudioLtConvertDialog({
         error:
           error instanceof Error
             ? error.message
-            : t("studio.ltConvert.convertFailed", "변환에 실패했습니다."),
+            : t("studio.ltConvert.convertFailed", "변환에 실패했어요."),
       };
     }
   }, [source.imageData, options, t]);
@@ -255,7 +255,7 @@ export function StudioLtConvertDialog({
       setVectorStatus(
         error instanceof Error
           ? error.message
-          : t("studio.ltConvert.convertFailed", "변환에 실패했습니다."),
+          : t("studio.ltConvert.convertFailed", "변환에 실패했어요."),
       );
     }
   };
@@ -352,7 +352,7 @@ export function StudioLtConvertDialog({
             <p id={descriptionId} className="mt-0.5 text-xs text-fg-3">
               {t(
                 "studio.ltConvert.description",
-                "3D 뷰 또는 이미지를 선화 레이어와 톤 레이어로 분리합니다.",
+                "3D 뷰 또는 이미지를 선화 레이어와 톤 레이어로 분리해요.",
               )}
             </p>
           </div>
@@ -414,7 +414,7 @@ export function StudioLtConvertDialog({
                 <div className="px-2 py-6 text-center">
                   <p role="alert" className="text-xs text-fg-2">
                     {source.error ??
-                      t("studio.ltConvert.sourceFailed", "소스를 불러오지 못했습니다.")}
+                      t("studio.ltConvert.sourceFailed", "소스를 불러오지 못했어요.")}
                   </p>
                   <button
                     type="button"
@@ -595,7 +595,7 @@ export function StudioLtConvertDialog({
           {onApply ? <p className="mb-3 text-[0.7rem] leading-relaxed text-fg-3">
             {t(
               "studio.ltConvert.applyNote",
-              "적용하면 선화와 톤, 2개의 레이어가 생성됩니다.",
+              "적용하면 선화와 톤, 2개의 레이어가 생성돼요.",
             )}
           </p> : null}
           <div className="flex flex-wrap justify-end gap-2">

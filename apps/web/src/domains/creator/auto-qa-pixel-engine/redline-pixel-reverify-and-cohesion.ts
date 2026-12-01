@@ -403,7 +403,7 @@ function buildRecommendedLightingPreset(cut2dLightAngleDeg: number): Recommended
       labelEn: "Overhead Daylight Preset",
       targetSunAngleDeg: angle,
       shadowSoftness: 0.45,
-      summaryKo: `3D 태양각을 ${angle}° 상단 광원으로 맞춰 2D 캐릭터 그림자 방향과 일치시킵니다.`,
+      summaryKo: `3D 태양각을 ${angle}° 상단 광원으로 맞춰 2D 캐릭터 그림자 방향과 일치시켜요.`,
       summaryEn: `Align 3D sun azimuth to ${angle}° overhead light to match 2D character cast shadows.`,
     };
   }
@@ -414,7 +414,7 @@ function buildRecommendedLightingPreset(cut2dLightAngleDeg: number): Recommended
       labelEn: "Left Key Light Preset",
       targetSunAngleDeg: angle,
       shadowSoftness: 0.55,
-      summaryKo: `3D 주광원을 좌측 ${angle}°로 회전해 캐릭터 좌측 하이라이트와 통일합니다.`,
+      summaryKo: `3D 주광원을 좌측 ${angle}°로 회전해 캐릭터 좌측 하이라이트와 통일해요.`,
       summaryEn: `Rotate 3D key light to ${angle}° left side to match character rim and highlight side.`,
     };
   }
@@ -425,7 +425,7 @@ function buildRecommendedLightingPreset(cut2dLightAngleDeg: number): Recommended
       labelEn: "Backlight & Rim Preset",
       targetSunAngleDeg: angle,
       shadowSoftness: 0.65,
-      summaryKo: `3D 배경 광원을 ${angle}° 역광 축으로 맞추고 환경광 대비를 부드럽게 낮춥니다.`,
+      summaryKo: `3D 배경 광원을 ${angle}° 역광 축으로 맞추고 환경광 대비를 부드럽게 낮춰요.`,
       summaryEn: `Set 3D scene backlight to ${angle}° and soften ambient bounce to remove flat CG contrast.`,
     };
   }
@@ -435,7 +435,7 @@ function buildRecommendedLightingPreset(cut2dLightAngleDeg: number): Recommended
     labelEn: "Right Key Light Preset",
     targetSunAngleDeg: angle,
     shadowSoftness: 0.5,
-    summaryKo: `3D 주광원을 우측 ${angle}°로 맞춰 2D 캐릭터 우측 주광과 자연스럽게 이어 줍니다.`,
+    summaryKo: `3D 주광원을 우측 ${angle}°로 맞춰 2D 캐릭터 우측 주광과 자연스럽게 이어 줘요.`,
     summaryEn: `Align 3D key light to ${angle}° right side to match the 2D character's primary illumination.`,
   };
 }
@@ -487,7 +487,7 @@ export function diagnose2d3dVisualCohesion(
       axis: "lighting",
       severity,
       deltaLabel: `${roundedDeg}°`,
-      messageKo: `2D 캐릭터 광원과 3D 배경 태양각이 ${roundedDeg}° 어긋나 캐릭터가 배경 위에 떠 보입니다.`,
+      messageKo: `2D 캐릭터 광원과 3D 배경 태양각이 ${roundedDeg}° 어긋나 캐릭터가 배경 위에 떠 보여요.`,
       messageEn: `2D character light and 3D sun angle diverge by ${roundedDeg}°, causing a pasted-on look.`,
       actionKo: `${recommendedLightingPreset.labelKo}(${recommendedLightingPreset.targetSunAngleDeg}°)으로 3D 태양각을 맞추세요.`,
       actionEn: `Switch 3D lighting to ${recommendedLightingPreset.labelEn} (${recommendedLightingPreset.targetSunAngleDeg}°).`,
@@ -503,8 +503,8 @@ export function diagnose2d3dVisualCohesion(
       severity,
       deltaLabel: `${roundedPx}px`,
       messageKo: bgTooThin
-        ? `3D 배경 라인(${roundTo(bg3dLine, 1)}px)이 2D 외곽선(${roundTo(cut2dOutline, 1)}px)보다 너무 얇아 CG 이질감이 큽니다.`
-        : `3D 배경 라인(${roundTo(bg3dLine, 1)}px)이 2D 외곽선(${roundTo(cut2dOutline, 1)}px)보다 두꺼워 캐릭터 시선을 빼앗습니다.`,
+        ? `3D 배경 라인(${roundTo(bg3dLine, 1)}px)이 2D 외곽선(${roundTo(cut2dOutline, 1)}px)보다 너무 얇아 CG 이질감이 커요.`
+        : `3D 배경 라인(${roundTo(bg3dLine, 1)}px)이 2D 외곽선(${roundTo(cut2dOutline, 1)}px)보다 두꺼워 캐릭터 시선을 빼앗아요.`,
       messageEn: bgTooThin
         ? `3D background lines (${roundTo(bg3dLine, 1)}px) are too thin against 2D ink (${roundTo(cut2dOutline, 1)}px), looking overly CG.`
         : `3D background lines (${roundTo(bg3dLine, 1)}px) overpower the 2D character outline (${roundTo(cut2dOutline, 1)}px).`,
@@ -522,8 +522,8 @@ export function diagnose2d3dVisualCohesion(
       severity,
       deltaLabel: `ΔC ${roundedChroma}`,
       messageKo: bgOversaturated
-        ? `3D 배경 채도(C=${roundTo(bg3dChroma, 2)})가 캐릭터(C=${roundTo(cut2dChroma, 2)})보다 과해 전경 인물이 묻힙니다.`
-        : `3D 배경 채도(C=${roundTo(bg3dChroma, 2)})가 캐릭터(C=${roundTo(cut2dChroma, 2)})보다 지나치게 낮아 색감이 따로 놉니다.`,
+        ? `3D 배경 채도(C=${roundTo(bg3dChroma, 2)})가 캐릭터(C=${roundTo(cut2dChroma, 2)})보다 과해 전경 인물이 묻혀요.`
+        : `3D 배경 채도(C=${roundTo(bg3dChroma, 2)})가 캐릭터(C=${roundTo(cut2dChroma, 2)})보다 지나치게 낮아 색감이 따로 놀아요.`,
       messageEn: bgOversaturated
         ? `3D background chroma (C=${roundTo(bg3dChroma, 2)}) overpowers the 2D character (C=${roundTo(cut2dChroma, 2)}).`
         : `3D background chroma (C=${roundTo(bg3dChroma, 2)}) looks washed out next to the 2D character (C=${roundTo(cut2dChroma, 2)}).`,

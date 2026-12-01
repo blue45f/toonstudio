@@ -234,7 +234,7 @@ export function normalizeStudioLtConvertOptions(
   if (!options || typeof options !== "object") {
     throw new StudioLtConvertError(
       "invalid-input",
-      "LT 변환 옵션이 필요합니다.",
+      "LT 변환 옵션이 필요해요.",
     );
   }
   return {
@@ -285,7 +285,7 @@ function validateSource(image: StudioLtConvertPixelSource): {
   if (!image || typeof image !== "object") {
     throw new StudioLtConvertError(
       "invalid-input",
-      "LT 변환 입력 이미지가 필요합니다.",
+      "LT 변환 입력 이미지가 필요해요.",
     );
   }
   const width = image.width;
@@ -298,14 +298,14 @@ function validateSource(image: StudioLtConvertPixelSource): {
   ) {
     throw new StudioLtConvertError(
       "invalid-input",
-      `LT 변환 입력 크기가 올바르지 않습니다(${String(width)}x${String(height)}).`,
+      `LT 변환 입력 크기가 올바르지 않아요(${String(width)}x${String(height)}).`,
     );
   }
   const pixels = width * height;
   if (pixels > STUDIO_LT_CONVERT_MAX_PIXELS) {
     throw new StudioLtConvertError(
       "budget-exceeded",
-      `LT 변환 이미지 예산을 초과했습니다(${pixels.toLocaleString("ko-KR")}px > ${STUDIO_LT_CONVERT_MAX_PIXELS.toLocaleString("ko-KR")}px).`,
+      `LT 변환 이미지 예산을 초과했어요(${pixels.toLocaleString("ko-KR")}px > ${STUDIO_LT_CONVERT_MAX_PIXELS.toLocaleString("ko-KR")}px).`,
     );
   }
   const data = image.data;
@@ -316,7 +316,7 @@ function validateSource(image: StudioLtConvertPixelSource): {
   ) {
     throw new StudioLtConvertError(
       "invalid-input",
-      "LT 변환 입력 픽셀 버퍼가 올바르지 않습니다.",
+      "LT 변환 입력 픽셀 버퍼가 올바르지 않아요.",
     );
   }
   return { width, height, pixels };

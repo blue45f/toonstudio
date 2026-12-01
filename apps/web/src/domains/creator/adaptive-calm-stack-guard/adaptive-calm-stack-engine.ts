@@ -182,7 +182,7 @@ export const STUDIO_CONTEXT_PROFILES: readonly [
 ] = [
   {
     id: "rough-conti", labelKo: "콘티·구도", labelEn: "Rough & Storyboard",
-    focusGoalKo: "컷 흐름과 카메라 시선 동선에 집중하고 채색·식자·출고 패널은 접어둡니다.",
+    focusGoalKo: "컷 흐름과 카메라 시선 동선에 집중하고 채색·식자·출고 패널은 접어둬요.",
     focusGoalEn: "Keep focus on panel rhythm and camera eyeline while tucking color, lettering, and export panels.",
     pinnedControlIds: ["pen-brush", "eraser-toggle", "panel-gutter", "camera-angle-guide", "pose-skeleton", "layer-stack"],
     focusBoostControlIds: ["pen-brush", "eraser-toggle", "panel-gutter", "camera-angle-guide", "layer-stack"],
@@ -193,7 +193,7 @@ export const STUDIO_CONTEXT_PROFILES: readonly [
   },
   {
     id: "line-inking", labelKo: "선화·펜터치", labelEn: "Line & Inking",
-    focusGoalKo: "필압·손떨림 보정과 벡터 선 정리만 남기고 3D·조명·출고 서랍을 숨깁니다.",
+    focusGoalKo: "필압·손떨림 보정과 벡터 선 정리만 남기고 3D·조명·출고 서랍을 숨겨요.",
     focusGoalEn: "Expose only stroke stabilization and vector line controls while collapsing 3D, lighting, and export drawers.",
     pinnedControlIds: ["pen-brush", "eraser-toggle", "line-stabilizer", "vector-anchor", "symmetry-ruler", "layer-stack"],
     focusBoostControlIds: ["pen-brush", "eraser-toggle", "line-stabilizer", "vector-anchor", "layer-stack"],
@@ -204,7 +204,7 @@ export const STUDIO_CONTEXT_PROFILES: readonly [
   },
   {
     id: "color-lighting", labelKo: "채색·조명", labelEn: "Color & Lighting",
-    focusGoalKo: "안료 휠·올가미 채우기·컷 조명·임파스토·3D 배경만 노출해 색감 판단 방해를 줄입니다.",
+    focusGoalKo: "안료 휠·올가미 채우기·컷 조명·임파스토·3D 배경만 노출해 색감 판단 방해를 줄여요.",
     focusGoalEn: "Pin pigment wheel, lasso fill, cut lighting, impasto, and 3D scene while stowing line and lettering tools.",
     pinnedControlIds: ["color-wheel", "fill-lasso", "lighting-mood", "impasto-material", "bg3d-viewport", "layer-stack"],
     focusBoostControlIds: ["color-wheel", "fill-lasso", "lighting-mood", "impasto-material", "layer-stack"],
@@ -215,7 +215,7 @@ export const STUDIO_CONTEXT_PROFILES: readonly [
   },
   {
     id: "lettering-sfx", labelKo: "말풍선·식자", labelEn: "Lettering & SFX",
-    focusGoalKo: "말풍선 꼬리·SFX 스탬프·자간 행간·컷 여백 5개만 띄워 가독성 조율에 집중합니다.",
+    focusGoalKo: "말풍선 꼬리·SFX 스탬프·자간 행간·컷 여백 5개만 띄워 가독성 조율에 집중해요.",
     focusGoalEn: "Surface only 5 lettering and gutter controls so dialogue flow stays readable without drawing clutter.",
     pinnedControlIds: ["balloon-tail", "sfx-stamp", "font-kerning", "panel-gutter", "layer-stack"],
     focusBoostControlIds: ["balloon-tail", "sfx-stamp", "font-kerning", "panel-gutter", "layer-stack"],
@@ -226,7 +226,7 @@ export const STUDIO_CONTEXT_PROFILES: readonly [
   },
   {
     id: "qa-export", labelKo: "최종 검수·출고", labelEn: "QA & Export",
-    focusGoalKo: "설정집 비율 점검·저작권 BOM·연재 슬라이스 출고만 열어 마감 실수를 차단합니다.",
+    focusGoalKo: "설정집 비율 점검·저작권 BOM·연재 슬라이스 출고만 열어 마감 실수를 차단해요.",
     focusGoalEn: "Pin model-sheet QA, rights BOM preflight, and platform slice export to prevent shipping mistakes.",
     pinnedControlIds: ["modelsheet-drift", "preflight-rights-bom", "platform-slice-export", "camera-angle-guide", "balloon-tail", "layer-stack"],
     focusBoostControlIds: ["modelsheet-drift", "preflight-rights-bom", "platform-slice-export", "balloon-tail", "layer-stack"],
@@ -250,49 +250,49 @@ export const DEFAULT_ASSISTANT_SUGGESTIONS: readonly AssistantSuggestion[] = [
   {
     id: "cam-axis-180-cut14", domain: "camera", severity: "critical", conflictGroup: "canvas-framing", confidence: 0.96,
     titleKo: "14컷 카메라 180° 월선 감지", titleEn: "Cut 14: 180° Axis Crossing Detected",
-    detailKo: "직전 컷(+52°) 대비 반대 반구(-48°)로 넘어가 대화 시선이 뒤집혔습니다. 안전 반구 보정을 권장합니다.",
+    detailKo: "직전 컷(+52°) 대비 반대 반구(-48°)로 넘어가 대화 시선이 뒤집혔어요. 안전 반구 보정을 권장해요.",
     detailEn: "Camera crossed from +52° to -48°, reversing dialogue eyelines. Mirror yaw back to safe hemisphere.",
     cutLabel: "Cut 14",
   },
   {
     id: "balloon-face-occlude-cut14", domain: "balloon", severity: "critical", conflictGroup: "character-face", confidence: 0.94,
     titleKo: "14컷 말풍선 꼬리가 주인공 얼굴을 가림", titleEn: "Cut 14: Balloon Tail Occludes Lead Face",
-    detailKo: "우측 대사 말풍선이 눈·코 영역과 34% 겹쳤습니다. 좌상단 네거티브 스페이스로 비파괴 이동할 수 있습니다.",
+    detailKo: "우측 대사 말풍선이 눈·코 영역과 34% 겹쳤어요. 좌상단 네거티브 스페이스로 비파괴 이동할 수 있어요.",
     detailEn: "Right speech balloon overlaps 34% of eyes and nose. Shift to top-left negative space non-destructively.",
     cutLabel: "Cut 14",
   },
   {
     id: "expr-brow-tension-cut14", domain: "expression", severity: "warning", conflictGroup: "character-face", confidence: 0.88,
     titleKo: "대사 긴장도 대비 눈썹 각도 완화됨", titleEn: "Brow Tension Soft for High-Stakes Line",
-    detailKo: "충격 대사와 달리 눈매가 평온합니다. 얼굴 영역 조정으로 말풍선 제안과 충돌해 큐로 보류됩니다.",
+    detailKo: "충격 대사와 달리 눈매가 평온해요. 얼굴 영역 조정으로 말풍선 제안과 충돌해 큐로 보류돼요.",
     detailEn: "Eyes look calm despite urgent dialogue; deferred while balloon face-clearance card holds face slot.",
     cutLabel: "Cut 14",
   },
   {
     id: "modelsheet-ratio-cut18", domain: "modelsheet", severity: "warning", conflictGroup: "continuity-spec", confidence: 0.91,
     titleKo: "18컷 주인공 등신 비율 +11.4% 드리프트", titleEn: "Cut 18: Head-to-Body Ratio +11.4% Drift",
-    detailKo: "설정집 7.0등신 기준에서 6.2등신으로 축소되었습니다. 붉은 펜 기준선 오버레이로 미세 보정할 수 있습니다.",
+    detailKo: "설정집 7.0등신 기준에서 6.2등신으로 축소됐어요. 붉은 펜 기준선 오버레이로 미세 보정할 수 있어요.",
     detailEn: "Dropped from 7.0H spec to 6.2H. Apply subtle red-pen overlay correction before ink lock.",
     cutLabel: "Cut 18",
   },
   {
     id: "lighting-rim-contrast-cut14", domain: "lighting", severity: "warning", conflictGroup: "lighting-color", confidence: 0.86,
     titleKo: "역광 림라이트 대비 보강 제안", titleEn: "Boost Backlit Rim Contrast",
-    detailKo: "배경 채도와 인물 실루엣 명도 차가 14% 미만입니다. 따뜻한 림라이트 레이어를 추가하면 시선이 모입니다.",
+    detailKo: "배경 채도와 인물 실루엣 명도 차가 14% 미만이에요. 따뜻한 림라이트 레이어를 추가하면 시선이 모여요.",
     detailEn: "Figure-ground luminance gap is below 14%. Add a warm rim-light layer to separate silhouette.",
     cutLabel: "Cut 14",
   },
   {
     id: "style-halftone-cohesion-cut15", domain: "style", severity: "advisory", conflictGroup: "lighting-color", confidence: 0.82,
     titleKo: "이전 컷과 그림자 색온도 편차 정리", titleEn: "Align Shadow Temperature With Prior Cut",
-    detailKo: "13컷 대비 그림자 톤이 차갑게 이동했습니다. 조명 제안과 동일 색보정 축이라 우선순위 순으로 순차 노출합니다.",
+    detailKo: "13컷 대비 그림자 톤이 차갑게 이동했어요. 조명 제안과 동일 색보정 축이라 우선순위 순으로 순차 노출해요.",
     detailEn: "Shadow tint shifted cooler than Cut 13; shares lighting-color channel so queued behind lighting.",
     cutLabel: "Cut 15",
   },
   {
     id: "camera-dutch-emphasis-cut16", domain: "camera", severity: "advisory", conflictGroup: "canvas-framing", confidence: 0.79,
     titleKo: "16컷 반전 대사에 9° 더치 틸트 후보", titleEn: "Cut 16: Optional 9° Dutch Tilt on Reveal",
-    detailKo: "180° 월선 경고 해결 후 검토할 수 있는 보조 구도 제안입니다.",
+    detailKo: "180° 월선 경고 해결 후 검토할 수 있는 보조 구도 제안이에요.",
     detailEn: "Secondary framing suggestion queued behind the critical 180° axis-crossing fix.",
     cutLabel: "Cut 16",
   },
@@ -395,7 +395,7 @@ export function computeAdaptiveCalmLayoutPlan(
     baselineViewportPct: profile.baselineViewportPct, adaptedViewportPct, viewportGainPct,
     meetsViewportTarget: adaptedViewportPct >= CANVAS_VIEWPORT_TARGET_PCT,
     meetsComplexityDietTarget: complexityReductionPct >= COMPLEXITY_DIET_TARGET_PCT,
-    summaryKo: `${profile.labelKo} 단계 핵심 컨트롤 ${pinnedControls.length}개만 고정하고 보조 ${drawerControls.length}개를 서랍으로 정리해 복잡도를 ${complexityReductionPct}% 줄였습니다(캔버스 ${adaptedViewportPct}%).`,
+    summaryKo: `${profile.labelKo} 단계 핵심 컨트롤 ${pinnedControls.length}개만 고정하고 보조 ${drawerControls.length}개를 서랍으로 정리해 복잡도를 ${complexityReductionPct}% 줄였어요(캔버스 ${adaptedViewportPct}%).`,
     summaryEn: `Pinned ${pinnedControls.length} core controls for ${profile.labelEn} and tucked ${drawerControls.length} secondary panels (-${complexityReductionPct}% UI complexity, ${adaptedViewportPct}% canvas).`,
   };
 }
@@ -473,7 +473,7 @@ export function rankAndStackAssistantSuggestions(input: AssistantStackInput): As
     contextId: input.contextId, maxVisible, visibleCards, queuedCards,
     dismissedCount, deferredConflictCount, criticalInVisibleCount, unshownCriticalCount,
     cognitiveLoadStatus: unshownCriticalCount > 0 ? "guarded" : "calm",
-    summaryKo: `동시 제안 ${active.length}건 중 최상단 ${visibleCards.length}건만 표시하고 ${queuedCards.length}건은 백그라운드 큐로 보류했습니다(충돌 보류 ${deferredConflictCount}건).`,
+    summaryKo: `동시 제안 ${active.length}건 중 최상단 ${visibleCards.length}건만 표시하고 ${queuedCards.length}건은 백그라운드 큐로 보류했어요(충돌 보류 ${deferredConflictCount}건).`,
     summaryEn: `Surfaced top ${visibleCards.length} of ${active.length} active suggestions and held ${queuedCards.length} in background queue (${deferredConflictCount} conflict-deferred).`,
   };
 }
@@ -505,7 +505,7 @@ function buildDegradationCatalog(
   if (features.bg3dViewport) {
     proposals.push({
       id: "pause-bg3d-viewport", titleKo: "3D 배경 뷰포트 일시정지", titleEn: "Pause Live 3D Viewport",
-      effectKo: "현재 카메라 각도를 정적 2D 레퍼런스 스냅샷으로 고정해 드로잉 중 GPU 점유를 즉시 내립니다.",
+      effectKo: "현재 카메라 각도를 정적 2D 레퍼런스 스냅샷으로 고정해 드로잉 중 GPU 점유를 즉시 내려요.",
       effectEn: "Freeze current 3D angle into a lightweight 2D snapshot while sketching; resume anytime with 1 tap.",
       targetFeature: "bg3dViewport",
       savedMemoryMb: Math.round(280 * mult), savedFrameMs: round1(4.3 * mult), savedThermalPoints: Math.round(20 * mult),
@@ -515,7 +515,7 @@ function buildDegradationCatalog(
   if (features.impastoTexture) {
     proposals.push({
       id: "lower-impasto-lod", titleKo: "임파스토 질감 LOD 하향", titleEn: "Lower Impasto LOD",
-      effectKo: "편집 미리보기만 1/2 높이맵으로 낮추고 저장·출고 시에는 원본 임파스토 두께를 그대로 유지합니다.",
+      effectKo: "편집 미리보기만 1/2 높이맵으로 낮추고 저장·출고 시에는 원본 임파스토 두께를 그대로 유지해요.",
       effectEn: "Halve live impasto heightmap preview while preserving full-resolution pigment height on save/export.",
       targetFeature: "impastoTexture",
       savedMemoryMb: Math.round(150 * mult), savedFrameMs: round1(2.8 * mult), savedThermalPoints: Math.round(14 * mult),
@@ -524,7 +524,7 @@ function buildDegradationCatalog(
   }
   proposals.push({
     id: "throttle-background-precache", titleKo: "백그라운드 프리캐시 스로틀링", titleEn: "Throttle Background Precache",
-    effectKo: "인접 컷 선행 디코딩과 유휴 AI 임베딩을 펜 입력 멈춤 이후로 지연해 프레임 드롭과 발열을 막습니다.",
+    effectKo: "인접 컷 선행 디코딩과 유휴 AI 임베딩을 펜 입력 멈춤 이후로 지연해 프레임 드롭과 발열을 막아요.",
     effectEn: "Defer neighbor-cut precaching and idle AI warmups until stylus lift to stabilize frame pacing.",
     targetFeature: "precache",
     savedMemoryMb: Math.round((features.localAiAssist ? 250 : 140) * mult),
@@ -535,7 +535,7 @@ function buildDegradationCatalog(
   if (features.canvas4k && (tier.id === "entry-mobile-4gb" || tier.id === "ipad-pro-tablet" || raw.memoryUtilizationPct >= 95)) {
     proposals.push({
       id: "tile-4k-stream-cap", titleKo: "4K 비가시 타일 OPFS 스왑 압축", titleEn: "Swap Off-Screen 4K Tiles to OPFS",
-      effectKo: "화면 밖 4K 타일을 무손실 OPFS 캐시로 내려 RAM 피크를 줄이고 줌인 시 원본 해상도를 즉시 복원합니다.",
+      effectKo: "화면 밖 4K 타일을 무손실 OPFS 캐시로 내려 RAM 피크를 줄이고 줌인 시 원본 해상도를 즉시 복원해요.",
       effectEn: "Stream off-viewport 4K tiles to lossless OPFS cache without downsampling the master canvas.",
       targetFeature: "canvas4k",
       savedMemoryMb: Math.round(210 * mult), savedFrameMs: round1(1.7 * mult), savedThermalPoints: Math.round(9 * mult),
@@ -595,8 +595,8 @@ export function evaluateDeviceThermalBudget(
     appliedDegradationIds: validAppliedIds, raw, current, projectedAfterAllGuards,
     degradationProposals: proposals, needsDegradation,
     summaryKo: needsDegradation
-      ? `${tier.labelKo} 기준 추정 메모리 ${current.estimatedMemoryMb}MB(${current.memoryUtilizationPct}%)·열 부하 ${current.thermalLoadPct}%로 임계치를 넘었습니다. 비파괴 안전 강등 ${proposals.length}건을 권장합니다.`
-      : `${tier.labelKo} 안전 예산 안에서 구동 중입니다(${current.estimatedMemoryMb}MB / ${tier.memoryBudgetMb}MB, ${current.estimatedFps}fps).`,
+      ? `${tier.labelKo} 기준 추정 메모리 ${current.estimatedMemoryMb}MB(${current.memoryUtilizationPct}%)·열 부하 ${current.thermalLoadPct}%로 임계치를 넘었어요. 비파괴 안전 강등 ${proposals.length}건을 권장해요.`
+      : `${tier.labelKo} 안전 예산 안에서 구동 중이에요(${current.estimatedMemoryMb}MB / ${tier.memoryBudgetMb}MB, ${current.estimatedFps}fps).`,
     summaryEn: needsDegradation
       ? `${tier.labelEn} exceeds safe headroom at ${current.estimatedMemoryMb}MB (${current.memoryUtilizationPct}%) and ${current.thermalLoadPct}% thermal load. ${proposals.length} non-destructive guards recommended.`
       : `Within ${tier.labelEn} budget (${current.estimatedMemoryMb}MB / ${tier.memoryBudgetMb}MB, ${current.estimatedFps}fps).`,
@@ -672,7 +672,7 @@ export function applyRecommendedDegradations(
   report: DeviceThermalBudgetReport,
 ): AdaptiveCalmSessionState {
   assertCalmSession(session);
-  if (report.deviceTier.id !== session.working.deviceTierId || JSON.stringify(validateCalmFeatures(report.features)) !== JSON.stringify(validateCalmFeatures(session.working.features))) throw new RangeError("권장 가드가 현재 기기·기능 예제와 다릅니다.");
+  if (report.deviceTier.id !== session.working.deviceTierId || JSON.stringify(validateCalmFeatures(report.features)) !== JSON.stringify(validateCalmFeatures(session.working.features))) throw new RangeError("권장 가드가 현재 기기·기능 예제와 달라요.");
   const current = evaluateDeviceThermalBudget(session.working.deviceTierId, session.working.features, session.working.appliedDegradationIds);
   const allIds = current.degradationProposals.map((item) => item.id);
   return updateWorkingCalmSnapshot(session, (working) => ({ ...working, appliedDegradationIds: allIds }));

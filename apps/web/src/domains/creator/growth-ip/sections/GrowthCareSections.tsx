@@ -45,12 +45,12 @@ export function AgePolicySection({ state, update, notice }: GrowthSectionProps) 
       icon={ShieldCheck}
       eyebrow="AGE-SAFE POLICY"
       title={bi("연령대별 기능 제한과 보호자 검토", "Age-aware capability policy")}
-      description={bi("정확한 생년월일을 이 작업대에 저장하지 않고 연령대만 사용합니다. 지역별 법률 확정값이 아니라, 미성년자에게 계약·DM·성인 콘텐츠가 기본 개방되지 않도록 하는 제품 안전 기본값입니다.", "Only an age band is stored here, not a birth date. This is a product-safety baseline rather than a jurisdiction-specific legal determination.")}
+      description={bi("정확한 생년월일을 이 작업대에 저장하지 않고 연령대만 사용해요. 지역별 법률 확정값이 아니라, 미성년자에게 계약·DM·성인 콘텐츠가 기본 개방되지 않도록 하는 제품 안전 기본값이에요.", "Only an age band is stored here, not a birth date. This is a product-safety baseline rather than a jurisdiction-specific legal determination.")}
       notice={notice}
     >
       <div className="grid gap-4 lg:grid-cols-[18rem_1fr]">
         <div className={GROWTH_CARD}>
-          <GrowthField label={bi("연령대", "Age band")} hint={bi("실서비스에서는 국가/지역, 보호자 동의 증빙, 정책 버전을 별도 서버 정책으로 결합할 수 있습니다.", "Production can combine jurisdiction, guardian verification and policy versions server-side.")}>
+          <GrowthField label={bi("연령대", "Age band")} hint={bi("실서비스에서는 국가/지역, 보호자 동의 증빙, 정책 버전을 별도 서버 정책으로 결합할 수 있어요.", "Production can combine jurisdiction, guardian verification and policy versions server-side.")}>
             {(describedBy) => (
               <select
                 className={GROWTH_INPUT}
@@ -109,8 +109,8 @@ function DiscoveryProfileCard({ state, update, notify }: Pick<GrowthSectionProps
     update((current) => ({ ...current, rookieProfiles: [...current.rookieProfiles, profile].slice(-100) }));
     setDraft(EMPTY_ROOKIE_DRAFT);
     notify(publicProfilePolicy.guardianRequired
-      ? bi("프로필을 검토 대기로 저장했습니다. 미성년 공개 프로필은 보호자/운영 검토를 거치도록 설계했습니다.", "Profile saved for review. Minor public profiles require guardian/operator review.")
-      : bi("신인 작가 발굴 프로필을 저장했습니다.", "Creator discovery profile saved."));
+      ? bi("프로필을 검토 대기로 저장했어요. 미성년 공개 프로필은 보호자/운영 검토를 거치도록 설계했어요.", "Profile saved for review. Minor public profiles require guardian/operator review.")
+      : bi("신인 작가 발굴 프로필을 저장했어요.", "Creator discovery profile saved."));
   };
 
   return (
@@ -153,7 +153,7 @@ function DiscoveryProfileCard({ state, update, notify }: Pick<GrowthSectionProps
             </div>
             <p className="mt-2 text-xs text-fg-2">{profile.genres.join(" · ") || bi("장르 미입력", "No genres")}{profile.goal ? ` · ${profile.goal}` : ""}</p>
           </article>
-        )) : <EmptyNote>{bi("저장한 발굴 프로필이 없습니다.", "No discovery profiles yet.")}</EmptyNote>}
+        )) : <EmptyNote>{bi("저장한 발굴 프로필이 없어요.", "No discovery profiles yet.")}</EmptyNote>}
       </div>
     </div>
   );
@@ -177,7 +177,7 @@ function SupportRequestCard({ state, update, notify }: Pick<GrowthSectionProps, 
     };
     update((current) => ({ ...current, supportRequests: [...current.supportRequests, request].slice(-200) }));
     setDraft((current) => ({ ...current, title: "", detail: "" }));
-    notify(bi("지원 요청을 등록했습니다. 자동 계약이나 결제는 발생하지 않습니다.", "Support request saved. No contract or payment is executed automatically."));
+    notify(bi("지원 요청을 등록했어요. 자동 계약이나 결제는 발생하지 않아요.", "Support request saved. No contract or payment is executed automatically."));
   };
 
   return (
@@ -215,7 +215,7 @@ function SupportRequestCard({ state, update, notify }: Pick<GrowthSectionProps, 
             </div>
             <p className="mt-1 text-xs leading-5 text-fg-2">{request.detail || "—"}</p>
           </li>
-        )) : <li><EmptyNote>{bi("등록한 지원 요청이 없습니다.", "No support requests yet.")}</EmptyNote></li>}
+        )) : <li><EmptyNote>{bi("등록한 지원 요청이 없어요.", "No support requests yet.")}</EmptyNote></li>}
       </ul>
     </div>
   );
@@ -228,7 +228,7 @@ export function DiscoverySupportSection({ state, update, notify, notice }: Growt
       icon={UserRoundSearch}
       eyebrow="DISCOVERY & SUPPORT"
       title={bi("신인 작가 발굴과 실무 지원", "Rookie creator discovery and practical support")}
-      description={bi("학생·신인·독립작가가 공개 범위를 통제하면서 포트폴리오와 성장 목표를 기록하고, 멘토링·편집·법무·세무·번역·마케팅·연재 준비 지원을 요청할 수 있습니다.", "Creators can control discovery visibility while recording portfolio goals and requesting mentoring, editorial, legal, tax, localization, marketing and publishing support.")}
+      description={bi("학생, 신인, 독립 작가가 공개 범위를 직접 정하면서 포트폴리오와 성장 목표를 기록하고, 멘토링, 편집, 법무, 세무, 번역, 마케팅, 연재 준비 지원을 요청할 수 있어요.", "Creators can control discovery visibility while recording portfolio goals and requesting mentoring, editorial, legal, tax, localization, marketing and publishing support.")}
       notice={notice}
     >
       <div className="grid gap-4 xl:grid-cols-2">

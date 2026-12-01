@@ -100,7 +100,7 @@ export async function runAssistReaderRetentionSimulator(
   const activeRoute = resolveActiveAssistRoute(options.route);
   if (!activeRoute) {
     if (options.fallbackOnError !== false) return buildDeterministicReaderRetentionReport(input);
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const taskRoute = resolveCreatorTaskModelRoute("nextgen:retention-simulator", {
     model: options.model as never,
@@ -196,7 +196,7 @@ export async function runAssistCharacterOocRadar(
   const activeRoute = resolveActiveAssistRoute(options.route);
   if (!activeRoute) {
     if (options.fallbackOnError !== false) return buildDeterministicCharacterOocRadarReport(input);
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const taskRoute = resolveCreatorTaskModelRoute("nextgen:ooc-voice-doctor", {
     model: options.model as never,
@@ -284,7 +284,7 @@ export async function runAssistBg3dLightingAssetDirector(
   const activeRoute = resolveActiveAssistRoute(options.route);
   if (!activeRoute) {
     if (options.fallbackOnError !== false) return buildDeterministicBg3dLightingAssetReport(input);
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const taskRoute = resolveCreatorTaskModelRoute("nextgen:3d-asset-placement", {
     model: options.model as never,
@@ -372,7 +372,7 @@ export async function runAssistBgmAudioToonCuesheet(
   const activeRoute = resolveActiveAssistRoute(options.route);
   if (!activeRoute) {
     if (options.fallbackOnError !== false) return buildDeterministicBgmAudioToonReport(input);
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const taskRoute = resolveCreatorTaskModelRoute("nextgen:audio-cuesheet-director", {
     model: options.model as never,
@@ -459,7 +459,7 @@ export async function runAssistVisualContinuityLinter(
   if (!activeRoute) {
     if (options.fallbackOnError !== false)
       return buildDeterministicVisualContinuityLinterReport(input);
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const taskRoute = resolveCreatorTaskModelRoute("nextgen:visual-continuity-linter", {
     model: options.model as never,
@@ -537,7 +537,7 @@ export async function runAssistMultiEpisodeCanonVault(
   const activeRoute = resolveActiveAssistRoute(options.route);
   if (!activeRoute) {
     if (options.fallbackOnError !== false) return buildDeterministicMultiEpisodeCanonVaultReport(input);
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const taskRoute = resolveCreatorTaskModelRoute("nextgen:multi-episode-canon-vault", { model: options.model as never });
   const requestedModel = resolveAssistRequestModel(options.model ?? taskRoute.model, activeRoute.model || ASSIST_DEFAULT_MODEL_ID);
@@ -607,7 +607,7 @@ export async function runAssistFootwearStrideLockDirector(
   const activeRoute = resolveActiveAssistRoute(options.route);
   if (!activeRoute) {
     if (options.fallbackOnError !== false) return buildDeterministicFootwearStrideLockReport(input);
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const taskRoute = resolveCreatorTaskModelRoute("nextgen:footwear-floor-contact-stride-lock", { model: options.model as never });
   const requestedModel = resolveAssistRequestModel(options.model ?? taskRoute.model, activeRoute.model || ASSIST_DEFAULT_MODEL_ID);
@@ -668,7 +668,7 @@ export async function runAssistCrowdDepthFogLockDirector(
   const activeRoute = resolveActiveAssistRoute(options.route);
   if (!activeRoute) {
     if (options.fallbackOnError !== false) return buildDeterministicCrowdDepthFogLockReport(input);
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
   const taskRoute = resolveCreatorTaskModelRoute("nextgen:crowd-silhouette-depth-fog-lock", { model: options.model as never });
   const requestedModel = resolveAssistRequestModel(options.model ?? taskRoute.model, activeRoute.model || ASSIST_DEFAULT_MODEL_ID);

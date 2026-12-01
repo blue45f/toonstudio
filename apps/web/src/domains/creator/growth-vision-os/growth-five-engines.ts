@@ -436,7 +436,7 @@ function maskEmailAddress(email: string): string {
 export function createGlobalBuyerPitchRoom(input: CreateBuyerPitchRoomInput): BuyerPitchRoomPackage {
   const cleanPasscode = input.passcode.trim();
   if (cleanPasscode.length < 6) {
-    throw new Error("피치 룸 비밀번호는 최소 6자 이상이어야 합니다.");
+    throw new Error("피치 룸 비밀번호는 최소 6자 이상이어야 해요.");
   }
   const expiresInHours = Math.round(clampNumber(input.expiresInHours ?? 72, 1, 720));
   const expiresAtMs = input.createdAtMs + expiresInHours * 3_600_000;
@@ -500,7 +500,7 @@ export function verifyBuyerPitchAccess(
     return {
       granted: false,
       reason: "expired",
-      messageKo: "열람 링크 유효 기간이 만료되어 피치 룸을 잠갔습니다.",
+      messageKo: "열람 링크 유효 기간이 만료되어 피치 룸을 잠갔어요.",
       remainingHours: 0,
       activeLanguage: request.preferredLanguage,
       watermarkText: room.watermark.text,
@@ -513,7 +513,7 @@ export function verifyBuyerPitchAccess(
     return {
       granted: false,
       reason: "invalid-passcode",
-      messageKo: "비밀번호가 일치하지 않습니다. 초대 메일의 코드를 다시 확인해 주세요.",
+      messageKo: "비밀번호가 일치하지 않아요. 초대 메일의 코드를 다시 확인해 주세요.",
       remainingHours: roundTo((room.expiresAtMs - request.nowMs) / 3_600_000, 1),
       activeLanguage: request.preferredLanguage,
       watermarkText: room.watermark.text,
@@ -525,7 +525,7 @@ export function verifyBuyerPitchAccess(
     return {
       granted: false,
       reason: "language-unavailable",
-      messageKo: "요청한 언어 팩이 이 피치 룸에 포함되지 않았습니다.",
+      messageKo: "요청한 언어 팩이 이 피치 룸에 포함되지 않았어요.",
       remainingHours: roundTo((room.expiresAtMs - request.nowMs) / 3_600_000, 1),
       activeLanguage: room.languages[0] ?? "en",
       watermarkText: room.watermark.text,
@@ -540,7 +540,7 @@ export function verifyBuyerPitchAccess(
   return {
     granted: true,
     reason: "ok",
-    messageKo: `${room.buyerOrg} 전용 워터마크가 적용된 ${request.preferredLanguage === "en" ? "영문" : "일문"} 피치 룸을 열었습니다.`,
+    messageKo: `${room.buyerOrg} 전용 워터마크가 적용된 ${request.preferredLanguage === "en" ? "영문" : "일문"} 피치 룸을 열었어요.`,
     remainingHours: roundTo((room.expiresAtMs - request.nowMs) / 3_600_000, 1),
     activeLanguage: request.preferredLanguage,
     watermarkText: room.watermark.text,

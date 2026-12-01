@@ -408,7 +408,7 @@ function buildCutFailureDetail(
       cutId: cut.cutId,
       code: "CORRUPTED_IMAGE",
       stepId: step.stepId,
-      messageKo: `${cut.cutIndex}컷(${cut.cutId})에서 손상된 이미지 데이터를 감지해 매크로 쓰기를 차단했습니다.`,
+      messageKo: `${cut.cutIndex}컷(${cut.cutId})에서 손상된 이미지 데이터를 감지해 매크로 쓰기를 차단했어요.`,
       remediationKo: "손상된 레이어를 백업 스냅샷에서 복구한 뒤 해당 컷만 단독 재실행하세요.",
     });
   }
@@ -418,7 +418,7 @@ function buildCutFailureDetail(
       cutId: cut.cutId,
       code: "PERMISSION_LOCKED",
       stepId: step.stepId,
-      messageKo: `${cut.cutIndex}컷(${cut.cutId})이 권한 잠금 상태라 매크로 쓰기가 거부되었습니다.`,
+      messageKo: `${cut.cutIndex}컷(${cut.cutId})이 권한 잠금 상태라 매크로 쓰기가 거부됐어요.`,
       remediationKo: "컷 잠금을 해제하거나 읽기 전용 보호 컷으로 분리한 뒤 재시도하세요.",
     });
   }

@@ -289,13 +289,13 @@ export function StudioActionFxLabPanel(props: StudioActionFxLabPanelProps): Reac
     setPresetId(spec.id);
     setAngleDeg(spec.defaultAngleDeg);
     setIntensity(spec.defaultIntensity);
-    setStatusMessage(pick(`${spec.labelKo} 프리셋으로 전환했습니다.`, `Switched to ${spec.labelEn}.`));
+    setStatusMessage(pick(`${spec.labelKo} 프리셋으로 전환했어요.`, `Switched to ${spec.labelEn}.`));
   };
 
   const handleRefreshSeed = (): void => {
     if (busy()) return;
     setSeed((prev) => ((prev * 1664525 + 1013904223) >>> 0) % 899999 + 100000);
-    setStatusMessage(pick("결정론적 시드를 갱신했습니다.", "Generated a new deterministic seed."));
+    setStatusMessage(pick("결정론적 시드를 갱신했어요.", "Generated a new deterministic seed."));
   };
 
   const handleReset = (): void => {
@@ -309,7 +309,7 @@ export function StudioActionFxLabPanel(props: StudioActionFxLabPanelProps): Reac
     setIntensity(spec.defaultIntensity);
     setMaskRadius(DEFAULT_CHARACTER_MASK_RADIUS);
     setMaskEnabled(true);
-    setStatusMessage(pick("현재 프리셋 파라미터를 기본값으로 복원했습니다.", "Restored preset parameters to defaults."));
+    setStatusMessage(pick("현재 프리셋 파라미터를 기본값으로 복원했어요.", "Restored preset parameters to defaults."));
   };
 
   const handleCopySvg = (): void => {
@@ -338,7 +338,7 @@ export function StudioActionFxLabPanel(props: StudioActionFxLabPanelProps): Reac
       aria-busy={layerNotification.status === "pending" || exportNotification.status === "pending" || output.status === "pending"}
       className={`flex flex-col gap-4 rounded-2xl border border-line bg-panel p-4 text-fg [word-break:keep-all] sm:p-5 ${className ?? ""}`}
     >
-      <p data-testid="fx-scope-notice" className="text-xs text-fg-2">{pick("CPU 좌표 생성·SVG 예제입니다. 얼굴 안전 검사는 사용자가 지정한 고정 원형 마스크의 기하 경계이며 실제 얼굴 인식·픽셀 실측이 아닙니다. 실제 GPU·현재 원고 적용·레이어 영구 저장은 연결되지 않습니다. SVG 복사와 다운로드 요청은 별도로 처리하며 파일 저장 완료·출고 권리를 보증하지 않습니다.", "CPU geometry and SVG examples. Mask checks use a fixed circle, not face detection or measured pixels. No GPU, manuscript apply or persistent layer storage is connected. Clipboard and download requests are separate and do not confirm file storage or publication rights.")}</p>
+      <p data-testid="fx-scope-notice" className="text-xs text-fg-2">{pick("CPU로 좌표를 계산해 SVG로 보여 주는 예제예요. 얼굴 안전 검사는 직접 지정한 원형 마스크의 경계만 보며, 실제로 얼굴을 인식하거나 픽셀을 재지 않아요. GPU, 현재 원고 적용, 레이어 저장과는 연결되지 않아요. SVG 복사와 다운로드 요청은 따로 처리하며, 파일이 저장됐는지나 출고 권리까지 보증하지는 않아요.", "CPU geometry and SVG examples. Mask checks use a fixed circle, not face detection or measured pixels. No GPU, manuscript apply or persistent layer storage is connected. Clipboard and download requests are separate and do not confirm file storage or publication rights.")}</p>
       {[{ key: "layer", notification: layerNotification, label: pick("레이어 알림 다시 시도", "Retry layer notification") }, { key: "export", notification: exportNotification, label: pick("SVG 알림 다시 시도", "Retry SVG notification") }].map(({ key, notification: n, label }) => n.status !== "idle" ? (
         <p key={key} data-testid={`fx-notification-${key}`} role={n.status === "failed" ? "alert" : "status"} className="text-xs text-fg-2">
           {n.status === "failed" ? pick("예제 알림 실패", "Example notification failed") : n.status === "pending" ? pick("예제 알림 대기 중", "Example notification pending") : n.status === "local-only" ? pick("예제 수신자 미연결", "No example receiver") : pick("예제 알림 완료", "Example notification delivered")} · {pick("실제 적용·저장 완료 아님", "No real apply or save confirmed")} {n.error}

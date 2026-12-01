@@ -680,14 +680,14 @@ export function validateSerialStudioNovelUploadFile(params: {
     } {
   const ext = params.fileName.split(".").pop()?.toLowerCase();
   if (ext !== "txt" && ext !== "docx") {
-    return { valid: false, errorMessage: "TXT, DOCX 파일만 업로드 가능합니다." };
+    return { valid: false, errorMessage: "TXT, DOCX 파일만 업로드 가능해요." };
   }
   if (params.byteSize > 0xa00000) {
-    return { valid: false, errorMessage: "파일 크기가 10MB를 초과합니다." };
+    return { valid: false, errorMessage: "파일 크기가 10MB를 초과해요." };
   }
   const trimmed = params.extractedText.trim();
   if (!trimmed) {
-    return { valid: false, errorMessage: "파일에서 텍스트를 추출할 수 없습니다." };
+    return { valid: false, errorMessage: "파일에서 텍스트를 추출할 수 없어요." };
   }
   const charCount = params.extractedText.length;
   return {

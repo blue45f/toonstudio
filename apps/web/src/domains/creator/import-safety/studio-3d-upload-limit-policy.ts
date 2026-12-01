@@ -362,7 +362,7 @@ export function classifyStudio3dUploadTarget(
       status: "exceeds-local-limit",
       localMaxBytes,
       cloudMaxBytes,
-      summaryKo: `현재 환경(${policy.tierLabelKo})의 로컬 3D 작업 한도(${localLabel})를 초과했습니다. 모델을 최적화하거나 분할해 주세요.`,
+      summaryKo: `현재 환경(${policy.tierLabelKo})의 로컬 3D 작업 한도(${localLabel})를 초과했어요. 모델을 최적화하거나 분할해 주세요.`,
       summaryEn: `Exceeds the local 3D limit (${localLabel}) for ${policy.tierLabelEn}. Please optimize or split the model.`,
     });
   }
@@ -372,7 +372,7 @@ export function classifyStudio3dUploadTarget(
       status: "local-opfs-only",
       localMaxBytes,
       cloudMaxBytes,
-      summaryKo: `로컬 OPFS에서 즉시 편집할 수 있습니다(최대 ${localLabel}). 클라우드 팀 동기화는 파일당 ${cloudLabel}까지 지원합니다.`,
+      summaryKo: `로컬 OPFS에서 즉시 편집할 수 있어요(최대 ${localLabel}). 클라우드 팀 동기화는 파일당 ${cloudLabel}까지 지원해요.`,
       summaryEn: `Ready for immediate local OPFS editing (up to ${localLabel}). Cloud team sync supports up to ${cloudLabel} per file.`,
     });
   }
@@ -381,7 +381,7 @@ export function classifyStudio3dUploadTarget(
     status: "local-and-cloud",
     localMaxBytes,
     cloudMaxBytes,
-    summaryKo: `로컬 OPFS(최대 ${localLabel})와 클라우드 팀 동기화(${cloudLabel})를 모두 지원합니다.`,
+    summaryKo: `로컬 OPFS(최대 ${localLabel})와 클라우드 팀 동기화(${cloudLabel})를 모두 지원해요.`,
     summaryEn: `Supported for both local OPFS (up to ${localLabel}) and cloud team sync (${cloudLabel}).`,
   });
 }
@@ -406,14 +406,14 @@ export function describeStudio3dLocalLimitBanner(
   const headlineEn = `${policy.tierLabelEn} · ${storageLabelEn} (GLB/VRM up to ${modelLimit})`;
 
   const detailPartsKo: string[] = [
-    `GLB·VRM 최대 ${modelLimit}, OBJ·FBX·glTF 변환 원본 최대 ${convLimit}${options?.includeSkp ? `, SKP 최대 ${skpLimit}` : ""}${memorySuffixKo}까지 서버 전송 없이 기기에서 바로 작업할 수 있습니다.`,
+    `GLB·VRM 최대 ${modelLimit}, OBJ·FBX·glTF 변환 원본 최대 ${convLimit}${options?.includeSkp ? `, SKP 최대 ${skpLimit}` : ""}${memorySuffixKo}까지 서버 전송 없이 기기에서 바로 작업할 수 있어요.`,
   ];
   const detailPartsEn: string[] = [
     `Work locally without server upload: GLB/VRM up to ${modelLimit}, OBJ/FBX/glTF conversion sources up to ${convLimit}${options?.includeSkp ? `, SKP up to ${skpLimit}` : ""}${memorySuffixEn}.`,
   ];
   if (options?.includeCloudNote !== false) {
     detailPartsKo.push(
-      `클라우드 팀 컷·작품 동기화는 파일당 ${cloudLimit} 이하 파일만 서버에 올라가며, 그보다 큰 대용량 모델은 로컬 OPFS 우선으로 보관·편집합니다.`,
+      `클라우드 팀 컷·작품 동기화는 파일당 ${cloudLimit} 이하 파일만 서버에 올라가며, 그보다 큰 대용량 모델은 로컬 OPFS 우선으로 보관·편집해요.`,
     );
     detailPartsEn.push(
       `Cloud team cut / work sync uploads files up to ${cloudLimit} per file; larger models stay ready in local OPFS storage.`,

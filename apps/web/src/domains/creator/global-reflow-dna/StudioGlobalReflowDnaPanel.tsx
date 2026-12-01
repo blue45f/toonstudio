@@ -148,7 +148,7 @@ export function StudioGlobalReflowDnaPanel({
             <span>{pick("출판 리플로우 · 2D→3D 소실점 · 스타일 DNA 락 · 분기 웹툰", "Print Reflow · 2D→3D Camera · Style DNA · Branching Webtoon")}</span>
           </div>
           <h2 className="text-base font-bold text-fg">{pick("글로벌 연재 · 출판 리플로우 & 스타일 DNA 스튜디오", "Global Reflow, Perspective & Style DNA Studio")}</h2>
-          <p className="text-xs text-fg-2">{pick("세로 웹툰과 단행본 규격을 양방향으로 자동 배치하고, 2D 투시선 3D 역산·스타일 DNA 락·독립 HTML5 분기 웹툰을 한 곳에서 검증합니다.", "Reflow vertical scroll and print books bidirectionally, solve 3D cameras from 2D lines, guard work Style DNA, and export XSS-safe HTML5 branching webtoons.")}</p>
+          <p className="text-xs text-fg-2">{pick("세로 웹툰과 단행본 규격을 양방향으로 자동 배치하고, 2D 투시선 3D 역산·스타일 DNA 락·독립 HTML5 분기 웹툰을 한 곳에서 검증해요.", "Reflow vertical scroll and print books bidirectionally, solve 3D cameras from 2D lines, guard work Style DNA, and export XSS-safe HTML5 branching webtoons.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold tabular-nums">
           <span className="rounded-full bg-accent-soft px-2.5 py-1 text-accent">{pick("300 DPI · 도련 3mm", "300 DPI · 3mm Bleed")}</span>

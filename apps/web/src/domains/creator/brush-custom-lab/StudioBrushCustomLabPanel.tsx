@@ -204,7 +204,7 @@ export function StudioBrushCustomLabPanel({
     setIoStatus({
       kind: "ok",
       text: pick(
-        `카탈로그 브러시 "${found.nameKo}" 물리 프로필을 불러왔습니다.`,
+        `카탈로그 브러시 "${found.nameKo}" 물리 프로필을 불러왔어요.`,
         `Loaded catalog brush "${found.nameEn}" physical profile.`,
       ),
     });
@@ -265,7 +265,7 @@ export function StudioBrushCustomLabPanel({
     setIoStatus({
       kind: "ok",
       text: pick(
-        `SHA-256 무결성 검증 통과 · "${result.recipe.nameKo}" 레시피를 복원했습니다.`,
+        `SHA-256 무결성 검증 통과 · "${result.recipe.nameKo}" 레시피를 복원했어요.`,
         `SHA-256 verified · Restored "${result.recipe.nameEn}" recipe.`,
       ),
     });
@@ -283,7 +283,7 @@ export function StudioBrushCustomLabPanel({
       .catch(() => {
         setIoStatus({
           kind: "error",
-          text: pick(".tsbrush.json 파일을 읽지 못했습니다.", "Failed to read .tsbrush.json file."),
+          text: pick(".tsbrush.json 파일을 읽지 못했어요. 파일을 확인한 뒤 다시 선택해 주세요.", "Failed to read .tsbrush.json file."),
         });
       });
     event.currentTarget.value = "";

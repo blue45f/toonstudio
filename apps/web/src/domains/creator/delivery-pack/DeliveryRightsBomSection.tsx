@@ -91,7 +91,7 @@ export function DeliveryRightsBomSection({
           </h3>
           <p className="mt-0.5 text-xs text-fg-3">
             {bt(
-              "비상업 전용(non-commercial), 제한(restricted), 미확인(unknown), 출처 표기 누락 소재가 있으면 납품 내보내기가 즉시 차단됩니다.",
+              "비상업 전용(non-commercial), 제한(restricted), 미확인(unknown) 소재나 출처 표기가 빠진 소재가 있으면 납품 내보내기를 바로 막아요.",
               "Export is blocked fail-closed whenever non-commercial, restricted, unknown, or attribution-missing assets exist.",
             )}
           </p>
@@ -243,7 +243,7 @@ export function DeliveryRightsBomSection({
       ) : (
         <p className="mt-3 text-xs text-fg-3">
           {bt(
-            "등록된 외부 제3자 소재가 없습니다. 폰트·브러시·3D 배경·효과를 사용했다면 위에서 등록해 증명서에 반영하세요.",
+            "등록된 외부 제3자 소재가 없어요. 폰트·브러시·3D 배경·효과를 사용했다면 위에서 등록해 증명서에 반영하세요.",
             "No external assets registered yet. Add fonts, brushes, 3D backgrounds, or effects above to include them in the certificate.",
           )}
         </p>

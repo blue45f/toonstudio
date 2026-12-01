@@ -67,7 +67,7 @@ describe("kaistory-story-platform", () => {
     expect(kwCheck.contiManagesKeywords).toBe(true);
     expect(kwCheck.isIdentical).toBe(false);
     expect(kwCheck.skippedPagesWithoutMangaImage).toEqual([2]);
-    expect(kwCheck.statusMessageKo).toBe("콘티와 다릅니다");
+    expect(kwCheck.statusMessageKo).toBe("콘티와 달라요");
   });
 
   it("학생 노출 설정과 언어별 서비스 기간을 평가한다", () => {
@@ -90,7 +90,7 @@ describe("kaistory-story-platform", () => {
       },
     });
     expect(invalid.status).toBe("invalid_range");
-    expect(invalid.labelKo).toBe("종료일은 시작일 이후여야 합니다.");
+    expect(invalid.labelKo).toBe("종료일은 시작일 이후여야 해요.");
   });
 
   it("학습카드 뷰어 폴백(한국어 카드 대체, 웹툰 카드 대체, 언어별 QR 링크)을 해석한다", () => {

@@ -43,7 +43,7 @@ export function useStudioEditorClient<S = unknown>(): EditorClient<S> {
   if (!client) {
     throw new Error(
       "useStudioEditorClient must be used inside <StudioEditorClientProvider>. "
-        + "스튜디오 UI 진입점은 EditorClient 를 프로바이더로 받아야 합니다.",
+        + "스튜디오 UI 진입점은 EditorClient 를 프로바이더로 받아야 해요.",
     );
   }
   return client as EditorClient<S>;

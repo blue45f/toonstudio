@@ -589,45 +589,45 @@ function buildWorkRhythmSuggestionsKo(params: {
 
   if (params.jitter.stabilityTier === "high-tremor") {
     tips.push(
-      `선 떨림 지수가 ${params.jitter.jitterIndex}로 높아 손떨림 보정 강도 ${params.jitter.recommendedStabilizationLevel}% · 스무딩 윈도우 ${params.jitter.recommendedStabilizationWindowPx}px 적용을 권장합니다.`,
+      `선 떨림 지수가 ${params.jitter.jitterIndex}로 높아 손떨림 보정 강도 ${params.jitter.recommendedStabilizationLevel}% · 스무딩 윈도우 ${params.jitter.recommendedStabilizationWindowPx}px 적용을 권장해요.`,
     );
   } else if (params.jitter.stabilityTier === "moderate-tremor") {
     tips.push(
-      `세밀한 선 작업 구간에서 보정 강도 ${params.jitter.recommendedStabilizationLevel}% · 윈도우 ${params.jitter.recommendedStabilizationWindowPx}px로 설정하면 곡선이 안정됩니다.`,
+      `세밀한 선 작업 구간에서 보정 강도 ${params.jitter.recommendedStabilizationLevel}% · 윈도우 ${params.jitter.recommendedStabilizationWindowPx}px로 설정하면 곡선이 안정돼요.`,
     );
   } else {
     tips.push(
-      `선이 매우 안정적입니다(떨림 지수 ${params.jitter.jitterIndex}). 보정 강도 ${params.jitter.recommendedStabilizationLevel}%의 낮은 지연 설정을 유지하세요.`,
+      `선이 매우 안정적이에요(떨림 지수 ${params.jitter.jitterIndex}). 보정 강도 ${params.jitter.recommendedStabilizationLevel}%의 낮은 지연 설정을 유지하세요.`,
     );
   }
 
   if (params.pressure.touchStyle === "feather-touch") {
     tips.push(
-      `평균 필압(${params.pressure.mean})이 가벼운 편입니다. 필압 감마를 ${params.pressure.recommendedPressureGamma}로 낮추면 손목 부담 없이 강약이 선명해집니다.`,
+      `평균 필압(${params.pressure.mean})이 가벼운 편이에요. 필압 감마를 ${params.pressure.recommendedPressureGamma}로 낮추면 손목 부담 없이 강약이 선명해져요.`,
     );
   } else if (params.pressure.touchStyle === "heavy-handed") {
     tips.push(
-      `평균 필압(${params.pressure.mean})이 강합니다. 필압 감마 ${params.pressure.recommendedPressureGamma}로 여유 구간을 넓혀 굵기 포화를 줄이세요.`,
+      `평균 필압(${params.pressure.mean})이 강해요. 필압 감마 ${params.pressure.recommendedPressureGamma}로 여유 구간을 넓혀 굵기 포화를 줄이세요.`,
     );
   }
 
   if (params.brushAndColor.colorTemperature.temperatureBias === "warm") {
     tips.push(
-      `난색 비중(${Math.round(params.brushAndColor.colorTemperature.warmRatio * 100)}%, 약 ${params.brushAndColor.colorTemperature.averageKelvinEstimate}K)이 높습니다. 그림자 레이어에 보색 계열 한색 포인트를 섞으면 명암 대비가 또렷해집니다.`,
+      `난색 비중(${Math.round(params.brushAndColor.colorTemperature.warmRatio * 100)}%, 약 ${params.brushAndColor.colorTemperature.averageKelvinEstimate}K)이 높아요. 그림자 레이어에 보색 계열 한색 포인트를 섞으면 명암 대비가 또렷해져요.`,
     );
   } else if (params.brushAndColor.colorTemperature.temperatureBias === "cool") {
     tips.push(
-      `한색 비중(${Math.round(params.brushAndColor.colorTemperature.coolRatio * 100)}%, 약 ${params.brushAndColor.colorTemperature.averageKelvinEstimate}K)이 높습니다. 인물 하이라이트에 따뜻한 피부톤 보조광을 두면 시선 집중도가 올라갑니다.`,
+      `한색 비중(${Math.round(params.brushAndColor.colorTemperature.coolRatio * 100)}%, 약 ${params.brushAndColor.colorTemperature.averageKelvinEstimate}K)이 높아요. 인물 하이라이트에 따뜻한 피부톤 보조광을 두면 시선 집중도가 올라가요.`,
     );
   }
 
   if (params.pace.paceStatus === "at-risk" || params.pace.paceStatus === "tight") {
     tips.push(
-      `마감 페이스가 빠듯합니다(${params.pace.recommendedWorkBlockMinutes}분 집중 작화 + ${params.pace.recommendedBreakMinutes}분 손목 스트레칭). 배경·밑색은 로컬 자동 보조로 단축하고 주요 인물 컷에 집중하세요.`,
+      `마감 페이스가 빠듯해요(${params.pace.recommendedWorkBlockMinutes}분 집중 작화 + ${params.pace.recommendedBreakMinutes}분 손목 스트레칭). 배경·밑색은 로컬 자동 보조로 단축하고 주요 인물 컷에 집중하세요.`,
     );
   } else {
     tips.push(
-      `현재 작업 페이스가 안정적입니다(${params.pace.recommendedWorkBlockMinutes}분 작화 · ${params.pace.recommendedBreakMinutes}분 휴식 리듬 유지 권장).`,
+      `현재 작업 페이스가 안정적이에요(${params.pace.recommendedWorkBlockMinutes}분 작화 · ${params.pace.recommendedBreakMinutes}분 휴식 리듬 유지 권장).`,
     );
   }
 

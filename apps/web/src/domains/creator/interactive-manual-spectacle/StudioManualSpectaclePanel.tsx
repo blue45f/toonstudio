@@ -288,7 +288,7 @@ export function StudioManualSpectaclePanel() {
                   className="ims-practice-svg"
                   data-testid="ims-practice-canvas"
                   role="img"
-                  aria-label="3분 체험 실습 캔버스: 드래그하거나 1획 긋기 버튼으로 선을 그릴 수 있습니다"
+                  aria-label="3분 체험 실습 캔버스: 드래그하거나 1획 긋기 버튼으로 선을 그릴 수 있어요"
                   onPointerDown={handleCanvasPointerDown}
                   onPointerMove={handleCanvasPointerMove}
                   onPointerUp={handleCanvasPointerUp}
@@ -498,7 +498,7 @@ export function StudioManualSpectaclePanel() {
               <ul className="ims-recipe-list" data-testid="ims-recipe-results">
                 {recipeMatches.length === 0 ? (
                   <li className="ims-recipe-card">
-                    <strong>일치하는 레시피가 없습니다.</strong>
+                    <strong>일치하는 레시피가 없어요.</strong>
                     <span className="ims-section-desc">
                       &ldquo;선화&rdquo;, &ldquo;채색&rdquo;, &ldquo;말풍선&rdquo;, &ldquo;B&rdquo;,
                       &ldquo;Ctrl+Z&rdquo;처럼 검색해 보세요.

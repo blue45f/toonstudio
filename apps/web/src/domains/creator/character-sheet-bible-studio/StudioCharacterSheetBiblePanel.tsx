@@ -288,13 +288,13 @@ export function StudioCharacterSheetBiblePanel(props: StudioCharacterSheetBibleP
     setSheet(nextSheet);
     setSelectedExprId("joy");
     setSelectedOutfitId("uniform");
-    setStatusMessage(pick(`${nextSheet.nameKo} (${nextSheet.code}) 설정집 프리셋을 불러왔습니다.`, `Loaded ${nextSheet.nameEn} (${nextSheet.code}) character bible preset.`));
+    setStatusMessage(pick(`${nextSheet.nameKo} (${nextSheet.code}) 설정집 프리셋을 불러왔어요.`, `Loaded ${nextSheet.nameEn} (${nextSheet.code}) character bible preset.`));
   };
 
   const handleResetPreset = (): void => {
     const restored = createCharacterPreset(presetId);
     setSheet(restored);
-    setStatusMessage(pick(`${restored.nameKo} 설정집을 기본 원형으로 복원했습니다.`, `Restored ${restored.nameEn} bible defaults.`));
+    setStatusMessage(pick(`${restored.nameKo} 설정집을 기본 원형으로 복원했어요.`, `Restored ${restored.nameEn} bible defaults.`));
   };
 
   const handleCopyMarkdown = (): void => {
@@ -338,7 +338,7 @@ export function StudioCharacterSheetBiblePanel(props: StudioCharacterSheetBibleP
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "합성 캐릭터 설정집을 메모리에서 편집하는 계산·문서 예제입니다. 실제 작화·3D 생성, 원고 반영·공유 저장, ICC·인쇄 검증은 수행하지 않습니다.",
+              "합성 캐릭터 설정집을 메모리에서 편집해 보는 계산·문서 예제예요. 실제 작화나 3D를 만들지 않고, 원고 반영과 공유 저장, ICC·인쇄 검증도 하지 않아요.",
               "An in-memory synthetic character template and document example. No artwork or 3D generation, manuscript changes, shared storage, ICC conversion, or print verification.",
             )}
           </p>
@@ -362,10 +362,10 @@ export function StudioCharacterSheetBiblePanel(props: StudioCharacterSheetBibleP
 
       <div role="status" aria-live="polite" className="space-y-2 text-xs [word-break:keep-all]">
         {notification.pending ? <p>{pick("설정집 예제 전달 중", "Sending example sheet")}</p> : null}
-        {notification.error ? <div>{pick("설정집 전달 실패. 원고 저장은 수행하지 않습니다.", "Sheet delivery failed. No manuscript is saved.")} <button type="button" data-testid="bible-notify-retry" disabled={notification.pending} onClick={notification.retry} className={BTN_OUTLINE}>{pick("전달 재시도", "Retry delivery")}</button></div> : null}
+        {notification.error ? <div>{pick("설정집을 전달하지 못했어요. 원고는 저장하지 않았으니 다시 시도해 주세요.", "Sheet delivery failed. No manuscript is saved.")} <button type="button" data-testid="bible-notify-retry" disabled={notification.pending} onClick={notification.retry} className={BTN_OUTLINE}>{pick("전달 재시도", "Retry delivery")}</button></div> : null}
         {delivery.state === "pending" ? <p>{pick("클립보드 복사·예제 전달 중", "Copying and delivering example")}</p> : null}
-        {delivery.state === "error" ? <div>{pick("복사 또는 전달 실패. 완료된 복사는 반복하지 않습니다.", "Copy or delivery failed. Completed copies are not repeated.")} <button type="button" data-testid="bible-export-retry" onClick={delivery.retry} className={BTN_OUTLINE}>{pick("내보내기 재시도", "Retry export")}</button></div> : null}
-        {delivery.state === "copied" ? <p>{pick("클립보드에 복사했습니다. 원고·서버에는 저장하지 않았습니다.", "Copied to clipboard. No manuscript or server save was performed.")}</p> : null}
+        {delivery.state === "error" ? <div>{pick("복사 또는 전달 실패. 완료된 복사는 반복하지 않아요.", "Copy or delivery failed. Completed copies are not repeated.")} <button type="button" data-testid="bible-export-retry" onClick={delivery.retry} className={BTN_OUTLINE}>{pick("내보내기 재시도", "Retry export")}</button></div> : null}
+        {delivery.state === "copied" ? <p>{pick("클립보드에 복사했어요. 원고·서버에는 저장하지 않았어요.", "Copied to clipboard. No manuscript or server save was performed.")}</p> : null}
       </div>
       {statusMessage ? (
         <div data-testid="bible-status-banner" role="status" aria-live="polite" className="rounded-lg border border-accent bg-accent-soft px-3.5 py-2 text-xs font-medium text-accent [word-break:keep-all]">
@@ -614,7 +614,7 @@ export function StudioCharacterSheetBiblePanel(props: StudioCharacterSheetBibleP
                 onChange={(raw) => {
                   const keyAccessories = raw.split(",");
                   if (keyAccessories.length > 64) {
-                    setStatusMessage(pick("소품은 최대 64개입니다. 기존 원문을 유지했습니다.", "Up to 64 accessories. The previous text was preserved."));
+                    setStatusMessage(pick("소품은 최대 64개예요. 기존 원문을 유지했어요.", "Up to 64 accessories. The previous text was preserved."));
                     return;
                   }
                   setSheet((prev) => ({ ...prev, outfits: updateOutfitContinuitySlot(prev.outfits, activeOutfit.id, { keyAccessories }) }));
@@ -735,7 +735,7 @@ export function StudioCharacterSheetBiblePanel(props: StudioCharacterSheetBibleP
             {audit.missingItems.length === 0 ? (
               <div className="flex items-center gap-2 rounded-lg border border-good bg-good-soft px-3 py-2 text-xs font-medium text-good [word-break:keep-all]">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {pick("목록 기준 누락 0건 — 실제 작화·배포 검증은 별도", "0 missing checklist items — artwork and handoff require separate validation")}
+                {pick("목록 기준 누락 0건 (실제 작화·배포 검증은 따로 해야 해요)", "0 missing checklist items — artwork and handoff require separate validation")}
               </div>
             ) : (
               audit.missingItems.slice(0, 6).map((issue) => (

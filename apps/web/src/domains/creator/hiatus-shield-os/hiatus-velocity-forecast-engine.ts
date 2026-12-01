@@ -470,7 +470,7 @@ export function forecastThreeWeekHiatusRisk(
 
   const quietRecommendationKo = shouldRecommend
     ? `배경 ${recommendedBgOutsourceCuts}컷 외주 분리 추천 · 주당 ${savedHoursPerWeek}시간 절감 · 예상 일정 +${estimatedRecoveryDays}일 회복`
-    : "현재 주간 완성 속도가 안정적이어서 별도 외주 분리가 필요하지 않습니다.";
+    : "현재 주간 완성 속도가 안정적이어서 별도 외주 분리가 필요하지 않아요.";
   const quietRecommendationEn = shouldRecommend
     ? `Quiet suggestion: outsource ${recommendedBgOutsourceCuts} background cuts · save ${savedHoursPerWeek}h/wk · est. +${estimatedRecoveryDays}d schedule recovery`
     : "Weekly cut velocity is steady; no background outsourcing split needed.";

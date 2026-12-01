@@ -144,7 +144,7 @@ export function evaluateStageHandoffGate(input: StageHandoffGateInput): StageHan
       required: true,
       detailKo: hasValidPrefix
         ? `필수 접두사(${stage.requiredLayerPrefix}*) 확인 및 임시 레이어명 0건`
-        : `${stage.requiredLayerPrefix}* 접두사 레이어가 필요하며 '레이어 1' 같은 미정리 명칭은 금지됩니다.`,
+        : `${stage.requiredLayerPrefix}* 접두사 레이어가 필요하며 '레이어 1' 같은 미정리 명칭은 금지돼요.`,
     },
     {
       checkId: "resolution",
@@ -163,7 +163,7 @@ export function evaluateStageHandoffGate(input: StageHandoffGateInput): StageHan
       detailKo: !stage.requiresClosedRegions
         ? "이 공정은 닫힌 영역 필수가 아니므로 자동 통과"
         : input.openLineGapCount === 0
-          ? "열린 선화 틈새 0건 — 원클릭 밑색 채우기 안전"
+          ? "열린 선화 틈새 0건: 밑색 채우기가 새지 않아요"
           : `열린 틈새 ${input.openLineGapCount}건 감지 — 채우기 누수 방지를 위해 봉합 필요`,
     },
     {
@@ -184,7 +184,7 @@ export function evaluateStageHandoffGate(input: StageHandoffGateInput): StageHan
       required: true,
       detailKo: bomPassed
         ? "사용 3D·브러시·폰트 상업 라이선스 BOM 누락 0건"
-        : `Rights BOM 미확인 에셋 ${input.missingRightsBomCount}건 — 출고·인계 전 권리 등록 필수`,
+        : `Rights BOM 미확인 소재 ${input.missingRightsBomCount}건 — 출고·인계 전 권리 등록 필수`,
     },
   ];
 
@@ -206,8 +206,8 @@ export function evaluateStageHandoffGate(input: StageHandoffGateInput): StageHan
       mode: "read-only",
       stageId: input.currentStageId,
       reasonKo: passed
-        ? `${stage.shortLabelKo} 공정 레이어가 Read-Only 자동 잠금되어 하위 공정 덮어쓰기를 차단합니다.`
-        : "검수 게이트 미통과 상태이므로 현재 공정 레이어 편집 권한을 유지합니다.",
+        ? `${stage.shortLabelKo} 공정 레이어가 Read-Only 자동 잠금되어 하위 공정 덮어쓰기를 차단해요.`
+        : "검수 게이트 미통과 상태이므로 현재 공정 레이어 편집 권한을 유지해요.",
     },
     downstreamStageUnlocked: {
       unlocked: passed && nextStage !== null,
@@ -279,7 +279,7 @@ export function evaluateRbacPermission(
       roleId,
       actionId,
       allowed: false,
-      reasonKo: "외주 게스트는 샌드박스에 포함된 배정 컷(3~5장) 외 타 컷 편집이 차단됩니다.",
+      reasonKo: "외주 게스트는 샌드박스에 포함된 배정 컷(3~5장) 외 타 컷 편집이 차단돼요.",
     };
   }
   return {
@@ -287,8 +287,8 @@ export function evaluateRbacPermission(
     actionId,
     allowed: baseAllowed,
     reasonKo: baseAllowed
-      ? `${role.labelKo} 권한으로 '${RBAC_ACTION_LABELS[actionId]}' 작업을 수행할 수 있습니다.`
-      : `${role.labelKo} 권한에는 '${RBAC_ACTION_LABELS[actionId]}' 권한이 부여되지 않았습니다.`,
+      ? `${role.labelKo} 권한으로 '${RBAC_ACTION_LABELS[actionId]}' 작업을 할 수 있어요.`
+      : `${role.labelKo} 권한에는 '${RBAC_ACTION_LABELS[actionId]}' 권한이 부여되지 않았어요.`,
   };
 }
 
@@ -344,8 +344,8 @@ export function createOutsourceSandboxPackage(request: OutsourceSandboxRequest):
     requiresZeroMissingBom: true,
     noticeKo:
       truncatedOverflowCount > 0
-        ? `보안 정책상 1회 반출 최대 5컷 제한으로 ${truncatedOverflowCount}컷을 제외하고 ${exposedCutIds.length}컷만 격리했습니다(타 ${hiddenOtherCutCount}컷 비공개).`
-        : `담당 ${exposedCutIds.length}컷만 격리 노출하고 나머지 ${hiddenOtherCutCount}컷을 완전 비공개 처리했습니다.`,
+        ? `보안 정책상 1회 반출 최대 5컷 제한으로 ${truncatedOverflowCount}컷을 제외하고 ${exposedCutIds.length}컷만 격리했어요(타 ${hiddenOtherCutCount}컷 비공개).`
+        : `담당 ${exposedCutIds.length}컷만 격리 노출하고 나머지 ${hiddenOtherCutCount}컷을 완전 비공개 처리했어요.`,
   };
 }
 
@@ -372,15 +372,15 @@ export function verifyOutsourceReturnBundle(
   const allowedSet = new Set(sandbox.exposedCutIds);
   const unauthorized = returned.returnedCutIds.filter((id) => !allowedSet.has(id));
   if (unauthorized.length > 0) violations.push(`비인가 컷 포함 차단: ${unauthorized.join(", ")}`);
-  if (returned.returnedCutIds.length === 0) violations.push("반입된 컷 파일이 0건입니다.");
+  if (returned.returnedCutIds.length === 0) violations.push("반입된 컷 파일이 0건이에요.");
   if (returned.watermarkSignature !== sandbox.sessionWatermarkSignature) {
-    violations.push("세션 워터마크 서명 불일치 — 반출 패키지와 동일 세션이 아닙니다.");
+    violations.push("세션 워터마크 서명 불일치 — 반출 패키지와 동일 세션이 아니에요.");
   }
   if (returned.minDetectedWidthPx < sandbox.minReturnWidthPx) {
     violations.push(`해상도 미달(${returned.minDetectedWidthPx}px < 최소 ${sandbox.minReturnWidthPx}px)`);
   }
   if (returned.missingRightsBomCount > 0) {
-    violations.push(`Rights BOM 미등록 에셋 ${returned.missingRightsBomCount}건 감지 — 반입 보류`);
+    violations.push(`Rights BOM 미등록 소재 ${returned.missingRightsBomCount}건 감지 — 반입 보류`);
   }
   if (!returned.layerNamingCompliant) violations.push("표준 공정 레이어 명명 규칙 미준수");
 

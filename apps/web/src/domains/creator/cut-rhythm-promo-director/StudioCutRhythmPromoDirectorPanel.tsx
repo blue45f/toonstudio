@@ -218,29 +218,29 @@ export function StudioCutRhythmPromoDirectorPanel({
     setFps(nextPreset.defaultFps);
     setCurrentFrame(0);
     setIsPlaying(false);
-    setStatusNotice(`${nextPreset.labelKo} 스토리보드를 불러왔습니다.`);
+    setStatusNotice(`${nextPreset.labelKo} 스토리보드를 불러왔어요.`);
   };
 
   const handleChangeDuration = (nextDuration: PromoDurationSec): void => {
     setDurationSec(nextDuration);
     setCurrentFrame(0);
     setIsPlaying(false);
-    setStatusNotice(`목표 길이를 ${nextDuration}초(${nextDuration * fps}f)로 재계산했습니다.`);
+    setStatusNotice(`목표 길이를 ${nextDuration}초(${nextDuration * fps}f)로 재계산했어요.`);
   };
 
   const handleChangeFps = (nextFps: PromoFps): void => {
     setFps(nextFps);
     setCurrentFrame(0);
     setIsPlaying(false);
-    setStatusNotice(`프레임 레이트를 ${nextFps}fps(${durationSec * nextFps}f)로 맞췄습니다.`);
+    setStatusNotice(`프레임 레이트를 ${nextFps}fps(${durationSec * nextFps}f)로 맞췄어요.`);
   };
 
   const handleChangeAspect = (nextAspect: PromoAspectPreset): void => {
     setAspectPreset(nextAspect);
     setStatusNotice(
       nextAspect === "9:16"
-        ? "9:16 세로 쇼츠·릴스(1080×1920) 구도로 전환했습니다."
-        : "16:9 가로 예고편(1920×1080) 구도로 전환했습니다.",
+        ? "9:16 세로 쇼츠·릴스(1080×1920) 구도로 전환했어요."
+        : "16:9 가로 예고편(1920×1080) 구도로 전환했어요.",
     );
   };
 
@@ -273,13 +273,13 @@ export function StudioCutRhythmPromoDirectorPanel({
       void navigator.clipboard.writeText(manifestJson).catch(() => undefined);
     }
     setCopiedNotice(true);
-    setStatusNotice("Remotion 프로모 JSON 매니페스트를 복사했습니다.");
+    setStatusNotice("Remotion 프로모 JSON 매니페스트를 복사했어요.");
     window.setTimeout(() => setCopiedNotice(false), 1800);
   };
 
   const handleDownloadManifest = (): void => {
     downloadManifestJson(`${promoPlan.manifest.compositionId}.json`, manifestJson);
-    setStatusNotice(`${promoPlan.manifest.compositionId}.json 파일을 저장했습니다.`);
+    setStatusNotice(`${promoPlan.manifest.compositionId}.json 파일을 저장했어요.`);
   };
 
   const canvasWidth = aspectPreset === "9:16" ? 270 : 480;
@@ -303,7 +303,7 @@ export function StudioCutRhythmPromoDirectorPanel({
           </div>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             말풍선 밀도·여백 호흡·액션 강도로 9:16 쇼츠 템포와 3평면 패럴랙스, 오디오 큐를 자동
-            설계합니다.
+            설계해요.
           </p>
         </div>
 
@@ -396,7 +396,7 @@ export function StudioCutRhythmPromoDirectorPanel({
               type="button"
               onClick={() => {
                 setCutsOverride(null);
-                setStatusNotice("수동 조절한 컷 강도를 프리셋 기본값으로 복원했습니다.");
+                setStatusNotice("수동 조절한 컷 강도를 프리셋 기본값으로 복원했어요.");
               }}
               className={BTN_OUTLINE}
             >

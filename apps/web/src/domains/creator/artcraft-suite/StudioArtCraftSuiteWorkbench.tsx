@@ -114,7 +114,7 @@ export function StudioArtCraftSuiteWorkbench({
           </h2>
           <p className="text-xs text-fg-2">
             {bt(
-              "Ghidra 12.1.4 및 REA 정적 AST·Mach-O·Rust 심볼·코드 서명 증거(2026-10-26)를 기반으로 웹툰·단행본·3D 스플랫 월드·영상 홍보·사운드·배경 CAD·원고료 정산·2D 셀 애니메이션 엔진을 단일 워크벤치에 통합했습니다.",
+              "Ghidra 12.1.4와 REA 정적 분석 증거(AST, Mach-O, Rust 심볼, 코드 서명, 2026-10-26 기준)를 바탕으로 웹툰, 단행본, 3D 스플랫 월드, 홍보 영상, 사운드, 배경 CAD, 원고료 정산, 2D 셀 애니메이션 엔진을 한 작업대에 모았어요.",
               "Integrates all 15 ArtCraft apps and ArtCraft v0.41.0 into ToonStudio backed by Ghidra 12.1.4 and REA static AST, Mach-O, Rust binary, and code-signing evidence.",
             )}
           </p>

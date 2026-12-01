@@ -49,7 +49,7 @@ function checkBalancedDelimiters(source: string): boolean {
 
 /** WGSL 셰이더 정적 계약 검증기(예약어 충돌 0, 16B 정렬 구조체, 컴퓨트 전용 샘플링 검증). */
 export function validateInfiniteZoomWgsl(source: string = INFINITE_ZOOM_GPU_ATLAS_WGSL): WgslValidationReport {
-  if (typeof source !== "string" || source.length > 65_536) throw new RangeError("WGSL 정적 검사는 65,536자까지 지원합니다.");
+  if (typeof source !== "string" || source.length > 65_536) throw new RangeError("WGSL 정적 검사는 65,536자까지 지원해요.");
   const balanced = checkBalancedDelimiters(source);
   const wgMatch = source.match(/@compute\s+@workgroup_size\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/u);
   const fnMatch = source.match(/@compute[\s\S]*?fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(/u);

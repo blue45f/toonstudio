@@ -80,7 +80,7 @@ export function StudioDesignPlatformBrandTabPanel({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-bold text-fg">
             <Palette size={15} className="text-accent" aria-hidden="true" />
-            미리캔버스·캔바 원클릭 스타일·폰트 페어링 셔플
+            미리캔버스·캔바식 스타일과 폰트 조합 섞기
           </h3>
           <button
             type="button"
@@ -88,7 +88,7 @@ export function StudioDesignPlatformBrandTabPanel({
             className="inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-accent px-3 text-xs font-bold text-on-accent transition-colors hover:bg-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/70"
           >
             <RefreshCw size={13} aria-hidden="true" />
-            스타일 원클릭 셔플
+            스타일 섞기
           </button>
         </div>
 
@@ -259,7 +259,7 @@ export function StudioDesignPlatformBrandTabPanel({
             </ul>
           ) : (
             <p className="mt-1 text-xs text-fg-2">
-              선택한 작업이 시리즈 브랜드 정책과 공동작업 권한 모드를 모두 만족합니다.
+              선택한 작업이 시리즈 브랜드 정책과 공동작업 권한 모드를 모두 만족해요.
             </p>
           )}
         </div>

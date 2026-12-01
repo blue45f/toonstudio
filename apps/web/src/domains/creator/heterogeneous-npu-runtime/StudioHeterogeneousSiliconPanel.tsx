@@ -156,7 +156,7 @@ function HeterogeneousThreeLaneSvg(props: {
               <g>
                 <rect x="204" y={y + 18} width="482" height="38" rx="6" fill="none" stroke="currentColor" strokeOpacity={0.22} strokeDasharray="4 3" />
                 <text x="445" y={y + 41} textAnchor="middle" fill="currentColor" fillOpacity={0.55} fontSize="9.5">
-                  {isEn ? "Lane idle / bypassed — workloads auto-rerouted down fallback ladder" : "레인 유휴/비활성 — 하위 폴백 레인으로 자동 우회 배치됨"}
+                  {isEn ? "Lane idle / bypassed — workloads auto-rerouted down fallback ladder" : "레인이 쉬거나 꺼져 있어 아래 단계 대체 레인으로 자동 배치했어요"}
                 </text>
               </g>
             ) : (
@@ -277,8 +277,8 @@ export function StudioHeterogeneousSiliconPanel(props: StudioHeterogeneousSilico
     const copied = await copyText(text);
     if (request !== copyRequest.current) return;
     setStatusMessage(copied
-      ? pick("JSON을 복사했습니다.", "Copied JSON to the clipboard.")
-      : pick("복사할 수 없습니다. 화면에 표시된 JSON을 직접 복사해 주세요.", "Could not copy. Copy the displayed JSON manually."));
+      ? pick("JSON을 복사했어요.", "Copied JSON to the clipboard.")
+      : pick("복사할 수 없어요. 화면에 표시된 JSON을 직접 복사해 주세요.", "Could not copy. Copy the displayed JSON manually."));
   };
 
   const handleExportManifest = (): void => {
@@ -309,7 +309,7 @@ export function StudioHeterogeneousSiliconPanel(props: StudioHeterogeneousSilico
           </div>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "기기 예제와 기능 옵션을 바꿔 ToonStudio 작업 6개의 NPU·WebGPU·Rust WASM 배치 계획을 비교합니다.",
+              "기기 예제와 기능 옵션을 바꿔 ToonStudio 작업 6개의 NPU·WebGPU·Rust WASM 배치 계획을 비교해요.",
               "Compare NPU, WebGPU, and Rust WASM plans for six ToonStudio workloads using example devices and feature settings.",
             )}
           </p>

@@ -278,7 +278,7 @@ export function analyzeMobileReaderScrollPacing(
       eyeWhiplashCount += 1;
       advisories.push({
         code: "eye-whiplash", severity: "warn", panelId: panel.id,
-        messageKo: `${panel.labelKo}: 직전 컷 대비 시선 이동 폭(${Math.round(eyeJumpDeltaX01 * 100)}%)이 급격합니다.`,
+        messageKo: `${panel.labelKo}: 직전 컷 대비 시선 이동 폭(${Math.round(eyeJumpDeltaX01 * 100)}%)이 급격해요.`,
         messageEn: `${panel.labelEn}: Abrupt horizontal eye-jump (${Math.round(eyeJumpDeltaX01 * 100)}%) from previous cut.`,
       });
     }
@@ -292,7 +292,7 @@ export function analyzeMobileReaderScrollPacing(
         unreadableBubbleCount += 1;
         advisories.push({
           code: "tiny-font", severity: "critical", panelId: panel.id,
-          messageKo: `${panel.labelKo}: ${viewport.widthPx}px 화면에서 말풍선 글자가 ${renderedFont.toFixed(1)}px로 축소됩니다(권장 원고 ${recommendedMinSourceFontPx}px 이상).`,
+          messageKo: `${panel.labelKo}: ${viewport.widthPx}px 화면에서 말풍선 글자가 ${renderedFont.toFixed(1)}px로 축소돼요(권장 원고 ${recommendedMinSourceFontPx}px 이상).`,
           messageEn: `${panel.labelEn}: Bubble text shrinks to ${renderedFont.toFixed(1)}px on ${viewport.widthPx}px viewport (recommend >= ${recommendedMinSourceFontPx}px source).`,
         });
       } else if (renderedFont < 12.5) {
@@ -316,16 +316,16 @@ export function analyzeMobileReaderScrollPacing(
       if (panel.isCliffhangerBefore) {
         const viewportHeightRatio = roundTo(renderedGutterPx / viewport.heightPx, 2);
         let pauseStatus: CliffhangerPauseStatus = "optimal";
-        let messageKo = `클리프행어 직전 정적 여백 ${renderedGutterPx.toFixed(0)}px (${gutterScrollSec.toFixed(2)}초) — 반전 몰입에 이상적입니다.`;
+        let messageKo = `클리프행어 직전 정적 여백 ${renderedGutterPx.toFixed(0)}px (${gutterScrollSec.toFixed(2)}초) — 반전 몰입에 이상적이에요.`;
         let messageEn = `Cliffhanger breath pause ${renderedGutterPx.toFixed(0)}px (${gutterScrollSec.toFixed(2)}s) — ideal reveal tension.`;
         if (gutterScrollSec < 0.5 || renderedGutterPx < viewport.heightPx * 0.28) {
           pauseStatus = "too-abrupt"; abruptCliffhangerCount += 1; gutterStatus = "cramped";
-          messageKo = `클리프행어 직전 여백(${renderedGutterPx.toFixed(0)}px · ${gutterScrollSec.toFixed(2)}초)이 너무 짧아 반전 컷이 미리 노출됩니다.`;
+          messageKo = `클리프행어 직전 여백(${renderedGutterPx.toFixed(0)}px · ${gutterScrollSec.toFixed(2)}초)이 너무 짧아 반전 컷이 미리 노출돼요.`;
           messageEn = `Pre-cliffhanger gap (${renderedGutterPx.toFixed(0)}px · ${gutterScrollSec.toFixed(2)}s) is too brief; reveal leaks early.`;
           advisories.push({ code: "abrupt-cliffhanger", severity: "critical", panelId: panel.id, messageKo, messageEn });
         } else if (gutterScrollSec > 1.9 || renderedGutterPx > viewport.heightPx * 1.15) {
           pauseStatus = "too-long"; deadAirCount += 1; gutterStatus = "dead-air";
-          messageKo = `클리프행어 여백(${renderedGutterPx.toFixed(0)}px · ${gutterScrollSec.toFixed(2)}초)이 지나치게 길어 이미지 누락으로 오인될 수 있습니다.`;
+          messageKo = `클리프행어 여백(${renderedGutterPx.toFixed(0)}px · ${gutterScrollSec.toFixed(2)}초)이 지나치게 길어 이미지 누락으로 오인될 수 있어요.`;
           messageEn = `Pre-cliffhanger gap (${renderedGutterPx.toFixed(0)}px · ${gutterScrollSec.toFixed(2)}s) is overly long and may look broken.`;
           advisories.push({ code: "dead-air", severity: "warn", panelId: panel.id, messageKo, messageEn });
         } else {
@@ -339,14 +339,14 @@ export function analyzeMobileReaderScrollPacing(
         gutterStatus = "cramped"; crampedGutterCount += 1;
         advisories.push({
           code: "cramped-gutter", severity: "warn", panelId: panel.id,
-          messageKo: `${panel.labelKo}: 컷 간 여백(${renderedGutterPx.toFixed(0)}px)이 좁아 시선 전환 호흡이 막힙니다.`,
+          messageKo: `${panel.labelKo}: 컷 간 여백(${renderedGutterPx.toFixed(0)}px)이 좁아 시선 전환 호흡이 막혀요.`,
           messageEn: `${panel.labelEn}: Inter-cut gutter (${renderedGutterPx.toFixed(0)}px) is cramped.`,
         });
       } else if (renderedGutterPx > 280) {
         gutterStatus = "dead-air"; deadAirCount += 1;
         advisories.push({
           code: "dead-air", severity: "warn", panelId: panel.id,
-          messageKo: `${panel.labelKo}: 일반 컷 여백(${renderedGutterPx.toFixed(0)}px)이 과도하게 길어 텐션이 끊깁니다.`,
+          messageKo: `${panel.labelKo}: 일반 컷 여백(${renderedGutterPx.toFixed(0)}px)이 과도하게 길어 텐션이 끊겨요.`,
           messageEn: `${panel.labelEn}: Standard gutter (${renderedGutterPx.toFixed(0)}px) creates unnecessary dead air.`,
         });
       } else if (renderedGutterPx >= 135) {
@@ -484,7 +484,7 @@ export function simulateMultilingualVoicePacing(
       if (reqW > usableW * 1.02) {
         warnings.push({
           code: "ja-vertical-columns-wide", severity: "critical", panelId: beat.panelId, bubbleId: beat.bubbleId,
-          messageKo: `${beat.bubbleId}: 일본어 세로쓰기 ${verticalColumnCount}열(필요 폭 ${Math.round(reqW)}px)이 말풍선 폭(${Math.round(usableW)}px)을 초과합니다.`,
+          messageKo: `${beat.bubbleId}: 일본어 세로쓰기 ${verticalColumnCount}열(필요 폭 ${Math.round(reqW)}px)이 말풍선 폭(${Math.round(usableW)}px)을 초과해요.`,
           messageEn: `${beat.bubbleId}: JA vertical layout needs ${verticalColumnCount} columns (${Math.round(reqW)}px) exceeding bubble width (${Math.round(usableW)}px).`,
         });
       }
@@ -514,7 +514,7 @@ export function simulateMultilingualVoicePacing(
       overflowBubbleCount += 1;
       warnings.push({
         code: "bubble-overflow", severity: "critical", panelId: beat.panelId, bubbleId: beat.bubbleId,
-        messageKo: `${beat.bubbleId}(${locale.toUpperCase()}): 텍스트 밀도 ${Math.round(textDensityRatio01 * 100)}%로 말풍선 넘침 위험이 높습니다.`,
+        messageKo: `${beat.bubbleId}(${locale.toUpperCase()}): 텍스트 밀도 ${Math.round(textDensityRatio01 * 100)}%로 말풍선 넘침 위험이 높아요.`,
         messageEn: `${beat.bubbleId} (${locale.toUpperCase()}): Text density ${Math.round(textDensityRatio01 * 100)}% overflows bubble bounds.`,
       });
     } else if (overflowRisk === "tight") {
@@ -546,14 +546,14 @@ export function simulateMultilingualVoicePacing(
       overloadedCuts += 1;
       warnings.push({
         code: "speech-overload", severity: "critical", panelId,
-        messageKo: `${panelId}: 한 컷 발화 시간(${cutSec.toFixed(1)}초)이 권장 상한(${maxCutLimitSec.toFixed(1)}초)을 넘어 스크롤 몰입이 멈춥니다.`,
+        messageKo: `${panelId}: 한 컷 발화 시간(${cutSec.toFixed(1)}초)이 권장 상한(${maxCutLimitSec.toFixed(1)}초)을 넘어 스크롤 몰입이 멈춰요.`,
         messageEn: `${panelId}: Single-cut speech (${cutSec.toFixed(1)}s) exceeds ${maxCutLimitSec.toFixed(1)}s pacing limit.`,
       });
     }
     if (data.bubbleCount >= 4) {
       warnings.push({
         code: "multi-bubble-crowding", severity: "warn", panelId,
-        messageKo: `${panelId}: 한 컷에 말풍선 ${data.bubbleCount}개가 몰려 시선 호흡이 분산됩니다.`,
+        messageKo: `${panelId}: 한 컷에 말풍선 ${data.bubbleCount}개가 몰려 시선 호흡이 분산돼요.`,
         messageEn: `${panelId}: ${data.bubbleCount} bubbles crowded into one cut split reader focus.`,
       });
     }

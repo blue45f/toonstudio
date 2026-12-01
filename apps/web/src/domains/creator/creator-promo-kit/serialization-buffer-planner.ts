@@ -333,7 +333,7 @@ function buildNoticeDraft(params: {
       title: `[${seriesTitle}] ${nextEpisodeNumber}화 정상 연재 예정`,
       body: `독자 여러분 안녕하세요. <${seriesTitle}> ${nextEpisodeNumber}화는 예정된 일정에 맞춰 정상 업로드됩니다. 늘 함께해 주셔서 감사합니다.`,
       suggestedResumeDateIso: addDaysToIsoDate(referenceDateIso, daysUntilDeadline),
-      suggestedActionKo: "현재 연재 속도와 예비 원고 버퍼가 안정적입니다. 별도 휴재 공지가 필요하지 않습니다.",
+      suggestedActionKo: "현재 연재 속도와 예비 원고 버퍼가 안정적이에요. 별도 휴재 공지가 필요하지 않아요.",
     };
   }
 
@@ -354,7 +354,7 @@ function buildNoticeDraft(params: {
       ].join("\n\n"),
       suggestedResumeDateIso: resumeDate,
       suggestedActionKo:
-        "2주 전 조기 경보 구간입니다. 배경·밑색 분업 일정을 앞당기고 1화 이상 예비 비축을 우선 회복하세요.",
+        "2주 전 조기 경보 구간이에요. 배경·밑색 분업 일정을 앞당기고 1화 이상 예비 비축을 우선 회복하세요.",
     };
   }
 
@@ -374,7 +374,7 @@ function buildNoticeDraft(params: {
     ].join("\n\n"),
     suggestedResumeDateIso: resumeDate,
     suggestedActionKo:
-      "마감 긴급 경보 상태입니다. 담당 PD와 1주 휴재 또는 분량 완충 협의를 시작하고 위 공지 초안을 검토하세요.",
+      "마감 긴급 경보 상태예요. 담당 PD와 1주 휴재 또는 분량 완충 협의를 시작하고 위 공지 초안을 검토하세요.",
   };
 }
 
@@ -449,18 +449,18 @@ export function planSerializationBuffer(input: SerializationBufferInput): Serial
 
   const bottleneckReasons: string[] = [];
   if (effectiveDailyCuts === 0 && remainingCutsForNextDeadline > 0) {
-    bottleneckReasons.push("최근 컷 완료 실적 데이터가 없어 마감 소요 일수를 보장할 수 없습니다.");
+    bottleneckReasons.push("최근 컷 완료 실적 데이터가 없어 마감 소요 일수를 보장할 수 없어요.");
   }
   if (projectedSlackDays !== null && projectedSlackDays < 0) {
     bottleneckReasons.push(
       `현재 페이스(일 ${effectiveDailyCuts}컷) 기준 다음 마감보다 ${roundOne(-projectedSlackDays)}일 지연 예상`,
     );
   } else if (projectedSlackDays !== null && projectedSlackDays < 2) {
-    bottleneckReasons.push(`다음 마감 여유가 ${projectedSlackDays}일로 2일 미만입니다.`);
+    bottleneckReasons.push(`다음 마감 여유가 ${projectedSlackDays}일로 2일 미만이에요.`);
   }
   if (stockpiledBufferDays < targetLeadWarningDays) {
     bottleneckReasons.push(
-      `예비 원고 비축 버퍼가 ${stockpiledBufferDays}일로 권장 ${targetLeadWarningDays}일(2주)에 미달합니다.`,
+      `예비 원고 비축 버퍼가 ${stockpiledBufferDays}일로 권장 ${targetLeadWarningDays}일(2주)에 미달해요.`,
     );
   }
   if (twoWeekHorizonDeficitCuts > 0) {
@@ -470,7 +470,7 @@ export function planSerializationBuffer(input: SerializationBufferInput): Serial
   }
   if (fatigueWarning && velocityRaw.weeklyWorkHoursEstimate !== null) {
     bottleneckReasons.push(
-      `주간 예상 작업시간이 ${velocityRaw.weeklyWorkHoursEstimate}시간으로 과로 주의 구간(60시간 이상)입니다.`,
+      `주간 예상 작업시간이 ${velocityRaw.weeklyWorkHoursEstimate}시간으로 과로 주의 구간(60시간 이상)이에요.`,
     );
   }
   for (const item of assistantEval.bottlenecks) {
@@ -504,10 +504,10 @@ export function planSerializationBuffer(input: SerializationBufferInput): Serial
 
   const alertHeadlineKo =
     alertLevel === "red"
-      ? `${nextEpisodeNumber}화 마감 병목 위험이 큽니다. 1주 휴재 또는 회차 분량 조정을 즉시 검토하세요.`
+      ? `${nextEpisodeNumber}화 마감 병목 위험이 커요. 1주 휴재 또는 회차 분량 조정을 즉시 검토하세요.`
       : alertLevel === "amber"
-        ? `2주 전 마감 완충 구간입니다. 예비 비축(${stockpiledBufferDays}일)과 분업 병목을 먼저 정리하세요.`
-        : `예비 원고 ${stockpiledBufferDays}일 버퍼와 작업 페이스가 안정적입니다.`;
+        ? `2주 전 마감 완충 구간이에요. 예비 비축(${stockpiledBufferDays}일)과 분업 병목을 먼저 정리하세요.`
+        : `예비 원고 ${stockpiledBufferDays}일 버퍼와 작업 페이스가 안정적이에요.`;
 
   // 권장 주간 컷 할당 (주간 휴식일 보장 + 2주 버퍼 회복 목표 반영)
   const baseWeeklyNeed = Math.ceil((cutsPerEpisode * 7) / publishCadenceDays);

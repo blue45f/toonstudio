@@ -18,10 +18,10 @@ export function resolveCharacterPosePresetDocument(
   previous: CharacterPoseDocumentV3,
 ): CharacterPoseDocumentV3 {
   const preset = findPoseById(presetId);
-  if (!preset) throw new Error("포즈 프리셋을 찾을 수 없습니다.");
+  if (!preset) throw new Error("포즈 프리셋을 찾을 수 없어요.");
   const isolated = createCharacterPoseEvaluationVrm(source, previous);
   if (!applyPoseToVrm(isolated, preset.bones, preset.yOffset ?? 0)) {
-    throw new Error("현재 VRM 뼈대에서 포즈를 계산하지 못했습니다.");
+    throw new Error("현재 VRM 뼈대에서 포즈를 계산하지 못했어요.");
   }
   const captured = captureCharacterPoseRuntimeV3({
     source: isolated, poseId: presetId, generationId: previous.generationId + 1,

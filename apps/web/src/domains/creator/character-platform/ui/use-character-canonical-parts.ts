@@ -92,7 +92,7 @@ async function readSelections(modelId: string): Promise<Selections> {
 
 async function writeSelections(modelId: string, selections: Selections): Promise<void> {
   const serialized = JSON.stringify(selections);
-  if (serialized.length > 32 * 1024) throw new Error("캐릭터 파츠 선택 데이터가 허용 크기를 넘었습니다.");
+  if (serialized.length > 32 * 1024) throw new Error("캐릭터 파츠 선택 데이터가 허용 크기를 넘었어요.");
   await withStorage((storage) => storage.set(modelId, serialized));
 }
 
@@ -142,7 +142,7 @@ export function useCharacterCanonicalParts(input: {
           await session.apply(part, viewportProjectedHeight(hostRef.current));
         } catch (restoreError) {
           if (!active || generation !== generationRef.current) return;
-          setError(restoreError instanceof Error ? restoreError.message : `${part.label} 파츠를 복원하지 못했습니다.`);
+          setError(restoreError instanceof Error ? restoreError.message : `${part.label} 파츠를 복원하지 못했어요.`);
         }
       }
       if (!active || generation !== generationRef.current) return;
@@ -151,7 +151,7 @@ export function useCharacterCanonicalParts(input: {
       await writeSelections(modelId, restored);
     }).catch((restoreError: unknown) => {
       if (!active || generation !== generationRef.current) return;
-      setError(restoreError instanceof Error ? restoreError.message : "캐릭터 파츠 선택을 복원하지 못했습니다.");
+      setError(restoreError instanceof Error ? restoreError.message : "캐릭터 파츠 선택을 복원하지 못했어요.");
     });
 
     return () => {
@@ -182,7 +182,7 @@ export function useCharacterCanonicalParts(input: {
     if (!manifest || !sessionRef.current || busyPartId) return false;
     const part = manifest.parts?.find((entry) => entry.id === partId);
     if (!part) {
-      setError("선택한 canonical 파츠를 현재 매니페스트에서 찾지 못했습니다.");
+      setError("선택한 canonical 파츠를 현재 매니페스트에서 찾지 못했어요.");
       return false;
     }
     const availability = inspectCharacterCanonicalPartAvailability(manifest, part);
@@ -200,11 +200,11 @@ export function useCharacterCanonicalParts(input: {
       const next = sessionRef.current.selections;
       setSelections(next);
       await writeSelections(modelId, next);
-      onNotice(`${part.label} · 실제 메시 ${installed.meshCount}개를 적용했습니다.`);
+      onNotice(`${part.label} · 실제 메시 ${installed.meshCount}개를 적용했어요.`);
       return true;
     } catch (applyError) {
       if (generation !== generationRef.current) return false;
-      const message = applyError instanceof Error ? applyError.message : `${part.label} 파츠를 적용하지 못했습니다.`;
+      const message = applyError instanceof Error ? applyError.message : `${part.label} 파츠를 적용하지 못했어요.`;
       setError(message);
       onNotice(message);
       return false;
@@ -221,7 +221,7 @@ export function useCharacterCanonicalParts(input: {
     setSelections(next);
     setError(null);
     await writeSelections(modelId, next);
-    onNotice(`${slot} 파츠를 원본 상태로 되돌렸습니다.`);
+    onNotice(`${slot} 파츠를 원본 상태로 되돌렸어요.`);
     return true;
   }, [busyPartId, modelId, onNotice]);
 
@@ -233,7 +233,7 @@ export function useCharacterCanonicalParts(input: {
     setSelections(next);
     setError(null);
     await writeSelections(modelId, next);
-    onNotice("교체 파츠를 모두 해제하고 원본 모델을 복원했습니다.");
+    onNotice("교체 파츠를 모두 해제하고 원본 모델을 복원했어요.");
   }, [busyPartId, modelId, onNotice]);
 
   return Object.freeze({

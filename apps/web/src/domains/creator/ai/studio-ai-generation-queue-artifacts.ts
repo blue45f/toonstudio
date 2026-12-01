@@ -173,7 +173,7 @@ export function synthesizeNonDestructiveDraftArtifact(
     const textDraft = [
       `[${meta.labelKo} 초안]`,
       `요청: ${cleanPrompt}`,
-      "제안: 원고 흐름을 해치지 않도록 핵심 장면과 대사를 2단계로 정리한 검토용 사본입니다.",
+      "제안: 원고 흐름을 해치지 않도록 핵심 장면과 대사를 2단계로 정리한 검토용 사본이에요.",
     ].join("\n");
 
     return {

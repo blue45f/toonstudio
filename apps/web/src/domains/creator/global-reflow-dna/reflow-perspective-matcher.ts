@@ -243,7 +243,7 @@ export function reflowScrollToPrintPages(
 
   const sortedCuts = [...cuts].sort((a, b) => a.order - b.order);
   const pageSizes = partitionCutCounts(sortedCuts.length, minCutsPerPage, maxCutsPerPage);
-  const warnings: string[] = bleedMm < DEFAULT_BLEED_MM ? [`도련(${bleedMm}mm)이 표준 3mm 미만입니다.`] : [];
+  const warnings: string[] = bleedMm < DEFAULT_BLEED_MM ? [`도련(${bleedMm}mm)이 표준 3mm 미만이에요.`] : [];
 
   const pages: PrintPageLayout[] = [];
   let cursor = 0;
@@ -528,7 +528,7 @@ export function solvePerspectiveCameraFromTwoPairs(input: TwoPairPerspectiveInpu
       focalLengthPx: roundTo(defaultFocalPx, 3), focalLength35mm: roundTo(defaultFocalPx * (36 / width), 2),
       fovDeg: 45, horizontalFovDeg: roundTo(2 * Math.atan((width / 2) / defaultFocalPx) * RAD_TO_DEG, 3),
       pitchDeg: 0, yawDeg: 0, rollDeg: 0, orthogonalityResidual: 1, worldUpInCamera: [0, 1, 0],
-      warnings: ["두 투시선 쌍 모두 유효한 소실점을 형성하지 못했습니다."],
+      warnings: ["두 투시선 쌍 모두 유효한 소실점을 형성하지 못했어요."],
     };
   }
   if (!vp1 || !vp2) {
@@ -545,7 +545,7 @@ export function solvePerspectiveCameraFromTwoPairs(input: TwoPairPerspectiveInpu
       fovDeg: 45, horizontalFovDeg: roundTo(2 * Math.atan((width / 2) / defaultFocalPx) * RAD_TO_DEG, 3),
       pitchDeg: roundTo(pitchRad * RAD_TO_DEG, 3), yawDeg: roundTo(yawRad * RAD_TO_DEG, 3), rollDeg: 0,
       orthogonalityResidual: 0, worldUpInCamera: [0, roundTo(Math.cos(pitchRad), 5), roundTo(Math.sin(pitchRad), 5)],
-      warnings: ["한 쌍의 투시선이 평행하여 1점 투시 폴백(45° FOV)으로 역산했습니다."],
+      warnings: ["한 쌍의 투시선이 평행하여 1점 투시 폴백(45° FOV)으로 역산했어요."],
     };
   }
 
@@ -560,7 +560,7 @@ export function solvePerspectiveCameraFromTwoPairs(input: TwoPairPerspectiveInpu
   } else {
     status = "fallback-non-orthogonal";
     focalLengthPx = Math.max(defaultFocalPx, Math.hypot(vp2.x - vp1.x, vp2.y - vp1.y) * 0.45);
-    warnings.push("두 소실점이 주점 같은 쪽에 있어 직교 조건 폴백 초점거리를 적용했습니다.");
+    warnings.push("두 소실점이 주점 같은 쪽에 있어 직교 조건 폴백 초점거리를 적용했어요.");
   }
 
   const d1 = normalizeVec3(u1, v1, focalLengthPx);

@@ -93,7 +93,7 @@ export function StudioCameraAngleBookmarkPanel({
     onApplyCamera(nextCamera);
     setActivePresetId(preset.id);
     setActiveBookmarkId(null);
-    setStatusMessage(`"${preset.nameKo}" 구도를 3D 카메라에 적용했습니다.`);
+    setStatusMessage(`"${preset.nameKo}" 구도를 3D 카메라에 적용했어요.`);
   };
 
   const handleApplyBookmark = (bookmark: WebtoonCameraAngleBookmark) => {
@@ -102,7 +102,7 @@ export function StudioCameraAngleBookmarkPanel({
     onApplyCamera(nextCamera);
     setActiveBookmarkId(bookmark.id);
     setActivePresetId(bookmark.sourcePresetId);
-    setStatusMessage(`저장한 북마크 "${bookmark.name}" 시점으로 전환했습니다.`);
+    setStatusMessage(`저장한 북마크 "${bookmark.name}" 시점으로 전환했어요.`);
   };
 
   const handleSaveCurrentBookmark = () => {
@@ -124,7 +124,7 @@ export function StudioCameraAngleBookmarkPanel({
     saveCameraAngleBookmarks(nextList);
     setActiveBookmarkId(created.id);
     setBookmarkName("");
-    setStatusMessage(`현재 3D 앵글을 "${created.name}" 북마크로 저장했습니다.`);
+    setStatusMessage(`현재 3D 앵글을 "${created.name}" 북마크로 저장했어요.`);
   };
 
   const handleDeleteBookmark = (bookmarkId: string) => {
@@ -149,7 +149,7 @@ export function StudioCameraAngleBookmarkPanel({
             웹툰 시그니처 앵글 12종 & 북마크
           </h4>
           <p className="mt-0.5 text-xs leading-5 text-fg-2 [word-break:keep-all]">
-            원클릭으로 대표 웹툰 카메라 구도를 적용하고 자주 쓰는 각도를 로컬 북마크로 전환합니다.
+            대표 웹툰 카메라 구도를 바로 적용하고, 자주 쓰는 각도는 이 기기에 북마크로 저장해요.
           </p>
         </div>
         <span className="rounded-lg border border-line bg-panel px-2 py-1 text-[0.6875rem] font-semibold tabular-nums text-fg-2">
@@ -290,7 +290,7 @@ export function StudioCameraAngleBookmarkPanel({
           </ul>
         ) : (
           <p className="text-xs text-fg-3">
-            아직 저장한 북마크가 없습니다. 원하는 구도로 카메라를 맞춘 뒤 &lsquo;현재 앵글 저장&rsquo;을 눌러 반복 호출하세요.
+            아직 저장한 북마크가 없어요. 원하는 구도로 카메라를 맞춘 뒤 &lsquo;현재 앵글 저장&rsquo;을 눌러 반복 호출하세요.
           </p>
         )}
 

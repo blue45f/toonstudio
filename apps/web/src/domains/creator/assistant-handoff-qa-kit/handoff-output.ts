@@ -7,7 +7,7 @@ function clampFinite(value: number, fallback: number, min: number, max: number):
 
 /** 컷당 단가 × 공정별 담당 컷 수 + 한국 가정 세액 참고 계산 기반 어시스턴트 정산 프리뷰(추정)를 산출한다. */
 export function estimateAssistantPayout(input: AssistantPayoutInput): AssistantPayoutEstimate {
-  if (input.allocations.length > MAX_HANDOFF_ALLOCATIONS) throw new RangeError("정산 항목 상한은 64개입니다.");
+  if (input.allocations.length > MAX_HANDOFF_ALLOCATIONS) throw new RangeError("정산 항목 상한은 64개예요.");
   const includeWithholdingTax = input.includeWithholdingTax ?? true;
   const nationalRate = clampFinite(input.nationalIncomeTaxRatePct ?? 3, 3, 0, 100);
   const localRate = clampFinite(input.localIncomeTaxRatePct ?? 0.3, 0.3, 0, 100 - nationalRate);
@@ -49,9 +49,9 @@ export function estimateAssistantPayout(input: AssistantPayoutInput): AssistantP
     lines, totalCuts, activeStageCount, totalBaseSubtotalKrw, totalRushSurchargeKrw, totalGrossAmountKrw,
     totalNationalIncomeTaxKrw, totalLocalIncomeTaxKrw, totalWithholdingTaxKrw, totalNetPayoutKrw,
     averageGrossPerCutKrw: totalCuts > 0 ? Math.round(totalGrossAmountKrw / totalCuts) : 0,
-    estimateNoticeKo: "입력된 공정별 컷 수·컷당 단가 가정 기반 추정 정산표입니다. 실제 계약 단가와 수정비 조항에 따라 달라질 수 있습니다.",
+    estimateNoticeKo: "입력된 공정별 컷 수·컷당 단가 가정 기반 추정 정산표예요. 실제 계약 단가와 수정비 조항에 따라 달라질 수 있어요.",
     estimateNoticeEn: "Estimated payout preview from entered cut counts and per-cut rates. Verify against signed terms.",
-    taxDisclaimerKo: `입력 가정 세율(국세 ${nationalRate}% + 지방세 ${localRate}%)로 계산한 예시입니다. 현행 세율·과세 대상·신고 또는 실제 지급을 확인하지 않습니다.`,
+    taxDisclaimerKo: `입력 가정 세율(국세 ${nationalRate}% + 지방세 ${localRate}%)로 계산한 예시예요. 현행 세율·과세 대상·신고 또는 실제 지급을 확인하지 않아요.`,
     taxDisclaimerEn: `Example using assumed rates (national ${nationalRate}% + local ${localRate}%). Current tax rules, applicability, filing and payment are not verified.`,
   };
 }
@@ -81,7 +81,7 @@ export function buildHandoffBriefMarkdown(context: HandoffBriefContext): string 
       : readiness.blockers.map((b) => t(`- **[차단]** ${b.titleKo} — ${b.actionKo}`, `- **[BLOCKER]** ${b.titleEn} — ${b.actionEn}`))),
     "", t("## 2. 7대 표준 레이어 감사 & 자동 보정 미리보기", "## 2. Standard Layer Audit & Auto-Rename Preview"),
     ...(changed.length === 0
-      ? [t("- 모든 레이어가 `01_LINE`~`07_TEXT` 표준 규약과 일치합니다.", "- All layers follow `01_LINE`..`07_TEXT` convention.")]
+      ? [t("- 모든 레이어가 `01_LINE`~`07_TEXT` 표준 규약과 일치해요.", "- All layers follow `01_LINE`..`07_TEXT` convention.")]
       : changed.map((c) => t(`- \`${c.beforeName}\` → \`${c.afterName}\` (${c.reasonKo})`, `- \`${c.beforeName}\` -> \`${c.afterName}\` (${c.reasonEn})`))),
     "", t("## 3. 공정 QA 체크리스트", "## 3. Stage QA Checklist"),
     ...readiness.checklistItems.map((i) => `- ${i.checked ? "[x]" : "[ ]"} ${i.isBlocker ? t("[필수 차단]", "[BLOCKER]") : t("[권장]", "[RECOMMENDED]")} ${t(i.titleKo, i.titleEn)}`),

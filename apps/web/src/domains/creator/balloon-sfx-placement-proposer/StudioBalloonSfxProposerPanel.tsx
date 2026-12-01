@@ -157,11 +157,11 @@ export function StudioBalloonSfxProposerPanel(
     setDialogues(preset.dialogues);
     setSession(createPlacementSessionState());
     setAppliedProposal(null);
-    setStatusMessage(pick(`'${preset.labelKo}' 컷 구도를 불러왔습니다.`, `Loaded '${preset.labelEn}' cut composition.`));
+    setStatusMessage(pick(`'${preset.labelKo}' 컷 구도를 불러왔어요.`, `Loaded '${preset.labelEn}' cut composition.`));
   };
 
   const handleUpdateDialogueText = (id: string, nextText: string): void => {
-    if (nextText.length > 4096) { setStatusMessage(pick("대사 길이 상한을 넘었습니다. 이전 원문을 유지합니다.", "Dialogue length limit exceeded. Previous text is preserved.")); return; }
+    if (nextText.length > 4096) { setStatusMessage(pick("대사 길이 상한을 넘었어요. 이전 원문을 유지해요.", "Dialogue length limit exceeded. Previous text is preserved.")); return; }
     setDialogues((prev) => prev.map((d) => (d.id === id ? { ...d, text: nextText } : d)));
   };
 
@@ -197,8 +197,8 @@ export function StudioBalloonSfxProposerPanel(
     setSession(next);
     setStatusMessage(
       next.previewingProposalId
-        ? pick(`${proposal.rank}안(${proposal.titleKo})을 비파괴 미리보기 중입니다.`, `Previewing #${proposal.rank} (${proposal.titleEn}) non-destructively.`)
-        : pick("미리보기를 닫았습니다.", "Closed layout preview."),
+        ? pick(`${proposal.rank}안(${proposal.titleKo})을 비파괴 미리보기 중이에요.`, `Previewing #${proposal.rank} (${proposal.titleEn}) non-destructively.`)
+        : pick("미리보기를 닫았어요.", "Closed layout preview."),
     );
   };
 
@@ -209,7 +209,7 @@ export function StudioBalloonSfxProposerPanel(
     setSession(next);
     applyNotification.notify({ proposal, session: next });
     setStatusMessage(
-      pick(`작가 승인으로 ${proposal.rank}안(${proposal.titleKo})을 적용했습니다. 언제든 원본으로 되돌릴 수 있습니다.`, `Applied #${proposal.rank} (${proposal.titleEn}). Baseline stays restorable.`),
+      pick(`작가 승인으로 ${proposal.rank}안(${proposal.titleKo})을 적용했어요. 언제든 원본으로 되돌릴 수 있어요.`, `Applied #${proposal.rank} (${proposal.titleEn}). Baseline stays restorable.`),
     );
   };
 
@@ -219,7 +219,7 @@ export function StudioBalloonSfxProposerPanel(
     setAppliedProposal(null);
     setSession(next);
     revertNotification.notify(next);
-    setStatusMessage(pick("말풍선·SFX 배치를 원본 컷 상태로 되돌렸습니다.", "Reverted balloon and SFX layout to baseline cut."));
+    setStatusMessage(pick("말풍선·SFX 배치를 원본 컷 상태로 되돌렸어요.", "Reverted balloon and SFX layout to baseline cut."));
   };
 
   const handleResetAll = (): void => {
@@ -231,7 +231,7 @@ export function StudioBalloonSfxProposerPanel(
     setShowNegativeGrid(false);
     setSession(createPlacementSessionState());
     setAppliedProposal(null);
-    setStatusMessage(pick("컷 구도와 여백 설정을 초기값으로 복원했습니다.", "Reset cut preset and safe margin to defaults."));
+    setStatusMessage(pick("컷 구도와 여백 설정을 초기값으로 복원했어요.", "Reset cut preset and safe margin to defaults."));
   };
 
   const handleExportJson = (): void => {
@@ -239,7 +239,7 @@ export function StudioBalloonSfxProposerPanel(
     exportNotification.notify({ text: jsonText, session });
     clipboard.notify(jsonText);
     setShowJson(true);
-    setStatusMessage(pick(`배치안 JSON(${jsonText.length.toLocaleString("ko-KR")}B)을 준비했습니다.`, `Prepared layout JSON (${jsonText.length.toLocaleString("en-US")} B).`));
+    setStatusMessage(pick(`배치안 JSON(${jsonText.length.toLocaleString("ko-KR")}B)을 준비했어요.`, `Prepared layout JSON (${jsonText.length.toLocaleString("en-US")} B).`));
   };
 
   const sessionStateLabel = session.status === "applied"
@@ -260,7 +260,7 @@ export function StudioBalloonSfxProposerPanel(
       className={`space-y-5 rounded-2xl border border-line bg-card p-5 text-fg ${className ?? ""}`}
     >
       <fieldset disabled={busy} className="min-w-0 space-y-5">
-      <p data-testid="proposer-example-notice" className="text-xs text-fg-2">{pick("보호 영역 좌표와 합성 SVG의 메모리 배치 예제입니다. PNG·실제 이미지를 분석하지 않으며 원고·파일 변경이나 저장을 수행하지 않습니다. 적용은 화면의 스냅샷만 고정합니다.", "An in-memory placement example using supplied regions and synthetic SVG. No PNG or image analysis, artwork/file changes or storage. Apply only pins this preview snapshot.")}</p>
+      <p data-testid="proposer-example-notice" className="text-xs text-fg-2">{pick("보호 영역 좌표와 합성 SVG로 배치를 계산하는 메모리 예제예요. PNG나 실제 이미지는 분석하지 않고, 원고나 파일을 바꾸거나 저장하지 않아요. 적용을 누르면 화면의 스냅샷만 고정돼요.", "An in-memory placement example using supplied regions and synthetic SVG. No PNG or image analysis, artwork/file changes or storage. Apply only pins this preview snapshot.")}</p>
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-4">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2">
@@ -281,7 +281,7 @@ export function StudioBalloonSfxProposerPanel(
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "얼굴·눈·손 보호 영역을 피해 800×1200 세로 컷 여백을 계산하고, 읽기 순서(1→2→3)를 지키는 말풍선·꼬리·한글 SFX 배치 3안을 제안합니다.",
+              "얼굴, 눈, 손을 가리지 않도록 800×1200 세로 컷의 여백을 계산하고, 읽는 순서를 지키는 말풍선과 꼬리, 한글 효과음 배치를 세 가지로 제안해요.",
               "Scores 800×1200 vertical-scroll negative space to avoid faces and eyes, proposing 3 non-destructive balloon, tail, and Hangul SFX layouts.",
             )}
           </p>

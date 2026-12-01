@@ -167,7 +167,7 @@ export interface ManuscriptArchivePinAuditReport {
 function requireNonEmpty(value: string, fieldName: string): string {
   const trimmed = value.trim();
   if (!trimmed) {
-    throw new RangeError(`${fieldName} 값은 비어 있을 수 없습니다.`);
+    throw new RangeError(`${fieldName} 값은 비어 있을 수 없어요.`);
   }
   return trimmed;
 }
@@ -195,7 +195,7 @@ export function pinPurchasedAssetSnapshot(
   const episodeId = requireNonEmpty(input.episodeId, "episodeId");
 
   if (input.snapshotBytes.byteLength <= 0) {
-    throw new RangeError("구매 스냅샷 바이트(snapshotBytes)는 1바이트 이상이어야 합니다.");
+    throw new RangeError("구매 스냅샷 바이트(snapshotBytes)는 1바이트 이상이어야 해요.");
   }
 
   const licenseSnapshotDigestSha256 =
@@ -206,7 +206,7 @@ export function pinPurchasedAssetSnapshot(
     licenseSnapshotDigestSha256 !== null &&
     !HEX_SHA256_REGEX.test(licenseSnapshotDigestSha256)
   ) {
-    throw new RangeError("licenseSnapshotDigestSha256은 64자리 SHA-256 16진수여야 합니다.");
+    throw new RangeError("licenseSnapshotDigestSha256은 64자리 SHA-256 16진수여야 해요.");
   }
 
   const snapshotSha256 = computeSha256Hex(input.snapshotBytes);
@@ -220,7 +220,7 @@ export function pinPurchasedAssetSnapshot(
   const pinId = `ts-pin-${computeSha256Hex(`${workId}:${episodeId}:${assetId}:${receiptId}:${snapshotSha256}`).slice(0, 16)}`;
   const contentAddressedUri: `${typeof ARCHIVE_CAS_URI_PREFIX}${string}` = `${ARCHIVE_CAS_URI_PREFIX}${snapshotSha256}`;
   const immutabilityNoticeKo =
-    "본 에셋은 구매 시점 SHA-256 해시 스냅샷으로 아카이브에 고정되었습니다. 마켓 제작자의 사후 파일 수정·삭제와 무관하게 동일 바이트 무결성 검증을 통과하면 안전하게 열립니다.";
+    "이 소재는 구매 시점의 SHA-256 해시 스냅샷으로 보관함에 고정됐어요. 마켓 제작자가 나중에 파일을 고치거나 지워도, 같은 바이트인지 무결성 검증을 통과하면 그대로 열려요.";
 
   const pinBody: Omit<ArchivedAssetHashPin, "pinSealSha256"> = {
     schema: ARCHIVED_ASSET_PIN_SCHEMA,
@@ -276,7 +276,7 @@ export function verifyArchivedAssetPin(
       upstreamDriftDetected: false,
       upstreamSubstitutionBlocked: false,
       primaryCorruptionDetected: false,
-      summaryKo: "아카이브 핀 레코드가 유효한 객체 형식이 아닙니다.",
+      summaryKo: "아카이브 핀 레코드가 유효한 객체 형식이 아니에요.",
     });
   }
 
@@ -308,7 +308,7 @@ export function verifyArchivedAssetPin(
       upstreamDriftDetected: false,
       upstreamSubstitutionBlocked: false,
       primaryCorruptionDetected: false,
-      summaryKo: "아카이브 핀 스키마 또는 SHA-256 콘텐츠 주소 형식이 올바르지 않습니다.",
+      summaryKo: "아카이브 핀 스키마 또는 SHA-256 콘텐츠 주소 형식이 올바르지 않아요.",
     });
   }
 
@@ -327,7 +327,7 @@ export function verifyArchivedAssetPin(
       upstreamDriftDetected: false,
       upstreamSubstitutionBlocked: false,
       primaryCorruptionDetected: false,
-      summaryKo: "아카이브 해시 핀 봉인 서명이 변조되어 에셋 복원을 차단했습니다.",
+      summaryKo: "아카이브 해시 핀 봉인 서명이 변조되어 소재 복원을 막았어요.",
     });
   }
 
@@ -347,7 +347,7 @@ export function verifyArchivedAssetPin(
       upstreamDriftDetected: false,
       upstreamSubstitutionBlocked: false,
       primaryCorruptionDetected: false,
-      summaryKo: "핀 고정된 구매자 계정과 요청 작업자 계정이 일치하지 않습니다.",
+      summaryKo: "핀 고정된 구매자 계정과 요청 작업자 계정이 일치하지 않아요.",
     });
   }
 
@@ -388,8 +388,8 @@ export function verifyArchivedAssetPin(
         upstreamSubstitutionBlocked,
         primaryCorruptionDetected: false,
         summaryKo: isolated
-          ? `마켓 원본 변경·삭제(${upstreamState})를 격리하고 구매 시점 SHA-256 핀 스냅샷으로 원고를 안전하게 열었습니다.`
-          : "구매 시점 SHA-256 아카이브 핀 스냅샷 무결성 검증을 통과했습니다.",
+          ? `마켓 원본 변경·삭제(${upstreamState})를 격리하고 구매 시점 SHA-256 핀 스냅샷으로 원고를 안전하게 열었어요.`
+          : "구매 시점 SHA-256 아카이브 핀 스냅샷 무결성 검증을 통과했어요.",
       });
     }
     primaryCorruptionDetected = true;
@@ -415,8 +415,8 @@ export function verifyArchivedAssetPin(
         upstreamSubstitutionBlocked,
         primaryCorruptionDetected,
         summaryKo: primaryCorruptionDetected
-          ? "로컬 캐시 스냅샷 손상을 감지해 검증된 백업 미러에서 구매 시점 원본을 복원했습니다."
-          : "검증된 아카이브 백업 미러에서 구매 시점 SHA-256 스냅샷을 복원했습니다.",
+          ? "로컬 캐시 스냅샷 손상을 감지해 검증된 백업 미러에서 구매 시점 원본을 복원했어요."
+          : "검증된 아카이브 백업 미러에서 구매 시점 SHA-256 스냅샷을 복원했어요.",
       });
     }
   }
@@ -438,7 +438,7 @@ export function verifyArchivedAssetPin(
       upstreamDriftDetected,
       upstreamSubstitutionBlocked: false,
       primaryCorruptionDetected,
-      summaryKo: "구매 시점 SHA-256과 정확히 일치하는 마켓 원본에서 로컬 아카이브 스냅샷을 복구했습니다.",
+      summaryKo: "구매 시점 SHA-256과 정확히 일치하는 마켓 원본에서 로컬 아카이브 스냅샷을 복구했어요.",
     });
   }
 
@@ -456,8 +456,8 @@ export function verifyArchivedAssetPin(
       upstreamSubstitutionBlocked,
       primaryCorruptionDetected: true,
       summaryKo: upstreamSubstitutionBlocked
-        ? "로컬 스냅샷이 손상되었으며 해시가 다른 판매자 수정본으로의 무단 대체를 차단했습니다. 백업 아카이브에서 복구하세요."
-        : "로컬 핀 스냅샷의 SHA-256 해시가 구매 시점 핀과 일치하지 않아 열기를 중단했습니다.",
+        ? "로컬 스냅샷이 손상되었으며 해시가 다른 판매자 수정본으로의 무단 대체를 차단했어요. 백업 아카이브에서 복구하세요."
+        : "로컬 핀 스냅샷의 SHA-256 해시가 구매 시점 핀과 일치하지 않아 열기를 중단했어요.",
     });
   }
 
@@ -474,8 +474,8 @@ export function verifyArchivedAssetPin(
     upstreamSubstitutionBlocked,
     primaryCorruptionDetected: false,
     summaryKo: upstreamSubstitutionBlocked
-      ? "구매 시점 스냅샷을 찾을 수 없으며 SHA-256이 다른 마켓 수정본으로의 자동 대체를 차단했습니다."
-      : "구매 시점 SHA-256 스냅샷 파일이 누락되었습니다. 프로젝트 아카이브 백업을 연결해 복구하세요.",
+      ? "구매 시점 스냅샷을 찾을 수 없으며 SHA-256이 다른 마켓 수정본으로의 자동 대체를 차단했어요."
+      : "구매 시점 SHA-256 스냅샷 파일이 누락됐어요. 프로젝트 아카이브 백업을 연결해 복구하세요.",
   });
 }
 

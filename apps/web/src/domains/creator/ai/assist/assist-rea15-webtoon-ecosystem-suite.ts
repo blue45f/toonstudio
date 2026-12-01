@@ -82,7 +82,7 @@ export function buildLocalGlimnaviRelightAndLineartV23Report(
   const genre = cleanSingleLineText(input.genre ?? "판타지 액션", 40) || "판타지 액션";
 
   return {
-    studioStageSummaryKo: `그림나비(GlimNavi) Studio v2.3 5단계 파이프라인(기획·각색→콘티→선화 v2.3 균형 선화→자동 채색→AI 그림자·조명·명암 Relight)을 적용해 ${protagonist}·${partner}의 ${genre} 클라이맥스 컷을 비파괴 레이어 제안으로 분리했습니다.`,
+    studioStageSummaryKo: `그림나비(GlimNavi) Studio v2.3 5단계 파이프라인(기획·각색→콘티→선화 v2.3 균형 선화→자동 채색→AI 그림자·조명·명암 Relight)을 적용해 ${protagonist}·${partner}의 ${genre} 클라이맥스 컷을 비파괴 레이어 제안으로 분리했어요.`,
     selectedLineartVersion: "v2.3-balanced",
     selectedLineartPreset: "face-preserve",
     canvasBaseSize: "1920x1080",
@@ -172,7 +172,7 @@ export function buildLocalKaistorySingleEnvelopeAndKaionReport(
     "봉인된 고대 유물의 각성과 두 주인공의 숙명적 대립";
 
   return {
-    envelopeSummaryKo: `KAISTORY 단일 프로젝트 엔벨로프(conti→design→editor→story)로 오프라인 우선 콘티부터 다국어 식자·화자별 TTS·KAION 독자 몰입 퀴즈 카드까지 하나의 정본 데이터로 연결했습니다.`,
+    envelopeSummaryKo: `KAISTORY 단일 프로젝트 엔벨로프(conti→design→editor→story)로 오프라인 우선 콘티부터 다국어 식자·화자별 TTS·KAION 독자 몰입 퀴즈 카드까지 하나의 정본 데이터로 연결했어요.`,
     projectEnvelopeVersion: "kaistory-envelope-v2.6.0",
     offlineFirstSyncStatus: "synced-local-authoritative",
     subdomainStages: [
@@ -231,7 +231,7 @@ export function buildLocalKaistorySingleEnvelopeAndKaionReport(
           "배경 공간의 중력이 역전되는 현상",
         ],
         correctChoiceIndex: 0,
-        explanationKo: `${protagonist}의 대사를 통해 봉인 해제가 단순한 전투가 아니라 시간과 운명의 비가역적 전환점임을 암시합니다.`,
+        explanationKo: `${protagonist}의 대사를 통해 봉인 해제가 단순한 전투가 아니라 시간과 운명의 비가역적 전환점임을 암시해요.`,
         rewardBadgeNameKo: "세계관 통찰자 배지",
       },
       {
@@ -245,7 +245,7 @@ export function buildLocalKaistorySingleEnvelopeAndKaionReport(
           "is fácil to rewind",
         ],
         correctChoiceIndex: 0,
-        explanationKo: "단호한 비가역성을 살리기 위해 'can never be turned back'으로 카피피팅되었습니다.",
+        explanationKo: "단호한 비가역성을 살리기 위해 'can never be turned back'으로 카피피팅됐어요.",
         rewardBadgeNameKo: "글로벌 로컬라이저 배지",
       },
     ],
@@ -281,7 +281,7 @@ export function buildLocalSnaptoonFrameoShaper3dDirectorReport(
   const genre = cleanSingleLineText(input.genre ?? "판타지 액션", 40) || "판타지 액션";
 
   return {
-    directorSummaryKo: `스냅툰(Snaptoon 3D→Snapboard AI 변환), Frameo 스포트라이트 콘 조명(--cursor-angle: 45deg, --cone-spread: 25), NAVER WEBTOON SHAPER 3D 직접 드로잉·포즈 캡처, Plask 모션 캡처 및 Posemaniacs 해부학 리그를 결합한 ${genre} 입체 연출 사양입니다.`,
+    directorSummaryKo: `스냅툰(Snaptoon 3D→Snapboard AI 변환), Frameo 스포트라이트 콘 조명(--cursor-angle: 45deg, --cone-spread: 25), NAVER WEBTOON SHAPER 3D 직접 드로잉·포즈 캡처, Plask 모션 캡처 및 Posemaniacs 해부학 리그를 결합한 ${genre} 입체 연출 사양이에요.`,
     snaptoonBridge: {
       themeMode: "dark-studio-0A0A0A",
       warehouseScenePresetNameKo: "고대 신전 회랑 & 도심 야경 하이브리드 3D 세트",
@@ -297,7 +297,7 @@ export function buildLocalSnaptoonFrameoShaper3dDirectorReport(
       glowPrimaryHex: "#C084FC",
       glowSecondaryHex: "#38BDF8",
       shortDramaTransitionRuleKo:
-        "클라이맥스 컷 진입 시 45도 스포트라이트 콘이 주인공 눈동자에 수렴하며 0.35초 줌인 트랜지션으로 시선을 고정합니다.",
+        "클라이맥스 컷 진입 시 45도 스포트라이트 콘이 주인공 눈동자에 수렴하며 0.35초 줌인 트랜지션으로 시선을 고정해요.",
     },
     shaperAndPoseRig: {
       shaperPresetComboKo: `${protagonist} 샤프 턱선 V3 + 롱 코트 물리 프리셋 + 역동적 로우앵글 포즈`,
@@ -344,7 +344,7 @@ export function buildLocalManhwaKomikoAnifusionFlowReport(
   const partner = cleanSingleLineText(input.partnerName ?? "하윤", 30) || "하윤";
 
   return {
-    pipelineSummaryKo: `ManhwaAI의 6대 만화 화풍 및 5종 효과톤 오버레이(FocusingLine·SpeedLine·ToneNoise), Komiko AI의 비파괴 레이어 분리기(/layer_splitter)와 인비트윈(/inbetween), Anifusion의 5노드 플로우 그래프(/dashboard/flow/)를 하나로 결합했습니다.`,
+    pipelineSummaryKo: `ManhwaAI의 6대 만화 화풍 및 5종 효과톤 오버레이(FocusingLine·SpeedLine·ToneNoise), Komiko AI의 비파괴 레이어 분리기(/layer_splitter)와 인비트윈(/inbetween), Anifusion의 5노드 플로우 그래프(/dashboard/flow/)를 하나로 결합했어요.`,
     manhwaStylePreset: "full-color",
     activeToneOverlays: [
       {
@@ -440,7 +440,7 @@ export function buildLocalCreativeDopamineAndUxSynthesizerReport(
   const genre = cleanSingleLineText(input.genre ?? "판타지 액션", 40) || "판타지 액션";
 
   return {
-    executiveSummaryKo: `15대 웹툰 AI 플랫폼의 연출·조명·모션 신호를 결합해 ${genre} 독자의 컷별 도파민 스파이크와 스크롤 정지 시간(Dwell Time)을 시뮬레이션하고, GlimNavi·Frameo의 REA 디자인 토큰을 합성한 고몰입 UI 테마를 산출했습니다.`,
+    executiveSummaryKo: `15대 웹툰 AI 플랫폼의 연출·조명·모션 신호를 결합해 ${genre} 독자의 컷별 도파민 스파이크와 스크롤 정지 시간(Dwell Time)을 시뮬레이션하고, GlimNavi·Frameo의 REA 디자인 토큰을 합성한 고몰입 UI 테마를 산출했어요.`,
     overallDopaminePeakScore: 94,
     predictedEpisodeCompletionRatePct: 91,
     cliffhangerHookPowerPct: 96,
@@ -462,7 +462,7 @@ export function buildLocalCreativeDopamineAndUxSynthesizerReport(
       recommendedFontPairKo: "Pretendard Variable (UI/대사) + Instrument Serif (타이틀/인용구)",
       wcagContrastRatio: 15.8,
       designRationaleKo:
-        "Frameo의 딥 다크 캔버스(#09090B)로 원고 색감 왜곡을 막으면서, GlimNavi의 시안 그라데이션(#00A8C2)과 14px 라운드 카드를 결합해 장시간 작화 피로도를 낮추고 시각적 위계를 명확히 했습니다.",
+        "Frameo의 딥 다크 캔버스(#09090B)로 원고 색감 왜곡을 막으면서, GlimNavi의 시안 그라데이션(#00A8C2)과 14px 라운드 카드를 결합해 장시간 작화 피로도를 낮추고 시각적 위계를 명확히 했어요.",
     },
   };
 }

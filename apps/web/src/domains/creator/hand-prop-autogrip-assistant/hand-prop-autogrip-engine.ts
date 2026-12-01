@@ -144,17 +144,17 @@ export const FINGER_META: readonly FingerMeta[] = [
 export const GRIP_INTENTS: readonly GripIntentMeta[] = [
   {
     id: "relaxed-hold", labelKo: "가볍게 쥠", labelEn: "Relaxed Hold",
-    summaryKo: "일상 대화 컷에 맞게 손가락 힘을 빼고 자연스럽게 받칩니다.",
+    summaryKo: "일상 대화 컷에 맞게 손가락 힘을 빼고 자연스럽게 받쳐요.",
     summaryEn: "Softens finger curl for everyday dialogue cuts with natural resting arch.",
   },
   {
     id: "tense-grip", labelKo: "긴장한 힘", labelEn: "Tense Grip",
-    summaryKo: "관절 굴곡과 엄지 대립력을 높여 대치·액션의 긴장감을 살립니다.",
+    summaryKo: "관절 굴곡과 엄지 대립력을 높여 대치·액션의 긴장감을 살려요.",
     summaryEn: "Deepens joint flexion and thumb lock to convey tension or combat grip.",
   },
   {
     id: "offering", labelKo: "건네기·내밀기", labelEn: "Offering",
-    summaryKo: "손목을 바깥으로 열고 손가락을 정리해 소품 실루엣을 또렷이 보여 줍니다.",
+    summaryKo: "손목을 바깥으로 열고 손가락을 정리해 소품 실루엣을 또렷이 보여 줘요.",
     summaryEn: "Opens wrist pronation and staggers fingers so the prop reads clearly.",
   },
 ];
@@ -192,56 +192,56 @@ export const HAND_PROP_CATALOG: readonly HandPropSpec[] = [
     id: "mug", labelKo: "머그컵 손잡이", labelEn: "Mug Handle",
     subtitleKo: "D형 고리 · 카페 일상 컷", subtitleEn: "D-loop handle · Cafe cut",
     gripType: "handle", diameterMm: 22, thicknessMm: 14, collisionRadiusMm: 42, recommendedContacts: 4,
-    sceneNoteKo: "검지~약지를 손잡이 고리에 걸고 엄지로 상단 굴곡을 눌러 안정감을 잡습니다.",
+    sceneNoteKo: "검지~약지를 손잡이 고리에 걸고 엄지로 상단 굴곡을 눌러 안정감을 잡아요.",
     sceneNoteEn: "Hooks index through ring inside the D-loop while thumb steadies the top crest.",
   },
   {
     id: "sword", labelKo: "장검 자루", labelEn: "Longsword Hilt",
     subtitleKo: "원통 자루 · 판타지 액션", subtitleEn: "Cylindrical hilt · Action",
     gripType: "cylindrical", diameterMm: 34, thicknessMm: 30, collisionRadiusMm: 18, recommendedContacts: 5,
-    sceneNoteKo: "약지·소지부터 단단히 감고 손목을 척측으로 14° 기울여 칼날 축을 맞춥니다.",
+    sceneNoteKo: "약지·소지부터 단단히 감고 손목을 척측으로 14° 기울여 칼날 축을 맞춰요.",
     sceneNoteEn: "Anchors ring and pinky firmly with 14° ulnar tilt aligned to the blade axis.",
   },
   {
     id: "smartphone", labelKo: "스마트폰 세로 파지", labelEn: "Smartphone Portrait",
     subtitleKo: "평면 바디 · 현대물 메시지", subtitleEn: "Flat body · Modern drama",
     gripType: "flat", diameterMm: 74, thicknessMm: 8.5, collisionRadiusMm: 38, recommendedContacts: 4,
-    sceneNoteKo: "소지로 하단 모서리를 받치고 네 손가락이 옆면을 감싸 화면 가림을 줄입니다.",
+    sceneNoteKo: "소지로 하단 모서리를 받치고 네 손가락이 옆면을 감싸 화면 가림을 줄여요.",
     sceneNoteEn: "Rests bottom edge on the pinky shelf while fingers cradle side rails cleanly.",
   },
   {
     id: "pen", labelKo: "만년필·G펜", labelEn: "Fountain / G-Pen",
     subtitleKo: "정밀 삼각 · 작업실·계약 컷", subtitleEn: "Precision tripod · Desk cut",
     gripType: "precision", diameterMm: 11, thicknessMm: 11, collisionRadiusMm: 6.5, recommendedContacts: 3,
-    sceneNoteKo: "엄지·검지·중지 3점 지지로 펜대를 고정하고 약지·소지를 안쪽으로 접습니다.",
+    sceneNoteKo: "엄지·검지·중지 3점 지지로 펜대를 고정하고 약지·소지를 안쪽으로 접어요.",
     sceneNoteEn: "Locks barrel in a 3-point tripod while ring and pinky tuck smoothly below.",
   },
   {
     id: "umbrella", labelKo: "장우산 손잡이", labelEn: "Umbrella Crook",
     subtitleKo: "J형 손잡이 · 빗속 로맨스", subtitleEn: "J-crook handle · Rain scene",
     gripType: "handle", diameterMm: 24, thicknessMm: 24, collisionRadiusMm: 14, recommendedContacts: 5,
-    sceneNoteKo: "다섯 손가락을 고르게 감아 우산 대가 수직으로 서도록 손목 균형을 잡습니다.",
+    sceneNoteKo: "다섯 손가락을 고르게 감아 우산 대가 수직으로 서도록 손목 균형을 잡아요.",
     sceneNoteEn: "Wraps all five digits evenly around the crook to keep the shaft upright.",
   },
   {
     id: "teacup", labelKo: "찻잔·와인잔", labelEn: "Teacup / Wine Glass",
     subtitleKo: "집게 파지 · 로판 티타임", subtitleEn: "Delicate pinch · Tea scene",
     gripType: "pinch", diameterMm: 16, thicknessMm: 9, collisionRadiusMm: 34, recommendedContacts: 3,
-    sceneNoteKo: "엄지와 검지 끝으로 잔 손잡이를 집고 약지·소지를 부드럽게 펼쳐 우아함을 냅니다.",
+    sceneNoteKo: "엄지와 검지 끝으로 잔 손잡이를 집고 약지·소지를 부드럽게 펼쳐 우아함을 내요.",
     sceneNoteEn: "Pinches the slender ear with thumb and index while fanning ring and pinky.",
   },
   {
     id: "cane", labelKo: "지팡이·마법봉", labelEn: "Cane / Magic Staff",
     subtitleKo: "원통 봉 · 판타지·느와르", subtitleEn: "Staff shaft · Fantasy / Noir",
     gripType: "cylindrical", diameterMm: 30, thicknessMm: 30, collisionRadiusMm: 16, recommendedContacts: 5,
-    sceneNoteKo: "손바닥 중심으로 봉을 감싸고 엄지를 상단에 올려 지탱·시전 자세를 잡습니다.",
+    sceneNoteKo: "손바닥 중심으로 봉을 감싸고 엄지를 상단에 올려 지탱·시전 자세를 잡아요.",
     sceneNoteEn: "Seats shaft across palm center with thumb braced high for stance or casting.",
   },
   {
     id: "letter", labelKo: "봉투·편지지", labelEn: "Envelope / Letter",
     subtitleKo: "평면 집기 · 고백·밀서 컷", subtitleEn: "Thin flat sheet · Confession",
     gripType: "flat", diameterMm: 95, thicknessMm: 2, collisionRadiusMm: 28, recommendedContacts: 3,
-    sceneNoteKo: "엄지를 봉투 앞면에 대고 검지·중지로 뒷면을 받쳐 종이 구겨짐을 막습니다.",
+    sceneNoteKo: "엄지를 봉투 앞면에 대고 검지·중지로 뒷면을 받쳐 종이 구겨짐을 막아요.",
     sceneNoteEn: "Presses thumb on the front face while index and middle back the envelope.",
   },
 ];
@@ -496,7 +496,7 @@ function describeProposal(
     return {
       titleKo: `안정 밀착 · ${prop.labelKo}`,
       titleEn: `Natural Fit · ${prop.labelEn}`,
-      descriptionKo: `${sideKo}·지름 ${prop.diameterMm}mm의 고정 예제에서 ${metrics.contactPoints}개 접촉 손가락을 추정합니다. ${intentMeta.labelKo} 각도 후보이며 실제 접촉·관통은 검증하지 않았습니다.`,
+      descriptionKo: `${sideKo}·지름 ${prop.diameterMm}mm의 고정 예제에서 ${metrics.contactPoints}개 접촉 손가락을 추정해요. ${intentMeta.labelKo} 각도 후보이며 실제 접촉·관통은 검증하지 않았어요.`,
       descriptionEn: `Estimates ${metrics.contactPoints} contact fingers for a fixed ${prop.diameterMm}mm ${sideEn.toLowerCase()}-hand example. Actual contact and mesh penetration are unverified.`,
     };
   }
@@ -504,15 +504,15 @@ function describeProposal(
     return {
       titleKo: "실루엣 선명 · 카메라 컷",
       titleEn: "Clear Silhouette · Camera Read",
-      descriptionKo: "손목을 바깥으로 열어 소품 외곽이 손바닥에 가리지 않게 정리했습니다. 원거리·미디엄 컷에서도 파지 형태가 또렷하게 읽힙니다.",
+      descriptionKo: "손목을 바깥으로 열어 소품 외곽이 손바닥에 가리지 않게 정리했어요. 원거리·미디엄 컷에서도 파지 형태가 또렷하게 읽혀요.",
       descriptionEn: "Opens wrist angle and staggers outer digits so the prop silhouette reads sharply from medium distance.",
     };
   }
   const nuanceKo = intent === "tense-grip"
-    ? "손가락 끝 굴곡과 손목 버팀을 더해 힘을 꽉 준 긴박감을 강조합니다."
+    ? "손가락 끝 굴곡과 손목 버팀을 더해 힘을 꽉 준 긴박감을 강조해요."
     : intent === "offering"
-      ? "손끝을 바깥으로 부드럽게 열어 상대에게 건네는 시선 흐름을 만듭니다."
-      : "검지·소지 마디 층차를 살려 일상 컷에 여유 있는 손끝 연기를 더합니다.";
+      ? "손끝을 바깥으로 부드럽게 열어 상대에게 건네는 시선 흐름을 만들어요."
+      : "검지·소지 마디 층차를 살려 일상 컷에 여유 있는 손끝 연기를 더해요.";
   const nuanceEn = intent === "tense-grip"
     ? "Adds distal curl and wrist bracing for taut, high-stakes grip tension."
     : intent === "offering"
@@ -522,7 +522,7 @@ function describeProposal(
   return {
     titleKo: `연기 강조 · ${intentMeta.labelKo}`,
     titleEn: `Expressive · ${intentMeta.labelEn}`,
-    descriptionKo: `${sideKo} 클로즈업용 연출안입니다. ${nuanceKo}`,
+    descriptionKo: `${sideKo} 클로즈업용 연출안이에요. ${nuanceKo}`,
     descriptionEn: `${sideEn}-hand close-up acting pass. ${nuanceEn}`,
   };
 }

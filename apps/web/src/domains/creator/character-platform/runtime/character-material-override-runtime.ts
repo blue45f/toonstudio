@@ -61,18 +61,18 @@ export class CharacterMaterialOverrideRuntime {
       const targets = [...materials].filter((material) => materialIds(material).includes(override.materialId));
       // Groom은 Worker 교체와 함께 동일 원본 override를 자체 적용한다.
       if (!targets.length && groomMaterials.has(override.materialId)) continue;
-      if (!targets.length) { warnings.push(`${override.materialId}: 일치하는 재질을 찾지 못해 원본을 보존했습니다.`); continue; }
+      if (!targets.length) { warnings.push(`${override.materialId}: 일치하는 재질을 찾지 못해 원본을 보존했어요.`); continue; }
       // 동일한 ID의 서로 다른 재질은 원본을 확정할 수 없다.
-      if (targets.length > 1) { warnings.push(`${override.materialId}: 재질 ID가 중복되어 적용하지 않았습니다.`); continue; }
+      if (targets.length > 1) { warnings.push(`${override.materialId}: 재질 ID가 중복되어 적용하지 않았어요.`); continue; }
       const material = targets[0];
-      if (!material || assigned.has(material)) { warnings.push(`${override.materialId}: 같은 재질을 지정하는 override가 중복되었습니다.`); continue; }
+      if (!material || assigned.has(material)) { warnings.push(`${override.materialId}: 같은 재질을 지정하는 override가 중복됐어요.`); continue; }
       assigned.add(material);
       const fields: FieldPatch[] = [];
       const add = (key: string, value: Value | undefined) => {
         if (value === undefined) return;
         const current: unknown = Reflect.get(material, key);
         if (!(current instanceof Color && value instanceof Color) && typeof current !== typeof value) {
-          warnings.push(`${override.materialId}: 현재 재질은 ${key} 속성을 지원하지 않습니다.`);
+          warnings.push(`${override.materialId}: 현재 재질은 ${key} 속성을 지원하지 않아요.`);
           return;
         }
         if (current instanceof Color || typeof current === "number" || typeof current === "boolean") {
@@ -89,7 +89,7 @@ export class CharacterMaterialOverrideRuntime {
       add("opacity", opacity);
       if (opacity !== undefined && opacity < 1) add("transparent", true);
       if ([override.shadowColor, override.outlineColor].some((color) => color?.length === 9 && color.slice(7).toLowerCase() !== "ff")) {
-        warnings.push(`${override.materialId}: 그림자·외곽선의 개별 alpha는 현재 재질에서 지원하지 않습니다.`);
+        warnings.push(`${override.materialId}: 그림자·외곽선의 개별 alpha는 현재 재질에서 지원하지 않아요.`);
       }
       if (fields.length) this.#patches.push({ material, fields });
     }

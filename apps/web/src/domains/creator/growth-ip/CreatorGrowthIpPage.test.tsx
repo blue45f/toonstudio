@@ -115,7 +115,7 @@ describe("CreatorGrowthIpPage", () => {
     const assistants = region(/해외 어시스트/u);
     const addCandidate = within(assistants).getByRole("button", { name: "후보 추가" });
     expect(addCandidate.closest("fieldset")?.disabled).toBe(true);
-    expect(within(assistants).getByText("업무 매칭은 연령대 확인 후 사용할 수 있습니다.")).toBeTruthy();
+    expect(within(assistants).getByText("업무 매칭은 연령대 확인 후 사용할 수 있어요.")).toBeTruthy();
 
     openStep(/판권/u);
     const rights = region(/판권·영화화·애니화/u);
@@ -141,7 +141,7 @@ describe("CreatorGrowthIpPage", () => {
     fireEvent.change(within(assistants).getByLabelText("포트폴리오 주소"), { target: { value: "javascript:alert(1)" } });
     fireEvent.click(within(assistants).getByRole("button", { name: "후보 추가" }));
 
-    expect(within(assistants).getByRole("status").textContent).toContain("후보를 소싱 보드에 추가했습니다");
+    expect(within(assistants).getByRole("status").textContent).toContain("후보를 소싱 보드에 추가했어요");
     expect(within(assistants).getByText("Helper")).toBeTruthy();
     expect(within(assistants).getByText(/역할 일치: flat-color/u)).toBeTruthy();
     expect(within(assistants).queryByRole("link", { name: /포트폴리오/u })).toBeNull();

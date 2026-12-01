@@ -31,11 +31,11 @@ export interface ControlNetPresetSpec {
 }
 
 export const CONTROLNET_PRESETS: Readonly<Record<ComfyUiControlNetMode, ControlNetPresetSpec>> = Object.freeze({
-  lineart: { mode: "lineart", labelKo: "선화(Lineart) 유지", modelName: "control_v11p_sd15_lineart_fp16.safetensors", defaultStrength: 0.85, startPercent: 0, endPercent: 0.9, summaryKo: "작가가 그린 펜선 구조를 유지하면서 명암·채색 가이드를 생성합니다." },
-  openpose: { mode: "openpose", labelKo: "포즈(OpenPose) 고정", modelName: "control_v11p_sd15_openpose_fp16.safetensors", defaultStrength: 0.92, startPercent: 0, endPercent: 0.85, summaryKo: "3D 마네킹·골격 포즈 각도를 유지해 캐릭터 자세를 고정합니다." },
-  depth: { mode: "depth", labelKo: "깊이(Depth) 구도", modelName: "control_v11f1p_sd15_depth_fp16.safetensors", defaultStrength: 0.78, startPercent: 0, endPercent: 0.8, summaryKo: "3D 배경 세트의 원근·거리감을 유지하며 웹툰 톤으로 변환합니다." },
-  canny: { mode: "canny", labelKo: "윤곽선(Canny) 추출", modelName: "control_v11p_sd15_canny_fp16.safetensors", defaultStrength: 0.8, startPercent: 0, endPercent: 0.85, summaryKo: "건물·소품의 날카로운 모서리 윤곽을 보존합니다." },
-  scribble: { mode: "scribble", labelKo: "러프 스케치(Scribble)", modelName: "control_v11p_sd15_scribble_fp16.safetensors", defaultStrength: 0.7, startPercent: 0, endPercent: 0.75, summaryKo: "거친 콘티 낙서에서 깔끔한 시안 구도를 빠르게 뽑아냅니다." },
+  lineart: { mode: "lineart", labelKo: "선화(Lineart) 유지", modelName: "control_v11p_sd15_lineart_fp16.safetensors", defaultStrength: 0.85, startPercent: 0, endPercent: 0.9, summaryKo: "작가가 그린 펜선 구조를 유지하면서 명암·채색 가이드를 생성해요." },
+  openpose: { mode: "openpose", labelKo: "포즈(OpenPose) 고정", modelName: "control_v11p_sd15_openpose_fp16.safetensors", defaultStrength: 0.92, startPercent: 0, endPercent: 0.85, summaryKo: "3D 마네킹·골격 포즈 각도를 유지해 캐릭터 자세를 고정해요." },
+  depth: { mode: "depth", labelKo: "깊이(Depth) 구도", modelName: "control_v11f1p_sd15_depth_fp16.safetensors", defaultStrength: 0.78, startPercent: 0, endPercent: 0.8, summaryKo: "3D 배경 세트의 원근·거리감을 유지하며 웹툰 톤으로 변환해요." },
+  canny: { mode: "canny", labelKo: "윤곽선(Canny) 추출", modelName: "control_v11p_sd15_canny_fp16.safetensors", defaultStrength: 0.8, startPercent: 0, endPercent: 0.85, summaryKo: "건물·소품의 날카로운 모서리 윤곽을 보존해요." },
+  scribble: { mode: "scribble", labelKo: "러프 스케치(Scribble)", modelName: "control_v11p_sd15_scribble_fp16.safetensors", defaultStrength: 0.7, startPercent: 0, endPercent: 0.75, summaryKo: "거친 콘티 낙서에서 깔끔한 시안 구도를 빠르게 뽑아내요." },
 });
 
 export interface ByokCredentialConfig {
@@ -198,10 +198,10 @@ export function validateByokConfig(config: ByokCredentialConfig): ByokValidation
   const warnings: string[] = [];
   const isLocal = config.provider === "local-comfyui" && isLoopbackEndpoint(config.endpointUrl);
   const blockedPaidAutoCall = config.autoPaidCallsAllowed;
-  if (blockedPaidAutoCall) warnings.push("보안 정책상 외부 유료 API 자동 호출은 허용되지 않습니다(autoPaidCallsAllowed=false 필수).");
-  if (!config.requireExplicitUserTrigger) warnings.push("사용자 명시 클릭 없이 AI 호출을 실행할 수 없습니다.");
-  if (config.provider === "local-comfyui" && !isLoopbackEndpoint(config.endpointUrl)) warnings.push("로컬 ComfyUI 모드는 127.0.0.1 또는 localhost 주소만 연결할 수 있습니다.");
-  if (config.provider !== "local-comfyui" && !maskApiKey(config.apiKey)) warnings.push("사용자 BYOK 키가 비어 있어 로컬 Dry-Run 모드로만 시뮬레이션됩니다.");
+  if (blockedPaidAutoCall) warnings.push("보안 정책상 외부 유료 API 자동 호출은 허용되지 않아요(autoPaidCallsAllowed=false 필수).");
+  if (!config.requireExplicitUserTrigger) warnings.push("사용자 명시 클릭 없이 AI 호출을 실행할 수 없어요.");
+  if (config.provider === "local-comfyui" && !isLoopbackEndpoint(config.endpointUrl)) warnings.push("로컬 ComfyUI 모드는 127.0.0.1 또는 localhost 주소만 연결할 수 있어요.");
+  if (config.provider !== "local-comfyui" && !maskApiKey(config.apiKey)) warnings.push("사용자 BYOK 키가 비어 있어 로컬 Dry-Run 모드로만 시뮬레이션돼요.");
   return Object.freeze({ valid: warnings.length === 0, isLocalZeroCost: isLocal, maskedKey: maskApiKey(config.apiKey), blockedPaidAutoCall, warnings: Object.freeze(warnings) });
 }
 
@@ -319,7 +319,7 @@ function buildDryRunResult(
     outputArtifacts: Object.freeze([{ filename: `dryrun_${workflow.controlNetMode}_seed_${workflow.seed}.png`, nodeId: "10", simulated: true }]),
     summaryKo:
       mode === "blocked-paid-guard"
-        ? "외부 유료 API 자동 호출이 차단되어 과금 0원 Dry-Run 계획만 생성했습니다."
+        ? "외부 유료 API 자동 호출이 차단되어 과금 0원 Dry-Run 계획만 생성했어요."
         : `로컬 ComfyUI 미연결 감지 → Dry-Run 시뮬레이션 안전 전환 완료 (시드 ${workflow.seed}, 노드 ${workflow.nodeCount}개)`,
     guidanceKo:
       mode === "blocked-paid-guard"
@@ -346,24 +346,24 @@ export async function executeComfyUiBridgeJob(
   if (options.byokConfig && options.byokConfig.provider !== "local-comfyui") {
     const validation = validateByokConfig(options.byokConfig);
     if (validation.blockedPaidAutoCall || !options.explicitUserApprovedPaidRun) {
-      return buildDryRunResult(workflow, httpUrl, "외부 유료 공급자 자동 호출이 차단되었습니다. 과금 0원 Dry-Run 워크플로만 생성합니다.", trace, nowIso, "blocked-paid-guard");
+      return buildDryRunResult(workflow, httpUrl, "외부 유료 공급자 자동 호출이 차단됐어요. 과금 0원 Dry-Run 워크플로만 생성해요.", trace, nowIso, "blocked-paid-guard");
     }
-    return buildDryRunResult(workflow, httpUrl, "BYOK 요청 페이로드를 로컬에서 검증 완료했습니다(자동 원격 과금 호출 0건).", trace, nowIso);
+    return buildDryRunResult(workflow, httpUrl, "BYOK 요청 페이로드를 로컬에서 검증 완료했어요(자동 원격 과금 호출 0건).", trace, nowIso);
   }
   if (!isLoopbackEndpoint(httpUrl) || !isLoopbackEndpoint(wsUrl)) {
-    return buildDryRunResult(workflow, httpUrl, "루프백(127.0.0.1/localhost) 외 주소는 차단되었습니다. Dry-Run으로 전환합니다.", trace, nowIso, "blocked-paid-guard");
+    return buildDryRunResult(workflow, httpUrl, "루프백(127.0.0.1/localhost) 외 주소는 차단됐어요. Dry-Run으로 전환해요.", trace, nowIso, "blocked-paid-guard");
   }
   if (options.forceDryRun) {
-    return buildDryRunResult(workflow, httpUrl, "사용자 요청으로 Dry-Run 시뮬레이션 모드를 실행했습니다(외부 통신 0건).", trace, nowIso);
+    return buildDryRunResult(workflow, httpUrl, "사용자 요청으로 Dry-Run 시뮬레이션 모드를 실행했어요(외부 통신 0건).", trace, nowIso);
   }
 
   const fetchFn: ComfyUiFetchLike | null =
     options.fetchImpl ?? (typeof globalThis.fetch === "function" ? (globalThis.fetch as ComfyUiFetchLike) : null);
   if (!fetchFn) {
-    return buildDryRunResult(workflow, httpUrl, "현재 환경에 fetch 인터페이스가 없어 Dry-Run 모드로 전환했습니다.", trace, nowIso);
+    return buildDryRunResult(workflow, httpUrl, "현재 환경에 fetch 인터페이스가 없어 Dry-Run 모드로 전환했어요.", trace, nowIso);
   }
 
-  emit({ stage: "health-check", percent: 10, messageKo: `로컬 ComfyUI(${httpUrl}) 연결 상태를 확인하는 중입니다...` });
+  emit({ stage: "health-check", percent: 10, messageKo: `로컬 ComfyUI(${httpUrl}) 연결 상태를 확인하는 중이에요...` });
   try {
     const stats = await fetchFn(`${httpUrl}/system_stats`, { method: "GET" });
     if (!stats.ok) return buildDryRunResult(workflow, httpUrl, `로컬 ComfyUI 응답(${stats.status}) → Dry-Run 폴백`, trace, nowIso);
@@ -380,7 +380,7 @@ export async function executeComfyUiBridgeJob(
     if (!queueRes.ok) return buildDryRunResult(workflow, httpUrl, `로컬 ComfyUI 큐 등록 실패(${queueRes.status}) → Dry-Run 폴백`, trace, nowIso);
     const queueJson = await queueRes.json();
     const promptId = isRecord(queueJson) && typeof queueJson.prompt_id === "string" ? queueJson.prompt_id : `local-${workflow.clientId}`;
-    emit({ stage: "queued", percent: 25, messageKo: `로컬 ComfyUI 큐에 등록되었습니다(ID: ${promptId}).` });
+    emit({ stage: "queued", percent: 25, messageKo: `로컬 ComfyUI 큐에 등록됐어요(ID: ${promptId}).` });
 
     const outputs: { readonly filename: string; readonly nodeId: string; readonly simulated: boolean }[] = [];
     const wsFactory =
@@ -411,10 +411,10 @@ export async function executeComfyUiBridgeJob(
               for (const img of images) {
                 if (isRecord(img) && typeof img.filename === "string") outputs.push({ filename: img.filename, nodeId, simulated: false });
               }
-              emit({ stage: "completed", percent: 100, messageKo: "로컬 ComfyUI 렌더링이 완료되었습니다.", nodeId });
+              emit({ stage: "completed", percent: 100, messageKo: "로컬 ComfyUI 렌더링이 완료됐어요.", nodeId });
               done();
             } else if (payload.type === "executing" && data.node === null) {
-              emit({ stage: "completed", percent: 100, messageKo: "로컬 ComfyUI 실행 큐가 완료되었습니다." });
+              emit({ stage: "completed", percent: 100, messageKo: "로컬 ComfyUI 실행 큐가 완료됐어요." });
               done();
             }
           } catch { /* 비정상 프레임 무시 */ }
@@ -423,7 +423,7 @@ export async function executeComfyUiBridgeJob(
         ws.onclose = () => done();
       });
     } else {
-      emit({ stage: "completed", percent: 100, messageKo: "로컬 ComfyUI HTTP 큐에 전달되었습니다." });
+      emit({ stage: "completed", percent: 100, messageKo: "로컬 ComfyUI HTTP 큐에 전달됐어요." });
     }
 
     return Object.freeze({
@@ -439,8 +439,8 @@ export async function executeComfyUiBridgeJob(
       workflow,
       trace: Object.freeze([...trace]),
       outputArtifacts: Object.freeze(outputs.length > 0 ? outputs : [{ filename: `local_${workflow.controlNetMode}_seed_${workflow.seed}.png`, nodeId: "10", simulated: false }]),
-      summaryKo: `로컬 ComfyUI(${httpUrl})에서 과금 0원으로 렌더링을 마쳤습니다(시드 ${workflow.seed}).`,
-      guidanceKo: "생성된 시드와 ControlNet 설정을 유지한 채 다음 컷으로 이어서 작업할 수 있습니다.",
+      summaryKo: `로컬 ComfyUI(${httpUrl})에서 과금 0원으로 렌더링을 마쳤어요(시드 ${workflow.seed}).`,
+      guidanceKo: "생성된 시드와 ControlNet 설정을 유지한 채 다음 컷으로 이어서 작업할 수 있어요.",
       completedAtIso: nowIso,
     });
   } catch {

@@ -67,8 +67,8 @@ export function inspectCharacterPoseRuntime(source: CharacterPoseRuntimeSource |
   return {
     supported: Boolean(source?.humanoid.getNormalizedBoneNode("hips")) && effectors.length > 0,
     effectors,
-    reason: !source ? "정규화된 VRM 사람형 뼈대가 필요합니다. 일반 GLB와 비인간형 모델은 지원하지 않습니다."
-      : !source.humanoid.getNormalizedBoneNode("hips") || effectors.length === 0 ? "골반과 팔 또는 다리의 상부·하부·끝 관절이 연결된 사람형 뼈대가 필요합니다." : null,
+    reason: !source ? "정규화된 VRM 사람형 뼈대가 필요해요. 일반 GLB와 비인간형 모델은 지원하지 않아요."
+      : !source.humanoid.getNormalizedBoneNode("hips") || effectors.length === 0 ? "골반과 팔 또는 다리의 상부·하부·끝 관절이 연결된 사람형 뼈대가 필요해요." : null,
   };
 }
 
@@ -125,7 +125,7 @@ export function characterPoseEulerBones(pose: CharacterPoseDocumentV3): Readonly
 export function resolveCharacterPoseRuntimeV3(source: CharacterPoseRuntimeSource, pose: CharacterPoseDocumentV3): CharacterPoseDocumentV3 {
   validateCharacterPoseDocumentV3(pose);
   for (const name of Object.keys(pose.bones)) {
-    if (!isStudioHumanoidBoneName(name)) throw new Error(`${name}: 정규화된 사람형 뼈대의 관절만 복원할 수 있습니다.`);
+    if (!isStudioHumanoidBoneName(name)) throw new Error(`${name}: 정규화된 사람형 뼈대의 관절만 복원할 수 있어요.`);
   }
   const bones: Record<string, CharacterQuaternion> = {};
   // 이전 V3의 손 모양은 recipe가 소유한다. 명시된 손가락만 새 포즈 원본으로 복원한다.
@@ -133,12 +133,12 @@ export function resolveCharacterPoseRuntimeV3(source: CharacterPoseRuntimeSource
   for (const name of names) {
     const rotation = pose.bones[name];
     const node = source.humanoid.getNormalizedBoneNode(name);
-    if (rotation && !node) throw new Error(`${name}: 현재 모델에 저장된 관절이 없습니다. 같은 뼈대의 모델을 불러와 주세요.`);
+    if (rotation && !node) throw new Error(`${name}: 현재 모델에 저장된 관절이 없어요. 같은 뼈대의 모델을 불러와 주세요.`);
     if (!node) continue;
     if (rotation) { bones[name] = rotation; continue; }
     const rest = source.humanoid.normalizedRestPose?.[name]?.rotation;
     if (!rest || rest.length !== 4 || !rest.every(Number.isFinite) || Math.hypot(...rest) < 1e-8) {
-      throw new Error(`${name}: 생략된 관절을 복원할 정규화 rest 회전을 확인할 수 없습니다. 원본은 보존됩니다.`);
+      throw new Error(`${name}: 생략된 관절을 복원할 정규화 rest 회전을 확인할 수 없어요. 원본은 보존돼요.`);
     }
     const normalized = new Quaternion(rest[0], rest[1], rest[2], rest[3]).normalize();
     bones[name] = quaternion(normalized);
@@ -239,7 +239,7 @@ export function solveCharacterPoseRuntimeV3(input: {
 }) {
   const pose = validateCharacterPoseDocumentV3(input.pose);
   const capability = inspectCharacterPoseRuntime(input.source);
-  if (!capability.supported) throw new Error(capability.reason ?? "지원하지 않는 사람형 뼈대입니다.");
+  if (!capability.supported) throw new Error(capability.reason ?? "지원하지 않는 사람형 뼈대예요.");
   const rig = detachedRig(input.source);
   const selected = new Set(input.selectedRegions ?? ALL_REGIONS);
   const locked = new Set(pose.fixedControllers.filter((item) => item.lockRotation).map((item) => item.bone));
@@ -311,7 +311,7 @@ export function solveCharacterPoseRuntimeV3(input: {
     if (effector.weight <= 0) continue;
     if (!key) {
       unresolvedEffectors = true;
-      warnings.push(`${effector.bone}: 지원하지 않는 위치 제어 관절입니다.`);
+      warnings.push(`${effector.bone}: 지원하지 않는 위치 제어 관절이에요.`);
       continue;
     }
     const [upperName, lowerName, endName] = CHAINS[key];
@@ -319,7 +319,7 @@ export function solveCharacterPoseRuntimeV3(input: {
     if (!upper || !lower || !end || !selectedBone(upperName) || !selectedBone(lowerName)) {
       if (end) maximumError = Math.max(maximumError, end.getWorldPosition(new Vector3()).distanceTo(new Vector3(...effector.target)));
       else unresolvedEffectors = true;
-      warnings.push(`${effector.bone}: 선택하지 않았거나 잠긴 관절은 보존했습니다.`); continue;
+      warnings.push(`${effector.bone}: 선택하지 않았거나 잠긴 관절은 보존했어요.`); continue;
     }
     const target = end.getWorldPosition(new Vector3()).lerp(new Vector3(...effector.target), effector.pinned ? 1 : effector.weight);
     const start = upper.getWorldPosition(new Vector3());
@@ -330,7 +330,7 @@ export function solveCharacterPoseRuntimeV3(input: {
     if (solved.degenerate) {
       unresolvedEffectors = true;
       maximumError = Math.max(maximumError, tip.distanceTo(new Vector3(...effector.target)));
-      warnings.push(`${key}: 길이가 없는 관절은 보정할 수 없습니다.`); continue;
+      warnings.push(`${key}: 길이가 없는 관절은 보정할 수 없어요.`); continue;
     }
     aimBone(upper, lower, new Vector3(...solved.joint));
     clampBone(upperName, upper, lower); rig.update();
@@ -339,7 +339,7 @@ export function solveCharacterPoseRuntimeV3(input: {
     if (effector.rotation && selectedBone(endName)) end.quaternion.set(...effector.rotation).normalize();
     const error = end.getWorldPosition(new Vector3()).distanceTo(new Vector3(...effector.target));
     maximumError = Math.max(maximumError, error);
-    if (error > 0.01) warnings.push(`${key}: 관절 한계 또는 도달 거리로 ${error.toFixed(3)}m 오차가 남았습니다.`);
+    if (error > 0.01) warnings.push(`${key}: 관절 한계 또는 도달 거리로 ${error.toFixed(3)}m 오차가 남았어요.`);
   }
   if (input.distributeTwist !== false) {
     distributeRigTwist(rig, selectedBone, warnings);

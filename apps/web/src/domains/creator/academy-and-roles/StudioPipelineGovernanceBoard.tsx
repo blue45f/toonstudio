@@ -209,8 +209,8 @@ export function StudioPipelineGovernanceBoard({
               <div>
                 <h3 className="arc-section-title">한국 실무 10단계 컷 분업 파이프라인 · 바통 게이트</h3>
                 <p className="arc-meta">
-                  현재 컷 <strong className="arc-num">{effectiveCut10Record.cutId}</strong> — 선화 열린 틈새 0건·Rights BOM 통과 시
-                  이전 공정 레이어가 자동 잠금(`locked: true`)되고 외주 3.3%(10원 미만 절사) 원고료가 확정됩니다.
+                  현재 컷 <strong className="arc-num">{effectiveCut10Record.cutId}</strong>: 선화에 열린 틈새가 없고 Rights BOM을 통과하면
+                  이전 공정 레이어가 자동으로 잠기고(`locked: true`) 외주 원고료(3.3% 공제, 10원 미만 절사)가 확정돼요.
                 </p>
               </div>
               <div className="arc-chip-row" role="group" aria-label="파이프라인 공정 기준 선택">
@@ -274,7 +274,7 @@ export function StudioPipelineGovernanceBoard({
             <div className="arc-actions">
               <button type="button" data-testid="pipeline-10stage-handoff-btn" disabled={!cut10Eval.canHandoff} onClick={handleOneClick10StageHandoff} className="arc-btn arc-btn-primary">
                 <CheckCircle2 size={16} aria-hidden="true" />
-                원클릭 10단계 바통 인계
+                10단계 바통 인계
                 <ArrowRight size={15} aria-hidden="true" />
               </button>
             </div>
@@ -309,8 +309,8 @@ export function StudioPipelineGovernanceBoard({
             <div>
               <h3 className="arc-section-title">8단계 웹툰 표준 분업 파이프라인 · 컷 바통 터치</h3>
               <p className="arc-meta">
-                현재 컷 <strong className="arc-num">{cutState.cutId}</strong> — 공정을 통과하면 이전 공정 레이어는
-                Read-Only 자동 잠금되고 다음 담당 공정만 즉시 개방됩니다.
+                현재 컷 <strong className="arc-num">{cutState.cutId}</strong>: 공정을 통과하면 이전 공정 레이어는
+                읽기 전용으로 잠기고, 다음 담당 공정만 바로 열려요.
               </p>
             </div>
             <div className="arc-chip-row" role="group" aria-label="파이프라인 공정 기준 선택">
@@ -353,7 +353,7 @@ export function StudioPipelineGovernanceBoard({
           <div className="arc-section-head">
             <div>
               <h3 className="arc-section-title">자동 검수 게이트 ({currentStageSpec.labelKo})</h3>
-              <p className="arc-meta">레이어 명명·해상도·닫힌 영역·바이블 팔레트·Rights BOM 0건이 모두 통과해야 인계됩니다.</p>
+              <p className="arc-meta">레이어 이름, 해상도, 닫힌 영역, 바이블 팔레트, Rights BOM 미해결 0건을 모두 통과해야 인계돼요.</p>
             </div>
             <span data-testid="pipeline-gate-score" className={gateEval.passed ? "arc-pill arc-pill-good arc-num" : "arc-pill arc-pill-bad arc-num"}>
               {gateEval.passed ? "인계 가능" : "차단됨"} · {gateEval.scorePercent}%
@@ -380,7 +380,7 @@ export function StudioPipelineGovernanceBoard({
           <div className="arc-actions">
             <button type="button" data-testid="pipeline-oneclick-handoff-btn" disabled={!gateEval.canOneClickHandoff} onClick={handleOneClickBatonTouch} className="arc-btn arc-btn-primary">
               <CheckCircle2 size={16} aria-hidden="true" />
-              원클릭 바통 터치 인계
+              바통 터치 인계
               <ArrowRight size={15} aria-hidden="true" />
             </button>
           </div>
@@ -427,7 +427,7 @@ export function StudioPipelineGovernanceBoard({
         <div className="arc-section-head">
           <div>
             <h3 className="arc-section-title">7단계 규모별 워크스페이스 · 팀 · 클래스 · 연합 거버넌스</h3>
-            <p className="arc-meta">1인 솔로부터 동아리 릴레이·학원 클래스·30인+ 에이전시·스튜디오 간 연합 룸까지 조직 규모에 맞춰 권한과 UI 복잡도를 자동 조율합니다.</p>
+            <p className="arc-meta">1인 작가부터 동아리 릴레이, 학원 클래스, 30인 이상 에이전시, 스튜디오 연합 룸까지 조직 규모에 맞춰 권한과 화면 복잡도를 자동으로 맞춰요.</p>
           </div>
           <span className="arc-pill arc-pill-accent">{activeTier.headcountLabelKo}</span>
         </div>
@@ -518,7 +518,7 @@ export function StudioPipelineGovernanceBoard({
         <div className="arc-section-head">
           <div>
             <h3 className="arc-section-title">컷당 · 공정당 원고료 자동 정산 원장 (합성 예시)</h3>
-            <p className="arc-meta">게이트 승인 완료 지급액과 검수 대기액을 분리 집계합니다.</p>
+            <p className="arc-meta">게이트 승인 완료 지급액과 검수 대기액을 분리 집계해요.</p>
           </div>
           <Wallet size={16} aria-hidden="true" />
         </div>

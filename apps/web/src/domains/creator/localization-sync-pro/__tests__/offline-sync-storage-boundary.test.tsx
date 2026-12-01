@@ -76,7 +76,7 @@ describe("동기화 샘플의 제품 저장 권위 분리", () => {
     expect(within(section).getByText("4건")).toBeTruthy();
     fireEvent.click(within(section).getByRole("button", { name: "오프라인 전환" }));
     fireEvent.click(within(section).getByRole("button", { name: "시연 동기화" }));
-    await waitFor(() => expect(within(section).getByRole("status").textContent).toContain("화면을 닫으면 사라집니다"));
+    await waitFor(() => expect(within(section).getByRole("status").textContent).toContain("화면을 닫으면 사라져요"));
     fireEvent.click(within(section).getByRole("button", { name: "온라인 복귀" }));
     fireEvent.click(within(section).getByRole("button", { name: "시연 동기화" }));
     await waitFor(() => expect(within(section).getByRole("status").textContent).toContain("메모리 동기화 시연: 반영 4건"));

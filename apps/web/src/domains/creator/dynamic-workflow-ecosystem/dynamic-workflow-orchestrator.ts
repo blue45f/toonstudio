@@ -113,14 +113,14 @@ export function validateAndSortWorkflowDag(nodes: readonly DynamicWorkflowNode[]
   const nodeMap = new Map<string, DynamicWorkflowNode>();
   const errors: string[] = [];
   for (const node of nodes) {
-    if (nodeMap.has(node.id)) errors.push(`중복 노드 ID가 감지되었습니다: ${node.id}`);
+    if (nodeMap.has(node.id)) errors.push(`중복 노드 ID가 감지됐어요: ${node.id}`);
     else nodeMap.set(node.id, node);
   }
   if (errors.length > 0) return { valid: false, status: "duplicate-node-id", orderedNodeIds: [], executionWaves: [], waveByNodeId: {}, cyclePath: [], errors };
 
   for (const node of nodes) {
     for (const depId of node.dependsOn) {
-      if (!nodeMap.has(depId)) errors.push(`노드 '${node.id}'가 존재하지 않는 선행 노드 '${depId}'를 참조합니다.`);
+      if (!nodeMap.has(depId)) errors.push(`노드 '${node.id}'가 존재하지 않는 선행 노드 '${depId}'를 참조해요.`);
     }
   }
   if (errors.length > 0) return { valid: false, status: "missing-dependency", orderedNodeIds: [], executionWaves: [], waveByNodeId: {}, cyclePath: [], errors };
@@ -161,7 +161,7 @@ export function validateAndSortWorkflowDag(nodes: readonly DynamicWorkflowNode[]
 
   if (orderedNodeIds.length !== nodes.length) {
     const cyclePath = findCyclePath(nodes);
-    return { valid: false, status: "cycle-detected", orderedNodeIds: [], executionWaves: [], waveByNodeId: {}, cyclePath, errors: [`순환 의존성이 감지되었습니다: ${cyclePath.join(" -> ")}`] };
+    return { valid: false, status: "cycle-detected", orderedNodeIds: [], executionWaves: [], waveByNodeId: {}, cyclePath, errors: [`순환 의존성이 감지됐어요: ${cyclePath.join(" -> ")}`] };
   }
   return { valid: true, status: "ok", orderedNodeIds, executionWaves, waveByNodeId, cyclePath: [], errors: [] };
 }
@@ -393,7 +393,7 @@ export function executeDynamicWorkflowDag(input: ExecuteDynamicWorkflowInput): D
 export const DYNAMIC_WORKFLOW_TEMPLATES: Readonly<Record<DynamicWorkflowTemplateId, DynamicWorkflowTemplate>> = {
   "novel-comics-full": {
     id: "novel-comics-full", nameKo: "노블코믹스 풀 파이프라인 (9단계)", nameEn: "Novel-Comics Full Pipeline (9 Stages)",
-    summaryKo: "원천 각본 파싱부터 콘티·드로잉·QA·Jira/Slack 결재·다국어 TMS·C2PA 7대 플랫폼 출고·OTIO 쇼츠·CP 정산까지 단일 DAG로 실행합니다.",
+    summaryKo: "원천 각본 파싱부터 콘티·드로잉·QA·Jira/Slack 결재·다국어 TMS·C2PA 7대 플랫폼 출고·OTIO 쇼츠·CP 정산까지 단일 DAG로 실행해요.",
     summaryEn: "End-to-end 9-stage DAG from novel script parsing through QA, Jira/Slack sign-off, TMS, C2PA 7-platform delivery, OTIO shorts, and CP ERP settlement.",
     defaultFlags: { enableTms: true, enableOtioShorts: true },
     nodes: [
@@ -410,7 +410,7 @@ export const DYNAMIC_WORKFLOW_TEMPLATES: Readonly<Record<DynamicWorkflowTemplate
   },
   "byot-hybrid-review-publish": {
     id: "byot-hybrid-review-publish", nameKo: "BYOT 하이브리드 검수·출고 (4단계)", nameEn: "BYOT Hybrid Review & Publish (4 Stages)",
-    summaryKo: "외부 클립스튜디오(.psd) 원고를 그대로 유지하면서 비출력 레드라인·자동 QA·Slack 결재·C2PA 출고만 유연하게 연결합니다.",
+    summaryKo: "외부 클립스튜디오(.psd) 원고를 그대로 유지하면서 비출력 레드라인·자동 QA·Slack 결재·C2PA 출고만 유연하게 연결해요.",
     summaryEn: "Keep drawing in Clip Studio (.psd) while bridging non-print redlines, Auto-QA, Slack sign-off, and C2PA platform delivery.",
     defaultFlags: {},
     nodes: [
@@ -422,7 +422,7 @@ export const DYNAMIC_WORKFLOW_TEMPLATES: Readonly<Record<DynamicWorkflowTemplate
   },
   "bg3d-moving-toon": {
     id: "bg3d-moving-toon", nameKo: "3D 배경 + 무빙툰 제작 (4단계)", nameEn: "3D BG + Moving-Toon Production (4 Stages)",
-    summaryKo: "Blender 실시간 카메라·태양광 라이브링크에서 NPR 색감/하프톤·XPBD 천/머리카락 물리·OTIO 무빙툰까지 원스톱 동기화합니다.",
+    summaryKo: "Blender 실시간 카메라·태양광 라이브링크에서 NPR 색감/하프톤·XPBD 천/머리카락 물리·OTIO 무빙툰까지 원스톱 동기화해요.",
     summaryEn: "Sync Blender LiveLink camera/sun into NPR halftone matching, XPBD cloth/hair simulation, and OTIO moving-toon export.",
     defaultFlags: {},
     nodes: [

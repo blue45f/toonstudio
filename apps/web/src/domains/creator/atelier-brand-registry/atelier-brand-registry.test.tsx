@@ -51,7 +51,7 @@ describe("고정 기준 스냅샷 범위", () => {
       },
     });
     expect(exportBrandGovernanceMarkdown()).toContain("고정 스냅샷");
-    expect(exportBrandGovernanceMarkdown()).toContain("실시간 저장소 스캔이나 파일 변경을 실행하지 않습니다");
+    expect(exportBrandGovernanceMarkdown()).toContain("실시간 저장소 스캔이나 파일 변경을 실행하지 않아요");
   });
 
   it("화면에서 입력 문자열 검사와 기준 자료를 구분하고 임시 입력 보관을 안내한다", () => {

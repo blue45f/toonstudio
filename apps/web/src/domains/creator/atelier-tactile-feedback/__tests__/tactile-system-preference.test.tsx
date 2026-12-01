@@ -111,7 +111,7 @@ it("초기화 콜백은 초기 모드와 초기화된 입력·시스템 모션 �
 it("UI·접근성 이름·JSON은 고정 면적 목표와 타이머 표시 시연을 실제 저장과 구분한다", () => {
   installMotionPreference(false);
   render(<StudioImmersiveFeedbackHudPanel />);
-  expect(screen.getByTestId("tactile-preview-scope").textContent).toContain("실제 원고 편집·실행취소·OPFS 저장은 수행하지 않습니다");
+  expect(screen.getByTestId("tactile-preview-scope").textContent).toContain("원고 편집이나 실행 취소, OPFS 저장은 하지 않아요");
   expect(screen.getByTestId("tactile-live-canvas-svg").getAttribute("aria-label")).toContain("고정 레이아웃 목표 96%·실측 전");
   expect(screen.getByTestId("tactile-svg-opfs-dot").textContent).toBe("OPFS 저장 완료 표시 예시");
   fireEvent.click(screen.getByTestId("tactile-action-opfs-save"));

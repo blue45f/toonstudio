@@ -509,8 +509,8 @@ describe("Wave 38F — StudioBrush3dExtremePanel UI 상호작용 및 Calm Atelie
     // 1) 완전 무인자(Props 없음) 단독 렌더링 검증
     render(createElement(StudioBrush3dExtremePanel));
     expect(screen.getByTestId("studio-brush-3d-extreme-panel").getAttribute("aria-label")).toContain("실제 3D 씬과 원고에 미반영");
-    expect(screen.getByText(/합성 얼굴·가상 깊이\(pseudoDepth\)/)).toBeTruthy();
-    expect(screen.getByText(/실제 3D 씬을 베이크하거나 원고·모델에 반영하지 않습니다/)).toBeTruthy();
+    expect(screen.getByText(/합성 얼굴, 가상 깊이\(pseudoDepth\)/)).toBeTruthy();
+    expect(screen.getByText(/실제 3D 씬을 굽거나 원고와 모델에 반영하지는 않아요/)).toBeTruthy();
     cleanup();
 
     // 2) 콜백 연동 및 전체 UI 상호작용 검증

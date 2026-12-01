@@ -18,7 +18,7 @@ export const BALLOON_MAX_CHARS = 42;
 export const CUT_BALLOON_WARNING_MIN = 4;
 export const OPENING_HOOK_CUT_COUNT = 3;
 export const MIN_THUMBNAIL_TITLE_PX = 10;
-export const HEURISTIC_DISCLAIMER_KO = "모든 점수는 실측 독자 로그가 아닌 규칙 기반 휴리스틱 추정치입니다. 플랫폼 크기·대비 근사·배지 배치는 예시이며 현행 공식 규격을 확인하지 않습니다.";
+export const HEURISTIC_DISCLAIMER_KO = "모든 점수는 실측 독자 로그가 아닌 규칙 기반 휴리스틱 추정치예요. 플랫폼 크기·대비 근사·배지 배치는 예시이며 현행 공식 규격을 확인하지 않아요.";
 export const HEURISTIC_DISCLAIMER_EN = "All hook, drop-off risk, and thumbnail attention scores are rule-based heuristic estimates, not measured reader telemetry. Platform sizes, contrast approximations and badge placement are examples, not current platform requirements.";
 
 export type CutEmotionState = "neutral" | "curious" | "tense" | "shock" | "anger" | "warmth" | "sorrow" | "resolve";
@@ -213,7 +213,7 @@ const mkC = (id: string, labelKo: string, labelEn: string, role: CutNarrativeRol
 
 const DEFAULT_EPISODE_PRESET: EpisodeHookPreset = {
   id: "overloaded-opening", labelKo: "대사 벽·정체 오프닝 (진단 연습)", labelEn: "Dialogue Wall & Flat Opening",
-  descriptionKo: "초반 3컷 감정·행동 정체와 42자 초과 말풍선·4개 과밀 컷·약한 엔딩이 포함된 초고입니다.",
+  descriptionKo: "초반 3컷 감정·행동 정체와 42자 초과 말풍선·4개 과밀 컷·약한 엔딩이 포함된 초고예요.",
   descriptionEn: "Draft featuring flat opening 3 cuts, a >42-char speech wall, a 4-balloon cut, and a soft ending.",
   episodeTitle: "EP.01 계약의 밤 (초고)",
   cuts: [
@@ -231,7 +231,7 @@ export const EPISODE_HOOK_PRESETS: readonly EpisodeHookPreset[] = [
   DEFAULT_EPISODE_PRESET,
   {
     id: "tight-action-hook", labelKo: "고흡인력 3컷 훅 · 반전 엔딩 (권장)", labelEn: "Tight 3-Cut Hook & Cliffhanger",
-    descriptionKo: "초반 3컷 내 감정·행동 전환, 42자 이하 간결 대사, 강렬한 말미 클리프행어 기준안입니다.",
+    descriptionKo: "초반 3컷 내 감정·행동 전환, 42자 이하 간결 대사, 강렬한 말미 클리프행어 기준안이에요.",
     descriptionEn: "Recommended pacing with dynamic opening shifts, concise balloons, and a sharp cliffhanger.",
     episodeTitle: "EP.01 계약의 밤 (개정안)",
     cuts: [
@@ -243,7 +243,7 @@ export const EPISODE_HOOK_PRESETS: readonly EpisodeHookPreset[] = [
   },
   {
     id: "mystery-cliffhanger", labelKo: "미스터리 심리전 · 말미 긴장 점검", labelEn: "Mystery Tension & Ending Audit",
-    descriptionKo: "초반 3컷은 매끄럽고 4컷 편지 대사가 과밀한 미스터리 클리프행어 예시입니다.",
+    descriptionKo: "초반 3컷은 매끄럽고 4컷 편지 대사가 과밀한 미스터리 클리프행어 예시예요.",
     descriptionEn: "Smooth opening mystery with an overlong letter balloon and question cliffhanger.",
     episodeTitle: "EP.04 사라진 초대장",
     cuts: [
@@ -289,7 +289,7 @@ const mkWarn = (
 export function analyzeEpisodeHookAndDensity(options: AnalyzeEpisodeHookOptions): EpisodeHookDensityAnalysis {
   assertEpisodeCuts(options.cuts);
   requireFinitePacing([options.maxCharsPerBalloon ?? BALLOON_MAX_CHARS, options.balloonWarningThreshold ?? CUT_BALLOON_WARNING_MIN]);
-  if ((options.episodeTitle?.length ?? 0) > 4096) throw new RangeError("회차 제목 상한은 4096자입니다.");
+  if ((options.episodeTitle?.length ?? 0) > 4096) throw new RangeError("회차 제목 상한은 4096자예요.");
   const maxCharsPerBalloon = Math.min(256, Math.max(12, Math.floor(options.maxCharsPerBalloon ?? BALLOON_MAX_CHARS)));
   const balloonWarningThreshold = Math.min(32, Math.max(2, Math.floor(options.balloonWarningThreshold ?? CUT_BALLOON_WARNING_MIN)));
   const episodeTitle = options.episodeTitle?.trim() || "회차 초고";
@@ -323,7 +323,7 @@ export function analyzeEpisodeHookAndDensity(options: AnalyzeEpisodeHookOptions)
         splitSuggestions.push({
           id: nextSuggestionId(`split-${cut.id}-${balloon.id}`), cutIndex: index, cutId: cut.id, balloonId: balloon.id,
           reason: "balloon-over-42-chars", originalText: balloon.text, suggestedChunks, recommendedCutSplitIndex: null,
-          adviceKo: `${index + 1}컷 '${balloon.speaker}' 말풍선이 ${charCount}자(${maxCharsPerBalloon}자 초과)입니다. ${suggestedChunks.length}개 말풍선으로 분할하세요.`,
+          adviceKo: `${index + 1}컷 '${balloon.speaker}' 말풍선이 ${charCount}자로 ${maxCharsPerBalloon}자를 넘어요. 말풍선 ${suggestedChunks.length}개로 나누세요.`,
           adviceEn: `Cut ${index + 1} '${balloon.speaker}' balloon has ${charCount} chars (limit ${maxCharsPerBalloon}). Split into ${suggestedChunks.length} bubbles.`,
         });
       }
@@ -339,7 +339,7 @@ export function analyzeEpisodeHookAndDensity(options: AnalyzeEpisodeHookOptions)
         id: nextSuggestionId(`split-cut-${cut.id}`), cutIndex: index, cutId: cut.id, balloonId: null,
         reason: "cut-over-4-balloons", originalText: null, suggestedChunks: [], recommendedCutSplitIndex: splitPoint,
         sourceBalloons: cut.balloons.map(({ id, speaker, kind, text }) => ({ id, speaker, kind, text })),
-        adviceKo: `${index + 1}컷에 말풍선이 ${balloonAudits.length}개 몰려 있습니다. 1~${splitPoint}번 유지, ${splitPoint + 1}~${balloonAudits.length}번은 반응 컷으로 분리하세요.`,
+        adviceKo: `${index + 1}컷에 말풍선이 ${balloonAudits.length}개 몰려 있어요. 1~${splitPoint}번 유지, ${splitPoint + 1}~${balloonAudits.length}번은 반응 컷으로 분리하세요.`,
         adviceEn: `Cut ${index + 1} packs ${balloonAudits.length} balloons. Keep 1-${splitPoint} and move ${splitPoint + 1}-${balloonAudits.length} to a reaction cut.`,
       });
     }
@@ -367,7 +367,7 @@ export function analyzeEpisodeHookAndDensity(options: AnalyzeEpisodeHookOptions)
   if (overlongIdx.length > 0) {
     warnings.push(mkWarn("dialogue-wall-balloon-length", overlongIdx.some((i) => i < OPENING_HOOK_CUT_COUNT) ? "critical" : "warn", overlongIdx,
       `대사 벽 경고 · 말풍선 ${maxCharsPerBalloon}자 초과 (${overlongBalloonCount}건)`, `Dialogue Wall · Balloons Over ${maxCharsPerBalloon} Chars (${overlongBalloonCount})`,
-      `${overlongIdx.map((i) => `${i + 1}컷`).join(", ")}에서 단일 말풍선이 ${maxCharsPerBalloon}자를 넘어 모바일 가독성이 떨어집니다.`,
+      `${overlongIdx.map((i) => `${i + 1}컷`).join(", ")}에서 단일 말풍선이 ${maxCharsPerBalloon}자를 넘어 모바일 가독성이 떨어져요.`,
       `Single balloons exceed ${maxCharsPerBalloon} chars in ${overlongIdx.map((i) => `Cut ${i + 1}`).join(", ")}.`,
       "분할 제안 초안을 적용해 1말풍선 28~36자 이내로 호흡을 나누세요.", "Apply the split draft to keep each balloon within 28-36 characters."));
   }
@@ -375,7 +375,7 @@ export function analyzeEpisodeHookAndDensity(options: AnalyzeEpisodeHookOptions)
   if (overcrowdedIdx.length > 0) {
     warnings.push(mkWarn("dialogue-wall-balloon-count", overcrowdedIdx.some((i) => i < OPENING_HOOK_CUT_COUNT) ? "critical" : "warn", overcrowdedIdx,
       `대사 벽 경고 · 컷당 말풍선 ${balloonWarningThreshold}개 이상 (${overcrowdedCutCount}컷)`, `Dialogue Wall · ${balloonWarningThreshold}+ Balloons Per Cut (${overcrowdedCutCount} cuts)`,
-      `${overcrowdedIdx.map((i) => `${i + 1}컷`).join(", ")}에 말풍선이 ${balloonWarningThreshold}개 이상 집중되어 여백이 막힙니다.`,
+      `${overcrowdedIdx.map((i) => `${i + 1}컷`).join(", ")}에 말풍선이 ${balloonWarningThreshold}개 이상 집중되어 여백이 막혀요.`,
       `${overcrowdedIdx.map((i) => `Cut ${i + 1}`).join(", ")} crowd ${balloonWarningThreshold}+ balloons into one frame.`,
       "대화를 2~3개 단위로 끊고 인물 표정·손동작 반응 컷을 사이에 삽입하세요.", "Break banter into 2-3 bubbles per cut and insert a reaction beat."));
   }
@@ -398,30 +398,30 @@ export function analyzeEpisodeHookAndDensity(options: AnalyzeEpisodeHookOptions)
   if (openingSlice.length < OPENING_HOOK_CUT_COUNT) {
     warnings.push(mkWarn("insufficient-opening-cuts", "info", openingSlice.map((c) => c.index),
       "오프닝 컷 수 부족 (3컷 미만)", "Fewer Than 3 Opening Cuts",
-      `현재 ${openingSlice.length}컷만 입력되어 초반 3컷 흡인력 패턴을 완전 판별하기 어렵습니다.`, `Only ${openingSlice.length} cut(s) provided; add cuts to evaluate the 3-cut opening hook.`,
+      `현재 ${openingSlice.length}컷만 입력되어 초반 3컷 흡인력 패턴을 완전 판별하기 어려워요.`, `Only ${openingSlice.length} cut(s) provided; add cuts to evaluate the 3-cut opening hook.`,
       "최소 3컷 이상의 오프닝 시퀀스를 입력해 감정·행동 전환을 점검하세요.", "Add at least 3 opening cuts to check emotion and action progression."));
   } else {
     if (!hasEmotionChange && !hasActionChange) {
       warnings.push(mkWarn("opening-hook-stagnant", "critical", [0, 1, 2],
         "초반 3컷 흡인력 정체 · 감정 및 행동 변화 부재", "Stagnant Opening 3 Cuts · No Emotion or Action Shift",
-        "1~3컷이 동일한 감정과 정적 행동에 머물러 초반 이탈 위험이 높게 추정됩니다.", "Cuts 1-3 stay locked in one emotion with no action shift, elevating estimated drop-off risk.",
+        "1~3컷이 동일한 감정과 정적 행동에 머물러 초반 이탈 위험이 높게 추정돼요.", "Cuts 1-3 stay locked in one emotion with no action shift, elevating estimated drop-off risk.",
         "2컷에 사건 촉발 동작을 넣고 3컷에서 긴장·충격 등 감정 낙차를 명확히 주세요.", "Add a clear action trigger in Cut 2 and shift emotion sharply in Cut 3."));
     } else {
       if (!hasEmotionChange) {
         warnings.push(mkWarn("opening-flat-emotion", "warn", [0, 1, 2], "초반 3컷 감정 변화 부재", "Flat Emotion Across Opening 3 Cuts",
-          `1~3컷 모두 동일 감정(${openingSlice[0]?.emotion ?? "neutral"})에 머물러 몰입 곡선이 평탄합니다.`, "Cuts 1-3 remain on a single emotional beat without contrast.",
+          `1~3컷 모두 동일 감정(${openingSlice[0]?.emotion ?? "neutral"})에 머물러 몰입 곡선이 평탄해요.`, "Cuts 1-3 remain on a single emotional beat without contrast.",
           "3컷 내에 호기심 → 긴장 같은 최소 1회 이상의 감정 전환을 배치하세요.", "Place at least one clear emotional shift within the first 3 cuts."));
       }
       if (!hasActionChange) {
         warnings.push(mkWarn("opening-static-action", "warn", [0, 1, 2], "초반 3컷 행동·사건 변화 부재", "Static Action Across Opening 3 Cuts",
-          "오프닝 3컷 동안 눈에 띄는 행동 변화나 사건 촉발이 약해 스크롤 추진력이 떨어집니다.", "Little physical action or plot motion occurs across the first 3 cuts.",
+          "오프닝 3컷 동안 눈에 띄는 행동 변화나 사건 촉발이 약해 스크롤 추진력이 떨어져요.", "Little physical action or plot motion occurs across the first 3 cuts.",
           "정적인 설명 컷 대신 동작·사건 촉발 컷을 2~3컷에 배치하세요.", "Replace static talking heads with a concrete visual action in Cut 2 or Cut 3."));
       }
     }
     if (openingDialogueWallCount > 0) {
       warnings.push(mkWarn("opening-dialogue-wall", "critical", openingSlice.filter((c) => c.hasDialogueWall).map((c) => c.index),
         `초반 3컷 내 대사 벽 감지 (${openingDialogueWallCount}컷)`, `Dialogue Wall Inside Opening 3 Cuts (${openingDialogueWallCount})`,
-        "회차 진입 3컷 안에 과밀 대사가 나타나면 첫 화면 이탈 위험이 크게 높아집니다.", "Dense text walls within the first 3 cuts strongly increase estimated early drop-off.",
+        "회차 진입 3컷 안에 과밀 대사가 나타나면 첫 화면 이탈 위험이 크게 높아져요.", "Dense text walls within the first 3 cuts strongly increase estimated early drop-off.",
         "초반 3컷 설명을 시각 묘사로 바꾸고 1말풍선 30자 안팎으로 압축하세요.", "Convert early exposition into visual beats and trim bubbles near 30 chars."));
     }
   }
@@ -451,7 +451,7 @@ export function analyzeEpisodeHookAndDensity(options: AnalyzeEpisodeHookOptions)
   cliffhangerScore = clamp(cliffhangerScore, 0, 100);
   const cliffhangerVerdict: "strong" | "moderate" | "weak" = cliffhangerScore >= 76 ? "strong" : cliffhangerScore >= 56 ? "moderate" : "weak";
   const cliffhangerPrescriptionKo = cliffhangerVerdict === "strong"
-    ? "말미 긴장도와 다음 화 유도 훅이 안정적으로 형성되어 있습니다."
+    ? "말미 긴장도와 다음 화 유도 훅이 안정적으로 형성되어 있어요."
     : "마지막 컷에 미결 질문·반전 클로즈업을 배치하고 직전 컷 대비 긴장도를 +10 이상 끌어올리세요.";
   const cliffhangerPrescriptionEn = cliffhangerVerdict === "strong"
     ? "Closing tension and next-episode hook are clearly established."
@@ -460,7 +460,7 @@ export function analyzeEpisodeHookAndDensity(options: AnalyzeEpisodeHookOptions)
   if (lastCut && cliffhangerVerdict === "weak") {
     warnings.push(mkWarn("weak-cliffhanger-ending", "warn", [lastCut.index],
       `클리프행어 말미 긴장도 부족 (${cliffhangerScore}점)`, `Weak Cliffhanger Ending (${cliffhangerScore}/100)`,
-      `마지막 ${lastCut.index + 1}컷 긴장도(${closingTension})와 말미 훅(${endingHookKind})이 다음 화 전환 동기를 충분히 만들지 못합니다.`,
+      `마지막 ${lastCut.index + 1}컷 긴장도(${closingTension})와 말미 훅(${endingHookKind})이 다음 화 전환 동기를 충분히 만들지 못해요.`,
       `Final Cut ${lastCut.index + 1} tension (${closingTension}) and hook (${endingHookKind}) lack next-episode pull.`,
       cliffhangerPrescriptionKo, cliffhangerPrescriptionEn));
   }
@@ -595,18 +595,18 @@ export function evaluateThumbnailOnPlatform(
     const eyeOv = intersectionArea(p.rect, projectedEyeBandRect);
     if (eyeOv > 0) {
       const r = round2(eyeOv / eyeArea);
-      badgeCollisions.push({ badge: p.badge, corner: p.corner, target: "eyes", severity: "critical", overlapRatio: r, badgeRect: p.rect, messageKo: `${cKo} '${p.badge}' 배지가 인물 눈 영역(${Math.round(r * 100)}%)을 가립니다.`, messageEn: `${cEn} '${p.badge}' badge obscures eyes (${Math.round(r * 100)}%).` });
+      badgeCollisions.push({ badge: p.badge, corner: p.corner, target: "eyes", severity: "critical", overlapRatio: r, badgeRect: p.rect, messageKo: `${cKo} '${p.badge}' 배지가 인물 눈 영역(${Math.round(r * 100)}%)을 가려요.`, messageEn: `${cEn} '${p.badge}' badge obscures eyes (${Math.round(r * 100)}%).` });
     } else {
       const faceOv = intersectionArea(p.rect, projectedFaceRect);
       if (faceOv > 0 && faceOv / faceArea >= 0.04) {
         const r = round2(faceOv / faceArea);
-        badgeCollisions.push({ badge: p.badge, corner: p.corner, target: "face", severity: "warn", overlapRatio: r, badgeRect: p.rect, messageKo: `${cKo} '${p.badge}' 배지가 인물 얼굴 상단(${Math.round(r * 100)}%)과 겹칩니다.`, messageEn: `${cEn} '${p.badge}' badge overlaps face (${Math.round(r * 100)}%).` });
+        badgeCollisions.push({ badge: p.badge, corner: p.corner, target: "face", severity: "warn", overlapRatio: r, badgeRect: p.rect, messageKo: `${cKo} '${p.badge}' 배지가 인물 얼굴 상단(${Math.round(r * 100)}%)과 겹쳐요.`, messageEn: `${cEn} '${p.badge}' badge overlaps face (${Math.round(r * 100)}%).` });
       }
     }
     const titleOv = intersectionArea(p.rect, projectedTitleRect);
     if (titleOv > 0) {
       const r = round2(titleOv / titleArea);
-      badgeCollisions.push({ badge: p.badge, corner: p.corner, target: "title", severity: "critical", overlapRatio: r, badgeRect: p.rect, messageKo: `${cKo} '${p.badge}' 배지가 타이틀 영역(${Math.round(r * 100)}%)을 가립니다.`, messageEn: `${cEn} '${p.badge}' badge collides with title (${Math.round(r * 100)}%).` });
+      badgeCollisions.push({ badge: p.badge, corner: p.corner, target: "title", severity: "critical", overlapRatio: r, badgeRect: p.rect, messageKo: `${cKo} '${p.badge}' 배지가 타이틀 영역(${Math.round(r * 100)}%)을 가려요.`, messageEn: `${cEn} '${p.badge}' badge collides with title (${Math.round(r * 100)}%).` });
     }
   }
 
@@ -655,9 +655,9 @@ export function compareThumbnailCandidates(options: CompareThumbnailCandidatesOp
   const winner: "A" | "B" | "tie" = rawDelta > 0 ? "A" : rawDelta < 0 ? "B" : "tie";
   const scoreDelta = round1(Math.abs(rawDelta));
   const winnerSummaryKo = winner === "tie"
-    ? `후보 A와 후보 B가 3종 플랫폼 평균 ${aggregateScoreA}점으로 동점입니다(규칙 기반 추정).`
-    : winner === "A" ? `후보 A가 3종 플랫폼 평균 ${aggregateScoreA}점으로 후보 B(${aggregateScoreB}점)보다 +${scoreDelta}점 우세합니다(규칙 기반 추정).`
-      : `후보 B가 3종 플랫폼 평균 ${aggregateScoreB}점으로 후보 A(${aggregateScoreA}점)보다 +${scoreDelta}점 우세합니다(규칙 기반 추정).`;
+    ? `후보 A와 후보 B가 3종 플랫폼 평균 ${aggregateScoreA}점으로 동점이에요(규칙 기반 추정).`
+    : winner === "A" ? `후보 A가 3종 플랫폼 평균 ${aggregateScoreA}점으로 후보 B(${aggregateScoreB}점)보다 +${scoreDelta}점 우세해요(규칙 기반 추정).`
+      : `후보 B가 3종 플랫폼 평균 ${aggregateScoreB}점으로 후보 A(${aggregateScoreA}점)보다 +${scoreDelta}점 우세해요(규칙 기반 추정).`;
   const winnerSummaryEn = winner === "tie"
     ? `Candidate A and B tie at ${aggregateScoreA}/100 across all 3 platforms (rule-based heuristic).`
     : winner === "A" ? `Candidate A leads at ${aggregateScoreA}/100 vs Candidate B (${aggregateScoreB}/100, +${scoreDelta} pts, heuristic).`

@@ -131,7 +131,7 @@ async function executePhase6EcosystemEngine<TSchema extends z.ZodTypeAny>(params
       modelUsed: "local-deterministic",
       usage: EMPTY_ASSIST_TOKEN_USAGE,
       estimatedCostUsd: 0,
-      fallbackReason: "사용할 수 있는 AI 경로가 없어 결정적 로컬 폴백 엔진을 사용했습니다.",
+      fallbackReason: "사용할 수 있는 AI 경로가 없어 결정적 로컬 폴백 엔진을 사용했어요.",
     };
     return makeEnvelope(fallbackReport, "local-fallback", meta);
   }
@@ -193,7 +193,7 @@ export function buildLocalNovelAiMultiCharVibeReport(
   const genre = cleanSingleLineText(input.genre ?? "판타지 액션", 40) || "판타지 액션";
 
   return {
-    sceneCompositionSummaryKo: `${protagonist}(좌측 전경 X:0.06~0.46)과 ${partner}(우측 중경 X:0.54~0.94)의 바운딩박스를 물리적으로 격리하여 다중 인물 머리색·의상 속성 혼선(Attribute Bleeding)을 원천 차단한 ${genre} 투샷 구도입니다.`,
+    sceneCompositionSummaryKo: `${protagonist}(좌측 전경 X:0.06~0.46)과 ${partner}(우측 중경 X:0.54~0.94)의 바운딩박스를 물리적으로 격리하여 다중 인물 머리색·의상 속성 혼선(Attribute Bleeding)을 원천 차단한 ${genre} 투샷 구도예요.`,
     attributeBleedingZeroGuarantee: true,
     spatialOverlapRatioPct: 0,
     characterRegions: [
@@ -245,7 +245,7 @@ export function buildLocalMangaFlowIdentityVerificationReport(
   return {
     averageArcFaceScore: 0.93,
     identityPassRatePct: 100,
-    diffSenseiAdapterSummaryKo: `Grounding DINO 얼굴 바운딩박스 검출 + ArcFace 임베딩 코사인 유사도 평균 0.93으로 ${protagonist}·${partner}의 다중 컷 얼굴·복장 동일성을 100% 통과했으며, 화자 입 좌표를 향해 말풍선 꼬리 벡터를 정밀 정렬했습니다.`,
+    diffSenseiAdapterSummaryKo: `Grounding DINO 얼굴 바운딩박스 검출 + ArcFace 임베딩 코사인 유사도 평균 0.93으로 ${protagonist}·${partner}의 다중 컷 얼굴·복장 동일성을 100% 통과했으며, 화자 입 좌표를 향해 말풍선 꼬리 벡터를 정밀 정렬했어요.`,
     cutAudits: [
       { cutNumber: 1, speakerName: protagonist, groundingDinoFaceBox: { x: 0.24, y: 0.22, w: 0.26, h: 0.28 }, arcFaceSimilarityScore: 0.95, mllmIdentityAdapterWeight: 0.88, outfitContinuityPass: true, balloonAnchorXY: { x: 0.18, y: 0.1 }, speakerMouthTargetXY: { x: 0.36, y: 0.38 }, correctivePromptKo: `${protagonist} 안면 특징점(눈매·턱선) 및 왼쪽 어깨 견장 디테일 유지 양호` },
       { cutNumber: 2, speakerName: partner, groundingDinoFaceBox: { x: 0.58, y: 0.26, w: 0.24, h: 0.26 }, arcFaceSimilarityScore: 0.92, mllmIdentityAdapterWeight: 0.9, outfitContinuityPass: true, balloonAnchorXY: { x: 0.78, y: 0.12 }, speakerMouthTargetXY: { x: 0.68, y: 0.41 }, correctivePromptKo: `${partner} 은발 레이어드 컷 및 붉은 망토 브로치 좌우 반전 방지 락 적용` },
@@ -285,7 +285,7 @@ export function buildLocalGlimnaviColorHintReport(
   return {
     closeGapTolerancePx: 5,
     coloringTimeSavedEstPct: 79,
-    humanInTheLoopGuideKo: `선화 레이어의 미세 끊김 구간을 5px Close-Gap 허용치로 자동 봉합한 뒤, ${protagonist}·${partner}의 주요 파츠에 브러시 컬러 힌트 스트로크 4개를 배치해 밑색·앰비언트 오클루전·셀 그림자·림라이트를 번짐 없이 분리 채색합니다.`,
+    humanInTheLoopGuideKo: `선화 레이어의 미세 끊김 구간을 5px Close-Gap 허용치로 자동 봉합한 뒤, ${protagonist}·${partner}의 주요 파츠에 브러시 컬러 힌트 스트로크 4개를 배치해 밑색·앰비언트 오클루전·셀 그림자·림라이트를 번짐 없이 분리 채색해요.`,
     hintStrokes: [
       { strokeId: "hint-skin-main", targetRegionLabelKo: `${protagonist} 안면 및 목 피부 베이스`, targetLayer: "base-flat", hexColor: "#FDE6D8", brushRadiusPx: 14, strokePathNormalized: { startX: 0.32, startY: 0.24, endX: 0.36, endY: 0.31 }, leakPreventionConfidence: 0.98 },
       { strokeId: "hint-coat-main", targetRegionLabelKo: `${protagonist} 흑색 롱코트 메인 파츠`, targetLayer: "base-flat", hexColor: "#1E293B", brushRadiusPx: 22, strokePathNormalized: { startX: 0.26, startY: 0.48, endX: 0.38, endY: 0.74 }, leakPreventionConfidence: 0.96 },
@@ -323,9 +323,9 @@ export function buildLocalSnaptoon3dEnvironmentShaderReport(
   const genre = cleanSingleLineText(input.genre ?? "판타지 액션", 40) || "판타지 액션";
 
   return {
-    masterEnvironmentSummaryKo: `${genre} 장르에 맞춘 에이콘3D(ACON3D) 배경 에셋과 스냅툰(Snaptoon) 실시간 툰셰이더 프리셋을 결합하여, 시간대별 태양광 방위각·창문 발광(Window Glow)·수심 안개(Depth Fog)와 2D 캐릭터 신장(178cm) 원근 매칭을 자동 동기화했습니다.`,
+    masterEnvironmentSummaryKo: `${genre} 장르에 맞춘 에이콘3D(ACON3D) 배경 소재와 스냅툰(Snaptoon) 실시간 툰셰이더 프리셋을 결합하여, 시간대별 태양광 방위각·창문 발광(Window Glow)·수심 안개(Depth Fog)와 2D 캐릭터 신장(178cm) 원근 매칭을 자동 동기화했어요.`,
     sketchupToSnaptoonBridgeNoteKo:
-      "스케치업(.skp) 레이어 태그에서 유리창 재질을 자동 분리해 야간 Window Glow 채널에 연결하고, 그림자 경계선 경도(Hardness)를 0.82로 고정해 2D 셀 작화와 이질감을 없앱니다.",
+      "스케치업(.skp) 레이어 태그에서 유리창 재질을 자동 분리해 야간 Window Glow 채널에 연결하고, 그림자 경계선 경도(Hardness)를 0.82로 고정해 2D 셀 작화와 이질감을 없애요.",
     cutEnvironments: [
       { cutNumber: 1, acon3dAssetPackKo: "ACON3D 황궁 대성당 & 고딕 회랑 풀패키지", savedCameraBookmarkId: "cam-cathedral-low-wide-24mm", timeOfDayPreset: "sunset-golden", sunAzimuthDeg: 245, sunElevationDeg: 18, toonShadowHardness: 0.82, windowGlowIntensity: 0.65, bloomIntensity: 0.42, depthFogDensity: 0.24, characterHeadHeightMatchCm: 180, compositingTipKo: "스테인드글라스 투과광 레이어를 Screen 45%로 캐릭터 어깨 외곽에 클리핑" },
       { cutNumber: 2, acon3dAssetPackKo: "ACON3D 지하 봉인 제단 & 고대 유적 던전", savedCameraBookmarkId: "cam-altar-dutch-tilt-35mm", timeOfDayPreset: "dungeon-torch", sunAzimuthDeg: 120, sunElevationDeg: -10, toonShadowHardness: 0.88, windowGlowIntensity: 0.85, bloomIntensity: 0.58, depthFogDensity: 0.46, characterHeadHeightMatchCm: 172, compositingTipKo: "제단 하단 청색 발광(Glow)과 깊이 안개(Depth Fog)로 전경 인물 실루엣 분리" },
@@ -364,7 +364,7 @@ export function buildLocalNovelAdaptationAndIpExpansionReport(
   return {
     storyArchetype: "regression-revenge",
     overallProseCompressionPct: 74,
-    narrativePacingVerdictKo: `원작 웹소설의 장문 내면 독백을 74% 압축하여 'Show, Don't Tell' 시각 액션 비트로 전환했으며, 회귀 복수극 아키타입에 맞춰 3컷 이내 초반 훅과 클리프행어 여백(1,100px)을 배치했습니다.`,
+    narrativePacingVerdictKo: `원작 웹소설의 장문 내면 독백을 74% 압축하여 'Show, Don't Tell' 시각 액션 비트로 전환했으며, 회귀 복수극 아키타입에 맞춰 3컷 이내 초반 훅과 클리프행어 여백(1,100px)을 배치했어요.`,
     adaptedBeats: [
       { beatNumber: 1, originalProseSummaryKo: `${protagonist}이 과거 배신당했던 기억을 떠올리며 속으로 분노를 삼키는 3문단 독백`, visualShowDontTellActionKo: `부서진 회중시계를 쥔 ${protagonist}의 손등 핏줄 익스트림 클로즈업과 차갑게 가라앉은 눈빛`, adaptedBubbleDialogueKo: "이번 생엔, 단 한 명도 놓치지 않는다.", monologueCompressionPct: 78, recommendedScrollGapPx: 420 },
       { beatNumber: 2, originalProseSummaryKo: `${partner}이 ${protagonist}의 달라진 기세를 느끼고 경계하며 마력을 끌어올리는 묘사`, visualShowDontTellActionKo: `${partner}의 발밑에서 퍼져 나가는 푸른 마법진 파동과 바람에 흩날리는 망토 로우앵글`, adaptedBubbleDialogueKo: "당신… 내가 알던 그 사람이 아니군요.", monologueCompressionPct: 70, recommendedScrollGapPx: 1100 },
@@ -408,7 +408,7 @@ export function buildLocalToonCrafterInbetweenAndStitchReport(
   return {
     totalStitchedHeightPx: 9_600,
     zeroBubbleSliceGuarantee: true,
-    productionSummaryKo: `ToonCrafter 키프레임 보간과 AniDoc 컬러 전파 락으로 ${protagonist}의 발도술 액션 중간 동화 8프레임을 일관된 채색으로 생성하고, Krita AI Diffusion 아웃페인팅 및 Comistitch 여백(Gutter) 안전 분할선으로 말풍선 잘림 0건을 보장했습니다.`,
+    productionSummaryKo: `ToonCrafter 키프레임 보간과 AniDoc 컬러 전파 락으로 ${protagonist}의 발도술 액션 중간 동화 8프레임을 일관된 채색으로 생성하고, Krita AI Diffusion 아웃페인팅 및 Comistitch 여백(Gutter) 안전 분할선으로 말풍선 잘림 0건을 보장했어요.`,
     inbetweenBridges: [
       { bridgeId: "bridge-slash-01", startKeyframeCut: 1, endKeyframeCut: 2, inbetweenFrameCount: 8, motionCurveType: "impact-snap", anidocColorReferenceLock: true, occlusionRepairGuideKo: `${protagonist}의 오른팔 뒤로 가려지는 망토 안감 영역을 AniDoc 턴어라운드 컬러 시트 기준으로 복원` },
       { bridgeId: "bridge-camera-pan-02", startKeyframeCut: 2, endKeyframeCut: 3, inbetweenFrameCount: 6, motionCurveType: "ease-in-out", anidocColorReferenceLock: true, occlusionRepairGuideKo: "배경 기둥 패럴랙스 이동 시 발생하는 외곽선 끊김을 Krita ControlNet Lineart로 보정" },
@@ -449,7 +449,7 @@ export function buildLocalAsymmetricCostumePropWoundLedgerReport(
   return {
     chiralityConsistencyScore: 99,
     zeroMirrorFlipGuarantee: true,
-    ledgerSummaryKo: `${protagonist}·${partner}의 신체 해부학적 좌우(Anatomical L/R) 기준 흉터·견장·검집 위치와 손 대비 무기 그립 비례, 전투 중 발생한 의상 파손·혈흔의 컷간 누적 상태를 고정하여 AI 생성 시 흔히 발생하는 좌우 반전 작붕을 원천 차단했습니다.`,
+    ledgerSummaryKo: `${protagonist}·${partner}의 신체 해부학적 좌우(Anatomical L/R) 기준 흉터·견장·검집 위치와 손 대비 무기 그립 비례, 전투 중 발생한 의상 파손·혈흔의 컷간 누적 상태를 고정하여 AI 생성 시 흔히 발생하는 좌우 반전 작붕을 원천 차단했어요.`,
     ledgerItems: [
       { itemId: "asym-scar-01", characterName: protagonist, anatomicalAnchorSide: "anatomical-left", featureCategory: "facial-scar-mole", canonicalSpecKo: `${protagonist} 왼쪽 눈썹 위에서 광대까지 이어지는 사선 자상 흉터와 왼쪽 귀 은색 피어싱`, weaponToHandScaleRatio: "N/A (안면 고정 랜드마크)", mirrorFlipRiskWarningKo: "우측 측면 앵글(Right Profile) 촬영 시 흉터가 오른쪽 눈에 그려지지 않도록 가림 처리 필수", activeFromCutToCut: "Cut 1 ~ 전체 회차 영구 유지", persistencePromptLock: "scar strictly on character's anatomical left eyebrow, never mirrored to right eye" },
       { itemId: "asym-weapon-02", characterName: protagonist, anatomicalAnchorSide: "anatomical-right", featureCategory: "weapon-scabbard-grip", canonicalSpecKo: "오른손 주 파지 흑철 장검(검집은 왼쪽 허리 패용), 검자루(Hilt) 길이 28cm / 검신 폭 4.5cm 고정", weaponToHandScaleRatio: "손바닥 폭(9cm) 대비 검자루 3.1배 · 검신 길이 신장의 0.62배 고정", mirrorFlipRiskWarningKo: "발도 후 클로즈업 컷에서 검집이 오른쪽 허리로 이동하거나 왼손잡이로 반전되는 현상 차단", activeFromCutToCut: "Cut 1 ~ Cut 12", persistencePromptLock: "right-handed sword grip, scabbard anchored on left hip, fixed hilt-to-hand ratio 3.1:1" },
@@ -487,7 +487,7 @@ export function buildLocalCameraAxisEyelineHeightLockReport(
   return {
     canonicalHeightDeltaCm: 16,
     axis180ViolationCount: 0,
-    spatialContinuitySummaryKo: `2인 대치 씬 전체에서 180도 액션 축(Action Axis) Side-A를 엄격히 고수하여 화면 좌측=${protagonist}(184cm), 우측=${partner}(168cm)의 위치·시선 교환 벡터(좌→우 하향 -8°, 우→좌 상향 +8°)와 신장 차이(16cm)를 원근 소실점에 맞춰 동기화했습니다.`,
+    spatialContinuitySummaryKo: `2인 대치 씬 전체에서 180도 액션 축(Action Axis) Side-A를 엄격히 고수하여 화면 좌측=${protagonist}(184cm), 우측=${partner}(168cm)의 위치·시선 교환 벡터(좌→우 하향 -8°, 우→좌 상향 +8°)와 신장 차이(16cm)를 원근 소실점에 맞춰 동기화했어요.`,
     cutAxisAudits: [
       { cutNumber: 1, cameraSideOfAxis: "axis-side-A-standard", leftScreenCharacter: protagonist, rightScreenCharacter: partner, eyelineVectorMatchPass: true, heightDeltaApparentCm: 16, horizonLineRatioY: 0.48, spatialCorrectionGuideKo: `아이레벨(Y:0.48) 투샷에서 ${partner}의 정수리가 ${protagonist}의 눈썹 높이에 오도록 신장 차 16cm 고정` },
       { cutNumber: 2, cameraSideOfAxis: "axis-side-A-standard", leftScreenCharacter: protagonist, rightScreenCharacter: partner, eyelineVectorMatchPass: true, heightDeltaApparentCm: 19, horizonLineRatioY: 0.28, spatialCorrectionGuideKo: `로우앵글(Y:0.28) 오버더숄더 컷에서 원근 과장으로 전경 ${protagonist} 어깨 너머 ${partner}가 위압감 있게 내려다보이는 시선각 보정` },
@@ -524,7 +524,7 @@ export function buildLocalCrossCutColorScriptAlbedoLockReport(
   return {
     maxDeltaEDrift: 1.4,
     albedoConsistencyPass: true,
-    sceneLightingKelvinsSummaryKo: `야간 청색 달빛(4,100K)과 마법진 역광 환경에서도 ${protagonist}·${partner}의 고유 피부톤·머리색(Albedo HEX)이 회색빛으로 탁해지거나 컷마다 채도가 널뛰지 않도록 Delta-E 오차 1.4 이내로 고정했습니다.`,
+    sceneLightingKelvinsSummaryKo: `야간 청색 달빛(4,100K)과 마법진 역광 환경에서도 ${protagonist}·${partner}의 고유 피부톤·머리색(Albedo HEX)이 회색빛으로 탁해지거나 컷마다 채도가 널뛰지 않도록 Delta-E 오차 1.4 이내로 고정했어요.`,
     colorLocks: [
       { characterOrPropName: protagonist, partLabelKo: "안면 피부 베이스 (Cool Ivory Albedo)", albedoBaseHex: "#FCE7DC", shadowMultiplyHex: "#C99E93", lightingKelvinK: 4100, renderedApparentHex: "#DFD2D8", deltaEDriftTolerance: 1.5 },
       { characterOrPropName: partner, partLabelKo: "시그니처 실버 헤어 & 크림슨 망토", albedoBaseHex: "#E2E8F0", shadowMultiplyHex: "#94A3B8", lightingKelvinK: 4100, renderedApparentHex: "#CBD5E1", deltaEDriftTolerance: 1.8 },
@@ -561,7 +561,7 @@ export function buildLocalMicroExpressionActingContinuityReport(
   return {
     emotionalContinuityScore: 98,
     zeroWhiplashGuarantee: true,
-    actingArcSummaryKo: `컷마다 표정이 갑자기 무표정으로 초기화되거나 과장된 AI 표정으로 튀는 현상(Emotional Whiplash)을 막기 위해, FACS 안면 근육 유닛(AU)과 동공 수축률·눈썹 긴장도의 컷간 감정 관성(Emotional Inertia)을 정밀 연결했습니다.`,
+    actingArcSummaryKo: `컷마다 표정이 갑자기 무표정으로 초기화되거나 과장된 AI 표정으로 튀는 현상(Emotional Whiplash)을 막기 위해, FACS 안면 근육 유닛(AU)과 동공 수축률·눈썹 긴장도의 컷간 감정 관성(Emotional Inertia)을 정밀 연결했어요.`,
     microExpressionBeats: [
       { cutNumber: 1, characterName: protagonist, facsActionUnits: "AU4(미간 수축) + AU7(눈꺼풀 긴장) + AU24(입술 굳게 다묾)", pupilConstrictionLevel: "contracted-rage", browTensionPct: 82, gazeTrajectoryKo: "하단 검 끝에서 정면 상대의 미간으로 15° 급격히 치켜뜨는 시선", emotionalInertiaNoteKo: "이전 컷의 배신감 충격이 식지 않은 채 차가운 살의로 응축되는 전환", actingPromptLock: "subtle furrowed brow AU4, tightened lower eyelids AU7, pressed lips, constricted pupils, cold suppressed fury" },
       { cutNumber: 2, characterName: partner, facsActionUnits: "AU1+2(안쪽 눈썹 미세 거상) + AU5(상안검 확장) + AU17(턱 끝 미세 떨림)", pupilConstrictionLevel: "trembling-grief", browTensionPct: 68, gazeTrajectoryKo: `${protagonist}의 눈을 마주보다가 죄책감에 0.5초간 좌하단으로 흔들리는 시선`, emotionalInertiaNoteKo: "단호한 방어 태세 이면에 숨겨진 동요가 눈가 미세 떨림으로 잔류", actingPromptLock: "micro-trembling pupils, slightly raised inner brows AU1, guarded yet conflicted expression, no exaggerated smiling" },

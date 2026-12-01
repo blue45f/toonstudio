@@ -167,7 +167,7 @@ export function PuppetWarpStudioPanel({
     const firstActive = nextPins.find((pin) => !pin.locked) ?? nextPins[0];
     if (firstActive) setSelectedPinId(firstActive.id);
     const label = presetMeta ? pick(presetMeta.nameKo, presetMeta.nameEn) : presetId;
-    commitPins(nextPins, pick(`"${label}" 웹툰 포즈 프리셋을 적용했습니다.`, `Applied "${label}" pose preset.`), presetId);
+    commitPins(nextPins, pick(`"${label}" 웹툰 포즈 프리셋을 적용했어요.`, `Applied "${label}" pose preset.`), presetId);
   };
 
   const handleReset = () => {
@@ -175,7 +175,7 @@ export function PuppetWarpStudioPanel({
     setSelectedPinId(restored[0]?.id ?? "");
     setAddPinMode(false);
     setDraggingPinId(null);
-    commitPins(restored, pick("모든 핀과 메쉬 변형을 초기 휴식 자세로 되돌렸습니다.", "Reset all pins and mesh deformation to rest pose."), null);
+    commitPins(restored, pick("모든 핀과 메쉬 변형을 초기 휴식 자세로 되돌렸어요.", "Reset all pins and mesh deformation to rest pose."), null);
   };
 
   const handleAddPinAt = (x: number, y: number) => {
@@ -187,7 +187,7 @@ export function PuppetWarpStudioPanel({
     setNextCustomIndex((count) => count + 1);
     setSelectedPinId(newId);
     setAddPinMode(false);
-    commitPins([...pins, created], pick(`${newLabel} (${rx}, ${ry})을 추가했습니다.`, `Added ${newLabel} at (${rx}, ${ry}).`), null);
+    commitPins([...pins, created], pick(`${newLabel} (${rx}, ${ry})을 추가했어요.`, `Added ${newLabel} at (${rx}, ${ry}).`), null);
   };
 
   const handleQuickAddPin = () => {
@@ -200,7 +200,7 @@ export function PuppetWarpStudioPanel({
     updateSinglePin(
       pin.id,
       (item) => ({ ...item, locked: nextLocked, targetX: nextLocked ? item.restX : item.targetX, targetY: nextLocked ? item.restY : item.targetY, rotationDeg: nextLocked ? 0 : item.rotationDeg }),
-      nextLocked ? pick(`"${pin.label}" 핀을 기준 위치에 잠갔습니다.`, `Locked "${pin.label}" to its rest anchor.`) : pick(`"${pin.label}" 핀 잠금을 해제했습니다.`, `Unlocked "${pin.label}" for editing.`),
+      nextLocked ? pick(`"${pin.label}" 핀을 기준 위치에 잠갔어요.`, `Locked "${pin.label}" to its rest anchor.`) : pick(`"${pin.label}" 핀 잠금을 해제했어요.`, `Unlocked "${pin.label}" for editing.`),
     );
   };
 
@@ -208,7 +208,7 @@ export function PuppetWarpStudioPanel({
     if (pins.length <= 1) return;
     const remaining = pins.filter((item) => item.id !== pin.id);
     if (selectedPinId === pin.id) setSelectedPinId(remaining[0]?.id ?? "");
-    commitPins(remaining, pick(`"${pin.label}" 핀을 삭제했습니다.`, `Removed "${pin.label}".`), null);
+    commitPins(remaining, pick(`"${pin.label}" 핀을 삭제했어요.`, `Removed "${pin.label}".`), null);
   };
 
   const clientToStage = (clientX: number, clientY: number): MeshVertex2D | null => {
@@ -227,7 +227,7 @@ export function PuppetWarpStudioPanel({
     event.stopPropagation();
     setSelectedPinId(pin.id);
     if (pin.locked) {
-      setStatusNotice(pick(`"${pin.label}" 핀은 잠겨 있어 이동할 수 없습니다.`, `"${pin.label}" is locked and cannot be moved.`));
+      setStatusNotice(pick(`"${pin.label}" 핀은 잠겨 있어 이동할 수 없어요.`, `"${pin.label}" is locked and cannot be moved.`));
       return;
     }
     setDraggingPinId(pin.id);
@@ -238,7 +238,7 @@ export function PuppetWarpStudioPanel({
     const targetPin = pins.find((item) => item.id === draggingPinId);
     if (!targetPin || targetPin.locked) return;
     const pt = clientToStage(event.clientX, event.clientY);
-    if (pt) updateSinglePin(draggingPinId, (item) => ({ ...item, targetX: pt.x, targetY: pt.y }), pick(`"${targetPin.label}" 위치를 (${pt.x}, ${pt.y})으로 이동했습니다.`, `Moved "${targetPin.label}" to (${pt.x}, ${pt.y}).`));
+    if (pt) updateSinglePin(draggingPinId, (item) => ({ ...item, targetX: pt.x, targetY: pt.y }), pick(`"${targetPin.label}" 위치를 (${pt.x}, ${pt.y})으로 이동했어요.`, `Moved "${targetPin.label}" to (${pt.x}, ${pt.y}).`));
   };
 
   const handlePinKeyDown = (event: KeyboardEvent<SVGGElement>, pin: PuppetWarpPin) => {
@@ -255,7 +255,7 @@ export function PuppetWarpStudioPanel({
     event.preventDefault();
     const nx = roundTenth(clampValue(pin.targetX + delta[0], 0, safeW));
     const ny = roundTenth(clampValue(pin.targetY + delta[1], 0, safeH));
-    updateSinglePin(pin.id, (item) => ({ ...item, targetX: nx, targetY: ny }), pick(`"${pin.label}" 핀을 키보드로 이동했습니다.`, `Nudged "${pin.label}" via keyboard.`));
+    updateSinglePin(pin.id, (item) => ({ ...item, targetX: nx, targetY: ny }), pick(`"${pin.label}" 핀을 키보드로 이동했어요.`, `Nudged "${pin.label}" via keyboard.`));
   };
 
   const activePresetMeta = activePreset ? PUPPET_WARP_PRESETS.find((item) => item.id === activePreset) : undefined;
@@ -271,7 +271,7 @@ export function PuppetWarpStudioPanel({
             <h2 id={`${uid}-title`} className="text-sm font-bold tracking-tight text-fg">{pick("2D 퍼펫 변형 (MLS 강체 메쉬)", "2D Puppet Warp (MLS Rigid Mesh)")}</h2>
           </div>
           <p className="text-xs text-fg-2">
-            {pick("SIGGRAPH 2006 Moving Least Squares 강체 수식으로 관절 꺾임·전단 왜곡 없이 웹툰 포즈를 조정합니다.", "Deform webtoon poses cleanly with SIGGRAPH 2006 Moving Least Squares rigid mesh constraints.")}
+            {pick("SIGGRAPH 2006 Moving Least Squares 강체 수식으로 관절 꺾임·전단 왜곡 없이 웹툰 포즈를 조정해요.", "Deform webtoon poses cleanly with SIGGRAPH 2006 Moving Least Squares rigid mesh constraints.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -312,7 +312,7 @@ export function PuppetWarpStudioPanel({
       <div className="space-y-1.5">
         <div className="flex items-center gap-1.5 text-xs font-semibold text-fg-2">
           <Sparkles className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-          <span>{pick("웹툰 포즈 원클릭 프리셋 (4종)", "Webtoon One-Click Pose Presets")}</span>
+          <span>{pick("웹툰 포즈 프리셋 (4종)", "Webtoon One-Click Pose Presets")}</span>
         </div>
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {PUPPET_WARP_PRESETS.map((preset) => (
@@ -419,9 +419,9 @@ export function PuppetWarpStudioPanel({
                   </button>
                 </div>
               </div>
-              <SliderRow id={`${uid}-pin-x`} label={pick("수평 위치 X", "Target X")} valueText={`${(selectedPin.locked ? selectedPin.restX : selectedPin.targetX).toFixed(1)}px`} inputTestId="puppet-pin-x-slider" min={0} max={safeW} step={1} disabled={selectedPin.locked} value={selectedPin.locked ? selectedPin.restX : selectedPin.targetX} onChange={(next) => updateSinglePin(selectedPin.id, (item) => ({ ...item, targetX: next }), pick(`"${selectedPin.label}" X 좌표를 조정했습니다.`, `Adjusted "${selectedPin.label}" X position.`))} />
-              <SliderRow id={`${uid}-pin-y`} label={pick("수직 위치 Y", "Target Y")} valueText={`${(selectedPin.locked ? selectedPin.restY : selectedPin.targetY).toFixed(1)}px`} inputTestId="puppet-pin-y-slider" min={0} max={safeH} step={1} disabled={selectedPin.locked} value={selectedPin.locked ? selectedPin.restY : selectedPin.targetY} onChange={(next) => updateSinglePin(selectedPin.id, (item) => ({ ...item, targetY: next }), pick(`"${selectedPin.label}" Y 좌표를 조정했습니다.`, `Adjusted "${selectedPin.label}" Y position.`))} />
-              <SliderRow id={`${uid}-pin-rot`} label={pick("핀 회전 각도", "Pin Rotation")} valueText={`${selectedPin.locked ? 0 : selectedPin.rotationDeg}°`} valueTestId="puppet-pin-rotation-value" inputTestId="puppet-pin-rotation-slider" min={-180} max={180} step={1} disabled={selectedPin.locked} value={selectedPin.locked ? 0 : selectedPin.rotationDeg} onChange={(next) => updateSinglePin(selectedPin.id, (item) => ({ ...item, rotationDeg: next }), pick(`"${selectedPin.label}" 회전을 ${next}°로 설정했습니다.`, `Rotated "${selectedPin.label}" to ${next}°.`))} />
+              <SliderRow id={`${uid}-pin-x`} label={pick("수평 위치 X", "Target X")} valueText={`${(selectedPin.locked ? selectedPin.restX : selectedPin.targetX).toFixed(1)}px`} inputTestId="puppet-pin-x-slider" min={0} max={safeW} step={1} disabled={selectedPin.locked} value={selectedPin.locked ? selectedPin.restX : selectedPin.targetX} onChange={(next) => updateSinglePin(selectedPin.id, (item) => ({ ...item, targetX: next }), pick(`"${selectedPin.label}" X 좌표를 조정했어요.`, `Adjusted "${selectedPin.label}" X position.`))} />
+              <SliderRow id={`${uid}-pin-y`} label={pick("수직 위치 Y", "Target Y")} valueText={`${(selectedPin.locked ? selectedPin.restY : selectedPin.targetY).toFixed(1)}px`} inputTestId="puppet-pin-y-slider" min={0} max={safeH} step={1} disabled={selectedPin.locked} value={selectedPin.locked ? selectedPin.restY : selectedPin.targetY} onChange={(next) => updateSinglePin(selectedPin.id, (item) => ({ ...item, targetY: next }), pick(`"${selectedPin.label}" Y 좌표를 조정했어요.`, `Adjusted "${selectedPin.label}" Y position.`))} />
+              <SliderRow id={`${uid}-pin-rot`} label={pick("핀 회전 각도", "Pin Rotation")} valueText={`${selectedPin.locked ? 0 : selectedPin.rotationDeg}°`} valueTestId="puppet-pin-rotation-value" inputTestId="puppet-pin-rotation-slider" min={-180} max={180} step={1} disabled={selectedPin.locked} value={selectedPin.locked ? 0 : selectedPin.rotationDeg} onChange={(next) => updateSinglePin(selectedPin.id, (item) => ({ ...item, rotationDeg: next }), pick(`"${selectedPin.label}" 회전을 ${next}°로 설정했어요.`, `Rotated "${selectedPin.label}" to ${next}°.`))} />
             </div>
           ) : null}
         </div>

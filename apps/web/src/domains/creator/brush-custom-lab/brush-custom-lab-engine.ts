@@ -373,21 +373,21 @@ function readFiniteInRange(rec: Record<string, unknown>, key: string, min: numbe
 /** `.tsbrush.json` 문자열을 스키마·범위·SHA-256 핑거프린트까지 엄격 검증해 복원한다. */
 export function importCustomBrushFromTsBrushJson(rawJson: string): TsBrushImportResult {
   if (typeof rawJson !== "string" || rawJson.length === 0) {
-    return { ok: false, errorCode: "INVALID_JSON", messageKo: "비어 있는 .tsbrush.json 입력입니다.", messageEn: "Empty .tsbrush.json input." };
+    return { ok: false, errorCode: "INVALID_JSON", messageKo: "비어 있는 .tsbrush.json 입력이에요.", messageEn: "Empty .tsbrush.json input." };
   }
   if (rawJson.length > MAX_TSBRUSH_JSON_BYTES) {
-    return { ok: false, errorCode: "PAYLOAD_TOO_LARGE", messageKo: ".tsbrush.json 파일 크기가 128 KiB 제한을 초과했습니다.", messageEn: ".tsbrush.json exceeds the 128 KiB size limit." };
+    return { ok: false, errorCode: "PAYLOAD_TOO_LARGE", messageKo: ".tsbrush.json 파일 크기가 128 KiB 제한을 초과했어요.", messageEn: ".tsbrush.json exceeds the 128 KiB size limit." };
   }
   let parsed: unknown;
   try { parsed = JSON.parse(rawJson); } catch {
-    return { ok: false, errorCode: "INVALID_JSON", messageKo: "JSON 형식이 올바르지 않아 .tsbrush.json을 해석할 수 없습니다.", messageEn: "Malformed JSON in .tsbrush.json payload." };
+    return { ok: false, errorCode: "INVALID_JSON", messageKo: "JSON 형식이 올바르지 않아 .tsbrush.json을 해석할 수 없어요.", messageEn: "Malformed JSON in .tsbrush.json payload." };
   }
   if (
     !isPlainRecord(parsed) || parsed.format !== TSBRUSH_FORMAT_ID || parsed.schemaVersion !== TSBRUSH_SCHEMA_VERSION ||
     parsed.fingerprintAlgorithm !== TSBRUSH_FINGERPRINT_ALGO || typeof parsed.fingerprintSha256 !== "string" ||
     !/^[0-9a-f]{64}$/u.test(parsed.fingerprintSha256) || !isPlainRecord(parsed.recipe)
   ) {
-    return { ok: false, errorCode: "INVALID_SCHEMA", messageKo: "지원하지 않는 .tsbrush.json 스키마 또는 SHA-256 서명 형식입니다.", messageEn: "Unsupported .tsbrush.json schema or SHA-256 fingerprint format." };
+    return { ok: false, errorCode: "INVALID_SCHEMA", messageKo: "지원하지 않는 .tsbrush.json 스키마 또는 SHA-256 서명 형식이에요.", messageEn: "Unsupported .tsbrush.json schema or SHA-256 fingerprint format." };
   }
 
   const r = parsed.recipe;
@@ -414,7 +414,7 @@ export function importCustomBrushFromTsBrushJson(rawJson: string): TsBrushImport
     paperGrainStrength01 === null || dryOutRate01 === null || initialPaintLoad01 === null ||
     initialMoisture01 === null || kmMixStrength01 === null || wetEdgeBloom01 === null || taper01 === null || seed === null
   ) {
-    return { ok: false, errorCode: "INVALID_RECIPE", messageKo: "브러시 팁·용지·물리 파라미터 범위가 유효하지 않습니다.", messageEn: "Invalid brush tip, paper texture, or physical parameter range." };
+    return { ok: false, errorCode: "INVALID_RECIPE", messageKo: "브러시 팁·용지·물리 파라미터 범위가 유효하지 않아요.", messageEn: "Invalid brush tip, paper texture, or physical parameter range." };
   }
 
   const candidateRecipe = normalizeCustomBrushRecipe({
@@ -427,7 +427,7 @@ export function importCustomBrushFromTsBrushJson(rawJson: string): TsBrushImport
   if (actualFingerprint !== parsed.fingerprintSha256) {
     return {
       ok: false, errorCode: "FINGERPRINT_MISMATCH",
-      messageKo: "SHA-256 핑거프린트가 일치하지 않습니다(파일이 변조되었거나 파라미터가 임의 수정됨).",
+      messageKo: "SHA-256 핑거프린트가 일치하지 않아요(파일이 변조되었거나 파라미터가 임의 수정됨).",
       messageEn: "SHA-256 fingerprint mismatch (file was tampered with or modified).",
       expectedFingerprint: parsed.fingerprintSha256, actualFingerprint,
     };

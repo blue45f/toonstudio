@@ -61,7 +61,7 @@ export function applyCharacterSnapshotSteps(snapshot: CharacterHostSnapshot, ste
       }
       case "wardrobe-set": {
         const set = selectableWardrobeSetById(step.setId);
-        if (!set) throw new Error("옷 세트를 찾을 수 없습니다.");
+        if (!set) throw new Error("옷 세트를 찾을 수 없어요.");
         next = { ...next, wardrobe: applyWardrobeSet(set) }; break;
       }
       case "costume-visibility": break; // 원본 의상 선택은 절차형 의상 제거와 함께 계획된다.
@@ -71,7 +71,7 @@ export function applyCharacterSnapshotSteps(snapshot: CharacterHostSnapshot, ste
         ...Object.fromEntries(Object.entries(step.weights).map(([key, value]) => [key, Math.max(value, next.expressionWeights[key] ?? 0)])) } }; break;
       case "expression-preset": {
         const preset = EXPRESSION_PRESETS.find((item) => item.id === step.presetId);
-        if (!preset) throw new Error("표정 프리셋을 찾을 수 없습니다.");
+        if (!preset) throw new Error("표정 프리셋을 찾을 수 없어요.");
         next = { ...next, activeExpressionId: `preset:${preset.id}`, expressionWeights: { ...preset.weights } }; break;
       }
       case "pose-preset": next = { ...next, activePoseId: step.presetId }; break;
@@ -197,13 +197,13 @@ export function planCharacterDocumentSteps(document: CharacterDocumentV3, profil
   let pose = options.pose ?? document.pose;
   for (const step of steps) if (step.kind === "pose-preset") {
     const preset = findPoseById(step.presetId);
-    if (!preset) throw new Error("포즈 프리셋을 찾을 수 없습니다.");
+    if (!preset) throw new Error("포즈 프리셋을 찾을 수 없어요.");
     if (options.pose) {
-      if (options.pose.poseId !== step.presetId) throw new Error("계산한 포즈와 선택한 프리셋이 다릅니다.");
+      if (options.pose.poseId !== step.presetId) throw new Error("계산한 포즈와 선택한 프리셋이 달라요.");
       continue;
     }
     if (Object.values(preset.bones).some((bone) => bone?.direction)) {
-      throw new Error("방향을 사용하는 포즈는 현재 VRM 뼈대에서 계산한 결과가 필요합니다.");
+      throw new Error("방향을 사용하는 포즈는 현재 VRM 뼈대에서 계산한 결과가 필요해요.");
     }
     pose = { ...pose, poseId: step.presetId, source: "preset", root: { ...pose.root, position: [0, preset.yOffset ?? 0, 0] },
       bones: Object.fromEntries(Object.entries(preset.bones).map(([name, bone]) => {

@@ -254,7 +254,7 @@ export function planEpisodeSlices(
         code: "INVALID_EPISODE_NUMBER",
         severity: "blocker",
         episodeNumber: episode.episodeNumber,
-        messageKo: "화수 번호는 1 이상의 정수여야 합니다.",
+        messageKo: "화수 번호는 1 이상의 정수여야 해요.",
         messageEn: "Episode number must be a positive integer.",
       }),
     );
@@ -272,7 +272,7 @@ export function planEpisodeSlices(
         code: "INVALID_DIMENSIONS",
         severity: "blocker",
         episodeNumber: safeEpisodeNum,
-        messageKo: `${episodeCode} 원고 가로·세로 크기는 1px 이상이어야 합니다.`,
+        messageKo: `${episodeCode} 원고 가로·세로 크기는 1px 이상이어야 해요.`,
         messageEn: `${episodeCode} source dimensions must be positive.`,
       }),
     );
@@ -310,7 +310,7 @@ export function planEpisodeSlices(
         code: "SOURCE_WIDTH_UPSCALED",
         severity: "warning",
         episodeNumber: safeEpisodeNum,
-        messageKo: `${episodeCode} 원본 가로폭(${episode.sourceWidthPx}px)이 ${spec.labelKo} 납품 기준(${spec.targetWidthPx}px)보다 작아 확대 출력됩니다.`,
+        messageKo: `${episodeCode} 원본 가로폭(${episode.sourceWidthPx}px)이 ${spec.labelKo} 납품 기준(${spec.targetWidthPx}px)보다 작아 확대 출력돼요.`,
         messageEn: `${episodeCode} source width (${episode.sourceWidthPx}px) is smaller than ${spec.labelEn} target (${spec.targetWidthPx}px).`,
       }),
     );
@@ -376,7 +376,7 @@ export function planEpisodeSlices(
             severity: "warning",
             episodeNumber: safeEpisodeNum,
             sliceIndex,
-            messageKo: `${episodeCode} ${sliceIndex}번 조각 끝(${nextY}px)에서 보호 구간(${splitZoneIds.join(", ")})이 플랫폼 최대 높이(${spec.maxSliceHeightPx}px) 제약과 겹쳐 회피할 수 없었습니다. 컷 여백을 조정하세요.`,
+            messageKo: `${episodeCode} ${sliceIndex}번 조각 끝(${nextY}px)에서 보호 구간(${splitZoneIds.join(", ")})이 플랫폼 최대 높이(${spec.maxSliceHeightPx}px) 제약과 겹쳐 회피할 수 없었어요. 컷 여백을 조정하세요.`,
             messageEn: `${episodeCode} slice #${sliceIndex} could not avoid protected zone(s) (${splitZoneIds.join(", ")}) without exceeding ${spec.maxSliceHeightPx}px.`,
           }),
         );
@@ -401,7 +401,7 @@ export function planEpisodeSlices(
           severity: "blocker",
           episodeNumber: safeEpisodeNum,
           sliceIndex,
-          messageKo: `${fileName} 예상 용량(${formatMb(estimatedBytes)})이 ${spec.labelKo} 조각당 상한(${formatMb(spec.maxSliceBytes)})을 초과합니다. JPG 압축 품질을 낮추거나 포맷을 JPG로 전환하세요.`,
+          messageKo: `${fileName} 예상 용량(${formatMb(estimatedBytes)})이 ${spec.labelKo} 조각당 상한(${formatMb(spec.maxSliceBytes)})을 초과해요. JPG 압축 품질을 낮추거나 포맷을 JPG로 전환하세요.`,
           messageEn: `${fileName} (${formatMb(estimatedBytes)}) exceeds the ${spec.labelEn} per-slice limit (${formatMb(spec.maxSliceBytes)}).`,
         }),
       );
@@ -445,7 +445,7 @@ export function planEpisodeSlices(
         code: "SLICE_ADJUSTED_FOR_PROTECTED_ZONE",
         severity: "info",
         episodeNumber: safeEpisodeNum,
-        messageKo: `${episodeCode} 말풍선·얼굴 보호 구간을 피하기 위해 절단선 ${adjustedCutCount}곳을 안전한 여백으로 자동 이동했습니다.`,
+        messageKo: `${episodeCode} 말풍선·얼굴 보호 구간을 피하기 위해 절단선 ${adjustedCutCount}곳을 안전한 여백으로 자동 이동했어요.`,
         messageEn: `${episodeCode} shifted ${adjustedCutCount} cut line(s) to avoid speech bubbles and faces.`,
       }),
     );
@@ -458,7 +458,7 @@ export function planEpisodeSlices(
         code: "SLICE_COUNT_LIMIT_EXCEEDED",
         severity: "blocker",
         episodeNumber: safeEpisodeNum,
-        messageKo: `${episodeCode} 분할 조각 수(${slices.length}장)가 ${spec.labelKo} 최대 허용 수(${spec.maxSliceCount}장)를 초과합니다.`,
+        messageKo: `${episodeCode} 분할 조각 수(${slices.length}장)가 ${spec.labelKo} 최대 허용 수(${spec.maxSliceCount}장)를 초과해요.`,
         messageEn: `${episodeCode} slice count (${slices.length}) exceeds ${spec.labelEn} max (${spec.maxSliceCount}).`,
       }),
     );
@@ -472,7 +472,7 @@ export function planEpisodeSlices(
         code: "EPISODE_BYTE_LIMIT_EXCEEDED",
         severity: "blocker",
         episodeNumber: safeEpisodeNum,
-        messageKo: `${episodeCode} 화수 총 용량(${formatMb(estimatedTotalBytes)})이 ${spec.labelKo} 상한(${formatMb(spec.maxEpisodeBytes)})을 초과합니다.`,
+        messageKo: `${episodeCode} 화수 총 용량(${formatMb(estimatedTotalBytes)})이 ${spec.labelKo} 상한(${formatMb(spec.maxEpisodeBytes)})을 초과해요.`,
         messageEn: `${episodeCode} total size (${formatMb(estimatedTotalBytes)}) exceeds ${spec.labelEn} episode cap (${formatMb(spec.maxEpisodeBytes)}).`,
       }),
     );
@@ -528,7 +528,7 @@ export function planBatchEpisodeDelivery(
           code: "DUPLICATE_EPISODE_NUMBER",
           severity: "blocker",
           episodeNumber: episode.episodeNumber,
-          messageKo: `화수 번호 ${episode.episodeNumber}화가 중복 입력되어 일괄 납품 파일명이 충돌합니다.`,
+          messageKo: `화수 번호 ${episode.episodeNumber}화가 중복 입력되어 일괄 납품 파일명이 충돌해요.`,
           messageEn: `Duplicate episode number ${episode.episodeNumber} causes filename collisions.`,
         }),
       );

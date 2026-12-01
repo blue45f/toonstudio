@@ -199,7 +199,7 @@ describe("비편집기·프로덕션 보조 AI 비동기 경합·취소·대상 
     });
 
     await waitFor(() => {
-      expect(screen.getByText(/원래 대사 행에 저장했습니다/u)).toBeTruthy();
+      expect(screen.getByText(/원래 대사 행에 저장했어요/u)).toBeTruthy();
     });
     expect((screen.getByLabelText("번역문") as HTMLTextAreaElement).value).toBe("");
   });

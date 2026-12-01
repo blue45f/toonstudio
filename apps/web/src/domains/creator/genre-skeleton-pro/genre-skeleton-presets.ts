@@ -163,7 +163,7 @@ export const GENRE_SKELETON_PRESETS: Readonly<Record<GenreSkeletonId, GenreSkele
     labelKo: "액션",
     shortTagKo: "타격·속도전",
     pacingSummaryKo:
-      "빠른 연속 컷과 타이트한 여백으로 속도감을 올리고, 결정타 직전 숨을 멈춘 뒤 2,000px급 전면 컷으로 폭발시킵니다.",
+      "빠른 연속 컷과 타이트한 여백으로 속도감을 올리고, 결정타 직전 숨을 멈춘 뒤 2,000px급 전면 컷으로 폭발시켜요.",
     signatureRhythmKo: "짧은 연속 컷(680~840px) → 정지 여백(220px) → 타격 전면 컷(1,960px)",
     actRatios: { ki: 0.15, seung: 0.35, jeon: 0.35, gyeol: 0.15 },
     actBaseHeightPx: { ki: 820, seung: 760, jeon: 700, gyeol: 880 },
@@ -180,7 +180,7 @@ export const GENRE_SKELETON_PRESETS: Readonly<Record<GenreSkeletonId, GenreSkele
     labelKo: "로맨스",
     shortTagKo: "감정선·여운",
     pacingSummaryKo:
-      "표정 클로즈업과 넉넉한 여백으로 설렘 호흡을 살리고, 고백·시선 교차 순간에 세로 롱 컷과 대칭 말풍선을 배치합니다.",
+      "표정 클로즈업과 넉넉한 여백으로 설렘 호흡을 살리고, 고백·시선 교차 순간에 세로 롱 컷과 대칭 말풍선을 배치해요.",
     signatureRhythmKo: "표정 컷(920~1,080px) + 여백(150~210px) → 감정 고조 전면 컷(1,820px)",
     actRatios: { ki: 0.18, seung: 0.37, jeon: 0.27, gyeol: 0.18 },
     actBaseHeightPx: { ki: 940, seung: 980, jeon: 1080, gyeol: 1040 },
@@ -197,7 +197,7 @@ export const GENRE_SKELETON_PRESETS: Readonly<Record<GenreSkeletonId, GenreSkele
     labelKo: "스릴러",
     shortTagKo: "긴장·암전 반전",
     pacingSummaryKo:
-      "긴 암전 여백과 점진적 컷 축소로 숨 막히는 압박을 만든 뒤, 반전 순간에 전면 충격 컷으로 독자를 붙잡습니다.",
+      "긴 암전 여백과 점진적 컷 축소로 숨 막히는 압박을 만든 뒤, 반전 순간에 전면 충격 컷으로 독자를 붙잡아요.",
     signatureRhythmKo: "압박 컷(640~820px) + 암전 롱 거터(240~340px) → 반전 전면 컷(2,120px)",
     actRatios: { ki: 0.17, seung: 0.33, jeon: 0.32, gyeol: 0.18 },
     actBaseHeightPx: { ki: 880, seung: 790, jeon: 660, gyeol: 920 },
@@ -214,7 +214,7 @@ export const GENRE_SKELETON_PRESETS: Readonly<Record<GenreSkeletonId, GenreSkele
     labelKo: "일상",
     shortTagKo: "경쾌한 템포·티키타카",
     pacingSummaryKo:
-      "안정적이고 고른 컷 간격과 넉넉한 대사 안전영역으로 가독성을 높이고, 웃음·공감 펀치라인에서 컷을 시원하게 확장합니다.",
+      "안정적이고 고른 컷 간격과 넉넉한 대사 안전영역으로 가독성을 높이고, 웃음·공감 펀치라인에서 컷을 시원하게 확장해요.",
     signatureRhythmKo: "균일 티키타카 컷(820~920px) + 경쾌한 여백(105px) → 펀치라인 컷(1,440px)",
     actRatios: { ki: 0.2, seung: 0.35, jeon: 0.25, gyeol: 0.2 },
     actBaseHeightPx: { ki: 840, seung: 860, jeon: 920, gyeol: 860 },

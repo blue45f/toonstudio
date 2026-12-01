@@ -149,12 +149,12 @@ export const SHORTCUT_PRESETS: Readonly<Record<ShortcutPresetId, ShortcutPresetM
 };
 
 const BROWSER_RESERVED_CANONICAL: Readonly<Record<string, { readonly ko: string; readonly en: string }>> = {
-  "Mod+W": { ko: "브라우저 현재 탭 닫기 단축키와 충돌합니다", en: "Conflicts with browser close-tab shortcut" },
-  "Mod+R": { ko: "브라우저 페이지 새로고침과 충돌합니다", en: "Conflicts with browser reload shortcut" },
-  "Mod+N": { ko: "브라우저 새 창 열기와 충돌합니다", en: "Conflicts with browser new-window shortcut" },
-  "Mod+Q": { ko: "운영체제 앱 종료 단축키와 충돌합니다", en: "Conflicts with OS quit-application shortcut" },
-  "Mod+L": { ko: "브라우저 주소창 포커스와 충돌합니다", en: "Conflicts with browser address bar focus" },
-  "Alt+F4": { ko: "운영체제 창 닫기 단축키와 충돌합니다", en: "Conflicts with OS close-window shortcut" },
+  "Mod+W": { ko: "브라우저 현재 탭 닫기 단축키와 충돌해요", en: "Conflicts with browser close-tab shortcut" },
+  "Mod+R": { ko: "브라우저 페이지 새로고침과 충돌해요", en: "Conflicts with browser reload shortcut" },
+  "Mod+N": { ko: "브라우저 새 창 열기와 충돌해요", en: "Conflicts with browser new-window shortcut" },
+  "Mod+Q": { ko: "운영체제 앱 종료 단축키와 충돌해요", en: "Conflicts with OS quit-application shortcut" },
+  "Mod+L": { ko: "브라우저 주소창 포커스와 충돌해요", en: "Conflicts with browser address bar focus" },
+  "Alt+F4": { ko: "운영체제 창 닫기 단축키와 충돌해요", en: "Conflicts with OS close-window shortcut" },
 };
 
 const FALLBACK_KEY_POOL: readonly string[] = [
@@ -191,7 +191,7 @@ export function detectShortcutConflicts(
       conflictedSet.add(spec.id);
       conflicts.push({
         id: `invalid:${spec.id}`, kind: "invalid", severity: "error", platformKey: "", displayChord: norm.displayLabel,
-        commandIds: [spec.id], reasonKo: norm.reasonKo ?? "잘못된 단축키 형식입니다.", reasonEn: norm.reasonEn ?? "Invalid shortcut format.",
+        commandIds: [spec.id], reasonKo: norm.reasonKo ?? "잘못된 단축키 형식이에요.", reasonEn: norm.reasonEn ?? "Invalid shortcut format.",
       });
       continue;
     }
@@ -215,7 +215,7 @@ export function detectShortcutConflicts(
       conflicts.push({
         id: `duplicate:${platformKey}`, kind: "duplicate", severity: "error",
         platformKey, displayChord: entry.displayChord, commandIds: entry.commandIds,
-        reasonKo: `${entry.commandIds.length}개 명령이 동일한 키(${entry.displayChord})에 중복 배정되었습니다.`,
+        reasonKo: `${entry.commandIds.length}개 명령이 동일한 키(${entry.displayChord})에 중복 배정됐어요.`,
         reasonEn: `${entry.commandIds.length} commands share the same shortcut (${entry.displayChord}).`,
       });
     }
@@ -281,28 +281,28 @@ const importFail = (errorCode: ShortcutProfileImportErrorCode, messageKo: string
 /** 단축키 프로필 JSON 엄격 검증 및 역직렬화 */
 export function importShortcutProfileJson(rawJson: string, fallbackPlatform: ShortcutOsPlatform = "mac"): ShortcutProfileImportResult {
   const trimmed = rawJson.trim();
-  if (!trimmed) return importFail("empty-input", "가져올 JSON 문자열이 비어 있습니다.", "Import JSON payload is empty.");
-  if (new TextEncoder().encode(rawJson).byteLength > SHORTCUT_PROFILE_MAX_JSON_BYTES) return importFail("payload-too-large", `JSON 크기가 허용 한도(${SHORTCUT_PROFILE_MAX_JSON_BYTES}바이트)를 초과했습니다.`, `JSON payload exceeds ${SHORTCUT_PROFILE_MAX_JSON_BYTES} bytes.`);
+  if (!trimmed) return importFail("empty-input", "가져올 JSON 문자열이 비어 있어요.", "Import JSON payload is empty.");
+  if (new TextEncoder().encode(rawJson).byteLength > SHORTCUT_PROFILE_MAX_JSON_BYTES) return importFail("payload-too-large", `JSON 크기가 허용 한도(${SHORTCUT_PROFILE_MAX_JSON_BYTES}바이트)를 초과했어요.`, `JSON payload exceeds ${SHORTCUT_PROFILE_MAX_JSON_BYTES} bytes.`);
   let parsed: unknown;
-  try { parsed = JSON.parse(trimmed); } catch { return importFail("invalid-json", "JSON 문법 오류가 있어 단축키 프로필을 해석할 수 없습니다.", "Malformed JSON syntax in shortcut profile payload."); }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return importFail("invalid-schema", "최상위 JSON 구조가 객체 형식이 아닙니다.", "Root JSON value must be an object.");
+  try { parsed = JSON.parse(trimmed); } catch { return importFail("invalid-json", "JSON 문법 오류가 있어 단축키 프로필을 해석할 수 없어요.", "Malformed JSON syntax in shortcut profile payload."); }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return importFail("invalid-schema", "최상위 JSON 구조가 객체 형식이 아니에요.", "Root JSON value must be an object.");
 
   const rec = parsed as Record<string, unknown>;
-  if (rec.format !== SHORTCUT_PROFILE_FORMAT) return importFail("invalid-schema", `지원하지 않는 프로필 포맷입니다(기대값: ${SHORTCUT_PROFILE_FORMAT}).`, `Unexpected profile format (expected ${SHORTCUT_PROFILE_FORMAT}).`);
-  if (rec.schemaVersion !== SHORTCUT_PROFILE_SCHEMA_VERSION) return importFail("unsupported-version", `지원하지 않는 스키마 버전입니다(v${String(rec.schemaVersion)}).`, `Unsupported schema version (${String(rec.schemaVersion)}).`);
-  if (!rec.bindings || typeof rec.bindings !== "object" || Array.isArray(rec.bindings)) return importFail("invalid-bindings", "bindings 필드가 유효한 키 맵 객체가 아닙니다.", "The bindings field must be a command-to-chord map.");
+  if (rec.format !== SHORTCUT_PROFILE_FORMAT) return importFail("invalid-schema", `지원하지 않는 프로필 포맷이에요(기대값: ${SHORTCUT_PROFILE_FORMAT}).`, `Unexpected profile format (expected ${SHORTCUT_PROFILE_FORMAT}).`);
+  if (rec.schemaVersion !== SHORTCUT_PROFILE_SCHEMA_VERSION) return importFail("unsupported-version", `지원하지 않는 스키마 버전이에요(v${String(rec.schemaVersion)}).`, `Unsupported schema version (${String(rec.schemaVersion)}).`);
+  if (!rec.bindings || typeof rec.bindings !== "object" || Array.isArray(rec.bindings)) return importFail("invalid-bindings", "bindings 필드가 유효한 키 맵 객체가 아니에요.", "The bindings field must be a command-to-chord map.");
 
   const presetId: ShortcutPresetId = typeof rec.presetId === "string" && SHORTCUT_PRESET_IDS.includes(rec.presetId as ShortcutPresetId) ? (rec.presetId as ShortcutPresetId) : "toonstudio";
   const platform: ShortcutOsPlatform = typeof rec.platform === "string" && SHORTCUT_OS_PLATFORMS.includes(rec.platform as ShortcutOsPlatform) ? (rec.platform as ShortcutOsPlatform) : fallbackPlatform;
   const incoming = rec.bindings as Record<string, unknown>;
   const warnings: string[] = [];
   const validIds = new Set<string>(SHORTCUT_COMMAND_IDS);
-  for (const key of Object.keys(incoming)) if (!validIds.has(key)) warnings.push(`알 수 없는 명령 키 "${key}"를 무시했습니다.`);
+  for (const key of Object.keys(incoming)) if (!validIds.has(key)) warnings.push(`알 수 없는 명령 키 "${key}"를 무시했어요.`);
 
   const merged = createShortcutBindingsFromPreset(presetId);
   for (const cmdId of SHORTCUT_COMMAND_IDS) {
     const val = incoming[cmdId];
-    if (typeof val !== "string") { warnings.push(`누락된 명령 "${cmdId}"을 ${presetId} 기본값으로 보완했습니다.`); continue; }
+    if (typeof val !== "string") { warnings.push(`누락된 명령 "${cmdId}"을 ${presetId} 기본값으로 보완했어요.`); continue; }
     const norm = normalizeShortcutChord(val, platform);
     merged[cmdId] = norm.valid ? norm.canonical : val.trim();
   }
@@ -461,10 +461,10 @@ export function computeHandednessLayoutPlan(input: HandednessLayoutInput): Hande
 
   const recommendationsKo = [
     mirroredHorizontally
-      ? "툴레일·슬라이더·오비탈 휠을 우측으로 배치한 예제입니다. 오터치 방지 효과는 측정하지 않았습니다."
-      : "주 조작 크롬을 좌측에 배치해 오른손 펜 작업 중 시선 이탈을 최소화합니다.",
-    ...(isOneHand ? [`한손 엄지 호(반경 ${Math.round(comfortableRadiusRatio * 100)}%) 안에 자주 쓰는 도구와 실행취소를 집약했습니다.`] : []),
-    ...(palmRejectionMarginPx < 20 ? ["보호 여백을 바꾸면 가정식 지수가 달라집니다. 실제 오터치 확률을 나타내지 않습니다."] : []),
+      ? "툴레일·슬라이더·오비탈 휠을 우측으로 배치한 예제예요. 오터치 방지 효과는 측정하지 않았어요."
+      : "주 조작 크롬을 좌측에 배치해 오른손 펜 작업 중 시선 이탈을 최소화해요.",
+    ...(isOneHand ? [`한손 엄지 호(반경 ${Math.round(comfortableRadiusRatio * 100)}%) 안에 자주 쓰는 도구와 실행취소를 집약했어요.`] : []),
+    ...(palmRejectionMarginPx < 20 ? ["보호 여백을 바꾸면 가정식 지수가 달라져요. 실제 오터치 확률을 나타내지 않아요."] : []),
   ];
   const recommendationsEn = [
     mirroredHorizontally
@@ -655,14 +655,14 @@ export function auditStudioAccessibilityBudget(input: StudioAccessibilityAuditIn
     (typo.usesKeepAllWordBreak ? 13 : 0) + (typo.usesTabularNums ? 8 : 0) + (typo.avoidsJustifyAlignment ? 7 : 0);
 
   const checks: AccessibilityCheckItem[] = [
-    makeCheck("WCAG 2.2 SC 2.5.5", "AAA", targetAaaPass && spacingPass, "터치 타깃 크기 (AAA 44×44px)", "Target Size Enhanced (44×44px)", `${Math.round(minWidthPx)}×${Math.round(minHeightPx)}px · 간격 ${Math.round(minGapPx)}px`, ">= 44×44px · 간격 >= 6px", targetAaaPass ? "모든 조작 버튼이 44×44px 안전 면적을 충족합니다." : `${failingIds.length}개 컨트롤이 44×44px 미만입니다.`, targetAaaPass ? "All interactive controls satisfy 44×44px AAA touch targets." : `${failingIds.length} controls fall below 44×44px.`),
-    makeCheck("WCAG 2.2 SC 2.4.13", "AAA", focusAppearancePass, "포커스 링 가시성 · 대비", "Focus Appearance (AAA)", `${focusW.toFixed(1)}px · ${focusC.toFixed(1)}:1 · offset ${focusOff}px`, ">= 2px · >= 3.0:1 · offset >= 1px", focusAppearancePass ? "키보드 포커스 외곽선이 2px 이상 고대비로 선명합니다." : "포커스 링 두께(>=2px)·대비(>=3:1)·오프셋(>=1px)을 보강하세요.", focusAppearancePass ? "Focus ring meets >= 2px thickness and >= 3:1 contrast." : "Increase focus ring width (>=2px), contrast (>=3:1), and offset (>=1px)."),
-    makeCheck("WCAG 2.2 SC 2.4.12", "AAA", focusUnobscuredPass, "고정 크롬 포커스 가림 없음", "Focus Not Obscured (Enhanced)", focusUnobscuredPass ? "가림 없음" : "고정 바 가림 발생", "0% 가림", focusUnobscuredPass ? "초점 요소가 고정 바나 플로팅 패널에 가려지지 않습니다." : "고정 크롬이 초점 요소를 덮고 있어 여백 확보가 필요합니다.", focusUnobscuredPass ? "Focused elements are never obscured by sticky toolbars." : "Sticky chrome obscures focused controls; add scroll-margin."),
-    makeCheck("WCAG 2.2 SC 1.4.6", "AAA", textContrastAaaPass, "본문 텍스트 명암 대비 (AAA 7:1)", "Enhanced Text Contrast (7:1)", `${textContrast.toFixed(1)}:1`, ">= 7.0:1 (AA >= 4.5:1)", textContrastAaaPass ? "장시간 작업에서도 선명한 7:1 이상 대비를 유지합니다." : "본문 대비를 7.0:1 이상으로 상향해야 AAA 기준을 충족합니다.", textContrastAaaPass ? "Body text exceeds 7.0:1 AAA contrast." : "Raise body text contrast to >= 7.0:1 for AAA."),
-    makeCheck("WCAG 2.2 SC 1.4.11", "AA", uiContrastPass, "UI 경계·아이콘 대비 (3:1)", "Non-Text UI Contrast (3:1)", `${uiContrast.toFixed(1)}:1`, ">= 3.0:1", uiContrastPass ? "입력창 경계와 슬라이더 트랙이 뚜렷이 구분됩니다." : "비텍스트 UI 경계 대비를 3.0:1 이상으로 보강하세요.", uiContrastPass ? "Borders, sliders, and icons exceed 3.0:1 contrast." : "Increase UI border and icon contrast to >= 3.0:1."),
-    makeCheck("WCAG 2.2 SC 1.4.12", "AA", spacingReadabilityPass, "행간·문단 간격 탄력성", "Text Spacing Resilience", `행간 ${lineHeight.toFixed(2)} · 자간 ${letterSpacing.toFixed(2)}em`, "행간 >= 1.50 · 자간 >= 0.00em", spacingReadabilityPass ? "행간 1.5배 이상과 충분한 문단 여백으로 줄 겹침을 방지합니다." : "행간 1.5+, 자간 0em+, 문단 간격 1.8x+로 넓히세요.", spacingReadabilityPass ? "Line height and paragraph spacing prevent collisions." : "Raise line height (>=1.5), letter spacing (>=0em), and paragraph spacing (>=1.8x)."),
-    makeCheck("KR-DYSLEXIA-READ", "AAA", koreanDyslexiaPass, "한국어 어절·자간 선호 규칙", "Korean Readability Example Readability", `${krScore}/100 · ${typo.usesKeepAllWordBreak ? "keep-all" : "break-all"} · ${Math.round(measureChars)}자/줄`, "keep-all · tabular-nums · <= 45자/줄 · 행간 >= 1.55", koreanDyslexiaPass ? "어절 줄바꿈(keep-all), 고정폭 숫자, 여유 있는 한글 행간/자간을 충족합니다." : "keep-all, tabular-nums, 좌측 정렬, 45자 이하 줄길이를 적용하세요.", koreanDyslexiaPass ? "Hangul keep-all wrapping, tabular numerals, and generous spacing are active." : "Enable keep-all, tabular-nums, left alignment, and <= 45 Hangul chars/line."),
-    makeCheck("WCAG 2.2 SC 2.3.3", "AAA", motionAaaPass, "모션 감소(prefers-reduced-motion) 존중", "Animation from Interactions (AAA)", motionAaaPass ? "모션 감소 준수" : "모션 감소 미반영", "motion-reduce 즉시 전환", motionAaaPass ? "입력값은 비필수 전환 애니메이션 감소를 가정합니다." : "prefers-reduced-motion 설정 시 0ms 즉시 전환을 적용하세요.", motionAaaPass ? "The input assumes that non-essential transitions are reduced." : "Respect prefers-reduced-motion with instant 0ms transitions."),
+    makeCheck("WCAG 2.2 SC 2.5.5", "AAA", targetAaaPass && spacingPass, "터치 타깃 크기 (AAA 44×44px)", "Target Size Enhanced (44×44px)", `${Math.round(minWidthPx)}×${Math.round(minHeightPx)}px · 간격 ${Math.round(minGapPx)}px`, ">= 44×44px · 간격 >= 6px", targetAaaPass ? "모든 조작 버튼이 44×44px 안전 면적을 충족해요." : `${failingIds.length}개 컨트롤이 44×44px 미만이에요.`, targetAaaPass ? "All interactive controls satisfy 44×44px AAA touch targets." : `${failingIds.length} controls fall below 44×44px.`),
+    makeCheck("WCAG 2.2 SC 2.4.13", "AAA", focusAppearancePass, "포커스 링 가시성 · 대비", "Focus Appearance (AAA)", `${focusW.toFixed(1)}px · ${focusC.toFixed(1)}:1 · offset ${focusOff}px`, ">= 2px · >= 3.0:1 · offset >= 1px", focusAppearancePass ? "키보드 포커스 외곽선이 2px 이상 고대비로 선명해요." : "포커스 링 두께(>=2px)·대비(>=3:1)·오프셋(>=1px)을 보강하세요.", focusAppearancePass ? "Focus ring meets >= 2px thickness and >= 3:1 contrast." : "Increase focus ring width (>=2px), contrast (>=3:1), and offset (>=1px)."),
+    makeCheck("WCAG 2.2 SC 2.4.12", "AAA", focusUnobscuredPass, "고정 크롬 포커스 가림 없음", "Focus Not Obscured (Enhanced)", focusUnobscuredPass ? "가림 없음" : "고정 바 가림 발생", "0% 가림", focusUnobscuredPass ? "초점 요소가 고정 바나 플로팅 패널에 가려지지 않아요." : "고정 크롬이 초점 요소를 덮고 있어 여백 확보가 필요해요.", focusUnobscuredPass ? "Focused elements are never obscured by sticky toolbars." : "Sticky chrome obscures focused controls; add scroll-margin."),
+    makeCheck("WCAG 2.2 SC 1.4.6", "AAA", textContrastAaaPass, "본문 텍스트 명암 대비 (AAA 7:1)", "Enhanced Text Contrast (7:1)", `${textContrast.toFixed(1)}:1`, ">= 7.0:1 (AA >= 4.5:1)", textContrastAaaPass ? "장시간 작업에서도 선명한 7:1 이상 대비를 유지해요." : "본문 대비를 7.0:1 이상으로 상향해야 AAA 기준을 충족해요.", textContrastAaaPass ? "Body text exceeds 7.0:1 AAA contrast." : "Raise body text contrast to >= 7.0:1 for AAA."),
+    makeCheck("WCAG 2.2 SC 1.4.11", "AA", uiContrastPass, "UI 경계·아이콘 대비 (3:1)", "Non-Text UI Contrast (3:1)", `${uiContrast.toFixed(1)}:1`, ">= 3.0:1", uiContrastPass ? "입력창 경계와 슬라이더 트랙이 뚜렷이 구분돼요." : "비텍스트 UI 경계 대비를 3.0:1 이상으로 보강하세요.", uiContrastPass ? "Borders, sliders, and icons exceed 3.0:1 contrast." : "Increase UI border and icon contrast to >= 3.0:1."),
+    makeCheck("WCAG 2.2 SC 1.4.12", "AA", spacingReadabilityPass, "행간·문단 간격 탄력성", "Text Spacing Resilience", `행간 ${lineHeight.toFixed(2)} · 자간 ${letterSpacing.toFixed(2)}em`, "행간 >= 1.50 · 자간 >= 0.00em", spacingReadabilityPass ? "행간 1.5배 이상과 충분한 문단 여백으로 줄 겹침을 방지해요." : "행간 1.5+, 자간 0em+, 문단 간격 1.8x+로 넓히세요.", spacingReadabilityPass ? "Line height and paragraph spacing prevent collisions." : "Raise line height (>=1.5), letter spacing (>=0em), and paragraph spacing (>=1.8x)."),
+    makeCheck("KR-DYSLEXIA-READ", "AAA", koreanDyslexiaPass, "한국어 어절·자간 선호 규칙", "Korean Readability Example Readability", `${krScore}/100 · ${typo.usesKeepAllWordBreak ? "keep-all" : "break-all"} · ${Math.round(measureChars)}자/줄`, "keep-all · tabular-nums · <= 45자/줄 · 행간 >= 1.55", koreanDyslexiaPass ? "어절 줄바꿈(keep-all), 고정폭 숫자, 여유 있는 한글 행간/자간을 충족해요." : "keep-all, tabular-nums, 좌측 정렬, 45자 이하 줄길이를 적용하세요.", koreanDyslexiaPass ? "Hangul keep-all wrapping, tabular numerals, and generous spacing are active." : "Enable keep-all, tabular-nums, left alignment, and <= 45 Hangul chars/line."),
+    makeCheck("WCAG 2.2 SC 2.3.3", "AAA", motionAaaPass, "모션 감소(prefers-reduced-motion) 존중", "Animation from Interactions (AAA)", motionAaaPass ? "모션 감소 준수" : "모션 감소 미반영", "motion-reduce 즉시 전환", motionAaaPass ? "입력값은 비필수 전환 애니메이션 감소를 가정해요." : "prefers-reduced-motion 설정 시 0ms 즉시 전환을 적용하세요.", motionAaaPass ? "The input assumes that non-essential transitions are reduced." : "Respect prefers-reduced-motion with instant 0ms transitions."),
   ];
 
   const remediationPairs: readonly [boolean, string, string][] = [

@@ -204,7 +204,7 @@ export const DRYMEDIA_PAPER_SUBSTRATES: readonly [DryMediaPaperSubstrate, ...Dry
   {
     id: "rough-cold-press", nameKo: "거친 황목", nameEn: "Rough Cold-Press",
     grainTagKo: "깊은 산/골 · 피치 7.4px", grainTagEn: "Deep Peaks · 7.4px Pitch",
-    descriptionKo: "굵은 코튼 섬유 골짜기가 선명해 크레용·목탄의 하얀 빈틈 질감을 살립니다.",
+    descriptionKo: "굵은 코튼 섬유 골짜기가 선명해 크레용·목탄의 하얀 빈틈 질감을 살려요.",
     descriptionEn: "Pronounced cotton valleys preserve crisp white paper tooth breaks for crayon and charcoal.",
     paperToothPitchPx: 7.4, macroFiberWeight: 0.62, microToothWeight: 0.38, fiberAnisotropy: 1.15, valleyDepth: 0.88, acousticBrightness: 0.72,
     surfaceOklch: { l: 0.955, c: 0.012, h: 88 }, valleyOklch: { l: 0.84, c: 0.018, h: 82 },
@@ -212,7 +212,7 @@ export const DRYMEDIA_PAPER_SUBSTRATES: readonly [DryMediaPaperSubstrate, ...Dry
   {
     id: "kent-smooth", nameKo: "켄트지", nameEn: "Smooth Kent Board",
     grainTagKo: "미세 세목 · 피치 2.6px", grainTagEn: "Fine Tooth · 2.6px Pitch",
-    descriptionKo: "촘촘한 미세 돌기로 유성 색연필 다층 글레이징과 정밀 흑연 선화에 맞습니다.",
+    descriptionKo: "촘촘한 미세 돌기로 유성 색연필 다층 글레이징과 정밀 흑연 선화에 맞아요.",
     descriptionEn: "Tight micro-tooth surface tailored for multi-pass colored pencil glazing and sharp graphite lines.",
     paperToothPitchPx: 2.6, macroFiberWeight: 0.28, microToothWeight: 0.72, fiberAnisotropy: 1.02, valleyDepth: 0.36, acousticBrightness: 0.94,
     surfaceOklch: { l: 0.972, c: 0.004, h: 96 }, valleyOklch: { l: 0.905, c: 0.008, h: 92 },
@@ -220,7 +220,7 @@ export const DRYMEDIA_PAPER_SUBSTRATES: readonly [DryMediaPaperSubstrate, ...Dry
   {
     id: "hanji-mulberry", nameKo: "한지 닥섬유", nameEn: "Mulberry Hanji",
     grainTagKo: "장섬유 방향결 · 피치 5.2px", grainTagEn: "Long Fiber · 5.2px Pitch",
-    descriptionKo: "가로 방향 닥섬유 줄기가 갈필 먹붓의 고속 끊김과 사각거림을 살립니다.",
+    descriptionKo: "가로 방향 닥섬유 줄기가 갈필 먹붓의 고속 끊김과 사각거림을 살려요.",
     descriptionEn: "Directional mulberry fibers accentuate dry sumi bristle splits and crisp brush whisper.",
     paperToothPitchPx: 5.2, macroFiberWeight: 0.58, microToothWeight: 0.42, fiberAnisotropy: 2.35, valleyDepth: 0.66, acousticBrightness: 0.84,
     surfaceOklch: { l: 0.946, c: 0.015, h: 86 }, valleyOklch: { l: 0.858, c: 0.022, h: 80 },
@@ -228,7 +228,7 @@ export const DRYMEDIA_PAPER_SUBSTRATES: readonly [DryMediaPaperSubstrate, ...Dry
   {
     id: "croquis-tooth", nameKo: "크로키북", nameEn: "Croquis Sketch Paper",
     grainTagKo: "중목 탄력결 · 피치 4.1px", grainTagEn: "Medium Bite · 4.1px Pitch",
-    descriptionKo: "4B 연필 눕혀 칠하기와 빠른 드로잉에서 경쾌한 그래뉼레이션과 긁힘음을 냅니다.",
+    descriptionKo: "4B 연필 눕혀 칠하기와 빠른 드로잉에서 경쾌한 그래뉼레이션과 긁힘음을 내요.",
     descriptionEn: "Responsive medium sketch tooth ideal for broadside 4B shading and brisk pencil sweeps.",
     paperToothPitchPx: 4.1, macroFiberWeight: 0.46, microToothWeight: 0.54, fiberAnisotropy: 1.24, valleyDepth: 0.58, acousticBrightness: 0.88,
     surfaceOklch: { l: 0.958, c: 0.014, h: 90 }, valleyOklch: { l: 0.872, c: 0.019, h: 84 },
@@ -240,7 +240,7 @@ export const DRYMEDIA_BRUSH_PRESETS: readonly [DryMediaBrushPreset, ...DryMediaB
   {
     id: "wax-crayon", acousticFamily: "wax-drag", crumbKind: "wax-crumb",
     nameKo: "왁스 크레용", nameEn: "Wax Crayon", tagKo: "왁스 덩어리 · 봉우리 압착", tagEn: "Wax Clump · Peak Press",
-    summaryKo: "굵은 왁스 덩어리가 종이 봉우리에 먼저 압착되고 획 경계에 미세 왁스 부스러기가 흩어집니다.",
+    summaryKo: "굵은 왁스 덩어리가 종이 봉우리에 먼저 압착되고 획 경계에 미세 왁스 부스러기가 흩어져요.",
     summaryEn: "Chunky wax grips paper peaks first while leaving deterministic wax crumbs along stroke borders.",
     recommendedPaperId: "rough-cold-press", pigmentNameKo: "버밀리온 크레용", pigmentNameEn: "Vermilion Crayon",
     pigmentOklch: { l: 0.55, c: 0.175, h: 28 }, baseWidthPx: 26, waxViscosity: 0.86, burnishRate: 0.78,
@@ -251,7 +251,7 @@ export const DRYMEDIA_BRUSH_PRESETS: readonly [DryMediaBrushPreset, ...DryMediaB
   {
     id: "oil-pastel", acousticFamily: "wax-drag", crumbKind: "wax-crumb",
     nameKo: "오일 파스텔", nameEn: "Oil Pastel", tagKo: "진득한 버니싱 · 겹칠 스머지", tagEn: "Rich Burnish · Smudge",
-    summaryKo: "높은 안료 불투명도로 겹칠할수록 골짜기를 진득하게 메우며 버터처럼 밀립니다.",
+    summaryKo: "높은 안료 불투명도로 겹칠할수록 골짜기를 진득하게 메우며 버터처럼 밀려요.",
     summaryEn: "High-opacity oily pigment burnishes paper valleys smoothly and carries dense smudge across passes.",
     recommendedPaperId: "rough-cold-press", pigmentNameKo: "코발트 프러시안", pigmentNameEn: "Prussian Cobalt",
     pigmentOklch: { l: 0.44, c: 0.145, h: 222 }, baseWidthPx: 30, waxViscosity: 0.96, burnishRate: 0.94,
@@ -262,7 +262,7 @@ export const DRYMEDIA_BRUSH_PRESETS: readonly [DryMediaBrushPreset, ...DryMediaB
   {
     id: "graphite-4b", acousticFamily: "graphite-scratch", crumbKind: "graphite-speck",
     nameKo: "4B 흑연 연필", nameEn: "4B Graphite Pencil", tagKo: "미세 그래뉼 · 기울기 2.8×", tagEn: "Fine Granulation · 2.8× Tilt",
-    summaryKo: "펜을 눕히면 접촉 폭이 최대 2.8배 넓어지고 미세 종이 돌기마다 흑연 입자가 촘촘히 걸립니다.",
+    summaryKo: "펜을 눕히면 접촉 폭이 최대 2.8배 넓어지고 미세 종이 돌기마다 흑연 입자가 촘촘히 걸려요.",
     summaryEn: "Tilting broadside expands contact width up to 2.8× with crisp graphite granulation across paper peaks.",
     recommendedPaperId: "croquis-tooth", pigmentNameKo: "4B 소프트 흑연", pigmentNameEn: "4B Soft Graphite",
     pigmentOklch: { l: 0.25, c: 0.012, h: 235 }, baseWidthPx: 14, waxViscosity: 0.22, burnishRate: 0.52,
@@ -273,7 +273,7 @@ export const DRYMEDIA_BRUSH_PRESETS: readonly [DryMediaBrushPreset, ...DryMediaB
   {
     id: "charcoal-stick", acousticFamily: "charcoal-grit", crumbKind: "charcoal-dust",
     nameKo: "목탄 스틱", nameEn: "Charcoal Stick", tagKo: "거친 섬유 입자 · 가루 비산", tagEn: "Coarse Grit · Dust Scatter",
-    summaryKo: "거친 탄소 입자가 종이 골짜기 경계에 강하게 긁히고 가장자리로 목탄 가루가 멀리 흩어집니다.",
+    summaryKo: "거친 탄소 입자가 종이 골짜기 경계에 강하게 긁히고 가장자리로 목탄 가루가 멀리 흩어져요.",
     summaryEn: "Coarse carbon particles grab deep fiber ridges while scattering dry charcoal dust off the stroke edge.",
     recommendedPaperId: "rough-cold-press", pigmentNameKo: "버드나무 목탄", pigmentNameEn: "Willow Charcoal",
     pigmentOklch: { l: 0.17, c: 0.009, h: 65 }, baseWidthPx: 24, waxViscosity: 0.14, burnishRate: 0.46,
@@ -284,7 +284,7 @@ export const DRYMEDIA_BRUSH_PRESETS: readonly [DryMediaBrushPreset, ...DryMediaB
   {
     id: "dry-sumi-bristle", acousticFamily: "sumi-whisper", crumbKind: "ink-flick",
     nameKo: "갈필 먹붓", nameEn: "Dry Sumi Bristle", tagKo: "3~18가닥 분기 · 고속 결 끊김", tagEn: "3–18 Strands · Speed Breakup",
-    summaryKo: "3~18가닥 모발이 필압과 속도에 맞춰 갈라지고 고속 주행 시 한지 결 위에서 백색 비백이 터집니다.",
+    summaryKo: "3~18가닥 모발이 필압과 속도에 맞춰 갈라지고 고속 주행 시 한지 결 위에서 백색 비백이 터져요.",
     summaryEn: "Splits into 3 to 18 bristle strands with velocity-driven paper grain skips across mulberry fibers.",
     recommendedPaperId: "hanji-mulberry", pigmentNameKo: "송연 갈필 먹", pigmentNameEn: "Pine-Soot Sumi",
     pigmentOklch: { l: 0.19, c: 0.015, h: 215 }, baseWidthPx: 28, waxViscosity: 0.08, burnishRate: 0.28,
@@ -295,7 +295,7 @@ export const DRYMEDIA_BRUSH_PRESETS: readonly [DryMediaBrushPreset, ...DryMediaB
   {
     id: "colored-pencil-prism", acousticFamily: "graphite-scratch", crumbKind: "wax-crumb",
     nameKo: "유성 색연필", nameEn: "Oil Colored Pencil", tagKo: "다층 글레이징 · 왁스 블룸", tagEn: "Layered Glaze · Wax Bloom",
-    summaryKo: "1~2패스는 맑게 겹쳐 쌓이고 3~4패스 압착에서 매끄러운 유성 왁스 블룸 광택이 올라옵니다.",
+    summaryKo: "1~2패스는 맑게 겹쳐 쌓이고 3~4패스 압착에서 매끄러운 유성 왁스 블룸 광택이 올라와요.",
     summaryEn: "Builds translucent glaze layers on early passes and develops warm wax bloom on passes 3 to 4.",
     recommendedPaperId: "kent-smooth", pigmentNameKo: "앰버 오커 색연필", pigmentNameEn: "Amber Ochre Pencil",
     pigmentOklch: { l: 0.62, c: 0.155, h: 68 }, baseWidthPx: 12, waxViscosity: 0.62, burnishRate: 0.84,
@@ -376,7 +376,7 @@ export function sampleDualScalePaperGrain(lut: DualScalePaperGrainLut, xPx: numb
   const mask = DUAL_SCALE_GRAIN_TILE_SIZE - 1;
   const idx = (Math.floor(Number.isFinite(yPx) ? yPx : 0) & mask) * lut.size + (Math.floor(Number.isFinite(xPx) ? xPx : 0) & mask);
   const sample = { macroFiber: lut.macroFiber[idx], microTooth: lut.microTooth[idx], combinedHeight: lut.combinedHeight[idx] };
-  if (Object.values(sample).some((v) => v === undefined || !Number.isFinite(v) || v < 0 || v > 1)) throw new Error("종이 LUT 샘플 범위가 잘못됐습니다.");
+  if (Object.values(sample).some((v) => v === undefined || !Number.isFinite(v) || v < 0 || v > 1)) throw new Error("종이 LUT 샘플 범위가 잘못됐어요.");
   return { macroFiber: sample.macroFiber ?? 0, microTooth: sample.microTooth ?? 0, combinedHeight: sample.combinedHeight ?? 0 };
 }
 
@@ -487,7 +487,7 @@ export function simulateDryMediaStrokeMicrostructure(input: DryMediaStrokeInput)
       withinExtraGpuBudget: additionalGpuCostMs < EXTRA_GPU_BUDGET_MS,
       baseStrokeRenderMs, totalEstimatedFrameMs, within120HzBudget: totalEstimatedFrameMs <= FRAME_BUDGET_120HZ_MS,
       costModelSource: "deterministic-analytical-model",
-      costModelNoteKo: "결정론적 분석 비용 모델(실측 GPU 프로파일 아님): 256×256 RG8 LUT 1샘플 + smoothstep 3명령 기준 추가 GPU 비용을 0.35ms 미만으로 계산합니다.",
+      costModelNoteKo: "결정론적 분석 비용 모델(실측 GPU 프로파일 아님): 256×256 RG8 LUT 1샘플 + smoothstep 3명령 기준 추가 GPU 비용을 0.35ms 미만으로 계산해요.",
       costModelNoteEn: "Deterministic analytical cost model (not live GPU telemetry): estimates < 0.35ms extra GPU cost from 1× 256×256 RG8 sample plus 3 smoothstep ops.",
       wgslSnippet: WGSL_SMOOTHSTEP_SNIPPET,
     },

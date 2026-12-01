@@ -146,7 +146,7 @@ export interface TactileFeedbackState {
 export const IMMERSIVE_VIEWPORT_MODES: readonly ImmersiveViewportModeSpec[] = [
   {
     id: "full-bleed-96", labelKo: "96% 풀블리드 몰입", labelEn: "96% Full-Bleed Focus",
-    summaryKo: "캔버스 96%를 목표로 한 고정 레이아웃 시안입니다. 가장자리 28px 근접 표시를 미리 봅니다.",
+    summaryKo: "캔버스 96%를 목표로 한 고정 레이아웃 시안이에요. 가장자리 28px 근접 표시를 미리 봐요.",
     summaryEn: "Fixed layout concept targeting 96% canvas area, with a preview of the 28px edge reveal.",
     canvasOccupancyPercent: IMMERSIVE_CANVAS_TARGET_PERCENT, chromeOccupancyPercent: 100 - IMMERSIVE_CANVAS_TARGET_PERCENT,
     topBarVisible: false, topBarHeightPx: 0, leftRailVisible: false, leftSlidersOnly: false, inspectorDocked: false,
@@ -155,7 +155,7 @@ export const IMMERSIVE_VIEWPORT_MODES: readonly ImmersiveViewportModeSpec[] = [
   },
   {
     id: "calm-studio-88", labelKo: "88% 차분한 아틀리에", labelEn: "88% Calm Studio",
-    summaryKo: "44px 컨텍스트 바와 좌측 슬라이더를 둔 88% 목표 시안입니다. 실제 편집기 면적은 실측 전입니다.",
+    summaryKo: "44px 컨텍스트 바와 좌측 슬라이더를 둔 88% 목표 시안이에요. 실제 편집기 면적은 실측 전이에요.",
     summaryEn: "88% layout target with a 44px context bar and left sliders; actual editor occupancy is unmeasured.",
     canvasOccupancyPercent: CALM_STUDIO_CANVAS_PERCENT, chromeOccupancyPercent: 100 - CALM_STUDIO_CANVAS_PERCENT,
     topBarVisible: true, topBarHeightPx: CONTEXT_BAR_HEIGHT_PX, leftRailVisible: true, leftSlidersOnly: true, inspectorDocked: false,
@@ -164,7 +164,7 @@ export const IMMERSIVE_VIEWPORT_MODES: readonly ImmersiveViewportModeSpec[] = [
   },
   {
     id: "workbench-82", labelKo: "82% 전문 워크벤치", labelEn: "82% Pro Workbench",
-    summaryKo: "우측 인스펙터를 포함한 82% 목표 시안입니다. 실제 제품의 면적 기준 충족 여부는 검증 전입니다.",
+    summaryKo: "우측 인스펙터를 포함한 82% 목표 시안이에요. 실제 제품의 면적 기준 충족 여부는 검증 전이에요.",
     summaryEn: "82% layout target with a docked inspector; actual product layout compliance is unverified.",
     canvasOccupancyPercent: PRODUCT_CANVAS_FLOOR_PERCENT, chromeOccupancyPercent: 100 - PRODUCT_CANVAS_FLOOR_PERCENT,
     topBarVisible: true, topBarHeightPx: CONTEXT_BAR_HEIGHT_PX, leftRailVisible: true, leftSlidersOnly: false, inspectorDocked: true,
@@ -451,7 +451,7 @@ function evaluateEyedropperLoupe(params: {
     rawC >= 0.08 && rawL >= 0.4 && rawL <= 0.72 && ((rawHueDeg >= 16 && rawHueDeg <= 50) || (rawHueDeg >= 115 && rawHueDeg <= 165));
 
   let cvdWarningLevel: CvdWarningLevel = "safe";
-  let cvdWarningKo = "명도 대비와 색각안전 기준을 충족합니다.";
+  let cvdWarningKo = "명도 대비와 색각안전 기준을 충족해요.";
   let cvdWarningEn = "Meets luminance contrast and color-vision safety baseline.";
   if (contrastVsCanvas < 3) {
     cvdWarningLevel = "high-risk";

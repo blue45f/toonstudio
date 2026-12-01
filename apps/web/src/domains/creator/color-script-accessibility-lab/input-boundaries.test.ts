@@ -49,7 +49,7 @@ describe("색 스크립트 예제 알림", () => {
   it("모델 비교와 실제 기기·원고 측정을 구분하고 미연결 결과를 성공 수신으로 표시하지 않는다", () => {
     render(createElement<StudioColorScriptLabPanelProps>(StudioColorScriptLabPanel, { initialTab: "dualViewer" }));
     expect(screen.getByTestId("color-script-scope-notice").textContent).toContain("실제 이용자 접근성");
-    expect(screen.getByTestId("color-script-scope-notice").textContent).toContain("영구 저장에는 반영하지 않으며");
+    expect(screen.getByTestId("color-script-scope-notice").textContent).toContain("실제 원고와 설정에는 반영하지 않으며");
     fireEvent.click(screen.getByTestId("dual-viewer-apply-repair-btn"));
     expect(screen.getByTestId("color-notification-3").textContent).toContain("수신자 미연결");
     expect(screen.getByTestId("dual-viewer-score-badge").textContent).toContain("예제 기준 통과");

@@ -89,8 +89,8 @@ export function planCharacterPurposeApply(input: {
       return Object.freeze({ pass, required, status: "planned" as const, reason: null });
     }
     const reason = required
-      ? `${pass} 필수 패스를 현재 렌더러가 생성할 수 없습니다.`
-      : `${pass} 선택 패스를 지원하지 않아 건너뜁니다.`;
+      ? `${pass} 필수 패스를 현재 렌더러가 생성할 수 없어요.`
+      : `${pass} 선택 패스를 지원하지 않아 건너뛰어요.`;
     if (required) blockers.push(reason);
     return Object.freeze({ pass, required, status: "skipped" as const, reason });
   });

@@ -95,7 +95,7 @@ describe("CreatorAnalyticsPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "예시 데이터로 둘러보기" }));
     const note = screen.getByRole("note", { name: "예시 데이터 안내" });
-    expect(note.textContent).toContain("서버가 예시 데이터를 돌려주고 있습니다");
+    expect(note.textContent).toContain("서버가 예시 데이터를 돌려주고 있어요");
     expect(screen.getByRole("article", { name: "조회수" })).toBeTruthy();
   });
 
@@ -111,7 +111,7 @@ describe("CreatorAnalyticsPage", () => {
   it("예시 데이터는 상단 안내와 카드별 ‘예시’ 표시로 실제 수치와 구분한다", () => {
     renderPageWithSample();
     const note = screen.getByRole("note", { name: "예시 데이터 안내" });
-    expect(note.textContent).toContain("예시 데이터입니다 · 실제 독자 수치가 아닙니다");
+    expect(note.textContent).toContain("예시 데이터예요 · 실제 독자 수치가 아니에요");
     expect(note.textContent).toContain("실제 집계 서버가 아직 연결되지 않아");
     expect(within(note).getByRole("link", { name: /작품 발행하러 가기/u }).getAttribute("href")).toBe("/studio/publish");
     for (const label of ["조회수", "좋아요", "댓글", "구독 전환율"]) {

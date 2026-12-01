@@ -261,7 +261,7 @@ export function registerCanonicalCharacterProfile(input: {
 }): CanonicalCharacterAuditProfile {
   const nameKo = input.characterNameKo.trim();
   if (!nameKo) {
-    throw new Error("캐릭터 이름을 입력해야 정본 팔레트를 등록할 수 있습니다.");
+    throw new Error("캐릭터 이름을 입력해야 정본 팔레트를 등록할 수 있어요.");
   }
 
   const slotMap = new Map<CanonicalPaletteSlot, CanonicalOklchSlotRange>();
@@ -292,7 +292,7 @@ export function registerCanonicalCharacterProfile(input: {
   for (const slot of CANONICAL_PALETTE_SLOTS) {
     if (!slotMap.has(slot)) {
       throw new Error(
-        `캐릭터 정본 팔레트에 '${CANONICAL_PALETTE_SLOT_LABELS_KO[slot]}(${slot})' 슬롯이 누락되었습니다.`,
+        `캐릭터 정본 팔레트에 '${CANONICAL_PALETTE_SLOT_LABELS_KO[slot]}(${slot})' 슬롯이 누락됐어요.`,
       );
     }
   }

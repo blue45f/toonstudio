@@ -40,7 +40,7 @@ import { FreshIdeasModeCEcosystemPanel, FreshIdeasSourceAndDeconstructDrawer, ty
 const MOTION_BTN =
   "transition-[background-color,border-color,color,opacity,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none";
 const IDEA_BANK_BUSY_MESSAGE =
-  "다른 Studio 탭이 로컬 저장소를 사용 중입니다. 그 탭을 닫고 다시 열어 주세요.";
+  "다른 Studio 탭이 로컬 저장소를 사용 중이에요. 그 탭을 닫고 다시 열어 주세요.";
 
 function ideaBankErrorMessage(cause: unknown, fallback: string): string {
   return studioLocalDatabaseOwnershipBusyUserMessage(cause, IDEA_BANK_BUSY_MESSAGE) ?? fallback;
@@ -127,7 +127,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
         if (active) { setSavedRecords(records); setBankError(""); }
       },
       (cause: unknown) => {
-        if (active) setBankError(ideaBankErrorMessage(cause, "아이디어 뱅크를 열지 못했습니다."));
+        if (active) setBankError(ideaBankErrorMessage(cause, "아이디어 뱅크를 열지 못했어요."));
       },
     );
     return () => { active = false; };
@@ -312,26 +312,26 @@ export function StudioFreshIdeasV2WorkbenchCard({
     runIdeaBankTask(async () => {
       const records = await freshIdeasIdeaBank.append(pipeline.modeC.ideaBankRows);
       return { records, notice: `로컬 아이디어 뱅크 저장 완료 (누적 ${records.length}건)`, emitStatus: true };
-    }, "아이디어 뱅크에 저장하지 못했습니다. 필요하면 CSV로 복사하세요.");
+    }, "아이디어 뱅크에 저장하지 못했어요. 필요하면 CSV로 복사하세요.");
 
   const handleChangeBankStatus = (recordId: string, status: IdeaBankSpreadsheetRow["draftStatus"]) =>
     runIdeaBankTask(async () => {
       const records = await freshIdeasIdeaBank.updateStatus(recordId, status);
       return { records, notice: `아이디어 뱅크 상태 변경: ${status}`, emitStatus: true };
-    }, "아이디어 뱅크 상태를 변경하지 못했습니다.");
+    }, "아이디어 뱅크 상태를 바꾸지 못했어요. 다시 시도해 주세요.");
 
   const handleImportLegacyBank = () =>
     runIdeaBankTask(async () => {
       const { records, imported } = await freshIdeasIdeaBank.importLegacy();
-      return { records, notice: imported > 0 ? `기존 아이디어 뱅크에서 ${imported}건을 가져왔습니다.` : "가져올 새 브라우저 기록이 없습니다." };
-    }, "기존 기록을 가져오지 못했습니다. 브라우저 원본은 바뀌지 않았습니다.");
+      return { records, notice: imported > 0 ? `기존 아이디어 뱅크에서 ${imported}건을 가져왔어요.` : "가져올 새 브라우저 기록이 없어요." };
+    }, "기존 기록을 가져오지 못했어요. 브라우저 원본은 바뀌지 않았어요.");
 
   const handleReopenBank = () =>
     runIdeaBankTask(async () => {
       const { retryFailedStudioLocalDatabaseOpen } = await import("../studio-local-database-runtime");
       await retryFailedStudioLocalDatabaseOpen();
       return { records: await freshIdeasIdeaBank.list() };
-    }, "아이디어 뱅크를 다시 열지 못했습니다.", false);
+    }, "아이디어 뱅크를 다시 열지 못했어요.", false);
 
   const publishWithClipboard = async (text: string, formatMessage: (copied: boolean) => string) => {
     let copied = false;
@@ -601,7 +601,7 @@ export function StudioFreshIdeasV2WorkbenchCard({
             >
               <span className="font-mono font-medium text-warn">[측정 필요]</span>
               <span className="min-w-0 flex-1">
-                배경 3D·브러시·캐릭터 작업실 실측 수치가 아직 연결되지 않아 임의 점수를 생성하지 않았습니다. 현재 원문 기준 5대 렌즈를 그대로 유지하며, 각 작업실 측정을 연결하면 통합 합성이 활성화됩니다.
+                배경 3D·브러시·캐릭터 작업실 실측 수치가 아직 연결되지 않아 임의 점수를 생성하지 않았어요. 현재 원문 기준 5대 렌즈를 그대로 유지하며, 각 작업실 측정을 연결하면 통합 합성이 활성화돼요.
               </span>
             </div>
           )}

@@ -15,10 +15,10 @@ export function encodeStudioLtPng(layer: StudioLtConvertLayerPayload): StudioLtP
   canvas.height = layer.height;
   try {
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("PNG를 만들 수 없습니다.");
+    if (!ctx) throw new Error("PNG를 만들 수 없어요.");
     ctx.putImageData(layer.imageData, 0, 0);
     const src = canvas.toDataURL("image/png");
-    if (!src.startsWith("data:image/png;base64,")) throw new Error("PNG를 만들 수 없습니다.");
+    if (!src.startsWith("data:image/png;base64,")) throw new Error("PNG를 만들 수 없어요.");
     return { src, name: layer.name, width: layer.width, height: layer.height };
   } finally { canvas.width = 0; canvas.height = 0; }
 }

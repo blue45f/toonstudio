@@ -360,7 +360,7 @@ export function StudioInfiniteZoomSpatialPanel(props: StudioInfiniteZoomSpatialP
           </button>
         </div>
       </header>
-      <p data-testid="infinite-zoom-example-scope" className="text-xs text-fg-2 [word-break:keep-all]">{pick("독립 CPU/SVG 계산 예제입니다. GPU 할당·컴파일·실행·Fence 관찰, 실제 원고 변경·영구 저장은 하지 않습니다. 정밀도는 같은 f64 점의 카메라 상대값 비교이며 WGSL 결과 실측이 아닙니다.", "Independent CPU/SVG example: no GPU allocation, compilation, submission or observed fences, artwork mutation or persistence. Precision compares camera-relative values of the same f64 points, without measuring WGSL output.")}</p>
+      <p data-testid="infinite-zoom-example-scope" className="text-xs text-fg-2 [word-break:keep-all]">{pick("따로 떨어진 CPU/SVG 계산 예제예요. GPU 할당, 컴파일, 실행, Fence 관찰을 하지 않고 실제 원고를 바꾸거나 저장하지도 않아요. 정밀도는 같은 f64 점을 카메라 기준으로 비교한 값이라 WGSL 결과를 잰 값이 아니에요.", "Independent CPU/SVG example: no GPU allocation, compilation, submission or observed fences, artwork mutation or persistence. Precision compares camera-relative values of the same f64 points, without measuring WGSL output.")}</p>
       <div data-testid="infinite-zoom-delivery" className="text-xs text-fg-2" aria-live="polite">
         {delivery.status === "pending" ? pick("예제 수신 확인 대기", "Awaiting example recipient") : delivery.status === "failed" ? pick("예제 알림 실패", "Example notification failed") : delivery.status === "notified" ? pick("마지막 예제 수신 확인 · 실제 원고 적용 아님", "Last example acknowledged · no artwork mutation") : pick("실제 원고 미연결 · 로컬 예제", "No artwork connection · local example")}
         {delivery.status === "failed" ? <button type="button" data-testid="infinite-zoom-scene-retry" onClick={delivery.retry} className={BTN_OUTLINE}>{pick("같은 장면 알림 재시도", "Retry scene notification")}</button> : null}
@@ -421,7 +421,7 @@ export function StudioInfiniteZoomSpatialPanel(props: StudioInfiniteZoomSpatialP
             {SEMANTIC_ZOOM_JUMP_PRESETS.map((preset) => {
               const isSelected = Math.abs(zoomExp - preset.zoomExp) <= 0.15;
               return (
-                <button key={preset.id} type="button" data-testid={`semantic-jump-${preset.id}`} aria-pressed={isSelected} onClick={() => handleZoomExpChange(preset.zoomExp, `${preset.zoomLabel} ${preset.labelKo} 지점으로 시맨틱 점프했습니다.`, `Jumped to semantic preset ${preset.zoomLabel} ${preset.labelEn}.`)} className={isSelected ? BTN_ACTIVE : BTN_OUTLINE}>
+                <button key={preset.id} type="button" data-testid={`semantic-jump-${preset.id}`} aria-pressed={isSelected} onClick={() => handleZoomExpChange(preset.zoomExp, `${preset.zoomLabel} ${preset.labelKo} 지점으로 시맨틱 점프했어요.`, `Jumped to semantic preset ${preset.zoomLabel} ${preset.labelEn}.`)} className={isSelected ? BTN_ACTIVE : BTN_OUTLINE}>
                   <span className="tabular-nums font-bold">{preset.zoomLabel}</span>
                   <span>{isEn ? preset.labelEn : preset.labelKo}</span>
                 </button>

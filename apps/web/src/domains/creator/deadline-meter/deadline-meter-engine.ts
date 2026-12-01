@@ -480,19 +480,19 @@ export function evaluateSoloDeadlineForecast(
 
   if (remainingCuts === 0) {
     riskLevel = "safe";
-    guidanceKo = "이번 화 목표 컷을 모두 완료했습니다. 최종 검수와 식자 점검만 남았습니다.";
+    guidanceKo = "이번 화 목표 컷을 모두 완료했어요. 최종 검수와 식자 점검만 남았어요.";
   } else if (isOverdue || daysRemaining <= 0) {
     riskLevel = "urgent";
-    guidanceKo = `마감일이 지났고 ${remainingCuts}컷이 남았습니다. 배경 3D 간소화 또는 분량 조정이 필요합니다.`;
+    guidanceKo = `마감일이 지났고 ${remainingCuts}컷이 남았어요. 배경 3D 간소화 또는 분량 조정이 필요해요.`;
   } else if (capacityRatio > 1.05) {
     riskLevel = "urgent";
-    guidanceKo = `하루 ${dailyTargetCuts}컷(약 ${requiredDailyHours.toFixed(1)}시간)이 필요해 가용 시간(${safeDailyCapacity}시간)을 초과합니다. 휴재 방지를 위해 컷 분배나 채색 단축을 권합니다.`;
+    guidanceKo = `하루 ${dailyTargetCuts}컷(약 ${requiredDailyHours.toFixed(1)}시간)이 필요해 가용 시간(${safeDailyCapacity}시간)을 초과해요. 휴재 방지를 위해 컷 분배나 채색 단축을 권해요.`;
   } else if (capacityRatio > 0.75) {
     riskLevel = "caution";
-    guidanceKo = `하루 ${dailyTargetCuts}컷(약 ${requiredDailyHours.toFixed(1)}시간) 페이스가 필요합니다. 오늘 선화·밑색 구간 지연을 막아야 안전합니다.`;
+    guidanceKo = `하루 ${dailyTargetCuts}컷(약 ${requiredDailyHours.toFixed(1)}시간) 페이스가 필요해요. 오늘 선화·밑색 구간 지연을 막아야 안전해요.`;
   } else {
     riskLevel = "safe";
-    guidanceKo = `하루 ${dailyTargetCuts}컷(약 ${requiredDailyHours.toFixed(1)}시간)이면 여유 있게 마감할 수 있습니다.`;
+    guidanceKo = `하루 ${dailyTargetCuts}컷(약 ${requiredDailyHours.toFixed(1)}시간)이면 여유 있게 마감할 수 있어요.`;
   }
 
   const planDays = Math.min(7, Math.max(1, daysRemaining || 1));

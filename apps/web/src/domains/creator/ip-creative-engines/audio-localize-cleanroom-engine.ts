@@ -364,37 +364,37 @@ interface CulturalReplacementRule {
 const CULTURAL_IDIOM_RULES: readonly CulturalReplacementRule[] = [
   {
     koreanPattern: "두근두근",
-    noteKo: "심장 박동 의성어를 각 언어권 만화 독자가 직관적으로 느끼는 효과음으로 치환했습니다.",
+    noteKo: "심장 박동 의성어를 각 언어권 만화 독자가 직관적으로 느끼는 효과음으로 치환했어요.",
     translations: { en: "BA-DUMP", ja: "ドキドキ", vi: "THÌNH THỊCH", th: "ตึกตัก", id: "DEG-DEGAN" },
   },
   {
     koreanPattern: "식은 죽 먹기",
-    noteKo: "한국어 관용구 '식은 죽 먹기'를 직역하지 않고 현지 구어 관용구로 바꿨습니다.",
+    noteKo: "한국어 관용구 '식은 죽 먹기'를 직역하지 않고 현지 구어 관용구로 바꿨어요.",
     translations: { en: "a piece of cake", ja: "朝飯前だ", vi: "dễ như ăn kẹo", th: "เรื่องกล้วยๆ", id: "gampang banget" },
   },
   {
     koreanPattern: "식은땀이 뻘뻘",
-    noteKo: "긴장 상황의 신체 묘사를 현지 웹툰 문체에 맞게 압축했습니다.",
+    noteKo: "긴장 상황의 신체 묘사를 현지 웹툰 문체에 맞게 압축했어요.",
     translations: { en: "breaking into a cold sweat", ja: "冷や汗が止まらない", vi: "toát mồ hôi lạnh", th: "เหงื่อเย็นไหลพลั่ก", id: "keringat dingin mengucur" },
   },
   {
     koreanPattern: "하늘이 무너져도",
-    noteKo: "강한 결의 관용 표현을 현지 극적 대사 톤으로 현지화했습니다.",
+    noteKo: "강한 결의 관용 표현을 현지 극적 대사 톤으로 현지화했어요.",
     translations: { en: "come hell or high water", ja: "天地がひっくり返っても", vi: "dù trời có sập xuống", th: "ต่อให้ฟ้าถล่มลงมา", id: "walau langit runtuh" },
   },
   {
     koreanPattern: "발이 넓다",
-    noteKo: "인맥이 넓다는 관용구를 오해 없는 현지 관용구로 바꿨습니다.",
+    noteKo: "인맥이 넓다는 관용구를 오해 없는 현지 관용구로 바꿨어요.",
     translations: { en: "well-connected everywhere", ja: "顔が広い", vi: "quan hệ rộng khắp", th: "รู้จักคนกว้างขวาง", id: "pergaulannya luas sekali" },
   },
   {
     koreanPattern: "쿠구궁",
-    noteKo: "저음 붕괴 효과음을 현지 코믹 SFX 음가로 치환했습니다.",
+    noteKo: "저음 붕괴 효과음을 현지 코믹 SFX 음가로 치환했어요.",
     translations: { en: "RUMBLE!!", ja: "ゴゴゴッ", vi: "ẦM ẦM!!", th: "ครืนนน!!", id: "GUMURUH!!" },
   },
   {
     koreanPattern: "번쩍",
-    noteKo: "섬광 효과음을 현지 만화 표기 관례에 맞췄습니다.",
+    noteKo: "섬광 효과음을 현지 만화 표기 관례에 맞췄어요.",
     translations: { en: "FLASH!", ja: "ピカッ", vi: "LOÉ SÁNG!", th: "แวบ!", id: "KILAT!" },
   },
 ];
@@ -451,7 +451,7 @@ export function localizeWebtoonDialogue(input: LocalizeBalloonInput): LocalizeBa
 
   if (matchedIdioms.length === 0) {
     adapted = GENERIC_PHRASE_TEMPLATES[input.targetLocale](adapted);
-    adaptationNotesKo.push("사전 등록 관용구가 없어 원문 호흡을 유지한 기본 현지화 초안으로 변환했습니다.");
+    adaptationNotesKo.push("사전 등록 관용구가 없어 원문 호흡을 유지한 기본 현지화 초안으로 변환했어요.");
   }
 
   const baseWidth = Math.max(80, Math.round(input.originalBalloonWidthPx));
@@ -475,15 +475,15 @@ export function localizeWebtoonDialogue(input: LocalizeBalloonInput): LocalizeBa
     heightPx = Math.max(180, Math.round(Math.max(baseWidth, baseHeight) * 1.24));
     paddingXPx = 14;
     paddingYPx = 20;
-    adaptationNotesKo.push("일본어 세로쓰기(vertical-rl) 규격에 맞춰 말풍선 비율을 세로 캡슐형으로 회전 보정했습니다.");
+    adaptationNotesKo.push("일본어 세로쓰기(vertical-rl) 규격에 맞춰 말풍선 비율을 세로 캡슐형으로 회전 보정했어요.");
   } else if (input.targetLocale === "th") {
     heightPx = Math.round(baseHeight * 1.26);
     paddingYPx = 20;
-    adaptationNotesKo.push("태국어 상·하 성조 부호가 잘리지 않도록 줄간격 1.64와 상하 여백을 26% 확장했습니다.");
+    adaptationNotesKo.push("태국어 상·하 성조 부호가 잘리지 않도록 줄간격 1.64와 상하 여백을 26% 확장했어요.");
   } else if (input.targetLocale === "vi") {
     heightPx = Math.round(baseHeight * 1.14);
     paddingYPx = 17;
-    adaptationNotesKo.push("베트남어 이중 성조 부호 가독성을 위해 줄간격과 말풍선 가로 폭을 함께 확장했습니다.");
+    adaptationNotesKo.push("베트남어 이중 성조 부호 가독성을 위해 줄간격과 말풍선 가로 폭을 함께 확장했어요.");
   } else if (overflowRiskBefore === "overflow") {
     heightPx = Math.round(baseHeight * 1.18);
     fontSizePx = Math.max(13, baseFont - 1);

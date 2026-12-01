@@ -65,7 +65,7 @@ export function decompressTileRleDelta(compressed: Uint8Array): Uint8ClampedArra
   const flags = compressed[4] ?? 0;
   if (flags !== 0 && flags !== 1) throw new Error(`Invalid RLE-Delta tile stream: unsupported flags ${flags}`);
   const rawLen = ((compressed[5] ?? 0) | ((compressed[6] ?? 0) << 8) | ((compressed[7] ?? 0) << 16) | ((compressed[8] ?? 0) << 24)) >>> 0;
-  if (rawLen > MAX_TILE_RAW_BYTES || (flags === 1 && (rawLen < 4 || rawLen % 4 !== 0))) throw new RangeError("RLE-Delta 출력 크기·채널 배열이 지원 범위를 벗어났습니다.");
+  if (rawLen > MAX_TILE_RAW_BYTES || (flags === 1 && (rawLen < 4 || rawLen % 4 !== 0))) throw new RangeError("RLE-Delta 출력 크기·채널 배열이 지원 범위를 벗어났어요.");
   const delta = new Uint8Array(rawLen);
   let inPos = CODEC_HEADER_BYTES;
   let outPos = 0;

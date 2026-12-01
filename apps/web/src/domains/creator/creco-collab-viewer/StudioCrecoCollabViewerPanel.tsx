@@ -83,7 +83,7 @@ export function StudioCrecoCollabViewerPanel({
   const [draftRedlinePoints, setDraftRedlinePoints] = useState<readonly RedlinePoint[]>([]);
   const [lastCanvasJump, setLastCanvasJump] = useState<ToonStudioCanvasJumpPayload | null>(null);
   const [statusNotice, setStatusNotice] = useState<string>(
-    "4열 동시 공정 비교 뷰어가 준비되었습니다. 단축키 J/K(컷 이동), C(비교), H(가로 오버뷰), F(핀 피드백), S(AI 음영), V(새 버전)를 바로 사용할 수 있습니다.",
+    "4열 동시 공정 비교 뷰어가 준비됐어요. 단축키 J/K(컷 이동), C(비교), H(가로 오버뷰), F(핀 피드백), S(AI 음영), V(새 버전)를 바로 사용할 수 있어요.",
   );
 
   const selectedStageResult = useMemo(
@@ -144,7 +144,7 @@ export function StudioCrecoCollabViewerPanel({
     setWorkspace(result.nextState);
     setVersionSummaryInput("");
     setStatusNotice(
-      `1클릭 불변 버전 ${result.createdVersion.label}을 생성했습니다. 이전 버전 기록은 100% 보존됩니다.`,
+      `1클릭 불변 버전 ${result.createdVersion.label}을 생성했어요. 이전 버전 기록은 100% 보존돼요.`,
     );
   }, [selectedStageId, versionSummaryInput, workspace]);
 
@@ -162,7 +162,7 @@ export function StudioCrecoCollabViewerPanel({
     });
     setWorkspace(result.nextState);
     setStatusNotice(
-      `${activeVersion.label} 공정을 마감 승인했습니다. 단일 공유 링크가 최신 승인본을 자동 가리키며 공개 피드백 ${result.autoResolvedCount}건을 일괄 해결했습니다.`,
+      `${activeVersion.label} 공정을 마감 승인했어요. 단일 공유 링크가 최신 승인본을 자동 가리키며 공개 피드백 ${result.autoResolvedCount}건을 일괄 해결했어요.`,
     );
   }, [activeVersion, selectedStageId, workspace]);
 
@@ -175,7 +175,7 @@ export function StudioCrecoCollabViewerPanel({
         ...prev,
         compare: syncCompareScroll(prev.compare, firstSlotId, ratio, nextCut),
       }));
-      setStatusNotice(`컷 ${nextCut + 1}/${cutCount}로 모든 비교 레인을 동기 이동했습니다.`);
+      setStatusNotice(`컷 ${nextCut + 1}/${cutCount}로 모든 비교 레인을 동기 이동했어요.`);
     },
     [cutCount, workspace.compare.activeCutIndex, workspace.compare.slots],
   );
@@ -246,7 +246,7 @@ export function StudioCrecoCollabViewerPanel({
     setPinDraftBody("");
     setDraftRedlinePoints([]);
     setStatusNotice(
-      `${result.createdFeedback.id} 핀·레드라인 피드백을 등록했습니다 (${result.createdFeedback.layerName}).`,
+      `${result.createdFeedback.id} 핀·레드라인 피드백을 등록했어요 (${result.createdFeedback.layerName}).`,
     );
   }, [
     activeVersion,
@@ -297,8 +297,8 @@ export function StudioCrecoCollabViewerPanel({
         handleLayoutChange(nextMode);
         setStatusNotice(
           nextMode === "wipe-compare"
-            ? "단축키 C: 가운데 0~100% 와이프 핸들 비교 모드로 전환했습니다."
-            : "단축키 C: 4열 세로 동시 비교 모드로 복귀했습니다.",
+            ? "단축키 C: 가운데 0~100% 와이프 핸들 비교 모드로 전환했어요."
+            : "단축키 C: 4열 세로 동시 비교 모드로 복귀했어요.",
         );
       } else if (action === "toggle-horizontal-overview") {
         setActiveTab("compare-pins");
@@ -309,8 +309,8 @@ export function StudioCrecoCollabViewerPanel({
         handleLayoutChange(nextMode);
         setStatusNotice(
           nextMode === "horizontal-overview"
-            ? "단축키 H: 가로 한눈에 오버뷰 모드로 전환했습니다."
-            : "단축키 H: 세로 스크롤 동시 비교 모드로 복귀했습니다.",
+            ? "단축키 H: 가로 전체 보기 모드로 바꿨어요."
+            : "단축키 H: 세로 스크롤 동시 비교 모드로 복귀했어요.",
         );
       } else if (action === "toggle-pin-feedback") {
         setActiveTab("compare-pins");
@@ -318,15 +318,15 @@ export function StudioCrecoCollabViewerPanel({
           const next = !prev;
           setStatusNotice(
             next
-              ? "단축키 F: 뷰어 핀·레드라인 작성 모드를 켰습니다."
-              : "단축키 F: 뷰어 핀·레드라인 작성 모드를 껐습니다.",
+              ? "단축키 F: 뷰어 핀·레드라인 작성 모드를 켰어요."
+              : "단축키 F: 뷰어 핀·레드라인 작성 모드를 껐어요.",
           );
           return next;
         });
       } else if (action === "toggle-ai-shading") {
         setActiveTab("ai-shading");
         setShadingEnabled((prev) => !prev);
-        setStatusNotice("단축키 S: 무료 AI 어시스턴트 음영 비교 스튜디오를 토글했습니다.");
+        setStatusNotice("단축키 S: 무료 AI 어시스턴트 음영 비교 스튜디오를 토글했어요.");
       } else if (action === "create-version") {
         handleCommitImmutableVersion();
       }
@@ -347,7 +347,7 @@ export function StudioCrecoCollabViewerPanel({
     level: StageAclLevel,
   ) => {
     setGovernance((prev) => updateMemberStageAcl(prev, memberId, stageId, level));
-    setStatusNotice(`${getStageMeta(stageId).label} 공정 권한을 갱신했습니다 (₩0 무제한 시트 유지).`);
+    setStatusNotice(`${getStageMeta(stageId).label} 공정 권한을 갱신했어요 (₩0 무제한 시트 유지).`);
   };
 
   const handleEvaluateAclAction = (input: {
@@ -620,7 +620,7 @@ export function StudioCrecoCollabViewerPanel({
                 const res = publishPrivateFeedbackDrafts(workspace, "");
                 setWorkspace(res.nextState);
                 setStatusNotice(
-                  `비공개 피드백 초안 ${res.publishedCount}건을 팀 전체에 일괄 발행했습니다.`,
+                  `비공개 피드백 초안 ${res.publishedCount}건을 팀 전체에 일괄 발행했어요.`,
                 );
               }}
               onChangeImportance={setPinImportance}

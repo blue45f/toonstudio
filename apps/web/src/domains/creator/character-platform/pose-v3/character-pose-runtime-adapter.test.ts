@@ -151,7 +151,7 @@ describe("Pose V3 실제 정규화 뼈대 어댑터", () => {
       expect(solved.maximumError).toBeCloseTo(expectedError, 8);
       expect(solved.pose.solveReceipt?.converged).toBe(false);
       expect(solved.pose.bones.leftUpperArm).toEqual(f.pose.bones.leftUpperArm);
-      expect(solved.warnings.join(" ")).toContain("보존했습니다");
+      expect(solved.warnings.join(" ")).toContain("보존했어요");
     }
   });
 });

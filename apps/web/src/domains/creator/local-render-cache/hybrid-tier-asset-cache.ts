@@ -125,7 +125,7 @@ export class HybridCacheOfflineMissError extends Error {
   readonly sha256: string;
 
   constructor(sha256: string) {
-    super(`오프라인 상태이며 로컬 L1/L2 캐시에 에셋(${sha256.slice(0, 12)})이 없습니다.`);
+    super(`오프라인 상태이며 로컬 L1/L2 캐시에 소재(${sha256.slice(0, 12)})가 없어요.`);
     this.name = "HybridCacheOfflineMissError";
     this.sha256 = sha256;
   }
@@ -137,7 +137,7 @@ export class HybridCacheIntegrityError extends Error {
 
   constructor(expectedSha256: string, actualSha256: string) {
     super(
-      `원격 에셋 SHA-256 무결성 불일치: 기대=${expectedSha256.slice(0, 12)}, 실제=${actualSha256.slice(0, 12)}`,
+      `원격 소재 SHA-256 무결성 불일치: 기대=${expectedSha256.slice(0, 12)}, 실제=${actualSha256.slice(0, 12)}`,
     );
     this.name = "HybridCacheIntegrityError";
     this.expectedSha256 = expectedSha256;
@@ -195,7 +195,7 @@ export class HybridTierAssetCache {
   constructor(options: HybridTierAssetCacheOptions) {
     const trimmedBase = options.r2BaseUrl.trim();
     if (!trimmedBase) {
-      throw new HybridCacheValidationError("r2BaseUrl은 필수입니다.");
+      throw new HybridCacheValidationError("r2BaseUrl은 필수예요.");
     }
     this.r2BaseUrl = trimmedBase;
     this.l2Adapter = options.l2Adapter ?? createMemoryPersistentCacheAdapter();

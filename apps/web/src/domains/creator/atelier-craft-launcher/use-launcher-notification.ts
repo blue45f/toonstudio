@@ -34,7 +34,7 @@ export function useLauncherNotification() {
       busy.current = false;
       if (mounted.current) {
         setStatus("failed");
-        setError(reason instanceof Error ? reason.message : "수신자 알림에 실패했습니다.");
+        setError(reason instanceof Error ? reason.message : "수신자에게 알리지 못했어요. 다시 시도해 주세요.");
       }
     };
     try { const response = action(); if (response) void Promise.resolve(response).then(done, failed); else done(); }

@@ -448,7 +448,7 @@ export function HologramWebtoonStagePanel({
     onExportManifest?.(serializedManifest, manifestObject);
     setExportNotice(
       text(
-        `${filename} 매니페스트를 내보냈습니다 (${activeLayers.length}개 평면 · 32-뷰 Quilt).`,
+        `${filename} 매니페스트를 내보냈어요 (${activeLayers.length}개 평면 · 32-뷰 Quilt).`,
         `Exported ${filename} (${activeLayers.length} planes · 32-view Quilt).`,
       ),
     );
@@ -520,7 +520,7 @@ export function HologramWebtoonStagePanel({
           </h2>
           <p className="holo-stage-subtitle">
             {text(
-              "배경·중경·캐릭터·이펙트·말풍선 5개 레이어를 오프액시스 투영, WebXR 양안 스테레오(IPD), Looking Glass Quilt 32-뷰로 실시간 검증합니다.",
+              "배경, 중경, 캐릭터, 이펙트, 말풍선 레이어 5개를 오프액시스 투영, WebXR 양안 스테레오(IPD), Looking Glass Quilt 32뷰로 바로 확인해요.",
               "Inspect background, midground, character, FX, and balloon planes with real-time off-axis projection, WebXR stereo IPD, and Looking Glass 32-view Quilt lightfield.",
             )}
           </p>
@@ -665,7 +665,7 @@ export function HologramWebtoonStagePanel({
             <p className="holo-stage-hint">
               {effectiveReducedMotion
                 ? text(
-                    "모션 줄이기가 활성화되어 모든 평면을 2D 안전 평면으로 고정했습니다.",
+                    "모션 줄이기가 활성화되어 모든 평면을 2D 안전 평면으로 고정했어요.",
                     "Reduced motion is active; all planes stay locked in flat safe mode.",
                   )
                 : text(

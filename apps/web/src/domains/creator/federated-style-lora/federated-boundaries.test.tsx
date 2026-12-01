@@ -135,8 +135,8 @@ describe("합성 MSE·FedAvg·캐시 메타데이터 경계", () => {
   it("패널은 CPU 예제·DP 보증 없음·OPFS 미연동을 표시한다", () => {
     render(<StudioFederatedLoraStreamPanel locale="ko" />);
     const panel = screen.getByTestId("federated-lora-stream-panel");
-    expect(panel.textContent).toContain("차등 프라이버시 보증·네트워크 관찰/송신");
-    expect(panel.textContent).toContain("OPFS 영구 저장·현재 원고 적용에 연결되지 않습니다");
+    expect(panel.textContent).toContain("차등 프라이버시 보증, 네트워크 관찰이나 전송");
+    expect(panel.textContent).toContain("OPFS 저장, 현재 원고 적용과는 연결되지 않아요");
     fireEvent.click(screen.getByTestId("btn-lora-fedavg"));
     expect(screen.getByTestId("lora-notice-banner").textContent).toContain("합성 기기 패킷");
     expect(screen.queryByTestId("example-notification-status")).toBeNull();

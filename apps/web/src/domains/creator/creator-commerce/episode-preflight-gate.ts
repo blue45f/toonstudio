@@ -326,8 +326,8 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
       code: "PLATFORM_NO_CUTS",
       category: "platform-spec",
       verdict: "BLOCK",
-      titleKo: "검수할 원고 컷이 없습니다",
-      detailKo: "회차에 포함된 컷이 0건이라 납품 패키지를 생성할 수 없습니다.",
+      titleKo: "검수할 원고 컷이 없어요",
+      detailKo: "회차에 포함된 컷이 0건이라 납품 패키지를 생성할 수 없어요.",
       fixGuideKo: "최소 1개 이상의 완성 컷을 회차 타임라인에 추가한 뒤 다시 검수하세요.",
       autoFixable: false,
     });
@@ -345,7 +345,7 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
         verdict: "BLOCK",
         cutId: cut.cutId,
         titleKo: `${cut.order}컷 파일 형식 미지원(${cut.format.toUpperCase()})`,
-        detailKo: `${spec.labelKo} 납품은 ${spec.allowedFormats.join("/").toUpperCase()} 형식만 허용합니다.`,
+        detailKo: `${spec.labelKo} 납품은 ${spec.allowedFormats.join("/").toUpperCase()} 형식만 허용해요.`,
         fixGuideKo: `${cut.order}컷 내보내기 형식을 JPG(품질 90) 또는 PNG로 변환하세요.`,
         autoFixable: true,
       });
@@ -358,7 +358,7 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
         verdict: "BLOCK",
         cutId: cut.cutId,
         titleKo: `${cut.order}컷 가로 폭 불일치(${cut.widthPx}px)`,
-        detailKo: `${spec.labelKo} 허용 폭은 ${spec.allowedWidthsPx.join(" / ")}px입니다.`,
+        detailKo: `${spec.labelKo} 허용 폭은 ${spec.allowedWidthsPx.join(" / ")}px예요.`,
         fixGuideKo: `원고 폭을 ${spec.recommendedWidthPx}px로 리사이즈 후 다시 내보내세요.`,
         autoFixable: true,
       });
@@ -373,7 +373,7 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
         verdict: "BLOCK",
         cutId: cut.cutId,
         titleKo: `${cut.order}컷 파일 용량 초과(${actualMb}MB)`,
-        detailKo: `${spec.labelKo} 파일당 최대 용량 ${limitMb}MB를 초과했습니다.`,
+        detailKo: `${spec.labelKo} 파일당 최대 용량 ${limitMb}MB를 초과했어요.`,
         fixGuideKo: "JPEG 품질을 82~86으로 낮추거나 컷을 2개 이상으로 분할 압축하세요.",
         autoFixable: true,
       });
@@ -387,7 +387,7 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
         verdict: isBlocking ? "BLOCK" : "WARN",
         cutId: cut.cutId,
         titleKo: `${cut.order}컷 색공간 비표준(${cut.colorProfile})`,
-        detailKo: `${spec.labelKo} 모바일 뷰어는 sRGB 기준으로 렌더링해 색 틀어짐이 발생할 수 있습니다.`,
+        detailKo: `${spec.labelKo} 모바일 뷰어는 sRGB 기준으로 렌더링해 색 틀어짐이 발생할 수 있어요.`,
         fixGuideKo: "내보내기 색 프로필을 sRGB IEC61966-2.1로 변환해 저장하세요.",
         autoFixable: true,
       });
@@ -401,7 +401,7 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
         verdict: "WARN",
         cutId: cut.cutId,
         titleKo: `${cut.order}컷 세로 분할 필요(${cut.heightPx}px)`,
-        detailKo: `${spec.labelKo} 조각 최대 높이(${spec.maxSliceHeightPx}px)를 넘어 ${slices}조각 자동 분할이 필요합니다.`,
+        detailKo: `${spec.labelKo} 조각 최대 높이(${spec.maxSliceHeightPx}px)를 넘어 ${slices}조각 자동 분할이 필요해요.`,
         fixGuideKo: "내보내기 시 말풍선 회피 자동 슬라이스 옵션을 켜세요.",
         autoFixable: true,
       });
@@ -426,7 +426,7 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
           cutId: cut.cutId,
           balloonId: balloon.balloonId,
           titleKo: `${cut.order}컷 말풍선 캔버스 밖 잘림`,
-          detailKo: `말풍선(${balloon.balloonId}) 좌표가 컷 경계(${cut.widthPx}×${cut.heightPx}px)를 벗어나 390px 화면에서 대사가 잘립니다.`,
+          detailKo: `말풍선(${balloon.balloonId}) 좌표가 컷 경계(${cut.widthPx}×${cut.heightPx}px)를 벗어나 390px 화면에서 대사가 잘려요.`,
           fixGuideKo: "말풍선을 컷 안쪽 안전 여백(390px 기준 좌우 12px 이상) 안으로 이동하세요.",
           autoFixable: true,
         });
@@ -438,7 +438,7 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
           cutId: cut.cutId,
           balloonId: balloon.balloonId,
           titleKo: `${cut.order}컷 390px 화면 좌우 여백 부족`,
-          detailKo: `390px 축소 시 말풍선(${balloon.balloonId}) 가장자리 여백이 12px 미만(좌 ${Math.round(scaledLeft)}px · 우 ${Math.round(scaledRightMargin)}px)입니다.`,
+          detailKo: `390px 축소 시 말풍선(${balloon.balloonId}) 가장자리 여백이 12px 미만(좌 ${Math.round(scaledLeft)}px · 우 ${Math.round(scaledRightMargin)}px)이에요.`,
           fixGuideKo: "말풍선 좌우 위치를 안쪽으로 16px 이상 옮겨 모바일 베젤 잘림을 예방하세요.",
           autoFixable: true,
         });
@@ -453,7 +453,7 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
           cutId: cut.cutId,
           balloonId: balloon.balloonId,
           titleKo: `${cut.order}컷 390px 대사 폰트 과소(${scaledFontPx.toFixed(1)}px)`,
-          detailKo: `390px 모바일 화면에서 글자가 ${scaledFontPx.toFixed(1)}px로 축소돼 독자가 읽기 어렵습니다(최소 10.5px).`,
+          detailKo: `390px 모바일 화면에서 글자가 ${scaledFontPx.toFixed(1)}px로 축소돼 독자가 읽기 어려워요(최소 10.5px).`,
           fixGuideKo: `원고 폰트 크기를 최소 ${Math.ceil(12 / scale390)}px 이상으로 키우세요.`,
           autoFixable: false,
         });
@@ -465,8 +465,8 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
           cutId: cut.cutId,
           balloonId: balloon.balloonId,
           titleKo: `${cut.order}컷 390px 대사 폰트 권장 미만(${scaledFontPx.toFixed(1)}px)`,
-          detailKo: "390px 모바일 가독성 권장 기준(12px)보다 다소 작습니다.",
-          fixGuideKo: `원고 폰트를 ${Math.ceil(12.5 / scale390)}px 전후로 키우면 스마트폰 가독성이 올라갑니다.`,
+          detailKo: "390px 모바일 가독성 권장 기준(12px)보다 다소 작아요.",
+          fixGuideKo: `원고 폰트를 ${Math.ceil(12.5 / scale390)}px 전후로 키우면 스마트폰 가독성이 올라가요.`,
           autoFixable: false,
         });
       }
@@ -486,7 +486,7 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
           cutId: cut.cutId,
           balloonId: balloon.balloonId,
           titleKo: `${cut.order}컷 390px 말풍선 텍스트 오버플로`,
-          detailKo: `390px 축소 기준 예상 대사 높이(${Math.round(requiredHeight390)}px)가 말풍선 내부 높이(${Math.round(innerHeight390)}px)를 크게 초과합니다.`,
+          detailKo: `390px 축소 기준 예상 대사 높이(${Math.round(requiredHeight390)}px)가 말풍선 내부 높이(${Math.round(innerHeight390)}px)를 크게 초과해요.`,
           fixGuideKo: "말풍선 세로 크기를 확장하거나 대사를 두 말풍선으로 분할하세요.",
           autoFixable: false,
         });
@@ -498,7 +498,7 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
           cutId: cut.cutId,
           balloonId: balloon.balloonId,
           titleKo: `${cut.order}컷 390px 말풍선 여백 빠듯함`,
-          detailKo: `390px 렌더링 시 줄바꿈에 따라 끝 줄이 말풍선 테두리에 닿을 수 있습니다(${Math.round(requiredHeight390)}px / ${Math.round(innerHeight390)}px).`,
+          detailKo: `390px 렌더링 시 줄바꿈에 따라 끝 줄이 말풍선 테두리에 닿을 수 있어요(${Math.round(requiredHeight390)}px / ${Math.round(innerHeight390)}px).`,
           fixGuideKo: "말풍선 높이를 15% 정도 넓히거나 줄바꿈 위치를 조정하세요.",
           autoFixable: false,
         });
@@ -514,7 +514,7 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
       category: "platform-spec",
       verdict: "BLOCK",
       titleKo: `회차 총 용량 초과(${actualMb}MB / 최대 ${limitMb}MB)`,
-      detailKo: `${spec.labelKo} 회차 전체 용량 제한을 넘어 업로드가 거절됩니다.`,
+      detailKo: `${spec.labelKo} 회차 전체 용량 제한을 넘어 업로드가 거절돼요.`,
       fixGuideKo: "전체 컷에 일괄 JPEG 최적화(품질 84)를 적용해 총 용량을 줄이세요.",
       autoFixable: true,
     });
@@ -545,7 +545,7 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
         cutId: sample.cutId,
         characterId: sheet.characterId,
         titleKo: `${sheet.characterName} '${slotLabel}' 채색 심각 이탈(ΔE ${deltaE})`,
-        detailKo: `기준 팔레트(${canonical.hex})와 컷 샘플(${sample.sampledHex})의 지각 색차가 차단 기준(${blockLimit})을 넘었습니다.`,
+        detailKo: `기준 팔레트(${canonical.hex})와 컷 샘플(${sample.sampledHex})의 지각 색차가 차단 기준(${blockLimit})을 넘었어요.`,
         fixGuideKo: `캐릭터 시트 기준색 ${canonical.hex} 스포이트로 해당 레이어 밑색을 보정하세요.`,
         autoFixable: false,
       });
@@ -557,7 +557,7 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
         cutId: sample.cutId,
         characterId: sheet.characterId,
         titleKo: `${sheet.characterName} '${slotLabel}' 색 편차 주의(ΔE ${deltaE})`,
-        detailKo: `기준색(${canonical.hex}) 대비 샘플(${sample.sampledHex}) 색차가 경고 임계치(${warnLimit})를 넘었습니다.`,
+        detailKo: `기준색(${canonical.hex}) 대비 샘플(${sample.sampledHex}) 색차가 경고 임계치(${warnLimit})를 넘었어요.`,
         fixGuideKo: "조명 연출 의도가 아니라면 캐릭터 팔레트 기준색으로 톤을 맞추세요.",
         autoFixable: false,
       });
@@ -572,9 +572,9 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
         category: "rights-bom-license",
         verdict: "BLOCK",
         assetId: item.assetId,
-        titleKo: `비상업 전용 에셋 포함('${item.assetName}')`,
-        detailKo: `상업 연재 출고 원고에 비상업 라이선스 에셋(${item.assetKind})이 포함돼 있습니다.`,
-        fixGuideKo: "상업 이용 가능한 에셋으로 교체하거나 상업 라이선스를 구매·등록하세요.",
+        titleKo: `비상업 전용 소재 포함('${item.assetName}')`,
+        detailKo: `상업 연재 출고 원고에 비상업 라이선스 소재(${item.assetKind})가 들어 있어요.`,
+        fixGuideKo: "상업 이용이 가능한 소재로 바꾸거나 상업 라이선스를 구매·등록하세요.",
         autoFixable: false,
       });
     } else if (item.commercialLicenseStatus === "expired") {
@@ -583,8 +583,8 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
         category: "rights-bom-license",
         verdict: "BLOCK",
         assetId: item.assetId,
-        titleKo: `에셋 라이선스 만료('${item.assetName}')`,
-        detailKo: `Rights BOM에 등록된 라이선스${item.expiresAtIso ? `(${item.expiresAtIso})` : ""}가 만료됐습니다.`,
+        titleKo: `소재 라이선스 만료('${item.assetName}')`,
+        detailKo: `Rights BOM에 등록된 라이선스${item.expiresAtIso ? `(${item.expiresAtIso})` : ""}가 만료됐어요.`,
         fixGuideKo: "라이선스를 갱신하고 새 영수증 ID를 Rights BOM에 반영하세요.",
         autoFixable: false,
       });
@@ -595,7 +595,7 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
         verdict: "BLOCK",
         assetId: item.assetId,
         titleKo: `상업 라이선스 미확인('${item.assetName}')`,
-        detailKo: "사용 에셋의 상업 라이선스 증명·계약 확인이 완료되지 않아 출고가 차단됩니다.",
+        detailKo: "사용한 소재의 상업 라이선스 증명과 계약 확인이 끝나지 않아 출고를 막았어요.",
         fixGuideKo: "Rights BOM 패널에서 구매 영수증 또는 라이선스 증빙을 등록해 검증 상태를 완료하세요.",
         autoFixable: false,
       });
@@ -605,8 +605,8 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
         category: "rights-bom-license",
         verdict: "WARN",
         assetId: item.assetId,
-        titleKo: `에셋 라이선스 만료 임박('${item.assetName}')`,
-        detailKo: "30일 내 만료 예정인 에셋입니다. 연재 중간 갱신 누락에 유의하세요.",
+        titleKo: `소재 라이선스 만료 임박('${item.assetName}')`,
+        detailKo: "30일 안에 라이선스가 끝나는 소재예요. 연재 도중 갱신을 놓치지 않게 확인하세요.",
         fixGuideKo: "다음 회차 마감 전에 라이선스 연장 일정을 확정하세요.",
         autoFixable: false,
       });
@@ -619,7 +619,7 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
         verdict: input.strictAttribution ? "BLOCK" : "WARN",
         assetId: item.assetId,
         titleKo: `저작자 크레딧 표기 누락('${item.assetName}')`,
-        detailKo: "라이선스 조건상 원고 말미 또는 크레딧 영역에 원저작자 표기가 필요합니다.",
+        detailKo: "라이선스 조건상 원고 말미 또는 크레딧 영역에 원저작자 표기가 필요해요.",
         fixGuideKo: "회차 크레딧 자동 생성 버튼으로 Rights BOM 저작자 표기를 삽입하세요.",
         autoFixable: true,
       });
@@ -639,7 +639,7 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
         category: "ai-shield-watermark",
         verdict: shieldSeverity,
         titleKo: "AI 학습 방어 워터마크 비활성화",
-        detailKo: "무단 AI 스타일 학습 방어 레이어가 꺼진 상태로 출고하려 하고 있습니다.",
+        detailKo: "무단 AI 스타일 학습 방어 레이어가 꺼진 상태로 출고하려 하고 있어요.",
         fixGuideKo: "출고 설정에서 로컬 AI 학습 방어 워터마크(balanced 권장)를 켜세요.",
         autoFixable: true,
       });
@@ -651,7 +651,7 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
         verdict: shieldSeverity,
         cutId: missingCutIds[0],
         titleKo: `AI 방어 워터마크 누락 컷 ${missingCutIds.length}건`,
-        detailKo: `일부 컷(${previewIds}${missingCutIds.length > 4 ? " 외" : ""})에 비가시 워터마크가 적용되지 않았습니다.`,
+        detailKo: `일부 컷(${previewIds}${missingCutIds.length > 4 ? " 외" : ""})에 비가시 워터마크가 적용되지 않았어요.`,
         fixGuideKo: "전 컷 일괄 워터마크 적용을 실행한 뒤 출고 패키지를 다시 생성하세요.",
         autoFixable: true,
       });
@@ -661,7 +661,7 @@ export function runEpisodePreflightGate(input: EpisodePreflightGateInput): Episo
         category: "ai-shield-watermark",
         verdict: "WARN",
         titleKo: "온디바이스 위변조 증명 해시 미생성",
-        detailKo: "워터마크는 적용됐지만 SHA-256 출처 증명 해시가 첨부되지 않았습니다.",
+        detailKo: "워터마크는 적용됐지만 SHA-256 출처 증명 해시가 첨부되지 않았어요.",
         fixGuideKo: "온디바이스 증명서 생성을 실행해 C2PA 호환 해시를 원고 패키지에 포함하세요.",
         autoFixable: true,
       });

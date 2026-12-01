@@ -173,7 +173,7 @@ export function AutoQaPixelScannerPanel({
   const handleResetDemoCut = (): void => {
     setWorkingFlatRgba(new Uint8ClampedArray(baseCut.flatRgba));
     setLastSealResult(null);
-    setScanNotice(pick("초기 검수 대상 픽셀 버퍼로 되돌렸습니다.", "Restored the original cut pixel buffer."));
+    setScanNotice(pick("초기 검수 대상 픽셀 버퍼로 되돌렸어요.", "Restored the original cut pixel buffer."));
   };
 
   const handleSimulatePinFix = (pin: RedlinePinTarget): void => {
@@ -203,7 +203,7 @@ export function AutoQaPixelScannerPanel({
         </h2>
         <p className="text-xs text-fg-2">
           {pick(
-            "미채색 구멍·선화 삐져나옴 탐지, 붉은펜 수정 전/후 픽셀 차분 검증, 2D↔3D 이질감 진단을 즉시 실행합니다.",
+            "미채색 구멍·선화 삐져나옴 탐지, 붉은펜 수정 전/후 픽셀 차분 검증, 2D↔3D 이질감 진단을 즉시 실행해요.",
             "Detect unfilled pinholes and color bleeds, re-verify PD redline pins via pixel diff, and diagnose 2D-to-3D cohesion locally.",
           )}
         </p>
@@ -309,7 +309,7 @@ export function AutoQaPixelScannerPanel({
                 {liveScan.redlinePins.length === 0 ? (
                   <div className="flex items-center gap-2 rounded-lg border border-good/40 bg-good-soft px-3 py-2 text-xs text-good">
                     <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{pick("미채색 구멍과 선화 삐져나옴이 모두 0건으로 정리되었습니다.", "All pinholes and color bleeds are resolved (0 remaining).")}</span>
+                    <span>{pick("미채색 구멍과 선화 삐져나옴이 모두 0건으로 정리됐어요.", "All pinholes and color bleeds are resolved (0 remaining).")}</span>
                   </div>
                 ) : (
                   <ul className="max-h-36 space-y-1 overflow-y-auto pr-1">
@@ -336,7 +336,7 @@ export function AutoQaPixelScannerPanel({
                 <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   {pick(
-                    `수정 누락 핀 ${reverifyReport.summary.missedUnchangedCount}건 발견 — 최상단 항목을 먼저 확인하세요.`,
+                    `수정 누락 핀 ${reverifyReport.summary.missedUnchangedCount}건을 찾았어요. 맨 위 항목부터 확인하세요.`,
                     `${reverifyReport.summary.missedUnchangedCount} missed pin(s) detected — review top priority items first.`,
                   )}
                 </span>
@@ -348,7 +348,7 @@ export function AutoQaPixelScannerPanel({
           ) : (
             <div role="status" className="flex items-center gap-2 rounded-xl border border-good/40 bg-good-soft px-3.5 py-2.5 text-xs font-semibold text-good">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{pick("누락된 붉은펜 핀이 없습니다. 2차 재검수 승인 기준을 충족했습니다.", "No missed redline pins remain. Ready for second-pass approval.")}</span>
+              <span>{pick("누락된 붉은펜 핀이 없어요. 2차 재검수 승인 기준을 충족했어요.", "No missed redline pins remain. Ready for second-pass approval.")}</span>
             </div>
           )}
 
@@ -450,7 +450,7 @@ export function AutoQaPixelScannerPanel({
             {cohesion.warnings.length === 0 ? (
               <div className="flex items-center gap-2 rounded-xl border border-good/40 bg-good-soft px-3 py-2 text-xs text-good">
                 <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{pick("광원 각도·선폭·OKLCH 채도 편차가 허용 범위 안입니다.", "Lighting angle, line weight, and OKLCH chroma are within harmonized bounds.")}</span>
+                <span>{pick("광원 각도·선폭·OKLCH 채도 편차가 허용 범위 안이에요.", "Lighting angle, line weight, and OKLCH chroma are within harmonized bounds.")}</span>
               </div>
             ) : (
               cohesion.warnings.map((warning) => (

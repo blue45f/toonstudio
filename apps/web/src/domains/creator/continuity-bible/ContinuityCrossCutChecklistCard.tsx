@@ -109,7 +109,7 @@ export function ContinuityCrossCutChecklistCard({
         {report.jumpTargets.length === 0 ? (
           <p className="flex items-center gap-1.5 rounded-lg border border-good/40 bg-good/10 px-3 py-2 text-xs font-semibold text-good">
             <CheckCircle2 size={14} aria-hidden="true" />
-            모든 대조 컷의 복장·소품·상처 연속성이 일치합니다.
+            모든 대조 컷의 복장·소품·상처 연속성이 일치해요.
           </p>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -182,7 +182,7 @@ export function ContinuityCrossCutChecklistCard({
       >
         {filteredItems.length === 0 ? (
           <li className="rounded-lg border border-line bg-panel px-3 py-2.5 text-xs text-fg-3">
-            선택한 조건에 해당하는 불일치·미확인 항목이 없습니다.
+            선택한 조건에 해당하는 불일치·미확인 항목이 없어요.
           </li>
         ) : (
           filteredItems.map((item) => (

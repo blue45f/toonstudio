@@ -174,7 +174,7 @@ function FocusAutoPanDiagramSvg(props: {
         <g>
           <rect x="34" y="88" width="252" height="36" rx="7" fill={SVG_HUD_BG} stroke={SVG_INK_GUARD} strokeWidth="1.4" />
           <text x="160" y="109" textAnchor="middle" fill={SVG_HUD_TEXT} fontSize="9.5" fontWeight="700">
-            {isEn ? "prefers-reduced-motion active — Auto-pan locked (0, 0)" : "모션 축소 가드 활성 — 자동 패닝 안전 정지 (0, 0)"}
+            {isEn ? "prefers-reduced-motion active — Auto-pan locked (0, 0)" : "모션 줄이기가 켜져 있어 자동 패닝을 멈췄어요 (0, 0)"}
           </text>
         </g>
       ) : null}
@@ -348,13 +348,13 @@ export function StudioFocusPanHapticPanel(props: StudioFocusPanHapticPanelProps)
   const handleSelectRhythmPreset = (presetId: WorkRhythmPresetId): void => {
     const preset = getWorkRhythmPreset(presetId);
     setRhythmInput(preset.input);
-    setStatusMessage(pick(`'${preset.labelKo}' 로컬 입력 패턴을 불러왔습니다.`, `Loaded '${preset.labelEn}' local input pattern.`));
+    setStatusMessage(pick(`'${preset.labelKo}' 로컬 입력 패턴을 불러왔어요.`, `Loaded '${preset.labelEn}' local input pattern.`));
   };
 
   const handleSelectNib = (nibId: NibHapticProfileId): void => {
     const spec = getNibHapticProfile(nibId);
     setSession((prev) => previewNibHapticPreset(prev, nibId));
-    setStatusMessage(pick(`'${spec.nameKo}' 펜촉 햅틱을 미리보는 중입니다. 원할 때 적용하세요.`, `Previewing '${spec.nameEn}' nib haptic profile.`));
+    setStatusMessage(pick(`'${spec.nameKo}' 펜촉 햅틱을 미리보는 중이에요. 원할 때 적용하세요.`, `Previewing '${spec.nameEn}' nib haptic profile.`));
   };
 
   const handleTweak = (patch: Partial<FocusHapticPresetConfig>, note?: string): void => {
@@ -367,7 +367,7 @@ export function StudioFocusPanHapticPanel(props: StudioFocusPanHapticPanelProps)
     setStatusMessage("");
     delivery.run(() => props.onApply?.(next.appliedConfig, next), () => {
       setSession(next);
-      setStatusMessage(pick("예제 프로파일을 적용했습니다. 실제 캔버스·펜촉·저장 반영은 확인하지 않습니다.", "Applied the example profile. Canvas, stylus and persistence changes are unverified."));
+      setStatusMessage(pick("예제 프로파일을 적용했어요. 실제 캔버스·펜촉·저장 반영은 확인하지 않아요.", "Applied the example profile. Canvas, stylus and persistence changes are unverified."));
     });
   };
 
@@ -376,22 +376,22 @@ export function StudioFocusPanHapticPanel(props: StudioFocusPanHapticPanelProps)
     setStatusMessage("");
     delivery.run(() => shouldNotifyRevert ? props.onRevert?.(next.appliedConfig, next) : undefined, () => {
       setSession(next);
-      setStatusMessage(pick("예제 기준 프로파일로 되돌렸습니다. 외부 복원·저장은 확인하지 않습니다.", "Restored the example baseline. External restoration and saving are unverified."));
+      setStatusMessage(pick("예제 기준 프로파일로 되돌렸어요. 외부 복원·저장은 확인하지 않아요.", "Restored the example baseline. External restoration and saving are unverified."));
     });
   };
 
   const handleTestVibrate = (): void => {
     const reduced = working.prefersReducedMotion || detectReducedMotionPreference();
     if (reduced) {
-      setStatusMessage(pick("모션 축소 가드가 켜져 있어 진동 펄스 출력을 생략했습니다.", "Vibration test skipped while reduced-motion guard is active."));
+      setStatusMessage(pick("모션 축소 가드가 켜져 있어 진동 펄스 출력을 생략했어요.", "Vibration test skipped while reduced-motion guard is active."));
       return;
     }
     const fired = triggerSafeNavigatorVibrate(hapticSynthesis.vibratePatternMs, reduced);
     const pulseText = hapticSynthesis.vibratePatternMs.join(", ");
     setStatusMessage(
       fired
-        ? pick(`브라우저가 진동 요청 [${pulseText}]ms를 접수했습니다. 실제 펜촉 피드백은 확인하지 않습니다.`, `Browser accepted vibration request [${pulseText}] ms. Actual stylus feedback is unverified.`)
-        : pick(`진동 요청이 접수되지 않았습니다. 지원·권한·패턴을 확인하고 파형을 참고해 주세요 ([${pulseText}]ms).`, `Vibration request was not accepted. Check support, permission and pattern; pulse preview is [${pulseText}] ms.`),
+        ? pick(`브라우저가 진동 요청 [${pulseText}]ms를 접수했어요. 실제 펜촉 피드백은 확인하지 않아요.`, `Browser accepted vibration request [${pulseText}] ms. Actual stylus feedback is unverified.`)
+        : pick(`진동 요청이 접수되지 않았어요. 지원·권한·패턴을 확인하고 파형을 참고해 주세요 ([${pulseText}]ms).`, `Vibration request was not accepted. Check support, permission and pattern; pulse preview is [${pulseText}] ms.`),
     );
   };
 
@@ -400,11 +400,11 @@ export function StudioFocusPanHapticPanel(props: StudioFocusPanHapticPanelProps)
     setStatusMessage("");
     delivery.run(() => {
       if (props.onExportJson) return props.onExportJson(profileJson, session);
-      if (typeof navigator === "undefined" || typeof navigator.clipboard?.writeText !== "function") throw new Error(pick("복사를 사용할 수 없습니다. JSON 미리보기에서 직접 복사해 주세요.", "Clipboard unavailable. Copy directly from the JSON preview."));
+      if (typeof navigator === "undefined" || typeof navigator.clipboard?.writeText !== "function") throw new Error(pick("복사를 사용할 수 없어요. JSON 미리보기에서 직접 복사해 주세요.", "Clipboard unavailable. Copy directly from the JSON preview."));
       return navigator.clipboard.writeText(profileJson);
     }, () => setStatusMessage(props.onExportJson
-      ? pick("프로파일 전달 콜백을 완료했습니다. 저장 여부는 확인하지 않습니다.", "Profile delivery callback completed. Persistence is unverified.")
-      : pick("예제 프로파일 JSON을 클립보드에 복사했습니다.", "Copied example profile JSON to the clipboard.")));
+      ? pick("프로파일 전달 콜백을 완료했어요. 저장 여부는 확인하지 않아요.", "Profile delivery callback completed. Persistence is unverified.")
+      : pick("예제 프로파일 JSON을 클립보드에 복사했어요.", "Copied example profile JSON to the clipboard.")));
   };
 
   const handleResetAll = (): void => {
@@ -417,7 +417,7 @@ export function StudioFocusPanHapticPanel(props: StudioFocusPanHapticPanelProps)
     setStrokeSpeed(620);
     setSession(next);
     setShowJson(false);
-    setStatusMessage(pick("합성 예제 입력과 프로파일을 초기화하고 OS 모션 축소 설정을 유지했습니다.", "Reset example inputs and preserved the OS reduced-motion preference."));
+    setStatusMessage(pick("합성 예제 입력과 프로파일을 초기화하고 OS 모션 축소 설정을 유지했어요.", "Reset example inputs and preserved the OS reduced-motion preference."));
     });
   };
 
@@ -456,7 +456,7 @@ export function StudioFocusPanHapticPanel(props: StudioFocusPanHapticPanelProps)
           </h2>
           <p data-testid="focus-example-disclosure" className="text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "수동 수치와 고정 커서로 계산하는 합성 예제입니다. 실제 작업 입력 수집·캔버스 패닝·마찰음 재생·펜촉 주파수와 강도 제어·원고 저장은 수행하지 않습니다. 장치 테스트 버튼만 브라우저 진동 API를 호출하며, 콜백 완료는 외부 반영·저장 확인을 뜻하지 않습니다.",
+              "직접 넣은 수치와 고정 커서로 계산하는 합성 예제예요. 실제 작업 입력 수집, 캔버스 패닝, 마찰음 재생, 펜촉 진동의 주파수·강도 제어, 원고 저장은 하지 않아요. 장치 테스트 버튼만 브라우저 진동 API를 부르며, 콜백이 끝났다고 외부 반영이나 저장이 확인된 것은 아니에요.",
               "Synthetic examples using manual values and fixed cursors. No real input collection, canvas panning, friction audio, stylus frequency/amplitude control or manuscript saving occurs here. Only the device test requests browser vibration. Callback completion does not verify external changes or persistence.",
             )}
           </p>
@@ -485,7 +485,7 @@ export function StudioFocusPanHapticPanel(props: StudioFocusPanHapticPanelProps)
 
       {statusMessage || delivery.pending ? (
         <div data-testid="focus-status-banner" role="status" aria-live="polite" className="rounded-lg border border-accent bg-accent-soft px-3.5 py-2 text-xs font-medium text-accent [word-break:keep-all]">
-          {delivery.pending ? pick("전달 완료를 기다리고 있습니다.", "Waiting for delivery completion.") : statusMessage}
+          {delivery.pending ? pick("전달 완료를 기다리고 있어요.", "Waiting for delivery completion.") : statusMessage}
         </div>
       ) : null}
 
@@ -591,7 +591,7 @@ export function StudioFocusPanHapticPanel(props: StudioFocusPanHapticPanelProps)
           <div className="flex flex-wrap gap-2">
             <button
               type="button" data-testid="autopan-toggle-btn" aria-pressed={working.autoPanEnabled}
-              onClick={() => handleTweak({ autoPanEnabled: !working.autoPanEnabled }, pick(working.autoPanEnabled ? "자동 패닝을 일시 중지했습니다." : "자동 패닝을 활성화했습니다.", working.autoPanEnabled ? "Auto-pan paused." : "Auto-pan enabled."))}
+              onClick={() => handleTweak({ autoPanEnabled: !working.autoPanEnabled }, pick(working.autoPanEnabled ? "자동 패닝을 일시 중지했어요." : "자동 패닝을 활성화했어요.", working.autoPanEnabled ? "Auto-pan paused." : "Auto-pan enabled."))}
               className={working.autoPanEnabled ? BTN_ACTIVE : BTN_OUTLINE}
             >
               <Crosshair className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -600,7 +600,7 @@ export function StudioFocusPanHapticPanel(props: StudioFocusPanHapticPanelProps)
 
             <button
               type="button" data-testid="reduced-motion-guard-btn" aria-pressed={working.prefersReducedMotion}
-              onClick={() => handleTweak({ prefersReducedMotion: !working.prefersReducedMotion }, pick(!working.prefersReducedMotion ? "모션 축소 안전 가드를 켰습니다. 자동 패닝과 진동 펄스가 자동 차단됩니다." : "모션 축소 안전 가드를 해제했습니다.", !working.prefersReducedMotion ? "Reduced-motion safety guard enabled. Auto-pan and vibration paused." : "Reduced-motion safety guard disabled."))}
+              onClick={() => handleTweak({ prefersReducedMotion: !working.prefersReducedMotion }, pick(!working.prefersReducedMotion ? "모션 축소 안전 가드를 켰어요. 자동 패닝과 진동 펄스가 자동 차단돼요." : "모션 축소 안전 가드를 해제했어요.", !working.prefersReducedMotion ? "Reduced-motion safety guard enabled. Auto-pan and vibration paused." : "Reduced-motion safety guard disabled."))}
               className={working.prefersReducedMotion ? BTN_ACTIVE : BTN_OUTLINE}
             >
               <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -677,7 +677,7 @@ export function StudioFocusPanHapticPanel(props: StudioFocusPanHapticPanelProps)
         </div>
 
         <div className="max-w-md pt-1">
-          <RangeSliderRow id={`${uid}-intensity`} testId="nib-slider-intensity" label={pick("마스터 햅틱 강도", "Master Haptic Intensity")} readout={`${Math.round(working.hapticIntensity * 100)}%`} min={0} max={100} step={5} value={Math.round(working.hapticIntensity * 100)} onChange={(pct) => handleTweak({ hapticIntensity: pct / 100 })} />
+          <RangeSliderRow id={`${uid}-intensity`} testId="nib-slider-intensity" label={pick("전체 햅틱 강도", "Master Haptic Intensity")} readout={`${Math.round(working.hapticIntensity * 100)}%`} min={0} max={100} step={5} value={Math.round(working.hapticIntensity * 100)} onChange={(pct) => handleTweak({ hapticIntensity: pct / 100 })} />
         </div>
       </div>
 

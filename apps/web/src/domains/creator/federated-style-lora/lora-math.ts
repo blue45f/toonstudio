@@ -2,7 +2,7 @@ import type { LoraAdapterWeights } from "./federated-lora-engine";
 import { assertAdapter } from "./lora-input-contract";
 
 export function computeFloat32L2Norm(arr: Float32Array): number {
-  if (arr.some((value) => !Number.isFinite(value))) throw new RangeError("노름 버퍼에는 유한한 수만 허용합니다.");
+  if (arr.some((value) => !Number.isFinite(value))) throw new RangeError("노름 버퍼에는 유한한 수만 허용해요.");
   let sumSq = 0;
   for (let i = 0; i < arr.length; i += 1) {
     const v = arr[i] ?? 0;
@@ -31,7 +31,7 @@ export function computeEffectiveDeltaW(adapter: LoraAdapterWeights): { readonly 
 export function forwardLoraAdapter(adapter: LoraAdapterWeights, inputFeatures: Float32Array): Float32Array {
   assertAdapter(adapter);
   const { inDim, outDim, rank, alpha, matrixA, matrixB } = adapter;
-  if (inputFeatures.length !== inDim || inputFeatures.some((value) => !Number.isFinite(value))) throw new RangeError("순전파 입력 길이·수치가 올바르지 않습니다.");
+  if (inputFeatures.length !== inDim || inputFeatures.some((value) => !Number.isFinite(value))) throw new RangeError("순전파 입력 길이·수치가 올바르지 않아요.");
   const scale = alpha / rank;
   const hidden = new Float32Array(rank);
   for (let r = 0; r < rank; r += 1) {

@@ -309,7 +309,7 @@ describe("4. StudioAutoStyleDnaPipelinePanel 단독 렌더링 · 4탭 상호작�
 
     // 1) 자동 화풍 DNA 탭: 초기 메트릭 + 원클릭 보정
     expect(screen.getByTestId("style-dna-metrics-grid")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /원클릭 자동 화풍 보정 실행/ }));
+    fireEvent.click(screen.getByRole("button", { name: /화풍 자동 보정 실행/ }));
     expect(screen.getByTestId("harmonize-result-banner")).toBeTruthy();
     expect(onHarmonize).toHaveBeenCalledTimes(1);
 

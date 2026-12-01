@@ -299,7 +299,7 @@ export function StudioModelSheetDriftCoachPanel(
     const nextSession = createDriftCoachSession(archetypeId, 60);
     const nextSpec = getModelSheetSpec(archetypeId);
     setSession(nextSession);
-    setStatusMessage(pick(`설정집 기준을 '${nextSpec.nameKo}(${nextSpec.headToBodyRatio.toFixed(1)}등신)'으로 바꾸고 60컷을 다시 스캔했습니다.`, `Switched model sheet to '${nextSpec.nameEn} (${nextSpec.headToBodyRatio.toFixed(1)}H)' and re-scanned 60 cuts.`));
+    setStatusMessage(pick(`설정집 기준을 '${nextSpec.nameKo}(${nextSpec.headToBodyRatio.toFixed(1)}등신)'으로 바꾸고 60컷을 다시 스캔했어요.`, `Switched model sheet to '${nextSpec.nameEn} (${nextSpec.headToBodyRatio.toFixed(1)}H)' and re-scanned 60 cuts.`));
   };
 
   const handleToggleAccessory = (accId: ModelSheetAccessoryId): void => {
@@ -313,8 +313,8 @@ export function StudioModelSheetDriftCoachPanel(
     setSession(next);
     setStatusMessage(
       next.previewCandidateId
-        ? pick(`'${candidate.titleKo}' 결과를 붉은 펜 도해에 미리보기 중입니다. 원본은 그대로 유지됩니다.`, `Previewing '${candidate.titleEn}' on red-pen diagram. Original cut untouched.`)
-        : pick("교정 미리보기를 닫았습니다.", "Closed correction preview."),
+        ? pick(`'${candidate.titleKo}' 결과를 붉은 펜 도해에 미리보기 중이에요. 원본은 그대로 유지돼요.`, `Previewing '${candidate.titleEn}' on red-pen diagram. Original cut untouched.`)
+        : pick("교정 미리보기를 닫았어요.", "Closed correction preview."),
     );
   };
 
@@ -323,7 +323,7 @@ export function StudioModelSheetDriftCoachPanel(
     const next = applyCutCorrection(session, selectedCut.cutNumber, candidate);
     setSession(next);
     applyDelivery.notify({ candidate, session: next });
-    setStatusMessage(pick(`${selectedCut.cutNumber}컷에 '${candidate.titleKo}'를 메모리 예제를 선택했습니다. 실제 원고는 수정하지 않습니다.`, `Selected the '${candidate.titleEn}' in-memory example for Cut #${selectedCut.cutNumber}.`));
+    setStatusMessage(pick(`${selectedCut.cutNumber}컷에 '${candidate.titleKo}'를 메모리 예제를 선택했어요. 실제 원고는 수정하지 않아요.`, `Selected the '${candidate.titleEn}' in-memory example for Cut #${selectedCut.cutNumber}.`));
   };
 
   const handleRevertSelected = (): void => {
@@ -331,7 +331,7 @@ export function StudioModelSheetDriftCoachPanel(
     const next = revertCutCorrection(session, selectedCut.cutNumber);
     setSession(next);
     revertDelivery.notify({ cutNumber: selectedCut.cutNumber, session: next });
-    setStatusMessage(pick(`${selectedCut.cutNumber}컷을 메모리 보정 전 비율로 되돌렸습니다.`, `Reverted Cut #${selectedCut.cutNumber} to its pre-fix baseline.`));
+    setStatusMessage(pick(`${selectedCut.cutNumber}컷을 메모리 보정 전 비율로 되돌렸어요.`, `Reverted Cut #${selectedCut.cutNumber} to its pre-fix baseline.`));
   };
 
   const handleRevertAll = (): void => {
@@ -339,7 +339,7 @@ export function StudioModelSheetDriftCoachPanel(
     const next = revertAllCutCorrections(session);
     setSession(next);
     revertDelivery.notify({ cutNumber: "all", session: next });
-    setStatusMessage(pick("메모리 예제 60컷을 초기 수치로 원복했습니다.", "Reverted all 60 cuts to initial scan baseline."));
+    setStatusMessage(pick("메모리 예제 60컷을 초기 수치로 원복했어요.", "Reverted all 60 cuts to initial scan baseline."));
   };
 
   const handleCopyReport = (format: "markdown" | "json"): void => {
@@ -356,13 +356,13 @@ export function StudioModelSheetDriftCoachPanel(
       aria-label={pick("화차 간 캐릭터 작화·비율 흔들림 감지기", "Cross-Cut Model Sheet Drift Coach")}
       className={`space-y-5 rounded-2xl border border-line bg-panel p-4 text-fg sm:p-5 ${className ?? ""}`}
     >
-      <p data-testid="drift-example-scope" className="text-xs text-fg-2">{pick("CPU·메모리 숫자 비교 예제입니다. 생성한 컷 비율과 소품 목록만 비교하며 실제 이미지 분석·원고 보정·레이어 추가·영구저장은 하지 않습니다. 점수는 예제 규칙의 계산값입니다.", "CPU and in-memory metric example. It compares generated proportions and prop lists; no image analysis, artwork edits, layer creation or persistent storage is performed. Scores use example rules.")}</p>
+      <p data-testid="drift-example-scope" className="text-xs text-fg-2">{pick("CPU와 메모리에서 숫자만 비교하는 예제예요. 만들어 둔 컷 비율과 소품 목록만 비교하고, 실제 이미지 분석이나 원고 보정, 레이어 추가, 저장은 하지 않아요. 점수는 예제 규칙으로 계산한 값이에요.", "CPU and in-memory metric example. It compares generated proportions and prop lists; no image analysis, artwork edits, layer creation or persistent storage is performed. Scores use example rules.")}</p>
       {([["apply", applyDelivery], ["revert", revertDelivery]] as const).map(([channel, delivery]) => delivery.status === "idle" ? null : <div key={channel} data-testid={`drift-delivery-${channel}`} role={delivery.status === "failed" ? "alert" : "status"} className="space-y-2 text-xs text-fg-2">
-        <p>{delivery.status === "local-only" ? pick("수신자 미연결. 메모리 예제만 바뀌었습니다.", "No receiver connected. Only the in-memory example changed.") : delivery.status === "pending" ? pick("예제 수신자 응답 대기 중입니다.", "Waiting for the example receiver.") : delivery.status === "failed" ? pick("예제 알림 실패. 같은 결과를 다시 알릴 수 있습니다.", "Example notification failed. Retry the same result.") : pick("예제 알림 완료. 실제 원고 반영·저장은 확인하지 않습니다.", "Example notified; artwork changes and storage were not verified.")}</p>
+        <p>{delivery.status === "local-only" ? pick("수신자 미연결. 메모리 예제만 바뀌었어요.", "No receiver connected. Only the in-memory example changed.") : delivery.status === "pending" ? pick("예제 수신자 응답 대기 중이에요.", "Waiting for the example receiver.") : delivery.status === "failed" ? pick("예제 알림 실패. 같은 결과를 다시 알릴 수 있어요.", "Example notification failed. Retry the same result.") : pick("예제 알림 완료. 실제 원고 반영·저장은 확인하지 않아요.", "Example notified; artwork changes and storage were not verified.")}</p>
         {delivery.status === "failed" ? <button type="button" data-testid={`drift-retry-${channel}`} disabled={pending} onClick={delivery.retry} className={BTN_OUTLINE}>{pick("같은 예제 알림 재시도", "Retry the same notification")}</button> : null}
       </div>)}
       {copyDelivery.state !== "idle" ? <div data-testid="drift-copy-status" role={copyDelivery.state === "error" ? "alert" : "status"} className="space-y-2 text-xs text-fg-2">
-        <p>{copyDelivery.state === "pending" ? pick("클립보드·예제 알림 응답 대기 중입니다.", "Waiting for clipboard and example notification.") : copyDelivery.state === "error" ? pick("복사 또는 예제 알림 실패. 완료된 복사는 반복하지 않습니다.", "Copy or notification failed; completed copies are not repeated.") : pick(`클립보드 복사 완료 (${copyDelivery.bytes.toLocaleString("ko-KR")} B). 실제 원고 저장은 확인하지 않습니다.`, `Clipboard copy completed (${copyDelivery.bytes.toLocaleString("en-US")} B). Artwork storage was not verified.`)}</p>
+        <p>{copyDelivery.state === "pending" ? pick("클립보드·예제 알림 응답 대기 중이에요.", "Waiting for clipboard and example notification.") : copyDelivery.state === "error" ? pick("복사 또는 예제 알림 실패. 완료된 복사는 반복하지 않아요.", "Copy or notification failed; completed copies are not repeated.") : pick(`클립보드 복사 완료 (${copyDelivery.bytes.toLocaleString("ko-KR")} B). 실제 원고 저장은 확인하지 않아요.`, `Clipboard copy completed (${copyDelivery.bytes.toLocaleString("en-US")} B). Artwork storage was not verified.`)}</p>
         {copyDelivery.state === "error" ? <button type="button" data-testid="drift-copy-retry" disabled={pending} onClick={copyDelivery.retry} className={BTN_OUTLINE}>{pick("같은 리포트 복사·알림 재시도", "Retry the same report")}</button> : null}
       </div> : null}
       <fieldset disabled={pending} className="contents">
@@ -664,7 +664,7 @@ export function StudioModelSheetDriftCoachPanel(
 
             <div data-testid="approval-history-list" className="max-h-28 space-y-1 overflow-y-auto rounded-lg bg-raised px-3 py-2 text-[11px] text-fg-2 [word-break:keep-all]">
               {session.approvalHistory.length === 0 ? (
-                <p className="text-fg-3">{pick("아직 반영된 보정이 없습니다. 위 후보를 미리본 뒤 승인·적용하세요.", "No fixes applied yet. Preview a candidate before applying.")}</p>
+                <p className="text-fg-3">{pick("아직 반영된 보정이 없어요. 위 후보를 미리본 뒤 승인·적용하세요.", "No fixes applied yet. Preview a candidate before applying.")}</p>
               ) : (
                 session.approvalHistory.map((entry) => (
                   <div key={entry.entryId} className="tabular-nums">

@@ -487,7 +487,7 @@ export function buildWorkbenchProposal(
       currentWeightedTravel,
       proposedWeightedTravel: currentWeightedTravel,
       estimatedTravelReductionPct: 0,
-      summaryKo: `도구 전환이 ${minTransitionsRequired}회 이상 누적되면 맞춤 배치안을 제안합니다 (현재 ${state.totalTransitions}회).`,
+      summaryKo: `도구 전환이 ${minTransitionsRequired}회 이상 누적되면 맞춤 배치안을 제안해요 (현재 ${state.totalTransitions}회).`,
       summaryEn: `Record at least ${minTransitionsRequired} tool switches to unlock tailored layout proposals (currently ${state.totalTransitions}).`,
     };
   }
@@ -594,7 +594,7 @@ export function buildWorkbenchProposal(
 
   const summaryKo = hasActionableChanges
     ? `동선 ${estimatedTravelReductionPct}% 단축 배치안 · 왼손 단축키 승격 ${shortcutPromotions.length}건 준비됨 (승인 전 미반영)`
-    : "현재 툴바 배치와 단축키가 최근 작업 습관에 이미 최적화되어 있습니다.";
+    : "현재 툴바 배치와 단축키가 최근 작업 습관에 이미 최적화되어 있어요.";
   const summaryEn = hasActionableChanges
     ? `Proposal cuts toolbar travel by ${estimatedTravelReductionPct}% with ${shortcutPromotions.length} ergonomic shortcut promotion(s) (opt-in preview).`
     : "Active toolbar order and shortcuts already match your observed workflow.";

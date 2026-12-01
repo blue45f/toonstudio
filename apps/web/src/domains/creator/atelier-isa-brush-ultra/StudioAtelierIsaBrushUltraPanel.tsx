@@ -409,7 +409,7 @@ export function StudioAtelierIsaBrushUltraPanel(props: StudioAtelierIsaBrushUltr
           </h2>
           <p className="max-w-3xl text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "듀얼 팁·안료 픽업·섬유 번짐·강모 갈라짐의 JS 참조 계산과 SVG를 확인하고, WASM·네이티브 ISA 경로는 실행 계획으로 비교합니다.",
+              "듀얼 팁, 안료 픽업, 섬유 번짐, 강모 갈라짐을 JS 참조 계산과 SVG로 확인하고, WASM과 네이티브 ISA 경로는 실행 계획으로 비교해요.",
               "Explore JS reference calculations and SVG previews for dual tips, pigment pickup, fiber bleed and bristle forks; compare WASM and native ISA execution plans.",
             )}
           </p>
@@ -428,12 +428,12 @@ export function StudioAtelierIsaBrushUltraPanel(props: StudioAtelierIsaBrushUltr
       </div>
 
       <p id={`${uid}-execution-scope`} data-testid="isa-execution-scope" className="text-xs text-fg-2 [word-break:keep-all]">
-        {pick("CPU/SVG·명세 미리보기입니다. 실제 GPU·WASM·기기 실행과 capability probe, 원고·브러시 적용, 원고 저장은 수행하지 않습니다. 설정은 임시 상태이므로 패널을 닫기 전 필요한 JSON·WGSL을 복사해 주세요.", "CPU/SVG and specification preview only. GPU, WASM, device execution, capability probes, manuscript/brush application and manuscript persistence are not performed. Settings are temporary; copy any needed JSON or WGSL before closing the panel.")}
+        {pick("CPU와 SVG로 보여 주는 명세 미리보기예요. GPU, WASM, 기기에서 실제로 실행하지 않고, 기능 확인(capability probe)이나 원고·브러시 적용, 원고 저장도 하지 않아요. 설정은 임시로만 남으니 패널을 닫기 전에 필요한 JSON과 WGSL을 복사해 두세요.", "CPU/SVG and specification preview only. GPU, WASM, device execution, capability probes, manuscript/brush application and manuscript persistence are not performed. Settings are temporary; copy any needed JSON or WGSL before closing the panel.")}
       </p>
       {copyState.status === "error" ? (
         <div role="alert" data-testid="ultra-copy-error-alert" className="flex items-center gap-2 rounded-lg border border-warn bg-raised px-3 py-2 text-xs text-warn [word-break:keep-all]">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{pick("클립보드 복사 또는 내보내기 콜백 실행에 실패했습니다. 다시 눌러 재시도하세요.", "Clipboard copy or export callback failed. Press again to retry.")}</span>
+          <span>{pick("클립보드 복사 또는 내보내기 콜백 실행에 실패했어요. 다시 눌러 재시도하세요.", "Clipboard copy or export callback failed. Press again to retry.")}</span>
         </div>
       ) : null}
 
@@ -475,11 +475,11 @@ export function StudioAtelierIsaBrushUltraPanel(props: StudioAtelierIsaBrushUltr
         </div>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          <OpticsSlider id={`${uid}-pickup`} testId="slider-dirty-pickup" label={pick("더티 브러시 안료 픽업", "Dirty Brush Pickup")} readout={`${report.dirtyPickup.pickupPct}%`} hint={pick("바닥 캔버스 안료를 붓모에 실시간 묻혀 자연스럽게 끌어옵니다", "Loads underlying canvas pigment onto bristles for smooth oil/gouache blends")} min={0} max={100} step={2} value={report.dirtyPickup.pickupPct} onChange={(v) => updateBrush("pickupPct", v)} />
-          <OpticsSlider id={`${uid}-dilution`} testId="slider-dilution" label={pick("물감 희석률 (Dilution)", "Pigment Dilution")} readout={`${report.dirtyPickup.dilutionPct}%`} hint={pick("높을수록 투명 글레이징 농도와 수채 번짐 유동성이 커집니다", "Higher dilution lowers opacity and boosts watercolor wash mobility")} min={0} max={100} step={2} value={report.dirtyPickup.dilutionPct} onChange={(v) => updateBrush("dilutionPct", v)} />
-          <OpticsSlider id={`${uid}-bleed`} testId="slider-capillary-bleed" label={pick("모세관 종이 섬유 번짐", "Capillary Fiber Bleed")} readout={`${report.capillaryBleed.capillaryBleedPct}% · ${report.capillaryBleed.anisotropyRatio}:1`} hint={pick("한지·코튼지 섬유 결 방향을 따라 스며들고 백런 안료 링을 만듭니다", "Feathers along directional paper fibers and pools pigment at wet rims")} min={0} max={100} step={2} value={report.capillaryBleed.capillaryBleedPct} onChange={(v) => updateBrush("capillaryBleedPct", v)} />
-          <OpticsSlider id={`${uid}-speed`} testId="slider-stroke-speed" label={pick("강모 갈라짐 속도 (Forking)", "Stroke Speed (Bristle Forking)")} readout={`${report.input.strokeSpeedPxPerSec} px/s`} hint={pick("임계 속도·기울기 초과 시 붓모가 2~4갈래 갈필로 자연 분기합니다", "Splits bristles into 2–4 dry-brush forks past speed/tilt threshold")} min={120} max={2400} step={40} value={report.input.strokeSpeedPxPerSec} onChange={(v) => updateBrush("strokeSpeedPxPerSec", v)} />
-          <OpticsSlider id={`${uid}-tilt`} testId="slider-stylus-tilt" label={pick("스타일러스 기울기", "Stylus Tilt")} readout={`${report.input.tiltDeg}°`} hint={pick("기울기가 클수록 갈필 분기와 종이 산봉우리 접촉이 강화됩니다", "Greater tilt amplifies bristle splay and peak-tooth catching")} min={0} max={75} step={1} value={report.input.tiltDeg} onChange={(v) => updateBrush("tiltDeg", v)} />
+          <OpticsSlider id={`${uid}-pickup`} testId="slider-dirty-pickup" label={pick("더티 브러시 안료 픽업", "Dirty Brush Pickup")} readout={`${report.dirtyPickup.pickupPct}%`} hint={pick("바닥 캔버스 안료를 붓모에 실시간 묻혀 자연스럽게 끌어와요", "Loads underlying canvas pigment onto bristles for smooth oil/gouache blends")} min={0} max={100} step={2} value={report.dirtyPickup.pickupPct} onChange={(v) => updateBrush("pickupPct", v)} />
+          <OpticsSlider id={`${uid}-dilution`} testId="slider-dilution" label={pick("물감 희석률 (Dilution)", "Pigment Dilution")} readout={`${report.dirtyPickup.dilutionPct}%`} hint={pick("높을수록 투명 글레이징 농도와 수채 번짐 유동성이 커져요", "Higher dilution lowers opacity and boosts watercolor wash mobility")} min={0} max={100} step={2} value={report.dirtyPickup.dilutionPct} onChange={(v) => updateBrush("dilutionPct", v)} />
+          <OpticsSlider id={`${uid}-bleed`} testId="slider-capillary-bleed" label={pick("모세관 종이 섬유 번짐", "Capillary Fiber Bleed")} readout={`${report.capillaryBleed.capillaryBleedPct}% · ${report.capillaryBleed.anisotropyRatio}:1`} hint={pick("한지·코튼지 섬유 결 방향을 따라 스며들고 백런 안료 링을 만들어요", "Feathers along directional paper fibers and pools pigment at wet rims")} min={0} max={100} step={2} value={report.capillaryBleed.capillaryBleedPct} onChange={(v) => updateBrush("capillaryBleedPct", v)} />
+          <OpticsSlider id={`${uid}-speed`} testId="slider-stroke-speed" label={pick("강모 갈라짐 속도 (Forking)", "Stroke Speed (Bristle Forking)")} readout={`${report.input.strokeSpeedPxPerSec} px/s`} hint={pick("임계 속도·기울기 초과 시 붓모가 2~4갈래 갈필로 자연 분기해요", "Splits bristles into 2–4 dry-brush forks past speed/tilt threshold")} min={120} max={2400} step={40} value={report.input.strokeSpeedPxPerSec} onChange={(v) => updateBrush("strokeSpeedPxPerSec", v)} />
+          <OpticsSlider id={`${uid}-tilt`} testId="slider-stylus-tilt" label={pick("스타일러스 기울기", "Stylus Tilt")} readout={`${report.input.tiltDeg}°`} hint={pick("기울기가 클수록 갈필 분기와 종이 산봉우리 접촉이 강화돼요", "Greater tilt amplifies bristle splay and peak-tooth catching")} min={0} max={75} step={1} value={report.input.tiltDeg} onChange={(v) => updateBrush("tiltDeg", v)} />
           <OpticsSlider id={`${uid}-drying`} testId="slider-drying-impasto" label={pick("건조 진행도 (젖은 광택→매트)", "Drying Progress (Gloss→Matte)")} readout={`${Math.round(report.input.dryingProgress * 100)}% · ${report.bristleForking.impastoDepthMm.toFixed(1)}mm`} hint={pick("젖은 임파스토 골짜기 광택(R 0.14)에서 건조 매트(R 0.80)로 전이", "Transitions wet impasto valley sheen (0.14) into dry matte finish (0.80)")} min={0} max={1} step={0.05} value={report.input.dryingProgress} onChange={(v) => updateBrush("dryingProgress", v)} />
         </div>
       </div>

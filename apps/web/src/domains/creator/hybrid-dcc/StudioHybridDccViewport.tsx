@@ -73,7 +73,7 @@ export function StudioHybridDccViewport({
     disabled: Boolean(props.editingDisabled) || !healingSourceVisible || faceModeling.engaged || componentTransform.dirty || componentTransform.previewing || mode !== null,
     run: onRunWorkspaceEdit,
   });
-  const chordUnavailable = !onRunWorkspaceEdit ? t("studio.bg3dScene.boundaryChord.unavailable.readOnly", undefined, "이 화면은 읽기 전용입니다.")
+  const chordUnavailable = !onRunWorkspaceEdit ? t("studio.bg3dScene.boundaryChord.unavailable.readOnly", undefined, "이 화면은 읽기 전용이에요.")
     : materialMode ? t("studio.bg3dScene.boundaryChord.unavailable.materialMode", undefined, "모델 모드에서 면 나누기를 사용하세요.")
       : props.onSculptStroke || props.sculptGesture ? t("studio.bg3dScene.boundaryChord.unavailable.sculptMode", undefined, "조형을 마친 뒤 모델 모드에서 사용하세요.")
         : componentTransform.dirty || componentTransform.previewing || legacyPreview || healing.engaged ? t("studio.bg3dScene.boundaryChord.unavailable.otherPreview", undefined, "다른 미리보기를 적용하거나 취소한 뒤 사용하세요.")
@@ -81,11 +81,11 @@ export function StudioHybridDccViewport({
             || !validateStudioHybridDccComponentSelection(selection, source).ok ? t("studio.bg3dScene.boundaryChord.unavailable.singleFace", undefined, "현재 오브젝트의 한 면을 선택하세요.") : null;
   const chordActive = mode !== null || chord.engaged;
   const geometryActive = chordActive || healing.engaged;
-  const healingUnavailable = !onRunWorkspaceEdit ? t("studio.bg3dScene.coplanarEdgeHeal.unavailable.readOnly", undefined, "이 화면은 읽기 전용입니다.")
+  const healingUnavailable = !onRunWorkspaceEdit ? t("studio.bg3dScene.coplanarEdgeHeal.unavailable.readOnly", undefined, "이 화면은 읽기 전용이에요.")
     : materialMode ? t("studio.bg3dScene.coplanarEdgeHeal.unavailable.materialMode", undefined, "모델 모드에서 모서리 치유를 사용하세요.")
       : props.onSculptStroke || props.sculptGesture ? t("studio.bg3dScene.coplanarEdgeHeal.unavailable.sculptMode", undefined, "조형을 마친 뒤 모델 모드에서 사용하세요.")
         : faceModeling.engaged || componentTransform.dirty || componentTransform.previewing || chordActive ? t("studio.bg3dScene.coplanarEdgeHeal.unavailable.otherPreview", undefined, "다른 미리보기를 적용하거나 취소한 뒤 사용하세요.")
-          : source && !healingSourceVisible ? t("studio.bg3dScene.coplanarEdgeHeal.unavailable.hiddenSource", undefined, "숨겨졌거나 표시할 수 없는 오브젝트에는 치유를 적용하지 않습니다.")
+          : source && !healingSourceVisible ? t("studio.bg3dScene.coplanarEdgeHeal.unavailable.hiddenSource", undefined, "숨겨졌거나 표시할 수 없는 오브젝트에는 치유를 적용하지 않아요.")
           : !source || !selection || selection.mode !== "edge" || selection.elementIds.length === 0
             || !validateStudioHybridDccComponentSelection(selection, source).ok ? t("studio.bg3dScene.coplanarEdgeHeal.unavailable.selectionRequired", undefined, "현재 오브젝트에서 합칠 두 면 사이의 모서리를 선택하세요.") : null;
   const projectionProps = materialMode ? { ...uvEditor.viewportProps, componentSelection: OBJECT_SELECTION }

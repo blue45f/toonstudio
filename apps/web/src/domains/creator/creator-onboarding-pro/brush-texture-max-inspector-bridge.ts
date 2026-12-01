@@ -157,31 +157,31 @@ export const TEXTURE_MAX_INSPECTOR_PRESETS: Readonly<
 > = Object.freeze({
   "webtoon-ink-clean": makePresetSpec(
     "webtoon-ink-clean", "웹툰 선화 · 세목 압착지", "Webtoon Ink · Hot-Press",
-    "매끄러운 세목 종이 결 위에서 탄력 있는 선화와 깔끔한 끝단 테이퍼를 유지합니다.",
+    "매끄러운 세목 종이 결 위에서 탄력 있는 선화와 깔끔한 끝단 테이퍼를 유지해요.",
     "Smooth hot-press paper tooth with crisp linework and responsive exit taper.",
     { paperPresetId: "hot-press", paperToothSensitivity01: 0.32, impastoEnabled: false, impastoHeightScale: 1.1, dryReliefInheritance01: 0.35, dryBrushSplitStrength01: 0.2, bristleStrandCount: MIN_BRISTLE_STRAND_COUNT, dualGranulationEnabled: false, granulationStrength01: 0.25, frictionMediumId: "graphite-pencil", frictionMasterVolume01: 0.55 },
   ),
   "watercolor-granulation": makePresetSpec(
     "watercolor-granulation", "7밴드 수채 과립화 · 황목지", "7-Band Watercolor Granulation · Cold-Press",
-    "무거운 광물 안료는 종이 골짜기에 침강하고 가벼운 안료는 가장자리로 번집니다.",
+    "무거운 광물 안료는 종이 골짜기에 침강하고 가벼운 안료는 가장자리로 번져요.",
     "Heavy mineral pigment settles into valleys while lighter dye blooms along wet edges.",
     { paperPresetId: "rough-watercolor", paperToothSensitivity01: 0.86, impastoEnabled: true, impastoHeightScale: 2.2, dryReliefInheritance01: 0.82, dryBrushSplitStrength01: 0.48, bristleStrandCount: 12, dualGranulationEnabled: true, granulationPresetId: "mineral-dusk", granulationStrength01: 0.88, frictionMediumId: "watercolor-brush" },
   ),
   "oil-impasto-30deg": makePresetSpec(
     "oil-impasto-30deg", "유화 임파스토 · 30° 측면 자연광", "Oil Impasto · 30° Raking Light",
-    "두꺼운 물감 능선과 30° 측면광, 16가닥 붓모 픽업, 건·습 긁힘을 함께 표현합니다.",
+    "두꺼운 물감 능선과 30° 측면광, 16가닥 붓모 픽업, 건·습 긁힘을 함께 표현해요.",
     "Sculpted paint ridges, 30° raking light, 16-strand dirty bristle pickup, and sgraffito.",
     { paperPresetId: "cold-press", paperToothSensitivity01: 0.72, impastoEnabled: true, impastoHeightScale: 4.2, dryReliefInheritance01: 0.76, sgraffitoEnabled: true, dryBrushSplitStrength01: 0.62, bristleStrandCount: MAX_BRISTLE_STRAND_COUNT, dualGranulationEnabled: true, granulationPresetId: "deep-forest", granulationStrength01: 0.42, frictionMediumId: "oil-palette-knife", frictionMasterVolume01: 0.62 },
   ),
   "sumi-hanji-dry-rake": makePresetSpec(
     "sumi-hanji-dry-rake", "전통 한지 갈필 먹붓", "Hanji Sumi Dry-Rake",
-    "닥섬유 한지 결 위로 빠른 획에서 붓모가 자연스럽게 갈라지는 갈필 질감을 냅니다.",
+    "닥섬유 한지 결 위로 빠른 획에서 붓모가 자연스럽게 갈라지는 갈필 질감을 내요.",
     "Mulberry hanji grain paired with velocity-driven anisotropic dry-brush splitting.",
     { paperPresetId: "hanji", paperToothSensitivity01: 0.9, impastoEnabled: true, impastoHeightScale: 2.0, dryReliefInheritance01: 0.7, dryBrushSplitStrength01: 0.92, bristleStrandCount: 14, dualGranulationEnabled: true, granulationPresetId: "deep-forest", granulationStrength01: 0.74, frictionMediumId: "watercolor-brush", frictionMasterVolume01: 0.58 },
   ),
   "charcoal-laid-sketch": makePresetSpec(
     "charcoal-laid-sketch", "목탄·연필 레이드지 드로잉", "Charcoal & Graphite Laid Sketch",
-    "펜 기울기와 필압에 따라 레이드지 산봉우리만 스치거나 골짜기까지 깊게 채웁니다.",
+    "펜 기울기와 필압에 따라 레이드지 산봉우리만 스치거나 골짜기까지 깊게 채워요.",
     "Tilt-and-pressure contact catches laid paper ridges lightly or fills deep valleys.",
     { paperPresetId: "charcoal-laid", paperToothSensitivity01: 0.94, impastoEnabled: false, impastoHeightScale: 1.8, dryReliefInheritance01: 0.55, dryBrushSplitStrength01: 0.78, bristleStrandCount: 10, dualGranulationEnabled: false, granulationPresetId: "deep-forest", granulationStrength01: 0.35, frictionMediumId: "charcoal-pastel", frictionMasterVolume01: 0.62 },
   ),

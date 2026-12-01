@@ -140,7 +140,7 @@ export const STUDIO_CREATOR_ROLES: Readonly<Record<StudioCreatorRoleId, StudioCr
       shortLabelKo: "스토리",
       category: "planning",
       pipelineStageId: "conti",
-      summaryKo: "회차 비트·대사 원고·캐릭터 바이블 설정 일관성을 설계합니다.",
+      summaryKo: "회차 비트·대사 원고·캐릭터 바이블 설정 일관성을 설계해요.",
       spritePath: S.emblemGuideMap,
       tools: [
         { id: "tool-script-beat", labelKo: "회차 대본·비트", shortcutHint: "Shift+S", spritePath: S.toolAiCompass, priority: 86, roleId: "story" },
@@ -164,7 +164,7 @@ export const STUDIO_CREATOR_ROLES: Readonly<Record<StudioCreatorRoleId, StudioCr
       shortLabelKo: "콘티",
       category: "planning",
       pipelineStageId: "conti",
-      summaryKo: "세로 스크롤 호흡, 컷 분할, 카메라 앵글과 시선 동선을 설계합니다.",
+      summaryKo: "세로 스크롤 호흡, 컷 분할, 카메라 앵글과 시선 동선을 설계해요.",
       spritePath: S.emblemStudio,
       tools: [
         { id: "tool-conti-marker", labelKo: "콘티 러프 마커", shortcutHint: "B", spritePath: S.toolMarker, priority: 95, roleId: "storyboard" },
@@ -189,7 +189,7 @@ export const STUDIO_CREATOR_ROLES: Readonly<Record<StudioCreatorRoleId, StudioCr
       shortLabelKo: "3D 배경",
       category: "spatial-3d",
       pipelineStageId: "bg3d-vrm",
-      summaryKo: "실내외 3D 무대 배치, 광원 시간대, LT 배경 선화·음영 추출을 담당합니다.",
+      summaryKo: "실내외 3D 무대 배치, 광원 시간대, LT 배경 선화·음영 추출을 담당해요.",
       spritePath: S.emblemBg3d,
       tools: [
         { id: "tool-bg3d-stage", labelKo: "3D 배경 무대", shortcutHint: "3", spritePath: S.toolBg3d, priority: 96, roleId: "stage3d" },
@@ -214,7 +214,7 @@ export const STUDIO_CREATOR_ROLES: Readonly<Record<StudioCreatorRoleId, StudioCr
       shortLabelKo: "VRM",
       category: "spatial-3d",
       pipelineStageId: "bg3d-vrm",
-      summaryKo: "VRM 인체 포즈, 42-소켓 의상·소품 밀착, 표정 블렌드셰입 가이드를 제작합니다.",
+      summaryKo: "VRM 인체 포즈, 42-소켓 의상·소품 밀착, 표정 블렌드셰입 가이드를 제작해요.",
       spritePath: S.emblemCharacter,
       tools: [
         { id: "tool-vrm-poser", labelKo: "VRM 포즈·42소켓", shortcutHint: "V", spritePath: S.toolVrm, priority: 94, roleId: "character3d" },
@@ -238,7 +238,7 @@ export const STUDIO_CREATOR_ROLES: Readonly<Record<StudioCreatorRoleId, StudioCr
       shortLabelKo: "선화",
       category: "art-2d",
       pipelineStageId: "lineart",
-      summaryKo: "벡터 G펜·강약 보정·닫힌 영역 마감으로 깔끔한 원고 선화를 완성합니다.",
+      summaryKo: "벡터 G펜·강약 보정·닫힌 영역 마감으로 깔끔한 원고 선화를 완성해요.",
       spritePath: S.toolGpen,
       tools: [
         { id: "tool-gpen-ink", labelKo: "G펜 · 강약 잉크", shortcutHint: "P", spritePath: S.toolGpen, priority: 100, roleId: "lineart" },
@@ -263,7 +263,7 @@ export const STUDIO_CREATOR_ROLES: Readonly<Record<StudioCreatorRoleId, StudioCr
       shortLabelKo: "밑색",
       category: "art-2d",
       pipelineStageId: "flatting",
-      summaryKo: "참조 레이어 원클릭 채우기와 캐릭터 바이블 팔레트로 부위별 밑색을 분리합니다.",
+      summaryKo: "참조 레이어 채우기와 캐릭터 바이블 팔레트로 부위별 밑색을 나눠요.",
       spritePath: S.toolFill,
       tools: [
         { id: "tool-smart-fill", labelKo: "참조 틈새 채우기", shortcutHint: "G", spritePath: S.toolFill, priority: 97, roleId: "flatting" },
@@ -288,7 +288,7 @@ export const STUDIO_CREATOR_ROLES: Readonly<Record<StudioCreatorRoleId, StudioCr
       shortLabelKo: "명암",
       category: "art-2d",
       pipelineStageId: "shading",
-      summaryKo: "클리핑 마스크 셀 명암, 수채 글레이징, 장면 키라이트로 입체감을 완성합니다.",
+      summaryKo: "클리핑 마스크 셀 명암, 수채 글레이징, 장면 키라이트로 입체감을 완성해요.",
       spritePath: S.toolWatercolor,
       tools: [
         { id: "tool-watercolor-shade", labelKo: "수채·글레이징 브러시", shortcutHint: "C", spritePath: S.toolWatercolor, priority: 95, roleId: "shading" },
@@ -312,7 +312,7 @@ export const STUDIO_CREATOR_ROLES: Readonly<Record<StudioCreatorRoleId, StudioCr
       shortLabelKo: "후보정",
       category: "finishing",
       pipelineStageId: "post-fx",
-      summaryKo: "대기 원근, 블룸, 스크린톤, 모션 블러 등 화면 최종 밀도와 분위기를 조율합니다.",
+      summaryKo: "대기 원근, 블룸, 스크린톤, 모션 블러 등 화면 최종 밀도와 분위기를 조율해요.",
       spritePath: S.toolScreentone,
       tools: [
         { id: "tool-screentone-fx", labelKo: "스크린톤 · 대기 FX", shortcutHint: "F", spritePath: S.toolScreentone, priority: 91, roleId: "vfx" },
@@ -336,7 +336,7 @@ export const STUDIO_CREATOR_ROLES: Readonly<Record<StudioCreatorRoleId, StudioCr
       shortLabelKo: "식자",
       category: "finishing",
       pipelineStageId: "lettering-loc",
-      summaryKo: "말풍선 꼬리, 폰트 계층, 손글씨·곡선 의성어로 대사 몰입도를 극대화합니다.",
+      summaryKo: "말풍선 꼬리, 폰트 계층, 손글씨·곡선 의성어로 대사에 빠져들게 해요.",
       spritePath: S.toolBubbleSfx,
       tools: [
         { id: "tool-bubble-sfx", labelKo: "말풍선 · 곡선 SFX", shortcutHint: "T", spritePath: S.toolBubbleSfx, priority: 98, roleId: "lettering" },
@@ -360,7 +360,7 @@ export const STUDIO_CREATOR_ROLES: Readonly<Record<StudioCreatorRoleId, StudioCr
       shortLabelKo: "번역",
       category: "finishing",
       pipelineStageId: "lettering-loc",
-      summaryKo: "EN·JP·ZH 등 다국어 대사 슬롯과 의성어 비파괴 치환, 말풍선 자동 리플로우를 처리합니다.",
+      summaryKo: "EN·JP·ZH 등 다국어 대사 슬롯과 의성어 비파괴 치환, 말풍선 자동 리플로우를 처리해요.",
       spritePath: S.toolAiCompass,
       tools: [
         { id: "tool-loc-slot", labelKo: "다국어 슬롯 치환", shortcutHint: "Shift+L", spritePath: S.toolAiCompass, priority: 86, roleId: "localization" },
@@ -384,7 +384,7 @@ export const STUDIO_CREATOR_ROLES: Readonly<Record<StudioCreatorRoleId, StudioCr
       shortLabelKo: "숏폼",
       category: "publish-ops",
       pipelineStageId: "final-bom",
-      summaryKo: "완성 컷 레이어를 분리해 9:16 릴스·쇼츠 패닝 예고편과 자막·음향 타이밍을 제작합니다.",
+      summaryKo: "완성 컷 레이어를 분리해 9:16 릴스·쇼츠 패닝 예고편과 자막·음향 타이밍을 제작해요.",
       spritePath: S.techRemotion,
       tools: [
         { id: "tool-remotion-cut", labelKo: "Remotion 숏폼 키프레임", shortcutHint: "R", spritePath: S.techRemotion, priority: 90, roleId: "video" },
@@ -408,7 +408,7 @@ export const STUDIO_CREATOR_ROLES: Readonly<Record<StudioCreatorRoleId, StudioCr
       shortLabelKo: "PD·검수",
       category: "publish-ops",
       pipelineStageId: "final-bom",
-      summaryKo: "8단계 마감 SLA, 컷 핀 검수, 외주 샌드박스 정산 및 최종 Rights BOM 출고를 승인합니다.",
+      summaryKo: "8단계 마감 SLA, 컷 핀 검수, 외주 샌드박스 정산 및 최종 Rights BOM 출고를 승인해요.",
       spritePath: S.emblemProduction,
       tools: [
         { id: "tool-bom-inspector", labelKo: "검수 게이트 · Rights BOM", shortcutHint: "Shift+G", spritePath: S.emblemProduction, priority: 93, roleId: "producer" },

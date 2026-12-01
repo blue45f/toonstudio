@@ -282,7 +282,7 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
     const defaultLeaf = nextId === "contaminated-external-scan" ? 3 : Math.min(2, next.events.length - 1);
     setScenarioId(next.id); setCommittedEvents(next.events); setSelectedLeafIndex(defaultLeaf); setTamperActive(false); setProofCheckCount(0);
     notifyChange(next.events, next.id, false, defaultLeaf, tamperMode);
-    setStatusMessage(pick(`'${next.nameKo}' 원고 시나리오를 불러와 머클 원장을 재봉인했습니다.`, `Loaded '${next.nameEn}' scenario and sealed its Merkle ledger.`));
+    setStatusMessage(pick(`'${next.nameKo}' 원고 시나리오를 불러와 머클 원장을 재봉인했어요.`, `Loaded '${next.nameEn}' scenario and sealed its Merkle ledger.`));
   };
 
   const handleAddHumanStroke = (): void => {
@@ -291,7 +291,7 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
     const nextLeaf = nextEvents.length - 1;
     setCommittedEvents(nextEvents); setSelectedLeafIndex(nextLeaf); setTamperActive(false);
     notifyChange(nextEvents, scenarioId, false, nextLeaf, tamperMode);
-    setStatusMessage(pick(`표본 펜 스트로크 ${nextEvent.eventId}(${nextEvent.toolLabel})를 원장에 추가하고 머클 루트를 갱신했습니다.`, `Appended sample pen stroke ${nextEvent.eventId} (${nextEvent.toolLabel}) and recomputed the Merkle root.`));
+    setStatusMessage(pick(`표본 펜 스트로크 ${nextEvent.eventId}(${nextEvent.toolLabel})를 원장에 추가하고 머클 루트를 갱신했어요.`, `Appended sample pen stroke ${nextEvent.eventId} (${nextEvent.toolLabel}) and recomputed the Merkle root.`));
   };
 
   const handleToggleTamper = (): void => {
@@ -300,9 +300,9 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
     notifyChange(committedEvents, scenarioId, nextActive, safeSelectedLeaf, tamperMode);
     if (nextActive) {
       const injected = injectSingleByteTamper(committedEvents, safeSelectedLeaf, tamperMode);
-      setStatusMessage(pick(`변조 시연 활성: ${injected.mutationSummaryKo} 머클 루트 불일치가 즉시 적발되었습니다.`, `Tamper drill active: ${injected.mutationSummaryEn} Merkle mismatch caught immediately.`));
+      setStatusMessage(pick(`변조 시연 활성: ${injected.mutationSummaryKo} 머클 루트 불일치가 즉시 적발됐어요.`, `Tamper drill active: ${injected.mutationSummaryEn} Merkle mismatch caught immediately.`));
     } else {
-      setStatusMessage(pick("표본 필드 변조를 해제해 원본 봉인 상태로 복구했습니다.", "Cleared the sample field change and restored checksum consistency."));
+      setStatusMessage(pick("표본 필드 변조를 해제해 원본 봉인 상태로 복구했어요.", "Cleared the sample field change and restored checksum consistency."));
     }
   };
 
@@ -321,14 +321,14 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
     setStatusMessage(
       selectedProofVerification.valid
         ? pick(`리프 #${selectedProofVerification.leafIndex}(${selectedProofVerification.eventId}) O(log N) 포함 증명 검증 통과(${selectedProofVerification.proofDepth}단계 형제 해시 일치).`, `Leaf #${selectedProofVerification.leafIndex} (${selectedProofVerification.eventId}) O(log N) inclusion proof verified (${selectedProofVerification.proofDepth} sibling steps).`)
-        : pick(`리프 #${selectedProofVerification.leafIndex}(${selectedProofVerification.eventId}) 포함 증명 실패(${selectedProofVerification.reasonCode}): 루트 해시가 일치하지 않습니다.`, `Leaf #${selectedProofVerification.leafIndex} (${selectedProofVerification.eventId}) inclusion proof failed (${selectedProofVerification.reasonCode}).`),
+        : pick(`리프 #${selectedProofVerification.leafIndex}(${selectedProofVerification.eventId}) 포함 증명 실패(${selectedProofVerification.reasonCode}): 루트 해시가 일치하지 않아요.`, `Leaf #${selectedProofVerification.leafIndex} (${selectedProofVerification.eventId}) inclusion proof failed (${selectedProofVerification.reasonCode}).`),
     );
   };
 
   const handleCopyC2paJson = (): void => {
     setJsonDrawerOpen(true); setShowSnapshot(true);
     void exportOperation.run({ json: c2paJsonText, ledger: committedLedger });
-    setStatusMessage(pick("표본 JSON의 SHA-256 계산·복사·알림을 기다립니다. 원장은 저장하지 않았습니다.", "Waiting for sample JSON SHA-256, copy, and notification. Ledger not saved."));
+    setStatusMessage(pick("표본 JSON의 SHA-256 계산·복사·알림을 기다려요. 원장은 저장하지 않았어요.", "Waiting for sample JSON SHA-256, copy, and notification. Ledger not saved."));
   };
 
   const handleReset = (): void => {
@@ -337,7 +337,7 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
     setScenarioId(base.id); setCommittedEvents(base.events); setSelectedLeafIndex(defaultLeaf);
     setTamperActive(false); setTamperMode("pressure-1bit"); setProofCheckCount(0); setJsonDrawerOpen(false);
     notifyChange(base.events, base.id, false, defaultLeaf, "pressure-1bit");
-    setStatusMessage(pick("초기 원고 시나리오와 검증 상태로 되돌렸습니다.", "Reset scenario and ledger verification state."));
+    setStatusMessage(pick("초기 원고 시나리오와 검증 상태로 되돌렸어요.", "Reset scenario and ledger verification state."));
   };
 
   const { summaryProof, rightsBomGate } = committedLedger;
@@ -374,7 +374,7 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
             {pick("자가 신고 작화 표본·머클 체크섬 예제", "Human Ink Provenance Merkle Ledger · Sample Checksums")}
           </h2>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
-            {pick("고정 표본의 자가 신고 태그·필압 통계를 계산합니다. 실제 캔버스 기록·저작자 인증·권리 확인·서명·C2PA 검증·저장 기능은 없습니다.", "Calculates self-declared tags and pressure statistics from fixed samples. No live canvas capture, author authentication, rights verification, signing, C2PA validation, or persistence.")}
+            {pick("정해 둔 표본의 자가 신고 태그와 필압 통계를 계산해요. 실제 캔버스 기록, 저작자 인증, 권리 확인, 서명, C2PA 검증, 저장 기능은 없어요.", "Calculates self-declared tags and pressure statistics from fixed samples. No live canvas capture, author authentication, rights verification, signing, C2PA validation, or persistence.")}
           </p>
         </div>
 
@@ -572,7 +572,7 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>
             {pick(
-              `증명 범위 고지 (${CRYPTOGRAPHIC_SCOPE_PREVIEW}): FNV는 비암호학적 체크섬이며 인간 저작자·CC0·C2PA를 보증하지 않습니다. 복사 시 계산하는 SHA-256도 JSON 바이트의 digest일 뿐 서명이나 신원 인증이 아닙니다. 픽셀 버퍼는 없지만 원고·도구 메타데이터를 포함하며 저장하지 않습니다.`,
+              `증명 범위 고지 (${CRYPTOGRAPHIC_SCOPE_PREVIEW}): FNV는 비암호학적 체크섬이며 인간 저작자·CC0·C2PA를 보증하지 않아요. 복사 시 계산하는 SHA-256도 JSON 바이트의 digest일 뿐 서명이나 신원 인증이 아니에요. 픽셀 버퍼는 없지만 원고·도구 메타데이터를 포함하며 저장하지 않아요.`,
               `Cryptographic scope (${CRYPTOGRAPHIC_SCOPE_PREVIEW}): FNV is a non-cryptographic checksum, not proof of authorship, CC0, or C2PA. SHA-256 on copy covers JSON bytes; it is not a signature or identity check. Metadata is included, pixel buffers are absent, and nothing is persisted.`,
             )}
           </span>
@@ -584,11 +584,11 @@ export function StudioHumanInkLedgerPanel(props: StudioHumanInkLedgerPanelProps)
           </pre>
         ) : null}
       </div>
-      {exportOperation.status === "pending" ? <p role="status" data-testid="human-ink-digest-pending" className="text-xs text-fg-2">{pick("SHA-256・복사・알림 처리 중입니다.", "SHA-256, copy, and notification pending.")}</p> : null}
-      {exportOperation.status === "success" ? <p role="status" className="text-xs text-fg-2">{pick("요청한 표본 JSON을 복사했습니다. 서명·권리 확인·원장 저장은 하지 않았습니다.", "Copied the requested sample JSON. No signing, rights verification, or ledger persistence occurred.")}</p> : null}
+      {exportOperation.status === "pending" ? <p role="status" data-testid="human-ink-digest-pending" className="text-xs text-fg-2">{pick("SHA-256・복사・알림 처리 중이에요.", "SHA-256, copy, and notification pending.")}</p> : null}
+      {exportOperation.status === "success" ? <p role="status" className="text-xs text-fg-2">{pick("요청한 표본 JSON을 복사했어요. 서명·권리 확인·원장 저장은 하지 않았어요.", "Copied the requested sample JSON. No signing, rights verification, or ledger persistence occurred.")}</p> : null}
       {exportOperation.status === "error" ? <p role="alert" className="text-xs text-warn">{pick("SHA-256·복사 또는 알림 실패. 같은 스냅샷으로 재시도하세요.", "SHA-256, copy, or notification failed. Retry the same snapshot.")} <button type="button" data-testid="human-ink-export-retry-btn" onClick={() => { void exportOperation.retry(); }} className={BTN_OUTLINE}>{pick("원문 재시도", "Retry snapshot")}</button></p> : null}
-      {notification.status === "pending" ? <p role="status" data-testid="human-ink-notification-pending" className="text-xs text-fg-2">{pick("원장 계산을 유지하며 외부 알림을 기다립니다.", "Ledger calculation preserved; external notification pending.")}</p> : null}
-      {notification.status === "error" ? <p role="alert" className="text-xs text-warn">{pick("알림에 실패했습니다. 원장은 유지했습니다.", "Notification failed; ledger preserved.")} <button type="button" data-testid="human-ink-notification-retry-btn" onClick={notification.retry} className={BTN_OUTLINE}>{pick("알림 재시도", "Retry notification")}</button></p> : null}
+      {notification.status === "pending" ? <p role="status" data-testid="human-ink-notification-pending" className="text-xs text-fg-2">{pick("원장 계산을 유지하며 외부 알림을 기다려요.", "Ledger calculation preserved; external notification pending.")}</p> : null}
+      {notification.status === "error" ? <p role="alert" className="text-xs text-warn">{pick("알리지 못했어요. 원장은 그대로 있으니 다시 시도해 주세요.", "Notification failed; ledger preserved.")} <button type="button" data-testid="human-ink-notification-retry-btn" onClick={notification.retry} className={BTN_OUTLINE}>{pick("알림 재시도", "Retry notification")}</button></p> : null}
     </section>
   );
 }

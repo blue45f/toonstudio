@@ -711,7 +711,7 @@ export function formatCrossCutJumpSummaryText(report: CrossCutContinuityReport):
     report.summaryLineKo,
   ];
   if (report.jumpTargets.length === 0) {
-    lines.push("- 수정이 필요한 컷이 없습니다.");
+    lines.push("- 수정이 필요한 컷이 없어요.");
     return lines.join("\n");
   }
   lines.push("");

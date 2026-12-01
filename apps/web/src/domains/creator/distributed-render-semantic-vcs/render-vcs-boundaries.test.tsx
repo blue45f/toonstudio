@@ -134,8 +134,8 @@ describe("렌더/VCS 예제의 입력·내용 보존 경계", () => {
 
   it("기본 패널은 가정값·미연동 상태와 메모리 기록을 안내한다", () => {
     render(<StudioRenderFarmVcsPanel locale="ko" />);
-    expect(screen.getByTestId("renderfarm-semantic-vcs-panel").textContent).toContain("실측이 아닙니다");
-    expect(screen.getByText(/현재 원고, GPU 렌더/).textContent).toContain("OPFS 영구 저장에 연결되지 않습니다");
+    expect(screen.getByTestId("renderfarm-semantic-vcs-panel").textContent).toContain("실제로 잰 값이 아니에요");
+    expect(screen.getByText(/현재 원고, GPU 렌더/).textContent).toContain("OPFS 저장과는 연결되지 않아요");
     fireEvent.click(screen.getByTestId("btn-save-checkpoint"));
     expect(screen.getByTestId("checkpoint-count").textContent).toContain("메모리에 기록됨");
     expect(screen.queryByTestId("example-callback-status")).toBeNull();
@@ -158,7 +158,7 @@ describe("렌더/VCS 예제의 입력·내용 보존 경계", () => {
     expect(onTelemetry).toHaveBeenCalledTimes(2);
     expect(onTelemetry.mock.calls[1]?.[0]).toEqual(result);
     expect(screen.getByTestId("farm-progress-pct").textContent).toBe(progress);
-    expect(screen.getByTestId("example-callback-status").textContent).toContain("완료를 뜻하지 않습니다");
+    expect(screen.getByTestId("example-callback-status").textContent).toContain("완료를 뜻하지 않아요");
   });
 
   it("빈 수동 대사는 성공 배너나 저장소 알림 없이 오류로 남긴다", () => {
@@ -168,7 +168,7 @@ describe("렌더/VCS 예제의 입력·내용 보존 경계", () => {
     fireEvent.click(screen.getByRole("button", { name: "직접 병합 (manual)" }));
     fireEvent.change(screen.getByRole("textbox", { name: "수동 병합 대사 입력" }), { target: { value: "   " } });
     fireEvent.click(screen.getByTestId("btn-apply-merge"));
-    expect(screen.getByRole("alert").textContent).toContain("비어 있습니다");
+    expect(screen.getByRole("alert").textContent).toContain("비어 있어요");
     expect(screen.getByTestId("vcs-active-head").textContent).toBe(head);
     expect(onRepo).not.toHaveBeenCalled();
   });

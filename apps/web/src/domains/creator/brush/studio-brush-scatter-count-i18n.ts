@@ -12,9 +12,9 @@ export const STUDIO_BRUSH_SCATTER_COUNT_I18N_KO = Object.freeze({
   "studio.brushScatterCount.radiusLabel": "산포 반경",
   "studio.brushScatterCount.radiusHint": "진행 경로 주변으로 퍼지는 결정론적 입자 반경",
   "studio.brushScatterCount.countLabel": "도장 개수",
-  "studio.brushScatterCount.countHint": "간격 위치마다 찍는 도장 수(1~16)입니다. 도장마다 산포 반경 안에서 따로 흩어지고 각도 무작위도 따로 받습니다.",
+  "studio.brushScatterCount.countHint": "간격 위치마다 찍는 도장 수(1~16)예요. 도장마다 산포 반경 안에서 따로 흩어지고 각도 무작위도 따로 받아요.",
   "studio.brushScatterCount.jitterLabel": "도장 개수 무작위",
-  "studio.brushScatterCount.jitterHint": "위치마다 1개부터 설정한 개수 사이에서 달라집니다. 같은 획은 다시 열어도 똑같이 재현됩니다.",
+  "studio.brushScatterCount.jitterHint": "위치마다 1개부터 설정한 개수 사이에서 달라져요. 같은 획은 다시 열어도 똑같이 재현돼요.",
 });
 
 export const STUDIO_BRUSH_SCATTER_COUNT_I18N_EN = Object.freeze({

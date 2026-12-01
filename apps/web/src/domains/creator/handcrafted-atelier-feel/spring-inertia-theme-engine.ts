@@ -528,7 +528,7 @@ export function synthesizeProceduralStudioTheme(
     atmosphereKo: preset.atmosphereKo, atmosphereEn: preset.atmosphereEn,
     recommendedMaterial: preset.recommendedMaterial, tokens, cssVariables,
     contrastAudit: { wcagAaPassed, minTextContrastRatio: round3(minTextContrastRatio), minBorderContrastRatio: round3(borderRatio), checks },
-    artworkIsolationNoticeKo: "절차적 테마 토큰은 스튜디오 UI 크롬에만 적용되며 원고 캔버스 픽셀·브러시 색상·출고 결과물에는 일절 개입하지 않습니다.",
+    artworkIsolationNoticeKo: "절차적 테마 토큰은 스튜디오 UI 크롬에만 적용되며 원고 캔버스 픽셀·브러시 색상·출고 결과물에는 일절 개입하지 않아요.",
     artworkIsolationNoticeEn: "Procedural theme tokens style studio chrome only and never alter manuscript canvas pixels, brush pigments, or exports.",
   };
 }

@@ -160,7 +160,7 @@ const FALLBACK_DIRECTION_META: CrossMediaDirectionMeta = {
   shortBadgeKo: "컷→산문",
   sourceMediumKo: "웹툰 컷·말풍선",
   targetMediumKo: "연재 웹소설 회차",
-  summaryKo: "컷별 대사·행동·장면 전환 비트를 추출해 연재 회차 초고와 장면 지문으로 재구성합니다.",
+  summaryKo: "컷별 대사·행동·장면 전환 비트를 추출해 연재 회차 초고와 장면 지문으로 재구성해요.",
   spritePath: "/assets/studio/vibrant-sprites/emblem-community.webp",
   primaryDeliverableKo: "회차별 마크다운 원고 · 화자별 대사 로그 · 감정선 요약",
 };
@@ -286,11 +286,11 @@ function auditGameRightsBom(entries: readonly GameAssetRightsEntry[]): GameAsset
         {
           entryId: "bom-empty",
           assetTitle: "권리 BOM 미등록",
-          reasonKo: "상업 게임 출고 전 최소 1건 이상의 에셋 권리 증빙(Rights BOM)이 필요합니다.",
+          reasonKo: "상업 게임 출고 전 소재 권리 증빙(Rights BOM)이 1건 이상 필요해요.",
         },
       ],
       attributionCredits: [],
-      summaryKo: "권리 BOM이 비어 있어 상업 게임 패키징이 차단되었습니다.",
+      summaryKo: "권리 BOM이 비어 있어 상업 게임 패키징이 차단됐어요.",
     };
   }
 
@@ -301,16 +301,16 @@ function auditGameRightsBom(entries: readonly GameAssetRightsEntry[]): GameAsset
     if (entry.licenseScope !== "commercial-game-ok") {
       const scopeReason =
         entry.licenseScope === "editorial-only"
-          ? "웹툰 연재 전용 라이선스라 게임 바이너리 재배포가 허용되지 않습니다."
+          ? "웹툰 연재 전용 라이선스라 게임 바이너리 재배포가 허용되지 않아요."
           : entry.licenseScope === "non-commercial"
-            ? "비상업 전용 라이선스라 유료 게임 출고가 차단됩니다."
-            : "라이선스 정보가 누락되어 권리 증빙이 필요합니다.";
+            ? "비상업 전용 라이선스라 유료 게임 출고가 차단돼요."
+            : "라이선스 정보가 누락되어 권리 증빙이 필요해요.";
       blockedEntries.push({ entryId: entry.id, assetTitle: entry.assetTitle, reasonKo: scopeReason });
     } else if (!entry.redistributableInBinary) {
       blockedEntries.push({
         entryId: entry.id,
         assetTitle: entry.assetTitle,
-        reasonKo: "게임 실행 파일/패키지 내 에셋 재배포 권한이 비활성화되어 있습니다.",
+        reasonKo: "게임 실행 파일이나 패키지 안의 소재를 재배포할 권한이 꺼져 있어요.",
       });
     }
 
@@ -326,7 +326,7 @@ function auditGameRightsBom(entries: readonly GameAssetRightsEntry[]): GameAsset
       checkedCount: entries.length,
       blockedEntries,
       attributionCredits,
-      summaryKo: `차단 항목 ${blockedEntries.length}건 해결 후 상업 게임 패키징이 가능합니다.`,
+      summaryKo: `차단 항목 ${blockedEntries.length}건 해결 후 상업 게임 패키징이 가능해요.`,
     };
   }
 
@@ -440,7 +440,7 @@ export function buildGameAssetExportManifest(input: GameAssetExportInput): GameA
   return {
     manifestVersion: "1.0.0",
     assetId: input.assetId.trim() || slug,
-    assetName: input.assetName.trim() || "이름 없는 에셋",
+    assetName: input.assetName.trim() || "이름 없는 소재",
     engineProfile,
     lodTiers,
     spriteAtlasSpec,

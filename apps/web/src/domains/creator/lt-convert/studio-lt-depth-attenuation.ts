@@ -45,7 +45,7 @@ export const LT_DEPTH_ATTENUATION_PRESETS: Readonly<
   "character-focus": Object.freeze({
     id: "character-focus",
     labelKo: "인물 집중",
-    descriptionKo: "근경 인물(1.8px)을 또렷하게 유지하고 원경 배경(0.5px)을 빠르게 얇혀 시선을 모읍니다.",
+    descriptionKo: "근경 인물(1.8px)을 또렷하게 유지하고 원경 배경(0.5px)을 빠르게 얇혀 시선을 모아요.",
     nearLineWidthPx: LT_DEPTH_STANDARD_WIDTHS_PX.nearPx,
     midLineWidthPx: LT_DEPTH_STANDARD_WIDTHS_PX.midPx,
     farLineWidthPx: LT_DEPTH_STANDARD_WIDTHS_PX.farPx,
@@ -64,7 +64,7 @@ export const LT_DEPTH_ATTENUATION_PRESETS: Readonly<
   "architecture-emphasis": Object.freeze({
     id: "architecture-emphasis",
     labelKo: "건축 강조",
-    descriptionKo: "중경 건축 구조선(1.1px)과 노멀 크리즈를 깊게 유지하면서 원경(0.5px) 투시감을 정리합니다.",
+    descriptionKo: "중경 건축 구조선(1.1px)과 노멀 크리즈를 깊게 유지하면서 원경(0.5px) 투시감을 정리해요.",
     nearLineWidthPx: LT_DEPTH_STANDARD_WIDTHS_PX.nearPx,
     midLineWidthPx: LT_DEPTH_STANDARD_WIDTHS_PX.midPx,
     farLineWidthPx: LT_DEPTH_STANDARD_WIDTHS_PX.farPx,

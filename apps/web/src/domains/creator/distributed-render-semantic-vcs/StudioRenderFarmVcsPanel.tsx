@@ -102,7 +102,7 @@ export function StudioRenderFarmVcsPanel(props: StudioRenderFarmVcsPanelProps): 
     const failed = (error: unknown): void => {
       callbackBusy.current = false;
       setCallbackStatus("failed");
-      setCallbackError(error instanceof Error ? error.message : pick("연결 핸들러가 실패했습니다.", "Connected handler failed."));
+      setCallbackError(error instanceof Error ? error.message : pick("연결 핸들러가 응답하지 못했어요. 다시 시도해 주세요.", "Connected handler failed."));
     };
     try { const result = action(); if (result) void result.then(done, failed); else done(); }
     catch (error) { failed(error); }
@@ -185,7 +185,7 @@ export function StudioRenderFarmVcsPanel(props: StudioRenderFarmVcsPanelProps): 
     });
     if (next === repo) {
       setVcsError(true);
-      setVcsNotice(pick("이미 존재하거나 유효하지 않은 브랜치 이름입니다.", "Branch already exists or name is invalid."));
+      setVcsNotice(pick("이미 존재하거나 유효하지 않은 브랜치 이름이에요.", "Branch already exists or name is invalid."));
       return;
     }
     setNewBranchName("");
@@ -274,7 +274,7 @@ export function StudioRenderFarmVcsPanel(props: StudioRenderFarmVcsPanelProps): 
           </div>
           <p className="text-xs text-fg-2">
             {pick(
-              "CPU와 메모리에서 예제 DAG·장애복구·3-Way 병합을 계산합니다. 노드·RTT·처리량·메모리 수치는 가정값과 모델 계산이며 실측이 아닙니다. 현재 원고, GPU 렌더, 원격 송신·서버 ACK, OPFS 영구 저장에 연결되지 않습니다.",
+              "CPU와 메모리에서 예제 DAG, 장애 복구, 3-Way 병합을 계산해요. 노드, RTT, 처리량, 메모리 수치는 가정값으로 계산한 모델 값이라 실제로 잰 값이 아니에요. 현재 원고, GPU 렌더, 원격 전송과 서버 응답(ACK), OPFS 저장과는 연결되지 않아요.",
               "CPU/in-memory examples of DAG scheduling, failover, and 3-way merge. Nodes, RTT, throughput, and memory are assumptions/model calculations, not measurements. No current-manuscript binding, GPU rendering, remote send/server ACK, or OPFS persistence.",
             )}
           </p>
@@ -290,7 +290,7 @@ export function StudioRenderFarmVcsPanel(props: StudioRenderFarmVcsPanelProps): 
 
       {callbackStatus !== "idle" && (
         <div role={callbackStatus === "failed" ? "alert" : "status"} data-testid="example-callback-status" className="rounded-lg border border-line bg-card p-3 text-xs text-fg">
-          {callbackStatus === "pending" ? pick("연결 핸들러 응답 대기 중", "Waiting for connected handler") : callbackStatus === "failed" ? pick(`결과 알림 실패: ${callbackError}`, `Result notification failed: ${callbackError}`) : pick("연결 핸들러가 응답했습니다. 실제 저장·실행·출고 완료를 뜻하지 않습니다.", "Handler responded. This does not confirm persistence, execution, or delivery.")}
+          {callbackStatus === "pending" ? pick("연결 핸들러 응답 대기 중", "Waiting for connected handler") : callbackStatus === "failed" ? pick(`결과 알림 실패: ${callbackError}`, `Result notification failed: ${callbackError}`) : pick("연결 핸들러가 응답했어요. 실제 저장·실행·출고 완료를 뜻하지 않아요.", "Handler responded. This does not confirm persistence, execution, or delivery.")}
           {callbackStatus === "failed" && <button type="button" className={ACTION_BTN} onClick={() => notify(retryCallback.current ?? undefined)}>{pick("결과 알림 다시 시도", "Retry notification")}</button>}
         </div>
       )}
@@ -485,7 +485,7 @@ export function StudioRenderFarmVcsPanel(props: StudioRenderFarmVcsPanelProps): 
             </div>
             {farmState.checkpoints.length === 0 ? (
               <p className="text-xs text-fg-3">
-                {pick("패스가 완료되거나 '메모리 체크포인트 기록'을 누르면 결정론 해시 기반 재개 스냅샷이 기록됩니다.", "Complete a pass or save a checkpoint to record a deterministic resume snapshot.")}
+                {pick("패스가 완료되거나 '메모리 체크포인트 기록'을 누르면 결정론 해시 기반 재개 스냅샷이 기록돼요.", "Complete a pass or save a checkpoint to record a deterministic resume snapshot.")}
               </p>
             ) : (
               <div className="space-y-1.5">

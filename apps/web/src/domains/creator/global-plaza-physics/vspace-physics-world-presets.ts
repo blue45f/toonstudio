@@ -199,7 +199,7 @@ export function createDefaultStudioColliders(): readonly AabbCollider[] {
     { id: "table-room-a", labelKo: "콘티 회의 테이블", minX: 112, minY: 92, maxX: 212, maxY: 140, restitution: 0.25, solid: true },
     { id: "table-room-b", labelKo: "AD 컬러 캘리브레이션 데스크", minX: 428, minY: 92, maxX: 532, maxY: 140, restitution: 0.25, solid: true },
     { id: "table-room-c", labelKo: "글로벌 통역 원탁", minX: 748, minY: 92, maxX: 852, maxY: 140, restitution: 0.25, solid: true },
-    { id: "pillar-lounge-center", labelKo: "중앙 에셋 진열 기둥", minX: 446, minY: 356, maxX: 514, maxY: 406, restitution: 0.4, solid: true },
+    { id: "pillar-lounge-center", labelKo: "중앙 소재 진열 기둥", minX: 446, minY: 356, maxX: 514, maxY: 406, restitution: 0.4, solid: true },
   ];
 }
 
@@ -305,14 +305,14 @@ export function createDefaultStudioInteractiveObjects(): readonly StudioInteract
     {
       id: "obj-asset-pedestal-01",
       kind: "asset-pedestal",
-      nameKo: "3D 에셋 진열대",
+      nameKo: "3D 소재 진열대",
       nameEn: "3D Asset Pedestal",
       x: 480,
       y: 432,
       interactRadius: 72,
       roomId: "open-lounge",
       active: false,
-      stateLabelKo: SHOWCASE_3D_ASSETS[0] ?? "3D 에셋",
+      stateLabelKo: SHOWCASE_3D_ASSETS[0] ?? "3D 소재",
     },
     {
       id: "obj-rest-sofa-01",

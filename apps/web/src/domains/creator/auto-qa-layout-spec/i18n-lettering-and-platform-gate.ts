@@ -557,8 +557,8 @@ export function evaluateZeroDefectPlatformGate(
       blocking: true,
       weight: 20,
       reasonKo: rightsBomOk
-        ? `등록 에셋 ${input.rightsBomAssets.length}종 전원 상업 연재 허가 완료`
-        : `미허가 에셋 ${unauthorizedAssets.length}종 차단: ${unauthorizedAssets.map((a) => a.nameKo).join(", ")}`,
+        ? `등록 소재 ${input.rightsBomAssets.length}종 전원 상업 연재 허가 완료`
+        : `미허가 소재 ${unauthorizedAssets.length}종 차단: ${unauthorizedAssets.map((a) => a.nameKo).join(", ")}`,
       reasonEn: rightsBomOk
         ? `All ${input.rightsBomAssets.length} BOM assets cleared for commercial publication`
         : `${unauthorizedAssets.length} unauthorized asset(s) blocked: ${unauthorizedAssets.map((a) => a.nameEn).join(", ")}`,

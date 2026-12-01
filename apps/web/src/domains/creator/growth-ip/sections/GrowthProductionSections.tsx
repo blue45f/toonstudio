@@ -72,7 +72,7 @@ export function AssistantSourcingSection({ state, update, notify, notice }: Grow
     };
     update((current) => ({ ...current, assistantCandidates: [...current.assistantCandidates, next].slice(-200) }));
     setCandidate(EMPTY_CANDIDATE);
-    notify(bi("후보를 소싱 보드에 추가했습니다. 신원·계약·세금·송금 검증은 별도 단계입니다.", "Candidate added to the sourcing board. Identity, contract, tax and payment checks remain separate."));
+    notify(bi("후보를 소싱 보드에 추가했어요. 신원·계약·세금·송금 검증은 별도 단계예요.", "Candidate added to the sourcing board. Identity, contract, tax and payment checks remain separate."));
   };
 
   return (
@@ -81,7 +81,7 @@ export function AssistantSourcingSection({ state, update, notify, notice }: Grow
       icon={UsersRound}
       eyebrow="GLOBAL ASSISTANT SOURCING"
       title={bi("해외 어시스트·업무보조 소싱 보드", "Global assistant sourcing board")}
-      description={bi("국가·언어·역할·시간대 겹침·단가·포트폴리오·검증 여부를 비교합니다. 플랫폼이 실제 고용주가 되거나 송금을 대행하는 것으로 오인되지 않도록 ‘후보 수집 → 검증 → 계약’ 단계를 분리합니다.", "Compare region, language, role, time overlap, rate, portfolio and verification. Candidate collection, verification and contracting stay separate.")}
+      description={bi("국가·언어·역할·시간대 겹침·단가·포트폴리오·검증 여부를 비교해요. 플랫폼이 실제 고용주가 되거나 송금을 대행하는 것으로 오인되지 않도록 ‘후보 수집 → 검증 → 계약’ 단계를 분리해요.", "Compare region, language, role, time overlap, rate, portfolio and verification. Candidate collection, verification and contracting stay separate.")}
       notice={notice}
     >
       <div className="grid gap-4 break-keep [overflow-wrap:break-word] xl:grid-cols-[0.85fr_1.15fr]">
@@ -159,7 +159,7 @@ export function AssistantSourcingSection({ state, update, notify, notice }: Grow
                   </a>
                 ) : null}
               </article>
-            )) : <EmptyNote>{bi("후보를 직접 추가하면 조건에 맞춰 적합도를 계산합니다. 실제 인력인 것처럼 가짜 프로필을 미리 채우지 않습니다.", "Add real sourced candidates to calculate matches; no fictional people are pre-seeded.")}</EmptyNote>}
+            )) : <EmptyNote>{bi("후보를 직접 추가하면 조건에 맞춰 적합도를 계산해요. 실제 인력인 것처럼 가짜 프로필을 미리 채우지 않아요.", "Add real sourced candidates to calculate matches; no fictional people are pre-seeded.")}</EmptyNote>}
           </div>
         </div>
       </div>
@@ -204,12 +204,12 @@ export function StoryAdaptationSection({ state, update, notify, notice }: Growth
     };
     update((current) => ({ ...current, novelChapters: [...current.novelChapters, next].slice(-500) }));
     setChapter(EMPTY_CHAPTER);
-    notify(bi("웹소설 회차를 추가했습니다. ‘각색 플랜 생성’으로 웹툰 에피소드 묶음을 만들 수 있어요.", "Chapter added. Use ‘Build adaptation’ to group it into webtoon episodes."));
+    notify(bi("웹소설 회차를 추가했어요. ‘각색 플랜 생성’으로 웹툰 에피소드 묶음을 만들 수 있어요.", "Chapter added. Use ‘Build adaptation’ to group it into webtoon episodes."));
   };
 
   const rebuildAdaptation = () => {
     update((current) => ({ ...current, adaptationEpisodes: createWebtoonAdaptationPlan(current.novelChapters, CHAPTERS_PER_EPISODE) }));
-    notify(bi("웹소설 회차를 2개 단위로 묶은 웹툰 각색 초안을 만들었습니다. 원문을 변형하거나 외부로 전송하지 않았습니다.", "Built a two-chapter-per-episode adaptation draft without modifying or uploading the source."));
+    notify(bi("웹소설 회차를 2개 단위로 묶은 웹툰 각색 초안을 만들었어요. 원문을 변형하거나 외부로 전송하지 않았어요.", "Built a two-chapter-per-episode adaptation draft without modifying or uploading the source."));
   };
 
   return (
@@ -218,7 +218,7 @@ export function StoryAdaptationSection({ state, update, notify, notice }: Growth
       icon={BookOpen}
       eyebrow="SYNOPSIS · WEB NOVEL · ADAPTATION"
       title={bi("시놉시스와 웹소설 → 웹툰 각색 흐름", "Synopsis and web novel → webtoon adaptation")}
-      description={bi("로그라인·기획의도·세계관·캐릭터·시즌 아크를 작품 기획으로 관리하고, 웹소설 회차를 웹툰 에피소드 묶음으로 변환하는 편집 가능한 각색 초안을 만듭니다.", "Manage logline, premise, world, characters and season arc, then build editable webtoon episode groupings from novel chapters.")}
+      description={bi("로그라인·기획의도·세계관·캐릭터·시즌 아크를 작품 기획으로 관리하고, 웹소설 회차를 웹툰 에피소드 묶음으로 변환하는 편집 가능한 각색 초안을 만들어요.", "Manage logline, premise, world, characters and season arc, then build editable webtoon episode groupings from novel chapters.")}
       notice={notice}
     >
       <div className="grid gap-4 break-keep [overflow-wrap:break-word] xl:grid-cols-2">
@@ -235,7 +235,7 @@ export function StoryAdaptationSection({ state, update, notify, notice }: Growth
               </GrowthField>
             ))}
           </div>
-          <p className="mt-3 text-xs leading-[1.6] text-fg-3">{bi("입력하는 대로 이 브라우저에 자동 저장됩니다.", "Saved in this browser as you type.")}</p>
+          <p className="mt-3 text-xs leading-[1.6] text-fg-3">{bi("입력하는 대로 이 브라우저에 자동 저장돼요.", "Saved in this browser as you type.")}</p>
         </div>
 
         <div className={GROWTH_CARD}>
@@ -282,7 +282,7 @@ export function StoryAdaptationSection({ state, update, notify, notice }: Growth
           <div className="mt-5 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
             <div className="min-w-0">
               <h4 className="text-sm font-semibold tracking-[-0.015em] text-fg">{bi("웹툰 각색 초안", "Webtoon adaptation draft")}</h4>
-              <p className="mt-0.5 text-xs leading-[1.6] text-fg-2">{bi("회차를 2개씩 묶어 에피소드 뼈대를 만듭니다. 회차를 고친 뒤 다시 누르면 최신 내용으로 다시 묶어요.", "Groups two chapters per episode. Run again after editing chapters to regroup.")}</p>
+              <p className="mt-0.5 text-xs leading-[1.6] text-fg-2">{bi("회차를 2개씩 묶어 에피소드 뼈대를 만들어요. 회차를 고친 뒤 다시 누르면 최신 내용으로 다시 묶어요.", "Groups two chapters per episode. Run again after editing chapters to regroup.")}</p>
             </div>
             <button type="button" className={`${GROWTH_BUTTON} w-full justify-center sm:w-auto`} disabled={!state.novelChapters.length} onClick={rebuildAdaptation}><Layers size={15} strokeWidth={1.5} aria-hidden />{bi("각색 플랜 생성", "Build adaptation")}</button>
           </div>
@@ -295,7 +295,7 @@ export function StoryAdaptationSection({ state, update, notify, notice }: Growth
                 </p>
                 <p className="mt-2 text-xs leading-5 text-fg-2">{episode.hook}</p>
               </article>
-            )) : <EmptyNote>{bi("회차를 추가한 뒤 ‘각색 플랜 생성’을 누르면 웹툰 에피소드 초안이 여기에 만들어집니다.", "Add chapters, then press ‘Build adaptation’ to see episode drafts here.")}</EmptyNote>}
+            )) : <EmptyNote>{bi("회차를 추가한 뒤 ‘각색 플랜 생성’을 누르면 웹툰 에피소드 초안이 여기에 만들어져요.", "Add chapters, then press ‘Build adaptation’ to see episode drafts here.")}</EmptyNote>}
           </div>
         </div>
       </div>
@@ -342,32 +342,32 @@ export function VoiceDialogueSection({ state, update, notify, notice, speechAdap
       text: dialogue.text,
       rate: 1,
       voice,
-      onEnd: () => notify(bi("음성 대사 재생을 마쳤습니다.", "Dialogue read-aloud finished.")),
-      onError: () => notify(bi("이 브라우저에서 음성 대사를 재생하지 못했습니다.", "Could not play dialogue speech in this browser.")),
+      onEnd: () => notify(bi("음성 대사 재생을 마쳤어요.", "Dialogue read-aloud finished.")),
+      onError: () => notify(bi("이 브라우저에서 음성 대사를 재생하지 못했어요.", "Could not play dialogue speech in this browser.")),
     });
-    notify(started ? bi("브라우저 음성 엔진으로 대사를 재생합니다. 자동 재생은 사용하지 않습니다.", "Playing with the browser speech engine. Autoplay is disabled.") : bi("브라우저 음성 합성을 지원하지 않습니다.", "Browser speech synthesis is unavailable."));
+    notify(started ? bi("브라우저 음성 엔진으로 대사를 재생해요. 자동 재생은 사용하지 않아요.", "Playing with the browser speech engine. Autoplay is disabled.") : bi("브라우저 음성 합성을 지원하지 않아요.", "Browser speech synthesis is unavailable."));
   };
 
   const attachAudio = (dialogue: VoiceDialogue, file: File | undefined) => {
     if (!file) return;
     if (!VOICE_AUDIO_TYPE.test(file.type) || file.size > VOICE_AUDIO_MAX_BYTES) {
-      notify(bi("음성 파일은 MP3/WAV/OGG/MP4/WebM, 20MB 이하여야 합니다.", "Voice files must be MP3/WAV/OGG/MP4/WebM and 20MB or less."));
+      notify(bi("음성 파일은 MP3/WAV/OGG/MP4/WebM, 20MB 이하여야 해요.", "Voice files must be MP3/WAV/OGG/MP4/WebM and 20MB or less."));
       return;
     }
     const previous = audioUrls.current.get(dialogue.id);
     if (previous) URL.revokeObjectURL(previous);
     audioUrls.current.set(dialogue.id, URL.createObjectURL(file));
     update((current) => ({ ...current, voiceDialogues: current.voiceDialogues.map((item) => (item.id === dialogue.id ? { ...item, audioName: file.name.slice(0, 240) } : item)) }));
-    notify(bi("이 브라우저 세션에 음성 파일을 연결했습니다. 원본 오디오는 서버로 업로드하지 않습니다.", "Attached the voice file for this browser session. The original audio is not uploaded."));
+    notify(bi("이 브라우저 세션에 음성 파일을 연결했어요. 원본 오디오는 서버로 업로드하지 않아요.", "Attached the voice file for this browser session. The original audio is not uploaded."));
   };
 
   const playAttached = (dialogueId: string) => {
     const url = audioUrls.current.get(dialogueId);
     if (!url) {
-      notify(bi("현재 세션에 연결된 음성 파일이 없습니다. 다시 첨부해 주세요.", "No voice file is attached in this session. Attach it again."));
+      notify(bi("현재 세션에 연결된 음성 파일이 없어요. 다시 첨부해 주세요.", "No voice file is attached in this session. Attach it again."));
       return;
     }
-    void new Audio(url).play().catch(() => notify(bi("브라우저가 오디오 재생을 허용하지 않았습니다.", "The browser blocked audio playback.")));
+    void new Audio(url).play().catch(() => notify(bi("브라우저가 오디오 재생을 허용하지 않았어요.", "The browser blocked audio playback.")));
   };
 
   return (
@@ -376,7 +376,7 @@ export function VoiceDialogueSection({ state, update, notify, notice, speechAdap
       icon={Mic2}
       eyebrow="VOICE DIALOGUE"
       title={bi("웹툰 컷·말풍선 단위 음성 대사", "Panel and balloon-level voice dialogue")}
-      description={bi("회차·컷·화자·언어 메타데이터를 저장하고 브라우저 TTS로 바로 검수하거나, 권리를 확보한 음성 파일을 현재 세션에 연결해 재생합니다. 자동 재생은 기본으로 사용하지 않습니다.", "Store episode, panel, speaker and locale metadata, proof with browser TTS, or attach owned voice audio for the current session. Autoplay stays off.")}
+      description={bi("회차·컷·화자·언어 메타데이터를 저장하고 브라우저 TTS로 바로 검수하거나, 권리를 확보한 음성 파일을 현재 세션에 연결해 재생해요. 자동 재생은 기본으로 사용하지 않아요.", "Store episode, panel, speaker and locale metadata, proof with browser TTS, or attach owned voice audio for the current session. Autoplay stays off.")}
       notice={notice}
     >
       <div className="grid gap-4 break-keep [overflow-wrap:break-word] xl:grid-cols-[0.75fr_1.25fr]">
@@ -419,7 +419,7 @@ export function VoiceDialogueSection({ state, update, notify, notice, speechAdap
                 {dialogue.audioName ? <button type="button" className={GROWTH_BUTTON} onClick={() => playAttached(dialogue.id)}><Headphones size={14} aria-hidden />{dialogue.audioName}</button> : null}
               </div>
             </article>
-          )) : <EmptyNote>{bi("대사를 추가하면 컷 단위 음성 검수 목록이 만들어집니다.", "Add dialogue to build a panel-level voice proofing list.")}</EmptyNote>}
+          )) : <EmptyNote>{bi("대사를 추가하면 컷 단위 음성 검수 목록이 만들어져요.", "Add dialogue to build a panel-level voice proofing list.")}</EmptyNote>}
         </div>
       </div>
     </GrowthSection>

@@ -279,7 +279,7 @@ export function StudioAtelierVibrantUiPanel(props: StudioAtelierVibrantUiPanelPr
 
   const handleToggleReducedMotion = () => {
     if (systemReducedMotion) {
-      setStatusMessage(pick("기기의 모션 감소 설정을 적용 중입니다.", "Following your device's reduced-motion setting."));
+      setStatusMessage(pick("기기의 모션 감소 설정을 적용 중이에요.", "Following your device's reduced-motion setting."));
       return;
     }
     const next = !manualReducedMotion;
@@ -289,8 +289,8 @@ export function StudioAtelierVibrantUiPanel(props: StudioAtelierVibrantUiPanelPr
       setRippleAgeMs(0);
     }
     setStatusMessage(next
-      ? pick("미리보기의 기울임과 움직임을 줄였습니다.", "Reduced the preview's tilt and motion.")
-      : pick("미리보기의 움직임을 복원했습니다.", "Restored motion in the preview."));
+      ? pick("미리보기의 기울임과 움직임을 줄였어요.", "Reduced the preview's tilt and motion.")
+      : pick("미리보기의 움직임을 복원했어요.", "Restored motion in the preview."));
   };
 
   const handleStagePointerMove = (event: PointerEvent<HTMLDivElement>) => {
@@ -304,12 +304,12 @@ export function StudioAtelierVibrantUiPanel(props: StudioAtelierVibrantUiPanelPr
 
   const handleTriggerRipple = () => {
     if (reducedMotion) {
-      setStatusMessage(pick("모션 감소 안전 모드가 켜져 있어 잉크 물결 파동을 생략했습니다.", "Ink ripple skipped while reduced-motion mode is active."));
+      setStatusMessage(pick("모션 감소 안전 모드가 켜져 있어 잉크 물결 파동을 생략했어요.", "Ink ripple skipped while reduced-motion mode is active."));
       return;
     }
     setRippleActive(true);
     setRippleAgeMs(140);
-    setStatusMessage(pick("잉크 물결 감쇠 파동(140ms)을 캔버스 조명 지점에 표시했습니다.", "Triggered ink ripple decay wave (140ms) at pointer highlight."));
+    setStatusMessage(pick("잉크 물결 감쇠 파동(140ms)을 캔버스 조명 지점에 표시했어요.", "Triggered ink ripple decay wave (140ms) at pointer highlight."));
   };
 
   const handleCopyExport = async (format: "css" | "json") => {
@@ -328,10 +328,10 @@ export function StudioAtelierVibrantUiPanel(props: StudioAtelierVibrantUiPanelPr
     const copied = await clipboardResult;
     if (req !== copyRequestId.current) return;
     const clipboardStatus = copied
-      ? pick("클립보드에 복사했습니다.", "Copied to clipboard.")
-      : pick("미리보기에서 직접 복사할 수 있습니다.", "You can copy the text from the preview.");
+      ? pick("클립보드에 복사했어요.", "Copied to clipboard.")
+      : pick("미리보기에서 직접 복사할 수 있어요.", "You can copy the text from the preview.");
     setStatusMessage(exportFailed
-      ? pick(`외부 내보내기에 실패했습니다. ${clipboardStatus}`, `Could not export to the destination. ${clipboardStatus}`)
+      ? pick(`외부로 내보내지 못했어요. 다시 시도해 주세요. ${clipboardStatus}`, `Could not export to the destination. ${clipboardStatus}`)
       : `${format.toUpperCase()} · ${clipboardStatus}`);
   };
 
@@ -347,7 +347,7 @@ export function StudioAtelierVibrantUiPanel(props: StudioAtelierVibrantUiPanelPr
     setHoveredVariant(null);
     setPressedVariant(null);
     setPressCounts({ "primary-enamel": 0, "secondary-ceramic": 0, "tool-jewel-badge": 0, "ghost-ink-pill": 0 });
-    setStatusMessage(pick("AtelierVivid 아틀리에 설정을 기본값으로 되돌렸습니다.", "Reset AtelierVivid settings to defaults."));
+    setStatusMessage(pick("AtelierVivid 아틀리에 설정을 기본값으로 되돌렸어요.", "Reset AtelierVivid settings to defaults."));
   };
 
   const scrollSliderId = `${uid}-scroll-slider`;
@@ -373,7 +373,7 @@ export function StudioAtelierVibrantUiPanel(props: StudioAtelierVibrantUiPanelPr
             </span>
           </div>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
-            {pick("보라·네온 슬롭(265°~325°)을 배제한 화방 5원색 안료, 실시간 동적 메쉬, 1px 광택 에나멜 버튼과 ±4.5° 안전 마이크로-시어터 엔진입니다.", "Zero-violet (265°–325°) art-store pigments, live dynamic mesh washes, 1px specular enamel controls, and ±4.5° motion-safe micro-theater.")}
+            {pick("보라·네온 슬롭(265°~325°)을 배제한 화방 5원색 안료, 실시간 동적 메쉬, 1px 광택 에나멜 버튼과 ±4.5° 안전 마이크로-시어터 엔진이에요.", "Zero-violet (265°–325°) art-store pigments, live dynamic mesh washes, 1px specular enamel controls, and ±4.5° motion-safe micro-theater.")}
           </p>
         </div>
 
@@ -615,7 +615,7 @@ export function StudioAtelierVibrantUiPanel(props: StudioAtelierVibrantUiPanelPr
             </pre>
           ) : (
             <p className="rounded-lg border border-line bg-card p-3 text-xs text-fg-2 [word-break:keep-all]">
-              {pick("상단 복사 버튼 또는 토큰 미리보기를 누르면 현재 팔레트의 순수 OKLCH CSS 변수와 JSON 매니페스트를 바로 확인할 수 있습니다.", "Select Copy or Show Preview to inspect the pure OKLCH CSS variable sheet and JSON manifest for the active mood.")}
+              {pick("상단 복사 버튼 또는 토큰 미리보기를 누르면 현재 팔레트의 순수 OKLCH CSS 변수와 JSON 매니페스트를 바로 확인할 수 있어요.", "Select Copy or Show Preview to inspect the pure OKLCH CSS variable sheet and JSON manifest for the active mood.")}
             </p>
           )}
         </div>

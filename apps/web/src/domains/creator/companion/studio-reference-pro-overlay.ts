@@ -521,7 +521,7 @@ export async function openReferenceAlwaysOnTopBoard(options: {
       return {
         mode: "document-pip",
         pipWindow,
-        reasonKo: "항상 위(Document PiP) 무테 레퍼런스 창을 열었습니다.",
+        reasonKo: "항상 위(Document PiP) 무테 레퍼런스 창을 열었어요.",
       };
     } catch {
       // 사용자 거부 또는 팝업 차단 시 보조 창 폴백으로 이행한다.
@@ -532,13 +532,13 @@ export async function openReferenceAlwaysOnTopBoard(options: {
     return {
       mode: "companion-popup",
       pipWindow: null,
-      reasonKo: "Document PiP 미지원 환경이므로 보조 창 레퍼런스 보드로 전환했습니다.",
+      reasonKo: "Document PiP 미지원 환경이므로 보조 창 레퍼런스 보드로 전환했어요.",
     };
   }
 
   return {
     mode: "unavailable",
     pipWindow: null,
-    reasonKo: "현재 브라우저에서 항상 위 보드를 열 수 없습니다. 인라인 레퍼런스 패널을 사용해 주세요.",
+    reasonKo: "현재 브라우저에서 항상 위 보드를 열 수 없어요. 인라인 레퍼런스 패널을 사용해 주세요.",
   };
 }

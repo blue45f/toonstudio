@@ -156,7 +156,7 @@ export function StudioDynamicWorkflowPanel({
             <span>{pick("DAG 오케스트레이터 · 각본/ERP · OTIO/WebHID/LiveLink", "DAG Orchestrator · Script/ERP · OTIO/WebHID/LiveLink")}</span>
           </div>
           <h2 className="text-base font-bold text-fg">{pick("다이나믹 워크플로우 제작 생태계", "Dynamic Workflow Production Ecosystem")}</h2>
-          <p className="text-xs text-fg-2">{pick("각본 파싱부터 BYOT·3D 라이브링크·XPBD 물리·OTIO 무빙툰·CP 정산까지 필요한 단계만 조합해 즉시 실행합니다.", "Compose and dry-run script parsing, BYOT, 3D LiveLink, XPBD physics, OTIO moving-toon, and CP settlement in one DAG.")}</p>
+          <p className="text-xs text-fg-2">{pick("각본 분석부터 BYOT, 3D 라이브 링크, XPBD 물리, OTIO 무빙툰, CP 정산까지 필요한 단계만 골라 바로 실행해요.", "Compose and dry-run script parsing, BYOT, 3D LiveLink, XPBD physics, OTIO moving-toon, and CP settlement in one DAG.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs tabular-nums">
           <span className="rounded-full bg-accent-soft px-3 py-1 font-semibold text-accent">{pick(`프리셋 ${DYNAMIC_WORKFLOW_TEMPLATE_LIST.length}종`, `${DYNAMIC_WORKFLOW_TEMPLATE_LIST.length} Presets`)}</span>
@@ -199,7 +199,7 @@ export function StudioDynamicWorkflowPanel({
               {" · "}{pick(`활성 단계 ${effectiveNodes.filter((n) => n.enabled).length}/${effectiveNodes.length}`, `Enabled ${effectiveNodes.filter((n) => n.enabled).length}/${effectiveNodes.length}`)}
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={handleRunDag} className={BTN_PRIMARY}><Play className="h-3.5 w-3.5" aria-hidden="true" /><span>{pick("원클릭 드라이런 실행", "Run Dry-Run DAG")}</span></button>
+              <button type="button" onClick={handleRunDag} className={BTN_PRIMARY}><Play className="h-3.5 w-3.5" aria-hidden="true" /><span>{pick("드라이런 실행", "Run Dry-Run DAG")}</span></button>
               <button type="button" onClick={() => { setDisabledNodeIds([]); setDagReport(null); setNotice(""); }} className={BTN_OUTLINE}><RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /><span>{pick("초기화", "Reset")}</span></button>
             </div>
           </div>

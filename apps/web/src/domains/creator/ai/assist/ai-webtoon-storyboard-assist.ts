@@ -362,7 +362,7 @@ export async function runAiWebtoonStoryboardAssist(
     if (options.fallbackOnError !== false) {
       return buildDeterministicStoryboardAssistFallback(input);
     }
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
 
   const requestedModel = resolveAssistRequestModel(
@@ -574,7 +574,7 @@ export function buildDeterministicPanelBorderGutterLock(
     overallTensionCurveScore: 95,
     panelBorderSpecs,
     scrollTransitionNoteKo:
-      "클라이맥스 타격 컷에서 -14° 사선 프레임과 260px 암전 그라데이션 여백(Gutter)을 결합해 모바일 스크롤 체류 시간을 극대화합니다.",
+      "클라이맥스 타격 컷에서 -14° 사선 프레임과 260px 암전 그라데이션 여백(Gutter)을 결합해 모바일 스크롤 체류 시간을 극대화해요.",
   });
 }
 
@@ -595,7 +595,7 @@ export async function runAssistPanelBorderGutterTensionDirector(
     if (options.fallbackOnError !== false) {
       return buildDeterministicPanelBorderGutterLock(input);
     }
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
 
   const requestedModel = resolveAssistRequestModel(
@@ -718,7 +718,7 @@ export function buildDeterministicHandPropGripLock(
       negativeAnatomyGuardPrompt:
         "extra fingers, 6 fingers, polydactyly, fused knuckles, backwards thumb, floating sword hilt, mirrored left-right hand swap",
     })),
-    mirroringPreventionRuleKo: `${input.characterName || "캐릭터"}의 주사용 손(${dominantHand})을 전 컷 고정하며, 카메라가 180도 회전해도 해부학적 오른손/왼손 반전이 발생하지 않도록 엄지 방향(내측/외측)을 잠급니다.`,
+    mirroringPreventionRuleKo: `${input.characterName || "캐릭터"}의 주사용 손(${dominantHand})을 전 컷 고정하며, 카메라가 180도 회전해도 해부학적 오른손/왼손 반전이 발생하지 않도록 엄지 방향(내측/외측)을 잠가요.`,
   });
 }
 
@@ -739,7 +739,7 @@ export async function runAssistHandPropGripAnatomyDirector(
     if (options.fallbackOnError !== false) {
       return buildDeterministicHandPropGripLock(input);
     }
-    throw new Error("사용 가능한 Claude 연결이 없습니다.");
+    throw new Error("사용 가능한 Claude 연결이 없어요.");
   }
 
   const requestedModel = resolveAssistRequestModel(

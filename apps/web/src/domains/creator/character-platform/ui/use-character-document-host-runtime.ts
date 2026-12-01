@@ -49,7 +49,7 @@ export function useCharacterDocumentHostRuntime({ h, binding, current, authoring
     if (!receipt?.pending) return;
     const timeout = window.setTimeout(() => {
       setReceipt((latest) => latest?.owner === receipt.owner && latest.key === receipt.key && latest.vrm === receipt.vrm
-        ? { ...latest, pending: false, error: "캐릭터 런타임이 문서 적용을 확인하지 못했습니다. 모델 상태를 확인한 뒤 다시 시도해 주세요." } : latest);
+        ? { ...latest, pending: false, error: "캐릭터 런타임이 문서 적용을 확인하지 못했어요. 모델 상태를 확인한 뒤 다시 시도해 주세요." } : latest);
       setRuntimeSyncPending("host", false);
     }, 5000);
     return () => window.clearTimeout(timeout);

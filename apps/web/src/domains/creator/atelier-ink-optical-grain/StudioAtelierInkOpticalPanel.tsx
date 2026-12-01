@@ -361,7 +361,7 @@ export function StudioAtelierInkOpticalPanel(props: StudioAtelierInkOpticalPanel
   return (
     <section
       data-testid="studio-atelier-ink-optical-panel"
-      aria-label={pick("AtelierInk 브러시 시각 질감 대혁신 제어판", "AtelierInk Optical Brush Grain Studio Panel")}
+      aria-label={pick("AtelierInk 브러시 질감 제어판", "AtelierInk Optical Brush Grain Studio Panel")}
       className={rootClassName}
     >
       {/* 헤더 + 빠른 동작 */}
@@ -372,11 +372,11 @@ export function StudioAtelierInkOpticalPanel(props: StudioAtelierInkOpticalPanel
             {pick("AtelierInk · ToonCore · SpectrumCompute 광학 질감 엔진", "AtelierInk · ToonCore · SpectrumCompute Optical Grain Engine")}
           </div>
           <h2 className="text-base font-bold tracking-tight text-fg [word-break:keep-all]">
-            {pick("실물 화구 브러시 시각 질감 대혁신", "AtelierInk Optical Brush Texture Studio")}
+            {pick("실물 화구에 가까운 브러시 질감", "AtelierInk Optical Brush Texture Studio")}
           </h2>
           <p className="max-w-3xl text-xs text-fg-2 [word-break:keep-all]">
             {pick(
-              "원형 도장 끊김·평면 종이결·탁한 sRGB 혼색·플랫 채색 4대 한계를 연속 리본 SDF, 이중 주파수 높이장, 분광 K/S·24모 갈필, 습윤→건조 45° Sobel 광택으로 해결한다.",
+              "원형 도장이 끊겨 보이고, 종이 결이 평평하고, sRGB 혼색이 탁하고, 채색이 밋밋한 네 가지 한계를 해결해요. 연속 리본 SDF, 이중 주파수 높이장, 분광 K/S 혼색과 24모 갈필, 젖은 상태에서 마른 상태로 바뀌는 45° Sobel 광택을 써요.",
               "Replaces circular stamp beading, flat paper overlays, muddy sRGB mixing, and flat shading with continuous SDF ribbons, dual-frequency grain clipping, K/S bristle depletion, and 45° wet→dry optics.",
             )}
           </p>
@@ -417,7 +417,7 @@ export function StudioAtelierInkOpticalPanel(props: StudioAtelierInkOpticalPanel
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
             {pick(
-              "클립보드 복사 또는 내보내기 전달에 실패했습니다. 버튼을 눌러 다시 시도해 주세요.",
+              "클립보드 복사 또는 내보내기 전달에 실패했어요. 버튼을 눌러 다시 시도해 주세요.",
               "Clipboard copy or export callback failed. Press the button again to retry.",
             )}
           </span>
@@ -487,14 +487,14 @@ export function StudioAtelierInkOpticalPanel(props: StudioAtelierInkOpticalPanel
           <TactileSlider
             id={`${uid}-pressure`} testId="slider-pressure"
             label={pick("필압 (Pressure)", "Pressure")} readout={`${Math.round(report.input.pressure * 100)}%`}
-            hint={pick("높을수록 종이 골짜기 깊숙이 안료가 스며 공극이 줄어듭니다", "Higher pressure drives pigment deeper into paper valleys")}
+            hint={pick("높을수록 종이 골짜기 깊숙이 안료가 스며 공극이 줄어들어요", "Higher pressure drives pigment deeper into paper valleys")}
             min={0.05} max={1} step={0.05} value={report.input.pressure}
             onChange={(v) => handleUpdateControl("pressure", v)}
           />
           <TactileSlider
             id={`${uid}-tilt`} testId="slider-tilt"
             label={pick("기울기 (Tilt)", "Stylus Tilt")} readout={`${report.input.tiltDeg}°`}
-            hint={pick("눕힐수록 산봉우리 접촉이 도드라지고 붓털 폭이 넓어집니다", "Higher tilt emphasizes peak tooth clipping and bristle splay")}
+            hint={pick("눕힐수록 산봉우리 접촉이 도드라지고 붓털 폭이 넓어져요", "Higher tilt emphasizes peak tooth clipping and bristle splay")}
             min={0} max={75} step={1} value={report.input.tiltDeg}
             onChange={(v) => handleUpdateControl("tiltDeg", v)}
           />
@@ -509,7 +509,7 @@ export function StudioAtelierInkOpticalPanel(props: StudioAtelierInkOpticalPanel
           <TactileSlider
             id={`${uid}-roughness`} testId="slider-paper-roughness"
             label={pick("종이 거칠기 (이중 주파수)", "Paper Roughness (Dual-Freq)")} readout={`${Math.round(report.input.paperRoughness * 100)}%`}
-            hint={pick("거시 섬유와 미세 요철 높이 진폭을 동시에 조절합니다", "Scales macro fiber and micro tooth heightfield amplitude")}
+            hint={pick("거시 섬유와 미세 요철 높이 진폭을 동시에 조절해요", "Scales macro fiber and micro tooth heightfield amplitude")}
             min={0.05} max={1} step={0.05} value={report.input.paperRoughness}
             onChange={(v) => handleUpdateControl("paperRoughness", v)}
           />
@@ -523,7 +523,7 @@ export function StudioAtelierInkOpticalPanel(props: StudioAtelierInkOpticalPanel
           <TactileSlider
             id={`${uid}-impasto`} testId="slider-impasto-thickness"
             label={pick("임파스토 두께 (45° Sobel)", "Impasto Thickness (45° Sobel)")} readout={`${report.input.impastoThicknessMm.toFixed(1)} mm`}
-            hint={pick("물감 능선 높이와 45° Sobel 법선 하이라이트 대비를 높입니다", "Increases ridge thickness and 45° Sobel normal specular relief")}
+            hint={pick("물감 능선 높이와 45° Sobel 법선 하이라이트 대비를 높여요", "Increases ridge thickness and 45° Sobel normal specular relief")}
             min={0} max={2.4} step={0.1} value={report.input.impastoThicknessMm}
             onChange={(v) => handleUpdateControl("impastoThicknessMm", v)}
           />

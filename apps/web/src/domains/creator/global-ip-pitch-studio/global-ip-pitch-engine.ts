@@ -168,7 +168,7 @@ export interface PitchBibleReadinessAudit {
 export interface PitchExportOptions { readonly locale?: "ko" | "en"; }
 
 export const ESTIMATE_DISCLAIMER_KO =
-  "시장 규모·예산 범위 및 완성도 점수는 실측 확정치가 아닌 기획 단계 추정(estimate)입니다. 계약 전 파트너 실사 검증이 필요합니다. IP 권리·법률·제출·저장 또는 실제 자동 반영을 확인하는 도구가 아닙니다.";
+  "시장 규모·예산 범위 및 완성도 점수는 실측 확정치가 아닌 기획 단계 추정(estimate)이에요. 계약 전 파트너 실사 검증이 필요해요. IP 권리·법률·제출·저장 또는 실제 자동 반영을 확인하는 도구가 아니에요.";
 export const ESTIMATE_DISCLAIMER_EN =
   "Market ranges, budget bands, and readiness scores are planning estimates (dataSourceKind: estimate), not audited commercial figures. IP rights, legal status, submission, storage and actual automatic apply are not verified.";
 
@@ -236,17 +236,17 @@ export function validateLoglineLength(rawLogline: string): LoglineValidationResu
   const charCountNoSpaces = Array.from(trimmed.replace(/\s+/gu, "")).length;
   const base = { trimmed, charCount, charCountNoSpaces, minChars: LOGLINE_MIN_CHARS, maxChars: LOGLINE_MAX_CHARS };
   if (charCount === 0) {
-    return { ...base, status: "empty", isOptimal: false, deltaFromRange: -LOGLINE_MIN_CHARS, messageKo: "로그라인이 비어 있습니다. 주인공·갈등·목표를 25~45자로 압축해 주세요.", messageEn: "Logline is empty. Summarize protagonist, conflict, and goal in 25-45 characters." };
+    return { ...base, status: "empty", isOptimal: false, deltaFromRange: -LOGLINE_MIN_CHARS, messageKo: "로그라인이 비어 있어요. 주인공·갈등·목표를 25~45자로 압축해 주세요.", messageEn: "Logline is empty. Summarize protagonist, conflict, and goal in 25-45 characters." };
   }
   if (charCount < LOGLINE_MIN_CHARS) {
     const shortage = LOGLINE_MIN_CHARS - charCount;
-    return { ...base, status: "too-short", isOptimal: false, deltaFromRange: -shortage, messageKo: `권장 범위(25~45자)보다 ${shortage}자 짧습니다. 갈등이나 대가를 보강하세요.`, messageEn: `${shortage} chars below the 25-45 target band. Add stakes or central conflict.` };
+    return { ...base, status: "too-short", isOptimal: false, deltaFromRange: -shortage, messageKo: `권장 범위(25~45자)보다 ${shortage}자 짧아요. 갈등이나 대가를 보강하세요.`, messageEn: `${shortage} chars below the 25-45 target band. Add stakes or central conflict.` };
   }
   if (charCount > LOGLINE_MAX_CHARS) {
     const excess = charCount - LOGLINE_MAX_CHARS;
-    return { ...base, status: "too-long", isOptimal: false, deltaFromRange: excess, messageKo: `권장 범위(25~45자)보다 ${excess}자 깁니다. 수식어를 덜어 한 호흡으로 줄이세요.`, messageEn: `${excess} chars above the 25-45 target band. Trim modifiers for one-breath clarity.` };
+    return { ...base, status: "too-long", isOptimal: false, deltaFromRange: excess, messageKo: `권장 범위(25~45자)보다 ${excess}자 길어요. 수식어를 덜어 한 호흡으로 줄이세요.`, messageEn: `${excess} chars above the 25-45 target band. Trim modifiers for one-breath clarity.` };
   }
-  return { ...base, status: "optimal", isOptimal: true, deltaFromRange: 0, messageKo: `피칭 최적 범위(${charCount}자 / 25~45자)에 들어맞습니다.`, messageEn: `Within optimal pitch range (${charCount} chars / 25-45 target).` };
+  return { ...base, status: "optimal", isOptimal: true, deltaFromRange: 0, messageKo: `피칭 최적 범위(${charCount}자 / 25~45자)에 들어맞아요.`, messageEn: `Within optimal pitch range (${charCount} chars / 25-45 target).` };
 }
 
 export function detectExaggerationMatches(text: string): readonly ExaggerationMatch[] {
@@ -606,52 +606,52 @@ export function auditPitchBibleReadiness(deckOrInput: PitchBibleDeck | PitchBibl
   const pushIssue = (issue: PitchAuditIssue, penalty: number): void => { issues.push(issue); deduction += penalty; };
 
   if (input.cover.titleKo.trim().length < 2 || input.cover.studioName.trim().length < 2) {
-    pushIssue({ id: "missing-cover-core", code: "missing-cover-core", severity: "blocker", category: "missing", slideId: "cover", titleKo: "표지 필수 정보 누락", titleEn: "Missing cover essentials", detailKo: "작품명 또는 권리 보유 스튜디오명이 비어 있습니다.", detailEn: "Title or studio name is empty.", fixHintKo: "01 표지 슬라이드에서 작품명과 스튜디오명을 입력하세요.", fixHintEn: "Fill title and studio name on Slide 01." }, 12);
+    pushIssue({ id: "missing-cover-core", code: "missing-cover-core", severity: "blocker", category: "missing", slideId: "cover", titleKo: "표지 필수 정보 누락", titleEn: "Missing cover essentials", detailKo: "작품명 또는 권리 보유 스튜디오명이 비어 있어요.", detailEn: "Title or studio name is empty.", fixHintKo: "01 표지 슬라이드에서 작품명과 스튜디오명을 입력하세요.", fixHintEn: "Fill title and studio name on Slide 01." }, 12);
   }
   if (loglineValidation.status === "empty") {
-    pushIssue({ id: "missing-logline", code: "missing-logline", severity: "blocker", category: "missing", slideId: "logline", titleKo: "로그라인 누락", titleEn: "Missing logline", detailKo: "핵심 1문장 로그라인이 비어 있습니다.", detailEn: "Core one-sentence logline is empty.", fixHintKo: "02 로그라인 슬라이드에 25~45자 로그라인을 작성하세요.", fixHintEn: "Write a 25-45 char logline on Slide 02." }, 14);
+    pushIssue({ id: "missing-logline", code: "missing-logline", severity: "blocker", category: "missing", slideId: "logline", titleKo: "로그라인 누락", titleEn: "Missing logline", detailKo: "핵심 1문장 로그라인이 비어 있어요.", detailEn: "Core one-sentence logline is empty.", fixHintKo: "02 로그라인 슬라이드에 25~45자 로그라인을 작성하세요.", fixHintEn: "Write a 25-45 char logline on Slide 02." }, 14);
   } else if (!loglineValidation.isOptimal) {
     pushIssue({ id: "logline-length-out-of-range", code: "logline-length-out-of-range", severity: "warning", category: "structure", slideId: "logline", titleKo: `로그라인 글자수 권장 범위 이탈 (${loglineValidation.charCount}자)`, titleEn: `Logline out of 25-45 range (${loglineValidation.charCount} chars)`, detailKo: loglineValidation.messageKo, detailEn: loglineValidation.messageEn, fixHintKo: "글로벌 바이어가 3초 안에 읽을 수 있도록 25~45자로 다듬으세요.", fixHintEn: "Refine to 25-45 characters for 3-second readability." }, 7);
   }
   if (input.creativeIntent.originMotifKo.trim().length < 8 || input.creativeIntent.universalThemeKo.trim().length < 8) {
-    pushIssue({ id: "missing-creative-intent", code: "missing-creative-intent", severity: "warning", category: "missing", slideId: "creative-intent", titleKo: "기획 의도 핵심 근거 부족", titleEn: "Thin creative intent", detailKo: "창작 출발점 또는 글로벌 보편 정서 설명이 8자 미만입니다.", detailEn: "Origin motif or universal theme is too brief.", fixHintKo: "03 기획 의도에 왜 지금 글로벌 독자가 반응할지 구체적으로 보강하세요.", fixHintEn: "Expand creator motivation and resonance on Slide 03." }, 8);
+    pushIssue({ id: "missing-creative-intent", code: "missing-creative-intent", severity: "warning", category: "missing", slideId: "creative-intent", titleKo: "기획 의도 핵심 근거 부족", titleEn: "Thin creative intent", detailKo: "창작 출발점 또는 글로벌 보편 정서 설명이 8자 미만이에요.", detailEn: "Origin motif or universal theme is too brief.", fixHintKo: "03 기획 의도에 왜 지금 글로벌 독자가 반응할지 구체적으로 보강하세요.", fixHintEn: "Expand creator motivation and resonance on Slide 03." }, 8);
   }
   const validRules = input.worldRules.rules.filter((r) => r.titleKo.trim().length >= 2 && r.ruleKo.trim().length >= 5);
   if (input.worldRules.settingSummaryKo.trim().length < 6 || validRules.length < 2) {
-    pushIssue({ id: "missing-world-rules", code: "missing-world-rules", severity: "warning", category: "missing", slideId: "world-rules", titleKo: "세계관 핵심 규칙 부족", titleEn: "Insufficient world rules", detailKo: `유효한 세계관 규칙이 ${validRules.length}개입니다 (최소 2개 권장).`, detailEn: `Only ${validRules.length} valid world rules (2+ recommended).`, fixHintKo: "04 세계관 규칙에서 규칙과 대가(제약) 쌍을 2개 이상 구체화하세요.", fixHintEn: "Define at least 2 rule-and-cost pairs on Slide 04." }, 8);
+    pushIssue({ id: "missing-world-rules", code: "missing-world-rules", severity: "warning", category: "missing", slideId: "world-rules", titleKo: "세계관 핵심 규칙 부족", titleEn: "Insufficient world rules", detailKo: `유효한 세계관 규칙이 ${validRules.length}개예요 (최소 2개 권장).`, detailEn: `Only ${validRules.length} valid world rules (2+ recommended).`, fixHintKo: "04 세계관 규칙에서 규칙과 대가(제약) 쌍을 2개 이상 구체화하세요.", fixHintEn: "Define at least 2 rule-and-cost pairs on Slide 04." }, 8);
   }
   const completeChars = input.coreCharacters.filter((c) => c.nameKo.trim().length >= 1 && c.desireKo.trim().length >= 4 && c.fatalFlawKo.trim().length >= 4 && c.seasonArcKo.trim().length >= 4);
   if (input.coreCharacters.length < RECOMMENDED_CORE_CHARACTERS || completeChars.length < RECOMMENDED_CORE_CHARACTERS) {
     const isBlocker = completeChars.length < 2;
-    pushIssue({ id: "incomplete-core-characters", code: "incomplete-core-characters", severity: isBlocker ? "blocker" : "warning", category: "missing", slideId: "core-characters", titleKo: `핵심 캐릭터 4인 구성 미달 (${completeChars.length}/4 완료)`, titleEn: `Core cast incomplete (${completeChars.length}/4 ready)`, detailKo: "이 예제는 4인의 욕망·결함·시즌 아크를 점검합니다. 공식 제출 규격을 뜻하지 않습니다.", detailEn: "This example checks 4 core characters with desire, flaw and arc; this is not an official submission rule.", fixHintKo: "05 핵심 캐릭터 4인 슬라이드에서 빈 욕망·결함·시즌 아크를 채우세요.", fixHintEn: "Complete desire, flaw, and arc for all 4 characters on Slide 05." }, isBlocker ? 14 : 8);
+    pushIssue({ id: "incomplete-core-characters", code: "incomplete-core-characters", severity: isBlocker ? "blocker" : "warning", category: "missing", slideId: "core-characters", titleKo: `핵심 캐릭터 4인 구성 미달 (${completeChars.length}/4 완료)`, titleEn: `Core cast incomplete (${completeChars.length}/4 ready)`, detailKo: "이 예제는 4인의 욕망·결함·시즌 아크를 점검해요. 공식 제출 규격을 뜻하지 않아요.", detailEn: "This example checks 4 core characters with desire, flaw and arc; this is not an official submission rule.", fixHintKo: "05 핵심 캐릭터 4인 슬라이드에서 빈 욕망·결함·시즌 아크를 채우세요.", fixHintEn: "Complete desire, flaw, and arc for all 4 characters on Slide 05." }, isBlocker ? 14 : 8);
   }
   if (input.seasonArc.blocks.length === 0) {
-    pushIssue({ id: "missing-season-arc", code: "missing-season-arc", severity: "blocker", category: "missing", slideId: "season-arc", titleKo: "시즌 1 에피소드 아크 누락", titleEn: "Missing Season 1 arc", detailKo: "시즌 1 구성 블록이 비어 있습니다.", detailEn: "Season 1 episode arc blocks are empty.", fixHintKo: "06 시즌 1 아크에 12부작/60화 대응 구성을 입력하세요.", fixHintEn: "Add 12-ep / 60-ch arc blocks on Slide 06." }, 14);
+    pushIssue({ id: "missing-season-arc", code: "missing-season-arc", severity: "blocker", category: "missing", slideId: "season-arc", titleKo: "시즌 1 에피소드 아크 누락", titleEn: "Missing Season 1 arc", detailKo: "시즌 1 구성 블록이 비어 있어요.", detailEn: "Season 1 episode arc blocks are empty.", fixHintKo: "06 시즌 1 아크에 12부작/60화 대응 구성을 입력하세요.", fixHintEn: "Add 12-ep / 60-ch arc blocks on Slide 06." }, 14);
   } else if (!seasonTotals.matchesStandard12x60) {
-    pushIssue({ id: "season-arc-ratio-mismatch", code: "season-arc-ratio-mismatch", severity: "warning", category: "structure", slideId: "season-arc", titleKo: `시즌 1 총량 불일치 (${seasonTotals.totalEpisodes}부작 / ${seasonTotals.totalChapters}화)`, titleEn: `Season 1 totals mismatch (${seasonTotals.totalEpisodes} ep / ${seasonTotals.totalChapters} ch)`, detailKo: "표준 시즌 1 피칭 규격인 12부작 / 60화 합계와 일치하지 않습니다.", detailEn: "Totals do not match the standard 12-ep / 60-ch pitch format.", fixHintKo: "06 시즌 1 아크에서 각 막의 부작 수와 화수 구간을 12부작/60화로 맞추세요.", fixHintEn: "Adjust act episode counts and chapter spans to 12 ep / 60 ch." }, 8);
+    pushIssue({ id: "season-arc-ratio-mismatch", code: "season-arc-ratio-mismatch", severity: "warning", category: "structure", slideId: "season-arc", titleKo: `시즌 1 총량 불일치 (${seasonTotals.totalEpisodes}부작 / ${seasonTotals.totalChapters}화)`, titleEn: `Season 1 totals mismatch (${seasonTotals.totalEpisodes} ep / ${seasonTotals.totalChapters} ch)`, detailKo: "표준 시즌 1 피칭 규격인 12부작 / 60화 합계와 일치하지 않아요.", detailEn: "Totals do not match the standard 12-ep / 60-ch pitch format.", fixHintKo: "06 시즌 1 아크에서 각 막의 부작 수와 화수 구간을 12부작/60화로 맞추세요.", fixHintEn: "Adjust act episode counts and chapter spans to 12 ep / 60 ch." }, 8);
   }
   if (input.visualTone.artStyleKo.trim().length < 5 || input.visualTone.lightingMoodKo.trim().length < 5) {
-    pushIssue({ id: "missing-visual-tone", code: "missing-visual-tone", severity: "warning", category: "missing", slideId: "visual-tone", titleKo: "비주얼 톤앤매너 설명 부족", titleEn: "Incomplete visual tone", detailKo: "작화 스타일 또는 조명·명암 기조 설명이 부족합니다.", detailEn: "Art style or lighting direction is incomplete.", fixHintKo: "07 비주얼 톤앤매너에 작화·조명·카메라 문법을 보강하세요.", fixHintEn: "Fill art style and lighting direction on Slide 07." }, 6);
+    pushIssue({ id: "missing-visual-tone", code: "missing-visual-tone", severity: "warning", category: "missing", slideId: "visual-tone", titleKo: "비주얼 톤앤매너 설명 부족", titleEn: "Incomplete visual tone", detailKo: "작화 스타일 또는 조명·명암 기조 설명이 부족해요.", detailEn: "Art style or lighting direction is incomplete.", fixHintKo: "07 비주얼 톤앤매너에 작화·조명·카메라 문법을 보강하세요.", fixHintEn: "Fill art style and lighting direction on Slide 07." }, 6);
   }
   if (input.targetPositioning.primaryAudienceKo.trim().length < 4 || input.targetPositioning.ottChannels.length === 0) {
-    pushIssue({ id: "missing-target-positioning", code: "missing-target-positioning", severity: "warning", category: "missing", slideId: "target-positioning", titleKo: "타깃 독자·OTT 포지셔닝 누락", titleEn: "Missing audience or OTT channels", detailKo: "1차 타깃 독자 또는 적합 OTT/플랫폼 채널이 비어 있습니다.", detailEn: "Primary audience or OTT channels are missing.", fixHintKo: "08 타깃 포지셔닝에서 코어 시청층과 플랫폼 채널을 지정하세요.", fixHintEn: "Specify target audience and OTT platforms on Slide 08." }, 7);
+    pushIssue({ id: "missing-target-positioning", code: "missing-target-positioning", severity: "warning", category: "missing", slideId: "target-positioning", titleKo: "타깃 독자·OTT 포지셔닝 누락", titleEn: "Missing audience or OTT channels", detailKo: "1차 타깃 독자 또는 적합 OTT/플랫폼 채널이 비어 있어요.", detailEn: "Primary audience or OTT channels are missing.", fixHintKo: "08 타깃 포지셔닝에서 코어 시청층과 플랫폼 채널을 지정하세요.", fixHintEn: "Specify target audience and OTT platforms on Slide 08." }, 7);
   }
   const validComps = input.compPositioning.entries.filter((e) => e.referenceTitleKo.trim().length >= 2 && e.differentiationKo.trim().length >= 5);
   if (validComps.length < 2) {
-    pushIssue({ id: "missing-comp-positioning", code: "missing-comp-positioning", severity: "warning", category: "missing", slideId: "comp-positioning", titleKo: `유사 흥행 비교 구도 부족 (${validComps.length}/2 완료)`, titleEn: `Insufficient comparables (${validComps.length}/2)`, detailKo: "바이어 포지셔닝을 위해 최소 2개 레퍼런스 축과 차별화 문장이 필요합니다.", detailEn: "Provide at least 2 comparable axes with clear differentiation.", fixHintKo: "09 유사 흥행 비교 구도에서 레퍼런스와 차별화 포인트를 2개 이상 채우세요.", fixHintEn: "Complete at least 2 comparable entries on Slide 09." }, 7);
+    pushIssue({ id: "missing-comp-positioning", code: "missing-comp-positioning", severity: "warning", category: "missing", slideId: "comp-positioning", titleKo: `유사 흥행 비교 구도 부족 (${validComps.length}/2 완료)`, titleEn: `Insufficient comparables (${validComps.length}/2)`, detailKo: "바이어 포지셔닝을 위해 최소 2개 레퍼런스 축과 차별화 문장이 필요해요.", detailEn: "Provide at least 2 comparable axes with clear differentiation.", fixHintKo: "09 유사 흥행 비교 구도에서 레퍼런스와 차별화 포인트를 2개 이상 채우세요.", fixHintEn: "Complete at least 2 comparable entries on Slide 09." }, 7);
   }
   const presentTracks = new Set(input.secondaryRights.tracks.map((t) => t.id));
   const missingTracks = SECONDARY_RIGHTS_TRACK_IDS.filter((id) => !presentTracks.has(id));
   if (missingTracks.length > 0) {
-    pushIssue({ id: "missing-secondary-rights-tracks", code: "missing-secondary-rights-tracks", severity: "warning", category: "missing", slideId: "secondary-rights", titleKo: `2차 판권 확장 축 누락 (${missingTracks.join(", ")})`, titleEn: `Missing secondary rights tracks (${missingTracks.join(", ")})`, detailKo: "단행본·굿즈·애니·게임 4대 2차 판권 축 중 일부가 누락되었습니다.", detailEn: "Some of the 4 secondary rights tracks are missing.", fixHintKo: "10 2차 판권 확장 맵에 4대 판권 전략을 모두 포함하세요.", fixHintEn: "Include all 4 secondary rights tracks on Slide 10." }, 7);
+    pushIssue({ id: "missing-secondary-rights-tracks", code: "missing-secondary-rights-tracks", severity: "warning", category: "missing", slideId: "secondary-rights", titleKo: `2차 판권 확장 축 누락 (${missingTracks.join(", ")})`, titleEn: `Missing secondary rights tracks (${missingTracks.join(", ")})`, detailKo: "단행본·굿즈·애니·게임 4대 2차 판권 축 중 일부가 누락됐어요.", detailEn: "Some of the 4 secondary rights tracks are missing.", fixHintKo: "10 2차 판권 확장 맵에 4대 판권 전략을 모두 포함하세요.", fixHintEn: "Include all 4 secondary rights tracks on Slide 10." }, 7);
   }
   const validMilestones = input.productionSchedule.milestones.filter((m) => m.phaseKo.trim().length >= 2 && m.deliverableGateKo.trim().length >= 3);
   if (validMilestones.length < 3) {
-    pushIssue({ id: "missing-schedule-milestones", code: "missing-schedule-milestones", severity: "warning", category: "missing", slideId: "production-schedule", titleKo: `제작 일정 마일스톤 부족 (${validMilestones.length}/3)`, titleEn: `Too few milestones (${validMilestones.length}/3)`, detailKo: "프리프로덕션·론칭·완결을 잇는 최소 3개 산출물 게이트가 필요합니다.", detailEn: "At least 3 milestone deliverable gates are needed.", fixHintKo: "11 제작 일정에 단계별 산출물 게이트를 3개 이상 입력하세요.", fixHintEn: "Define at least 3 milestone gates on Slide 11." }, 6);
+    pushIssue({ id: "missing-schedule-milestones", code: "missing-schedule-milestones", severity: "warning", category: "missing", slideId: "production-schedule", titleKo: `제작 일정 마일스톤 부족 (${validMilestones.length}/3)`, titleEn: `Too few milestones (${validMilestones.length}/3)`, detailKo: "프리프로덕션·론칭·완결을 잇는 최소 3개 산출물 게이트가 필요해요.", detailEn: "At least 3 milestone deliverable gates are needed.", fixHintKo: "11 제작 일정에 단계별 산출물 게이트를 3개 이상 입력하세요.", fixHintEn: "Define at least 3 milestone gates on Slide 11." }, 6);
   }
   const email = input.contact.contactEmail.trim();
   if (input.contact.rightsHolderKo.trim().length < 2 || !email.includes("@") || !email.includes(".") || email.includes(" ") || input.contact.availableRights.length === 0) {
-    pushIssue({ id: "missing-contact-details", code: "missing-contact-details", severity: "blocker", category: "missing", slideId: "contact", titleKo: "협업 문의·권리 정보 미완성", titleEn: "Incomplete contact or rights info", detailKo: "권리 보유 주체, 유효한 문의 이메일 또는 협의 가능 판권 목록이 누락되었습니다.", detailEn: "Rights holder, valid email, or available rights selection is missing.", fixHintKo: "12 협업 문의 슬라이드에서 권리사·이메일·협의 가능 판권을 확인하세요.", fixHintEn: "Verify rights holder, email, and rights on Slide 12." }, 10);
+    pushIssue({ id: "missing-contact-details", code: "missing-contact-details", severity: "blocker", category: "missing", slideId: "contact", titleKo: "협업 문의·권리 정보 미완성", titleEn: "Incomplete contact or rights info", detailKo: "권리 보유 주체, 유효한 문의 이메일 또는 협의 가능 판권 목록이 누락됐어요.", detailEn: "Rights holder, valid email, or available rights selection is missing.", fixHintKo: "12 협업 문의 슬라이드에서 권리사·이메일·협의 가능 판권을 확인하세요.", fixHintEn: "Verify rights holder, email, and rights on Slide 12." }, 10);
   }
 
   const rangeChecks: readonly { readonly slideId: PitchSlideId; readonly labelKo: string; readonly range: PitchEstimateRange }[] = [
@@ -661,10 +661,10 @@ export function auditPitchBibleReadiness(deckOrInput: PitchBibleDeck | PitchBibl
   ];
   for (const item of rangeChecks) {
     if (item.range.minAmount > item.range.maxAmount) {
-      pushIssue({ id: `inverted-range-${item.slideId}-${item.labelKo}`, code: "inverted-estimate-range", severity: "blocker", category: "estimate-guard", slideId: item.slideId, titleKo: `${item.labelKo} 하한·상한 역전`, titleEn: `Inverted estimate range (${item.labelKo})`, detailKo: `최솟값(${item.range.minAmount})이 최댓값(${item.range.maxAmount})보다 큽니다.`, detailEn: `Minimum (${item.range.minAmount}) exceeds maximum (${item.range.maxAmount}).`, fixHintKo: "최솟값이 최댓값 이하가 되도록 추정 범위를 조정하세요.", fixHintEn: "Ensure minimum is less than or equal to maximum." }, 10);
+      pushIssue({ id: `inverted-range-${item.slideId}-${item.labelKo}`, code: "inverted-estimate-range", severity: "blocker", category: "estimate-guard", slideId: item.slideId, titleKo: `${item.labelKo} 하한·상한 역전`, titleEn: `Inverted estimate range (${item.labelKo})`, detailKo: `최솟값(${item.range.minAmount})이 최댓값(${item.range.maxAmount})보다 커요.`, detailEn: `Minimum (${item.range.minAmount}) exceeds maximum (${item.range.maxAmount}).`, fixHintKo: "최솟값이 최댓값 이하가 되도록 추정 범위를 조정하세요.", fixHintEn: "Ensure minimum is less than or equal to maximum." }, 10);
     }
     if (item.range.assumptionKo.trim().length < 4) {
-      pushIssue({ id: `missing-assumption-${item.slideId}-${item.labelKo}`, code: "missing-estimate-assumption", severity: "warning", category: "estimate-guard", slideId: item.slideId, titleKo: `${item.labelKo} 추정 근거 누락`, titleEn: `Missing estimate basis (${item.labelKo})`, detailKo: "모든 시장·예산 범위에는 추정(estimate) 가정 근거를 함께 명시해야 합니다.", detailEn: "Every estimate range must state its planning assumption.", fixHintKo: "해당 범위의 가정/근거 문장을 4자 이상 작성하세요.", fixHintEn: "Add a brief planning assumption for this band." }, 5);
+      pushIssue({ id: `missing-assumption-${item.slideId}-${item.labelKo}`, code: "missing-estimate-assumption", severity: "warning", category: "estimate-guard", slideId: item.slideId, titleKo: `${item.labelKo} 추정 근거 누락`, titleEn: `Missing estimate basis (${item.labelKo})`, detailKo: "모든 시장·예산 범위에는 추정(estimate) 가정 근거를 함께 명시해야 해요.", detailEn: "Every estimate range must state its planning assumption.", fixHintKo: "해당 범위의 가정/근거 문장을 4자 이상 작성하세요.", fixHintEn: "Add a brief planning assumption for this band." }, 5);
     }
   }
   for (const slice of collectSlideNarrativeTexts(input)) {
@@ -675,7 +675,7 @@ export function auditPitchBibleReadiness(deckOrInput: PitchBibleDeck | PitchBibl
         severity: isStat ? "blocker" : "warning", category: "exaggeration", slideId: slice.slideId, matchedPhrase: m.matchedText,
         titleKo: isStat ? `근거 없는 확정 통계 표현 감지 ("${m.matchedText}")` : `과장·확정적 흥행 문구 감지 ("${m.matchedText}")`,
         titleEn: isStat ? `Unverified statistical claim ("${m.matchedText}")` : `Exaggerated hype phrasing ("${m.matchedText}")`,
-        detailKo: isStat ? "실측 출처가 없는 조회수·매출·점유율 수치는 바이어 실사 단계에서 신뢰를 훼손합니다." : "확정적 흥행 보장 문구 대신 구조적 강점과 추정(estimate) 범위로 표현해야 합니다.",
+        detailKo: isStat ? "실측 출처가 없는 조회수·매출·점유율 수치는 바이어 실사 단계에서 신뢰를 훼손해요." : "확정적 흥행 보장 문구 대신 구조적 강점과 추정(estimate) 범위로 표현해야 해요.",
         detailEn: isStat ? "Unsourced view/revenue/share statistics undermine buyer diligence." : "Replace guaranteed-hit phrasing with structural strengths and labeled estimates.",
         fixHintKo: `"${m.matchedText}" 문구를 삭제하고 근거 있는 기획 방향 또는 [추정] 범위로 고치세요.`,
         fixHintEn: `Remove "${m.matchedText}" and replace with verifiable positioning or an estimate range.`,

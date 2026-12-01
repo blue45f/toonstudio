@@ -149,6 +149,6 @@ describe("studio-webp-anim-muxer — RIFF/WEBP 애니메이션 컨테이너 조�
         canvasWidth: 32,
         canvasHeight: 32,
       }),
-    ).toThrow("작습니다");
+    ).toThrow("작아요");
   });
 });

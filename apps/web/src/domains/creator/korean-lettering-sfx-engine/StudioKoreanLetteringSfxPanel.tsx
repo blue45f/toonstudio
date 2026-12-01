@@ -168,7 +168,7 @@ export function StudioKoreanLetteringSfxPanel(props: StudioKoreanLetteringSfxPan
   const handleCommitBalloon = (): void => {
     if (notification.isPending() || !balloonResult || balloonResult.hasLayoutOverflow || !dialogueText.trim()) return;
     notifyBalloon(balloonCalculation);
-    setLastBalloonStatus(pick("말풍선 예제 구성 확인. 현재 원고·저장 상태는 바뀌지 않습니다.", "Balloon example inspected. Manuscript and persistence are unchanged."));
+    setLastBalloonStatus(pick("말풍선 예제 구성 확인. 현재 원고·저장 상태는 바뀌지 않아요.", "Balloon example inspected. Manuscript and persistence are unchanged."));
   };
 
   const handleSelectSfxEnvelope = (nextEnvelope: SfxEnvelopeId): void => {
@@ -207,7 +207,7 @@ export function StudioKoreanLetteringSfxPanel(props: StudioKoreanLetteringSfxPan
   const handleCommitSfx = (): void => {
     if (notification.isPending() || !sfxResult || sfxResult.glyphs.length === 0) return;
     notifySfx(sfxCalculation);
-    setLastSfxStatus(pick("폰트 의존 SVG 텍스트 예제 구성 확인. 실제 레이어 생성·저장은 연결되지 않았습니다.", "Font-dependent SVG text example inspected. No layer creation or persistence is connected."));
+    setLastSfxStatus(pick("폰트 의존 SVG 텍스트 예제 구성 확인. 실제 레이어 생성·저장은 연결되지 않았어요.", "Font-dependent SVG text example inspected. No layer creation or persistence is connected."));
   };
 
   const tabs: readonly { readonly id: KoreanLetteringSfxTabId; readonly label: string; readonly shortLabel: string; readonly icon: ReactElement }[] = [
@@ -235,7 +235,7 @@ export function StudioKoreanLetteringSfxPanel(props: StudioKoreanLetteringSfxPan
             </h2>
           </div>
           <p className="text-xs text-fg-2">
-            {pick("CPU·메모리의 조판 좌표와 폰트 의존 SVG 텍스트 미리보기 예제입니다. 글자 폭·읽기 시간은 가정값이며 실제 글꼴 계측·글리프 외곽선·원근 워프·현재 원고 적용·저장·내보내기는 연결되지 않았습니다. 대사 1024자·128어절, SFX 128자까지 계산하며 한도 초과 시 원문을 유지합니다.", "CPU/in-memory layout coordinates and font-dependent SVG text examples. Widths and reading times are estimates. No font measurement, glyph outlining, perspective glyph warp, manuscript apply, persistence, or export is connected. Limits: 1024 dialogue units/128 words, 128 SFX units; source is preserved on overflow.")}
+            {pick("CPU와 메모리에서 조판 좌표를 계산하고, 설치된 글꼴로 SVG 텍스트를 미리 보여 주는 예제예요. 글자 폭과 읽기 시간은 가정값이고, 실제 글꼴 측정, 글리프 외곽선, 원근 왜곡, 현재 원고 적용, 저장, 내보내기와는 연결되지 않았어요. 대사는 1024자·128어절, SFX는 128자까지 계산하고, 넘으면 원문을 그대로 둬요.", "CPU/in-memory layout coordinates and font-dependent SVG text examples. Widths and reading times are estimates. No font measurement, glyph outlining, perspective glyph warp, manuscript apply, persistence, or export is connected. Limits: 1024 dialogue units/128 words, 128 SFX units; source is preserved on overflow.")}
           </p>
         </div>
         <span data-testid="badge-lettering-engine-ready" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-good bg-good-soft px-2.5 py-1 text-xs font-semibold text-good tabular-nums">
@@ -245,7 +245,7 @@ export function StudioKoreanLetteringSfxPanel(props: StudioKoreanLetteringSfxPan
       </header>
 
       {notification.status !== "idle" && <div role={notification.status === "failed" ? "alert" : "status"} data-testid="example-notification-status" className="text-xs text-fg-2">
-        {notification.pending ? pick("예제 결과 알림 처리 중", "Example notification pending") : notification.status === "failed" ? pick(`예제 결과 알림 실패: ${notification.error}`, `Example notification failed: ${notification.error}`) : pick("핸들러 응답 확인. 실제 적용·저장 완료를 뜻하지 않습니다.", "Handler responded. No apply or save is confirmed.")}
+        {notification.pending ? pick("예제 결과 알림 처리 중", "Example notification pending") : notification.status === "failed" ? pick(`예제 결과 알림 실패: ${notification.error}`, `Example notification failed: ${notification.error}`) : pick("핸들러 응답 확인. 실제 적용·저장 완료를 뜻하지 않아요.", "Handler responded. No apply or save is confirmed.")}
         {notification.status === "failed" && <button type="button" className={PILL_BTN} onClick={notification.retry}>{pick("결과 알림 다시 시도", "Retry notification")}</button>}
       </div>}
       <div role="tablist" aria-label={pick("한국어 식자 및 의성어 작업 탭", "Korean lettering and SFX tabs")} className="flex flex-wrap gap-2">
@@ -343,7 +343,7 @@ export function StudioKoreanLetteringSfxPanel(props: StudioKoreanLetteringSfxPan
 
           {balloonCalculation.error && <p role="alert" data-testid="balloon-typeset-input-error" className="text-xs text-bad">{balloonCalculation.error}</p>}
           {balloonResult && <>
-          {balloonResult.hasLayoutOverflow && <p role="alert" data-testid="balloon-layout-overflow" className="text-xs text-bad">{pick(`예제 경계 넘침: 세로 열 높이 ${balloonResult.verticalOverflowPx}px · ${writingMode === "vertical-rl" ? "좌우/열 간격" : "가로 행 높이"} ${balloonResult.horizontalOverflowPx}px / 폭 비율 ${balloonResult.maxOverflowRatio}. 원문은 유지되며 결과 알림은 중단됩니다.`, "Example layout overflows. Source is preserved and result notification is blocked.")}</p>}
+          {balloonResult.hasLayoutOverflow && <p role="alert" data-testid="balloon-layout-overflow" className="text-xs text-bad">{pick(`예제 경계 넘침: 세로 열 높이 ${balloonResult.verticalOverflowPx}px · ${writingMode === "vertical-rl" ? "좌우/열 간격" : "가로 행 높이"} ${balloonResult.horizontalOverflowPx}px / 폭 비율 ${balloonResult.maxOverflowRatio}. 원문은 유지되며 결과 알림은 중단돼요.`, "Example layout overflows. Source is preserved and result notification is blocked.")}</p>}
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             <div className="rounded-lg border border-line bg-card p-3">
               <div className="text-[11px] text-fg-3">{pick("다이아몬드 광학 균형", "Diamond Balance")}</div>

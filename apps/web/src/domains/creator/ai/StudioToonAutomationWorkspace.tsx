@@ -331,7 +331,7 @@ export function StudioToonAutomationWorkspace({
 
   const previewNarration = () => {
     const sample = storyText.trim().slice(0, 280)
-      || "툰스튜디오 음성 검수입니다. 캐릭터와 장면의 분위기를 확인하세요.";
+      || "툰스튜디오 음성 검수예요. 캐릭터와 장면의 분위기를 확인하세요.";
     const voices = listNaturalBrowserSpeechVoices();
     const configured = document.audio.narrationVoice;
     const explicitlyConfigured = voices.find((candidate) =>

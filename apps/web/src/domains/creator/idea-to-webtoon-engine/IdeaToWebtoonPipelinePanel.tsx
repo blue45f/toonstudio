@@ -214,31 +214,31 @@ export function IdeaToWebtoonPipelinePanel({
     switch (noticeKind) {
       case "preset":
         return isKo
-          ? `추천 아이디어(${activePreset.chipLabel.ko})로 6단계 에피소드 플랜을 즉시 생성했습니다.`
+          ? `추천 아이디어(${activePreset.chipLabel.ko})로 6단계 에피소드 플랜을 즉시 생성했어요.`
           : `Compiled 6-stage episode plan from preset (${activePreset.chipLabel.en}).`;
       case "generated":
         return isKo
-          ? `${activePlan.panels.length}컷 · 연속성 ${activePlan.continuityAudit.score}점 · ToonStudio 프로젝트 블루프린트를 컴파일했습니다.`
+          ? `${activePlan.panels.length}컷 · 연속성 ${activePlan.continuityAudit.score}점 · ToonStudio 프로젝트 블루프린트를 컴파일했어요.`
           : `Compiled ${activePlan.panels.length} panels · ${activePlan.continuityAudit.score}/100 continuity · ToonStudio blueprint ready.`;
       case "faults-injected":
         return isKo
-          ? `장기 연재 모순 ${activePlan.continuityAudit.findings.length}건이 감지되었습니다. 원클릭 자동 교정으로 즉시 해소할 수 있습니다.`
+          ? `장기 연재 모순 ${activePlan.continuityAudit.findings.length}건을 찾았어요. 자동 교정으로 바로 고칠 수 있어요.`
           : `Detected ${activePlan.continuityAudit.findings.length} continuity faults. Run One-Click Auto-Repair to resolve all issues.`;
       case "repaired":
         return isKo
-          ? "원클릭 자동 교정 완료: 모순 0건 · 연속성 100점 · OST 큐와 프로젝트 JSON을 동기화했습니다."
+          ? "자동 교정을 마쳤어요. 모순 0건, 연속성 100점이고 OST 큐와 프로젝트 JSON도 맞췄어요."
           : "One-Click Auto-Repair complete: 0 faults · 100/100 continuity · OST cues and project JSON synced.";
       case "json-copied":
         return isKo
-          ? `ToonStudio 프로젝트 JSON(${blueprintJson.length.toLocaleString("ko-KR")}자)을 복사하고 미리보기를 열었습니다.`
+          ? `ToonStudio 프로젝트 JSON(${blueprintJson.length.toLocaleString("ko-KR")}자)을 복사하고 미리보기를 열었어요.`
           : `Copied ToonStudio Project JSON (${blueprintJson.length.toLocaleString("en-US")} chars) and opened preview.`;
       case "json-downloaded":
         return isKo
-          ? `${activePlan.planId}.toonstudio.json 파일 내보내기를 완료했습니다.`
+          ? `${activePlan.planId}.toonstudio.json 파일 내보내기를 완료했어요.`
           : `Exported ${activePlan.planId}.toonstudio.json blueprint file.`;
       default:
         return isKo
-          ? "1줄 아이디어를 입력하거나 추천 칩을 누르면 6단계 멀티에이전트가 완성 웹툰 설계도를 결정론적으로 컴파일합니다."
+          ? "1줄 아이디어를 입력하거나 추천 칩을 누르면 6단계 멀티에이전트가 완성 웹툰 설계도를 결정론적으로 컴파일해요."
           : "Enter a one-line logline or choose a preset chip to compile a deterministic 6-stage webtoon blueprint.";
     }
   }, [activePlan, activePreset, blueprintJson.length, locale, noticeKind]);
@@ -255,7 +255,7 @@ export function IdeaToWebtoonPipelinePanel({
             <h2 className="i2w-title">{activePlan.episodeTitle[locale]}</h2>
             <p className="i2w-subtitle">
               {t(
-                "1줄 아이디어에서 서사 비트·캐릭터 DNA 락·스크롤 컷 연출·장기 연속성 감사·적응형 OST·ToonStudio JSON까지 한 번에 컴파일합니다.",
+                "한 줄 아이디어로 서사 비트, 캐릭터 설정 고정, 스크롤 컷 연출, 연속성 점검, 배경 음악 큐, ToonStudio JSON을 한 번에 만들어요.",
                 "Compile a single logline into story beats, character DNA locks, vertical scroll panels, continuity audit, adaptive OST cues, and ToonStudio JSON.",
               )}
             </p>
@@ -325,7 +325,7 @@ export function IdeaToWebtoonPipelinePanel({
 
           <div>
             <span className="i2w-control-label">
-              {t("추천 원클릭 아이디어 칩 4종", "4 Recommended One-Click Idea Chips")}
+              {t("추천 아이디어 칩 4종", "4 Recommended One-Click Idea Chips")}
             </span>
             <div className="i2w-chip-group" data-testid="i2w-preset-chips">
               {IDEA_PROMPT_PRESETS.map((preset) => (
@@ -497,7 +497,7 @@ export function IdeaToWebtoonPipelinePanel({
                 data-testid="i2w-auto-repair-btn"
               >
                 <Wrench size={15} aria-hidden="true" />
-                <span>{t("원클릭 자동 교정", "One-Click Auto-Repair")}</span>
+                <span>{t("자동 교정", "One-Click Auto-Repair")}</span>
               </button>
             </div>
           </div>
@@ -525,7 +525,7 @@ export function IdeaToWebtoonPipelinePanel({
           {activePlan.continuityAudit.findings.length === 0 ? (
             <div className="i2w-status-banner" data-testid="i2w-audit-clean-state">
               {t(
-                "의상 DNA 락, 시간대 순행, 말풍선 밀도(<=3개·<=48자), 엔딩 클리프행어, 카메라 샷 다양성 5대 규칙을 모두 통과했습니다.",
+                "의상 고정, 시간 순서, 말풍선 밀도(컷당 3개, 48자 이하), 엔딩 클리프행어, 샷 다양성 규칙 5개를 모두 통과했어요.",
                 "Passed all 5 long-term continuity rules: outfit DNA lock, chronological flow, bubble density (<=3 / <=48 chars), ending cliffhanger, and shot variety.",
               )}
             </div>

@@ -194,19 +194,19 @@ export function planAnchor3dTurntableCapture(
   const mode = options.mode ?? "four-view";
   const errors: string[] = [];
   if (!isValidAnchorId(options.anchorId)) {
-    errors.push("앵커 식별자는 소문자·숫자·하이픈(1~40자) 형식이어야 합니다.");
+    errors.push("앵커 식별자는 소문자·숫자·하이픈(1~40자) 형식이어야 해요.");
   }
   if (!isValidAnchorCharacterId(options.characterId)) {
-    errors.push("캐릭터 식별자 형식이 올바르지 않습니다.");
+    errors.push("캐릭터 식별자 형식이 올바르지 않아요.");
   }
   if (
     options.displayName.trim().length === 0 ||
     options.displayName.trim().length > ANCHOR_LIMITS.maxDisplayNameLength
   ) {
-    errors.push("캐릭터 표시 이름은 1~40자여야 합니다.");
+    errors.push("캐릭터 표시 이름은 1~40자여야 해요.");
   }
   if (!Number.isFinite(options.subject.height) || options.subject.height <= 0) {
-    errors.push("캐릭터 신장은 0보다 큰 유한한 값이어야 합니다.");
+    errors.push("캐릭터 신장은 0보다 큰 유한한 값이어야 해요.");
   }
 
   const angles = resolveAnchorAnglesForMode(mode, options.customAngles);
@@ -284,7 +284,7 @@ export function verifyAnchor3dCaptureFrames(
         code: "missing-required-angle",
         severity: "error",
         angleId: required,
-        messageKo: `${required} 각도 앵커 캡처가 누락되었습니다.`,
+        messageKo: `${required} 각도 앵커 캡처가 누락됐어요.`,
       });
     }
   }
@@ -296,7 +296,7 @@ export function verifyAnchor3dCaptureFrames(
           code: "unbalanced-mirror-pair",
           severity: "warning",
           angleId: presentAngles.has(leftId) ? rightId : leftId,
-          messageKo: `반측·측면 좌우 쌍(${leftId}/${rightId}) 중 한쪽이 비어 있습니다.`,
+          messageKo: `반측·측면 좌우 쌍(${leftId}/${rightId}) 중 한쪽이 비어 있어요.`,
         });
       }
     }
@@ -309,7 +309,7 @@ export function verifyAnchor3dCaptureFrames(
         code: "frame-empty",
         severity: "error",
         angleId: frame.angleId,
-        messageKo: `${frame.angleId} 프레임 데이터가 비어 있습니다.`,
+        messageKo: `${frame.angleId} 프레임 데이터가 비어 있어요.`,
       });
     }
     if (frame.byteLength > ANCHOR_LIMITS.maxImageBytes) {
@@ -317,7 +317,7 @@ export function verifyAnchor3dCaptureFrames(
         code: "frame-too-large",
         severity: "error",
         angleId: frame.angleId,
-        messageKo: `${frame.angleId} 이미지 용량이 단일 한도(8MiB)를 초과했습니다.`,
+        messageKo: `${frame.angleId} 이미지 용량이 단일 한도(8MiB)를 초과했어요.`,
       });
     }
     const minEdge = Math.min(frame.width, frame.height);
@@ -327,7 +327,7 @@ export function verifyAnchor3dCaptureFrames(
         code: "below-min-edge",
         severity: "error",
         angleId: frame.angleId,
-        messageKo: `${frame.angleId} 해상도가 최소 규격(256px)보다 작습니다.`,
+        messageKo: `${frame.angleId} 해상도가 최소 규격(256px)보다 작아요.`,
       });
     }
     if (maxEdge > ANCHOR_LIMITS.maxEdgePx || frame.width * frame.height > ANCHOR_LIMITS.maxPixels) {
@@ -335,7 +335,7 @@ export function verifyAnchor3dCaptureFrames(
         code: "above-max-edge",
         severity: "error",
         angleId: frame.angleId,
-        messageKo: `${frame.angleId} 해상도가 최대 허용 규격을 초과했습니다.`,
+        messageKo: `${frame.angleId} 해상도가 최대 허용 규격을 초과했어요.`,
       });
     }
     const ratio = frame.height > 0 ? frame.width / frame.height : 0;
@@ -344,7 +344,7 @@ export function verifyAnchor3dCaptureFrames(
         code: "aspect-ratio-drift",
         severity: "warning",
         angleId: frame.angleId,
-        messageKo: `${frame.angleId} 비율(${ratio.toFixed(2)})이 2:3 앵커 규약과 차이가 있습니다.`,
+        messageKo: `${frame.angleId} 비율(${ratio.toFixed(2)})이 2:3 앵커 규약과 차이가 있어요.`,
       });
     }
     const prior = seenHashes.get(frame.contentHashHex);
@@ -353,7 +353,7 @@ export function verifyAnchor3dCaptureFrames(
         code: "duplicate-frame-detected",
         severity: "error",
         angleId: frame.angleId,
-        messageKo: `${frame.angleId} 캡처가 ${prior} 프레임과 동일합니다(카메라 회전 미반영 의심).`,
+        messageKo: `${frame.angleId} 캡처가 ${prior} 프레임과 동일해요(카메라 회전 미반영 의심).`,
       });
     } else if (frame.byteLength > 0) {
       seenHashes.set(frame.contentHashHex, frame.angleId);
@@ -364,7 +364,7 @@ export function verifyAnchor3dCaptureFrames(
     issues.push({
       code: "set-too-large",
       severity: "error",
-      messageKo: "앵커 세트 전체 용량이 30MiB 한도를 초과했습니다.",
+      messageKo: "앵커 세트 전체 용량이 30MiB 한도를 초과했어요.",
     });
   }
 
@@ -424,7 +424,7 @@ export async function executeAnchor3dAutoCapture(
     await adapter.applyNeutralStudioLighting();
     for (const step of plan.steps) {
       if (options.signal?.aborted) {
-        failureReasonKo = "사용자가 턴테이블 자동 캡처를 취소했습니다.";
+        failureReasonKo = "사용자가 턴테이블 자동 캡처를 취소했어요.";
         break;
       }
       await adapter.applyCameraPose(step.pose);
@@ -454,7 +454,7 @@ export async function executeAnchor3dAutoCapture(
     }
   } catch (error) {
     failureReasonKo =
-      error instanceof Error ? error.message : "3D 앵커 자동 캡처 중 알 수 없는 오류가 발생했습니다.";
+      error instanceof Error ? error.message : "3D 앵커 자동 캡처 중 알 수 없는 오류가 발생했어요.";
   } finally {
     try {
       await adapter.restoreStageState();

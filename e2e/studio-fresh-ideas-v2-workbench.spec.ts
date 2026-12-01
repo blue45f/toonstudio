@@ -50,7 +50,7 @@ test.describe("Studio Fresh Ideas v2.2 Workbench (@unslop 9-Pass E2E)", () => {
     await expect(page.getByTestId("fresh-ideas-bank-count")).toContainText("6건");
     await expect(firstStatus).toHaveValue("Published");
     await page.getByRole("button", { name: "이전 브라우저 기록 가져오기" }).click();
-    await expect(page.getByTestId("fresh-ideas-export-notice")).toContainText("가져올 새 브라우저 기록이 없습니다");
+    await expect(page.getByTestId("fresh-ideas-export-notice")).toContainText("가져올 새 브라우저 기록이 없어요");
     expect(consoleErrors).toEqual([]);
   });
 });

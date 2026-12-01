@@ -202,7 +202,7 @@ export function parseHexToSrgb(hex: string): RgbColor {
       b: parseInt(cleaned[2]! + cleaned[2]!, 16) / 255,
     };
   }
-  throw new RangeError("색 문자열은 3자리 또는 6자리 hex여야 합니다.");
+  throw new RangeError("색 문자열은 3자리 또는 6자리 hex여야 해요.");
 }
 
 export function computeRelativeLuminance(rgb: RgbColor): number {
@@ -510,7 +510,7 @@ export function suggestSafeAlternativeColor(anchorA: RgbColor, targetB: RgbColor
     suggestedOklch, suggestedOklchCss: formatOklchCss(suggestedOklch),
     beforeMinDeltaE00, afterMinDeltaE00: chosen.minDe, afterMinLuminanceDiff: chosen.minLum,
     driftFromOriginalDeltaE00: chosen.drift,
-    reasonKo: `4종 색각이상 최저 ΔE00 ${beforeMinDeltaE00.toFixed(1)} → ${chosen.minDe.toFixed(1)}, 휘도차 ${(chosen.minLum * 100).toFixed(0)}%로 명도·청황 축을 동시 분리했습니다.`,
+    reasonKo: `4종 색각이상 최저 ΔE00 ${beforeMinDeltaE00.toFixed(1)} → ${chosen.minDe.toFixed(1)}, 휘도차 ${(chosen.minLum * 100).toFixed(0)}%로 명도·청황 축을 동시 분리했어요.`,
     reasonEn: `Raised worst-case ΔE00 from ${beforeMinDeltaE00.toFixed(1)} to ${chosen.minDe.toFixed(1)} with ${(chosen.minLum * 100).toFixed(0)}% luminance separation.`,
   };
 }
@@ -549,7 +549,7 @@ export const HARMONY_RULES: readonly {
   readonly noteKo: string;
   readonly noteEn: string;
 }[] = [
-  { id: "complementary", labelKo: "보색 (Complementary)", labelEn: "Complementary", offsetsDeg: [0, 180], noteKo: "정반대 180° 대비로 갈등·각성 클라이맥스 극대화", noteEn: "Opposite 180° contrast for dramatic climax" },
+  { id: "complementary", labelKo: "보색 (Complementary)", labelEn: "Complementary", offsetsDeg: [0, 180], noteKo: "정반대 180° 대비로 갈등·각성 클라이맥스를 끌어올림", noteEn: "Opposite 180° contrast for dramatic climax" },
   { id: "split-complementary", labelKo: "분할보색 (Split-Comp)", labelEn: "Split-Complementary", offsetsDeg: [0, 150, 210], noteKo: "직접 보색 피로도를 낮추며 로맨스·드라마 긴장 균형 유지", noteEn: "Balanced ±30° split around complement" },
   { id: "analogous", labelKo: "유사색 (Analogous)", labelEn: "Analogous", offsetsDeg: [0, -30, 30], noteKo: "인접 30° 스펙트럼으로 일상·회상·서정적 몰입감 연출", noteEn: "Adjacent ±30° hues for cohesive mood" },
   { id: "triadic", labelKo: "삼원색 (Triadic)", labelEn: "Triadic", offsetsDeg: [0, 120, 240], noteKo: "120° 삼각 균형으로 판타지·액션 다인물 구도 분리", noteEn: "120° triad for multi-character clarity" },
@@ -566,10 +566,10 @@ const ACT_DEFINITIONS: readonly {
   readonly noteKo: string;
   readonly noteEn: string;
 }[] = [
-  { actId: "intro", order: 1, labelKo: "1막 · 기 (도입)", labelEn: "Act 1 · Intro", hueDriftDeg: 0, noteKo: "중·고명도 안정 배경으로 독자 시선을 공간에 안착시키고 주조색을 각인합니다.", noteEn: "Anchor world mood with calm lightness and restrained key chroma." },
-  { actId: "development", order: 2, labelKo: "2막 · 승 (전개)", labelEn: "Act 2 · Development", hueDriftDeg: 12, noteKo: "배경 명도를 서서히 낮추고 보조 하모니 색상을 투입해 갈등의 전조를 쌓습니다.", noteEn: "Deepen backdrop value and weave secondary harmony cues as stakes rise." },
-  { actId: "climax", order: 3, labelKo: "3막 · 전 (절정)", labelEn: "Act 3 · Climax", hueDriftDeg: 0, noteKo: "최대 채도와 최대 명암 폭으로 하모니 대비색을 터뜨려 스크롤 정지 컷을 만듭니다.", noteEn: "Peak chroma and luminance span drive full contrast on the payoff panel." },
-  { actId: "resolution", order: 4, labelKo: "4막 · 결 (여운)", labelEn: "Act 4 · Resolution", hueDriftDeg: -10, noteKo: "채도를 거두고 명도를 회복해 다음 화 예고까지 잔상이 이어지는 여백을 남깁니다.", noteEn: "Release chroma tension and lift tone for emotional breath." },
+  { actId: "intro", order: 1, labelKo: "1막 · 기 (도입)", labelEn: "Act 1 · Intro", hueDriftDeg: 0, noteKo: "중·고명도 안정 배경으로 독자 시선을 공간에 안착시키고 주조색을 각인해요.", noteEn: "Anchor world mood with calm lightness and restrained key chroma." },
+  { actId: "development", order: 2, labelKo: "2막 · 승 (전개)", labelEn: "Act 2 · Development", hueDriftDeg: 12, noteKo: "배경 명도를 서서히 낮추고 보조 하모니 색상을 투입해 갈등의 전조를 쌓아요.", noteEn: "Deepen backdrop value and weave secondary harmony cues as stakes rise." },
+  { actId: "climax", order: 3, labelKo: "3막 · 전 (절정)", labelEn: "Act 3 · Climax", hueDriftDeg: 0, noteKo: "최대 채도와 최대 명암 폭으로 하모니 대비색을 터뜨려 스크롤 정지 컷을 만들어요.", noteEn: "Peak chroma and luminance span drive full contrast on the payoff panel." },
+  { actId: "resolution", order: 4, labelKo: "4막 · 결 (여운)", labelEn: "Act 4 · Resolution", hueDriftDeg: -10, noteKo: "채도를 거두고 명도를 회복해 다음 화 예고까지 잔상이 이어지는 여백을 남겨요.", noteEn: "Release chroma tension and lift tone for emotional breath." },
 ];
 
 function createSwatch(role: ColorSwatchSpec["role"], labelKo: string, labelEn: string, lch: OklchColor): ColorSwatchSpec {
@@ -673,20 +673,20 @@ function auditSingleViewerSurface(input: DualViewerPanelInput, mode: "dark" | "l
   if (input.borderWidthPx <= 0.1) {
     if (panelVsBgContrast < 1.35) {
       borderVanishRisk = "critical";
-      issuesKo.push(`${mode === "dark" ? "다크모드(#0B0D12)" : "라이트모드(#FFFFFF)"}에서 무테두리 컷 대비가 ${panelVsBgContrast.toFixed(2)}:1로 컷 경계가 사라집니다.`);
+      issuesKo.push(`${mode === "dark" ? "다크모드(#0B0D12)" : "라이트모드(#FFFFFF)"}에서 무테두리 컷 대비가 ${panelVsBgContrast.toFixed(2)}:1로 컷 경계가 사라져요.`);
       issuesEn.push(`Borderless cut blends into ${mode} viewer (${panelVsBgContrast.toFixed(2)}:1).`);
     } else if (panelVsBgContrast < 1.8) {
       borderVanishRisk = "warning";
-      issuesKo.push(`무테두리 컷 외곽 대비(${panelVsBgContrast.toFixed(2)}:1)가 낮아 여백 경계가 흐려집니다.`);
+      issuesKo.push(`무테두리 컷 외곽 대비(${panelVsBgContrast.toFixed(2)}:1)가 낮아 여백 경계가 흐려져요.`);
       issuesEn.push(`Low borderless contrast (${panelVsBgContrast.toFixed(2)}:1).`);
     }
   } else if (borderVsBgContrast < 1.35 && (panelVsBgContrast < 1.65 || borderDeltaE00 < 12)) {
     borderVanishRisk = "critical";
-    issuesKo.push(`${mode === "dark" ? "다크모드(#0B0D12)" : "라이트모드(#FFFFFF)"} 테두리 대비가 ${borderVsBgContrast.toFixed(2)}:1(ΔE00 ${borderDeltaE00.toFixed(1)})에 불과해 테두리가 소실됩니다.`);
+    issuesKo.push(`${mode === "dark" ? "다크모드(#0B0D12)" : "라이트모드(#FFFFFF)"} 테두리 대비가 ${borderVsBgContrast.toFixed(2)}:1(ΔE00 ${borderDeltaE00.toFixed(1)})에 불과해 테두리가 소실돼요.`);
     issuesEn.push(`Cut border vanishes on ${mode} viewer (${borderVsBgContrast.toFixed(2)}:1, ΔE00 ${borderDeltaE00.toFixed(1)}).`);
   } else if (borderVsBgContrast < 1.75 || borderVsPanelContrast < 1.35) {
     borderVanishRisk = "warning";
-    issuesKo.push(`${mode === "dark" ? "다크" : "라이트"} 뷰어 테두리 시인성(배경 ${borderVsBgContrast.toFixed(2)}:1 · 내부 ${borderVsPanelContrast.toFixed(2)}:1)이 약합니다.`);
+    issuesKo.push(`${mode === "dark" ? "다크" : "라이트"} 뷰어 테두리 시인성(배경 ${borderVsBgContrast.toFixed(2)}:1 · 내부 ${borderVsPanelContrast.toFixed(2)}:1)이 약해요.`);
     issuesEn.push(`Weak border legibility on ${mode} viewer (bg ${borderVsBgContrast.toFixed(2)}:1).`);
   }
 
@@ -712,12 +712,12 @@ function auditSingleViewerSurface(input: DualViewerPanelInput, mode: "dark" | "l
   if (haloBleedScore >= 60) {
     haloBleedRisk = "critical";
     issuesKo.push(mode === "dark"
-      ? `다크모드 흰 여백 할로 위험(${haloBleedScore}/100): 흰 매트 잔여 픽셀(${input.outerHaloWidthPx.toFixed(1)}px)이 #0B0D12 위에서 번져 보입니다.`
-      : `라이트모드 외곽 암부 띠 위험(${haloBleedScore}/100): 어두운 잔여 픽셀이 #FFFFFF 여백을 오염시킵니다.`);
+      ? `다크모드 흰 여백 할로 위험(${haloBleedScore}/100): 흰 매트 잔여 픽셀(${input.outerHaloWidthPx.toFixed(1)}px)이 #0B0D12 위에서 번져 보여요.`
+      : `라이트모드 외곽 암부 띠 위험(${haloBleedScore}/100): 어두운 잔여 픽셀이 #FFFFFF 여백을 오염시켜요.`);
     issuesEn.push(mode === "dark" ? `Critical white halo bleed (${haloBleedScore}/100) on #0B0D12.` : `Critical dark outer smudge (${haloBleedScore}/100) on #FFFFFF.`);
   } else if (haloBleedScore >= 28) {
     haloBleedRisk = "warning";
-    issuesKo.push(`외곽 할로 주의(${haloBleedScore}/100): 프리멀티플라이 알파 매트 정리를 권장합니다.`);
+    issuesKo.push(`외곽 할로 주의(${haloBleedScore}/100): 프리멀티플라이 알파 매트 정리를 권장해요.`);
     issuesEn.push(`Moderate outer halo risk (${haloBleedScore}/100) on ${mode} viewer.`);
   }
 
@@ -766,7 +766,7 @@ export function auditDualViewerReadability(input: DualViewerPanelInput): DualVie
       recommendedBorderColor, recommendedBorderHex, recommendedBorderWidthPx,
       recommendedGutterEdgeColor: recommendedBorderColor, recommendedGutterEdgeHex: recommendedBorderHex,
       recommendedOuterHaloWidthPx: 0, repairedScore,
-      guidanceKo: `중명도 경계(${recommendedBorderHex}, ${recommendedBorderWidthPx.toFixed(1)}px)와 투명 외곽 매트(할로 0px) 적용 시 양면 점수가 ${overallScore}점 → ${repairedScore}점으로 회복됩니다.`,
+      guidanceKo: `중명도 경계(${recommendedBorderHex}, ${recommendedBorderWidthPx.toFixed(1)}px)와 투명 외곽 매트(할로 0px) 적용 시 양면 점수가 ${overallScore}점 → ${repairedScore}점으로 회복돼요.`,
       guidanceEn: `Switch to mid-tone border (${recommendedBorderHex}, ${recommendedBorderWidthPx.toFixed(1)}px) with transparent matte (0px halo) to lift score from ${overallScore} to ${repairedScore}.`,
     },
   };

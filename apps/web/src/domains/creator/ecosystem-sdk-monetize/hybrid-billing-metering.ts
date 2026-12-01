@@ -37,7 +37,7 @@ export const SUBSCRIPTION_PLANS: readonly SubscriptionPlanSpec[] = Object.freeze
     includedMonthlyCredits: 0,
     cloudStorageGb: 2,
     includedSeats: 1,
-    summaryKo: "로컬 캔버스·OPFS 저장·표준 내보내기·무료 AI 보조를 크레딧 차감 없이 무제한 사용합니다.",
+    summaryKo: "로컬 캔버스·OPFS 저장·표준 내보내기·무료 AI 보조를 크레딧 차감 없이 무제한 사용해요.",
   },
   {
     id: "creator-pro",
@@ -47,7 +47,7 @@ export const SUBSCRIPTION_PLANS: readonly SubscriptionPlanSpec[] = Object.freeze
     includedMonthlyCredits: 300,
     cloudStorageGb: 100,
     includedSeats: 1,
-    summaryKo: "개인 연재 작가를 위한 고속 클라우드 배치 크레딧 300과 100GB 클라우드 아카이브를 제공합니다.",
+    summaryKo: "개인 연재 작가에게 고속 클라우드 배치 크레딧 300과 100GB 클라우드 보관 공간을 줘요.",
   },
   {
     id: "studio-team",
@@ -57,7 +57,7 @@ export const SUBSCRIPTION_PLANS: readonly SubscriptionPlanSpec[] = Object.freeze
     includedMonthlyCredits: 1500,
     cloudStorageGb: 1000,
     includedSeats: 5,
-    summaryKo: "5인 분업 스튜디오 기준 월 1,500 크레딧과 1TB 아카이브, 우선 배치 큐를 제공합니다.",
+    summaryKo: "5인 분업 스튜디오 기준 월 1,500 크레딧과 1TB 아카이브, 우선 배치 큐를 제공해요.",
   },
 ]);
 
@@ -75,21 +75,21 @@ export const CREDIT_PACK_CATALOG: readonly CreditPackSpec[] = Object.freeze([
     nameKo: "라이트 100 크레딧 팩",
     credits: 100,
     priceKrw: 4900,
-    descriptionKo: "마감 직전 단발성 고속 배치나 4K 인쇄 업스케일에 적합합니다.",
+    descriptionKo: "마감 직전 단발성 고속 배치나 4K 인쇄 업스케일에 적합해요.",
   },
   {
     id: "pack-boost-500",
     nameKo: "부스트 500 크레딧 팩",
     credits: 500,
     priceKrw: 19900,
-    descriptionKo: "다회차 동시 렌더링과 추가 아카이브 스토리지 확장에 적합합니다.",
+    descriptionKo: "다회차 동시 렌더링과 추가 아카이브 스토리지 확장에 적합해요.",
   },
   {
     id: "pack-studio-2000",
     nameKo: "스튜디오 2,000 크레딧 팩",
     credits: 2000,
     priceKrw: 69000,
-    descriptionKo: "시즌 런칭·단행본 대량 마감용 대용량 종량제 팩입니다.",
+    descriptionKo: "시즌 런칭·단행본 대량 마감용 대용량 종량제 팩이에요.",
   },
 ]);
 

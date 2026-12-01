@@ -54,7 +54,7 @@ import { HyperAutoDnaLightballSection } from "./HyperAutoDnaLightballSection";
 import "./hyper-automation-os.css";
 
 const PRESET_MEMORY_ONLY = defineBilingualText("HyperAutomationStorage", "memoryOnly",
-  "브라우저 저장을 확인하지 못했습니다. 프리셋은 현재 화면에서 사용할 수 있지만 화면을 닫으면 잃을 수 있습니다.",
+  "브라우저 저장을 확인하지 못했어요. 프리셋은 현재 화면에서 사용할 수 있지만 화면을 닫으면 잃을 수 있어요.",
   "Browser saving could not be verified. The preset is available in this view, but it may be lost when the view closes.");
 
 const BLEND_MODE_OPTIONS: readonly { readonly value: LayerBlendMode; readonly label: string }[] = [
@@ -145,7 +145,7 @@ export function StudioHyperAutomationOsPanel() {
     if (run) {
       setRun((prev) => (prev ? switchRunAutomationSpectrum(prev, nextMode) : null));
     }
-    setStatusMessage(`작업 모드를 "${nextProfile.label}"로 전환했습니다. 잠긴 단계와 수동 레이어 편집은 유지됩니다.`);
+    setStatusMessage(`작업 모드를 "${nextProfile.label}"로 전환했어요. 잠긴 단계와 수동 레이어 편집은 유지돼요.`);
   }
 
   function handleAutoFill() {
@@ -161,8 +161,8 @@ export function StudioHyperAutomationOsPanel() {
     setRawInput(toRawOptionalInput(result.resolved));
     setStatusMessage(
       result.autoFilledFields.length > 0
-        ? `비어 있던 선택 항목 ${result.autoFilledFields.length}개를 아이디어 문맥에 맞춰 채웠습니다.`
-        : "모든 선택 항목이 이미 입력되어 있어 기존 값을 유지했습니다.",
+        ? `비어 있던 선택 항목 ${result.autoFilledFields.length}개를 아이디어 문맥에 맞춰 채웠어요.`
+        : "모든 선택 항목이 이미 입력되어 있어 기존 값을 유지했어요.",
     );
   }
 
@@ -173,7 +173,7 @@ export function StudioHyperAutomationOsPanel() {
     setAutoFilledFields([]);
     setUndoSnapshot(null);
     setErrorMessage(null);
-    setStatusMessage("AI 자동 채움 직전의 사용자 입력 상태로 되돌렸습니다.");
+    setStatusMessage("AI 자동 채움 직전의 사용자 입력 상태로 되돌렸어요.");
   }
 
   function handleRunPipeline() {
@@ -201,7 +201,7 @@ export function StudioHyperAutomationOsPanel() {
       ? ` (수동 잠금 ${nextRun.protectedStageIds.length}개 단계 원본 보호)`
       : "";
     setStatusMessage(
-      `${activeProfile.label} 9단계 파이프라인 완료 · ${nextRun.resolvedInput.cutCount}컷과 ${MASTER_LAYER_ORDER.length}계층 수동 레이어를 열었습니다${protectedNotice}.`,
+      `${activeProfile.label} 9단계 파이프라인 완료 · ${nextRun.resolvedInput.cutCount}컷과 ${MASTER_LAYER_ORDER.length}계층 수동 레이어를 열었어요${protectedNotice}.`,
     );
   }
 
@@ -213,8 +213,8 @@ export function StudioHyperAutomationOsPanel() {
     if (target) {
       setStatusMessage(
         target.manualLocked
-          ? `"${target.title}" 단계를 수동 잠금했습니다. 재실행해도 작가 수정본이 덮어쓰이지 않습니다.`
-          : `"${target.title}" 단계 잠금을 해제했습니다.`,
+          ? `"${target.title}" 단계를 수동 잠금했어요. 재실행해도 작가 수정본이 덮어쓰이지 않아요.`
+          : `"${target.title}" 단계 잠금을 해제했어요.`,
       );
     }
   }
@@ -231,7 +231,7 @@ export function StudioHyperAutomationOsPanel() {
     if (run) {
       setRun((prev) => (prev ? applyArtistAutonomyPreset(prev, preset.stageAutonomy) : null));
     }
-    setStatusMessage(`"${preset.name}" 공정 비중 프리셋(평균 ${preset.averagePercent}%)을 적용했습니다.`);
+    setStatusMessage(`"${preset.name}" 공정 비중 프리셋(평균 ${preset.averagePercent}%)을 적용했어요.`);
   }
 
   function handleSavePreset(name: string) {
@@ -241,7 +241,7 @@ export function StudioHyperAutomationOsPanel() {
     const nextList = [...savedPresets, created];
     setSavedPresets(nextList);
     const saved = saveArtistAutonomyPresets(nextList);
-    setStatusMessage(saved ? `"${created.name}" 프리셋(평균 ${created.averagePercent}%)을 저장했습니다.`
+    setStatusMessage(saved ? `"${created.name}" 프리셋(평균 ${created.averagePercent}%)을 저장했어요.`
       : t(PRESET_MEMORY_ONLY));
   }
 
@@ -270,7 +270,7 @@ export function StudioHyperAutomationOsPanel() {
         <div className="hyper-auto-os__title-row">
           <div className="hyper-auto-os__title-group">
             <h3>하이퍼 오토메이션 OS</h3>
-            <p>한 줄 아이디어로 9단계 웹툰을 만들고, 공정별 0~99% 비중·캐릭터 DNA·3D 라이트볼·6계층 레이어를 자유롭게 통제합니다.</p>
+            <p>한 줄 아이디어로 9단계 웹툰을 만들고, 공정별 자동화 비중(0~99%), 캐릭터 DNA, 3D 라이트볼, 6계층 레이어를 직접 조절해요.</p>
           </div>
           <span className="hyper-auto-os__guarantee-pill">
             <Layers size={14} aria-hidden />
@@ -765,7 +765,7 @@ export function StudioHyperAutomationOsPanel() {
         </>
       ) : (
         <p className="hyper-auto-os__status-note">
-          한 줄 아이디어를 입력하고 실행하면 ① 스토리·플롯부터 ⑨ 6계층 분리 레이어(01_BG_3D~06_SPEECH_SFX), 공정별 0~99% 다이얼, 캐릭터 DNA(8각도·12표정), 3D 라이트볼까지 바로 열립니다.
+          한 줄 아이디어를 입력하고 실행하면 ① 스토리·플롯부터 ⑨ 6계층 분리 레이어(01_BG_3D~06_SPEECH_SFX), 공정별 0~99% 다이얼, 캐릭터 DNA(8각도·12표정), 3D 라이트볼까지 바로 열려요.
         </p>
       )}
     </section>

@@ -119,7 +119,7 @@ export function CharlabCspSurpassDrawingTab(
     setVectorStrokes(res.strokes);
     setLastEraseMsg(
       res.actionKind === "miss"
-        ? "이미 절단되었거나 선택 반경에 선분이 없습니다."
+        ? "이미 절단되었거나 선택 반경에 선분이 없어요."
         : `${res.trimmedStrokeId} 교차점 절단 완료 (${res.actionKind} · ${res.removedSegmentLengthPx.toFixed(1)}px 제거)`,
     );
   };
@@ -132,7 +132,7 @@ export function CharlabCspSurpassDrawingTab(
       className="space-y-4 [word-break:keep-all]"
     >
       <p data-testid="drawing-scope-notice" className="text-xs text-fg-2">
-        {pick("고정 벡터·건축 메시·도형 획·픽셀 격자의 계산 예제예요. 실제 원고를 읽거나 바꾸지 않으며, 중력 입력은 슬라이더 값이고 기기 기울기 센서는 사용하지 않아요.", "Examples calculate fixed vectors, an architectural mesh, shape strokes and pixel grids. No manuscript is read or changed. Gravity uses slider values, not device tilt sensors.")}
+        {pick("고정 벡터, 건축 메시, 도형 획, 픽셀 격자로 계산하는 예제예요. 실제 원고를 읽거나 바꾸지 않아요. 중력은 슬라이더 값을 쓰고 기기 기울기 센서는 쓰지 않아요.", "Examples calculate fixed vectors, an architectural mesh, shape strokes and pixel grids. No manuscript is read or changed. Gravity uses slider values, not device tilt sensors.")}
       </p>
       <div className="grid gap-3 lg:grid-cols-2">
         <div className="space-y-2.5 rounded-xl border border-line bg-card p-3.5">
@@ -146,7 +146,7 @@ export function CharlabCspSurpassDrawingTab(
               type="button"
               onClick={() => {
                 setVectorStrokes(createDemoOverhangingVectorStrokes());
-                setLastEraseMsg("초기 잉여 꼬리 선분으로 복원했습니다.");
+                setLastEraseMsg("초기 잉여 꼬리 선분으로 복원했어요.");
               }}
               className={BTN_OUTLINE}
             >

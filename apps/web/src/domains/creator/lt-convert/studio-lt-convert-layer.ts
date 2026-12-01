@@ -54,7 +54,7 @@ export function createStudioLtConvertLayerPayloads(
   naming?: StudioLtConvertLayerNaming,
 ): readonly [StudioLtConvertLayerPayload, StudioLtConvertLayerPayload] {
   if (!result || typeof result !== "object") {
-    throw new Error("LT 변환 결과가 필요합니다.");
+    throw new Error("LT 변환 결과가 필요해요.");
   }
   return [
     {

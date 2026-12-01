@@ -149,7 +149,7 @@ export function StudioCrecoExportHandoffSection({
           className="ccv-btn ccv-btn-primary"
           onClick={() =>
             onAnnounce(
-              `${exportManifest.platforms.length}개 플랫폼 규격(${exportManifest.filePrefix})과 대타 인수인계 매니페스트를 생성했습니다.`,
+              `${exportManifest.platforms.length}개 플랫폼 규격(${exportManifest.filePrefix})과 대타 인수인계 매니페스트를 생성했어요.`,
             )
           }
         >

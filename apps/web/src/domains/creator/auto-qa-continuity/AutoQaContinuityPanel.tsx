@@ -136,7 +136,7 @@ export function AutoQaContinuityPanel({
   const handleRestoreSingleSlot = (sampleId: string, label: string) => {
     updateCutSamples(
       restoreCutSlotToBaseline(initialBaseline, cutSamples, sampleId),
-      pick(`${label} 색상을 씬 기준 팔레트로 복원했습니다.`, `Restored ${label} to the scene baseline color.`),
+      pick(`${label} 색상을 씬 기준 팔레트로 복원했어요.`, `Restored ${label} to the scene baseline color.`),
     );
   };
 
@@ -146,7 +146,7 @@ export function AutoQaContinuityPanel({
     updateCutSamples(
       result.samples,
       pick(
-        `채색 이탈 ${result.restoredCount}건을 기준색으로 일괄 복원했습니다(조명 예외 컷 유지).`,
+        `채색 이탈 ${result.restoredCount}건을 기준색으로 일괄 복원했어요(조명 예외 컷 유지).`,
         `Restored ${result.restoredCount} drifted slot(s) to baseline (lighting-exempt cuts preserved).`,
       ),
     );
@@ -166,8 +166,8 @@ export function AutoQaContinuityPanel({
     updateCutSamples(
       next,
       currentlyExempt
-        ? pick("조명 예외를 해제해 다시 채색 감사 대상으로 돌렸습니다.", "Cleared lighting override; re-evaluating color drift.")
-        : pick("해당 컷을 의도된 조명·연출 예외로 등록했습니다.", "Marked this cut slot as an intentional lighting exemption."),
+        ? pick("조명 예외를 해제해 다시 채색 감사 대상으로 돌렸어요.", "Cleared lighting override; re-evaluating color drift.")
+        : pick("해당 컷을 의도된 조명·연출 예외로 등록했어요.", "Marked this cut slot as an intentional lighting exemption."),
     );
   };
 
@@ -184,7 +184,7 @@ export function AutoQaContinuityPanel({
     setFixHistory(result.appliedFixes);
     setBibleNotice(
       pick(
-        `${result.touchedLineCount}개 대사에서 고유명사·호칭 ${result.appliedCount}건을 정본으로 치환했습니다.`,
+        `${result.touchedLineCount}개 대사에서 고유명사·호칭 ${result.appliedCount}건을 정본으로 치환했어요.`,
         `Replaced ${result.appliedCount} canon term/address issue(s) across ${result.touchedLineCount} line(s).`,
       ),
     );
@@ -240,7 +240,7 @@ export function AutoQaContinuityPanel({
         </div>
         <p className="text-xs leading-relaxed text-fg-3">
           {pick(
-            "같은 씬 안의 채색 이탈(넥타이·머리·눈·의상)과 설정집 고유명사·호칭·반말/존댓말 오류를 실시간 적발합니다.",
+            "같은 씬 안에서 넥타이, 머리, 눈, 의상 색이 어긋난 곳과 설정집의 고유명사, 호칭, 반말·존댓말 오류를 바로 찾아내요.",
             "Detects unintended cut-to-cut OKLCH color drift and Production Bible term, address, and speech-register errors in real time.",
           )}
         </p>
@@ -277,7 +277,7 @@ export function AutoQaContinuityPanel({
                 <button type="button" className={BTN} data-testid="toggle-drifts-only-btn" aria-pressed={showDriftsOnly} onClick={() => setShowDriftsOnly((prev) => !prev)}>
                   {showDriftsOnly ? pick("전체 컷 보기", "Show All Cuts") : pick("이탈 경고만", "Drifts Only")}
                 </button>
-                <button type="button" className={BTN} data-testid="reset-color-demo-btn" onClick={() => updateCutSamples(initialCutSamples, pick("씬 컷 샘플을 초기 상태로 되돌렸습니다.", "Reset scene cut samples to defaults."))}>
+                <button type="button" className={BTN} data-testid="reset-color-demo-btn" onClick={() => updateCutSamples(initialCutSamples, pick("씬 컷 샘플을 초기 상태로 되돌렸어요.", "Reset scene cut samples to defaults."))}>
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{pick("초기화", "Reset")}</span>
                 </button>
@@ -309,7 +309,7 @@ export function AutoQaContinuityPanel({
           {visibleColorEntries.length === 0 ? (
             <div data-testid="color-audit-clean-empty" className="flex items-center gap-2 rounded-lg border border-good/40 bg-good-soft p-3 text-xs text-good">
               <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{pick("표시할 채색 이탈 경고가 없습니다. 모든 컷이 기준 팔레트와 일치합니다.", "No color drift warnings to display. All cuts match the scene baseline.")}</span>
+              <span>{pick("표시할 채색 이탈 경고가 없어요. 모든 컷이 기준 팔레트와 일치해요.", "No color drift warnings to display. All cuts match the scene baseline.")}</span>
             </div>
           ) : (
             <ul className="flex flex-col gap-2" data-testid="color-audit-list">
@@ -394,7 +394,7 @@ export function AutoQaContinuityPanel({
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{pick(`고유명사·호칭 ${bibleReport.autoFixableCount}건 일괄 치환`, `Batch Replace ${bibleReport.autoFixableCount} Term/Address`)}</span>
                 </button>
-                <button type="button" className={BTN} data-testid="reset-bible-demo-btn" onClick={() => { setDialogueLines(initialDialogueLines); setFixHistory([]); setBibleNotice(pick("대사 초안을 초기 상태로 되돌렸습니다.", "Reset dialogue draft to defaults.")); onDialogueLinesChange?.(initialDialogueLines); }}>
+                <button type="button" className={BTN} data-testid="reset-bible-demo-btn" onClick={() => { setDialogueLines(initialDialogueLines); setFixHistory([]); setBibleNotice(pick("대사 초안을 초기 상태로 되돌렸어요.", "Reset dialogue draft to defaults.")); onDialogueLinesChange?.(initialDialogueLines); }}>
                   <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>{pick("초기화", "Reset")}</span>
                 </button>

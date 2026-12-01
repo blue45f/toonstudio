@@ -89,7 +89,7 @@ describe("surface ink topology on real mesh recovery", () => {
     f.draw();
     expect(f.hook.result.current.document).toEqual(f.document);
     expect(f.hook.result.current.canUndo).toBe(false);
-    expect(f.hook.result.current.notice).toContain("식별자를 만들 수 없습니다");
+    expect(f.hook.result.current.notice).toContain("식별자를 만들 수 없어요");
     expect(read()).toEqual(f.document);
   });
 

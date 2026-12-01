@@ -69,6 +69,6 @@ describe("VRM 포즈 preset의 문서 선계산", () => {
     const source = fixture();
     const previous = captureCharacterPoseRuntimeV3({ source, poseId: "pose:before", generationId: 0 });
     expect(() => resolveCharacterPosePresetDocument(null, "xp_punch", previous)).toThrow("정규화된 VRM");
-    expect(() => resolveCharacterPosePresetDocument(source, "unknown:preset", previous)).toThrow("프리셋을 찾을 수 없습니다");
+    expect(() => resolveCharacterPosePresetDocument(source, "unknown:preset", previous)).toThrow("프리셋을 찾을 수 없어요");
   });
 });

@@ -129,7 +129,7 @@ describe("Character guide-curve groom", () => {
 
   it("축약된 가이드와 원본 한도를 넘긴 입력은 퇴화 메시를 만들기 전에 거부한다", () => {
     const point = { position: [0, 0, 0] as const, width: 1, twist: 0 };
-    expect(() => buildCharacterGroomRibbon({ guideId: "guide:zero", status: "valid", points: [point, point] }, profile)).toThrow("길이가 너무 짧습니다");
+    expect(() => buildCharacterGroomRibbon({ guideId: "guide:zero", status: "valid", points: [point, point] }, profile)).toThrow("길이가 너무 짧아요");
     expect(() => buildCharacterGroomRibbon({ guideId: "guide:large", status: "valid", points: Array.from({ length: 2049 }, () => point) }, profile)).toThrow("2048개 점");
   });
 

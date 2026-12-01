@@ -274,7 +274,7 @@ export function StudioEpisodeDeliveryPackPanel({
     });
     setDownloadStatus(
       bt(
-        "Rights BOM 상업 납품 증명서(RIGHTS-BOM-CERTIFICATE.md)를 내려받았습니다.",
+        "Rights BOM 상업 납품 증명서(RIGHTS-BOM-CERTIFICATE.md)를 내려받았어요.",
         "Downloaded RIGHTS-BOM-CERTIFICATE.md.",
       ),
     );
@@ -290,7 +290,7 @@ export function StudioEpisodeDeliveryPackPanel({
     });
     setDownloadStatus(
       bt(
-        "납품 매니페스트(delivery-manifest.json)를 내려받았습니다.",
+        "납품 매니페스트(delivery-manifest.json)를 내려받았어요.",
         "Downloaded delivery-manifest.json.",
       ),
     );
@@ -309,7 +309,7 @@ export function StudioEpisodeDeliveryPackPanel({
       setDownloadError(null);
       setDownloadStatus(
         bt(
-          `${selectedSpec.labelKo} 납품 패키지 ZIP(${fileName})을 생성해 내려받았습니다.`,
+          `${selectedSpec.labelKo} 납품 패키지 ZIP(${fileName})을 생성해 내려받았어요.`,
           `Generated and downloaded ${fileName}.`,
         ),
       );
@@ -317,7 +317,7 @@ export function StudioEpisodeDeliveryPackPanel({
       setDownloadError(
         cause instanceof Error
           ? cause.message
-          : bt("납품 ZIP 생성에 실패했습니다.", "Failed to generate delivery ZIP."),
+          : bt("납품 ZIP을 만들지 못했어요. 다시 시도해 주세요.", "Failed to generate delivery ZIP."),
       );
     }
   };
@@ -342,7 +342,7 @@ export function StudioEpisodeDeliveryPackPanel({
           </h2>
           <p className="mt-1.5 max-w-3xl text-sm leading-6 text-fg-2">
             {bt(
-              "네이버·카카오·레진·글로벌 규격에 맞춰 말풍선과 얼굴을 피해 절단선을 계산하고, 상업 불가·출처 누락 소재가 없을 때만 납품 증명서와 ZIP 매니페스트를 발급합니다.",
+              "네이버, 카카오, 레진, 글로벌 규격에 맞춰 말풍선과 얼굴을 피해 자를 위치를 계산해요. 상업 이용이 안 되거나 출처가 빠진 소재가 없을 때만 납품 증명서와 ZIP 매니페스트를 발급해요.",
               "Calculates safe cut lines avoiding speech bubbles and faces for Naver, Kakao, Lezhin, and Global Webtoon, and issues the certificate and ZIP manifest only when Rights BOM clears.",
             )}
           </p>
@@ -512,7 +512,7 @@ export function StudioEpisodeDeliveryPackPanel({
           <p className="flex items-center gap-2 text-sm font-bold">
             <AlertTriangle size={16} aria-hidden="true" />
             {bt(
-              "Rights BOM 또는 플랫폼 규격 검증에 실패해 납품 내보내기가 차단되었습니다.",
+              "Rights BOM이나 플랫폼 규격 검증을 통과하지 못해 납품 내보내기를 막았어요. 아래 항목을 확인해 고친 뒤 다시 내보내세요.",
               "Delivery export is blocked until Rights BOM and platform spec issues are resolved.",
             )}
           </p>

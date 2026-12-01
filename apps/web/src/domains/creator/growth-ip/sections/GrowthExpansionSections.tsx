@@ -82,7 +82,7 @@ export function RightsInquirySection({ state, update, notify, notice }: GrowthSe
     };
     update((current) => ({ ...current, rightsInquiries: [...current.rightsInquiries, inquiry].slice(-200) }));
     setDraft((current) => ({ ...current, company: "", contact: "", territory: "", scope: "" }));
-    notify(bi("IP 제안 CRM에 기록했습니다. 계약 체결은 이 화면에서 자동 실행되지 않습니다.", "Recorded in the IP inquiry CRM. Contracts are not executed from this screen."));
+    notify(bi("IP 제안 CRM에 기록했어요. 계약 체결은 이 화면에서 자동 실행되지 않아요.", "Recorded in the IP inquiry CRM. Contracts are not executed from this screen."));
   };
 
   const changeStatus = (inquiryId: string, value: string) => {
@@ -97,7 +97,7 @@ export function RightsInquirySection({ state, update, notify, notice }: GrowthSe
       icon={Scale}
       eyebrow="RIGHTS · FILM · ANIMATION"
       title={bi("판권·영화화·애니화 제안 CRM", "Rights, film and animation inquiry CRM")}
-      description={bi("작품별 제안 수신·검토·법률 검토 필요·거절·종료 상태를 기록합니다. 제안 기록과 실제 계약 체결을 분리해, 클릭 한 번으로 권리가 이전되거나 동의된 것처럼 보이지 않게 합니다.", "Track inbound proposals and review states while keeping inquiry records separate from actual contract execution or rights transfer.")}
+      description={bi("작품별 제안 수신·검토·법률 검토 필요·거절·종료 상태를 기록해요. 제안 기록과 실제 계약 체결을 분리해, 클릭 한 번으로 권리가 이전되거나 동의된 것처럼 보이지 않게 해요.", "Track inbound proposals and review states while keeping inquiry records separate from actual contract execution or rights transfer.")}
       notice={notice}
     >
       <div className="grid gap-4 break-keep [overflow-wrap:break-word] xl:grid-cols-[0.8fr_1.2fr]">
@@ -164,7 +164,7 @@ export function RightsInquirySection({ state, update, notify, notice }: GrowthSe
                 <p className="mt-2 text-xs leading-[1.6] text-fg-2">{[item.territory || bi("권역 미입력", "No territory"), formatRecordedDate(item.createdAt)].join(" · ")}</p>
                 <p className="mt-1 whitespace-pre-line text-xs leading-[1.6] text-fg">{item.scope}</p>
               </article>
-            )) : <EmptyNote>{bi("아직 기록한 판권 제안이 없습니다.", "No rights inquiries recorded yet.")}</EmptyNote>}
+            )) : <EmptyNote>{bi("아직 기록한 판권 제안이 없어요.", "No rights inquiries recorded yet.")}</EmptyNote>}
           </div>
         </div>
       </div>
@@ -181,7 +181,7 @@ export function RightsInquirySection({ state, update, notify, notice }: GrowthSe
             has3dWorldAssets: true,
             hasVoiceCastPlan: state.voiceDialogues.length > 0,
           }}
-          onExportPitchBible={() => notify(bi("IP 확장 피치 바이블을 생성했습니다.", "Generated IP expansion pitch bible."))}
+          onExportPitchBible={() => notify(bi("IP 확장 피치 바이블을 생성했어요.", "Generated IP expansion pitch bible."))}
         />
       </div>
     </GrowthSection>
@@ -199,14 +199,14 @@ export function SocialShareSection({
     const url = new URL(GROWTH_IP_PATH, window.location.origin).toString();
     if (platform === "linkedin") {
       window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`, "_blank", "noopener,noreferrer");
-      notify(bi("LinkedIn 공유 화면을 열었습니다.", "Opened LinkedIn sharing."));
+      notify(bi("LinkedIn 공유 화면을 열었어요.", "Opened LinkedIn sharing."));
       return;
     }
     const name = platform === "instagram" ? "Instagram" : "TikTok";
     const copied = await copyText(url);
     notify(copied
-      ? bi(`${name}은 일반 웹 주소를 바로 게시하는 기능이 제한적이라 링크를 복사했습니다. 앱의 프로필·메시지 등 지원되는 곳에 붙여넣으세요.`, `Direct web-link posting to ${name} is limited, so the link was copied for pasting into a supported app surface.`)
-      : bi("링크를 복사하지 못했습니다.", "Could not copy the link."));
+      ? bi(`${name}은 일반 웹 주소를 바로 게시하는 기능이 제한적이라 링크를 복사했어요. 앱의 프로필·메시지 등 지원되는 곳에 붙여넣으세요.`, `Direct web-link posting to ${name} is limited, so the link was copied for pasting into a supported app surface.`)
+      : bi("링크를 복사하지 못했어요. 주소창의 링크를 직접 복사해 주세요.", "Could not copy the link."));
   };
 
   const remixTitle = state?.synopsis.title.trim() || "웹툰 신작 런칭 · 비하인드 기획 노트";
@@ -223,7 +223,7 @@ export function SocialShareSection({
       icon={Share2}
       eyebrow="SOCIAL DISTRIBUTION · OSMU REMIX"
       title={bi("SNS 공유와 현실적인 플랫폼 제약", "Social sharing with truthful platform constraints")}
-      description={bi("카카오·X·Facebook·Naver·LINE·Telegram·메일·QR은 통합 공유 창을 사용합니다. LinkedIn은 공식 공유 주소를 열고, Instagram·TikTok은 웹 링크 직접 게시가 제한되어 링크 복사로 안내합니다.", "The share dialog covers Kakao, X, Facebook, Naver, LINE, Telegram, email and QR. LinkedIn opens its share URL; Instagram and TikTok fall back to copying the link.")}
+      description={bi("카카오·X·Facebook·Naver·LINE·Telegram·메일·QR은 통합 공유 창을 사용해요. LinkedIn은 공식 공유 주소를 열고, Instagram·TikTok은 웹 링크 직접 게시가 제한되어 링크 복사로 안내해요.", "The share dialog covers Kakao, X, Facebook, Naver, LINE, Telegram, email and QR. LinkedIn opens its share URL; Instagram and TikTok fall back to copying the link.")}
       notice={notice}
     >
       <div className={GROWTH_CARD}>
@@ -239,7 +239,7 @@ export function SocialShareSection({
           <button type="button" className={GROWTH_BUTTON} onClick={() => void shareTo("instagram")}><Copy size={15} aria-hidden />{bi("Instagram용 링크 복사", "Copy link for Instagram")}</button>
           <button type="button" className={GROWTH_BUTTON} onClick={() => void shareTo("tiktok")}><Copy size={15} aria-hidden />{bi("TikTok용 링크 복사", "Copy link for TikTok")}</button>
         </div>
-        <p className="mt-3 text-xs leading-5 text-fg-2">{bi("공유 링크에는 공통 공유 모듈의 유입 추적이 그대로 적용됩니다. Instagram·TikTok에는 브라우저가 확인할 수 없는 ‘게시 완료’ 상태를 표시하지 않습니다.", "Share attribution stays intact. Instagram/TikTok never report a post success the browser cannot verify.")}</p>
+        <p className="mt-3 text-xs leading-5 text-fg-2">{bi("공유 링크에는 공통 공유 모듈의 유입 추적이 그대로 적용돼요. Instagram·TikTok에는 브라우저가 확인할 수 없는 ‘게시 완료’ 상태를 표시하지 않아요.", "Share attribution stays intact. Instagram/TikTok never report a post success the browser cannot verify.")}</p>
       </div>
       <div className="mt-4">
         <StudioFreshIdeasV2WorkbenchCard
@@ -269,7 +269,7 @@ export function EnvironmentSection({ notify, notice }: Pick<GrowthSectionProps, 
       icon={MonitorCheck}
       eyebrow="ENVIRONMENT · PWA"
       title={bi("사용 환경 진단과 앱 설치", "Environment diagnostics and app install")}
-      description={bi("브라우저가 실제로 제공하는 기능을 확인해 드로잉·웹캠·마이크·오프라인·3D·음성 기능의 준비 상태를 보여 주고, 앱 설치(PWA)로 이어집니다.", "Detects real browser capabilities for drawing, camera, microphone, offline, 3D and speech, and connects to app installation (PWA).")}
+      description={bi("브라우저가 실제로 제공하는 기능을 확인해 드로잉·웹캠·마이크·오프라인·3D·음성 기능의 준비 상태를 보여 주고, 앱 설치(PWA)로 이어져요.", "Detects real browser capabilities for drawing, camera, microphone, offline, 3D and speech, and connects to app installation (PWA).")}
       notice={notice}
     >
       <div className="grid gap-4 xl:grid-cols-[1fr_22rem]">
@@ -283,7 +283,7 @@ export function EnvironmentSection({ notify, notice }: Pick<GrowthSectionProps, 
         <aside className={GROWTH_CARD} aria-label={bi("앱 설치 상태", "App install status")}>
           <PwaStatusPanel pwa={pwa} onInstall={() => void requestPwaInstallMessage().then(notify)}>
             <Link to="/studio/environment" className={`${GROWTH_BUTTON} mt-2 w-full`}><MonitorCheck size={15} strokeWidth={1.5} aria-hidden />{bi("상세 사용 환경 안내", "Full environment guide")}</Link>
-            <p className="mt-3 text-xs leading-[1.6] text-fg-2">{bi("iOS는 브라우저 제한 때문에 직접 ‘홈 화면에 추가’ 안내가 나올 수 있습니다. 오프라인·업데이트 대기 상태도 함께 보여 줍니다.", "iOS may require manual Add to Home Screen. Offline and pending-update states remain visible.")}</p>
+            <p className="mt-3 text-xs leading-[1.6] text-fg-2">{bi("iOS는 브라우저 제한 때문에 직접 ‘홈 화면에 추가’ 안내가 나올 수 있어요. 오프라인·업데이트 대기 상태도 함께 보여 줘요.", "iOS may require manual Add to Home Screen. Offline and pending-update states remain visible.")}</p>
           </PwaStatusPanel>
         </aside>
       </div>
@@ -335,7 +335,7 @@ export function EducationSection({ state, update, notify, notice }: GrowthSectio
     };
     update((current) => ({ ...current, educationPrograms: [...current.educationPrograms, program].slice(-300) }));
     setDraft(EMPTY_EDUCATION);
-    notify(bi("교육 과정을 등록했습니다. 출처 링크가 있으면 함께 확인할 수 있어요.", "Program added. Keep the source link to verify it later."));
+    notify(bi("교육 과정을 등록했어요. 출처 링크가 있으면 함께 확인할 수 있어요.", "Program added. Keep the source link to verify it later."));
   };
 
   return (
@@ -344,7 +344,7 @@ export function EducationSection({ state, update, notify, notice }: GrowthSectio
       icon={GraduationCap}
       eyebrow="SCHOOL · CURRICULUM · TRAINING"
       title={bi("웹툰 학교·학과·학원·교육원 정보와 교육과정", "Webtoon schools, programs and curriculum guidance")}
-      description={bi("실제 교육기관 정보는 출처를 확인한 뒤 직접 기록하도록 비워 두었습니다. 대신 웹툰 제작에 필요한 표준 학습 로드맵을 제공합니다.", "Institution data is left for you to record from verified sources instead of being prefilled with fictional schools. A generic production curriculum map is provided.")}
+      description={bi("실제 교육기관 정보는 출처를 확인한 뒤 직접 기록하도록 비워 두었어요. 대신 웹툰 제작에 필요한 표준 학습 로드맵을 제공해요.", "Institution data is left for you to record from verified sources instead of being prefilled with fictional schools. A generic production curriculum map is provided.")}
       notice={notice}
     >
       <div className="grid gap-4 break-keep [overflow-wrap:break-word] xl:grid-cols-2">
@@ -422,7 +422,7 @@ export function EducationSection({ state, update, notify, notice }: GrowthSectio
                   </a>
                 ) : null}
               </article>
-            )) : <EmptyNote>{bi("확인한 교육기관·과정을 등록하면 여기에 모입니다.", "Verified programs you record appear here.")}</EmptyNote>}
+            )) : <EmptyNote>{bi("확인한 교육기관·과정을 등록하면 여기에 모여요.", "Verified programs you record appear here.")}</EmptyNote>}
           </div>
         </div>
       </div>

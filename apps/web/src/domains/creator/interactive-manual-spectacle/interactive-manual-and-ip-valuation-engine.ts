@@ -133,7 +133,7 @@ export const MANUAL_STEP_DEFINITIONS: readonly ManualStepDefinition[] = [
     actionLabel: "선화 1획 긋기",
     estimatedSec: 60,
     shortcutHint: "B (잉크 펜)",
-    contextualTip: "필압 보정이 켜져 있어 손이 떨려도 매끄러운 웹툰 선이 그려집니다.",
+    contextualTip: "필압 보정이 켜져 있어 손이 떨려도 매끄러운 웹툰 선이 그려져요.",
     recipeContext: "canvas",
   },
   {
@@ -143,7 +143,7 @@ export const MANUAL_STEP_DEFINITIONS: readonly ManualStepDefinition[] = [
     actionLabel: "원탭 자동 채색",
     estimatedSec: 60,
     shortcutHint: "G (스마트 채우기)",
-    contextualTip: "선화 아래 레이어에 닫힌 영역을 자동 인식해 밑색과 1차 명암을 채웁니다.",
+    contextualTip: "선화 아래 레이어에 닫힌 영역을 자동 인식해 밑색과 1차 명암을 채워요.",
     recipeContext: "color",
   },
   {
@@ -153,7 +153,7 @@ export const MANUAL_STEP_DEFINITIONS: readonly ManualStepDefinition[] = [
     actionLabel: "말풍선 배치 · 완주",
     estimatedSec: 60,
     shortcutHint: "T (말풍선·식자)",
-    contextualTip: "대사 길이에 맞춰 말풍선 여백과 꼬리 방향을 자동 정렬합니다.",
+    contextualTip: "대사 길이에 맞춰 말풍선 여백과 꼬리 방향을 자동 정렬해요.",
     recipeContext: "lettering",
   },
 ];
@@ -188,11 +188,11 @@ export const MANUAL_RECIPES: readonly ManualRecipe[] = [
     durationSec: 15,
     shortcut: "B",
     steps: [
-      "B 키로 잉크 펜을 선택하고 굵기를 3~5px로 맞춥니다.",
-      "손떨림 보정(스무딩)을 켜고 캐릭터 윤곽을 한 번에 긋습니다.",
-      "선 끝에서 힘을 빼 자연스러운 필압 테이퍼를 만듭니다.",
+      "B 키로 잉크 펜을 선택하고 굵기를 3~5px로 맞춰요.",
+      "손떨림 보정(스무딩)을 켜고 캐릭터 윤곽을 한 번에 그어요.",
+      "선 끝에서 힘을 빼 자연스러운 필압 테이퍼를 만들어요.",
     ],
-    proTip: "Shift를 누른 채 클릭하면 직선 집중선과 컷 테두리를 즉시 연결할 수 있습니다.",
+    proTip: "Shift를 누른 채 클릭하면 직선 집중선과 컷 테두리를 즉시 연결할 수 있어요.",
     keywords: ["선화", "펜", "브러시", "1획", "긋기", "필압", "드로잉", "잉크"],
   },
   {
@@ -203,11 +203,11 @@ export const MANUAL_RECIPES: readonly ManualRecipe[] = [
     durationSec: 10,
     shortcut: "Ctrl+Z",
     steps: [
-      "방금 그은 획이 마음에 들지 않으면 Ctrl+Z(macOS: Cmd+Z)를 누릅니다.",
-      "다시 살리려면 Ctrl+Shift+Z로 1단계 복원합니다.",
-      "로컬 OPFS 스냅샷이 작업 이력을 안전하게 보존합니다.",
+      "방금 그은 획이 마음에 들지 않으면 Ctrl+Z(macOS: Cmd+Z)를 눌러요.",
+      "다시 살리려면 Ctrl+Shift+Z로 1단계 복원해요.",
+      "로컬 OPFS 스냅샷이 작업 이력을 안전하게 보존해요.",
     ],
-    proTip: "태블릿에서는 두 손가락 탭(되돌리기)·세 손가락 탭(다시 실행)을 함께 쓸 수 있습니다.",
+    proTip: "태블릿에서는 두 손가락 탭(되돌리기)·세 손가락 탭(다시 실행)을 함께 쓸 수 있어요.",
     keywords: ["되돌리기", "실행취소", "복구", "히스토리", "undo", "단축키"],
   },
   {
@@ -218,11 +218,11 @@ export const MANUAL_RECIPES: readonly ManualRecipe[] = [
     durationSec: 15,
     shortcut: "G",
     steps: [
-      "선화 레이어를 참조로 지정한 뒤 G 키(스마트 채우기)를 누릅니다.",
-      "원하는 아틀리에 팔레트 톤을 고르고 닫힌 영역 안쪽을 탭합니다.",
-      "틈새 자동 보정이 2px 이하 열린 선을 메워 깔끔하게 채색합니다.",
+      "선화 레이어를 참조로 지정한 뒤 G 키(스마트 채우기)를 눌러요.",
+      "원하는 아틀리에 팔레트 톤을 고르고 닫힌 영역 안쪽을 탭해요.",
+      "틈새 자동 보정이 2px 이하 열린 선을 메워 깔끔하게 채색해요.",
     ],
-    proTip: "채색 후 클리핑 마스크(Ctrl+Alt+G)를 얹으면 선 밖으로 번지지 않고 명암을 올릴 수 있습니다.",
+    proTip: "채색 후 클리핑 마스크(Ctrl+Alt+G)를 얹으면 선 밖으로 번지지 않고 명암을 올릴 수 있어요.",
     keywords: ["채색", "원탭", "자동채색", "밑색", "채우기", "컬러", "그림자", "팔레트"],
   },
   {
@@ -233,11 +233,11 @@ export const MANUAL_RECIPES: readonly ManualRecipe[] = [
     durationSec: 15,
     shortcut: "Ctrl+Alt+G",
     steps: [
-      "밑색 레이어 바로 위에 새 레이어를 만들고 곱하기(Multiply) 모드로 바꿉니다.",
-      "Ctrl+Alt+G로 아래 밑색 영역에 클리핑 마스크를 겁니다.",
-      "광원 반대편에 1차 그림자와 림라이트를 빠르게 얹습니다.",
+      "밑색 레이어 바로 위에 새 레이어를 만들고 곱하기(Multiply) 모드로 바꿔요.",
+      "Ctrl+Alt+G로 아래 밑색 영역에 클리핑 마스크를 걸어요.",
+      "광원 반대편에 1차 그림자와 림라이트를 빠르게 얹어요.",
     ],
-    proTip: "장르 아틀리에 무드 테마에 맞춰 그림자 채도를 살짝 낮추면 색이 탁해지지 않습니다.",
+    proTip: "장르 아틀리에 무드 테마에 맞춰 그림자 채도를 살짝 낮추면 색이 탁해지지 않아요.",
     keywords: ["클리핑", "레이어", "명암", "곱하기", "림라이트", "채색"],
   },
   {
@@ -248,11 +248,11 @@ export const MANUAL_RECIPES: readonly ManualRecipe[] = [
     durationSec: 15,
     shortcut: "T",
     steps: [
-      "T 키를 눌러 말풍선 도구를 열고 컷 상단 여백에 드래그합니다.",
-      "대사를 입력하면 줄바꿈과 안전 여백이 모바일 가독성에 맞춰 정리됩니다.",
-      "꼬리 핸들을 화자 입 방향으로 끌어 시선 동선을 완성합니다.",
+      "T 키를 눌러 말풍선 도구를 열고 컷 상단 여백에 드래그해요.",
+      "대사를 입력하면 줄바꿈과 안전 여백이 모바일 가독성에 맞춰 정리돼요.",
+      "꼬리 핸들을 화자 입 방향으로 끌어 시선 동선을 완성해요.",
     ],
-    proTip: "한 말풍선에 3줄 이하로 나누면 모바일 세로 스크롤 완독률이 높아집니다.",
+    proTip: "한 말풍선에 3줄 이하로 나누면 모바일 세로 스크롤 완독률이 높아져요.",
     keywords: ["말풍선", "대사", "식자", "텍스트", "글자", "폰트", "말꼬리"],
   },
   {
@@ -263,11 +263,11 @@ export const MANUAL_RECIPES: readonly ManualRecipe[] = [
     durationSec: 20,
     shortcut: "Shift+T",
     steps: [
-      "Shift+T로 효과음 전용 벡터 레이어를 원고 선화와 분리해 생성합니다.",
-      "외곽선 스트로크와 기울기를 조절해 타격감을 살립니다.",
-      "글로벌 번역 시 텍스트 레이어만 교체해 배경 재작업을 없앱니다.",
+      "Shift+T로 효과음 전용 벡터 레이어를 원고 선화와 분리해 생성해요.",
+      "외곽선 스트로크와 기울기를 조절해 타격감을 살려요.",
+      "글로벌 번역 시 텍스트 레이어만 교체해 배경 재작업을 없애요.",
     ],
-    proTip: "해외 연재용 번역을 준비할 때 대사·효과음 레이어를 분리해 두면 현지화 시간이 절반 이하로 줄어듭니다.",
+    proTip: "해외 연재용 번역을 준비할 때 대사·효과음 레이어를 분리해 두면 현지화 시간이 절반 이하로 줄어들어요.",
     keywords: ["효과음", "SFX", "번역", "다국어", "글로벌", "식자", "레이어"],
   },
   {
@@ -278,11 +278,11 @@ export const MANUAL_RECIPES: readonly ManualRecipe[] = [
     durationSec: 20,
     shortcut: "3",
     steps: [
-      "3 키로 3D 배경 뷰포트를 열고 콘티의 눈높이(호라이즌)에 카메라를 맞춥니다.",
-      "비포/애프터 커튼 슬라이더로 러프 콘티와 3D 선화 추출 결과를 대조합니다.",
-      "마음에 드는 구도에서 선화·그림자 패스를 2D 레이어로 굽습니다.",
+      "3 키로 3D 배경 뷰포트를 열고 콘티의 눈높이(호라이즌)에 카메라를 맞춰요.",
+      "비포/애프터 커튼 슬라이더로 러프 콘티와 3D 선화 추출 결과를 대조해요.",
+      "마음에 드는 구도에서 선화·그림자 패스를 2D 레이어로 구워요.",
     ],
-    proTip: "광각(24~28mm)은 헌터·액션 컷에, 표준(50mm)은 로판·학원 일상 컷에 자연스럽습니다.",
+    proTip: "광각(24~28mm)은 헌터·액션 컷에, 표준(50mm)은 로판·학원 일상 컷에 자연스러워요.",
     keywords: ["3D", "배경", "투시", "카메라", "콘티", "비포애프터", "선화추출"],
   },
   {
@@ -293,11 +293,11 @@ export const MANUAL_RECIPES: readonly ManualRecipe[] = [
     durationSec: 15,
     shortcut: "Alt+M",
     steps: [
-      "Alt+M 또는 상단 장르 무드 바에서 작품 장르(로판·헌터·학원·무협)를 고릅니다.",
-      "OKLCH 고대비 팔레트와 보조 광원이 작업실 분위기에 즉시 반영됩니다.",
-      "장시간 야간 작업 시에도 4.5:1 이상 대비로 눈의 피로를 줄입니다.",
+      "Alt+M 또는 상단 장르 무드 바에서 작품 장르(로판·헌터·학원·무협)를 골라요.",
+      "OKLCH 고대비 팔레트와 보조 광원이 작업실 분위기에 즉시 반영돼요.",
+      "장시간 야간 작업 시에도 4.5:1 이상 대비로 눈의 피로를 줄여요.",
     ],
-    proTip: "모션 민감도(prefers-reduced-motion)가 켜진 기기에서는 성취 연출이 정적 배지로 자동 전환됩니다.",
+    proTip: "모션 민감도(prefers-reduced-motion)가 켜진 기기에서는 성취 연출이 정적 배지로 자동 전환돼요.",
     keywords: ["테마", "무드", "로판", "헌터", "학원", "무협", "OKLCH", "다크모드", "대비"],
   },
   {
@@ -308,11 +308,11 @@ export const MANUAL_RECIPES: readonly ManualRecipe[] = [
     durationSec: 15,
     shortcut: "Ctrl+S",
     steps: [
-      "Ctrl+S를 누르면 브라우저 로컬 OPFS 저장소에 원고 스냅샷이 즉시 기록됩니다.",
-      "인터넷이 끊겨도 직전 획까지 손실 없이 이어 그릴 수 있습니다.",
-      "마감 전 내보내기 체크리스트로 해상도와 라이선스 BOM을 함께 확인합니다.",
+      "Ctrl+S를 누르면 브라우저 로컬 OPFS 저장소에 원고 스냅샷이 즉시 기록돼요.",
+      "인터넷이 끊겨도 직전 획까지 손실 없이 이어 그릴 수 있어요.",
+      "마감 전 내보내기 체크리스트로 해상도와 라이선스 BOM을 함께 확인해요.",
     ],
-    proTip: "주기적인 로컬 스냅샷은 클라우드 업로드 비용(₩0) 없이 마감 사고를 예방합니다.",
+    proTip: "주기적인 로컬 스냅샷은 클라우드 업로드 비용(₩0) 없이 마감 사고를 예방해요.",
     keywords: ["저장", "자동저장", "OPFS", "오프라인", "백업", "마감", "단축키"],
   },
   {
@@ -323,11 +323,11 @@ export const MANUAL_RECIPES: readonly ManualRecipe[] = [
     durationSec: 20,
     shortcut: "Alt+V",
     steps: [
-      "현재 연재 회차, 완독률, 유료 전환율, 번역 언어 수를 입력합니다.",
-      "단행본·웹소설·웹드라마·굿즈 등 2차 확장 옵션을 조합해 시뮬레이션합니다.",
-      "가치 상승 레버 Top 3를 보고 다음 분기 집중 과제를 정합니다.",
+      "현재 연재 회차, 완독률, 유료 전환율, 번역 언어 수를 입력해요.",
+      "단행본·웹소설·웹드라마·굿즈 등 2차 확장 옵션을 조합해 시뮬레이션해요.",
+      "가치 상승 레버 Top 3를 보고 다음 분기 집중 과제를 정해요.",
     ],
-    proTip: "회차가 40화 이상 쌓였을 때 다국어 번역과 2차 판권 확장의 시너지가 크게 커집니다.",
+    proTip: "회차가 40화 이상 쌓였을 때 다국어 번역과 2차 판권 확장의 시너지가 크게 커져요.",
     keywords: ["IP", "가치", "시뮬레이터", "완독률", "유료전환", "판권", "번역", "웹드라마", "굿즈"],
   },
 ];
@@ -379,13 +379,13 @@ function buildSnapshot(state: {
     ? {
         id: "studio-3min-first-clear",
         title: "3분 스튜디오 첫 완주",
-        subtitle: "1획 선화 · 원탭 채색 · 말풍선 배치를 모두 마쳤습니다.",
+        subtitle: "1획 선화 · 원탭 채색 · 말풍선 배치를 모두 마쳤어요.",
         completedStepCount: 3,
       }
     : null;
   const contextualTip = nextStep
     ? nextStep.contextualTip
-    : "모든 체험을 마쳤습니다. 아래 15초 레시피 검색이나 IP 가치 시뮬레이터로 이어가 보세요.";
+    : "모든 체험을 마쳤어요. 아래 15초 레시피 검색이나 IP 가치 시뮬레이터로 이어가 보세요.";
 
   return {
     currentStepId: nextStep ? nextStep.id : null,
@@ -415,7 +415,7 @@ export class InteractiveManualEngine {
       speechBubble: initial?.speechBubble ?? null,
       statusMessage:
         initial?.statusMessage ??
-        "1단계부터 시작해 보세요. 캔버스에 1획만 그으면 바로 다음 단계가 열립니다.",
+        "1단계부터 시작해 보세요. 캔버스에 1획만 그으면 바로 다음 단계가 열려요.",
     });
   }
 
@@ -482,7 +482,7 @@ export class InteractiveManualEngine {
       autoColorApplied: true,
       selectedColorToneId: chosenTone.id,
       completedStepIds: [...nextCompleted],
-      statusMessage: `2단계 완료! "${chosenTone.label}" 밑색을 채웠습니다. 마지막으로 말풍선 대사를 올려 보세요.`,
+      statusMessage: `2단계 완료! "${chosenTone.label}" 밑색을 채웠어요. 마지막으로 말풍선 대사를 올려 보세요.`,
     });
     return { ok: true, reason: "one-tap-color-applied", snapshot: this.snapshot };
   }
@@ -520,7 +520,7 @@ export class InteractiveManualEngine {
       ...this.snapshot,
       speechBubble: bubble,
       completedStepIds: [...nextCompleted],
-      statusMessage: "3단계 모두 완주! '3분 스튜디오 첫 완주' 배지가 발급되었습니다.",
+      statusMessage: "3단계 모두 완주! '3분 스튜디오 첫 완주' 배지가 발급됐어요.",
     });
     return { ok: true, reason: "speech-bubble-placed", snapshot: this.snapshot };
   }
@@ -532,7 +532,7 @@ export class InteractiveManualEngine {
       autoColorApplied: false,
       selectedColorToneId: MANUAL_COLOR_TONES[0]!.id,
       speechBubble: null,
-      statusMessage: "실습 캔버스를 초기화했습니다. 1획 긋기부터 다시 체험할 수 있습니다.",
+      statusMessage: "실습 캔버스를 초기화했어요. 1획 긋기부터 다시 체험할 수 있어요.",
     });
     return { ok: true, reason: "reset", snapshot: this.snapshot };
   }

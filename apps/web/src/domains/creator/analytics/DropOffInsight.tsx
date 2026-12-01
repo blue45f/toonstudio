@@ -41,7 +41,7 @@ export function DropOffInsight({
       </p>
       {worst == null || !hasDropOff ? (
         <p className="mt-2 text-sm leading-relaxed text-fg-2">
-          {t("creatorAnalytics.dropOff.none", "급격한 이탈 지점이 없어요. 연재 흐름이 안정적입니다.")}
+          {t("creatorAnalytics.dropOff.none", "급격한 이탈 지점이 없어요. 연재 흐름이 안정적이에요.")}
         </p>
       ) : (
         <>

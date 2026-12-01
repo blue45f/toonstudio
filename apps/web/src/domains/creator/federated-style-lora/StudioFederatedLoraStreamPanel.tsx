@@ -144,14 +144,14 @@ export function StudioFederatedLoraStreamPanel(props: StudioFederatedLoraStreamP
     if (notification.isPending()) return;
     const next = createFederatedLoraSession({ rank, privacyConfig: session.privacyConfig });
     setFedAvgResult(null);
-    commitSession(next, pick(`LoRA 랭크를 r=${rank} (${next.currentAdapter.parameterCount} 파라미터)로 전환했습니다.`, `Switched LoRA rank to r=${rank} (${next.currentAdapter.parameterCount} params).`));
+    commitSession(next, pick(`LoRA 랭크를 r=${rank} (${next.currentAdapter.parameterCount} 파라미터)로 전환했어요.`, `Switched LoRA rank to r=${rank} (${next.currentAdapter.parameterCount} params).`));
   };
 
   const handleSelectNoise = (sigma: number): void =>
-    commitSession({ ...session, privacyConfig: { ...session.privacyConfig, noiseMultiplier: sigma } }, pick(`가우시안 노이즈 배율을 σ=${sigma}로 조정했습니다.`, `Adjusted Gaussian noise multiplier to σ=${sigma}.`));
+    commitSession({ ...session, privacyConfig: { ...session.privacyConfig, noiseMultiplier: sigma } }, pick(`가우시안 노이즈 배율을 σ=${sigma}로 조정했어요.`, `Adjusted Gaussian noise multiplier to σ=${sigma}.`));
 
   const handleSelectClip = (clipNormC: number): void =>
-    commitSession({ ...session, privacyConfig: { ...session.privacyConfig, clipNormC } }, pick(`L2 그래디언트 클리핑 한계를 C=${clipNormC}로 설정했습니다.`, `Set L2 gradient clipping norm to C=${clipNormC}.`));
+    commitSession({ ...session, privacyConfig: { ...session.privacyConfig, clipNormC } }, pick(`L2 그래디언트 클리핑 한계를 C=${clipNormC}로 설정했어요.`, `Set L2 gradient clipping norm to C=${clipNormC}.`));
 
   const handleRunTrainingSteps = (count: number): void => {
     if (notification.isPending()) return;
@@ -166,7 +166,7 @@ export function StudioFederatedLoraStreamPanel(props: StudioFederatedLoraStreamP
     commitSession(
       working,
       blocked
-        ? pick("다음 스텝의 가정 예산(ε)이 한도를 넘으므로 가중치 변경 전에 중단했습니다.", "The next model step would exceed the assumed budget; weights are unchanged.")
+        ? pick("다음 스텝의 가정 예산(ε)이 한도를 넘으므로 가중치 변경 전에 중단했어요.", "The next model step would exceed the assumed budget; weights are unchanged.")
         : pick(`합성 특징 MSE ${count}스텝 계산 · 가정 ε=${working.epsilonSpent.toFixed(2)} · 실제 DP 보증 아님`, `Calculated ${count} synthetic-feature MSE step(s) · assumed ε=${working.epsilonSpent.toFixed(2)} · no DP guarantee`),
     );
   };
@@ -178,7 +178,7 @@ export function StudioFederatedLoraStreamPanel(props: StudioFederatedLoraStreamP
     const localPacket = exportFederatedLoraDelta(working, pick("현재 작업 기기(로컬)", "Current Device (Local)"));
     const merged = aggregateFederatedLoraDeltas(working.baseAdapter, [localPacket, ...createPeerDeviceLoraPackets(working, styleSamples)]);
     setFedAvgResult(merged);
-    if (!merged.ok) { setLoraNoticeError(true); setLoraNotice(pick("예제 병합 미완료: 수락 가능한 패킷이 없습니다.", "Example merge incomplete: no acceptable packets.")); return; }
+    if (!merged.ok) { setLoraNoticeError(true); setLoraNotice(pick("예제 병합 미완료: 수락 가능한 패킷이 없어요.", "Example merge incomplete: no acceptable packets.")); return; }
     if (merged.ok) {
       commitSession(
         { ...working, currentAdapter: merged.mergedAdapter },
@@ -192,7 +192,7 @@ export function StudioFederatedLoraStreamPanel(props: StudioFederatedLoraStreamP
     setFedAvgResult(null);
     commitSession(
       createFederatedLoraSession({ rank: session.currentAdapter.rank, privacyConfig: session.privacyConfig }),
-      pick("메모리 예제 가중치와 가정 예산을 초기화했습니다.", "Reset in-memory example weights and assumed budget."),
+      pick("메모리 예제 가중치와 가정 예산을 초기화했어요.", "Reset in-memory example weights and assumed budget."),
     );
   };
 
@@ -210,8 +210,8 @@ export function StudioFederatedLoraStreamPanel(props: StudioFederatedLoraStreamP
     commitCache(
       next,
       evictedDelta > 0
-        ? pick(`메모리 모델 예산을 ${budgetKb} KB로 축소하며 LRU 청크 ${evictedDelta}건을 자동 축출했습니다.`, `Resized in-memory model budget to ${budgetKb} KB and evicted ${evictedDelta} LRU chunk(s).`)
-        : pick(`메모리 모델 예산을 ${budgetKb} KB로 설정했습니다.`, `Set in-memory model budget to ${budgetKb} KB.`),
+        ? pick(`메모리 모델 예산을 ${budgetKb} KB로 축소하며 LRU 청크 ${evictedDelta}건을 자동 축출했어요.`, `Resized in-memory model budget to ${budgetKb} KB and evicted ${evictedDelta} LRU chunk(s).`)
+        : pick(`메모리 모델 예산을 ${budgetKb} KB로 설정했어요.`, `Set in-memory model budget to ${budgetKb} KB.`),
     );
   };
 
@@ -223,8 +223,8 @@ export function StudioFederatedLoraStreamPanel(props: StudioFederatedLoraStreamP
       report.fetchedKeys.length > 0
         ? pick(`우선순위 청크 ${report.fetchedKeys.length}건 합성 체크섬·메타데이터 기록 (LRU 축출 ${report.evictedCount}건)`, `Calculated checksum & metadata for ${report.fetchedKeys.length} priority chunk(s) (${report.evictedCount} LRU evicted)`)
         : report.remainingQueueLength > 0
-          ? pick(`미완료: 예산·검증 조건으로 ${report.blockedKeys.length}건을 기록하지 못했습니다. 대기 ${report.remainingQueueLength}건.`, `Incomplete: ${report.blockedKeys.length} blocked by budget/validation; ${report.remainingQueueLength} pending.`)
-          : pick("현재 조건의 예제 청크 메타데이터가 모두 기록되어 있습니다.", "All example chunk metadata for current conditions is recorded."),
+          ? pick(`미완료: 예산·검증 조건으로 ${report.blockedKeys.length}건을 기록하지 못했어요. 대기 ${report.remainingQueueLength}건.`, `Incomplete: ${report.blockedKeys.length} blocked by budget/validation; ${report.remainingQueueLength} pending.`)
+          : pick("현재 조건의 예제 청크 메타데이터가 모두 기록되어 있어요.", "All example chunk metadata for current conditions is recorded."),
       report.blockedKeys.length > 0,
     );
   };
@@ -251,7 +251,7 @@ export function StudioFederatedLoraStreamPanel(props: StudioFederatedLoraStreamP
     if (notification.isPending()) return;
     setAssets(createDefaultEpisodeStreamCatalog());
     setViewport(DEFAULT_VIEWPORT_SCROLL_STATE);
-    commitCache(createOpfsLruCacheState(cacheState.budgetBytes), pick("메모리 모델 LRU 캐시와 뷰포트를 초기화했습니다.", "Cleared in-memory LRU metadata and reset viewport."));
+    commitCache(createOpfsLruCacheState(cacheState.budgetBytes), pick("메모리 모델 LRU 캐시와 뷰포트를 초기화했어요.", "Cleared in-memory LRU metadata and reset viewport."));
   };
 
   const reasonLabel = (reason: PrefetchReason): string => {
@@ -280,7 +280,7 @@ export function StudioFederatedLoraStreamPanel(props: StudioFederatedLoraStreamP
             <h2 className="text-sm font-semibold text-fg">{pick("CPU 저랭크 MSE · 합성 FedAvg · LOD 메타데이터 예제", "CPU Low-Rank MSE · Synthetic FedAvg · LOD Metadata Example")}</h2>
           </div>
           <p className="text-xs text-fg-2">
-            {pick("CPU·메모리에서 16차원 합성 특징의 저랭크 MSE 업데이트·고정 시드 노이즈·가정 예산·합성 기기 FedAvg와 청크 체크섬·캐시 메타데이터를 계산합니다. 실제 모델 화풍 학습·차등 프라이버시 보증·네트워크 관찰/송신·원격 기기·GPU·OPFS 영구 저장·현재 원고 적용에 연결되지 않습니다. 청크 바이트도 캐시에 보관하지 않습니다.", "CPU/in-memory examples of synthetic 16-feature low-rank MSE, fixed-seed noise, assumed budgets, synthetic-device FedAvg, chunk checksums and cache metadata. No actual model style training, DP guarantee, network observation/send, remote devices, GPU, OPFS persistence or manuscript apply is connected. Chunk bytes are not retained in the cache.")}
+            {pick("CPU와 메모리에서 16차원 합성 특징으로 저랭크 MSE 업데이트, 고정 시드 노이즈, 가정한 예산, 합성 기기 FedAvg, 청크 체크섬과 캐시 메타데이터를 계산해요. 실제 화풍 학습, 차등 프라이버시 보증, 네트워크 관찰이나 전송, 원격 기기, GPU, OPFS 저장, 현재 원고 적용과는 연결되지 않아요. 청크 바이트도 캐시에 보관하지 않아요.", "CPU/in-memory examples of synthetic 16-feature low-rank MSE, fixed-seed noise, assumed budgets, synthetic-device FedAvg, chunk checksums and cache metadata. No actual model style training, DP guarantee, network observation/send, remote devices, GPU, OPFS persistence or manuscript apply is connected. Chunk bytes are not retained in the cache.")}
           </p>
         </div>
         <span data-testid="zero-egress-pill" className="inline-flex items-center gap-1.5 rounded-full border border-good bg-good-soft px-2.5 py-1 text-xs font-semibold text-good tabular-nums">
@@ -290,7 +290,7 @@ export function StudioFederatedLoraStreamPanel(props: StudioFederatedLoraStreamP
       </header>
 
       {notification.status !== "idle" && <div role={notification.status === "failed" ? "alert" : "status"} data-testid="example-notification-status" className="text-xs text-fg-2">
-        {notification.pending ? pick("예제 결과 알림 처리 중", "Example notification pending") : notification.status === "failed" ? pick(`예제 결과 알림 실패: ${notification.error}`, `Example notification failed: ${notification.error}`) : pick("핸들러 응답 확인. 실제 학습·송신·저장 완료를 뜻하지 않습니다.", "Handler responded. No training, send or persistence is confirmed.")}
+        {notification.pending ? pick("예제 결과 알림 처리 중", "Example notification pending") : notification.status === "failed" ? pick(`예제 결과 알림 실패: ${notification.error}`, `Example notification failed: ${notification.error}`) : pick("핸들러 응답 확인. 실제 학습·송신·저장 완료를 뜻하지 않아요.", "Handler responded. No training, send or persistence is confirmed.")}
         {notification.status === "failed" && <button type="button" className={ACTION_BTN} onClick={notification.retry}>{pick("결과 알림 다시 시도", "Retry notification")}</button>}
       </div>}
       <div role="tablist" aria-label={pick("엔진 탭", "Engine tabs")} className="flex flex-wrap gap-2">
@@ -432,7 +432,7 @@ export function StudioFederatedLoraStreamPanel(props: StudioFederatedLoraStreamP
                   </div>
                 </div>
               ) : (
-                <p className="text-xs text-fg-3">{pick("학습 스텝을 실행하면 클리핑 전후 노름과 가우시안 노이즈 주입 내역이 기록됩니다.", "Run a training step to inspect gradient clipping norms and Gaussian noise stats.")}</p>
+                <p className="text-xs text-fg-3">{pick("학습 스텝을 실행하면 클리핑 전후 노름과 가우시안 노이즈 주입 내역이 기록돼요.", "Run a training step to inspect gradient clipping norms and Gaussian noise stats.")}</p>
               )}
             </div>
 
@@ -459,7 +459,7 @@ export function StudioFederatedLoraStreamPanel(props: StudioFederatedLoraStreamP
                   </div>
                 </div>
               ) : (
-                <p className="text-xs text-fg-3">{pick("보조 기기 패킷도 이 CPU 예제에서 생성합니다. 실제 기기 연결·원격 학습·송신은 없습니다.", "Peer packets are generated in this CPU example. No real device connection, remote training or send occurs.")}</p>
+                <p className="text-xs text-fg-3">{pick("보조 기기 패킷도 이 CPU 예제에서 생성해요. 실제 기기 연결·원격 학습·송신은 없어요.", "Peer packets are generated in this CPU example. No real device connection, remote training or send occurs.")}</p>
               )}
             </div>
           </div>
@@ -594,7 +594,7 @@ export function StudioFederatedLoraStreamPanel(props: StudioFederatedLoraStreamP
             <div data-testid="opfs-cache-list" className="rounded-lg border border-line bg-card p-3 space-y-2">
               <h3 className="text-xs font-semibold text-fg">{pick("체크섬 검증 메타데이터", "Checksum-Verified Metadata")}</h3>
               {cacheState.entries.length === 0 ? (
-                <p className="text-xs text-fg-3">{pick("프리페치를 실행하면 SHA-256 검증을 통과한 청크 메타데이터만 메모리에 기록됩니다. 실제 파일은 생성되지 않습니다.", "Run prefetch to record checksum metadata in memory. No file is created.")}</p>
+                <p className="text-xs text-fg-3">{pick("프리페치를 실행하면 SHA-256 검증을 통과한 청크 메타데이터만 메모리에 기록돼요. 실제 파일은 생성되지 않아요.", "Run prefetch to record checksum metadata in memory. No file is created.")}</p>
               ) : (
                 <div className="space-y-1.5">
                   {cacheState.entries.slice(0, 6).map((entry) => (
@@ -610,7 +610,7 @@ export function StudioFederatedLoraStreamPanel(props: StudioFederatedLoraStreamP
             <div data-testid="lru-eviction-log" className="rounded-lg border border-line bg-card p-3 space-y-2">
               <h3 className="text-xs font-semibold text-fg">{pick("최근 메모리 모델 LRU · 버전 축출 기록", "In-Memory LRU & Version Evictions")}</h3>
               {cacheState.evictionLog.length === 0 ? (
-                <p className="text-xs text-fg-3">{pick("예산 초과 또는 major/minor 버전 갱신 시 자동 축출 내역이 표시됩니다.", "Automatic evictions from budget pressure or semver bumps appear here.")}</p>
+                <p className="text-xs text-fg-3">{pick("예산 초과 또는 major/minor 버전 갱신 시 자동 축출 내역이 표시돼요.", "Automatic evictions from budget pressure or semver bumps appear here.")}</p>
               ) : (
                 <div className="space-y-1.5">
                   {cacheState.evictionLog.slice(-5).reverse().map((ev) => (

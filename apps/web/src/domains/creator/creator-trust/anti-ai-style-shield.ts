@@ -276,15 +276,15 @@ function deriveSeedFingerprintSha256(options: {
 
 function validateSurface(surface: RgbaImageSurface): void {
   if (!Number.isInteger(surface.width) || surface.width <= 0) {
-    throw new RangeError("RGBA 표면의 width는 양의 정수여야 합니다.");
+    throw new RangeError("RGBA 표면의 width는 양의 정수여야 해요.");
   }
   if (!Number.isInteger(surface.height) || surface.height <= 0) {
-    throw new RangeError("RGBA 표면의 height는 양의 정수여야 합니다.");
+    throw new RangeError("RGBA 표면의 height는 양의 정수여야 해요.");
   }
   const expectedLength = surface.width * surface.height * 4;
   if (surface.data.length !== expectedLength) {
     throw new RangeError(
-      `RGBA 버퍼 길이(${surface.data.length})가 width×height×4(${expectedLength})와 일치하지 않습니다.`,
+      `RGBA 버퍼 길이(${surface.data.length})가 width×height×4(${expectedLength})와 일치하지 않아요.`,
     );
   }
 }
@@ -303,7 +303,7 @@ export function computeRgbaPsnrDb(
   validateSurface(original);
   validateSurface(candidate);
   if (original.width !== candidate.width || original.height !== candidate.height) {
-    throw new RangeError("PSNR 비교 대상의 해상도가 일치하지 않습니다.");
+    throw new RangeError("PSNR 비교 대상의 해상도가 일치하지 않아요.");
   }
 
   let squaredErrorSum = 0;
@@ -546,7 +546,7 @@ export function applyAntiAiStyleShield(
 
 const HEX_SHA256_PATTERN = /^[0-9a-f]{64}$/u;
 const LOCAL_ATTESTATION_NOTICE_KO =
-  "본 증명서는 브라우저 온디바이스(₩0)에서 계산된 SHA-256 콘텐츠 해시 및 Rights BOM 기록입니다. 공인 인증기관(CA)의 전자서명을 대체하지 않으며, 배포 전 원고 무결성과 AI 학습 거부 의사를 확인하는 용도로 사용됩니다.";
+  "본 증명서는 브라우저 온디바이스(₩0)에서 계산된 SHA-256 콘텐츠 해시 및 Rights BOM 기록이에요. 공인 인증기관(CA)의 전자서명을 대체하지 않으며, 배포 전 원고 무결성과 AI 학습 거부 의사를 확인하는 용도로 사용돼요.";
 
 type ProvenanceClaimBody = Omit<CreatorProvenanceManifest, "claimDigestSha256">;
 
@@ -660,7 +660,7 @@ export function verifyCreatorProvenanceManifest(
     summaryKo,
   });
   if (!manifest || typeof manifest !== "object") {
-    return invalid("매니페스트가 유효한 객체 형식이 아닙니다.");
+    return invalid("매니페스트가 유효한 객체 형식이 아니에요.");
   }
 
   const candidate = manifest as Partial<CreatorProvenanceManifest>;
@@ -678,7 +678,7 @@ export function verifyCreatorProvenanceManifest(
     !candidate.styleShield ||
     !Array.isArray(candidate.assertions)
   ) {
-    return invalid("필수 증명서 스키마 필드 또는 SHA-256 형식이 올바르지 않습니다.");
+    return invalid("필수 증명서 스키마 필드 또는 SHA-256 형식이 올바르지 않아요.");
   }
 
   const { claimDigestSha256, ...claimBody } = candidate as CreatorProvenanceManifest;
@@ -695,7 +695,7 @@ export function verifyCreatorProvenanceManifest(
       contentHashMatched,
       expectedClaimDigestSha256,
       computedContentSha256,
-      summaryKo: "증명서 메타데이터(작가·Rights BOM·AI 정책·해시)가 발급 이후 변조되었습니다.",
+      summaryKo: "증명서 메타데이터(작가·Rights BOM·AI 정책·해시)가 발급 이후 변조됐어요.",
     };
   }
   if (contentHashMatched === false) {
@@ -707,7 +707,7 @@ export function verifyCreatorProvenanceManifest(
       expectedClaimDigestSha256,
       computedContentSha256,
       summaryKo:
-        "증명서는 유효하나 대상 이미지·원고 바이트의 SHA-256 해시가 일치하지 않습니다(원고 변조 감지).",
+        "증명서는 유효하나 대상 이미지·원고 바이트의 SHA-256 해시가 일치하지 않아요(원고 변조 감지).",
     };
   }
   return {

@@ -380,7 +380,7 @@ describe("dynamic-workflow-ecosystem: OTIO · WebHID · 3D LiveLink · Halftone/
     fireEvent.click(tmsCheckbox);
     expect(tmsCheckbox.checked).toBe(false);
 
-    fireEvent.click(screen.getByRole("button", { name: "원클릭 드라이런 실행" }));
+    fireEvent.click(screen.getByRole("button", { name: "드라이런 실행" }));
     expect(onExecuted).toHaveBeenCalledTimes(1);
     expect(within(screen.getByTestId("dag-status-multilingual-tms")).getByText(/스킵/)).toBeTruthy();
     expect(within(screen.getByTestId("dag-status-cp-settlement")).getByText(/완료/)).toBeTruthy();
@@ -388,7 +388,7 @@ describe("dynamic-workflow-ecosystem: OTIO · WebHID · 3D LiveLink · Halftone/
 
     // 프리셋 전환: 3D 배경 + 무빙툰
     fireEvent.click(screen.getByRole("button", { name: /3D 배경 \+ 무빙툰 제작/ }));
-    fireEvent.click(screen.getByRole("button", { name: "원클릭 드라이런 실행" }));
+    fireEvent.click(screen.getByRole("button", { name: "드라이런 실행" }));
     expect(within(screen.getByTestId("dag-status-xpbd-cloth-hair")).getByText(/완료/)).toBeTruthy();
 
     // 탭 2: 노블코믹스 각본 & CP 정산

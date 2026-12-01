@@ -222,7 +222,7 @@ export function computeStepRdpIncrement(orderAlpha: number, noiseMultiplier: num
 export function convertRdpToEpsilon(rdpTotals: readonly number[], delta: number, stepCount: number): number {
   requireInteger(stepCount, "스텝", 0, 1000000);
   requireFinite(delta, "delta 가정값", 1e-12, 0.1);
-  if (rdpTotals.length !== RDP_ORDERS.length || rdpTotals.some((value) => !Number.isFinite(value) || value < 0)) throw new RangeError("RDP 가정 벡터가 올바르지 않습니다.");
+  if (rdpTotals.length !== RDP_ORDERS.length || rdpTotals.some((value) => !Number.isFinite(value) || value < 0)) throw new RangeError("RDP 가정 벡터가 올바르지 않아요.");
   if (stepCount === 0) return 0;
   const logInvDelta = Math.log(1 / Math.min(0.1, Math.max(1e-12, delta)));
   let bestEpsilon = Number.POSITIVE_INFINITY;
@@ -243,7 +243,7 @@ export function createLoraAdapterWeights(options?: {
   readonly seed?: number;
 }): LoraAdapterWeights {
   const rank: LoraRank = options?.rank ?? 8;
-  if (!LORA_VALID_RANKS.includes(rank)) throw new RangeError("지원하지 않는 랭크입니다.");
+  if (!LORA_VALID_RANKS.includes(rank)) throw new RangeError("지원하지 않는 랭크예요.");
   const inDim = options?.inDim ?? DEFAULT_LORA_IN_DIM;
   const outDim = options?.outDim ?? DEFAULT_LORA_OUT_DIM;
   requireInteger(inDim, "입력 차원", 1, 256);
@@ -279,7 +279,7 @@ export function extractOnDeviceStyleSample(
 ): OnDeviceStyleSample {
   requireInteger(width, "RGBA 너비", 1, 1024);
   requireInteger(height, "RGBA 높이", 1, 1024);
-  if (pixelRgba.length !== width * height * 4) throw new RangeError("RGBA 길이가 해상도와 일치해야 합니다.");
+  if (pixelRgba.length !== width * height * 4) throw new RangeError("RGBA 길이가 해상도와 일치해야 해요.");
   requireId(meta.sampleId);
   requireInteger(meta.strokeBatchCount ?? 8, "배치 수", 1, 1000000);
   const safeW = width;

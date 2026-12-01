@@ -374,6 +374,6 @@ describe("analyzeEyeFlowAndTailGuard — 말풍선 본체·꼬리 얼굴/눈 가
     });
     expect(empty.score).toBe(100);
     expect(empty.status).toBe("clear");
-    expect(empty.summaryKo).toContain("말풍선이 없습니다");
+    expect(empty.summaryKo).toContain("말풍선이 없어요");
   });
 });

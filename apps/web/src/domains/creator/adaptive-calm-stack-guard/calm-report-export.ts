@@ -5,14 +5,14 @@ import { assertCalmSession } from "./calm-input-contract";
 function assertPrimitives<T extends object>(actual: T, expected: T, ignored: readonly string[] = []): void {
   for (const key of Object.keys(expected) as (keyof T)[]) {
     const value = expected[key];
-    if ((value === null || typeof value !== "object") && !ignored.includes(String(key)) && actual[key] !== value) throw new RangeError("리포트가 현재 구성 예제와 다릅니다. 다시 계산해 주세요.");
+    if ((value === null || typeof value !== "object") && !ignored.includes(String(key)) && actual[key] !== value) throw new RangeError("리포트가 현재 구성 예제와 달라요. 다시 계산해 주세요.");
   }
 }
 function assertCards(actual: readonly RankedAssistantCard[], expected: readonly RankedAssistantCard[]): void {
-  if (actual.length !== expected.length) throw new RangeError("스태킹 결과의 카드 수가 다릅니다.");
+  if (actual.length !== expected.length) throw new RangeError("스태킹 결과의 카드 수가 달라요.");
   actual.forEach((card, index) => {
     const current = expected[index];
-    if (!current || card.suggestion.id !== current.suggestion.id) throw new RangeError("스태킹 결과의 제안 순서가 다릅니다.");
+    if (!current || card.suggestion.id !== current.suggestion.id) throw new RangeError("스태킹 결과의 제안 순서가 달라요.");
     assertPrimitives(card, current);
   });
 }
@@ -26,7 +26,7 @@ export function exportAdaptiveCalmConfigJson(input: AdaptiveCalmExportInput): st
   assertPrimitives(input.layoutPlan, layoutPlan);
   for (const key of ["pinnedControls", "drawerControls"] as const) {
     if (!Array.isArray(input.layoutPlan[key]) || input.layoutPlan[key].length !== layoutPlan[key].length
-      || input.layoutPlan[key].some((control, index) => control.id !== layoutPlan[key][index]?.id)) throw new RangeError("레이아웃 예제의 컨트롤 목록이 다릅니다.");
+      || input.layoutPlan[key].some((control, index) => control.id !== layoutPlan[key][index]?.id)) throw new RangeError("레이아웃 예제의 컨트롤 목록이 달라요.");
   }
   const thermalReport = evaluateDeviceThermalBudget(working.deviceTierId, working.features, working.appliedDegradationIds);
   assertPrimitives(input.thermalReport.deviceTier, thermalReport.deviceTier);
@@ -34,7 +34,7 @@ export function exportAdaptiveCalmConfigJson(input: AdaptiveCalmExportInput): st
   for (const key of ["raw", "current", "projectedAfterAllGuards"] as const) assertPrimitives(input.thermalReport[key], thermalReport[key]);
   const supplied = input.assistantStack;
   if (!Array.isArray(supplied.visibleCards) || !Array.isArray(supplied.queuedCards) || supplied.visibleCards.length > 2
-    || supplied.visibleCards.length + supplied.queuedCards.length > 64) throw new RangeError("스태킹 결과가 지원 한도를 넘었습니다.");
+    || supplied.visibleCards.length + supplied.queuedCards.length > 64) throw new RangeError("스태킹 결과가 지원 한도를 넘었어요.");
   const assistantStack = rankAndStackAssistantSuggestions({ contextId: working.contextId, maxVisible: supplied.maxVisible,
     suggestions: [...supplied.visibleCards, ...supplied.queuedCards].map(card => card.suggestion) });
   assertPrimitives(supplied, assistantStack, ["dismissedCount"]);

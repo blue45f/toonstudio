@@ -235,7 +235,7 @@ function buildRightsBomCertificateMarkdown(params: {
   ];
 
   if (assets.length === 0) {
-    lines.push("등록된 외부 제3자 소재가 없습니다(100% 자체 창작 원고 기준).", "");
+    lines.push("등록된 외부 제3자 소재가 없어요(100% 자체 창작 원고 기준).", "");
   } else {
     lines.push(
       "| ID | 구분 | 소재명 | 라이선스 코드 | 상업 상태 | 권리자 / 제작사 | 출처 표기 | 증빙 / 만료일 |",
@@ -257,7 +257,7 @@ function buildRightsBomCertificateMarkdown(params: {
 
   lines.push("## 3. 플랫폼 게시용 필수 출처(크레딧) 표기", "");
   if (rightsReport.attributionLines.length === 0) {
-    lines.push("- 출처 표기가 필수인 소재가 없습니다.", "");
+    lines.push("- 출처 표기가 필수인 소재가 없어요.", "");
   } else {
     for (const credit of rightsReport.attributionLines) {
       lines.push(`- ${credit}`);
@@ -279,7 +279,7 @@ function buildRightsBomCertificateMarkdown(params: {
     "",
     "---",
     "",
-    "> 안내: 본 증명서는 ToonStudio Rights BOM 스냅샷을 기준으로 자동 검증한 납품 첨부 문서입니다. 실제 상업 계약의 최종 법적 효력은 각 소재의 원본 라이선스 문서 및 구매 증빙에 따릅니다.",
+    "> 안내: 본 증명서는 ToonStudio Rights BOM 스냅샷을 기준으로 자동 검증한 납품 첨부 문서예요. 실제 상업 계약의 최종 법적 효력은 각 소재의 원본 라이선스 문서 및 구매 증빙에 따라요.",
     "",
   );
 
@@ -288,7 +288,7 @@ function buildRightsBomCertificateMarkdown(params: {
 
 function assertSafeZipPath(path: string): void {
   if (!/^[A-Za-z0-9_./-]+$/u.test(path) || path.startsWith("/") || path.split("/").includes("..")) {
-    throw new Error(`안전하지 않은 ZIP 파일 경로입니다: ${path}`);
+    throw new Error(`안전하지 않은 ZIP 파일 경로예요: ${path}`);
   }
 }
 
@@ -301,7 +301,7 @@ export function buildEpisodeDeliveryPack(
 ): EpisodeDeliveryPackResult {
   const generatedAt = input.generatedAt ?? new Date().toISOString();
   if (!Number.isFinite(Date.parse(generatedAt))) {
-    throw new Error("납품 패키지 생성 시각(generatedAt)이 올바른 ISO 날짜 형식이 아닙니다.");
+    throw new Error("납품 패키지 생성 시각(generatedAt)이 올바른 ISO 날짜 형식이 아니에요.");
   }
 
   const projectId = input.projectId.trim();
@@ -320,10 +320,10 @@ export function buildEpisodeDeliveryPack(
 
   const blockReasons: string[] = [];
   if (!projectId) {
-    blockReasons.push("프로젝트 ID가 비어 있어 납품 패키지를 생성할 수 없습니다.");
+    blockReasons.push("프로젝트 ID가 비어 있어 납품 패키지를 생성할 수 없어요.");
   }
   if (input.episodes.length === 0) {
-    blockReasons.push("납품할 화수가 1화 이상 필요합니다.");
+    blockReasons.push("납품할 화수가 1화 이상 필요해요.");
   }
   for (const blocker of rightsReport.blockers) {
     blockReasons.push(`[Rights BOM] ${blocker.messageKo}`);
@@ -545,7 +545,7 @@ export function createEpisodeDeliveryPackZip(
 ): Uint8Array {
   if (!pack.ok) {
     throw new Error(
-      `Rights BOM 또는 규격 검증에서 차단된 납품 패키지는 ZIP으로 내보낼 수 없습니다: ${pack.blockReasons[0] ?? "차단됨"}`,
+      `Rights BOM 또는 규격 검증에서 차단된 납품 패키지는 ZIP으로 내보낼 수 없어요: ${pack.blockReasons[0] ?? "차단됨"}`,
     );
   }
 
@@ -556,7 +556,7 @@ export function createEpisodeDeliveryPackZip(
     assertSafeZipPath(zipPath);
     totalBytes += data.byteLength;
     if (totalBytes > MAX_ZIP_TOTAL_BYTES) {
-      throw new Error("납품 ZIP 총 용량이 브라우저 안전 상한(500MB)을 초과했습니다.");
+      throw new Error("납품 ZIP 총 용량이 브라우저 안전 상한(500MB)을 초과했어요.");
     }
     zippable[zipPath] = [
       data,
@@ -573,7 +573,7 @@ export function createEpisodeDeliveryPackZip(
     );
     for (const [zipPath, bytes] of Object.entries(sliceBlobs)) {
       if (!allowedSlicePaths.has(zipPath)) {
-        throw new Error(`매니페스트에 선언되지 않은 슬라이스 경로입니다: ${zipPath}`);
+        throw new Error(`매니페스트에 선언되지 않은 슬라이스 경로예요: ${zipPath}`);
       }
       addFile(zipPath, bytes);
     }

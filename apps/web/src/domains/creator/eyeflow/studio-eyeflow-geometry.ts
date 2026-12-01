@@ -172,7 +172,7 @@ function evaluateTransition(params: {
   let reason: EyeFlowTransitionReason = "natural-vertical";
   let severity: EyeFlowTransitionSeverity = "ok";
   let messageKo = `${prev.sequenceNumber}→${next.sequenceNumber}번 시선 흐름 양호`;
-  let detailKo = "세로 스크롤 흐름에 맞춰 시선이 자연스럽게 내려갑니다.";
+  let detailKo = "세로 스크롤 흐름에 맞춰 시선이 자연스럽게 내려가요.";
 
   if (movedToEarlierCut || dy < -config.upwardBacktrackThresholdPx) {
     isReversal = true;
@@ -180,13 +180,13 @@ function evaluateTransition(params: {
       reason = "upward-left-jump";
       severity = "critical";
       messageKo = `${prev.sequenceNumber}→${next.sequenceNumber}번 시선 ${reverseSideLabel} 급격한 역주행`;
-      detailKo = `다음 말풍선이 이전보다 ${Math.round(Math.abs(dy))}px 위쪽·${reverseSideLabel}에 있어 독자 시선이 거슬러 올라갑니다. 말풍선 순번 또는 배치를 아래쪽 정방향으로 조정하세요.`;
+      detailKo = `다음 말풍선이 이전보다 ${Math.round(Math.abs(dy))}px 위쪽·${reverseSideLabel}에 있어 독자 시선이 거슬러 올라가요. 말풍선 순번 또는 배치를 아래쪽 정방향으로 조정하세요.`;
     } else {
       reason = "upward-reversal";
       severity =
         movedToEarlierCut || dy < -config.upwardBacktrackThresholdPx * 2 ? "critical" : "warning";
       messageKo = `${prev.sequenceNumber}→${next.sequenceNumber}번 시선 상향 역주행`;
-      detailKo = `다음 말풍선이 이전보다 ${Math.round(Math.abs(dy))}px 위쪽에 놓였습니다. 읽기 순번을 바꾸거나 아래쪽으로 내려 시선 역행을 해소하세요.`;
+      detailKo = `다음 말풍선이 이전보다 ${Math.round(Math.abs(dy))}px 위쪽에 놓였어요. 읽기 순번을 바꾸거나 아래쪽으로 내려 시선 역행을 해소하세요.`;
     }
   } else if (
     !movedToLaterCut &&
@@ -203,21 +203,21 @@ function evaluateTransition(params: {
       patternMode === "s-pattern"
         ? `${prev.sequenceNumber}→${next.sequenceNumber}번 S-패턴 시선 역행`
         : `${prev.sequenceNumber}→${next.sequenceNumber}번 같은 행 시선 역행`;
-    detailKo = `비슷한 높이에서 ${reverseHorizontalLabel}으로 ${Math.round(Math.abs(forwardDx))}px 되돌아갑니다. 행 내 읽기 방향을 맞추거나 두 번째 말풍선을 ${config.rowBandTolerancePx + 24}px 이상 아래로 내려 시선을 분리하세요.`;
+    detailKo = `비슷한 높이에서 ${reverseHorizontalLabel}으로 ${Math.round(Math.abs(forwardDx))}px 되돌아가요. 행 내 읽기 방향을 맞추거나 두 번째 말풍선을 ${config.rowBandTolerancePx + 24}px 이상 아래로 내려 시선을 분리하세요.`;
   } else if (Math.abs(dy) <= config.rowBandTolerancePx && forwardDx > 0) {
     reason = isSerpentineReversedRow ? "natural-s-serpentine" : "natural-z-right";
     detailKo = isSerpentineReversedRow
-      ? "S-패턴 꺾임 행에서 반대 방향으로 자연스럽게 이어집니다."
-      : "같은 행에서 정방향으로 자연스럽게 이어집니다.";
+      ? "S-패턴 꺾임 행에서 반대 방향으로 자연스럽게 이어져요."
+      : "같은 행에서 정방향으로 자연스럽게 이어져요.";
   } else if (dy > config.rowBandTolerancePx && forwardDx < -config.horizontalBacktrackThresholdPx * 0.5) {
     reason = patternMode === "s-pattern" ? "natural-s-serpentine" : "natural-z-sweep";
     detailKo =
       patternMode === "s-pattern"
-        ? "위 행 끝에서 아래 행으로 부드럽게 꺾이는 S-패턴 사행 전환입니다."
-        : "위 행에서 아래 행 시작 지점으로 이어지는 표준 Z-패턴 전환입니다.";
+        ? "위 행 끝에서 아래 행으로 부드럽게 꺾이는 S-패턴 사행 전환이에요."
+        : "위 행에서 아래 행 시작 지점으로 이어지는 표준 Z-패턴 전환이에요.";
   } else if (patternMode === "s-pattern" && dy > config.rowBandTolerancePx && Math.abs(dx) <= config.horizontalBacktrackThresholdPx) {
     reason = "natural-s-serpentine";
-    detailKo = "S-패턴 아래 행으로 이어지는 수직 꺾임 전환입니다.";
+    detailKo = "S-패턴 아래 행으로 이어지는 수직 꺾임 전환이에요.";
   }
 
   return {
@@ -271,8 +271,8 @@ export function detectBalloonTailCrossings(
             secondTailIndex: tailB.tailIndex,
             intersectionPoint: hit.point,
             severity,
-            messageKo: `${first.sequenceNumber}·${second.sequenceNumber}번 말풍선 꼬리가 교차합니다`,
-            detailKo: `(${Math.round(hit.point.x)}, ${Math.round(hit.point.y)}) 지점에서 두 말풍선 꼬리가 X자로 겹쳐 화자 구분이 흐려집니다. 두 말풍선의 좌우 위치를 바꾸거나 꼬리 길이를 줄여 교차를 해소하세요.`,
+            messageKo: `${first.sequenceNumber}·${second.sequenceNumber}번 말풍선 꼬리가 교차해요`,
+            detailKo: `(${Math.round(hit.point.x)}, ${Math.round(hit.point.y)}) 지점에서 두 말풍선 꼬리가 X자로 겹쳐 화자 구분이 흐려져요. 두 말풍선의 좌우 위치를 바꾸거나 꼬리 길이를 줄여 교차를 해소하세요.`,
           });
         }
       }
@@ -463,8 +463,8 @@ export function analyzeEyeFlowAndTailGuard(input: EyeFlowAnalysisInput): EyeFlow
           originalTailTip: node.primaryTail?.tip ?? null,
           recommendedTailTip: null,
           overlapRatio: bodyEyeOverlap.targetCoverageRatio,
-          messageKo: `${node.sequenceNumber}번 말풍선이 ${face.label}의 눈을 가립니다`,
-          detailKo: `말풍선 본체가 캐릭터 눈 영역의 ${Math.round(bodyEyeOverlap.targetCoverageRatio * 100)}%를 덮고 있습니다. 말풍선을 이마 위나 여백으로 옮기세요.`,
+          messageKo: `${node.sequenceNumber}번 말풍선이 ${face.label}의 눈을 가려요`,
+          detailKo: `말풍선 본체가 캐릭터 눈 영역의 ${Math.round(bodyEyeOverlap.targetCoverageRatio * 100)}%를 덮고 있어요. 말풍선을 이마 위나 여백으로 옮기세요.`,
         });
       } else {
         const bodyFaceOverlap = intersectAabb(node.bounds, face.faceBounds);
@@ -487,8 +487,8 @@ export function analyzeEyeFlowAndTailGuard(input: EyeFlowAnalysisInput): EyeFlow
             originalTailTip: node.primaryTail?.tip ?? null,
             recommendedTailTip: null,
             overlapRatio: bodyFaceOverlap.targetCoverageRatio,
-            messageKo: `${node.sequenceNumber}번 말풍선이 ${face.label}의 얼굴을 가립니다`,
-            detailKo: `말풍선 본체가 얼굴 영역의 ${Math.round(bodyFaceOverlap.targetCoverageRatio * 100)}%와 겹칩니다. 표정이 살아나도록 말풍선을 바깥 여백으로 이동하세요.`,
+            messageKo: `${node.sequenceNumber}번 말풍선이 ${face.label}의 얼굴을 가려요`,
+            detailKo: `말풍선 본체가 얼굴 영역의 ${Math.round(bodyFaceOverlap.targetCoverageRatio * 100)}%와 겹쳐요. 표정이 살아나도록 말풍선을 바깥 여백으로 이동하세요.`,
           });
         }
       }
@@ -530,11 +530,11 @@ export function analyzeEyeFlowAndTailGuard(input: EyeFlowAnalysisInput): EyeFlow
           recommendedTailTip,
           overlapRatio: penetrationRatio,
           messageKo: eyeHit
-            ? `${node.sequenceNumber}번 말풍선 꼬리가 ${face.label}의 눈을 가로지릅니다`
-            : `${node.sequenceNumber}번 말풍선 꼬리가 ${face.label}의 얼굴에 닿습니다`,
+            ? `${node.sequenceNumber}번 말풍선 꼬리가 ${face.label}의 눈을 가로질러요`
+            : `${node.sequenceNumber}번 말풍선 꼬리가 ${face.label}의 얼굴에 닿아요`,
           detailKo: eyeHit
-            ? `꼬리 선분이 눈 영역을 관통해 시선 집중을 방해합니다. 턱선이나 얼굴 바깥 여백으로 꼬리 끝을 짧게 당기세요.${tipHint}`
-            : `꼬리 선분이 얼굴 윤곽 안쪽으로 들어왔습니다. 화자 방향을 유지한 채 얼굴 경계 바깥으로 꼬리를 줄이세요.${tipHint}`,
+            ? `꼬리 선분이 눈 영역을 관통해 시선 집중을 방해해요. 턱선이나 얼굴 바깥 여백으로 꼬리 끝을 짧게 당기세요.${tipHint}`
+            : `꼬리 선분이 얼굴 윤곽 안쪽으로 들어왔어요. 화자 방향을 유지한 채 얼굴 경계 바깥으로 꼬리를 줄이세요.${tipHint}`,
         });
       }
     }
@@ -586,15 +586,15 @@ export function analyzeEyeFlowAndTailGuard(input: EyeFlowAnalysisInput): EyeFlow
 
   let summaryKo: string;
   if (nodes.length === 0) {
-    summaryKo = "분석할 말풍선이 없습니다.";
+    summaryKo = "분석할 말풍선이 없어요.";
   } else if (reversals.length === 0 && occlusions.length === 0 && tailCrossings.length === 0) {
-    summaryKo = `말풍선 ${nodes.length}개의 시선 동선과 꼬리 배치가 자연스럽습니다.`;
+    summaryKo = `말풍선 ${nodes.length}개의 시선 동선과 꼬리 배치가 자연스러워요.`;
   } else {
     const parts: string[] = [];
     if (reversals.length > 0) parts.push(`시선 역주행 ${reversals.length}건`);
     if (occlusions.length > 0) parts.push(`얼굴·눈 가림 ${occlusions.length}건`);
     if (tailCrossings.length > 0) parts.push(`말풍선 꼬리 교차 ${tailCrossings.length}건`);
-    summaryKo = `${parts.join(", ")}이 감지되었습니다.`;
+    summaryKo = `${parts.join(", ")}이 감지됐어요.`;
   }
 
   return {

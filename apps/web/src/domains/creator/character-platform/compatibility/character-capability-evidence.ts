@@ -46,7 +46,7 @@ function parseInstant(value: string, field: string): number {
   if (!Number.isFinite(parsed)) {
     throw new CharacterCapabilityEvidenceError(
       "CHARACTER_CAPABILITY_TIME_INVALID",
-      `${field} 시각이 ISO-8601 형식이 아닙니다.`,
+      `${field} 시각이 ISO-8601 형식이 아니에요.`,
     );
   }
   return parsed;
@@ -58,25 +58,25 @@ export function normalizeCharacterCapabilityEvidence(
   if (input.schemaVersion !== CHARACTER_CAPABILITY_EVIDENCE_VERSION) {
     throw new CharacterCapabilityEvidenceError(
       "CHARACTER_CAPABILITY_VERSION_UNSUPPORTED",
-      "지원하지 않는 capability evidence 버전입니다.",
+      "지원하지 않는 capability evidence 버전이에요.",
     );
   }
   if (!ID.test(input.capabilityId)) {
     throw new CharacterCapabilityEvidenceError(
       "CHARACTER_CAPABILITY_ID_INVALID",
-      "Capability ID 형식이 올바르지 않습니다.",
+      "Capability ID 형식이 올바르지 않아요.",
     );
   }
   if (!CHARACTER_CAPABILITY_EVIDENCE_LEVELS.includes(input.level)) {
     throw new CharacterCapabilityEvidenceError(
       "CHARACTER_CAPABILITY_LEVEL_INVALID",
-      "지원하지 않는 capability evidence 단계입니다.",
+      "지원하지 않는 capability evidence 단계예요.",
     );
   }
   if (!HASH.test(input.assetContentHash)) {
     throw new CharacterCapabilityEvidenceError(
       "CHARACTER_CAPABILITY_HASH_INVALID",
-      "자산 콘텐츠 해시는 SHA-256 형식이어야 합니다.",
+      "자산 콘텐츠 해시는 SHA-256 형식이어야 해요.",
     );
   }
   const observedAt = parseInstant(input.observedAt, "observedAt");
@@ -84,26 +84,26 @@ export function normalizeCharacterCapabilityEvidence(
   if (expiresAt !== null && expiresAt <= observedAt) {
     throw new CharacterCapabilityEvidenceError(
       "CHARACTER_CAPABILITY_EXPIRY_INVALID",
-      "Evidence 만료 시각은 관측 시각보다 늦어야 합니다.",
+      "Evidence 만료 시각은 관측 시각보다 늦어야 해요.",
     );
   }
   if (input.level === "production" && input.artifactRefs.length === 0) {
     throw new CharacterCapabilityEvidenceError(
       "CHARACTER_CAPABILITY_PROOF_REQUIRED",
-      "Production 지원 표시는 검증 Artifact를 필요로 합니다.",
+      "Production 지원 표시는 검증 Artifact를 필요로 해요.",
     );
   }
   if (["artist-approved", "production"].includes(input.level) && !input.approverId) {
     throw new CharacterCapabilityEvidenceError(
       "CHARACTER_CAPABILITY_APPROVER_REQUIRED",
-      "작가 승인 이상의 Evidence에는 승인자 ID가 필요합니다.",
+      "작가 승인 이상의 Evidence에는 승인자 ID가 필요해요.",
     );
   }
   const artifacts = input.artifactRefs.map((ref) => {
     if (ref.trim().length === 0 || ref.length > 1024) {
       throw new CharacterCapabilityEvidenceError(
         "CHARACTER_CAPABILITY_ARTIFACT_INVALID",
-        "Capability Artifact 참조가 올바르지 않습니다.",
+        "Capability Artifact 참조가 올바르지 않아요.",
       );
     }
     return ref.trim();

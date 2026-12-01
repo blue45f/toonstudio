@@ -494,35 +494,35 @@ export function auditChromaticBalance(input?: ChromaticBalanceAuditInput): Chrom
 
   if (!isVioletFree) {
     pushWarn("violet-slop-detected", "critical", `바이올렛 AI 슬롭 ${violetViolations.length}건 유입 (270–320°)`, `Violet AI slop detected (${violetViolations.length})`,
-      `${violetViolations.map((v) => `${v.labelKo} ${Math.round(v.hue)}°`).join(", ")} 색상이 금지 색상환(270–320°)에 들어 있습니다.`,
+      `${violetViolations.map((v) => `${v.labelKo} ${Math.round(v.hue)}°`).join(", ")} 색상이 금지 색상환(270–320°)에 들어 있어요.`,
       `${violetViolations.map((v) => `${v.labelEn} ${Math.round(v.hue)}°`).join(", ")} falls inside 270–320°.`);
   }
   const failingWcag = contrastPairs.filter((pair) => !pair.passesWcagAa);
   if (failingWcag.length > 0) {
     pushWarn("contrast-below-aa", "critical", `WCAG AA 4.5:1 대비 미달 ${failingWcag.length}건 (최소 ${minWcagRatio.toFixed(2)}:1)`, `WCAG AA contrast below 4.5:1 (${failingWcag.length})`,
-      `${failingWcag.map((p) => `${p.labelKo} ${p.wcagRatio.toFixed(2)}:1`).join(", ")}의 OKLCH 명도 보정이 필요합니다.`,
+      `${failingWcag.map((p) => `${p.labelKo} ${p.wcagRatio.toFixed(2)}:1`).join(", ")}의 OKLCH 명도 보정이 필요해요.`,
       `${failingWcag.map((p) => `${p.labelEn} ${p.wcagRatio.toFixed(2)}:1`).join(", ")} requires lightness repair.`);
   } else if (!allPairsPassApca) {
     const failingApca = contrastPairs.filter((pair) => !pair.passesApca);
     pushWarn("apca-below-threshold", "warn", `APCA 지각 대비(Lc) 주의 ${failingApca.length}건`, `APCA contrast warning (${failingApca.length})`,
-      `${failingApca.map((p) => `${p.labelKo} Lc ${p.apcaAbsLc}`).join(", ")} 구간이 권장 지각 대비보다 낮습니다.`,
+      `${failingApca.map((p) => `${p.labelKo} Lc ${p.apcaAbsLc}`).join(", ")} 구간이 권장 지각 대비보다 낮아요.`,
       `${failingApca.map((p) => `${p.labelEn} Lc ${p.apcaAbsLc}`).join(", ")} is below APCA Lc floor.`);
   }
   if (Math.abs(ratio.rawSumPct - 100) >= 0.5) {
     pushWarn("ratio-sum-mismatch", "info", `입력 비율 합계 ${ratio.rawSumPct}% (100% 기준 정규화)`, `Raw ratio sum ${ratio.rawSumPct}% (normalized to 100%)`,
-      "바탕·도메인·강조 합계가 100%가 되도록 정규화해 감사했습니다.", "Channel percentages were normalized to 100% before scoring.");
+      "바탕·도메인·강조 합계가 100%가 되도록 정규화해 감사했어요.", "Channel percentages were normalized to 100% before scoring.");
   }
   if (ratio.normalized.neutralPct < 75) {
     pushWarn("neutral-field-crowded", "warn", `바탕 여백 비율 부족 (${ratio.normalized.neutralPct}% < 권장 85%)`, `Neutral canvas below 75% (${ratio.normalized.neutralPct}%)`,
-      "원고와 여백이 호흡하려면 중립 바탕 비율을 80–88% 범위로 유지하는 편이 안정적입니다.", "Keep neutral canvas field around 80–88% so artwork remains focal.");
+      "원고와 여백이 호흡하려면 중립 바탕 비율을 80–88% 범위로 유지하는 편이 안정적이에요.", "Keep neutral canvas field around 80–88% so artwork remains focal.");
   }
   if (ratio.normalized.accentPct > 10) {
     pushWarn("accent-overused", "warn", `강조 안료 과다 (${ratio.normalized.accentPct}% > 상한 10%)`, `Accent overuse (${ratio.normalized.accentPct}% > 10% cap)`,
-      "5% 낙관 강조색이 10%를 넘으면 시선 집중력이 분산되고 피로도가 높아집니다.", "Exceeding 10% accent dilutes visual hierarchy.");
+      "5% 낙관 강조색이 10%를 넘으면 시선 집중력이 분산되고 피로도가 높아져요.", "Exceeding 10% accent dilutes visual hierarchy.");
   }
   if (ratio.normalized.domainPct < 4 || ratio.normalized.domainPct > 20) {
     pushWarn("domain-imbalanced", "info", `도메인 안료 편차 (${ratio.normalized.domainPct}% vs 기준 10%)`, `Domain tone drift (${ratio.normalized.domainPct}% vs 10%)`,
-      "장르 분위기를 담는 도메인 안료는 8–14% 구간에서 가장 정돈된 인상을 줍니다.", "Keep domain pigment within 8–14% for clean editorial pacing.");
+      "장르 분위기를 담는 도메인 안료는 8–14% 구간에서 가장 정돈된 인상을 줘요.", "Keep domain pigment within 8–14% for clean editorial pacing.");
   }
 
   const penalty = Math.min(55, violetViolations.length * 32) + failingWcag.length * 16 + contrastPairs.filter((p) => p.passesWcagAa && !p.passesApca).length * 4 + Math.min(28, ratio.totalDeviationPct * 1.4);
@@ -558,7 +558,7 @@ function searchContrastLightness(fg: OklchColor, bg: OklchColor, targetWcag: num
 /** 바이올렛 AI 슬롭 제거 및 OKLCH 명도 조정으로 WCAG 2.1(4.5:1+) · APCA 대비를 자동 보정한다. */
 export function autoRepairPaletteContrast(input?: ChromaticBalanceAuditInput, options?: AutoRepairPaletteOptions): AutoRepairPaletteResult {
   requireFiniteMoodboard([options?.targetWcagRatio ?? 4.65]);
-  if ((options?.targetWcagRatio ?? 4.65) > 21) throw new RangeError("예제 대비 목표 범위는 21 이하여야 합니다.");
+  if ((options?.targetWcagRatio ?? 4.65) > 21) throw new RangeError("예제 대비 목표 범위는 21 이하여야 해요.");
   const targetWcag = Math.max(WCAG_AA_MIN_CONTRAST, options?.targetWcagRatio ?? 4.65);
   const repairViolet = options?.repairVioletSlop ?? true;
   const rebalanceRatio = options?.rebalanceRatio ?? false;
@@ -580,13 +580,13 @@ export function autoRepairPaletteContrast(input?: ChromaticBalanceAuditInput, op
       const beforeLabel = formatOklch(working[role]);
       const safeHue = suggestSafeEditorialHue(working[role].h, preset.pigments[role].color.h);
       working[role] = clampOklch({ ...working[role], h: safeHue });
-      fixes.push({ slotId: role, action: "detox-violet-hue", beforeLabel, afterLabel: formatOklch(working[role]), noteKo: `${PIGMENT_ROLE_LABELS[role].ko} 색상을 탈-바이올렛(${Math.round(safeHue)}°)으로 교정했습니다.`, noteEn: `Shifted ${PIGMENT_ROLE_LABELS[role].en} to ${Math.round(safeHue)}°.` });
+      fixes.push({ slotId: role, action: "detox-violet-hue", beforeLabel, afterLabel: formatOklch(working[role]), noteKo: `${PIGMENT_ROLE_LABELS[role].ko} 색상을 탈-바이올렛(${Math.round(safeHue)}°)으로 교정했어요.`, noteEn: `Shifted ${PIGMENT_ROLE_LABELS[role].en} to ${Math.round(safeHue)}°.` });
     }
     if (isVioletSlopColor(workingOnAccent)) {
       const beforeLabel = formatOklch(workingOnAccent);
       const safeHue = suggestSafeEditorialHue(workingOnAccent.h, preset.onAccent.h);
       workingOnAccent = clampOklch({ ...workingOnAccent, h: safeHue });
-      fixes.push({ slotId: "on-accent", action: "detox-violet-hue", beforeLabel, afterLabel: formatOklch(workingOnAccent), noteKo: `강조 활자를 탈-바이올렛 각도(${Math.round(safeHue)}°)로 교정했습니다.`, noteEn: `Shifted On-Accent hue to ${Math.round(safeHue)}°.` });
+      fixes.push({ slotId: "on-accent", action: "detox-violet-hue", beforeLabel, afterLabel: formatOklch(workingOnAccent), noteKo: `강조 활자를 탈-바이올렛 각도(${Math.round(safeHue)}°)로 교정했어요.`, noteEn: `Shifted On-Accent hue to ${Math.round(safeHue)}°.` });
     }
   }
 
@@ -594,7 +594,7 @@ export function autoRepairPaletteContrast(input?: ChromaticBalanceAuditInput, op
   if (working.ground.l > 0.32 && working.ground.l < 0.82) {
     const beforeLabel = formatOklch(working.ground);
     working.ground = clampOklch({ ...working.ground, l: isDarkGround ? Math.min(working.ground.l, 0.19) : Math.max(working.ground.l, 0.94) });
-    fixes.push({ slotId: "ground", action: "lift-wcag-contrast", beforeLabel, afterLabel: formatOklch(working.ground), noteKo: "중간 명도 바탕을 고대비 에디토리얼 구간으로 정돈했습니다.", noteEn: "Anchored mid-tone ground to high-contrast editorial luminance." });
+    fixes.push({ slotId: "ground", action: "lift-wcag-contrast", beforeLabel, afterLabel: formatOklch(working.ground), noteKo: "중간 명도 바탕을 고대비 에디토리얼 구간으로 정돈했어요.", noteEn: "Anchored mid-tone ground to high-contrast editorial luminance." });
   }
 
   const preferLighterFg = working.ground.l < 0.5;
@@ -604,14 +604,14 @@ export function autoRepairPaletteContrast(input?: ChromaticBalanceAuditInput, op
     const beforeLabel = `${formatOklch(working[role])} (${curWcag.toFixed(2)}:1)`;
     working[role] = searchContrastLightness(working[role], bg, targetWcag, minApca, preferLighterFg);
     const afterWcag = computeWcagContrastRatio(working[role], bg);
-    fixes.push({ slotId: role, action: "lift-wcag-contrast", beforeLabel, afterLabel: `${formatOklch(working[role])} (${afterWcag.toFixed(2)}:1)`, noteKo: `${PIGMENT_ROLE_LABELS[role].ko} 명도를 보정해 대비 ${afterWcag.toFixed(2)}:1을 확보했습니다.`, noteEn: `Adjusted ${PIGMENT_ROLE_LABELS[role].en} lightness to ${afterWcag.toFixed(2)}:1.` });
+    fixes.push({ slotId: role, action: "lift-wcag-contrast", beforeLabel, afterLabel: `${formatOklch(working[role])} (${afterWcag.toFixed(2)}:1)`, noteKo: `${PIGMENT_ROLE_LABELS[role].ko} 명도를 보정해 대비 ${afterWcag.toFixed(2)}:1을 확보했어요.`, noteEn: `Adjusted ${PIGMENT_ROLE_LABELS[role].en} lightness to ${afterWcag.toFixed(2)}:1.` });
   };
 
   ensureSlot("ink", working.ground, APCA_BODY_MIN_LC);
   if (computeWcagContrastRatio(working.ink, working.surface) < WCAG_AA_MIN_CONTRAST || Math.abs(computeApcaContrast(working.ink, working.surface)) < APCA_BODY_MIN_LC) {
     const beforeLabel = formatOklch(working.surface);
     working.surface = searchContrastLightness(working.surface, working.ink, targetWcag, APCA_BODY_MIN_LC, !preferLighterFg);
-    fixes.push({ slotId: "surface", action: "lift-wcag-contrast", beforeLabel, afterLabel: formatOklch(working.surface), noteKo: "표면 카드 명도를 본문 먹 대비 4.5:1 이상으로 보정했습니다.", noteEn: "Adjusted surface lightness for 4.5:1+ contrast." });
+    fixes.push({ slotId: "surface", action: "lift-wcag-contrast", beforeLabel, afterLabel: formatOklch(working.surface), noteKo: "표면 카드 명도를 본문 먹 대비 4.5:1 이상으로 보정했어요.", noteEn: "Adjusted surface lightness for 4.5:1+ contrast." });
   }
   ensureSlot("domain", working.ground, APCA_UI_MIN_LC);
   ensureSlot("accent", working.ground, APCA_UI_MIN_LC);
@@ -624,13 +624,13 @@ export function autoRepairPaletteContrast(input?: ChromaticBalanceAuditInput, op
     const pickLight = computeWcagContrastRatio(lightCand, working.accent) >= computeWcagContrastRatio(darkCand, working.accent);
     workingOnAccent = searchContrastLightness(pickLight ? lightCand : darkCand, working.accent, targetWcag, APCA_BODY_MIN_LC, pickLight);
     const afterWcag = computeWcagContrastRatio(workingOnAccent, working.accent);
-    fixes.push({ slotId: "on-accent", action: "align-on-accent", beforeLabel, afterLabel: `${formatOklch(workingOnAccent)} (${afterWcag.toFixed(2)}:1)`, noteKo: `강조 활자를 ${pickLight ? "고명도 백토" : "저명도 흑단"}으로 정렬해 ${afterWcag.toFixed(2)}:1을 확보했습니다.`, noteEn: `Aligned On-Accent text to ${afterWcag.toFixed(2)}:1.` });
+    fixes.push({ slotId: "on-accent", action: "align-on-accent", beforeLabel, afterLabel: `${formatOklch(workingOnAccent)} (${afterWcag.toFixed(2)}:1)`, noteKo: `강조 활자를 ${pickLight ? "고명도 백토" : "저명도 흑단"}으로 정렬해 ${afterWcag.toFixed(2)}:1을 확보했어요.`, noteEn: `Aligned On-Accent text to ${afterWcag.toFixed(2)}:1.` });
   }
 
   if (rebalanceRatio && beforeAudit.ratio.totalDeviationPct > 0) {
     const r = beforeAudit.ratio.normalized;
     workingRatio = { ...TARGET_CHROMATIC_RATIO };
-    fixes.push({ slotId: "ratio", action: "rebalance-ratio", beforeLabel: `${r.neutralPct}/${r.domainPct}/${r.accentPct}`, afterLabel: "85/10/5", noteKo: "색채 비율을 85/10/5 에디토리얼 황금비로 복원했습니다.", noteEn: "Restored 85/10/5 editorial chromatic ratio." });
+    fixes.push({ slotId: "ratio", action: "rebalance-ratio", beforeLabel: `${r.neutralPct}/${r.domainPct}/${r.accentPct}`, afterLabel: "85/10/5", noteKo: "색채 비율을 85/10/5 에디토리얼 황금비로 복원했어요.", noteEn: "Restored 85/10/5 editorial chromatic ratio." });
   }
 
   const afterAudit = auditChromaticBalance({ presetId: preset.id, pigmentOverrides: working, onAccentOverride: workingOnAccent, ratio: workingRatio, extraSamples: input?.extraSamples });
