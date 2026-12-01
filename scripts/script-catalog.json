@@ -95,7 +95,8 @@
         "scripts/verify-studio-bg3d-webgpu-engine.mjs",
         "scripts/repair-studio-vrm-models.ts",
         "scripts/studio-toolchain-check.ts",
-        "scripts/generate-studio-renderer-roles.mts"
+        "scripts/generate-studio-renderer-roles.mts",
+        "scripts/3d-factory/build-mcp-3d-catalog-pack.mjs"
       ]
     },
     {
@@ -154,6 +155,12 @@
       "category": "studio-3d-blender",
       "status": "active",
       "purpose": "Blender 5.x 헤드리스 3D 캐릭터·배경·UV·GLB 생성 및 시각 검증 파이프라인"
+    },
+    {
+      "path": "scripts/3d-factory/",
+      "category": "studio-3d-blender",
+      "status": "active",
+      "purpose": "오프라인 Meshy·Tripo MCP 3D 에셋 공장 배치 계획, GLB/glbforge 예산 검증 및 R2 Rights BOM 매니페스트 빌더"
     },
     {
       "path": "scripts/ux-audit/",
