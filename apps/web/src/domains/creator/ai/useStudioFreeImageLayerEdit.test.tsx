@@ -288,7 +288,7 @@ describe("그림 레이어 AI 편집 훅", () => {
     setStudioFreeLayerEditRightsConfirmed(true);
     runtime.edit.mockImplementation(async () => {
       server.quota = { coolingDownUntil: Date.now() + 60_000, utcDate: "2026-12-01" };
-      return { ok: false, code: "free_exhausted", error: "오늘 서비스 전체의 무료 이미지 한도가 소진됐어요. UTC 자정 이후 다시 시도하거나 통합 AI 설정에서 내 이미지 API 키를 연결하세요." };
+      return { ok: false, code: "free_exhausted", error: "무료 이미지 AI에 요청이 몰렸거나 오늘 서비스 전체 한도를 다 썼어요. 잠시 뒤 다시 시도해 보세요. 계속 막히면 UTC 자정 이후에 쓰거나 통합 AI 설정에서 내 이미지 API 키를 연결하세요." };
     });
     const { result } = await renderReady(harness(IMAGE));
     await act(async () => {
