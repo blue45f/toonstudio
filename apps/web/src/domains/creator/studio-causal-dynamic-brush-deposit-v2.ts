@@ -25,6 +25,7 @@ import {
   planStudioBrushScatterExtraStamps,
   resolveStudioBrushScatterStampCount,
   studioBrushScatterAxisOffset,
+  studioBrushTipFlipFor,
 } from "./brush/studio-brush-dynamics-scatter-count";
 import { studioDabColorFields } from "./brush/studio-brush-stroke-color-dynamics";
 import { smoothStudioBrushSamplePressure } from "./brush/studio-brush-pressure-smoothing";
@@ -465,6 +466,7 @@ function dabAt(
       scatter: recipe.scatter,
       angle: recipe.angle,
       roundness: recipe.roundness,
+      ...studioBrushTipFlipFor(settings, index),
       ...studioDabColorFields(settings, sample),
     }),
   };

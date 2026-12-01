@@ -41,6 +41,7 @@ import {
 import {
   resolveStudioBrushScatterStampCount,
   studioBrushScatterAxisOffset,
+  studioBrushTipFlipFor,
   studioBrushScatterCountOf,
 } from "./studio-brush-dynamics-scatter-count";
 import {
@@ -582,6 +583,7 @@ function planStudioDynamicBrushFromInput(
       scatter: recipe.scatter,
       angle: recipe.angle,
       roundness: recipe.roundness,
+      ...studioBrushTipFlipFor(settings, index),
     };
     const segmentFrame: StudioDynamicBrushSegmentStartFrame = {
       index,

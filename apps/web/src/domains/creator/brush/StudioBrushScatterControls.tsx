@@ -7,6 +7,7 @@ import {
   studioBrushScatterAxisOf,
   studioBrushScatterCountJitterOf,
   studioBrushScatterCountOf,
+  studioBrushTipFlipChanceOf,
 } from "./studio-brush-dynamics-scatter-count";
 import { STUDIO_BRUSH_SCATTER_COUNT_I18N_KO } from "./studio-brush-scatter-count-i18n";
 import { RangeRow } from "./StudioBrushSettingRows";
@@ -16,7 +17,8 @@ import type { NormalizedStudioBrushDynamicsSettings } from "./studio-brush-dynam
 import { useT } from "@/shared/lib/i18n";
 
 /**
- * 브러시 스튜디오 "도장 간격과 테이퍼" 탭의 산포 묶음: 산포 반경, 위치당 도장 개수, 개수 무작위, 옆·진행 방향 흩어짐.
+ * 브러시 스튜디오 "도장 간격과 테이퍼" 탭의 산포 묶음: 산포 반경, 위치당 도장 개수, 개수 무작위, 옆·진행 방향 흩어짐,
+ * 팁 좌우·상하 뒤집기.
  *
  * 개수와 무작위의 의미는 `studio-brush-scatter-count.ts`(공개 문서 근거 포함)가 정한다. 기본값(1개·0%)
  * 으로 되돌리면 정규화가 두 키를 다시 지워 기존 브러시와 같은 스냅샷이 된다.
@@ -33,6 +35,7 @@ export function StudioBrushScatterControls({
   const count = studioBrushScatterCountOf(settings);
   const jitter = studioBrushScatterCountJitterOf(settings);
   const lateral = studioBrushScatterAxisOf(settings, "scatterLateral"), linear = studioBrushScatterAxisOf(settings, "scatterLinear");
+  const flipX = studioBrushTipFlipChanceOf(settings, "tipFlipX"), flipY = studioBrushTipFlipChanceOf(settings, "tipFlipY");
   return (
     <>
       <RangeRow
@@ -86,6 +89,20 @@ export function StudioBrushScatterControls({
         hint={t("studio.brushScatterCount.linearHint", copy["studio.brushScatterCount.linearHint"])}
         onChange={(next) => onSettingsChange(updateStudioBrushDynamicsScatterCount(settings, { linear: next }))}
       />
+      {/* Procreate Shape › Flip X·Y(100%) / Photoshop Flip Jitter(50%): 도장마다 팁을 뒤집을 확률. */}
+      {([["flipX", flipX], ["flipY", flipY]] as const).map(([axis, chance]) => (
+        <RangeRow
+          key={axis}
+          label={t(`studio.brushScatterCount.${axis}Label`, copy[`studio.brushScatterCount.${axis}Label`])}
+          value={chance}
+          min={0}
+          max={1}
+          step={0.01}
+          display={`${Math.round(chance * 100)}%`}
+          hint={t(`studio.brushScatterCount.${axis}Hint`, copy[`studio.brushScatterCount.${axis}Hint`])}
+          onChange={(next) => onSettingsChange(updateStudioBrushDynamicsScatterCount(settings, axis === "flipX" ? { flipX: next } : { flipY: next }))}
+        />
+      ))}
     </>
   );
 }

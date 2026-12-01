@@ -55,6 +55,7 @@ import {
   studioBrushDualTipUsesSolidEllipse,
   type StudioBrushComposableDab,
 } from "./brush/studio-brush-tip-composition";
+import { flipStudioBrushTipAlphaMap } from "./brush/studio-brush-tip-flip";
 import {
   buildStudioBrushTipAlphaMap,
   studioBrushTipUsesSolidEllipse,
@@ -1432,7 +1433,8 @@ export function planStudioDynamicBrushCoverageMarks(
           ))
         : clampAlpha(composedDab.opacity * composedDab.flow);
       if (depositionAlpha <= 0) return "ok";
-      const tipAlphaMap = kernelTipMaterial
+      // Tip flip (studio-brush-tip-flip): every bitmap path below draws the dab's mirrored map.
+      const tipAlphaMap = flipStudioBrushTipAlphaMap(kernelTipMaterial
         ? resolveStudioDryMediaKernelTipAlphaMap(
             kernelTipMaterial,
             dynamics.tip,
@@ -1447,7 +1449,7 @@ export function planStudioDynamicBrushCoverageMarks(
             // instead of travel-aligned streaks. Banded wax ignores it by contract.
             composedDab.roundness,
           )
-        : tipAlphaMaps[tipIndex] ?? null;
+        : tipAlphaMaps[tipIndex] ?? null, composedDab);
       if (r8GrainSampler) {
         if (!tipAlphaMap) return "invalid-mark";
         const radiusX = Math.max(0.25, composedDab.size / 2);
