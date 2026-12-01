@@ -27,7 +27,6 @@ export * from "./team-workspace.schema";
 export * from "./stage-gate.schema";
 
 export * from "./organization.schema";
-export * from "./team-subscription.schema";
 
 export * from "./operation-policy.schema";
 
@@ -45,3 +44,4 @@ export * from "./studio-op-log.schema";
 export * from "./studio-virtual-space-booking.schema";
 export * from "./collaboration.schema";
 export * from "./studio-scoped-write.schema";
+export * from "./service-incident.schema";

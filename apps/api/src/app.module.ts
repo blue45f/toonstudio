@@ -30,6 +30,7 @@ import { CreatorResourcesModule } from "./modules/creator-resources/creator-reso
 import { FeedbackModule } from "./modules/feedback/feedback.module";
 import { FortuneModule } from "./modules/fortune/fortune.module";
 import { HealthModule } from "./modules/health/health.module";
+import { IncidentAlertsModule } from "./modules/incident-alerts/incident-alerts.module";
 import { IntegrationPlatformModule } from "./modules/integration-platform/integration-platform.module";
 import { IpGovernanceModule } from "./modules/ip-governance/ip-governance.module";
 import { LegalModule } from "./modules/legal/legal.module";
@@ -43,7 +44,6 @@ import { PersonalCloudModule } from "./modules/personal-cloud/personal-cloud.mod
 import { ProductionCollaborationModule } from "./modules/production-collaboration/production-collaboration.module";
 import { CareerConfirmationModule } from "./modules/recruitment/career-confirmation.module";
 import { SupporterPaymentModule } from "./modules/supporter-payment/supporter-payment.module";
-import { TeamSubscriptionBillingModule } from "./modules/team-subscription-billing/team-subscription-billing.module";
 import { StudioAiModule } from "./modules/studio-ai/studio-ai.module";
 import { ResearchModule } from "./modules/research/research.module";
 import { StudioMusicModule } from "./modules/studio-music/studio-music.module";
@@ -93,7 +93,6 @@ const studioRealtimeTicketModule =
     StudioVirtualSpaceBookingModule,
     StudioVirtualSpaceAccessModule,
     SupporterPaymentModule,
-    TeamSubscriptionBillingModule,
     CreatorMarketplaceModule,
     CreatorEcosystemModule,
     CreatorIntelligenceModule,
@@ -105,6 +104,7 @@ const studioRealtimeTicketModule =
       ? [studioRealtimeTicketModule]
       : []),
     HealthModule,
+    IncidentAlertsModule,
     IntegrationPlatformModule,
     IpGovernanceModule,
     LegalModule,
