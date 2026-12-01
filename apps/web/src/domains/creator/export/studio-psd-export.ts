@@ -1,5 +1,6 @@
 import type { StudioAdjustmentKind } from "../filter/studio-adjustment-effect-graph";
 import { explicitStudioFrameClipTarget, studioFrameClip, studioFrameClipBounds } from "@toonstudio/studio-project-model/frame-clip";
+import { firstCssFontFamily, resolvePsdEditableTextFont } from "./studio-psd-editable-text-font";
 import { applyStudioPsdPanelClip, cropToPanel } from "./studio-psd-panel-clip";
 
 import { convertStudioAdjustmentToPsd } from "./studio-psd-adjustment-export";
@@ -470,47 +471,6 @@ function clampOpacity(opacity: number | undefined): number {
 /** Photoshop 문자 패널이 허용하는 글자 크기의 상한. 그 이상은 안전하게 래스터 폴백한다. */
 export const PSD_EDITABLE_TEXT_MAX_FONT_SIZE = 1_296;
 
-/**
- * Studio가 제공하는 큐레이션 글꼴 중 PostScript full name을 확정할 수 있는 목록.
- * 사용자 업로드/임의 CSS family를 추측해 기록하면 Photoshop이 다른 글꼴로 자동 대체하면서
- * 줄바꿈과 위치가 달라지므로, 목록 밖 글꼴은 현재 래스터 프리뷰를 유지한다.
- */
-const PSD_EDITABLE_TEXT_FONT_NAMES: Readonly<Record<string, string>> = {
-  arial: "ArialMT",
-  "arial mt": "ArialMT",
-  "black and white picture": "BlackAndWhitePicture-Regular",
-  "black han sans": "BlackHanSans-Regular",
-  "courier new": "CourierNewPSMT",
-  "cute font": "CuteFont-Regular",
-  "do hyeon": "DoHyeon-Regular",
-  dokdo: "Dokdo-Regular",
-  "east sea dokdo": "EastSeaDokdo-Regular",
-  gaegu: "Gaegu-Regular",
-  "gamja flower": "GamjaFlower-Regular",
-  "gowun batang": "GowunBatang-Regular",
-  "gowun dodum": "GowunDodum-Regular",
-  gugi: "Gugi-Regular",
-  helvetica: "Helvetica",
-  "hi melody": "HiMelody-Regular",
-  "ibm plex sans kr": "IBMPlexSansKR-Regular",
-  jua: "Jua-Regular",
-  "kirang haerang": "KirangHaerang-Regular",
-  "nanum brush script": "NanumBrushScript-Regular",
-  "nanum gothic": "NanumGothic",
-  "nanum myeongjo": "NanumMyeongjo",
-  "nanum pen script": "NanumPenScript-Regular",
-  "noto sans kr": "NotoSansKR-Regular",
-  "noto serif kr": "NotoSerifKR-Regular",
-  "poor story": "PoorStory-Regular",
-  pretendard: "Pretendard-Regular",
-  "single day": "SingleDay-Regular",
-  "song myung": "SongMyung-Regular",
-  stylish: "Stylish-Regular",
-  sunflower: "Sunflower-Medium",
-  "times new roman": "TimesNewRomanPSMT",
-  "yeon sung": "YeonSung-Regular",
-};
-
 export interface PsdEditableTextDescriptorMetrics {
   /** 텍스트 노드의 문서 좌표 bbox. 화면 줌은 제거된 값이다. */
   documentX: number;
@@ -527,17 +487,6 @@ export interface PsdEditableTextDescriptorPlan {
   text: LayerTextData | null;
   /** 사용자에게 보여 줄 구체적인 래스터 폴백 사유. */
   fallbackReasons: string[];
-}
-
-function firstCssFontFamily(value: string): string {
-  const first = value.split(",")[0] ?? "";
-  return first.trim().replace(/^['"]|['"]$/g, "").trim();
-}
-
-function resolvePsdEditableTextFont(value: string | undefined): { family: string; postScriptName: string } | null {
-  const family = firstCssFontFamily(value ?? "Pretendard, sans-serif");
-  const postScriptName = PSD_EDITABLE_TEXT_FONT_NAMES[family.toLowerCase()];
-  return postScriptName ? { family, postScriptName } : null;
 }
 
 function parsePsdSolidTextColor(value: string): Color | null {

@@ -1,7 +1,17 @@
 // 연재 시리즈 — 목록/상세/생성/수정/삭제와 회차 부여 헬퍼.
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 
-import { creatorSeries, creatorWorkLikes, creatorWorks, db, users } from "../../platform/database";
+import {
+  creatorFollows,
+  creatorSeries,
+  creatorWorkBookmarks,
+  creatorWorkComments,
+  creatorWorkLikes,
+  creatorWorkPublications,
+  creatorWorks,
+  db,
+  users,
+} from "../../platform/database";
 import { withDatabaseCapability } from "../../platform/http/service-availability";
 
 import {
@@ -209,6 +219,117 @@ export async function getSeries(
 }
 
 export { getOwnedSeriesOrThrow, nextEpisodeNoOf, touchSeries } from "./series-admission";
+
+export interface CreatorSeriesEpisodeStat {
+  workId: string;
+  episodeNo: number | null;
+  title: string;
+  publishedAt: string;
+  views: number;
+  likes: number;
+  comments: number;
+  bookmarks: number;
+}
+
+export interface CreatorSeriesStats {
+  seriesId: string;
+  seriesStatus: CreatorSeriesStatus;
+  episodes: CreatorSeriesEpisodeStat[];
+  totals: {
+    episodes: number;
+    views: number;
+    likes: number;
+    comments: number;
+    bookmarks: number;
+    followers: number;
+  };
+}
+
+// 시리즈 소유자 전용 연재 통계. 회차별 조회·좋아요·댓글·북마크와 합계,
+// 시리즈 소유자의 팔로워 수를 DB 집계로 반환한다. 조회는 작품 행의 views,
+// 팔로워는 시리즈 소유자를 팔로우한 creatorFollows 수다. 게시일은 공개 행의
+// publishedAt이 없으면 작품 생성일로 폴백한다.
+export async function getSeriesStats(
+  userId: string,
+  seriesId: string,
+): Promise<CreatorSeriesStats> {
+  return withDatabaseCapability("creator.series.read", async () => {
+    await requireCreatorCommunitySchema("creator.series.read");
+    const [series] = await db
+      .select({
+        id: creatorSeries.id,
+        userId: creatorSeries.userId,
+        status: creatorSeries.status,
+      })
+      .from(creatorSeries)
+      .where(eq(creatorSeries.id, seriesId))
+      .limit(1);
+    if (!series || series.userId !== userId) {
+      throw new Error("시리즈를 찾을 수 없어요.");
+    }
+    const episodeRows = await db
+      .select({
+        workId: creatorWorks.id,
+        episodeNo: creatorWorks.episodeNo,
+        title: creatorWorks.title,
+        views: creatorWorks.views,
+        publishedAt: sql<
+          Date | string | null
+        >`coalesce((SELECT ${creatorWorkPublications.publishedAt} FROM ${creatorWorkPublications} WHERE ${creatorWorkPublications.workId} = ${creatorWorks.id} LIMIT 1), ${creatorWorks.createdAt})`,
+        likes: sql<number>`(SELECT count(*) FROM ${creatorWorkLikes} WHERE ${creatorWorkLikes.workId} = ${creatorWorks.id} AND ${excludeTestUserId(creatorWorkLikes.userId)})`,
+        comments: sql<number>`(SELECT count(*) FROM ${creatorWorkComments} WHERE ${creatorWorkComments.workId} = ${creatorWorks.id} AND ${creatorWorkComments.hidden} = false AND ${creatorWorkComments.deletedAt} is null)`,
+        bookmarks: sql<number>`(SELECT count(*) FROM ${creatorWorkBookmarks} WHERE ${creatorWorkBookmarks.workId} = ${creatorWorks.id})`,
+      })
+      .from(creatorWorks)
+      .where(
+        and(
+          eq(creatorWorks.seriesId, seriesId),
+          eq(creatorWorks.status, "published"),
+          eq(creatorWorks.hidden, false),
+          isNull(creatorWorks.deletedAt),
+        ),
+      )
+      .orderBy(creatorWorks.episodeNo, creatorWorks.createdAt);
+    const [followersRow] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(creatorFollows)
+      .where(eq(creatorFollows.creatorId, series.userId));
+    const episodes: CreatorSeriesEpisodeStat[] = episodeRows.map((row) => ({
+      workId: row.workId,
+      episodeNo: row.episodeNo,
+      title: row.title,
+      publishedAt: safeDate(row.publishedAt),
+      views: Number(row.views ?? 0),
+      likes: Number(row.likes ?? 0),
+      comments: Number(row.comments ?? 0),
+      bookmarks: Number(row.bookmarks ?? 0),
+    }));
+    const totals = episodes.reduce(
+      (acc, episode) => ({
+        episodes: acc.episodes + 1,
+        views: acc.views + episode.views,
+        likes: acc.likes + episode.likes,
+        comments: acc.comments + episode.comments,
+        bookmarks: acc.bookmarks + episode.bookmarks,
+        followers: acc.followers,
+      }),
+      {
+        episodes: 0,
+        views: 0,
+        likes: 0,
+        comments: 0,
+        bookmarks: 0,
+        followers: Number(followersRow?.count ?? 0),
+      },
+    );
+    return {
+      seriesId: series.id,
+      seriesStatus: parseSeriesStatus(series.status),
+      episodes,
+      totals,
+    };
+  });
+}
 
 // ── 시리즈 생성 ──────────────────────────────────────────────────────
 export async function createSeries(

@@ -275,6 +275,13 @@ describe("CharacterShaperSummaryBar", () => {
     expect(host.loadModelFromLibraryEntry).toHaveBeenCalledWith(expect.objectContaining({ id: "mio" }));
   });
 
+  it("locks the model picker while a project file is being opened or saved", () => {
+    render(<Harness binding={makeBinding({ modelSwitchLockReason: "프로젝트 파일을 여는 중이에요." })} host={baseHost()} onSaved={vi.fn()} />);
+    const picker = screen.getByLabelText("모델") as HTMLSelectElement;
+    expect(picker.disabled).toBe(true);
+    expect(picker.title).toBe("프로젝트 파일을 여는 중이에요.");
+  });
+
   it("folds secondary actions into a 더 보기 panel on narrow screens", () => {
     installMatchMedia(390);
     const binding = makeBinding();

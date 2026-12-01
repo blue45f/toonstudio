@@ -25,6 +25,7 @@ import {
 import type { CreatorWorkDetail, CreatorWorkSummary } from "./works-contract";
 import { safeDate } from "./shared";
 import {
+  listHiatusSeriesIds,
   parseManifest,
   selectReleaseSource,
   workIsDirectlyReadable,
@@ -57,10 +58,14 @@ export async function promoteDueCreatorCommunityPublications(
     .orderBy(creatorWorkPublications.scheduledAt)
     .limit(Math.max(1, Math.min(100, Math.floor(limit))));
   const promoted: string[] = [];
+  // 휴재 중인 시리즈의 예약은 건너뛴다. 예약 행은 유지돼 휴재 해제 뒤 다음
+  // 순회 때 공개된다.
+  const hiatusSeriesIds = await listHiatusSeriesIds();
   for (const row of rows) {
     const changed = await db.transaction(async (transaction) => {
       const source = await selectReleaseSource(transaction, row.workId);
       if (!source) return false;
+      if (source.seriesId && hiatusSeriesIds.has(source.seriesId)) return false;
       const directive = markCreatorPublicationPublished(
         readCreatorPublicationDirective(source.doc) ??
           createDefaultCreatorPublicationDirective("UTC"),

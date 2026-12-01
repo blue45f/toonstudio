@@ -5,9 +5,20 @@ export const STUDIO_LIQUIFY_MODES = [
   "twirl-counterclockwise",
   "pinch",
   "bloat",
+  // Procreate Liquify 의 Crystals·Edge: 획에서 밖으로 조각마다 다르게 밀기, 획 방향 선으로 빨아들이기.
+  "crystals",
+  "edge",
+  // CSP Liquify 의 Push left·Push right: 획 진행 방향의 왼쪽·오른쪽으로 픽셀을 민다.
+  "push-left",
+  "push-right",
 ] as const;
 
 export type StudioLiquifyMode = (typeof STUDIO_LIQUIFY_MODES)[number];
+
+/** 이동 방향이 필요한 모드(밀기·왼쪽 밀기·오른쪽 밀기) — 두 점 이상이어야 dab 이 생긴다. */
+export function isDirectionalStudioLiquifyMode(mode: StudioLiquifyMode): boolean {
+  return mode === "push" || mode === "push-left" || mode === "push-right";
+}
 
 export const LIQUIFY_RADIUS_RANGE = { min: 20, max: 240, step: 5 } as const;
 export const LIQUIFY_RADIUS_DEFAULT = 80;

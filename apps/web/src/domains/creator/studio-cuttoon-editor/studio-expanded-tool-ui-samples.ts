@@ -16,10 +16,8 @@ import type { StudioAdjustmentLayerSpec } from "../layer/studio-adjustment-layer
 import type { StudioBlendIfConfig } from "../layer/studio-blend-if-compositor";
 import type { DialoguePageLike } from "../lettering/studio-dialogue-batch";
 import type { StoryLivingSpecState } from "../planning/studio-story-living-spec-types";
-import type { StudioShadingImageEl } from "../shading/StudioShadingAssistWiredPanel";
 import type { ShadingLightBallState } from "../shading/StudioShadingLightBallOverlay";
 import type { FrameEl } from "../studio-element-model";
-import type { StudioImageDataLike } from "../studio-filters";
 import type { CornerPinQuad } from "../transform/studio-corner-pin-transform";
 import type { RasterMeshLattice } from "../transform/studio-raster-mesh-transform";
 import type {
@@ -28,46 +26,6 @@ import type {
 } from "../vrm/studio-surface-bound-stroke-engine";
 import type { ConsistencyAssetSlot } from "./StudioConsistencyAssetStrip";
 import type { SelectionContextPromptItem } from "./StudioSelectionContextPromptBar";
-
-const SAMPLE_PNG_DATA_URI =
-  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
-
-export function encodeSampleWorkbenchPng(): string {
-  return SAMPLE_PNG_DATA_URI;
-}
-
-export function createSampleShadingImageEl(): StudioShadingImageEl {
-  return {
-    id: "workbench-sample-image",
-    type: "image",
-    src: "workbench://sample-character",
-    x: 0,
-    y: 0,
-    width: 320,
-    height: 400,
-    rotation: 0,
-  };
-}
-
-export async function decodeSampleShadingImage(): Promise<StudioImageDataLike> {
-  const width = 24;
-  const height = 24;
-  const data = new Uint8ClampedArray(width * height * 4);
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const dx = x - 11.5;
-      const dy = y - 11.5;
-      if (dx * dx + dy * dy <= 81) {
-        const off = (y * width + x) * 4;
-        data[off] = 224;
-        data[off + 1] = 208;
-        data[off + 2] = 196;
-        data[off + 3] = 255;
-      }
-    }
-  }
-  return { width, height, data };
-}
 
 export function createSampleLightBallState(): ShadingLightBallState {
   return {

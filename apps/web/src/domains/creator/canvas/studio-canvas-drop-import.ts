@@ -28,7 +28,7 @@ export type StudioCanvasFileDropPlan<TFile extends Pick<File, "name"> = File> =
   | { readonly kind: "none" };
 
 const PSD_EXTENSION = /\.psd$/iu;
-const INTERCHANGE_EXTENSION = /\.(?:ora|cbz|will)$/iu;
+const INTERCHANGE_EXTENSION = /\.(?:ora|cbz|will|clip)$/iu;
 const BRUSH_PACK_EXTENSION = /\.(?:abr|myb|kpp|sut|sutg|bundle)$/iu;
 const PROJECT_BACKUP_EXTENSION = /\.(?:toonstudio|json|zip)$/iu;
 
@@ -43,8 +43,8 @@ export const studioCanvasDropProjectBackupGuide = (): string => translateBilingu
 
 export const studioCanvasDropUnsupportedMessage = (): string => translateBilingualPair(
   COPY_SCOPE,
-  "이 파일은 캔버스에 놓을 수 없어요. PNG·JPEG·WebP·GIF·BMP·TGA·PPM·PAM·QOI·TIFF 이미지, PSD·ORA·CBZ·WILL 문서, 브러시 팩(.abr·.myb·.kpp·.sut·.sutg·.bundle)을 놓아 주세요.",
-  "This file can't be dropped on the canvas. Drop an image (PNG, JPEG, WebP, GIF, BMP, TGA, PPM, PAM, QOI, TIFF), a PSD, ORA, CBZ or WILL document, or a brush pack (.abr, .myb, .kpp, .sut, .sutg, .bundle).",
+  "이 파일은 캔버스에 놓을 수 없어요. PNG·JPEG·WebP·GIF·BMP·TGA·PPM·PAM·QOI·TIFF 이미지, PSD·ORA·CBZ·WILL·CLIP 문서, 브러시 팩(.abr·.myb·.kpp·.sut·.sutg·.bundle)을 놓아 주세요.",
+  "This file can't be dropped on the canvas. Drop an image (PNG, JPEG, WebP, GIF, BMP, TGA, PPM, PAM, QOI, TIFF), a PSD, ORA, CBZ, WILL or CLIP document, or a brush pack (.abr, .myb, .kpp, .sut, .sutg, .bundle).",
 );
 
 function targetForFileName(name: string): StudioCanvasDropImportTarget | null {

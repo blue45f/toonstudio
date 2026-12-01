@@ -6,7 +6,7 @@
  * CBZ, PSD bridges, and ordinary raster insertion use the same severity and blocking vocabulary.
  */
 
-export type StudioInterchangeLossFormat = "cbz" | "ora" | "psd" | "raster";
+export type StudioInterchangeLossFormat = "cbz" | "clip" | "ora" | "psd" | "raster";
 
 export type StudioInterchangeLossCategory =
   | "pages"
@@ -108,6 +108,7 @@ export interface StudioInterchangeLossSummary {
 
 const FORMAT_LABELS: Readonly<Record<StudioInterchangeLossFormat, string>> = Object.freeze({
   cbz: "CBZ",
+  clip: "CLIP STUDIO PAINT (.clip)",
   ora: "OpenRaster (ORA)",
   psd: "Photoshop (PSD)",
   raster: "래스터 이미지",

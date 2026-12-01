@@ -11,6 +11,10 @@
  *     원 띠 밖이나 비워 둔 각도는 투명하다.
  *   - 극 → 직교: 위 사상의 역이다(출력의 가로가 각도, 위쪽이 바깥 반지름). 그래서 같은 위상·여백으로 직교 → 극 다음 극 → 직교를
  *     거치면 원래 그림으로 돌아온다(표본화 손실만큼 흐려진다).
+ *   - 구면화: CSP 사용 설명서 Filters 의 Polar coordinates › Spherize(https://help.clip-studio.com/en-us/manual_en/390_filters/Filters.htm
+ *     — 그림을 공 겉면에 비춘 것처럼 바꾼다). 그림에 내접한 타원 안을 반구의 정사영으로 보고, 화면 반지름 r(타원을 1 로 둔 값)의
+ *     픽셀은 반구 위 각도 asin(r) 에 비례한 원본 반지름 (2/π)·asin(r) 을 가져온다. 가운데는 약 1.57배 커지고 가장자리로 갈수록
+ *     눌리며, 타원 밖은 그대로다. 위상·여백은 쓰지 않는다. 정사영과 타원 맞춤은 여기서 정했다.
  * 표본은 쌍선형(remapImage)이고, 원본 밖을 가리키는 픽셀은 투명하다. 무작위성이 없고 매개변수가 그림 크기에 대한 비율이라
  * context.scale 은 쓰지 않는다.
  *
@@ -19,9 +23,9 @@
 import { remapImage } from "./studio-filter-gallery-kernel-utils";
 import { paramChoices, paramSelect, paramSlider, readSelect, readSlider } from "./studio-filter-gallery-param-specs";
 
-import type { StudioFilterGalleryEffectDef } from "./studio-filter-gallery-types";
+import type { StudioFilterGalleryEffectDef, StudioFilterGalleryImage } from "./studio-filter-gallery-types";
 
-const POLAR_DIRECTIONS = [["toPolar", "직교 → 극좌표"], ["toRect", "극좌표 → 직교"]] as const;
+const POLAR_DIRECTIONS = [["toPolar", "직교 → 극좌표"], ["toRect", "극좌표 → 직교"], ["spherize", "구면화"]] as const;
 type PolarDirection = (typeof POLAR_DIRECTIONS)[number][0];
 
 const PC_DIRECTION = paramSelect<PolarDirection>("direction", "변환", paramChoices(...POLAR_DIRECTIONS), "toPolar");
@@ -31,18 +35,44 @@ const PC_ANGULAR_MARGIN = paramSlider("angularMargin", "좌우 여백", 0, 90, 0
 
 const TAU = Math.PI * 2;
 
+/** 내접 타원 안을 반구 정사영으로 부풀린다(타원 밖은 그대로). */
+function spherize(image: StudioFilterGalleryImage): void {
+  const halfWidth = image.width / 2, halfHeight = image.height / 2;
+  remapImage(image, (x, y, out) => {
+    const u = (x - halfWidth) / halfWidth, v = (y - halfHeight) / halfHeight, r = Math.hypot(u, v);
+    if (r >= 1) {
+      out.x = x;
+      out.y = y;
+      return true;
+    }
+    const scale = r < 1e-9 ? 2 / Math.PI : (2 / Math.PI) * (Math.asin(r) / r);
+    out.x = halfWidth + u * scale * halfWidth;
+    out.y = halfHeight + v * scale * halfHeight;
+    return true;
+  });
+}
+
 const polarCoordinates: StudioFilterGalleryEffectDef = {
   id: "distort.polar-coordinates",
   category: "distort",
   label: "극좌표",
   description:
-    "직교 → 극좌표는 그림을 가운데를 감싸는 원으로 감고(위쪽이 바깥), 극좌표 → 직교는 그 원을 띠로 펴요. 위상으로 이음매를 돌리고 여백으로 구멍·틈을 둬요.",
-  references: ["ibisPaint X · 극좌표(Polar Coordinates: 위상·위아래 여백·좌우 여백)", "Photoshop · 극좌표"],
+    "직교 → 극좌표는 그림을 가운데를 감싸는 원으로 감고(위쪽이 바깥), 극좌표 → 직교는 그 원을 띠로 펴요. 위상으로 이음매를 돌리고 여백으로 구멍·틈을 둬요. 구면화는 공 겉면에 비춘 듯 가운데를 부풀려요.",
+  references: [
+    "ibisPaint X · 극좌표(Polar Coordinates: 위상·위아래 여백·좌우 여백)",
+    "CLIP STUDIO PAINT · 극좌표(Polar coordinates: 직교 → 극·극 → 직교·구면화)",
+    "Photoshop · 극좌표",
+  ],
   params: [PC_DIRECTION, PC_PHASE, PC_RADIAL_MARGIN, PC_ANGULAR_MARGIN],
   cost: 2.3,
   apply(image, params) {
     const { width, height } = image;
-    const toPolar = readSelect(params, PC_DIRECTION) === "toPolar";
+    const direction = readSelect(params, PC_DIRECTION);
+    if (direction === "spherize") {
+      spherize(image);
+      return;
+    }
+    const toPolar = direction === "toPolar";
     const phase = (readSlider(params, PC_PHASE) * Math.PI) / 180;
     const radialMargin = readSlider(params, PC_RADIAL_MARGIN) / 100;
     const span = TAU * (1 - readSlider(params, PC_ANGULAR_MARGIN) / 100);

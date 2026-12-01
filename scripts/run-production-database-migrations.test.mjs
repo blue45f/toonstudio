@@ -2026,3 +2026,67 @@ test("0099 원고 버전 스냅샷·공유 링크는 토큰 원문을 저장하�
   expect(sql).toContain("CHECK (permission IN ('view', 'comment', 'edit'))");
   expect(sql).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM)\b/iu);
 });
+
+test("0142 마켓 판매자 정산 마이그레이션은 추가형 장부 테이블만 만든다", () => {
+  // 매니페스트는 main에서 0135까지만 등록돼 있어 loadMigrationManifest()가
+  // 실패하므로(기존 드리프트, PR #3088에서 해소 예정), 이 검사는
+  // 마이그레이션 파일을 직접 읽는다.
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0142_marketplace_seller_settlement.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const body = sql.replace(/^--.*$/gmu, "").trim();
+  expect(body).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "marketplace_seller_settlement"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "marketplace_seller_settlement_item"');
+  expect(sql).toContain('"sellerId" text NOT NULL REFERENCES "user"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"settlementId" text NOT NULL REFERENCES "marketplace_seller_settlement"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"orderId" text REFERENCES "commerce_order"("id") ON DELETE SET NULL');
+  expect(sql).toContain('"uq_marketplace_seller_settlement_seller_period"');
+  expect(sql).toContain("CHECK (\"status\" in ('pending', 'requested', 'approved', 'paid', 'on_hold'))");
+  expect(sql).toContain('"netAmountKrw" = "grossAmountKrw" - "platformFeeKrw"');
+  expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
+});
+
+test("0143 교육 기관용 반·과제 관리 마이그레이션은 추가형 테이블만 만든다", () => {
+  // 매니페스트는 main에서 0135까지만 등록돼 있어 loadMigrationManifest()가
+  // 실패하므로(기존 드리프트, 0136~0142와 함께 갱신 예정), 이 검사는
+  // 마이그레이션 파일을 직접 읽는다. 0143은 매니페스트에 등록하지 않는다.
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0143_education_institution_class.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const body = sql.replace(/^--.*$/gmu, "").trim();
+  expect(body).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_institution"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_class"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_class_member"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_class_invite"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_lesson_plan"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_assignment"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_submission"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_grade"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "education_license_ledger"');
+  expect(sql).toContain('"ownerId" text NOT NULL REFERENCES "user"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"institutionId" text NOT NULL REFERENCES "education_institution"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"classId" text NOT NULL REFERENCES "education_class"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"assignmentId" text NOT NULL REFERENCES "education_assignment"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"submissionId" text NOT NULL REFERENCES "education_submission"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"uq_education_class_member_class_user"');
+  expect(sql).toContain('"uq_education_class_invite_code_hash"');
+  expect(sql).toContain('"uq_education_lesson_plan_class"');
+  expect(sql).toContain('"uq_education_submission_assignment_student"');
+  expect(sql).toContain('"uq_education_grade_submission"');
+  expect(sql).toContain('CHECK ("kind" in (\'university\', \'academy\', \'public\', \'online\'))');
+  expect(sql).toContain('CHECK ("status" in (\'assigned\', \'submitted\', \'critiqued\', \'revised\', \'passed\'))');
+  expect(sql).toContain('CHECK ("totalScore" >= 5 and "totalScore" <= 25)');
+  expect(sql).toContain('CHECK ("grade" in (\'S\', \'A\', \'B\', \'C\'))');
+  expect(sql).toContain('CHECK ("seats" >= 1 and "seats" <= 10000)');
+  expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
+});

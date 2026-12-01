@@ -62,6 +62,8 @@ import {
   restoreStudioBg3dSkpTags,
 } from "./studio-bg3d-skp-full-scene-restorer";
 
+import "./studio-bg3d-panels-i18n";
+
 export interface StudioBg3dSpatialModelerPanelProps extends StudioBg3dWorkbenchHostPorts {
   readonly disabled?: boolean;
   readonly onApplyStyle?: (style: SketchUpStyleConfig) => void;

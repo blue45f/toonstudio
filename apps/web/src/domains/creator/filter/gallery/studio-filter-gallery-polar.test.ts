@@ -63,4 +63,24 @@ describe("gallery polar coordinates", () => {
     expect(alphaAt(rotated, S / 2 + 20, S / 2 - 20)).toBe(255);
     expect(alphaAt(rotated, S / 2 + 20, S / 2 + 20)).toBe(0);
   });
+
+  it("spherizes the inscribed ellipse like a sphere seen head-on and keeps everything outside (CSP Spherize)", () => {
+    const source = stripes();
+    const result = run({ ...base, direction: "spherize" });
+    // 모서리(내접 타원 밖)는 바이트 그대로이고 투명해지는 곳이 없다.
+    for (const [x, y] of [[0, 0], [S - 1, 0], [0, S - 1], [S - 1, S - 1], [3, 5]] as const) {
+      const offset = (y * S + x) * 4;
+      expect(Array.from(result.data.subarray(offset, offset + 4))).toEqual(Array.from(source.data.subarray(offset, offset + 4)));
+    }
+    for (let index = 3; index < result.data.length; index += 4) expect(result.data[index]).toBe(255);
+    // 가운데는 2/π 배 좁은 원본을 가져와 약 1.57배 커진다: 가로 ±10 px 의 R 차이가 원본의 약 0.64배다.
+    const red = (image: StudioFilterGalleryImage, x: number) => image.data[((S / 2) * S + x) * 4]!;
+    const sourceSpan = red(source, S / 2 + 10) - red(source, S / 2 - 10);
+    const spherizedSpan = red(result, S / 2 + 10) - red(result, S / 2 - 10);
+    expect(spherizedSpan / sourceSpan).toBeGreaterThan(0.6);
+    expect(spherizedSpan / sourceSpan).toBeLessThan(0.68);
+    // 위상·여백은 구면화에 쓰지 않는다.
+    const tuned = run({ ...base, direction: "spherize", phase: 120, radialMargin: 40, angularMargin: 30 });
+    expect(Array.from(tuned.data)).toEqual(Array.from(result.data));
+  });
 });

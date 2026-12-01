@@ -5,7 +5,11 @@
  */
 import {
   Expand,
+  FoldHorizontal,
+  Gem,
   Move,
+  MoveLeft,
+  MoveRight,
   RotateCcw,
   RotateCw,
   Shrink,
@@ -52,6 +56,20 @@ const LIQUIFY_MODE_PRESENTATIONS: readonly LiquifyModePresentation[] = [
     icon: Move,
   },
   {
+    mode: "push-left",
+    label: "왼쪽 밀기",
+    action: "획 왼쪽으로 밀기",
+    description: "그리는 방향의 왼쪽으로 픽셀을 밀어요. 위로 그으면 왼쪽, 아래로 그으면 오른쪽으로 움직여요.",
+    icon: MoveLeft,
+  },
+  {
+    mode: "push-right",
+    label: "오른쪽 밀기",
+    action: "획 오른쪽으로 밀기",
+    description: "그리는 방향의 오른쪽으로 픽셀을 밀어요. 위로 그으면 오른쪽, 아래로 그으면 왼쪽으로 움직여요.",
+    icon: MoveRight,
+  },
+  {
     mode: "twirl-clockwise",
     label: "시계 회전",
     action: "시계 방향 회전하기",
@@ -78,6 +96,20 @@ const LIQUIFY_MODE_PRESENTATIONS: readonly LiquifyModePresentation[] = [
     action: "바깥으로 부풀리기",
     description: "픽셀을 브러시 중심 밖으로 밀어 형태를 키워요.",
     icon: Expand,
+  },
+  {
+    mode: "crystals",
+    label: "결정",
+    action: "결정 조각으로 흩기",
+    description: "획에서 바깥으로 픽셀을 고르지 않게 밀어 날카로운 조각처럼 흩어요.",
+    icon: Gem,
+  },
+  {
+    mode: "edge",
+    label: "가장자리",
+    action: "선으로 접기",
+    description: "획을 따라 그은 선 쪽으로 픽셀을 빨아들여 양쪽을 접은 것처럼 모아요.",
+    icon: FoldHorizontal,
   },
 ] as const;
 

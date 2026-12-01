@@ -40,6 +40,7 @@ import {
   LIQUIFY_MAX_FIELD_CELLS,
   LIQUIFY_MAX_INPUT_POINTS,
   LIQUIFY_MAX_DISPLACEMENT_RADIUS_RATIO,
+  isDirectionalStudioLiquifyMode,
   normalizeStudioLiquifyMode,
   type StudioLiquifyBrushDynamics,
   type StudioLiquifyMode,
@@ -78,7 +79,8 @@ export type LiquifyPixelPoint = { x: number; y: number; pressure?: number };
 
 /**
  * Push는 드래그 방향을 사용하고, 나머지 모드는 경로를 일정 간격의 dab으로 바꿔 각 dab 중심에서
- * 회전·수축·팽창 변위를 누적한다. 영속 상태나 외부 입력에서 알 수 없는 값이 들어오면 아래 빌더가
+ * 회전·수축·팽창 변위를 누적한다. 결정(Crystals)은 팽창을 각도 조각마다 다른 양으로 나눠 날카로운 조각을 내고,
+ * 가장자리(Edge)는 점이 아니라 앞뒤 dab 으로 잰 획 방향 선으로 수축한다(Procreate 핸드북 Liquify 설명). 영속 상태나 외부 입력에서 알 수 없는 값이 들어오면 아래 빌더가
  * 안전하게 Push로 폴백한다.
  */
 export type LiquifyDisplacementOptions = StudioLiquifyBrushDynamics & {
@@ -96,6 +98,26 @@ export const LIQUIFY_MAX_DAB_CELL_VISITS = 96_000_000;
 /** 여러 dab이 겹쳐도 한 번의 스트로크가 반경의 두 배보다 멀리 픽셀을 접지 않게 한다. */
 const LIQUIFY_MAX_TWIRL_RADIANS = Math.PI / 3;
 const LIQUIFY_MAX_RADIAL_SCALE_DELTA = 0.45;
+/** 결정 모드가 dab 중심 둘레를 나누는 조각 수. */
+const LIQUIFY_CRYSTAL_SHARDS = 12;
+
+/** 결정 모드의 조각별 세기(0.2..1) — dab 순번과 조각으로 정해지는 결정적 해시라 같은 획은 늘 같다. */
+export function liquifyCrystalShardScale(dabIndex: number, shard: number): number {
+  let h = Math.imul(dabIndex + 1, 0x9e3779b1) ^ Math.imul(shard + 1, 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d);
+  h ^= h >>> 13;
+  return 0.2 + 0.8 * ((h >>> 0) / 4_294_967_296);
+}
+
+/** 가장자리 모드의 획 방향 단위 벡터 — 앞뒤 dab 으로 잰다. 한 점이면 가로 방향이다. */
+function liquifyEdgeDirection(dabs: readonly { readonly x: number; readonly y: number }[], index: number): readonly [number, number] {
+  const previous = dabs[index - 1] ?? dabs[index]!;
+  const next = dabs[index + 1] ?? dabs[index]!;
+  const dx = next.x - previous.x;
+  const dy = next.y - previous.y;
+  const length = Math.hypot(dx, dy);
+  return length > 1e-6 ? [dx / length, dy / length] : [1, 0];
+}
 
 function createLiquifyAbortError(): Error {
   if (typeof DOMException === "function") {
@@ -262,7 +284,8 @@ export function planLiquifyBrushDabs(
   const mode = normalizeStudioLiquifyMode(options.mode);
   const radius = Number.isFinite(radiusPx) ? Math.max(0, radiusPx) : 0;
   const baseStrength = clampFloat(strength, 0, 1);
-  const minimumPointCount = mode === "push" ? 2 : 1;
+  const directional = isDirectionalStudioLiquifyMode(mode);
+  const minimumPointCount = directional ? 2 : 1;
   if (
     points.length < minimumPointCount
     || points.length > LIQUIFY_MAX_INPUT_POINTS
@@ -292,11 +315,11 @@ export function planLiquifyBrushDabs(
   const minimumRadiusRatio = clampFloat(options.minimumRadiusRatio ?? 0, 0, 1);
   const dabs: LiquifyBrushDab[] = [];
   let estimatedCellVisits = 0;
-  const startIndex = mode === "push" ? 1 : 0;
+  const startIndex = directional ? 1 : 0;
   for (let index = startIndex; index < resampled.length; index += 1) {
     if ((index & 31) === 0) throwIfLiquifyAborted(options.signal);
     const point = resampled[index]!;
-    const previous = mode === "push" ? resampled[index - 1]! : point;
+    const previous = directional ? resampled[index - 1]! : point;
     const pressure = clampFloat(point.pressure ?? 1, 0, 1);
     const radiusScale = options.pressureAffectsRadius
       ? minimumRadiusRatio + (1 - minimumRadiusRatio) * pressure
@@ -319,8 +342,8 @@ export function planLiquifyBrushDabs(
       previousY: previous.y,
       radius: dabRadius,
       strength: dabStrength,
-      moveX: mode === "push" ? (point.x - previous.x) * dabStrength : 0,
-      moveY: mode === "push" ? (point.y - previous.y) * dabStrength : 0,
+      moveX: directional ? (point.x - previous.x) * dabStrength : 0,
+      moveY: directional ? (point.y - previous.y) * dabStrength : 0,
     });
   }
   return { dabs, estimatedCellVisits, complete };
@@ -412,7 +435,8 @@ export function buildLiquifyDisplacementField(
   const s = Number.isFinite(strength) ? Math.min(1, Math.max(0, strength)) : 0;
   const w = Number.isFinite(canvasW) ? Math.max(0, Math.round(canvasW)) : 0;
   const h = Number.isFinite(canvasH) ? Math.max(0, Math.round(canvasH)) : 0;
-  const minimumPointCount = mode === "push" ? 2 : 1;
+  const directional = isDirectionalStudioLiquifyMode(mode);
+  const minimumPointCount = directional ? 2 : 1;
   if (points.length < minimumPointCount || R <= 0 || s <= 0 || w <= 0 || h <= 0) return null;
 
   const plan = planLiquifyBrushDabs(points, R, s, options);
@@ -427,7 +451,7 @@ export function buildLiquifyDisplacementField(
     if (dab.y - dab.radius < minY) minY = dab.y - dab.radius;
     if (dab.x + dab.radius > maxX) maxX = dab.x + dab.radius;
     if (dab.y + dab.radius > maxY) maxY = dab.y + dab.radius;
-    if (mode === "push") {
+    if (directional) {
       if (dab.previousX - dab.radius < minX) minX = dab.previousX - dab.radius;
       if (dab.previousY - dab.radius < minY) minY = dab.previousY - dab.radius;
       if (dab.previousX + dab.radius > maxX) maxX = dab.previousX + dab.radius;
@@ -489,7 +513,8 @@ export function buildLiquifyDisplacementField(
     const curr = plan.dabs[i]!;
     const segX = curr.moveX;
     const segY = curr.moveY;
-    if (mode === "push" && segX === 0 && segY === 0) continue;
+    if (directional && segX === 0 && segY === 0) continue;
+    const [edgeX, edgeY] = mode === "edge" ? liquifyEdgeDirection(plan.dabs, i) : [1, 0];
 
     const localRadius = Math.ceil(curr.radius);
     const minLocalX = clampInt(Math.floor(curr.x - localRadius), originX, endX);
@@ -511,6 +536,13 @@ export function buildLiquifyDisplacementField(
           continue;
         }
 
+        if (mode === "push-left" || mode === "push-right") {
+          // 이동 벡터를 90° 돌려 진행 방향의 왼쪽(화면 좌표 (y, −x))·오른쪽(−y, x)으로 민다(CSP Push left·right).
+          const side = mode === "push-left" ? 1 : -1;
+          accumulate(idx, side * segY * weight, -side * segX * weight);
+          continue;
+        }
+
         if (mode === "twirl-clockwise" || mode === "twirl-counterclockwise") {
           // 화면 좌표계는 +y가 아래라 양의 각도가 시계 방향이다.
           const direction = mode === "twirl-clockwise" ? 1 : -1;
@@ -520,6 +552,23 @@ export function buildLiquifyDisplacementField(
           const rotatedX = offsetX * cos - offsetY * sin;
           const rotatedY = offsetX * sin + offsetY * cos;
           accumulate(idx, rotatedX - offsetX, rotatedY - offsetY);
+          continue;
+        }
+
+        if (mode === "crystals") {
+          // 바깥으로 밀되 각도 조각마다 양이 달라 고르지 않은 조각 경계가 생긴다.
+          const turn = (Math.atan2(offsetY, offsetX) + Math.PI) / (2 * Math.PI);
+          const shard = Math.min(LIQUIFY_CRYSTAL_SHARDS - 1, Math.floor(turn * LIQUIFY_CRYSTAL_SHARDS));
+          const scaleDelta = LIQUIFY_MAX_RADIAL_SCALE_DELTA * curr.strength * weight * liquifyCrystalShardScale(i, shard);
+          accumulate(idx, offsetX * scaleDelta, offsetY * scaleDelta);
+          continue;
+        }
+
+        if (mode === "edge") {
+          // 획 방향 선의 법선(−edgeY, edgeX) 성분만 수축해 양쪽을 선으로 접는다(선을 따라서는 움직이지 않음).
+          const across = offsetY * edgeX - offsetX * edgeY;
+          const pull = -LIQUIFY_MAX_RADIAL_SCALE_DELTA * curr.strength * weight * across;
+          accumulate(idx, -edgeY * pull, edgeX * pull);
           continue;
         }
 

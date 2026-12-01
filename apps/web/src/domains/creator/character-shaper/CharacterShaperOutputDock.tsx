@@ -20,6 +20,7 @@ import { encodeStudioVrmCapturePngBlob, captureStudioVrmRgbaCooperatively } from
 
 import { characterFrameRect, characterFramedExportSize, createCharacterFramedCamera, DEFAULT_CHARACTER_OUTPUT_FRAMING } from "./character-shaper-framing";
 import { CharacterShaperFramingControls } from "./CharacterShaperFramingControls";
+import { CharacterShaperProjectFileActions, CharacterShaperProjectFileStatus } from "./CharacterShaperProjectFileActions";
 import { acquireCharacterExportSession, CHARACTER_EXPORT_EDGES } from "./character-shaper-export";
 import { resolveCharacterSemanticSceneInputs } from "./character-shaper-psd-scene-inputs";
 import { boundCharacterSemanticCaptureSize, exportCharacterSemanticPsd } from "./character-shaper-semantic-psd";
@@ -33,6 +34,8 @@ import type { Camera as ThreeCamera } from "three";
 
 import { cn } from "@/shared/lib/utils";
 import { useT } from "@/shared/lib/i18n";
+
+import "./character-shaper-i18n";
 
 type DrawerMode = Exclude<CharacterShaperDrawerMode, null>;
 type ExportKind = "png" | "psd" | "sheet4" | "sheet8";
@@ -120,6 +123,7 @@ export function CharacterShaperOutputDock({
   framing = DEFAULT_CHARACTER_OUTPUT_FRAMING,
   onFramingChange,
   outputTarget = "canvas",
+  projectFile,
 }: CharacterShaperOutputDockProps) {
   const t = useT();
   const sheetId = useId();
@@ -577,6 +581,7 @@ export function CharacterShaperOutputDock({
         )}
       </div>
 
+      {projectFile ? <CharacterShaperProjectFileStatus control={projectFile} showBubble={!sheetOpen && statusLine === null} /> : null}
       {statusLine ? (
         <div className="absolute inset-x-2 bottom-full z-30 mb-2 flex min-h-11 items-center gap-2 rounded-xl border border-line bg-panel/95 px-3 py-2 shadow-lg">
           {/* Export feedback must not resize the camera between successive PNG/PSD captures. */}
@@ -630,6 +635,7 @@ export function CharacterShaperOutputDock({
               PSD 내보내기
             </button>
           </div>
+          {projectFile ? <CharacterShaperProjectFileActions control={projectFile} /> : null}
         </div>
       ) : null}
     </div>

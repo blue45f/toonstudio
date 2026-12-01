@@ -69,11 +69,32 @@
   -webkit-text-fill-color: transparent;
 }
 .home-vivid .vivid-hero-copy > p {
-  max-width: 32ch;
+  max-width: 40ch;
   margin-top: .875rem;
   color: var(--color-fg-2);
   font-size: 1rem;
-  line-height: 1.8;
+  line-height: 1.7;
+}
+.home-vivid .vivid-hero-cues {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem .875rem;
+  margin-top: .875rem;
+  padding: 0;
+  list-style: none;
+}
+.home-vivid .vivid-hero-cues > li {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  color: var(--color-fg-2);
+  font-size: .8125rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.home-vivid .vivid-hero-cues svg {
+  flex: none;
+  color: var(--vivid-teal);
 }
 .home-vivid .vivid-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.25rem; }
 .home-vivid .vivid-primary, .home-vivid .vivid-secondary {

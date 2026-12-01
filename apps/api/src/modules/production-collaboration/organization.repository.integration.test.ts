@@ -21,9 +21,12 @@ describe.skipIf(!url)("organization server contract actual Postgres", () => {
     await admin.query(`CREATE SCHEMA ${schema}`);
     pool = new Pool({ connectionString: url, max: 8, options: `-c search_path=${schema}` });
     await pool.query(`CREATE TABLE "user"(id text PRIMARY KEY,name text,email text UNIQUE,"emailVerified" timestamptz,status text NOT NULL DEFAULT 'active');
+      CREATE TABLE creator_work(id text PRIMARY KEY,"userId" text NOT NULL,title text NOT NULL);
       CREATE TABLE production_project(id text PRIMARY KEY);`);
     await pool.query(migration("0085_production_team_workspace.sql"));
     await pool.query(migration("0109_production_organization.sql"));
+    // remove-member 훅이 org_worldview_change에 회수 내역을 남기므로 0140도 적용한다.
+    await pool.query(migration("0140_org_worldview.sql"));
     repository = new OrganizationRepository(pool);
   });
   afterAll(async () => {

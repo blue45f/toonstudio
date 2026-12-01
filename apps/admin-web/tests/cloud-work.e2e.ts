@@ -140,7 +140,7 @@ test("Sites JSON을 검토 후 병합하고 과거 감사 이력을 서버 이�
   const incoming: Board = { ...emptyBoard(), snapshotAt: "2026-11-17T02:00:00.000Z", tasks: [{ ...task, title: "가져온 작업" }, sampleTask("TEST-003", "가져온 새 작업")], audit: [{ id: "external-history", at: "2026-11-17T01:00:00.000Z", taskId: task.id, title: "원본의 과거 이력", detail: "서버에 승격하지 않음" }] };
   await page.getByLabel("작업 보드 JSON 파일", { exact: true }).setInputFiles({ name: "sites-workboard.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(incoming)) });
   const dialog = page.getByRole("dialog", { name: "JSON 가져오기 미리보기", exact: true });
-  await expect(dialog).toContainText("새 작업 1개를 추가하고 동일 ID 1개");
+  await expect(dialog).toContainText("새 작업 1개를 추가하고, 같은 ID 1개는 가져온 값으로 교체해요");
   expect(server.writes).toHaveLength(0);
   await expect(dialog.getByRole("button", { name: "확인한 내용 병합 저장" })).toBeDisabled();
   await dialog.getByRole("checkbox", { name: "추가·교체 범위와 최신 기록을 확인했어요" }).check();

@@ -25,6 +25,13 @@ const PublishScheduleSeriesSection = lazyRetry(
   "PublishScheduleSeriesSectionRoute",
 );
 
+const SeriesPublishingPanel = lazyRetry(
+  () => import("../../publish/SeriesPublishingPanel").then((module) => ({
+    default: module.SeriesPublishingPanel,
+  })),
+  "SeriesPublishingPanelRoute",
+);
+
 export function StudioPublishRoute({ resolution }: {
   readonly resolution: StudioPublishRouteResolution;
 }) {
@@ -49,9 +56,14 @@ export function StudioPublishRoute({ resolution }: {
         <StudioPublishingCommandCenter workId={resolution.workId} />
       </Suspense>
       {seriesId ? (
-        <Suspense fallback={null}>
-          <PublishScheduleSeriesSection seriesId={seriesId} />
-        </Suspense>
+        <>
+          <Suspense fallback={null}>
+            <SeriesPublishingPanel seriesId={seriesId} />
+          </Suspense>
+          <Suspense fallback={null}>
+            <PublishScheduleSeriesSection seriesId={seriesId} />
+          </Suspense>
+        </>
       ) : null}
     </StudioDocumentRuntimeBoundary>
   );

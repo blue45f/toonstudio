@@ -39,6 +39,16 @@ describe("studio-ai-connection-status (E1/E2 판정 정본)", () => {
     }
   });
 
+  it("자동 명암(AI 입체 포함)은 기기 안 실행이고, 구도 브리프 메모는 포저 마운트 사실을 적는다", () => {
+    const shading = studioAiPanelConnectionEntry("shading-assist");
+    expect(shading?.base).toBe("local");
+    expect(shading?.execution).toContain("Depth Anything V2 Small");
+    expect(shading?.execution).toContain("서버 전송 없음");
+    const brief = studioAiPanelConnectionEntry("composition-brief");
+    expect(brief?.execution).toContain("StudioMannequinPoserPanel");
+    expect(brief?.execution).not.toContain("마운트한 제품 호스트가 아직 없음");
+  });
+
   it("실연결 확인분(자동 채색·힌트·마스크)은 provider/local로 갈려 있다", () => {
     expect(studioAiPanelConnectionEntry("colorize")?.base).toBe("provider");
     expect(studioAiPanelConnectionEntry("onnx-colorize")?.base).toBe("local");

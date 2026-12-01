@@ -261,6 +261,10 @@ export function probeWasmInstanceMemory64(exportsObj: WebAssembly.Exports): bool
  * `wasm64-unknown-unknown`에서 `i64`(`bigint`)로 전달해야 하는 포인터/`usize` 인자 인덱스 맵.
  */
 export const WASM64_PTR_PARAM_INDICES: Readonly<Record<string, readonly number[]>> = Object.freeze({
+  toonstudio_foley_biquad_friction_block: [0, 1],
+  toonstudio_photo_sketch_extract_lines: [0, 1],
+  toonstudio_wet_paper_capillary_step: [0, 1, 2, 3, 4],
+  toonstudio_xpbd_cloth_distance_step: [0, 1, 2, 3, 4],
   wasm_apply_impasto_lighting_rgba: [0, 1, 4],
   wasm_atrous_denoise_step_rgba: [0, 1],
   wasm_audio_biquad_eq_stereo: [0, 1, 4, 5],
@@ -282,8 +286,11 @@ export const WASM64_PTR_PARAM_INDICES: Readonly<Record<string, readonly number[]
   wasm_hairline_dark_ridge_binarize_u8: [0, 1],
   wasm_liquify_displace_rgba: [0, 1, 5, 6],
   wasm_magic_wand_mask: [0, 1, 2, 10],
+  wasm_meijster_edt2d_sq_f32: [0, 3],
   wasm_mix_pigments_km16_strip: [0, 1],
+  wasm_oil_bristle_stamp_accumulate_rgba: [0, 3],
   wasm_oklch_to_rgba_batch: [0, 1],
+  wasm_pack_bc1_tile_rgba_to_64bit: [0, 3],
   wasm_packbits_rle_decode: [0, 2],
   wasm_packbits_rle_encode: [0, 2],
   wasm_parse_psd_header: [0, 2],
@@ -293,6 +300,7 @@ export const WASM64_PTR_PARAM_INDICES: Readonly<Record<string, readonly number[]
   wasm_resolve_stage_sphere_overlaps: [0],
   wasm_rgba_to_cmyk_batch: [0, 1],
   wasm_rgba_to_oklch_batch: [0, 1],
+  wasm_sdf_gap_close_flood_fill_u8: [0, 1, 7],
   wasm_skin_vrm_mesh_4bone_soa: [0, 1, 2, 3, 4, 5, 6],
   wasm_solve_ccd_spine_ik_3d: [0, 2, 5],
   wasm_solve_finger_fabrik_chain: [0, 1, 2, 4],
@@ -331,6 +339,16 @@ function toSafeByteOffset(ptr: number | bigint): number {
   return Number(ptr);
 }
 
+const WASM32_MAX_I32 = 0x7fff_ffff;
+
+function assertWasm32Range(value: number | bigint, label: string): number {
+  const n = Number(value);
+  if (!Number.isSafeInteger(n) || n < 0 || n > WASM32_MAX_I32) {
+    throw new RangeError(`Wasm32 ${label} 값이 안전 범위(0..0x7fffffff)를 벗어났어요: ${String(value)}`);
+  }
+  return n;
+}
+
 type WasmExportFn = (...args: readonly (number | bigint)[]) => unknown;
 
 /**
@@ -355,12 +373,15 @@ export function createDualAddressWidthWasmAdapter<TExports>(
   const rawFree = rawExports.wasm_free as WasmExportFn | undefined;
 
   if (!memory64Active) {
-    // wasm32에서 선형 메모리가 2GiB를 넘으면 `wasm_alloc` 반환값이 음수 signed i32로 들어올 수 있어 `>>> 0`로 정규화한다.
+    // wasm32에서 32비트 묵시적 mod 2^32 절삭을 차단하고 0..0x7fffffff 범위만 허용한다.
     const adaptedWasm32: Record<string, unknown> = { ...rawExports };
     if (typeof rawAlloc === "function") {
-      adaptedWasm32.wasm_alloc = (byteLen: number | bigint): number => {
-        const n = typeof byteLen === "bigint" ? Number(byteLen) : byteLen >>> 0;
-        return Number(rawAlloc(n)) >>> 0;
+      adaptedWasm32.wasm_alloc = (byteLen: number | bigint): number =>
+        Number(rawAlloc(assertWasm32Range(byteLen, "byteLen"))) >>> 0;
+    }
+    if (typeof rawFree === "function") {
+      adaptedWasm32.wasm_free = (ptr: number | bigint, byteLen: number | bigint): void => {
+        rawFree(assertWasm32Range(ptr, "ptr"), assertWasm32Range(byteLen, "byteLen"));
       };
     }
     return {
@@ -370,13 +391,14 @@ export function createDualAddressWidthWasmAdapter<TExports>(
       adaptedExports: adaptedWasm32 as unknown as TExports,
       allocBigInt: (byteLen) => {
         if (!rawAlloc) throw new Error("wasm_alloc export가 존재하지 않아요");
-        const n = typeof byteLen === "bigint" ? Number(byteLen) : byteLen >>> 0;
-        const ptr = Number(rawAlloc(n)) >>> 0;
+        const ptr = Number(rawAlloc(assertWasm32Range(byteLen, "byteLen"))) >>> 0;
         return BigInt(ptr);
       },
       freeBigInt: (ptr, byteLen) => {
+        const p = assertWasm32Range(ptr, "ptr");
+        const n = assertWasm32Range(byteLen, "byteLen");
         if (!rawFree) return;
-        rawFree(toSafeByteOffset(ptr) >>> 0, toSafeByteOffset(byteLen) >>> 0);
+        rawFree(p, n);
       },
       toSafeOffset: toSafeByteOffset,
       callKernel: (fnName, ...args) => {

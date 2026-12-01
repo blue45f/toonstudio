@@ -70,6 +70,32 @@ export const CreatorExternalPublicationParamsSchema = CreatorWorkParamsSchema.ex
   publicationId: z.string().uuid(),
 }).strict();
 
+// 릴리스 승인 결정·게시(즉시/예약)·예약 취소용 DTO. 릴리스 ID는
+// creatorWorkReleases.id가 UUID라 uuid로 검증한다.
+export const CreatorWorkReleaseParamsSchema = CreatorWorkParamsSchema.extend({
+  releaseId: z.string().uuid(),
+}).strict();
+
+export const DecideCreatorWorkReleaseSchema = z
+  .object({
+    action: z.enum(["approve", "reject"]),
+    note: z.string().trim().max(500).optional(),
+  })
+  .strict();
+
+export const PublishCreatorWorkReleaseSchema = z
+  .object({
+    // 공개 게시만 허용한다. private는 비공개 전환(unpublish) 경로를 쓴다.
+    visibility: z.enum(["public", "unlisted"]).default("public"),
+    scheduledAt: z.iso.datetime({ offset: true }).optional(),
+    canonicalSlug: z.string().trim().max(200).optional(),
+  })
+  .strict();
+
+export const CreatorSeriesParamsSchema = z
+  .object({ seriesId: z.string().trim().min(1).max(160) })
+  .strict();
+
 export const SaveCreatorExternalPublicationSchema = z
   .object({
     releaseId: z.string().uuid().optional(),
@@ -489,6 +515,12 @@ export class CreatorDirectoryQueryDto extends createZodDto(CreatorDirectoryQuery
 export class CreatorExternalPublicationParamsDto extends createZodDto(
   CreatorExternalPublicationParamsSchema
 ) {}
+export class CreatorWorkReleaseParamsDto extends createZodDto(CreatorWorkReleaseParamsSchema) {}
+export class DecideCreatorWorkReleaseDto extends createZodDto(DecideCreatorWorkReleaseSchema) {}
+export class PublishCreatorWorkReleaseDto extends createZodDto(
+  PublishCreatorWorkReleaseSchema
+) {}
+export class CreatorSeriesParamsDto extends createZodDto(CreatorSeriesParamsSchema) {}
 export class SaveCreatorExternalPublicationDto extends createZodDto(
   SaveCreatorExternalPublicationSchema
 ) {}

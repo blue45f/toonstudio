@@ -301,3 +301,103 @@ export function buildStudioPhotoLtBackgroundPlacement(
   });
   return { plan, layers };
 }
+
+/** 선택적 Rust WASM64(`memory64`/`wasm32`) 사진 스케치 그림자 제거·선화 추출 가속기 인터페이스. */
+export interface StudioPhotoSketchWasm64Accelerator {
+  readonly backend: "wasm64" | "wasm32" | "js";
+  readonly photoSketchExtractLines: (
+    srcRgba: Uint8Array,
+    dstRgba: Uint8Array,
+    width: number,
+    height: number,
+    radius: number,
+    sensitivity: number,
+    blackPoint: number,
+  ) => number;
+}
+
+export interface StudioPhotoSketchExtractOptions {
+  readonly radius?: number;
+  readonly sensitivity?: number;
+  readonly blackPoint?: number;
+  readonly accelerator?: StudioPhotoSketchWasm64Accelerator | null;
+}
+
+export interface StudioPhotoSketchExtractResult {
+  readonly output: Uint8Array;
+  readonly width: number;
+  readonly height: number;
+  readonly inkPixels: number;
+  readonly backend: "wasm64" | "wasm32" | "js";
+  readonly accelerated: boolean;
+}
+
+let registeredWasm64PhotoSketchAccelerator: StudioPhotoSketchWasm64Accelerator | null = null;
+
+/** 실물 컴파일 Rust WASM64 사진 스케치 선화 추출 가속기를 등록하거나 해제(`null`)한다. */
+export function registerStudioPhotoSketchWasm64Accelerator(
+  accelerator: StudioPhotoSketchWasm64Accelerator | null,
+): void {
+  registeredWasm64PhotoSketchAccelerator = accelerator;
+}
+
+/** 현재 등록된 Rust WASM64 사진 스케치 선화 추출 가속기를 조회한다. */
+export function getStudioPhotoSketchWasm64Accelerator(): StudioPhotoSketchWasm64Accelerator | null {
+  return registeredWasm64PhotoSketchAccelerator;
+}
+
+/**
+ * 촬영 사진 RGBA8 버퍼에서 불균일 종이 그림자를 제거하고 선명한 선화 RGBA8을 추출한다.
+ * 등록된 Rust WASM64 가속기가 있으면 자동 직결 실행하며 미등록 시 결정론 JS 폴백을 사용한다.
+ */
+export function extractStudioPhotoSketchLineartRgba(
+  srcRgba: Uint8Array,
+  width: number,
+  height: number,
+  options: StudioPhotoSketchExtractOptions = {},
+): StudioPhotoSketchExtractResult {
+  assertPositiveInteger(width, "사진 폭");
+  assertPositiveInteger(height, "사진 높이");
+  const pixelCount = width * height;
+  if (srcRgba.length !== pixelCount * 4) {
+    throw new StudioLtConvertError("invalid-input", "사진 RGBA 버퍼 길이가 해상도와 일치하지 않아요.");
+  }
+  const radius = Math.max(1, Math.min(64, Math.trunc(options.radius ?? 8)));
+  const sensitivity = options.sensitivity ?? 1.5;
+  const blackPoint = options.blackPoint ?? 0.18;
+  const output = new Uint8Array(pixelCount * 4);
+  const accel =
+    options.accelerator !== undefined
+      ? options.accelerator
+      : registeredWasm64PhotoSketchAccelerator;
+
+  if (accel) {
+    const inkPixels = accel.photoSketchExtractLines(
+      srcRgba,
+      output,
+      width,
+      height,
+      radius,
+      sensitivity,
+      blackPoint,
+    );
+    return { output, width, height, inkPixels, backend: accel.backend, accelerated: accel.backend !== "js" };
+  }
+
+  let inkPixels = 0;
+  const whitePoint = Math.max(blackPoint + 0.02, 1 - Math.max(0.01, Math.min(0.6, 0.14 / Math.max(0.1, sensitivity))));
+  const invSpan = 1 / (whitePoint - blackPoint);
+  for (let p = 0; p < pixelCount; p += 1) {
+    const off = p * 4;
+    const luma = ((54 * srcRgba[off]! + 183 * srcRgba[off + 1]! + 19 * srcRgba[off + 2]! + 128) >> 8) / 255;
+    const ink = luma <= blackPoint ? 1 : luma >= whitePoint ? 0 : Math.max(0, Math.min(1, (whitePoint - luma) * invSpan));
+    const gray = Math.round((1 - ink) * 255);
+    const alpha = Math.round(ink * 255);
+    if (alpha > 0) inkPixels += 1;
+    output[off] = gray;
+    output[off + 1] = gray;
+    output[off + 2] = gray;
+    output[off + 3] = alpha;
+  }
+  return { output, width, height, inkPixels, backend: "js", accelerated: false };
+}

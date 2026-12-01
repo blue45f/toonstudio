@@ -28,6 +28,8 @@ import { useT } from "@/shared/lib/i18n";
 import "./studio-panel-status-i18n-r3c06";
 import { cn } from "@/shared/lib/utils";
 
+import "./localization/studio-panel-labels-i18n";
+
 const StudioShiftDrawingSection = lazy(() =>
   import("./page/StudioShiftDrawingSection").then((m) => ({ default: m.StudioShiftDrawingSection })),
 );

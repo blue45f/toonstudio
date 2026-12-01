@@ -342,6 +342,16 @@ export type StudioVrmAvatarForgeProps = {
 };
 
 /**
+ * 지금 리그의 정규화 머리 본. 비율 리그는 **같은** `vrm` 에서 정규화 본을 새로 만든다. 그래서 리그 리비전을 조회의
+ * 입력으로 넘긴다: React Compiler 가 이 컴포넌트를 컴파일하게 되더라도 조회를 `vrm` 하나로만 메모해 떨어진 옛 머리 본을
+ * 돌려주지 않게 하려는 것이다(지금은 렌더 중 ref 를 읽어 컴파일 대상이 아니다).
+ */
+function normalizedHeadForRig(vrm: VRM, rigRevision: number): THREE.Object3D | null {
+  void rigRevision;
+  return vrm.humanoid?.getNormalizedBoneNode("head") ?? null;
+}
+
+/**
  * rigged VRM을 유지한 채 normalized head에 절차형 헤어/페이스 디테일을 포털 부착한다.
  * 기본 얼굴형은 raw+normalized head scale로, 모델이 명시적으로 제공한 상세 shape key는
  * exact semantic binding으로 적용한다. 원본 geometry와 표정 expression 채널은 변경하지 않는다.
@@ -353,7 +363,7 @@ export function StudioVrmAvatarForge({
   faceController,
 }: StudioVrmAvatarForgeProps) {
   const safeState = useMemo(() => sanitizeAvatarForgeState(state), [state]);
-  const normalizedHead = vrm.humanoid?.getNormalizedBoneNode("head") ?? null;
+  const normalizedHead = normalizedHeadForRig(vrm, rigRevision);
   const rawHead = vrm.humanoid?.getRawBoneNode("head") ?? null;
   // 두상은 머리 본이 지배하는 스킨 정점으로 잰다(A-01). 리그가 바뀔 때만 다시 잰다 — 얼굴형 배율은
   // 머리 본 스케일로 들어가 헤어가 자식으로 함께 따라간다.

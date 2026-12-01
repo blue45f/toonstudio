@@ -5,10 +5,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { buildStudioShadingAssistDraft } from "../studio-shading-assist";
 
-import {
-  resolveShadingLayerOutput,
-  StudioShadingAssistWiredPanel,
-} from "./StudioShadingAssistWiredPanel";
+import { resolveShadingLayerOutput } from "./studio-shading-assist-presets";
+import { StudioShadingAssistWiredPanel } from "./StudioShadingAssistWiredPanel";
 import {
   clampElevationDeg,
   describeLightDirectionKo,
@@ -21,6 +19,7 @@ import {
   type ShadingLightBallState,
 } from "./StudioShadingLightBallOverlay";
 
+import type { StudioShadingCommitOutcome, StudioShadingCommitRequest } from "./studio-shading-layer-commit-plan";
 import type { El } from "../studio-element-model";
 import type { StudioImageDataLike } from "../studio-filters";
 
@@ -185,93 +184,118 @@ describe("StudioShadingLightBallOverlay — 인터랙션 & 접근성", () => {
   });
 });
 
-describe("StudioShadingAssistWiredPanel — 3D 구면 볼륨·림라이트 라이브 커밋", () => {
+describe("StudioShadingLightBallOverlay — 형태 단추 숨김(modelToggle)", () => {
   afterEach(() => {
     cleanup();
   });
 
-  it("resolveShadingLayerOutput은 곱하기 단독일 때 마스크+multiply, 림라이트 활성 시 합성 레이어를 선택한다", () => {
+  it("modelToggle=false면 구면/방향광 단추를 숨기고 M 키를 무시한다(다른 키는 그대로)", () => {
+    const onChange = vi.fn();
+    render(<StudioShadingLightBallOverlay value={BASE_BALL_STATE} onChange={onChange} modelToggle={false} />);
+    expect(screen.queryByRole("button", { name: "방향광" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "광원 형태 선택" })).toBeNull();
+    const track = screen.getByTestId("shading-light-ball-track");
+    fireEvent.keyDown(track, { key: "m" });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(track, { key: "ArrowRight" });
+    expect(onChange).toHaveBeenCalledWith({ azimuthDeg: 330 });
+    expect(track.getAttribute("aria-valuetext")).not.toContain("구면 광원");
+  });
+});
+
+describe("StudioShadingAssistWiredPanel — 그림자·빛 레이어 두 장과 백업 합성(REA 9회차)", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  // 의도한 변경: 예전에는 림이 켜지면(기본값) 원본 위에 합성한 그림 전체 사본을 레이어로 넣었다.
+  it("림이 있으면 그림 사본 대신 그림자(곱하기 마스크)와 빛(빛 버퍼) 두 장으로 나눈다", () => {
     const source = makeSolidImage(12, 12, [220, 180, 150, 255]);
+    const names = { shadow: "캐릭터 자동 명암 · 그림자", light: "캐릭터 자동 명암 · 빛" };
     const multiplyOnly = buildStudioShadingAssistDraft(source, {
       blendMode: "multiply",
       shadingModel: "spherical-volume",
       rimLightStrength: 0,
+      lightLayer: true,
     });
-    expect(multiplyOnly.status).toBe("created");
-    if (multiplyOnly.status === "created") {
-      const resolved = resolveShadingLayerOutput(multiplyOnly, "캐릭터");
-      expect(resolved.layerBlendMode).toBe("multiply");
-      expect(resolved.clipBelow).toBe(true);
-      expect(resolved.imageData).toBe(multiplyOnly.mask);
-    }
+    if (multiplyOnly.status !== "created") throw new Error("초안 없음");
+    const plain = resolveShadingLayerOutput(multiplyOnly, source, names, true);
+    expect(plain.shadow.blendMode).toBe("multiply");
+    expect(plain.shadow.imageData).toBe(multiplyOnly.mask);
+    expect(plain.light).toBeNull();
 
     const withRim = buildStudioShadingAssistDraft(source, {
       blendMode: "multiply",
       shadingModel: "spherical-volume",
       rimLightStrength: 65,
       rimLightWidthPx: 2,
+      lightLayer: true,
     });
-    expect(withRim.status).toBe("created");
-    if (withRim.status === "created") {
-      const resolved = resolveShadingLayerOutput(withRim, "캐릭터");
-      expect(resolved.layerBlendMode).toBe("source-over");
-      expect(resolved.clipBelow).toBe(true);
-      expect(resolved.imageData).toBe(withRim.preview);
-      expect(resolved.layerName).toContain("림라이트");
-    }
+    if (withRim.status !== "created") throw new Error("초안 없음");
+    const resolved = resolveShadingLayerOutput(withRim, source, names, true);
+    expect(resolved.shadow.blendMode).toBe("multiply");
+    expect(resolved.shadow.imageData).toBe(withRim.mask);
+    expect(resolved.shadow.imageData).not.toBe(withRim.preview);
+    expect(resolved.light?.imageData).toBe(withRim.light);
+    expect(resolved.light?.name).toBe("캐릭터 자동 명암 · 빛");
   });
 
-  it("음영 레이어 만들기 클릭 시 실제 엔진으로 계산된 데이터 URL과 림라이트 통계를 호스트 콜백에 커밋한다", async () => {
-    const onPatch = vi.fn();
-    const onCreateShadingLayer = vi.fn(() => true);
+  it("명암 레이어 만들기는 그림자·빛 두 장을 커밋 한 번 요청으로 보내고(평면·실루엣은 출처 없음) 결과를 알린다", async () => {
+    const onCommitShading = vi.fn<(request: StudioShadingCommitRequest) => StudioShadingCommitOutcome>(() => ({ ok: true, kind: "layers" }));
     const decodeSource = vi.fn(async () => makeSolidImage(16, 16, [215, 175, 145, 255]));
     const encodePng = vi.fn(() => "data:image/png;base64,shaded-layer-output");
 
     render(
       <StudioShadingAssistWiredPanel
         selected={SAMPLE_IMAGE_EL}
-        onPatch={onPatch}
-        onCreateShadingLayer={onCreateShadingLayer}
+        onCommitShading={onCommitShading}
         decodeSource={decodeSource}
         encodePng={encodePng}
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "음영 레이어 만들기" }));
+    fireEvent.click(screen.getByRole("button", { name: "명암 레이어 만들기" }));
 
     await waitFor(() => {
-      expect(onCreateShadingLayer).toHaveBeenCalledTimes(1);
+      expect(onCommitShading).toHaveBeenCalledTimes(1);
     });
-    expect(onCreateShadingLayer).toHaveBeenCalledWith(
-      expect.objectContaining({
-        dataUrl: "data:image/png;base64,shaded-layer-output",
-        clipBelow: true,
-        shadingModel: "spherical-volume",
-        coverageRatio: expect.any(Number),
-        rimLightPixelCount: expect.any(Number),
-      }),
-    );
-    expect(screen.getByRole("status").textContent).toContain("새 음영 레이어를 만들었어요");
+    const request = onCommitShading.mock.calls[0]?.[0];
+    expect(request).toMatchObject({
+      kind: "layers",
+      targetId: "img-layer-1",
+      expectedSrc: SAMPLE_IMAGE_EL.src,
+      shadow: { dataUrl: "data:image/png;base64,shaded-layer-output", blendMode: "multiply", name: "주인공 밑색 자동 명암 · 그림자" },
+      light: { dataUrl: "data:image/png;base64,shaded-layer-output", name: "주인공 밑색 자동 명암 · 빛" },
+    });
+    expect(request && "provenance" in request).toBe(false);
+    expect(screen.getByRole("status").textContent).toContain("그림자·빛 레이어를 만들었어요");
   });
 
-  it("onCreateShadingLayer가 없으면 onPatch로 현재 레이어에 음영 결과를 커밋하고, 투명 소스는 거절 사유를 노출한다", async () => {
-    const onPatch = vi.fn();
+  it("바로 합성은 원본 백업 이름과 함께 bake 요청을 보내고, 투명 소스는 칠한 곳이 없다고 알린다", async () => {
+    const onCommitShading = vi.fn<(request: StudioShadingCommitRequest) => StudioShadingCommitOutcome>(() => ({ ok: true, kind: "bake" }));
     const decodeSource = vi.fn(async () => makeSolidImage(10, 10, [200, 180, 160, 255]));
     const encodePng = vi.fn(() => "data:image/png;base64,patched-shaded");
 
     const { unmount } = render(
       <StudioShadingAssistWiredPanel
         selected={SAMPLE_IMAGE_EL}
-        onPatch={onPatch}
+        onCommitShading={onCommitShading}
         decodeSource={decodeSource}
         encodePng={encodePng}
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "음영 적용하기" }));
+    fireEvent.click(screen.getByRole("button", { name: "현재 레이어에 바로 합성(원본은 숨긴 레이어로 남겨요)" }));
     await waitFor(() => {
-      expect(onPatch).toHaveBeenCalledWith({ src: "data:image/png;base64,patched-shaded" });
+      expect(onCommitShading).toHaveBeenCalledWith({
+        kind: "bake",
+        targetId: "img-layer-1",
+        expectedSrc: SAMPLE_IMAGE_EL.src,
+        bakedSrc: "data:image/png;base64,patched-shaded",
+        backupName: "자동 명암 전 원본",
+      });
     });
+    expect(screen.getByRole("status").textContent).toContain("원본은 숨긴 레이어로 남겼어요");
 
     unmount();
 
@@ -279,16 +303,32 @@ describe("StudioShadingAssistWiredPanel — 3D 구면 볼륨·림라이트 라�
     render(
       <StudioShadingAssistWiredPanel
         selected={SAMPLE_IMAGE_EL}
-        onPatch={vi.fn()}
-        onCreateShadingLayer={vi.fn()}
+        onCommitShading={vi.fn(() => ({ ok: true, kind: "layers" }) as const)}
         decodeSource={emptyDecode}
         encodePng={encodePng}
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "음영 레이어 만들기" }));
+    fireEvent.click(screen.getByRole("button", { name: "명암 레이어 만들기" }));
     await waitFor(() => {
-      expect(screen.getByRole("status").textContent).toContain("불투명");
+      expect(screen.getByRole("status").textContent).toContain("칠한 곳이 없어");
+    });
+  });
+
+  it("팀 소재 원본이면 바로 합성 단추를 숨기고, 커밋이 거절되면 사유를 알린다", async () => {
+    render(
+      <StudioShadingAssistWiredPanel
+        selected={SAMPLE_IMAGE_EL}
+        onCommitShading={vi.fn(() => ({ ok: false, reason: "refused" }) as const)}
+        destructiveEditDisabledReason="팀 소재"
+        decodeSource={vi.fn(async () => makeSolidImage(8, 8, [200, 180, 160, 255]))}
+        encodePng={vi.fn(() => "data:image/png;base64,x")}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: /현재 레이어에 바로 합성/u })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "명암 레이어 만들기" }));
+    await waitFor(() => {
+      expect(screen.getByRole("status").textContent).toContain("지금은 문서를 고칠 수 없어요");
     });
   });
 
@@ -296,7 +336,7 @@ describe("StudioShadingAssistWiredPanel — 3D 구면 볼륨·림라이트 라�
     render(
       <StudioShadingAssistWiredPanel
         selected={SAMPLE_IMAGE_EL}
-        onPatch={vi.fn()}
+        onCommitShading={vi.fn(() => ({ ok: true, kind: "layers" }) as const)}
         decodeSource={vi.fn(async () => makeSolidImage(8, 8, [200, 180, 160, 255]))}
       />,
     );
@@ -304,6 +344,8 @@ describe("StudioShadingAssistWiredPanel — 3D 구면 볼륨·림라이트 라�
     expect(screen.queryByTestId("studio-shading-light-ball-canvas-overlay")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "캔버스 광원 볼" }));
     expect(screen.getByTestId("studio-shading-light-ball-canvas-overlay")).toBeDefined();
+    // 패널 안 광원 볼은 형태 단추를 숨긴다(형태는 맨 위 "형태 읽기"가 정한다).
+    expect(screen.queryByRole("button", { name: "방향광" })).toBeNull();
 
     fireEvent.click(screen.getByLabelText("광원 볼 닫기"));
     expect(screen.queryByTestId("studio-shading-light-ball-canvas-overlay")).toBeNull();

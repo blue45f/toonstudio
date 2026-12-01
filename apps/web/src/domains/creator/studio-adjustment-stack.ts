@@ -331,6 +331,13 @@ function denseDataArray(value: unknown): DenseDataArrayResult {
   return { status: "accepted", values };
 }
 
+/** 스핀·줌 흐림 중심(0..100%) — 가운데(50)면 생략해 예전 기술자와 같은 blurFx 를 낸다. */
+function blurCenterParams(p: Readonly<Record<string, unknown>>): { centerX?: number; centerY?: number } {
+  const centerX = Math.min(100, Math.max(0, finiteNumber(p.centerX, 50)));
+  const centerY = Math.min(100, Math.max(0, finiteNumber(p.centerY, 50)));
+  return { ...(centerX !== 50 ? { centerX } : {}), ...(centerY !== 50 ? { centerY } : {}) };
+}
+
 function finiteNumber(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
@@ -618,6 +625,8 @@ export type StudioAdjustmentEntryFilterFields = {
     strength: number;
     radius: number;
     angle: number;
+    centerX?: number;
+    centerY?: number;
   };
   curve?: CurvePoint[];
   colorBalance?: ColorBalance;
@@ -783,6 +792,7 @@ export function studioAdjustmentOperationToFilterFields(
           strength: Math.min(100, Math.max(0, strength)),
           radius: Math.min(40, Math.max(1, radius)),
           angle: 0,
+          ...blurCenterParams(p),
         };
         break;
       }
@@ -794,6 +804,7 @@ export function studioAdjustmentOperationToFilterFields(
           strength: Math.min(100, Math.max(0, strength)),
           radius: Math.min(40, Math.max(1, radius)),
           angle: 0,
+          ...blurCenterParams(p),
         };
         break;
       }

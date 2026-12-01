@@ -579,6 +579,7 @@ export function StudioVrmPoserViewport({ h, presentation = "poser" }: {
                         config={propAttachments[propId]}
                         defaultPosition={propDef.position}
                         defaultScale={propDef.scale}
+                        rigRevision={proportionRigRevision}
                       />
                     );
                   })}
