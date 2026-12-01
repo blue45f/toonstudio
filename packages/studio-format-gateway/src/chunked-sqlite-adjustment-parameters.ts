@@ -1,6 +1,6 @@
 /**
  * `.clip` 색조 보정 설정 바이트(`FilterLayerInfo`의 머리 뒤)를 종류별 값으로 푼다. 보정은 적용하지 않는다. 사실의 출처는 설계 문서 3.10절에
- * 있다: 종류마다의 읽기 순서와 형은 CLIP STUDIO PAINT 5.1.5(macOS)의 종류별 읽기 함수를 Ghidra로 정적 분석해 알아냈고(R1), CELSYS 공식 샘플의
+ * 있다: 종류마다의 읽기 순서와 형은 CLIP STUDIO PAINT 5.1.5(macOS)의 종류별 읽기 함수를 정적 분석해 알아냈고(R1), CELSYS 공식 샘플의
  * 실제 설정(R0: 레벨 4, 톤 커브 3, 색상·채도·명도 7, 컬러 밸런스 2)과 맞춰 보았다. 칸의 뜻은 제3자 명세 S1의 검증 기록 V6b(MIT, 문서만)를
  * 따랐다. 디컴파일한 코드는 옮기지 않았고 아래 배치만 자체 표현으로 적었다.
  *
@@ -107,7 +107,7 @@ export function parseClipAdjustmentParameters(kind: ClipAdjustmentKind, settings
 }
 
 /**
- * 2값 트레이스 설정(R1: 읽기 함수 0x1027734ac, 쓰기 함수 0x10277324a). CSP는 주선 칸을 0이 아니면 있다고 읽고, 색 선 수만큼 목록을 잡는다(음수면
+ * 2값 트레이스 설정(R1: 읽기 함수, 쓰기 함수). CSP는 주선 칸을 0이 아니면 있다고 읽고, 색 선 수만큼 목록을 잡는다(음수면
  * 읽기가 실패한다).
  */
 function parseBinaryTrace(view: DataView): ClipAdjustmentParameters | string {

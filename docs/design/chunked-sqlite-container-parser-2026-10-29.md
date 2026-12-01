@@ -66,7 +66,7 @@ ToonStudio는 창작자가 보유한 Clip Studio Paint 문서(`.clip`)와 미리
 
 1. 선행 모듈 `csp-lippreview-tos-scan-skshaper.ts`는 `.clip`을 `CSFCHUNK` 매직으로 식별하고 SQLite
    페이로드를 `CHNKSQLi` 라벨 뒤 16바이트(라벨 8 + 길이 필드 8) 위치로 다룬다. 다만 그 테스트는 합성 스텁이며,
-   모듈 주석이 인용하는 REA/Ghidra 근거(`Planeswalker::PWDBSQLiteChunkRead` 등)는 이번 변경에서 재현하지 않았다.
+   모듈 주석이 인용하는 역공학 근거는 이번 변경에서 재현하지 않았다.
 2. SQLite 3 헤더 판정(페이지 크기·스키마 포맷·텍스트 인코딩)은 `csp-sut.ts`의 `inspectCspToolFile`이
    구현하고 테스트한다.
 

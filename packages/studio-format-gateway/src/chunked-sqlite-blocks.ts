@@ -9,8 +9,8 @@
  * - S1 nanikasheila/CLIP_STUDIO_PAINT_Format `docs/spec/04-raster.md` (MIT, 실제 파일 719개로 대조했다고 밝힘)
  * - S2 wamsoft/clipparse `docs/CLIP_FORMAT.md` (MIT, 실제 파일 4개 164,562블록으로 측정했다고 밝힘)
  * 이 파일이 따르는 `Attribute` 값 배치(특히 `BlockSize`의 앞 두 값)는 S2가 세부 튜플과 길이 산식까지 적었고 S1은 값 개수를 적지 않아 직접
- * 대조할 수 없다. 구현은 S2의 측정 산식을 따른다. `InitColor`와 꼬리 절은 12차 개정에서 CLIP STUDIO PAINT 5.1.5(macOS)의 읽기 함수를 Ghidra로
- * 정적 분석한 배치(R1, 함수 주소는 아래)를 따른다. 디컴파일한 코드는 옮기지 않았다. S3(Inochi2D/clip-d)는 컨테이너 틀만 다룬다.
+ * 대조할 수 없다. 구현은 S2의 측정 산식을 따른다. `InitColor`와 꼬리 절은 12차 개정에서 CLIP STUDIO PAINT 5.1.5(macOS)의 읽기 함수를
+ * 정적 분석한 배치(R1)를 따른다. 디컴파일한 코드는 옮기지 않았다. S3(Inochi2D/clip-d)는 컨테이너 틀만 다룬다.
  * 문서 `docs/design/chunked-sqlite-document-reader-secondary-spec-2026-10-29.md`에 항목별 교차 확인 표가 있다. 이 구현은 그 문서의
  * 사실만 자체 표현으로 옮겼고 어느 쪽의 코드도 옮기지 않았다.
  *
@@ -18,17 +18,17 @@
  * - `Offscreen.Attribute`: `u32 16, u32 len(Parameter 절), u32 len(InitColor 절), u32 len(BlockSize 절)` 다음에 세 절이 이어진다. 각 절은
  *   `u32 9`(이름 글자 수), UTF-16BE 이름 9글자(18바이트), 값 열(u32 BE)이다. 이름은 `Parameter`, `InitColor`, `BlockSize`.
  *   - Parameter 값: 폭, 높이, 가로 블록 수, 세로 블록 수, 이어서 네 개씩 묶음 네 개. 첫 묶음 = (채널 순서, 1, 채널 수, 바이트 코드).
- *   - InitColor 값(12차 개정, R1: CSP 5.1.5의 읽기 함수 0x1039fac2c): 머리 크기(20, 그 칸부터 센다), 초기화 여부, 알파 값, 채널 값 개수,
+ *   - InitColor 값(12차 개정, R1: CSP 5.1.5의 읽기 함수): 머리 크기(20, 그 칸부터 센다), 초기화 여부, 알파 값, 채널 값 개수,
  *     채널 값 크기(4), 그리고 머리 뒤에 채널 값 크기 간격으로 채널 값들.
  *   - BlockSize 값: 12, 블록 수, 채널 수, 블록마다 레코드 전체 바이트 수.
  * - 외부 청크의 데이터 영역(컨테이너의 `u64 data_size` 뒤): 블록 레코드가 가로 우선(왼쪽 위부터)으로 이어지고 그 뒤에 `BlockStatus`,
  *   `BlockCheckSum` 절이 붙는다. 레코드 = `u32 레코드 길이(자신 포함), u32 19, UTF-16BE "BlockDataBeginChunk", u32 번호, u32 해제 후 크기,
  *   u32 256, u32 256, u32 데이터 있음` + (있으면 `u32 압축 길이+4, u32 **LE** 압축 길이, zlib 스트림`) + `u32 17, UTF-16BE "BlockDataEndChunk"`.
  *   데이터가 없으면 104바이트, 있으면 압축 길이 + 112바이트.
- * - 꼬리 절(12차 개정, R1: 0x1039f8dc6): 이름(`u32 글자 수` + UTF-16BE) 뒤에 `u32 머리 크기`(12, 그 칸부터 센다), `u32 값 수`, `u32 값 크기`(4)와
+ * - 꼬리 절(12차 개정, R1): 이름(`u32 글자 수` + UTF-16BE) 뒤에 `u32 머리 크기`(12, 그 칸부터 센다), `u32 값 수`, `u32 값 크기`(4)와
  *   값들. `BlockStatus`가 먼저, `BlockCheckSum`이 다음이고 둘 다 빠질 수 있다. CSP는 `BlockStatus`를 읽지 못하면 체크섬도 쓰지 않는다.
  * - `BlockCheckSum`(12차 개정): 블록마다 `u32le 압축 길이`와 zlib 바이트(곧 `u32 압축 길이+4` 칸 뒤의 그 길이만큼)의 Adler-32이고 데이터 없는
- *   블록은 0이다. S1이 적은 식이 R0의 데이터 블록 128,895개와 모두 맞았다. CSP의 레코드 읽기 함수(0x103a1133e)는 값이 0이 아니면 계산해 비교하고,
+ *   블록은 0이다. S1이 적은 식이 R0의 데이터 블록 128,895개와 모두 맞았다. CSP의 레코드 읽기 함수는 값이 0이 아니면 계산해 비교하고,
  *   다르면 그 블록의 데이터를 버리고 불러오기 결과에 오류를 남긴다. 이 판도 맞지 않는 블록은 데이터 없는 블록으로 다룬다.
  * - 해제 후 블록(256x256): 색 `0x21`은 알파 평면 65,536바이트(행 우선) 뒤에 BGRA 262,144바이트(4번째 바이트는 쓰지 않음, 직선 알파),
  *   회색 `0x11` 8비트는 알파 평면 뒤에 회색 평면, 마스크 `0x01`은 한 평면이다. 1비트(회색 `0x11` 바이트 코드 1, 알파 행 32바이트인 마스크)는
@@ -36,7 +36,7 @@
  *   상위 비트 우선이면 바이트 안과 비슷하고 하위 비트 우선이면 약 13배였다). 회색 1비트는 알파 평면 뒤에 값 평면이 오고 값 0이 검정이다
  *   (R0 실측: 단색 레이어의 불투명 픽셀 1억여 개 가운데 90%가 값 0, 선화는 대부분 검은 잉크다). 명세 하나가 알파를 4x4 슈퍼픽셀로 "접는다"고 적은 것은
  *   같은 바이트를 다른 모양의 배열로 본 서술이며 메모리 순서는 행 우선 평면과 같다(두 명세를 맞춰 확인했다).
- * - 데이터 없는 블록(12차 개정, R1: CSP의 블록 초기화 함수 0x1039f28e2와 그 호출부 0x1039f6bca): 초기화 여부가 꺼져 있으면 0으로 두고, 켜져
+ * - 데이터 없는 블록(12차 개정, R1: CSP의 블록 초기화 함수와 그 호출부): 초기화 여부가 꺼져 있으면 0으로 두고, 켜져
  *   있으면 알파(마스크) 평면은 알파 값의 상위 바이트로, 색·회색 평면은 채널 값(메모리 채널 순서: 색은 B·G·R·X, 회색은 하나)의 상위 바이트로
  *   채운다. 값은 32비트로 펼쳐 저장한다(0x80808080 = 128). 채널 값 개수가 채널 수와 다르면 색 평면은 채우지 않는다(0). 1비트 평면도 그 바이트로
  *   채우므로 0x00·0xFF가 아닌 값은 8픽셀마다 되풀이되는 무늬가 된다. 11차 개정까지는 알파 값을 RGBA 묶음으로 읽었다(S2의 해석. R0에서 0xFFFFFFFF만
@@ -76,7 +76,7 @@ export const CLIP_BLOCK_LIMITS: ClipBlockLimits = Object.freeze({
   maxPixels: 134_217_728,
 });
 
-/** `Offscreen.Attribute`의 `InitColor`(R1: CSP의 읽기 함수 0x1039fac2c와 블록 초기화 함수 0x1039f28e2). */
+/** `Offscreen.Attribute`의 `InitColor`(R1: CSP의 읽기 함수와 블록 초기화 함수). */
 export interface ClipOffscreenInitColor {
   /** 초기화 여부. 꺼져 있으면 데이터 없는 블록은 0(투명, 마스크는 가림)이다. */
   readonly initialized: boolean;
@@ -167,7 +167,7 @@ function readSection(
 const INIT_COLOR_HEADER_BYTES = 20;
 
 /**
- * `InitColor` 절의 값을 CSP의 읽기 함수(0x1039fac2c)처럼 읽는다: 머리 다섯 칸을 차례로 읽고, 채널 값은 머리 크기 칸에서 머리 크기만큼 뒤부터
+ * `InitColor` 절의 값을 CSP의 읽기 함수처럼 읽는다: 머리 다섯 칸을 차례로 읽고, 채널 값은 머리 크기 칸에서 머리 크기만큼 뒤부터
  * 채널 값 크기 간격으로 읽는다. 채널 값이 절 밖으로 나가면 던진다(CSP는 확인하지 않는다). 절이 남는 것은 CSP처럼 받아들인다.
  */
 function parseInitColor(view: DataView, section: { readonly valuesOffset: number; readonly valueCount: number }): ClipOffscreenInitColor {
@@ -287,7 +287,7 @@ export interface ClipBlockRecord {
 const TRAILER_HEADER_BYTES = 12;
 
 /**
- * 레코드 뒤 꼬리 절에서 블록별 체크섬을 읽는다(R1: CSP의 꼬리 읽기 함수 0x1039f8dc6). `BlockStatus`가 먼저 와야 `BlockCheckSum`을 받는다(CSP는
+ * 레코드 뒤 꼬리 절에서 블록별 체크섬을 읽는다(R1: CSP의 꼬리 읽기 함수). `BlockStatus`가 먼저 와야 `BlockCheckSum`을 받는다(CSP는
  * `BlockStatus`를 읽지 못하면 체크섬도 버린다). 절이 없거나 모양이 맞지 않으면 null이다(CSP도 이때 알리지 않고 검사하지 않는다). 값은 블록 수만큼만
  * 읽는다(값 수가 커도 큰 배열을 만들지 않는다).
  */
@@ -453,7 +453,7 @@ export const CLIP_RECORD_COST_BYTES = 1024;
 const COLOR_PLANE_BITS = 0x170;
 
 /**
- * 데이터 없는 블록을 채우는 8비트 값(R1: 0x1039f28e2): 알파 평면 바이트와 색·회색 평면 바이트들(메모리 채널 순서). 초기화가 꺼져 있으면 0이고,
+ * 데이터 없는 블록을 채우는 8비트 값(R1): 알파 평면 바이트와 색·회색 평면 바이트들(메모리 채널 순서). 초기화가 꺼져 있으면 0이고,
  * 채널 값 개수가 채널 수와 다르면 색 평면은 채우지 않는다(null = 0).
  */
 function initialFill(attribute: ClipOffscreenAttribute): { readonly alpha: number; readonly color: readonly number[] | null } {

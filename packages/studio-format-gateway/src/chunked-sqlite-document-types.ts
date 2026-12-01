@@ -291,19 +291,19 @@ export interface ClipLayer {
   readonly visible: boolean;
   /** 자신과 모든 조상 폴더가 보이는지. */
   readonly effectiveVisible: boolean;
-  /** `Layer.LayerVisibility` 원본 값(비트 0 표시, 비트 1 마스크 사용, 비트 2 자 표시. CSP `SetVisible`·`SetLayerMaskVisible`·`SetRulerVisible`). */
+  /** `Layer.LayerVisibility` 원본 값(비트 0 표시, 비트 1 마스크 사용, 비트 2 자 표시. CSP 내부 함수). */
   readonly visibilityRaw: number;
-  /** `LayerLock` 비트 0(편집 잠금, CSP `IsLockedThis`). */
+  /** `LayerLock` 비트 0(편집 잠금, CSP 내부 함수). */
   readonly editLocked: boolean;
-  /** `LayerLock` 비트 4(투명 픽셀 잠금, CSP `SetAlphaLock`). */
+  /** `LayerLock` 비트 4(투명 픽셀 잠금, CSP 내부 함수). */
   readonly transparencyLocked: boolean;
-  /** `LayerLock` 비트 5(위치 잠금, CSP `SetMoveLock`, 19차 개정). */
+  /** `LayerLock` 비트 5(위치 잠금, CSP 내부 함수, 19차 개정). */
   readonly positionLocked: boolean;
-  /** `LayerLock` 비트 6(화상 픽셀 잠금, CSP `SetImageLock`, 19차 개정). */
+  /** `LayerLock` 비트 6(화상 픽셀 잠금, CSP 내부 함수, 19차 개정). */
   readonly imageLocked: boolean;
   /** `Layer.LayerLock` 원본 값(CSP는 비트 0·4·5·6만 쓴다. 설계 문서 3.3절). */
   readonly lockRaw: number;
-  /** 아래 레이어에 클리핑되는지(`LayerClip` 비트 0, CSP `IsBelowClip`). */
+  /** 아래 레이어에 클리핑되는지(`LayerClip` 비트 0, CSP 내부 함수). */
   readonly clipToBelow: boolean;
   /** `Layer.LayerFolder` 원본 값(비트 0 = 폴더, 비트 4 = 접힘). */
   readonly folderFlags: number;
@@ -453,7 +453,7 @@ export interface ClipLayerEffects {
     readonly averageDensity: number | null;
   } | null;
   /**
-   * 테두리 효과의 종류와 수채 경계 설정(`EffectWaterEdge`, 16차 개정). 칸 이름은 CSP의 접근 함수 이름(`GetEdgeWaterRadius`·`AlphaPower`·
+   * 테두리 효과의 종류와 수채 경계 설정(`EffectWaterEdge`, 16차 개정). 칸 이름은 CSP의 접근 함수 이름(CSP 내부 함수·`AlphaPower`·
    * `ValuePower`·`BlurPower`·`Style`·`Strength`·`Vividness`, 19차 개정)과 맞는다. 절이 40바이트보다 짧거나 없으면 null.
    */
   readonly waterEdge: {

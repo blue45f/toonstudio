@@ -105,7 +105,7 @@ export const CLIP_BY_DESIGN_UNSUPPORTED_CODES: ReadonlySet<string> = new Set([
   "clip-layer-frame-mask-not-stored",
 ]);
 
-/** `LayerLock` 비트(R1: CSP `PWLayer`의 `IsLockedThis`·`SetAlphaLock`·`SetMoveLock`·`SetImageLock`): 편집, 투명 픽셀, 위치, 화상 픽셀 잠금. */
+/** `LayerLock` 비트(R1: CSP 내부 함수): 편집, 투명 픽셀, 위치, 화상 픽셀 잠금. */
 const LOCK_EDIT_BIT = 0x1;
 const LOCK_TRANSPARENCY_BIT = 0x10;
 const LOCK_POSITION_BIT = 0x20;
@@ -460,7 +460,7 @@ function buildLayer(
     positionLocked: (row.lock & LOCK_POSITION_BIT) !== 0,
     imageLocked: (row.lock & LOCK_IMAGE_BIT) !== 0,
     lockRaw: row.lock,
-    // CSP의 `IsBelowClip`처럼 비트 0만 본다(R0의 값은 0·1뿐이었다).
+    // CSP의 내부 함수처럼 비트 0만 본다(R0의 값은 0·1뿐이었다).
     clipToBelow: (row.clip & 1) !== 0,
     folderFlags: row.folder,
     folderCollapsed: (row.folder & FOLDER_COLLAPSED_BITS) === FOLDER_COLLAPSED_BITS,
