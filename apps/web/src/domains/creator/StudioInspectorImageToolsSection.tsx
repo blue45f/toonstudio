@@ -230,8 +230,8 @@ export function StudioInspectorSelectedImageTools({
                             patchEl(selected.id, { fillReference: !selected.fillReference } as Partial<El>);
                             setAdvancedFillStatus(
                               selected.fillReference
-                                ? "채우기 참조 지정을 해제했습니다."
-                                : "이 래스터를 채우기 참조 선화로 지정했습니다.",
+                                ? "채우기 참조를 해제했어요."
+                                : "이 래스터를 채우기 참조 선화로 지정했어요.",
                             );
                           }
                         }}
@@ -326,7 +326,7 @@ export function StudioInspectorSelectedImageTools({
                               role="status"
                               className="rounded-lg border border-line bg-card/50 px-3 py-2 text-xs text-fg-3"
                             >
-                              검증된 이미지 바이트를 준비하는 중입니다.
+                              검증된 이미지 데이터를 준비하는 중이에요.
                             </p>
                           )}
                           {!selectedWorkAssetDestructiveEditReason ? (

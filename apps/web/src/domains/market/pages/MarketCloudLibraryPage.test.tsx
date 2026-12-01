@@ -82,9 +82,9 @@ describe("account library page behavior", () => {
 
   it("shows active and archived empty states and refreshes the current view", async () => {
     render(view());
-    expect(await screen.findByText("소장한 에셋이 없어요")).toBeTruthy();
+    expect(await screen.findByText("소장한 소재가 없어요")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "보관됨" }));
-    expect(await screen.findByText("보관된 에셋이 없어요")).toBeTruthy();
+    expect(await screen.findByText("보관된 소재가 없어요")).toBeTruthy();
     expect(api.list).toHaveBeenLastCalledWith({ view: "archived", limit: 50 }, expect.any(AbortSignal));
     fireEvent.click(screen.getByRole("button", { name: "새로고침" }));
     await waitFor(() => expect(api.list).toHaveBeenCalledTimes(3));
@@ -103,7 +103,7 @@ describe("account library page behavior", () => {
     const heading = await screen.findByRole("heading", { name: "업데이트 에셋" });
     const card = within(heading.closest("li")!);
     expect(card.getByText("계정 이력 · 설치 확인 1.0.0 → 최신 2.0.0")).toBeTruthy();
-    expect(card.getByRole("link", { name: "3D 에셋 라이브러리 열기" }).getAttribute("href"))
+    expect(card.getByRole("link", { name: "3D 소재 라이브러리 열기" }).getAttribute("href"))
       .toContain("123e4567-e89b-42d3-a456-426614174002");
     expect(screen.getByText("계정 이력 · Studio v2.0.0 설치 확인")).toBeTruthy();
     expect(screen.getByText("계정 이력 · 확인된 Studio 설치 없음")).toBeTruthy();
@@ -222,7 +222,7 @@ describe("account library page behavior", () => {
     fireEvent.click(screen.getByRole("button", { name: "더 보기" }));
     const nextSignal = api.list.mock.lastCall![1] as AbortSignal;
     fireEvent.click(screen.getByRole("tab", { name: "보관됨" }));
-    expect(await screen.findByText("보관된 에셋이 없어요")).toBeTruthy();
+    expect(await screen.findByText("보관된 소재가 없어요")).toBeTruthy();
     await act(async () => next.resolve(page([item("늦은 소장")])));
     expect(nextSignal.aborted).toBe(true);
     expect(screen.queryByText("늦은 소장")).toBeNull();
@@ -239,13 +239,13 @@ describe("account library page behavior", () => {
     expect(button).toHaveProperty("disabled", true);
     expect(api.archive).toHaveBeenCalledWith(asset.id, true);
     await act(async () => pending.resolve({ changed: true }));
-    expect(await screen.findByText("소장한 에셋이 없어요")).toBeTruthy();
+    expect(await screen.findByText("소장한 소재가 없어요")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("소장 권한과 로컬 설치는 유지");
     api.list.mockResolvedValueOnce(page([{ ...asset, membership: "archived", archivedAt: "2026-09-07T00:00:00Z" }]));
     fireEvent.click(screen.getByRole("tab", { name: "보관됨" }));
     fireEvent.click(await screen.findByRole("button", { name: "소장 목록으로 복원" }));
     expect(api.archive).toHaveBeenLastCalledWith(asset.id, false);
-    expect(await screen.findByText("보관된 에셋이 없어요")).toBeTruthy();
+    expect(await screen.findByText("보관된 소재가 없어요")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toContain("소장 목록으로 복원");
   });
 
@@ -270,7 +270,7 @@ describe("account library page behavior", () => {
     fireEvent.click(await screen.findByRole("button", { name: "목록에서 보관" }));
     api.session.mockReturnValue(authenticated("account-b"));
     rendered.rerender(view());
-    expect(await screen.findByText("소장한 에셋이 없어요")).toBeTruthy();
+    expect(await screen.findByText("소장한 소재가 없어요")).toBeTruthy();
     await act(async () => pending.resolve({ changed: true }));
     expect(screen.queryByText(/계정 라이브러리의 보관 목록으로 이동/u)).toBeNull();
     expect(api.list).toHaveBeenCalledTimes(2);
@@ -282,7 +282,7 @@ describe("library exploration and recovery", () => {
     api.list.mockResolvedValue(page([item("잉크 BRUSH"), item("배경")], "more"));
     render(view());
     await screen.findByRole("heading", { name: "잉크 BRUSH" });
-    fireEvent.change(screen.getByRole("searchbox", { name: "내 에셋 검색" }), {
+    fireEvent.change(screen.getByRole("searchbox", { name: "내 소재 검색" }), {
       target: { value: `${"잉크".normalize("NFD")} ＢＲＵＳＨ 2.0.0` },
     });
     expect(screen.getByRole("heading", { name: "잉크 BRUSH" })).toBeTruthy();
@@ -290,7 +290,7 @@ describe("library exploration and recovery", () => {
     expect(screen.getByText(/불러온 2개 중 1개 표시/u)).toBeTruthy();
     expect(api.list).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole("button", { name: "목록 보기" }));
-    expect(screen.getByRole("list", { name: "내 에셋 목록" }).className).toContain("--list");
+    expect(screen.getByRole("list", { name: "내 소재 목록" }).className).toContain("--list");
     expect(api.list).toHaveBeenCalledTimes(1);
   });
 
@@ -298,8 +298,8 @@ describe("library exploration and recovery", () => {
     api.list.mockResolvedValueOnce(page([item("먼저 불러온 에셋")], "next-page"));
     render(view());
     await screen.findByRole("heading", { name: "먼저 불러온 에셋" });
-    fireEvent.change(screen.getByRole("searchbox", { name: "내 에셋 검색" }), { target: { value: "다음" } });
-    expect(screen.getByRole("heading", { name: /불러온 에셋에서 일치/u })).toBeTruthy();
+    fireEvent.change(screen.getByRole("searchbox", { name: "내 소재 검색" }), { target: { value: "다음" } });
+    expect(screen.getByRole("heading", { name: /불러온 소재에서 일치/u })).toBeTruthy();
     api.list.mockResolvedValueOnce(page([item("다음 페이지의 에셋")]));
     fireEvent.click(screen.getByRole("button", { name: "더 보기" }));
     expect(await screen.findByRole("heading", { name: "다음 페이지의 에셋" })).toBeTruthy();
@@ -311,17 +311,17 @@ describe("library exploration and recovery", () => {
     api.list.mockResolvedValue(page([item("사용 가능한 소재"), removed]));
     render(view());
     await screen.findByRole("heading", { name: "비공개 소재" });
-    fireEvent.change(screen.getByRole("combobox", { name: "에셋 상태" }), { target: { value: "unavailable" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "소재 상태" }), { target: { value: "unavailable" } });
     expect(screen.getByRole("heading", { name: "비공개 소재" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "사용 가능한 소재" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "필터 초기화" }));
-    fireEvent.change(screen.getByRole("combobox", { name: "에셋 상태" }), { target: { value: "updates" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "소재 상태" }), { target: { value: "updates" } });
     expect(screen.getByRole("heading", { name: /일치하는 소재를 찾지/u })).toBeTruthy();
   });
 
   it("uses roving tabs with arrow, Home and End keyboard navigation", async () => {
     render(view());
-    await screen.findByText("소장한 에셋이 없어요");
+    await screen.findByText("소장한 소재가 없어요");
     const active = screen.getByRole("tab", { name: "소장" });
     const archived = screen.getByRole("tab", { name: "보관됨" });
     expect(active.tabIndex).toBe(0);
@@ -340,7 +340,7 @@ describe("library exploration and recovery", () => {
     api.list.mockResolvedValueOnce(page([asset])).mockResolvedValueOnce(page()).mockResolvedValueOnce(page([asset]));
     render(view());
     fireEvent.click(await screen.findByRole("button", { name: "목록에서 보관" }));
-    await screen.findByText("소장한 에셋이 없어요");
+    await screen.findByText("소장한 소재가 없어요");
     fireEvent.click(screen.getByRole("button", { name: "방금 작업 실행 취소" }));
     expect(await screen.findByRole("heading", { name: "되돌릴 소재" })).toBeTruthy();
     expect(api.archive).toHaveBeenLastCalledWith(asset.id, false);
@@ -351,11 +351,11 @@ describe("library exploration and recovery", () => {
     api.list.mockResolvedValueOnce(page([item("A의 소재")]));
     const rendered = render(view());
     fireEvent.click(await screen.findByRole("button", { name: "목록에서 보관" }));
-    await screen.findByText("소장한 에셋이 없어요");
+    await screen.findByText("소장한 소재가 없어요");
     expect(screen.getByRole("button", { name: "방금 작업 실행 취소" })).toBeTruthy();
     api.session.mockReturnValue(authenticated("account-b"));
     rendered.rerender(view());
-    await screen.findByText("소장한 에셋이 없어요");
+    await screen.findByText("소장한 소재가 없어요");
     expect(screen.queryByRole("button", { name: "방금 작업 실행 취소" })).toBeNull();
     expect(api.archive).toHaveBeenCalledTimes(1);
   });
@@ -367,7 +367,7 @@ describe("archive receipt integrity", () => {
     api.archive.mockResolvedValueOnce({ changed: false });
     render(view());
     fireEvent.click(await screen.findByRole("button", { name: "목록에서 보관" }));
-    expect(await screen.findByText("이미 요청한 상태입니다. 최신 목록을 다시 확인했습니다.")).toBeTruthy();
+    expect(await screen.findByText("이미 요청한 상태예요. 최신 목록을 다시 확인했어요.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "방금 작업 실행 취소" })).toBeNull();
     expect(api.archive).toHaveBeenCalledTimes(1);
   });
@@ -382,7 +382,7 @@ describe("계정 라이브러리에서 원래 원고로 복귀", () => {
       district: campusDistrict("market"), mode: "task", privacyMode: false, privacySensitive: false,
       returnHref: "/studio/p/project-a/d/document-b?pageId=page-c", setMode: vi.fn(), setPrivacyMode: vi.fn(),
     }}>{view()}</CampusContext.Provider>);
-    const link = await screen.findByRole("link", { name: "3D 에셋 라이브러리 열기" });
+    const link = await screen.findByRole("link", { name: "3D 소재 라이브러리 열기" });
     const target = new URL(link.getAttribute("href") ?? "", "https://example.test");
     expect(target.pathname).toBe("/studio/p/project-a/d/document-b");
     expect(target.searchParams.get("pageId")).toBe("page-c");
@@ -423,7 +423,7 @@ describe("계정 라이브러리에서 원래 원고로 복귀", () => {
     expect(screen.getByRole("link", { name: "구매·영수증 내역" }).getAttribute("href")).toBe("/market/orders");
     expect(screen.getByText(/소장 당시 대비 새 릴리스 \(v1\.0\.0 → v2\.0\.0\)/u)).toBeTruthy();
 
-    const newerToggle = screen.getByRole("button", { name: /새 릴리스 있는 에셋만/u });
+    const newerToggle = screen.getByRole("button", { name: /새 릴리스 있는 소재만/u });
     expect(newerToggle.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(newerToggle);
     expect(newerToggle.getAttribute("aria-pressed")).toBe("true");

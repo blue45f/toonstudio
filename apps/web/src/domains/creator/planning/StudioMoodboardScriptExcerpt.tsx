@@ -38,7 +38,7 @@ export function StudioMoodboardScriptExcerpt({ projectId, from, to, chapter, onA
   useEffect(() => { latest.current = { chapter, onAppend }; }, [chapter, onAppend]);
   const reason = loading ? r3c04StatusText("studio.r3c04Status.planning.projectMoodboard.checkingCards", "카드 연결을 확인하는 중…") : failed ? r3c04StatusText("studio.r3c04Status.planning.projectMoodboard.loadFailed", "무드보드를 불러올 수 없어요.") : !text ? "이 작품에서 카드 연결을 찾을 수 없어요. 아이디어 보드에서 다시 선택해 주세요."
     : chapter.status === "locked" ? "확정한 회차예요. 초안 회차를 선택한 뒤 추가해 주세요."
-    : appended ? "이 회차 끝에 카드 내용이 있습니다."
+    : appended ? "이 회차 끝에 카드 내용이 있어요."
     : next.length > 120000 ? "대본 글자 수를 초과해요. 다른 회차를 선택해 주세요." : "";
   return <section aria-label="아이디어 보드에서 가져온 카드" className="my-3 rounded-xl border border-line bg-panel p-3">
     <h3 className="text-sm font-semibold">연결한 카드에서 가져오기</h3>

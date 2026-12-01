@@ -192,7 +192,7 @@ export function StudioVrmHairTransplantPanel({
             ? err.message
             : isEn
               ? "Transplant failed."
-              : "이식 실행에 실패했습니다.",
+              : "이식 실행에 실패했어요.",
         );
         return;
       }
@@ -278,12 +278,12 @@ export function StudioVrmHairTransplantPanel({
           </div>
           <p className="text-xs text-fg-2">
             {pick(
-              hasLiveVrms ? "연결된 도너·타깃 VRM에 헤어 메시 정렬, 본 웨이트 재매핑, MToon 색조 보정을 적용합니다. 아래 프리셋은 계획 계산용입니다." : "내장 도너·타깃 프리셋으로 헤어 정렬·본 웨이트·색조 보정 계획을 계산합니다. 3D 씬에는 반영하지 않습니다.",
+              hasLiveVrms ? "연결된 도너·타깃 VRM에 헤어 메시 정렬, 본 웨이트 재매핑, MToon 색조 보정을 적용해요. 아래 프리셋은 계획 계산용이에요." : "내장 도너·타깃 프리셋으로 헤어 정렬·본 웨이트·색조 보정 계획을 계산해요. 3D 씬에는 반영하지 않아요.",
               hasLiveVrms ? "Applies hair alignment, skin weights, and MToon color tuning to the connected VRMs. Presets below are for planning." : "Calculates alignment, skin-weight, and color plans from built-in presets. No 3D scene is changed.",
             )}
           </p>
           <p data-testid="vrm-hair-physics-status" className="text-xs text-fg-2">
-            {pick("본 웨이트와 체인 구성까지 지원합니다. SpringBone 물리 업데이트는 연결되지 않았습니다.", "Supports skin weights and bone-chain construction. SpringBone physics updates are not connected.")}
+            {pick("본 웨이트와 체인 구성까지 지원해요. SpringBone 물리 업데이트는 연결되지 않았어요.", "Supports skin weights and bone-chain construction. SpringBone physics updates are not connected.")}
           </p>
         </div>
 

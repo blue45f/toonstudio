@@ -185,7 +185,7 @@ export default function StudioShareAndInviteDialog({
               </h2>
               <p className="truncate text-xs text-fg-2">
                 {documentTitle.trim() || bt("제목 없는 원고", "Untitled draft")} ·{" "}
-                {bt("팀 연결과 직무 권한을 한 창에서 설정합니다", "Configure team link, role access, and export in one place")}
+                {bt("팀 연결과 직무 권한을 한 창에서 설정해요", "Configure team link, role access, and export in one place")}
               </p>
             </div>
           </div>
@@ -319,7 +319,7 @@ export default function StudioShareAndInviteDialog({
               </strong>
               <p className="mt-1 text-[0.72rem] leading-5 text-fg-2">
                 {bt(
-                  `현재 열린 댓글 ${openCommentCount}건 · 워터마크 보호 검수 링크를 복사합니다.`,
+                  `현재 열린 댓글 ${openCommentCount}건 · 워터마크 보호 검수 링크를 복사해요.`,
                   `${openCommentCount} open comments · copy watermarked review link.`,
                 )}
               </p>
@@ -351,7 +351,7 @@ export default function StudioShareAndInviteDialog({
               </strong>
               <p className="mt-1 text-[0.72rem] leading-5 text-fg-2">
                 {bt(
-                  "세로 스크롤 자동 분할 PNG, 레이어 보존 PSD 출고 또는 통합 협업 허브로 이동합니다.",
+                  "세로 스크롤 자동 분할 PNG, 레이어 보존 PSD 출고 또는 통합 협업 허브로 이동해요.",
                   "Export sliced PNG / layered PSD or open the 5-pillar collaboration hub.",
                 )}
               </p>
@@ -392,8 +392,8 @@ export default function StudioShareAndInviteDialog({
           {copiedKind ? (
             <p role="status" className="rounded-xl border border-success/35 bg-success-soft/20 px-3 py-2 text-xs font-bold text-success">
               {copiedKind === "team"
-                ? bt("팀 + 원고 통합 초대 링크가 준비되었습니다.", "Unified team + draft invite link is ready.")
-                : bt("외부 PD 전용 워터마크 검수 링크가 준비되었습니다.", "Watermarked external PD review link is ready.")}
+                ? bt("팀 + 원고 통합 초대 링크가 준비됐어요.", "Unified team + draft invite link is ready.")
+                : bt("외부 PD 전용 워터마크 검수 링크가 준비됐어요.", "Watermarked external PD review link is ready.")}
             </p>
           ) : null}
         </div>

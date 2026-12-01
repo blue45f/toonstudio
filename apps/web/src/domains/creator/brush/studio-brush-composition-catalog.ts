@@ -293,7 +293,7 @@ export function planStudioBrushComposition(input: {
       continue;
     }
     if (selected.slot !== slot) {
-      issues.push(issue(`slot-${slot}`, "error", "노드 슬롯 불일치", `${selected.label}은 ${selected.slot} 슬롯용입니다.`));
+      issues.push(issue(`slot-${slot}`, "error", "노드 슬롯 불일치", `${selected.label}은 ${selected.slot} 슬롯용이에요.`));
       continue;
     }
     nodes.push(selected);
@@ -304,16 +304,16 @@ export function planStudioBrushComposition(input: {
     rightsFlags.noncommercial ||= selected.rights === "noncommercial";
     rightsFlags.privateGrant ||= selected.rights === "private-grant";
     if (!supportsFamily(selected, input.family)) {
-      issues.push(issue(`family-${slot}`, "warning", "현재 캐리어와 실험적 조합", `${selected.label}은 ${input.family} 계열의 기본 검증 범위 밖입니다.`));
+      issues.push(issue(`family-${slot}`, "warning", "현재 캐리어와 실험적 조합", `${selected.label}은 ${input.family} 계열의 기본 검증 범위 밖이에요.`));
     }
     if (selected.integration === "lab") {
-      issues.push(issue(`lab-${slot}`, "info", `${selected.label}은 Lab 노드`, "그래프와 권리는 저장되지만 제품 픽셀 경로 승격 전에는 비교·연구 용도입니다."));
+      issues.push(issue(`lab-${slot}`, "info", `${selected.label}은 Lab 노드`, "그래프와 권리는 저장되지만 제품 픽셀 경로 승격 전에는 비교·연구 용도예요."));
     }
   }
 
   const c = composition;
   if (c.pigment === "inkwash-optical-density" && c.physics !== "inkwash-fluid") {
-    issues.push(issue("inkwash-authority", "error", "Inkwash 색상에는 Inkwash 유체가 필요", "광학 밀도 모델과 이동·고정 안료 필드는 같은 authority여야 합니다."));
+    issues.push(issue("inkwash-authority", "error", "Inkwash 색상에는 Inkwash 유체가 필요", "광학 밀도 모델과 이동·고정 안료 필드는 같은 authority여야 해요."));
   }
   if (c.physics === "inkwash-fluid" && !["wet-pigment", "water-only"].includes(c.deposition)) {
     issues.push(issue("inkwash-deposition", "error", "Inkwash 유체와 도포가 맞지 않음", "습식 안료 또는 순수 물 도포를 선택하세요."));
@@ -334,10 +334,10 @@ export function planStudioBrushComposition(input: {
     issues.push(issue("mesh-output", "warning", "메시 캐리어가 래스터로 즉시 베이크됨", "편집 가능한 메시를 유지하려면 벡터 메시 또는 하이브리드 출력을 선택하세요."));
   }
   if (c.carrier === "p5-flow-field-generator" && c.output !== "settled-generator") {
-    issues.push(issue("p5-output", "warning", "p5.brush는 정착형 출력 권장", "라이브 hot path 대신 정착형 생성기로 격리하는 편이 안정적입니다."));
+    issues.push(issue("p5-output", "warning", "p5.brush는 정착형 출력 권장", "라이브 hot path 대신 정착형 생성기로 격리하는 편이 안정적이에요."));
   }
   if (c.pigment === "mixbox-lut" && !["flat-marker-deposit", "wet-pigment", "loaded-paint", "height-paint"].includes(c.deposition)) {
-    issues.push(issue("mixbox-deposition", "warning", "Mixbox 효과가 드러나기 어려운 도포", "겹침·pickup이 있는 회화 재료에서만 별도 안료 경로가 의미 있습니다."));
+    issues.push(issue("mixbox-deposition", "warning", "Mixbox 효과가 드러나기 어려운 도포", "겹침·pickup이 있는 회화 재료에서만 별도 안료 경로가 의미 있어요."));
   }
   if (c.pickup !== "no-pickup" && c.pigment === "rgb-color") {
     issues.push(issue("rgb-pickup", "info", "픽업은 되지만 안료 혼색은 RGB", "회화형 혼색이 필요하면 Spectral·K/S·LUT를 선택하세요."));

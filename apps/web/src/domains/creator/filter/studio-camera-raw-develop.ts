@@ -459,7 +459,7 @@ export function parseSketchDocumentMeta(rawPages: readonly unknown[]): SketchMet
   let validPages = 0;
   for (const page of rawPages) {
     if (!isRecord(page)) {
-      warnings.push("유효하지 않은 Sketch 페이지 객체를 건너뛰었습니다.");
+      warnings.push("유효하지 않은 Sketch 페이지 객체를 건너뛰었어요.");
       continue;
     }
     validPages += 1;
@@ -502,7 +502,7 @@ export function parseAiDocumentMeta(rawStreamText: string): AiMetaAdapterResult 
     ok: hasPdf || hasPsAi, hasPdfCompatibleStream: hasPdf, creator: creatorMatch?.[1]?.trim() ?? "Unknown",
     artboardBoxPt: boxMatch ? [Number(boxMatch[1]), Number(boxMatch[2]), Number(boxMatch[3]), Number(boxMatch[4])] : undefined,
     layerNames, vectorCommandCount: rawStreamText.match(/(?:^|\s)[-\d.]+\s+[-\d.]+\s+[mlc]\b/g)?.length ?? 0,
-    warnings: hasPdf ? [] : ["PDF 호환 스트림이 비활성화된 구형 .ai 파일입니다."],
+    warnings: hasPdf ? [] : ["PDF 호환 스트림이 비활성화된 구형 .ai 파일이에요."],
   };
 }
 

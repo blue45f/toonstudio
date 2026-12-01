@@ -115,7 +115,7 @@ export function applyStudioBg3dMeasurementDocument(
     const attachmentRef = host.attachmentByStorageModelIdRef;
     const attachments = attachmentRef.current;
     if (!session || !Number.isSafeInteger(revision) || revision < 0) {
-      return failure("scene-unavailable", "현재 장면의 편집 세션을 확인하지 못했습니다.");
+      return failure("scene-unavailable", "현재 장면의 편집 세션을 확인하지 못했어요.");
     }
     const currentSerialized = serializeStudioBg3dMeasurementDocument(readStudioBg3dSceneMeasurements(live.document));
     const expectedSerialized = serializeStudioBg3dMeasurementDocument(input.expectedCurrent);
@@ -125,11 +125,11 @@ export function applyStudioBg3dMeasurementDocument(
       return failure("measurement-invalid", "측정 문서의 형식 또는 64 KiB 용량 범위를 확인하세요.");
     }
     if (currentSerialized === null || expectedSerialized !== currentSerialized) {
-      return failure("source-changed", "측정값이 다른 작업에서 바뀌었습니다. 최신 측정값에서 다시 시도하세요.");
+      return failure("source-changed", "측정값이 다른 작업에서 바뀌었어요. 최신 측정값에서 다시 시도하세요.");
     }
     const document: StudioBg3dSceneDocument = { ...live.document, measurements: measurement };
     if (!serializeStudioBg3dSceneDocument(live.document) || !serializeStudioBg3dSceneDocument(document)) {
-      return failure("document-rejected", "측정값을 기존 장면 정보와 함께 손실 없이 저장할 수 없습니다.");
+      return failure("document-rejected", "측정값을 기존 장면 정보와 함께 손실 없이 저장할 수 없어요.");
     }
     const adapted = tryAdaptStudioBg3dRuntimeToDocument({
       primitives: live.primitives,
@@ -146,7 +146,7 @@ export function applyStudioBg3dMeasurementDocument(
       || new TextEncoder().encode(adapted.value.serialized).byteLength > STUDIO_BG3D_SCENE_DOCUMENT_MAX_BYTES
       || serializeStudioBg3dSceneDocument(adapted.value.document) !== adapted.value.serialized
       || serializeStudioBg3dMeasurementDocument(readStudioBg3dSceneMeasurements(adapted.value.document)) !== nextSerialized) {
-      return failure("document-rejected", "최신 오브젝트와 측정값을 장면의 저장 용량 안에서 손실 없이 저장할 수 없습니다.");
+      return failure("document-rejected", "최신 오브젝트와 측정값을 장면의 저장 용량 안에서 손실 없이 저장할 수 없어요.");
     }
     prepared = {
       document, measurement, changed: nextSerialized !== currentSerialized,
@@ -154,22 +154,22 @@ export function applyStudioBg3dMeasurementDocument(
       session, renderer, captureRef, attachmentRef, attachments, currentSerialized,
     };
   } catch {
-    return failure("document-rejected", "측정값을 반영하기 위한 장면 검증을 완료하지 못했습니다.");
+    return failure("document-rejected", "측정값을 반영하기 위한 장면 검증을 완료하지 못했어요.");
   }
 
   // 검증 과정의 getter·어댑터가 원본을 바꿨더라도 이전 사본으로 commit하지 않는다.
   try {
-    if (!available(host)) return failure("scene-unavailable", "장면의 편집 상태가 바뀌었습니다. 진행 중인 작업이 끝난 뒤 다시 시도하세요.");
+    if (!available(host)) return failure("scene-unavailable", "장면의 편집 상태가 바뀌었어요. 진행 중인 작업이 끝난 뒤 다시 시도하세요.");
     if (host.physicsRuntimeSourceRef !== prepared.sourceRef || prepared.sourceRef.current !== prepared.live
       || prepared.sourceRef.current.revision !== prepared.revision
       || host.modalAssetSessionRef !== prepared.sessionRef || prepared.sessionRef.current !== prepared.session
       || host.modelRenderer !== prepared.renderer || host.captureInFlightRef !== prepared.captureRef
       || host.attachmentByStorageModelIdRef !== prepared.attachmentRef || prepared.attachmentRef.current !== prepared.attachments
       || serializeStudioBg3dMeasurementDocument(readStudioBg3dSceneMeasurements(prepared.sourceRef.current.document)) !== prepared.currentSerialized) {
-      return failure("source-changed", "검증 중 장면 또는 편집 세션이 바뀌어 측정값을 반영하지 않았습니다.");
+      return failure("source-changed", "검증 중 장면 또는 편집 세션이 바뀌어 측정값을 반영하지 않았어요.");
     }
   } catch {
-    return failure("source-changed", "최신 장면 상태를 확인하지 못해 측정값을 반영하지 않았습니다.");
+    return failure("source-changed", "최신 장면 상태를 확인하지 못해 측정값을 반영하지 않았어요.");
   }
   if (!prepared.changed) return { ok: true, changed: false, document: prepared.measurement };
 

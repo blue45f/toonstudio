@@ -35,10 +35,10 @@ export function ProductionPagePresence({
   const lockedByOther = Boolean(holder && !selfIsHolder);
 
   const statusText = selfIsHolder
-    ? bt("내가 이 페이지를 편집 중입니다. 다른 사람은 보는 것만 할 수 있어요.", "You are editing this page. Everyone else can only view it.")
+    ? bt("내가 이 페이지를 편집 중이에요. 다른 사람은 보는 것만 할 수 있어요.", "You are editing this page. Everyone else can only view it.")
     : holder
-      ? bt(`${holder.displayName}님이 이 페이지를 편집 중입니다. 충돌을 막기 위해 지금은 보는 것만 할 수 있어요.`, `${holder.displayName} is editing this page. To prevent conflicts, you can only view it for now.`)
-      : bt("지금은 아무도 이 페이지를 편집하지 않습니다.", "Nobody is editing this page right now.");
+      ? bt(`${holder.displayName}님이 이 페이지를 편집 중이에요. 충돌을 막기 위해 지금은 보는 것만 할 수 있어요.`, `${holder.displayName} is editing this page. To prevent conflicts, you can only view it for now.`)
+      : bt("지금은 아무도 이 페이지를 편집하지 않아요.", "Nobody is editing this page right now.");
 
   return (
     <div

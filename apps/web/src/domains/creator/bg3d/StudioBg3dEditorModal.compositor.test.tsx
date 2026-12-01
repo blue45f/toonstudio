@@ -183,7 +183,7 @@ describe("BG3D modal compositor boundary", () => {
       selectedBackend: "webgpu",
       hasModelRenderer: false,
       isRestoringScene: false,
-      planNotice: "사용 가능한 WebGPU 어댑터를 찾지 못했습니다.",
+      planNotice: "사용 가능한 WebGPU 어댑터를 찾지 못했어요.",
     });
     const view = renderModal(host());
     const header = document.querySelector<HTMLElement>("[data-bg3d-workspace-header]");

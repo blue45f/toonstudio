@@ -46,7 +46,7 @@ test("recruitment filters, detail and creator link", async ({ page }) => {
   await page.getByLabel("작업 분야", { exact: true }).selectOption("background");
   await expect(page).toHaveURL(/role=background/u);
   await page.getByRole("link", { name: "선화 보조 작업자를 구합니다" }).click();
-  await expect(page.getByRole("heading", { name: "협업 조건 한눈에" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "협업 조건 요약" })).toBeVisible();
   await expect(page.getByRole("link", { name: "테스트 작가", exact: true })).toHaveAttribute("href", "/u/artist");
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });

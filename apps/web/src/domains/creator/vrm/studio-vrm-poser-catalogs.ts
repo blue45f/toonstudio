@@ -437,7 +437,7 @@ export const BONE_CATEGORIES: Array<{ id: string; label: string; bones: VRMHuman
 ];
 
 export const STUDIO_VRM_IK_NOT_CONVERGED_STATUS =
-  "전신 IK가 안정적으로 수렴하지 않아 미리보기를 취소하고 시작 자세로 되돌렸습니다. 목표를 몸 가까이 옮기거나 고정점을 줄인 뒤 다시 시도해 주세요.";
+  "전신 IK가 안정적으로 수렴하지 않아 미리보기를 취소하고 시작 자세로 되돌렸어요. 목표를 몸 가까이 옮기거나 고정점을 줄인 뒤 다시 시도해 주세요.";
 
 export const STUDIO_VRM_IK_DRAG_MODES: readonly {
   id: StudioVrmIkDragMode;

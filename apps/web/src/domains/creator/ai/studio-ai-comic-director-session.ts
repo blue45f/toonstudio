@@ -166,7 +166,7 @@ const ENTRY_SOURCES: readonly StudioAiComicDirectorEntrySource[] = [
 
 function id(): string {
   return createSecureRandomUuid(
-    "이 브라우저에서는 안전한 AI 코믹 디렉터 문서 ID를 만들 수 없습니다.",
+    "이 브라우저에서는 안전한 AI 코믹 디렉터 문서 ID를 만들 수 없어요.",
   );
 }
 

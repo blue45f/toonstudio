@@ -25,10 +25,10 @@ export function StudioVrmCutPaintApplyButton({session, runtime, disabled, pngSes
       const paint = await persistStudioVrmTexturePaintRuntime(runtime, {signal:controller.signal, pngSession, dependencies:session.dependencies});
       controller.signal.throwIfAborted();
       const current = () => !controller.signal.aborted && before === runtime.getContentRevision() && runtime.getSnapshot().activeOperation === null;
-      if (!current()) throw new Error("저장하는 동안 채색이 바뀌었습니다. 획을 마친 뒤 다시 적용해 주세요.");
+      if (!current()) throw new Error("저장하는 동안 채색이 바뀌었어요. 획을 마친 뒤 다시 적용해 주세요.");
       await onApply(paint, current);
     } catch (cause) {
-      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "채색을 준비하지 못했습니다. 다시 시도해 주세요.");
+      if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : "채색을 준비하지 못했어요. 다시 시도해 주세요.");
     } finally {
       if (request.current === controller) {
         request.current = null;

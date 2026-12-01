@@ -150,7 +150,7 @@ export function StudioVirtualOfficePairingXrPanel() {
                 onClick={() => {
                   const message =
                     kudosDraft.trim() ||
-                    "EP.42 야간 식자·배경 마감 사수 최고였습니다!";
+                    "EP.42 야간 식자·배경 마감 사수 최고였어요!";
                   setFloorState((prev) =>
                     postStudioKudosShoutout(prev, {
                       fromMemberId: "mem-pd-review",
@@ -447,7 +447,7 @@ export function StudioVirtualOfficePairingXrPanel() {
         <section className="space-y-3 rounded-lg border border-line bg-card p-3">
           <div className="flex items-center justify-between">
             <h5 className="text-xs font-semibold uppercase tracking-wider text-cool">
-              4. AI 플로어 귓속말 코칭 & 3D 에셋 페데스탈 (Nooks · FrameVR ·
+              4. AI 플로어 귓속말 코칭 & 3D 소재 페데스탈 (Nooks · FrameVR ·
               Arthur)
             </h5>
             <span className="text-[11px] text-fg-2">

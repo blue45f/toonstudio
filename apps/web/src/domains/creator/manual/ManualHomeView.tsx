@@ -79,7 +79,7 @@ export function ManualSearchResults({
       ) : (
         <div className="manual-empty">
           <Search size={22} aria-hidden="true" />
-          <h3>{bt("검색 결과가 없습니다", "No matching articles")}</h3>
+          <h3>{bt("검색 결과가 없어요", "No matching articles")}</h3>
           <p>{bt("짧은 기능 이름이나 다른 표현으로 찾아보세요.", "Try a shorter feature name or another word.")}</p>
           <div className="manual-chips" aria-label={bt("추천 검색어", "Suggested searches")}>
             {suggestions.map((suggestion) => (

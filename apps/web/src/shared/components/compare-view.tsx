@@ -146,7 +146,7 @@ export function CompareView({ initialA, initialB }: { initialA?: string; initial
       {loadFailed && !a && !b ? (
         <div role="alert" className="rounded-2xl border border-bad/40 bg-bad/10 p-5 text-center">
           <p className="text-sm font-semibold text-fg">{restStatusText("rest.status.compare.loadFailed", "작품 목록을 불러오지 못했어요.")}</p>
-          <p className="mt-1 text-xs leading-5 text-fg-2">{restStatusText("rest.status.compare.loadFailedMessage", "네트워크 상태를 확인한 뒤 다시 시도해 주세요. 작품을 아직 고르지 않은 상태와는 다른, 불러오기 실패 상태입니다.")}</p>
+          <p className="mt-1 text-xs leading-5 text-fg-2">{restStatusText("rest.status.compare.loadFailedMessage", "네트워크 상태를 확인한 뒤 다시 시도해 주세요. 작품을 아직 고르지 않은 상태와는 다른, 불러오기 실패 상태예요.")}</p>
           <button
             type="button"
             onClick={() => setAttempt((value) => value + 1)}
@@ -323,12 +323,12 @@ function VerdictBanner({ a, b }: { a: Title; b: Title }) {
         <p className="eyebrow text-accent">종합 우세</p>
         {tie ? (
           <p className="mt-1 text-pretty text-sm font-semibold text-fg">
-            막상막하예요 — 주요 지표 {verdict.total}개가 {verdict.aWins} : {verdict.bWins}로 팽팽합니다.
+            막상막하예요 — 주요 지표 {verdict.total}개가 {verdict.aWins} : {verdict.bWins}로 팽팽해요.
           </p>
         ) : (
           <p className="mt-1 text-pretty text-sm font-semibold text-fg">
             <span className="text-accent">{winnerTitle?.title}</span>이(가) 주요 지표 {verdict.total}개 중{" "}
-            <span className="numeral">{winnerWins}</span>개에서 앞섭니다
+            <span className="numeral">{winnerWins}</span>개에서 앞서요
             <span className="font-normal text-fg-3">
               {" "}
               ({winnerWins} : {loserWins}

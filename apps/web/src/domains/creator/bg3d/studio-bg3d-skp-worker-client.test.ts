@@ -299,14 +299,14 @@ describe("convertStudioBg3dSkp — Worker path", () => {
       kind: "error",
       requestId: 1,
       code: "skp-empty-scene",
-      message: "형상이 없습니다",
+      message: "형상이 없어요",
       reason: "no-geometry",
       detail: { triangles: 0 },
       report,
     });
     const error = await failure;
     expect(error.code).toBe("skp-empty-scene");
-    expect(error.message).toBe("형상이 없습니다");
+    expect(error.message).toBe("형상이 없어요");
     expect(error.detail).toEqual({ triangles: 0 });
     expect(error.report).toEqual(report);
     expect(worker.terminated).toBe(true);
@@ -320,7 +320,7 @@ describe("convertStudioBg3dSkp — Worker path", () => {
       kind: "error",
       requestId: 1,
       code: "skp-parse-failed",
-      message: "구조를 해석하지 못했습니다",
+      message: "구조를 해석하지 못했어요",
       reason: "invalid-signature",
       detail: null,
       report: null,

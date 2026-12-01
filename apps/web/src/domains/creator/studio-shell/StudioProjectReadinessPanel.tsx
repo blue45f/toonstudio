@@ -29,7 +29,7 @@ const SECTION_LABELS: Readonly<
 > = Object.freeze({
   story: { ko: "스토리", en: "Story" },
   production: { ko: "제작", en: "Production" },
-  assets: { ko: "에셋", en: "Assets" },
+  assets: { ko: "소재", en: "Assets" },
   review: { ko: "검토", en: "Review" },
   localization: { ko: "현지화", en: "Localization" },
   export: { ko: "내보내기", en: "Export" },
@@ -179,8 +179,8 @@ export function StudioProjectReadinessPanel({
             </div>
             <p className="mt-2 max-w-3xl text-xs leading-5 text-fg-3">
               {failure
-                ? (bi("현재 프로젝트의 스토리·제작·에셋·검토·현지화·출력 데이터가 아직 진단 경계에 연결되지 않았습니다. 준비 완료로 추정하지 않았으며 저장된 작업도 변경하지 않았습니다.", "This project has not yet supplied connected story, production, asset, review, localization and export data. It was not guessed ready and no saved work was changed."))
-                : (bi("스토리·제작·권리·검토·현지화·출력 상태가 연결되면 실제 결과를 계산합니다. 데이터가 없을 때 준비 완료로 표시하지 않습니다.", "Readiness is calculated from connected story, production, rights, review, localization and export data. Missing data is never shown as ready."))}
+                ? (bi("현재 프로젝트의 스토리·제작·소재·검토·현지화·출력 데이터가 아직 진단 경계에 연결되지 않았어요. 준비 완료로 추정하지 않았으며 저장된 작업도 변경하지 않았어요.", "This project has not yet supplied connected story, production, asset, review, localization and export data. It was not guessed ready and no saved work was changed."))
+                : (bi("스토리·제작·권리·검토·현지화·출력 상태가 연결되면 실제 결과를 계산해요. 데이터가 없을 때 준비 완료로 표시하지 않아요.", "Readiness is calculated from connected story, production, rights, review, localization and export data. Missing data is never shown as ready."))}
             </p>
             {failure ? (
               <p className="mt-2 rounded-lg border border-line bg-panel/60 px-2.5 py-2 text-[0.68rem] text-fg-3">
@@ -209,7 +209,7 @@ export function StudioProjectReadinessPanel({
     <section className="mt-5 rounded-2xl border border-line bg-card p-4 sm:p-5" aria-live="polite">
       {failure ? (
         <div className="mb-4 rounded-xl border border-warning/40 bg-warning-soft/15 px-3 py-2 text-xs text-warning" role="alert">
-          {bi(`최신 재검사에 실패해 ${new Date(snapshot.updatedAt).toLocaleString("ko-KR")}의 마지막 정상 결과를 유지합니다.`, `The latest refresh failed, so the last valid result from ${new Date(snapshot.updatedAt).toLocaleString("en-US")} remains visible.`)}
+          {bi(`최신 재검사에 실패해 ${new Date(snapshot.updatedAt).toLocaleString("ko-KR")}의 마지막 정상 결과를 유지해요.`, `The latest refresh failed, so the last valid result from ${new Date(snapshot.updatedAt).toLocaleString("en-US")} remains visible.`)}
           <span className="ml-1 text-fg-3">({failure.code})</span>
         </div>
       ) : null}

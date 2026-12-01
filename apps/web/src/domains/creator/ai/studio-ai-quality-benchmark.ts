@@ -179,20 +179,20 @@ export function evaluateStudioAiQualityRun(
   const blocker = (id: string, message: string) =>
     findings.push({ id, severity: "blocker", message });
 
-  if (cases.length === 0) blocker("no-cases", "평가 케이스가 없습니다.");
+  if (cases.length === 0) blocker("no-cases", "평가 케이스가 없어요.");
   if (Object.keys(caseScores).length !== cases.length) {
-    blocker("duplicate-case", "같은 ID의 평가 케이스가 여러 개 있습니다. 케이스별 결과를 구별할 수 없습니다.");
+    blocker("duplicate-case", "같은 ID의 평가 케이스가 여러 개 있어요. 케이스별 결과를 구별할 수 없어요.");
   }
   if (overallScore < thresholds.minimumOverall) {
     blocker(
       "overall",
-      `종합 점수 ${overallScore}가 기준 ${thresholds.minimumOverall}보다 낮습니다.`
+      `종합 점수 ${overallScore}가 기준 ${thresholds.minimumOverall}보다 낮아요.`
     );
   }
   if (worstCaseScore < thresholds.minimumWorstCase) {
     blocker(
       "worst-case",
-      `최저 케이스 점수 ${worstCaseScore}가 기준 ${thresholds.minimumWorstCase}보다 낮습니다.`
+      `최저 케이스 점수 ${worstCaseScore}가 기준 ${thresholds.minimumWorstCase}보다 낮아요.`
     );
   }
   if (completionRate < thresholds.minimumCompletionRate) {
@@ -200,7 +200,7 @@ export function evaluateStudioAiQualityRun(
       "completion",
       `완료율 ${round(completionRate * 100)}%가 기준 ${round(
         thresholds.minimumCompletionRate * 100
-      )}%보다 낮습니다.`
+      )}%보다 낮아요.`
     );
   }
   if (
@@ -209,13 +209,13 @@ export function evaluateStudioAiQualityRun(
   ) {
     blocker(
       "latency",
-      `p95 지연 ${p95LatencyMs}ms가 기준 ${thresholds.maximumP95LatencyMs}ms를 초과합니다.`
+      `p95 지연 ${p95LatencyMs}ms가 기준 ${thresholds.maximumP95LatencyMs}ms를 초과해요.`
     );
   }
   if (hardFailureCount > thresholds.maximumHardFailures) {
     blocker(
       "hard-failure",
-      `중대 실패 ${hardFailureCount}건이 허용치 ${thresholds.maximumHardFailures}건을 초과합니다.`
+      `중대 실패 ${hardFailureCount}건이 허용치 ${thresholds.maximumHardFailures}건을 초과해요.`
     );
   }
 
@@ -225,7 +225,7 @@ export function evaluateStudioAiQualityRun(
     if (dimensionScores[dimension] < minimum) {
       blocker(
         `dimension:${dimension}`,
-        `${dimension} 점수 ${dimensionScores[dimension]}가 기준 ${minimum}보다 낮습니다.`
+        `${dimension} 점수 ${dimensionScores[dimension]}가 기준 ${minimum}보다 낮아요.`
       );
     }
   }

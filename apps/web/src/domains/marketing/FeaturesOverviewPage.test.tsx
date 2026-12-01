@@ -29,7 +29,7 @@ describe("FeaturesOverviewPage", () => {
   it("제목과 규모 수치(작품 정보·플랫폼)를 보여 준다", () => {
     renderPage();
     expect(
-      screen.getByRole("heading", { level: 1, name: "툰스튜디오의 모든 기능을 한눈에." }),
+      screen.getByRole("heading", { level: 1, name: "툰스튜디오 기능을 한곳에 모았어요." }),
     ).toBeTruthy();
     expect(screen.getByText("60,234")).toBeTruthy();
     expect(screen.getByText("외부 플랫폼 작품 정보")).toBeTruthy();
@@ -55,7 +55,7 @@ describe("FeaturesOverviewPage", () => {
 
   it("문서 제목을 기능 지도로 정한다", () => {
     renderPage();
-    expect(document.title).toContain("전체 기능 한눈에");
+    expect(document.title).toContain("전체 기능 지도");
   });
 
   it("모든 카테고리 섹션과 항목 링크가 데이터 그대로 렌더된다", () => {

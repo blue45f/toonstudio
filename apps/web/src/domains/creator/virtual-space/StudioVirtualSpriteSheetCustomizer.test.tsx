@@ -40,7 +40,7 @@ describe("StudioVirtualSpriteSheetCustomizer", () => {
     expect(screen.getByRole("group", { name: "모션" }).querySelectorAll("button")).toHaveLength(14);
     expect(screen.getByRole("group", { name: "방향" }).querySelectorAll("button")).toHaveLength(8);
     // 시트 미적용 상태 문구
-    expect(screen.getByText("현재는 기본 캐릭터를 사용 중입니다.")).toBeTruthy();
+    expect(screen.getByText("현재는 기본 캐릭터를 사용 중이에요.")).toBeTruthy();
   });
 
   it("시트 적용하기를 누르면 유효한 설정을 onSave로 넘긴다", () => {

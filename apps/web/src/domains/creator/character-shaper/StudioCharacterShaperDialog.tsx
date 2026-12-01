@@ -264,7 +264,7 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
       ? binding.commitPreview(entry)
       : binding.commit(entry);
     if (!result.ok) {
-      setCommitNotice(result.reason ?? t("studio.r3c04Status.shaper.dialog.commitUnavailable", "지금은 적용할 수 없습니다."));
+      setCommitNotice(result.reason ?? t("studio.r3c04Status.shaper.dialog.commitUnavailable", "지금은 적용할 수 없어요."));
       return;
     }
     if (entry.apply.kind === "pose") {
@@ -409,11 +409,11 @@ export function StudioCharacterShaperDialog({ h, binding, assets, onOpenAdvanced
     <div className="flex h-full min-h-0 flex-col justify-center p-3">
       <StudioEmptyState
         icon={<UserRound size={20} aria-hidden />}
-        title={status === "error" ? t("studio.r3c04Status.shaper.dialog.modelLoadFailed", "모델을 불러오지 못했습니다") : t("studio.r3c04Status.shaper.dialog.loadPrompt", "VRM 캐릭터를 불러오세요")}
+        title={status === "error" ? t("studio.r3c04Status.shaper.dialog.modelLoadFailed", "모델을 불러오지 못했어요") : t("studio.r3c04Status.shaper.dialog.loadPrompt", "VRM 캐릭터를 불러오세요")}
         description={
           status === "error"
             ? errorMessage || t("studio.r3c04Status.shaper.dialog.loadHint", "파일 형식이나 경로를 확인한 뒤 다시 시도해 주세요.")
-            : "샘플 캐릭터로 바로 시작하거나 내 .vrm 파일을 올릴 수 있습니다."
+            : "샘플 캐릭터로 바로 시작하거나 내 .vrm 파일을 올릴 수 있어요."
         }
         action={
           <>

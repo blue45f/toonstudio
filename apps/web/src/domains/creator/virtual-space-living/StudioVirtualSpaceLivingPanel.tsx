@@ -137,7 +137,7 @@ export function StudioVirtualSpaceLivingPanel({
   const [activeTab, setActiveTab] = useState<LivingStudioTabId>(initialTab);
   const [selectedRoomId, setSelectedRoomId] = useState<StudioThemeRoomId>(initialRoomId);
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDayId>(() => getStudioThemeRoomById(initialRoomId).recommendedTimeOfDay);
-  const [statusMessage, setStatusMessage] = useState<string>("2.5D 스프링 물리·분위기 VFX·아바타·6테마 방 엔진이 준비되었습니다.");
+  const [statusMessage, setStatusMessage] = useState<string>("2.5D 스프링 물리·분위기 VFX·아바타·6테마 방 엔진이 준비됐어요.");
 
   const [sprite, setSprite] = useState<LivingSpriteState>(() => createLivingSpriteState());
   const [moveHeading, setMoveHeading] = useState<Vec2>({ x: 0, y: 0 });
@@ -201,8 +201,8 @@ export function StudioVirtualSpaceLivingPanel({
     runSpriteFrames(nextHeading, 15, sprinting, activeGazePreset.pointerTarget);
     setStatusMessage(
       moveX === 0 && moveY === 0
-        ? "감속 마찰을 적용해 캐릭터를 부드럽게 정지했습니다."
-        : `${labelKo} 방향으로 15프레임 관성 이동 및 2차 스프링 시뮬레이션을 실행했습니다.`,
+        ? "감속 마찰을 적용해 캐릭터를 부드럽게 정지했어요."
+        : `${labelKo} 방향으로 15프레임 관성 이동 및 2차 스프링 시뮬레이션을 실행했어요.`,
     );
   };
 
@@ -210,12 +210,12 @@ export function StudioVirtualSpaceLivingPanel({
     setGazePresetId(presetId);
     const chosen = GAZE_PRESETS.find((g) => g.id === presetId) ?? GAZE_PRESETS[0];
     runSpriteFrames(moveHeading, 10, sprinting, chosen.pointerTarget);
-    setStatusMessage(`시선 추적 목표를 '${chosen.labelKo}'로 전환했습니다.`);
+    setStatusMessage(`시선 추적 목표를 '${chosen.labelKo}'로 전환했어요.`);
   };
 
   const handleBurstParticle = (kind: AtmosphereParticleKind): void => {
     setParticles((prev) => emitParticleBurstIntoSystem(prev, kind, sprite));
-    setStatusMessage(`${PARTICLE_KIND_LABEL_KO[kind]} 파티클 버스트를 방출했습니다.`);
+    setStatusMessage(`${PARTICLE_KIND_LABEL_KO[kind]} 파티클 버스트를 방출했어요.`);
   };
 
   const handleTriggerRadialSector = (sectorIndex: number, nextNow: number): void => {
@@ -239,7 +239,7 @@ export function StudioVirtualSpaceLivingPanel({
     setSelectedRoomId(room.id);
     setTimeOfDay(room.recommendedTimeOfDay);
     setParticles((prev) => stepAtmosphereParticles({ ...prev, weatherPreset: room.recommendedWeather }, 0.3));
-    setStatusMessage(`테마 스튜디오 '${room.nameKo}'로 전환하고 권장 광원·날씨를 맞췄습니다.`);
+    setStatusMessage(`테마 스튜디오 '${room.nameKo}'로 전환하고 권장 광원·날씨를 맞췄어요.`);
   };
 
   const handleGridCellClick = (col: number, row: number): void => {
@@ -265,7 +265,7 @@ export function StudioVirtualSpaceLivingPanel({
     const runningState = pomodoro.running ? pomodoro : startTeamPomodoro(pomodoro);
     const ticked = tickTeamPomodoro(runningState, deltaSec);
     setPomodoro(ticked.nextState);
-    setStatusMessage(ticked.announcementKo ?? `로컬 뽀모도로를 ${deltaSec}초 진행했습니다.`);
+    setStatusMessage(ticked.announcementKo ?? `로컬 뽀모도로를 ${deltaSec}초 진행했어요.`);
   };
 
   const hairAnchor: Vec2 = { x: sprite.position.x, y: sprite.position.y - 26 + sprite.breathOffsetPx };
@@ -280,7 +280,7 @@ export function StudioVirtualSpaceLivingPanel({
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
         <div className="space-y-0.5">
           <h2 className="text-base font-bold tracking-tight text-fg [word-break:keep-all]">{copy("가상 스튜디오 2.5D 리빙 엔진")}</h2>
-          <p className="text-xs text-fg-2 [word-break:keep-all]">{copy("버튼으로 고정 1/60초 물리 모델을 계산하는 CPU 예제입니다. 실제 60fps 측정·작품 반영·동료 연결·기기 저장은 수행하지 않으며, 닫으면 설정이 사라집니다.")}</p>
+          <p className="text-xs text-fg-2 [word-break:keep-all]">{copy("버튼을 누르면 고정 1/60초 물리 모델을 계산하는 CPU 예제예요. 실제 60fps 측정, 작품 반영, 동료 연결, 기기 저장은 하지 않아요. 닫으면 설정이 사라져요.")}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="inline-flex items-center gap-1 rounded-full border border-line bg-card px-2.5 py-1 font-medium text-fg [word-break:keep-all]">
@@ -372,7 +372,7 @@ export function StudioVirtualSpaceLivingPanel({
                   onClick={() => {
                     const next = !sprinting;
                     setSprinting(next);
-                    setStatusMessage(next ? "전력 질주(1.55배 가속·잔상 강화)를 켰습니다." : "기본 보행 속도로 전환했습니다.");
+                    setStatusMessage(next ? "전력 질주(1.55배 가속·잔상 강화)를 켰어요." : "기본 보행 속도로 전환했어요.");
                   }}
                   className={sprinting ? BTN_ACTIVE : BTN_OUTLINE}
                 >
@@ -392,7 +392,7 @@ export function StudioVirtualSpaceLivingPanel({
                   data-testid="step-physics-btn"
                   onClick={() => {
                     runSpriteFrames(moveHeading, 15, sprinting, activeGazePreset.pointerTarget);
-                    setStatusMessage("고정 1/60초 CPU 물리 모델을 15스텝 진행했습니다. 실제 프레임 성능 측정은 아닙니다.");
+                    setStatusMessage("고정 1/60초 CPU 물리 모델을 15스텝 진행했어요. 실제 프레임 성능 측정은 아니에요.");
                   }}
                   className={BTN_PRIMARY}
                 >
@@ -404,7 +404,7 @@ export function StudioVirtualSpaceLivingPanel({
                   onClick={() => {
                     setMoveHeading({ x: 0, y: 0 });
                     setSprite(createLivingSpriteState());
-                    setStatusMessage("스프라이트 좌표·관성·스프링 체인을 초기 상태로 되돌렸습니다.");
+                    setStatusMessage("스프라이트 좌표·관성·스프링 체인을 초기 상태로 되돌렸어요.");
                   }}
                   className={BTN_OUTLINE}
                 >
@@ -450,7 +450,7 @@ export function StudioVirtualSpaceLivingPanel({
                   aria-pressed={timeOfDay === prof.id}
                   onClick={() => {
                     setTimeOfDay(prof.id);
-                    setStatusMessage(`${prof.labelKo}(${prof.colorTemperatureK}K) 광원 프로파일을 적용했습니다.`);
+                    setStatusMessage(`${prof.labelKo}(${prof.colorTemperatureK}K) 광원 프로파일을 적용했어요.`);
                   }}
                   className={timeOfDay === prof.id ? BTN_ACTIVE : BTN_OUTLINE}
                 >
@@ -481,7 +481,7 @@ export function StudioVirtualSpaceLivingPanel({
                     data-testid={`weather-${preset.id}`}
                     onClick={() => {
                       setParticles((prev) => stepAtmosphereParticles({ ...prev, weatherPreset: preset.id as WeatherMoodPresetId }, 0.5));
-                      setStatusMessage(`날씨·감정 파티클 프리셋을 '${preset.labelKo}'로 변경했습니다.`);
+                      setStatusMessage(`날씨·감정 파티클 프리셋을 '${preset.labelKo}'로 변경했어요.`);
                     }}
                     className={particles.weatherPreset === preset.id ? BTN_ACTIVE : BTN_OUTLINE}
                   >
@@ -507,7 +507,7 @@ export function StudioVirtualSpaceLivingPanel({
                   type="button"
                   onClick={() => {
                     setParticles((prev) => stepAtmosphereParticles(prev, 0.25));
-                    setStatusMessage("파티클 물리를 0.25초 진행했습니다.");
+                    setStatusMessage("파티클 물리를 0.25초 진행했어요.");
                   }}
                   className={BTN_PRIMARY}
                 >
@@ -535,7 +535,7 @@ export function StudioVirtualSpaceLivingPanel({
                 })}
               </div>
               <p className="text-[11px] text-fg-3 [word-break:keep-all]">
-                {copy("누적 발동")} <span className="font-semibold text-fg tabular-nums">{wheelState.triggerCount}</span>{copy("회 · 각 섹터 클릭 시 연결된 VFX 파티클이 함께 방출되며 개별 쿨다운이 적용됩니다.")}
+                {copy("누적 발동")} <span className="font-semibold text-fg tabular-nums">{wheelState.triggerCount}</span>{copy("회 · 각 섹터 클릭 시 연결된 VFX 파티클이 함께 방출되며 개별 쿨다운이 적용돼요.")}
               </p>
             </div>
           </div>
@@ -599,7 +599,7 @@ export function StudioVirtualSpaceLivingPanel({
                       type="button"
                       onClick={() => {
                         setAvatar((prev) => clearImportedProtagonist(prev));
-                        setStatusMessage("불러온 주인공 연결을 해제하고 기본 아바타로 돌아갔습니다.");
+                        setStatusMessage("불러온 주인공 연결을 해제하고 기본 아바타로 돌아갔어요.");
                       }}
                       className={BTN_OUTLINE}
                     >
@@ -615,7 +615,7 @@ export function StudioVirtualSpaceLivingPanel({
                       data-testid={`import-protagonist-${work.workId}`}
                       onClick={() => {
                         setAvatar((prev) => importProtagonistToAvatar(prev, work));
-                        setStatusMessage(`합성 작품 '${work.workTitleKo}'의 ${work.characterNameKo} 구성을 예시로 선택했습니다. 실제 작품은 읽지 않습니다.`);
+                        setStatusMessage(`합성 작품 '${work.workTitleKo}'의 ${work.characterNameKo} 구성을 예시로 선택했어요. 실제 작품은 읽지 않아요.`);
                       }}
                       className={avatar.protagonistImport.workId === work.workId ? BTN_ACTIVE : BTN_OUTLINE}
                     >
@@ -626,7 +626,7 @@ export function StudioVirtualSpaceLivingPanel({
                 <p data-testid="protagonist-status" className="text-[11px] text-fg-2 [word-break:keep-all]">
                   {copy(avatar.protagonistImport.active
                     ? `예시 선택: ${avatar.protagonistImport.characterNameKo} (${avatar.protagonistImport.workTitleKo} · ${avatar.protagonistImport.signaturePropKo})`
-                    : "현재 기본 커스텀 아바타를 사용 중입니다.")}
+                    : "현재 기본 커스텀 아바타를 사용 중이에요.")}
                 </p>
               </div>
             </div>
@@ -667,7 +667,7 @@ export function StudioVirtualSpaceLivingPanel({
                       const next = removeFurnitureItem(placedFurniture, selectedInstanceId);
                       setPlacedFurniture(next);
                       setSelectedInstanceId(next[0]?.instanceId ?? "");
-                      setStatusMessage("선택한 책상 가구를 스튜디오 격자에서 제거했습니다.");
+                      setStatusMessage("선택한 책상 가구를 스튜디오 격자에서 제거했어요.");
                     }}
                     className={BTN_OUTLINE}
                   >
@@ -722,7 +722,7 @@ export function StudioVirtualSpaceLivingPanel({
                       type="button"
                       onClick={() => {
                         setPomodoro((prev) => switchPomodoroPreset(prev, preset.id as PomodoroPresetId));
-                        setStatusMessage(`로컬 뽀모도로 프리셋을 '${preset.labelKo}'로 변경했습니다.`);
+                        setStatusMessage(`로컬 뽀모도로 프리셋을 '${preset.labelKo}'로 변경했어요.`);
                       }}
                       className={pomodoro.presetId === preset.id ? BTN_ACTIVE : BTN_OUTLINE}
                     >
@@ -736,7 +736,7 @@ export function StudioVirtualSpaceLivingPanel({
                     data-testid="pomodoro-toggle-btn"
                     onClick={() => {
                       setPomodoro((prev) => (prev.running ? pauseTeamPomodoro(prev) : startTeamPomodoro(prev)));
-                      setStatusMessage(pomodoro.running ? "로컬 뽀모도로를 일시정지했습니다." : "로컬 뽀모도로 스프린트를 시작했습니다.");
+                      setStatusMessage(pomodoro.running ? "로컬 뽀모도로를 일시정지했어요." : "로컬 뽀모도로 스프린트를 시작했어요.");
                     }}
                     className={BTN_PRIMARY}
                   >
@@ -761,7 +761,7 @@ export function StudioVirtualSpaceLivingPanel({
                     type="button"
                     onClick={() => {
                       setPomodoro((prev) => resetTeamPomodoro(prev));
-                      setStatusMessage("로컬 뽀모도로 타이머를 초기화했습니다.");
+                      setStatusMessage("로컬 뽀모도로 타이머를 초기화했어요.");
                     }}
                     className={BTN_OUTLINE}
                   >

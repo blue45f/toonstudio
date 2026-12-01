@@ -31,12 +31,12 @@ const BOX = "rounded-2xl border border-line bg-panel p-5 sm:p-6";
 function Distribution({ title, rows, total, onSelect, platform = false, spectrum = false }: { title: string; rows: ResearchCount[]; total: number; onSelect: (value: string) => void; platform?: boolean; spectrum?: boolean }) {
   const top = rows.slice(0, 8);
   return <section className={BOX} aria-label={title}><h2 className="text-lg font-bold">{title}</h2>
-    <p className="mt-2 text-xs leading-6 text-fg-3">{formatI18nTemplate(tx("현재 조건 {v0}편이 분모입니다. 중복 분류로 합계가 100%를 넘을 수 있습니다. 상위 8개 표시."), { v0: count(total) })}</p>
+    <p className="mt-2 text-xs leading-6 text-fg-3">{formatI18nTemplate(tx("현재 조건 {v0}편이 분모예요. 중복 분류로 합계가 100%를 넘을 수 있어요. 상위 8개 표시."), { v0: count(total) })}</p>
     {spectrum && top.length ? <div aria-hidden="true" className="mt-4 flex h-2.5 gap-px overflow-hidden rounded-full bg-raised">{top.map((row) => <span key={row.name} className="h-full shrink-0" style={{ width: `${row.share}%`, background: genreColor(row.name, 0.72) }} />)}</div> : null}
     <div className="mt-4 space-y-2">{top.map((row) => <button type="button" key={row.name} onClick={() => onSelect(row.name)} className="fx-press block min-h-14 w-full rounded-lg p-2 text-left hover:bg-raised focus-visible:outline-2 focus-visible:outline-accent">
       <span className="flex justify-between gap-3 text-sm"><span className="flex min-w-0 items-center gap-2">{platform && <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: platformColor(row.name) }} />}{platform ? platformName(row.name) : row.name}</span><span className="shrink-0 tabular-nums">{formatI18nTemplate(tx("{v0}편 · {v1}%"), { v0: count(row.count), v1: row.share.toFixed(1) })}</span></span>
       <span aria-hidden="true" className="mt-2 block h-1.5 overflow-hidden rounded-full bg-raised"><span className={`block h-full rounded-full ${spectrum || platform ? "" : "bg-accent"}`} style={{ width: `${row.share}%`, background: spectrum ? genreColor(row.name, 0.72) : platform ? platformColor(row.name) : undefined }} /></span></button>)}</div>
-    {!rows.length && <p className="mt-4 text-sm text-fg-2">{tx("이 조건에서 집계할 분류가 없습니다.")}</p>}</section>;
+    {!rows.length && <p className="mt-4 text-sm text-fg-2">{tx("이 조건에서 집계할 분류가 없어요.")}</p>}</section>;
 }
 function WorkCover({ work }: { work: ResearchWork }) {
   // 실제 표지가 없는 색인이라 장르 스펙트럼 그라디언트 + 제목 타이포가 정직한 커버다.
@@ -68,7 +68,7 @@ export function CatalogResearchPage() {
   useEffect(() => {
     let active = true;
     void loadCatalogResearch(attempt > 0).then((data) => { if (active) setState({ data, error: "", loading: false }); })
-      .catch((error: unknown) => { if (active) setState({ data: null, error: error instanceof Error ? error.message : tx("색인을 읽지 못했습니다."), loading: false }); });
+      .catch((error: unknown) => { if (active) setState({ data: null, error: error instanceof Error ? error.message : tx("색인을 읽지 못했어요."), loading: false }); });
     return () => { active = false; };
   }, [attempt]);
   function update(key: string, value: string) { const next = new URLSearchParams(params); if (value) next.set(key, value); else next.delete(key); if (key !== "page") next.delete("page"); setParams(next); }
@@ -86,25 +86,25 @@ export function CatalogResearchPage() {
   const allGenres = countResearchFacets(works, "genres"); const allPlatforms = countResearchFacets(works, "platforms");
   function toggle(work: ResearchWork) { setSelection(ids.includes(work.id) ? ids.filter((id) => id !== work.id) : [...ids, work.id]); }
   async function share() { try { const safe = new URLSearchParams(); for (const key of ["q", "genre", "tag", "platform", "type", "status", "sort", "mature", "compare"]) { const value = params.get(key); if (value) safe.set(key, value); }
-    await navigator.clipboard.writeText(`${window.location.origin}${pathname}?${safe}`); setMessage(tx("검색 조건과 비교 작품 링크를 복사했습니다. 기획 노트는 포함되지 않습니다."));
-  } catch { setMessage(tx("링크를 복사하지 못했습니다. 주소 표시줄에서 검색 주소를 복사하세요.")); } }
-  function exportSelected() { try { downloadResearchFile("toonstudio-comparison.csv", researchCsv(selected), "text/csv;charset=utf-8"); setMessage(tx("선택한 작품의 메타데이터를 CSV로 내보냈습니다.")); } catch { setMessage(tx("파일을 내보내지 못했습니다. 일반 브라우저에서 다시 시도하세요.")); } }
+    await navigator.clipboard.writeText(`${window.location.origin}${pathname}?${safe}`); setMessage(tx("검색 조건과 비교 작품 링크를 복사했어요. 기획 노트는 포함되지 않아요."));
+  } catch { setMessage(tx("링크를 복사하지 못했어요. 주소 표시줄에서 검색 주소를 복사하세요.")); } }
+  function exportSelected() { try { downloadResearchFile("toonstudio-comparison.csv", researchCsv(selected), "text/csv;charset=utf-8"); setMessage(tx("선택한 작품의 메타데이터를 CSV로 내보냈어요.")); } catch { setMessage(tx("파일을 내보내지 못했어요. 일반 브라우저에서 다시 시도하세요.")); } }
   const suffix = params.size ? `?${params}` : "";
-  return <ResourceLayout width="wide" title={notebookView ? tx("작품 비교·기획 노트") : tx("작품 리서치 랩")} intro={tx("수집된 작품 메타데이터에서 장르와 소재를 조사하고, 비교한 관찰을 나만의 첫 화 기획으로 연결하세요. 작품 본문이나 이미지를 복제하지 않습니다.")}>
+  return <ResourceLayout width="wide" title={notebookView ? tx("작품 비교·기획 노트") : tx("작품 리서치 랩")} intro={tx("수집된 작품 메타데이터에서 장르와 소재를 조사하고, 비교한 관찰을 나만의 첫 화 기획으로 연결하세요. 작품 본문이나 이미지를 복제하지 않아요.")}>
     <nav aria-label={tx("작품 리서치 도구")} className="flex flex-wrap gap-2"><Link to={`/research/catalog${suffix}`} aria-current={!notebookView ? "page" : undefined} className={RESOURCE_BUTTON}>{tx("작품 탐색·분포")}</Link>
       <Link to={`/research/catalog/notebook${suffix}`} aria-current={notebookView ? "page" : undefined} className={RESOURCE_BUTTON}>{formatI18nTemplate(tx("비교·기획 노트 ({v0}/4)"), { v0: selected.length })}</Link></nav>
     <section className={BOX} aria-label={tx("리서치 표면 안내")}>
-      <p className="text-sm leading-7 text-fg-2"><strong className="text-fg">{tx("여기는 작품 리서치 랩")}</strong>{tx(" — 수록 작품 메타데이터로 장르·소재 분포를 보고 최대 4편까지 비교하는 곳입니다. 장면에 쓸 자료 자체를 출처와 함께 찾고 저장하는 일은 리서치 데스크에서 해요.")}</p>
+      <p className="text-sm leading-7 text-fg-2"><strong className="text-fg">{tx("여기는 작품 리서치 랩")}</strong>{tx(" — 수록 작품 메타데이터로 장르·소재 분포를 보고 최대 4편까지 비교하는 곳이에요. 장면에 쓸 자료 자체를 출처와 함께 찾고 저장하는 일은 리서치 데스크에서 해요.")}</p>
       <Link to="/research" className={`${RESOURCE_BUTTON} mt-3`}>{tx("자료를 찾는 리서치 데스크로 가기")}</Link>
     </section>
-    {state.loading && <div className={BOX}><MotionEmptyState kind="loading" title={tx("작품 리서치 색인을 불러오고 있습니다")} description={tx("수록 표본 색인을 읽는 중입니다.")} /></div>}
+    {state.loading && <div className={BOX}><MotionEmptyState kind="loading" title={tx("작품 리서치 색인을 불러오고 있어요")} description={tx("수록 표본 색인을 읽는 중이에요.")} /></div>}
     {state.error && <div role="alert" className={BOX}><p>{state.error}</p><button type="button" className={`${RESOURCE_BUTTON} mt-4`} onClick={retry}>{tx("색인 다시 불러오기")}</button></div>}
     {snapshot && <>
       <section className={BOX} aria-label={tx("리서치 데이터 출처")}><p className="eyebrow text-accent">CATALOG SNAPSHOT · NOT LIVE RANKING</p>
         <p className="mt-3 text-sm leading-7 text-fg-2">{tx("원본 전체 수집 기록")}: <strong className="text-fg">{formatI18nTemplate(tx("{v0} (한국 시간)"), { v0: collected(snapshot.collectedAt) })}</strong>. {formatI18nTemplate(tx("일부 KMAS 정보 보강: {v0}."), { v0: collected(snapshot.enrichedAt) })}</p>
-        <p className="mt-1 text-sm leading-7 text-fg-2">{tx("이 화면은 카탈로그 수록 표본입니다. 오늘의 인기, 시장점유율, 매출 또는 흥행 예측이 아닙니다. 플랫폼의 현재 정보는 작품 상세에서 원문을 확인하세요.")}</p>
-        <p className="mt-2 text-xs leading-6 text-fg-3">{formatI18nTemplate(tx("색인 {v0} · 수록 {v1}편 · 중복·형식 오류로 제외 {v2}건 · {v3}"), { v0: snapshot.sourceHash, v1: count(works.length), v2: count(snapshot.excludedCount), v3: state.data?.mode === "saved" ? tx("연결 실패로 이전에 저장한 색인을 표시합니다.") : tx("배포된 정적 색인을 읽었습니다.") })}</p>
-        <p className="mt-1 text-xs leading-6 text-fg-3">{tx(state.data?.offlineReady ? "이 기기에 저장된 색인은 연결 실패 시 다시 활용합니다. 사이트 자체를 처음 여는 오프라인 접속까지 보장하지는 않습니다." : "이 환경에서는 색인 오프라인 보관을 확인하지 못했습니다.")}</p>
+        <p className="mt-1 text-sm leading-7 text-fg-2">{tx("이 화면은 카탈로그 수록 표본이에요. 오늘의 인기, 시장점유율, 매출 또는 흥행 예측이 아니에요. 플랫폼의 현재 정보는 작품 상세에서 원문을 확인하세요.")}</p>
+        <p className="mt-2 text-xs leading-6 text-fg-3">{formatI18nTemplate(tx("색인 {v0} · 수록 {v1}편 · 중복·형식 오류로 제외 {v2}건 · {v3}"), { v0: snapshot.sourceHash, v1: count(works.length), v2: count(snapshot.excludedCount), v3: state.data?.mode === "saved" ? tx("연결 실패로 이전에 저장한 색인을 표시해요.") : tx("배포된 정적 색인을 읽었어요.") })}</p>
+        <p className="mt-1 text-xs leading-6 text-fg-3">{tx(state.data?.offlineReady ? "이 기기에 저장된 색인은 연결 실패 시 다시 활용해요. 사이트 자체를 처음 여는 오프라인 접속까지 보장하지는 않아요." : "이 환경에서는 색인 오프라인 보관을 확인하지 못했어요.")}</p>
         <button type="button" onClick={retry} disabled={state.loading} className={`${RESOURCE_BUTTON} mt-3`}>{tx("배포 색인 다시 확인")}</button></section>
       {!notebookView && <>
         <section className={BOX} aria-label={tx("작품 검색 조건")}><form key={filters.q} className="flex flex-col gap-3 sm:flex-row" onSubmit={(event) => { event.preventDefault(); update("q", String(new FormData(event.currentTarget).get("q") ?? "").trim().slice(0, 100)); }}>
@@ -125,12 +125,12 @@ export function CatalogResearchPage() {
         ].map(([label, value]) => <div key={label} className={`${BOX} h-full`}><p className="text-xs text-fg-3">{label}</p><p className="mt-3 text-2xl font-bold tabular-nums">{value}</p></div>)}</StaggerReveal>
         <div className="grid gap-4 lg:grid-cols-2"><Distribution title={tx("장르별 수록 분포")} rows={genres} total={filtered.length} onSelect={(value) => update("genre", value)} spectrum />
           <Distribution title={tx("플랫폼별 수록 분포")} rows={platforms} total={filtered.length} onSelect={(value) => update("platform", value)} platform /></div>
-        <section className={BOX}><h2 className="text-lg font-bold">{tx("함께 조사할 소재 태그")}</h2><p className="mt-2 text-sm leading-7 text-fg-2">{tx("현재 검색 결과에 기록된 태그입니다. 실제 줄거리 분석이나 인기 순위가 아닙니다. 상위 16개를 표시합니다.")}</p>
-          <div className="mt-4 flex flex-wrap gap-2">{tags.slice(0, 16).map((tag) => <button type="button" key={tag.name} className={RESOURCE_BUTTON} onClick={() => update("tag", tag.name)}>{formatI18nTemplate(tx("{v0} · {v1}"), { v0: tag.name, v1: count(tag.count) })}</button>)}{!tags.length && <p className="text-sm text-fg-2">{tx("기록된 태그가 없습니다.")}</p>}</div></section>
+        <section className={BOX}><h2 className="text-lg font-bold">{tx("함께 조사할 소재 태그")}</h2><p className="mt-2 text-sm leading-7 text-fg-2">{tx("현재 검색 결과에 기록된 태그예요. 실제 줄거리 분석이나 인기 순위가 아니에요. 상위 16개를 표시해요.")}</p>
+          <div className="mt-4 flex flex-wrap gap-2">{tags.slice(0, 16).map((tag) => <button type="button" key={tag.name} className={RESOURCE_BUTTON} onClick={() => update("tag", tag.name)}>{formatI18nTemplate(tx("{v0} · {v1}"), { v0: tag.name, v1: count(tag.count) })}</button>)}{!tags.length && <p className="text-sm text-fg-2">{tx("기록된 태그가 없어요.")}</p>}</div></section>
         <section aria-labelledby="research-results-title"><div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 id="research-results-title" className="text-2xl font-bold">{tx("비교할 작품 찾기")}</h2><p role="status" className="text-sm text-fg-2">{formatI18nTemplate(tx("{v0}편 · {v1}/{v2}페이지 · 최대 4편 비교"), { v0: count(filtered.length), v1: page, v2: pages })}</p></div>
           {!displayed.length && <div className={BOX}><MotionEmptyState
             kind="search"
-            title={tx("조건에 맞는 작품이 없습니다")}
+            title={tx("조건에 맞는 작품이 없어요")}
             description={tx("검색어를 줄이거나 장르·태그 조건을 해제해 보세요.")}
             action={<button type="button" className={RESOURCE_BUTTON} onClick={() => setParams(ids.length ? { compare: ids.join(",") } : {})}>{tx("검색어·조건 초기화")}</button>}
           /></div>}
@@ -145,10 +145,10 @@ export function CatalogResearchPage() {
       </>}
       {notebookView ? (
       <section className={BOX} aria-labelledby="research-compare-title"><h2 id="research-compare-title" className="text-2xl font-bold">{formatI18nTemplate(tx("내 비교 보드 {v0}/4"), { v0: selected.length })}</h2>
-        <p className="mt-3 text-sm leading-7 text-fg-2">{tx("공통 장르와 서로 다른 태그를 비교하고, 작품 상세에서 원문을 확인하세요. 선택 작품은 검색 조건이 바뀌어도 유지됩니다.")}</p>
+        <p className="mt-3 text-sm leading-7 text-fg-2">{tx("공통 장르와 서로 다른 태그를 비교하고, 작품 상세에서 원문을 확인하세요. 선택 작품은 검색 조건이 바뀌어도 유지돼요.")}</p>
         <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-4">{selected.map((work) => <article key={work.id} className="min-w-0 rounded-xl border border-line p-4"><h3 className="break-words font-bold"><Link to={`/title/${encodeURIComponent(work.slug)}`} className="hover:underline">{work.title}</Link></h3><WorkMetadata work={work} /><p className="mt-3 break-words text-sm leading-7 text-fg-2">{work.tags.join(" · ") || tx("태그 미상")}</p><button type="button" className={`${RESOURCE_BUTTON} mt-4`} aria-label={formatI18nTemplate(tx("{v0} 비교에서 제거"), { v0: work.title })} onClick={() => toggle(work)}>{tx("선택 해제")}</button></article>)}</div>
-        {!selected.length && <p className="mt-5 text-sm text-fg-2">{tx("작품 탐색에서 비교에 담기를 누르세요. 작품을 선택하지 않고도 기획 노트를 작성할 수 있습니다.")}</p>}
-        {ids.length > selected.length && <p role="status" className="mt-4 text-sm text-fg-2">{formatI18nTemplate(tx("선택 중 {v0}편은 현재 색인에 없거나 연령 필터로 숨겨져 있습니다. 선택 비우기로 정리하거나 검색 화면에서 연령 필터를 확인하세요."), { v0: ids.length - selected.length })}</p>}
+        {!selected.length && <p className="mt-5 text-sm text-fg-2">{tx("작품 탐색에서 비교에 담기를 누르세요. 작품을 선택하지 않고도 기획 노트를 작성할 수 있어요.")}</p>}
+        {ids.length > selected.length && <p role="status" className="mt-4 text-sm text-fg-2">{formatI18nTemplate(tx("선택 중 {v0}편은 현재 색인에 없거나 연령 필터로 숨겨져 있어요. 선택 비우기로 정리하거나 검색 화면에서 연령 필터를 확인하세요."), { v0: ids.length - selected.length })}</p>}
         <div className="mt-5 flex flex-wrap gap-2"><button type="button" className={RESOURCE_BUTTON} onClick={() => void share()}>{tx("검색·비교 링크 복사")}</button><button type="button" className={RESOURCE_BUTTON} disabled={!selected.length} onClick={exportSelected}>{tx("비교 목록 CSV 내보내기")}</button><button type="button" className={RESOURCE_BUTTON} disabled={!ids.length} onClick={() => setSelection([])}>{tx("선택 비우기")}</button></div>
         {message && <p role="status" className="mt-4 text-sm leading-7">{message}</p>}
       </section>
@@ -173,19 +173,19 @@ export function CatalogResearchPage() {
           <button type="button" className={RESOURCE_BUTTON} onClick={() => void share()}>{tx("검색·비교 링크 복사")}</button>
           <button type="button" className={RESOURCE_BUTTON} onClick={() => setSelection([])}>{tx("선택 비우기")}</button>
         </div>
-        {ids.length > selected.length && <p role="status" className="mt-3 text-sm text-fg-2">{formatI18nTemplate(tx("선택 중 {v0}편은 현재 색인에 없거나 연령 필터로 숨겨져 있습니다. 선택 비우기로 정리하거나 검색 화면에서 연령 필터를 확인하세요."), { v0: ids.length - selected.length })}</p>}
+        {ids.length > selected.length && <p role="status" className="mt-3 text-sm text-fg-2">{formatI18nTemplate(tx("선택 중 {v0}편은 현재 색인에 없거나 연령 필터로 숨겨져 있어요. 선택 비우기로 정리하거나 검색 화면에서 연령 필터를 확인하세요."), { v0: ids.length - selected.length })}</p>}
         {message && <p role="status" className="mt-3 text-sm leading-7">{message}</p>}
       </aside>
       ) : (
       <section className={BOX} aria-labelledby="research-compare-title"><h2 id="research-compare-title" className="text-2xl font-bold">{formatI18nTemplate(tx("내 비교 보드 {v0}/4"), { v0: selected.length })}</h2>
-        <p className="mt-3 text-sm leading-7 text-fg-2">{tx("비교에 담긴 작품이 없습니다. 작품 탐색에서 비교에 담기를 누르면 하단 고정 바에서 바로 기획으로 이어집니다. 작품을 선택하지 않고도 기획 노트를 작성할 수 있습니다.")}</p>
-        {ids.length > selected.length && <p role="status" className="mt-4 text-sm text-fg-2">{formatI18nTemplate(tx("선택 중 {v0}편은 현재 색인에 없거나 연령 필터로 숨겨져 있습니다. 선택 비우기로 정리하거나 검색 화면에서 연령 필터를 확인하세요."), { v0: ids.length - selected.length })}</p>}
+        <p className="mt-3 text-sm leading-7 text-fg-2">{tx("비교에 담긴 작품이 없어요. 작품 탐색에서 비교에 담기를 누르면 하단 고정 바에서 바로 기획으로 이어져요. 작품을 선택하지 않고도 기획 노트를 작성할 수 있어요.")}</p>
+        {ids.length > selected.length && <p role="status" className="mt-4 text-sm text-fg-2">{formatI18nTemplate(tx("선택 중 {v0}편은 현재 색인에 없거나 연령 필터로 숨겨져 있어요. 선택 비우기로 정리하거나 검색 화면에서 연령 필터를 확인하세요."), { v0: ids.length - selected.length })}</p>}
         <div className="mt-5 flex flex-wrap gap-2"><button type="button" className={RESOURCE_BUTTON} onClick={() => void share()}>{tx("검색·비교 링크 복사")}</button><button type="button" className={RESOURCE_BUTTON} disabled={!selected.length} onClick={exportSelected}>{tx("비교 목록 CSV 내보내기")}</button><button type="button" className={RESOURCE_BUTTON} disabled={!ids.length} onClick={() => setSelection([])}>{tx("선택 비우기")}</button><Link to={`/research/catalog/notebook${suffix}`} className={`${RESOURCE_BUTTON} bg-accent text-on-accent`}>{tx("비교로 기획 시작")}</Link></div>
         {message && <p role="status" className="mt-4 text-sm leading-7">{message}</p>}
       </section>
       )}
       {notebookView && <CatalogResearchNotebook works={selected} snapshot={snapshot} onRestore={setSelection} />}
-      <details className={BOX}><summary className="min-h-8 cursor-pointer text-lg font-bold">{tx("집계 방법·데이터 이용 원칙")}</summary><div className="mt-4 space-y-3 text-sm leading-7 text-fg-2"><p>{tx("단위는 중복 ID를 제거한 수록 작품 1편입니다. 장르·태그·플랫폼은 한 작품 안에서 중복을 제거하고, 현재 검색 결과 전체를 분모로 집계합니다. 미상 값은 새로 추정하지 않습니다.")}</p><p>{tx("기록 연도는 원본 메타데이터의 값이며 실제 첫 연재일로 검증한 값이 아닙니다. 서로 다른 플랫폼에 실린 작품이나 판본은 별개 ID일 수 있습니다. 현재 서비스 중인지, 이용 조건이 바뀌었는지는 원문에서 확인하세요.")}</p><p>{tx("이 기능은 기존 수집 스냅샷의 메타데이터만 가공합니다. 외부 사이트에 새 수집 요청을 보내지 않고, 표지·본문·평점·조회수·추정 트렌드 점수를 이 색인에 포함하지 않습니다. 출처 링크는 작품 내용의 복제·학습·상업 이용 허락이 아닙니다.")}</p><div className="flex flex-wrap gap-2"><Link className={RESOURCE_BUTTON} to="/about/data">{tx("데이터 출처")}</Link><Link className={RESOURCE_BUTTON} to="/about/crawler">{tx("수집 정책")}</Link><Link className={RESOURCE_BUTTON} to="/insights/resources">{tx("공개 API 안내")}</Link></div></div></details>
+      <details className={BOX}><summary className="min-h-8 cursor-pointer text-lg font-bold">{tx("집계 방법·데이터 이용 원칙")}</summary><div className="mt-4 space-y-3 text-sm leading-7 text-fg-2"><p>{tx("단위는 중복 ID를 제거한 수록 작품 1편이에요. 장르·태그·플랫폼은 한 작품 안에서 중복을 제거하고, 현재 검색 결과 전체를 분모로 집계해요. 미상 값은 새로 추정하지 않아요.")}</p><p>{tx("기록 연도는 원본 메타데이터의 값이며 실제 첫 연재일로 검증한 값이 아니에요. 서로 다른 플랫폼에 실린 작품이나 판본은 별개 ID일 수 있어요. 현재 서비스 중인지, 이용 조건이 바뀌었는지는 원문에서 확인하세요.")}</p><p>{tx("이 기능은 기존 수집 스냅샷의 메타데이터만 가공해요. 외부 사이트에 새 수집 요청을 보내지 않고, 표지·본문·평점·조회수·추정 트렌드 점수를 이 색인에 포함하지 않아요. 출처 링크는 작품 내용의 복제·학습·상업 이용 허락이 아니에요.")}</p><div className="flex flex-wrap gap-2"><Link className={RESOURCE_BUTTON} to="/about/data">{tx("데이터 출처")}</Link><Link className={RESOURCE_BUTTON} to="/about/crawler">{tx("수집 정책")}</Link><Link className={RESOURCE_BUTTON} to="/insights/resources">{tx("공개 API 안내")}</Link></div></div></details>
     </>}
   </ResourceLayout>;
 }

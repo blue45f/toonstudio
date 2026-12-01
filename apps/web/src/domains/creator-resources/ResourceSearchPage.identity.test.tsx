@@ -48,7 +48,7 @@ describe("소스 정체성 마스트헤드", () => {
     const section = container.querySelector(".research-source--nasa");
     expect(section).toBeTruthy();
     // 칩·태그라인: 소스 이름과 한 줄 정체성이 제목 아래에 읽힌다.
-    expect(screen.getByText(/NASA가 공개한 행성·성운·우주선 이미지 자료실입니다/u)).toBeTruthy();
+    expect(screen.getByText(/NASA가 공개한 행성·성운·우주선 이미지 자료실이에요/u)).toBeTruthy();
     // 장면 표지 — 소스 성격(행성·성운·우주선)이 읽히는 실물 아트가 마스트헤드에 실린다.
     const art = container.querySelector<HTMLImageElement>(".resource-masthead img");
     expect(art?.getAttribute("src")).toBe("/brand/research-sources-20261008/nasa.webp");
@@ -64,7 +64,7 @@ describe("소스 정체성 마스트헤드", () => {
     const { container } = mount("nasa", "/research/open-data/nasa");
     expect(container.querySelector(".research-source--nasa")).toBeTruthy();
     expect(container.querySelector<HTMLImageElement>(".resource-masthead img")?.getAttribute("src")).toBe("/brand/research-sources-20261008/nasa.webp");
-    expect(screen.getByText(/NASA가 공개한 행성·성운·우주선 이미지 자료실입니다/u)).toBeTruthy();
+    expect(screen.getByText(/NASA가 공개한 행성·성운·우주선 이미지 자료실이에요/u)).toBeTruthy();
   });
 
   it("ambientCG는 전용 장면(재질 공방)을 대표 비주얼로 쓴다", () => {
@@ -74,7 +74,7 @@ describe("소스 정체성 마스트헤드", () => {
     expect(art?.getAttribute("src")).toBe("/brand/research-sources-20261008/ambientcg.webp");
     expect(art?.getAttribute("alt")).toBe("");
     expect(container.querySelector(".resource-source-cover")).toBeNull();
-    expect(screen.getByText(/CC0 PBR 재질과 3D 소재를 공개하는 라이브러리입니다/u)).toBeTruthy();
+    expect(screen.getByText(/CC0 PBR 재질과 3D 소재를 공개하는 라이브러리예요/u)).toBeTruthy();
   });
 
   it("GBIF는 생물 표본 장면 표지를 대표 비주얼로 쓴다", () => {
@@ -83,6 +83,6 @@ describe("소스 정체성 마스트헤드", () => {
     const art = container.querySelector<HTMLImageElement>(".resource-masthead img");
     expect(art?.getAttribute("src")).toBe("/brand/research-sources-20261008/gbif.webp");
     expect(container.querySelector(".resource-source-cover")).toBeNull();
-    expect(screen.getByText(/전 세계 생물종 관찰 기록과 사진으로 크리처의 근거를 찾습니다/u)).toBeTruthy();
+    expect(screen.getByText(/전 세계 생물종 관찰 기록과 사진으로 크리처의 근거를 찾아요/u)).toBeTruthy();
   });
 });

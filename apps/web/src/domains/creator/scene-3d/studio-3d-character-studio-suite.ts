@@ -483,7 +483,7 @@ export const CREATOR_PLUS_3D_ASSET_STORE_CATALOG: readonly CreatorPlus3DAssetSto
   {
     assetId: "td-asset-element-fantasy-weapons",
     category: "요소",
-    titleKo: "성검·마법봉·고대서 소품 팩",
+    titleKo: "성검, 마법봉, 고대서 소품 팩",
     tagsKo: ["판타지", "무기", "소품"],
     objectCount: 6,
     isFree: true,
@@ -499,7 +499,7 @@ export const CREATOR_PLUS_3D_ASSET_STORE_CATALOG: readonly CreatorPlus3DAssetSto
   {
     assetId: "td-asset-etc-weather-rig",
     category: "기타",
-    titleKo: "빗줄기·안개·역광 디렉셔널 라이트 리그",
+    titleKo: "빗줄기, 안개, 역광 디렉셔널 라이트 리그",
     tagsKo: ["조명", "날씨", "연출"],
     objectCount: 4,
     isFree: true,

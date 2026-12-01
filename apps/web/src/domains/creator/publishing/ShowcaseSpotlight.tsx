@@ -59,7 +59,7 @@ function SpotlightSkeleton() {
   const bt = useBilingual("ShowcaseSpotlight");
   return (
     <div className={CARD_CLASS} data-showcase-spotlight-state="loading">
-      <p className="sr-only" role="status">{bt("주목 작품을 불러오는 중입니다.", "Loading the spotlight work…")}</p>
+      <p className="sr-only" role="status">{bt("주목 작품을 불러오는 중이에요.", "Loading the spotlight work…")}</p>
       <div aria-hidden className="flex items-center gap-3 sm:gap-5">
         <span className={"skeleton block " + COVER_CLASS} />
         <div className="min-w-0 flex-1 space-y-2">
@@ -101,7 +101,7 @@ function SpotlightInformation({ work }: { readonly work: WorkSummary }) {
         <ChevronDown size={14} aria-hidden className="shrink-0 transition-transform duration-150 group-open/spotlight-info:rotate-180 motion-reduce:transition-none" />
       </summary>
       <div className="absolute left-3 right-3 top-full z-10 mt-2 max-h-[min(24rem,60dvh)] space-y-2 overflow-y-auto overscroll-contain rounded-xl border border-line bg-panel p-3.5 text-sm text-fg-2 shadow-lg">
-        <p>{bt("공개 작품의 좋아요순 목록에서 표지가 있는 작품을 우선 소개합니다.", "From public works ordered by likes, a work with a cover is featured first.")}</p>
+        <p>{bt("공개 작품의 좋아요순 목록에서 표지가 있는 작품을 우선 소개해요.", "From public works ordered by likes, a work with a cover is featured first.")}</p>
         {work.seriesTitle ? (
           <p>
             {work.seriesTitle}
@@ -178,7 +178,7 @@ export function ShowcaseSpotlight() {
   const spotlight = useShowcaseResource<WorkSummary[]>(
     "showcase-spotlight",
     (signal) => listWorks({ sort: "likes" }, signal),
-    bt("주목 작품을 불러오지 못했습니다.", "Couldn't load the spotlight work."),
+    bt("주목 작품을 불러오지 못했어요.", "Couldn't load the spotlight work."),
   );
   const hero = spotlight.status === "ready" ? pickSpotlightWork(spotlight.data) : null;
   return (
@@ -204,7 +204,7 @@ export function ShowcaseSpotlight() {
       ) : spotlight.status === "ready" ? (
         <div className="rounded-xl border border-dashed border-line bg-panel/35 p-3.5 sm:p-4" data-showcase-spotlight-state="empty">
           <p className="text-sm font-medium text-fg">{bt("아직 조명할 작품이 없어요", "No works to spotlight yet")}</p>
-          <p className="mt-1 text-xs text-fg-2">{bt("공개된 작품이 생기면 이곳에서 소개합니다.", "Public works will be introduced here when available.")}</p>
+          <p className="mt-1 text-xs text-fg-2">{bt("공개된 작품이 생기면 이곳에서 소개해요.", "Public works will be introduced here when available.")}</p>
         </div>
       ) : (
         <SpotlightSkeleton />

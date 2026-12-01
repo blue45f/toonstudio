@@ -13,7 +13,7 @@ export function applyStudioBg3dBundlePublication<T>(document: StudioCrdtDocument
   try {
     const shadowDoc = asStudioCrdtDocumentHost(shadow).doc, vector = Y.encodeStateVector(shadowDoc);
     const result = apply(shadow), update = Y.encodeStateAsUpdate(shadowDoc, vector);
-    if (update.byteLength > 48 * 1024 - 1024) throw new Error("6패스 원고 전이 전체가 CRDT 메시지 예산을 초과했습니다.");
+    if (update.byteLength > 48 * 1024 - 1024) throw new Error("6패스 원고 전이 전체가 CRDT 메시지 예산을 초과했어요.");
     Y.applyUpdate(doc, update, STUDIO_CRDT_ORIGIN_LOCAL);
     return { result };
   } finally { shadow.destroy(); }

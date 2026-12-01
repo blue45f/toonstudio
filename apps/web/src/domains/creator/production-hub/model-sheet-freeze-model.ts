@@ -157,7 +157,7 @@ export function addModelSheetRevision(
       issues: [{
         code: "frozen-revision-locked",
         message: {
-          ko: "동결된 모델 시트예요. 바꾸려면 사유와 함께 변경으로 등록해 주세요 — 영향 회차에 경고가 가요.",
+          ko: "동결된 모델 시트예요. 바꾸려면 사유와 함께 변경으로 등록해 주세요. 영향 회차에 경고가 가요.",
           en: "This model sheet is frozen. Register the change with a reason — affected episodes get warned.",
         },
       }],
@@ -416,7 +416,7 @@ export function deriveModelSheetArtGate(
   }
   if (unfrozen.length > 0) {
     warnings.push({
-      ko: `모델 시트가 동결되지 않은 캐릭터 ${unfrozen.length}명이 있어요. 선화를 시작하면 나중 수정이 어려워져요 — 먼저 모델 시트를 합의·동결하는 걸 권해요.`,
+      ko: `모델 시트가 동결되지 않은 캐릭터 ${unfrozen.length}명이 있어요. 선화를 시작하면 나중 수정이 어려워져요. 먼저 모델 시트를 합의·동결하는 걸 권해요.`,
       en: `${unfrozen.length} character(s) have no frozen model sheet. Fixes after line art starts get expensive — agree and freeze the model sheet first.`,
     });
   }

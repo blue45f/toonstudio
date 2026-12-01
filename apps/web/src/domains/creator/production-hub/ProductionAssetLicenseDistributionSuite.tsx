@@ -40,7 +40,7 @@ const INITIAL_STUDIO_ASSETS: readonly StudioLicensedAssetItem[] = [
         seatId: "seat-palace-1",
         assigneeId: "usr-lead",
         assigneePenName: "김작가 (메인)",
-        partLabelKo: "3D 배경 담당 (모델링·추출·배치)",
+        partLabelKo: "3D 배경 담당 (모델링, 추출, 배치)",
         deliveryMode: "raw-editable-seat",
         assignedAtIso: "2026-10-02",
         contractEndDateIso: "2027-06-30",
@@ -50,7 +50,7 @@ const INITIAL_STUDIO_ASSETS: readonly StudioLicensedAssetItem[] = [
         seatId: "seat-palace-2",
         assigneeId: "usr-sub-expired",
         assigneePenName: "박어시 (단기3D)",
-        partLabelKo: "3D 배경 담당 (모델링·추출·배치)",
+        partLabelKo: "3D 배경 담당 (모델링, 추출, 배치)",
         deliveryMode: "raw-editable-seat",
         assignedAtIso: "2026-10-05",
         contractEndDateIso: "2026-10-20",
@@ -80,7 +80,7 @@ const INITIAL_STUDIO_ASSETS: readonly StudioLicensedAssetItem[] = [
         seatId: "seat-dungeon-1",
         assigneeId: "usr-lead",
         assigneePenName: "김작가 (메인)",
-        partLabelKo: "3D 배경 담당 (모델링·추출·배치)",
+        partLabelKo: "3D 배경 담당 (모델링, 추출, 배치)",
         deliveryMode: "raw-editable-seat",
         assignedAtIso: "2026-10-10",
         contractEndDateIso: "2027-06-30",
@@ -90,7 +90,7 @@ const INITIAL_STUDIO_ASSETS: readonly StudioLicensedAssetItem[] = [
   },
   {
     assetId: "ast-pixel-romance-brush",
-    titleKo: "로맨스 원꾸 홀로그램 빛망울·보석·꽃잎 브러시 60종",
+    titleKo: "로맨스 원꾸 홀로그램 빛망울, 보석, 꽃잎 브러시 60종",
     platformSource: "pixelstore",
     category: "brush-sut",
     genreLabelKo: "로판/현로 원꾸",
@@ -197,7 +197,7 @@ export function ProductionAssetLicenseDistributionSuite() {
     const result = revokeExpiredAssistantAssetSeats(assets, "2026-10-26");
     setAssets(result.updatedAssets);
     setLastBatchMessage(
-      `계약 종료일(2026-10-26 이전) 경과 외주 어시스턴트 시트 ${result.revokedCount}건을 일괄 회수했습니다.`,
+      `계약 종료일(2026-10-26 이전) 경과 외주 어시스턴트 시트 ${result.revokedCount}건을 일괄 회수했어요.`,
     );
   };
 
@@ -216,7 +216,7 @@ export function ProductionAssetLicenseDistributionSuite() {
 
   return (
     <section
-      aria-label="스튜디오 3D 배경·브러시·이펙트 통합 라이선스 풀 및 어시스턴트 시트 배포 관리"
+      aria-label="스튜디오 3D 배경, 브러시, 이펙트 통합 라이선스 풀 및 어시스턴트 시트 배포 관리"
       data-testid="production-asset-license-distribution-suite"
       style={{
         display: "grid",
@@ -230,10 +230,10 @@ export function ProductionAssetLicenseDistributionSuite() {
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.5rem" }}>
         <div>
           <strong style={{ fontSize: "0.9rem" }}>
-            스튜디오 3D 배경·브러시·이펙트 통합 라이선스 풀 &amp; 어시스턴트 시트 배포 (에이콘3D · 픽셀 · 스냅툰 표준)
+            스튜디오 3D 배경, 브러시, 이펙트 통합 라이선스 풀 &amp; 어시스턴트 시트 배포 (에이콘3D · 픽셀 · 스냅툰 표준)
           </strong>
           <p style={{ margin: "0.2rem 0 0", fontSize: "0.75rem", color: "#475569" }}>
-            개인 사용권(1인) vs 공동 사용권(1회권·5회권·무제한권) 구분, 창작자명·창작물명 의무 등록, 외부 공개 전 업그레이드 및 <code>/api/v1/resources/batch</code> 기반 시트 배포·계약 만료 회수를 통제합니다.
+            개인 사용권(1인) vs 공동 사용권(1회권, 5회권, 무제한권) 구분, 창작자명·창작물명 의무 등록, 외부 공개 전 업그레이드 및 <code>/api/v1/resources/batch</code> 기반 시트 배포·계약 만료 회수를 통제해요.
           </p>
         </div>
         <button
@@ -267,9 +267,9 @@ export function ProductionAssetLicenseDistributionSuite() {
       >
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.55rem", fontSize: "0.76rem" }}>
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", fontWeight: 600 }}>
-            관리 대상 스튜디오 에셋:
+            관리 대상 스튜디오 소재:
             <select
-              aria-label="관리 대상 스튜디오 에셋 선택"
+              aria-label="관리 대상 스튜디오 소재 선택"
               data-testid="studio-asset-select"
               value={selectedAsset.assetId}
               onChange={(e) => setSelectedAssetId(e.target.value)}
@@ -311,7 +311,7 @@ export function ProductionAssetLicenseDistributionSuite() {
             창작자명(필명/스튜디오):
             <input
               type="text"
-              aria-label="에셋 등록 창작자명"
+              aria-label="소재 등록 창작자명"
               data-testid="asset-attribution-creator-input"
               value={selectedAsset.attribution.creatorPenName}
               onChange={(e) =>
@@ -330,7 +330,7 @@ export function ProductionAssetLicenseDistributionSuite() {
               <input
                 type="text"
                 required
-                aria-label="에셋 등록 창작물명"
+                aria-label="소재 등록 창작물명"
                 aria-invalid={workTitleInvalidAfterBlur ? "true" : undefined}
                 aria-errormessage="asset-work-title-error"
                 data-testid="asset-attribution-work-title-input"
@@ -355,7 +355,7 @@ export function ProductionAssetLicenseDistributionSuite() {
                 data-testid="asset-work-title-error"
                 style={{ fontSize: "0.7rem", color: "#b91c1c" }}
               >
-                저작권 보호를 위해 창작물명(작품명)을 반드시 기입해야 합니다.
+                저작권 보호를 위해 창작물명(작품명)을 반드시 기입해야 해요.
               </span>
             )}
           </div>
@@ -450,7 +450,7 @@ export function ProductionAssetLicenseDistributionSuite() {
           fontSize: "0.75rem",
         }}
       >
-        <strong>어시스턴트 에셋 시트 배치 할당 (<code>/api/v1/resources/batch</code>)</strong>
+        <strong>어시스턴트 소재 시트 배치 할당 (<code>/api/v1/resources/batch</code>)</strong>
 
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.5rem" }}>
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
@@ -484,7 +484,7 @@ export function ProductionAssetLicenseDistributionSuite() {
           <label style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
             전달 방식:
             <select
-              aria-label="에셋 전달 및 시트 소모 방식"
+              aria-label="소재 전달 및 시트 소모 방식"
               data-testid="batch-delivery-mode-select"
               value={deliveryMode}
               onChange={(e) => setDeliveryMode(e.target.value as AssetDeliveryMode)}

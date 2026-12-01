@@ -79,7 +79,7 @@ describe("character shaper image math — pass difference", () => {
 
   it("refuses passes of different sizes instead of reading past the end", () => {
     expect(() => subtractClamped(rgba([1, 1, 1, 1]), rgba([1, 1, 1, 1], [2, 2, 2, 2])))
-      .toThrow(/크기가 다릅니다/u);
+      .toThrow(/크기가 달라요/u);
   });
 });
 
@@ -145,7 +145,7 @@ describe("character shaper image math — PSD shading reconstruction", () => {
     expect(() => deriveCharacterShadingLayers(new Uint8ClampedArray(), rgba([0, 0, 0, 255]))).toThrow(TypeError);
     expect(() => deriveCharacterShadingLayers(rgba([0, 0, 0, 255]), new Uint8ClampedArray(3))).toThrow(TypeError);
     expect(() => deriveCharacterShadingLayers(rgba([0, 0, 0, 255]), rgba([0, 0, 0, 255], [0, 0, 0, 255])))
-      .toThrow(/크기가 다릅니다/u);
+      .toThrow(/크기가 달라요/u);
   });
 });
 
@@ -214,7 +214,7 @@ describe("character shaper image math — line extraction", () => {
   });
 
   it("rejects a buffer whose length does not match the given size", () => {
-    expect(() => sobelEdgeAlpha(rgba([0, 0, 0, 0]), 4, 4)).toThrow(/맞지 않습니다/u);
+    expect(() => sobelEdgeAlpha(rgba([0, 0, 0, 0]), 4, 4)).toThrow(/맞지 않아요/u);
   });
 });
 
@@ -280,7 +280,7 @@ describe("character shaper image math — masks and coverage", () => {
 
   it("rejects a mask that is neither RGBA nor a coverage plane", () => {
     expect(() => maskMultiply(rgba([0, 0, 0, 255]), new Uint8ClampedArray(3)))
-      .toThrow(/맞지 않습니다/u);
+      .toThrow(/맞지 않아요/u);
   });
 
   it("alphaOnly turns a render into a white silhouette", () => {

@@ -490,7 +490,7 @@ function EpisodeSynopsisEditor({
             : r3c04StatusText("studio.r3c04Status.planning.storyPage.synopsisFilled", "줄거리 칸이 채워졌어요.")}
         </p>
         <p className="text-xs leading-relaxed text-fg-3">
-          {bt("현재 기획을 저장하고 선택한 기존 원고를 엽니다. 원고 내용은 자동으로 바꾸지 않습니다.", "Save this episode plan and open the selected manuscript. Its artwork is not changed automatically.")}
+          {bt("현재 기획을 저장하고 선택한 기존 원고를 열어요. 원고 내용은 자동으로 바꾸지 않아요.", "Save this episode plan and open the selected manuscript. Its artwork is not changed automatically.")}
         </p>
         <div className="flex flex-wrap items-center gap-2.5">
           <button

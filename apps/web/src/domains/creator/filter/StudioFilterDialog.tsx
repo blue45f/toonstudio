@@ -898,7 +898,7 @@ export function StudioFilterDialog({
     setGalleryOpen(false);
     setGalleryFocusKind(nextKind);
     galleryPickPendingFocusRef.current = true;
-    setGalleryPickAnnouncement(frozenStatus4Text("studio.frozenStatus4.filter.gallerySwitched", { label: STUDIO_FILTER_LABELS[nextKind] }, "{label} 필터로 바꿨습니다"));
+    setGalleryPickAnnouncement(frozenStatus4Text("studio.frozenStatus4.filter.gallerySwitched", { label: STUDIO_FILTER_LABELS[nextKind] }, "{label} 필터로 바꿨어요"));
   };
   /** Roving focus inside the category radiogroup — one tab stop, arrows to move between chips. */
   const moveGalleryViewWithKey = (event: ReactKeyboardEvent<HTMLButtonElement>) => {
@@ -963,7 +963,7 @@ export function StudioFilterDialog({
       toggleStudioEffectFavorite(current, studioFilterEffectId(nextKind)),
     );
   };
-  const lockMessage = mutationLockReason ?? frozenStatus4Text("studio.frozenStatus4.filter.locked", "선택한 이미지 또는 문서가 잠겨 있어 적용할 수 없습니다. 잠금을 해제하면 현재 미리보기 값을 적용할 수 있습니다.");
+  const lockMessage = mutationLockReason ?? frozenStatus4Text("studio.frozenStatus4.filter.locked", "선택한 이미지 또는 문서가 잠겨 있어 적용할 수 없어요. 잠금을 해제하면 현재 미리보기 값을 적용할 수 있어요.");
   const descriptionId = "studio-filter-dialog-description";
   const compositeNoticeId = "studio-filter-composite-notice";
   const lockMessageId = "studio-filter-lock-message";
@@ -1041,7 +1041,7 @@ export function StudioFilterDialog({
           <span
             role="button"
             tabIndex={0}
-            aria-label="필터 창 옮기기 — 끌어서 이동, 방향키로 미세 이동, Enter로 가운데 정렬"
+            aria-label="필터 창 옮기기: 끌어서 이동, 방향키로 조금씩 이동, Enter로 가운데 정렬"
             onKeyDown={nudgeDialogWithKey}
             className={cn(
               "grid size-11 shrink-0 cursor-grab place-items-center rounded-xl border border-accent/35 bg-accent-soft text-accent active:cursor-grabbing sm:size-9 pointer-coarse:size-11",
@@ -1076,7 +1076,7 @@ export function StudioFilterDialog({
           <div className="space-y-4">
             {effectPreferenceAuthority === "memory-only" ? (
               <p role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-[0.65rem] text-fg-2">
-                즐겨찾기와 최근 필터는 저장소를 다시 연결하기 전까지 이번 탭에서만 유지됩니다.
+                즐겨찾기와 최근 필터는 저장소를 다시 연결하기 전까지 이번 탭에서만 유지돼요.
               </p>
             ) : null}
             {/*
@@ -1150,7 +1150,7 @@ export function StudioFilterDialog({
                   </label>
 
                   <p className="text-[0.65rem] leading-relaxed text-fg-3">
-                    카드 이미지는 효과 예시입니다. 실제 결과는 선택 후 작업 이미지의 미리보기에서 확인하세요.
+                    카드 이미지는 효과 예시예요. 실제 결과는 선택 후 작업 이미지의 미리보기에서 확인하세요.
                   </p>
 
                   {/*
@@ -1202,7 +1202,7 @@ export function StudioFilterDialog({
                       or produce an invalid tree. Roving tabindex gives the same one-stop behaviour.
                     */}
                     <p id="studio-filter-gallery-keys" className="sr-only">
-                      방향키로 필터 카드를 옮기고, Tab으로 즐겨찾기 버튼에 갑니다.
+                      방향키로 필터 카드를 옮기고, Tab으로 즐겨찾기 버튼에 가요.
                     </p>
                     <div
                       data-studio-filter-gallery-grid="true"
@@ -1291,7 +1291,7 @@ export function StudioFilterDialog({
                       role="status"
                       className="grid min-h-24 place-items-center rounded-xl border border-dashed border-line px-3 text-center text-xs text-fg-3"
                     >
-                      {frozenStatus4Text("studio.frozenStatus4.filter.emptyNoFilters", "검색 또는 분류에 맞는 필터가 없습니다.")}
+                      {frozenStatus4Text("studio.frozenStatus4.filter.emptyNoFilters", "검색 또는 분류에 맞는 필터가 없어요.")}
                     </div>
                   )}
                 </div>
@@ -1304,8 +1304,8 @@ export function StudioFilterDialog({
                 role="note"
                 className="rounded-lg border border-accent/25 bg-accent-soft/55 px-3 py-2 text-[0.7rem] leading-relaxed text-fg-2"
               >
-                <strong className="font-semibold text-fg">원본은 그대로 유지됩니다.</strong>{" "}
-                적용 후 실행 취소 한 번으로 새 합성 레이어만 제거할 수 있습니다.
+                <strong className="font-semibold text-fg">원본은 그대로 유지돼요.</strong>{" "}
+                적용 후 실행 취소 한 번으로 새 합성 레이어만 제거할 수 있어요.
               </p>
             ) : null}
 
@@ -1326,7 +1326,7 @@ export function StudioFilterDialog({
                     : filterLibraryAuthority === "memory-session"
                       ? frozenStatus4Text("studio.frozenStatus4.filter.catalogMemory", { count: filterLibraryTotalCount }, "{count}개 · 비영속 메모리 세션 · 브라우저 종료 시 사라짐")
                       : filterLibraryAuthority === "error"
-                        ? frozenStatus4Text("studio.frozenStatus4.filter.catalogReadFailed", "필터 카탈로그 SQL을 읽지 못했습니다. 기존 데이터로 조용히 강등하지 않았습니다.")
+                        ? frozenStatus4Text("studio.frozenStatus4.filter.catalogReadFailed", "필터 카탈로그 SQL을 읽지 못했어요. 기존 데이터로 조용히 강등하지 않았어요.")
                         : frozenStatus4Text("studio.frozenStatus4.filter.catalogConnecting", "로컬 SQL 필터 카탈로그 연결 중…")}
                 </p>
                 {installedPackPresets.length > 0 ? (
@@ -1341,8 +1341,8 @@ export function StudioFilterDialog({
                     </p>
                     <p className="mt-0.5 text-[0.62rem] leading-relaxed text-fg-3">
                       {filterLibraryAuthority === "memory-session"
-                        ? "현재 세션에만 유지됩니다. 선택하면 비파괴 미리보기에 즉시 반영됩니다."
-                        : "선택하면 현재 다이얼로그 값과 비파괴 미리보기에 즉시 반영됩니다."}
+                        ? "현재 세션에만 유지돼요. 선택하면 비파괴 미리보기에 즉시 반영돼요."
+                        : "선택하면 현재 다이얼로그 값과 비파괴 미리보기에 즉시 반영돼요."}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {installedPackPresets.map((preset) => (
@@ -1387,7 +1387,7 @@ export function StudioFilterDialog({
                     className="rounded-lg border border-line bg-card/70 px-3 py-2 text-[0.68rem] leading-relaxed text-fg-3"
                   >
                     가장자리는 반복 없이 고정해 빈 틈을 막고, 투명도는 원본 그대로
-                    보존합니다. 같은 시드는 언제나 같은 결과를 만듭니다.
+                    보존해요. 같은 시드는 언제나 같은 결과를 만들어요.
                   </p>
                 ) : null}
                 <FilterPackControls
@@ -1548,7 +1548,7 @@ export function StudioFilterDialog({
               >
                 현재 선택{selectionInverted ? "(반전)" : ""}
                 {selectionFeatherPx > 0 ? ` · 페더 ${selectionFeatherPx}px` : ""}를 마스크로
-                저장합니다. 미리보기는 필터 값 확인을 위해 전체 이미지로 보이며, 적용 뒤에는
+                저장해요. 미리보기는 필터 값 확인을 위해 전체 이미지로 보이며, 적용 뒤에는
                 필터 마스크에 계속 칠할 수 있어요.
               </p>
             </fieldset>

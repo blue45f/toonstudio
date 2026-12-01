@@ -214,7 +214,7 @@ export function createAiNodeGraph(input: {
 
 export function addGraphNode(graph: AiNodeGraphDocument, node: AiGraphNode): AiNodeGraphDocument {
   if (graph.nodes.some((existing) => existing.id === node.id)) {
-    throw new Error(`이미 같은 노드 식별자가 존재합니다: ${node.id}`);
+    throw new Error(`이미 같은 노드 식별자가 존재해요: ${node.id}`);
   }
   return Object.freeze({ ...graph, nodes: Object.freeze([...graph.nodes, node]) });
 }
@@ -239,32 +239,32 @@ export function updateNodeParam(
     updated = true;
     return Object.freeze({ ...node, params: Object.freeze({ ...node.params, [paramKey]: value }) });
   });
-  if (!updated) throw new Error(`파라미터를 갱신할 노드를 찾지 못했습니다: ${nodeId}`);
+  if (!updated) throw new Error(`파라미터를 갱신할 노드를 찾지 못했어요: ${nodeId}`);
   return Object.freeze({ ...graph, nodes: Object.freeze(nextNodes) });
 }
 
 export function connectGraphEdge(graph: AiNodeGraphDocument, edge: AiGraphEdge): GraphMutationResult {
   if (edge.fromNodeId === edge.toNodeId) {
-    return { ok: false, reasonKo: "자기 자신으로 되돌아가는 순환 연결은 허용하지 않습니다." };
+    return { ok: false, reasonKo: "자기 자신으로 되돌아가는 순환 연결은 허용하지 않아요." };
   }
   const fromNode = graph.nodes.find((n) => n.id === edge.fromNodeId);
   const toNode = graph.nodes.find((n) => n.id === edge.toNodeId);
   if (!fromNode || !toNode) {
-    return { ok: false, reasonKo: "연결 대상 노드가 그래프에 존재하지 않습니다." };
+    return { ok: false, reasonKo: "연결 대상 노드가 그래프에 존재하지 않아요." };
   }
   const fromPort = fromNode.outputs.find((p) => p.id === edge.fromPortId);
   const toPort = toNode.inputs.find((p) => p.id === edge.toPortId);
   if (!fromPort || !toPort) {
-    return { ok: false, reasonKo: "지정한 입출력 포트를 찾을 수 없습니다." };
+    return { ok: false, reasonKo: "지정한 입출력 포트를 찾을 수 없어요." };
   }
   if (!arePortTypesCompatible(fromPort.dataType, toPort.dataType)) {
-    return { ok: false, reasonKo: `포트 형식이 맞지 않습니다: ${fromPort.dataType} -> ${toPort.dataType}` };
+    return { ok: false, reasonKo: `포트 형식이 맞지 않아요: ${fromPort.dataType} -> ${toPort.dataType}` };
   }
   const duplicate = graph.edges.some(
     (e) => e.id === edge.id || (e.toNodeId === edge.toNodeId && e.toPortId === edge.toPortId),
   );
   if (duplicate) {
-    return { ok: false, reasonKo: "대상 입력 포트에 이미 다른 연결이 있습니다." };
+    return { ok: false, reasonKo: "대상 입력 포트에 이미 다른 연결이 있어요." };
   }
   const candidate: AiNodeGraphDocument = Object.freeze({
     ...graph,
@@ -272,7 +272,7 @@ export function connectGraphEdge(graph: AiNodeGraphDocument, edge: AiGraphEdge):
   });
   const check = validateAndSortAiNodeGraph(candidate);
   if (check.cycleNodeIds.length > 0) {
-    return { ok: false, reasonKo: `순환 참조가 발생해 연결을 차단했습니다: ${check.cycleNodeIds.join(", ")}` };
+    return { ok: false, reasonKo: `순환 참조가 발생해 연결을 차단했어요: ${check.cycleNodeIds.join(", ")}` };
   }
   return { ok: true, graph: candidate };
 }
@@ -364,7 +364,7 @@ export function encapsulateSubgraph(
   }
   const innerNodes = graph.nodes.filter((n) => selectedSet.has(n.id));
   if (innerNodes.length !== selectedSet.size) {
-    return { ok: false, reasonKo: "선택한 노드 중 그래프에 없는 항목이 있습니다." };
+    return { ok: false, reasonKo: "선택한 노드 중 그래프에 없는 항목이 있어요." };
   }
 
   const innerEdges: AiGraphEdge[] = [];
@@ -452,7 +452,7 @@ export function encapsulateSubgraph(
     subgraphs: Object.freeze({ ...graph.subgraphs, [meta.subgraphId]: subgraphDef }),
   });
   return validateAndSortAiNodeGraph(candidate).cycleNodeIds.length > 0
-    ? { ok: false, reasonKo: "선택한 노드가 외부 경로를 거쳐 순환하므로 서브그래프로 묶을 수 없습니다." }
+    ? { ok: false, reasonKo: "선택한 노드가 외부 경로를 거쳐 순환하므로 서브그래프로 묶을 수 없어요." }
     : { ok: true, graph: candidate };
 }
 
@@ -460,7 +460,7 @@ export function expandSubgraph(graph: AiNodeGraphDocument, subgraphNodeId: strin
   const sgNode = graph.nodes.find((n) => n.id === subgraphNodeId && n.kind === "subgraph");
   const def = sgNode?.subgraphDefId ? graph.subgraphs[sgNode.subgraphDefId] : undefined;
   if (!sgNode || !def) {
-    return { ok: false, reasonKo: "펼칠 서브그래프 노드 또는 정의를 찾지 못했습니다." };
+    return { ok: false, reasonKo: "펼칠 서브그래프 노드 또는 정의를 찾지 못했어요." };
   }
 
   const idMap = new Map<string, string>();
@@ -520,13 +520,13 @@ export function evaluateGraphRightsGate(graph: AiNodeGraphDocument): AiRightsGat
   }
   const blockedNodes = entries.flatMap((entry) => {
     if (entry.provenance === "training-opt-out") {
-      return [{ ...entry, reasonKo: "학습·생성 입력 금지(opt-out) 에셋은 파이프라인에 투입할 수 없습니다." }];
+      return [{ ...entry, reasonKo: "학습·생성 입력 금지(opt-out) 소재는 파이프라인에 투입할 수 없어요." }];
     }
     if (graph.commercialExportMode && entry.provenance === "non-commercial") {
-      return [{ ...entry, reasonKo: "비상업(NC) 전용 에셋은 상업 출고 모드에서 차단됩니다." }];
+      return [{ ...entry, reasonKo: "비상업(NC) 전용 소재는 상업 출고 모드에서 차단돼요." }];
     }
     if (graph.commercialExportMode && entry.provenance === "unverified") {
-      return [{ ...entry, reasonKo: "권리 출처가 확인되지 않은 에셋은 상업 출고 전 검수가 필요합니다." }];
+      return [{ ...entry, reasonKo: "권리 출처가 확인되지 않은 소재는 상업 출고 전 검수가 필요해요." }];
     }
     return [];
   });
@@ -616,10 +616,10 @@ export function projectGraphToAppMode(graph: AiNodeGraphDocument): AppModeProjec
   const orderedControls = candidates.map((c) => c.item);
   const blockingReasonKo = !validation.ok
     ? validation.cycleNodeIds.length > 0
-      ? "순환 연결을 해소해야 실행할 수 있습니다."
-      : "필수 입력 포트 연결이 누락되었습니다."
+      ? "순환 연결을 해소해야 실행할 수 있어요."
+      : "필수 입력 포트 연결이 누락됐어요."
     : !rightsGate.passed
-      ? (rightsGate.blockedNodes[0]?.reasonKo ?? "권리 게이트 검수를 통과하지 못했습니다.")
+      ? (rightsGate.blockedNodes[0]?.reasonKo ?? "권리 게이트 검수를 통과하지 못했어요.")
       : null;
 
   return Object.freeze({

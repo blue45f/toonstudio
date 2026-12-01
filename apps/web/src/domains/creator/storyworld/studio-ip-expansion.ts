@@ -225,7 +225,7 @@ export const IP_EXPANSION_TRACKS: readonly TrackDefinition[] = Object.freeze([
     requiresVoicePlan: false,
     baseMgKrw: 16_000_000,
     defaultRsPercent: 25,
-    deliverablesKo: ["9:16 숏폼·카드뉴스·퀴즈 번들", "다국어 교육 자막 팩", "공공기관 배포용 권리 명세서"],
+    deliverablesKo: ["9:16 숏폼, 카드뉴스, 퀴즈 번들", "다국어 교육 자막 팩", "공공기관 배포용 권리 명세서"],
   },
   {
     id: "emotional-wellness-brand",
@@ -261,7 +261,7 @@ export function evaluateIpExpansionReadiness(
     let score = 100;
 
     if (!profile.hasCleanRightsBom) {
-      missing.push("상업 권리 BOM(에셋·폰트 라이선스) 클리어런스 미완료");
+      missing.push("상업 권리 BOM(소재·폰트 라이선스) 클리어런스 미완료");
       score -= 40;
     }
     if (profile.publishedEpisodes < track.minEpisodes) {
@@ -277,7 +277,7 @@ export function evaluateIpExpansionReadiness(
       score -= 15;
     }
     if (track.requires3dWorld && !profile.has3dWorldAssets) {
-      missing.push("3D/VRM 에셋 패키지 미구축");
+      missing.push("3D/VRM 소재 패키지 미구축");
       score -= 15;
     }
     if (track.requiresVoicePlan && !profile.hasVoiceCastPlan) {
@@ -357,7 +357,7 @@ export function evaluatePilotMarketValidation(
   if (!input.mobileLegibilityPass) actionItemsKo.push("375px 모바일 화면 기준으로 말풍선 글자 크기와 여백을 점검하세요.");
   if (input.pilotCutCount < 3) actionItemsKo.push("독자 반응 검증을 위해 최소 3컷 이상의 파일럿 콘티를 구성하세요.");
   if (completion < 70) actionItemsKo.push(`${input.targetDemographicLabel || "핵심 독자층"} 대상 A/B 썸네일과 도입 대사 호흡을 테스트하세요.`);
-  if (actionItemsKo.length === 0) actionItemsKo.push("사전 검증 지표가 기준을 통과했습니다. 시즌 펀딩 및 B2B 피치 덱 발행으로 이어가세요.");
+  if (actionItemsKo.length === 0) actionItemsKo.push("사전 검증 지표가 기준을 통과했어요. 시즌 펀딩 및 B2B 피치 덱 발행으로 이어가세요.");
 
   return {
     overallScore,
@@ -475,7 +475,7 @@ export function buildIpPitchBibleMarkdown(
   if (options?.royaltyReport) {
     lines.push(
       "",
-      "## 수정 가능 레이어 · 에셋 자동 로열티 정산",
+      "## 수정 가능 레이어 · 소재 자동 로열티 정산",
       `- 누적 재사용 횟수: ${options.royaltyReport.totalUsageCount}회 · 정산 가능액: ${options.royaltyReport.eligiblePayoutKrw.toLocaleString("ko-KR")}원`,
     );
   }

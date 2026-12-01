@@ -277,7 +277,7 @@ export function StudioReviewPanel({
   const persist = (next: StudioReviewSession, success: string): boolean => {
     const result = workspace.update((current) => ({ ...current, reviewSession: next }));
     if (!result) {
-      setError(bt("검토 상태를 저장하지 못했습니다.", "Review state could not be saved."));
+      setError(bt("검토 상태를 저장하지 못했어요.", "Review state could not be saved."));
       return false;
     }
     setMessage(success);
@@ -293,7 +293,7 @@ export function StudioReviewPanel({
         : [...session.requiredReviewerIds, activeActorId];
       persist(
         submitStudioReview({ ...session, requiredReviewerIds }, new Date().toISOString()),
-        bt("검토를 시작했습니다.", "Review started."),
+        bt("검토를 시작했어요.", "Review started."),
       );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Review could not be submitted.");
@@ -302,7 +302,7 @@ export function StudioReviewPanel({
 
   const addThread = () => {
     if (!permissions.canComment) {
-      setError(bt("열람 전용 역할은 댓글을 작성할 수 없습니다.", "View-only roles cannot add comments."));
+      setError(bt("열람 전용 역할은 댓글을 작성할 수 없어요.", "View-only roles cannot add comments."));
       return;
     }
     if (!session || !body.trim() || !targetId.trim()) {
@@ -326,8 +326,8 @@ export function StudioReviewPanel({
       });
       threadAttemptRef.current = planned.attempt;
       const successMessage = planned.alreadyExisted
-        ? bt("같은 검토 내용이 이미 한 번 기록되어 중복 생성하지 않았습니다.", "The same review note is already recorded once; skipped duplicate.")
-        : bt("검토 내용을 추가했습니다.", "Review note added.");
+        ? bt("같은 검토 내용이 이미 한 번 기록되어 중복 생성하지 않았어요.", "The same review note is already recorded once; skipped duplicate.")
+        : bt("검토 내용을 추가했어요.", "Review note added.");
       if (persist(planned.nextSession, successMessage)) {
         threadAttemptRef.current = null;
         setThreadRetryAvailable(false);
@@ -347,7 +347,7 @@ export function StudioReviewPanel({
     try {
       persist(
         resolveStudioReviewThread(session, threadId, activeActorId, new Date().toISOString()),
-        bt("수정 내용을 해결했습니다.", "Review item resolved."),
+        bt("수정 내용을 해결했어요.", "Review item resolved."),
       );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Review item could not be resolved.");
@@ -359,7 +359,7 @@ export function StudioReviewPanel({
     try {
       persist(
         reopenStudioReviewThread(session, threadId, activeActorId, new Date().toISOString()),
-        bt("항목을 다시 열림 상태로 되돌렸습니다.", "Review item reopened."),
+        bt("항목을 다시 열림 상태로 되돌렸어요.", "Review item reopened."),
       );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Review item could not be reopened.");
@@ -386,7 +386,7 @@ export function StudioReviewPanel({
         setMessage(null);
         setError(
           bt(
-            `구버전(${session.versionId})에 대한 ${decision === "approved" ? "승인" : "수정 요청"}으로 이력에만 보관되었으며, 최신 리비전(${reconciled.latestHead.versionId})의 승인 상태는 변경하지 않았습니다.`,
+            `구버전(${session.versionId})에 대한 ${decision === "approved" ? "승인" : "수정 요청"}으로 이력에만 보관되었으며, 최신 리비전(${reconciled.latestHead.versionId})의 승인 상태는 변경하지 않았어요.`,
             `Recorded as an older-revision (${session.versionId}) decision only; latest revision (${reconciled.latestHead.versionId}) was not modified.`,
           ),
         );
@@ -394,8 +394,8 @@ export function StudioReviewPanel({
         return;
       }
       if (persist(next, decision === "approved"
-        ? (bt("내 승인을 기록했습니다.", "Your approval was recorded."))
-        : (bt("수정을 요청했습니다.", "Changes requested.")))) {
+        ? (bt("내 승인을 기록했어요.", "Your approval was recorded."))
+        : (bt("수정을 요청했어요.", "Changes requested.")))) {
         setDecisionNote("");
       }
     } catch (cause) {
@@ -413,7 +413,7 @@ export function StudioReviewPanel({
       });
       archiveStudioReviewSession(window.localStorage, projectId, transition.previous);
       const archived = archiveStudioReviewSession(window.localStorage, projectId, transition.next);
-      if (persist(transition.next, bt("승인본은 보관하고 새 초안을 시작했습니다.", "The approved version was archived and a new draft was created."))) {
+      if (persist(transition.next, bt("승인본은 보관하고 새 초안을 시작했어요.", "The approved version was archived and a new draft was created."))) {
         setHistory(archived);
       }
     } catch (cause) {
@@ -435,7 +435,7 @@ export function StudioReviewPanel({
       });
       archiveStudioReviewSession(window.localStorage, projectId, transition.previous);
       const archived = archiveStudioReviewSession(window.localStorage, projectId, transition.next);
-      if (persist(transition.next, bt("수정본을 새 리비전으로 재제출했습니다. 기존 승인 없이 0부터 재검수합니다.", "Resubmitted as a new revision. Approvals reset to 0."))) {
+      if (persist(transition.next, bt("수정본을 새 리비전으로 재제출했어요. 기존 승인 없이 0부터 재검수해요.", "Resubmitted as a new revision. Approvals reset to 0."))) {
         setHistory(archived);
       }
     } catch (cause) {
@@ -455,7 +455,7 @@ export function StudioReviewPanel({
         now,
       );
       setHistory(archived);
-      setMessage(bt("현재 검수·원고 스냅샷을 이력 보관함에 저장했습니다.", "Saved current review snapshot to history."));
+      setMessage(bt("현재 검수·원고 스냅샷을 이력 보관함에 저장했어요.", "Saved current review snapshot to history."));
       setError(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Checkpoint could not be saved.");
@@ -473,7 +473,7 @@ export function StudioReviewPanel({
         targetVersionId,
         now,
       );
-      if (persist(outcome.restored, bt(`${targetVersionId} 시점으로 이력을 복구했습니다.`, `Restored history snapshot ${targetVersionId}.`))) {
+      if (persist(outcome.restored, bt(`${targetVersionId} 시점으로 이력을 복구했어요.`, `Restored history snapshot ${targetVersionId}.`))) {
         setHistory(outcome.history);
       }
     } catch (cause) {
@@ -484,7 +484,7 @@ export function StudioReviewPanel({
   if (!session) {
     return (
       <section className="rounded-3xl border border-line bg-card p-6 text-sm text-fg-2">
-        {workspace.error ?? (bt("검토 상태를 불러오는 중입니다.", "Loading review state."))}
+        {workspace.error ?? (bt("검토 상태를 불러오는 중이에요.", "Loading review state."))}
       </section>
     );
   }
@@ -502,7 +502,7 @@ export function StudioReviewPanel({
             {bt("댓글·수정·승인을 한 흐름으로", "Comments, changes and approval in one flow")}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-            {bt("승인된 결과는 자동으로 보호됩니다. 다시 수정할 때는 승인본을 보관하고 새 초안을 시작합니다.", "Approved work is protected automatically. Editing starts a new draft while the approved version stays archived.")}
+            {bt("승인된 결과는 자동으로 보호돼요. 다시 수정할 때는 승인본을 보관하고 새 초안을 시작해요.", "Approved work is protected automatically. Editing starts a new draft while the approved version stays archived.")}
           </p>
         </div>
         <span className={cn(
@@ -644,7 +644,7 @@ export function StudioReviewPanel({
         </div>
       ) : currentReviewerApproved && missingOtherApprovalCount > 0 ? (
         <div className="mt-4 rounded-xl border border-line bg-panel p-3 text-xs leading-5 text-fg-2">
-          {bt(`내 승인은 기록됐습니다. 다른 검토자 ${missingOtherApprovalCount}명의 결정을 기다리고 있어요.`, `Your approval is recorded. Waiting for ${missingOtherApprovalCount} other reviewers.`)}
+          {bt(`내 승인은 기록됐어요. 다른 검토자 ${missingOtherApprovalCount}명의 결정을 기다리고 있어요.`, `Your approval is recorded. Waiting for ${missingOtherApprovalCount} other reviewers.`)}
         </div>
       ) : null}
 
@@ -747,7 +747,7 @@ export function StudioReviewPanel({
           <div className="mt-3 space-y-3">
             {visibleThreads.length === 0 ? (
               <p className="rounded-xl border border-dashed border-line p-5 text-center text-xs text-fg-3">
-                {bt("조건에 맞는 검토 내용이 없습니다.", "No matching review items.")}
+                {bt("조건에 맞는 검토 내용이 없어요.", "No matching review items.")}
               </p>
             ) : null}
             {visibleThreads.map((thread) => (

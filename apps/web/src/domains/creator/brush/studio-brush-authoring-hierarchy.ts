@@ -43,7 +43,7 @@ export const STUDIO_BRUSH_AUTHORING_TIERS: readonly StudioBrushAuthoringTierSpec
     surfaceName: "StudioBrushStudio + StudioBrushEngineMixer",
     route: null,
     purposeKo:
-      "캔버스 작업을 끊지 않고 현재 브러시의 필압·촉·도장·엔진 조합을 바로 조정해 내 브러시로 저장합니다.",
+      "캔버스 작업을 끊지 않고 현재 브러시의 필압·촉·도장·엔진 조합을 바로 조정해 내 브러시로 저장해요.",
     savesToLibrary: true,
     supportsNodeGraph: false,
     handoffLabelKo: "브러시 스튜디오 전체 제작 열기",
@@ -55,7 +55,7 @@ export const STUDIO_BRUSH_AUTHORING_TIERS: readonly StudioBrushAuthoringTierSpec
     surfaceName: "StudioBrushLabPage → StudioBrushIntegratedWorkbench → StudioBrushV6Workbench",
     route: STUDIO_BRUSH_CREATE_ROUTE,
     purposeKo:
-      "정본 시작 레시피, A/B 질감 시험지 비교, 12슬롯 물리·재료 그래프 설계와 파일 가져오기/내보내기를 단일 스튜디오에서 수행합니다.",
+      "정본 시작 레시피, A/B 질감 시험지 비교, 12슬롯 물리·재료 그래프 설계와 파일 가져오기/내보내기를 단일 스튜디오에서 수행해요.",
     savesToLibrary: true,
     supportsNodeGraph: true,
     handoffLabelKo: null,

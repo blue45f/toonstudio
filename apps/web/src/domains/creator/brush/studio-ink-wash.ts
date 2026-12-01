@@ -420,7 +420,7 @@ export const INK_WASH_PRESETS: InkWashPreset[] = [
   {
     id: "sumi-e",
     label: "수묵화",
-    tip: "검푸른 먹과 한지 결, 가장자리의 은은한 번짐을 더합니다.",
+    tip: "검푸른 먹과 한지 결, 가장자리의 은은한 번짐을 더해요.",
     value: normalizeInkWash({ strength: 86, spread: 3, edgeBleed: 56, granulation: 46, paper: 62, inkColor: "#20282c", seed: 41 }),
   },
   {
@@ -432,13 +432,13 @@ export const INK_WASH_PRESETS: InkWashPreset[] = [
   {
     id: "antique-sepia",
     label: "고서 세피아",
-    tip: "갈색 잉크와 누런 종이결로 오래된 삽화·고서 무드를 만듭니다.",
+    tip: "갈색 잉크와 누런 종이결로 오래된 삽화·고서 무드를 만들어요.",
     value: normalizeInkWash({ strength: 80, spread: 2, edgeBleed: 42, granulation: 35, paper: 80, inkColor: "#65432d", seed: 217 }),
   },
   {
     id: "vermilion-seal",
     label: "주인",
-    tip: "진한 주홍 안료가 번진 도장·강조 컷 느낌을 만듭니다.",
+    tip: "진한 주홍 안료가 번진 도장·강조 컷 느낌을 만들어요.",
     value: normalizeInkWash({ strength: 90, spread: 2, edgeBleed: 35, granulation: 60, paper: 32, inkColor: "#9c3f36", seed: 703 }),
   },
 ];

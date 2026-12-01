@@ -57,7 +57,7 @@ describe("개인 활동에 따른 작업 홈", () => {
     const beforeClick = Object.entries(window.localStorage).sort();
     const beforeIds = readStudioProjectLibrary(window.localStorage).projects.map(({ id }) => id);
     fireEvent.click(within(card).getByRole("button", { name: project.title + " 복제" }));
-    expect(screen.getByText("로그인 상태를 확인 중입니다. 잠시 후 다시 시도하세요.")).toBeTruthy();
+    expect(screen.getByText("로그인 상태를 확인 중이에요. 잠시 후 다시 시도하세요.")).toBeTruthy();
     expect(beforeIds).toContain(project.id);
     expect(readStudioProjectLibrary(window.localStorage).projects.map(({ id }) => id)).toEqual(beforeIds);
     expect(Object.entries(window.localStorage).sort()).toEqual(beforeClick);
@@ -79,7 +79,7 @@ describe("개인 활동에 따른 작업 홈", () => {
     rerender(showSession({ ...guest, ready: false }));
     const beforeRetry = Object.entries(window.localStorage).sort();
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
-    expect(screen.getByText("로그인 상태를 확인 중입니다. 잠시 후 다시 시도하세요.")).toBeTruthy();
+    expect(screen.getByText("로그인 상태를 확인 중이에요. 잠시 후 다시 시도하세요.")).toBeTruthy();
     expect(Object.entries(window.localStorage).sort()).toEqual(beforeRetry);
   });
 
@@ -178,7 +178,7 @@ describe("개인 활동에 따른 작업 홈", () => {
     ensureStudioSaveProfile(window.localStorage, "profile-only", { provider: "local-file", now: AT });
     const { container } = show(true);
     expect(container.querySelector("[data-studio-recent-save-badge]")).toBeNull();
-    const explanation = screen.getByText("저장 설정이 있는 프로젝트입니다. 실제 저장 위치와 완료 시각은 원고에서 확인하세요.");
+    const explanation = screen.getByText("저장 설정이 있는 프로젝트예요. 실제 저장 위치와 완료 시각은 원고에서 확인하세요.");
     const details = explanation.closest("details");
     expect(details?.open).toBe(false);
     fireEvent.click(screen.getByText("보관함·저장·제작 관리", { exact: true }));

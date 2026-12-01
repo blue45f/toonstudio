@@ -433,7 +433,7 @@ describe("StudioMannequinPoserPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "테스트 낮은 신뢰도 포즈 적용" }));
 
     await waitFor(() => {
-      expect(screen.getByRole("alert").textContent).toContain("신뢰도가 낮아 적용하지 않았습니다");
+      expect(screen.getByRole("alert").textContent).toContain("신뢰도가 낮아 적용하지 않았어요");
     });
     expect(sceneHandle.setPose).not.toHaveBeenCalled();
   });
@@ -577,7 +577,7 @@ describe("StudioMannequinPoserPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "라이브 손 트래킹" }));
     await waitFor(() => {
-      expect(screen.getByRole("alert").textContent).toContain("손 인식 엔진을 준비하지 못했습니다");
+      expect(screen.getByRole("alert").textContent).toContain("손 인식 엔진을 준비하지 못했어요");
     });
     expect(handRuntimeMocks.dispose).toHaveBeenCalledTimes(1);
     expect(screen.getByRole("button", { name: "실시간 동작 인식 중지" })).toBeTruthy();
@@ -637,7 +637,7 @@ describe("StudioMannequinPoserPanel", () => {
     }
 
     await waitFor(() => {
-      expect(screen.getByRole("alert").textContent).toContain("반복적으로 실패해 손 추적을 중단했습니다");
+      expect(screen.getByRole("alert").textContent).toContain("반복적으로 실패해 손 추적을 중단했어요");
     });
     expect(handDetectForVideo).toHaveBeenCalledTimes(20);
     expect(handRuntimeMocks.dispose).toHaveBeenCalled();
@@ -659,7 +659,7 @@ describe("StudioMannequinPoserPanel", () => {
     renderPanel();
     fireEvent.click(screen.getByRole("button", { name: /^셰이퍼/ }));
     // onBodyParamsChange가 연결되면 "저장만 됨" 안내가 표시되지 않는다.
-    expect(screen.queryByText(/호스트 연결 대기 중/)).toBeNull();
+    expect(screen.queryByText(/호스트 연결을 기다리고 있어요/)).toBeNull();
     fireEvent.click(screen.getByRole("tab", { name: "체형" }));
     vi.mocked(sceneHandle.setBodySpec).mockClear();
     const heightSlider = screen.getByRole("slider", { name: /^키/ });
@@ -946,7 +946,7 @@ describe("StudioMannequinPoserPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /카메라/ }));
     fireEvent.click(screen.getByRole("button", { name: /캔버스로 캡처/ }));
     await waitFor(() => {
-      expect(screen.getByRole("alert").textContent).toContain("삽입하지 않았습니다");
+      expect(screen.getByRole("alert").textContent).toContain("삽입하지 않았어요");
     });
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -1148,7 +1148,7 @@ describe("StudioMannequinPoserPanel", () => {
   it("포즈 라이브러리 첫 진입 가이드를 보여준다", () => {
     renderPanel();
     expect(
-      screen.getByRole("note", { name: "포즈 라이브러리 — 10초 가이드 안내" }),
+      screen.getByRole("note", { name: "포즈 라이브러리 10초 사용법 안내" }),
     ).toBeTruthy();
   });
 
@@ -1165,10 +1165,10 @@ describe("StudioMannequinPoserPanel", () => {
     fireEvent.change(search, { target: { value: "달리기" } });
     expect(screen.getByRole("button", { name: "달리기" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "앉기(의자)" })).toBeNull();
-    expect(screen.queryByText("검색 결과가 없습니다. 다른 단어로 검색해 보세요.")).toBeNull();
+    expect(screen.queryByText("검색 결과가 없어요. 다른 단어로 검색해 보세요.")).toBeNull();
     fireEvent.change(search, { target: { value: "없는포즈zzz" } });
     expect(
-      screen.getByText("검색 결과가 없습니다. 다른 단어로 검색해 보세요."),
+      screen.getByText("검색 결과가 없어요. 다른 단어로 검색해 보세요."),
     ).toBeTruthy();
   });
 
@@ -1185,7 +1185,7 @@ describe("StudioMannequinPoserPanel", () => {
     expect(screen.getByRole("button", { name: "복제" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "조명" })).toBeTruthy();
     // 씬 미연결 빈 상태가 아니다 — 호스트 어댑터가 주입됐다.
-    expect(screen.queryByText("3D 씬이 연결되지 않았습니다")).toBeNull();
+    expect(screen.queryByText("3D 씬이 연결되지 않았어요")).toBeNull();
 
     // B-07: 포즈 고르기는 포즈 탭의 통합 라이브러리 한 곳이 맡는다 — 매직 포저에 웹툰 카드 그리드를
     // 다시 두지 않고, 되돌리기 줄도 호스트 것 하나만 보인다.
@@ -1225,7 +1225,7 @@ describe("StudioMannequinPoserPanel", () => {
       expect(sceneHandle.setPose).toHaveBeenCalled();
     });
     expect(screen.getByRole("button", { name: "달리기 포즈 적용" })).toBeTruthy();
-    expect(screen.getByText(/적용된 포즈: 달리기/)).toBeTruthy();
+    expect(screen.getByText(/달리기 포즈를 적용했어요/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "지우기" }));
     expect(screen.queryByRole("button", { name: "달리기 포즈 적용" })).toBeNull();
@@ -1386,7 +1386,7 @@ describe("StudioMannequinPoserPanel 실사용 감사 B 수정", () => {
     fireEvent.click(screen.getByRole("button", { name: /PNG로 저장/ }));
     await waitFor(() => {
       expect(onInsert).toHaveBeenCalledTimes(1);
-      expect(screen.getByText("PNG로 저장했습니다 (640×480)")).toBeTruthy();
+      expect(screen.getByText("PNG로 저장했어요 (640×480)")).toBeTruthy();
     });
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByRole("dialog")).toBeTruthy();
@@ -1439,7 +1439,7 @@ describe("StudioMannequinPoserPanel 실사용 감사 B 수정", () => {
     vi.mocked(sceneHandle.setPose).mockClear();
     fireEvent.click(screen.getByRole("button", { name: "일도양단 발도세" }));
     await waitFor(() => expect(sceneHandle.setPose).toHaveBeenCalled());
-    expect(screen.getByText(/적용된 포즈: 일도양단 발도세/)).toBeTruthy();
+    expect(screen.getByText(/일도양단 발도세 포즈를 적용했어요/)).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /^웹툰 프리셋 \d+$/ }));
     expect(screen.getByRole("button", { name: /^웹툰 프리셋 \d+$/ }).getAttribute("aria-pressed")).toBe("true");

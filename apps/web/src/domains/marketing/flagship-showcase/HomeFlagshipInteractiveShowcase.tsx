@@ -300,7 +300,7 @@ export function HomeFlagshipInteractiveShowcase() {
                   {opticalMixed
                     ? (lang === "en"
                       ? "Kubelka-Munk optical mix active: Blue + Yellow blended into clean emerald green."
-                      : "쿠벨카-문크 광학 혼색 확인: 파랑 + 노랑이 탁한 회색 없이 맑은 초록으로 섞였습니다.")
+                      : "쿠벨카-문크 광학 혼색 확인: 파랑 + 노랑이 탁한 회색 없이 맑은 초록으로 섞였어요.")
                     : pick(activeBrushSpec.feelNote, lang)}
                 </span>
               </div>

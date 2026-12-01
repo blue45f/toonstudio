@@ -33,8 +33,8 @@ export type StudioVrmInsertBackgroundModeResult =
     };
 
 const FAILURE_REASONS: Readonly<Record<StudioVrmInsertBackgroundModeErrorCode, string>> = Object.freeze({
-  "invalid-transparent": "3D 캐릭터 삽입 투명 배경 설정이 올바르지 않습니다.",
-  "invalid-background-color": "3D 캐릭터 삽입 배경 색상이 올바르지 않습니다.",
+  "invalid-transparent": "3D 캐릭터 삽입 투명 배경 설정이 올바르지 않아요.",
+  "invalid-background-color": "3D 캐릭터 삽입 배경 색상이 올바르지 않아요.",
 });
 
 function failure(

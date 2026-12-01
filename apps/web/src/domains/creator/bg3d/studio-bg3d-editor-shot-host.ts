@@ -273,7 +273,7 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
     });
     if (!beforeDocument) {
       viewportApiRef.current?.applyView(beforeView);
-      setError("카메라 렌즈 설정을 장면 원본에 안전하게 적용하지 못했습니다.");
+      setError("카메라 렌즈 설정을 장면 원본에 안전하게 적용하지 못했어요.");
       return false;
     }
     if (JSON.stringify(beforeDocument.camera) !== JSON.stringify(nextDocument.camera)) {
@@ -322,7 +322,7 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
     });
     if (!nextDocument) {
       viewportApiRef.current?.applyView(beforeView);
-      setError("카메라 제스처를 안전한 장면 상태로 확정하지 못해 이전 구도로 되돌렸습니다.");
+      setError("카메라 제스처를 안전한 장면 상태로 확정하지 못해 이전 구도로 되돌렸어요.");
       return;
     }
     commitCameraLensView(beforeView, nextDocument);
@@ -339,7 +339,7 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
       camera: { ...liveView, ...patch(liveView) },
     });
     if (!nextDocument) {
-      setError("카메라 렌즈 미리보기를 안전하게 적용하지 못했습니다.");
+      setError("카메라 렌즈 미리보기를 안전하게 적용하지 못했어요.");
       return;
     }
     cameraLensGestureLatestViewRef.current = nextDocument.camera;
@@ -368,7 +368,7 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
       camera: { ...liveView, ...patch(liveView) },
     });
     if (!nextDocument) {
-      setError("카메라 렌즈 설정을 장면 원본에 안전하게 적용하지 못했습니다.");
+      setError("카메라 렌즈 설정을 장면 원본에 안전하게 적용하지 못했어요.");
       return false;
     }
     return commitCameraLensView(liveView, nextDocument);
@@ -378,7 +378,7 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
     const liveView = viewportApiRef.current?.readView() ?? sceneBaseDocument.camera;
     const corrected = computeStudioBg3dTwoPointPerspective(liveView);
     if (!corrected) {
-      setError("정수직 시점에서는 2점 투시 보정을 정의할 수 없습니다. 카메라를 조금 기울여 주세요.");
+      setError("정수직 시점에서는 2점 투시 보정을 정의할 수 없어요. 카메라를 조금 기울여 주세요.");
       return;
     }
     const up = createStudioBg3dCameraUpForDutchRoll({
@@ -386,7 +386,7 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
       target: corrected.target,
     }, 0);
     if (!up) {
-      setError("2점 투시의 수평 기준을 안전하게 계산하지 못했습니다.");
+      setError("2점 투시의 수평 기준을 안전하게 계산하지 못했어요.");
       return;
     }
     updateCameraLens((view: StudioBg3dCameraSettings) => ({
@@ -417,8 +417,8 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
     });
     if (!adaptation.ok) {
       setError(purpose === "precision-modeler"
-        ? "현재 장면이 안전 예산을 초과해 정밀 3D 모델링을 시작하지 않았습니다. 장면을 나누거나 일부 오브젝트를 정리해 주세요."
-        : "현재 장면이 안전 예산을 초과해 컷 기록을 시작하지 않았습니다. 장면을 나누거나 일부 오브젝트를 정리해 주세요.");
+        ? "현재 장면이 안전 예산을 초과해 정밀 3D 모델링을 시작하지 않았어요. 장면을 나누거나 일부 오브젝트를 정리해 주세요."
+        : "현재 장면이 안전 예산을 초과해 컷 기록을 시작하지 않았어요. 장면을 나누거나 일부 오브젝트를 정리해 주세요.");
       return null;
     }
     const adapted = adaptation.value;
@@ -431,8 +431,8 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
       adapted.counts.emittedCustomModels !== customModels.length
     ) {
       setError(purpose === "precision-modeler"
-        ? "현재 장면을 손실 없이 보존할 수 없어 정밀 3D 모델링을 열지 않았습니다. 문제가 있는 도형이나 모델을 확인해 주세요."
-        : "컷에 현재 장면을 손실 없이 기록할 수 없습니다. 문제가 있는 도형이나 모델을 확인해 주세요.");
+        ? "현재 장면을 손실 없이 보존할 수 없어 정밀 3D 모델링을 열지 않았어요. 문제가 있는 도형이나 모델을 확인해 주세요."
+        : "컷에 현재 장면을 손실 없이 기록할 수 없어요. 문제가 있는 도형이나 모델을 확인해 주세요.");
       return null;
     }
     return adapted.document;
@@ -452,7 +452,7 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
       appliedDocument,
     );
     if (!projected) {
-      setError("컷의 오브젝트 표시 상태를 현재 장면에 안전하게 적용하지 못했습니다.");
+      setError("컷의 오브젝트 표시 상태를 현재 장면에 안전하게 적용하지 못했어요.");
       return false;
     }
     commitImmediateHistoryTransition(
@@ -486,7 +486,7 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
     if (!currentDocument) return;
     const shotCount = currentDocument.shots?.length ?? 0;
     if (shotCount >= STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS) {
-      setError(`컷은 장면당 최대 ${STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS}개까지 저장할 수 있습니다.`);
+      setError(`컷은 장면당 최대 ${STUDIO_BG3D_SCENE_DOCUMENT_MAX_SHOTS}개까지 저장할 수 있어요.`);
       return;
     }
     const name = shotNameDraft.trim() || `컷 ${shotCount + 1}`;
@@ -495,7 +495,7 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
       name,
     });
     if (!captured) {
-      setError("컷 이름 또는 장면 데이터가 저장 한도를 벗어나 현재 구도를 기록하지 못했습니다.");
+      setError("컷 이름 또는 장면 데이터가 저장 한도를 벗어나 현재 구도를 기록하지 못했어요.");
       return;
     }
     commitImmediateHistoryTransition(
@@ -519,7 +519,7 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
     if (!currentDocument) return;
     const applied = applyStudioBg3dShot(currentDocument, shotId);
     if (!applied) {
-      setError("선택한 컷을 현재 장면에 안전하게 적용하지 못했습니다.");
+      setError("선택한 컷을 현재 장면에 안전하게 적용하지 못했어요.");
       return;
     }
     commitAppliedShot(currentDocument, applied);
@@ -542,7 +542,7 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
     });
     const applied = duplicated ? applyStudioBg3dShot(duplicated, duplicateId) : null;
     if (!applied) {
-      setError("컷 개수 또는 문서 저장 한도를 벗어나 복제하지 못했습니다.");
+      setError("컷 개수 또는 문서 저장 한도를 벗어나 복제하지 못했어요.");
       return;
     }
     commitAppliedShot(currentDocument, applied);
@@ -553,7 +553,7 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
     if (!currentDocument) return;
     const moved = moveStudioBg3dShot(currentDocument, shotId, targetIndex);
     if (!moved) {
-      setError("컷 순서를 안전하게 변경하지 못했습니다.");
+      setError("컷 순서를 안전하게 변경하지 못했어요.");
       return;
     }
     commitImmediateHistoryTransition(
@@ -575,7 +575,7 @@ export function attachStudioBg3dEditorShotHost(h: Record<string, any>) {
     if (!currentDocument) return;
     const removed = removeStudioBg3dShot(currentDocument, shotId);
     if (!removed) {
-      setError("선택한 컷을 안전하게 삭제하지 못했습니다.");
+      setError("선택한 컷을 안전하게 삭제하지 못했어요.");
       return;
     }
     commitImmediateHistoryTransition(

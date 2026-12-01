@@ -224,7 +224,7 @@ describe("studio-mannequin-duo-composition 솔버", () => {
       leadPose: HUG_LEAD_POSE,
     });
     const summary = describeStudioMannequinDuoPlacement(placement);
-    expect(summary).toContain("상대 자동 배치");
+    expect(summary).toContain("상대를 자동으로 배치했어요");
     expect(summary).toContain("마주 안기");
     expect(summary).toContain(`${placement.distanceM.toFixed(2)}m`);
   });

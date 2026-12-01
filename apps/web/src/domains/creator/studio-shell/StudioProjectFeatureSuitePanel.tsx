@@ -176,7 +176,7 @@ function OverviewSuite({
   };
 
   if (!state) {
-    return <p className="text-sm text-fg-2">{suite.error ?? (bt("성과 데이터를 준비하고 있습니다.", "Preparing project analytics."))}</p>;
+    return <p className="text-sm text-fg-2">{suite.error ?? (bt("성과 데이터를 준비하고 있어요.", "Preparing project analytics."))}</p>;
   }
 
   return (
@@ -184,7 +184,7 @@ function OverviewSuite({
       icon={BarChart3}
       eyebrow={view === "activity" ? "ACTIVITY" : "PROJECT SIGNALS"}
       title={bt("제작과 공개 결과를 한눈에", "Production and audience signals together")}
-      description={bt("플랫폼에서 가져온 데이터와 제작 비용을 한 프로젝트 기준으로 합칩니다. 연결 전에는 예제 데이터로 흐름을 확인할 수 있습니다.", "Combine platform metrics and production costs per project. Sample data demonstrates the workflow before connectors are enabled.")}
+      description={bt("플랫폼에서 가져온 데이터와 제작 비용을 한 프로젝트 기준으로 합쳐요. 연결 전에는 예제 데이터로 흐름을 확인할 수 있어요.", "Combine platform metrics and production costs per project. Sample data demonstrates the workflow before connectors are enabled.")}
     >
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <Metric label={bt("순 방문자", "Unique readers")} value={episode?.uniqueReaders ?? 0} />
@@ -294,7 +294,7 @@ function StorySuite({
           icon={FileText}
           eyebrow="STORYBOARD"
           title={bt("대본에서 컷 계획 만들기", "Plan panels from story beats")}
-          description={bt("장면의 목적과 대사를 입력하면 샷 크기·카메라·말풍선 여백·스크롤 간격을 제안합니다. 원고는 자동으로 변경하지 않습니다.", "Story beats produce shot, camera, dialogue-space and scroll-gap suggestions without changing the manuscript.")}
+          description={bt("장면의 목적과 대사를 입력하면 샷 크기·카메라·말풍선 여백·스크롤 간격을 제안해요. 원고는 자동으로 변경하지 않아요.", "Story beats produce shot, camera, dialogue-space and scroll-gap suggestions without changing the manuscript.")}
         >
           <div className="grid gap-2 sm:grid-cols-[9rem_1fr]">
             <select value={kind} onChange={(event) => setKind(event.target.value as StudioStoryBeatKind)} className={FIELD_CLASS} aria-label={bt("장면 종류", "Beat kind")}>
@@ -343,7 +343,7 @@ function StorySuite({
           icon={Workflow}
           eyebrow="CONTINUITY"
           title={bt("설정과 장면 연결 확인", "Check story continuity")}
-          description={bt("캐릭터 의상·외형·부상·소품·알고 있는 정보·장소가 장면 사이에서 설명 없이 바뀌는지 검사합니다.", "Detect unexplained changes in costume, appearance, injuries, props, knowledge and location.")}
+          description={bt("캐릭터 의상·외형·부상·소품·알고 있는 정보·장소가 장면 사이에서 설명 없이 바뀌는지 검사해요.", "Detect unexplained changes in costume, appearance, injuries, props, knowledge and location.")}
         >
           <div className="grid gap-3 sm:grid-cols-3">
             <Metric label={bt("캐릭터", "Characters")} value={workspaceState?.story.bible.characters.length ?? 0} />
@@ -356,7 +356,7 @@ function StorySuite({
               <p className="mt-1 text-xs text-fg-3">
                 {continuity
                   ? (bt(`오류 ${continuity.blockingCount}개 · 확인 ${continuity.warningCount}개`, `${continuity.blockingCount} blocking · ${continuity.warningCount} warnings`))
-                  : (bt("스토리 데이터를 준비하고 있습니다.", "Preparing story data."))}
+                  : (bt("스토리 데이터를 준비하고 있어요.", "Preparing story data."))}
               </p>
             </div>
             {continuity ? <StatusBadge status={continuity.status} locale={locale} /> : null}
@@ -413,7 +413,7 @@ function ProductionPipeline({ projectId, locale }: { readonly projectId: string;
       icon={Workflow}
       eyebrow="PRODUCTION"
       title={bt("제작 단계와 병목 관리", "Production stages and bottlenecks")}
-      description={bt("대본부터 출력까지 의존 관계와 담당 작업량을 계산하고, 다음으로 진행 가능한 작업을 바로 표시합니다.", "Calculate dependencies and workload from story through export, then surface tasks that can move next.")}
+      description={bt("대본부터 출력까지 의존 관계와 담당 작업량을 계산하고, 다음으로 진행 가능한 작업을 바로 표시해요.", "Calculate dependencies and workload from story through export, then surface tasks that can move next.")}
     >
       <div className="grid gap-3 sm:grid-cols-3">
         <Metric label={bt("전체 진행", "Overall progress")} value={`${Math.round(report.progress * 100)}%`} />
@@ -467,7 +467,7 @@ function QualityPanel({ projectId, locale }: { readonly projectId: string; reado
       icon={Gauge}
       eyebrow="WEBTOON QUALITY"
       title={bt("모바일 가독성과 스크롤 리듬", "Mobile readability and scroll rhythm")}
-      description={bt("작품을 자동 수정하지 않고 글자 크기·읽기 순서·말풍선 겹침·장면 전환 간격을 검사합니다.", "Inspect text size, reading order, balloon overlap and scene spacing without changing artwork.")}
+      description={bt("작품을 자동 수정하지 않고 글자 크기·읽기 순서·말풍선 겹침·장면 전환 간격을 검사해요.", "Inspect text size, reading order, balloon overlap and scene spacing without changing artwork.")}
     >
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-panel p-3">
         <div className="grid flex-1 gap-3 sm:grid-cols-3">
@@ -567,7 +567,7 @@ function RenderAndMotionPanel({ projectId, locale }: { readonly projectId: strin
         icon={Boxes}
         eyebrow="3D RENDER"
         title={bt("웹툰용 3D 분리 출력", "Webtoon-ready 3D render passes")}
-        description={bt("카메라·조명·권리·장면 부담을 검사하고 색·선화·그림자·깊이·마스크를 편집 가능한 레이어로 계획합니다.", "Check camera, lighting, rights and scene load, then plan editable color, line, shadow, depth and mask layers.")}
+        description={bt("카메라·조명·권리·장면 부담을 검사하고 색·선화·그림자·깊이·마스크를 편집 가능한 레이어로 계획해요.", "Check camera, lighting, rights and scene load, then plan editable color, line, shadow, depth and mask layers.")}
       >
         <div className="flex flex-wrap gap-2">
           {STUDIO_WEBTOON_3D_PASSES.map((pass) => {
@@ -596,7 +596,7 @@ function RenderAndMotionPanel({ projectId, locale }: { readonly projectId: strin
         icon={Mic2}
         eyebrow="VOICE & MOTION"
         title={bt("대사와 장면 타이밍 연결", "Connect dialogue, voice and motion timing")}
-        description={bt("대사가 바뀐 구간만 다시 생성하고, 음성 권리와 출처 문구를 확인한 뒤 장면 타이밍을 계산합니다.", "Regenerate only changed dialogue, verify voice rights and attribution, and calculate scene timing.")}
+        description={bt("대사가 바뀐 구간만 다시 생성하고, 음성 권리와 출처 문구를 확인한 뒤 장면 타이밍을 계산해요.", "Regenerate only changed dialogue, verify voice rights and attribution, and calculate scene timing.")}
       >
         <label className="text-xs font-bold text-fg-2">
           {bt("대표 대사", "Sample dialogue")}
@@ -653,7 +653,7 @@ function DesignTemplatePanel({ projectId, locale }: { readonly projectId: string
       icon={WandSparkles}
       eyebrow="TEMPLATE & PRESENTATION"
       title={bt("템플릿을 구조적으로 적용", "Apply structured templates")}
-      description={bt("텍스트·이미지·색상 슬롯과 사용 권리를 확인하고, 발표 자료의 글자 크기·겹침·레이아웃을 함께 검사합니다.", "Validate text, image, color slots and rights, then audit presentation type size, overlap and layout.")}
+      description={bt("텍스트·이미지·색상 슬롯과 사용 권리를 확인하고, 발표 자료의 글자 크기·겹침·레이아웃을 함께 검사해요.", "Validate text, image, color slots and rights, then audit presentation type size, overlap and layout.")}
     >
       <label className="text-xs font-bold text-fg-2">
         {bt("작품 제목", "Project title")}
@@ -708,7 +708,7 @@ function AutomationPanel({ projectId, locale }: { readonly projectId: string; re
       icon={WandSparkles}
       eyebrow="AUTOMATION"
       title={bt("안전한 작업은 자동으로, 외부 작업은 확인 후", "Automate safe work and confirm external actions")}
-      description={bt("품질·사전검사는 바로 실행하고 게시·유료·파괴 작업만 명시적으로 확인하는 자동화 계획입니다.", "Quality and preflight can run directly; publishing, paid and destructive steps require explicit confirmation.")}
+      description={bt("품질·사전검사는 바로 실행하고 게시·유료·파괴 작업만 명시적으로 확인하는 자동화 계획이에요.", "Quality and preflight can run directly; publishing, paid and destructive steps require explicit confirmation.")}
     >
       <div className="flex items-center justify-between rounded-xl border border-line bg-panel p-3">
         <div>
@@ -792,11 +792,11 @@ export function StudioProjectFeatureSuitePanel({
         icon={CircleAlert}
         eyebrow="PROJECT SAFETY"
         title={bt("보관 전 안전 확인", "Safety checks before archiving")}
-        description={bt("원고·에셋·Series Kit·현지화·검토·출력 기록을 포함한 완전한 프로젝트 사본을 먼저 만드는 흐름을 사용합니다.", "Create a complete project copy with documents, assets, Series Kit, localization, review and export history before archiving.")}
+        description={bt("원고·소재·Series Kit·현지화·검토·출력 기록을 포함한 완전한 프로젝트 사본을 먼저 만드는 흐름을 사용해요.", "Create a complete project copy with documents, assets, Series Kit, localization, review and export history before archiving.")}
       >
         <div className="flex items-center gap-3 rounded-xl border border-success/30 bg-success-soft/15 p-3 text-sm text-fg-2">
           <CheckCircle2 size={18} className="shrink-0 text-success" aria-hidden="true" />
-          {bt("보관은 원본 삭제가 아니며, 복원 가능한 상태로 유지됩니다.", "Archiving does not delete the original and remains reversible.")}
+          {bt("보관은 원본 삭제가 아니며, 복원 가능한 상태로 유지돼요.", "Archiving does not delete the original and remains reversible.")}
         </div>
       </FeatureCard>
     );

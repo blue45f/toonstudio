@@ -210,7 +210,7 @@ export function TasteOnboardingPage() {
       {error ? (
         <ErrorState
           className="mx-auto mt-5 max-w-2xl"
-          title={engagementStatusText("engagement.status.taste.popularLoadFailedTitle", "인기 작품 목록을 불러오지 못했습니다")}
+          title={engagementStatusText("engagement.status.taste.popularLoadFailedTitle", "인기 작품 목록을 불러오지 못했어요")}
           message="장르와 형식만 선택해도 취향 설정을 완료할 수 있습니다."
           onRetry={() => setLoadTick((tick) => tick + 1)}
         />
@@ -352,7 +352,7 @@ export function TasteOnboardingPage() {
               </div>
             ) : (
               <p className="mt-3 text-xs text-fg-3">
-                {error ? engagementStatusText("engagement.status.taste.listLoadFailedSkip", "작품 목록을 불러오지 못해 건너뜁니다. 장르만 골라도 완료할 수 있어요.") : engagementStatusText("engagement.status.taste.popularEmpty", "지금은 보여 줄 인기 작품이 없어요. 장르만 골라도 취향을 완성할 수 있어요.")}
+                {error ? engagementStatusText("engagement.status.taste.listLoadFailedSkip", "작품 목록을 불러오지 못해 건너뛰어요. 장르만 골라도 완료할 수 있어요.") : engagementStatusText("engagement.status.taste.popularEmpty", "지금은 보여 줄 인기 작품이 없어요. 장르만 골라도 취향을 완성할 수 있어요.")}
               </p>
             )}
           </div>
@@ -518,10 +518,10 @@ export function TasteOnboardingPage() {
             ) : (
               <p className="mt-3 text-xs leading-5 text-fg-3">
                 {error
-                  ? engagementStatusText("engagement.status.taste.previewLoadFailedSkip", "작품 목록을 불러오지 못해 추천 미리보기를 건너뜁니다. 저장한 취향은 추천 화면에 그대로 반영됩니다.")
+                  ? engagementStatusText("engagement.status.taste.previewLoadFailedSkip", "작품 목록을 불러오지 못해 추천 미리보기를 건너뛰어요. 저장한 취향은 추천 화면에 그대로 반영돼요.")
                   : loading
-                    ? engagementStatusText("engagement.status.taste.previewLoadingSkip", "작품 목록을 불러오는 중이라 추천 미리보기를 건너뜁니다. 저장한 취향은 추천 화면에 그대로 반영됩니다.")
-                    : engagementStatusText("engagement.status.taste.previewEmptySkip", "지금은 보여 줄 작품이 없어 추천 미리보기를 건너뜁니다. 저장한 취향은 추천 화면에 그대로 반영됩니다.")}
+                    ? engagementStatusText("engagement.status.taste.previewLoadingSkip", "작품 목록을 불러오는 중이라 추천 미리보기를 건너뛰어요. 저장한 취향은 추천 화면에 그대로 반영돼요.")
+                    : engagementStatusText("engagement.status.taste.previewEmptySkip", "지금은 보여 줄 작품이 없어 추천 미리보기를 건너뛰어요. 저장한 취향은 추천 화면에 그대로 반영돼요.")}
               </p>
             )}
           </div>

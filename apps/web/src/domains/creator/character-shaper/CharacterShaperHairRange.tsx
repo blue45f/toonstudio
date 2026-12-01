@@ -11,9 +11,9 @@ export type HairSliderKey = AvatarForgeHairLimitKey | AvatarForgeHairGradientKey
 const HAIR_SLIDER_HINTS: Partial<Record<HairSliderKey, string>> = {
   strandWidth: "가닥 하나하나의 폭. 작게 하면 가늘고 날카로운 머리카락",
   ahoge: "정수리에서 튀어나온 한 가닥. 0이면 없음",
-  tailHeight: "포니테일·트윈테일·번·땋은 머리가 묶이는 높이",
+  tailHeight: "포니테일, 트윈테일, 번, 땋은 머리가 묶이는 높이",
   fringe: "앞머리가 내려오는 길이. 눈을 덮을 만큼 길게도 짧게도",
-  gradientPosition: "끝 색이 시작되는 지점. 0은 뿌리부터, 1은 끝만 물듭니다",
+  gradientPosition: "끝 색이 시작되는 지점. 0은 뿌리부터, 1은 끝만 물들어요",
   gradientSoftness: "기본색과 끝 색의 경계. 0이면 또렷한 투톤, 1이면 부드러운 그라데이션",
 };
 

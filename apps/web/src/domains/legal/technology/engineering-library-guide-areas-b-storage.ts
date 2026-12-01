@@ -25,28 +25,28 @@ export const LIBRARY_AREA_LOCAL_STORAGE_PWA: LibraryGuideArea = {
   ),
   designWhy: [
     {
-      title: t("작품 원본은 내 기기가 먼저 받는다", "Your device receives the original first"),
+      title: t("작품 원본은 내 기기가 먼저 받습니다", "Your device receives the original first"),
       body: t(
-        "운영 정본 문서는 개인 창작 원본의 권위를 기기(OPFS·로컬·BYOS)에 두고 중앙 DB에는 불필요한 개인 원본을 저장하지 않는다고 적습니다. 그래서 작업 중인 원본은 기기에 먼저 남고, 서버가 잠들어도 정적 화면과 로컬 편집은 계속됩니다.",
+        "운영 정본 문서는 개인 창작 원본의 권위를 기기(OPFS, 로컬, BYOS)에 두고 중앙 DB에는 불필요한 개인 원본을 저장하지 않는다고 적습니다. 그래서 작업 중인 원본은 기기에 먼저 남고, 서버가 잠들어도 정적 화면과 로컬 편집은 계속됩니다.",
         "The canonical operations document puts authority over personal creative originals on the device (OPFS, local, BYOS) and says the central database does not store personal originals it does not need. So working originals land on the device first, and the static app and local editing keep working while the server sleeps.",
       ),
     },
     {
-      title: t("저장소마다 맡은 일을 나눈다", "Each store has its own job"),
+      title: t("저장소마다 맡은 일을 나눕니다", "Each store has its own job"),
       body: t(
         "찾고 정렬할 데이터는 SQLite, 큰 파일과 복구 기록은 OPFS 파일, 커지는 앱 상태와 보조 자료는 IndexedDB가 맡습니다. 핵심 창작 데이터가 되돌아가면 정적 검사(ADR-0014)가 같은 PR에서 실패합니다.",
         "SQLite holds data to search and sort, OPFS files hold big files and recovery records, and IndexedDB holds growing app state and side material. If core creative data drifts back, a static check (ADR-0014) fails the same PR.",
       ),
     },
     {
-      title: t("쓰는 주인은 한 명으로 정한다", "Decide on exactly one writer"),
+      title: t("쓰는 주인은 한 명으로 정합니다", "Decide on exactly one writer"),
       body: t(
         "DB 파일은 전용 Worker 하나만 열고(Chromium에서 두 Worker가 같은 풀을 열면 오류가 났습니다), 문서 편집은 Web Lock으로 탭 하나만 합니다. 두 번째 탭은 덮어쓰지 않고 물러납니다.",
         "Only one dedicated Worker opens the database file (two Workers opening the same pool raised an error in Chromium), and a Web Lock lets one tab edit a document. The second tab steps back instead of overwriting.",
       ),
     },
     {
-      title: t("브라우저 저장소는 백업이 아니라고 말한다", "Say plainly that browser storage is no backup"),
+      title: t("브라우저 저장소는 백업이 아니라고 말합니다", "Say plainly that browser storage is no backup"),
       body: t(
         "OPFS는 사이트 데이터를 지우거나 기기를 잃으면 사라집니다. 그래서 열 수 없으면 '이 탭 메모리에만 유지'라고 알리고 localStorage로 몰래 대체하지 않으며, 내보내기·개인 클라우드 사본을 함께 안내합니다.",
         "OPFS disappears when site data is cleared or the device is lost. So when it cannot be opened the app says work stays in this tab's memory only, never swaps in localStorage quietly, and points to export files and personal-cloud copies.",
@@ -125,7 +125,7 @@ export const LIBRARY_AREA_LOCAL_STORAGE_PWA: LibraryGuideArea = {
         "Searches and sorts brush and filter libraries (ten-thousand scale), save-pending records, checkpoints and the offline co-editing outbox with SQL, without a server.",
       ),
       why: t(
-        "찾고 정렬해야 하는 카탈로그가 커서, 통째로 읽고 쓰는 localStorage JSON 대신 SQL·트랜잭션·색인이 있는 DB를 골랐습니다. 서버 없이 기기 안에서 끝나 서버 비용도 들지 않습니다(ADR-0012).",
+        "찾고 정렬해야 하는 카탈로그가 커서, 통째로 읽고 쓰는 localStorage JSON 대신 SQL, 트랜잭션, 색인이 있는 DB를 골랐습니다. 서버 없이 기기 안에서 끝나 서버 비용도 들지 않습니다(ADR-0012).",
         "The catalogs that must be searched and sorted grew large, so we chose a database with SQL, transactions and indexes over a localStorage JSON blob read and written whole. It finishes on the device, so it adds no server cost (ADR-0012).",
       ),
       alternatives: t(
@@ -152,7 +152,7 @@ export const LIBRARY_AREA_LOCAL_STORAGE_PWA: LibraryGuideArea = {
       kind: "format",
       oneLine: t("사이트마다 따로 주어지는 브라우저 안의 비공개 파일 공간", "A private file space the browser gives each site"),
       usedFor: t(
-        "자동저장 복구 저널과 글꼴·VRM·3D 에셋 창고를 두고, SQLite 파일도 이 위에 놓습니다. 이 공간은 기기 안에 있어 서버 저장 용량을 쓰지 않습니다.",
+        "자동저장 복구 저널과 글꼴, VRM, 3D 에셋 창고를 두고, SQLite 파일도 이 위에 놓습니다. 이 공간은 기기 안에 있어 서버 저장 용량을 쓰지 않습니다.",
         "Holds the autosave recovery journal and the font, VRM and 3D asset store, and the SQLite file sits on top of it. This space lives on the device, so it uses no server storage.",
       ),
       why: t(
@@ -194,7 +194,7 @@ export const LIBRARY_AREA_LOCAL_STORAGE_PWA: LibraryGuideArea = {
         "It is implemented directly, without a library such as Workbox. We found no document that records why a library was not chosen.",
       ),
       cost: t(
-        "Background Sync는 로컬 DB 손상 위험 때문에 쓰지 않습니다. 캐시 무효화 축이 둘(계약 버전 5·빌드 ID)이라 관리가 까다롭고, 나쁜 워커를 위한 킬 스위치가 따로 필요합니다.",
+        "Background Sync는 로컬 DB 손상 위험 때문에 쓰지 않습니다. 캐시 무효화 축이 둘(계약 버전 5·빌드 ID)이라 관리가 까다롭고, 나쁜 워커를 끄는 킬 스위치가 따로 필요합니다.",
         "Background Sync is not used because it could corrupt the local database. Two invalidation axes (contract version 5 and a build ID) are hard to manage, and a bad worker needs a separate kill switch.",
       ),
       paths: [
@@ -212,19 +212,19 @@ export const LIBRARY_AREA_LOCAL_STORAGE_PWA: LibraryGuideArea = {
       kind: "format",
       oneLine: t("브라우저 안에 큰 데이터를 비동기로 쌓는 기본 저장소", "The browser's built-in store for larger data, used asynchronously"),
       usedFor: t(
-        "컷츠 피드·참여·뉴스레터 같은 앱 상태(Zustand)와 캐릭터 캐논 시트·작품별 용어집을 이어 저장합니다. 프로젝트 원고의 저장소는 아닙니다.",
+        "컷츠 피드, 참여, 뉴스레터 같은 앱 상태(Zustand)와 캐릭터 캐논 시트·작품별 용어집을 이어 저장합니다. 프로젝트 원고의 저장소는 아닙니다.",
         "Persists app state such as the Cuts feed, engagement and newsletter data (Zustand), plus character canon sheets and per-work dialogue glossaries. It is not the home of project manuscripts.",
       ),
       why: t(
-        "localStorage는 작고 동기식이라 커지는 상태에서 막혔고, IndexedDB는 크고 비동기라 맞습니다. 옮길 때는 읽고·쓰고·다시 읽어 같을 때만 옛 키를 지워 사고가 나도 옛 사본이 남게 했습니다.",
+        "localStorage는 작고 동기식이라 커지는 상태에서 막혔고, IndexedDB는 크고 비동기라 맞습니다. 옮길 때는 읽고, 쓰고, 다시 읽어 같을 때만 옛 키를 지워 사고가 나도 옛 사본이 남게 했습니다.",
         "localStorage is small and synchronous and ran into limits as state grew, while IndexedDB is large and asynchronous. A move reads, writes and reads back, and deletes the old key only if they match, so a mishap leaves the old copy.",
       ),
       alternatives: t(
-        "프로젝트 원고·자동저장·브러시·필터 같은 핵심 창작 데이터는 SQLite·OPFS로 통일했고, IndexedDB는 앱 상태와 보조 자료에 씁니다. ADR-0014 검사는 직접 쓴 localStorage·IndexedDB 호출만 잡습니다.",
+        "프로젝트 원고, 자동저장, 브러시, 필터 같은 핵심 창작 데이터는 SQLite·OPFS로 통일했고, IndexedDB는 앱 상태와 보조 자료에 씁니다. ADR-0014 검사는 직접 쓴 localStorage·IndexedDB 호출만 잡습니다.",
         "Core creative data such as project manuscripts, autosave, brushes and filters is unified on SQLite and OPFS, while IndexedDB holds app state and side material. The ADR-0014 check catches only direct localStorage and IndexedDB calls.",
       ),
       cost: t(
-        "정렬·검색·여러 표의 규칙을 직접 짜야 합니다. 비동기라 첫 화면에 바로 필요한 값(로그인 세션 등)은 localStorage에 남겼습니다. 브라우저 저장소라 백업은 아닙니다.",
+        "정렬, 검색, 여러 표의 규칙을 직접 짜야 합니다. 비동기라 첫 화면에 바로 필요한 값(로그인 세션 등)은 localStorage에 남겼습니다. 브라우저 저장소라 백업은 아닙니다.",
         "Sorting, searching and multi-table rules are yours to write. Values needed synchronously on the first screen, such as the login session, stay in localStorage. It is browser storage, so not a backup.",
       ),
       paths: [

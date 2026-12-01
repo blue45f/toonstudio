@@ -28,11 +28,11 @@ export const COMPETITOR_ROWS_ASSETS: readonly EngineeringMapRow[] = [
     domain: D.market,
     url: "https://assets.clip-studio.com/",
     what: t(
-      "Clip Studio용 소재(브러시·3D 등)를 받는 마켓입니다. 팔레트·소재 종류에 맞춘 탐색, 즐겨찾기와 재다운로드, 지원 버전 확인이 비교 대상이었고, Unity Asset Store·Fab·3D Warehouse도 같은 문서에서 비교했습니다.",
+      "Clip Studio용 소재(브러시·3D 등)를 받는 마켓입니다. 팔레트·소재 종류에 맞춘 탐색, 즐겨찾기와 재다운로드, 지원 버전 확인이 비교 대상이었고, Unity Asset Store, Fab, 3D Warehouse도 같은 문서에서 비교했습니다.",
       "A marketplace for Clip Studio materials such as brushes and 3D assets. Browsing by palette and material kind, favorites and re-download, and supported-version checks were compared, alongside Unity Asset Store, Fab and 3D Warehouse in the same document.",
     ),
     learned: t(
-      "배움: 쓰는 환경(버전·렌더러)을 먼저 밝히고 카드와 상세에서 같은 판정을 재사용. 안 한 점: 패스포트가 설치 성공·적법성을 보증한다고 말하지 않고, 다운로드·변환·삽입 일괄 처리는 후속으로 남김.",
+      "배움: 쓰는 환경(버전·렌더러)을 먼저 밝히고 카드와 상세에서 같은 판정을 재사용. 안 한 점: 패스포트가 설치 성공·적법성을 보증한다고 말하지 않고, 다운로드, 변환, 삽입 일괄 처리는 후속으로 남김.",
       "Learned: declare the target Studio version and renderer first, and reuse one verdict on cards and detail pages. Not adopted: a passport is not a guarantee of installation or legality, and one-step download, convert and insert is left for later.",
     ),
     overlap: t("마켓의 제작 적합성 패스포트와 제작 적합성 랩.", "Market production-fit passport and fit lab."),
@@ -44,11 +44,11 @@ export const COMPETITOR_ROWS_ASSETS: readonly EngineeringMapRow[] = [
     domain: D.market,
     url: "https://assetstore.unity.com/",
     what: t(
-      "Unity용 에셋 마켓입니다. 저장소 문서는 내 에셋 검색·필터, 다운로드와 가져오기의 분리, 항목 선택 가져오기, 진행 중 일시정지·재개·취소, 업데이트 확인, 게시자 검증 도구를 비교했습니다.",
+      "Unity용 에셋 마켓입니다. 저장소 문서는 내 에셋 검색·필터, 다운로드와 가져오기의 분리, 항목 선택 가져오기, 진행 중 일시정지, 재개, 취소, 업데이트 확인, 게시자 검증 도구를 비교했습니다.",
       "The asset marketplace for Unity. The repository compared My Assets search and filters, splitting download from import, selective import, pause, resume and cancel in progress, update checks and publisher validation tools.",
     ),
     learned: t(
-      "배움: 획득·적용 전에 manifest 검사를 명시적으로 분리하고, 게시자 권한은 서버에서 도출. 안 한 점: 다운로드·변환·삽입을 묶는 원자 트랜잭션은 후속으로 남기고 완료된 것처럼 표시하지 않음.",
+      "배움: 획득·적용 전에 manifest 검사를 명시적으로 분리하고, 게시자 권한은 서버에서 도출. 안 한 점: 다운로드, 변환, 삽입을 묶는 원자 트랜잭션은 후속으로 남기고 완료된 것처럼 표시하지 않음.",
       "Learned: separate the manifest check explicitly before acquiring or applying, and derive publisher authority on the server. Not adopted: an atomic download, convert and insert transaction is left for later and is not shown as done.",
     ),
     overlap: t("상세의 제작 적합성 사전 점검, 게시자 답변·신고.", "The production-fit preflight on detail pages, and publisher replies and reports."),
@@ -60,11 +60,11 @@ export const COMPETITOR_ROWS_ASSETS: readonly EngineeringMapRow[] = [
     domain: D.market,
     url: "https://www.fab.com/",
     what: t(
-      "Epic Games의 에셋 마켓입니다. 저장소 문서는 웹·런처·엔진을 잇는 탐색, 파일 형식 선택, 자산 유형별 동작(다운로드·프로젝트에 추가·플러그인 설치), 다운로드 관리자, 변경 기록·평점·댓글을 정리했습니다.",
+      "Epic Games의 에셋 마켓입니다. 저장소 문서는 웹, 런처, 엔진을 잇는 탐색, 파일 형식 선택, 자산 유형별 동작(다운로드·프로젝트에 추가·플러그인 설치), 다운로드 관리자, 변경 기록, 평점, 댓글을 정리했습니다.",
       "Epic Games' asset marketplace. The repository noted browsing across web, launcher and engine, file-format choice, actions per asset type (download, add to project, install plugin), a download manager, changelogs, ratings and comments.",
     ),
     learned: t(
-      "배움: 전달 방식(builtin-ref, portable-json, procedural-recipe)을 판정 근거로 드러내고 독립 portable 패키지만 허용하는 제작 정책을 제공. 미리보기·사양·소장·릴리스 이력·신고·Studio 연결을 한 상세 동선에 둠.",
+      "배움: 전달 방식(builtin-ref, portable-json, procedural-recipe)을 판정 근거로 드러내고 독립 portable 패키지만 허용하는 제작 정책을 제공. 미리보기, 사양, 소장, 릴리스 이력, 신고, Studio 연결을 한 상세 동선에 둠.",
       "Learned: expose the delivery mode (builtin-ref, portable-json, procedural-recipe) as evidence in the verdict and offer a portable-only policy. Preview, spec, library, release history, reporting and Studio hand-off sit in one detail journey.",
     ),
     overlap: t("마켓 상세의 제작 적합성 판정, 3D 스펙 검사기와 뷰어.", "The production-fit verdict on market detail pages, and the 3D spec inspector and viewer."),
@@ -92,7 +92,7 @@ export const COMPETITOR_ROWS_ASSETS: readonly EngineeringMapRow[] = [
     domain: D.market,
     url: "https://sketchfab.com/",
     what: t(
-      "3D 모델을 올리고 돌려 보는 마켓·뷰어 서비스입니다. 레지스트리는 3D 마켓·뷰어·다운로드·라이선스·PBR에 주목했고, 마켓 문서는 Fab·Unity Asset Store와 묶어 회전 뷰어와 기술 사양 보기를 정리했습니다.",
+      "3D 모델을 올리고 돌려 보는 마켓·뷰어 서비스입니다. 레지스트리는 3D 마켓, 뷰어, 다운로드, 라이선스, PBR에 주목했고, 마켓 문서는 Fab·Unity Asset Store와 묶어 회전 뷰어와 기술 사양 보기를 정리했습니다.",
       "A market and viewer service for 3D models. The registry noted 3D market, viewer, download, license and PBR, and the market document grouped it with Fab and Unity Asset Store for rotating viewers and technical-spec views.",
     ),
     learned: t(
@@ -109,7 +109,7 @@ export const COMPETITOR_ROWS_ASSETS: readonly EngineeringMapRow[] = [
     url: "https://www.artstation.com/marketplace",
     urlTitle: "ArtStation Marketplace",
     what: t(
-      "아트 포트폴리오와 마켓을 가진 서비스입니다. 레지스트리는 마켓(창작자 마켓·브러시·3D·튜토리얼·라이선스)을 감시 목록에 올렸고, 프로필 벤치마크는 대표 작품 패턴의 예로 들었습니다.",
+      "아트 포트폴리오와 마켓을 가진 서비스입니다. 레지스트리는 마켓(창작자 마켓, 브러시, 3D, 튜토리얼, 라이선스)을 감시 목록에 올렸고, 프로필 벤치마크는 대표 작품 패턴의 예로 들었습니다.",
       "A service with art portfolios and a marketplace. The registry lists its marketplace (creator market, brushes, 3D, tutorials, licenses) on the watch list, and the profile benchmark cites it as an example of the featured-work pattern.",
     ),
     learned: t(
@@ -125,7 +125,7 @@ export const COMPETITOR_ROWS_ASSETS: readonly EngineeringMapRow[] = [
     domain: D.market,
     url: "https://www.blendkit.com/",
     what: t(
-      "Blender 안에서 검색·획득·삽입까지 하는 3D 모델·재질 마켓입니다. 저장소 문서는 평점에 품질과 절약한 작업 시간을 담는 점, 제작자가 댓글과 검증 피드백을 받는 점, CC0와 로열티 프리 구분을 비교했습니다.",
+      "Blender 안에서 검색, 획득, 삽입까지 하는 3D 모델·재질 마켓입니다. 저장소 문서는 평점에 품질과 절약한 작업 시간을 담는 점, 제작자가 댓글과 검증 피드백을 받는 점, CC0와 로열티 프리 구분을 비교했습니다.",
       "A 3D model and material marketplace used from inside Blender. The repository compared ratings that capture quality and time saved, creators receiving comments and validation feedback, and the CC0 versus royalty-free split.",
     ),
     learned: t(
@@ -158,7 +158,7 @@ export const COMPETITOR_ROWS_ASSETS: readonly EngineeringMapRow[] = [
     domain: D.market,
     url: "https://polyhaven.com/",
     what: t(
-      "CC0(저작권 포기) 3D 모델·재질·HDRI를 모은 무료 라이브러리입니다. 저장소 문서는 자산 제작 기준과, 사이트 콘텐츠와 API 약관이 따로 있다는 점을 정리했습니다.",
+      "CC0(저작권 포기) 3D 모델, 재질, HDRI를 모은 무료 라이브러리입니다. 저장소 문서는 자산 제작 기준과, 사이트 콘텐츠와 API 약관이 따로 있다는 점을 정리했습니다.",
       "A free library of CC0 (public-domain dedication) 3D models, materials and HDRIs. The repository noted its asset-making standards and that site content and API terms are separate.",
     ),
     learned: t(
@@ -178,7 +178,7 @@ export const COMPETITOR_ROWS_ASSETS: readonly EngineeringMapRow[] = [
       "A free library of CC0 PBR materials offered in several resolutions and component maps.",
     ),
     learned: t(
-      "배움: 재질의 실제 반복 크기·이음새·모아레를 검수하고 여러 맵을 하나의 소재로 셈. 채택: 2K 재질 두 개(Wood095·Fabric066)를 격리 수집 대상으로 골랐고 연동 제공자도 있음.",
+      "배움: 재질의 실제 반복 크기, 이음새, 모아레를 검수하고 여러 맵을 하나의 소재로 셈. 채택: 2K 재질 두 개(Wood095·Fabric066)를 격리 수집 대상으로 골랐고 연동 제공자도 있음.",
       "Learned: review a material's real tile size, seams and moire, and count the maps as one asset. Adopted: two 2K materials (Wood095, Fabric066) were chosen for quarantined collection, and a provider exists.",
     ),
     overlap: t("에셋 확보 기준의 격리 수집기와 ambientCG 제공자.", "The quarantined collector from the asset-sourcing standard, and the ambientCG provider."),
@@ -194,7 +194,7 @@ export const COMPETITOR_ROWS_ASSETS: readonly EngineeringMapRow[] = [
       "A free asset site offering consistent, simplified 3D props and effect masks.",
     ),
     learned: t(
-      "배움: 저폴리 소품은 제한된 스타일 컬렉션의 보조 재료로만 쓰고 웹툰 대표 품질로 삼지 않음. 가구·음식·파티클 세 팩을 소규모 격리 수집 대상으로 골랐고, 512px 파티클은 작은 효과용으로만 표시.",
+      "배움: 저폴리 소품은 제한된 스타일 컬렉션의 보조 재료로만 쓰고 웹툰 대표 품질로 삼지 않음. 가구, 음식, 파티클 세 팩을 소규모 격리 수집 대상으로 골랐고, 512px 파티클은 작은 효과용으로만 표시.",
       "Learned: use low-poly props only as supporting material in a limited style collection, not as the webtoon quality bar. Three packs (furniture, food, particles) were chosen for small quarantined collection, and 512px particles are labelled small-effect only.",
     ),
     overlap: t("에셋 확보 기준의 격리 수집 계획.", "The quarantined collection plan of the asset-sourcing standard."),
@@ -324,14 +324,14 @@ export const COMPETITOR_ROWS_ASSETS: readonly EngineeringMapRow[] = [
     domain: D.market,
     url: "https://en.eagle.cool/",
     what: t(
-      "에셋을 수집·분류·검색·미리보기하는 라이브러리 관리 앱입니다.",
+      "에셋을 수집, 분류, 검색, 미리보기하는 라이브러리 관리 앱입니다.",
       "A library-management app for collecting, sorting, searching and previewing assets.",
     ),
     learned: t(
-      "배움: 이름·종류·패키지·버전 검색, 상태별 빠른 필터, 정렬, 카드·목록 보기를 내 에셋 탐색에 적용. 외형 복제나 기능 전체 구현은 주장하지 않음.",
+      "배움: 이름, 종류, 패키지, 버전 검색, 상태별 빠른 필터, 정렬, 카드·목록 보기를 내 소재 탐색에 적용. 외형 복제나 기능 전체 구현은 주장하지 않음.",
       "Learned: name, kind, package and version search, quick status filters, sorting and card or list views for browsing one's own assets. No copied look or full feature parity is claimed.",
     ),
-    overlap: t("내 에셋 라이브러리 탐색(market-library-explorer).", "Browsing one's own asset library (market-library-explorer)."),
+    overlap: t("내 소재 탐색(market-library-explorer).", "Browsing one's own asset library (market-library-explorer)."),
     evidence: [EXPERIENCE, `${MARKET}/models/market-library-explorer.ts`, `${MARKET}/components/MarketLibraryExplorerToolbar.tsx`],
   }),
 ];

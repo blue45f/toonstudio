@@ -106,25 +106,25 @@ export const ENVELOPE_PRESETS: EnvelopePreset[] = [
   {
     id: "arch",
     label: "아치",
-    tip: "가운데가 위로 볼록하게 솟아 제목 로고의 기본 아치를 만듭니다.",
+    tip: "가운데가 위로 볼록하게 솟아 제목 로고의 기본 아치를 만들어요.",
     offset: (u, _v, a) => ({ dx: 0, dy: -SIN_PI(u) * 0.38 * a }),
   },
   {
     id: "arc-upper",
     label: "윗아치",
-    tip: "윗변만 아치로 휘고 아랫변은 덜 따라와 글자가 위로 쏠린 느낌을 줍니다.",
+    tip: "윗변만 아치로 휘고 아랫변은 덜 따라와 글자가 위로 쏠린 느낌을 줘요.",
     offset: (u, v, a) => ({ dx: 0, dy: -SIN_PI(u) * 0.38 * a * (1 - v * 0.7) }),
   },
   {
     id: "arc-lower",
     label: "아랫아치",
-    tip: "아랫변이 더 휘어 글자가 아래로 처지듯 늘어나는 아치를 만듭니다.",
+    tip: "아랫변이 더 휘어 글자가 아래로 처지듯 늘어나는 아치를 만들어요.",
     offset: (u, v, a) => ({ dx: 0, dy: -SIN_PI(u) * 0.38 * a * (0.3 + v * 0.7) }),
   },
   {
     id: "bulge",
     label: "볼록",
-    tip: "가운데가 상하좌우로 부풀어 터질 듯한 충격 효과음에 어울립니다.",
+    tip: "가운데가 상하좌우로 부풀어 터질 듯한 충격 효과음에 어울려요.",
     offset: (u, v, a) => ({
       dx: (u - 0.5) * SIN_PI(v) * 0.3 * a,
       dy: -SIN_PI(u) * 0.18 * a + (v - 0.5) * SIN_PI(u) * 0.22 * a,
@@ -133,31 +133,31 @@ export const ENVELOPE_PRESETS: EnvelopePreset[] = [
   {
     id: "wave",
     label: "물결",
-    tip: "글자가 물결처럼 출렁여 이동·떨림 효과음을 표현합니다.",
+    tip: "글자가 물결처럼 출렁여 이동·떨림 효과음을 표현해요.",
     offset: (u, _v, a) => ({ dx: 0, dy: Math.sin(2 * Math.PI * u) * 0.16 * a }),
   },
   {
     id: "flag",
     label: "깃발",
-    tip: "행마다 위상이 어긋난 물결로 바람에 펄럭이는 깃발처럼 흔들립니다.",
+    tip: "행마다 위상이 어긋난 물결로 바람에 펄럭이는 깃발처럼 흔들려요.",
     offset: (u, v, a) => ({ dx: 0, dy: Math.sin(2 * Math.PI * (u * 0.9 + v * 0.25)) * 0.15 * a }),
   },
   {
     id: "rise",
     label: "상승",
-    tip: "오른쪽으로 갈수록 솟아올라 도약·상승 연출의 효과음에 맞습니다.",
+    tip: "오른쪽으로 갈수록 솟아올라 도약·상승 연출의 효과음에 맞아요.",
     offset: (u, _v, a) => ({ dx: 0, dy: -u * 0.35 * a }),
   },
   {
     id: "squeeze",
     label: "쥐어짜기",
-    tip: "가로 중간 높이가 안으로 오므라들어 압박·긴장감을 줍니다.",
+    tip: "가로 중간 높이가 안으로 오므라들어 압박·긴장감을 줘요.",
     offset: (u, v, a) => ({ dx: (u - 0.5) * -SIN_PI(v) * 0.35 * a, dy: 0 }),
   },
   {
     id: "fisheye",
     label: "어안 볼록",
-    tip: "중심이 밖으로 밀려나 돋보기로 본 듯 가운데 글자가 커 보입니다.",
+    tip: "중심이 밖으로 밀려나 돋보기로 본 듯 가운데 글자가 커 보여요.",
     offset: (u, v, a) => {
       const dx = u - 0.5;
       const dy = v - 0.5;
@@ -169,13 +169,13 @@ export const ENVELOPE_PRESETS: EnvelopePreset[] = [
   {
     id: "perspective",
     label: "원근",
-    tip: "오른쪽으로 갈수록 세로가 벌어져 소실점으로 빨려드는 원근감을 줍니다.",
+    tip: "오른쪽으로 갈수록 세로가 벌어져 소실점으로 빨려드는 원근감을 줘요.",
     offset: (u, v, a) => ({ dx: 0, dy: (v - 0.5) * u * 0.45 * a }),
   },
   {
     id: "custom",
     label: "직접 편집",
-    tip: "메시 노드를 직접 드래그한 자유 왜곡입니다.",
+    tip: "메시 노드를 직접 드래그한 자유 왜곡이에요.",
     offset: () => ({ dx: 0, dy: 0 }),
   },
 ];

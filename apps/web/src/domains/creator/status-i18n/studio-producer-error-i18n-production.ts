@@ -33,16 +33,16 @@ function resolveProducerError(
 }
 
 registerI18nLocaleEntries("ko", {
-  "studio.producerError.production.storedTooLarge": "저장된 제작 운영 데이터가 크기 제한을 초과했습니다.",
-  "studio.producerError.production.storedUnreadable": "저장된 제작 운영 데이터를 읽을 수 없습니다.",
-  "studio.producerError.production.unsupportedFormat": "지원하지 않는 제작 운영 데이터 형식입니다.",
-  "studio.producerError.production.scopeMismatch": "제작 운영 데이터의 작품 범위가 일치하지 않습니다.",
-  "studio.producerError.production.storedInvalid": "저장된 제작 운영 데이터가 올바르지 않습니다.",
-  "studio.producerError.production.itemInvalid": "저장된 제작 운영 항목이 올바르지 않습니다.",
-  "studio.producerError.production.referenceInvalid": "제작 운영 데이터 참조가 올바르지 않습니다.",
-  "studio.producerError.production.handoffMismatch": "제작 작업의 검수본 또는 인계 범위가 일치하지 않습니다.",
-  "studio.producerError.production.serializeFailed": "제작 운영 공간을 직렬화할 수 없습니다.",
-  "studio.producerError.production.serializeTooLarge": "제작 운영 공간이 저장 크기 제한을 초과했습니다.",
+  "studio.producerError.production.storedTooLarge": "저장된 제작 운영 데이터가 크기 제한을 초과했어요.",
+  "studio.producerError.production.storedUnreadable": "저장된 제작 운영 데이터를 읽을 수 없어요.",
+  "studio.producerError.production.unsupportedFormat": "지원하지 않는 제작 운영 데이터 형식이에요.",
+  "studio.producerError.production.scopeMismatch": "제작 운영 데이터의 작품 범위가 일치하지 않아요.",
+  "studio.producerError.production.storedInvalid": "저장된 제작 운영 데이터가 올바르지 않아요.",
+  "studio.producerError.production.itemInvalid": "저장된 제작 운영 항목이 올바르지 않아요.",
+  "studio.producerError.production.referenceInvalid": "제작 운영 데이터 참조가 올바르지 않아요.",
+  "studio.producerError.production.handoffMismatch": "제작 작업의 검수본 또는 인계 범위가 일치하지 않아요.",
+  "studio.producerError.production.serializeFailed": "제작 운영 공간을 직렬화할 수 없어요.",
+  "studio.producerError.production.serializeTooLarge": "제작 운영 공간이 저장 크기 제한을 초과했어요.",
 });
 
 registerI18nLocaleEntries("en", {
@@ -73,16 +73,16 @@ const PRODUCTION_KEYS: Readonly<Record<StudioProductionWorkspaceErrorCode, strin
 
 /** 코드별 ko 원문 템플릿 — 미등록 로케일·미해석 시 폴백이며 이관 전 원문과 동일하다. */
 const PRODUCTION_KO: Readonly<Record<StudioProductionWorkspaceErrorCode, string>> = {
-  storedTooLarge: "저장된 제작 운영 데이터가 크기 제한을 초과했습니다.",
-  storedUnreadable: "저장된 제작 운영 데이터를 읽을 수 없습니다.",
-  unsupportedFormat: "지원하지 않는 제작 운영 데이터 형식입니다.",
-  scopeMismatch: "제작 운영 데이터의 작품 범위가 일치하지 않습니다.",
-  storedInvalid: "저장된 제작 운영 데이터가 올바르지 않습니다.",
-  itemInvalid: "저장된 제작 운영 항목이 올바르지 않습니다.",
-  referenceInvalid: "제작 운영 데이터 참조가 올바르지 않습니다.",
-  handoffMismatch: "제작 작업의 검수본 또는 인계 범위가 일치하지 않습니다.",
-  serializeFailed: "제작 운영 공간을 직렬화할 수 없습니다.",
-  serializeTooLarge: "제작 운영 공간이 저장 크기 제한을 초과했습니다.",
+  storedTooLarge: "저장된 제작 운영 데이터가 크기 제한을 초과했어요.",
+  storedUnreadable: "저장된 제작 운영 데이터를 읽을 수 없어요.",
+  unsupportedFormat: "지원하지 않는 제작 운영 데이터 형식이에요.",
+  scopeMismatch: "제작 운영 데이터의 작품 범위가 일치하지 않아요.",
+  storedInvalid: "저장된 제작 운영 데이터가 올바르지 않아요.",
+  itemInvalid: "저장된 제작 운영 항목이 올바르지 않아요.",
+  referenceInvalid: "제작 운영 데이터 참조가 올바르지 않아요.",
+  handoffMismatch: "제작 작업의 검수본 또는 인계 범위가 일치하지 않아요.",
+  serializeFailed: "제작 운영 공간을 직렬화할 수 없어요.",
+  serializeTooLarge: "제작 운영 공간이 저장 크기 제한을 초과했어요.",
 };
 
 /** 표시 지점 전용 해석 (production 워크스페이스 오류). */

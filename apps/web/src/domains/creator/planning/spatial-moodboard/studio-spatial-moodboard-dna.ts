@@ -520,7 +520,7 @@ export function extractWorkStyleDnaToken(input: {
   }
 
   if (samples.length === 0) {
-    throw new Error("Style DNA를 추출할 유효 픽셀 또는 HEX 색상 샘플이 없습니다.");
+    throw new Error("Style DNA를 추출할 유효 픽셀 또는 HEX 색상 샘플이 없어요.");
   }
 
   const targetSize = Math.round(clamp(input.targetPaletteSize ?? 6, 5, 8));
@@ -583,7 +583,7 @@ export function auditSpatialMoodboardRights(
         rightsTag: "reference-only",
         canMergeIntoCommercialExport: false,
         reasonKo:
-          "상업 라이선스가 검증되지 않은 외부 참고 자료입니다. 내보내기 산출물에 직접 합성할 수 없습니다.",
+          "상업 라이선스가 검증되지 않은 외부 참고 자료예요. 내보내기 산출물에 직접 합성할 수 없어요.",
       });
     } else {
       commercialSafeCount += 1;

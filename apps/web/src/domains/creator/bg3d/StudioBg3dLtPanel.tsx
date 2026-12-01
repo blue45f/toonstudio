@@ -118,14 +118,14 @@ export function StudioBg3dMagicLayerControl({
         ? "unavailable"
         : "available";
   const status = busy
-    ? t("studio.bg3dPanelStatus.ltPanel.busySettingsLocked", "3D 배경을 처리하는 동안에는 이 설정을 바꿀 수 없어요. 작업이 끝나면 다시 변경할 수 있습니다.")
+    ? t("studio.bg3dPanelStatus.ltPanel.busySettingsLocked", "3D 배경을 처리하는 동안에는 이 설정을 바꿀 수 없어요. 작업이 끝나면 다시 변경할 수 있어요.")
     : unavailableReason
       ? enabled
         ? `${unavailableReason} 이 옵션을 끄거나 선택을 바로잡아 주세요.`
         : unavailableReason
       : enabled
-        ? `“${selectionName ?? "선택 객체"}”를 동일 프레임에서 정밀 분리합니다.`
-        : "한 객체에만 색보정·블러·톤 효과를 걸고 싶을 때 켜세요.";
+        ? `“${selectionName ?? "선택 객체"}”를 동일 프레임에서 정밀 분리해요.`
+        : "한 객체에만 색보정, 블러, 톤 효과를 걸고 싶을 때 켜세요.";
 
   return (
     <div
@@ -173,7 +173,7 @@ export function StudioBg3dMagicLayerControl({
             id="bg3d-magic-layer-description"
             className="mt-0.5 block text-xs leading-relaxed text-fg-3"
           >
-            컬러 레이어에 편집 가능한 필터 범위를 함께 만듭니다.
+            컬러 레이어에 편집 가능한 필터 범위를 함께 만들어요.
           </span>
         </span>
         <StudioThreeDToggleIndicator checked={enabled} />
@@ -272,7 +272,7 @@ export function StudioBg3dLtPanel({
                   </span>
                 </div>
                 <p className="mt-1.5 text-xs leading-relaxed text-fg-3">
-                  3D 배경의 컬러·선화·톤 출력 의도를 저장합니다. 프리셋 적용 뒤 필요한 값만 조정하세요.
+                  3D 배경의 컬러, 선화, 톤 출력 의도를 저장해요. 프리셋 적용 뒤 필요한 값만 조정하세요.
                 </p>
 
                 <StudioBg3dMagicLayerControl
@@ -316,7 +316,7 @@ export function StudioBg3dLtPanel({
                   </select>
                 </label>
                 <p className="mt-2 min-h-8 text-xs leading-relaxed text-fg-3">
-                  {appliedLtPreset?.description ?? "프리셋을 기준으로 값을 직접 조정한 사용자 설정입니다."}
+                  {appliedLtPreset?.description ?? "프리셋을 기준으로 값을 직접 조정한 사용자 설정이에요."}
                 </p>
                 <p aria-live="polite" aria-atomic="true" className="sr-only">
                   {appliedLtPreset ? `${appliedLtPreset.name} 프리셋 적용됨` : "LT 사용자 설정 적용됨"}
@@ -339,8 +339,8 @@ export function StudioBg3dLtPanel({
                   <div className="border-t border-line/70 px-3 py-3">
                     <p className="text-xs leading-relaxed text-fg-3">
                       {managedLtUserPreset
-                        ? `“${managedLtUserPreset.name}”을 관리 중입니다. 현재 LT 값을 덮어쓰거나 이름만 바꿀 수 있어요.`
-                        : "현재 선화·톤 값을 새 사용자 프리셋으로 저장합니다."}
+                        ? `“${managedLtUserPreset.name}”을 관리 중이에요. 현재 LT 값을 덮어쓰거나 이름만 바꿀 수 있어요.`
+                        : "현재 선화·톤 값을 새 사용자 프리셋으로 저장해요."}
                     </p>
                     <label htmlFor="bg3d-lt-user-preset-name" className="mt-3 block text-xs font-semibold text-fg-2">
                       이름
@@ -456,7 +456,7 @@ export function StudioBg3dLtPanel({
                     <p className="mt-0.5 text-xs leading-relaxed tabular-nums text-fg-3" aria-live="polite">
                       {ltCaptureSizePreview
                         ? `${formatNumber(ltCaptureSizePreview.width)}×${formatNumber(ltCaptureSizePreview.height)} px${ltCaptureSizePreview.wasReduced ? " · 기기 안전 한도 적용" : ""}`
-                        : t("studio.bg3dPanelStatus.ltPanel.safeOutputSizeUnavailable", "현재 기기에서 안전한 출력 크기를 계산할 수 없습니다.")}
+                        : t("studio.bg3dPanelStatus.ltPanel.safeOutputSizeUnavailable", "현재 기기에서 안전한 출력 크기를 계산할 수 없어요.")}
                     </p>
                   </div>
                   <select
@@ -484,8 +484,8 @@ export function StudioBg3dLtPanel({
                     </label>
                     <p className="mt-0.5 text-xs leading-relaxed text-fg-3" aria-live="polite">
                       {ltExportAspectRatio === null
-                        ? "자동 — 3D 창 크기에 따라 삽입 구도가 달라집니다. 비율을 고정하세요."
-                        : "고정 — 뷰포트의 점선 안쪽만 삽입됩니다."}
+                        ? "자동으로 두면 3D 창 크기에 따라 삽입 구도가 달라져요. 구도를 맞추려면 비율을 고정하세요."
+                        : "고정하면 뷰포트의 점선 안쪽만 삽입돼요."}
                     </p>
                   </div>
                   <select
@@ -583,8 +583,8 @@ export function StudioBg3dLtPanel({
                 </div>
 
                 <p className="mt-2 text-xs leading-relaxed text-fg-3">
-                  결과는 컬러/톤·재질선·주선을 편집 가능한 별도 래스터 PNG 레이어로 묶어 추가합니다. 실제
-                  벡터 경로 추출은 아직 지원하지 않으므로 벡터로 표시하거나 내보내지 않습니다.
+                  결과는 컬러/톤, 재질선, 주선을 편집 가능한 별도 래스터 PNG 레이어로 묶어 추가해요. 실제
+                  벡터 경로 추출은 아직 지원하지 않으므로 벡터로 표시하거나 내보내지 않아요.
                 </p>
 
                 <div role="group" aria-label="LT 세부 설정" className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-card p-1">
@@ -695,8 +695,8 @@ export function StudioBg3dLtPanel({
 
                   {ltToneSettings.mode === "none" ? (
                     <p className="py-4 text-center text-xs leading-relaxed text-fg-3">
-                      베이스가 꺼져 선만 출력됩니다. 위에서 원본 렌더·셀 명암·스크린톤을 선택하면 채움
-                      레이어 설정이 열립니다.
+                      베이스가 꺼져 선만 출력돼요. 위에서 원본 렌더·셀 명암·스크린톤을 선택하면 채움
+                      레이어 설정이 열려요.
                     </p>
                   ) : (
                     <>

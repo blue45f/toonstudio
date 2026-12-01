@@ -268,7 +268,7 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     const host = createHost({
       primitives: [{ id: "scene-a" }, { id: "scene-b" }],
       selectedIds: new Set(["scene-a", "scene-b"]),
-      focusSelectionDisabledReason: "선택한 객체의 지오메트리를 준비하는 중입니다.",
+      focusSelectionDisabledReason: "선택한 객체의 지오메트리를 준비하는 중이에요.",
     });
     render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
 
@@ -344,17 +344,17 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     expect(aspect).toHaveProperty("value", "viewport");
     expect(within(aspect).getAllByRole("option").map((option) => option.textContent))
       .toEqual(["화면 맞춤", "16:9", "4:3", "1:1", "9:16"]);
-    expect(screen.getByText(/화면 크기에 따라 삽입 비율이 달라집니다/)).toBeTruthy();
+    expect(screen.getByText(/화면 크기에 따라 삽입 비율이 달라져요/)).toBeTruthy();
     expect(screen.queryByText("현재 컷 비율에 맞춰 출력")).toBeNull();
 
     fireEvent.change(aspect, { target: { value: "9-16" } });
-    expect(await screen.findByText(/점선 테두리 안쪽을 삽입합니다/)).toBeTruthy();
+    expect(await screen.findByText(/점선 테두리 안쪽을 삽입해요/)).toBeTruthy();
     expect(aspect).toHaveProperty("value", "9-16");
     expect(writeAspectRatio).toHaveBeenLastCalledWith(9 / 16);
     expect(screen.getByTestId("studio-bg3d-scene-assistant").dataset.sheetState).toBe("half");
     fireEvent.change(aspect, { target: { value: "viewport" } });
     expect(writeAspectRatio).toHaveBeenLastCalledWith(null);
-    expect(await screen.findByText(/화면 크기에 따라 삽입 비율이 달라집니다/)).toBeTruthy();
+    expect(await screen.findByText(/화면 크기에 따라 삽입 비율이 달라져요/)).toBeTruthy();
     expect(aspect).toHaveProperty("value", "viewport");
     fireEvent.change(aspect, { target: { value: "16-9" } });
     await waitFor(() => expect(aspect).toHaveProperty("value", "16-9"));
@@ -439,10 +439,10 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
   });
 
   it("가져온 6패스의 수신 문서 제한을 적용 버튼 앞에 표시하고 캡처를 시작하지 않는다", () => {
-    const host = createHost({ primitives: [{ id: "scene" }], sixPassLtInsertUnavailableReason: "이 원고는 6패스 분리 출력을 지원하지 않습니다." });
+    const host = createHost({ primitives: [{ id: "scene" }], sixPassLtInsertUnavailableReason: "이 원고는 6패스 분리 출력을 지원하지 않아요." });
     render(<StudioBg3dSceneAssistantWorkspace h={host} onOpenProfessional={vi.fn()} />);
     fireEvent.click(within(screen.getByRole("navigation", { name: "장면 제작 단계" })).getByRole("button", { name: "4. 작화 적용" }));
-    expect(screen.getByRole("alert").textContent).toContain("6패스 분리 출력을 지원하지 않습니다");
+    expect(screen.getByRole("alert").textContent).toContain("6패스 분리 출력을 지원하지 않아요");
     const aspect = screen.getByRole("combobox", { name: "삽입 비율" });
     expect(aspect).toHaveProperty("disabled", true);
     fireEvent.change(aspect, { target: { value: "16-9" } });
@@ -472,7 +472,7 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
     expect(grid.getAllByRole("button")).toHaveLength(16);
     const search = screen.getByRole("searchbox", { name: "배경 모델 검색" });
     fireEvent.change(search, { target: { value: "존재하지 않는 배경" } });
-    expect(screen.getByText("검색한 배경이 없습니다.")).toBeTruthy();
+    expect(screen.getByText("검색한 배경이 없어요.")).toBeTruthy();
     fireEvent.change(search, { target: { value: "HARBOR 선체" } });
     const shipyard = modelLibrary.find(item => item.name === "항구 목선 수리소");
     expect(shipyard).toBeDefined();
@@ -544,7 +544,7 @@ describe("StudioBg3dSceneAssistantWorkspace", () => {
         activeEngine: null,
         badgeLabelKo: "WebGL2 사용 불가",
         badgeLabelEn: "WebGL2 unavailable",
-        detailKo: "이 기기나 브라우저에서 WebGL2를 사용할 수 없습니다.",
+        detailKo: "이 기기나 브라우저에서 WebGL2를 사용할 수 없어요.",
         detailEn: "WebGL2 is unavailable on this device.",
       },
       engineRuntime: {

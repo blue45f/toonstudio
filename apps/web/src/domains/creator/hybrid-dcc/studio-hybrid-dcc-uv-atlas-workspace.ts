@@ -40,7 +40,7 @@ function activeSource(workspace: StudioHybridDccWorkspace) {
     throw new StudioHybridDccUvAtlasWorkspaceError("invalid-source", "자동 UV를 적용할 오브젝트를 먼저 선택하세요.");
   }
   if (record.assetId !== assetId || record.meshHash !== hashStudioEditableMesh(record.mesh)) {
-    throw new StudioHybridDccUvAtlasWorkspaceError("invalid-source", "자동 UV 원본 메시의 정본 해시가 현재 편집 내용과 다릅니다.");
+    throw new StudioHybridDccUvAtlasWorkspaceError("invalid-source", "자동 UV 원본 메시의 정본 해시가 현재 편집 내용과 달라요.");
   }
   return { assetId, record };
 }
@@ -71,7 +71,7 @@ export function assertStudioHybridDccUvAtlasSnapshot(
     || record.revision !== snapshot.sourceRevision
     || record.meshHash !== snapshot.sourceMeshHash
     || snapshot.prepared.sourceHash !== snapshot.sourceMeshHash) {
-    throw new StudioHybridDccUvAtlasWorkspaceError("stale-source", "자동 UV를 계산한 뒤 문서·선택 또는 원본이 바뀌었습니다. 다시 계산하세요.");
+    throw new StudioHybridDccUvAtlasWorkspaceError("stale-source", "자동 UV를 계산한 뒤 문서·선택 또는 원본이 바뀌었어요. 다시 계산하세요.");
   }
 }
 
@@ -90,7 +90,7 @@ export function workspaceApplyUvAtlas(
   }
   const mesh = applyStudioMeshUvAtlasInteropArtifact(record.mesh, snapshot.prepared, artifact, assetId, uvBasis);
   if (!mesh.uvLayer) {
-    throw new StudioHybridDccUvAtlasWorkspaceError("invalid-result", "자동 UV 결과에 정본 코너 UV가 없습니다.");
+    throw new StudioHybridDccUvAtlasWorkspaceError("invalid-result", "자동 UV 결과에 정본 코너 UV가 없어요.");
   }
   if (record.mesh.uvLayer && hashStudioMeshUvLayer(record.mesh.uvLayer) === hashStudioMeshUvLayer(mesh.uvLayer)) {
     return workspace;

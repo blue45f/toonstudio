@@ -152,8 +152,8 @@ function evaluateResolution(
         ...unprepared.slice(0, 4).map((item) => ctx.factEvidence(item.factId, "이 장면 앞에서 한 번도 다루지 않음")),
       ],
       options: [
-        optionAnswerQuestion(scene.id, "coincidence", "질문지에서 단서 장면 알려 주기", "이미 앞에 단서가 있다면 어느 장면인지 지정합니다. 지정하면 이 경고가 사라집니다."),
-        ...unprepared.slice(0, 2).map((item) => optionOpenSettings("fact", item.factId, `설정에서 ‘${ctx.factLabel(item.factId)}’ 열기`, "사실의 설명을 확인하고 앞 장면에 넣을 단서를 정리합니다.")),
+        optionAnswerQuestion(scene.id, "coincidence", "질문지에서 단서 장면 알려 주기", "이미 앞에 단서가 있다면 어느 장면인지 지정해요. 지정하면 이 경고가 사라져요."),
+        ...unprepared.slice(0, 2).map((item) => optionOpenSettings("fact", item.factId, `설정에서 ‘${ctx.factLabel(item.factId)}’ 열기`, "사실의 설명을 확인하고 앞 장면에 넣을 단서를 정리해요.")),
       ],
       sceneIds: [scene.id],
     }));
@@ -173,7 +173,7 @@ function evaluateResolution(
         ctx.sceneEvidence(scene.id, "해결 장면으로 표시됨"),
         ...stale.slice(0, 4).map((item) => ctx.factEvidence(item.dependency.factId, `마지막 언급 ${item.gap}장면 전`)),
       ],
-      options: [optionAnswerQuestion(scene.id, "coincidence", "질문지에서 단서 확인", "상기 장면이 이미 있다면 단서 장면으로 지정합니다.")],
+      options: [optionAnswerQuestion(scene.id, "coincidence", "질문지에서 단서 확인", "상기 장면이 이미 있다면 단서 장면으로 지정해요.")],
       sceneIds: [scene.id],
     }));
   }
@@ -188,7 +188,7 @@ export function detectDeclaredCoincidences(ctx: PlausibilityContext): readonly P
     if (!coincidence) continue;
     const isResolution = scene.plausibility?.roles?.includes("resolution") === true;
     const evidence = [ctx.sceneEvidence(scene.id, isResolution ? "해결 장면" : undefined)];
-    const answerOption = optionAnswerQuestion(scene.id, "coincidence", "질문지에서 단서 답하기", "앞 장면에 단서를 심었다면 그 장면을 지정하고, 없다면 심을 위치를 정합니다.");
+    const answerOption = optionAnswerQuestion(scene.id, "coincidence", "질문지에서 단서 답하기", "앞 장면에 단서를 심었다면 그 장면을 지정하고, 없다면 심을 위치를 정해요.");
     if (coincidence.clue === "none") {
       findings.push(createPlausibilityFinding(ctx, {
         source: { module: "plausibility", code: "coincidence-without-clue" },
@@ -259,7 +259,7 @@ export function detectMotiveGaps(ctx: PlausibilityContext): readonly Plausibilit
     const isDecision = plausibility.roles?.includes("decision") === true;
     const motives = plausibility.motives ?? [];
     const myIndex = ctx.indexOf(scene.id);
-    const answerOption = optionAnswerQuestion(scene.id, "motive", "질문지에서 동기 답하기", "인물이 왜 그렇게 행동했는지 바라는 것, 앞선 사건, 감정 중에서 고릅니다.");
+    const answerOption = optionAnswerQuestion(scene.id, "motive", "질문지에서 동기 답하기", "인물이 왜 그렇게 행동했는지 바라는 것, 앞선 사건, 감정 중에서 골라요.");
 
     if (isDecision) {
       const unknownMotives = motives.filter((motive) => motive.basis === "unknown");
@@ -319,7 +319,7 @@ export function detectMotiveGaps(ctx: PlausibilityContext): readonly Plausibilit
             message: `‘${scene.title}’에서 ${subjectJosa(ctx.characterName(motive.characterId))} 바라는 것 때문에 움직인다고 답하셨는데, 인물 설정에 바라는 것이 비어 있어요.`,
             question: `${topicJosa(ctx.characterName(motive.characterId))} 무엇을 바라나요? 인물 설정에 적어 둘까요?`,
             evidence: [ctx.sceneEvidence(scene.id), ctx.characterEvidence(motive.characterId, "바라는 것이 비어 있음")],
-            options: [optionOpenSettings("character", motive.characterId, "설정에서 인물 열기", "인물의 '바라는 것'을 적습니다.")],
+            options: [optionOpenSettings("character", motive.characterId, "설정에서 인물 열기", "인물의 '바라는 것'을 적어요.")],
             sceneIds: [scene.id],
           }));
         }
@@ -363,8 +363,8 @@ export function detectAgeArithmetic(ctx: PlausibilityContext): readonly Plausibi
               ctx.characterEvidence(stated.characterId, `태어난 해 ${character.birthYear}`),
             ],
             options: [
-              optionOpenSettings("character", stated.characterId, "설정에서 인물 열기", "태어난 해를 확인합니다."),
-              optionOpenSettings("scene", scene.id, "설정에서 장면 열기", "장면의 연도와 언급한 나이를 확인합니다."),
+              optionOpenSettings("character", stated.characterId, "설정에서 인물 열기", "태어난 해를 확인해요."),
+              optionOpenSettings("scene", scene.id, "설정에서 장면 열기", "장면의 연도와 언급한 나이를 확인해요."),
             ],
             sceneIds: [scene.id],
           }));
@@ -385,7 +385,7 @@ export function detectAgeArithmetic(ctx: PlausibilityContext): readonly Plausibi
             message: `${topicJosa(character.name)} ${character.birthYear}년생인데, ${year}년의 ‘${scene.title}’ 장면에 등장해요.`,
             question: "장면의 연도가 틀렸나요, 아니면 태어난 해가 틀렸나요? 환상이나 회상이라면 의도된 설정으로 남겨 주세요.",
             evidence: [ctx.sceneEvidence(scene.id, `이야기 속 ${year}년`), ctx.characterEvidence(participantId, `${character.birthYear}년생`)],
-            options: [optionOpenSettings("character", participantId, "설정에서 인물 열기", "태어난 해를 확인합니다.")],
+            options: [optionOpenSettings("character", participantId, "설정에서 인물 열기", "태어난 해를 확인해요.")],
             sceneIds: [scene.id],
           }));
         }
@@ -418,8 +418,8 @@ export function detectAgeArithmetic(ctx: PlausibilityContext): readonly Plausibi
             ctx.characterEvidence(characterId),
           ],
           options: [
-            optionOpenSettings("scene", earlier.scene.id, "설정에서 앞 장면 열기", "장면의 연도와 언급한 나이를 확인합니다."),
-            optionOpenSettings("scene", later.scene.id, "설정에서 뒤 장면 열기", "장면의 연도와 언급한 나이를 확인합니다."),
+            optionOpenSettings("scene", earlier.scene.id, "설정에서 앞 장면 열기", "장면의 연도와 언급한 나이를 확인해요."),
+            optionOpenSettings("scene", later.scene.id, "설정에서 뒤 장면 열기", "장면의 연도와 언급한 나이를 확인해요."),
           ],
           sceneIds: [earlier.scene.id, later.scene.id],
         }));

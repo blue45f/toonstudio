@@ -19,17 +19,17 @@ export function validateStudioHybridDccWorkfileHistory(session: StudioHybridDccS
   const undo: string[] = [];
   const redo: string[] = [];
   const plan = session.journal.replayPlan();
-  if (session.journal.activeTransactionCount !== 0) throw new Error("완료되지 않은 편집 명령이 있습니다.");
+  if (session.journal.activeTransactionCount !== 0) throw new Error("완료되지 않은 편집 명령이 있어요.");
   for (const batch of plan.batches) {
     if (batch.actorId !== "local") continue;
     if (batch.mode === "apply") {
       undo.push(batch.groupId);
       redo.length = 0;
     } else if (batch.mode === "undo") {
-      if (undo.pop() !== batch.groupId) throw new Error("되돌리기 명령 그룹이 맞지 않습니다.");
+      if (undo.pop() !== batch.groupId) throw new Error("되돌리기 명령 그룹이 맞지 않아요.");
       redo.push(batch.groupId);
     } else {
-      if (redo.pop() !== batch.groupId) throw new Error("다시 실행 명령 그룹이 맞지 않습니다.");
+      if (redo.pop() !== batch.groupId) throw new Error("다시 실행 명령 그룹이 맞지 않아요.");
       undo.push(batch.groupId);
     }
   }
@@ -37,14 +37,14 @@ export function validateStudioHybridDccWorkfileHistory(session: StudioHybridDccS
     || JSON.stringify(undo) !== JSON.stringify(session.undoGroupStack)
     || JSON.stringify(redo) !== JSON.stringify(session.redoGroupStack)
     || session.lastGroupId !== (undo.at(-1) ?? null)) {
-    throw new Error("작업파일의 문서 이력과 명령 저널이 일치하지 않습니다.");
+    throw new Error("작업파일의 문서 이력과 명령 저널이 일치하지 않아요.");
   }
   const recordClock = session.journal.records.reduce((maximum, record) => (
     record.actorId === "local" ? Math.max(maximum, record.lamport) : maximum
   ), 0);
   const checkpointClock = session.journal.checkpoint?.actorLamports.find(({ actorId }) => actorId === "local")?.lamport ?? 0;
   if (session.lamport < Math.max(recordClock, checkpointClock)) {
-    throw new Error("작업파일의 편집 시계가 명령 이력보다 오래되었습니다.");
+    throw new Error("작업파일의 편집 시계가 명령 이력보다 오래됐어요.");
   }
 }
 

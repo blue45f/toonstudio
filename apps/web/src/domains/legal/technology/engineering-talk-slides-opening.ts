@@ -29,7 +29,7 @@ const AUTHORITY_DIAGRAM: EngineeringDiagram = {
     "No provider silently becomes another's full fallback; each kind of work has one authority.",
   ),
   alt: t(
-    "위에서 아래로 네 계층입니다. 사용자 기기가 작품 원본을, 브라우저 사이 WebRTC가 음성과 영상을, Cloudflare Durable Objects가 접속 상태 같은 임시 신호를, Core API와 Supabase PostgreSQL이 계정·권한·거래 원장을 맡습니다.",
+    "위에서 아래로 네 계층입니다. 사용자 기기가 작품 원본을, 브라우저 사이 WebRTC가 음성과 영상을, Cloudflare Durable Objects가 접속 상태 같은 임시 신호를, Core API와 Supabase PostgreSQL이 계정, 권한, 거래 원장을 맡습니다.",
     "Four layers from top to bottom: the user's device owns the artwork sources, browser-to-browser WebRTC owns voice and video, Cloudflare Durable Objects owns transient signals such as presence, and the Core API with Supabase PostgreSQL owns accounts, permissions and ledgers.",
   ),
   layers: [
@@ -97,7 +97,7 @@ export const OPENING_SLIDES = [
     eyebrow: t("TOONSTUDIO 기술 세미나", "TOONSTUDIO ENGINEERING SEMINAR"),
     title: t("브라우저 하나로 웹툰을 그리고, 함께 만들기까지", "Drawing and co-creating webtoons in one browser tab"),
     lead: t(
-      "드로잉·로컬 저장·실시간 협업·가상 스튜디오·3D·AI를 하나의 제작 흐름으로 연결한 과정을, 코드 근거와 함께 공유합니다.",
+      "드로잉·로컬 저장·실시간 협업·가상 스튜디오, 3D, AI를 하나의 제작 흐름으로 연결한 과정을, 코드 근거와 함께 공유합니다.",
       "How drawing, local-first storage, realtime collaboration, a virtual studio, 3D and AI were connected into one production flow, with code evidence.",
     ),
     points: [
@@ -139,21 +139,21 @@ export const OPENING_SLIDES = [
     eyebrow: t("01 · 문제 정의", "01 · THE PROBLEM"),
     title: t("웹툰 한 화는 여러 도구를 거치며 맥락을 잃습니다", "One webtoon episode loses context across many tools"),
     lead: t(
-      "대본·콘티·드로잉·3D 밑그림·검수·연재가 서로 다른 도구와 파일에 흩어지면, 수정할 때마다 어느 버전이 원본인지부터 다시 확인해야 합니다.",
+      "대본, 콘티, 드로잉, 3D 밑그림, 검수, 연재가 서로 다른 도구와 파일에 흩어지면, 수정할 때마다 어느 버전이 원본인지부터 다시 확인해야 합니다.",
       "When script, boards, drawing, 3D underdrawing, review and release live in different tools and files, every revision starts by asking which version is the source.",
     ),
     points: [
-      t("도구를 옮길 때마다 레이어·버전·의도가 끊깁니다", "Layers, versions and intent break at every tool handoff"),
+      t("도구를 옮길 때마다 레이어, 버전, 의도가 끊깁니다", "Layers, versions and intent break at every tool handoff"),
       t("함께 작업하면 ‘누가 무엇을 확정했는가’가 흐려집니다", "In teams, who committed what becomes unclear"),
-      t("설치·라이선스·고사양 장비가 시작의 장벽이 됩니다", "Installs, licenses and high-end hardware block the first step"),
+      t("설치, 라이선스, 고사양 장비가 시작의 장벽이 됩니다", "Installs, licenses and high-end hardware block the first step"),
     ],
-    question: t("그리던 파일을 다른 도구로 옮기다 레이어를 잃은 적 있으신가요?", "Have you ever lost layers moving a file between tools?"),
+    question: t("그리던 파일을 다른 도구로 옮기다 레이어를 잃은 적 있으십니까?", "Have you ever lost layers moving a file between tools?"),
     art: {
       src: "/brand/illustrated-20260928/storyboard-640.webp",
       alt: t("브랜드 콘셉트 아트: 흑백 콘티 예시", "Brand concept art: a monochrome storyboard example"),
     },
     notes: t(
-      "먼저 화면의 질문을 던지고 손을 들게 합니다. 수치로 과장하지 않고 경험으로 공감을 만듭니다.\n웹툰 한 화는 대본·콘티·드로잉·3D 밑그림·검수·연재를 거치는데, 도구를 옮길 때마다 ‘어느 파일이 원본인가’를 다시 확인하게 됩니다. 이삿짐을 옮길 때마다 상자 이름표가 지워지는 것과 같습니다.\n핵심 문장은 이것입니다. ‘기획부터 배포까지를 하나의 작업 흐름으로 잇되, 구현이 불확실한 기능은 완성된 것처럼 말하지 않는다.’ 근거는 PRODUCT.md입니다.\n다음은 그 연결을 이루는 여섯 개 작업 공간입니다. 질문이 나오면 ‘Web App Manifest’ 카드를 엽니다.",
+      "먼저 화면의 질문을 던지고 손을 들게 합니다. 수치로 과장하지 않고 경험으로 공감을 만듭니다.\n웹툰 한 화는 대본, 콘티, 드로잉, 3D 밑그림, 검수, 연재를 거치는데, 도구를 옮길 때마다 ‘어느 파일이 원본인가’를 다시 확인하게 됩니다. 이삿짐을 옮길 때마다 상자 이름표가 지워지는 것과 같습니다.\n핵심 문장은 이것입니다. ‘기획부터 배포까지를 하나의 작업 흐름으로 잇되, 구현이 불확실한 기능은 완성된 것처럼 말하지 않는다.’ 근거는 PRODUCT.md입니다.\n다음은 그 연결을 이루는 여섯 개 작업 공간입니다. 질문이 나오면 ‘Web App Manifest’ 카드를 엽니다.",
       "First ask the question on screen and let people raise hands. Build empathy from experience, not exaggerated numbers.\nOne episode passes through script, boards, drawing, 3D underdrawing, review and release, and every tool change forces you to ask which file is the source. It is like moving house and finding the box labels wiped each time.\nThe key line: ‘Connect planning to release in one workflow, and never present an uncertain feature as finished.’ The basis is PRODUCT.md.\nNext, the six workspaces that make up that connection. If asked, open the ‘Web App Manifest’ card.",
     ),
     chapterId: "product-intent",
@@ -173,7 +173,7 @@ export const OPENING_SLIDES = [
     ),
     points: [],
     modules: [
-      { id: "canvas", icon: "canvas", title: t("캔버스 편집기", "Canvas editor"), body: t("브러시·레이어·컷·말풍선으로 원고 작업", "Brushes, layers, panels and balloons"), href: "/studio/new", stack: ["Pointer Events", "CanvasKit (Skia)", "WebGPU"] },
+      { id: "canvas", icon: "canvas", title: t("캔버스 편집기", "Canvas editor"), body: t("브러시, 레이어, 컷, 말풍선으로 원고 작업", "Brushes, layers, panels and balloons"), href: "/studio/new", stack: ["Pointer Events", "CanvasKit (Skia)", "WebGPU"] },
       { id: "character", icon: "character", title: t("캐릭터 셰이퍼", "Character shaper"), body: t("3D 체형·포즈로 그리기 위한 밑그림", "3D body and pose as underdrawing"), href: "/studio/assets/characters/new", stack: ["three.js", "@pixiv/three-vrm"] },
       { id: "space", icon: "space", title: t("가상 스튜디오", "Virtual studio"), body: t("아바타로 걷고 만나는 2D 협업 공간", "A 2D space to walk and meet as avatars"), href: "/studio/space", stack: ["Phaser 3", "WebRTC"] },
       { id: "collab", icon: "collab", title: t("실시간 협업", "Realtime collaboration"), body: t("같은 문서 편집·접속 상태·근접 허들", "Shared editing, presence and huddles"), stack: ["Yjs", "Cloudflare Durable Objects"] },
@@ -181,7 +181,7 @@ export const OPENING_SLIDES = [
       { id: "publish", icon: "publish", title: t("발행·공유", "Publish and share"), body: t("내보내기·공유 링크·미리보기", "Export, share links and previews"), stack: ["WebCodecs"] },
     ],
     notes: t(
-      "6개 공간을 왼쪽 위부터 한 문장씩 소개합니다. 각각이 별도 앱이 아니라 같은 프로젝트·권한·저장 계약을 공유한다는 점이 핵심입니다. 타일 아래 칩은 그 공간을 떠받치는 기술이고, 근거는 studio-route-registry.ts입니다.\n비유: 한 건물 안의 6개 방입니다. 다음은 우리와 비슷한 제품들에게서 배운 점입니다. 질문이 나오면 ‘Renderer role ledger’ 카드를 엽니다.",
+      "6개 공간을 왼쪽 위부터 한 문장씩 소개합니다. 각각이 별도 앱이 아니라 같은 프로젝트, 권한, 저장 계약을 공유한다는 점이 핵심입니다. 타일 아래 칩은 그 공간을 떠받치는 기술이고, 근거는 studio-route-registry.ts입니다.\n비유: 한 건물 안의 6개 방입니다. 다음은 우리와 비슷한 제품들에게서 배운 점입니다. 질문이 나오면 ‘Renderer role ledger’ 카드를 엽니다.",
       "Introduce the six spaces one sentence each, starting top-left. The key point: they are not separate apps; they share one project, permission and storage contract. The chips under each tile are the technology behind that space, and the basis is studio-route-registry.ts.\nAnalogy: six rooms in one building. Next, what we learned from similar products. If asked, open the ‘Renderer role ledger’ card.",
     ),
     chapterId: "product-intent",
@@ -267,12 +267,12 @@ export const OPENING_SLIDES = [
     eyebrow: t("03 · 전체 아키텍처", "03 · ARCHITECTURE"),
     title: t("원본은 기기에, 원장은 서버에, 실시간은 엣지에", "Sources on the device, ledgers on the server, realtime at the edge"),
     lead: t(
-      "브라우저·Cloudflare·Render·PostgreSQL이 각자 한 가지 권위만 가지도록 나눴습니다.",
+      "브라우저, Cloudflare, Render, PostgreSQL이 각자 한 가지 권위만 가지도록 나눴습니다.",
       "Browser, Cloudflare, Render and PostgreSQL each own exactly one kind of authority.",
     ),
     points: [],
     notes: t(
-      "왼쪽 브라우저부터 봅니다. 그림 원본과 무거운 계산은 사용자 기기에 있습니다.\n가운데 Cloudflare는 정적 화면을 직접 내주고, Worker가 먼저 받는 경로 55개만 따로 처리합니다. Durable Objects는 접속 상태·커서·화면 공유 신호 같은 임시 상태를 맡습니다.\n오른쪽 Core API는 Render 무료 플랜에서 권한과 원장 트랜잭션을 맡고, 원장 DB는 Supabase PostgreSQL이 현재 권위이며 Neon은 legacy로 보존합니다. 비유하면 집은 기기, 우체국은 엣지, 금고는 원장입니다. 근거는 canonical-database-topology.md입니다. 다음은 이 구조의 원칙입니다. 질문이 나오면 ‘Static-first edge gateway’ 카드를 엽니다.",
+      "왼쪽 브라우저부터 봅니다. 그림 원본과 무거운 계산은 사용자 기기에 있습니다.\n가운데 Cloudflare는 정적 화면을 직접 내주고, Worker가 먼저 받는 경로 55개만 따로 처리합니다. Durable Objects는 접속 상태, 커서, 화면 공유 신호 같은 임시 상태를 맡습니다.\n오른쪽 Core API는 Render 무료 플랜에서 권한과 원장 트랜잭션을 맡고, 원장 DB는 Supabase PostgreSQL이 현재 권위이며 Neon은 legacy로 보존합니다. 비유하면 집은 기기, 우체국은 엣지, 금고는 원장입니다. 근거는 canonical-database-topology.md입니다. 다음은 이 구조의 원칙입니다. 질문이 나오면 ‘Static-first edge gateway’ 카드를 엽니다.",
       "Start with the browser on the left: artwork sources and heavy computation live on the user's device.\nIn the middle, Cloudflare serves the static app directly and handles only the 55 worker-first paths. Durable Objects hold transient state such as presence, cursors and screen-share signals.\nOn the right, the Core API on Render's free plan owns permissions and ledger transactions; for the ledger database, Supabase PostgreSQL is the current authority and Neon is kept as legacy. Analogy: the house is the device, the post office the edge, the vault the ledger. The basis is canonical-database-topology.md. Next, the principle behind this structure. If asked, open the ‘Static-first edge gateway’ card.",
     ),
     chapterId: "architecture",
@@ -297,7 +297,7 @@ export const OPENING_SLIDES = [
     points: [],
     diagram: AUTHORITY_DIAGRAM,
     notes: t(
-      "집마다 문패가 하나이듯 데이터마다 주인도 하나입니다. 이 4개 계층 덕분에 협업·오프라인·AI가 서로를 망가뜨리지 않습니다.\n서버가 잠들어도 그림은 기기에서 계속되고, 원장 DB의 쓰기 권위는 Supabase 하나입니다. 근거는 DEPLOY.md입니다. 다음은 오픈소스입니다. 질문이 나오면 ‘Single-writer database authority’ 카드를 엽니다.",
+      "집마다 문패가 하나이듯 데이터마다 주인도 하나입니다. 이 4개 계층 덕분에 협업, 오프라인, AI가 서로를 망가뜨리지 않습니다.\n서버가 잠들어도 그림은 기기에서 계속되고, 원장 DB의 쓰기 권위는 Supabase 하나입니다. 근거는 DEPLOY.md입니다. 다음은 오픈소스입니다. 질문이 나오면 ‘Single-writer database authority’ 카드를 엽니다.",
       "Like one nameplate per house, each kind of data has one owner. Thanks to these 4 layers, collaboration, offline work and AI cannot break each other.\nEven when the server sleeps, drawing continues on the device, and the ledger database has a single writer, Supabase. The basis is DEPLOY.md. Next, the open source behind this. If asked, open the ‘Single-writer database authority’ card.",
     ),
     chapterId: "infrastructure",

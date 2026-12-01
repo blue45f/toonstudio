@@ -33,14 +33,14 @@ const text = (value: FeatureOverviewText): string => bi(value.ko, value.en);
 const PAGE_COPY = {
   ko: {
     eyebrow: "TOONSTUDIO FEATURES",
-    title: "툰스튜디오의 모든 기능을 한눈에.",
+    title: "툰스튜디오 기능을 한곳에 모았어요.",
     description:
-      "기획과 스토리부터 2D 작화, 3D 배경, AI 보조, 제작 관리, 작품 발견과 커뮤니티까지 웹툰 한 편이 독자에게 닿는 흐름을 영역별로 정리했습니다. 세부 페이지와 실험 도구 전체는 사이트맵에서 바로 찾을 수 있어요.",
+      "기획과 스토리부터 2D 작화, 3D 배경, AI 보조, 제작 관리, 작품 발견과 커뮤니티까지 웹툰 한 편이 독자에게 닿는 흐름을 영역별로 정리했어요. 세부 페이지와 실험 도구 전체는 사이트맵에서 바로 찾을 수 있어요.",
     start: "새 작품 시작하기",
     sitemap: "전체 사이트맵",
-    pageTitle: "ToonStudio 전체 기능 한눈에 · 기획에서 발견까지",
+    pageTitle: "ToonStudio 전체 기능 지도 · 기획에서 발견까지",
     metaDescription:
-      "기획·스토리, 2D 그리기, 3D, AI, 제작 관리, 배우기, 작품 발견과 커뮤니티까지 툰스튜디오의 기능을 영역별로 정리한 지도입니다. 실험·베타·로그인 필요 같은 사용 조건도 함께 표시합니다.",
+      "기획과 스토리, 2D 그리기, 3D, AI, 제작 관리, 배우기, 작품 발견과 커뮤니티까지 툰스튜디오의 기능을 영역별로 정리한 지도예요. 실험, 베타, 로그인 필요 같은 사용 조건도 함께 표시해요.",
     factsLabel: "서비스 규모",
     factTitles: "외부 플랫폼 작품 정보",
     factPlatforms: "카탈로그에 담긴 플랫폼",
@@ -48,11 +48,11 @@ const PAGE_COPY = {
     factFeatures: "이 페이지의 수록 기능",
     conditionsLabel: "사용 조건",
     conditionBadges: { beta: "베타", experimental: "실험", "sign-in": "로그인 필요", project: "프로젝트 필요", desktop: "데스크톱 권장" },
-    conditionsNote: "베타·실험 표시가 붙은 기능은 아직 검증 중이라 동작과 범위가 바뀔 수 있습니다. 로그인·프로젝트가 필요하거나 데스크톱을 권장하는 기능도 카드에 함께 적었습니다.",
+    conditionsNote: "베타나 실험 표시가 붙은 기능은 아직 검증 중이라 동작과 범위가 바뀔 수 있어요. 로그인이나 프로젝트가 필요한 기능, 데스크톱을 권장하는 기능도 카드에 함께 적었어요.",
     jumpLabel: "영역 바로가기",
     itemsUnit: "개 기능",
     ctaTitle: "찾는 기능이 여기 없나요?",
-    ctaBody: "여기에는 영역별 핵심 기능만 추렸습니다. 실험 도구와 세부 페이지까지 모두 찾으려면 사이트맵에서 검색해 보세요.",
+    ctaBody: "여기에는 영역별 핵심 기능만 추렸어요. 실험 도구와 세부 페이지까지 모두 찾으려면 사이트맵에서 검색해 보세요.",
     ambientBadge: "생성형 AI 배경 영상",
     ctaSitemap: "사이트맵에서 전체 찾기",
     ctaSupport: "문의하기",
@@ -157,7 +157,7 @@ export function FeaturesOverviewPage() {
   const webtoons = FEATURE_OVERVIEW_CATALOG_WEBTOON_TITLES.toLocaleString(locale);
   const webnovels = FEATURE_OVERVIEW_CATALOG_WEBNOVEL_TITLES.toLocaleString(locale);
   const snapshotNote = bi(
-    `작품 정보 ${titles}건은 ${FEATURE_OVERVIEW_CATALOG_SNAPSHOT_DATE} 수집 스냅샷 기준이며 웹툰 ${webtoons}건 · 웹소설 ${webnovels}건입니다. 서비스에 정의된 플랫폼은 ${FEATURE_OVERVIEW_PLATFORM_COUNT}곳이지만 이 카탈로그에 연재처가 기록된 곳은 ${FEATURE_OVERVIEW_CATALOG_PLATFORM_COUNT}곳입니다.`,
+    `작품 정보 ${titles}건은 ${FEATURE_OVERVIEW_CATALOG_SNAPSHOT_DATE} 수집 스냅샷 기준이에요. 웹툰 ${webtoons}건, 웹소설 ${webnovels}건이에요. 서비스에 정의된 플랫폼은 ${FEATURE_OVERVIEW_PLATFORM_COUNT}곳이지만 이 카탈로그에 연재처가 기록된 곳은 ${FEATURE_OVERVIEW_CATALOG_PLATFORM_COUNT}곳이에요.`,
     `The ${titles} catalog entries are a ${FEATURE_OVERVIEW_CATALOG_SNAPSHOT_DATE} collection snapshot: ${webtoons} webtoons and ${webnovels} web novels. ${FEATURE_OVERVIEW_PLATFORM_COUNT} platforms are defined in the service, but this catalog records availability on ${FEATURE_OVERVIEW_CATALOG_PLATFORM_COUNT} of them.`,
   );
 

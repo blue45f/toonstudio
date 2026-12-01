@@ -13,7 +13,7 @@ export function StudioSceneTemplateMap({ summary, label }: { summary: StudioScen
 }
 
 function StudioSceneTemplateSchematic({ summary, label }: { summary: StudioSceneTemplateSummary; label: string }) {
-  return <svg role="img" aria-label={`${label} 구성도. 실제 작화 렌더가 아닙니다.`} viewBox={`0 0 ${summary.width} ${summary.height}`}
+  return <svg role="img" aria-label={`${label} 구성도. 실제 작화 렌더가 아니에요.`} viewBox={`0 0 ${summary.width} ${summary.height}`}
     className="h-full max-h-full w-full object-contain" preserveAspectRatio="xMidYMid meet" data-studio-scene-map="true">
     {summary.seeds.map((seed, index) => {
       if (seed.type === "frame") return <g key={index}>

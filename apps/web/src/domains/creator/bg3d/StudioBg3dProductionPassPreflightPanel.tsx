@@ -48,8 +48,8 @@ export function StudioBg3dProductionPassPreflightPanel() {
             출력 전 LT 패스 확인
           </h3>
           <p className="mt-1 text-[0.56rem] leading-relaxed text-fg-3">
-            선택한 패스 중 현재 SceneDocument의 선·톤 설정으로 생성되지 않는 항목이 있습니다.
-            누락된 파일을 정상 출력으로 오인하지 않도록 배치를 잠갔습니다.
+            선택한 패스 중 현재 SceneDocument의 선·톤 설정으로 생성되지 않는 항목이 있어요.
+            누락된 파일을 정상 출력으로 오인하지 않도록 배치를 잠갔어요.
           </p>
         </div>
       </div>

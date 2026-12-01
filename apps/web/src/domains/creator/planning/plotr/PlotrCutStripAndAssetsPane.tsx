@@ -359,7 +359,7 @@ export function PlotrCutStripAndAssetsPane({
           onClick={() =>
             onUpdateDocument(
               (prev) => ({ ...prev, cuts: batchToggleCutBubbles(prev.cuts, true) }),
-              "모든 컷에 대사·나레이션 말풍선을 올렸어요(수정한 대사는 그대로 유지됩니다).",
+              "모든 컷에 대사·나레이션 말풍선을 올렸어요(수정한 대사는 그대로 유지돼요).",
             )
           }
           disabled={document.cuts.length === 0}
@@ -376,7 +376,7 @@ export function PlotrCutStripAndAssetsPane({
           onClick={() =>
             onUpdateDocument(
               (prev) => ({ ...prev, cuts: batchToggleCutBubbles(prev.cuts, false) }),
-              "전체 말풍선을 지웠어요(수정해 둔 원본 대사와 효과선·효과음은 보존됩니다).",
+              "전체 말풍선을 지웠어요(수정해 둔 원본 대사와 효과선·효과음은 보존돼요).",
             )
           }
           disabled={document.cuts.length === 0}

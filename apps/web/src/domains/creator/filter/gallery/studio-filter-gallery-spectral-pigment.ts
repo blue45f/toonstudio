@@ -449,7 +449,7 @@ export const STUDIO_FILTER_GALLERY_SPECTRAL_PIGMENT_EFFECTS: readonly StudioFilt
       category: "color",
       label: "분광 감산 그라데이션 맵",
       description:
-        "7밴드 Kubelka-Munk 감산 혼색으로 명암을 안료 그라데이션에 매핑해 파랑→노랑 구간도 탁한 회색 없이 선명한 녹색으로 이행합니다.",
+        "7밴드 Kubelka-Munk 감산 혼색으로 명암을 안료 그라데이션에 매핑해 파랑→노랑 구간도 탁한 회색 없이 선명한 녹색으로 이행해요.",
       references: ["ToonStudio · 7-Band Spectral KM", "Subtractive Gradient Map"],
       params: [
         GRAD_SHADOW,
@@ -470,7 +470,7 @@ export const STUDIO_FILTER_GALLERY_SPECTRAL_PIGMENT_EFFECTS: readonly StudioFilt
       category: "color",
       label: "안료 색온도 시프트",
       description:
-        "물감 안료의 난색(카드뮴·오커)·한색(울트라마린·세룰리안) 흡수 스펙트럼과 Oklab 명도 보존으로 화폭의 온도감을 자연스럽게 이동합니다.",
+        "물감 안료의 난색(카드뮴·오커)·한색(울트라마린·세룰리안) 흡수 스펙트럼과 Oklab 명도 보존으로 화폭의 온도감을 자연스럽게 이동해요.",
       references: ["ToonStudio · 7-Band Spectral KM", "Pigment Temperature Shift"],
       params: [TEMP_TEMPERATURE, TEMP_TINT, TEMP_LUMA_KEEP, TEMP_CHROMA, TEMP_STRENGTH],
       cost: 47,
@@ -483,7 +483,7 @@ export const STUDIO_FILTER_GALLERY_SPECTRAL_PIGMENT_EFFECTS: readonly StudioFilt
       category: "color",
       label: "전통 화구 글레이징 필터",
       description:
-        "건조한 밑그림 위에 투명 유화·수채 유약(Glaze)을 여러 겹 얹는 Beer-Lambert/KM 광학 투과 적층을 시뮬레이션합니다.",
+        "건조한 밑그림 위에 투명 유화·수채 유약(Glaze)을 여러 겹 얹는 Beer-Lambert/KM 광학 투과 적층을 시뮬레이션해요.",
       references: ["ToonStudio · 7-Band Spectral KM", "Traditional Oil & Watercolor Glazing"],
       params: [GLAZE_COLOR, GLAZE_OPACITY, GLAZE_LAYERS, GLAZE_SCATTER, GLAZE_PAPER],
       cost: 25,
@@ -496,7 +496,7 @@ export const STUDIO_FILTER_GALLERY_SPECTRAL_PIGMENT_EFFECTS: readonly StudioFilt
       category: "color",
       label: "안료 색조화 하모나이저",
       description:
-        "전통 회화의 기조 안료(Mother Color) 및 보색 암부 원리를 7밴드 감산 혼색으로 적용해 컷 전체의 색채를 하나의 팔레트로 통합합니다.",
+        "전통 회화의 기조 안료(Mother Color) 및 보색 암부 원리를 7밴드 감산 혼색으로 적용해 컷 전체의 색채를 하나의 팔레트로 통합해요.",
       references: ["ToonStudio · 7-Band Spectral KM", "Mother-Color Pigment Harmonizer"],
       params: [HARMONY_MOTHER, HARMONY_MODE, HARMONY_STRENGTH, HARMONY_CHROMA],
       cost: 34,

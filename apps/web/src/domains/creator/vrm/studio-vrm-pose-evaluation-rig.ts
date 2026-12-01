@@ -11,7 +11,7 @@ export function createStudioVrmPoseEvaluationRig(
   root?: { readonly position: readonly [number, number, number]; readonly rotation: readonly [number, number, number, number] },
 ): VRM {
   if (!source?.humanoid?.normalizedRestPose || !source.humanoid.getNormalizedBoneNode("hips")) {
-    throw new Error("포즈를 계산할 수 있는 정규화된 VRM 뼈대가 필요합니다.");
+    throw new Error("포즈를 계산할 수 있는 정규화된 VRM 뼈대가 필요해요.");
   }
   const scene = new Group();
   const clones = new Map<Object3D, Object3D>([[source.scene, scene]]);
@@ -40,7 +40,7 @@ export function createStudioVrmPoseEvaluationRig(
   scene.updateMatrixWorld(true);
   const required = (name: VRMRequiredHumanBoneName) => {
     const bone = bones[name];
-    if (!bone) throw new Error(`${name}: 포즈 계산에 필요한 VRM 관절이 없습니다.`);
+    if (!bone) throw new Error(`${name}: 포즈 계산에 필요한 VRM 관절이 없어요.`);
     return bone;
   };
   const humanoid = new VRMHumanoid({ ...bones,

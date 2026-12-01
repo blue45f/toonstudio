@@ -31,7 +31,7 @@ for (const width of [320, 390, 768, 1440]) {
 test("disconnected setup is handled by the service, without a user connection check", async ({ page }) => {
   await page.goto("/tools/browser-harnesses/huddle-layout.html?failed");
   await page.getByRole("button", { name: "채팅·통화", exact: true }).click();
-  await expect(page.getByText("채팅·통화 연결을 자동으로 복구하고 있습니다.")).toBeVisible();
+  await expect(page.getByText("채팅·통화 연결을 자동으로 복구하고 있어요.")).toBeVisible();
   await expect(page.getByRole("button", { name: "다시 시도", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "동의하고 P2P 채팅 참여" })).toBeDisabled();
 });

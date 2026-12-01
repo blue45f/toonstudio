@@ -83,7 +83,7 @@ export function useCharacterHairThumbnail(spec: CharacterHairPreviewSpec | null,
         if (!cancelled) setRendered({ key, url });
       })
       .catch((error: unknown) => {
-        console.warn("[character-shaper] 헤어 카드 썸네일을 그리지 못해 도해를 유지합니다.", error);
+        console.warn("[character-shaper] 헤어 카드 썸네일을 그리지 못해 도해를 유지해요.", error);
         if (!cancelled) setRendered({ key, url: null });
       });
     return () => {

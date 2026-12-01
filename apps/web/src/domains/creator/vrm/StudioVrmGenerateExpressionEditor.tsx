@@ -180,7 +180,7 @@ function CustomExpressionNameField({
         </p>
       ) : (
         <p className="text-[0.56rem] text-fg-3">
-          다른 앱의 표정 목록에는 이 이름이 그대로 보여요. 글자·숫자·공백과 _ - . 만, {STUDIO_VRM_CUSTOM_EXPRESSION_NAME_MAX_LENGTH}자까지 쓸 수 있어요.
+          다른 앱의 표정 목록에는 이 이름이 그대로 보여요. 글자, 숫자, 공백과 _ - . 만, {STUDIO_VRM_CUSTOM_EXPRESSION_NAME_MAX_LENGTH}자까지 쓸 수 있어요.
         </p>
       )}
     </form>
@@ -410,7 +410,7 @@ export function StudioVrmGenerateExpressionEditor({
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 flex-1 text-[0.58rem] leading-relaxed text-fg-3">
-          편집한 표정은 VRM 생성 때 모프 타깃으로 구워져 포저 표정 목록에 나타납니다. 조정하지 않은 커스텀
+          편집한 표정은 VRM 생성 때 모프 타깃으로 구워져 포저 표정 목록에 나타나요. 조정하지 않은 커스텀
           표정은 내보내지 않아요.
         </p>
         {resolvedTarget.kind === "preset" ? (

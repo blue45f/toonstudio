@@ -129,7 +129,7 @@ export function NowPage() {
   const selectedOffset = requestedOffset >= 0 ? requestedOffset : 0;
   const [todayEntry] = archive;
   const selected = archive[selectedOffset] ?? todayEntry;
-  if (!selected || !todayEntry) throw new Error(resourceStatusText("resources.status.now.archiveEmpty", "오늘의 영감 아카이브가 비어 있습니다."));
+  if (!selected || !todayEntry) throw new Error(resourceStatusText("resources.status.now.archiveEmpty", "오늘의 영감 아카이브가 비어 있어요."));
   const today = todayEntry.day;
   const theme = selected.theme;
   const mode = getMode(state.mode);
@@ -153,7 +153,7 @@ export function NowPage() {
       window.localStorage.setItem(NOW_STORAGE_KEY, serializeNowState(state));
       setStorageError("");
     } catch {
-      setStorageError(resourceStatusText("resources.status.now.storageWriteFailed", "브라우저 저장 공간에 기록하지 못했습니다. 비공개 모드 또는 저장 용량을 확인하세요."));
+      setStorageError(resourceStatusText("resources.status.now.storageWriteFailed", "브라우저 저장 공간에 기록하지 못했어요. 비공개 모드 또는 저장 용량을 확인하세요."));
     }
   }, [state]);
 
@@ -227,7 +227,7 @@ export function NowPage() {
     <ResourceLayout
       title={bt("오늘의 영감", "Daily spark")}
       intro={bt(
-        "매일 바뀌는 한 장면을 5컷 미션으로 그려 보세요. 저장·완주 기록은 이 브라우저에만 남습니다.",
+        "매일 바뀌는 한 장면을 5컷 미션으로 그려 보세요. 저장·완주 기록은 이 브라우저에만 남아요.",
         "Draw one new scene a day as a five-panel mission. Saves and streaks stay in this browser.",
       )}
       width="wide"
@@ -305,7 +305,7 @@ export function NowPage() {
       >
         <p className="break-keep text-sm leading-6 text-fg-2">
           {bt(
-            "주제·미션·연출 가이드는 ToonStudio 오리지널 에디토리얼입니다. 외부 자료는 Studio에 자동으로 넣지 않으니 원문·출처·이용조건을 확인한 뒤 쓰세요.",
+            "주제·미션·연출 가이드는 ToonStudio 오리지널 에디토리얼이에요. 외부 자료는 Studio에 자동으로 넣지 않으니 원문·출처·이용조건을 확인한 뒤 쓰세요.",
             "Themes, missions and directing guides are ToonStudio originals. External sources are never inserted into Studio automatically — check the source and its terms first.",
           )}
         </p>

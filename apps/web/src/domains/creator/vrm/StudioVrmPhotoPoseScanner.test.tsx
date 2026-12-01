@@ -158,7 +158,7 @@ describe("StudioVrmPhotoPoseScanner", () => {
 
     expect(source).toContain("PHOTO_POSE_QUALITY_RANK[confidence.quality]");
     expect(source).toContain("PHOTO_POSE_QUALITY_RANK[minimumQuality]");
-    expect(source).toContain("신뢰도가 적용 기준보다 낮습니다");
+    expect(source).toContain("신뢰도가 적용 기준보다 낮아요");
   });
 
   it("routes the actual selected A/B files to distinct provider bitmap inputs", async () => {
@@ -262,7 +262,7 @@ describe("사진 포즈 접근성", () => {
     scannerRuntimeMocks.detector.detect.mockImplementationOnce(() => { throw new Error("사진 판독 실패"); });
     const file = new File([new Uint8Array([1])], "invalid-pose.png", { type: "image/png" });
     const view = render(<StudioVrmPhotoPoseScanner includeHandDetection={false} handoff={{ file, token: 1 }} onApply={() => true} />);
-    await waitFor(() => expect(view.getByRole("alert").textContent).toBe("사진에서 포즈를 분석하지 못했습니다."));
+    await waitFor(() => expect(view.getByRole("alert").textContent).toBe("사진에서 포즈를 분석하지 못했어요."));
     expect(view.getByRole("alert").textContent).not.toContain("사진 판독 실패");
   });
 

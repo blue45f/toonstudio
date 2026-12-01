@@ -166,44 +166,44 @@ export function validateWorkspaceLayout(
   registry: Readonly<Record<string, WorkspacePanelInfo>> = WORKSPACE_PANEL_REGISTRY,
 ): string[] {
   const errors: string[] = [];
-  if (!layout || typeof layout !== "object") return ["레이아웃이 올바른 객체가 아닙니다."];
-  if (!layout.id || typeof layout.id !== "string") errors.push("레이아웃 id가 없습니다.");
+  if (!layout || typeof layout !== "object") return ["레이아웃이 올바른 객체가 아니에요."];
+  if (!layout.id || typeof layout.id !== "string") errors.push("레이아웃 id가 없어요.");
   if (!layout.name || typeof layout.name !== "string" || layout.name.trim().length === 0) {
-    errors.push("레이아웃 이름이 비어 있습니다.");
+    errors.push("레이아웃 이름이 비어 있어요.");
   }
   if (!layout.slots || typeof layout.slots !== "object") {
-    errors.push("슬롯 정의가 없습니다.");
+    errors.push("슬롯 정의가 없어요.");
     return errors;
   }
   const seen = new Set<string>();
   for (const slotId of WORKSPACE_SLOT_IDS) {
     const slot = layout.slots[slotId];
     if (!slot || typeof slot !== "object") {
-      errors.push(`슬롯 "${WORKSPACE_SLOT_LABELS[slotId]}" 정의가 없습니다.`);
+      errors.push(`슬롯 "${WORKSPACE_SLOT_LABELS[slotId]}" 정의가 없어요.`);
       continue;
     }
     if (!Array.isArray(slot.panelIds)) {
-      errors.push(`슬롯 "${WORKSPACE_SLOT_LABELS[slotId]}"의 패널 목록이 배열이 아닙니다.`);
+      errors.push(`슬롯 "${WORKSPACE_SLOT_LABELS[slotId]}"의 패널 목록이 배열이 아니에요.`);
       continue;
     }
     for (const panelId of slot.panelIds) {
       if (typeof panelId !== "string" || panelId.length === 0) {
-        errors.push(`슬롯 "${WORKSPACE_SLOT_LABELS[slotId]}"에 빈 패널 ID가 있습니다.`);
+        errors.push(`슬롯 "${WORKSPACE_SLOT_LABELS[slotId]}"에 빈 패널 ID가 있어요.`);
         continue;
       }
       if (!isKnownWorkspacePanel(panelId, registry)) {
-        errors.push(`알 수 없는 패널 ID "${panelId}"가 슬롯 "${WORKSPACE_SLOT_LABELS[slotId]}"에 있습니다.`);
+        errors.push(`알 수 없는 패널 ID "${panelId}"가 슬롯 "${WORKSPACE_SLOT_LABELS[slotId]}"에 있어요.`);
       }
       if (seen.has(panelId)) {
-        errors.push(`패널 "${panelId}"가 여러 슬롯에 중복 배치되었습니다.`);
+        errors.push(`패널 "${panelId}"가 여러 슬롯에 중복 배치됐어요.`);
       }
       seen.add(panelId);
     }
     if (typeof slot.size !== "number" || !Number.isFinite(slot.size) || slot.size < 0 || slot.size > 1) {
-      errors.push(`슬롯 "${WORKSPACE_SLOT_LABELS[slotId]}"의 크기(size)는 0~1 범위여야 합니다.`);
+      errors.push(`슬롯 "${WORKSPACE_SLOT_LABELS[slotId]}"의 크기(size)는 0~1 범위여야 해요.`);
     }
     if (typeof slot.collapsed !== "boolean") {
-      errors.push(`슬롯 "${WORKSPACE_SLOT_LABELS[slotId]}"의 접힘 상태(collapsed)는 불리언이어야 합니다.`);
+      errors.push(`슬롯 "${WORKSPACE_SLOT_LABELS[slotId]}"의 접힘 상태(collapsed)는 불리언이어야 해요.`);
     }
   }
   return errors;

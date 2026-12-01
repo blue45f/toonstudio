@@ -39,7 +39,7 @@ export function SiteNextSteps() {
         </div>
         <button type="button" className="site-experience-toggle min-h-11 [word-break:keep-all]" aria-pressed={settings.mode === "calm"}
           onClick={() => settings.setMode(settings.mode === "vivid" ? "calm" : "vivid")}
-          title={bi("배경과 장식 효과를 줄입니다. 시스템의 모션 감소 설정도 존중합니다.", "Reduce decorative effects. System reduced-motion settings are always respected.")}>
+          title={bi("배경과 장식 효과를 줄여요. 시스템의 모션 감소 설정도 항상 따라요.", "Reduce decorative effects. System reduced-motion settings are always respected.")}>
           {bi("차분한 화면", "Calm appearance")}
         </button>
       </div>
@@ -60,7 +60,7 @@ export function SiteNextSteps() {
         })}
       </nav>
       <div className="site-next-steps__drawing">
-        <div className="[word-break:keep-all]"><span>{bi("그리는 사람들을 위한 작업실", "A studio for people who draw")}</span><p>{bi("영감을 모았다면, 이제 당신의 선으로 그려 보세요.", "You have the inspiration. Make your own mark.")}</p></div>
+        <div className="[word-break:keep-all]"><span>{bi("그리는 사람들을 위한 작업실", "A studio for people who draw")}</span><p>{bi("영감을 모았다면, 이제 내 선으로 그려 보세요.", "You have the inspiration. Make your own mark.")}</p></div>
         <Link href="/studio" className="min-h-11 [word-break:keep-all]"><PenTool size={16} strokeWidth={1.5} aria-hidden="true" />{bi("전문 드로잉 작업실 열기", "Open the drawing studio")}<ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" /></Link>
       </div>
     </section>

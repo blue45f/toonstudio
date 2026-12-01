@@ -58,7 +58,7 @@ describe("PostReportForm", () => {
     fireEvent.click(screen.getByRole("button", { name: "신고 보내기" }));
 
     await waitFor(() =>
-      expect(screen.getByRole("alert").textContent).toContain("신고를 접수하지 못했습니다"),
+      expect(screen.getByRole("alert").textContent).toContain("신고를 접수하지 못했어요"),
     );
     // 입력한 사유가 남아 있어 그대로 다시 보낼 수 있다.
     expect(textarea.value).toContain("스팸 홍보");

@@ -427,7 +427,7 @@ export function recordPresentationCopyCommands(
   expectedOpacity: number,
 ): () => void {
   const context = presentationCanvas.getContext("2d");
-  if (!context) throw new Error("화면 복사 명령을 기록할 2D context가 없습니다.");
+  if (!context) throw new Error("화면 복사 명령을 기록할 2D context가 없어요.");
   const originalDrawImage = context.drawImage;
   const copies: Array<{
     readonly source: CanvasImageSource;
@@ -443,7 +443,7 @@ export function recordPresentationCopyCommands(
   };
   return () => {
     try {
-      expect(copies.length, "실제 화면 복사 호출이 있어야 합니다").toBeGreaterThan(0);
+      expect(copies.length, "실제 화면 복사 호출이 있어야 해요").toBeGreaterThan(0);
       for (const copy of copies) {
         expect(copy.source).toBe(expectedSource);
         expect(copy.coordinates).toHaveLength(8);

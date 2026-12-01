@@ -89,16 +89,16 @@ export type StudioVrmTexturePaintLibraryErrorCode =
 const ERROR_MESSAGES: Readonly<
   Record<StudioVrmTexturePaintLibraryErrorCode, string>
 > = Object.freeze({
-  ABORTED: "VRM 표면 페인팅 로컬 저장 작업이 취소되었습니다.",
-  ARTIFACT_INVALID: "저장할 VRM 표면 페인팅 PNG artifact가 올바르지 않습니다.",
-  ARTIFACT_MISSING: "요청한 VRM 표면 페인팅 PNG가 로컬 저장소에 없습니다.",
-  CONTENT_HASH_INVALID: "VRM 표면 페인팅 PNG SHA-256 식별자가 올바르지 않습니다.",
-  LIMIT_INVALID: "VRM 표면 페인팅 로컬 저장 안전 한도가 올바르지 않습니다.",
+  ABORTED: "VRM 표면 페인팅 로컬 저장 작업이 취소됐어요.",
+  ARTIFACT_INVALID: "저장할 VRM 표면 페인팅 PNG artifact가 올바르지 않아요.",
+  ARTIFACT_MISSING: "요청한 VRM 표면 페인팅 PNG가 로컬 저장소에 없어요.",
+  CONTENT_HASH_INVALID: "VRM 표면 페인팅 PNG SHA-256 식별자가 올바르지 않아요.",
+  LIMIT_INVALID: "VRM 표면 페인팅 로컬 저장 안전 한도가 올바르지 않아요.",
   STORAGE_CORRUPT:
-    "로컬에 저장된 VRM 표면 페인팅 PNG 또는 무결성 receipt가 손상되었습니다.",
+    "로컬에 저장된 VRM 표면 페인팅 PNG 또는 무결성 receipt가 손상됐어요.",
   STORAGE_UNAVAILABLE:
-    "VRM 표면 페인팅 SQLite/OPFS 저장소를 사용할 수 없습니다. 현재 편집은 이 탭 메모리에만 남으며 새로고침하면 사라집니다.",
-  TRANSACTION_FAILED: "VRM 표면 페인팅 로컬 저장 트랜잭션을 완료하지 못했습니다.",
+    "VRM 표면 페인팅 SQLite/OPFS 저장소를 사용할 수 없어요. 현재 편집은 이 탭 메모리에만 남으며 새로고침하면 사라져요.",
+  TRANSACTION_FAILED: "VRM 표면 페인팅 로컬 저장 트랜잭션을 완료하지 못했어요.",
 });
 
 export class StudioVrmTexturePaintLibraryError extends Error {

@@ -82,7 +82,7 @@ export function validateScreentoneConfig(
     config.density < L.minDensity ||
     config.density > L.maxDensity
   ) {
-    errors.push(`농도는 ${L.minDensity}..${L.maxDensity}% 범위여야 합니다.`);
+    errors.push(`농도는 ${L.minDensity}..${L.maxDensity}% 범위여야 해요.`);
   }
   if (
     !Number.isFinite(config.lines) ||
@@ -90,14 +90,14 @@ export function validateScreentoneConfig(
     config.lines < L.minLines ||
     config.lines > L.maxLines
   ) {
-    errors.push(`선 수는 ${L.minLines}..${L.maxLines} 정수여야 합니다.`);
+    errors.push(`선 수는 ${L.minLines}..${L.maxLines} 정수여야 해요.`);
   }
   if (
     !Number.isFinite(config.angleDeg) ||
     config.angleDeg < L.minAngle ||
     config.angleDeg > L.maxAngle
   ) {
-    errors.push(`각도는 ${L.minAngle}..${L.maxAngle}도 범위여야 합니다.`);
+    errors.push(`각도는 ${L.minAngle}..${L.maxAngle}도 범위여야 해요.`);
   }
   return { ok: errors.length === 0, errors: Object.freeze(errors) };
 }

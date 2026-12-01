@@ -265,7 +265,7 @@ describe("프로젝트 전환에서 외부 연동 상태를 격리한다", () =>
     mounted.rerender(view(aggregate, true));
     await screen.findByText("일정 · Google Calendar");
     await act(async () => { pendingDraft.resolve({}); });
-    expect(screen.queryByText("Gmail 초안을 만들었습니다.")).toBeNull();
+    expect(screen.queryByText("Gmail 초안을 만들었어요.")).toBeNull();
     expect(api.gmail).toHaveBeenCalledTimes(1);
     expect(api.gmail.mock.calls[0]?.[0]).toBe(realProject.projectId);
   });

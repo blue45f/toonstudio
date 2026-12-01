@@ -11,23 +11,23 @@ export const ENGINEERING_ATLAS_DRAWING_LINEAGE: readonly EngineeringAtlasEntry[]
     id: "konva-vello-lineage-phase12-bridge",
     category: "drawing",
     name: "Architecture Lineage & Vello Phase 1-2 Bridge",
-    title: t("초기 로컬 권위에서 Konva→Vello 브리지까지 계보", "Foundational local authority to Konva→Vello Phase 1-2 lineage"),
+    title: t("초기 로컬 권위에서 Konva와 Vello 브리지까지 이어진 계보", "Foundational local authority to Konva→Vello Phase 1-2 lineage"),
     status: "experimental",
     tagline: t(
-      "OPFS·Rights BOM·82% 뷰포트 기반 위에 Konva 59→1 분리와 피처 플래그 Vello 브리지를 세웠습니다.",
+      "OPFS와 Rights BOM, 82% 뷰포트 위에서 Konva 직접 결합을 59개 파일에서 1개로 줄이고 Vello 브리지를 세웠습니다.",
       "Builds Konva 59→1 decoupling and a feature-flagged Vello bridge on OPFS, Rights BOM and an 82% canvas.",
     ),
     background: [
       t(
-        "ToonStudio 의 초기 아키텍처는 세 가지 바닥 원칙으로 시작했습니다. 첫째, SQLite WASM + OPFS 복구 저널이 기기 로컬 권위(Local-First Authority)를 맡아 서버 장애에도 원고가 남습니다. 둘째, Rights BOM 출판 전 라이선스 게이트(rights-bom-validator.ts)가 폰트·3D·소재 권리를 내보내기 전에 점검합니다. 셋째, 로그인 없이 곧장 그리는 비차단 게스트 진입과 캔버스 뷰포트 82% 이상(단일 44px 컨텍스트 바·7개 메뉴 예산)을 유지했습니다.",
+        "ToonStudio의 초기 아키텍처는 세 가지 바닥 원칙으로 시작했습니다. 첫째, SQLite WASM + OPFS 복구 저널이 기기 로컬 권위(Local-First Authority)를 맡아 서버 장애에도 원고가 남습니다. 둘째, Rights BOM 출판 전 라이선스 게이트(rights-bom-validator.ts)가 폰트, 3D, 소재 권리를 내보내기 전에 점검합니다. 셋째, 로그인 없이 곧장 그리는 비차단 게스트 진입과 캔버스 뷰포트 82% 이상(단일 44px 컨텍스트 바·7개 메뉴 예산)을 유지했습니다.",
         "ToonStudio began with three foundational pillars: SQLite WASM + OPFS recovery journals holding local-first authority so drafts survive outages, a Rights BOM pre-export license gate (rights-bom-validator.ts) checking fonts, 3D and asset rights before shipping, and non-blocking guest entry preserving at least 82% canvas viewport with a single 44 px context bar.",
       ),
       t(
-        "이 토대 위에서 렌더링 현대화는 한 번에 갈아엎는 빅뱅 방식 대신 단계적 분리로 진행했습니다. Konva Phase 0 에서는 studio-stage-handle-types.ts 중립 스테이지·레이어·포인터 계약을 도입해 비-JSX 런타임 파일의 Konva 직접 결합을 59개에서 1개로(98.3%) 줄였습니다. 동시에 Wave 1–2 중복 JS/WASM(18.88 MiB 축소 여지와 opencv-js·pixi.js)을 네이티브 선택·오버레이 경계(studio-native-selection-runtime.ts, studio-native-scene-overlay-provider.ts)로 분리했습니다.",
+        "이 토대 위에서 렌더링 현대화는 한 번에 갈아엎는 빅뱅 방식 대신 단계적 분리로 진행했습니다. Konva Phase 0에서는 studio-stage-handle-types.ts 중립 스테이지, 레이어, 포인터 계약을 도입해 비-JSX 런타임 파일의 Konva 직접 결합을 59개에서 1개로(98.3%) 줄였습니다. 동시에 Wave 1–2 중복 JS/WASM(18.88 MiB 축소 여지와 opencv-js·pixi.js)을 네이티브 선택·오버레이 경계(studio-native-selection-runtime.ts, studio-native-scene-overlay-provider.ts)로 분리했습니다.",
         "Rather than a risky rewrite, rendering modernization proceeded in stages. Konva Phase 0 introduced neutral stage, layer and pointer contracts (studio-stage-handle-types.ts), reducing direct Konva coupling in non-JSX runtime files from 59 to 1 (98.3%). In parallel, Wave 1–2 decoupled redundant JS/WASM packages (18.88 MiB plus opencv-js and pixi.js) behind native selection and overlay boundaries.",
       ),
       t(
-        "Phase 1–2 에서는 가이드·격자·투시 자·스냅·마키·8-핸들 변형 상자(studio-vello-phase1-overlay-adapter.ts)와 한국어 가로쓰기(HTB)·전통 세로쓰기(TTB) 말풍선·꼬리·금칙 처리(studio-vello-phase2-balloon-text-adapter.ts)를 단일 브리지(studio-vello-viewport-runtime-bridge.ts)에 묶었습니다. 기본값은 studioVelloPhase12Enabled=false 이며, Vello 초기화·제출 실패나 GPU 디바이스 유실 시 즉시 Konva 로 자동 폴백해 빈 화면과 작업 중단을 막습니다.",
+        "Phase 1–2에서는 가이드, 격자, 투시 자, 스냅, 마키, 8-핸들 변형 상자(studio-vello-phase1-overlay-adapter.ts)와 한국어 가로쓰기(HTB)·전통 세로쓰기(TTB) 말풍선, 꼬리, 금칙 처리(studio-vello-phase2-balloon-text-adapter.ts)를 단일 브리지(studio-vello-viewport-runtime-bridge.ts)에 묶었습니다. 기본값은 studioVelloPhase12Enabled=false이며, Vello 초기화·제출 실패나 GPU 디바이스 유실 시 즉시 Konva로 자동 폴백해 빈 화면과 작업 중단을 막습니다.",
         "Phases 1–2 unified guides, grids, perspective rulers, snap, marquee and 8-handle transform boxes (studio-vello-phase1-overlay-adapter.ts) plus Korean horizontal (HTB) and vertical (TTB) balloons, tails and kinsoku rules (studio-vello-phase2-balloon-text-adapter.ts) inside studio-vello-viewport-runtime-bridge.ts. Defaulting to studioVelloPhase12Enabled=false, any init/submit failure or GPU loss falls back immediately to Konva.",
       ),
       t(
@@ -36,9 +36,9 @@ export const ENGINEERING_ATLAS_DRAWING_LINEAGE: readonly EngineeringAtlasEntry[]
       ),
     ],
     keyPoints: [
-      t("초기 기반(live): OPFS·SQLite·Rights BOM·게스트 82% 뷰포트", "Live base: OPFS/SQLite, Rights BOM & 82% guest canvas"),
+      t("초기 기반(live): OPFS, SQLite, Rights BOM·게스트 82% 뷰포트", "Live base: OPFS/SQLite, Rights BOM & 82% guest canvas"),
       t("Konva Phase 0 중립 계약 59→1파일(98.3%) + Wave 1–2 분리", "Konva Phase 0 neutral contract 59→1 (98.3%) + Wave 1–2"),
-      t("Phase 1-2 가이드·말풍선·세로쓰기 Vello 브리지(기본 false)", "Phase 1-2 guide, balloon & vertical-text Vello bridge"),
+      t("Phase 1-2 가이드, 말풍선, 세로쓰기 Vello 브리지(기본 false)", "Phase 1-2 guide, balloon & vertical-text Vello bridge"),
       t("초기화·제출 오류·GPU 손실 시 즉시 Konva 자동 폴백", "Instant Konva fallback on init/submit error or GPU loss"),
     ],
     diagram: {
@@ -114,9 +114,9 @@ export const ENGINEERING_ATLAS_DRAWING_LINEAGE: readonly EngineeringAtlasEntry[]
         ],
       },
       {
-        feature: t("Phase 1-2 가이드·말풍선·세로쓰기 Vello 브리지", "Phase 1-2 guide, balloon & vertical-text Vello bridge"),
+        feature: t("Phase 1-2 가이드, 말풍선, 세로쓰기 Vello 브리지", "Phase 1-2 guide, balloon & vertical-text Vello bridge"),
         role: t(
-          "피처 플래그가 켜진 경우에만 Vello SceneIR 로 오버레이·말풍선을 제출하고, 초기화·GPU 오류 시 Konva 로 즉시 되돌립니다.",
+          "피처 플래그가 켜진 경우에만 Vello SceneIR로 오버레이·말풍선을 제출하고, 초기화·GPU 오류 시 Konva로 즉시 되돌립니다.",
           "Submits overlay and balloon SceneIR to Vello only when feature-flagged on, reverting to Konva immediately on init or GPU loss.",
         ),
         paths: [
@@ -138,11 +138,11 @@ export const ENGINEERING_ATLAS_DRAWING_LINEAGE: readonly EngineeringAtlasEntry[]
           ["export function resolvePhase12Backend(state: BridgeState): ActiveBackend {"],
           ['  if (!state.enabled) return "konva";', "기본값 false: 기존 Konva 경로 유지", "safe default false keeps Konva active"],
           ['  if (state.gpuLost || state.submitFailed) return "konva";', "GPU 유실·제출 오류 시 즉시 폴백", "instant fallback on GPU loss or error"],
-          ['  return "vello";', "가이드·말풍선·세로쓰기 Vello 제출", "routes guides, balloons & TTB to Vello"],
+          ['  return "vello";', "가이드, 말풍선, 세로쓰기 Vello 제출", "routes guides, balloons & TTB to Vello"],
           ["}"],
         ]),
         explain: t(
-          "실제 studio-vello-viewport-runtime-bridge.ts 는 비상 비활성화 플래그, 120Hz 로드 밸런서 압박 감지, 레이어 소유권 분리(konvaShouldRenderOverlays/Balloons)까지 함께 판단합니다.",
+          "실제 studio-vello-viewport-runtime-bridge.ts는 비상 비활성화 플래그, 120Hz 로드 밸런서 압박 감지, 레이어 소유권 분리(konvaShouldRenderOverlays/Balloons)까지 함께 판단합니다.",
           "The production studio-vello-viewport-runtime-bridge.ts also evaluates emergency disable flags, 120 Hz load-balancer pressure and per-layer ownership.",
         ),
         source: "apps/web/src/domains/creator/canvas/studio-vello-viewport-runtime-bridge.ts",
@@ -166,7 +166,7 @@ export const ENGINEERING_ATLAS_DRAWING_LINEAGE: readonly EngineeringAtlasEntry[]
     chapterIds: ["architecture", "brush-render-authority", "storage"],
     talk: {
       pitch: t(
-        "초기 SQLite+OPFS 로컬 권위·Rights BOM·게스트 82% 뷰포트 위에, Konva 결합을 59→1파일(98.3%)로 줄이고 Wave 1–2 중복 18.88 MiB 와 opencv/pixi 를 분리한 뒤, 장애 시 즉시 Konva 로 되돌아가는 피처 플래그 Vello Phase 1-2 브리지까지 단계적으로 구축했습니다.",
+        "초기 SQLite+OPFS 로컬 권위·Rights BOM·게스트 82% 뷰포트 위에, Konva 결합을 59→1파일(98.3%)로 줄이고 Wave 1–2 중복 18.88 MiB와 opencv/pixi를 분리한 뒤, 장애 시 즉시 Konva로 되돌아가는 피처 플래그 Vello Phase 1-2 브리지까지 단계적으로 구축했습니다.",
         "On top of live SQLite+OPFS authority, Rights BOM and an 82% guest canvas, we cut Konva type coupling from 59 to 1 file (98.3%), decoupled 18.88 MiB plus opencv/pixi, and built a feature-flagged Phase 1-2 Vello bridge with automatic Konva fallback.",
       ),
       analogy: t(
@@ -175,14 +175,14 @@ export const ENGINEERING_ATLAS_DRAWING_LINEAGE: readonly EngineeringAtlasEntry[]
       ),
       questions: [
         {
-          question: t("왜 98.3% 분리라고 하면서 아직 Konva 가 남아 있나요?", "Why is Konva still present if 98.3% was decoupled?"),
+          question: t("왜 98.3% 분리라고 하면서 아직 Konva가 남아 있습니까?", "Why is Konva still present if 98.3% was decoupled?"),
           answer: t(
             "비-JSX 런타임·헬퍼 59파일 중 58파일을 중립 계약으로 옮긴 수치이며, 실제 화면을 그리는 React Konva JSX 레이어는 Phase 1-2 브리지가 브라우저 회귀 검증을 마칠 때까지 안전 폴백으로 유지합니다.",
             "58 of 59 non-JSX runtime/helper files moved onto neutral contracts, while React Konva JSX layers remain as the live safety fallback until Phase 1-2 browser regression passes.",
           ),
         },
         {
-          question: t("게스트 진입과 Rights BOM 이 렌더링 현대화와 무슨 관계가 있나요?", "How do guest entry and Rights BOM relate to renderer modernization?"),
+          question: t("게스트 진입과 Rights BOM이 렌더링 현대화와 무슨 관계가 있습니까?", "How do guest entry and Rights BOM relate to renderer modernization?"),
           answer: t(
             "브리지와 WASM 확장 모듈을 초기 진입 그래프에서 0바이트로 격리해야 로그인 없는 게스트 82% 뷰포트가 느려지지 않으며, 어느 렌더러로 내보내든 Rights BOM 게이트가 출판 전 권리를 동일하게 검증합니다.",
             "Keeping bridges and WASM modules at zero bytes in the eager entry graph preserves fast guest entry, and Rights BOM validates export rights uniformly regardless of renderer.",

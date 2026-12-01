@@ -61,7 +61,7 @@ export function useStudioGapRepairPen<Ticket>(options: {
         options.setError(null);
       }
     } catch (error) {
-      if (!controller.signal.aborted) options.setError(error instanceof Error ? error.message : "빈틈을 보정할 수 없습니다.");
+      if (!controller.signal.aborted) options.setError(error instanceof Error ? error.message : "빈틈을 보정할 수 없어요.");
     } finally {
       if (request.current === controller) { request.current = null; setBusy(false); }
     }

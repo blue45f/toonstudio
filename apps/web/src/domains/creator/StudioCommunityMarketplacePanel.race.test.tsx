@@ -764,7 +764,7 @@ describe("StudioCommunityMarketplacePanel request races", () => {
       publicRecord.id,
       { reason: "spam", details: "" },
     ));
-    expect(await screen.findByText("신고가 접수되었습니다.")).toBeTruthy();
+    expect(await screen.findByText("신고가 접수되었어요.")).toBeTruthy();
   });
 
   it("mine head를 lifecycle 카드로 유지하고 delist 후 같은 카드에서 retry-safe relist한다", async () => {
@@ -1078,7 +1078,7 @@ describe("StudioCommunityMarketplacePanel request races", () => {
       expect.any(AbortSignal),
     ));
     expect(screen.getByRole("status").textContent)
-      .toContain("로컬 설치는 제거하지 않았습니다");
+      .toContain("로컬 설치는 제거하지 않았어요");
     await waitFor(() => expect(document.activeElement).toBe(
       screen.getByRole("button", { name: "보관 항목" }),
     ));
@@ -1241,7 +1241,7 @@ describe("StudioCommunityMarketplacePanel request races", () => {
     install.blur();
 
     expect((await screen.findByRole("alert")).textContent)
-      .toContain("공개 상태를 더 이상 확인할 수 없어 로컬 설치를 중단했습니다");
+      .toContain("공개 상태를 더 이상 확인할 수 없어 로컬 설치를 중단했어요");
     expect(screen.getByRole("alert").textContent)
       .toContain("공개 목록을 새로고침한 뒤 다시 시도");
     expect(mocks.getResource).toHaveBeenCalledWith(
@@ -1299,7 +1299,7 @@ describe("StudioCommunityMarketplacePanel request races", () => {
     fireEvent.click(await screen.findByRole("button", { name: "무료 설치" }));
 
     expect((await screen.findByRole("alert")).textContent)
-      .toContain("현재 공개 릴리스 증거가 이 카드와 달라 로컬 설치를 중단했습니다");
+      .toContain("현재 공개 릴리스 증거가 이 카드와 달라 로컬 설치를 중단했어요");
     expect(mocks.installPack).not.toHaveBeenCalled();
   });
 
@@ -1345,7 +1345,7 @@ describe("StudioCommunityMarketplacePanel request races", () => {
     insert.blur();
 
     expect((await screen.findByRole("alert")).textContent)
-      .toContain("공개 상태를 더 이상 확인할 수 없어 에셋 삽입을 중단했습니다");
+      .toContain("공개 상태를 더 이상 확인할 수 없어 소재 삽입을 중단했어요");
     expect(useAsset).not.toHaveBeenCalled();
     await waitFor(() => expect(document.activeElement).toBe(insert));
   });
@@ -1378,7 +1378,7 @@ describe("StudioCommunityMarketplacePanel request races", () => {
     fireEvent.click(await screen.findByRole("button", { name: "무료 설치" }));
 
     expect((await screen.findByRole("alert")).textContent)
-      .toContain("공개 상태를 더 이상 확인할 수 없어 로컬 설치를 중단했습니다");
+      .toContain("공개 상태를 더 이상 확인할 수 없어 로컬 설치를 중단했어요");
     expect(mocks.getResource).toHaveBeenCalledTimes(2);
     expect(mocks.installPack).not.toHaveBeenCalled();
   });
@@ -1611,7 +1611,7 @@ describe("StudioCommunityMarketplacePanel request races", () => {
 
     // 문장 A는 상품명을 이미 담고 있어 handleInstall catch가 `{name} · ` 접두를 다시 붙이지 않는다.
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "계정 잉크 브러시의 공개 상태를 더 이상 확인할 수 없어 로컬 설치를 중단했습니다. 관리자 숨김, 배급자 목록 내림 또는 배급자 계정 상태 변경일 수 있습니다. 공개 목록을 새로고침한 뒤 다시 시도해 주세요.",
+      "계정 잉크 브러시의 공개 상태를 더 이상 확인할 수 없어 로컬 설치를 중단했어요. 관리자 숨김, 배급자 목록 내림 또는 배급자 계정 상태 변경일 수 있어요. 공개 목록을 새로고침한 뒤 다시 시도해 주세요.",
     );
     expect(mocks.installPack).not.toHaveBeenCalled();
   });
@@ -1627,7 +1627,7 @@ describe("StudioCommunityMarketplacePanel request races", () => {
     fireEvent.click(await screen.findByRole("button", { name: "무료 설치" }));
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "계정 잉크 브러시의 현재 공개 상태를 다시 확인하지 못해 로컬 설치를 안전하게 중단했습니다. 네트워크 연결이 끊겼습니다. 다시 시도해 주세요.",
+      "계정 잉크 브러시의 현재 공개 상태를 다시 확인하지 못해 로컬 설치를 안전하게 중단했어요. 네트워크 연결이 끊겼습니다. 다시 시도해 주세요.",
     );
     expect(mocks.installPack).not.toHaveBeenCalled();
   });
@@ -1646,7 +1646,7 @@ describe("StudioCommunityMarketplacePanel request races", () => {
     fireEvent.click(await screen.findByRole("button", { name: "무료 설치" }));
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "계정 잉크 브러시의 현재 공개 릴리스 증거가 이 카드와 달라 로컬 설치를 중단했습니다. 공개 목록을 새로고침한 뒤 정확한 최신 릴리스에서 다시 시도해 주세요.",
+      "계정 잉크 브러시의 현재 공개 릴리스 증거가 이 카드와 달라 로컬 설치를 중단했어요. 공개 목록을 새로고침한 뒤 정확한 최신 릴리스에서 다시 시도해 주세요.",
     );
     expect(mocks.installPack).not.toHaveBeenCalled();
   });

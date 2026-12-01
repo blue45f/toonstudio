@@ -21,7 +21,7 @@ function browserStorage(): Storage | null {
   return typeof window === "undefined" ? null : window.localStorage;
 }
 
-const SAVE_WARNING = "실습 기록을 이 기기에 저장하지 못했습니다. 학습은 계속할 수 있지만 새로고침하면 미션 기록이 사라질 수 있습니다.";
+const SAVE_WARNING = "실습 기록을 이 기기에 저장하지 못했어요. 학습은 계속할 수 있지만 새로고침하면 미션 기록이 사라질 수 있어요.";
 
 /** 실습 미션 기록용 로컬 스토어 — 서버 상태는 만들지 않는다. */
 export function useLearningPractice() {

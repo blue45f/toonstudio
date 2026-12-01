@@ -39,7 +39,7 @@ async function claimMutationLockSafely(
       code: "transport_error",
       message: error instanceof Error
         ? error.message
-        : "편집 잠금 요청 중 알 수 없는 오류가 발생했습니다.",
+        : "편집 잠금 요청 중 알 수 없는 오류가 발생했어요.",
     };
   }
 }

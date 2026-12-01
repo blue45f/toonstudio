@@ -12,16 +12,16 @@ export interface StudioSceneTemplateSummary {
 /** Build once per selection. The map is a layout schematic, never a substitute renderer. */
 export function summarizeStudioSceneTemplate(template: SceneTemplate): StudioSceneTemplateSummary {
   const seeds = template.build(0, 0);
-  if (seeds.length > 120) throw new Error("장면 구성 요소가 미리보기 한도를 초과합니다.");
+  if (seeds.length > 120) throw new Error("장면 구성 요소가 미리보기 한도를 초과해요.");
   let width = 720;
   let height = 1;
   for (const seed of seeds) {
     const h = seed.type === "text" ? seed.fontSize * 1.5 : seed.height;
-    if (![seed.x, seed.y, seed.width, h].every(Number.isFinite) || seed.width <= 0 || h <= 0) throw new Error("유효하지 않은 장면 구성입니다.");
+    if (![seed.x, seed.y, seed.width, h].every(Number.isFinite) || seed.width <= 0 || h <= 0) throw new Error("유효하지 않은 장면 구성이에요.");
     width = Math.max(width, seed.x + seed.width);
     height = Math.max(height, seed.y + h);
   }
-  if (width > 8192 || height > 16000) throw new Error("장면 미리보기 크기가 한도를 초과합니다.");
+  if (width > 8192 || height > 16000) throw new Error("장면 미리보기 크기가 한도를 초과해요.");
   return { seeds, width, height,
     frames: seeds.filter((seed) => seed.type === "frame").length,
     bubbles: seeds.filter((seed) => seed.type === "bubble").length,

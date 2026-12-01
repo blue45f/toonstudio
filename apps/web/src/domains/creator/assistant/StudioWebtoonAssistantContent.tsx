@@ -586,7 +586,7 @@ export function StudioWebtoonAssistantModal({
                   </span>
                 </div>
                 <p className="text-[0.65rem] text-fg-3">
-                  인물 얼굴, 대사 말풍선, 컷 테두리가 절단되지 않도록 컷 사이 빈 여백(Gutter)을 자동 감지하여 분할합니다.
+                  인물 얼굴, 대사 말풍선, 컷 테두리가 절단되지 않도록 컷 사이 빈 여백(Gutter)을 자동 감지하여 분할해요.
                 </p>
 
                 <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-card p-2">
@@ -642,8 +642,8 @@ export function StudioWebtoonAssistantModal({
                   )}
                   <span className="text-[0.6rem] text-fg-3">
                     {protectedRegions.length > 0
-                      ? "현재 페이지의 컷 경계를 보호 영역으로 사용해 절단 위치를 계산합니다."
-                      : "컷 경계가 없으므로 캔버스 높이만 기준으로 분할합니다."}
+                      ? "현재 페이지의 컷 경계를 보호 영역으로 사용해 절단 위치를 계산해요."
+                      : "컷 경계가 없으므로 캔버스 높이만 기준으로 분할해요."}
                   </span>
                 </div>
 
@@ -689,8 +689,8 @@ export function StudioWebtoonAssistantModal({
                 )}
                 <span className="text-[0.6rem] text-fg-3">
                   {panels.length > 0
-                    ? "현재 페이지의 실제 컷 위치와 컷 안의 대사 요소를 기준으로 페이싱을 계산합니다."
-                    : "컷을 추가하면 현재 페이지 기준 페이싱 분석이 자동으로 활성화됩니다."}
+                    ? "현재 페이지의 실제 컷 위치와 컷 안의 대사 요소를 기준으로 페이싱을 계산해요."
+                    : "컷을 추가하면 현재 페이지 기준 페이싱 분석이 자동으로 활성화돼요."}
                 </span>
               </div>
 
@@ -852,7 +852,7 @@ export function StudioWebtoonAssistantModal({
               {filteredSfx.length === 0 ? (
                 <StudioEmptyState
                   icon={<Search size={20} aria-hidden />}
-                  title={frozenStatus5Text("studio.frozenStatus5.webtoonAssistant.sfxSearchEmpty", "검색 결과가 없습니다")}
+                  title={frozenStatus5Text("studio.frozenStatus5.webtoonAssistant.sfxSearchEmpty", "검색 결과가 없어요")}
                   description="카테고리를 '전체 효과음'으로 바꾸거나 다른 낱말로 찾아보세요."
                   action={
                     <button
@@ -1014,7 +1014,7 @@ export function StudioWebtoonAssistantModal({
                   </span>
                 </div>
                 <p className="text-[0.65rem] text-fg-3">
-                  기본 밑색을 기준으로 채도를 올리고 색상환을 파랑/보라 방향으로 자연스럽게 회전시켜 맑은 그림자를 생성합니다.
+                  기본 밑색을 기준으로 채도를 올리고 색상환을 파랑/보라 방향으로 자연스럽게 회전시켜 맑은 그림자를 생성해요.
                 </p>
 
                 <div className="mt-2 flex items-center gap-2">
@@ -1202,7 +1202,7 @@ export function StudioWebtoonAssistantModal({
                 </div>
 
                 <p className="mt-3 max-w-[38ch] text-[0.6rem] leading-relaxed text-fg-3">
-                  타이머는 보조 센터를 닫아도 계속 흘러 공정별 작업 시간을 적립합니다.
+                  타이머는 보조 센터를 닫아도 계속 흘러 공정별 작업 시간을 적립해요.
                 </p>
               </div>
             </div>

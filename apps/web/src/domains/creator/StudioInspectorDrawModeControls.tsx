@@ -108,7 +108,7 @@ export function StudioInspectorDrawModeControls({
             ))}
           </div>
           <p className="mt-1.5 text-[0.62rem] leading-relaxed text-fg-3">
-            필압, 스탬프, 선 보정, 대칭은 적용하지 않습니다. 색상과 불투명도만 조절할 수 있어요.
+            필압, 스탬프, 선 보정, 대칭은 적용되지 않아요. 색상과 불투명도만 조절할 수 있어요.
           </p>
         </section>
       ) : null}

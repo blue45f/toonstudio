@@ -36,7 +36,7 @@ export function CreateStartGenreStarterSection({
         </div>
         <p className="text-xs text-fg-3">
           {bt(
-            "분위기 카드를 누르면 캔버스 크기와 첫 작업 단계가 자동으로 준비됩니다",
+            "분위기 카드를 누르면 캔버스 크기와 첫 작업 단계가 자동으로 준비돼요",
             "Select any card to prefill canvas dimensions and your starting stage",
           )}
         </p>

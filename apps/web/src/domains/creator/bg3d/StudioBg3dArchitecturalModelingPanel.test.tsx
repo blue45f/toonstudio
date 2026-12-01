@@ -22,7 +22,7 @@ describe("StudioBg3dArchitecturalModelingPanel", () => {
     // 번역이 없어도 기본 한글 문구와 연결된 레이블이 남아야 한다.
     expect(screen.getByRole("heading", { name: "배경 건축 도구" })).toBeTruthy();
     expect(container.textContent).not.toContain("studio.bg3d.architecture.");
-    expect(screen.getByTestId("bg3d-architecture-status").textContent).not.toContain("배치했습니다");
+    expect(screen.getByTestId("bg3d-architecture-status").textContent).not.toContain("배치했어요");
     fireEvent.change(screen.getByLabelText("가로 (m)"), { target: { value: "4" } });
     fireEvent.change(screen.getByLabelText("높이 (m)"), { target: { value: "6" } });
     fireEvent.change(screen.getByLabelText("깊이 (m)"), { target: { value: "8" } });
@@ -36,7 +36,7 @@ describe("StudioBg3dArchitecturalModelingPanel", () => {
     const primitives = insert.mock.calls[0]?.[0];
     expect(primitives).toHaveLength(6);
     expect(primitives?.[0]).toMatchObject({ position: [-3, 2.5, 0], scale: [4, 1, 1.4] });
-    expect(onStatusChange).toHaveBeenCalledWith("직선형 계단 6개 요소를 현재 3D 장면에 배치했습니다.");
+    expect(onStatusChange).toHaveBeenCalledWith("직선형 계단 6개 요소를 현재 3D 장면에 배치했어요.");
   });
 
   it.each(["", "0.7", "25", "Infinity"])("유효하지 않은 가로 입력 %s을 기본값이나 제한값으로 바꿔 배치하지 않는다", (value) => {
@@ -69,14 +69,14 @@ describe("StudioBg3dArchitecturalModelingPanel", () => {
     render(<StudioBg3dArchitecturalModelingPanel onInsertScenePrimitives={insert} onStatusChange={onStatusChange} />);
     fireEvent.click(screen.getByTestId("spatial-modeler-arch-insert-scene-btn"));
     expect(insert).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("bg3d-architecture-status").textContent).toContain("배치하지 못했습니다");
-    expect(onStatusChange.mock.calls[0]?.[0]).not.toContain("배치했습니다");
+    expect(screen.getByTestId("bg3d-architecture-status").textContent).toContain("배치하지 못했어요");
+    expect(onStatusChange.mock.calls[0]?.[0]).not.toContain("배치했어요");
   });
 
   it("실제 장면 연결이 없거나 편집이 잠겼을 때 배치 버튼을 비활성화한다", () => {
     const { rerender } = render(<StudioBg3dArchitecturalModelingPanel />);
     expect(screen.getByTestId("spatial-modeler-arch-insert-scene-btn").hasAttribute("disabled")).toBe(true);
-    expect(screen.getByText("3D 배경 편집기에서 장면을 열면 건축 요소를 배치할 수 있습니다.")).toBeTruthy();
+    expect(screen.getByText("3D 배경 편집기에서 장면을 열면 건축 요소를 배치할 수 있어요.")).toBeTruthy();
     const insert = vi.fn(() => true);
     rerender(<StudioBg3dArchitecturalModelingPanel disabled onInsertScenePrimitives={insert} />);
     fireEvent.click(screen.getByTestId("spatial-modeler-arch-insert-scene-btn"));
@@ -106,7 +106,7 @@ describe("StudioBg3dArchitecturalModelingPanel", () => {
     fireEvent.click(screen.getByTestId("spatial-modeler-arch-kind-staircase-spiral"));
 
     expect(screen.getByLabelText("깊이 (m)").hasAttribute("disabled")).toBe(true);
-    expect(screen.getByText("나선형 계단은 가로를 기준으로 원형 배치하므로 깊이 입력을 사용하지 않습니다.")).toBeTruthy();
+    expect(screen.getByText("나선형 계단은 가로를 기준으로 원형 배치하므로 깊이 입력을 사용하지 않아요.")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByTestId("spatial-modeler-arch-insert-scene-btn").hasAttribute("disabled")).toBe(false);
     fireEvent.click(screen.getByTestId("spatial-modeler-arch-insert-scene-btn"));
@@ -123,13 +123,13 @@ describe("StudioBg3dArchitecturalModelingPanel", () => {
   it("지붕·창호의 미사용 분할 수를 끄고 계단·회랑으로 돌아오면 이전 값을 유지한다", () => {
     const insert = vi.fn((_primitives: readonly BgPrimitive[], _label: string) => true);
     render(<StudioBg3dArchitecturalModelingPanel onInsertScenePrimitives={insert} />);
-    expect(screen.getByText("치수는 기본 부품과 배치 간격의 기준입니다. 처마·회전 계단을 포함한 전체 외곽 크기는 입력값과 다를 수 있습니다.")).toBeTruthy();
+    expect(screen.getByText("치수는 기본 부품과 배치 간격의 기준이에요. 처마·회전 계단을 포함한 전체 외곽 크기는 입력값과 다를 수 있어요.")).toBeTruthy();
     fireEvent.change(screen.getByLabelText("건축 컴포넌트 분할 수"), { target: { value: "11" } });
     for (const kind of ["roof-gable", "roof-hip", "roof-hanok", "window-bay", "door-arch"]) {
       fireEvent.click(screen.getByTestId(`spatial-modeler-arch-kind-${kind}`));
       expect(screen.getByLabelText("건축 컴포넌트 분할 수").hasAttribute("disabled")).toBe(true);
     }
-    expect(screen.getByText("분할 수는 계단 단수와 열주 회랑 경간에만 사용합니다. 선택한 건축 요소에는 적용하지 않습니다.")).toBeTruthy();
+    expect(screen.getByText("분할 수는 계단 단수와 열주 회랑 경간에만 사용해요. 선택한 건축 요소에는 적용하지 않아요.")).toBeTruthy();
     fireEvent.click(screen.getByTestId("spatial-modeler-arch-kind-street-colonnade"));
     expect(screen.getByLabelText("건축 컴포넌트 분할 수").hasAttribute("disabled")).toBe(false);
     fireEvent.click(screen.getByTestId("spatial-modeler-arch-insert-scene-btn"));

@@ -261,7 +261,7 @@ function createNodeFromUnboundEntity(
     return { node: null, issue: issue(
       "unsafe-bg3d-node-id",
       entity.id,
-      "새 Scene3D 객체 ID를 BG3D 문서에 안전하게 보존할 수 없습니다.",
+      "새 Scene3D 객체 ID를 BG3D 문서에 안전하게 보존할 수 없어요.",
     ) };
   }
   const base = {
@@ -294,7 +294,7 @@ function createNodeFromUnboundEntity(
       return { node: null, issue: issue(
         "missing-bg3d-attachment",
         entity.id,
-        "Scene3D 모델이 BG3D attachment를 참조하지 않아 가져오지 않았습니다.",
+        "Scene3D 모델이 BG3D attachment를 참조하지 않아 가져오지 않았어요.",
       ) };
     }
     return {
@@ -305,7 +305,7 @@ function createNodeFromUnboundEntity(
   return { node: null, issue: issue(
     "unsupported-entity",
     entity.id,
-    "이 Scene3D 객체 종류는 BG3D 원본으로 역투영할 수 없습니다.",
+    "이 Scene3D 객체 종류는 BG3D 원본으로 역투영할 수 없어요.",
   ) };
 }
 
@@ -462,7 +462,7 @@ export function projectStudioScene3dAuthorityToSources(
       issues.push(issue(
         "unsupported-entity",
         entity.id,
-        "Scene3D 객체 종류 변경은 원본 BG3D 노드에 적용하지 않았습니다.",
+        "Scene3D 객체 종류 변경은 원본 BG3D 노드에 적용하지 않았어요.",
       ));
       return [sourceNode];
     }
@@ -473,7 +473,7 @@ export function projectStudioScene3dAuthorityToSources(
       issues.push(issue(
         "unsupported-parent",
         entity.id,
-        "BG3D 노드를 연결 캐릭터 아래에 둘 수 없어 루트로 유지했습니다.",
+        "BG3D 노드를 연결 캐릭터 아래에 둘 수 없어 루트로 유지했어요.",
       ));
     }
     const common = {
@@ -514,7 +514,7 @@ export function projectStudioScene3dAuthorityToSources(
       issues.push(issue(
         "linked-character-removal",
         binding.entityId,
-        "연결 캐릭터는 원본 레이어 권한을 유지하므로 Scene3D 문서에서 삭제할 수 없습니다.",
+        "연결 캐릭터는 원본 레이어 권한을 유지하므로 Scene3D 문서에서 삭제할 수 없어요.",
       ));
       continue;
     }
@@ -522,7 +522,7 @@ export function projectStudioScene3dAuthorityToSources(
       issues.push(issue(
         "linked-character-scale",
         entity.id,
-        "연결 캐릭터 체형 배율은 VRM 원본에서 편집해야 하므로 Stage scale은 적용하지 않았습니다.",
+        "연결 캐릭터 체형 배율은 VRM 원본에서 편집해야 하므로 Stage scale은 적용하지 않았어요.",
       ));
     }
     const transform = Object.freeze({

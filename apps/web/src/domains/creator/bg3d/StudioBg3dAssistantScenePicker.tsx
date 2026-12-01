@@ -31,7 +31,7 @@ export function StudioBg3dAssistantScenePicker({ selectedTemplateId, busy, hasSc
     <section aria-labelledby="scene-assistant-scene-title">
       <div className="scene-assistant__section-title">
         <h4 id="scene-assistant-scene-title">장면 프리셋</h4>
-        {hasScene ? <span>선택하면 현재 장면을 바꿉니다</span> : <span>선택 즉시 3D 장면을 구성합니다</span>}
+        {hasScene ? <span>선택하면 현재 장면을 바꿔요</span> : <span>선택 즉시 3D 장면을 구성해요</span>}
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <select

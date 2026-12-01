@@ -32,7 +32,7 @@ const NESTJS_ROLE_FROZEN_RUNTIME: EngineeringAtlasEntry = {
       "The order a request passes through is the policy. main.ts registers middleware as (1) security headers, (2) edge origin authentication, (3) CORS, (4) role guard, (5) session verification, (6) CSRF, (7) body parser (JSON, 16 MB), then adds the global /api prefix and the Zod validation pipe. If an earlier step rejects, later ones never run, and CSRF reads the authentication source (header or cookie) set by the session step, so swapping the order would open a bypass. The runtime-boundary test compares call positions inside main.ts and fails if the order flips.",
     ),
     t(
-      "로그에는 허용 목록 방식을 씁니다. 요청은 메서드와 정규화한 경로만, 응답은 상태 코드만 남기고 헤더·IP·쿼리는 기록하지 않으며 pino redact를 함께 둡니다. 환경 검증은 Zod 스키마 위반을 경고만 하고 부팅을 막지 않지만, 운영의 인증 비밀(32바이트 이상)이 약하면 예외적으로 부팅을 막습니다. 한계: studio-live는 full과 같은 AppModule 그래프를 읽으므로 가드는 열린 표면을 줄일 뿐 부팅 비용까지 줄이지는 않습니다.",
+      "로그에는 허용 목록 방식을 씁니다. 요청은 메서드와 정규화한 경로만, 응답은 상태 코드만 남기고 헤더, IP, 쿼리는 기록하지 않으며 pino redact를 함께 둡니다. 환경 검증은 Zod 스키마 위반을 경고만 하고 부팅을 막지 않지만, 운영의 인증 비밀(32바이트 이상)이 약하면 예외적으로 부팅을 막습니다. 한계: studio-live는 full과 같은 AppModule 그래프를 읽으므로 가드는 열린 표면을 줄일 뿐 부팅 비용까지 줄이지는 않습니다.",
       "Logging uses an allow list. A request logs only its method and normalized path and a response only its status code, with no headers, IPs or queries, and pino redact is added on top. Environment validation only warns on Zod schema violations and does not block boot, but weak production auth secrets (under 32 bytes) are the exception that stops it. A limit: studio-live loads the same AppModule graph as full, so the guard narrows the open surface without cutting boot cost.",
     ),
   ],
@@ -40,7 +40,7 @@ const NESTJS_ROLE_FROZEN_RUNTIME: EngineeringAtlasEntry = {
     t("같은 빌드, 역할 3종: full · studio-live · 별도 루트 capability-worker", "One build, three roles: full, studio-live, capability-worker (own root)"),
     t("역할 밖의 길은 404, 일반 API가 두 번째 오리진에 새지 않음", "Paths outside a role return 404; the general API cannot leak"),
     t("헤더→원점 인증→CORS→역할→세션→CSRF→본문 순서를 테스트로 고정", "Headers, origin auth, CORS, role, session, CSRF, body: pinned by a test"),
-    t("로그는 허용 목록: 메서드·경로·상태 코드만", "Logs are an allow list: method, path and status code only"),
+    t("로그는 허용 목록: 메서드, 경로, 상태 코드만", "Logs are an allow list: method, path and status code only"),
   ],
   diagram: {
     id: "nestjs-role-frozen-runtime-diagram",
@@ -82,7 +82,7 @@ const NESTJS_ROLE_FROZEN_RUNTIME: EngineeringAtlasEntry = {
     {
       feature: t("모든 API 호출의 공통 관문 (full 역할)", "The common gate for every API call (full role)"),
       role: t(
-        "로그인·저장·커뮤니티·마켓·결제 요청은 모두 이 일곱 단계를 지나 기능 모듈 컨트롤러에 닿고, DTO를 쓰는 곳에서는 Zod 검증도 받습니다.",
+        "로그인, 저장, 커뮤니티, 마켓, 결제 요청은 모두 이 일곱 단계를 지나 기능 모듈 컨트롤러에 닿고, DTO를 쓰는 곳에서는 Zod 검증도 받습니다.",
         "Sign-in, saving, community, market and payment requests all pass these seven steps before reaching a feature-module controller, and Zod validation applies where a DTO is used.",
       ),
       paths: [
@@ -164,7 +164,7 @@ const NESTJS_ROLE_FROZEN_RUNTIME: EngineeringAtlasEntry = {
         "}",
       ].join("\n"),
       explain: t(
-        "허용 목록 방식이라 새 경로가 생겨도 기본은 닫혀 있습니다. 실제 코드는 Socket.IO 메서드를 GET·POST·OPTIONS로 제한하고 워커 게이트웨이 경로를 더합니다.",
+        "허용 목록 방식이라 새 경로가 생겨도 기본은 닫혀 있습니다. 실제 코드는 Socket.IO 메서드를 GET, POST, OPTIONS로 제한하고 워커 게이트웨이 경로를 더합니다.",
         "Because it is an allow list, a new path starts closed by default. The real code limits Socket.IO methods to GET, POST and OPTIONS and adds the worker's gateway paths.",
       ),
       source: "apps/api/src/config/runtime-role.ts",
@@ -265,21 +265,21 @@ const NESTJS_ROLE_FROZEN_RUNTIME: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("왜 마이크로서비스가 아닌가요?", "Why not microservices?"),
+        question: t("왜 마이크로서비스가 아닙니까?", "Why not microservices?"),
         answer: t(
           "소규모 팀과 무료 인프라에서는 배포 단위만 늘리고 코드·모듈 그래프는 하나로 두는 편이 단순합니다. ARCHITECTURE.md도 하나의 모듈형 Core API를 기본으로 설명합니다. 규모가 커지면 역할 분리가 서비스 분리의 첫걸음이 될 수 있습니다.",
           "For a small team on free infrastructure, adding deployment units while keeping one codebase and module graph is simpler. ARCHITECTURE.md also describes one modular Core API as the baseline. If scale grows, role separation can be the first step toward splitting services.",
         ),
       },
       {
-        question: t("인증 미들웨어가 요청마다 DB를 조회하나요?", "Does the auth middleware query the database on every request?"),
+        question: t("인증 미들웨어가 요청마다 DB를 조회합니까?", "Does the auth middleware query the database on every request?"),
         answer: t(
           "세션 버전과 계정 상태를 확인하되 프로세스 안 30초 캐시(최대 500건)를 쓰고, 로그아웃·역할 변경 때는 즉시 비웁니다. 인스턴스가 여러 개면 다른 인스턴스에는 최대 30초 늦게 반영될 수 있습니다(코드 기준 추론).",
           "It checks the session version and account state but uses a 30-second in-process cache (up to 500 entries), cleared immediately on logout or a role change. With several instances, another instance may see a change up to 30 seconds late (an inference from the code).",
         ),
       },
       {
-        question: t("환경변수가 틀리면 서버가 안 뜨나요?", "If an environment variable is wrong, does the server fail to start?"),
+        question: t("환경변수가 틀리면 서버가 안 뜹니까?", "If an environment variable is wrong, does the server fail to start?"),
         answer: t(
           "Zod 스키마 위반은 경고만 남기고 부팅을 계속합니다. 다만 운영에서 인증 비밀이 32바이트 미만이거나 설정되지 않으면 부팅이 멈추도록 먼저 검사합니다.",
           "Zod schema violations only produce warnings and boot continues. However, production boot is stopped first if an auth secret is under 32 bytes or unset.",
@@ -287,7 +287,7 @@ const NESTJS_ROLE_FROZEN_RUNTIME: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "capability-worker는 코드와 배포 템플릿이 있지만 기본 비활성이라 '운영 중'이라고 말하지 마세요. 또 NestJS와 Socket.IO는 Core API의 구성이지만, 실제 운영의 실시간 권위는 Cloudflare Durable Objects와 선택형 studio-live 서비스로 나뉩니다. 환경 검증을 '전부 비치명'이라고 단정하는 것도 부정확합니다.",
+      "capability-worker는 코드와 배포 템플릿이 있지만 기본 비활성이라 '운영 중'이라고 말하면 안 됩니다. 또 NestJS와 Socket.IO는 Core API의 구성이지만, 실제 운영의 실시간 권위는 Cloudflare Durable Objects와 선택형 studio-live 서비스로 나뉩니다. 환경 검증을 '전부 비치명'이라고 단정하는 것도 부정확합니다.",
       "capability-worker has code and a deployment template but is off by default, so do not call it operating. NestJS and Socket.IO make up the Core API, yet the real realtime authority is split between Cloudflare Durable Objects and the optional studio-live service. And saying environment validation is entirely non-fatal would be inaccurate.",
     ),
   },
@@ -319,20 +319,20 @@ const SESSION_TOKEN_CSRF_OAUTH_COOKIE: EngineeringAtlasEntry = {
   title: t("로그인을 지키는 세 겹: 버전이 붙은 토큰, CSRF 방어, 경로를 좁힌 쿠키", "Three layers guarding sign-in: versioned tokens, CSRF defense and path-scoped cookies"),
   status: "live",
   tagline: t(
-    "토큰이 맞아도 DB의 세션 버전이 다르면 즉시 무효이고, 변경 요청은 헤더·Origin·Fetch Metadata로 확인합니다.",
+    "토큰이 맞아도 DB의 세션 버전이 다르면 즉시 무효이고, 변경 요청은 헤더와 Origin, Fetch Metadata로 확인합니다.",
     "A valid token is void at once if the database's session version differs, and writes are checked by header, Origin and Fetch Metadata.",
   ),
   background: [
     t(
-      "로그인하면 서버는 '이 사람은 누구'라고 적힌 입장 팔찌(세션 토큰)를 브라우저에 쥐여 줍니다. 팔찌가 위조되지 않게 서버만 아는 열쇠로 서명하고(HS256, 알고리즘은 서버가 고정), 30일 뒤 만료시킵니다. 하지만 한 번 나간 팔찌는 서버가 회수하기 어렵습니다. 그래서 팔찌에 세션 버전(sv)이라는 번호를 새기고, 요청마다 DB에 적힌 번호와 계정 상태를 대조합니다. 로그아웃·정지·탈퇴 때 번호를 하나 올리면 이미 나간 30일짜리 팔찌가 한꺼번에 무효가 됩니다.",
+      "로그인하면 서버는 '이 사람은 누구'라고 적힌 입장 팔찌(세션 토큰)를 브라우저에 쥐여 줍니다. 팔찌가 위조되지 않게 서버만 아는 열쇠로 서명하고(HS256, 알고리즘은 서버가 고정), 30일 뒤 만료시킵니다. 하지만 한 번 나간 팔찌는 서버가 회수하기 어렵습니다. 그래서 팔찌에 세션 버전(sv)이라는 번호를 새기고, 요청마다 DB에 적힌 번호와 계정 상태를 대조합니다. 로그아웃, 정지, 탈퇴 때 번호를 하나 올리면 이미 나간 30일짜리 팔찌가 한꺼번에 무효가 됩니다.",
       "On sign-in the server hands the browser an entry wristband (a session token) saying who the person is. It is signed with a key only the server knows (HS256, with the algorithm fixed by the server) and expires after 30 days. But once issued, a wristband is hard for the server to take back. So the token carries a session version number (sv), and on each request the server compares it with the number and account status in the database. Raising the number on logout, suspension or deletion voids every 30-day wristband already out there at once.",
     ),
     t(
-      "CSRF(다른 사이트가 내 브라우저의 로그인 쿠키를 이용해 몰래 요청을 보내는 공격)는 세 겹으로 막습니다. ① 변경 요청(POST·PUT·PATCH·DELETE)은 x-toonstudio-csrf: 1 헤더가 있어야 하는데, 다른 사이트의 단순 폼은 이런 헤더를 붙일 수 없습니다. ② Origin이 같은 출처이거나 허용 목록에 있어야 합니다. ③ Origin이 없으면 Fetch Metadata(Sec-Fetch-Site가 same-origin이고 Sec-Fetch-Mode가 cors 또는 same-origin)일 때만 허용합니다. 서명 헤더로 인증한 CLI·서버 호출은 브라우저가 자동으로 보내는 자격이 아니라서 대상이 아니고, 쿠키 요청과 인증 엔드포인트 POST(로그인 CSRF 포함)는 반드시 검사합니다.",
+      "CSRF(다른 사이트가 내 브라우저의 로그인 쿠키를 이용해 몰래 요청을 보내는 공격)는 세 겹으로 막습니다. ① 변경 요청(POST, PUT, PATCH, DELETE)은 x-toonstudio-csrf: 1 헤더가 있어야 하는데, 다른 사이트의 단순 폼은 이런 헤더를 붙일 수 없습니다. ② Origin이 같은 출처이거나 허용 목록에 있어야 합니다. ③ Origin이 없으면 Fetch Metadata(Sec-Fetch-Site가 same-origin이고 Sec-Fetch-Mode가 cors 또는 same-origin)일 때만 허용합니다. 서명 헤더로 인증한 CLI·서버 호출은 브라우저가 자동으로 보내는 자격이 아니라서 대상이 아니고, 쿠키 요청과 인증 엔드포인트 POST(로그인 CSRF 포함)는 반드시 검사합니다.",
       "CSRF (another site secretly sending requests with your browser's sign-in cookie) is blocked in three layers. (1) A write request (POST, PUT, PATCH, DELETE) must carry the header x-toonstudio-csrf: 1, which a plain form on another site cannot attach. (2) The Origin must be the same origin or on an allow list. (3) If there is no Origin, the request passes only with Fetch Metadata (Sec-Fetch-Site is same-origin and Sec-Fetch-Mode is cors or same-origin). CLI and server calls authenticated by a signed header are not ambient credentials sent automatically by a browser, so they are exempt, while cookie requests and POSTs to authentication endpoints (login CSRF included) are always checked.",
     ),
     t(
-      "소셜 로그인 왕복(Google·Kakao·Naver·GitHub·Apple) 중에는 state와 링크 세션을(GitHub 는 PKCE verifier 도) 쿠키에 잠시 맡깁니다. 이 쿠키는 Path를 /api/auth/oauth/<공급자>로 좁히고 HttpOnly·Secure·10분 만료로 둬서 다른 공급자나 다른 요청에는 따라붙지 않습니다. Apple만 교차 사이트 form_post 콜백을 받아야 해서 SameSite=None이며, 이 콜백은 CSRF 검사의 유일한 예외로 서명된 state 쿠키와 ID 토큰 nonce로 따로 보호합니다.",
+      "소셜 로그인 왕복(Google, Kakao, Naver, GitHub, Apple) 중에는 state와 링크 세션을(GitHub는 PKCE verifier도) 쿠키에 잠시 맡깁니다. 이 쿠키는 Path를 /api/auth/oauth/<공급자>로 좁히고 HttpOnly, Secure, 10분 만료로 둬서 다른 공급자나 다른 요청에는 따라붙지 않습니다. Apple만 교차 사이트 form_post 콜백을 받아야 해서 SameSite=None이며, 이 콜백은 CSRF 검사의 유일한 예외로 서명된 state 쿠키와 ID 토큰 nonce로 따로 보호합니다.",
       "During a social sign-in round trip (Google, Kakao, Naver, GitHub, Apple), the state and the link session (plus the PKCE verifier for GitHub only) are briefly kept in cookies. Those cookies are narrowed to Path /api/auth/oauth/<provider> and set HttpOnly, Secure and 10-minute expiry, so they do not ride along to other providers or other requests. Only Apple must accept a cross-site form_post callback, so it uses SameSite=None, and that callback is the single exception to the CSRF check, protected separately by a signed state cookie and the ID-token nonce.",
     ),
     t(
@@ -384,7 +384,7 @@ const SESSION_TOKEN_CSRF_OAUTH_COOKIE: EngineeringAtlasEntry = {
     {
       feature: t("로그인 뒤 모든 화면의 '나는 누구인가'", "'Who am I' on every screen after sign-in"),
       role: t(
-        "요청마다 헤더나 쿠키의 토큰을 서명·발급자·대상·만료·세션 버전 순으로 확인하고, 검증된 사용자 ID만 하위 컨트롤러에 넘깁니다.",
+        "요청마다 헤더나 쿠키의 토큰을 서명, 발급자, 대상, 만료, 세션 버전 순으로 확인하고, 검증된 사용자 ID만 하위 컨트롤러에 넘깁니다.",
         "On each request the token in a header or cookie is checked for signature, issuer, audience, expiry and session version, and only the verified user ID is passed to controllers.",
       ),
       paths: [
@@ -394,7 +394,7 @@ const SESSION_TOKEN_CSRF_OAUTH_COOKIE: EngineeringAtlasEntry = {
       ],
     },
     {
-      feature: t("글쓰기·저장·결제 같은 모든 변경 요청의 출처 확인", "Origin checks on every write such as posting, saving and paying"),
+      feature: t("글쓰기, 저장, 결제 같은 모든 변경 요청의 출처 확인", "Origin checks on every write such as posting, saving and paying"),
       role: t(
         "API 미들웨어와 웹 클라이언트가 같은 계약 패키지의 헤더 이름과 보호 메서드 목록을 씁니다. API가 웹 소스를 import하지 않고도 같은 상수를 공유합니다.",
         "The API middleware and the web client use the same header name and protected-method list from a contracts package, so the API shares constants without importing web source.",
@@ -406,15 +406,15 @@ const SESSION_TOKEN_CSRF_OAUTH_COOKIE: EngineeringAtlasEntry = {
       ],
     },
     {
-      feature: t("소셜 로그인 왕복 (Google·Kakao·Naver·GitHub·Apple)", "Social sign-in round trips (Google, Kakao, Naver, GitHub, Apple)"),
+      feature: t("소셜 로그인 왕복 (Google, Kakao, Naver, GitHub, Apple)", "Social sign-in round trips (Google, Kakao, Naver, GitHub, Apple)"),
       role: t(
-        "state·링크 세션(GitHub 는 PKCE 도) 쿠키를 공급자별 경로로 좁혀 10분만 맡기고, Apple만 교차 사이트 POST 콜백을 위해 SameSite=None을 씁니다.",
+        "state·링크 세션(GitHub는 PKCE도) 쿠키를 공급자별 경로로 좁혀 10분만 맡기고, Apple만 교차 사이트 POST 콜백을 위해 SameSite=None을 씁니다.",
         "State and link-session cookies (plus PKCE for GitHub) are narrowed to per-provider paths for 10 minutes, and only Apple uses SameSite=None for its cross-site POST callback.",
       ),
       paths: ["apps/api/src/oauth-state-cookie.ts"],
     },
     {
-      feature: t("로그아웃·계정 정지·탈퇴·연동 해제", "Logout, suspension, deletion and unlink webhooks"),
+      feature: t("로그아웃·계정 정지, 탈퇴, 연동 해제", "Logout, suspension, deletion and unlink webhooks"),
       role: t(
         "세션 버전을 하나 올려 이미 발급된 토큰을 모두 무효로 만들고, 실시간 쪽에도 버전 철회를 알립니다.",
         "The session version is incremented to void every issued token, and the realtime side is told about the revoked version too.",
@@ -428,7 +428,7 @@ const SESSION_TOKEN_CSRF_OAUTH_COOKIE: EngineeringAtlasEntry = {
   samples: [
     {
       kind: "simplified",
-      title: t("서명·만료·세션 버전을 차례로 확인하는 검증", "Verifying signature, expiry and session version in turn"),
+      title: t("서명, 만료, 세션 버전을 차례로 확인하는 검증", "Verifying signature, expiry and session version in turn"),
       language: "ts",
       code: [
         "interface Claims { sub: string; sv: number; exp: number }",
@@ -473,7 +473,7 @@ const SESSION_TOKEN_CSRF_OAUTH_COOKIE: EngineeringAtlasEntry = {
     },
     {
       kind: "simplified",
-      title: t("커스텀 헤더 → Origin → Fetch Metadata 순서의 CSRF 판정", "CSRF decision by custom header, Origin, then Fetch Metadata"),
+      title: t("커스텀 헤더, Origin, Fetch Metadata 순서의 CSRF 판정", "CSRF decision by custom header, Origin, then Fetch Metadata"),
       language: "ts",
       code: [
         'const CSRF_HEADER = "x-toonstudio-csrf";',
@@ -540,7 +540,7 @@ const SESSION_TOKEN_CSRF_OAUTH_COOKIE: EngineeringAtlasEntry = {
       title: "RFC 7519 · JSON Web Token",
       url: "https://datatracker.ietf.org/doc/html/rfc7519",
       kind: "spec",
-      note: t("sub·iss·aud·exp 같은 표준 클레임", "Standard claims such as sub, iss, aud and exp"),
+      note: t("sub, iss, aud, exp 같은 표준 클레임", "Standard claims such as sub, iss, aud and exp"),
     },
     {
       title: "RFC 7636 · PKCE",
@@ -552,7 +552,7 @@ const SESSION_TOKEN_CSRF_OAUTH_COOKIE: EngineeringAtlasEntry = {
       title: "MDN · Set-Cookie (SameSite, Path)",
       url: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie",
       kind: "docs",
-      note: t("HttpOnly·Secure·SameSite·Path 속성", "The HttpOnly, Secure, SameSite and Path attributes"),
+      note: t("HttpOnly, Secure, SameSite, Path 속성", "The HttpOnly, Secure, SameSite and Path attributes"),
     },
   ],
   chapterIds: ["authentication", "social-identity-lifecycle"],
@@ -567,21 +567,21 @@ const SESSION_TOKEN_CSRF_OAUTH_COOKIE: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("JWT를 왜 직접 구현했나요?", "Why was JWT implemented in-house?"),
+        question: t("JWT를 왜 직접 구현했습니까?", "Why was JWT implemented in-house?"),
         answer: t(
           "외부 라이브러리 없이 node:crypto로 새 토큰은 HS256 JWT 로만 발급합니다. 이전에 발급된 레거시 v2 HMAC 토큰도 만료(최대 30일)까지는 계속 검증합니다. 알고리즘 협상이 없고 발급자·대상이 고정되며, 운영 비밀 길이를 강제합니다. 검토할 점으로, 키 회전 절차(kid)는 코드에서 확인하지 못했습니다.",
           "New tokens are issued only as HS256 JWTs through node:crypto with no external library, while legacy v2 HMAC tokens issued earlier still verify until they expire (up to 30 days): there is no algorithm negotiation, the issuer and audience are fixed and the production secret length is enforced. One thing to review: a key-rotation procedure (kid) was not found in the code.",
         ),
       },
       {
-        question: t("x-user-id 헤더는 위조할 수 있지 않나요?", "Can't the x-user-id header be forged?"),
+        question: t("x-user-id 헤더는 위조할 수 있지 않습니까?", "Can't the x-user-id header be forged?"),
         answer: t(
           "헤더 값 자체가 서명된 토큰이고, 검증에 실패하면 서버가 헤더를 지워 익명으로 처리합니다. 인증 출처(헤더/쿠키)는 요청 객체 밖의 WeakMap에 따로 보관해, 다른 헤더로 출처를 속일 수 없습니다.",
           "The header value is itself a signed token, and on verification failure the server removes the header and treats the caller as anonymous. The authentication source (header or cookie) is kept in a WeakMap outside the request object, so another header cannot fake it.",
         ),
       },
       {
-        question: t("Apple 로그인만 왜 예외인가요?", "Why is only Apple an exception?"),
+        question: t("Apple 로그인만 왜 예외입니까?", "Why is only Apple an exception?"),
         answer: t(
           "Apple은 이름·이메일 범위를 요청하면 인가 응답을 다른 사이트에서 form_post로 보냅니다. 그래서 그 콜백 하나만 CSRF 검사에서 빼고, 서명된 state 쿠키와 ID 토큰 nonce로 따로 보호합니다.",
           "When name and email scopes are requested, Apple sends the authorization response from another site as a form_post. So only that one callback is exempt from the CSRF check and is protected separately by a signed state cookie and the ID-token nonce.",

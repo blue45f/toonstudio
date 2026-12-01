@@ -11,19 +11,19 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
     id: "wasm64-zero-copy-ipc-arena",
     category: "web-platform",
     name: "WASM64 Zero-Copy IPC & Arena",
-    title: t("64B 정렬 아레나·SPSC 링·Seqlock·XOR 타일 언두", "64B arena, lock-free SPSC ring, Seqlock & XOR tile undo"),
+    title: t("64B 정렬 아레나, SPSC 링, Seqlock, XOR 타일 언두", "64B arena, lock-free SPSC ring, Seqlock & XOR tile undo"),
     status: "experimental",
     tagline: t(
-      "SharedArrayBuffer 아레나와 락프리 SPSC·Seqlock·XOR+RLE 압축으로 스레드 복사·RAM 을 줄입니다.",
+      "SharedArrayBuffer 아레나와 락프리 SPSC, Seqlock, XOR+RLE 압축으로 스레드 간 복사와 RAM을 줄입니다.",
       "A SharedArrayBuffer arena with lock-free SPSC, Seqlock and XOR+RLE compression cuts copies and RAM.",
     ),
     background: [
       t(
-        "메인 스레드와 WASM·렌더 워커가 postMessage 로 매 프레임 레이어 트리와 포인터 배치를 복사하면 직렬화(structured-clone)와 가비지 컬렉션(GC) 멈춤이 누적됩니다. apps/web/src/domains/creator/wasm64-zero-copy-ipc/ 는 64바이트 캐시라인 정렬 공유 아레나(Wasm64SharedArena) 위에 모든 공유 구조를 올려 복사 없이 같은 메모리를 바라보게 설계했습니다.",
+        "메인 스레드와 WASM·렌더 워커가 postMessage로 매 프레임 레이어 트리와 포인터 배치를 복사하면 직렬화(structured-clone)와 가비지 컬렉션(GC) 멈춤이 누적됩니다. apps/web/src/domains/creator/wasm64-zero-copy-ipc/ 는 64바이트 캐시라인 정렬 공유 아레나(Wasm64SharedArena) 위에 모든 공유 구조를 올려 복사 없이 같은 메모리를 바라보게 설계했습니다.",
         "Copying layer trees and pointer batches across postMessage every frame builds up structured-clone overhead and GC pauses. apps/web/src/domains/creator/wasm64-zero-copy-ipc/ places shared structures inside a 64-byte cache-line-aligned arena (Wasm64SharedArena) so threads read the same memory without copies.",
       ),
       t(
-        "명령 전달은 락프리 SPSC 링 버퍼(wasm64-zero-copy-ipc-ring.ts)가 맡습니다. 생산자 head(오프셋 64B)와 소비자 tail(128B)을 별도 64B 캐시라인에 떼어 놓아 False Sharing 을 막고, 64B 고정 바이너리 명령을 실어 나릅니다. Vitest 실측에서 10,000건 처리에 0.931ms(초당 1,074만 명령, 10.74M cmds/s)를 기록했습니다.",
+        "명령 전달은 락프리 SPSC 링 버퍼(wasm64-zero-copy-ipc-ring.ts)가 맡습니다. 생산자 head(오프셋 64B)와 소비자 tail(128B)을 별도 64B 캐시라인에 떼어 놓아 False Sharing을 막고, 64B 고정 바이너리 명령을 실어 나릅니다. Vitest 실측에서 10,000건 처리에 0.931ms(초당 1,074만 명령, 10.74M cmds/s)를 기록했습니다.",
         "Command delivery uses a lock-free SPSC ring (wasm64-zero-copy-ipc-ring.ts) that isolates producer head (byte 64) and consumer tail (byte 128) onto separate 64-byte cache lines to avoid false sharing while passing 64-byte binary commands. Vitest benchmarks measured 0.931 ms (10.74M cmds/s).",
       ),
       t(
@@ -31,7 +31,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
         "Layer state lives in a 12-column SoA render-state tree (wasm64-soa-render-state-tree.ts) guarded by an isolated cache-line Atomics Seqlock (odd=writing, even=stable) for contention-free reads. 256x256 RGBA8 tile undo uses single-pass XOR-Delta + extended zero-run RLE (wasm64-tile-undo-compressor.ts), achieving 98.19% RAM savings (55.17x, 0-byte diff) in tests.",
       ),
       t(
-        "현재 구현(Current)과 목표(Target)를 구분합니다. 아레나·SPSC 링·SoA Seqlock·XOR 타일 언두 4종 모듈과 단위·성능 테스트는 2026-11-26 기준 검증이 끝났으며, crossOriginIsolated 가 꺼진 환경에서는 일반 ArrayBuffer 로 자동 폴백합니다. 스튜디오 전체 편집 파이프라인의 기본 전송 계층 전환은 단계적 통합 목표입니다.",
+        "현재 구현(Current)과 목표(Target)를 구분합니다. 아레나·SPSC 링·SoA Seqlock·XOR 타일 언두 4종 모듈과 단위·성능 테스트는 2026-11-26 기준 검증이 끝났으며, crossOriginIsolated가 꺼진 환경에서는 일반 ArrayBuffer로 자동 폴백합니다. 스튜디오 전체 편집 파이프라인의 기본 전송 계층 전환은 단계적 통합 목표입니다.",
         "Current vs Target: all four modules (arena, SPSC ring, SoA Seqlock, XOR tile undo) and their correctness/throughput tests are verified as of 2026-11-26, with automatic ArrayBuffer fallback when crossOriginIsolated is absent. Switching the entire studio editing pipeline onto this transport by default is a phased integration target.",
       ),
     ],
@@ -46,11 +46,11 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
       kind: "graph",
       title: t("공유 아레나 위의 제로카피 IPC·상태·언두 흐름", "Zero-copy IPC, state and undo over a shared arena"),
       caption: t(
-        "head·tail·Seqlock 을 서로 다른 64B 캐시라인에 떼어 락 경합과 복사를 줄입니다.",
+        "head·tail·Seqlock을 서로 다른 64B 캐시라인에 떼어 락 경합과 복사를 줄입니다.",
         "Separating head, tail and Seqlock across 64-byte cache lines avoids lock contention and copies.",
       ),
       alt: t(
-        "메인 스레드가 64바이트 고정 명령을 락프리 SPSC 링 버퍼에 쓰면 WASM 워커가 복사 없이 소비합니다. 워커는 12컬럼 SoA 렌더 상태 트리를 Seqlock 으로 갱신하고, 변경된 256x256 타일은 XOR+RLE 무손실 압축기로 언두 히스토리에 저장하며, 렌더러가 짝수 세대 스냅샷을 바로 읽습니다.",
+        "메인 스레드가 64바이트 고정 명령을 락프리 SPSC 링 버퍼에 쓰면 WASM 워커가 복사 없이 소비합니다. 워커는 12컬럼 SoA 렌더 상태 트리를 Seqlock으로 갱신하고, 변경된 256x256 타일은 XOR+RLE 무손실 압축기로 언두 히스토리에 저장하며, 렌더러가 짝수 세대 스냅샷을 바로 읽습니다.",
         "The main thread writes 64-byte commands into a lock-free SPSC ring consumed without copies by the WASM Worker. The Worker updates the 12-column SoA render-state tree under a Seqlock, compresses changed 256x256 tiles with XOR+RLE for undo, and the renderer reads stable even-generation snapshots directly.",
       ),
       nodes: [
@@ -85,7 +85,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
       {
         feature: t("락프리 SPSC 바이너리 명령 링", "Lock-free SPSC binary command ring"),
         role: t(
-          "PointerStrokeBatch·TileDirtyCommit·CameraTransformUpdate·FrameTelemetrySample 64B 명령을 직렬화 없이 전송합니다.",
+          "PointerStrokeBatch, TileDirtyCommit, CameraTransformUpdate, FrameTelemetrySample 64B 명령을 직렬화 없이 전송합니다.",
           "Transports 64-byte PointerStrokeBatch, TileDirtyCommit, CameraTransformUpdate and FrameTelemetrySample commands with zero serialization.",
         ),
         paths: ["apps/web/src/domains/creator/wasm64-zero-copy-ipc/wasm64-zero-copy-ipc-ring.ts"],
@@ -101,7 +101,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
       {
         feature: t("256×256 XOR-Delta + RLE 무손실 타일 언두", "256x256 XOR-Delta + RLE lossless tile undo"),
         role: t(
-          "XOR 대칭성으로 단일 패킷에서 Undo·Redo 를 모두 0바이트 오차로 복원하고, 고엔트로피 타일은 raw-xor(+16B)로 보호합니다.",
+          "XOR 대칭성으로 단일 패킷에서 Undo·Redo를 모두 0바이트 오차로 복원하고, 고엔트로피 타일은 raw-xor(+16B)로 보호합니다.",
           "Reuses one symmetric XOR packet for both lossless Undo and Redo with a raw-xor (+16 B) cap for high-entropy tiles.",
         ),
         paths: [
@@ -146,7 +146,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
           ["}"],
         ]),
         explain: t(
-          "before ^ after 를 한 번 더 XOR 하면 after 가 before 로, 다시 한 번 XOR 하면 after 로 돌아옵니다. 실제 압축기는 연속 0 구간을 3바이트 확장 제로런으로 묶어 RAM 을 98.19% 줄입니다.",
+          "before ^ after를 한 번 더 XOR 하면 after가 before로, 다시 한 번 XOR 하면 after로 돌아옵니다. 실제 압축기는 연속 0 구간을 3바이트 확장 제로런으로 묶어 RAM을 98.19% 줄입니다.",
           "Applying before ^ after once reverts to before and again reapplies after. The real compressor collapses zero runs into 3-byte extended tokens, saving 98.19% RAM.",
         ),
         source: "apps/web/src/domains/creator/wasm64-zero-copy-ipc/wasm64-tile-undo-compressor.ts",
@@ -170,7 +170,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
     chapterIds: ["worker-architecture", "performance", "storage"],
     talk: {
       pitch: t(
-        "스레드 간 복사 비용을 없애기 위해 64바이트 정렬 공유 아레나 위에 락프리 SPSC 링(0.931ms·1,074만 cmds/s), 12열 SoA Seqlock 트리, 256×256 XOR+RLE 언두 압축기(RAM 98.19% 절감·55.17배·0바이트 오차)를 구현하고 단위·성능 테스트로 검증했습니다.",
+        "스레드 간 복사 비용을 없애기 위해 64바이트 정렬 공유 아레나 위에 락프리 SPSC 링(0.931ms·1,074만 cmds/s), 12열 SoA Seqlock 트리, 256×256 XOR+RLE 언두 압축기(RAM 98.19% 절감, 55.17배, 0바이트 오차)를 구현하고 단위·성능 테스트로 검증했습니다.",
         "To remove thread-copy overhead, we built and tested a 64-byte aligned arena hosting a lock-free SPSC ring (0.931 ms, 10.74M cmds/s), a 12-column SoA Seqlock tree, and a 256x256 XOR+RLE undo compressor (98.19% RAM saved, 55.17x, 0-byte diff).",
       ),
       analogy: t(
@@ -179,14 +179,14 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
       ),
       questions: [
         {
-          question: t("COOP/COEP 가 꺼진 환경에서는 멈추나요?", "Does it break when COOP/COEP is disabled?"),
+          question: t("COOP/COEP가 꺼진 환경에서는 멈춥니까?", "Does it break when COOP/COEP is disabled?"),
           answer: t(
-            "아닙니다. SharedArrayBuffer 가 비활성화된 환경에서는 Wasm64SharedArena 와 링 버퍼가 일반 ArrayBuffer 모드로 자동 폴백하도록 설계돼 있습니다.",
+            "아닙니다. SharedArrayBuffer가 비활성화된 환경에서는 Wasm64SharedArena와 링 버퍼가 일반 ArrayBuffer 모드로 자동 폴백하도록 설계돼 있습니다.",
             "No. When SharedArrayBuffer is unavailable, both Wasm64SharedArena and the ring buffer automatically fall back to plain ArrayBuffer mode.",
           ),
         },
         {
-          question: t("타일 전체가 난수처럼 바뀌면 압축이 오히려 커지지 않나요?", "What if an entire tile changes like noise?"),
+          question: t("타일 전체가 난수처럼 바뀌면 압축이 오히려 커지지 않습니까?", "What if an entire tile changes like noise?"),
           answer: t(
             "고엔트로피 타일에서는 RLE 결과가 원본보다 커지지 않도록 자동으로 raw-xor 모드로 전환해 최대 +16B 헤더 상한을 지킵니다.",
             "High-entropy tiles automatically switch to raw-xor mode, bounding worst-case overhead to the 16-byte header.",
@@ -194,7 +194,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
         },
       ],
       pitfall: t(
-        "10.74M cmds/s 와 98.19% RAM 절감은 전용 모듈 벤치마크(wasm64-zero-copy-ipc.test.ts)에서 확인한 실측값입니다. 실제 캔버스 전체의 체감 프레임률은 단계적 통합 후 브라우저에서 따로 측정해야 합니다.",
+        "10.74M cmds/s와 98.19% RAM 절감은 전용 모듈 벤치마크(wasm64-zero-copy-ipc.test.ts)에서 확인한 실측값입니다. 실제 캔버스 전체의 체감 프레임률은 단계적 통합 후 브라우저에서 따로 측정해야 합니다.",
         "10.74M cmds/s and 98.19% RAM savings are verified in the dedicated module benchmark (wasm64-zero-copy-ipc.test.ts); whole-canvas browser FPS must be measured separately after integration.",
       ),
     },
@@ -234,11 +234,11 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
         "Running Gaussian blur, procedural halftone screentones and 3D LT G-Buffer contour extraction purely on the CPU takes hundreds of milliseconds on large webtoon pages. apps/web/src/domains/creator/wasm64-webgpu-compute/ implements three @workgroup_size(16, 16) WGSL compute kernels using workgroup shared memory plus a cached compute dispatcher.",
       ),
       t(
-        "동시에 4GiB 를 넘는 초대형 원고(16GiB+ 가상 오프셋)를 브라우저 RAM 에 통째로 올리면 탭이 즉시 종료됩니다. opfs-streaming-tile-mmap.ts 는 OPFS FileSystemSyncAccessHandle 호환 바이너리 포맷(\"TSM6\" 64B 헤더 + 40B 희소 디렉터리)에 BigInt 64비트 오프셋으로 타일을 배치합니다.",
+        "동시에 4GiB를 넘는 초대형 원고(16GiB+ 가상 오프셋)를 브라우저 RAM에 통째로 올리면 탭이 즉시 종료됩니다. opfs-streaming-tile-mmap.ts는 OPFS FileSystemSyncAccessHandle 호환 바이너리 포맷(\"TSM6\" 64B 헤더 + 40B 희소 디렉터리)에 BigInt 64비트 오프셋으로 타일을 배치합니다.",
         "At the same time, loading manuscripts larger than 4 GiB (16 GiB+ virtual offsets) wholly into browser RAM crashes the tab. opfs-streaming-tile-mmap.ts maps tiles through an OPFS FileSystemSyncAccessHandle-compatible format (\"TSM6\" 64-byte header + 40-byte sparse directory) addressed by BigInt 64-bit offsets.",
       ),
       t(
-        "메모리 상주 타일은 기본 64개(256×256 RGBA8 × 64 = 16 MiB RAM 상한) LRU 캐시로 묶고, 퇴거 시 더티 타일만 OPFS 에 써 내리며(write-back) 버퍼를 제로카피로 재활용합니다. 모든 타일 슬롯에는 FNV-1a 32비트 체크섬을 기록해 읽기 시 손상이나 변조가 있으면 TileChecksumMismatchError 로 즉시 차단합니다.",
+        "메모리 상주 타일은 기본 64개(256×256 RGBA8 × 64 = 16 MiB RAM 상한) LRU 캐시로 묶고, 퇴거 시 더티 타일만 OPFS에 써 내리며(write-back) 버퍼를 제로카피로 재활용합니다. 모든 타일 슬롯에는 FNV-1a 32비트 체크섬을 기록해 읽기 시 손상이나 변조가 있으면 TileChecksumMismatchError로 즉시 차단합니다.",
         "Resident memory is capped by a 64-tile LRU cache (16 MiB RAM ceiling for 256x256 RGBA8), flushing only dirty tiles on eviction and recycling buffers with zero copies. Every tile slot carries an FNV-1a 32-bit checksum so corrupted or tampered reads raise TileChecksumMismatchError immediately.",
       ),
       t(
@@ -247,7 +247,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
       ),
     ],
     keyPoints: [
-      t("WGSL 16×16 워크그룹 공유 메모리 커널 3종(블러·망점·LT)", "Three 16x16 WGSL workgroup-memory kernels (blur, tone, LT)"),
+      t("WGSL 16×16 워크그룹 공유 메모리 커널 3종(블러, 망점, LT)", "Three 16x16 WGSL workgroup-memory kernels (blur, tone, LT)"),
       t("BigInt 64비트 OPFS 매퍼로 4GiB 초과(16GiB+) 가상 주소 지원", "BigInt 64-bit OPFS mapper addresses 16 GiB+ documents"),
       t("기본 64타일(16 MiB) LRU 상한과 버퍼 재사용 퇴거", "64-tile (16 MiB) LRU RAM cap with buffer recycling"),
       t("타일별 FNV-1a 32비트 체크섬으로 파일 변조·손상 즉시 감지", "Per-tile FNV-1a 32-bit checksum catches tampering"),
@@ -261,7 +261,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
         "Tiles stay inside a 16 MiB LRU, pass FNV-1a verification, then run through 16x16 WGSL compute kernels.",
       ),
       alt: t(
-        "16GiB 이상 가상 원고가 OPFS SyncAccessHandle 파일에 BigInt 64비트 오프셋으로 저장됩니다. 필요한 타일을 읽을 때 FNV-1a 32비트 체크섬을 검증해 16MiB 상한의 LRU 캐시에 올리고, WebGPU 컴퓨트 디스패처가 16x16 WGSL 셰이더 3종(블러·망점·LT 윤곽선)을 실행한 뒤 변경 타일만 다시 OPFS 로 기록합니다.",
+        "16GiB 이상 가상 원고가 OPFS SyncAccessHandle 파일에 BigInt 64비트 오프셋으로 저장됩니다. 필요한 타일을 읽을 때 FNV-1a 32비트 체크섬을 검증해 16MiB 상한의 LRU 캐시에 올리고, WebGPU 컴퓨트 디스패처가 16x16 WGSL 셰이더 3종(블러·망점·LT 윤곽선)을 실행한 뒤 변경 타일만 다시 OPFS로 기록합니다.",
         "Virtual documents above 16 GiB live in an OPFS SyncAccessHandle file at BigInt 64-bit offsets. Demanded tiles pass an FNV-1a 32-bit checksum into a 16 MiB LRU cache, run through three 16x16 WGSL compute kernels (blur, halftone, LT contour), and write dirty tiles back to OPFS.",
       ),
       nodes: [
@@ -321,7 +321,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
           ["}"],
         ]),
         explain: t(
-          "일반 자바스크립트 number 대신 BigInt 로 파일 오프셋을 계산해 4GiB·16GiB 이상의 가상 문서 주소에서도 정밀도를 잃지 않습니다.",
+          "일반 자바스크립트 number 대신 BigInt로 파일 오프셋을 계산해 4GiB·16GiB 이상의 가상 문서 주소에서도 정밀도를 잃지 않습니다.",
           "Using BigInt instead of JS number keeps virtual document offsets exact past 4 GiB and 16 GiB.",
         ),
         verify: "types",
@@ -340,7 +340,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
           ["}"],
         ]),
         explain: t(
-          "타일을 OPFS 에 쓸 때 해시를 디렉터리 슬롯에 남기고, 다시 읽을 때 1비트라도 다르면 TileChecksumMismatchError 를 던져 깨진 픽셀이 원고에 섞이지 않게 막습니다.",
+          "타일을 OPFS에 쓸 때 해시를 디렉터리 슬롯에 남기고, 다시 읽을 때 1비트라도 다르면 TileChecksumMismatchError를 던져 깨진 픽셀이 원고에 섞이지 않게 막습니다.",
           "Writes record the FNV-1a hash into the tile directory; any single-bit mismatch on reload raises TileChecksumMismatchError before bad pixels enter the canvas.",
         ),
         source: "apps/web/src/domains/creator/wasm64-webgpu-compute/opfs-streaming-tile-mmap.ts",
@@ -364,7 +364,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
     chapterIds: ["storage", "browser-local-compute", "nextgen-web-experiments"],
     talk: {
       pitch: t(
-        "초대형 원고는 16MiB LRU 상한의 64비트 OPFS 타일 매퍼가 필요한 조각만 FNV-1a 검산 뒤 꺼내 오고, 블러·망점·3D LT 윤곽선은 16×16 워크그룹 공유 메모리를 쓰는 WGSL 컴퓨트 셰이더 3종으로 처리하는 구조를 구현·테스트했습니다.",
+        "초대형 원고는 16MiB LRU 상한의 64비트 OPFS 타일 매퍼가 필요한 조각만 FNV-1a 검산 뒤 꺼내 오고, 블러, 망점, 3D LT 윤곽선은 16×16 워크그룹 공유 메모리를 쓰는 WGSL 컴퓨트 셰이더 3종으로 처리하는 구조를 구현·테스트했습니다.",
         "Large manuscripts stay within a 16 MiB LRU cap via a 64-bit OPFS tile mapper with FNV-1a integrity checks, feeding three 16x16 workgroup-memory WGSL compute kernels for blur, halftone and 3D LT contours.",
       ),
       analogy: t(
@@ -373,14 +373,14 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
       ),
       questions: [
         {
-          question: t("왜 16MiB 상한으로 타일을 제한하나요?", "Why cap resident tiles at 16 MiB?"),
+          question: t("왜 16MiB 상한으로 타일을 제한합니까?", "Why cap resident tiles at 16 MiB?"),
           answer: t(
-            "모바일·태블릿 브라우저 탭은 수백 MiB 만 넘겨도 OS 가 강제 종료합니다. 기본 64타일 상한과 버퍼 재활용으로 대형 원고에서도 메모리 곡선을 평탄하게 유지합니다.",
+            "모바일·태블릿 브라우저 탭은 수백 MiB만 넘겨도 OS가 강제 종료합니다. 기본 64타일 상한과 버퍼 재활용으로 대형 원고에서도 메모리 곡선을 평탄하게 유지합니다.",
             "Mobile and tablet tabs get evicted quickly once RAM spikes. A 64-tile default cap with buffer recycling keeps memory flat even on huge canvases.",
           ),
         },
         {
-          question: t("WebGPU 가 없는 기기에서는 어떻게 되나요?", "What happens on devices without WebGPU?"),
+          question: t("WebGPU가 없는 기기에서는 어떻게 됩니까?", "What happens on devices without WebGPU?"),
           answer: t(
             "동일 알고리즘의 Rust WASM64(Relaxed-SIMD/SIMD128) 또는 JS 참조 커널로 내려가며 기능 자체가 막히지 않습니다.",
             "Execution falls back to the matching Rust WASM64 (Relaxed-SIMD/SIMD128) or JS reference kernels without blocking the workflow.",
@@ -388,7 +388,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
         },
       ],
       pitfall: t(
-        "FileSystemSyncAccessHandle 은 Dedicated Worker 안에서만 쓸 수 있고, 16GiB+ 는 가상 문서 오프셋 주소 범위이며 브라우저 저장소 실제 할당량(quota)은 기기 여유 디스크에 따릅니다.",
+        "FileSystemSyncAccessHandle은 Dedicated Worker 안에서만 쓸 수 있고, 16GiB+ 는 가상 문서 오프셋 주소 범위이며 브라우저 저장소 실제 할당량(quota)은 기기 여유 디스크에 따릅니다.",
         "FileSystemSyncAccessHandle works only inside Dedicated Workers, and 16 GiB+ is the virtual offset range while actual writable quota depends on the device's free disk space.",
       ),
     },
@@ -396,7 +396,7 @@ export const ENGINEERING_ATLAS_WEB_PLATFORM_WASM64_IPC: readonly EngineeringAtla
     facts: [
       {
         value: "3 kernels (16×16)",
-        label: t("WGSL 워크그룹 공유 메모리 컴퓨트 셰이더(블러·망점·LT)", "WGSL workgroup-memory compute kernels (blur, tone, LT)"),
+        label: t("WGSL 워크그룹 공유 메모리 컴퓨트 셰이더(블러, 망점, LT)", "WGSL workgroup-memory compute kernels (blur, tone, LT)"),
         source: "apps/web/src/domains/creator/wasm64-webgpu-compute/wgsl-compute-kernels.ts",
       },
       {

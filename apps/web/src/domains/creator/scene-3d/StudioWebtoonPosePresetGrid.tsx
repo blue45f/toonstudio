@@ -211,7 +211,7 @@ function PresetCard({
         type="button"
         disabled={disabled}
         onClick={() => onApply(preset.id)}
-        title={`${preset.name} — 클릭하면 바로 적용`}
+        title={`${preset.name}. 클릭하면 바로 적용돼요.`}
         aria-label={`${preset.name} 포즈 적용`}
         className="flex w-full flex-col rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
       >
@@ -279,11 +279,11 @@ export function StudioWebtoonPoseFavoritesShare({
       URL.revokeObjectURL(url);
       onMessage(
         favorites.length > 0
-          ? `즐겨찾기 ${favorites.length}개를 JSON으로 내보냈습니다.`
-          : "전체 프리셋 목록을 JSON으로 내보냈습니다.",
+          ? `즐겨찾기 ${favorites.length}개를 JSON으로 내보냈어요.`
+          : "전체 프리셋 목록을 JSON으로 내보냈어요.",
       );
     } catch {
-      onMessage(t("studio.scene3dStatus.posePresetGrid.exportFailed", "내보내기에 실패했습니다. 다시 시도해 주세요."));
+      onMessage(t("studio.scene3dStatus.posePresetGrid.exportFailed", "내보내기에 실패했어요. 다시 시도해 주세요."));
     }
   };
 
@@ -295,7 +295,7 @@ export function StudioWebtoonPoseFavoritesShare({
     reader.onload = (loadEvent) => {
       const payload = parseWebtoonPoseSharePayload(loadEvent.target?.result);
       if (!payload) {
-        onMessage("가져올 수 없는 파일입니다. 웹툰 포즈 공유 JSON인지 확인해 주세요.");
+        onMessage("가져올 수 없는 파일이에요. 웹툰 포즈 공유 JSON인지 확인해 주세요.");
         return;
       }
       const merged = [...payload.favoriteIds];
@@ -303,10 +303,10 @@ export function StudioWebtoonPoseFavoritesShare({
         if (!merged.includes(id)) merged.push(id);
       }
       if (writeWebtoonPosePresetFavorites(merged)) onFavoritesChange(merged);
-      onMessage(`공유 프리셋 ${payload.presetIds.length}개 중 즐겨찾기 ${payload.favoriteIds.length}개를 가져왔습니다.`);
+      onMessage(`공유 프리셋 ${payload.presetIds.length}개 중 즐겨찾기 ${payload.favoriteIds.length}개를 가져왔어요.`);
     };
     reader.onerror = () => {
-      onMessage(t("studio.scene3dStatus.posePresetGrid.fileReadFailed", "파일을 읽지 못했습니다. 다시 시도해 주세요."));
+      onMessage(t("studio.scene3dStatus.posePresetGrid.fileReadFailed", "파일을 읽지 못했어요. 다시 시도해 주세요."));
     };
     reader.readAsText(file);
   };
@@ -317,7 +317,7 @@ export function StudioWebtoonPoseFavoritesShare({
         type="button"
         onClick={handleExportShare}
         className={buttonClass({ size: "sm", variant: "quiet", className: "gap-1 text-[0.7rem]" })}
-        title={`${ariaPrefix} — JSON 파일로 내보내기 (팀 공유)`}
+        title={`${ariaPrefix}: 팀과 나눌 JSON 파일로 내보내기`}
         aria-label={`${ariaPrefix} 내보내기`}
       >
         <Download size={13} aria-hidden /> 내보내기
@@ -420,7 +420,7 @@ export function StudioWebtoonPosePresetGrid({
           영문 병기는 두지 않는다 — 언어 전환은 앱 번역 계층의 일이다. */}
       <p className="flex items-start gap-1.5 text-[0.68rem] leading-relaxed text-fg-3">
         <MousePointerClick size={13} aria-hidden className="mt-0.5 shrink-0 text-accent" />
-        <span>포즈 카드를 클릭하면 3D 캐릭터에 바로 적용됩니다.</span>
+        <span>포즈 카드를 클릭하면 3D 캐릭터에 바로 적용돼요.</span>
       </p>
 
       {/* 필터: 카테고리 × 성별 × 인원수 */}
@@ -469,7 +469,7 @@ export function StudioWebtoonPosePresetGrid({
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value.slice(0, 200))}
-            placeholder="포즈 검색 — 예: 검, 포옹, 카페"
+            placeholder="포즈 검색 (예: 검, 포옹, 카페)"
             aria-label="포즈 프리셋 검색"
             className="w-full rounded-lg border border-line bg-card py-1 pl-7 pr-7 text-[0.7rem] placeholder:text-fg-3 outline-none transition-colors focus:border-accent pointer-coarse:min-h-11 pointer-coarse:pr-11"
           />
@@ -497,7 +497,7 @@ export function StudioWebtoonPosePresetGrid({
                 type="button"
                 disabled={applyDisabled}
                 onClick={() => handleApply(preset.id)}
-                title={`${preset.name} — 클릭하면 바로 적용`}
+                title={`${preset.name}. 클릭하면 바로 적용돼요.`}
                 className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-accent/40 bg-accent-soft/30 px-2.5 py-1 text-[0.68rem] font-semibold text-fg-2 transition-colors hover:bg-accent-soft/60 disabled:opacity-50 pointer-coarse:min-h-11"
               >
                 <span className="truncate">{displayName(preset.name)}</span>
@@ -537,7 +537,7 @@ export function StudioWebtoonPosePresetGrid({
         </h4>
         {filtered.length === 0 ? (
           <p className="rounded-xl border border-dashed border-line/60 bg-card/30 px-3 py-5 text-center text-[0.7rem] text-fg-3">
-            {t("studio.scene3dStatus.posePresetGrid.noMatchingPoses", "조건에 맞는 포즈가 없습니다. 필터나 검색어를 바꿔 보세요.")}
+            {t("studio.scene3dStatus.posePresetGrid.noMatchingPoses", "조건에 맞는 포즈가 없어요. 필터나 검색어를 바꿔 보세요.")}
           </p>
         ) : (
           <div className="grid grid-cols-2 gap-1.5 min-[420px]:grid-cols-3" role="group" aria-label="포즈 프리셋">

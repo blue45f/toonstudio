@@ -39,9 +39,9 @@ export const STUDIO_MANNEQUIN_OUTLINE_MODES: readonly {
   label: string;
   desc: string;
 }[] = Object.freeze([
-  { id: "auto", label: "자동", desc: "셀 셰이딩 스타일에서만 윤곽선을 켭니다(기존 동작)." },
-  { id: "on", label: "항상 켜기", desc: "모든 재질 스타일에서 실루엣 윤곽선을 켭니다." },
-  { id: "off", label: "끄기", desc: "어떤 스타일에서도 윤곽선을 그리지 않습니다." },
+  { id: "auto", label: "자동", desc: "셀 셰이딩 스타일에서만 윤곽선을 켜요(기존 동작)." },
+  { id: "on", label: "항상 켜기", desc: "모든 재질 스타일에서 실루엣 윤곽선을 켜요." },
+  { id: "off", label: "끄기", desc: "어떤 스타일에서도 윤곽선을 그리지 않아요." },
 ]);
 
 /** 알 수 없는 입력은 기본값(auto)으로 fail-closed 한다. */

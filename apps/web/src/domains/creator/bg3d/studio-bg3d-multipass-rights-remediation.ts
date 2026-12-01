@@ -50,7 +50,7 @@ export const TOON_MULTI_PASS_SPECS: readonly ToonMultiPassSpec[] = Object.freeze
     bitDepth: 8,
     channelCount: 4,
     psdLayerName: "02_Freestyle_Line_Ink",
-    purposeKo: "실루엣·크리즈·재질 경계 캘리그래피 먹선",
+    purposeKo: "실루엣, 크리즈, 재질 경계 캘리그래피 먹선",
   },
   {
     id: "shadow-ao",
@@ -74,7 +74,7 @@ export const TOON_MULTI_PASS_SPECS: readonly ToonMultiPassSpec[] = Object.freeze
     bitDepth: 8,
     channelCount: 4,
     psdLayerName: "05_Cryptomatte_Object_ID",
-    purposeKo: "캐릭터·무기·배경 오브젝트별 원클릭 선택 마스크",
+    purposeKo: "캐릭터, 무기, 배경 오브젝트별 원클릭 선택 마스크",
   },
   {
     id: "world-normal",
@@ -90,7 +90,7 @@ export const TOON_MULTI_PASS_SPECS: readonly ToonMultiPassSpec[] = Object.freeze
     bitDepth: 8,
     channelCount: 4,
     psdLayerName: "07_Cryptomatte_Material_ID",
-    purposeKo: "금속·보석·피부·의상 재질별 톤 분리 마스크",
+    purposeKo: "금속, 보석, 피부, 의상 재질별 톤 분리 마스크",
   },
   {
     id: "motion-vector",
@@ -278,21 +278,21 @@ export function evaluateRightsBomCommercialReadiness(
   for (const item of entries) {
     if (item.license === "CC-BY-NC-4.0") {
       blockerReasonsKo.push(
-        `[${item.nameKo}] CC-BY-NC-4.0(비상업적 전용) 라이선스는 상용 유료 웹툰 연재에 사용할 수 없습니다.`,
+        `[${item.nameKo}] CC-BY-NC-4.0(비상업적 전용) 라이선스는 상용 유료 웹툰 연재에 사용할 수 없어요.`,
       );
     } else if (item.license === "GPL-3.0") {
       blockerReasonsKo.push(
-        `[${item.nameKo}] GPL-3.0 에셋은 상용 원고·패키지 배포 시 소스 공개 의무 충돌이 발생합니다.`,
+        `[${item.nameKo}] GPL-3.0 소재는 상용 원고·패키지 배포 시 소스 공개 의무 충돌이 발생해요.`,
       );
     } else if (item.license === "CC-BY-4.0" || item.license === "CC-BY-SA-4.0") {
       const author = item.authorCredit?.trim() || "작자 미상(확인 필요)";
       autoAttributionCreditsKo.push(`${item.nameKo} (© ${author}, ${item.license})`);
       if (!item.authorCredit?.trim()) {
-        warningReasonsKo.push(`[${item.nameKo}] ${item.license} 저작자 표기란이 비어 있습니다.`);
+        warningReasonsKo.push(`[${item.nameKo}] ${item.license} 저작자 표기란이 비어 있어요.`);
       }
       if (item.license === "CC-BY-SA-4.0") {
         warningReasonsKo.push(
-          `[${item.nameKo}] CC-BY-SA-4.0 파생 3D 에셋 공유 시 동일 조건 유지 여부를 확인하세요.`,
+          `[${item.nameKo}] CC-BY-SA-4.0 파생 3D 소재 공유 시 동일 조건 유지 여부를 확인하세요.`,
         );
       }
     }
@@ -308,10 +308,10 @@ export function evaluateRightsBomCommercialReadiness(
   const rightsBomManifestDigest = `bom-v1:${entries.length}:${entries.map((e) => `${e.assetId}:${e.license}`).join("|")}`;
 
   const summaryKo = !commercialPublishAllowed
-    ? `Rights BOM 차단 (${blockerReasonsKo.length}건): 상용 연재 불가 에셋 포함`
+    ? `Rights BOM 차단 (${blockerReasonsKo.length}건): 상용 연재 불가 소재 포함`
     : autoAttributionCreditsKo.length > 0
-      ? `Rights BOM 상용 출판 가능 (${entries.length}개 에셋 검증 · 자동 크레딧 ${autoAttributionCreditsKo.length}건 생성)`
-      : `Rights BOM 상용 출판 클린 통과 (${entries.length}개 에셋 무제한 상용 호환)`;
+      ? `Rights BOM 상용 출판 가능 (${entries.length}개 소재 검증 · 자동 크레딧 ${autoAttributionCreditsKo.length}건 생성)`
+      : `Rights BOM 상용 출판 클린 통과 (${entries.length}개 소재 무제한 상용 호환)`;
 
   return {
     commercialPublishAllowed,

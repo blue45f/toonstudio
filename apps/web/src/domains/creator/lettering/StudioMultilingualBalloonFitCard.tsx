@@ -310,8 +310,8 @@ export function StudioMultilingualBalloonFitCard({
           <ShieldAlert size={13} aria-hidden="true" className="mt-0.5 shrink-0" />
           <span>
             {report.currentFontBelowMobileFloor
-              ? `현재 폰트(${report.fontSizePx}px)가 390px 모바일에서 ${report.currentMobileFontPx}px로 작습니다. 캔버스 폰트를 최소 ${report.minCanvasFontSizeForMobilePx}px 이상으로 유지하세요.`
-              : `390px 모바일 가독성 하한(${report.mobileMinReadableFontPx}px) 보호가 ${report.guardedLocaleCount}개 언어에서 작동했습니다. 추가 폰트 축소 대신 말풍선 높이를 최소 ${report.maxRequiredExpandPx}px 넓히세요.`}
+              ? `현재 폰트(${report.fontSizePx}px)가 390px 모바일에서 ${report.currentMobileFontPx}px로 작아요. 캔버스 폰트를 최소 ${report.minCanvasFontSizeForMobilePx}px 이상으로 유지하세요.`
+              : `390px 모바일 가독성 하한(${report.mobileMinReadableFontPx}px) 보호가 ${report.guardedLocaleCount}개 언어에서 작동했어요. 추가 폰트 축소 대신 말풍선 높이를 최소 ${report.maxRequiredExpandPx}px 넓히세요.`}
           </span>
         </p>
       ) : null}

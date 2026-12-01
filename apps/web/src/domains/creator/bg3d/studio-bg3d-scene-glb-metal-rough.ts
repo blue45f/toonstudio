@@ -82,10 +82,10 @@ class PackingFailure extends Error {
 }
 function fail(code: StudioBg3dSceneGlbMetalRoughFailure["code"], reason: StudioBg3dSceneGlbMetalRoughReason): never {
   throw new PackingFailure({ ok: false, code, reason,
-    messageKo: code === "aborted" ? "표면 재질 채널 저장을 취소했습니다."
-      : code === "budget-exceeded" ? "원본 해상도의 재질 채널을 합칠 추가 메모리 예산이 부족합니다."
-      : code === "invalid-capture" ? "재질 채널의 원본 캡처 정보를 확인하지 못했습니다."
-      : "재질 채널을 같은 UV·색·샘플링 설정으로 정확하게 합칠 수 없습니다." });
+    messageKo: code === "aborted" ? "표면 재질 채널 저장을 취소했어요."
+      : code === "budget-exceeded" ? "원본 해상도의 재질 채널을 합칠 추가 메모리 예산이 부족해요."
+      : code === "invalid-capture" ? "재질 채널의 원본 캡처 정보를 확인하지 못했어요."
+      : "재질 채널을 같은 UV, 색, 샘플링 설정으로 정확하게 합칠 수 없어요." });
 }
 function active(signal: AbortSignal): void { if (signal.aborted) fail("aborted", "signal-aborted"); }
 const WRAPS = new Set<number>([ClampToEdgeWrapping, RepeatWrapping, MirroredRepeatWrapping]);

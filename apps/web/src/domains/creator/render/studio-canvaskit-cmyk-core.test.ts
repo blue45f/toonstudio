@@ -399,7 +399,7 @@ describe("색역 리포트", () => {
     expect(report.entries).toHaveLength(3);
     expect(report.outOfGamutCount).toBe(1);
     expect(report.worst?.id).toBe("형광 초록");
-    expect(report.summary).toContain("색역을 벗어납니다");
+    expect(report.summary).toContain("색역을 벗어나요");
     expect(report.disclosure).toBe(PROFILE_DISCLOSURE);
   });
 

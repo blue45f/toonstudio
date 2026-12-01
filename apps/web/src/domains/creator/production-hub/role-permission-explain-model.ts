@@ -27,14 +27,14 @@ export interface RolePermissionExplanation {
 const WORKSPACE_EXPLANATIONS: Record<TeamWorkspaceRole, RolePermissionExplanation> = {
   owner: {
     label: { ko: "소유자", en: "Owner" },
-    summary: { ko: "이 팀을 만든 사람이에요. 팀 운영의 모든 권한을 가집니다.", en: "You created this team and hold every team-management right." },
+    summary: { ko: "이 팀을 만든 사람이에요. 팀 운영의 모든 권한을 가져요.", en: "You created this team and hold every team-management right." },
     can: [
       { ko: "팀 이름 바꾸기, 구성원 초대·제외, 역할 변경", en: "Rename the team, invite or remove members, change roles" },
       { ko: "관리자 초대와 소유권 이전", en: "Invite admins and transfer ownership" },
       { ko: "작품 연결·해제와 사용량 확인", en: "Link or unlink projects and check usage" },
     ],
     cannot: [
-      { ko: "팀 연결만으로 작품 소유권이 넘어오지는 않아요 — 작품 권한은 작품별로 따로 움직입니다", en: "Linking a team never moves project ownership — project access is granted per project" },
+      { ko: "팀 연결만으로 작품 소유권이 넘어오지는 않아요. 작품 권한은 작품별로 따로 움직여요", en: "Linking a team never moves project ownership — project access is granted per project" },
     ],
   },
   admin: {
@@ -47,7 +47,7 @@ const WORKSPACE_EXPLANATIONS: Record<TeamWorkspaceRole, RolePermissionExplanatio
     ],
     cannot: [
       { ko: "다른 관리자를 초대하거나 소유권을 이전하는 건 소유자만 할 수 있어요", en: "Only the owner can invite another admin or transfer ownership" },
-      { ko: "팀 소속만으로 원고가 열리지는 않아요 — 작품 권한은 작품별로 따로 받아요", en: "Team membership alone doesn't open manuscripts — project access is granted per project" },
+      { ko: "팀 소속만으로 원고가 열리지는 않아요. 작품 권한은 작품별로 따로 받아요", en: "Team membership alone doesn't open manuscripts — project access is granted per project" },
     ],
   },
   member: {
@@ -58,8 +58,8 @@ const WORKSPACE_EXPLANATIONS: Record<TeamWorkspaceRole, RolePermissionExplanatio
       { ko: "작품 권한을 받으면 그 작품의 원고 편집·검토 참여", en: "Once given project access, edit and review that project's pages" },
     ],
     cannot: [
-      { ko: "사람 초대·구성원 관리·팀 설정 변경은 소유자·관리자만 할 수 있어요", en: "Only the owner and admins can invite people, manage members, or change team settings" },
-      { ko: "팀 소속만으로 원고가 열리지는 않아요 — 작품 권한은 작품별로 따로 받아요", en: "Team membership alone doesn't open manuscripts — project access is granted per project" },
+      { ko: "사람 초대, 구성원 관리, 팀 설정 변경은 소유자·관리자만 할 수 있어요", en: "Only the owner and admins can invite people, manage members, or change team settings" },
+      { ko: "팀 소속만으로 원고가 열리지는 않아요. 작품 권한은 작품별로 따로 받아요", en: "Team membership alone doesn't open manuscripts — project access is granted per project" },
     ],
   },
   guest: {
@@ -132,7 +132,7 @@ const PROJECT_EXPLANATIONS: Record<StudioTeamRole, RolePermissionExplanation> = 
     summary: { ko: "공유된 원고를 읽기만 하는 사람이에요.", en: "You can only read the shared pages." },
     can: [{ ko: "공유 원고 읽기", en: "Read the shared pages" }],
     cannot: [
-      { ko: "댓글·편집·게시는 할 수 없어요", en: "You can't comment, edit, or publish" },
+      { ko: "댓글, 편집, 게시는 할 수 없어요", en: "You can't comment, edit, or publish" },
     ],
   },
 };
@@ -193,7 +193,7 @@ export function permissionBlockNotice(
     case "invite-member":
       return {
         title: { ko: "사람 초대는 관리자만 할 수 있어요", en: "Only managers can invite people" },
-        reason: { ko: "초대와 구성원 관리는 팀 소유자·관리자의 권한이에요. 지금 내 역할로는 초대 버튼이 보이지 않습니다.", en: "Invites and member management belong to the team owner and admins, so the invite button isn't shown for your role." },
+        reason: { ko: "초대와 구성원 관리는 팀 소유자·관리자의 권한이에요. 지금 내 역할로는 초대 버튼이 보이지 않아요.", en: "Invites and member management belong to the team owner and admins, so the invite button isn't shown for your role." },
         requestGuide: { ko: "소유자나 관리자에게 초대를 부탁하거나, 내 역할을 관리자로 올려 달라고 요청하세요. 누가 관리자인지 사람·권한 화면에서 확인할 수 있어요.", en: "Ask the owner or an admin to send the invite, or to raise your role to admin. You can see who the managers are under People & access." },
         requestHref: TEAM_PEOPLE_HREF,
         requestLinkLabel: { ko: "사람·권한에서 관리자 확인", en: "See managers in People & access" },
@@ -233,16 +233,16 @@ export function permissionBlockNotice(
     case "publish-work":
       return {
         title: { ko: "게시는 소유자만 할 수 있어요", en: "Only the owner can publish" },
-        reason: { ko: "게시 상태 변경은 작품 소유자의 권한으로 고정돼 있어요. 관리자에게도 열려 있지 않습니다.", en: "Changing publish state is reserved for the work's owner — it isn't open to admins either." },
+        reason: { ko: "게시 상태 변경은 작품 소유자의 권한으로 고정돼 있어요. 관리자에게도 열려 있지 않아요.", en: "Changing publish state is reserved for the work's owner — it isn't open to admins either." },
         requestGuide: { ko: "게시 준비가 끝나면 소유자에게 게시를 요청하세요. 검수 승인이 끝나 있어야 게시할 수 있어요.", en: "When everything is ready, ask the owner to publish. Review approval must be complete first." },
         requestHref: null,
         requestLinkLabel: null,
       };
     case "project-access":
       return {
-        title: { ko: "이 작품에 대한 권한이 아직 없어요", en: "You don't have access to this work yet" },
-        reason: { ko: "팀에 합류해도 작품 원고는 자동으로 열리지 않아요. 작품 권한은 팀 소속과 별도로 받아야 합니다.", en: "Joining a team doesn't open a work's pages automatically. Project access is granted separately from team membership." },
-        requestGuide: { ko: "초대한 관리자나 작품 소유자에게 이 작품의 권한을 요청하세요. 권한을 받으면 이 화면에서 바로 열립니다.", en: "Ask the inviting manager or the work's owner for access to this work. Once granted, it opens right here." },
+        title: { ko: "이 작품 권한이 아직 없어요", en: "You don't have access to this work yet" },
+        reason: { ko: "팀에 합류해도 작품 원고는 자동으로 열리지 않아요. 작품 권한은 팀 소속과 별도로 받아야 해요.", en: "Joining a team doesn't open a work's pages automatically. Project access is granted separately from team membership." },
+        requestGuide: { ko: "초대한 관리자나 작품 소유자에게 이 작품의 권한을 요청하세요. 권한을 받으면 이 화면에서 바로 열려요.", en: "Ask the inviting manager or the work's owner for access to this work. Once granted, it opens right here." },
         requestHref: TEAM_PEOPLE_HREF,
         requestLinkLabel: { ko: "사람·권한 열기", en: "Open People & access" },
       };

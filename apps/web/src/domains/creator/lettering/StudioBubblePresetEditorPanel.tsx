@@ -267,7 +267,7 @@ export function StudioBubblePresetEditorPanel({
           ))}
         </div>
         <p className="text-[0.58rem] text-fg-3">
-          선택 에셋:{" "}
+          선택 소재:{" "}
           <strong data-testid="ggumtoon-selected-tpl-src" className="text-fg-2">
             {filteredTemplates.find((t) => t.id === selectedTemplateId)?.src ??
               "/bubbles/bubble-57.png"}

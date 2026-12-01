@@ -34,7 +34,7 @@ const STUDIO_VIRTUAL_SPACE_APP_REGISTRY: readonly StudioVirtualSpaceApp[] = [
     id: "conte-template-pack",
     name: ["콘티 템플릿 팩", "Storyboard Template Pack"],
     description: [
-      "콘티 컷 구성 템플릿 목록을 제공합니다. 컷 분할 전 빠르게 골라 쓰세요.",
+      "콘티 컷 구성 템플릿 목록을 제공해요. 컷 분할 전 빠르게 골라 쓰세요.",
       "Provides storyboard panel layout templates. Pick one before splitting your cuts.",
     ],
     icon: "conte",
@@ -44,7 +44,7 @@ const STUDIO_VIRTUAL_SPACE_APP_REGISTRY: readonly StudioVirtualSpaceApp[] = [
     id: "drawing-quiz",
     name: ["작화 퀴즈", "Drawing Quiz"],
     description: [
-      "작화 기초 객관식 퀴즈를 출제하고 바로 채점합니다.",
+      "작화 기초 객관식 퀴즈를 출제하고 바로 채점해요.",
       "Serves drawing-fundamentals multiple-choice quizzes and grades them instantly.",
     ],
     icon: "quiz",
@@ -54,7 +54,7 @@ const STUDIO_VIRTUAL_SPACE_APP_REGISTRY: readonly StudioVirtualSpaceApp[] = [
     id: "pose-challenge",
     name: ["포즈 챌린지", "Pose Challenge"],
     description: [
-      "포즈 주제를 뽑고 제한 시간 안에 그려보는 챌린지입니다.",
+      "포즈 주제를 뽑고 제한 시간 안에 그려보는 챌린지예요.",
       "Draw a random pose prompt against the clock.",
     ],
     icon: "pose",
@@ -344,6 +344,6 @@ export function drawPosePrompt(seed: number = Date.now()): StudioVirtualSpacePos
   const random = mulberry32(seed);
   const index = Math.min(Math.floor(random() * prompts.length), prompts.length - 1);
   const picked = prompts[index];
-  if (!picked) throw new Error("포즈 주제 목록이 비어 있습니다.");
+  if (!picked) throw new Error("포즈 주제 목록이 비어 있어요.");
   return picked;
 }

@@ -250,7 +250,7 @@ export function runGenToonStoryToComicPipeline(
   const beatLines = [
     sentences[0] ?? `${protagonistName}이(가) 낯선 공간에 들어서며 주변을 살핀다.`,
     sentences[1] ?? `${protagonistName}이(가) ${primaryProp}을(를) 쥐고 한 걸음 다가선다.`,
-    sentences[2] ?? "(침묵 리액션 — 눈빛이 흔들리며 숨을 고른다)",
+    sentences[2] ?? "(침묵 리액션: 눈빛이 흔들리며 숨을 고른다)",
     sentences[3] ?? `"이제 진짜 시작이야." ${protagonistName}이(가) 결심을 굳힌다.`,
   ];
 

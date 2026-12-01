@@ -125,8 +125,8 @@ const DUAL_BRUSH_BLEND_MODE_LABELS: Record<StudioBrushDualBrushBlendMode, string
 };
 
 const DUAL_BRUSH_BLEND_MODE_HINTS: Record<StudioBrushDualBrushBlendMode, string> = {
-  multiply: "2차 팁의 어두운 부분이 1차 팁을 깎아 질감을 만듭니다",
-  screen: "2차 팁의 밝은 부분이 1차 팁 커버리지를 밝게 넓힙니다",
+  multiply: "2차 팁의 어두운 부분이 1차 팁을 깎아 질감을 만들어요",
+  screen: "2차 팁의 밝은 부분이 1차 팁 커버리지를 밝게 넓혀요",
 };
 
 export interface StudioBrushDualTipSectionProps {
@@ -160,11 +160,11 @@ export function StudioBrushDualTipSection({
     <div className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-semibold text-fg-2">듀얼 브러시</span>
-        <span className="text-xs text-fg-3">간격·산포는 1차 브러시를 따릅니다</span>
+        <span className="text-xs text-fg-3">간격·산포는 1차 브러시를 따라요</span>
       </div>
       <ToggleRow
         label="듀얼 브러시 사용"
-        description="2차 팁 텍스처가 1차 팁을 도장 텍스처 합성 시점에 변조합니다"
+        description="2차 팁 텍스처가 1차 팁을 도장 텍스처 합성 시점에 변조해요"
         checked={dualBrush.enabled}
         onChange={(enabled) => update({ enabled })}
       />
@@ -173,7 +173,7 @@ export function StudioBrushDualTipSection({
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-fg-2">2차 팁</span>
-              <span className="text-xs text-fg-3">선택하면 2차 사용자 PNG가 해제됩니다</span>
+              <span className="text-xs text-fg-3">선택하면 2차 사용자 PNG가 해제돼요</span>
             </div>
             <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
               {STUDIO_BRUSH_TIP_SHAPE_IDS.map((shapeId) => {

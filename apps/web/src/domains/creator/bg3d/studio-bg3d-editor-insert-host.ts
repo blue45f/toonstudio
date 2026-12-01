@@ -329,7 +329,7 @@ export function attachStudioBg3dEditorInsertHost(h: Record<string, any>) {
   async function handleInsert() {
     if (placementActive || placementSessionRef?.current?.phase === "preview") return;
     if (h.sceneBaseDocument.output.sixPassLt && h.sixPassLtUnavailableReason) { setError(h.sixPassLtUnavailableReason); return; }
-    if (h.sceneBaseDocument.output.sixPassLt && (customModels.length > 0)) { setError("6패스 묶음 v1은 기본 도형 장면만 저장할 수 있습니다. 외부 모델 원본 보관은 아직 지원하지 않습니다."); return; }
+    if (h.sceneBaseDocument.output.sixPassLt && (customModels.length > 0)) { setError("6패스 묶음 v1은 기본 도형 장면만 저장할 수 있어요. 외부 모델 원본 보관은 아직 지원하지 않아요."); return; }
     if (
       captureInFlightRef.current || isCapturing ||
       destructiveMutationGuardRef.current.blocksClose
@@ -348,7 +348,7 @@ export function attachStudioBg3dEditorInsertHost(h: Record<string, any>) {
           ? "연결된 3D 캐릭터 중 불러오지 못한 모델이 있어 합성을 중단했어요. 캐릭터 레이어의 모델 파일을 확인해 주세요."
           : hasPendingSharedCharacter
             ? "연결된 3D 캐릭터를 모두 불러온 뒤 합성할 수 있어요."
-            : "3D 장면 복원과 모델 렌더 준비를 모두 마친 뒤 추가할 수 있습니다.",
+            : "3D 장면 복원과 모델 렌더 준비를 모두 마친 뒤 추가할 수 있어요.",
       );
       return;
     }
@@ -358,7 +358,7 @@ export function attachStudioBg3dEditorInsertHost(h: Record<string, any>) {
     }
     const currentCapture = captureRef.current;
     if (!currentCapture.adapter) {
-      setError("캡처할 3D 장면이 아직 준비되지 않았습니다.");
+      setError("캡처할 3D 장면이 아직 준비되지 않았어요.");
       return;
     }
     const session = modalAssetSessionRef.current;
@@ -384,7 +384,7 @@ export function attachStudioBg3dEditorInsertHost(h: Record<string, any>) {
       baseDocument: currentBaseDocument,
     });
     if (!adaptation.ok) {
-      setError("현재 장면이 안전 예산을 초과해 추가를 시작하지 않았습니다. 장면을 나누거나 일부 오브젝트를 정리해 주세요.");
+      setError("현재 장면이 안전 예산을 초과해 추가를 시작하지 않았어요. 장면을 나누거나 일부 오브젝트를 정리해 주세요.");
       return;
     }
     const adapted = adaptation.value;
@@ -400,7 +400,7 @@ export function attachStudioBg3dEditorInsertHost(h: Record<string, any>) {
       adapted.counts.emittedPrimitives !== primitives.length ||
       adapted.counts.emittedCustomModels !== customModels.length
     ) {
-      setError("장면 원본을 손실 없이 저장할 수 없어 추가를 중단했습니다. 문제가 있는 도형이나 모델을 확인해 주세요.");
+      setError("장면 원본을 손실 없이 저장할 수 없어 추가를 중단했어요. 문제가 있는 도형이나 모델을 확인해 주세요.");
       return;
     }
     const sharedCharacterAuthorityResult = acquireSharedCharacterCaptureAuthority();
@@ -481,7 +481,7 @@ export function attachStudioBg3dEditorInsertHost(h: Record<string, any>) {
       });
       if (!captureAdapter) {
         if (isInsertCurrent()) {
-          setError("캡처할 단일 3D 시점을 준비하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+          setError("캡처할 단일 3D 시점을 준비하지 못했어요. 잠시 후 다시 시도해 주세요.");
         }
         return;
       }
@@ -540,7 +540,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
         throw new Error("LT capture frame could not be applied to the live camera.");
       }
       const pinnedCut = ltSettingsSnapshot.sixPassLt && adapted.document.pinnedVersionedCut?.source.linkedVrm ? adapted.document.pinnedVersionedCut : undefined;
-      if (pinnedCut && !h.frozenCut) throw new Error("고정한 배우의 원본을 불러온 뒤 6패스를 만들 수 있습니다.");
+      if (pinnedCut && !h.frozenCut) throw new Error("고정한 배우의 원본을 불러온 뒤 6패스를 만들 수 있어요.");
       const captured = await captureStudioBg3dRaster(captureAdapter, {
         width: captureSize.width,
         height: captureSize.height,
@@ -576,7 +576,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
       );
       if (!isInsertCurrent() || captureAdapterIsStale()) return;
       if (rendered.layers.length === 0) {
-        setError("현재 LT 설정에서는 보이는 선화나 톤이 만들어지지 않습니다. 선화 또는 톤을 켜 주세요.");
+        setError("현재 LT 설정에서는 보이는 선화나 톤이 만들어지지 않아요. 선화 또는 톤을 켜 주세요.");
         return;
       }
       if (
@@ -713,7 +713,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
       });
       if (accepted === false) {
         setError(
-          "편집 문서가 변경되었거나 현재 페이지에 삽입할 수 없습니다. 3D 창을 닫고 페이지 잠금·선택 상태를 확인한 뒤 다시 열어 주세요."
+          "편집 문서가 변경되었거나 현재 페이지에 삽입할 수 없어요. 3D 창을 닫고 페이지 잠금·선택 상태를 확인한 뒤 다시 열어 주세요."
         );
         return;
       }
@@ -740,7 +740,7 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
         const supersededByNewInsert = ltInsertAbortRef.current !== null &&
           ltInsertAbortRef.current !== insertController;
         if (!supersededByNewInsert && isModalAssetSessionCurrent(session)) {
-          setError("장면·선택 또는 출력 설정이 변경되어 LT 변환을 취소했습니다. 최신 상태에서 다시 추가해 주세요.");
+          setError("장면·선택 또는 출력 설정이 변경되어 LT 변환을 취소했어요. 최신 상태에서 다시 추가해 주세요.");
         }
         return;
       }
@@ -749,24 +749,24 @@ const captureSize = resolveStudioBg3dLtCaptureSize({
         setError(insertFailure.message);
       } else if (insertPhase === "magic-object-id") {
         setError(
-          "선택 객체를 같은 프레임에서 안전하게 분리하지 못했습니다. 원근 카메라·단색 배경·선택 상태를 확인하고 다시 시도해 주세요.",
+          "선택 객체를 같은 프레임에서 안전하게 분리하지 못했어요. 원근 카메라·단색 배경·선택 상태를 확인하고 다시 시도해 주세요.",
         );
       } else if (insertPhase === "magic-png") {
         setError(
-          "선택 객체 마스크를 안전한 PNG로 만들지 못했습니다. 출력 해상도를 낮추거나 브라우저 그래픽 상태를 확인해 주세요.",
+          "선택 객체 마스크를 안전한 PNG로 만들지 못했어요. 출력 해상도를 낮추거나 브라우저 그래픽 상태를 확인해 주세요.",
         );
       } else if (insertFailure instanceof StudioBg3dLtRenderWorkerError) {
         setError(
           insertFailure.code === "worker-unavailable"
-            ? "이 브라우저에서 LT 백그라운드 작업을 시작할 수 없고 현재 출력은 안전한 즉시 변환 한도를 넘습니다. 출력 해상도를 낮춰 다시 시도해 주세요."
+            ? "이 브라우저에서 LT 백그라운드 작업을 시작할 수 없고 현재 출력은 안전한 즉시 변환 한도를 넘어요. 출력 해상도를 낮춰 다시 시도해 주세요."
             : insertFailure.code === "timeout"
-              ? "LT 변환 시간이 제한을 초과했습니다. 출력 해상도나 선화 정밀도를 낮춰 다시 시도해 주세요."
-              : "LT 처리 작업을 안전하게 완료하지 못했습니다. 잠시 후 다시 시도하거나 출력 해상도를 낮춰 주세요.",
+              ? "LT 변환 시간이 제한을 초과했어요. 출력 해상도나 선화 정밀도를 낮춰 다시 시도해 주세요."
+              : "LT 처리 작업을 안전하게 완료하지 못했어요. 잠시 후 다시 시도하거나 출력 해상도를 낮춰 주세요.",
         );
       } else if (insertFailure instanceof Error && insertFailure.name === "TimeoutError") {
-        setError("3D 장면 캡처 시간이 제한을 초과했습니다. 출력 해상도를 낮추고 다시 시도해 주세요.");
+        setError("3D 장면 캡처 시간이 제한을 초과했어요. 출력 해상도를 낮추고 다시 시도해 주세요.");
       } else {
-        setError("3D 장면을 LT 레이어로 변환하지 못했습니다. 출력 해상도와 브라우저 그래픽 상태를 확인해 주세요.");
+        setError("3D 장면을 LT 레이어로 변환하지 못했어요. 출력 해상도와 브라우저 그래픽 상태를 확인해 주세요.");
       }
     } finally {
       const ownsCurrentInsert =

@@ -833,7 +833,7 @@ export async function runStudioPageSavePipeline(
     }
 
     if (!canApplyStudioMutation(saveMutationTicket, { allowDuringSave: true })) {
-      setError(frozenStatus6Text("studio.frozenStatus6.pageSave.changedDuringSave", "저장 요청 중 원고가 바뀌어 현재 로컬 변경을 유지했습니다. 내용을 확인한 뒤 다시 저장해 주세요."));
+      setError(frozenStatus6Text("studio.frozenStatus6.pageSave.changedDuringSave", "저장 요청 중 원고가 바뀌어 현재 로컬 변경을 유지했어요. 내용을 확인한 뒤 다시 저장해 주세요."));
       return;
     }
 
@@ -916,7 +916,7 @@ export async function runStudioPageSavePipeline(
                 : current
             );
             if (fresh.access !== "edit") {
-              message = frozenStatus6Text("studio.frozenStatus6.pageSave.teamPermissionChanged", "팀 편집 권한이 변경되어 서버 저장을 중단했습니다. 로컬 변경은 내보낸 뒤 소유자에게 전달해 주세요.");
+              message = frozenStatus6Text("studio.frozenStatus6.pageSave.teamPermissionChanged", "팀 편집 권한이 변경되어 서버 저장을 중단했어요. 로컬 변경은 내보낸 뒤 소유자에게 전달해 주세요.");
             }
           }
         } catch {
@@ -937,7 +937,7 @@ export async function runStudioPageSavePipeline(
                   }
                 : current
             );
-            message = frozenStatus6Text("studio.frozenStatus6.pageSave.teamPermissionUnknown", "팀 권한을 확인하지 못해 안전하게 읽기 전용으로 전환했습니다. 로컬 변경을 내보낸 뒤 다시 접속해 주세요.");
+            message = frozenStatus6Text("studio.frozenStatus6.pageSave.teamPermissionUnknown", "팀 권한을 확인하지 못해 안전하게 읽기 전용으로 전환했어요. 로컬 변경을 내보낸 뒤 다시 접속해 주세요.");
           }
         }
       }
@@ -956,7 +956,7 @@ export async function runStudioPageSavePipeline(
         });
       } catch {
         if (saveScopeStillCurrent()) {
-          setError(frozenStatus6Text("studio.frozenStatus6.pageSave.cleanupIncomplete", "저장은 중단했지만 업로드된 3D pass 정리를 완료하지 못했습니다. 다음 저장에서 같은 영수증으로 다시 확인해 주세요."));
+          setError(frozenStatus6Text("studio.frozenStatus6.pageSave.cleanupIncomplete", "저장은 중단했지만 업로드된 3D pass 정리를 완료하지 못했어요. 다음 저장에서 같은 영수증으로 다시 확인해 주세요."));
         }
       }
     }

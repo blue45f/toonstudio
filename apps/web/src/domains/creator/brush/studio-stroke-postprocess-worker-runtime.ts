@@ -12,9 +12,9 @@ import {
 } from "./studio-stroke-postprocess-worker-protocol";
 
 function failureMessageFor(code: StudioStrokePostprocessWorkerFailureCode): string {
-  if (code === "budget-exceeded") return "획 후보정 입력이 Worker 안전 예산을 초과했습니다.";
-  if (code === "invalid-request") return "획 후보정 Worker 요청 프로토콜이 올바르지 않습니다.";
-  return "획 후보정 Worker 실행에 실패했습니다.";
+  if (code === "budget-exceeded") return "획 후보정 입력이 Worker 안전 예산을 초과했어요.";
+  if (code === "invalid-request") return "획 후보정 Worker 요청 프로토콜이 올바르지 않아요.";
+  return "획 후보정 Worker 실행에 실패했어요.";
 }
 
 export function createStudioStrokePostprocessWorkerFailure(
@@ -69,7 +69,7 @@ export function executeStudioStrokePostprocessWorkerRequest(
         request.requestId,
         request.generationId,
         "execution-failed",
-        new Error("획 후보정 Worker 결과 길이가 입력과 일치하지 않습니다."),
+        new Error("획 후보정 Worker 결과 길이가 입력과 일치하지 않아요."),
       );
     }
     const response: StudioStrokePostprocessWorkerSuccessMessage = {

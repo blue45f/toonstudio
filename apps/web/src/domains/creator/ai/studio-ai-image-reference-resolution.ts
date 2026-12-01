@@ -92,7 +92,7 @@ export function resolveStudioAiImageReferences(
       missing.push({
         referenceId: reference.id,
         role: reference.role,
-        label: reference.label ?? requestedId ?? "삭제된 참조 에셋",
+        label: reference.label ?? requestedId ?? "삭제된 참조 소재",
       });
       continue;
     }

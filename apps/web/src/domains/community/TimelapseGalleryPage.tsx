@@ -189,7 +189,7 @@ export function TimelapseGalleryPage() {
 
         {!hydrated && clips.length === 0 ? (
           <p role="status" className="mt-6 text-sm text-fg-2">
-            {b("클립을 불러오는 중입니다…", "Loading clips…")}
+            {b("클립을 불러오는 중이에요…", "Loading clips…")}
           </p>
         ) : shown.length === 0 ? (
           <ActionableEmptyState

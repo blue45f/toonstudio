@@ -47,7 +47,7 @@ export interface MaterialHubResultsProps {
 
 function errorMessage(bt: Translate, code: HubErrorCode | null): string {
   switch (code) {
-    case "rate_limited": return bt("요청이 많습니다. 1분 뒤에 다시 시도하세요.", "Too many requests. Try again in a minute.");
+    case "rate_limited": return bt("요청이 많아요. 1분 뒤에 다시 시도하세요.", "Too many requests. Try again in a minute.");
     case "timeout": return bt("응답이 늦어 중단했어요. 다시 시도하세요.", "The provider answered too slowly. Try again.");
     case "format": return bt("응답의 형식을 확인하지 못했어요. 다시 시도하거나 공식 사이트를 이용하세요.", "The response could not be verified. Try again or use the official site.");
     case "network": return bt("네트워크 오류로 불러오지 못했어요. 연결을 확인하고 다시 시도하세요.", "A network error stopped the request. Check your connection and try again.");
@@ -57,8 +57,8 @@ function errorMessage(bt: Translate, code: HubErrorCode | null): string {
 
 const MARKET_KIND_LABEL: Readonly<Record<MaterialMarketKind, readonly [string, string]>> = {
   template: ["템플릿", "Templates"],
-  asset: ["2D 에셋", "2D assets"],
-  "3d-asset": ["3D 에셋", "3D assets"],
+  asset: ["2D 소재", "2D assets"],
+  "3d-asset": ["3D 소재", "3D assets"],
   "3d-preset": ["3D 프리셋", "3D presets"],
   brush: ["브러시", "Brushes"],
   palette: ["팔레트", "Palettes"],

@@ -14,7 +14,7 @@ export const BLENDER_FANTASY_WEAPON_PRESETS: readonly BlenderFantasyWeaponPreset
       nameKo: "제국 황실 성검 아우레올 (대검)",
       categoryKo: "양손 성검·대검",
       descriptionKo:
-        "검신 중앙 고대 룬 각인 발광과 크로스 가드 보석 굴절, `ChildOf` 오른손/등집 스왑 제약을 갖춘 주인공 시그니처 성검입니다.",
+        "검신 중앙 고대 룬 각인 발광과 크로스 가드 보석 굴절, `ChildOf` 오른손/등집 스왑 제약을 갖춘 주인공 시그니처 성검이에요.",
       bladeCount: 1,
       baseLengthMeters: 1.65,
       defaultSocket: "right-hand",
@@ -31,7 +31,7 @@ export const BLENDER_FANTASY_WEAPON_PRESETS: readonly BlenderFantasyWeaponPreset
       nameKo: "천검 12궁 어검술 (부유 검진)",
       categoryKo: "어검술·마법 부유 무기",
       descriptionKo:
-        "공전 궤도와 표적 조준 설정을 결합한 12자루 영체 검 연출 프리셋입니다.",
+        "공전 궤도와 표적 조준 설정을 결합한 12자루 영체 검 연출 프리셋이에요.",
       bladeCount: 12,
       baseLengthMeters: 1.25,
       defaultSocket: "floating-halo-orbit",
@@ -52,7 +52,7 @@ export const BLENDER_FANTASY_WEAPON_PRESETS: readonly BlenderFantasyWeaponPreset
       nameKo: "대마법사 개기일식 아케인 스태프",
       categoryKo: "마법 스태프·오브",
       descriptionKo:
-        "상단 부유 마력 수정 코어와 3중 천체 링이 `ActionConstraint` 영창 단계에 따라 확장·발광하는 대마법사용 지팡이입니다.",
+        "상단 부유 마력 수정 코어와 3중 천체 링이 `ActionConstraint` 영창 단계에 따라 확장·발광하는 대마법사용 지팡이예요.",
       bladeCount: 3,
       baseLengthMeters: 1.9,
       defaultSocket: "right-hand",
@@ -73,7 +73,7 @@ export const BLENDER_FANTASY_WEAPON_PRESETS: readonly BlenderFantasyWeaponPreset
       nameKo: "심연 사슬 쌍검 (네온 검기)",
       categoryKo: "암살자·사슬 쌍검",
       descriptionKo:
-        "양손 소켓에 장착되며 진명 개방 시 마젠타·시안 이중 검기 트레일이 길게 뻗어 나가는 다크 판타지 쌍검입니다.",
+        "양손 소켓에 장착되며 진명 개방 시 마젠타·시안 이중 검기 트레일이 길게 뻗어 나가는 다크 판타지 쌍검이에요.",
       bladeCount: 2,
       baseLengthMeters: 1.05,
       defaultSocket: "left-hand",
@@ -94,7 +94,7 @@ export const BLENDER_FANTASY_WEAPON_PRESETS: readonly BlenderFantasyWeaponPreset
       nameKo: "드래곤 슬레이어 용혈 할버드",
       categoryKo: "중장 폴암·창",
       descriptionKo:
-        "거대 몬스터 토벌용 장병기로, 도끼날의 용혈 크랙 이미션과 묵직한 황금·흑철 4단 셀 셰이딩이 적용됩니다.",
+        "거대 몬스터 토벌용 장병기로, 도끼날의 용혈 크랙 이미션과 묵직한 황금·흑철 4단 셀 셰이딩이 적용돼요.",
       bladeCount: 1,
       baseLengthMeters: 2.45,
       defaultSocket: "right-hand",
@@ -118,7 +118,7 @@ export const BLENDER_FANTASY_MONSTER_PRESETS: readonly BlenderFantasyMonsterPres
       nameKo: "고대 재앙룡 이그니스 (4족+양날개+꼬리)",
       speciesClassKo: "고룡종·레이드 보스",
       descriptionKo:
-        "전족·후족 4다리 지형 접지 IK와 거대 막질 날개 2쌍, 채찍형 꼬리 체인을 `iTaSC` 야코비안으로 동시 제어하는 판타지 웹툰 대표 보스입니다.",
+        "전족·후족 4다리 지형 접지 IK와 거대 막질 날개 2쌍, 채찍형 꼬리 체인을 `iTaSC` 야코비안으로 동시 제어하는 판타지 웹툰 대표 보스예요.",
       scaleMeters: 8.5,
       nprShaderPresetId: "dragon-obsidian-scale-npr",
       coreAuraColorHex: "#ff4d00",
@@ -187,7 +187,7 @@ export const BLENDER_FANTASY_MONSTER_PRESETS: readonly BlenderFantasyMonsterPres
       nameKo: "심연 아라크네 여왕거미 (다족류 IK)",
       speciesClassKo: "절지 마수·던전 지배자",
       descriptionKo:
-        "다족류 보행 다리 체인과 폴벡터 무릎 높이 제약으로 계단·바위 지형 위에서도 자연스러운 접지를 유지합니다.",
+        "다족류 보행 다리 체인과 폴벡터 무릎 높이 제약으로 계단·바위 지형 위에서도 자연스러운 접지를 유지해요.",
       scaleMeters: 4.6,
       nprShaderPresetId: "cursed-dark-blade-aura",
       coreAuraColorHex: "#9b5de5",
@@ -245,7 +245,7 @@ export const BLENDER_FANTASY_MONSTER_PRESETS: readonly BlenderFantasyMonsterPres
       nameKo: "고대 유적 거신병 룬 골렘",
       speciesClassKo: "마도 병기·성채 수호자",
       descriptionKo:
-        "`KDL::RotLimitConstraint`로 중량감 있는 석재 관절 가동 범위를 제한하고 코어 마력석을 중심으로 부유 팔다리를 제어합니다.",
+        "`KDL::RotLimitConstraint`로 중량감 있는 석재 관절 가동 범위를 제한하고 코어 마력석을 중심으로 부유 팔다리를 제어해요.",
       scaleMeters: 7.2,
       nprShaderPresetId: "paladin-gilded-plate-toon",
       coreAuraColorHex: "#00f5d4",
@@ -303,7 +303,7 @@ export const BLENDER_FANTASY_MONSTER_PRESETS: readonly BlenderFantasyMonsterPres
       nameKo: "심해 레비아탄·크라켄 촉수 군체",
       speciesClassKo: "심해 마수·다중 촉수",
       descriptionKo:
-        "다관절 유연 체인 IK로 함선이나 성벽을 휘감는 거대 촉수들의 곡선 실루엣을 자동 생성합니다.",
+        "다관절 유연 체인 IK로 함선이나 성벽을 휘감는 거대 촉수들의 곡선 실루엣을 자동 생성해요.",
       scaleMeters: 6.8,
       nprShaderPresetId: "arcane-mana-crystal-gem",
       coreAuraColorHex: "#00bbf9",
@@ -357,7 +357,7 @@ export const BLENDER_FANTASY_CROWD_PRESETS: readonly BlenderFantasyCrowdPreset[]
       nameKo: "왕국 성기사단 대열 행군 (방진)",
       categoryKo: "기사단 출정·대군 행렬",
       descriptionKo:
-        "격자·열 배치와 선두 추종 설정을 조합한 대규모 군단 진군 프리셋입니다.",
+        "격자·열 배치와 선두 추종 설정을 조합한 대규모 군단 진군 프리셋이에요.",
       distributionMode: "PHALANX_RANKS",
       defaultAgentCount: 120,
       areaWidthMeters: 28,
@@ -380,7 +380,7 @@ export const BLENDER_FANTASY_CROWD_PRESETS: readonly BlenderFantasyCrowdPreset[]
       nameKo: "던전 브레이크 몬스터 웨이브 (군체 돌격)",
       categoryKo: "몬스터 스웜·수성전",
       descriptionKo:
-        "포아송 디스크 스웜 분포와 `BoidRuleGoal` + `BoidRuleAvoid` 규칙으로 마법 결계 폭탄 지점을 회피하며 몰려오는 몬스터 대군을 시뮬레이션합니다.",
+        "포아송 디스크 스웜 분포와 `BoidRuleGoal` + `BoidRuleAvoid` 규칙으로 마법 결계 폭탄 지점을 회피하며 몰려오는 몬스터 대군을 시뮬레이션해요.",
       distributionMode: "POISSON_SWARM",
       defaultAgentCount: 180,
       areaWidthMeters: 42,
@@ -403,7 +403,7 @@ export const BLENDER_FANTASY_CROWD_PRESETS: readonly BlenderFantasyCrowdPreset[]
       nameKo: "성채 공성전 양군 전면 격돌",
       categoryKo: "대전쟁·클라이맥스 전투",
       descriptionKo:
-        "`BoidRuleFight` 전선 교전 상태머신으로 아군 기사단과 적군 마족 군단이 중앙 전선에서 맞부딪히는 블록버스터 전쟁 씬을 생성합니다.",
+        "`BoidRuleFight` 전선 교전 상태머신으로 아군 기사단과 적군 마족 군단이 중앙 전선에서 맞부딪히는 블록버스터 전쟁 씬을 생성해요.",
       distributionMode: "TWO_FACTION_CLASH",
       defaultAgentCount: 240,
       areaWidthMeters: 50,
@@ -426,7 +426,7 @@ export const BLENDER_FANTASY_CROWD_PRESETS: readonly BlenderFantasyCrowdPreset[]
       nameKo: "제국 황도 대광장 시민·모험가 군중",
       categoryKo: "판타지 도시·길드 광장",
       descriptionKo:
-        "황금각 동심원 분포와 3단계 카메라 거리별 LOD 인스턴싱으로 판타지 수도 광장의 활기찬 인파를 프레임 저하 없이 배치합니다.",
+        "황금각 동심원 분포와 3단계 카메라 거리별 LOD 인스턴싱으로 판타지 수도 광장의 활기찬 인파를 프레임 저하 없이 배치해요.",
       distributionMode: "PLAZA_RINGS",
       defaultAgentCount: 96,
       areaWidthMeters: 34,

@@ -494,7 +494,7 @@ export const INITIAL_SHOTGRID_NOTES: readonly ShotGridRetakeNote[] = [
     resolvedInVersionId: "sg-ver-2",
     cutNumber: 14,
     authorName: "김현준 메인 PD",
-    body: "14컷 매화검기 코어 발광이 약합니다. 검끝 백색 코어와 꽃잎 잔상 레이어를 분리해 주세요.",
+    body: "14컷 매화검기 코어 발광이 약해요. 검끝 백색 코어와 꽃잎 잔상 레이어를 분리해 주세요.",
     status: "verified",
   },
   {
@@ -512,7 +512,7 @@ export const INITIAL_SHOTGRID_NOTES: readonly ShotGridRetakeNote[] = [
     resolvedInVersionId: "sg-ver-3",
     cutNumber: 42,
     authorName: "김현준 메인 PD",
-    body: "42컷 검기 폭발 광량이 과해 청명 표정이 묻힙니다. 얼굴 주변 채도를 낮춰 시선을 집중시켜 주세요.",
+    body: "42컷 검기 폭발 광량이 과해 청명 표정이 묻혀요. 얼굴 주변 채도를 낮춰 시선을 집중시켜 주세요.",
     status: "addressed",
   },
 ];

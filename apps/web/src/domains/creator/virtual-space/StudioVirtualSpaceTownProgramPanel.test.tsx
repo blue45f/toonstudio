@@ -184,7 +184,7 @@ describe("StudioVirtualSpaceTownProgramPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "방송 시작" }));
     fireEvent.click(screen.getByRole("button", { name: "발표자 화면 전체화면" }));
     expect(screen.getByRole("button", { name: "전체화면 끝내기" })).toBeTruthy();
-    expect(screen.getByText("브라우저 전체화면 API가 없어 화면 안에서 크게 표시합니다.")).toBeTruthy();
+    expect(screen.getByText("브라우저 전체화면 API가 없어 화면 안에서 크게 표시해요.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "전체화면 끝내기" }));
     expect(screen.getByRole("button", { name: "발표자 화면 전체화면" })).toBeTruthy();
   });

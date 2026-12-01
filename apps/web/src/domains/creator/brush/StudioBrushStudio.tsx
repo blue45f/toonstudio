@@ -231,7 +231,7 @@ function DynamicsRequiredNotice({
     >
       <p className="font-semibold text-fg">코어·자연매체 브러시 통합 편집 모드</p>
       <p className="mt-1 text-fg-3 text-pretty">
-        현재 브러시에서도 필압·테이퍼·듀얼 팁·물성 설정을 바로 조정할 수 있습니다. 입자 도장 프리셋으로 전환하려면 아래 버튼을 누르세요.
+        현재 브러시에서도 필압·테이퍼·듀얼 팁·물성 설정을 바로 조정할 수 있어요. 입자 도장 프리셋으로 전환하려면 아래 버튼을 누르세요.
       </p>
       <button
         type="button"
@@ -334,7 +334,7 @@ export function StudioBrushTipImportControls({
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-fg">내 PNG 펜촉</p>
           <p id={descriptionId} className="mt-0.5 text-xs leading-relaxed text-fg-3 text-pretty">
-            4MB·4,096px 이하 PNG를 최대 64×64 알파로 축소합니다. 투명 배경과 흑백 마스크를 모두 자동 인식합니다.
+            4MB·4,096px 이하 PNG를 최대 64×64 알파로 축소해요. 투명 배경과 흑백 마스크를 모두 자동 인식해요.
           </p>
         </div>
       </div>
@@ -648,8 +648,8 @@ export function StudioBrushStudio({
         setRestoreSession({
           status: "unavailable",
           message: currentSnapshot.sourcePresetId
-            ? frozenStatus5Text("studio.frozenStatus5.brushStudio.restoreGuidance", "가져온 브러시는 저장된 브러시 라이브러리에서 다시 적용해 원본 설정으로 돌아갈 수 있습니다.")
-            : frozenStatus5Text("studio.frozenStatus5.brushStudio.restoreProfileNotFound", "이 브러시의 검증된 기본 프로필을 찾지 못했습니다."),
+            ? frozenStatus5Text("studio.frozenStatus5.brushStudio.restoreGuidance", "가져온 브러시는 저장된 브러시 라이브러리에서 다시 적용해 원본 설정으로 돌아갈 수 있어요.")
+            : frozenStatus5Text("studio.frozenStatus5.brushStudio.restoreProfileNotFound", "이 브러시의 검증된 기본 프로필을 찾지 못했어요."),
         });
         return;
       }
@@ -663,7 +663,7 @@ export function StudioBrushStudio({
       if (restoreRequestRef.current !== requestId) return;
       setRestoreSession({
         status: "unavailable",
-        message: frozenStatus5Text("studio.frozenStatus5.brushStudio.restoreLoadFailed", "기본 프로필을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."),
+        message: frozenStatus5Text("studio.frozenStatus5.brushStudio.restoreLoadFailed", "기본 프로필을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."),
       });
     } finally {
       if (restoreRequestRef.current === requestId) setRestoreLoading(false);
@@ -732,7 +732,7 @@ export function StudioBrushStudio({
     <div className="space-y-3">
       <StudioSectionHeader
         title="빠른 설정"
-        description="필압·속도·기울기·회전 입력을 조합한 시작 프리셋입니다."
+        description="필압·속도·기울기·회전 입력을 조합한 시작 프리셋이에요."
       />
       <div className="grid gap-2 md:grid-cols-3">
         {STUDIO_BRUSH_DYNAMICS_PRESETS.map((preset) => {
@@ -767,14 +767,14 @@ export function StudioBrushStudio({
         })}
       </div>
       <div className="rounded-xl border border-line bg-card/45 px-3 py-2.5 text-xs leading-relaxed text-fg-3 text-pretty">
-        설정을 조정하면 자동으로 사용자 지정 상태가 됩니다. 원본 프리셋은 언제든 다시 고를 수 있습니다.
+        설정을 조정하면 자동으로 사용자 지정 상태가 돼요. 원본 프리셋은 언제든 다시 고를 수 있어요.
       </div>
     </div>
   ) : category === "response" ? (
     <div className="space-y-2.5">
       <StudioSectionHeader
         title="압력 반응과 도포량"
-        description={`${studioBrushListedScopeSummaryKo()}에서 필압·불투명도·유량·물성을 일관되게 조정합니다.`}
+        description={`${studioBrushListedScopeSummaryKo()}에서 필압·불투명도·유량·물성을 일관되게 조정해요.`}
       />
       <RangeRow
         label="가벼운 필압의 굵기"
@@ -840,7 +840,7 @@ export function StudioBrushStudio({
         max={1}
         step={0.02}
         display={`${Math.round(settings.flow.base * 100)}%`}
-        hint="한 도장마다 쌓이는 색의 양이며, 획 투명도와 함께 최종 농도를 결정합니다."
+        hint="한 도장마다 쌓이는 색의 양이며, 획 투명도와 함께 최종 농도를 결정해요."
         onChange={(base) => onSettingsChange(updateStudioBrushDynamicsPropertyBase(settings, "flow", base))}
       />
       {unifiedMediaSection}
@@ -851,7 +851,7 @@ export function StudioBrushStudio({
     <div className="space-y-2.5">
       <StudioSectionHeader
         title="도장 간격과 테이퍼"
-        description="줌이 아니라 실제 촉 지름에 비례해 일정한 간격과 끝단 감쇠를 유지합니다."
+        description="줌이 아니라 실제 촉 지름에 비례해 일정한 간격과 끝단 감쇠를 유지해요."
       />
       <RangeRow
         label="도장 간격"
@@ -871,12 +871,12 @@ export function StudioBrushStudio({
         max={0.75}
         step={0.01}
         display={`${Math.round((settings.width.jitter?.mode === "multiply" ? settings.width.jitter.amount : 0) * 100)}%`}
-        hint="같은 획은 다시 열어도 똑같이 재현됩니다."
+        hint="같은 획은 다시 열어도 똑같이 재현돼요."
         onChange={(amount) => onSettingsChange(updateStudioBrushDynamicsJitter(settings, "width", amount))}
       />
       <ToggleRow
         label="시작·끝 테이퍼"
-        description="획의 양 끝을 펜촉처럼 가늘게 만듭니다"
+        description="획의 양 끝을 펜촉처럼 가늘게 만들어요"
         checked={settings.taper.enabled}
         onChange={(enabled) => onSettingsChange(updateStudioBrushDynamicsTaper(settings, { enabled }))}
       />
@@ -930,7 +930,7 @@ export function StudioBrushStudio({
         <div className="space-y-2.5 rounded-xl border border-line bg-card/45 p-3">
           <div>
             <h3 className="text-sm font-bold text-fg">캘리그래피 펜촉</h3>
-            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">캘리그래피 획의 전용 촉 기울기와 각도입니다.</p>
+            <p className="mt-0.5 text-xs leading-relaxed text-fg-3">캘리그래피 획의 전용 촉 기울기와 각도예요.</p>
           </div>
           <ToggleRow
             label="스타일러스 기울기"
@@ -960,7 +960,7 @@ export function StudioBrushStudio({
       ) : null}
       <StudioSectionHeader
         title="펜촉 텍스처"
-        description="내 PNG 또는 기본 촉을 간격·산포 경로에 적용합니다. 원형도가 낮을수록 각도 변화가 선명합니다."
+        description="내 PNG 또는 기본 촉을 간격·산포 경로에 적용해요. 원형도가 낮을수록 각도 변화가 선명해요."
       />
       <StudioBrushTipImportControls
         tip={settings.tip}
@@ -970,7 +970,7 @@ export function StudioBrushStudio({
       <div>
         <div className="mb-1.5 flex items-center justify-between gap-2">
           <span className="text-xs font-semibold text-fg-2">기본 펜촉</span>
-          <span className="text-xs text-fg-3">선택하면 사용자 PNG가 해제됩니다</span>
+          <span className="text-xs text-fg-3">선택하면 사용자 PNG가 해제돼요</span>
         </div>
         <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
           {STUDIO_BRUSH_TIP_SHAPE_IDS.map((shapeId) => {
@@ -1147,7 +1147,7 @@ export function StudioBrushStudio({
     <div>
       <StudioSectionHeader
         title="전역 입력 보정"
-        description="장치 입력을 먼저 보정한 뒤, 브러시별 크기·불투명도·도장 반응을 적용합니다."
+        description="장치 입력을 먼저 보정한 뒤, 브러시별 크기·불투명도·도장 반응을 적용해요."
       />
       <StudioBrushInputControls
         density="touch"
@@ -1171,7 +1171,7 @@ export function StudioBrushStudio({
         ))}
       </div>
       <p className="mt-2 text-xs leading-relaxed text-fg-3 text-pretty">
-        센서 지원은 브라우저와 펜 모델에 따라 다릅니다. 지원되지 않는 입력도 다른 기기에서 쓸 브러시 설정으로 저장할 수 있습니다.
+        센서 지원은 브라우저와 펜 모델에 따라 달라요. 지원되지 않는 입력도 다른 기기에서 쓸 브러시 설정으로 저장할 수 있어요.
       </p>
     </div>
   );
@@ -1188,7 +1188,7 @@ export function StudioBrushStudio({
               {restoreSession.transaction.profile.sourceName} 기본값으로 복원할까요?
             </p>
             <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-              {restoreSession.transaction.summary} · 현재 색상과 브러시 선택은 유지됩니다.
+              {restoreSession.transaction.summary} · 현재 색상과 브러시 선택은 유지돼요.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:flex">
@@ -1218,7 +1218,7 @@ export function StudioBrushStudio({
         <div className="flex min-h-11 items-center gap-3">
           <CheckCircle2 size={17} className="shrink-0 text-good" aria-hidden />
           <p className="min-w-0 flex-1 text-xs text-fg-2">
-            {restoreSession.transaction.changes.length}개 설정을 복원했습니다.
+            {restoreSession.transaction.changes.length}개 설정을 복원했어요.
           </p>
           <button
             type="button"
@@ -1267,7 +1267,7 @@ export function StudioBrushStudio({
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-fg-2">선택 브러시 전체 설정</p>
             <p className="mt-0.5 text-xs leading-relaxed text-fg-3">
-              굵기·불투명도·필압·보정·촉을 함께 복원하며 현재 색상은 유지합니다.
+              굵기·불투명도·필압·보정·촉을 함께 복원하며 현재 색상은 유지해요.
             </p>
           </div>
           <button
@@ -1431,7 +1431,7 @@ export function StudioBrushStudio({
                   <RotateCw size={14} className="text-accent" aria-hidden /> 재현 가능한 획
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-fg-3">
-                  산포와 무작위 질감은 획 ID로 고정되어 다시 열기, SVG 내보내기, 협업 재생에서도 같은 모양을 유지합니다.
+                  산포와 무작위 질감은 획 ID로 고정되어 다시 열기, SVG 내보내기, 협업 재생에서도 같은 모양을 유지해요.
                 </p>
               </div>
             </div>

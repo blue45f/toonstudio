@@ -334,16 +334,16 @@ function extractAggregateTriageItems(
         ? resubSummary.note
         : status === "resubmitted"
           ? bt(
-              `이전 버전 대비 수정 제출된 ${submission.revisionRef.revision}차 본입니다. 대상 컷에서 바로 비교·판정하세요.`,
+              `이전 버전 대비 수정 제출된 ${submission.revisionRef.revision}차 본이에요. 대상 컷에서 바로 비교·판정하세요.`,
               `Resubmitted revision ${submission.revisionRef.revision}; inspect and decide directly on the target cut.`,
             )
           : status === "changes-requested"
             ? bt(
-                "검수 수정요청이 기록된 제출본입니다. 대상 컷 수정 후 새 리비전을 재제출하세요.",
+                "검수 수정요청이 기록된 제출본이에요. 대상 컷 수정 후 새 리비전을 재제출하세요.",
                 "Changes were requested on this submission. Update the target cut and resubmit a new revision.",
               )
             : bt(
-                "초안 제출본의 필수 검수 승인을 기다리고 있습니다.",
+                "초안 제출본의 필수 검수 승인을 기다리고 있어요.",
                 "Waiting for required review sign-off on this submission.",
               );
 

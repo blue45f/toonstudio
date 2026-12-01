@@ -68,7 +68,7 @@ export const ARCHITECTURE_ZONES: readonly ArchitectureZone[] = [
     x: 892,
     width: 296,
     boxes: [
-      { id: "core", title: t("Render · Core API", "Render · Core API"), lines: [t("NestJS 11 · Socket.IO", "NestJS 11 · Socket.IO"), t("인증·권한·원장", "Auth · permissions · ledger")], x: 912, y: 98, width: 256, height: 150 },
+      { id: "core", title: t("Render · Core API", "Render · Core API"), lines: [t("NestJS 11 · Socket.IO", "NestJS 11 · Socket.IO"), t("인증, 권한, 원장", "Auth · permissions · ledger")], x: 912, y: 98, width: 256, height: 150 },
       // 운영 원장은 Supabase PostgreSQL이고 Neon은 legacy 보존이다(docs/operations/canonical-database-topology.md, 기준일 2026-09-29).
       { id: "db", title: t("PostgreSQL (Supabase)", "PostgreSQL (Supabase)"), lines: [t("Drizzle · 마이그레이션 원장", "Drizzle · migration ledger"), t("Neon은 legacy 보존", "Neon kept as legacy")], x: 912, y: 276, width: 256, height: 92 },
       { id: "files", title: t("비공개 파일 저장소", "Private file storage"), lines: [t("R2 · B2 · Supabase", "R2 · B2 · Supabase")], x: 912, y: 390, width: 256, height: 92 },
@@ -83,7 +83,7 @@ export const ARCHITECTURE_LIST_NOTES: readonly LocalizedText[] = [
     "Connections: browser → Cloudflare (HTTPS) → Core API · browser ↔ Durable Objects (WSS) · Core API → PostgreSQL and file storage · voice and video connect browser to browser over WebRTC and are never stored on servers.",
   ),
   t(
-    "모노레포 실제 구성(apps 6 · packages 13): 앱은 web·admin-web·api·mobile·desktop-sync·brush-lab, 패키지는 contracts·core·play-core·product-tour-film과 studio 접두사 9개(brush-platform·command-registry·engine-registry·engine-skia·engine-thorvg·engine-vello·format-gateway·hokusai-wasm·project-model)입니다. 위 도식은 이 중 web 앱이 실행될 때의 런타임 경계만 그린 것입니다.",
+    "모노레포 실제 구성(apps 6 · packages 13): 앱은 web, admin-web, api, mobile, desktop-sync, brush-lab, 패키지는 contracts, core, play-core, product-tour-film과 studio 접두사 9개(brush-platform, command-registry, engine-registry, engine-skia, engine-thorvg, engine-vello, format-gateway, hokusai-wasm, project-model)입니다. 위 도식은 이 중 web 앱이 실행될 때의 런타임 경계만 그린 것입니다.",
     "Actual monorepo layout (6 apps · 13 packages): apps are web, admin-web, api, mobile, desktop-sync and brush-lab; packages are contracts, core, play-core, product-tour-film and nine studio-prefixed packages (brush-platform, command-registry, engine-registry, engine-skia, engine-thorvg, engine-vello, format-gateway, hokusai-wasm, project-model). The diagram above draws only the runtime boundaries of the web app.",
   ),
 ];

@@ -144,7 +144,7 @@ describe("CreateGalleryPage", () => {
     expect(within(shortcuts).getByRole("link", { name: "창작 챌린지" }).getAttribute("href")).toBe("/showcase/challenges");
     expect(within(shortcuts).getByRole("link", { name: "승인본 전시" }).getAttribute("href")).toBe("/showcase/reviews");
     // 예시 아트는 실제 게시 작품과 구분된다고 밝힌다.
-    expect(within(hero).getByText(/실제 게시 작품과 구분됩니다/u)).toBeTruthy();
+    expect(within(hero).getByText(/실제 게시 작품과 구분돼요/u)).toBeTruthy();
   });
 
   it("작품 유형 필터는 이름 있는 묶음이고, 팔로잉 탭에서는 정렬·필터를 숨긴다", async () => {
@@ -222,7 +222,7 @@ describe("CreateGalleryPage", () => {
   it("조건에 맞는 작품이 없으면 필터 초기화와 만들기 행동을 안내한다", async () => {
     creatorClient.listWorks.mockResolvedValue([]);
     renderGallery("/showcase?content=process");
-    expect(await screen.findByText("조건에 맞는 창작물이 아직 없습니다.")).toBeTruthy();
+    expect(await screen.findByText("조건에 맞는 창작물이 아직 없어요.")).toBeTruthy();
     const clearButtons = screen.getAllByRole("button", { name: "필터 모두 지우기" });
     expect(clearButtons.length).toBeGreaterThanOrEqual(1);
     expect(screen.getByRole("link", { name: "창작 스튜디오로 만들기" }).getAttribute("href")).toBe("/studio");
@@ -253,7 +253,7 @@ describe("CreateGalleryPage", () => {
 
   it("로그인하지 않으면 시리즈 만들기 진입을 보이지 않는다", async () => {
     renderGallery("/showcase?tab=series");
-    await screen.findByText("아직 연재 시리즈가 없습니다.");
+    await screen.findByText("아직 연재 시리즈가 없어요.");
     expect(screen.queryByRole("button", { name: "연재 시작 마법사" })).toBeNull();
     expect(screen.queryByRole("button", { name: "새 시리즈 만들기" })).toBeNull();
   });

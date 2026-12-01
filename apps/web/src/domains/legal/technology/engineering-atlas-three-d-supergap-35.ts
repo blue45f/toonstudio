@@ -13,10 +13,10 @@ export const THREE_D_SUPERGAP_35_CARDS: readonly EngineeringAtlasEntry[] = [
     id: "supergap-mesh-healer-webcam-vrm-3dgs-relight",
     category: "three-d",
     name: "Mesh Topology Healer · Webcam 52 ARKit · 3DGS SH Relight",
-    title: t("3D 메시 자동 힐러 · 웹캠 52 ARKit VRM · 3DGS 기수정렬/리라이팅", "3D mesh healer, webcam 52 ARKit VRM & 3DGS radix/SH relight"),
+    title: t("3D 메시 자동 힐러, 웹캠 52 ARKit VRM, 3DGS 기수 정렬과 리라이팅", "3D mesh healer, webcam 52 ARKit VRM & 3DGS radix/SH relight"),
     status: "experimental",
     tagline: t(
-      "결함 0 수밀 메시 치유(1.01ms), 웹캠 52 ARKit VRM 미러링, 3DGS 기수 정렬(5.57ms)과 SH 리라이팅을 구현했습니다.",
+      "결함 0 수밀 메시 치유 1.01ms, 웹캠 52 ARKit VRM 미러링, 3DGS 기수 정렬 5.57ms와 SH 리라이팅을 구현했습니다.",
       "Delivers 0-defect watertight mesh healing (1.01 ms), webcam 52-ARKit VRM mirroring, 5.57 ms 3DGS radix sort & SH relight.",
     ),
     background: [
@@ -29,7 +29,7 @@ export const THREE_D_SUPERGAP_35_CARDS: readonly EngineeringAtlasEntry[] = [
         "healMeshTopologyAndNormals welds duplicates, drops degenerate faces, unifies winding, caps holes and recomputes normals in 1.01 ms down to 0 defects and +1.0 watertight volume. WebcamVrmExpressionPoseSolver maps webcam landmarks to 52 ARKit blendshapes and upper-body poses with 60 fps smoothing and instant cut-freeze snapshots.",
       ),
       t(
-        "WebGpu3dgsSplatSorter(subms-audioworklet-ring-and-3dgs-bridge.ts)는 4,096개 3D Gaussian Splat 을 16/32비트 기수(Radix) 정렬로 5.57ms 만에 뒤→앞 깊이 순으로 정렬하고 셀·잉크·스크린톤 NPR WGSL(WGSL_3DGS_NPR_COMPOSITE)로 합성합니다. relight3dgsSceneSh(sh-3dgs-relight-weather.ts)는 구면조화함수(SH L0/L1) 계수를 새벽·정오·노을·야간 프리셋으로 재조명하고 깊이 인식 안개·비·눈 파티클을 얹습니다.",
+        "WebGpu3dgsSplatSorter(subms-audioworklet-ring-and-3dgs-bridge.ts)는 4,096개 3D Gaussian Splat을 16/32비트 기수(Radix) 정렬로 5.57ms 만에 뒤→앞 깊이 순으로 정렬하고 셀, 잉크, 스크린톤 NPR WGSL(WGSL_3DGS_NPR_COMPOSITE)로 합성합니다. relight3dgsSceneSh(sh-3dgs-relight-weather.ts)는 구면조화함수(SH L0/L1) 계수를 새벽, 정오, 노을, 야간 프리셋으로 재조명하고 깊이 인식 안개, 비, 눈 파티클을 얹습니다.",
         "WebGpu3dgsSplatSorter sorts 4,096 3D Gaussian Splats back-to-front via 16/32-bit radix sort in 5.57 ms for cel/ink/screentone NPR WGSL compositing. relight3dgsSceneSh transforms spherical-harmonics L0/L1 bands across dawn, noon, sunset and night presets with depth-aware fog, rain and snow passes.",
       ),
       t(
@@ -132,7 +132,7 @@ export const THREE_D_SUPERGAP_35_CARDS: readonly EngineeringAtlasEntry[] = [
           ["}"],
         ]),
         explain: t(
-          "실제 healMeshTopologyAndNormals 는 중복 정점 용접과 구멍 봉합 뒤 부호 있는 부피가 음수이면 전체 삼각형 와인딩을 일괄 반전해 외향 수밀 솔리드(+1.0)를 보장합니다.",
+          "실제 healMeshTopologyAndNormals는 중복 정점 용접과 구멍 봉합 뒤 부호 있는 부피가 음수이면 전체 삼각형 와인딩을 일괄 반전해 외향 수밀 솔리드(+1.0)를 보장합니다.",
           "After welding duplicates and capping holes, healMeshTopologyAndNormals flips winding whenever signed volume is negative so outward watertight solids (+1.0) are guaranteed.",
         ),
         source: "apps/web/src/domains/creator/wasm64-creator-defense-healer/mesh-topology-healer.ts",
@@ -156,7 +156,7 @@ export const THREE_D_SUPERGAP_35_CARDS: readonly EngineeringAtlasEntry[] = [
     chapterIds: ["web-3d-engine", "virtual-studio-world-authority", "browser-local-compute"],
     talk: {
       pitch: t(
-        "깨진 3D 소품은 1.01ms 만에 결함 0·부피 +1.0 으로 자동 치유하고, 웹캠으로 52 ARKit VRM 표정을 바로 미러링하며, 3DGS 배경은 5.57ms 기수 정렬과 구면조화함수(SH) 시간대·날씨 리라이팅으로 웹툰 톤에 맞춥니다.",
+        "깨진 3D 소품은 1.01ms 만에 결함 0·부피 +1.0으로 자동 치유하고, 웹캠으로 52 ARKit VRM 표정을 바로 미러링하며, 3DGS 배경은 5.57ms 기수 정렬과 구면조화함수(SH) 시간대·날씨 리라이팅으로 웹툰 톤에 맞춥니다.",
         "Broken 3D props self-heal to 0 defects in 1.01 ms, webcams mirror 52-ARKit VRM poses with instant cut-freeze, and 3DGS scenes sort in 5.57 ms with spherical-harmonics time-of-day relighting.",
       ),
       analogy: t(
@@ -165,16 +165,16 @@ export const THREE_D_SUPERGAP_35_CARDS: readonly EngineeringAtlasEntry[] = [
       ),
       questions: [
         {
-          question: t("웹캠 영상이 외부 서버로 전송되나요?", "Is the webcam video sent to any external server?"),
+          question: t("웹캠 영상이 외부 서버로 전송됩니까?", "Is the webcam video sent to any external server?"),
           answer: t(
             "전송되지 않습니다. 브라우저 안에서 추출된 얼굴·상반신 랜드마크 좌표만 52개 ARKit 수치와 VRM 회전값으로 변환하며, 원할 때 숫자 스냅샷(컷 프리즈)만 저장합니다.",
             "Never. Only local facial and upper-body landmark coordinates are converted into 52 ARKit weights and VRM joint angles inside the browser.",
           ),
         },
         {
-          question: t("3DGS 리라이팅에서 relightStrength=0 을 주면 원본 색이 바뀌나요?", "Does setting relightStrength=0 alter original 3DGS colors?"),
+          question: t("3DGS 리라이팅에서 relightStrength=0을 주면 원본 색이 바뀝니까?", "Does setting relightStrength=0 alter original 3DGS colors?"),
           answer: t(
-            "날씨가 맑고 안개가 0일 때 relightStrength=0 은 입력 SH L0/L1 계수를 그대로 보존하도록 엣지 테스트로 검증했습니다.",
+            "날씨가 맑고 안개가 0일 때 relightStrength=0은 입력 SH L0/L1 계수를 그대로 보존하도록 엣지 테스트로 검증했습니다.",
             "Edge tests verify that relightStrength=0 with clear weather and zero fog preserves the input SH L0/L1 bands exactly.",
           ),
         },
@@ -203,7 +203,7 @@ export const THREE_D_SUPERGAP_35_CARDS: readonly EngineeringAtlasEntry[] = [
       },
       {
         value: "SH L0/L1 + 4 Presets",
-        label: t("3DGS 새벽·정오·노을·야간 SH 리라이팅 및 깊이 인식 날씨 패스", "3DGS dawn/noon/sunset/night SH relight & depth weather pass"),
+        label: t("3DGS 새벽, 정오, 노을, 야간 SH 리라이팅 및 깊이 인식 날씨 패스", "3DGS dawn/noon/sunset/night SH relight & depth weather pass"),
         source: "apps/web/src/domains/creator/wasm64-supergap-drawing-3d/sh-3dgs-relight-weather.ts",
       },
     ],
@@ -213,10 +213,10 @@ export const THREE_D_SUPERGAP_35_CARDS: readonly EngineeringAtlasEntry[] = [
     id: "supergap-pnp-camera-smear-gbuffer-instancing",
     category: "three-d",
     name: "PnP Camera · Bone Smear · G-Buffer 6-Layer · 5K Instancing",
-    title: t("2D→3D PnP 역산 · 본 스미어 · G-Buffer 6레이어 · 5K 인스턴싱", "2D→3D PnP camera, bone smear, G-Buffer 6-layer & 5K instancing"),
+    title: t("2D에서 3D로 PnP 역산, 본 스미어, G-Buffer 6레이어, 5K 인스턴싱", "2D→3D PnP camera, bone smear, G-Buffer 6-layer & 5K instancing"),
     status: "experimental",
     tagline: t(
-      "포비에이티드 75.38%·5,000 인스턴스 99.02% 배칭(4.74ms), <1ms PnP 역산, 본 스미어, G-Buffer 6레이어 샌드위치.",
+      "포비에이티드 75.38%, 인스턴스 5,000개 99.02% 배칭(4.74ms), 1ms 미만 PnP 역산, 본 스미어, G-Buffer 6레이어 샌드위치",
       "Foveated 75.38% & 5,000-instance 99.02% batching (4.74 ms), <1 ms PnP camera, bone smear & 6-layer G-Buffer sandwich.",
     ),
     background: [
@@ -225,15 +225,15 @@ export const THREE_D_SUPERGAP_35_CARDS: readonly EngineeringAtlasEntry[] = [
         "Eyeballing 3D camera perspective over 2D roughs breaks vanishing lines, manually masking characters to sandwich speech balloons between foreground and background eats hours, and thousands of 3D props trigger draw-call bottlenecks.",
       ),
       t(
-        "wasm64-foveated-haptic-narrative 의 foveated-instancing-and-haptic-brush.ts 는 시선·펜촉 중심 타일만 1×1 LOD 0 으로 먼저 그리는 포비에이티드 렌더링으로 셰이딩 작업을 75.38% 줄였고, 5,000개 3D 인스턴스를 64바이트 WebGPU 슬랩(WGSL_MULTI_INSTANCE_CULL_BATCH)으로 압축해 드로우콜을 99.02% 줄였습니다(4.74ms 실측).",
+        "wasm64-foveated-haptic-narrative의 foveated-instancing-and-haptic-brush.ts는 시선·펜촉 중심 타일만 1×1 LOD 0으로 먼저 그리는 포비에이티드 렌더링으로 셰이딩 작업을 75.38% 줄였고, 5,000개 3D 인스턴스를 64바이트 WebGPU 슬랩(WGSL_MULTI_INSTANCE_CULL_BATCH)으로 압축해 드로우콜을 99.02% 줄였습니다(4.74ms 실측).",
         "foveated-instancing-and-haptic-brush.ts prioritizes 1×1 LOD 0 tiles around gaze/pen focus for 75.38% shading reduction, and packs 5,000 3D instances into 64-byte WebGPU slabs (WGSL_MULTI_INSTANCE_CULL_BATCH) to cut draw calls by 99.02% in 4.74 ms.",
       ),
       t(
-        "wasm64-supergap-drawing-3d 의 camera-pnp-motion-smear.ts 와 webcam-vrm-3dgs-pnp-smear-split.ts 는 세 가지 웹툰 특화 3D 연출 커널(#7~#9)을 제공합니다. ① solveCameraFromVanishingGuides 는 2점·3점 러프 소실선에서 초점거리(24–135mm 클램프)·요/피치/롤·수평선을 1.0ms 미만으로 역산합니다. ② synthesizeMotionSmearAndSpeedlines 는 3D 본 모션 벡터로 스미어 잔상 쿼드와 방사 집중선을 자동 생성합니다.",
+        "wasm64-supergap-drawing-3d의 camera-pnp-motion-smear.ts와 webcam-vrm-3dgs-pnp-smear-split.ts는 세 가지 웹툰 특화 3D 연출 커널(#7~#9)을 제공합니다. ① solveCameraFromVanishingGuides는 2점·3점 러프 소실선에서 초점거리(24–135mm 클램프)·요/피치/롤·수평선을 1.0ms 미만으로 역산합니다. ② synthesizeMotionSmearAndSpeedlines는 3D 본 모션 벡터로 스미어 잔상 쿼드와 방사 집중선을 자동 생성합니다.",
         "camera-pnp-motion-smear.ts and webcam-vrm-3dgs-pnp-smear-split.ts add three webtoon-native 3D kernels (#7–#9): solveCameraFromVanishingGuides recovers 2/3-point focal length (clamped 24–135 mm), yaw/pitch/roll and horizon in <1.0 ms, while synthesizeMotionSmearAndSpeedlines extrudes 3D bone motion-vector smears and radial speedlines.",
       ),
       t(
-        "③ split3dGbufferIntoDepthLayers 는 3D G-Buffer Object-ID 와 깊이를 6개 RGBA 레이어로 분리해 2D 말풍선을 전경 캐릭터 뒤·배경 앞 슬롯에 자동 샌드위치 합성합니다. 현재 구현·실측 완료(Current): 포비에이티드 스케줄러, 5,000 인스턴스 배칭, PnP(<1ms), 스미어, G-Buffer 6레이어 모두 단위·엣지 테스트 검증 완료. 로드맵(Target): 본편 3D 배경 편집기 툴바 연결을 순차 진행합니다.",
+        "③ split3dGbufferIntoDepthLayers는 3D G-Buffer Object-ID와 깊이를 6개 RGBA 레이어로 분리해 2D 말풍선을 전경 캐릭터 뒤·배경 앞 슬롯에 자동 샌드위치 합성합니다. 현재 구현·실측 완료(Current): 포비에이티드 스케줄러, 5,000 인스턴스 배칭, PnP(<1ms), 스미어, G-Buffer 6레이어 모두 단위·엣지 테스트 검증 완료. 로드맵(Target): 본편 3D 배경 편집기 툴바 연결을 순차 진행합니다.",
         "split3dGbufferIntoDepthLayers splits 3D G-Buffer Object-IDs into 6 RGBA depth layers for automatic 2D speech-balloon sandwich compositing. Current vs Roadmap: all five kernels pass unit/edge tests; wiring into the 3D scene toolbar is staged.",
       ),
     ],
@@ -306,7 +306,7 @@ export const THREE_D_SUPERGAP_35_CARDS: readonly EngineeringAtlasEntry[] = [
       {
         feature: t("포비에이티드 타일 스케줄러 & 5,000 인스턴스 WebGPU 배칭", "Foveated tile scheduler & 5,000-instance WebGPU batcher"),
         role: t(
-          "시선·펜촉 동심원 타일 우선순위(75.38% 셰이딩 절감)와 64B 슬랩 5,000 인스턴스 배칭(99.02% 드로우콜 절감)을 수행합니다.",
+          "시선·펜촉 동심원 타일 우선순위(75.38% 셰이딩 절감)와 64B 슬랩 5,000 인스턴스 배칭(99.02% 드로우콜 절감)을 합니다.",
           "Schedules foveated concentric tiles (75.38% shading saved) and packs 5,000 64 B instances (99.02% fewer draw calls).",
         ),
         paths: [
@@ -337,7 +337,7 @@ export const THREE_D_SUPERGAP_35_CARDS: readonly EngineeringAtlasEntry[] = [
           ["}"],
         ]),
         explain: t(
-          "실제 solveCameraFromVanishingGuides 는 다수 소실선의 최소제곱 교차점에서 2점·3점 직교 조건으로 초점거리(24–135mm 클램프)와 요·피치·롤·수평선을 1ms 미만으로 복원합니다.",
+          "실제 solveCameraFromVanishingGuides는 다수 소실선의 최소제곱 교차점에서 2점·3점 직교 조건으로 초점거리(24–135mm 클램프)와 요, 피치, 롤, 수평선을 1ms 미만으로 복원합니다.",
           "The full solveCameraFromVanishingGuides solves least-squares vanishing points to recover 24–135 mm focal length, yaw/pitch/roll and horizon in under 1 ms.",
         ),
         source: "apps/web/src/domains/creator/wasm64-supergap-drawing-3d/camera-pnp-motion-smear.ts",
@@ -370,14 +370,14 @@ export const THREE_D_SUPERGAP_35_CARDS: readonly EngineeringAtlasEntry[] = [
       ),
       questions: [
         {
-          question: t("소실선이 평행하거나 극단적인 광각·망원 입력이 들어오면 카메라가 튀지 않나요?", "Does parallel or extreme vanishing-line input make the PnP camera explode?"),
+          question: t("소실선이 평행하거나 극단적인 광각·망원 입력이 들어오면 카메라가 튀지 않습니까?", "Does parallel or extreme vanishing-line input make the PnP camera explode?"),
           answer: t(
-            "평행선 특이점을 방어하고 초점거리를 실용 렌즈 구간인 24–135mm 로 클램프하는 엣지 테스트(50회 평균 <1ms)로 안정성을 확인했습니다.",
+            "평행선 특이점을 방어하고 초점거리를 실용 렌즈 구간인 24–135mm로 클램프하는 엣지 테스트(50회 평균 <1ms)로 안정성을 확인했습니다.",
             "Edge tests over 50 runs (<1 ms avg) verify parallel-line guards and focal-length clamping within [24, 135] mm.",
           ),
         },
         {
-          question: t("G-Buffer 6레이어에 미등록 오브젝트가 있으면 누락되나요?", "Are unregistered objects dropped during 6-layer G-Buffer splitting?"),
+          question: t("G-Buffer 6레이어에 미등록 오브젝트가 있으면 누락됩니까?", "Are unregistered objects dropped during 6-layer G-Buffer splitting?"),
           answer: t(
             "미등록 Object-ID 픽셀은 깊이 대역(depth-band)과 AO 그림자 폴백 레이어로 자동 분류해 누락 없이 합성되도록 엣지 테스트로 검증했습니다.",
             "Edge tests verify that unregistered Object-IDs fall back cleanly to depth-band and AO shadow layers without dropping pixels.",
@@ -385,7 +385,7 @@ export const THREE_D_SUPERGAP_35_CARDS: readonly EngineeringAtlasEntry[] = [
         },
       ],
       pitfall: t(
-        "4.74ms 배칭과 75.38% 셰이딩 절감은 5,000개 인스턴스·128px 포비얼 타일 기준 실측이며, 모바일 GPU 의 실제 프레임 시간은 텍스처 대역폭과 화면 해상도에 따라 달라집니다.",
+        "4.74ms 배칭과 75.38% 셰이딩 절감은 5,000개 인스턴스·128px 포비얼 타일 기준 실측이며, 모바일 GPU의 실제 프레임 시간은 텍스처 대역폭과 화면 해상도에 따라 달라집니다.",
         "The 4.74 ms batching and 75.38% shading metrics come from 5,000-instance / 128 px tile benchmarks; mobile GPU frame times still depend on bandwidth and resolution.",
       ),
     },

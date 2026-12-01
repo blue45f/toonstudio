@@ -185,7 +185,7 @@ export function ExplorePage() {
   const apiUrl = query ? `/api/explore?${query}` : "/api/explore";
   const rawResource = useApiResource<ExploreResponse>(
     apiUrl,
-    bt("탐색 데이터를 불러오지 못했습니다.", "Couldn't load the explore data."),
+    bt("탐색 데이터를 불러오지 못했어요.", "Couldn't load the explore data."),
   );
   const { data, loading, error, reload } = useLocalCatalogFallback(
     apiUrl,
@@ -288,7 +288,7 @@ export function ExplorePage() {
           <div role="search" aria-label={bt("현재 목록에서 찾기", "Filter this list")} className="explore-page-local-search">
             <Search size={16} aria-hidden="true" />
             <input ref={localQueryRef} type="search" value={localQuery} onChange={(event) => updateLocalQuery(event.target.value)} placeholder={bt("현재 목록에서 찾기", "Filter this list")} aria-label={bt("현재 목록에서 제목·작가·태그 찾기", "Filter this list by title, author or tag")} aria-describedby="explore-local-query-help" />
-            <span id="explore-local-query-help" className="sr-only">{bt("불러온 작품 목록만 좁힙니다. 전체 검색은 다른 찾는 방법의 바로 찾기를 이용하세요.", "Filters the loaded list only. For a full search, choose Search under Other ways to find titles.")}</span>
+            <span id="explore-local-query-help" className="sr-only">{bt("불러온 작품 목록만 좁혀요. 전체 검색은 다른 찾는 방법의 바로 찾기를 이용하세요.", "Filters the loaded list only. For a full search, choose Search under Other ways to find titles.")}</span>
             {localQuery.length > 0 && <button type="button" onClick={() => { updateLocalQuery(""); localQueryRef.current?.focus({ preventScroll: true }); }} aria-label={bt("검색어 지우기", "Clear search query")}><X size={16} aria-hidden="true" /></button>}
           </div>
           <div className="explore-page-compact-controls">
@@ -505,7 +505,7 @@ export function ExplorePage() {
           </div>
         ) : error ? (
           <ErrorState
-            title={bt("탐색 데이터를 불러오지 못했습니다.", "Couldn't load the explore data.")}
+            title={bt("탐색 데이터를 불러오지 못했어요.", "Couldn't load the explore data.")}
             message={error}
             onRetry={reload}
           />
@@ -620,7 +620,7 @@ export function ExplorePage() {
           <div className="explore-page-disclosure-body">
             <p className="text-sm leading-relaxed text-fg-2">
               {bt(
-                "조건으로 좁혀 보는 화면입니다. 장르·태그·유형별로 웹툰과 웹소설을 좁혀봅니다. 작품 카드에는 줄거리와 연재 상태가 함께 표시되어 무슨 작품인지 바로 판단할 수 있습니다. 어디서부터 볼지 모르겠다면",
+                "조건으로 좁혀 보는 화면이에요. 장르·태그·유형별로 웹툰과 웹소설을 좁혀봐요. 작품 카드에는 줄거리와 연재 상태가 함께 표시되어 무슨 작품인지 바로 판단할 수 있어요. 어디서부터 볼지 모르겠다면",
                 "Narrow things down by condition here. Filter webtoons and web novels by genre, tag, and type. Each card shows the synopsis and release status, so you can tell what a title is at a glance. Not sure where to start? Try",
               )}{" "}
               <Link href="/discover" className="font-semibold text-accent hover:underline">{bt("작품 탐색", "Discover titles")}</Link>

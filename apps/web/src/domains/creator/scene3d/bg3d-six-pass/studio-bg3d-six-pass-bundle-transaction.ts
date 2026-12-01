@@ -30,15 +30,15 @@ export function studioBg3dSixPassBundleOwner(pageId: string, bundleId: string, r
 function digest(bytes: Uint8Array): StudioBg3dSixPassContentHash { return `sha256:${sha256HexPortable(bytes)}`; }
 function pngBytes(source: string): Uint8Array {
   const prefix = "data:image/png;base64,";
-  if (!source.startsWith(prefix)) throw new Error("6패스 원본이 PNG data URL이 아닙니다.");
+  if (!source.startsWith(prefix)) throw new Error("6패스 원본이 PNG data URL이 아니에요.");
   const encoded = source.slice(prefix.length);
   if (!encoded || encoded.length > Math.ceil(STUDIO_BG3D_SIX_PASS_PNG_MAX_BYTES / 3) * 4 + 4
     || encoded.length % 4 !== 0 || /[^A-Za-z0-9+/=]/u.test(encoded)
     || (encoded.indexOf("=") >= 0 && encoded.indexOf("=") < encoded.length - (encoded.endsWith("==") ? 2 : 1))) {
-    throw new Error("6패스 PNG 인코딩이 손상되었거나 바이트 예산을 초과했습니다.");
+    throw new Error("6패스 PNG 인코딩이 손상되었거나 바이트 예산을 초과했어요.");
   }
   const binary = atob(encoded);
-  if (binary.length > STUDIO_BG3D_SIX_PASS_PNG_MAX_BYTES) throw new Error("6패스 PNG 바이트 예산을 초과했습니다.");
+  if (binary.length > STUDIO_BG3D_SIX_PASS_PNG_MAX_BYTES) throw new Error("6패스 PNG 바이트 예산을 초과했어요.");
   return Uint8Array.from(binary, (value) => value.charCodeAt(0));
 }
 
@@ -56,7 +56,7 @@ export function studioBg3dSixPassRetainedTip(revisions: readonly StudioBg3dSixPa
   if (!revisions.length) return null;
   const parents = new Set(revisions.map(({ parentRevisionId }) => parentRevisionId).filter((id) => id !== null));
   const tips = revisions.filter(({ renderRevisionId }) => !parents.has(renderRevisionId));
-  if (tips.length !== 1) throw new Error("6패스 보존 이력의 마지막 revision이 유일하지 않습니다. 분기 이력을 먼저 확인해 주세요.");
+  if (tips.length !== 1) throw new Error("6패스 보존 이력의 마지막 revision이 유일하지 않아요. 분기 이력을 먼저 확인해 주세요.");
   return tips[0] ?? null;
 }
 
@@ -75,10 +75,10 @@ export async function prepareStudioBg3dSixPassBundle(input: {
   readonly previousState?: StudioBg3dSixPassBundleState;
   readonly workVrmCut?: StudioBg3dSixPassWorkVrmCut;
 }): Promise<StudioBg3dSixPassPreparedBundle> {
-  if (input.authority.kind !== "opfs") throw new Error("6패스 묶음에는 영속 OPFS가 필요합니다.");
+  if (input.authority.kind !== "opfs") throw new Error("6패스 묶음에는 영속 OPFS가 필요해요.");
   const sceneText = serializeStudioBg3dSceneDocument(input.scene);
   if (!sceneText || input.scene.version !== 4 || !input.scene.output.sixPassLt || input.scene.attachments.length) {
-    throw new Error("6패스 묶음 v1은 원본 모델 첨부가 없는 정본 v4 장면을 지원합니다.");
+    throw new Error("6패스 묶음 v1은 원본 모델 첨부가 없는 정본 v4 장면을 지원해요.");
   }
   const previousState = input.previousState ? parseStudioBg3dSixPassBundleState(input.previousState) : undefined;
   const before = previousState?.bundles.find(({ bundleId }) => bundleId === input.bundleId);
@@ -91,7 +91,7 @@ export async function prepareStudioBg3dSixPassBundle(input: {
       && entry.bg3dLtBundleId === input.bundleId && entry.bg3dLtRole === role);
     const layer = candidates[0], element = members[0];
     if (candidates.length !== 1 || members.length !== 1 || !layer || !element || element.groupId !== input.groupId) {
-      throw new Error("6패스 묶음의 여섯 역할·요소·그룹 결박을 확인하지 못했습니다.");
+      throw new Error("6패스 묶음의 여섯 역할, 요소, 그룹 결박을 확인하지 못했어요.");
     }
     const bytes = pngBytes(layer.pngDataUrl);
     const artifact = { contentHash: digest(bytes), byteSize: bytes.byteLength, mimeType: "image/png" as const,
@@ -100,7 +100,7 @@ export async function prepareStudioBg3dSixPassBundle(input: {
     await decodeStudioBg3dSixPassPng(bytes, artifact.width, artifact.height);
     const stored = await input.authority.put(bytes, { mime: artifact.mimeType });
     const verified = await input.authority.get(artifact.contentHash, { verify: true });
-    if (stored.ref.hash !== artifact.contentHash || !verified) throw new Error("6패스 PNG의 CAS 영수증이 일치하지 않습니다.");
+    if (stored.ref.hash !== artifact.contentHash || !verified) throw new Error("6패스 PNG의 CAS 영수증이 일치하지 않아요.");
     verifyStudioBg3dSixPassArtifactBytes(artifact, verified);
     retainedHashes.push(artifact.contentHash);
     layers.push({ role, elementId: element.id, artifact, blendMode: element.blendMode ?? "normal",
@@ -129,19 +129,19 @@ export async function prepareStudioBg3dSixPassBundle(input: {
   verifyStudioBg3dSixPassArtifactBytes(scene, sceneBytes);
   const storedScene = await input.authority.put(sceneBytes, { mime: scene.mimeType });
   const verifiedScene = await input.authority.get(scene.contentHash, { verify: true });
-  if (storedScene.ref.hash !== scene.contentHash || !verifiedScene) throw new Error("6패스 원본 장면의 CAS 영수증이 일치하지 않습니다.");
+  if (storedScene.ref.hash !== scene.contentHash || !verifiedScene) throw new Error("6패스 원본 장면의 CAS 영수증이 일치하지 않아요.");
   verifyStudioBg3dSixPassBundleSceneBytes(manifest, verifiedScene);
   retainedHashes.push(scene.contentHash);
   const manifestHash = hashStudioBg3dSixPassBundleManifest(manifest);
   const storedManifest = await input.authority.put(ENCODER.encode(serializeStudioBg3dSixPassBundleManifest(manifest)),
     { mime: STUDIO_BG3D_SIX_PASS_MANIFEST_MIME });
-  if (storedManifest.ref.hash !== manifestHash) throw new Error("6패스 manifest hash가 저장 영수증과 다릅니다.");
+  if (storedManifest.ref.hash !== manifestHash) throw new Error("6패스 manifest hash가 저장 영수증과 달라요.");
   retainedHashes.push(manifestHash);
   const manifestByRole = new Map(manifest.layers.map((entry) => [entry.role, entry]));
   const elements = input.elements.map((entry): El => {
     if (entry.type !== "image" || entry.bg3dLtBundleId !== input.bundleId || !entry.bg3dLtRole) return entry;
     const layer = manifestByRole.get(entry.bg3dLtRole);
-    if (!layer || entry.id !== layer.elementId) throw new Error("6패스 이미지가 manifest에 없는 역할을 가집니다.");
+    if (!layer || entry.id !== layer.elementId) throw new Error("6패스 이미지가 manifest에 없는 역할을 가져요.");
     return { ...entry, src: layer.role === "main-line" ? `studio-opfs-cas:${layer.artifact.contentHash}`
       : studioBg3dSixPassArtifactSourceUri(layer.artifact.contentHash),
       bg3dLtBundleReference: { kind: "bg3d-sixpass-bundle", bundleId: manifest.bundleId,
@@ -169,7 +169,7 @@ export function alignStudioBg3dSixPassPreparedLinePass(prepared: StudioLinked3dP
     || manifest.outputSettingsHash !== hashStudioBg3dSixPassCanonicalJson(scene.output)
     || !main || line.artifact.contentHash !== main.artifact.contentHash || line.artifact.byteSize !== main.artifact.byteSize
     || line.artifact.width !== main.artifact.width || line.artifact.height !== main.artifact.height) {
-    throw new Error("6패스 선화의 장면·픽셀 원본이 준비된 패스와 일치하지 않습니다.");
+    throw new Error("6패스 선화의 장면·픽셀 원본이 준비된 패스와 일치하지 않아요.");
   }
   if (line.revision === manifest.linePassRevision) return prepared;
   const revised = { ...line, revision: manifest.linePassRevision };
@@ -186,7 +186,7 @@ export async function preflightStudioBg3dSixPassPageCommit(input: {
   ]);
   const pages = readStudioCrdtBoundPageSnapshot(input.document) ?? input.pages;
   if (!pages.some(({ id }) => id === input.nextPage.id) || input.document.getPages().some(({ id }) => !pages.some((page) => page.id === id)))
-    throw new Error("6패스 원고의 전체 페이지 검증 경로가 준비되지 않았습니다. 동기화 후 다시 적용해 주세요.");
+    throw new Error("6패스 원고의 전체 페이지 검증 경로가 준비되지 않았어요. 동기화 후 다시 적용해 주세요.");
   const shadow = new StudioCrdtDocument(input.document.encodeStateAsUpdate());
   try {
     publishStudioCrdtSceneGraphDiff(shadow, pages, pages.map((page) => page.id === input.nextPage.id ? input.nextPage : page));
@@ -206,7 +206,7 @@ export async function commitStudioBg3dSixPassPreparedBundle<T>(input: {
   for (const manifest of input.restoredManifests ?? []) {
     const contained = state.bundles.find(({ bundleId }) => bundleId === manifest.bundleId)?.revisions.find(({ renderRevisionId }) => renderRevisionId === manifest.renderRevisionId);
     if (manifest.pageId !== input.prepared.manifest.pageId || manifest.bundleId !== input.prepared.manifest.bundleId
-      || !contained || hashStudioBg3dSixPassBundleManifest(contained) !== hashStudioBg3dSixPassBundleManifest(manifest)) throw new Error("복구할 6패스 원본이 이번 원고의 보존 이력과 다릅니다.");
+      || !contained || hashStudioBg3dSixPassBundleManifest(contained) !== hashStudioBg3dSixPassBundleManifest(manifest)) throw new Error("복구할 6패스 원본이 이번 원고의 보존 이력과 달라요.");
     retained.set(studioBg3dSixPassBundleOwner(manifest.pageId, manifest.bundleId, manifest.renderRevisionId),
       [manifest.scene.contentHash, ...manifest.layers.map(({ artifact }) => artifact.contentHash), hashStudioBg3dSixPassBundleManifest(manifest)]);
   }
@@ -224,7 +224,7 @@ export async function commitStudioBg3dSixPassPreparedBundle<T>(input: {
         try { await input.authority.setOwnerRefs(owner, before.get(owner) ?? []); }
         catch (error) { failures.push(error); }
       }
-      if (failures.length) throw new AggregateError([...(cause === undefined ? [] : [cause]), ...failures], "6패스 원고 거부 후 저장 참조를 복구하지 못했습니다.", { cause });
+      if (failures.length) throw new AggregateError([...(cause === undefined ? [] : [cause]), ...failures], "6패스 원고 거부 후 저장 참조를 복구하지 못했어요.", { cause });
     };
     let result: T;
     try {

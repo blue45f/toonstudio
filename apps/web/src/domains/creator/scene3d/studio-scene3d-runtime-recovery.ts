@@ -64,7 +64,7 @@ export function planStudioScene3dRuntimeRecovery(
   }
   if (failure.kind === "babylon-specialist") {
     return recoveryPlan("disable-specialist-and-continue", {
-      message: "Babylon FX 작업만 중단하고 Three 편집 장면과 문서는 유지합니다.",
+      message: "Babylon FX 작업만 중단하고 Three 편집 장면과 문서는 유지해요.",
     });
   }
   if (failure.kind === "webgl-context-lost") {
@@ -75,14 +75,14 @@ export function planStudioScene3dRuntimeRecovery(
       {
         retryAfterMs: failure.contextRestored === true ? 0 : 250,
         message: failure.contextRestored === true
-          ? "복구된 WebGL context로 렌더 자원만 다시 만들고 SceneDocument를 재투영합니다."
-          : "브라우저의 WebGL context 복구 이벤트를 기다리며 편집 문서는 메모리에 유지합니다.",
+          ? "복구된 WebGL context로 렌더 자원만 다시 만들고 SceneDocument를 재투영해요."
+          : "브라우저의 WebGL context 복구 이벤트를 기다리며 편집 문서는 메모리에 유지해요.",
       },
     );
   }
   if (failure.kind === "capture-timeout") {
     return recoveryPlan("abort-capture-preserve-document", {
-      message: "시간을 초과한 출력 작업만 취소하고 장면·undo·Linked 3D 관계는 유지합니다.",
+      message: "시간을 초과한 출력 작업만 취소하고 장면, undo, Linked 3D 관계는 유지해요.",
     });
   }
   if (
@@ -92,13 +92,13 @@ export function planStudioScene3dRuntimeRecovery(
   ) {
     return recoveryPlan("retry-selected-runtime", {
       retryAfterMs: 250,
-      message: "동일한 WebGPU 선택과 동일 SceneDocument snapshot으로 한 번 다시 시작합니다.",
+      message: "동일한 WebGPU 선택과 동일 SceneDocument snapshot으로 한 번 다시 시작해요.",
     });
   }
   return recoveryPlan("offer-explicit-webgl2-switch", {
     requiresUserConfirmation: true,
     mayChangeSelectedRuntime: true,
-    message: "WebGPU 재시작이 실패했습니다. 자동으로 엔진을 바꾸지 않고 WebGL2 전환을 사용자에게 제안합니다.",
+    message: "WebGPU 재시작이 실패했어요. 자동으로 엔진을 바꾸지 않고 WebGL2 전환을 사용자에게 제안해요.",
   });
 }
 

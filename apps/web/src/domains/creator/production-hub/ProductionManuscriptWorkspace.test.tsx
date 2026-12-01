@@ -179,7 +179,7 @@ describe("ProductionManuscriptWorkspace", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByRole("heading", { name: "공정별 원고·버전·피드백" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "공정별 원고, 버전, 피드백" })).toBeTruthy();
     expect(screen.getAllByText("12화 작화 원고").length).toBeGreaterThan(0);
     expect(screen.getAllByText("12화 대본").length).toBeGreaterThan(0);
     expect(screen.getByText("HEAD · 최근 작업")).toBeTruthy();
@@ -311,7 +311,7 @@ describe("ProductionManuscriptWorkspace", () => {
       </MemoryRouter>,
     );
 
-    await screen.findByRole("heading", { name: "공정별 원고·버전·피드백" });
+    await screen.findByRole("heading", { name: "공정별 원고, 버전, 피드백" });
     const boundary = document.createElement("button");
     boundary.setAttribute("data-studio-shortcut-boundary", "true");
     boundary.textContent = "별도 도구";
@@ -335,7 +335,7 @@ describe("ProductionManuscriptWorkspace", () => {
       </MemoryRouter>,
     );
 
-    await screen.findByRole("heading", { name: "공정별 원고·버전·피드백" });
+    await screen.findByRole("heading", { name: "공정별 원고, 버전, 피드백" });
     fireEvent.keyDown(window, { key: "?" });
     expect(screen.getByRole("region", { name: "원고 운영 단축키" })).toBeTruthy();
 

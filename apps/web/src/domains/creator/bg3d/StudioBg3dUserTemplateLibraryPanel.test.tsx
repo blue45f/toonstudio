@@ -98,7 +98,7 @@ describe("StudioBg3dUserTemplateLibraryPanel", () => {
     expect(screen.getByRole("status").textContent).toContain(
       "기존 템플릿 2개를 이전했습니다.",
     );
-    expect(screen.getByText("저장된 템플릿이 없습니다.")).toBeTruthy();
+    expect(screen.getByText("저장된 템플릿이 없어요.")).toBeTruthy();
 
     rerender(
       <StudioBg3dUserTemplateLibraryPanel
@@ -116,7 +116,7 @@ describe("StudioBg3dUserTemplateLibraryPanel", () => {
       />,
     );
     expect(screen.getByRole("status").textContent).toContain(
-      "템플릿을 불러오는 중입니다.",
+      "템플릿을 불러오는 중이에요.",
     );
   });
 });

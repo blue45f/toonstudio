@@ -104,7 +104,7 @@ export function StudioAiTeammateAndAssetSearchHub({
     setHumanRoles(preset.defaultHumanRoles);
     setApprovalOverrides({});
     setStatusMessage(
-      `${preset.label}(${preset.headcountBadge}) 기준으로 빈 공정 AI 팀원 구성을 맞췄습니다.`,
+      `${preset.label}(${preset.headcountBadge}) 기준으로 빈 공정 AI 팀원 구성을 맞췄어요.`,
     );
   };
 
@@ -114,8 +114,8 @@ export function StudioAiTeammateAndAssetSearchHub({
     setHumanRoles(nextRoles);
     setStatusMessage(
       currentlyHuman
-        ? `'${roleLabel}' 공정이 비어 전담 AI 팀원이 자동으로 합류했습니다.`
-        : `'${roleLabel}' 공정을 사람 담당으로 전환해 AI 팀원을 대기 상태로 옮겼습니다.`,
+        ? `'${roleLabel}' 공정이 비어 전담 AI 팀원이 자동으로 합류했어요.`
+        : `'${roleLabel}' 공정을 사람 담당으로 전환해 AI 팀원을 대기 상태로 옮겼어요.`,
     );
   };
 
@@ -126,26 +126,26 @@ export function StudioAiTeammateAndAssetSearchHub({
     setStatusMessage(
       `${assignment.persona.personaName} 승인 모드를 ${
         nextMode === "auto-draft" ? "자동 초안" : "검토 우선"
-      }으로 변경했습니다.`,
+      }으로 변경했어요.`,
     );
   };
 
   const handleRunQueue = (assignment: AiTeammateAssignment) => {
     onAssignTeammateQueue?.(assignment);
     setStatusMessage(
-      `${assignment.persona.personaName} 작업 큐 ${assignment.queue.length}건을 준비했습니다.`,
+      `${assignment.persona.personaName} 작업 큐 ${assignment.queue.length}건을 준비했어요.`,
     );
   };
 
   const handleInsertAsset = (asset: StudioSmartAssetItem) => {
     onInsertAsset?.(asset);
-    setStatusMessage(`'${asset.title}' 소재를 현재 컷에 삽입 요청했습니다.`);
+    setStatusMessage(`'${asset.title}' 소재를 현재 컷에 삽입 요청했어요.`);
   };
 
   const handleApplyBundle = (bundle: RecommendedAssetBundle) => {
     onApplyBundle?.(bundle);
     setStatusMessage(
-      `'${bundle.bundleName}' 세트(${bundle.items.length}종)를 일괄 삽입 요청했습니다.`,
+      `'${bundle.bundleName}' 세트(${bundle.items.length}종)를 일괄 삽입 요청했어요.`,
     );
   };
 
@@ -155,7 +155,7 @@ export function StudioAiTeammateAndAssetSearchHub({
     setPaletteMood(null);
     setCameraAngle(null);
     setCommercialSafeOnly(true);
-    setStatusMessage("스마트 소재 검색 필터를 기본(상업 안전 BOM)으로 초기화했습니다.");
+    setStatusMessage("스마트 소재 검색 필터를 기본(상업 안전 BOM)으로 초기화했어요.");
   };
 
   const teammatesTabId = `${baseId}-tab-teammates`;
@@ -178,7 +178,7 @@ export function StudioAiTeammateAndAssetSearchHub({
           </p>
           <h2 className="ats-title">규모별 AI 팀원 로스터 &amp; 차세대 소재 검색 허브</h2>
           <p className="ats-subtitle">
-            인원수에 따라 비어 있는 공정에만 전담 AI 보조작가를 배치하고, 자연어·실루엣·색감·앵글·권리 BOM으로 소재를 바로 찾습니다.
+            인원수에 따라 비어 있는 공정에만 전담 AI 보조작가를 배치하고, 자연어, 실루엣, 색감, 앵글, 권리 BOM으로 소재를 바로 찾아요.
           </p>
         </div>
         <div className="ats-chip-row">
@@ -254,7 +254,7 @@ export function StudioAiTeammateAndAssetSearchHub({
             <div>
               <h3 className="ats-block-title">2. 사람이 직접 맡는 공정 토글</h3>
               <p className="ats-block-caption">
-                체크 해제된 빈 공정에만 전담 AI 팀원이 자동으로 투입됩니다.
+                체크 해제된 빈 공정에만 전담 AI 팀원이 자동으로 투입돼요.
               </p>
             </div>
             <div className="ats-chip-row" role="group" aria-label="사람 담당 공정 선택">
@@ -305,9 +305,9 @@ export function StudioAiTeammateAndAssetSearchHub({
 
           {squadPlan.deployedTeammates.length === 0 ? (
             <div className="ats-panel-block">
-              <p className="ats-block-title">모든 공정을 사람이 직접 맡고 있습니다</p>
+              <p className="ats-block-title">모든 공정을 사람이 직접 맡고 있어요</p>
               <p className="ats-block-caption">
-                위에서 사람 담당 공정을 하나라도 해제하면 해당 빈 자리에 전담 AI 보조작가가 바로 합류합니다.
+                위에서 사람 담당 공정을 하나라도 해제하면 해당 빈 자리에 전담 AI 보조작가가 바로 합류해요.
               </p>
             </div>
           ) : (

@@ -838,7 +838,7 @@ export function createStudioVrmProportionRigRuntime(
 
     const authoredProportions = freezeProportions(sanitizeStudioVrmProportions(proportions));
     if (hierarchy.sourceProportionsOnly && (authoredProportions.presetId || STUDIO_VRM_PROPORTION_KEYS.some(key => authoredProportions[key] !== NEUTRAL_STUDIO_VRM_PROPORTIONS[key]))) {
-      return makeFailure(operation, "invalid-proportion-plan", "이 모델은 원래 체형에서 포즈와 채색을 사용할 수 있습니다. 체형 비율을 기본값으로 돌려 주세요.", atStart.observed);
+      return makeFailure(operation, "invalid-proportion-plan", "이 모델은 원래 체형에서 포즈와 채색을 사용할 수 있어요. 체형 비율을 기본값으로 돌려 주세요.", atStart.observed);
     }
     const runtimePreset = resolveRuntimePreset(authoredProportions);
     let runtimeProportions = authoredProportions;

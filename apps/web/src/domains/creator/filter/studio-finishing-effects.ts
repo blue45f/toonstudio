@@ -51,7 +51,7 @@ export const STUDIO_FINISHING_EFFECT_PRESETS: readonly StudioFinishingEffectPres
     Object.freeze({
       id: "glow",
       label: "글로우",
-      tip: "컷 외곽에 흰 빛을 번지게 해 어떤 배경에서도 또렷하게 띄웁니다.",
+      tip: "컷 외곽에 흰 빛을 번지게 해 어떤 배경에서도 또렷하게 띄워요.",
       effect: "glow",
       nodeId: "finishing-glow",
       parameters: Object.freeze({ color: "#ffffff", radius: 18, strength: 0.9 }),
@@ -61,7 +61,7 @@ export const STUDIO_FINISHING_EFFECT_PRESETS: readonly StudioFinishingEffectPres
     Object.freeze({
       id: "drop-shadow",
       label: "그림자",
-      tip: "짧고 진한 그림자로 컷이 배경 위에 붙은 듯한 입체감을 줍니다.",
+      tip: "짧고 진한 그림자로 컷이 배경 위에 붙은 듯한 입체감을 줘요.",
       effect: "drop-shadow",
       nodeId: "finishing-drop-shadow",
       parameters: Object.freeze({
@@ -77,7 +77,7 @@ export const STUDIO_FINISHING_EFFECT_PRESETS: readonly StudioFinishingEffectPres
     Object.freeze({
       id: "inflate",
       label: "부풀림",
-      tip: "가운데가 볼록하게 부풀어 말풍선·스티커 컷을 도톰하게 만듭니다.",
+      tip: "가운데가 볼록하게 부풀어 말풍선·스티커 컷을 도톰하게 만들어요.",
       effect: "inflate",
       nodeId: "finishing-inflate",
       parameters: Object.freeze({ amount: 24, radius: 64 }),
@@ -416,7 +416,7 @@ export function renderStudioFinishingEffectPixels(
     height <= 0 ||
     rgba.length < expectedBytes
   ) {
-    throw new RangeError(`유효하지 않은 마감 효과 RGBA 버퍼입니다: ${width}×${height}`);
+    throw new RangeError(`유효하지 않은 마감 효과 RGBA 버퍼예요: ${width}×${height}`);
   }
 
   if (input.effectId === "glow") {

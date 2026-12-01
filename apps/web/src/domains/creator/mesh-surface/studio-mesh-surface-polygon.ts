@@ -68,12 +68,12 @@ export function validateStudioHybridDccFanPolygon(
   points: readonly StudioHybridDccPolygonPoint3[],
   faceId: number,
 ): void {
-  if (points.length < 3) throw new Error(`면 ${faceId}의 정점이 3개보다 적습니다.`);
+  if (points.length < 3) throw new Error(`면 ${faceId}의 정점이 3개보다 적어요.`);
   if (points.length > STUDIO_HYBRID_DCC_MAX_FACE_LOOP_VERTICES) {
-    throw new Error(`면 ${faceId}의 꼭짓점 수가 동기 삼각화 예산을 초과했습니다.`);
+    throw new Error(`면 ${faceId}의 꼭짓점 수가 동기 삼각화 예산을 초과했어요.`);
   }
   if (points.some((point) => point.some((coordinate) => !Number.isFinite(coordinate)))) {
-    throw new Error(`면 ${faceId}에 유효하지 않은 좌표가 있습니다.`);
+    throw new Error(`면 ${faceId}에 유효하지 않은 좌표가 있어요.`);
   }
 
   // Newell's method gives a stable polygon normal without trusting renderer-derived data.
@@ -88,7 +88,7 @@ export function validateStudioHybridDccFanPolygon(
     nz += (current[0] - next[0]) * (current[1] + next[1]);
   }
   const normalLength = Math.hypot(nx, ny, nz);
-  if (!Number.isFinite(normalLength) || normalLength <= 1e-10) throw new Error(`면 ${faceId}의 면적이 0이거나 불안정합니다.`);
+  if (!Number.isFinite(normalLength) || normalLength <= 1e-10) throw new Error(`면 ${faceId}의 면적이 0이거나 불안정해요.`);
   const normal: StudioHybridDccPolygonPoint3 = [
     nx / normalLength,
     ny / normalLength,
@@ -111,7 +111,7 @@ export function validateStudioHybridDccFanPolygon(
       + (point[2] - anchor[2]) * normal[2],
   ) > planeTolerance);
   if (nonPlanar && points.length !== 4) {
-    throw new Error(`면 ${faceId}가 평면 다각형이 아닙니다.`);
+    throw new Error(`면 ${faceId}가 평면 다각형이 아니에요.`);
   }
 
   const projected = projectStudioHybridDccPolygon(points, normal);
@@ -126,11 +126,11 @@ export function validateStudioHybridDccFanPolygon(
     if (Math.abs(turn) <= epsilon) continue;
     const sign = Math.sign(turn);
     if (winding !== 0 && sign !== winding) {
-      throw new Error(`면 ${faceId}는 검증된 오목 다각형 삼각화가 필요합니다.`);
+      throw new Error(`면 ${faceId}는 검증된 오목 다각형 삼각화가 필요해요.`);
     }
     winding = sign;
   }
-  if (winding === 0) throw new Error(`면 ${faceId}의 투영 면적이 0입니다.`);
+  if (winding === 0) throw new Error(`면 ${faceId}의 투영 면적이 0이에요.`);
 
   for (let left = 0; left < projected.length; left += 1) {
     const leftNext = (left + 1) % projected.length;
@@ -144,7 +144,7 @@ export function validateStudioHybridDccFanPolygon(
         projected[rightNext]!,
         epsilon,
       )) {
-        throw new Error(`면 ${faceId}는 자기 교차 다각형입니다.`);
+        throw new Error(`면 ${faceId}는 자기 교차 다각형이에요.`);
       }
     }
   }
@@ -154,18 +154,18 @@ export function validateStudioHybridDccFanPolygon(
   for (let index = 1; index + 1 < projected.length; index += 1) {
     const fanArea = cross2d(projected[0]!, projected[index]!, projected[index + 1]!);
     if (Math.abs(fanArea) <= epsilon || Math.sign(fanArea) !== winding) {
-      throw new Error(`면 ${faceId}는 안전한 fan 삼각화가 필요합니다.`);
+      throw new Error(`면 ${faceId}는 안전한 fan 삼각화가 필요해요.`);
     }
     if (nonPlanar) {
       const a = points[index];
       const b = points[index + 1];
-      if (!a || !b) throw new Error(`면 ${faceId}의 fan 정점이 없습니다.`);
+      if (!a || !b) throw new Error(`면 ${faceId}의 fan 정점이 없어요.`);
       const ax = a[0] - anchor[0], ay = a[1] - anchor[1], az = a[2] - anchor[2];
       const bx = b[0] - anchor[0], by = b[1] - anchor[1], bz = b[2] - anchor[2];
       const alignment = (ay * bz - az * by) * normal[0]
         + (az * bx - ax * bz) * normal[1] + (ax * by - ay * bx) * normal[2];
       if (!Number.isFinite(alignment) || alignment <= epsilon) {
-        throw new Error(`면 ${faceId}의 비평면 fan 삼각형이 퇴화하거나 뒤집혔습니다.`);
+        throw new Error(`면 ${faceId}의 비평면 fan 삼각형이 퇴화하거나 뒤집혔어요.`);
       }
     }
   }
@@ -180,12 +180,12 @@ export function validateStudioHybridDccQuadPolygon(
   faceId: number,
   sourceNormal?: StudioHybridDccPolygonPoint3,
 ): StudioHybridDccPolygonPoint3 {
-  if (points.length !== 4) throw new Error(`면 ${faceId}는 네 코너의 사각형이어야 합니다.`);
+  if (points.length !== 4) throw new Error(`면 ${faceId}는 네 코너의 사각형이어야 해요.`);
   if (points.some((point) => point.some((coordinate) => !Number.isFinite(coordinate)))) {
-    throw new Error(`면 ${faceId}에 유효하지 않은 좌표가 있습니다.`);
+    throw new Error(`면 ${faceId}에 유효하지 않은 좌표가 있어요.`);
   }
   const anchor = points[0];
-  if (!anchor) throw new Error(`면 ${faceId}의 시작 코너가 없습니다.`);
+  if (!anchor) throw new Error(`면 ${faceId}의 시작 코너가 없어요.`);
   let span = 0;
   let nx = 0;
   let ny = 0;
@@ -193,7 +193,7 @@ export function validateStudioHybridDccQuadPolygon(
   for (let index = 0; index < points.length; index += 1) {
     const current = points[index];
     const next = points[(index + 1) % points.length];
-    if (!current || !next) throw new Error(`면 ${faceId}의 코너가 없습니다.`);
+    if (!current || !next) throw new Error(`면 ${faceId}의 코너가 없어요.`);
     const ax = current[0] - anchor[0];
     const ay = current[1] - anchor[1];
     const az = current[2] - anchor[2];
@@ -207,15 +207,15 @@ export function validateStudioHybridDccQuadPolygon(
     span = Math.max(span, Math.abs(ax), Math.abs(ay), Math.abs(az));
     for (let otherIndex = index + 1; otherIndex < points.length; otherIndex += 1) {
       const other = points[otherIndex];
-      if (!other) throw new Error(`면 ${faceId}의 코너가 없습니다.`);
+      if (!other) throw new Error(`면 ${faceId}의 코너가 없어요.`);
       if (Math.hypot(current[0] - other[0], current[1] - other[1], current[2] - other[2]) <= 1e-12) {
-        throw new Error(`면 ${faceId}에 중복되거나 구분할 수 없는 코너가 있습니다.`);
+        throw new Error(`면 ${faceId}에 중복되거나 구분할 수 없는 코너가 있어요.`);
       }
     }
   }
   const normalLength = Math.hypot(nx, ny, nz);
   if (!Number.isFinite(normalLength) || normalLength <= 1e-10) {
-    throw new Error(`면 ${faceId}의 면적이 0이거나 불안정합니다.`);
+    throw new Error(`면 ${faceId}의 면적이 0이거나 불안정해요.`);
   }
   const normal: StudioHybridDccPolygonPoint3 = [nx / normalLength, ny / normalLength, nz / normalLength];
   const planeTolerance = Math.max(1e-7, span * 1e-5);
@@ -232,20 +232,20 @@ export function validateStudioHybridDccQuadPolygon(
     const b = projected[1];
     const c = projected[2];
     const d = projected[3];
-    if (!a || !b || !c || !d) throw new Error(`면 ${faceId}의 투영 코너가 없습니다.`);
+    if (!a || !b || !c || !d) throw new Error(`면 ${faceId}의 투영 코너가 없어요.`);
     const epsilon = Math.max(1e-10, span * span * 1e-10);
     const twiceArea = cross2d(a, b, c) + cross2d(a, c, d);
     if (!Number.isFinite(twiceArea) || Math.abs(twiceArea) <= epsilon) {
-      throw new Error(`면 ${faceId}의 투영 면적이 0입니다.`);
+      throw new Error(`면 ${faceId}의 투영 면적이 0이에요.`);
     }
     if (segmentsIntersect2d(a, b, c, d, epsilon) || segmentsIntersect2d(b, c, d, a, epsilon)) {
-      throw new Error(`면 ${faceId}는 자기 교차 다각형입니다.`);
+      throw new Error(`면 ${faceId}는 자기 교차 다각형이에요.`);
     }
   }
   if (sourceNormal) {
     const alignment = normal[0] * sourceNormal[0] + normal[1] * sourceNormal[1] + normal[2] * sourceNormal[2];
     if (!Number.isFinite(alignment) || alignment <= 1e-10) {
-      throw new Error(`면 ${faceId}의 절단 자식이 원본 면 방향에 대해 뒤집혔습니다.`);
+      throw new Error(`면 ${faceId}의 절단 자식이 원본 면 방향과 반대로 뒤집혔어요.`);
     }
   }
   return normal;

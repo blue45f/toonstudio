@@ -232,7 +232,7 @@ export function StudioVrmAutoShaderTransferPanel({
           </div>
           <p className="text-xs text-fg-2">
             {pick(
-              "원본 VRM 텍스처·MToon DNA를 교체 파츠에 자동 이식하고 2D 합성용 3단 Z-슬라이스·3점 조명 맵을 생성합니다.",
+              "원본 VRM 텍스처·MToon DNA를 교체 파츠에 자동 이식하고 2D 합성용 3단 Z-슬라이스·3점 조명 맵을 생성해요.",
               "Samples source VRM texture and MToon DNA onto swapped parts, plus 3-tier Z-slice depth masks and 3-point relighting maps.",
             )}
           </p>

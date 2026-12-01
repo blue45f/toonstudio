@@ -326,7 +326,7 @@ describe("studio BG3D project-library bridge", () => {
       { ...exportDeps, buildArchive },
     )).rejects.toEqual(expect.objectContaining<Partial<StudioBg3dProjectLibraryError>>({
       code: "export-model-missing",
-      message: "프로젝트의 3D 모델을 로컬 검증 라이브러리에서 찾을 수 없습니다.",
+      message: "프로젝트의 3D 모델을 로컬 검증 라이브러리에서 찾을 수 없어요.",
     }));
     expect(exportDeps.getStoredByHash).toHaveBeenCalledTimes(2);
     expect(exportDeps.revalidateStored).not.toHaveBeenCalled();
@@ -586,7 +586,7 @@ describe("studio BG3D project-library bridge", () => {
       );
       if (failure === "throws") await expect(commit).rejects.toThrow("apply exploded");
       else if (failure === "compensation-fails") {
-        await expect(commit).rejects.toThrow("안전하게 되돌리지 못했습니다");
+        await expect(commit).rejects.toThrow("안전하게 되돌리지 못했어요");
       } else await expect(commit).resolves.toEqual({ records: [], applyResult: false });
       expect(importWithDisposition).toHaveBeenCalledTimes(1);
       expect(compensate).toHaveBeenCalledTimes(1);

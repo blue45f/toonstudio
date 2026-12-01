@@ -69,7 +69,7 @@ export const ENGINEERING_MAP_FREE_TIER: EngineeringMap | null = {
   },
   notes: [
     t(
-      "무료 한도와 요금제는 공급자가 바꿀 수 있습니다. 이 표의 수치는 저장소 문서·코드·JSON에 적힌 값만 옮겼고, 행마다 그 값을 기록한 날짜(asOf)를 붙였습니다. 날짜가 없는 코드 상수는 이 저장소를 확인한 2026-10-07로 적었습니다.",
+      "무료 한도와 요금제는 공급자가 바꿀 수 있습니다. 이 표의 수치는 저장소 문서, 코드, JSON에 적힌 값만 옮겼고, 행마다 그 값을 기록한 날짜(asOf)를 붙였습니다. 날짜가 없는 코드 상수는 이 저장소를 확인한 2026-10-07로 적었습니다.",
       "Free limits and plans can be changed by the provider. Figures in this table are copied only from values written in repository docs, code and JSON, and each row carries the date those values were recorded (asOf). Code constants without a date use 2026-10-07, the day this repository was checked.",
     ),
     t(
@@ -77,11 +77,11 @@ export const ENGINEERING_MAP_FREE_TIER: EngineeringMap | null = {
       "'Free-first' does not mean costless; it means the points where cost can arise are not hidden. The budget is checked before a call, and at a limit the service shows a visible failure instead of quietly lowering quality or switching to a paid plan. 'Our cap' is a different number from the provider's limit.",
     ),
     t(
-      "이 표는 코드·설정·문서로 확인한 구성입니다. Cloudflare·Render·Supabase 등 운영 대시보드의 실제 요금제와 사용량은 확인하지 않았습니다. 정책 JSON에 이름이 있어도(예: KV·Queues·Images) 배포 설정에 연결이 없으면 쓴다고 적지 않았습니다.",
+      "이 표는 코드, 설정, 문서로 확인한 구성입니다. Cloudflare, Render, Supabase 등 운영 대시보드의 실제 요금제와 사용량은 확인하지 않았습니다. 정책 JSON에 이름이 있어도(예: KV, Queues, Images) 배포 설정에 연결이 없으면 쓴다고 적지 않았습니다.",
       "This table reflects what was confirmed from code, settings and documents. The real plans and usage on production dashboards such as Cloudflare, Render and Supabase were not checked. A name in the policy JSON (for example KV, Queues or Images) is not listed as used when no deployment setting connects it.",
     ),
     t(
-      "무료 계층은 한도뿐 아니라 약관과 정책도 바뀔 수 있습니다. 그래서 정적 화면·카탈로그·로컬 편집은 서버 없이도 열리게 하고, 데이터마다 쓰기 권위를 하나로 두며, 옛 DB를 보존하고, 자동 유료 전환과 자동 failover는 일부러 만들지 않았습니다. 이는 코드와 문서로 확인한 범위입니다.",
+      "무료 계층은 한도뿐 아니라 약관과 정책도 바뀔 수 있습니다. 그래서 정적 화면, 카탈로그, 로컬 편집은 서버 없이도 열리게 하고, 데이터마다 쓰기 권위를 하나로 두며, 옛 DB를 보존하고, 자동 유료 전환과 자동 failover는 일부러 만들지 않았습니다. 이는 코드와 문서로 확인한 범위입니다.",
       "Free tiers can change their terms and policies, not only their limits. So the static app, the catalog and local editing open without a server, each kind of data keeps one write authority, the old database is preserved, and automatic paid upgrades and automatic failover are deliberately absent. This covers only what code and docs confirm.",
     ),
   ],

@@ -188,7 +188,7 @@ describe("attachStudioBg3dEditorRecipeHost — 성공 경로", () => {
   it("빈 장면에 고른 공간은 원래 실내 구도와 한 번에 배치하고 다음 공간은 현재 시점을 유지한다", async () => {
     const { host, live, refs, calls, modelId } = createHost({ modelId: "ts-bg3d-office" });
     const viewport = host.viewportApiRef.current;
-    if (!viewport) throw new Error("카메라가 필요합니다.");
+    if (!viewport) throw new Error("카메라가 필요해요.");
     const before = viewport.readView();
     const originalLighting = live.document.lighting;
     const lighting = vi.spyOn(await import("./studio-bg3d-hdri-lighting-presets"), "getStudioBg3dHdriLightingPreset");

@@ -114,7 +114,7 @@ describe("MarketPointPurchaseOption", () => {
     });
     expect(spend.ok).toBe(true);
     renderOption();
-    expect(screen.getByText(/이미 포인트로 구매한 에셋이에요/)).toBeTruthy();
+    expect(screen.getByText(/이미 포인트로 구매한 소재예요/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: /포인트 .*P로 구매/ })).toBeNull();
   });
 });

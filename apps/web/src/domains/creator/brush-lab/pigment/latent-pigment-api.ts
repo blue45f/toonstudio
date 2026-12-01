@@ -28,7 +28,7 @@ interface NormalizedColor {
 
 function finiteNumber(value: unknown, label: string): number {
   if (typeof value !== "number" || !Number.isFinite(value)) {
-    throw new RangeError(`${label}은 유한한 수여야 합니다.`);
+    throw new RangeError(`${label}은 유한한 수여야 해요.`);
   }
   return value;
 }
@@ -36,7 +36,7 @@ function finiteNumber(value: unknown, label: string): number {
 function boundedNumber(value: unknown, maximum: number, label: string): number {
   const checked = finiteNumber(value, label);
   if (checked < 0 || checked > maximum) {
-    throw new RangeError(`${label}은 0부터 ${maximum} 사이여야 합니다.`);
+    throw new RangeError(`${label}은 0부터 ${maximum} 사이여야 해요.`);
   }
   return checked;
 }
@@ -50,10 +50,10 @@ function numericColor(value: PigmentRgbInput, maximum: number): NormalizedColor 
     };
   }
   if (!Array.isArray(value) && !(value instanceof Float32Array) && !(value instanceof Float64Array)) {
-    throw new TypeError("색은 RGB 또는 RGBA 배열이어야 합니다.");
+    throw new TypeError("색은 RGB 또는 RGBA 배열이어야 해요.");
   }
   if (value.length !== 3 && value.length !== 4) {
-    throw new RangeError("색 배열은 RGB 3개 또는 RGBA 4개 채널이어야 합니다.");
+    throw new RangeError("색 배열은 RGB 3개 또는 RGBA 4개 채널이어야 해요.");
   }
   return {
     rgb: [
@@ -68,7 +68,7 @@ function numericColor(value: PigmentRgbInput, maximum: number): NormalizedColor 
 
 function cssNumber(token: string, maximum: number, label: string): number {
   const match = /^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)(%)?$/iu.exec(token);
-  if (match === null) throw new TypeError(`${label}의 CSS 숫자 형식이 잘못됐습니다.`);
+  if (match === null) throw new TypeError(`${label}의 CSS 숫자 형식이 잘못됐어요.`);
   const scale = match[2] === "%" ? 100 : maximum;
   return boundedNumber(Number(match[1]), scale, label) / scale;
 }
@@ -77,7 +77,7 @@ function cssColor(value: string): NormalizedColor {
   const source = value.trim();
   if (/^[a-z]+$/iu.test(source)) {
     const named = parseCssColor(source.toLowerCase());
-    if (named?.mode !== "rgb") throw new TypeError("알 수 없는 CSS 색 이름입니다.");
+    if (named?.mode !== "rgb") throw new TypeError("알 수 없는 CSS 색 이름이에요.");
     return numericColor(named.alpha === undefined ? [named.r, named.g, named.b] : [named.r, named.g, named.b, named.alpha], 1);
   }
   const hex = /^#([\da-f]{3}|[\da-f]{4}|[\da-f]{6}|[\da-f]{8})$/iu.exec(source);
@@ -92,21 +92,21 @@ function cssColor(value: string): NormalizedColor {
     return numericColor(channels, 255);
   }
   const functional = /^(rgb|rgba)\(([^()]*)\)$/iu.exec(source);
-  if (functional === null) throw new TypeError("CSS 색은 #rgb, #rgba, #rrggbb, #rrggbbaa, rgb() 또는 rgba()여야 합니다.");
+  if (functional === null) throw new TypeError("CSS 색은 #rgb, #rgba, #rrggbb, #rrggbbaa, rgb() 또는 rgba()여야 해요.");
   const body = functional[2].trim();
   let components: readonly string[];
   if (body.includes(",")) {
-    if (body.includes("/")) throw new TypeError("CSS 쉼표 형식에 슬래시를 함께 쓸 수 없습니다.");
+    if (body.includes("/")) throw new TypeError("CSS 쉼표 형식에 슬래시를 함께 쓸 수 없어요.");
     components = body.split(",").map((component) => component.trim());
   } else {
     const sections = body.split("/");
-    if (sections.length > 2) throw new TypeError("CSS 알파 구분자는 하나만 쓸 수 있습니다.");
+    if (sections.length > 2) throw new TypeError("CSS 알파 구분자는 하나만 쓸 수 있어요.");
     const rgb = sections[0].trim().split(/\s+/u);
     components = sections.length === 2 ? [...rgb, sections[1].trim()] : rgb;
   }
   if ((components.length !== 3 && components.length !== 4)
     || (functional[1].toLowerCase() === "rgba" && components.length !== 4)) {
-    throw new RangeError("CSS 색의 RGB 또는 RGBA 채널 개수가 잘못됐습니다.");
+    throw new RangeError("CSS 색의 RGB 또는 RGBA 채널 개수가 잘못됐어요.");
   }
   return {
     rgb: [cssNumber(components[0], 255, "R"), cssNumber(components[1], 255, "G"), cssNumber(components[2], 255, "B")],
@@ -188,7 +188,7 @@ export function lerpLinearFloat(first: PigmentRgbInput, second: PigmentRgbInput,
 export function unpackLatentPigment(value: PigmentNumericColor): LatentPigment {
   if ((!Array.isArray(value) && !(value instanceof Float32Array) && !(value instanceof Float64Array))
     || value.length !== LATENT_SIZE) {
-    throw new RangeError("자체 잠재 색은 숫자 7개 배열이어야 합니다.");
+    throw new RangeError("자체 잠재 색은 숫자 7개 배열이어야 해요.");
   }
   for (let index = 0; index < LATENT_SIZE; index += 1) finiteNumber(value[index], `잠재 색 ${index}`);
   const latent: LatentPigment = {
@@ -209,7 +209,7 @@ export function packLatentPigment(value: LatentPigment): PackedLatentPigment {
 
 function components(first: PigmentRgbInput | number, green: number | undefined, blue: number | undefined): PigmentRgbInput {
   if (typeof first === "number") return [first, green ?? Number.NaN, blue ?? Number.NaN];
-  if (green !== undefined || blue !== undefined) throw new TypeError("RGB 배열과 개별 채널을 함께 전달할 수 없습니다.");
+  if (green !== undefined || blue !== undefined) throw new TypeError("RGB 배열과 개별 채널을 함께 전달할 수 없어요.");
   return first;
 }
 
@@ -217,7 +217,7 @@ export function rgbToLatent(color: PigmentColorInput): PackedLatentPigment;
 export function rgbToLatent(red: number, green: number, blue: number): PackedLatentPigment;
 export function rgbToLatent(first: PigmentColorInput | number, green?: number, blue?: number): PackedLatentPigment {
   if (typeof first === "string") {
-    if (green !== undefined || blue !== undefined) throw new TypeError("CSS 색과 개별 채널을 함께 전달할 수 없습니다.");
+    if (green !== undefined || blue !== undefined) throw new TypeError("CSS 색과 개별 채널을 함께 전달할 수 없어요.");
     return packLatentPigment(rgbToLatentPigment(cssColor(first).rgb));
   }
   return packLatentPigment(rgbToLatentPigment(numericColor(components(first, green, blue), 255).rgb));

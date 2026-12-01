@@ -629,7 +629,7 @@ describe("StudioDrawOptionsBar", () => {
     expect(advancedIndex).toBeGreaterThan(utilityIndex);
     expect(drawOptionsSource).toContain('data-studio-draw-options-scroll="visible"');
     expect(drawOptionsSource).toContain('role="group"');
-    expect(drawOptionsSource).toContain("좌우로 스크롤할 수 있습니다");
+    expect(drawOptionsSource).toContain("좌우로 스크롤할 수 있어요");
     expect(drawOptionsSource).toContain("overflow-x-auto overflow-y-hidden");
     expect(drawOptionsSource).not.toContain(
       'data-studio-draw-options-primary="true"\n          className="flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 overflow-hidden"'

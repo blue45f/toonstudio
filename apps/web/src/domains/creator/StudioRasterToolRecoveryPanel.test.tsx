@@ -235,7 +235,7 @@ describe("StudioRasterToolRecoveryPanel", () => {
     );
 
     expect(screen.getByRole("combobox").hasAttribute("disabled")).toBe(true);
-    expect(screen.getByRole("status").textContent).toContain("편집할 표시 콘텐츠가 없습니다");
+    expect(screen.getByRole("status").textContent).toContain("편집할 표시 콘텐츠가 없어요");
     fireEvent.click(screen.getByRole("button", { name: /콘텐츠 추가/u }));
     expect(onRecover).toHaveBeenCalledWith({
       toolId: "filter",
@@ -366,7 +366,7 @@ describe("StudioInspectorPixelSelectionLauncher", () => {
     [
       "empty page",
       resolveStudioRasterToolAvailability("pixel-marquee", {}),
-      "편집할 표시 콘텐츠가 없습니다",
+      "편집할 표시 콘텐츠가 없어요",
       "콘텐츠 추가",
     ],
     [

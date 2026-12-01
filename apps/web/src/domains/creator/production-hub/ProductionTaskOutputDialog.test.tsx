@@ -185,7 +185,7 @@ describe("첫 작업 원고 선택과 실제 Graph client 경계", () => {
     const task = aggregate.tasks[0]; if (!task) throw new Error("저장된 작업 연결이 없습니다.");
     view.rerender(<ProductionTaskOutputDialog {...props} aggregate={aggregate} task={task} />);
     expect(screen.getByRole("button", { name: "같은 내용으로 다시 제출" }).hasAttribute("disabled")).toBe(true);
-    expect(screen.getByText(/같은 제출 ID의 저장 기록을 확인했습니다/)).toBeTruthy(); expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByText(/같은 제출 ID의 저장 기록을 확인했어요/)).toBeTruthy(); expect(onClose).not.toHaveBeenCalled();
     const form = screen.getByRole("dialog").querySelector("form"); if (!form) throw new Error("제출 폼이 없습니다.");
     fireEvent.submit(form); expect(execute).toHaveBeenCalledOnce(); expect(onClose).not.toHaveBeenCalled();
   });
@@ -215,7 +215,7 @@ describe("첫 작업 원고 선택과 실제 Graph client 경계", () => {
   it("열린 폼의 역할 기간이 끝나면 초안을 유지하며 제출을 막고 닫기를 남긴다", async () => {
     vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
     const f = fixture(), assignment = f.aggregate.assignments[0];
-    if (!assignment) throw new Error("제출 역할이 없습니다.");
+    if (!assignment) throw new Error("제출 역할이 없어요.");
     const aggregate = { ...f.aggregate, assignments: [{ ...assignment, endsAt: new Date(Date.now() + 1000).toISOString() }] };
     mockHttp(f);
     render(<ProductionTaskOutputDialog aggregate={aggregate} task={f.task} actorId={auth.actorId} authRevision={auth.revision}
@@ -224,7 +224,7 @@ describe("첫 작업 원고 선택과 실제 Graph client 경계", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "산출물 종류" }), { target: { value: "유지할 선화 초안" } });
     await act(async () => { vi.advanceTimersByTime(1000); });
     expect((screen.getByRole("textbox", { name: "산출물 종류" }) as HTMLInputElement).value).toBe("유지할 선화 초안");
-    expect(screen.getByText(/현재 시각에 유효한 제출 역할이 없습니다/)).toBeTruthy();
+    expect(screen.getByText(/현재 시각에 유효한 제출 역할이 없어요/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "원고 제출 저장" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByRole("button", { name: "대화상자 닫기" }).hasAttribute("disabled")).toBe(false);
   });

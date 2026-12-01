@@ -344,10 +344,10 @@ function classifySingleLayer(layer: RawLayerInput): { readonly groupCode: Studio
     return { groupCode: "00_BG", confidence: 0.92, reasonKo: "배경 공간 요소 또는 최하단 판별" };
   }
   if (layer.blendMode === "multiply" || /color|fill|paint|shade|shadow|skin|hair|base|tone|채색|밑색|명암|그림자|피부/u.test(lower)) {
-    return { groupCode: "02_COLOR", confidence: 0.91, reasonKo: "채색·명암·곱하기(Multiply) 속성 감지" };
+    return { groupCode: "02_COLOR", confidence: 0.91, reasonKo: "채색, 명암, 곱하기(Multiply) 속성 감지" };
   }
   if (layer.kind === "vector" || /line|ink|sketch|pen|char|outline|vector|선화|스케치|펜선|인물|캐릭터/u.test(lower)) {
-    return { groupCode: "01_CHAR_LINE", confidence: 0.89, reasonKo: "벡터·선화·인물 레이어 판별" };
+    return { groupCode: "01_CHAR_LINE", confidence: 0.89, reasonKo: "벡터, 선화, 인물 레이어 판별" };
   }
   return (layer.zIndex ?? 1) <= 0
     ? { groupCode: "00_BG", confidence: 0.72, reasonKo: "최하단 스택 위치 기준 배경 추정" }
@@ -376,7 +376,7 @@ export function smartRenameAndOrganizeLayers(layers: readonly RawLayerInput[]): 
     renamedLayers,
     organizedGroups,
     changedCount,
-    summaryKo: `총 ${layers.length}개 레이어 중 ${changedCount}개를 스튜디오 표준 5대 폴더 구조로 정리했습니다.`,
+    summaryKo: `총 ${layers.length}개 레이어 중 ${changedCount}개를 스튜디오 표준 5대 폴더 구조로 정리했어요.`,
   };
 }
 
@@ -496,10 +496,10 @@ export function auditDesignSystemAndBubbleContrast(
   const consistencyIssuesKo: string[] = [];
   for (const node of collectNodesFlat(draft.root)) {
     if (node.gapPx % 4 !== 0 || node.paddingPx % 4 !== 0) {
-      consistencyIssuesKo.push(`'${node.nameKo}' 여백(${node.gapPx}/${node.paddingPx}px)이 4px 디자인 그리드에서 벗어났습니다.`);
+      consistencyIssuesKo.push(`'${node.nameKo}' 여백(${node.gapPx}/${node.paddingPx}px)이 4px 디자인 그리드에서 벗어났어요.`);
     }
     if (node.role === "speech-bubble" && (node.fontSizePx ?? 18) < 16) {
-      consistencyIssuesKo.push(`'${node.nameKo}' 말풍선 글자 크기(${node.fontSizePx}px)는 모바일 가독성 최소 16px 이상을 권장합니다.`);
+      consistencyIssuesKo.push(`'${node.nameKo}' 말풍선 글자 크기(${node.fontSizePx}px)는 모바일 가독성 최소 16px 이상을 권장해요.`);
     }
     if (node.role === "button" && node.heightPx < 44) {
       consistencyIssuesKo.push(`'${node.nameKo}' 터치 영역 높이(${node.heightPx}px)를 44px 이상으로 확보하세요.`);
@@ -524,8 +524,8 @@ export function auditDesignSystemAndBubbleContrast(
         suggestedForegroundOklch: null,
         suggestedContrastRatio: ratio,
         adviceKo: passesAaa
-          ? `명도 대비 ${ratio}:1 — 최상급 가독성 기준을 충족합니다.`
-          : `명도 대비 ${ratio}:1 — 모바일 말풍선 표준 대비(4.5:1)를 충족합니다.`,
+          ? `명도 대비 ${ratio}:1로 최상급 가독성 기준을 충족해요.`
+          : `명도 대비 ${ratio}:1로 모바일 말풍선 표준 대비(4.5:1)를 충족해요.`,
       };
     }
     const fix = suggestAccessibleOklchForeground(parsedFg, parsedBg, 4.5);
@@ -540,7 +540,7 @@ export function auditDesignSystemAndBubbleContrast(
       passesAaa: false,
       suggestedForegroundOklch: suggestedCss,
       suggestedContrastRatio: fix.ratio,
-      adviceKo: `현재 대비 ${ratio}:1로 4.5:1 미만입니다. 글자색을 ${suggestedCss}(대비 ${fix.ratio}:1)로 보정하세요.`,
+      adviceKo: `현재 대비 ${ratio}:1로 4.5:1 미만이에요. 글자색을 ${suggestedCss}(대비 ${fix.ratio}:1)로 보정하세요.`,
     };
   });
 
@@ -556,8 +556,8 @@ export function auditDesignSystemAndBubbleContrast(
     consistencyIssuesKo,
     summaryKo:
       failAaCount === 0 && consistencyIssuesKo.length === 0
-        ? `디자인 일관성 ${overallScore}점 · 모든 말풍선 대비가 4.5:1 기준을 통과했습니다.`
-        : `디자인 일관성 ${overallScore}점 · 대비 보정 필요 ${failAaCount}건, 규격 개선 ${consistencyIssuesKo.length}건이 감지되었습니다.`,
+        ? `디자인 일관성 ${overallScore}점 · 모든 말풍선 대비가 4.5:1 기준을 통과했어요.`
+        : `디자인 일관성 ${overallScore}점 · 대비 보정 필요 ${failAaCount}건, 규격 개선 ${consistencyIssuesKo.length}건이 감지됐어요.`,
   };
 }
 

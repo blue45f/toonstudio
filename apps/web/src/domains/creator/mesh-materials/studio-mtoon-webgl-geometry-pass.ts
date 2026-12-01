@@ -21,7 +21,7 @@ const PASS_REVISION = "toonstudio-mtoon-webgl-geometry/1";
 
 function requireOnce(source: string, token: string): void {
   if (source.split(token).length !== 2) {
-    throw new Error("MToon 기하 패스 shader 원문이 일치하지 않거나 중복되었습니다.");
+    throw new Error("MToon 기하 패스 shader 원문이 일치하지 않거나 중복됐어요.");
   }
 }
 
@@ -33,7 +33,7 @@ function readThreeDepthOutput(): string {
   const coordinateBlocks = fragmentShader.match(/#ifdef USE_REVERSED_DEPTH_BUFFER[\s\S]*?#endif/gu);
   const packing = "gl_FragColor = packDepthToRGBA( fragCoordZ );";
   if (coordinateBlocks?.length !== 1) {
-    throw new Error("Three 깊이 좌표식 원문을 안전하게 확인할 수 없습니다.");
+    throw new Error("Three 깊이 좌표식 원문을 안전하게 확인할 수 없어요.");
   }
   requireOnce(fragmentShader, packing);
   requireOnce(ShaderChunk.packing, "vec4 packDepthToRGBA( const in float v ) {");
@@ -44,7 +44,7 @@ function readThreeDepthOutput(): string {
 export function patchStudioMToonGeometryDepthShader(shader: StudioMToonGeometryShader): StudioMToonGeometryShader {
   const { vertexShader, fragmentShader } = shader;
   if (vertexShader.includes("vHighPrecisionZW") || fragmentShader.includes("vHighPrecisionZW")) {
-    throw new Error("MToon 깊이 패스가 이미 적용되었거나 정밀도 varying 이름이 충돌합니다.");
+    throw new Error("MToon 깊이 패스가 이미 적용되었거나 정밀도 varying 이름이 충돌해요.");
   }
   requireOnce(vertexShader, "void main() {");
   requireOnce(vertexShader, CLIPPING_VERTEX);
@@ -67,9 +67,9 @@ export function createStudioMToonWebGlGeometryPass(
   source: Material,
   kind: StudioMToonWebGlGeometryPassKind,
 ): StudioMToonWebGlGeometryPassMaterial {
-  if (kind !== "normal" && kind !== "depth") throw new Error("지원하지 않는 MToon 기하 패스입니다.");
+  if (kind !== "normal" && kind !== "depth") throw new Error("지원하지 않는 MToon 기하 패스예요.");
   if (!(source instanceof MToonMaterial) || readStudioMToonRuntimeIdentity(source)?.backend !== "webgl" || source.isOutline) {
-    throw new Error("승인된 WebGL MToon 본체만 기하 패스로 복제할 수 있습니다.");
+    throw new Error("승인된 WebGL MToon 본체만 기하 패스로 복제할 수 있어요.");
   }
   // SDK copy는 uniform/색/clip plane을 독립 복제하면서 이미지 Texture 참조와 UV 시각을 보존한다.
   // SDK에 없는 렌더러 필드를 실제 own property로 생성해 flat normal 계약도 보존한다.

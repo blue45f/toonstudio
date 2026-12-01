@@ -141,7 +141,7 @@ export function StudioErgonomicsSettingsSection({
             왼손잡이 미러 · 야간 색온도 가드 · 손목 휴식 넛지
           </h3>
           <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-            태블릿·장시간 작업에 맞춰 도구 방향과 눈·손목 부담을 즉시 조정합니다. 캔버스 82%+ 공간은 그대로 지킵니다.
+            태블릿·장시간 작업에 맞춰 도구 방향과 눈·손목 부담을 즉시 조정해요. 캔버스 82%+ 공간은 그대로 지켜요.
           </p>
         </div>
         <button
@@ -167,7 +167,7 @@ export function StudioErgonomicsSettingsSection({
               <h4 className="text-xs font-semibold text-fg">왼손잡이·태블릿 미러 UI</h4>
             </div>
             <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-              도구 막대와 보조 패널 좌우 배치를 한 번에 뒤집어 손바닥 오입력을 줄입니다.
+              도구 막대와 보조 패널 좌우 배치를 한 번에 뒤집어 손바닥 오입력을 줄여요.
             </p>
           </div>
           <div className="space-y-2">
@@ -206,7 +206,7 @@ export function StudioErgonomicsSettingsSection({
               <h4 className="text-xs font-semibold text-fg">야간 색온도 가드</h4>
             </div>
             <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-              UI 크롬에만 은은한 난색을 적용합니다. 캔버스 원본 색은 바꾸지 않습니다.
+              UI 크롬에만 은은한 난색을 적용해요. 캔버스 원본 색은 바꾸지 않아요.
             </p>
           </div>
           <div className="space-y-2">
@@ -274,7 +274,7 @@ export function StudioErgonomicsSettingsSection({
               <h4 className="text-xs font-semibold text-fg">연속 작업 손목·눈 휴식 넛지</h4>
             </div>
             <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-              모달로 흐름을 끊지 않고 조용한 1줄 알림으로 1분 스트레칭 또는 15분 연기를 제안합니다.
+              모달로 흐름을 끊지 않고 조용한 1줄 알림으로 1분 스트레칭 또는 15분 연기를 제안해요.
             </p>
           </div>
           <div className="space-y-2">
@@ -355,7 +355,7 @@ export function StudioErgonomicsSettingsSection({
             <Suspense
               fallback={
                 <div role="status" className="rounded-xl border border-line bg-card p-3 text-xs text-fg-2">
-                  멀티 디바이스 생태계 제어 허브를 불러오는 중입니다.
+                  멀티 디바이스 생태계 제어 허브를 불러오는 중이에요.
                 </div>
               }
             >

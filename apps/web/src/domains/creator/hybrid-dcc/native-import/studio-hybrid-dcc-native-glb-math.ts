@@ -8,21 +8,21 @@ export const NATIVE_IDENTITY: NativeMatrix = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0
 function vector(value: unknown, fallback: readonly number[], length: number, path: string): readonly number[] {
   if (value === undefined) return fallback;
   const result = array(value, path);
-  if (result.length !== length || !result.every((n) => typeof n === "number" && Number.isFinite(n))) reject("INVALID_TRANSFORM", "노드 변환은 유한한 고정 길이 벡터여야 합니다.", path);
+  if (result.length !== length || !result.every((n) => typeof n === "number" && Number.isFinite(n))) reject("INVALID_TRANSFORM", "노드 변환은 유한한 고정 길이 벡터여야 해요.", path);
   return result as number[];
 }
 export function nativeNodeMatrix(node: JsonRecord, path: string): NativeMatrix {
   if (node.matrix !== undefined) {
-    if (node.translation !== undefined || node.rotation !== undefined || node.scale !== undefined) reject("INVALID_TRANSFORM", "노드 matrix와 TRS를 동시에 지정할 수 없습니다.", path);
+    if (node.translation !== undefined || node.rotation !== undefined || node.scale !== undefined) reject("INVALID_TRANSFORM", "노드 matrix와 TRS를 동시에 지정할 수 없어요.", path);
     const matrix = vector(node.matrix, NATIVE_IDENTITY, 16, `${path}.matrix`);
-    if (matrix[3] !== 0 || matrix[7] !== 0 || matrix[11] !== 0 || matrix[15] !== 1) reject("INVALID_TRANSFORM", "노드 행렬은 affine 변환이어야 합니다.", path);
+    if (matrix[3] !== 0 || matrix[7] !== 0 || matrix[11] !== 0 || matrix[15] !== 1) reject("INVALID_TRANSFORM", "노드 행렬은 affine 변환이어야 해요.", path);
     return matrix;
   }
   const p = vector(node.translation, [0, 0, 0], 3, `${path}.translation`);
   const q = vector(node.rotation, [0, 0, 0, 1], 4, `${path}.rotation`);
   const s = vector(node.scale, [1, 1, 1], 3, `${path}.scale`);
   const length = Math.hypot(...q);
-  if (Math.abs(length - 1) > 1e-4) reject("INVALID_TRANSFORM", "노드 quaternion은 단위 회전이어야 합니다.", path);
+  if (Math.abs(length - 1) > 1e-4) reject("INVALID_TRANSFORM", "노드 quaternion은 단위 회전이어야 해요.", path);
   const x = (q[0] ?? 0) / length, y = (q[1] ?? 0) / length, z = (q[2] ?? 0) / length, w = (q[3] ?? 1) / length;
   const sx = s[0] ?? 1, sy = s[1] ?? 1, sz = s[2] ?? 1;
   return [(1 - 2 * (y * y + z * z)) * sx, 2 * (x * y + z * w) * sx, 2 * (x * z - y * w) * sx, 0,
@@ -35,7 +35,7 @@ export function multiplyNativeMatrix(a: NativeMatrix, b: NativeMatrix): NativeMa
   for (let column = 0; column < 4; column += 1) for (let row = 0; row < 4; row += 1) {
     let value = 0;
     for (let inner = 0; inner < 4; inner += 1) value += (a[inner * 4 + row] ?? 0) * (b[column * 4 + inner] ?? 0);
-    if (!Number.isFinite(value)) reject("INVALID_TRANSFORM", "계층 노드 행렬이 유한 범위를 넘었습니다.");
+    if (!Number.isFinite(value)) reject("INVALID_TRANSFORM", "계층 노드 행렬이 유한 범위를 넘었어요.");
     result[column * 4 + row] = value;
   }
   return result;

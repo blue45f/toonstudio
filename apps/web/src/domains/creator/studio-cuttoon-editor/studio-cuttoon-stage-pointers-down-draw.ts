@@ -288,7 +288,7 @@ export function bindStudioCuttoonStagePointersDownDraw(
       } catch (cause) {
         discardDrawingPointerSession();
         endLiveResourceEdit();
-        setError(cause instanceof Error ? cause.message : "담당 범위의 획을 시작하지 못했습니다.");
+        setError(cause instanceof Error ? cause.message : "담당 범위의 획을 시작하지 못했어요.");
         return;
       }
       drawingImmediateCausalInputRef.current = causalInputPlan.quantizeImmediately;
@@ -330,7 +330,7 @@ export function bindStudioCuttoonStagePointersDownDraw(
                 !drawingCrdtStrokeActiveRef.current
                 || studioCrdtDocumentRef.current !== crdtDocument
               ) {
-                throw new Error("실시간 협업 문서가 획 시작 전에 변경되었습니다.");
+                throw new Error("실시간 협업 문서가 획 시작 전에 변경됐어요.");
               }
               assertStudioScopedDrawContinuation(collaborationAccessRef, admittedStroke.id);
               crdtDocument.beginStroke(crdtStroke);

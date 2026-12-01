@@ -103,7 +103,7 @@ export function StudioHandPoseTrianglePad({
         <div>
           <h3 className="text-xs font-semibold text-fg">손 포즈 삼각형 컨트롤러</h3>
           <p className="text-[0.6875rem] text-fg-3">
-            펴기·쥐기·가리키기·집기 연속 보간 및 손가락 개별 잠금
+            펴기, 쥐기, 가리키기, 집기 연속 보간 및 손가락 개별 잠금
           </p>
         </div>
         <button

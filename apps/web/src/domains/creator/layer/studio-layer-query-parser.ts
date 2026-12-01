@@ -101,7 +101,7 @@ function parseOpacity(
   const numeric = Number(numericText);
   const normalized = match[3] || numeric > 1 ? numeric / 100 : numeric;
   if (!Number.isFinite(normalized) || normalized < 0 || normalized > 1) {
-    diagnostics.push({ token: raw, code: "invalid-opacity", message: "불투명도 범위를 벗어났습니다." });
+    diagnostics.push({ token: raw, code: "invalid-opacity", message: "불투명도 범위를 벗어났어요." });
     return invalid(raw);
   }
   return {
@@ -122,7 +122,7 @@ export function parseStudioLayerQuery(query: string): StudioLayerQueryPlan {
     diagnostics.push({
       token: query.slice(0, 512),
       code: "unterminated-quote",
-      message: "닫히지 않은 따옴표가 있습니다.",
+      message: "닫히지 않은 따옴표가 있어요.",
     });
   }
 
@@ -150,7 +150,7 @@ export function parseStudioLayerQuery(query: string): StudioLayerQueryPlan {
       continue;
     }
     if (!rawValue) {
-      diagnostics.push({ token: originalToken, code: "empty-value", message: "필터 값이 비어 있습니다." });
+      diagnostics.push({ token: originalToken, code: "empty-value", message: "필터 값이 비어 있어요." });
       terms.push(invalid(originalToken));
       continue;
     }

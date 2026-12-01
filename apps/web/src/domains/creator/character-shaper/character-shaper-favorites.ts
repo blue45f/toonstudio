@@ -35,20 +35,20 @@ function validId(id: unknown): id is string {
 /** Fail closed on future schemas or damaged data; never silently overwrite them. */
 export function parseCharacterFavorites(raw: string | null): ParsedFavorites {
   if (raw === null) return { ok: true, ids: [] };
-  if (raw.length > MAX_STORAGE_LENGTH) return { ok: false, reason: "저장된 즐겨찾기 크기가 너무 큽니다." };
+  if (raw.length > MAX_STORAGE_LENGTH) return { ok: false, reason: "저장된 즐겨찾기 크기가 너무 커요." };
   try {
     const value: unknown = JSON.parse(raw);
     if (!value || typeof value !== "object" || Array.isArray(value)) {
-      return { ok: false, reason: "저장된 즐겨찾기 형식을 읽을 수 없습니다." };
+      return { ok: false, reason: "저장된 즐겨찾기 형식을 읽을 수 없어요." };
     }
     const data = value as Record<string, unknown>;
-    if (data.version !== 1) return { ok: false, reason: "다른 버전의 즐겨찾기는 덮어쓰지 않습니다." };
+    if (data.version !== 1) return { ok: false, reason: "다른 버전의 즐겨찾기는 덮어쓰지 않아요." };
     if (!Array.isArray(data.ids) || data.ids.length > CHARACTER_FAVORITES_LIMIT || !data.ids.every(validId)) {
-      return { ok: false, reason: "저장된 즐겨찾기 목록을 읽을 수 없습니다." };
+      return { ok: false, reason: "저장된 즐겨찾기 목록을 읽을 수 없어요." };
     }
     return { ok: true, ids: [...new Set(data.ids as string[])].sort() };
   } catch {
-    return { ok: false, reason: "저장된 즐겨찾기가 손상되어 이번 세션에서만 보관합니다." };
+    return { ok: false, reason: "저장된 즐겨찾기가 손상되어 이번 세션에서만 보관해요." };
   }
 }
 
@@ -86,10 +86,10 @@ export function createCharacterFavoriteStore(
   const read = (): { storage: CharacterFavoritesStorage | null; parsed: ParsedFavorites } => {
     try {
       const storage = storageProvider();
-      if (!storage) return { storage: null, parsed: { ok: false as const, reason: "이번 세션에서만 즐겨찾기를 보관합니다." } };
+      if (!storage) return { storage: null, parsed: { ok: false as const, reason: "이번 세션에서만 즐겨찾기를 보관해요." } };
       return { storage, parsed: parseCharacterFavorites(storage.getItem(CHARACTER_FAVORITES_KEY)) };
     } catch {
-      return { storage: null, parsed: { ok: false as const, reason: "브라우저 저장소에 접근할 수 없어 이번 세션에서만 보관합니다." } };
+      return { storage: null, parsed: { ok: false as const, reason: "브라우저 저장소에 접근할 수 없어 이번 세션에서만 보관해요." } };
     }
   };
 
@@ -109,11 +109,11 @@ export function createCharacterFavoriteStore(
     }
     const merged = mergePending(parsed.ids);
     if (merged.length > CHARACTER_FAVORITES_LIMIT) {
-      publish(snapshot.ids, "memory", "다른 탭의 변경과 합치면 즐겨찾기 한도를 넘습니다. 일부 항목을 해제해 주세요.");
+      publish(snapshot.ids, "memory", "다른 탭의 변경과 합치면 즐겨찾기 한도를 넘어요. 일부 항목을 해제해 주세요.");
       return;
     }
     publish(merged, pending.size ? "memory" : "persistent",
-      pending.size ? "아직 저장하지 못한 변경이 있어 이번 세션에도 보관 중입니다." : null);
+      pending.size ? "아직 저장하지 못한 변경이 있어 이번 세션에도 보관 중이에요." : null);
   };
 
   const persist = (ids: readonly string[], loaded: ReturnType<typeof read>) => {
@@ -122,7 +122,7 @@ export function createCharacterFavoriteStore(
       const raw = JSON.stringify({ version: 1, ids: [...ids].sort() });
       // Keep a final invariant guard even if future id or schema limits change independently.
       if (!parseCharacterFavorites(raw).ok) {
-        publish(ids, "memory", "즐겨찾기 저장 형식을 확인할 수 없어 이번 세션에서만 보관합니다.");
+        publish(ids, "memory", "즐겨찾기 저장 형식을 확인할 수 없어 이번 세션에서만 보관해요.");
         return;
       }
       try {
@@ -131,11 +131,11 @@ export function createCharacterFavoriteStore(
         publish(ids, "persistent", null);
         return;
       } catch {
-        publish(ids, "memory", "즐겨찾기를 저장하지 못해 이번 세션에서만 보관합니다.");
+        publish(ids, "memory", "즐겨찾기를 저장하지 못해 이번 세션에서만 보관해요.");
         return;
       }
     }
-    publish(ids, "memory", parsed.ok ? "이번 세션에서만 보관합니다." : parsed.reason);
+    publish(ids, "memory", parsed.ok ? "이번 세션에서만 보관해요." : parsed.reason);
   };
 
   const retrySave = () => {
@@ -150,7 +150,7 @@ export function createCharacterFavoriteStore(
     }
     const merged = mergePending(loaded.parsed.ids);
     if (merged.length > CHARACTER_FAVORITES_LIMIT) {
-      publish(snapshot.ids, "memory", "다른 탭의 변경과 합치면 즐겨찾기 한도를 넘습니다. 일부 항목을 해제해 주세요.");
+      publish(snapshot.ids, "memory", "다른 탭의 변경과 합치면 즐겨찾기 한도를 넘어요. 일부 항목을 해제해 주세요.");
       return;
     }
     persist(merged, loaded);
@@ -166,9 +166,9 @@ export function createCharacterFavoriteStore(
       if (!favorite) {
         pending.set(id, false);
         publish(snapshot.ids.filter((item) => item !== id), "memory",
-          "다른 탭의 변경과 합치면 한도를 넘습니다. 해제한 항목은 세션에 보관하며 추가 해제가 필요합니다.");
+          "다른 탭의 변경과 합치면 한도를 넘어요. 해제한 항목은 세션에 보관하며 추가 해제가 필요해요.");
       } else {
-        publish(snapshot.ids, snapshot.persistence, `즐겨찾기는 최대 ${CHARACTER_FAVORITES_LIMIT}개입니다.`);
+        publish(snapshot.ids, snapshot.persistence, `즐겨찾기는 최대 ${CHARACTER_FAVORITES_LIMIT}개예요.`);
       }
       return;
     }

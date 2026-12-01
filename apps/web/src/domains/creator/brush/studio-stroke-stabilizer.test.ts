@@ -23,7 +23,7 @@ describe("studio stroke stabilizer", () => {
       expect(describeStudioStabilizerLatency(mode, 0)).toEqual({
         kind: "instant",
         label: "즉시",
-        description: "입력 보정을 우회해 펜 위치를 바로 반영합니다.",
+        description: "입력 보정을 우회해 펜 위치를 바로 반영해요.",
         estimatedMs: 0,
       });
     }

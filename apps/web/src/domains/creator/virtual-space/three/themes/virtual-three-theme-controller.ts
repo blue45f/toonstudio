@@ -68,7 +68,7 @@ export function createVirtualThreeThemeController(options: VirtualThreeThemeLife
     prepareModels: prepareVirtualThreeThemeModels,
     prepareHeroScene: prepareVirtualThreeHeroSceneStage,
     assertCapacity: (stagedScene, sourceInputs) => {
-      if (options.getPendingEnvironmentCount?.()) throw new Error("환경광 자원이 준비 중이어서 3D 자원 상한을 확정할 수 없습니다.");
+      if (options.getPendingEnvironmentCount?.()) throw new Error("환경광 자원이 준비 중이어서 3D 자원 상한을 확정할 수 없어요.");
       return assertVirtualThreeRendererCapacity({ ...options, activeScene: options.scene, stagedScene, sourceInputs, renderTargets: options.getRenderTargets?.() });
     },
     compile: (staged) => options.renderer.compileAsync(staged, options.camera, options.scene),
@@ -82,7 +82,7 @@ export function createVirtualThreeThemeController(options: VirtualThreeThemeLife
 /** 공유 환경광 준비를 중단하지 않고 해당 테마 세대의 대기만 취소한다. */
 function awaitEnvironment(task: Promise<void>, signal: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
-    const abort = () => { signal.removeEventListener("abort", abort); reject(new DOMException("3D 환경광 준비 대기가 취소됐습니다.", "AbortError")); };
+    const abort = () => { signal.removeEventListener("abort", abort); reject(new DOMException("3D 환경광 준비 대기가 취소됐어요.", "AbortError")); };
     task.then(() => { signal.removeEventListener("abort", abort); resolve(); }, (error: unknown) => { signal.removeEventListener("abort", abort); reject(error); });
     if (signal.aborted) abort();
     else signal.addEventListener("abort", abort, { once: true });
@@ -115,7 +115,7 @@ export function createVirtualThreeThemeLifecycle(options: VirtualThreeThemeLifec
     const failures: unknown[] = [];
     try { stage.models?.dispose(); } catch (error) { failures.push(error); }
     try { stage.architecture.dispose(); } catch (error) { failures.push(error); }
-    if (failures.length) throw new AggregateError(failures, "3D 테마 무대 해제에 실패했습니다.");
+    if (failures.length) throw new AggregateError(failures, "3D 테마 무대 해제에 실패했어요.");
   };
   const inputs = (stage: ThemeStage, pending?: readonly VirtualThreeStagedSourceInput[]) => {
     const withLease = (item: ThemeStage, sources: readonly VirtualThreeStagedSourceInput[]) => sources.map((source) => ({ ...source, id: `${item.epoch}:${source.id}` }));
@@ -125,7 +125,7 @@ export function createVirtualThreeThemeLifecycle(options: VirtualThreeThemeLifec
     ];
   };
   const checkCapacity = (stage: ThemeStage, pending?: readonly VirtualThreeStagedSourceInput[]) => {
-    if (options.getPendingCoreAssetCount?.()) throw new Error("기존 3D 장비·캐릭터가 준비 중이어서 자원 상한을 확정할 수 없습니다.");
+    if (options.getPendingCoreAssetCount?.()) throw new Error("기존 3D 장비·캐릭터가 준비 중이어서 자원 상한을 확정할 수 없어요.");
     return dependencies.assertCapacity(stage.scene, inputs(stage, pending));
   };
   const commit = (stage: ThemeStage) => {
@@ -152,7 +152,7 @@ export function createVirtualThreeThemeLifecycle(options: VirtualThreeThemeLifec
         } else if (restoreCommitState) {
           try { restoreCommitState(); } catch (rollbackError) { failures.push(rollbackError); }
         }
-        if (failures.length > 1) throw new AggregateError(failures, "3D 테마 commit과 이전 조명 복구에 실패했습니다.", { cause: error });
+        if (failures.length > 1) throw new AggregateError(failures, "3D 테마 commit과 이전 조명 복구에 실패했어요.", { cause: error });
         throw error;
       }
       if (previous) {

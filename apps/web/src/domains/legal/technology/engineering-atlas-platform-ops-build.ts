@@ -215,7 +215,7 @@ export function staleCacheNames(existing: readonly string[], buildId: string): s
 }
 `),
       explain: t(
-        "실제 코드는 저장소가 6개(precache·immutable·heavy·media·data·cover)이고 구형 워커의 저장소 이름도 함께 지웁니다. 해시 이름 파일은 스스로 무효화되므로 배포마다 버리지 않고, 오직 precache만 빌드 id를 이름에 넣습니다.",
+        "실제 코드는 저장소가 6개(precache, immutable, heavy, media, data, cover)이고 구형 워커의 저장소 이름도 함께 지웁니다. 해시 이름 파일은 스스로 무효화되므로 배포마다 버리지 않고, 오직 precache만 빌드 id를 이름에 넣습니다.",
         "The real code has six buckets (precache, immutable, heavy, media, data, cover) and also clears the bucket names of the older worker. Hashed files invalidate themselves, so they are not thrown away on every deploy; only the precache bucket carries the build id in its name.",
       ),
       source: "apps/web/src/app/service-worker/studio-service-worker-policy.ts",
@@ -227,7 +227,7 @@ export function staleCacheNames(existing: readonly string[], buildId: string): s
       title: "MDN · Service Worker API",
       url: "https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API",
       kind: "docs",
-      note: t("서비스 워커의 설치·활성화·캐시 개념", "Install, activate and cache concepts of service workers"),
+      note: t("서비스 워커의 설치, 활성화, 캐시 개념", "Install, activate and cache concepts of service workers"),
     },
     {
       title: "web.dev · The service worker lifecycle",
@@ -266,21 +266,21 @@ export function staleCacheNames(existing: readonly string[], buildId: string): s
     ),
     questions: [
       {
-        question: t("지금 운영 중인 프런트가 어느 커밋인가요?", "Which commit is the front end running in production?"),
+        question: t("지금 운영 중인 프런트가 어느 커밋입니까?", "Which commit is the front end running in production?"),
         answer: t(
           "코드로는 알 수 없습니다. 번들에 커밋 SHA가 없고 정적 웹 배포 스크립트는 HEAD가 승인 SHA와 같은지만 확인합니다. 릴리스 기록과 Cloudflare 대시보드의 배포 이력으로 확인해야 하며, 이번에는 대시보드를 열람하지 않았습니다.",
           "The code cannot tell. The bundle has no commit SHA, and the static deploy script only checks that HEAD equals the approved SHA. It has to be checked in the release record and the deployment history on the Cloudflare dashboard, which was not opened for this card.",
         ),
       },
       {
-        question: t("같은 SHA로 빌드하면 번들이 바이트까지 같은가요?", "Does building the same SHA give a byte-identical bundle?"),
+        question: t("같은 SHA로 빌드하면 번들이 바이트까지 같습니까?", "Does building the same SHA give a byte-identical bundle?"),
         answer: t(
           "보장하지 않습니다. 배포 스크립트가 CI의 dist를 올리는 대신 운영자 환경에서 다시 빌드하므로 Node와 의존성 버전이 같아야 하고(고정 장치는 '같은 도구, 같은 버전' 카드), 정적 카탈로그 home.json에는 빌드 시각(generatedAt)이 들어가 같은 SHA를 다시 빌드해도 dist가 바이트까지 같지는 않습니다. 두 빌드의 buildId를 비교하는 자동 절차는 찾지 못했습니다.",
           "It is not guaranteed. The deploy script rebuilds in the operator's environment instead of uploading CI's dist, so Node and dependency versions must match (the pins are on the 'Same tools, same versions' card), and the static catalog's home.json carries a build time (generatedAt), so rebuilding the same SHA does not give a byte-identical dist. No automatic procedure that compares the buildIds of two builds was found.",
         ),
       },
       {
-        question: t("왜 SHA를 번들에 넣지 않았나요?", "Why isn't the SHA put into the bundle?"),
+        question: t("왜 SHA를 번들에 넣지 않았습니까?", "Why isn't the SHA put into the bundle?"),
         answer: t(
           "이유를 적은 문서는 찾지 못했습니다. 코드로 확인되는 장점은, 내용 해시 id는 실제 내용이 달라질 때만 바뀌어 같은 워커를 다시 설치시키지 않는다는 점입니다.",
           "No document states the reason. What the code does show is the benefit that a content-hash id changes only when the content really changes, so the same worker is not reinstalled.",
@@ -288,7 +288,7 @@ export function staleCacheNames(existing: readonly string[], buildId: string): s
       },
     ],
     pitfall: t(
-      "'프런트와 백엔드가 같은 SHA로 묶여 있다'고 말하지 마세요. 같은 승인 SHA를 쓰는 것은 절차이고, 번들과 API 응답은 SHA를 말하지 않습니다. 이 카드는 코드와 시험을 읽어 확인했으며 운영 사이트의 sw.js, 응답 헤더, Cloudflare 대시보드는 열람하지 않았고, Render는 2026-10-08 API로 배포 이력(이미지 태그)만 읽기 전용 조회했습니다(서비스 설정 전체를 본 것은 아닙니다).",
+      "'프런트와 백엔드가 같은 SHA로 묶여 있다'고 말하면 안 됩니다. 같은 승인 SHA를 쓰는 것은 절차이고, 번들과 API 응답은 SHA를 말하지 않습니다. 이 카드는 코드와 시험을 읽어 확인했으며 운영 사이트의 sw.js, 응답 헤더, Cloudflare 대시보드는 열람하지 않았고, Render는 2026-10-08 API로 배포 이력(이미지 태그)만 읽기 전용 조회했습니다(서비스 설정 전체를 본 것은 아닙니다).",
       "Do not say that front and back are tied by the same SHA. Using the same approved SHA is a procedure, and neither the bundle nor the API replies state a SHA. This card was checked by reading code and tests; the production sw.js, response headers and Cloudflare dashboard were not inspected, and Render was queried read-only through its API on 2026-10-08 for the deploy history (image tags) only, not the full service settings.",
     ),
   },
@@ -332,7 +332,7 @@ const SHARED_CONTRACT_PATTERNS: EngineeringAtlasEntry = {
       "Front end (browser) and back end (server) ship separately, so whether both use the same promise is the first thing to drift. If the security-header name the server demands differs from the one the browser sends, every save request is refused. Just as a kitchen and a dining room copying a menu by hand will eventually disagree, ToonStudio prefers a single menu, and where that is impossible it uses tests to compare the two copies.",
     ),
     t(
-      "가장 강한 방법은 같은 파일을 두 쪽이 import하는 것입니다. packages/contracts는 exports 68개 키로 상수·Zod 검증 스키마·순수 함수를 내보내고, 웹(시험을 뺀 파일 109개), API(104개), 관리자 웹(3개)이 가져다 씁니다. CSRF 헤더 이름 x-toonstudio-csrf가 대표 예입니다. 브라우저와 서버가 모두 읽어야 하므로 이 패키지는 React·NestJS·pg·express·socket.io·node: 같은 환경 전용 import와 앱 import가 금지돼 있고 위반 수는 0으로 동결됩니다. 같은 TS 소스를 웹은 Vite가, API는 tsc가 따로 컴파일합니다.",
+      "가장 강한 방법은 같은 파일을 두 쪽이 import하는 것입니다. packages/contracts는 exports 68개 키로 상수·Zod 검증 스키마·순수 함수를 내보내고, 웹(시험을 뺀 파일 109개), API(104개), 관리자 웹(3개)이 가져다 씁니다. CSRF 헤더 이름 x-toonstudio-csrf가 대표 예입니다. 브라우저와 서버가 모두 읽어야 하므로 이 패키지는 React, NestJS, pg, express, socket.io, node: 같은 환경 전용 import와 앱 import가 금지돼 있고 위반 수는 0으로 동결됩니다. 같은 TS 소스를 웹은 Vite가, API는 tsc가 따로 컴파일합니다.",
       "The strongest method is for both sides to import the same file. packages/contracts exports constants, Zod validation schemas and pure functions through 68 export keys, and the web (109 non-test files), the API (104) and the admin web (3) use them. The CSRF header name x-toonstudio-csrf is the typical example. Because browser and server must both read it, the package is forbidden from importing environment-specific modules such as React, NestJS, pg, express, socket.io and node:, or any app, and the violation count is frozen at 0. Vite compiles the same TS source for the web and tsc compiles it for the API.",
     ),
     t(
@@ -345,7 +345,7 @@ const SHARED_CONTRACT_PATTERNS: EngineeringAtlasEntry = {
     ),
   ],
   keyPoints: [
-    t("원천은 한 파일: contracts를 웹·API·관리자가 함께 import", "One source file: web, API and admin all import contracts"),
+    t("원천은 한 파일: contracts를 웹, API, 관리자가 함께 import", "One source file: web, API and admin all import contracts"),
     t("복사본은 통합 시험이 단언: CRDT 프로토콜 버전 8", "Copies are asserted by an integration test: CRDT protocol 8"),
     t("설정값은 시험이 절대값으로 고정: 발급자·수신자 이름", "Config values pinned as absolutes by tests: issuer and audience"),
     t("교차 시험이 없는 복사본도 있음: capabilities 등", "Some copies have no cross test: capabilities and others"),
@@ -384,7 +384,7 @@ const SHARED_CONTRACT_PATTERNS: EngineeringAtlasEntry = {
   },
   usage: [
     {
-      feature: t("공유 계약 패키지 (웹·API·관리자 공통)", "Shared contracts package (web, API and admin)"),
+      feature: t("공유 계약 패키지 (웹, API, 관리자 공통)", "Shared contracts package (web, API and admin)"),
       role: t(
         "한 TS 소스를 웹은 Vite가, API는 tsc가 따로 컴파일합니다. API 쪽은 스테이징 스크립트가 실행용 패키지 껍데기를 만들고, import 검사가 모든 require가 배포 폴더 안에서 풀리는지 확인합니다.",
         "Vite compiles one TS source for the web and tsc for the API. On the API side a staging script creates runtime package shims and an import check confirms that every require resolves inside the release folder.",
@@ -500,7 +500,7 @@ export function acceptUpdate(raw: unknown) {
 }
 `),
       explain: t(
-        "코드 주석은 v8이 stroke payload v6(엔진 프로그램)을 받는 첫 방 프로토콜이라 v1~v7을 거절해 옛 탭이 재질 획을 몰래 빠뜨리는 일을 막는다고 적습니다. 원본 StudioLiveCrdtUpdateSchema는 .strict() 객체로 protocolVersion·workId·updateId·clientSequence·update 다섯 필드를 검사합니다. 여기서는 workId와 update의 세부 검사를 줄였고, acceptUpdate는 설명용 함수입니다(실제 게이트웨이는 파싱에 실패하면 invalid_payload로 답합니다).",
+        "코드 주석은 v8이 stroke payload v6(엔진 프로그램)을 받는 첫 방 프로토콜이라 v1~v7을 거절해 옛 탭이 재질 획을 몰래 빠뜨리는 일을 막는다고 적습니다. 원본 StudioLiveCrdtUpdateSchema는 .strict() 객체로 protocolVersion, workId, updateId, clientSequence, update 다섯 필드를 검사합니다. 여기서는 workId와 update의 세부 검사를 줄였고, acceptUpdate는 설명용 함수입니다(실제 게이트웨이는 파싱에 실패하면 invalid_payload로 답합니다).",
         "A code comment says v8 is the first room protocol that accepts stroke payload v6 (engine programs), so v1 to v7 are rejected to stop old tabs from silently dropping material strokes. The original StudioLiveCrdtUpdateSchema is a .strict() object that checks five fields: protocolVersion, workId, updateId, clientSequence and update. This sample trims the detailed checks on workId and update, and acceptUpdate is an illustrative function (the real gateway answers invalid_payload when parsing fails).",
       ),
       source: "apps/api/src/modules/creator/studio-live.protocol.ts",
@@ -512,7 +512,7 @@ export function acceptUpdate(raw: unknown) {
       title: "Zod 공식 문서",
       url: "https://zod.dev/api",
       kind: "docs",
-      note: t("literal·object·safeParse 등 스키마 API", "Schema API such as literal, object and safeParse"),
+      note: t("literal, object, safeParse 등 스키마 API", "Schema API such as literal, object and safeParse"),
     },
     {
       title: "Node.js · Modules: Packages (exports)",
@@ -551,9 +551,9 @@ export function acceptUpdate(raw: unknown) {
     ),
     questions: [
       {
-        question: t("왜 전부 공유 패키지로 합치지 않나요?", "Why not put everything into the shared package?"),
+        question: t("왜 전부 공유 패키지로 합치지 않습니까?", "Why not put everything into the shared package?"),
         answer: t(
-          "AGENTS.md는 공통 DTO·스키마는 실제로 두 번째 소비자가 생긴 범위만 contracts 후보로 올린다고 정합니다(승격 조건이며, 현재 스튜디오 패키지 6개는 웹 전용). 또 웹·관리자·API가 서로의 앱 소스를 직접 import하는 것은 경계 검사가 금지하고 위반 수를 0으로 동결합니다.",
+          "AGENTS.md는 공통 DTO·스키마는 실제로 두 번째 소비자가 생긴 범위만 contracts 후보로 올린다고 정합니다(승격 조건이며, 현재 스튜디오 패키지 6개는 웹 전용). 또 웹, 관리자, API가 서로의 앱 소스를 직접 import하는 것은 경계 검사가 금지하고 위반 수를 0으로 동결합니다.",
           "AGENTS.md says shared DTOs and schemas are promoted to contracts only where a real second consumer exists (a condition; the 6 studio packages are web-only today), and the boundary check forbids web, admin and API from importing each other's app source, with the violation count frozen at 0.",
         ),
       },
@@ -565,7 +565,7 @@ export function acceptUpdate(raw: unknown) {
         ),
       },
       {
-        question: t("클라이언트-서버 계약 시험 도구는 안 쓰나요?", "Don't you use a client-server contract-testing tool?"),
+        question: t("클라이언트-서버 계약 시험 도구는 안 씁니까?", "Don't you use a client-server contract-testing tool?"),
         answer: t(
           "Pact 같은 소비자 주도 계약 도구는 의존성에서 찾지 못했습니다. 대신 공유 패키지, tests/integration 아래의 교차 시험, 설정 고정 시험이 같은 역할을 나눠 맡습니다.",
           "A consumer-driven tool such as Pact was not found among the dependencies. Instead the shared package, the cross tests under tests/integration and the config-pinning tests share that role.",
@@ -603,7 +603,7 @@ const VERSION_PIN_LAYERS: EngineeringAtlasEntry = {
   ),
   status: "live",
   tagline: t(
-    "잠금 파일·Zod·기배포 SQL은 빌드 앞에서 확인해 어긋나면 멈추고, Node·pnpm은 파일에 적을 뿐 저장소의 빌드 앞 검사는 없습니다.",
+    "잠금 파일과 Zod, 이미 배포한 SQL은 빌드 전에 확인해 어긋나면 멈춥니다. Node와 pnpm은 파일에 적어 둘 뿐, 빌드 전 검사는 없습니다.",
     "The lockfile, Zod and shipped SQL are checked in front of the build and a mismatch stops it; Node and pnpm are only written in files, with no pre-build check in the repository.",
   ),
   background: [
@@ -616,7 +616,7 @@ const VERSION_PIN_LAYERS: EngineeringAtlasEntry = {
       "(1) Tools: package.json states pnpm@11.4.0 (packageManager) and Node >=24.16.0 (engines), .nvmrc says 24.16.0, the build command in render.yaml aligns pnpm with corepack enable, and the API container workflow uses the node:24.16.0 image (the production Core API is deployed from that image). (2) Lockfile: CI, the render.yaml build command and the container build all run pnpm install --frozen-lockfile, so an install stops if the lockfile disagrees, and the verify-pnpm-lockfile commit and push hooks check that the lockfile's package list equals the real workspace. (3) Shared library: Zod is declared as 4.4.3 in 8 manifests, and a pre-build check on 6 of them verifies that both the declared and the installed value agree.",
     ),
     t(
-      "④ 이미 나간 것: 같은 검사가 운영에 나간 SQL 92개의 SHA-256, 운영 Worker 이름(toonspectrum-web), R2 버킷 바인딩이 바뀌지 않았는지도 봅니다. 이 검사는 웹 쪽 prebuild와 API 빌드 첫 단계에 똑같이 걸려 있어 두 빌드가 같은 기준을 씁니다. ⑤ 작업 폴더: 워크스페이스 링크가 다른 체크아웃을 가리키면 prebuild·predev·typecheck가 실패합니다. Renovate·Dependabot 같은 자동 갱신 설정 파일은 저장소에 없고(Dependabot 보안 알림을 처리한 기록은 있으나 갱신 PR 자동 생성은 파일로 확인되지 않음), 올리는 시점은 사람이 정합니다.",
+      "④ 이미 나간 것: 같은 검사가 운영에 나간 SQL 92개의 SHA-256, 운영 Worker 이름(toonspectrum-web), R2 버킷 바인딩이 바뀌지 않았는지도 봅니다. 이 검사는 웹 쪽 prebuild와 API 빌드 첫 단계에 똑같이 걸려 있어 두 빌드가 같은 기준을 씁니다. ⑤ 작업 폴더: 워크스페이스 링크가 다른 체크아웃을 가리키면 prebuild, predev, typecheck가 실패합니다. Renovate·Dependabot 같은 자동 갱신 설정 파일은 저장소에 없고(Dependabot 보안 알림을 처리한 기록은 있으나 갱신 PR 자동 생성은 파일로 확인되지 않음), 올리는 시점은 사람이 정합니다.",
       "(4) What already shipped: the same check also verifies that the SHA-256 of the 92 SQL files already in production, the production Worker name (toonspectrum-web) and the R2 bucket binding have not changed. It hangs identically on the web side's prebuild and at the start of the API build, so both builds use the same standard. (5) Working folder: if a workspace link points to another checkout, prebuild, predev and typecheck fail. No config file for automatic updaters such as Renovate or Dependabot exists in the repository (a record of handling Dependabot security alerts exists, but automatic update PRs cannot be confirmed from files), so people decide when to upgrade.",
     ),
     t(
@@ -688,7 +688,7 @@ const VERSION_PIN_LAYERS: EngineeringAtlasEntry = {
   },
   usage: [
     {
-      feature: t("설치·CI·API 빌드 설정", "Install, CI and API build settings"),
+      feature: t("설치, CI, API 빌드 설정", "Install, CI and API build settings"),
       role: t(
         "CI·render.yaml 빌드 명령·컨테이너 워크플로 세 곳 모두 frozen-lockfile로 설치합니다. 코어 CI(ci.yml)는 version 없이 pnpm/action-setup을 써서 packageManager의 pnpm 버전을 따르지만, 다른 워크플로 17개 파일의 18개 단계는 version: 11.4.0을 직접 적어서 pnpm을 올릴 때 고칠 곳이 더 있습니다. render.yaml 빌드 명령은 corepack enable로 pnpm을 맞추지만, 운영 Core API는 이 소스 빌드가 아니라 컨테이너 워크플로가 만든 이미지로 배포 중입니다(2026-10-08 Render API 조회).",
         "CI, the render.yaml build command and the container workflow all install with frozen-lockfile. The core CI (ci.yml) uses pnpm/action-setup without a version and follows the pnpm version in packageManager, but 18 steps in 17 other workflow files write version: 11.4.0 themselves, so a pnpm upgrade has more places to edit. The render.yaml build command aligns pnpm with corepack enable, but the production Core API is deployed from the image the container workflow builds, not from this source build (a Render API query on 2026-10-08).",
@@ -725,7 +725,7 @@ const VERSION_PIN_LAYERS: EngineeringAtlasEntry = {
     {
       feature: t("작업 폴더 소유권 검사", "Working-folder ownership check"),
       role: t(
-        "workspace:* 의존성이 다른 체크아웃의 패키지가 아니라 이 저장소의 패키지를 가리키는지 확인합니다(prebuild·predev·typecheck).",
+        "workspace:* 의존성이 다른 체크아웃의 패키지가 아니라 이 저장소의 패키지를 가리키는지 확인합니다(prebuild, predev, typecheck).",
         "It checks that workspace:* dependencies point at this repository's packages rather than another checkout's (prebuild, predev, typecheck).",
       ),
       paths: ["scripts/verify-workspace-package-links.mjs"],
@@ -757,7 +757,7 @@ export function compareExactVersions(consumers: readonly Consumer[]): string[] {
 }
 `),
       explain: t(
-        "실제 검사는 루트·API·계약 등 6개 매니페스트를 읽고 설치된 zod/package.json의 버전까지 대조하며, 오류 문구는 한국어입니다. 단위 시험은 4.5.4가 섞이거나 ^4.4.3으로 적으면 거절되는지 고정합니다.",
+        "실제 검사는 루트, API, 계약 등 6개 매니페스트를 읽고 설치된 zod/package.json의 버전까지 대조하며, 오류 문구는 한국어입니다. 단위 시험은 4.5.4가 섞이거나 ^4.4.3으로 적으면 거절되는지 고정합니다.",
         "The real check reads six manifests such as the root, API and contracts and also compares the version in the installed zod/package.json, with Korean error messages. Unit tests pin that mixing in 4.5.4 or writing ^4.4.3 is refused.",
       ),
       source: "scripts/verify-production-release-compatibility.mjs",
@@ -769,7 +769,7 @@ export function compareExactVersions(consumers: readonly Consumer[]): string[] {
       language: "yaml",
       ...codePair(
         `
-- uses: pnpm/action-setup@v6          #~ version 을 생략하면 package.json 의 packageManager(pnpm@11.4.0)를 쓴다 ## Without a version it follows packageManager (pnpm@11.4.0) in package.json
+- uses: pnpm/action-setup@v6          #~ version을 생략하면 package.json의 packageManager(pnpm@11.4.0)를 쓴다 ## Without a version it follows packageManager (pnpm@11.4.0) in package.json
 - uses: actions/setup-node@v6
   with:
     node-version: 24                  #~ 24.x 중 최신: .nvmrc(24.16.0)보다 느슨하다 ## The latest 24.x: looser than .nvmrc (24.16.0)
@@ -827,7 +827,7 @@ export function compareExactVersions(consumers: readonly Consumer[]): string[] {
   chapterIds: ["delivery", "quality"],
   talk: {
     pitch: t(
-      "프런트와 백엔드가 같은 코드를 각자 빌드하니, 도구와 라이브러리 버전이 같아야 합니다. ToonStudio는 맞출 것을 층으로 나눕니다. Node와 pnpm 버전, 잠금 파일, 양쪽이 같이 쓰는 Zod 버전, 이미 운영에 나간 SQL과 Worker 이름입니다. 잠금 파일은 설치 단계에서, Zod·SQL·Worker 이름은 빌드 앞단 검사에서 어긋나면 멈춥니다. Node와 pnpm은 파일에 적어 둘 뿐 막는 검사가 없고, CI가 Node 24의 최신을, 컨테이너와 .nvmrc가 24.16.0을 쓰는 틈도 남아 있습니다.",
+      "프런트와 백엔드가 같은 코드를 각자 빌드하니, 도구와 라이브러리 버전이 같아야 합니다. ToonStudio는 맞출 것을 층으로 나눕니다. Node와 pnpm 버전, 잠금 파일, 양쪽이 같이 쓰는 Zod 버전, 이미 운영에 나간 SQL과 Worker 이름입니다. 잠금 파일은 설치 단계에서, Zod, SQL, Worker 이름은 빌드 앞단 검사에서 어긋나면 멈춥니다. Node와 pnpm은 파일에 적어 둘 뿐 막는 검사가 없고, CI가 Node 24의 최신을, 컨테이너와 .nvmrc가 24.16.0을 쓰는 틈도 남아 있습니다.",
       "Front end and back end each build the same code, so tool and library versions must match. ToonStudio splits what must match into layers: Node and pnpm versions, the lockfile, the Zod version both sides share, and the SQL and Worker names already in production. The lockfile stops an install, and Zod, the SQL and the Worker name stop the build in a pre-build check when they disagree. Node and pnpm are only written down in files, with no check that blocks a mismatch, and a gap remains: CI uses the latest Node 24 while the container and .nvmrc use 24.16.0.",
     ),
     analogy: t(
@@ -836,21 +836,21 @@ export function compareExactVersions(consumers: readonly Consumer[]): string[] {
     ),
     questions: [
       {
-        question: t("왜 Zod 버전까지 맞추나요?", "Why even match the Zod version?"),
+        question: t("왜 Zod 버전까지 맞춥니까?", "Why even match the Zod version?"),
         answer: t(
           "같은 스키마를 브라우저와 서버가 모두 실행합니다. 버전이 갈라지면 기본값과 검증 의미가 달라질 수 있어, 단위 시험이 '패키지 간 Zod 기본값의 의미가 달라지는 버전 분리'를 거절하는지 고정합니다(^4.4.3 같은 범위 표기도 거절).",
           "Both the browser and the server run the same schemas. If versions split, defaults and validation meaning can differ, so a unit test pins that a version split between packages is refused (a range such as ^4.4.3 is refused too).",
         ),
       },
       {
-        question: t("의존성은 자동으로 올리나요?", "Are dependencies upgraded automatically?"),
+        question: t("의존성은 자동으로 올립니까?", "Are dependencies upgraded automatically?"),
         answer: t(
           "Dependabot·Renovate 갱신 설정 파일은 저장소에 없고(Dependabot 보안 알림을 처리한 기록은 있으나 갱신 PR 자동 생성은 파일로 확인되지 않음) pnpm-workspace.yaml의 minimumReleaseAge도 0입니다. 올리는 시점은 사람이 정하며, 의존성 파일이 바뀐 푸시에는 보안·라이선스 감사가 붙습니다.",
           "No Dependabot or Renovate update config file is in the repository (a record of handling Dependabot security alerts exists, but automatic update PRs cannot be confirmed from files), and minimumReleaseAge in pnpm-workspace.yaml is 0. People decide when to upgrade, and a push that changes dependency files adds the security and license audits.",
         ),
       },
       {
-        question: t("운영 Core API는 어떤 Node를 쓰나요?", "Which Node does the production Core API use?"),
+        question: t("운영 Core API는 어떤 Node를 씁니까?", "Which Node does the production Core API use?"),
         answer: t(
           "2026-10-08 Render API 조회로 운영 서비스가 소스 빌드가 아니라 컨테이너 이미지를 배포 중임을 확인했으므로, 이미지 베이스인 node:24.16.0(api-container-release.yml)이 쓰일 것으로 읽힙니다. render.yaml은 소스 빌드로 선언하지만 Node 버전이 없고, 그 경로의 우선순위(NODE_VERSION, .node-version, .nvmrc, engines)는 운영에 적용되지 않는 것으로 보입니다. 실행 중인 이미지의 Node 버전을 직접 확인하지는 않았습니다.",
           "A Render API query on 2026-10-08 showed that the production service deploys a container image rather than a source build, so the node:24.16.0 base image (api-container-release.yml) should be in use. render.yaml declares a source build but names no Node version, and the precedence of that path (NODE_VERSION, .node-version, .nvmrc, engines) appears not to apply in production. The Node version inside the running image was not checked directly.",
@@ -858,7 +858,7 @@ export function compareExactVersions(consumers: readonly Consumer[]): string[] {
       },
     ],
     pitfall: t(
-      "'모든 환경이 같은 버전'이라고 말하지 마세요. CI는 24(최신 24.x), 컨테이너 릴리스와 .nvmrc는 24.16.0이고 engines는 상한이 없으며, Node·pnpm 버전을 확인해 빌드를 막는 저장소 검사는 없습니다. 있는 검사들도 '버전 선언이 서로 같은가'를 볼 뿐 번들이 바이트까지 같다는 증명이 아니며, 정적 웹 배포 스크립트는 CI가 만든 dist를 올리지 않고 운영자 환경에서 다시 빌드합니다.",
+      "'모든 환경이 같은 버전'이라고 말하면 안 됩니다. CI는 24(최신 24.x), 컨테이너 릴리스와 .nvmrc는 24.16.0이고 engines는 상한이 없으며, Node·pnpm 버전을 확인해 빌드를 막는 저장소 검사는 없습니다. 있는 검사들도 '버전 선언이 서로 같은가'를 볼 뿐 번들이 바이트까지 같다는 증명이 아니며, 정적 웹 배포 스크립트는 CI가 만든 dist를 올리지 않고 운영자 환경에서 다시 빌드합니다.",
       "Do not say that every environment has the same version. CI uses 24 (the latest 24.x), the container release and .nvmrc use 24.16.0, engines has no ceiling, and no repository check verifies the Node or pnpm version to block a build. The checks that do exist only see whether version declarations agree; they do not prove a byte-identical bundle, and the static-site deploy script does not upload CI's dist but rebuilds in the operator's environment.",
     ),
   },

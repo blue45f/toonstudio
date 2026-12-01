@@ -44,7 +44,7 @@ const place = (definition: Omit<StudioVirtualPlaceDefinition, "previewUrl">): St
  */
 export const STUDIO_VIRTUAL_TOON_HQ_PLACE: StudioVirtualPlaceDefinition = Object.freeze({
   id: "toon-hq", roomId: "hq-lobby", category: "production", labelKo: "웹툰 스튜디오 본사", labelEn: "Webtoon Studio HQ",
-  descriptionKo: "콘티부터 작화·채색·식자·검수·연재까지 제작 공정이 방으로 이어진 2D 업무 공간.",
+  descriptionKo: "콘티부터 작화, 채색, 식자, 검수, 연재까지 제작 공정이 방으로 이어진 2D 업무 공간.",
   descriptionEn: "A 2D workplace where storyboards, inking, color, lettering, review and publishing flow room to room.",
   previewUrl: "/assets/virtual-studio/toon-office-v1/hq-preview.webp",
   action: "canvas", recommended: true,
@@ -69,7 +69,7 @@ export const STUDIO_VIRTUAL_PLACES: readonly StudioVirtualPlaceDefinition[] = Ob
   place({ id: "team-meeting", roomId: "team-meeting", category: "collaboration", labelKo: "팀 미팅 로프트", labelEn: "Team Meeting Loft",
     descriptionKo: "팀 회의와 화면 공유를 위한 비공개 협업실.", descriptionEn: "A private team room for meetings and screen sharing.", action: "community", projectOnly: true }),
   place({ id: "tree-library", roomId: "tree-library", category: "archive", labelKo: "트리 라이브러리", labelEn: "Tree Library",
-    descriptionKo: "레퍼런스와 제작 에셋을 보관하는 수목 도서관.", descriptionEn: "A tree-top library for references and production assets.", action: "assets" }),
+    descriptionKo: "레퍼런스와 제작 소재를 보관하는 수목 도서관.", descriptionEn: "A tree-top library for references and production assets.", action: "assets" }),
   place({ id: "review-gallery", roomId: "review-gallery", category: "review", labelKo: "리뷰 갤러리", labelEn: "Review Gallery",
     descriptionKo: "버전 비교와 공동 검수를 진행하는 전시형 공간.", descriptionEn: "A gallery for version comparison and collaborative review.", action: "review", recommended: true }),
   place({ id: "garden", roomId: "garden", category: "rest", labelKo: "창작 정원", labelEn: "Creator Garden",

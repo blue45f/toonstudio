@@ -52,7 +52,7 @@ describe("실제 Production 생성 원문의 SQLite 보관", () => {
   it("write/readback 불일치는 영속 성공으로 반환하지 않는다", async () => {
     const repository = createProductionCreatePendingStore({ acquireDatabase: async () => ({
       ...database, kvSet: async () => undefined }), withLock });
-    await expect(repository.remember(scope, await pending())).rejects.toThrow("다시 읽지 못했습니다");
+    await expect(repository.remember(scope, await pending())).rejects.toThrow("다시 읽지 못했어요");
   });
   it("SQLite와 탭 간 잠금 실패는 메모리 fallback으로 저장하지 않는다", async () => {
     const unavailable = createProductionCreatePendingStore({ acquireDatabase: async () => { throw new Error("SQLite unavailable"); }, withLock });

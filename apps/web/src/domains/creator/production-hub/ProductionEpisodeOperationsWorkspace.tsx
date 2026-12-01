@@ -199,7 +199,7 @@ function EpisodeOperationsCard({
         tasks: plan.tasks,
         expectedWorkflowRevision: plan.workflowRevision,
         ...(plan.plannedReleaseAt ? { episode: { ...row.episode, plannedReleaseAt: plan.plannedReleaseAt } } : {}),
-      }, `${episodeLabel} 게시 마감과 미완료 공정을 다시 배치했습니다.`);
+      }, `${episodeLabel} 게시 마감과 미완료 공정을 다시 배치했어요.`);
     } finally {
       setSaving(false);
     }
@@ -315,7 +315,7 @@ function EpisodeOperationsCard({
             </button>
           </div>
           <p className="mt-2 text-[0.6875rem] leading-5 text-fg-3">
-            게시일을 기준으로 대본·콘티·선화·배경·채색·식자·권리 검수·공동 교정·게시 준비를 역산합니다. 완료된 작업의 마감은 바꾸지 않습니다.
+            게시일을 기준으로 대본, 콘티, 선화, 배경, 채색, 식자, 권리 검수, 공동 교정, 게시 준비를 역산해요. 완료된 작업의 마감은 바꾸지 않아요.
           </p>
         </div>
       ) : null}
@@ -408,7 +408,7 @@ function NewEpisodeForm({
         episodePlan,
         expectedWorkflowRevision: pipeline.workflowRevision,
         tasks: pipeline.tasks,
-      }, `${episodeNumber}화와 표준 제작 일정을 만들었습니다.`);
+      }, `${episodeNumber}화와 표준 제작 일정을 만들었어요.`);
       setTitle(`${episodeNumber + 1}화 제목 미정`);
       const nextSuggested = new Date(releaseAt);
       nextSuggested.setDate(nextSuggested.getDate() + (latestSeason?.releaseCadenceDays ?? 7));
@@ -424,7 +424,7 @@ function NewEpisodeForm({
         <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-on-accent"><CirclePlus className="size-5" aria-hidden="true" /></span>
         <div>
           <h2 className="font-black text-fg">다음 회차와 전체 공정을 한 번에 만들기</h2>
-          <p className="mt-1 text-xs leading-5 text-fg-2">회차 기획 문서와 9단계 표준 작업, 담당 역할, 의존성, 게시 마감을 하나의 저장으로 생성합니다.</p>
+          <p className="mt-1 text-xs leading-5 text-fg-2">회차 기획 문서와 9단계 표준 작업, 담당 역할, 의존성, 게시 마감을 하나의 저장으로 생성해요.</p>
         </div>
       </div>
       <div className="mt-4 grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,0.55fr)_auto] lg:items-end">
@@ -473,10 +473,10 @@ export function ProductionEpisodeOperationsWorkspace({
   });
   const nextRelease = overview.nextRelease;
   const operationsWarning = overview.criticalCount > 0
-    ? bt(`${overview.criticalCount}개 회차가 즉시 조치가 필요합니다.`, `${overview.criticalCount} episodes need immediate action.`)
+    ? bt(`${overview.criticalCount}개 회차가 즉시 조치가 필요해요.`, `${overview.criticalCount} episodes need immediate action.`)
     : overview.readyBufferCount === 0
-      ? bt("게시 준비 버퍼가 없습니다. 다음 회차를 병행하거나 연재 주기를 조정하세요.", "There is no publish-ready buffer. Prepare the next episode in parallel or adjust the release cadence.")
-      : `${overview.readyBufferCount}개 회차가 게시 버퍼로 준비되어 있습니다.`;
+      ? bt("게시 준비 버퍼가 없어요. 다음 회차를 병행하거나 연재 주기를 조정하세요.", "There is no publish-ready buffer. Prepare the next episode in parallel or adjust the release cadence.")
+      : `${overview.readyBufferCount}개 회차가 게시 버퍼로 준비되어 있어요.`;
   const warningTone = overview.criticalCount > 0 ? "danger" : overview.readyBufferCount === 0 ? "warning" : "success";
 
   return (
@@ -486,7 +486,7 @@ export function ProductionEpisodeOperationsWorkspace({
           <div>
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-accent"><ListChecks className="size-4" aria-hidden="true" /> Serialization operations</div>
             <h2 className="mt-2 text-2xl font-black tracking-tight text-fg">연재·회차 운영실</h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">작가와 PD가 회차별 제작 상태, 게시 마감, 공수와 버퍼를 같은 기준으로 보고 위험을 조기에 조정합니다.</p>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">작가와 PD가 회차별 제작 상태, 게시 마감, 공수와 버퍼를 같은 기준으로 보고 위험을 조기에 조정해요.</p>
           </div>
           <div className="flex rounded-xl border border-line bg-card p-1" role="group" aria-label="회차 표시 범위">
             {(["active", "attention", "all"] as const).map((value) => (
@@ -515,7 +515,7 @@ export function ProductionEpisodeOperationsWorkspace({
         <MetricCard
           label="다음 게시"
           value={nextRelease ? relativeDeadline(nextRelease.daysUntilRelease) : "미정"}
-          detail={nextRelease ? `${nextRelease.episodeNumber ? `${nextRelease.episodeNumber}화` : nextRelease.episode.episodeId} · ${formatDateTime(nextRelease.releaseAt)}` : bt("게시 마감이 있는 회차가 없습니다.", "No episode has a publish deadline.")}
+          detail={nextRelease ? `${nextRelease.episodeNumber ? `${nextRelease.episodeNumber}화` : nextRelease.episode.episodeId} · ${formatDateTime(nextRelease.releaseAt)}` : bt("게시 마감이 있는 회차가 없어요.", "No episode has a publish deadline.")}
           icon={CalendarClock}
           tone={nextRelease?.health === "critical" ? "danger" : "accent"}
         />
@@ -538,13 +538,13 @@ export function ProductionEpisodeOperationsWorkspace({
       <section className="space-y-3" aria-label="회차 운영 목록">
         {rows.map((row) => <EpisodeOperationsCard key={row.episode.id} aggregate={aggregate} row={row} execute={execute} canEdit={canEdit} />)}
         {rows.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-line p-8 text-center"><Gauge className="mx-auto size-6 text-fg-3" aria-hidden="true" /><p className="mt-3 font-bold text-fg">{bt("표시할 회차가 없습니다", "No episodes to show")}</p><p className="mt-1 text-xs text-fg-2">필터를 바꾸거나 다음 회차를 생성하세요.</p></div>
+          <div className="rounded-2xl border border-dashed border-line p-8 text-center"><Gauge className="mx-auto size-6 text-fg-3" aria-hidden="true" /><p className="mt-3 font-bold text-fg">{bt("표시할 회차가 없어요", "No episodes to show")}</p><p className="mt-1 text-xs text-fg-2">필터를 바꾸거나 다음 회차를 생성하세요.</p></div>
         ) : null}
       </section>
 
       <details className="rounded-2xl border border-line bg-card p-4">
         <summary className="cursor-pointer text-sm font-black text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{aggregate.workflowProfile ? "저장된 팀 제작 공정 보기" : "표준 웹툰 제작 공정 보기"}</summary>
-        {aggregate.workflowProfile ? <p className="mt-3 text-xs leading-5 text-fg-2">공정 간격은 의존 경로의 예상 공수를 하루 8시간으로 환산한 계획 초안입니다. 실제 근무일·휴일·개인별 가용량은 별도로 확인하세요.</p> : null}
+        {aggregate.workflowProfile ? <p className="mt-3 text-xs leading-5 text-fg-2">공정 간격은 의존 경로의 예상 공수를 하루 8시간으로 환산한 계획 초안이에요. 실제 근무일, 휴일, 개인별 가용량은 별도로 확인하세요.</p> : null}
         <div className="mt-4 grid gap-2 md:grid-cols-3">
           {(workflowEpisodePipeline(aggregate) ?? WEBTOON_EPISODE_PIPELINE).map((step, index) => (
             <div key={step.processKey} className="rounded-xl border border-line bg-panel p-3">

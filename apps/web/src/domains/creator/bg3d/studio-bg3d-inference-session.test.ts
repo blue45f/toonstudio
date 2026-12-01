@@ -78,12 +78,12 @@ describe("방향키 축 잠금", () => {
     const right = press(base, "ArrowRight");
     expect(right.handled).toBe(true);
     expect(right.state.lock).toEqual({ kind: "axis", axis: "x" });
-    expect(right.state.notice?.text).toBe("X축 잠금 — 좌우, 빨강");
+    expect(right.state.notice?.text).toBe("X축 잠금: 좌우, 빨강");
     expect(right.state.notice?.urgent).toBe(true);
     expect(press(base, "ArrowLeft").state.lock).toEqual({ kind: "axis", axis: "z" });
     const up = press(base, "ArrowUp");
     expect(up.state.lock).toEqual({ kind: "axis", axis: "y" });
-    expect(up.state.notice?.text).toBe("Y축 잠금 — 상하(높이), 초록");
+    expect(up.state.notice?.text).toBe("Y축 잠금: 상하(높이), 초록");
     expect(STUDIO_BG3D_INFERENCE_AXIS_STYLE.z.colorName).toBe("파랑");
   });
 
@@ -120,7 +120,7 @@ describe("방향키 축 잠금", () => {
     const locked = press(withRelation, "ArrowDown");
     expect(locked.handled).toBe(true);
     expect(locked.state.lock).toMatchObject({ kind: "direction", relation: "perpendicular", referenceId: "wall" });
-    expect(locked.state.notice?.text).toBe("수직 잠금 — 벽선");
+    expect(locked.state.notice?.text).toBe("수직 잠금: 벽선");
     const released = press(locked.state, "ArrowDown");
     expect(released.state.lock).toEqual({ kind: "none" });
     expect(released.state.notice?.text).toBe("평행·수직 잠금 해제");
@@ -188,7 +188,7 @@ describe("Shift 추론 유지", () => {
     expect(down.handled).toBe(false);
     expect(down.state.shiftDown).toBe(true);
     expect(down.state.hold).toEqual({ kind: "line", origin: [0, 0, 0], direction: [1, 0, 0], axis: "x", from: "axis" });
-    expect(down.state.notice?.text).toBe("추론 유지 — X축 정렬");
+    expect(down.state.notice?.text).toBe("추론 유지: X축 정렬");
     const up = reduceStudioBg3dInferenceSession(down.state, { type: "key-up", event: { key: "Shift" } });
     expect(up.state.hold).toBeNull();
     expect(up.state.shiftDown).toBe(false);
@@ -215,7 +215,7 @@ describe("Shift 추론 유지", () => {
     expect(createStudioBg3dInferenceHold(result({ kind: "on-face", point: [1, 0, 0] }))).toBeNull();
     const free = press(run(start(), { type: "result", result: result({ kind: "free", point: [1, 0, 0] }) }), "Shift");
     expect(free.state.hold).toBeNull();
-    expect(free.state.notice?.text).toContain("유지할 추론이 없습니다");
+    expect(free.state.notice?.text).toContain("유지할 추론이 없어요");
     expect(free.state.notice?.urgent).toBe(false);
   });
 
@@ -246,13 +246,13 @@ describe("Esc 취소와 숫자 입력(VCB)", () => {
     expect(first.handled).toBe(true);
     expect(first.effects).toEqual([]);
     expect(first.state.vcb.text).toBe("");
-    expect(first.state.notice?.text).toBe("입력을 지웠습니다.");
+    expect(first.state.notice?.text).toBe("입력을 지웠어요.");
     const second = press(first.state, "Escape");
     expect(second.handled).toBe(true);
     expect(second.effects).toEqual([{ type: "cancel" }]);
     expect(second.state.referencePoint).toBeNull();
     expect(second.state.lock).toEqual({ kind: "none" });
-    expect(second.state.notice?.text).toBe("취소했습니다.");
+    expect(second.state.notice?.text).toBe("취소했어요.");
   });
 
   it("숫자 키는 입력창을 열고 첫 글자를 채우며 포커스 요청을 낸다", () => {
@@ -322,7 +322,7 @@ describe("Esc 취소와 숫자 입력(VCB)", () => {
 
   it("잘못된 단위·빈 입력·범위 밖은 이유를 보여 주고 입력을 보존한다", () => {
     const base = run(start(), { type: "request-lock", role: "first" });
-    for (const [text, expected] of [["2,4m", "쉼표"], ["2.4km", "단위"], ["0", "0은"], ["30000m", "너무 깁니다"]] as const) {
+    for (const [text, expected] of [["2,4m", "쉼표"], ["2.4km", "단위"], ["0", "0은"], ["30000m", "너무 길어요"]] as const) {
       const attempt = press(run(base, { type: "vcb-change", text }), "Enter", { fromVcb: true });
       expect(attempt.effects, text).toEqual([]);
       expect(attempt.state.vcb.error, text).toContain(expected);

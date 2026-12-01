@@ -44,7 +44,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
   const [notice, setNotice] = useState<string | null>(null);
   const load = useCallback(async (signal?: AbortSignal) => {
     if (!token) {
-      setState({ kind: "error", message: r3c04StatusText("studio.r3c04Status.production.externalReview.noToken", "검토 링크 토큰이 없습니다.") });
+      setState({ kind: "error", message: r3c04StatusText("studio.r3c04Status.production.externalReview.noToken", "검토 링크 토큰이 없어요.") });
       return;
     }
     setState({ kind: "loading" });
@@ -56,7 +56,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
       if (signal?.aborted) return;
       setState({
         kind: "error",
-        message: cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.externalReview.loadFailed", "검토 원고를 불러오지 못했습니다."),
+        message: cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.externalReview.loadFailed", "검토 원고를 불러오지 못했어요."),
       });
     }
   }, [token]);
@@ -124,7 +124,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
       setSelectedAnchor(null);
       setNotice(kind === "approve" ? "승인 의견을 저장했습니다." : "검토 의견을 저장했습니다.");
     } catch (cause) {
-      setNotice(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.externalReview.saveFailed", "검토 의견을 저장하지 못했습니다."));
+      setNotice(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.production.externalReview.saveFailed", "검토 의견을 저장하지 못했어요."));
     } finally {
       setSubmitting(false);
     }
@@ -134,7 +134,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
     return (
       <div className="flex min-h-72 items-center justify-center rounded-2xl border border-line bg-card" role="status">
         <Loader2 className="mr-2 size-5 animate-spin text-accent" aria-hidden="true" />
-        {r3c04StatusText("studio.r3c04Status.production.externalReview.loading", "검토 원고를 불러오는 중입니다.")}
+        {r3c04StatusText("studio.r3c04Status.production.externalReview.loading", "검토 원고를 불러오는 중이에요.")}
       </div>
     );
   }
@@ -143,7 +143,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
     return (
       <div className="rounded-2xl border border-bad/30 bg-bad/10 p-6" role="alert">
         <AlertTriangle className="size-8 text-bad" aria-hidden="true" />
-        <h2 className="mt-3 text-base font-black">{r3c04StatusText("studio.r3c04Status.production.externalReview.cannotOpen", "검토 원고를 열 수 없습니다")}</h2>
+        <h2 className="mt-3 text-base font-black">{r3c04StatusText("studio.r3c04Status.production.externalReview.cannotOpen", "검토 원고를 열 수 없어요")}</h2>
         <p className="mt-1 text-sm text-fg-2">{state.message}</p>
         <button type="button" className={cn(buttonClass({ variant: "outline", size: "sm" }), "mt-4")} onClick={() => void load()}>
           {r3c04StatusText("studio.r3c04Status.production.externalReview.retry", "다시 시도")}
@@ -178,7 +178,7 @@ export function StudioExternalReviewPanel({ token }: StudioExternalReviewPanelPr
         </header>
 
         {snapshot.work.pages.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-fg-2">{r3c04StatusText("studio.r3c04Status.production.externalReview.emptyPages", "이 링크에 공개된 렌더 페이지가 없습니다.")}</p>
+          <p className="rounded-xl border border-dashed border-line p-6 text-center text-sm text-fg-2">{r3c04StatusText("studio.r3c04Status.production.externalReview.emptyPages", "이 링크에 공개된 렌더 페이지가 없어요.")}</p>
         ) : (
           <div className="space-y-5">
             {snapshot.work.pages.map((page, index) => (

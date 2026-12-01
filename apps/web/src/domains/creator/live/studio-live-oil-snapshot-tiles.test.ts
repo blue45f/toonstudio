@@ -129,7 +129,7 @@ describe("유화 고정 바닥의 필요한 타일만 읽기", () => {
     read.mockImplementationOnce(() => ({ width: 128, height: 128, data: new Uint8ClampedArray(4) }));
     const tiles = new StudioLiveOilSnapshotTiles(frozen.width, frozen.height, read);
     expect(() => tiles.contribute(crop(painted, rect), rect)).toThrow("읽기 실패");
-    expect(() => tiles.contribute(crop(painted, rect), rect)).toThrow("완전하게 읽지 못했습니다");
+    expect(() => tiles.contribute(crop(painted, rect), rect)).toThrow("완전하게 읽지 못했어요");
     tiles.contribute(crop(painted, rect), rect);
     tiles.contribute(crop(painted, rect), rect);
     expect(read).toHaveBeenCalledTimes(3);

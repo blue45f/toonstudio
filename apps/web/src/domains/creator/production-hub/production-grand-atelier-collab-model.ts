@@ -34,7 +34,7 @@ export const WEBTOON_JOB_PRESETS: readonly WebtoonJobPreset[] = [
     actorId: "demo-lead-author",
     titleKo: "총괄 작가",
     titleEn: "Lead Creator",
-    summaryKo: "전체 레이어 편집 · 최종 승인 · 이력 복원",
+    summaryKo: "전체 레이어 편집, 최종 승인, 이력 복원",
     summaryEn: "Full layer edit · final approval · history restore",
     layerGuardKo: "전 레이어 잠금 해제 가능",
     layerGuardEn: "All layers unlocked",
@@ -47,7 +47,7 @@ export const WEBTOON_JOB_PRESETS: readonly WebtoonJobPreset[] = [
     titleEn: "Line & Color Assist",
     summaryKo: "배정된 채색·명암 레이어 편집 · 스냅샷 저장",
     summaryEn: "Edit assigned color/shade layers · save snapshots",
-    layerGuardKo: "말풍선·식자·원본 콘티 자동 잠금",
+    layerGuardKo: "말풍선, 식자, 원본 콘티 자동 잠금",
     layerGuardEn: "Speech & storyboard layers locked",
   },
   {
@@ -56,7 +56,7 @@ export const WEBTOON_JOB_PRESETS: readonly WebtoonJobPreset[] = [
     actorId: "demo-reviewer-pd",
     titleKo: "편집자 · 담당 PD",
     titleEn: "Editor / PD",
-    summaryKo: "컷 좌표 핀 댓글 · 전후 비교 · 검수 승인",
+    summaryKo: "컷 좌표 핀 댓글, 전후 비교, 검수 승인",
     summaryEn: "Coordinate pin comments · diff · review approval",
     layerGuardKo: "원고 화소 편집·이력 덮어쓰기 잠금",
     layerGuardEn: "Canvas pixels & restore locked",
@@ -69,7 +69,7 @@ export const WEBTOON_JOB_PRESETS: readonly WebtoonJobPreset[] = [
     titleEn: "External Viewer",
     summaryKo: "워터마크 열람 전용 · 외부 공유 보호",
     summaryEn: "Watermarked read-only view",
-    layerGuardKo: "편집 · 댓글 · 원본 반출 전체 잠금",
+    layerGuardKo: "편집, 댓글, 원본 반출 모두 잠금",
     layerGuardEn: "Edits, comments & export locked",
   },
 ];
@@ -135,7 +135,7 @@ export const REVISION_NOTES: Readonly<
   },
   "v14-color-fix": {
     authorKo: "민서 · 채색 어시",
-    memoKo: "PD 피드백 반영 — 12컷 야경 역광 대비 보강",
+    memoKo: "PD 피드백 반영: 12컷 야경 역광 대비 보강",
     memoEn: "Applied PD feedback — boosted night rim-light contrast on cut 12",
   },
 };
@@ -187,7 +187,7 @@ export function buildInitialCollabState(storage: StudioReviewHistoryStorage): {
         {
           id: "msg-ep12-1",
           authorId: "demo-reviewer-pd",
-          body: "우측 가로등 역광 톤을 조금 더 밝히면 인물이 선명하게 살아납니다.",
+          body: "우측 가로등 역광 톤을 조금 더 밝히면 인물이 선명하게 살아나요.",
           createdAt: "2026-11-14T09:15:00.000Z",
         },
       ],
@@ -208,7 +208,7 @@ export function buildInitialCollabState(storage: StudioReviewHistoryStorage): {
         {
           id: "msg-ep12-2",
           authorId: "demo-lead-author",
-          body: "말풍선 꼬리 위치를 시선 동선에 맞춰 조정 완료했습니다.",
+          body: "말풍선 꼬리 위치를 시선 동선에 맞춰 조정 완료했어요.",
           createdAt: "2026-11-14T09:20:00.000Z",
         },
       ],

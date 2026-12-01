@@ -131,7 +131,7 @@ describe("웹툰 직군별 메뉴·권한 예시와 지역 인계 계획", () =>
 
   it("계획의 범위·동결 칩·불가 사유·선택 상태를 표시하고 초기화 시 직군과 공정을 맞춘다", () => {
     render(<StudioWebtoonRolePipelineSubPanel />);
-    expect(screen.getByTestId("role-pipeline-scope-notice").textContent).toContain("실제 원고·서버 권한·담당자·작업공간은 변경하지 않습니다");
+    expect(screen.getByTestId("role-pipeline-scope-notice").textContent).toContain("실제 원고·서버 권한·담당자·작업공간은 변경하지 않아요");
     expect(screen.getByTestId("role-pipeline-select-story").getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByTestId("role-pipeline-select-flat-color-assistant"));
     expect(screen.getByTestId("role-layer-guard-status").textContent).toContain("계획상 편집 제외");

@@ -151,7 +151,7 @@ export function MarketGroupBuyCard({
       {pendingRefunds > 0 ? (
         <p className="mt-3 text-xs leading-5 text-warn">
           {bt(
-            `환불 대기 ${pendingRefunds}명 — 다른 계정의 예약금은 그 계정이 다음에 접속할 때 자동 환불됩니다.`,
+            `환불 대기 ${pendingRefunds}명 — 다른 계정의 예약금은 그 계정이 다음에 접속할 때 자동 환불돼요.`,
             `${pendingRefunds} refund(s) pending — other accounts are refunded automatically on their next visit.`,
           )}
         </p>

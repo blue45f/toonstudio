@@ -60,7 +60,7 @@ function current(notify: ReturnType<typeof vi.fn<(workspace: StudioHybridDccWork
 describe("실제 모델 파일의 읽기·검증·등록 UI", () => {
   it("원본 진단을 보존하면서 같은 표시 설명만 발생 건수로 묶고 다른 의미·심각도는 구분한다", () => {
     const issues: readonly StudioNativeImportIssue[] = Object.freeze([
-      ...Array.from({ length: 67 }, (_, index): StudioNativeImportIssue => ({ severity: "warning", code: "NORMALS_REGENERATED", detail: "법선을 다시 계산합니다.", path: `meshes[${index}]` })),
+      ...Array.from({ length: 67 }, (_, index): StudioNativeImportIssue => ({ severity: "warning", code: "NORMALS_REGENERATED", detail: "법선을 다시 계산해요.", path: `meshes[${index}]` })),
       ...Array.from({ length: 50 }, (_, index): StudioNativeImportIssue => ({ severity: "warning", code: "ATTRIBUTE_DROPPED", detail: "추가 속성을 가져오지 않습니다.", path: `meshes[${index}]` })),
       ...["NODE_HIERARCHY_FLATTENED", "PRIMITIVES_SPLIT", "INSTANCES_MADE_UNIQUE"].map((code): StudioNativeImportIssue => ({ severity: "warning", code, detail: "장면 구조를 편집 자산으로 변환합니다." })),
     ].map((issue) => Object.freeze(issue)));
@@ -92,7 +92,7 @@ describe("실제 모델 파일의 읽기·검증·등록 UI", () => {
     const next = current(notify); const report = readStudioNativeWorkspaceImportReport(next.lastImportReport);
     expect(report?.assets).toHaveLength(2);
     for (const item of report?.assets ?? []) expect(next.session.state.geometry.records[item.assetId]?.mesh.uvLayer?.corners).toHaveLength(3);
-    expect(status().textContent).toContain("외부 MTL·이미지는 읽지 않았습니다");
+    expect(status().textContent).toContain("외부 MTL·이미지는 읽지 않았어요");
     expect(status().textContent).toContain("사용자 지정 법선은 보존하지 않고");
     expect(status().textContent).not.toMatch(/obj-external-material|obj-custom-normals/u);
     fireEvent.click(screen.getByRole("button", { name: "마지막 3D 편집 되돌리기" }));
@@ -110,7 +110,7 @@ describe("실제 모델 파일의 읽기·검증·등록 UI", () => {
       expect(next.session.state.geometry.records[item.assetId]?.mesh.uvLayer?.corners.length).toBeGreaterThan(0);
       expect(next.session.state.objectTransforms[item.assetId]?.position).toEqual(item.sourceNodeIndex === 0 ? [2, 3, 4] : [-2, 0, 1]);
     }
-    expect(status().textContent).toContain("원본 재질과 셰이더는 가져오지 않았습니다");
+    expect(status().textContent).toContain("원본 재질과 셰이더는 가져오지 않았어요");
   });
 
   it("크기 초과·빈 파일은 읽기를 시작하기 전에 거부하고 손상된 파일도 원본을 보존한다", async () => {
@@ -128,13 +128,13 @@ describe("실제 모델 파일의 읽기·검증·등록 UI", () => {
   it("읽기 실패·부분 읽기는 진단하고 취소 후 늦은 완료도 원본을 바꾸지 않는다", async () => {
     await mount(); const before = probe().getAttribute("data-state"); const readers = holdReads();
     choose(objFile()); await act(async () => { readerAt(readers).dispatchEvent(new ProgressEvent("error")); });
-    expect(within(status()).getByRole("alert").textContent).toContain("읽지 못했습니다");
+    expect(within(status()).getByRole("alert").textContent).toContain("읽지 못했어요");
     choose(objFile()); await finish(readerAt(readers, 1), new Uint8Array([1]));
-    expect(within(status()).getByRole("alert").textContent).toContain("전체를 읽지 못했습니다");
+    expect(within(status()).getByRole("alert").textContent).toContain("전체를 읽지 못했어요");
     choose(objFile()); const reader = readerAt(readers, 2);
     fireEvent.click(screen.getByRole("button", { name: "모델 가져오기 취소" }));
     expect(reader.onload).toBeNull(); await finish(reader, nativeImportObjFixture());
-    expect(status().textContent).toContain("취소했습니다"); expect(probe().getAttribute("data-state")).toBe(before);
+    expect(status().textContent).toContain("취소했어요"); expect(probe().getAttribute("data-state")).toBe(before);
   });
 
   it("읽는 도중 새 파일을 선택하면 이전 읽기를 폐기하고 마지막 파일만 등록한다", async () => {
@@ -182,7 +182,7 @@ describe("실제 모델 파일의 읽기·검증·등록 UI", () => {
 
   it("편집 메시를 만들지 않은 형식은 성공으로 발행하지 않고 실제 한계를 표시한다", async () => {
     const { notify } = await mount(); const before = probe().getAttribute("data-state"); choose(new File(["BLENDER-v300"], "original.blend"));
-    await waitFor(() => expect(within(status()).getByRole("alert").textContent).toContain("편집 메시로 등록할 수 없습니다"));
+    await waitFor(() => expect(within(status()).getByRole("alert").textContent).toContain("편집 메시로 등록할 수 없어요"));
     expect(probe().getAttribute("data-state")).toBe(before); expect(notify).not.toHaveBeenCalled();
   });
 });

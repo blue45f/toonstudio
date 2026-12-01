@@ -169,7 +169,7 @@ export function StudioFilterCompareAndQuickBar({
             type="button"
             disabled={applying || !previewEnabled}
             aria-pressed={comparingOriginal}
-            title="누르고 있는 동안 원본을 보여줍니다"
+            title="누르고 있는 동안 원본을 보여줘요"
             onPointerDown={(event) => {
               if (event.button !== 0) return;
               event.preventDefault();

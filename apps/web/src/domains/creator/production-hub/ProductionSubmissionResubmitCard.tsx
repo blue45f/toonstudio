@@ -106,7 +106,7 @@ export function ProductionSubmissionResubmitComposer({
             {bt("기존 승인 승계 안 함:", "Prior approvals not carried over:")}
           </strong>{" "}
           {bt(
-            `이전 ${submission.revisionRef.revision}차에서 기록된 승인(${priorApprovalSummary.join(", ")})은 ${submission.revisionRef.revision}차 보관 이력으로만 남고, ${nextRevNumber}차 승인으로 표시되지 않습니다.`,
+            `이전 ${submission.revisionRef.revision}차에서 기록된 승인(${priorApprovalSummary.join(", ")})은 ${submission.revisionRef.revision}차 보관 이력으로만 남고, ${nextRevNumber}차 승인으로 표시되지 않아요.`,
             `Approvals recorded on rev. ${submission.revisionRef.revision} (${priorApprovalSummary.join(", ")}) stay archived on rev. ${submission.revisionRef.revision} and never count as rev. ${nextRevNumber} approvals.`,
           )}
         </p>
@@ -176,7 +176,7 @@ export function ProductionSubmissionResubmitComposer({
             </ul>
           ) : (
             <p className="mt-2 text-[0.6875rem] text-fg-3">
-              {bt("추가 인계 질문 없이 검수 수정 요청을 반영해 재제출합니다.", "Resubmit after addressing the review change request.")}
+              {bt("추가 인계 질문 없이 검수 수정 요청을 반영해 재제출해요.", "Resubmit after addressing the review change request.")}
             </p>
           )}
         </div>
@@ -273,7 +273,7 @@ export function ProductionSubmissionResubmissionSummaryBanner({
       {summary.priorApprovedReviewers.length > 0 ? (
         <p className="rounded-xl border border-warn/30 bg-warn/10 px-3 py-2 text-[0.6875rem] leading-5 text-fg">
           {bt(
-            `주의: ${summary.priorApprovedReviewers.map((r) => `${r.displayName}(${reviewLaneLabel(r.lane, bt)})`).join(", ")}의 승인은 이전 ${summary.previousRevisionNumber}차 기록이며, 현재 ${submission.revisionRef.revision}차 제출본 승인으로 표시되지 않습니다.`,
+            `주의: ${summary.priorApprovedReviewers.map((r) => `${r.displayName}(${reviewLaneLabel(r.lane, bt)})`).join(", ")}의 승인은 이전 ${summary.previousRevisionNumber}차 기록이며, 현재 ${submission.revisionRef.revision}차 제출본 승인으로 표시되지 않아요.`,
             `Note: Approvals from ${summary.priorApprovedReviewers.map((r) => `${r.displayName} (${reviewLaneLabel(r.lane, bt)})`).join(", ")} belong to rev. ${summary.previousRevisionNumber} and are not counted as rev. ${submission.revisionRef.revision} approvals.`,
           )}
         </p>

@@ -575,7 +575,7 @@ export function StudioAsset3dCatalogExecutionPanel({
               className="text-[0.64rem] text-fg-3"
             >
               0pt 최적화: <strong>{selectedZeroPointTask.operation}</strong> · 소스 메쉬:{" "}
-              <code>{selectedZeroPointTask.sourceTaskId.slice(0, 8)}</code> · 에셋:{" "}
+              <code>{selectedZeroPointTask.sourceTaskId.slice(0, 8)}</code> · 소재:{" "}
               <strong>{selectedZeroPointTask.assetId}</strong> (0pt)
             </span>
           </div>
@@ -674,10 +674,10 @@ export function StudioAsset3dCatalogExecutionPanel({
 
           <div className="flex flex-col gap-1">
             <span className="font-medium text-fg">
-              로컬 번들링 완료 VARCO 3D .glb 에셋 ({STUDIO_ASSET3D_LOCAL_GLB_ASSETS.length}종 · /models/varco3d/)
+              로컬 번들링 완료 VARCO 3D .glb 소재 ({STUDIO_ASSET3D_LOCAL_GLB_ASSETS.length}종 · /models/varco3d/)
             </span>
             <select
-              aria-label="로컬 번들링 VARCO 3D GLB 에셋 선택"
+              aria-label="로컬 번들링 VARCO 3D GLB 소재 선택"
               data-testid="varco3d-local-glb-select"
               value={selectedLocalGlbId}
               onChange={(e) => setSelectedLocalGlbId(e.target.value)}

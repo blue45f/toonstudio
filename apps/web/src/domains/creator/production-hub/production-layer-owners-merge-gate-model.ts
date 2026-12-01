@@ -94,7 +94,7 @@ export const DEFAULT_LAYER_OWNER_RULES: readonly LayerOwnerRule[] = [
   {
     id: "owner-rule-color",
     pattern: "layer:ep*:cut*:color-fx/**",
-    stageLabelKo: "밑색·명암·후보정 조명 레이어",
+    stageLabelKo: "밑색, 명암, 후보정 조명 레이어",
     stageLabelEn: "Base Color & Lighting FX Layers",
     ownerHandle: "@color-directors",
     ownerGroup: "@color-directors",
@@ -114,7 +114,7 @@ export const DEFAULT_LAYER_OWNER_RULES: readonly LayerOwnerRule[] = [
   {
     id: "owner-rule-editorial",
     pattern: "layer:ep*:cut*:balloon-sfx/**",
-    stageLabelKo: "식자·말풍선·효과음 최종 레이어",
+    stageLabelKo: "식자, 말풍선, 효과음 최종 레이어",
     stageLabelEn: "Lettering, Balloons & SFX Layers",
     ownerHandle: "@editorial-qa",
     ownerGroup: "@editorial-qa",
@@ -170,7 +170,7 @@ export function evaluateLayerOwnersMergeGate(
         rule.statusChecks.layerNamingVerified !== "passed"
       ) {
         blockingReasonsKo.push(
-          `${rule.stageLabelKo}: 필수 자동 상태 체크(600dpi·sRGB·레이어 명명 규칙) 미통과`,
+          `${rule.stageLabelKo}: 필수 자동 상태 체크(600dpi, sRGB, 레이어 명명 규칙) 미통과`,
         );
       }
     }

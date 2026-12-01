@@ -59,15 +59,15 @@ export type StudioBg3dEngineRuntimePhase = "probing" | "ready";
 export const STUDIO_BG3D_ENGINE_PREFERENCE_LOAD_TIMEOUT_MS = 2_000;
 
 function webGpuStartupFailureReason(error: unknown): string {
-  if (!(error instanceof Error)) return "WebGPU 엔진을 시작하지 못했습니다";
+  if (!(error instanceof Error)) return "WebGPU 엔진을 시작하지 못했어요";
   const code = "code" in error ? error.code : null;
-  if (code === "backend-unavailable") return "선택한 WebGPU 백엔드를 사용할 수 없습니다";
-  if (code === "invalid-canvas") return "WebGPU를 시작할 캔버스를 찾지 못했습니다";
-  if (code === "version-contract-unsupported") return "현재 렌더러 버전은 WebGPU 전용 실행을 지원하지 않습니다";
+  if (code === "backend-unavailable") return "선택한 WebGPU 백엔드를 사용할 수 없어요";
+  if (code === "invalid-canvas") return "WebGPU를 시작할 캔버스를 찾지 못했어요";
+  if (code === "version-contract-unsupported") return "현재 렌더러 버전은 WebGPU 전용 실행을 지원하지 않아요";
   const detail = error.cause instanceof Error ? error.cause.message : error.message;
   const timeout = /^WebGPU renderer initialization timed out after (\d+)ms\.$/u.exec(detail);
-  if (timeout) return `WebGPU 장치 초기화가 ${Number(timeout[1]) / 1000}초 안에 끝나지 않았습니다`;
-  return `WebGPU 엔진을 시작하지 못했습니다 (${detail.replace(/\s+/gu, " ").slice(0, 200)})`;
+  if (timeout) return `WebGPU 장치 초기화가 ${Number(timeout[1]) / 1000}초 안에 끝나지 않았어요`;
+  return `WebGPU 엔진을 시작하지 못했어요 (${detail.replace(/\s+/gu, " ").slice(0, 200)})`;
 }
 
 type CanvasStage = "waiting-for-canvas" | "starting-device" | "waiting-for-frame" | "rendered";
@@ -419,8 +419,8 @@ export function useStudioBg3dEngineRuntime(
     const detail = cause.trim().replace(/[.\s]+$/u, "");
     setWebgpuRuntimeFailed(true);
     setDeviceLostMessage((first) => first ?? (
-      `${detail || "WebGPU 엔진 오류가 발생했습니다"}. `
-      + "WebGPU 실행을 중단했습니다. 다시 선택하거나 WebGL2를 직접 선택해 주세요."
+      `${detail || "WebGPU 엔진 오류가 발생했어요"}. `
+      + "WebGPU 실행을 중단했어요. 다시 선택하거나 WebGL2를 직접 선택해 주세요."
     ));
   }, []);
 
@@ -428,8 +428,8 @@ export function useStudioBg3dEngineRuntime(
     const detail = cause.trim().replace(/[.\s]+$/u, "");
     setWebgl2RuntimeFailed(true);
     setDeviceLostMessage(
-      `${detail || "WebGL2 렌더러를 시작하지 못했습니다"}. `
-      + "WebGL2 실행을 중단했습니다. 다시 시도하거나 2D 원고로 복귀해 주세요.",
+      `${detail || "WebGL2 렌더러를 시작하지 못했어요"}. `
+      + "WebGL2 실행을 중단했어요. 다시 시도하거나 2D 원고로 복귀해 주세요.",
     );
   }, []);
 

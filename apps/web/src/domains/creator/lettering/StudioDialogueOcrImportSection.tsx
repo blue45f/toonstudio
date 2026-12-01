@@ -412,7 +412,7 @@ export function StudioDialogueOcrImportSection({
                         {draft.confidence !== null ? (
                           <span className={draft.lowConfidence ? "font-semibold text-warn" : undefined}>
                             {t("studio.dialogueOcr.confidence", { percent: Math.round(draft.confidence * 100) }, "· 인식 신뢰도 {percent}%")}
-                            {draft.lowConfidence ? ` ${t("studio.dialogueOcr.confidence.low", "— 원문을 꼭 확인하세요")}` : ""}
+                            {draft.lowConfidence ? ` ${t("studio.dialogueOcr.confidence.low", "· 원문을 꼭 확인하세요")}` : ""}
                           </span>
                         ) : null}
                         {blockedReason ? (

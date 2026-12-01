@@ -83,7 +83,7 @@ export function captureShaperCharacterFromProduction(
   if (production.layers && production.layers.length > 0) {
     for (const layer of production.layers) {
       if (layer.rgba.length !== beauty.length || isEmptyPass(layer.rgba)) {
-        omissions.push({ name: layer.name, reason: "프로덕션 레이어가 비어 있거나 크기가 맞지 않습니다." });
+        omissions.push({ name: layer.name, reason: "프로덕션 레이어가 비어 있거나 크기가 맞지 않아요." });
         continue;
       }
       layers.push(layer);
@@ -98,11 +98,11 @@ export function captureShaperCharacterFromProduction(
     });
     omissions.push({
       name: CHARACTER_PSD_GROUP_NAMES.shadow,
-      reason: "프로덕션 래스터에서 음영 패스를 분리하지 못했습니다.",
+      reason: "프로덕션 래스터에서 음영 패스를 분리하지 못했어요.",
     });
     omissions.push({
       name: CHARACTER_PSD_GROUP_NAMES.highlight,
-      reason: "프로덕션 래스터에서 하이라이트 패스를 분리하지 못했습니다.",
+      reason: "프로덕션 래스터에서 하이라이트 패스를 분리하지 못했어요.",
     });
     const line = sobelEdgeAlpha(beauty, width, height);
     if (!isEmptyPass(line)) {

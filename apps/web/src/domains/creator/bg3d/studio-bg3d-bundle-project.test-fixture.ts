@@ -35,9 +35,9 @@ export async function createBg3dBundleProjectFixture(retainPrevious = false, pin
   const previous = createDefaultStudioBg3dSceneDocument();
   const scene = ensureStudioLinked3dRenderShot(normalizeStudioBg3dSceneDocument({ ...previous, ...(pinnedVersionedCut ? { pinnedVersionedCut } : {}),
     output: { ...previous.output, sixPassLt: DEFAULT_STUDIO_BG3D_SIX_PASS_LT_SETTINGS } }), { allowCreate: true });
-  if (!scene?.activeShotId) throw new Error("fixture shot이 없습니다.");
+  if (!scene?.activeShotId) throw new Error("fixture shot이 없어요.");
   const sceneText = serializeStudioBg3dSceneDocument(scene);
-  if (!sceneText) throw new Error("fixture 장면을 직렬화하지 못했습니다.");
+  if (!sceneText) throw new Error("fixture 장면을 직렬화하지 못했어요.");
   const sceneBytes = new TextEncoder().encode(sceneText);
   const sceneHash = bg3dBundleTestHash(sceneBytes);
   await authority.put(sceneBytes, { mime: "application/json" });
@@ -71,20 +71,20 @@ export async function createBg3dBundleProjectFixture(retainPrevious = false, pin
     ...(layer.role === "main-line" ? { bg3dScene: scene } : {}) }));
   const shared3dStage = migrateStudioShared3dStageCollectionDocument(createStudioShared3dStageDocument({
     backgroundBundleId: "bundle-1", elements, capturePolicy: "background-only" }));
-  if (!shared3dStage) throw new Error("fixture stage가 없습니다.");
+  if (!shared3dStage) throw new Error("fixture stage가 없어요.");
   let prepared: Awaited<ReturnType<typeof prepareStudioLinked3dLinePass>> | undefined;
   for (const revision of revisions) {
     const main = revision.layers.find((layer) => layer.role === "main-line")!;
     const pngBytes = await authority.get(main.artifact.contentHash);
-    if (!pngBytes) throw new Error("fixture line본문이 없습니다.");
+    if (!pngBytes) throw new Error("fixture line본문이 없어요.");
     prepared = await prepareStudioLinked3dLinePass({ authority,
       sourceHash: shared3dStage.stages[0].background.sourceHash, scene, previous: prepared?.descriptor,
       layers: [{ role: "main-line", width: 1, height: 1, pngDataUrl: `data:image/png;base64,${Buffer.from(pngBytes).toString("base64")}` }] });
   }
-  if (!prepared) throw new Error("fixture line revision이 없습니다.");
+  if (!prepared) throw new Error("fixture line revision이 없어요.");
   const linked3dRender = upsertStudioLinked3dRenderLink({ value: undefined, bundleId: "bundle-1",
     shotId: scene.activeShotId, passRevision: prepared.descriptor, elements, shared3dStage });
-  if (!linked3dRender) throw new Error("fixture index가 없습니다.");
+  if (!linked3dRender) throw new Error("fixture index가 없어요.");
   const project = parseStudioProjectFile({ version: 5, title: "6패스 묶음 회귀", pagesList: [{ id: "page-1", bg: "#fff",
     bgGrad: null, canvasH: 1080, groups: [{ id: "group-1", name: "6패스" }], elements, shared3dStage, linked3dRender, bg3dLtBundles: state }] });
   return { project: { ...project, pagesList: project.pagesList.map((page) => ({ ...page, elements: page.elements as ImageEl[], shared3dStage, linked3dRender, bg3dLtBundles: state })) }, authority, manifest, state, scene, sceneBytes };

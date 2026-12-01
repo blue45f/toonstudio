@@ -35,7 +35,7 @@ export const STUDIO_BG3D_PRODUCTION_INTENTS: readonly StudioBg3dProductionIntent
     Object.freeze({
       id: "review",
       label: "컷 검수",
-      description: "전체 컷의 원본·LT 합성과 콘택트 시트로 순서와 연속성을 빠르게 확인합니다.",
+      description: "전체 컷의 원본·LT 합성과 콘택트 시트로 순서와 연속성을 빠르게 확인해요.",
       batchPreset: "review",
       includeLayeredPsd: false,
       includeContactSheet: true,
@@ -45,7 +45,7 @@ export const STUDIO_BG3D_PRODUCTION_INTENTS: readonly StudioBg3dProductionIntent
     Object.freeze({
       id: "manuscript",
       label: "웹툰 원고",
-      description: "현재 LT 형식에 맞는 컬러 또는 톤·질감선·주선과 PSD, 콘택트 시트를 준비합니다.",
+      description: "현재 LT 형식에 맞는 컬러 또는 톤, 질감선, 주선과 PSD, 콘택트 시트를 준비해요.",
       batchPreset: "manuscript",
       includeLayeredPsd: true,
       includeContactSheet: true,
@@ -55,7 +55,7 @@ export const STUDIO_BG3D_PRODUCTION_INTENTS: readonly StudioBg3dProductionIntent
     Object.freeze({
       id: "composite",
       label: "2D 합성",
-      description: "현재 LT 형식에 맞는 원고 패스와 PSD를 유지하면서 배경 알파를 투명하게 맞춥니다.",
+      description: "현재 LT 형식에 맞는 원고 패스와 PSD를 유지하면서 배경 알파를 투명하게 맞춰요.",
       batchPreset: "manuscript",
       includeLayeredPsd: true,
       includeContactSheet: false,
@@ -65,7 +65,7 @@ export const STUDIO_BG3D_PRODUCTION_INTENTS: readonly StudioBg3dProductionIntent
     Object.freeze({
       id: "ai-reference",
       label: "AI 참조",
-      description: "원본·사용 가능한 주선·깊이 패스로 구도와 포즈 확인용 입력을 준비합니다.",
+      description: "원본·사용 가능한 주선·깊이 패스로 구도와 포즈 확인용 입력을 준비해요.",
       batchPreset: "ai-reference",
       includeLayeredPsd: false,
       includeContactSheet: false,

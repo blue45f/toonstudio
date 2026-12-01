@@ -103,7 +103,7 @@ const PREP_FACTS: readonly PrepFact[] = [
     },
   },
   {
-    atlasId: "toon-shading-outline", needles: ["컬러 또는 톤", "6패스를 선택하면", "그림자·깊이", "여섯 역할"],
+    atlasId: "toon-shading-outline", needles: ["컬러 또는 톤", "6패스를 선택하면", "그림자, 깊이", "여섯 역할"],
     check: () => {
       const roles = flat("apps", "web", "src", "domains", "creator", "runtime-leaves", "studio-bg3d-lt-layer-anchor.ts");
       expect(roles).toMatch(/STUDIO_BG3D_LT_LAYER_ROLES = \[\s*"color",\s*"tone",\s*"shadow",\s*"depth",\s*"texture-line",\s*"main-line",?\s*\]/u);
@@ -116,11 +116,11 @@ const PREP_FACTS: readonly PrepFact[] = [
       expect(render).toContain("if (settings.sixPassLt !== undefined) {");
       expect(render).toContain("layers: assembleStudioBg3dSixPassLtLayers(rasterInput, settings.sixPassLt,");
       const card = findAtlasEntry("toon-shading-outline");
-      expect(card?.facts).toContainEqual(expect.objectContaining({ value: "6", label: expect.objectContaining({ ko: "지원하는 레이어 역할: 컬러·톤·그림자·깊이·질감선·주선" }) }));
+      expect(card?.facts).toContainEqual(expect.objectContaining({ value: "6", label: expect.objectContaining({ ko: "지원하는 레이어 역할: 컬러, 톤, 그림자, 깊이, 질감선, 주선" }) }));
       expect(card?.tagline.ko).toContain("기본 LT는 설정에 따라 컬러 또는 톤");
       expect(card?.tagline.en).toContain("six-pass LT separates six roles");
       const architecture = readText("apps", "web", "src", "domains", "legal", "technology", "engineering-architecture-guide-runtime-c.ts");
-      expect(architecture).toContain("6패스 선택 시 컬러·톤·그림자·깊이·질감선·주선 여섯 역할");
+      expect(architecture).toContain("6패스 선택 시 컬러, 톤, 그림자, 깊이, 질감선, 주선 여섯 역할");
       expect(architecture).toContain("selecting six passes inserts color, tone, shadow, depth, texture lines and main lines");
     },
   },
@@ -389,7 +389,7 @@ describe("준비실 예상 질문 계약", () => {
     const named = KNOWN_PRODUCTS.filter((product) => item?.answer.ko.includes(product));
     expect(named.length).toBeGreaterThanOrEqual(1);
     expect(named.length).toBeLessThanOrEqual(4);
-    expect(item?.answer.ko).toMatch(/가격·점유율·우열은 확인하지 않았습니다/u);
+    expect(item?.answer.ko).toMatch(/가격, 점유율, 우열은 확인하지 않았습니다/u);
     // 우리 제품 차별점 질문도 경쟁 제품의 가격·점유율·기능 우열을 조사하지 않았다고 밝힌다.
     const differentiation = questions.find((candidate) => candidate.atlasId === "renderer-role-ledger");
     expect(differentiation?.answer.ko).toContain("조사하지 않았습니다");

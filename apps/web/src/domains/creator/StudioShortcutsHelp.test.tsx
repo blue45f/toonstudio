@@ -38,7 +38,7 @@ describe("StudioShortcutsHelp", () => {
     expect(html).toContain("펜·지우개 전환");
     expect(html).toContain("브러시 크기 ±5px");
     expect(html).toContain("불투명도 ±5%");
-    expect(html).toContain("대화상자·검토 또는 협업 잠금");
+    expect(html).toContain("대화상자를 쓰는 중이거나 검토·협업 잠금");
   });
 
   it("픽셀 보정·선택 신규 단축키(N·⇧N·O·Q)를 안내한다", () => {

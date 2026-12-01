@@ -61,7 +61,7 @@ export function StudioPuppetWarpPanel({
         ? "핀을 원본 위치에서 움직여 변형을 만든 뒤 적용하세요."
         : r44CreatorStatusText(
             "r44cat1.creator.puppetWarp.readyStatus",
-            "변형을 적용할 준비가 됐습니다. 적용 전까지 원본 픽셀은 바뀌지 않습니다.",
+            "변형을 적용할 준비가 됐어요. 적용 전까지 원본 픽셀은 바뀌지 않아요.",
           );
 
   return (
@@ -241,7 +241,7 @@ export function StudioPuppetWarpPanel({
                   : pins.length === 0
                     ? r3c07StatusText(
                         "studio.panelStatus.r3c07.puppetWarp.noPinsToReset",
-                        "되돌릴 핀이 아직 없습니다.",
+                        "되돌릴 핀이 아직 없어요.",
                       )
                     : "핀은 그대로 두고 전부 원본 위치로 되돌립니다."
               }

@@ -18,7 +18,7 @@ describe("offline panel fault isolation", () => {
     render(<><DrawingDocument /><StudioOfflinePanelBoundary><ThrowingPanel /></StudioOfflinePanelBoundary></>);
     fireEvent.click(screen.getByRole("button", { name: "그린 획 0" }));
     expect(screen.getByRole("button", { name: "그린 획 1" })).toBeTruthy();
-    expect(screen.getByRole("status").textContent).toContain("편집기는 유지됩니다");
+    expect(screen.getByRole("status").textContent).toContain("편집기는 유지돼요");
     fireEvent.click(screen.getByRole("button", { name: "안내 닫기" }));
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByRole("button", { name: "그린 획 1" })).toBeTruthy();

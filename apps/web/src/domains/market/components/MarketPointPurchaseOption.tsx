@@ -78,12 +78,12 @@ export function MarketPointPurchaseOption({
         </div>
       ) : alreadyOwned ? (
         <p className="text-[0.7rem] font-semibold text-good">
-          이미 포인트로 구매한 에셋이에요. 내 에셋에서 확인할 수 있습니다.
+          이미 포인트로 구매한 소재예요. 내 소재에서 확인할 수 있어요.
         </p>
       ) : balance < pointPrice ? (
         <p className="text-[0.7rem] leading-relaxed text-fg-2">
           포인트가 {(pointPrice - balance).toLocaleString("ko-KR")}P 부족해요. 작품을 올리거나
-          컷츠를 게시하면 포인트가 쌓입니다.{" "}
+          컷츠를 게시하면 포인트가 쌓여요.{" "}
           <Link to="/account/points" className="font-semibold text-accent underline">
             적립 방법 보기
           </Link>
@@ -94,7 +94,7 @@ export function MarketPointPurchaseOption({
           onClick={onPurchase}
           disabled={!agreed || submitting}
           aria-busy={submitting || undefined}
-          title={!agreed ? "라이선스와 출처 조건을 확인하면 포인트로 살 수 있습니다." : undefined}
+          title={!agreed ? "라이선스와 출처 조건을 확인하면 포인트로 살 수 있어요." : undefined}
           className={buttonClass({
             variant: "solid",
             size: "sm",

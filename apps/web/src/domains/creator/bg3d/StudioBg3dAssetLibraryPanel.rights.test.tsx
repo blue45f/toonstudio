@@ -433,7 +433,7 @@ describe("권리 필터 칩", () => {
     fireEvent.click(chip("AI 생성 표기", "AI 생성"));
 
     const status = screen.getByRole("status");
-    expect(status.textContent).toContain("검색·상태·종류 필터와 일치하는 3D 모델이 없어요.");
+    expect(status.textContent).toContain("검색, 상태, 종류 필터와 일치하는 3D 모델이 없어요.");
     expect(status.textContent).toContain("권리 필터가 켜져 있어요");
     expect(shown()).toBe("표시 0/0개 · 데스크톱 기준");
 

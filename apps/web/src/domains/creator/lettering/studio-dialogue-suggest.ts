@@ -123,15 +123,15 @@ export function parseDialogueSuggestResponse(
   raw: string
 ): { ok: true; data: DialogueSuggestionCandidate[] } | { ok: false; error: string } {
   const jsonText = extractJsonArrayLiteral(raw);
-  if (!jsonText) return { ok: false, error: "응답에서 대사 제안(JSON 배열)을 찾을 수 없습니다." };
+  if (!jsonText) return { ok: false, error: "응답에서 대사 제안(JSON 배열)을 찾을 수 없어요." };
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(jsonText);
   } catch {
-    return { ok: false, error: "대사 제안 응답을 해석하지 못했습니다(JSON 형식이 아닙니다)." };
+    return { ok: false, error: "대사 제안 응답을 해석하지 못했어요(JSON 형식이 아니에요)." };
   }
-  if (!Array.isArray(parsed)) return { ok: false, error: "대사 제안 응답 형식이 배열이 아닙니다." };
+  if (!Array.isArray(parsed)) return { ok: false, error: "대사 제안 응답 형식이 배열이 아니에요." };
 
   const candidates: DialogueSuggestionCandidate[] = [];
   for (const entry of parsed.slice(0, DIALOGUE_SUGGEST_MAX_PARSED)) {
@@ -144,7 +144,7 @@ export function parseDialogueSuggestResponse(
     candidates.push({ speaker, text, kind });
   }
   if (candidates.length === 0) {
-    return { ok: false, error: "대사 제안 응답에서 유효한 후보를 찾지 못했습니다." };
+    return { ok: false, error: "대사 제안 응답에서 유효한 후보를 찾지 못했어요." };
   }
   return { ok: true, data: candidates };
 }
@@ -264,7 +264,7 @@ export function analyzeWebtoonDialogueReadability(
       recommendedBubbleCount,
       mobileReadabilityScore: charCount === 0 ? 100 : 96,
       status: "optimal",
-      coachingTip: "모바일 한 눈에 들어오는 최적 말풍선 길이입니다.",
+      coachingTip: "모바일에서 한 번에 읽히는 알맞은 말풍선 길이예요.",
     });
   }
   if (charCount <= limit * 2) {
@@ -274,7 +274,7 @@ export function analyzeWebtoonDialogueReadability(
       recommendedBubbleCount,
       mobileReadabilityScore: 76,
       status: "split-recommended",
-      coachingTip: `대사가 ${charCount}자로 다소 깁니다. 호흡에 맞춰 말풍선 2개로 나누면 시선 흐름이 자연스러워집니다.`,
+      coachingTip: `대사가 ${charCount}자로 다소 길어요. 호흡에 맞춰 말풍선 2개로 나누면 시선 흐름이 자연스러워져요.`,
     });
   }
   return Object.freeze({
@@ -283,7 +283,7 @@ export function analyzeWebtoonDialogueReadability(
     recommendedBubbleCount,
     mobileReadabilityScore: Math.max(42, 95 - Math.round((charCount - limit) * 1.1)),
     status: "too-dense",
-    coachingTip: `대사가 ${charCount}자로 모바일 화면을 가릴 수 있습니다. ${recommendedBubbleCount}개 말풍선으로 분할하거나 나레이션으로 분담하세요.`,
+    coachingTip: `대사가 ${charCount}자로 모바일 화면을 가릴 수 있어요. ${recommendedBubbleCount}개 말풍선으로 분할하거나 나레이션으로 분담하세요.`,
   });
 }
 
@@ -407,7 +407,7 @@ export function buildGlobalLocalizedDialoguePreview(
       localeLabel: "한국어 (원문)",
       localizedText: cleaned,
       bubbleExpansionRatio: 1.0,
-      letteringNote: "모바일 가독성을 위해 줄당 12~14자 내외 중앙 정렬을 권장합니다.",
+      letteringNote: "모바일 가독성을 위해 줄당 12~14자 내외 중앙 정렬을 권장해요.",
     },
     {
       locale: "en",
@@ -421,14 +421,14 @@ export function buildGlobalLocalizedDialoguePreview(
       localeLabel: "日本語 (일본 라인망가·픽코마)",
       localizedText: jaByEmotion[emotion],
       bubbleExpansionRatio: 1.05,
-      letteringNote: "일본어 세로쓰기(타테구미) 전환 시 세로형 말풍선 비율이 유리합니다.",
+      letteringNote: "일본어 세로쓰기(타테구미) 전환 시 세로형 말풍선 비율이 유리해요.",
     },
     {
       locale: "es",
       localeLabel: "Español (중남미·유럽)",
       localizedText: esByEmotion[emotion],
       bubbleExpansionRatio: 1.42,
-      letteringNote: "스페인어는 어절이 길어 말풍선 상하 여백을 40% 이상 여유 있게 잡는 것이 좋습니다.",
+      letteringNote: "스페인어는 어절이 길어 말풍선 상하 여백을 40% 이상 여유 있게 잡는 것이 좋아요.",
     },
   ]);
 }

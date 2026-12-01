@@ -62,7 +62,7 @@ export function MarketProductionProfileEditor({
           </h2>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-fg-3">
             실제 서버 manifest의 Studio 버전, 렌더러, 사용권, AI 공개, 출처와 전달
-            방식만 대조합니다. 평점이나 판매량을 호환성 근거로 사용하지 않습니다.
+            방식만 대조해요. 평점이나 판매량을 호환성 근거로 사용하지 않아요.
           </p>
         </div>
         <button
@@ -119,8 +119,8 @@ export function MarketProductionProfileEditor({
             {versionInvalid
               ? "SemVer 1.2.3 또는 1.2.3-rc.1 형태로 입력해 주세요."
               : profile.studioVersion
-                ? "입력한 버전과 리소스의 최소 버전을 SemVer로 비교합니다."
-                : "비워 두면 호환으로 추정하지 않고 ‘확인 필요’로 표시합니다."}
+                ? "입력한 버전과 리소스의 최소 버전을 SemVer로 비교해요."
+                : "비워 두면 호환으로 추정하지 않고 ‘확인 필요’로 표시해요."}
           </span>
         </label>
 
@@ -216,7 +216,7 @@ export function MarketProductionProfileEditor({
             작품 크레딧에 저작자 표시를 보존할 수 있음
           </label>
           <p id={attributionHelpId} className="mt-0.5 leading-relaxed text-fg-3">
-            CC BY 계열처럼 표시가 필수인 리소스는 이 항목이 꺼져 있으면 차단합니다.
+            CC BY 계열처럼 표시가 필수인 리소스는 이 항목이 꺼져 있으면 차단해요.
           </p>
         </div>
       </div>
@@ -229,8 +229,8 @@ export function MarketProductionProfileEditor({
         )}
       >
         {persistenceAvailable
-          ? "이 조건은 현재 브라우저에만 저장되며 결제, 획득, 설치 또는 원고를 변경하지 않습니다."
-          : "브라우저 저장소를 사용할 수 없어 이 탭을 닫으면 조건이 초기화될 수 있습니다."}
+          ? "이 조건은 현재 브라우저에만 저장되며 결제, 획득, 설치 또는 원고를 변경하지 않아요."
+          : "브라우저 저장소를 사용할 수 없어 이 탭을 닫으면 조건이 초기화될 수 있어요."}
       </p>
     </section>
   );

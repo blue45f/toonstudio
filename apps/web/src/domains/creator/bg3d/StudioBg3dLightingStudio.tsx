@@ -269,7 +269,7 @@ function StudioBg3dHdriLightingGallery({
           </h3>
           <p className="mt-0.5 text-[0.625rem] leading-relaxed text-fg-3">
             {copy(
-              "시간대 무드에 맞는 조명과 노출을 한 번에 적용합니다. 태양 시간·날씨와 함께 연동됩니다.",
+              "시간대 무드에 맞는 조명과 노출을 한 번에 적용해요. 태양 시간·날씨와 함께 연동돼요.",
               "Apply lighting and exposure for a time-of-day mood in one tap. Syncs with sun time and weather.",
             )}
           </p>
@@ -331,7 +331,7 @@ function StudioBg3dHdriLightingGallery({
       </div>
       <p className="mt-1.5 text-[0.625rem] leading-relaxed text-fg-3">
         {copy(
-          "프리셋을 고르면 아래 수동 조명 슬라이더도 함께 바뀝니다. 이후 직접 건드리면 '사용자 조명'으로 표시됩니다.",
+          "프리셋을 고르면 아래 수동 조명 슬라이더도 함께 바뀌어요. 이후 직접 건드리면 '사용자 조명'으로 표시돼요.",
           "Picking a preset also moves the manual sliders below. Editing them afterwards marks the rig as custom.",
         )}
       </p>
@@ -464,7 +464,7 @@ export function StudioBg3dLightingStudio({
         />
         <p className="mb-2.5 rounded-lg border border-accent/30 bg-accent/5 px-2.5 py-2 text-[0.625rem] leading-relaxed text-fg-2">
           {copy(
-            "이 패널은 장면의 시간대와 분위기를 결정합니다. 먼저 아래 HDRI 프리셋으로 큰 그림을 잡은 뒤, 필요하면 기존 조명 프리셋·슬라이더로 다듬으세요.",
+            "이 패널은 장면의 시간대와 분위기를 결정해요. 먼저 아래 HDRI 프리셋으로 큰 그림을 잡은 뒤, 필요하면 기존 조명 프리셋·슬라이더로 다듬으세요.",
             "This panel sets the time of day and mood. Start with an HDRI preset below, then refine with the lighting presets and sliders.",
           )}
         </p>
@@ -495,7 +495,7 @@ export function StudioBg3dLightingStudio({
               </h3>
               <p className="mt-0.5 text-[0.625rem] leading-relaxed text-fg-3">
                 {copy(
-                  "절차 파노라마 대신 실제 Poly Haven CC0 등거리 HDRI(.hdr 1k/2k)를 선택해 PBR 반사·환경광과 배경 하늘을 제어합니다.",
+                  "절차 파노라마 대신 실제 Poly Haven CC0 등거리 HDRI(.hdr 1k/2k)를 선택해 PBR 반사·환경광과 배경 하늘을 제어해요.",
                   "Switch from procedural panorama to bundled Poly Haven CC0 equirectangular HDRIs (.hdr 1k/2k) for PBR reflections and sky.",
                 )}
               </p>
@@ -613,7 +613,7 @@ export function StudioBg3dLightingStudio({
             <h3 className="text-xs font-bold text-fg">스튜디오 라이트 프리셋</h3>
             <p className="mt-0.5 text-[0.625rem] leading-relaxed text-fg-3">
               {copy(
-                "배경·안개·시간대는 유지하고 조명과 렌더 노출만 바꿉니다. HDRI 프리셋의 다듬기 단계에서 사용하세요.",
+                "배경, 안개, 시간대는 유지하고 조명과 렌더 노출만 바꿔요. HDRI 프리셋의 다듬기 단계에서 사용하세요.",
                 "Changes only lighting and render exposure, keeping background, fog and time. Use this to refine after an HDRI preset.",
               )}
             </p>
@@ -664,7 +664,7 @@ export function StudioBg3dLightingStudio({
             주변광
           </h4>
           <p className="mt-0.5 text-[0.625rem] leading-relaxed text-fg-3">
-            장면 전체의 어두운 면을 열어 주는 기본광입니다.
+            장면 전체의 어두운 면을 열어 주는 기본광이에요.
           </p>
           <StudioBg3dLightColorField
             id={`${panelId}-ambient-color`}
@@ -691,7 +691,7 @@ export function StudioBg3dLightingStudio({
         <StudioBg3dDirectionalLightEditor
           idPrefix={`${panelId}-key`}
           label="키 라이트"
-          description="형태와 주된 그림자 방향을 결정하는 핵심광입니다."
+          description="형태와 주된 그림자 방향을 결정하는 핵심광이에요."
           light={lighting.key}
           disabled={disabled}
           onUpdate={(patch) => updateDirectionalLight("key", patch)}
@@ -700,7 +700,7 @@ export function StudioBg3dLightingStudio({
         <StudioBg3dDirectionalLightEditor
           idPrefix={`${panelId}-fill`}
           label="필 라이트"
-          description="키 라이트 반대편의 명암 대비를 조절하는 보조광입니다."
+          description="키 라이트 반대편의 명암 대비를 조절하는 보조광이에요."
           light={lighting.fill}
           disabled={disabled}
           onUpdate={(patch) => updateDirectionalLight("fill", patch)}
@@ -712,7 +712,7 @@ export function StudioBg3dLightingStudio({
             렌더 노출
           </h4>
           <p className="mt-0.5 text-[0.625rem] leading-relaxed text-fg-3">
-            라이트 세기는 유지한 채 최종 화면의 전체 밝기를 조정합니다.
+            라이트 세기는 유지한 채 최종 화면의 전체 밝기를 조정해요.
           </p>
           <LtRangeControl
             id={`${panelId}-exposure`}

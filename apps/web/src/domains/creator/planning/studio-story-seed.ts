@@ -339,7 +339,7 @@ export function buildLocalStorySeed(input: StorySeedInput): StorySeedDraft | nul
   const loglineCandidates = [
     fill("{무대}에서 시작되는 이야기. {키워드}에 휘말린 {주인공}의 선택이 모든 것을 바꾼다.", slots),
     fill("{주인공}의 평범한 하루는 {키워드} 때문에 끝났다. 이제 남은 건 {키워드2}뿐.", slots),
-    fill("{키워드} — 모두가 피하던 그것과 마주한 {주인공}. 무대는 {무대}, 대가는 아직 아무도 모른다.", slots),
+    fill("{키워드}: 모두가 피하던 그것과 마주한 {주인공}. 무대는 {무대}, 대가는 아직 아무도 모른다.", slots),
   ] as const;
 
   const toneNote = input.tone?.trim() ? `(${input.tone.trim()} 분위기로) ` : "";
@@ -353,7 +353,7 @@ export function buildLocalStorySeed(input: StorySeedInput): StorySeedDraft | nul
     .slice(0, 3);
   const loreNote =
     loreNames.length > 0
-      ? ` 배경 설정으로는 ${loreNames.join(" · ")}을(를) 인용한다 — 이 설정과 어긋나는 장면은 쓰지 않는다.`
+      ? ` 배경 설정으로는 ${loreNames.join(" · ")}을(를) 인용한다. 이 설정과 어긋나는 장면은 쓰지 않는다.`
       : "";
   const synopsisDraft =
     `${toneNote}${loglineCandidates[0]} ${fill(kit.conflict, slots)} ` +
@@ -370,9 +370,9 @@ export function buildLocalStorySeed(input: StorySeedInput): StorySeedDraft | nul
     openingHookDraft: fill(kit.hook, slots),
     coreConflictDraft: fill(kit.conflict, slots),
     turningPointScaffold: [
-      fill("전환 1 — {키워드}의 진짜 얼굴이 드러나는 장면으로 채우기 (누가·어디서·무엇을 보고)", slots),
-      fill("전환 2 — {주인공}이(가) 피하려던 선택을 마주하는 장면으로 채우기 (무엇을 잃을 각오인지)", slots),
-      "전환 3 — 다음 화로 넘길 단서가 심어지는 장면으로 채우기 (독자만 아는 정보 하나)",
+      fill("전환 1: {키워드}의 진짜 얼굴이 드러나는 장면으로 채우기 (누가, 어디서, 무엇을 보고)", slots),
+      fill("전환 2: {주인공}이(가) 피하려던 선택을 마주하는 장면으로 채우기 (무엇을 잃을 각오인지)", slots),
+      "전환 3: 다음 화로 넘길 단서가 심어지는 장면으로 채우기 (독자만 아는 정보 하나)",
     ],
     cliffhangerDraft: fill(kit.cliffhanger, slots),
     emotionalArc: { from: kit.emotionFrom, to: kit.emotionTo },

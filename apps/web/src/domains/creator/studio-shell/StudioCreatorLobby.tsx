@@ -209,7 +209,7 @@ function StudioLobbyIdeaForm() {
       </form>
       <p id={hintId} className="studio-lobby-idea__hint">
         {bi(
-          "새 작품 화면에서 제목 초안으로 채워지고, ‘아이디어부터’ 시작이 미리 선택됩니다.",
+          "새 작품 화면에서 제목 초안으로 채워지고, ‘아이디어부터’ 시작이 미리 선택돼요.",
           "It fills the draft title on the new work page and preselects “Start from an idea”.",
         )}
       </p>
@@ -316,7 +316,7 @@ function StudioLobbyHero() {
         <StudioPageIntro motif="pen" className="studio-lobby-hero__intro" />
         <p className="studio-lobby-hero__lead">
           {bi(
-            "대본을 쓰고 캐릭터와 배경을 배치해 원고 출고까지 한 작업실에서 마칩니다.",
+            "대본을 쓰고 캐릭터와 배경을 배치해 원고 출고까지 한 작업실에서 마쳐요.",
             "Draft scripts, set characters and 3D scenes, and finish your episode export in one studio.",
           )}
         </p>
@@ -499,7 +499,7 @@ function StudioLobbyAiDirector() {
       </div>
       <p className="studio-lobby-director__bubble">
         {bi(
-          "떠오른 장면이나 설정을 적으면 스토리 전개, 인물 분석, 컷 구도 초안을 글로 정리해 드립니다.",
+          "떠오른 장면이나 설정을 적으면 스토리 전개, 인물 분석, 컷 구도 초안을 글로 정리해 드려요.",
           "Describe a scene or character idea to get written drafts for story beats, cast notes, and panel framing.",
         )}
       </p>
@@ -515,7 +515,7 @@ function StudioLobbyAiDirector() {
       </ul>
       <p className="studio-lobby-director__note">
         {bi(
-          "로그인하거나 내 무료 AI 키를 연결해야 합니다. 제안은 검토용 초안이며 작품에 자동으로 반영되지 않아요.",
+          "로그인하거나 내 무료 AI 키를 연결해야 해요. 제안은 검토용 초안이며 작품에 자동으로 반영되지 않아요.",
           "Sign in or connect your own free AI key. Suggestions are drafts for review and never change your work automatically.",
         )}
       </p>
@@ -552,7 +552,7 @@ const WORKFLOW_GUIDE_STEPS: readonly WorkflowGuideStep[] = [
     stepNumber: 1,
     titleKo: "1. 기획·콘티",
     titleEn: "1. Plan & Storyboard",
-    descKo: "줄거리와 회차별 대본을 짜고 세로 스크롤 호흡에 맞춰 컷을 배치합니다.",
+    descKo: "줄거리와 회차별 대본을 짜고 세로 스크롤 호흡에 맞춰 컷을 배치해요.",
     descEn: "Draft episode scripts and arrange panel pacing for vertical scroll.",
     beginnerTipKo: "입문 팁: 한 줄 아이디어에서 출발해 4~8컷 단위로 대사 흐름부터 잡아보세요.",
     beginnerTipEn: "Beginner tip: Start from a one-line idea and sketch 4–8 panel dialogue beats first.",
@@ -568,7 +568,7 @@ const WORKFLOW_GUIDE_STEPS: readonly WorkflowGuideStep[] = [
     stepNumber: 2,
     titleKo: "2. 캐릭터·배경 준비",
     titleEn: "2. Characters & 3D Sets",
-    descKo: "주인공 표정·의상 시트를 고정하고 3D 공간에서 카메라 앵글을 잡습니다.",
+    descKo: "주인공 표정·의상 시트를 고정하고 3D 공간에서 카메라 앵글을 잡아요.",
     descEn: "Lock character sheets and frame camera angles in 3D scenes.",
     beginnerTipKo: "입문 팁: 기본 제공 3D 교실·거리 프리셋을 불러와 배경 작화 부담을 줄이세요.",
     beginnerTipEn: "Beginner tip: Load built-in 3D classroom and street presets to simplify backgrounds.",
@@ -584,9 +584,9 @@ const WORKFLOW_GUIDE_STEPS: readonly WorkflowGuideStep[] = [
     stepNumber: 3,
     titleKo: "3. 원고 캔버스 작화",
     titleEn: "3. Manuscript Canvas",
-    descKo: "① 콘티 → ② 선화 → ③ 채색 → ④ 후보정 → ⑤ 식자 모드로 도구를 전환하며 완성합니다.",
+    descKo: "콘티, 선화, 채색, 후보정, 식자 순서로 모드를 바꿔 가며 완성해요.",
     descEn: "Switch across Storyboard, Draw, Color, Post, and Lettering modes on the canvas.",
-    beginnerTipKo: "입문 팁: 세로 웹툰 기본 원고 템플릿을 고르면 표준 폭과 레이어 구조가 자동 설정됩니다.",
+    beginnerTipKo: "입문 팁: 세로 웹툰 기본 원고 템플릿을 고르면 표준 폭과 레이어 구조가 자동 설정돼요.",
     beginnerTipEn: "Beginner tip: Pick the vertical webtoon template for pre-built layers and safe margins.",
     proTipKo: "숙련 팁: 클립스튜디오·프로크리에이트 호환 브러시와 참조 레이어 채우기를 활용하세요.",
     proTipEn: "Pro tip: Use CSP/Procreate-style brushes and reference-layer fills.",
@@ -598,13 +598,13 @@ const WORKFLOW_GUIDE_STEPS: readonly WorkflowGuideStep[] = [
   {
     id: "asset-fit-lab",
     stepNumber: 4,
-    titleKo: "4. 에셋 Fit Lab",
+    titleKo: "4. 소재 Fit Lab",
     titleEn: "4. Asset Fit Lab",
-    descKo: "마켓의 브러시·3D·색보정 소재가 내 원고 규격과 사용권 조건에 맞는지 사전 점검합니다.",
+    descKo: "마켓의 브러시, 3D, 색보정 소재가 내 원고 규격과 사용권 조건에 맞는지 미리 점검해요.",
     descEn: "Pre-check market brushes, 3D props, and color filters against your manuscript specs.",
     beginnerTipKo: "입문 팁: 다운로드 전에 내 원고 위에서 호환성과 상업 연재 사용권을 먼저 확인하세요.",
     beginnerTipEn: "Beginner tip: Verify compatibility and commercial rights on your canvas before installing.",
-    proTipKo: "숙련 팁: 후보 에셋 최대 4개를 나란히 비교해 팀 표준 소재팩을 확정하세요.",
+    proTipKo: "숙련 팁: 후보 소재 최대 4개를 나란히 비교해 팀 표준 소재팩을 확정하세요.",
     proTipEn: "Pro tip: Compare up to 4 candidate assets side-by-side for team standardization.",
     href: "/market/fit-lab",
     ctaKo: "Fit Lab에서 시험하기",
@@ -616,7 +616,7 @@ const WORKFLOW_GUIDE_STEPS: readonly WorkflowGuideStep[] = [
     stepNumber: 5,
     titleKo: "5. 검수·연재 발행",
     titleEn: "5. Review & Publish",
-    descKo: "모바일 가독성, 컷 간격, 에셋 출처 표기를 최종 점검하고 회차를 게시합니다.",
+    descKo: "모바일 가독성, 컷 간격, 소재 출처 표기를 최종 점검하고 회차를 게시해요.",
     descEn: "Run final checks on mobile legibility, panel spacing, and credits before publishing.",
     beginnerTipKo: "입문 팁: 마감 체크리스트를 따라 오탈자와 말풍선 잘림 여부를 한 번에 점검하세요.",
     beginnerTipEn: "Beginner tip: Follow the finish checklist to catch typos and clipped speech balloons.",

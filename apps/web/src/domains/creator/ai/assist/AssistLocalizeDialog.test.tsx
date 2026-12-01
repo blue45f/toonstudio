@@ -165,7 +165,7 @@ describe("AssistLocalizeDialog", () => {
 
       const preflight = document.querySelector("[data-claude-preflight]") as HTMLElement;
       expect(within(preflight).getByText("Claude Opus 5.5")).toBeTruthy();
-      expect(within(preflight).getByText(/이 브라우저 → Anthropic/)).toBeTruthy();
+      expect(within(preflight).getByText(/이 브라우저에서 내 Anthropic API 키로 Anthropic에 바로 보내요/)).toBeTruthy();
       expect(within(preflight).getByText("아직 대사가 없어요. 입력하면 줄 수가 여기에 보여요.")).toBeTruthy();
 
       typeLines();

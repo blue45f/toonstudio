@@ -517,7 +517,7 @@ export async function encodeAndAssembleShortsPackage(
       encoder.configure(encoderConfig);
       for (let i = 0; i < totalFrames; i += 1) {
         if (options?.signal?.aborted) {
-          throw new DOMException("숏폼 MP4 내보내기가 취소되었습니다.", "AbortError");
+          throw new DOMException("숏폼 MP4 내보내기가 취소됐어요.", "AbortError");
         }
         if (encoderError) {
           throw new Error("WebCodecs VideoEncoder 인코딩 중 오류가 발생했어요.");
@@ -566,7 +566,7 @@ export async function encodeAndAssembleShortsPackage(
   } else if (allowSyntheticFallback) {
     for (let i = 0; i < totalFrames; i += 1) {
       if (options?.signal?.aborted) {
-        throw new DOMException("숏폼 MP4 내보내기가 취소되었습니다.", "AbortError");
+        throw new DOMException("숏폼 MP4 내보내기가 취소됐어요.", "AbortError");
       }
       const frameSpec = timeline.frames[i];
       if (!frameSpec) continue;

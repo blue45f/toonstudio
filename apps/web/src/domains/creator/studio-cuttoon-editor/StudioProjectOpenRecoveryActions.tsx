@@ -33,16 +33,16 @@ export function StudioProjectOpenRecoveryActions({
   const failureKind = classifyStudioProjectOpenFailure(errorMessage);
   const guidance = failureKind === "incompatible-version"
     ? bi(
-        "현재 열려 있는 원고와 저장본은 그대로 유지됩니다. 현재 빌드가 지원하는 버전의 아카이브(.toonproject.zip)나 JSON 파일을 선택해 주세요.",
+        "현재 열려 있는 원고와 저장본은 그대로 유지돼요. 현재 빌드가 지원하는 버전의 아카이브(.toonproject.zip)나 JSON 파일을 선택해 주세요.",
         "Your open manuscript and saved projects remain untouched. Choose a compatible .toonproject.zip archive or JSON file.",
       )
     : failureKind === "missing-resource"
       ? bi(
-          "현재 열려 있는 원고와 저장본은 그대로 유지됩니다. 연결 리소스(이미지·3D·스냅샷)가 모두 포함된 .toonproject.zip 아카이브로 다시 열어 주세요.",
+          "현재 열려 있는 원고와 저장본은 그대로 유지돼요. 연결된 이미지, 3D, 스냅샷이 모두 들어 있는 .toonproject.zip 아카이브로 다시 열어 주세요.",
           "Your open manuscript and saved projects remain untouched. Re-open using a self-contained .toonproject.zip archive that includes all linked resources.",
         )
       : bi(
-          "현재 열려 있는 원고와 저장본은 그대로 유지됩니다. 정상 내보낸 호환 파일을 다시 선택하거나 내 작업에서 기존 원고를 여세요.",
+          "현재 열려 있는 원고와 저장본은 그대로 유지돼요. 정상 내보낸 호환 파일을 다시 선택하거나 내 작업에서 기존 원고를 여세요.",
           "Your open manuscript and saved projects remain untouched. Select a valid compatible file or open an existing project from My Works.",
         );
 

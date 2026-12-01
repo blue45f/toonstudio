@@ -33,7 +33,7 @@ export function ProductionWorkflowImpact({ previous, draft, tasks }: {
       {bt("삭제 예정", "To remove")}: {removed.map((key) => before.get(key)?.name).join(" · ")}
     </p> : null}
     <p className="mt-3 text-xs leading-6 text-fg-2">
-      {bt("공정 순서와 선행 연결은 별개입니다. 기존 작업·담당자·승인 기록은 유지되며, 진행 중인 작업이 있는 공정은 삭제할 수 없습니다. 역할·완료 기준의 기본값은 이후 생성할 작업에 적용됩니다.", "Step order and dependencies are independent. Existing tasks, assignees and approvals remain unchanged. Steps with active tasks cannot be removed. Role and completion defaults apply to newly generated tasks.")}
+      {bt("공정 순서와 선행 연결은 별개예요. 기존 작업, 담당자, 승인 기록은 유지되며, 진행 중인 작업이 있는 공정은 삭제할 수 없어요. 역할·완료 기준의 기본값은 이후 생성할 작업에 적용돼요.", "Step order and dependencies are independent. Existing tasks, assignees and approvals remain unchanged. Steps with active tasks cannot be removed. Role and completion defaults apply to newly generated tasks.")}
     </p>
   </section>;
 }

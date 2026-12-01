@@ -581,8 +581,8 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
     || (!brushDefaultRestoreModified && !brushDefaultRestore.undoAvailable);
   const brushDefaultRestoreDescriptionId =
     `${scrollDescriptionId}-brush-default-restore`;
-  const brushDefaultRestoreDescription = brushDefaultRestore.loading ? frozenStatus4Text("studio.frozenStatus4.dock.restoreDescChecking", { source: brushDefaultRestore.sourceName }, "{source} 기본값을 확인하고 있어요.") : !brushDefaultRestore.available ? frozenStatus4Text("studio.frozenStatus4.dock.restoreDescReselect", "브러시 목록에서 다시 선택하면 안전한 기본값 기준을 새로 불러옵니다.")
-    : brushDefaultRestore.undoAvailable ? frozenStatus4Text("studio.frozenStatus4.dock.restoreDescUndoable", "방금 적용한 전체 설정 복원을 한 번 되돌릴 수 있어요.") : brushDefaultRestoreModified ? frozenStatus4Text("studio.frozenStatus4.dock.restoreDescModified", { count: brushDefaultRestore.modifiedCount }, "굵기·불투명도·필압·보정·촉 중 {count}개 설정이 기본값과 달라요. 현재 색상은 유지됩니다.") : frozenStatus4Text("studio.frozenStatus4.dock.restoreDescDefault", "굵기·불투명도·필압·보정·촉이 이미 기본값이에요. 현재 색상은 유지됩니다.");
+  const brushDefaultRestoreDescription = brushDefaultRestore.loading ? frozenStatus4Text("studio.frozenStatus4.dock.restoreDescChecking", { source: brushDefaultRestore.sourceName }, "{source} 기본값을 확인하고 있어요.") : !brushDefaultRestore.available ? frozenStatus4Text("studio.frozenStatus4.dock.restoreDescReselect", "브러시 목록에서 다시 선택하면 안전한 기본값 기준을 새로 불러와요.")
+    : brushDefaultRestore.undoAvailable ? frozenStatus4Text("studio.frozenStatus4.dock.restoreDescUndoable", "방금 적용한 전체 설정 복원을 한 번 되돌릴 수 있어요.") : brushDefaultRestoreModified ? frozenStatus4Text("studio.frozenStatus4.dock.restoreDescModified", { count: brushDefaultRestore.modifiedCount }, "굵기, 불투명도, 필압, 보정, 촉 중 {count}개 설정이 기본값과 달라요. 현재 색상은 그대로 둬요.") : frozenStatus4Text("studio.frozenStatus4.dock.restoreDescDefault", "굵기, 불투명도, 필압, 보정, 촉이 이미 기본값이에요. 현재 색상은 그대로 둬요.");
   const brushDefaultRestoreLabel = brushDefaultRestore.loading
     ? frozenStatus4Text("studio.frozenStatus4.dock.restoreBusyLabel", "확인 중")
     : !brushDefaultRestore.available
@@ -676,7 +676,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 icon={Undo2}
                 label={label.undo}
                 data-studio-primary-action="undo"
-                hintDescription="마지막 편집을 한 단계 되돌립니다. 공동 작업 변경 이력과 함께 안전하게 이동합니다."
+                hintDescription="마지막 편집을 한 단계 되돌려요. 공동 작업 변경 이력도 함께 안전하게 되돌아가요."
                 hintUnavailableReason={undoDisabled ? undoUnavailableTitle : undefined}
                 disabled={undoDisabled}
                 title={undoDisabled ? undoUnavailableTitle : "실행취소"}
@@ -691,7 +691,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 icon={Redo2}
                 label={label.redo}
                 data-studio-primary-action="redo"
-                hintDescription="되돌린 편집을 한 단계 다시 적용합니다."
+                hintDescription="되돌린 편집을 한 단계 다시 적용해요."
                 hintUnavailableReason={redoDisabled ? redoUnavailableTitle : undefined}
                 disabled={redoDisabled}
                 title={redoDisabled ? redoUnavailableTitle : "다시실행"}
@@ -794,8 +794,8 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               className="whitespace-nowrap"
               active={selectionLocked}
               title={selectionLocked
-                ? "잠금을 풀어 다시 이동·변형·편집할 수 있게 합니다."
-                : "선택 요소를 고정해 실수로 이동하거나 편집하지 않도록 보호합니다."}
+                ? "잠금을 풀어 다시 옮기고, 변형하고, 편집할 수 있게 해요."
+                : "선택한 요소를 고정해 실수로 옮기거나 고치지 않게 막아요."}
               onClick={toggleSelectionLock}
             />
             <StudioContextActionButton icon={Trash2} label="삭제" danger onClick={removeSelected} />
@@ -1117,7 +1117,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                     </strong>
                     <span className="mt-0.5 block text-[0.68rem] leading-relaxed text-fg-3">
                       {eraseToIntersection
-                        ? "켜짐 · 자유선 위를 탭하면 교차 사이만 지웁니다"
+                        ? "켜져 있어요. 자유선 위를 탭하면 교차점 사이만 지워요"
                         : STUDIO_ERASE_TO_INTERSECTION_TIP}
                     </span>
                   </span>
@@ -1394,7 +1394,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
             <div className="mb-2 flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h2 className="text-xs font-bold text-fg">색각·명암 검수</h2>
-                <p className="text-xs text-fg-3">원고를 바꾸지 않고 화면 표시만 전환합니다.</p>
+                <p className="text-xs text-fg-3">원고는 그대로 두고 화면 표시만 바꿔요.</p>
               </div>
               <button
                 type="button"
@@ -1435,9 +1435,9 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 data-studio-primary-action="draw"
                 hintDescription={penModeActive
                   ? drawSettingsOpen
-                    ? "열려 있는 브러시 설정을 닫고 펜으로 그리던 캔버스로 돌아갑니다."
-                    : "펜은 유지하고 브러시 설정을 열어 굵기·색·필압·보정을 조절합니다."
-                  : "필압과 보정이 적용되는 자유선을 그립니다. 선택한 뒤 다시 누르면 브러시 설정을 열 수 있어요."}
+                    ? "열려 있는 브러시 설정을 닫고 펜으로 그리던 캔버스로 돌아가요."
+                    : "펜은 그대로 두고 브러시 설정을 열어 굵기, 색, 필압, 보정을 조절해요."
+                  : "필압과 보정이 적용되는 자유선을 그려요. 선택한 뒤 다시 누르면 브러시 설정을 열 수 있어요."}
                 {...penHintPreviewProps}
                 hintShortcut="B"
                 active={penModeActive}
@@ -1464,9 +1464,9 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 data-studio-mobile-tool="eraser"
                 hintDescription={eraserModeActive
                   ? drawSettingsOpen
-                    ? "지우개 설정을 닫고 캔버스로 돌아갑니다."
-                    : "지우개는 유지하고 설정을 열어 굵기·강도·종류를 조절합니다."
-                  : "현재 레이어의 획을 지웁니다. 선택한 뒤 다시 누르면 지우개 설정을 열 수 있어요."}
+                    ? "지우개 설정을 닫고 캔버스로 돌아가요."
+                    : "지우개는 그대로 두고 설정을 열어 굵기, 강도, 종류를 조절해요."
+                  : "지금 레이어의 획을 지워요. 선택한 뒤 다시 누르면 지우개 설정을 열 수 있어요."}
                 hintShortcut="E"
                 active={eraserModeActive}
                 disabled={activeSurfaceReviewLocked}
@@ -1552,7 +1552,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               <StudioDockButton
                 icon={MousePointer2}
                 label={label.select}
-                hintDescription="요소를 선택해 이동·크기 조절·정렬하고 속성 패널에서 세부 값을 편집합니다."
+                hintDescription="요소를 선택해 옮기고, 크기를 바꾸고, 정렬해요. 세부 값은 속성 패널에서 바꿔요."
                 hintShortcut="V"
                 active={selectionModeActive}
                 onClick={() => {
@@ -1568,9 +1568,9 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 label={label.pixel}
                 hintDescription={pixelModeActive
                   ? drawSettingsOpen
-                    ? "픽셀 펜 설정을 닫고 1px 도트 작업으로 돌아갑니다."
-                    : "픽셀 펜은 유지하고 색과 불투명도 설정을 엽니다."
-                  : "안티앨리어싱·필압·선 보정 없이 격자에 1px 하드 픽셀을 찍습니다."}
+                    ? "픽셀 펜 설정을 닫고 1px 도트 작업으로 돌아가요."
+                    : "픽셀 펜은 그대로 두고 색과 불투명도 설정을 열어요."
+                  : "안티앨리어싱, 필압, 선 보정 없이 격자에 1px 픽셀을 또렷하게 찍어요."}
                 hintPreview="pixel-ink"
                 hintShortcut="P"
                 active={pixelModeActive}
@@ -1594,8 +1594,8 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 icon={PaintBucket}
                 label={label.fill}
                 hintDescription={advancedFillUnsupportedReason
-                  ? `${advancedFillUnsupportedReason} 눌러서 안전한 단일 래스터 후보를 찾거나 필요한 조건을 확인하세요.`
-                  : "래스터의 닫힌 영역을 탭해 색을 채웁니다. 경계와 참조 범위는 채우기 속성에서 조절합니다."}
+                  ? `${advancedFillUnsupportedReason} 누르면 채울 수 있는 래스터 이미지 하나를 찾거나, 필요한 조건을 확인할 수 있어요.`
+                  : "래스터의 닫힌 영역을 탭해 색을 채워요. 경계와 참조 범위는 채우기 속성에서 조절해요."}
                 hintShortcut="G"
                 active={advancedFillActive}
                 title={advancedFillUnsupportedReason
@@ -1614,9 +1614,9 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 label={label.shape}
                 hintDescription={shapeModeActive
                   ? drawSettingsOpen
-                    ? "열려 있는 도형 설정을 닫고 캔버스로 돌아가 현재 도형을 계속 배치합니다."
-                    : "도형 모드는 유지하고 설정을 열어 종류·채우기·선 굵기를 조절합니다."
-                  : "선·사각형·타원·화살표를 정돈된 벡터 도형으로 빠르게 배치합니다."}
+                    ? "열려 있는 도형 설정을 닫고 캔버스로 돌아가 지금 도형을 계속 놓아요."
+                    : "도형 모드는 그대로 두고 설정을 열어 종류, 채우기, 선 굵기를 조절해요."
+                  : "선, 사각형, 타원, 화살표를 깔끔한 벡터 도형으로 빠르게 놓아요."}
                 {...shapeHintPreviewProps}
                 active={shapeModeActive}
                 disabled={activeSurfaceReviewLocked}
@@ -1639,7 +1639,7 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
                 <StudioDockButton
                   icon={Download}
                   label={label.export}
-                  hintDescription="현재 페이지를 선택한 배율과 이미지 형식으로 즉시 내보냅니다."
+                  hintDescription="지금 페이지를 고른 배율과 이미지 형식으로 바로 내보내요."
                   data-studio-primary-action="export"
                   aria-label={label.exportAria}
                   onClick={() => {
@@ -1651,8 +1651,8 @@ export const StudioMobileEditingDock = memo(function StudioMobileEditingDock({
               <StudioDockButton
                 label={label.brush}
                 hintDescription={drawSettingsOpen
-                  ? "열려 있는 브러시 설정을 닫고 캔버스로 돌아갑니다."
-                  : "브러시 설정을 열어 굵기·불투명도·색·보정·프리셋을 한곳에서 조절합니다."}
+                  ? "열려 있는 브러시 설정을 닫고 캔버스로 돌아가요."
+                  : "브러시 설정을 열어 굵기, 불투명도, 색, 보정, 프리셋을 한곳에서 조절해요."}
                 hintPreview="draw-settings"
                 hintPreviewVariant={drawSettingsOpen ? "collapse" : "expand"}
                 aria-expanded={drawSettingsOpen}

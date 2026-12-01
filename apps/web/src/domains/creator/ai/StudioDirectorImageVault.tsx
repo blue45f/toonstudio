@@ -27,7 +27,7 @@ export function StudioDirectorImageVault() {
       await unlockUserAiVault(password);
       setPassword("");
     } catch {
-      setError(bt("잠금을 해제하지 못했습니다. 보관함 비밀번호를 확인하세요.", "Could not unlock the vault. Check its password."));
+      setError(bt("잠금을 해제하지 못했어요. 보관함 비밀번호를 확인하세요.", "Could not unlock the vault. Check its password."));
     } finally {
       setBusy(false);
     }

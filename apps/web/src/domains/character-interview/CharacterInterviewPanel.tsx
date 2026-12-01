@@ -257,7 +257,7 @@ export function CharacterInterviewPanel(props: CharacterInterviewPanelProps) {
           </div>
           {!canon.grounding.grounded ? (
             <p role="alert" className="mt-2 text-xs leading-relaxed text-warn">
-              {restStatusText("rest.status.characterInterview.groundingMissing", "성격과 말투가 시트에 있어야 인터뷰를 시작할 수 있어요. 비어 있는 항목을 먼저 채워 주세요 — 근거 없는 답은 설정 검증이 되지 않아요.")}
+              {restStatusText("rest.status.characterInterview.groundingMissing", "성격과 말투가 시트에 있어야 인터뷰를 시작할 수 있어요. 비어 있는 항목을 먼저 채워 주세요. 근거 없는 답으로는 설정을 검증할 수 없어요.")}
             </p>
           ) : null}
         </div>

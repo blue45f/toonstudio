@@ -45,13 +45,13 @@ export const STUDIO_DRAWING_PALETTES: Readonly<
   "sub-tools": {
     id: "sub-tools",
     label: "서브 도구",
-    description: "펜·지우개·도형을 고릅니다",
+    description: "펜, 지우개, 도형을 골라요",
     Icon: SwatchBook,
   },
   "tool-properties": {
     id: "tool-properties",
     label: "도구 속성",
-    description: "크기·농도·필압을 조절합니다",
+    description: "크기, 농도, 필압을 조절해요",
     Icon: SlidersHorizontal,
   },
 };
@@ -195,8 +195,8 @@ function PaletteOptions({
           <span className="block font-semibold">위치 잠금</span>
           <span className="block truncate text-[0.65rem] text-fg-3">
             {locks.position
-              ? `${label} 순서를 고정합니다`
-              : `${label} 순서를 바꿀 수 있습니다`}
+              ? `${label} 순서를 고정해요`
+              : `${label} 순서를 바꿀 수 있어요`}
           </span>
         </span>
         <span aria-hidden className="text-[0.65rem] font-semibold">
@@ -220,8 +220,8 @@ function PaletteOptions({
           <span className="block font-semibold">높이 잠금</span>
           <span className="block truncate text-[0.65rem] text-fg-3">
             {locks.height
-              ? "분할선 크기를 고정합니다"
-              : "분할선으로 높이를 조절합니다"}
+              ? "분할선 크기를 고정해요"
+              : "분할선으로 높이를 조절해요"}
           </span>
         </span>
         <span aria-hidden className="text-[0.65rem] font-semibold">

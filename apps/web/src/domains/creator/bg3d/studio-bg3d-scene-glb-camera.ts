@@ -34,13 +34,13 @@ export interface StudioBg3dSceneGlbCameraPreparation {
 
 const preparedCameras = new WeakMap<StudioBg3dSceneGlbCameraPreparation, StudioBg3dSceneGlbCameraPreparation>();
 const MESSAGES: Readonly<Record<StudioBg3dSceneGlbCameraErrorCode, string>> = {
-  "invalid-camera": "현재 카메라의 위치·방향·화각·배율을 손실 없이 내보낼 수 없습니다.",
-  "invalid-aspect": "카메라를 내보낼 실제 뷰포트 비율을 확인할 수 없습니다.",
-  "missing-framing": "기존 직교 카메라의 실제 절두체를 읽지 못해 높이를 추측하지 않았습니다.",
-  "unsupported-projection": "렌즈 이동·2점 투시 카메라는 glTF 기본 카메라로 같은 구도를 보존할 수 없습니다.",
-  "invalid-glb": "카메라를 기록할 완전한 GLB를 읽지 못했습니다.",
-  "camera-mismatch": "내보낸 카메라의 식별·투영·배치가 준비한 현재 카메라와 다릅니다.",
-  aborted: "현재 장면의 카메라 내보내기를 취소했습니다.",
+  "invalid-camera": "현재 카메라의 위치, 방향, 화각, 배율을 손실 없이 내보낼 수 없어요.",
+  "invalid-aspect": "카메라를 내보낼 실제 뷰포트 비율을 확인할 수 없어요.",
+  "missing-framing": "기존 직교 카메라의 실제 절두체를 읽지 못해 높이를 추측하지 않았어요.",
+  "unsupported-projection": "렌즈 이동·2점 투시 카메라는 glTF 기본 카메라로 같은 구도를 보존할 수 없어요.",
+  "invalid-glb": "카메라를 기록할 완전한 GLB를 읽지 못했어요.",
+  "camera-mismatch": "내보낸 카메라의 식별, 투영, 배치가 준비한 현재 카메라와 달라요.",
+  aborted: "현재 장면의 카메라 내보내기를 취소했어요.",
 };
 class CameraFailure extends Error {
   constructor(readonly code: StudioBg3dSceneGlbCameraErrorCode) { super(MESSAGES[code]); }

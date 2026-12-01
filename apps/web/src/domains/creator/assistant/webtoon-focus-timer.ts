@@ -246,7 +246,7 @@ export class WebtoonFocusTimerEngine {
   } {
     const deadlineMs = new Date(deadlineIso).getTime();
     if (!Number.isFinite(deadlineMs)) {
-      throw new RangeError("유효한 마감 일시를 입력해야 합니다.");
+      throw new RangeError("유효한 마감 일시를 입력해야 해요.");
     }
 
     const diffMs = deadlineMs - Date.now();

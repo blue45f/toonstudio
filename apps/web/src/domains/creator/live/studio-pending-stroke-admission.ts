@@ -61,7 +61,7 @@ export class StudioPendingStrokeAdmissionQueue {
   }
 
   defer(input: StudioPendingStrokeAdmissionEntry): void {
-    if (this.disposed) { input.recover(input.stroke, "입력 대기열이 종료되었습니다."); return; }
+    if (this.disposed) { input.recover(input.stroke, "입력 대기열이 종료됐어요."); return; }
     if (this.entries.some((entry) => entry.stroke.id === input.stroke.id)) return;
     if (!this.entries.length) this.strokeOrder.clear();
     const order = ++this.nextOrder;
@@ -135,7 +135,7 @@ export class StudioPendingStrokeAdmissionQueue {
     const entry = this.entries[0];
     if (!entry) return;
     if (!this.canResume(entry.stroke.id)) {
-      this.cancel(entry.stroke.id, "문서 또는 페이지가 바뀌어 원래 위치의 획 복구에 보관했습니다.");
+      this.cancel(entry.stroke.id, "문서 또는 페이지가 바뀌어 원래 위치의 획 복구에 보관했어요.");
       this.schedule();
       return;
     }
@@ -143,7 +143,7 @@ export class StudioPendingStrokeAdmissionQueue {
     if (active !== null && active !== entry.stroke.id) { this.schedule(); return; }
     // provider의 기존 초기화 제한보다 먼저 사용자의 획을 복구함으로 보내는 새 제한은 두지 않는다.
     if (entry.complete && this.ports.timeoutMs !== undefined && this.now() - entry.queuedAt >= this.ports.timeoutMs) {
-      this.cancel(entry.stroke.id, "선택한 렌더러의 준비가 지연되어 원본 입력을 획 복구에 보관했습니다.");
+      this.cancel(entry.stroke.id, "선택한 렌더러의 준비가 지연되어 원본 입력을 획 복구에 보관했어요.");
       this.schedule();
       return;
     }
@@ -155,7 +155,7 @@ export class StudioPendingStrokeAdmissionQueue {
         entry.settled?.(entry.stroke, true);
       }
     } catch (error) {
-      this.cancel(entry.stroke.id, error instanceof Error ? error.message : "선택한 렌더러에서 입력 처리를 완료하지 못했습니다.");
+      this.cancel(entry.stroke.id, error instanceof Error ? error.message : "선택한 렌더러에서 입력 처리를 완료하지 못했어요.");
     } finally {
       this.attemptingId = null;
       this.schedule();
@@ -169,7 +169,7 @@ export class StudioPendingStrokeAdmissionQueue {
     this.strokeOrder.clear();
     for (const entry of this.entries.splice(0)) {
       entry.settled?.(entry.stroke, false);
-      entry.recover(structuredClone(entry.stroke), "편집기가 닫혀 대기 중 원본 입력을 획 복구에 보관했습니다.");
+      entry.recover(structuredClone(entry.stroke), "편집기가 닫혀 대기 중 원본 입력을 획 복구에 보관했어요.");
     }
   }
 

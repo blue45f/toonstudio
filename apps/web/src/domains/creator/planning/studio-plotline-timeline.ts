@@ -126,7 +126,7 @@ export const STRUCTURE_TEMPLATES: readonly StructureTemplate[] = Object.freeze([
       beat("refusal", "소명 거부", "두려움 때문에 처음엔 물러선다.", 0.14),
       beat("meeting-mentor", "멘토와의 만남", "조력자가 도구와 용기를 건넨다.", 0.2),
       beat("crossing-threshold", "관문 통과", "익숙한 세계를 떠나 낯선 세계로 들어간다.", 0.25),
-      beat("tests-allies-enemies", "시험·동맹·적", "새 세계의 규칙을 배우고 편이 갈린다.", 0.38),
+      beat("tests-allies-enemies", "시험, 동맹, 적", "새 세계의 규칙을 배우고 편이 갈린다.", 0.38),
       beat("approach", "동굴 접근", "가장 깊은 위험을 향해 다가간다.", 0.5),
       beat("ordeal", "시련", "죽음에 가장 가까운 순간을 겪는다.", 0.6),
       beat("reward", "보상", "시련을 넘고 얻은 것을 손에 쥔다.", 0.7),

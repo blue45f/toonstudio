@@ -361,7 +361,7 @@ export function attachStudioBg3dEditorLtHost(h: Record<string, any>) {
     ltUserPresetMutationGenerationRef.current = generation;
     setLtUserPresetPayload(result.payload);
     setLtUserPresetLibraryStatus("saving");
-    setLtUserPresetNotice({ tone: "info", message: "SQLite/OPFS에 프리셋을 저장하는 중입니다." });
+    setLtUserPresetNotice({ tone: "info", message: "SQLite/OPFS에 프리셋을 저장하는 중이에요." });
     void ltUserPresetRepository.save(result.payload).then((persisted: any) => {
       if (
         !componentActiveRef.current ||
@@ -382,7 +382,7 @@ export function attachStudioBg3dEditorLtHost(h: Record<string, any>) {
       setLtUserPresetLibraryStatus("memory-only");
       setLtUserPresetNotice({
         tone: "error",
-        message: `SQLite/OPFS 저장에 실패해 변경을 현재 탭 메모리에만 유지합니다. 현재 탭 메모리 임시 · 새로고침 시 사라짐: ${cause instanceof Error ? cause.message : String(cause)}`,
+        message: `SQLite/OPFS 저장에 실패해 변경을 현재 탭 메모리에만 유지해요. 현재 탭 메모리 임시 · 새로고침 시 사라짐: ${cause instanceof Error ? cause.message : String(cause)}`,
       });
     });
     return true;
@@ -403,7 +403,7 @@ export function attachStudioBg3dEditorLtHost(h: Record<string, any>) {
     if (!id) {
       setLtUserPresetNotice({
         tone: "error",
-        message: "충돌하지 않는 안전한 프리셋 ID를 만들지 못했습니다. 다시 시도해 주세요.",
+        message: "충돌하지 않는 안전한 프리셋 ID를 만들지 못했어요. 다시 시도해 주세요.",
       });
       return;
     }
@@ -412,7 +412,7 @@ export function attachStudioBg3dEditorLtHost(h: Record<string, any>) {
       currentLtUserPresetDraft(id)
     );
     if (!reportLtUserPresetMutationFailure(result)) return;
-    if (!persistLtUserPresetMutation(result, `“${result.preset?.name ?? ltUserPresetName}” 프리셋을 저장했습니다.`)) return;
+    if (!persistLtUserPresetMutation(result, `“${result.preset?.name ?? ltUserPresetName}” 프리셋을 저장했어요.`)) return;
     setLtManagedUserPresetId(id);
     setLtPreferredPresetId(id);
     setLtDeleteConfirmId(null);
@@ -431,7 +431,7 @@ export function attachStudioBg3dEditorLtHost(h: Record<string, any>) {
       currentLtUserPresetDraft(ltManagedUserPresetId)
     );
     if (!reportLtUserPresetMutationFailure(result)) return;
-    if (!persistLtUserPresetMutation(result, `“${result.preset?.name ?? ltUserPresetName}”에 현재 LT 설정을 반영했습니다.`)) return;
+    if (!persistLtUserPresetMutation(result, `“${result.preset?.name ?? ltUserPresetName}”에 현재 LT 설정을 반영했어요.`)) return;
     setLtPreferredPresetId(ltManagedUserPresetId);
     setLtDeleteConfirmId(null);
   }
@@ -447,7 +447,7 @@ export function attachStudioBg3dEditorLtHost(h: Record<string, any>) {
       ltUserPresetName
     );
     if (!reportLtUserPresetMutationFailure(result)) return;
-    if (!persistLtUserPresetMutation(result, `프리셋 이름을 “${result.preset?.name ?? ltUserPresetName}”(으)로 변경했습니다.`)) return;
+    if (!persistLtUserPresetMutation(result, `프리셋 이름을 “${result.preset?.name ?? ltUserPresetName}”(으)로 변경했어요.`)) return;
     setLtPreferredPresetId(ltManagedUserPresetId);
     setLtDeleteConfirmId(null);
   }
@@ -461,7 +461,7 @@ export function attachStudioBg3dEditorLtHost(h: Record<string, any>) {
       setLtDeleteConfirmId(ltManagedUserPresetId);
       setLtUserPresetNotice({
         tone: "info",
-        message: "삭제 버튼을 한 번 더 누르면 이 프리셋이 로컬 라이브러리에서 삭제됩니다.",
+        message: "삭제 버튼을 한 번 더 누르면 이 프리셋이 로컬 라이브러리에서 삭제돼요.",
       });
       return;
     }
@@ -473,7 +473,7 @@ export function attachStudioBg3dEditorLtHost(h: Record<string, any>) {
       ltManagedUserPresetId
     );
     if (!reportLtUserPresetMutationFailure(result)) return;
-    if (!persistLtUserPresetMutation(result, `“${deletingName ?? "사용자 프리셋"}”을 삭제했습니다.`)) return;
+    if (!persistLtUserPresetMutation(result, `“${deletingName ?? "사용자 프리셋"}”을 삭제했어요.`)) return;
     setLtManagedUserPresetId(null);
     setLtPreferredPresetId(null);
     setLtDeleteConfirmId(null);
@@ -488,7 +488,7 @@ export function attachStudioBg3dEditorLtHost(h: Record<string, any>) {
       ltUserPresetPayload
     );
     if (!applied) {
-      setError("LT 프리셋을 장면 원본에 안전하게 적용하지 못했습니다.");
+      setError("LT 프리셋을 장면 원본에 안전하게 적용하지 못했어요.");
       return;
     }
     const userPreset = ltUserPresetPayload.presets.find((preset: any) => preset.id === presetId);
@@ -515,14 +515,14 @@ export function attachStudioBg3dEditorLtHost(h: Record<string, any>) {
     if (isStudioBg3dPhysicsTransientPhase(physicsPhaseRef.current) || h.insertBlocked || h.isCapturing || h.isRestoringScene) return false;
     if (settings && h.sixPassLtUnavailableReason) { setError(h.sixPassLtUnavailableReason); return false; }
     if (settings && !h.captureRef.current?.adapter?.sixPassProfile) {
-      setError(translateBilingualPair("Bg3dSixPass", "현재 렌더러는 실제 6패스 분리 캡처를 지원하지 않습니다. Three.js WebGL 렌더러가 필요합니다.", "This renderer does not support six-pass capture. Select the Three.js WebGL renderer."));
+      setError(translateBilingualPair("Bg3dSixPass", "현재 렌더러는 실제 6패스 분리 캡처를 지원하지 않아요. Three.js WebGL 렌더러가 필요해요.", "This renderer does not support six-pass capture. Select the Three.js WebGL renderer."));
       return false;
     }
     const { sixPassLt: previous, ...output } = sceneBaseDocument.output;
     if (JSON.stringify(previous ?? null) === JSON.stringify(settings)) return true;
     const candidate = { ...sceneBaseDocument, output: { ...output, ...(settings ? { sixPassLt: settings } : {}) } };
     const next = canonicalSceneDocument({ ...candidate, version: studioBg3dDocumentRequiresSixPassReader(candidate) ? 4 : 3 });
-    if (!next) { setError(translateBilingualPair("Bg3dSixPass", "6패스 LT 설정을 장면에 저장하지 못했습니다.", "Could not save six-pass LT settings to the scene.")); return false; }
+    if (!next) { setError(translateBilingualPair("Bg3dSixPass", "6패스 LT 설정을 장면에 저장하지 못했어요.", "Could not save six-pass LT settings to the scene.")); return false; }
     commitImmediateHistoryTransition(primitives, customModels, next, undefined, { label: "6패스 LT 출력 설정", source: "inspector" });
     setSceneBaseDocument(next);
     setError(null);
@@ -701,7 +701,7 @@ export function attachStudioBg3dEditorLtHost(h: Record<string, any>) {
     if (isStudioBg3dPhysicsTransientPhase(physicsPhaseRef.current)) return;
     const applied = applyStudioBg3dMoodRig(sceneBaseDocument, rigId);
     if (!applied) {
-      setError("시간대·무드 리그를 장면 원본에 안전하게 적용하지 못했습니다.");
+      setError("시간대·무드 리그를 장면 원본에 안전하게 적용하지 못했어요.");
       return;
     }
     commitImmediateHistoryTransition(primitives, customModels, applied);
@@ -730,7 +730,7 @@ export function attachStudioBg3dEditorLtHost(h: Record<string, any>) {
     if (!preset) return;
     const applied = applyStudioBg3dWebtoonAtmospherePresetToDocument(sceneBaseDocument, preset);
     if (!applied) {
-      setError("웹툰 분위기 프리셋을 장면 원본에 안전하게 적용하지 못했습니다.");
+      setError("웹툰 분위기 프리셋을 장면 원본에 안전하게 적용하지 못했어요.");
       return;
     }
     setSunRigConfig({

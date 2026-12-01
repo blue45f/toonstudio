@@ -46,8 +46,8 @@ export function TeamPeopleOverviewStrip({ items }: { items: readonly TeamWorkspa
     <section aria-labelledby="team-people-overview-title" className="rounded-3xl border border-line bg-panel p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 id="team-people-overview-title" className="text-lg font-bold">{bt("사람 한눈에", "People at a glance")}</h2>
-          <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-2">{bt("참여 중인 모든 팀의 사람과 초대를 모았습니다. 팀을 열면 구성원·역할·사용량을 그 자리에서 관리할 수 있어요.", "Everyone and every invite across your teams, in one place. Open a team to manage its members, roles, and usage right there.")}</p>
+          <h2 id="team-people-overview-title" className="text-lg font-bold">{bt("팀원 현황", "People at a glance")}</h2>
+          <p className="mt-1 max-w-2xl text-sm leading-6 text-fg-2">{bt("참여 중인 모든 팀의 사람과 초대를 모았어요. 팀을 열면 구성원, 역할, 사용량을 그 자리에서 관리할 수 있어요.", "Everyone and every invite across your teams, in one place. Open a team to manage its members, roles, and usage right there.")}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           {managed

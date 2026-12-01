@@ -180,7 +180,7 @@ export function StudioStoryPlausibilityFindingList(props: FindingListProps) {
             <span><Search aria-hidden size={12} /> 검색</span>
             <input
               onChange={(event) => props.onFiltersChange({ ...filters, query: event.target.value })}
-              placeholder="제목·설명·장면 이름"
+              placeholder="제목, 설명, 장면 이름"
               type="search"
               value={filters.query}
             />
@@ -225,7 +225,7 @@ export function StudioStoryPlausibilityFindingList(props: FindingListProps) {
             ) : coveragePercent < 40 ? (
               <>
                 <h3>{t("studio.storyworldStatus.findingList.emptyUnknown", "찾은 문제가 없지만, 아직 모르는 부분이 많아요")}</h3>
-                <p>점검할 수 있었던 칸이 {coveragePercent}%뿐이라 ‘문제 없음’이 아니라 ‘아직 모름’에 가까워요. 질문지에서 장면마다 동기·원인·정보를 알려 주면 더 많이 확인할 수 있어요.</p>
+                <p>점검할 수 있었던 칸이 {coveragePercent}%뿐이라 ‘문제 없음’이 아니라 ‘아직 모름’에 가까워요. 질문지에서 장면마다 동기, 원인, 정보를 알려 주면 더 많이 확인할 수 있어요.</p>
                 <div className="plausibility-empty__actions">
                   <button className="storyworld-button storyworld-button--primary" onClick={props.onOpenQuestionnaire} type="button">질문지로 채우기</button>
                 </div>

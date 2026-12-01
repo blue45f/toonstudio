@@ -56,12 +56,12 @@ function validAssetId(value: string): boolean {
 
 function dataKeys(value: object, allowed: readonly string[], policy: readonly string[]): void {
   for (const key of Reflect.ownKeys(value)) {
-    if (typeof key !== "string") fail("invalid-request", "UV atlas 옵션에는 문자열 키만 사용할 수 있습니다.");
-    if (policy.includes(key)) fail("policy-override", "UV atlas의 정본 연결 정책은 변경할 수 없습니다.");
-    if (!allowed.includes(key)) fail("invalid-request", `알 수 없는 UV atlas 옵션 ${key}가 있습니다.`);
+    if (typeof key !== "string") fail("invalid-request", "UV atlas 옵션에는 문자열 키만 사용할 수 있어요.");
+    if (policy.includes(key)) fail("policy-override", "UV atlas의 정본 연결 정책은 변경할 수 없어요.");
+    if (!allowed.includes(key)) fail("invalid-request", `알 수 없는 UV atlas 옵션 ${key}가 있어요.`);
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
     if (!descriptor || !("value" in descriptor) || !descriptor.enumerable) {
-      fail("invalid-request", "UV atlas 옵션은 열거 가능한 일반 데이터여야 합니다.");
+      fail("invalid-request", "UV atlas 옵션은 열거 가능한 일반 데이터여야 해요.");
     }
   }
 }
@@ -70,24 +70,24 @@ function finiteOption(value: number | undefined, label: string, minimum: number,
   if (value === undefined) return;
   if (typeof value !== "number" || !Number.isFinite(value) || value < minimum
     || (integer && !Number.isSafeInteger(value))) {
-    fail("invalid-request", `${label} 옵션 값이 올바르지 않습니다.`);
+    fail("invalid-request", `${label} 옵션 값이 올바르지 않아요.`);
   }
 }
 
 function requestOptions(options?: StudioMeshUvAtlasInteropOptions): StudioXAtlasUvOptions {
-  if (options !== undefined && !isRecord(options)) fail("invalid-request", "UV atlas pack 옵션은 일반 객체여야 합니다.");
+  if (options !== undefined && !isRecord(options)) fail("invalid-request", "UV atlas pack 옵션은 일반 객체여야 해요.");
   if (options !== undefined) {
     dataKeys(options, ["resolution", "padding", "rotateCharts", "texelsPerUnit", "chart"], ["useNormals"]);
     finiteOption(options.resolution, "해상도", 1, true);
     finiteOption(options.padding, "여백", 0, true);
     finiteOption(options.texelsPerUnit, "텍셀 밀도", Number.MIN_VALUE, false);
     if (options.rotateCharts !== undefined && typeof options.rotateCharts !== "boolean") {
-      fail("invalid-request", "UV atlas 회전 옵션은 boolean이어야 합니다.");
+      fail("invalid-request", "UV atlas 회전 옵션은 boolean이어야 해요.");
     }
   }
   const chart = options?.chart;
   if (chart !== undefined) {
-    if (!isRecord(chart)) fail("invalid-request", "UV atlas chart 옵션은 일반 객체여야 합니다.");
+    if (!isRecord(chart)) fail("invalid-request", "UV atlas chart 옵션은 일반 객체여야 해요.");
     dataKeys(chart, [
       "maxBoundaryLength", "maxChartArea", "maxCost", "maxIterations", "normalDeviationWeight",
       "normalSeamWeight", "roundnessWeight", "straightnessWeight", "textureSeamWeight",
@@ -118,12 +118,12 @@ export function createStudioMeshUvAtlasInteropRequest(
   if (!validAssetId(assetId) || !safeCount(requestEpoch) || !safeCount(documentEpoch)) {
     fail("invalid-request", "UV atlas 자산 ID와 요청·문서 epoch를 확인하세요.");
   }
-  if (prepared.useNormals !== false) fail("policy-override", "정본 UV atlas 입력에는 렌더 법선을 강제하지 않습니다.");
+  if (prepared.useNormals !== false) fail("policy-override", "정본 UV atlas 입력에는 렌더 법선을 강제하지 않아요.");
   if (!(prepared.positions instanceof Float32Array) || !(prepared.positions.buffer instanceof ArrayBuffer)
     || !(prepared.indices instanceof Uint32Array) || !(prepared.indices.buffer instanceof ArrayBuffer)
     || prepared.positions.length === 0 || prepared.positions.length % 3 !== 0
     || prepared.indices.length === 0 || prepared.indices.length % 3 !== 0) {
-    fail("invalid-request", "UV atlas 준비 위치·삼각형 배열이 올바르지 않습니다.");
+    fail("invalid-request", "UV atlas 준비 위치·삼각형 배열이 올바르지 않아요.");
   }
   const normalizedOptions = requestOptions(options);
   return {
@@ -137,7 +137,7 @@ export function createStudioMeshUvAtlasInteropRequest(
 
 function selectedRange(artifact: StudioXAtlasUvArtifact, assetId: string): StudioXAtlasUvMeshRange {
   if (!Array.isArray(artifact.meshes) || artifact.meshes.length === 0) {
-    fail("invalid-artifact", "UV atlas 결과의 mesh 범위가 없습니다.");
+    fail("invalid-artifact", "UV atlas 결과의 mesh 범위가 없어요.");
   }
   const vertexCount = artifact.positions.length / 3;
   const ids = new Set<string>();
@@ -146,9 +146,9 @@ function selectedRange(artifact: StudioXAtlasUvArtifact, assetId: string): Studi
   let selected: StudioXAtlasUvMeshRange | undefined;
   for (const range of artifact.meshes) {
     if (typeof range !== "object" || range === null || !validAssetId(range.id)) {
-      fail("mesh-range-invalid", "UV atlas 결과의 mesh ID가 올바르지 않습니다.");
+      fail("mesh-range-invalid", "UV atlas 결과의 mesh ID가 올바르지 않아요.");
     }
-    if (ids.has(range.id)) fail("mesh-id-ambiguous", "UV atlas 결과에 같은 mesh ID가 두 번 있습니다.");
+    if (ids.has(range.id)) fail("mesh-id-ambiguous", "UV atlas 결과에 같은 mesh ID가 두 번 있어요.");
     ids.add(range.id);
     if (!safeCount(range.sourceVertexCount, 1) || !safeCount(range.vertexOffset)
       || !safeCount(range.vertexCount, 1) || !safeCount(range.indexOffset)
@@ -158,9 +158,9 @@ function selectedRange(artifact: StudioXAtlasUvArtifact, assetId: string): Studi
       || !Number.isSafeInteger(range.indexOffset + range.indexCount)
       || range.vertexOffset + range.vertexCount > vertexCount
       || range.indexOffset + range.indexCount > artifact.indices.length) {
-      fail("mesh-range-invalid", "UV atlas 결과의 mesh 범위가 겹치거나 배열 범위를 벗어났습니다.");
+      fail("mesh-range-invalid", "UV atlas 결과의 mesh 범위가 겹치거나 배열 범위를 벗어났어요.");
     }
-    if (!Array.isArray(range.atlasSegments)) fail("mesh-range-invalid", "UV atlas page 범위 형식이 올바르지 않습니다.");
+    if (!Array.isArray(range.atlasSegments)) fail("mesh-range-invalid", "UV atlas page 범위 형식이 올바르지 않아요.");
     for (const segment of range.atlasSegments) {
       if (typeof segment !== "object" || segment === null || !safeCount(segment.indexOffset)
         || !safeCount(segment.indexCount, 1) || !safeCount(segment.atlasIndex)
@@ -168,7 +168,7 @@ function selectedRange(artifact: StudioXAtlasUvArtifact, assetId: string): Studi
         || segment.indexOffset < range.indexOffset
         || segment.indexOffset + segment.indexCount > range.indexOffset + range.indexCount
         || segment.atlasIndex >= artifact.atlas.count) {
-        fail("mesh-range-invalid", "UV atlas 결과의 page segment 범위가 올바르지 않습니다.");
+        fail("mesh-range-invalid", "UV atlas 결과의 page segment 범위가 올바르지 않아요.");
       }
     }
     if (range.id === assetId) selected = range;
@@ -176,15 +176,15 @@ function selectedRange(artifact: StudioXAtlasUvArtifact, assetId: string): Studi
     indexOffset += range.indexCount;
   }
   if (vertexOffset !== vertexCount || indexOffset !== artifact.indices.length) {
-    fail("mesh-range-invalid", "UV atlas 결과 배열을 덮지 않는 mesh 범위가 있습니다.");
+    fail("mesh-range-invalid", "UV atlas 결과 배열을 덮지 않는 mesh 범위가 있어요.");
   }
-  if (!selected) fail("mesh-range-invalid", "UV atlas 결과에 요청한 자산 ID가 없습니다.");
+  if (!selected) fail("mesh-range-invalid", "UV atlas 결과에 요청한 자산 ID가 없어요.");
   return selected;
 }
 
 function finiteOutput(value: number | undefined): number {
   if (value === undefined || !Number.isFinite(value) || Math.fround(value) !== value) {
-    fail("invalid-artifact", "UV atlas 결과에는 유한 Float32 값만 사용할 수 있습니다.");
+    fail("invalid-artifact", "UV atlas 결과에는 유한 Float32 값만 사용할 수 있어요.");
   }
   return value;
 }
@@ -198,7 +198,7 @@ export function applyStudioMeshUvAtlasInteropArtifact(
   uvBasis: StudioMeshUvAtlasInteropUvBasis,
 ): StudioEditableMesh {
   if (uvBasis !== "v-up" && uvBasis !== "v-down") {
-    fail("uv-basis-invalid", "실제 provider UV의 V축 방향을 명시해야 합니다.");
+    fail("uv-basis-invalid", "실제 provider UV의 V축 방향을 명시해야 해요.");
   }
   if (!validAssetId(assetId) || artifact.kind !== "studio-xatlas-uv-atlas" || artifact.version !== 2
     || !(artifact.positions instanceof Float32Array) || !(artifact.positions.buffer instanceof ArrayBuffer)
@@ -213,13 +213,13 @@ export function applyStudioMeshUvAtlasInteropArtifact(
     || !artifact.atlas || !safeCount(artifact.atlas.width, 1) || !safeCount(artifact.atlas.height, 1)
     || !safeCount(artifact.atlas.count, 1) || !Number.isFinite(artifact.atlas.texelsPerUnit)
     || artifact.atlas.texelsPerUnit <= 0) {
-    fail("invalid-artifact", "원본 정점 대응을 포함한 provider v2 UV atlas 결과가 필요합니다.");
+    fail("invalid-artifact", "원본 정점 대응을 포함한 provider v2 UV atlas 결과가 필요해요.");
   }
   const range = selectedRange(artifact, assetId);
   if (range.sourceVertexCount !== prepared.positions.length / 3
     || range.indexCount !== prepared.indices.length
     || range.vertexCount > prepared.positions.length / 3 + prepared.indices.length) {
-    fail("mesh-range-invalid", "UV atlas 선택 범위가 준비한 원본 정점·삼각형 수와 다릅니다.");
+    fail("mesh-range-invalid", "UV atlas 선택 범위가 준비한 원본 정점·삼각형 수와 달라요.");
   }
   const positions = new Float32Array(range.vertexCount * 3);
   const uv = new Float32Array(range.vertexCount * 2);
@@ -228,7 +228,7 @@ export function applyStudioMeshUvAtlasInteropArtifact(
   for (let vertex = 0; vertex < range.vertexCount; vertex += 1) {
     const source = artifact.originalInputVertexIndices[range.vertexOffset + vertex];
     if (source === undefined || !safeCount(source) || source >= range.sourceVertexCount) {
-      fail("mesh-range-invalid", "UV atlas 선택 범위의 원본 대응표가 local 정점 범위를 벗어났습니다.");
+      fail("mesh-range-invalid", "UV atlas 선택 범위의 원본 대응표가 local 정점 범위를 벗어났어요.");
     }
     originalInputVertexIndices[vertex] = source;
     for (let axis = 0; axis < 3; axis += 1) {
@@ -237,7 +237,7 @@ export function applyStudioMeshUvAtlasInteropArtifact(
     const uValue = finiteOutput(artifact.uv[(range.vertexOffset + vertex) * 2]);
     const vValue = finiteOutput(artifact.uv[(range.vertexOffset + vertex) * 2 + 1]);
     if (uValue < 0 || uValue > 1 || vValue < 0 || vValue > 1) {
-      fail("invalid-artifact", "UV atlas 좌표가 정규화된 0 이상 1 이하 범위를 벗어났습니다.");
+      fail("invalid-artifact", "UV atlas 좌표가 정규화된 0 이상 1 이하 범위를 벗어났어요.");
     }
     uv[vertex * 2] = uValue;
     uv[vertex * 2 + 1] = uvBasis === "v-down" ? Math.fround(1 - vValue) : vValue;
@@ -246,7 +246,7 @@ export function applyStudioMeshUvAtlasInteropArtifact(
     const index = artifact.indices[range.indexOffset + offset];
     if (index === undefined || !safeCount(index) || index < range.vertexOffset
       || index >= range.vertexOffset + range.vertexCount) {
-      fail("mesh-range-invalid", "UV atlas 삼각형이 선택한 mesh의 정점 범위를 벗어났습니다.");
+      fail("mesh-range-invalid", "UV atlas 삼각형이 선택한 mesh의 정점 범위를 벗어났어요.");
     }
     indices[offset] = index - range.vertexOffset;
   }

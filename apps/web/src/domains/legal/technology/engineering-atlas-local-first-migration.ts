@@ -142,7 +142,7 @@ export const VERIFIED_LOCALSTORAGE_TO_IDB_MIGRATION: EngineeringAtlasEntry = {
   ],
   links: [
     { title: "MDN · IndexedDB API", url: "https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API", kind: "docs" },
-    { title: "MDN · Web Storage API", url: "https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API", kind: "docs", note: t("localStorage 의 한도와 동기식 특성", "localStorage limits and its synchronous nature") },
+    { title: "MDN · Web Storage API", url: "https://developer.mozilla.org/en-US/docs/Web/API/Web_Storage_API", kind: "docs", note: t("localStorage의 한도와 동기식 특성", "localStorage limits and its synchronous nature") },
     { title: "MDN · Storage quotas and eviction criteria", url: "https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria", kind: "docs" },
   ],
   chapterIds: ["storage-migration", "storage"],
@@ -157,21 +157,21 @@ export const VERIFIED_LOCALSTORAGE_TO_IDB_MIGRATION: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("왜 전부 옮기지 않나요?", "Why not move everything?"),
+        question: t("왜 전부 옮기지 않습니까?", "Why not move everything?"),
         answer: t(
           "로그인 세션이나 부팅 초기값처럼 첫 화면에서 동기로 읽어야 하는 작은 값은 비동기인 IndexedDB로 옮기면 오히려 불편합니다. 커져 가는 문서만 옮깁니다.",
           "Small values that must be read synchronously on the first screen, such as the login session or boot defaults, are worse off in asynchronous IndexedDB. Only growing documents move.",
         ),
       },
       {
-        question: t("IndexedDB가 막힌 환경에서는요?", "What if IndexedDB is blocked?"),
+        question: t("IndexedDB가 막힌 환경에서는 어떻게 됩니까?", "What if IndexedDB is blocked?"),
         answer: t(
           "연산이 예외 대신 null/false를 돌려주므로 이전은 건너뛰고 옛 키가 남으며, 상태 저장소 어댑터는 localStorage로 폴백해 기존 동작을 유지합니다.",
           "Operations return null or false instead of throwing, so the move is skipped and the old key stays; the state-store adapter falls back to localStorage and keeps the old behavior.",
         ),
       },
       {
-        question: t("이전 도중 들어온 편집은요?", "And edits that arrive during the move?"),
+        question: t("이전 도중 들어온 편집은 어떻게 됩니까?", "And edits that arrive during the move?"),
         answer: t(
           "이 도구는 값 하나의 이전만 책임집니다. 비동기 읽기가 끝나기 전에 도착한 편집을 병합하는 일은 해당 화면이 정하고 테스트로 고정할 몫입니다.",
           "The helper is responsible only for moving one value. Merging edits that arrive before the asynchronous read finishes is for each screen to decide and pin down with tests.",

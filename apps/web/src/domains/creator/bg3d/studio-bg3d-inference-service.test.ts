@@ -313,7 +313,7 @@ describe("Alt 추론 일시 해제", () => {
     const { service } = createFixture();
     service.begin("measure", { referencePoint: [0, 0, 0] });
     service.handleKey("key-down", { key: "Alt", altKey: true });
-    expect(service.getSnapshot().live.text).toContain("추론 일시 해제");
+    expect(service.getSnapshot().live.text).toContain("추론을 잠시 껐어요");
     expect(service.getSnapshot().live.urgent).toBe(false);
   });
 });

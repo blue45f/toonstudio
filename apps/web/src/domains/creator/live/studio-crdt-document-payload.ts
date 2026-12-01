@@ -84,10 +84,10 @@ export function sampleCount(
     samples.points.length % 2 !== 0 ||
     (!allowEmpty && samples.points.length === 0)
   ) {
-    throw new Error("획 좌표는 x/y가 정렬된 쌍이어야 합니다.");
+    throw new Error("획 좌표는 x/y가 정렬된 쌍이어야 해요.");
   }
   const count = samples.points.length / 2;
-  if (count > STUDIO_CRDT_STROKE_MAX_SAMPLES) throw new Error("획 샘플 수가 너무 많습니다.");
+  if (count > STUDIO_CRDT_STROKE_MAX_SAMPLES) throw new Error("획 샘플 수가 너무 많아요.");
   for (const coordinate of samples.points) {
     assertFiniteRange(coordinate, -MAX_COORDINATE, MAX_COORDINATE, "획 좌표");
   }
@@ -106,7 +106,7 @@ export function sampleCount(
   ];
   for (const values of aligned) {
     if (values !== undefined && (!Array.isArray(values) || values.length !== count)) {
-      throw new Error("획 포인터 메타데이터가 좌표 샘플과 정렬되지 않았습니다.");
+      throw new Error("획 포인터 메타데이터가 좌표 샘플과 정렬되지 않았어요.");
     }
   }
   for (const pressure of samples.pressures ?? []) assertFiniteRange(pressure, 0, 1, "필압");
@@ -121,7 +121,7 @@ export function sampleCount(
     requireExtendedInkChannels
     && EXTENDED_INK_SAMPLE_ARRAY_KEYS.some((key) => samples[key] === undefined)
   ) {
-    throw new Error("v2 획 입력 센서 채널이 누락되었습니다.");
+    throw new Error("v2 획 입력 센서 채널이 누락됐어요.");
   }
   for (const angle of samples.altitudeAngles ?? []) {
     assertFiniteRange(angle, 0, Math.PI / 2, "펜 고도각");
@@ -133,7 +133,7 @@ export function sampleCount(
       || angle < 0
       || angle >= Math.PI * 2
     ) {
-      throw new Error("펜 방위각 값이 올바르지 않습니다.");
+      throw new Error("펜 방위각 값이 올바르지 않아요.");
     }
   }
   for (const dimension of [
@@ -156,7 +156,7 @@ export function sampleCount(
       "획 상대 시간",
     );
     if (timeOffset < previousTimeOffset) {
-      throw new Error("획 상대 시간이 역행했습니다.");
+      throw new Error("획 상대 시간이 역행했어요.");
     }
     previousTimeOffset = timeOffset;
   }
@@ -165,7 +165,7 @@ export function sampleCount(
     && count > 0
     && samples.sampleTimeOffsets?.[0] !== 0
   ) {
-    throw new Error("획 상대 시간은 포인터 시작의 0ms에서 시작해야 합니다.");
+    throw new Error("획 상대 시간은 포인터 시작의 0ms에서 시작해야 해요.");
   }
   return count;
 }
@@ -251,11 +251,11 @@ export function hasCanonicalRendererSignificantR8Grain(
   try {
     grainDescriptor = Object.getOwnPropertyDescriptor(brushDynamics, "grain");
   } catch {
-    throw new Error("R8 브러시 그레인 자산 참조가 올바르지 않습니다.");
+    throw new Error("R8 브러시 그레인 자산 참조가 올바르지 않아요.");
   }
   if (!grainDescriptor) return false;
   if (!("value" in grainDescriptor) || grainDescriptor.enumerable !== true) {
-    throw new Error("R8 브러시 그레인 자산 참조가 올바르지 않습니다.");
+    throw new Error("R8 브러시 그레인 자산 참조가 올바르지 않아요.");
   }
   const grain = grainDescriptor.value;
   if (!grain || typeof grain !== "object" || Array.isArray(grain)) return false;
@@ -263,36 +263,36 @@ export function hasCanonicalRendererSignificantR8Grain(
   try {
     sourceDescriptor = Object.getOwnPropertyDescriptor(grain, "source");
   } catch {
-    throw new Error("R8 브러시 그레인 자산 참조가 올바르지 않습니다.");
+    throw new Error("R8 브러시 그레인 자산 참조가 올바르지 않아요.");
   }
   if (!sourceDescriptor) return false;
   if (!("value" in sourceDescriptor) || sourceDescriptor.enumerable !== true) {
-    throw new Error("R8 브러시 그레인 자산 참조가 올바르지 않습니다.");
+    throw new Error("R8 브러시 그레인 자산 참조가 올바르지 않아요.");
   }
   const source = sourceDescriptor.value;
   if (source == null) return false;
   const canonical = serializeStudioBrushR8TextureGrainSourceCanonical(source);
   if (canonical === null || canonical !== JSON.stringify(source)) {
-    throw new Error("R8 브러시 그레인 자산 참조가 올바르지 않습니다.");
+    throw new Error("R8 브러시 그레인 자산 참조가 올바르지 않아요.");
   }
   return true;
 }
 
 export function validatePayload(payload: StudioCrdtDrawStrokePayload, allowEmpty: boolean): void {
   const frameClipId = payload.extensions?.frameClipId;
-  if (frameClipId !== undefined && (!exactText(frameClipId, 160))) throw new Error("원고 컷 클립 ID가 올바르지 않습니다.");
+  if (frameClipId !== undefined && (!exactText(frameClipId, 160))) throw new Error("원고 컷 클립 ID가 올바르지 않아요.");
   if (
     !isStudioCrdtStrokePayloadVersion(payload.version)
     || payload.type !== "draw"
   ) {
-    throw new Error("지원하지 않는 획 페이로드 버전입니다.");
+    throw new Error("지원하지 않는 획 페이로드 버전이에요.");
   }
   const archive = payload.version === STUDIO_LEGACY_PIGMENT_ARCHIVE_STROKE_VERSION && payload.extensions?.legacyPigmentArchive !== undefined;
-  if (!(archive && payload.kind === undefined) && !exactText(payload.kind, 80)) throw new Error("획 종류가 올바르지 않습니다.");
+  if (!(archive && payload.kind === undefined) && !exactText(payload.kind, 80)) throw new Error("획 종류가 올바르지 않아요.");
   if (!(archive && payload.mode === undefined) && payload.mode !== "pen" && payload.mode !== "eraser") {
-    throw new Error("획 합성 모드가 올바르지 않습니다.");
+    throw new Error("획 합성 모드가 올바르지 않아요.");
   }
-  if (!exactText(payload.stroke, 256)) throw new Error("획 색상이 올바르지 않습니다.");
+  if (!exactText(payload.stroke, 256)) throw new Error("획 색상이 올바르지 않아요.");
   assertFiniteRange(payload.strokeWidth, 0.01, MAX_STROKE_WIDTH, "획 굵기");
   if (payload.opacity !== undefined) assertFiniteRange(payload.opacity, 0, 1, "불투명도");
   if (payload.sampleSpacing !== undefined) {
@@ -309,7 +309,7 @@ export function validatePayload(payload: StudioCrdtDrawStrokePayload, allowEmpty
         ? STUDIO_BRUSH_CATALOG_NAME_MAX_LENGTH
         : 512;
     if (value !== undefined && !exactText(value, maximum)) {
-      throw new Error(`${key} 값이 올바르지 않습니다.`);
+      throw new Error(`${key} 값이 올바르지 않아요.`);
     }
   }
   const normalizedCatalogIdentity = normalizeStudioBrushCatalogIdentityMetadata(payload);
@@ -317,7 +317,7 @@ export function validatePayload(payload: StudioCrdtDrawStrokePayload, allowEmpty
     normalizedCatalogIdentity.brushCatalogId !== payload.brushCatalogId
     || normalizedCatalogIdentity.brushCatalogName !== payload.brushCatalogName
   ) {
-    throw new Error("브러시 카탈로그 식별 정보가 올바르지 않습니다.");
+    throw new Error("브러시 카탈로그 식별 정보가 올바르지 않아요.");
   }
   const usesR8TextureGrain =
     hasCanonicalRendererSignificantR8Grain(payload.brushDynamics);
@@ -331,7 +331,7 @@ export function validatePayload(payload: StudioCrdtDrawStrokePayload, allowEmpty
     && payload.version !== STUDIO_BRUSH_ENGINE_PROGRAM_STROKE_VERSION
     && payload.version !== STUDIO_LEGACY_PIGMENT_ARCHIVE_STROKE_VERSION
   ) {
-    throw new Error("테이퍼 간격 브러시는 획 페이로드 v5가 필요합니다.");
+    throw new Error("테이퍼 간격 브러시는 획 페이로드 v5가 필요해요.");
   }
   const dynamicMinimumDiameterRatio =
     payload.brushDynamics?.minimumDiameterRatio;
@@ -347,7 +347,7 @@ export function validatePayload(payload: StudioCrdtDrawStrokePayload, allowEmpty
       )
     )
   ) {
-    throw new Error("동적 브러시 최소 굵기 스냅샷이 올바르지 않습니다.");
+    throw new Error("동적 브러시 최소 굵기 스냅샷이 올바르지 않아요.");
   }
   if (
     studioDynamicBrushDepositPipelineUsesContinuation(
@@ -355,28 +355,28 @@ export function validatePayload(payload: StudioCrdtDrawStrokePayload, allowEmpty
     )
     && !studioCrdtStrokePayloadSupportsContinuation(payload.version)
   ) {
-    throw new Error("분할 연속 브러시 파이프라인과 페이로드 버전이 호환되지 않습니다.");
+    throw new Error("분할 연속 브러시 파이프라인과 페이로드 버전이 호환되지 않아요.");
   }
   if (
     usesR8TextureGrain
     && !studioCrdtStrokePayloadSupportsContinuation(payload.version)
   ) {
-    throw new Error("R8 브러시 그레인과 페이로드 버전이 호환되지 않습니다.");
+    throw new Error("R8 브러시 그레인과 페이로드 버전이 호환되지 않아요.");
   }
   if (!hasValidStudioBrushEngineProgramExtension(payload.version, payload.extensions?.brushEnginePrograms)) {
-    throw new Error("브러시 엔진 프로그램과 획 페이로드 버전이 호환되지 않습니다.");
+    throw new Error("브러시 엔진 프로그램과 획 페이로드 버전이 호환되지 않아요.");
   }
   if (!hasValidStudioLegacyPigmentArchiveStroke(payload)) {
-    throw new Error("외부 혼색 원본과 보관 출처 버전이 호환되지 않습니다.");
+    throw new Error("외부 혼색 원본과 보관 출처 버전이 호환되지 않아요.");
   }
   const outlineStroke = payload.extensions?.outlineStroke;
   if (outlineStroke !== undefined) {
     if (!studioCrdtStrokePayloadSupportsContinuation(payload.version)) {
-      throw new Error("외곽선 획 계약과 페이로드 버전이 호환되지 않습니다.");
+      throw new Error("외곽선 획 계약과 페이로드 버전이 호환되지 않아요.");
     }
     const normalizedOutlineStroke = normalizeStudioOutlineStrokeContract(outlineStroke);
     if (!normalizedOutlineStroke) {
-      throw new Error("외곽선 획 계약이 올바르지 않습니다.");
+      throw new Error("외곽선 획 계약이 올바르지 않아요.");
     }
   }
   const inkInput = payload.extensions?.inkInput;
@@ -387,7 +387,7 @@ export function validatePayload(payload: StudioCrdtDrawStrokePayload, allowEmpty
     inkInput !== undefined
     && normalizedInkInput === null
   ) {
-    throw new Error("획 입력 센서 계약이 올바르지 않습니다.");
+    throw new Error("획 입력 센서 계약이 올바르지 않아요.");
   }
   const paintModel = payload.extensions?.paintModel;
   if (
@@ -407,7 +407,7 @@ export function validatePayload(payload: StudioCrdtDrawStrokePayload, allowEmpty
       })
     )
   ) {
-    throw new Error("획 페인트 모델과 브러시 합성 모드가 호환되지 않습니다.");
+    throw new Error("획 페인트 모델과 브러시 합성 모드가 호환되지 않아요.");
   }
   const materialPressureModel = payload.extensions?.materialPressureModel;
   const materialMinimumDiameterRatio =
@@ -420,23 +420,23 @@ export function validatePayload(payload: StudioCrdtDrawStrokePayload, allowEmpty
     && payload.version !== STUDIO_CRDT_MATERIAL_STROKE_PAYLOAD_VERSION
     && !studioCrdtStrokePayloadSupportsContinuation(payload.version)
   ) {
-    throw new Error("획 재질 필압 모델과 페이로드 버전이 호환되지 않습니다.");
+    throw new Error("획 재질 필압 모델과 페이로드 버전이 호환되지 않아요.");
   }
   if (
     hasMaterialPressureSnapshot
     && !isStudioMaterialPressureModel(materialPressureModel)
   ) {
-    throw new Error("획 재질 필압 모델이 올바르지 않습니다.");
+    throw new Error("획 재질 필압 모델이 올바르지 않아요.");
   }
   if (
     hasMaterialPressureSnapshot
     && !isStudioMaterialMinimumDiameterRatio(materialMinimumDiameterRatio)
   ) {
-    throw new Error("획 재질 최소 굵기 스냅샷이 올바르지 않습니다.");
+    throw new Error("획 재질 최소 굵기 스냅샷이 올바르지 않아요.");
   }
   if (payloadMetadataByteLength(payload) > STUDIO_CRDT_METADATA_MAX_BYTES) {
     throw new Error(
-      "획 메타데이터가 실시간 동기화 한도를 초과했습니다. 큰 마스크와 자산은 외부 참조로 저장해 주세요."
+      "획 메타데이터가 실시간 동기화 한도를 초과했어요. 큰 마스크와 자산은 외부 참조로 저장해 주세요."
     );
   }
   const requiresExtendedInkChannels =

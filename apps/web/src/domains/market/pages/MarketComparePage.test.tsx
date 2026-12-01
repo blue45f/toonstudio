@@ -49,7 +49,7 @@ function renderPage() {
 describe("MarketComparePage", () => {
   it("uses native buttons to move the named comparison viewport in both directions", () => {
     renderPage();
-    const viewport = screen.getByRole("region", { name: "에셋 manifest 비교표" });
+    const viewport = screen.getByRole("region", { name: "소재 manifest 비교표" });
     const previous = screen.getByRole("button", { name: "이전 열 보기" });
     const next = screen.getByRole("button", { name: "다음 열 보기" });
 
@@ -79,7 +79,7 @@ describe("MarketComparePage", () => {
 
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByRole("button", { name: "다음 열 보기" })).toBeNull();
-    expect(screen.getByRole("link", { name: "에셋 탐색" }).getAttribute("href"))
+    expect(screen.getByRole("link", { name: "소재 탐색" }).getAttribute("href"))
       .toBe("/market/browse");
   });
 

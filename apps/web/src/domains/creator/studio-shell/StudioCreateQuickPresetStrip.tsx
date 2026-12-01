@@ -76,7 +76,7 @@ export function StudioCreateQuickPresetStrip({
           </p>
           <h2 className="mt-1 text-base font-black text-fg sm:text-lg">
             {bt(
-              "분위기 카드를 고르면 판형·시작 단계·가제가 한 번에 채워집니다.",
+              "분위기 카드를 고르면 판형·시작 단계·가제가 한 번에 채워져요.",
               "Pick a genre mood card to prefill format, starting step, and working title.",
             )}
           </h2>
@@ -201,7 +201,7 @@ export function StudioCreateQuickPresetStrip({
                   className="rounded-xl border border-line bg-panel p-4 text-xs font-semibold text-fg-2"
                 >
                   {bt(
-                    "필수 1개 · AI 자동 채우기 도우미를 불러오는 중입니다…",
+                    "필수 1개 · AI 자동 채우기 도우미를 불러오는 중이에요…",
                     "Loading 1-required AI autofill helper…",
                   )}
                 </div>

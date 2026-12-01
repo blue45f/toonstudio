@@ -22,7 +22,7 @@ export interface StudioProjectFeatureSuiteController {
 }
 
 function storageError(_locale: string): string {
-  return bi("이 기기에서 프로젝트 기능 변경 내용을 저장하지 못했습니다. 브라우저 저장 공간과 권한을 확인해 주세요.", "Project feature changes could not be stored on this device. Check browser storage space and permissions.");
+  return bi("이 기기에서 프로젝트 기능 변경 내용을 저장하지 못했어요. 브라우저 저장 공간과 권한을 확인해 주세요.", "Project feature changes could not be stored on this device. Check browser storage space and permissions.");
 }
 
 function eventState(value: unknown, projectId: string): StudioProjectFeatureSuiteState | null {

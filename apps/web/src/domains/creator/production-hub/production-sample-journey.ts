@@ -41,7 +41,7 @@ export const PRODUCTION_SAMPLE_STEPS: readonly SampleStep[] = Object.freeze([
   {
     id: "board",
     label: { ko: "공정 보드", en: "Board" },
-    hint: { ko: "콘티·선화·채색 담당과 마감", en: "Owners and due dates per process" },
+    hint: { ko: "콘티, 선화, 채색 담당과 마감", en: "Owners and due dates per process" },
     icon: Kanban,
     location: "production",
     href: productionSurfacePath(PRODUCTION_SAMPLE_PROJECT_ID, "production"),

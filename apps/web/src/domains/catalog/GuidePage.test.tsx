@@ -28,7 +28,7 @@ function renderGuide() {
 describe("GuidePage i18n", () => {
   it("한국어에서는 기존 한국어 문구가 그대로 렌더된다", () => {
     renderGuide();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("랭킹은 이렇게 매겨집니다");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("랭킹은 이렇게 매겨요");
     expect(screen.getByText("순위를 떠받치는 4가지 장치")).toBeTruthy();
     expect(screen.getByText("실시간 인기")).toBeTruthy();
     expect(screen.getByText("기대 신작")).toBeTruthy();

@@ -138,7 +138,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
     category: "brush",
     term: t("Hokusai (자연매체 렌더러)", "Hokusai (natural-media renderer)"),
     definition: t(
-      "수채화·잉크 같은 아날로그 재료의 번짐·농도·종이 반응을 시뮬레이션하는 렌더링 엔진입니다.",
+      "수채화·잉크 같은 아날로그 재료의 번짐, 농도, 종이 반응을 시뮬레이션하는 렌더링 엔진입니다.",
       "A rendering engine that simulates analog materials — watercolor bleeding, ink density, paper response.",
     ),
     analogy: t(
@@ -146,7 +146,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
       "It doesn't paint color on — it drops pigment onto wet paper. It computes the material's reaction, not just the color.",
     ),
     inToonstudio: t(
-      "Hokusai 0.3.0을 정확히 고정(=0.3.0)해서 씁니다. 외부 crate라서 투명도 처리가 핵심인 우리 쪽은 upstream 래퍼 대신 직접 래퍼를 만들었고, 렌더러 역할 원장에서 자연매체 authority의 primary입니다. 바뀐 영역만 다시 그리는 dirty-bounds 방식으로 64px 타일 단위로 갱신합니다. libmypaint와의 풀사이즈 벤치마크에서는 처리량이 0.318배·0.097배였고 품질 동등 게이트를 통과하지 못했습니다. 그래서 ADR-0011 은 자동 제품 경로를 열지 않고 명시 선택(실험)으로 두었으며, 원장의 ‘primary’는 자연매체 역할의 단독 소유자라는 뜻이지 기본 경로라는 뜻이 아닙니다.",
+      "Hokusai 0.3.0을 정확히 고정(=0.3.0)해서 씁니다. 외부 crate라서 투명도 처리가 핵심인 우리 쪽은 upstream 래퍼 대신 직접 래퍼를 만들었고, 렌더러 역할 원장에서 자연매체 authority의 primary입니다. 바뀐 영역만 다시 그리는 dirty-bounds 방식으로 64px 타일 단위로 갱신합니다. libmypaint와의 풀사이즈 벤치마크에서는 처리량이 0.318배·0.097배였고 품질 동등 게이트를 통과하지 못했습니다. 그래서 ADR-0011은 자동 제품 경로를 열지 않고 명시 선택(실험)으로 두었으며, 원장의 ‘primary’는 자연매체 역할의 단독 소유자라는 뜻이지 기본 경로라는 뜻이 아닙니다.",
       "Pinned to exactly Hokusai 0.3.0. Because it is an external crate and transparency handling is critical for us, we wrote our own wrapper instead of the upstream one, and it is the primary owner of the natural-media authority in the renderer role ledger. Only changed regions are repainted via dirty-bounds in 64 px tiles. In the full-size benchmark against libmypaint its throughput was 0.318x and 0.097x and the quality-parity gate did not pass. So ADR-0011 opens no automatic product route and keeps it an explicit, experimental choice; ‘primary’ in the ledger means sole owner of the natural-media role, not the default path.",
     ),
     chapters: ["brush-engine"],
@@ -178,7 +178,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
       "A filter that smooths hand jitter into clean lines. Stronger means smoother — but the line trails the pen more.",
     ),
     analogy: t(
-      "줄에 매달린 추와 같습니다. 손이 흔들려도 추는 관성 때문에 부드럽게 따라오죠. 대신 손을 멈추면 추가 조금 더 미끄러집니다.",
+      "줄에 매달린 추와 같습니다. 손이 흔들려도 추는 관성 때문에 부드럽게 따라옵니다. 대신 손을 멈추면 추가 조금 더 미끄러집니다.",
       "Like a weight on a string: it glides smoothly despite a shaky hand, but slides a little past where you stop.",
     ),
     inToonstudio: t(
@@ -218,7 +218,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
       "Like switching from hand-knitting to a machine loom: the more complex the curves, the bigger the gap.",
     ),
     inToonstudio: t(
-      "ADR-0018은 Vello(WebGPU/WASM)를 2D 문서 픽셀 권한의 목표 엔진으로 정했지만, 현재 /studio 문서 표시 슬롯은 ADR-0025의 Skia CanvasKit WebGL2 보존 표면이 맡습니다. 원장에서 Vello Classic·Hybrid GPU는 명시 선택하는 provider, Vello CPU는 비교 전용 reference이며, Vello가 아직 표현하지 못하는 텍스트·이미지·일부 필터는 작업 전에 선언되는 legacy 경계입니다. 'WebGPU를 썼다'는 말 자체가 품질 보증이 아니라는 원칙 아래 출력 특성·메모리·색을 따로 측정합니다.",
+      "ADR-0018은 Vello(WebGPU/WASM)를 2D 문서 픽셀 권한의 목표 엔진으로 정했지만, 현재 /studio 문서 표시 슬롯은 ADR-0025의 Skia CanvasKit WebGL2 보존 표면이 맡습니다. 원장에서 Vello Classic·Hybrid GPU는 명시 선택하는 provider, Vello CPU는 비교 전용 reference이며, Vello가 아직 표현하지 못하는 텍스트, 이미지, 일부 필터는 작업 전에 선언되는 legacy 경계입니다. 'WebGPU를 썼다'는 말 자체가 품질 보증이 아니라는 원칙 아래 출력 특성, 메모리, 색을 따로 측정합니다.",
       "ADR-0018 names Vello (WebGPU/WASM) the target engine for 2D document pixel authority, but today the /studio document display slot belongs to the retained Skia CanvasKit WebGL2 surface of ADR-0025. In the ledger the Vello Classic and Hybrid GPU lanes are explicitly selected providers and Vello CPU is a comparison-only reference, while text, images and some filters Vello cannot yet express are a legacy boundary declared before the job. Under the principle that 'uses WebGPU' is not itself a quality guarantee, output, memory and color are measured separately.",
     ),
     chapters: ["brush-render-authority"],
@@ -236,7 +236,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
       "Like a fuel-efficient compact car: it reaches the destination (vector rendering) without needing a highway (high-end GPU).",
     ),
     inToonstudio: t(
-      "Vello가 표현하지 못하는 안전한 filter·mask·text 같은 SVG 자산을 위해 작업 전에 명시 선택하는 전문 provider입니다. 문서 권위가 아니며 Vello 실패 뒤 대신 실행되는 엔진도 아니고, 지원 범위를 명시합니다.",
+      "Vello가 표현하지 못하는 안전한 filter, mask, text 같은 SVG 자산을 위해 작업 전에 명시 선택하는 전문 provider입니다. 문서 권위가 아니며 Vello 실패 뒤 대신 실행되는 엔진도 아니고, 지원 범위를 명시합니다.",
       "A specialist provider chosen before the job for SVG assets with safe filters, masks and text that Vello cannot express. It is neither document authority nor an engine that runs after Vello fails, and its supported scope is stated explicitly.",
     ),
     chapters: ["brush-render-authority"],
@@ -345,7 +345,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
       "Like a kitchen assistant: the dining room (UI) serves guests while heavy dishwashing (computation) happens backstage.",
     ),
     inToonstudio: t(
-      "렌더·연산·저장을 작업별 Worker로 분리합니다. 단, '보냈다 = 끝났다'가 아니라 작업 ID·문서 버전·취소 처리를 묶은 완료 계약을 둡니다.",
+      "렌더, 연산, 저장을 작업별 Worker로 분리합니다. 단, '보냈다 = 끝났다'가 아니라 작업 ID·문서 버전·취소 처리를 묶은 완료 계약을 둡니다.",
       "Rendering, compute and persistence each get their own worker — bound by a completion contract of job IDs, document versions and cancellation, because sent ≠ done.",
     ),
     chapters: ["worker-architecture", "worker-job-boundary"],
@@ -363,7 +363,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
       "Like painting backstage and revealing only the finished piece — the audience never sees the brushwork.",
     ),
     inToonstudio: t(
-      "apps/web/src 의 비테스트 22개 파일이 new OffscreenCanvas(로 화면에 붙지 않은 캔버스를 만들고, 그중 8개가 *.worker.ts입니다(절차형 브러시의 WebGL2 표면, GPU 브리슬·네이티브 브러시 시험의 WebGPU 표면, Hokusai·VRM·3D 샷의 PNG 인코딩 등). 화면에 보이는 캔버스를 Worker로 넘기는 transferControlToOffscreen은 쓰지 않습니다(0건).",
+      "apps/web/src의 비테스트 22개 파일이 new OffscreenCanvas(로 화면에 붙지 않은 캔버스를 만들고, 그중 8개가 *.worker.ts입니다(절차형 브러시의 WebGL2 표면, GPU 브리슬·네이티브 브러시 시험의 WebGPU 표면, Hokusai, VRM, 3D 샷의 PNG 인코딩 등). 화면에 보이는 캔버스를 Worker로 넘기는 transferControlToOffscreen은 쓰지 않습니다(0건).",
       "In apps/web/src, 22 non-test files create detached canvases with new OffscreenCanvas(, and 8 of them are *.worker.ts files (the procedural brush WebGL2 surface, WebGPU surfaces for the GPU bristle and native-brush probes, PNG encoding for Hokusai, VRM and 3D shots, and more). transferControlToOffscreen, which hands the visible canvas to a worker, is not used (zero occurrences).",
     ),
     chapters: ["worker-architecture", "brush-render-authority"],
@@ -381,7 +381,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
       "Like upgrading from bicycle (WebGL) to motorcycle (WebGPU): faster, but you need a license (capability checks) and safety gear (memory/quality validation).",
     ),
     inToonstudio: t(
-      "'WebGPU를 썼다'는 사실 자체를 품질 주장으로 쓰지 않습니다. 장치 지원·메모리·출력 색을 경로마다 따로 측정합니다.",
+      "'WebGPU를 썼다'는 사실 자체를 품질 주장으로 쓰지 않습니다. 장치 지원, 메모리, 출력 색을 경로마다 따로 측정합니다.",
       "We never use 'uses WebGPU' as a quality claim by itself. Capability, memory and output color are measured per path.",
     ),
     chapters: ["brush-render-authority"],
@@ -392,7 +392,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
     category: "spatial",
     term: t("Three.js", "Three.js"),
     definition: t(
-      "브라우저 3D의 사실상 표준 라이브러리입니다. 장면·카메라·조명·재질을 코드로 다룹니다.",
+      "브라우저 3D의 사실상 표준 라이브러리입니다. 장면, 카메라, 조명, 재질을 코드로 다룹니다.",
       "The de-facto standard library for 3D in the browser — scenes, cameras, lights and materials in code.",
     ),
     analogy: t(
@@ -400,7 +400,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
       "Like a film set: place cameras, lights and props in code, then hit render.",
     ),
     inToonstudio: t(
-      "3D 씬의 기반입니다. VRM 마네킹·Magic Poser 스타일 포즈 도구, 3D 배경(bg3d), 공간 웹툰 리더가 Three.js 위에서 돕니다. 가상 스튜디오 월드는 Phaser 2D 장면이라 Three.js 를 쓰지 않습니다.",
+      "3D 씬의 기반입니다. VRM 마네킹·Magic Poser 스타일 포즈 도구, 3D 배경(bg3d), 공간 웹툰 리더가 Three.js 위에서 돕니다. 가상 스튜디오 월드는 Phaser 2D 장면이라 Three.js를 쓰지 않습니다.",
       "The foundation of 3D scenes. The VRM mannequin and Magic Poser-style posing tools, the 3D backgrounds (bg3d) and the spatial webtoon reader run on Three.js. The virtual-studio world is a Phaser 2D scene and does not use Three.js.",
     ),
     chapters: ["web-3d-engine", "threejs-r3f"],
@@ -436,7 +436,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
       "Like USB for characters: any brand's outfit (VRM file) fits the body (the app).",
     ),
     inToonstudio: t(
-      "VRM 포즈 도구·아바타 포지·3D 배경 마네킹·웹캠 추적이 쓰는 캐릭터 규격입니다. 표정·시선·포즈를 표준 휴머노이드 뼈대로 주고받습니다(가상 스튜디오 아바타는 VRM 이 아니라 2D 스프라이트 시트와 SVG 피규어).",
+      "VRM 포즈 도구·아바타 포지·3D 배경 마네킹·웹캠 추적이 쓰는 캐릭터 규격입니다. 표정, 시선, 포즈를 표준 휴머노이드 뼈대로 주고받습니다(가상 스튜디오 아바타는 VRM이 아니라 2D 스프라이트 시트와 SVG 피규어).",
       "The character spec used by the VRM posing tools, the avatar forge, the 3D-background mannequin and webcam tracking. Expressions, gaze and poses travel on a standard humanoid skeleton (virtual-studio avatars are 2D sprite sheets and SVG figures, not VRM).",
     ),
     chapters: ["vrm-standard", "web-3d-engine"],
@@ -454,7 +454,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
       "Like an envelope of blueprints for 3D printing: materials (textures) and assembly instructions (scene graph) inside.",
     ),
     inToonstudio: t(
-      "에셋 입출력 형식입니다. 확장 기능·텍스처·스케일 호환성은 glTF Transform 같은 도구로 검사합니다.",
+      "에셋 입출력 형식입니다. 확장 기능, 텍스처, 스케일 호환성은 glTF Transform 같은 도구로 검사합니다.",
       "The asset interchange format. Extensions, textures and scale compatibility are inspected with tools like glTF Transform.",
     ),
     chapters: ["web-3d-dcc-pipeline"],
@@ -501,7 +501,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
     category: "collab",
     term: t("WebRTC", "WebRTC"),
     definition: t(
-      "브라우저끼리 서버를 거치지 않고 음성·영상·데이터를 직접 주고받는 표준입니다.",
+      "브라우저끼리 서버를 거치지 않고 음성, 영상, 데이터를 직접 주고받는 표준입니다.",
       "The standard for browsers to exchange voice, video and data directly, without a server in the middle.",
     ),
     analogy: t(
@@ -509,7 +509,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
       "Like a direct line with no operator: help with the connection (signaling), then the call flows peer to peer.",
     ),
     inToonstudio: t(
-      "가상 스튜디오의 음성·화면 공유용입니다. 허들의 SDP·ICE와 채팅은 DataChannel 직접 레인(studio-direct-v1)으로 오가고, 방 서버는 입장·presence·화면 공유 신호와 직통 통로를 처음 여는 신호를 맡습니다. '대화 연결'과 '문서 동기화'는 같은 선이 아니며 문서는 별도 채널·권한으로 다룹니다.",
+      "가상 스튜디오의 음성·화면 공유용입니다. 허들의 SDP·ICE와 채팅은 DataChannel 직접 레인(studio-direct-v1)으로 오가고, 방 서버는 입장, presence, 화면 공유 신호와 직통 통로를 처음 여는 신호를 맡습니다. '대화 연결'과 '문서 동기화'는 같은 선이 아니며 문서는 별도 채널·권한으로 다룹니다.",
       "For voice and screen share in the virtual studio. Huddle SDP, ICE and chat travel over the DataChannel direct lane (studio-direct-v1) while the room server handles admission, presence, screen-share signals and the first signal that opens the direct channel. The call connection is not the document sync channel — documents travel separately with their own authority.",
     ),
     chapters: ["webrtc-media-authority", "webrtc-standard"],
@@ -563,7 +563,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
       "Like leaving an ID at a hotel front desk: you get a room key (token) without handing over your house key (password).",
     ),
     inToonstudio: t(
-      "소셜 계정 생명주기(연결·해제·탈퇴 시 처리)를 따로 설계했습니다. 로그인 성공 뒤에도 작품 접근 권한은 계속 확인합니다.",
+      "소셜 계정 생명주기(연결, 해제, 탈퇴 시 처리)를 따로 설계했습니다. 로그인 성공 뒤에도 작품 접근 권한은 계속 확인합니다.",
       "The social-account lifecycle (link, unlink, withdrawal) is designed separately. Authorization checks continue even after a successful login.",
     ),
     chapters: ["social-identity-lifecycle", "authentication"],
@@ -610,7 +610,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
     category: "sound",
     term: t("Web Audio API", "Web Audio API"),
     definition: t(
-      "브라우저에서 소리를 합성·가공하는 표준 API입니다. 오실레이터·필터·이펙트를 노드 그래프로 연결합니다.",
+      "브라우저에서 소리를 합성·가공하는 표준 API입니다. 오실레이터, 필터, 이펙트를 노드 그래프로 연결합니다.",
       "The standard API for synthesizing and processing sound in the browser — oscillators, filters and effects wired as a node graph.",
     ),
     analogy: t(
@@ -673,7 +673,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
       "Like cooking at home: no handing ingredients to a restaurant (server) — faster and private.",
     ),
     inToonstudio: t(
-      "ONNX Runtime Web과 MediaPipe를 실제로 씁니다. ONNX는 기능 7종, 모델 파일 10개(AnimeGAN·SlimSAM·말풍선 글자 읽기는 파일 2개씩, 합계 157,764,436바이트, 파일은 모두 sha256 고정)로 자체 배포 자산이고, MediaPipe 모델은 storage.googleapis.com에서 런타임에 내려받으며 배경 제거 모델은 latest 리비전을 따라갑니다. 포즈 스캔 같은 가벼운 비전 작업을 브라우저 안에서 처리합니다.",
+      "ONNX Runtime Web과 MediaPipe를 실제로 씁니다. ONNX는 기능 7종, 모델 파일 10개(AnimeGAN, SlimSAM, 말풍선 글자 읽기는 파일 2개씩, 합계 157,764,436바이트, 파일은 모두 sha256 고정)로 자체 배포 자산이고, MediaPipe 모델은 storage.googleapis.com에서 런타임에 내려받으며 배경 제거 모델은 latest 리비전을 따라갑니다. 포즈 스캔 같은 가벼운 비전 작업을 브라우저 안에서 처리합니다.",
       "ONNX Runtime Web and MediaPipe are actually in use. ONNX covers seven features with ten model files (AnimeGAN, SlimSAM and balloon text reading have two files each, 157,764,436 bytes in total, every file pinned by sha256) shipped as our own assets, while MediaPipe models are downloaded at runtime from storage.googleapis.com and the background-removal model tracks a floating latest revision. Light vision tasks such as pose scanning run inside the browser.",
     ),
     chapters: ["browser-local-compute"],
@@ -691,7 +691,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
       "Like slotting a game cartridge into a home console: it runs at home without the dev kit (training server).",
     ),
     inToonstudio: t(
-      "선화 채색·엣지 추출·업스케일·배경 분리·애니메이션풍 변환·클릭 물체 선택·말풍선 글자 읽기 기능 7종(모델 파일 10개, AnimeGAN·SlimSAM·말풍선 글자 읽기는 파일 2개씩, 파일은 모두 sha256 고정)이 실제로 이 실행기 위에서 돕니다. 모델 크기·WASM/GPU 실행 제공자·첫 실행 대기시간을 함께 봅니다.",
+      "선화 채색·엣지 추출, 업스케일, 배경 분리·애니메이션풍 변환·클릭 물체 선택·말풍선 글자 읽기 기능 7종(모델 파일 10개, AnimeGAN, SlimSAM, 말풍선 글자 읽기는 파일 2개씩, 파일은 모두 sha256 고정)이 실제로 이 실행기 위에서 돕니다. 모델 크기·WASM/GPU 실행 제공자·첫 실행 대기시간을 함께 봅니다.",
       "Seven features—line-art colorizing, edge extraction, upscaling, background separation, anime-style conversion, click-to-select objects and balloon text reading—actually run on this runtime, with ten model files (AnimeGAN, SlimSAM and balloon text reading have two files each, every file pinned by sha256). Model size, WASM/GPU execution providers and first-run latency are evaluated together.",
     ),
     chapters: ["browser-local-compute"],
@@ -701,7 +701,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
     category: "ai",
     term: t("MediaPipe", "MediaPipe"),
     definition: t(
-      "구글의 실시간 비전 AI 파이프라인입니다. 손·얼굴·포즈 추적 등을 브라우저에서도 돌릴 수 있습니다.",
+      "구글의 실시간 비전 AI 파이프라인입니다. 손, 얼굴, 포즈 추적 등을 브라우저에서도 돌릴 수 있습니다.",
       "Google's real-time vision AI pipeline — hand, face and pose tracking, runnable in the browser.",
     ),
     analogy: t(
@@ -709,7 +709,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
       "Glasses that turn a webcam into seeing eyes — reading a person's joint positions as numbers.",
     ),
     inToonstudio: t(
-      "웹캠 포즈·손·얼굴 추적과 배경 제거, 아바타 참조 추천에 쓰는 비전 백엔드입니다. 카메라 앞에서 포즈를 잡으면 3D 캐릭터 뼈대에 매핑합니다. 모델 파일은 storage.googleapis.com에서 런타임에 내려받고, 배경 제거 모델만 latest 리비전을 따라갑니다.",
+      "웹캠 포즈, 손, 얼굴 추적과 배경 제거, 아바타 참조 추천에 쓰는 비전 백엔드입니다. 카메라 앞에서 포즈를 잡으면 3D 캐릭터 뼈대에 매핑합니다. 모델 파일은 storage.googleapis.com에서 런타임에 내려받고, 배경 제거 모델만 latest 리비전을 따라갑니다.",
       "The vision backend for webcam pose, hand and face tracking, background removal and avatar-reference recommendation: strike a pose in front of the camera and it is mapped onto a 3D character's bones. Model files are downloaded at runtime from storage.googleapis.com, and only the background-removal model follows a floating latest revision.",
     ),
     chapters: ["browser-local-compute", "vrm-standard"],
@@ -764,7 +764,7 @@ const BASE_GLOSSARY: readonly GlossaryTerm[] = [
       "Like a safe's fingerprint: if the artifact hash (INTEGRITY.sha256) differs by one bit, something was tampered with.",
     ),
     inToonstudio: t(
-      "Hokusai WASM은 상용 릴리스에서 두 번 독립 빌드해 바이트 일치를 강제합니다. 툴체인·시간·로케일까지 고정합니다.",
+      "Hokusai WASM은 상용 릴리스에서 두 번 독립 빌드해 바이트 일치를 강제합니다. 툴체인, 시간, 로케일까지 고정합니다.",
       "Hokusai WASM release builds run twice independently and must match byte-for-byte — toolchain, timestamps and locale all pinned.",
     ),
     chapters: ["brush-engine"],

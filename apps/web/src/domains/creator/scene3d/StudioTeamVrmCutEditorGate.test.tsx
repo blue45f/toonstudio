@@ -109,6 +109,6 @@ it("재개방한 6패스는 서버 배우·컬러 해시를 확인한 뒤 원고
   const view = render(<StudioTeamVrmCutEditorGate workId="work" pageId="page" anchorId={ref.anchorId} authorized sixPassSource={ref} editor={editor}/>);
   await screen.findByText("6패스 채색 가능");
   view.rerender(<StudioTeamVrmCutEditorGate workId="work" pageId="page" anchorId={ref.anchorId} authorized sixPassSource={{...ref,compositeSha256:"c".repeat(64)}} editor={editor}/>);
-  expect((await screen.findByRole("alert")).textContent).toContain("원본이 다릅니다");
+  expect((await screen.findByRole("alert")).textContent).toContain("원본이 달라요");
   expect(screen.queryByText("6패스 채색 가능")).toBeNull();
 });

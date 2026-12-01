@@ -75,10 +75,10 @@ export const VIRTUAL_THREE_THEME_LIGHTING_NORMALIZATION = Object.freeze({
 });
 
 function requireLux(value: number): void {
-  if (!Number.isFinite(value) || value < 0) throw new TypeError("3D 테마 광량은 유한한 0 이상 상대값이어야 합니다.");
+  if (!Number.isFinite(value) || value < 0) throw new TypeError("3D 테마 광량은 유한한 0 이상 상대값이어야 해요.");
 }
 function requireTemperature(value: number): void {
-  if (!Number.isFinite(value) || value < 1000 || value > 12000) throw new TypeError("3D 테마 색온도는 1000~12000K 범위여야 합니다.");
+  if (!Number.isFinite(value) || value < 1000 || value > 12000) throw new TypeError("3D 테마 색온도는 1000~12000K 범위여야 해요.");
 }
 function lightPosition(center: THREE.Vector3, azimuth: number, elevation: number): THREE.Vector3 {
   const yaw = THREE.MathUtils.degToRad(azimuth % 360);
@@ -98,7 +98,7 @@ export function applyVirtualThreeThemeLighting(
   lights: VirtualThreeThemeLights,
   baselineFillIntensity = 0,
 ): void {
-  if (lights.key === lights.fill) throw new TypeError("3D 테마 key와 fill은 독립 광원이어야 합니다.");
+  if (lights.key === lights.fill) throw new TypeError("3D 테마 key와 fill은 독립 광원이어야 해요.");
   if (theme.kind === "preserved-baseline") {
     requireLux(baselineFillIntensity);
     lights.key.position.set(36, 48, 28);
@@ -113,10 +113,10 @@ export function applyVirtualThreeThemeLighting(
   requireTemperature(key.temperatureKelvin);
   requireTemperature(fill.temperatureKelvin);
   if (!Number.isFinite(key.azimuthDegrees) || !Number.isFinite(key.elevationDegrees) || key.elevationDegrees < -90 || key.elevationDegrees > 90) {
-    throw new TypeError("3D 테마 조명 방위·고도가 유효하지 않습니다.");
+    throw new TypeError("3D 테마 조명 방위·고도가 유효하지 않아요.");
   }
   if (![manifest.width, manifest.height].every((value) => Number.isFinite(value) && value > 0)) {
-    throw new TypeError("3D 테마 조명의 정본 월드 크기가 유효하지 않습니다.");
+    throw new TypeError("3D 테마 조명의 정본 월드 크기가 유효하지 않아요.");
   }
   // 모든 입력을 먼저 검사해 잘못된 recipe가 기존 광원을 일부만 바꾸지 않게 한다.
   const center = new THREE.Vector3(manifest.width * STUDIO_THREE_SCALE / 2, 0, manifest.height * STUDIO_THREE_SCALE / 2);

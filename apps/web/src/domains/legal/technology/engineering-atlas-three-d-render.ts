@@ -28,11 +28,11 @@ export const THREE_R3F_VIEWPORT: EngineeringAtlasEntry = {
       "A 3D view redraws dozens of frames a second, like film. In an editor, though, the picture sits still most of the time, and redrawing the same scene only burns power and battery. ToonStudio's 3D viewport sits on React Three Fiber (R3F), which lets three.js (the web 3D library) live inside React, and for a still composition it draws one frame only when something changes.",
     ),
     t(
-      "R3F의 프레임 루프는 세 가지입니다. always는 쉬지 않고, demand는 invalidate()가 불릴 때만 한 장, never는 멈춤입니다. 배경 3D 편집기는 모델 애니메이션·물리·캡처·일괄 렌더 중 하나라도 있거나 몰입(XR) 스테이지가 활성일 때만 always로 두고, 기즈모를 잡고 끄는 동안을 포함한 나머지는 demand입니다. 느려지면 거버너가 프레임 시간의 평활 평균(EMA)을 재서, 프레임 예산(1초를 목표 fps로 나눈 시간, 60fps면 약 16.7ms)의 1.15배를 넘는 표본을 세어(정상 표본이 오면 2씩 줄어듭니다) 45에 닿으면 해상도 배율(DPR)을 1 → 0.85 → 0.7 → 0.55로 한 단계씩 낮춥니다. 0.78배 미만 표본이 300에 닿으면 한 단계 올립니다.",
+      "R3F의 프레임 루프는 세 가지입니다. always는 쉬지 않고, demand는 invalidate()가 불릴 때만 한 장, never는 멈춤입니다. 배경 3D 편집기는 모델 애니메이션, 물리, 캡처, 일괄 렌더 중 하나라도 있거나 몰입(XR) 스테이지가 활성일 때만 always로 두고, 기즈모를 잡고 끄는 동안을 포함한 나머지는 demand입니다. 느려지면 거버너가 프레임 시간의 평활 평균(EMA)을 재서, 프레임 예산(1초를 목표 fps로 나눈 시간, 60fps면 약 16.7ms)의 1.15배를 넘는 표본을 세어(정상 표본이 오면 2씩 줄어듭니다) 45에 닿으면 해상도 배율(DPR)을 1 → 0.85 → 0.7 → 0.55로 한 단계씩 낮춥니다. 0.78배 미만 표본이 300에 닿으면 한 단계 올립니다.",
       "R3F has three frame loops: always draws constantly, demand draws one frame only when invalidate() is called, and never stops. The background 3D editor uses always only while a model animation, physics, a capture or a batch render is active, or while an immersive (XR) stage is active; everything else, including while a gizmo is held and dragged, is demand. When it slows down, a governor measures a smoothed average (EMA) of frame time and counts samples above 1.15 times the frame budget (one second divided by the target fps, about 16.7 ms at 60 fps); a normal sample subtracts 2 from that count, and when it reaches 45 the resolution scale (DPR) is lowered one step along 1, 0.85, 0.7, 0.55. It steps back up when the count of samples below 0.78 times reaches 300.",
     ),
     t(
-      "대안은 Babylon.js 같은 별도 엔진이지만, 같은 장면을 엔진 둘이 함께 소유하면 선택·기즈모·GPU 자원·캡처 시점이 충돌합니다. 그래서 대화형 편집 장면의 소유자는 Three/R3F 하나로 두고, 영속 상태는 엔진 객체가 아니라 문서(StudioBg3dSceneDocument)에 저장합니다. 다른 엔진은 격리된 전문 작업에만 씁니다. 패치도 하나 있습니다. R3F 9.6.1이 three r183에서 폐기된 THREE.Clock을 쓰므로, 경고 없이 Canvas가 마운트되도록 Timer 기반 어댑터로 바꿨습니다.",
+      "대안은 Babylon.js 같은 별도 엔진이지만, 같은 장면을 엔진 둘이 함께 소유하면 선택, 기즈모, GPU 자원·캡처 시점이 충돌합니다. 그래서 대화형 편집 장면의 소유자는 Three/R3F 하나로 두고, 영속 상태는 엔진 객체가 아니라 문서(StudioBg3dSceneDocument)에 저장합니다. 다른 엔진은 격리된 전문 작업에만 씁니다. 패치도 하나 있습니다. R3F 9.6.1이 three r183에서 폐기된 THREE.Clock을 쓰므로, 경고 없이 Canvas가 마운트되도록 Timer 기반 어댑터로 바꿨습니다.",
       "The alternative is a separate engine such as Babylon.js, but if two engines co-own one scene, selection, gizmos, GPU resources and capture timing collide. So Three/R3F alone owns the interactive editing scene, and persistent state lives in a document (StudioBg3dSceneDocument), not in engine objects. Other engines are used only for isolated specialist jobs. There is one patch too: R3F 9.6.1 uses THREE.Clock, deprecated since three r183, so it was swapped for a Timer-based adapter so a Canvas mounts without a warning.",
     ),
     t(
@@ -254,29 +254,29 @@ export function Viewport({ animating, pose }: { animating: boolean; pose: number
     ),
     questions: [
       {
-        question: t("왜 항상 60프레임으로 그리지 않나요?", "Why not always draw at 60 frames?"),
+        question: t("왜 항상 60프레임으로 그리지 않습니까?", "Why not always draw at 60 frames?"),
         answer: t(
-          "정지 구도에서는 같은 그림을 다시 그릴 뿐이라 GPU와 배터리만 씁니다. 느린 WebGPU 큐에서는 요청이 쌓이기도 합니다. 변경 이벤트가 오면 한 장 그리고, 애니메이션·물리·캡처 때만 계속 그립니다.",
+          "정지 구도에서는 같은 그림을 다시 그릴 뿐이라 GPU와 배터리만 씁니다. 느린 WebGPU 큐에서는 요청이 쌓이기도 합니다. 변경 이벤트가 오면 한 장 그리고, 애니메이션, 물리, 캡처 때만 계속 그립니다.",
           "On a still composition it only redraws the same picture, costing GPU and battery, and on a slow WebGPU queue requests can pile up. It draws one frame on a change event and draws continuously only for animation, physics and capture.",
         ),
       },
       {
-        question: t("해상도를 낮추면 내보내기 화질도 떨어지나요?", "Does lowering resolution also lower export quality?"),
+        question: t("해상도를 낮추면 내보내기 화질도 떨어집니까?", "Does lowering resolution also lower export quality?"),
         answer: t(
           "화면 표시용 배율만 낮춥니다. 설계 문서는 캡처가 요청 크기의 별도 렌더 타깃이라 내보내기 해상도는 유지된다고 밝힙니다. 이 카드에서 픽셀 단위 실측은 하지 않았습니다.",
           "Only the on-screen scale drops. A design doc states that capture uses a separate render target at the requested size, so export resolution is kept. I did not measure this pixel by pixel for this card.",
         ),
       },
       {
-        question: t("Babylon.js 같은 다른 엔진은 왜 같이 쓰지 않나요?", "Why not use another engine such as Babylon.js alongside?"),
+        question: t("Babylon.js 같은 다른 엔진은 왜 같이 쓰지 않습니까?", "Why not use another engine such as Babylon.js alongside?"),
         answer: t(
-          "한 장면을 엔진 둘이 소유하면 선택·기즈모·GPU 자원·캡처 시점이 충돌합니다. 그래서 대화형 편집은 three/R3F 하나로 두고 다른 엔진은 격리된 전문 작업에만 씁니다.",
+          "한 장면을 엔진 둘이 소유하면 선택, 기즈모, GPU 자원·캡처 시점이 충돌합니다. 그래서 대화형 편집은 three/R3F 하나로 두고 다른 엔진은 격리된 전문 작업에만 씁니다.",
           "If two engines own one scene, selection, gizmos, GPU resources and capture timing collide, so interactive editing stays on three/R3F alone and other engines serve only isolated specialist jobs.",
         ),
       },
     ],
     pitfall: t(
-      "'항상 부드럽다'고 말하지 마세요. 거버너는 해상도를 낮춰 속도를 지키는 방식이고, 기기별 프레임 시간 측정값은 이 카드에서 제시하지 못합니다. BG3D와 Hybrid DCC의 적응 정책이 다르다는 점(이원화)도 사실입니다.",
+      "'항상 부드럽다'고 말하면 안 됩니다. 거버너는 해상도를 낮춰 속도를 지키는 방식이고, 기기별 프레임 시간 측정값은 이 카드에서 제시하지 못합니다. BG3D와 Hybrid DCC의 적응 정책이 다르다는 점(이원화)도 사실입니다.",
       "Do not say it is always smooth. The governor keeps speed by lowering resolution, and this card has no per-device frame-time measurements. It is also true that BG3D and Hybrid DCC use different adaptation policies.",
     ),
   },
@@ -305,7 +305,7 @@ export const WEBGPU_EXPLICIT_ENGINE: EngineeringAtlasEntry = {
       "Think of graphics engines as car engines: WebGPU is the new one and WebGL2 the proven older one. Many apps quietly swap to the old one when the new one fails, but then the tested screen and the screen users see can differ, and one project can come out in different colors for different people. ToonStudio does the opposite: when the chosen engine cannot run, it states that and why, and the user changes the choice.",
     ),
     t(
-      "구현은 순수 함수 한 개입니다. 입력은 아티스트의 선택(WebGPU 또는 WebGL2), GPU 어댑터 점검 결과(보안 연결 여부, 버퍼 한도 128MiB, 저장 버퍼 한도 32MiB), 인앱 브라우저 신뢰도, VRM 캐릭터나 WebXR 사용 여부입니다. 출력은 백엔드와 상태(사용 가능·불가·실패), 사유 코드, 한국어 안내문입니다. 막힘이 있어도 백엔드 값은 그대로이고 상태만 바뀝니다. WebGPU 코드는 정책이 WebGPU를 고른 뒤에만 지연 로드되는 한 곳(entry)에 모아 뒀습니다.",
+      "구현은 순수 함수 한 개입니다. 입력은 아티스트의 선택(WebGPU 또는 WebGL2), GPU 어댑터 점검 결과(보안 연결 여부, 버퍼 한도 128MiB, 저장 버퍼 한도 32MiB), 인앱 브라우저 신뢰도, VRM 캐릭터나 WebXR 사용 여부입니다. 출력은 백엔드와 상태(사용 가능, 불가, 실패), 사유 코드, 한국어 안내문입니다. 막힘이 있어도 백엔드 값은 그대로이고 상태만 바뀝니다. WebGPU 코드는 정책이 WebGPU를 고른 뒤에만 지연 로드되는 한 곳(entry)에 모아 뒀습니다.",
       "The implementation is a single pure function. Its inputs are the artist's choice (WebGPU or WebGL2), the GPU adapter probe (secure context, buffer limit 128 MiB, storage-buffer limit 32 MiB), in-app browser trust, and whether a VRM character or WebXR is in use. Its output is the backend, a status (available, unavailable, failed), a reason code and a Korean notice. Even when blocked, the backend value stays and only the status changes. WebGPU code is gathered in one entry that loads lazily only after the policy picks WebGPU.",
     ),
     t(
@@ -359,7 +359,7 @@ export const WEBGPU_EXPLICIT_ENGINE: EngineeringAtlasEntry = {
     {
       feature: t("3D 배경 편집기 · 3D 렌더 엔진 카드", "3D background editor · engine card"),
       role: t(
-        "현재 엔진·사유·측정 프레임 시간을 보여 주고, 아티스트가 WebGPU와 WebGL2를 직접 고르게 합니다.",
+        "현재 엔진, 사유, 측정 프레임 시간을 보여 주고, 아티스트가 WebGPU와 WebGL2를 직접 고르게 합니다.",
         "Shows the current engine, reason and measured frame time, and lets the artist pick WebGPU or WebGL2 directly.",
       ),
       paths: [
@@ -443,7 +443,7 @@ export function selectEngine(choice: Backend, gpuOk: boolean, webglOnly: boolean
     },
     {
       kind: "simplified",
-      title: t("'WebGPU'라고 표시한 렌더러는 WebGPU이거나 실패해야 한다", "A renderer labeled WebGPU must be WebGPU or fail"),
+      title: t("'WebGPU'라고 표시한 렌더러는 WebGPU이거나 실패해야 합니다", "A renderer labeled WebGPU must be WebGPU or fail"),
       language: "ts",
       code: `import { WebGPURenderer } from "three/webgpu";
 
@@ -530,21 +530,21 @@ export async function createStrictWebGpuRenderer(canvas: HTMLCanvasElement, time
     ),
     questions: [
       {
-        question: t("WebGPU가 기본 아닌가요?", "Isn't WebGPU the default?"),
+        question: t("WebGPU가 기본 아닙니까?", "Isn't WebGPU the default?"),
         answer: t(
           "기본 선호값은 WebGPU입니다. 다만 인앱 브라우저·VRM 캐릭터·WebXR 등으로 막히면 사용 불가로 표시하고, WebGL2는 아티스트가 직접 고르도록 안내합니다. 자동 전환은 없습니다.",
           "The default preference is WebGPU. But when it is blocked, for example by an in-app browser, a VRM character or WebXR, it is shown as unavailable and the artist is guided to pick WebGL2 manually. There is no automatic switch.",
         ),
       },
       {
-        question: t("왜 자동 폴백이 나쁜가요?", "Why is automatic fallback bad?"),
+        question: t("왜 자동 폴백이 나쁩니까?", "Why is automatic fallback bad?"),
         answer: t(
           "테스트한 렌더러와 사용자가 본 픽셀이 어긋나고, 장치 손실 같은 실패가 다른 엔진의 성공으로 가려집니다. 협업 프로젝트라면 사람마다 다른 색으로 나올 수도 있습니다.",
           "The tested renderer and the pixels users see drift apart, and failures like device loss are hidden behind another engine's success. In a collaborative project, people could even see different colors.",
         ),
       },
       {
-        question: t("색 차이는 고칠 수 없나요?", "Can't the color difference be fixed?"),
+        question: t("색 차이는 고칠 수 없습니까?", "Can't the color difference be fixed?"),
         answer: t(
           "상류 라이브러리가 같은 규격을 독립적으로 두 번 구현한 차이라 우리 층에서 고칠 수 있는 종류가 아니라고 문서가 판단했습니다. 상류가 수렴하면 검사 수치가 내려가고, 그때 제한을 풉니다.",
           "The doc concluded it comes from the upstream library implementing one spec twice independently, so it cannot be fixed at our layer. If upstream converges, the check values drop and the restriction can be lifted.",
@@ -588,7 +588,7 @@ export const TOON_SHADING_OUTLINE: EngineeringAtlasEntry = {
       "Lines are found by layering four clues: where brightness changes sharply (a Sobel filter), the border between an object and empty background (alpha silhouette), where depth changes like a step, and creases where the face direction (normal) bends. Depth contours have a trick. A gentle slope has equal changes toward the front and back, which cancel out, while a depth step is kept only on the occluding (nearer) surface so no halo forms on the far side. The strongest clue wins. For brightness edges only the single strongest pixel along the gradient direction is kept (non-maximum suppression) to thin them to a one-pixel centerline, and the centerline is painted to the chosen width by computing how much of each pixel it covers by distance (anti-aliasing) to make the main line. So the width value is a pixel thickness: equal to the setting on horizontal and vertical lines, and slightly thicker on slanted ones.",
     ),
     t(
-      "톤은 밝기를 2~8단계로 나눈 뒤 어두울수록 큰 점을 찍습니다. 점·선·교차선·노이즈 무늬 중에서 고르고, 격자를 기울여(기본 45°) 인쇄된 망점처럼 만듭니다. 점의 넓이가 곧 잉크의 양이라 밝기와 비례합니다. 기본 출력은 설정에 따라 컬러 또는 톤, 질감선, 주선을 만들며, 6패스는 컬러·톤·그림자·깊이·질감선·주선 순서로 분리합니다. 결과는 한 묶음('3D LT 배경')으로 한꺼번에 들어가고, 중간에 실패해도 일부만 남지 않습니다. 같은 입력이면 같은 출력이며 AI는 쓰지 않습니다.",
+      "톤은 밝기를 2~8단계로 나눈 뒤 어두울수록 큰 점을 찍습니다. 점, 선, 교차선, 노이즈 무늬 중에서 고르고, 격자를 기울여(기본 45°) 인쇄된 망점처럼 만듭니다. 점의 넓이가 곧 잉크의 양이라 밝기와 비례합니다. 기본 출력은 설정에 따라 컬러 또는 톤, 질감선, 주선을 만들며, 6패스는 컬러, 톤, 그림자, 깊이, 질감선, 주선 순서로 분리합니다. 결과는 한 묶음('3D LT 배경')으로 한꺼번에 들어가고, 중간에 실패해도 일부만 남지 않습니다. 같은 입력이면 같은 출력이며 AI는 쓰지 않습니다.",
       "Tone splits brightness into 2 to 8 levels and prints bigger dots where it is darker. The pattern can be dots, lines, crosshatch or noise, and the grid is tilted (45° by default) to look like printed halftone. The dot's area is the amount of ink, so it follows brightness. Default output creates colour or tone, texture lines and main lines according to settings; six-pass output separates colour, tone, shadow, depth, texture lines and main lines in that order. The result enters all at once as one bundle ('3D LT background'), and a failure midway leaves nothing half-done. The same input gives the same output, and no AI is involved.",
     ),
     t(
@@ -597,7 +597,7 @@ export const TOON_SHADING_OUTLINE: EngineeringAtlasEntry = {
     ),
   ],
   keyPoints: [
-    t("선은 밝기·실루엣·깊이·법선 네 단서 중 가장 센 값으로 정합니다", "A line takes the strongest of four clues: brightness, silhouette, depth, normal"),
+    t("선은 밝기, 실루엣, 깊이, 법선 네 단서 중 가장 센 값으로 정합니다", "A line takes the strongest of four clues: brightness, silhouette, depth, normal"),
     t("깊이 계단은 가리는 쪽에만 선을 남겨 후광을 막습니다", "A depth step keeps a line only on the occluding side, so no halo"),
     t("톤은 어두울수록 큰 점: 점의 넓이가 곧 잉크의 양입니다", "Tone prints bigger dots where darker: dot area is the amount of ink"),
     t("기본 출력은 설정별 역할을, 6패스는 여섯 역할을 한 묶음으로 넣습니다", "Default output bundles the configured roles; six-pass output bundles six roles"),
@@ -641,7 +641,7 @@ export const TOON_SHADING_OUTLINE: EngineeringAtlasEntry = {
     {
       feature: t("3D 배경 편집기 · LT 출력 패널", "3D background editor · LT output panel"),
       role: t(
-        "선(굵기·깊이 선·질감선)과 톤(방식·무늬·각도·빈도)을 정하고 내장 프리셋 5종을 고릅니다. 기본 출력은 설정에 따라 컬러 또는 톤과 선을, 6패스 출력은 그림자·깊이까지 여섯 역할을 한 묶음으로 넣습니다.",
+        "선(굵기·깊이 선·질감선)과 톤(방식, 무늬, 각도, 빈도)을 정하고 내장 프리셋 5종을 고릅니다. 기본 출력은 설정에 따라 컬러 또는 톤과 선을, 6패스 출력은 그림자·깊이까지 여섯 역할을 한 묶음으로 넣습니다.",
         "Sets lines (width, depth lines, texture lines) and tone (mode, pattern, angle, frequency) and picks from 5 built-in presets. Default output bundles colour or tone and configured lines; six-pass output bundles six roles including shadow and depth.",
       ),
       paths: [
@@ -654,7 +654,7 @@ export const TOON_SHADING_OUTLINE: EngineeringAtlasEntry = {
     {
       feature: t("선과 톤 계산 (래스터 단계)", "Line and tone computation (raster stage)"),
       role: t(
-        "캡처한 색·깊이·법선을 받아 Sobel, 깊이 윤곽, 법선 주름, 점 무늬를 순수 함수로 계산합니다. 입력 버퍼를 바꾸지 않고 새 버퍼를 돌려줍니다.",
+        "캡처한 색, 깊이, 법선을 받아 Sobel, 깊이 윤곽, 법선 주름, 점 무늬를 순수 함수로 계산합니다. 입력 버퍼를 바꾸지 않고 새 버퍼를 돌려줍니다.",
         "Takes the captured colour, depth and normals and computes Sobel, depth contours, normal creases and dot patterns as pure functions. It returns new buffers without modifying the input.",
       ),
       paths: [
@@ -726,7 +726,7 @@ export const nearEdge = foregroundContour(wall, 1); // about 0.6: a line stands 
 export const farEdge = foregroundContour(wall, 2); // 0: the far wall gets no halo
 export const slope = foregroundContour([0.4, 0.5, 0.6], 1); // 0: a slope does not become a line`,
       explain: t(
-        "실제 코드(extractStudioBg3dLtDepthEdges)는 가로·세로·두 대각선 네 방향을 보고, 먼 하늘 쪽 깊이 압축을 보정하는 비율과 곡률 단서도 더합니다. 핵심인 farther − nearer 한 줄은 같습니다.",
+        "실제 코드(extractStudioBg3dLtDepthEdges)는 가로, 세로, 두 대각선 네 방향을 보고, 먼 하늘 쪽 깊이 압축을 보정하는 비율과 곡률 단서도 더합니다. 핵심인 farther − nearer 한 줄은 같습니다.",
         "The real code (extractStudioBg3dLtDepthEdges) looks along four directions (horizontal, vertical and two diagonals) and also adds a ratio that compensates depth compression in the distance, plus a curvature clue. The key line, farther − nearer, is the same.",
       ),
       source: `${BG3D_DIR}/studio-bg3d-lt-depth-edges.ts`,
@@ -777,7 +777,7 @@ export function toneAlpha(luma: number, x: number, y: number, frequency = 60, an
   return Math.min(1, Math.max(0, (coverage - rank) / edge + 0.5));
 }`,
       explain: t(
-        "rank가 π×반지름²이라서 coverage보다 작은 칸은 넓이가 coverage인 원이 됩니다. 밝기 0.5면 칸의 절반이 잉크입니다. 실제 코드는 스크린톤 모드에서 coverage를 0.85제곱해 중간 톤을 살짝 밝히고, 선·교차선·노이즈 무늬도 같은 틀로 만듭니다.",
+        "rank가 π×반지름²이라서 coverage보다 작은 칸은 넓이가 coverage인 원이 됩니다. 밝기 0.5면 칸의 절반이 잉크입니다. 실제 코드는 스크린톤 모드에서 coverage를 0.85제곱해 중간 톤을 살짝 밝히고, 선, 교차선, 노이즈 무늬도 같은 틀로 만듭니다.",
         "Because rank is π × radius², the cells below coverage form a circle whose area equals coverage; at brightness 0.5, half of the cell is ink. The real code raises coverage to the power 0.85 in screentone mode to lighten midtones slightly, and makes the line, crosshatch and noise patterns in the same framework.",
       ),
       source: `${BG3D_DIR}/studio-bg3d-lt-render.ts`,
@@ -801,7 +801,7 @@ export function toneAlpha(luma: number, x: number, y: number, frequency = 60, an
       title: "ITU-R BT.709",
       url: "https://www.itu.int/rec/R-REC-BT.709",
       kind: "spec",
-      note: t("밝기 계산에 쓰는 0.2126·0.7152·0.0722 가중치의 표준", "The standard behind the 0.2126, 0.7152, 0.0722 luminance weights"),
+      note: t("밝기 계산에 쓰는 0.2126, 0.7152, 0.0722 가중치의 표준", "The standard behind the 0.2126, 0.7152, 0.0722 luminance weights"),
     },
     {
       title: "MDN · Web Workers API",
@@ -818,7 +818,7 @@ export function toneAlpha(luma: number, x: number, y: number, frequency = 60, an
   chapterIds: ["web-3d-engine", "worker-architecture"],
   talk: {
     pitch: t(
-      "3D 모델을 만화 배경으로 쓰려면 사진 같은 그림을 만화의 선과 점무늬로 바꿔야 합니다. ToonStudio는 3D 화면을 한 장 찍어 색·깊이·법선을 읽고, 선은 네 단서 중 가장 센 값으로, 톤은 어두울수록 큰 점으로 계산해 서로 다른 레이어로 내놓습니다. AI 없이 같은 입력이면 같은 결과가 나오는 계산이라 작가가 믿고 고칠 수 있습니다.",
+      "3D 모델을 만화 배경으로 쓰려면 사진 같은 그림을 만화의 선과 점무늬로 바꿔야 합니다. ToonStudio는 3D 화면을 한 장 찍어 색, 깊이, 법선을 읽고, 선은 네 단서 중 가장 센 값으로, 톤은 어두울수록 큰 점으로 계산해 서로 다른 레이어로 내놓습니다. AI 없이 같은 입력이면 같은 결과가 나오는 계산이라 작가가 믿고 고칠 수 있습니다.",
       "To use a 3D model as a manga background, a photo-like picture must become manga lines and dot patterns. ToonStudio takes one picture of the 3D view, reads colour, depth and normals, computes lines from the strongest of four clues and tone as bigger dots where darker, and hands them out as separate layers. It uses no AI and gives the same result for the same input, so an artist can edit it with confidence.",
     ),
     analogy: t(
@@ -827,36 +827,36 @@ export function toneAlpha(luma: number, x: number, y: number, frequency = 60, an
     ),
     questions: [
       {
-        question: t("AI로 선을 따는 건가요?", "Is AI extracting the lines?"),
+        question: t("AI로 선을 땁니까?", "Is AI extracting the lines?"),
         answer: t(
-          "아니요. Sobel 같은 고전적인 픽셀 계산이고, 같은 입력이면 같은 출력이 나옵니다. 점 무늬의 위상도 타일 경계에서 이어지도록 계산합니다.",
+          "아닙니다. Sobel 같은 고전적인 픽셀 계산이고, 같은 입력이면 같은 출력이 나옵니다. 점 무늬의 위상도 타일 경계에서 이어지도록 계산합니다.",
           "No. It is classic pixel math such as Sobel, and the same input always gives the same output. Even the dot pattern's phase is computed to continue across tile borders.",
         ),
       },
       {
-        question: t("왜 깊이 윤곽을 따로 두나요?", "Why have a separate depth contour?"),
+        question: t("왜 깊이 윤곽을 따로 둡니까?", "Why have a separate depth contour?"),
         answer: t(
           "밝기만 보면 같은 색의 물체가 겹친 곳에서 선이 사라지기 때문입니다. 깊이 계단은 가리는 쪽에만 선을 남겨 두껍거나 이중인 선을 막습니다.",
           "Looking only at brightness loses the line where same-coloured objects overlap. A depth step keeps the line only on the occluding side, which avoids thick or double lines.",
         ),
       },
       {
-        question: t("벡터 선으로 나오나요?", "Does it come out as vector lines?"),
+        question: t("벡터 선으로 나옵니까?", "Does it come out as vector lines?"),
         answer: t(
-          "아니요. 결과는 픽셀 레이어이고, 벡터 추적은 별도 후처리라고 코드 주석이 밝힙니다. 얇은 형태는 해상도와 부드러움 설정에 민감합니다.",
+          "아닙니다. 결과는 픽셀 레이어이고, 벡터 추적은 별도 후처리라고 코드 주석이 밝힙니다. 얇은 형태는 해상도와 부드러움 설정에 민감합니다.",
           "No. The result is pixel layers, and a code comment says vector tracing is a separate post-process. Thin shapes are sensitive to resolution and smoothing.",
         ),
       },
     ],
     pitfall: t(
-      "'3D 스크린톤 셰이더'까지 된다고 말하지 마세요. 3D 스크린톤 & 망점 셰이더 패널은 아직 화면 어디에도 연결되지 않았습니다. 이미지 파일용 범용 LT 변환도 3D 뷰 캡처가 연결돼 있지 않아 파일 변환만 됩니다. 속도 측정값과 결과 품질 비교 수치는 이 카드에 없습니다.",
+      "'3D 스크린톤 셰이더'까지 된다고 말하면 안 됩니다. 3D 스크린톤 & 망점 셰이더 패널은 아직 화면 어디에도 연결되지 않았습니다. 이미지 파일용 범용 LT 변환도 3D 뷰 캡처가 연결돼 있지 않아 파일 변환만 됩니다. 속도 측정값과 결과 품질 비교 수치는 이 카드에 없습니다.",
       "Do not claim a '3D screentone shader' exists in the product. The 3D screentone and halftone shader panel is not connected to any screen yet. The generic image-file LT conversion also has no 3D-view capture connection, so only file conversion works. This card has no speed measurements or quality-comparison numbers.",
     ),
   },
   technologies: ["Three.js", "Web Workers", "Sobel", "Clip Studio Paint"],
   facts: [
     { value: "8,388,608 px", label: t("3D LT 한 번에 다루는 최대 화소 수", "Most pixels one 3D LT run handles"), source: `${BG3D_DIR}/studio-bg3d-lt-depth-edges.ts` },
-    { value: "6", label: t("지원하는 레이어 역할: 컬러·톤·그림자·깊이·질감선·주선", "Supported layer roles: colour, tone, shadow, depth, texture line, main line"), source: `${BG3D_DIR}/studio-bg3d-lt-layer-plan.ts` },
+    { value: "6", label: t("지원하는 레이어 역할: 컬러, 톤, 그림자, 깊이, 질감선, 주선", "Supported layer roles: colour, tone, shadow, depth, texture line, main line"), source: `${BG3D_DIR}/studio-bg3d-lt-layer-plan.ts` },
     { value: "5", label: t("내장 LT 프리셋 수", "Built-in LT presets"), source: `${BG3D_DIR}/studio-bg3d-lt-presets.ts` },
     { value: "2~8", label: t("톤 단계 수의 허용 범위", "Allowed range of tone levels"), source: `${BG3D_DIR}/studio-bg3d-lt-render.ts` },
   ],

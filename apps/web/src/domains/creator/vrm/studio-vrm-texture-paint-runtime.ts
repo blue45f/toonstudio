@@ -543,7 +543,7 @@ export class StudioVrmTexturePaintRuntime {
     if (this.disposed || this.presentation || this.targets.length || this.inFlightReadCount
       || this.pending || this.active || this.filling || this.surfaceSession || this.sampling) {
       presentation.dispose();
-      throw new Error("채색을 복원하는 동안 모델이나 편집 세션이 바뀌었습니다.");
+      throw new Error("채색을 복원하는 동안 모델이나 편집 세션이 바뀌었어요.");
     }
     this.presentation = presentation;
     this.restoredPaint = settings;

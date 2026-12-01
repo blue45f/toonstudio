@@ -66,7 +66,7 @@ export const STAGE_GATE_DEFINITIONS: readonly StageGateDefinition[] = Object.fre
     stageId: "plan",
     label: { ko: "기획 합의", en: "Planning consensus" },
     checkFocus: {
-      ko: "작품의 무게감·전개 속도·금지 표현 같은 톤과 방향이 기획에 녹아 있는지",
+      ko: "작품의 무게감, 전개 속도, 금지 표현 같은 톤과 방향이 기획에 녹아 있는지",
       en: "Whether the tone and direction — weight, pacing, off-limits expressions — are in the plan",
     },
   },
@@ -352,11 +352,11 @@ function followUpTitle(stageId: StageGateStageId, kind: StageGateFollowUpKind): 
   const stage = GATE_STAGE_SHORT[stageId];
   switch (kind) {
     case "rejection-rework":
-      return { ko: `${stage.ko} 합의 반려 — 사유 확인 후 다시 제출`, en: `${stage.en} consensus rejected — review the reason and resubmit` };
+      return { ko: `${stage.ko} 합의 반려: 사유 확인 후 다시 제출`, en: `${stage.en} consensus rejected — review the reason and resubmit` };
     case "condition":
-      return { ko: `${stage.ko} 합의 조건 — 충족 확인 필요`, en: `${stage.en} consensus condition — needs confirmation` };
+      return { ko: `${stage.ko} 합의 조건: 충족 확인 필요`, en: `${stage.en} consensus condition — needs confirmation` };
     case "rereview-request":
-      return { ko: `${stage.ko} 재제출 — 재검토 요청`, en: `${stage.en} resubmitted — re-review requested` };
+      return { ko: `${stage.ko} 재제출: 재검토 요청`, en: `${stage.en} resubmitted — re-review requested` };
   }
 }
 
@@ -523,7 +523,7 @@ export function validateStageGateDecision(decision: StageGateDecision): readonly
     issues.push({
       code: "conditions-required",
       message: {
-        ko: "조건부 승인은 조건을 적어야 해요. 조건은 할 일로 남아 추적됩니다.",
+        ko: "조건부 승인은 조건을 적어야 해요. 조건은 할 일로 남아 추적돼요.",
         en: "Conditional approval needs its conditions written down — they stay tracked as tasks.",
       },
       blocking: true,

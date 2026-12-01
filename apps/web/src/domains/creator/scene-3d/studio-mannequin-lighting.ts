@@ -71,7 +71,7 @@ export const STUDIO_MANNEQUIN_TIME_OF_DAY_UI: Readonly<
     labelEn: "Dawn",
     descriptionKo: "차가운 파란 보조광과 따뜻한 아침 햇살의 대비.",
     descriptionEn: "Cool blue fill against warm morning sunlight.",
-    tooltipKo: "새벽 — 낮은 주황빛 키 라이트와 파란 보조광. 그림자는 길고 부드럽게.",
+    tooltipKo: "낮은 주황빛 키 라이트와 파란 보조광으로 비춰요. 그림자는 길고 부드러워요.",
     tooltipEn: "Dawn — low warm key light with blue fill. Long, soft shadows.",
     icon: "sunrise",
   }),
@@ -79,7 +79,7 @@ export const STUDIO_MANNEQUIN_TIME_OF_DAY_UI: Readonly<
     labelEn: "Noon",
     descriptionKo: "머리 위 직사광선. 형태와 색이 가장 또렷하게 읽힘.",
     descriptionEn: "Overhead sunlight. Shapes and colors read most clearly.",
-    tooltipKo: "정오 — 위에서 내리쬐는 강한 키 라이트. 짧고 선명한 그림자.",
+    tooltipKo: "위에서 강한 키 라이트가 내리쬐어요. 그림자는 짧고 선명해요.",
     tooltipEn: "Noon — strong overhead key light. Short, crisp shadows.",
     icon: "sun",
   }),
@@ -87,7 +87,7 @@ export const STUDIO_MANNEQUIN_TIME_OF_DAY_UI: Readonly<
     labelEn: "Dusk",
     descriptionKo: "낮게 깔리는 주황빛 사광선. 감성적인 역광 연출.",
     descriptionEn: "Low orange raking light. Emotional backlight mood.",
-    tooltipKo: "황혼 — 옆에서 낮게 비추는 따뜻한 스폿 보조광 포함.",
+    tooltipKo: "옆에서 낮게 비추는 따뜻한 스폿 보조광이 함께 들어가요.",
     tooltipEn: "Dusk — includes a warm low spot from the side.",
     icon: "sunset",
   }),
@@ -95,7 +95,7 @@ export const STUDIO_MANNEQUIN_TIME_OF_DAY_UI: Readonly<
     labelEn: "Night",
     descriptionKo: "차가운 달빛과 낮은 환경광. 그림자는 기본 off.",
     descriptionEn: "Cold moonlight and low ambient. Shadows off by default.",
-    tooltipKo: "밤 — 차가운 포인트 달빛. 성능과 분위기를 위해 그림자 off.",
+    tooltipKo: "차가운 달빛 하나로 비춰요. 성능과 분위기를 생각해 그림자는 꺼 둬요.",
     tooltipEn: "Night — cold point moonlight. Shadows off for mood and speed.",
     icon: "moon",
   }),
@@ -137,7 +137,7 @@ export function addStudioMannequinLight(
 ): StudioMannequinLightingRig {
   if (rig.lights.length >= STUDIO_MANNEQUIN_MAX_LIGHTS) {
     throw new StudioMannequinLightingError(
-      `조명은 최대 ${STUDIO_MANNEQUIN_MAX_LIGHTS}개까지 추가할 수 있습니다.`,
+      `조명은 최대 ${STUDIO_MANNEQUIN_MAX_LIGHTS}개까지 추가할 수 있어요.`,
     );
   }
   const light: StudioMannequinLight = {

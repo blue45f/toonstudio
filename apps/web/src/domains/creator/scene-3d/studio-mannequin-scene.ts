@@ -208,18 +208,18 @@ export const STUDIO_MANNEQUIN_CAMERA_PRESET_UI: Readonly<
   home: Object.freeze({
     labelKo: "기본",
     labelEn: "Home",
-    descriptionKo: "전신을 한눈에 담는 시작 시점.",
+    descriptionKo: "전신이 다 들어오는 처음 시점.",
     descriptionEn: "Default view framing the whole figure.",
-    tooltipKo: "기본 — 전신이 들어오는 시작 카메라로 되돌립니다.",
+    tooltipKo: "전신이 들어오는 처음 카메라로 되돌려요.",
     tooltipEn: "Home — return to the default full-figure camera.",
     icon: "home",
   }),
   front: Object.freeze({
     labelKo: "정면",
     labelEn: "Front",
-    descriptionKo: "얼굴·표정·의상 앞면을 확인하는 정면 샷.",
+    descriptionKo: "얼굴, 표정, 의상 앞면을 확인하는 정면 샷.",
     descriptionEn: "Straight-on shot for face, expression and outfit.",
-    tooltipKo: "정면 — 캐릭터 정면에서 바라보는 앵글. 표정·의상 확인용.",
+    tooltipKo: "캐릭터를 정면에서 봐요. 표정과 의상을 확인할 때 좋아요.",
     tooltipEn: "Front — camera straight ahead. Best for faces and outfits.",
     icon: "user",
   }),
@@ -228,7 +228,7 @@ export const STUDIO_MANNEQUIN_CAMERA_PRESET_UI: Readonly<
     labelEn: "Side",
     descriptionKo: "옆모습 실루엣과 자세 균형을 보는 측면 샷.",
     descriptionEn: "Profile shot for silhouette and pose balance.",
-    tooltipKo: "측면 — 옆에서 본 실루엣. 자세 균형과 옆선 확인용.",
+    tooltipKo: "옆에서 본 실루엣이에요. 자세 균형과 옆선을 확인할 때 좋아요.",
     tooltipEn: "Side — profile view for silhouette and pose balance.",
     icon: "users",
   }),
@@ -237,7 +237,7 @@ export const STUDIO_MANNEQUIN_CAMERA_PRESET_UI: Readonly<
     labelEn: "Back",
     descriptionKo: "등·뒷모습 디테일을 확인하는 후면 샷.",
     descriptionEn: "Rear shot for back and costume-back details.",
-    tooltipKo: "후면 — 뒤에서 바라보는 앵글. 등·뒷모습 확인용.",
+    tooltipKo: "뒤에서 봐요. 등과 뒷모습을 확인할 때 좋아요.",
     tooltipEn: "Back — view from behind. Check back details.",
     icon: "video",
   }),
@@ -246,7 +246,7 @@ export const STUDIO_MANNEQUIN_CAMERA_PRESET_UI: Readonly<
     labelEn: "Top",
     descriptionKo: "위에서 수직으로 내려다보는 배치 확인용.",
     descriptionEn: "Straight-down view for layout checks.",
-    tooltipKo: "탑뷰 — 위에서 수직으로 내려다봅니다. 배치·동선 확인용.",
+    tooltipKo: "위에서 수직으로 내려다봐요. 배치와 동선을 확인할 때 좋아요.",
     tooltipEn: "Top — straight down. For layout and staging checks.",
     icon: "arrow-down-to-line",
   }),
@@ -255,7 +255,7 @@ export const STUDIO_MANNEQUIN_CAMERA_PRESET_UI: Readonly<
     labelEn: "High angle",
     descriptionKo: "위에서 내려다봐 작고 위축된 인상을 주는 앵글.",
     descriptionEn: "Looking down — makes the subject feel small.",
-    tooltipKo: "하이앵글 — 위에서 내려다보는 부감. 위축·고립감 연출.",
+    tooltipKo: "위에서 내려다봐요. 위축되거나 고립된 느낌을 낼 때 써요.",
     tooltipEn: "High angle — looking down. Lonely or vulnerable mood.",
     icon: "arrow-down-from-line",
   }),
@@ -264,7 +264,7 @@ export const STUDIO_MANNEQUIN_CAMERA_PRESET_UI: Readonly<
     labelEn: "Low angle",
     descriptionKo: "아래에서 올려다봐 웅장하고 강한 인상을 주는 앵글.",
     descriptionEn: "Looking up — makes the subject feel heroic.",
-    tooltipKo: "로우앵글 — 아래에서 올려다보는 앙각. 위압감·영웅감 연출.",
+    tooltipKo: "아래에서 올려다봐요. 위압감이나 영웅다운 느낌을 낼 때 써요.",
     tooltipEn: "Low angle — looking up. Heroic, imposing mood.",
     icon: "arrow-up-from-line",
   }),
@@ -1145,7 +1145,7 @@ export function createStudioMannequinScene(
     scale: number,
     captureOptions: { signal?: AbortSignal } = {},
   ): Promise<StudioMannequinCaptureResult> {
-    if (disposed) throw new Error("이미 정리된 3D 데생 인형 씬입니다.");
+    if (disposed) throw new Error("이미 정리된 3D 데생 인형 씬이에요.");
     const { width, height } = clampCaptureDimensions(scale);
     const displayWidth = viewWidth;
     const displayHeight = viewHeight;

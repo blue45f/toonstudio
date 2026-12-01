@@ -232,7 +232,7 @@ export function runStudioRasterServerAuthorityEffect({
           access.authScopeKey !== authScope || studioCrdtDocumentRef.current !== document
         ) {
           throw new DOMException(
-            scopeChangedMessage?.() ?? "래스터 서버 승인 범위가 변경되었습니다.",
+            scopeChangedMessage?.() ?? "래스터 서버 승인 범위가 변경됐어요.",
             "AbortError",
           );
         }

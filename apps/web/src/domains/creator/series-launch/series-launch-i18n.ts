@@ -79,7 +79,7 @@ registerI18nLocaleEntries("ko", {
   "studio.seriesLaunch.previewTitle": "독자에게 이렇게 보여요",
   "studio.seriesLaunch.launchReady": "모든 준비가 끝났어요!",
   "studio.seriesLaunch.launchBody":
-    "시리즈를 만들면 바로 첫 화를 발행할 수 있어요. 천천히 해도 괜찮아요 — 언제든 이어서 할 수 있어요.",
+    "시리즈를 만들면 바로 첫 화를 발행할 수 있어요. 천천히 해도 괜찮아요. 언제든 이어서 할 수 있어요.",
   "studio.seriesLaunch.remaining": "남은 항목 {count}개",
   "studio.seriesLaunch.goToStep": "{step} 단계로 이동",
   "studio.seriesLaunch.issue.genre": "장르를 선택해 주세요.",

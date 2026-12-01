@@ -71,7 +71,7 @@ export function useStudioCharacterAssets(h: StudioVrmPoserHost, authoring: Chara
     if (pending.current || !authoring.hydrated) return false;
     const target = library.find(entry => entry.id === asset.modelId);
     if (!target) {
-      setError(bt("이 캐릭터의 원본 모델을 이 기기에서 찾지 못했습니다.", "This character's source model is unavailable on this device."));
+      setError(bt("이 캐릭터의 원본 모델을 이 기기에서 찾지 못했어요.", "This character's source model is unavailable on this device."));
       return false;
     }
     pending.current = true;
@@ -80,7 +80,7 @@ export function useStudioCharacterAssets(h: StudioVrmPoserHost, authoring: Chara
     try {
       if (!await authoring.saveNow() || owner.current !== authoring.authority) return false;
       const document = await getCharacterDocumentV3Repository().load(asset.documentId);
-      if (!document || document.model.assetId !== target.id) throw new Error(bt("저장한 캐릭터 문서를 확인할 수 없습니다.", "The saved character document could not be verified."));
+      if (!document || document.model.assetId !== target.id) throw new Error(bt("저장한 캐릭터 문서를 확인할 수 없어요.", "The saved character document could not be verified."));
       if (owner.current !== authoring.authority) return false;
       if (target.id !== model?.id) h.loadModelFromLibraryEntry(target);
       select(asset);

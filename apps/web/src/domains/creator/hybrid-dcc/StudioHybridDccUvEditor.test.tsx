@@ -109,7 +109,7 @@ describe("실제 원본 UV의 웹 편집", () => {
     const { notify } = await mount();
     fireEvent.click(within(region()).getByRole("button", { name: "코너" }));
     const check = selectionChecks()[0]; if (!check) throw new Error("코너 목록이 없습니다."); fireEvent.click(check);
-    const original = deriveStudioHybridDccUvEditorModel(source()); if (!original) throw new Error("UV가 없습니다.");
+    const original = deriveStudioHybridDccUvEditorModel(source()); if (!original) throw new Error("UV가 없어요.");
     move("-2", "3"); fireEvent.click(within(region()).getByRole("button", { name: "UV 변형 적용" }));
     await waitFor(() => expect(notify).toHaveBeenCalledTimes(1));
     const result = deriveStudioHybridDccUvEditorModel(latest(notify));
@@ -225,7 +225,7 @@ describe("실제 UV 아일랜드 정리 UI", () => {
   });
 
   it("접힌 UV의 kernel 실패는 원본을 보존하고 다시 펼치라는 오류를 표시한다", async () => {
-    const before = source(); const model = deriveStudioHybridDccUvEditorModel(before); if (!model) throw new Error("UV가 없습니다.");
+    const before = source(); const model = deriveStudioHybridDccUvEditorModel(before); if (!model) throw new Error("UV가 없어요.");
     const collapsed = workspaceTransformUvIslands(before, createStudioHybridDccUvSelection(before, model.islands.map(({ id }) => id)), { kind: "scale", value: { x: 0, y: 0 } }).workspace;
     const { notify } = await mount(true, collapsed); const original = uv(); fireEvent.submit(packing());
     await waitFor(() => expect(within(region()).getByRole("alert").textContent).toMatch(/접힌 UV.*펼치/u));

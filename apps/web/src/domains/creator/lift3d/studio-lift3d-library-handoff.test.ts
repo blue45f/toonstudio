@@ -137,9 +137,9 @@ describe("Studio Lift 3D 라이브러리 등록", () => {
       string,
     ]> = [
       ["timeout", "제한 시간"],
-      ["protocol", "끊겼습니다"],
-      ["worker-failed", "끊겼습니다"],
-      ["disposed", "끊겼습니다"],
+      ["protocol", "끊겼어요"],
+      ["worker-failed", "끊겼어요"],
+      ["disposed", "끊겼어요"],
       ["basis-worker-attestation-required", "새로고침"],
     ];
 

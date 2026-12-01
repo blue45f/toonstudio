@@ -774,7 +774,7 @@ function checkMeshMorphs(ctx, file, declaration, meshNode) {
   }
   const duplicates = actual.filter((name, index) => actual.indexOf(name) !== index);
   if (duplicates.length > 0) report.error("V9", where, `morph 이름이 중복되었습니다: ${listFew(duplicates)}`);
-  if (actual.length > KIT_BUDGET.maxMorphTargetsPerMesh) report.error("V9", where, `morph 타깃 ${actual.length}개가 한도 ${KIT_BUDGET.maxMorphTargetsPerMesh}개를 넘습니다.`);
+  if (actual.length > KIT_BUDGET.maxMorphTargetsPerMesh) report.error("V9", where, `morph 타깃 ${actual.length}개가 한도 ${KIT_BUDGET.maxMorphTargetsPerMesh}개를 넘어요.`);
   const declared = new Set(declaration.morphs);
   const have = new Set(actual);
   const notInGlb = [...declared].filter((name) => !have.has(name));
@@ -1022,14 +1022,14 @@ function checkTriangles(ctx, file, model) {
   const limit = (role, max, label) => {
     // 액세서리 슬롯은 v2 헤어 부속(hair-accessory) 역할까지 합친다(v1 파일에는 그 역할이 없다)
     const value = (roles.get(role) ?? 0) + (role === "accessory" ? (roles.get("hair-accessory") ?? 0) : 0);
-    if (value > max) report.error("V11", file.path, `${label} 삼각형 ${value}개가 예산 ${max}개를 넘습니다.`);
+    if (value > max) report.error("V11", file.path, `${label} 삼각형 ${value}개가 예산 ${max}개를 넘어요.`);
   };
   if (file.kind === "base") {
     const bodyAndHead = (roles.get("skin") ?? 0) + (roles.get("head") ?? 0);
-    if (bodyAndHead > budgets.bodyAndHead) report.error("V11", file.path, `TS_Body+TS_Head 삼각형 ${bodyAndHead}개가 예산 ${budgets.bodyAndHead}개를 넘습니다.`);
+    if (bodyAndHead > budgets.bodyAndHead) report.error("V11", file.path, `TS_Body+TS_Head 삼각형 ${bodyAndHead}개가 예산 ${budgets.bodyAndHead}개를 넘어요.`);
     limit("underwear", budgets.underwear, "TS_Underwear");
     const face = FACE_ROLES.reduce((sum, role) => sum + (roles.get(role) ?? 0), 0);
-    if (face > budgets.faceParts) report.error("V11", file.path, `눈·입·속눈썹·눈썹 삼각형 합 ${face}개가 예산 ${budgets.faceParts}개를 넘습니다.`);
+    if (face > budgets.faceParts) report.error("V11", file.path, `눈·입·속눈썹·눈썹 삼각형 합 ${face}개가 예산 ${budgets.faceParts}개를 넘어요.`);
   } else if (file.layer) limit(file.layer, budgets[v2.layerBudgetKey(file.layer)], `${file.layer} 층(${v2.layerBudgetKey(file.layer)} 예산)`);
   else if (file.slot === "hair") limit("hair", budgets.hairLod0, "헤어 LOD0");
   else if (file.slot === "top") limit("top", budgets.top, "상의");
@@ -1727,7 +1727,7 @@ export async function verifyKit(input) {
           const triangles = sumRoles(roles);
           if (slot === "irises") {
             const face = FACE_ROLES.reduce((sum, role) => sum + (baseRoles.get(role) ?? 0), 0) + IRIS_ROLES.reduce((sum, role) => sum + (roles.get(role) ?? 0), 0);
-            if (face > KIT_BUDGET.triangles.faceParts) report.error("V11", `kit.json:${part.id}@${baseId}`, `눈·홍채·입·속눈썹·눈썹 삼각형 합 ${face}개가 예산 ${KIT_BUDGET.triangles.faceParts}개를 넘습니다.`);
+            if (face > KIT_BUDGET.triangles.faceParts) report.error("V11", `kit.json:${part.id}@${baseId}`, `눈·홍채·입·속눈썹·눈썹 삼각형 합 ${face}개가 예산 ${KIT_BUDGET.triangles.faceParts}개를 넘어요.`);
           }
           if (triangles > best.triangles) best = { id: part.id, triangles };
         }

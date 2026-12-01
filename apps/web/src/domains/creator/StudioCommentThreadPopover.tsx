@@ -338,7 +338,7 @@ export function StudioCommentThreadPopover({
   const busy = syncing || submitting || pendingMutation !== null;
   const replyRestriction = mutationDisabledReason
     ?? (thread.resolved
-      ? frozenStatus4Text("studio.frozenStatus4.comment.resolvedReason", "해결된 댓글입니다. 다시 열면 답글을 남길 수 있어요.")
+      ? frozenStatus4Text("studio.frozenStatus4.comment.resolvedReason", "해결된 댓글이에요. 다시 열면 답글을 남길 수 있어요.")
       : atReplyLimit
         ? frozenStatus4Text("studio.frozenStatus4.comment.replyLimit", { max: STUDIO_COMMENTS_MAX_REPLIES_PER_THREAD }, "답글은 댓글당 최대 {max}개까지 남길 수 있어요.")
         : !capabilities.reply

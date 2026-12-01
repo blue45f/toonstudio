@@ -176,9 +176,9 @@ export function compileSourceTextToPilot3Cut(
 ): Pilot3CutSeedPlan {
   const title = sourceTitle.trim() || "새 원천 IP 파일럿";
   const sentences = splitSentences(sourceText);
-  const s1 = clampDialogue(sentences[0] ?? `${title}의 첫 장면에서 주인공의 일상이 깨집니다.`);
-  const s2 = clampDialogue(sentences[1] ?? "예상치 못한 사건이 인물과 세계관의 규칙을 시험합니다.");
-  const s3 = clampDialogue(sentences[2] ?? "다음 화를 열 수밖에 없는 선택의 순간에서 컷을 멈춥니다.");
+  const s1 = clampDialogue(sentences[0] ?? `${title}의 첫 장면에서 주인공의 일상이 깨져요.`);
+  const s2 = clampDialogue(sentences[1] ?? "예상치 못한 사건이 인물과 세계관의 규칙을 시험해요.");
+  const s3 = clampDialogue(sentences[2] ?? "다음 화를 열 수밖에 없는 선택의 순간에서 컷을 멈춰요.");
 
   const buildCut = (
     index: 1 | 2 | 3,
@@ -229,10 +229,10 @@ export function evaluateOfflineQrGoodsKit(
 
   const blockersKo: string[] = [];
   if (!input.rightsBomCleared) {
-    blockersKo.push("상업 권리 BOM 미완료 상태에서는 오프라인 굿즈 인쇄 출고가 차단됩니다.");
+    blockersKo.push("상업 권리 BOM 미완료 상태에서는 오프라인 굿즈 인쇄 출고가 차단돼요.");
   }
   if (price <= unitCostKrw) {
-    blockersKo.push("판매가가 제작 단가 이하입니다. 단가 또는 수량 구간을 조정하세요.");
+    blockersKo.push("판매가가 제작 단가 이하예요. 단가 또는 수량 구간을 조정하세요.");
   }
 
   return {

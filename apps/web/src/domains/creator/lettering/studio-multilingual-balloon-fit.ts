@@ -484,24 +484,24 @@ function buildLocaleGuidanceKo(params: {
 
   if (currentFontBelowMobileFloor) {
     if (minBalloonExpandHeightPx > 0) {
-      return `${labelKo}(${expansionFactor}x) 기준 현재 글자가 390px 모바일에서 ${currentMobileFontPx}px로 작습니다. 폰트를 ${minCanvasFontSizeForMobilePx}px 이상으로 키우고 말풍선 높이를 ${minBalloonExpandHeightPx}px 넓히세요.`;
+      return `${labelKo}(${expansionFactor}x) 기준 현재 글자가 390px 모바일에서 ${currentMobileFontPx}px로 작아요. 폰트를 ${minCanvasFontSizeForMobilePx}px 이상으로 키우고 말풍선 높이를 ${minBalloonExpandHeightPx}px 넓히세요.`;
     }
-    return `현재 글자가 390px 모바일에서 ${currentMobileFontPx}px로 최소 기준(${mobileMinReadableFontPx}px)보다 작습니다. 폰트를 ${minCanvasFontSizeForMobilePx}px 이상으로 키우세요.`;
+    return `현재 글자가 390px 모바일에서 ${currentMobileFontPx}px로 최소 기준(${mobileMinReadableFontPx}px)보다 작아요. 폰트를 ${minCanvasFontSizeForMobilePx}px 이상으로 키우세요.`;
   }
 
   if (risk === "overflow") {
     if (mobileReadabilityGuarded) {
-      return `${labelKo}(${expansionFactor}x) 번역 시 말풍선을 넘칩니다. 폰트를 더 줄이면 390px 모바일 가독성(${mobileMinReadableFontPx}px) 아래로 떨어지므로 말풍선 높이를 최소 ${minBalloonExpandHeightPx}px 넓히세요.`;
+      return `${labelKo}(${expansionFactor}x) 번역 시 말풍선을 넘쳐요. 폰트를 더 줄이면 390px 모바일 가독성(${mobileMinReadableFontPx}px) 아래로 떨어지므로 말풍선 높이를 최소 ${minBalloonExpandHeightPx}px 넓히세요.`;
     }
-    return `${labelKo}(${expansionFactor}x) 번역 시 넘칩니다. 폰트를 ${recommendedFontSizePx}px(${recommendedFontShrinkPercent}% 축소)로 줄이거나 말풍선 높이를 최소 ${minBalloonExpandHeightPx}px 넓히세요.`;
+    return `${labelKo}(${expansionFactor}x) 번역 시 넘쳐요. 폰트를 ${recommendedFontSizePx}px(${recommendedFontShrinkPercent}% 축소)로 줄이거나 말풍선 높이를 최소 ${minBalloonExpandHeightPx}px 넓히세요.`;
   }
 
   if (risk === "tight") {
     const pct = Math.round(heightUtilization * 100);
-    return `${labelKo}(${expansionFactor}x) 번역 시 말풍선 여백이 빠듯합니다(점유율 ${pct}%). 대사를 1~2어절 줄이거나 말풍선에 여유 높이를 두세요.`;
+    return `${labelKo}(${expansionFactor}x) 번역 시 말풍선 여백이 빠듯해요(점유율 ${pct}%). 대사를 1~2어절 줄이거나 말풍선에 여유 높이를 두세요.`;
   }
 
-  return `${labelKo}(${expansionFactor}x) 번역 후에도 현재 말풍선 안에 안정적으로 들어갑니다.`;
+  return `${labelKo}(${expansionFactor}x) 번역 후에도 현재 말풍선 안에 안정적으로 들어가요.`;
 }
 
 function diagnoseSingleLocale(params: {
@@ -749,8 +749,8 @@ export function diagnoseMultilingualBalloonFit(
   let summaryKo: string;
   if (sourceCharCount === 0) {
     summaryKo = currentFontBelowMobileFloor
-      ? `390px 모바일 기준 현재 폰트(${currentMobileFontPx}px)가 작습니다. ${minCanvasFontSizeForMobilePx}px 이상을 권장합니다.`
-      : "원문 대사를 입력하면 언어별 말풍선 넘침 위험을 바로 진단합니다.";
+      ? `390px 모바일 기준 현재 폰트(${currentMobileFontPx}px)가 작아요. ${minCanvasFontSizeForMobilePx}px 이상을 권장해요.`
+      : "원문 대사를 입력하면 언어별 말풍선 넘침 위험을 바로 진단해요.";
   } else if (overflowLocaleCount > 0) {
     const worstLabel = worstLocale
       ? MULTILINGUAL_BALLOON_EXPANSION_PROFILES[worstLocale].labelKo
@@ -760,11 +760,11 @@ export function diagnoseMultilingualBalloonFit(
         ? `${overflowLocaleCount}개 언어(${worstLabel} 포함)에서 넘침 위험 · 390px 가독성 하한 보호를 위해 말풍선 높이를 최소 ${maxRequiredExpandPx}px 넓히세요.`
         : `${overflowLocaleCount}개 언어(${worstLabel} 포함)에서 넘침 예상 · 말풍선 높이를 최소 ${maxRequiredExpandPx}px 넓히거나 폰트를 축소하세요.`;
   } else if (currentFontBelowMobileFloor) {
-    summaryKo = `390px 모바일에서 글자가 ${currentMobileFontPx}px로 작습니다. 폰트를 ${minCanvasFontSizeForMobilePx}px 이상으로 키우세요.`;
+    summaryKo = `390px 모바일에서 글자가 ${currentMobileFontPx}px로 작아요. 폰트를 ${minCanvasFontSizeForMobilePx}px 이상으로 키우세요.`;
   } else if (tightLocaleCount > 0) {
-    summaryKo = `${tightLocaleCount}개 언어에서 말풍선 여백이 빠듯합니다. 대사를 조금 줄이거나 높이에 여유를 두세요.`;
+    summaryKo = `${tightLocaleCount}개 언어에서 말풍선 여백이 빠듯해요. 대사를 조금 줄이거나 높이에 여유를 두세요.`;
   } else {
-    summaryKo = `${locales.length}개 대상 언어 모두 현재 말풍선 안에 안정적으로 들어갑니다.`;
+    summaryKo = `${locales.length}개 대상 언어 모두 현재 말풍선 안에 안정적으로 들어가요.`;
   }
 
   return Object.freeze({

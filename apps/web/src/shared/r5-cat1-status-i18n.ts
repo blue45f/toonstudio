@@ -17,7 +17,7 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "r5cat1.shared.commandPalette.linkCopyFailed": "링크 복사에 실패했습니다.",
+  "r5cat1.shared.commandPalette.linkCopyFailed": "링크 복사에 실패했어요.",
 });
 
 registerI18nLocaleEntries("en", {

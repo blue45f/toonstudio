@@ -223,7 +223,7 @@ describe("CreatorMarketplaceCloudLibraryAction", () => {
     );
     fireEvent.click(add);
 
-    expect(await screen.findByText("이 계정의 마켓 라이브러리에 추가했습니다."))
+    expect(await screen.findByText("이 계정의 마켓 라이브러리에 추가했어요."))
       .toBeTruthy();
     expect(mocks.acquire).toHaveBeenCalledWith(current.id, expect.any(AbortSignal));
     expect(screen.getByRole("button", { name: "계정 라이브러리에 보관" }))
@@ -264,7 +264,7 @@ describe("CreatorMarketplaceCloudLibraryAction", () => {
 
   it.each([
     ["moderated", "관리자 검수"],
-    ["owner-delisted", "배급자가 현재 패키지를 내려"],
+    ["owner-delisted", "배급자가 이 패키지를 내려"],
     ["publisher-unavailable", "현재 활동 중인 배급자"],
   ] as const)("%s acquisition target은 cloud-add를 비활성화한다", async (reason, copy) => {
     const current = record();
@@ -303,7 +303,7 @@ describe("CreatorMarketplaceCloudLibraryAction", () => {
     renderAction();
 
     expect((await screen.findByRole("alert")).textContent).toContain(
-      "패키지 식별자가 상세 릴리스와 일치하지 않습니다",
+      "패키지 식별자가 상세 릴리스와 일치하지 않아요",
     );
     expect(mocks.acquire).not.toHaveBeenCalled();
   });
@@ -541,7 +541,7 @@ describe("CreatorMarketplaceCloudLibraryAction", () => {
     renderAction();
 
     expect(await screen.findByText(/계정에 Studio v1\.2\.0 설치 확인됨/u)).toBeTruthy();
-    expect(screen.getByText(/현재 기기의 설치 증명이 아닙니다/u)).toBeTruthy();
+    expect(screen.getByText(/현재 기기의 설치 증명이 아니에요/u)).toBeTruthy();
     const archive = screen.getByRole<HTMLButtonElement>("button", {
       name: "계정 라이브러리에 보관",
     });
@@ -550,7 +550,7 @@ describe("CreatorMarketplaceCloudLibraryAction", () => {
     fireEvent.click(archive);
     archive.blur();
 
-    expect(await screen.findByText(/로컬 설치는 제거하지 않았습니다/u)).toBeTruthy();
+    expect(await screen.findByText(/로컬 설치는 제거하지 않았어요/u)).toBeTruthy();
     expect(mocks.setArchived).toHaveBeenCalledWith(
       libraryItemId,
       true,

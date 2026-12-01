@@ -57,7 +57,7 @@ describe("Studio Inspector panel controls", () => {
     const status = screen.getByRole("status");
     expect(status.textContent).toContain("전문 탭 고정");
     expect(status.textContent).toContain(
-      "선택이 바뀌어도 이미지 전문 탭을 자동 초기화하지 않습니다",
+      "선택이 바뀌어도 이미지 전문 탭을 그대로 둬요",
     );
   });
 
@@ -71,7 +71,7 @@ describe("Studio Inspector panel controls", () => {
     });
     expect((activeToggle as HTMLButtonElement).disabled).toBe(true);
     expect(activeToggle.getAttribute("title")).toBe(
-      "현재 열려 있는 탭은 다른 탭으로 이동한 뒤 숨길 수 있습니다.",
+      "지금 열려 있는 탭은 다른 탭으로 옮긴 뒤 숨길 수 있어요.",
     );
 
     fireEvent.click(within(options).getByRole("button", { name: "페이지 탭 숨기기" }));

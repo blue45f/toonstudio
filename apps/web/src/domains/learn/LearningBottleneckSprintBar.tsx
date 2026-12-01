@@ -67,7 +67,7 @@ export function LearningBottleneckSprintBar({
         </div>
         <p className="learn-sprint-bar__sub [word-break:keep-all]">
           {bt(
-            "1번 탭으로 추천 경로와 오늘의 강좌가 즉시 바뀝니다",
+            "1번 탭으로 추천 경로와 오늘의 강좌가 즉시 바뀌어요",
             "One tap updates your recommended path and today's lesson immediately",
           )}
         </p>

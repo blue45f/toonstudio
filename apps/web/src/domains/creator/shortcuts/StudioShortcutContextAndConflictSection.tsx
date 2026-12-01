@@ -55,7 +55,7 @@ export function StudioShortcutConflictBanner({
             </p>
             <p className="mt-0.5 text-[0.68rem] leading-relaxed text-fg-2">
               {isKo
-                ? "같은 키에 여러 기능이 배정되면 우선순위가 앞선 기능만 실행됩니다. 가려진 기능은 아래 보이는 메뉴·도구막대·⌘K 명령 검색으로 바로 실행하거나 중복을 해제하세요."
+                ? "같은 키에 여러 기능이 배정되면 우선순위가 앞선 기능만 실행돼요. 가려진 기능은 아래 보이는 메뉴, 도구막대, ⌘K 명령 검색으로 바로 실행하거나 중복을 해제하세요."
                 : "When two actions share one chord, only the higher-priority action runs. Trigger shadowed actions from the visible toolbar/menu/⌘K search below or clear the duplicate."}
             </p>
           </div>
@@ -178,7 +178,7 @@ export function StudioShortcutContextComparisonSection({
       </div>
       <p className="mt-1 text-[0.66rem] leading-relaxed text-fg-3">
         {isKo
-          ? "대사·텍스트를 편집하는 동안에는 단일 문자 도구 키가 글자로 입력되어 오작동을 막습니다. 도구 단축키로 돌아가려면 ⌘Enter(완료)·Esc(취소) 또는 상단 편집 바 버튼을 누르세요."
+          ? "대사나 텍스트를 편집하는 동안에는 한 글자짜리 도구 키가 글자로 입력돼서 도구가 잘못 바뀌지 않아요. 도구 단축키로 돌아가려면 ⌘Enter(완료)나 Esc(취소), 또는 상단 편집 바 버튼을 누르세요."
           : "While editing dialogue or text, single-key tool shortcuts type characters instead of switching tools. Press ⌘Enter (Finish), Esc (Cancel), or the visible top edit bar buttons to return to canvas tools."}
       </p>
       <div className="mt-2 grid gap-1.5 sm:grid-cols-2">

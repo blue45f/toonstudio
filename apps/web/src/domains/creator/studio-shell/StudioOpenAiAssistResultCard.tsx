@@ -222,7 +222,7 @@ export function StudioOpenAiAssistResultCard({
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <span className="text-xs text-fg-3">
                 {bt(
-                  "기존 컷 계획을 덮어쓰지 않고 맨 뒤에 사본으로 덧붙입니다.",
+                  "기존 컷 계획을 덮어쓰지 않고 맨 뒤에 사본으로 덧붙여요.",
                   "Appends behind existing story beats without overwriting.",
                 )}
               </span>

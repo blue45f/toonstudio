@@ -93,7 +93,7 @@ describe("mounted sequential linked-cut capture", () => {
     view.result.current.onLinkedCutPropStatus("p1", "glasses", "unavailable", "asset-load-failed");
     act(() => { vi.advanceTimersByTime(64); });
     expect(request.onFailure).toHaveBeenCalledTimes(1);
-    expect(request.onFailure).toHaveBeenCalledWith("소품 glasses (p1) 3D 파일을 불러오지 못해 기존 컷을 보존했습니다.");
+    expect(request.onFailure).toHaveBeenCalledWith("소품 glasses (p1) 3D 파일을 불러오지 못해 기존 컷을 보존했어요.");
     expect(h.handleLinkedCutInsert).not.toHaveBeenCalled();
     expect(await view.result.current.admitOutput()).toBe(false);
   });

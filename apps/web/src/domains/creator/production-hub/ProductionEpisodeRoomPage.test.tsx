@@ -54,7 +54,7 @@ describe("ProductionEpisodeRoomPage REA Redline & Handoff Workbench", () => {
     const status = screen.getByTestId("episode-room-rea-status");
     expect(status.getAttribute("aria-live")).toBe("polite");
     expect(status.textContent).toContain("인체·동세 레드라인");
-    expect(status.textContent).toContain("미해결 블로커 0건 잠금");
+    expect(status.textContent).toContain("블로커가 남으면 잠금");
 
     fireEvent.click(balloonBtn);
     expect(balloonBtn.getAttribute("aria-pressed")).toBe("true");

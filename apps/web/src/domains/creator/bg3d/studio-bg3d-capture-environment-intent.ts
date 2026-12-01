@@ -29,7 +29,7 @@ export function createStudioBg3dCaptureEnvironmentIntent(input: StudioBg3dCaptur
     || !Number.isFinite(settings.intensity) || settings.intensity < 0 || settings.intensity > 4
     || !Number.isFinite(settings.rotationDegrees) || typeof settings.useAsBackground !== "boolean"
     || (settings.source === "hdri" ? !isStudioBg3dHdriEnvironmentAssetId(settings.assetId) : settings.assetId !== null)) {
-    throw new TypeError("캡처 환경의 정본 요청을 확인하지 못했습니다.");
+    throw new TypeError("캡처 환경의 정본 요청을 확인하지 못했어요.");
   }
   const copied = Object.freeze(normalizeStudioBg3dEnvironmentSettings(settings));
   const environment = input.immersiveAr ? "none" : copied.source === "hdri" ? "hdri" : "panorama";

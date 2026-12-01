@@ -101,7 +101,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
     });
     setTickets(result.tickets);
     setSelectedIssueKey(result.createdTicket.issueKey);
-    setWorkflowNotice(`메인 PD가 '${result.createdTicket.title}' (${result.createdTicket.issueKey}) 티켓을 일감 대기열에 발행했습니다.`);
+    setWorkflowNotice(`메인 PD가 '${result.createdTicket.title}' (${result.createdTicket.issueKey}) 티켓을 일감 대기열에 발행했어요.`);
   };
 
   const handleClaimTicket = (issueKey: string) => {
@@ -112,14 +112,14 @@ export function ProductionJiraConfluenceWorkflowSuite() {
     if (!result.ok) {
       setWorkflowNotice(
         result.reason === "blocked-by-upstream"
-          ? `선행 공정 티켓(${result.unresolvedBlockers?.join(", ")})이 아직 PD 승인되지 않아 가져갈 수 없습니다.`
-          : "이 티켓은 현재 가져갈 수 없는 상태입니다.",
+          ? `선행 공정 티켓(${result.unresolvedBlockers?.join(", ")})이 아직 PD 승인되지 않아 가져갈 수 없어요.`
+          : "이 티켓은 현재 가져갈 수 없는 상태예요.",
       );
       return;
     }
     setTickets(result.tickets);
     setSelectedIssueKey(issueKey);
-    setWorkflowNotice(`${activeWorkerName}님이 ${issueKey} 일감을 가져가 작업 중(IN_PROGRESS) 상태로 전환했습니다.`);
+    setWorkflowNotice(`${activeWorkerName}님이 ${issueKey} 일감을 가져가 작업 중(IN_PROGRESS) 상태로 전환했어요.`);
   };
 
   const handleSubmitForReview = (issueKey: string) => {
@@ -134,7 +134,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
     setNotifications(result.notifications);
     setSelectedIssueKey(issueKey);
     setWorkflowNotice(
-      `${issueKey} 작업 완료 제출! 담당 PD(${result.createdNotification?.recipientPdName})에게 자동 검수 알림(인앱·푸시·웹훅)이 즉시 발송되었습니다.`,
+      `${issueKey} 작업 완료 제출! 담당 PD(${result.createdNotification?.recipientPdName})에게 자동 검수 알림(인앱, 푸시, 웹훅)이 즉시 발송됐어요.`,
     );
   };
 
@@ -151,27 +151,27 @@ export function ProductionJiraConfluenceWorkflowSuite() {
         result.unblockedIssueKeys.length > 0
           ? ` (후속 공정 티켓 ${result.unblockedIssueKeys.join(", ")} 선행 블로커 자동 해제됨)`
           : "";
-      setWorkflowNotice(`${issueKey} 티켓을 PD 최종 승인(PD_APPROVED) 처리했습니다.${unblockedNote}`);
+      setWorkflowNotice(`${issueKey} 티켓을 PD 최종 승인(PD_APPROVED) 처리했어요.${unblockedNote}`);
     } else {
-      setWorkflowNotice(`${issueKey} 티켓을 리테이크 요청(RETAKE_REQUESTED) 상태로 전환했습니다.`);
+      setWorkflowNotice(`${issueKey} 티켓을 리테이크 요청(RETAKE_REQUESTED) 상태로 전환했어요.`);
     }
   };
 
   const handleSyncConfluenceSpecs = (issueKey: string) => {
     setTickets((prev) => syncTicketConfluenceSpecVersions(prev, issueKey, confluencePages));
-    setWorkflowNotice(`${issueKey} 티켓의 Confluence 설정집·컬러 시트 기준 버전을 최신본으로 동기화했습니다.`);
+    setWorkflowNotice(`${issueKey} 티켓의 Confluence 설정집·컬러 시트 기준 버전을 최신본으로 동기화했어요.`);
   };
 
   const handleBumpConfluenceVersion = (pageId: string) => {
     setConfluencePages((prev) =>
       prev.map((page) => (page.id === pageId ? { ...page, versionNumber: page.versionNumber + 1, updatedAt: "방금 전" } : page)),
     );
-    setWorkflowNotice("Confluence 설정 문서가 새 버전으로 개정되어 연결된 티켓에 변경 알림이 표시됩니다.");
+    setWorkflowNotice("Confluence 설정 문서가 새 버전으로 개정되어 연결된 티켓에 변경 알림이 표시돼요.");
   };
 
   return (
     <section
-      aria-label="Jira & Confluence 웹툰 일감 티켓 발행·자율 가져가기·PD 자동 검수 알림 및 설정집 연동"
+      aria-label="Jira & Confluence 웹툰 일감 티켓 발행, 자율 가져가기, PD 자동 검수 알림 및 설정집 연동"
       data-testid="jira-confluence-workflow-suite"
       style={{ border: "1px solid #cbd5e1", borderRadius: 14, padding: "1rem", background: "#f8fafc", display: "grid", gap: "1rem" }}
     >
@@ -184,7 +184,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
             메인 PD 일감 티켓 발행 · 담당자 가져가기(Pull) · 완료 시 PD 자동 검수 알림 & 설정집 스마트 링크
           </h3>
           <p style={{ margin: "0.2rem 0 0", fontSize: "0.78rem", color: "#475569" }}>
-            메인 PD가 &lsquo;화산귀환 O화 채색 요청&rsquo; 티켓을 발행하면 채색 담당자가 가져가 작업하고, 완료 제출 즉시 담당 PD에게 자동 검수 알림이 발송되며 Confluence 설정집과 양방향 동기화됩니다.
+            메인 PD가 &lsquo;화산귀환 O화 채색 요청&rsquo; 티켓을 발행하면 채색 담당자가 가져가 작업하고, 완료 제출 즉시 담당 PD에게 자동 검수 알림이 발송되며 Confluence 설정집과 양방향 동기화돼요.
           </p>
         </div>
 
@@ -311,7 +311,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
             <input
               type="search"
               aria-label="JQL 키워드 검색"
-              placeholder="티켓 키·제목·담당자 검색"
+              placeholder="티켓 키, 제목, 담당자 검색"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               style={{ ...INPUT_STYLE, minHeight: 40, fontSize: "0.74rem" }}
@@ -479,7 +479,7 @@ export function ProductionJiraConfluenceWorkflowSuite() {
               </div>
               {isOutdatedSpec ? (
                 <p style={{ margin: 0, fontSize: "0.72rem", fontWeight: 800, color: "#b45309" }}>
-                  설정 변경 경고: 티켓 확인 버전(v{acknowledgedVersion}) 이후 최신 문서(v{page.versionNumber})가 개정되었습니다.
+                  설정 변경 경고: 티켓 확인 버전(v{acknowledgedVersion}) 이후 최신 문서(v{page.versionNumber})가 개정됐어요.
                 </p>
               ) : (
                 <p style={{ margin: 0, fontSize: "0.7rem", color: "#15803d", fontWeight: 700 }}>

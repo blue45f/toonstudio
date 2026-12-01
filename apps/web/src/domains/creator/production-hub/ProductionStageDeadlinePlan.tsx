@@ -177,7 +177,7 @@ export function ProductionStageDeadlinePlan({
             <Suspense
               fallback={
                 <div role="status" className="rounded-lg border border-line bg-card p-3 text-xs text-fg-2">
-                  7대 직군별 AI 자동화 · 6대 노가다 박멸 보정 스위트를 불러오는 중입니다.
+                  7대 직군별 AI 자동화 · 6대 노가다 박멸 보정 스위트를 불러오는 중이에요.
                 </div>
               }
             >

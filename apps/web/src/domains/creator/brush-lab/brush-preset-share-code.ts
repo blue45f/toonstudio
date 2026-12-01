@@ -51,16 +51,16 @@ export type BrushPresetShareCodeErrorCode =
 
 const ERROR_MESSAGES: Readonly<Record<BrushPresetShareCodeErrorCode, string>> =
   Object.freeze({
-    empty: "공유 코드가 비어 있습니다.",
-    "not-a-share-code": "공유 코드 형식이 아닙니다. TSB1. 으로 시작하는 코드 전체를 붙여넣어 주세요.",
-    "unsupported-version": "아직 지원하지 않는 공유 코드 버전입니다. 앱을 업데이트한 뒤 다시 시도해 주세요.",
-    "checksum-mismatch": "공유 코드가 손상됐거나 일부가 누락됐습니다. 코드 전체를 다시 복사해 주세요.",
-    "invalid-encoding": "공유 코드 본문을 읽을 수 없습니다. 원본 코드를 그대로 붙여넣어 주세요.",
-    "invalid-payload": "공유 코드의 프리셋 내용이 올바르지 않습니다.",
-    "invalid-recipe": "공유 코드의 브러시 레시피가 올바르지 않습니다.",
-    "too-large": "공유 코드로 담기에는 프리셋이 너무 큽니다. 팔레트 색 수를 줄이거나 브러시를 나누어 공유해 주세요.",
-    "no-content": "공유할 브러시나 팔레트가 없습니다.",
-    "missing-sink": "설치할 곳이 준비되지 않아 공유 코드를 적용할 수 없습니다.",
+    empty: "공유 코드가 비어 있어요.",
+    "not-a-share-code": "공유 코드 형식이 아니에요. TSB1. 으로 시작하는 코드 전체를 붙여넣어 주세요.",
+    "unsupported-version": "아직 지원하지 않는 공유 코드 버전이에요. 앱을 업데이트한 뒤 다시 시도해 주세요.",
+    "checksum-mismatch": "공유 코드가 손상됐거나 일부가 누락됐어요. 코드 전체를 다시 복사해 주세요.",
+    "invalid-encoding": "공유 코드 본문을 읽을 수 없어요. 원본 코드를 그대로 붙여넣어 주세요.",
+    "invalid-payload": "공유 코드의 프리셋 내용이 올바르지 않아요.",
+    "invalid-recipe": "공유 코드의 브러시 레시피가 올바르지 않아요.",
+    "too-large": "공유 코드로 담기에는 프리셋이 너무 커요. 팔레트 색 수를 줄이거나 브러시를 나누어 공유해 주세요.",
+    "no-content": "공유할 브러시나 팔레트가 없어요.",
+    "missing-sink": "설치할 곳이 준비되지 않아 공유 코드를 적용할 수 없어요.",
   });
 
 export class BrushPresetShareCodeError extends Error {
@@ -448,7 +448,7 @@ export function createBrushPresetShareCardSvg(
         `<text x="40" y="${150 + index * 26}" font-family="monospace" font-size="17" fill="#e5e7eb">${escapeXml(line)}</text>`,
     )
     .join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="${height}" viewBox="0 0 720 ${height}"><rect width="720" height="${height}" rx="20" fill="#111827"/><text x="40" y="58" font-family="sans-serif" font-size="28" font-weight="700" fill="#f9fafb">${escapeXml(title)}</text><text x="40" y="90" font-family="sans-serif" font-size="16" fill="#9ca3af">ToonStudio ${escapeXml(kindLabel)} 공유 코드 — 앱에서 붙여넣으면 바로 설치됩니다</text>${codeLines}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="${height}" viewBox="0 0 720 ${height}"><rect width="720" height="${height}" rx="20" fill="#111827"/><text x="40" y="58" font-family="sans-serif" font-size="28" font-weight="700" fill="#f9fafb">${escapeXml(title)}</text><text x="40" y="90" font-family="sans-serif" font-size="16" fill="#9ca3af">ToonStudio ${escapeXml(kindLabel)} 공유 코드 — 앱에서 붙여넣으면 바로 설치돼요</text>${codeLines}</svg>`;
 }
 
 // ── 설치 — 설치 직후 목록에서 바로 쓰는 형태(시드·명명 팔레트)로 변환 ────

@@ -107,7 +107,7 @@ export function TitleDetailPage() {
   const titleApiUrl = slug ? `/api/titles/${encodeURIComponent(slug)}` : null;
   const rawResource = useApiResource<TitleDetailResponse>(
     titleApiUrl,
-    catalogStatusText("catalog.status.titleDetail.loadFailed", "작품 상세 데이터를 불러오지 못했습니다.")
+    catalogStatusText("catalog.status.titleDetail.loadFailed", "작품 상세 데이터를 불러오지 못했어요.")
   );
   const { data, loading, error, notFound, reload } = useLocalCatalogFallback(titleApiUrl, rawResource);
   useDocumentTitle(data?.title?.title);
@@ -239,7 +239,7 @@ export function TitleDetailPage() {
       <PageEntrance variant="pop">
       <Container size="wide" className="py-10">
         <TitleDetailBreadcrumb />
-        <ErrorState className="[&>button]:[min-block-size:3rem]!" title={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "작품 상세를 불러오지 못했습니다.")} message={error} onRetry={reload} />
+        <ErrorState className="[&>button]:[min-block-size:3rem]!" title={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "작품 상세를 불러오지 못했어요.")} message={error} onRetry={reload} />
       </Container>
       </PageEntrance>
     );
@@ -395,8 +395,8 @@ export function TitleDetailPage() {
       >
         {!reviewsAvailable ? (
           <div role="status" className="rounded-2xl border border-warn/35 bg-warn/10 p-6 text-sm text-fg-2">
-            <p className="font-semibold text-fg">{catalogStatusText("catalog.status.titleDetail.reviewsUnavailableTitle", "리뷰 기능을 일시적으로 사용할 수 없습니다.")}</p>
-            <p className="mt-1 leading-relaxed">{catalogStatusText("catalog.status.titleDetail.reviewsUnavailableDescription", "리뷰 목록이 비어 있다는 뜻은 아닙니다. 작품 정보와 다른 탐색 기능은 계속 사용할 수 있습니다.")}</p>
+            <p className="font-semibold text-fg">{catalogStatusText("catalog.status.titleDetail.reviewsUnavailableTitle", "리뷰 기능을 일시적으로 사용할 수 없어요.")}</p>
+            <p className="mt-1 leading-relaxed">{catalogStatusText("catalog.status.titleDetail.reviewsUnavailableDescription", "리뷰 목록이 비어 있다는 뜻은 아니에요. 작품 정보와 다른 탐색 기능은 계속 사용할 수 있어요.")}</p>
             <Link href="/status" className="mt-3 inline-flex min-h-12 items-center text-sm font-semibold text-accent hover:text-accent-2">
               서비스 상태 확인
             </Link>
@@ -415,7 +415,7 @@ export function TitleDetailPage() {
                 </span>
                 <div>
                   <p className="font-semibold text-fg">{translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "아직 리뷰가 없어요.")}</p>
-                  <p className="mt-1 text-sm text-fg-3">{translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "첫 리뷰를 남기면 취향 분석에도 반영됩니다.")}</p>
+                  <p className="mt-1 text-sm text-fg-3">{translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "첫 리뷰를 남기면 취향 분석에도 반영돼요.")}</p>
                 </div>
                 <button
                   type="button"
@@ -471,7 +471,7 @@ export function TitleDetailPage() {
             <AvailabilityRouter availability={title.availability} />
             <p className="mt-3 text-xs leading-relaxed text-fg-3">
               {bi(
-                "플랫폼을 가로질러 가격(무료·기다무·유료)을 비교합니다. 가장 저렴한 진입점을 위로 정렬했어요.",
+                "플랫폼을 가로질러 가격(무료·기다무·유료)을 비교해요. 가장 저렴한 진입점을 위로 정렬했어요.",
                 "Compares free, wait-until-free, and paid pricing across platforms, ordered from lowest entry cost.",
               )}
             </p>
@@ -645,7 +645,7 @@ export function TitleDetailPage() {
         </summary>
       <section id="metrics" className="mt-10 scroll-mt-24 sm:mt-14">
         <h2 className="mb-1 text-base font-semibold text-fg">{bi("작품 지표", "Title metrics")}</h2>
-        <p className="mb-4 text-xs text-fg-2">{translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "완독률·몰입·분포는 수집값과 추정값을 함께 사용합니다.")}</p>
+        <p className="mb-4 text-xs text-fg-2">{translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "완독률·몰입·분포는 수집값과 추정값을 함께 사용해요.")}</p>
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-2xl border border-line bg-panel p-5">
             <h3 className="mb-4 text-sm font-semibold text-fg">{translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "평점 분포")}</h3>
@@ -670,7 +670,7 @@ export function TitleDetailPage() {
         <Section
           className="mt-10 sm:mt-14"
           title={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "같은 이야기, 다른 형태")}
-          desc={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "원작·웹툰부터 드라마·영화·애니메이션까지, 하나의 우주로 연결했습니다.")}
+          desc={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "원작·웹툰부터 드라마·영화·애니메이션까지, 하나의 우주로 연결했어요.")}
         >
           <div className="rounded-2xl border border-line bg-panel p-5">
             <div className="mb-4 flex items-center gap-2 text-fg-2">
@@ -694,7 +694,7 @@ export function TitleDetailPage() {
       <Section
         className="mt-10 sm:mt-14"
         title={formatI18nTemplate(translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "{v0} 팬카페"), { v0: String(title.title) })}
-        desc={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "작품 해석, 정주행 메모, 팬아트 아이디어를 독자들과 나눕니다.")}
+        desc={translateCurrentStaticSourceText("domains.catalog.TitleDetailPage", "ko", "작품 해석, 정주행 메모, 팬아트 아이디어를 독자들과 나눠요.")}
       >
         <FanCafePanel scope="title" targetId={title.id} targetLabel={title.title} />
       </Section>

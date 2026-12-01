@@ -9,9 +9,9 @@
   "userProfile.series.error": "연재 시리즈를 불러오지 못했어요. 다시 시도해 주세요.",
   "userProfile.fetchError": "프로필을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
   "userProfile.authorFallback": "사용자",
-  "userProfile.metaTemplate": "{author} 님의 리뷰 {reviews}편 · 작품 {works}편 · 평균 별점 {avg} — 툰스튜디오.",
+  "userProfile.metaTemplate": "{author} 님의 리뷰 {reviews}편, 작품 {works}편, 평균 별점 {avg}. 툰스튜디오에서 확인하세요.",
   "userProfile.bioFallback": "독자가 남긴 리뷰와 창작 활동",
-  "userProfile.followHint": "로그인 후 팔로우할 수 있습니다.",
+  "userProfile.followHint": "로그인하면 팔로우할 수 있어요.",
   "userProfile.follow": "팔로우",
   "userProfile.following": "팔로잉",
   "userProfile.stat.followers": "팔로워",
@@ -21,7 +21,7 @@
   "userProfile.stat.series": "연재 시리즈",
   "userProfile.tabsLabel": "프로필 콘텐츠",
   "userProfile.refresh": "갱신",
-  "userProfile.emptyReviews": "이 회원이 아직 작성한 리뷰가 없습니다.",
+  "userProfile.emptyReviews": "이 회원이 아직 작성한 리뷰가 없어요.",
   "userProfile.emptyReviewsHint": "마음에 드는 작품에 첫 리뷰를 남겨 보세요.",
   "userProfile.emptyReviewsCta": "작품 보러 가기"
 }

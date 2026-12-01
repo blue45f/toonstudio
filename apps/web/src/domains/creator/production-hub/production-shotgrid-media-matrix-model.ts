@@ -223,8 +223,8 @@ export function evaluateVersionLineageHealth(
 
   const isUpToDate = outdatedAssets.length === 0;
   const summaryLabel = isUpToDate
-    ? `업스트림 에셋 ${version.upstreamPins.length}종 모두 최신 리비전 일치`
-    : `구버전 에셋 참조 ${outdatedAssets.length}건 감지 (${outdatedAssets.map((item) => `${item.assetCode} v${item.pinnedRevision}→v${item.latestRevision}`).join(", ")})`;
+    ? `업스트림 소재 ${version.upstreamPins.length}종 모두 최신 리비전 일치`
+    : `구버전 소재 참조 ${outdatedAssets.length}건 감지 (${outdatedAssets.map((item) => `${item.assetCode} v${item.pinnedRevision}→v${item.latestRevision}`).join(", ")})`;
 
   return {
     versionId: version.versionId,
@@ -555,7 +555,7 @@ export const INITIAL_SHOTGRID_MEDIA_VERSIONS: readonly ShotGridMediaVersion[] = 
         noteId: "note-1",
         author: "총괄PD 최현우",
         scrollYOrFrame: 1280,
-        body: "배경 성채 기둥 조명이 구버전(v2) 세트 기준이라 그림자 방향이 어긋났습니다. 최신 v4 세트로 교체 바랍니다.",
+        body: "배경 성채 기둥 조명이 구버전(v2) 세트 기준이라 그림자 방향이 어긋났어요. 최신 v4 세트로 바꿔 주세요.",
         resolved: false,
       },
       {
@@ -596,7 +596,7 @@ export const INITIAL_SHOTGRID_MEDIA_VERSIONS: readonly ShotGridMediaVersion[] = 
         noteId: "note-1",
         author: "총괄PD 최현우",
         scrollYOrFrame: 1280,
-        body: "배경 성채 기둥 조명이 v3로 갱신되었으나 방금 배포된 v4 천장 스테인드글라스 리비전 동기화가 남아 있습니다.",
+        body: "배경 성채 기둥 조명이 v3로 갱신되었으나 방금 배포된 v4 천장 스테인드글라스 리비전 동기화가 남아 있어요.",
         resolved: false,
       },
       {
@@ -636,7 +636,7 @@ export const INITIAL_SHOTGRID_MEDIA_VERSIONS: readonly ShotGridMediaVersion[] = 
         noteId: "note-3",
         author: "총괄PD 최현우",
         scrollYOrFrame: 840,
-        body: "달빛 역광 림라이트와 식자 효과음 배치 모두 완벽합니다.",
+        body: "달빛 역광 림라이트와 식자 효과음 배치 모두 완벽해요.",
         resolved: true,
       },
     ],

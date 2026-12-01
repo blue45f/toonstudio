@@ -106,7 +106,7 @@ function adaptCausalityIssue(ctx: PlausibilityContext, issue: StoryworldIssue): 
   const base = { source, dispositionKey: issue.id, idParts: [issue.id] };
   const sceneEvidence = sceneId ? [ctx.sceneEvidence(sceneId)] : [];
   const sceneSettings = sceneId
-    ? [optionOpenSettings("scene", sceneId, "설정에서 이 장면 열기", "장면의 제목·순서·시간·장소·선행 장면을 고칩니다.")]
+    ? [optionOpenSettings("scene", sceneId, "설정에서 이 장면 열기", "장면의 제목, 순서, 시간, 장소, 선행 장면을 고쳐요.")]
     : [];
 
   switch (issue.code) {
@@ -122,9 +122,9 @@ function adaptCausalityIssue(ctx: PlausibilityContext, issue: StoryworldIssue): 
         question: `‘${factName}’${josa(factName, "은", "는")} 어느 장면에서 일어나나요? 앞 장면에 넣을까요, 아니면 이 장면의 조건을 바꿀까요?`,
         evidence: [...sceneEvidence, ctx.factEvidence(factId, `필요한 상태: ${COMPARATOR_LABELS[evidenceText(issue, "comparator") ?? "equals"] ?? "성립"} ${formatValue(issue.evidence?.expected)}`)],
         options: [
-          optionAnswerQuestion(sceneId, "cause", "질문지에서 원인 답하기", "이 장면이 무엇 때문에 일어나는지 앞 장면이나 사실로 이어 줍니다."),
+          optionAnswerQuestion(sceneId, "cause", "질문지에서 원인 답하기", "이 장면이 무엇 때문에 일어나는지 앞 장면이나 사실로 이어 줘요."),
           ...sceneSettings,
-          optionOpenSettings("fact", factId, "설정에서 사실 열기", "이 사실의 처음 값을 정하거나 라벨을 확인합니다."),
+          optionOpenSettings("fact", factId, "설정에서 사실 열기", "이 사실의 처음 값을 정하거나 라벨을 확인해요."),
         ],
         sceneIds: [sceneId],
       });
@@ -142,7 +142,7 @@ function adaptCausalityIssue(ctx: PlausibilityContext, issue: StoryworldIssue): 
         evidence: [...sceneEvidence, ctx.factEvidence(factId, `지금 값 ${formatValue(issue.evidence?.actual)}`)],
         options: [
           ...sceneSettings,
-          optionOpenSettings("fact", factId, "설정에서 사실 열기", "사실의 처음 값과 설명을 확인합니다."),
+          optionOpenSettings("fact", factId, "설정에서 사실 열기", "사실의 처음 값과 설명을 확인해요."),
         ],
         sceneIds: [sceneId],
       });
@@ -177,7 +177,7 @@ function adaptCausalityIssue(ctx: PlausibilityContext, issue: StoryworldIssue): 
         message: `장면의 원인이 순환해요: ${names.map((name) => `‘${name}’`).join(" → ")}`,
         question: "어느 장면이 진짜 처음 원인인가요?",
         evidence: cycleIds.slice(0, 6).map((id) => ctx.sceneEvidence(id)),
-        options: cycleIds[0] ? [optionOpenSettings("scene", cycleIds[0], "설정에서 장면 열기", "선행 장면 지정을 고칩니다.")] : [],
+        options: cycleIds[0] ? [optionOpenSettings("scene", cycleIds[0], "설정에서 장면 열기", "선행 장면 지정을 고쳐요.")] : [],
         sceneIds: cycleIds,
       });
     }
@@ -209,7 +209,7 @@ function adaptCausalityIssue(ctx: PlausibilityContext, issue: StoryworldIssue): 
         message: `‘${sceneName}’ 장면이 숫자가 아닌 ‘${factName}’에 더하기·빼기를 하려 해요.`,
         question: "이 사실은 숫자인가요, 아니면 '성립/해제'로 바꿔야 하나요?",
         evidence: [...sceneEvidence, ctx.factEvidence(factId)],
-        options: [optionOpenSettings("fact", factId, "설정에서 사실 열기", "사실의 종류와 처음 값을 확인합니다.")],
+        options: [optionOpenSettings("fact", factId, "설정에서 사실 열기", "사실의 종류와 처음 값을 확인해요.")],
         sceneIds: [sceneId],
       });
     }
@@ -253,7 +253,7 @@ function adaptCausalityIssue(ctx: PlausibilityContext, issue: StoryworldIssue): 
         message: `${family}의 이름표(id) ‘${duplicateId}’가 두 번 쓰였어요. 하나는 다른 이름표로 바꿔야 해요.`,
         question: "어느 쪽이 원래 항목인가요?",
         evidence: [{ kind: "note", id: duplicateId, label: `중복된 ${family} id: ${duplicateId}` }],
-        options: [optionInfo("duplicate-id", "설정 파일에서 id 바꾸기", "설정 파일 탭에서 중복된 id 하나를 새 값으로 바꿉니다.")],
+        options: [optionInfo("duplicate-id", "설정 파일에서 id 바꾸기", "설정 파일 탭에서 중복된 id 하나를 새 값으로 바꿔요.")],
         sceneIds: [],
       });
     }
@@ -270,8 +270,8 @@ function adaptCausalityIssue(ctx: PlausibilityContext, issue: StoryworldIssue): 
         question: `${topicJosa(characterName)} 이 사실을 어떻게 알았나요? 처음부터 알았나요, 앞 장면에서 알게 되나요?`,
         evidence: [...sceneEvidence, ctx.characterEvidence(characterId), ctx.factEvidence(factId)],
         options: [
-          optionAnswerQuestion(sceneId, "information", "질문지에서 정보 경로 답하기", "누가 어느 장면에서 알게 되는지, 또는 처음부터 알던 일인지 정합니다."),
-          optionOpenSettings("character", characterId, "설정에서 인물 열기", "처음부터 알던 사실에 추가합니다."),
+          optionAnswerQuestion(sceneId, "information", "질문지에서 정보 경로 답하기", "누가 어느 장면에서 알게 되는지, 또는 처음부터 알던 일인지 정해요."),
+          optionOpenSettings("character", characterId, "설정에서 인물 열기", "처음부터 알던 사실에 추가해요."),
           ...sceneSettings,
         ],
         sceneIds: [sceneId],
@@ -290,7 +290,7 @@ function adaptCausalityIssue(ctx: PlausibilityContext, issue: StoryworldIssue): 
         question: "독자가 이 사실을 지금 알아도 되나요? 아니면 이 장면에서 감춰야 하나요?",
         evidence: [...sceneEvidence, ctx.factEvidence(factId, `공개 예정 순서 ${intended ?? "?"}`)],
         options: [
-          optionOpenSettings("fact", factId, "설정에서 사실 열기", "공개 예정 순서를 확인합니다."),
+          optionOpenSettings("fact", factId, "설정에서 사실 열기", "공개 예정 순서를 확인해요."),
           ...sceneSettings,
         ],
         sceneIds: [sceneId],
@@ -307,7 +307,7 @@ function adaptCausalityIssue(ctx: PlausibilityContext, issue: StoryworldIssue): 
         message: `‘${factName}’${josa(factName, "은", "는")} 순서 ${evidenceText(issue, "intendedOrder") ?? "?"}까지 독자에게 알리기로 했지만 알리는 장면이 없어요.`,
         question: "어느 장면에서 독자에게 알려 줄까요?",
         evidence: [ctx.factEvidence(factId)],
-        options: [optionOpenSettings("fact", factId, "설정에서 사실 열기", "공개 예정 순서를 바꾸거나 해제합니다.")],
+        options: [optionOpenSettings("fact", factId, "설정에서 사실 열기", "공개 예정 순서를 바꾸거나 해제해요.")],
         sceneIds: [],
       });
     }
@@ -325,7 +325,7 @@ function adaptCausalityIssue(ctx: PlausibilityContext, issue: StoryworldIssue): 
         question: "이 복선은 어느 장면에서 심었나요? 앞에 단서를 넣을까요?",
         evidence: [...sceneEvidence, ...(issue.setupId ? [{ kind: "setup" as const, id: issue.setupId, label: setupName }] : [])],
         options: [
-          optionAnswerQuestion(sceneId, "coincidence", "질문지에서 단서 장면 정하기", "이 장면의 단서가 어느 앞 장면에 있는지 정합니다."),
+          optionAnswerQuestion(sceneId, "coincidence", "질문지에서 단서 장면 정하기", "이 장면의 단서가 어느 앞 장면에 있는지 정해요."),
           ...sceneSettings,
         ],
         sceneIds: [sceneId],
@@ -362,7 +362,7 @@ function adaptCausalityIssue(ctx: PlausibilityContext, issue: StoryworldIssue): 
           : `모티프 ‘${label}’${josa(label, "이", "가")} ${evidenceText(issue, "largestGapScenes") ?? "?"}장면이나 건너뛰어요 (최대 ${evidenceText(issue, "maximum") ?? "?"}장면).`,
         question: "이 모티프를 더 자주 보여 줄 장면이 있나요? 아니면 기준을 조정할까요?",
         evidence: [{ kind: "note", id: motifId, label: `모티프: ${label}` }],
-        options: [optionInfo("motif", "복선 약속 탭에서 모티프 확인", "복선 약속 탭의 반복 모티프 목록에서 등장 장면을 봅니다.")],
+        options: [optionInfo("motif", "복선 약속 탭에서 모티프 확인", "복선 약속 탭의 반복 모티프 목록에서 등장 장면을 봐요.")],
         sceneIds: [],
       });
     }
@@ -379,7 +379,7 @@ function adaptCausalityIssue(ctx: PlausibilityContext, issue: StoryworldIssue): 
         question: "이 장면은 과거를 보여 주는 회상인가요? 아니면 시간 값이 잘못 들어갔나요?",
         evidence: sceneEvidence,
         options: [
-          optionAnswerQuestion(sceneId, "roles", "질문지에서 회상 장면으로 표시", "회상 장면으로 표시하면 이 경고가 사라집니다."),
+          optionAnswerQuestion(sceneId, "roles", "질문지에서 회상 장면으로 표시", "회상 장면으로 표시하면 이 경고가 사라져요."),
           ...sceneSettings,
         ],
         sceneIds: [sceneId],
@@ -414,7 +414,7 @@ function adaptCausalityIssue(ctx: PlausibilityContext, issue: StoryworldIssue): 
         question: "무엇 때문에 감정이 바뀌었나요? 표정, 행동, 침묵 같은 연결 장면이 필요할까요?",
         evidence: [...sceneEvidence, ctx.characterEvidence(characterId, `변화 크기 ${evidenceText(issue, "distance") ?? "?"}`)],
         options: [
-          optionOpenSettings("scene", sceneId, "설정에서 장면 열기", "감정 변화에 연결 근거가 있다면 설정 파일에서 '전환 근거 있음'으로 표시합니다."),
+          optionOpenSettings("scene", sceneId, "설정에서 장면 열기", "감정 변화에 연결 근거가 있다면 설정 파일에서 '전환 근거 있음'으로 표시해요."),
           optionCopyAdvice(`whiplash:${issue.id}`, "연결 장면 안내문 복사", `‘${sceneName}’ 앞에 ${characterName}의 감정이 바뀌는 이유를 보여 주는 표정·행동·침묵 컷을 한 장면 넣어 보세요.`),
         ],
         sceneIds: [sceneId],
@@ -486,7 +486,7 @@ function continuityMessage(ctx: PlausibilityContext, issue: StoryworldContinuity
     case "character-never-appears":
       return `‘${ctx.characterName(issue.target.id)}’${josa(ctx.characterName(issue.target.id), "은", "는")} 사용 중인 장면 ${continuityNoteValue(issue, "활성 장면 수") ?? "?"}개 어디에도 참여자로 나오지 않아요.`;
     case "fact-never-referenced":
-      return `‘${ctx.factLabel(issue.target.id)}’ 설정이 어떤 장면·인물·복선에서도 쓰이지 않아요.`;
+      return `‘${ctx.factLabel(issue.target.id)}’ 설정이 어떤 장면, 인물, 복선에서도 쓰이지 않아요.`;
     case "scene-order-duplicate": {
       const titles = issue.evidence.map((line) => humanizeContinuityNote(ctx, line).split(" · ")[0] ?? line).map((title) => `‘${title}’`);
       const order = /순서 (\S+)$/u.exec(issue.evidence[0] ?? "")?.[1] ?? "?";
@@ -508,7 +508,7 @@ export function adaptContinuityIssues(
       ...(sceneId ? [ctx.sceneEvidence(sceneId)] : []),
       ...issue.evidence.slice(0, 4).map((line, index): PlausibilityEvidence => ({ kind: "note", id: `${issue.id}:${index}`, label: humanizeContinuityNote(ctx, line) })),
     ];
-    const settingsOption = optionOpenSettings(issue.target.kind, issue.target.id, "설정에서 고치기", "해당 요소의 설정 폼을 엽니다.");
+    const settingsOption = optionOpenSettings(issue.target.kind, issue.target.id, "설정에서 고치기", "해당 요소의 설정 폼을 열어요.");
     switch (issue.code) {
       case "fact-initial-value-conflict":
         findings.push(createPlausibilityFinding(ctx, {

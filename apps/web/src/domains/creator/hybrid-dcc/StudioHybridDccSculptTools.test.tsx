@@ -193,7 +193,7 @@ describe("반경 입력과 실제 조형 작업대의 DOM 통합", () => {
     expect(serializeStudioEditableMesh(restored)).toEqual(before.mesh);
     expect(hashStudioEditableMesh(restored)).toBe(before.hash);
     expect(radiusField().disabled).toBe(false);
-    expect(screen.getByRole("status").textContent).toMatch(/조형을 적용했습니다/u);
+    expect(screen.getByRole("status").textContent).toMatch(/조형을 적용했어요/u);
   });
 
   it("유효 반경 뒤 무효 문자열을 입력하면 이전 수치로 시작하지 않고 원본·편집 이력을 유지한다", async () => {

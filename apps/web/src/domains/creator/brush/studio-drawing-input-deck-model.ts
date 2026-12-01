@@ -179,7 +179,7 @@ export const STUDIO_DRAWING_INPUT_PROFILES: readonly StudioDrawingInputProfile[]
     Object.freeze({
       id: "direct",
       label: "직결 드로잉",
-      description: "보정 지연을 없애고 펜 끝을 그대로 따라갑니다.",
+      description: "보정 지연을 없애고 펜 끝을 그대로 따라가요.",
       useCase: "빠른 제스처 · 세부 묘사 · 고주사율 펜",
       stabilizer: 0,
       stabilizerMode: "standard",
@@ -190,7 +190,7 @@ export const STUDIO_DRAWING_INPUT_PROFILES: readonly StudioDrawingInputProfile[]
     Object.freeze({
       id: "sketch",
       label: "러프 스케치",
-      description: "가벼운 적응 보정과 부드러운 필압으로 선을 살립니다.",
+      description: "가벼운 적응 보정과 부드러운 필압으로 선을 살려요.",
       useCase: "콘티 · 러프 · 연필/목탄",
       stabilizer: 2,
       stabilizerMode: "adaptive",
@@ -201,7 +201,7 @@ export const STUDIO_DRAWING_INPUT_PROFILES: readonly StudioDrawingInputProfile[]
     Object.freeze({
       id: "ink",
       label: "웹툰 선화",
-      description: "반응성과 선 정리를 균형 있게 맞춘 기본 선화 프로필입니다.",
+      description: "반응성과 선 정리를 균형 있게 맞춘 기본 선화 프로필이에요.",
       useCase: "G펜 · 마커 · 일반 클린업",
       stabilizer: 5,
       stabilizerMode: "adaptive",
@@ -212,7 +212,7 @@ export const STUDIO_DRAWING_INPUT_PROFILES: readonly StudioDrawingInputProfile[]
     Object.freeze({
       id: "precision",
       label: "정밀 곡선",
-      description: "느린 장선과 말풍선 외곽을 위해 강한 보정을 적용합니다.",
+      description: "느린 장선과 말풍선 외곽을 위해 강한 보정을 적용해요.",
       useCase: "장선 · 곡선 · 클린 라인",
       stabilizer: 8,
       stabilizerMode: "precision",
@@ -223,7 +223,7 @@ export const STUDIO_DRAWING_INPUT_PROFILES: readonly StudioDrawingInputProfile[]
     Object.freeze({
       id: "mouse-touch",
       label: "마우스·손가락",
-      description: "고정 압력 입력의 떨림과 시작/끝 튐을 완화합니다.",
+      description: "고정 압력 입력의 떨림과 시작/끝 튐을 완화해요.",
       useCase: "마우스 · 비압력 스타일러스 · 손가락",
       stabilizer: 6,
       stabilizerMode: "adaptive",

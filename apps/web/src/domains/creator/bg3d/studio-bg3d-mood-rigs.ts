@@ -72,7 +72,7 @@ export const STUDIO_BG3D_MOOD_RIGS: readonly StudioBg3dMoodRig[] = deepFreeze([
   {
     id: "clear-day",
     label: "맑은 낮",
-    description: "선명한 주광과 옅은 청색 보조광으로 건물과 소품의 형태를 또렷하게 보여줍니다.",
+    description: "선명한 주광과 옅은 청색 보조광으로 건물과 소품의 형태를 또렷하게 보여줘요.",
     swatch: "#bfe3f5",
     background: {
       color: "#bfe3f5",
@@ -105,7 +105,7 @@ export const STUDIO_BG3D_MOOD_RIGS: readonly StudioBg3dMoodRig[] = deepFreeze([
   {
     id: "golden-hour",
     label: "골든아워",
-    description: "낮은 주황빛 키라이트와 보랏빛 필라이트, 옅은 대기 원근을 함께 적용합니다.",
+    description: "낮은 주황빛 키라이트와 보랏빛 필라이트, 옅은 대기 원근을 함께 적용해요.",
     swatch: "#f2b183",
     background: {
       color: "#f2b183",
@@ -138,7 +138,7 @@ export const STUDIO_BG3D_MOOD_RIGS: readonly StudioBg3dMoodRig[] = deepFreeze([
   {
     id: "blue-night",
     label: "푸른 밤",
-    description: "달빛 중심의 차가운 저조도 조명과 먼 거리 안개로 야간 배경을 빠르게 구성합니다.",
+    description: "달빛 중심의 차가운 저조도 조명과 먼 거리 안개로 야간 배경을 빠르게 구성해요.",
     swatch: "#33496f",
     background: {
       color: "#1c2436",
@@ -171,7 +171,7 @@ export const STUDIO_BG3D_MOOD_RIGS: readonly StudioBg3dMoodRig[] = deepFreeze([
   {
     id: "soft-mist",
     label: "옅은 안개",
-    description: "그림자를 부드럽게 열고 가까운 거리부터 안개를 섞어 차분한 공간감을 만듭니다.",
+    description: "그림자를 부드럽게 열고 가까운 거리부터 안개를 섞어 차분한 공간감을 만들어요.",
     swatch: "#d8e2e5",
     background: {
       color: "#d8e2e5",
@@ -204,7 +204,7 @@ export const STUDIO_BG3D_MOOD_RIGS: readonly StudioBg3dMoodRig[] = deepFreeze([
   {
     id: "dramatic-night",
     label: "극적 야경",
-    description: "강한 측면 달빛과 최소 필라이트로 스릴러·액션 컷에 어울리는 대비를 만듭니다.",
+    description: "강한 측면 달빛과 최소 필라이트로 스릴러·액션 컷에 어울리는 대비를 만들어요.",
     swatch: "#182037",
     background: {
       color: "#1c2436",

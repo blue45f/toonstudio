@@ -643,7 +643,7 @@ export function executeAdjustmentElComposite(
       }
       if (node.kind === "adjustment") {
         throw new Error(
-          "라이브 조정 레이어는 studio-adjustment-layer-runtime으로 실행해야 합니다.",
+          "라이브 조정 레이어는 studio-adjustment-layer-runtime으로 실행해야 해요.",
         );
       }
       if (node.kind === "adjustment-el") {

@@ -101,7 +101,7 @@ describe("연재 캘린더 오늘 표시", () => {
   it("데이터를 불러오지 못해도(오류) 오늘 요일은 실제 날짜를 표시한다", () => {
     mockResource({ error: "연결 실패" });
     renderPage();
-    expect(screen.getByRole("alert").textContent).toContain("연재 캘린더를 불러오지 못했습니다.");
+    expect(screen.getByRole("alert").textContent).toContain("연재 캘린더를 불러오지 못했어요.");
     expect(screen.getByText("수요일")).toBeTruthy();
     expect(screen.queryByText("월요일")).toBeNull();
   });

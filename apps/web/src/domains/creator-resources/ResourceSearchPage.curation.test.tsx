@@ -105,7 +105,7 @@ describe("검색 전 큐레이션 타일 (S4-02)", () => {
     mount("nasa");
     expect(await screen.findByText(/추천 키워드로 바로 검색해 보세요/u, undefined, { timeout: 10000 })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "검색 전에 둘러보기" })).toBeNull();
-    expect(screen.queryByText(/외부 API는 검색할 때만 호출합니다/u)).toBeNull();
+    expect(screen.queryByText(/외부 API는 검색할 때만 호출해요/u)).toBeNull();
     // 폼의 예시 칩과 빈 상태 칩이 같은 이름이라, 빈 상태 쪽(뒤쪽) 칩을 누른다
     const moonChips = screen.getAllByRole("button", { name: "moon" });
     fireEvent.click(moonChips[moonChips.length - 1]);
@@ -115,7 +115,7 @@ describe("검색 전 큐레이션 타일 (S4-02)", () => {
   it("featured가 없는 제공처는 검색 전에 검색 요청을 보내지 않고 기존 안내를 유지한다", async () => {
     mount("musicbrainz");
     expect(await screen.findByText(/추천 키워드로 바로 검색해 보세요/u, undefined, { timeout: 10000 })).toBeTruthy();
-    expect(screen.getByText(/외부 API는 검색할 때만 호출합니다/u)).toBeTruthy();
+    expect(screen.getByText(/외부 API는 검색할 때만 호출해요/u)).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "검색 전에 둘러보기" })).toBeNull();
     expect(searchCalls()).toHaveLength(0);
   });

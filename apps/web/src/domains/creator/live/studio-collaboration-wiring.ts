@@ -395,13 +395,13 @@ export function useStudioCollaborationWiring(
         });
         if (!admitted.changed) return false;
         if (!markStudioDocumentChanged()) {
-          throw new Error("저장 중이라 승인된 이미지 참조 전환을 잠시 미뤘습니다.");
+          throw new Error("저장 중이라 승인된 이미지 참조 전환을 잠시 미뤘어요.");
         }
         if (!publishStudioCrdtSceneTransitionRef.current(
           admitted.previousCurrentPages,
           admitted.nextCurrentPages
         )) {
-          throw new Error("승인된 이미지 참조를 실시간 팀 문서에 반영하지 못했습니다.");
+          throw new Error("승인된 이미지 참조를 실시간 팀 문서에 반영하지 못했어요.");
         }
         // Every undo snapshot switches source identity in one React update. Placement/filter edits
         // remain snapshot-specific; only the exact local source is replaced by the opaque URI.
@@ -421,7 +421,7 @@ export function useStudioCollaborationWiring(
           access.authScopeKey !== studioAuthUserId ||
           access.workId !== authorizedWorkAssetScopeId
         ) return;
-        setError(`공동 작업 이미지 업로드: ${message} 로컬 이미지는 캔버스에 그대로 유지됩니다.`);
+        setError(`공동 작업 이미지 업로드: ${message} 로컬 이미지는 캔버스에 그대로 유지돼요.`);
       },
     });
     // 주입된 commit-엔진 핸들(markStudioDocumentChanged 등)은 StudioPage 안에서는 안정 캡처만 담아

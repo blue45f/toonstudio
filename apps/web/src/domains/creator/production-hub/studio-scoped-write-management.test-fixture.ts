@@ -8,7 +8,7 @@ export function scopedManagementUiFixture() {
   const base = createProductionProjectAggregate({ projectId: "production", workId: "work", title: "실제 배정 원고", collaborationModel: "studio-production",
     ownerPartyId: "owner-party", ownerUserId: "owner", ownerDisplayName: "제작자", at });
   const role = base.assignments[0], party = base.parties[0];
-  if (!role || !party) throw new Error("실제 역할 fixture가 없습니다.");
+  if (!role || !party) throw new Error("실제 역할 fixture가 없어요.");
   const task: ProductionTask = { id: "line-task", projectId: "production", scope, title: "선화 작업", processKey: "line-art", status: "in-progress",
     assignmentIds: ["artist-role"], reviewerAssignmentIds: [], inputRevisionRefs: [], outputDeliverableIds: [], dependencyTaskIds: [],
     dueAt: null, estimateHours: null, completionCriteria: ["선화 확인"], sourceAgreementMilestoneId: null };
@@ -25,7 +25,7 @@ export function scopedManagementUiFixture() {
       operationFirst: 7, operationLast: 7, createdBy: "owner", deviceId: "device", createdAt: at, message: null,
       compatibilityReportId: null, provenanceManifestId: null, blobRefs: [{ sha256: "b".repeat(64), ordinal: 0, role: "preview" }] } };
   const mapping = deriveStudioReviewPageMapping(doc, { ordinal: 0, sourceServerRevision: 3, sourceContentDigest: subject.rootGraphHash, renderWidth: 800, renderHeight: 1200 });
-  if (mapping.status !== "mapped") throw new Error("페이지 mapping fixture가 없습니다.");
+  if (mapping.status !== "mapped") throw new Error("페이지 mapping fixture가 없어요.");
   const capture: TaskOutputCapturePages = { choice, sourceServerRevision: 3, pages: [{ pageId: "page/one", ordinal: 0, frameIds: ["frame@one"],
     sha256: "b".repeat(64), url: "https://images.unit.test/scoped.png", expiresAt: Date.now() + 120_000, mapping }] };
   const target: StudioScopedWriteTarget = { definition: { id: "target", productionProjectId: "production", taskId: task.id,

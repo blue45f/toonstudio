@@ -52,25 +52,25 @@ const COPY = {
   recoveryRevision: defineBilingualText(
     "routeFallback",
     "recoveryRevision",
-    "저장된 버전과 검토 상태를 확인한 뒤 화면을 엽니다.",
+    "저장된 버전과 검토 상태를 확인한 뒤 화면을 열어요.",
     "Checking saved versions and review state before opening the page.",
   ),
   recoveryDraft: defineBilingualText(
     "routeFallback",
     "recoveryDraft",
-    "작성 중인 초안과 복구 상태를 확인하고 있습니다.",
+    "작성 중인 초안과 복구 상태를 확인하고 있어요.",
     "Checking the draft and recovery state.",
   ),
   recoveryRecent: defineBilingualText(
     "routeFallback",
     "recoveryRecent",
-    "마지막으로 작업한 위치를 확인하고 있습니다.",
+    "마지막으로 작업한 위치를 확인하고 있어요.",
     "Finding the last workspace you used.",
   ),
   preparingComponents: defineBilingualText(
     "routeFallback",
     "preparingComponents",
-    "화면 구성 요소를 준비하고 있습니다.",
+    "화면을 준비하고 있어요.",
     "Preparing the page components.",
   ),
   waitingConnection: defineBilingualText(
@@ -88,13 +88,13 @@ const COPY = {
   keepOpen: defineBilingualText(
     "routeFallback",
     "keepOpen",
-    "현재 화면을 닫지 마세요. 연결이 돌아오면 저장·복구 상태를 다시 확인합니다.",
+    "이 화면을 닫지 마세요. 연결이 돌아오면 저장과 복구 상태를 다시 확인해요.",
     "Keep this page open. Save and recovery state will be checked after reconnection.",
   ),
   continueWhenOnline: defineBilingualText(
     "routeFallback",
     "continueWhenOnline",
-    "연결이 돌아오면 화면을 다시 불러옵니다.",
+    "연결이 돌아오면 화면을 다시 불러와요.",
     "Loading can continue when the connection returns.",
   ),
   browseMeanwhile: defineBilingualText(

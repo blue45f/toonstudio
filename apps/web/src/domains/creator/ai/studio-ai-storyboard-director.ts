@@ -421,10 +421,10 @@ function buildCoachingTip(params: {
     return `${prefix}시선이 동공과 표정에 즉시 꽂히도록 배경 디테일을 덜어내고 말풍선은 컷 상단 가장자리에 비켜 배치하세요.`;
   }
   if (cutNum === totalCuts && totalCuts > 1) {
-    return `${prefix}회차/장면 마무리 훅 컷입니다. ${cameraAngle} 연출과 세로 긴 패널 호흡으로 다음 화 궁금증을 극대화하세요.`;
+    return `${prefix}회차/장면 마무리 훅 컷이에요. ${cameraAngle} 연출과 세로 긴 패널 호흡으로 다음 화 궁금증을 극대화하세요.`;
   }
   if (creatorLevel === "aspiring") {
-    return `${prefix}입문 팁: ${shotScale}에서는 피사체 머리 위쪽 20%를 말풍선 안전 영역으로 비워 두면 모바일에서도 그림과 대사가 겹치지 않습니다.`;
+    return `${prefix}입문 팁: ${shotScale}에서는 피사체 머리 위쪽 20%를 말풍선 안전 영역으로 비워 두면 모바일에서도 그림과 대사가 겹치지 않아요.`;
   }
   return `${prefix}${shotScale} (${cameraAngle}) 호흡으로 인물 시선 방향과 다음 컷 스크롤 동선을 자연스럽게 연결하세요.`;
 }

@@ -112,7 +112,7 @@ export function runCommercialPreflightGate(
         severity: "warning",
         category: "mobile-legibility",
         targetId: bubble.id,
-        messageKo: `375px 모바일 기준 글자 크기가 ${renderedPx}px로 작습니다(권장 ${MIN_MOBILE_FONT_PX}px 이상).`,
+        messageKo: `375px 모바일 기준 글자 크기가 ${renderedPx}px로 작아요(권장 ${MIN_MOBILE_FONT_PX}px 이상).`,
       });
     }
   }
@@ -126,7 +126,7 @@ export function runCommercialPreflightGate(
           severity: "blocker",
           category: "rights-bom",
           targetId: asset.assetId,
-          messageKo: `상업 출고 불가 라이선스(${asset.licenseCode}) 소재 '${asset.name}'가 포함되어 있습니다. 교체하거나 비상업 미리보기로 전환하세요.`,
+          messageKo: `상업 출고 불가 라이선스(${asset.licenseCode}) 소재 '${asset.name}'가 포함되어 있어요. 교체하거나 비상업 미리보기로 전환하세요.`,
         });
       }
     }
@@ -143,7 +143,7 @@ export function runCommercialPreflightGate(
       id: "slice:auto-adjusted",
       severity: "warning",
       category: "slice-safety",
-      messageKo: `말풍선 중간 절단을 막기 위해 슬라이스 경계 ${adjustedCount}곳을 안전한 컷 여백으로 자동 이동했습니다.`,
+      messageKo: `말풍선 중간 절단을 막기 위해 슬라이스 경계 ${adjustedCount}곳을 안전한 컷 여백으로 자동 이동했어요.`,
     });
   }
 

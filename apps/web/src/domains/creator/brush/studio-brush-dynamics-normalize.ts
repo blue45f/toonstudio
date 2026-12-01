@@ -34,6 +34,7 @@ import {
   normalizeStudioBrushGrainSettings,
 } from "./studio-brush-material-dynamics";
 import { normalizeStudioBrushScatterCountFields } from "./studio-brush-dynamics-scatter-count";
+import { studioCspBrushExtensionsField } from "./studio-brush-stroke-color-dynamics";
 import {
   normalizeStudioBrushDualBrushSettings,
   normalizeStudioBrushTipLayers,
@@ -520,9 +521,7 @@ export function normalizeStudioBrushDynamicsSettings(value?: unknown): Normalize
   }
   return {
     version: STUDIO_BRUSH_DYNAMICS_SETTINGS_VERSION,
-    ...(isStudioDynamicBrushCausalDepositPipeline(source.depositPipeline)
-      ? { depositPipeline: source.depositPipeline }
-      : {}),
+    ...(isStudioDynamicBrushCausalDepositPipeline(source.depositPipeline) ? { depositPipeline: source.depositPipeline } : {}),
     ...(dryMediaUnionProgram ? { dryMediaUnionProgram } : {}),
     ...(dryMediaKernelProgram ? { dryMediaKernelProgram } : {}),
     ...(softFalloffLinearProgram ? { softFalloffLinearProgram } : {}),
@@ -550,6 +549,7 @@ export function normalizeStudioBrushDynamicsSettings(value?: unknown): Normalize
     grain: normalizeStudioBrushGrainSettings(source.grain),
     tipLayers: normalizeStudioBrushTipLayers(source.tipLayers, tip),
     ...(studioBrushDualBrushSettingsAreIdentity(dualBrush) ? {} : { dualBrush }),
+    ...studioCspBrushExtensionsField(source.cspBrushExtensions),
     width,
     opacity: normalizeProperty(source.opacity, INTERNAL_DEFAULT_SETTINGS.opacity, "opacity"),
     flow: normalizeProperty(source.flow, INTERNAL_DEFAULT_SETTINGS.flow, "flow"),

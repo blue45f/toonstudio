@@ -48,5 +48,5 @@ it("drops a late result and clears the timeout when reading context changes", as
 it("rejects oversized data and leaves the read action recoverable", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(" ".repeat(65537)))); render(<FortuneEnrichment reading={reading} />);
   await act(async () => { fireEvent.click(screen.getByRole("button", { name: "공공 데이터로 대조하기" })); });
-  expect(screen.getByText(/기본 로컬 해석을 유지합니다/)).toBeTruthy(); expect(vi.getTimerCount()).toBe(0);
+  expect(screen.getByText(/기본 로컬 해석을 유지해요/)).toBeTruthy(); expect(vi.getTimerCount()).toBe(0);
 });

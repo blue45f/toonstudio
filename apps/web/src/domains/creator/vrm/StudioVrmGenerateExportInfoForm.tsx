@@ -155,7 +155,7 @@ export function StudioVrmGenerateExportInfoForm({
           : !customized
             ? vrmGenerateStatusText(
               "studio.vrmGenerateStatus.profileDefaults",
-              "폼을 쓰지 않으면 기본 정보(제작: ToonStudio, 제작자 전용)로 내보냅니다.",
+              "폼을 쓰지 않으면 기본 정보(제작: ToonStudio, 제작자 전용)로 내보내요.",
             )
             : profileStatus === "remembered"
               ? vrmGenerateStatusText(
@@ -165,11 +165,11 @@ export function StudioVrmGenerateExportInfoForm({
               : rememberProfile
                 ? vrmGenerateStatusText(
                   "studio.vrmGenerateStatus.profileWillRemember",
-                  "VRM 을 만들면 제작자 정보와 이용 조건을 이 기기에 기억해 다음 캐릭터에도 씁니다.",
+                  "VRM 을 만들면 제작자 정보와 이용 조건을 이 기기에 기억해 다음 캐릭터에도 써요.",
                 )
                 : vrmGenerateStatusText(
                   "studio.vrmGenerateStatus.profileNotRemembered",
-                  "제작자 정보를 이 기기에 기억하지 않아요. 이번에 만드는 VRM 에만 들어갑니다.",
+                  "제작자 정보를 이 기기에 기억하지 않아요. 이번에 만드는 VRM 에만 들어가요.",
                 )}
       </p>
 

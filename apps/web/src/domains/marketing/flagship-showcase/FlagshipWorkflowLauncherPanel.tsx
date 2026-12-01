@@ -53,7 +53,7 @@ export function FlagshipWorkflowLauncherPanel({ lang }: { readonly lang: "ko" | 
           <p>
             {lang === "en"
               ? "Pick your role, scrub all 7 production stages, and match your current tools."
-              : "내 역할에 맞는 작업대 4종, 7단계 제작 공정, 현재 사용 중인 외부 툴 연결 조합을 바로 맞춥니다."}
+              : "내 역할에 맞는 작업대 4종, 7단계 제작 공정, 현재 사용 중인 외부 툴 연결 조합을 바로 맞춰요."}
           </p>
         </div>
       </div>

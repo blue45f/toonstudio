@@ -60,7 +60,7 @@ describe("production demo session", () => {
         artifactId: "sample-artifact", reviewId: "sample-review", revisionId: "sample-revision", rootGraphHash: "a".repeat(64) } },
       selection: { mode: "document" }, inputs: { mode: "current" },
       target: { kind: "existing", deliverableId: "sample-deliverable" },
-    })).toThrow("서버의 저장 원고 검증이 필요합니다");
+    })).toThrow("서버의 저장 원고 검증이 필요해요");
     expect(productionDemoAdapter.create()).toBe(original);
     expect(JSON.stringify(original)).toBe(before);
   });

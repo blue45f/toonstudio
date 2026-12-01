@@ -336,13 +336,13 @@ export const TEAM_DIVISION_PRESETS: Readonly<Record<TeamDivisionPresetId, TeamDi
     id: "solo-plus-bg",
     labelKo: "1~2인 미니 (메인 + 배경)",
     labelEn: "1–2 Mini (Lead + BG)",
-    summaryKo: "메인 작가가 콘티·선화·채색·식자를 겸임하고 3D 배경 파트너만 10_BG_3D 폴더로 격리합니다.",
+    summaryKo: "메인 작가가 콘티, 선화, 채색, 식자를 겸임하고 3D 배경 파트너만 10_BG_3D 폴더로 격리해요.",
     summaryEn: "Main author owns story-to-finish while isolating the 3D BG partner to 10_BG_3D.",
     headcountRange: "1–2",
     seats: [
       {
         seatId: "seat-main-author",
-        seatNameKo: "메인 작가 (연출·작화·마감)",
+        seatNameKo: "메인 작가 (연출, 작화, 마감)",
         seatNameEn: "Main Author (All-in-One)",
         assignedRoles: [
           "pd",
@@ -367,7 +367,7 @@ export const TEAM_DIVISION_PRESETS: Readonly<Record<TeamDivisionPresetId, TeamDi
     id: "duo-line-color",
     labelKo: "3~5인 소팀 (선화 + 채색 + 배경)",
     labelEn: "3–5 Small Team (Line + Color + BG)",
-    summaryKo: "글/콘티/선화 리드, 채색/후보정 리드, 3D 배경 전담 3축으로 중복 수정을 막습니다.",
+    summaryKo: "글/콘티/선화 리드, 채색/후보정 리드, 3D 배경 전담 3축으로 중복 수정을 막아요.",
     summaryEn: "Splits work across Story/Line Lead, Color/Finish Lead, and 3D BG Specialist.",
     headcountRange: "3–5",
     seats: [
@@ -395,7 +395,7 @@ export const TEAM_DIVISION_PRESETS: Readonly<Record<TeamDivisionPresetId, TeamDi
     id: "studio-9-role",
     labelKo: "9직군 산업형 스튜디오",
     labelEn: "9-Role Industrial Studio",
-    summaryKo: "9개 전담 직군과 8개 레이어 폴더를 1:1 권한 경계로 분리해 병렬 생산합니다.",
+    summaryKo: "9개 전담 직군과 8개 레이어 폴더를 1:1 권한 경계로 분리해 병렬 생산해요.",
     summaryEn: "Full 9-role studio isolation across 8 standardized layer folders for parallel output.",
     headcountRange: "6–15+",
     seats: DIVISION_ROLE_IDS.map((roleId) => ({
@@ -438,7 +438,7 @@ export function evaluateLayerWriteGuard(input: LayerWriteGuardInput): LayerGuard
       effectiveLevel: "none",
       grantingRole: null,
       blockedBySliceLock: false,
-      reasonKo: `${folderMeta.labelKo} 접근 차단: 배정된 직군이 없습니다.`,
+      reasonKo: `${folderMeta.labelKo} 접근 차단: 배정된 직군이 없어요.`,
       reasonEn: `Access denied to ${folderMeta.labelEn}: no assigned role.`,
     };
   }
@@ -453,7 +453,7 @@ export function evaluateLayerWriteGuard(input: LayerWriteGuardInput): LayerGuard
         effectiveLevel: level,
         grantingRole,
         blockedBySliceLock: true,
-        reasonKo: `타 작업자 슬라이스 잠금으로 ${folderMeta.labelKo} 쓰기가 차단되었습니다${holderSuffixKo}.`,
+        reasonKo: `타 작업자 슬라이스 잠금으로 ${folderMeta.labelKo} 쓰기가 차단됐어요${holderSuffixKo}.`,
         reasonEn: `Write to ${folderMeta.labelEn} is blocked by another holder's slice lease${holderSuffixEn}.`,
       };
     }
@@ -480,7 +480,7 @@ export function evaluateLayerWriteGuard(input: LayerWriteGuardInput): LayerGuard
     effectiveLevel: level,
     grantingRole,
     blockedBySliceLock: false,
-    reasonKo: `${folderMeta.labelKo} ${input.operation} 차단: 현재 최고 권한은 ${level}입니다 (담당 직군: ${DIVISION_ROLE_METADATA[folderMeta.ownerRole].shortKo}).`,
+    reasonKo: `${folderMeta.labelKo} ${input.operation} 차단: 지금 가진 최고 권한이 ${level} 수준이에요(담당 직군: ${DIVISION_ROLE_METADATA[folderMeta.ownerRole].shortKo}).`,
     reasonEn: `Blocked ${input.operation} on ${folderMeta.labelEn}: current access is ${level} (owner: ${DIVISION_ROLE_METADATA[folderMeta.ownerRole].shortEn}).`,
   };
 }

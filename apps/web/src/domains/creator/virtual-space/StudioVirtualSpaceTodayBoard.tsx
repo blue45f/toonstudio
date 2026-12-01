@@ -180,7 +180,7 @@ export function StudioVirtualSpaceTodayBoard({
             <Route size={14} aria-hidden />{destinationLabel}
           </button>
         </article>;
-      }) : <p>{bt("열린 작업이 없습니다.", "No open tasks.")}</p>}</div>
+      }) : <p>{bt("열린 작업이 없어요.", "No open tasks.")}</p>}</div>
       {calendar.length ? <><h3>{bt("다가오는 일정", "Upcoming")}</h3><div className="studio-vspace-today-list">{calendar.map((event) => <article key={event.key}><div><strong>{event.title}</strong><small>{when(event.startsAt, locale)}–{when(event.endsAt, locale)}</small></div><a href={event.url}>{bt("열기", "Open")}</a></article>)}</div></> : null}
       <footer>
         <Link href={`/production/projects/${encodeURIComponent(aggregate.projectId)}/schedule`}>{bt("전체 일정", "Full schedule")}</Link>

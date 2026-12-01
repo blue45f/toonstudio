@@ -258,7 +258,7 @@ export function StudioUploadPublish({ workId: routeWorkId }: StudioUploadPublish
           return;
         }
         setHydrationStatus("error");
-        setHydrationError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.upload.workLoadFailed", "작품을 불러오지 못했습니다."));
+        setHydrationError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.upload.workLoadFailed", "작품을 불러오지 못했어요."));
       });
     return () => controller.abort();
   }, [authUserId, hydrationAttempt, workId]);
@@ -321,7 +321,7 @@ export function StudioUploadPublish({ workId: routeWorkId }: StudioUploadPublish
         ) {
           return;
         }
-        failClosed(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.upload.permissionRecheckFailed", "공동 문서 권한을 다시 확인하지 못했습니다. 작품을 다시 불러와 주세요."));
+        failClosed(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.upload.permissionRecheckFailed", "공동 문서 권한을 다시 확인하지 못했어요. 작품을 다시 불러와 주세요."));
       }
     };
 
@@ -397,7 +397,7 @@ export function StudioUploadPublish({ workId: routeWorkId }: StudioUploadPublish
     try {
       assertStudioUploadSourceBatch(files);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.upload.imageSizeCheckFailed", "이미지 원본 크기를 확인하지 못했습니다."));
+      setError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.upload.imageSizeCheckFailed", "이미지 원본 크기를 확인하지 못했어요."));
       return;
     }
     setLoadingFiles(true);
@@ -438,7 +438,7 @@ export function StudioUploadPublish({ workId: routeWorkId }: StudioUploadPublish
       }
     } catch (err) {
       if (isFileScopeCurrent()) {
-        setError(err instanceof Error ? err.message : frozenStatus2Text("studio.frozenStatus2.upload.imageLoadFailed", "이미지를 불러오지 못했습니다."));
+        setError(err instanceof Error ? err.message : frozenStatus2Text("studio.frozenStatus2.upload.imageLoadFailed", "이미지를 불러오지 못했어요."));
       }
     } finally {
       if (isFileScopeCurrent()) setLoadingFiles(false);
@@ -489,11 +489,11 @@ export function StudioUploadPublish({ workId: routeWorkId }: StudioUploadPublish
     const sharedMetaSnapshot = sharedMeta;
     if (publishScope.workId) {
       if (!sharedMetaSnapshot || !canEditStudioUploadSharedDocument(sharedMetaSnapshot)) {
-        recordSaveFailure(frozenStatus2Text("studio.frozenStatus2.upload.cannotSaveShared", "현재 역할은 공동 원고를 저장할 수 없습니다."), publishScope);
+        recordSaveFailure(frozenStatus2Text("studio.frozenStatus2.upload.cannotSaveShared", "현재 역할은 공동 원고를 저장할 수 없어요."), publishScope);
         return;
       }
       if (status === "published" && !canPublishStudioUploadSharedDocument(sharedMetaSnapshot)) {
-        recordSaveFailure(frozenStatus2Text("studio.frozenStatus2.upload.ownerOnlyStatus", "작품 게시 상태는 소유자만 변경할 수 있습니다."), publishScope);
+        recordSaveFailure(frozenStatus2Text("studio.frozenStatus2.upload.ownerOnlyStatus", "작품 게시 상태는 소유자만 변경할 수 있어요."), publishScope);
         return;
       }
     }
@@ -586,10 +586,10 @@ export function StudioUploadPublish({ workId: routeWorkId }: StudioUploadPublish
             );
             assertStudioUploadSharedMetaUnchanged(sharedMetaSnapshot, fresh);
             if (!canEditStudioUploadSharedDocument(fresh)) {
-              throw new Error(frozenStatus2Text("studio.frozenStatus2.upload.permissionChanged", "공동 문서 편집 권한이 변경되었습니다."));
+              throw new Error(frozenStatus2Text("studio.frozenStatus2.upload.permissionChanged", "공동 문서 편집 권한이 변경됐어요."));
             }
             if (status === "published" && !canPublishStudioUploadSharedDocument(fresh)) {
-              throw new Error(frozenStatus2Text("studio.frozenStatus2.upload.ownerOnlyStatus", "작품 게시 상태는 소유자만 변경할 수 있습니다."));
+              throw new Error(frozenStatus2Text("studio.frozenStatus2.upload.ownerOnlyStatus", "작품 게시 상태는 소유자만 변경할 수 있어요."));
             }
             const patch = {
               baseRevision,
@@ -663,7 +663,7 @@ export function StudioUploadPublish({ workId: routeWorkId }: StudioUploadPublish
         if (sharedMetaSnapshot.role === "owner" && status === "published") {
           navigate(creatorWorkHref(saved.workId));
         } else {
-          setSuccessMessage(frozenStatus2Text("studio.frozenStatus2.upload.sharedSaved", { revision: saved.revision ?? sharedMetaSnapshot.revision }, "공동 변경사항을 revision {revision}로 저장했습니다."));
+          setSuccessMessage(frozenStatus2Text("studio.frozenStatus2.upload.sharedSaved", { revision: saved.revision ?? sharedMetaSnapshot.revision }, "공동 변경사항을 revision {revision}로 저장했어요."));
         }
       } else {
         navigate(creatorWorkHref(saved.workId));
@@ -688,7 +688,7 @@ export function StudioUploadPublish({ workId: routeWorkId }: StudioUploadPublish
           setHydratedScope(null);
           setSharedMeta(null);
           setHydrationStatus("error");
-          setHydrationError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.upload.sharedPermissionOrVersion", "공동 문서 권한 또는 버전이 변경되었습니다. 다시 불러와 주세요."));
+          setHydrationError(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.upload.sharedPermissionOrVersion", "공동 문서 권한 또는 버전이 변경됐어요. 다시 불러와 주세요."));
           setError(null);
         } else {
           recordSaveFailure(cause instanceof Error ? cause.message : frozenStatus2Text("studio.frozenStatus2.upload.publishFailed", "게시에 실패했어요."), publishScope);
@@ -794,7 +794,7 @@ export function StudioUploadPublish({ workId: routeWorkId }: StudioUploadPublish
             {hydrationError ?? frozenStatus2Text("studio.frozenStatus2.upload.reloadFallback", "작품을 다시 불러와 주세요.")}
           </p>
           {dirty && (
-            <p className="mt-2 text-xs leading-relaxed text-warn">{frozenStatus2Text("studio.frozenStatus2.upload.unsavedPreserved", "화면의 미저장 변경은 보존되어 있습니다. 다시 불러오면 서버 원고로 교체됩니다.")}</p>
+            <p className="mt-2 text-xs leading-relaxed text-warn">{frozenStatus2Text("studio.frozenStatus2.upload.unsavedPreserved", "화면의 미저장 변경은 보존되어 있어요. 다시 불러오면 서버 원고로 교체돼요.")}</p>
           )}
           <button
             className={buttonClass({

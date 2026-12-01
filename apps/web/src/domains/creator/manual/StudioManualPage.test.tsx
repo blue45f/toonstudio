@@ -43,7 +43,7 @@ describe("StudioManualPage", () => {
     expect(within(results).getAllByText("지우개", { selector: "mark" }).length).toBeGreaterThan(0);
 
     fireEvent.change(search, { target: { value: "존재하지않는기능" } });
-    expect(screen.getByRole("heading", { name: "검색 결과가 없습니다" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "검색 결과가 없어요" })).toBeTruthy();
     fireEvent.click(within(screen.getByRole("region", { name: "검색 결과" })).getByRole("button", { name: "OST" }));
     expect(search).toHaveProperty("value", "OST");
     const hrefs = within(screen.getByRole("region", { name: "검색 결과" })).getAllByRole("link").map((link) => link.getAttribute("href"));
@@ -136,7 +136,7 @@ describe("StudioManualPage", () => {
 
   it("explains unknown article addresses", () => {
     renderManual("/studio/manual/not-a-document");
-    expect(screen.getByRole("heading", { level: 1, name: "문서를 찾을 수 없습니다" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "문서를 찾을 수 없어요" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "매뉴얼 홈으로 돌아가기" }).getAttribute("href")).toBe("/studio/manual");
   });
 });

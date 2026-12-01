@@ -87,7 +87,7 @@ describe("워드로브 카탈로그", () => {
       const item = wardrobeItemById(itemId);
       expect(item?.geometrySource).toBe("xpbd-skirt-v1");
       expect(item?.hint).toContain("신체");
-      expect(item?.hint).toContain("자기 충돌은 아직 지원하지 않습니다");
+      expect(item?.hint).toContain("자기 충돌은 아직 지원하지 않아요");
       expect(item?.hint).not.toContain("절대 뚫리지 않");
     }
   });

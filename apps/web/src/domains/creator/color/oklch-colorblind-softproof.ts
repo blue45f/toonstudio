@@ -313,9 +313,9 @@ export function auditPaletteLuminanceContrast(
 
   let warningKo: string | null = null;
   if (!passesAllCvdReadability) {
-    warningKo = `${failedLabels.join("·")} 소프트프루프에서 인접 톤 변별력이 낮아집니다. 명도 차(ΔL)를 더 벌려 주세요.`;
+    warningKo = `${failedLabels.join("·")} 소프트프루프에서 인접 톤 변별력이 낮아져요. 명도 차(ΔL)를 더 벌려 주세요.`;
   } else if (!passesValueHierarchy) {
-    warningKo = `톤 간 명도 차(최소 ΔL ${round3(minOklchDeltaL)})가 좁습니다. 대비를 높이면 흑백·색약 가독성이 개선됩니다.`;
+    warningKo = `톤 간 명도 차(최소 ΔL ${round3(minOklchDeltaL)})가 좁아요. 대비를 높이면 흑백·색약 가독성이 개선돼요.`;
   }
 
   return {

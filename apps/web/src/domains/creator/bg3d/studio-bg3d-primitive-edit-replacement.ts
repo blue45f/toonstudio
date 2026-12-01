@@ -95,7 +95,7 @@ export function replaceStudioBg3dPrimitiveEditSource(
     const scale = validated.normalizationScale;
     const inverseScale = current.primitive.scale.map((value) => value / scale);
     if (inverseScale.some((value) => !Number.isFinite(value) || value < 0.001 || value > 1_000)) {
-      return failure("scale-out-of-range", "원본 크기를 유지하는 역배율이 장면 범위를 벗어났습니다. 크기를 잘라 교체하지 않았습니다.");
+      return failure("scale-out-of-range", "원본 크기를 유지하는 역배율이 장면 범위를 벗어났어요. 크기를 잘라 교체하지 않았어요.");
     }
     const measured = measureStudioBg3dEditReplacementAsset(asset, current.runtime.document.budgets);
     if (!measured.ok) return measured;
@@ -113,7 +113,7 @@ export function replaceStudioBg3dPrimitiveEditSource(
     const primitives = current.runtime.primitives.filter(({ id }) => id !== primitive.id);
     const customModels = [...current.runtime.customModels, model];
     if (primitives.length + customModels.length > Math.min(STUDIO_BG3D_SCENE_DOCUMENT_MAX_NODES, current.runtime.document.budgets.complexity.maxNodes)) {
-      return failure("budget-exceeded", "교체 후보가 현재 장면의 노드 예산을 초과합니다.");
+      return failure("budget-exceeded", "교체 후보가 현재 장면의 노드 예산을 초과해요.");
     }
     assertStudioBg3dModelAttachmentAdmission({ models: customModels, attachments: host.attachmentByStorageModelIdRef.current,
       candidateAttachments: [attachment], maximumAttachments: STUDIO_BG3D_SCENE_DOCUMENT_MAX_ATTACHMENTS,
@@ -129,20 +129,20 @@ export function replaceStudioBg3dPrimitiveEditSource(
       || adapted.value.diagnostics.length > 0 || new TextEncoder().encode(adapted.value.serialized).byteLength > STUDIO_BG3D_SCENE_DOCUMENT_MAX_BYTES
       || serializeStudioBg3dSceneDocument(adapted.value.document) !== adapted.value.serialized
       || !unchangedScene(current.document, adapted.value.document, primitive.id)) {
-      return failure("document-rejected", "교체 후보를 다른 장면 정보 손실 없이 저장할 수 없습니다.");
+      return failure("document-rejected", "교체 후보를 다른 장면 정보 손실 없이 저장할 수 없어요.");
     }
     const persisted = adapted.value.document.nodes.find(({ id }) => id === primitive.id);
     if (!persisted || persisted.kind !== "model" || persisted.attachmentId !== attachment.id) {
-      return failure("asset-mismatch", "교체 후보의 정본 모델 연결을 확인하지 못했습니다.");
+      return failure("asset-mismatch", "교체 후보의 정본 모델 연결을 확인하지 못했어요.");
     }
     candidate = { primitives, customModels, document: adapted.value.document };
   } catch {
-    return failure("document-rejected", "교체 후보의 모델·용량·정본 검증을 통과하지 못했습니다.");
+    return failure("document-rejected", "교체 후보의 모델, 용량, 정본 검증을 통과하지 못했어요.");
   }
   // 같은 JS 명령 안에서 마지막 scope fence를 통과한 뒤 단일 canonical revision과 단일 즉시 history를 발행한다.
   const finalSource = revalidateStudioBg3dPrimitiveEditSource(host, snapshot);
   if (!finalSource.ok) return finalSource;
-  if (finalSource.runtime !== current.runtime) return failure("source-changed", "교체 검사 중 장면 상태가 바뀌었습니다. 다시 시도하세요.");
+  if (finalSource.runtime !== current.runtime) return failure("source-changed", "교체 검사 중 장면 상태가 바뀌었어요. 다시 시도하세요.");
   const before = createStudioBg3dHistorySnapshot(current.runtime);
   host.commitImmediateHistoryTransition(candidate.primitives, candidate.customModels, candidate.document, before, {
     commandId: "studio.bg3d.primitive-edit.replace", label: "상자 원본 직접 편집", source: "menu",

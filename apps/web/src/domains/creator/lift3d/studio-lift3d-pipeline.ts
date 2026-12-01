@@ -100,7 +100,7 @@ export const STUDIO_LIFT3D_PRESETS: Readonly<Record<StudioLift3dSubject, StudioL
       symmetryStrength: 0.7,
       alphaMode: "MASK",
       label: "캐릭터",
-      hint: "배경을 지운 PNG 를 넣으면 실루엣을 앞뒤로 부풀려 닫힌 입체로 만듭니다",
+      hint: "배경을 지운 PNG 를 넣으면 실루엣을 앞뒤로 부풀려 닫힌 입체로 만들어요",
     }),
     prop: Object.freeze({
       geometryMode: "inflate",
@@ -117,7 +117,7 @@ export const STUDIO_LIFT3D_PRESETS: Readonly<Record<StudioLift3dSubject, StudioL
       symmetryStrength: 0,
       alphaMode: "MASK",
       label: "소품 · 오브젝트",
-      hint: "컵·의자·무기처럼 손에 드는 물건. 캐릭터보다 두툼하게 부풀립니다",
+      hint: "컵, 의자, 무기처럼 손에 드는 물건. 캐릭터보다 두툼하게 부풀려요",
     }),
     background: Object.freeze({
       geometryMode: "relief",
@@ -133,7 +133,7 @@ export const STUDIO_LIFT3D_PRESETS: Readonly<Record<StudioLift3dSubject, StudioL
       symmetryStrength: 0,
       alphaMode: "OPAQUE",
       label: "배경",
-      hint: "명암을 높이로 읽어 부조로 세웁니다. 카메라를 움직이면 원근이 살아납니다",
+      hint: "명암을 높이로 읽어 부조로 세워요. 카메라를 움직이면 원근이 살아나요",
     }),
   });
 
@@ -260,7 +260,7 @@ function applySymmetry(
       applied: false,
       skipped: studioLift3dWarning(
         "symmetry-skipped",
-        `좌우대칭이 뚜렷하지 않아(${Math.round(detected.score * 100)}%) 대칭 보정을 걸지 않았습니다`,
+        `좌우대칭이 뚜렷하지 않아(${Math.round(detected.score * 100)}%) 대칭 보정을 걸지 않았어요`,
       ),
     };
   }
@@ -293,7 +293,7 @@ export function liftStudioImageTo3d(
   const validated = validateStudioLift3dSource(source);
   if (!validated.ok) return validated;
   if (!(request.subject in STUDIO_LIFT3D_PRESETS)) {
-    return studioLift3dFailure("invalid-option", "알 수 없는 피사체 종류입니다");
+    return studioLift3dFailure("invalid-option", "알 수 없는 피사체 종류예요");
   }
   // 아래 clampStudioLift3dUnit 이 비유한 값을 0 으로 떨구므로, 걸러내지 않으면 "보정을 걸었다"고
   // 보고하면서 실제로는 아무것도 하지 않는 상태가 된다.
@@ -303,7 +303,7 @@ export function liftStudioImageTo3d(
       || request.symmetryStrength > 1)) {
     return studioLift3dFailure(
       "invalid-option",
-      "symmetryStrength 는 0..1 사이의 유한한 값이어야 합니다",
+      "symmetryStrength 는 0..1 사이의 유한한 값이어야 해요",
     );
   }
   // NaN 은 프리셋 위상으로 조용히 흘러가고, Infinity 는 parallax 를 고른 뒤 밴드 하나로 조여져
@@ -313,7 +313,7 @@ export function liftStudioImageTo3d(
   // 값을 고치지 말고 계약을 분명히 한다.
   if (request.layerBands !== undefined
     && (!Number.isInteger(request.layerBands) || request.layerBands < 1)) {
-    return studioLift3dFailure("invalid-option", "layerBands 는 1 이상의 정수여야 합니다");
+    return studioLift3dFailure("invalid-option", "layerBands 는 1 이상의 정수여야 해요");
   }
 
   // 밴드 수는 **위상·해상도를 고르기 전에 한 번** 조인다. 원값을 그대로 쓰면 24 를 넘는 요청이
@@ -324,7 +324,7 @@ export function liftStudioImageTo3d(
   if (layerBands !== requestedBands) {
     warnings.push(studioLift3dWarning(
       "layer-bands-clamped",
-      `시차 레이어를 1~${STUDIO_LIFT3D_MAX_DEPTH_BANDS} 범위의 ${layerBands}층으로 조정했습니다`,
+      `시차 레이어를 1~${STUDIO_LIFT3D_MAX_DEPTH_BANDS} 범위의 ${layerBands}층으로 조정했어요`,
     ));
   }
   const grid = resampleStudioLift3dImage(validated.value, resolution);
@@ -339,13 +339,13 @@ export function liftStudioImageTo3d(
   if (mask.bounds === null || mask.coverage <= 0) {
     return studioLift3dFailure(
       "empty-subject",
-      "피사체를 찾지 못했습니다. 배경을 지운 PNG 를 쓰거나 마스크 방식을 바꿔 보세요",
+      "피사체를 찾지 못했어요. 배경을 지운 PNG 를 쓰거나 마스크 방식을 바꿔 보세요",
     );
   }
   if (mask.coverage < STUDIO_LIFT3D_LIMITS.minSubjectCoverage) {
     return studioLift3dFailure(
       "empty-subject",
-      "피사체가 화면에서 너무 작습니다. 원화를 잘라 확대한 뒤 다시 시도해 주세요",
+      "피사체가 화면에서 너무 작아요. 원화를 잘라 확대한 뒤 다시 시도해 주세요",
     );
   }
 
@@ -359,7 +359,7 @@ export function liftStudioImageTo3d(
   if (profile !== "relief" && depth.maxDistance < 2) {
     warnings.push(studioLift3dWarning(
       "shallow-subject",
-      "실루엣이 가늘어 두께가 거의 나오지 않습니다. 해상도를 올려 보세요",
+      "실루엣이 가늘어 두께가 거의 나오지 않아요. 해상도를 올려 보세요",
     ));
   }
 
@@ -388,7 +388,7 @@ export function liftStudioImageTo3d(
   if (topologyErrors > 0) {
     warnings.push(studioLift3dWarning(
       "non-manifold-residual",
-      `위상 경고 ${topologyErrors}건이 남았습니다. 3D 프린팅용으로 쓰려면 해상도를 낮춰 다시 만들어 보세요`,
+      `위상 경고 ${topologyErrors}건이 남았어요. 3D 프린팅용으로 쓰려면 해상도를 낮춰 다시 만들어 보세요`,
     ));
   }
   const stats = studioEditableMeshStats(geometry.mesh);

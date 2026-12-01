@@ -342,12 +342,12 @@ export function StudioCompanionAssistantDisplay({
     ? ""
     : sfxCopy.current.status === "copied"
       ? frozenStatus5Text("studio.frozenStatus5.assistant.sfxCopied", { text: copyText }, "“{text}” 복사됨")
-      : frozenStatus5Text("studio.frozenStatus5.assistant.sfxCopyFailed", { text: copyText }, "“{text}” 복사 실패 — 브라우저가 클립보드를 막았습니다");
+      : frozenStatus5Text("studio.frozenStatus5.assistant.sfxCopyFailed", { text: copyText }, "브라우저가 클립보드를 막아서 “{text}”을(를) 복사하지 못했어요");
   const insertFeedbackMessage = insertFeedback === null
     ? ""
     : insertFeedback.kind === "inserted"
-      ? frozenStatus5Text("studio.frozenStatus5.assistant.inserted", { text: insertFeedback.text }, "“{text}”을 캔버스에 삽입했습니다")
-      : frozenStatus5Text("studio.frozenStatus5.assistant.insertFailed", { text: insertFeedback.text }, "“{text}” 삽입에 실패했습니다");
+      ? frozenStatus5Text("studio.frozenStatus5.assistant.inserted", { text: insertFeedback.text }, "“{text}”을 캔버스에 삽입했어요")
+      : frozenStatus5Text("studio.frozenStatus5.assistant.insertFailed", { text: insertFeedback.text }, "“{text}” 삽입에 실패했어요");
 
   const colorAssistant = useMemo(() => new WebtoonColorHarmonyAssistant(), []);
   const [selectedSkinTone, setSelectedSkinTone] = useState<SkinToneId>("warm-fair");
@@ -802,7 +802,7 @@ export function StudioCompanionAssistantDisplay({
             </div>
           ) : (
             <div className="rounded-xl border border-good/35 bg-good/10 p-2.5 text-good">
-              <p className="font-bold">{frozenStatus5Text("studio.frozenStatus5.assistant.noWarnings", "현재 입력에서는 긴 공백·과밀 경고가 없습니다.")}</p>
+              <p className="font-bold">{frozenStatus5Text("studio.frozenStatus5.assistant.noWarnings", "현재 입력에서는 긴 공백·과밀 경고가 없어요.")}</p>
             </div>
           )}
 
@@ -883,7 +883,7 @@ export function StudioCompanionAssistantDisplay({
           {filteredSfx.length === 0 ? (
             <StudioEmptyState
               icon={<Search className="size-5" aria-hidden />}
-              title={frozenStatus5Text("studio.frozenStatus5.assistant.sfxSearchEmpty", "검색 결과가 없습니다")}
+              title={frozenStatus5Text("studio.frozenStatus5.assistant.sfxSearchEmpty", "검색 결과가 없어요")}
               description="다른 낱말이나 태그로 찾아보세요. 예: 쿵, 심장, 번개, 문, 폭발."
               action={
                 sfxIsFiltered ? (
@@ -1122,8 +1122,8 @@ export function StudioCompanionAssistantDisplay({
             <p role="status" aria-live="polite" className="mt-1 min-h-3 text-[0.6rem] font-semibold text-good">
               {colorCopy.current
                 ? colorCopy.current.status === "copied"
-                  ? frozenStatus5Text("studio.frozenStatus5.assistant.colorCopied", "색상 코드를 복사했습니다")
-                  : frozenStatus5Text("studio.frozenStatus5.assistant.colorCopyFailed", "색상 코드 복사에 실패했습니다")
+                  ? frozenStatus5Text("studio.frozenStatus5.assistant.colorCopied", "색상 코드를 복사했어요")
+                  : frozenStatus5Text("studio.frozenStatus5.assistant.colorCopyFailed", "색상 코드 복사에 실패했어요")
                 : ""}
             </p>
           </div>

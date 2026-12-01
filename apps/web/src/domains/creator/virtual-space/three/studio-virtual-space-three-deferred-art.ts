@@ -7,7 +7,7 @@ export interface StudioThreeDeferredArtLoader {
   readonly load: (onAssetError?: (url: string) => void, loadTexture?: StudioThreeArtTextureLoader, signal?: AbortSignal) => Promise<void>;
   readonly dispose: () => void;
 }
-const cancelled = () => new DOMException("3D 표면 아트 준비가 취소됐습니다.", "AbortError");
+const cancelled = () => new DOMException("3D 표면 아트 준비가 취소됐어요.", "AbortError");
 
 /** 모든 아트가 준비된 뒤만 성공한다. 기본 TextureLoader의 늦은 응답도 이 소유권 안에서 해제한다. */
 export function createStudioThreeDeferredArtLoader(murals: readonly StudioThreeMural[]): StudioThreeDeferredArtLoader {
@@ -37,7 +37,7 @@ export function createStudioThreeDeferredArtLoader(murals: readonly StudioThreeM
       if (disposed || signal?.aborted) return Promise.reject(cancelled());
       if (promise) return promise;
       if (murals.length === 0) { promise = Promise.resolve(); return promise; }
-      if (!loadTexture && typeof document === "undefined") return Promise.reject(new Error("3D 표면 아트를 읽을 이미지 로더가 없습니다."));
+      if (!loadTexture && typeof document === "undefined") return Promise.reject(new Error("3D 표면 아트를 읽을 이미지 로더가 없어요."));
       const load: StudioThreeArtTextureLoader = loadTexture ?? ((url: string) => new THREE.TextureLoader().loadAsync(url));
       promise = new Promise<void>((resolve, reject) => {
         let settled = false;
@@ -77,9 +77,9 @@ export function createStudioThreeDeferredArtLoader(murals: readonly StudioThreeM
             }).catch((error: unknown) => {
               if (inactive || disposed) return;
               mural.group.userData.assetState = "error";
-              let failure = error instanceof Error ? error : new Error("3D 표면 아트를 읽지 못했습니다.");
+              let failure = error instanceof Error ? error : new Error("3D 표면 아트를 읽지 못했어요.");
               try { onAssetError?.(mural.url); }
-              catch (reportError) { failure = new Error("3D 표면 아트 오류를 알리지 못했습니다.", { cause: reportError }); }
+              catch (reportError) { failure = new Error("3D 표면 아트 오류를 알리지 못했어요.", { cause: reportError }); }
               fail(failure);
             });
           }

@@ -209,7 +209,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
     const generation = vrmCreativeMutationGenerationRef.current + 1;
     vrmCreativeMutationGenerationRef.current = generation;
     setVrmCreativePersistenceStatus("saving");
-    setVrmCreativePersistenceMessage(creatorStorageText("이 기기에 저장하는 중입니다.", "Saving on this device…"));
+    setVrmCreativePersistenceMessage(creatorStorageText("이 기기에 저장하는 중이에요.", "Saving on this device…"));
     const persisted = vrmCreativeMutationTailRef.current
       .catch(() => undefined)
       .then(operation);
@@ -222,7 +222,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
       if (vrmCreativeDirtyAuthoritiesRef.current.size > 0) {
         setVrmCreativePersistenceStatus("memory");
         setVrmCreativePersistenceMessage(
-          creatorStorageText("일부 변경은 현재 탭에만 유지됩니다. 새로고침하면 사라질 수 있어요. 저장 공간을 확인한 뒤 다시 저장해 주세요.", "Some changes remain in this tab only and may be lost on refresh. Check device storage and save again."),
+          creatorStorageText("일부 변경은 현재 탭에만 유지돼요. 새로고침하면 사라질 수 있어요. 저장 공간을 확인한 뒤 다시 저장해 주세요.", "Some changes remain in this tab only and may be lost on refresh. Check device storage and save again."),
         );
         return;
       }
@@ -235,7 +235,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
       }
       setVrmCreativePersistenceStatus("memory");
       setVrmCreativePersistenceMessage(
-        creatorStorageDetail(creatorStorageText("저장에 실패해 변경을 현재 탭에만 유지합니다. 새로고침하면 사라집니다. 저장 공간을 확인한 뒤 다시 저장해 주세요.", "Saving failed. Changes remain in this tab only and will be lost on refresh. Check device storage and save again."), caughtError),
+        creatorStorageDetail(creatorStorageText("저장에 실패해 변경을 현재 탭에만 유지해요. 새로고침하면 사라져요. 저장 공간을 확인한 뒤 다시 저장해 주세요.", "Saving failed. Changes remain in this tab only and will be lost on refresh. Check device storage and save again."), caughtError),
       );
     });
     return persisted.then(() => true, () => false);
@@ -269,7 +269,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
     enqueueVrmCreativePersistence(
       "poses",
       () => creativeRepository.saveCustomPoses(next),
-      creatorStorageText("“{name}” 포즈를 이 기기에 저장했습니다.", "Saved pose “{name}” on this device.", { name: canonicalLabel }),
+      creatorStorageText("“{name}” 포즈를 이 기기에 저장했어요.", "Saved pose “{name}” on this device.", { name: canonicalLabel }),
     );
   }
 
@@ -286,7 +286,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
       enqueueVrmCreativePersistence(
         "poses",
         () => creativeRepository.saveCustomPoses(next),
-        creatorStorageText("포즈 삭제를 이 기기에 저장했습니다.", "Saved the pose deletion on this device."),
+        creatorStorageText("포즈 삭제를 이 기기에 저장했어요.", "Saved the pose deletion on this device."),
       );
       if (activePoseId === id) {
         setActivePoseId("default");
@@ -445,7 +445,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
     return enqueueVrmCreativePersistence(
       "full-states",
       () => creativeRepository.saveFullStates(next),
-      creatorStorageText("“{name}” 설정을 이 기기에 저장했습니다.", "Saved settings “{name}” on this device.", { name }),
+      creatorStorageText("“{name}” 설정을 이 기기에 저장했어요.", "Saved settings “{name}” on this device.", { name }),
     );
     setFullStateName("");
   }
@@ -459,7 +459,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
     enqueueVrmCreativePersistence(
       "full-states",
       () => creativeRepository.saveFullStates(next),
-      creatorStorageText("“{name}” 설정 삭제를 이 기기에 저장했습니다.", "Saved deletion of settings “{name}” on this device.", { name }),
+      creatorStorageText("“{name}” 설정 삭제를 이 기기에 저장했어요.", "Saved deletion of settings “{name}” on this device.", { name }),
     );
   }
   function commitFullStateRestore(
@@ -471,7 +471,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
       forceInvalidate: true,
       restoreBaseline: false,
       status: jointHandleInteracting || jointIkTransactionRef.current
-        ? "진행 중인 IK 이동을 취소하고 전체 포즈 상태를 복원했습니다."
+        ? "진행 중인 IK 이동을 취소하고 전체 포즈 상태를 복원했어요."
         : undefined,
     });
     pendingPersistentIkCommandRef.current = null;
@@ -531,9 +531,9 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
           ) {
             setProportionRigStatus("reload-required");
             setProportionRigMessage(
-              "직전 포즈와 의상 기준을 안전하게 복구하지 못했습니다. 캐릭터를 다시 불러와 주세요.",
+              "직전 포즈와 의상 기준을 안전하게 복구하지 못했어요. 캐릭터를 다시 불러와 주세요.",
             );
-            setError("체형 복원 중 직전 화면 상태까지 되돌리지 못했습니다. 캐릭터를 다시 불러와 주세요.");
+            setError("체형 복원 중 직전 화면 상태까지 되돌리지 못했어요. 캐릭터를 다시 불러와 주세요.");
             return false;
           }
           setWardrobeMetrics(measurements.wardrobe);
@@ -542,8 +542,8 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
         }
         setError(
           requiresProportionRuntime && !hadProportionRuntime
-            ? "이 VRM에서는 저장된 관절 비율을 안전하게 재생할 수 없어 복원을 중단했습니다."
-            : "저장된 체형을 안전하게 복원하지 못해 직전 상태를 유지했습니다.",
+            ? "이 VRM에서는 저장된 관절 비율을 안전하게 재생할 수 없어 복원을 중단했어요."
+            : "저장된 체형을 안전하게 복원하지 못해 직전 상태를 유지했어요.",
         );
         return false;
       }
@@ -654,7 +654,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
     vrmRef,
     setActivePoseId,
     setCustomColors,
-    noticeFn: (noticeKey: string) => notify?.(t(noticeKey, "이 포즈 에셋에는 3D 설정 정보가 포함되어 있지 않습니다."), "error"),
+    noticeFn: (noticeKey: string) => notify?.(t(noticeKey, "이 포즈 소재에는 3D 설정 정보가 포함되어 있지 않아요."), "error"),
   });
 
   function handleLoadFullLocal(name: string) {
@@ -714,7 +714,7 @@ export function useStudioVrmPoserPoseLibrary(h: StudioVrmPoserHost): void {
             enqueueVrmCreativePersistence(
               "poses",
               () => creativeRepository.saveCustomPoses(next),
-              creatorStorageText("포즈 {count}개를 이 기기에 저장했습니다.", "Saved {count} poses on this device.", { count: imported.length }),
+              creatorStorageText("포즈 {count}개를 이 기기에 저장했어요.", "Saved {count} poses on this device.", { count: imported.length }),
             );
           })().catch((caughtError: unknown) => {
             notify?.(caughtError instanceof Error

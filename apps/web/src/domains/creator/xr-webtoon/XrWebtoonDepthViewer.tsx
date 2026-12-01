@@ -93,7 +93,7 @@ export function XrWebtoonDepthViewer({
           </h2>
           <p style={xrSubtitleStyle}>
             {t(
-              "배경·인물·말풍선을 서로 다른 깊이 층에 나눠 담았습니다. 스크롤하면 층마다 따로 움직여 장면이 살아나요.",
+              "배경, 인물, 말풍선을 서로 다른 깊이 층에 나눠 담았어요. 스크롤하면 층마다 따로 움직여 장면이 살아나요.",
               "Background, characters and speech bubbles live on separate depth layers. They drift apart as you scroll, bringing the scene alive.",
             )}
           </p>
@@ -105,7 +105,7 @@ export function XrWebtoonDepthViewer({
               <span aria-hidden style={{ fontSize: 20 }}>🖼️</span>
               <span>
                 {t(
-                  "보여줄 컷이 없어요. 컷을 추가하면 여기에 깊이 층으로 나뉘어 표시됩니다.",
+                  "보여줄 컷이 없어요. 컷을 추가하면 여기에 깊이 층으로 나뉘어 표시돼요.",
                   "No cuts yet. Add cuts and they'll appear here, split into depth layers.",
                 )}
               </span>

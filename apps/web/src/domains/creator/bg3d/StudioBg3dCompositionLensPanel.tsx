@@ -23,8 +23,8 @@ export function StudioBg3dCompositionLensPanel({ disabled = false }: { readonly 
         <h3 className="text-sm font-semibold text-fg">장면 구도와 화각</h3>
         {camera && <output className="text-xs tabular-nums text-fg-2" aria-label="현재 화각">{camera.fovDegrees.toFixed(1)}°</output>}
       </div>
-      <p className="text-xs leading-relaxed text-fg-2">현재 바라보는 지점을 중심으로 구도를 바꿉니다. 변경은 장면에 저장되며 실행 취소할 수 있습니다.</p>
-      {orthographic && <p role="status" className="rounded-lg border border-line p-3 text-xs text-fg-2">{t("studio.bg3dPanelStatus.compositionLens.orthographicFovNotice", "평행 투영에서는 화각을 바꾸지 않습니다. 카메라 · 환경에서 원근 투영을 선택하세요.")}</p>}
+      <p className="text-xs leading-relaxed text-fg-2">현재 바라보는 지점을 중심으로 구도를 바꿔요. 변경은 장면에 저장되며 실행 취소할 수 있어요.</p>
+      {orthographic && <p role="status" className="rounded-lg border border-line p-3 text-xs text-fg-2">{t("studio.bg3dPanelStatus.compositionLens.orthographicFovNotice", "평행 투영에서는 화각을 바꾸지 않아요. 카메라 · 환경에서 원근 투영을 선택하세요.")}</p>}
       <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs text-fg-2">
         <input type="checkbox" className="size-4 accent-accent" checked={preserveSubjectSize} disabled={locked || orthographic} onChange={(event) => { setPreserveSubjectSize(event.target.checked); setCompositionError(null); }} />
         피사체 크기를 유지하며 거리 조절
@@ -44,7 +44,7 @@ export function StudioBg3dCompositionLensPanel({ disabled = false }: { readonly 
         })}
       </div>
       {compositionError && <p role="alert" className="text-xs leading-relaxed text-warn">{compositionError}</p>}
-      <p className="text-[0.68rem] leading-relaxed text-fg-3">크기 유지는 초점 지점 깊이를 기준으로 합니다. 앞뒤에 떨어진 인물과 배경의 크기는 원근에 따라 달라집니다.</p>
+      <p className="text-[0.68rem] leading-relaxed text-fg-3">크기 유지는 초점 지점 깊이를 기준으로 해요. 앞뒤에 떨어진 인물과 배경의 크기는 원근에 따라 달라져요.</p>
       {runtime?.sceneSummary && <div className="grid grid-cols-2 gap-2 border-t border-line pt-3">
         <button type="button" className={cx(STUDIO_BG3D_CONTROL_BUTTON, "border-line bg-card text-fg")}
           disabled={locked || !runtime.onSetLineArtPreview} aria-pressed={runtime.sceneSummary.lineArtPreview}

@@ -76,7 +76,7 @@ export function EngineeringReferencesPage() {
   const [query, setQuery] = useState("");
   const search = normalized(query);
 
-  useDocumentTitle(bi("ToonStudio 기술 참고 자료 · 사용·평가·참고 구분", "ToonStudio technical references · Used, evaluated and inspired"));
+  useDocumentTitle(bi("ToonStudio 기술 참고 자료 · 쓴 것, 검토한 것, 참고한 것", "ToonStudio technical references · Used, evaluated and inspired"));
 
   const references = useMemo(
     () => ENGINEERING_REFERENCES.filter((reference) => {
@@ -129,7 +129,7 @@ export function EngineeringReferencesPage() {
         className="mb-8"
         points={[
           bi("설치해 쓰는 기술, 검토만 한 후보, 제품·UX에서 참고한 것, 대안으로 남긴 것을 같은 말로 소개하지 않고 관계로 구분합니다.", "Installed technology, evaluated candidates, product or UX inspiration and alternatives are never described the same way — each entry is labelled by its relationship."),
-          bi("모든 항목에는 가져온 원칙과 과장 방지 경계, 그리고 저장소 근거(코드·테스트·문서 경로)를 함께 연결합니다.", "Every entry pairs the applied lesson and a caution boundary with repository evidence — code, test and document paths."),
+          bi("모든 항목에 가져온 원칙과 과장 방지 경계, 저장소 근거인 코드와 테스트, 문서 경로를 함께 붙입니다.", "Every entry pairs the applied lesson and a caution boundary with repository evidence — code, test and document paths."),
           bi("참고한 제품은 가져온 원칙, 실제로 적용한 패턴, 채택하지 않은 이유를 나눠 적어 비교가 동등성 주장으로 번지지 않게 합니다.", "Reference products record the lesson, the pattern actually applied and why the rest was not adopted, so a comparison never inflates into a parity claim."),
         ]}
         meta={(
@@ -181,7 +181,7 @@ export function EngineeringReferencesPage() {
           <div>
             <p className="eyebrow text-accent">USED · EVALUATED · INSPIRED · ALTERNATIVE</p>
             <h2 id="reference-map-title" className="mt-3 text-2xl font-black tracking-tight text-fg sm:text-3xl">
-              {bi("기술·제품·자료 참고 지도", "Technology, product and source-reference map")}
+              {bi("기술과 제품, 자료의 참고 지도", "Technology, product and source-reference map")}
             </h2>
           </div>
           <p className="rounded-full border border-line bg-card px-3 py-1.5 text-xs font-bold text-fg-3" role="status">

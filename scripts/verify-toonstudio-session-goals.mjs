@@ -66,14 +66,15 @@ function copyLiterals(text, path) {
   return values.join("\n");
 }
 
-const placeholderCopy = /coming soon|준비 중입니다/iu;
+const placeholderCopy = /coming soon|준비 중입니다|준비 중이에요/iu;
 for (const [code, expected] of [
-  ['const guard = /coming soon|준비 중입니다/iu;', false],
+  ['const guard = /coming soon|준비 중입니다|준비 중이에요/iu;', false],
   ['// coming soon\nconst label = "Ready";', false],
   ['const label = "coming soon";', true],
   ['const label = "coming\\u0020soon";', true],
   ['const label = `Feature ${name}: coming soon`;', true],
   ['const panel = <p>준비 중입니다</p>;', true],
+  ['const panel = <p>준비 중이에요</p>;', true],
 ]) {
   if (placeholderCopy.test(copyLiterals(code, "fixture.tsx")) !== expected) {
     fail(`copy scanner regression: ${code}`);

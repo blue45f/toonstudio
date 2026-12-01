@@ -112,10 +112,10 @@ export const DRAWING_TOOL_PROFILES: readonly DrawingToolProfile[] = [
       "WebGPU Compute · Canvas2D 커밋 권위 · Rust/WASM · Yjs CRDT",
       "WebGPU Compute, Canvas2D commit authority, Rust/WASM & Yjs CRDT",
     ),
-    platforms: t("데스크톱·태블릿·모바일 웹 (설치 없음)", "Desktop, tablet & mobile web (zero install)"),
+    platforms: t("데스크톱, 태블릿, 모바일 웹 (설치 없음)", "Desktop, tablet & mobile web (zero install)"),
     pricing: t("베타 전 기능 ₩0 (브라우저 로컬 실행 · 정식 과금 사전 고지)", "KRW 0 in beta (local browser runtime; future pricing announced ahead)"),
     standoutStrength: t(
-      "무설치 브라우저 한 탭에서 7밴드 KM 분광·유체 수채화·Watershed 자동 밑색·PatchMatch·만화 식자·Yjs 협업을 통합",
+      "무설치 브라우저 한 탭에서 7밴드 KM 분광·유체 수채화·Watershed 자동 밑색, PatchMatch, 만화 식자·Yjs 협업을 통합",
       "Unifies 7-band KM spectral mixing, fluid watercolor, Watershed auto-colorize, PatchMatch, manga lettering and Yjs collab in one browser tab",
     ),
     interopSummary: t(
@@ -179,7 +179,7 @@ export const DRAWING_TOOL_PROFILES: readonly DrawingToolProfile[] = [
     id: "rebelle7",
     name: "Rebelle 7",
     shortName: "Rebelle 7",
-    engineSummary: t("실시간 유체·종이 섬유·Pigments·NanoPixel GPU 엔진", "Real-time fluid, paper fiber, Pigments & NanoPixel GPU engine"),
+    engineSummary: t("실시간 유체·종이 섬유, Pigments, NanoPixel GPU 엔진", "Real-time fluid, paper fiber, Pigments & NanoPixel GPU engine"),
     platforms: t("Windows · macOS (데스크톱 전용)", "Windows & macOS (desktop only)"),
     pricing: t("데스크톱 영구 라이선스 (Standard / Pro 분리 · 업그레이드 유료)", "Desktop perpetual license (Standard/Pro tiers; paid upgrades)"),
     standoutStrength: t(
@@ -287,7 +287,7 @@ export const COMPETITOR_ADVANTAGES: readonly CompetitorAdvantageNote[] = [
   },
   {
     toolId: "rebelle7",
-    advantageTitle: t("데스크톱 GPU 기반 실사 유체 수채·유화·종이 물성", "Desktop GPU physical watercolor, oil & paper realism"),
+    advantageTitle: t("데스크톱 GPU 기반 실사 유체 수채, 유화, 종이 물성", "Desktop GPU physical watercolor, oil & paper realism"),
     detail: t(
       "실시간 중력 기울기 물 번짐, 종이 섬유질 흡수·건조, 두터운 유화 임파스토, 금박·메탈릭 반사와 NanoPixel 초해상도 출력은 전통 회화 시뮬레이션 전용 도구로서 최상위입니다.",
       "Real-time tilted-canvas gravity diffusion, paper fiber capillary drying, thick impasto oil, metallic leaf and NanoPixel upscaling place Rebelle 7 at the top of traditional-media simulation.",
@@ -320,7 +320,7 @@ export const TOONSTUDIO_HONEST_LIMITATIONS: readonly ToonStudioLimitationNote[] 
       "Browser tabs cannot claim 32–64 GB of OS RAM or hook low-level Wintab drivers directly; huge multi-GB PSB composites and desktop 4K real-time fluid sims retain more headroom in native apps.",
     ),
     browserWebGpuEdge: t(
-      "대신 설치·업데이트·OS 제약 없이 3초 안에 열리고, Wasm64 메모리 거버너와 WebGPU 버퍼 풀·LRU 타일 예산으로 브라우저 한계 안에서 안전하게 작업하도록 설계했습니다.",
+      "대신 설치, 업데이트, OS 제약 없이 3초 안에 열리고, Wasm64 메모리 거버너와 WebGPU 버퍼 풀·LRU 타일 예산으로 브라우저 한계 안에서 안전하게 작업하도록 설계했습니다.",
       "In exchange, creators enter in 3 seconds on any OS with zero install, protected by a Wasm64 memory governor, WebGPU buffer pooling and LRU tile frame budgets.",
     ),
     repoPaths: [
@@ -332,7 +332,7 @@ export const TOONSTUDIO_HONEST_LIMITATIONS: readonly ToonStudioLimitationNote[] 
     id: "webgpu-primary-transition",
     area: t("WebGPU 1차 커밋 레인 전면 전환 진행 중", "Primary WebGPU commit lane transition in progress"),
     honestLimit: t(
-      "7밴드 KM 분광·유체 수채화·스크린톤·JFA·Lanczos3 WGSL 컴퓨트 셰이더와 CPU 동등 엔진은 구현되어 있으나, 기본 캔버스 커밋 권위는 기기 호환 안전을 위해 fail-visible Canvas2D를 유지하며 단계 전환 중입니다.",
+      "7밴드 KM 분광·유체 수채화, 스크린톤, JFA, Lanczos3 WGSL 컴퓨트 셰이더와 CPU 동등 엔진은 구현되어 있으나, 기본 캔버스 커밋 권위는 기기 호환 안전을 위해 fail-visible Canvas2D를 유지하며 단계 전환 중입니다.",
       "7-band KM spectral, fluid watercolor, screentone, JFA and Lanczos3 WGSL compute kernels plus CPU parity paths are implemented, while fail-visible Canvas2D remains the primary commit authority during cross-GPU rollout.",
     ),
     browserWebGpuEdge: t(

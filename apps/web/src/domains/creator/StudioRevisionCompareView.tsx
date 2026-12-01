@@ -464,7 +464,7 @@ export function StudioRevisionCompareView({
           ) : (
             <div className="flex items-center gap-2">
               <p className="min-w-0 flex-1 text-xs leading-relaxed text-fg-3">
-                {restoreMeaningful ? `복원하면 현재 서버·편집 상태와 다른 버전이 새 기록으로 남습니다.` : r5CreatorStatusText("r5cat1.creator.revisionCompare.noChangeOnRestore", "복원해도 서버와 편집 내용은 달라지지 않습니다.")}
+                {restoreMeaningful ? `복원하면 현재 서버·편집 상태와 다른 버전이 새 기록으로 남습니다.` : r5CreatorStatusText("r5cat1.creator.revisionCompare.noChangeOnRestore", "복원해도 서버와 편집 내용은 달라지지 않아요.")}
               </p>
               <button
                 ref={requestRestoreRef}

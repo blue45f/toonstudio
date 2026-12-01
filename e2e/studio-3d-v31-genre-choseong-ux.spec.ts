@@ -107,7 +107,7 @@ test.describe("Studio 3D V30~V31 장르 확장 · 세부 히어로 소품 · 초
     const stats = panel.locator('[data-studio-hybrid-dcc-stats="true"]');
     await expect(stats).toHaveAttribute("data-assets", "1");
 
-    const searchInput = page.getByLabel("CC0 에셋 서랍 초성·키워드 통합 검색");
+    const searchInput = page.getByLabel("CC0 소재 서랍 초성·키워드 통합 검색");
     await expect(searchInput).toBeVisible();
 
     // 1. V31 학원물 사물함 초성("ㅅㅁㅎ") 검색 및 실제 수밀 GLB 네트워크 로드·임포트 검증

@@ -341,7 +341,7 @@ export function submitWebtoonTicketForPdReview(
     createdAt: submittedAt,
     channels,
     acknowledged: false,
-    message: `[자동 검수 알림] ${input.workerName} 담당자가 '${target.title}' (${target.issueKey}) 작업을 완료하고 ShotGrid 버전 ${versionCode}을(를) 제출했습니다. ${target.reporterPdName} PD님의 검수가 필요합니다.`,
+    message: `[자동 검수 알림] ${input.workerName} 담당자가 '${target.title}' (${target.issueKey}) 작업을 완료하고 ShotGrid 버전 ${versionCode}을(를) 제출했어요. ${target.reporterPdName} PD님의 검수가 필요해요.`,
   };
 
   const nextTickets = tickets.map((item) =>
@@ -397,7 +397,7 @@ export function reviewWebtoonTicketByPd(
           ? {
               ...item,
               status: "RETAKE_REQUESTED",
-              retakeReason: input.retakeReason?.trim() || "수정 전·후 비교 결과 보완이 필요합니다.",
+              retakeReason: input.retakeReason?.trim() || "수정 전·후 비교 결과 보완이 필요해요.",
             }
           : item,
       ),
@@ -667,6 +667,6 @@ export const INITIAL_PD_NOTIFICATIONS: readonly PdReviewAutoNotification[] = [
     channels: ["in-app", "push", "webhook"],
     acknowledged: true,
     message:
-      "[자동 검수 알림] 정선우 (메인 선화) 담당자가 '화산귀환 48화 선화·펜터치 요청' (HSGH-4801) 작업을 완료하고 ShotGrid 버전 v002을(를) 제출했습니다. 김현준 메인 PD님의 검수가 필요합니다.",
+      "[자동 검수 알림] 정선우 (메인 선화) 담당자가 '화산귀환 48화 선화·펜터치 요청' (HSGH-4801) 작업을 완료하고 ShotGrid 버전 v002을(를) 제출했어요. 김현준 메인 PD님의 검수가 필요해요.",
   },
 ];

@@ -19,7 +19,7 @@ export function paintStudioOilRibbonCarrierIncremental(
     void import("./studio-oil-ribbon-incremental-paint").then((module) => {
       incrementalPainter = module.paintStudioOilRibbonCarrierIncremental;
     }).catch((error: unknown) => {
-      console.warn("유화 증분 캐시를 불러오지 못해 동일 정본 painter를 유지합니다.", error);
+      console.warn("유화 증분 캐시를 불러오지 못해 동일 정본 painter를 유지해요.", error);
     });
   }
   return incrementalPainter

@@ -33,7 +33,7 @@ describe("StudioHybridDccRouteGate", () => {
     const view = render(
       <StudioHybridDccRouteGate
         detail="권한과 원고를 확인한 뒤 편집기를 엽니다."
-        label="3D 작업 권한을 확인하는 중입니다."
+        label="3D 작업 권한을 확인하는 중이에요."
         onClose={onClose}
         returnFocus={canvasButton}
       />,

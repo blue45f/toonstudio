@@ -63,8 +63,8 @@ export function StudioVirtualSpaceLiveAnnotationPanel({ liveP2p, ...fallbackProp
     <header>
       <div><Crosshair size={17} aria-hidden /><h2>{bt("공유 화면 라이브 주석", "Live shared-screen annotation")}</h2></div>
       <p>{useLiveP2p
-        ? bt("팀원 실시간 공유 보드에 연결되어 펜·메모가 바로 동기화됩니다.", "Connected to the live shared board — pen strokes and notes sync immediately.")
-        : bt("현재 회의의 펜·메모는 참여 중인 팀원과 바로 공유합니다. 검수 기록으로 남겨야 할 의견은 고정 검수본에서 별도로 게시하세요.", "Share pen strokes and notes live during this meeting. Publish durable feedback separately against the pinned review snapshot.")}</p>
+        ? bt("팀원 실시간 공유 보드에 연결되어 펜·메모가 바로 동기화돼요.", "Connected to the live shared board — pen strokes and notes sync immediately.")
+        : bt("현재 회의의 펜·메모는 참여 중인 팀원과 바로 공유해요. 검수 기록으로 남겨야 할 의견은 고정 검수본에서 별도로 게시하세요.", "Share pen strokes and notes live during this meeting. Publish durable feedback separately against the pinned review snapshot.")}</p>
       {useLiveP2p ? (
         <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-accent">
           <Radio size={13} aria-hidden />
@@ -77,6 +77,6 @@ export function StudioVirtualSpaceLiveAnnotationPanel({ liveP2p, ...fallbackProp
       <button type="button" className="min-h-11" aria-pressed={mode === "note"} onClick={() => setMode("note")}><MessageSquareText size={14} aria-hidden />{bt("메모", "Note")}</button>
     </div>
     <StudioVirtualSpaceP2pBoard {...boardProps} tool={mode} />
-    <p className="studio-vspace-annotation-durable"><Save size={14} aria-hidden />{bt("영구 의견은 검수 패널에서 버전·컷·담당자·기한과 함께 저장됩니다.", "Durable comments are saved in Review with version, cut, assignee and due date.")}</p>
+    <p className="studio-vspace-annotation-durable"><Save size={14} aria-hidden />{bt("영구 의견은 검수 패널에서 버전, 컷, 담당자, 기한과 함께 저장돼요.", "Durable comments are saved in Review with version, cut, assignee and due date.")}</p>
   </section>;
 }

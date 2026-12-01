@@ -222,8 +222,8 @@ export function StudioStoryDevelopmentPanel({
     onApplyBeats(plan.beats, mode);
     setConfirmingReplace(false);
     setNotice(mode === "replace"
-      ? bt("현재 프로젝트 컷 계획을 이 변환 초안으로 교체했습니다.", "Replaced the project beat plan with this adaptation draft.")
-      : bt("현재 프로젝트 컷 계획 뒤에 변환 초안을 추가했습니다.", "Appended the adaptation draft to the project beat plan."));
+      ? bt("현재 프로젝트 컷 계획을 이 변환 초안으로 교체했어요.", "Replaced the project beat plan with this adaptation draft.")
+      : bt("현재 프로젝트 컷 계획 뒤에 변환 초안을 추가했어요.", "Appended the adaptation draft to the project beat plan."));
   };
 
   const exportWriterRoom = () => {
@@ -233,7 +233,7 @@ export function StudioStoryDevelopmentPanel({
       `${(development.title || chapter.title || "story").replace(/[^a-z0-9가-힣_-]+/giu, "-")}-writer-room.json`,
       serializeStudioWriterRoomDocument(writerRoom),
     );
-    setNotice(bt("Writer Room 호환 JSON을 내보냈습니다.", "Exported a Writer Room compatible JSON file."));
+    setNotice(bt("Writer Room 호환 JSON을 내보냈어요.", "Exported a Writer Room compatible JSON file."));
   };
 
   return (
@@ -251,7 +251,7 @@ export function StudioStoryDevelopmentPanel({
               `현재 ${currentPanelCount}컷 계획이 준비되어 있어요. 아래 대본을 고치거나 ‘이어서 그리기’로 원고를 열어 보세요.`,
               `Your current ${currentPanelCount}-panel plan is ready. Edit the script below or open the manuscript with “Continue drawing”.`,
             ) : bt("대본을 적고 아래에서 컷 계획을 만들어 보세요. ‘이어서 그리기’로 원고를 바로 열 수도 있어요.", "Write a script and create a panel plan below, or open the manuscript with “Continue drawing”.") : bt(
-              "회차 원문은 프로젝트에 보관하고, 변환 초안은 장면·비트·대사·컷 예상치로 분석합니다. 적용 전까지 기존 스토리 계획은 바뀌지 않습니다.",
+              "회차 원문은 프로젝트에 보관하고, 변환 초안은 장면·비트·대사·컷 예상치로 분석해요. 적용 전까지 기존 스토리 계획은 바뀌지 않아요.",
               "Keep chapter drafts with the project and analyze an adaptation into scenes, beats, dialogue and panel estimates. Existing story planning stays unchanged until you apply it.",
             )}
           </p>
@@ -263,7 +263,7 @@ export function StudioStoryDevelopmentPanel({
 
       {saveState === "failed" ? (
         <div role="alert" className="mt-3 rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm text-fg">
-          <p>{bt("대본을 저장하지 못했어요. 이 화면의 내용은 유지됩니다. 브라우저 저장 공간을 확인하고, 이동하기 전 대본을 복사해 두세요.", "The script could not be saved. Your text stays on this screen. Check browser storage and copy the script before leaving.")}</p>
+          <p>{bt("대본을 저장하지 못했어요. 이 화면의 내용은 유지돼요. 브라우저 저장 공간을 확인하고, 이동하기 전 대본을 복사해 두세요.", "The script could not be saved. Your text stays on this screen. Check browser storage and copy the script before leaving.")}</p>
           <button type="button" className={buttonClass({ variant: "outline", className: "mt-2" })} onClick={() => { setSaveState("saving"); setSaveRetry((value) => value + 1); }}>{bt("저장 다시 시도", "Retry saving")}</button>
         </div>
       ) : null}

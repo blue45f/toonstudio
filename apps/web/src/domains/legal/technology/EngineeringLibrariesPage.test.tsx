@@ -75,7 +75,7 @@ function patchedDependencyCount(): number {
 describe("EngineeringLibrariesPage", () => {
   it("한 장 스택·고르는 원칙·상태와 라이선스 읽는 법·읽는 법과 모든 영역을 번호 순서대로 그린다", () => {
     const { container } = renderPage();
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/무엇으로 만들었고, 왜 그것을 골랐나/u);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch(/무엇으로 만들었고, 왜 그것을 골랐는지/u);
 
     const overview = container.querySelector("#libraries-overview") as HTMLElement;
     expect(overview).toBeTruthy();

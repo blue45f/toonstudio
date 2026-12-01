@@ -82,7 +82,7 @@ export function StudioEpisodeDocumentHandoff({ projectId, documentId, search, ed
         </summary>
         <div className="max-h-[45vh] space-y-3 overflow-y-auto border-t border-line p-3">
           {handoff ? <>
-            <p>{bt("저장된 회차 기획의 샷 초안입니다. 기존 원고의 페이지를 자동 생성하거나 교체하지 않습니다.", "These shots are a draft from the saved episode plan. Existing manuscript pages are not created or replaced automatically.")}</p>
+            <p>{bt("저장된 회차 기획의 샷 초안이에요. 기존 원고의 페이지를 자동 생성하거나 교체하지 않아요.", "These shots are a draft from the saved episode plan. Existing manuscript pages are not created or replaced automatically.")}</p>
             <StudioStoryboardArtHandoffPanel
               episodeId={handoff.plan.episodeId}
               beats={handoff.beats}
@@ -95,10 +95,10 @@ export function StudioEpisodeDocumentHandoff({ projectId, documentId, search, ed
               </button>
               <p className="text-xs text-fg-2">{!fits
                 ? bt("샷 수나 메모 길이가 원고 한도를 넘어요. 회차 기획을 줄인 뒤 다시 시도해 주세요.", "The shots exceed the manuscript page or note limit. Shorten the episode plan and try again.")
-                : bt("편집 가능한 빈 원고 한 장에서 각 샷을 한 페이지로 만들고, 장면 설명을 콘티 메모에 넣습니다.", "Start with one blank editable page to create a page per shot with its description in the storyboard note.")}</p>
+                : bt("편집 가능한 빈 원고 한 장에서 각 샷을 한 페이지로 만들고, 장면 설명을 콘티 메모에 넣어요.", "Start with one blank editable page to create a page per shot with its description in the storyboard note.")}</p>
             </div> : null}
             {notice ? <p role="status">{notice}</p> : null}
-          </> : <p role="status">{bt("이 프로젝트의 회차와 기존 원고를 확인할 수 없습니다. 기획에서 대상 원고와 저장된 회차를 다시 선택해 주세요.", "The episode and manuscript could not be verified for this project. Select the manuscript and saved episode again in Planning.")}</p>}
+          </> : <p role="status">{bt("이 프로젝트의 회차와 기존 원고를 확인할 수 없어요. 기획에서 대상 원고와 저장된 회차를 다시 선택해 주세요.", "The episode and manuscript could not be verified for this project. Select the manuscript and saved episode again in Planning.")}</p>}
         </div>
       </details>
     </aside>

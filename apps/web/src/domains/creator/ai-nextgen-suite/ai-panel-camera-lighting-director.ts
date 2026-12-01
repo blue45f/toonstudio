@@ -416,10 +416,10 @@ export function buildLocalPanelCameraLightingShotList(
       cameraPositionM: [roundTo(sideSign * 0.65, 2), camHeightY, distanceZ],
       lookAtTargetM: [0, 1.45, 0],
       blockingNoteKo: isIntimate
-        ? "85mm 준망원 압축감으로 배경을 부드럽게 날리고 인물의 시선 흔들림에 초점을 맞춥니다."
+        ? "85mm 준망원 압축감으로 배경을 부드럽게 날리고 인물의 시선 흔들림에 초점을 맞춰요."
         : isAction
-          ? "24mm 광각 원근 과장과 14도 더치 틸트로 전경 무기와 후경 공간의 속도감을 극적으로 벌립니다."
-          : "카메라를 180도 시선축 한쪽에 고정해 컷 전환 시 인물의 좌우 위치가 뒤집히지 않게 유지합니다.",
+          ? "24mm 광각 원근 과장과 14도 더치 틸트로 전경 무기와 후경 공간의 속도감을 극적으로 벌려요."
+          : "카메라를 180도 시선축 한쪽에 고정해 컷 전환 시 인물의 좌우 위치가 뒤집히지 않게 유지해요.",
       lightingRig: {
         moodNameKo: lightPreset.moodNameKo,
         keyLight: {
@@ -447,7 +447,7 @@ export function buildLocalPanelCameraLightingShotList(
       audioToonCue: {
         visualSfxKo,
         foleyCategory,
-        sfxCueDescriptionKo: `${visualSfxKo} 식자 위치와 맞물려 공간 잔향과 타격 저음을 짧게 얹습니다.`,
+        sfxCueDescriptionKo: `${visualSfxKo} 식자 위치와 맞물려 공간 잔향과 타격 저음을 짧게 얹어요.`,
         gainDb: isAction ? -4 : -12,
         pan: roundTo(sideSign * 0.25, 2),
         entryOffsetMs: isIntimate ? 180 : 0,
@@ -456,7 +456,7 @@ export function buildLocalPanelCameraLightingShotList(
   });
 
   return {
-    directorSummaryKo: `${clean.sceneTitleKo}(${clean.genre}) ${shots.length}개 패널을 24~85mm 렌즈 호흡 변화와 OKLCH 3점 조명으로 설계해 세로 스크롤 시선 유도와 입체감을 함께 잡았습니다.`,
+    directorSummaryKo: `${clean.sceneTitleKo}(${clean.genre}) ${shots.length}개 패널을 24~85mm 렌즈 호흡 변화와 OKLCH 3점 조명으로 설계해 세로 스크롤 시선 유도와 입체감을 함께 잡았어요.`,
     continuityAxisNoteKo:
       "대화·대치 중인 두 인물 사이의 180도 액션 축을 넘지 않도록 카메라 X축 부호와 시선 방향을 일관되게 유지하세요.",
     shots,

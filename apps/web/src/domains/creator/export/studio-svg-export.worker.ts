@@ -31,9 +31,9 @@ workerScope.postMessage({
 
 function serializeWorkerError(error: unknown): StudioSvgExportWorkerFailureMessage["error"] {
   if (error instanceof Error) {
-    return { name: error.name || "Error", message: error.message || "SVG 내보내기 Worker 실행에 실패했습니다." };
+    return { name: error.name || "Error", message: error.message || "SVG 내보내기 Worker 실행에 실패했어요." };
   }
-  return { name: "Error", message: "SVG 내보내기 Worker 실행에 실패했습니다." };
+  return { name: "Error", message: "SVG 내보내기 Worker 실행에 실패했어요." };
 }
 
 function isPrivateExactUint8Array(value: unknown): value is Uint8Array<ArrayBuffer> {

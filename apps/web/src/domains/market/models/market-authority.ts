@@ -161,7 +161,7 @@ export function sha256Hex(value: string): string {
 
 function authoringPackageId(draftId: string, translate: MarketAuthorityTranslate): string {
   if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/u.test(draftId)) {
-    throw new Error(translate("market.authority.draftIdMissing", "초안 식별자가 없습니다. 워크숍에서 저작 초안을 다시 내보내 주세요."));
+    throw new Error(translate("market.authority.draftIdMissing", "초안 식별자가 없어요. 워크숍에서 저작 초안을 다시 내보내 주세요."));
   }
   return `community/brush/${sha256Hex(`brush\u0000${draftId}`).slice(0, 32)}`;
 }
@@ -176,14 +176,14 @@ function authoringLicense(rights: Record<string, unknown>, translate: MarketAuth
     || value === "cc-by-nc-4.0"
   ) {
     if (value !== "cc-by-nc-4.0" && rights.commercialUse !== true) {
-      throw new Error(translate("market.authority.commercialNotAllowed", "상업 이용을 허용하지 않은 초안을 상업 이용 가능한 사용권으로 게시할 수 없습니다. 선택한 권리에 맞는 공개 manifest를 내보내 주세요."));
+      throw new Error(translate("market.authority.commercialNotAllowed", "상업 이용을 허용하지 않은 초안을 상업 이용 가능한 사용권으로 게시할 수 없어요. 선택한 권리에 맞는 공개 manifest를 내보내 주세요."));
     }
     if (value !== "toonspectrum-standard" && rights.redistribution !== true) {
-      throw new Error(translate("market.authority.redistributionNotAllowed", "재배포를 허용하지 않은 초안을 재배포 가능한 사용권으로 게시할 수 없습니다. 선택한 권리에 맞는 공개 manifest를 내보내 주세요."));
+      throw new Error(translate("market.authority.redistributionNotAllowed", "재배포를 허용하지 않은 초안을 재배포 가능한 사용권으로 게시할 수 없어요. 선택한 권리에 맞는 공개 manifest를 내보내 주세요."));
     }
     return value;
   }
-  throw new Error(translate("market.authority.licenseUnsupported", "개인 사용·사용자 정의 등 지원하지 않는 사용권은 자동 변환할 수 없습니다. 선택한 권리에 맞는 공개 manifest를 내보내 주세요."));
+  throw new Error(translate("market.authority.licenseUnsupported", "개인 사용·사용자 정의 등 지원하지 않는 사용권은 자동 변환할 수 없어요. 선택한 권리에 맞는 공개 manifest를 내보내 주세요."));
 }
 
 export function authoringUpdateResourceId(source: string): string | null {
@@ -244,13 +244,13 @@ function convertAuthoringEnvelope(
     value.format !== "toonstudio.creator-marketplace-authoring"
     || value.schemaVersion !== 2
   ) {
-    throw new Error(translate("market.authority.envelopeUnsupported", "지원하는 Studio 저작 envelope가 아닙니다."));
+    throw new Error(translate("market.authority.envelopeUnsupported", "지원하는 Studio 저작 envelope가 아니에요."));
   }
 
   const resource = isRecord(value.resource) ? value.resource : {};
   if (resource.kind !== "brush") {
     throw new Error(
-      translate("market.authority.kindUnsupported", "이 저작 envelope 종류는 아직 공개 manifest 자동 변환을 지원하지 않습니다. Studio에서 해당 종류의 공개 manifest를 내보내 주세요."),
+      translate("market.authority.kindUnsupported", "이 저작 envelope 종류는 아직 공개 manifest 자동 변환을 지원하지 않아요. Studio에서 해당 종류의 공개 manifest를 내보내 주세요."),
     );
   }
   const rights = isRecord(value.rights) ? value.rights : {};
@@ -259,26 +259,26 @@ function convertAuthoringEnvelope(
   }
   if (rights.containsThirdPartyContent === true) {
     throw new Error(
-      translate("market.authority.thirdPartyNeedsManifest", "제3자 콘텐츠가 포함된 저작 초안은 출처 URL과 원본 사용권 URL을 갖춘 공개 manifest로 별도 내보내야 합니다."),
+      translate("market.authority.thirdPartyNeedsManifest", "제3자 콘텐츠가 포함된 저작 초안은 출처 URL과 원본 사용권 URL을 갖춘 공개 manifest로 별도 내보내야 해요."),
     );
   }
 
   const title = boundedText(text(resource.title), 80);
-  if (!title) throw new Error(translate("market.authority.titleRequired", "워크숍 에셋 이름을 입력해 주세요."));
+  if (!title) throw new Error(translate("market.authority.titleRequired", "워크숍 소재 이름을 입력해 주세요."));
   const release = isRecord(value.release) ? value.release : {};
   let packageId: string;
   if (release.mode === "update") {
     const parentId = CreatorMarketplaceResourceIdentitySchema.shape.id.safeParse(release.previousResourceId);
     if (!parentId.success) throw new Error(translate("market.authority.previousReleaseInvalid", "업데이트할 기존 릴리스 식별자를 확인해 주세요."));
     if (!updateParent || updateParent.id !== parentId.data) {
-      throw new Error(translate("market.authority.previousReleaseUnverified", "업데이트할 기존 에셋을 서버에서 확인한 뒤 게시할 수 있습니다."));
+      throw new Error(translate("market.authority.previousReleaseUnverified", "업데이트할 기존 소재를 서버에서 확인한 뒤 게시할 수 있어요."));
     }
-    if (updateParent.kind !== resource.kind) throw new Error(translate("market.authority.kindMismatch", "업데이트 대상과 초안의 에셋 종류가 다릅니다."));
+    if (updateParent.kind !== resource.kind) throw new Error(translate("market.authority.kindMismatch", "업데이트 대상과 초안의 소재 종류가 달라요."));
     packageId = updateParent.packageId;
   } else if (release.mode === "new") {
     packageId = authoringPackageId(text(resource.draftId), translate);
   } else {
-    throw new Error(translate("market.authority.releaseModeRequired", "새 에셋 또는 기존 에셋 업데이트 중 게시 방식을 선택해 주세요."));
+    throw new Error(translate("market.authority.releaseModeRequired", "새 소재 또는 기존 소재 업데이트 중 게시 방식을 선택해 주세요."));
   }
   const compatibility = isRecord(value.compatibility) ? value.compatibility : {};
   const technical = isRecord(value.technical) ? value.technical : {};
@@ -354,7 +354,7 @@ export function parseAuthoritativeMarketManifest(
     return {
       state: "invalid",
       manifest: null,
-      message: translate("market.authority.invalidJson", "JSON 형식을 해석할 수 없습니다. 파일 내용과 쉼표를 확인해 주세요."),
+      message: translate("market.authority.invalidJson", "JSON 형식을 해석할 수 없어요. 파일 내용과 쉼표를 확인해 주세요."),
     };
   }
 
@@ -373,7 +373,7 @@ export function parseAuthoritativeMarketManifest(
       return {
         state: "valid",
         manifest,
-        message: translate("market.authority.convertedReady", "Brush Studio 저작 초안을 v{version} 공개 manifest로 변환했습니다 · 서버 게시 준비 완료", { version: manifest.resourceVersion }),
+        message: translate("market.authority.convertedReady", "Brush Studio 저작 초안을 v{version} 공개 manifest로 변환했어요 · 서버 게시 준비 완료", { version: manifest.resourceVersion }),
       };
     } catch (caught) {
       return {
@@ -381,7 +381,7 @@ export function parseAuthoritativeMarketManifest(
         manifest: null,
         message: caught instanceof Error && caught.message.trim()
           ? caught.message
-          : translate("market.authority.convertFailed", "Studio 저작 초안을 공개 manifest로 변환하지 못했습니다."),
+          : translate("market.authority.convertFailed", "Studio 저작 초안을 공개 manifest로 변환하지 못했어요. 초안을 확인한 뒤 다시 시도해 주세요."),
       };
     }
   }
@@ -396,7 +396,7 @@ export function parseAuthoritativeMarketManifest(
   return {
     state: "invalid",
     manifest: null,
-    message: detail || translate("market.authority.validationFailed", "manifest 검증을 통과하지 못했습니다."),
+    message: detail || translate("market.authority.validationFailed", "manifest 검증을 통과하지 못했어요. 내용을 확인한 뒤 다시 시도해 주세요."),
   };
 }
 

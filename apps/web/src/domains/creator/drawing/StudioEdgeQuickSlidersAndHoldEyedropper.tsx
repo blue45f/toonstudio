@@ -204,7 +204,7 @@ export function StudioEdgeQuickSlidersAndHoldEyedropper({
       };
       const decision = guard.onPointerDown(sample);
       if (palmRejectionEnabled && decision.rejected) {
-        showGestureHud("손바닥 터치를 무시했습니다");
+        showGestureHud("손바닥 터치를 무시했어요");
         return;
       }
       if (pointerType === "pen") {

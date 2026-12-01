@@ -398,7 +398,7 @@ function fail(
 }
 
 function throwIfAborted(signal: AbortSignal | undefined): void {
-  if (signal?.aborted) fail("aborted", "VRM 자산 저장 작업이 취소되었습니다.", signal.reason, "aborted");
+  if (signal?.aborted) fail("aborted", "VRM 자산 저장 작업이 취소됐어요.", signal.reason, "aborted");
 }
 
 function storageFailure(cause: unknown, operation: string): never {
@@ -1383,7 +1383,7 @@ function productOpfsFileSystem(): StudioOpfsFileSystem {
   if (!manager) {
     fail(
       "unavailable",
-      "이 환경에서는 VRM 자산용 OPFS를 사용할 수 없습니다. 현재 탭 메모리 임시 상태만 사용할 수 있습니다.",
+      "이 환경에서는 VRM 자산용 OPFS를 사용할 수 없어요. 현재 탭 메모리 임시 상태만 사용할 수 있어요.",
       undefined,
       "opfs-unavailable",
     );
@@ -1432,7 +1432,7 @@ export function createStudioVrmAssetSqliteOpfsRepository(
     } catch (cause) {
       fail(
         "unavailable",
-        "VRM 자산용 shared SQLite/OPFS 권위를 열지 못했습니다. 현재 탭 메모리 임시 상태만 유지됩니다.",
+        "VRM 자산용 shared SQLite/OPFS 권위를 열지 못했어요. 현재 탭 메모리 임시 상태만 유지돼요.",
         cause,
         "database-open-failed",
       );

@@ -78,14 +78,14 @@ export function StudioMannequinSceneErrorStage({
         </span>
         <p className="mt-3 text-sm font-bold text-fg [word-break:keep-all]">
           {bt(
-            "이 브라우저에서는 3D 데생 인형 화면을 열 수 없습니다",
+            "이 브라우저에서는 3D 데생 인형 화면을 열 수 없어요",
             "This browser can't open the 3D Mannequin view",
           )}
         </p>
         <p className="mt-1.5 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">{message}</p>
         <p className="mt-1.5 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
           {bt(
-            "브라우저 설정에서 하드웨어 가속(WebGL 2)을 켜고 다시 확인하거나, 저장된 포즈·2D 원고를 유지한 채 스튜디오로 안전하게 돌아갈 수 있습니다.",
+            "브라우저 설정에서 하드웨어 가속(WebGL 2)을 켜고 다시 확인하거나, 저장된 포즈·2D 원고를 유지한 채 스튜디오로 안전하게 돌아갈 수 있어요.",
             "Turn on hardware acceleration (WebGL 2) in browser settings and check again, or return safely to 2D Studio with your saved pose and manuscript intact.",
           )}
         </p>

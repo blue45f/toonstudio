@@ -35,7 +35,7 @@ describe("pricing page contracts", () => {
 
   it("states clearly that billing is off during the beta and nothing here can be purchased", () => {
     const pageSource = readSource(PAGE_SOURCE);
-    expect(pageSource).toContain("지금은 베타 기간이라 결제가 꺼져 있습니다");
+    expect(pageSource).toContain("지금은 베타 기간이라 결제가 꺼져 있어요");
     expect(pageSource).toContain("정식 요금은 추후 안내");
     expect(pageSource).not.toContain("결제하기");
     expect(pageSource).not.toContain("checkout");

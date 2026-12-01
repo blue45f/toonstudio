@@ -17,7 +17,7 @@ type Database = Pick<StudioLocalDatabase, "kvGet" | "kvSet">;
 
 function bounded(value: string): void {
   if (new TextEncoder().encode(value).byteLength > MAX_BYTES) {
-    throw new Error("스토리월드 보조 데이터가 허용 크기를 초과했습니다.");
+    throw new Error("스토리월드 보조 데이터가 허용 크기를 초과했어요.");
   }
 }
 
@@ -35,7 +35,7 @@ export function createStoryworldAuxStore(acquireDatabase: () => Promise<Database
         || !("version" in envelope) || envelope.version !== 1
         || !("documentKey" in envelope) || envelope.documentKey !== key
         || !("payload" in envelope) || typeof envelope.payload !== "string") {
-        throw new Error("스토리월드 보조 문서의 버전 또는 범위가 일치하지 않습니다.");
+        throw new Error("스토리월드 보조 문서의 버전 또는 범위가 일치하지 않아요.");
       }
       return envelope.payload;
     },

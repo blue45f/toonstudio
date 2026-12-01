@@ -78,7 +78,7 @@ export function DiscoverTasteOnboardingBanner({
         </p>
         <p className="mt-0.5 text-xs text-fg-2 [word-break:keep-all]">
           {bt(
-            "선호 장르·전개 속도·분위기만 고르면 18개 플랫폼 통합 추천이 즉시 맞춰집니다.",
+            "선호 장르·전개 속도·분위기만 고르면 18개 플랫폼 통합 추천이 즉시 맞춰져요.",
             "Pick your favorite genres, pacing, and mood to tune recommendations across 18 platforms.",
           )}
         </p>

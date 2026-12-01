@@ -322,7 +322,7 @@ export const STUDIO_NPC_MENTOR_TIPS: readonly string[] = Object.freeze([
   "선은 한 번에 길게 그어보세요. 짧게 끊으면 떨림이 생겨요.",
   "채색 전 선화 레이어를 잠그면 색이 삐져나오지 않아요.",
   "인물의 눈 높이를 일정하게 맞추면 화면이 안정돼요.",
-  "배경은 흐리게, 인물은 선명하게 — 시선이 모여요.",
+  "배경은 흐리게, 인물은 선명하게 하면 시선이 모여요.",
   "스크린톤은 10% 단위로 농도를 조절해보세요.",
   "말풍선 꼬리는 말하는 사람을 정확히 가리켜야 해요.",
 ]);
@@ -355,14 +355,14 @@ export function npcServiceText(
 ): { readonly ko: string; readonly en: string } {
   switch (service) {
     case "coffee":
-      return { ko: "따뜻한 커피 나왔습니다! ☕ 잠시 쉬었다 가세요.", en: "Here's a warm coffee! ☕ Take a break." };
+      return { ko: "따뜻한 커피 나왔어요! ☕ 잠시 쉬었다 가세요.", en: "Here's a warm coffee! ☕ Take a break." };
     case "tip":
       return { ko: `💡 ${npcMentorTip(tipIndex)}`, en: `💡 ${npcMentorTipEn(tipIndex)}` };
     case "booking":
       return { ko: "회의실 예약을 도와드릴게요. 원하는 시간을 골라보세요.", en: "Let me help you book a room. Pick a time." };
     case "tour":
       void role;
-      return { ko: "가이드 투어를 시작합니다! 저를 따라오세요.", en: "Starting the guide tour! Follow me." };
+      return { ko: "가이드 투어를 시작해요! 저를 따라오세요.", en: "Starting the guide tour! Follow me." };
     case "feedback":
       return { ko: "검토 메모를 모아 정리했어요. 원고 옆에 붙여 둘게요.", en: "I've rounded up the review notes — pinned beside your manuscript." };
     case "archive":

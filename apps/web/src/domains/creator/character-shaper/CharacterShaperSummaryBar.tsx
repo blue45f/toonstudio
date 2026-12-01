@@ -114,7 +114,7 @@ export function CharacterShaperSummaryBar({
   const changedSlots = diffCharacterRecipes(binding.baselineRecipe, binding.recipe);
   const changedCount = changedSlots.length;
   const slotLabel = (slot: CharacterSlotKind) => binding.catalog.slots.find((meta) => meta.id === slot)?.label ?? slot;
-  const changedTitle = changedCount > 0 ? `변경된 슬롯: ${changedSlots.map(slotLabel).join(", ")}` : r3c04StatusText("studio.r3c04Status.shaper.summaryBar.noChangedSlots", "아직 바꾼 슬롯이 없습니다");
+  const changedTitle = changedCount > 0 ? `변경된 슬롯: ${changedSlots.map(slotLabel).join(", ")}` : r3c04StatusText("studio.r3c04Status.shaper.summaryBar.noChangedSlots", "아직 바꾼 슬롯이 없어요");
   const styleText = summary.style.trim().length > 0 ? summary.style : "직접 조합";
   const recentLabel = binding.history.recentLabels[0] ?? null;
   const previewActive = binding.previewEntryId != null;
@@ -276,7 +276,7 @@ export function CharacterShaperSummaryBar({
         처음 상태로 되돌릴까요?
       </p>
       <p className="text-[0.72rem] leading-relaxed text-fg-3">
-        이 세션에서 바꾼 슬롯 {changedCount}개를 열었을 때 상태로 되돌립니다.
+        이 세션에서 바꾼 슬롯 {changedCount}개를 열었을 때 상태로 되돌려요.
       </p>
       <div className="flex justify-end gap-2">
         <button type="button" className={TEXT_BUTTON} onClick={() => closePopover(true)}>
@@ -316,7 +316,7 @@ export function CharacterShaperSummaryBar({
         )}
         placeholder="예: 교복 · 보브 버전"
       />
-      <p className="text-[0.7rem] leading-relaxed text-fg-3">전체 상태(조형·의상·포즈·표정)를 이 기기의 라이브러리에 저장합니다.</p>
+      <p className="text-[0.7rem] leading-relaxed text-fg-3">전체 상태(조형, 의상, 포즈, 표정)를 이 기기의 라이브러리에 저장해요.</p>
       <div className="flex justify-end gap-2">
         <button type="button" className={TEXT_BUTTON} onClick={() => closePopover(true)}>
           취소
@@ -361,7 +361,7 @@ export function CharacterShaperSummaryBar({
       type="button"
       aria-pressed={binding.compareActive}
       aria-label="기준 상태와 비교 (누르고 있기)"
-      title={canCompare ? "누르고 있는 동안 열었을 때 상태를 보여줍니다" : r3c04StatusText("studio.r3c04Status.shaper.summaryBar.compareEmpty", "바꾼 슬롯이 없어 비교할 내용이 없습니다")}
+      title={canCompare ? "누르고 있는 동안 열었을 때 상태를 보여줘요" : r3c04StatusText("studio.r3c04Status.shaper.summaryBar.compareEmpty", "바꾼 슬롯이 없어 비교할 내용이 없어요")}
       disabled={!canCompare}
       data-character-shaper-compare="true"
       onPointerDown={handleComparePointerDown}
@@ -413,7 +413,7 @@ export function CharacterShaperSummaryBar({
             </p>
           ) : null}
           <p id={descriptionId} className="sr-only">
-            {`${modelName ?? "모델 없음"} · ${styleText} · 바꾼 슬롯 ${changedCount}개. 프리셋 카드를 눌러 바로 적용하고, 사진·웹캠으로 포즈를 잡고, 표면에 직접 그립니다.`}
+            {`${modelName ?? "모델 없음"} · ${styleText} · 바꾼 슬롯 ${changedCount}개. 프리셋 카드를 눌러 바로 적용하고, 사진·웹캠으로 포즈를 잡고, 표면에 직접 그려요.`}
           </p>
         </div>
         {compact ? null : (
@@ -495,7 +495,7 @@ export function CharacterShaperSummaryBar({
           ref={h.closeButtonRef}
           type="button"
           aria-label="닫기"
-          title={capturing ? "캡처가 끝난 뒤 닫을 수 있습니다." : "닫기 (Esc)"}
+          title={capturing ? "캡처가 끝난 뒤 닫을 수 있어요." : "닫기 (Esc)"}
           disabled={capturing}
           onClick={onClose}
           className={ICON_BUTTON}
@@ -512,7 +512,7 @@ export function CharacterShaperSummaryBar({
             savedConfirmed ? "border-good/40 bg-panel text-good" : "border-line bg-panel text-fg-3",
           )}
         >
-          {savedNotice.phase === "failed" ? `저장하지 못했습니다 · ${savedNotice.name}` : savedConfirmed ? `저장됨 · ${savedNotice.name}` : `저장 중 · ${savedNotice.name}`}
+          {savedNotice.phase === "failed" ? `저장하지 못했어요 · ${savedNotice.name}` : savedConfirmed ? `저장됨 · ${savedNotice.name}` : `저장 중 · ${savedNotice.name}`}
         </p>
       ) : null}
 
@@ -541,7 +541,7 @@ export function CharacterShaperSummaryBar({
                 {changedCount > 0 ? (
                   resetPanel
                 ) : (
-                  <p className="text-[0.72rem] text-fg-3">{r3c04StatusText("studio.r3c04Status.shaper.summaryBar.noChangedSlotsNotice", "아직 바꾼 슬롯이 없습니다.")}</p>
+                  <p className="text-[0.72rem] text-fg-3">{r3c04StatusText("studio.r3c04Status.shaper.summaryBar.noChangedSlotsNotice", "아직 바꾼 슬롯이 없어요.")}</p>
                 )}
               </div>
               <div className="border-t border-line pt-3">{savePanel}</div>

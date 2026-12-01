@@ -86,7 +86,7 @@ const EDGE_ORIGIN_AUTH_TRUSTED_PROXY: EngineeringAtlasEntry = {
       ],
     },
     {
-      feature: t("로그인·가입·비밀번호 재설정의 무차별 대입 방지", "Brute-force protection for sign-in, sign-up and password reset"),
+      feature: t("로그인, 가입, 비밀번호 재설정의 무차별 대입 방지", "Brute-force protection for sign-in, sign-up and password reset"),
       role: t(
         "동작마다 정해진 한도를 IP와 계정(또는 토큰) 두 주체로 따로 세고, 분산 모드에서는 Upstash 카운터를 씁니다. 카운터 인프라가 응답하지 않으면 통과시키지 않고 503을 냅니다.",
         "Each action's limit is counted separately for the IP and for the account or token, using the Upstash counter in distributed mode. If the counter infrastructure does not answer, requests are not waved through; the API answers 503.",
@@ -254,21 +254,21 @@ const EDGE_ORIGIN_AUTH_TRUSTED_PROXY: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("원점 비밀이 새면 어떻게 하나요?", "What if the origin secret leaks?"),
+        question: t("원점 비밀이 새면 어떻게 합니까?", "What if the origin secret leaks?"),
         answer: t(
           "수동으로 회전해야 합니다. Worker 쪽 변수와 API 쪽 환경변수를 함께 바꿔야 하는데, 무중단 회전 절차를 적은 문서는 찾지 못했습니다. 짝이 되는 두 이름(Worker의 CORE_ORIGIN_SECRET, API의 CLOUDFLARE_EDGE_ORIGIN_SECRET)은 코드와 render.yaml에만 있습니다.",
           "It must be rotated by hand. The Worker variable and the API environment variable must change together, and no document describing a zero-downtime rotation was found. The two paired names (CORE_ORIGIN_SECRET in the Worker, CLOUDFLARE_EDGE_ORIGIN_SECRET in the API) appear only in code and render.yaml.",
         ),
       },
       {
-        question: t("서버가 한 대인데 왜 분산 모드가 필요하죠?", "With a single server, why a distributed mode?"),
+        question: t("서버가 한 대인데 왜 분산 모드가 필요합니까?", "With a single server, why a distributed mode?"),
         answer: t(
           "무료 플랜은 인스턴스가 하나지만 재시작하면 프로세스 안 카운터가 초기화되고, 승격해서 여러 대가 되면 각자 따로 셉니다. 운영 정본 문서는 AUTH_RATE_LIMIT_MODE=distributed를 운영 값으로 적어 두었습니다.",
           "The free plan has one instance, but a restart resets in-process counters, and after a promotion to several instances each would count on its own. The canonical operations document lists AUTH_RATE_LIMIT_MODE=distributed as the production value.",
         ),
       },
       {
-        question: t("존재하는 이메일인지 알아낼 수 있나요?", "Can someone find out whether an email exists?"),
+        question: t("존재하는 이메일인지 알아낼 수 있습니까?", "Can someone find out whether an email exists?"),
         answer: t(
           "비밀번호 재설정과 인증 메일 재발송은 계정이 있든 없든 같은 문구로 답해 계정 존재를 알려 주지 않도록 설계했습니다.",
           "Password reset and verification-mail resend answer with the same wording whether or not the account exists, so the response does not reveal that.",
@@ -289,7 +289,7 @@ const EDGE_ORIGIN_AUTH_TRUSTED_PROXY: EngineeringAtlasEntry = {
     },
     {
       value: "10 · 5 · 3",
-      label: t("10분 창의 로그인·가입·인증메일 재발송 한도", "Limits per 10-minute window: sign-in, sign-up, verification resend"),
+      label: t("10분 창의 로그인, 가입, 인증메일 재발송 한도", "Limits per 10-minute window: sign-in, sign-up, verification resend"),
       source: "apps/api/src/modules/auth/auth-rate-limit.ts",
     },
     {
@@ -313,15 +313,15 @@ const READ_REPLICA_HRW_POOL: EngineeringAtlasEntry = {
   ),
   background: [
     t(
-      "서버 한 대(무료 플랜)가 모든 읽기 요청을 받으면 금방 한도에 닿습니다. 그래서 같은 계약을 가진 읽기 전용 서버(복제본)를 여러 대 두고 나누는 준비를 해 두었습니다. 단, 나누는 것은 홈·랭킹·검색·작품 상세처럼 로그인 없이 보는 공개 읽기뿐이고, 글을 쓰거나 결제하는 요청은 어떤 상황에서도 한 서버로만 갑니다. 같은 일을 두 서버에 시키면 이중 쓰기와 서로 다른 장부(split-brain) 위험이 생기기 때문입니다.",
+      "서버 한 대(무료 플랜)가 모든 읽기 요청을 받으면 금방 한도에 닿습니다. 그래서 같은 계약을 가진 읽기 전용 서버(복제본)를 여러 대 두고 나누는 준비를 해 두었습니다. 단, 나누는 것은 홈, 랭킹, 검색, 작품 상세처럼 로그인 없이 보는 공개 읽기뿐이고, 글을 쓰거나 결제하는 요청은 어떤 상황에서도 한 서버로만 갑니다. 같은 일을 두 서버에 시키면 이중 쓰기와 서로 다른 장부(split-brain) 위험이 생기기 때문입니다.",
       "If one server on a free plan receives every read, it hits its limit quickly. So the project prepared to spread reads over several read-only servers (replicas) that share the same contract. What is spread is only public reads that need no sign-in, such as Home, Ranking, Search and work details; a request that writes or pays goes to one server under all circumstances, because asking two servers to do the same work risks duplicate writes and two disagreeing ledgers (split-brain).",
     ),
     t(
-      "고르는 방법은 랑데부(HRW, Highest Random Weight) 해싱입니다. 각 서버에 '요청 키 + 서버 주소'로 점수를 매겨 높은 순으로 줄을 세웁니다. 서버가 한 대 빠져도 나머지의 상대 순서가 그대로라 재배치가 최소이고, 첫 서버가 502·503·504나 네트워크 오류를 내면 줄의 다음 서버로 재시도합니다. 재시도는 GET·HEAD·OPTIONS 같은 안전한 요청에서만 하고, 실패한 응답의 본문은 취소해 연결과 메모리를 돌려받습니다.",
+      "고르는 방법은 랑데부(HRW, Highest Random Weight) 해싱입니다. 각 서버에 '요청 키 + 서버 주소'로 점수를 매겨 높은 순으로 줄을 세웁니다. 서버가 한 대 빠져도 나머지의 상대 순서가 그대로라 재배치가 최소이고, 첫 서버가 502, 503, 504나 네트워크 오류를 내면 줄의 다음 서버로 재시도합니다. 재시도는 GET, HEAD, OPTIONS 같은 안전한 요청에서만 하고, 실패한 응답의 본문은 취소해 연결과 메모리를 돌려받습니다.",
       "The selection method is rendezvous hashing (HRW, Highest Random Weight). Each server gets a score from 'request key plus server address', and servers are lined up from the highest. If one server leaves, the others keep their relative order, so reshuffling is minimal, and when the first server returns 502, 503, 504 or a network error the request retries on the next in line. Retries happen only for safe requests such as GET, HEAD and OPTIONS, and the body of a failed response is cancelled to release the connection and memory.",
     ),
     t(
-      "복제 서버에는 사용자별 권위가 없으므로 인증 정보를 모두 지웁니다. Authorization·Cookie·x-user-*·x-admin-*·x-csrf-*·x-session-* 헤더와 방문자 IP 헤더를 삭제하고 IP도 전달하지 않습니다. 설정이 틀리면 숨기지 않고 닫습니다. 풀은 최대 8개, 중복 금지, 경로·쿼리·자격증명이 없는 HTTPS 오리진만 받고, 목록에 현재 게이트웨이 자신이 들어 있으면 재귀 프록시를 막으려고 전체를 fail-closed 합니다. 헬스·설정·관리자 경로는 읽기여도 풀에 넣지 않습니다.",
+      "복제 서버에는 사용자별 권위가 없으므로 인증 정보를 모두 지웁니다. Authorization, Cookie, x-user-*, x-admin-*, x-csrf-*, x-session-* 헤더와 방문자 IP 헤더를 삭제하고 IP도 전달하지 않습니다. 설정이 틀리면 숨기지 않고 닫습니다. 풀은 최대 8개, 중복 금지, 경로, 쿼리, 자격증명이 없는 HTTPS 오리진만 받고, 목록에 현재 게이트웨이 자신이 들어 있으면 재귀 프록시를 막으려고 전체를 fail-closed 합니다. 헬스, 설정, 관리자 경로는 읽기여도 풀에 넣지 않습니다.",
       "A replica has no per-user authority, so every credential is removed: Authorization, Cookie, x-user-*, x-admin-*, x-csrf-* and x-session-* headers and the visitor IP headers are deleted, and the IP is not forwarded either. A wrong setting is not hidden but closed. The pool holds at most 8 origins, no duplicates, only HTTPS origins without path, query or credentials, and if the list contains the current gateway itself the whole thing fails closed to prevent a recursive proxy. Health, config and admin paths stay out of the pool even when they are reads.",
     ),
     t(
@@ -331,9 +331,9 @@ const READ_REPLICA_HRW_POOL: EngineeringAtlasEntry = {
   ],
   keyPoints: [
     t("공개 읽기만 최대 8개 복제 서버에 점수순으로 나눔", "Only public reads are spread, over up to 8 replicas by score"),
-    t("502·503·504와 네트워크 오류만 다음 서버로 재시도", "Only 502/503/504 and network errors retry on the next server"),
-    t("POST·PUT·PATCH·DELETE는 어떤 경우에도 복수 서버로 안 감", "Writes never go to more than one server"),
-    t("복제 서버로 가는 요청에서는 쿠키·토큰·IP를 모두 제거", "Cookies, tokens and IPs are stripped for replica requests"),
+    t("502, 503, 504와 네트워크 오류만 다음 서버로 재시도", "Only 502/503/504 and network errors retry on the next server"),
+    t("POST, PUT, PATCH, DELETE는 어떤 경우에도 복수 서버로 안 감", "Writes never go to more than one server"),
+    t("복제 서버로 가는 요청에서는 쿠키, 토큰, IP를 모두 제거", "Cookies, tokens and IPs are stripped for replica requests"),
   ],
   diagram: {
     id: "read-replica-hrw-pool-diagram",
@@ -367,9 +367,9 @@ const READ_REPLICA_HRW_POOL: EngineeringAtlasEntry = {
   },
   usage: [
     {
-      feature: t("홈·랭킹·검색·작품 상세의 공개 읽기 API", "Public read APIs for Home, Ranking, Search and work details"),
+      feature: t("홈, 랭킹, 검색, 작품 상세의 공개 읽기 API", "Public read APIs for Home, Ranking, Search and work details"),
       role: t(
-        "고정 경로 12개와 /api/public·/api/titles·/api/authors 아래의 안전한 읽기 요청만 풀의 줄 순서대로 시도합니다.",
+        "고정 경로 12개와 /api/public, /api/titles, /api/authors 아래의 안전한 읽기 요청만 풀의 줄 순서대로 시도합니다.",
         "Only safe reads on 12 fixed paths and under /api/public, /api/titles and /api/authors are tried in the pool's order.",
       ),
       paths: [
@@ -380,7 +380,7 @@ const READ_REPLICA_HRW_POOL: EngineeringAtlasEntry = {
       route: "/",
     },
     {
-      feature: t("쓰기·로그인·관리자·실시간 요청", "Write, sign-in, admin and realtime requests"),
+      feature: t("쓰기, 로그인, 관리자, 실시간 요청", "Write, sign-in, admin and realtime requests"),
       role: t(
         "복수 서버로 재전송하지 않고 한 권위로만 보냅니다. 테스트가 쓰기 503이 복제본 폴백 없이 그대로 나오는지 확인합니다.",
         "They are never resent to several servers and go to one authority. A test confirms a write 503 comes back as it is, with no replica fallback.",
@@ -538,23 +538,23 @@ const READ_REPLICA_HRW_POOL: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("왜 라운드로빈이 아닌가요?", "Why not round-robin?"),
+        question: t("왜 라운드로빈이 아닙니까?", "Why not round-robin?"),
         answer: t(
           "Worker는 요청 사이에 상태가 없어 순번을 기억할 곳이 없습니다. 해시 점수는 상태 없이 순서를 정하고, 재시도 순서도 결정적입니다.",
           "A Worker keeps no state between requests, so there is nowhere to remember a turn counter. Hash scores decide the order without state, and the retry order is deterministic too.",
         ),
       },
       {
-        question: t("복제 서버의 DB는 어떻게 나누나요?", "How is the database behind the replicas split?"),
+        question: t("복제 서버의 DB는 어떻게 나눕니까?", "How is the database behind the replicas split?"),
         answer: t(
           "이 카드는 HTTP 읽기 풀만 다룹니다. DB 분산은 연합 무료 데이터 플레인 카드에서 다루며 그쪽도 기본 비활성 후보 계획입니다.",
           "This card covers only the HTTP read pool. Splitting databases belongs to the federated free data plane card, which is also an off-by-default candidate plan.",
         ),
       },
       {
-        question: t("서버가 둘 다 죽으면요?", "What if every replica is down?"),
+        question: t("서버가 둘 다 죽으면 어떻게 됩니까?", "What if every replica is down?"),
         answer: t(
-          "재시도는 줄에 다음 서버가 남아 있을 때만 합니다. 마지막 서버가 502·503·504를 내면 그 응답이 그대로 전달되고, Worker 자신의 오류(502, CORE_API_UPSTREAM_FAILED)는 모든 시도가 예외로 끝났을 때만 나옵니다. 읽기 요청이라도 헬스·설정·관리자 경로는 풀에 넣지 않고 Core가 직접 받습니다.",
+          "재시도는 줄에 다음 서버가 남아 있을 때만 합니다. 마지막 서버가 502, 503, 504를 내면 그 응답이 그대로 전달되고, Worker 자신의 오류(502, CORE_API_UPSTREAM_FAILED)는 모든 시도가 예외로 끝났을 때만 나옵니다. 읽기 요청이라도 헬스, 설정, 관리자 경로는 풀에 넣지 않고 Core가 직접 받습니다.",
           "A retry happens only while another server remains in the line. If the last server returns 502, 503 or 504 that response is passed through as is, and the Worker's own error (502, CORE_API_UPSTREAM_FAILED) appears only when every attempt ended in an exception. Even among reads, health, config and admin paths stay out of the pool and are served by Core directly.",
         ),
       },

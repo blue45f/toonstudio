@@ -46,15 +46,15 @@ export function AppearanceSettings({ initialScope = "site" }: { initialScope?: A
   const groupCopy = {
     signature: {
       title: korean ? "시그니처 테마" : "Signature themes",
-      description: korean ? "이미지 색감과 배경 모션까지 함께 바뀝니다." : "Artwork treatment and ambient motion change together.",
+      description: korean ? "이미지 색감과 배경 모션까지 함께 바뀌어요." : "Artwork treatment and ambient motion change together.",
     },
     classic: {
       title: korean ? "클래식 작업실" : "Classic workspaces",
-      description: korean ? "오래 집중하기 좋은 익숙하고 안정적인 팔레트입니다." : "Familiar, steady palettes made for long sessions.",
+      description: korean ? "오래 집중하기 좋은 익숙하고 안정적인 팔레트예요." : "Familiar, steady palettes made for long sessions.",
     },
     accessibility: {
       title: korean ? "접근성" : "Accessibility",
-      description: korean ? "더 선명한 경계와 가독성을 우선합니다." : "Prioritises stronger boundaries and legibility.",
+      description: korean ? "더 선명한 경계와 가독성을 먼저 챙겨요." : "Prioritises stronger boundaries and legibility.",
     },
   } as const;
 
@@ -63,14 +63,14 @@ export function AppearanceSettings({ initialScope = "site" }: { initialScope?: A
       <section className="appearance-experience-mode" aria-labelledby={`${id}-experience`}>
         <div>
           <h3 id={`${id}-experience`}>{korean ? "홈 경험" : "Home experience"}</h3>
-          <p>{korean ? "현재 메인을 유지하거나 협업 공간 중심의 Virtual Studio 홈으로 전환합니다. 기능과 데이터는 동일하게 연결됩니다." : "Keep the current home or switch to the collaboration-first Virtual Studio home. Both views share the same tools and data."}</p>
+          <p>{korean ? "지금 홈을 그대로 쓰거나 협업 공간 중심의 Virtual Studio 홈으로 바꿔요. 기능과 데이터는 똑같이 이어져요." : "Keep the current home or switch to the collaboration-first Virtual Studio home. Both views share the same tools and data."}</p>
         </div>
         <CreatorExperienceModeSwitch />
       </section>
       <section className="appearance-experience-mode" aria-labelledby={`${id}-scene-art`}>
         <div>
           <h3 id={`${id}-scene-art`}>{korean ? "작업공간 배경 아트" : "Workspace background art"}</h3>
-          <p>{korean ? "작업공간 배경에 테마 씬 아트를 옅게 깝니다. 기본은 끔이고, 집중 화면에서는 켜도 표시되지 않으며 움직임 없이 정지 상태로만 보입니다." : "Lays theme scene art faintly behind the workspace. Off by default; focused views never show it, and it stays still with no motion."}</p>
+          <p>{korean ? "작업공간 배경에 테마 씬 아트를 옅게 깔아요. 기본은 꺼져 있고, 켜도 집중 화면에서는 보이지 않아요. 움직임 없이 멈춘 그림으로만 보여요." : "Lays theme scene art faintly behind the workspace. Off by default; focused views never show it, and it stays still with no motion."}</p>
         </div>
         <label className="appearance-option-row">
           <input type="checkbox" checked={sceneArtEnabled} onChange={(event) => toggleSceneArt(event.target.checked)} />
@@ -88,9 +88,9 @@ export function AppearanceSettings({ initialScope = "site" }: { initialScope?: A
         <span>{korean ? "현재 적용" : "Applied now"}</span>
         <strong>{resolvedLabel}</strong>
         <small>{selected === "system"
-          ? korean ? "OS의 밝기·고대비 설정을 자동으로 반영합니다." : "Automatically follows the OS color and contrast preferences."
+          ? korean ? "OS의 밝기와 고대비 설정을 자동으로 따라요." : "Automatically follows the OS color and contrast preferences."
           : scope === "studio" && selected === "inherit"
-            ? korean ? "사이트 테마를 그대로 사용합니다." : "Uses the current site theme."
+            ? korean ? "사이트 테마를 그대로 써요." : "Uses the current site theme."
             : resolvedTheme === "contrast"
               ? korean ? "최대 가독성" : "Maximum legibility"
               : resolvedPreset.mode === "light"
@@ -99,8 +99,8 @@ export function AppearanceSettings({ initialScope = "site" }: { initialScope?: A
       </div>
       <p id={`${id}-hint`} className="appearance-hint">
         {scope === "studio"
-          ? korean ? "스튜디오 도구와 패널에만 적용합니다. 원고·브러시 색상과 내보내기 결과는 바뀌지 않습니다." : "Changes Studio tools and panels only. Artwork, brush colors and exported files stay unchanged."
-          : korean ? "사이트 기본 테마입니다. 공개 화면의 이미지 연출과 모션도 테마에 맞춰 바뀝니다." : "The site's default theme. Public artwork treatment and motion adapt to it too."}
+          ? korean ? "스튜디오 도구와 패널에만 적용해요. 원고와 브러시 색상, 내보내기 결과는 바뀌지 않아요." : "Changes Studio tools and panels only. Artwork, brush colors and exported files stay unchanged."
+          : korean ? "사이트 기본 테마예요. 공개 화면의 이미지 연출과 모션도 테마에 맞춰 바뀌어요." : "The site's default theme. Public artwork treatment and motion adapt to it too."}
       </p>
       <fieldset aria-describedby={`${id}-hint`}>
         <legend className="sr-only">{korean ? "디자인 테마 선택" : "Choose a design theme"}</legend>
@@ -116,7 +116,7 @@ export function AppearanceSettings({ initialScope = "site" }: { initialScope?: A
             <Monitor size={16} aria-hidden />
             <span className="appearance-option-copy">
               <span>{korean ? "시스템 설정 따르기" : "Follow system appearance"}</span>
-              <small>{korean ? "라이트·다크·고대비 자동 감지" : "Detects light, dark and high contrast"}</small>
+              <small>{korean ? "라이트, 다크, 고대비 자동 감지" : "Detects light, dark and high contrast"}</small>
             </span>
           </label>
         </div>
@@ -186,7 +186,7 @@ export function AppearanceSettings({ initialScope = "site" }: { initialScope?: A
       <div className="appearance-footer">
         <p role="status">{storageAvailable
           ? korean ? "선택 즉시 적용 · 이 브라우저에 자동 저장" : "Applied immediately · saved in this browser"
-          : korean ? "브라우저 저장이 차단되어 이번 세션에만 적용됩니다." : "Browser storage is unavailable. Applied for this session only."}</p>
+          : korean ? "브라우저 저장이 막혀 있어 이번 세션에만 적용돼요." : "Browser storage is unavailable. Applied for this session only."}</p>
         <button type="button" onClick={() => resetScope(scope)}>
           <RotateCcw size={14} aria-hidden />
           {korean ? "기본값 복원" : "Restore default"}

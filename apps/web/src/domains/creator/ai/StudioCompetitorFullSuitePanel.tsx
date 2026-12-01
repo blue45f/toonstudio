@@ -624,7 +624,7 @@ export function StudioCompetitorFullSuitePanel({
           <div className="flex items-center justify-between font-bold text-fg">
             <span className="inline-flex items-center gap-1">
               <Compass size={11} className="text-accent" aria-hidden="true" />
-              360° 5뷰(0°·45°·90°·270°·180°) 정투영 등신대 & 비대칭 장신구 락
+              360° 5뷰(0°, 45°, 90°, 270°, 180°) 정투영 등신대 & 비대칭 장신구 락
             </span>
             <span className="text-accent">
               정투영 일관성 점수: {currentTurnaround.orthographicConsistencyScore}%
@@ -737,7 +737,7 @@ export function StudioCompetitorFullSuitePanel({
           <div className="flex items-center justify-between font-bold text-fg">
             <span className="inline-flex items-center gap-1">
               <Swords size={11} className="text-accent" aria-hidden="true" />
-              검격·마법·타격 궤적(Motion Arc) 연속성 · 잔상(Smear) · 역경직(Hit-Stop) 감독
+              검격, 마법, 타격 궤적(Motion Arc) 연속성 · 잔상(Smear) · 역경직(Hit-Stop) 감독
             </span>
             <span className="text-accent">
               궤적 연속성 점수: {currentMotionArc.kineticContinuityScore}%

@@ -393,7 +393,7 @@ export const StudioCanvasViewport = memo(function StudioCanvasViewport({
         aria-describedby={props.canvasInputStatus && props.canvasInputStatus !== "ready" ? `${canvasLiveSummaryId} ${inputNoticeId}` : canvasLiveSummaryId}
         aria-label={localizeText(
           t,
-          "작업 캔버스 — 휠로 세로 이동, Shift+휠로 가로 이동, H·스페이스·휠 버튼 드래그 또는 방향키로 자유 이동",
+          "작업 캔버스: 휠로 세로 이동, Shift+휠로 가로 이동, H·스페이스·휠 버튼 드래그나 방향키로 자유 이동",
           "studio.canvas.canvasAriaLabel"
         )}
         onDragLeave={onWrapDragLeave}

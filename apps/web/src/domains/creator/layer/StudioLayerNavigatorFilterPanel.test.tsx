@@ -37,7 +37,7 @@ describe("StudioLayerNavigatorFilterPanel", () => {
     expect(html).toContain("고급 검색 문법");
     expect(html).toContain("kind:draw role:lineart -is:hidden");
     expect(html).toContain('data-studio-layer-filter-presets="true"');
-    expect(html).toContain("검색 문구는 저장하지 않습니다");
+    expect(html).toContain("검색 문구는 저장하지 않아요");
     expect(html).toContain("참조 2 · 마스크 3 · AI 1");
   });
 });

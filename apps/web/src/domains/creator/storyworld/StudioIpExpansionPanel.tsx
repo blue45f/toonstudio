@@ -209,7 +209,7 @@ export function StudioIpExpansionPanel({
       royaltyReport,
     });
     onExportPitchBible?.(md);
-    setExportNotice("IP 피치 바이블 마크다운을 생성했습니다.");
+    setExportNotice("IP 피치 바이블 마크다운을 생성했어요.");
     void studioEcosystemClient
       .evaluateIpReadiness({
         workTitle: profile.workTitle,

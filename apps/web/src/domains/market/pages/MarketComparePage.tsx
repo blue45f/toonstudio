@@ -90,10 +90,10 @@ function buildComparisonMarkdown(
 
 export function MarketComparePage() {
   const t = useBilingual("MarketComparePage");
-  useDocumentTitle(t("에셋 비교 · 창작 마켓", "Compare assets · Creator Market"));
+  useDocumentTitle(t("소재 비교 · 창작 마켓", "Compare assets · Creator Market"));
   useMetaDescription(
     t(
-      "마켓 에셋의 라이선스, Studio 호환성, 버전, 출처와 패키지 구성을 게시 manifest 기준으로 비교합니다.",
+      "마켓 소재의 라이선스, Studio 호환성, 버전, 출처와 패키지 구성을 게시 manifest 기준으로 비교해요.",
       "Compare market assets' licenses, Studio compatibility, versions, provenance, and package contents against their published manifests.",
     ),
   );
@@ -192,7 +192,7 @@ export function MarketComparePage() {
               <div className="mt-1.5 flex items-center gap-2.5">
                 <GitCompareArrows className="size-5 text-accent" aria-hidden="true" />
                 <h1 className="text-2xl font-semibold tracking-tight text-fg [word-break:keep-all] sm:text-3xl">
-                  {t("에셋 비교", "Compare assets")}
+                  {t("소재 비교", "Compare assets")}
                 </h1>
                 <span className="numeral tnum rounded-[6px] border border-line bg-panel px-2 py-0.5 text-xs font-medium text-fg-2 tabular-nums">
                   {compareCount}/{MARKET_COMPARE_MAX_ITEMS}
@@ -200,7 +200,7 @@ export function MarketComparePage() {
               </div>
               <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2 [word-break:keep-all]">
                 {t(
-                  "비교 목록에 담은 공개 manifest의 사실만 나란히 표시합니다. 평점·판매량·성능 등 검증되지 않은 수치는 비교에 넣지 않습니다.",
+                  "비교 목록에 담은 공개 manifest의 사실만 나란히 표시해요. 평점·판매량·성능 등 검증되지 않은 수치는 비교에 넣지 않아요.",
                   "Only facts from the public manifests in your compare list are shown side by side. Unverified numbers like ratings, sales, or performance are not compared.",
                 )}
               </p>
@@ -370,7 +370,7 @@ export function MarketComparePage() {
                 <p className="mt-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
                   {summary.commonEngines.length > 0
                     ? summary.commonEngines.join(", ")
-                    : t("모든 선택 항목에 공통인 엔진이 없습니다.", "No engine is common to all selected items.")}
+                    : t("모든 선택 항목에 공통인 엔진이 없어요.", "No engine is common to all selected items.")}
                 </p>
               </div>
               <div className="rounded-[12px] border border-line bg-card p-4">
@@ -392,7 +392,7 @@ export function MarketComparePage() {
                 </p>
                 <p className="mt-1 text-xs text-fg-2 tabular-nums">
                   {t(
-                    `${summary.aiIncludedCount}/${summary.itemCount}개가 AI 포함으로 공개되었습니다.`,
+                    `${summary.aiIncludedCount}/${summary.itemCount}개가 AI 포함으로 공개되었어요.`,
                     `${summary.aiIncludedCount} of ${summary.itemCount} are disclosed as AI-assisted.`,
                   )}
                 </p>
@@ -405,11 +405,11 @@ export function MarketComparePage() {
                 <p className="mt-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
                   {summary.licenseCount > 1
                     ? t(
-                        `${summary.licenseCount}개 라이선스가 섞여 있습니다. 프로젝트 사용 전 각각 확인하세요.`,
+                        `${summary.licenseCount}개 라이선스가 섞여 있어요. 프로젝트 사용 전 각각 확인하세요.`,
                         `${summary.licenseCount} licenses are mixed. Check each before using in your project.`,
                       )
                     : t(
-                        "선택 항목의 라이선스 종류가 같습니다. 세부 조건은 각 상세에서 확인하세요.",
+                        "선택 항목의 라이선스 종류가 같아요. 세부 조건은 각 상세에서 확인하세요.",
                         "Selected items share the same license type. Check the details of each for specifics.",
                       )}
                 </p>
@@ -420,13 +420,13 @@ export function MarketComparePage() {
             toggleCompare &&
             wishlistCandidates.length > 0 ? (
               <section
-                aria-label={t("찜 목록에서 비교 추가", "Quick-add from wishlist")}
+                aria-label={t("찜한 소재를 비교에 추가", "Quick-add from wishlist")}
                 className="mt-4 rounded-[12px] border border-line bg-panel p-3.5"
               >
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-2">
                     <Heart className="size-3.5 text-accent" aria-hidden="true" />
-                    {t("찜한 에셋 바로 비교에 추가:", "Quick-add wishlisted assets:")}
+                    {t("찜한 소재 바로 비교에 추가:", "Quick-add wishlisted assets:")}
                   </span>
                   {wishlistCandidates.slice(0, 6).map((candidate) => (
                     <button
@@ -529,7 +529,7 @@ export function MarketComparePage() {
                 id="market-compare-table-scroll"
                 ref={tableViewportRef}
                 role="region"
-                aria-label={t("에셋 manifest 비교표", "Asset manifest comparison table")}
+                aria-label={t("소재 manifest 비교표", "Asset manifest comparison table")}
                 className="overflow-x-auto"
               >
                 <table
@@ -538,7 +538,7 @@ export function MarketComparePage() {
                 >
                   <caption className="sr-only">
                     {t(
-                      "선택한 에셋의 종류, 버전, 라이선스, 호환성, 출처와 패키지 정보 비교",
+                      "선택한 소재의 종류, 버전, 라이선스, 호환성, 출처와 패키지 정보 비교",
                       "Comparing the kinds, versions, licenses, compatibility, provenance, and package info of the selected assets",
                     )}
                   </caption>
@@ -624,7 +624,7 @@ export function MarketComparePage() {
 
             <p className="mt-3 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
               {t(
-                "비교표는 공개 manifest 스냅샷입니다. 실제 설치 가능 여부와 현재 프로젝트 영향은 Studio 적용 단계에서 다시 확인해야 합니다.",
+                "비교표는 공개 manifest 스냅샷이에요. 실제 설치 가능 여부와 현재 프로젝트 영향은 Studio 적용 단계에서 다시 확인해야 해요.",
                 "The comparison table is a public manifest snapshot. Re-check actual installability and impact on your current project at the Studio apply step.",
               )}
             </p>

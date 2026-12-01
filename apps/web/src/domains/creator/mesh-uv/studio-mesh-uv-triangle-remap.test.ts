@@ -37,7 +37,7 @@ describe("삼각형 soup의 검증된 원본 UV 코너 대응", () => {
     const mapped = remapStudioMeshUvTriangleSoup(source, result, soup.indices);
     const sourceIds = [2, 3, 0, 0, 1, 2, 7, 4, 5, 5, 6, 7];
     expect(mapped.uvLayer?.corners.map(({ u, v }) => [u, v])).toEqual(sourceIds.map((id) => {
-      const uv = source.uvLayer?.corners[id]; if (!uv) throw new Error("UV 코너가 없습니다."); return [uv.u, uv.v];
+      const uv = source.uvLayer?.corners[id]; if (!uv) throw new Error("UV 코너가 없어요."); return [uv.u, uv.v];
     }));
     expect(mapped.vertices.map(({ crease }) => crease)).toEqual(source.vertices.map(({ crease }) => crease));
     expect(mapped.faces.map(({ materialSlot, smooth }) => [materialSlot, smooth])).toEqual([[2, false], [2, false], [3, true], [3, true]]);

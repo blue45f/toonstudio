@@ -63,7 +63,7 @@ export function decodeStudioMeshUvLayer(value: unknown, mesh: StudioEditableMesh
     || value.topologyHash !== hashStudioMeshUvTopology(mesh)
     || !Array.isArray(value.corners) || value.corners.length !== mesh.halfEdges.length
     || value.corners.length > MAX_CORNERS) {
-    throw new Error("UV 레이어의 버전·위상 결합·코너 수가 올바르지 않습니다.");
+    throw new Error("UV 레이어의 버전·위상 결합·코너 수가 올바르지 않아요.");
   }
   const corners: StudioMeshUvCorner[] = [];
   for (let index = 0; index < value.corners.length; index += 1) {
@@ -71,7 +71,7 @@ export function decodeStudioMeshUvLayer(value: unknown, mesh: StudioEditableMesh
     if (!recordWithKeys(corner, ["halfEdgeId", "u", "v"])
       || corner.halfEdgeId !== mesh.halfEdges[index]?.id
       || !uvScalar(corner.u) || !uvScalar(corner.v)) {
-      throw new Error(`UV 코너 ${index}의 ID 또는 유한 Float32 좌표가 올바르지 않습니다.`);
+      throw new Error(`UV 코너 ${index}의 ID 또는 유한 Float32 좌표가 올바르지 않아요.`);
     }
     corners.push({ halfEdgeId: index, u: corner.u === 0 ? 0 : corner.u, v: corner.v === 0 ? 0 : corner.v });
   }
@@ -84,7 +84,7 @@ export function validateStudioMeshUvLayer(mesh: StudioEditableMesh): string | nu
     decodeStudioMeshUvLayer(mesh.uvLayer, mesh);
     return null;
   } catch (error) {
-    return error instanceof Error ? error.message : "UV 레이어를 확인할 수 없습니다.";
+    return error instanceof Error ? error.message : "UV 레이어를 확인할 수 없어요.";
   }
 }
 
@@ -106,7 +106,7 @@ export function deriveStudioMeshUvIslands(
 ): readonly StudioMeshUvIsland[] {
   const tolerance = options.connectTolerance ?? 0;
   if (!Number.isFinite(tolerance) || tolerance < 0 || tolerance > 0.0001) {
-    throw new Error("UV 연결 허용 오차는 0 이상 0.0001 이하의 유한 값이어야 합니다.");
+    throw new Error("UV 연결 허용 오차는 0 이상 0.0001 이하의 유한 값이어야 해요.");
   }
   const layer = mesh.uvLayer;
   if (!layer) return [];

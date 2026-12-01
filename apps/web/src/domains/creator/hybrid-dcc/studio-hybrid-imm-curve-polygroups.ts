@@ -337,13 +337,13 @@ function sampleFrameAtArc(frames: readonly CurveFrame[], s: number): CurveFrame 
 
 /** 3분할 IMM 키트를 커브를 따라 변형 배치하고 경계 용접 및 Face Set 태그를 생성한다. */
 export function generateImmCurveMesh(kit: ImmTriPartKit, options: ImmCurvePlacementOptions): ImmGeneratedMeshResult {
-  if (options.controlPoints.length < 2) throw new Error("IMM 커브 배치는 최소 2개 이상의 제어점이 필요합니다.");
+  if (options.controlPoints.length < 2) throw new Error("IMM 커브 배치는 최소 2개 이상의 제어점이 필요해요.");
   const radiusScale = Math.max(0.01, options.radiusScale ?? 1.0);
   const taperCurve = options.taperCurve ?? (() => 1.0);
   const weldTol = Math.max(0, options.weldTolerance ?? 0);
   const frames = buildParallelTransportFrames(options.controlPoints, 12, options.snapTargetMesh, options.surfaceNormals);
   const totalLen = frames[frames.length - 1]!.arcLength;
-  if (totalLen < 1e-5) throw new Error("IMM 커브의 총 길이가 0에 가까워 배치할 수 없습니다.");
+  if (totalLen < 1e-5) throw new Error("IMM 커브의 총 길이가 0에 가까워 배치할 수 없어요.");
 
   const startBaseLen = Math.max(1e-4, (kit.startCap.maxZ - kit.startCap.minZ) * radiusScale);
   const midBaseLen = Math.max(1e-4, (kit.midTile.maxZ - kit.midTile.minZ) * radiusScale);

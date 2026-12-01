@@ -154,7 +154,7 @@
     "search.explorer.suggestions.genreFilter": "장르 {genre}로 좁히기",
     "search.explorer.suggestions.loading": "추천 검색어를 불러오는 중",
     "search.explorer.suggestions.error": "추천 검색어를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
-    "search.explorer.suggestions.empty": "지금은 추천할 검색어가 없어요. 작품·작가·태그를 직접 입력해 보세요.",
+    "search.explorer.suggestions.empty": "지금은 추천할 검색어가 없어요. 작품, 작가, 태그를 직접 입력해 보세요.",
     "search.explorer.catalog.label": "서버 색인",
     "search.explorer.catalog.empty": "DB 비어 있음",
     "search.explorer.currentFilter": "현재 필터",

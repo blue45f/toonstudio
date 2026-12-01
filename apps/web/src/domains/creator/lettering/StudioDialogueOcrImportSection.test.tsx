@@ -170,7 +170,7 @@ describe("StudioDialogueOcrImportSection — 붙여넣기 흐름(기기 컨트�
     expect(within(second).getByText("승인", { selector: "span" })).toBeTruthy();
     expect(within(second).getByText("말풍선 밖")).toBeTruthy();
     expect(within(second).getByText("캔버스에 넣음")).toBeTruthy();
-    expect(within(second).getByText("· 인식 신뢰도 41% — 원문을 꼭 확인하세요")).toBeTruthy();
+    expect(within(second).getByText("· 인식 신뢰도 41% · 원문을 꼭 확인하세요")).toBeTruthy();
     const approve = within(second).getByRole("button", { name: "승인" });
     expect(approve.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(approve);

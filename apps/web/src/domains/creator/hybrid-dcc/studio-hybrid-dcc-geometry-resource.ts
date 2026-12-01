@@ -29,14 +29,14 @@ export function createStudioHybridDccGeometryResource(
     : deriveStudioHybridDccMaterialGroups(asset.triangleMaterialSlots, asset.indices.length);
   if (asset.cornerUvs && (asset.cornerUvs.length !== asset.indices.length * 2
     || asset.cornerUvs.some((value) => !Number.isFinite(value)))) {
-    throw new Error("화면용 UV 코너와 삼각형 개수가 맞지 않거나 좌표가 유한하지 않습니다.");
+    throw new Error("화면용 UV 코너와 삼각형 개수가 맞지 않거나 좌표가 유한하지 않아요.");
   }
   if (asset.normalMode === "split" || asset.cornerNormals !== undefined) {
     const normals = asset.cornerNormals;
-    if (!normals || normals.length !== asset.indices.length * 3) throw new Error("화면용 분리 법선의 코너 수가 잘못됐습니다.");
+    if (!normals || normals.length !== asset.indices.length * 3) throw new Error("화면용 분리 법선의 코너 수가 잘못됐어요.");
     for (let index = 0; index < normals.length; index += 3) {
       const length = Math.hypot(normals[index] ?? NaN, normals[index + 1] ?? NaN, normals[index + 2] ?? NaN);
-      if (!Number.isFinite(length) || Math.abs(length - 1) > 1e-4) throw new Error("화면용 분리 법선은 유한한 단위 벡터여야 합니다.");
+      if (!Number.isFinite(length) || Math.abs(length - 1) > 1e-4) throw new Error("화면용 분리 법선은 유한한 단위 벡터여야 해요.");
     }
   }
   const indexed = new THREE.BufferGeometry();

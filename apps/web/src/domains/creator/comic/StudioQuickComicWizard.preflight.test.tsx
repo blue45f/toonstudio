@@ -39,7 +39,7 @@ describe("StudioQuickComicWizard preflight", () => {
     });
 
     expect(document.querySelector("[data-studio-comic-preflight='true']")).toBeTruthy();
-    expect(screen.getByText("한 컷에 대사가 몰립니다")).toBeTruthy();
+    expect(screen.getByText("한 컷에 대사가 몰려요")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "추천 레이아웃 적용" }));
     expect(screen.getByText("추천 구성 사용 중")).toBeTruthy();
   });

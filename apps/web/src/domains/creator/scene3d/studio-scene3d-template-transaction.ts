@@ -70,7 +70,7 @@ export function applyStudioScene3dTemplateAtomically(
       ok: false,
       templateId: template.id,
       code: "invalid-template",
-      reasons: Object.freeze([error instanceof Error ? error.message : "템플릿 문서가 올바르지 않습니다."]),
+      reasons: Object.freeze([error instanceof Error ? error.message : "템플릿 문서가 올바르지 않아요."]),
       document: current,
     });
   }
@@ -84,7 +84,7 @@ export function applyStudioScene3dTemplateAtomically(
       continue;
     }
     if (admission.status !== "production") {
-      const reason = admission.blockers[0] ?? admission.warnings[0] ?? "production 승인되지 않았습니다.";
+      const reason = admission.blockers[0] ?? admission.warnings[0] ?? "production 승인되지 않았어요.";
       rejectedAssets.push(`${asset.id}: ${reason}`);
     }
   }
@@ -94,7 +94,7 @@ export function applyStudioScene3dTemplateAtomically(
       ok: false,
       templateId: template.id,
       code: "asset-admission-missing",
-      reasons: Object.freeze(missingAdmissions.map((assetId) => `${assetId}: 시각/기술 품질 증거가 없습니다.`)),
+      reasons: Object.freeze(missingAdmissions.map((assetId) => `${assetId}: 시각/기술 품질 증거가 없어요.`)),
       document: current,
     });
   }

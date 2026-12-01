@@ -20,7 +20,7 @@ export type StudioBg3dPrimitiveEditEditorHost = Partial<StudioBg3dPrimitiveEditO
   };
 
 function required<T>(value: T | undefined): T {
-  if (value === undefined) throw new Error("원본 면 편집의 현재 호스트를 읽을 수 없습니다.");
+  if (value === undefined) throw new Error("원본 면 편집의 현재 호스트를 읽을 수 없어요.");
   return value;
 }
 
@@ -62,8 +62,8 @@ function ready(host: StudioBg3dPrimitiveEditEditorHost): boolean {
     && host.replaceCanonicalDocumentState && host.commitImmediateHistoryTransition);
 }
 
-const UNAVAILABLE = "현재 장면의 원본 면 편집을 준비하지 못했습니다. 편집기를 다시 연 뒤 시도하세요.";
-const CHANGED = "선택 또는 편집기 세션이 바뀌었습니다. 현재 원본에서 다시 시작하세요.";
+const UNAVAILABLE = "현재 장면의 원본 면 편집을 준비하지 못했어요. 편집기를 다시 연 뒤 시도하세요.";
+const CHANGED = "선택 또는 편집기 세션이 바뀌었어요. 현재 원본에서 다시 시작하세요.";
 
 function hasSelectedModel(host: StudioBg3dPrimitiveEditEditorHost): boolean {
   const ids = host.selectedIdsRef?.current ?? host.selectedIds;
@@ -124,7 +124,7 @@ export function createStudioBg3dPrimitiveEditHostPorts(host: StudioBg3dPrimitive
             if (!current.ok) return current;
             const result = createStudioBg3dAuthoredModelEditWorkspace(captured.snapshot);
             return result.ok ? { ok: true, context: result.value } : result;
-          } catch { return { ok: false, messageKo: "보관된 원본 메시를 여는 중 오류가 발생했습니다. 다시 시도하세요." }; }
+          } catch { return { ok: false, messageKo: "보관된 원본 메시를 여는 중 오류가 발생했어요. 다시 시도하세요." }; }
         }
         const source = captureStudioBg3dPrimitiveEditSource(live);
         if (!source.ok) return source;
@@ -152,7 +152,7 @@ export function createStudioBg3dPrimitiveEditHostPorts(host: StudioBg3dPrimitive
         const { applyStudioBg3dPrimitiveEditWorkspace } = await import("./studio-bg3d-primitive-edit-orchestrator");
         if (!backendCurrent() || !ready(host)) return { ok: false, messageKo: UNAVAILABLE };
         return await applyStudioBg3dPrimitiveEditWorkspace(live, context, workspace, signal);
-      } catch { return { ok: false, messageKo: "면 편집 결과를 반영하지 못했습니다. 원본과 모델 목록을 확인한 뒤 다시 시도하세요." }; }
+      } catch { return { ok: false, messageKo: "면 편집 결과를 반영하지 못했어요. 원본과 모델 목록을 확인한 뒤 다시 시도하세요." }; }
     },
   };
 }

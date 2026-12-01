@@ -31,7 +31,7 @@ const COPY = {
     webrtcEyebrow: `WEBRTC REALTIME MEDIA · ${WEBRTC_MEASURED_FILE_COUNT} MEASURED FILES`,
     webrtcHeading: "WebRTC 24파일 실시간 미디어 프로토콜 · 8대 데이터 권위 분리",
     webrtcSubtitle:
-      "문서·입장 제어·시그널링·미디어·ICE 정책을 하나의 실시간 상태로 묶지 않고 분리했습니다. 소규모 P2P 경로는 단위·로컬 Chromium 검증을 마쳤으며, TURN 미사용(STUN 전용) 정책과 WAN/SFU 경계를 함께 공개합니다.",
+      "문서·입장 제어·시그널링·미디어·ICE 정책을 하나의 실시간 상태로 묶지 않고 분리했어요. 소규모 P2P 경로는 단위·로컬 Chromium 검증을 마쳤으며, TURN 미사용(STUN 전용) 정책과 WAN/SFU 경계를 함께 공개해요.",
     webrtcScopeBadge: "소규모 P2P 검증 · STUN 전용 · TURN 미사용",
     webrtcJumpSlide: "슬라이드 17로 보기",
     webrtcSvgTitle: "3겹 시그널링 · 8대 권위 분리 · Perfect Negotiation · STUN 전용 ICE 흐름",
@@ -47,7 +47,7 @@ const COPY = {
     rareEyebrow: "WEB PLATFORM APIS · 18 EXAMPLES",
     rareHeading: "ToonStudio 소스에서 확인한 웹 API 18종",
     rareSubtitle:
-      "`apps/web/src/`의 참조 파일 수와 함께 각 API의 설계 흐름, 선택 이유, 코드 위치를 정리했습니다.",
+      "`apps/web/src/`의 참조 파일 수와 함께 각 API의 설계 흐름, 선택 이유, 코드 위치를 정리했어요.",
     rareJumpSlide: "슬라이드 18로 보기",
     rareUnit: "종 API",
     fileUnit: "개 파일",

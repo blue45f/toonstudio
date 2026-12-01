@@ -112,27 +112,27 @@ export const ENGINEERING_HUB_TRACKS: readonly EngineeringHubTrack[] = [
     id: "glance",
     number: 1,
     icon: Compass,
-    label: t("한눈에 보기", "At a glance"),
+    label: t("개요와 비교", "At a glance"),
     summary: t(
-      "왜 브라우저 스튜디오를 만들었는지, 영상과 경쟁·드로잉 툴 상세 비교로 빠르게 파악합니다.",
+      "왜 브라우저 스튜디오를 만들었는지 제작 스토리와 영상으로 보고, 경쟁 툴과 드로잉 툴 비교로 차이를 확인합니다.",
       "See why we built a browser studio through the story, film and tool comparisons.",
     ),
-    audience: t("처음 오신 분 · 투자자 · 기획자", "First-time visitors, investors & planners"),
+    audience: t("처음 오신 분, 투자자, 기획자", "First-time visitors, investors & planners"),
     items: [
       {
         kind: "page",
         pageId: "story",
-        roleSummary: t("문제·선택·대가를 40개 챕터 서사로", "40 chapters of problems, choices and trade-offs"),
+        roleSummary: t("문제와 선택, 대가를 40개 챕터로 풀어 쓴 이야기", "40 chapters of problems, choices and trade-offs"),
       },
       {
         kind: "page",
         pageId: "videos",
-        roleSummary: t("장면 JSON 기반 기술 영상·스토리보드", "Scene-JSON film pipeline and storyboard"),
+        roleSummary: t("장면 JSON으로 만드는 기술 영상과 스토리보드", "Scene-JSON film pipeline and storyboard"),
       },
       {
         kind: "page",
         pageId: "drawing-compare",
-        roleSummary: t("CSP·Krita·Magma·Procreate·Rebelle 등 8종 드로잉·협업 37항목 대조", "37-point brush, filter, pigment and collab comparison across 8 tools"),
+        roleSummary: t("CSP, Krita, Magma, Procreate, Rebelle 등 드로잉 툴 8종을 37개 항목으로 비교", "37-point brush, filter, pigment and collab comparison across 8 tools"),
       },
       {
         kind: "companion",
@@ -140,7 +140,7 @@ export const ENGINEERING_HUB_TRACKS: readonly EngineeringHubTrack[] = [
         href: "/about/compare",
         icon: GitCompareArrows,
         label: t("경쟁 비교", "Compare tools"),
-        roleSummary: t("CSP·Procreate·Photoshop·Blender 등과 기능·비용 비교", "Compare features, UX and ₩0 cost against major tools"),
+        roleSummary: t("CSP, Procreate, Photoshop, Blender 같은 툴과 기능과 비용을 비교", "Compare features, UX and ₩0 cost against major tools"),
         badge: t("비교표", "Matrix"),
       },
       {
@@ -149,8 +149,8 @@ export const ENGINEERING_HUB_TRACKS: readonly EngineeringHubTrack[] = [
         href: "/about/technology/benchmarks",
         icon: BarChart3,
         label: t("세부 벤치마크", "Benchmarks"),
-        roleSummary: t("브러시·필터·협업·3D/CAD·AI 보조 5대 1:1 정밀 벤치마크", "5 granular 1:1 benchmarks across brushes, filters, collab, 3D and AI assist"),
-        badge: t("5대 실측", "5 Suites"),
+        roleSummary: t("브러시, 필터, 협업, 3D/CAD, AI 보조의 다섯 분야를 1:1로 잰 벤치마크", "5 granular 1:1 benchmarks across brushes, filters, collab, 3D and AI assist"),
+        badge: t("실측 5종", "5 Suites"),
       },
     ],
   },
@@ -158,12 +158,12 @@ export const ENGINEERING_HUB_TRACKS: readonly EngineeringHubTrack[] = [
     id: "architecture-code",
     number: 2,
     icon: Layers3,
-    label: t("아키텍처 & 실무 코드", "Architecture & code"),
+    label: t("아키텍처와 실무 코드", "Architecture & code"),
     summary: t(
-      "전체 구조 도식부터 개별 기술 도감, 재사용 원칙, 단계별 적용 가이드까지 이어집니다.",
+      "전체 구조 도식에서 시작해 기술 도감과 재사용 원칙, 단계별 적용 가이드로 이어집니다.",
       "Move from system diagrams to the tech atlas, reusable principles and adoption steps.",
     ),
-    audience: t("실무 개발자 · 아키텍트 · 기술 검토자", "Engineers, architects & technical reviewers"),
+    audience: t("실무 개발자, 아키텍트, 기술 검토자", "Engineers, architects & technical reviewers"),
     items: [
       {
         kind: "page",
@@ -173,7 +173,7 @@ export const ENGINEERING_HUB_TRACKS: readonly EngineeringHubTrack[] = [
       {
         kind: "page",
         pageId: "atlas",
-        roleSummary: t("기술 카드·샘플 코드·5종 비교 지도 검색", "Searchable tech cards, code samples and 5 maps"),
+        roleSummary: t("기술 카드와 샘플 코드, 비교 지도 5종 검색", "Searchable tech cards, code samples and 5 maps"),
       },
       {
         kind: "page",
@@ -183,7 +183,7 @@ export const ENGINEERING_HUB_TRACKS: readonly EngineeringHubTrack[] = [
       {
         kind: "page",
         pageId: "playbook",
-        roleSummary: t("설계 원칙 5가지와 핵심 결정 10선", "5 design principles and 10 architecture dossiers"),
+        roleSummary: t("설계 원칙 5가지와 핵심 결정 10가지", "5 design principles and 10 architecture dossiers"),
       },
     ],
   },
@@ -193,20 +193,20 @@ export const ENGINEERING_HUB_TRACKS: readonly EngineeringHubTrack[] = [
     icon: Presentation,
     label: t("기술 세미나 발표", "Tech seminar"),
     summary: t(
-      "현장 발표용 슬라이드·발표자 노트와 실제 장애 복구 기록을 한 트랙에 모았습니다.",
+      "현장 발표용 슬라이드와 발표자 노트, 실제 장애 복구 기록을 한 트랙에 모았습니다.",
       "Live presentation slides, speaker tools and real incident recovery notes in one track.",
     ),
-    audience: t("발표자 · 세미나 청중 · 스터디 운영자", "Presenters, seminar attendees & study leads"),
+    audience: t("발표자, 세미나 청중, 스터디 운영자", "Presenters, seminar attendees & study leads"),
     items: [
       {
         kind: "page",
         pageId: "deck",
-        roleSummary: t("요약·세미나·강의·도감 4트랙 발표 모드", "4-track slides with speaker notes and offline export"),
+        roleSummary: t("요약, 세미나, 강의, 도감의 네 트랙으로 된 발표 모드", "4-track slides with speaker notes and offline export"),
       },
       {
         kind: "page",
         pageId: "field-notes",
-        roleSummary: t("Worker·PWA·3D 심화 노트와 장애·교훈 기록", "Deep Worker/PWA/3D notes and incident log"),
+        roleSummary: t("Worker, PWA, 3D 심화 노트와 장애에서 얻은 교훈", "Deep Worker/PWA/3D notes and incident log"),
       },
     ],
   },
@@ -214,32 +214,32 @@ export const ENGINEERING_HUB_TRACKS: readonly EngineeringHubTrack[] = [
     id: "trust-reference",
     number: 4,
     icon: ShieldCheck,
-    label: t("신뢰·라이브러리·용어", "Trust, libraries & terms"),
+    label: t("신뢰와 참고 자료", "Trust, libraries & terms"),
     summary: t(
-      "채택 라이브러리 근거, 상용 라이선스 권리, 쉬운 용어집, 참고 자료 경계를 확인합니다.",
+      "라이브러리를 고른 근거와 상용 라이선스 권리를 확인하고, 쉬운 용어집과 참고 자료의 범위를 봅니다.",
       "Inspect library choices, commercial license rights, plain terms and reference boundaries.",
     ),
-    audience: t("보안·법무 검토자 · 비전문가 · 기술 도입 팀", "Security/rights reviewers, newcomers & teams"),
+    audience: t("보안·법무 검토자, 비전문가, 기술 도입 팀", "Security/rights reviewers, newcomers & teams"),
     items: [
       {
         kind: "page",
         pageId: "libraries",
-        roleSummary: t("8개 영역 핵심 라이브러리와 대안 비교", "Core libraries across 8 areas with alternatives"),
+        roleSummary: t("8개 영역의 핵심 라이브러리와 대안 비교", "Core libraries across 8 areas with alternatives"),
       },
       {
         kind: "page",
         pageId: "licenses",
-        roleSummary: t("코드·폰트·3D·AI 권리 계층과 고지 현황", "Code, asset and AI rights layers with inventory"),
+        roleSummary: t("코드, 폰트, 3D, AI 결과물의 권리와 고지 현황", "Code, asset and AI rights layers with inventory"),
       },
       {
         kind: "page",
         pageId: "glossary",
-        roleSummary: t("낯선 기술 용어를 일상 비유로 바로 검색", "Plain analogies for technical terms in the talk"),
+        roleSummary: t("낯선 기술 용어를 일상 비유로 찾아보기", "Plain analogies for technical terms in the talk"),
       },
       {
         kind: "page",
         pageId: "references",
-        roleSummary: t("사용·평가·참고 기술과 제품 경계 구분", "Clear boundary between used, evaluated and inspired"),
+        roleSummary: t("실제로 쓴 기술, 검토한 기술, 참고한 제품의 구분", "Clear boundary between used, evaluated and inspired"),
       },
     ],
   },
@@ -252,7 +252,7 @@ export const ENGINEERING_QUICK_COURSES: readonly EngineeringQuickCourse[] = [
     minutes: 3,
     durationBadge: t("3분 파악", "3-min scan"),
     title: t("핵심 가치와 차별점만 빠르게", "Core value and differences first"),
-    audience: t("처음 오신 분 · 투자자", "First-time visitors & investors"),
+    audience: t("처음 오신 분, 투자자", "First-time visitors & investors"),
     summary: t(
       "요약 슬라이드 앞부분과 경쟁 비교표로 ToonStudio가 어떤 문제를 어떻게 푸는지 바로 확인합니다.",
       "Scan the opening brief slides and tool comparison matrix to grasp the product fast.",
@@ -274,20 +274,20 @@ export const ENGINEERING_QUICK_COURSES: readonly EngineeringQuickCourse[] = [
     minutes: 15,
     durationBadge: t("15분 세미나", "15-min seminar"),
     title: t("발표 슬라이드와 현장 사례 중심", "Seminar slides and real incidents"),
-    audience: t("세미나 청중 · 발표자", "Seminar attendees & presenters"),
+    audience: t("세미나 청중, 발표자", "Seminar attendees & presenters"),
     summary: t(
       "세미나 발표 모드로 핵심 판단을 훑고, 청중 질문이 많은 장애 복구와 용어집으로 바로 이어집니다.",
       "Walk through the seminar deck and jump straight to incident lessons and the glossary for Q&A.",
     ),
     scopeNote: t(
-      "발표 모드 기본 세미나 트랙은 30분이며, 핵심 구간 선별 발표와 장애 사례 15분 흐름에 맞췄습니다.",
+      "발표 모드의 기본 세미나 트랙은 30분입니다. 이 코스는 핵심 구간만 골라 발표하고 장애 사례를 더해 15분에 맞췄습니다.",
       "The full seminar track is 30 min; pick core sections plus incident cases for a 15-min session.",
     ),
     trackId: "seminar",
     primaryHref: engineeringDeckHref({ track: "talk", index: 0 }),
     primaryLabel: t("15분 세미나 발표 열기", "Open seminar deck"),
     companionLinks: [
-      { href: "/about/technology/field-notes#incidents", label: t("장애·교훈", "Incidents") },
+      { href: "/about/technology/field-notes#incidents", label: t("장애와 교훈", "Incidents") },
       { href: "/about/technology/glossary", label: t("용어집", "Glossary") },
     ],
   },
@@ -296,13 +296,13 @@ export const ENGINEERING_QUICK_COURSES: readonly EngineeringQuickCourse[] = [
     minutes: 30,
     durationBadge: t("30분 아키텍처 심화", "30-min architecture"),
     title: t("구조 도식에서 실무 재사용까지", "From system map to reusable code"),
-    audience: t("실무 개발자 · 설계 검토자", "Engineers & architects"),
+    audience: t("실무 개발자, 설계 검토자", "Engineers & architects"),
     summary: t(
       "한 장 아키텍처 지도에서 데이터 권위를 잡은 뒤, 재사용 청사진과 기술 도감 코드로 내려갑니다.",
       "Anchor data authority on the architecture map, then move to reuse blueprints and atlas samples.",
     ),
     scopeNote: t(
-      "아키텍처 해설 전체는 약 43분이며, 핵심 지도·청사진·관심 기술 카드 30분 집중 코스로 구성했습니다.",
+      "아키텍처 해설 전체는 약 43분입니다. 이 코스는 핵심 지도와 청사진, 관심 있는 기술 카드만 30분 안에 봅니다.",
       "The full guide takes ~43 min; this 30-min focus pairs the overview map, blueprints and key cards.",
     ),
     trackId: "architecture-code",
@@ -319,8 +319,8 @@ export const ENGINEERING_QUICK_COURSES: readonly EngineeringQuickCourse[] = [
 export const ENGINEERING_READER_ROLES: readonly EngineeringReaderRole[] = [
   {
     id: "overview",
-    label: t("투자자 · 처음 방문", "Investors & newcomers"),
-    question: t("무엇이 다르고 왜 브라우저인가요?", "What is different and why the browser?"),
+    label: t("투자자, 첫 방문", "Investors & newcomers"),
+    question: t("무엇이 다르고, 왜 브라우저입니까?", "What is different and why the browser?"),
     trackId: "glance",
     courseId: "quick-3m",
     quickLinks: [
@@ -332,7 +332,7 @@ export const ENGINEERING_READER_ROLES: readonly EngineeringReaderRole[] = [
   {
     id: "engineer",
     label: t("실무 개발자", "Engineers"),
-    question: t("구조와 재사용 코드를 바로 보고 싶어요", "Show me architecture and reusable code"),
+    question: t("구조와 재사용 코드를 바로 보고 싶습니다", "Show me architecture and reusable code"),
     trackId: "architecture-code",
     courseId: "architecture-30m",
     quickLinks: [
@@ -344,23 +344,23 @@ export const ENGINEERING_READER_ROLES: readonly EngineeringReaderRole[] = [
   {
     id: "presenter",
     label: t("세미나 발표자", "Presenters"),
-    question: t("발표 자료와 예상 질문 답변이 필요해요", "I need slides and Q&A backup"),
+    question: t("발표 자료와 예상 질문의 답이 필요합니다", "I need slides and Q&A backup"),
     trackId: "seminar",
     courseId: "seminar-15m",
     quickLinks: [
       { href: engineeringDeckHref({ track: "talk", index: 0 }), label: t("발표 모드", "Presentation deck") },
-      { href: "/about/technology/field-notes", label: t("심화 노트·장애", "Field notes") },
+      { href: "/about/technology/field-notes", label: t("심화 노트와 장애 기록", "Field notes") },
       { href: "/about/technology/glossary", label: t("용어집", "Glossary") },
     ],
   },
   {
     id: "reviewer",
-    label: t("보안 · 라이선스 검토", "Security & rights"),
-    question: t("오픈소스 권리와 기술 근거를 검증할래요", "Verify open-source rights and evidence"),
+    label: t("보안과 라이선스 검토", "Security & rights"),
+    question: t("오픈소스 권리와 기술 근거를 검증하고 싶습니다", "Verify open-source rights and evidence"),
     trackId: "trust-reference",
     courseId: "architecture-30m",
     quickLinks: [
-      { href: "/about/technology/licenses", label: t("라이선스·권리", "Licenses & rights") },
+      { href: "/about/technology/licenses", label: t("라이선스와 권리", "Licenses & rights") },
       { href: "/about/technology/libraries", label: t("라이브러리 선택 이유", "Library choices") },
       { href: "/about/technology/references", label: t("참고 자료 경계", "References") },
     ],

@@ -78,7 +78,7 @@ export function completePendingLockAcquisition(this: StudioLiveSocketTransportHo
       resource: pending.request.resource,
       requestId: pending.request.requestId,
       code: "connection_changed",
-      message: "팀 연결이 변경되어 편집 잠금 요청이 취소되었습니다.",
+      message: "팀 연결이 변경되어 편집 잠금 요청이 취소됐어요.",
     });
     return;
   }
@@ -117,7 +117,7 @@ export function completePendingLockAcquisition(this: StudioLiveSocketTransportHo
       resource: pending.request.resource,
       requestId: pending.request.requestId,
       code: "response_mismatch",
-      message: "팀 서버의 편집 잠금 응답 식별자가 요청과 일치하지 않습니다.",
+      message: "팀 서버의 편집 잠금 응답 식별자가 요청과 일치하지 않아요.",
     });
     return;
   }
@@ -202,7 +202,7 @@ export function completePendingLockAcquisition(this: StudioLiveSocketTransportHo
       const deferred = this.deferredSelfLocks.get(pending.request.resource);
       if (deferred) this.rollbackDeferredSelfLock(deferred, abandoned);
     }
-    const message = "팀 서버의 편집 잠금 응답 형식이 올바르지 않습니다.";
+    const message = "팀 서버의 편집 잠금 응답 형식이 올바르지 않아요.";
     pending.resolve({
       status: "denied",
       resource: pending.request.resource,
@@ -226,7 +226,7 @@ export function completePendingLockAcquisition(this: StudioLiveSocketTransportHo
   if (ordering === "unsafe") {
     const abandoned = this.rememberAbandonedLockAcquisition(pending);
     this.rollbackAbandonedLock(abandoned, lock);
-    const message = "편집 잠금 순서를 확인할 수 없어 최신 팀 상태를 다시 불러옵니다.";
+    const message = "편집 잠금 순서를 확인할 수 없어 최신 팀 상태를 다시 불러와요.";
     pending.resolve({
       status: "denied",
       resource: pending.request.resource,
@@ -251,7 +251,7 @@ export function completePendingLockAcquisition(this: StudioLiveSocketTransportHo
         resource: pending.request.resource,
         requestId: pending.request.requestId,
         code: "lock_stale",
-        message: "더 최신 편집 잠금 상태가 확인되어 이전 응답을 적용하지 않았습니다.",
+        message: "더 최신 편집 잠금 상태가 확인되어 이전 응답을 적용하지 않았어요.",
       });
       return;
     }
@@ -397,7 +397,7 @@ export function abandonPendingLockAcquisitionForRelease(this: StudioLiveSocketTr
     resource,
     requestId: pending.request.requestId,
     code: "release_pending",
-    message: "사용자가 편집 잠금 해제를 요청해 진행 중인 갱신을 취소했습니다.",
+    message: "사용자가 편집 잠금 해제를 요청해 진행 중인 갱신을 취소했어요.",
   });
 }
 
@@ -421,7 +421,7 @@ export function completePendingLockRelease(this: StudioLiveSocketTransportHost, 
       requestId: pending.request.requestId,
       claimId: pending.request.claimId,
       code: "connection_changed",
-      message: "팀 연결이 변경되어 편집 잠금 해제 확인을 중단했습니다.",
+      message: "팀 연결이 변경되어 편집 잠금 해제 확인을 중단했어요.",
     });
     return;
   }
@@ -432,7 +432,7 @@ export function completePendingLockRelease(this: StudioLiveSocketTransportHost, 
     echoedRequestId !== pending.request.requestId
   ) {
     settleLocalFence();
-    const message = "팀 서버의 편집 잠금 해제 응답 식별자가 요청과 일치하지 않습니다.";
+    const message = "팀 서버의 편집 잠금 해제 응답 식별자가 요청과 일치하지 않아요.";
     pending.resolve({
       status: "denied",
       resource: pending.request.resource,
@@ -477,7 +477,7 @@ export function completePendingLockRelease(this: StudioLiveSocketTransportHost, 
 
   if (!isRecord(value) || value.ok !== true || !isRecord(value.data)) {
     settleLocalFence();
-    const message = "팀 서버의 편집 잠금 해제 응답 형식이 올바르지 않습니다.";
+    const message = "팀 서버의 편집 잠금 해제 응답 형식이 올바르지 않아요.";
     pending.resolve({
       status: "denied",
       resource: pending.request.resource,
@@ -511,7 +511,7 @@ export function completePendingLockRelease(this: StudioLiveSocketTransportHost, 
     !revisionResponseValid
   ) {
     settleLocalFence();
-    const message = "팀 서버의 편집 잠금 해제 응답 범위가 요청과 일치하지 않습니다.";
+    const message = "팀 서버의 편집 잠금 해제 응답 범위가 요청과 일치하지 않아요.";
     pending.resolve({
       status: "denied",
       resource: pending.request.resource,
@@ -537,7 +537,7 @@ export function completePendingLockRelease(this: StudioLiveSocketTransportHost, 
     });
     if (ordering === "unsafe") {
       settleLocalFence();
-      const message = "편집 잠금 해제 순서를 확인할 수 없어 최신 팀 상태를 다시 불러옵니다.";
+      const message = "편집 잠금 해제 순서를 확인할 수 없어 최신 팀 상태를 다시 불러와요.";
       pending.resolve({
         status: "denied",
         resource: pending.request.resource,
@@ -613,7 +613,7 @@ export function abandonPendingLockAcquisitionsForResync(this: StudioLiveSocketTr
       resource: pending.request.resource,
       requestId: pending.request.requestId,
       code: "lock_resync",
-      message: "편집 잠금 순서를 다시 확인해야 해 진행 중인 요청을 취소했습니다.",
+      message: "편집 잠금 순서를 다시 확인해야 해 진행 중인 요청을 취소했어요.",
     });
   }
 }

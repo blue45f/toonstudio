@@ -54,17 +54,17 @@ export function useLinkedCutCapture(props: Props) {
       const { h, controller, documentId: boundId } = latest.current;
       const { authoring } = controller;
       if (!scene || scene.characterDocumentId !== documentId || !pixels) {
-        fail("저장된 컷의 캐릭터 연결 또는 원본 PNG 크기를 확인할 수 없습니다.");
+        fail("저장된 컷의 캐릭터 연결 또는 원본 PNG 크기를 확인할 수 없어요.");
         return;
       }
       if (h.status === "error" || (ticket.started && h.error) || authoring.persistenceError) {
-        fail(authoring.persistenceError || h.error || "저장한 3D 장면을 다시 그릴 수 없습니다.");
+        fail(authoring.persistenceError || h.error || "저장한 3D 장면을 다시 그릴 수 없어요.");
         return;
       }
       if (!ticket.started) {
         const doc = authoring.authority.getSnapshot().document;
         if (authoring.hydrated && boundId === documentId && doc.documentId === documentId && doc.revision !== revision) {
-          fail("캐릭터 원본이 바뀌어 이 컷의 갱신을 중단했습니다.");
+          fail("캐릭터 원본이 바뀌어 이 컷의 갱신을 중단했어요.");
           return;
         }
         const capture = h.captureRef?.current;
@@ -73,7 +73,7 @@ export function useLinkedCutCapture(props: Props) {
         const restored = boundId === documentId && authoring.hydrated && doc.documentId === documentId && doc.revision === revision;
         const problem = controller.hostRuntime.error ?? controller.poseRuntime.runtimeError;
         if (restored && (problem || controller.hostRuntime.unsupported.length || doc.surfaceInk.layers.some(layer => layer.strokes.length))) {
-          fail(problem || "현재 3D 화면에서 표면 펜선 또는 외부 아틀라스 복원을 확인할 수 없습니다.");
+          fail(problem || "현재 3D 화면에서 표면 펜선 또는 외부 아틀라스 복원을 확인할 수 없어요.");
           return;
         }
         const attachment = attachmentIssue(h);
@@ -100,7 +100,7 @@ export function useLinkedCutCapture(props: Props) {
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    const deadline = window.setTimeout(() => fail(waitingFor + " 시간이 초과되어 기존 컷을 보존했습니다."), 60_000);
+    const deadline = window.setTimeout(() => fail(waitingFor + " 시간이 초과되어 기존 컷을 보존했어요."), 60_000);
     return () => {
       if (active.current === ticket) active.current = null;
       cancelAnimationFrame(frame);

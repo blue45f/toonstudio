@@ -122,7 +122,7 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
             signal: controller.signal,
           });
           if (renderedReference.fingerprint !== vectorTarget.sourceFingerprint) {
-            throw new Error("벡터 선화가 변환 중 바뀌었습니다. 캔버스를 다시 탭해 주세요.");
+            throw new Error("벡터 선화가 변환 중 바뀌었어요. 캔버스를 다시 탭해 주세요.");
           }
           advancedFillVirtualReferenceRef.current = {
             fingerprint: renderedReference.fingerprint,
@@ -150,7 +150,7 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
               signal: controller.signal,
             });
             if (renderedReference.fingerprint !== vectorPlan.target.sourceFingerprint) {
-              throw new Error("벡터 선화가 변환 중 바뀌었습니다. 캔버스를 다시 탭해 주세요.");
+              throw new Error("벡터 선화가 변환 중 바뀌었어요. 캔버스를 다시 탭해 주세요.");
             }
             advancedFillVirtualReferenceRef.current = {
               fingerprint: renderedReference.fingerprint,
@@ -297,7 +297,7 @@ export function bindStudioAdvancedFillRun(h: StudioAdvancedFillRunHost) {
       setError(null);
     } catch (err) {
       if (runId !== advancedFillRunIdRef.current || controller.signal.aborted) return;
-      const message = resolveStudioVectorReferenceErrorFromCause(err) ?? (err instanceof Error ? err.message : "고급 채우기에 실패했습니다.");
+      const message = resolveStudioVectorReferenceErrorFromCause(err) ?? (err instanceof Error ? err.message : "고급 채우기에 실패했어요.");
       setAdvancedFillStatus(message);
       setError(message);
     } finally {
@@ -376,11 +376,11 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
           host.pendingStrokeCommitsRef.current || !canApplyStudioMutation(ticket) || host.activeSurfaceReviewLockedRef.current) return;
         if (pagesHiRef.current !== historyIndex || activeElementsRef.current !== snapshot ||
           host.activeGroupsRef.current !== groups || host.localHiddenElementIdsRef.current !== hidden) {
-          setAdvancedFillStatus(host.t("studio.lassoEraser.stale", "원고나 레이어가 바뀌어 지우기를 취소했습니다. 다시 둘러싸 주세요."));
+          setAdvancedFillStatus(host.t("studio.lassoEraser.stale", "원고나 레이어가 바뀌어 지우기를 취소했어요. 다시 둘러싸 주세요."));
           return;
         }
         if (!next) {
-          setAdvancedFillStatus(host.t("studio.lassoEraser.noPixels", "둘러싼 영역에 지울 수 있는 래스터 픽셀이 없습니다."));
+          setAdvancedFillStatus(host.t("studio.lassoEraser.noPixels", "둘러싼 영역에 지울 수 있는 래스터 픽셀이 없어요."));
           return;
         }
         host.advancedFillApplyingRef.current = true;
@@ -390,11 +390,11 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
           host.advancedFillApplyingRef.current = false;
         }
         setAdvancedFillPreview(null);
-        setAdvancedFillStatus(host.t("studio.lassoEraser.applied", "둘러싼 영역을 지웠습니다. 한 번에 실행 취소할 수 있습니다."));
+        setAdvancedFillStatus(host.t("studio.lassoEraser.applied", "둘러싼 영역을 지웠어요. 한 번에 실행 취소할 수 있어요."));
         setError(null);
       } catch (err) {
         if (controller.signal.aborted || runId !== advancedFillRunIdRef.current) return;
-        const message = err instanceof Error ? err.message : host.t("studio.lassoEraser.failed", "올가미 지우기에 실패했습니다.");
+        const message = err instanceof Error ? err.message : host.t("studio.lassoEraser.failed", "올가미 지우기에 실패했어요.");
         setAdvancedFillStatus(message);
         setError(message);
       } finally {
@@ -463,7 +463,7 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
             signal: controller.signal,
           });
           if (renderedReference.fingerprint !== vectorTarget.sourceFingerprint) {
-            throw new Error("벡터 선화가 변환 중 바뀌었습니다. 다시 둘러싸 주세요.");
+            throw new Error("벡터 선화가 변환 중 바뀌었어요. 다시 둘러싸 주세요.");
           }
           advancedFillVirtualReferenceRef.current = {
             fingerprint: renderedReference.fingerprint,
@@ -491,7 +491,7 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
               signal: controller.signal,
             });
             if (renderedReference.fingerprint !== vectorTarget.sourceFingerprint) {
-              throw new Error("벡터 선화가 변환 중 바뀌었습니다. 다시 둘러싸 주세요.");
+              throw new Error("벡터 선화가 변환 중 바뀌었어요. 다시 둘러싸 주세요.");
             }
             advancedFillVirtualReferenceRef.current = {
               fingerprint: renderedReference.fingerprint,
@@ -615,7 +615,7 @@ export function bindStudioLassoFillRun(h: StudioAdvancedFillRunHost) {
       setError(null);
     } catch (err) {
       if (runId !== advancedFillRunIdRef.current || controller.signal.aborted) return;
-      const message = resolveStudioVectorReferenceErrorFromCause(err) ?? (err instanceof Error ? err.message : "둘러싸기 채우기에 실패했습니다.");
+      const message = resolveStudioVectorReferenceErrorFromCause(err) ?? (err instanceof Error ? err.message : "둘러싸기 채우기에 실패했어요.");
       setAdvancedFillStatus(message);
       setError(message);
     } finally {

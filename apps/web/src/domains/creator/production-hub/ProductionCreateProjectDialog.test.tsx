@@ -64,7 +64,7 @@ function show() {
 async function selectOwn() {
   const select = await screen.findByRole("combobox", { name: "저장된 내 작품" });
   fireEvent.change(select, { target: { value: "work" } });
-  await waitFor(() => expect(screen.queryByText("현재 소유권과 이전 생성 요청을 확인하고 있습니다.")).toBeNull());
+  await waitFor(() => expect(screen.queryByText("현재 소유권과 이전 생성 요청을 확인하고 있어요.")).toBeNull());
 }
 beforeEach(() => {
   vi.stubGlobal("crypto", webcrypto); io.actor = "actor"; io.revision = 1; io.rows.clear(); io.storageFailure = false;

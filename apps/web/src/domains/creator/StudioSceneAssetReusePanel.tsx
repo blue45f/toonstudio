@@ -108,7 +108,7 @@ export function StudioSceneAssetReusePanel({
 
       {graph.ledgers.length === 0 ? (
         <p className="py-4 text-center text-xs text-fg-3">
-          {r3c07StatusText("studio.panelStatus.r3c07.sceneAssetReuse.assetsEmpty", "등록된 에셋이 없습니다.")}
+          {r3c07StatusText("studio.panelStatus.r3c07.sceneAssetReuse.assetsEmpty", "등록된 소재가 없어요.")}
         </p>
       ) : (
         <ul className="space-y-1.5">
@@ -214,7 +214,7 @@ export function StudioSceneAssetReusePanel({
           </h4>
           {!cutReuse || cutReuse.assets.length === 0 ? (
             <p className="text-xs text-fg-3">
-              {r3c07StatusText("studio.panelStatus.r3c07.sceneAssetReuse.cutUsageEmpty", "이 컷에 기록된 에셋 사용이 없습니다.")}
+              {r3c07StatusText("studio.panelStatus.r3c07.sceneAssetReuse.cutUsageEmpty", "이 컷에 기록된 소재 사용이 없어요.")}
             </p>
           ) : cutReuse.reusedAssets.length === 0 ? (
             <p className="text-xs text-fg-3">

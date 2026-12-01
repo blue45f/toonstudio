@@ -731,12 +731,12 @@ export function loadStudioThreeAssets(
           if (controller && result.status === "rejected") failures.set(controller, result.reason);
         });
       } while (pendingCount() > 0 || before !== pendingRevision());
-      if (failures.size) throw new AggregateError([...failures.values()], "3D core 작업 종료에 실패했습니다.");
+      if (failures.size) throw new AggregateError([...failures.values()], "3D core 작업 종료에 실패했어요.");
     },
     dispose() {
       const failures: unknown[] = [];
       for (const controller of controllers) { try { controller.dispose(); } catch (error) { failures.push(error); } }
-      if (failures.length) throw new AggregateError(failures, "3D core 모델 해제에 실패했습니다.");
+      if (failures.length) throw new AggregateError(failures, "3D core 모델 해제에 실패했어요.");
     },
   });
 }

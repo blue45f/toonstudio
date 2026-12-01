@@ -98,7 +98,7 @@ test("lesson requirements update immediately and completion remains explicitly g
   await expect(requirementProgress).toHaveAttribute("value", "100");
   for (const checkbox of await checks.all()) await expect(checkbox).toBeChecked();
   await expect(answer).toBeChecked();
-  await expect(page.getByRole("heading", { name: "수업을 완료했습니다", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "수업을 완료했어요", exact: true })).toBeVisible();
 });
 
 test("the learning hub resumes a later active lesson before untouched earlier steps", async ({ page }) => {

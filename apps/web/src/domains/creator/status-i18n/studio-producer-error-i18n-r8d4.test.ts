@@ -103,24 +103,24 @@ describe("D4 pilot — producer emits structured codes", () => {
 describe("D4 pilot — display-side resolution keeps ko copy identical", () => {
   it("resolves every code to the exact pre-migration Korean string", () => {
     expect(resolveStudioTranslationMemoryImportError({ code: "importTooLarge", params: { size: "2.0" } }))
-      .toBe("가져오기 파일은 2.0MB 이하여야 합니다.");
+      .toBe("가져오기 파일은 2.0MB 이하여야 해요.");
     expect(resolveStudioTranslationMemoryImportError({ code: "importInvalidJson" }))
-      .toBe("번역 메모리 JSON을 해석하지 못했습니다.");
+      .toBe("번역 메모리 JSON을 해석하지 못했어요.");
     expect(resolveStudioTranslationMemoryImportError({ code: "importNotDocument" }))
-      .toBe("번역 메모리 문서 형식이 아닙니다.");
+      .toBe("번역 메모리 문서 형식이 아니에요.");
     expect(resolveStudioTranslationMemoryImportError({ code: "importUnsupportedDocument" }))
-      .toBe("지원하는 ToonStudio 번역 메모리 v1 문서가 아닙니다.");
+      .toBe("지원하는 ToonStudio 번역 메모리 v1 문서가 아니에요.");
     expect(resolveStudioTranslationMemoryImportError({
       code: "importTooManyCandidates",
       params: { count: STUDIO_TRANSLATION_MEMORY_MAX_IMPORT_CANDIDATES.toLocaleString("ko-KR") },
-    })).toBe(`한 번에 최대 ${STUDIO_TRANSLATION_MEMORY_MAX_IMPORT_CANDIDATES.toLocaleString("ko-KR")}개 후보만 가져올 수 있습니다.`);
+    })).toBe(`한 번에 최대 ${STUDIO_TRANSLATION_MEMORY_MAX_IMPORT_CANDIDATES.toLocaleString("ko-KR")}개 후보만 가져올 수 있어요.`);
   });
 
   it("string-aggregator boundary (load passthrough) still yields the original string", () => {
     const storage = { getItem: () => "{broken", setItem: () => undefined, removeItem: () => undefined } as unknown as Storage;
     const loaded = loadStudioTranslationMemory(storage);
     expect(loaded.status).toBe("invalid");
-    expect(loaded.error).toBe("번역 메모리 JSON을 해석하지 못했습니다.");
+    expect(loaded.error).toBe("번역 메모리 JSON을 해석하지 못했어요.");
   });
 
   it("producer source no longer carries the five import message literals", () => {
@@ -210,7 +210,7 @@ describe("D4 pilot — display-side resolution keeps ko copy identical", () => {
       accumulated[match[1] ?? ""]!.push(...[...(match[2] ?? "").matchAll(/"(studio\.producerError\.[^"]+)":/g)].map((m) => m[1] ?? ""));
     }
     // R24+OVERSIZED_PANEL: 외부 혼색 원본 보관 출처 1키 + scrollRhythm OVERSIZED_PANEL 3키 — 전체 누적 2,385키.
-    expect(source).toContain('"studio.producerError.livePageBridge.legacyPigmentArchiveInvalid": "외부 혼색 원본의 보관 출처가 올바르지 않습니다. 원본 보관본을 다시 확인해 주세요."');
+    expect(source).toContain('"studio.producerError.livePageBridge.legacyPigmentArchiveInvalid": "외부 혼색 원본의 보관 출처가 올바르지 않아요. 원본 보관본을 다시 확인해 주세요."');
     expect(source).toContain('"studio.producerError.livePageBridge.legacyPigmentArchiveInvalid": "The archived pigment source provenance is invalid. Check the original archive again."');
     expect(new Set(accumulated.ko).size).toBe(2385);
     expect(accumulated.ko).toHaveLength(2385);
@@ -308,39 +308,39 @@ describe("R9 animatic — subtitle parser emits structured codes (통합 후속)
   it("parse failures carry codes that resolve to the pre-migration ko copy", () => {
     const empty = parseStudioAnimaticSubtitles("");
     expect(empty).toMatchObject({ ok: false, error: { code: "subtitlesEmpty" } });
-    if (!empty.ok) expect(resolveStudioAnimaticError(empty.error)).toBe("자막 파일 내용이 비어 있습니다.");
+    if (!empty.ok) expect(resolveStudioAnimaticError(empty.error)).toBe("자막 파일 내용이 비어 있어요.");
     const noCues = parseStudioAnimaticSubtitles("자막이 아닌 메모\n그냥 텍스트");
     expect(noCues).toMatchObject({ ok: false, error: { code: "subtitlesNoCues" } });
-    if (!noCues.ok) expect(resolveStudioAnimaticError(noCues.error)).toBe("자막 파일에서 읽을 수 있는 큐가 없습니다.");
+    if (!noCues.ok) expect(resolveStudioAnimaticError(noCues.error)).toBe("자막 파일에서 읽을 수 있는 큐가 없어요.");
   });
 });
 
 describe("R9 animatic — display-side resolution keeps ko copy identical", () => {
   it("resolves all 23 codes to the exact pre-migration Korean strings", () => {
     const cases: readonly [Parameters<typeof resolveStudioAnimaticError>[0], string][] = [
-      [{ code: "notDocument" }, "애니매틱 문서 형식이 아닙니다."],
-      [{ code: "unsupportedDocument" }, "지원하는 ToonStudio 애니매틱 v1 문서가 아닙니다."],
-      [{ code: "invalidSettings" }, "애니매틱 설정 또는 세그먼트 한도가 올바르지 않습니다."],
-      [{ code: "invalidItems" }, "유효하지 않은 컷·카메라·cue 항목이 있습니다."],
-      [{ code: "duplicateSegmentId" }, "중복된 애니매틱 세그먼트 ID가 있습니다."],
-      [{ code: "textLimitExceeded" }, "애니매틱 텍스트 메타데이터 한도를 넘었습니다."],
-      [{ code: "invalidWorkScope" }, "유효한 작품 범위가 필요합니다."],
-      [{ code: "invalidPageId", params: { page: "3" } }, "3페이지 ID가 올바르지 않습니다."],
-      [{ code: "duplicatePageId" }, "중복된 페이지 ID가 있습니다."],
-      [{ code: "tooManySegments", params: { max: "180" } }, "애니매틱은 최대 180개 페이지·컷까지 만들 수 있습니다."],
-      [{ code: "invalidCutId" }, "유효하지 않은 컷 ID가 있습니다."],
-      [{ code: "stripTooLong" }, "세로 페이지 스트립 길이 한도를 넘었습니다."],
-      [{ code: "invalidSegmentDuration" }, "유효하지 않은 컷 길이가 있습니다."],
-      [{ code: "totalDurationTooLong", params: { minutes: "10" } }, "총 길이는 10분 이하여야 합니다."],
-      [{ code: "tooManyFrames", params: { max: "18,000" } }, "미리보기는 최대 18,000프레임까지 만들 수 있습니다."],
-      [{ code: "exportTooLarge", params: { size: "800" } }, "애니매틱 JSON은 800KB 이하여야 합니다."],
-      [{ code: "importTooLarge", params: { size: "1000" } }, "가져오기 파일은 1000KB 이하여야 합니다."],
-      [{ code: "importInvalidJson" }, "애니매틱 JSON을 해석하지 못했습니다."],
-      [{ code: "storageUnavailable" }, "브라우저 로컬 저장소를 사용할 수 없습니다."],
-      [{ code: "storageReadFailed" }, "브라우저 로컬 저장소를 읽을 수 없습니다."],
-      [{ code: "wrongWorkScope" }, "다른 작품 범위의 애니매틱 문서입니다."],
-      [{ code: "saveNoStorage" }, "로컬 저장소가 없어 현재 탭에서만 유지됩니다."],
-      [{ code: "saveStorageFull" }, "브라우저 저장 공간이 부족하거나 로컬 저장이 차단되었습니다."],
+      [{ code: "notDocument" }, "애니매틱 문서 형식이 아니에요."],
+      [{ code: "unsupportedDocument" }, "지원하는 ToonStudio 애니매틱 v1 문서가 아니에요."],
+      [{ code: "invalidSettings" }, "애니매틱 설정 또는 세그먼트 한도가 올바르지 않아요."],
+      [{ code: "invalidItems" }, "유효하지 않은 컷·카메라·cue 항목이 있어요."],
+      [{ code: "duplicateSegmentId" }, "중복된 애니매틱 세그먼트 ID가 있어요."],
+      [{ code: "textLimitExceeded" }, "애니매틱 텍스트 메타데이터 한도를 넘었어요."],
+      [{ code: "invalidWorkScope" }, "유효한 작품 범위가 필요해요."],
+      [{ code: "invalidPageId", params: { page: "3" } }, "3페이지 ID가 올바르지 않아요."],
+      [{ code: "duplicatePageId" }, "중복된 페이지 ID가 있어요."],
+      [{ code: "tooManySegments", params: { max: "180" } }, "애니매틱은 최대 180개 페이지·컷까지 만들 수 있어요."],
+      [{ code: "invalidCutId" }, "유효하지 않은 컷 ID가 있어요."],
+      [{ code: "stripTooLong" }, "세로 페이지 스트립 길이 한도를 넘었어요."],
+      [{ code: "invalidSegmentDuration" }, "유효하지 않은 컷 길이가 있어요."],
+      [{ code: "totalDurationTooLong", params: { minutes: "10" } }, "총 길이는 10분 이하여야 해요."],
+      [{ code: "tooManyFrames", params: { max: "18,000" } }, "미리보기는 최대 18,000프레임까지 만들 수 있어요."],
+      [{ code: "exportTooLarge", params: { size: "800" } }, "애니매틱 JSON은 800KB 이하여야 해요."],
+      [{ code: "importTooLarge", params: { size: "1000" } }, "가져오기 파일은 1000KB 이하여야 해요."],
+      [{ code: "importInvalidJson" }, "애니매틱 JSON을 해석하지 못했어요."],
+      [{ code: "storageUnavailable" }, "브라우저 로컬 저장소를 사용할 수 없어요."],
+      [{ code: "storageReadFailed" }, "브라우저 로컬 저장소를 읽을 수 없어요."],
+      [{ code: "wrongWorkScope" }, "다른 작품 범위의 애니매틱 문서예요."],
+      [{ code: "saveNoStorage" }, "로컬 저장소가 없어 현재 탭에서만 유지돼요."],
+      [{ code: "saveStorageFull" }, "브라우저 저장 공간이 부족하거나 로컬 저장이 차단됐어요."],
     ];
     expect(cases).toHaveLength(23);
     for (const [error, expected] of cases) {
@@ -351,17 +351,17 @@ describe("R9 animatic — display-side resolution keeps ko copy identical", () =
   it("string-aggregator boundaries (load/save) still yield the original strings", () => {
     const doc = animaticDocument();
     expect(loadStudioAnimaticDocument(null, "episode-01"))
-      .toEqual({ document: null, status: "unavailable", error: "브라우저 로컬 저장소를 사용할 수 없습니다." });
+      .toEqual({ document: null, status: "unavailable", error: "브라우저 로컬 저장소를 사용할 수 없어요." });
     const blocked: StudioAnimaticStorage = {
       getItem: () => { throw new Error("blocked"); },
       setItem: () => { throw new Error("blocked"); },
     };
-    expect(loadStudioAnimaticDocument(blocked, "episode-01").error).toBe("브라우저 로컬 저장소를 읽을 수 없습니다.");
-    expect(saveStudioAnimaticDocument(blocked, doc).error).toBe("브라우저 저장 공간이 부족하거나 로컬 저장이 차단되었습니다.");
-    expect(saveStudioAnimaticDocument(null, doc).error).toBe("로컬 저장소가 없어 현재 탭에서만 유지됩니다.");
+    expect(loadStudioAnimaticDocument(blocked, "episode-01").error).toBe("브라우저 로컬 저장소를 읽을 수 없어요.");
+    expect(saveStudioAnimaticDocument(blocked, doc).error).toBe("브라우저 저장 공간이 부족하거나 로컬 저장이 차단됐어요.");
+    expect(saveStudioAnimaticDocument(null, doc).error).toBe("로컬 저장소가 없어 현재 탭에서만 유지돼요.");
     const broken: StudioAnimaticStorage = { getItem: () => "{broken", setItem: () => undefined };
     expect(loadStudioAnimaticDocument(broken, "episode-01"))
-      .toEqual({ document: null, status: "invalid", error: "애니매틱 JSON을 해석하지 못했습니다." });
+      .toEqual({ document: null, status: "invalid", error: "애니매틱 JSON을 해석하지 못했어요." });
     const exported = exportStudioAnimaticDocument(doc);
     if (!exported.ok) throw new Error(exported.error.code);
     const planted = new Map([[studioAnimaticStorageKey("episode-02"), exported.json]]);
@@ -370,7 +370,7 @@ describe("R9 animatic — display-side resolution keeps ko copy identical", () =
       setItem: (key, value) => { planted.set(key, value); },
     };
     expect(loadStudioAnimaticDocument(scoped, "episode-02"))
-      .toEqual({ document: null, status: "invalid", error: "다른 작품 범위의 애니매틱 문서입니다." });
+      .toEqual({ document: null, status: "invalid", error: "다른 작품 범위의 애니매틱 문서예요." });
   });
 
   it("producer source no longer carries the animatic error literals", () => {
@@ -406,29 +406,29 @@ describe("R9 TM remainder — export codes and storage boundaries", () => {
     expect(failed).toEqual({ ok: false, error: { code: "exportInvalidEntries" } });
     if (!failed.ok) {
       expect(resolveStudioTranslationMemoryExportError(failed.error))
-        .toBe("유효하지 않거나 저장 한도를 넘는 항목이 있어 내보내기를 중단했습니다.");
+        .toBe("유효하지 않거나 저장 한도를 넘는 항목이 있어 내보내기를 중단했어요.");
     }
     expect(resolveStudioTranslationMemoryExportError({ code: "exportTooLarge", params: { size: "1.5" } }))
-      .toBe("내보내기 결과가 1.5MB 제한을 넘습니다.");
+      .toBe("내보내기 결과가 1.5MB 제한을 넘어요.");
   });
 
   it("save resolves export failures at the SaveResult string boundary", () => {
     const storage = { getItem: () => null, setItem: () => undefined } as unknown as Storage;
     const invalid = { bogus: true } as unknown as StudioTranslationMemoryEntry;
     expect(saveStudioTranslationMemory(storage, [invalid]))
-      .toEqual({ ok: false, error: "유효하지 않거나 저장 한도를 넘는 항목이 있어 내보내기를 중단했습니다." });
+      .toEqual({ ok: false, error: "유효하지 않거나 저장 한도를 넘는 항목이 있어 내보내기를 중단했어요." });
   });
 
   it("load/save storage boundaries still yield the original strings", () => {
     const entry = tmEntry();
-    expect(loadStudioTranslationMemory(null).error).toBe("브라우저 로컬 저장소를 사용할 수 없습니다.");
+    expect(loadStudioTranslationMemory(null).error).toBe("브라우저 로컬 저장소를 사용할 수 없어요.");
     const blocked = {
       getItem: () => { throw new Error("blocked"); },
       setItem: () => { throw new Error("blocked"); },
     } as unknown as Storage;
-    expect(loadStudioTranslationMemory(blocked).error).toBe("브라우저 로컬 저장소를 읽을 수 없습니다.");
-    expect(saveStudioTranslationMemory(null, [entry]).error).toBe("로컬 저장소가 없어 현재 탭에서만 유지됩니다.");
-    expect(saveStudioTranslationMemory(blocked, [entry]).error).toBe("브라우저 저장 공간이 부족하거나 로컬 저장이 차단되었습니다.");
+    expect(loadStudioTranslationMemory(blocked).error).toBe("브라우저 로컬 저장소를 읽을 수 없어요.");
+    expect(saveStudioTranslationMemory(null, [entry]).error).toBe("로컬 저장소가 없어 현재 탭에서만 유지돼요.");
+    expect(saveStudioTranslationMemory(blocked, [entry]).error).toBe("브라우저 저장 공간이 부족하거나 로컬 저장이 차단됐어요.");
   });
 
   it("producer source no longer carries the export/storage error literals", () => {
@@ -525,13 +525,13 @@ describe("R10 TM create — display-side resolution applies the particle rule", 
   it("resolves all 7 field labels with the correct particle for both templates", () => {
     // 받침 있는 라벨(원문·번역문·원문 리비전) → 이/은, 없는 라벨(작품 범위·화자·원문 언어·대상 언어) → 가/는.
     const cases: readonly [string, string, string, string][] = [
-      ["workScope", "200", "작품 범위가 비어 있습니다.", "작품 범위는 200자 이하여야 합니다."],
-      ["sourceText", "4,000", "원문이 비어 있습니다.", "원문은 4,000자 이하여야 합니다."],
-      ["speaker", "160", "화자가 비어 있습니다.", "화자는 160자 이하여야 합니다."],
-      ["sourceLanguage", "48", "원문 언어가 비어 있습니다.", "원문 언어는 48자 이하여야 합니다."],
-      ["targetLanguage", "48", "대상 언어가 비어 있습니다.", "대상 언어는 48자 이하여야 합니다."],
-      ["translation", "8,000", "번역문이 비어 있습니다.", "번역문은 8,000자 이하여야 합니다."],
-      ["sourceRevision", "160", "원문 리비전이 비어 있습니다.", "원문 리비전은 160자 이하여야 합니다."],
+      ["workScope", "200", "작품 범위가 비어 있어요.", "작품 범위는 200자 이하여야 해요."],
+      ["sourceText", "4,000", "원문이 비어 있어요.", "원문은 4,000자 이하여야 해요."],
+      ["speaker", "160", "화자가 비어 있어요.", "화자는 160자 이하여야 해요."],
+      ["sourceLanguage", "48", "원문 언어가 비어 있어요.", "원문 언어는 48자 이하여야 해요."],
+      ["targetLanguage", "48", "대상 언어가 비어 있어요.", "대상 언어는 48자 이하여야 해요."],
+      ["translation", "8,000", "번역문이 비어 있어요.", "번역문은 8,000자 이하여야 해요."],
+      ["sourceRevision", "160", "원문 리비전이 비어 있어요.", "원문 리비전은 160자 이하여야 해요."],
     ];
     expect(cases).toHaveLength(7);
     for (const [field, max, emptyExpected, tooLongExpected] of cases) {
@@ -544,9 +544,9 @@ describe("R10 TM create — display-side resolution applies the particle rule", 
 
   it("resolves the two fixed codes to the exact pre-migration Korean strings", () => {
     expect(resolveStudioTranslationMemoryCreateError({ code: "createUnsupportedStatus" }))
-      .toBe("지원하지 않는 번역 메모리 상태입니다.");
+      .toBe("지원하지 않는 번역 메모리 상태예요.");
     expect(resolveStudioTranslationMemoryCreateError({ code: "createGlossaryConflict" }))
-      .toBe("용어집 충돌이 있는 번역은 충돌을 해소한 뒤 승인할 수 있습니다.");
+      .toBe("용어집 충돌이 있는 번역은 충돌을 해소한 뒤 승인할 수 있어요.");
   });
 
   it("end-to-end: emitted codes resolve to the particle-selected ko strings", () => {
@@ -555,7 +555,7 @@ describe("R10 TM create — display-side resolution applies the particle rule", 
       targetLocale: "en", translation: "Hello", sourceRevision: "r1",
     });
     if (!emptyScope.ok) {
-      expect(resolveStudioTranslationMemoryCreateError(emptyScope.error)).toBe("작품 범위가 비어 있습니다.");
+      expect(resolveStudioTranslationMemoryCreateError(emptyScope.error)).toBe("작품 범위가 비어 있어요.");
     } else {
       throw new Error("expected createFieldEmpty");
     }
@@ -564,7 +564,7 @@ describe("R10 TM create — display-side resolution applies the particle rule", 
       speaker: "유나", sourceLocale: "ko", targetLocale: "en", translation: "Hello", sourceRevision: "r1",
     });
     if (!longSource.ok) {
-      expect(resolveStudioTranslationMemoryCreateError(longSource.error)).toBe("원문은 4,000자 이하여야 합니다.");
+      expect(resolveStudioTranslationMemoryCreateError(longSource.error)).toBe("원문은 4,000자 이하여야 해요.");
     } else {
       throw new Error("expected createFieldTooLong");
     }
@@ -600,15 +600,15 @@ describe("R10 TM create — display-side resolution applies the particle rule", 
 describe("R10 bg3d template migration — display-side resolution keeps ko copy identical", () => {
   it("resolves each migration subcode to the pre-migration ko literal", () => {
     expect(resolveBg3dTemplateMigrationErrorByCode("migration-legacy-read-failed"))
-      .toBe("기존 IndexedDB 3D 템플릿을 SQLite/OPFS로 이전하지 못했습니다.");
+      .toBe("기존 IndexedDB 3D 템플릿을 SQLite/OPFS로 이전하지 못했어요.");
     expect(resolveBg3dTemplateMigrationErrorByCode("migration-corrupt-rows"))
-      .toBe("기존 3D 템플릿 저장소에 손상되거나 지원하지 않는 행이 있어 자동 이전을 중단했습니다.");
+      .toBe("기존 3D 템플릿 저장소에 손상되거나 지원하지 않는 행이 있어 자동 이전을 중단했어요.");
     expect(resolveBg3dTemplateMigrationErrorByCode("migration-conversion-failed"))
-      .toBe("기존 3D 템플릿을 정규 V12 행으로 변환하지 못했습니다.");
+      .toBe("기존 3D 템플릿을 정규 V12 행으로 변환하지 못했어요.");
     expect(resolveBg3dTemplateMigrationErrorByCode("migration-total-size-exceeded"))
-      .toBe("기존 3D 템플릿의 전체 크기가 V12 이전 한도를 초과했습니다.");
+      .toBe("기존 3D 템플릿의 전체 크기가 V12 이전 한도를 초과했어요.");
     expect(resolveBg3dTemplateMigrationErrorByCode("migration-publish-failed"))
-      .toBe("기존 3D 템플릿을 SQLite/OPFS manifest에 최종 게시하지 못했습니다.");
+      .toBe("기존 3D 템플릿을 SQLite/OPFS manifest에 최종 게시하지 못했어요.");
   });
 
   it("returns null for non-migration codes so the display falls back", () => {
@@ -619,7 +619,7 @@ describe("R10 bg3d template migration — display-side resolution keeps ko copy 
 
   it("resolves the preserved-data note to the pre-migration suffix", () => {
     expect(resolveBg3dTemplateMigrationDataPreservedNote())
-      .toBe("기존 IndexedDB 데이터는 삭제하지 않았습니다.");
+      .toBe("기존 IndexedDB 데이터는 삭제하지 않았어요.");
   });
 
   it("producer source no longer carries the migration message literals or the unified code", () => {
@@ -647,10 +647,10 @@ describe("R10 bg3d shot batch public plan — display-side resolution keeps ko c
   it("resolves coded causes to the pre-migration ko literals", () => {
     expect(resolveBg3dShotBatchPublicPlanErrorFromCause({
       name: "StudioBg3dShotBatchPublicPlanError", code: "publicProfileInvalid",
-    })).toBe("공개 archive 렌더 구현 프로필이 올바르지 않습니다.");
+    })).toBe("공개 archive 렌더 구현 프로필이 올바르지 않아요.");
     expect(resolveBg3dShotBatchPublicPlanErrorFromCause({
       name: "StudioBg3dShotBatchPublicPlanError", code: "publicPlanDigestInvalid",
-    })).toBe("공개 archive로 투영할 컷 렌더 Plan v2의 digest가 올바르지 않습니다.");
+    })).toBe("공개 archive로 투영할 컷 렌더 Plan v2의 digest가 올바르지 않아요.");
   });
 
   it("returns null for other causes so the display keeps the message path", () => {
@@ -689,7 +689,7 @@ describe("R10 music page callbacks — display-side resolution keeps ko copy ide
     expect(resolveStudioMusicPageError(coded("importWhilePending")))
       .toBe("진행 중인 생성·저장을 마친 뒤 외부 음원을 가져와 주세요.");
     expect(resolveStudioMusicPageError(coded("libraryFull")))
-      .toBe("보관함은 계정당 20곡까지입니다. 기존 음원을 다운로드한 뒤 삭제해 주세요.");
+      .toBe("보관함은 계정당 20곡까지예요. 기존 음원을 다운로드한 뒤 삭제해 주세요.");
   });
 
   it("returns null for other producers' errors so their messages pass through", () => {

@@ -69,17 +69,17 @@ function resolveProducerError(
 }
 
 registerI18nLocaleEntries("ko", {
-  "studio.producerError.tm.importTooLarge": "가져오기 파일은 {size}MB 이하여야 합니다.",
-  "studio.producerError.tm.importInvalidJson": "번역 메모리 JSON을 해석하지 못했습니다.",
-  "studio.producerError.tm.importNotDocument": "번역 메모리 문서 형식이 아닙니다.",
-  "studio.producerError.tm.importUnsupportedDocument": "지원하는 ToonStudio 번역 메모리 v1 문서가 아닙니다.",
-  "studio.producerError.tm.importTooManyCandidates": "한 번에 최대 {count}개 후보만 가져올 수 있습니다.",
-  "studio.producerError.tm.exportInvalidEntries": "유효하지 않거나 저장 한도를 넘는 항목이 있어 내보내기를 중단했습니다.",
-  "studio.producerError.tm.exportTooLarge": "내보내기 결과가 {size}MB 제한을 넘습니다.",
-  "studio.producerError.tm.storageUnavailable": "브라우저 로컬 저장소를 사용할 수 없습니다.",
-  "studio.producerError.tm.storageReadFailed": "브라우저 로컬 저장소를 읽을 수 없습니다.",
-  "studio.producerError.tm.saveNoStorage": "로컬 저장소가 없어 현재 탭에서만 유지됩니다.",
-  "studio.producerError.tm.saveStorageFull": "브라우저 저장 공간이 부족하거나 로컬 저장이 차단되었습니다.",
+  "studio.producerError.tm.importTooLarge": "가져오기 파일은 {size}MB 이하여야 해요.",
+  "studio.producerError.tm.importInvalidJson": "번역 메모리 JSON을 해석하지 못했어요.",
+  "studio.producerError.tm.importNotDocument": "번역 메모리 문서 형식이 아니에요.",
+  "studio.producerError.tm.importUnsupportedDocument": "지원하는 ToonStudio 번역 메모리 v1 문서가 아니에요.",
+  "studio.producerError.tm.importTooManyCandidates": "한 번에 최대 {count}개 후보만 가져올 수 있어요.",
+  "studio.producerError.tm.exportInvalidEntries": "유효하지 않거나 저장 한도를 넘는 항목이 있어 내보내기를 중단했어요.",
+  "studio.producerError.tm.exportTooLarge": "내보내기 결과가 {size}MB 제한을 넘어요.",
+  "studio.producerError.tm.storageUnavailable": "브라우저 로컬 저장소를 사용할 수 없어요.",
+  "studio.producerError.tm.storageReadFailed": "브라우저 로컬 저장소를 읽을 수 없어요.",
+  "studio.producerError.tm.saveNoStorage": "로컬 저장소가 없어 현재 탭에서만 유지돼요.",
+  "studio.producerError.tm.saveStorageFull": "브라우저 저장 공간이 부족하거나 로컬 저장이 차단됐어요.",
 });
 
 registerI18nLocaleEntries("en", {
@@ -106,11 +106,11 @@ const TM_IMPORT_ERROR_KEYS: Readonly<Record<StudioTranslationMemoryImportError["
 
 /** 코드별 ko 원문 템플릿 — 미등록 로케일·미해석 시 폴백이며 이관 전 원문과 동일하다. */
 const TM_IMPORT_ERROR_KO: Readonly<Record<StudioTranslationMemoryImportError["code"], string>> = {
-  importTooLarge: "가져오기 파일은 {size}MB 이하여야 합니다.",
-  importInvalidJson: "번역 메모리 JSON을 해석하지 못했습니다.",
-  importNotDocument: "번역 메모리 문서 형식이 아닙니다.",
-  importUnsupportedDocument: "지원하는 ToonStudio 번역 메모리 v1 문서가 아닙니다.",
-  importTooManyCandidates: "한 번에 최대 {count}개 후보만 가져올 수 있습니다.",
+  importTooLarge: "가져오기 파일은 {size}MB 이하여야 해요.",
+  importInvalidJson: "번역 메모리 JSON을 해석하지 못했어요.",
+  importNotDocument: "번역 메모리 문서 형식이 아니에요.",
+  importUnsupportedDocument: "지원하는 ToonStudio 번역 메모리 v1 문서가 아니에요.",
+  importTooManyCandidates: "한 번에 최대 {count}개 후보만 가져올 수 있어요.",
 };
 
 /**
@@ -131,8 +131,8 @@ const TM_EXPORT_ERROR_KEYS: Readonly<Record<StudioTranslationMemoryExportError["
 };
 
 const TM_EXPORT_ERROR_KO: Readonly<Record<StudioTranslationMemoryExportError["code"], string>> = {
-  exportInvalidEntries: "유효하지 않거나 저장 한도를 넘는 항목이 있어 내보내기를 중단했습니다.",
-  exportTooLarge: "내보내기 결과가 {size}MB 제한을 넘습니다.",
+  exportInvalidEntries: "유효하지 않거나 저장 한도를 넘는 항목이 있어 내보내기를 중단했어요.",
+  exportTooLarge: "내보내기 결과가 {size}MB 제한을 넘어요.",
 };
 
 /** 표시 지점 전용 해석 (tm 내보내기). SaveResult 문자열 경계에서는 save 함수가 집계자 예외로 부른다. */
@@ -150,10 +150,10 @@ const TM_STORAGE_ERROR_KEYS: Readonly<Record<StudioTranslationMemoryStorageError
 };
 
 const TM_STORAGE_ERROR_KO: Readonly<Record<StudioTranslationMemoryStorageError["code"], string>> = {
-  storageUnavailable: "브라우저 로컬 저장소를 사용할 수 없습니다.",
-  storageReadFailed: "브라우저 로컬 저장소를 읽을 수 없습니다.",
-  saveNoStorage: "로컬 저장소가 없어 현재 탭에서만 유지됩니다.",
-  saveStorageFull: "브라우저 저장 공간이 부족하거나 로컬 저장이 차단되었습니다.",
+  storageUnavailable: "브라우저 로컬 저장소를 사용할 수 없어요.",
+  storageReadFailed: "브라우저 로컬 저장소를 읽을 수 없어요.",
+  saveNoStorage: "로컬 저장소가 없어 현재 탭에서만 유지돼요.",
+  saveStorageFull: "브라우저 저장 공간이 부족하거나 로컬 저장이 차단됐어요.",
 };
 
 /**
@@ -175,10 +175,10 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.tm.field.targetLanguage": "대상 언어",
   "studio.producerError.tm.field.translation": "번역문",
   "studio.producerError.tm.field.sourceRevision": "원문 리비전",
-  "studio.producerError.tm.createFieldEmpty": "{field}이(가) 비어 있습니다.",
-  "studio.producerError.tm.createFieldTooLong": "{field}은(는) {max}자 이하여야 합니다.",
-  "studio.producerError.tm.createUnsupportedStatus": "지원하지 않는 번역 메모리 상태입니다.",
-  "studio.producerError.tm.createGlossaryConflict": "용어집 충돌이 있는 번역은 충돌을 해소한 뒤 승인할 수 있습니다.",
+  "studio.producerError.tm.createFieldEmpty": "{field}이(가) 비어 있어요.",
+  "studio.producerError.tm.createFieldTooLong": "{field}은(는) {max}자 이하여야 해요.",
+  "studio.producerError.tm.createUnsupportedStatus": "지원하지 않는 번역 메모리 상태예요.",
+  "studio.producerError.tm.createGlossaryConflict": "용어집 충돌이 있는 번역은 충돌을 해소한 뒤 승인할 수 있어요.",
 });
 
 registerI18nLocaleEntries("en", {
@@ -225,10 +225,10 @@ const TM_CREATE_ERROR_KEYS: Readonly<Record<StudioTranslationMemoryCreateError["
 
 /** 코드별 ko 원문 템플릿 — 미등록 로케일·미해석 시 폴백. 필드 템플릿은 이관 전 병기 형태(이(가)/은(는))를 유지하고, 조사 선택은 resolveStudioTranslationMemoryCreateError가 수행한다. */
 const TM_CREATE_ERROR_KO: Readonly<Record<StudioTranslationMemoryCreateError["code"], string>> = {
-  createFieldEmpty: "{field}이(가) 비어 있습니다.",
-  createFieldTooLong: "{field}은(는) {max}자 이하여야 합니다.",
-  createUnsupportedStatus: "지원하지 않는 번역 메모리 상태입니다.",
-  createGlossaryConflict: "용어집 충돌이 있는 번역은 충돌을 해소한 뒤 승인할 수 있습니다.",
+  createFieldEmpty: "{field}이(가) 비어 있어요.",
+  createFieldTooLong: "{field}은(는) {max}자 이하여야 해요.",
+  createUnsupportedStatus: "지원하지 않는 번역 메모리 상태예요.",
+  createGlossaryConflict: "용어집 충돌이 있는 번역은 충돌을 해소한 뒤 승인할 수 있어요.",
 };
 
 /**
@@ -276,31 +276,31 @@ export function resolveStudioTranslationMemoryCreateError(
 }
 
 registerI18nLocaleEntries("ko", {
-  "studio.producerError.animatic.notDocument": "애니매틱 문서 형식이 아닙니다.",
-  "studio.producerError.animatic.unsupportedDocument": "지원하는 ToonStudio 애니매틱 v1 문서가 아닙니다.",
-  "studio.producerError.animatic.invalidSettings": "애니매틱 설정 또는 세그먼트 한도가 올바르지 않습니다.",
-  "studio.producerError.animatic.invalidItems": "유효하지 않은 컷·카메라·cue 항목이 있습니다.",
-  "studio.producerError.animatic.duplicateSegmentId": "중복된 애니매틱 세그먼트 ID가 있습니다.",
-  "studio.producerError.animatic.textLimitExceeded": "애니매틱 텍스트 메타데이터 한도를 넘었습니다.",
-  "studio.producerError.animatic.invalidWorkScope": "유효한 작품 범위가 필요합니다.",
-  "studio.producerError.animatic.invalidPageId": "{page}페이지 ID가 올바르지 않습니다.",
-  "studio.producerError.animatic.duplicatePageId": "중복된 페이지 ID가 있습니다.",
-  "studio.producerError.animatic.tooManySegments": "애니매틱은 최대 {max}개 페이지·컷까지 만들 수 있습니다.",
-  "studio.producerError.animatic.invalidCutId": "유효하지 않은 컷 ID가 있습니다.",
-  "studio.producerError.animatic.stripTooLong": "세로 페이지 스트립 길이 한도를 넘었습니다.",
-  "studio.producerError.animatic.invalidSegmentDuration": "유효하지 않은 컷 길이가 있습니다.",
-  "studio.producerError.animatic.totalDurationTooLong": "총 길이는 {minutes}분 이하여야 합니다.",
-  "studio.producerError.animatic.tooManyFrames": "미리보기는 최대 {max}프레임까지 만들 수 있습니다.",
-  "studio.producerError.animatic.exportTooLarge": "애니매틱 JSON은 {size}KB 이하여야 합니다.",
-  "studio.producerError.animatic.importTooLarge": "가져오기 파일은 {size}KB 이하여야 합니다.",
-  "studio.producerError.animatic.importInvalidJson": "애니매틱 JSON을 해석하지 못했습니다.",
-  "studio.producerError.animatic.storageUnavailable": "브라우저 로컬 저장소를 사용할 수 없습니다.",
-  "studio.producerError.animatic.storageReadFailed": "브라우저 로컬 저장소를 읽을 수 없습니다.",
-  "studio.producerError.animatic.wrongWorkScope": "다른 작품 범위의 애니매틱 문서입니다.",
-  "studio.producerError.animatic.saveNoStorage": "로컬 저장소가 없어 현재 탭에서만 유지됩니다.",
-  "studio.producerError.animatic.saveStorageFull": "브라우저 저장 공간이 부족하거나 로컬 저장이 차단되었습니다.",
-  "studio.producerError.animatic.subtitlesEmpty": "자막 파일 내용이 비어 있습니다.",
-  "studio.producerError.animatic.subtitlesNoCues": "자막 파일에서 읽을 수 있는 큐가 없습니다.",
+  "studio.producerError.animatic.notDocument": "애니매틱 문서 형식이 아니에요.",
+  "studio.producerError.animatic.unsupportedDocument": "지원하는 ToonStudio 애니매틱 v1 문서가 아니에요.",
+  "studio.producerError.animatic.invalidSettings": "애니매틱 설정 또는 세그먼트 한도가 올바르지 않아요.",
+  "studio.producerError.animatic.invalidItems": "유효하지 않은 컷·카메라·cue 항목이 있어요.",
+  "studio.producerError.animatic.duplicateSegmentId": "중복된 애니매틱 세그먼트 ID가 있어요.",
+  "studio.producerError.animatic.textLimitExceeded": "애니매틱 텍스트 메타데이터 한도를 넘었어요.",
+  "studio.producerError.animatic.invalidWorkScope": "유효한 작품 범위가 필요해요.",
+  "studio.producerError.animatic.invalidPageId": "{page}페이지 ID가 올바르지 않아요.",
+  "studio.producerError.animatic.duplicatePageId": "중복된 페이지 ID가 있어요.",
+  "studio.producerError.animatic.tooManySegments": "애니매틱은 최대 {max}개 페이지·컷까지 만들 수 있어요.",
+  "studio.producerError.animatic.invalidCutId": "유효하지 않은 컷 ID가 있어요.",
+  "studio.producerError.animatic.stripTooLong": "세로 페이지 스트립 길이 한도를 넘었어요.",
+  "studio.producerError.animatic.invalidSegmentDuration": "유효하지 않은 컷 길이가 있어요.",
+  "studio.producerError.animatic.totalDurationTooLong": "총 길이는 {minutes}분 이하여야 해요.",
+  "studio.producerError.animatic.tooManyFrames": "미리보기는 최대 {max}프레임까지 만들 수 있어요.",
+  "studio.producerError.animatic.exportTooLarge": "애니매틱 JSON은 {size}KB 이하여야 해요.",
+  "studio.producerError.animatic.importTooLarge": "가져오기 파일은 {size}KB 이하여야 해요.",
+  "studio.producerError.animatic.importInvalidJson": "애니매틱 JSON을 해석하지 못했어요.",
+  "studio.producerError.animatic.storageUnavailable": "브라우저 로컬 저장소를 사용할 수 없어요.",
+  "studio.producerError.animatic.storageReadFailed": "브라우저 로컬 저장소를 읽을 수 없어요.",
+  "studio.producerError.animatic.wrongWorkScope": "다른 작품 범위의 애니매틱 문서예요.",
+  "studio.producerError.animatic.saveNoStorage": "로컬 저장소가 없어 현재 탭에서만 유지돼요.",
+  "studio.producerError.animatic.saveStorageFull": "브라우저 저장 공간이 부족하거나 로컬 저장이 차단됐어요.",
+  "studio.producerError.animatic.subtitlesEmpty": "자막 파일 내용이 비어 있어요.",
+  "studio.producerError.animatic.subtitlesNoCues": "자막 파일에서 읽을 수 있는 큐가 없어요.",
 });
 
 registerI18nLocaleEntries("en", {
@@ -361,31 +361,31 @@ const ANIMATIC_ERROR_KEYS: Readonly<Record<StudioAnimaticError["code"], string>>
 
 /** 코드별 ko 원문 템플릿 — 미등록 로케일·미해석 시 폴백이며 이관 전 원문과 동일하다. */
 const ANIMATIC_ERROR_KO: Readonly<Record<StudioAnimaticError["code"], string>> = {
-  subtitlesEmpty: "자막 파일 내용이 비어 있습니다.",
-  subtitlesNoCues: "자막 파일에서 읽을 수 있는 큐가 없습니다.",
-  notDocument: "애니매틱 문서 형식이 아닙니다.",
-  unsupportedDocument: "지원하는 ToonStudio 애니매틱 v1 문서가 아닙니다.",
-  invalidSettings: "애니매틱 설정 또는 세그먼트 한도가 올바르지 않습니다.",
-  invalidItems: "유효하지 않은 컷·카메라·cue 항목이 있습니다.",
-  duplicateSegmentId: "중복된 애니매틱 세그먼트 ID가 있습니다.",
-  textLimitExceeded: "애니매틱 텍스트 메타데이터 한도를 넘었습니다.",
-  invalidWorkScope: "유효한 작품 범위가 필요합니다.",
-  invalidPageId: "{page}페이지 ID가 올바르지 않습니다.",
-  duplicatePageId: "중복된 페이지 ID가 있습니다.",
-  tooManySegments: "애니매틱은 최대 {max}개 페이지·컷까지 만들 수 있습니다.",
-  invalidCutId: "유효하지 않은 컷 ID가 있습니다.",
-  stripTooLong: "세로 페이지 스트립 길이 한도를 넘었습니다.",
-  invalidSegmentDuration: "유효하지 않은 컷 길이가 있습니다.",
-  totalDurationTooLong: "총 길이는 {minutes}분 이하여야 합니다.",
-  tooManyFrames: "미리보기는 최대 {max}프레임까지 만들 수 있습니다.",
-  exportTooLarge: "애니매틱 JSON은 {size}KB 이하여야 합니다.",
-  importTooLarge: "가져오기 파일은 {size}KB 이하여야 합니다.",
-  importInvalidJson: "애니매틱 JSON을 해석하지 못했습니다.",
-  storageUnavailable: "브라우저 로컬 저장소를 사용할 수 없습니다.",
-  storageReadFailed: "브라우저 로컬 저장소를 읽을 수 없습니다.",
-  wrongWorkScope: "다른 작품 범위의 애니매틱 문서입니다.",
-  saveNoStorage: "로컬 저장소가 없어 현재 탭에서만 유지됩니다.",
-  saveStorageFull: "브라우저 저장 공간이 부족하거나 로컬 저장이 차단되었습니다.",
+  subtitlesEmpty: "자막 파일 내용이 비어 있어요.",
+  subtitlesNoCues: "자막 파일에서 읽을 수 있는 큐가 없어요.",
+  notDocument: "애니매틱 문서 형식이 아니에요.",
+  unsupportedDocument: "지원하는 ToonStudio 애니매틱 v1 문서가 아니에요.",
+  invalidSettings: "애니매틱 설정 또는 세그먼트 한도가 올바르지 않아요.",
+  invalidItems: "유효하지 않은 컷·카메라·cue 항목이 있어요.",
+  duplicateSegmentId: "중복된 애니매틱 세그먼트 ID가 있어요.",
+  textLimitExceeded: "애니매틱 텍스트 메타데이터 한도를 넘었어요.",
+  invalidWorkScope: "유효한 작품 범위가 필요해요.",
+  invalidPageId: "{page}페이지 ID가 올바르지 않아요.",
+  duplicatePageId: "중복된 페이지 ID가 있어요.",
+  tooManySegments: "애니매틱은 최대 {max}개 페이지·컷까지 만들 수 있어요.",
+  invalidCutId: "유효하지 않은 컷 ID가 있어요.",
+  stripTooLong: "세로 페이지 스트립 길이 한도를 넘었어요.",
+  invalidSegmentDuration: "유효하지 않은 컷 길이가 있어요.",
+  totalDurationTooLong: "총 길이는 {minutes}분 이하여야 해요.",
+  tooManyFrames: "미리보기는 최대 {max}프레임까지 만들 수 있어요.",
+  exportTooLarge: "애니매틱 JSON은 {size}KB 이하여야 해요.",
+  importTooLarge: "가져오기 파일은 {size}KB 이하여야 해요.",
+  importInvalidJson: "애니매틱 JSON을 해석하지 못했어요.",
+  storageUnavailable: "브라우저 로컬 저장소를 사용할 수 없어요.",
+  storageReadFailed: "브라우저 로컬 저장소를 읽을 수 없어요.",
+  wrongWorkScope: "다른 작품 범위의 애니매틱 문서예요.",
+  saveNoStorage: "로컬 저장소가 없어 현재 탭에서만 유지돼요.",
+  saveStorageFull: "브라우저 저장 공간이 부족하거나 로컬 저장이 차단됐어요.",
 };
 
 /**
@@ -398,12 +398,12 @@ export function resolveStudioAnimaticError(error: StudioAnimaticError): string {
 }
 
 registerI18nLocaleEntries("ko", {
-  "studio.producerError.bg3dTemplate.migrationLegacyReadFailed": "기존 IndexedDB 3D 템플릿을 SQLite/OPFS로 이전하지 못했습니다.",
-  "studio.producerError.bg3dTemplate.migrationCorruptRows": "기존 3D 템플릿 저장소에 손상되거나 지원하지 않는 행이 있어 자동 이전을 중단했습니다.",
-  "studio.producerError.bg3dTemplate.migrationConversionFailed": "기존 3D 템플릿을 정규 V12 행으로 변환하지 못했습니다.",
-  "studio.producerError.bg3dTemplate.migrationTotalSizeExceeded": "기존 3D 템플릿의 전체 크기가 V12 이전 한도를 초과했습니다.",
-  "studio.producerError.bg3dTemplate.migrationPublishFailed": "기존 3D 템플릿을 SQLite/OPFS manifest에 최종 게시하지 못했습니다.",
-  "studio.producerError.bg3dTemplate.migrationDataPreservedNote": "기존 IndexedDB 데이터는 삭제하지 않았습니다.",
+  "studio.producerError.bg3dTemplate.migrationLegacyReadFailed": "기존 IndexedDB 3D 템플릿을 SQLite/OPFS로 이전하지 못했어요.",
+  "studio.producerError.bg3dTemplate.migrationCorruptRows": "기존 3D 템플릿 저장소에 손상되거나 지원하지 않는 행이 있어 자동 이전을 중단했어요.",
+  "studio.producerError.bg3dTemplate.migrationConversionFailed": "기존 3D 템플릿을 정규 V12 행으로 변환하지 못했어요.",
+  "studio.producerError.bg3dTemplate.migrationTotalSizeExceeded": "기존 3D 템플릿의 전체 크기가 V12 이전 한도를 초과했어요.",
+  "studio.producerError.bg3dTemplate.migrationPublishFailed": "기존 3D 템플릿을 SQLite/OPFS manifest에 최종 게시하지 못했어요.",
+  "studio.producerError.bg3dTemplate.migrationDataPreservedNote": "기존 IndexedDB 데이터는 삭제하지 않았어요.",
 });
 
 registerI18nLocaleEntries("en", {
@@ -426,11 +426,11 @@ const BG3D_TEMPLATE_MIGRATION_ERROR_KEYS: Readonly<
 };
 
 const BG3D_TEMPLATE_MIGRATION_ERROR_KO: Readonly<Record<string, string>> = {
-  "studio.producerError.bg3dTemplate.migrationLegacyReadFailed": "기존 IndexedDB 3D 템플릿을 SQLite/OPFS로 이전하지 못했습니다.",
-  "studio.producerError.bg3dTemplate.migrationCorruptRows": "기존 3D 템플릿 저장소에 손상되거나 지원하지 않는 행이 있어 자동 이전을 중단했습니다.",
-  "studio.producerError.bg3dTemplate.migrationConversionFailed": "기존 3D 템플릿을 정규 V12 행으로 변환하지 못했습니다.",
-  "studio.producerError.bg3dTemplate.migrationTotalSizeExceeded": "기존 3D 템플릿의 전체 크기가 V12 이전 한도를 초과했습니다.",
-  "studio.producerError.bg3dTemplate.migrationPublishFailed": "기존 3D 템플릿을 SQLite/OPFS manifest에 최종 게시하지 못했습니다.",
+  "studio.producerError.bg3dTemplate.migrationLegacyReadFailed": "기존 IndexedDB 3D 템플릿을 SQLite/OPFS로 이전하지 못했어요.",
+  "studio.producerError.bg3dTemplate.migrationCorruptRows": "기존 3D 템플릿 저장소에 손상되거나 지원하지 않는 행이 있어 자동 이전을 중단했어요.",
+  "studio.producerError.bg3dTemplate.migrationConversionFailed": "기존 3D 템플릿을 정규 V12 행으로 변환하지 못했어요.",
+  "studio.producerError.bg3dTemplate.migrationTotalSizeExceeded": "기존 3D 템플릿의 전체 크기가 V12 이전 한도를 초과했어요.",
+  "studio.producerError.bg3dTemplate.migrationPublishFailed": "기존 3D 템플릿을 SQLite/OPFS manifest에 최종 게시하지 못했어요.",
 };
 
 /**
@@ -449,13 +449,13 @@ export function resolveBg3dTemplateMigrationErrorByCode(code: string): string | 
 export function resolveBg3dTemplateMigrationDataPreservedNote(): string {
   return resolveProducerError(
     "studio.producerError.bg3dTemplate.migrationDataPreservedNote",
-    "기존 IndexedDB 데이터는 삭제하지 않았습니다.",
+    "기존 IndexedDB 데이터는 삭제하지 않았어요.",
   );
 }
 
 registerI18nLocaleEntries("ko", {
-  "studio.producerError.shotBatch.publicProfileInvalid": "공개 archive 렌더 구현 프로필이 올바르지 않습니다.",
-  "studio.producerError.shotBatch.publicPlanDigestInvalid": "공개 archive로 투영할 컷 렌더 Plan v2의 digest가 올바르지 않습니다.",
+  "studio.producerError.shotBatch.publicProfileInvalid": "공개 archive 렌더 구현 프로필이 올바르지 않아요.",
+  "studio.producerError.shotBatch.publicPlanDigestInvalid": "공개 archive로 투영할 컷 렌더 Plan v2의 digest가 올바르지 않아요.",
 });
 
 registerI18nLocaleEntries("en", {
@@ -469,8 +469,8 @@ const SHOT_BATCH_PUBLIC_PLAN_ERROR_KEYS: Readonly<Record<string, string>> = {
 };
 
 const SHOT_BATCH_PUBLIC_PLAN_ERROR_KO: Readonly<Record<string, string>> = {
-  "studio.producerError.shotBatch.publicProfileInvalid": "공개 archive 렌더 구현 프로필이 올바르지 않습니다.",
-  "studio.producerError.shotBatch.publicPlanDigestInvalid": "공개 archive로 투영할 컷 렌더 Plan v2의 digest가 올바르지 않습니다.",
+  "studio.producerError.shotBatch.publicProfileInvalid": "공개 archive 렌더 구현 프로필이 올바르지 않아요.",
+  "studio.producerError.shotBatch.publicPlanDigestInvalid": "공개 archive로 투영할 컷 렌더 Plan v2의 digest가 올바르지 않아요.",
 };
 
 /**
@@ -492,7 +492,7 @@ registerI18nLocaleEntries("ko", {
   "studio.producerError.music.saveWhilePending": "진행 중인 음악 생성을 마친 뒤 저장해 주세요.",
   "studio.producerError.music.deleteWhilePending": "진행 중인 음악 생성을 마친 뒤 삭제해 주세요.",
   "studio.producerError.music.importWhilePending": "진행 중인 생성·저장을 마친 뒤 외부 음원을 가져와 주세요.",
-  "studio.producerError.music.libraryFull": "보관함은 계정당 20곡까지입니다. 기존 음원을 다운로드한 뒤 삭제해 주세요.",
+  "studio.producerError.music.libraryFull": "보관함은 계정당 20곡까지예요. 기존 음원을 다운로드한 뒤 삭제해 주세요.",
 });
 
 registerI18nLocaleEntries("en", {
@@ -513,7 +513,7 @@ const MUSIC_PAGE_ERROR_KO: Readonly<Record<string, string>> = {
   "studio.producerError.music.saveWhilePending": "진행 중인 음악 생성을 마친 뒤 저장해 주세요.",
   "studio.producerError.music.deleteWhilePending": "진행 중인 음악 생성을 마친 뒤 삭제해 주세요.",
   "studio.producerError.music.importWhilePending": "진행 중인 생성·저장을 마친 뒤 외부 음원을 가져와 주세요.",
-  "studio.producerError.music.libraryFull": "보관함은 계정당 20곡까지입니다. 기존 음원을 다운로드한 뒤 삭제해 주세요.",
+  "studio.producerError.music.libraryFull": "보관함은 계정당 20곡까지예요. 기존 음원을 다운로드한 뒤 삭제해 주세요.",
 };
 
 /**

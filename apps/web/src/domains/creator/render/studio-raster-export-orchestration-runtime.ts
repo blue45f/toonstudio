@@ -342,7 +342,7 @@ export function createStudioRasterExportOrchestration({
     format: StudioRasterInterchangeFormat
   ): Promise<StudioRasterEncoded> {
     if (!ensureSharedDocumentAvailableForExport()) {
-      throw new Error("공유 문서를 불러온 뒤 내보낼 수 있습니다.");
+      throw new Error("공유 문서를 불러온 뒤 내보낼 수 있어요.");
     }
     const watermarkForExport = await ensureWatermarkLoaded();
     const originalSelectedId = selectedId;
@@ -368,7 +368,7 @@ export function createStudioRasterExportOrchestration({
       );
       drawWatermarkOnCanvas(canvas, watermarkForExport);
       const context = canvas.getContext("2d", { willReadFrequently: true });
-      if (!context) throw new Error("출력 픽셀을 읽을 수 없습니다.");
+      if (!context) throw new Error("출력 픽셀을 읽을 수 없어요.");
       const image = context.getImageData(0, 0, canvas.width, canvas.height);
       const { encodeStudioRasterInterchangeAsync } = await import( "./studio-raster-interchange-worker-client"
       );

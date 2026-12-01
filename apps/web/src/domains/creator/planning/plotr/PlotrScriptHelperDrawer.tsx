@@ -92,7 +92,7 @@ export function PlotrScriptHelperDrawer({
         />
       </label>
       <label className="block text-xs font-semibold text-fg-2">
-        작품 설정 (시대·세계관 — 웹소설 원고 분석 시 먼저 반영)
+        작품 설정 (시대·세계관: 웹소설 원고 분석 시 먼저 반영)
         <input
           type="text"
           value={doc.helper.worldSettingNote}

@@ -31,10 +31,10 @@ type CompareReaCohortId =
   | "season-finale";
 
 const COMPARE_RADAR_PRESETS = Object.freeze([
-  { id: "binge-retention", labelKo: "정주행 몰입·연독률 가중치 (왓챠·시리즈)", labelEn: "Binge Retention Weight (Watcha · Series)", detailKo: "1~10화 초기 이탈 방어율(42%) + 25화 이후 정주행 탄력도(38%) + 컷 호흡 밀도(20%) 중심으로 두 작품의 연독 시너지를 비교합니다.", detailEn: "Compares read-through synergy weighted by Ep 1-10 retention (42%), Ep 25+ binge momentum (38%) & panel pacing density (20%)." },
-  { id: "worldbuilding-lore", labelKo: "세계관·복선 치밀도 (AniList·MAL·Bookmeter)", labelEn: "Worldbuilding & Lore Density (AniList · MAL)", detailKo: "설정집·코덱스 깊이, 복선 회수율, 장기 서사 완결성 지표를 중심으로 세계관 몰입도를 대조합니다.", detailEn: "Contrasts lore depth, foreshadowing payoff ratio & long-arc narrative completeness across AniList/MAL/Bookmeter cohorts." },
-  { id: "action-direction", labelKo: "카메라 연출·작화 타격감 (점프+·카카오웹툰)", labelEn: "Camera Direction & Action Impact (Jump+ · Kakao)", detailKo: "세로 스크롤 낙하 속도감, 2.5D 심도 연출, 액션 컷 프레임 밀도를 기준으로 시각적 쾌감을 비교합니다.", detailEn: "Evaluates vertical scroll velocity, 2.5D depth staging & action panel frame density for visual impact." },
-  { id: "waitfree-conversion", labelKo: "24h 기다무·유료 결제 전환율 (픽코마·타파스)", labelEn: "24h Wait-Free & Paid Conversion (Piccoma · Tapas)", detailKo: "무료 회차 종료 직후 클리프행어 강도와 대여권/소장권 전환 탄력성을 기준으로 상업적 포텐셜을 비교합니다.", detailEn: "Benchmarks cliffhanger pull at the free-tier boundary and wait-free ticket to paid episode conversion elasticity." },
+  { id: "binge-retention", labelKo: "정주행 몰입·연독률 가중치 (왓챠·시리즈)", labelEn: "Binge Retention Weight (Watcha · Series)", detailKo: "1~10화 초기 이탈 방어율(42%) + 25화 이후 정주행 탄력도(38%) + 컷 호흡 밀도(20%) 중심으로 두 작품의 연독 시너지를 비교해요.", detailEn: "Compares read-through synergy weighted by Ep 1-10 retention (42%), Ep 25+ binge momentum (38%) & panel pacing density (20%)." },
+  { id: "worldbuilding-lore", labelKo: "세계관·복선 치밀도 (AniList·MAL·Bookmeter)", labelEn: "Worldbuilding & Lore Density (AniList · MAL)", detailKo: "설정집·코덱스 깊이, 복선 회수율, 장기 서사 완결성 지표를 중심으로 세계관 몰입도를 대조해요.", detailEn: "Contrasts lore depth, foreshadowing payoff ratio & long-arc narrative completeness across AniList/MAL/Bookmeter cohorts." },
+  { id: "action-direction", labelKo: "카메라 연출·작화 타격감 (점프+·카카오웹툰)", labelEn: "Camera Direction & Action Impact (Jump+ · Kakao)", detailKo: "세로 스크롤 낙하 속도감, 2.5D 심도 연출, 액션 컷 프레임 밀도를 기준으로 시각적 쾌감을 비교해요.", detailEn: "Evaluates vertical scroll velocity, 2.5D depth staging & action panel frame density for visual impact." },
+  { id: "waitfree-conversion", labelKo: "24h 기다무·유료 결제 전환율 (픽코마·타파스)", labelEn: "24h Wait-Free & Paid Conversion (Piccoma · Tapas)", detailKo: "무료 회차 종료 직후 클리프행어 강도와 대여권/소장권 전환 탄력성을 기준으로 상업적 포텐셜을 비교해요.", detailEn: "Benchmarks cliffhanger pull at the free-tier boundary and wait-free ticket to paid episode conversion elasticity." },
 ] as const);
 
 const COMPARE_COHORT_WINDOWS = Object.freeze([
@@ -134,7 +134,7 @@ export function ComparePage() {
         icon={Swords}
         eyebrow={`${txEn("COMPARE")} · ${tx("작품 비교")}`}
         title={tx("두 작품, 맞대보기")}
-        description={tx("고민되는 두 작품을 나란히 두고 별점·조회·관심·완독률·장르까지 한눈에 비교하세요.")}
+        description={tx("고민되는 두 작품을 나란히 두고 별점, 조회, 관심, 완독률, 장르까지 비교해 보세요.")}
         art={sitePageHeaderArtFor("/compare")}
         artPlacement={sitePageHeaderArtPlacementFor("/compare")}
       />

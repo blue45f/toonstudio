@@ -55,27 +55,27 @@ const QUALITY_META: Readonly<
 > = Object.freeze({
   idle: Object.freeze({
     label: "입력 대기",
-    detail: "캔버스에서 펜으로 한 획을 그리면 장치 신호를 분석합니다.",
+    detail: "캔버스에서 펜으로 한 획을 그리면 장치 신호를 분석해요.",
     className: "border-line bg-card/70 text-fg-3",
   }),
   compatibility: Object.freeze({
     label: "호환 입력",
-    detail: "마우스·손가락처럼 압력이 고정된 입력에 맞는 보정이 유리합니다.",
+    detail: "마우스·손가락처럼 압력이 고정된 입력에 맞는 보정이 유리해요.",
     className: "border-warn/35 bg-warn/10 text-warn",
   }),
   limited: Object.freeze({
     label: "입력 확인 중", // i18n-exempt: 렌더 지점 배지에서 studio.brushCanvasStatus.brush.checkingInput 키로 해석한다
-    detail: "표본이 적거나 이벤트 빈도가 낮습니다. 몇 획 더 그려 보세요.",
+    detail: "표본이 적거나 이벤트 빈도가 낮아요. 몇 획 더 그려 보세요.",
     className: "border-line-strong bg-raised text-fg-2",
   }),
   good: Object.freeze({
     label: "안정적 입력",
-    detail: "현재 샘플 빈도에서 적응형 보정을 안정적으로 사용할 수 있습니다.",
+    detail: "현재 샘플 빈도에서 적응형 보정을 안정적으로 사용할 수 있어요.",
     className: "border-good/35 bg-good/10 text-good",
   }),
   excellent: Object.freeze({
     label: "고밀도 입력",
-    detail: "고주사율·coalesced 표본이 감지되어 직결형 프로필도 활용할 수 있습니다.",
+    detail: "고주사율·coalesced 표본이 감지되어 직결형 프로필도 활용할 수 있어요.",
     className: "border-accent/40 bg-accent-soft text-accent",
   }),
 });
@@ -150,7 +150,7 @@ export function StudioDrawingInputDeckPanel({
   const [previousSnapshot, setPreviousSnapshot] =
     useState<StudioDrawingInputSnapshot | null>(null);
   const [notice, setNotice] = useState(
-    "프로필은 브러시 종류와 색·굵기를 바꾸지 않고 입력감만 조정합니다."
+    "프로필은 브러시 종류와 색·굵기를 바꾸지 않고 입력감만 조정해요."
   );
 
   const currentSnapshot = useMemo(
@@ -222,13 +222,13 @@ export function StudioDrawingInputDeckPanel({
     (profileId: StudioDrawingInputProfileId): void => {
       const plan = planStudioDrawingInputProfile(currentSnapshot, profileId);
       if (plan.changed.length === 0) {
-        setNotice(`${plan.profile.label} 프로필이 이미 적용되어 있습니다.`);
+        setNotice(`${plan.profile.label} 프로필이 이미 적용되어 있어요.`);
         return;
       }
       setPreviousSnapshot(currentSnapshot);
       applySnapshot(plan.next);
       setNotice(
-        `${plan.profile.label} 적용 · 입력감 설정 ${plan.changed.length}개를 조정했습니다.`
+        `${plan.profile.label} 적용 · 입력감 설정 ${plan.changed.length}개를 조정했어요.`
       );
     },
     [applySnapshot, currentSnapshot]
@@ -239,26 +239,26 @@ export function StudioDrawingInputDeckPanel({
     const restore = previousSnapshot;
     setPreviousSnapshot(currentSnapshot);
     applySnapshot(restore);
-    setNotice("직전 입력감 설정으로 복원했습니다.");
+    setNotice("직전 입력감 설정으로 복원했어요.");
   }, [applySnapshot, currentSnapshot, previousSnapshot]);
 
   const clearTelemetry = useCallback((): void => {
     telemetryFramesRef.current = [];
     setTelemetryFrames([]);
-    setNotice("입력 진단 표본을 지웠습니다. 새 획부터 다시 측정합니다.");
+    setNotice("입력 진단 표본을 지웠어요. 새 획부터 다시 측정해요.");
   }, []);
 
   const copyTelemetryReport = useCallback(async (): Promise<void> => {
     const clipboard = globalThis.navigator?.clipboard;
     if (!clipboard?.writeText) {
-      setNotice(translateNow("studio.brushCanvasStatus.brush.clipboardUnavailable", "이 브라우저에서는 클립보드 복사를 사용할 수 없습니다."));
+      setNotice(translateNow("studio.brushCanvasStatus.brush.clipboardUnavailable", "이 브라우저에서는 클립보드 복사를 사용할 수 없어요."));
       return;
     }
     try {
       await clipboard.writeText(formatStudioDrawingTelemetryReport(telemetry));
-      setNotice("좌표와 획 내용을 제외한 입력 진단을 복사했습니다.");
+      setNotice("좌표와 획 내용을 제외한 입력 진단을 복사했어요.");
     } catch {
-      setNotice(translateNow("studio.brushCanvasStatus.brush.copyDiagnosticsFailed", "입력 진단을 복사하지 못했습니다. 브라우저 권한을 확인해 주세요."));
+      setNotice(translateNow("studio.brushCanvasStatus.brush.copyDiagnosticsFailed", "입력 진단을 복사하지 못했어요. 브라우저 권한을 확인해 주세요."));
     }
   }, [telemetry]);
 
@@ -390,7 +390,7 @@ export function StudioDrawingInputDeckPanel({
                 실시간 입력 품질
               </h3>
               <p className="mt-0.5 text-[0.57rem] leading-relaxed text-fg-3">
-                패널을 연 채 캔버스에 그리면 압력·기울기·회전·표본 빈도를 확인합니다.
+                패널을 연 채 캔버스에 그리면 압력·기울기·회전·표본 빈도를 확인해요.
               </p>
             </div>
             <span className="flex shrink-0 gap-1">
@@ -613,7 +613,7 @@ export function StudioDrawingInputDeckPanel({
                 작업별 입력 프로필
               </h3>
               <p className="mt-0.5 text-[0.57rem] leading-relaxed text-fg-3">
-                보정 모드·강도·후처리·필압 응답을 한 번에 바꿉니다.
+                보정 모드·강도·후처리·필압 응답을 한 번에 바꿔요.
               </p>
             </div>
             <span className="rounded-full border border-accent/30 bg-accent-soft px-2 py-1 text-[0.52rem] font-bold text-accent">
@@ -708,7 +708,7 @@ export function StudioDrawingInputDeckPanel({
           ) : (
             <PenLine size={12} aria-hidden="true" />
           )}
-          좌표·획 내용은 저장하지 않습니다
+          좌표·획 내용은 저장하지 않아요
         </span>
         <button
           type="button"

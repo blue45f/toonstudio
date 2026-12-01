@@ -75,7 +75,7 @@ describe("production workbench scene integration", () => {
     fireEvent.click(launcher);
     expect(openPrecisionModeler).toHaveBeenCalledTimes(1);
     expect(screen.getByText(/지금 장면은 먼저 안전하게 보관되고/)).toBeDefined();
-    expect(screen.getByText(/배경 속 물체를 자동으로 바꾸지 않습니다/)).toBeDefined();
+    expect(screen.getByText(/배경 속 물체를 자동으로 바꾸지 않아요/)).toBeDefined();
   });
   it("fails closed when the precision modeler bridge is unavailable or the scene is locked", () => {
     const openPrecisionModeler = vi.fn();
@@ -113,7 +113,7 @@ describe("production workbench scene integration", () => {
   it("explains why lens edits are unavailable for orthographic scenes", () => {
     const value = runtime();
     render(workbench({ ...value, baseCamera: { ...value.baseCamera, projection: "orthographic" } }));
-    expect(screen.getByText(/평행 투영에서는 화각을 바꾸지 않습니다/)).toBeDefined();
+    expect(screen.getByText(/평행 투영에서는 화각을 바꾸지 않아요/)).toBeDefined();
     expect((screen.getByRole("button", { name: /인물 중심 35°/ }) as HTMLButtonElement).disabled).toBe(true);
   });
   it("shows a live composition rejection and lets the user retry without distance adjustment", () => {

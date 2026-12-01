@@ -128,7 +128,7 @@ function capabilityText(
     case "ready":
       return "전용 Worker에서 결정적 질감을 생성할 준비가 됐습니다.";
     case "unavailable":
-      return r3c07StatusText("studio.panelStatus.r3c07.proceduralBrushPanel.rendererUnavailable", "이 환경에서는 전용 Worker 또는 WebGL2 질감 렌더링을 사용할 수 없습니다.");
+      return r3c07StatusText("studio.panelStatus.r3c07.proceduralBrushPanel.rendererUnavailable", "이 환경에서는 전용 Worker 또는 WebGL2 질감 렌더링을 사용할 수 없어요.");
   }
 }
 

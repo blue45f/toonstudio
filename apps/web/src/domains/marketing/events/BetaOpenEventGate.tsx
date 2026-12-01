@@ -200,7 +200,7 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
           <h2 className="text-balance break-keep text-base font-semibold leading-6 text-fg">{text(BETA_OPEN_EVENT.title)}</h2>
           <p data-beta-open-copy className="mt-1 break-keep text-xs leading-5 text-fg-2">
             {text({
-              ko: "먼저 둘러본 뒤 필요할 때 가입하세요. 혜택과 조건은 한 화면에서 확인할 수 있습니다",
+              ko: "먼저 둘러본 뒤 필요할 때 가입하세요. 혜택과 조건은 한 화면에서 확인할 수 있어요",
               en: "Explore first, then join when it is useful. Review every benefit and condition in one place",
             })}
           </p>
@@ -228,7 +228,7 @@ export function BetaOpenEventGate({ pathname }: { pathname: string }) {
           ))}
           <p className="py-2 text-xs leading-5 text-fg-3">
             {text({
-              ko: "무료 기간 종료 후 일부 기능이 유료화될 수 있으며, 적용 전 충분히 안내합니다",
+              ko: "무료 기간 종료 후 일부 기능이 유료화될 수 있으며, 적용 전 충분히 안내해요",
               en: "Some features may become paid after the free period, with advance notice before any change",
             })}
           </p>

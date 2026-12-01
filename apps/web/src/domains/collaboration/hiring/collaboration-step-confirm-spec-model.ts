@@ -126,10 +126,10 @@ export function evaluateStepConfirmAndRollbackGuard(
         : "pass-in-scope";
 
   const summaryKo = isUpstreamRollback
-    ? `[역행 수정 가드 발동] 현재 '${currentStage.labelKo}' 완료 상태에서 이전 단계인 '${targetStage.labelKo}' 변경을 요청하여 역행 재작업 보전비 ₩${rollbackSurchargeKRW.toLocaleString("ko-KR")}원이 자동 가산됩니다.`
+    ? `[역행 수정 가드 발동] 현재 '${currentStage.labelKo}' 완료 상태에서 이전 단계인 '${targetStage.labelKo}' 변경을 요청하여 역행 재작업 보전비 ₩${rollbackSurchargeKRW.toLocaleString("ko-KR")}원이 자동 가산돼요.`
     : overQuotaCount > 0
-      ? `[컨펌 횟수 초과] 단계별 기본 컨펌(${input.includedConfirmQuotaPerStage}회)을 ${overQuotaCount}회 초과하여 추가 수정비 ₩${extraConfirmSurchargeKRW.toLocaleString("ko-KR")}원이 반영됩니다.`
-      : `[정상 컨펌 범위] 현재 '${currentStage.labelKo}' 범위 내 무상 컨펌 기준을 충족하며 총 정산 예정액은 ₩${totalAdjustedContractKRW.toLocaleString("ko-KR")}원입니다.`;
+      ? `[컨펌 횟수 초과] 단계별 기본 컨펌(${input.includedConfirmQuotaPerStage}회)을 ${overQuotaCount}회 초과하여 추가 수정비 ₩${extraConfirmSurchargeKRW.toLocaleString("ko-KR")}원이 반영돼요.`
+      : `[정상 컨펌 범위] 현재 '${currentStage.labelKo}' 범위 내 무상 컨펌 기준을 충족하며 총 정산 예정액은 ₩${totalAdjustedContractKRW.toLocaleString("ko-KR")}원이에요.`;
 
   const summaryEn = isUpstreamRollback
     ? `[Upstream Rollback Guard] Requesting '${targetStage.labelEn}' changes while at '${currentStage.labelEn}' adds a ₩${rollbackSurchargeKRW.toLocaleString("en-US")} rework protection fee.`

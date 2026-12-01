@@ -202,7 +202,7 @@ export function MarketWishlistMoodboardPanel({
   };
 
   const handleCopyMarkdownChecklist = () => {
-    const title = activeCollection?.name ?? "찜 목록 제작 무드보드";
+    const title = activeCollection?.name ?? "찜한 소재 제작 무드보드";
     const lines = resolvedRecords.map((record) => {
       const license = marketLicenseMeta(record.license);
       const memo = memos[record.id];

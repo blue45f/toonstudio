@@ -45,7 +45,7 @@ describe("StudioVirtualSpaceClonePanel", () => {
     expect(link).toContain("#clone=");
     fireEvent.click(screen.getByRole("button", { name: "링크 복사" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledWith(link));
-    expect(await screen.findByText("복제 링크를 복사했습니다.")).toBeTruthy();
+    expect(await screen.findByText("복제 링크를 복사했어요.")).toBeTruthy();
   });
   it("reports a copy failure instead of pretending it worked", async () => {
     mockClipboard();
@@ -55,7 +55,7 @@ describe("StudioVirtualSpaceClonePanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "복제 링크 만들기" }));
     await screen.findByLabelText("복제 링크");
     fireEvent.click(screen.getByRole("button", { name: "링크 복사" }));
-    expect(await screen.findByText("복사에 실패했습니다. 링크를 직접 선택해 복사하세요.")).toBeTruthy();
+    expect(await screen.findByText("복사에 실패했어요. 링크를 직접 선택해 복사하세요.")).toBeTruthy();
     expect(writeText).toHaveBeenCalledTimes(1);
   });
   it("previews a pasted link and hands the snapshot to the apply callback only after confirmation", async () => {
@@ -89,7 +89,7 @@ describe("StudioVirtualSpaceClonePanel", () => {
     renderPanel((snapshot) => { applied.push(snapshot); return true; });
     fireEvent.change(screen.getByLabelText("복제 링크 붙여넣기"), { target: { value: "https://example.com/#clone=broken!!!" } });
     fireEvent.click(screen.getByRole("button", { name: "링크 확인" }));
-    expect(await screen.findByText("링크를 해석하지 못했습니다. 복제 링크 전체를 붙여넣으세요.")).toBeTruthy();
+    expect(await screen.findByText("링크를 해석하지 못했어요. 복제 링크 전체를 붙여넣으세요.")).toBeTruthy();
     expect(screen.queryByLabelText("가져오기 전 미리보기")).toBeNull();
     expect(applied).toHaveLength(0);
   });
@@ -126,6 +126,6 @@ describe("StudioVirtualSpaceClonePanel", () => {
   });
   it("explains how recipients preview and save a local draft", () => {
     renderPanel();
-    expect(screen.getByText("공간과 타일 효과를 링크로 공유합니다. 링크를 받으면 구성을 확인한 뒤 내 초안에 저장할 수 있습니다.")).toBeTruthy();
+    expect(screen.getByText("공간과 타일 효과를 링크로 공유해요. 링크를 받으면 구성을 확인한 뒤 내 초안에 저장할 수 있어요.")).toBeTruthy();
   });
 });

@@ -21,10 +21,10 @@ export function StudioHybridDccEnvironmentNotice({ onRecheck }: StudioHybridDccE
   const bt = useBilingual("StudioHybridDccEnvironmentNotice");
   const steps: readonly string[] = [
     bt(
-      "브라우저 설정에서 ‘하드웨어 가속 사용’을 켭니다.",
+      "브라우저 설정에서 ‘하드웨어 가속 사용’을 켜요.",
       "Turn on “Use hardware acceleration” in your browser settings.",
     ),
-    bt("브라우저를 새로 고치거나 다시 엽니다.", "Reload or restart the browser."),
+    bt("브라우저를 새로 고치거나 다시 열어요.", "Reload or restart the browser."),
     bt(
       "그래도 안 되면 최신 Chrome·Edge·Safari 데스크톱에서 열어 주세요.",
       "If it still fails, open this in a recent desktop Chrome, Edge or Safari.",
@@ -40,11 +40,11 @@ export function StudioHybridDccEnvironmentNotice({ onRecheck }: StudioHybridDccE
       <AlertTriangle size={20} aria-hidden="true" className="mt-0.5 shrink-0 text-warn" />
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-fg [word-break:keep-all]">
-          {bt("이 브라우저에서는 3D 화면을 열 수 없습니다", "This browser can't show the 3D view")}
+          {bt("이 브라우저에서는 3D 화면을 열 수 없어요", "This browser can't show the 3D view")}
         </p>
         <p className="mt-1 leading-relaxed [word-break:keep-all]">
           {bt(
-            "그래픽 가속(WebGL 2)을 쓸 수 없어 오브젝트를 화면에 그릴 수 없습니다. 이 기기에 저장된 작업은 그대로 안전합니다.",
+            "그래픽 가속(WebGL 2)을 쓸 수 없어 오브젝트를 화면에 그릴 수 없어요. 이 기기에 저장된 작업은 그대로 안전해요.",
             "Graphics acceleration (WebGL 2) isn't available, so objects can't be drawn. Work saved on this device is untouched.",
           )}
         </p>

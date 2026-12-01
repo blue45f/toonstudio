@@ -82,7 +82,7 @@ export function MarketEditResourceModal({
     if ((isServerRelease || bumpVersion) && !/^\d+\.\d+\.\d+$/u.test(targetVersion)) {
       setErrorMessage(
         t(
-          "버전 번호는 1.0.1 같은 3자리 SemVer 형식이어야 합니다.",
+          "버전 번호는 1.0.1 같은 3자리 SemVer 형식이어야 해요.",
           "Version must be a 3-part SemVer string such as 1.0.1.",
         ),
       );
@@ -92,7 +92,7 @@ export function MarketEditResourceModal({
     if (requiresAttribution && !attributionText.trim()) {
       setErrorMessage(
         t(
-          "CC BY 계열 라이선스에는 출처 표시 문구를 입력해야 합니다.",
+          "CC BY 계열 라이선스에는 출처 표시 문구를 입력해야 해요.",
           "Attribution text is required for CC BY licenses.",
         ),
       );
@@ -152,7 +152,7 @@ export function MarketEditResourceModal({
       } else {
         setErrorMessage(
           t(
-            "브라우저 등록 항목을 찾지 못했습니다. 서버 게시 패키지는 판매자 센터 관리 탭에서 새 버전으로 배포해 주세요.",
+            "브라우저 등록 항목을 찾지 못했어요. 서버 게시 패키지는 판매자 센터 관리 탭에서 새 버전으로 배포해 주세요.",
             "Could not find local draft entry. Use Seller Center Package Management to publish a new server release.",
           ),
         );
@@ -162,7 +162,7 @@ export function MarketEditResourceModal({
         marketAuthorityErrorMessage(
           caught,
           t(
-            "새 버전 릴리스를 게시하지 못했습니다. 버전 번호가 기존보다 높은지 확인해 주세요.",
+            "새 버전 릴리스를 게시하지 못했어요. 버전 번호가 기존보다 높은지 확인해 주세요.",
             "Failed to publish the new release. Ensure the SemVer version is higher than previous releases.",
           ),
         ),
@@ -186,7 +186,7 @@ export function MarketEditResourceModal({
             <span>
               {isServerRelease
                 ? t("새 버전 SemVer 릴리스 배포", "Publish New SemVer Release")
-                : t("에셋 정보 수정 및 새 버전 릴리즈", "Edit Asset & Release New Version")}
+                : t("소재 정보 수정 및 새 버전 릴리즈", "Edit Asset & Release New Version")}
             </span>
           </h2>
           <button
@@ -212,7 +212,7 @@ export function MarketEditResourceModal({
 
           <div>
             <label htmlFor="edit-asset-name" className="block text-xs font-semibold text-fg">
-              {t("에셋명", "Asset name")}
+              {t("소재명", "Asset name")}
             </label>
             <input
               id="edit-asset-name"
@@ -297,7 +297,7 @@ export function MarketEditResourceModal({
             {isServerRelease ? (
               <p className="text-xs font-bold text-fg">
                 {t(
-                  "서버 패키지는 기존 버전을 덮어쓰지 않고 새 SemVer 릴리스를 head로 게시합니다.",
+                  "서버 패키지는 기존 버전을 덮어쓰지 않고 새 SemVer 릴리스를 head로 게시해요.",
                   "Server packages are immutable; publishing creates a new SemVer release head.",
                 )}
               </p>

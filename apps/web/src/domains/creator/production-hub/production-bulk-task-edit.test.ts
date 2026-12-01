@@ -126,7 +126,7 @@ describe("선택 작업 필드 일괄 편집", () => {
           { ...INITIAL_PRODUCTION_BULK_EDIT, priority: "urgent" },
           at
         )
-      ).toThrow("일괄 편집할 수 없습니다");
+      ).toThrow("일괄 편집할 수 없어요");
     }
   );
   it("기한 해제와 유지의 의미를 구분한다", () => {

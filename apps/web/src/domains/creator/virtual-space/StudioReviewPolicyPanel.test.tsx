@@ -27,7 +27,7 @@ describe("group review policy UI", () => {
   it("does not read automatically or treat a failed read as no policy", async () => {
     render(ui()); document.querySelector("details")!.open = true; expect(f.get).not.toHaveBeenCalled();
     f.get.mockRejectedValue(new Error("unavailable")); await load();
-    expect(f.known).not.toHaveBeenCalled(); expect(screen.getByRole("status").textContent).toContain("정책 없음으로 처리하지 않습니다");
+    expect(f.known).not.toHaveBeenCalled(); expect(screen.getByRole("status").textContent).toContain("정책 없음으로 처리하지 않아요");
   });
   it("removes cached reviewers and decision controls when current access cannot be verified", async () => {
     render(ui()); document.querySelector("details")!.open = true; await load();
@@ -59,7 +59,7 @@ describe("group review policy UI", () => {
   });
   it("checks the consented versions again before final approval", async () => {
     f.get.mockResolvedValue(response(true)); render(ui()); document.querySelector("details")!.open = true; await load();
-    fireEvent.click(screen.getByRole("checkbox", { name: /현재 고정본·정책/u }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /현재 고정본, 정책/u }));
     const changed = response(true); changed.policy!.stateVersion = 4; f.get.mockResolvedValue(changed);
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "그룹 검토를 확인하고 최종 승인" })); });
     expect(f.decide).not.toHaveBeenCalled();
@@ -67,7 +67,7 @@ describe("group review policy UI", () => {
   it("finally approves only the fixed source after satisfied groups and explicit confirmation", async () => {
     f.get.mockResolvedValue(response(true)); render(ui()); document.querySelector("details")!.open = true; await load();
     const final = screen.getByRole("button", { name: "그룹 검토를 확인하고 최종 승인" }); expect(final).toHaveProperty("disabled", true);
-    fireEvent.click(screen.getByRole("checkbox", { name: /현재 고정본·정책/u }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /현재 고정본, 정책/u }));
     await act(async () => { fireEvent.click(final); });
     expect(f.decide).toHaveBeenCalledExactlyOnceWith("review", "approved", { ...pin, policyVersion: 1, stateVersion: 3 });
     expect(f.refreshed).toHaveBeenCalledOnce();

@@ -73,7 +73,7 @@ function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
-    reader.onerror = () => reject(reader.error ?? new Error(text("파일을 읽지 못했습니다.")));
+    reader.onerror = () => reject(reader.error ?? new Error(text("파일을 읽지 못했어요.")));
     reader.readAsDataURL(blob);
   });
 }
@@ -192,15 +192,15 @@ export function StudioAiLoraTrainingPanel({
       return;
     }
     if (!studioLoraArchiveEntryFromDataUrl(selectedImageSrc, 0)) {
-      setError(text("선택한 이미지는 학습에 쓸 수 없는 형식입니다(PNG·JPEG·WebP만 가능)."));
+      setError(text("선택한 이미지는 학습에 쓸 수 없는 형식이에요(PNG, JPEG, WebP만 가능)."));
       return;
     }
     if (trainingImages.includes(selectedImageSrc)) {
-      setError(text("이미 학습 세트에 담긴 이미지입니다."));
+      setError(text("이미 학습 세트에 담긴 이미지예요."));
       return;
     }
     if (trainingImages.length >= STUDIO_LORA_MAX_TRAINING_IMAGES) {
-      setError(text(`학습 이미지는 최대 ${STUDIO_LORA_MAX_TRAINING_IMAGES}장까지 담을 수 있습니다.`));
+      setError(text(`학습 이미지는 최대 ${STUDIO_LORA_MAX_TRAINING_IMAGES}장까지 담을 수 있어요.`));
       return;
     }
     setTrainingImages((prev) => [...prev, selectedImageSrc]);
@@ -216,7 +216,7 @@ export function StudioAiLoraTrainingPanel({
       return;
     }
     if (!trigger) {
-      setError(text("트리거 워드를 입력해 주세요. 학습된 모습을 부를 때 쓰는 고유 단어입니다."));
+      setError(text("트리거 워드를 입력해 주세요. 학습된 모습을 부를 때 쓰는 고유 단어예요."));
       return;
     }
     if (!datasetValidation.ready && datasetValidation.blockingReason) {
@@ -225,7 +225,7 @@ export function StudioAiLoraTrainingPanel({
     }
     const entries = trainingImages.map((src, index) => studioLoraArchiveEntryFromDataUrl(src, index));
     if (entries.some((entry) => entry === null)) {
-      setError(text("학습 세트에 지원하지 않는 형식의 이미지가 섞여 있습니다."));
+      setError(text("학습 세트에 지원하지 않는 형식의 이미지가 섞여 있어요."));
       return;
     }
     const validEntries = entries.filter(
@@ -260,7 +260,7 @@ export function StudioAiLoraTrainingPanel({
         persistJobs(upsertStudioLoraJob(jobsRef.current, localJob));
         setTrainingImages([]);
         setNotice(
-          text("내장 화풍 DNA 엔진으로 작가 그림체 모델을 즉시 생성·등록했습니다. 스토리보드 디렉터와 아래 생성 섹션에서 바로 사용할 수 있습니다."),
+          text("내장 화풍 DNA 엔진으로 작가 그림체 모델을 즉시 생성·등록했어요. 스토리보드 디렉터와 아래 생성 섹션에서 바로 사용할 수 있어요."),
         );
         return;
       }
@@ -306,7 +306,7 @@ export function StudioAiLoraTrainingPanel({
       persistJobs(upsertStudioLoraJob(jobsRef.current, job));
       setTrainingImages([]);
       setNotice(
-        text("학습을 접수했습니다. 상태는 fal의 실제 응답으로만 갱신되며, 끝나면 아래 생성에서 쓸 수 있습니다."),
+        text("학습을 접수했어요. 상태는 fal의 실제 응답으로만 갱신되며, 끝나면 아래 생성에서 쓸 수 있어요."),
       );
     } finally {
       setBusy(null);
@@ -340,7 +340,7 @@ export function StudioAiLoraTrainingPanel({
           height: 1216,
         });
         setGenerated({ url: preview.dataUrl, width: preview.width, height: preview.height });
-        setNotice(text("내장 화풍 DNA 엔진으로 스타일 프리뷰 컷을 생성했습니다."));
+        setNotice(text("내장 화풍 DNA 엔진으로 스타일 프리뷰 컷을 생성했어요."));
         return;
       }
       // ⚠️ 과금 경계: 생성 제출이 성공하면 사용자 본인 fal 계정에 생성 요금이 청구된다.
@@ -367,7 +367,7 @@ export function StudioAiLoraTrainingPanel({
     setError(null);
     if (generated.url.startsWith("data:")) {
       onInsertImage(generated.url, generated.width, generated.height);
-      setNotice(text("생성 이미지를 캔버스에 추가했습니다."));
+      setNotice(text("생성 이미지를 캔버스에 추가했어요."));
       return;
     }
     try {
@@ -377,11 +377,11 @@ export function StudioAiLoraTrainingPanel({
       const dataUrl = await blobToDataUrl(blob);
       if (!dataUrl) throw new Error("empty");
       onInsertImage(dataUrl, generated.width, generated.height);
-      setNotice(text("생성 이미지를 캔버스에 추가했습니다."));
+      setNotice(text("생성 이미지를 캔버스에 추가했어요."));
     } catch {
       // 변환이 막히면 원본 주소를 새 탭으로 여는 것으로 폴백한다.
       window.open(generated.url, "_blank", "noopener,noreferrer");
-      setNotice(text("캔버스 변환이 막혀 생성 이미지의 원본 주소를 새 탭으로 열었습니다."));
+      setNotice(text("캔버스 변환이 막혀 생성 이미지의 원본 주소를 새 탭으로 열었어요."));
     }
   };
 
@@ -400,7 +400,7 @@ export function StudioAiLoraTrainingPanel({
           <StudioAiConnectionBadge configured={effectiveReady} className="mt-1" />
           <p className="mt-1 text-[11px] leading-5 text-fg-3">
             {text(
-              "참조 이미지를 몇 장 모아 학습시키면, 그 캐릭터·화풍을 부를 수 있는 나만의 모델이 됩니다. 학습과 생성은 본인의 fal.ai 키로 실행됩니다.",
+              "참조 이미지를 몇 장 모아 학습시키면, 그 캐릭터·화풍을 부를 수 있는 나만의 모델이 돼요. 학습과 생성은 본인의 fal.ai 키로 실행돼요.",
             )}
           </p>
         </div>
@@ -411,7 +411,7 @@ export function StudioAiLoraTrainingPanel({
           <p className="flex items-start gap-1.5 text-[11px] leading-5 text-fg-2" role="status">
             <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden />
             {text(
-              "fal.ai 키가 없어 학습 기능이 꺼져 있습니다. 키가 없을 때는 위쪽 참조 이미지 방식(캐릭터 일관성)이 그대로 동작합니다.",
+              "fal.ai 키가 없어 학습 기능이 꺼져 있어요. 키가 없을 때는 위쪽 참조 이미지 방식(캐릭터 일관성)이 그대로 동작해요.",
             )}
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -444,7 +444,7 @@ export function StudioAiLoraTrainingPanel({
               />
             </label>
             <label className="grid gap-1 text-[11px] font-semibold text-fg-2">
-              {text("트리거 워드 (생성할 때 이 단어로 부릅니다)")}
+              {text("트리거 워드 (생성할 때 이 단어로 불러요)")}
               <input
                 value={triggerWord}
                 onChange={(event) => {
@@ -541,7 +541,7 @@ export function StudioAiLoraTrainingPanel({
                     onChange={(e) => setArtistOwnershipConfirmed(e.target.checked)}
                     className="h-3.5 w-3.5 accent-accent"
                   />
-                  {text("본인 창작 그림체 데이터(또는 학습 허락을 받은 원고)임을 확인합니다")}
+                  {text("본인 창작 그림체 데이터(또는 학습 허락을 받은 원고)임을 확인해요")}
                 </label>
               </div>
             ) : null}
@@ -589,7 +589,7 @@ export function StudioAiLoraTrainingPanel({
             <p className="flex items-start gap-1.5 rounded-lg bg-warning-soft px-2.5 py-2 text-[11px] leading-5 text-fg-2">
               <TriangleAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" aria-hidden />
               {text(
-                "학습을 시작하면 본인의 fal 계정에 학습 요금이 청구됩니다. 요금은 fal 모델 페이지에서 확인해 주세요.",
+                "학습을 시작하면 본인의 fal 계정에 학습 요금이 청구돼요. 요금은 fal 모델 페이지에서 확인해 주세요.",
               )}
             </p>
             <button
@@ -696,7 +696,7 @@ export function StudioAiLoraTrainingPanel({
             {completedJobs.length === 0 ? (
               <p className="mt-1 text-[11px] leading-5 text-fg-3" role="status">
                 {text(
-                  "아직 학습이 완료된 모델이 없습니다. 그전까지는 위쪽 캐릭터 일관성(참조 이미지 방식)으로 생성할 수 있습니다.",
+                  "아직 학습이 완료된 모델이 없어요. 그전까지는 위쪽 캐릭터 일관성(참조 이미지 방식)으로 생성할 수 있어요.",
                 )}
               </p>
             ) : (

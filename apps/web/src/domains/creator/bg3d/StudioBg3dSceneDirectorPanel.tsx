@@ -29,7 +29,7 @@ const GOALS = [
   {
     id: "background",
     label: "배경 만들기",
-    description: "교실·방·거리 같은 장소를 빠르게 구성",
+    description: "교실, 방, 거리 같은 장소를 빠르게 구성",
     icon: Boxes,
   },
   {
@@ -53,7 +53,7 @@ const GOALS = [
   {
     id: "webtoon",
     label: "웹툰 변환",
-    description: "선화·톤·컬러 가이드로 작화 준비",
+    description: "선화, 톤, 컬러 가이드로 작화 준비",
     icon: ScanLine,
   },
 ] as const satisfies readonly {
@@ -91,7 +91,7 @@ export function StudioBg3dSceneDirectorPanel({
             어떤 장면을 만들까요?
           </h3>
           <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3">
-            필요한 작업을 고르면 관련 도구만 바로 열어드려요. 장면을 잡은 뒤 작화에 적용하면 됩니다.
+            필요한 작업을 고르면 관련 도구만 바로 열어드려요. 장면을 잡은 뒤 작화에 적용하면 돼요.
           </p>
         </div>
         <button
@@ -154,7 +154,7 @@ export function StudioBg3dSceneDirectorPanel({
         </div>
         <p className="mt-1.5 text-[0.52rem] leading-relaxed text-fg-3" role="status">
           {sceneHasContent
-            ? `현재 장면을 편집 중입니다${savedShotCount > 0 ? ` · 저장된 컷 ${savedShotCount}개` : ""}.`
+            ? `현재 장면을 편집 중이에요${savedShotCount > 0 ? ` · 저장된 컷 ${savedShotCount}개` : ""}.`
             : "처음이라면 ‘배경 만들기’에서 장소를 고르거나 ‘인물·포즈’에서 캐릭터부터 시작해보세요."}
         </p>
       </div>

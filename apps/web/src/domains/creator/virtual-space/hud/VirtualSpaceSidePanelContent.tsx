@@ -312,7 +312,7 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
               </StudioVirtualSpacePanelGate>
               <button type="button" className="space-link-row" onClick={() => setPanel("team")}>
                 <UserPlus size={17} aria-hidden />
-                {bt("팀·그룹·초대 관리", "Teams, groups & invites")}
+                {bt("팀, 그룹, 초대 관리", "Teams, groups & invites")}
               </button>
             </>
           )}
@@ -340,7 +340,7 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
       ) : (
         <>
           <p className="space-panel-note">
-            {bt("근처 팀원과 소그룹 대화를 제안하거나 P2P 음성·화이트보드·스티키 보드를 함께 쓰세요.", "Start nearby voice huddles, shared whiteboard, or sticky notes with teammates.")}
+            {bt("근처 팀원과 소그룹 대화를 제안하거나 P2P 음성, 화이트보드, 스티키 보드를 함께 쓰세요.", "Start nearby voice huddles, shared whiteboard, or sticky notes with teammates.")}
           </p>
           {permissions.canVoice && snapshot.peers.length > 0 ? (
             <StudioVirtualSpacePanelGate active>
@@ -406,7 +406,7 @@ export function VirtualSpaceSidePanelContent(props: VirtualSpaceSidePanelContent
               onGuidePlace={startGuideToPlace}
             />
           ) : (
-            <p className="space-panel-note">{bt("게시된 커스텀 월드의 방과 포털을 사용합니다.", "Using the published custom world's rooms and portals.")}</p>
+            <p className="space-panel-note">{bt("게시된 커스텀 월드의 방과 포털을 사용해요.", "Using the published custom world's rooms and portals.")}</p>
           )}
           {worldReady && builtinKind !== "campus" ? (
             <section className="space-panel-section" aria-label={bt("구역 바로가기", "Zone shortcuts")}>

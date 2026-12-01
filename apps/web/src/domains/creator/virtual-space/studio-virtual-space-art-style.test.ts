@@ -63,7 +63,7 @@ describe("Virtual Studio art direction", () => {
     expect(office2d.ko).not.toContain("작화를 선택해요");
     expect(office2d.en).toContain("Space theme");
     const legacy = studioVirtualArtStyleScopeNote("legacy");
-    expect(legacy.ko).toContain("건물·가구·바닥의 작화를 선택해요");
+    expect(legacy.ko).toContain("건물, 가구, 바닥의 작화를 선택해요");
     expect(studioVirtualArtStyleScopeNote("three")).toEqual(legacy);
   });
 

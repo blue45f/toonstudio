@@ -536,7 +536,7 @@ describe("StudioVrmHairTransplantPanel UI 렌더링 · 인터랙션 · 정책 �
   it("props 없이 열면 계획 계산만 수행하고 실제 씬 적용 성공을 표시하지 않는다", () => {
     render(<StudioVrmHairTransplantPanel />);
     expect(screen.getByTestId("vrm-hair-apply-btn").textContent).toBe("이식 계획 계산");
-    expect(screen.getByTestId("vrm-hair-physics-status").textContent).toContain("물리 업데이트는 연결되지 않았습니다");
+    expect(screen.getByTestId("vrm-hair-physics-status").textContent).toContain("물리 업데이트는 연결되지 않았어요");
     fireEvent.click(screen.getByTestId("vrm-hair-apply-btn"));
     expect(screen.getByTestId("vrm-hair-plan-status").textContent).toContain("3D 씬 미반영");
     expect(screen.queryByTestId("vrm-hair-applied-status")).toBeNull();
@@ -673,7 +673,7 @@ describe("StudioVrmHairTransplantPanel UI 렌더링 · 인터랙션 · 정책 �
     expect(handles).toHaveLength(2);
     expect(handles.at(-1)).toBeNull();
     expect(target.hairMesh.visible).toBe(true);
-    expect(screen.getByRole("alert").textContent).toContain("도너 VRM에서 이식 가능한 헤어 메시를 찾지 못했습니다");
+    expect(screen.getByRole("alert").textContent).toContain("도너 VRM에서 이식 가능한 헤어 메시를 찾지 못했어요");
     expect(screen.queryByTestId("vrm-hair-applied-status")).toBeNull();
     expect(screen.queryByTestId("vrm-hair-plan-status")).toBeNull();
     expect(onApply).toHaveBeenCalledTimes(1);

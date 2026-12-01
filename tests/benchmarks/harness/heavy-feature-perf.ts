@@ -537,8 +537,8 @@ const SCENARIOS: readonly OpenScenario[] = [
   {
     id: "templates-assets-open",
     feature: "패널 오픈",
-    description: "템플릿·에셋 시트 최초 오픈",
-    open: clickScenario('[aria-label="템플릿·에셋"]'),
+    description: "템플릿·소재 시트 최초 오픈",
+    open: clickScenario('[aria-label="템플릿·소재"]'),
     readySelector: '[role="dialog"], [data-studio-mobile-sheet="true"]',
     close: escapeClose,
   },

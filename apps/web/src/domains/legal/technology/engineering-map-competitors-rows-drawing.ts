@@ -33,7 +33,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
     domain: D.drawing,
     url: "https://www.photopea.com/",
     what: t(
-      "브라우저 안에서 파일을 로컬로 처리하는 포토샵 계열 이미지 편집기입니다. PSD 중심 문서, 레이어·마스크·조정 레이어·스마트 필터가 비교 대상이었습니다.",
+      "브라우저 안에서 파일을 로컬로 처리하는 포토샵 계열 이미지 편집기입니다. PSD 중심 문서, 레이어, 마스크, 조정 레이어·스마트 필터가 비교 대상이었습니다.",
       "A Photoshop-class image editor that handles files locally in the browser. Its PSD-centered documents, layers, masks, adjustment layers and smart filters were compared.",
     ),
     learned: t(
@@ -57,7 +57,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "Learned: a Simple mode with a short path to the first stroke, core tools first on mobile and advanced ones in search and full-screen sheets. Spray and chalk re-implement the open-source Klecks (MIT) algorithms with attribution; other brushes were rebuilt from public behavior only.",
     ),
     overlap: t(
-      "Simple·Full·Focus 화면 밀도, 웹 그리기 브러시 키트(구름 스프레이·채우기), Klecks 유래 스프레이·초크 커널.",
+      "Simple, Full, Focus 화면 밀도, 웹 그리기 브러시 키트(구름 스프레이·채우기), Klecks 유래 스프레이·초크 커널.",
       "Simple, Full and Focus density modes, the web-drawing brush kit (soft cloud spray, flat fills) and the spray and chalk kernels derived from Klecks.",
     ),
     evidence: [
@@ -75,14 +75,14 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
     domain: D.drawing,
     url: "https://pixlr.com/",
     what: t(
-      "웹과 모바일에서 쓰는 사진 편집 서비스입니다. 레이어·마스크, 밝기·곡선·레벨 같은 보정, 템플릿 중심의 빠른 결과가 비교 대상이었습니다.",
+      "웹과 모바일에서 쓰는 사진 편집 서비스입니다. 레이어·마스크, 밝기, 곡선, 레벨 같은 보정, 템플릿 중심의 빠른 결과가 비교 대상이었습니다.",
       "A photo editing service for web and mobile. Its layers and masks, brightness, curves and levels corrections, and template-led quick results were compared.",
     ),
     learned: t(
-      "배움: 보정 기능 수를 더 늘리기보다 비파괴 스택·검색·즐겨찾기·최근 사용으로 정리하는 UX. 필압 근거는 2022년 공식 글이라 기기별 실측을 계속 유지.",
+      "배움: 보정 기능 수를 더 늘리기보다 비파괴 스택, 검색, 즐겨찾기, 최근 사용으로 정리하는 UX. 필압 근거는 2022년 공식 글이라 기기별 실측을 계속 유지.",
       "Learned: organize the already wide set of corrections as a non-destructive stack with search, favorites and recents instead of adding more filters. Its pressure evidence is a 2022 post, so per-device checks continue.",
     ),
-    overlap: t("효과 작업공간의 검색·즐겨찾기·최근 사용과 비파괴 필터 스택.", "The effects workspace's search, favorites, recents and non-destructive filter stack."),
+    overlap: t("효과 작업공간의 검색, 즐겨찾기, 최근 사용과 비파괴 필터 스택.", "The effects workspace's search, favorites, recents and non-destructive filter stack."),
     evidence: [WEB_DRAWING, UI_UX_MULTI, FULL_AREA, `${CREATOR}/StudioSmartFiltersPanel.tsx`],
   }),
   row({
@@ -111,7 +111,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "A mobile sketching app with an infinite canvas, editable strokes and precision tools. Its pill-shaped zoom and unit readouts and its project backup were compared.",
     ),
     learned: t(
-      "배움: 도구·색·속성을 가까이 두어 패널 왕복을 줄이고, 줌·단위 같은 정밀 값을 작은 표시로 보여 줌. 동기화 데이터와 기기 전체 백업을 같은 말로 쓰지 않음.",
+      "배움: 도구, 색, 속성을 가까이 두어 패널 왕복을 줄이고, 줌·단위 같은 정밀 값을 작은 표시로 보여 줌. 동기화 데이터와 기기 전체 백업을 같은 말로 쓰지 않음.",
       "Learned: keep tools, colors and properties close to cut panel round trips, show precision values such as zoom and units in small pills, and never call synced data and whole-device backup the same thing.",
     ),
     overlap: t("그리기 HUD의 지표 알약(줌·단위)과 정밀 입력.", "The drawing HUD's metric pills (zoom, units) and precision input."),
@@ -173,7 +173,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "A design program that handles vector and raster in one document. Strokes that stay editable after drawing, control points and width profiles were compared at the product-group level.",
     ),
     learned: t(
-      "배움(제품군 기록): 그린 뒤에도 편집 가능한 벡터 선, Nudge·Slice·폭 프로필, 래스터·벡터 하이브리드 문서. 이 제품만의 적용 위치는 문서에 따로 없음(미확인).",
+      "배움(제품군 기록): 그린 뒤에도 편집 가능한 벡터 선, Nudge, Slice, 폭 프로필, 래스터·벡터 하이브리드 문서. 이 제품만의 적용 위치는 문서에 따로 없음(미확인).",
       "Learned (group-level record): strokes editable after drawing, Nudge and Slice, width profiles and hybrid raster/vector documents. No product-specific place of adoption is recorded (unconfirmed).",
     ),
     overlap: t("편집 가능한 벡터 선(Smart Shape)과 벡터 지우개·선 편집.", "Editable vector strokes (Smart Shape), the vector eraser and line editing."),
@@ -201,7 +201,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
     domain: D.drawing,
     url: "https://www.gimp.org/",
     what: t(
-      "오픈소스 이미지 편집 프로그램입니다. 선택 결합 방식(바꾸기·더하기·빼기·교집합)과 GEGL 기반 비파괴 필터 스택이 비교 대상이었습니다.",
+      "오픈소스 이미지 편집 프로그램입니다. 선택 결합 방식(바꾸기, 더하기, 빼기, 교집합)과 GEGL 기반 비파괴 필터 스택이 비교 대상이었습니다.",
       "An open-source image editor. Its selection combine modes (replace, add, subtract, intersect) and the GEGL-based non-destructive filter stack were compared.",
     ),
     learned: t(
@@ -289,7 +289,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "A natural-media painting program that simulates watercolor and pigment bleed and paper texture. Pigment mixing, water spread and drying, individual bristles and impasto (thick paint) were compared.",
     ),
     learned: t(
-      "배움: 기능 수가 아니라 안료·수분·종이 높이 같은 엔진 상태로 판단, 안료 혼색은 사용자가 제공한 반사율만 사용. 안 한 점: 상용 코드·프리셋·종이 스캔 반입(clean-room).",
+      "배움: 기능 수가 아니라 안료, 수분, 종이 높이 같은 엔진 상태로 판단, 안료 혼색은 사용자가 제공한 반사율만 사용. 안 한 점: 상용 코드, 프리셋, 종이 스캔 반입(clean-room).",
       "Learned: judge by engine state such as pigment, water and paper height, and mix pigments only from user-supplied reflectance. Not adopted: importing commercial code, presets or paper scans (clean-room).",
     ),
     overlap: t("스펙트럼 혼색·부호 있는 임파스토 높이장·개별 섬유 붓털 제공자와 Hokusai 엔진.", "The spectral mixing, signed impasto height and individual-fiber bristle providers, and the Hokusai engine."),
@@ -301,7 +301,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
     domain: D.drawing,
     url: "https://www.artrage.com/",
     what: t(
-      "오일·수채·캔버스 질감을 흉내 내는 자연 매체 그림 프로그램입니다. 물감 두께와 캔버스 결이 비교 대상이었습니다.",
+      "오일, 수채, 캔버스 질감을 흉내 내는 자연 매체 그림 프로그램입니다. 물감 두께와 캔버스 결이 비교 대상이었습니다.",
       "A natural-media painting program that imitates oil, watercolor and canvas texture. Paint depth and canvas grain were compared.",
     ),
     learned: t(
@@ -401,7 +401,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "A service that handles painting, editable vector strokes and frame animation in one document, with no install. Its local-file-first design was observed.",
     ),
     learned: t(
-      "적용 방향(계획): 래스터·벡터가 같은 편집·선택·이력 경계를 쓰고, 애니메이션 프레임이 현재 페이지·레이어 상태를 유지. 완료로 센 항목은 아님.",
+      "적용 방향(계획): 래스터·벡터가 같은 편집, 선택, 이력 경계를 쓰고, 애니메이션 프레임이 현재 페이지·레이어 상태를 유지. 완료로 센 항목은 아님.",
       "Planned direction: raster and vector share one editing, selection and history boundary, and animation frames keep the current page and layer state. None of this is counted as finished.",
     ),
     overlap: t("OPFS 로컬 저장과 자체 아카이브(로그인·네트워크와 분리).", "OPFS local storage and the self-contained archive (independent of login and network)."),
@@ -459,11 +459,11 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "A particle-fluid painting toy that Google released on Google Play, built on the open-source LiquidFun physics engine. The repository's commercial-grade engine evaluation files it as a concept inspiration.",
     ),
     learned: t(
-      "배움: 액체·끈적임·마른 도구의 세 갈래 분류에서 펜·물·고정 모드 아이디어를 얻음. 안드로이드 앱은 넣지 않고, 입자 유체는 튀김·물방울 같은 특수 붓용 선택지로만 둠.",
+      "배움: 액체, 끈적임, 마른 도구의 세 갈래 분류에서 펜, 물, 고정 모드 아이디어를 얻음. 안드로이드 앱은 넣지 않고, 입자 유체는 튀김·물방울 같은 특수 붓용 선택지로만 둠.",
       "Learned: the liquid, sticky and dry tool split gave the idea for pen, water and fix modes. The Android app is not embedded, and particle fluid stays an option for specialty brushes such as splatter and drip.",
     ),
     overlap: t(
-      "펜·물·고정을 나누는 도구 구분 UX. LiquidFun 코드를 직접 쓰는 곳은 저장소에서 찾지 못함(평가표와 테스트에만 이름이 있음).",
+      "펜, 물, 고정을 나누는 도구 구분 UX. LiquidFun 코드를 직접 쓰는 곳은 저장소에서 찾지 못함(평가표와 테스트에만 이름이 있음).",
       "The pen, water and fix tool split. No code that uses LiquidFun directly was found in the repository (the name appears only in the evaluation table and its test).",
     ),
     evidence: [OPEN_ENGINE_EVALUATION, OPEN_ENGINES],
@@ -479,7 +479,7 @@ export const COMPETITOR_ROWS_DRAWING: readonly EngineeringMapRow[] = [
       "A web demo that simulates watercolor in a single HTML file, with separate pen and water brushes and flow confined to wet paper. Its repository has no license, so it is classed as research only with no source copying.",
     ),
     learned: t(
-      "배움(개념만): 펜과 물 붓의 분리, 젖은 곳에 갇히는 흐름, 잉크·고정·젖음 상태 구분을 ‘살아 있는 잉크’ 설계의 영감으로 삼음. 소스는 복사하지 않음.",
+      "배움(개념만): 펜과 물 붓의 분리, 젖은 곳에 갇히는 흐름, 잉크, 고정, 젖음 상태 구분을 ‘살아 있는 잉크’ 설계의 영감으로 삼음. 소스는 복사하지 않음.",
       "Learned (concepts only): separate pen and water brushes, flow confined to wet areas, and distinct ink, fixed and wet states inspired the Living Ink design. No source is copied.",
     ),
     overlap: t(

@@ -252,7 +252,7 @@ export const NEXTGEN_COMPETITOR_REA_BENCHMARKS: readonly NextGenCompetitorReaBen
       reverseEngineeredMechanism:
         "4방향 스프라이트 시트 상태머신(idle/run/sit) + 스포트라이트 확성기 브로드캐스트 + 미니앱 위젯 오버레이",
       toonStudioSuperiorUpgradeKo:
-        "8인 직군별 캐릭터 캐스트(선화·3D·채색·PD) + 호흡 스케일·눈깜빡임·펜 드로잉 진동 2차 물리 모션",
+        "8인 직군별 캐릭터 캐스트(선화, 3D, 채색, PD) + 호흡 스케일, 눈깜빡임, 펜 드로잉 진동 2차 물리 모션",
       latencyOrPhysicsMetric: "4직군×2포즈 투명 RGBA + 4채널 프로시저럴 모션",
     },
     {
@@ -502,7 +502,7 @@ export const ILLUSTRATED_V13_STUDIO_PROPS: readonly IllustratedV13PropSpec[] = [
   {
     id: "blender-hologram-stage-table",
     labelKo: "3D 홀로그램 스테이지 테이블",
-    zoneRoleKo: "배경 투시도 · 성채 에셋 · 카메라 앵글 360° 프리뷰 존",
+    zoneRoleKo: "배경 투시도 · 성채 소재 · 카메라 앵글 360° 프리뷰 존",
     interactiveHintKo: "[X]키로 3점 투시 카메라 프리셋 즉시 동기화",
     spriteUrl:
       "/assets/virtual-studio/studio-art-v13/props/blender-hologram-stage-table.webp",
@@ -543,7 +543,7 @@ export const ILLUSTRATED_V11_CREATOR_PERSONAS: readonly IllustratedCreatorPerson
       id: "cgi-director",
       nameKo: "강태오 (3D & Unreal Director)",
       roleTitleKo: "3D 배경 · 언리얼 카메라 디렉터",
-      specialtyKo: "공간 모델러/블렌더 에셋 빌드 · 3점 투시 카메라 매칭 · 라이팅 베이크",
+      specialtyKo: "공간 모델러/블렌더 소재 빌드 · 3점 투시 카메라 매칭 · 라이팅 베이크",
       signatureGearKo:
         "사이버 바이저 스마트 글래스 · 테크 재킷 · 3D 기즈모 컨트롤 패드",
       idleSpriteUrl: "/assets/virtual-studio/studio-art-v11/cast/cgi-director-idle.webp",

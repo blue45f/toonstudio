@@ -44,7 +44,7 @@ function DecisionCard({ decision }: { readonly decision: ArchitectureDecision })
       <p className="text-balance break-keep text-base font-black leading-7 text-fg">{text(decision.choice)}</p>
       <dl className="grid gap-3 text-sm leading-7 text-fg-2 sm:grid-cols-2">
         <div className="rounded-2xl bg-good/10 px-3.5 py-3">
-          <dt className="text-xs font-black text-fg">{bi("왜 이렇게 했나", "Why")}</dt>
+          <dt className="text-xs font-black text-fg">{bi("왜 이렇게 했는지", "Why")}</dt>
           <dd className="mt-1">{text(decision.because)}</dd>
         </div>
         <div className="rounded-2xl bg-warn/10 px-3.5 py-3">
@@ -99,7 +99,7 @@ export function EngineeringArchitectureSection({
           <GuideDetails
             icon={BookOpen}
             title={bi("배경 지식", "Background")}
-            hint={bi("이 구조가 없으면 무엇이 불편한지 · 동작 원리 · 한계", "Why it is needed · how it works · limits")}
+            hint={bi("이 구조가 없으면 무엇이 불편한지, 동작 원리, 한계", "Why it is needed · how it works · limits")}
           >
             <div className="grid gap-4">
               {section.background.map((paragraph) => (
@@ -111,7 +111,7 @@ export function EngineeringArchitectureSection({
           <GuideDetails
             icon={MapPinned}
             title={bi("서비스에서 쓰인 곳", "Where the service uses it")}
-            hint={bi("기능 → 맡은 일 → 실제 파일 경로", "Feature · its job · real file paths")}
+            hint={bi("기능, 맡은 일, 실제 파일 경로", "Feature · its job · real file paths")}
           >
             <div className="grid gap-5">
               <ul className="grid gap-3 lg:grid-cols-2">
@@ -135,7 +135,7 @@ export function EngineeringArchitectureSection({
           <GuideDetails
             icon={Scale}
             title={bi("선택과 대가", "Choices and their costs")}
-            hint={bi("무엇을 골랐나 · 왜 · 치른 대가", "What was chosen · why · what it cost")}
+            hint={bi("무엇을 골랐는지, 왜 골랐는지, 치른 대가", "What was chosen · why · what it cost")}
           >
             <ul className="grid gap-3">
               {section.decisions.map((decision) => (

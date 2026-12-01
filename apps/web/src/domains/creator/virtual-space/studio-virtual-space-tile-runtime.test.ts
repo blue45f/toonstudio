@@ -197,13 +197,13 @@ describe("Phaser 타일 runtime 어댑터", () => {
     expect(h.onError).not.toHaveBeenCalled(); expect(h.runtime.diagnostics.pending).toBe(1);
     h.complete(h.key(1), 17, 24);
     expect(h.textures.size).toBe(0); expect(h.runtime.diagnostics).toMatchObject({ failures: 1, ready: false });
-    expect(h.onError).toHaveBeenCalledWith("타일 이미지 크기가 매니페스트와 다릅니다: floor");
+    expect(h.onError).toHaveBeenCalledWith("타일 이미지 크기가 매니페스트와 달라요: floor");
     h.runtime.update(far); h.runtime.update(start);
     expect(h.load.image).toHaveBeenCalledTimes(1); h.runtime.destroy();
     const failed = harness(); failed.runtime.update(start);
     failed.load.emit("loaderror", { key: failed.key(1) });
     expect(failed.load.eventNames()).toEqual([]); expect(failed.runtime.diagnostics).toMatchObject({ pending: 0, failures: 1, ready: false });
-    expect(failed.onError).toHaveBeenCalledWith("타일 이미지를 불러오지 못했습니다: floor"); failed.runtime.destroy();
+    expect(failed.onError).toHaveBeenCalledWith("타일 이미지를 불러오지 못했어요: floor"); failed.runtime.destroy();
   });
 
   it("destroy 후 늦은 완료는 구독과 texture를 회수하고 같은 namespace의 다음 runtime에 영향을 주지 않는다", () => {
@@ -222,7 +222,7 @@ describe("Phaser 타일 runtime 어댑터", () => {
     // Phaser ImageFile.onProcessError는 loaderror 없이 전체 complete로 끝난다.
     h.load.emit("complete");
     expect(h.runtime.diagnostics).toMatchObject({ pending: 0, failures: 1, ready: false });
-    expect(h.onError).toHaveBeenCalledExactlyOnceWith("타일 이미지를 불러오지 못했습니다: floor");
+    expect(h.onError).toHaveBeenCalledExactlyOnceWith("타일 이미지를 불러오지 못했어요: floor");
     expect(h.maps).toHaveLength(0); expect(h.textures.size).toBe(0);
     expect(h.load.eventNames()).toEqual([]); expect(h.textureEvents.eventNames()).toEqual([]);
     h.load.emit("complete"); expect(h.onError).toHaveBeenCalledTimes(1);
@@ -235,7 +235,7 @@ describe("Phaser 타일 runtime 어댑터", () => {
     expect(h.runtime.diagnostics.ready).toBe(true); expect(h.onError).not.toHaveBeenCalled();
     h.runtime.update(far); h.load.emit("complete");
     expect(h.runtime.diagnostics).toMatchObject({ chunks: 0, textures: 0, pending: 0, failures: 1, ready: false });
-    expect(h.onError).toHaveBeenCalledExactlyOnceWith("타일 이미지를 불러오지 못했습니다: props");
+    expect(h.onError).toHaveBeenCalledExactlyOnceWith("타일 이미지를 불러오지 못했어요: props");
     expect(h.textureEvents.eventNames()).toEqual([]); expect(h.load.eventNames()).toEqual([]);
     h.runtime.destroy();
   });
@@ -277,7 +277,7 @@ describe("Phaser 타일 runtime 어댑터", () => {
     const h = harness(); h.rejectLayer(); h.runtime.update(start); h.complete(h.key(1));
     expect(required(h.maps[0]).destroy).toHaveBeenCalledTimes(1);
     expect(h.runtime.diagnostics).toMatchObject({ chunks: 0, failures: 1, ready: false });
-    expect(h.onError).toHaveBeenCalledWith("타일 레이어를 만들지 못했습니다: 바닥");
+    expect(h.onError).toHaveBeenCalledWith("타일 레이어를 만들지 못했어요: 바닥");
     h.runtime.update(far); h.runtime.update(start); h.complete(h.key(1, 1));
     expect(h.maps).toHaveLength(1); h.runtime.destroy();
   });

@@ -121,7 +121,7 @@ describe("Studio BG3D professional workspace layout", () => {
     fireEvent.click(screen.getByRole("button", { name: "기본 배치" }));
     expect(screen.getAllByRole("separator")).toHaveLength(2);
 
-    const shelfToggle = screen.getByRole("button", { name: "에셋 쉘프" });
+    const shelfToggle = screen.getByRole("button", { name: "소재 쉘프" });
     expect(shelfToggle.getAttribute("aria-pressed")).toBe("false");
     expect(screen.queryByTestId("studio-bg3d-asset-shelf")).toBeNull();
 

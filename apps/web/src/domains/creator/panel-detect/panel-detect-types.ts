@@ -195,7 +195,7 @@ const ERROR_MESSAGES: Readonly<Record<PanelDetectErrorCode, string>> = Object.fr
   cancelled: "컷 감지를 취소했어요.",
   timeout: "컷 감지가 제한 시간을 넘겼어요.",
   "worker-unavailable": "이 브라우저에서는 컷 감지 Worker 를 쓸 수 없어요.",
-  "worker-failed": "컷 감지 Worker 가 중단되었어요.",
+  "worker-failed": "컷 감지 Worker 가 중단됐어요.",
   "worker-protocol": "컷 감지 Worker 응답을 읽지 못했어요.",
 });
 

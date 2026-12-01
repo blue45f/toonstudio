@@ -117,7 +117,7 @@ describe("Studio ink input persistence", () => {
       contactWidths: [4],
       contactHeights: [2.5],
       sampleTimeOffsets: [7],
-    })).toThrow("기존 권위 샘플보다 앞섭니다");
+    })).toThrow("기존 권위 샘플보다 앞서요");
     expect(() => source.appendStrokeSamples(encoded.id, {
       points: [5, 6],
       pressures: [0.8],
@@ -126,7 +126,7 @@ describe("Studio ink input persistence", () => {
       twists: [280],
       speeds: [2],
       tangentialPressures: [0.5],
-    })).toThrow("v2 획 입력 센서 채널이 누락되었습니다");
+    })).toThrow("v2 획 입력 센서 채널이 누락됐어요");
     source.finalizeStroke(encoded.id);
 
     const remote = new StudioCrdtDocument();
@@ -156,7 +156,7 @@ describe("Studio ink input persistence", () => {
         ...canonical,
         pressureSource: "simulated",
       },
-    })).toThrow("획 입력 센서 계약이 올바르지 않습니다");
+    })).toThrow("획 입력 센서 계약이 올바르지 않아요");
 
     const valid = studioDrawElementToCrdtStroke("page-a", {
       id: "future-sensor-stroke",

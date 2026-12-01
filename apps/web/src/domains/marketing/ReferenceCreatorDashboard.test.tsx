@@ -244,7 +244,7 @@ describe("참조 디자인 크리에이터 홈의 실제 동선", () => {
     expect(await screen.findByText("하던 작업 이어하기")).toBeTruthy();
     const card = document.querySelector("[data-now-card]");
     expect(card).toBeTruthy();
-    expect(within(card as HTMLElement).getByText(/별빛 항해자 · 진행 중 회차 2개/u)).toBeTruthy();
+    expect(within(card as HTMLElement).getByText(/별빛 항해자: 진행 중 회차 2개/u)).toBeTruthy();
     expect(within(card as HTMLElement).getByRole("link", { name: /이어서 작업/u }).getAttribute("href")).toBe("/production/projects/project-1/episodes");
     expectBefore(card, screen.getByRole("region", { name: "상상한 장면을,나의 작품으로." }));
     expect(document.querySelectorAll("[data-now-card]")).toHaveLength(1);

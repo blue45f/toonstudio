@@ -111,7 +111,7 @@ function planFromIndices(
   boundsById?: ReadonlyMap<string, StudioLayerBounds>
 ): StudioLayerMergeResult {
   if (indices.length < 2) {
-    return { ok: false, reason: "합치려면 레이어가 두 개 이상 필요합니다." };
+    return { ok: false, reason: "합치려면 레이어가 두 개 이상 필요해요." };
   }
   const sorted = [...indices].sort((a, b) => a - b);
   const sources: StudioLayerMergeSource[] = sorted.map((zIndex) => ({
@@ -149,15 +149,15 @@ export function planStudioLayerMergeDown(input: {
 }): StudioLayerMergeResult {
   const groups = [...(input.groups ?? [])];
   const index = input.items.findIndex((item) => item.id === input.selectedId);
-  if (index < 0) return { ok: false, reason: "선택한 레이어를 찾을 수 없습니다." };
-  if (index === 0) return { ok: false, reason: "아래에 합칠 레이어가 없습니다." };
+  if (index < 0) return { ok: false, reason: "선택한 레이어를 찾을 수 없어요." };
+  if (index === 0) return { ok: false, reason: "아래에 합칠 레이어가 없어요." };
   const upper = input.items[index]!;
   const lower = input.items[index - 1]!;
   if (isEffectivelyLocked(upper, groups) || isEffectivelyLocked(lower, groups)) {
-    return { ok: false, reason: "잠긴 레이어는 합칠 수 없습니다." };
+    return { ok: false, reason: "잠긴 레이어는 합칠 수 없어요." };
   }
   if (isEffectivelyHidden(upper, groups) || isEffectivelyHidden(lower, groups)) {
-    return { ok: false, reason: "숨긴 레이어는 합칠 수 없습니다. 표시한 뒤 다시 시도하세요." };
+    return { ok: false, reason: "숨긴 레이어는 합칠 수 없어요. 표시한 뒤 다시 시도하세요." };
   }
   return planFromIndices("merge-down", input.items, [index - 1, index], input.boundsById);
 }
@@ -176,10 +176,10 @@ export function planStudioLayerMergeSelected(input: {
     const item = input.items[index]!;
     if (!idSet.has(item.id)) continue;
     if (isEffectivelyLocked(item, groups)) {
-      return { ok: false, reason: "잠긴 레이어는 합칠 수 없습니다." };
+      return { ok: false, reason: "잠긴 레이어는 합칠 수 없어요." };
     }
     if (isEffectivelyHidden(item, groups)) {
-      return { ok: false, reason: "숨긴 레이어는 합칠 수 없습니다." };
+      return { ok: false, reason: "숨긴 레이어는 합칠 수 없어요." };
     }
     indices.push(index);
   }
@@ -201,12 +201,12 @@ export function planStudioLayerFlattenVisible(input: {
     const item = input.items[index]!;
     if (isEffectivelyHidden(item, groups)) continue;
     if (isEffectivelyLocked(item, groups)) {
-      return { ok: false, reason: "잠긴 레이어가 있어 평탄화할 수 없습니다." };
+      return { ok: false, reason: "잠긴 레이어가 있어 평탄화할 수 없어요." };
     }
     indices.push(index);
   }
   if (indices.length < 2) {
-    return { ok: false, reason: "평탄화할 표시 레이어가 충분하지 않습니다." };
+    return { ok: false, reason: "평탄화할 표시 레이어가 충분하지 않아요." };
   }
   return planFromIndices("flatten-visible", input.items, indices, input.boundsById);
 }

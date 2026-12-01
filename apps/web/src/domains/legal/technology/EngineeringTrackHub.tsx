@@ -222,7 +222,7 @@ export function EngineeringTrackHub({ className }: { readonly className?: string
           </h2>
           <p className="max-w-3xl text-sm leading-6 text-fg-2">
             {bi(
-              "기존 주소는 그대로 두고, 목적과 시간에 맞춰 한 번에 들어갈 수 있도록 4트랙과 3분·15분·30분 코스로 묶었습니다.",
+              "목적과 시간에 맞춰 바로 들어갈 수 있게 네 트랙과 3분, 15분, 30분 코스로 묶었습니다.",
               "Every existing URL stays intact while 4 tracks and 3/15/30-minute courses take you straight to the right page.",
             )}
           </p>
@@ -231,7 +231,7 @@ export function EngineeringTrackHub({ className }: { readonly className?: string
         <div className="grid gap-3">
           <div
             role="group"
-            aria-label={bi("역할별 빠른 점프", "Quick jump by role")}
+            aria-label={bi("역할별 바로가기", "Quick jump by role")}
             className="flex flex-wrap items-center gap-2"
           >
             <button
@@ -293,7 +293,7 @@ export function EngineeringTrackHub({ className }: { readonly className?: string
           ) : null}
         </div>
 
-        <ol aria-label={bi("목적별 1클릭 읽기 코스", "One-click reading courses")} className="grid gap-4 lg:grid-cols-3">
+        <ol aria-label={bi("목적별 읽기 코스", "One-click reading courses")} className="grid gap-4 lg:grid-cols-3">
           {ENGINEERING_QUICK_COURSES.map((course) => (
             <QuickCourseCard
               key={course.id}

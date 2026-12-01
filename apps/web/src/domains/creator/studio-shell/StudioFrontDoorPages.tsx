@@ -59,44 +59,44 @@ const ASSET_CATEGORIES: readonly FrontDoorCard[] = [
     href: "/studio/assets?view=essentials",
     icon: Boxes,
     title: { ko: "무료 제작 소재 48종", en: "48 free creator essentials" },
-    description: { ko: "말풍선·효과·2D 포즈 시트와 3D 데생 인형·소품을 원본 파일로 저장합니다.", en: "Download original balloons, effects, 2D pose sheets, 3D mannequins and props." },
+    description: { ko: "말풍선·효과·2D 포즈 시트와 3D 데생 인형·소품을 원본 파일로 저장해요.", en: "Download original balloons, effects, 2D pose sheets, 3D mannequins and props." },
     badge: { ko: "CC0 · 무료", en: "CC0 · Free" },
   },
   {
     href: "/studio/brushes",
     icon: Brush,
     title: { ko: "브러시", en: "Brushes" },
-    description: { ko: "전체 브러시를 찾고 최근·즐겨찾기·내 브러시를 관리합니다.", en: "Browse all brushes and manage recent, favorites and personal brushes." },
+    description: { ko: "전체 브러시를 찾고 최근·즐겨찾기·내 브러시를 관리해요.", en: "Browse all brushes and manage recent, favorites and personal brushes." },
   },
   {
     href: "/studio/assets/brushes/new",
     icon: Palette,
     title: { ko: "브러시 만들기", en: "Create a brush" },
-    description: { ko: "기본 설정부터 자연 매체와 전문 엔진까지 한 편집기에서 조절합니다.", en: "Edit quick settings, natural media and advanced engines in one editor." },
+    description: { ko: "기본 설정부터 자연 매체와 전문 엔진까지 한 편집기에서 조절해요.", en: "Edit quick settings, natural media and advanced engines in one editor." },
   },
   {
     href: "/studio/assets/characters/new",
     icon: UserRoundPen,
     title: { ko: "캐릭터·포즈", en: "Characters & poses" },
-    description: { ko: "캐릭터, 표정, 포즈와 3D 데생 참고를 준비합니다.", en: "Prepare characters, expressions, poses and 3D drawing reference." },
+    description: { ko: "캐릭터, 표정, 포즈와 3D 데생 참고를 준비해요.", en: "Prepare characters, expressions, poses and 3D drawing reference." },
   },
   {
     href: "/studio/bg3d",
     icon: Boxes,
     title: { ko: "장면 도우미", en: "Scene assistant" },
-    description: { ko: "장소·인물·소품을 고르고 구도와 작화 스타일을 정해 현재 컷에 적용합니다.", en: "Choose a place, character or prop, frame the shot, and apply it to the current panel." },
+    description: { ko: "장소·인물·소품을 고르고 구도와 작화 스타일을 정해 현재 컷에 적용해요.", en: "Choose a place, character or prop, frame the shot, and apply it to the current panel." },
   },
   {
     href: "/studio/assets/audio",
     icon: Music2,
     title: { ko: "음악·효과음", en: "Music & sound effects" },
-    description: { ko: "애니매틱·모션·피칭에 사용할 오디오를 제작합니다.", en: "Create audio for animatics, motion and pitches." },
+    description: { ko: "애니매틱·모션·피칭에 사용할 오디오를 제작해요.", en: "Create audio for animatics, motion and pitches." },
   },
   {
     href: "/market",
     icon: Store,
     title: { ko: "소재 마켓", en: "Asset market" },
-    description: { ko: "상업 이용·호환성을 확인하고 새 소재를 찾습니다.", en: "Find assets with clear commercial-use and compatibility information." },
+    description: { ko: "상업 이용·호환성을 확인하고 새 소재를 찾아요.", en: "Find assets with clear commercial-use and compatibility information." },
   },
 ];
 
@@ -318,19 +318,19 @@ export function StudioImportPage({ children }: { readonly children: ReactNode })
             href: "/studio/brushes",
             icon: Brush,
             title: bi("브러시", "Brushes"),
-            body: bi("ToonStudio 브러시와 ABR·MYB·KPP 파일을 내 브러시에 추가합니다.", "Add ToonStudio, ABR, MYB and KPP files to your brushes."),
+            body: bi("ToonStudio 브러시와 ABR·MYB·KPP 파일을 내 브러시에 추가해요.", "Add ToonStudio, ABR, MYB and KPP files to your brushes."),
           },
           {
             href: "/studio/bg3d",
             icon: Boxes,
             title: bi("3D 모델", "3D models"),
-            body: bi("GLB·glTF·VRM과 지원되는 3D 파일을 배경·포즈 작업에 연결합니다.", "Connect GLB, glTF, VRM and supported 3D files to backgrounds and poses."),
+            body: bi("GLB·glTF·VRM과 지원되는 3D 파일을 배경·포즈 작업에 연결해요.", "Connect GLB, glTF, VRM and supported 3D files to backgrounds and poses."),
           },
           {
             href: "/studio/assets/audio",
             icon: Music2,
             title: bi("오디오", "Audio"),
-            body: bi("음악·효과음·음성을 애니매틱과 모션 작업에 추가합니다.", "Add music, sound effects and voice to animatics and motion work."),
+            body: bi("음악·효과음·음성을 애니매틱과 모션 작업에 추가해요.", "Add music, sound effects and voice to animatics and motion work."),
           },
         ].map(({ href, icon: Icon, title, body }) => (
           <Link
@@ -360,8 +360,8 @@ export function StudioImportPage({ children }: { readonly children: ReactNode })
       </details>
       <RecoverableActionNotice
         tone="warning"
-        title={bi("지원하지 않는 객체는 몰래 평탄화하지 않습니다", "Unsupported objects are never flattened silently")}
-        description={bi("가져오기 전에 완전 보존, 편집 가능한 변환, 래스터 변환과 제외 항목을 나눠 보여 주고 원본 파일을 별도로 보관합니다.", "Before import, ToonStudio separates fully preserved, editable conversion, rasterization and excluded items while keeping the original file separately.")}
+        title={bi("지원하지 않는 객체는 몰래 평탄화하지 않아요", "Unsupported objects are never flattened silently")}
+        description={bi("가져오기 전에 완전 보존, 편집 가능한 변환, 래스터 변환과 제외 항목을 나눠 보여 주고 원본 파일을 별도로 보관해요.", "Before import, ToonStudio separates fully preserved, editable conversion, rasterization and excluded items while keeping the original file separately.")}
         className="mt-6"
       />
     </Container>
@@ -390,8 +390,8 @@ export function StudioAssetsPage() {
     <Container size="wide" className="min-w-0 py-7 sm:py-10 lg:py-12">
       <PageHeader
         eyebrow="MATERIALS"
-        title={bi("찾기부터 제작·설치·사용까지 한곳에서.", "Discover, create, install and use materials in one place.")}
-        description={bi("브러시·캐릭터·3D·오디오를 각각 다른 제품처럼 찾지 않고, 현재 프로젝트에 필요한 소재로 연결합니다.", "Use brushes, characters, 3D and audio as project materials instead of separate products.")}
+        title={bi("찾기부터 제작, 설치, 사용까지 한곳에서 해요.", "Discover, create, install and use materials in one place.")}
+        description={bi("브러시, 캐릭터, 3D, 오디오를 따로따로 찾지 않고, 현재 프로젝트에 필요한 소재로 바로 연결해요.", "Use brushes, characters, 3D and audio as project materials instead of separate products.")}
         locale={locale}
         crumbs={[
           { label: bi("내 작업", "My work"), href: "/studio" },
@@ -409,7 +409,7 @@ export function StudioAssetsPage() {
           <div className="min-w-0">
             <h2 id="studio-asset-categories" className="break-words text-lg font-black text-fg">{bi("소재 종류", "Material categories")}</h2>
             <p className="mt-1 break-words text-sm leading-6 text-fg-3">
-              {bi("그림으로 골라 들어가세요. 종류마다 찾는 법과 넣는 법이 같습니다.", "Pick by picture — every category works the same way once you are in.")}
+              {bi("그림으로 골라 들어가세요. 종류마다 찾는 법과 넣는 법이 같아요.", "Pick by picture — every category works the same way once you are in.")}
             </p>
           </div>
         </div>

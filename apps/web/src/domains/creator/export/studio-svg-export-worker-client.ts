@@ -320,9 +320,9 @@ if (import.meta.hot) {
 
 function createAbortError(): Error {
   if (typeof DOMException === "function") {
-    return new DOMException("SVG 내보내기를 취소했습니다.", "AbortError");
+    return new DOMException("SVG 내보내기를 취소했어요.", "AbortError");
   }
-  const error = new Error("SVG 내보내기를 취소했습니다.");
+  const error = new Error("SVG 내보내기를 취소했어요.");
   error.name = "AbortError";
   return error;
 }
@@ -390,14 +390,14 @@ function runSvgExportWithWorker(
     const postRequest = () => {
       requestPosted = true;
       runTimer = setTimeout(() => {
-        finish(() => reject(new Error("SVG 내보내기 Worker 계산 시간이 초과되었습니다.")));
+        finish(() => reject(new Error("SVG 내보내기 Worker 계산 시간이 초과됐어요.")));
       }, runTimeoutMs);
       try {
         worker.postMessage(message, r8Transfer.buffers);
       } catch (cause) {
         requestPosted = false;
         finish(() => reject(new Error(
-          "SVG 내보내기 Worker에 요청을 전달하지 못했습니다.",
+          "SVG 내보내기 Worker에 요청을 전달하지 못했어요.",
           { cause },
         )));
       }
@@ -406,7 +406,7 @@ function runSvgExportWithWorker(
     worker.onmessage = (event) => {
       const response = event.data;
       if (!isStudioSvgExportWorkerResponseMessage(response)) {
-        finish(() => reject(new Error("SVG 내보내기 Worker가 알 수 없는 응답을 반환했습니다.")));
+        finish(() => reject(new Error("SVG 내보내기 Worker가 알 수 없는 응답을 반환했어요.")));
         return;
       }
       if (response.type === "studio-svg-export/ready") {
@@ -419,7 +419,7 @@ function runSvgExportWithWorker(
         return;
       }
       if (!requestPosted) {
-        finish(() => reject(new Error("SVG 내보내기 Worker가 준비 전에 결과를 반환했습니다.")));
+        finish(() => reject(new Error("SVG 내보내기 Worker가 준비 전에 결과를 반환했어요.")));
         return;
       }
       if (response.type === "studio-svg-export/failure") {
@@ -433,7 +433,7 @@ function runSvgExportWithWorker(
       const error =
         event.error instanceof Error
           ? event.error
-          : new Error(event.message || "SVG 내보내기 Worker 실행 중 오류가 발생했습니다.");
+          : new Error(event.message || "SVG 내보내기 Worker 실행 중 오류가 발생했어요.");
       finish(() => reject(error));
     };
 
@@ -446,7 +446,7 @@ function runSvgExportWithWorker(
       postRequest();
     } else {
       readyTimer = setTimeout(() => finish(() => reject(
-        new Error("SVG 내보내기 Worker 준비 시간이 초과되었습니다."),
+        new Error("SVG 내보내기 Worker 준비 시간이 초과됐어요."),
       )), STUDIO_SVG_EXPORT_READY_TIMEOUT_MS);
     }
   });
@@ -464,7 +464,7 @@ export async function runStudioSvgExportWorker(
   throwIfAborted(options.signal);
   const executionBackend = options.executionBackend ?? "worker";
   if (executionBackend !== "worker" && executionBackend !== "direct") {
-    throw new TypeError("SVG 내보내기 실행 백엔드가 올바르지 않습니다.");
+    throw new TypeError("SVG 내보내기 실행 백엔드가 올바르지 않아요.");
   }
   if (executionBackend === "direct") {
     return runStudioSvgExportDirect(input, options.signal);
@@ -475,7 +475,7 @@ export async function runStudioSvgExportWorker(
   const factory =
     options.workerFactory === undefined ? createStudioSvgExportModuleWorker : options.workerFactory;
   if (!factory && !prewarmed) {
-    throw new Error("SVG 내보내기 Worker를 사용할 수 없습니다.");
+    throw new Error("SVG 내보내기 Worker를 사용할 수 없어요.");
   }
 
   let worker: StudioSvgExportWorkerLike | null;
@@ -485,10 +485,10 @@ export async function runStudioSvgExportWorker(
     try {
       worker = factory?.() ?? null;
     } catch (cause) {
-      throw new Error("SVG 내보내기 Worker를 생성하지 못했습니다.", { cause });
+      throw new Error("SVG 내보내기 Worker를 생성하지 못했어요.", { cause });
     }
   }
-  if (!worker) throw new Error("SVG 내보내기 Worker를 사용할 수 없습니다.");
+  if (!worker) throw new Error("SVG 내보내기 Worker를 사용할 수 없어요.");
   let r8Transfer: StudioSvgExportWorkerR8Transfer;
   try {
     r8Transfer = prepareStudioSvgExportWorkerR8Transfer(input);

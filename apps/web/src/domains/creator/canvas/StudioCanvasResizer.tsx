@@ -104,13 +104,13 @@ const MODE_META: {
   {
     id: "height-only",
     label: "높이만",
-    hint: "캔버스 높이만 바꿉니다. 요소 위치는 그대로예요.",
+    hint: "캔버스 높이만 바꿔요. 요소 위치는 그대로예요.",
     Icon: ArrowDownUp,
   },
   {
     id: "reflow",
     label: "내용 맞춤",
-    hint: "규격에 맞춰 요소를 다시 배치합니다 (매직 리사이즈).",
+    hint: "규격에 맞춰 요소를 다시 배치해요 (매직 리사이즈).",
     Icon: Scaling,
   },
 ];
@@ -361,8 +361,8 @@ export function StudioCanvasResizer({
         <p className="mt-1.5 flex items-start gap-1 text-[0.58rem] leading-snug text-fg-3">
           <Info size={11} className="mt-0.5 shrink-0" aria-hidden />
           {mode === "reflow"
-            ? "빠른 규격은 내용 맞춤(재배치/축소)으로 적용됩니다. 슬라이더는 높이만 바꿉니다."
-            : "높이만 바뀌고 그림 위치는 그대로입니다. 잘리면 스크롤해 확인하세요."}
+            ? "빠른 규격은 내용 맞춤(재배치/축소)으로 적용돼요. 슬라이더는 높이만 바꿔요."
+            : "높이만 바뀌고 그림 위치는 그대로예요. 잘리면 스크롤해 확인하세요."}
         </p>
       </div>
     </div>

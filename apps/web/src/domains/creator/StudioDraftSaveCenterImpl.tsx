@@ -137,7 +137,7 @@ function readOutboxStorage(): StudioDraftSaveOutboxStorage | null {
 function errorMessage(error: unknown): string {
   if (error instanceof Error && error.message.trim()) return error.message.trim().slice(0, 500);
   if (typeof error === "string" && error.trim()) return error.trim().slice(0, 500);
-  return frozenStatus4Text("studio.frozenStatus4.draft.serverSaveFailed", "서버 초안 저장 요청을 완료하지 못했습니다.");
+  return frozenStatus4Text("studio.frozenStatus4.draft.serverSaveFailed", "서버 초안 저장 요청을 완료하지 못했어요.");
 }
 
 function safeCount(value: number): number {
@@ -334,14 +334,14 @@ export function StudioDraftSaveCenter({
     setDeferredSaveQueuedAt(queuedAt);
     setDeferredSaveDurable(durable);
     setDeferredSave(true);
-    setOutboxWarning(durable ? null : frozenStatus4Text("studio.frozenStatus4.draft.outboxRecordFailed", "저장 예약을 새로고침 복구 영역에 기록하지 못했습니다. 이 탭을 유지하고 연결 후 다시 저장해 주세요."));
+    setOutboxWarning(durable ? null : frozenStatus4Text("studio.frozenStatus4.draft.outboxRecordFailed", "저장 예약을 새로고침 복구 영역에 기록하지 못했어요. 이 탭을 유지하고 연결 후 다시 저장해 주세요."));
   }, [hasServerDocument, outboxWorkId, rememberDurableIntent, serverRevision]);
 
   const clearDeferredSave = useCallback((surfaceFailure = false): boolean => {
     const cleared = outboxWorkId === null
       || clearStudioDraftSaveOutbox({ storage: readOutboxStorage(), workId: outboxWorkId });
     if (!cleared && surfaceFailure) {
-      setOutboxWarning(frozenStatus4Text("studio.frozenStatus4.draft.outboxClearFailed", "서버 저장 예약을 정리하지 못했습니다. 중복 저장은 버전 검증으로 차단되지만 새로고침 전에 상태를 다시 확인해 주세요."));
+      setOutboxWarning(frozenStatus4Text("studio.frozenStatus4.draft.outboxClearFailed", "서버 저장 예약을 정리하지 못했어요. 중복 저장은 버전 검증으로 차단되지만 새로고침 전에 상태를 다시 확인해 주세요."));
       return false;
     }
     setDeferredSave(false);
@@ -360,7 +360,7 @@ export function StudioDraftSaveCenter({
     } catch (cause) {
       const serverUnavailable = reportStudioServerRequestFailure(cause);
       if (!confirmExisting && (restoreDeferredOnFailure || serverUnavailable)) queueDeferredSave();
-      setManualSaveError(!confirmExisting && serverUnavailable ? frozenStatus4Text("studio.frozenStatus4.draft.offlineKept", "서버에 연결할 수 없어 이 기기에 저장 예약을 보관했습니다. 연결이 복구되면 자동으로 다시 저장합니다.") : errorMessage(cause));
+      setManualSaveError(!confirmExisting && serverUnavailable ? frozenStatus4Text("studio.frozenStatus4.draft.offlineKept", "서버에 연결할 수 없어 이 기기에 저장 예약을 보관했어요. 연결이 복구되면 자동으로 다시 저장해요.") : errorMessage(cause));
       setOpen(true);
       return false;
     }
@@ -769,7 +769,7 @@ export function StudioDraftSaveCenter({
 
           {serverRevisionError ? (
             <p role="status" className="mt-3 rounded-xl border border-warning/40 bg-warning-soft/25 p-2.5 text-xs font-semibold leading-relaxed text-warning">
-              {frozenStatus4Text("studio.frozenStatus4.draft.revisionsLoadFailed", "서버 버전 기록을 불러오지 못했습니다. 현재 편집 내용은 그대로 두고 체크포인트 패널에서 다시 시도할 수 있습니다.")}
+              {frozenStatus4Text("studio.frozenStatus4.draft.revisionsLoadFailed", "서버 버전 기록을 불러오지 못했어요. 현재 편집 내용은 그대로 두고 체크포인트 패널에서 다시 시도할 수 있어요.")}
             </p>
           ) : null}
 

@@ -113,7 +113,7 @@ describe("B3 ColorDrop 실시간 미리보기 배선 계약", () => {
     expect(cancelCalls.length).toBeGreaterThanOrEqual(2);
     expect(editorSource).toContain("function cancelAdvancedFillColorDropPreview()");
     expect(editorSource).toContain(
-      'setAdvancedFillStatus("드래그가 취소되어 원래 허용 오차로 돌아갔습니다.");',
+      'setAdvancedFillStatus("드래그가 취소되어 원래 허용 오차로 돌아갔어요.");',
     );
   });
 

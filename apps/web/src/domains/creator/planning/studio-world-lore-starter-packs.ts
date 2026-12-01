@@ -405,7 +405,7 @@ export const STUDIO_LORE_STARTER_PACKS: readonly StudioLoreStarterPack[] = Objec
     "무협",
     "Martial arts (murim)",
     "강호의 대전 이후, 사라진 비급을 둘러싼 세계",
-    "정파와 사파, 문파와 비급, 지키는 자와 빼앗는 자 — 대립 구도와 연표가 이미 이어진 강호예요.",
+    "정파와 사파, 문파와 비급, 지키는 자와 빼앗는 자: 대립 구도와 연표가 이미 이어진 강호예요.",
     "문파 대립과 비급 쟁탈이 중심인 무협·액션 이야기를 쓰려는 분께",
   ),
   packMeta(
@@ -413,7 +413,7 @@ export const STUDIO_LORE_STARTER_PACKS: readonly StudioLoreStarterPack[] = Objec
     "판타지",
     "Fantasy",
     "용전쟁이 끝나고 마왕의 봉인이 흔들리는 세계",
-    "세계수와 용족, 봉인을 지키는 기사단 — 봉인이 풀리는 순간 시작되는 모험의 재료가 갖춰져 있어요.",
+    "세계수와 용족, 봉인을 지키는 기사단: 봉인이 풀리는 순간 시작되는 모험의 재료가 갖춰져 있어요.",
     "모험과 퀘스트, 고대 종족과 봉인 설화를 다루는 판타지를 쓰려는 분께",
   ),
   packMeta(
@@ -421,7 +421,7 @@ export const STUDIO_LORE_STARTER_PACKS: readonly StudioLoreStarterPack[] = Objec
     "SF",
     "Science fiction",
     "워프 항해 87년, AI가 스스로를 항해자라 선언한 세계",
-    "궤도 정거장과 항로 독점 조합, 빛보다 빠를 수 없는 소식 — 하드한 규칙 위에 갈등이 서 있어요.",
+    "궤도 정거장과 항로 독점 조합, 빛보다 빠를 수 없는 소식: 하드한 규칙 위에 갈등이 서 있어요.",
     "우주 항해와 AI, 미지 생명체를 다루는 SF를 쓰려는 분께",
   ),
   packMeta(
@@ -429,7 +429,7 @@ export const STUDIO_LORE_STARTER_PACKS: readonly StudioLoreStarterPack[] = Objec
     "학원물",
     "School life",
     "자정에 울리는 시계탑 전설이 있는 학교",
-    "학생회와 교칙, 전설의 유일한 기록이 담긴 교지 — 일상 속에 미스터리 하나가 심어진 학원이에요.",
+    "학생회와 교칙, 전설의 유일한 기록이 담긴 교지: 일상 속에 미스터리 하나가 심어진 학원이에요.",
     "학교 일상과 전설·미스터리를 엮는 학원물을 쓰려는 분께",
   ),
 ]);

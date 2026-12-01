@@ -78,7 +78,7 @@ export function StudioBg3dCc0SurfaceMaterialPicker({
             {/* 6 Architectural Room Surface Kits */}
             <div>
               <p className="mb-1 text-[0.6rem] font-semibold text-fg-3">
-                공간별 추천 바닥·벽·포인트 재질 세트 (6종)
+                공간별 추천 바닥, 벽, 포인트 재질 세트 (6종)
               </p>
               <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="공간별 표면 재질 세트">
                 {STUDIO_BG3D_SURFACE_MATERIAL_ROOM_KITS.map((kit) => {

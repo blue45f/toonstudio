@@ -458,7 +458,7 @@ export function StudioInterchangeLossPreviewDialog({
           {busy ? (
             <p className="mb-2 flex items-center gap-2 text-[0.68rem] font-semibold text-accent" role="status" aria-live="polite">
               <Loader2 size={14} className="animate-spin motion-reduce:animate-none" aria-hidden />
-              {panelStatusText("studio.panelStatus.interchangeLoss.importing", "파일을 안전하게 가져오는 중입니다. 필요하면 아래에서 중단할 수 있어요.")}
+              {panelStatusText("studio.panelStatus.interchangeLoss.importing", "파일을 안전하게 가져오는 중이에요. 필요하면 아래에서 중단할 수 있어요.")}
             </p>
           ) : null}
           <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">

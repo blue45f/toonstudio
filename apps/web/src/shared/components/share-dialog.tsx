@@ -183,7 +183,7 @@ export function ShareDialog({ payload, trigger, defaultOpen = false }: ShareDial
         setNotice({
           kind: copied ? "success" : "error",
           message: copied
-            ? bt("공유 링크를 복사했습니다. 앱에서 붙여 넣어 게시하세요.", "Link copied. Paste it into the app to publish.")
+            ? bt("공유 링크를 복사했어요. 앱에서 붙여 넣어 게시하세요.", "Link copied. Paste it into the app to publish.")
             : t("share.status.copyFailed"),
         });
       }
@@ -463,8 +463,8 @@ export function ShareDialog({ payload, trigger, defaultOpen = false }: ShareDial
 
           <p className="mt-4 text-center text-[0.68rem] leading-relaxed text-fg-3">
             {nativeAvailable
-              ? bt("Instagram·TikTok은 시스템 공유 시트에서 앱을 선택합니다. 브라우저는 특정 앱을 강제로 지정하지 않습니다.", "For Instagram and TikTok, choose the app from the system share sheet; browsers cannot force a specific target app.")
-              : bt("Instagram·TikTok 직접 호출이 지원되지 않는 환경에서는 링크를 복사해 앱에서 붙여 넣습니다.", "When direct app sharing is unavailable, the link is copied so you can paste it into Instagram or TikTok.")}
+              ? bt("Instagram·TikTok은 시스템 공유 시트에서 앱을 선택해요. 브라우저는 특정 앱을 강제로 지정하지 않아요.", "For Instagram and TikTok, choose the app from the system share sheet; browsers cannot force a specific target app.")
+              : bt("Instagram·TikTok 직접 호출이 지원되지 않는 환경에서는 링크를 복사해 앱에서 붙여 넣어요.", "When direct app sharing is unavailable, the link is copied so you can paste it into Instagram or TikTok.")}
             {" · "}
             {nativeAvailable ? t("share.nativeHint") : t("share.desktopHint")}
           </p>

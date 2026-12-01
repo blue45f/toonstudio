@@ -178,7 +178,7 @@ export function MarketFitLabPage() {
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
               {t(
-                "리소스를 획득하기 전에 현재 제작 조건과 실제 서버 manifest를 대조하세요. 조건 일치, 확인 필요, 차단 순으로 정렬하며 근거가 없는 평점이나 호환성을 만들지 않습니다.",
+                "리소스를 획득하기 전에 현재 제작 조건과 실제 서버 manifest를 대조하세요. 조건 일치, 확인 필요, 차단 순으로 정렬하며 근거가 없는 평점이나 호환성을 만들지 않아요.",
                 "Compare your current production conditions against the real server manifest before acquiring a resource. Results are sorted by match, needs-review, and blocked — no invented ratings or compatibility claims.",
               )}
             </p>
@@ -201,7 +201,7 @@ export function MarketFitLabPage() {
             </strong>
             <p className="mt-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
               {t(
-                "Studio 버전, 렌더러(Canvas2D/WebGPU), 상업 연재 여부와 AI 포함 허용 기준을 맞춥니다.",
+                "Studio 버전, 렌더러(Canvas2D/WebGPU), 상업 연재 여부와 AI 포함 허용 기준을 맞춰요.",
                 "Configure Studio version, renderer, commercial use, and AI policy.",
               )}
             </p>
@@ -215,7 +215,7 @@ export function MarketFitLabPage() {
             </strong>
             <p className="mt-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
               {t(
-                "카드의 올려보기 버튼을 눌러 내 원고 구도와 색감에 어울리는지 즉시 대조합니다.",
+                "카드의 올려보기 버튼을 눌러 내 원고 구도와 색감에 어울리는지 즉시 대조해요.",
                 "Click Preview on any card to inspect composition and color harmony.",
               )}
             </p>
@@ -225,11 +225,11 @@ export function MarketFitLabPage() {
               {t("3단계 · 안심 도입", "Step 3 · Apply safely")}
             </span>
             <strong className="mt-1 block text-xs font-semibold text-fg [word-break:keep-all]">
-              {t("조건 일치 에셋만 선별 적용", "Filter by Matches & apply")}
+              {t("조건 일치 소재만 선별 적용", "Filter by Matches & apply")}
             </strong>
             <p className="mt-1 text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
               {t(
-                "서버 manifest 검증을 통과한 에셋만 골라 버전 충돌이나 저작권 위험 없이 작업실로 가져갑니다.",
+                "서버 manifest 검증을 통과한 소재만 골라 버전 충돌이나 저작권 위험 없이 작업실로 가져가요.",
                 "Import verified resources into Studio without version or license surprises.",
               )}
             </p>
@@ -322,7 +322,7 @@ export function MarketFitLabPage() {
               </h2>
               <p className="mt-3 text-xs leading-relaxed text-fg-3 [word-break:keep-all]">
                 {t(
-                  "서버의 최신순 페이지 안에서 제작 적합성을 다시 계산합니다. 더 보기를 누르면 다음 서버 페이지도 같은 기준으로 재정렬합니다.",
+                  "서버의 최신순 페이지 안에서 제작 적합성을 다시 계산해요. 더 보기를 누르면 다음 서버 페이지도 같은 기준으로 재정렬해요.",
                   "Production fit is recalculated within the server's newest-first page. Pressing “load more” re-sorts the next server page by the same criteria.",
                 )}
               </p>
@@ -408,7 +408,7 @@ export function MarketFitLabPage() {
           {page.loading ? (
             <>
               <p role="status" className="sr-only">
-                {t("마켓 리소스를 불러오는 중입니다.", "Loading market resources.")}
+                {t("마켓 리소스를 불러오는 중이에요.", "Loading market resources.")}
               </p>
               <div
                 className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
@@ -435,7 +435,7 @@ export function MarketFitLabPage() {
               className="mt-5 rounded-[16px] border border-warn/40 bg-warn/10 p-8 text-center"
             >
               <p className="text-sm font-semibold text-fg">
-                {t("서버 마켓을 불러오지 못했습니다", "Could not load the server market")}
+                {t("서버 마켓을 불러오지 못했어요", "Could not load the server market")}
               </p>
               <p className="mt-1 text-sm text-fg-2">{page.error}</p>
               <button
@@ -455,7 +455,7 @@ export function MarketFitLabPage() {
             <div className="mt-5 rounded-[16px] border border-dashed border-line bg-panel p-8 text-center">
               <ShieldCheck className="mx-auto size-7 text-fg-3" aria-hidden="true" />
               <p className="mt-3 text-sm font-semibold text-fg">
-                {t("선택한 조건의 결과가 없습니다", "No results for the selected conditions")}
+                {t("선택한 조건의 결과가 없어요", "No results for the selected conditions")}
               </p>
               <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-fg-2">
                 {t(

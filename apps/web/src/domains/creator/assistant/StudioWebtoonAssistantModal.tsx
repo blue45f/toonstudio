@@ -49,7 +49,7 @@ export function StudioWebtoonAssistantModal(props: StudioWebtoonAssistantModalPr
     <aside className="fixed bottom-4 right-4 z-[190] max-w-[calc(100vw-2rem)] rounded-xl border border-line bg-panel p-4 text-sm text-fg shadow-xl"
       aria-label={tx("웹툰 창작 보조 센터 불러오기")}>
       <p role={failed ? "alert" : "status"}>{failed
-        ? tx("보조 센터를 불러오지 못했습니다. 캔버스는 그대로 유지됩니다.")
+        ? tx("보조 센터를 불러오지 못했어요. 캔버스는 그대로 유지돼요.")
         : tx("웹툰 창작 보조 센터를 여는 중…")}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {failed ? <button type="button" className="min-h-11 rounded-lg border border-line px-3" onClick={() => setAttempt((value) => value + 1)}>{tx("다시 시도")}</button> : null}

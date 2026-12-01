@@ -166,7 +166,7 @@ describe("beginStudioBg3dSkpImportRun", () => {
     const reasons = session.getSnapshot().results.map((entry) => entry.reason);
     expect(reasons).toHaveLength(2);
     for (const reason of reasons) {
-      expect(reason).toBe("함께 선택한 파일과 같이 저장되지 않았습니다 — b.skp에는 가져올 형상이 없습니다.");
+      expect(reason).toBe("함께 선택한 파일과 같이 저장되지 않았어요. b.skp에는 가져올 형상이 없습니다.");
     }
   });
 

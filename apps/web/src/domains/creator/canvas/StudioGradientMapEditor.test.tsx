@@ -35,7 +35,7 @@ describe("그라데이션 맵 편집", () => {
     fireEvent.click(screen.getByRole("button", { name: /내 프리셋|My presets/ }));
     fireEvent.change(screen.getByRole("textbox", { name: /프리셋 이름|Preset name/ }), { target: { value: "밤 장면" } });
     fireEvent.click(screen.getByRole("button", { name: /프리셋 저장|Save preset/ }));
-    expect(await screen.findByText(/현재 세션에 저장했습니다|Saved for this session/)).toBeDefined();
+    expect(await screen.findByText(/현재 세션에 저장했어요|Saved for this session/)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: /지점 삭제 2|Remove stop 2/ }));
     expect(screen.queryByRole("slider", { name: /지점 위치 3|Stop position 3/ })).toBeNull();
     first.unmount();
@@ -67,7 +67,7 @@ describe("그라데이션 맵 편집", () => {
     fireEvent.click(screen.getByRole("button", { name: /내 프리셋|My presets/ }));
     fireEvent.change(screen.getByRole("textbox", { name: /프리셋 이름|Preset name/ }), { target: { value: "밤" } });
     fireEvent.click(screen.getByRole("button", { name: /프리셋 저장|Save preset/ }));
-    expect((await screen.findByRole("alert")).textContent).toMatch(/저장할 수 없습니다|Could not save/);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/저장할 수 없어요|Could not save/);
     fireEvent.click(screen.getByRole("button", { name: /색상 지점 추가|Add color stop/ }));
     expect(screen.getByRole("slider", { name: /지점 위치 3|Stop position 3/ })).toBeDefined();
   });

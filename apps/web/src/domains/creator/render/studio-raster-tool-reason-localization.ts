@@ -141,32 +141,32 @@ const STUDIO_RASTER_REASON_EN: Readonly<Record<string, string>> = {
   "원본 레이어를 유지한 채 표시 화면의 편집용 래스터 복사본을 만들 수 있어요.":
     "You can make an editable raster copy of what is on screen while keeping the original layer.",
   "완료된 뒤 다시 시도하세요.": "Please try again once it finishes.",
-  "선택한 이미지 레이어가 숨겨져 있습니다.": "The selected image layer is hidden.",
+  "선택한 이미지 레이어가 숨겨져 있어요.": "The selected image layer is hidden.",
   "표시한 뒤 픽셀을 편집하세요.": "Show it, then edit its pixels.",
-  "애니메이션 레이어의 원본 프레임은 직접 픽셀 편집하지 않습니다.":
+  "애니메이션 레이어의 원본 프레임은 픽셀을 직접 편집하지 않아요.":
     "The original frames of an animated layer are never pixel-edited directly.",
   "현재 프레임의 정적 복사본을 만들어 편집하세요.":
     "Make a static copy of the current frame and edit that.",
-  "재생 중에는 픽셀 기준 프레임이 계속 바뀝니다.":
+  "재생 중에는 픽셀 기준 프레임이 계속 바뀌어요.":
     "While playback runs, the reference frame for pixels keeps changing.",
   "타임라인을 멈춘 뒤 편집하세요.": "Stop the timeline, then edit.",
   "그 레이어를 선택하세요.": "Please select that layer.",
   "이미지를 추가하거나 가져오세요.": "Please add or import an image.",
-  "채울 수 있는 이미지 레이어 하나를 자동으로 선택합니다.":
+  "채울 수 있는 이미지 레이어 하나를 자동으로 선택해요.":
     "One fillable image layer is selected automatically.",
   "대상 레이어를 하나 선택하세요.": "Please select a single target layer.",
-  "표시 중인 벡터 선화 아래에 비파괴 채색 레이어를 준비합니다.":
+  "표시 중인 벡터 선화 아래에 비파괴 채색 레이어를 준비해요.":
     "A non-destructive color layer is prepared under the visible vector line art.",
-  "채울 래스터 이미지나 표시 중인 벡터 선화가 없습니다.":
+  "채울 래스터 이미지나 표시 중인 벡터 선화가 없어요.":
     "There is no raster image to fill and no visible vector line art.",
-  "표시 레이어 중 일부의 현재 모습을 안전한 복사본으로 만들 수 없습니다.":
+  "표시 레이어 일부는 현재 모습을 안전한 복사본으로 만들 수 없어요.":
     "A safe copy of the current appearance cannot be made for some visible layers.",
   "지원되지 않는 효과나 레이어 설정을 잠시 끄거나 해당 레이어를 숨긴 뒤 다시 시도하세요.":
     "Temporarily turn off unsupported effects or layer settings, or hide the affected layer, then try again.",
-  "페이지의 콘텐츠가 모두 숨겨져 있습니다.": "Every piece of content on the page is hidden.",
+  "페이지의 콘텐츠가 모두 숨겨져 있어요.": "Every piece of content on the page is hidden.",
   "필요한 레이어를 표시한 뒤 다시 시도하세요.":
     "Please show the layers you need, then try again.",
-  "편집할 표시 콘텐츠가 없습니다.": "There is no visible content to edit.",
+  "편집할 표시 콘텐츠가 없어요.": "There is no visible content to edit.",
   "그림을 그리거나 이미지를 추가한 뒤 다시 시도하세요.":
     "Please draw something or add an image, then try again.",
 
@@ -176,25 +176,25 @@ const STUDIO_RASTER_REASON_EN: Readonly<Record<string, string>> = {
     "Alt(Option)+click to pick the clone source position first.",
   "작업 내역에서 복원할 시점을 히스토리 브러시 소스로 먼저 지정하세요.":
     "Pick the history step you want to restore as the history brush source first.",
-  "핀을 하나 이상 놓고 원본 위치에서 움직여야 적용할 수 있습니다.":
+  "핀을 하나 이상 놓고 원래 위치에서 옮겨야 적용할 수 있어요.":
     "Place at least one pin and move it off its original position before applying.",
   "자르기 경계를 움직여 남길 영역을 정하세요.":
     "Move the crop bounds to decide what to keep.",
 
   // studio-inspector-raster-tool-policy.ts — 설명·폴백
-  "현재 페이지 상태에서는 이 도구를 시작할 수 없습니다.":
+  "지금 페이지 상태에서는 이 도구를 시작할 수 없어요.":
     "This tool cannot be started in the current page state.",
-  "선택한 이미지 레이어에서 별도 합성 준비 없이 바로 실행합니다.":
+  "선택한 이미지 레이어에서 별도 합성 준비 없이 바로 실행해요.":
     "Runs directly on the selected image layer with no separate composite step.",
-  "사용 가능한 이미지 레이어를 자동으로 연결한 뒤 실행합니다.":
+  "쓸 수 있는 이미지 레이어를 자동으로 연결한 뒤 실행해요.":
     "Attaches an available image layer automatically, then runs.",
-  "표시 중인 벡터 선화를 보존하고 별도 채색 레이어를 준비한 뒤 실행합니다.":
+  "표시 중인 벡터 선화는 그대로 두고 별도 채색 레이어를 준비한 뒤 실행해요.":
     "Keeps the visible vector line art and prepares a separate color layer, then runs.",
-  "원본 벡터 레이어를 보존한 페이지 합성본을 준비한 뒤 실행합니다.":
+  "원본 벡터 레이어는 그대로 두고 페이지 합성본을 준비한 뒤 실행해요.":
     "Prepares a page composite that preserves the original vector layers, then runs.",
 
   // StudioInspectorAside.tsx — lockedCompositeSourceReason
-  "페이지 합성본으로 바꿀 표시 레이어 중 잠긴 레이어가 있습니다.":
+  "페이지 합성본으로 바꿀 표시 레이어 중 잠긴 레이어가 있어요.":
     "Some of the visible layers destined for the page composite are locked.",
   "해당 레이어의 잠금을 해제한 뒤 다시 시도하세요.":
     "Please unlock those layers, then try again.",
@@ -206,21 +206,21 @@ const STUDIO_RASTER_REASON_PATTERNS: readonly {
   readonly en: (groups: RegExpMatchArray) => string | null;
 }[] = [
   {
-    match: /^현재 선택은 (.+?)의 픽셀 대상이 아닙니다\.$/u,
+    match: /^현재 선택은 (.+?)의 픽셀 대상이 아니에요\.$/u,
     en: (m) => {
       const tool = STUDIO_RASTER_TOOL_LABEL_EN[m[1]];
       return tool ? `The current selection is not a pixel target for ${tool}.` : null;
     },
   },
   {
-    match: /^(.+?) 작업을 마치는 중입니다\.$/u,
+    match: /^(.+?) 작업을 마치는 중이에요\.$/u,
     en: (m) => {
       const tool = STUDIO_RASTER_TOOL_LABEL_EN[m[1]];
       return tool ? `${tool} is still finishing.` : null;
     },
   },
   {
-    match: /^(.+?)에 사용할 이미지 레이어가 하나 있습니다\.$/u,
+    match: /^(.+?)에 사용할 이미지 레이어가 하나 있어요\.$/u,
     en: (m) => {
       const tool = STUDIO_RASTER_TOOL_LABEL_EN[m[1]];
       return tool ? `There is one image layer available for ${tool}.` : null;
@@ -241,14 +241,14 @@ const STUDIO_RASTER_REASON_PATTERNS: readonly {
     },
   },
   {
-    match: /^(.+?)은 이미지 레이어가 필요합니다\.$/u,
+    match: /^(.+?)은 이미지 레이어가 필요해요\.$/u,
     en: (m) => {
       const tool = STUDIO_RASTER_TOOL_LABEL_EN[m[1]];
       return tool ? `${tool} needs an image layer.` : null;
     },
   },
   {
-    match: /^채울 수 있는 이미지가 (\d+)개입니다\.$/u,
+    match: /^채울 수 있는 이미지가 (\d+)개예요\.$/u,
     en: (m) => `There are ${m[1]} fillable images.`,
   },
 ];

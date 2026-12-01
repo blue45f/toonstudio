@@ -77,11 +77,11 @@ export interface RecolorMoodPreset {
 }
 
 export const RECOLOR_MOOD_PRESETS: readonly RecolorMoodPreset[] = Object.freeze([
-  { id: "daylight", labelKo: "낮 (기준)", descriptionKo: "원본 명암과 색상을 유지하는 기준 상태입니다.", targetHueDeg: null, huePullStrength: 0, chromaScale: 1, maxChromaCap: 0.4, lightnessShift: 0, preserveLuminance: true },
-  { id: "sunset", labelKo: "노을", descriptionKo: "따뜻한 주황·황혼빛 방향으로 색상을 끌고 명도 계층을 유지합니다.", targetHueDeg: 42, huePullStrength: 0.55, chromaScale: 1.08, maxChromaCap: 0.34, lightnessShift: -0.02, preserveLuminance: true },
-  { id: "midnight", labelKo: "심야", descriptionKo: "차가운 청남색 달빛 톤으로 정렬하고 전체 명도를 차분하게 낮춥니다.", targetHueDeg: 255, huePullStrength: 0.65, chromaScale: 0.82, maxChromaCap: 0.24, lightnessShift: -0.14, preserveLuminance: false },
-  { id: "memory-sepia", labelKo: "회상 세피아", descriptionKo: "회상 컷에 어울리는 따뜻한 황갈 단색조로 채도를 정돈하며 명도를 보존합니다.", targetHueDeg: 68, huePullStrength: 0.92, chromaScale: 0.38, maxChromaCap: 0.09, lightnessShift: 0, preserveLuminance: true },
-  { id: "print-cmyk-safe", labelKo: "인쇄 CMYK 안전 영역", descriptionKo: "형광 고채도 색상을 인쇄 가능한 크로마 범위로 부드럽게 압축하면서 명도를 보존합니다.", targetHueDeg: null, huePullStrength: 0, chromaScale: 0.85, maxChromaCap: 0.145, lightnessShift: 0, preserveLuminance: true },
+  { id: "daylight", labelKo: "낮 (기준)", descriptionKo: "원본 명암과 색상을 유지하는 기준 상태예요.", targetHueDeg: null, huePullStrength: 0, chromaScale: 1, maxChromaCap: 0.4, lightnessShift: 0, preserveLuminance: true },
+  { id: "sunset", labelKo: "노을", descriptionKo: "따뜻한 주황·황혼빛 방향으로 색상을 끌고 명도 계층을 유지해요.", targetHueDeg: 42, huePullStrength: 0.55, chromaScale: 1.08, maxChromaCap: 0.34, lightnessShift: -0.02, preserveLuminance: true },
+  { id: "midnight", labelKo: "심야", descriptionKo: "차가운 청남색 달빛 톤으로 정렬하고 전체 명도를 차분하게 낮춰요.", targetHueDeg: 255, huePullStrength: 0.65, chromaScale: 0.82, maxChromaCap: 0.24, lightnessShift: -0.14, preserveLuminance: false },
+  { id: "memory-sepia", labelKo: "회상 세피아", descriptionKo: "회상 컷에 어울리는 따뜻한 황갈 단색조로 채도를 정돈하며 명도를 보존해요.", targetHueDeg: 68, huePullStrength: 0.92, chromaScale: 0.38, maxChromaCap: 0.09, lightnessShift: 0, preserveLuminance: true },
+  { id: "print-cmyk-safe", labelKo: "인쇄 CMYK 안전 영역", descriptionKo: "형광 고채도 색상을 인쇄 가능한 크로마 범위로 부드럽게 압축하면서 명도를 보존해요.", targetHueDeg: null, huePullStrength: 0, chromaScale: 0.85, maxChromaCap: 0.145, lightnessShift: 0, preserveLuminance: true },
 ]);
 
 const ACHROMATIC_CHROMA_THRESHOLD = 0.022;

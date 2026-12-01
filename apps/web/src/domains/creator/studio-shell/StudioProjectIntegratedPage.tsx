@@ -94,7 +94,7 @@ function SubmissionPackageFallback() {
       role="status"
       aria-label={bt("투고 패키지 화면을 불러오는 중", "Loading the submission package panel")}
     >
-      {bt("투고 패키지 화면을 준비하고 있습니다.", "Preparing the submission package panel.")}
+      {bt("투고 패키지 화면을 준비하고 있어요.", "Preparing the submission package panel.")}
     </div>
   );
 }
@@ -107,7 +107,7 @@ function EpisodeDeliveryPackFallback() {
       role="status"
       aria-label={bt("화수 납품 패키지 화면을 불러오는 중", "Loading the episode delivery pack panel")}
     >
-      {bt("화수 일괄 납품 패키지를 준비하고 있습니다.", "Preparing the episode delivery pack panel.")}
+      {bt("화수 일괄 납품 패키지를 준비하고 있어요.", "Preparing the episode delivery pack panel.")}
     </div>
   );
 }
@@ -120,7 +120,7 @@ function ProjectGraphPanelFallback({ locale: _locale }: { readonly locale: "ko" 
       role="status"
       aria-label={bt("작품 버전 정보를 불러오는 중", "Loading project version data")}
     >
-      {bt("작품 버전 정보를 불러오고 있습니다.", "Loading project version data.")}
+      {bt("작품 버전 정보를 불러오고 있어요.", "Loading project version data.")}
     </div>
   );
 }

@@ -59,7 +59,7 @@ describe("자동 UV 펼치기 설정 UI", () => {
     const helpId = resolution.getAttribute("aria-describedby");
     if (!helpId) throw new Error("UV 설정 도움말 연결이 없습니다.");
     expect(document.getElementById(helpId)?.textContent).toMatch(/새 UV 아일랜드.*목표 해상도의 픽셀/u);
-    expect(screen.getByText(/기존 UV를 교체하며 한 번의 실행 취소/u).textContent).toContain("기존 이미지 텍스처의 배치가 달라질 수 있습니다.");
+    expect(screen.getByText(/기존 UV를 교체하며 한 번의 실행 취소/u).textContent).toContain("기존 이미지 텍스처의 배치가 달라질 수 있어요.");
     expect(button("자동 UV 펼치기").disabled).toBe(false);
     expect(button("자동 UV 펼치기").getAttribute("aria-describedby")?.split(" ").some((id) => document.getElementById(id)?.textContent?.includes("한 번의 실행 취소"))).toBe(true);
     expect(button("자동 UV 펼치기 취소").disabled).toBe(true);

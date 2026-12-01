@@ -332,7 +332,7 @@ export function resolveStudioShaperGarmentFollow(input: {
       garmentId,
       regionScales: frozenScales,
       followsBody: false,
-      reasonKo: "상의·하의·신발은 고정 오버레이로 둘 수 없다. 몸을 따르는 변형 바인딩을 써야 한다.",
+      reasonKo: "상의, 하의, 신발은 고정 오버레이로 둘 수 없어요. 몸을 따라 움직이는 변형 바인딩을 써야 해요.",
     });
   }
   if (category === "accessories") {
@@ -351,6 +351,6 @@ export function resolveStudioShaperGarmentFollow(input: {
     garmentId,
     regionScales: frozenScales,
     followsBody: true,
-    reasonKo: "체형 파라미터에서 유도한 부위별 배율로 의복을 변형한다 — 고정 오버레이가 아니다.",
+    reasonKo: "체형 파라미터에서 구한 부위별 배율로 옷을 변형해요. 고정 오버레이가 아니에요.",
   });
 }

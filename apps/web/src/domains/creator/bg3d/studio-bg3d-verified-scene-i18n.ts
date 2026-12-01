@@ -3,15 +3,15 @@ import { registerI18nLocaleEntries } from "@/shared/lib/i18n";
 import { STUDIO_BG3D_VERIFIED_LOCAL_SCENES } from "./studio-bg3d-verified-local-scenes";
 
 registerI18nLocaleEntries("ko", {
-  "studio.bg3d.verified.failed": "장면을 배치하지 못했습니다. 편집기 안내를 확인하고 다시 시도하세요.",
-  "studio.bg3d.verified.done": "장면을 적용했습니다. 내 템플릿으로 저장할 수 있습니다.",
+  "studio.bg3d.verified.failed": "장면을 배치하지 못했어요. 편집기 안내를 확인하고 다시 시도하세요.",
+  "studio.bg3d.verified.done": "장면을 적용했어요. 내 템플릿으로 저장할 수 있어요.",
   "studio.bg3d.verified.title": "검증 모델 장면",
   "studio.bg3d.verified.select": "검증 장면",
   "studio.bg3d.verified.identity": "파일 크기와 SHA-256 확인",
-  "studio.bg3d.verified.confirm": "이 모델을 사용할 권리를 확인했습니다",
+  "studio.bg3d.verified.confirm": "이 모델을 사용할 권리를 확인했어요",
   "studio.bg3d.verified.apply": "기기 라이브러리에서 적용",
   "studio.bg3d.verified.file": "검증 장면의 GLB 파일",
-  "studio.bg3d.verified.wait": "기기의 모델을 확인하고 장면에 배치하고 있습니다.",
+  "studio.bg3d.verified.wait": "기기의 모델을 확인하고 장면에 배치하고 있어요.",
 });
 registerI18nLocaleEntries("en", {
   "studio.bg3d.verified.title": "Verified model scenes",

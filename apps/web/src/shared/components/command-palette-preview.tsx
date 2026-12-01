@@ -35,7 +35,7 @@ export function CommandPalettePreview({
             <span>ToonStudio ⌘K 통합 팔레트</span>
           </div>
           <p className="text-sm leading-relaxed text-fg-2">
-            작품 탐색부터 스튜디오 도구, 시스템 제어까지 키보드로 즉시 실행하세요.
+            작품 탐색부터 스튜디오 도구, 시스템 제어까지 키보드로 바로 실행하세요.
           </p>
 
           <div className="mt-6 space-y-2.5 rounded-xl border border-line bg-card/60 p-3.5 text-xs">
@@ -67,7 +67,7 @@ export function CommandPalettePreview({
             <span className="font-medium">키보드 팁</span>
           </div>
           <p className="mt-1">
-            <kbd className="font-mono text-fg-2">Tab</kbd> 키로 탭을 순환하고, <kbd className="font-mono text-fg-2">↑↓</kbd> 로 항목을 탐색하세요.
+            <kbd className="font-mono text-fg-2">Tab</kbd> 키로 탭을 차례로 바꾸고, <kbd className="font-mono text-fg-2">↑↓</kbd> 키로 항목을 고르세요.
           </p>
         </div>
       </div>
@@ -150,7 +150,7 @@ export function CommandPalettePreview({
           {/* Availability Platforms */}
           {t.availability && t.availability.length > 0 && (
             <div className="space-y-1.5 rounded-xl border border-line bg-card/60 p-3 text-xs">
-              <div className="font-semibold text-fg-2">제공 플랫폼 및 가용성</div>
+              <div className="font-semibold text-fg-2">볼 수 있는 플랫폼</div>
               <div className="flex flex-wrap gap-2">
                 {t.availability.map((p) => (
                   <div
@@ -297,7 +297,7 @@ export function CommandPalettePreview({
 
           {tool.competitorAliases && tool.competitorAliases.length > 0 ? (
             <div className="space-y-1.5 rounded-lg border border-line/80 bg-panel/60 p-3 text-[11px] text-fg-3">
-              <div className="font-medium text-fg-2">다른 앱에서는 이렇게 부릅니다</div>
+              <div className="font-medium text-fg-2">다른 앱에서는 이렇게 불러요</div>
               <div className="flex flex-wrap gap-1.5">
                 {tool.competitorAliases.slice(0, 4).map((alias, idx) => (
                   <CompetitorAliasChip key={`${alias.vendor}-${alias.term}`} alias={alias} staggerIndex={idx} />
@@ -313,8 +313,8 @@ export function CommandPalettePreview({
             </div>
             <p className="mt-1">
               {tool.shortcutKey
-                ? <>스튜디오 캔버스에서 키보드 <kbd className="font-mono text-fg">{tool.shortcutKey}</kbd>로 바로 전환하거나 Enter로 즉시 실행할 수 있습니다.</>
-                : "Enter를 누르면 대응 스튜디오 기능으로 즉시 이동하거나 바로 실행합니다."}
+                ? <>스튜디오 캔버스에서 <kbd className="font-mono text-fg">{tool.shortcutKey}</kbd> 키로 바로 바꾸거나 Enter로 바로 실행할 수 있어요.</>
+                : "Enter를 누르면 해당 스튜디오 기능으로 이동하거나 바로 실행해요."}
             </p>
           </div>
         </div>
@@ -394,7 +394,7 @@ export function CommandPalettePreview({
           </div>
           <h3 className="text-lg font-bold text-fg">'{selectedItem.query}'</h3>
           <p className="text-xs text-fg-3">
-            이 검색어로 작품 및 카탈로그 검색을 즉시 다시 실행합니다.
+            이 검색어로 작품과 카탈로그를 다시 검색해요.
           </p>
         </div>
 

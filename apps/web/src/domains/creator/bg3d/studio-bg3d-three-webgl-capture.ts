@@ -186,7 +186,7 @@ export function createStudioBg3dThreeWebglCaptureAdapter(
     assertStudioBg3dCaptureRequest(request);
     if (request.includeSixPass) {
       if (renderer.capabilities?.reversedDepthBuffer || renderer.capabilities?.logarithmicDepthBuffer) {
-        throw new Error("6패스 LT는 역방향·로그 깊이 렌더러를 지원하지 않습니다.");
+        throw new Error("6패스 LT는 역방향·로그 깊이 렌더러를 지원하지 않아요.");
       }
       const frozenCamera = snapshotStudioBg3dCaptureCamera(captureCamera);
       const withCaptureScene = <Value>(submitSync: () => Value): Value => {
@@ -210,7 +210,7 @@ export function createStudioBg3dThreeWebglCaptureAdapter(
         if (failure) throw failure.error;
         const result = results[0];
         if (result?.status === "rejected") throw result.reason;
-        if (result?.status !== "fulfilled") throw new Error("6패스 LT GPU 제출이 완료되지 않았습니다.");
+        if (result?.status !== "fulfilled") throw new Error("6패스 LT GPU 제출이 완료되지 않았어요.");
         withCaptureScene(assertCurrent);
         return result.value;
       };

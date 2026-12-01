@@ -28,7 +28,7 @@ export function ReferenceEditorPreview() {
       <div className="rd-editor-heading">
         <Brush size={18} aria-hidden="true" /><strong>{bi("캔버스", "Canvas")}</strong>
         <span>{bi("회색의 도시 · 예시", "City in grey · Sample")}</span>
-        <Link href="/studio/canvas" aria-label={bi("작업 시작 · 드로잉 캔버스 열기", "Start drawing on canvas")}>{bi("작업 시작", "Start drawing")}<ArrowRight size={14} aria-hidden="true" /></Link>
+        <Link href="/studio/canvas" aria-label={bi("드로잉 캔버스에서 작업 시작", "Start drawing on canvas")}>{bi("작업 시작", "Start drawing")}<ArrowRight size={14} aria-hidden="true" /></Link>
       </div>
       <div className="rd-editor-menubar" aria-hidden="true"><ToonStudioWordmark /><span>↶ · ↷ · ⌕</span><span>{bi("예시 컷 미리보기", "Sample panel preview")}</span><span>100%</span></div>
       <div className="rd-editor-body">
@@ -59,7 +59,7 @@ export function ReferenceEditorPreview() {
         <Link href="/studio/new" aria-label={bi("내 작품에 새 컷 만들기", "Create a panel in your own work")}><Plus size={18} aria-hidden="true" /></Link>
       </div>
       <label className="rd-dialogue"><Type size={14} aria-hidden="true" /><span>{bi("예시 대사 편집", "Edit sample dialogue")}</span><input value={visibleDialogue} maxLength={DIALOGUE_MAX_LENGTH} onChange={(event) => setDialogue(event.target.value)} /></label>
-      <figcaption id="rd-editor-caption"><strong>{bi("그리는 순간, 이야기가 살아납니다.", "Draw your story into life.")}</strong><small>{bi("편집기 콘셉트 · 예시는 저장되지 않아요", "Editor concept · Samples are not saved")}</small></figcaption>
+      <figcaption id="rd-editor-caption"><strong>{bi("그리는 순간, 이야기가 살아나요.", "Draw your story into life.")}</strong><small>{bi("편집기 콘셉트예요. 예시는 저장되지 않아요.", "Editor concept · Samples are not saved")}</small></figcaption>
     </figure>
   );
 }

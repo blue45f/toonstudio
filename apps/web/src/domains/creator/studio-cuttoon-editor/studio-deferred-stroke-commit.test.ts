@@ -363,7 +363,7 @@ describe("6패스 보존 페이지 제거의 원고 사전 거부", () => {
     editor.state.pendingStrokeCommitsRef.current = { pageId: native.id, strokes: [stroke], retryCount: 0 };
     const result = editor.engine().commitPages(operation === "delete-page" ? [ordinary] : []);
     expect(result).toBe(false); expect(editor.state.pagesHistoryRef.current).toBe(before);
-    expect(editor.state.setError).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("페이지의 전체 삭제는 아직 지원하지 않습니다"));
+    expect(editor.state.setError).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("페이지의 전체 삭제는 아직 지원하지 않아요"));
     expect(editor.state.flushPendingStrokeCommitsRef.current).not.toHaveBeenCalled();
     expect(editor.state.setPagesHistory).not.toHaveBeenCalled(); expect(editor.state.setPagesHi).not.toHaveBeenCalled();
     expect(editor.state.recordStudioHistoryJournalPages).not.toHaveBeenCalled(); expect(editor.state.publishStudioCrdtSceneTransition).not.toHaveBeenCalled();

@@ -97,7 +97,7 @@ function commonAppearance(value: BgPrimitive | BgCustomModelInstance | StudioBg3
 }
 /** canonical 전용 그림자/첨부를 버리는 왕복 대신 실제 runtime 지원 필드만 비교한다. */
 function assertRuntimeMatchesDocument(host: StudioBg3dSceneGlbExportHost, runtime: StudioBg3dPrimitiveEditRuntime, document: StudioBg3dSceneDocument): void {
-  const changed = () => { throw new StudioBg3dSceneGlbError("source-changed", "현재 오브젝트의 형상·배치·재질이 정본과 달라 이전 장면을 내보내지 않았습니다."); };
+  const changed = () => { throw new StudioBg3dSceneGlbError("source-changed", "현재 오브젝트의 형상, 배치, 재질이 정본과 달라 이전 장면을 내보내지 않았어요."); };
   const primitiveById = new Map(runtime.primitives.map((value) => [value.id, value]));
   const modelById = new Map(runtime.customModels.map((value) => [value.id, value]));
   if (runtime.primitives.length + runtime.customModels.length !== document.nodes.length || primitiveById.size !== runtime.primitives.length
@@ -143,11 +143,11 @@ function unavailable(): never { throw new StudioBg3dSceneGlbError("unavailable",
 
 /** 정본·실제 뷰포트·검증 캐시를 같은 호출에서 캡처한다. 애니메이션 시간은 이 순간의 읽기 전용 값이다. */
 export function captureStudioBg3dSceneGlbSource(host: StudioBg3dSceneGlbExportHost, signal: AbortSignal): StudioBg3dSceneGlbSource {
-  if (signal.aborted) throw new StudioBg3dSceneGlbError("aborted", "장면 GLB 저장을 취소했습니다.");
+  if (signal.aborted) throw new StudioBg3dSceneGlbError("aborted", "장면 GLB 저장을 취소했어요.");
   if (!isStudioBg3dSceneGlbExportAvailable(host)) unavailable();
   const rendererRefSnapshot = host.modelRenderer, materialBackend = resolveStudioBg3dMaterialBackend({ renderer: rendererRefSnapshot, materialBackend: host.materialBackend }), isMaterialBackendCurrent = host.isMaterialBackendCurrent;
   if (isMaterialBackendCurrent?.() === false) unavailable();
-  if (host.sharedCharacters?.length) throw new StudioBg3dSceneGlbError("unsupported-scene", "프로젝트에 연결된 캐릭터까지 포함하는 GLB 저장은 아직 준비 중입니다. 장면을 변경하지 않았습니다.");
+  if (host.sharedCharacters?.length) throw new StudioBg3dSceneGlbError("unsupported-scene", "프로젝트에 연결된 캐릭터까지 포함하는 GLB 저장은 아직 준비 중이에요. 장면을 변경하지 않았어요.");
   const runtime = host.physicsRuntimeSourceRef?.current;
   const session = host.modalAssetSessionRef?.current;
   const framing = host.viewportApiRef?.current?.readFramingState();
@@ -156,10 +156,10 @@ export function captureStudioBg3dSceneGlbSource(host: StudioBg3dSceneGlbExportHo
   const canonicalFingerprint = serializeStudioBg3dSceneDocument(runtime.document);
   const withView = serializeStudioBg3dSceneDocument({ ...runtime.document, camera: framing.view });
   const document = withView ? parseStudioBg3dSceneDocument(withView) : null;
-  if (!canonicalFingerprint || !document) throw new StudioBg3dSceneGlbError("unsupported-scene", "장면의 정본 문서를 보존한 채 내보낼 수 없습니다.");
+  if (!canonicalFingerprint || !document) throw new StudioBg3dSceneGlbError("unsupported-scene", "장면의 정본 문서를 보존한 채 내보낼 수 없어요.");
   assertRuntimeMatchesDocument(host, runtime, document);
   const visible = collectStudioBg3dEffectivelyVisibleEntityIds(document.nodes, readStudioBg3dHiddenTagSet(document));
-  if (visible.size === 0) throw new StudioBg3dSceneGlbError("unsupported-scene", "표시된 오브젝트가 없습니다. 저장할 오브젝트를 표시해 주세요.");
+  if (visible.size === 0) throw new StudioBg3dSceneGlbError("unsupported-scene", "표시된 오브젝트가 없어요. 저장할 오브젝트를 표시해 주세요.");
   const assets = new Map<string, StudioBg3dSceneGlbSourceAsset>();
   const animationTimeSecondsByNodeId = new Map<string, number>();
   for (const node of document.nodes) {
@@ -171,7 +171,7 @@ export function captureStudioBg3dSceneGlbSource(host: StudioBg3dSceneGlbExportHo
     const rootTransformFingerprint = entry ? rootTransform(entry) : null;
     if (!attachment || !storageId || !entry || !binding || !rootTransformFingerprint || entry.record.id !== storageId
       || JSON.stringify(normalizeStudioBg3dGlbAttachment(binding)) !== JSON.stringify(attachment) || !attachmentMatches(attachment, entry)) {
-      throw new StudioBg3dSceneGlbError("asset-invalid", `모델 ‘${node.name}’의 검증된 원본 연결을 확인하지 못했습니다.`);
+      throw new StudioBg3dSceneGlbError("asset-invalid", `모델 ‘${node.name}’의 검증된 원본 연결을 확인하지 못했어요.`);
     }
     assets.set(attachment.id, { storageId, attachment: structuredClone(attachment), entry, root: entry.root, recordIdentity: recordIdentity(entry), rootTransformFingerprint });
     const time = host.modelAnimationTimeReadersRef?.current.get(node.id)?.();
@@ -187,7 +187,7 @@ export function captureStudioBg3dSceneGlbSource(host: StudioBg3dSceneGlbExportHo
 
 /** 비동기 준비 중 장면·렌즈·세션·캐시·연결·품질이 바뀌면 이전 파일을 다운로드하지 않는다. */
 export function assertStudioBg3dSceneGlbSourceCurrent(host: StudioBg3dSceneGlbExportHost, source: StudioBg3dSceneGlbSource, signal: AbortSignal): void {
-  if (signal.aborted) throw new StudioBg3dSceneGlbError("aborted", "장면 GLB 저장을 취소했습니다.");
+  if (signal.aborted) throw new StudioBg3dSceneGlbError("aborted", "장면 GLB 저장을 취소했어요.");
   const quality = host.deviceQuality;
   const current = host.physicsRuntimeSourceRef?.current;
   if (!isStudioBg3dSceneGlbExportAvailable(host) || !current || !quality || host.modalAssetSessionRef?.current !== source.session
@@ -197,7 +197,7 @@ export function assertStudioBg3dSceneGlbSourceCurrent(host: StudioBg3dSceneGlbEx
     || serializeStudioBg3dSceneDocument(current.document) !== source.canonicalFingerprint
     || JSON.stringify(host.viewportApiRef?.current?.readFramingState()) !== JSON.stringify(source.framing)
     || JSON.stringify(deriveStudioBg3dSessionGlbValidationPolicy(source.document, quality)) !== JSON.stringify(source.policy)) {
-    throw new StudioBg3dSceneGlbError("source-changed", "저장 준비 중 장면·카메라 또는 편집기 상태가 바뀌었습니다. 현재 장면에서 다시 저장해 주세요.");
+    throw new StudioBg3dSceneGlbError("source-changed", "저장 준비 중 장면·카메라 또는 편집기 상태가 바뀌었어요. 현재 장면에서 다시 저장해 주세요.");
   }
   assertRuntimeMatchesDocument(host, current, source.document);
   for (const [attachmentId, asset] of source.assets) {
@@ -205,7 +205,7 @@ export function assertStudioBg3dSceneGlbSourceCurrent(host: StudioBg3dSceneGlbEx
       || rootTransform(asset.entry) !== asset.rootTransformFingerprint
       || host.storageModelIdByAttachmentIdRef?.current.get(attachmentId) !== asset.storageId
       || JSON.stringify(normalizeStudioBg3dGlbAttachment(host.attachmentByStorageModelIdRef?.current.get(asset.storageId))) !== JSON.stringify(asset.attachment)) {
-      throw new StudioBg3dSceneGlbError("source-changed", "저장 준비 중 모델 원본이나 권리 연결이 바뀌었습니다. 현재 장면에서 다시 저장해 주세요.");
+      throw new StudioBg3dSceneGlbError("source-changed", "저장 준비 중 모델 원본이나 권리 연결이 바뀌었어요. 현재 장면에서 다시 저장해 주세요.");
     }
   }
 }

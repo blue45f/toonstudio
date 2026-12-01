@@ -222,7 +222,7 @@ describe("StudioHybridDccViewport", () => {
       />,
     );
 
-    expect(screen.getByText("3D 작업대가 비어 있습니다.")).toBeTruthy();
+    expect(screen.getByText("3D 작업대가 비어 있어요.")).toBeTruthy();
     expect(screen.getByTestId("r3f-canvas")).toBeTruthy();
     expect(document.querySelector("[data-studio-hybrid-dcc-empty-stage]")).not.toBeNull();
     expect(screen.getByLabelText("Hybrid DCC 3D 작업 뷰포트").className).toContain("min-h-80");
@@ -464,7 +464,7 @@ describe("StudioHybridDccViewport", () => {
     );
     expect(screen.getByLabelText("Hybrid DCC 3D 작업 뷰포트")
       .getAttribute("data-render-source")).toBe("authority-cache-fallback");
-    expect(screen.getByText("1개 변형 미리보기를 원본으로 대체했습니다.")).toBeTruthy();
+    expect(screen.getByText("1개 변형 미리보기를 원본으로 대체했어요.")).toBeTruthy();
     expect(screen.getByText(/파생 해시가 현재 장면과 달라/u)).toBeTruthy();
   });
 
@@ -531,7 +531,7 @@ describe("StudioHybridDccViewport", () => {
     // 숨긴 오브젝트만 있으면 무대는 비어 보인다 — 그리드 무대는 뜨고 빈 안내 오버레이가 겹친다(웨이브 18).
     expect(screen.getByTestId("r3f-canvas")).toBeTruthy();
     expect(document.querySelector("[data-studio-hybrid-dcc-empty-stage]")).not.toBeNull();
-    expect(screen.getByText("3D 작업대가 비어 있습니다.")).toBeTruthy();
+    expect(screen.getByText("3D 작업대가 비어 있어요.")).toBeTruthy();
   });
 
   it("supports controlled-quality projection and overlay controls with touch-sized targets", () => {
@@ -771,7 +771,7 @@ describe("StudioHybridDccViewport", () => {
     render(<StudioHybridDccViewport workspace={workspace} onSelectAsset={vi.fn()} />);
 
     await waitFor(() => {
-      expect(screen.getByText("WebGL 3D 렌더링을 사용할 수 없습니다.")).toBeTruthy();
+      expect(screen.getByText("WebGL 3D 렌더링을 사용할 수 없어요.")).toBeTruthy();
     });
     expect(screen.queryByTestId("r3f-canvas")).toBeNull();
     expect(getContext).toHaveBeenCalledWith("webgl2");
@@ -823,7 +823,7 @@ describe("StudioHybridDccViewport", () => {
       />,
     );
     expect(screen.queryByTestId("r3f-canvas")).toBeNull();
-    expect(screen.getByText(/동기 표면 검사 예산을 초과했습니다/u)).toBeTruthy();
+    expect(screen.getByText(/동기 표면 검사 예산을 초과했어요/u)).toBeTruthy();
   });
 
   it("applies polygon-pair work cumulatively while preserving assets that fit", () => {
@@ -840,7 +840,7 @@ describe("StudioHybridDccViewport", () => {
     );
     expect(screen.getByTestId("r3f-canvas")).toBeTruthy();
     expect(screen.getByText("V 11,776 · △ 11,592")).toBeTruthy();
-    expect(screen.getByText(/pair-b: 동시 표시 변환 예산을 초과했습니다/u)).toBeTruthy();
+    expect(screen.getByText(/pair-b: 동시 표시 변환 예산을 초과했어요/u)).toBeTruthy();
   });
 
   it("오목 면과 혼합 음영을 공통 표면의 실제 삼각형과 코너 법선으로 표시한다", () => {
@@ -909,11 +909,11 @@ describe("deriveStudioHybridDccAssetLayout", () => {
     expect(layout.errors).toEqual([
       {
         assetId: "oversized-authority",
-        message: "메시 좌표가 안전 범위 ±1,000,000을 벗어났습니다.",
+        message: "메시 좌표가 안전 범위 ±1,000,000을 벗어났어요.",
       },
       {
         assetId: "oversized-presentation",
-        message: "화면용 메시 좌표가 안전 범위 ±1,000,000을 벗어났습니다.",
+        message: "화면용 메시 좌표가 안전 범위 ±1,000,000을 벗어났어요.",
       },
     ]);
   });
@@ -997,7 +997,7 @@ describe("deriveStudioHybridDccAssetLayout", () => {
 
     expect(layout.items).toHaveLength(STUDIO_HYBRID_DCC_ASSET_LAYOUT_LIMITS.maxAssets);
     expect(layout.errors).toEqual([
-      { assetId: "asset-256", message: "동시 표시 에셋 예산을 초과했습니다." },
+      { assetId: "asset-256", message: "동시 표시 소재 예산을 초과했어요." },
     ]);
   });
 });

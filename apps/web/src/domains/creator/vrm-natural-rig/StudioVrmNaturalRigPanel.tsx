@@ -198,7 +198,7 @@ export function StudioVrmNaturalRigPanel({
           </div>
           <p className="text-xs text-fg-2">
             {pick(
-              "쇄골 연동·트위스트 핀치 방지·시선/손가락 커브·두상 밀착 및 헤어 캡슐 반발을 실시간 점검합니다.",
+              "쇄골 연동·트위스트 핀치 방지·시선/손가락 커브·두상 밀착 및 헤어 캡슐 반발을 실시간 점검해요.",
               "Real-time clavicle sharing, twist pinch guard, eye gaze/10-finger curves, and skull prop/hair repulsion.",
             )}
           </p>
@@ -255,7 +255,7 @@ export function StudioVrmNaturalRigPanel({
               <StrengthSlider
                 id={`${uid}-pose`}
                 testId="vrm-rig-slider-pose"
-                label={pick("포즈·쇄골·손가락", "Pose & Clavicle")}
+                label={pick("포즈, 쇄골, 손가락", "Pose & Clavicle")}
                 valuePct={posePct}
                 onChange={(v) => {
                   setPosePct(v);

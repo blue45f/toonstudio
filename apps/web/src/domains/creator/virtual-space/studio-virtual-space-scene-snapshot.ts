@@ -415,7 +415,7 @@ export function useStudioVirtualSceneSnapshotBinding(options: {
         { existingCount: snapshots.length },
       );
       setSnapshots((prev) => appendStudioVirtualSceneSnapshot(prev, captured));
-      setNotice(`"${captured.name}" 스냅샷에 카메라·조명·가구 배치를 저장했어요.`);
+      setNotice(`"${captured.name}" 스냅샷에 카메라, 조명, 가구 배치를 저장했어요.`);
     },
     onDuplicate: (id: string) => {
       let duplicated = false;
@@ -447,7 +447,7 @@ export function useStudioVirtualSceneSnapshotBinding(options: {
       setNotice(
         plan.relocatedSelfPoint
           ? `"${target?.name ?? "스냅샷"}"으로 복원하고 겹친 캐릭터 위치를 안전 타일로 보정했어요.`
-          : `"${target?.name ?? "스냅샷"}"의 카메라·조명·가구 배치를 손상 없이 되돌렸어요.`,
+          : `"${target?.name ?? "스냅샷"}"의 카메라, 조명, 가구 배치를 손상 없이 되돌렸어요.`,
       );
     },
     onDelete: (id: string) => {

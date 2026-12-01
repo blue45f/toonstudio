@@ -62,7 +62,7 @@ it("리뷰 목적 구간과 오류·빈 상태를 관련 지표보다 먼저 독
   expect(reviewText).toContain("!reviewsAvailable ?");
   expect(reviewText).toContain("reviewsUnavailableTitle");
   expect(reviewText).toContain("reviewsUnavailableDescription");
-  expect(reviewText).toContain("리뷰 목록이 비어 있다는 뜻은 아닙니다.");
+  expect(reviewText).toContain("리뷰 목록이 비어 있다는 뜻은 아니에요.");
   expect(reviewText).toContain("reviews.length === 0");
   expect(reviewText).toContain("<ReviewForm");
 });

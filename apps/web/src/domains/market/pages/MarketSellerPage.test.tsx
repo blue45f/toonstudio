@@ -129,7 +129,7 @@ describe("MarketSellerPage", () => {
     expect(centerLinks.length).toBeGreaterThanOrEqual(2);
     for (const link of centerLinks) expect(link.getAttribute("href")).toBe("/market/seller");
     expect(centerLinks.some((link) => link.getAttribute("aria-current") === "page")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "에셋 등록" }).getAttribute("href")).toBe("/market/publish");
+    expect(screen.getByRole("link", { name: "소재 등록" }).getAttribute("href")).toBe("/market/publish");
     expect(screen.getByRole("link", { name: "패키지 관리" }).getAttribute("href")).toBe("/market/manage");
     expect(screen.getByText("아직 등록된 판매 리스팅이 없어요")).toBeTruthy();
     selectSellerScreen("group-buys");

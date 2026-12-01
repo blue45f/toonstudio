@@ -53,7 +53,7 @@ const TABS: ReadonlyArray<{ id: StackTabId; icon: LucideIcon; ko: string; en: st
 const RENDER_STAGES = [
   {
     step: { ko: "포인터 입력 읽기", en: "Read pointer input" },
-    body: { ko: "좌표·압력·기울기를 표준 형식으로 읽습니다.", en: "Read coordinates, pressure and tilt in a standard format." },
+    body: { ko: "좌표와 압력, 기울기를 표준 형식으로 읽습니다.", en: "Read coordinates, pressure and tilt in a standard format." },
   },
   {
     step: { ko: "빠른 미리보기", en: "Fast preview" },
@@ -66,7 +66,7 @@ const RENDER_STAGES = [
   {
     step: { ko: "획 확정 기록", en: "Commit the stroke" },
     body: {
-      ko: "확정된 획은 점·필압·붓 정보로 문서에 기록돼 필요할 때 다시 그려집니다.",
+      ko: "확정된 획은 점과 필압, 붓 정보로 문서에 기록되고, 필요할 때 다시 그려집니다.",
       en: "A finished stroke is stored as points, pressure and brush data, and redrawn whenever it is needed.",
     },
   },
@@ -101,7 +101,7 @@ const RENDERER_ROWS = [
       level: { ko: "운영 기준선", en: "Production baseline" },
       registry: "production-baseline",
       scope: {
-        ko: "경로 연산·획 확장 품질 엔진이고, 승인된 일반 선화·마커·지우개와 지원 벡터 문서를 WebGL2로 표시합니다. 입력과 Undo 권위는 바꾸지 않으며, 문자·이미지·자연매체 등 아직 옮기지 않은 조합은 기존 경계를 유지합니다.",
+        ko: "경로 연산과 획 확장을 맡는 품질 엔진입니다. 승인된 일반 선화와 마커, 지우개, 지원하는 벡터 문서를 WebGL2로 표시합니다. 입력과 Undo 권위는 바꾸지 않고, 문자나 이미지, 자연매체처럼 아직 옮기지 않은 조합은 기존 경계에 그대로 둡니다.",
         en: "A quality engine for path operations and stroke expansion, and the WebGL2 display for approved line art, markers, erasers and supported vector documents. It does not take over input or undo authority, and cases not yet migrated, such as text, images and natural media, keep their existing boundaries.",
       },
     },
@@ -124,14 +124,14 @@ const RENDERER_ROWS = [
   {
     name: "ThorVG",
     explain: { ko: "가볍고 작은 2D 벡터 그래픽 엔진", en: "A light, compact 2D vector graphics engine" },
-    strength: { ko: "Vello가 그리지 못하는 필터·마스크·문자가 든 SVG를 안전한 범위에서 처리", en: "Handles SVG with filters, masks and text that Vello cannot draw, within safe limits" },
-    fit: { ko: "필터·마스크·문자가 든 SVG 에셋 미리보기", en: "Previewing SVG assets that use filters, masks or text" },
+    strength: { ko: "Vello가 그리지 못하는 필터, 마스크, 문자가 든 SVG를 안전한 범위에서 처리", en: "Handles SVG with filters, masks and text that Vello cannot draw, within safe limits" },
+    fit: { ko: "필터, 마스크, 문자가 든 SVG 소재 미리보기", en: "Previewing SVG assets that use filters, masks or text" },
     status: {
       tone: "neutral",
       level: { ko: "전문 경로", en: "Specialist path" },
       registry: null,
       scope: {
-        ko: "Studio 요소 패널의 SVG 에셋 미리보기에만 연결된 전문 경로입니다. 렌더 전에 필요한 에셋에만 골라 쓰고, 실패해도 다른 엔진으로 다시 그리지 않습니다. 엔진 레지스트리에는 성숙도 선언이 없습니다.",
+        ko: "Studio 요소 패널의 SVG 소재 미리보기에만 연결된 전문 경로입니다. 렌더하기 전에 필요한 소재에만 골라 쓰고, 실패해도 다른 엔진으로 다시 그리지 않습니다. 엔진 레지스트리에는 성숙도 선언이 없습니다.",
         en: "A specialist path wired only into SVG asset previews in the Studio elements panel. It is chosen before rendering and only for assets that need it, and a failure is never re-run on another engine. The engine registry declares no maturity for it.",
       },
     },
@@ -170,7 +170,7 @@ const THREE_D_CARDS = [
   {
     name: "Three.js",
     role: { ko: "장면을 실제로 그리는 기본 엔진", en: "The base engine that actually draws the scene" },
-    analogy: { ko: "비유하자면 카메라·조명·무대를 갖춘 촬영 스튜디오입니다.", en: "Think of it as a film studio with camera, lights and stage." },
+    analogy: { ko: "비유하자면 카메라와 조명, 무대를 갖춘 촬영 스튜디오입니다.", en: "Think of it as a film studio with camera, lights and stage." },
   },
   {
     name: "React Three Fiber · Drei",
@@ -200,21 +200,21 @@ const VRM_CARDS = [
   {
     title: { ko: "표정과 머리카락", en: "Expressions and hair" },
     body: {
-      ko: "모프 타깃(표정)과 스프링본(머리카락 움직임) 규칙이 파일에 함께 들어갑니다.",
+      ko: "표정을 만드는 모프 타깃과 머리카락을 움직이는 스프링본 규칙이 파일에 함께 들어갑니다.",
       en: "Morph targets for expressions and spring bones for hair travel with the file.",
     },
   },
   {
     title: { ko: "검증이 따로 필요합니다", en: "Verification is a separate step" },
     body: {
-      ko: "파일이 열린다고 작품에 바로 쓸 수 있는 건 아닙니다. 포즈·표정·발의 접지를 모델마다 확인합니다.",
+      ko: "파일이 열린다고 작품에 바로 쓸 수 있는 것은 아닙니다. 포즈와 표정, 발의 접지를 모델마다 확인합니다.",
       en: "Opening a file does not make it production-ready. Poses, expressions and foot grounding are checked per model.",
     },
   },
   {
     title: { ko: "패키지 계약", en: "Package contract" },
     body: {
-      ko: "좌표계·단위·재질·뼈대·텍스처·출처를 GLB/VRM 패키지 계약에 고정하고 import/export 왕복을 자동 검사합니다.",
+      ko: "좌표계, 단위, 재질, 뼈대, 텍스처, 출처를 GLB/VRM 패키지 계약에 고정하고, 가져오기와 내보내기를 한 번씩 왕복해 자동으로 검사합니다.",
       en: "Coordinate systems, units, materials, skeletons, textures and provenance are fixed, with automated import/export round-trip checks.",
     },
   },
@@ -245,7 +245,7 @@ const AI_CARDS = [
   {
     title: { ko: "동의와 예산", en: "Consent and budget" },
     body: {
-      ko: "전송 전에 동의·예산·재시도·대체 경로를 정하고, 모호한 오류는 조용히 다른 모델로 넘기지 않습니다.",
+      ko: "보내기 전에 동의와 예산, 재시도, 대체 경로를 정하고, 모호한 오류는 조용히 다른 모델로 넘기지 않습니다.",
       en: "Consent, budget, retry and fallback are decided before sending; ambiguous errors are never silently retried elsewhere.",
     },
   },
@@ -263,7 +263,7 @@ function RendererPanel() {
     <div>
       <p className="max-w-3xl text-sm leading-7 text-fg-2">
         {bi(
-          "ToonStudio의 렌더링은 '어떤 엔진을 쓰느냐'보다 '어떤 약속을 지키느냐'로 설계되어 있습니다. 미리보기·라이브·커밋·내보내기라는 역할을 등록부에 선언해 두고, 뒤쪽의 실제 엔진(WebGPU·CanvasKit·Canvas2D)은 교체할 수 있습니다. 그래서 보이는 획과 저장되는 획이 항상 같은 약속을 따릅니다.",
+          "ToonStudio의 렌더링은 '어떤 엔진을 쓰느냐'보다 '어떤 약속을 지키느냐'로 설계되어 있습니다. 미리보기, 라이브, 커밋, 내보내기라는 역할을 등록부에 선언해 두고, 뒤에서 실제로 그리는 엔진인 WebGPU, CanvasKit, Canvas2D는 바꿔 끼울 수 있습니다. 그래서 보이는 획과 저장되는 획이 항상 같은 약속을 따릅니다.",
           "ToonStudio rendering is designed around promises kept, not engines used. Preview, live, commit and export roles are declared in a registry, while the actual backends behind it (WebGPU, CanvasKit, Canvas2D) stay replaceable. The visible stroke and the stored stroke always obey the same contract.",
         )}
       </p>
@@ -343,7 +343,7 @@ function RendererPanel() {
       </div>
       <p className="mt-3 text-xs leading-6 text-fg-3">
         {bi(
-          "각 렌더러의 역할은 등록부에서 관리하며, 한 작업은 시작 전에 장치 지원과 출력 특성에 맞는 엔진 하나를 고릅니다. 실패해도 다른 엔진으로 자동 전환하지 않습니다(ADR-0018). 성숙도는 엔진 레지스트리의 선언이며 같은 엔진도 실행 레인마다 다릅니다(예: Skia의 CPU 기준 레인은 production-baseline, GPU 레인은 conditional, Graphite WebGPU는 experimental). 적용 범위는 렌더러 역할 원장(docs/engines/renderer-roles.md) 기준이고, 검증 상태와 한계는 엔지니어링 스토리 챕터에서 공개합니다.",
+          "렌더러마다 역할은 등록부에서 관리하고, 한 작업은 시작하기 전에 장치 지원과 출력 특성에 맞는 엔진을 하나만 고릅니다. 실패해도 다른 엔진으로 자동 전환하지 않습니다. 이 원칙은 ADR-0018에 있습니다. 성숙도는 엔진 레지스트리가 선언한 값이고, 같은 엔진이라도 실행 레인마다 다릅니다. 예를 들어 Skia의 CPU 기준 레인은 production-baseline, GPU 레인은 conditional이고, Graphite WebGPU는 experimental입니다. 적용 범위는 렌더러 역할 원장인 docs/engines/renderer-roles.md를 따르고, 검증 상태와 한계는 엔지니어링 스토리 챕터에서 공개합니다.",
           "Each renderer role is managed in the registry, and a job picks exactly one engine before it starts, based on device support and output characteristics. A failure never switches automatically to another engine (ADR-0018). Maturity is the engine registry's declaration and differs per execution lane (for example Skia's CPU baseline lane is production-baseline, its GPU lane is conditional and Graphite WebGPU is experimental). Scope follows the renderer role ledger (docs/engines/renderer-roles.md), and verification status and limits are published in the engineering story chapters.",
         )}
       </p>
@@ -370,10 +370,10 @@ function ThreeDPanel() {
         ))}
       </div>
       <div className="mt-5 rounded-[1.75rem] border border-accent/25 bg-accent-soft/60 p-5">
-        <p className="text-sm font-bold text-fg">{bi("브라우저 ↔ 무대 뒤", "Browser ↔ backstage")}</p>
+        <p className="text-sm font-bold text-fg">{bi("브라우저와 무대 뒤 작업실", "Browser ↔ backstage")}</p>
         <p className="mt-2 text-sm leading-7 text-fg-2">
           {bi(
-            "브라우저는 장면·캐릭터 문서의 권위를 유지하고, Blender는 품질 렌더와 패키징을 반복 가능한 headless 단계로 맡습니다. 결과물은 GLB/VRM 파일, 검토 이미지, SHA-256 영수증으로 묶여 돌아옵니다. 3D 렌더링은 WebGPU를 우선하고 WebGL2 대체 경로를 둡니다.",
+            "브라우저는 장면과 캐릭터 문서의 권위를 유지하고, Blender는 품질 렌더와 패키징을 반복 가능한 headless 단계로 맡습니다. 결과물은 GLB/VRM 파일, 검토 이미지, SHA-256 영수증으로 묶여 돌아옵니다. 3D 렌더링은 WebGPU를 우선하고 WebGL2 대체 경로를 둡니다.",
             "The browser keeps authority over scene and character documents while Blender handles quality renders and packaging as reproducible headless stages. Results return as GLB/VRM files, review images and SHA-256 receipts. 3D rendering prefers WebGPU with a WebGL2 fallback.",
           )}
         </p>
@@ -387,7 +387,7 @@ function VrmPanel() {
     <div>
       <p className="max-w-3xl text-sm leading-7 text-fg-2">
         {bi(
-          "VRM은 3D 캐릭터를 위한 '신체 설계도 + 사용 설명서' 같은 공개 규약입니다. ToonStudio는 VRM 캐릭터를 가져와서 포즈를 잡고, 다시 내보내는 흐름을 지원합니다.",
+          "VRM은 3D 캐릭터의 '신체 설계도이자 사용 설명서' 같은 공개 규약입니다. ToonStudio는 VRM 캐릭터를 가져와서 포즈를 잡고, 다시 내보내는 흐름을 지원합니다.",
           "VRM is an open specification that works like a body blueprint plus manual for 3D characters. ToonStudio supports importing a VRM character, posing it, and exporting it again.",
         )}
       </p>
@@ -405,7 +405,7 @@ function VrmPanel() {
         </p>
         <p className="mt-2 text-sm leading-7 text-fg-2">
           {bi(
-            "화면에서는 손 하나를 움직이는 것처럼 보이지만, 내부에서는 여러 관절의 회전을 조절합니다. IK는 손·발의 목표 위치에서 관절 자세를 계산하는 방법입니다. 관절 제한과 표정은 모델마다 다를 수 있어, 실제 포즈 조작·저장 후 재열기·카메라 변경·2D 출력까지 확인합니다.",
+            "화면에서는 손 하나를 움직이는 것처럼 보이지만, 내부에서는 여러 관절의 회전을 조절합니다. IK는 손·발의 목표 위치에서 관절 자세를 계산하는 방법입니다. 관절 제한과 표정은 모델마다 다를 수 있어서, 실제로 포즈를 잡고 저장한 뒤 다시 열고, 카메라를 바꾸고, 2D로 출력하는 데까지 확인합니다.",
             "It looks like moving one hand, but internally several joint rotations are solved. IK derives joint poses from hand or foot targets. Joint limits and expressions differ per model, so manipulation, save-and-reopen, camera changes and 2D output are all verified.",
           )}
         </p>
@@ -419,7 +419,7 @@ function AiPanel() {
     <div>
       <p className="max-w-3xl text-sm leading-7 text-fg-2">
         {bi(
-          "ToonStudio의 AI는 특정 모델에 화면을 직접 묶지 않습니다. 사용자의 작업 의도와 공급자 API를 분리한 '작업 계약'을 사이에 두어, 공급자의 가격·정책·품질 변화가 제품 전체로 퍼지지 않게 합니다.",
+          "ToonStudio의 AI는 특정 모델에 화면을 직접 묶지 않습니다. 사용자의 작업 의도와 공급자 API를 분리한 '작업 계약'을 사이에 두어, 공급자의 가격이나 정책, 품질이 바뀌어도 그 영향이 제품 전체로 퍼지지 않게 합니다.",
           "ToonStudio AI never wires the screen to one model. A work contract sits between user intent and provider APIs, so a provider's price, policy or quality change does not ripple through the product.",
         )}
       </p>
@@ -486,7 +486,7 @@ export function TechnologyStackShowcase() {
       </h2>
       <p className="mt-4 max-w-3xl text-sm leading-7 text-fg-2">
         {bi(
-          "렌더러, 3D, 캐릭터, AI — ToonStudio를 움직이는 네 가지 기술을 비유와 그림으로 풀어냈습니다. 탭을 눌러 살펴보세요.",
+          "ToonStudio를 움직이는 네 가지 기술인 렌더러, 3D, 캐릭터, AI를 비유와 그림으로 풀었습니다. 탭을 눌러 하나씩 볼 수 있습니다.",
           "Renderer, 3D, characters and AI — the four technologies moving ToonStudio, explained with analogies and visuals. Switch tabs to explore.",
         )}
       </p>

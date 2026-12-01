@@ -66,8 +66,8 @@ describe("MarketNavHeader", () => {
 
   it.each([
     ["/market/browse", "찾아보기"],
-    ["/market/library", "내 에셋"],
-    ["/market/wishlist", "찜 목록"],
+    ["/market/library", "내 소재"],
+    ["/market/wishlist", "찜한 소재"],
     // 판매 진입은 판매자 센터 하나만 노출한다 (S1-5). 등록·관리 URL에서도 같은 탭이 현재 위치다.
     ["/market/seller", "판매자 센터"],
     ["/market/manage", "판매자 센터"],
@@ -103,7 +103,7 @@ describe("MarketNavHeader", () => {
   it("keeps the store navigation to four places that all stay visible on narrow screens", () => {
     render(<MemoryRouter initialEntries={["/market/browse"]}><MarketNavHeader /></MemoryRouter>);
     const navigation = screen.getByRole("navigation", { name: "마켓 주요 내비게이션" });
-    const places = ["찾아보기", "내 에셋", "찜 목록", "판매자 센터"].map((label) => screen.getByRole("link", { name: label }));
+    const places = ["찾아보기", "내 소재", "찜한 소재", "판매자 센터"].map((label) => screen.getByRole("link", { name: label }));
     expect(places[3]?.getAttribute("href")).toBe("/market/seller");
     // 네 장소는 좁은 화면에서 4열 격자로 모두 보인다(가로 스크롤 뒤로 숨지 않는다).
     const row = places[0]?.parentElement;
@@ -111,9 +111,9 @@ describe("MarketNavHeader", () => {
     expect(row?.className).not.toContain("overflow-x-auto");
     for (const place of places) expect(place.className).toContain("whitespace-nowrap");
     // 작업군 바로가기는 페이지 본문(공용 선택기)이 맡고 내비게이션에는 두지 않는다.
-    expect(navigation.textContent).not.toContain("2D 에셋");
+    expect(navigation.textContent).not.toContain("2D 소재");
     expect(screen.queryByRole("link", { name: "상세 탐색" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "에셋 비교" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "소재 비교" })).toBeNull();
   });
 
   it("carries a real comparison selection through the secondary tool into the manifest table", () => {
@@ -130,7 +130,7 @@ describe("MarketNavHeader", () => {
     expect(screen.getByRole("button", { name: `${record.name} 비교 목록에서 제거` })
       .getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("link", { name: "후보 리소스 비교하기" }));
-    expect(screen.getByRole("heading", { name: "에셋 비교" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "소재 비교" })).toBeTruthy();
     expect(screen.getByRole("table").textContent).toContain(record.name);
     expect(screen.getByRole("link", { name: "후보 리소스 비교하기" }).getAttribute("aria-current"))
       .toBe("page");

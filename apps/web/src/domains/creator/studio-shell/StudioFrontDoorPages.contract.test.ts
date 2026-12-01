@@ -50,7 +50,7 @@ describe("Studio front door UX contract", () => {
 
     expect(rolePanelIndex).toBeGreaterThanOrEqual(0);
     expect(startPanelIndex).toBeGreaterThan(rolePanelIndex);
-    expect(projectStartPanel).toContain("기존 프로젝트는 아래에서 바로 이어서 작업할 수 있습니다");
+    expect(projectStartPanel).toContain("기존 프로젝트는 아래에서 바로 이어서 작업할 수 있어요");
   });
 
   it("starts from what the user currently has instead of asking for expertise", () => {
@@ -82,9 +82,9 @@ describe("Studio front door UX contract", () => {
   });
 
   it("does not silently flatten unsupported imported objects", () => {
-    expect(source).toContain("지원하지 않는 객체는 몰래 평탄화하지 않습니다");
+    expect(source).toContain("지원하지 않는 객체는 몰래 평탄화하지 않아요");
     expect(source).toContain("완전 보존, 편집 가능한 변환, 래스터 변환과 제외 항목");
-    expect(source).toContain("원본 파일을 별도로 보관합니다");
+    expect(source).toContain("원본 파일을 별도로 보관해요");
   });
 
   it("keeps long labels and calls to action visible on narrow screens", () => {
@@ -99,7 +99,7 @@ describe("Studio front door UX contract", () => {
   it("uses recoverable notices instead of passive explanatory panels", () => {
     expect(source).toContain("<RecoverableActionNotice");
     // 원본 보존 약속은 가져오기 페이지의 복구 가능 안내가 맡는다.
-    expect(source).toContain("원본 파일을 별도로 보관합니다");
+    expect(source).toContain("원본 파일을 별도로 보관해요");
   });
 
   it("keeps a single studio home surface instead of a duplicate front-door home", () => {

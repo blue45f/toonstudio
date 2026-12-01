@@ -599,7 +599,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     /* ---------------------------------------------------------------- file */
     defineCommand({
       id: "file.save-draft",
-      labels: [ko("초안 저장", "현재 원고를 서버 초안으로 저장합니다."), en("Save draft")],
+      labels: [ko("초안 저장", "지금 원고를 서버에 초안으로 저장해요."), en("Save draft")],
       aliases: [csp("저장"), cspEn("Save"), ps("Save"), krita("Save"), procreate("자동 저장", "Procreate saves continuously; no explicit command.")],
       shortcut: "⌘S",
       origins: [
@@ -775,7 +775,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     }),
     defineCommand({
       id: "edit.clear-selection",
-      labels: [ko("선택 제거", "선택 영역의 내용을 지웁니다."), en("Clear selection")],
+      labels: [ko("선택 제거", "선택 영역 안의 내용을 지워요."), en("Clear selection")],
       aliases: [ps("Clear"), krita("Clear"), csp("삭제")],
       shortcut: "Delete",
       origins: [
@@ -787,7 +787,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     }),
     defineCommand({
       id: "edit.delete-selection",
-      labels: [ko("선택 삭제", "선택한 요소를 삭제합니다."), en("Delete selection")],
+      labels: [ko("선택 삭제", "선택한 요소를 삭제해요."), en("Delete selection")],
       aliases: [ps("Delete Layer"), csp("레이어 삭제"), procreate("Delete")],
       shortcut: "Delete",
       origins: [
@@ -1212,7 +1212,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     defineCommand({
       id: "window.quick-hud",
       labels: [
-        ko("캔버스 퀵 HUD", "현재 포인터 근처에 6슬롯 퀵 HUD를 엽니다."),
+        ko("캔버스 퀵 HUD", "포인터 근처에 6칸짜리 퀵 HUD를 열어요."),
         en("Canvas Quick HUD"),
       ],
       aliases: [ours("퀵 HUD"), csp("Quick Access")],
@@ -1229,7 +1229,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     defineCommand({
       id: "window.command-bar",
       labels: [
-        ko("명령 바", "메뉴바 아래 상시 명령 바를 표시하거나 숨깁니다. 슬롯은 명령 바 설정에서 바꿉니다."),
+        ko("명령 바", "메뉴바 아래에 늘 떠 있는 명령 바를 보이거나 숨겨요. 칸 구성은 명령 바 설정에서 바꿔요."),
         en("Command bar"),
       ],
       aliases: [csp("커맨드 바"), cspEn("Command Bar"), krita("Toolbars")],
@@ -1262,7 +1262,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     }),
     defineCommand({
       id: "window.tool-properties",
-      labels: [ko("도구 속성", "현재 도구와 선택 항목의 속성 팔레트를 엽니다."), en("Tool properties")],
+      labels: [ko("도구 속성", "지금 도구와 선택한 항목의 속성 팔레트를 열어요."), en("Tool properties")],
       aliases: [csp("도구 속성"), ps("Options Bar"), krita("Tool Options"), procreate("Brush Settings")],
       origins: [radial("properties"), quickAccess("properties")],
     }),
@@ -1315,7 +1315,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     /* ---------------------------------------------------------------- tool */
     defineCommand({
       id: "tool.select",
-      labels: [ko("오브젝트 선택", "요소를 선택하고 이동합니다."), en("Object select")],
+      labels: [ko("오브젝트 선택", "요소를 선택하고 옮겨요."), en("Object select")],
       aliases: [csp("오브젝트"), ps("Move Tool"), krita("Select Shapes Tool"), procreate("Selection")],
       shortcut: "V",
       origins: [
@@ -1717,8 +1717,8 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     /* -------------------------------------------------------------- insert */
     defineCommand({
       id: "insert.template",
-      labels: [ko("템플릿 · 에셋"), en("Template · assets")],
-      aliases: [csp("소재"), ps("Libraries"), krita("Resources")],
+      labels: [ko("템플릿 · 소재"), en("Template · assets")],
+      aliases: [csp("소재"), ps("Libraries"), krita("Resources"), ours("템플릿 · 에셋")],
       origins: [menu("window/template")],
     }),
     defineCommand({
@@ -1796,7 +1796,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     /* ---------------------------------------------------------------- text */
     defineCommand({
       id: "text.add-balloon",
-      labels: [ko("말풍선 추가", "기본 대사 말풍선을 현재 페이지에 추가합니다."), en("Add speech balloon")],
+      labels: [ko("말풍선 추가", "기본 대사 말풍선을 지금 페이지에 추가해요."), en("Add speech balloon")],
       aliases: [csp("말풍선 추가"), ours("대사 말풍선")],
       origins: [radial("add-bubble"), quickAccess("add-bubble")],
       note: "메뉴의 `insert/bubble` 과 같은 결과를 내지만 별도 id 로 유지되고 있다.",
@@ -2168,7 +2168,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     defineCommand({
       id: "help.command-search",
       labels: [
-        ko("명령 · 속성 통합 검색", "명령·속성·패널·튜토리얼을 한 색인에서 찾습니다."),
+        ko("명령 · 속성 통합 검색", "명령, 속성, 패널, 튜토리얼을 한 번에 찾아요."),
         en("Command search"),
       ],
       aliases: [
@@ -2185,7 +2185,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     defineCommand({
       id: "help.terminology-search",
       labels: [
-        ko("CSP · Photoshop 용어 찾기", "쓰던 프로그램의 이름이 우리 쪽에서 무엇이 됐는지 훑어봅니다."),
+        ko("CSP · Photoshop 용어 찾기", "쓰던 프로그램의 기능 이름이 ToonStudio에서는 무엇인지 찾아봐요."),
         en("Vendor terminology dictionary"),
       ],
       aliases: [csp("용어"), ps("Terminology"), krita("Terminology")],
@@ -2194,7 +2194,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     defineCommand({
       id: "help.current-tool",
       labels: [
-        ko("현재 도구 도움말", "지금 캔버스를 쥐고 있는 도구의 단축키·별칭·관련 기능을 봅니다."),
+        ko("현재 도구 도움말", "지금 쓰고 있는 도구의 단축키, 다른 이름, 관련 기능을 봐요."),
         en("Current tool help"),
       ],
       aliases: [csp("도구 설명"), ps("Tool Help"), krita("Tool Options Help")],
@@ -2204,7 +2204,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     defineCommand({
       id: "help.diagnostics",
       labels: [
-        ko("기기 · 브라우저 진단", "WebGPU·저장소·안전 모드 상태를 실측값으로 확인합니다."),
+        ko("기기 · 브라우저 진단", "WebGPU, 저장소, 안전 모드 상태를 실제로 측정해 확인해요."),
         en("Device and browser diagnosis"),
       ],
       aliases: [ps("System Info"), krita("System Information"), ours("진단")],
@@ -2213,7 +2213,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     defineCommand({
       id: "help.recovery",
       labels: [
-        ko("복구 가이드", "임시저장·체크포인트·저장 권위 상태와 지금 할 수 있는 조치를 봅니다."),
+        ko("복구 가이드", "임시저장, 체크포인트, 저장 상태와 지금 할 수 있는 조치를 봐요."),
         en("Recovery guide"),
       ],
       aliases: [csp("복구"), ps("Recovery"), ours("복구 센터")],
@@ -2222,7 +2222,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     defineCommand({
       id: "help.licenses",
       labels: [
-        ko("라이선스 · 서드파티 고지", "빌드가 생성한 오픈소스 고지와 엔진 라이선스 게이트 판정을 봅니다."),
+        ko("라이선스 · 서드파티 고지", "빌드할 때 만든 오픈소스 고지와 엔진 라이선스 점검 결과를 봐요."),
         en("License and attribution"),
       ],
       aliases: [ps("Legal Notices"), krita("Show license text"), ours("서드파티 고지")],
@@ -2231,7 +2231,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     defineCommand({
       id: "help.bug-report",
       labels: [
-        ko("버그 리포트 패키지", "진단 실측값과 이번 세션 오류를 개인정보 없이 묶어 복사·저장합니다."),
+        ko("버그 리포트 패키지", "진단 측정값과 이번 세션의 오류를 개인정보 없이 묶어 복사하거나 저장해요."),
         en("Bug report package"),
       ],
       aliases: [ps("Report a Problem"), krita("Report Bug"), ours("버그 신고")],
@@ -2247,13 +2247,13 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
      */
     defineCommand({
       id: "file.quick-start",
-      labels: [ko("빠른 시작 · 새 작업", "템플릿과 웹툰 마법사로 새 작업을 시작합니다."), en("Quick start")],
+      labels: [ko("빠른 시작 · 새 작업", "템플릿이나 웹툰 마법사로 새 작업을 시작해요."), en("Quick start")],
       aliases: [csp("새로 만들기"), ps("New"), krita("New File"), ours("빠른 시작")],
       origins: [menu("file/quick-start")],
     }),
     defineCommand({
       id: "file.checkpoints",
-      labels: [ko("저장 기록", "이름 있는 복구 지점을 만들고 이전 시점과 비교·복원합니다."), en("Version checkpoints")],
+      labels: [ko("저장 기록", "이름 붙인 복구 지점을 만들고, 이전 시점과 비교하거나 되돌려요."), en("Version checkpoints")],
       aliases: [csp("작품 이력"), ps("History Snapshot"), krita("Save Incremental Version"), ours("버전")],
       origins: [menu("file/checkpoints")],
     }),
@@ -2271,13 +2271,13 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     }),
     defineCommand({
       id: "file.rights-manifest",
-      labels: [ko("에셋 권리 감사", "출처·라이선스·경고를 한 표로 모아 내보냅니다."), en("Asset rights audit")],
+      labels: [ko("소재 권리 감사", "출처, 라이선스, 경고를 한 표로 모아 내보내요."), en("Asset rights audit")],
       aliases: [ps("Credits"), ours("에셋 권리 감사")],
       origins: [menu("file/rights-manifest")],
     }),
     defineCommand({
       id: "edit.auto-actions",
-      labels: [ko("자동 액션 · 매크로", "액션 세트를 편집·적용하고 매크로를 녹음합니다."), en("Auto actions and macros")],
+      labels: [ko("자동 액션 · 매크로", "액션 세트를 고치고 적용하거나, 매크로를 기록해요."), en("Auto actions and macros")],
       aliases: [csp("오토 액션"), ps("Actions"), krita("Recorder"), procreate("Actions")],
       origins: [menu("edit/auto-actions")],
     }),
@@ -2289,7 +2289,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     }),
     defineCommand({
       id: "view.underlay",
-      labels: [ko("밑그림 오버레이", "이메레스 밑그림을 반투명 잠금 레이어로 깝니다."), en("Sketch underlay")],
+      labels: [ko("밑그림 오버레이", "이메레스 밑그림을 반투명한 잠금 레이어로 깔아요."), en("Sketch underlay")],
       aliases: [csp("밑그림"), ps("Template Layer"), krita("Reference Images"), ours("이메레스")],
       origins: [menu("view/underlay")],
     }),
@@ -2302,7 +2302,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     defineCommand({
       id: "canvas.webtoon-guides",
       labels: [
-        ko("웹툰 플랫폼 규격 가이드", "현재 문서 위에 네이버·카카오·WEBTOON 표준폭과 세이프영역을 표시합니다."),
+        ko("웹툰 플랫폼 규격 가이드", "지금 문서 위에 네이버, 카카오, WEBTOON의 표준 폭과 안전 영역을 표시해요."),
         en("Webtoon platform width guides"),
       ],
       aliases: [ours("웹툰 규격"), ours("네이버 690"), ours("카카오 720"), csp("웹툰 가이드")],
@@ -2310,25 +2310,25 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     }),
     defineCommand({
       id: "canvas.apply-webtoon-vertical",
-      labels: [ko("현재 캔버스 · 범용·고화질 웹툰", "현재 원고를 1080 × 8000px 비율로 재배치합니다."), en("Apply universal high-resolution webtoon size")],
+      labels: [ko("현재 캔버스 · 범용 고화질 웹툰", "지금 원고를 1080 × 8000px 비율로 다시 배치해요."), en("Apply universal high-resolution webtoon size")],
       aliases: [ours("1080 웹툰"), csp("웹툰 캔버스")],
       origins: [menu("canvas/apply-webtoon-vertical")],
     }),
     defineCommand({
       id: "canvas.apply-webtoon-naver",
-      labels: [ko("현재 캔버스 · 네이버", "현재 원고를 690 × 8000px 비율로 재배치합니다."), en("Apply Naver webtoon size")],
+      labels: [ko("현재 캔버스 · 네이버", "지금 원고를 690 × 8000px 비율로 다시 배치해요."), en("Apply Naver webtoon size")],
       aliases: [ours("네이버 690"), csp("웹툰 원고")],
       origins: [menu("canvas/apply-webtoon-naver")],
     }),
     defineCommand({
       id: "canvas.apply-webtoon-kakao",
-      labels: [ko("현재 캔버스 · 카카오", "현재 원고를 720 × 8000px 비율로 재배치합니다."), en("Apply Kakao webtoon size")],
+      labels: [ko("현재 캔버스 · 카카오", "지금 원고를 720 × 8000px 비율로 다시 배치해요."), en("Apply Kakao webtoon size")],
       aliases: [ours("카카오 720"), csp("웹툰 원고")],
       origins: [menu("canvas/apply-webtoon-kakao")],
     }),
     defineCommand({
       id: "canvas.apply-webtoon-canvas",
-      labels: [ko("현재 캔버스 · WEBTOON Canvas", "현재 원고를 800 × 8000px 비율로 재배치합니다."), en("Apply WEBTOON Canvas size")],
+      labels: [ko("현재 캔버스 · WEBTOON Canvas", "지금 원고를 800 × 8000px 비율로 다시 배치해요."), en("Apply WEBTOON Canvas size")],
       aliases: [ours("웹툰 캔버스 800"), csp("웹툰 원고")],
       origins: [menu("canvas/apply-webtoon-canvas")],
     }),
@@ -2352,7 +2352,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     }),
     defineCommand({
       id: "text.dialogue-batch",
-      labels: [ko("대사 일괄 편집", "대사를 한 표에서 나누고 합치고 루비를 답니다."), en("Batch dialogue editing")],
+      labels: [ko("대사 일괄 편집", "한 표에서 대사를 나누고 합치고 루비를 달아요."), en("Batch dialogue editing")],
       aliases: [csp("스토리 에디터"), ps("Paragraph Text"), ours("배치 대사 편집")],
       origins: [menu("text/dialogue-batch")],
     }),
@@ -2367,7 +2367,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
       labels: [
         ko(
           "현지화 QA · 넘침·문체 검사",
-          "번역 대사의 말풍선 넘침과 영문 레터링 문체를 검사해 MQM 품질 점수를 냅니다.",
+          "번역 대사의 말풍선 넘침과 영문 레터링 문체를 검사해 MQM 품질 점수를 내요.",
         ),
         en("Localization QA"),
       ],
@@ -2388,13 +2388,13 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     }),
     defineCommand({
       id: "comic.storyboard",
-      labels: [ko("스토리보드 그리드", "회차 전체를 격자로 보고 샷·카메라 태그를 붙입니다."), en("Storyboard grid")],
+      labels: [ko("스토리보드 그리드", "회차 전체를 격자로 보고 샷과 카메라 태그를 붙여요."), en("Storyboard grid")],
       aliases: [ps("Contact Sheet"), ours("스토리보드 그리드")],
       origins: [menu("comic/storyboard")],
     }),
     defineCommand({
       id: "comic.story-bible",
-      labels: [ko("제작 바이블", "설정과 약속·회수 원장을 한 곳에서 관리합니다."), en("Production bible")],
+      labels: [ko("제작 바이블", "설정과 약속·회수 기록을 한곳에서 관리해요."), en("Production bible")],
       aliases: [ours("제작 바이블")],
       origins: [menu("comic/story-bible")],
     }),
@@ -2417,7 +2417,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     }),
     defineCommand({
       id: "comic.animatic",
-      labels: [ko("애니매틱 타임라인", "컷 길이와 카메라 이동을 미리 재생합니다."), en("Animatic timeline")],
+      labels: [ko("애니매틱 타임라인", "컷 길이와 카메라 이동을 미리 재생해 봐요."), en("Animatic timeline")],
       aliases: [ours("애니매틱")],
       origins: [menu("comic/animatic")],
     }),
@@ -2426,7 +2426,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
       labels: [
         ko(
           "웹툰 창작 보조 센터",
-          "플랫폼 규격 검사, 자동 슬라이서, 스크롤 페이싱, 텐션 맵, 효과음 사전, 컬러 조화, 포커스 타이머를 제공합니다.",
+          "플랫폼 규격 검사, 자동 슬라이서, 스크롤 페이싱, 텐션 맵, 효과음 사전, 컬러 조화, 포커스 타이머를 쓸 수 있어요.",
         ),
         en("Webtoon Creator Assistant"),
       ],
@@ -2438,7 +2438,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
       labels: [
         ko(
           "AI 웹툰 생성 슈퍼 스위트",
-          "툰 필터 화풍 변환, 음영 어시스트, 고화질 프롬프트 증강, 콘티 디렉터, 감정 말풍선을 제공합니다.",
+          "툰 필터 화풍 변환, 음영 어시스트, 고화질 프롬프트 증강, 콘티 디렉터, 감정 말풍선을 쓸 수 있어요.",
         ),
         en("AI + Smart Webtoon Suite"),
       ],
@@ -2447,13 +2447,13 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     }),
     defineCommand({
       id: "animation.timeline",
-      labels: [ko("타임라인", "여러 레이어의 키프레임을 한 타임라인에서 다룹니다."), en("Animation timeline")],
+      labels: [ko("타임라인", "여러 레이어의 키프레임을 한 타임라인에서 다뤄요."), en("Animation timeline")],
       aliases: [csp("타임라인"), ps("Timeline"), krita("Animation Timeline"), procreate("Animation Assist")],
       origins: [menu("animation/timeline")],
     }),
     defineCommand({
       id: "animation.frame-cel",
-      labels: [ko("프레임 애니메이션", "선택한 이미지의 프레임을 편집하고 GIF·APNG·WebM 으로 내보냅니다."), en("Frame animation")],
+      labels: [ko("프레임 애니메이션", "선택한 이미지의 프레임을 편집하고 GIF, APNG, WebM으로 내보내요."), en("Frame animation")],
       aliases: [csp("애니메이션 셀"), ps("Frame Animation"), krita("Animation Docker")],
       origins: [menu("animation/frame-anim")],
     }),
@@ -2465,7 +2465,7 @@ export const STUDIO_COMMAND_CATALOG: readonly StudioCommandCatalogEntry[] =
     }),
     defineCommand({
       id: "collaboration.team",
-      labels: [ko("팀 · 공유 권한", "멤버·초대·권한과 라이브 세션을 엽니다."), en("Team and sharing")],
+      labels: [ko("팀 · 공유 권한", "멤버, 초대, 권한과 라이브 세션을 관리하는 창을 열어요."), en("Team and sharing")],
       aliases: [ps("Share"), ours("팀 작업공간")],
       origins: [menu("collaboration/team")],
       note: "데스크톱에서 라이브 세션이 없으면 이 패널은 메뉴 이전까지 열 방법이 없었다.",

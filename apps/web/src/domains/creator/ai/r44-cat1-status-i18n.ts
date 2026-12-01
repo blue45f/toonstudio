@@ -17,7 +17,7 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "r44cat1.ai.superSuite.dialogueRequired": "대사를 입력해 주세요. 빈 문장에는 감정이 없어 기본 말풍선만 나옵니다.",
+  "r44cat1.ai.superSuite.dialogueRequired": "대사를 입력해 주세요. 빈 문장에는 감정이 없어 기본 말풍선만 나와요.",
 });
 
 registerI18nLocaleEntries("en", {

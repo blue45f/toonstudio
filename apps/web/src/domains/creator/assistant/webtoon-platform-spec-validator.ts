@@ -343,7 +343,7 @@ const LEZHIN_CONTEST_2025: SpecProvenance = {
 const UNVERIFIED_LEGACY: SpecProvenance = {
   confidence: "unverified",
   kind: "platform-rule",
-  source: "출처 미확인 — 이 저장소에 먼저 기록돼 있던 값",
+  source: "출처 미확인: 이 저장소에 먼저 기록돼 있던 값",
   checkedOn: WEBTOON_PLATFORM_SPEC_SNAPSHOT_DATE,
   note: "1차 출처를 확인하지 못했다. 판정 근거로 쓰지 말고 플랫폼 공식 안내를 확인할 것.",
 };
@@ -357,7 +357,7 @@ const UNVERIFIED_LEGACY: SpecProvenance = {
  */
 const CANVAS_EPISODE_THUMBNAIL_CONFLICT: SpecValueConflict = {
   field: "width",
-  summary: "회차 썸네일 크기를 플랫폼 문서가 서로 다르게 적고 있습니다 (202x142 · 160x151).",
+  summary: "회차 썸네일 크기를 플랫폼 문서가 서로 다르게 적고 있어요 (202x142 · 160x151).",
   candidates: [
     {
       value: "202 x 142 px",
@@ -442,7 +442,7 @@ export const WEBTOON_PLATFORM_SPECS: Record<WebtoonPlatformId, WebtoonPlatformSp
     conflicts: [],
     sourceUrls: [TOONSLICER_URL],
     description:
-      "도전만화/베스트도전 기준: 가로 690px 고정, 컷당 최대 1280px·5MB, 회차 합계 약 50MB, PNG 거부 보고(저신뢰). 정식 연재 규격은 확인하지 못했고, 690px·JPG 외 수치는 외부 정리본 기준입니다.",
+      "도전만화/베스트도전 기준: 가로 690px 고정, 컷당 최대 1280px·5MB, 회차 합계 약 50MB, PNG 거부 보고(저신뢰). 정식 연재 규격은 확인하지 못했고, 690px·JPG 외 수치는 외부 정리본 기준이에요.",
   },
   "kakao-page": {
     id: "kakao-page",
@@ -469,7 +469,7 @@ export const WEBTOON_PLATFORM_SPECS: Record<WebtoonPlatformId, WebtoonPlatformSp
     conflicts: [
       {
         field: "height",
-        summary: "컷 1장 최대 세로 길이를 두 출처가 다르게 적고 있습니다 (약 1100px · 4200px).",
+        summary: "컷 1장 최대 세로 길이를 두 출처가 다르게 적고 있어요 (약 1100px · 4200px).",
         candidates: [
           { value: "약 1100px", provenance: KAKAO_THIRD_PARTY },
           {
@@ -486,7 +486,7 @@ export const WEBTOON_PLATFORM_SPECS: Record<WebtoonPlatformId, WebtoonPlatformSp
     ],
     sourceUrls: [KAKAO_JOINUS_URL],
     description:
-      "가로 720px, 컷당 5MB. 카카오 상시투고(공식)는 1화 완성 + 2~3화 콘티, 회차당 50컷 이상, JPG, ZIP 1개 제출입니다. 세로 길이 수치는 출처 간 불일치가 있습니다.",
+      "가로 720px, 컷당 5MB. 카카오 상시투고(공식)는 1화 완성 + 2~3화 콘티, 회차당 50컷 이상, JPG, ZIP 1개 제출이에요. 세로 길이 수치는 출처 간 불일치가 있어요.",
   },
   "webtoon-canvas": {
     id: "webtoon-canvas",
@@ -516,7 +516,7 @@ export const WEBTOON_PLATFORM_SPECS: Record<WebtoonPlatformId, WebtoonPlatformSp
     conflicts: [CANVAS_EPISODE_THUMBNAIL_CONFLICT],
     sourceUrls: [WEBTOON_CANVAS_HELP_URL],
     description:
-      "가로 800px · 세로 최대 1280px · 장당 2MB 이하 JPG/PNG. 회차 합계 20MB 또는 100장 중 먼저 걸리는 쪽이 상한입니다.",
+      "가로 800px · 세로 최대 1280px · 장당 2MB 이하 JPG/PNG. 회차 합계 20MB 또는 100장 중 먼저 걸리는 쪽이 상한이에요.",
   },
   tapas: {
     id: "tapas",
@@ -592,7 +592,7 @@ export const WEBTOON_PLATFORM_SPECS: Record<WebtoonPlatformId, WebtoonPlatformSp
     conflicts: [
       {
         field: "width",
-        summary: "제출 가로폭이 요강 개정으로 달라졌습니다 (1440px · 1280px).",
+        summary: "제출 가로폭이 요강 개정으로 달라졌어요 (1440px · 1280px).",
         candidates: [
           { value: "1440px (2025 공모전)", provenance: LEZHIN_CONTEST_2025 },
           {
@@ -609,7 +609,7 @@ export const WEBTOON_PLATFORM_SPECS: Record<WebtoonPlatformId, WebtoonPlatformSp
     ],
     sourceUrls: [],
     description:
-      "가로 1440px · 300dpi · JPG (2025 공모전 기준). 세로 길이와 용량 상한은 출처를 확인하지 못했습니다.",
+      "가로 1440px · 300dpi · JPG (2025 공모전 기준). 세로 길이와 용량 상한은 출처를 확인하지 못했어요.",
   },
   toptoon: {
     id: "toptoon",
@@ -635,7 +635,7 @@ export const WEBTOON_PLATFORM_SPECS: Record<WebtoonPlatformId, WebtoonPlatformSp
     },
     conflicts: [],
     sourceUrls: [],
-    description: "원고 규격의 1차 출처를 확인하지 못했습니다. 아래 수치는 참고용이며 판정 근거로 쓸 수 없습니다.",
+    description: "원고 규격의 1차 출처를 확인하지 못했어요. 아래 수치는 참고용이며 판정 근거로 쓸 수 없어요.",
   },
   postype: {
     id: "postype",
@@ -659,7 +659,7 @@ export const WEBTOON_PLATFORM_SPECS: Record<WebtoonPlatformId, WebtoonPlatformSp
     },
     conflicts: [],
     sourceUrls: [],
-    description: "원고 규격의 1차 출처를 확인하지 못했습니다. 아래 수치는 참고용이며 판정 근거로 쓸 수 없습니다.",
+    description: "원고 규격의 1차 출처를 확인하지 못했어요. 아래 수치는 참고용이며 판정 근거로 쓸 수 없어요.",
   },
 };
 
@@ -745,8 +745,8 @@ export class WebtoonPlatformSpecValidator {
           "provenance",
           "warn",
           spec.provenance.width,
-          `${spec.name} 규격은 1차 출처를 확인하지 못했습니다. 아래 판정은 참고용입니다. ${studioSpecSourceTag(spec.provenance.width)}`,
-          "플랫폼 공식 업로드 안내에서 폭·세로·용량·포맷을 직접 확인하세요.",
+          `${spec.name} 규격은 1차 출처를 확인하지 못했어요. 아래 판정은 참고용이에요. ${studioSpecSourceTag(spec.provenance.width)}`,
+          "플랫폼 공식 업로드 안내에서 폭, 세로, 용량, 포맷을 직접 확인하세요.",
         ),
       );
     }
@@ -762,7 +762,7 @@ export class WebtoonPlatformSpecValidator {
           "width",
           isClose ? "warn" : "fail",
           spec.provenance.width,
-          `캔버스 가로폭(${canvas.width}px)이 허용 가로폭(${spec.allowedWidthsPx.join(" / ")}px)과 일치하지 않습니다. ${studioSpecSourceTag(spec.provenance.width)}`,
+          `캔버스 가로폭(${canvas.width}px)이 허용 가로폭(${spec.allowedWidthsPx.join(" / ")}px)과 일치하지 않아요. ${studioSpecSourceTag(spec.provenance.width)}`,
           `내보내기 시 가로폭을 ${spec.recommendedWidthPx}px로 리샘플링하거나 캔버스 규격을 변경하세요.`,
         ),
       );
@@ -778,8 +778,8 @@ export class WebtoonPlatformSpecValidator {
           "warn",
           spec.provenance.height,
           isPlatformCap
-            ? `원고 전체 높이(${canvas.height}px)가 컷 1장 최대 높이(${spec.maxSliceHeightPx}px)를 초과합니다. ${studioSpecSourceTag(spec.provenance.height)}`
-            : `${spec.name}에는 세로 상한이 없지만, 원고 높이(${canvas.height}px)가 브라우저 렌더 이식 한계(${spec.maxSliceHeightPx}px)를 넘어 내보내기가 실패할 수 있습니다.`,
+            ? `원고 전체 높이(${canvas.height}px)가 컷 1장 최대 높이(${spec.maxSliceHeightPx}px)를 초과해요. ${studioSpecSourceTag(spec.provenance.height)}`
+            : `${spec.name}에는 세로 상한이 없지만, 원고 높이(${canvas.height}px)가 브라우저 렌더 이식 한계(${spec.maxSliceHeightPx}px)를 넘어 내보내기가 실패할 수 있어요.`,
           `원고를 최소 ${recommendedSliceCount}개 파일로 분할(Auto-Slice)하여 업로드하세요.`,
         ),
       );
@@ -792,7 +792,7 @@ export class WebtoonPlatformSpecValidator {
           "size",
           "fail",
           spec.provenance.size,
-          `이미지 1장 예상 크기(${formatMb(canvas.estimatedSizeBytes)})가 장당 한도(${formatMb(spec.maxFileSizeBytes)})를 초과합니다. ${studioSpecSourceTag(spec.provenance.size)}`,
+          `이미지 1장 예상 크기(${formatMb(canvas.estimatedSizeBytes)})가 장당 한도(${formatMb(spec.maxFileSizeBytes)})를 초과해요. ${studioSpecSourceTag(spec.provenance.size)}`,
           "압축률을 80~85%로 조정하거나 슬라이스 분할 개수를 늘리세요.",
         ),
       );
@@ -812,8 +812,8 @@ export class WebtoonPlatformSpecValidator {
             "episode-size",
             "fail",
             budget.provenance,
-            `회차 전체 용량(${formatMb(canvas.episodeTotalBytes)})이 회차 합계 한도(${formatMb(budget.maxEpisodeBytes)})를 초과합니다. ${studioSpecSourceTag(budget.provenance)}`,
-            "장별 품질을 낮추거나 회차를 나누어 업로드하세요. 장별 한도를 지켜도 합계에서 반려될 수 있습니다.",
+            `회차 전체 용량(${formatMb(canvas.episodeTotalBytes)})이 회차 합계 한도(${formatMb(budget.maxEpisodeBytes)})를 초과해요. ${studioSpecSourceTag(budget.provenance)}`,
+            "장별 품질을 낮추거나 회차를 나누어 업로드하세요. 장별 한도를 지켜도 합계에서 반려될 수 있어요.",
           ),
         );
       }
@@ -827,7 +827,7 @@ export class WebtoonPlatformSpecValidator {
             "episode-count",
             "fail",
             budget.provenance,
-            `회차 이미지 장수(${canvas.episodeImageCount}장)가 장수 한도(${budget.maxImageCount}장)를 초과합니다. ${studioSpecSourceTag(budget.provenance)}`,
+            `회차 이미지 장수(${canvas.episodeImageCount}장)가 장수 한도(${budget.maxImageCount}장)를 초과해요. ${studioSpecSourceTag(budget.provenance)}`,
             `분할 높이를 키워 장수를 ${budget.maxImageCount}장 이하로 줄이거나 회차를 나누세요.`,
           ),
         );
@@ -844,7 +844,7 @@ export class WebtoonPlatformSpecValidator {
             "format",
             "fail",
             denied.provenance,
-            `${canvas.format.toUpperCase()}은(는) ${spec.name}에서 거부된다고 ${isLowConfidence ? "보고됐습니다(교차 확인되지 않은 저신뢰 정보)" : "명시돼 있습니다"}. ${studioSpecSourceTag(denied.provenance)}`,
+            `${canvas.format.toUpperCase()}은(는) ${spec.name}에서 거부된다고 ${isLowConfidence ? "보고됐어요(교차 확인되지 않은 저신뢰 정보)" : "명시돼 있어요"}. ${studioSpecSourceTag(denied.provenance)}`,
             isLowConfidence
               ? `${spec.allowedFormats.join(", ").toUpperCase()} 로 변환하는 편이 안전하지만, 업로드 전 플랫폼 공식 공지로 직접 확인하세요.`
               : `${spec.allowedFormats.join(", ").toUpperCase()} 포맷으로 변환하세요.`,
@@ -856,7 +856,7 @@ export class WebtoonPlatformSpecValidator {
             "format",
             "fail",
             spec.provenance.format,
-            `${canvas.format.toUpperCase()}은(는) ${spec.name} 지원 목록(${spec.allowedFormats.join(", ").toUpperCase()})에 없습니다. ${studioSpecSourceTag(spec.provenance.format)}`,
+            `${canvas.format.toUpperCase()}은(는) ${spec.name} 지원 목록(${spec.allowedFormats.join(", ").toUpperCase()})에 없어요. ${studioSpecSourceTag(spec.provenance.format)}`,
             `${spec.allowedFormats.join(", ").toUpperCase()} 포맷으로 변환하세요.`,
           ),
         );
@@ -873,8 +873,8 @@ export class WebtoonPlatformSpecValidator {
             "gutter",
             "warn",
             spec.provenance.gutter,
-            `일부 컷 간격이 권장 최소값(${spec.minGutterPx}px)보다 좁아 모바일에서 호흡이 급박해질 수 있습니다. ${studioSpecSourceTag(spec.provenance.gutter)}`,
-            `컷 사이 여백을 ${spec.minGutterPx}px 이상 확보하세요. 장면·시간 전환에는 600~1000px를 권장합니다.`,
+            `일부 컷 간격이 권장 최소값(${spec.minGutterPx}px)보다 좁아 모바일에서 호흡이 급박해질 수 있어요. ${studioSpecSourceTag(spec.provenance.gutter)}`,
+            `컷 사이 여백을 ${spec.minGutterPx}px 이상 확보하세요. 장면·시간 전환에는 600~1000px를 권장해요.`,
           ),
         );
       }
@@ -884,7 +884,7 @@ export class WebtoonPlatformSpecValidator {
             "gutter",
             "warn",
             spec.provenance.gutter,
-            `일부 컷 간격이 권장 최대값(${spec.maxGutterPx}px)을 넘어 독자가 빈 화면으로 오인할 수 있습니다. ${studioSpecSourceTag(spec.provenance.gutter)}`,
+            `일부 컷 간격이 권장 최대값(${spec.maxGutterPx}px)을 넘어 독자가 빈 화면으로 오인할 수 있어요. ${studioSpecSourceTag(spec.provenance.gutter)}`,
             `긴 여백 연출 시 효과선이나 부유 효과를 가미하거나 간격을 ${spec.maxGutterPx}px 이내로 압축하세요.`,
           ),
         );
@@ -956,7 +956,7 @@ export class WebtoonPlatformSpecValidator {
           "width",
           "fail",
           spec.provenance,
-          `${spec.label} 크기(${input.width}x${input.height})가 규격(${spec.widthPx}x${spec.heightPx})과 다릅니다. ${studioSpecSourceTag(spec.provenance)}`,
+          `${spec.label} 크기(${input.width}x${input.height})가 규격(${spec.widthPx}x${spec.heightPx})과 달라요. ${studioSpecSourceTag(spec.provenance)}`,
           `${spec.widthPx}x${spec.heightPx}px로 다시 내보내세요.`,
         ),
       );
@@ -969,7 +969,7 @@ export class WebtoonPlatformSpecValidator {
           "size",
           "fail",
           spec.provenance,
-          `${spec.label} 용량(${formatKb(input.sizeBytes)})이 한도(${formatKb(spec.maxBytesExclusive)} 미만)를 넘습니다. ${studioSpecSourceTag(spec.provenance)}`,
+          `${spec.label} 용량(${formatKb(input.sizeBytes)})이 한도(${formatKb(spec.maxBytesExclusive)} 미만)를 넘어요. ${studioSpecSourceTag(spec.provenance)}`,
           "압축률을 낮추거나 PNG 대신 JPG로 저장하세요.",
         ),
       );

@@ -145,7 +145,7 @@ describe("승격 재료", () => {
     expect(checks[0].id).toBe("pin-pattern:anatomy");
     expect(checks[0].id).toBe(pinPatternQcItemId("anatomy"));
     expect(checks[0].openCount).toBe(1);
-    expect(checks[0].label.ko).toContain("해부학·손·포즈");
+    expect(checks[0].label.ko).toContain("해부학, 손, 포즈");
   });
 
   it("플레이북 카드는 근거 스레드와 예시를 담는다", () => {

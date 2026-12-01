@@ -110,7 +110,7 @@ export const WORKFLOW_STAGES = [
     href: "/studio/new",
     ko: {
       tab: "작화",
-      title: "러프·선화·채색",
+      title: "러프, 선화, 채색",
       summary: "장면을 레이어와 단계로 나누어 실제 원고로 완성합니다.",
       body: "러프에서 비례와 구도를 잡고, 선화와 채색, 배경, 효과와 말풍선을 분리해 수정 가능한 상태로 작업합니다.",
       cta: "새 프로젝트 시작하기",
@@ -229,8 +229,8 @@ export function workflowStageClip(stageId: string): WorkflowStageClip | undefine
 
 /** 역할이 나뉘어도 흐름이 이어지도록 각 역할이 다음 사람에게 넘기는 결과물. */
 export const WORKFLOW_HANDOFFS = [
-  { id: "story", ko: { title: "스토리", detail: "대본·감정선·장면 목적" }, en: { title: "Story", detail: "Script, emotional arc and scene goal" } },
-  { id: "board", ko: { title: "콘티", detail: "컷 분할·구도·스크롤 리듬" }, en: { title: "Storyboard", detail: "Panel split, composition and scroll rhythm" } },
-  { id: "art", ko: { title: "작화", detail: "러프·선화·채색·배경" }, en: { title: "Art", detail: "Rough, ink, color and backgrounds" } },
-  { id: "edit", ko: { title: "편집·검수", detail: "말풍선·효과·수정·최종 승인" }, en: { title: "Edit & review", detail: "Balloons, effects, revisions and approval" } },
+  { id: "story", ko: { title: "스토리", detail: "대본, 감정선, 장면 목적" }, en: { title: "Story", detail: "Script, emotional arc and scene goal" } },
+  { id: "board", ko: { title: "콘티", detail: "컷 분할, 구도, 스크롤 리듬" }, en: { title: "Storyboard", detail: "Panel split, composition and scroll rhythm" } },
+  { id: "art", ko: { title: "작화", detail: "러프, 선화, 채색, 배경" }, en: { title: "Art", detail: "Rough, ink, color and backgrounds" } },
+  { id: "edit", ko: { title: "편집·검수", detail: "말풍선, 효과, 수정, 최종 승인" }, en: { title: "Edit & review", detail: "Balloons, effects, revisions and approval" } },
 ] as const;

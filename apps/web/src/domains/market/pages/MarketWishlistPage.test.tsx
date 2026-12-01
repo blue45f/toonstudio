@@ -29,23 +29,23 @@ describe("서버 소재 찜 목록", () => {
     mount(["server-only"]);
     expect(detail).toHaveBeenCalledWith("server-only");
     expect(screen.getByRole("heading", { name: "서버에 게시된 소재" })).toBeTruthy();
-    expect(screen.queryByText("찜한 에셋이 아직 없어요")).toBeNull();
+    expect(screen.queryByText("찜한 소재가 아직 없어요")).toBeNull();
   });
   it("비공개 항목을 조용히 숨기지 않고 사용자가 직접 제거할 수 있다", () => {
     mount(["unavailable"]);
-    expect(screen.getByRole("heading", { name: "현재 공개되지 않은 소재입니다" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "현재 공개되지 않은 소재예요" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "다시 확인" }));
     expect(reload).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByRole("button", { name: "찜 목록에서 제거" }));
-    expect(screen.getByRole("heading", { name: "찜한 에셋이 아직 없어요" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "찜 해제" }));
+    expect(screen.getByRole("heading", { name: "찜한 소재가 아직 없어요" })).toBeTruthy();
     expect(JSON.parse(localStorage.getItem(key) ?? "null")).toEqual([]);
   });
   it("저장 실패 시 삭제가 성공한 것처럼 표시하지 않는다", () => {
     mount(["unavailable"]);
     vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("quota"); });
-    fireEvent.click(screen.getByRole("button", { name: "찜 목록에서 제거" }));
+    fireEvent.click(screen.getByRole("button", { name: "찜 해제" }));
     expect(screen.getByRole("alert").textContent).toContain("저장하지 못했어요");
-    expect(screen.getByRole("heading", { name: "현재 공개되지 않은 소재입니다" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "현재 공개되지 않은 소재예요" })).toBeTruthy();
     expect(JSON.parse(localStorage.getItem(key) ?? "null")).toEqual(["unavailable"]);
   });
   it("열두 개씩 확인하여 긴 찜 목록의 요청량을 제한한다", () => {
@@ -63,7 +63,7 @@ it("로딩과 조회 오류를 빈 찜 목록으로 처리하지 않는다", () 
   detail.mockReturnValue({ ...absent, loading: true, notFound: false });
   const view = mount(["remote-loading"]);
   expect(screen.getByText("찜한 소재 정보를 확인하는 중")).toBeTruthy();
-  expect(screen.queryByText("찜한 에셋이 아직 없어요")).toBeNull();
+  expect(screen.queryByText("찜한 소재가 아직 없어요")).toBeNull();
   detail.mockReturnValue({ ...absent, notFound: false, error: "private diagnostic" });
   view.rerender(<MemoryRouter><MarketWishlistPage /></MemoryRouter>);
   expect(screen.getByRole("heading", { name: "찜한 소재를 불러오지 못했어요" })).toBeTruthy();

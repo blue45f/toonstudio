@@ -50,13 +50,13 @@ export const STUDIO_BG3D_ESSENTIAL_ASSET_CATEGORIES: readonly StudioBg3dEssentia
       id: "essential-prop-3d",
       labelKo: "필수 건축 소품",
       labelEn: "Essential Architectural Props",
-      descriptionKo: "책상·의자·벤치·책장·가로등·창문벽·문틀·계단 8종 경량 배경 모듈",
+      descriptionKo: "책상, 의자, 벤치, 책장, 가로등, 창문벽, 문틀, 계단 8종 경량 배경 모듈",
     },
     {
       id: "refined-v8-prop-3d",
       labelKo: "고품질 히어로 소품 V8",
       labelEn: "Refined Hero Props V8",
-      descriptionKo: "칠판·신호등·우체통·소파·버블티·여우가면·로봇펫 등 11종 디테일 소품",
+      descriptionKo: "칠판, 신호등, 우체통, 소파, 버블티, 여우가면, 로봇펫 등 11종 디테일 소품",
     },
     {
       id: "kitbash-v9-prop-3d",
@@ -68,7 +68,7 @@ export const STUDIO_BG3D_ESSENTIAL_ASSET_CATEGORIES: readonly StudioBg3dEssentia
       id: "kitbash-v10-prop-3d",
       labelKo: "블렌더 배경 오브젝트 V10",
       labelEn: "Blender Background Objects V10",
-      descriptionKo: "골목 2단 실외기·지하철 개찰구·듀얼모니터 데스크·분리수거함·교실 칠판사물함·한옥 장독대·병원 대기석·판타지 서가 8종",
+      descriptionKo: "골목 2단 실외기·지하철 개찰구·듀얼모니터 데스크, 분리수거함, 교실 칠판사물함·한옥 장독대·병원 대기석·판타지 서가 8종",
     },
     {
       id: "kitbash-v11-prop-3d",
@@ -98,7 +98,7 @@ export const STUDIO_BG3D_ESSENTIAL_ASSET_CATEGORIES: readonly StudioBg3dEssentia
       id: "blender-artisan-v15-prop-3d",
       labelKo: "블렌더 아티잔 아틀리에 V15",
       labelEn: "Blender Artisan Atelier V15",
-      descriptionKo: "스타일라이즈 주인공 흉상·천상 먹빛 아스트롤라베·로열 온실 돔 가제보·제도 이젤·티파티·마도서·마이크 8종",
+      descriptionKo: "스타일라이즈 주인공 흉상·천상 먹빛 아스트롤라베·로열 온실 돔 가제보·제도 이젤, 티파티, 마도서, 마이크 8종",
     },
     {
       id: "blender-lumiere-v16-prop-3d",
@@ -108,15 +108,15 @@ export const STUDIO_BG3D_ESSENTIAL_ASSET_CATEGORIES: readonly StudioBg3dEssentia
     },
     {
       id: "original-scene-prop-3d",
-      labelKo: "배경·가구·거대 소품",
+      labelKo: "배경, 가구, 거대 소품",
       labelEn: "Original Scene & Furniture Props",
-      descriptionKo: "칠판·원형테이블·자판기·포장마차·벽난로·호버바이크·비행선 등 33종 배경 배치용 소품",
+      descriptionKo: "칠판, 원형테이블, 자판기, 포장마차, 벽난로, 호버바이크, 비행선 등 33종 배경 배치용 소품",
     },
     {
       id: "original-hand-wear-prop-3d",
-      labelKo: "일상·착용·무기 소품",
+      labelKo: "일상, 착용, 무기 소품",
       labelEn: "Original Everyday, Wearable & Weapon Props",
-      descriptionKo: "스마트폰·머그컵·아틀리에 모자/가방/카메라·사이버 카타나·마법 지팡이 등 35종 소품",
+      descriptionKo: "스마트폰, 머그컵, 아틀리에 모자/가방/카메라·사이버 카타나·마법 지팡이 등 35종 소품",
     },
   ]);
 
@@ -174,8 +174,8 @@ const RAW_REFINED_V8_ROWS: readonly RawAssetRow[] = [
 
 const RAW_KITBASH_V9_ROWS: readonly RawAssetRow[] = [
   ["convenience_storefront_v9", "편의점·상가 파사드 모듈 (V9)", "Convenience Storefront Facade V9"],
-  ["urban_utility_pole_cluster_v9", "도심 전신주·변압기·가로등 (V9)", "Urban Utility Pole Cluster V9"],
-  ["rooftop_hvac_watertank_rig_v9", "옥상 공조기·물탱크·배관 설비 (V9)", "Rooftop HVAC & Water Tank Rig V9"],
+  ["urban_utility_pole_cluster_v9", "도심 전신주, 변압기, 가로등 (V9)", "Urban Utility Pole Cluster V9"],
+  ["rooftop_hvac_watertank_rig_v9", "옥상 공조기, 물탱크, 배관 설비 (V9)", "Rooftop HVAC & Water Tank Rig V9"],
   ["cafe_terrace_kiosk_set_v9", "오픈 카페 어닝 부스·테라스 (V9)", "Open Cafe Terrace Kiosk V9"],
   ["arcane_portal_sanctum_v9", "각성 룬 관문·성소 제단 (V9)", "Arcane Portal Sanctum V9"],
   ["stylized_hero_mannequin_bust_v9", "8등신 캐릭터 조형 마네킹 흉상 (V9)", "Stylized Hero Mannequin Bust V9"],
@@ -185,18 +185,18 @@ const RAW_KITBASH_V10_ROWS: readonly RawAssetRow[] = [
   ["alley_ac_meter_pipe_wall_v10", "골목 2단 실외기·가스배관 세트 (V10)", "Alley Dual AC & Gas Meter Rig V10"],
   ["subway_turnstile_gate_set_v10", "지하철 개찰구·교통카드 플랩 게이트 (V10)", "Subway Turnstile Flap Gate Set V10"],
   ["creator_dual_monitor_desk_v10", "웹툰 작업실 듀얼모니터·액정태블릿 데스크 (V10)", "Creator Dual Monitor & Pen Display Desk V10"],
-  ["street_recycling_station_a_board_v10", "도심 분리수거 스테이션·입간판·볼라드 (V10)", "Street Recycling Station & A-Board V10"],
-  ["classroom_podium_locker_wall_v10", "교실 와이드 칠판·교탁·3×3 사물함 (V10)", "Classroom Blackboard Podium & Lockers V10"],
-  ["hanok_jangdokdae_courtyard_v10", "한옥 장독대 석단·옹기 군락·석등·기와담장 (V10)", "Hanok Jangdokdae Courtyard & Lantern V10"],
+  ["street_recycling_station_a_board_v10", "도심 분리수거 스테이션, 입간판, 볼라드 (V10)", "Street Recycling Station & A-Board V10"],
+  ["classroom_podium_locker_wall_v10", "교실 와이드 칠판, 교탁, 3×3 사물함 (V10)", "Classroom Blackboard Podium & Lockers V10"],
+  ["hanok_jangdokdae_courtyard_v10", "한옥 장독대 석단·옹기 군락, 석등, 기와담장 (V10)", "Hanok Jangdokdae Courtyard & Lantern V10"],
   ["hospital_corridor_station_v10", "병원 복도 대기석·수액 폴대·호출 보드 (V10)", "Hospital Corridor Bench & IV Pole Set V10"],
-  ["fantasy_alchemy_bookshelf_rack_v10", "판타지 마탑 아치 서가·포션·촛대 세트 (V10)", "Fantasy Gothic Bookshelf & Alchemy Rack V10"],
+  ["fantasy_alchemy_bookshelf_rack_v10", "판타지 마탑 아치 서가, 포션, 촛대 세트 (V10)", "Fantasy Gothic Bookshelf & Alchemy Rack V10"],
 ];
 
 const RAW_KITBASH_V11_ROWS: readonly RawAssetRow[] = [
   ["ceiling-hvac-cassette-duct", "4방향 시스템 에어컨·노출 스파이럴 덕트", "Ceiling HVAC Cassette & Spiral Duct"],
   ["ceiling-track-spotlight-rig", "천장 트랙 레일·스팟 조명 세트", "Ceiling Track & Spotlights"],
   ["window-venetian-blind-pelmet", "2400×1500 창문 커튼박스·블라인드", "2400×1500 Window Blind & Pelmet"],
-  ["alley-projecting-sign-wires", "골목 돌출 간판·애자·전선군", "Alley Projecting Sign & Wires"],
+  ["alley-projecting-sign-wires", "골목 돌출 간판, 애자, 전선군", "Alley Projecting Sign & Wires"],
   ["classroom-ceiling-speaker-projector", "교실 천장 빔프로젝터·방송 스피커·형광등", "Classroom Projector, Broadcast Speaker & Light"],
   ["hanok-rafter-choma-lantern", "한옥 서까래 처마·추녀 사각 초롱등", "Hanok Rafters, Eaves & Lantern"],
 ];
@@ -600,15 +600,15 @@ export async function fetchStudioBg3dEssentialGlbAsFile(
 ): Promise<File> {
   const response = await fetchImpl(entry.glbUrl, { signal });
   if (!response.ok) {
-    throw new Error(`3D 에셋을 불러오지 못했습니다 (${response.status}): ${entry.labelKo}`);
+    throw new Error(`3D 소재를 불러오지 못했어요 (${response.status}): ${entry.labelKo}`);
   }
   const bytes = await response.arrayBuffer();
   if (bytes.byteLength < 24 || bytes.byteLength > GLB_MAX_BYTES) {
-    throw new Error(`유효하지 않은 GLB 파일 크기입니다: ${entry.labelKo}`);
+    throw new Error(`유효하지 않은 GLB 파일 크기예요: ${entry.labelKo}`);
   }
   const header = new DataView(bytes);
   if (header.getUint32(0, true) !== GLB_MAGIC || header.getUint32(4, true) !== 2) {
-    throw new Error(`유효한 glTF 2.0 바이너리(GLB) 헤더가 아닙니다: ${entry.labelKo}`);
+    throw new Error(`유효한 glTF 2.0 바이너리(GLB) 헤더가 아니에요: ${entry.labelKo}`);
   }
   return new File([bytes], entry.fileName, { type: "model/gltf-binary" });
 }

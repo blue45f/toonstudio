@@ -155,7 +155,7 @@ function RoleNotificationSummary() {
       ) : state === "error" ? (
         <div className="mt-3">
           <p role="alert" className="text-xs leading-5 text-danger">
-            {engagementStatusText("engagement.status.notificationSettings.roleLoadFailed", "직군 알림 설정을 불러오지 못했어요. 지금은 직군으로 거르지 않고 모든 제작 알림을 보여줍니다.")}
+            {engagementStatusText("engagement.status.notificationSettings.roleLoadFailed", "직군 알림 설정을 불러오지 못했어요. 지금은 직군으로 거르지 않고 모든 제작 알림을 보여줘요.")}
           </p>
           <button
             type="button"
@@ -250,7 +250,7 @@ export function NotificationSettingsPage() {
         </div>
         {hydrated && enabledCategoryCount === 0 ? (
           <p role="alert" className="mt-3 text-xs leading-5 text-warn">
-            {r44EngagementStatusText("r44cat1.engagement.notificationSettings.allCategoriesOff", "지금은 모든 종류가 꺼져 있어 알림 센터에 새 알림이 표시되지 않습니다. 필요한 종류만 골라 켜도 됩니다.")}
+            {r44EngagementStatusText("r44cat1.engagement.notificationSettings.allCategoriesOff", "지금은 모든 종류가 꺼져 있어 알림 센터에 새 알림이 표시되지 않아요. 필요한 종류만 골라 켜도 돼요.")}
           </p>
         ) : null}
         {!hydrated ? (

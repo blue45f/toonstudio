@@ -202,7 +202,7 @@ function ScopedCompareReviewRoom({
     (files: readonly File[]) => {
       const images = files.filter((file) => file.type.startsWith("image/"));
       if (images.length === 0) {
-        setPoolStatus({ state: "error", message: bt("이미지 파일만 비교 소스로 넣을 수 있습니다.", "Only image files can be added as compare sources.") });
+        setPoolStatus({ state: "error", message: bt("이미지 파일만 비교 소스로 넣을 수 있어요.", "Only image files can be added as compare sources.") });
         return;
       }
       setPoolStatus({ state: "adding", message: bt("이미지를 읽는 중…", "Reading images…") });
@@ -212,7 +212,7 @@ function ScopedCompareReviewRoom({
         pending -= 1;
         if (pending > 0) return;
         setPoolStatus(failures.length
-          ? { state: "error", message: bt(`일부 파일을 읽지 못했습니다: ${failures.join(", ")}`, `Some files could not be read: ${failures.join(", ")}`) }
+          ? { state: "error", message: bt(`일부 파일을 읽지 못했어요: ${failures.join(", ")}`, `Some files could not be read: ${failures.join(", ")}`) }
           : { state: "idle" });
       };
       for (const file of images) {
@@ -245,18 +245,18 @@ function ScopedCompareReviewRoom({
       try {
         parsed = new URL(url);
       } catch {
-        setPoolStatus({ state: "error", message: bt("URL 형식이 올바르지 않습니다.", "That URL doesn't look valid.") });
+        setPoolStatus({ state: "error", message: bt("URL 형식이 올바르지 않아요.", "That URL doesn't look valid.") });
         return;
       }
       if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-        setPoolStatus({ state: "error", message: bt("http 또는 https URL만 넣을 수 있습니다.", "Only http or https URLs can be added.") });
+        setPoolStatus({ state: "error", message: bt("http 또는 https URL만 넣을 수 있어요.", "Only http or https URLs can be added.") });
         return;
       }
       setPoolStatus({ state: "adding", message: bt("이미지를 확인하는 중…", "Checking the image…") });
       const probe = new Image();
       const timer = window.setTimeout(() => {
         probe.src = "";
-        setPoolStatus({ state: "error", message: bt("이미지를 불러오지 못했습니다. 공개 URL인지 확인해 주세요.", "Couldn't load that image. Check that the URL is public.") });
+        setPoolStatus({ state: "error", message: bt("이미지를 불러오지 못했어요. 공개 URL인지 확인해 주세요.", "Couldn't load that image. Check that the URL is public.") });
       }, 10_000);
       probe.onload = () => {
         window.clearTimeout(timer);
@@ -272,7 +272,7 @@ function ScopedCompareReviewRoom({
       };
       probe.onerror = () => {
         window.clearTimeout(timer);
-        setPoolStatus({ state: "error", message: bt("이미지를 불러오지 못했습니다. 공개 URL인지 확인해 주세요.", "Couldn't load that image. Check that the URL is public.") });
+        setPoolStatus({ state: "error", message: bt("이미지를 불러오지 못했어요. 공개 URL인지 확인해 주세요.", "Couldn't load that image. Check that the URL is public.") });
       };
       probe.src = url;
     },
@@ -291,15 +291,15 @@ function ScopedCompareReviewRoom({
       const result = applyComparePreset(base, preset, { storyboardSource: storyboardItem?.source ?? null });
       if (result.ok) {
         setSession(result.session);
-        announcePreset(bt("프리셋을 적용했습니다. 이후 배치는 자유롭게 바꾸세요.", "Preset applied. Rearrange freely from here."));
+        announcePreset(bt("프리셋을 적용했어요. 이후 배치는 자유롭게 바꾸세요.", "Preset applied. Rearrange freely from here."));
         return;
       }
       if (base !== session) setSession(base);
       announcePreset(result.reason === "no-current"
         ? bt("먼저 현재 원고를 풀에 넣어 주세요.", "Add the current manuscript to the pool first.")
         : preset === "external-brief"
-          ? bt("비교할 시안이 풀에 없습니다. 시안 이미지를 먼저 추가해 주세요.", "No client brief in the pool yet. Add the brief image first.")
-          : bt("상대 소스가 풀에 없습니다. 소스를 먼저 모아 주세요.", "The counterpart source isn't in the pool yet. Collect sources first."));
+          ? bt("비교할 시안이 풀에 없어요. 시안 이미지를 먼저 추가해 주세요.", "No client brief in the pool yet. Add the brief image first.")
+          : bt("상대 소스가 풀에 없어요. 소스를 먼저 모아 주세요.", "The counterpart source isn't in the pool yet. Collect sources first."));
     },
     [session, previousEpisodePages, storyboardProcessId, announcePreset, bt],
   );
@@ -314,7 +314,7 @@ function ScopedCompareReviewRoom({
       capturedBy: actorId,
     }));
     setSnapshotStatus(bt(
-      "지금 비교 화면을 고정본으로 만들었습니다. 외부 검수 링크에서 이 구성과 핀이 그대로 열립니다.",
+      "지금 비교 화면을 고정본으로 만들었어요. 외부 검수 링크에서 이 구성과 핀이 그대로 열려요.",
       "Pinned this comparison. The external review link will open this exact setup and its pins.",
     ));
   }, [onCreateCompareSnapshot, session, comments, actorId, bt]);
@@ -329,9 +329,9 @@ function ScopedCompareReviewRoom({
     <div className="space-y-3" data-testid="crv-room">
       {localSaveFailed ? <p role="alert" className="rounded-xl border border-warn/35 bg-warn/10 p-3 text-sm text-fg">
         {incoming.length ? bt(
-          "비교는 계속할 수 있지만 기기 저장 또는 전달 확인을 완료하지 못했습니다. 전달 확인 전인 원문은 수신함에 보관됩니다. 저장 확인 전에는 이 화면을 유지해 주세요.",
+          "비교는 계속할 수 있지만 기기 저장 또는 전달 확인을 완료하지 못했어요. 전달 확인 전인 원문은 수신함에 보관돼요. 저장 확인 전에는 이 화면을 유지해 주세요.",
           "You can keep comparing, but saving on this device or confirming the transfer did not complete. Transfers awaiting confirmation remain in your inbox. Keep this view open until saving is confirmed.") : bt(
-          "비교는 계속할 수 있지만 기기 저장을 확인하지 못했습니다. 저장 상태가 확인될 때까지 이 화면을 유지해 주세요.",
+          "비교는 계속할 수 있지만 기기 저장을 확인하지 못했어요. 저장 상태가 확인될 때까지 이 화면을 유지해 주세요.",
           "You can keep comparing, but saving on this device was not confirmed. Keep this view open until saving is confirmed.")}
       </p> : null}
       {!hasRevisionSource && manuscriptsHref ? (
@@ -339,7 +339,7 @@ function ScopedCompareReviewRoom({
           <Columns2 className="size-4 shrink-0 text-accent" aria-hidden="true" />
           <span className="min-w-0 flex-1">
             {bt(
-              "아직 연결된 원고 버전이 없습니다. 외부 이미지만으로도 비교를 시작할 수 있고, 버전은 원고·버전에서 이어집니다.",
+              "아직 연결된 원고 버전이 없어요. 외부 이미지만으로도 비교를 시작할 수 있고, 버전은 원고·버전에서 이어져요.",
               "No manuscript versions connected yet. You can start with external images; versions connect from Manuscripts.",
             )}
           </span>
@@ -354,7 +354,7 @@ function ScopedCompareReviewRoom({
           <Camera className="size-4 shrink-0 text-accent" aria-hidden="true" />
           <span className="min-w-0 flex-1">
             {snapshotStatus ?? bt(
-              "외부 검수자에게는 지금 이 비교 구성(소스·모드·핀)을 고정한 링크를 보낼 수 있습니다.",
+              "외부 검수자에게는 지금 이 비교 구성(소스, 모드, 핀)을 고정한 링크를 보낼 수 있어요.",
               "You can send external reviewers a link pinned to this exact comparison (sources, mode, pins).",
             )}
           </span>

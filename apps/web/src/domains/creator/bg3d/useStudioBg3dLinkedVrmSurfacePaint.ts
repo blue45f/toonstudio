@@ -47,7 +47,7 @@ export function useStudioBg3dLinkedVrmSurfacePaint(
         dependencies: resources ? {
           async getArtifact(hash) {
             const artifact = resources.paints.get(hash);
-            if (!artifact) throw new Error("작품에서 받은 채색 원본이 없습니다.");
+            if (!artifact) throw new Error("작품에서 받은 채색 원본이 없어요.");
             return artifact;
           },
         } : undefined,

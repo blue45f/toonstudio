@@ -464,7 +464,7 @@ export function packStudioRasterGpuUpload(
 
 function abortError(signal: AbortSignal): Error {
   if (signal.reason instanceof Error) return signal.reason;
-  return new DOMException("래스터 타일 표시가 취소되었습니다.", "AbortError");
+  return new DOMException("래스터 타일 표시가 취소됐어요.", "AbortError");
 }
 
 function throwIfAborted(signal: AbortSignal): void {

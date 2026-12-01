@@ -89,7 +89,7 @@ describe("AiStrokeStudio", () => {
   it("그리기 캔버스와 AI 정리 CTA를 렌더한다", () => {
     render(<AiStrokeStudio />);
     expect(
-      screen.getByLabelText("그리기 캔버스 — 마우스나 손가락으로 선을 그어보세요"),
+      screen.getByLabelText("그리기 캔버스: 마우스나 손가락으로 선을 그어보세요"),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "AI 정리 적용" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "AI 정리 적용" })).toHaveProperty("disabled", true);

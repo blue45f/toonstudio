@@ -36,11 +36,11 @@ export const COMPETITOR_ROWS_CREATOR_SUPPORT: readonly EngineeringMapRow[] = [
     domain: D.market,
     url: "https://vgen.co/",
     what: t(
-      "작가에게 그림을 의뢰하는 서비스입니다. 저장소 문서는 의뢰, 범위·일정·보수 협의, 상태 관리와 포트폴리오의 제목·매체·설명·태그·게시 상태를 비교했습니다.",
+      "작가에게 그림을 의뢰하는 서비스입니다. 저장소 문서는 의뢰, 범위, 일정, 보수 협의, 상태 관리와 포트폴리오의 제목, 매체, 설명, 태그, 게시 상태를 비교했습니다.",
       "A service for commissioning artists. The repository compared request, scope, schedule and pay negotiation, status tracking, and portfolio title, medium, description, tags and publish state.",
     ),
     learned: t(
-      "배움: 요청의 범위·일정·보수를 구조화하고 본인 콘텐츠의 게시 상태를 관리. 안 한 점: 결제·에스크로는 도입하지 않음.",
+      "배움: 요청의 범위, 일정, 보수를 구조화하고 본인 콘텐츠의 게시 상태를 관리. 안 한 점: 결제·에스크로는 도입하지 않음.",
       "Learned: structure a request's scope, schedule and pay, and manage the publish state of one's own content. Not adopted: payment and escrow.",
     ),
     overlap: t("협업 게시판(작업 의뢰·팀원 모집)과 작가 프로필.", "The collaboration board (commissions and team hiring) and creator profiles."),
@@ -52,11 +52,11 @@ export const COMPETITOR_ROWS_CREATOR_SUPPORT: readonly EngineeringMapRow[] = [
     domain: D.market,
     url: "https://kmong.com/",
     what: t(
-      "국내 재능 거래 마켓입니다(한글 상호 ‘크몽’). 저장소 문서는 납품물·일정·수정 범위를 상품에 적는 방식을 비교했습니다.",
+      "국내 재능 거래 마켓입니다(한글 상호 ‘크몽’). 저장소 문서는 납품물, 일정, 수정 범위를 상품에 적는 방식을 비교했습니다.",
       "A Korean marketplace for freelance services (known in Korean as 'Kmong'). The repository compared how a listing states deliverables, schedule and revision scope.",
     ),
     learned: t(
-      "배움: 납품물·일정·수정 횟수·지급 일정을 구조화. 안 한 점: 개별 판매가를 업계 표준 단가로 쓰지 않음.",
+      "배움: 납품물, 일정, 수정 횟수·지급 일정을 구조화. 안 한 점: 개별 판매가를 업계 표준 단가로 쓰지 않음.",
       "Learned: structure deliverables, schedule, revision count and payment timing. Not adopted: individual list prices are not used as an industry standard rate.",
     ),
     overlap: t("협업 게시판의 작업 의뢰 공고 항목.", "The commission-posting fields on the collaboration board."),
@@ -84,7 +84,7 @@ export const COMPETITOR_ROWS_CREATOR_SUPPORT: readonly EngineeringMapRow[] = [
     domain: D.market,
     url: "https://www.behance.net/",
     what: t(
-      "디자이너·일러스트레이터의 포트폴리오 서비스입니다. 저장소는 대표 작품과 전문 분야 패턴, 무드보드, 작품 유형·태그·도구로 가르는 창작 검색, 목적별 탐색을 근거로 삼았습니다.",
+      "디자이너·일러스트레이터의 포트폴리오 서비스입니다. 저장소는 대표 작품과 전문 분야 패턴, 무드보드, 작품 유형, 태그, 도구로 가르는 창작 검색, 목적별 탐색을 근거로 삼았습니다.",
       "A portfolio service for designers and illustrators. The repository relied on its featured-work and specialty patterns, moodboards, creative search split by project type, tags and tools, and purpose-first browsing.",
     ),
     learned: t(
@@ -119,7 +119,7 @@ export const COMPETITOR_ROWS_CREATOR_SUPPORT: readonly EngineeringMapRow[] = [
     domain: D.market,
     url: "https://www.are.na/",
     what: t(
-      "사진·노트·파일·웹페이지를 채널에 모으고 정리·검색·연결하는 서비스입니다. 저장소 문서는 이 흐름과, 좋아요·광고·참여도 순위 없이 천천히 둘러보는 방식을 참고했습니다.",
+      "사진, 노트, 파일, 웹페이지를 채널에 모으고 정리, 검색, 연결하는 서비스입니다. 저장소 문서는 이 흐름과, 좋아요, 광고, 참여도 순위 없이 천천히 둘러보는 방식을 참고했습니다.",
       "A service for gathering photos, notes, files and web pages into channels, then arranging, searching and linking them. The repository drew on that flow and on slow browsing without likes, ads or engagement ranking.",
     ),
     learned: t(
@@ -139,7 +139,7 @@ export const COMPETITOR_ROWS_CREATOR_SUPPORT: readonly EngineeringMapRow[] = [
       "A service for pinning images to boards. The repository drew on boards as collections of Pins and on settings that let people tune recommendation inputs directly.",
     ),
     learned: t(
-      "배움: 보드 단위 저장은 유지하되 취향 수집보다 제공처·조회일·이용조건과 원문 링크를 앞에 둠. 추천 조정은 눈에 보이는 연출 모드 네 가지로, 숨은 순위나 행동 프로파일링 없이 브라우저 로컬 선택으로 구현.",
+      "배움: 보드 단위 저장은 유지하되 취향 수집보다 제공처, 조회일, 이용조건과 원문 링크를 앞에 둠. 추천 조정은 눈에 보이는 연출 모드 네 가지로, 숨은 순위나 행동 프로파일링 없이 브라우저 로컬 선택으로 구현.",
       "Learned: keep board-level saving but put source, viewed date, terms and the original link ahead of taste collecting. Tuning is four visible directing modes as a browser-local choice, with no hidden ranking or behavioral profiling.",
     ),
     overlap: t("리서치 데스크의 보드 저장과 오늘의 창작의 연출 모드.", "Board saving in the research desk and the directing modes of today's creation."),
@@ -167,7 +167,7 @@ export const COMPETITOR_ROWS_CREATOR_SUPPORT: readonly EngineeringMapRow[] = [
     domain: D.market,
     url: "https://www.cosmos.so/",
     what: t(
-      "발견·수집·정리를 취향 중심으로 줄여 주는 큐레이션 서비스입니다. 저장소 문서는 빠른 수집과 재사용, 컬렉션이 발견과 재사용 사이를 줄인다는 점을 참고했습니다.",
+      "발견, 수집, 정리를 취향 중심으로 줄여 주는 큐레이션 서비스입니다. 저장소 문서는 빠른 수집과 재사용, 컬렉션이 발견과 재사용 사이를 줄인다는 점을 참고했습니다.",
       "A curation service that shortens the path from discovery to reuse around taste. The repository drew on its fast capture, retrieval and collections.",
     ),
     learned: t(
@@ -206,7 +206,7 @@ export const COMPETITOR_ROWS_CREATOR_SUPPORT: readonly EngineeringMapRow[] = [
       "Adobe's learning site. The repository compared how it offers sequential learning paths apart from app and topic browsing, stating level, total time and steps.",
     ),
     learned: t(
-      "배움: 독립 강좌는 유지하면서 권장 학습 경로 다섯 개와 경로 상세를 더하고, 이전·다음 강좌와 완료 뒤 복습 흐름으로 짧은 수업을 잇는다. 경로는 권장 순서일 뿐 잠그지 않음.",
+      "배움: 독립 강좌는 유지하면서 권장 학습 경로 다섯 개와 경로 상세를 더하고, 이전·다음 강좌와 완료 뒤 복습 흐름으로 짧은 수업을 잇습니다. 경로는 권장 순서일 뿐 잠그지 않음.",
       "Learned: keep standalone courses while adding five recommended paths with detail pages, and link short lessons through previous, next and post-completion review. Paths are a suggested order, never a lock.",
     ),
     overlap: t("배우기 홈의 학습 경로와 강좌 이전·다음 이동.", "Learning paths on the learn home and previous and next course navigation."),
@@ -218,11 +218,11 @@ export const COMPETITOR_ROWS_CREATOR_SUPPORT: readonly EngineeringMapRow[] = [
     domain: D.market,
     url: "https://www.canva.com/design-school/",
     what: t(
-      "Canva의 학습 사이트입니다. 저장소 문서는 전역 검색, 주제 분류, 강좌·레슨·영상·활동·치트시트 같은 형식 구분, 초급·소요 시간 표시를 비교했습니다.",
+      "Canva의 학습 사이트입니다. 저장소 문서는 전역 검색, 주제 분류, 강좌, 레슨, 영상, 활동, 치트시트 같은 형식 구분, 초급·소요 시간 표시를 비교했습니다.",
       "Canva's learning site. The repository compared its global search, topic taxonomy, format split (courses, lessons, videos, activities, cheat sheets) and display of level and duration.",
     ),
     learned: t(
-      "배움: 강좌 검색을 목표·난이도·시간·상태·역량 필터와 묶고, 과정·수준·시간·예제 유형·현재 상태를 학습 전에 보여 줌. 강좌 설명은 결과물 중심으로 씀.",
+      "배움: 강좌 검색을 목표, 난이도, 시간, 상태, 역량 필터와 묶고, 과정, 수준, 시간, 예제 유형·현재 상태를 학습 전에 보여 줌. 강좌 설명은 결과물 중심으로 씀.",
       "Learned: combine course search with goal, level, time, status and skill filters, and show course, level, time, exercise type and current status before learning. Course descriptions lead with the outcome.",
     ),
     overlap: t("배우기 홈의 필터와 강좌 카드 메타데이터.", "Filters and course-card metadata on the learn home."),
@@ -251,11 +251,11 @@ export const COMPETITOR_ROWS_CREATOR_SUPPORT: readonly EngineeringMapRow[] = [
     domain: D.market,
     url: "https://university.webflow.com/",
     what: t(
-      "Webflow의 학습 사이트입니다. 저장소 문서는 강좌·학습 경로·영상·문서·인증을 목적별로 나누고 내 학습, 역할·목표 기반 경로, 체크리스트를 둔 점을 비교했습니다.",
+      "Webflow의 학습 사이트입니다. 저장소 문서는 강좌·학습 경로, 영상, 문서, 인증을 목적별로 나누고 내 학습, 역할·목표 기반 경로, 체크리스트를 둔 점을 비교했습니다.",
       "Webflow's learning site. The repository compared how it separates courses, paths, videos, docs and certifications by purpose, with My Learning, role- and goal-based paths and checklists.",
     ),
     learned: t(
-      "배움: 학습 홈·경로·용어·제품 실습·기록 관리의 목적을 나누고 현재 진행과 다음 행동을 앞에 둠. 수업 목차·조작형 예제·관련 용어·진행 요구사항을 한 화면에 이음.",
+      "배움: 학습 홈, 경로, 용어, 제품 실습·기록 관리의 목적을 나누고 현재 진행과 다음 행동을 앞에 둠. 수업 목차·조작형 예제·관련 용어·진행 요구사항을 한 화면에 이음.",
       "Learned: separate the purposes of learn home, paths, glossary, product practice and records, with progress and the next action up front. Lesson outline, interactive example, related terms and requirements sit on one screen.",
     ),
     overlap: t("배우기 홈과 강좌 상세(목차·조작형 예제·용어).", "The learn home and course detail (outline, interactive example, terms)."),
@@ -271,7 +271,7 @@ export const COMPETITOR_ROWS_CREATOR_SUPPORT: readonly EngineeringMapRow[] = [
       "Unity's learning site. The repository compared its Pathways of step tutorials and projects, quick-start guides, goal-based collections and submission of finished work.",
     ),
     learned: t(
-      "배움: 모든 강좌에 ‘완성할 것’을 표시하고, 15·30·45분 시간 예산에 맞춘 다음 세션을 자동으로 구성.",
+      "배움: 모든 강좌에 ‘완성할 것’을 표시하고, 15, 30, 45분 시간 예산에 맞춘 다음 세션을 자동으로 구성.",
       "Learned: mark what each course produces, and auto-build the next session to fit a 15, 30 or 45 minute time budget.",
     ),
     overlap: t("학습 프로필의 시간 예산과 다음 세션 추천.", "The learning profile's time budget and next-session suggestion."),
@@ -287,7 +287,7 @@ export const COMPETITOR_ROWS_CREATOR_SUPPORT: readonly EngineeringMapRow[] = [
       "Procreate's beginners series. The repository compared how it splits core features into four short parts with ready-to-use activities, each lesson ending in something the learner made.",
     ),
     learned: t(
-      "배움: 긴 종합 매뉴얼 대신 15·30·45분 세션과 작은 과제로 나누고, 강좌별 결과물과 직접 실습 과제를 상단에 먼저 보여 줌.",
+      "배움: 긴 종합 매뉴얼 대신 15, 30, 45분 세션과 작은 과제로 나누고, 강좌별 결과물과 직접 실습 과제를 상단에 먼저 보여 줌.",
       "Learned: split a long manual into 15, 30 and 45 minute sessions with small tasks, and show each course's deliverable and hands-on task at the top first.",
     ),
     overlap: t("강좌 카드의 결과물·실습 과제 표시.", "Deliverable and practice-task display on course cards."),
@@ -366,11 +366,11 @@ export const COMPETITOR_ROWS_CREATOR_SUPPORT: readonly EngineeringMapRow[] = [
     domain: D.market,
     url: "https://line-of-action.com/",
     what: t(
-      "인체 크로키를 연습하는 사이트입니다. 보조 앱 문서는 30·60·180초 인터벌 타이머와 동세선(C·S·직선) 안내를 정리했습니다.",
+      "인체 크로키를 연습하는 사이트입니다. 보조 앱 문서는 30, 60, 180초 인터벌 타이머와 동세선(C, S, 직선) 안내를 정리했습니다.",
       "A site for practicing figure drawing. The companion-apps document noted its 30, 60 and 180 second interval timers and line-of-action (C, S, straight) guidance.",
     ),
     learned: t(
-      "배움: 인터벌 크로키 타이머 모달과 동세선 안내, 아이레벨·로우앵글·하이앵글·더치 앵글의 네 가지 투시 가이드.",
+      "배움: 인터벌 크로키 타이머 모달과 동세선 안내, 아이레벨, 로우앵글, 하이앵글, 더치 앵글의 네 가지 투시 가이드.",
       "Learned: an interval croquis timer modal with line-of-action guidance and four perspective guides (eye level, low angle, high angle, Dutch angle).",
     ),
     overlap: t("크로키·투시 가이드(webtoon-croquis-pose-guide).", "The croquis and perspective guide (webtoon-croquis-pose-guide)."),
@@ -401,7 +401,7 @@ export const COMPETITOR_ROWS_CREATOR_SUPPORT: readonly EngineeringMapRow[] = [
       "A deadline helper from Acon3D, per the companion-apps document. It records time per six production stages and shows a Pomodoro focus timer and a deadline countdown.",
     ),
     learned: t(
-      "배움: 콘티·데생·선화·밑색·배경·식자의 공정별 누적 시간과 25/5·50/10·15/3 포모도로 프리셋. 코드 머리말도 이 도구를 벤치마크로 적음.",
+      "배움: 콘티, 데생, 선화, 밑색, 배경, 식자의 공정별 누적 시간과 25/5, 50/10, 15/3 포모도로 프리셋. 코드 머리말도 이 도구를 벤치마크로 적음.",
       "Learned: cumulative time per stage (storyboard, rough, ink, base color, background, lettering) and Pomodoro presets of 25/5, 50/10 and 15/3. The code header also names it as a benchmark.",
     ),
     overlap: t("공정별 마감 타이머(webtoon-focus-timer).", "The per-stage deadline timer (webtoon-focus-timer)."),
@@ -420,7 +420,7 @@ export const COMPETITOR_ROWS_CREATOR_SUPPORT: readonly EngineeringMapRow[] = [
       "A source of comic lettering fonts and the public 'Comic Book Grammar & Tradition' conventions. The localization document lists it as a public source.",
     ),
     learned: t(
-      "배움: 가로 막대 I는 ‘I’와 약어에만, 끼어듦은 이중 대시, 여운은 세 점 말줄임표, 생각·무전·외국어·속삭임은 이탤릭 같은 관례를 문체 린터 규칙에 반영. 외국어 꺾쇠 관례는 예외로 풀 수 있음.",
+      "배움: 가로 막대 I는 ‘I’와 약어에만, 끼어듦은 이중 대시, 여운은 세 점 말줄임표, 생각, 무전, 외국어, 속삭임은 이탤릭 같은 관례를 문체 린터 규칙에 반영. 외국어 꺾쇠 관례는 예외로 풀 수 있음.",
       "Learned: conventions such as crossbar-I only for 'I' and abbreviations, a double dash for interruption, a three-dot ellipsis for trailing off, and italics for thought, radio, foreign speech and whispers feed the style linter. The foreign-speech bracket convention can be allowed as an exception.",
     ),
     overlap: t("영문 대사 문체 린터(studio-localization-style-lint).", "The English dialogue style linter (studio-localization-style-lint)."),

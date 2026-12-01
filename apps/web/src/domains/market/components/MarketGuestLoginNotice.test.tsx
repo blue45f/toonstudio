@@ -79,7 +79,7 @@ describe("MarketGuestLoginNotice", () => {
     renderNotice(CHECKING, { id: MARKET_GUEST_LOGIN_NOTICE_ID });
 
     expect(screen.getByRole("status").textContent).toContain("로그인 상태를 확인하고 있어요");
-    expect(screen.queryByText("이 에셋을 받으려면 로그인이 필요해요")).toBeNull();
+    expect(screen.queryByText("이 소재를 받으려면 로그인이 필요해요")).toBeNull();
     expect(screen.queryByRole("button", { name: "로그인하고 계속" })).toBeNull();
   });
 
@@ -91,7 +91,7 @@ describe("MarketGuestLoginNotice", () => {
 
       const notice = document.querySelector('[data-market-guest-login-notice="guest"]');
       expect(notice?.id).toBe(MARKET_GUEST_LOGIN_NOTICE_ID);
-      expect(screen.getByText("이 에셋을 받으려면 로그인이 필요해요")).toBeTruthy();
+      expect(screen.getByText("이 소재를 받으려면 로그인이 필요해요")).toBeTruthy();
       expect(screen.getByText(/로그인한 계정에 보관돼요/)).toBeTruthy();
 
       fireEvent.click(screen.getByRole("button", { name: "로그인하고 계속" }));

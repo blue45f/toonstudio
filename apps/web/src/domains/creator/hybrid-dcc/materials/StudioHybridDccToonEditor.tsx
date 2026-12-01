@@ -12,7 +12,7 @@ export function StudioHybridDccToonEditor({ model }: { readonly model: StudioHyb
   return <section ref={model.sectionRef} aria-labelledby={`${id}-title`} className="mt-3 min-w-0 space-y-3 rounded-xl border border-line bg-panel p-3"
     data-studio-hybrid-dcc-toon-editor="true" data-previewing={Boolean(model.preview) || undefined}>
     <h3 id={`${id}-title`} className="text-sm font-semibold text-fg">{bt("툰 재질 편집", "Toon material editing")}</h3>
-    <p id={`${id}-help`} className="text-xs leading-relaxed text-fg-2">{bt("밝은 면과 그림자의 색·경계, 외곽선을 조절합니다. 적용 전 변경은 미리보기이며 작업파일에 저장되지 않습니다.", "Adjust lit and shaded colors, the shading boundary and outlines. Changes remain an unsaved preview until applied.")}</p>
+    <p id={`${id}-help`} className="text-xs leading-relaxed text-fg-2">{bt("밝은 면과 그림자의 색·경계, 외곽선을 조절해요. 적용 전 변경은 미리보기이며 작업파일에 저장되지 않아요.", "Adjust lit and shaded colors, the shading boundary and outlines. Changes remain an unsaved preview until applied.")}</p>
     <form className="min-w-0 space-y-4" onSubmit={(event) => { event.preventDefault(); model.apply(); }}>
       <fieldset disabled={model.locked} className="min-w-0 space-y-4">
         <legend className="sr-only">{bt("툰 재질 설정", "Toon material settings")}</legend>

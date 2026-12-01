@@ -333,7 +333,7 @@ describe("결과 그룹과 카드", () => {
     renderPanel();
     await searchAndWait("비 오는 골목 야경");
     const texts = (await screen.findAllByRole("alert")).map((node) => node.textContent ?? "");
-    expect(texts.some((text) => text.includes("요청이 많습니다. 1분 뒤에 다시 시도하세요."))).toBe(true);
+    expect(texts.some((text) => text.includes("요청이 많아요. 1분 뒤에 다시 시도하세요."))).toBe(true);
     expect(texts.some((text) => text.includes("응답의 형식을 확인하지 못했어요"))).toBe(true);
 
     request.mockReset().mockRejectedValue(new TypeError("offline"));
@@ -545,7 +545,7 @@ describe("행동: 장면 보드 · 스튜디오 · 브리프 · 마켓 · 내 �
     renderPanel();
     await searchAndWait("저작권 걱정 없는 학교 배경");
     const group = screen.getByRole("heading", { name: "마켓 리소스", level: 3 }).closest("section")!;
-    expect(group.textContent).toContain("2D 에셋");
+    expect(group.textContent).toContain("2D 소재");
     expect(group.textContent).toContain("CC0 1.0");
     expect(group.textContent).toContain("#학교");
     expect(within(group).getByRole("link", { name: "마켓에서 찾기 →" }).getAttribute("href")).toContain("/market/browse?");

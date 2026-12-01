@@ -28,7 +28,7 @@ export interface SpaceCoworkPeer {
 const ACTIONS: readonly { readonly id: SpaceCoworkAction; readonly icon: typeof MessageCircle; readonly ko: string; readonly en: string; readonly noteKo: string; readonly noteEn: string }[] = [
   {
     id: "talk", icon: MessageCircle, ko: "대화하며 같이 작업", en: "Talk while working",
-    noteKo: "수락하면 근처 대화방(채팅·통화)이 열려요. 마이크·카메라·화면 공유는 직접 켜요.",
+    noteKo: "수락하면 근처 대화방(채팅·통화)이 열려요. 마이크, 카메라, 화면 공유는 직접 켜요.",
     noteEn: "Once accepted, a nearby chat and call opens. You turn on mic, camera or screen share yourself.",
   },
   {

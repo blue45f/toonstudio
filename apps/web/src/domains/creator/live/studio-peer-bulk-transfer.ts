@@ -165,7 +165,7 @@ function decodeBase64(value: string): Uint8Array | null {
 
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
   const subtle = globalThis.crypto?.subtle;
-  if (!subtle) throw new Error("이 브라우저는 SHA-256 검증을 지원하지 않습니다.");
+  if (!subtle) throw new Error("이 브라우저는 SHA-256 검증을 지원하지 않아요.");
   const exact = new Uint8Array(bytes.byteLength);
   exact.set(bytes);
   const digest = await subtle.digest("SHA-256", exact);
@@ -177,7 +177,7 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
 function defaultTransferId(): string {
   const value = globalThis.crypto?.randomUUID?.();
   if (!value || !ID_PATTERN.test(value)) {
-    throw new Error("P2P 전송 식별자를 안전하게 생성할 수 없습니다.");
+    throw new Error("P2P 전송 식별자를 안전하게 생성할 수 없어요.");
   }
   return value;
 }
@@ -340,24 +340,24 @@ export class StudioPeerBulkTransfer implements StudioPeerBulkTransferPort {
     targetSessionId: string,
     input: StudioPeerBulkSendInput,
   ): Promise<StudioPeerBulkTransferReceipt> {
-    if (this.closed) throw new Error("P2P 전송 채널이 종료되었습니다.");
+    if (this.closed) throw new Error("P2P 전송 채널이 종료됐어요.");
     if (!this.fabric.getPeers("bulk-transfer-v1").some(
       (peer) => peer.sessionId === targetSessionId,
-    )) throw new Error("상대 기기가 P2P 대용량 전송을 지원하지 않습니다.");
+    )) throw new Error("상대 기기가 P2P 대용량 전송을 지원하지 않아요.");
     if (!BULK_KIND_SET.has(input.kind)
       || typeof input.name !== "string" || input.name.length < 1 || input.name.length > 240
       || typeof input.mimeType !== "string" || !MIME_PATTERN.test(input.mimeType)
       || !(input.bytes instanceof Uint8Array) || input.bytes.byteLength < 1
       || input.bytes.byteLength > STUDIO_PEER_BULK_MAX_BYTES
       || !validMetadata(input.metadata ?? {})) {
-      throw new TypeError("P2P 전송 입력이 안전 한도를 벗어났습니다.");
+      throw new TypeError("P2P 전송 입력이 안전 한도를 벗어났어요.");
     }
     const bytes = new Uint8Array(input.bytes.byteLength);
     bytes.set(input.bytes);
     const sha256 = await sha256Hex(bytes);
     const transferId = this.makeId();
     if (!ID_PATTERN.test(transferId) || this.outgoing.has(transferId)) {
-      throw new Error("P2P 전송 식별자가 올바르지 않거나 중복되었습니다.");
+      throw new Error("P2P 전송 식별자가 올바르지 않거나 중복됐어요.");
     }
     const offer: StudioPeerBulkOffer = {
       transferId,
@@ -371,7 +371,7 @@ export class StudioPeerBulkTransfer implements StudioPeerBulkTransferPort {
       metadata: Object.freeze({ ...(input.metadata ?? {}) }),
     };
     if (!parseOffer(offer as unknown as Record<string, unknown>)) {
-      throw new TypeError("P2P 전송 제안이 안전 계약을 통과하지 못했습니다.");
+      throw new TypeError("P2P 전송 제안이 안전 계약을 통과하지 못했어요.");
     }
     return new Promise((resolve, reject) => {
       const transfer: OutgoingTransfer = {
@@ -388,17 +388,17 @@ export class StudioPeerBulkTransfer implements StudioPeerBulkTransferPort {
         pumpTimer: null,
       };
       transfer.timer = this.schedule(
-        () => this.failOutgoing(transferId, "P2P 전송 시간이 초과되었습니다.", true),
+        () => this.failOutgoing(transferId, "P2P 전송 시간이 초과됐어요.", true),
         this.transferTimeoutMs,
       );
       this.outgoing.set(transferId, transfer);
       if (!this.sendMessage(targetSessionId, { type: "offer", ...offer })) {
-        this.failOutgoing(transferId, "P2P 전송 제안을 전달하지 못했습니다.", false);
+        this.failOutgoing(transferId, "P2P 전송 제안을 전달하지 못했어요.", false);
       }
     });
   }
 
-  cancel(transferId: string, reason = "사용자가 P2P 전송을 취소했습니다."): boolean {
+  cancel(transferId: string, reason = "사용자가 P2P 전송을 취소했어요."): boolean {
     if (!this.outgoing.has(transferId)) return false;
     this.failOutgoing(transferId, reason, true);
     return true;
@@ -410,14 +410,14 @@ export class StudioPeerBulkTransfer implements StudioPeerBulkTransferPort {
     this.unsubscribe?.();
     this.unsubscribe = null;
     for (const transferId of [...this.outgoing.keys()]) {
-      this.failOutgoing(transferId, "P2P 전송 채널이 종료되었습니다.", false);
+      this.failOutgoing(transferId, "P2P 전송 채널이 종료됐어요.", false);
     }
     for (const [key, transfer] of this.incoming) {
       this.cancelSchedule(transfer.timer);
       this.sendMessage(transfer.sender.sessionId, {
         type: "cancel",
         transferId: transfer.offer.transferId,
-        reason: "P2P 전송 채널이 종료되었습니다.",
+        reason: "P2P 전송 채널이 종료됐어요.",
       });
       this.incoming.delete(key);
     }
@@ -486,7 +486,7 @@ export class StudioPeerBulkTransfer implements StudioPeerBulkTransferPort {
       this.sendMessage(sender.sessionId, {
         type: "reject",
         transferId: offer.transferId,
-        reason: "수신 허용 크기를 초과했습니다.",
+        reason: "수신 허용 크기를 초과했어요.",
       });
       return;
     }
@@ -504,7 +504,7 @@ export class StudioPeerBulkTransfer implements StudioPeerBulkTransferPort {
       this.sendMessage(sender.sessionId, {
         type: "reject",
         transferId: offer.transferId,
-        reason: "상대 기기가 P2P 전송을 거절했습니다.",
+        reason: "상대 기기가 P2P 전송을 거절했어요.",
       });
       return;
     }
@@ -516,12 +516,12 @@ export class StudioPeerBulkTransfer implements StudioPeerBulkTransferPort {
       timer: 0,
     };
     transfer.timer = this.schedule(
-      () => this.failIncoming(key, "P2P 수신 시간이 초과되었습니다.", true),
+      () => this.failIncoming(key, "P2P 수신 시간이 초과됐어요.", true),
       this.transferTimeoutMs,
     );
     this.incoming.set(key, transfer);
     if (!this.sendMessage(sender.sessionId, { type: "accept", transferId: offer.transferId })) {
-      this.failIncoming(key, "P2P 수신 승인을 전달하지 못했습니다.", false);
+      this.failIncoming(key, "P2P 수신 승인을 전달하지 못했어요.", false);
     }
   }
 
@@ -559,13 +559,13 @@ export class StudioPeerBulkTransfer implements StudioPeerBulkTransferPort {
       ? transfer.offer.byteLength - message.index * transfer.offer.chunkSize
       : transfer.offer.chunkSize;
     if (!decoded || decoded.byteLength !== expectedLength) {
-      this.failIncoming(key, "P2P 청크 크기 또는 인코딩이 올바르지 않습니다.", true);
+      this.failIncoming(key, "P2P 청크 크기 또는 인코딩이 올바르지 않아요.", true);
       return;
     }
     const existing = transfer.chunks[message.index];
     if (existing) {
       if (!existing.every((value, index) => value === decoded[index])) {
-        this.failIncoming(key, "동일한 P2P 청크가 다른 바이트로 재전송되었습니다.", true);
+        this.failIncoming(key, "동일한 P2P 청크가 다른 바이트로 재전송됐어요.", true);
         return;
       }
     } else {
@@ -573,7 +573,7 @@ export class StudioPeerBulkTransfer implements StudioPeerBulkTransferPort {
       transfer.receivedBytes += decoded.byteLength;
     }
     if (transfer.receivedBytes > transfer.offer.byteLength) {
-      this.failIncoming(key, "P2P 수신 바이트가 선언 크기를 초과했습니다.", true);
+      this.failIncoming(key, "P2P 수신 바이트가 선언 크기를 초과했어요.", true);
       return;
     }
     this.touchIncoming(key, transfer);
@@ -621,7 +621,7 @@ export class StudioPeerBulkTransfer implements StudioPeerBulkTransferPort {
     if (declaredSha256 !== transfer.offer.sha256
       || transfer.receivedBytes !== transfer.offer.byteLength
       || transfer.chunks.some((chunk) => chunk === null)) {
-      this.failIncoming(key, "P2P 완료 정보가 수신 상태와 일치하지 않습니다.", true);
+      this.failIncoming(key, "P2P 완료 정보가 수신 상태와 일치하지 않아요.", true);
       return;
     }
     this.completing.add(key);
@@ -637,12 +637,12 @@ export class StudioPeerBulkTransfer implements StudioPeerBulkTransferPort {
     let reason: string | undefined;
     try {
       if (await sha256Hex(bytes) !== transfer.offer.sha256) {
-        throw new Error("수신한 P2P 파일의 SHA-256이 일치하지 않습니다.");
+        throw new Error("수신한 P2P 파일의 SHA-256이 일치하지 않아요.");
       }
       await this.onReceive({ sender: transfer.sender, offer: transfer.offer, bytes });
     } catch (error) {
       status = "failed";
-      reason = error instanceof Error ? error.message : frozenStatus6Text("studio.frozenStatus6.peerBulk.receiveFailed", "P2P 수신 처리에 실패했습니다.");
+      reason = error instanceof Error ? error.message : frozenStatus6Text("studio.frozenStatus6.peerBulk.receiveFailed", "P2P 수신 처리에 실패했어요.");
     }
     if (this.closed || this.incoming.get(key) !== transfer) return;
     this.cancelSchedule(transfer.timer);
@@ -672,7 +672,7 @@ export class StudioPeerBulkTransfer implements StudioPeerBulkTransferPort {
     if (message.status === "failed") {
       this.failOutgoing(
         message.transferId,
-        message.reason || "상대 기기가 P2P 수신을 완료하지 못했습니다.",
+        message.reason || "상대 기기가 P2P 수신을 완료하지 못했어요.",
         false,
       );
       return;
@@ -736,7 +736,7 @@ export class StudioPeerBulkTransfer implements StudioPeerBulkTransferPort {
   private touchOutgoing(transferId: string, transfer: OutgoingTransfer): void {
     this.cancelSchedule(transfer.timer);
     transfer.timer = this.schedule(
-      () => this.failOutgoing(transferId, "P2P 전송 시간이 초과되었습니다.", true),
+      () => this.failOutgoing(transferId, "P2P 전송 시간이 초과됐어요.", true),
       this.transferTimeoutMs,
     );
   }
@@ -744,7 +744,7 @@ export class StudioPeerBulkTransfer implements StudioPeerBulkTransferPort {
   private touchIncoming(key: string, transfer: IncomingTransfer): void {
     this.cancelSchedule(transfer.timer);
     transfer.timer = this.schedule(
-      () => this.failIncoming(key, "P2P 수신 시간이 초과되었습니다.", true),
+      () => this.failIncoming(key, "P2P 수신 시간이 초과됐어요.", true),
       this.transferTimeoutMs,
     );
   }

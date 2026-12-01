@@ -59,14 +59,14 @@ function resolveProducerError(
 // ---------------------------------------------------------------------------
 
 registerI18nLocaleEntries("ko", {
-  "studio.producerError.brushLibrary.settingsTooLarge": "브러시 설정이 보존 파일의 크기 한도를 넘었습니다. 원본을 제거하지 않았습니다.",
-  "studio.producerError.brushLibrary.archiveTooLargeWrite": "원본 포함 파일이 가져오기 크기 한도를 넘었습니다. 원본을 제거하지 않았습니다.",
+  "studio.producerError.brushLibrary.settingsTooLarge": "브러시 설정이 보존 파일의 크기 한도를 넘었어요. 원본을 제거하지 않았어요.",
+  "studio.producerError.brushLibrary.archiveTooLargeWrite": "원본 포함 파일이 가져오기 크기 한도를 넘었어요. 원본을 제거하지 않았어요.",
   "studio.producerError.brushLibrary.emptyFile": "빈 파일이에요. 브러시 설정(.json) 파일을 선택해주세요.",
-  "studio.producerError.brushLibrary.archiveTooLarge": "브러시 보존 파일이 허용 크기를 초과했습니다.",
-  "studio.producerError.brushLibrary.archiveBytesTooLarge": "브러시 보존 파일이 허용 크기를 초과했습니다.",
+  "studio.producerError.brushLibrary.archiveTooLarge": "브러시 보존 파일이 허용 크기를 초과했어요.",
+  "studio.producerError.brushLibrary.archiveBytesTooLarge": "브러시 보존 파일이 허용 크기를 초과했어요.",
   "studio.producerError.brushLibrary.readFailed": "브러시 설정 파일을 읽지 못했어요.",
-  "studio.producerError.brushLibrary.unsupportedOrCorrupt": "지원하지 않거나 손상된 브러시 보존 파일입니다.",
-  "studio.producerError.brushLibrary.settingsNotRestorable": "브러시 보존 파일의 설정 형식을 그대로 복원할 수 없습니다.",
+  "studio.producerError.brushLibrary.unsupportedOrCorrupt": "지원하지 않거나 손상된 브러시 보존 파일이에요.",
+  "studio.producerError.brushLibrary.settingsNotRestorable": "브러시 보존 파일의 설정 형식을 그대로 복원할 수 없어요.",
   "studio.producerError.brushLibrary.plainSettingsTooLarge": "일반 브러시 설정은 2MB 이하 파일만 가져올 수 있어요.",
   "studio.producerError.brushLibrary.notJsonFile": "브러시 설정(.json) 파일이 아니에요.",
   "studio.producerError.brushLibrary.engineNotRestorable": "브러시 엔진 설정을 그대로 복원할 수 없어 가져오지 않았어요. 최신 스튜디오에서 다시 시도하거나 원본 브러시를 다시 내보내주세요.",
@@ -103,14 +103,14 @@ const BRUSH_LIBRARY_ERROR_KEYS: Readonly<Record<string, string>> = {
 
 /** 키별 ko 원문 템플릿 — 미등록 로케일·미해석 시 폴백이며 이관 전 원문과 동일하다. */
 const BRUSH_LIBRARY_ERROR_KO: Readonly<Record<string, string>> = {
-  "studio.producerError.brushLibrary.settingsTooLarge": "브러시 설정이 보존 파일의 크기 한도를 넘었습니다. 원본을 제거하지 않았습니다.",
-  "studio.producerError.brushLibrary.archiveTooLargeWrite": "원본 포함 파일이 가져오기 크기 한도를 넘었습니다. 원본을 제거하지 않았습니다.",
+  "studio.producerError.brushLibrary.settingsTooLarge": "브러시 설정이 보존 파일의 크기 한도를 넘었어요. 원본을 제거하지 않았어요.",
+  "studio.producerError.brushLibrary.archiveTooLargeWrite": "원본 포함 파일이 가져오기 크기 한도를 넘었어요. 원본을 제거하지 않았어요.",
   "studio.producerError.brushLibrary.emptyFile": "빈 파일이에요. 브러시 설정(.json) 파일을 선택해주세요.",
-  "studio.producerError.brushLibrary.archiveTooLarge": "브러시 보존 파일이 허용 크기를 초과했습니다.",
-  "studio.producerError.brushLibrary.archiveBytesTooLarge": "브러시 보존 파일이 허용 크기를 초과했습니다.",
+  "studio.producerError.brushLibrary.archiveTooLarge": "브러시 보존 파일이 허용 크기를 초과했어요.",
+  "studio.producerError.brushLibrary.archiveBytesTooLarge": "브러시 보존 파일이 허용 크기를 초과했어요.",
   "studio.producerError.brushLibrary.readFailed": "브러시 설정 파일을 읽지 못했어요.",
-  "studio.producerError.brushLibrary.unsupportedOrCorrupt": "지원하지 않거나 손상된 브러시 보존 파일입니다.",
-  "studio.producerError.brushLibrary.settingsNotRestorable": "브러시 보존 파일의 설정 형식을 그대로 복원할 수 없습니다.",
+  "studio.producerError.brushLibrary.unsupportedOrCorrupt": "지원하지 않거나 손상된 브러시 보존 파일이에요.",
+  "studio.producerError.brushLibrary.settingsNotRestorable": "브러시 보존 파일의 설정 형식을 그대로 복원할 수 없어요.",
   "studio.producerError.brushLibrary.plainSettingsTooLarge": "일반 브러시 설정은 2MB 이하 파일만 가져올 수 있어요.",
   "studio.producerError.brushLibrary.notJsonFile": "브러시 설정(.json) 파일이 아니에요.",
   "studio.producerError.brushLibrary.engineNotRestorable": "브러시 엔진 설정을 그대로 복원할 수 없어 가져오지 않았어요. 최신 스튜디오에서 다시 시도하거나 원본 브러시를 다시 내보내주세요.",
@@ -172,10 +172,10 @@ export function resolveStudioBrushLibraryErrorFromCause(cause: unknown): string 
 // ---------------------------------------------------------------------------
 
 registerI18nLocaleEntries("ko", {
-  "studio.producerError.brushPack.cancelled": "브러시 가져오기가 취소되었습니다.",
-  "studio.producerError.brushPack.sourceTooLarge": "브러시 원본이 비어 있거나 8MiB 크기 한도를 넘었습니다.",
+  "studio.producerError.brushPack.cancelled": "브러시 가져오기가 취소됐어요.",
+  "studio.producerError.brushPack.sourceTooLarge": "브러시 원본이 비어 있거나 8MiB 크기 한도를 넘었어요.",
   "studio.producerError.brushPack.fileTooLarge": "브러시 파일이 너무 커요. {maxMb}MB 이하 파일만 가져올 수 있어요.",
-  "studio.producerError.brushPack.jsonTooLarge": "브러시 보존 파일이 허용 크기를 초과했습니다.",
+  "studio.producerError.brushPack.jsonTooLarge": "브러시 보존 파일이 허용 크기를 초과했어요.",
   "studio.producerError.brushPack.bundleReadFailed": "Krita 브러시 번들(.bundle)을 읽지 못했어요.{detail}",
   "studio.producerError.brushPack.cspReadFailed": "Clip Studio {kind} 파일을 읽지 못했어요.{detail}",
   "studio.producerError.brushPack.mybReadFailed": "libmypaint 브러시(.myb)를 읽지 못했어요.{detail}",
@@ -209,10 +209,10 @@ const BRUSH_PACK_ERROR_KEYS: Readonly<Record<StudioBrushPackErrorCode, string>> 
 
 /** 코드별 ko 원문 템플릿 — 미등록 로케일·미해석 시 폴백이며 이관 전 원문과 동일하다. */
 const BRUSH_PACK_ERROR_KO: Readonly<Record<StudioBrushPackErrorCode, string>> = {
-  cancelled: "브러시 가져오기가 취소되었습니다.",
-  sourceTooLarge: "브러시 원본이 비어 있거나 8MiB 크기 한도를 넘었습니다.",
+  cancelled: "브러시 가져오기가 취소됐어요.",
+  sourceTooLarge: "브러시 원본이 비어 있거나 8MiB 크기 한도를 넘었어요.",
   fileTooLarge: "브러시 파일이 너무 커요. {maxMb}MB 이하 파일만 가져올 수 있어요.",
-  jsonTooLarge: "브러시 보존 파일이 허용 크기를 초과했습니다.",
+  jsonTooLarge: "브러시 보존 파일이 허용 크기를 초과했어요.",
   bundleReadFailed: "Krita 브러시 번들(.bundle)을 읽지 못했어요.{detail}",
   cspReadFailed: "Clip Studio {kind} 파일을 읽지 못했어요.{detail}",
   mybReadFailed: "libmypaint 브러시(.myb)를 읽지 못했어요.{detail}",

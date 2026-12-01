@@ -118,7 +118,7 @@ describe("CharacterShaperOutputDock cooperative progress", () => {
     act(() => state.input.onProgress?.({ pass: "line-inner", phase: "derive", completed: 1, total: 1 }));
     expect(screen.getByRole("status").textContent).toBe(before);
     await rejectCancelled(state);
-    expect(screen.getByRole("status").textContent).toContain("내보내기를 취소했습니다.");
+    expect(screen.getByRole("status").textContent).toContain("내보내기를 취소했어요.");
     expect(state.operation.current).toBeNull();
     expect(HTMLAnchorElement.prototype.click).not.toHaveBeenCalled();
   });

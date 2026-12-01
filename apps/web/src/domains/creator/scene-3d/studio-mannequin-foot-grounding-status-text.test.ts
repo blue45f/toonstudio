@@ -39,7 +39,7 @@ describe("describeStudioMannequinFootGroundingResult", () => {
     const result = groundStudioMannequinPose(poseWithPelvisY(-0.05), spec);
     expect(result.applied).toBe(true);
     expect(describeStudioMannequinFootGroundingResult(result)).toBe(
-      "자동 접지: 발바닥 밀착을 위해 골반을 5.0cm 올렸어요",
+      "자동 접지: 발바닥이 바닥에 닿도록 골반을 5.0cm 올렸어요",
     );
   });
 
@@ -93,7 +93,7 @@ describe("describeStudioMannequinFootGroundingResult", () => {
   it("무릎·바닥·공중 자세는 전신 접촉 분류로 알려 준다", () => {
     const presetResult = (id: string) => {
       const preset = STUDIO_MANNEQUIN_POSE_PRESETS.find((entry) => entry.id === id);
-      if (!preset) throw new Error(`${id} 프리셋을 찾지 못했습니다.`);
+      if (!preset) throw new Error(`${id} 프리셋을 찾지 못했어요.`);
       return groundStudioMannequinPose(
         groundStudioMannequinPresetPoseForBody(preset.pose, undefined, preset.ground),
         spec,

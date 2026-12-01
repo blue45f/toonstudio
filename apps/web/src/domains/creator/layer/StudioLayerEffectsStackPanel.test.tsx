@@ -18,7 +18,7 @@ describe("StudioLayerEffectsStackPanel", () => {
     const onChange = vi.fn();
     render(<StudioLayerEffectsStackPanel stack={{ effects: [] }} onChange={onChange} />);
 
-    expect(screen.getByText(/적용된 레이어 효과가 없습니다/u)).not.toBeNull();
+    expect(screen.getByText(/적용된 레이어 효과가 없어요/u)).not.toBeNull();
   });
 
   it("adds new effect when clicking add buttons", () => {

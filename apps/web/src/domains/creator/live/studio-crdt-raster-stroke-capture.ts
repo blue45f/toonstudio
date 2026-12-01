@@ -79,17 +79,17 @@ export function planStudioRasterStrokeCapture(input: {
   readonly documentHeight: number;
 }): StudioRasterStrokeCapturePlan {
   if (!positiveSafeInteger(input.documentWidth) || !positiveSafeInteger(input.documentHeight)) {
-    fail("invalid-document", "래스터 획 문서 크기가 올바르지 않습니다.");
+    fail("invalid-document", "래스터 획 문서 크기가 올바르지 않아요.");
   }
   const planned = planStudioGpuDabs([input.stroke]);
   if (!planned.complete || planned.dabs.some((dab) => !finiteDab(dab))) {
-    fail("invalid-stroke", "래스터 획이 WebGPU 브러시 안전 한도를 벗어났습니다.");
+    fail("invalid-stroke", "래스터 획이 WebGPU 브러시 안전 한도를 벗어났어요.");
   }
   // A linear-full pressure-zero dab is a valid semantic sample with exactly zero coverage. It is
   // retained by the shared planner as an interpolation anchor but must not allocate a pixel patch.
   const coverageDabs = planned.dabs.filter((dab) => dab.radius > 0 && dab.alpha > 0);
   if (coverageDabs.length === 0) {
-    fail("empty-stroke", "픽셀을 만드는 브러시 샘플이 없습니다.");
+    fail("empty-stroke", "픽셀을 만드는 브러시 샘플이 없어요.");
   }
 
   let left = Number.POSITIVE_INFINITY;
@@ -109,13 +109,13 @@ export function planStudioRasterStrokeCapture(input: {
   const width = maxX - x;
   const height = maxY - y;
   if (width <= 0 || height <= 0) {
-    fail("empty-stroke", "획이 문서 경계와 교차하지 않습니다.");
+    fail("empty-stroke", "획이 문서 경계와 교차하지 않아요.");
   }
   if (
     !Number.isSafeInteger(width * height)
     || width * height > STUDIO_RASTER_STROKE_CAPTURE_MAX_PIXELS
   ) {
-    fail("capture-too-large", "한 번의 래스터 획 캡처가 16MP 안전 한도를 초과했습니다.");
+    fail("capture-too-large", "한 번의 래스터 획 캡처가 16MP 안전 한도를 초과했어요.");
   }
   return {
     bounds: { x, y, width, height },
@@ -130,7 +130,7 @@ export function createBrowserStudioRasterStrokeCanvas(
 ): StudioRasterStrokeCaptureCanvas {
   if (typeof OffscreenCanvas !== "undefined") return new OffscreenCanvas(width, height);
   if (typeof document === "undefined") {
-    fail("canvas-unavailable", "이 브라우저에서는 래스터 획 캔버스를 만들 수 없습니다.");
+    fail("canvas-unavailable", "이 브라우저에서는 래스터 획 캔버스를 만들 수 없어요.");
   }
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -160,7 +160,7 @@ export function captureStudioRasterStroke(
     | CanvasRenderingContext2D
     | OffscreenCanvasRenderingContext2D
     | null;
-  if (!context) fail("canvas-unavailable", "래스터 획 2D 컨텍스트를 만들 수 없습니다.");
+  if (!context) fail("canvas-unavailable", "래스터 획 2D 컨텍스트를 만들 수 없어요.");
 
   context.save();
   context.setTransform(1, 0, 0, 1, -plan.bounds.x, -plan.bounds.y);
@@ -184,11 +184,11 @@ export function captureStudioRasterStroke(
       plan.bounds.height
     );
     if (imageData.data.byteLength !== plan.bounds.width * plan.bounds.height * 4) {
-      fail("readback-failed", "래스터 획 픽셀 길이가 캡처 영역과 일치하지 않습니다.");
+      fail("readback-failed", "래스터 획 픽셀 길이가 캡처 영역과 일치하지 않아요.");
     }
     return { ...plan, pixels: Uint8ClampedArray.from(imageData.data) };
   } catch (error) {
     if (error instanceof StudioRasterStrokeCaptureError) throw error;
-    fail("readback-failed", "래스터 획 픽셀을 읽지 못했습니다.");
+    fail("readback-failed", "래스터 획 픽셀을 읽지 못했어요.");
   }
 }

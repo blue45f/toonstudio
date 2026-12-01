@@ -848,7 +848,7 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
         const dialog = filterDialog(page);
         await dialog.waitFor({ state: "visible", timeout: 45_000 });
         result.openMs = Date.now() - openedAt;
-        await dialog.getByText(/비파괴 필터로 적용합니다/).waitFor({ state: "visible" });
+        await dialog.getByText(/비파괴 필터로 적용해요/).waitFor({ state: "visible" });
         await nudgeFirstParameterSlider(page, dialog);
         // 창은 지원되는 이미지 대상으로 정상 연결 상태에서 연다. 적용 직전에 연결이
         // 끊기는 경합을 실제로 재현하여 미리보기와 별개인 저장 권한 경계를 검증한다.
@@ -1197,7 +1197,7 @@ async function main(runtime?: AuthenticatedRuntime): Promise<void> {
         await dialog.waitFor({ state: "visible", timeout: 45_000 });
         result.openMs = Date.now() - openStartedAt;
         result.target = (await dialog
-          .getByText(/비파괴 필터로 적용합니다|합성 레이어로 만들고/)
+          .getByText(/비파괴 필터로 적용해요|합성 레이어로 만들고/)
           .first()
           .textContent()
           .catch(() => null))

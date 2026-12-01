@@ -155,10 +155,10 @@ export function StudioOnnxAnimeStylePanel({
     >
       <div className="flex items-center gap-1.5 text-sm font-bold text-fg">
         <Palette size={14} className="text-accent" aria-hidden />
-        {T("애니풍 변환")} <StudioAiConnectionBadge kind="local" detail="기기 변환은 로컬 ONNX로 실행됩니다. 클라우드 변환 버튼은 개인 키가 있을 때만 활성화됩니다." /></div>
+        {T("애니풍 변환")} <StudioAiConnectionBadge kind="local" detail="기기 변환은 로컬 ONNX로 실행돼요. 클라우드 변환 버튼은 개인 키가 있을 때만 활성화돼요." /></div>
 
       <p className="text-[0.68rem] leading-relaxed text-fg-2">
-        {T("사진·스케치·컷을 애니메이션 화풍으로 바꿔요. 기기에서 바로 변환하면 원본이 밖으로 나가지 않아요.")}
+        {T("사진, 스케치, 컷을 애니메이션 화풍으로 바꿔요. 기기에서 바로 변환하면 원본이 밖으로 나가지 않아요.")}
       </p>
 
       {previewSrc && (
@@ -255,7 +255,7 @@ export function StudioOnnxAnimeStylePanel({
 
       {purpose !== "episode" && (
         <p className="text-[0.66rem] leading-relaxed text-fg-3">
-          {T("기기 변환은 본편용만 돼요. SD·피규어·스케치 용도는 아래 AI 변환으로 해주세요.")}
+          {T("기기 변환은 본편용만 돼요. SD, 피규어, 스케치 용도는 아래 AI 변환으로 해주세요.")}
         </p>
       )}
 
@@ -296,7 +296,7 @@ export function StudioOnnxAnimeStylePanel({
       </div>
       {!cloudConfigured && (
         <p className="text-[0.66rem] leading-relaxed text-fg-3">
-          {T("AI 고화질 변환은 API 키를 등록하면 쓸 수 있어요. 키가 없어도 위 기기 변환은 그대로 됩니다.")}
+          {T("AI 고화질 변환은 API 키를 등록하면 쓸 수 있어요. 키가 없어도 위 기기 변환은 그대로 돼요.")}
         </p>
       )}
 

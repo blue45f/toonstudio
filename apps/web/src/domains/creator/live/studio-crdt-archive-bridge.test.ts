@@ -72,7 +72,7 @@ describe("보관 획의 메타데이터 쓰기·표시 경계", () => {
     try { studioCrdtStrokeToDrawElement(source); }
     catch (cause) {
       expect(cause).toMatchObject({ code: "legacy-pigment-archive-invalid", message: "legacy-pigment-archive-invalid" });
-      expect(resolveStudioCrdtPageBridgeErrorFromCause(cause)).toBe("외부 혼색 원본의 보관 출처가 올바르지 않습니다. 원본 보관본을 다시 확인해 주세요.");
+      expect(resolveStudioCrdtPageBridgeErrorFromCause(cause)).toBe("외부 혼색 원본의 보관 출처가 올바르지 않아요. 원본 보관본을 다시 확인해 주세요.");
     }
     expect(source).toEqual(before);
   });

@@ -350,7 +350,7 @@ export function releaseNotificationForTitle(
     scheduledTitleName: title.title,
     category: "release",
     title: engagementStatusText("engagement.status.release.scheduledTitle", { title: title.title }, "{title} 오늘 연재 예정"),
-    body: engagementStatusText("engagement.status.release.scheduledBody", "등록된 연재 요일 메타데이터 기준입니다. 새 회차 공개 여부는 제공 플랫폼에서 확인해 주세요."),
+    body: engagementStatusText("engagement.status.release.scheduledBody", "등록된 연재 요일 메타데이터 기준이에요. 새 회차 공개 여부는 제공 플랫폼에서 확인해 주세요."),
     href: `/title/${encodeURIComponent(title.slug)}`,
     createdAt: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 8).toISOString(),
     readAt: null,
@@ -391,7 +391,7 @@ export function notificationDisplayText(notification: EngagementNotification): P
   if (titleName === undefined) return notification;
   return {
     title: engagementStatusText("engagement.status.release.scheduledTitle", { title: titleName }, "{title} 오늘 연재 예정"),
-    body: engagementStatusText("engagement.status.release.scheduledBody", "등록된 연재 요일 메타데이터 기준입니다. 새 회차 공개 여부는 제공 플랫폼에서 확인해 주세요."),
+    body: engagementStatusText("engagement.status.release.scheduledBody", "등록된 연재 요일 메타데이터 기준이에요. 새 회차 공개 여부는 제공 플랫폼에서 확인해 주세요."),
   };
 }
 

@@ -41,8 +41,8 @@ const BACKEND_LABELS: Readonly<Record<StudioBg3dEngineBackend, string>> = Object
 });
 
 const PREFERENCE_HINTS: Readonly<Record<StudioBg3dEnginePreference, string>> = Object.freeze({
-  webgpu: "차세대 엔진을 명시적으로 사용합니다. 실패해도 다른 엔진으로 바뀌지 않습니다.",
-  webgl2: "독립된 WebGL2 엔진을 명시적으로 사용합니다.",
+  webgpu: "차세대 엔진을 명시적으로 사용해요. 실패해도 다른 엔진으로 바뀌지 않아요.",
+  webgl2: "독립된 WebGL2 엔진을 명시적으로 사용해요.",
 });
 
 /**
@@ -77,9 +77,9 @@ export function StudioBg3dEnginePanel({
   const selectionUnavailable = !probing && plan.status !== "available";
   const initializingRenderer = !probing && plan.status === "available" && !rendererReady;
   const statusText = probing
-    ? "이 기기에서 쓸 수 있는 3D 엔진을 확인하고 있습니다."
+    ? "이 기기에서 쓸 수 있는 3D 엔진을 확인하고 있어요."
     : initializingRenderer
-      ? `${activeLabel} 렌더러와 장면을 초기화하고 있습니다.`
+      ? `${activeLabel} 렌더러와 장면을 초기화하고 있어요.`
       : (deviceLostMessage ?? plan.notice);
   const activeStatusLabel = probing
     ? t("studio.bg3dPanelStatus.engine.checking", "확인 중")
@@ -128,12 +128,12 @@ export function StudioBg3dEnginePanel({
               </span>
             </div>
             <p className="mt-1 text-[0.72rem] leading-relaxed text-fg-3">
-              WebGPU와 WebGL2는 서로 독립된 엔진입니다. 선택한 엔진을 사용할 수 없으면
-              뷰포트를 열지 않으며, 다른 엔진은 여기서 직접 선택해야 합니다.
-              {inApp.isInApp ? ` 지금은 ${inApp.label}에서 열려 있습니다.` : ""}
+              WebGPU와 WebGL2는 서로 독립된 엔진이에요. 선택한 엔진을 사용할 수 없으면
+              뷰포트를 열지 않으며, 다른 엔진은 여기서 직접 선택해야 해요.
+              {inApp.isInApp ? ` 지금은 ${inApp.label}에서 열려 있어요.` : ""}
             </p>
             <p className="mt-1 text-[0.72rem] leading-relaxed text-fg-3">
-              {t("studio.bg3d.engine.browserSupport", "고급 3D 작업은 최신 Chrome을 권장합니다. Safari의 지원 범위는 기능별 품질·성능 검증 후 안내합니다.")}
+              {t("studio.bg3d.engine.browserSupport", "고급 3D 작업은 최신 Chrome을 권장해요. Safari의 지원 범위는 기능별 품질·성능 검증 후 안내해요.")}
             </p>
           </div>
         </div>

@@ -87,7 +87,7 @@ export class StudioCloudflareSequenceProjection {
     const existing = this.recordByWire.get(key);
     if (existing) {
       if (existing.fingerprint !== fingerprint) {
-        throw new Error("Cloudflare 실시간 재생 이벤트가 기존 순서와 다릅니다.");
+        throw new Error("Cloudflare 실시간 재생 이벤트가 기존 순서와 달라요.");
       }
       return { record: existing, duplicate: true };
     }
@@ -137,7 +137,7 @@ export class StudioCloudflareSequenceProjection {
       projectionLocalKey(workload, cursor.serverSequence, cursor.eventId),
     );
     if (!record) {
-      throw new Error("Cloudflare 실시간 재개 위치를 확인할 수 없습니다.");
+      throw new Error("Cloudflare 실시간 재개 위치를 확인할 수 없어요.");
     }
     return Math.max(record.wireSequence, baseline);
   }

@@ -311,7 +311,7 @@ export function diffStudioBg3dPlaceSetStates(
     changes.push({
       kind: "camera",
       nodeId: null,
-      label: "카메라 정본이 달라졌습니다",
+      label: "카메라 정본이 달라졌어요",
       labelEn: "Canonical camera changed",
     });
   }
@@ -319,7 +319,7 @@ export function diffStudioBg3dPlaceSetStates(
     changes.push({
       kind: "lighting",
       nodeId: null,
-      label: "조명 정본이 달라졌습니다",
+      label: "조명 정본이 달라졌어요",
       labelEn: "Canonical lighting changed",
     });
   }
@@ -327,7 +327,7 @@ export function diffStudioBg3dPlaceSetStates(
     changes.push({
       kind: "environment",
       nodeId: null,
-      label: "배경 환경이 달라졌습니다",
+      label: "배경 환경이 달라졌어요",
       labelEn: "Environment asset changed",
     });
   }
@@ -339,7 +339,7 @@ export function diffStudioBg3dPlaceSetStates(
       changes.push({
         kind: "prop-added",
         nodeId: prop.nodeId,
-        label: `소품 '${prop.name}'이(가) 추가됐습니다`,
+        label: `소품 '${prop.name}'이(가) 추가됐어요`,
         labelEn: `Prop '${prop.name}' was added`,
       });
       continue;
@@ -348,7 +348,7 @@ export function diffStudioBg3dPlaceSetStates(
       changes.push({
         kind: "prop-moved",
         nodeId: prop.nodeId,
-        label: `소품 '${prop.name}'의 배치가 달라졌습니다`,
+        label: `소품 '${prop.name}'의 배치가 달라졌어요`,
         labelEn: `Prop '${prop.name}' moved`,
       });
     }
@@ -356,7 +356,7 @@ export function diffStudioBg3dPlaceSetStates(
       changes.push({
         kind: "prop-visibility",
         nodeId: prop.nodeId,
-        label: `소품 '${prop.name}'의 표시 여부가 달라졌습니다`,
+        label: `소품 '${prop.name}'의 표시 여부가 달라졌어요`,
         labelEn: `Prop '${prop.name}' visibility changed`,
       });
     }
@@ -366,7 +366,7 @@ export function diffStudioBg3dPlaceSetStates(
       changes.push({
         kind: "prop-removed",
         nodeId: prop.nodeId,
-        label: `소품 '${prop.name}'이(가) 제거됐습니다`,
+        label: `소품 '${prop.name}'이(가) 제거됐어요`,
         labelEn: `Prop '${prop.name}' was removed`,
       });
     }
@@ -474,7 +474,7 @@ export function buildStudioBg3dPlaceSetImpactNotices(
       toVersion: latest.version,
       usage,
       changes,
-      message: `'${placeSet.placeName}' 세트 정본이 v${usage.appliedVersion}에서 v${latest.version}(으)로 올랐습니다. ${where}은(는) 옛 정본을 쓰고 있습니다.`,
+      message: `'${placeSet.placeName}' 세트 정본이 v${usage.appliedVersion}에서 v${latest.version}(으)로 올랐어요. ${where}은(는) 옛 정본을 쓰고 있어요.`,
       messageEn: `The canonical set for '${placeSet.placeName}' moved from v${usage.appliedVersion} to v${latest.version}. ${where} still uses the older version.`,
     });
   }

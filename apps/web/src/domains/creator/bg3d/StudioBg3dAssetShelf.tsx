@@ -101,7 +101,7 @@ const SHELF_ENTRIES: readonly AssetShelfEntry[] = [
     category: "props",
     specKo: "바닥 스냅",
     specEn: "Floor snap",
-    titleKo: "책상·의자·모니터 세트",
+    titleKo: "책상, 의자, 모니터 세트",
     titleEn: "Desk, Chair & Monitor Kit",
     metaKo: "바닥 충돌 스냅 · 원근 자동 정렬",
     metaEn: "Floor collision snap & perspective align",
@@ -109,11 +109,11 @@ const SHELF_ENTRIES: readonly AssetShelfEntry[] = [
   {
     id: "prop-cafe",
     category: "props",
-    specKo: "선화 최적화",
+    specKo: "선화에 맞춤",
     specEn: "Clean lineart",
     titleKo: "카페 테이블·식기 소품",
     titleEn: "Cafe Table & Tableware Props",
-    metaKo: "외곽선 두께 분리 추출 최적화",
+    metaKo: "외곽선 두께를 따로 뽑기 좋음",
     metaEn: "Optimized for clean contour lineart",
   },
   {
@@ -198,7 +198,7 @@ export function StudioBg3dAssetShelf({
     }
     onInsertAsset?.(entry);
     setShelfNotice(
-      bi(`“${label}” 항목을 현재 3D 장면에 배치했습니다.`, `Placed "${label}" into the active 3D scene.`),
+      bi(`“${label}” 항목을 현재 3D 장면에 배치했어요.`, `Placed "${label}" into the active 3D scene.`),
     );
   };
 
@@ -208,13 +208,13 @@ export function StudioBg3dAssetShelf({
       return;
     }
     setShelfNotice(
-      bi("현재 3D 뷰포트를 2D 컷 레이어로 굽기 준비를 마쳤습니다.", "Prepared current 3D viewport to bake into the 2D cut."),
+      bi("현재 3D 뷰포트를 2D 컷 레이어로 굽기 준비를 마쳤어요.", "Prepared current 3D viewport to bake into the 2D cut."),
     );
   };
 
   return (
     <section
-      aria-label={bi("3D 에셋 쉘프", "3D Asset Shelf")}
+      aria-label={bi("3D 소재 쉘프", "3D Asset Shelf")}
       data-testid="studio-bg3d-asset-shelf"
       className="shrink-0 border-t border-line bg-panel px-3.5 py-3"
     >
@@ -264,7 +264,7 @@ export function StudioBg3dAssetShelf({
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-semibold text-fg">
             <Layers size={14} className="text-accent" aria-hidden="true" />
-            {bi("에셋 쉘프", "Asset Shelf")}
+            {bi("소재 쉘프", "Asset Shelf")}
           </span>
           {SHELF_CATEGORIES.map((item) => (
             <button

@@ -79,7 +79,7 @@ describe("PublishScheduleSeriesSection (게시 명령 센터 예약 발행 배�
     getSeriesMock.mockResolvedValue(series([work({ id: "ep-1" })]));
     render(<PublishScheduleSeriesSection seriesId="series-1" />);
     expect(screen.getByText("예약할 회차를 불러오는 중…")).toBeTruthy();
-    expect(await screen.findByText(/이 브라우저에만 저장됩니다\(localStorage\)/)).toBeTruthy();
+    expect(await screen.findByText(/이 브라우저에만 저장돼요\(localStorage\)/)).toBeTruthy();
     expect(await screen.findByText("다가오는 예약")).toBeTruthy();
     expect(screen.getByText("예약된 발행이 없어요.")).toBeTruthy();
   });

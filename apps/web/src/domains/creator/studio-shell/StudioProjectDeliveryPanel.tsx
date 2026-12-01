@@ -308,7 +308,7 @@ export function StudioProjectDeliveryPanel({
         metadata: localeStates.map((item) => ({
           locale: item.locale,
           title: bt("새 에피소드", "New episode"),
-          description: bt("ToonStudio에서 준비한 에피소드입니다.", "An episode prepared in ToonStudio."),
+          description: bt("ToonStudio에서 준비한 에피소드예요.", "An episode prepared in ToonStudio."),
           author: "ToonStudio Creator",
           contentRating: "general",
           tags: ["toonstudio", "webtoon"],
@@ -428,7 +428,7 @@ export function StudioProjectDeliveryPanel({
             {bt("검사한 결과를 안전하게 전달", "Deliver validated work safely")}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-fg-2">
-            {bt("직접 게시, 업로드 패키지, 수동 게시와 완전한 프로젝트 보관을 같은 흐름에서 준비합니다. 외부 서비스가 연결되지 않으면 완료로 표시하지 않습니다.", "Prepare direct publishing, upload packages, manual delivery and complete project archives in one flow. External work is never marked complete without a configured service.")}
+            {bt("직접 게시, 업로드 패키지, 수동 게시와 완전한 프로젝트 보관을 같은 흐름에서 준비해요. 외부 서비스가 연결되지 않으면 완료로 표시하지 않아요.", "Prepare direct publishing, upload packages, manual delivery and complete project archives in one flow. External work is never marked complete without a configured service.")}
           </p>
         </div>
         <button type="button" onClick={refresh} className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11" })}>
@@ -476,7 +476,7 @@ export function StudioProjectDeliveryPanel({
                   {bt("올릴 곳을 고르고 규격부터 확인", "Choose a destination and check its rules")}
                 </h3>
                 <p className="mt-1 max-w-3xl text-xs leading-5 text-fg-3">
-                  {bt("실제 원고 크기를 플랫폼별 규격표와 비교합니다. 출처가 약한 수치는 원고를 막지 않고 공식 안내 재확인으로 구분합니다.", "Compare real manuscript dimensions with platform rules. Low-confidence values never block delivery and are marked for official re-check.")}
+                  {bt("실제 원고 크기를 플랫폼별 규격표와 비교해요. 출처가 약한 수치는 원고를 막지 않고 공식 안내 재확인으로 구분해요.", "Compare real manuscript dimensions with platform rules. Low-confidence values never block delivery and are marked for official re-check.")}
                 </p>
               </div>
               <span className={cn(
@@ -561,7 +561,7 @@ export function StudioProjectDeliveryPanel({
                       {bt("확인할 웹툰 원고가 없어요", "No webtoon manuscript to validate")}
                     </h4>
                     <p className="mt-2 text-xs leading-5 text-fg-2">
-                      {bt("웹툰 원고를 만들거나 가져온 뒤 실제 크기로 플랫폼 규격을 검사할 수 있습니다. 임의 크기를 대신 넣지 않습니다.", "Create or import a webtoon manuscript to validate its real dimensions. ToonStudio does not substitute invented dimensions.")}
+                      {bt("웹툰 원고를 만들거나 가져온 뒤 실제 크기로 플랫폼 규격을 검사할 수 있어요. 임의 크기를 대신 넣지 않아요.", "Create or import a webtoon manuscript to validate its real dimensions. ToonStudio does not substitute invented dimensions.")}
                     </p>
                     <Link
                       href="/studio/new?kind=webtoon&template=webtoon-vertical"
@@ -577,7 +577,7 @@ export function StudioProjectDeliveryPanel({
                       {bt("원고 크기 정보가 필요해요", "Manuscript dimensions are required")}
                     </h4>
                     <p className="mt-2 text-xs leading-5 text-fg-2">
-                      {bt("이 문서에는 가로·세로 크기가 기록되지 않아 규격 적합 여부를 계산하지 않았습니다. 편집기에서 원고 크기를 확인한 뒤 다시 계산하세요.", "This document has no recorded width or height, so no compatibility result was inferred. Confirm the canvas size in the editor and recalculate.")}
+                      {bt("이 문서에는 가로·세로 크기가 기록되지 않아 규격 적합 여부를 계산하지 않았어요. 편집기에서 원고 크기를 확인한 뒤 다시 계산하세요.", "This document has no recorded width or height, so no compatibility result was inferred. Confirm the canvas size in the editor and recalculate.")}
                     </p>
                     <Link
                       href={`/studio/p/${encodeURIComponent(projectId)}/d/${encodeURIComponent(selectedDocument.id)}?workspace=${encodeURIComponent(selectedDocument.defaultWorkspace)}`}
@@ -604,7 +604,7 @@ export function StudioProjectDeliveryPanel({
                       <div className="flex items-start gap-3 rounded-xl border border-success/30 bg-success-soft/12 p-3">
                         <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
                         <p className="text-xs leading-5 text-fg-2">
-                          {bt("현재 확인 가능한 폭·높이·형식 규격에 맞습니다. 파일 용량과 썸네일은 실제 출력 후 마지막으로 확인하세요.", "The available width, height and format checks pass. Verify final file size and thumbnails after rendering.")}
+                          {bt("현재 확인 가능한 폭·높이·형식 규격에 맞아요. 파일 용량과 썸네일은 실제 출력 후 마지막으로 확인하세요.", "The available width, height and format checks pass. Verify final file size and thumbnails after rendering.")}
                         </p>
                       </div>
                     ) : (
@@ -697,7 +697,7 @@ export function StudioProjectDeliveryPanel({
                 <span>
                   {bt("외부 게시 직전 확인", "Confirm external publishing")}
                   <span className="mt-1 block font-normal leading-5 text-fg-3">
-                    {bt("실제 계정과 API가 구성된 환경에서만 게시 요청을 보냅니다.", "A request is sent only when a real account and API are configured.")}
+                    {bt("실제 계정과 API가 구성된 환경에서만 게시 요청을 보내요.", "A request is sent only when a real account and API are configured.")}
                   </span>
                 </span>
               </label>
@@ -712,7 +712,7 @@ export function StudioProjectDeliveryPanel({
                   {bt("먼저 내보내기 사전검사를 실행해 주세요", "Run export preflight first")}
                 </h3>
                 <p className="mt-2 text-xs leading-5 text-fg-2">
-                  {bt("규격·권리·현지화·열린 검토를 통과한 결과만 게시 계획에 사용할 수 있습니다.", "Only results checked for format, rights, localization and open reviews can be published.")}
+                  {bt("규격·권리·현지화·열린 검토를 통과한 결과만 게시 계획에 사용할 수 있어요.", "Only results checked for format, rights, localization and open reviews can be published.")}
                 </p>
                 <Link href={`/studio/p/${encodeURIComponent(projectId)}/export?view=preflight`} className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-accent px-3 text-xs font-bold text-on-accent">
                   {bt("사전검사로 이동", "Open preflight")}
@@ -733,7 +733,7 @@ export function StudioProjectDeliveryPanel({
                 </div>
                 {platformBlocksDelivery ? (
                   <p className="rounded-xl border border-danger/30 bg-danger-soft/12 px-3 py-2 text-xs text-danger">
-                    {bt("플랫폼 규격 점검에서 수정이 필요합니다. 원고 크기·형식을 고친 뒤 다시 계산하세요.", "The platform check requires changes. Fix manuscript dimensions or format, then recalculate.")}
+                    {bt("플랫폼 규격 점검에서 수정이 필요해요. 원고 크기·형식을 고친 뒤 다시 계산하세요.", "The platform check requires changes. Fix manuscript dimensions or format, then recalculate.")}
                   </p>
                 ) : null}
                 {publishPlan.blockingReasons.map((reason) => (
@@ -744,8 +744,8 @@ export function StudioProjectDeliveryPanel({
                     <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
                     <p className="text-xs leading-5 text-fg-2">
                       {connector.mode === "direct-api"
-                        ? (bt("게시 요청을 보낼 준비가 됐습니다. 실제 전송은 구성된 서버 Connector에서만 수행합니다.", "The request is ready. A configured server connector is required for the actual publish."))
-                        : (bt("이 방식은 외부 게시 대신 안전한 패키지 또는 안내를 만듭니다.", "This mode creates a safe package or instructions instead of writing externally."))}
+                        ? (bt("게시 요청을 보낼 준비가 됐어요. 실제 전송은 구성된 서버 Connector에서만 수행해요.", "The request is ready. A configured server connector is required for the actual publish."))
+                        : (bt("이 방식은 외부 게시 대신 안전한 패키지 또는 안내를 만들어요.", "This mode creates a safe package or instructions instead of writing externally."))}
                     </p>
                   </div>
                 ) : null}
@@ -791,12 +791,12 @@ export function StudioProjectDeliveryPanel({
               <StatusPanel
                 title={bt(`${platformSpec.name} 게시 패키지`, `${platformSpec.name} publishing package`)}
                 status={packageDeliveryStatus ?? packagePlan.status}
-                description={bt("파일 checksum, 언어별 메타데이터, 사용 권리, 출처와 정책 버전을 함께 보관합니다.", "Store checksums, localized metadata, rights, attribution and policy version together.")}
+                description={bt("파일 checksum, 언어별 메타데이터, 사용 권리, 출처와 정책 버전을 함께 보관해요.", "Store checksums, localized metadata, rights, attribution and policy version together.")}
                 locale={locale}
               />
               {platformBlocksDelivery ? (
                 <p className="rounded-xl border border-danger/30 bg-danger-soft/12 px-3 py-2 text-xs text-danger">
-                  {bt("플랫폼 규격 점검을 통과하기 전에는 업로드용 Manifest를 준비 완료로 표시하지 않습니다.", "The upload manifest is not marked ready until the platform check passes.")}
+                  {bt("플랫폼 규격 점검을 통과하기 전에는 업로드용 Manifest를 준비 완료로 표시하지 않아요.", "The upload manifest is not marked ready until the platform check passes.")}
                 </p>
               ) : null}
               <div className="grid gap-3 sm:grid-cols-4">
@@ -836,7 +836,7 @@ export function StudioProjectDeliveryPanel({
           <StatusPanel
             title={bt("완전한 프로젝트 사본", "Complete project copy")}
             status={archiveValidation.valid ? restorePlan.status : "blocked"}
-            description={bt("원고, 에셋 목록, 사용 권리, 프로젝트 설정과 미리보기를 의존 관계와 함께 보관합니다. 보관은 삭제가 아닙니다.", "Archive documents, asset inventory, rights, project settings and preview with dependencies. Archiving is not deletion.")}
+            description={bt("원고, 소재 목록, 사용 권리, 프로젝트 설정과 미리보기를 의존 관계와 함께 보관해요. 보관은 삭제가 아니에요.", "Archive documents, asset inventory, rights, project settings and preview with dependencies. Archiving is not deletion.")}
             locale={locale}
           />
           <div className="grid gap-3 sm:grid-cols-4">

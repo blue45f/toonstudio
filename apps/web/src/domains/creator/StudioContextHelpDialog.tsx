@@ -131,8 +131,8 @@ function HomePanel({
             지금 막힌 지점에서 바로 해결하세요
           </h2>
           <p className="mt-3 max-w-xl text-sm leading-6 text-fg-2">
-            현재 도구의 30초 가이드부터 증상별 점검 순서, 시스템 진단과 복구까지 한 곳에서 연결합니다.
-            기능 이름을 알고 있다면 F1 명령 검색이 가장 빠릅니다.
+            현재 도구의 30초 가이드부터 증상별 점검 순서, 시스템 진단, 복구까지 여기서 바로 열 수 있어요.
+            기능 이름을 안다면 F1 명령 검색이 가장 빨라요.
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             <button
@@ -196,7 +196,7 @@ function HomePanel({
         </section>
       ) : (
         <section className="rounded-2xl border border-dashed border-line bg-raised/30 p-5">
-          <p className="text-sm font-semibold text-fg">현재 도구 정보가 아직 연결되지 않았습니다.</p>
+          <p className="text-sm font-semibold text-fg">현재 도구 정보가 아직 연결되지 않았어요.</p>
           <p className="mt-1 text-xs leading-5 text-fg-2">
             기능·설정 찾기에서 명령 이름을 검색하거나 증상별 해결 레시피를 사용하세요.
           </p>
@@ -209,7 +209,7 @@ function HomePanel({
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-fg-2">빠른 경로</p>
             <h3 id="help-paths-heading" className="mt-1 text-lg font-bold text-fg">목적에 맞는 도움말 열기</h3>
           </div>
-          <p className="hidden text-xs text-fg-2 sm:block">검색 · 학습 · 진단 · 복구</p>
+          <p className="hidden text-xs text-fg-2 sm:block">검색, 학습, 진단, 복구</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           <QuickAction
@@ -218,7 +218,7 @@ function HomePanel({
             visualPosition="center 46%"
             eyebrow="Learn"
             title="현재 도구 익히기"
-            description="핵심 결과, 3단계 사용법, 자주 발생하는 문제를 현재 도구 기준으로 봅니다."
+            description="지금 쓰는 도구의 완성 모습, 3단계 사용법, 자주 생기는 문제를 봐요."
             onClick={() => onViewChange("tool")}
           />
           <QuickAction
@@ -227,7 +227,7 @@ function HomePanel({
             visualPosition="center 45%"
             eyebrow="Solve"
             title="문제 해결 레시피"
-            description="증상을 검색하고 재현 가능한 점검 순서대로 원인을 좁힙니다."
+            description="증상으로 검색하고 점검 순서를 따라 원인을 좁혀요."
             onClick={() => onViewChange("troubleshooting")}
           />
           <QuickAction
@@ -236,7 +236,7 @@ function HomePanel({
             visualPosition="center 47%"
             eyebrow="Find"
             title="기능·설정 검색"
-            description="메뉴 위치를 외우지 않고 기능 이름이나 별칭으로 명령을 찾습니다."
+            description="메뉴 위치를 몰라도 기능 이름이나 다른 이름으로 명령을 찾아요."
             onClick={onOpenCommandSearch}
           />
           <QuickAction
@@ -245,7 +245,7 @@ function HomePanel({
             visualPosition="center 43%"
             eyebrow="Inspect"
             title="시스템 진단"
-            description="입력 이벤트, 렌더러, GPU와 브라우저 상태를 한 번에 확인합니다."
+            description="입력 이벤트, 렌더러, GPU, 브라우저 상태를 한 번에 확인해요."
             onClick={() => onOpenSection("diagnostics")}
           />
           <QuickAction
@@ -254,7 +254,7 @@ function HomePanel({
             visualPosition="center 48%"
             eyebrow="Recover"
             title="작업 복구"
-            description="저장·자동 복구 후보를 확인하고 안전하게 이전 상태로 돌아갑니다."
+            description="저장본과 자동 복구 후보를 확인하고 안전하게 이전 상태로 돌아가요."
             onClick={() => onOpenSection("recovery")}
           />
           <QuickAction
@@ -263,7 +263,7 @@ function HomePanel({
             visualPosition="center 44%"
             eyebrow="Reference"
             title="사용자 설명서"
-            description="개념과 전체 작업 흐름을 길게 읽어야 할 때 별도 설명서를 엽니다."
+            description="개념과 전체 작업 흐름을 자세히 읽고 싶을 때 설명서를 따로 열어요."
             onClick={onOpenManual}
           />
         </div>
@@ -331,7 +331,7 @@ function ToolPanel({
       <div className="mx-auto flex min-h-full w-full max-w-3xl items-center px-5 py-12 sm:px-8">
         <div className="w-full rounded-3xl border border-dashed border-line bg-card/60 p-8 text-center">
           <HelpCircle className="mx-auto size-10 text-fg-2" aria-hidden="true" />
-          <h2 className="mt-4 text-xl font-bold text-fg">{frozenStatus5Text("studio.frozenStatus5.contextHelp.toolUnknown", "현재 도구를 확인할 수 없습니다")}</h2>
+          <h2 className="mt-4 text-xl font-bold text-fg">{frozenStatus5Text("studio.frozenStatus5.contextHelp.toolUnknown", "현재 도구를 확인할 수 없어요")}</h2>
           <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-fg-2">
             캔버스로 돌아가 도구를 선택한 뒤 다시 열거나, 기능·설정 검색에서 알고 있는 이름을 검색하세요.
           </p>
@@ -448,9 +448,9 @@ function ToolPanel({
         </>
       ) : (
         <section className="rounded-2xl border border-dashed border-line bg-card/50 p-6">
-          <h3 className="text-base font-bold text-fg">{frozenStatus5Text("studio.frozenStatus5.contextHelp.guideInPreparation", "핵심 도구 가이드를 준비 중입니다")}</h3>
+          <h3 className="text-base font-bold text-fg">{frozenStatus5Text("studio.frozenStatus5.contextHelp.guideInPreparation", "핵심 도구 가이드를 준비 중이에요")}</h3>
           <p className="mt-2 text-sm leading-6 text-fg-2">
-            명령 설명과 별칭은 사용할 수 있으며, 상세 작성형 가이드가 없는 도구는 기능·설정 검색과 진단으로 이어집니다.
+            명령 설명과 다른 이름은 볼 수 있어요. 자세한 가이드가 없는 도구는 기능·설정 검색과 진단으로 안내해요.
           </p>
           {help.aliases.length > 0 ? (
             <div className="mt-4 flex flex-wrap gap-2">
@@ -564,7 +564,7 @@ function TroubleshootingPanel({
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Troubleshooting</p>
         <h2 className="mt-2 text-2xl font-bold tracking-tight text-fg">증상부터 찾는 문제 해결</h2>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-fg-2">
-          기능 이름을 몰라도 괜찮습니다. 보이는 증상을 검색한 뒤 위에서 아래 순서로 확인하면 원인을 빠르게 좁힐 수 있습니다.
+          기능 이름을 몰라도 괜찮아요. 보이는 증상을 검색하고 위에서부터 차례로 확인하면 원인을 빠르게 좁힐 수 있어요.
         </p>
       </header>
 
@@ -609,7 +609,7 @@ function TroubleshootingPanel({
       ) : (
         <div className="mt-8 rounded-2xl border border-dashed border-line bg-raised/30 p-8 text-center">
           <Search className="mx-auto size-8 text-fg-2" aria-hidden="true" />
-          <p className="mt-3 text-sm font-semibold text-fg">{frozenStatus5Text("studio.frozenStatus5.contextHelp.noRecipes", "일치하는 해결 레시피가 없습니다")}</p>
+          <p className="mt-3 text-sm font-semibold text-fg">{frozenStatus5Text("studio.frozenStatus5.contextHelp.noRecipes", "일치하는 해결 레시피가 없어요")}</p>
           <p className="mt-1 text-xs leading-5 text-fg-2">더 짧은 증상으로 검색하거나 F1 기능·설정 검색을 사용하세요.</p>
         </div>
       )}

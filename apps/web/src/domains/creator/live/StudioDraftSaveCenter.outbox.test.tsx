@@ -203,6 +203,6 @@ describe("StudioDraftSaveCenter reload-safe outbox", () => {
     fireEvent.click(screen.getByRole("button", { name: "저장 예약 취소" }));
 
     expect(screen.getByRole("button", { name: "저장 예약 취소" })).not.toBeNull();
-    expect(screen.getByText(/서버 저장 예약을 정리하지 못했습니다/)).not.toBeNull();
+    expect(screen.getByText(/서버 저장 예약을 정리하지 못했어요/)).not.toBeNull();
   });
 });

@@ -255,7 +255,7 @@ export function StudioBg3dProfessionalWorkspace({
     onGroundSnap?.(snap);
     setBakeStatusMessage(
       bi(
-        `지면 접지(X) 완료 — Y ${snap.deltaY}m 보정으로 바닥 0mm 밀착`,
+        `지면 접지(X)를 마쳤어요. Y를 ${snap.deltaY}m 보정해 바닥에 딱 맞췄어요`,
         `Ground snap (X) applied — deltaY ${snap.deltaY}m`,
       ),
     );
@@ -299,7 +299,7 @@ export function StudioBg3dProfessionalWorkspace({
       if (!onRequestLiveCapture) return;
       void Promise.resolve(onRequestLiveCapture(stage)).catch(() => {
         setBakeStatusMessage(
-          bi("3D 라이브 선화 캡처에 실패했습니다. 뷰포트를 확인한 뒤 다시 시도해 주세요.", "Live ink capture failed."),
+          bi("3D 라이브 선화 캡처에 실패했어요. 뷰포트를 확인한 뒤 다시 시도해 주세요.", "Live ink capture failed."),
         );
       });
     },
@@ -335,7 +335,7 @@ export function StudioBg3dProfessionalWorkspace({
     else readCutHostApplyAtmosphere(cutHost)?.(preset);
     setBakeStatusMessage(
       bi(
-        `“${preset.labelKo}” 분위기 적용 — 안개 ${Math.round(preset.fog.density * 100)}% · 외곽선 ${preset.inkLineWeightPx.toFixed(1)}px`,
+        `“${preset.labelKo}” 분위기를 적용했어요: 안개 ${Math.round(preset.fog.density * 100)}% · 외곽선 ${preset.inkLineWeightPx.toFixed(1)}px`,
         `Applied "${preset.labelEn}" — fog ${Math.round(preset.fog.density * 100)}% · ink ${preset.inkLineWeightPx.toFixed(1)}px`,
       ),
     );
@@ -354,8 +354,8 @@ export function StudioBg3dProfessionalWorkspace({
     handleWallCutawayConfigChange(next);
     setBakeStatusMessage(
       next.enabled
-        ? bi("가림 벽 자동 숨김을 켰습니다. 카메라 앞 벽을 자동으로 투명화합니다.", "Auto-hide occluding walls enabled.")
-        : bi("가림 벽 자동 숨김을 껐습니다. 모든 벽을 원래대로 표시합니다.", "Auto-hide occluding walls disabled."),
+        ? bi("가림 벽 자동 숨김을 켰어요. 카메라 앞 벽을 자동으로 투명화해요.", "Auto-hide occluding walls enabled.")
+        : bi("가림 벽 자동 숨김을 껐어요. 모든 벽을 원래대로 표시해요.", "Auto-hide occluding walls disabled."),
     );
   };
 
@@ -367,17 +367,17 @@ export function StudioBg3dProfessionalWorkspace({
     if (addModel) {
       void Promise.resolve(addModel(resolvedAsset.id)).catch(() => {
         setBakeStatusMessage(
-          bi("선택한 3D 배경을 불러오지 못했습니다. 다시 시도해 주세요.", "Could not load the selected 3D background."),
+          bi("선택한 3D 배경을 불러오지 못했어요. 다시 시도해 주세요.", "Could not load the selected 3D background."),
         );
       });
     }
     setBakeStatusMessage(
       resolution.tier === "mobile"
         ? bi(
-          `“${resolvedAsset.name}” 경량본(-${resolution.savedPercent.toFixed(1)}%)을 선택했습니다.`,
+          `“${resolvedAsset.name}” 경량본(-${resolution.savedPercent.toFixed(1)}%)을 선택했어요.`,
           `Selected lightweight "${resolvedAsset.name}" (-${resolution.savedPercent.toFixed(1)}%).`,
         )
-        : bi(`“${resolvedAsset.name}” 배경을 선택했습니다.`, `Selected "${resolvedAsset.name}".`),
+        : bi(`“${resolvedAsset.name}” 배경을 선택했어요.`, `Selected "${resolvedAsset.name}".`),
     );
   };
 
@@ -386,7 +386,7 @@ export function StudioBg3dProfessionalWorkspace({
     onInsertShelfAsset?.(entry);
     const title = bi(entry.titleKo, entry.titleEn);
     setBakeStatusMessage(
-      bi(`“${title}” 항목을 현재 3D 장면에 배치했습니다.`, `Placed "${title}" into the active 3D scene.`),
+      bi(`“${title}” 항목을 현재 3D 장면에 배치했어요.`, `Placed "${title}" into the active 3D scene.`),
     );
   };
 
@@ -402,7 +402,7 @@ export function StudioBg3dProfessionalWorkspace({
       try {
         resolvedCapture = await Promise.resolve(onRequestLiveCapture(shelfStageToStage3DMode(activeStage)));
       } catch {
-        setBakeStatusMessage(bi("3D 뷰포트 실캡처 중 오류가 발생했습니다. 다시 시도해 주세요.", "Live viewport capture failed."));
+        setBakeStatusMessage(bi("3D 뷰포트 실캡처 중 오류가 발생했어요. 다시 시도해 주세요.", "Live viewport capture failed."));
         return;
       }
     }
@@ -426,7 +426,7 @@ export function StudioBg3dProfessionalWorkspace({
     triggerBakeFlash();
     setBakeStatusMessage(
       bi(
-        `컷 #${result.layer.targetCutIndex + 1}에 비파괴 3D 레이어(출처 소재 ${result.layer.rightsBomAssetIds.length}건)를 반영했습니다.`,
+        `컷 #${result.layer.targetCutIndex + 1}에 비파괴 3D 레이어(출처 소재 ${result.layer.rightsBomAssetIds.length}건)를 반영했어요.`,
         `Baked non-destructive 3D layer (${result.layer.rightsBomAssetIds.length} Rights BOM assets) to cut #${result.layer.targetCutIndex + 1}.`,
       ),
     );
@@ -584,9 +584,9 @@ export function StudioBg3dProfessionalWorkspace({
         <button type="button" aria-pressed={layout.outlinerVisible} className="hidden min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft/50 aria-pressed:text-accent motion-reduce:transition-none xl:inline-flex" onClick={() => togglePanel("outliner")}>{bi("계층", "Hierarchy")}</button>
         <button type="button" aria-pressed={layout.inspectorVisible} className="hidden min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft/50 aria-pressed:text-accent motion-reduce:transition-none xl:inline-flex" onClick={() => togglePanel("inspector")}>{bi("속성", "Inspector")}</button>
         <button type="button" className="hidden min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 hover:text-accent motion-reduce:transition-none xl:inline-flex" onClick={() => setLayout((current) => swapStudioBg3dWorkspaceDockOrder(current))}>{bi("좌우 바꾸기", "Swap sides")}</button>
-        <button type="button" aria-pressed={assetShelfOpen} className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent aria-pressed:shadow-[inset_2px_0_0_var(--color-accent)] motion-reduce:transition-none" onClick={() => setAssetShelfOpen((current) => !current)}>{bi("에셋 쉘프", "Asset shelf")}</button>
+        <button type="button" aria-pressed={assetShelfOpen} className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent aria-pressed:shadow-[inset_2px_0_0_var(--color-accent)] motion-reduce:transition-none" onClick={() => setAssetShelfOpen((current) => !current)}>{bi("소재 쉘프", "Asset shelf")}</button>
         <button type="button" aria-expanded={mobileToolsOpen} data-testid="studio-bg3d-mobile-more-tools-btn" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 [word-break:keep-all] md:hidden" onClick={() => setMobileToolsOpen((prev) => !prev)}>{mobileToolsOpen ? bi("도구 접기", "Less tools") : bi("도구 더 보기", "More tools")}</button>
-        <button type="button" aria-pressed={axis180Locked} data-testid="studio-bg3d-axis180-lock-btn" className={`${mobileToolsOpen ? "inline-flex" : "hidden md:inline-flex"} min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent motion-reduce:transition-none`} onClick={() => { const next = !axis180Locked; setAxis180Locked(next); setBakeStatusMessage(next ? bi("180° 리버스샷 축 잠금을 켰습니다.", "180° reverse-shot axis locked.") : bi("180° 리버스샷 축 잠금을 풀었습니다.", "180° reverse-shot axis unlocked.")); }}>{bi("180° 잠금", "180° lock")}</button>
+        <button type="button" aria-pressed={axis180Locked} data-testid="studio-bg3d-axis180-lock-btn" className={`${mobileToolsOpen ? "inline-flex" : "hidden md:inline-flex"} min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent motion-reduce:transition-none`} onClick={() => { const next = !axis180Locked; setAxis180Locked(next); setBakeStatusMessage(next ? bi("180° 리버스샷 축 잠금을 켰어요.", "180° reverse-shot axis locked.") : bi("180° 리버스샷 축 잠금을 풀었어요.", "180° reverse-shot axis unlocked.")); }}>{bi("180° 잠금", "180° lock")}</button>
         <button type="button" data-testid="studio-bg3d-ground-snap-btn" className={`${mobileToolsOpen ? "inline-flex" : "hidden md:inline-flex"} min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 hover:text-fg motion-reduce:transition-none`} onClick={handleTriggerGroundSnap}>{bi("지면 접지 (X)", "Ground snap (X)")}</button>
         <button type="button" aria-pressed={radialPieOpen} data-testid="studio-bg3d-radial-pie-btn" className={`${mobileToolsOpen ? "inline-flex" : "hidden md:inline-flex"} min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-medium text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent motion-reduce:transition-none`} onClick={() => setRadialPieOpen((prev) => !prev)}>{bi("3D 파이 메뉴 (Q)", "3D pie menu (Q)")}</button>
         <button type="button" aria-pressed={proStagingOpen} data-testid="studio-bg3d-pro-staging-btn" className={`${mobileToolsOpen ? "inline-flex" : "hidden md:inline-flex"} min-h-11 items-center rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg-2 transition-colors hover:border-accent/60 aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:text-accent motion-reduce:transition-none`} onClick={() => setProStagingOpen((prev) => !prev)}>{bi("연출·조명 도구", "Staging & lights")}</button>
@@ -614,7 +614,7 @@ export function StudioBg3dProfessionalWorkspace({
           <button
             type="button"
             disabled={isLiveCapturing}
-            title={isLiveCapturing ? bi("현재 3D 멀티패스 캡처가 끝난 뒤 원고 컷에 구울 수 있습니다.", "Wait for capture to finish before baking.") : bi("현재 3D 장면을 비파괴 레이어로 원고 컷에 바로 굽습니다.", "Bake current 3D view into manuscript cut.")}
+            title={isLiveCapturing ? bi("현재 3D 멀티패스 캡처가 끝난 뒤 원고 컷에 구울 수 있어요.", "Wait for capture to finish before baking.") : bi("현재 3D 장면을 비파괴 레이어로 원고 컷에 바로 구워요.", "Bake current 3D view into manuscript cut.")}
             data-testid="studio-bg3d-bake-to-cut"
             onClick={() => void handleBakeToManuscriptCut()}
             className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-accent bg-accent-soft px-3.5 text-xs font-bold text-accent transition-[transform,background-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:bg-accent hover:text-on-accent active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none motion-reduce:transform-none"

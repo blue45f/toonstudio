@@ -455,8 +455,8 @@ export function bindStudioCuttoonStagePointersDownPixel(
         : { status: "ordinary", field: null };
       if (magneticLassoResolution.status === "rejected") {
         setError(
-          `선택한 자석 올가미를 시작할 수 없습니다. ${magneticLassoResolution.reason} `
-          + "일반 올가미로 자동 전환하지 않습니다. 옵션을 끄거나 준비 후 다시 시도하세요.",
+          `선택한 자석 올가미를 시작할 수 없어요. ${magneticLassoResolution.reason} `
+          + "일반 올가미로 자동 전환하지 않아요. 옵션을 끄거나 준비 후 다시 시도하세요.",
         );
         return true;
       }

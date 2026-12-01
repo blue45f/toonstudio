@@ -109,7 +109,7 @@ it.each([null, { version: 99 }, { kind: "toonstudio.linked-3d-correction", versi
     const { author, peer, frontier } = await fixture();
     try {
       const input = { ...frontier, strokes: [correctionStroke(provenance)] }, before = structuredClone(input);
-      await expect(hydrateStudioBg3dSixPassFrontier(input, null)).rejects.toThrow("6패스 보정 획의 연결 출처가 올바르지 않습니다.");
+      await expect(hydrateStudioBg3dSixPassFrontier(input, null)).rejects.toThrow("6패스 보정 획의 연결 출처가 올바르지 않아요.");
       expect(input).toEqual(before);
     } finally { author.destroy(); peer.destroy(); }
   },

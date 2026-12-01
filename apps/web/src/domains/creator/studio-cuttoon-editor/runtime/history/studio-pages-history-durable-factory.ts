@@ -197,7 +197,7 @@ export async function createDefaultStudioPagesHistoryDurableRuntime(
           },
           createOpfsJournal: () => {
             if (!selection || selection.kind !== "opfs") {
-              throw new Error("선택되지 않은 OPFS history recovery journal입니다.");
+              throw new Error("선택되지 않은 OPFS history recovery journal이에요.");
             }
             return createStudioOpfsRecoveryJournal({
               identity,

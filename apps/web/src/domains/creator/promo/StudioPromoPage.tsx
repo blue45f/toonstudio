@@ -113,7 +113,7 @@ export function StudioPromoPage() {
   };
   const failed = (reason: unknown, signal: AbortSignal) => {
     if (!mounted.current) return;
-    if (signal.aborted) setMessage(subStatusText("studio.subStatus.promoPage.workCancelled", "작업을 취소했어요. 원본 프로젝트는 유지됩니다."));
+    if (signal.aborted) setMessage(subStatusText("studio.subStatus.promoPage.workCancelled", "작업을 취소했어요. 원본 프로젝트는 유지돼요."));
     else setError(reason instanceof Error ? reason.message : subStatusText("studio.subStatus.promoPage.workFailed", "작업을 완료하지 못했어요."));
   };
   const finish = (controller: AbortController) => {

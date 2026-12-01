@@ -207,14 +207,14 @@ export function AiStrokeStudio() {
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={handlePointerUp}
-            aria-label={t("그리기 캔버스 — 마우스나 손가락으로 선을 그어보세요", "Drawing canvas — draw lines with mouse or finger")}
+            aria-label={t("그리기 캔버스: 마우스나 손가락으로 선을 그어보세요", "Drawing canvas — draw lines with mouse or finger")}
             style={{ touchAction: "none" }}
           />
           <canvas ref={resultCanvasRef} width={CANVAS_SIZE} height={CANVAS_SIZE} hidden aria-hidden="true" />
           <p className="ai-studio__canvas-hint">
             {strokeCount === 0
               ? t("① 캔버스에 자유롭게 선을 그어보세요", "① Draw freely on the canvas")
-              : t(`② ${strokeCount}개 스트로크 — AI 정리 적용을 눌러보세요`, `② ${strokeCount} strokes — press Apply AI Cleanup`)}
+              : t(`② ${strokeCount}개 스트로크: AI 정리 적용을 눌러보세요`, `② ${strokeCount} strokes — press Apply AI Cleanup`)}
           </p>
         </div>
 
@@ -293,7 +293,7 @@ export function AiStrokeStudio() {
             <summary className="ai-studio__advanced-summary">{t("고급 설정", "Advanced settings")}</summary>
             <p className="ai-studio__advanced-note">
               {t(
-                "손떨림 보정은 One Euro 필터, 스무딩은 Chaikin 코너 커팅으로 처리됩니다. 전부 기기 안에서 동작합니다",
+                "손떨림 보정은 One Euro 필터, 스무딩은 Chaikin 코너 커팅으로 처리돼요. 전부 기기 안에서 동작해요",
                 "Shake stabilization uses a One Euro filter, smoothing uses Chaikin corner cutting — all on-device",
               )}
             </p>

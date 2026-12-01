@@ -39,11 +39,11 @@ function faceLoops(mesh: StudioEditableMesh) {
 }
 
 function endpoints(mesh: StudioEditableMesh, edgeId: number): readonly [StudioMeshVec3, StudioMeshVec3] {
-  const edge = required(mesh.halfEdges[edgeId], "반변이 없습니다.");
-  const previous = required(mesh.halfEdges[edge.prev], "이전 반변이 없습니다.");
+  const edge = required(mesh.halfEdges[edgeId], "반변이 없어요.");
+  const previous = required(mesh.halfEdges[edge.prev], "이전 반변이 없어요.");
   return [
-    required(mesh.vertices[previous.vertex], "시작 정점이 없습니다.").position,
-    required(mesh.vertices[edge.vertex], "끝 정점이 없습니다.").position,
+    required(mesh.vertices[previous.vertex], "시작 정점이 없어요.").position,
+    required(mesh.vertices[edge.vertex], "끝 정점이 없어요.").position,
   ];
 }
 
@@ -240,7 +240,7 @@ describe("루프 절단의 UV와 표면 속성 보존", () => {
     const result = value(loopCutStudioEditableMesh(source, 0, factor));
     expect(validateStudioMeshUvLayer(result)).toBeNull();
     const outputUv = required(result.uvLayer, "UV 레이어가 사라졌습니다.");
-    const sourceUv = required(source.uvLayer, "원본 UV가 없습니다.");
+    const sourceUv = required(source.uvLayer, "원본 UV가 없어요.");
     expect(outputUv.topologyHash).toBe(hashStudioMeshUvTopology(result));
     expect(outputUv.corners).toHaveLength(result.halfEdges.length);
     expect(deriveStudioMeshUvIslands(source)).toHaveLength(6);
@@ -259,7 +259,7 @@ describe("루프 절단의 UV와 표면 속성 보존", () => {
         const ratio = required(match.factor, "UV 내분비가 없습니다.");
         const a = required(sourceUv.corners[match.edge.id], "UV 시작점이 없습니다.");
         const b = required(sourceUv.corners[match.edge.next], "UV 끝점이 없습니다.");
-        const actual = required(outputUv.corners[edgeId], "결과 UV 코너가 없습니다.");
+        const actual = required(outputUv.corners[edgeId], "결과 UV 코너가 없어요.");
         expect(actual.u).toBe(Math.fround(a.u + (b.u - a.u) * ratio));
         expect(actual.v).toBe(Math.fround(a.v + (b.v - a.v) * ratio));
       }
@@ -399,7 +399,7 @@ describe("루프 절단의 원자적 거부", () => {
 
   it("손상된 연결과 오래된 UV 위상은 성공 결과나 부분 변경을 남기지 않는다", () => {
     const base = attributedCube();
-    const uv = required(base.uvLayer, "원본 UV가 없습니다.");
+    const uv = required(base.uvLayer, "원본 UV가 없어요.");
     const malformed: StudioEditableMesh[] = [
       { ...base, halfEdges: base.halfEdges.map((edge) => edge.id === 0 ? { ...edge, next: -1 } : edge) },
       { ...base, uvLayer: { ...uv, topologyHash: "uv-topology:stale" } },

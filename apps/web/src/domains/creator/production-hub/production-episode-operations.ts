@@ -66,17 +66,17 @@ export const WEBTOON_EPISODE_PIPELINE: readonly EpisodePipelineTemplateStep[] = 
   },
   {
     processKey: "background",
-    label: "배경·3D·소품",
+    label: "배경, 3D, 소품",
     daysBeforeRelease: 7,
     likelyHours: 20,
     ownerRoles: ["background-artist", "background-assistant", "vendor", "assistant"],
     reviewerRoles: ["art-lead", "rights-reviewer"],
     dependencyProcessKeys: ["thumbnail"],
-    completionCriteria: ["원근·광원 연속성", "수정 가능한 레이어", "에셋 라이선스 기록"],
+    completionCriteria: ["원근·광원 연속성", "수정 가능한 레이어", "소재 라이선스 기록"],
   },
   {
     processKey: "color",
-    label: "밑색·명암·이펙트",
+    label: "밑색, 명암, 이펙트",
     daysBeforeRelease: 4,
     likelyHours: 26,
     ownerRoles: ["colorist", "flat-color-assistant", "shading-assistant", "effect-assistant", "art-lead"],
@@ -86,7 +86,7 @@ export const WEBTOON_EPISODE_PIPELINE: readonly EpisodePipelineTemplateStep[] = 
   },
   {
     processKey: "lettering",
-    label: "말풍선·효과음·식자",
+    label: "말풍선, 효과음, 식자",
     daysBeforeRelease: 2,
     likelyHours: 9,
     ownerRoles: ["letterer", "lettering-assistant", "editor"],
@@ -96,13 +96,13 @@ export const WEBTOON_EPISODE_PIPELINE: readonly EpisodePipelineTemplateStep[] = 
   },
   {
     processKey: "rights-preflight",
-    label: "권리·AI·크레딧 검수",
+    label: "권리, AI, 크레딧 검수",
     daysBeforeRelease: 2,
     likelyHours: 5,
     ownerRoles: ["rights-reviewer", "producer"],
     reviewerRoles: ["editor", "producer"],
     dependencyProcessKeys: ["thumbnail"],
-    completionCriteria: ["외부 에셋 라이선스", "AI 사용 증빙", "크레딧 정합성"],
+    completionCriteria: ["외부 소재 라이선스", "AI 사용 증빙", "크레딧 정합성"],
   },
   {
     processKey: "joint-proof",
@@ -112,7 +112,7 @@ export const WEBTOON_EPISODE_PIPELINE: readonly EpisodePipelineTemplateStep[] = 
     ownerRoles: ["editor", "producer"],
     reviewerRoles: ["story-lead", "art-lead", "rights-reviewer", "producer"],
     dependencyProcessKeys: ["lettering", "rights-preflight"],
-    completionCriteria: ["서사·시각·식자 통합 비교", "플랫폼 규격", "필수 승인 lane 완료"],
+    completionCriteria: ["서사, 시각, 식자 통합 비교", "플랫폼 규격", "필수 승인 lane 완료"],
   },
   {
     processKey: "publication",
@@ -122,7 +122,7 @@ export const WEBTOON_EPISODE_PIPELINE: readonly EpisodePipelineTemplateStep[] = 
     ownerRoles: ["producer", "editor"],
     reviewerRoles: ["editor", "rights-reviewer"],
     dependencyProcessKeys: ["joint-proof", "rights-preflight"],
-    completionCriteria: ["게시 후보 revision 고정", "썸네일·회차 소개·크레딧 확인", "업로드 규격 검증"],
+    completionCriteria: ["게시 후보 revision 고정", "썸네일, 회차 소개, 크레딧 확인", "업로드 규격 검증"],
   },
 ]);
 
@@ -433,7 +433,7 @@ function titlePrefix(plan: EpisodePlan | null, episodeId: string): string {
 
 function shiftIso(timestamp: string, daysBeforeRelease: number): string {
   const value = Date.parse(timestamp);
-  if (!Number.isFinite(value)) throw new Error("게시 마감 시간이 올바르지 않습니다.");
+  if (!Number.isFinite(value)) throw new Error("게시 마감 시간이 올바르지 않아요.");
   return new Date(value - daysBeforeRelease * DAY_MS).toISOString();
 }
 

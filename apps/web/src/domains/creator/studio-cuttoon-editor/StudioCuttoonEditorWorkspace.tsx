@@ -251,7 +251,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
               type="button"
               onClick={() => setUiAdvancedToolsExpanded?.(true)}
               aria-label="접힌 페이지 목록 펼치기"
-              title="이 단계에서는 페이지 목록을 접어 둡니다. 펼치면 바로 쓸 수 있어요."
+              title="이 단계에서는 페이지 목록을 접어 둬요. 펼치면 바로 쓸 수 있어요."
               className="min-h-11 rounded-full border border-line px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-panel"
             >
               페이지 펼치기
@@ -315,7 +315,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
               type="button"
               onClick={() => setUiAdvancedToolsExpanded?.(true)}
               aria-label="접힌 도구 레일 펼치기"
-              title="이 단계에서는 도구 레일을 접어 둡니다. 펼치면 바로 쓸 수 있어요."
+              title="이 단계에서는 도구 레일을 접어 둬요. 펼치면 바로 쓸 수 있어요."
               className="min-h-11 rounded-full border border-line px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-panel"
             >
               도구 펼치기
@@ -424,7 +424,7 @@ export function StudioCuttoonEditorWorkspace(s: StudioCuttoonEditorViewSession) 
                 type="button"
                 onClick={() => setUiAdvancedToolsExpanded?.(true)}
                 aria-label="접힌 속성 패널 펼치기"
-                title="이 단계에서는 속성 패널을 접어 둡니다. 펼치면 바로 쓸 수 있어요."
+                title="이 단계에서는 속성 패널을 접어 둬요. 펼치면 바로 쓸 수 있어요."
                 className="min-h-11 rounded-full border border-line px-2 text-xs font-semibold text-fg-2 transition-colors hover:bg-panel"
               >
                 속성 펼치기

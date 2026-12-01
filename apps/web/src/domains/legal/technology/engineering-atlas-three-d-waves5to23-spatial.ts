@@ -11,7 +11,7 @@ export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] 
     category: "three-d",
     name: "Waves 5·7·9·10 Acoustic RT60 · 4D SH · Joint Guard · CoC Bokeh",
     title: t(
-      "Waves 5·7·9·10 3D 잔향·4D SH 조도장 · 관절 한계 가드 · 시네마 코치 & CoC 보케",
+      "웨이브 5, 7, 9, 10: 3D 잔향과 4D SH 조도장, 관절 한계 가드, 시네마 코치, CoC 보케",
       "Waves 5·7·9·10 3D acoustics, 4D SH lightfield, joint guard, cinema coach & CoC bokeh",
     ),
     status: "experimental",
@@ -25,11 +25,11 @@ export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] 
         "Heavy 3D lightmaps bloat browser memory, unconstrained IK drags twist character joints past anatomical limits, and naive depth-of-field blurs bleed sharp foreground silhouettes onto distant backgrounds.",
       ),
       t(
-        "Wave 5 acoustic-raymarch-irradiance.ts 는 3D 방 크기·재질에서 Sabine/Eyring 잔향(RT60)과 32KiB 미만의 반정밀도 4D(공간+시간대) L2 구면 조화 라이트필드를 굽고, Wave 7 biomech-joint-ransac-perspective.ts 는 스윙-트위스트 쿼터니언 분해 관절 한계 가드와 RANSAC 1·2·3점 투시 소실점 복원을 수행합니다.",
+        "Wave 5 acoustic-raymarch-irradiance.ts는 3D 방 크기·재질에서 Sabine/Eyring 잔향(RT60)과 32KiB 미만의 반정밀도 4D(공간+시간대) L2 구면 조화 라이트필드를 굽고, Wave 7 biomech-joint-ransac-perspective.ts는 스윙-트위스트 쿼터니언 분해 관절 한계 가드와 RANSAC 1, 2, 3점 투시 소실점 복원을 합니다.",
         "Wave 5 bakes Sabine/Eyring RT60 room acoustics and <32 KiB float16 4D L2 spherical-harmonics lightfields, while Wave 7 enforces swing-twist quaternion joint limits and RANSAC 1/2/3-point perspective rulers.",
       ),
       t(
-        "Wave 9 cinematography-pigment-plugin.ts 의 1° 단위 카메라 롤·크롭·말풍선 가림 역방향 시네마토그래피 코치와 Wave 10 thinlens-bokeh-curl-wind.ts 의 물리 착란원(CoC) 아나모픽 보케·무발산(∇·v = 0) 컬-노이즈 머리카락 바람장까지 0B 초기 번들 지연 로드로 검증했습니다(Current: 단위 검증 완료, Target: 3D 스테이지 카메라·포즈 기즈모 연동).",
+        "Wave 9 cinematography-pigment-plugin.ts의 1° 단위 카메라 롤, 크롭, 말풍선 가림 역방향 시네마토그래피 코치와 Wave 10 thinlens-bokeh-curl-wind.ts의 물리 착란원(CoC) 아나모픽 보케·무발산(∇·v = 0) 컬-노이즈 머리카락 바람장까지 0B 초기 번들 지연 로드로 검증했습니다(Current: 단위 검증 완료, Target: 3D 스테이지 카메라·포즈 기즈모 연동).",
         "Wave 9 adds a 1° camera-roll/crop inverse cinematography coach, joined by Wave 10 physical thin-lens/anamorphic CoC bokeh and divergence-free (∇·v = 0) curl-noise hair wind at 0 B eager bundle impact (Current: unit-verified; Target: 3D stage camera & pose gizmo wiring).",
       ),
     ],
@@ -62,7 +62,7 @@ export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] 
       {
         feature: t("3D 공간 음향 · <32KiB 4D SH 조도장 · 관절 한계 가드 & RANSAC 투시", "3D acoustics, <32 KiB 4D SH cache, joint guard & RANSAC perspective"),
         role: t(
-          "재질별 잔향 합성, 아침·황혼·심야 O(1) 4선형 구면 조화 리라이팅, 관절 가동역 클램프 및 소실점 추정을 수행합니다.",
+          "재질별 잔향 합성, 아침, 황혼, 심야 O(1) 4선형 구면 조화 리라이팅, 관절 가동역 클램프 및 소실점 추정을 합니다.",
           "Computes room RT60 impulses, O(1) 4D SH relighting, swing-twist joint clamping and RANSAC perspective vanishing points.",
         ),
         paths: [
@@ -97,7 +97,7 @@ export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] 
           ["}"],
         ]),
         explain: t(
-          "thinlens-bokeh-curl-wind.ts 는 풀프레임 센서 폭(36mm) 대비 픽셀 반경으로 환산한 뒤 깊이 불연속 경계에서 전경 색 번짐을 차단합니다.",
+          "thinlens-bokeh-curl-wind.ts는 풀프레임 센서 폭(36mm) 대비 픽셀 반경으로 환산한 뒤 깊이 불연속 경계에서 전경 색 번짐을 차단합니다.",
           "thinlens-bokeh-curl-wind.ts converts CoC mm to sensor-relative pixel radii while blocking foreground silhouette color bleed.",
         ),
         source: "apps/web/src/domains/creator/wasm64-wave10-omega/thinlens-bokeh-curl-wind.ts",
@@ -130,7 +130,7 @@ export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] 
       ),
       questions: [
         {
-          question: t("오일러 각 범위 제한 대신 스윙-트위스트(Swing-Twist) 쿼터니언 분해를 쓰는 이유는 무엇인가요?", "Why clamp joints with swing-twist decomposition instead of Euler angles?"),
+          question: t("오일러 각 범위 제한 대신 스윙-트위스트(Swing-Twist) 쿼터니언 분해를 쓰는 이유는 무엇입니까?", "Why clamp joints with swing-twist decomposition instead of Euler angles?"),
           answer: t(
             "오일러 각은 어깨처럼 가동 범위가 넓은 구관절에서 짐벌 락과 축 간 간섭이 생기지만, 스윙(벌림 방향)과 트위스트(축 비틀림)를 분리하면 해부학적 원뿔 한계를 매끄럽게 투영할 수 있습니다.",
             "Euler limits suffer from gimbal lock on wide ball joints like shoulders, whereas swing-twist cleanly separates cone reach from axial twist.",
@@ -150,7 +150,7 @@ export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] 
     category: "three-d",
     name: "Waves 13·17·19·20 DQS+RBF · Catenary · Interior · 3D SFX & Hand IK",
     title: t(
-      "Waves 13·17·19·20 DQS 부피 보존 스키닝 · 현수선 옷주름 · 실내 매핑 · 3D SFX & 손 파지 IK",
+      "웨이브 13, 17, 19, 20: DQS 부피 보존 스키닝, 현수선 옷주름, 실내 매핑, 3D SFX, 손 파지 IK",
       "Waves 13·17·19·20 DQS+RBF skinning, catenary folds, interior mapping, 3D SFX & hand IK",
     ),
     status: "experimental",
@@ -164,11 +164,11 @@ export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] 
         "Linear blend skinning collapses wrist volume like a candy wrapper under twist, modeling hundreds of building room interiors tanks frame rates, and posing five fingers around a prop is notoriously slow.",
       ),
       t(
-        "Wave 13 dqs-psd-neural-skinning.ts 는 반구 정렬 단위 듀얼 쿼터니언 스키닝(DQS, 비틀림 부피 손실 0.000%)과 가우시안 RBF 포즈 공간 보정(PSD)을 결합하고, Wave 17 catenary-cloth-weather-wetness.ts 는 쌍곡선 코사인 현수선 옷주름 가이드와 처마·우산 상부 차폐 기반 비·눈·젖은 표면 반사를 합성합니다.",
+        "Wave 13 dqs-psd-neural-skinning.ts는 반구 정렬 단위 듀얼 쿼터니언 스키닝(DQS, 비틀림 부피 손실 0.000%)과 가우시안 RBF 포즈 공간 보정(PSD)을 결합하고, Wave 17 catenary-cloth-weather-wetness.ts는 쌍곡선 코사인 현수선 옷주름 가이드와 처마·우산 상부 차폐 기반 비, 눈, 젖은 표면 반사를 합성합니다.",
         "Wave 13 combines hemisphere-aligned Dual-Quaternion Skinning (0.000% twist volume collapse) with Gaussian RBF pose-space deformers, while Wave 17 solves catenary cloth folds and roof/umbrella-occluded rain wetness.",
       ),
       t(
-        "Wave 19 analog-manuscript-prism-interior.ts 의 실내 폴리곤 0개 의사 3D 외벽 실내 매핑과 Wave 20 disocclusion-inpaint-3dsfx-handgrasp.ts 의 수밀(Watertight) 2-다양체 3D 투시 한글 효과음 메쉬 빌더·힘줄 연동(DIP ≈ 0.67·PIP) 15-DOF 손 파지 접촉 IK 솔버까지 단위 검증을 완료했습니다(Current: 단위 검증 완료, Target: VRM 캐릭터 리그·배경 빌더 연결).",
+        "Wave 19 analog-manuscript-prism-interior.ts의 실내 폴리곤 0개 의사 3D 외벽 실내 매핑과 Wave 20 disocclusion-inpaint-3dsfx-handgrasp.ts의 수밀(Watertight) 2-다양체 3D 투시 한글 효과음 메쉬 빌더·힘줄 연동(DIP ≈ 0.67·PIP) 15-DOF 손 파지 접촉 IK 솔버까지 단위 검증을 완료했습니다(Current: 단위 검증 완료, Target: VRM 캐릭터 리그·배경 빌더 연결).",
         "Wave 19 renders 0-interior-polygon city facades via 2-triangle interior mapping, while Wave 20 builds watertight 2-manifold 3D Korean SFX meshes and solves 15-DOF tendon-coupled (DIP ≈ 0.67·PIP) hand grasp IK (Current: unit-verified; Target: VRM rig & city stage wiring).",
       ),
     ],
@@ -208,7 +208,7 @@ export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] 
       {
         feature: t("듀얼 쿼터니언(DQS) + RBF 스키닝 & 15-DOF 힘줄 연동 손 파지 IK", "Dual-Quaternion + RBF skinning & 15-DOF tendon-coupled hand IK"),
         role: t(
-          "사지 비틀림 시 부피 붕괴를 제거하고 원기둥·구·상자 소품 표면에 다섯 손가락이 관통 없이 감기는 자세를 풉니다.",
+          "사지 비틀림 시 부피 붕괴를 제거하고 원기둥, 구, 상자 소품 표면에 다섯 손가락이 관통 없이 감기는 자세를 풉니다.",
           "Eliminates limb twist collapse and solves penetration-free 5-finger grasp poses against SDF prop primitives.",
         ),
         paths: [
@@ -221,7 +221,7 @@ export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] 
       {
         feature: t("현수선 옷주름 · 우천 차폐 · 2-삼각형 실내 매핑 · 수밀 3D 한글 SFX", "Catenary folds, weather occlusion, 2-tri interiors & 3D Korean SFX"),
         role: t(
-          "고정점 사이 현수선 드레이프, 처마 아래 마른 영역 보존, 폴리곤 없는 유리창 내부 투영 및 오일러 수밀 3D 효과음 돌출을 수행합니다.",
+          "고정점 사이 현수선 드레이프, 처마 아래 마른 영역 보존, 폴리곤 없는 유리창 내부 투영 및 오일러 수밀 3D 효과음 돌출을 합니다.",
           "Computes catenary drapes, eave-dry weather masks, ray-cast window interiors and watertight beveled 3D SFX meshes.",
         ),
         paths: [
@@ -245,7 +245,7 @@ export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] 
           ["}"],
         ]),
         explain: t(
-          "hand-grasp-contact-ik.ts 는 5개 손가락(15-DOF)마다 목표 소품의 부호화 거리장(SDF = 0) 접촉점에서 이진 탐색으로 관통 없는 파지 각도를 확정합니다.",
+          "hand-grasp-contact-ik.ts는 5개 손가락(15-DOF)마다 목표 소품의 부호화 거리장(SDF = 0) 접촉점에서 이진 탐색으로 관통 없는 파지 각도를 확정합니다.",
           "hand-grasp-contact-ik.ts binary-searches curl along each finger's 3 joints until fingertip pads rest cleanly on the prop SDF=0 surface.",
         ),
         source: "apps/web/src/domains/creator/wasm64-wave20-grand-finale/hand-grasp-contact-ik.ts",
@@ -278,7 +278,7 @@ export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] 
       ),
       questions: [
         {
-          question: t("3D 효과음 돌출 메쉬에서 수밀(Watertight) 2-다양체 검증은 왜 중요한가요?", "Why enforce watertight 2-manifold verification on 3D extruded SFX meshes?"),
+          question: t("3D 효과음 돌출 메쉬에서 수밀(Watertight) 2-다양체 검증은 왜 중요합니까?", "Why enforce watertight 2-manifold verification on 3D extruded SFX meshes?"),
           answer: t(
             "열린 모서리(비다양체 간선)가 하나라도 있으면 스텐실 그림자 볼륨이나 외곽선 백페이스 컬링, 외부 Blender/GLB 내보내기에서 검은 구멍 아티팩트가 생기기 때문입니다.",
             "Even a single non-manifold open edge breaks stencil shadows, NPR outline culling and downstream Blender/GLB boolean operations.",
@@ -298,12 +298,12 @@ export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] 
     category: "three-d",
     name: "Waves 22–23 Oculo-Cephalic Gaze · Bent-Wall Shadow · Geodesic Garment",
     title: t(
-      "Waves 22–23 안구-두부-흉추 시선 협응 · 꺾인 벽 원근 그림자 & 측지선 의복 래퍼",
+      "웨이브 22~23: 안구-두부-흉추 시선 협응, 꺾인 벽 원근 그림자, 측지선 의복 래퍼",
       "Waves 22–23 oculo-cephalic gaze, bent-wall perspective shadow & geodesic garment wrap",
     ),
     status: "experimental",
     tagline: t(
-      "생리학적 안구(±28°)·두부·상체 시선 배분, 소실점 꺾인 벽 원근 그림자, 이산 지수 사상(r,θ) 무끼임 의복 문양 래핑을 제공합니다.",
+      "안구(±28°)와 두부, 상체의 생리학적 시선 배분, 소실점 꺾인 벽 원근 그림자, 이산 지수 사상(r,θ)으로 끼임 없는 의복 문양 래핑을 제공합니다.",
       "Provides physiological eye/head/torso gaze coordination, bent-wall perspective shadows and pinch-free geodesic (r,θ) garment wrapping.",
     ),
     background: [
@@ -312,18 +312,18 @@ export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] 
         "Rotating eyeballs alone looks uncanny on wide glances, simple 2D skew shadows float through hallway corners, and cylindrical UV projection pinches tartan or crest decals across curved pauldrons and capes.",
       ),
       t(
-        "Wave 22 hdr-pq-ribbon-brush-lookat.ts 의 solveOculoCephalicLookAt 은 생리학 한계(안구 ±28° 이내)에 맞춰 안구·목·흉추 회전 비중과 단속성 위상 지연을 자동 배분하고, perspective-shadow-opfs-scrubber.ts 는 2D 동차좌표 소실점 광선으로 바닥에서 수직 벽면으로 꺾여 올라가는 그림자와 거리 비례 반영(Penumbra)을 투영합니다.",
+        "Wave 22 hdr-pq-ribbon-brush-lookat.ts의 solveOculoCephalicLookAt은 생리학 한계(안구 ±28° 이내)에 맞춰 안구, 목, 흉추 회전 비중과 단속성 위상 지연을 자동 배분하고, perspective-shadow-opfs-scrubber.ts는 2D 동차좌표 소실점 광선으로 바닥에서 수직 벽면으로 꺾여 올라가는 그림자와 거리 비례 반영(Penumbra)을 투영합니다.",
         "Wave 22 coordinates eye (clamped <= ±28°), head and thoracic spine yaw/pitch with saccade phase lead, while projecting 2D homogeneous vanishing-point shadows that bend cleanly up vertical walls with distance-scaled penumbra.",
       ),
       t(
-        "Wave 23 geodesic-garment-color-script.ts 는 곡면 메쉬 위 앵커 점으로부터 데이크스트라-패스트마칭 측지 거리와 접평면 극각을 구하는 이산 지수 사상(r, θ)으로 타탄 체크·가문 문장을 끼임 0건(0 pinch)으로 감쌉니다(Current: 단위 검증 완료·0B 번들, Target: 캐릭터 시선 기즈모·의상 데칼·2.5D 그림자 필터 연동).",
+        "Wave 23 geodesic-garment-color-script.ts는 곡면 메쉬 위 앵커 점으로부터 데이크스트라-패스트마칭 측지 거리와 접평면 극각을 구하는 이산 지수 사상(r, θ)으로 타탄 체크·가문 문장을 끼임 0건(0 pinch)으로 감쌉니다(Current: 단위 검증 완료·0B 번들, Target: 캐릭터 시선 기즈모·의상 데칼·2.5D 그림자 필터 연동).",
         "Wave 23 computes discrete exponential map (r, θ) geodesic coordinates over curved sleeve, cape and pauldron meshes to wrap tartan and crest patterns with 0 pinch folds (Current: unit-verified, 0 B eager; Target: gaze gizmo, decal & shadow filter wiring).",
       ),
     ],
     keyPoints: [
-      t("생리학 한계(안구 ±28°) 준수 안구·두부·흉추 시선 협응 & 위상 선행", "Physiological (±28° eye) eye-head-torso Look-At & saccade lead"),
+      t("생리학 한계(안구 ±28°) 준수 안구, 두부, 흉추 시선 협응 & 위상 선행", "Physiological (±28° eye) eye-head-torso Look-At & saccade lead"),
       t("2D 동차좌표 소실점 바닥→수직 벽면 굴절 그림자 & 거리 비례 반영", "2D homogeneous floor-to-wall bent shadow & distance penumbra"),
-      t("이산 지수 사상(r, θ) 기반 곡면 소매·망토·갑옷 무끼임(0 pinch) 래핑", "Discrete exponential map (r, θ) 0-pinch curved garment decal wrap"),
+      t("이산 지수 사상(r, θ) 기반 곡면 소매, 망토, 갑옷 무끼임(0 pinch) 래핑", "Discrete exponential map (r, θ) 0-pinch curved garment decal wrap"),
       t("3D 리깅 없이도 2D 원고 레이어에 물리적으로 일관된 원근·곡면 부여", "Physically consistent perspective & curvature on 2D/2.5D layers"),
     ],
     diagram: {
@@ -367,7 +367,7 @@ export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] 
       {
         feature: t("곡면 의복 이산 지수 사상(r, θ) 무끼임 문양·타탄 체크 래퍼", "Discrete exponential map (r, θ) geodesic garment pattern wrapper"),
         role: t(
-          "소매·망토·어깨 갑옷 곡면에서 등거리 측지선 좌표계를 구성해 일그러짐이나 접힘 없는 문양 샘플링을 수행합니다.",
+          "소매, 망토, 어깨 갑옷 곡면에서 등거리 측지선 좌표계를 구성해 일그러짐이나 접힘 없는 문양 샘플링을 합니다.",
           "Builds isometric geodesic polar coordinates on curved garments for pinch-free tartan and emblem sampling.",
         ),
         paths: [
@@ -390,7 +390,7 @@ export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] 
           ["}"],
         ]),
         explain: t(
-          "실제 solveOculoCephalicLookAt 은 시간축 궤적에서도 눈동자 단속성 이동(Saccade)이 먼저 목표에 닿고 머리가 뒤따라오면서 안구가 중앙으로 되돌아오는 전정-안구 반사(VOR)를 재현합니다.",
+          "실제 solveOculoCephalicLookAt은 시간축 궤적에서도 눈동자 단속성 이동(Saccade)이 먼저 목표에 닿고 머리가 뒤따라오면서 안구가 중앙으로 되돌아오는 전정-안구 반사(VOR)를 재현합니다.",
           "solveOculoCephalicLookAt also models temporal VOR phase lead where eyes land first and counter-rotate as the head catches up.",
         ),
         source: "apps/web/src/domains/creator/wasm64-wave22-ultragap/hdr-pq-ribbon-brush-lookat.ts",
@@ -423,7 +423,7 @@ export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] 
       ),
       questions: [
         {
-          question: t("꺾인 벽 원근 그림자를 쓰려면 배경 전체를 3D 모델로 만들어야 하나요?", "Does bent-wall perspective shadow require a full 3D background mesh?"),
+          question: t("꺾인 벽 원근 그림자를 쓰려면 배경 전체를 3D 모델로 만들어야 합니까?", "Does bent-wall perspective shadow require a full 3D background mesh?"),
           answer: t(
             "아닙니다. 2D 배경 일러스트 위에 바닥 소실점과 벽 모서리 직선 하나만 지정하면 동차좌표 교차 연산으로 즉시 꺾인 그림자를 투영합니다.",
             "No. Marking just the floor vanishing point and a single wall-corner line on a 2D background suffices to bend the shadow accurately.",
@@ -434,7 +434,7 @@ export const THREE_D_WAVES5TO23_SPATIAL_CARDS: readonly EngineeringAtlasEntry[] 
     technologies: ["Discrete ExpMap", "Projective Geometry", "Biomechanics", "TypeScript"],
     facts: [
       { value: "±28°", label: t("생리학적 안구 최대 편향각 보호 한계", "Max physiological ocular rotation clamp"), source: "apps/web/src/domains/creator/wasm64-wave22-ultragap/hdr-pq-ribbon-brush-lookat.ts" },
-      { value: "0 pinch", label: t("곡면 소매·망토·어깨 갑옷 측지선 래핑 접힘 수", "Fold/pinch count on curved garment wraps"), source: "apps/web/src/domains/creator/wasm64-wave23-autonomous-cadence/wasm64-wave23-autonomous-cadence.test.ts" },
+      { value: "0 pinch", label: t("곡면 소매, 망토, 어깨 갑옷 측지선 래핑 접힘 수", "Fold/pinch count on curved garment wraps"), source: "apps/web/src/domains/creator/wasm64-wave23-autonomous-cadence/wasm64-wave23-autonomous-cadence.test.ts" },
     ],
     reviewedAt: "2026-11-26",
   },

@@ -427,11 +427,11 @@ export function StudioSelectionToolsPanel({
   const tools = onBrushRadiusChange ? SELECTION_TOOLS : SELECTION_TOOLS.filter((t) => t.id !== "brush");
   const busyUnavailableReason = busy ? frozenStatus3Text("studio.frozenStatus3.sel.busyWait", "다른 픽셀 작업을 적용하는 동안 기다려 주세요.") : undefined;
   const selectionUnavailableReason = busyUnavailableReason ?? (!usable ? frozenStatus3Text("studio.frozenStatus3.sel.selectPixelsFirst", "먼저 이미지에서 픽셀 영역을 선택하세요.") : undefined);
-  const boundaryUnavailableReason = selectionUnavailableReason ?? (!hasTransformableBoundary ? frozenStatus3Text("studio.frozenStatus3.sel.noTransformableBoundary", "전체 이미지 선택에는 변형할 점선 선택 경계가 없습니다.") : undefined);
-  const clearUnavailableReason = busyUnavailableReason ?? (!selection ? frozenStatus3Text("studio.frozenStatus3.sel.noSelectionToClear", "해제할 선택 영역이 없습니다.") : undefined);
-  const lastSubpathUnavailableReason = busyUnavailableReason ?? (!selection || subpathCount === 0 ? frozenStatus3Text("studio.frozenStatus3.sel.noSubpathToRemove", "제거할 하위 선택 영역이 없습니다.") : undefined);
-  const undoUnavailableReason = busyUnavailableReason ?? (!canUndoSelection ? frozenStatus3Text("studio.frozenStatus3.sel.noSelectionUndo", "되돌릴 선택 작업이 없습니다.") : undefined);
-  const redoUnavailableReason = busyUnavailableReason ?? (!canRedoSelection ? frozenStatus3Text("studio.frozenStatus3.sel.noSelectionRedo", "다시 적용할 선택 작업이 없습니다.") : undefined);
+  const boundaryUnavailableReason = selectionUnavailableReason ?? (!hasTransformableBoundary ? frozenStatus3Text("studio.frozenStatus3.sel.noTransformableBoundary", "전체 이미지 선택에는 변형할 점선 선택 경계가 없어요.") : undefined);
+  const clearUnavailableReason = busyUnavailableReason ?? (!selection ? frozenStatus3Text("studio.frozenStatus3.sel.noSelectionToClear", "해제할 선택 영역이 없어요.") : undefined);
+  const lastSubpathUnavailableReason = busyUnavailableReason ?? (!selection || subpathCount === 0 ? frozenStatus3Text("studio.frozenStatus3.sel.noSubpathToRemove", "제거할 하위 선택 영역이 없어요.") : undefined);
+  const undoUnavailableReason = busyUnavailableReason ?? (!canUndoSelection ? frozenStatus3Text("studio.frozenStatus3.sel.noSelectionUndo", "되돌릴 선택 작업이 없어요.") : undefined);
+  const redoUnavailableReason = busyUnavailableReason ?? (!canRedoSelection ? frozenStatus3Text("studio.frozenStatus3.sel.noSelectionRedo", "다시 적용할 선택 작업이 없어요.") : undefined);
   const contentApplyUnavailableReason = selectionUnavailableReason ?? (contentScale === 1 && contentRotate === 0 ? frozenStatus3Text("studio.frozenStatus3.sel.contentChangeFirst", "내용 스케일이나 회전 값을 먼저 변경하세요.") : undefined);
   const brightnessUnavailableReason = selectionUnavailableReason ?? (brightness === 0 ? frozenStatus3Text("studio.frozenStatus3.sel.brightnessNonZero", "밝기 값을 0이 아닌 값으로 조절하세요.") : undefined);
   const hueUnavailableReason = selectionUnavailableReason ?? (hue === 0 ? frozenStatus3Text("studio.frozenStatus3.sel.hueNonZero", "색조 값을 0°가 아닌 값으로 조절하세요.") : undefined);
@@ -780,7 +780,7 @@ export function StudioSelectionToolsPanel({
             <StudioToolHintTarget
               hint={COLOR_RANGE_HINTS.clearSamples}
               disabled={Boolean(busyUnavailableReason ?? colorRangeNoSamplesReason)}
-              unavailableReason={busyUnavailableReason ?? (colorRangeSamples.length === 0 ? frozenStatus3Text("studio.frozenStatus3.sel.noSamplesToClear", "지울 색 샘플이 없습니다.") : undefined)}
+              unavailableReason={busyUnavailableReason ?? (colorRangeSamples.length === 0 ? frozenStatus3Text("studio.frozenStatus3.sel.noSamplesToClear", "지울 색 샘플이 없어요.") : undefined)}
               preferredSide="left"
             >
               <button
@@ -833,7 +833,7 @@ export function StudioSelectionToolsPanel({
             </div>
           ) : (
             <p className="text-[0.68rem] leading-relaxed text-fg-3">
-              {frozenStatus3Text("studio.frozenStatus3.sel.emptyNoSamples", "아직 추출한 색이 없습니다. 아래 버튼을 켜고 이미지에서 색을 클릭하세요.")}
+              {frozenStatus3Text("studio.frozenStatus3.sel.emptyNoSamples", "아직 추출한 색이 없어요. 아래 버튼을 켜고 이미지에서 색을 클릭하세요.")}
             </p>
           )}
 

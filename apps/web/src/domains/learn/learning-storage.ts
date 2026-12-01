@@ -8,8 +8,8 @@ export interface LearningSnapshot {
   conflict: boolean;
   revision: number;
 }
-const SAVE_WARNING = "기록을 기기에 저장하지 못했습니다. 이 화면의 기록을 백업해 보관하세요. 학습은 계속할 수 있습니다.";
-const CONFLICT_WARNING = "다른 탭의 기록이 바뀌어 자동 저장을 멈췄습니다. 이 화면의 미저장 메모는 유지했습니다. 먼저 백업한 뒤 저장할 기록을 확인하세요.";
+const SAVE_WARNING = "기록을 기기에 저장하지 못했어요. 이 화면의 기록을 백업해 보관하세요. 학습은 계속할 수 있어요.";
+const CONFLICT_WARNING = "다른 탭의 기록이 바뀌어 자동 저장을 멈췄어요. 이 화면의 미저장 메모는 유지했어요. 먼저 백업한 뒤 저장할 기록을 확인하세요.";
 
 /**
  * 소유자별 저장 키. 진도·노트는 개인 기록이라 계정으로 나눠, 같은 브라우저의
@@ -80,7 +80,7 @@ export function createLearningProgressStore(
       }
       return true;
     } catch {
-      if (!snapshot.warning) publish({ ...snapshot, warning: "기록 저장소를 읽을 수 없습니다. 현재 화면에서는 계속 학습할 수 있습니다." });
+      if (!snapshot.warning) publish({ ...snapshot, warning: "기록 저장소를 읽을 수 없어요. 현재 화면에서는 계속 학습할 수 있어요." });
       return false;
     }
   }
@@ -123,7 +123,7 @@ export function createLearningProgressStore(
       const raw = storage().getItem(activeKey);
       if (raw !== observedRaw) {
         observedRaw = raw;
-        publish({ ...snapshot, warning: "다른 탭에서 기록이 다시 바뀌었습니다. 백업 후 저장 내용을 다시 확인해 주세요." });
+        publish({ ...snapshot, warning: "다른 탭에서 기록이 다시 바뀌었어요. 백업 후 저장 내용을 다시 확인해 주세요." });
         return false;
       }
       publish({ ...snapshot, conflict: false });

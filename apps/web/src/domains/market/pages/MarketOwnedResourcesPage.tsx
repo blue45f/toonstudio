@@ -91,10 +91,10 @@ function LoadingRows() {
 
 export function MarketOwnedResourcesPage() {
   const t = useBilingual("MarketOwnedResourcesPage");
-  useDocumentTitle(t("판매자 센터 · 툰스튜디오 에셋", "Seller center · ToonStudio Assets"));
+  useDocumentTitle(t("판매자 센터 · 툰스튜디오 마켓", "Seller center · ToonStudio Assets"));
   useMetaDescription(
     t(
-      "서버에 게시한 immutable 에셋 릴리스의 공개 상태와 버전 이력을 관리하세요.",
+      "서버에 게시한 immutable 소재 릴리스의 공개 상태와 버전 이력을 관리하세요.",
       "Manage the listing status and version history of your immutable asset releases published to the server.",
     ),
   );
@@ -104,20 +104,20 @@ export function MarketOwnedResourcesPage() {
       return {
         label: t("관리자 숨김", "Hidden by admin"),
         className: "bg-bad/15 text-bad",
-        detail: t("관리자 검수로 공개 카탈로그와 Studio 진입이 차단되었습니다.", "Blocked from the public catalog and Studio entry by admin review."),
+        detail: t("관리자 검수로 공개 카탈로그와 Studio 진입이 차단되었어요.", "Blocked from the public catalog and Studio entry by admin review."),
       };
     }
     if (item.delistedAt) {
       return {
         label: t("비공개", "Unlisted"),
         className: "bg-warn/15 text-warn",
-        detail: t("제작자가 공개 목록에서 내린 상태입니다.", "Delisted from the public list by the creator."),
+        detail: t("제작자가 공개 목록에서 내린 상태예요.", "Delisted from the public list by the creator."),
       };
     }
     return {
       label: t("공개 중", "Listed"),
       className: "bg-good/15 text-good",
-      detail: t("현재 패키지의 공개 head입니다.", "The current package's public head."),
+      detail: t("현재 패키지의 공개 head예요.", "The current package's public head."),
     };
   }
 
@@ -201,7 +201,7 @@ export function MarketOwnedResourcesPage() {
       setLoadState("error");
       setError(marketAuthorityErrorMessage(
         caught,
-        t("게시한 에셋을 불러오지 못했습니다.", "Could not load your published assets."),
+        t("게시한 소재를 불러오지 못했어요.", "Could not load your published assets."),
       ));
     } finally {
       if (firstPageControllerRef.current === controller) {
@@ -255,7 +255,7 @@ export function MarketOwnedResourcesPage() {
       if (controller.signal.aborted || generationRef.current !== generation) return;
       setError(marketAuthorityErrorMessage(
         caught,
-        t("추가 게시 에셋을 불러오지 못했습니다.", "Could not load more published assets."),
+        t("추가 게시 소재를 불러오지 못했어요.", "Could not load more published assets."),
       ));
     } finally {
       if (
@@ -281,15 +281,15 @@ export function MarketOwnedResourcesPage() {
       else await deleteCreatorMarketplaceResource(record.id);
       if (generationRef.current !== generation) return;
       await loadFirstPage(relisting
-        ? t(`“${record.name}” 소재를 공개 목록에 다시 올렸습니다.`, `“${record.name}” is listed publicly again.`)
-        : t(`“${record.name}” 소재를 공개 목록에서 내렸습니다. 기존 릴리스 이력은 유지됩니다.`, `“${record.name}” was removed from the public list. Existing release history is kept.`));
+        ? t(`“${record.name}” 소재를 공개 목록에 다시 올렸어요.`, `“${record.name}” is listed publicly again.`)
+        : t(`“${record.name}” 소재를 공개 목록에서 내렸어요. 기존 릴리스 이력은 유지돼요.`, `“${record.name}” was removed from the public list. Existing release history is kept.`));
     } catch (caught) {
       if (generationRef.current !== generation) return;
       setError(marketAuthorityErrorMessage(
         caught,
         relisting
-          ? t("에셋을 다시 공개하지 못했습니다. 서버 상태는 변경되지 않았습니다.", "Could not relist the asset. The server state is unchanged.")
-          : t("에셋을 공개 목록에서 내리지 못했습니다. 서버 상태는 변경되지 않았습니다.", "Could not unlist the asset. The server state is unchanged."),
+          ? t("소재를 다시 공개하지 못했어요. 서버 상태는 변경되지 않았어요.", "Could not relist the asset. The server state is unchanged.")
+          : t("소재를 공개 목록에서 내리지 못했어요. 서버 상태는 변경되지 않았어요.", "Could not unlist the asset. The server state is unchanged."),
       ));
     } finally {
       if (generationRef.current === generation) setPendingId(null);
@@ -329,7 +329,7 @@ export function MarketOwnedResourcesPage() {
       setError(
         marketAuthorityErrorMessage(
           caught,
-          t("릴리스 이력을 불러오지 못했습니다.", "Could not load release history."),
+          t("릴리스 이력을 불러오지 못했어요.", "Could not load release history."),
         ),
       );
     } finally {
@@ -357,13 +357,13 @@ export function MarketOwnedResourcesPage() {
     const failedCount = result.failed.length;
     if (succeededCount === 0) {
       setError(action === "relist"
-        ? t("선택한 에셋을 다시 공개하지 못했습니다. 서버 상태는 변경되지 않았습니다.", "Could not relist the selected assets. The server state is unchanged.")
-        : t("선택한 에셋을 공개 목록에서 내리지 못했습니다. 서버 상태는 변경되지 않았습니다.", "Could not unlist the selected assets. The server state is unchanged."));
+        ? t("선택한 소재를 다시 공개하지 못했어요. 서버 상태는 변경되지 않았어요.", "Could not relist the selected assets. The server state is unchanged.")
+        : t("선택한 소재를 공개 목록에서 내리지 못했어요. 서버 상태는 변경되지 않았어요.", "Could not unlist the selected assets. The server state is unchanged."));
       return;
     }
     const summary = action === "relist"
-      ? t(`선택한 에셋 ${succeededCount}개를 공개 목록에 다시 올렸습니다.`, `Relisted ${succeededCount} selected asset(s).`)
-      : t(`선택한 에셋 ${succeededCount}개를 공개 목록에서 내렸습니다. 기존 릴리스 이력은 유지됩니다.`, `Removed ${succeededCount} selected asset(s) from the public list. Existing release history is kept.`);
+      ? t(`선택한 소재 ${succeededCount}개를 공개 목록에 다시 올렸어요.`, `Relisted ${succeededCount} selected asset(s).`)
+      : t(`선택한 소재 ${succeededCount}개를 공개 목록에서 내렸어요. 기존 릴리스 이력은 유지돼요.`, `Removed ${succeededCount} selected asset(s) from the public list. Existing release history is kept.`);
     await loadFirstPage(failedCount > 0
       ? `${summary} ${t(`${failedCount}개는 실패해 상태가 그대로입니다.`, `${failedCount} failed and remain unchanged.`)}`
       : summary);
@@ -399,16 +399,16 @@ export function MarketOwnedResourcesPage() {
       {!ready ? (
         <div role="status" className="mt-8 rounded-2xl border border-line bg-card p-8 text-center">
           <LoaderCircle className="mx-auto size-8 animate-spin text-accent" aria-hidden="true" />
-          <p className="mt-3 text-sm text-fg-2">{t("계정과 판매자 데이터를 확인하고 있습니다.", "Checking your account and seller data.")}</p>
+          <p className="mt-3 text-sm text-fg-2">{t("계정과 판매자 데이터를 확인하고 있어요.", "Checking your account and seller data.")}</p>
         </div>
       ) : !userId ? (
         <section className="mt-8 rounded-2xl border border-line bg-card p-8 text-center">
           <UserCheck className="mx-auto size-10 text-fg-3" aria-hidden="true" />
           <h2 className="mt-3 text-base font-bold text-fg">
-            {t("로그인 후 게시한 에셋을 관리할 수 있어요", "Manage your published assets after logging in")}
+            {t("로그인 후 게시한 소재를 관리할 수 있어요", "Manage your published assets after logging in")}
           </h2>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-fg-2">
-            {t("로그인하지 않은 브라우저 초안은 판매자 센터의 공개 에셋 수에 포함되지 않습니다.", "Browser drafts made while logged out are not counted in the seller center's public asset count.")}
+            {t("로그인하지 않은 브라우저 초안은 판매자 센터의 공개 소재 수에 포함되지 않아요.", "Browser drafts made while logged out are not counted in the seller center's public asset count.")}
           </p>
           <button
             type="button"
@@ -461,7 +461,7 @@ export function MarketOwnedResourcesPage() {
               <p className="text-sm text-fg-2">
                 {t(`${selectedIds.length}개 선택됨`, `${selectedIds.length} selected`)}
                 {relistPlan.skippedModerated + unlistPlan.skippedModerated > 0 && selectedIds.length > 0
-                  ? t(" · 관리자 숨김 항목은 일괄 변경에서 제외됩니다", " · Admin-hidden items are excluded from bulk changes")
+                  ? t(" · 관리자 숨김 항목은 일괄 변경에서 제외돼요", " · Admin-hidden items are excluded from bulk changes")
                   : ""}
               </p>
               <div className="flex flex-wrap items-center gap-2">
@@ -527,8 +527,8 @@ export function MarketOwnedResourcesPage() {
           {visibleLoadState === "loading" ? (
             <>
               {!message ? (
-                <p role="status" aria-label={t("내 에셋을 불러오는 중", "Loading my assets")} className="sr-only">
-                  {t("내 에셋을 불러오는 중…", "Loading my assets…")}
+                <p role="status" aria-label={t("내 소재를 불러오는 중", "Loading my assets")} className="sr-only">
+                  {t("내 소재를 불러오는 중…", "Loading my assets…")}
                 </p>
               ) : null}
               <LoadingRows />
@@ -536,7 +536,7 @@ export function MarketOwnedResourcesPage() {
           ) : visibleLoadState === "error" ? (
             <div className="mt-8 rounded-2xl border border-line bg-card p-8 text-center">
               <ShieldAlert className="mx-auto size-9 text-bad" aria-hidden="true" />
-              <h2 className="mt-3 text-base font-bold text-fg">{t("판매자 데이터를 불러오지 못했습니다", "Could not load seller data")}</h2>
+              <h2 className="mt-3 text-base font-bold text-fg">{t("판매자 데이터를 불러오지 못했어요", "Could not load seller data")}</h2>
               <button
                 type="button"
                 onClick={() => void loadFirstPage()}
@@ -548,15 +548,15 @@ export function MarketOwnedResourcesPage() {
           ) : visibleItems.length === 0 ? (
             <div className="mt-8 rounded-2xl border border-dashed border-line bg-panel/50 p-10 text-center">
               <PackagePlus className="mx-auto size-10 text-fg-3" aria-hidden="true" />
-              <h2 className="mt-3 text-base font-bold text-fg">{t("서버에 게시한 에셋이 없어요", "No assets published to the server yet")}</h2>
+              <h2 className="mt-3 text-base font-bold text-fg">{t("서버에 게시한 소재가 없어요", "No assets published to the server yet")}</h2>
               <p className="mx-auto mt-2 max-w-md text-sm text-fg-2">
-                {t("Studio에서 준비한 에셋을 서버에 게시하면 공개 상태와 버전을 이곳에서 관리할 수 있습니다. 첫 게시는 5분이면 충분해요.", "Publish an asset you prepared in Studio to the server and manage its listing status and versions here. Your first publish takes about 5 minutes.")}
+                {t("Studio에서 준비한 소재를 서버에 게시하면 공개 상태와 버전을 이곳에서 관리할 수 있어요. 첫 게시는 5분이면 충분해요.", "Publish an asset you prepared in Studio to the server and manage its listing status and versions here. Your first publish takes about 5 minutes.")}
               </p>
               <Link
                 href="/market/publish?section=publish"
                 className={buttonClass({ variant: "solid", size: "md", className: "mt-5 min-h-11" })}
               >
-                {t("첫 에셋 게시하기", "Publish your first asset")}
+                {t("첫 소재 게시하기", "Publish your first asset")}
               </Link>
             </div>
           ) : (
@@ -585,7 +585,7 @@ export function MarketOwnedResourcesPage() {
                           onChange={() => toggleSelected(record.id)}
                           aria-label={t(`${record.name} 선택`, `Select ${record.name}`)}
                           title={moderated
-                            ? t("관리자 숨김 상태는 제작자가 변경할 수 없습니다.", "A hidden-by-admin state cannot be changed by the creator.")
+                            ? t("관리자 숨김 상태는 제작자가 변경할 수 없어요.", "A hidden-by-admin state cannot be changed by the creator.")
                             : undefined}
                         />
                         <span className="relative size-11 shrink-0 overflow-hidden rounded-xl" aria-hidden="true">
@@ -638,7 +638,7 @@ export function MarketOwnedResourcesPage() {
                           disabled={moderated || pendingId !== null || bulkPending !== null}
                           onClick={() => void toggleListing(item)}
                           title={moderated
-                            ? t("관리자 숨김 상태는 제작자가 변경할 수 없습니다.", "A hidden-by-admin state cannot be changed by the creator.")
+                            ? t("관리자 숨김 상태는 제작자가 변경할 수 없어요.", "A hidden-by-admin state cannot be changed by the creator.")
                             : undefined}
                           className={buttonClass({ variant: "outline", size: "sm" })}
                         >
@@ -726,7 +726,7 @@ export function MarketOwnedResourcesPage() {
                 setReleaseTarget(null);
                 void loadFirstPage(
                   t(
-                    `“${published.name}” v${published.resourceVersion} 새 릴리스를 게시했습니다.`,
+                    `“${published.name}” v${published.resourceVersion} 새 릴리스를 게시했어요.`,
                     `Published new release v${published.resourceVersion} of “${published.name}”.`,
                   ),
                 );
@@ -739,10 +739,10 @@ export function MarketOwnedResourcesPage() {
         <MarketNavHeader />
         <MarketSellerCenterTabs active="packages" />
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-fg-2">
-            {t("판매자 센터의 패키지 관리 탭입니다. 서버가 보유한 패키지 head와 릴리스 상태만 표시합니다. 브라우저 임시 레코드로 공개 상태나 immutable 버전을 변경하지 않습니다.", "This is the package management tab of the seller center. Only the package heads and release states held by the server are shown. Browser temporary records cannot change listing status or immutable versions.")}
+            {t("판매자 센터의 패키지 관리 탭이에요. 서버가 보유한 패키지 head와 릴리스 상태만 표시해요. 브라우저 임시 레코드로 공개 상태나 immutable 버전을 변경하지 않아요.", "This is the package management tab of the seller center. Only the package heads and release states held by the server are shown. Browser temporary records cannot change listing status or immutable versions.")}
           </p>
       <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-line bg-panel px-4 py-3 text-sm text-fg-2">
-        {t("브라우저에서 직접 등록하는 포인트 판매·공동구매는 판매자 센터에서 함께 다룹니다.", "Point sales and group buys registered directly in the browser live together in the seller center.")}
+        {t("브라우저에서 직접 등록하는 포인트 판매·공동구매는 판매자 센터에서 함께 다뤄요.", "Point sales and group buys registered directly in the browser live together in the seller center.")}
         <Link href="/market/seller" className={buttonClass({ variant: "outline", size: "sm" })}>
           {t("판매자 센터 열기", "Open the seller center")}
         </Link>

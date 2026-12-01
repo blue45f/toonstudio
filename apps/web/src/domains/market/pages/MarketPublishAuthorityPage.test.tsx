@@ -58,7 +58,7 @@ describe("MarketPublishAuthorityPage authoring release identity", () => {
     await act(async () => { pending.resolve(parent()); await pending.promise; });
     expect(submit().disabled).toBe(false);
     fireEvent.click(submit());
-    await screen.findByRole("heading", { name: "서버 게시가 완료되었습니다" });
+    await screen.findByRole("heading", { name: "서버 게시가 완료되었어요" });
     expect(mocks.publish).toHaveBeenCalledWith(expect.objectContaining({
       packageId: parent().packageId, name: "이름을 바꾼 브러시", license: "toonspectrum-standard",
     }), expect.any(AbortSignal));
@@ -93,7 +93,7 @@ describe("MarketPublishAuthorityPage authoring release identity", () => {
   it("rejects another publisher's target", async () => {
     mocks.identity.mockResolvedValue(parent(FIRST_ID, "owner-b"));
     render(view()); enter(source());
-    expect((await screen.findByRole("alert")).textContent).toContain("본인이 게시한 에셋");
+    expect((await screen.findByRole("alert")).textContent).toContain("본인이 게시한 소재");
     expect(submit().disabled).toBe(true);
     fireEvent.click(submit());
     expect(mocks.publish).not.toHaveBeenCalled();
@@ -121,7 +121,7 @@ describe("MarketPublishAuthorityPage authoring release identity", () => {
     render(view()); enter(source(null));
     expect(submit().disabled).toBe(false);
     fireEvent.click(submit());
-    await screen.findByRole("heading", { name: "서버 게시가 완료되었습니다" });
+    await screen.findByRole("heading", { name: "서버 게시가 완료되었어요" });
     expect(mocks.identity).not.toHaveBeenCalled();
     expect(mocks.publish).toHaveBeenCalledWith(expect.objectContaining({ packageId: expect.stringMatching(/^community\/brush\/[0-9a-f]{32}$/u) }), expect.any(AbortSignal));
   });
@@ -136,7 +136,7 @@ describe("MarketPublishAuthorityPage authoring release identity", () => {
     expect(signal.aborted).toBe(true);
     expect(submit().disabled).toBe(false);
     await act(async () => { pending.resolve(CREATOR_MARKETPLACE_STARTER_RECORDS[0]!); await pending.promise; });
-    expect(screen.queryByRole("heading", { name: "서버 게시가 완료되었습니다" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "서버 게시가 완료되었어요" })).toBeNull();
     expect((screen.getByLabelText("공개 Manifest JSON") as HTMLTextAreaElement).value).toBe(next);
   });
 
@@ -149,7 +149,7 @@ describe("MarketPublishAuthorityPage authoring release identity", () => {
     expect(signal.aborted).toBe(true);
     expect(submit().disabled).toBe(false);
     await act(async () => { pending.resolve(CREATOR_MARKETPLACE_STARTER_RECORDS[0]!); await pending.promise; });
-    expect(screen.queryByRole("heading", { name: "서버 게시가 완료되었습니다" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "서버 게시가 완료되었어요" })).toBeNull();
     expect(submit().disabled).toBe(false);
   });
 
@@ -164,7 +164,7 @@ describe("MarketPublishAuthorityPage authoring release identity", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect((screen.getByRole("button", { name: "서버에서 검증·게시 중" }) as HTMLButtonElement).disabled).toBe(true);
     await act(async () => { second.resolve(CREATOR_MARKETPLACE_STARTER_RECORDS[0]!); await second.promise; });
-    expect(screen.getByRole("heading", { name: "서버 게시가 완료되었습니다" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "서버 게시가 완료되었어요" })).toBeTruthy();
   });
 
   it("keeps the latest selected file when an older read resolves last", async () => {
@@ -249,7 +249,7 @@ function PublishRouteProbe() {
 
 it("등록 정문은 두 목적을 먼저 고르고 워크숍·서버 게시를 동시에 노출하지 않는다", () => {
   const { container } = render(<MemoryRouter initialEntries={["/market/publish"]}><MarketPublishAuthorityPage /></MemoryRouter>);
-  expect(screen.getByRole("heading", { level: 1, name: "에셋 등록" })).toBeTruthy();
+  expect(screen.getByRole("heading", { level: 1, name: "소재 등록" })).toBeTruthy();
   expect(container.querySelector("#market-workshop-task")?.hasAttribute("hidden")).toBe(true);
   expect(container.querySelector("#market-publish-task")?.hasAttribute("hidden")).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "초안 만들기 · 이어서 편집" }));

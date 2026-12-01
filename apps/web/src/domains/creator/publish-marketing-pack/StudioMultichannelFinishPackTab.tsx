@@ -64,7 +64,7 @@ export function StudioMultichannelFinishPackTab({
             </span>
           </p>
           <p className="text-xs text-fg-2 [word-break:keep-all]">
-            9:16 숏폼 티저(1080×1920) · 대표 썸네일 3종(1:1·16:9·3:4) · WCAG 2.1 AA 대체 텍스트 · Rights BOM 감사서를 한 번에 묶습니다.
+            9:16 숏폼 티저(1080×1920) · 대표 썸네일 3종(1:1·16:9·3:4) · WCAG 2.1 AA 대체 텍스트 · Rights BOM 감사서를 한 번에 묶어요.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -86,7 +86,7 @@ export function StudioMultichannelFinishPackTab({
               ? "상업 출고 승인"
               : bundle.rightsBomReport.exportGateStatus === "approved-with-credits"
                 ? "출처 표기 후 출고 승인"
-                : "미검증 에셋 출고 차단"}
+                : "미검증 소재 출고 차단"}
           </span>
           <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line bg-panel px-3 text-xs font-semibold text-fg-2">
             <input

@@ -151,7 +151,7 @@ export function StudioRasterToolRecoveryPanel({
             className="mt-0.5 block text-[0.68rem] leading-relaxed text-fg-3"
           >
             {busy
-              ? r3c07StatusText("studio.panelStatus.r3c07.rasterToolRecovery.preparingCopy", "편집용 래스터 복사본을 준비 중입니다. Esc를 누르면 준비를 취소할 수 있습니다.")
+              ? r3c07StatusText("studio.panelStatus.r3c07.rasterToolRecovery.preparingCopy", "편집용 래스터 복사본을 준비 중이에요. Esc를 누르면 준비를 취소할 수 있어요.")
               : "원본 레이어를 유지하면서 필요한 대상만 안전하게 준비합니다."}
           </span>
         </span>
@@ -360,7 +360,7 @@ export function StudioInspectorPixelSelectionLauncher({
   const policy = resolveStudioInspectorRasterToolPolicy(availability);
   const recovery = availability.entry.action;
   const statusDescription = busy && policy.selectable
-    ? r3c07StatusText("studio.panelStatus.r3c07.rasterToolRecovery.preparingComposite", "페이지 합성본을 준비 중입니다. 다른 선택 도구를 누르면 마지막에 고른 도구로 이어서 실행합니다.")
+    ? r3c07StatusText("studio.panelStatus.r3c07.rasterToolRecovery.preparingComposite", "페이지 합성본을 준비 중이에요. 다른 선택 도구를 누르면 마지막에 고른 도구로 이어서 실행해요.")
     : policy.description;
 
   return (

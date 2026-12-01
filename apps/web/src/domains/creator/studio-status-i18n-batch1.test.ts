@@ -171,13 +171,13 @@ describe("studio panel status i18n batch1", () => {
       expect(HANGUL.test(blocks.en[key] ?? ""), `en value has Hangul: ${key}`).toBe(false);
     }
     expect(blocks.ko["studio.panelStatus.sharedWorks.loadFailedFallback"]).toBe(
-      "공유 작품을 불러오지 못했습니다.",
+      "공유 작품을 불러오지 못했어요.",
     );
     expect(blocks.ko["studio.panelStatus.sceneSnapshot.operationFailed"]).toBe(
-      "로컬 장면 라이브러리 작업을 완료하지 못했습니다.",
+      "로컬 장면 라이브러리 작업을 완료하지 못했어요.",
     );
     expect(blocks.ko["studio.panelStatus.fileCenter.actionTargetNotFound"]).toBe(
-      "{label} 실행 위치를 찾지 못했습니다.",
+      "{label} 실행 위치를 찾지 못했어요.",
     );
   });
 

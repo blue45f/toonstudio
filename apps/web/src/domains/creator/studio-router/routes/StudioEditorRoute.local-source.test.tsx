@@ -102,7 +102,7 @@ describe("StudioEditorRoute local-source integration", () => {
     const summary = await screen.findByText(`1화 컷 계획 · ${document.title}`);
     fireEvent.click(summary);
     expect(await screen.findByText("작화 샷 계획 — 저장된 회차 기준")).toBeTruthy();
-    expect(screen.getByText(/페이지를 자동 생성하거나 교체하지 않습니다/u)).toBeTruthy();
+    expect(screen.getByText(/페이지를 자동 생성하거나 교체하지 않아요/u)).toBeTruthy();
     expect(screen.getByText(/샷 6개 · 예상 캔버스 높이/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "draw" }));
     fireEvent.click(screen.getByRole("link", { name: "이 회차 작화 시작하기" }));
@@ -136,7 +136,7 @@ describe("StudioEditorRoute local-source integration", () => {
     open(href);
     await screen.findByTestId("editor");
     fireEvent.click(await screen.findByText("회차 연결 확인 필요"));
-    expect(await screen.findByText(/이 프로젝트의 회차와 기존 원고를 확인할 수 없습니다/u)).toBeTruthy();
+    expect(await screen.findByText(/이 프로젝트의 회차와 기존 원고를 확인할 수 없어요/u)).toBeTruthy();
     expect(screen.queryByRole("link", { name: "이 회차 작화 시작하기" })).toBeNull();
     expect(screen.getByLabelText("location").textContent).toContain(`/studio/p/${project.id}/d/${document.id}?`);
     expect(readStudioProjectLibrary(localStorage).projects).toHaveLength(1);

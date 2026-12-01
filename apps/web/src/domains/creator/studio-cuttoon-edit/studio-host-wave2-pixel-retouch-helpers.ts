@@ -194,7 +194,7 @@ export function runStudioAttachPendingRasterRetouchTarget(input: {
   if (gesture.released) {
     input.queuePendingGesture(gesture, input.target);
   } else {
-    input.announceDrawingShortcut("편집용 복사본을 준비했어요 · 진행 중인 첫 리터치 횟을 계속 이어갑니다");
+    input.announceDrawingShortcut("편집용 복사본을 준비했어요 · 진행 중인 첫 리터치 횟을 계속 이어가요");
   }
 }
 

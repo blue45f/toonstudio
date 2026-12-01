@@ -110,7 +110,7 @@ const ISSUE_TEXT: Readonly<Record<SubmissionIssueCode, IssueTextPair>> = {
     en: (p) => ({ title: `Too many images in one episode (${text(p.actual)} of ${text(p.max)})`, hint: "Merge them into longer vertical images or split the episode." }),
   },
   "page-unsupported": {
-    ko: (p) => ({ title: `‘${text(p.name)}’은(는) 담을 수 없는 형식이에요`, hint: "PNG·JPEG·WebP 이미지만 담을 수 있어요. 에디터에서 PNG나 JPEG로 내보내 주세요." }),
+    ko: (p) => ({ title: `‘${text(p.name)}’은(는) 담을 수 없는 형식이에요`, hint: "PNG, JPEG, WebP 이미지만 담을 수 있어요. 에디터에서 PNG나 JPEG로 내보내 주세요." }),
     en: (p) => ({ title: `“${text(p.name)}” is not a supported format`, hint: "Only PNG, JPEG and WebP images can be packed. Export PNG or JPEG from the editor." }),
   },
   "page-unreadable": {
@@ -192,7 +192,7 @@ const ISSUE_TEXT: Readonly<Record<SubmissionIssueCode, IssueTextPair>> = {
     en: () => ({ title: "No character sheets selected", hint: "Write sheets under the project's Story > Characters, then pick them here." }),
   },
   "character-sheet-thin": {
-    ko: (p) => ({ title: `‘${text(p.name)}’ 시트가 거의 비어 있어요`, hint: "성격·배경·욕망 중 하나라도 적으면 읽는 사람이 인물을 이해하기 쉬워요." }),
+    ko: (p) => ({ title: `‘${text(p.name)}’ 시트가 거의 비어 있어요`, hint: "성격, 배경, 욕망 중 하나라도 적으면 읽는 사람이 인물을 이해하기 쉬워요." }),
     en: (p) => ({ title: `The sheet for “${text(p.name)}” is almost empty`, hint: "Fill in at least one of personality, background or motivation." }),
   },
   "characters-too-many": {

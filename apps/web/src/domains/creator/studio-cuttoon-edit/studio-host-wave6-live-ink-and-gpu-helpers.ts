@@ -413,7 +413,7 @@ export function runStudioAppendLivingInkAuthoritativeSuffix({
     kind: "living-ink",
   });
   if (claim.status !== "owned") {
-    failStudioLivingInkStroke(state, "추가 샘플의 route가 pointer-down 영수증과 다릅니다.");
+    failStudioLivingInkStroke(state, "추가 샘플의 route가 pointer-down 영수증과 달라요.");
     return;
   }
   const sampleCount = Math.floor(element.points.length / 2);

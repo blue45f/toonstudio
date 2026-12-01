@@ -10,9 +10,9 @@ export const CHARACTER_EXPORT_EDGES: readonly CharacterExportEdge[] = [1024, 204
 /** Keep the mounted camera's aspect; the UI always discloses the separate PSD budget. */
 export function characterExportSize(width: number, height: number, edge: CharacterExportEdge) {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-    throw new RangeError("내보낼 화면 크기를 읽지 못했습니다.");
+    throw new RangeError("내보낼 화면 크기를 읽지 못했어요.");
   }
-  if (!CHARACTER_EXPORT_EDGES.includes(edge)) throw new RangeError("지원하지 않는 내보내기 해상도입니다.");
+  if (!CHARACTER_EXPORT_EDGES.includes(edge)) throw new RangeError("지원하지 않는 내보내기 해상도예요.");
   const scale = edge / Math.max(width, height);
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
@@ -32,10 +32,10 @@ export function acquireCharacterExportSession(
 ): CharacterExportSession {
   if (host.pendingPersistentIkCommandRef?.current || host.persistentIkReconciling
     || host.jointHandleInteracting || host.isViewportHandIkDragging || host.texturePaintStrokeActive) {
-    throw new Error("관절 조절이나 드로잉을 마친 뒤에 내보낼 수 있습니다.");
+    throw new Error("관절 조절이나 드로잉을 마친 뒤에 내보낼 수 있어요.");
   }
   if (!host.acquireVrmCaptureOperation("export")) {
-    throw new Error("다른 캡처가 끝난 뒤에 내보낼 수 있습니다.");
+    throw new Error("다른 캡처가 끝난 뒤에 내보낼 수 있어요.");
   }
   const owner = Symbol("character-export");
   const operationRef = host.captureOperationRef;
@@ -66,7 +66,7 @@ export function acquireCharacterExportSession(
     host.setIsCapturing(false);
   };
   const assertCurrent = () => {
-    if (controller.signal.aborted) throw new DOMException("내보내기를 취소했습니다.", "AbortError");
+    if (controller.signal.aborted) throw new DOMException("내보내기를 취소했어요.", "AbortError");
     const current = readHost();
     if (current.vrm !== model || (current.vrmRef && current.vrmRef.current !== model) || current.activeModelId !== modelId
       || current.captureRef?.current?.gl !== capture.gl
@@ -78,7 +78,7 @@ export function acquireCharacterExportSession(
       || current.captureVisualAuthorityRef?.current?.identity !== visualIdentity
       || current.texturePaintRuntimeRef?.current !== paintRuntime
       || paintRuntime?.getContentRevision() !== paintRevision) {
-      throw new Error("내보내는 동안 캐릭터가 바뀌었습니다. 현재 상태로 다시 내보내 주세요.");
+      throw new Error("내보내는 동안 캐릭터가 바뀌었어요. 현재 상태로 다시 내보내 주세요.");
     }
   };
   return {

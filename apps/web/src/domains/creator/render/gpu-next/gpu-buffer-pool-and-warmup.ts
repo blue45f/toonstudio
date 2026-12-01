@@ -248,10 +248,10 @@ export class GpuBufferPool<TBuffer extends GpuNextBufferLike = GpuNextBufferLike
     label?: string,
   ): PooledGpuBufferHandle<TBuffer> {
     if (this.disposed) {
-      throw new Error("이미 폐기(dispose)된 GpuBufferPool에서 버퍼를 대여할 수 없습니다.");
+      throw new Error("이미 폐기(dispose)된 GpuBufferPool에서 버퍼를 대여할 수 없어요.");
     }
     if (!Number.isFinite(requestedBytes) || requestedBytes <= 0) {
-      throw new RangeError(`GPUBuffer 요청 바이트는 양수여야 합니다: ${String(requestedBytes)}`);
+      throw new RangeError(`GPUBuffer 요청 바이트는 양수여야 해요: ${String(requestedBytes)}`);
     }
     const normalizedUsage = usage >>> 0;
     const bucketBytes = computePowerOfTwoBucket(requestedBytes, this.minGpuBucketBytes);
@@ -413,10 +413,10 @@ export class GpuBufferPool<TBuffer extends GpuNextBufferLike = GpuNextBufferLike
    */
   acquireFloat32Array(requestedLength: number, zeroFill = false): PooledFloat32Handle {
     if (this.disposed) {
-      throw new Error("이미 폐기(dispose)된 GpuBufferPool에서 Float32Array를 대여할 수 없습니다.");
+      throw new Error("이미 폐기(dispose)된 GpuBufferPool에서 Float32Array를 대여할 수 없어요.");
     }
     if (!Number.isFinite(requestedLength) || requestedLength <= 0) {
-      throw new RangeError(`Float32Array 요청 길이는 양수여야 합니다: ${String(requestedLength)}`);
+      throw new RangeError(`Float32Array 요청 길이는 양수여야 해요: ${String(requestedLength)}`);
     }
 
     const bucketLength = computePowerOfTwoBucket(requestedLength, this.minFloat32BucketLength);

@@ -266,7 +266,7 @@ export function dispatchCanvasZoneDragTransfer(
   return commitExpandedLiveWorkspace(
     projectId,
     "studio-canvas-zone-drag",
-    `${transfer.label} 항목을 ${fromLabel}에서 ${toLabel}(으)로 이동했습니다.`,
+    `${transfer.label} 항목을 ${fromLabel}에서 ${toLabel}(으)로 이동했어요.`,
     (prev, now) => {
       const nextZoneIds: Record<StudioCanvasZoneId, readonly string[]> = {
         ...prev.canvasZoneDrag.zoneItemIds,
@@ -303,7 +303,7 @@ export function updateUnderpaintingBatchCuts(
   return commitExpandedLiveWorkspace(
     projectId,
     "underpainting-panel",
-    normalized.length >= 2 ? `연속 ${normalized.length}컷 배치 준비 완료 — 마킹하러 가기가 활성화되었습니다.` : "단일 컷 언더페인팅 모드로 전환했습니다.",
+    normalized.length >= 2 ? `연속 ${normalized.length}컷 배치를 마쳤어요. 이제 마킹하러 갈 수 있어요.` : "단일 컷 언더페인팅 모드로 전환했어요.",
     (prev) => ({
       ...prev, activeCutId: normalized[0] ?? prev.activeCutId,
       underpainting: { ...prev.underpainting, cutId: normalized[0] ?? prev.underpainting.cutId, batchCutIds: normalized, batchWorkflowStage: nextStage },
@@ -317,7 +317,7 @@ export function enterUnderpaintingMarkingWorkflow(
   options?: { readonly storage?: StorageLike | null; readonly target?: EventTargetLike | null },
 ): StudioExpandedLiveWorkspaceState {
   return commitExpandedLiveWorkspace(
-    projectId, "underpainting-panel", "연속 컷 A~F 캐릭터 마킹 단계로 진입했습니다.",
+    projectId, "underpainting-panel", "연속 컷 A~F 캐릭터 마킹 단계로 진입했어요.",
     (prev) => ({ ...prev, underpainting: { ...prev.underpainting, batchWorkflowStage: "marking" } }),
     { ...options, payload: { batchWorkflowStage: "marking" } },
   ).state;
@@ -344,7 +344,7 @@ export function commitUnderpaintingJob(
   const outputLayers = buildUnderpaintingOutputLayerRecords(job);
   return commitExpandedLiveWorkspace(
     projectId, "underpainting-panel",
-    `Multiply 선화 잠금 아래 ${outputLayers.length - 1}층 언더페인팅 출력을 반영했습니다 (${job.outputMode}).`,
+    `Multiply 선화 잠금 아래 ${outputLayers.length - 1}층 언더페인팅 출력을 반영했어요 (${job.outputMode}).`,
     (prev, now) => ({
       ...prev,
       underpainting: { ...prev.underpainting, cutId: job.cutId, markingStrokes: job.markingStrokes, batchWorkflowStage: "completed", lastOutputMode: job.outputMode, outputLayers, lastRunAt: now },
@@ -404,7 +404,7 @@ export function commitDialoguePagesToLivePlanning(
     }
   }
   return commitExpandedLiveWorkspace(
-    projectId, "story-find-replace-panel", `에피소드 대사 ${replacedCount}건을 실스토어에 일괄 반영했습니다.`,
+    projectId, "story-find-replace-panel", `에피소드 대사 ${replacedCount}건을 실스토어에 일괄 반영했어요.`,
     (prev) => ({ ...prev, dialoguePages: nextPages }),
     { storage, target, payload: { replacedCount, pageCount: nextPages.length, planningEvent: STUDIO_PLANNING_UPDATED_EVENT } },
   ).state;
@@ -443,7 +443,7 @@ export function writeProjectStoryLivingSpecRecord(
 const TOP15_ADAPTER_ENTRIES: readonly LiveEngineAdapterDefinition[] = [
   {
     loaderId: "smart-object-runtime-engine", titleKo: "스마트 오브젝트 라이브 배치", targetSurfaceKo: "활성 컷 스마트 레이어",
-    descriptionKo: "비파괴 서브문서 인스턴스와 워프 격자를 생성해 활성 컷 레이어에 바인딩합니다.",
+    descriptionKo: "비파괴 서브문서 인스턴스와 워프 격자를 생성해 활성 컷 레이어에 바인딩해요.",
     controls: [rangeCtrl("gridDivs", "워프 격자 분할", 2, 6, 1, "칸")], defaultParams: { gridDivs: 3 },
     execute: (mod, params, ws) => {
       const divs = readNum(params, "gridDivs", 3);
@@ -455,14 +455,14 @@ const TOP15_ADAPTER_ENTRIES: readonly LiveEngineAdapterDefinition[] = [
         };
         const subDoc = rt.createSubDocument({ name: `${ws.activeCutId} 스마트 원본`, width: 800, height: 1200, payloadBase64: "dG9vbnN0dWRpbw==" });
         const instance = rt.placeInstance({ layerId: ws.activeLayerId, subDocId: subDoc.subDocId, warpMesh });
-        return { invokedExportName: "StudioSmartObjectRuntime", result: { subDoc, instance, warpMesh }, badgeTextKo: `스마트 오브젝트 ${divs}×${divs} 연결`, summaryKo: `스마트 오브젝트(${instance.instanceId})를 ${ws.activeCutId}/${ws.activeLayerId}에 배치했습니다.`, commitPayload: { instanceId: instance.instanceId, subDocId: subDoc.subDocId, gridDivs: divs } };
+        return { invokedExportName: "StudioSmartObjectRuntime", result: { subDoc, instance, warpMesh }, badgeTextKo: `스마트 오브젝트 ${divs}×${divs} 연결`, summaryKo: `스마트 오브젝트(${instance.instanceId})를 ${ws.activeCutId}/${ws.activeLayerId}에 배치했어요.`, commitPayload: { instanceId: instance.instanceId, subDocId: subDoc.subDocId, gridDivs: divs } };
       }
-      return { invokedExportName: "createIdentityWarpMesh", result: warpMesh, badgeTextKo: `워프 격자 ${divs}×${divs}`, summaryKo: `${divs}×${divs} 스마트 워프 격자를 활성 컷에 반영했습니다.`, commitPayload: { gridDivs: divs } };
+      return { invokedExportName: "createIdentityWarpMesh", result: warpMesh, badgeTextKo: `워프 격자 ${divs}×${divs}`, summaryKo: `${divs}×${divs} 스마트 워프 격자를 활성 컷에 반영했어요.`, commitPayload: { gridDivs: divs } };
     },
   },
   {
     loaderId: "patchmatch-inpaint-engine", titleKo: "로컬 내용 인식 채우기 (PatchMatch)", targetSurfaceKo: "활성 레이어 마스크 영역",
-    descriptionKo: "지정한 패치 반경과 반복 횟수로 선택 결손 영역을 로컬에서 즉시 복원합니다.",
+    descriptionKo: "지정한 패치 반경과 반복 횟수로 선택 결손 영역을 로컬에서 즉시 복원해요.",
     controls: [rangeCtrl("iterations", "정밀 반복 횟수", 1, 6, 1, "회"), rangeCtrl("patchRadius", "패치 반경", 1, 3, 1, "px")],
     defaultParams: { iterations: 2, patchRadius: 1 },
     execute: (mod, params, ws) => {
@@ -472,12 +472,12 @@ const TOP15_ADAPTER_ENTRIES: readonly LiveEngineAdapterDefinition[] = [
       const holeMask = new Uint8Array(size * size);
       holeMask[65] = 1; holeMask[66] = 1;
       const result = asFn(mod["runPatchMatchInpaint"])({ width: size, height: size, data: new Uint8ClampedArray(size * size * 4).fill(210) }, holeMask, undefined, { iterations, patchRadius });
-      return { invokedExportName: "runPatchMatchInpaint", result, badgeTextKo: `인페인트 ${iterations}회 적용`, summaryKo: `${ws.activeLayerId} 결손 영역을 PatchMatch(${iterations}회 · 반경 ${patchRadius}px)로 복원했습니다.`, commitPayload: { iterations, patchRadius, holePixels: 2 } };
+      return { invokedExportName: "runPatchMatchInpaint", result, badgeTextKo: `인페인트 ${iterations}회 적용`, summaryKo: `${ws.activeLayerId} 결손 영역을 PatchMatch(${iterations}회 · 반경 ${patchRadius}px)로 복원했어요.`, commitPayload: { iterations, patchRadius, holePixels: 2 } };
     },
   },
   {
     loaderId: "vector-mask-engine", titleKo: "비파괴 불리언 벡터 마스크", targetSurfaceKo: "활성 레이어 벡터 마스크",
-    descriptionKo: "불리언 연산 방식과 페더 값을 지정해 비파괴 벡터 마스크를 레이어에 적용합니다.",
+    descriptionKo: "불리언 연산 방식과 페더 값을 지정해 비파괴 벡터 마스크를 레이어에 적용해요.",
     controls: [selectCtrl("operation", "불리언 연산", [["union", "합치기"], ["subtract", "빼기"], ["intersect", "교차"], ["exclude", "배타"]]), rangeCtrl("featherPx", "경계 페더", 0, 16, 1, "px")],
     defaultParams: { operation: "union", featherPx: 2 },
     execute: (mod, params, ws) => {
@@ -486,12 +486,12 @@ const TOP15_ADAPTER_ENTRIES: readonly LiveEngineAdapterDefinition[] = [
       const subpath = asFn(mod["createRectVectorMaskSubpath"])({ id: `vmask-${ws.activeCutId}`, x: 24, y: 24, width: 320, height: 440, operation });
       const mask = typeof mod["createVectorMask"] === "function" ? asFn(mod["createVectorMask"])({ id: `mask-${ws.activeLayerId}`, subpaths: [subpath], featherPx }) : subpath;
       const bounds = typeof mod["computeVectorMaskBounds"] === "function" ? asFn(mod["computeVectorMaskBounds"])(mask) : null;
-      return { invokedExportName: "createVectorMask", result: { mask, bounds }, badgeTextKo: `벡터 마스크 · ${operation}`, summaryKo: `${ws.activeLayerId}에 불리언(${operation}) 벡터 마스크(페더 ${featherPx}px)를 적용했습니다.`, commitPayload: { operation, featherPx, bounds } };
+      return { invokedExportName: "createVectorMask", result: { mask, bounds }, badgeTextKo: `벡터 마스크 · ${operation}`, summaryKo: `${ws.activeLayerId}에 불리언(${operation}) 벡터 마스크(페더 ${featherPx}px)를 적용했어요.`, commitPayload: { operation, featherPx, bounds } };
     },
   },
   {
     loaderId: "vector-surgery-engine", titleKo: "벡터 선 수술 7종", targetSurfaceKo: "활성 벡터 선화 레이어",
-    descriptionKo: "7종 벡터 선 수술 도구를 선택해 선 정점 단순화 및 교차선 정리를 즉시 커밋합니다.",
+    descriptionKo: "7종 벡터 선 수술 도구를 선택해 선 정점 단순화 및 교차선 정리를 즉시 커밋해요.",
     controls: [
       selectCtrl("toolId", "선 수술 도구 (7종)", [["simplify", "1. 정점 단순화"], ["pinch", "2. 선 집기(Pinch)"], ["width-paint", "3. 선폭 문지르기"], ["redraw", "4. 부분 다시 그리기"], ["connect", "5. 끊긴 선 연결"], ["control-point", "6. 제어점 이동"], ["trim-intersection", "7. 교차선 깎기"]]),
       rangeCtrl("tolerancePx", "단순화 허용 오차", 1, 8, 1, "px"),
@@ -502,12 +502,12 @@ const TOP15_ADAPTER_ENTRIES: readonly LiveEngineAdapterDefinition[] = [
       const tolerancePx = readNum(params, "tolerancePx", 2);
       const specs = Array.isArray(mod["STUDIO_VECTOR_SURGERY_TOOL_SPECS"]) ? (mod["STUDIO_VECTOR_SURGERY_TOOL_SPECS"] as readonly unknown[]) : [];
       const surgeryResult = asFn(mod["simplifyDrawElStrokeRegion"])({ id: `stroke-${ws.activeCutId}`, type: "draw", points: [0, 0, 12, 3, 24, 1, 36, 4, 48, 0, 60, 2], strokeWidth: 3 }, { tolerancePx });
-      return { invokedExportName: "simplifyDrawElStrokeRegion", result: { activeToolId: toolId, registeredToolCount: specs.length, surgeryResult }, badgeTextKo: `선 수술 · ${toolId}`, summaryKo: `벡터 선 수술(${toolId}, 오차 ${tolerancePx}px)을 ${ws.activeCutId} 선화에 적용했습니다.`, commitPayload: { toolId, tolerancePx, registeredToolCount: specs.length } };
+      return { invokedExportName: "simplifyDrawElStrokeRegion", result: { activeToolId: toolId, registeredToolCount: specs.length, surgeryResult }, badgeTextKo: `선 수술 · ${toolId}`, summaryKo: `벡터 선 수술(${toolId}, 오차 ${tolerancePx}px)을 ${ws.activeCutId} 선화에 적용했어요.`, commitPayload: { toolId, tolerancePx, registeredToolCount: specs.length } };
     },
   },
   {
     loaderId: "variable-width-tool-engine", titleKo: "비대칭 가변 선폭 프로필", targetSurfaceKo: "활성 벡터 선화",
-    descriptionKo: "웹툰 펜선 가변 폭 프리셋과 기준 선폭을 적용해 비대칭 강약 프로필을 커밋합니다.",
+    descriptionKo: "웹툰 펜선 가변 폭 프리셋과 기준 선폭을 적용해 비대칭 강약 프로필을 커밋해요.",
     controls: [selectCtrl("presetId", "선폭 프로필", [["g-pen-taper", "G펜 양끝 테이퍼"], ["brush-flare", "붓펜 강약 강조"], ["comic-outline", "만화 외곽선"], ["uniform", "균일 선폭"]]), rangeCtrl("baseWidthPx", "기준 선폭", 1, 14, 1, "px")],
     defaultParams: { presetId: "g-pen-taper", baseWidthPx: 5 },
     execute: (mod, params, ws) => {
@@ -518,12 +518,12 @@ const TOP15_ADAPTER_ENTRIES: readonly LiveEngineAdapterDefinition[] = [
       const profile = typeof mod["applyWidthProfilePreset"] === "function" && presets.length > 0
         ? asFn(mod["applyWidthProfilePreset"])(chosenId, baseWidthPx)
         : asFn(mod["normalizeWidthProfile"])([{ id: "w0", t: 0, width: Math.max(1, baseWidthPx * 0.35) }, { id: "w1", t: 0.5, width: baseWidthPx }, { id: "w2", t: 1, width: Math.max(1, baseWidthPx * 0.25) }]);
-      return { invokedExportName: "normalizeWidthProfile", result: { presetId: chosenId, baseWidthPx, samples: profile }, badgeTextKo: `가변 선폭 ${baseWidthPx}px`, summaryKo: `가변 선폭 프로필(${chosenId} · ${baseWidthPx}px)을 ${ws.activeCutId}에 적용했습니다.`, commitPayload: { presetId: chosenId, baseWidthPx, sampleCount: Array.isArray(profile) ? profile.length : 0 } };
+      return { invokedExportName: "normalizeWidthProfile", result: { presetId: chosenId, baseWidthPx, samples: profile }, badgeTextKo: `가변 선폭 ${baseWidthPx}px`, summaryKo: `가변 선폭 프로필(${chosenId} · ${baseWidthPx}px)을 ${ws.activeCutId}에 적용했어요.`, commitPayload: { presetId: chosenId, baseWidthPx, sampleCount: Array.isArray(profile) ? profile.length : 0 } };
     },
   },
   {
     loaderId: "planar-shape-builder-engine", titleKo: "평면 도형 빌더 · 라이브 페인트", targetSurfaceKo: "활성 벡터 도형 레이어",
-    descriptionKo: "틈새 닫기 거리와 합치기/빼기 모드를 적용해 닫힌 평면 영역을 즉시 구성합니다.",
+    descriptionKo: "틈새 닫기 거리와 합치기/빼기 모드를 적용해 닫힌 평면 영역을 즉시 구성해요.",
     controls: [selectCtrl("gapClosePx", "틈새 자동 닫기", [["0", "0px (엄격)"], ["2", "2px (미세)"], ["5", "5px (권장)"], ["12", "12px (넓음)"]]), selectCtrl("mode", "도형 연산", [["merge", "영역 합치기"], ["subtract", "영역 빼기"]])],
     defaultParams: { gapClosePx: "5", mode: "merge" },
     execute: (mod, params, ws) => {
@@ -537,12 +537,12 @@ const TOP15_ADAPTER_ENTRIES: readonly LiveEngineAdapterDefinition[] = [
         { gapClosePx },
       ) as { faces?: readonly unknown[]; edges?: readonly unknown[] };
       const livePaint = typeof mod["createLivePaintBucketState"] === "function" ? asFn(mod["createLivePaintBucketState"])(arrangement) : null;
-      return { invokedExportName: "buildPlanarArrangement", result: { mode, gapClosePx, faceCount: arrangement.faces?.length ?? 0, edgeCount: arrangement.edges?.length ?? 0, livePaintReady: Boolean(livePaint) }, badgeTextKo: `평면 빌더 · ${arrangement.faces?.length ?? 0}면`, summaryKo: `평면 도형 빌더(${mode}, 틈새 닫기 ${gapClosePx}px)로 ${ws.activeCutId}의 ${arrangement.faces?.length ?? 0}개 폐영역을 생성했습니다.`, commitPayload: { mode, gapClosePx, faceCount: arrangement.faces?.length ?? 0 } };
+      return { invokedExportName: "buildPlanarArrangement", result: { mode, gapClosePx, faceCount: arrangement.faces?.length ?? 0, edgeCount: arrangement.edges?.length ?? 0, livePaintReady: Boolean(livePaint) }, badgeTextKo: `평면 빌더 · ${arrangement.faces?.length ?? 0}면`, summaryKo: `평면 도형 빌더(${mode}, 틈새 닫기 ${gapClosePx}px)로 ${ws.activeCutId}의 ${arrangement.faces?.length ?? 0}개 폐영역을 생성했어요.`, commitPayload: { mode, gapClosePx, faceCount: arrangement.faces?.length ?? 0 } };
     },
   },
   {
     loaderId: "screentone-live-mask-engine", titleKo: "라이브 스크린톤 · 케즈리 깎기", targetSurfaceKo: "활성 컷 스크린톤 레이어",
-    descriptionKo: "LPI 선 수·농도·망점 형태를 실시간 갱신하고 모아레 간섭을 진단해 톤 레이어를 커밋합니다.",
+    descriptionKo: "LPI 선 수·농도·망점 형태를 실시간 갱신하고 모아레 간섭을 진단해 톤 레이어를 커밋해요.",
     controls: [rangeCtrl("lpi", "망점 선 수", 40, 85, 5, "LPI"), rangeCtrl("densityPct", "톤 농도", 10, 80, 5, "%"), selectCtrl("spotShape", "망점 형태", [["circle", "원형 망점"], ["line", "평행선 톤"], ["noise", "모래 노이즈"]])],
     defaultParams: { lpi: 60, densityPct: 30, spotShape: "circle" },
     execute: (mod, params, ws) => {
@@ -554,12 +554,12 @@ const TOP15_ADAPTER_ENTRIES: readonly LiveEngineAdapterDefinition[] = [
         selection: { kind: "rect", x: 0, y: 0, width: 16, height: 16, canvasWidth: 16, canvasHeight: 16, featherPx: 0 },
       });
       const moire = typeof mod["analyzeLiveScreentoneMoire"] === "function" ? asFn(mod["analyzeLiveScreentoneMoire"])(tone, 1) : null;
-      return { invokedExportName: "createLiveScreentoneMaskLayer", result: { id: (tone as { id: string }).id, lpi, densityPct, spotShape, moire }, badgeTextKo: `톤 ${lpi}LPI · ${densityPct}%`, summaryKo: `${ws.activeCutId}에 라이브 스크린톤(${lpi}LPI · ${densityPct}% · ${spotShape})을 적용했습니다.`, commitPayload: { lpi, densityPct, spotShape, moireChecked: Boolean(moire) } };
+      return { invokedExportName: "createLiveScreentoneMaskLayer", result: { id: (tone as { id: string }).id, lpi, densityPct, spotShape, moire }, badgeTextKo: `톤 ${lpi}LPI · ${densityPct}%`, summaryKo: `${ws.activeCutId}에 라이브 스크린톤(${lpi}LPI · ${densityPct}% · ${spotShape})을 적용했어요.`, commitPayload: { lpi, densityPct, spotShape, moireChecked: Boolean(moire) } };
     },
   },
   {
     loaderId: "viewport-wrap-around-engine", titleKo: "무한 랩어라운드 타일 캔버스", targetSurfaceKo: "뷰포트 타일링 모드",
-    descriptionKo: "패턴·배경 반복 작화를 위한 양축/가로/세로 무한 랩어라운드 뷰포트 상태를 전환합니다.",
+    descriptionKo: "패턴·배경 반복 작화를 위한 양축/가로/세로 무한 랩어라운드 뷰포트 상태를 전환해요.",
     controls: [selectCtrl("axisMode", "랩어라운드 축", [["both", "가로·세로 양축"], ["horizontal", "가로 전용"], ["vertical", "세로 전용"]]), toggleCtrl("enabled", "랩어라운드 활성화")],
     defaultParams: { axisMode: "both", enabled: true },
     execute: (mod, params) => {
@@ -567,12 +567,12 @@ const TOP15_ADAPTER_ENTRIES: readonly LiveEngineAdapterDefinition[] = [
       const enabled = readBool(params, "enabled", true);
       const base = asFn(mod["createViewportWrapAroundState"])({ enabled, axisMode });
       const chip = typeof mod["formatViewportWrapStatusChip"] === "function" ? String(asFn(mod["formatViewportWrapStatusChip"])(base)) : `랩어라운드 ${axisMode}`;
-      return { invokedExportName: "createViewportWrapAroundState", result: { state: base, statusChip: chip }, badgeTextKo: enabled ? chip : "랩어라운드 꺼짐", summaryKo: `뷰포트 랩어라운드(${axisMode}, ${enabled ? "켜짐" : "꺼짐"}) 상태를 반영했습니다.`, commitPayload: { axisMode, enabled, statusChip: chip } };
+      return { invokedExportName: "createViewportWrapAroundState", result: { state: base, statusChip: chip }, badgeTextKo: enabled ? chip : "랩어라운드 꺼짐", summaryKo: `뷰포트 랩어라운드(${axisMode}, ${enabled ? "켜짐" : "꺼짐"}) 상태를 반영했어요.`, commitPayload: { axisMode, enabled, statusChip: chip } };
     },
   },
   {
     loaderId: "pochade-blockin-engine", titleKo: "포샤드 팬 · 올가미 색면 블록인", targetSurfaceKo: "활성 채색 레이어",
-    descriptionKo: "올가미/팬/라인블렌드 모드와 결정론적 OKLab 색 지터 시드로 색면 블록인을 커밋합니다.",
+    descriptionKo: "올가미/팬/라인블렌드 모드와 결정론적 OKLab 색 지터 시드로 색면 블록인을 커밋해요.",
     controls: [selectCtrl("mode", "블록인 방식", [["lasso-fill", "올가미 색면"], ["fan-fill", "부채꼴 팬 채우기"], ["line-blend", "라인 블렌드"]]), rangeCtrl("strokeIndex", "색 지터 시드", 1, 12, 1)],
     defaultParams: { mode: "lasso-fill", strokeIndex: 3 },
     execute: (mod, params, ws) => {
@@ -582,12 +582,12 @@ const TOP15_ADAPTER_ENTRIES: readonly LiveEngineAdapterDefinition[] = [
       const session = typeof mod["beginPochadeBlockInSession"] === "function"
         ? asFn(mod["beginPochadeBlockInSession"])({ mode, start: { x: 24, y: 24 }, baseColor: { r: 196, g: 148, b: 124 }, strokeIndex })
         : null;
-      return { invokedExportName: "beginPochadeBlockInSession", result: { mode, strokeIndex, resolvedColor, sessionPhase: (session as { phase?: string } | null)?.phase ?? "active" }, badgeTextKo: `포샤드 · ${mode}`, summaryKo: `${ws.activeCutId}에 포샤드 색면 블록인(${mode}, 시드 ${strokeIndex})을 커밋했습니다.`, commitPayload: { mode, strokeIndex, resolvedColor } };
+      return { invokedExportName: "beginPochadeBlockInSession", result: { mode, strokeIndex, resolvedColor, sessionPhase: (session as { phase?: string } | null)?.phase ?? "active" }, badgeTextKo: `포샤드 · ${mode}`, summaryKo: `${ws.activeCutId}에 포샤드 색면 블록인(${mode}, 시드 ${strokeIndex})을 커밋했어요.`, commitPayload: { mode, strokeIndex, resolvedColor } };
     },
   },
   {
     loaderId: "planned-rive-state-machine", titleKo: "Rive 상태머신 · 2D 조이스틱 · ViewModel · SFX", targetSurfaceKo: "모션 웹툰 리깅 & 오디오",
-    descriptionKo: "2D 조이스틱 시선(X/Y), ViewModel(스크롤·음성 진폭) 바인딩 및 SFX 트리거를 상태머신에 직결합니다.",
+    descriptionKo: "2D 조이스틱 시선(X/Y), ViewModel(스크롤·음성 진폭) 바인딩 및 SFX 트리거를 상태머신에 직결해요.",
     controls: [
       rangeCtrl("joystickX", "2D 조이스틱 X", -100, 100, 10, "%"), rangeCtrl("joystickY", "2D 조이스틱 Y", -100, 100, 10, "%"),
       rangeCtrl("scrollPct", "ViewModel 스크롤", 0, 100, 5, "%"), rangeCtrl("voicePct", "ViewModel 음성 진폭", 0, 100, 10, "%"),
@@ -637,14 +637,14 @@ const TOP15_ADAPTER_ENTRIES: readonly LiveEngineAdapterDefinition[] = [
         invokedExportName: "RiveStateMachineRuntime",
         result: { joystick2d: { x: joyX, y: joyY }, viewModel: { scroll01, voice01 }, sfxTrigger, autoAnimatePose: pose, runtimeValues },
         badgeTextKo: `조이스틱(${Math.round(joyX * 100)},${Math.round(joyY * 100)}) · ${sfxTrigger}`,
-        summaryKo: `Rive 2D 조이스틱(${joyX.toFixed(1)}, ${joyY.toFixed(1)}) · ViewModel(스크롤 ${Math.round(scroll01 * 100)}%) · SFX(${sfxTrigger}) 바인딩을 커밋했습니다.`,
+        summaryKo: `Rive 2D 조이스틱(${joyX.toFixed(1)}, ${joyY.toFixed(1)}) · ViewModel(스크롤 ${Math.round(scroll01 * 100)}%) · SFX(${sfxTrigger}) 바인딩을 커밋했어요.`,
         commitPayload: { joystickX: joyX, joystickY: joyY, scroll01, voice01, sfxTrigger },
       };
     },
   },
   {
     loaderId: "planned-live2d-artmesh-rig", titleKo: "2D ArtMesh 리깅 · 진자 물리", targetSurfaceKo: "모션 캐릭터 메쉬",
-    descriptionKo: "ArtMesh 그리드와 머리카락·장식 2단 진자 물리를 계산해 모션 트랙에 바인딩합니다.",
+    descriptionKo: "ArtMesh 그리드와 머리카락·장식 2단 진자 물리를 계산해 모션 트랙에 바인딩해요.",
     controls: [rangeCtrl("gridSize", "ArtMesh 분할", 2, 6, 1, "칸"), rangeCtrl("windX", "진자 바람 세기", 0, 10, 1)],
     defaultParams: { gridSize: 4, windX: 4 },
     execute: (mod, params, ws) => {
@@ -657,12 +657,12 @@ const TOP15_ADAPTER_ENTRIES: readonly LiveEngineAdapterDefinition[] = [
         const st1 = asFn(mod["stepPendulumChain"])(spec, asFn(mod["createPendulumChainState"])(spec), { accelX: 1.2, accelY: 0, windX }, 0.033) as { outputValue?: number };
         pendulumOutput = Number((st1.outputValue ?? 0).toFixed(4));
       }
-      return { invokedExportName: "createGridArtMesh", result: { gridSize, vertexCount: mesh.vertices?.length ?? 0, triangleCount: mesh.triangles?.length ?? 0, windX, pendulumOutput }, badgeTextKo: `ArtMesh ${gridSize}×${gridSize} · 진자`, summaryKo: `${ws.activeCutId} ArtMesh(${mesh.vertices?.length ?? 0}정점)와 진자 물리(바람 ${windX})를 바인딩했습니다.`, commitPayload: { gridSize, windX, vertexCount: mesh.vertices?.length ?? 0, pendulumOutput } };
+      return { invokedExportName: "createGridArtMesh", result: { gridSize, vertexCount: mesh.vertices?.length ?? 0, triangleCount: mesh.triangles?.length ?? 0, windX, pendulumOutput }, badgeTextKo: `ArtMesh ${gridSize}×${gridSize} · 진자`, summaryKo: `${ws.activeCutId} ArtMesh(${mesh.vertices?.length ?? 0}정점)와 진자 물리(바람 ${windX})를 바인딩했어요.`, commitPayload: { gridSize, windX, vertexCount: mesh.vertices?.length ?? 0, pendulumOutput } };
     },
   },
   {
     loaderId: "live-performing-recorder-engine", titleKo: "60Hz 라이브 퍼포밍 키프레임 녹화", targetSurfaceKo: "모션 타임라인 트랙",
-    descriptionKo: "60Hz 실시간 조작 샘플을 RDP 단순화 + C1 에르미트 키프레임 트랙으로 컴파일해 타임라인에 기록합니다.",
+    descriptionKo: "60Hz 실시간 조작 샘플을 RDP 단순화 + C1 에르미트 키프레임 트랙으로 컴파일해 타임라인에 기록해요.",
     controls: [selectCtrl("trackKind", "녹화 채널", [["camera-pan", "카메라 패닝"], ["actor-motion", "인물 표정·움직임"], ["sfx-shake", "충격 쉐이크"]])],
     defaultParams: { trackKind: "camera-pan" },
     execute: (mod, params, ws) => {
@@ -677,12 +677,12 @@ const TOP15_ADAPTER_ENTRIES: readonly LiveEngineAdapterDefinition[] = [
         ? (asFn(mod["compilePerformingSamplesToTrack"])(`${ws.activeCutId}:${trackKind}`, samples, { sampleRateHz: 60 }) as { motionKeyframes?: readonly unknown[] })
         : { motionKeyframes: asFn(mod["fitCubicHermiteKeyframes"])(samples) as readonly unknown[] };
       const keyCount = Array.isArray(track.motionKeyframes) ? track.motionKeyframes.length : 0;
-      return { invokedExportName: "compilePerformingSamplesToTrack", result: track, badgeTextKo: `60Hz ${keyCount}키프레임`, summaryKo: `60Hz 라이브 퍼포밍 트랙(${trackKind}, ${keyCount}키프레임)을 ${ws.activeCutId} 타임라인에 커밋했습니다.`, commitPayload: { trackKind, sampleRateHz: 60, keyframeCount: keyCount } };
+      return { invokedExportName: "compilePerformingSamplesToTrack", result: track, badgeTextKo: `60Hz ${keyCount}키프레임`, summaryKo: `60Hz 라이브 퍼포밍 트랙(${trackKind}, ${keyCount}키프레임)을 ${ws.activeCutId} 타임라인에 커밋했어요.`, commitPayload: { trackKind, sampleRateHz: 60, keyframeCount: keyCount } };
     },
   },
   {
     loaderId: "neural-voice-lipsync-engine", titleKo: "감정 성우 · 한국어 립싱크 타임라인", targetSurfaceKo: "보이스·립싱크 타임라인",
-    descriptionKo: "인라인 감정 태그 대사의 발화 시간을 예측하고 한글 자모 7종 Viseme 립싱크 트랙을 생성합니다.",
+    descriptionKo: "인라인 감정 태그 대사의 발화 시간을 예측하고 한글 자모 7종 Viseme 립싱크 트랙을 생성해요.",
     controls: [textCtrl("line", "대사·감정 태그", "[속삭임] 처음부터 알고 있었어."), rangeCtrl("speakingRate", "발화 속도", 70, 140, 10, "%")],
     defaultParams: { line: "[속삭임] 처음부터 알고 있었어.", speakingRate: 100 },
     execute: (mod, params, ws) => {
@@ -693,23 +693,23 @@ const TOP15_ADAPTER_ENTRIES: readonly LiveEngineAdapterDefinition[] = [
         ? (asFn(mod["predictKoreanDialogueDurationMs"])(parsed.cleanText, parsed.inlineTags ?? [], { speakingRate, engineKind: "local-onnx" }) as { predictedDurationMs: number })
         : { predictedDurationMs: 1400 };
       const visemes = typeof mod["extractKoreanVisemeTrack"] === "function" ? (asFn(mod["extractKoreanVisemeTrack"])(parsed.cleanText, 0, duration.predictedDurationMs) as readonly unknown[]) : [];
-      return { invokedExportName: "extractKoreanVisemeTrack", result: { parsed, duration, visemeCount: visemes.length, headVisemes: visemes.slice(0, 6) }, badgeTextKo: `립싱크 ${duration.predictedDurationMs}ms · ${visemes.length}키`, summaryKo: `${ws.activeCutId} 보이스 대사(${duration.predictedDurationMs}ms · Viseme ${visemes.length}개)를 타임라인에 반영했습니다.`, commitPayload: { cleanText: parsed.cleanText, predictedDurationMs: duration.predictedDurationMs, visemeCount: visemes.length } };
+      return { invokedExportName: "extractKoreanVisemeTrack", result: { parsed, duration, visemeCount: visemes.length, headVisemes: visemes.slice(0, 6) }, badgeTextKo: `립싱크 ${duration.predictedDurationMs}ms · ${visemes.length}키`, summaryKo: `${ws.activeCutId} 보이스 대사(${duration.predictedDurationMs}ms · Viseme ${visemes.length}개)를 타임라인에 반영했어요.`, commitPayload: { cleanText: parsed.cleanText, predictedDurationMs: duration.predictedDurationMs, visemeCount: visemes.length } };
     },
   },
   {
     loaderId: "timelapse-export-engine", titleKo: "작업 과정 타임랩스 내보내기", targetSurfaceKo: "내보내기 타임랩스 큐",
-    descriptionKo: "취소된 획을 정리하고 목표 재생 길이에 맞춘 타임랩스 프레임 일정을 생성합니다.",
+    descriptionKo: "취소된 획을 정리하고 목표 재생 길이에 맞춘 타임랩스 프레임 일정을 생성해요.",
     controls: [selectCtrl("targetSeconds", "목표 길이", [["15", "15초 숏폼"], ["30", "30초 표준"], ["60", "60초 풀버전"]])],
     defaultParams: { targetSeconds: "30" },
     execute: (mod, params, ws) => {
       const targetSeconds = Number(readStr(params, "targetSeconds", "30"));
       const pruned = asFn(mod["pruneUndoneTimelapseStrokes"])({ version: 1, canvasWidth: 800, canvasHeight: 1920, strokes: [] }, []);
-      return { invokedExportName: "pruneUndoneTimelapseStrokes", result: { cutId: ws.activeCutId, targetSeconds, fps: 30, plannedFrames: targetSeconds * 30, pruned }, badgeTextKo: `타임랩스 ${targetSeconds}초 준비`, summaryKo: `${ws.activeCutId} 작업 과정 타임랩스(${targetSeconds}초 · 30fps) 내보내기 계획을 저장했습니다.`, commitPayload: { targetSeconds, fps: 30, plannedFrames: targetSeconds * 30 } };
+      return { invokedExportName: "pruneUndoneTimelapseStrokes", result: { cutId: ws.activeCutId, targetSeconds, fps: 30, plannedFrames: targetSeconds * 30, pruned }, badgeTextKo: `타임랩스 ${targetSeconds}초 준비`, summaryKo: `${ws.activeCutId} 작업 과정 타임랩스(${targetSeconds}초 · 30fps) 내보내기 계획을 저장했어요.`, commitPayload: { targetSeconds, fps: 30, plannedFrames: targetSeconds * 30 } };
     },
   },
   {
     loaderId: "reference-pro-overlay-engine", titleKo: "클릭-스루 레퍼런스 오버레이", targetSurfaceKo: "캔버스 레퍼런스 레이어",
-    descriptionKo: "투명 트레이싱 불투명도와 흑백 명도 점검 모드를 계산해 레퍼런스 오버레이에 적용합니다.",
+    descriptionKo: "투명 트레이싱 불투명도와 흑백 명도 점검 모드를 계산해 레퍼런스 오버레이에 적용해요.",
     controls: [rangeCtrl("opacityPct", "오버레이 불투명도", 20, 85, 5, "%"), toggleCtrl("grayscale", "흑백 명도 점검"), toggleCtrl("clickThrough", "클릭 통과(Alt+T)")],
     defaultParams: { opacityPct: 45, grayscale: false, clickThrough: true },
     execute: (mod, params, ws) => {
@@ -723,7 +723,7 @@ const TOP15_ADAPTER_ENTRIES: readonly LiveEngineAdapterDefinition[] = [
       const projection = typeof mod["computeClickThroughCssProjection"] === "function"
         ? asFn(mod["computeClickThroughCssProjection"])(baseState)
         : { pointerEvents: clickThrough ? "none" : "auto", opacity, filter: grayscale ? "grayscale(100%)" : "none" };
-      return { invokedExportName: "computeClickThroughCssProjection", result: { documentSchema: doc.version ?? 1, state: baseState, cssProjection: projection }, badgeTextKo: `레퍼런스 ${Math.round(opacity * 100)}%${grayscale ? " · 명도" : ""}`, summaryKo: `레퍼런스 오버레이(${Math.round(opacity * 100)}%, ${clickThrough ? "클릭 통과" : "조작 가능"})를 반영했습니다.`, commitPayload: { opacity, grayscale, clickThrough, projection } };
+      return { invokedExportName: "computeClickThroughCssProjection", result: { documentSchema: doc.version ?? 1, state: baseState, cssProjection: projection }, badgeTextKo: `레퍼런스 ${Math.round(opacity * 100)}%${grayscale ? " · 명도" : ""}`, summaryKo: `레퍼런스 오버레이(${Math.round(opacity * 100)}%, ${clickThrough ? "클릭 통과" : "조작 가능"})를 반영했어요.`, commitPayload: { opacity, grayscale, clickThrough, projection } };
     },
   },
 ];
@@ -753,7 +753,7 @@ export function executeLiveEngineAdapterAndCommit(
   const adapter = ADAPTER_BY_LOADER_ID.get(loaderId);
   if (!adapter) {
     return {
-      report: { status: "error", invokedExportName: null, elapsedMs: 0, resultType: "미지원", summaryLines: ["해당 엔진 모듈의 라이브 작업공간 어댑터가 등록되어 있지 않습니다."], jsonPreview: "{}", errorMessage: "어댑터 미등록" },
+      report: { status: "error", invokedExportName: null, elapsedMs: 0, resultType: "미지원", summaryLines: ["해당 엔진 모듈의 라이브 작업공간 어댑터가 등록되어 있지 않아요."], jsonPreview: "{}", errorMessage: "어댑터 미등록" },
       commitRecord: null, workspace: workspaceBefore,
     };
   }

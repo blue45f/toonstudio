@@ -272,7 +272,7 @@ export function exactKeys(value: unknown, keys: readonly string[]): boolean {
 }
 
 export function recoveryAbortError(): DOMException {
-  return new DOMException("컷 배치 복구 작업이 취소되었습니다.", "AbortError");
+  return new DOMException("컷 배치 복구 작업이 취소됐어요.", "AbortError");
 }
 
 export function throwIfAborted(signal: AbortSignal | undefined): void {

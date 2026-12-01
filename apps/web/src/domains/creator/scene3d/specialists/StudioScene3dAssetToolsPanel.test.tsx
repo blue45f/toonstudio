@@ -229,7 +229,7 @@ describe("selected object processing UI", () => {
     fireEvent.click(screen.getByRole("button", { name: "compress.glb 파일로 저장" }));
     expect((await screen.findByRole("alert")).textContent).toContain(kind === "missing" ? "저장 조건" : "파일 저장 제한");
     expect(createUrl).not.toHaveBeenCalled(); expect(await screen.findByText("가공 결과 렌더링")).toBeDefined();
-    fireEvent.click(apply); await screen.findByText(/선택 객체에 적용했습니다/);
+    fireEvent.click(apply); await screen.findByText(/선택 객체에 적용했어요/);
     expect(f.bridge.apply).toHaveBeenCalledOnce();
   });
   it.each(["cancel", "unmount", "host-change"] as const)("%s 뒤 늦은 파일 허가는 URL을 만들지 않는다", async (action) => {
@@ -256,15 +256,15 @@ describe("selected object processing UI", () => {
     expect(f.bridge.captureSelection).toHaveBeenCalledOnce();
     expect(runScene3dSpecialistInWorker).toHaveBeenCalledWith(expect.objectContaining({ source: f.input.source }), expect.any(AbortSignal), expect.objectContaining({ onProgress: expect.any(Function) }));
     fireEvent.click(apply);
-    await screen.findByText(/선택 객체에 적용했습니다/);
+    await screen.findByText(/선택 객체에 적용했어요/);
     expect(f.bridge.apply).toHaveBeenCalledExactlyOnceWith(f.input, result, result.artifacts[0], expect.any(AbortSignal));
     expect((apply as HTMLButtonElement).disabled).toBe(true);
   });
   it("shows stale rejection instead of reporting an application that never happened", async () => {
-    const f = inplaceFixture(); vi.mocked(f.bridge.apply).mockRejectedValueOnce(new Error("장면이 변경되었습니다"));
+    const f = inplaceFixture(); vi.mocked(f.bridge.apply).mockRejectedValueOnce(new Error("장면이 변경됐어요"));
     fireEvent.click(await runSelected(f.bridge));
-    expect((await screen.findByRole("alert")).textContent).toContain("장면이 변경되었습니다");
-    expect(screen.queryByText(/선택 객체에 적용했습니다/)).toBeNull();
+    expect((await screen.findByRole("alert")).textContent).toContain("장면이 변경됐어요");
+    expect(screen.queryByText(/선택 객체에 적용했어요/)).toBeNull();
   });
   it("drops scene binding when an unrelated local file becomes the source", async () => {
     const f = inplaceFixture(); await runSelected(f.bridge);

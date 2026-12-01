@@ -20,15 +20,15 @@ const MODULE_BOUNDARY_RATCHET: EngineeringAtlasEntry = {
   ),
   background: [
     t(
-      "큰 건물을 한 번에 허물고 다시 지을 수 없을 때는 '지금보다 나빠지지는 않게' 못을 박아 두는 방법이 있습니다. ToonStudio는 웹·관리자·API 앱이 서로의 코드를 직접 가져다 쓰면(import) 따로 배포하기 어려워지고, 한 화면 폴더가 다른 폴더의 속을 깊이 들여다보면 고치기 어려워진다고 봅니다. 그래서 이미 있는 위반은 숫자로 동결하고, 새 위반이 한 건이라도 늘면 CI가 실패하게 했습니다. 톱니가 한쪽으로만 도는 래칫(ratchet)과 같은 발상입니다.",
+      "큰 건물을 한 번에 허물고 다시 지을 수 없을 때는 '지금보다 나빠지지는 않게' 못을 박아 두는 방법이 있습니다. ToonStudio는 웹, 관리자, API 앱이 서로의 코드를 직접 가져다 쓰면(import) 따로 배포하기 어려워지고, 한 화면 폴더가 다른 폴더의 속을 깊이 들여다보면 고치기 어려워진다고 봅니다. 그래서 이미 있는 위반은 숫자로 동결하고, 새 위반이 한 건이라도 늘면 CI가 실패하게 했습니다. 톱니가 한쪽으로만 도는 래칫(ratchet)과 같은 발상입니다.",
       "When a big building cannot be torn down and rebuilt at once, you can at least nail things down so they never get worse. ToonStudio holds that if the web, admin and API apps import each other's code directly they become hard to deploy separately, and if one screen folder reaches deep into another folder's internals it becomes hard to change. So existing violations are frozen as numbers, and CI fails as soon as even one new violation appears. It is the idea of a ratchet, a gear that only turns one way.",
     ),
     t(
-      "검사기(scripts/validate-app-boundaries.mjs)는 apps와 packages의 src를 돌며 import·export·동적 import·require 지정자를 정규식으로 뽑고, @/ 같은 별칭을 저장소 경로로 바꾼 뒤 17개 규칙(config/architecture-boundary-ratchet.json의 키) 중 어디에 걸리는지 셉니다. 웹·관리자·API 사이 6방향, 실험 앱과 패키지의 앱 참조, 계약 패키지의 금지 import, 테스트가 다른 앱 소스를 가리키는 경우, 그리고 웹 안의 shared→domains와 도메인 간 깊은 import입니다. 센 값이 JSON 상한을 넘으면 예시와 함께 실패합니다.",
+      "검사기(scripts/validate-app-boundaries.mjs)는 apps와 packages의 src를 돌며 import, export, 동적 import·require 지정자를 정규식으로 뽑고, @/ 같은 별칭을 저장소 경로로 바꾼 뒤 17개 규칙(config/architecture-boundary-ratchet.json의 키) 중 어디에 걸리는지 셉니다. 웹, 관리자, API 사이 6방향, 실험 앱과 패키지의 앱 참조, 계약 패키지의 금지 import, 테스트가 다른 앱 소스를 가리키는 경우, 그리고 웹 안의 shared→domains와 도메인 간 깊은 import입니다. 센 값이 JSON 상한을 넘으면 예시와 함께 실패합니다.",
       "The checker (scripts/validate-app-boundaries.mjs) walks the src of apps and packages, pulls import, export, dynamic import and require specifiers with regular expressions, converts aliases such as @/ into repository paths and counts which of 17 rules each one hits (the keys of config/architecture-boundary-ratchet.json). The rules cover six directions between web, admin and API, lab apps and packages referencing apps, forbidden imports in the contracts package, tests that point at another app's source, and, inside the web app, shared-to-domains and deep cross-domain imports. If a count exceeds the JSON ceiling it fails with examples.",
     ),
     t(
-      "같은 일을 의존성 그래프 도구(dependency-cruiser)나 ESLint 경계 플러그인으로도 할 수 있습니다. 이 저장소는 앱 사이 경계는 자체 검사기로, 웹 안의 4계층은 ESLint boundaries 규칙으로 따로 지키는데, 허용 방향은 app → domains → infrastructure → shared 이고 shared 는 shared 끼리만 부를 수 있습니다. 다만 ESLint 가 shared 로 분류하는 폴더는 일부뿐이라 shared→domains 25건은 자체 검사기의 래칫에 남아 있습니다. 자체 검사기를 고른 문서상의 근거는 찾지 못했습니다. 상한을 JSON에 두고 PR로만 바꾸게 하면 레거시를 허용한 채 속도를 유지하면서 새 위반만 막습니다. 같은 발상이 폴더별 파일 수, 린트 경고 수(상한 2,421), 파일 크기에도 쓰입니다.",
+      "같은 일을 의존성 그래프 도구(dependency-cruiser)나 ESLint 경계 플러그인으로도 할 수 있습니다. 이 저장소는 앱 사이 경계는 자체 검사기로, 웹 안의 4계층은 ESLint boundaries 규칙으로 따로 지키는데, 허용 방향은 app → domains → infrastructure → shared이고 shared는 shared 끼리만 부를 수 있습니다. 다만 ESLint가 shared로 분류하는 폴더는 일부뿐이라 shared→domains 25건은 자체 검사기의 래칫에 남아 있습니다. 자체 검사기를 고른 문서상의 근거는 찾지 못했습니다. 상한을 JSON에 두고 PR로만 바꾸게 하면 레거시를 허용한 채 속도를 유지하면서 새 위반만 막습니다. 같은 발상이 폴더별 파일 수, 린트 경고 수(상한 2,421), 파일 크기에도 쓰입니다.",
       "The same job can be done with a dependency-graph tool (dependency-cruiser) or an ESLint boundaries plugin. This repository guards the boundaries between apps with its own checker and the four layers inside the web app separately with ESLint boundaries rules, whose allowed direction is app, then domains, then infrastructure, then shared, with shared allowed to call only shared. Only some folders are classified as shared by ESLint, though, so the 25 shared-to-domains imports remain in the custom checker's ratchet. No written rationale for choosing a custom checker was found. Keeping the ceiling in JSON and changing it only through a PR tolerates legacy code, keeps speed and still blocks only new violations. The same idea is used for file counts per folder, lint warnings (ceiling 2,421) and file sizes.",
     ),
     t(
@@ -109,7 +109,7 @@ const MODULE_BOUNDARY_RATCHET: EngineeringAtlasEntry = {
     {
       feature: t("같은 발상의 다른 래칫 (폴더별 파일 수 · 경고 수 · 파일 크기)", "Sibling ratchets (files per folder, warnings, file size)"),
       role: t(
-        "소스 레이아웃 래칫은 폴더별 파일 수와 린트 경고 상한을, 파일 크기 래칫(core 의 typecheck 잡이 의존성 설치 전에 먼저 돌리고 전체 시험도 같은 기준선을 읽음)은 신규 파일 800줄과 기존 초과 파일의 기록 줄 수를 천장으로 삼습니다.",
+        "소스 레이아웃 래칫은 폴더별 파일 수와 린트 경고 상한을, 파일 크기 래칫(core의 typecheck 잡이 의존성 설치 전에 먼저 돌리고 전체 시험도 같은 기준선을 읽음)은 신규 파일 800줄과 기존 초과 파일의 기록 줄 수를 천장으로 삼습니다.",
         "The source-layout ratchet caps files per folder and lint warnings, and the file-size ratchet (run first by the core typecheck job before dependencies are installed, and read by the full tests too) caps new files at 800 lines and existing oversized files at their recorded line counts.",
       ),
       paths: [
@@ -256,21 +256,21 @@ const MODULE_BOUNDARY_RATCHET: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("왜 0으로 만들지 않고 동결인가요?", "Why freeze instead of driving it to zero?"),
+        question: t("왜 0으로 만들지 않고 동결입니까?", "Why freeze instead of driving it to zero?"),
         answer: t(
           "이미 쌓인 위반을 한 번에 갚으면 기능 개발이 멈춥니다. 새 위반만 막으면 속도를 유지한 채 개선 PR이 숫자를 조금씩 낮춰 갑니다.",
           "Paying off all existing violations at once would stall feature work. Blocking only new ones keeps speed while improvement PRs lower the number step by step.",
         ),
       },
       {
-        question: t("실측과 상한이 다른 이유는요?", "Why do the measured count and the ceiling differ?"),
+        question: t("실측과 상한이 다른 이유는 무엇입니까?", "Why do the measured count and the ceiling differ?"),
         answer: t(
           "도메인 간 깊은 import는 상한 58, 실측 49입니다(2026-10-08 실행). 줄인 뒤 상한을 함께 내리지 않아 9칸 여유가 남은 상태이고, 조이려면 baseline을 갱신하는 PR이 필요합니다.",
           "Deep cross-domain imports have a ceiling of 58 and a measured 49 (run on 2026-10-08). The ceiling was not lowered along with the reduction, leaving 9 slots of slack, and tightening it takes a PR that updates the baseline.",
         ),
       },
       {
-        question: t("상한을 올리는 PR은 막히나요?", "Is a PR that raises the ceiling blocked?"),
+        question: t("상한을 올리는 PR은 막힙니까?", "Is a PR that raises the ceiling blocked?"),
         answer: t(
           "코드로는 막지 않습니다. baseline 갱신 옵션은 현재 값으로 덮어쓸 뿐 방향을 검사하지 않고, 방어선은 코드 리뷰입니다. 저장소에는 CODEOWNERS가 없고 브랜치 보호 설정은 저장소만으로 확인할 수 없습니다.",
           "Not by code. The baseline-update option just overwrites with current values without checking direction, and the guard is code review. The repository has no CODEOWNERS file and branch protection cannot be confirmed from the repository alone.",
@@ -278,7 +278,7 @@ const MODULE_BOUNDARY_RATCHET: EngineeringAtlasEntry = {
       },
     ],
     pitfall: t(
-      "'위반이 계속 줄기만 한다'고 말하면 틀립니다. 상한은 PR로 올릴 수 있으니 '새 위반을 막는다'고 말하세요. 앱 간 import 0건은 정규식 검사기 기준이라 동적으로 조립한 경로나 타입 전용 import 구분은 하지 못합니다. 웹 안의 4계층 ESLint 규칙은 분류된 폴더에만 적용되고, 나머지 shared는 이 래칫이 셉니다.",
+      "'위반이 계속 줄기만 한다'고 말하면 틀립니다. 상한은 PR로 올릴 수 있으니 '새 위반을 막는다'고 말하십시오. 앱 간 import 0건은 정규식 검사기 기준이라 동적으로 조립한 경로나 타입 전용 import 구분은 하지 못합니다. 웹 안의 4계층 ESLint 규칙은 분류된 폴더에만 적용되고, 나머지 shared는 이 래칫이 셉니다.",
       "Saying 'violations only ever shrink' is wrong. The ceiling can be raised in a PR, so say 'it blocks new violations'. Zero imports between apps is by the regex checker, which cannot see dynamically built paths or tell type-only imports apart. The ESLint four-layer rules apply only to classified folders, and the rest of shared is counted by this ratchet.",
     ),
   },
@@ -315,11 +315,11 @@ const AXE_A11Y_MATRIX: EngineeringAtlasEntry = {
   ),
   background: [
     t(
-      "접근성은 시각·청각·운동 능력이 다른 사람도 화면을 쓸 수 있게 하는 품질입니다. 스크린 리더(화면을 소리로 읽어 주는 프로그램)가 읽을 이름이 없는 버튼, 배경과 글자색이 비슷해 읽기 어려운 문구, 손가락으로 누르기엔 너무 작은 버튼이 대표적인 문제입니다. 사람이 매번 확인하기는 어려워서, 브라우저로 화면을 실제로 열어 규칙 모음(axe-core)으로 자동 검사하는 테스트를 CI에 둡니다.",
+      "접근성은 시각, 청각, 운동 능력이 다른 사람도 화면을 쓸 수 있게 하는 품질입니다. 스크린 리더(화면을 소리로 읽어 주는 프로그램)가 읽을 이름이 없는 버튼, 배경과 글자색이 비슷해 읽기 어려운 문구, 손가락으로 누르기엔 너무 작은 버튼이 대표적인 문제입니다. 사람이 매번 확인하기는 어려워서, 브라우저로 화면을 실제로 열어 규칙 모음(axe-core)으로 자동 검사하는 테스트를 CI에 둡니다.",
       "Accessibility is the quality that lets people with different sight, hearing and motor abilities use a screen. Typical problems are a button with no name for a screen reader (a program that reads the screen aloud), text too close in color to its background, and buttons too small for a finger. People cannot check this every time, so CI opens real screens in a browser and checks them automatically against a rule set (axe-core).",
     ),
     t(
-      "PR마다 도는 스모크(e2e/a11y-smoke.spec.ts)는 데스크톱 10개 라우트와 모바일 4개 라우트를 엽니다. 모든 /api 요청을 가로채 세션만 비로그인 200으로 답하고 나머지는 503으로 돌려, 서비스 장애 배너가 떠 있는 상태도 검사합니다. 화면이 준비되고 폰트와 끝이 정해진 애니메이션이 끝난 뒤에 axe를 wcag2a·wcag2aa·wcag21aa·wcag22aa 태그로 실행하고, serious·critical 위반만 실패로 칩니다. 모바일에서는 44px 이상 터치 영역과 알림 배너·음악 플레이어의 터치 겹침도 따로 잽니다.",
+      "PR마다 도는 스모크(e2e/a11y-smoke.spec.ts)는 데스크톱 10개 라우트와 모바일 4개 라우트를 엽니다. 모든 /api 요청을 가로채 세션만 비로그인 200으로 답하고 나머지는 503으로 돌려, 서비스 장애 배너가 떠 있는 상태도 검사합니다. 화면이 준비되고 폰트와 끝이 정해진 애니메이션이 끝난 뒤에 axe를 wcag2a, wcag2aa, wcag21aa, wcag22aa 태그로 실행하고, serious·critical 위반만 실패로 칩니다. 모바일에서는 44px 이상 터치 영역과 알림 배너·음악 플레이어의 터치 겹침도 따로 잽니다.",
       "The smoke test that runs on every PR (e2e/a11y-smoke.spec.ts) opens 10 desktop routes and 4 mobile routes. It intercepts every /api call, answering only the session check as signed out with 200 and everything else with 503, so the outage-banner state is checked too. After the screen is ready and the fonts and finite animations have finished, it runs axe with the wcag2a, wcag2aa, wcag21aa and wcag22aa tags and fails only on serious and critical violations. On mobile it separately measures 44 px touch targets and whether the notice banner and the music player block each other's taps.",
     ),
     t(
@@ -371,7 +371,7 @@ const AXE_A11Y_MATRIX: EngineeringAtlasEntry = {
     {
       feature: t("모든 PR의 접근성 스모크 (코어 CI a11y 잡)", "Accessibility smoke on every PR (a11y job of core CI)"),
       role: t(
-        "홈·탐색·커뮤니티·마켓·스튜디오·제작·설정 등 핵심 화면이 심각한 접근성 위반 없이 열리는지 확인하며, 이 잡이 실패하면 core가 통과하지 못합니다.",
+        "홈, 탐색, 커뮤니티, 마켓, 스튜디오, 제작, 설정 등 핵심 화면이 심각한 접근성 위반 없이 열리는지 확인하며, 이 잡이 실패하면 core가 통과하지 못합니다.",
         "It checks that key screens such as Home, Discover, Community, Market, Studio, Production and Settings open without serious accessibility violations, and core cannot pass if this job fails.",
       ),
       paths: ["e2e/a11y-smoke.spec.ts", "package.json", ".github/workflows/ci.yml"],
@@ -380,7 +380,7 @@ const AXE_A11Y_MATRIX: EngineeringAtlasEntry = {
     {
       feature: t("모바일 터치 영역과 겹침 검사", "Mobile touch-target and overlap checks"),
       role: t(
-        "390px 화면에서 검색 결과가 44px 이상인지, 서비스 장애 알림과 음악 플레이어가 320·390·430px 폭에서 서로의 터치를 가리지 않는지 버튼 아홉 지점으로 확인합니다.",
+        "390px 화면에서 검색 결과가 44px 이상인지, 서비스 장애 알림과 음악 플레이어가 320, 390, 430px 폭에서 서로의 터치를 가리지 않는지 버튼 아홉 지점으로 확인합니다.",
         "On a 390 px screen it checks that search results are at least 44 px and, at 320, 390 and 430 px widths, that the outage notice and the music player do not cover each other's taps, probing nine points per button.",
       ),
       paths: ["e2e/a11y-smoke.spec.ts"],
@@ -556,23 +556,23 @@ const AXE_A11Y_MATRIX: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("스크린 리더로 직접 써 보았나요?", "Have you tried it with a real screen reader?"),
+        question: t("스크린 리더로 직접 써 보았습니까?", "Have you tried it with a real screen reader?"),
         answer: t(
           "저장소에서는 그런 수동 테스트의 기록을 찾지 못했습니다. 자동 검사는 일부만 잡기 때문에 사람이 확인해야 하는 영역으로 남아 있습니다.",
           "No record of such manual testing was found in the repository. Because automated checks catch only part of the problems, that remains an area for people to verify.",
         ),
       },
       {
-        question: t("왜 API를 503으로 막고 검사하나요?", "Why block the API with 503 while checking?"),
+        question: t("왜 API를 503으로 막고 검사합니까?", "Why block the API with 503 while checking?"),
         answer: t(
           "서비스 장애 배너가 보이는 상태에서도 화면이 읽히는지 보기 위해서입니다. 세션 확인만 비로그인 200으로 답합니다. 대신 로그인 이후의 화면은 이 스모크가 보증하지 않습니다.",
           "To see whether the screen stays readable with the outage banner showing. Only the session check answers as signed out with 200. In exchange, this smoke does not guarantee screens after sign-in.",
         ),
       },
       {
-        question: t("모든 PR이 385개 화면을 검사하나요?", "Does every PR check all 385 screens?"),
+        question: t("모든 PR이 385개 화면을 검사합니까?", "Does every PR check all 385 screens?"),
         answer: t(
-          "아니요. 코어 PR 게이트는 23개 시나리오이고, 385개 화면 매트릭스는 수동이거나 그 워크플로 파일이 바뀐 PR에서만 자동으로 돕니다.",
+          "아닙니다. 코어 PR 게이트는 23개 시나리오이고, 385개 화면 매트릭스는 수동이거나 그 워크플로 파일이 바뀐 PR에서만 자동으로 돕니다.",
           "No. The core PR gate runs 23 scenarios, and the 385-route matrix runs manually or automatically only on a PR that changes its workflow file.",
         ),
       },
@@ -615,7 +615,7 @@ const TEST_HONESTY_AND_TIME_BUDGET_ISOLATION: EngineeringAtlasEntry = {
   ),
   background: [
     t(
-      "'테스트가 몇 개예요?'는 발표에서 가장 자주 나오는 질문인데, 답은 무엇을 세느냐에 따라 달라집니다. 테스트 파일 수, 테스트 케이스 수, 병합을 막는 테스트 수는 서로 다릅니다. ToonStudio는 수치를 부풀리지 않으려고 세 가지를 나눠 셉니다. Vitest가 수집하는 파일은 2026-10-08 추적 파일 기준 약 6,600개(apps·deploy·packages·scripts·tests 다섯 루트)이고, 병합을 막는 코어가 직접 지정한 파일은 약 1,100여 개(약 17%, 경로 부분 일치로 계산한 값)이며, 시간 예산 때문에 따로 도는 파일이 21개입니다.",
+      "'테스트가 몇 개예요?'는 발표에서 가장 자주 나오는 질문인데, 답은 무엇을 세느냐에 따라 달라집니다. 테스트 파일 수, 테스트 케이스 수, 병합을 막는 테스트 수는 서로 다릅니다. ToonStudio는 수치를 부풀리지 않으려고 세 가지를 나눠 셉니다. Vitest가 수집하는 파일은 2026-10-08 추적 파일 기준 약 6,600개(apps, deploy, packages, scripts, tests 다섯 루트)이고, 병합을 막는 코어가 직접 지정한 파일은 약 1,100여 개(약 17%, 경로 부분 일치로 계산한 값)이며, 시간 예산 때문에 따로 도는 파일이 21개입니다.",
       "'How many tests do you have?' is the question that comes up most in talks, and the answer depends on what you count. Test files, test cases and tests that block a merge are different numbers. To avoid inflating figures, ToonStudio counts three things separately. Vitest collects about 6,600 files (tracked files on 2026-10-08, five roots: apps, deploy, packages, scripts and tests); the merge-blocking core names roughly 1,100 of them directly (about 17%, computed with substring path matching); and 21 files run apart because of time budgets.",
     ),
     t(
@@ -632,7 +632,7 @@ const TEST_HONESTY_AND_TIME_BUDGET_ISOLATION: EngineeringAtlasEntry = {
     ),
   ],
   keyPoints: [
-    t("파일·케이스·병합 차단 테스트는 서로 다른 숫자", "Files, cases and merge-blocking tests are different numbers"),
+    t("파일, 케이스, 병합 차단 테스트는 서로 다른 숫자", "Files, cases and merge-blocking tests are different numbers"),
     t("수집 하한은 루트별: 폴더가 비면 총합이 가려도 실패", "Floors are per root: an emptied folder fails even if the total hides it"),
     t("시간을 재는 21개 파일은 임계값 그대로 직렬 레인에서", "21 timing files run in a serial lane with thresholds unchanged"),
     t("교정된 시간 예산: 기준 연산 대비 비율, 최저 비율로 판정", "Calibrated budgets: a ratio to a reference, judged on the lowest ratio"),
@@ -697,7 +697,7 @@ const TEST_HONESTY_AND_TIME_BUDGET_ISOLATION: EngineeringAtlasEntry = {
     {
       feature: t("병합 판정 코어 (CI · core/verify)", "The merge verdict core (CI core and verify)"),
       role: t(
-        "lint·typecheck·static·serial·a11y·build·database 7개가 모두 실제 success여야 core가 통과하고, verify는 core만 확인합니다. skipped·cancelled·누락은 실패로 칩니다.",
+        "lint, typecheck, static, serial, a11y, build, database 7개가 모두 실제 success여야 core가 통과하고, verify는 core만 확인합니다. skipped, cancelled, 누락은 실패로 칩니다.",
         "core passes only when all seven (lint, typecheck, static, serial, a11y, build and database) actually succeed, and verify checks core alone. Skipped, cancelled and missing results count as failure.",
       ),
       paths: [".github/workflows/ci.yml", "scripts/ci-core-gate.mjs"],
@@ -705,7 +705,7 @@ const TEST_HONESTY_AND_TIME_BUDGET_ISOLATION: EngineeringAtlasEntry = {
     {
       feature: t("코어 회귀 샤드 (큐레이션 테스트)", "Core regression shards (curated tests)"),
       role: t(
-        "ci-required-vitest-targets.txt의 395줄을 5개 샤드로 결정적으로 나눠 돌립니다. product 샤드는 아키텍처·CSP·수집 하한 검사도 함께 실행합니다.",
+        "ci-required-vitest-targets.txt의 395줄을 5개 샤드로 결정적으로 나눠 돌립니다. product 샤드는 아키텍처, CSP, 수집 하한 검사도 함께 실행합니다.",
         "The 395 lines of ci-required-vitest-targets.txt are split deterministically into five shards. The product shard also runs the architecture, CSP and collection-floor checks.",
       ),
       paths: ["scripts/ci-required-vitest-targets.txt", "scripts/ci-core-regression-shards-impl.mjs"],
@@ -861,7 +861,7 @@ const TEST_HONESTY_AND_TIME_BUDGET_ISOLATION: EngineeringAtlasEntry = {
   chapterIds: ["quality", "performance"],
   talk: {
     pitch: t(
-      "테스트가 몇 개냐는 질문에는 정의를 먼저 말합니다. 수집되는 테스트 파일은 약 6,600개이고, 병합을 막는 코어가 직접 지정한 것은 그중 약 17%입니다. 전체 수집은 PR의 전체 진단(Full Test Diagnostic)이 맡고, 야간 진단(02:37 KST)은 선별한 정적 게이트·회귀·엔진/브라우저 시나리오만 돌립니다. 시간을 재는 21개 파일은 임계값을 풀지 않고 혼자 도는 직렬 레인으로 옮겨, 기계 부하 때문에 흔들리는 일을 줄였습니다.",
+      "테스트가 몇 개냐는 질문에는 정의를 먼저 말합니다. 수집되는 테스트 파일은 약 6,600개이고, 병합을 막는 코어가 직접 지정한 것은 그중 약 17%입니다. 전체 수집은 PR의 전체 진단(Full Test Diagnostic)이 맡고, 야간 진단(02:37 KST)은 선별한 정적 게이트, 회귀, 엔진/브라우저 시나리오만 돌립니다. 시간을 재는 21개 파일은 임계값을 풀지 않고 혼자 도는 직렬 레인으로 옮겨, 기계 부하 때문에 흔들리는 일을 줄였습니다.",
       "When asked how many tests there are, start with the definition. About 6,600 test files are collected, and the merge-blocking core names about 17% of them directly. The full collection runs in the PR Full Test Diagnostic, while the nightly diagnostic (02:37 KST) runs only selected static gates, regressions and engine or browser scenarios. The 21 files that measure time were moved to a serial lane where they run alone, without loosening any threshold, to cut the flakiness caused by machine load.",
     ),
     analogy: t(
@@ -870,29 +870,29 @@ const TEST_HONESTY_AND_TIME_BUDGET_ISOLATION: EngineeringAtlasEntry = {
     ),
     questions: [
       {
-        question: t("테스트가 몇 개인가요?", "How many tests are there?"),
+        question: t("테스트가 몇 개입니까?", "How many tests are there?"),
         answer: t(
           "정의에 따라 다릅니다. 수집 파일은 약 6,600개(2026-10-08 추적 파일 기준), 코어가 직접 지정한 파일은 약 1,100여 개(경로 부분 일치 계산), 직렬 레인은 21개입니다. 테스트 케이스(it) 수는 실행으로 확인하지 않았습니다.",
           "It depends on the definition: about 6,600 collected files (tracked files on 2026-10-08), roughly 1,100 named directly by core (substring path matching), and 21 in the serial lane. The number of test cases (it) was not confirmed by running.",
         ),
       },
       {
-        question: t("PR마다 전체 테스트가 도나요?", "Does the full suite run on every PR?"),
+        question: t("PR마다 전체 테스트가 돕니까?", "Does the full suite run on every PR?"),
         answer: t(
           "전체 pnpm test는 PR의 별도 진단 워크플로(Full Test Diagnostic, 45분 제한)에서 돌지만 core·verify 집계에는 들어가지 않습니다. 병합을 막는 것은 core입니다. 브랜치 보호 설정은 저장소만으로 확인할 수 없습니다.",
           "The full pnpm test runs in a separate diagnostic workflow on PRs (Full Test Diagnostic, 45-minute limit) but is not part of the core and verify aggregate. What blocks a merge is core. Branch protection cannot be confirmed from the repository alone.",
         ),
       },
       {
-        question: t("flaky 테스트는 임계값을 늘려서 해결하나요?", "Do you fix flaky tests by loosening thresholds?"),
+        question: t("flaky 테스트는 임계값을 늘려서 해결합니까?", "Do you fix flaky tests by loosening thresholds?"),
         answer: t(
-          "아니요. 임계값은 그대로 두고 실행 방식을 바꿉니다. 시간을 재는 파일을 직렬 레인으로 빼고, 예산은 기준 연산 대비 비율로 판정합니다. 느린 러너는 흡수하지만 동시 실행의 경합은 직렬화로만 풀립니다.",
+          "아닙니다. 임계값은 그대로 두고 실행 방식을 바꿉니다. 시간을 재는 파일을 직렬 레인으로 빼고, 예산은 기준 연산 대비 비율로 판정합니다. 느린 러너는 흡수하지만 동시 실행의 경합은 직렬화로만 풀립니다.",
           "No. The thresholds stay and the way of running changes. Timing files move to a serial lane and budgets are judged as a ratio to a reference computation. A slow runner is absorbed by the ratio, but contention from concurrent runs is solved only by serializing.",
         ),
       },
     ],
     pitfall: t(
-      "'테스트 6,600개가 매 PR을 막는다'는 틀린 말입니다. 병합을 막는 것은 큐레이션한 코어이고, 수집 하한 기준선(3,367, 2026-09-06 기록)이 낡아 대량 삭제는 못 잡습니다. 정적 선언 수(it 개수)는 실행된 케이스 수가 아니며, 전체 실행 시간은 현재 값을 이 저장소 기록으로 확인하지 못했으니 말하지 마세요.",
+      "'테스트 6,600개가 매 PR을 막는다'는 틀린 말입니다. 병합을 막는 것은 큐레이션한 코어이고, 수집 하한 기준선(3,367, 2026-09-06 기록)이 낡아 대량 삭제는 못 잡습니다. 정적 선언 수(it 개수)는 실행된 케이스 수가 아니며, 전체 실행 시간은 현재 값을 이 저장소 기록으로 확인하지 못했으니 말하면 안 됩니다.",
       "'6,600 tests block every PR' is wrong. What blocks a merge is the curated core, and the collection-floor baseline (3,367, recorded 2026-09-06) is stale and cannot catch a mass deletion. The static count of declarations (it) is not the number of executed cases, and the current full-run time could not be confirmed from the repository, so do not quote one.",
     ),
   },

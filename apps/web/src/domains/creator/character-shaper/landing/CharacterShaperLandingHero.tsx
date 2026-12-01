@@ -29,10 +29,10 @@ function WebGlBlockedNotice({ onDismiss }: { readonly onDismiss: () => void }) {
     >
       <AlertTriangle size={18} aria-hidden className="mt-0.5 shrink-0 text-warn" />
       <div className="min-w-0 flex-1 [word-break:keep-all]">
-        <p className="font-semibold text-fg">{bt("이 브라우저에서는 3D 편집기를 열 수 없습니다", "The 3D editor can't open in this browser")}</p>
+        <p className="font-semibold text-fg">{bt("이 브라우저에서는 3D 편집기를 열 수 없어요", "The 3D editor can't open in this browser")}</p>
         <p className="mt-1">
           {bt(
-            "그래픽 가속(WebGL)을 사용할 수 없습니다. 브라우저 설정에서 하드웨어 가속을 켜거나 최신 Chrome·Edge·Safari에서 다시 열어 주세요. 아래 사용 가이드와 FAQ는 계속 볼 수 있습니다.",
+            "그래픽 가속(WebGL)을 사용할 수 없어요. 브라우저 설정에서 하드웨어 가속을 켜거나 최신 Chrome, Edge, Safari에서 다시 열어 주세요. 아래 사용 가이드와 FAQ는 계속 볼 수 있어요.",
             "Graphics acceleration (WebGL) isn't available. Turn on hardware acceleration in your browser settings or reopen in a recent Chrome, Edge, or Safari. The guide and FAQ below remain available.",
           )}
         </p>
@@ -92,7 +92,7 @@ export function CharacterShaperLandingHero({ editor }: { readonly editor: Charac
             </span>
             <span className="hidden sm:inline">
               {bt(
-                "프리셋으로 캐릭터를 고르고, 사진·웹캠으로 포즈를 잡고, 모델 위에 직접 그린 뒤 투명 PNG·레이어 PSD로 내보내기까지 — 설치 없이 브라우저 안에서 끝납니다.",
+                "프리셋으로 캐릭터를 고르고, 사진이나 웹캠으로 포즈를 잡고, 모델 위에 직접 그려서 투명 PNG나 레이어 PSD로 내보내요. 설치 없이 브라우저 안에서 다 할 수 있어요.",
                 "Pick a character from presets, strike a pose with a photo or webcam, draw right on the model, and export transparent PNGs and layered PSDs — all in the browser, no install.",
               )}
             </span>
@@ -112,7 +112,7 @@ export function CharacterShaperLandingHero({ editor }: { readonly editor: Charac
           </div>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-fg-2 [word-break:keep-all]">
             {bt(
-              "파일 준비 없이 내장 샘플 캐릭터로 시작하고, 내 VRM은 편집기 안에서 가져올 수 있습니다.",
+              "파일 준비 없이 내장 샘플 캐릭터로 시작하고, 내 VRM은 편집기 안에서 가져올 수 있어요.",
               "Start with a built-in sample character — no files needed — and import your own VRM inside the editor.",
             )}
           </p>

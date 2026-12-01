@@ -86,7 +86,7 @@ export function PlotrTensionAndStylePanel({
               />
             </svg>
           ) : (
-            <p className="text-xs text-fg-3">컷이 생기면 텐션 흐름이 그려집니다.</p>
+            <p className="text-xs text-fg-3">컷이 생기면 텐션 흐름이 그려져요.</p>
           )}
           <p className="text-xs text-fg-2 tabular-nums">
             평균 텐션{" "}

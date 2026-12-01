@@ -90,7 +90,7 @@ export function CharacterShaperHairInspector({
       {usingOriginalHair ? (
         <div className="px-3 pt-3" data-character-hair-original-note="true">
           <InspectorNote>
-            모델의 원본 헤어를 사용 중입니다. 헤어 스타일 카드나 아래의 앞·옆·뒷머리 중 한 부위를 선택하면 편집을 시작합니다.
+            모델의 원본 헤어를 사용 중이에요. 헤어 스타일 카드나 아래의 앞, 옆, 뒷머리 중 한 부위를 선택하면 편집을 시작해요.
           </InspectorNote>
         </div>
       ) : null}
@@ -99,7 +99,7 @@ export function CharacterShaperHairInspector({
         baseColor={baseColor} tipColor={tipColor}
         usingOriginalHair={usingOriginalHair} replaceOriginal={Boolean(replaceOriginal)}
       />
-      <InspectorSection title="앞머리" hint="스타일과 따로 조합합니다.">
+      <InspectorSection title="앞머리" hint="스타일과 따로 조합해요.">
         <CharacterChipGroup
           label="앞머리 형태"
           value={hair.frontPart ? null : binding.snapshot.hairBangStyle ?? hair.bangStyle}
@@ -158,7 +158,7 @@ export function CharacterShaperHairInspector({
       </InspectorSection>
       <InspectorSection
         title="하이라이트·브릿지"
-        hint="브릿지는 앞머리·옆머리 한 갈래와 가르마 쪽 줄무늬를, 이너 컬러는 겉머리 안쪽과 늘어진 머리 아래쪽을 물들입니다."
+        hint="브릿지는 앞머리·옆머리 한 갈래와 가르마 쪽 줄무늬를, 이너 컬러는 겉머리 안쪽과 늘어진 머리 아래쪽을 물들여요."
       >
         <CharacterChipGroup
           label="하이라이트 방식"
@@ -185,7 +185,7 @@ export function CharacterShaperHairInspector({
           value={accentColor}
           swatches={HAIR_ACCENT_SWATCHES}
           disabled={locked || accentMode === "none"}
-          hint={accentMode === "none" ? "방식을 고르면 이 색이 적용됩니다." : undefined}
+          hint={accentMode === "none" ? "방식을 고르면 이 색이 적용돼요." : undefined}
           onCommit={(color) => {
             if (color === null) return;
             binding.commitHairParams({ accentColor: color }, "헤어: 하이라이트 색");
@@ -252,14 +252,14 @@ export function CharacterShaperHairInspector({
         {tied ? (
           <HairRange hair={hair} limitKey="tailHeight" locked={locked} onCommit={commitNumber} />
         ) : (
-          <InspectorNote>묶음 높이는 포니테일·트윈테일·번·땋은 머리·반묶음에서 조절할 수 있습니다.</InspectorNote>
+          <InspectorNote>묶음 높이는 포니테일, 트윈테일, 번, 땋은 머리·반묶음에서 조절할 수 있어요.</InspectorNote>
         )}
         <InspectorToggleRow
           label="원본 헤어 감추기"
           hint={
             originalHairCount > 0
-              ? `모델이 가진 헤어 메시 ${originalHairCount}개를 숨기고 절차형 헤어만 남깁니다.`
-              : frozenStatus3Text("studio.frozenStatus3.shaper.noOriginalHairMesh", "이 모델에는 감출 원본 헤어 메시가 없습니다.")
+              ? `모델이 가진 헤어 메시 ${originalHairCount}개를 숨기고 절차형 헤어만 남겨요.`
+              : frozenStatus3Text("studio.frozenStatus3.shaper.noOriginalHairMesh", "이 모델에는 감출 원본 헤어 메시가 없어요.")
           }
           checked={Boolean(replaceOriginal)}
           disabled={locked || originalHairCount === 0}

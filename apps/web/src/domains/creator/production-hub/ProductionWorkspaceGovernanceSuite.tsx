@@ -146,7 +146,7 @@ export function ProductionWorkspaceGovernanceSuite() {
 
   return (
     <section
-      aria-label="연재처·썸네일 규격·통합 초대 시트 계산기·3종 내보내기·보안 공유 거버넌스"
+      aria-label="연재처, 썸네일 규격, 통합 초대 시트 계산기, 3종 내보내기, 보안 공유 거버넌스"
       data-testid="production-workspace-governance-suite"
       style={{
         display: "grid",

@@ -24,7 +24,7 @@ export async function exportStudioVrmTexturePaintArchive(
       },
     },
   });
-  if (settings.textures.length === 0) throw new Error("내보낼 표면 페인팅이 없습니다.");
+  if (settings.textures.length === 0) throw new Error("내보낼 표면 페인팅이 없어요.");
   const manifest = {
     kind: "toonstudio/surface-textures", version: 1,
     textures: settings.textures.map((texture) => ({

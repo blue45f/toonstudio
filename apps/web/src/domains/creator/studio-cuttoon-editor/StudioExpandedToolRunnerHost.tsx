@@ -99,10 +99,10 @@ class ToolRunnerErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundar
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-bad" aria-hidden />
           <div className="min-w-0 space-y-1">
             <h3 className="text-sm font-semibold text-fg">
-              {this.props.toolLabel} 화면을 표시하는 중 문제가 생겼습니다
+              {this.props.toolLabel} 화면을 표시하는 중 문제가 생겼어요
             </h3>
             <p className="text-xs leading-relaxed text-fg-2">
-              {this.state.error.message || "예상하지 못한 렌더링 오류가 발생했습니다."}
+              {this.state.error.message || "예상하지 못한 렌더링 오류가 발생했어요."}
             </p>
           </div>
         </div>
@@ -344,7 +344,7 @@ function EngineToolStage({
                 <span>라이브 엔진 모듈 연결됨</span>
               </div>
               <p className="text-xs leading-relaxed text-fg-2">
-                {command.competitorAliases[0]?.conceptNote ?? "동적 로드된 엔진 모듈을 바로 점검하고 실행할 수 있습니다."}
+                {command.competitorAliases[0]?.conceptNote ?? "동적 로드된 엔진 모듈을 바로 점검하고 실행할 수 있어요."}
               </p>
             </div>
             <span className="shrink-0 rounded-md border border-line bg-panel px-2 py-1 text-xs font-medium tabular-nums text-fg-2">
@@ -424,7 +424,7 @@ function EngineToolStage({
           <span className="text-xs tabular-nums text-fg-3">{inspection.functions.length}개</span>
         </div>
         {inspection.functions.length === 0 ? (
-          <p className="text-xs text-fg-3">호출 가능한 함수 내보내기가 없습니다.</p>
+          <p className="text-xs text-fg-3">호출 가능한 함수 내보내기가 없어요.</p>
         ) : (
           <div className="flex flex-wrap gap-1.5">
             {inspection.functions.slice(0, 24).map((fn) =>

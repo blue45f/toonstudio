@@ -36,7 +36,7 @@ export class StudioBg3dCanvasErrorBoundary extends Component<
       ? error.message
       : typeof error === "string"
         ? error
-        : "3D 렌더러를 초기화하지 못했습니다.";
+        : "3D 렌더러를 초기화하지 못했어요.";
     this.props.onRendererError(this.props.backend, message);
   }
 

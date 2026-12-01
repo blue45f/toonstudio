@@ -311,7 +311,7 @@ export function buildMarketMultiKindManifest(
       issue:
         caught instanceof Error && caught.message
           ? caught.message
-          : "manifest 조립 중 오류가 발생했습니다.",
+          : "manifest 조립 중 오류가 발생했어요.",
     };
   }
 }

@@ -35,7 +35,7 @@ export const WAVE4_VIRTUAL_OFFICE_REA_EVIDENCE_CATALOG: readonly Wave4PlatformRe
     findingsCount: 985,
     internalizedFeaturesKo: [
       "파트별 네이버후드(Neighborhood) 구역 및 2인 이상 집결 시 자동 방음 경계 잠금",
-      "외부 편집자·성우·번역가 전용 임시 방문자 패스(Visitor Pass Portal) 발급",
+      "외부 편집자, 성우, 번역가 전용 임시 방문자 패스(Visitor Pass Portal) 발급",
     ],
   },
   {

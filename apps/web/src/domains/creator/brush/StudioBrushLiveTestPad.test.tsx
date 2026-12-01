@@ -99,7 +99,7 @@ describe("StudioBrushLiveTestPad", () => {
     expect(status.textContent).toContain("도장");
 
     fireEvent.click(screen.getByTestId("studio-brush-live-pad-clear"));
-    expect(status.textContent).toContain("패드가 비었습니다");
+    expect(status.textContent).toContain("패드가 비었어요");
 
     fireEvent.click(screen.getByTestId("studio-brush-live-pad-sample"));
     expect(status.textContent).toContain("직접 그어 필압");

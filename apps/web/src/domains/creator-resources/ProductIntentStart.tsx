@@ -66,7 +66,7 @@ const COPY = {
     all: "모든 프로젝트 보기",
     watch: "8분 24초로 ToonStudio 전체 이해하기",
     watchBody: "실제 제품 화면을 따라 기획·드로잉·3D·협업·검토·게시 준비까지 9개 챕터로 자세히 살펴보세요.",
-    filmLabel: "FULL PRODUCT TOUR · 08:24",
+    filmLabel: "FULL PRODUCT TOUR · 09:18",
   },
   en: {
     eyebrow: "Choose what you want to do",
@@ -79,7 +79,7 @@ const COPY = {
     all: "See all projects",
     watch: "Understand all of ToonStudio in 8m24s",
     watchBody: "Follow real product screens across nine chapters covering planning, drawing, 3D, collaboration, review and publishing preparation.",
-    filmLabel: "FULL PRODUCT TOUR · 08:24",
+    filmLabel: "FULL PRODUCT TOUR · 09:18",
   },
 } as const;
 

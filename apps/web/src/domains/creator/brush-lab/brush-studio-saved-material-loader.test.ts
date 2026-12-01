@@ -28,13 +28,13 @@ describe("opening a saved material brush without recipe approximation", () => {
   });
   it("refuses a missing brush rather than opening a default recipe", async () => {
     getById.mockResolvedValue(null);
-    await expect(loadBrushStudioSavedMaterial("missing")).rejects.toThrow("찾지 못했습니다");
+    await expect(loadBrushStudioSavedMaterial("missing")).rejects.toThrow("찾지 못했어요");
     expect(put).not.toHaveBeenCalled();
   });
   it("refuses a saved non-material brush and never guesses a matching recipe", async () => {
     const saved = createBrushStudioV6ProductBrush(createBrushStudioV6Program());
     saved.enginePrograms = null; getById.mockResolvedValue(saved);
-    await expect(loadBrushStudioSavedMaterial(saved.id)).rejects.toThrow("아직 지원하지 않습니다");
+    await expect(loadBrushStudioSavedMaterial(saved.id)).rejects.toThrow("아직 지원하지 않아요");
   });
   it("preserves the explicit session-only storage status", async () => {
     product.authority = "memory-session";

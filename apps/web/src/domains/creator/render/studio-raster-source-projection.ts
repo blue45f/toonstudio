@@ -60,7 +60,7 @@ export async function withStudioRasterSourceProjection<
       leases.set(source, lease);
       if (lease.kind !== "linked-3d-cas") continue;
       const receipt = lease.receipt;
-      if (!receipt) throw new Error("검증된 raster source 영수증이 없습니다.");
+      if (!receipt) throw new Error("검증된 raster source 영수증이 없어요.");
       sourceBytes += receipt.byteSize;
       pixels += receipt.width * receipt.height;
       if (
@@ -69,7 +69,7 @@ export async function withStudioRasterSourceProjection<
         || sourceBytes > STUDIO_RASTER_SOURCE_PROJECTION_MAX_SOURCE_BYTES
         || pixels > STUDIO_RASTER_SOURCE_PROJECTION_MAX_PIXELS
       ) {
-        throw new Error("Raster source projection aggregate budget을 초과했습니다.");
+        throw new Error("Raster source projection aggregate budget을 초과했어요.");
       }
     }
     throwIfAborted(input.signal);

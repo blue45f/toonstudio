@@ -251,7 +251,7 @@ export function studioBrushDefaultRestoreValuesEqual(
 }
 
 function summarizeChanges(changes: readonly StudioBrushDefaultRestoreChange[]): string {
-  if (changes.length === 0) return "이미 이 브러시의 기본값입니다.";
+  if (changes.length === 0) return "이미 이 브러시의 기본값이에요.";
   const visible = changes.slice(0, 3).map(({ label }) => label).join(" · ");
   const remaining = changes.length - 3;
   return remaining > 0 ? `${visible} 외 ${remaining}개` : visible;

@@ -312,7 +312,7 @@ export function ProductionScheduleWorkspace({
     const nextDate = addDays(startOfDay(base), deltaDays);
     const nextIso = new Date(`${dateOnly(nextDate)}T09:00:00+09:00`).toISOString();
     const label = deltaDays > 0 ? `+${deltaDays}일` : `${deltaDays}일`;
-    saveTask(task, { dueAt: nextIso }, `${task.title} 마감일을 ${label} 조정했습니다.`);
+    saveTask(task, { dueAt: nextIso }, `${task.title} 마감일을 ${label} 조정했어요.`);
   }, [canEdit, now, saveTask]);
 
   const jumpToTaskWindow = useCallback((task: ProductionTask) => {
@@ -378,7 +378,7 @@ export function ProductionScheduleWorkspace({
         estimateHours: { optimistic: Math.max(1, Math.floor(likely * 0.6)), likely, pessimistic: Math.max(likely + 2, Math.ceil(likely * 1.5)) },
         dueAt: nextDueAt,
       },
-      `${nextTitle} 세부 일정을 저장했습니다.`,
+      `${nextTitle} 세부 일정을 저장했어요.`,
     );
     closeInlineEditor(task.id);
   }, [canEdit, closeInlineEditor, editingDraft, saveTask]);
@@ -403,7 +403,7 @@ export function ProductionScheduleWorkspace({
       completionCriteria: ["완료 기준을 정의하세요."],
       sourceAgreementMilestoneId: null,
     };
-    await execute({ type: "upsert-task", task }, "새 제작 작업을 만들었습니다.");
+    await execute({ type: "upsert-task", task }, "새 제작 작업을 만들었어요.");
   };
 
   const workload = useMemo(() => activeAssignments
@@ -487,7 +487,7 @@ export function ProductionScheduleWorkspace({
 
   const renderEmptyFilteredTasks = () => (
     <div className="flex flex-col items-center justify-center gap-3 p-10 text-center">
-      <p className="text-sm font-semibold text-fg-2">{t("productionHub.schedule.emptyFilteredTasks", "현재 필터에 맞는 작업이 없습니다.")}</p>
+      <p className="text-sm font-semibold text-fg-2">{t("productionHub.schedule.emptyFilteredTasks", "현재 필터에 맞는 작업이 없어요.")}</p>
       <div className="flex flex-wrap items-center justify-center gap-2">
         {hasActiveFilters ? <button type="button" onClick={resetFilters} className="min-h-9 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-raised">필터 초기화</button> : null}
         <button type="button" disabled={!canEdit} onClick={() => void createTask()} className={buttonClass({ size: "sm" })}><Plus className="size-4" aria-hidden="true" />새 작업 추가</button>
@@ -502,7 +502,7 @@ export function ProductionScheduleWorkspace({
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-accent"><CalendarClock className="size-4" aria-hidden="true" /><p className="text-xs font-semibold uppercase tracking-[0.14em]">Production Schedule</p></div>
             <h2 className="mt-1 text-lg font-semibold text-fg">일정·용량 작업실</h2>
-            <p className="mt-1 text-xs leading-5 text-fg-2">마감, 선행 작업, 담당자와 예상 공수를 타임라인·캘린더·목록·워크로드에서 조율합니다.</p>
+            <p className="mt-1 text-xs leading-5 text-fg-2">마감, 선행 작업, 담당자와 예상 공수를 타임라인, 캘린더, 목록, 워크로드에서 조율해요.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="production-schedule-view-switcher flex flex-wrap rounded-xl border border-line bg-card p-1" role="group" aria-label="일정 보기 방식">
@@ -529,7 +529,7 @@ export function ProductionScheduleWorkspace({
         <div className="production-schedule-filter-toolbar mt-3 flex flex-wrap items-center gap-2">
           <label className="production-schedule-search-label flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2 sm:min-w-52">
             <ListFilter className="size-4 shrink-0 text-fg-3" aria-hidden="true" />
-            <input aria-label="작업 검색" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="작업·공정·담당자·범위 검색" className="min-w-0 flex-1 bg-transparent text-fg outline-none" />
+            <input aria-label="작업 검색" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="작업, 공정, 담당자, 범위 검색" className="min-w-0 flex-1 bg-transparent text-fg outline-none" />
           </label>
           <label className="flex min-h-10 max-w-full items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2"><Users className="size-4 shrink-0 text-fg-3" aria-hidden="true" /><span className="sr-only">담당자 필터</span><select aria-label="담당자 필터" value={assignmentFilter} onChange={(event) => setAssignmentFilter(event.target.value)} className="min-w-0 bg-transparent font-semibold text-fg outline-none"><option value="all">모든 담당자</option><option value="unassigned">담당 미지정</option>{activeAssignments.map((assignment) => <option key={assignment.id} value={assignment.id}>{assignmentLabel(aggregate, assignment.id)}</option>)}</select></label>
           <label className="flex min-h-10 max-w-full items-center gap-2 rounded-xl border border-line bg-card px-3 text-xs text-fg-2"><Filter className="size-4 shrink-0 text-fg-3" aria-hidden="true" /><span className="sr-only">위험 필터</span><select aria-label="위험 필터" value={riskFilter} onChange={(event) => setRiskFilter(event.target.value as typeof riskFilter)} className="min-w-0 bg-transparent font-semibold text-fg outline-none"><option value="all">모든 위험</option><option value="overdue">{t("productionHub.status.scheduleOverdue", "기한 초과")}</option><option value="predicted">예측 위험</option><option value="forecast">{t("productionHub.status.scheduleForecastOverrun", "예상 초과")}</option><option value="attention">주의 필요</option><option value="normal">정상</option></select></label>
@@ -598,8 +598,8 @@ export function ProductionScheduleWorkspace({
                       <span className="shrink-0 text-xs font-semibold text-fg">{taskHours(task)}h</span>
                     </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <select aria-label={`${task.title} 상태`} value={task.status} disabled={!canEdit} className="min-h-8 max-w-full rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg outline-none disabled:opacity-60" onChange={(event) => saveTask(task, { status: event.target.value as ProductionTaskStatus }, `${task.title} 상태를 변경했습니다.`)}>{STATUS_OPTIONS.map((status) => <option key={status} value={status}>{taskStatusLabel(status, bt)}</option>)}</select>
-                      <input type="date" aria-label={`${task.title} 마감일`} value={due ? dateOnly(due) : ""} disabled={!canEdit} className="min-h-8 max-w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg outline-none disabled:opacity-60" onChange={(event) => saveTask(task, { dueAt: dueIsoFromDateInput(event.target.value) }, `${task.title} 마감일을 변경했습니다.`)} />
+                      <select aria-label={`${task.title} 상태`} value={task.status} disabled={!canEdit} className="min-h-8 max-w-full rounded-lg border border-line bg-panel px-2 text-xs font-semibold text-fg outline-none disabled:opacity-60" onChange={(event) => saveTask(task, { status: event.target.value as ProductionTaskStatus }, `${task.title} 상태를 변경했어요.`)}>{STATUS_OPTIONS.map((status) => <option key={status} value={status}>{taskStatusLabel(status, bt)}</option>)}</select>
+                      <input type="date" aria-label={`${task.title} 마감일`} value={due ? dateOnly(due) : ""} disabled={!canEdit} className="min-h-8 max-w-full rounded-lg border border-line bg-panel px-2 text-xs text-fg outline-none disabled:opacity-60" onChange={(event) => saveTask(task, { dueAt: dueIsoFromDateInput(event.target.value) }, `${task.title} 마감일을 변경했어요.`)} />
                       {task.dependencyTaskIds.length > 0 ? <span className="inline-flex items-center gap-1 text-xs text-fg-3"><GitBranch className="size-3" aria-hidden="true" />선행 {task.dependencyTaskIds.length}</span> : null}
                     </div>
                     <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5">
@@ -696,8 +696,8 @@ export function ProductionScheduleWorkspace({
           {workload.length === 0 ? (
             <div className="col-span-full flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-line p-10 text-center">
               <Clock3 className="mx-auto size-8 text-fg-3" />
-              <p className="text-sm font-bold text-fg">{t("productionHub.schedule.emptyWorkload", "표시할 워크로드가 없습니다")}</p>
-              <p className="text-xs text-fg-2">담당자를 지정한 작업이 생기면 역할별 용량이 표시됩니다.</p>
+              <p className="text-sm font-bold text-fg">{t("productionHub.schedule.emptyWorkload", "표시할 워크로드가 없어요")}</p>
+              <p className="text-xs text-fg-2">담당자를 지정한 작업이 생기면 역할별 용량이 표시돼요.</p>
               <div className="flex flex-wrap items-center justify-center gap-2">
                 {hasActiveFilters ? <button type="button" onClick={resetFilters} className="min-h-9 rounded-xl border border-line bg-card px-3 text-xs font-semibold text-fg hover:bg-raised">필터 초기화</button> : null}
                 <button type="button" onClick={() => setView("list")} className="min-h-9 rounded-xl bg-accent px-3 text-xs font-semibold text-on-accent">목록 보기에서 작업 확인</button>

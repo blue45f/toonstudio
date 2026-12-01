@@ -48,21 +48,21 @@ export function StudioSceneTemplateBrowser({ templates, categories, loading, err
     try {
       const inserted = await onAdd(template);
       if (inserted === false) {
-        setNotice(creatorSub2StatusText("studio.creatorSub2.status.catalog.sceneTemplate.addFailed", "장면을 추가하지 못했습니다. 화면 상태를 확인한 뒤 다시 시도해 주세요."));
+        setNotice(creatorSub2StatusText("studio.creatorSub2.status.catalog.sceneTemplate.addFailed", "장면을 추가하지 못했어요. 화면 상태를 확인한 뒤 다시 시도해 주세요."));
         return;
       }
       preferences.dispatch({ kind: "recent", id: template.id });
       setPreviewId(null);
-      setNotice(`${template.label} 적용 요청을 처리했습니다.`);
+      setNotice(`${template.label} 적용 요청을 처리했어요.`);
     } catch {
-      setNotice(creatorSub2StatusText("studio.creatorSub2.status.catalog.sceneTemplate.addFailed", "장면을 추가하지 못했습니다. 화면 상태를 확인한 뒤 다시 시도해 주세요."));
+      setNotice(creatorSub2StatusText("studio.creatorSub2.status.catalog.sceneTemplate.addFailed", "장면을 추가하지 못했어요. 화면 상태를 확인한 뒤 다시 시도해 주세요."));
     } finally { inserting.current = false; setPendingId(null); }
   }
   function reset() { setQuery(""); setCategory("all"); setFavoritesOnly(false); setSort("relevance"); }
 
   return <section className="grid min-w-0 gap-3" aria-label="장면 템플릿 탐색" data-studio-scene-template-browser="true">
     <header><h3 className="text-sm font-semibold text-fg">장면 템플릿 · 구성부터 확인</h3>
-      <p className="mt-1 text-xs leading-relaxed text-fg-3">장면을 미리 보고 추가하세요. 추가 후 대사·프레임·효과를 각각 편집할 수 있습니다.</p></header>
+      <p className="mt-1 text-xs leading-relaxed text-fg-3">장면을 미리 보고 추가하세요. 추가 후 대사·프레임·효과를 각각 편집할 수 있어요.</p></header>
     <div className="relative"><Search aria-hidden size={15} className="absolute left-3 top-3.5 text-fg-3" />
       <input id={searchId} type="search" aria-label="장면 템플릿 검색" value={query} onChange={(event) => setQuery(event.target.value.slice(0, 240))}
         placeholder="장면·상황 검색 (회상, 학교, 카페…)" className={`${STUDIO_CATALOG_CONTROL} w-full pl-9 pr-11`} />
@@ -80,7 +80,7 @@ export function StudioSceneTemplateBrowser({ templates, categories, loading, err
     <div className="flex items-center justify-between gap-2"><p role="status" aria-live="polite" className="text-xs text-fg-3">{visible.length}개 장면 · 네이티브 편집형</p>
       {(query || category !== "all" || favoritesOnly) && <button type="button" className={STUDIO_CATALOG_CONTROL} onClick={reset}>필터 초기화</button>}</div>
     {!loading && visible.length === 0 && <div className="rounded-xl border border-dashed border-line p-4 text-center">
-      <p className="text-sm font-medium text-fg">{creatorSub2StatusText("studio.creatorSub2.status.catalog.sceneTemplate.empty", "조건에 맞는 장면이 없습니다")}</p><button type="button" onClick={reset} className={`${STUDIO_CATALOG_CONTROL} mt-2`}>전체 장면 보기</button></div>}
+      <p className="text-sm font-medium text-fg">{creatorSub2StatusText("studio.creatorSub2.status.catalog.sceneTemplate.empty", "조건에 맞는 장면이 없어요")}</p><button type="button" onClick={reset} className={`${STUDIO_CATALOG_CONTROL} mt-2`}>전체 장면 보기</button></div>}
     <div className="studio-catalog-grid max-h-96 overflow-y-auto overscroll-contain" data-view={preferences.state.view}>
       {visible.map((template) => <article key={template.id} className="studio-catalog-card rounded-xl border border-line bg-card" data-studio-scene-card={template.id}>
         <button type="button" aria-label={`${template.label} 구성 미리보기`} onClick={() => setPreviewId(template.id)} className="studio-catalog-primary block w-full rounded-lg p-2 text-left focus-visible:ring-2 focus-visible:ring-accent">
@@ -94,7 +94,7 @@ export function StudioSceneTemplateBrowser({ templates, categories, loading, err
         </div>
       </article>)}
     </div>
-    <p className="text-[0.65rem] text-fg-3">카드는 요소 배치 구성도입니다. 글꼴·효과의 최종 모습은 캔버스에서 확인하세요.</p>
+    <p className="text-[0.65rem] text-fg-3">카드는 요소 배치 구성도예요. 글꼴·효과의 최종 모습은 캔버스에서 확인하세요.</p>
     {notice && <p role="status" className="rounded-lg border border-line p-2 text-xs text-fg-2">{notice}</p>}
     {preview && previewSummary && <StudioCatalogPreviewDialog title={preview.label} onClose={() => setPreviewId(null)}
       preview={<StudioSceneTemplateMap summary={previewSummary} label={preview.label} />}
@@ -104,8 +104,8 @@ export function StudioSceneTemplateBrowser({ templates, categories, loading, err
       </>}>
       <p className="font-medium text-fg">{preview.description}</p>
       <p>프레임 {previewSummary.frames} · 말풍선 {previewSummary.bubbles} · 텍스트 {previewSummary.texts} · 효과 {previewSummary.effects}</p>
-      <p className="inline-flex items-center gap-1 text-xs text-fg-3"><Eye size={14} aria-hidden />원본 구성 {previewSummary.width} × {Math.ceil(previewSummary.height)} · 실제 삽입 시 현재 컷에 맞게 배치됩니다.</p>
-      <p className="text-xs text-fg-3">완성 작화가 아닌 배치 구성도입니다. 대사·글꼴·프레임·효과는 추가 후 개별 수정할 수 있습니다.</p>
+      <p className="inline-flex items-center gap-1 text-xs text-fg-3"><Eye size={14} aria-hidden />원본 구성 {previewSummary.width} × {Math.ceil(previewSummary.height)} · 실제 삽입 시 현재 컷에 맞게 배치돼요.</p>
+      <p className="text-xs text-fg-3">완성 작화가 아닌 배치 구성도예요. 대사·글꼴·프레임·효과는 추가 후 개별 수정할 수 있어요.</p>
       {templates.some((item) => item.category === preview.category && item.id !== preview.id) && <div className="mt-1"><h4 className="mb-1 text-xs font-semibold text-fg">같은 장르의 다른 연출</h4><div className="flex flex-wrap gap-1">{templates.filter((item) => item.category === preview.category && item.id !== preview.id).slice(0, 4).map((item) => <button key={item.id} type="button" className={STUDIO_CATALOG_CONTROL} onClick={() => setPreviewId(item.id)}>{item.label}</button>)}</div></div>}
     </StudioCatalogPreviewDialog>}
   </section>;

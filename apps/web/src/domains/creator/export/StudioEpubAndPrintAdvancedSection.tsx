@@ -336,16 +336,16 @@ export function StudioEpubAndPrintAdvancedSection({
                 className="rounded-lg border border-line/60 bg-card/70 px-2.5 py-1.5 text-xs leading-relaxed tabular-nums text-fg-3"
               >
                 총 {sheetCount}장 접지 기준 · 겉장 0.00mm → 가운데장 {innerSheetCreepMm.toFixed(2)}mm
-                척추 방향으로 자동 보정합니다.
+                척추 방향으로 자동 보정해요.
               </p>
             </>
           ) : null}
 
           <label className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg border border-line/70 bg-card/60 px-2.5 py-1.5 text-xs text-fg-2">
-            <span>바깥 여백 작품명·회차·쪽번호 스탬프 인쇄</span>
+            <span>바깥 여백에 작품명, 회차, 쪽번호 찍기</span>
             <input
               type="checkbox"
-              aria-label="바깥 여백 작품명·회차·쪽번호 스탬프 인쇄"
+              aria-label="바깥 여백에 작품명, 회차, 쪽번호 찍기"
               disabled={busy}
               checked={value.runningStampEnabled}
               onChange={(e) => onChange({ runningStampEnabled: e.currentTarget.checked })}

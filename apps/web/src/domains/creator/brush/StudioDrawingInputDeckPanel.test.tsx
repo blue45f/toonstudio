@@ -70,6 +70,6 @@ describe("StudioDrawingInputDeckPanel", () => {
 
     const panel = screen.getByRole("complementary", { name: "펜 입력 센터" });
     expect(panel.getAttribute("role")).toBeNull();
-    expect(screen.getByText("좌표·획 내용은 저장하지 않습니다")).toBeTruthy();
+    expect(screen.getByText("좌표·획 내용은 저장하지 않아요")).toBeTruthy();
   });
 });

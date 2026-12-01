@@ -112,21 +112,21 @@ export function ProductionTaskBulkEditor({
         new Date().toISOString(),
         modelTranslate
       );
-      if (!currentPlan.tasks.length) throw new Error(t("productionHub.taskBulk.emptyChanges", "변경할 작업이 없습니다."));
+      if (!currentPlan.tasks.length) throw new Error(t("productionHub.taskBulk.emptyChanges", "변경할 작업이 없어요."));
       await execute(
         {
           type: "upsert-task-batch",
           tasks: currentPlan.tasks,
           expectedTasks: currentPlan.expectedTasks,
         },
-        `${currentPlan.tasks.length}개 작업의 선택한 필드를 변경했습니다.`
+        `${currentPlan.tasks.length}개 작업의 선택한 필드를 변경했어요.`
       );
       savedCount = currentPlan.tasks.length;
     } catch (cause) {
       setError(
         cause instanceof Error
           ? cause.message
-          : t("productionHub.taskBulk.applyFailed", "일괄 변경에 실패했습니다. 작성한 설정은 유지됩니다.")
+          : t("productionHub.taskBulk.applyFailed", "일괄 변경에 실패했어요. 작성한 설정은 그대로 남아 있으니 다시 시도해 주세요.")
       );
     } finally {
       saving.current = false;
@@ -138,7 +138,7 @@ export function ProductionTaskBulkEditor({
     <ProductionWorkspaceDialog
       title={productionText("선택 작업 일괄 편집")}
       description={productionText(
-        "선택한 필드만 변경합니다. 작업 상태·검수자·원고·승인 기록은 유지됩니다."
+        "선택한 필드만 변경해요. 작업 상태, 검수자, 원고, 승인 기록은 유지돼요."
       )}
       onClose={onClose}
       dirty={dirty}
@@ -236,7 +236,7 @@ export function ProductionTaskBulkEditor({
             {edit.assigneeMode === "replace" && !assignees.length ? (
               <p className="mt-2 text-xs leading-5 text-warn">
                 {productionText(
-                  "선택한 작업 전체를 담당할 수 있는 활성 구성원이 없습니다. 회차별로 나누어 선택하세요."
+                  "선택한 작업 전체를 담당할 수 있는 활성 구성원이 없어요. 회차별로 나누어 선택하세요."
                 )}
               </p>
             ) : null}
@@ -280,7 +280,7 @@ export function ProductionTaskBulkEditor({
         {edit.assigneeMode === "clear" ? (
           <p className="mt-4 rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm">
             {productionText(
-              "담당 배정을 해제합니다. 작업 상태는 바뀌지 않으므로 진행 중인 작업의 인계를 확인하세요."
+              "담당 배정을 해제해요. 작업 상태는 바뀌지 않으므로 진행 중인 작업의 인계를 확인하세요."
             )}
           </p>
         ) : null}
@@ -310,7 +310,7 @@ export function ProductionTaskBulkEditor({
             </h3>
             <p className="mt-2 text-xs leading-5 text-fg-3">
               {productionText(
-                "하나라도 다른 변경과 충돌하면 전체를 저장하지 않습니다."
+                "하나라도 다른 변경과 충돌하면 전체를 저장하지 않아요."
               )}
             </p>
             <div className="mt-3 max-h-80 space-y-3 overflow-y-auto">
@@ -405,12 +405,12 @@ export function ProductionTaskBulkEditor({
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
           <p className="text-xs text-fg-3">
             {!canEdit
-              ? productionText("편집 권한이 필요합니다.")
+              ? productionText("편집 권한이 필요해요.")
               : !dirty
               ? productionText("변경할 필드를 선택하세요.")
               : !plan?.tasks.length && !problem
-              ? productionText("이미 같은 값이므로 변경할 작업이 없습니다.")
-              : productionText("선택하지 않은 필드는 유지됩니다.")}
+              ? productionText("이미 같은 값이므로 변경할 작업이 없어요.")
+              : productionText("선택하지 않은 필드는 유지돼요.")}
           </p>
           <button
             type="submit"

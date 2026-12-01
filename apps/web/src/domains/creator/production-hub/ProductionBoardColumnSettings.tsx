@@ -22,7 +22,7 @@ export function ProductionBoardColumnSettings({ order, collapsed, busy, onChange
     </summary>
     <div className="fixed inset-x-3 z-30 mt-2 rounded-2xl border border-line bg-card p-3 shadow-2xl sm:absolute sm:inset-x-auto sm:right-0 sm:w-[40rem] sm:max-w-[calc(100vw-3rem)]">
       <p className="mb-3 text-xs leading-6 text-fg-2">
-        {bt("열을 끌거나 화살표로 순서를 바꾸고 접을 수 있습니다. 상태와 승인 규칙은 유지되며, 팀 보기 저장에 함께 포함됩니다.", "Reorder and collapse columns. Status and approval rules stay unchanged. Team views include this layout.")}
+        {bt("열을 끌거나 화살표로 순서를 바꾸고 접을 수 있어요. 상태와 승인 규칙은 유지되며, 팀 보기 저장에 함께 포함돼요.", "Reorder and collapse columns. Status and approval rules stay unchanged. Team views include this layout.")}
       </p>
       <ol className="grid gap-2 sm:grid-cols-2">
         {columns.map((column, index) => <li key={column.id}
@@ -58,7 +58,7 @@ export function ProductionBoardColumnSettings({ order, collapsed, busy, onChange
         </li>)}
       </ol>
       <p className="mt-2 text-xs text-fg-3">
-        {bt("체크를 해제하면 열이 접힙니다. 보관 열은 ‘보관 포함’ 필터에서 표시됩니다.", "Uncheck a column to collapse it. Archived columns appear with the archived filter.")}
+        {bt("체크를 해제하면 열이 접혀요. 보관 열은 ‘보관 포함’ 필터에서 표시돼요.", "Uncheck a column to collapse it. Archived columns appear with the archived filter.")}
       </p>
     </div>
   </details>;

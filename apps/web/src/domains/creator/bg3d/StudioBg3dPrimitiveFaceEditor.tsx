@@ -62,7 +62,7 @@ export function StudioBg3dPrimitiveFaceEditor({ context, onClose, onApply }: Stu
       current.current = { workspace: result.workspace, selection: nextSelection };
       setWorkspace(result.workspace); setSelection(nextSelection); setMessage("");
     } catch {
-      setMessage(t("studio.bg3d.primitiveEdit.editFailed", "면 편집을 확정하지 못했습니다. 도구의 오류 안내를 확인해 주세요."));
+      setMessage(t("studio.bg3d.primitiveEdit.editFailed", "면 편집을 확정하지 못했어요. 도구의 오류 안내를 확인해 주세요."));
     }
   };
   const selectFace: NonNullable<StudioHybridDccViewportProps["onSelectComponent"]> = (assetId, mode, elementId, operation) => {
@@ -83,8 +83,8 @@ export function StudioBg3dPrimitiveFaceEditor({ context, onClose, onApply }: Stu
   const viewportProps: StudioHybridDccViewportProps = { workspace, componentSelection: selection,
     onSelectAsset: (assetId) => { if (assetId === null) clearFace(); }, onSelectComponent: selectFace,
     onClearComponentSelection: clearFace, editingDisabled: busy,
-    interactionDescription: t("studio.bg3d.primitiveEdit.viewportHelp", "마우스 왼쪽 드래그로 회전하고 오른쪽 드래그로 이동하며 휠로 확대합니다. 원본의 면을 클릭해 선택하고 Shift로 추가, Ctrl로 전환, Alt로 뺍니다. 도구의 미리보기를 확정한 뒤 배경 원본에 반영하세요. Ctrl 또는 Cmd와 Z는 면 편집 실행 취소, Shift와 Z 또는 Y는 다시 실행입니다. Escape는 진행 중인 미리보기를 취소하고, 미리보기가 없으면 면 편집기를 닫습니다."),
-    onComponentSelectionError: () => setMessage(t("studio.bg3d.primitiveEdit.selectionFailed", "이 면을 선택하지 못했습니다. 다른 면을 다시 클릭하세요.")) };
+    interactionDescription: t("studio.bg3d.primitiveEdit.viewportHelp", "마우스 왼쪽 드래그로 회전하고 오른쪽 드래그로 이동하며 휠로 확대해요. 원본의 면을 클릭해 선택하고 Shift로 추가, Ctrl로 전환, Alt로 빼요. 도구의 미리보기를 확정한 뒤 배경 원본에 반영하세요. Ctrl 또는 Cmd와 Z는 면 편집 실행 취소, Shift와 Z 또는 Y는 다시 실행이에요. Escape는 진행 중인 미리보기를 취소하고, 미리보기가 없으면 면 편집기를 닫아요."),
+    onComponentSelectionError: () => setMessage(t("studio.bg3d.primitiveEdit.selectionFailed", "이 면을 선택하지 못했어요. 다른 면을 다시 클릭하세요.")) };
   const tools = useStudioHybridDccFaceModeling(viewportProps, run);
   const previewActive = tools.engaged || tools.pending || tools.committing;
   const activeRecord = workspace.session.state.geometry.records[context.assetId];
@@ -119,7 +119,7 @@ export function StudioBg3dPrimitiveFaceEditor({ context, onClose, onApply }: Stu
       if (!mounted.current || request.signal.aborted) return;
       if (result.ok) onClose(); else setMessage(result.messageKo);
     } catch {
-      if (mounted.current && !request.signal.aborted) setMessage(t("studio.bg3d.primitiveEdit.applyFailed", "편집 결과를 원본에 반영하지 못했습니다. 다시 시도하세요."));
+      if (mounted.current && !request.signal.aborted) setMessage(t("studio.bg3d.primitiveEdit.applyFailed", "편집 결과를 원본에 반영하지 못했어요. 다시 시도하세요."));
     } finally {
       if (controller.current === request) controller.current = null;
       busyRef.current = false; if (mounted.current) setBusy(false);
@@ -136,7 +136,7 @@ export function StudioBg3dPrimitiveFaceEditor({ context, onClose, onApply }: Stu
         <button ref={closeButton} className={NEUTRAL_BUTTON} type="button" disabled={busy} onClick={() => { if (!busyRef.current) onClose(); }} aria-label={t("studio.bg3d.primitiveEdit.close", "면 편집 닫기")}><X size={18} aria-hidden /></button>
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
-        <p className="mb-3 text-xs text-fg-2">{t("studio.bg3d.primitiveEdit.intro", "실제 원본의 면을 클릭해 편집하세요. 도구에서 먼저 확정한 뒤 배경 원본에 반영합니다. 면 치수는 도형의 로컬 단위이며 원래 위치·회전·배율을 유지합니다.")}</p>
+        <p className="mb-3 text-xs text-fg-2">{t("studio.bg3d.primitiveEdit.intro", "실제 원본의 면을 클릭해 편집하세요. 도구에서 먼저 확정한 뒤 배경 원본에 반영해요. 면 치수는 도형의 로컬 단위이며 원래 위치, 회전, 배율을 유지해요.")}</p>
         <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,23rem)]">
           <div className="min-w-0"><Viewport {...tools.viewportProps} /></div>
           <aside className="min-w-0"><StudioHybridDccFaceModelingTools model={tools} /></aside>
@@ -148,7 +148,7 @@ export function StudioBg3dPrimitiveFaceEditor({ context, onClose, onApply }: Stu
         <button type="button" className={NEUTRAL_BUTTON} disabled={busy || previewActive || workspace.session.redoStack.length === 0}
           onClick={() => history("redo")}><Redo2 size={16} aria-hidden />{t("studio.bg3d.primitiveEdit.redo", "면 편집 다시 실행")}</button>
         <p role={message ? "alert" : "status"} className={`min-w-0 flex-1 text-xs ${message ? "text-danger" : "text-fg-2"}`}>
-          {message || (previewActive ? t("studio.bg3d.primitiveEdit.finishPreview", "도구의 미리보기를 확정하거나 취소한 뒤 원본에 반영하세요.") : t("studio.bg3d.primitiveEdit.beforeApply", "배경 원본은 반영 버튼을 누를 때 변경됩니다."))}
+          {message || (previewActive ? t("studio.bg3d.primitiveEdit.finishPreview", "도구의 미리보기를 확정하거나 취소한 뒤 원본에 반영하세요.") : t("studio.bg3d.primitiveEdit.beforeApply", "배경 원본은 반영 버튼을 누를 때 변경돼요."))}
         </p>
         <button type="button" className={`${BUTTON} bg-accent text-on-accent`} disabled={busy || previewActive || !changed} onClick={() => { void apply(); }}>
           {busy ? t("studio.bg3d.primitiveEdit.applying", "배경 원본에 반영 중") : t("studio.bg3d.primitiveEdit.apply", "배경 원본에 반영")}

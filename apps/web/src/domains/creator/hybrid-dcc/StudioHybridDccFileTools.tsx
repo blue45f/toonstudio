@@ -45,7 +45,7 @@ function WorkfileReplacement({ model }: { readonly model: StudioHybridDccFileToo
         </p>
         <p>
           {bt(
-            "파일 검증을 마쳤습니다. 현재 3D 작업과 편집 이력을 이 파일의 검증된 내용으로 교체합니다. 지금 작업을 보관하려면 취소한 뒤 .toon3d 작업파일을 먼저 저장하세요.",
+            "파일 검증을 마쳤어요. 현재 3D 작업과 편집 이력을 이 파일의 검증된 내용으로 교체해요. 지금 작업을 보관하려면 취소한 뒤 .toon3d 작업파일을 먼저 저장하세요.",
             "File validation is complete. The current 3D workspace and edit history will be replaced with the file's validated contents. Cancel and save the current .toon3d workfile first if you want to keep it.",
           )}
         </p>
@@ -98,7 +98,7 @@ export function StudioHybridDccFileTools({
           type="button"
           className={cn(BUTTON, model.canSaveObj && !model.disabled && "border-accent/45 text-fg")}
           disabled={model.disabled || !model.canSaveObj}
-          title={bt("선택한 메시와 UV·툰 재질을 로컬 좌표의 GLB 2.0으로 저장합니다. 오브젝트 위치·회전·크기는 .toon3d 작업파일에 보관하세요.", "Save the selected mesh in local coordinates as GLB 2.0, including UVs and toon materials. Use a .toon3d workfile to keep object position, rotation and scale.")}
+          title={bt("선택한 메시와 UV·툰 재질을 로컬 좌표의 GLB 2.0으로 저장해요. 오브젝트 위치, 회전, 크기는 .toon3d 작업파일에 보관하세요.", "Save the selected mesh in local coordinates as GLB 2.0, including UVs and toon materials. Use a .toon3d workfile to keep object position, rotation and scale.")}
           onClick={model.saveGlb}
         >
           <Download size={14} aria-hidden="true" className="shrink-0 text-accent" />
@@ -108,7 +108,7 @@ export function StudioHybridDccFileTools({
           type="button"
           className={BUTTON}
           disabled={model.disabled || !model.canSaveObj}
-          title={bt("선택한 원본 메시를 로컬 좌표의 OBJ로 저장합니다. 변형 스택이 있으면 먼저 적용하세요.", "Save the selected source mesh as local-coordinate OBJ. Apply its modifier stack first.")}
+          title={bt("선택한 원본 메시를 로컬 좌표의 OBJ로 저장해요. 변형 스택이 있으면 먼저 적용하세요.", "Save the selected source mesh as local-coordinate OBJ. Apply its modifier stack first.")}
           onClick={model.saveObj}
         >
           {bt("OBJ 저장", "Save OBJ")}
@@ -117,7 +117,7 @@ export function StudioHybridDccFileTools({
           type="button"
           className={BUTTON}
           disabled={model.disabled || !model.canSaveObj}
-          title={bt("선택한 원본 메시를 3D 프린팅·CAD용 STL로 저장합니다. 좌표는 메시 로컬 기준이며, 오브젝트 위치·회전·크기는 .toon3d 작업파일에 보관하세요.", "Save the selected source mesh in local coordinates as STL for CAD and 3D printing. Use a .toon3d workfile to keep object position, rotation and scale.")}
+          title={bt("선택한 원본 메시를 3D 프린팅·CAD용 STL로 저장해요. 좌표는 메시 로컬 기준이며, 오브젝트 위치, 회전, 크기는 .toon3d 작업파일에 보관하세요.", "Save the selected source mesh in local coordinates as STL for CAD and 3D printing. Use a .toon3d workfile to keep object position, rotation and scale.")}
           onClick={model.saveStl}
         >
           {bt("STL 저장", "Save STL")}

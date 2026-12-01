@@ -335,7 +335,7 @@ export function useStudioVrmPoserState({
     ? {
         ...VRM_VIEWPORT_HINTS.turntable,
         title: "턴테이블 회전 중지",
-        description: "다음 클릭으로 캐릭터 주위를 도는 자동 카메라를 멈추고 현재 시점에서 수동 조작을 이어갑니다.",
+        description: "다음 클릭으로 캐릭터 주위를 도는 자동 카메라를 멈추고 현재 시점에서 수동 조작을 이어가요.",
         preview: "camera-orbit",
         previewVariant: "stop",
         tip: "필요할 때 같은 버튼으로 현재 시점부터 자동 회전을 다시 시작할 수 있어요.",
@@ -446,7 +446,7 @@ export function useStudioVrmPoserState({
   const [vrmCreativePersistenceStatus, setVrmCreativePersistenceStatus] =
     useState<VrmCreativePersistenceStatus>("hydrating");
   const [vrmCreativePersistenceMessage, setVrmCreativePersistenceMessage] = useState(
-    "SQLite/OPFS 포즈 라이브러리를 불러오는 중입니다.",
+    "SQLite/OPFS 포즈 라이브러리를 불러오는 중이에요.",
   );
   const vrmCreativeMountedRef = useRef(false);
   const vrmCreativeMutationGenerationRef = useRef(0);

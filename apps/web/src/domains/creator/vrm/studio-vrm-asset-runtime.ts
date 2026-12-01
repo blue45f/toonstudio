@@ -15,7 +15,7 @@ import { resolveAssetUrl } from "@/shared/catalog/catalog-static";
 
 export const STUDIO_VRM_BASE_ROTATION_Y_KEY = "studioVrmBaseRotationY";
 export const STUDIO_VRM_HTML_FALLBACK_ERROR =
-  "VRM 파일 대신 웹 페이지가 응답했습니다. 배포에 해당 .vrm 파일이 포함되어 있는지 확인해 주세요.";
+  "VRM 파일 대신 웹 페이지가 응답했어요. 배포에 해당 .vrm 파일이 포함되어 있는지 확인해 주세요.";
 
 /**
  * Which MToon implementation the loaded VRM carries.
@@ -259,7 +259,7 @@ function fallbackDisposeVrmScene(scene: THREE.Object3D): void {
 async function preflightVrmUrl(url: string): Promise<void> {
   if (typeof globalThis.fetch !== "function" || url.startsWith("blob:") || url.startsWith("data:")) return;
   const response = await globalThis.fetch(url, { method: "HEAD", cache: "force-cache" });
-  if (!response.ok) throw new Error(`VRM 파일을 찾지 못했습니다. (${response.status})`);
+  if (!response.ok) throw new Error(`VRM 파일을 찾지 못했어요. (${response.status})`);
   if (!isUsableVrmAssetResponse(response)) throw new Error(STUDIO_VRM_HTML_FALLBACK_ERROR);
 }
 
@@ -295,7 +295,7 @@ async function loadResolvedVrm(
     VRMUtils.combineSkeletons?.(gltf.scene);
     const loadedVrm = gltf.userData.vrm as VRM | undefined;
     if (!loadedVrm) {
-      throw new Error("VRM 데이터를 찾지 못했습니다.");
+      throw new Error("VRM 데이터를 찾지 못했어요.");
     }
     stampStudioVrmAssetLicenseAuthority(
       loadedVrm,

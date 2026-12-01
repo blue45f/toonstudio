@@ -108,14 +108,14 @@ export const WARDROBE_OUTFITS: readonly WardrobeOutfit[] = [
     id: "as-authored",
     label: "원본 그대로",
     emoji: "🫧",
-    hint: "모델에 구워진 의상을 손대지 않습니다.",
+    hint: "모델에 구워진 의상을 손대지 않아요.",
     slots: {},
   },
   {
     id: "school-navy",
     label: "교복 네이비",
     emoji: "🏫",
-    hint: "학원물 기본. 겉옷·하의를 네이비로 통일합니다.",
+    hint: "학원물 기본. 겉옷·하의를 네이비로 통일해요.",
     slots: {
       outer: { visible: true, color: "#2b3a5e" },
       tops: { visible: true, color: "#eef0f4" },
@@ -152,7 +152,7 @@ export const WARDROBE_OUTFITS: readonly WardrobeOutfit[] = [
     id: "fantasy-noble",
     label: "판타지 노블",
     emoji: "👑",
-    hint: "귀족·왕궁 컷. 광택을 올려 비단 느낌을 냅니다.",
+    hint: "귀족·왕궁 컷. 광택을 올려 비단 느낌을 내요.",
     slots: {
       outer: { visible: true, color: "#3a2b55", roughness: 0.32 },
       onepiece: { visible: true, color: "#6e2434", roughness: 0.3 },
@@ -176,7 +176,7 @@ export const WARDROBE_OUTFITS: readonly WardrobeOutfit[] = [
     id: "summer-light",
     label: "서머 라이트",
     emoji: "🌊",
-    hint: "여름 컷. 겉옷을 숨기고 밝은 톤으로 맞춥니다.",
+    hint: "여름 컷. 겉옷을 숨기고 밝은 톤으로 맞춰요.",
     slots: {
       outer: { visible: false },
       tops: { visible: true, color: "#eef0f4" },

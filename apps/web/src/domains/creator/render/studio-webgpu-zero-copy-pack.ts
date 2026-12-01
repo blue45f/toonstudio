@@ -153,11 +153,11 @@ function finiteOr(value: number | undefined, fallback: number): number {
 
 function assertCapacity(target: Float32Array, offset: number, requiredFloats: number, label: string): void {
   if (!Number.isSafeInteger(offset) || offset < 0) {
-    throw new RangeError(`${label} 오프셋이 유효하지 않습니다: ${offset}`);
+    throw new RangeError(`${label} 오프셋이 유효하지 않아요: ${offset}`);
   }
   if (offset + requiredFloats > target.length) {
     throw new RangeError(
-      `${label} 버퍼 용량이 부족합니다 (필요: ${offset + requiredFloats}, 실제: ${target.length})`,
+      `${label} 버퍼 용량이 부족해요 (필요: ${offset + requiredFloats}, 실제: ${target.length})`,
     );
   }
 }
@@ -294,11 +294,11 @@ export function uploadFloat32ViewToGpuBuffer(
   dstOffset = 0,
 ): number {
   if (!Number.isSafeInteger(dstOffset) || dstOffset < 0 || (dstOffset & 3) !== 0) {
-    throw new RangeError(`GPU 버퍼 목적지 오프셋은 4바이트 정렬 정수여야 합니다: ${dstOffset}`);
+    throw new RangeError(`GPU 버퍼 목적지 오프셋은 4바이트 정렬 정수여야 해요: ${dstOffset}`);
   }
   if (view.byteLength <= 0) return 0;
   if ((view.byteLength & 3) !== 0) {
-    throw new RangeError(`업로드 크기는 4바이트 배수여야 합니다: ${view.byteLength}`);
+    throw new RangeError(`업로드 크기는 4바이트 배수여야 해요: ${view.byteLength}`);
   }
   queue.writeBuffer(gpuBuffer, dstOffset, view.data.buffer, view.byteOffset, view.byteLength);
   return view.byteLength;
@@ -558,16 +558,16 @@ export function unpackZeroCopyWorkerPacket(
     || packet.kind !== "studio-webgpu-zero-copy-packet"
     || !(packet.buffer instanceof ArrayBuffer)
   ) {
-    throw new TypeError("유효하지 않은 제로카피 워커 패킷 형식입니다.");
+    throw new TypeError("유효하지 않은 제로카피 워커 패킷 형식이에요.");
   }
   const minHeaderBytes = STUDIO_ZERO_COPY_PACKET_HEADER_FLOATS * Uint32Array.BYTES_PER_ELEMENT;
   if (packet.buffer.byteLength < minHeaderBytes || (packet.buffer.byteLength & 3) !== 0) {
-    throw new RangeError("제로카피 워커 패킷 버퍼 크기가 손상되었거나 분리(detached)되었습니다.");
+    throw new RangeError("제로카피 워커 패킷 버퍼 크기가 손상되었거나 분리(detached)됐어요.");
   }
 
   const header = new Uint32Array(packet.buffer, 0, STUDIO_ZERO_COPY_PACKET_HEADER_FLOATS);
   if (header[0] !== STUDIO_ZERO_COPY_PACK_MAGIC || header[1] !== STUDIO_ZERO_COPY_PACK_VERSION) {
-    throw new RangeError("제로카피 워커 패킷 매직 또는 버전이 일치하지 않습니다.");
+    throw new RangeError("제로카피 워커 패킷 매직 또는 버전이 일치하지 않아요.");
   }
 
   const frameSequence = header[2]!;
@@ -600,7 +600,7 @@ export function unpackZeroCopyWorkerPacket(
     || liquifyOffset !== meshOffset + meshFloats
     || packet.buffer.byteLength < totalFloats * Float32Array.BYTES_PER_ELEMENT
   ) {
-    throw new RangeError("제로카피 워커 패킷 섹션 오프셋과 버퍼 길이가 일치하지 않습니다.");
+    throw new RangeError("제로카피 워커 패킷 섹션 오프셋과 버퍼 길이가 일치하지 않아요.");
   }
 
   const fullView = new Float32Array(packet.buffer, 0, totalFloats);

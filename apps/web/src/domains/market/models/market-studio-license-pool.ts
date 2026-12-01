@@ -159,7 +159,7 @@ export const ACON_USAGE_SCOPE_SPECS: Readonly<
     priceMultiplier: 6.5,
     allowSharedDriveRawAccess: true,
     summaryKo:
-      "법인 스튜디오·에이전시 전 작품 및 소속·외주 인원수 제한 없이 원본 에셋 시트 배포 가능.",
+      "법인 스튜디오·에이전시 전 작품 및 소속·외주 인원수 제한 없이 원본 소재 시트 배포 가능.",
   },
 });
 
@@ -175,7 +175,7 @@ export const STUDIO_PLATFORM_SOURCE_LABELS: Readonly<Record<StudioAssetPlatformS
   acon3d: "에이콘3D (ACON3D)",
   pixelstore: "픽셀스토어 (PIXEL)",
   "snaptoon-warehouse": "스냅툰 웨어하우스",
-  "toonstudio-market": "툰스튜디오 에셋 마켓",
+  "toonstudio-market": "툰스튜디오 마켓",
 });
 
 /**
@@ -204,7 +204,7 @@ export function evaluatePersonalToCoUseUpgrade(
       currentTier: asset.usageScopeTier,
       targetTier,
       estimatedUpgradeDiffKrw: 0,
-      reasonKo: "공동 사용권에서 개인 사용권으로의 다운그레이드는 지원되지 않습니다.",
+      reasonKo: "공동 사용권에서 개인 사용권으로의 다운그레이드는 지원되지 않아요.",
     };
   }
 
@@ -214,7 +214,7 @@ export function evaluatePersonalToCoUseUpgrade(
       currentTier: asset.usageScopeTier,
       targetTier,
       estimatedUpgradeDiffKrw: 0,
-      reasonKo: "이미 동일한 공동 사용권 등급이 적용되어 있습니다.",
+      reasonKo: "이미 동일한 공동 사용권 등급이 적용되어 있어요.",
     };
   }
 
@@ -225,7 +225,7 @@ export function evaluatePersonalToCoUseUpgrade(
       targetTier,
       estimatedUpgradeDiffKrw: 0,
       reasonKo:
-        "창작물이 이미 외부에 공개(연재 런칭)된 이후에는 개인 사용권을 공동 사용권으로 전환할 수 없습니다 (에이콘3D 약관 제32항). 신규 공동 사용권을 별도 구매해야 합니다.",
+        "창작물이 이미 외부에 공개(연재 런칭)된 이후에는 개인 사용권을 공동 사용권으로 전환할 수 없어요 (에이콘3D 약관 제32항). 신규 공동 사용권을 별도 구매해야 해요.",
     };
   }
 
@@ -242,7 +242,7 @@ export function evaluatePersonalToCoUseUpgrade(
     currentTier: asset.usageScopeTier,
     targetTier,
     estimatedUpgradeDiffKrw,
-    reasonKo: `창작물 외부 공개 전이므로 ${ACON_USAGE_SCOPE_SPECS[targetTier].labelKo}으로 차액(${estimatedUpgradeDiffKrw.toLocaleString("ko-KR")}원) 업그레이드가 가능합니다.`,
+    reasonKo: `창작물 외부 공개 전이므로 ${ACON_USAGE_SCOPE_SPECS[targetTier].labelKo}으로 차액(${estimatedUpgradeDiffKrw.toLocaleString("ko-KR")}원) 업그레이드가 가능해요.`,
   };
 }
 
@@ -266,7 +266,7 @@ export function auditStudioAssetEulaCompliance(
   // 1. 창작자명·창작물명 필수 등록 확인 (`/ko/faqs/28`)
   if (!asset.attribution.creatorPenName.trim() || !asset.attribution.workTitle.trim()) {
     violationsKo.push(
-      "저작권 확인 보호를 위한 '창작자명(필명)' 또는 '창작물명(작품명)'이 등록되지 않았습니다.",
+      "저작권 확인에 필요한 '창작자명(필명)' 또는 '창작물명(작품명)'이 등록되지 않았어요.",
     );
   } else {
     advisoriesKo.push(
@@ -278,12 +278,12 @@ export function auditStudioAssetEulaCompliance(
   if (asset.usageScopeTier === "personal-1p") {
     if (asset.isSharedDriveMounted) {
       violationsKo.push(
-        "개인 사용권 에셋이 제3자(어시스턴트)가 접근 가능한 공용 클라우드/드라이브에 마운트되어 있습니다. 공동 사용권이 필요합니다.",
+        "개인 사용권 소재가 제3자(어시스턴트)가 접근 가능한 공용 클라우드/드라이브에 마운트되어 있어요. 공동 사용권이 필요해요.",
       );
     }
     if (activeRawSeats.length > 1) {
       violationsKo.push(
-        `개인 사용권은 구매자 본인 1인만 원본 파일(${asset.fileFormat})을 편집할 수 있으나 현재 ${activeRawSeats.length}명에게 원본 시트가 배정되었습니다.`,
+        `개인 사용권은 구매자 본인 1인만 원본 파일(${asset.fileFormat})을 편집할 수 있으나 현재 ${activeRawSeats.length}명에게 원본 시트가 배정되었어요.`,
       );
     }
   }
@@ -291,25 +291,25 @@ export function auditStudioAssetEulaCompliance(
   // 3. 공동 사용권 최대 편집 시트 초과 여부
   if (asset.maxEditableSeats !== -1 && activeRawSeats.length > asset.maxEditableSeats) {
     violationsKo.push(
-      `허용된 원본 편집 인원(${asset.maxEditableSeats}명)을 초과하여 ${activeRawSeats.length}명이 배정되었습니다.`,
+      `허용된 원본 편집 인원(${asset.maxEditableSeats}명)을 초과하여 ${activeRawSeats.length}명이 배정되었어요.`,
     );
   }
 
   // 4. 단순 이미지 추출 판매 및 2차 도구화 금지
   if (isSimpleRenderResaleAttempt) {
     violationsKo.push(
-      "금지 행위 감지: 3D 배경·소품을 단순 렌더링 또는 색보정만 거쳐 배경 이미지팩/스톡으로 재판매할 수 없습니다.",
+      "금지 행위 감지: 3D 배경·소품을 단순 렌더링 또는 색보정만 거쳐 배경 이미지팩/스톡으로 재판매할 수 없어요.",
     );
   }
   if (isSecondaryToolificationAttempt) {
     violationsKo.push(
-      "금지 행위 감지: 구매한 브러시·3D 소재를 변형하여 새로운 브러시/3D 에셋 상품으로 판매하는 '2차 도구화'는 엄격히 금지됩니다.",
+      "금지 행위 감지: 구매한 브러시·3D 소재를 변형하여 새로운 브러시/3D 소재 상품으로 판매하는 '2차 도구화'는 엄격히 금지돼요.",
     );
   }
 
   if (flattenedParticipants.length > 0) {
     advisoriesKo.push(
-      `2D 추출 원고만 전달받는 어시스턴트(${flattenedParticipants.length}명)는 원본 편집 시트를 소모하지 않고 적법하게 협업 중입니다.`,
+      `2D 추출 원고만 전달받는 어시스턴트(${flattenedParticipants.length}명)는 원본 편집 시트를 소모하지 않고 적법하게 협업 중이에요.`,
     );
   }
 
@@ -342,7 +342,7 @@ export function executeBatchAssetSeatDistribution(
     if (!asset.attribution.creatorPenName.trim() || !asset.attribution.workTitle.trim()) {
       rejectedAssets.push({
         assetId: asset.assetId,
-        reasonKo: "창작자명·창작물명이 미등록된 에셋은 배포할 수 없습니다.",
+        reasonKo: "창작자명·창작물명이 미등록된 소재는 배포할 수 없어요.",
       });
       return asset;
     }
@@ -353,7 +353,7 @@ export function executeBatchAssetSeatDistribution(
     if (willConsumeRawSeat && asset.maxEditableSeats !== -1 && currentRawSeats + 1 > asset.maxEditableSeats) {
       rejectedAssets.push({
         assetId: asset.assetId,
-        reasonKo: `${asset.titleKo}: 허용된 원본 편집 시트(${asset.maxEditableSeats}석)가 모두 소진되었습니다. 공동 사용권 등급 업그레이드 또는 2D 렌더링 전달 모드를 사용하세요.`,
+        reasonKo: `${asset.titleKo}: 허용된 원본 편집 시트(${asset.maxEditableSeats}석)가 모두 소진되었어요. 공동 사용권 등급 업그레이드 또는 2D 렌더링 전달 모드를 사용하세요.`,
       });
       return asset;
     }

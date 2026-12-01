@@ -168,7 +168,7 @@ describe("live wet-ink product boundary", () => {
     );
     expect(finish).toContain("studioLivingInkCoverageIntersectsStroke({");
     expect(finish).not.toContain("원본 벡터를 유지합니다");
-    expect(rejection).toContain("다른 렌더러로 자동 전환하지 않습니다");
+    expect(rejection).toContain("다른 렌더러로 자동 전환하지 않아요");
     expect(rejection).not.toContain("commit(");
     expect(rejection).not.toContain("draftPreviewStoreRef.current.settle");
     expect(rejection).not.toContain("restorePendingStrokeCommits");
@@ -183,7 +183,7 @@ describe("live wet-ink product boundary", () => {
       studioPageSource.indexOf("function finishStudioSpecialistStroke"),
       studioPageSource.indexOf("api.releaseEndpointPointerSample"),
     );
-    expect(rejection).toContain("다른 렌더러로 자동 전환하지 않습니다");
+    expect(rejection).toContain("다른 렌더러로 자동 전환하지 않아요");
     expect(rejection).not.toContain("commit(");
     expect(rejection).not.toContain("draftPreviewStoreRef.current.settle");
     expect(rejection).not.toContain("restorePendingStrokeCommits");

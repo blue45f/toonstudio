@@ -43,9 +43,10 @@ import {
   studioBrushScatterCountOf,
 } from "./studio-brush-dynamics-scatter-count";
 import {
-  evaluateStudioStrokeAndSubColorRgb,
   isStudioCspBrushExtensionsIdentity,
   normalizeStudioCspBrushExtensions,
+  studioStrokeColorShift,
+  studioSubColorMixWeight,
 } from "./studio-brush-stroke-color-dynamics";
 import {
   planStudioPatternRibbonQuads,
@@ -57,7 +58,6 @@ import {
   applyDipPenRailroadingToDabs,
   applyDynamicDualTip8ModeToDabs,
   resampleFlatStrokeWithCentripetalV2,
-  resolveStrokeRgbTuple,
 } from "./studio-brush-natural-media-dab-bridge";
 import { sharpenStrokeCornerSamples } from "./studio-stroke-corner-sharpen";
 import { transformStrokeWithRuledLine } from "./studio-stroke-ruled-line";
@@ -691,33 +691,20 @@ function planStudioDynamicBrushFromInput(
       }
     }
 
-    if (
-      cspExt.strokeColorAndScale.perStrokeColorJitter ||
-      cspExt.strokeColorAndScale.subColorMixSource !== "off"
-    ) {
-      const fgRgb = resolveStrokeRgbTuple(input.foregroundRgb, input.foregroundHex, [24, 24, 24]);
-      const bgRgb = resolveStrokeRgbTuple(
-        input.secondaryRgb,
-        input.secondaryHex ?? settings.colorDynamics.backgroundColor,
-        [220, 96, 64],
-      );
+    // Colour-free CSP fields only; the renderer mixes the real stroke and second colours.
+    const strokeColor = cspExt.strokeColorAndScale, strokeColorShift = studioStrokeColorShift(strokeColor, settings.seed);
+    if (strokeColorShift || (strokeColor.subColorMixSource !== "off" && strokeColor.subColorMaxMix > 0)) {
       finalDabs = finalDabs.map((dab) => {
-        const p = sampleNumberAtProgress(input.pressures, dab.progress, settings.fallbackPressure, 0, 1);
-        const spd = sampleNumberAtProgress(input.speeds, dab.progress, 0, 0, MAX_POINTER_SPEED);
         const tx = sampleNumberAtProgress(input.tiltXs, dab.progress, 0, -90, 90);
         const ty = sampleNumberAtProgress(input.tiltYs, dab.progress, 0, -90, 90);
-        const rgbTint = evaluateStudioStrokeAndSubColorRgb(
-          fgRgb,
-          bgRgb,
-          cspExt.strokeColorAndScale,
-          {
-            strokeSeed: settings.seed,
-            pressure: p,
-            speedNormalized: clamp01(spd / Math.max(0.05, settings.maxSpeed)),
-            tiltMagnitude: clamp01(Math.hypot(tx, ty) / 90),
-          },
-        );
-        return { ...dab, rgbTint };
+        const subColorMix = studioSubColorMixWeight(strokeColor, {
+          pressure: sampleNumberAtProgress(input.pressures, dab.progress, settings.fallbackPressure, 0, 1),
+          speedNormalized: clamp01(
+            sampleNumberAtProgress(input.speeds, dab.progress, 0, 0, MAX_POINTER_SPEED) / Math.max(0.05, settings.maxSpeed),
+          ),
+          tiltMagnitude: clamp01(Math.hypot(tx, ty) / 90),
+        });
+        return { ...dab, ...(subColorMix > 0 ? { subColorMix } : {}), ...(strokeColorShift ? { strokeColorShift } : {}) };
       });
     }
   }

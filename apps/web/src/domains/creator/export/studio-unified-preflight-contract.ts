@@ -214,7 +214,7 @@ export function evaluateCommercialExportPreflight(
       id: `target:width-exact:${input.exportTarget}`,
       severity: "warning",
       category: "slice-safety",
-      messageKo: `${targetProfile.labelKo} 권장 가로폭은 ${targetProfile.exactWidth}px입니다(현재 ${input.documentWidthPx}px).`,
+      messageKo: `${targetProfile.labelKo} 권장 가로폭은 ${targetProfile.exactWidth}px이에요(현재 ${input.documentWidthPx}px).`,
     });
   } else if (
     targetProfile.maxWidth !== undefined &&
@@ -224,7 +224,7 @@ export function evaluateCommercialExportPreflight(
       id: `target:width-max:${input.exportTarget}`,
       severity: "blocker",
       category: "slice-safety",
-      messageKo: `${targetProfile.labelKo} 최대 가로폭 ${targetProfile.maxWidth}px를 초과했습니다(현재 ${input.documentWidthPx}px).`,
+      messageKo: `${targetProfile.labelKo} 최대 가로폭 ${targetProfile.maxWidth}px를 초과했어요(현재 ${input.documentWidthPx}px).`,
     });
   }
 
@@ -243,14 +243,14 @@ export function evaluateCommercialExportPreflight(
           status: "unverified",
           checkedBubbleCount: 0,
           warningCount: 0,
-          summaryKo: "말풍선 대사 정보가 연결되지 않아 375px 모바일 글자 크기는 직접 확인이 필요합니다.",
+          summaryKo: "말풍선 대사 정보가 연결되지 않아 375px 모바일 글자 크기는 직접 확인이 필요해요.",
         }
       : legibilityWarnings > 0
         ? {
             status: "warning",
             checkedBubbleCount: bubbles.length,
             warningCount: legibilityWarnings,
-            summaryKo: `375px 모바일 환산 시 권장(11px)보다 작은 대사 ${legibilityWarnings}곳이 있습니다.`,
+            summaryKo: `375px 모바일 환산 시 권장(11px)보다 작은 대사 ${legibilityWarnings}곳이 있어요.`,
           }
         : {
             status: "pass",
@@ -277,7 +277,7 @@ export function evaluateCommercialExportPreflight(
             sliceCount,
             adjustedCount: slicePlan.adjustedCount,
             safeSliceYs: slicePlan.sliceYs,
-            summaryKo: `대사 중간 절단 방지를 위해 ${slicePlan.adjustedCount}곳 경계를 여백으로 이동해 ${sliceCount}조각으로 안전 분할합니다.`,
+            summaryKo: `대사 중간 절단 방지를 위해 ${slicePlan.adjustedCount}곳 경계를 여백으로 이동해 ${sliceCount}조각으로 안전 분할해요.`,
           }
         : {
             status: "safe",
@@ -296,7 +296,7 @@ export function evaluateCommercialExportPreflight(
           receiptAttached: rightsReceipt.attached,
           receiptFilename: rightsReceipt.filename,
           pngChunkKeyword: rightsReceipt.pngKeyword,
-          summaryKo: "개인 백업 전용 모드입니다. 상업 연재 전에는 Rights BOM 라이선스를 다시 확인하세요.",
+          summaryKo: "개인 백업 전용 모드예요. 상업 연재 전에는 Rights BOM 라이선스를 다시 확인하세요.",
         }
       : rightsBlockers > 0
         ? {
@@ -306,7 +306,7 @@ export function evaluateCommercialExportPreflight(
             receiptAttached: rightsReceipt.attached,
             receiptFilename: rightsReceipt.filename,
             pngChunkKeyword: rightsReceipt.pngKeyword,
-            summaryKo: `상업 출고 불가 라이선스(NC·GPL 등) ${rightsBlockers}건이 감지되어 출고가 차단되었습니다.`,
+            summaryKo: `상업 출고 불가 라이선스(NC·GPL 등) ${rightsBlockers}건이 감지되어 출고가 차단됐어요.`,
           }
         : {
             status: "pass",
@@ -318,8 +318,8 @@ export function evaluateCommercialExportPreflight(
             summaryKo: rightsReceipt.attached
               ? `Rights BOM 영수증(${rightsReceipt.filename}) 포함 · 상업 라이선스 충돌 0건.`
               : combinedAssets.length > 0
-                ? `점검 소재 ${combinedAssets.length}건 모두 상업 라이선스 기준을 충족합니다.`
-                : "차단 대상 비상업·GPL 라이선스가 감지되지 않았습니다.",
+                ? `점검 소재 ${combinedAssets.length}건 모두 상업 라이선스 기준을 충족해요.`
+                : "차단 대상 비상업·GPL 라이선스가 감지되지 않았어요.",
           };
 
   const blockerCount = allIssues.filter((item) => item.severity === "blocker").length;

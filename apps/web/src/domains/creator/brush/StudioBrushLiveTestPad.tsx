@@ -19,6 +19,7 @@ import { mixStudioSpectralWgm } from "../studio-spectral-wgm-mix-v1";
 import {
   planStudioDynamicBrush,
   type NormalizedStudioBrushDynamicsSettings,
+  type StudioDynamicBrushDab,
   type StudioDynamicBrushPlan,
 } from "./studio-brush-dynamics";
 import {
@@ -130,16 +131,17 @@ function rgbUnitToHex(r: number, g: number, b: number): string {
 
 function resolveLiveDabColor(
   baseColor: string,
-  dabIndex: number,
+  dab: StudioDynamicBrushDab,
   normalized: NormalizedStudioBrushDynamicsSettings,
   paperTone: "dark" | "light",
   wetMixStrength: number,
 ): string {
   const base = resolveNormalizedStudioBrushDabColor(
     baseColor,
-    dabIndex,
+    dab.index,
     normalized.seed,
     normalized.colorDynamics,
+    dab,
   );
   if (wetMixStrength <= 0.01) return base;
   const rgb = parseHexColor(base);
@@ -214,7 +216,7 @@ function paintPlansToCanvas(
     for (const dab of plan.dabs) {
       const dabColor = resolveLiveDabColor(
         color,
-        dab.index,
+        dab,
         normalized,
         paperTone,
         mediaPhysics.wetMixStrength,
@@ -362,6 +364,7 @@ function renderPlanToSvg(plan: StudioDynamicBrushPlan, color: string) {
       dab.index,
       normalized.seed,
       normalized.colorDynamics,
+      dab,
     );
     return planNormalizedStudioBrushTipComposition(
       dab,
@@ -764,8 +767,8 @@ export function StudioBrushLiveTestPad({
         {telemetry
           ? `필압 ${Math.round(telemetry.pressure * 100)}% · 기울기 ${telemetry.tiltDeg}° · 속도 ${telemetry.speed.toFixed(2)} · 도장 ${totalDabs}개`
           : !hasUserStrokes && !showSample
-            ? "패드가 비었습니다. 펜이나 마우스로 직접 그어 확인하세요."
-            : `직접 그어 필압·테이퍼·듀얼 팁·혼색을 바로 확인할 수 있습니다.${samplePlan.capped ? " 예시 도장은 256개로 제한됩니다." : ""}`}
+            ? "패드가 비었어요. 펜이나 마우스로 직접 그어 확인하세요."
+            : `직접 그어 필압·테이퍼·듀얼 팁·혼색을 바로 확인할 수 있어요.${samplePlan.capped ? " 예시 도장은 256개로 제한돼요." : ""}`}
       </p>
     </div>
   );

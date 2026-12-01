@@ -142,7 +142,7 @@ export function StudioVirtualSpaceRoomCatalog({
       <div>
         <h2 id="studio-space-module-title">{bt("공간 모듈", "Space modules")}</h2>
         <p>{bt(
-          "협업·면접·휴식·놀이 공간을 같은 확장 계약으로 열어요.",
+          "협업, 면접, 휴식, 놀이 공간을 같은 확장 계약으로 열어요.",
           "Open collaboration, interview, rest and play spaces through one extensible contract.",
         )}</p>
       </div>
@@ -155,7 +155,7 @@ export function StudioVirtualSpaceRoomCatalog({
         type="search"
         maxLength={80}
         value={query}
-        placeholder={bt("회의실·타로·오락실 검색", "Search meetings, tarot or arcade")}
+        placeholder={bt("회의실, 타로, 오락실 검색", "Search meetings, tarot or arcade")}
         onChange={(event) => setQuery(event.target.value)}
       />
     </label>

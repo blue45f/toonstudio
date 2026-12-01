@@ -62,7 +62,7 @@ export function StudioCharacterCanonDirectorSection({
         </h3>
         <p className="w-full text-[0.62rem] text-fg-3 sm:w-auto">
           {bt(
-            "고른 캐릭터의 외모·의상·특징이 선택한 컷들의 프롬프트에 그대로 들어가요.",
+            "고른 캐릭터의 외모, 의상, 특징이 선택한 컷들의 프롬프트에 그대로 들어가요.",
             "The selected characters' appearance, outfit, and traits are injected into the selected panels' prompts.",
           )}
         </p>

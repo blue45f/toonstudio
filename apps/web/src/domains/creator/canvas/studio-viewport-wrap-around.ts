@@ -99,7 +99,7 @@ function assertDocSize(doc: WrapDocumentSize, context: string): void {
     doc.width <= 0 ||
     doc.height <= 0
   ) {
-    throw new RangeError(`${context}: 문서 크기가 유효하지 않습니다 (${doc.width}x${doc.height}).`);
+    throw new RangeError(`${context}: 문서 크기가 유효하지 않아요 (${doc.width}x${doc.height}).`);
   }
 }
 

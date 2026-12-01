@@ -51,7 +51,7 @@ afterEach(() => {
 });
 
 async function startConversation() {
-  await screen.findByText("아직 문의 내역이 없습니다.");
+  await screen.findByText("아직 문의 내역이 없어요.");
   fireEvent.change(screen.getByLabelText("문의 제목"), { target: { value: conversation.subject } });
   fireEvent.click(screen.getByRole("button", { name: "상담 시작" }));
   await screen.findByRole("log");
@@ -81,7 +81,7 @@ describe("비공개 고객센터", () => {
 
   it("공백을 제외한 제목이 두 글자 이상일 때만 상담을 만든다", async () => {
     renderChat();
-    await screen.findByText("아직 문의 내역이 없습니다.");
+    await screen.findByText("아직 문의 내역이 없어요.");
     const subject = screen.getByLabelText("문의 제목") as HTMLInputElement;
     const submit = screen.getByRole("button", { name: "상담 시작" }) as HTMLButtonElement;
     const form = subject.closest("form");
@@ -130,7 +130,7 @@ describe("비공개 고객센터", () => {
     expect(service.actOnSupportConversation).toHaveBeenCalledWith(conversation.id, "retry", expect.any(AbortSignal));
     service.actOnSupportConversation.mockResolvedValue({ ...answeredDetail, conversation: { ...conversation, status: "waiting" } });
     fireEvent.click(screen.getByRole("button", { name: "이 대화로 운영자 연결" }));
-    await screen.findByText(/운영자에게 문의가 접수됐습니다/u);
+    await screen.findByText(/운영자에게 문의가 접수됐어요/u);
     expect(service.actOnSupportConversation).toHaveBeenLastCalledWith(conversation.id, "escalate", expect.any(AbortSignal));
     expect(screen.getByText(answer.content)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "AI 답변 다시 요청" })).toBeNull();
@@ -142,14 +142,14 @@ describe("비공개 고객센터", () => {
     renderChat();
     await startConversation();
     expect(service.createSupportConversation).toHaveBeenCalledWith(conversation.subject, "human", expect.any(AbortSignal));
-    expect(screen.getByText(/운영자에게 문의가 접수됐습니다/u)).toBeTruthy();
+    expect(screen.getByText(/운영자에게 문의가 접수됐어요/u)).toBeTruthy();
   });
 
   it("이력 조회 실패를 빈 목록으로 표시하지 않고 재시도한다", async () => {
     service.listMySupportConversations.mockRejectedValueOnce(new Error("down"));
     renderChat();
     expect((await screen.findByRole("alert")).textContent).toContain("문의 내용을 불러오지 못했어요");
-    expect(screen.queryByText("아직 문의 내역이 없습니다.")).toBeNull();
+    expect(screen.queryByText("아직 문의 내역이 없어요.")).toBeNull();
     service.listMySupportConversations.mockResolvedValue({ items: [conversation], total: 1 });
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
     await screen.findByRole("button", { name: /저장 복구 문의 · AI 상담 중/u });
@@ -187,7 +187,7 @@ describe("비공개 고객센터", () => {
     await startConversation();
     service.actOnSupportConversation.mockResolvedValue({ ...answeredDetail, conversation: { ...conversation, status: "closed" } });
     fireEvent.click(screen.getByRole("button", { name: "문의 종료" }));
-    await screen.findByText(/종료된 문의입니다/u);
+    await screen.findByText(/종료된 문의예요/u);
     expect(screen.queryByLabelText("문의 내용")).toBeNull();
     expect(screen.queryByRole("button", { name: "이 대화로 운영자 연결" })).toBeNull();
   });

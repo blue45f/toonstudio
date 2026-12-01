@@ -27,10 +27,10 @@ export function HiringAvailabilityPanel() {
       const input = { ...draft, startsAt: new Date().toISOString() };
       const result = await hiringMatchingClient.confirm(input);
       setDraft({ ...input, expectedRevision: result.revision }); setSaved({ ...input, ...result, userId: "", valid: true });
-      setNote(t("collaboration.hiringAvailability.savedExpires", { date: new Date(result.expiresAt).toLocaleString("ko-KR") }, "직접 확인한 작업 가능 정보는 {date}에 만료됩니다."));
+      setNote(t("collaboration.hiringAvailability.savedExpires", { date: new Date(result.expiresAt).toLocaleString("ko-KR") }, "직접 확인한 작업 가능 정보는 {date}에 만료돼요."));
     } catch (e) { setError(await getApiErrorMessage(e, t("collaboration.hiringAvailability.saveFailedReload", "저장하지 못했어요. 다른 화면에서 수정했다면 새로 불러와 주세요."))); } finally { setBusy(false); }
   }
-  return <section className="space-y-4 rounded-2xl border border-line bg-panel p-5"><h2 className="text-xl font-bold">지금 작업 가능</h2><p className="text-sm leading-6 text-fg-3">직접 확인한 시점부터 최대 2시간 동안만 후보 검색에 표시됩니다. 접속 중이거나 화면을 열어 두어도 연장되지 않아요. 작업 가능 기간은 별도로 최대 31일까지 입력합니다.</p>
+  return <section className="space-y-4 rounded-2xl border border-line bg-panel p-5"><h2 className="text-xl font-bold">지금 작업 가능</h2><p className="text-sm leading-6 text-fg-3">직접 확인한 시점부터 최대 2시간 동안만 후보 검색에 표시돼요. 접속 중이거나 화면을 열어 두어도 연장되지 않아요. 작업 가능 기간은 별도로 최대 31일까지 입력해요.</p>
     {saved && <p className="text-sm">마지막 확인 {new Date(saved.confirmedAt).toLocaleString("ko-KR")} · 만료 {new Date(saved.expiresAt).toLocaleString("ko-KR")}</p>}{error && <CollabNotice error>{error}</CollabNotice>}{note && <CollabNotice>{note}</CollabNotice>}
     {!draft && !error && <div role="status" aria-label={t("collaboration.hiringAvailability.loading", "작업 가능 정보를 불러오는 중")} className="space-y-4" aria-hidden="true"><div className="skeleton h-20 rounded-xl" /><div className="skeleton h-20 rounded-xl" /><div className="skeleton h-20 rounded-xl" /><div className="skeleton h-12 rounded-xl" /></div>}{draft && <form onSubmit={(e) => { e.preventDefault(); void save(); }}><fieldset disabled={busy} className="space-y-4">
       <ChoiceSet label="가능 역할" options={CREATOR_HIRING_ROLES} value={draft.roles} max={6} onChange={(v) => change("roles", v as CreatorHiringRole[])} />
@@ -39,8 +39,8 @@ export function HiringAvailabilityPanel() {
       <CollabField label="같은 시간에 맡을 수 있는 작업 수"><input required className={collabInput} type="number" min={1} max={24} value={draft.capacity} onChange={(e) => change("capacity", Number(e.target.value))} /></CollabField>
       <CollabField label="최소 희망 단가 (원, 무급·수익 분배 가능 시 0)"><input required className={collabInput} type="number" min={0} max={1000000000} value={draft.minRate} onChange={(e) => change("minRate", Number(e.target.value))} /></CollabField>
       <CollabField label="희망 단가 기준"><select className={collabInput} value={draft.rateUnit} onChange={(e) => change("rateUnit", e.target.value as HiringAvailabilityInput["rateUnit"])}>{Object.entries(rateLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></CollabField>
-      <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={draft.discoverable} onChange={(e) => change("discoverable", e.target.checked)} />모집자에게 활동명·역할·도구·형식·시간·단가·여력을 검색 결과로 공개합니다. 이력서·연락처는 공개하지 않습니다.</label>
-      <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={draft.notificationOptIn} onChange={(e) => change("notificationOptIn", e.target.checked)} />이 조건에 맞는 사이트 내 초대와 제안을 받겠습니다.</label>
+      <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={draft.discoverable} onChange={(e) => change("discoverable", e.target.checked)} />모집자에게 활동명·역할·도구·형식·시간·단가·여력을 검색 결과로 공개해요. 이력서·연락처는 공개하지 않아요.</label>
+      <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={draft.notificationOptIn} onChange={(e) => change("notificationOptIn", e.target.checked)} />이 조건에 맞는 사이트 내 초대와 제안을 받겠어요.</label>
       <button className={collabPrimary} type="submit">지금 직접 확인하고 저장 (최대 2시간)</button>
     </fieldset></form>}
   </section>;

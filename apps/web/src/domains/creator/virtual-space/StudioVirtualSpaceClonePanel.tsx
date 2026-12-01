@@ -50,7 +50,7 @@ export function StudioVirtualSpaceClonePanel({ world, tileEffects = NO_EFFECTS, 
     return snapshot ? { snapshot, summary: summarizeSpaceSnapshot(snapshot) } : null;
   });
   const [message, setMessage] = useState(incoming && !proposal
-    ? bt("복제 링크를 읽지 못했습니다. 받은 링크 전체를 다시 붙여넣으세요.", "Could not read the clone link. Paste the entire link again.") : "");
+    ? bt("복제 링크를 읽지 못했어요. 받은 링크 전체를 다시 붙여넣으세요.", "Could not read the clone link. Paste the entire link again.") : "");
   const [pasted, setPasted] = useState(incoming);
   const [confirmed, setConfirmed] = useState(false);
 
@@ -60,9 +60,9 @@ export function StudioVirtualSpaceClonePanel({ world, tileEffects = NO_EFFECTS, 
       const snapshot = createSpaceSnapshot(world, { name, description, author }, new Date(), { tileEffects });
       const base = new URL("/studio/space?worldEdit=1&clone=1", window.location.origin).href;
       setCreated({ href: buildCloneLink(base, snapshot), world, effects: tileEffects, name, description, author });
-      setMessage(bt("복제 링크를 만들었습니다. 링크를 공유해도 서버에 게시되지는 않습니다.", "Clone link created. Sharing the link does not publish anything to a server."));
+      setMessage(bt("복제 링크를 만들었어요. 링크를 공유해도 서버에 게시되지는 않아요.", "Clone link created. Sharing the link does not publish anything to a server."));
     } catch {
-      setMessage(bt("링크를 만들지 못했습니다. 공간 이름과 현재 공간 구성을 확인하세요.", "Could not create the link. Check the space name and the current space layout."));
+      setMessage(bt("링크를 만들지 못했어요. 공간 이름과 현재 공간 구성을 확인하세요.", "Could not create the link. Check the space name and the current space layout."));
     }
   };
 
@@ -71,9 +71,9 @@ export function StudioVirtualSpaceClonePanel({ world, tileEffects = NO_EFFECTS, 
     try {
       if (!navigator.clipboard) throw new Error("clipboard unavailable");
       await navigator.clipboard.writeText(link);
-      setMessage(bt("복제 링크를 복사했습니다.", "Clone link copied."));
+      setMessage(bt("복제 링크를 복사했어요.", "Clone link copied."));
     } catch {
-      setMessage(bt("복사에 실패했습니다. 링크를 직접 선택해 복사하세요.", "Copy failed. Select the link and copy it manually."));
+      setMessage(bt("복사에 실패했어요. 링크를 직접 선택해 복사하세요.", "Copy failed. Select the link and copy it manually."));
     }
   };
 
@@ -83,7 +83,7 @@ export function StudioVirtualSpaceClonePanel({ world, tileEffects = NO_EFFECTS, 
     setConfirmed(false);
     if (!parsed) {
       setProposal(null);
-      setMessage(bt("링크를 해석하지 못했습니다. 복제 링크 전체를 붙여넣으세요.", "Could not read this link. Paste the full clone link."));
+      setMessage(bt("링크를 해석하지 못했어요. 복제 링크 전체를 붙여넣으세요.", "Could not read this link. Paste the full clone link."));
       return;
     }
     setProposal({ snapshot: parsed, summary: summarizeSpaceSnapshot(parsed) });
@@ -95,17 +95,17 @@ export function StudioVirtualSpaceClonePanel({ world, tileEffects = NO_EFFECTS, 
     try {
       if (!await onApplySnapshot(proposal.snapshot)) throw new Error("draft-save-failed");
     } catch {
-      setMessage(bt("초안을 저장하지 못했습니다. 브라우저 저장 공간을 확인하고 다시 적용하세요.", "Could not save the draft. Check browser storage and apply again."));
+      setMessage(bt("초안을 저장하지 못했어요. 브라우저 저장 공간을 확인하고 다시 적용하세요.", "Could not save the draft. Check browser storage and apply again."));
       return;
     }
     setProposal(null);
     setConfirmed(false);
     setPasted("");
-    setMessage(bt("공간과 타일 효과를 이 브라우저의 초안에 저장했습니다.", "Saved the space and its tile effects to this browser draft."));
+    setMessage(bt("공간과 타일 효과를 이 브라우저의 초안에 저장했어요.", "Saved the space and its tile effects to this browser draft."));
   };
 
   return <section className="space-y-3 rounded-xl border border-line bg-card p-3" aria-label={bt("공간 복제 링크", "Space clone link")}>
-    <p className="text-xs text-fg-2">{bt("공간과 타일 효과를 링크로 공유합니다. 링크를 받으면 구성을 확인한 뒤 내 초안에 저장할 수 있습니다.", "Share the space and its tile effects. The recipient can preview the layout and save it to a local draft.")}</p>
+    <p className="text-xs text-fg-2">{bt("공간과 타일 효과를 링크로 공유해요. 링크를 받으면 구성을 확인한 뒤 내 초안에 저장할 수 있어요.", "Share the space and its tile effects. The recipient can preview the layout and save it to a local draft.")}</p>
     <div className="space-y-3 rounded-lg border border-line p-3">
       <h3 className="text-sm font-semibold">{bt("이 공간 복제 링크 만들기", "Create a clone link for this space")}</h3>
       <label className="block text-sm">{bt("공간 이름", "Space name")}<input className={field} maxLength={160} value={name} disabled={disabled}
@@ -135,10 +135,10 @@ export function StudioVirtualSpaceClonePanel({ world, tileEffects = NO_EFFECTS, 
         <p className="text-xs">{bt("총 오브젝트", "Total objects")} · {proposal.summary.objects}</p>
         {proposal.summary.tileEffects > 0 ? <p className="text-xs">{bt("타일 효과", "Tile effects")} · {proposal.summary.tileEffects}</p> : null}
         {proposal.snapshot.author ? <p className="text-xs">{bt("작성자", "Author")} · {proposal.snapshot.author}</p> : null}
-        <p className="text-xs">{bt("위 정보는 보낸 사람이 적은 주장입니다. 프로그램 검증은 공유 권한을 보증하지 않습니다.", "These details are the sender's claims. Software validation does not certify sharing rights.")}</p>
+        <p className="text-xs">{bt("위 정보는 보낸 사람이 적은 주장이에요. 프로그램 검증은 공유 권한을 보증하지 않아요.", "These details are the sender's claims. Software validation does not certify sharing rights.")}</p>
         <label className="flex min-h-11 items-start gap-2 text-sm"><input className="mt-1" type="checkbox" checked={confirmed} disabled={disabled}
           onChange={(event) => setConfirmed(event.target.checked)} />
-          {bt("현재 공간 초안을 이 구성으로 교체합니다.", "Replace the current local draft with this layout.")}</label>
+          {bt("현재 공간 초안을 이 구성으로 교체해요.", "Replace the current local draft with this layout.")}</label>
         <button className={control} type="button" disabled={disabled || !confirmed} onClick={apply}>{bt("이 구성 적용", "Apply this layout")}</button>
       </div> : null}
     </div>

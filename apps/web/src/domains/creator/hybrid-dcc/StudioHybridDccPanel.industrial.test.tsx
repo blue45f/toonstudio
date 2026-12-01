@@ -223,7 +223,7 @@ describe("StudioHybridDccPanel industrial wiring", () => {
     fireEvent.click(quickTools().getByRole("button", { name: /면 밀어내기/u }));
     await waitFor(() => {
       expect(document.querySelector("[data-studio-hybrid-dcc-log]")?.textContent)
-        .toMatch(/선택한 면이 없습니다/u);
+        .toMatch(/선택한 면이 없어요/u);
       const latest = onWorkspaceChange.mock.calls.at(-1)?.[0] as {
         activeAssetId?: string | null;
         session?: { state?: { geometry?: { records?: Record<string, { mesh: { faces: readonly unknown[] } }> } } };
@@ -365,7 +365,7 @@ describe("StudioHybridDccPanel industrial wiring", () => {
       const stats = document.querySelector("[data-studio-hybrid-dcc-stats]");
       expect(Number(stats?.getAttribute("data-bom") ?? 0)).toBeGreaterThanOrEqual(0);
     });
-    clickTool("컷·협업·기록", /^Collab/u);
+    clickTool("컷, 협업, 기록", /^Collab/u);
     await waitFor(() => {
       const stats = document.querySelector("[data-studio-hybrid-dcc-stats]");
       expect(Number(stats?.getAttribute("data-collab") ?? 0)).toBeGreaterThan(0);

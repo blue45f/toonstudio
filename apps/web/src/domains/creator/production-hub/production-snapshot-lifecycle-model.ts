@@ -144,7 +144,7 @@ export function checkVisibilityScopeNarrowing(
     return {
       narrowed: true,
       warningKo:
-        "공개 범위를 좁히면 기존에 열람 가능했던 하위 권한 참여자에게 이 버전과 연결된 피드백이 숨겨집니다.",
+        "공개 범위를 좁히면 기존에 열람 가능했던 하위 권한 참여자에게 이 버전과 연결된 피드백이 숨겨져요.",
     };
   }
   return { narrowed: false, warningKo: null };

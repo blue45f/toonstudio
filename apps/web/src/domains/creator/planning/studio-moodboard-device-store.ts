@@ -33,7 +33,7 @@ export async function writeDeviceMoodboard(projectId: string, board: Moodboard, 
   const key = studioMoodboardStorageKey(projectId);
   const raw = serializeMoodboard(board);
   const checked = deserializeMoodboard(raw);
-  if (!checked.ok || checked.board.projectId !== projectId) throw Error("이 작품의 무드보드가 아닙니다.");
+  if (!checked.ok || checked.board.projectId !== projectId) throw Error("이 작품의 무드보드가 아니에요.");
   return withPlanningDocument("studio-project-moodboards", key, async (store, current) => {
     if (current !== expected) throw new MoodboardChanged();
     if (preserveDamaged) await store.set(key + ":damaged:" + crypto.randomUUID(), current);

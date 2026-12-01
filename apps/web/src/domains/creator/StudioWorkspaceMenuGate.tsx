@@ -152,7 +152,7 @@ function StudioWorkspaceMenuTrigger({
         </span>
       ) : null}
       <span className="sr-only" role="status" aria-live="polite">
-        {busy ? r3c07StatusText("studio.panelStatus.r3c07.workspaceMenuGate.menuOpening", "작업공간 메뉴를 여는 중입니다.") : ""}
+        {busy ? r3c07StatusText("studio.panelStatus.r3c07.workspaceMenuGate.menuOpening", "작업공간 메뉴를 여는 중이에요.") : ""}
       </span>
     </span>
   );
@@ -206,7 +206,7 @@ function StudioWorkspaceInterchangeTrigger({
         </span>
       ) : null}
       <span className="sr-only" role="status" aria-live="polite">
-        {busy ? r3c07StatusText("studio.panelStatus.r3c07.workspaceMenuGate.moveToolsOpening", "작업공간 이동 도구를 여는 중입니다.") : ""}
+        {busy ? r3c07StatusText("studio.panelStatus.r3c07.workspaceMenuGate.moveToolsOpening", "작업공간 이동 도구를 여는 중이에요.") : ""}
       </span>
     </span>
   );

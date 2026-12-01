@@ -19,7 +19,7 @@ export function createStudioBg3dAuthoredModelEditWorkspace(source: StudioBg3dAut
   });
   if (!common.ok) return common;
   if (common.value.initialMeshHash !== source.authoring.envelope.source.meshHash) {
-    return { ok: false, messageKo: "로컬 편집기의 원본 메시 지문이 저장된 정밀 형상과 다릅니다." };
+    return { ok: false, messageKo: "로컬 편집기의 원본 메시 지문이 저장된 정밀 형상과 달라요." };
   }
   return { ok: true, value: { ...common.value, kind: "authored-model", source } };
 }

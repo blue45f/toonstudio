@@ -32,7 +32,7 @@ import {
   type BenchmarkToolProfile,
 } from "./benchmark-types";
 
-import { Container } from "@/shared/components/section";
+import { PageShell } from "@/shared/components/layout/PageShell";
 import { cx } from "@/shared/lib/cx";
 import { useI18n } from "@/shared/lib/i18n";
 import Link from "@/shared/navigation/router-link";
@@ -49,7 +49,7 @@ const COPY = {
     factCost: "브라우저 로컬 비용",
     toolbarHeading: "세부 항목 필터 및 비교 도구 선택",
     subGroupAll: "전체 영역",
-    searchLabel: "항목·도구·근거 경로 검색",
+    searchLabel: "항목, 도구, 근거 경로 검색",
     searchPlaceholder: "예: 수채화, PatchMatch, Yjs, Shapr3D, Rights BOM...",
     levelAll: "전체 항목",
     levelFull: "완전 지원만",
@@ -199,7 +199,7 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
   };
 
   return (
-    <Container size="wide" className="py-7 sm:py-10 lg:py-12">
+    <PageShell surfaceKind="explanation">
       <AboutSectionNav variant="compact" />
       <BenchmarkCategoryNavBar
         activeId={dataset.id}
@@ -576,7 +576,7 @@ export function BenchmarkDetailPage({ dataset }: { readonly dataset: BenchmarkDa
           nextTitle: copy.nextTitle,
         }}
       />
-    </Container>
+    </PageShell>
   );
 }
 

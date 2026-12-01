@@ -94,12 +94,12 @@ function exactIdentifier(value: unknown): value is string {
 
 /** Collision-free page-scoped identity shared by the client document and server validator. */
 export function studioCrdtLayerGroupKey(pageId: string, groupId: string): string {
-  if (!exactIdentifier(pageId)) throw new Error("페이지 식별자가 올바르지 않습니다.");
+  if (!exactIdentifier(pageId)) throw new Error("페이지 식별자가 올바르지 않아요.");
   if (groupId === "page-root") {
-    throw new Error("page-root는 레이어 그룹 식별자로 사용할 수 없습니다.");
+    throw new Error("page-root는 레이어 그룹 식별자로 사용할 수 없어요.");
   }
   if (!exactIdentifier(groupId)) {
-    throw new Error("레이어 그룹 식별자가 올바르지 않습니다.");
+    throw new Error("레이어 그룹 식별자가 올바르지 않아요.");
   }
   return `${pageId.length}:${pageId}${groupId.length}:${groupId}`;
 }
@@ -282,7 +282,7 @@ const RUBY_SPAN_KEYS: ReadonlySet<string> = new Set(["start", "end", "ruby"]);
  * 곧바로 동기화 거절이 되면 안 되고, 레이아웃(`planDialogueRubyRuns`)이 이미 범위 밖 구간을 버린다.
  */
 function rejectRubySpans(): never {
-  throw new Error("장면 요소의 루비 구간이 올바르지 않습니다.");
+  throw new Error("장면 요소의 루비 구간이 올바르지 않아요.");
 }
 
 function parseStudioCrdtRubySpans(value: StudioCrdtJsonValue): StudioCrdtJsonValue {
@@ -318,16 +318,16 @@ export function validateStudioCrdtSceneElementPayload(
     payload.version !== STUDIO_CRDT_SCENE_ELEMENT_PAYLOAD_VERSION ||
     !isStudioCrdtSceneElementType(payload.type)
   ) {
-    throw new Error("지원하지 않는 장면 요소 페이로드 버전입니다.");
+    throw new Error("지원하지 않는 장면 요소 페이로드 버전이에요.");
   }
   const props = cloneJsonObject(payload.props);
-  if ("bundleSourceCredit" in props && (payload.type !== "frame" && payload.type !== "reference" || !parseStudioBundleSourceCredit(props.bundleSourceCredit))) throw new Error("번들 배경 출처 기록이 올바르지 않습니다.");
+  if ("bundleSourceCredit" in props && (payload.type !== "frame" && payload.type !== "reference" || !parseStudioBundleSourceCredit(props.bundleSourceCredit))) throw new Error("번들 배경 출처 기록이 올바르지 않아요.");
   const allowedKeys = STUDIO_CRDT_SCENE_ELEMENT_KEYS_BY_TYPE[payload.type];
   for (const key of Object.keys(props)) {
-    if (!allowedKeys.has(key)) throw new Error(`${payload.type} 요소의 ${key} 속성은 동기화할 수 없습니다.`);
+    if (!allowedKeys.has(key)) throw new Error(`${payload.type} 요소의 ${key} 속성은 동기화할 수 없어요.`);
   }
   for (const key of STUDIO_CRDT_REQUIRED_SCENE_ELEMENT_KEYS[payload.type]) {
-    if (!(key in props)) throw new Error(`${payload.type} 요소의 ${key} 속성이 필요합니다.`);
+    if (!(key in props)) throw new Error(`${payload.type} 요소의 ${key} 속성이 필요해요.`);
   }
   const topologyReference = isStudioCrdtTopologyReferencePayload({
     type: payload.type,
@@ -336,7 +336,7 @@ export function validateStudioCrdtSceneElementPayload(
   if (payload.type === "reference") {
     validateStudioCrdtBg3dImageReference(props);
     if (!isLegacyStudioCrdtReferenceType(props.elementType)) {
-      throw new Error("참조 요소의 원본 타입이 올바르지 않습니다.");
+      throw new Error("참조 요소의 원본 타입이 올바르지 않아요.");
     }
     const hasFilterMaskReferenceState = STUDIO_FILTER_MASK_REFERENCE_EDIT_KEYS.some(
       (key) => Object.hasOwn(props, key)
@@ -348,14 +348,14 @@ export function validateStudioCrdtSceneElementPayload(
         !isStudioFilterMaskReferenceProps(studioFilterMaskReferenceProps(props))
       )
     ) {
-      throw new Error("참조 요소의 필터 마스크 surface 상태가 올바르지 않습니다.");
+      throw new Error("참조 요소의 필터 마스크 surface 상태가 올바르지 않아요.");
     }
     if (!topologyReference) {
       if (!STUDIO_WORK_ASSET_TYPE_SET.has(props.elementType as string)) {
-        throw new Error("승인된 참조 요소 타입이 올바르지 않습니다.");
+        throw new Error("승인된 참조 요소 타입이 올바르지 않아요.");
       }
       for (const key of ["x", "y", "width", "height", "rotation"] as const) {
-        if (!(key in props)) throw new Error(`reference 요소의 ${key} 속성이 필요합니다.`);
+        if (!(key in props)) throw new Error(`reference 요소의 ${key} 속성이 필요해요.`);
       }
     }
   }
@@ -387,7 +387,7 @@ export function validateStudioCrdtSceneElementPayload(
     "vertical", "autoShrinkText", "filterMaskEnabled", ...STUDIO_WORK_ASSET_BOOLEAN_EDIT_KEYS,
   ] as const) {
     if (key in props && typeof props[key] !== "boolean") {
-      throw new Error(`장면 요소의 ${key} 값이 올바르지 않습니다.`);
+      throw new Error(`장면 요소의 ${key} 값이 올바르지 않아요.`);
     }
   }
   if (payload.type === "reference") {
@@ -397,7 +397,7 @@ export function validateStudioCrdtSceneElementPayload(
     for (const key of STUDIO_WORK_ASSET_STRUCTURED_EDIT_KEYS) {
       if (!(key in props)) continue;
       if (props.elementType !== "image") {
-        throw new Error(`reference 요소의 ${key} 구조화 필터는 이미지에만 사용할 수 있습니다.`);
+        throw new Error(`reference 요소의 ${key} 구조화 필터는 이미지에만 사용할 수 있어요.`);
       }
       try {
         props[key] = parseStudioWorkAssetStructuredEditValue(
@@ -405,34 +405,34 @@ export function validateStudioCrdtSceneElementPayload(
           props[key]
         ) as StudioCrdtJsonValue;
       } catch {
-        throw new Error(`reference 요소의 ${key} 구조화 필터가 올바르지 않습니다.`);
+        throw new Error(`reference 요소의 ${key} 구조화 필터가 올바르지 않아요.`);
       }
     }
   }
   if ("psdSource" in props && !parseStudioPsdSource(props.psdSource)) {
-    throw new Error("장면 요소의 PSD 원본 참조가 올바르지 않습니다.");
+    throw new Error("장면 요소의 PSD 원본 참조가 올바르지 않아요.");
   }
   for (const key of ["psdGroupId", "psdRasterSourceId", "frameClipId"] as const) {
-    if (key in props && !exactIdentifier(props[key])) throw new Error("PSD 레이어 연결 ID가 올바르지 않습니다.");
+    if (key in props && !exactIdentifier(props[key])) throw new Error("PSD 레이어 연결 ID가 올바르지 않아요.");
   }
   if ("psdFolderPath" in props && (!Array.isArray(props.psdFolderPath) || props.psdFolderPath.length > 64
     || props.psdFolderPath.some((entry) => !entry || typeof entry !== "object" || Array.isArray(entry)
       || !exactIdentifier(entry.id) || !boundedString(entry.name, 512)
       || Object.keys(entry).some((key) => key !== "id" && key !== "name")))) {
-    throw new Error("PSD 폴더 경로가 올바르지 않습니다.");
+    throw new Error("PSD 폴더 경로가 올바르지 않아요.");
   }
   if ("text" in props && !boundedString(props.text)) {
-    throw new Error("장면 요소의 텍스트가 올바르지 않습니다.");
+    throw new Error("장면 요소의 텍스트가 올바르지 않아요.");
   }
   if ("stickyNotePresetId" in props && !exactIdentifier(props.stickyNotePresetId)) {
-    throw new Error("장면 요소의 스티키 노트 프리셋 ID가 올바르지 않습니다.");
+    throw new Error("장면 요소의 스티키 노트 프리셋 ID가 올바르지 않아요.");
   }
   if ("rubySpans" in props) props.rubySpans = parseStudioCrdtRubySpans(props.rubySpans);
   for (const key of [
     "fill", "textFill", "stroke", "variant", "direction", "stickyNoteFill",
   ] as const) {
     if (key in props && !boundedString(props[key], 512)) {
-      throw new Error(`장면 요소의 ${key} 값이 올바르지 않습니다.`);
+      throw new Error(`장면 요소의 ${key} 값이 올바르지 않아요.`);
     }
   }
   const enumValues: Readonly<Record<string, readonly string[]>> = {
@@ -447,11 +447,11 @@ export function validateStudioCrdtSceneElementPayload(
   };
   for (const [key, values] of Object.entries(enumValues)) {
     if (key in props && !values.includes(props[key] as string)) {
-      throw new Error(`장면 요소의 ${key} 값이 올바르지 않습니다.`);
+      throw new Error(`장면 요소의 ${key} 값이 올바르지 않아요.`);
     }
   }
   if ("lineCount" in props && (!Number.isInteger(props.lineCount) || (props.lineCount as number) < 1)) {
-    throw new Error("장면 효과선 개수가 올바르지 않습니다.");
+    throw new Error("장면 효과선 개수가 올바르지 않아요.");
   }
   for (const key of ["points", "customShapePoints"] as const) {
     if (!(key in props)) continue;
@@ -460,14 +460,14 @@ export function validateStudioCrdtSceneElementPayload(
       (key === "points" ? values.length !== 8 : values.length < 6) ||
       values.some((value) => typeof value !== "number" || !Number.isFinite(value) ||
         Math.abs(value) > MAX_COORDINATE)) {
-      throw new Error(`장면 요소의 ${key} 좌표가 올바르지 않습니다.`);
+      throw new Error(`장면 요소의 ${key} 좌표가 올바르지 않아요.`);
     }
   }
   if (
     TEXT_ENCODER.encode(JSON.stringify({ version: payload.version, type: payload.type, props }))
       .byteLength > STUDIO_CRDT_SCENE_ELEMENT_MAX_BYTES
   ) {
-    throw new Error("장면 요소가 실시간 동기화 16KiB 한도를 초과했습니다.");
+    throw new Error("장면 요소가 실시간 동기화 16KiB 한도를 초과했어요.");
   }
   return { version: payload.version, type: payload.type, props };
 }
@@ -476,30 +476,30 @@ export function validateStudioCrdtLayerGroupPayload(
   payload: StudioCrdtLayerGroupPayload
 ): StudioCrdtLayerGroupPayload {
   if (payload.version !== STUDIO_CRDT_LAYER_GROUP_PAYLOAD_VERSION) {
-    throw new Error("지원하지 않는 레이어 그룹 페이로드 버전입니다.");
+    throw new Error("지원하지 않는 레이어 그룹 페이로드 버전이에요.");
   }
   const props = cloneJsonObject(payload.props);
   for (const key of Object.keys(props)) {
     if (!STUDIO_CRDT_LAYER_GROUP_PROPERTY_KEYS.has(key)) {
-      throw new Error(`레이어 그룹의 ${key} 속성은 동기화할 수 없습니다.`);
+      throw new Error(`레이어 그룹의 ${key} 속성은 동기화할 수 없어요.`);
     }
   }
   if (
     !boundedString(props.name, 512) || props.name.length === 0 ||
     hasControlCharacter(props.name)
   ) {
-    throw new Error("레이어 그룹 이름이 올바르지 않습니다.");
+    throw new Error("레이어 그룹 이름이 올바르지 않아요.");
   }
   for (const key of ["hidden", "locked"] as const) {
     if (key in props && typeof props[key] !== "boolean") {
-      throw new Error(`레이어 그룹의 ${key} 값이 올바르지 않습니다.`);
+      throw new Error(`레이어 그룹의 ${key} 값이 올바르지 않아요.`);
     }
   }
   if (
     TEXT_ENCODER.encode(JSON.stringify({ version: payload.version, props })).byteLength >
     STUDIO_CRDT_LAYER_GROUP_MAX_BYTES
   ) {
-    throw new Error("레이어 그룹 정보가 실시간 동기화 2KiB 한도를 초과했습니다.");
+    throw new Error("레이어 그룹 정보가 실시간 동기화 2KiB 한도를 초과했어요.");
   }
   return { version: payload.version, props };
 }

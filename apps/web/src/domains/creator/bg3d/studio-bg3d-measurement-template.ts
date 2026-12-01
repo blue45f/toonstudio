@@ -34,7 +34,7 @@ interface TemplateSnapshot {
 }
 
 function rejectTemplate(): never {
-  throw new Error("측정 안내선과 오브젝트를 손실 없이 저장할 수 없어 템플릿을 반영하지 않았습니다.");
+  throw new Error("측정 안내선과 오브젝트를 손실 없이 저장할 수 없어 템플릿을 반영하지 않았어요.");
 }
 
 export function hasStudioBg3dTemplateMeasurements(document: StudioBg3dSceneDocument): boolean {

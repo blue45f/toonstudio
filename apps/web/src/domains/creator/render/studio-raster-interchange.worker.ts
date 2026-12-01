@@ -56,7 +56,7 @@ scope.onmessage = (event) => {
       requestId: request.requestId,
       error: {
         name: error instanceof Error ? error.name : "Error",
-        message: error instanceof Error ? error.message : "래스터 Worker 작업에 실패했습니다.",
+        message: error instanceof Error ? error.message : "래스터 Worker 작업에 실패했어요.",
       },
     };
   }

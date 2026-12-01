@@ -223,7 +223,7 @@ export function StudioWriterRoomSuggestionsPanel({
         </div>
         <p className="mt-2 flex items-start gap-1.5 text-[0.68rem] leading-relaxed text-fg-3">
           <CircleAlert size={13} className="mt-0.5 shrink-0 text-cool" aria-hidden />
-          {writerRoomReviewText("studio.writerRoomReview.suggestion.pendingNotice", "AI 결과는 여기서 대기하며, 승인 버튼을 누르기 전에는 원고에 적용되지 않습니다.")}
+          {writerRoomReviewText("studio.writerRoomReview.suggestion.pendingNotice", "AI 결과는 여기서 대기하며, 승인 버튼을 누르기 전에는 원고에 적용되지 않아요.")}
         </p>
         {pending.length > 1 && (
           <div className="mt-2 grid grid-cols-2 gap-1.5">
@@ -251,7 +251,7 @@ export function StudioWriterRoomSuggestionsPanel({
         {pending.length === 0 ? (
           <div className="px-5 py-10 text-center">
             <Sparkles size={21} className="mx-auto text-fg-3" aria-hidden />
-            <p className="mt-2 text-xs font-semibold text-fg-2">{writerRoomReviewText("studio.writerRoomReview.suggestion.emptyTitle", "검토할 제안이 없습니다")}</p>
+            <p className="mt-2 text-xs font-semibold text-fg-2">{writerRoomReviewText("studio.writerRoomReview.suggestion.emptyTitle", "검토할 제안이 없어요")}</p>
             <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
               직접 작성하거나 상단의 AI 제안 받기로 현재 단계만 검토할 수 있어요.
             </p>
@@ -407,8 +407,8 @@ export function StudioWriterRoomCanvasPlanHandoff({
               ? "1단계 기획부터 순서대로 채워 보세요. 5단계 컷 구성이 생기면 여기에서 새 페이지 계획으로 정리해 드려요."
               : ready
                 ? onApply
-                  ? writerRoomReviewText("studio.writerRoomReview.canvasPlan.readyWithApply", "검토된 컷 순서대로 새 페이지를 만듭니다. 버튼을 누르기 전에는 캔버스를 바꾸지 않습니다.")
-                  : writerRoomReviewText("studio.writerRoomReview.canvasPlan.readyWithoutApply", "컷과 페이지 구성이 준비되었습니다. 캔버스 적용 연결은 아직 제공되지 않습니다.")
+                  ? writerRoomReviewText("studio.writerRoomReview.canvasPlan.readyWithApply", "검토된 컷 순서대로 새 페이지를 만들어요. 버튼을 누르기 전에는 캔버스를 바꾸지 않아요.")
+                  : writerRoomReviewText("studio.writerRoomReview.canvasPlan.readyWithoutApply", "컷과 페이지 구성이 준비됐어요. 캔버스 적용 연결은 아직 제공되지 않아요.")
                 : "끊어진 참조나 빈 컷을 수정하면 안전한 새 페이지 계획으로 다시 계산됩니다."}
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.68rem] tabular-nums text-fg-3">

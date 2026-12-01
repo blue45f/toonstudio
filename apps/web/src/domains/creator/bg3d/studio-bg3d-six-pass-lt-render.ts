@@ -8,21 +8,21 @@ export function isStudioBg3dSixPassLtSettings(value: unknown): value is StudioBg
 }
 
 export function assertStudioBg3dSixPassLtInput(input: StudioBg3dLtRasterInput, settings: StudioBg3dSixPassLtSettings): void {
-  if (!isStudioBg3dSixPassLtSettings(settings)) throw new RangeError("6패스 LT 설정을 확인하지 못했습니다.");
+  if (!isStudioBg3dSixPassLtSettings(settings)) throw new RangeError("6패스 LT 설정을 확인하지 못했어요.");
   const pixels = input.width * input.height;
   for (const data of [input.flatColorRgba, input.shadowRgba]) {
     if (!(data instanceof Uint8Array || data instanceof Uint8ClampedArray) || data.length !== pixels * 4) {
-      throw new RangeError("6패스 LT에는 실제 밑색·그림자 캡처가 필요합니다.");
+      throw new RangeError("6패스 LT에는 실제 밑색·그림자 캡처가 필요해요.");
     }
   }
   if (!(input.linearDepth instanceof Float32Array) || input.linearDepth.length !== pixels
     || typeof input.linearDepthNearMeters !== "number" || !Number.isFinite(input.linearDepthNearMeters) || input.linearDepthNearMeters < 0
     || typeof input.linearDepthFarMeters !== "number" || !Number.isFinite(input.linearDepthFarMeters) || input.linearDepthFarMeters <= input.linearDepthNearMeters) {
-    throw new RangeError("6패스 LT에는 선형 깊이와 카메라 near/far가 필요합니다.");
+    throw new RangeError("6패스 LT에는 선형 깊이와 카메라 near/far가 필요해요.");
   }
   for (let pixel = 0; pixel < pixels; pixel += 1) {
     const value = input.linearDepth[pixel];
-    if (!Number.isFinite(value) || value < 0 || value > 1) throw new RangeError("6패스 선형 깊이는 0..1이어야 합니다.");
+    if (!Number.isFinite(value) || value < 0 || value > 1) throw new RangeError("6패스 선형 깊이는 0..1이어야 해요.");
   }
 }
 
@@ -38,7 +38,7 @@ export function assembleStudioBg3dSixPassLtLayers(
 ): readonly StudioBg3dLtRasterLayer[] {
   assertStudioBg3dSixPassLtInput(input, settings);
   const { flatColorRgba, shadowRgba, linearDepth, linearDepthNearMeters: near, linearDepthFarMeters: far } = input;
-  if (!flatColorRgba || !shadowRgba || !linearDepth || near === undefined || far === undefined) throw new Error("6패스 캡처가 없습니다.");
+  if (!flatColorRgba || !shadowRgba || !linearDepth || near === undefined || far === undefined) throw new Error("6패스 캡처가 없어요.");
   const color = new Uint8ClampedArray(flatColorRgba);
   const shadow = new Uint8ClampedArray(color.length);
   const depth = new Uint8ClampedArray(color.length);

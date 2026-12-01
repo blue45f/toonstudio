@@ -259,7 +259,7 @@ export function MarketBrushPreview({ brush, className }: MarketBrushPreviewProps
           aria-label={`${brush.name} 브러시 연습 캔버스`}
           className="size-full touch-none cursor-crosshair object-contain focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
         >
-          {brush.name} 브러시의 참고 스트로크. 캔버스에 초점을 두고 방향키로 선을 그리거나 Enter 또는 Space로 점을 찍을 수 있습니다.
+          {brush.name} 브러시의 참고 스트로크. 캔버스에 초점을 두고 방향키로 선을 그리거나 Enter 또는 Space로 점을 찍을 수 있어요.
         </canvas>
         {/* eslint-enable jsx-a11y/no-interactive-element-to-noninteractive-role */}
         {strokeCount === 0 ? (
@@ -271,8 +271,8 @@ export function MarketBrushPreview({ brush, className }: MarketBrushPreviewProps
       </div>
 
       <p id="market-brush-instructions" className="sr-only">
-        크기와 색상은 위 컨트롤로 바꿀 수 있습니다. 캔버스에 초점을 둔 뒤 방향키로 선을 그리고,
-        Shift와 방향키로 더 크게 이동하며, Enter 또는 Space로 점을 찍습니다. 초기화 버튼은 참고 스트로크로 되돌립니다.
+        크기와 색상은 위 컨트롤로 바꿀 수 있어요. 캔버스에 초점을 둔 뒤 방향키로 선을 그리고,
+        Shift와 방향키로 더 크게 움직이며, Enter나 Space로 점을 찍어요. 초기화 버튼을 누르면 참고 스트로크로 되돌아가요.
       </p>
 
       <div className="flex flex-wrap items-center gap-3 border-t border-line px-4 py-2 text-[0.68rem] text-fg-3 bg-panel/30">

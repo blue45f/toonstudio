@@ -28,7 +28,7 @@ const escapeText = (value: string) => value.replace(/[\\[\]<>`*_#]/gu, "\\$&");
 export function buildContentBrief(pack: ContentPack, format: ContentFormat, resources: readonly CreatorResource[], notes = ""): string {
   if (resources.length > MAX_BRIEF_SOURCES) throw new Error(`출처는 ${MAX_BRIEF_SOURCES}개까지 선택하세요.`);
   const header = `# ${pack.title} · ${CONTENT_FORMATS[format]}\n\n`;
-  const origin = "ToonStudio의 창작 연습 템플릿을 브라우저에서 조합했습니다. AI 생성·이미지 분석·역사적 사실 판정 결과가 아닙니다. 아래 설정은 창작 가정이며 원자료의 내용과 구분하세요.\n\n";
+  const origin = "ToonStudio의 창작 연습 템플릿을 브라우저에서 조합했어요. AI 생성·이미지 분석·역사적 사실 판정 결과가 아니에요. 아래 설정은 창작 가정이며 원자료의 내용과 구분하세요.\n\n";
   const premise = `## 창작 가정\n${pack.premise}\n\n`;
   const observation = `## 직접 관찰할 질문\n${pack.observe.map((item) => `- [ ] ${item}`).join("\n")}\n\n`;
   const sections: Record<ContentFormat, string> = {
@@ -37,6 +37,6 @@ export function buildContentBrief(pack: ContentPack, format: ContentFormat, reso
     comparison: `## 자료 비교 워크시트\n각 자료에 대해 다음 항목을 직접 채우세요. 메타데이터만으로 형태나 색채를 추론하지 않습니다.\n\n${resources.length ? resources.map((item, index) => `### ${index + 1}. ${escapeText(item.title)}\n- 관찰한 형태·재료: 직접 작성\n- 다른 자료와 같은 점 / 다른 점: 직접 작성\n- 내 장면에 반영할 점: 직접 작성\n- 확인한 사실 / 창작 해석: 분리해서 작성\n`).join("\n") : "자료를 검색해 보드에 저장한 뒤 출처를 선택하세요.\n"}\n`,
   };
   const memo = `## 나의 제작 메모\n${escapeText(notes.slice(0, 2000).trim()) || "아직 작성하지 않음"}\n\n`;
-  const rights = "## 제작 전 확인\n- [ ] 원문에서 최신 이용조건·제3자 권리를 확인했습니다.\n- [ ] 도서 메타데이터를 저장한 것은 표지·본문·각색 허락이 아님을 확인했습니다.\n- [ ] 선택한 자료만 참고 출처로 기재했으며 자동으로 작품에 사용하지 않았습니다.\n\n";
+  const rights = "## 제작 전 확인\n- [ ] 원문에서 최신 이용조건·제3자 권리를 확인했어요.\n- [ ] 도서 메타데이터를 저장한 것은 표지·본문·각색 허락이 아님을 확인했어요.\n- [ ] 선택한 자료만 참고 출처로 기재했으며 자동으로 작품에 사용하지 않았어요.\n\n";
   return header + origin + premise + observation + sections[format] + memo + rights + attributionMarkdown(resources);
 }

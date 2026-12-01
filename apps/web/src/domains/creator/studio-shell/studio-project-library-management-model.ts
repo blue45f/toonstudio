@@ -29,15 +29,15 @@ export const STUDIO_PROJECT_LIBRARY_MANAGEMENT_DESCRIPTIONS: Readonly<
   Record<StudioProjectLibraryManagementView, Readonly<Record<StudioProjectLibraryAuthoredLocale, string>>>
 > = {
   active: {
-    ko: "작업을 이어 하거나 새로 시작하세요. 실제 저장 상태는 원고에서 확인할 수 있습니다.",
+    ko: "작업을 이어 하거나 새로 시작하세요. 실제 저장 상태는 원고에서 확인할 수 있어요.",
     en: "Continue a work or start something new. Check its current save status in the document.",
   },
   archived: {
-    ko: "잠시 치워 둔 프로젝트를 선택하거나 한꺼번에 내 작업으로 복구합니다.",
+    ko: "잠시 치워 둔 프로젝트를 선택하거나 한꺼번에 내 작업으로 복구해요.",
     en: "Restore selected or all archived projects to My work.",
   },
   trash: {
-    ko: "삭제한 프로젝트를 복구하거나, 확인 후 선택 삭제·휴지통 비우기를 실행합니다.",
+    ko: "삭제한 프로젝트를 복구하거나, 확인 후 선택 삭제·휴지통 비우기를 실행해요.",
     en: "Restore deleted projects or permanently remove selected items after confirmation.",
   },
 };

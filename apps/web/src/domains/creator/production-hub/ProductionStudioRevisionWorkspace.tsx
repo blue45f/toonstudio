@@ -160,7 +160,7 @@ export function ProductionStudioRevisionWorkspace({
     try {
       await execute(
         { type: "upsert-studio-revision-link", link },
-        `${ROLE_LABELS[row.role]} Studio revision을 제작 산출물에 연결했습니다.`,
+        `${ROLE_LABELS[row.role]} Studio revision을 제작 산출물에 연결했어요.`,
       );
     } finally {
       setLinkingId(null);
@@ -181,7 +181,7 @@ export function ProductionStudioRevisionWorkspace({
             실제 원고 revision 연결
           </h2>
           <p className="mt-1 max-w-3xl text-xs leading-5 text-fg-2">
-            업무 완료 표시만으로 다음 공정을 열지 않습니다. Studio 제출본과 승인 revision을 산출물에 고정해 검수·게시 기준으로 사용합니다.
+            업무 완료 표시만으로 다음 공정을 열지 않아요. Studio 제출본과 승인 revision을 산출물에 고정해 검수·게시 기준으로 사용해요.
           </p>
         </div>
         <label className="text-xs font-bold text-fg-2">
@@ -230,7 +230,7 @@ export function ProductionStudioRevisionWorkspace({
         {coverage.readyForIntegratedReview
           ? <BadgeCheck className="size-4 shrink-0" aria-hidden="true" />
           : <CircleAlert className="size-4 shrink-0 text-warn" aria-hidden="true" />}
-        <strong>{coverage.readyForIntegratedReview ? "통합 검수 revision 준비 완료" : "아직 통합 검수 기준이 완성되지 않았습니다"}</strong>
+        <strong>{coverage.readyForIntegratedReview ? "통합 검수 revision 준비 완료" : "아직 통합 검수 기준이 완성되지 않았어요"}</strong>
         {!coverage.readyForIntegratedReview ? (
           <span>
             {coverage.missingRoles.map((role) => ROLE_LABELS[role]).join(" · ") || "검수 대기 revision"}을 확인하세요.
@@ -276,7 +276,7 @@ export function ProductionStudioRevisionWorkspace({
                       {row.submission.revisionRef.id} · r{row.submission.revisionRef.revision}
                     </p>
                   ) : (
-                    <p className="mt-1 text-xs text-fg-3">{t("productionHub.revisionWorkspace.emptySubmissions", "아직 연결할 제출본이 없습니다.")}</p>
+                    <p className="mt-1 text-xs text-fg-3">{t("productionHub.revisionWorkspace.emptySubmissions", "아직 연결할 제출본이 없어요.")}</p>
                   )}
                 </div>
               </div>
@@ -309,12 +309,12 @@ export function ProductionStudioRevisionWorkspace({
               {!canConnect ? (
                 <p id={`${row.deliverable.id}-link-reason`} className="mt-2 text-[0.6875rem] leading-4 text-fg-3">
                   {!row.submission
-                    ? "산출물 제출본을 먼저 등록해야 합니다."
+                    ? "산출물 제출본을 먼저 등록해야 해요."
                     : !assignment
-                      ? t("productionHub.revisionWorkspace.emptyActiveAssignment", "현재 관점에서 사용할 활성 역할 배정이 없습니다.")
+                      ? t("productionHub.revisionWorkspace.emptyActiveAssignment", "이 관점에서 쓸 수 있는 활성 역할 배정이 없어요.")
                       : !canEdit
                         ? t("productionHub.status.linkingRequiresEditPermission", "편집 권한이 있어야 revision을 연결할 수 있어요.")
-                        : "다른 revision을 연결하는 중입니다."}
+                        : "다른 revision을 연결하는 중이에요."}
                 </p>
               ) : null}
             </article>
@@ -325,8 +325,8 @@ export function ProductionStudioRevisionWorkspace({
       {rows.length === 0 ? (
         <div className="mt-4 rounded-xl border border-dashed border-line p-6 text-center">
           <FilePlus2 className="mx-auto size-7 text-fg-3" aria-hidden="true" />
-          <p className="mt-2 text-sm font-black text-fg">{t("productionHub.revisionWorkspace.emptyDeliverables", "연결할 제작 산출물이 없습니다")}</p>
-          <p className="mt-1 text-xs text-fg-2">회차 작업 보드에서 대본·콘티·작화·통합 산출물을 먼저 구성하세요.</p>
+          <p className="mt-2 text-sm font-black text-fg">{t("productionHub.revisionWorkspace.emptyDeliverables", "연결할 제작 산출물이 없어요")}</p>
+          <p className="mt-1 text-xs text-fg-2">회차 작업 보드에서 대본, 콘티, 작화, 통합 산출물을 먼저 구성하세요.</p>
         </div>
       ) : null}
     </section>

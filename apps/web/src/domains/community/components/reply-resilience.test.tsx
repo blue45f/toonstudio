@@ -58,7 +58,7 @@ for (const mode of ["fan", "review"] as const) {
       mocks.fetch.mockRejectedValueOnce(new Error("network unavailable"));
       fireEvent.change(screen.getByRole("textbox", { name: inputLabel }), { target: { value: "보존할 입력" } });
       fireEvent.click(screen.getByRole("button", { name: "등록" }));
-      expect((await screen.findByRole("alert")).textContent).toContain("입력 내용은 유지됩니다");
+      expect((await screen.findByRole("alert")).textContent).toContain("입력 내용은 유지돼요");
       expect((screen.getByRole("textbox", { name: inputLabel }) as HTMLTextAreaElement).value).toBe("보존할 입력");
       mocks.fetch.mockResolvedValueOnce(Response.json(reply));
       fireEvent.click(screen.getByRole("button", { name: "등록" }));

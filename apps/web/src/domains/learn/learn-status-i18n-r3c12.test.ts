@@ -93,7 +93,7 @@ describe("learn status i18n r3c12", () => {
         placeholders(blocks.en[key] ?? ""),
       );
     }
-    expect(blocks.ko["learn.status.content.lessonsEmpty"]).toBe("일치하는 강좌가 없습니다.");
+    expect(blocks.ko["learn.status.content.lessonsEmpty"]).toBe("일치하는 강좌가 없어요.");
     expect(blocks.ko["learn.status.resources.searching"]).toBe("검색 중…");
     expect(blocks.ko["learn.status.records.empty"]).toBe("아직 기록된 학습이 없어요");
   });

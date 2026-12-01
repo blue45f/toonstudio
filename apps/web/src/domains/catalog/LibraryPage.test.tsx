@@ -115,11 +115,11 @@ describe("콘텐츠 우선 개인 서재", () => {
   it("로그인·로그아웃 뒤에도 계정과 브라우저 저장 범위를 구분한다", () => {
     mocks.userId = "member";
     const view = renderPage();
-    expect(screen.getByText("서재·평가·컬렉션은 계정에 동기화됩니다. 감상 일기와 이 기기 관찰 이력은 현재 브라우저에 저장됩니다.")).toBeTruthy();
+    expect(screen.getByText("서재·평가·컬렉션은 계정에 동기화돼요. 감상 일기와 이 기기 관찰 이력은 현재 브라우저에 저장돼요.")).toBeTruthy();
     mocks.userId = null;
     view.rerender(<MemoryRouter><LibraryPage /></MemoryRouter>);
     expect(screen.getByText(/비로그인 상태에서는/)).toBeTruthy();
-    expect(screen.queryByText(/^서재·평가·컬렉션은 계정에 동기화됩니다/)).toBeNull();
+    expect(screen.queryByText(/^서재·평가·컬렉션은 계정에 동기화돼요/)).toBeNull();
   });
 
   it.each(["shelf", "rated", "diary", "alerts", "taste", "collections"])("%s 쿼리와 감상 일기 연결을 기존 LibraryView에 그대로 전달한다", (tab) => {

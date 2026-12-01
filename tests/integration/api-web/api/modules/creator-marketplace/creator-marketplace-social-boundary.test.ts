@@ -62,7 +62,7 @@ describe("creator marketplace social boundaries", () => {
       "Studio에서 설치를 완료한 뒤 평가할 수 있습니다.",
     );
     expect(reviews).toContain("Studio 설치 확인 완료");
-    expect(reviews).toContain("계정 보관함 확인");
+    expect(reviews).toContain("계정 소장 확인");
   });
 
   it("keeps public reads viewer-aware but uncached and gates every mutation", () => {

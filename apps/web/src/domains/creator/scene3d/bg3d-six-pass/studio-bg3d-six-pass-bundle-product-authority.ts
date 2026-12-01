@@ -17,7 +17,7 @@ export function acquireStudioBg3dSixPassBundleProductAuthority(): Promise<Studio
     const manager = navigatorValue?.storage as StudioOpfsStorageManagerLike | undefined;
     const locks = navigatorValue?.locks;
     if (!locks || !manager || typeof manager.getDirectory !== "function") {
-      throw new Error("6패스 묶음을 안전하게 보관하려면 OPFS와 Web Locks가 필요합니다.");
+      throw new Error("6패스 묶음을 안전하게 보관하려면 OPFS와 Web Locks가 필요해요.");
     }
     const estimate = typeof manager.estimate === "function" ? manager.estimate.bind(manager) : null;
     const store = createStudioOpfsAssetStore({
@@ -34,10 +34,10 @@ export function acquireStudioBg3dSixPassBundleProductAuthority(): Promise<Studio
 
 export async function runStudioBg3dSixPassBundleMutationExclusive<T>(scope: string, task: () => Promise<T>): Promise<T> {
   if (!scope || scope.trim() !== scope || scope.length > 512 || /\p{Cc}/u.test(scope)) {
-    throw new Error("6패스 묶음의 문서 범위가 올바르지 않습니다.");
+    throw new Error("6패스 묶음의 문서 범위가 올바르지 않아요.");
   }
   const navigatorValue = globalThis.navigator as Navigator & { readonly locks?: BundleLocks };
-  if (!navigatorValue?.locks) throw new Error("6패스 묶음 문서 전이에 Web Locks가 필요합니다.");
+  if (!navigatorValue?.locks) throw new Error("6패스 묶음 문서 전이에 Web Locks가 필요해요.");
   return navigatorValue.locks.request(`toonstudio-bg3d-sixpass-bundles-v1:document:${encodeURIComponent(scope)}`,
     { mode: "exclusive" }, task);
 }

@@ -107,7 +107,7 @@ export function StudioQuickStart({ locale, presentation = "section" }: {
     } catch {
       starting.current = false;
       setBusyId(null);
-      setError(copy("이 브라우저에서 새 작업을 저장하지 못했어요. 저장 공간과 브라우저 설정을 확인한 뒤 다시 시도해 주세요. 기존 작업은 변경하지 않았습니다.", "This browser could not save a new project. Check available storage and browser settings, then retry. Existing work was not changed."));
+      setError(copy("이 브라우저에서 새 작업을 저장하지 못했어요. 저장 공간과 브라우저 설정을 확인한 뒤 다시 시도해 주세요. 기존 작업은 변경하지 않았어요.", "This browser could not save a new project. Check available storage and browser settings, then retry. Existing work was not changed."));
     }
   }
 
@@ -141,7 +141,7 @@ export function StudioQuickStart({ locale, presentation = "section" }: {
             </p>
             <h2>{copy("바로 그리기", "Draw right away")}</h2>
             <p className="create-start-choice-description">
-              {copy("빈 캔버스에서 첫 선부터 자유롭게 시작합니다", "Start sketching freely on a blank canvas")}
+              {copy("빈 캔버스에서 첫 선부터 자유롭게 시작해요", "Start sketching freely on a blank canvas")}
             </p>
           </div>
           <div>
@@ -193,7 +193,7 @@ export function StudioQuickStart({ locale, presentation = "section" }: {
             {copy("바로 시작하기", "Start right away")}
           </h2>
           <p className="mt-2 max-w-xl text-sm leading-6 text-fg-2">
-            {translateBilingualValueForLocale(locale, "domains.creator.studio.shell.StudioQuickStart", "웹툰은 컷·말풍선 중심 작업공간으로, 그림은 브러시·레이어 중심 작업공간으로 바로 엽니다.", "Webtoons open panel-and-balloon first; drawings open brush-and-layer first.")}
+            {translateBilingualValueForLocale(locale, "domains.creator.studio.shell.StudioQuickStart", "웹툰은 컷·말풍선 중심 작업공간으로, 그림은 브러시·레이어 중심 작업공간으로 바로 열어요.", "Webtoons open panel-and-balloon first; drawings open brush-and-layer first.")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">

@@ -26,7 +26,7 @@ export const ENGINEERING_MAP_OPEN_SOURCE: EngineeringMap = {
   diagram: {
     id: "open-source-stack-diagram",
     kind: "layers",
-    title: { ko: "오픈소스 스택 한눈에", en: "The open-source stack at a glance" },
+    title: { ko: "한 장으로 보는 오픈소스 스택", en: "The open-source stack at a glance" },
     caption: {
       ko: "여러 층의 오픈소스 위에 서 있고, 무거운 것은 필요할 때만 불러오며 버전과 해시로 고정합니다.",
       en: "The service stands on layers of open source; heavy parts load only when needed and are pinned by version and hash.",

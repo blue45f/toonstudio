@@ -32,12 +32,12 @@ function resolveProducerError(
 }
 
 registerI18nLocaleEntries("ko", {
-  "studio.producerError.vrmProportion.missingRequiredBone": "VRM 필수 본 {boneName} 이(가) 스냅샷에 없습니다.",
-  "studio.producerError.vrmProportion.unknownBone": "휴머노이드 허용 목록 밖의 본입니다.",
-  "studio.producerError.vrmProportion.missingBone": "스냅샷에 없는 본에 대한 연산입니다.",
-  "studio.producerError.vrmProportion.nonFinite": "유한하지 않은 수치입니다.",
-  "studio.producerError.vrmProportion.nonPositiveScale": "스케일은 0보다 커야 합니다.",
-  "studio.producerError.vrmProportion.scaledAncestorOfTranslatedBone": "{ancestorBoneName} 에 균등 스케일이 걸린 상태에서 {boneName} 을(를) 이동합니다.",
+  "studio.producerError.vrmProportion.missingRequiredBone": "VRM 필수 본 {boneName} 이(가) 스냅샷에 없어요.",
+  "studio.producerError.vrmProportion.unknownBone": "휴머노이드 허용 목록 밖의 본이에요.",
+  "studio.producerError.vrmProportion.missingBone": "스냅샷에 없는 본을 다루는 연산이에요.",
+  "studio.producerError.vrmProportion.nonFinite": "유한하지 않은 수치예요.",
+  "studio.producerError.vrmProportion.nonPositiveScale": "스케일은 0보다 커야 해요.",
+  "studio.producerError.vrmProportion.scaledAncestorOfTranslatedBone": "{ancestorBoneName} 에 균등 스케일이 걸린 상태에서 {boneName} 을(를) 이동해요.",
   "studio.producerError.vrmProportion.targetCountMismatch": "The resolved target set does not match the captured rig.",
   "studio.producerError.vrmProportion.unsafeTargetTransform": "The resolved proportion targets contain an unsafe transform.",
 });
@@ -66,12 +66,12 @@ const VRM_PROPORTION_ERROR_KEYS: Readonly<Record<StudioVrmProportionDetailCode, 
 
 /** 코드별 ko 원문 템플릿 — 미등록 로케일·미해석 시 폴백이며 이관 전 원문과 동일하다. rig 폴백 2종은 원문이 영문이다. */
 const VRM_PROPORTION_ERROR_KO: Readonly<Record<StudioVrmProportionDetailCode, string>> = {
-  "missing-required-bone": "VRM 필수 본 {boneName} 이(가) 스냅샷에 없습니다.",
-  "unknown-bone": "휴머노이드 허용 목록 밖의 본입니다.",
-  "missing-bone": "스냅샷에 없는 본에 대한 연산입니다.",
-  "non-finite": "유한하지 않은 수치입니다.",
-  "non-positive-scale": "스케일은 0보다 커야 합니다.",
-  "scaled-ancestor-of-translated-bone": "{ancestorBoneName} 에 균등 스케일이 걸린 상태에서 {boneName} 을(를) 이동합니다.",
+  "missing-required-bone": "VRM 필수 본 {boneName} 이(가) 스냅샷에 없어요.",
+  "unknown-bone": "휴머노이드 허용 목록 밖의 본이에요.",
+  "missing-bone": "스냅샷에 없는 본을 다루는 연산이에요.",
+  "non-finite": "유한하지 않은 수치예요.",
+  "non-positive-scale": "스케일은 0보다 커야 해요.",
+  "scaled-ancestor-of-translated-bone": "{ancestorBoneName} 에 균등 스케일이 걸린 상태에서 {boneName} 을(를) 이동해요.",
   targetCountMismatch: "The resolved target set does not match the captured rig.",
   unsafeTargetTransform: "The resolved proportion targets contain an unsafe transform.",
 };

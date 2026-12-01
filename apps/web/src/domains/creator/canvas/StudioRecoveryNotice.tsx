@@ -98,7 +98,7 @@ export function StudioRecoveryNotice({ blockedReason, autoRestore, onRestore, on
           <div className="min-w-0">
             <h2 id={titleId} className="font-bold">{t("studio.brushCanvasStatus.canvas.recoveryLoadingHeading", "마지막 작업을 이어 여는 중이에요")}</h2>
             <p className="mt-1 leading-relaxed text-fg-2">
-              {bt("안전하게 저장된 같은 그림이면 묻지 않고 자동으로 이어서 엽니다.", "The same drawing reopens automatically once its saved copy is verified.")}
+              {bt("안전하게 저장된 같은 그림이면 묻지 않고 자동으로 이어서 열어요.", "The same drawing reopens automatically once its saved copy is verified.")}
             </p>
           </div>
         </div>
@@ -116,8 +116,8 @@ export function StudioRecoveryNotice({ blockedReason, autoRestore, onRestore, on
   const manualRestoreRequired = blockedReason === null && !autoRestore;
   const fallbackDescription = error
     ?? (manualRestoreRequired
-      ? bt("이 탭이 저장을 맡는지 확인하지 못해 자동으로 열지 않았어요. 현재 그림은 그대로 유지됩니다.", "The drawing is unchanged. This tab could not confirm it can save, so recovery needs your confirmation.")
-      : bt("자동 복원이 끝나지 않았어요. 현재 그림은 바꾸지 않았습니다. 다시 이어 열거나 새 그림을 시작할 수 있어요.", "Your current drawing is unchanged. Retry recovery or start a new drawing."));
+      ? bt("이 탭이 저장을 맡는지 확인하지 못해 자동으로 열지 않았어요. 현재 그림은 그대로 유지돼요.", "The drawing is unchanged. This tab could not confirm it can save, so recovery needs your confirmation.")
+      : bt("자동 복원이 끝나지 않았어요. 현재 그림은 바꾸지 않았어요. 다시 이어 열거나 새 그림을 시작할 수 있어요.", "Your current drawing is unchanged. Retry recovery or start a new drawing."));
   const description = blockedDescription ?? fallbackDescription;
   const canCompact = blockedReason === "revision-mismatch";
   const isCompact = canCompact && compact;
@@ -176,7 +176,7 @@ export function StudioRecoveryNotice({ blockedReason, autoRestore, onRestore, on
       </div>
       {!isCompact && <>
         <p className="mt-2 text-[0.7rem] leading-relaxed text-fg-3">
-          {bt("새 탭에서 시작합니다. 현재 그림과 남겨 둔 작업은 유지돼요.", "The new tab opens a blank drawing. Both existing drawings stay here.")}
+          {bt("새 탭에서 시작해요. 현재 그림과 남겨 둔 작업은 유지돼요.", "The new tab opens a blank drawing. Both existing drawings stay here.")}
         </p>
         <button
           type="button"
@@ -191,7 +191,7 @@ export function StudioRecoveryNotice({ blockedReason, autoRestore, onRestore, on
         {expanded && (
           <div id={detailsId} className="mt-1 border-t border-line pt-2">
             <p className="leading-relaxed text-fg-2">
-              {bt("현재 그림은 ‘파일 → 저장 기록’에 먼저 보관합니다. 실패하면 이어 열지 않아요.", "A copy of the current drawing is saved in File → Save history before recovery starts.")}
+              {bt("현재 그림은 ‘파일 → 저장 기록’에 먼저 보관해요. 실패하면 이어 열지 않아요.", "A copy of the current drawing is saved in File → Save history before recovery starts.")}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
               {!blockedReason && (

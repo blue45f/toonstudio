@@ -109,13 +109,13 @@ export function buildEpisodeEscrowSettlement(params: {
 
   let holdReason: string | null = null;
   if (!offer.eligible) {
-    holdReason = offer.rejectionReason ?? "라이선스 제안서가 발급 불가 상태입니다.";
+    holdReason = offer.rejectionReason ?? "라이선스 제안서가 발급 불가 상태예요.";
   } else if (!deliveryPackage.commercialReady) {
-    holdReason = "납품 패키지가 상업 연재 클린 검증을 통과하지 못했습니다.";
+    holdReason = "납품 패키지가 상업 연재 클린 검증을 통과하지 못했어요.";
   } else if (packageReceiptHash !== offer.receiptIntegrityHash) {
-    holdReason = "납품 패키지와 라이선스 제안서의 Rights BOM 해시가 일치하지 않습니다.";
+    holdReason = "납품 패키지와 라이선스 제안서의 Rights BOM 해시가 일치하지 않아요.";
   } else if (!Number.isInteger(platformFeeBps) || platformFeeBps < 0 || platformFeeBps > 5000) {
-    holdReason = "플랫폼 수수료율(bps)이 유효 범위(0~5000)를 벗어났습니다.";
+    holdReason = "플랫폼 수수료율(bps)이 유효 범위(0~5000)를 벗어났어요.";
   }
 
   const status: EscrowSettlementStatus = holdReason === null ? "ready-for-release" : "held";

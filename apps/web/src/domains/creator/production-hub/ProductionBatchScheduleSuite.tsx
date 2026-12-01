@@ -147,7 +147,7 @@ export function ProductionBatchScheduleSuite() {
           placement: null,
         },
       ]);
-      setStatusMessage(`일반 회차 ${nextNum}화를 추가했습니다.`);
+      setStatusMessage(`일반 회차 ${nextNum}화를 추가했어요.`);
       return;
     }
 
@@ -165,13 +165,13 @@ export function ProductionBatchScheduleSuite() {
       },
     ]);
     setStatusMessage(
-      `특별 회차 '${specialTitle}'을(를) 기준 회차 ${specialPlacement === "before" ? "앞" : "뒤"}에 배치했습니다.`,
+      `특별 회차 '${specialTitle}'을(를) 기준 회차 ${specialPlacement === "before" ? "앞" : "뒤"}에 배치했어요.`,
     );
   };
 
   const handleAddBatchEpisodes = () => {
     if (batchPreview.createdNumbers.length === 0) {
-      setStatusMessage("선택한 범위의 모든 일반 회차 번호가 이미 존재하여 건너뛰었습니다.");
+      setStatusMessage("선택한 범위의 모든 일반 회차 번호가 이미 존재하여 건너뛰었어요.");
       return;
     }
     const createdEntries: ManagedEpisodeEntry[] = batchPreview.createdNumbers.map((num) => ({
@@ -195,8 +195,8 @@ export function ProductionBatchScheduleSuite() {
     setEpisodes((prev) => deleteEpisodeWithOptionalPull(prev, episodeId, pullSubsequentOnDelete));
     setStatusMessage(
       pullSubsequentOnDelete
-        ? "회차를 삭제하고 뒤이은 일반 회차 번호를 -1씩 앞당겼습니다."
-        : "회차를 번호 변경 없이 삭제했습니다.",
+        ? "회차를 삭제하고 뒤이은 일반 회차 번호를 -1씩 앞당겼어요."
+        : "회차를 번호 변경 없이 삭제했어요.",
     );
   };
 
@@ -228,8 +228,8 @@ export function ProductionBatchScheduleSuite() {
     );
     setStatusMessage(
       cascadeMode === "cascade"
-        ? `선택한 데드라인 및 후속 회차 동일 공정 데드라인을 ${deltaDays > 0 ? `+${deltaDays}` : deltaDays}일 연쇄 이동했습니다.`
-        : `선택한 데드라인 1건만 ${deltaDays > 0 ? `+${deltaDays}` : deltaDays}일 이동했습니다.`,
+        ? `선택한 데드라인 및 후속 회차 동일 공정 데드라인을 ${deltaDays > 0 ? `+${deltaDays}` : deltaDays}일 연쇄 이동했어요.`
+        : `선택한 데드라인 1건만 ${deltaDays > 0 ? `+${deltaDays}` : deltaDays}일 이동했어요.`,
     );
   };
 
@@ -240,12 +240,12 @@ export function ProductionBatchScheduleSuite() {
       processKeys: new Set(["coloring"]),
     });
     setDeadlines(result.remaining);
-    setStatusMessage(`채색·음영 공정 데드라인 ${result.deletedCount}건을 일괄 삭제했습니다.`);
+    setStatusMessage(`채색·음영 공정 데드라인 ${result.deletedCount}건을 일괄 삭제했어요.`);
   };
 
   return (
     <section
-      aria-label="에피소드 복수 생성·특별편·회차 당기기 삭제·데드라인 일괄 관리"
+      aria-label="에피소드 복수 생성, 특별편, 회차 당기기 삭제, 데드라인 일괄 관리"
       data-testid="production-batch-schedule-suite"
       style={{
         display: "grid",
@@ -262,7 +262,7 @@ export function ProductionBatchScheduleSuite() {
             에피소드 단일(일반/특별편)·복수 추가 &amp; 데드라인 일괄 생성·연쇄 이동
           </strong>
           <p style={{ margin: "0.15rem 0 0", fontSize: "0.78rem", color: "#475569" }}>
-            중복 회차 번호 자동 건너뛰기, 삭제 시 기존 회차 당기기(-1), 주말·특별편 제외 데드라인 일괄 주기를 지원합니다.
+            중복 회차 번호 자동 건너뛰기, 삭제 시 기존 회차 당기기(-1), 주말·특별편 제외 데드라인 일괄 주기를 지원해요.
           </p>
         </div>
 
@@ -305,7 +305,7 @@ export function ProductionBatchScheduleSuite() {
             style={{ fontSize: "0.75rem", padding: "0.2rem 0.4rem" }}
           >
             <option value="normal">일반 회차 (마지막 번호 +1)</option>
-            <option value="special">특별 회차 (외전·휴재공지 — 번호 미부여)</option>
+            <option value="special">특별 회차 (외전·휴재공지: 번호 미부여)</option>
           </select>
 
           <input

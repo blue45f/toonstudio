@@ -55,7 +55,7 @@ export async function buildStudioBg3dTiledShotArtifacts(
     STUDIO_BG3D_SHOT_BATCH_MAX_TOTAL_BYTES
   )
     throw new RangeError(
-      "컷 PNG 합계가 브라우저 배치 메모리 예산을 벗어났습니다.",
+      "컷 PNG 합계가 브라우저 배치 메모리 예산을 벗어났어요.",
     );
   const artifacts: StudioBg3dShotArtifactPipelineResult = {
     artifactBytes,

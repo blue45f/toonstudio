@@ -443,7 +443,7 @@ export function StudioConsistencyAssetStrip({
 
           {importMatches.length === 0 ? (
             <p className="text-xs text-fg-3">
-              이름이 일치하며 채울 수 있는 슬롯이 없습니다. 슬롯 이름을 맞추거나 덮어쓰기 옵션을 확인해 주세요.
+              이름이 일치하며 채울 수 있는 슬롯이 없어요. 슬롯 이름을 맞추거나 덮어쓰기 옵션을 확인해 주세요.
             </p>
           ) : (
             <ul className="flex flex-wrap gap-1.5" aria-label="이름 일치 미리보기">

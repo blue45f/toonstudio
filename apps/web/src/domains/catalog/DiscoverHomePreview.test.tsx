@@ -147,7 +147,7 @@ describe("홈 발견 미리보기", () => {
   });
 
   it("불러오기에 실패하면 오류와 빈 구간을 남기지 않는다", () => {
-    mockResource({ data: null, error: "추천 작품을 불러오지 못했습니다." });
+    mockResource({ data: null, error: "추천 작품을 불러오지 못했어요." });
     const { container } = renderPreview();
     expect(container.firstChild).toBeNull();
   });

@@ -87,7 +87,7 @@ describe("StudioFinishQualityView", () => {
     fireEvent.change(screen.getByLabelText("심각도 필터"), {
       target: { value: "error" },
     });
-    expect(screen.getByText("현재 필터에 맞는 문제가 없습니다")).toBeTruthy();
+    expect(screen.getByText("현재 필터에 맞는 문제가 없어요")).toBeTruthy();
 
     fireEvent.change(screen.getByPlaceholderText("문제·코드·페이지 검색"), {
       target: { value: "" },

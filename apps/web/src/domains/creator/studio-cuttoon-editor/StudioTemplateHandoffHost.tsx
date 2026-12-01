@@ -36,7 +36,7 @@ function appliedStoryBeats(templateId: string) {
         sceneId: "scene:template:four-panel",
         order: 0,
         kind: "setup" as const,
-        summary: "상황과 인물을 빠르게 소개합니다.",
+        summary: "상황과 인물을 빠르게 소개해요.",
         dialogue: "",
         characterIds: ["character:lead"],
         locationId: "location:opening",
@@ -46,7 +46,7 @@ function appliedStoryBeats(templateId: string) {
         sceneId: "scene:template:four-panel",
         order: 1,
         kind: "action" as const,
-        summary: "문제가 커지거나 기대를 만듭니다.",
+        summary: "문제가 커지거나 기대를 만들어요.",
         dialogue: "",
         characterIds: ["character:lead"],
         locationId: "location:opening",
@@ -56,7 +56,7 @@ function appliedStoryBeats(templateId: string) {
         sceneId: "scene:template:four-panel",
         order: 2,
         kind: "reveal" as const,
-        summary: "예상하지 못한 정보나 반전을 보여 줍니다.",
+        summary: "예상하지 못한 정보나 반전을 보여 줘요.",
         dialogue: "",
         characterIds: ["character:lead"],
         locationId: "location:opening",
@@ -66,7 +66,7 @@ function appliedStoryBeats(templateId: string) {
         sceneId: "scene:template:four-panel",
         order: 3,
         kind: "reaction" as const,
-        summary: "마지막 반응이나 결론으로 마무리합니다.",
+        summary: "마지막 반응이나 결론으로 마무리해요.",
         dialogue: "",
         characterIds: ["character:lead"],
         locationId: "location:opening",
@@ -173,7 +173,7 @@ export function StudioTemplateHandoffHost() {
           </p>
           <p className="mt-1 text-sm font-bold text-fg">{appliedTitle}</p>
           <p className="mt-1 text-xs leading-5 text-fg-3">
-            새 문서에 기본 구조와 편집 가능한 항목을 준비했습니다. 이미지와 외부 에셋은 사용 전에 권리를 다시 확인합니다.
+            새 문서에 기본 구조와 편집 가능한 항목을 준비했어요. 이미지와 외부 소재는 쓰기 전에 권리를 다시 확인해 주세요.
           </p>
         </div>
         <button

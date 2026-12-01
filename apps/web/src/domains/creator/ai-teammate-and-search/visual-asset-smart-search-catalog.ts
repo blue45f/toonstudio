@@ -90,49 +90,49 @@ export const SKETCH_STROKE_HINTS: readonly SketchStrokeHintOption[] = [
   {
     id: "arc",
     label: "곡선 아크",
-    shortHint: "꽃잎·검기·빛 궤적",
+    shortHint: "꽃잎, 검기, 빛 궤적",
     svgPath: "M4 18 C 8 6, 16 6, 20 14",
   },
   {
     id: "burst",
     label: "방사 폭발",
-    shortHint: "속도선·집중선·임팩트",
+    shortHint: "속도선, 집중선, 임팩트",
     svgPath:
       "M12 12 L4 5 M12 12 L20 5 M12 12 L3 13 M12 12 L21 13 M12 12 L6 20 M12 12 L18 20",
   },
   {
     id: "grid",
     label: "격자·톤",
-    shortHint: "창문·빌딩·하프톤",
+    shortHint: "창문, 빌딩, 하프톤",
     svgPath: "M4 8 H20 M4 16 H20 M8 4 V20 M16 4 V20",
   },
   {
     id: "vertical",
     label: "수직 라인",
-    shortHint: "빗줄기·전봇대·난간",
+    shortHint: "빗줄기, 전봇대, 난간",
     svgPath: "M6 4 V20 M12 3 V21 M18 5 V19",
   },
   {
     id: "perspective",
     label: "원근 투시",
-    shortHint: "복도·옥상·소실점",
+    shortHint: "복도, 옥상, 소실점",
     svgPath: "M12 6 L3 20 M12 6 L21 20 M12 6 L8 20 M12 6 L16 20 M5 16 H19",
   },
   {
     id: "silhouette",
     label: "실루엣",
-    shortHint: "군중·나뭇잎·그림자",
+    shortHint: "군중, 나뭇잎, 그림자",
     svgPath:
       "M5 19 C 5 13, 9 11, 12 11 C 15 11, 19 13, 19 19 Z M12 5 A 2.5 2.5 0 1 0 12 10 A 2.5 2.5 0 1 0 12 5",
   },
 ];
 
 export const PALETTE_MOOD_OPTIONS: readonly PaletteMoodOption[] = [
-  { id: "warm-sunset", label: "따뜻한 노을", shortHint: "방과후·석양·역광" },
-  { id: "cool-night", label: "쿨 나이트", shortHint: "비 오는 밤·야경·고백" },
-  { id: "pastel-romance", label: "파스텔 로맨스", shortHint: "설렘·꽃잎·로판" },
-  { id: "noir-ink", label: "느와르 잉크", shortHint: "액션·먹선·스릴러" },
-  { id: "botanical-day", label: "보태니컬 낮", shortHint: "온실·숲·청량한 햇살" },
+  { id: "warm-sunset", label: "따뜻한 노을", shortHint: "방과후, 석양, 역광" },
+  { id: "cool-night", label: "쿨 나이트", shortHint: "비 오는 밤, 야경, 고백" },
+  { id: "pastel-romance", label: "파스텔 로맨스", shortHint: "설렘, 꽃잎, 로판" },
+  { id: "noir-ink", label: "느와르 잉크", shortHint: "액션, 먹선, 스릴러" },
+  { id: "botanical-day", label: "보태니컬 낮", shortHint: "온실, 숲, 청량한 햇살" },
 ];
 
 export const CAMERA_ANGLE_OPTIONS: readonly CameraAngleOption[] = [
@@ -470,7 +470,7 @@ export const SMART_STUDIO_ASSET_CATALOG: readonly StudioSmartAssetItem[] = [
     category: "prop",
     categoryLabel: "소품·실루엣",
     spritePath: "/assets/studio/vibrant-sprites/emblem-market.webp",
-    summary: "야간 골목 네온 간판 스캔 에셋 — 최종 출고 시 크레딧 저작자 표기 의무 포함",
+    summary: "야간 골목 네온 간판 스캔 소재 — 최종 출고 시 크레딧 저작자 표기 의무 포함",
     semanticTags: ["비", "밤", "네온", "간판", "골목", "야경", "옥상"],
     emotionTags: ["고독", "불안", "느와르"],
     sketchStrokeHints: ["vertical", "grid"],

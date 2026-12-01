@@ -23,7 +23,7 @@ describe("StudioQuickShapeGuide", () => {
     ).toBeTruthy();
     expect(
       screen.getByRole("img", {
-        name: "퀵쉐이프 동작 데모: 삐뚤빼뚤한 타원이 홀드 후 반듯한 타원으로 보정됩니다",
+        name: "퀵쉐이프 동작 데모: 삐뚤빼뚤한 타원이 홀드 후 반듯한 타원으로 보정돼요",
       }),
     ).toBeTruthy();
   });
@@ -49,13 +49,13 @@ describe("StudioQuickShapeGuide", () => {
     const toggle = screen.getByRole("button", { name: /완벽 도형/ });
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
     expect(
-      screen.getByText("두 번째 손가락을 대면 완벽한 원·정사각형·정삼각형이 됩니다"),
+      screen.getByText("두 번째 손가락을 대면 완벽한 원, 정사각형, 정삼각형이 돼요"),
     ).toBeTruthy();
 
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
     expect(
-      screen.getByText("두 번째 손가락을 댄 상태 — 완벽한 원이 됩니다"),
+      screen.getByText("두 번째 손가락을 대고 있으면 완벽한 원이 돼요"),
     ).toBeTruthy();
   });
 
@@ -71,11 +71,11 @@ describe("StudioQuickShapeGuide", () => {
 
   it("3단계 안내와 주의 문구를 렌더링한다", () => {
     render(<StudioQuickShapeGuide />);
-    expect(screen.getByText("대충 그립니다")).toBeTruthy();
+    expect(screen.getByText("대충 그려요")).toBeTruthy();
     expect(screen.getByText("펜을 떼지 말고 0.5초 유지")).toBeTruthy();
     expect(screen.getByText("반듯한 도형으로 보정")).toBeTruthy();
     expect(
-      screen.getByText("애매하면 원본을 그대로 둡니다. 직선은 15° 단위로 스냅됩니다."),
+      screen.getByText("애매하면 원본을 그대로 둬요. 직선은 15° 단위로 스냅돼요."),
     ).toBeTruthy();
   });
 

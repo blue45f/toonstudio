@@ -148,7 +148,7 @@ function PublishCenterSession() {
       setResult(response);
       if (currentLocationKey.current === requestedLocationKey) goToStep("files");
     } catch (reason) {
-      const failure = await getApiErrorMessage(reason, integrationsStatusText("integrations.status.publish.packageFailed", "게시 정보 파일을 만들지 못했습니다."));
+      const failure = await getApiErrorMessage(reason, integrationsStatusText("integrations.status.publish.packageFailed", "게시 정보 파일을 만들지 못했어요."));
       if (alive.current) {
         setMessage(failure);
         if (currentLocationKey.current === requestedLocationKey) { pendingFocus.current = { id: "publish-preparation-error", search: location.search }; setFocusNonce((current) => current + 1); }
@@ -170,7 +170,7 @@ function PublishCenterSession() {
       setFeedResult(response);
       if (currentLocationKey.current === requestedLocationKey) goToStep("files");
     } catch (reason) {
-      const failure = await getApiErrorMessage(reason, integrationsStatusText("integrations.status.publish.feedPreviewFailed", "피드 미리보기를 만들지 못했습니다."));
+      const failure = await getApiErrorMessage(reason, integrationsStatusText("integrations.status.publish.feedPreviewFailed", "피드 미리보기를 만들지 못했어요."));
       if (alive.current) {
         setMessage(failure);
         if (currentLocationKey.current === requestedLocationKey) { pendingFocus.current = { id: "publish-preparation-error", search: location.search }; setFocusNonce((current) => current + 1); }

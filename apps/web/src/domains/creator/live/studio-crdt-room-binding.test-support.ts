@@ -181,7 +181,7 @@ export class DurableMemoryOutbox extends MemoryOutbox {
   getStatus() {
     return {
       state: "durable" as const,
-      message: "테스트 브라우저 복구 저장소가 정상입니다.",
+      message: "테스트 브라우저 복구 저장소가 정상이에요.",
     };
   }
 }

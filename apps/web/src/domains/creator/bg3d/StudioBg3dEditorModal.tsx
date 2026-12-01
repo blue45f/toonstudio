@@ -286,7 +286,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
     : translateCurrentStaticSourceText(
         "domains.creator.bg3d.StudioBg3dEditorModal",
         "ko",
-        "계층·재질·물리·렌더 출력을 정밀하게 편집합니다.",
+        "계층, 재질, 물리, 렌더 출력을 정밀하게 편집해요.",
       );
 
   return (
@@ -439,7 +439,7 @@ export function StudioBg3dEditorModal({ h }: StudioBg3dEditorModalProps) {
                 ? translateCurrentStaticSourceText(
                     "domains.creator.bg3d.StudioBg3dEditorModal",
                     "ko",
-                    "진행 중인 작업이 끝난 뒤 닫을 수 있습니다",
+                    "진행 중인 작업이 끝난 뒤 닫을 수 있어요",
                   )
                 : webXrSessionState.status !== "idle" && webXrSessionState.status !== "error"
                   ? translateCurrentStaticSourceText(

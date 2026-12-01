@@ -237,7 +237,7 @@ export function MmorpgRecruitmentPlazaPanel({
     setActivePartyId(created.partyId);
     setActiveSlotId(slotId);
     setNewPartyTitle("");
-    setNotice(`새 파티 [${clean}]를 광장에 등록했습니다.`);
+    setNotice(`새 파티 [${clean}]를 광장에 등록했어요.`);
     void studioEcosystemClient
       .createPlazaParty({
         title: clean,
@@ -262,7 +262,7 @@ export function MmorpgRecruitmentPlazaPanel({
     );
     setHandoffReviewPath(defaultHandoffPath);
     onInviteMatchedAvatar?.(party.partyId, activeSlot.slotId, avatarId);
-    setNotice(`${nickname} 님을 [${getDetailedWebtoonRole(activeSlot.roleCode).labelKo}] 슬롯에 실시간 매칭했습니다.`);
+    setNotice(`${nickname} 님을 [${getDetailedWebtoonRole(activeSlot.roleCode).labelKo}] 슬롯에 실시간 매칭했어요.`);
     void studioEcosystemClient
       .assignPlazaSlot(party.partyId, activeSlot.slotId, avatarId)
       .then((res) => {

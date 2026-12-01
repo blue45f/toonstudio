@@ -149,7 +149,7 @@ describe("P2-18 GLB 단위·축 진단 및 3D 배치 HUD", () => {
     const group = screen.getByRole("group", { name: "한국 현대 원룸·아파트 거실 배치" });
     expect(group.getAttribute("aria-describedby")).toBe(screen.getByText("표면 ·", { exact: false }).id);
     expect(screen.queryByText("kr_modern_apartment_living 배치")).toBeNull();
-    expect(screen.getByText("클릭 확정 · Shift 축 고정 · [ ] 15° 회전").className).toContain("pointer-coarse:hidden");
+    expect(screen.getByText("클릭해서 놓고, Shift로 축을 고정하고, [ ]로 15°씩 돌려요").className).toContain("pointer-coarse:hidden");
     expect(screen.getByText("장면을 탭해 배치 · 버튼으로 15° 회전").className).toContain("hidden pointer-coarse:inline");
 
     view.rerender(<StudioBg3dPlacementPreviewBar {...controls}

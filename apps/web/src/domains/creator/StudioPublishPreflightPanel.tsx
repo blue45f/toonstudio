@@ -694,7 +694,7 @@ export function StudioPublishPreflightPanel({
             <p className="mt-4 rounded-xl border border-line bg-card/50 px-3 py-4 text-center text-xs text-fg-3 break-keep">
               {r3c07StatusText(
                 "studio.panelStatus.r3c07.publishPreflight.noIssues",
-                "발견된 문제가 없습니다. 실제 업로드 직전에는 목적지의 최신 공지와 규격도 다시 확인하세요.",
+                "발견된 문제가 없어요. 실제 업로드 직전에는 목적지의 최신 공지와 규격도 다시 확인하세요.",
               )}
             </p>
           ) : issues.length === 0 ? (

@@ -14,15 +14,15 @@ export interface StudioBg3dMaterialBackendRequest {
 }
 export function resolveStudioBg3dMaterialBackend(request: StudioBg3dMaterialBackendRequest = {}): StudioBg3dMaterialBackend {
   const declared = request.materialBackend;
-  if (declared !== undefined && declared !== "webgl" && declared !== "webgpu") throw new Error("3D 재질의 요청 backend가 올바르지 않습니다.");
+  if (declared !== undefined && declared !== "webgl" && declared !== "webgpu") throw new Error("3D 재질의 요청 backend가 올바르지 않아요.");
   const renderer = request.renderer;
   if (renderer === null || renderer === undefined) return declared ?? "webgl";
-  if (typeof renderer !== "object") throw new Error("3D 재질을 표시할 renderer backend를 명확하게 확인할 수 없습니다.");
+  if (typeof renderer !== "object") throw new Error("3D 재질을 표시할 renderer backend를 명확하게 확인할 수 없어요.");
   const webgl = "isWebGLRenderer" in renderer && renderer.isWebGLRenderer === true;
   const webgpu = "isWebGPURenderer" in renderer && renderer.isWebGPURenderer === true;
-  if (webgl === webgpu) throw new Error("3D 재질을 표시할 renderer backend를 명확하게 확인할 수 없습니다.");
+  if (webgl === webgpu) throw new Error("3D 재질을 표시할 renderer backend를 명확하게 확인할 수 없어요.");
   const actual = webgpu ? "webgpu" : "webgl";
-  if (declared !== undefined && declared !== actual) throw new Error("3D 재질의 요청 backend와 실제 renderer가 다릅니다.");
+  if (declared !== undefined && declared !== actual) throw new Error("3D 재질의 요청 backend와 실제 renderer가 달라요.");
   return actual;
 }
 export function studioBg3dModelRuntimeVariant(backend: StudioBg3dMaterialBackend): string {

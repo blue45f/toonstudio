@@ -91,7 +91,7 @@ describe("페이지 역할 · 5단계 창작 여정 단일 지도", () => {
 
     expect(market.stageNumber).toBe(4);
     expect(market.accentTone).toBe("market");
-    expect(market.roleHeadlineKo).toContain("에셋 마켓");
+    expect(market.roleHeadlineKo).toContain("찾는 마켓");
 
     expect(support.stageNumber).toBe(5);
     expect(support.accentTone).toBe("support");
@@ -156,8 +156,8 @@ describe("페이지 역할 · 5단계 창작 여정 단일 지도", () => {
     expect(aiLab.accentTone).toBe("three-d");
     expect(aiLab.pageLabelKo).toBe("AI 창작 실험실");
     expect(aiLab.pageLabelEn).toBe("AI Creative Lab");
-    expect(aiLab.roleHeadlineKo).toBe("루나 AI 디렉터·생성 실험실·로컬 추론으로 장면을 구상하는 공간");
-    expect(aiLab.clearDistinctionKo).toBe("비용·데이터·라이선스 조건을 먼저 확인하고 내 컷에 선택 적용하는 실험실입니다");
+    expect(aiLab.roleHeadlineKo).toBe("루나 AI 디렉터와 생성 실험실, 로컬 추론으로 장면을 구상하는 공간");
+    expect(aiLab.clearDistinctionKo).toBe("비용, 데이터, 라이선스 조건을 먼저 확인하고 내 컷에 골라 적용하는 실험실이에요");
     expect(aiLab.recommendedNextSteps.map((step) => step.href)).toEqual([
       "/studio/canvas",
       "/studio/bg3d",
@@ -179,7 +179,7 @@ describe("페이지 역할 · 5단계 창작 여정 단일 지도", () => {
     expect(bar?.getAttribute("data-journey-stage")).toBe("2");
     expect(bar?.getAttribute("data-accent-tone")).toBe("three-d");
     expect(bar?.textContent).toContain("AI 창작 실험실");
-    expect(bar?.textContent).not.toContain("공개 첫 화면입니다");
+    expect(bar?.textContent).not.toContain("누구나 보는 첫 화면이에요");
   });
 });
 

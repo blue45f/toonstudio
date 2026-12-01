@@ -184,7 +184,7 @@ export function optionOpenSettings(
 }
 
 export function optionCopyAdvice(id: string, label: string, text: string): PlausibilityResolutionOption {
-  return option(`copy:${id}`, label, "클립보드에 복사해 직접 적용할 수 있는 안내문입니다. 문서는 바뀌지 않습니다.", {
+  return option(`copy:${id}`, label, "클립보드에 복사해 직접 적용할 수 있는 안내문이에요. 문서는 바뀌지 않아요.", {
     kind: "copy",
     text,
   });

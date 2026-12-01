@@ -60,7 +60,7 @@ export const LESSON_META: Readonly<Record<string, LessonMeta>> = {
   "character-silhouette": { level: "growing", skills: ["drawing", "color"], outcome: "작게 보아도 행동과 초점이 읽히는 한 컷", format: "concept-lab" },
   inking: { level: "growing", skills: ["drawing", "workflow"], outcome: "선 굵기의 이유가 드러나는 비교 시트", format: "concept-lab" },
   "color-layers": { level: "growing", skills: ["color", "workflow"], outcome: "밑색·음영·클리핑이 분리된 채색 구조", format: "concept-lab" },
-  lettering: { level: "starter", skills: ["lettering", "direction"], outcome: "대화 순서가 한눈에 읽히는 말풍선 배치", format: "concept-lab" },
+  lettering: { level: "starter", skills: ["lettering", "direction"], outcome: "대화 순서가 바로 읽히는 말풍선 배치", format: "concept-lab" },
   "publish-check": { level: "advanced", skills: ["color", "lettering", "workflow"], outcome: "원본과 게시본을 분리한 최종 검수 기록", format: "concept-lab" },
   "studio-first-page": { level: "starter", skills: ["story", "direction", "workflow"], outcome: "툰스튜디오에서 만든 첫 3컷 러프", format: "studio-practice" },
   "studio-layer-practice": { level: "growing", skills: ["drawing", "color", "workflow"], outcome: "수정 가능한 레이어 원본과 확인된 내보내기", format: "studio-practice" },
@@ -102,7 +102,7 @@ export const LEARNING_PATHS: readonly LearningPath[] = [
   {
     id: "first-three-panels",
     title: "첫 3컷 완성",
-    summary: "아이디어를 읽히는 세 컷으로 바꾸고 툰스튜디오에서 첫 러프까지 완성합니다.",
+    summary: "아이디어를 읽히는 세 컷으로 바꾸고 툰스튜디오에서 첫 러프까지 완성해요.",
     outcome: "상황·변화·반응이 담긴 세 컷 러프와 개선 메모",
     level: "starter",
     lessonIds: ["story-board", "scroll-rhythm", "lettering", "studio-first-page"],
@@ -111,7 +111,7 @@ export const LEARNING_PATHS: readonly LearningPath[] = [
   {
     id: "story-direction",
     title: "스토리·연출 강화",
-    summary: "장면의 목표, 스크롤 호흡, 카메라와 대사의 순서를 하나의 연출 흐름으로 연결합니다.",
+    summary: "장면의 목표, 스크롤 호흡, 카메라와 대사의 순서를 하나의 연출 흐름으로 연결해요.",
     outcome: "공간과 읽는 순서가 설계된 장면 콘티",
     level: "growing",
     lessonIds: ["story-board", "scroll-rhythm", "camera-perspective", "lettering"],
@@ -120,7 +120,7 @@ export const LEARNING_PATHS: readonly LearningPath[] = [
   {
     id: "visual-finish",
     title: "그림 완성도 올리기",
-    summary: "실루엣, 선화, 명도와 레이어 채색을 비교 실험하며 화면의 초점을 정리합니다.",
+    summary: "실루엣, 선화, 명도와 레이어 채색을 비교 실험하며 화면의 초점을 정리해요.",
     outcome: "축소 화면에서도 초점과 수정 구조가 살아 있는 한 컷",
     level: "growing",
     lessonIds: ["character-silhouette", "inking", "color-layers", "studio-layer-practice"],
@@ -129,7 +129,7 @@ export const LEARNING_PATHS: readonly LearningPath[] = [
   {
     id: "studio-quickstart",
     title: "툰스튜디오 빠른 시작",
-    summary: "기획과 레이어 원리를 짧게 익힌 뒤 실제 작업 화면에서 안전한 제작 흐름을 연습합니다.",
+    summary: "기획과 레이어 원리를 짧게 익힌 뒤 실제 작업 화면에서 안전한 제작 흐름을 연습해요.",
     outcome: "세 컷 초안, 분리된 레이어 원본, 확인한 내보내기",
     level: "starter",
     lessonIds: ["story-board", "studio-first-page", "color-layers", "studio-layer-practice"],
@@ -138,7 +138,7 @@ export const LEARNING_PATHS: readonly LearningPath[] = [
   {
     id: "publish-ready",
     title: "첫 회차 게시 준비",
-    summary: "이야기와 대사, 채색 구조를 점검하고 실제 게시 크기의 결과물까지 검수합니다.",
+    summary: "이야기와 대사, 채색 구조를 점검하고 실제 게시 크기의 결과물까지 검수해요.",
     outcome: "수정 가능한 원본, 게시본, 체크리스트가 갖춰진 첫 회차",
     level: "advanced",
     lessonIds: ["story-board", "lettering", "color-layers", "publish-check"],
@@ -147,7 +147,7 @@ export const LEARNING_PATHS: readonly LearningPath[] = [
   {
     id: "episode-production",
     title: "한 회차 제작 워크플로",
-    summary: "회차 구조 설계부터 배경, 톤 마무리, 스튜디오 조립까지 실제 제작 순서를 따라갑니다.",
+    summary: "회차 구조 설계부터 배경, 톤 마무리, 스튜디오 조립까지 실제 제작 순서를 따라가요.",
     outcome: "구조표와 조립 검수 기록이 갖춰진 한 회차 제작본",
     level: "growing",
     lessonIds: ["episode-arc", "background-scene", "tone-effects", "studio-episode-assembly"],
@@ -156,7 +156,7 @@ export const LEARNING_PATHS: readonly LearningPath[] = [
   {
     id: "character-consistency-path",
     title: "캐릭터 일관성 다지기",
-    summary: "캐릭터 시트로 기준을 세우고 실루엣과 배경 속에서도 같은 인물이 읽히게 연습합니다.",
+    summary: "캐릭터 시트로 기준을 세우고 실루엣과 배경 속에서도 같은 인물이 읽히게 연습해요.",
     outcome: "기준이 정리된 캐릭터 시트와 배경 속 캐릭터 한 컷",
     level: "growing",
     lessonIds: ["character-consistency", "character-silhouette", "background-scene", "studio-background-practice"],
@@ -165,7 +165,7 @@ export const LEARNING_PATHS: readonly LearningPath[] = [
   {
     id: "review-and-finish",
     title: "리뷰·수정으로 완성도 올리기",
-    summary: "피드백을 수정 지시로 바꾸고 대사와 조립을 검수하며 완성도를 끌어올립니다.",
+    summary: "피드백을 수정 지시로 바꾸고 대사와 조립을 검수하며 완성도를 끌어올려요.",
     outcome: "수정 전후 비교와 검수를 마친 완성 회차",
     level: "advanced",
     lessonIds: ["feedback-revision", "tone-effects", "studio-lettering-practice", "studio-episode-assembly"],
@@ -173,7 +173,7 @@ export const LEARNING_PATHS: readonly LearningPath[] = [
   },  {
     id: "serial-operations",
     title: "연재 운영 루틴",
-    summary: "단계별 마감 계획과 연재 캘린더, 공지 운영과 지표 읽기를 하나의 연재 리듬으로 연결합니다.",
+    summary: "단계별 마감 계획과 연재 캘린더, 공지 운영과 지표 읽기를 하나의 연재 리듬으로 연결해요.",
     outcome: "일정·캘린더·공지·지표가 이어지는 연재 운영 기록",
     level: "growing",
     lessonIds: ["serial-schedule", "studio-serial-calendar", "hiatus-notice-ops", "reader-data-reading"],
@@ -182,7 +182,7 @@ export const LEARNING_PATHS: readonly LearningPath[] = [
   {
     id: "collaboration-production",
     title: "협업 제작 파이프라인",
-    summary: "역할과 권한을 정하고 동시 드로잉과 검수·승인, 외주 합의까지 팀 제작의 흐름을 만듭니다.",
+    summary: "역할과 권한을 정하고 동시 드로잉과 검수·승인, 외주 합의까지 팀 제작의 흐름을 만들어요.",
     outcome: "분담표와 검수 기록이 갖춰진 팀 제작 한 회차",
     level: "advanced",
     lessonIds: ["team-roles-permissions", "studio-co-drawing", "review-approval-flow", "outsourcing-communication"],
@@ -191,7 +191,7 @@ export const LEARNING_PATHS: readonly LearningPath[] = [
   {
     id: "classroom-teaching",
     title: "교실 운영과 과제 설계",
-    summary: "교실 운영 계획과 과제 설계, 템플릿 과정안과 루브릭 평가로 가르치는 제작 과정을 설계합니다.",
+    summary: "교실 운영 계획과 과제 설계, 템플릿 과정안과 루브릭 평가로 가르치는 제작 과정을 설계해요.",
     outcome: "운영 계획·과제 안내·과정안·루브릭이 갖춰진 한 과정",
     level: "growing",
     lessonIds: ["classroom-operations", "assignment-design", "studio-classroom-practice", "assessment-rubric"],
@@ -200,7 +200,7 @@ export const LEARNING_PATHS: readonly LearningPath[] = [
   {
     id: "advanced-craft",
     title: "심화 제작: 시즌·색·공간·검수",
-    summary: "시즌 아크와 컬러 스크립트, 3D 배경과 마네킹, AI 채색 후보와 비교 검수로 완성도를 끌어올립니다.",
+    summary: "시즌 아크와 컬러 스크립트, 3D 배경과 마네킹, AI 채색 후보와 비교 검수로 완성도를 끌어올려요.",
     outcome: "시즌 설계와 색 흐름, 공간 실습과 비교 검수를 거친 심화 회차",
     level: "advanced",
     lessonIds: ["season-arc-design", "color-script", "studio-bg3d-practice", "studio-mannequin-pose", "studio-ai-coloring", "studio-compare-review"],

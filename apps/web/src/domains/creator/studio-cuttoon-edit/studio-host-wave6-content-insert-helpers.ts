@@ -114,7 +114,7 @@ export function runStudioEcosystemSampleImportEffect({
       setError(
         cause instanceof Error
           ? cause.message
-          : loadFailedMessage ?? "예제 작품을 불러오지 못했습니다.",
+          : loadFailedMessage ?? "예제 작품을 불러오지 못했어요.",
       );
     });
   return () => {

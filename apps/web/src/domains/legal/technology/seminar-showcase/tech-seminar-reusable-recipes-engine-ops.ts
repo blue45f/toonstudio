@@ -14,7 +14,7 @@ export const SEMINAR_RECIPES_ENGINE_AND_OPS: readonly TechSeminarReusableRecipe[
     badge: "실전 라이브러리 5종",
     title: "실전 핵심 라이브러리 활용법(ag-psd · Rapier3D · Three-VRM · SQLite-WASM · fflate)",
     analogy:
-      "현장 공구함 5종 세트입니다. 도구를 그대로 꺼내 쓰지 않고 '안전 커버(Worker·예산·시그니처 검증)'를 씌워 브라우저가 멈추거나 파일이 깨지지 않게 씁니다.",
+      "현장 공구함 5종 세트입니다. 도구를 그대로 꺼내 쓰지 않고 '안전 커버(Worker, 예산, 시그니처 검증)'를 씌워 브라우저가 멈추거나 파일이 깨지지 않게 씁니다.",
     oneLineSummary:
       "대용량 브라우저 라이브러리는 동적 임포트·전용 Worker 격리·메모리 예산 가드·출력 바이너리 검증의 4가지 공통 경계 뒤에 숨겨야 안전합니다.",
     relatedChapterId: "wasm64-opfs-crdt",
@@ -35,7 +35,7 @@ export const SEMINAR_RECIPES_ENGINE_AND_OPS: readonly TechSeminarReusableRecipe[
       {
         endpointOrSymbol: "ag-psd · buildBg3dMultiPassPsd",
         methodOrKind: "apps/web/.../studio-bg3d-multipass-psd.ts",
-        requestOrInput: "4개 RGBA8 패스(선화·음영 multiply·밑색·배경), 캔버스 <= 2,097,152px",
+        requestOrInput: "4개 RGBA8 패스(선화·음영 multiply, 밑색, 배경), 캔버스 <= 2,097,152px",
         responseOrOutput: "Blob (image/vnd.adobe.photoshop) + receipt (8BPS 시그니처 0x38 42 50 53 검증)",
         errorContract: "없는 패스는 빈 레이어로 위조하지 않고 skipped에 사유 기록",
       },
@@ -114,7 +114,7 @@ zippable[zipPath] = [data, { level: STORE_ONLY_EXTENSION.test(zipPath) ? 0 : 6, 
         step: 1,
         title: "무거운 WASM·바이너리 패키지는 모두 dynamic import + Worker 경계로 격리",
         action:
-          "초기 라우트 정적 import 목록에서 @sqlite.org/sqlite-wasm, Rapier3D, ag-psd, Three-VRM을 제거하고, 실제 사용자가 내보내기·3D·물리를 켤 때만 로드합니다.",
+          "초기 라우트 정적 import 목록에서 @sqlite.org/sqlite-wasm, Rapier3D, ag-psd, Three-VRM을 제거하고, 실제 사용자가 내보내기, 3D, 물리를 켤 때만 로드합니다.",
         check: "초기 진입 번들 크기가 늘지 않고(check:studio-eager-graph +0B), 메인 스레드 롱태스크가 사라짐",
       },
       {
@@ -133,12 +133,12 @@ zippable[zipPath] = [data, { level: STORE_ONLY_EXTENSION.test(zipPath) ? 0 : 6, 
       },
     ],
     gotchas: [
-      "ag-psd는 children 레이어를 넣더라도 최상위 imageData를 비워 두면 포토샵·OS 미리보기가 검은 화면으로 보입니다. 직접 합성한 미리보기 imageData를 함께 기록하세요(studio-bg3d-multipass-psd.ts:467).",
-      "@sqlite.org/sqlite-wasm은 기본 초기화 시 opfs·opfs-wl용 보조 Worker를 따로 띄우려다 Vite 프로덕션 번들 경로에서 깨지기 쉽습니다. sqlite3ApiConfig로 opfs-sahpool만 남기세요.",
-      "fflate zipSync에 JPEG/PNG 이미지를 기본 압축 레벨(6)로 넣으면 용량은 거의 안 줄고 브라우저 CPU 시간만 수 배로 늘어납니다. 이미지는 level: 0(STORE)으로 묶으세요.",
+      "ag-psd는 children 레이어를 넣더라도 최상위 imageData를 비워 두면 포토샵·OS 미리보기가 검은 화면으로 보입니다. 직접 합성한 미리보기 imageData를 함께 기록하십시오(studio-bg3d-multipass-psd.ts:467).",
+      "@sqlite.org/sqlite-wasm은 기본 초기화 시 opfs·opfs-wl용 보조 Worker를 따로 띄우려다 Vite 프로덕션 번들 경로에서 깨지기 쉽습니다. sqlite3ApiConfig로 opfs-sahpool만 남기십시오.",
+      "fflate zipSync에 JPEG/PNG 이미지를 기본 압축 레벨(6)로 넣으면 용량은 거의 안 줄고 브라우저 CPU 시간만 수 배로 늘어납니다. 이미지는 level: 0(STORE)으로 묶으십시오.",
     ],
     speakerNotes: [
-      "라이브러리 5종을 한 번에 정리한 이유는, 다 다른 도메인 같아도 실무에서 터지는 지점이 똑같기 때문입니다 — 초기 번들 비대화, 메인 스레드 블로킹, 깨진 파일 출력입니다.",
+      "라이브러리 5종을 한 번에 정리한 이유는, 다 다른 도메인 같아도 실무에서 터지는 지점이 똑같기 때문입니다. 초기 번들 비대화, 메인 스레드 블로킹, 깨진 파일 출력입니다.",
       "ToonStudio는 SQLite-WASM을 단 하나의 DedicatedWorker에 가두고 opfs-sahpool만 켭니다. 덕분에 COOP/COEP 없이도 빠른 동기 파일 핸들을 안전하게 씁니다.",
       "납품 ZIP을 묶는 fflate에서는 JPEG·PNG를 level 0 무압축으로 넣고 mtime을 2026-01-01로 고정해, 같은 입력이면 언제 묶어도 바이트가 100% 같은 결정적 ZIP을 만듭니다.",
     ],
@@ -274,8 +274,8 @@ struct Km7Spec { lo: vec4<f32>, hi: vec4<f32> }
       },
     ],
     gotchas: [
-      "Kubelka-Munk 역공식을 교과서 그대로 1 + q - sqrt(q² + 2q)로 쓰면 f32 암부(큰 q)에서 두 큰 수를 빼다 유효숫자가 날아가 색이 튑니다. 유리화 형태 1 / (1 + q + sqrt(q² + 2q))를 쓰세요.",
-      "WGSL 스펙이 발전하면서 meta, active 같은 짧은 식별자가 예약어 후보로 걸릴 수 있습니다(studio-webgpu-dab-tile-binning-compute.ts:11). 구체적인 접두사를 붙여 쓰세요.",
+      "Kubelka-Munk 역공식을 교과서 그대로 1 + q - sqrt(q² + 2q)로 쓰면 f32 암부(큰 q)에서 두 큰 수를 빼다 유효숫자가 날아가 색이 튑니다. 유리화 형태 1 / (1 + q + sqrt(q² + 2q))를 쓰십시오.",
+      "WGSL 스펙이 발전하면서 meta, active 같은 짧은 식별자가 예약어 후보로 걸릴 수 있습니다(studio-webgpu-dab-tile-binning-compute.ts:11). 구체적인 접두사를 붙여 쓰십시오.",
       "GPU 어댑터가 없는 CI에서 WebGPU 코드가 테스트되지 않고 방치되기 쉽습니다. CPU f32 미러 + wesl 구문 링크 검증을 조합하면 헤드리스 CI에서도 높은 신뢰도를 유지합니다.",
     ],
     speakerNotes: [
@@ -424,9 +424,9 @@ if ((out.apiOnpod || out.syncApiEnv) && !out.confirmOnpod) {
       },
     ],
     gotchas: [
-      "Cloudflare Static Assets는 배포당 20,000파일·단일 파일 25MiB 제한이 있습니다. 3D 모델·영상처럼 큰 자산은 처음부터 R2로 분리하고 Worker에서 같은 경로로 프록시하세요.",
-      "엣지 Worker가 /api/health/live에 200을 돌려준다고 해서 뒤쪽 Core API나 DB가 살아 있는 게 아닙니다. 오리진 준비 상태는 /api/health/ready와 분리해 모니터링하세요.",
-      "오프라인 큐를 단순히 배열 타임스탬프 순으로 보내면 기기 시계 오차로 순서가 뒤집힙니다. causalSequence → revision → createdAtMs → opId 다단계 정렬 기준을 고정하세요.",
+      "Cloudflare Static Assets는 배포당 20,000파일·단일 파일 25MiB 제한이 있습니다. 3D 모델·영상처럼 큰 자산은 처음부터 R2로 분리하고 Worker에서 같은 경로로 프록시하십시오.",
+      "엣지 Worker가 /api/health/live에 200을 돌려준다고 해서 뒤쪽 Core API나 DB가 살아 있는 게 아닙니다. 오리진 준비 상태는 /api/health/ready와 분리해 모니터링하십시오.",
+      "오프라인 큐를 단순히 배열 타임스탬프 순으로 보내면 기기 시계 오차로 순서가 뒤집힙니다. causalSequence → revision → createdAtMs → opId 다단계 정렬 기준을 고정하십시오.",
     ],
     speakerNotes: [
       "오프라인에서 작업하다가 다시 온라인이 되는 순간이 로컬-퍼스트 앱에서 버그가 제일 많이 터지는 구간입니다.",

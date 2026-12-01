@@ -17,7 +17,7 @@ export const VIRTUAL_SPACE_CORE_CARDS: readonly EngineeringAtlasEntry[] = [
     title: t("Phaser 캔버스와 웹 셸이 한 화면에 있는 협업 공간의 전체 지도", "The whole map of a collaboration space where a Phaser canvas and the web shell share one screen"),
     status: "live",
     tagline: t(
-      "공간은 웹 앱 안의 Phaser 캔버스가 그리고, 계정·채팅·업무 패널도 같은 화면의 웹 앱이 맡습니다.",
+      "공간은 웹 앱 안의 Phaser 캔버스가 그리고, 계정과 채팅, 업무 패널은 같은 화면의 웹 앱이 맡습니다.",
       "A Phaser canvas inside the web app draws the space, and the same screen's web app owns accounts, chat and work panels.",
     ),
     background: [
@@ -26,11 +26,11 @@ export const VIRTUAL_SPACE_CORE_CARDS: readonly EngineeringAtlasEntry[] = [
         "The virtual studio is a collaboration space where teammates walk around as avatars and meet and talk when they get close. The space now runs inside one web app screen. The stage you walk and meet in is a Phaser canvas the web app mounts directly in the same document, and the web app owns the account session and ticket issuing, chat and work panels such as meetings and layout, and Korean text input, while the canvas owns spatial rendering, movement and zone decisions.",
       ),
       t(
-        "캔버스와 셸은 같은 프로세스 안에서 계약으로만 대화합니다. 캔버스에서 셸로는 엔진 브리지 객체와 콜백으로 준비 상태, 구역 변화, 근접 변화 같은 통지가 오고, 셸에서 캔버스로는 같은 브리지를 통해 이모트·순간이동 같은 요청과 조이스틱 입력이 갑니다. 어느 쪽도 상대의 내부 상태를 직접 만지지 않으므로, 렌더 방식을 바꿔도 셸의 계정·업무 기능은 그대로 남습니다.",
+        "캔버스와 셸은 같은 프로세스 안에서 계약으로만 대화합니다. 캔버스에서 셸로는 엔진 브리지 객체와 콜백으로 준비 상태, 구역 변화, 근접 변화 같은 통지가 오고, 셸에서 캔버스로는 같은 브리지로 이모트, 순간이동 같은 요청과 조이스틱 입력이 갑니다. 어느 쪽도 상대의 내부 상태를 직접 만지지 않으므로, 렌더 방식을 바꿔도 셸의 계정·업무 기능은 그대로 남습니다.",
         "The canvas and the shell talk only through contracts inside the same process. From the canvas to the shell, notifications such as engine status, zone changes and proximity changes arrive through an engine bridge object and callbacks, and from the shell to the canvas, requests such as emotes and teleports and joystick input go through the same bridge. Neither side touches the other's internals, so changing how rendering works leaves the shell's account and work features untouched.",
       ),
       t(
-        "월드 데이터의 진실은 여전히 서버가 갖습니다. 공간 정의는 정적 기본값에서 시작해 작품별 저장본이 있으면 그것이 우선하고, 월드 발행은 기대 리비전을 확인하는 CAS 방식으로 리비전과 콘텐츠 해시를 기록합니다. 무대는 한때 Godot로 교체된 적이 있으나 2026-10-21 3D 무대가 제거되면서 Phaser 캔버스가 유일한 무대로 복귀했습니다. 걷기·충돌·카메라는 웹 캔버스가 맡고, 웹 모듈은 프레즌스 프로토콜과 월드 매니페스트 같은 계약도 함께 다룹니다.",
+        "월드 데이터의 진실은 여전히 서버가 갖습니다. 공간 정의는 정적 기본값에서 시작해 작품별 저장본이 있으면 그것이 우선하고, 월드 발행은 기대 리비전을 확인하는 CAS 방식으로 리비전과 콘텐츠 해시를 기록합니다. 무대는 한때 Godot로 교체된 적이 있으나 2026-10-21 3D 무대가 제거되면서 Phaser 캔버스가 유일한 무대로 복귀했습니다. 걷기, 충돌, 카메라는 웹 캔버스가 맡고, 웹 모듈은 프레즌스 프로토콜과 월드 매니페스트 같은 계약도 함께 다룹니다.",
         "The server still owns the truth of world data. A space definition starts from a static default, a per-work saved layout wins when one exists, and world publication records a revision and a content hash through a CAS check of the expected revision. The stage was once replaced by Godot, but when the 3D stages were removed on 2026-10-21 the Phaser canvas returned as the only stage. A web canvas draws walking, collisions and the camera, and the web modules also cover contracts such as the presence protocol and the world manifest.",
       ),
       t(
@@ -184,7 +184,7 @@ export function assertPublishable(
     chapterIds: ["virtual-studio-world-authority", "architecture"],
     talk: {
       pitch: t(
-        "가상 스튜디오는 웹 앱 한 화면 안의 Phaser 캔버스와 셸이 함께 만드는 협업 공간입니다. 캔버스가 공간 렌더와 이동을 맡고, 셸이 계정·티켓·채팅·업무 패널·한글 입력을 맡으며, 둘은 브리지 객체와 콜백으로만 대화합니다. 월드 데이터의 진실은 서버가 발행 리비전과 해시로 확정합니다. 3D 무대는 2026-10-21 제거됐고 Phaser가 유일한 무대입니다.",
+        "가상 스튜디오는 웹 앱 한 화면 안의 Phaser 캔버스와 셸이 함께 만드는 협업 공간입니다. 캔버스가 공간 렌더와 이동을 맡고, 셸이 계정, 티켓, 채팅, 업무 패널·한글 입력을 맡으며, 둘은 브리지 객체와 콜백으로만 대화합니다. 월드 데이터의 진실은 서버가 발행 리비전과 해시로 확정합니다. 3D 무대는 2026-10-21 제거됐고 Phaser가 유일한 무대입니다.",
         "The virtual studio is a collaboration space built by a Phaser canvas and the shell inside one web app screen. The canvas owns spatial rendering and movement, the shell owns accounts, tickets, chat, work panels and Korean input, and the two talk only through a bridge object and callbacks. The server confirms world truth with publication revisions and hashes. The 3D stages were removed on 2026-10-21, and Phaser is the only stage.",
       ),
       analogy: t(
@@ -193,29 +193,29 @@ export function assertPublishable(
       ),
       questions: [
         {
-          question: t("왜 무대를 웹 코드로 직접 그리나요?", "Why is the stage drawn by web code directly?"),
+          question: t("왜 무대를 웹 코드로 직접 그립니까?", "Why is the stage drawn by web code directly?"),
           answer: t(
-            "계정·채팅·업무 패널과 한글 입력이 이미 웹 기술 위에 있어, 공간 연출까지 같은 앱이 맡으면 배포와 수정이 한 번에 끝납니다. 걷고 만나는 연출은 Phaser가 맡고, 나머지는 웹 앱이 맡는 구조입니다.",
+            "계정, 채팅, 업무 패널과 한글 입력이 이미 웹 기술 위에 있어, 공간 연출까지 같은 앱이 맡으면 배포와 수정이 한 번에 끝납니다. 걷고 만나는 연출은 Phaser가 맡고, 나머지는 웹 앱이 맡는 구조입니다.",
             "Accounts, chat, work panels and Korean input already live on web technology, so when the same app also owns the stage, shipping and fixing take one step. Phaser owns the walking-and-meeting staging and the web app owns the rest.",
           ),
         },
         {
-          question: t("몇 명까지 함께 들어올 수 있나요?", "How many people can be there together?"),
+          question: t("몇 명까지 함께 들어올 수 있습니까?", "How many people can be there together?"),
           answer: t(
-            "실시간 룸의 연결 상한은 방당 64개로 설정돼 있지만, 검증된 동시접속 목표는 2명 기준 안정화입니다. 자세한 내용은 프레즌스와 실시간 카드를 보세요.",
+            "실시간 룸의 연결 상한은 방당 64개로 설정돼 있지만, 검증된 동시접속 목표는 2명 기준 안정화입니다. 자세한 내용은 프레즌스와 실시간 카드를 보십시오.",
             "The realtime room connection cap is configured at 64 per room, but the verified concurrency goal is stability for two people. See the presence and realtime cards for details.",
           ),
         },
         {
-          question: t("캔버스와 셸은 어떻게 통신하나요?", "How do the canvas and shell communicate?"),
+          question: t("캔버스와 셸은 어떻게 통신합니까?", "How do the canvas and shell communicate?"),
           answer: t(
-            "캔버스에서 셸로는 엔진 브리지 객체와 콜백으로 통지가 오고, 셸에서 캔버스로는 같은 브리지를 통해 요청이 갑니다. 티켓 같은 자격 정보는 캔버스에 주입되지 않고 협업 전송 층이 소비합니다.",
+            "캔버스에서 셸로는 엔진 브리지 객체와 콜백으로 통지가 오고, 셸에서 캔버스로는 같은 브리지로 요청이 갑니다. 티켓 같은 자격 정보는 캔버스에 주입되지 않고 협업 전송 층이 소비합니다.",
             "Notifications come from the canvas to the shell through an engine bridge object and callbacks, and requests go from the shell to the canvas through the same bridge. Credentials such as tickets are never injected into the canvas; the collaboration transport layer consumes them.",
           ),
         },
       ],
       pitfall: t(
-        "Godot 무대를 현행처럼 말하지 마세요. Godot·Unity 3D 무대는 2026-10-21 제거됐고, 지금 웹 코드가 직접 그리는 Phaser 캔버스가 유일한 무대입니다. 방당 연결 상한 64도 검증된 수용량이 아니라 설정값입니다.",
+        "Godot 무대를 현행처럼 말하면 안 됩니다. Godot·Unity 3D 무대는 2026-10-21 제거됐고, 지금 웹 코드가 직접 그리는 Phaser 캔버스가 유일한 무대입니다. 방당 연결 상한 64도 검증된 수용량이 아니라 설정값입니다.",
         "Do not describe the Godot stage as current. The Godot and Unity 3D stages were removed on 2026-10-21, and the Phaser canvas the web code draws directly is the only stage now. The 64-per-room cap is also a configured value, not a verified capacity.",
       ),
     },
@@ -243,7 +243,7 @@ export function assertPublishable(
         "The Phaser stage is a chunk of the web app bundle. Making users who never open the studio download the stage files would be wasteful, so the spatial page itself is lazy-loaded by the router and the engine (Phaser) is also loaded dynamically when the canvas mounts. Think of a theatre that builds the stage only when guests enter, and destroys the canvas to clean up when they leave.",
       ),
       t(
-        "순서는 이렇습니다. 페이지가 엔진 브리지 객체를 만들어 캔버스에 prop으로 넘깁니다. 캔버스가 마운트되면 Phaser를 동적으로 불러와 장면을 정의하고, 장면은 preload에서 텍스처를 받고 create에서 월드와 아바타를 세웁니다. 준비 상태는 loading·ready·error 세 값으로 셸에 콜백됩니다. 실시간 티켓은 캔버스가 아니라 협업 전송 층이 발급·갱신하고, 캔버스는 티켓을 받지 않습니다.",
+        "순서는 이렇습니다. 페이지가 엔진 브리지 객체를 만들어 캔버스에 prop으로 넘깁니다. 캔버스가 마운트되면 Phaser를 동적으로 불러와 장면을 정의하고, 장면은 preload에서 텍스처를 받고 create에서 월드와 아바타를 세웁니다. 준비 상태는 loading, ready, error 세 값으로 셸에 콜백됩니다. 실시간 티켓은 캔버스가 아니라 협업 전송 층이 발급·갱신하고, 캔버스는 티켓을 받지 않습니다.",
         "The order is: the page creates an engine bridge object and passes it to the canvas as a prop. When the canvas mounts it loads Phaser dynamically and defines the scene, and the scene receives textures in preload and builds the world and avatars in create. Readiness is reported to the shell as one of three values: loading, ready or error. Realtime tickets are issued and renewed by the collaboration transport layer, not the canvas, and the canvas never receives a ticket.",
       ),
       t(
@@ -251,14 +251,14 @@ export function assertPublishable(
         "Failures and special cases surface as state too. When the engine status is error, a retry button raises the attempt count and mounts the canvas afresh. If loading is slow, a slow-connection notice appears after eight seconds, and a stalled boot is judged by a time limit and turned into an error. When no ticket can be issued, as in a personal space, the same canvas opens in a mode without publication or transport. Guest access passes an access gate and is then assembled with the viewer role.",
       ),
       t(
-        "이 수명주기는 웹 페이지가 맡는 일입니다. 무대가 한때 Godot 빌드로 교체된 적이 있으나 2026-10-21 제거됐고, 지금은 웹 페이지가 게임 엔진을 동적으로 불러와 장면을 만들고 지우는 구조가 유일한 현행입니다. 그래서 이 카드가 말하는 수명주기는 장면의 preload·create·destroy와 셸이 받는 상태 콜백의 계약입니다.",
+        "이 수명주기는 웹 페이지가 맡는 일입니다. 무대가 한때 Godot 빌드로 교체된 적이 있으나 2026-10-21 제거됐고, 지금은 웹 페이지가 게임 엔진을 동적으로 불러와 장면을 만들고 지우는 구조가 유일한 현행입니다. 그래서 이 카드가 말하는 수명주기는 장면의 preload, create, destroy와 셸이 받는 상태 콜백의 계약입니다.",
         "This lifecycle is the web page's own work. The stage was once replaced by a Godot build, but that was removed on 2026-10-21, and the structure where the web page loads a game engine dynamically and creates and destroys scenes is the only current one. So the lifecycle in this card is the contract of the scene's preload, create and destroy and the status callbacks the shell receives.",
       ),
     ],
     keyPoints: [
       t("공간 페이지와 엔진은 입장할 때만 받습니다", "The page and engine are fetched only on entry"),
       t("장면은 preload·create로 세우고 정리 때 파괴", "The scene is built in preload and create and destroyed on cleanup"),
-      t("엔진 상태는 loading·ready·error 세 값", "Engine status has three values: loading, ready, error"),
+      t("엔진 상태는 loading, ready, error 세 값", "Engine status has three values: loading, ready, error"),
     ],
     diagram: {
       id: "phaser-lazy-scene-lifecycle-diagram",
@@ -412,7 +412,7 @@ export function mountCanvasScene(mount: HTMLElement): () => void {
     chapterIds: ["virtual-studio-world-authority", "performance"],
     talk: {
       pitch: t(
-        "Phaser 무대는 공간에 들어갈 때만 받습니다. 공간 페이지는 라우트 지연 로딩이고, 캔버스가 마운트될 때 Phaser를 동적으로 불러와 장면을 preload와 create로 세웁니다. 준비 상태는 loading·ready·error로 셸에 콜백되고, 나갈 때는 게임을 파괴합니다. 3D 무대는 2026-10-21 제거됐습니다.",
+        "Phaser 무대는 공간에 들어갈 때만 받습니다. 공간 페이지는 라우트 지연 로딩이고, 캔버스가 마운트될 때 Phaser를 동적으로 불러와 장면을 preload와 create로 세웁니다. 준비 상태는 loading, ready, error로 셸에 콜백되고, 나갈 때는 게임을 파괴합니다. 3D 무대는 2026-10-21 제거됐습니다.",
         "The Phaser stage is fetched only when you enter the studio. The studio page is route-lazy-loaded, and when the canvas mounts it loads Phaser dynamically and builds the scene in preload and create. Readiness is called back to the shell as loading, ready or error, and leaving destroys the game. The 3D stages were removed on 2026-10-21.",
       ),
       analogy: t(
@@ -421,21 +421,21 @@ export function mountCanvasScene(mount: HTMLElement): () => void {
       ),
       questions: [
         {
-          question: t("무대가 처음 로딩에 들어가나요?", "Is the stage part of the first load?"),
+          question: t("무대가 처음 로딩에 들어갑니까?", "Is the stage part of the first load?"),
           answer: t(
-            "아니요. 공간 페이지는 라우트 지연 로딩이고 Phaser 엔진도 캔버스가 마운트될 때 동적으로 불러옵니다. 공간을 쓰지 않는 사용자는 둘 다 받지 않습니다.",
+            "아닙니다. 공간 페이지는 라우트 지연 로딩이고 Phaser 엔진도 캔버스가 마운트될 때 동적으로 불러옵니다. 공간을 쓰지 않는 사용자는 둘 다 받지 않습니다.",
             "No. The studio page is route-lazy-loaded and the Phaser engine is also loaded dynamically when the canvas mounts. Users who never open the studio download neither.",
           ),
         },
         {
-          question: t("티켓은 어디에 저장되나요?", "Where is the ticket stored?"),
+          question: t("티켓은 어디에 저장됩니까?", "Where is the ticket stored?"),
           answer: t(
-            "저장되지 않습니다. 티켓은 협업 전송 층이 메모리에만 두고 저장소·URL·로그에 남기지 않습니다. 캔버스는 티켓을 받지 않습니다.",
+            "저장되지 않습니다. 티켓은 협업 전송 층이 메모리에만 두고 저장소, URL, 로그에 남기지 않습니다. 캔버스는 티켓을 받지 않습니다.",
             "It is not stored. The collaboration transport layer keeps tickets in memory only, never in storage, URLs or logs. The canvas never receives a ticket.",
           ),
         },
         {
-          question: t("연결이 끊기면 사용자는 무엇을 보나요?", "What does the user see when the connection drops?"),
+          question: t("연결이 끊기면 사용자는 무엇을 봅니까?", "What does the user see when the connection drops?"),
           answer: t(
             "엔진이 실패하면 상태가 error로 바뀌어 다시 시도 동선이 보이고, 불러오기가 8초를 넘기면 느린 연결 안내가 뜹니다. 프레즌스 연결이 끊기면 셸이 재연결 상태를 따로 표기합니다.",
             "When the engine fails, the status changes to error and a retry path appears, and loading past eight seconds shows a slow-connection notice. When the presence connection drops, the shell marks the reconnecting state separately.",
@@ -443,14 +443,14 @@ export function mountCanvasScene(mount: HTMLElement): () => void {
         },
       ],
       pitfall: t(
-        "Godot 임베드 단계를 현행처럼 말하지 마세요. 임베드 8단계와 브리지 ping은 2026-10-21 무대 제거와 함께 사라졌고, 지금 엔진 상태는 loading·ready·error 세 값뿐입니다.",
+        "Godot 임베드 단계를 현행처럼 말하면 안 됩니다. 임베드 8단계와 브리지 ping은 2026-10-21 무대 제거와 함께 사라졌고, 지금 엔진 상태는 loading, ready, error 세 값뿐입니다.",
         "Do not describe the Godot embed phases as current. The eight embed phases and the bridge ping disappeared with the stage removal on 2026-10-21, and the engine status now has only three values: loading, ready and error.",
       ),
     },
     technologies: ["Phaser", "React", "TypeScript", "Vite"],
     facts: [
       { value: "8초", label: t("느린 불러오기 안내 기준(STUDIO_SLOW_LOAD_NOTICE_MS 8_000, 설계값)", "Slow-load notice threshold (STUDIO_SLOW_LOAD_NOTICE_MS 8_000, design value)"), source: `${V}/studio-virtual-space-phaser-canvas-boot-progress.ts` },
-      { value: "3", label: t("엔진 상태 값 수(loading·ready·error)", "Engine status values (loading, ready, error)"), source: `${V}/studio-virtual-space-engine-events.ts` },
+      { value: "3", label: t("엔진 상태 값 수(loading, ready, error)", "Engine status values (loading, ready, error)"), source: `${V}/studio-virtual-space-engine-events.ts` },
       { value: "\"ToonStudioVirtualStudio\"", label: t("Phaser 장면 키", "Phaser scene key"), source: `${V}/StudioVirtualSpacePhaserCanvas.tsx` },
     ],
     reviewedAt: VIRTUAL_SPACE_REVIEWED_AT,
@@ -462,12 +462,12 @@ export function mountCanvasScene(mount: HTMLElement): () => void {
     title: t("렌더 품질은 웹 코드가 다섯 등급으로 조절합니다", "Web code adapts render quality across five tiers"),
     status: "live",
     tagline: t(
-      "품질 등급·해상도·렌더러 선택은 웹의 품질 모듈이 정하고, 캔버스가 매 프레임 적용합니다.",
+      "품질 등급과 해상도, 렌더러 선택은 웹의 품질 모듈이 정하고, 캔버스가 매 프레임 적용합니다.",
       "Quality tiers, resolution and renderer choice are decided by the web quality modules, and the canvas applies them every frame.",
     ),
     background: [
       t(
-        "가상 스튜디오의 그림 품질은 웹 코드가 정합니다. 품질 모듈이 다섯 등급(ultra·high·balanced·battery·accessibility)의 프로필을 갖고, 기기 환경과 프레임 속도에 따라 등급을 고르고 오르내립니다. 식당에 비유하면 주방(캔버스)이 요리의 완성도를 책임지되, 레시피와 불 세기 기준은 본사(웹 코드)가 정해 둔 구조입니다.",
+        "가상 스튜디오의 그림 품질은 웹 코드가 정합니다. 품질 모듈이 다섯 등급(ultra, high, balanced, battery, accessibility)의 프로필을 갖고, 기기 환경과 프레임 속도에 따라 등급을 고르고 오르내립니다. 식당에 비유하면 주방(캔버스)이 요리의 완성도를 책임지되, 레시피와 불 세기 기준은 본사(웹 코드)가 정해 둔 구조입니다.",
         "The picture quality of the virtual studio is decided by web code. A quality module holds profiles for five tiers (ultra, high, balanced, battery, accessibility) and picks and moves the tier by device environment and frame rate. In restaurant terms, the kitchen (the canvas) is responsible for the finished dish, while the recipes and flame standards are set by head office (the web code).",
       ),
       t(
@@ -613,21 +613,21 @@ export function rendererDecision(probe: WebGLProbe): RendererKind {
       ),
       questions: [
         {
-          question: t("기기가 느리면 화질은 누가 낮추나요?", "Who lowers quality on a slow device?"),
+          question: t("기기가 느리면 화질은 누가 낮춥니까?", "Who lowers quality on a slow device?"),
           answer: t(
             "웹의 적응 컨트롤러입니다. 평활 프레임 속도가 낮은 상태가 3초 이어지면 한 등급 낮추고, 여유가 10초 이어지면 한 등급 올립니다.",
             "The web adaptive controller. Three seconds of low smoothed frame rate steps one tier down, and ten seconds of headroom steps one tier up.",
           ),
         },
         {
-          question: t("등급은 몇 가지인가요?", "How many tiers are there?"),
+          question: t("등급은 몇 가지입니까?", "How many tiers are there?"),
           answer: t(
-            "다섯 가지입니다. ultra·high·balanced·battery·accessibility이고, 등급마다 해상도 상한과 목표 프레임, 동시 NPC 수가 다릅니다.",
+            "다섯 가지입니다. ultra, high, balanced, battery, accessibility이고, 등급마다 해상도 상한과 목표 프레임, 동시 NPC 수가 다릅니다.",
             "Five: ultra, high, balanced, battery and accessibility, each with its own resolution cap, target frame rate and concurrent NPC count.",
           ),
         },
         {
-          question: t("WebGL이 안 되는 기기에서는 어떻게 되나요?", "What happens on a device without WebGL?"),
+          question: t("WebGL이 안 되는 기기에서는 어떻게 됩니까?", "What happens on a device without WebGL?"),
           answer: t(
             "렌더러 판정이 Canvas로 폴백합니다. 하드웨어 WebGL만 WebGL로 그리고, 소프트웨어 WebGL이거나 WebGL 자체가 없으면 Canvas를 씁니다.",
             "The renderer decision falls back to Canvas. Only hardware WebGL draws with WebGL; software WebGL or no WebGL at all uses Canvas.",
@@ -635,13 +635,13 @@ export function rendererDecision(probe: WebGLProbe): RendererKind {
         },
       ],
       pitfall: t(
-        "품질이 무대 내부의 일이라 웹에서 확인할 수 없다고 말하지 마세요. 등급 프로필과 적응 수치, 렌더러 판정은 전부 웹 저장소의 모듈에 있고 수치로 확인할 수 있습니다.",
+        "품질이 무대 내부의 일이라 웹에서 확인할 수 없다고 말하면 안 됩니다. 등급 프로필과 적응 수치, 렌더러 판정은 전부 웹 저장소의 모듈에 있고 수치로 확인할 수 있습니다.",
         "Do not say quality happens inside the stage and cannot be checked from the web side. The tier profiles, adaptation figures and renderer decision all live in web repository modules and can be verified as numbers.",
       ),
     },
     technologies: ["Phaser", "React", "TypeScript"],
     facts: [
-      { value: "5등급", label: t("품질 프로필 등급 수(ultra·high·balanced·battery·accessibility)", "Quality profile tiers (ultra, high, balanced, battery, accessibility)"), source: `${V}/studio-virtual-space-quality.ts` },
+      { value: "5등급", label: t("품질 프로필 등급 수(ultra, high, balanced, battery, accessibility)", "Quality profile tiers (ultra, high, balanced, battery, accessibility)"), source: `${V}/studio-virtual-space-quality.ts` },
       { value: "3초 · 10초", label: t("적응 강등·승급 지속 기준(설계값)", "Adaptive step-down and step-up durations (design values)"), source: `${V}/studio-virtual-space-quality.ts` },
       { value: "2", label: t("ultra 등급 해상도 상한(dprCap)", "Resolution cap of the ultra tier (dprCap)"), source: `${V}/studio-virtual-space-quality.ts` },
     ],
@@ -667,7 +667,7 @@ export function rendererDecision(probe: WebGLProbe): RendererKind {
         "Validation is shared by a zod schema and the web validator, with clear caps. In the shared schema each array caps at 4,096, and the web validator adds caps such as 4,096 total entities and a world dimension of 10,000. An editing draft keeps the published revision it was read from, and publishing sends that revision as the expected value, so a mismatch is rejected as a conflict (409) and the panel offers a reload path.",
       ),
       t(
-        "서버 발행 월드 쪽에는 월드 매니페스트 계약이 살아 있습니다. 매니페스트는 방·충돌·스폰 같은 공간 정보를 담고, 발행 때는 JSON 바이트 기준 2MiB 상한과 구조·의미 검증을 거치며, 발행 기록은 리비전과 콘텐츠 해시를 남깁니다. 웹의 검증기는 여기에 엔티티 총량 4,096개 같은 상한을 더해 한 번 더 확인합니다. 어떤 무대든 서버가 월드를 확정한다는 원칙은 그대로입니다.",
+        "서버 발행 월드 쪽에는 월드 매니페스트 계약이 살아 있습니다. 매니페스트는 방, 충돌, 스폰 같은 공간 정보를 담고, 발행 때는 JSON 바이트 기준 2MiB 상한과 구조·의미 검증을 거치며, 발행 기록은 리비전과 콘텐츠 해시를 남깁니다. 웹의 검증기는 여기에 엔티티 총량 4,096개 같은 상한을 더해 한 번 더 확인합니다. 어떤 무대든 서버가 월드를 확정한다는 원칙은 그대로입니다.",
         "On the server-published side, the world manifest contract lives on. The manifest holds spatial information such as rooms, colliders and spawns, and publishing passes a 2 MiB cap measured in JSON bytes plus structure and meaning checks, leaving a revision and a content hash in the record. The web validator adds caps such as 4,096 total entities and checks once more. Whatever the stage, the principle that the server confirms the world is unchanged.",
       ),
       t(
@@ -716,7 +716,7 @@ export function rendererDecision(probe: WebGLProbe): RendererKind {
       {
         feature: t("월드 매니페스트와 기본 월드", "World manifest and the default world"),
         role: t(
-          "월드 매니페스트 타입과 기본값을 정의하고, Tiled 맵을 매니페스트로 바꾸는 로더가 발행본·빌트인·기본값 순으로 월드를 정합니다.",
+          "월드 매니페스트 타입과 기본값을 정의하고, Tiled 맵을 매니페스트로 바꾸는 로더가 발행본, 빌트인, 기본값 순으로 월드를 정합니다.",
           "It defines the world manifest type and defaults, and the loader that turns a Tiled map into a manifest picks the world in the order: publication, built-in, default.",
         ),
         paths: [`${V}/studio-virtual-space-world-manifest.ts`, `${V}/studio-virtual-space-world-loader.ts`],
@@ -724,7 +724,7 @@ export function rendererDecision(probe: WebGLProbe): RendererKind {
       {
         feature: t("월드 저작 패널", "World authoring panel"),
         role: t(
-          "저작 패널에서 방·소품·충돌·NPC를 편집해 초안으로 저장하고, 발행 충돌이면 재조회 동선을 보여 줍니다.",
+          "저작 패널에서 방, 소품, 충돌, NPC를 편집해 초안으로 저장하고, 발행 충돌이면 재조회 동선을 보여 줍니다.",
           "The authoring panel edits rooms, props, colliders and NPCs and saves a draft, showing a reload path on a publish conflict.",
         ),
         paths: [`${V}/StudioVirtualSpaceWorldAuthoringPanel.tsx`, `${V}/StudioVirtualSpacePage.tsx`],
@@ -815,7 +815,7 @@ export function manifestFitsBudget(manifest: unknown): boolean {
     chapterIds: ["virtual-studio-world-authority"],
     talk: {
       pitch: t(
-        "월드는 데이터로 적습니다. Tiled 맵에서 온 월드 매니페스트는 방·소품·NPC 배열마다 4,096개 상한을 zod 스키마로 검증받고, 발행은 기대 리비전을 확인하는 CAS로 동시 편집을 막습니다. 서버 발행 월드의 매니페스트는 2MiB 상한과 해시 기록을 거칩니다.",
+        "월드는 데이터로 적습니다. Tiled 맵에서 온 월드 매니페스트는 방, 소품, NPC 배열마다 4,096개 상한을 zod 스키마로 검증받고, 발행은 기대 리비전을 확인하는 CAS로 동시 편집을 막습니다. 서버 발행 월드의 매니페스트는 2MiB 상한과 해시 기록을 거칩니다.",
         "The world is written as data. The world manifest that comes from a Tiled map is validated by a zod schema with a 4,096 cap on each array of rooms, props and NPCs, and publishing guards against concurrent edits with a CAS check of the expected revision. The server-published world manifest passes a 2 MiB cap and a hash record.",
       ),
       analogy: t(
@@ -824,35 +824,35 @@ export function manifestFitsBudget(manifest: unknown): boolean {
       ),
       questions: [
         {
-          question: t("지금 월드는 무엇으로 편집하나요?", "What edits a world now?"),
+          question: t("지금 월드는 무엇으로 편집합니까?", "What edits a world now?"),
           answer: t(
             "저작 패널에서 월드 매니페스트를 편집해 초안으로 저장하고 발행합니다. 저장본이 없으면 Tiled로 만든 기본 월드를 어댑터가 매니페스트로 바꿔 씁니다.",
             "You edit the world manifest in the authoring panel, save it as a draft and publish it. Without a saved world, the adapter turns the Tiled-made default world into a manifest.",
           ),
         },
         {
-          question: t("동시에 편집하면 어떻게 되나요?", "What happens with concurrent edits?"),
+          question: t("동시에 편집하면 어떻게 됩니까?", "What happens with concurrent edits?"),
           answer: t(
             "발행은 읽어 온 리비전을 기대값으로 보내고, 서버 값과 어긋나면 충돌(409)로 거절됩니다. 패널은 그 경우 재조회 동선을 제시합니다.",
             "A publish sends the revision it read as the expected value, and a mismatch with the server value is rejected as a conflict (409). The panel then offers a reload path.",
           ),
         },
         {
-          question: t("Tiled로 만든 월드는 이제 못 쓰나요?", "Can Tiled-made worlds no longer be used?"),
+          question: t("Tiled로 만든 월드는 이제 못 씁니까?", "Can Tiled-made worlds no longer be used?"),
           answer: t(
-            "아니요. 기본 월드 자체가 Tiled 맵이고, 어댑터가 오브젝트 레이어를 매니페스트로 바꿉니다. 타일맵 상수는 발행 스키마와 웹 검증기에 계약으로 살아 있습니다.",
+            "아닙니다. 기본 월드 자체가 Tiled 맵이고, 어댑터가 오브젝트 레이어를 매니페스트로 바꿉니다. 타일맵 상수는 발행 스키마와 웹 검증기에 계약으로 살아 있습니다.",
             "No. The default world itself is a Tiled map, and the adapter turns its object layers into a manifest. Tilemap caps live on as contracts in the publication schema and the web validator.",
           ),
         },
       ],
       pitfall: t(
-        "'Godot 공간 정의 v1을 무대가 소비한다'고 현행처럼 말하지 마세요. 그 정의와 카탈로그는 2026-10-21 무대 제거와 함께 사라졌습니다. 지금 말할 수 있는 것은 월드 매니페스트의 4,096 상한과 발행 리비전, 2MiB 상한과 해시입니다.",
+        "'Godot 공간 정의 v1을 무대가 소비한다'고 현행처럼 말하면 안 됩니다. 그 정의와 카탈로그는 2026-10-21 무대 제거와 함께 사라졌습니다. 지금 말할 수 있는 것은 월드 매니페스트의 4,096 상한과 발행 리비전, 2MiB 상한과 해시입니다.",
         "Do not say the stage consumes a Godot space definition v1 as if that were current. That definition and its catalog disappeared with the stage removal on 2026-10-21. What can be stated now is the world manifest's 4,096 caps and publication revisions, and the 2 MiB cap and hash.",
       ),
     },
     technologies: ["Phaser", "Tiled", "Zod", "TypeScript"],
     facts: [
-      { value: "4,096개", label: t("공유 스키마의 배열별 상한(rooms·props·npcs max)", "Per-array caps of the shared schema (rooms, props, npcs max)"), source: "packages/studio-project-model/src/graph/world-publication.ts" },
+      { value: "4,096개", label: t("공유 스키마의 배열별 상한(rooms, props, npcs max)", "Per-array caps of the shared schema (rooms, props, npcs max)"), source: "packages/studio-project-model/src/graph/world-publication.ts" },
       { value: "2 MiB", label: t("월드 매니페스트 크기 상한(JSON 바이트, 설계값)", "World manifest size cap (JSON bytes, design value)"), source: "packages/studio-project-model/src/graph/world-publication.ts" },
       { value: "4,096개", label: t("월드 엔티티 총량 상한(STUDIO_WORLD_MAX_ENTITIES, 설계값)", "Total world entity cap (STUDIO_WORLD_MAX_ENTITIES, design value)"), source: `${V}/studio-virtual-space-world-manifest.ts` },
       { value: "8", label: t("타일 청크 한 변의 타일 수(STUDIO_TILE_CHUNK_SIZE, 설계값)", "Tiles per tile-chunk side (STUDIO_TILE_CHUNK_SIZE, design value)"), source: `${V}/studio-virtual-space-tile-chunks.ts` },

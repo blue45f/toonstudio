@@ -8,13 +8,13 @@ import { useBilingual } from "@/shared/lib/i18n-bilingual-copy";
 import type { StudioProjectSection } from "../studio-project-views";
 
 const COPY: Readonly<Record<StudioProjectSection, readonly [string, string]>> = {
-  overview: ["프로젝트 전체 진행, 다음 작업, 독자 반응과 제작 신호를 확인하는 화면입니다.", "Review overall progress, next actions, audience signals and production health."],
-  story: ["시놉시스와 웹소설 회차를 정리하고, 장면과 컷 계획으로 변환한 뒤 설정 연속성을 확인합니다.", "Develop synopsis and web-novel chapters, adapt them into scenes and panel plans, then check continuity."],
-  production: ["작화·배경·채색·식자·검수 작업을 역할별로 관리하고 필요한 외부 어시스트 인력을 소싱합니다.", "Manage art, background, color, lettering and review work by role, including external assistant sourcing."],
-  assets: ["프로젝트에서 사용하는 캐릭터, 배경, 브러시와 권리 정보를 한곳에서 관리합니다.", "Manage project characters, backgrounds, brushes and their rights information."],
-  review: ["원고 변경과 피드백을 검토하고 승인할 버전과 수정 요청을 정리합니다.", "Review manuscript changes and feedback, then organize approvals and requested revisions."],
-  export: ["공개 전 호환성·연령 등급·권리 상태를 확인하고 배포 패키지와 판권 피치 자료를 준비합니다.", "Check compatibility, audience rating and rights before building release packages and IP pitch material."],
-  settings: ["프로젝트 기본값, 팀, 자동화, 연령 정책과 보관 설정을 관리합니다.", "Manage project defaults, team, automation, audience policy and archive settings."],
+  overview: ["프로젝트 전체 진행, 다음 작업, 독자 반응과 제작 신호를 확인하는 화면이에요.", "Review overall progress, next actions, audience signals and production health."],
+  story: ["시놉시스와 웹소설 회차를 정리하고, 장면과 컷 계획으로 변환한 뒤 설정 연속성을 확인해요.", "Develop synopsis and web-novel chapters, adapt them into scenes and panel plans, then check continuity."],
+  production: ["작화·배경·채색·식자·검수 작업을 역할별로 관리하고 필요한 외부 어시스트 인력을 소싱해요.", "Manage art, background, color, lettering and review work by role, including external assistant sourcing."],
+  assets: ["프로젝트에서 사용하는 캐릭터, 배경, 브러시와 권리 정보를 한곳에서 관리해요.", "Manage project characters, backgrounds, brushes and their rights information."],
+  review: ["원고 변경과 피드백을 검토하고 승인할 버전과 수정 요청을 정리해요.", "Review manuscript changes and feedback, then organize approvals and requested revisions."],
+  export: ["공개 전 호환성·연령 등급·권리 상태를 확인하고 배포 패키지와 판권 피치 자료를 준비해요.", "Check compatibility, audience rating and rights before building release packages and IP pitch material."],
+  settings: ["프로젝트 기본값, 팀, 자동화, 연령 정책과 보관 설정을 관리해요.", "Manage project defaults, team, automation, audience policy and archive settings."],
 };
 
 export function StudioProjectMediaGuide({

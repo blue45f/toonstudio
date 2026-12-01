@@ -121,7 +121,7 @@ export function StudioHybridDccViewportInteractionBar({
           </div>
         ))}
       </fieldset>
-      {isolatedAssetId ? <p role="status" className="truncate text-xs text-accent">{isolatedAssetId}만 표시 중 · 문서의 숨김 상태는 변경하지 않습니다.</p> : null}
+      {isolatedAssetId ? <p role="status" className="truncate text-xs text-accent">{isolatedAssetId}만 표시 중 · 문서의 숨김 상태는 변경하지 않아요.</p> : null}
       {inputError ? <p role="alert" className="text-xs text-fg-2">{inputError}</p> : null}
       {notice ? <p role="status" className="text-xs text-fg-2">{notice}</p> : null}
     </section>

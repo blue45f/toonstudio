@@ -60,7 +60,7 @@ describe("creator essentials page", () => {
       target: { value: "pose-2d" },
     });
 
-    expect(await screen.findByText("검색에 맞는 소재가 없습니다")).toBeTruthy();
+    expect(await screen.findByText("검색에 맞는 소재가 없어요")).toBeTruthy();
     expect(screen.getByTestId("location").textContent).toContain("project=project-12");
     expect(screen.getByTestId("location").textContent).toContain("q=no-matching-asset");
     expect(screen.getByTestId("location").textContent).toContain("category=pose-2d");
@@ -85,7 +85,7 @@ describe("creator essentials page", () => {
     await waitFor(() => expect(downloads.run).toHaveBeenCalledTimes(1));
     expect(downloads.run.mock.calls[0]?.[1]).toBe(false);
     expect(downloads.run.mock.calls[0]?.[2]).toBeInstanceOf(AbortSignal);
-    expect(await screen.findByText(/다운로드를 요청했습니다/u)).toBeTruthy();
+    expect(await screen.findByText(/다운로드를 요청했어요/u)).toBeTruthy();
   });
 
   it("opens and closes a local 3D preview without downloading", async () => {
@@ -109,6 +109,6 @@ describe("creator essentials page", () => {
     expect(button).toBeDefined();
     fireEvent.click(button!);
 
-    expect((await screen.findByRole("alert")).textContent).toContain("소재를 확인하거나 저장하지 못했습니다");
+    expect((await screen.findByRole("alert")).textContent).toContain("소재를 확인하거나 저장하지 못했어요");
   });
 });

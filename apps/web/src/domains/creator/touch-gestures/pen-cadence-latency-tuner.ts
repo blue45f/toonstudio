@@ -364,7 +364,7 @@ function buildRecommendation(
       ...base,
       predictionWindowMs: 0,
       healthTone: "neutral" as const,
-      rationaleKo: `펜으로 1회 그으면 주사율과 지터를 실측합니다. ${spikeThresholdMs}ms 초과 스파이크는 ${maxClampMs}ms로 차단합니다.`,
+      rationaleKo: `펜으로 1회 그으면 주사율과 지터를 실측해요. ${spikeThresholdMs}ms 초과 스파이크는 ${maxClampMs}ms로 차단해요.`,
     });
   }
   if (calibrationState === "collecting") {
@@ -381,10 +381,10 @@ function buildRecommendation(
   let rationaleKo = `${tierHz}Hz 안정 감지 · Catmull-Rom 예측 ${predictionWindowMs.toFixed(1)}ms 권장 (${osPolicy.shortLabelKo})`;
   if (predictionWindowMs <= 0.1 || jitterRatio >= 0.55) {
     healthTone = "bad";
-    rationaleKo = `${tierHz}Hz 지터 높음(P95 ${jitter.toFixed(1)}ms) · 선 튐 방지를 위해 예측 보간을 0.0ms로 낮췄습니다.`;
+    rationaleKo = `${tierHz}Hz 지터 높음(P95 ${jitter.toFixed(1)}ms) · 선 튐 방지를 위해 예측 보간을 0.0ms로 낮췄어요.`;
   } else if (jitterRatio >= 0.25 || jitter > osPolicy.jitterCautionMs) {
     healthTone = "warn";
-    rationaleKo = `${tierHz}Hz 지터 주의(P95 ${jitter.toFixed(1)}ms) · 예측 창을 ${predictionWindowMs.toFixed(1)}ms로 보수 조정했습니다.`;
+    rationaleKo = `${tierHz}Hz 지터 주의(P95 ${jitter.toFixed(1)}ms) · 예측 창을 ${predictionWindowMs.toFixed(1)}ms로 보수 조정했어요.`;
   }
   return Object.freeze({ ...base, predictionWindowMs, healthTone, rationaleKo });
 }

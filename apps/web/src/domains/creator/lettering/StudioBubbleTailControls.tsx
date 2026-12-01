@@ -468,7 +468,7 @@ export function StudioBubbleTailControls({
               <div className="min-w-0">
                 <p className="text-xs font-bold text-fg">단일 외곽선 합집합 미리보기</p>
                 <p className="text-[0.65rem] text-fg-3">
-                  본체({safeBubbleW}×{safeBubbleH}px)와 꼬리 이음새 선을 실시간 합집합으로 합칩니다
+                  본체({safeBubbleW}×{safeBubbleH}px)와 꼬리 이음새 선을 실시간 합집합으로 합쳐요
                 </p>
               </div>
               <button
@@ -499,7 +499,7 @@ export function StudioBubbleTailControls({
                 </svg>
                 <p role="status" className="text-[0.68rem] leading-relaxed text-fg-2">
                   외곽선 {unionPreview.polygonCount}개로 깔끔하게 결합됨
-                  {unionPreview.applied ? " · 선택 말풍선 꼬리 비율을 안전 범위로 맞췄습니다." : ""}
+                  {unionPreview.applied ? " · 선택 말풍선 꼬리 비율을 안전 범위로 맞췄어요." : ""}
                 </p>
               </div>
             ) : null}

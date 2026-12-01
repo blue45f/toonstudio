@@ -55,7 +55,7 @@ export function MarketSellerListingCard({
     const result = purchaseSellerListing({ listing, buyerId: viewerId });
     setMessage(
       result.ok
-        ? bt("구매했어요. 포인트 원장에 소유로 기록됐습니다.", "Purchased. Ownership is recorded in your points ledger.")
+        ? bt("구매했어요. 포인트 원장에 소유로 기록됐어요.", "Purchased. Ownership is recorded in your points ledger.")
         : purchaseFailureMessage(bt, result.reason),
     );
     onChanged();

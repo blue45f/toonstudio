@@ -74,7 +74,7 @@ describe("StudioBg3dProductionMultiPassExporterPanel", () => {
   it("PSD 제한을 알리고 출력 크기 변경 없이 분리 PNG를 직접 선택하게 한다", () => {
     const batch = createBatch({ includeLayeredPsd: true, exportHeight: 4096 });
     render(<StudioBg3dProductionMultiPassExporterPanel shots={SHOTS} batch={batch} />);
-    expect(screen.getByText(/큰 타일 PSD는 지원하지 않습니다/)).toBeDefined();
+    expect(screen.getByText(/큰 타일 PSD는 지원하지 않아요/)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "분리 PNG 패스로 전환" }));
     expect(batch.setIncludeLayeredPsd).toHaveBeenCalledWith(false);
     expect(batch.setExportHeight).not.toHaveBeenCalled();

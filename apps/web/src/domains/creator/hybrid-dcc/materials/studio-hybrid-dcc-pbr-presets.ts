@@ -78,7 +78,7 @@ export const STUDIO_HYBRID_DCC_PBR_PRESETS: readonly StudioHybridDccPbrPreset[] 
   {
     id: "limestone",
     label: ["노출 석재", "Limestone"],
-    hint: ["건축 외벽·기단·콘크리트 무광 석재", "Matte architectural stone & concrete"],
+    hint: ["건축 외벽, 기단, 콘크리트 무광 석재", "Matte architectural stone & concrete"],
     baseColor: "#cdc6ba",
     selectedColor: "#e29552",
     metalness: 0,
@@ -96,7 +96,7 @@ export const STUDIO_HYBRID_DCC_PBR_PRESETS: readonly StudioHybridDccPbrPreset[] 
   {
     id: "brushed-brass",
     label: ["브러시드 황동", "Brushed brass"],
-    hint: ["난간·조명·장식 순수 금속 반사", "Pure metallic architectural brass"],
+    hint: ["난간, 조명, 장식 순수 금속 반사", "Pure metallic architectural brass"],
     baseColor: "#d4ab59",
     selectedColor: "#f2c15a",
     metalness: 1,
@@ -114,7 +114,7 @@ export const STUDIO_HYBRID_DCC_PBR_PRESETS: readonly StudioHybridDccPbrPreset[] 
   {
     id: "anodized-steel",
     label: ["아노다이징 스틸", "Anodized steel"],
-    hint: ["창호 멀리언·프레임·기계 금속", "Brushed stainless & window steel"],
+    hint: ["창호 멀리언, 프레임, 기계 금속", "Brushed stainless & window steel"],
     baseColor: "#aeb6c2",
     selectedColor: "#e59650",
     metalness: 1,
@@ -132,7 +132,7 @@ export const STUDIO_HYBRID_DCC_PBR_PRESETS: readonly StudioHybridDccPbrPreset[] 
   {
     id: "matte-fabric",
     label: ["매트 패브릭", "Matte textile"],
-    hint: ["소파·커튼·의상 미세 섬유 역광", "Soft upholstery & drapery sheen"],
+    hint: ["소파, 커튼, 의상 미세 섬유 역광", "Soft upholstery & drapery sheen"],
     baseColor: "#8e97a8",
     selectedColor: "#de8a4b",
     metalness: 0,

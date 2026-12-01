@@ -22,7 +22,7 @@ const GOALS = Object.freeze([
   {
     id: "clean-line",
     label: "깔끔한 선화",
-    description: "필압과 보정을 먼저 맞춰 흔들림 없는 선을 만듭니다.",
+    description: "필압과 보정을 먼저 맞춰 흔들림 없는 선을 만들어요.",
     presetId: "ink-particle",
     section: "response",
     Icon: Sparkles,
@@ -30,7 +30,7 @@ const GOALS = Object.freeze([
   {
     id: "ink-pencil",
     label: "잉크 · 연필 질감",
-    description: "마른 재료 프리셋과 펜촉 형상으로 자연스러운 결을 다듬습니다.",
+    description: "마른 재료 프리셋과 펜촉 형상으로 자연스러운 결을 다듬어요.",
     presetId: "dry-media",
     section: "tip",
     Icon: Feather,
@@ -38,7 +38,7 @@ const GOALS = Object.freeze([
   {
     id: "soft-painting",
     label: "부드러운 채색",
-    description: "에어브러시 도포량과 속도 반응으로 매끄러운 면을 쌓습니다.",
+    description: "에어브러시 도포량과 속도 반응으로 매끄러운 면을 쌓아요.",
     presetId: "airbrush",
     section: "response",
     Icon: Droplets,
@@ -46,7 +46,7 @@ const GOALS = Object.freeze([
   {
     id: "pattern-scatter",
     label: "패턴 · 산포 효과",
-    description: "입자 기반 시작값에서 전문 엔진 조합으로 반복 무늬를 설계합니다.",
+    description: "입자 기반 시작값에서 전문 엔진 조합으로 반복 무늬를 설계해요.",
     presetId: "ink-particle",
     section: "engines",
     Icon: Grid3X3,
@@ -54,7 +54,7 @@ const GOALS = Object.freeze([
   {
     id: "graphic-outline",
     label: "그래픽 외곽선",
-    description: "입자 펜의 펜촉 비율을 조절해 또렷한 윤곽을 만듭니다.",
+    description: "입자 펜의 펜촉 비율을 조절해 또렷한 윤곽을 만들어요.",
     presetId: "ink-particle",
     section: "tip",
     Icon: PenLine,
@@ -62,7 +62,7 @@ const GOALS = Object.freeze([
   {
     id: "custom-brush",
     label: "나만의 브러시",
-    description: "지금 설정 그대로 커스텀 브러시로 저장합니다.",
+    description: "지금 설정 그대로 커스텀 브러시로 저장해요.",
     presetId: "ink-particle",
     section: "engines",
     Icon: Plus,
@@ -97,7 +97,7 @@ export function StudioBrushGoalStart({
             어떤 결과를 만들고 싶나요?
           </h3>
           <p className="mt-0.5 text-[0.64rem] leading-relaxed text-fg-3">
-            결과를 고르면 검증된 시작 프리셋과 가장 관련 있는 세부 설정을 함께 엽니다.
+            결과를 고르면 검증된 시작 프리셋과 가장 관련 있는 세부 설정을 함께 열어요.
           </p>
         </div>
         <span className="hidden shrink-0 text-[0.6rem] font-semibold uppercase tracking-[0.16em] text-accent sm:inline">

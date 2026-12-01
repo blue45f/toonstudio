@@ -66,7 +66,7 @@ import {
 export function beginStroke(host: StudioCrdtDocumentHost, input: StudioCrdtStrokeInput, beforeStrokeId: string | null = null): StudioCrdtStrokeRecord {
     assertAlive(host);
     assertStrokeInput(host, input, true);
-    if (host.strokes.has(input.id)) throw new Error("이미 존재하는 획 식별자입니다.");
+    if (host.strokes.has(input.id)) throw new Error("이미 존재하는 획 식별자예요.");
     const normalized = normalizedSamples(input.payload, true);
     const emptyInput = withoutSamples(host, input);
     host.doc.transact(() => {
@@ -75,7 +75,7 @@ export function beginStroke(host: StudioCrdtDocumentHost, input: StudioCrdtStrok
       insertOrderEntry(host, input, beforeStrokeId);
     }, STUDIO_CRDT_ORIGIN_LOCAL);
     const record = host.strokes.get(input.id);
-    if (!(record instanceof Y.Map)) throw new Error("생성한 획 레코드가 손상되었습니다.");
+    if (!(record instanceof Y.Map)) throw new Error("생성한 획 레코드가 손상됐어요.");
     appendNormalizedSamples(host, record, normalized);
     return requiredStroke(host, input.id);
   }
@@ -85,9 +85,9 @@ export function appendStrokeSamples(host: StudioCrdtDocumentHost, id: string, sa
     assertId(id, "획");
     const record = host.strokes.get(id);
     if (!(record instanceof Y.Map) || isDeleted(host, record, strokeDeletionTarget(id))) {
-      throw new Error("추가할 획을 찾을 수 없습니다.");
+      throw new Error("추가할 획을 찾을 수 없어요.");
     }
-    if (record.get("status") !== "drawing") throw new Error("완료된 획에는 샘플을 추가할 수 없습니다.");
+    if (record.get("status") !== "drawing") throw new Error("완료된 획에는 샘플을 추가할 수 없어요.");
     const extensions = readJsonObject(record, "extensions");
     const pressureModel = isStudioInkPressureModel(extensions?.pressureModel)
       ? extensions.pressureModel
@@ -112,16 +112,16 @@ export function appendStrokeSamples(host: StudioCrdtDocumentHost, id: string, sa
         || typeof nextTimeOffset !== "number"
         || nextTimeOffset < previousTimeOffset
       ) {
-        throw new Error("추가할 획 상대 시간이 기존 권위 샘플보다 앞섭니다.");
+        throw new Error("추가할 획 상대 시간이 기존 권위 샘플보다 앞서요.");
       }
     }
     const appendedCount = normalized.points.length / 2;
     if (appendedCount > STUDIO_CRDT_APPEND_MAX_SAMPLES) {
-      throw new Error("한 번에 추가할 수 있는 획 샘플 수를 초과했습니다.");
+      throw new Error("한 번에 추가할 수 있는 획 샘플 수를 초과했어요.");
     }
     const currentCount = (yArray(record, "points")?.length ?? 0) / 2;
     if (currentCount + appendedCount > STUDIO_CRDT_STROKE_MAX_SAMPLES) {
-      throw new Error("획 샘플 수가 최대 한도를 초과합니다.");
+      throw new Error("획 샘플 수가 최대 한도를 초과해요.");
     }
     appendNormalizedSamples(host, record, normalized);
     return currentCount + appendedCount;
@@ -132,7 +132,7 @@ export function finalizeStroke(host: StudioCrdtDocumentHost, id: string, finalSa
     if (finalSamples !== undefined) appendStrokeSamples(host, id, finalSamples);
     const record = host.strokes.get(id);
     if (!(record instanceof Y.Map) || isDeleted(host, record, strokeDeletionTarget(id))) {
-      throw new Error("완료할 획을 찾을 수 없습니다.");
+      throw new Error("완료할 획을 찾을 수 없어요.");
     }
     host.doc.transact(() => record.set("status", "finalized"), STUDIO_CRDT_ORIGIN_LOCAL);
     return requiredStroke(host, id);
@@ -151,13 +151,13 @@ export function upsertStroke(host: StudioCrdtDocumentHost,
     const existing = host.strokes.get(input.id);
     const desiredStatus = options.status ?? "finalized";
     if (existing !== undefined && !(existing instanceof Y.Map)) {
-      throw new Error("기존 획 레코드가 손상되었습니다.");
+      throw new Error("기존 획 레코드가 손상됐어요.");
     }
     if (!existing) {
       beginStroke(host, input, options.beforeStrokeId ?? null);
       if (desiredStatus === "finalized") {
         const created = host.strokes.get(input.id);
-        if (!(created instanceof Y.Map)) throw new Error("생성한 획 레코드가 손상되었습니다.");
+        if (!(created instanceof Y.Map)) throw new Error("생성한 획 레코드가 손상됐어요.");
         host.doc.transact(
           () => created.set("status", "finalized"),
           STUDIO_CRDT_ORIGIN_LOCAL
@@ -168,7 +168,7 @@ export function upsertStroke(host: StudioCrdtDocumentHost,
 
     const deletionTarget = strokeDeletionTarget(input.id);
     const deleted = isDeleted(host, existing, deletionTarget);
-    if (deleted && !options.resurrect) throw new Error("삭제된 획은 명시적으로 복원해야 합니다.");
+    if (deleted && !options.resurrect) throw new Error("삭제된 획은 명시적으로 복원해야 해요.");
     const normalized = normalizedSamples(input.payload, true);
     const previousPageId = readString(existing, "pageId");
     const previousLayerId = readString(existing, "layerId");
@@ -207,7 +207,7 @@ export function upsertStroke(host: StudioCrdtDocumentHost,
           existing.set(key, createSampleArray([]));
           target = yArray(existing, key);
         }
-        if (!target) throw new Error("획 샘플 배열이 손상되었습니다.");
+        if (!target) throw new Error("획 샘플 배열이 손상됐어요.");
         if (target.length > 0) target.delete(0, target.length);
       }
       if (requiresReorder) {
@@ -245,13 +245,13 @@ export function patchStroke(host: StudioCrdtDocumentHost, id: string, patch: Stu
     assertId(id, "획");
     const record = host.strokes.get(id);
     if (!(record instanceof Y.Map) || isDeleted(host, record, strokeDeletionTarget(id))) {
-      throw new Error("수정할 획을 찾을 수 없습니다.");
+      throw new Error("수정할 획을 찾을 수 없어요.");
     }
     const current = requiredStroke(host, id);
     const changedKeys = [...new Set(patch.changedPayloadKeys ?? [])];
     for (const key of changedKeys) {
       if (!(STROKE_PAYLOAD_KEYS as readonly string[]).includes(key)) {
-        throw new Error("수정할 획 속성이 올바르지 않습니다.");
+        throw new Error("수정할 획 속성이 올바르지 않아요.");
       }
     }
     if (changedKeys.some((key) => (SAMPLE_ARRAY_KEYS as readonly string[]).includes(key))) {
@@ -260,7 +260,7 @@ export function patchStroke(host: StudioCrdtDocumentHost, id: string, patch: Stu
       }
     }
     if (changedKeys.length > 0 && !patch.payload) {
-      throw new Error("획 속성을 수정하려면 다음 페이로드가 필요합니다.");
+      throw new Error("획 속성을 수정하려면 다음 페이로드가 필요해요.");
     }
     const pageId = patch.pageId ?? current.pageId;
     const layerId = patch.layerId ?? current.layerId;
@@ -311,7 +311,7 @@ export function patchStroke(host: StudioCrdtDocumentHost, id: string, patch: Stu
             record.set(key, createSampleArray([]));
             target = yArray(record, key);
           }
-          if (!target) throw new Error("획 샘플 배열이 손상되었습니다.");
+          if (!target) throw new Error("획 샘플 배열이 손상됐어요.");
           if (target.length > 0) target.delete(0, target.length);
         }
       }
@@ -347,10 +347,10 @@ export function moveStroke(host: StudioCrdtDocumentHost, id: string, beforeStrok
     assertId(id, "획");
     if (beforeStrokeId !== null) assertId(beforeStrokeId, "대상 획");
     const record = host.strokes.get(id);
-    if (!(record instanceof Y.Map)) throw new Error("이동할 획을 찾을 수 없습니다.");
+    if (!(record instanceof Y.Map)) throw new Error("이동할 획을 찾을 수 없어요.");
     const pageId = readString(record, "pageId");
     const layerId = readString(record, "layerId");
-    if (!pageId || !layerId) throw new Error("획의 페이지 또는 레이어 정보가 손상되었습니다.");
+    if (!pageId || !layerId) throw new Error("획의 페이지 또는 레이어 정보가 손상됐어요.");
     assertOrderEditBound(host, id);
     host.doc.transact(() => {
       deactivateOrderEntries(host, id);
@@ -450,7 +450,7 @@ export function appendNormalizedSamples(host: StudioCrdtDocumentHost,
         );
         target = yArray(record, key);
       }
-      if (!target) throw new Error("획 샘플 배열이 손상되었습니다.");
+      if (!target) throw new Error("획 샘플 배열이 손상됐어요.");
       targets.set(key, target);
     }
     const sampleTotal = normalized.points.length / 2;
@@ -492,6 +492,6 @@ export function createRecord(host: StudioCrdtDocumentHost,
 
 export function requiredStroke(host: StudioCrdtDocumentHost, id: string): StudioCrdtStrokeRecord {
     const result = getStroke(host, id, true);
-    if (!result) throw new Error("CRDT 획을 읽지 못했습니다.");
+    if (!result) throw new Error("CRDT 획을 읽지 못했어요.");
     return result;
   }

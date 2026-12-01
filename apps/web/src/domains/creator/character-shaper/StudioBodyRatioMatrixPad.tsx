@@ -119,7 +119,7 @@ export function StudioBodyRatioMatrixPad({
         <div>
           <h3 className="text-xs font-semibold text-fg">체형 매트릭스 · 3분할 헤어</h3>
           <p className="text-[0.6875rem] text-fg-3">
-            2D 체형 패드, 21부위 비율, 앞·옆·뒷머리 독립 조합
+            2D 체형 패드, 21부위 비율, 앞, 옆, 뒷머리 독립 조합
           </p>
         </div>
         <button
@@ -161,7 +161,7 @@ export function StudioBodyRatioMatrixPad({
               : "border-line bg-panel text-fg-2 hover:bg-raised",
           )}
         >
-          헤어 3분할 (앞·옆·뒤)
+          헤어 3분할 (앞, 옆, 뒤)
         </button>
       </div>
 
@@ -290,7 +290,7 @@ export function StudioBodyRatioMatrixPad({
             checked={state.hair.lockMainColor}
             disabled={disabled}
             label="메인 헤어 색 고정"
-            description="앞·옆·뒷머리 파츠를 바꿔도 캐릭터 고유 머리색이 바뀌지 않습니다."
+            description="앞, 옆, 뒷머리 파츠를 바꿔도 캐릭터 고유 머리색이 바뀌지 않아요."
             labelClassName="text-xs font-medium text-fg-2"
             descriptionClassName="text-[0.6875rem] text-fg-3"
             onChange={(lockMainColor) => onChange({

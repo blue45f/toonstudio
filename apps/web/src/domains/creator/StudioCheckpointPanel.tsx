@@ -327,7 +327,7 @@ export function StudioCheckpointPanel({
       ]);
       if (!requestIsCurrent()) return;
       if (targetDetail.revision !== targetRevision || baseDetail.revision !== baseRevision) {
-        throw new Error(panelStatusText("studio.panelStatus.checkpoint.revisionMismatch", "요청한 버전과 서버가 반환한 버전이 달라 비교를 중단했습니다."));
+        throw new Error(panelStatusText("studio.panelStatus.checkpoint.revisionMismatch", "요청한 버전과 서버가 반환한 버전이 달라 비교를 중단했어요."));
       }
       const comparison = await runStudioRevisionComparison(
         {

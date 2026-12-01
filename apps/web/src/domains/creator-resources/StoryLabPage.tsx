@@ -188,16 +188,16 @@ export function StoryLabPage() {
     try { raw = window.sessionStorage.getItem(draftKey); }
     catch {
       storageAvailable = false;
-      setDraftError(tx("브라우저가 임시 보관을 차단했습니다. 편집은 가능하지만 이동 전에 현재 기획서를 파일로 내보내세요."));
+      setDraftError(tx("브라우저가 임시 보관을 차단했어요. 편집은 가능하지만 이동 전에 현재 기획서를 파일로 내보내세요."));
     }
     if (storageAvailable) {
       try {
         const recovered = parseStoryDraft(raw);
         setDraft(recovered); latestDraft.current = recovered;
-        if (recovered && changedStoryFields(recovered).length) setNotice(tx("이 탭의 미저장 초안을 복구했습니다. 저장된 기획서와 비교한 뒤 저장하세요."));
+        if (recovered && changedStoryFields(recovered).length) setNotice(tx("이 탭의 미저장 초안을 복구했어요. 저장된 기획서와 비교한 뒤 저장하세요."));
       } catch {
         setCorruptDraft(true);
-        setDraftError(tx("임시 초안을 읽을 수 없습니다. 기존 임시 데이터를 보존했습니다. 편집하려면 아래에서 임시 초안을 명시적으로 지워주세요."));
+        setDraftError(tx("임시 초안을 읽을 수 없어요. 기존 임시 데이터를 보존했어요. 편집하려면 아래에서 임시 초안을 명시적으로 지워주세요."));
       }
     }
     setDraftReady(true);
@@ -226,7 +226,7 @@ export function StoryLabPage() {
     latestDraft.current = seeded; setDraft(seeded);
     try { window.sessionStorage.setItem(draftKey, JSON.stringify(seeded)); }
     catch { /* 임시 보관 실패 안내는 기존 편집 경로가 담당한다. */ }
-    setNotice(tx("홈에서 입력한 아이디어를 작품 가제로 가져왔습니다. 다듬은 뒤 기획서를 저장하세요."));
+    setNotice(tx("홈에서 입력한 아이디어를 작품 가제로 가져왔어요. 다듬은 뒤 기획서를 저장하세요."));
   }, [draftReady, corruptDraft, location.search, location.pathname, location.hash, location.state, navigate, workspace.story, draftKey]);
   const remember = (next: StoryDraft) => {
     clearError();
@@ -234,17 +234,17 @@ export function StoryLabPage() {
     try {
       if (changedStoryFields(next).length) window.sessionStorage.setItem(draftKey, JSON.stringify(next));
       else window.sessionStorage.removeItem(draftKey);
-      setNotice(changedStoryFields(next).length ? tx("이 탭에 임시 보관했습니다. 기획서 저장을 눌러 보드에 반영하세요.") : tx("저장본과 같은 내용입니다."));
+      setNotice(changedStoryFields(next).length ? tx("이 탭에 임시 보관했어요. 기획서 저장을 눌러 보드에 반영하세요.") : tx("저장본과 같은 내용이에요."));
     } catch {
-      setDraftError(tx("임시 보관에 실패했습니다. 화면의 입력은 유지했으니 이동하기 전에 현재 기획서를 내보내세요."));
+      setDraftError(tx("임시 보관에 실패했어요. 화면의 입력은 유지했으니 이동하기 전에 현재 기획서를 내보내세요."));
     }
   };
   const discard = () => {
     if (!window.confirm(tx("이 탭의 미저장 초안을 지우고 최신 저장본으로 돌아갈까요? 필요한 내용은 먼저 내보내세요."))) return;
     try {
       window.sessionStorage.removeItem(draftKey);
-      clearError(); latestDraft.current = null; setDraft(null); setCorruptDraft(false); setDraftError(""); setInputError(null); setNotice(tx("임시 초안을 지웠습니다. 최신 저장본을 표시합니다."));
-    } catch { setDraftError(tx("임시 초안을 지우지 못했습니다. 브라우저 저장소 설정을 확인하세요.")); }
+      clearError(); latestDraft.current = null; setDraft(null); setCorruptDraft(false); setDraftError(""); setInputError(null); setNotice(tx("임시 초안을 지웠어요. 최신 저장본을 표시해요."));
+    } catch { setDraftError(tx("임시 초안을 지우지 못했어요. 브라우저 저장소 설정을 확인하세요.")); }
   };
   const submit = async () => {
     if (!draft || !dirty || saving) return;
@@ -252,9 +252,9 @@ export function StoryLabPage() {
     const submitted = draft;
     const saved = await saveStory(submitted);
     if (!saved || !active.current || latestDraft.current !== submitted) return;
-    latestDraft.current = null; setDraft(null); setNotice(tx("기획서를 저장했습니다. 다른 탭에서 바꾼 별도 항목도 유지했습니다."));
+    latestDraft.current = null; setDraft(null); setNotice(tx("기획서를 저장했어요. 다른 탭에서 바꾼 별도 항목도 유지했어요."));
     try { window.sessionStorage.removeItem(draftKey); setDraftError(""); }
-    catch { setDraftError(tx("기획서는 저장했지만 임시 보관본을 지우지 못했습니다. 다음 방문에서 같은 초안이 복구될 수 있습니다.")); }
+    catch { setDraftError(tx("기획서는 저장했지만 임시 보관본을 지우지 못했어요. 다음 방문에서 같은 초안이 복구될 수 있어요.")); }
   };
   const story = storyDraftView(workspace.story, draft);
   const conflicts = draft ? storyDraftConflicts(workspace.story, draft) : [];
@@ -263,7 +263,7 @@ export function StoryLabPage() {
     if (desktopPreview || previewExpanded || conflicts.length) { focusStoryElement("story-preview-title"); return; }
     pendingFocus.current = "story-preview-title"; setPreviewExpanded(true);
   };
-  return <ResourceLayout compact title={tx("스토리 연구실")} intro={tx("인물, 욕망, 장애물과 선택을 차근차근 정리하세요. 외부 AI 호출 없이 직접 작성하는 기획 워크시트입니다.")}>
+  return <ResourceLayout compact title={tx("스토리 연구실")} intro={tx("인물, 욕망, 장애물과 선택을 차근차근 정리하세요. 외부 AI 호출 없이 직접 작성하는 기획 워크시트예요.")}>
     <details open={desktopPreview || pipelineExpanded} className="rounded-xl border border-line bg-panel px-3 lg:border-0 lg:bg-transparent lg:px-0" onToggle={(event) => {
       if (event.target !== event.currentTarget || desktopPreview) return;
       setPipelineExpanded(event.currentTarget.open);
@@ -378,7 +378,7 @@ export function StoryLabPage() {
         {(dirty > 0 || corruptDraft) && <button type="button" className={RESOURCE_BUTTON} disabled={saving} onClick={discard}>{tx("임시 초안 지우기")}</button>}
         <p role="status" className="text-sm leading-6 text-fg-2">{notice}</p>
         {draftError && <p role="alert" className="text-sm leading-6">{draftError}</p>}
-        <details className="rounded-xl border border-line px-3"><summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{bt("저장·복구 안내", "Saving and recovery")}</summary><p className="pb-3 text-xs leading-6 text-fg-2">{tx("임시 초안은 이 탭의 세션 저장소에 보관합니다. 새로고침·페이지 이동 후 복구할 수 있지만, 탭 종료·브라우저 정책·저장소 삭제 후 복구는 보장하지 않습니다. 중요 작업은 파일로 내보내세요.")}</p></details>
+        <details className="rounded-xl border border-line px-3"><summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{bt("저장·복구 안내", "Saving and recovery")}</summary><p className="pb-3 text-xs leading-6 text-fg-2">{tx("임시 초안은 이 탭의 세션 저장소에 보관해요. 새로고침·페이지 이동 후 복구할 수 있지만, 탭 종료·브라우저 정책·저장소 삭제 후 복구는 보장하지 않아요. 중요 작업은 파일로 내보내세요.")}</p></details>
       </form>
       <details open={desktopPreview || previewExpanded || conflicts.length > 0} onToggle={(event) => { if (!desktopPreview && !conflicts.length) setPreviewExpanded(event.currentTarget.open); }} className="min-w-0 self-start rounded-2xl border border-line bg-panel p-4 sm:p-5">
         <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent lg:hidden">{bt("입력 내용 미리보기", "Preview your story")}</summary>
@@ -393,10 +393,10 @@ export function StoryLabPage() {
           v2: story.obstacle || tx("[장애물]"),
           v3: story.stakes || tx("[잃는 것]"),
         })}</p>
-        <p className="text-sm leading-7 text-fg-2">{tx("위 문장은 입력한 내용을 배열한 템플릿입니다. 자동 평가나 AI 생성 결과가 아니므로 문장과 조사는 직접 다듬어 주세요.")}</p>
+        <p className="text-sm leading-7 text-fg-2">{tx("위 문장은 입력한 내용을 배열한 템플릿이에요. 자동 평가나 AI 생성 결과가 아니므로 문장과 조사는 직접 다듬어 주세요.")}</p>
         {draft && conflicts.length > 0 && <section aria-label={tx("다른 탭과의 기획 충돌")} className="space-y-4 rounded-xl border border-line p-4">
-          <h3 className="font-bold" role="alert">{tx("같은 항목이 다른 탭에서 변경되었습니다")}</h3>
-          <p className="text-sm text-fg-2">{tx("항목별로 내용을 선택한 후 저장하세요. 선택만으로 저장본을 덮어쓰지는 않습니다.")}</p>
+          <h3 className="font-bold" role="alert">{tx("같은 항목이 다른 탭에서 변경되었어요")}</h3>
+          <p className="text-sm text-fg-2">{tx("항목별로 내용을 선택한 후 저장하세요. 선택만으로 저장본을 덮어쓰지는 않아요.")}</p>
           {conflicts.map((field) => <div key={field} className="space-y-2 border-t border-line pt-3">
             <h4 className="font-semibold">{tx(STORY_LABELS[field])}</h4>
             <p className="whitespace-pre-wrap break-words text-sm">{formatI18nTemplate(tx("저장본: {v0}"), { v0: workspace.story[field] || tx("(비어 있음)") })}</p>
@@ -427,7 +427,7 @@ export function StoryLabPage() {
         {bt("다음 작업·제작 도구", "Next steps and creation tools")}
       </summary>
       <section aria-label={bt("관련 제작 도구", "Related creation tools")} data-testid="story-lab-rea-pipeline" className="mt-4">
-        <p className="mb-3 text-sm text-fg-2">{bt("기획서를 저장하거나 파일로 내보낸 뒤 필요한 도구를 여세요. 이동한 도구에서 설정과 실행을 선택할 수 있습니다.", "Save or export your story plan, then open the tool you need. Choose its settings and actions after opening it.")}</p>
+        <p className="mb-3 text-sm text-fg-2">{bt("기획서를 저장하거나 파일로 내보낸 뒤 필요한 도구를 여세요. 이동한 도구에서 설정과 실행을 선택할 수 있어요.", "Save or export your story plan, then open the tool you need. Choose its settings and actions after opening it.")}</p>
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
           {STORY_TO_WEBTOON_PIPELINE_MODES.map((mode) => {
             const destination = STORY_PIPELINE_DESTINATIONS[mode.id];

@@ -35,13 +35,13 @@ export function StudioVirtualSpaceThreeRendererRecoveryCard({
         <div className="studio-vspace-engine-card">
           <p className="font-bold">
             {bt(
-              "3D 그래픽 자원이 일시 중단되었습니다.",
+              "3D 그래픽 자원이 일시 중단됐어요.",
               "3D graphics resources were interrupted.",
             )}
           </p>
           <p className="mt-1.5 text-xs opacity-85">
             {bt(
-              "배치한 가구·조명·현재 위치는 그대로 보존되어 있습니다. 품질을 낮춰 3D를 다시 열거나 2D 공간으로 즉시 복귀할 수 있습니다.",
+              "배치한 가구, 조명, 현재 위치는 그대로 보존되어 있어요. 품질을 낮춰 3D를 다시 열거나 2D 공간으로 즉시 복귀할 수 있어요.",
               "Your placed furniture, lighting, and current position are preserved. Reopen 3D in low quality or return immediately to 2D.",
             )}
           </p>

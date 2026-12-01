@@ -126,20 +126,20 @@ export function ProductionReviewRequestForm({
     setError("");
     try {
       if (sealed) {
-        if (!refresh) throw new Error(bt("최신 프로젝트에서 원래 검수 요청의 결과를 확인하세요. 선택 내용은 유지됩니다.", "Check the original review request in the latest project. Your choices are preserved."));
+        if (!refresh) throw new Error(bt("최신 프로젝트에서 원래 검수 요청의 결과를 확인하세요. 선택 내용은 유지돼요.", "Check the original review request in the latest project. Your choices are preserved."));
         await refresh();
         if (current() && request.current && confirmsReviewRequest(latest.current, request.current)) acknowledge();
-        else if (current()) setError(bt("원래 검수 요청의 현재 작업·제출본을 아직 확인하지 못했습니다. 선택 내용을 고정한 채 다시 확인할 수 있습니다.", "The original request's task and current submissions are not confirmed yet. Its fixed choices are kept for another status check."));
+        else if (current()) setError(bt("원래 검수 요청의 현재 작업·제출본을 아직 확인하지 못했어요. 선택 내용을 고정한 채 다시 확인할 수 있어요.", "The original request's task and current submissions are not confirmed yet. Its fixed choices are kept for another status check."));
         return;
       }
       const plan = buildReviewRequestPlan(aggregate, draft, { id: requestId, localize: bt, at: new Date().toISOString() });
       request.current = structuredClone(plan); setSealed(true);
-      await execute(plan.command, bt("현재 제출본의 검수 요청을 보냈습니다.", "Review requested for the current submissions."));
+      await execute(plan.command, bt("현재 제출본의 검수 요청을 보냈어요.", "Review requested for the current submissions."));
       if (current()) acknowledge();
     } catch (cause) {
       if (current()) {
         if (actor.id && taskOutputRejectionDisposition(cause, actor.id, aggregate.projectId) !== "sealed") { request.current = null; setSealed(false); }
-        setError(cause instanceof Error ? cause.message : bt("검수 요청을 보내지 못했습니다. 입력 내용은 그대로 있습니다.", "Could not send the request. Your input was preserved."));
+        setError(cause instanceof Error ? cause.message : bt("검수 요청을 보내지 못했어요. 입력 내용은 그대로 있어요.", "Could not send the request. Your input was preserved."));
       }
     } finally {
       sending.current = false;
@@ -151,14 +151,14 @@ export function ProductionReviewRequestForm({
     <ProductionSectionCard
       title={bt("검수 요청", "Request a review")}
       description={bt(
-        "실제 작업의 현재 제출본과 입력을 유지하고 검수자·마감·체크포인트를 추가합니다. 받은 사람은 작업에 연결된 현재 원고를 검수합니다.",
+        "실제 작업의 현재 제출본과 입력을 유지하고 검수자, 마감, 체크포인트를 추가해요. 받은 사람은 작업에 연결된 현재 원고를 검수해요.",
         "Keep the existing task's current submissions and inputs while adding reviewers, a due date and checkpoints. The reviewer opens the manuscripts linked to that task.",
       )}
     >
       {episodes.length === 0 ? (
         <ProductionEmptyState
-          title={bt("검수 정책이 있는 회차가 없습니다", "No episodes with a review policy")}
-          description={bt("회차에 검수 정책을 정하면 그 회차를 대상으로 검수 요청을 보낼 수 있습니다.", "Set a review policy on an episode to request a review for it.")}
+          title={bt("검수 정책이 있는 회차가 없어요", "No episodes with a review policy")}
+          description={bt("회차에 검수 정책을 정하면 그 회차를 대상으로 검수 요청을 보낼 수 있어요.", "Set a review policy on an episode to request a review for it.")}
         />
       ) : (
         <form className="space-y-4" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
@@ -262,7 +262,7 @@ export function ProductionReviewRequestForm({
 
           <fieldset>
             <legend className="text-sm font-semibold">{bt("체크포인트", "Checkpoints")}</legend>
-            <p className="mt-1 text-xs text-fg-3">{bt("검수자가 반드시 확인할 항목입니다. 검수 작업의 완료 조건으로 남습니다.", "What the reviewer must check. Saved as the request's completion criteria.")}</p>
+            <p className="mt-1 text-xs text-fg-3">{bt("검수자가 반드시 확인할 항목이에요. 검수 작업의 완료 조건으로 남아요.", "What the reviewer must check. Saved as the request's completion criteria.")}</p>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {REVIEW_REQUEST_CHECKPOINTS.map((checkpoint) => {
                 const selected = draft.checkpointIds.includes(checkpoint.id);
@@ -298,12 +298,12 @@ export function ProductionReviewRequestForm({
               placeholder={bt("예: 이번 회차는 봉투 문양 노출 순서만 집중해서 봐 주세요.", "e.g. Please focus on the envelope motif reveal order in this episode.")}
             />
           </label>
-          {selectedTask ? <p className="text-sm text-fg-2">{bt(`고정 입력 ${selectedTask.inputRevisionRefs.length}개 · 현재 산출물 ${selectedTask.outputDeliverableIds.length}개를 그대로 사용합니다.`, `${selectedTask.inputRevisionRefs.length} pinned inputs and ${selectedTask.outputDeliverableIds.length} outputs are preserved.`)}</p> : null}
-          {selectedTask && !taskCanRequest ? <p role="status" className="text-sm text-warn">{bt("작업 보드에서 입력을 준비하고 작업을 시작한 뒤 요청하세요. 상태를 자동으로 건너뛰지 않습니다.", "Prepare inputs and start work on the task board before requesting review. No workflow states are skipped.")} <Link to={`/production/projects/${encodeURIComponent(aggregate.projectId)}/production?task=${encodeURIComponent(selectedTask.id)}`}>{bt("선택한 작업 열기", "Open selected task")}</Link></p> : null}
+          {selectedTask ? <p className="text-sm text-fg-2">{bt(`고정 입력 ${selectedTask.inputRevisionRefs.length}개 · 현재 산출물 ${selectedTask.outputDeliverableIds.length}개를 그대로 사용해요.`, `${selectedTask.inputRevisionRefs.length} pinned inputs and ${selectedTask.outputDeliverableIds.length} outputs are preserved.`)}</p> : null}
+          {selectedTask && !taskCanRequest ? <p role="status" className="text-sm text-warn">{bt("작업 보드에서 입력을 준비하고 작업을 시작한 뒤 요청하세요. 상태를 자동으로 건너뛰지 않아요.", "Prepare inputs and start work on the task board before requesting review. No workflow states are skipped.")} <Link to={`/production/projects/${encodeURIComponent(aggregate.projectId)}/production?task=${encodeURIComponent(selectedTask.id)}`}>{bt("선택한 작업 열기", "Open selected task")}</Link></p> : null}
           </fieldset>
 
           {!canEdit ? (
-            <p role="status" className="text-sm text-fg-2">{bt("편집 권한이 있어야 검수 요청을 보낼 수 있습니다.", "You need edit access to send a review request.")}</p>
+            <p role="status" className="text-sm text-fg-2">{bt("편집 권한이 있어야 검수 요청을 보낼 수 있어요.", "You need edit access to send a review request.")}</p>
           ) : firstIssue ? (
             <p role="status" className="text-sm text-fg-2">{reviewRequestIssueLabel(firstIssue, bt)}</p>
           ) : null}
@@ -323,12 +323,12 @@ export function ProductionReviewRequestForm({
             ) : null}
           </div>
 
-          {sealed ? <p role="status" className="text-sm text-fg-2">{bt("원래 작업·제출본·명령을 고정했습니다. 상태 확인은 원래 요청을 복구하며 새 검수 작업을 만들지 않습니다.", "The original task, submissions and command are fixed. Status checks recover that request without creating another review task.")}</p> : null}
+          {sealed ? <p role="status" className="text-sm text-fg-2">{bt("원래 작업, 제출본, 명령을 고정했어요. 상태 확인은 원래 요청을 복구하며 새 검수 작업을 만들지 않아요.", "The original task, submissions and command are fixed. Status checks recover that request without creating another review task.")}</p> : null}
           {sentEpisodeId && sentTaskId ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-good/35 bg-good/10 p-3">
               <p className="flex items-center gap-2 text-sm font-semibold text-fg">
                 <Check className="size-4 text-good" aria-hidden="true" />
-                {bt("검수 요청을 보냈습니다. 받는 사람의 '내 검수'에 바로 뜹니다.", "Request sent. It now appears in the reviewer's inbox.")}
+                {bt("검수 요청을 보냈어요. 받는 사람의 '내 검수'에 바로 떠요.", "Request sent. It now appears in the reviewer's inbox.")}
               </p>
               <Link
                 className={buttonClass({ variant: "outline", size: "sm", className: "min-h-11 gap-1.5" })}

@@ -112,7 +112,7 @@ describe("이전 Mixbox 초안의 명시적 자체 안료 이주", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(function (this: Storage, key: string) { return wroteBackup && key === `${storageKey}:source-mixbox` ? "readback-mismatch" : get.call(this, key); });
     render(view()); fireEvent.click(screen.getByRole("button", { name: "자체 안료로 가져오기" }));
     expect(screen.queryByTestId("restored-editor")).toBeNull(); expect(localStorage.getItem(storageKey)).toBe(raw);
-    expect(screen.getAllByRole("alert").some((alert) => alert.textContent?.includes("원본 백업을 확인하지 못했습니다"))).toBe(true);
+    expect(screen.getAllByRole("alert").some((alert) => alert.textContent?.includes("원본 백업을 확인하지 못했어요"))).toBe(true);
     vi.restoreAllMocks(); expect(localStorage.getItem(`${storageKey}:source-mixbox`)).toBe(raw);
   });
   it("100개 suffix까지 모두 다른 백업이면 기존 사본을 지우거나 덮지 않고 전환을 거절한다", () => {

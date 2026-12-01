@@ -232,7 +232,7 @@ describe("music workspace rendered recovery and route regression", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "보관함 다시 확인" })).toHaveProperty("disabled", false));
     const original = mocks.save.mock.calls[0][0] as LocalMusicTrack;
     fireEvent.click(screen.getByRole("button", { name: "보관함 다시 확인" }));
-    await screen.findByText("보관함을 다시 확인했습니다. 저장되지 않은 음원도 화면에 유지됩니다.");
+    await screen.findByText("보관함을 다시 확인했어요. 저장되지 않은 음원도 화면에 유지돼요.");
     expect(screen.getByRole("article", { name: "새 음악 음원" })).toBe(card);
     expect(createUrl).toHaveBeenCalledWith(original.audio);
     expect(mocks.generate).toHaveBeenCalledTimes(1);

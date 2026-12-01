@@ -78,7 +78,7 @@ describe("engagement model", () => {
       useI18n.setState({ lang: "ko" });
       expect(notificationDisplayText(saved)).toEqual({
         title: "작품 하나 오늘 연재 예정",
-        body: "등록된 연재 요일 메타데이터 기준입니다. 새 회차 공개 여부는 제공 플랫폼에서 확인해 주세요.",
+        body: "등록된 연재 요일 메타데이터 기준이에요. 새 회차 공개 여부는 제공 플랫폼에서 확인해 주세요.",
       });
       expect(saved).toEqual(before);
       useI18n.setState({ lang: "en" });
@@ -94,7 +94,7 @@ describe("engagement model", () => {
     const notification = releaseNotificationForTitle(title(), friday);
     expect(notification?.id).toBe("release:2026-09-25:title-1");
     expect(notification?.title).toBe("작품 하나 오늘 연재 예정");
-    expect(notification?.body).toBe("등록된 연재 요일 메타데이터 기준입니다. 새 회차 공개 여부는 제공 플랫폼에서 확인해 주세요.");
+    expect(notification?.body).toBe("등록된 연재 요일 메타데이터 기준이에요. 새 회차 공개 여부는 제공 플랫폼에서 확인해 주세요.");
     expect(releaseNotificationForTitle(title(), new Date(2026, 8, 24))).toBeNull();
   });
 

@@ -98,7 +98,7 @@ export function StudioInspectorSelectionActions({
       <StudioInspectorSection sectionId="element.order-align" loadingLabel={t("studio.canvas.panelLoading.orderAlign", "정렬·순서를 여는 중...")}>
         {selectionCount > 1 ? (
           <div className="flex items-center justify-between gap-2 rounded-lg bg-canvas/45 px-2 py-1.5 text-[0.6875rem] text-fg-3">
-            <span>선택 묶음 기준으로 정렬합니다.</span>
+            <span>선택한 묶음을 기준으로 정렬해요.</span>
             <span className="shrink-0 rounded-full bg-accent/15 px-1.5 py-px font-bold tabular-nums text-accent">
               {selectionCount}개
             </span>

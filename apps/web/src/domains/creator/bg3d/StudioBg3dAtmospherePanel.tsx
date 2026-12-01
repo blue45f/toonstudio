@@ -135,11 +135,11 @@ export function StudioBg3dAtmospherePanel({
         <p className="mb-2 text-xs leading-relaxed text-fg-3">
           {liveSceneBound
             ? bt(
-                "선택한 시간대 스와치와 태양 방위가 현재 3D 장면 조명·안개에 즉시 반영됩니다.",
+                "선택한 시간대 스와치와 태양 방위가 현재 3D 장면 조명·안개에 즉시 반영돼요.",
                 "Selected sky swatches and sun angles apply live to the active 3D scene lighting and fog.",
               )
             : bt(
-                "색상·안개·태양 값을 살펴보는 미리보기입니다. 현재 3D 장면에는 적용하거나 저장하지 않습니다.",
+                "색상, 안개, 태양 값을 살펴보는 미리보기예요. 현재 3D 장면에는 적용하거나 저장하지 않아요.",
                 "Preview color, fog and sun settings. These controls do not apply or save changes to the current 3D scene.",
               )}
         </p>

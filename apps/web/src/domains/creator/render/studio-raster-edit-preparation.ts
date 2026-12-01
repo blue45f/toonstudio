@@ -816,7 +816,7 @@ function analyzeStudioRasterPreparationSources(
         visibleLinked3dPreviewCount,
         exactRenderableVisibleCount: 0,
         unsupportedVisibleCount: visibleContributing.length,
-        unsupportedReasons: ["페이지 크기가 안전한 래스터 처리 범위를 벗어났습니다."],
+        unsupportedReasons: ["페이지 크기가 안전한 래스터 처리 범위를 벗어났어요."],
         hasPageBackground: input.hasPageBackground ?? true,
       },
       exported: null,
@@ -839,18 +839,18 @@ function analyzeStudioRasterPreparationSources(
       continue;
     }
     if (duplicateElementIds.has(element.id)) {
-      structurallyUnsupported.set(element.id, "중복 요소 id는 안전하게 합성할 수 없습니다.");
+      structurallyUnsupported.set(element.id, "중복 요소 id는 안전하게 합성할 수 없어요.");
       continue;
     }
     if (element.groupId && !knownGroupIds.has(element.groupId)) {
-      structurallyUnsupported.set(element.id, "연결되지 않은 레이어 그룹은 안전하게 합성할 수 없습니다.");
+      structurallyUnsupported.set(element.id, "연결되지 않은 레이어 그룹은 안전하게 합성할 수 없어요.");
       continue;
     }
     const group = element.groupId
       ? groups.find((candidate) => candidate.id === element.groupId)
       : null;
     if (group && hasUnsupportedGroupTransform(group)) {
-      structurallyUnsupported.set(element.id, "레이어 그룹 변형은 합성 렌더러에서 지원되지 않습니다.");
+      structurallyUnsupported.set(element.id, "레이어 그룹 변형은 합성 렌더러에서 지원되지 않아요.");
     }
   }
   const exported = preparedExport ?? exportPageToSvg({
@@ -921,7 +921,7 @@ const FIDELITY_ACTIONS: readonly { readonly match: RegExp; readonly actionCode: 
   { match: /외부 주소/u, actionCode: "external" },
   { match: /혼합 모드|클리핑 마스크|아래 레이어로 자르기/u, actionCode: "blend" },
   { match: /픽셀 필터·색보정/u, actionCode: "filterEffect" },
-  { match: /중복 요소 id|연결되지 않은 레이어 그룹|레이어 그룹 변형|올바르지 않습니다/u, actionCode: "structure" },
+  { match: /중복 요소 id|연결되지 않은 레이어 그룹|레이어 그룹 변형|올바르지 않(?:습니다|아요)/u, actionCode: "structure" },
 ];
 
 const FIDELITY_ACTION_BY_SKIP_CODE: Readonly<Record<string, string>> = {

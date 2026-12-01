@@ -19,7 +19,7 @@ describe("외관 보존 SVG", () => {
     expect(result).toMatchObject({ pixelWidth: 8, pixelHeight: 8 });
     expect(result.svg).toContain('width="8" height="8" viewBox="0 0 8 8"');
     expect(result.svg).toContain(`href="${png}"`);
-    expect(result.svg).toContain("벡터로 편집할 수 없습니다");
+    expect(result.svg).toContain("벡터로 편집할 수 없어요");
     expect(result.svg).not.toContain("<rect");
   });
 

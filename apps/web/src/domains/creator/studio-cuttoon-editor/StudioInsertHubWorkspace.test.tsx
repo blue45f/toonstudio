@@ -182,7 +182,7 @@ describe("StudioInsertHubWorkspace", () => {
     );
     expect(
       await screen.findByText(
-        "현재 캔버스 상태에서는 이 에셋을 사용할 수 없습니다.",
+        "현재 캔버스 상태에서는 이 소재를 사용할 수 없어요.",
       ),
     ).toBeTruthy();
     expect(
@@ -344,7 +344,7 @@ describe("StudioInsertHubWorkspace", () => {
     fireEvent.change(input, { target: { files: [file] } });
     await waitFor(() => expect(onUploadImage).toHaveBeenCalledTimes(1));
     expect(
-      await screen.findByText("기기 이미지를 캔버스에 가져왔습니다."),
+      await screen.findByText("기기 이미지를 캔버스에 가져왔어요."),
     ).toBeTruthy();
     expect(
       screen.getByRole("button", { name: /최근 사용 1/u }),

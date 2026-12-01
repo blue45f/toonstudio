@@ -36,16 +36,16 @@ export const SELLER_CENTER_TABS: readonly SellerCenterTab[] = [
     href: SELLER_CENTER_PATH,
     label: ["판매자 센터", "Seller center"],
     description: [
-      "포인트 판매·공동구매 현황과 내 판매를 한곳에서 봅니다.",
+      "포인트 판매·공동구매 현황과 내 판매를 한곳에서 봐요.",
       "Point sales, group buys, and your sales in one place.",
     ],
   },
   {
     id: "register",
     href: SELLER_REGISTER_PATH,
-    label: ["에셋 등록", "Register asset"],
+    label: ["소재 등록", "Register asset"],
     description: [
-      "단계형 마법사로 새 에셋을 서버에 게시합니다.",
+      "단계형 마법사로 새 소재를 서버에 게시해요.",
       "Publish a new asset to the server with the step wizard.",
     ],
   },
@@ -54,7 +54,7 @@ export const SELLER_CENTER_TABS: readonly SellerCenterTab[] = [
     href: SELLER_PACKAGES_PATH,
     label: ["패키지 관리", "Package management"],
     description: [
-      "게시한 서버 패키지의 공개 상태와 버전을 관리합니다.",
+      "게시한 서버 패키지의 공개 상태와 버전을 관리해요.",
       "Manage listing status and versions of your server packages.",
     ],
   },

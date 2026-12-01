@@ -58,7 +58,7 @@ export const STUDIO_ERASER_PROFILES: Readonly<Record<StudioEraserResponseProfile
     hard: {
       id: "hard",
       labelKo: "딱딱한 지우개",
-      descriptionKo: "경계가 선명하게 100% 지워집니다",
+      descriptionKo: "경계가 선명하게 100% 지워져요",
       hardness: 0.96,
       baseStrength: 1,
       grainContrast: 0,
@@ -67,7 +67,7 @@ export const STUDIO_ERASER_PROFILES: Readonly<Record<StudioEraserResponseProfile
     soft: {
       id: "soft",
       labelKo: "부드러운 지우개",
-      descriptionKo: "가장자리가 자연스럽게 번지듯 지워집니다",
+      descriptionKo: "가장자리가 자연스럽게 번지듯 지워져요",
       hardness: 0.25,
       baseStrength: 0.82,
       grainContrast: 0,
@@ -76,7 +76,7 @@ export const STUDIO_ERASER_PROFILES: Readonly<Record<StudioEraserResponseProfile
     kneaded: {
       id: "kneaded",
       labelKo: "떡지우개",
-      descriptionKo: "흑연·연필 농도를 38%씩 부드럽게 걷어냅니다",
+      descriptionKo: "흑연·연필 농도를 38%씩 부드럽게 걷어내요",
       hardness: 0.45,
       baseStrength: 0.38,
       grainContrast: 0.25,
@@ -85,7 +85,7 @@ export const STUDIO_ERASER_PROFILES: Readonly<Record<StudioEraserResponseProfile
     rough: {
       id: "rough",
       labelKo: "거친 지우개",
-      descriptionKo: "종이 결 입자를 남기며 거칠게 지웁니다",
+      descriptionKo: "종이 결 입자를 남기며 거칠게 지워요",
       hardness: 0.8,
       baseStrength: 0.9,
       grainContrast: 0.72,
@@ -94,7 +94,7 @@ export const STUDIO_ERASER_PROFILES: Readonly<Record<StudioEraserResponseProfile
     dynamic: {
       id: "dynamic",
       labelKo: "다이나믹 지우개",
-      descriptionKo: "빠르게 문지를수록 지우개 폭이 넓어집니다",
+      descriptionKo: "빠르게 문지를수록 지우개 폭이 넓어져요",
       hardness: 0.88,
       baseStrength: 1,
       grainContrast: 0,

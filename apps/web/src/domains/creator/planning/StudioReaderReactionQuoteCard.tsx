@@ -55,7 +55,7 @@ export function StudioReaderReactionQuoteCard({
         <>
           <p role="status">{model.emptyLine}</p>
           <p>
-            좋아요·댓글·구독·별점·댓글 문장은 수집 저장소가 없어, 데이터가 쌓여도
+            좋아요, 댓글, 구독, 별점, 댓글 문장은 수집 저장소가 없어, 데이터가 쌓여도
             지어내지 않고 미수집으로 표시해요.
           </p>
         </>

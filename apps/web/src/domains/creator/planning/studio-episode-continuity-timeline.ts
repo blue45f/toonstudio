@@ -206,7 +206,7 @@ export function buildEpisodeContinuityTimeline(
         "time-regression",
         pairIds,
         pairNumbers,
-        `${current.episodeNumber}화의 시작(${current.storyDayStart}일차)이 앞선 기록 회차 ${previous.episodeNumber}화의 시작(${previous.storyDayStart}일차)보다 이릅니다. 시간 역행인지, 회상 장면인지 확인해 주세요.`,
+        `${current.episodeNumber}화의 시작(${current.storyDayStart}일차)이 앞선 기록 회차 ${previous.episodeNumber}화의 시작(${previous.storyDayStart}일차)보다 일러요. 시간 역행인지, 회상 장면인지 확인해 주세요.`,
         `Episode ${current.episodeNumber} starts on day ${current.storyDayStart}, earlier than the previous recorded episode ${previous.episodeNumber} (day ${previous.storyDayStart}). Please check whether this is a time regression or an intentional flashback.`,
       ));
     } else if (current.storyDayStart < previous.storyDayEnd) {
@@ -214,7 +214,7 @@ export function buildEpisodeContinuityTimeline(
         "time-overlap",
         pairIds,
         pairNumbers,
-        `${previous.episodeNumber}화(${previous.storyDayStart}~${previous.storyDayEnd}일차)와 ${current.episodeNumber}화(${current.storyDayStart}~${current.storyDayEnd}일차)의 이야기 시간이 겹칩니다. 같은 시간대의 병행 장면인지 확인해 주세요.`,
+        `${previous.episodeNumber}화(${previous.storyDayStart}~${previous.storyDayEnd}일차)와 ${current.episodeNumber}화(${current.storyDayStart}~${current.storyDayEnd}일차)의 이야기 시간이 겹쳐요. 같은 시간대의 병행 장면인지 확인해 주세요.`,
         `Episodes ${previous.episodeNumber} (days ${previous.storyDayStart}-${previous.storyDayEnd}) and ${current.episodeNumber} (days ${current.storyDayStart}-${current.storyDayEnd}) overlap in story time. Please check whether these are intentional parallel scenes.`,
       ));
     }

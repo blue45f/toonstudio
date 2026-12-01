@@ -103,10 +103,10 @@ describe("ManuscriptPinFeedback", () => {
     fireEvent.click(canvas, { clientX: 300, clientY: 400 });
 
     // 작곡 팝오버가 열린다
-    expect(screen.getByPlaceholderText(/이 위치에 대한 피드백/)).toBeTruthy();
+    expect(screen.getByPlaceholderText(/이 위치에 피드백을/)).toBeTruthy();
 
     // 코멘트 입력 후 핀 꽂기
-    fireEvent.change(screen.getByPlaceholderText(/이 위치에 대한 피드백/), {
+    fireEvent.change(screen.getByPlaceholderText(/이 위치에 피드백을/), {
       target: { value: "여기 색감이 이상해요" },
     });
     fireEvent.click(screen.getByRole("button", { name: "핀 꽂기" }));
@@ -323,7 +323,7 @@ describe("ManuscriptPinFeedbackBridge", () => {
     const canvas = container.querySelector(".manuscript-pin-canvas") as HTMLElement;
     fireEvent.click(canvas, { clientX: 300, clientY: 400 });
 
-    fireEvent.change(screen.getByPlaceholderText(/이 위치에 대한 피드백/), {
+    fireEvent.change(screen.getByPlaceholderText(/이 위치에 피드백을/), {
       target: { value: "빨리 봐주세요" },
     });
     fireEvent.click(screen.getByRole("checkbox", { name: "긴급" }));
@@ -357,7 +357,7 @@ describe("ManuscriptPinFeedbackBridge", () => {
     mockCanvasRect(container);
     const canvas = container.querySelector(".manuscript-pin-canvas") as HTMLElement;
     fireEvent.click(canvas, { clientX: 300, clientY: 400 });
-    fireEvent.change(screen.getByPlaceholderText(/이 위치에 대한 피드백/), {
+    fireEvent.change(screen.getByPlaceholderText(/이 위치에 피드백을/), {
       target: { value: "빨리 봐주세요" },
     });
     fireEvent.click(screen.getByRole("checkbox", { name: "긴급" }));
@@ -390,7 +390,7 @@ describe("ManuscriptPinFeedbackBridge", () => {
     mockCanvasRect(container);
     const canvas = container.querySelector(".manuscript-pin-canvas") as HTMLElement;
     fireEvent.click(canvas, { clientX: 300, clientY: 400 });
-    fireEvent.change(screen.getByPlaceholderText(/이 위치에 대한 피드백/), {
+    fireEvent.change(screen.getByPlaceholderText(/이 위치에 피드백을/), {
       target: { value: "@이작가 여기 봐주세요" },
     });
     fireEvent.click(screen.getByRole("button", { name: "핀 꽂기" }));
@@ -423,7 +423,7 @@ describe("ManuscriptPinFeedbackBridge", () => {
     mockCanvasRect(container);
     const canvas = container.querySelector(".manuscript-pin-canvas") as HTMLElement;
     fireEvent.click(canvas, { clientX: 300, clientY: 400 });
-    fireEvent.change(screen.getByPlaceholderText(/이 위치에 대한 피드백/), {
+    fireEvent.change(screen.getByPlaceholderText(/이 위치에 피드백을/), {
       target: { value: "확인 부탁드려요" },
     });
     fireEvent.click(screen.getByRole("button", { name: "핀 꽂기" }));
@@ -612,7 +612,7 @@ describe("ManuscriptPinFeedbackBridge 삭제", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /핀 꽂기/ }));
     fireEvent.click(canvas, { clientX: 300, clientY: 400 });
-    fireEvent.change(screen.getByPlaceholderText(/이 위치에 대한 피드백/), {
+    fireEvent.change(screen.getByPlaceholderText(/이 위치에 피드백을/), {
       target: { value: "지울 핀" },
     });
     fireEvent.click(screen.getByRole("button", { name: "핀 꽂기" }));

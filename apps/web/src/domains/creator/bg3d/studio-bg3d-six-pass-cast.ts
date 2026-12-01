@@ -23,10 +23,10 @@ export function studioSixPassActorForObject(object: Object3D): Source | undefine
 export function assertStudioSixPassActorCoverage(expected: readonly Source[], actual: readonly StudioBg3dSixPassActorPixels[] | undefined, area: number) {
   if (!expected.length || expected.length > 12 || !actual || actual.length !== expected.length
     || new Set(expected.map(actor => actor.elementId)).size !== expected.length || new Set(actual.map(actor => actor.elementId)).size !== actual.length
-    || actual.reduce((total, actor) => total + actor.pixels, 0) > area) throw new Error("고정 컷과 렌더된 배우 목록이 다릅니다.");
+    || actual.reduce((total, actor) => total + actor.pixels, 0) > area) throw new Error("고정 컷과 렌더된 배우 목록이 달라요.");
   for (const actor of expected) {
     const matched = actual.find(entry => entry.elementId === actor.elementId);
     if (!matched || matched.sourceHash !== actor.sourceHash || matched.placementHash !== actor.placementHash
-      || !Number.isSafeInteger(matched.pixels) || matched.pixels <= 0) throw new Error("화면에 보이지 않거나 원본·배치가 달라진 배우가 있습니다. 컷 카메라와 모델을 확인해 주세요.");
+      || !Number.isSafeInteger(matched.pixels) || matched.pixels <= 0) throw new Error("화면에 보이지 않거나 원본·배치가 달라진 배우가 있어요. 컷 카메라와 모델을 확인해 주세요.");
   }
 }

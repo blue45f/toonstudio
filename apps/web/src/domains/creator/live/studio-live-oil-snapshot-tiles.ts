@@ -73,7 +73,7 @@ export class StudioLiveOilSnapshotTiles {
     private readonly read: (rect: StudioOilDeviceRect) => OilPixels,
   ) {
     if (!Number.isSafeInteger(width) || !Number.isSafeInteger(height) || width <= 0 || height <= 0) {
-      throw new Error("유화 바닥 스냅샷 크기가 올바르지 않습니다.");
+      throw new Error("유화 바닥 스냅샷 크기가 올바르지 않아요.");
     }
     this.columns = Math.ceil(width / STUDIO_LIVE_OIL_SNAPSHOT_TILE_SIZE);
   }
@@ -83,7 +83,7 @@ export class StudioLiveOilSnapshotTiles {
     if (![x, y, width, height].every(Number.isSafeInteger) || x < 0 || y < 0
       || width <= 0 || height <= 0 || x + width > this.width || y + height > this.height
       || after.width !== width || after.height !== height || after.data.length !== width * height * 4) {
-      throw new Error("유화 바닥 혼색 영역과 출력 픽셀이 일치하지 않습니다.");
+      throw new Error("유화 바닥 혼색 영역과 출력 픽셀이 일치하지 않아요.");
     }
     const size = STUDIO_LIVE_OIL_SNAPSHOT_TILE_SIZE;
     for (let tileY = Math.floor(y / size); tileY <= Math.floor((y + height - 1) / size); tileY += 1) {
@@ -113,7 +113,7 @@ export class StudioLiveOilSnapshotTiles {
     const height = Math.min(size, this.height - y);
     const pixels = this.read({ x, y, width, height });
     if (pixels.width !== width || pixels.height !== height || pixels.data.length !== width * height * 4) {
-      throw new Error("유화 바닥 타일을 완전하게 읽지 못했습니다.");
+      throw new Error("유화 바닥 타일을 완전하게 읽지 못했어요.");
     }
     const tile = { x, y, width, height, data: pixels.data };
     this.tiles.set(key, tile);

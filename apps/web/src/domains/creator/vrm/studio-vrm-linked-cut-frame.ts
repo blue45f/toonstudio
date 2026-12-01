@@ -113,7 +113,7 @@ function describeCutField(key: CutContextField, difference: CutDifference): stri
 
 /** The live viewport may have a different aspect. Keep its camera untouched during readback. */
 export function cameraForLinkedCut(source: Camera, frame: LinkedCutFrame): PerspectiveCamera {
-  if (!(source as PerspectiveCamera).isPerspectiveCamera) throw new Error("저장한 컷의 원근 카메라를 복원할 수 없습니다.");
+  if (!(source as PerspectiveCamera).isPerspectiveCamera) throw new Error("저장한 컷의 원근 카메라를 복원할 수 없어요.");
   const camera = (source as PerspectiveCamera).clone();
   source.updateWorldMatrix(true, false);
   source.matrixWorld.decompose(camera.position, camera.quaternion, camera.scale);
@@ -137,7 +137,7 @@ export function resolveVrmCaptureCameraForFrame(
     if (difference) mismatches.push(describeCutField(key, difference));
   }
   if (mismatches.length) {
-    throw new Error("저장한 컷에서 " + mismatches.join(", ") + " 항목을 복원할 수 없어 기존 이미지를 보존했습니다.");
+    throw new Error("저장한 컷에서 " + mismatches.join(", ") + " 항목을 복원할 수 없어 기존 이미지를 보존했어요.");
   }
   return cameraForLinkedCut(viewportCamera, frame);
 }

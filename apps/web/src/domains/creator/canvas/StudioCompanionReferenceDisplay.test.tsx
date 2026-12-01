@@ -102,7 +102,7 @@ describe("StudioCompanionReferenceDisplay", () => {
         onControl={vi.fn()}
       />
     );
-    expect(screen.getAllByText("레퍼런스가 아직 없습니다").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("레퍼런스가 아직 없어요").length).toBeGreaterThan(0);
 
     rerender(
       <StudioCompanionReferenceDisplay
@@ -122,7 +122,7 @@ describe("StudioCompanionReferenceDisplay", () => {
         onControl={vi.fn()}
       />
     );
-    expect(screen.getAllByText("표시할 수 있는 레퍼런스가 없습니다").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("표시할 수 있는 레퍼런스가 없어요").length).toBeGreaterThan(0);
 
     rerender(
       <StudioCompanionReferenceDisplay
@@ -142,7 +142,7 @@ describe("StudioCompanionReferenceDisplay", () => {
         onControl={vi.fn()}
       />
     );
-    expect(screen.getAllByText("기본 스튜디오 연결이 끊겼습니다").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("기본 스튜디오 연결이 끊겼어요").length).toBeGreaterThan(0);
   });
 
   it("keeps the picker disabled without a current frame or color capability", () => {

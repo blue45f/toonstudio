@@ -59,7 +59,7 @@ describe("ProcessCompareViewer", () => {
     expect(items).toHaveLength(1);
     render(<ProcessCompareViewer items={items} />);
     // 비교 소스는 공정 버전뿐 아니라 지난 회차·레퍼런스·외부 이미지까지 넓어졌다.
-    expect(screen.getByText("비교할 소스가 2개 이상 필요합니다")).toBeTruthy();
+    expect(screen.getByText("비교할 소스가 2개 이상 필요해요")).toBeTruthy();
   });
 
   it("항목이 2개 미만이면 일러스트·다음 행동 가이드를 보여준다", () => {
@@ -67,7 +67,7 @@ describe("ProcessCompareViewer", () => {
     const { container } = render(<ProcessCompareViewer items={items} onClose={() => {}} />);
     expect(container.querySelector(".pcv-empty-art")).toBeTruthy();
     // 다음 행동 안내: 소스 2개를 채우는 두 길(풀에 쌓기·외부 이미지 추가)을 알려 준다.
-    expect(screen.getByText(/버전·지난 회차·레퍼런스 중 2개 이상이 풀에 있거나.*외부 이미지를 추가하면 바로 나란히 비교/)).toBeTruthy();
+    expect(screen.getByText(/버전, 지난 회차, 레퍼런스 중 2개 이상이 풀에 있거나.*외부 이미지를 추가하면 바로 나란히 비교/)).toBeTruthy();
     // 핵심 액션 1개: 닫기
     expect(screen.getByRole("button", { name: "닫기" })).toBeTruthy();
   });
@@ -95,7 +95,7 @@ describe("ProcessCompareViewer", () => {
     rerender(<ProcessCompareViewer items={buildProcessCompareItems([PROCESSES[1]], () => null)} />);
     expect(screen.queryByTestId("pcv-viewport-1")).toBeNull();
     expect(container.querySelector(".pcv-empty-art")).toBeTruthy();
-    expect(screen.getByText("비교할 소스가 2개 이상 필요합니다")).toBeTruthy();
+    expect(screen.getByText("비교할 소스가 2개 이상 필요해요")).toBeTruthy();
   });
 
   it("빈 페인 일러스트는 위쪽 피커를 가리키는 장식용 SVG다", () => {

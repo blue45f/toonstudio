@@ -413,7 +413,7 @@ async function main(): Promise<void> {
     await pngButton.click();
     const pngDownload: Download = await Promise.race([
       pngDownloadPromise,
-      page.getByRole("status").filter({ hasText: "PNG를 저장하지 못했습니다." }).waitFor({ state: "visible", timeout: 120_000 })
+      page.getByRole("status").filter({ hasText: "PNG를 저장하지 못했어요." }).waitFor({ state: "visible", timeout: 120_000 })
         .then(async () => { throw new Error(`PNG export failed: ${await page.locator(DIALOG).innerText()}`); }),
     ]);
     const pngPath = join(OUT_DIR, "character-export.png");
@@ -461,7 +461,7 @@ async function main(): Promise<void> {
     });
     await pngButton.click();
     try {
-      await page.getByRole("status").filter({ hasText: "내보내기를 취소했습니다." }).waitFor({ timeout: 35_000 });
+      await page.getByRole("status").filter({ hasText: /내보내기를 취소했(?:습니다|어요)\./u }).waitFor({ timeout: 35_000 });
       const cancellation = await page.evaluate(() => (window as unknown as {
         __characterCaptureCancellation: { progress: number | null; requested: boolean; expired: boolean };
       }).__characterCaptureCancellation);
@@ -479,7 +479,7 @@ async function main(): Promise<void> {
     await pngButton.click();
     const png4kDownload = await Promise.race([
       png4kDownloadPromise,
-      page.getByRole("status").filter({ hasText: "PNG를 저장하지 못했습니다." }).waitFor({ state: "visible", timeout: 120_000 })
+      page.getByRole("status").filter({ hasText: "PNG를 저장하지 못했어요." }).waitFor({ state: "visible", timeout: 120_000 })
         .then(async () => { throw new Error(`4K PNG export failed: ${await page.locator(DIALOG).innerText()}`); }),
     ]);
     const png4kPath = join(OUT_DIR, "character-export-4096.png");
@@ -499,7 +499,7 @@ async function main(): Promise<void> {
     const psdButton = page.getByRole("button", { name: /PSD/ }).first();
     const downloadPromise = page.waitForEvent("download", { timeout: 120_000 });
     await psdButton.click();
-    const psdFailure = page.getByRole("status").filter({ hasText: "PSD를 내보내지 못했습니다." });
+    const psdFailure = page.getByRole("status").filter({ hasText: "PSD를 내보내지 못했어요." });
     const download: Download = await Promise.race([
       downloadPromise,
       psdFailure.waitFor({ state: "visible", timeout: 120_000 }).then(async () => {

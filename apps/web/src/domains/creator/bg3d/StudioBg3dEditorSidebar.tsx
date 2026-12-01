@@ -368,12 +368,12 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
   const [sidebarModelingProOpen, setSidebarModelingProOpen] = useSidebarState(false);
   const [sidebarCompositeStageOpen, setSidebarCompositeStageOpen] = useSidebarState(false);
   const simplePanelCopy: Record<string, { label: string; hint: string }> = {
-    shapes: { label: "소품", hint: "가구·물건·기본 도형을 장면에 배치" },
-    templates: { label: "배경", hint: "교실·거리·카페 같은 장소를 빠르게 구성" },
-    layers: { label: "장면", hint: "현재 장면의 인물·배경·소품을 관리" },
-    view: { label: "구도", hint: "카메라 각도·원근·조명으로 장면 연출" },
-    lt: { label: "웹툰", hint: "선화·톤·컬러 가이드로 작화 준비" },
-    models: { label: "인물", hint: "캐릭터·포즈·3D 에셋을 장면에 배치" },
+    shapes: { label: "소품", hint: "가구와 물건, 기본 도형 놓기" },
+    templates: { label: "배경", hint: "교실이나 거리, 카페 같은 장소 만들기" },
+    layers: { label: "장면", hint: "장면 속 인물과 배경, 소품 관리" },
+    view: { label: "구도", hint: "카메라 각도와 원근, 조명으로 장면 연출" },
+    lt: { label: "웹툰", hint: "선화와 톤, 컬러 가이드로 작화 준비" },
+    models: { label: "인물", hint: "캐릭터와 포즈, 3D 소재 놓기" },
   };
   const panelTabs = simpleMode
     ? BG_PANEL_TABS.map((tab: any) => ({ ...tab, ...simplePanelCopy[tab.id] }))
@@ -567,7 +567,7 @@ export function StudioBg3dEditorSidebar({ h, experienceMode = "pro", onOpenPro =
                 >
                   <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-fg">
                     <span>Blender · SketchUp 고급 3D 모델링</span>
-                    <span className="text-[11px] text-fg-3">압출·스윕·베벨·대칭</span>
+                    <span className="text-[11px] text-fg-3">압출, 스윕, 베벨, 대칭</span>
                   </summary>
                   {sidebarModelingProOpen ? (
                     <div className="border-t border-line p-2.5">

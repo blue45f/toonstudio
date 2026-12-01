@@ -215,7 +215,7 @@ export function StudioAiLatentStoryboardPanel({
           </div>
           <p id={`${uid}-execution-scope`} className="text-xs text-fg-2">
             {pick(
-              "이 기기의 CPU로 색상 계산과 규칙 기반 추천을 실행합니다. 화풍은 합성 이미지, 브러시는 수동 입력으로 비교합니다. 모델 추론·실제 원고·펜·저장과 연결되어 있지 않습니다.",
+              "이 기기의 CPU로 색상 계산과 규칙 기반 추천을 실행해요. 화풍은 합성 이미지, 브러시는 수동 입력으로 비교해요. 모델 추론, 실제 원고, 펜, 저장과 연결되어 있지 않아요.",
               "Local CPU color calculations and rule-based suggestions use synthetic images and manual brush inputs. No model inference, manuscript, pen or save integration is connected.",
             )}
           </p>
@@ -281,7 +281,7 @@ export function StudioAiLatentStoryboardPanel({
             />
             <p id={`${uid}-draft-notice`} data-testid="conti-draft-notice" className="text-xs text-fg-2">
               {pick(
-                "예시별 입력은 패널이 열린 동안 유지됩니다. 닫기·화면 이동·새로고침 전 대본을 따로 보관하세요. 원고에 저장되지 않습니다.",
+                "예시별 입력은 패널이 열린 동안 유지돼요. 닫기·화면 이동·새로고침 전 대본을 따로 보관하세요. 원고에 저장되지 않아요.",
                 "Edits stay with each example while this panel is mounted. Copy your script before closing, leaving this screen or refreshing. It is not saved to your manuscript.",
               )}
             </p>
@@ -339,7 +339,7 @@ export function StudioAiLatentStoryboardPanel({
           <figure className="space-y-2 rounded-lg border border-line bg-card p-3">
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <span className="font-semibold text-fg">
-                {pick(`합성 샘플 3분할 비교 — ${activeStyleMeta.labelKo}`, `Synthetic 3-Way Comparison — ${activeStyleMeta.labelEn}`)}
+                {pick(`합성 샘플 3분할 비교: ${activeStyleMeta.labelKo}`, `Synthetic 3-Way Comparison — ${activeStyleMeta.labelEn}`)}
               </span>
               <span className="text-fg-3">{pick("좌: 합성 기준 컷 · 중: 합성 배경 원본 · 우: 색상 보정", "Left: Synthetic Ref · Mid: Synthetic Raw · Right: Adjusted")}</span>
             </div>
@@ -349,7 +349,7 @@ export function StudioAiLatentStoryboardPanel({
               height={HARMONIZER_TILE_H}
               role="img"
               data-testid="style-harmonizer-canvas"
-              aria-label={pick("합성 기준 컷·합성 배경·CPU 색상 보정 비교. 실제 원고와 3D 렌더는 연결되지 않은 미리보기", "Synthetic reference, synthetic background and CPU color adjustment preview; no manuscript or 3D render connected")}
+              aria-label={pick("합성 기준 컷, 합성 배경, CPU 색상 보정 비교. 실제 원고와 3D 렌더는 연결되지 않은 미리보기", "Synthetic reference, synthetic background and CPU color adjustment preview; no manuscript or 3D render connected")}
               className="h-36 w-full rounded-md border border-line bg-canvas object-cover"
             />
             <figcaption className="grid grid-cols-2 gap-2 pt-1 sm:grid-cols-4" aria-live="polite">
@@ -360,7 +360,7 @@ export function StudioAiLatentStoryboardPanel({
             </figcaption>
           </figure>
 
-          <p className="text-xs text-fg-2">{pick("얇게 만들기는 지원하지 않습니다. 굵기 오차가 커지는 경계 강조는 생략합니다.", "Thinning is unsupported. Line emphasis is skipped when width error would increase.")}</p>
+          <p className="text-xs text-fg-2">{pick("얇게 만들기는 지원하지 않아요. 굵기 오차가 커지는 경계 강조는 생략해요.", "Thinning is unsupported. Line emphasis is skipped when width error would increase.")}</p>
           <p data-testid="harmonizer-line-status" role="status" className="text-xs text-fg-2">
             {pick(...LINEART_STATUS_LABELS[harmonizationReport.lineartSyncStatus])}
           </p>
@@ -376,7 +376,7 @@ export function StudioAiLatentStoryboardPanel({
 
       {activeTab === "brush" && (
         <div role="tabpanel" id={`${uid}-panel-brush`} aria-labelledby={`${uid}-tab-brush`} data-testid="panel-brush" className="space-y-4">
-          <p className="text-xs text-fg-2">{pick("수동 입력과 고정 후보를 비교한 추천입니다. 실제 펜·레이어 감지나 브러시·종이·소리 적용은 연결되어 있지 않습니다.", "Suggestions compare manual inputs with a fixed catalog. Live pen/layer detection and brush, paper or sound application are not connected.")}</p>
+          <p className="text-xs text-fg-2">{pick("수동 입력과 고정 후보를 비교한 추천이에요. 실제 펜, 레이어 감지나 브러시, 종이, 소리 적용은 연결되어 있지 않아요.", "Suggestions compare manual inputs with a fixed catalog. Live pen/layer detection and brush, paper or sound application are not connected.")}</p>
           <div className="space-y-1.5">
             <div className="flex items-center gap-1.5 text-xs font-medium text-fg-2">
               <Layers className="h-3.5 w-3.5 text-accent" aria-hidden="true" />

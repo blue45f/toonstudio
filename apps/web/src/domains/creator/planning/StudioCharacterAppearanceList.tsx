@@ -108,7 +108,7 @@ export function StudioCharacterAppearanceList({
                     aria-label={`${entry.episodeNumber}화 회차 룸 열기`}
                   >
                     {appearanceEpisodeLine(entry, { costumeLabels, appearanceLabels })}
-                    {" — 회차 룸 열기"}
+                    {": 회차 룸 열기"}
                   </button>
                 ) : (
                   <span>
@@ -132,7 +132,7 @@ export function StudioCharacterAppearanceList({
                               : ""}
                             {scene.expression ? ` · 표정 ${scene.expression}` : ""}
                             {scene.cutCount > 0 ? ` · ${scene.cutCount}컷` : ""}
-                            {" — 콘티 열기"}
+                            {": 콘티 열기"}
                           </button>
                         ) : (
                           <span>

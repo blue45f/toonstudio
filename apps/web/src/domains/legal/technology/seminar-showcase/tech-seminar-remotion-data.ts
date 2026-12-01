@@ -232,7 +232,7 @@ export const TECH_SEMINAR_MOTION_CHAPTERS: readonly TechSeminarMotionChapter[] =
         id: "google-gis-verify",
         index: 2,
         label: "3. 구글 GIS ID 토큰 검증",
-        role: "서명·aud·iss·email",
+        role: "서명, aud, iss, email",
         metric: "canAutoLink = false",
         codeRef: "verifyGoogleIdToken",
         arrowLabel: "409 ACCOUNT_LINK_REQUIRED",
@@ -261,7 +261,7 @@ export const TECH_SEMINAR_MOTION_CHAPTERS: readonly TechSeminarMotionChapter[] =
     accentHex: "#d96b43",
     accentSoftHex: "rgba(217, 107, 67, 0.16)",
     presenterOneLiner:
-      "무거운 외부 DnD 라이브러리 대신 Pointer Events와 순수 슬롯 계산 함수로 마우스·터치·키보드를 60fps로 통합했습니다.",
+      "무거운 외부 DnD 라이브러리 대신 Pointer Events와 순수 슬롯 계산 함수로 마우스, 터치, 키보드를 60fps로 통합했습니다.",
     invariantBadge: "외부 DnD 의존 0 · 키보드 Space/방향키 동등 지원",
     relatedRecipeId: "pointer-dnd-a11y",
     sourcePaths: [
@@ -294,7 +294,7 @@ export const TECH_SEMINAR_MOTION_CHAPTERS: readonly TechSeminarMotionChapter[] =
         id: "pure-drop-intent",
         index: 2,
         label: "3. 순수 함수 드롭 의도 계산",
-        role: "레이어·스트립·열 판정",
+        role: "레이어, 스트립, 열 판정",
         metric: "0.28~0.72 그룹 중앙",
         codeRef: "resolveStudioLayerGroupDropIntent",
         arrowLabel: "RTL 반전 · 제자리 드롭 무시",

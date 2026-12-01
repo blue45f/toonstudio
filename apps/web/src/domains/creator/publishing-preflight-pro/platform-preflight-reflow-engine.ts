@@ -177,7 +177,7 @@ export function runPlatformPreflightPackage(input: EpisodePreflightInput): Platf
         code: "FORMAT_UNSUPPORTED",
         severity: "error",
         cutId: cut.cutId,
-        messageKo: `${cut.order}컷 파일 형식(${cut.format.toUpperCase()})은 납품 불가 — JPG/PNG 변환 필요`,
+        messageKo: `${cut.order}컷 파일 형식(${cut.format.toUpperCase()})은 납품 불가: JPG/PNG 변환 필요`,
       });
     }
 
@@ -187,7 +187,7 @@ export function runPlatformPreflightPackage(input: EpisodePreflightInput): Platf
         code: "COLOR_PROFILE_NON_SRGB",
         severity: spec.id === "lezhin" ? "error" : "warn",
         cutId: cut.cutId,
-        messageKo: `${cut.order}컷 색공간(${cut.colorProfile})을 sRGB로 변환해야 색 틀어짐을 막습니다`,
+        messageKo: `${cut.order}컷 색공간(${cut.colorProfile})을 sRGB로 변환해야 색 틀어짐을 막아요`,
       });
     }
 
@@ -367,14 +367,14 @@ export function runPlatformPreflightPackage(input: EpisodePreflightInput): Platf
     issues.push({
       code: "FILE_SIZE_EXCEEDED",
       severity: "error",
-      messageKo: `${oversizedSlices.length}개 조각이 파일당 제한(${spec.maxFileSizeMb}MB)을 초과 — JPEG 품질 ${targetJpegQuality} 압축 적용 필요`,
+      messageKo: `${oversizedSlices.length}개 조각이 파일당 제한(${spec.maxFileSizeMb}MB)을 초과: JPEG 품질 ${targetJpegQuality} 압축 적용 필요`,
     });
   }
   if (requiresTotalSizeReduction) {
     issues.push({
       code: "TOTAL_SIZE_EXCEEDED",
       severity: "error",
-      messageKo: `회차 총 용량 ${roundTo(rawTotalSliceBytes / BYTES_PER_MB, 2)}MB가 제한(${spec.maxEpisodeTotalMb}MB)을 초과 — 자동 압축 플랜 활성화`,
+      messageKo: `회차 총 용량 ${roundTo(rawTotalSliceBytes / BYTES_PER_MB, 2)}MB가 제한(${spec.maxEpisodeTotalMb}MB)을 초과: 자동 압축 플랜 활성화`,
     });
   }
   if (marginViolations.length > 0) {
@@ -389,7 +389,7 @@ export function runPlatformPreflightPackage(input: EpisodePreflightInput): Platf
     issues.push({
       code: "FORBIDDEN_OR_TYPO",
       severity: hasTextError ? "error" : "warn",
-      messageKo: `대사 금지어·임시문구·오타 ${textFlags.length}건 확인 필요`,
+      messageKo: `대사 금지어, 임시문구, 오타 ${textFlags.length}건 확인 필요`,
     });
   }
   if (input.rightsBomAssets && input.rightsBomAssets.length > 0) {
@@ -688,7 +688,7 @@ export function runMultiFormatReflow(
   });
 
   const shortsTrailer: ReflowShortsTrailerResult = {
-    formatLabelKo: "쇼츠·릴스·틱톡 9:16 30초 모션 예고편",
+    formatLabelKo: "쇼츠, 릴스, 틱톡 9:16 30초 모션 예고편",
     aspectRatio: "9:16",
     resolutionPx: { width: 1080, height: 1920 },
     fps: 30,

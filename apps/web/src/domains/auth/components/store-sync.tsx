@@ -66,7 +66,7 @@ export function StoreSync() {
       let rejectOnCleanup: ((error: Error) => void) | undefined;
       const abortAttempt = () => {
         attemptController.abort();
-        const error = new Error("컬렉션 동기화 요청이 중단되었습니다.");
+        const error = new Error("컬렉션 동기화 요청이 중단되었어요.");
         error.name = "AbortError";
         rejectOnCleanup?.(error);
       };
@@ -75,7 +75,7 @@ export function StoreSync() {
         const timeoutRequest = new Promise<never>((_resolve, reject) => {
           timeout = setTimeout(() => {
             attemptController.abort();
-            reject(new Error("컬렉션 동기화 서버 응답 시간이 초과되었습니다."));
+            reject(new Error("컬렉션 동기화 서버 응답 시간이 초과되었어요."));
           }, syncRequestTimeoutMs);
         });
         const cleanupRequest = new Promise<never>((_resolve, reject) => {
@@ -180,7 +180,7 @@ export function StoreSync() {
               }
               const data = result.data;
               if (controller.signal.aborted || !isCollectionAuthFenceCurrent(initialFence)) {
-                throw new Error("세션이 변경되어 이전 컬렉션 병합 응답을 폐기했습니다.");
+                throw new Error("세션이 변경되어 이전 컬렉션 병합 응답을 폐기했어요.");
               }
               const collectionIdMap = data.collectionIdMap ?? {};
               discardGuestCollectionRecovery(initialFence.userId, collectionIdMap);
@@ -317,7 +317,7 @@ export function StoreSync() {
       clearRetryTimer();
       controller.abort();
       if (activeMerge) {
-        failCollectionMerge(activeMerge, new Error("컬렉션 병합이 중단되었습니다."));
+        failCollectionMerge(activeMerge, new Error("컬렉션 병합이 중단되었어요."));
         activeMerge = null;
       }
     };

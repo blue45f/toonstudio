@@ -20,7 +20,7 @@ export function useIntegrationCatalog() {
       })
       .catch(async (reason: unknown) => {
         if (!cancelled) {
-          setError(await getApiErrorMessage(reason, r5IntegrationsStatusText("r5cat1.integrations.catalog.loadFailed", "연동 목록을 불러오지 못했습니다.")));
+          setError(await getApiErrorMessage(reason, r5IntegrationsStatusText("r5cat1.integrations.catalog.loadFailed", "연동 목록을 불러오지 못했어요.")));
         }
       });
     return () => {

@@ -158,12 +158,12 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
           tasks: [next],
           ...(isNew ? { expectedAbsentTaskIds: [snapshot.id] } : { expectedTasks: [snapshot] }),
         },
-        isNew ? "새 작업을 만들었습니다." : "작업과 설명을 저장했습니다.",
+        isNew ? "새 작업을 만들었어요." : "작업과 설명을 저장했어요.",
       );
       saved = true;
     } catch (cause) {
       setError(
-        cause instanceof Error ? cause.message : bt("작업을 저장하지 못했습니다. 작성한 내용은 유지됩니다.", "Could not save the task. Your edits are preserved."),
+        cause instanceof Error ? cause.message : bt("작업을 저장하지 못했어요. 작성한 내용은 유지돼요.", "Could not save the task. Your edits are preserved."),
       );
     } finally {
       saving.current = false;
@@ -175,7 +175,7 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
     <ProductionWorkspaceDialog
       title={isNew ? "새 제작 작업" : task.title}
       description={productionText(
-        "작업 지시, 담당자, 고정 입력과 완료 기준을 한곳에서 정리하세요. 상태 이동과 공식 승인은 별도 절차로 보호됩니다.",
+        "작업 지시, 담당자, 고정 입력과 완료 기준을 한곳에서 정리하세요. 상태 이동과 공식 승인은 별도 절차로 보호돼요.",
       )}
       onClose={onClose}
       dirty={dirty}
@@ -245,13 +245,13 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
         {!editable ? (
           <p className="mb-4 rounded-xl border border-line bg-raised p-3 text-sm text-fg-2">
             {canEdit
-              ? bt("승인·완료·보관된 작업은 이 편집기에서 변경하지 않습니다.", "Approved, completed, or archived tasks cannot be changed in this editor.")
-              : bt("읽기 전용입니다. 작업 변경에는 편집 권한이 필요합니다.", "Read-only. Edit permission is required to change tasks.")}
+              ? bt("승인, 완료, 보관된 작업은 이 편집기에서 변경하지 않아요.", "Approved, completed, or archived tasks cannot be changed in this editor.")
+              : bt("읽기 전용이에요. 작업 변경에는 편집 권한이 필요해요.", "Read-only. Edit permission is required to change tasks.")}
           </p>
         ) : null}
         {stale ? (
           <div role="alert" className="mb-4 rounded-xl border border-warn/40 bg-warn/10 p-3 text-sm">
-            <p>{productionText("다른 변경이 감지되었습니다. 작성한 내용은 보존했으며 덮어쓰지 않습니다.")}</p>
+            <p>{productionText("다른 변경이 감지됐어요. 작성한 내용은 보존했으며 덮어쓰지 않아요.")}</p>
             {latest ? (
               <button
                 type="button"
@@ -413,7 +413,7 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
             </summary>
             <p className="mb-3 text-xs leading-5 text-fg-3">
               {productionText(
-                "작업을 시작하려면 사용할 입력 버전을 고정하고 선행 작업을 완료해야 합니다. 최신 버전으로 자동 교체하지 않습니다.",
+                "작업을 시작하려면 사용할 입력 버전을 고정하고 선행 작업을 완료해야 해요. 최신 버전으로 자동 교체하지 않아요.",
               )}
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -502,7 +502,7 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
           <p className="mb-2 text-xs leading-5 text-fg-3">
             {draft.inputRevisionRefs.length > 0
               ? bt(`고정한 입력 원고 ${draft.inputRevisionRefs.length}개: ${draft.inputRevisionRefs.slice(0, 3).map((ref) => `v${ref.revision}`).join(", ")}${draft.inputRevisionRefs.length > 3 ? "…" : ""}`, `${draft.inputRevisionRefs.length} pinned input version(s): ${draft.inputRevisionRefs.slice(0, 3).map((ref) => `v${ref.revision}`).join(", ")}${draft.inputRevisionRefs.length > 3 ? "…" : ""}`)
-              : bt("아직 고정한 입력 원고가 없습니다. 아래 '고정 입력과 선행 작업'에서 고르세요.", "No pinned input yet. Choose one under Pinned inputs & prerequisites.")}
+              : bt("아직 고정한 입력 원고가 없어요. 아래 '고정 입력과 선행 작업'에서 고르세요.", "No pinned input yet. Choose one under Pinned inputs & prerequisites.")}
           </p>
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
             <a href={manuscriptsPath} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-accent underline">
@@ -533,7 +533,7 @@ export function ProductionTaskEditor({ aggregate, task, isNew, canEdit, execute,
         ) : null}
         <div className={cn("mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5", drawer && "sticky bottom-0 z-10 -mx-4 bg-card px-4 pb-3 sm:-mx-5 sm:px-5")}>
           <p className="text-xs leading-5 text-fg-3">
-            {issues[0] ?? (dirty ? productionText("저장하지 않은 변경 있음") : productionText("작업 설명은 자동 저장되지 않습니다."))}
+            {issues[0] ?? (dirty ? productionText("저장하지 않은 변경 있음") : productionText("작업 설명은 자동 저장되지 않아요."))}
           </p>
           {editable ? (
             <button

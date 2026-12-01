@@ -128,7 +128,7 @@ describe("VectorStrokeEditor", () => {
       />
     );
     expect(
-      screen.getByText("스트로크가 없습니다. 먼저 벡터 레이어에 선을 그리세요.")
+      screen.getByText("스트로크가 없어요. 먼저 벡터 레이어에 선을 그리세요.")
     ).toBeTruthy();
   });
 

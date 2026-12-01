@@ -39,7 +39,7 @@ describe("useTranslatedResearchQuery + TranslatedQueryNotice", () => {
   it("영문 입력에서는 안내를 그리지 않고 검색어를 그대로 쓴다", () => {
     render(<Harness input="forest cabin" />);
     expect(screen.getByTestId("effective").textContent).toBe("forest cabin");
-    expect(screen.queryByText(/검색 중입니다/)).toBeNull();
+    expect(screen.queryByText(/검색 중이에요/)).toBeNull();
     expect(screen.queryByLabelText("실제로 검색할 영문 검색어")).toBeNull();
   });
 
@@ -56,7 +56,7 @@ describe("useTranslatedResearchQuery + TranslatedQueryNotice", () => {
     fireEvent.change(field, { target: { value: "dark forest hut" } });
     fireEvent.click(screen.getByRole("button", { name: "이 검색어로 다시 검색" }));
     expect(screen.getByTestId("effective").textContent).toBe("dark forest hut");
-    expect(screen.getByText(/직접 고친 검색어입니다/)).toBeTruthy();
+    expect(screen.getByText(/직접 고친 검색어예요/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "자동 변환으로 되돌리기" }));
     expect(screen.getByTestId("effective").textContent).toBe("forest cabin");
   });
@@ -73,7 +73,7 @@ describe("useTranslatedResearchQuery + TranslatedQueryNotice", () => {
   it("모델 로드 실패 시 검색을 막지 않고 원문으로 진행하며 직접 입력을 안내한다", async () => {
     const loadTranslator = vi.fn(async () => null);
     render(<Harness input="울창한 밀림" loadTranslator={loadTranslator} />);
-    await waitFor(() => expect(screen.getByText(/원문으로 검색합니다/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/원문으로 검색해요/)).toBeTruthy());
     expect(screen.getByTestId("effective").textContent).toBe("울창한 밀림");
     const field = screen.getByLabelText("실제로 검색할 영문 검색어") as HTMLInputElement;
     fireEvent.change(field, { target: { value: "dense jungle" } });

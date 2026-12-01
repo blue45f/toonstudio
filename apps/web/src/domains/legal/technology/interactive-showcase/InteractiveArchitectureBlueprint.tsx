@@ -121,7 +121,7 @@ export function InteractiveArchitectureBlueprint({
             className="mt-1.5 text-balance break-keep text-xl font-black tracking-tight text-fg sm:text-2xl"
           >
             {showcaseBi(
-              "계층 노드를 눌러 확인하는 로컬 권위·번들 경계·실측 지연",
+              "계층 노드를 누르면 로컬 권위와 번들 경계, 실측 지연이 보입니다",
               "Click Any Layer Node to Inspect Local Authority, Bundle Impact & Latency",
             )}
           </h3>
@@ -277,7 +277,7 @@ export function InteractiveArchitectureBlueprint({
             <p className="flex items-center gap-1.5 text-xs font-black text-fg">
               <FileCode2 size={14} className="shrink-0 text-accent" aria-hidden="true" />
               {showcaseBi(
-                "이 계층이 소유하는 대표 모듈 (저장소 실재 경로)",
+                "이 계층이 맡는 대표 모듈 (저장소에 있는 경로)",
                 "Owned Repository Modules (Verified Paths)",
               )}
             </p>

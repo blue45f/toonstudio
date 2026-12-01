@@ -13,22 +13,22 @@ const bi = <TKo, TEn>(ko: TKo, en: TEn): TKo => translateBilingualValueForActive
  * 항목: [분류, 이름, 주소, 한국어 설명, 영어 설명] — 이름은 목록 안에서 겹치지 않아야 한다(React key).
  */
 const SEMINAR_RESOURCES = [
-  ["3D", "Three.js", "https://threejs.org/docs/", "장면·카메라·재질·렌더링 API", "Scene, camera, material and rendering APIs"],
+  ["3D", "Three.js", "https://threejs.org/docs/", "장면, 카메라, 재질, 렌더링 API", "Scene, camera, material and rendering APIs"],
   ["3D", "React Three Fiber · Drei", "https://r3f.docs.pmnd.rs/getting-started/introduction", "React에서 3D 장면을 구성하는 방법", "Constructing 3D scenes in React"],
   ["3D", "Babylon.js", "https://doc.babylonjs.com/", "3D 런타임과 기능별 공식 가이드", "Official guides to the 3D runtime and capabilities"],
-  ["3D", "Rapier", "https://rapier.rs/docs/", "물리 세계·충돌·강체의 기초", "Physics worlds, collision and rigid bodies"],
+  ["3D", "Rapier", "https://rapier.rs/docs/", "물리 세계, 충돌, 강체의 기초", "Physics worlds, collision and rigid bodies"],
   ["3D", "VRM · three-vrm", "https://github.com/pixiv/three-vrm", "캐릭터 모델 구조와 런타임 호환성", "Character structure and runtime compatibility"],
-  ["3D", "glTF Transform", "https://gltf-transform.dev/", "glTF 자산의 변환·검사·최적화", "Transforming, inspecting and optimizing glTF assets"],
+  ["3D", "glTF Transform", "https://gltf-transform.dev/", "glTF 자산의 변환, 검사, 최적화", "Transforming, inspecting and optimizing glTF assets"],
   ["3D", "Meshoptimizer", "https://github.com/zeux/meshoptimizer", "메시 최적화의 목적과 제약", "Mesh optimization and its constraints"],
-  ["3D", "Blender Manual", "https://docs.blender.org/manual/en/latest/", "모델링·리깅·재질·장면 제작의 배경 지식", "Background knowledge on modeling, rigging, materials and scenes"],
+  ["3D", "Blender Manual", "https://docs.blender.org/manual/en/latest/", "모델링, 리깅, 재질, 장면 제작의 배경 지식", "Background knowledge on modeling, rigging, materials and scenes"],
   ["3D", "WebXR Device API · MDN", "https://developer.mozilla.org/en-US/docs/Web/API/WebXR_Device_API", "VR·AR 세션을 여는 표준 · 실제 헤드셋 동작은 별도 확인", "The standard for opening VR and AR sessions; verify headset behavior separately"],
   ["DRAWING", "perfect-freehand", "https://github.com/steveruizok/perfect-freehand", "압력 입력을 선의 외곽으로 만드는 과정", "Creating stroke outlines from pressure samples"],
   ["DRAWING", "Google Ink", "https://github.com/google/ink", "잉크 입력과 스트로크 표현 · 확정 획에는 연결되지 않고 예측 꼬리 미리보기에만 연결", "Ink input and stroke representation; wired only into the predicted-tail preview, not committed strokes"],
-  ["DRAWING", "Paper.js", "https://paperjs.org/tutorials/", "벡터 경로·곡선·기하 연산", "Vector paths, curves and geometry operations"],
+  ["DRAWING", "Paper.js", "https://paperjs.org/tutorials/", "벡터 경로, 곡선, 기하 연산", "Vector paths, curves and geometry operations"],
   ["DRAWING", "p5.brush", "https://github.com/acamposuribe/p5.brush", "브러시와 자연매체 표현의 구현 예시", "Brush and natural-media implementation examples"],
   ["DRAWING", "CanvasKit / Skia", "https://skia.org/docs/user/modules/canvaskit/", "Skia의 웹·WASM 렌더링 경로", "Skia rendering on the web through WASM"],
-  ["DRAWING", "Konva", "https://konvajs.org/docs/", "캔버스 객체·레이어·이벤트 조작", "Canvas objects, layers and event handling"],
-  ["INPUT", "Pointer Events · MDN", "https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events", "마우스·펜·터치를 한 이벤트 모델로 다루는 방법", "Handling mouse, pen and touch with one event model"],
+  ["DRAWING", "Konva", "https://konvajs.org/docs/", "캔버스 객체, 레이어, 이벤트 조작", "Canvas objects, layers and event handling"],
+  ["INPUT", "Pointer Events · MDN", "https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events", "마우스, 펜, 터치를 한 이벤트 모델로 다루는 방법", "Handling mouse, pen and touch with one event model"],
   ["INPUT", "HTML Drag and Drop · MDN", "https://developer.mozilla.org/en-US/docs/Web/API/HTML_Drag_and_Drop_API", "브라우저 표준 끌어 놓기의 이벤트 흐름과 한계", "The event flow and limits of the browser's standard drag and drop"],
   ["INPUT", "WCAG 2.2 Dragging Movements", "https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html", "끌기 동작에 끌지 않는 대안을 두라는 접근성 기준", "The accessibility criterion asking for a non-dragging alternative to drag gestures"],
   ["LOCAL", "OPFS · MDN", "https://developer.mozilla.org/en-US/docs/Web/API/File_System_API/Origin_private_file_system", "사이트 전용 파일 공간과 보존 한계", "Origin-private file storage and persistence limits"],
@@ -41,7 +41,7 @@ const SEMINAR_RESOURCES = [
   ["LOCAL", "Cross-origin isolation · web.dev", "https://web.dev/articles/cross-origin-isolation-guide", "SharedArrayBuffer를 쓰기 위한 격리 조건", "The isolation conditions needed to use SharedArrayBuffer"],
   ["REALTIME", "WebRTC API · MDN", "https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API", "피어 연결·데이터 통로·미디어의 큰 그림", "Overview of peer connections, data channels and media"],
   ["REALTIME", "Perfect negotiation · MDN", "https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Perfect_negotiation", "양쪽이 동시에 협상을 걸 때 부딪힘을 푸는 표준 패턴", "The standard pattern for resolving collisions when both sides negotiate at once"],
-  ["REALTIME", "WebRTC connectivity · MDN", "https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Connectivity", "ICE·STUN·TURN으로 연결 경로를 찾는 과정", "How ICE, STUN and TURN find a connection path"],
+  ["REALTIME", "WebRTC connectivity · MDN", "https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Connectivity", "ICE, STUN, TURN으로 연결 경로를 찾는 과정", "How ICE, STUN and TURN find a connection path"],
   ["REALTIME", "Cloudflare Realtime TURN", "https://developers.cloudflare.com/realtime/turn/", "중계(TURN) 서비스의 공식 문서 · 요금과 한도는 공급자 문서로 확인", "Official docs of a relay (TURN) service; check pricing and limits with the provider"],
   ["SPACE", "Phaser Scenes", "https://docs.phaser.io/phaser/concepts/scenes", "2D 게임 장면의 구성 단위", "The building unit of 2D game scenes"],
   ["SPACE", "Tiled JSON map format", "https://doc.mapeditor.org/en/stable/reference/json-map-format/", "타일 지도 데이터의 JSON 형식", "The JSON format of tile-map data"],
@@ -53,7 +53,7 @@ const SEMINAR_RESOURCES = [
   ["WEB", "WebTransport · MDN", "https://developer.mozilla.org/en-US/docs/Web/API/WebTransport_API", "HTTP/3 기반 양방향 전송 · 서버 쪽 지원이 필요", "Bidirectional transport over HTTP/3; needs server-side support"],
   ["WORKFLOW", "Remotion Player", "https://www.remotion.dev/docs/player/player", "프레임·재생 제어·오디오의 동기화", "Frames, playback controls and audio synchronization"],
   ["WORKFLOW", "Model Context Protocol", "https://modelcontextprotocol.io/docs/2026-07-28/getting-started/intro", "AI 도구 연결의 개념과 보안 경계 · 주소에 문서 버전 날짜가 들어 있음", "AI tool connectivity and security boundaries; the address carries a documentation version date"],
-  ["WORKFLOW", "AGENTS.md", "https://agents.md/", "AI 코딩 도구를 위한 저장소 지침 파일 형식", "A repository instruction file format for AI coding agents"],
+  ["WORKFLOW", "AGENTS.md", "https://agents.md/", "AI 코딩 도구가 읽는 저장소 지침 파일 형식", "A repository instruction file format for AI coding agents"],
   ["API", "OWASP SSRF Prevention", "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html", "서버가 대신 요청을 보낼 때 지킬 방어 기본기", "Defense basics when a server makes requests on someone's behalf"],
   ["API", "OWASP API10 · Unsafe Consumption of APIs", "https://api-security.owasp.org/editions/2023/en/0xaa-unsafe-consumption-of-apis/", "외부 API 응답을 그대로 믿고 쓸 때의 위험", "The risk of trusting external API responses as they are"],
   ["API", "CSP connect-src · MDN", "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy/connect-src", "브라우저가 접속할 수 있는 주소를 제한하는 정책", "A policy that limits which addresses the browser may connect to"],
@@ -69,8 +69,8 @@ const SEMINAR_RESOURCES = [
   ["PLATFORM", "Cloudflare Durable Objects", "https://developers.cloudflare.com/durable-objects/", "방 단위 실시간 상태를 맡는 객체 · 한도는 공급자 문서로 확인", "Objects that hold per-room realtime state; check limits with the provider"],
   ["REFERENCE", "OpenAI Image Generation", "https://developers.openai.com/api/docs/guides/image-generation", "외부 생성 API 참고 · 실제 연결·비용은 별도 확인", "External generation API reference; verify integration and costs separately"],
   ["REFERENCE", "Adobe Firefly", "https://www.adobe.com/products/firefly.html", "외부 이미지 생성 도구 참고 · 내장 연동을 의미하지 않음", "External image-generation reference; not a claim of embedded integration"],
-  ["REFERENCE", "Poly Haven", "https://polyhaven.com/", "3D·재질·HDRI 자료 탐색 · 파일과 이용 조건 확인", "Discover 3D, material and HDRI assets; check files and usage terms"],
-  ["REFERENCE", "ambientCG", "https://ambientcg.com/", "표면 재질 참고 · 사용 조건·크기·색 공간 확인", "Surface-material references; check terms, resolution and color space"],
+  ["REFERENCE", "Poly Haven", "https://polyhaven.com/", "3D, 재질, HDRI 자료 탐색 · 파일과 이용 조건 확인", "Discover 3D, material and HDRI assets; check files and usage terms"],
+  ["REFERENCE", "ambientCG", "https://ambientcg.com/", "표면 재질 참고 · 사용 조건, 크기, 색 공간 확인", "Surface-material references; check terms, resolution and color space"],
 ] as const;
 
 export function EngineeringSeminarResources({ query = "" }: { readonly query?: string }) {
@@ -80,7 +80,7 @@ export function EngineeringSeminarResources({ query = "" }: { readonly query?: s
   return <section className="mt-8 rounded-3xl border border-line/70 bg-panel/60 p-5 sm:p-7" aria-labelledby="seminar-resource-title" id="seminar-resources">
     <p className="text-xs font-bold tracking-widest text-accent">{bi("발표 후 더 알아보기", "GO DEEPER AFTER THE TALK")}</p>
     <h2 id="seminar-resource-title" className="mt-3 text-2xl font-black text-fg">{bi("기술 공구함과 참고 자료", "Technology toolbox and references")}</h2>
-    <p className="mt-3 text-sm leading-7 text-fg-2">{bi("공식 문서는 역할과 한계를 이해하는 자료입니다. 외부 참고 사이트는 내장 연동·사용 권리·오프라인 동작을 보장하지 않습니다. 현재 적용 상태는 각 슬라이드의 코드 근거와 기술 스토리에서 확인하세요.", "Official documentation explains roles and limitations. External references do not guarantee embedded integration, usage rights or offline availability. Inspect each slide's source evidence and engineering story for implementation status.")}</p>
+    <p className="mt-3 text-sm leading-7 text-fg-2">{bi("공식 문서는 역할과 한계를 이해하는 자료입니다. 외부 참고 사이트는 내장 연동·사용 권리·오프라인 동작을 보장하지 않습니다. 현재 적용 상태는 각 슬라이드의 코드 근거와 기술 스토리에서 확인하십시오.", "Official documentation explains roles and limitations. External references do not guarantee embedded integration, usage rights or offline availability. Inspect each slide's source evidence and engineering story for implementation status.")}</p>
     <details className="mt-5 rounded-2xl border border-line bg-card p-4" open={normalized ? true : undefined}>
       <summary className="cursor-pointer py-2 text-base font-bold text-fg">{bi("공식 문서·생성 도구·자산 사이트", "Documentation, generation tools and asset resources")} · {resources.length}</summary>
       <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{resources.map(([category, name, href, ko, en]) => <li key={name} className="min-w-0 rounded-xl border border-line p-4" data-seminar-resource={category}>

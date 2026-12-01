@@ -150,7 +150,7 @@ export function getStudioBg3dCaptureBackendIdentity(
 
 function captureOperationError(name: "AbortError" | "TimeoutError"): Error {
   const error = new Error(
-    name === "AbortError" ? "3D 캡처를 취소했습니다." : "3D 캡처 제한 시간이 초과되었습니다.",
+    name === "AbortError" ? "3D 캡처를 취소했어요." : "3D 캡처 제한 시간이 초과됐어요.",
   );
   error.name = name;
   return error;
@@ -308,10 +308,10 @@ export function assertStudioBg3dCaptureRequest(request: unknown): asserts reques
     throw new TypeError("3D capture includeSixPass must be a boolean.");
   }
   if (candidate.measureFrozenCast !== undefined && (typeof candidate.measureFrozenCast !== "boolean" || !candidate.includeSixPass)) {
-    throw new TypeError("고정 배우 픽셀은 6패스 캡처에서만 확인할 수 있습니다.");
+    throw new TypeError("고정 배우 픽셀은 6패스 캡처에서만 확인할 수 있어요.");
   }
   if (candidate.includeSixPass && !candidate.includeDepth) {
-    throw new TypeError("6패스 LT에는 일치하는 깊이 캡처가 필요합니다.");
+    throw new TypeError("6패스 LT에는 일치하는 깊이 캡처가 필요해요.");
   }
   assertStudioBg3dCaptureBudget({ width: request.width, height: request.height,
     includeDepth: candidate.includeDepth, includeNormals: candidate.includeNormals,
@@ -376,22 +376,22 @@ function assertCapturedRaster(
   if (request.measureFrozenCast ? !Array.isArray(cast) || cast.length > 12 || cast.some(actor => !actor
     || typeof actor.elementId !== "string" || typeof actor.sourceHash !== "string" || typeof actor.placementHash !== "string"
     || !Number.isSafeInteger(actor.pixels) || actor.pixels < 0 || actor.pixels > pixels) : cast !== undefined) {
-    throw new TypeError("고정 배우의 픽셀 수를 확인할 수 없습니다.");
+    throw new TypeError("고정 배우의 픽셀 수를 확인할 수 없어요.");
   }
   const sixPassArrays = [candidate.flatColorRgba, candidate.shadowRgba];
   if (request.includeSixPass) {
     if (sixPassArrays.some((value) => !(value instanceof Uint8Array || value instanceof Uint8ClampedArray)
-      || value.length !== pixels * 4)) throw new TypeError("6패스 밑색·그림자 캡처가 필요합니다.");
+      || value.length !== pixels * 4)) throw new TypeError("6패스 밑색·그림자 캡처가 필요해요.");
     if (!(candidate.linearDepth instanceof Float32Array) || candidate.linearDepth.length !== pixels
       || candidate.linearDepth.some((value) => !Number.isFinite(value) || value < 0 || value > 1)
       || typeof candidate.linearDepthNearMeters !== "number" || !Number.isFinite(candidate.linearDepthNearMeters)
       || candidate.linearDepthNearMeters < 0 || typeof candidate.linearDepthFarMeters !== "number"
       || !Number.isFinite(candidate.linearDepthFarMeters) || candidate.linearDepthFarMeters <= candidate.linearDepthNearMeters) {
-      throw new TypeError("6패스 선형 깊이와 카메라 near/far가 필요합니다.");
+      throw new TypeError("6패스 선형 깊이와 카메라 near/far가 필요해요.");
     }
   } else if (sixPassArrays.some((value) => value !== undefined) || candidate.linearDepth !== undefined
     || candidate.linearDepthNearMeters !== undefined || candidate.linearDepthFarMeters !== undefined) {
-    throw new TypeError("요청하지 않은 6패스 캡처가 반환되었습니다.");
+    throw new TypeError("요청하지 않은 6패스 캡처가 반환됐어요.");
   }
 }
 
@@ -413,7 +413,7 @@ export async function captureStudioBg3dRaster(
     throw new TypeError("3D capture adapter does not support the requested normal profile.");
   }
   if (request.includeSixPass && adapter.sixPassProfile !== STUDIO_BG3D_CAPTURE_SIX_PASS_PROFILE_V1) {
-    throw new TypeError("현재 렌더 엔진은 6패스 LT 캡처를 지원하지 않습니다. Three WebGL2를 선택해 주세요.");
+    throw new TypeError("현재 렌더 엔진은 6패스 LT 캡처를 지원하지 않아요. Three WebGL2를 선택해 주세요.");
   }
   const requestSnapshot = Object.freeze({
     width: request.width,

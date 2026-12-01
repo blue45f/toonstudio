@@ -19,12 +19,12 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "r4cat1.creator.storyBible.emptyEntities": "아직 연결할 항목이 없습니다. 먼저 장면·장소·소품을 등록하면, 다른 기록에 그 이름이 나올 때 자동으로 연결됩니다.",
-  "r4cat1.creator.storyBible.emptyDocuments": "연결을 찾을 기록이 아직 없습니다. 항목 설명이나 약속·회수 원장에 내용을 적으면 이름이 서로 이어지기 시작합니다.",
+  "r4cat1.creator.storyBible.emptyEntities": "아직 연결할 항목이 없어요. 먼저 장면·장소·소품을 등록하면, 다른 기록에 그 이름이 나올 때 자동으로 연결돼요.",
+  "r4cat1.creator.storyBible.emptyDocuments": "연결을 찾을 기록이 아직 없어요. 항목 설명이나 약속·회수 원장에 내용을 적으면 이름이 서로 이어지기 시작해요.",
   "r4cat1.creator.masterPage.empty": "아직 마스터 요소가 없어요. 위의 ‘마스터 편집 시작’을 누르고 로고나 문구를 추가해 보세요.",
   "r4cat1.creator.artHandoff.blocked": "이 회차 비트에 다른 회차 표시가 섞여 있어 작화 계획을 만들 수 없어요. 비트의 회차 연결을 먼저 확인해 주세요.",
-  "r4cat1.creator.artifactTray.empty": "아직 들어온 산출물이 없어요. 기획에서 초안을 쓰거나, 3D 캡처·이미지 생성을 하면 여기에 자동으로 쌓입니다.",
-  "r4cat1.creator.commandSearch.noActionHint": "이 항목은 아직 검색에서 열 수 없습니다",
+  "r4cat1.creator.artifactTray.empty": "아직 들어온 산출물이 없어요. 기획에서 초안을 쓰거나, 3D 캡처·이미지 생성을 하면 여기에 자동으로 쌓여요.",
+  "r4cat1.creator.commandSearch.noActionHint": "이 항목은 아직 검색에서 열 수 없어요",
   "r4cat1.creator.saveSync.retryNow": "지금 다시 시도",
   "r4cat1.creator.toolchain.processingJobs": "처리 중 작업",
   "r4cat1.creator.scenarioDesk.missingOrFailed": "미생성·실패",

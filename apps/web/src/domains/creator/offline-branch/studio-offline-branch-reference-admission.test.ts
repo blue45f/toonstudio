@@ -122,7 +122,7 @@ describe("오프라인 변경에서 불변 참조와 실제 참조 편집 구분
     const malformed: El = { ...image(), frameClipId: "bad\nclip" };
     const plan = planStudioOfflineSceneTransition([page([malformed])], [page([structuredClone(malformed), text("new-text")])]);
     expect(plan.unsupported.length).toBeGreaterThan(0);
-    expect(plan.unsupported.join(" ")).toContain("원고 컷 클립 ID가 올바르지 않습니다.");
+    expect(plan.unsupported.join(" ")).toContain("원고 컷 클립 ID가 올바르지 않아요.");
   });
 
   it.each(insertionCases)("%s 위치 대사는 저널 재열기 후 정확한 순서로 복원되며 정본·서버 영수증이 아니다", async (position) => {

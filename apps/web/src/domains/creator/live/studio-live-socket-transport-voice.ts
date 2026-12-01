@@ -258,10 +258,10 @@ export function onVoiceLeave(this: StudioLiveSocketTransportHost, value: unknown
   ) {
     const serverReason = value.reason;
     const message = serverReason === "revoked"
-      ? "작품 권한이 변경되어 음성 작업실에서 나갔습니다."
+      ? "작품 권한이 변경되어 음성 작업실에서 나갔어요."
       : serverReason === "capacity"
-        ? "음성 작업실 정원은 최대 6명입니다."
-        : "서버에서 음성 작업실 참가 상태를 종료했습니다.";
+        ? "음성 작업실 정원은 최대 6명이에요."
+        : "서버에서 음성 작업실 참가 상태를 종료했어요.";
     this.rejectPendingVoiceAdmission(
       pendingSelf,
       message,
@@ -285,10 +285,10 @@ export function onVoiceLeave(this: StudioLiveSocketTransportHost, value: unknown
         ? "rejected"
         : "removed";
     const message = reason === "revoked"
-      ? "작품 권한이 변경되어 음성 작업실에서 나갔습니다."
+      ? "작품 권한이 변경되어 음성 작업실에서 나갔어요."
       : reason === "rejected"
-        ? "음성 작업실 정원은 최대 6명입니다."
-        : "서버에서 음성 작업실 참가 상태를 종료했습니다.";
+        ? "음성 작업실 정원은 최대 6명이에요."
+        : "서버에서 음성 작업실 참가 상태를 종료했어요.";
     this.emitControl({ type: "voice-removed", callId: value.callId, reason, message });
     return;
   }
@@ -423,7 +423,7 @@ export function queuePendingVoiceSignal(this: StudioLiveSocketTransportHost,
   if (pending.signals.length >= MAX_PENDING_VOICE_SIGNALS) {
     this.rejectPendingVoiceAdmission(
       pending,
-      "음성 연결 신호가 너무 많이 대기해 참가를 안전하게 취소했습니다. 다시 참가해 주세요."
+      "음성 연결 신호가 너무 많이 대기해 참가를 안전하게 취소했어요. 다시 참가해 주세요."
     );
     return false;
   }
@@ -452,7 +452,7 @@ export function completePendingVoiceAdmission(this: StudioLiveSocketTransportHos
     return;
   }
   if (!isRecord(value) || value.ok !== true || !isRecord(value.data)) {
-    const message = "팀 서버의 음성 참가 응답을 확인하지 못했습니다.";
+    const message = "팀 서버의 음성 참가 응답을 확인하지 못했어요.";
     this.rejectPendingVoiceAdmission(pending, message);
     this.emitStatus({ state: "error", message, recoverable: true });
     return;
@@ -469,7 +469,7 @@ export function completePendingVoiceAdmission(this: StudioLiveSocketTransportHos
     }
   }
   if (!ackMembers) {
-    const message = "팀 서버의 음성 참가자 목록이 올바르지 않습니다.";
+    const message = "팀 서버의 음성 참가자 목록이 올바르지 않아요.";
     this.rejectPendingVoiceAdmission(pending, message);
     this.emitStatus({ state: "error", message, recoverable: true });
     return;
@@ -562,7 +562,7 @@ export function cancelPendingVoiceAdmission(this: StudioLiveSocketTransportHost,
       type: "voice-removed",
       callId: pending.callId,
       reason: options.reason ?? "removed",
-      message: options.message ?? "음성 작업실 참가가 취소되었습니다.",
+      message: options.message ?? "음성 작업실 참가가 취소됐어요.",
     });
   }
   if (options.sendLeave) this.bestEffortVoiceLeave(pending.callId);

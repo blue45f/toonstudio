@@ -202,7 +202,7 @@ describe("AssistArtDirectorDialog", () => {
       const preflight = document.querySelector("[data-claude-preflight]") as HTMLElement;
       expect(within(preflight).getByText("실행 전 확인")).toBeTruthy();
       expect(within(preflight).getByText("Claude Opus 5.5")).toBeTruthy();
-      expect(within(preflight).getByText(/이 브라우저 → Anthropic/)).toBeTruthy();
+      expect(within(preflight).getByText(/이 브라우저에서 내 Anthropic API 키로 Anthropic에 바로 보내요/)).toBeTruthy();
       expect(within(preflight).getByText("아직 이미지가 없어요. 올리면 크기와 용량이 여기에 보여요.")).toBeTruthy();
     });
   });

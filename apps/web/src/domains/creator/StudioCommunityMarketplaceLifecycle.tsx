@@ -102,7 +102,7 @@ export function StudioOwnedReleaseLifecycleActions({
         setError(
           t(
             "studio.panelStatus.marketplaceLifecycle.delistIncompleteRetry",
-            "목록 내리기를 완료하지 못했습니다. 다시 시도해 주세요.",
+            "목록 내리기를 완료하지 못했어요. 다시 시도해 주세요.",
           ),
         );
         return;
@@ -113,7 +113,7 @@ export function StudioOwnedReleaseLifecycleActions({
       setError(
         lifecycleError(
           caught,
-          t("studio.panelStatus.marketplaceLifecycle.delistIncomplete", "목록 내리기를 완료하지 못했습니다."),
+          t("studio.panelStatus.marketplaceLifecycle.delistIncomplete", "목록 내리기를 완료하지 못했어요."),
         ),
       );
     } finally {
@@ -143,7 +143,7 @@ export function StudioOwnedReleaseLifecycleActions({
       setError(
         lifecycleError(
           caught,
-          t("studio.panelStatus.marketplaceLifecycle.relistFailed", "다시 공개하지 못했습니다."),
+          t("studio.panelStatus.marketplaceLifecycle.relistFailed", "다시 공개하지 못했어요."),
         ),
       );
     } finally {
@@ -157,7 +157,7 @@ export function StudioOwnedReleaseLifecycleActions({
   if (release.hidden && release.delistedAt) {
     return (
       <p className="mt-2 rounded-md border border-bad/25 bg-bad/10 px-2 py-2 text-[0.56rem] leading-relaxed text-bad">
-        {t("studio.panelStatusCat5.marketplaceLifecycle.hiddenDelistedNotice", "이 head는 관리자 숨김과 목록 내림 상태입니다. 관리자 숨김이 해제되기 전에는 다시 공개하거나 새 릴리스를 게시할 수 없습니다.")}
+        {t("studio.panelStatusCat5.marketplaceLifecycle.hiddenDelistedNotice", "이 head는 관리자 숨김과 목록 내림 상태예요. 관리자 숨김이 해제되기 전에는 다시 공개하거나 새 릴리스를 게시할 수 없어요.")}
       </p>
     );
   }
@@ -168,7 +168,7 @@ export function StudioOwnedReleaseLifecycleActions({
     <div className="mt-2">
       {release.hidden ? (
         <p className="mb-2 rounded-md border border-bad/25 bg-bad/10 px-2 py-2 text-[0.56rem] leading-relaxed text-bad">
-          {t("studio.panelStatusCat5.marketplaceLifecycle.hiddenDelistableNotice", "관리자 숨김 중에도 이 head를 목록에서 내릴 수 있습니다. 숨김이 해제되기 전에는 다시 공개하거나 새 릴리스를 게시할 수 없습니다.")}
+          {t("studio.panelStatusCat5.marketplaceLifecycle.hiddenDelistableNotice", "관리자 숨김 중에도 이 head를 목록에서 내릴 수 있어요. 숨김이 해제되기 전에는 다시 공개하거나 새 릴리스를 게시할 수 없어요.")}
         </p>
       ) : null}
       {armedAction === action ? (
@@ -276,7 +276,7 @@ export function StudioOwnedPackageHistory({
         page: null,
         error: lifecycleError(
           caught,
-          t("studio.panelStatus.marketplaceLifecycle.historyLoadFailed", "내 릴리스 이력을 불러오지 못했습니다."),
+          t("studio.panelStatus.marketplaceLifecycle.historyLoadFailed", "내 릴리스 이력을 불러오지 못했어요."),
         ),
       });
     });
@@ -315,7 +315,7 @@ export function StudioOwnedPackageHistory({
       setLoadMoreError(
         lifecycleError(
           caught,
-          t("studio.panelStatus.marketplaceLifecycle.historyLoadMoreFailed", "이전 릴리스를 더 불러오지 못했습니다."),
+          t("studio.panelStatus.marketplaceLifecycle.historyLoadMoreFailed", "이전 릴리스를 더 불러오지 못했어요."),
         ),
       );
       setLoadingMore(false);
@@ -358,7 +358,7 @@ export function StudioOwnedPackageHistory({
           <>
             {state.page.items.length === 0 ? (
               <p className="text-[0.56rem] text-fg-3">
-                {t("studio.panelStatus.marketplaceLifecycle.historyEmpty", "저장된 릴리스 이력이 없습니다.")}
+                {t("studio.panelStatus.marketplaceLifecycle.historyEmpty", "저장된 릴리스 이력이 없어요.")}
               </p>
             ) : (
               <ol className="space-y-1.5">

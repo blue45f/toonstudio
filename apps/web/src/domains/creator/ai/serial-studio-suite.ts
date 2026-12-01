@@ -96,7 +96,7 @@ export const SERIAL_STUDIO_SERIAL_POLICIES: readonly SerialStudioSerialPolicySpe
     minLockDays: 30,
     description: "작가 60% / 플랫폼 40% · 선택한 요일에 주 1회 필수 업로드",
     warningNotice:
-      "선택한 요일에 23시 59분까지 업로드가 되지 않을 시 수익 배분에 영향이 있을 수 있으며, 지속적으로 업로드 요일을 지키지 않을 시 자유 연재로 자동 변경될 수 있습니다.",
+      "선택한 요일에 23시 59분까지 업로드가 되지 않을 시 수익 배분에 영향이 있을 수 있으며, 지속적으로 업로드 요일을 지키지 않을 시 자유 연재로 자동 변경될 수 있어요.",
   },
   {
     id: "twice_weekly",
@@ -107,7 +107,7 @@ export const SERIAL_STUDIO_SERIAL_POLICIES: readonly SerialStudioSerialPolicySpe
     minLockDays: 30,
     description: "작가 80% / 플랫폼 20% · 선택한 2개 요일에 매주 필수 업로드",
     warningNotice:
-      "주 2회 연재를 지키지 않을 시 정산 비율은 자동 조정될 수 있습니다. 주 2회 연재 단순 달성을 위해 작품의 퀄리티가 낮아지거나 분량이 급격히 적어질 경우 작품 연재가 조정될 수 있습니다.",
+      "주 2회 연재를 지키지 않을 시 정산 비율은 자동 조정될 수 있어요. 주 2회 연재 단순 달성을 위해 작품의 퀄리티가 낮아지거나 분량이 급격히 적어질 경우 작품 연재가 조정될 수 있어요.",
   },
 ] as const;
 
@@ -227,7 +227,7 @@ export function validateAndBuildSerialStudioWorkPayload(
 
   if (!title) errors.push("제목을 입력해주세요.");
   if (draft.genres.length < 1 || draft.genres.length > 2) {
-    errors.push("장르는 최소 1개 필수 · 최대 2개 선택 가능합니다.");
+    errors.push("장르는 최소 1개 필수 · 최대 2개 선택 가능해요.");
   }
   if (draft.serialType === "regular" && draft.serialDays.length !== 1) {
     errors.push("정기 연재 요일을 선택해주세요.");
@@ -248,7 +248,7 @@ export function validateAndBuildSerialStudioWorkPayload(
         month: "long",
         day: "numeric",
       });
-      errors.push(`연재 방식은 ${formatted}까지 변경할 수 없습니다.`);
+      errors.push(`연재 방식은 ${formatted}까지 변경할 수 없어요.`);
     }
   }
 
@@ -378,7 +378,7 @@ export function generateSerialStudioStyleCandidates(params: {
     ? SERIAL_STUDIO_CREDIT_COSTS.style_regenerate
     : SERIAL_STUDIO_CREDIT_COSTS.style_generate_initial;
   if (params.currentCredits < cost) {
-    return { ok: false, error: "no_credits", message: "크레딧이 부족합니다." };
+    return { ok: false, error: "no_credits", message: "크레딧이 부족해요." };
   }
 
   const slug = encodeURIComponent(cleanPrompt.slice(0, 24));
@@ -462,7 +462,7 @@ export function generateSerialStudioCharacterSheetCandidates(params: {
   }
   const cost = params.creditCost ?? SERIAL_STUDIO_CREDIT_COSTS.character_sheet;
   if (params.currentCredits < SERIAL_STUDIO_CREDIT_COSTS.character_sheet_min_gate || params.currentCredits < cost) {
-    return { ok: false, error: "no_credits", message: "크레딧이 부족합니다." };
+    return { ok: false, error: "no_credits", message: "크레딧이 부족해요." };
   }
 
   const safeName = encodeURIComponent(name);
@@ -570,7 +570,7 @@ export function generateSerialStudioSceneImages(params: {
       ? SERIAL_STUDIO_CREDIT_COSTS.webtoon_highlight
       : SERIAL_STUDIO_CREDIT_COSTS.webtoon_normal;
   if (params.currentCredits < cost) {
-    return { ok: false, error: "no_credits", message: "크레딧이 부족합니다." };
+    return { ok: false, error: "no_credits", message: "크레딧이 부족해요." };
   }
 
   const effectiveSize: SerialStudioOpenAiSizeId = params.isCuttoon ? "1024x1024" : params.scene.size;
@@ -622,7 +622,7 @@ export function runSerialStudioSceneInpaint(params: {
   }
   const cost = SERIAL_STUDIO_CREDIT_COSTS.inpaint_modify;
   if (params.currentCredits < cost) {
-    return { ok: false, error: "no_credits", message: "크레딧이 부족합니다." };
+    return { ok: false, error: "no_credits", message: "크레딧이 부족해요." };
   }
   return {
     ok: true,
@@ -723,7 +723,7 @@ export function generateSerialStudioAiNovelEpisode(params: {
   }
   const cost = SERIAL_STUDIO_CREDIT_COSTS.novel_generate;
   if (params.currentCredits < cost) {
-    return { ok: false, error: "no_credits", message: "크레딧이 부족합니다." };
+    return { ok: false, error: "no_credits", message: "크레딧이 부족해요." };
   }
   const formattedPrompt = `제목: ${params.workTitle}\n줄거리: ${plot}`;
   const generatedText = [

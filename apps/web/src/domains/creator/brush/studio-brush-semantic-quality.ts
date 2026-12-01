@@ -306,7 +306,7 @@ export function auditStudioBrushSemanticClaims(
       runtimeBrushId,
       "error",
       "missing-runtime-contract",
-      `“${input.name}”(${input.catalogId})의 실행 브러시 ${runtimeBrushId}에 런타임 계약이 없습니다.`,
+      `“${input.name}”(${input.catalogId})의 실행 브러시 ${runtimeBrushId}에 런타임 계약이 없어요.`,
     ));
     return Object.freeze({
       catalogId: input.catalogId,
@@ -327,7 +327,7 @@ export function auditStudioBrushSemanticClaims(
       runtimeBrushId,
       "error",
       "operation-contract-mismatch",
-      `카탈로그 동작 ${input.operation}과 런타임 동작 ${contractOperation}이 다릅니다.`,
+      `카탈로그 동작 ${input.operation}과 런타임 동작 ${contractOperation}이 달라요.`,
     ));
   }
 
@@ -339,8 +339,8 @@ export function auditStudioBrushSemanticClaims(
       "error",
       "eraser-name-operation-mismatch",
       eraserClaim
-        ? "이름은 지우개를 약속하지만 실제 동작은 페인트입니다."
-        : "실제 동작은 지우개인데 이름·설명에 지우개 의미가 없습니다.",
+        ? "이름은 지우개를 약속하지만 실제 동작은 페인트예요."
+        : "실제 동작은 지우개인데 이름·설명에 지우개 의미가 없어요.",
     ));
   }
 
@@ -439,50 +439,50 @@ export function auditStudioBrushSemanticClaims(
     CLAIM_PATTERNS.wet,
     supportsWet,
     "wet-claim-without-wet-response",
-    "이름·설명은 젖은 매체/번짐을 약속하지만 웻 엣지 엔진이나 충분한 wetness 근거가 없습니다.",
+    "이름·설명은 젖은 매체/번짐을 약속하지만 웻 엣지 엔진이나 충분한 wetness 근거가 없어요.",
   );
   warn(
     CLAIM_PATTERNS.grain,
     supportsGrain,
     "grain-claim-without-grain-response",
-    "이름·설명은 종이 결·과립을 약속하지만 런타임/재질 응답에서 그레인 근거가 부족합니다.",
+    "이름·설명은 종이 결·과립을 약속하지만 런타임/재질 응답에서 그레인 근거가 부족해요.",
   );
   warn(
     CLAIM_PATTERNS.bristle,
     supportsBristle,
     "bristle-claim-without-bristle-response",
-    "이름·설명은 강모/필버트 결을 약속하지만 강모 엔진·팁·품질축 근거가 없습니다.",
+    "이름·설명은 강모/필버트 결을 약속하지만 강모 엔진·팁·품질축 근거가 없어요.",
   );
   warn(
     CLAIM_PATTERNS.directional,
     supportsDirectional,
     "directional-claim-without-directional-tip",
-    "이름·설명은 평붓·치즐·방향성 촉을 약속하지만 실제 촉/기울기 응답이 방향성을 뒷받침하지 않습니다.",
+    "이름·설명은 평붓·치즐·방향성 촉을 약속하지만 실제 촉/기울기 응답이 방향성을 뒷받침하지 않아요.",
   );
   warn(
     CLAIM_PATTERNS.particle,
     supportsParticle,
     "particle-claim-without-particle-response",
-    "이름·설명은 입자·산포를 약속하지만 실제 입자 엔진/산포 응답 근거가 없습니다.",
+    "이름·설명은 입자·산포를 약속하지만 실제 입자 엔진/산포 응답 근거가 없어요.",
   );
   warn(
     CLAIM_PATTERNS.glow,
     supportsGlow,
     "glow-claim-without-glow-response",
-    "이름·설명은 네온/후광을 약속하지만 발광·소프트 광학 응답 근거가 없습니다.",
+    "이름·설명은 네온/후광을 약속하지만 발광·소프트 광학 응답 근거가 없어요.",
   );
   warn(
     CLAIM_PATTERNS.tone,
     /(?:문서\s*고정|document[\s-]*fixed|world[\s-]*fixed)/iu.test(text)
       ? supportsDocumentGrid : supportsTone,
     "tone-claim-without-grid-response",
-    "이름·설명은 망점·해칭·격자를 약속하지만 촉의 무늬 또는 패턴 플래너 근거가 없습니다.",
+    "이름·설명은 망점·해칭·격자를 약속하지만 촉의 무늬 또는 패턴 플래너 근거가 없어요.",
   );
   warn(
     CLAIM_PATTERNS.pressure,
     pressureResponsive,
     "pressure-claim-without-pressure-response",
-    "이름·설명은 필압 반응을 약속하지만 실제 플래너/동역학에서 필압 차이가 확인되지 않습니다.",
+    "이름·설명은 필압 반응을 약속하지만 실제 플래너/동역학에서 필압 차이가 확인되지 않아요.",
   );
   if (CLAIM_PATTERNS.fixedPressure.test(text) && pressureResponsive) {
     issues.push(issue(
@@ -490,7 +490,7 @@ export function auditStudioBrushSemanticClaims(
       runtimeBrushId,
       "warning",
       "fixed-pressure-claim-with-responsive-response",
-      "이름·설명은 필압을 무시한다고 약속하지만 실제 플래너/동역학은 필압에 반응합니다.",
+      "이름·설명은 필압을 무시한다고 약속하지만 실제 플래너/동역학은 필압에 반응해요.",
     ));
   }
 

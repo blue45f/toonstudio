@@ -38,7 +38,7 @@ describe("resolveStudioVrmInsertBackgroundMode", () => {
     expect(resolveStudioVrmInsertBackgroundMode({ transparent: "yes" })).toMatchObject({
       ok: false,
       code: "invalid-transparent",
-      reason: "3D 캐릭터 삽입 투명 배경 설정이 올바르지 않습니다.",
+      reason: "3D 캐릭터 삽입 투명 배경 설정이 올바르지 않아요.",
     });
     expect(
       resolveStudioVrmInsertBackgroundMode({
@@ -48,7 +48,7 @@ describe("resolveStudioVrmInsertBackgroundMode", () => {
     ).toMatchObject({
       ok: false,
       code: "invalid-background-color",
-      reason: "3D 캐릭터 삽입 배경 색상이 올바르지 않습니다.",
+      reason: "3D 캐릭터 삽입 배경 색상이 올바르지 않아요.",
     });
     expect(resolveStudioVrmInsertBackgroundMode(null as never)).toMatchObject({
       ok: false,

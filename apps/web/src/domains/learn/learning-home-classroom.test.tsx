@@ -80,7 +80,7 @@ describe("다음 실습 우선 학습 홈",()=>{
   });
   it("필터 공유 주소·빈 결과·초기화에서 전체 강좌 탭을 유지한다",()=>{
     mount("/learn?view=library&q=zzzzzz"); expect(screen.getByRole("tab",{name:/전체 강좌/}).getAttribute("aria-selected")).toBe("true");
-    expect(screen.getByText("조건에 맞는 강좌가 없습니다.")).toBeTruthy(); fireEvent.click(screen.getByRole("button",{name:"필터 초기화"}));
+    expect(screen.getByText("조건에 맞는 강좌가 없어요.")).toBeTruthy(); fireEvent.click(screen.getByRole("button",{name:"필터 초기화"}));
     expect(screen.getByRole("tab",{name:/전체 강좌/}).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByLabelText("강좌 검색").getAttribute("value")).toBe("");
   });
@@ -93,7 +93,7 @@ describe("다음 실습 우선 학습 홈",()=>{
   it("계획 앵커·역량 탭·완료비율 안내를 유지한다",()=>{
     mount("/learn#learn-plan"); expect(document.querySelector<HTMLDetailsElement>("#learn-plan")?.open).toBe(true);
     fireEvent.click(screen.getByRole("tab",{name:"역량 지도"}));
-    expect(screen.getByText("숙련도 평가가 아니라 관련 강좌의 완료 비율입니다.")).toBeTruthy();
+    expect(screen.getByText("숙련도 평가가 아니라 관련 강좌의 완료 비율이에요.")).toBeTruthy();
   });
   it("저장 경고와 취소 가능한 기록 초기화를 유지한다",()=>{
     state.warning="저장 실패 경고"; mount(); expect(screen.getByRole("status").textContent).toBe("저장 실패 경고");

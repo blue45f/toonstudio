@@ -70,7 +70,7 @@ export class StudioPendingCatalogInput {
       this.gestures = this.gestures.filter((candidate) => candidate.id !== gesture.id);
       this.gestures.push(gesture);
     }
-    if (gestures.length) this.notify("보관된 브러시 입력이 있어요. 같은 브러시를 선택하면 이어집니다.");
+    if (gestures.length) this.notify("보관된 브러시 입력이 있어요. 같은 브러시를 선택하면 이어져요.");
   }
 
   selection(event: StudioBrushSelectionLifecycle, snapshot?: StudioBrushSnapshot, scope?: string): void {
@@ -84,7 +84,7 @@ export class StudioPendingCatalogInput {
         }
       }
       if (event.phase === "failed" || event.phase === "cancelled") {
-        if (this.gestures.length) this.notify("브러시 준비가 멈췄어요. 입력은 보관했으며 같은 브러시를 다시 선택하면 이어집니다.");
+        if (this.gestures.length) this.notify("브러시 준비가 멈췄어요. 입력은 보관했으며 같은 브러시를 다시 선택하면 이어져요.");
       }
     }
   }
@@ -157,7 +157,7 @@ export class StudioPendingCatalogInput {
         this.releaseListeners?.();
       }
       for (const gesture of stale) this.persist(gesture);
-      if (this.request) this.notify("문서가 바뀌어 이전 문서의 브러시 입력을 복구 보관함에 남겼어요.");
+      if (this.request) this.notify("문서가 바뀌어 이전 문서의 브러시 입력을 복구 기록에 남겼어요.");
       this.request = null;
     }
     this.lastScope = scope;
@@ -166,7 +166,7 @@ export class StudioPendingCatalogInput {
     for (const gesture of ready) {
       const restoredStrokeId = replay(gesture);
       if (!restoredStrokeId) {
-        this.notify("대기한 입력을 아직 적용하지 못했어요. 같은 브러시를 다시 선택하면 재시도합니다.");
+        this.notify("대기한 입력을 아직 적용하지 못했어요. 같은 브러시를 다시 선택하면 재시도해요.");
         return;
       }
       this.persist(gesture, restoredStrokeId);

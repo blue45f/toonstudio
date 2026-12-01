@@ -103,7 +103,7 @@ export function ProcessCompareLauncher({ processes, resolveImageUrl, className }
         title={
           canOpen
             ? bt("공정별 결과물을 나란히 놓고 비교", "Compare process outputs side by side")
-            : bt("비교할 결과물이 2개 이상 필요합니다", "Need at least 2 outputs to compare")
+            : bt("비교할 결과물이 2개 이상 필요해요", "Need at least 2 outputs to compare")
         }
         data-testid="pcv-launcher"
       >

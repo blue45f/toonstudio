@@ -114,7 +114,7 @@ export const STUDIO_SCENE3D_EVOLUTION_CANDIDATES:
       host: "three-primary",
       packageCandidates: Object.freeze(["three"]),
       authorityPolicy: "Three keeps scene ownership; render passes consume immutable Scene3D state.",
-      goal: "MRT beauty/depth/normal/ID/velocity 기반 CSM·line·tone·SSGI·SSS·TAAU를 실제 pixel pipeline으로 승격",
+      goal: "MRT beauty/depth/normal/ID/velocity 기반 CSM, line, tone, SSGI, SSS, TAAU를 실제 pixel pipeline으로 승격",
       gates: gates("webgpu-webgl-compatibility", "frame-budget", "device-loss-recovery"),
     }),
     Object.freeze({
@@ -148,7 +148,7 @@ export const STUDIO_SCENE3D_EVOLUTION_CANDIDATES:
       host: "three-primary",
       packageCandidates: Object.freeze(["WebGPU timestamp-query"]),
       authorityPolicy: "Profiling never changes renderer choice or document state; it only emits bounded telemetry receipts.",
-      goal: "pass별 GPU 시간·warmup·capture 비용을 실측해 품질 tier와 승격 결정을 wall-clock 추정 대신 증거로 만듦",
+      goal: "pass별 GPU 시간, warmup, capture 비용을 실측해 품질 tier와 승격 결정을 wall-clock 추정 대신 증거로 만듦",
       gates: gates("frame-budget", "resource-disposal"),
     }),
     Object.freeze({
@@ -258,7 +258,7 @@ export const STUDIO_SCENE3D_EVOLUTION_CANDIDATES:
       host: "solver",
       packageCandidates: Object.freeze(["closed-chain-ik-js"]),
       authorityPolicy: "Solver outputs bounded pose commands; CharacterDocument remains pose authority.",
-      goal: "양손 소품·발 고정·골반·손바닥 접촉을 동시에 푸는 generalized IK를 golden pose corpus로 검증",
+      goal: "양손 소품·발 고정, 골반, 손바닥 접촉을 동시에 푸는 generalized IK를 golden pose corpus로 검증",
       gates: gates("input-p95-100ms", "asset-round-trip"),
     }),
     Object.freeze({
@@ -298,7 +298,7 @@ export const STUDIO_SCENE3D_EVOLUTION_CANDIDATES:
       host: "specialist-renderer",
       packageCandidates: Object.freeze(["playcanvas", "SuperSplat"]),
       authorityPolicy: "Never owns React state or Scene3D persistence; isolated splat render/capture only.",
-      goal: "GPU sort·projection·culling·compaction이 대형 캡처 배경에서 측정 우위를 보일 때 제한 도입",
+      goal: "GPU sort, projection, culling, compaction이 대형 캡처 배경에서 측정 우위를 보일 때 제한 도입",
       gates: gates("frame-budget", "bundle-budget", "license-review"),
     }),
     Object.freeze({
@@ -308,7 +308,7 @@ export const STUDIO_SCENE3D_EVOLUTION_CANDIDATES:
       host: "worker-kernel",
       packageCandidates: Object.freeze(["recast-navigation-js"]),
       authorityPolicy: "Navigation mesh is a derivative; multiplayer position authority remains outside the renderer.",
-      goal: "향후 3D Virtual Studio의 navmesh·pathfinding·crowd를 Three/Rapier와 분리",
+      goal: "향후 3D Virtual Studio의 navmesh, pathfinding, crowd를 Three/Rapier와 분리",
       gates: gates("input-p95-100ms", "mobile-browser", "bundle-budget"),
     }),
     Object.freeze({
@@ -318,7 +318,7 @@ export const STUDIO_SCENE3D_EVOLUTION_CANDIDATES:
       host: "worker-kernel",
       packageCandidates: Object.freeze(["libigl WASM"]),
       authorityPolicy: "ARAP/biharmonic results become bounded mesh/morph commands; native handles never persist.",
-      goal: "얼굴·체형·의상 fit의 단순 scale 변형을 ARAP/biharmonic 정밀 변형으로 보강",
+      goal: "얼굴, 체형, 의상 fit의 단순 scale 변형을 ARAP/biharmonic 정밀 변형으로 보강",
       gates: gates("asset-round-trip", "license-review"),
     }),
     Object.freeze({
@@ -328,7 +328,7 @@ export const STUDIO_SCENE3D_EVOLUTION_CANDIDATES:
       host: "worker-kernel",
       packageCandidates: Object.freeze(["OpenSubdiv WASM"]),
       authorityPolicy: "Subdivision surfaces are generated derivatives; control topology stays canonical.",
-      goal: "얼굴·바디·의상 authoring과 고품질 preview의 subdivision 품질을 단계적으로 승격",
+      goal: "얼굴, 바디, 의상 authoring과 고품질 preview의 subdivision 품질을 단계적으로 승격",
       gates: gates("asset-round-trip", "frame-budget", "license-review"),
     }),
     Object.freeze({
@@ -424,64 +424,64 @@ function applicability(
       return {
         applicable: runtimePlan.primaryRenderer === "three-webgpu",
         reason: runtimePlan.primaryRenderer === "three-webgpu"
-          ? "현재 WebGPU primary에서 계획된 NPR pass를 실제 GPU graph로 내릴 수 있습니다."
-          : "WebGL2 compatibility 세션에서는 TSL/WebGPU 승격을 적용하지 않습니다.",
+          ? "현재 WebGPU primary에서 계획된 NPR pass를 실제 GPU graph로 내릴 수 있어요."
+          : "WebGL2 compatibility 세션에서는 TSL/WebGPU 승격을 적용하지 않아요.",
       };
     case "asset-release-pipeline":
       return {
         applicable: document.assets.some(({ kind }) => kind !== "gaussian-splat"),
-        reason: "Production mesh/character asset은 LOD·압축·GPU budget derivative가 필요합니다.",
+        reason: "Production mesh/character asset은 LOD, 압축, GPU budget derivative가 필요해요.",
       };
     case "webgpu-render-bundles":
       return {
         applicable: runtimePlan.primaryRenderer === "three-webgpu"
           && environmentEntities > 0,
         reason: runtimePlan.primaryRenderer === "three-webgpu" && environmentEntities > 0
-          ? "정적 배경 subtree의 CPU draw submission을 줄일 수 있습니다."
-          : "WebGPU 배경 장면이 아니면 render bundle 이득이 없습니다.",
+          ? "정적 배경 subtree의 CPU draw submission을 줄일 수 있어요."
+          : "WebGPU 배경 장면이 아니면 render bundle 이득이 없어요.",
       };
     case "gpu-profiler":
       return {
         applicable: runtimePlan.primaryRenderer === "three-webgpu",
         reason: runtimePlan.primaryRenderer === "three-webgpu"
-          ? "WebGPU pass별 실측이 가능한 세션에서 우선 적용합니다."
-          : "WebGL2 세션에서는 WebGPU timestamp-query profiler를 적용하지 않습니다.",
+          ? "WebGPU pass별 실측이 가능한 세션에서 우선 적용해요."
+          : "WebGL2 세션에서는 WebGPU timestamp-query profiler를 적용하지 않아요.",
       };
     case "texture-residency":
       return {
         applicable: document.assets.length > 0,
         reason: document.assets.length > 0
-          ? "GPU resident texture/geometry budget을 자산 단위로 관리할 수 있습니다."
-          : "자산이 없는 장면에서는 residency manager 우선순위가 낮습니다.",
+          ? "GPU resident texture/geometry budget을 자산 단위로 관리할 수 있어요."
+          : "자산이 없는 장면에서는 residency manager 우선순위가 낮아요.",
       };
     case "gpu-driven-culling":
     case "mesh-cluster-lod":
       return {
         applicable: environmentEntities >= 32 || runtimePlan.workload === "environment-compose",
-        reason: "대형 환경 장면에서 CPU 제출량과 resident geometry를 줄이기 위한 후보입니다.",
+        reason: "대형 환경 장면에서 CPU 제출량과 resident geometry를 줄이기 위한 후보예요.",
       };
     case "mikk-tangent-pipeline":
     case "animation-retarget-compression":
       return {
         applicable: document.assets.length > 0,
-        reason: "3D asset release derivative의 shading/animation 품질을 표준화하는 후보입니다.",
+        reason: "3D asset release derivative의 shading/animation 품질을 표준화하는 후보예요.",
       };
     case "offscreen-output-worker":
       return {
         applicable: highQualityStill,
         reason: highQualityStill
-          ? "2K 이상 output/capture를 main thread에서 분리할 가치가 있습니다."
-          : "저해상도 preview에는 worker output 전환 우선순위가 낮습니다.",
+          ? "2K 이상 output/capture를 main thread에서 분리할 가치가 있어요."
+          : "저해상도 preview에는 worker output 전환 우선순위가 낮아요.",
       };
     case "webgpu-webxr":
       return {
         applicable: runtimePlan.primaryRenderer === "three-webgpu",
-        reason: "WebGPU primary와 현재 WebGL2 XR bridge의 기능 동등성을 장기 검증합니다.",
+        reason: "WebGPU primary와 현재 WebGL2 XR bridge의 기능 동등성을 장기 검증해요.",
       };
     case "bvh-webgpu-compute":
       return {
         applicable: runtimePlan.features.gpuCompute && document.entities.length > 0,
-        reason: "대량 surface/contact/selection query가 있는 WebGPU 장면에서 후보입니다.",
+        reason: "대량 surface/contact/selection query가 있는 WebGPU 장면에서 후보예요.",
       };
     case "gpu-xpbd":
     case "closed-chain-ik":
@@ -490,8 +490,8 @@ function applicability(
       return {
         applicable: hasCharacter,
         reason: hasCharacter
-          ? "캐릭터 pose/deformation/secondary-motion 품질을 높이는 후보입니다."
-          : "캐릭터가 없는 장면에서는 우선순위가 낮습니다.",
+          ? "캐릭터 pose/deformation/secondary-motion 품질을 높이는 후보예요."
+          : "캐릭터가 없는 장면에서는 우선순위가 낮아요.",
       };
     case "three-native-gsplat":
     case "spark-gsplat":
@@ -499,30 +499,30 @@ function applicability(
       return {
         applicable: hasSplat,
         reason: hasSplat
-          ? "Gaussian Splat entity가 있어 backend 품질·성능 비교가 필요합니다."
-          : "Splat 자산이 없는 장면에서는 로드하지 않습니다.",
+          ? "Gaussian Splat entity가 있어 backend 품질·성능 비교가 필요해요."
+          : "Splat 자산이 없는 장면에서는 로드하지 않아요.",
       };
     case "three-bvh-csg-preview":
       return {
         applicable: document.entities.some(({ kind }) => kind === "model" || kind === "primitive"),
-        reason: "Interactive modeling/Boolean preview가 필요한 mesh 장면에서 후보입니다.",
+        reason: "Interactive modeling/Boolean preview가 필요한 mesh 장면에서 후보예요.",
       };
     case "tiles3d-streaming":
       return {
         applicable: environmentEntities >= 32 || runtimePlan.workload === "environment-compose",
-        reason: "대형 구조화 배경에서 resident geometry를 제한하기 위한 후보입니다.",
+        reason: "대형 구조화 배경에서 resident geometry를 제한하기 위한 후보예요.",
       };
     case "recast-navigation":
       return {
         applicable: environmentEntities > 0,
-        reason: "3D Virtual Studio/agent 이동을 장면 렌더러와 분리할 때 사용합니다.",
+        reason: "3D Virtual Studio/agent 이동을 장면 렌더러와 분리할 때 사용해요.",
       };
     case "pathtraced-still":
       return {
         applicable: highQualityStill,
         reason: highQualityStill
-          ? "2K 이상 명시 출력에서만 실험적인 still renderer를 비교합니다."
-          : "일반 preview에는 path tracing을 사용하지 않습니다.",
+          ? "2K 이상 명시 출력에서만 실험적인 still renderer를 비교해요."
+          : "일반 preview에는 path tracing을 사용하지 않아요.",
       };
     default:
       return unreachableCandidate(candidate.id);

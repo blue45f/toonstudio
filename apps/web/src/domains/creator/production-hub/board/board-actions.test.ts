@@ -71,7 +71,7 @@ describe("보드 저장 동작", () => {
     expect(duringSave).toBe("in-progress");
     expect(env.ops).toEqual([]);
     expect(env.settled).toEqual([1]);
-    expect(env.notices.at(-1)).toBe("1개 작업을 제작 중 상태로 이동했습니다.");
+    expect(env.notices.at(-1)).toBe("1개 작업을 제작 중 상태로 이동했어요.");
     expect(env.toasts.at(-1)).toMatchObject({ tone: "success" });
   });
 
@@ -80,7 +80,7 @@ describe("보드 저장 동작", () => {
     await env.actions.moveStatus(["board-ready"], "in-progress", { columnLabel: "제작 중" });
     const toast = env.toasts.at(-1);
     expect(toast?.action).toBeUndefined();
-    expect(toast?.detail).toContain("되돌릴 수 없습니다");
+    expect(toast?.detail).toContain("되돌릴 수 없어요");
   });
 
   it("되돌릴 수 있는 이동은 되돌리기를 눌러 원래 상태로 돌린다", async () => {

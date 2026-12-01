@@ -316,21 +316,21 @@ export function addBg3dLocalLightFixture(
     return {
       ok: false,
       code: "INVALID_FIXTURE_ID",
-      message: "조명 ID가 비어 있어 등록할 수 없습니다.",
+      message: "조명 ID가 비어 있어 등록할 수 없어요.",
     };
   }
   if (state.fixtures.some((item) => item.id === trimmedId)) {
     return {
       ok: false,
       code: "DUPLICATE_FIXTURE_ID",
-      message: `이미 등록된 조명 ID입니다: ${trimmedId}`,
+      message: `이미 등록된 조명 ID예요: ${trimmedId}`,
     };
   }
   if (state.fixtures.length >= BG3D_MAX_LOCAL_LIGHTS) {
     return {
       ok: false,
       code: "LIGHT_BUDGET_EXCEEDED",
-      message: `실내 로컬 조명은 최대 ${BG3D_MAX_LOCAL_LIGHTS}개까지만 배치할 수 있습니다.`,
+      message: `실내 로컬 조명은 최대 ${BG3D_MAX_LOCAL_LIGHTS}개까지만 배치할 수 있어요.`,
     };
   }
 
@@ -734,22 +734,22 @@ export function deserializeBg3dAtmosphereSnapshot(
 ): Bg3dAtmosphereLightingSnapshot {
   const parsed: unknown = JSON.parse(rawJson);
   if (!parsed || typeof parsed !== "object") {
-    throw new Error("유효하지 않은 3D 배경 조명·환경 스냅샷 형식입니다.");
+    throw new Error("유효하지 않은 3D 배경 조명·환경 스냅샷 형식이에요.");
   }
 
   const record = parsed as Record<string, unknown>;
   if (record.schemaVersion !== 1) {
-    throw new Error("지원하지 않는 3D 배경 조명·환경 스냅샷 버전입니다.");
+    throw new Error("지원하지 않는 3D 배경 조명·환경 스냅샷 버전이에요.");
   }
 
   const sb = record.switchboard as Bg3dLightSwitchboardState | undefined;
   const water = record.water as Bg3dWaterReflectionConfig | undefined;
   const sky = record.skyDome as Bg3dSkyDomeState | undefined;
   if (!sb || !Array.isArray(sb.fixtures) || !water || !sky) {
-    throw new Error("필수 조명·수면·스카이돔 필드가 누락되었습니다.");
+    throw new Error("필수 조명, 수면, 스카이돔 필드가 누락됐어요.");
   }
   if (!VALID_SKY_PRESETS.has(sky.presetId)) {
-    throw new Error(`알 수 없는 스카이돔 프리셋입니다: ${String(sky.presetId)}`);
+    throw new Error(`알 수 없는 스카이돔 프리셋이에요: ${String(sky.presetId)}`);
   }
 
   const validFixtures = sb.fixtures.filter(

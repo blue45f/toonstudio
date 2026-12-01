@@ -21,7 +21,7 @@ export const PUBLISHING: readonly EngineeringMapRow[] = [
       "A creator platform where artists publish their own webtoons. Its scheduling, policy review and analytics informed the design of the pre-publish check (preflight).",
     ),
     learned: t(
-      "배움: 예약·미리보기·심사·분석, 다국어 연재와 AI 번역 동의(opt-in). 안 한 점: 공식 Creator API 승인 없이 직접 게시·예약·수익 동기화를 주장하지 않고, 로컬 릴리스 일정과 수동 성과 가져오기만 제공.",
+      "배움: 예약, 미리보기, 심사, 분석, 다국어 연재와 AI 번역 동의(opt-in). 안 한 점: 공식 Creator API 승인 없이 직접 게시, 예약, 수익 동기화를 주장하지 않고, 로컬 릴리스 일정과 수동 성과 가져오기만 제공.",
       "Learned: scheduling, preview, review, analytics, multi-language publishing and opt-in AI translation. Not adopted: no direct publishing, scheduling or revenue sync is claimed without official Creator API approval; only a local release calendar and manual metric import exist.",
     ),
     overlap: t("게시 패키지, 게시 전 점검 패널, 플랫폼 규격 검사기.", "Publish package, publish preflight panel and platform spec validator."),
@@ -44,7 +44,7 @@ export const PUBLISHING: readonly EngineeringMapRow[] = [
       "A platform for serialized webcomics and web novels. The AI-generated-content policy recorded in a 2026-07-10 document informed the pre-publish check.",
     ),
     learned: t(
-      "배움: 초안·예약·분석 기능과, 게시처에 AI 생성 이력이 있으면 경고·차단하는 사전 점검. 주의: 정책은 2026-07-10 문서 기준이라 지금도 같은지 다시 확인해야 함.",
+      "배움: 초안, 예약, 분석 기능과, 게시처에 AI 생성 이력이 있으면 경고·차단하는 사전 점검. 주의: 정책은 2026-07-10 문서 기준이라 지금도 같은지 다시 확인해야 함.",
       "Learned: drafts, scheduling and analytics, plus a preflight that warns or blocks when AI-generation history exists for that destination. Caution: the policy is as of the 2026-07-10 document and must be rechecked.",
     ),
     overlap: t("게시 패키지와 게시 전 점검 패널(AI 생성 이력 경고).", "Publish package and preflight panel (AI-generation history warning)."),
@@ -64,7 +64,7 @@ export const PUBLISHING: readonly EngineeringMapRow[] = [
       "A service that makes webtoons and 30-second videos with AI. Its flow from script to characters, scenes, voice and video inside one project was analyzed in a clean-room way.",
     ),
     learned: t(
-      "배움: 대본→캐릭터 기준→장면 이미지→음성→영상을 한 프로젝트로 잇는 흐름. 다르게 한 점: 소스·브랜드·문구·결과물을 복사하지 않고 기존 엔진을 하나의 작업대로 묶음.",
+      "배움: 대본→캐릭터 기준→장면 이미지→음성→영상을 한 프로젝트로 잇는 흐름. 다르게 한 점: 소스, 브랜드, 문구, 결과물을 복사하지 않고 기존 엔진을 하나의 작업대로 묶음.",
       "Learned: a production flow tying script, character references, scene images, voice and video into one project. Done differently: no source, brand, wording or output is copied; existing engines were gathered into one workbench.",
     ),
     overlap: t(
@@ -84,15 +84,15 @@ export const PUBLISHING: readonly EngineeringMapRow[] = [
     url: "https://app.creco.so/ko/",
     urlTitle: "Creco app",
     what: t(
-      "웹툰 제작을 팀으로 운영하는 협업 서비스입니다. 워크스페이스·공정·원고 버전·피드백·전달 흐름을 직접 구현할 대상으로 정리했습니다.",
+      "웹툰 제작을 팀으로 운영하는 협업 서비스입니다. 워크스페이스, 공정, 원고 버전, 피드백, 전달 흐름을 직접 구현할 대상으로 정리했습니다.",
       "A service for running webtoon production as a team. Its workspace, process, manuscript version, feedback and delivery flow was mapped for in-house reimplementation.",
     ),
     learned: t(
-      "배움: 워크스페이스·멤버·표준 공정·원고·버전·피드백·전달을 한 흐름으로 묶기. 다르게 한 점: 화면·문구·브랜드를 복제하지 않고 기존 권한·버전·검수 모델로 해결.",
+      "배움: 워크스페이스, 멤버, 표준 공정, 원고, 버전, 피드백, 전달을 한 흐름으로 묶기. 다르게 한 점: 화면, 문구, 브랜드를 복제하지 않고 기존 권한, 버전, 검수 모델로 해결.",
       "Learned: tie workspace, members, standard processes, manuscripts, versions, feedback and delivery into one flow. Done differently: no UI, wording or brand is copied; the flow is solved with existing permission, version and review models.",
     ),
     overlap: t(
-      "제작 허브의 원고·공정·전달 화면과 고정 검토 패널.",
+      "제작 허브의 원고, 공정, 전달 화면과 고정 검토 패널.",
       "Production hub manuscript, process and delivery screens, and the pinned review panel.",
     ),
     evidence: [
@@ -128,7 +128,7 @@ export const PUBLISHING: readonly EngineeringMapRow[] = [
     domain: D.publishing,
     url: "https://anilist.co/",
     what: t(
-      "만화·애니메이션 기록(트래킹)·통계·태그 서비스입니다. 저장소는 이를 ‘기록·통계·태그’의 핵심 롤모델로 적었습니다.",
+      "만화·애니메이션 기록(트래킹)·통계·태그 서비스입니다. 저장소는 이를 ‘기록, 통계, 태그’의 핵심 롤모델로 적었습니다.",
       "A tracking, statistics and tagging service for manga and anime. The repository names it a key role model for tracking, stats and tags.",
     ),
     learned: t(
@@ -176,7 +176,7 @@ export const PUBLISHING: readonly EngineeringMapRow[] = [
       "A service that tracks what you watch and tells you where to watch it. The repository names it a key role model for 'where to read' guidance.",
     ),
     learned: t(
-      "배움: 작품 하나가 어느 제공처에 있는지 한눈에 보여주는 방식. 다르게 한 점: 외부 플랫폼의 유료 본문과 회차 이미지는 호스팅하지 않고 연결만 함. 주의: 근거 문서가 2026-05 기준이라 ‘참고한 것’으로만 읽어야 함.",
+      "배움: 작품 하나가 어느 제공처에 있는지 한 화면에 보여 주는 방식. 다르게 한 점: 외부 플랫폼의 유료 본문과 회차 이미지는 호스팅하지 않고 연결만 함. 주의: 근거 문서가 2026-05 기준이라 ‘참고한 것’으로만 읽어야 함.",
       "Learned: show at a glance which providers carry a work. Done differently: paid text and episode images of external platforms are not hosted; users are only linked out. Caution: the source document is from 2026-05, so read this only as 'what was referenced'.",
     ),
     overlap: t("작품 상세의 제공처(어디서 볼지) 표시.", "Where-to-read availability on work pages."),
@@ -206,7 +206,7 @@ export const AI: readonly EngineeringMapRow[] = [
       "Learned: keep fallback unobtrusive in automatic mode but show the route actually used. Done differently: ambiguous failures such as timeouts are never replayed to another provider (risk of duplicate generation or billing).",
     ),
     overlap: t(
-      "AI 연결 설정과 자동·우선순위·수동 라우팅(user-ai-transport).",
+      "AI 연결 설정과 자동, 우선순위, 수동 라우팅(user-ai-transport).",
       "AI connection settings and automatic, priority and manual routing (user-ai-transport).",
     ),
     evidence: ["docs/operations/cloud-ai-routing-benchmark-2026-09-16.md", "apps/web/src/shared/ai/user-ai-transport.ts", PLAYBOOK],
@@ -239,10 +239,10 @@ export const AI: readonly EngineeringMapRow[] = [
       "A gateway that puts many AI model providers behind one entry point. Its documentation treats provider ordering, model fallback, per-request BYOK and budgets as core concepts.",
     ),
     learned: t(
-      "배움: 순서를 명시하고, 공용 무료 풀의 순서와 개인 연결·모델·키 우선순위를 분리. 다르게 한 점: 유료 개인 키(BYOK)는 사용자가 켜기 전에는 자동 라우팅에서 제외.",
+      "배움: 순서를 명시하고, 공용 무료 풀의 순서와 개인 연결, 모델, 키 우선순위를 분리. 다르게 한 점: 유료 개인 키(BYOK)는 사용자가 켜기 전에는 자동 라우팅에서 제외.",
       "Learned: make order explicit and keep the shared free pool's order apart from personal connection, model and key priority. Done differently: paid personal keys (BYOK) stay out of automatic routing until the user opts in.",
     ),
-    overlap: t("AI 라우팅의 자동·우선순위·수동 모드와 비용 안전 장치.", "AI routing modes (automatic, priority, manual) and cost safeguards."),
+    overlap: t("AI 라우팅의 자동, 우선순위, 수동 모드와 비용 안전 장치.", "AI routing modes (automatic, priority, manual) and cost safeguards."),
     evidence: ["docs/operations/cloud-ai-routing-benchmark-2026-09-16.md", "apps/web/src/shared/ai/user-ai-transport.ts", PLAYBOOK],
   }),
   row({
@@ -267,7 +267,7 @@ export const AI: readonly EngineeringMapRow[] = [
     domain: D.ai,
     url: "https://www.gentoon.ai/",
     what: t(
-      "AI로 웹툰을 만드는 서비스입니다. Dashtoon·LlamaGen·Anifusion 같은 AI 만화 서비스와 함께 ‘이야기→컷 분할→캐릭터 일관성’ 흐름이 비교 대상이었습니다.",
+      "AI로 웹툰을 만드는 서비스입니다. Dashtoon, LlamaGen, Anifusion 같은 AI 만화 서비스와 함께 ‘이야기→컷 분할→캐릭터 일관성’ 흐름이 비교 대상이었습니다.",
       "A service that makes webtoons with AI. It was compared with AI comic services such as Dashtoon, LlamaGen and Anifusion on the flow from story to panel split to character consistency.",
     ),
     learned: t(
@@ -297,10 +297,10 @@ export const AI: readonly EngineeringMapRow[] = [
       "An AI tool where you wire nodes together to build image and video generation pipelines. The repository's watch list noted node graphs, local models and extensions.",
     ),
     learned: t(
-      "다르게 한 점: 예전의 로컬 ComfyUI 환경변수는 이제 읽지 않고, 이미지·영상·2D↔3D 추론은 공개 HTTPS 클라우드 주소만 씀. 그 밖의 직접 비교 기록은 감시 목록 수준.",
+      "다르게 한 점: 예전의 로컬 ComfyUI 환경변수는 이제 읽지 않고, 이미지, 영상, 2D↔3D 추론은 공개 HTTPS 클라우드 주소만 씀. 그 밖의 직접 비교 기록은 감시 목록 수준.",
       "Done differently: the former local ComfyUI environment variables are no longer read, and image, video and 2D-to-3D inference use only public HTTPS cloud endpoints. Beyond the watch list there is no direct comparison on record.",
     ),
-    overlap: t("미디어 추론(이미지·영상·2D↔3D)의 클라우드 연결 설정.", "Cloud connection settings for media inference (image, video, 2D-to-3D)."),
+    overlap: t("미디어 추론(이미지, 영상, 2D↔3D)의 클라우드 연결 설정.", "Cloud connection settings for media inference (image, video, 2D-to-3D)."),
     evidence: [
       "docs/operations/cloud-ai-routing-benchmark-2026-09-16.md",
       "docs/webtoon-ai-generative-suite-benchmark-2026-09-03.md",
@@ -339,15 +339,15 @@ export const ENGINES: readonly EngineeringMapRow[] = [
     domain: D.engines,
     url: "https://www.babylonjs.com/",
     what: t(
-      "또 하나의 웹 3D 엔진입니다. 현재는 배경 3D에서 색·깊이·법선(면의 방향)·ID 이미지를 뽑는 작업에만 따로 떼어 쓰고 있습니다.",
+      "또 하나의 웹 3D 엔진입니다. 현재는 배경 3D에서 색, 깊이, 법선(면의 방향)·ID 이미지를 뽑는 작업에만 따로 떼어 쓰고 있습니다.",
       "Another web 3D engine. It is currently used only, and in isolation, to produce color, depth, normal (surface direction) and ID images for background 3D.",
     ),
     learned: t(
-      "배운 점: 색·깊이·법선·객체 ID·재질 ID 출력 경로. 한계: 압축 메시·텍스처 배열·활성 포즈·직교 카메라 등은 아직 거부해 캐릭터 편집기의 완전한 대체가 아니며, 교체할 근거도 없음.",
+      "배운 점: 색, 깊이, 법선, 객체 ID·재질 ID 출력 경로. 한계: 압축 메시·텍스처 배열·활성 포즈·직교 카메라 등은 아직 거부해 캐릭터 편집기의 완전한 대체가 아니며, 교체할 근거도 없음.",
       "Learned: an output path for color, depth, normal, object ID and material ID. Limit: it still rejects compressed meshes, texture arrays, active poses and orthographic cameras, so it is no full replacement for the character editor, and there is no case for replacing Three.",
     ),
     overlap: t(
-      "배경 3D 출력 캡처(beauty·depth·normal·ID)를 맡는 격리된 전문 작업.",
+      "배경 3D 출력 캡처(beauty, depth, normal, ID)를 맡는 격리된 전문 작업.",
       "Background 3D output capture (beauty, depth, normal, ID) as an isolated specialist job.",
     ),
     evidence: [
@@ -405,7 +405,7 @@ export const ENGINES: readonly EngineeringMapRow[] = [
       "A game engine. On the web, WebGL2 is the default, WebGPU is experimental and C# code has limits (per the Unity 6.3 LTS documentation).",
     ),
     learned: t(
-      "채택하지 않음: C#↔웹 명령 다리, 자산 변환, 셰이더, 입력·저장·캡처를 상당 부분 다시 만들어야 하고, 현재 어댑터 계약(함수·AbortSignal 포함)은 WASM·iframe으로 그대로 보낼 수 없음. 약관은 도입 전 확인 필요.",
+      "채택하지 않음: C#↔웹 명령 다리, 자산 변환, 셰이더, 입력, 저장, 캡처를 상당 부분 다시 만들어야 하고, 현재 어댑터 계약(함수·AbortSignal 포함)은 WASM·iframe으로 그대로 보낼 수 없음. 약관은 도입 전 확인 필요.",
       "Not adopted: the C#-to-web command bridge, asset conversion, shaders, input, saving and capture would largely need rebuilding, and today's adapter contract (functions and AbortSignal) cannot be sent into WASM or an iframe as is. License terms need checking before any adoption.",
     ),
     overlap: t("3D 편집기 엔진 선택과 런타임 어댑터 설계.", "3D editor engine choice and runtime adapter design."),
@@ -422,7 +422,7 @@ export const ENGINES: readonly EngineeringMapRow[] = [
       "A game engine. Pixel Streaming runs the app on a server GPU and sends WebRTC video, a different operating model from an engine that runs inside the browser.",
     ),
     learned: t(
-      "채택하지 않음: 클라우드 고품질 렌더의 후보일 뿐이며 지연·압축·동시 사용자 비용을 재야 함. Pixel Streaming 영상은 PSD 레이어를 전달하는 수단이 아님. 최신 약관(EULA) 적용은 확인하지 못함.",
+      "채택하지 않음: 클라우드 고품질 렌더의 후보일 뿐이며 지연, 압축, 동시 사용자 비용을 재야 함. Pixel Streaming 영상은 PSD 레이어를 전달하는 수단이 아님. 최신 약관(EULA) 적용은 확인하지 못함.",
       "Not adopted: at most a candidate for cloud high-quality rendering, with latency, compression and per-user cost still to be measured. Pixel Streaming video cannot carry PSD layers. The latest EULA terms were not checked.",
     ),
     overlap: t("3D 출력(PNG·PSD) 설계와 엔진 평가 보고서.", "3D output (PNG and PSD) design and the engine evaluation report."),
@@ -435,7 +435,7 @@ export const ENGINES: readonly EngineeringMapRow[] = [
     url: "https://skia.org/docs/user/modules/canvaskit/",
     urlTitle: "CanvasKit documentation",
     what: t(
-      "도형·글자·이미지를 그려 주는 2D 그래픽 엔진 Skia의 웹 버전(CanvasKit)입니다. 2D 그리기의 기준선으로 고정했고, Vello가 아직 못 하는 기능을 채우는 역할도 합니다.",
+      "도형, 글자, 이미지를 그려 주는 2D 그래픽 엔진 Skia의 웹 버전(CanvasKit)입니다. 2D 그리기의 기준선으로 고정했고, Vello가 아직 못 하는 기능을 채우는 역할도 합니다.",
       "CanvasKit, the web version of Skia, a 2D graphics engine that draws shapes, text and images. It is pinned as the 2D baseline and also fills in what Vello cannot yet do.",
     ),
     learned: t(

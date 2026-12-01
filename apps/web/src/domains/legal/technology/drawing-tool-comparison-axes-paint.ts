@@ -26,7 +26,7 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
     shortLabel: t("① 브러시·안료 물리", "1. Brush & Pigment"),
     title: t("브러시 엔진 & 안료 물리", "Brush Engine & Pigment Physics"),
     summary: t(
-      "Kubelka-Munk 분광 혼색, 유체 수채화·과립화·백런, 임파스토 양각, 듀얼 브러시·붓모 물리, 저지연 스타일러스 입력 비교",
+      "Kubelka-Munk 분광 혼색, 유체 수채화, 과립화, 백런, 임파스토 양각, 듀얼 브러시·붓모 물리, 저지연 스타일러스 입력 비교",
       "Comparing Kubelka-Munk spectral mixing, fluid watercolor/granulation/backrun, impasto relief, dual brushes/bristle physics and stylus smoothing",
     ),
     criteria: [
@@ -74,23 +74,23 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
           "Shallow-water diffusion, capillary seepage, paper-valley pigment granulation and wet-edge backrun blooms",
         ),
         cells: {
-          toonstudio: cell("supported", "2D Shallow-Water", "2D Shallow-Water", "WGSL+CPU 동등 유체·중력 흘림·과립화·백런(로컬)", "WGSL + CPU-parity fluid, gravity tilt, granulation & backrun"),
+          toonstudio: cell("supported", "2D Shallow-Water", "2D Shallow-Water", "WGSL+CPU 동등 유체·중력 흘림, 과립화, 백런(로컬)", "WGSL + CPU-parity fluid, gravity tilt, granulation & backrun"),
           csp: cell("partial", "수채 경계 효과", "Watercolor edge", "스트로크 경계 농도·종이 텍스처 지원(실시간 유체 아님)", "Stroke edge darkening & paper grain, not real-time fluid"),
           krita: cell("partial", "RGBA 습식 팁", "RGBA wet tips", "수채 느낌 브러시·텍스처 풍부, 실시간 유체 격자는 미내장", "Rich watercolor brushes, no real-time shallow-water grid"),
           magma: cell("unsupported", "정적 팁 혼합", "Static wet-look", "실시간 유체·과립화 물리 시뮬레이션 없음", "No real-time fluid or granulation physics"),
           procreate: cell("partial", "습식 엣지 표현", "Wet-edge look", "브러시 텍스처·블렌딩으로 모사, 물리 유체 흐름은 미지원", "Texture-simulated wet edges, no physical fluid flow"),
-          rebelle7: cell("supported", "유체·종이 물리 1위", "Fluid physics leader", "중력 기울기·모세관·건조·과립화 실시간 물리 최상위", "Best-in-class gravity fluid, capillary & drying physics"),
+          rebelle7: cell("supported", "유체·종이 물리 1위", "Fluid physics leader", "중력 기울기, 모세관, 건조, 과립화 실시간 물리 최상위", "Best-in-class gravity fluid, capillary & drying physics"),
           photoshop: cell("partial", "라이브 팁·텍스처", "Live tips & grain", "실시간 수채 유체 격자는 없음(Fresco 별도 앱 분리)", "No fluid grid in Photoshop (split into Adobe Fresco)"),
           "ibis-medibang": cell("partial", "수채 경계 필터", "Edge border effect", "간이 수채 경계선 효과만 제공", "Simplified wet-border stroke effect only"),
         },
         evidence: {
           maturity: "current",
           rationale: t(
-            "Cold-press·Hot-press·Rough 용지 높이맵 기반 2D Shallow-Water 속도장·안료 이송·과립화·백런을 클린룸 수학 모델로 구현했습니다.",
+            "Cold-press, Hot-press, Rough 용지 높이맵 기반 2D Shallow-Water 속도장·안료 이송, 과립화, 백런을 클린룸 수학 모델로 구현했습니다.",
             "Clean-room 2D Shallow-Water velocity/transport, paper heightmap granulation and backrun blooms implemented with CPU/WGSL parity.",
           ),
           implementationDiff: t(
-            "Rebelle 7은 데스크톱 GPU 풀 해상도 실시간 유체와 종이 섬유 모델에서 여전히 가장 깊고, ToonStudio는 브라우저 탭 예산 안에서 중력·블로우·과립화·백런을 무설치로 제공합니다.",
+            "Rebelle 7은 데스크톱 GPU 풀 해상도 실시간 유체와 종이 섬유 모델에서 여전히 가장 깊고, ToonStudio는 브라우저 탭 예산 안에서 중력, 블로우, 과립화, 백런을 무설치로 제공합니다.",
             "Rebelle 7 leads on full-resolution desktop GPU fluid depth; ToonStudio brings gravity, blow, granulation and backrun inside browser memory budgets with zero install.",
           ),
           repoPaths: [
@@ -160,7 +160,7 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
             "Combines dual-tip compositing with worker and WGSL fiber-bristle splay and paint-load depletion models.",
           ),
           implementationDiff: t(
-            "CSP·Procreate는 스탬프 조합 기반 듀얼 브러시에 강하고, Krita·Photoshop·Rebelle 7은 네이티브 붓모 엔진을 갖춥니다. ToonStudio는 두 방식을 모두 웹 워커와 WGSL 경로로 제공합니다.",
+            "CSP·Procreate는 스탬프 조합 기반 듀얼 브러시에 강하고, Krita, Photoshop, Rebelle 7은 네이티브 붓모 엔진을 갖춥니다. ToonStudio는 두 방식을 모두 웹 워커와 WGSL 경로로 제공합니다.",
             "CSP/Procreate excel at stamp-based dual brushes while Krita/Photoshop/Rebelle 7 include native bristle models; ToonStudio provides both via Web Worker and WGSL lanes.",
           ),
           repoPaths: [
@@ -175,7 +175,7 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
         categoryId: "brush-pigment",
         title: t("스타일러스 기울기 · 방위각 · 예측 스무딩", "Stylus Tilt, Azimuth & Predictive Smoothing"),
         summary: t(
-          "필압·기울기·방위각 매핑, 서브픽셀 예측 입력과 손떨림 보정(Pull-string/가중 평균)",
+          "필압, 기울기, 방위각 매핑, 서브픽셀 예측 입력과 손떨림 보정(Pull-string/가중 평균)",
           "Pressure/tilt/azimuth mapping, subpixel motion prediction and weighted/pulled-string stabilization",
         ),
         cells: {
@@ -184,9 +184,9 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
           krita: cell("supported", "가중치·스태빌라이저", "Weighted & stabilizer", "기본/가중치/딜레이 스태빌라이저 및 기울기·회전 완전 지원", "Basic/weighted/stabilizer smoothing plus full tilt/rotation"),
           magma: cell("supported", "웹 필압·스무딩", "Web pressure & smooth", "브라우저 PointerEvents 필압·보정 지원", "Browser PointerEvents pressure & stroke smoothing"),
           procreate: cell("supported", "120Hz Pencil 최적화", "120Hz Pencil native", "StreamLine·모션 필터링·배럴 롤·호버 초저지연", "StreamLine, motion filtering, barrel roll & hover at 120Hz"),
-          rebelle7: cell("supported", "기울기·방위각 정밀", "Precise tilt/azimuth", "Wacom Art Pen 회전·기울기·캔버스 기울기 연동", "Wacom Art Pen rotation, tilt & canvas tilt support"),
+          rebelle7: cell("supported", "기울기·방위각 정밀", "Precise tilt/azimuth", "Wacom Art Pen 회전, 기울기, 캔버스 기울기 연동", "Wacom Art Pen rotation, tilt & canvas tilt support"),
           photoshop: cell("supported", "스무딩·Pulled String", "Pulled-string smooth", "Pulled String·Catch-up 보정 및 스타일러스 기울기 완전 지원", "Pulled-string smoothing & full stylus tilt/rotation"),
-          "ibis-medibang": cell("supported", "강력한 손떨림 보정", "Strong mobile smooth", "손가락·스타일러스 실시간/사후 보정 및 강제 페이드 우수", "Strong real-time/post smoothing & forced fade for touch"),
+          "ibis-medibang": cell("supported", "강한 손떨림 보정", "Strong mobile smooth", "손가락·스타일러스 실시간/사후 보정 및 강제 페이드 우수", "Strong real-time/post smoothing & forced fade for touch"),
         },
         evidence: {
           maturity: "current",
@@ -216,7 +216,7 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
         cells: {
           toonstudio: cell("supported", "Hokusai WASM + R8 그레인", "Hokusai WASM + R8 grain", "Dedicated Worker 자연매체 + 필압-종이결 R8 네이티브", "Dedicated Worker natural media + native R8 pressure tooth"),
           csp: cell("supported", "연필·종이 텍스처", "Pencil & paper grain", "밀도 기반 텍스처 합성·부드러운 연필 필기감 성숙", "Mature density-mapped paper texture & pencil feel"),
-          krita: cell("supported", "Texture + MyPaint 엔진", "Texture + MyPaint", "libmypaint 내장 및 다양한 건식 텍스처 브러시", "Built-in libmypaint and rich dry-media texture brushes"),
+          krita: cell("supported", "Texture + MyPaint 엔진", "Texture + MyPaint", "libmypaint 내장과 여러 종류의 건식 텍스처 브러시", "Built-in libmypaint and rich dry-media texture brushes"),
           magma: cell("partial", "기본 텍스처 연필", "Basic grain pencils", "간단한 그레인 텍스처 지원, 물리 종이 요철 모델은 제한", "Basic texture pencils without physical tooth modeling"),
           procreate: cell("supported", "6B 연필·기울기 셰이딩", "6B pencil & tilt", "기울기 기반 목탄·연필 셰이딩 품질이 매우 높음", "Excellent tilt-driven graphite and charcoal shading"),
           rebelle7: cell("supported", "건식 파스텔·연필 정밀", "Fine pastel & pencil", "초고해상도 종이 스캔 요철과 건식 마찰 물리 탁월", "Ultra-high-res scanned paper tooth & dry friction"),
@@ -257,17 +257,17 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
         categoryId: "custom-brush-formats",
         title: t("파라미터 · 노드/레시피 커스텀 브러시 스튜디오", "Parameter & Node/Recipe Custom Brush Studio"),
         summary: t(
-          "브러시 팁·간격·지터·혼색·입력 커브를 조합해 새 브러시를 제작하고 실시간 테스트 패드로 검증",
+          "브러시 팁, 간격, 지터, 혼색, 입력 커브를 조합해 새 브러시를 제작하고 실시간 테스트 패드로 검증",
           "Authoring custom brushes via tip, spacing, jitter, pigment and curve graphs with a live stroke test pad",
         ),
         cells: {
           toonstudio: cell("supported", "Brush Studio v6", "Brush Studio v6", "레시피·컴포지션 노드 그래프 + 실시간 테스트 패드 + 품질 분석", "Recipe & composition node graph, live stroke pad & quality analyzer"),
           csp: cell("supported", "보조 도구 상세 80+ 항목", "Sub Tool Detail 80+", "만화·일러스트 세부 파라미터 최상급 제어(노드형은 아님)", "80+ granular sub-tool controls (parameter list, not node graph)"),
           krita: cell("supported", "10+ 엔진 커브 편집기", "10+ engine editors", "엔진별 센서 커브·텍스처 조합 깊이 최상", "Deep per-engine sensor curves across 10+ brush engines"),
-          magma: cell("partial", "기본 슬라이더 튜닝", "Core slider tuning", "크기·흐름·산포·텍스처 중심의 간결한 커스텀", "Streamlined size, flow, scatter and texture sliders"),
+          magma: cell("partial", "기본 슬라이더 튜닝", "Core slider tuning", "크기, 흐름, 산포, 텍스처 중심의 간결한 커스텀", "Streamlined size, flow, scatter and texture sliders"),
           procreate: cell("supported", "Brush Studio 직관성", "Intuitive Brush Studio", "11개 카테고리 실시간 테스트 패드로 모바일 최상급 UX", "11-section Brush Studio with instant touch test pad"),
-          rebelle7: cell("supported", "Brush Creator 정교", "Deep Brush Creator", "물·기름·종이·붓모 물리 파라미터를 실시간 조합", "Deep physical water, oil, grain and bristle tuning"),
-          photoshop: cell("supported", "브러시 설정 패널", "Brush Settings panel", "모양·산포·듀얼·전송·노이즈 등 업계 표준 설정", "Industry-standard Shape, Scattering, Dual & Transfer panels"),
+          rebelle7: cell("supported", "Brush Creator 정교", "Deep Brush Creator", "물, 기름, 종이, 붓모 물리 파라미터를 실시간 조합", "Deep physical water, oil, grain and bristle tuning"),
+          photoshop: cell("supported", "브러시 설정 패널", "Brush Settings panel", "모양, 산포, 듀얼, 전송, 노이즈 등 업계 표준 설정", "Industry-standard Shape, Scattering, Dual & Transfer panels"),
           "ibis-medibang": cell("supported", "세부 커스텀 지원", "Detailed mobile editor", "ibisPaint는 수십 개 커스텀 파라미터 제공(MediBang은 간결)", "ibisPaint exposes dozens of parameters; MediBang is simpler"),
         },
         evidence: {
@@ -292,7 +292,7 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
         categoryId: "custom-brush-formats",
         title: t(".abr · .sut · .kpp · .brushset 외부 브러시 호환", ".abr, .sut, .kpp & .brushset External Brush Compatibility"),
         summary: t(
-          "타사 앱에서 쓰던 브러시 파일을 가져와 팁·동역학·미매핑 경고와 함께 재사용하는 이식성",
+          "타사 앱에서 쓰던 브러시 파일을 가져와 팁, 동역학, 미매핑 경고와 함께 재사용하는 이식성",
           "Importing external brush archives with tip/dynamics mapping and explicit unmapped-parameter warnings",
         ),
         cells: {
@@ -407,7 +407,7 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
           krita: cell("supported", "MyPaint 번들 내장", "Bundled MyPaint", "CC0/공개 MyPaint·Krita 기본 브러시 팩 기본 포함", "Includes open MyPaint & Krita brush bundles out of the box"),
           magma: cell("partial", "기본 프리셋 세트", "Core preset set", "협업에 필요한 핵심 프리셋 제공(자연매체 깊이 제한)", "Core collaboration presets; modest natural-media variety"),
           procreate: cell("supported", "190+ 기본 + 테스트 패드", "190+ defaults + pad", "풍부한 기본 브러시와 브러시 스튜디오 테스트 패드", "190+ curated brushes with dedicated live test pad"),
-          rebelle7: cell("supported", "화구별 기본 팩", "Curated media packs", "수채·유화·아크릴·파스텔 화구별 기본 프리셋 완비", "Comprehensive built-in watercolor, oil, acrylic & pastel sets"),
+          rebelle7: cell("supported", "화구별 기본 팩", "Curated media packs", "수채, 유화, 아크릴, 파스텔 화구별 기본 프리셋 완비", "Comprehensive built-in watercolor, oil, acrylic & pastel sets"),
           photoshop: cell("supported", "기본 + Kyle 팩 무료", "Defaults + Kyle packs", "구독자에게 대규모 공식 브러시 팩 추가 제공", "Includes extensive official Kyle brush libraries"),
           "ibis-medibang": cell("partial", "무료+광고/유료 잠금", "Freemium gated sets", "ibisPaint는 일부 브러시 광고 시청/유료 잠금 존재", "ibisPaint gates many brushes behind ads or Prime"),
         },
@@ -432,7 +432,7 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
   {
     id: "filters-retouch",
     number: 3,
-    shortLabel: t("③ 필터·보정·리터칭", "3. Filters & Retouch"),
+    shortLabel: t("③ 필터, 보정, 리터칭", "3. Filters & Retouch"),
     title: t("필터 · 비파괴 보정 · 리터칭", "Filters, Non-Destructive Adjustments & Retouching"),
     summary: t(
       "WebGPU 컴퓨트 안료 필터, 비파괴 스마트 필터 스택, 무손실 Float32 주파수 분리, 로컬 PatchMatch 인페인팅, 액화·메시 워프·Lanczos3, 16-bit HDR 디더링 비교",
@@ -444,14 +444,14 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
         categoryId: "filters-retouch",
         title: t("WebGPU 컴퓨트 안료 필터 (분광 그라디언트·글레이징)", "WebGPU Compute Pigment Filters (Spectral Gradient & Glazing)"),
         summary: t(
-          "일반 RGB 필터 대신 KM 분광 공간에서 그라디언트 맵·색온도·글레이징·색조 조화를 계산",
+          "일반 RGB 필터 대신 KM 분광 공간에서 그라디언트 맵, 색온도, 글레이징, 색조 조화를 계산",
           "Computing gradient maps, color temperature, glazing and color harmony in spectral KM space instead of raw RGB",
         ),
         cells: {
-          toonstudio: cell("supported", "KM7 안료 필터 4종", "4 KM7 pigment filters", "분광 그라디언트 맵·색온도·글레이징·하모나이저 내장", "Spectral gradient map, temperature, glazing & harmonizer"),
+          toonstudio: cell("supported", "KM7 안료 필터 4종", "4 KM7 pigment filters", "분광 그라디언트 맵, 색온도, 글레이징, 하모나이저 내장", "Spectral gradient map, temperature, glazing & harmonizer"),
           csp: cell("partial", "RGB 그라데이션 맵", "RGB Gradient Map", "그라데이션 맵·색조 보정 우수(분광 KM 필터는 아님)", "Mature RGB gradient maps, not spectral KM"),
           krita: cell("partial", "필터 + G'MIC 색보정", "Filters + G'MIC", "풍부한 색공간 필터·G'MIC 제공(전용 KM 안료 필터는 별도)", "Rich color-space & G'MIC filters; KM filters require custom setup"),
-          magma: cell("partial", "기본 색조/대비 보정", "Basic color grading", "밝기·대비·색조·그라디언트 맵 등 핵심 보정 제공", "Core brightness/contrast/hue/gradient adjustments"),
+          magma: cell("partial", "기본 색조/대비 보정", "Basic color grading", "밝기, 대비, 색조, 그라디언트 맵 등 핵심 보정 제공", "Core brightness/contrast/hue/gradient adjustments"),
           procreate: cell("partial", "RGB 그라디언트·커브", "RGB Gradient & Curves", "직관적 조정 제공, 물리 안료 필터는 없음", "Intuitive RGB adjustments without spectral pigment filters"),
           rebelle7: cell("partial", "광원·색조 필터", "Light & color filters", "안료 브러시 혼색은 최상, 범용 필터 스택은 간결", "Top pigment brushes; concise post-filter set"),
           photoshop: cell("partial", "LUT · 그라디언트 맵", "LUT & Gradient Map", "색보정 최강이나 분광 감산 안료 글레이징 필터는 기본 미내장", "Unmatched RGB/Lab/CMYK grading; no native spectral KM filter"),
@@ -460,7 +460,7 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
         evidence: {
           maturity: "current",
           rationale: t(
-            "7밴드 KM 분광 코어를 필터 갤러리 4종(분광 그라디언트 맵·색온도·글레이징·하모나이저)으로 직접 노출했습니다.",
+            "7밴드 KM 분광 코어를 필터 갤러리 4종(분광 그라디언트 맵, 색온도, 글레이징, 하모나이저)으로 직접 노출했습니다.",
             "Exposes the 7-band KM core directly in the filter gallery via four dedicated spectral pigment filters.",
           ),
           implementationDiff: t(
@@ -478,11 +478,11 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
         categoryId: "filters-retouch",
         title: t("비파괴 스마트 필터 스택 & 순서 재배치", "Non-Destructive Smart Filter Stack & Reordering"),
         summary: t(
-          "원본 픽셀을 덮어쓰지 않고 여러 필터를 스택으로 쌓아 파라미터 수정·토글·순서 변경 지원",
+          "원본 픽셀을 덮어쓰지 않고 여러 필터를 스택으로 쌓아 파라미터 수정, 토글, 순서 변경 지원",
           "Stacking editable, toggleable and reorderable filters non-destructively over source imagery",
         ),
         cells: {
-          toonstudio: cell("supported", "비파괴 스마트 필터 스택", "Smart Filter stack", "검색·순서 재배치·마스크·결정적 이펙트 그래프 지원", "Searchable, reorderable non-destructive smart-filter graph"),
+          toonstudio: cell("supported", "비파괴 스마트 필터 스택", "Smart Filter stack", "검색·순서 재배치, 마스크, 결정적 이펙트 그래프 지원", "Searchable, reorderable non-destructive smart-filter graph"),
           csp: cell("partial", "색조 보정 레이어 중심", "Correction layers", "색보정 레이어는 비파괴, 블러·샤픈 등 일반 필터는 파괴적", "Non-destructive color correction layers; blur/sharpen destructive"),
           krita: cell("supported", "Filter Layers & Masks", "Filter Layers/Masks", "임의 필터를 비파괴 레이어·마스크로 스택 구성 가능", "Any filter can be stacked non-destructively as layer or mask"),
           magma: cell("unsupported", "파괴적 적용 위주", "Mostly destructive", "실시간 협업 특성상 일반 필터는 레이어 직접 적용", "Filters generally bake directly onto raster layers"),
@@ -513,7 +513,7 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
         categoryId: "filters-retouch",
         title: t("무손실 Float32 주파수 분리 (질감·색조 분리)", "Lossless Float32 Frequency Separation (Texture / Tone Split)"),
         summary: t(
-          "저주파(색·명암)와 고주파(선·피부·종이 질감)를 Float32로 분리해 양자화 손실 없이 리터칭",
+          "저주파(색·명암)와 고주파(선, 피부, 종이 질감)를 Float32로 분리해 양자화 손실 없이 리터칭",
           "Separating low-frequency tone and high-frequency detail in Float32 for zero-quantization retouching",
         ),
         cells: {
@@ -547,7 +547,7 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
         categoryId: "filters-retouch",
         title: t("로컬 PatchMatch 피라미드 인페인팅 (AI 서버 없음)", "Local PatchMatch Pyramid Inpainting (Zero Cloud AI)"),
         summary: t(
-          "클라우드 생성 AI·과금 없이 기기 내 다중 해상도 패치 매칭으로 말풍선·잡티·배경 구멍 복원",
+          "클라우드 생성 AI·과금 없이 기기 내 다중 해상도 패치 매칭으로 말풍선, 잡티, 배경 구멍 복원",
           "Removing speech bubbles, dust or background gaps locally via multi-scale patch matching with zero cloud AI",
         ),
         cells: {
@@ -586,13 +586,13 @@ export const DRAWING_CATEGORIES_PAINT: readonly DrawingComparisonCategory[] = [
           "Liquify proportion tweaks, mesh/puppet warp and crisp Lanczos3 resampling to preserve inked lineart",
         ),
         cells: {
-          toonstudio: cell("supported", "액화·메시·퍼펫·Lanczos3", "Liquify/Mesh/Lanczos3", "워커 액화 + 캔버스 메시/퍼펫 워프 + WGSL Lanczos3 변형", "Worker Liquify, on-canvas Mesh/Puppet warp & WGSL Lanczos3"),
-          csp: cell("supported", "액화·메시·퍼펫 완비", "Liquify/Mesh/Puppet", "v1.11+ 액화·다중 레이어 메시 변형·v4 퍼펫 워프 지원", "Liquify, multi-layer mesh transform & v4 Puppet Warp"),
-          krita: cell("supported", "Liquify·Cage·Mesh", "Liquify, Cage & Mesh", "변형 툴 내 Liquify·Cage·Mesh·Lanczos3 필터 완비", "Full Liquify, Cage, Mesh transforms & Lanczos3 filter"),
-          magma: cell("partial", "기본 자유 변형", "Free transform", "기본 이동·회전·왜곡 지원(액화·퍼펫 워프 제한)", "Basic transform/distort; limited liquify/puppet warp"),
+          toonstudio: cell("supported", "액화, 메시, 퍼펫, Lanczos3", "Liquify/Mesh/Lanczos3", "워커 액화 + 캔버스 메시/퍼펫 워프 + WGSL Lanczos3 변형", "Worker Liquify, on-canvas Mesh/Puppet warp & WGSL Lanczos3"),
+          csp: cell("supported", "액화, 메시, 퍼펫 완비", "Liquify/Mesh/Puppet", "v1.11+ 액화·다중 레이어 메시 변형·v4 퍼펫 워프 지원", "Liquify, multi-layer mesh transform & v4 Puppet Warp"),
+          krita: cell("supported", "Liquify·Cage·Mesh", "Liquify, Cage & Mesh", "변형 툴 내 Liquify, Cage, Mesh, Lanczos3 필터 완비", "Full Liquify, Cage, Mesh transforms & Lanczos3 filter"),
+          magma: cell("partial", "기본 자유 변형", "Free transform", "기본 이동, 회전, 왜곡 지원(액화·퍼펫 워프 제한)", "Basic transform/distort; limited liquify/puppet warp"),
           procreate: cell("supported", "실시간 액화·워프", "Live Liquify & Warp", "Metal 60/120fps 액화·메시 워프·바이큐빅 보간 매우 쾌적", "Very smooth Metal Liquify & Mesh Warp (no Puppet Warp)"),
           rebelle7: cell("partial", "액화·자유 변형", "Liquify & Transform", "액화·메시 변형 지원(퍼펫 핀 워프는 없음)", "Liquify & Mesh Warp available; no Puppet Warp"),
-          photoshop: cell("supported", "액화·퍼펫·얼굴인식", "Full Warp + Face AI", "얼굴 인식 액화·퍼펫 워프·원근 워프·세부 리샘플링 최상", "Face-aware Liquify, Puppet/Perspective Warp & fine resampling"),
+          photoshop: cell("supported", "액화, 퍼펫, 얼굴인식", "Full Warp + Face AI", "얼굴 인식 액화·퍼펫 워프·원근 워프·세부 리샘플링 최상", "Face-aware Liquify, Puppet/Perspective Warp & fine resampling"),
           "ibis-medibang": cell("partial", "액화·메시 (앱 차등)", "Liquify/Mesh (split)", "ibisPaint는 액화·메시 지원, MediBang은 메시 변형 중심", "ibisPaint has Liquify & Mesh; MediBang focuses on Mesh"),
         },
         evidence: {

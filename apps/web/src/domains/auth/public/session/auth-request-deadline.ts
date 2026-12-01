@@ -16,10 +16,10 @@ export async function withAuthRequestDeadline<T>(
     controller.abort(reason);
     rejectDeadline(reason);
   };
-  const onCallerAbort = () => abort(callerSignal?.reason ?? new DOMException("요청이 취소되었습니다.", "AbortError"));
+  const onCallerAbort = () => abort(callerSignal?.reason ?? new DOMException("요청이 취소되었어요.", "AbortError"));
   callerSignal?.addEventListener("abort", onCallerAbort, { once: true });
   const timer = globalThis.setTimeout(
-    () => abort(new DOMException("인증 서버 응답 시간이 초과되었습니다.", "TimeoutError")),
+    () => abort(new DOMException("인증 서버 응답 시간이 초과되었어요.", "TimeoutError")),
     timeoutMs,
   );
   try {

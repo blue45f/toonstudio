@@ -11,7 +11,7 @@ export const TOOLCHAIN_STAGES_LAUNCH: readonly ProcessToolchainStage[] = [
     id: "ai",
     title: { ko: "AI 제작 보조", en: "AI assistance" },
     summary: {
-      ko: "반복 작업과 초안 생성을 보조하는 AI 도구들이 들어오는 단계입니다.",
+      ko: "반복 작업과 초안 생성을 보조하는 AI 도구들이 들어오는 단계예요.",
       en: "The stage where AI tools assist with repetitive work and first drafts.",
     },
     tools: [
@@ -235,7 +235,7 @@ export const TOOLCHAIN_STAGES_LAUNCH: readonly ProcessToolchainStage[] = [
     id: "localization",
     title: { ko: "번역·현지화", en: "Translation & localization" },
     summary: {
-      ko: "해외 연재를 위해 대사를 번역하고 언어별로 다시 식자하는 단계입니다.",
+      ko: "해외 연재를 위해 대사를 번역하고 언어별로 다시 식자하는 단계예요.",
       en: "The stage that translates dialogue and re-letters each language edition for overseas serialization.",
     },
     tools: [
@@ -328,7 +328,7 @@ export const TOOLCHAIN_STAGES_LAUNCH: readonly ProcessToolchainStage[] = [
     id: "distribution",
     title: { ko: "연재·배포", en: "Serialization & distribution" },
     summary: {
-      ko: "완성 회차를 플랫폼 규격에 맞춰 납품하고 공개를 관리하는 단계입니다.",
+      ko: "완성 회차를 플랫폼 규격에 맞춰 납품하고 공개를 관리하는 단계예요.",
       en: "The stage that packages finished episodes to platform specs and manages release.",
     },
     tools: [
@@ -445,7 +445,7 @@ export const TOOLCHAIN_STAGES_LAUNCH: readonly ProcessToolchainStage[] = [
     id: "promotion",
     title: { ko: "홍보·마케팅", en: "Promotion & marketing" },
     summary: {
-      ko: "연재 소식을 알리고 독자 반응을 다음 회차에 잇는 단계입니다.",
+      ko: "연재 소식을 알리고 독자 반응을 다음 회차에 잇는 단계예요.",
       en: "The stage that spreads release news and carries reader response into the next episode.",
     },
     tools: [

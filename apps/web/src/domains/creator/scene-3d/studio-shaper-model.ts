@@ -565,11 +565,11 @@ export type ShaperAppearanceCategory = (typeof SHAPER_APPEARANCE_CATEGORIES)[num
 export const SHAPER_APPEARANCE_ANCHOR_HINTS: Readonly<
   Record<string, { readonly ko: string; readonly en: string }>
 > = Object.freeze({
-  "acc-glasses": { ko: "얼굴 — 눈 앞에 착용", en: "Face — worn over the eyes" },
-  "acc-headphones": { ko: "머리 — 귀 위에 착용", en: "Head — worn over the ears" },
-  "acc-earring": { ko: "귀 — 귓불에 부착", en: "Ear — attached to the earlobe" },
-  "acc-cap": { ko: "머리 — 정수리에 착용", en: "Head — worn on the crown" },
-  "acc-beanie": { ko: "머리 — 정수리에 착용", en: "Head — worn on the crown" },
+  "acc-glasses": { ko: "얼굴: 눈 앞에 착용", en: "Face — worn over the eyes" },
+  "acc-headphones": { ko: "머리: 귀 위에 착용", en: "Head — worn over the ears" },
+  "acc-earring": { ko: "귀: 귓불에 부착", en: "Ear — attached to the earlobe" },
+  "acc-cap": { ko: "머리: 정수리에 착용", en: "Head — worn on the crown" },
+  "acc-beanie": { ko: "머리: 정수리에 착용", en: "Head — worn on the crown" },
   "acc-none": { ko: "부착 없음", en: "No attachment" },
 });
 

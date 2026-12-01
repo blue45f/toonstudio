@@ -87,8 +87,8 @@ describe("describeStudioBg3dSkpWarning", () => {
   it("tells too-small and too-large apart and names the unit that was applied", () => {
     const small = describeStudioBg3dSkpWarning(createStudioBg3dSkpWarning("size-abnormal", "warning", { detail: "too-small" }));
     const large = describeStudioBg3dSkpWarning(createStudioBg3dSkpWarning("size-abnormal", "warning", { detail: "too-large" }));
-    expect(small.text).toContain("매우 작습니다");
-    expect(large.text).toContain("매우 큽니다");
+    expect(small.text).toContain("매우 작아요");
+    expect(large.text).toContain("매우 커요");
     const unit = describeStudioBg3dSkpWarning(createStudioBg3dSkpWarning("unit-override-applied", "info", { detail: "cm" }));
     expect(unit.text).toContain("센티미터(cm)");
   });
@@ -174,10 +174,10 @@ describe("report summaries", () => {
   });
 
   it("explains every metadata outcome, including the failure that the user should know about", () => {
-    expect(describeStudioBg3dSkpMetadataStatus("saved")).toContain("저장했습니다");
+    expect(describeStudioBg3dSkpMetadataStatus("saved")).toContain("저장했어요");
     expect(describeStudioBg3dSkpMetadataStatus("existing")).toContain("이미 있어");
-    expect(describeStudioBg3dSkpMetadataStatus("failed")).toContain("저장하지 못했습니다");
-    expect(describeStudioBg3dSkpMetadataStatus("skipped")).toContain("저장하지 않았습니다");
+    expect(describeStudioBg3dSkpMetadataStatus("failed")).toContain("저장하지 못했어요");
+    expect(describeStudioBg3dSkpMetadataStatus("skipped")).toContain("저장하지 않았어요");
   });
 });
 

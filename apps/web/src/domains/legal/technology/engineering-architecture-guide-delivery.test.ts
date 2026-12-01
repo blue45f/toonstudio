@@ -143,7 +143,7 @@ describe("아키텍처 해설 · 만들고 지키는 구조 구간", () => {
 
   it("front-back-alignment: '같은 SHA 로 묶여 있다'는 단정은 오해 방지 문구(pitfall)에서만 쓴다", () => {
     const { pitfall, ...rest } = sectionOf("front-back-alignment");
-    expect(pitfall?.ko).toContain("말하지 마세요");
+    expect(pitfall?.ko).toContain("말하면 안 됩니다");
     expect(JSON.stringify(rest)).not.toMatch(/SHA 로 묶/u);
     expect(JSON.stringify(rest)).not.toMatch(/bound by the same SHA/iu);
   });

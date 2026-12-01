@@ -221,7 +221,7 @@ export function WebGpuFlattingWorkbenchPanel({
           </h2>
           <p className="wgf-subtitle">
             {tx(
-              "WGSL Compute 셰이더 3종(팽창·침식, JFA, 1px 언더스트로크 트랩)과 완전 동치 TypedArray 폴백으로 열린 선화 틈새의 외부 누수를 실시간 차단합니다.",
+              "WGSL Compute 셰이더 3종(팽창·침식, JFA, 1px 언더스트로크 트랩)과 완전 동치 TypedArray 폴백으로 열린 선화 틈새의 외부 누수를 실시간 차단해요.",
               "Blocks flatting leaks through open lineart gaps using 3 WGSL compute passes (morph close, JFA, 1px under-stroke trap) with a bit-equivalent TypedArray fallback.",
             )}
           </p>

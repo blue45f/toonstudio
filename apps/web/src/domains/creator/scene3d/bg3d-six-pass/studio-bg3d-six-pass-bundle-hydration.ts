@@ -42,30 +42,30 @@ async function loadRevision(ref: StudioCrdtBg3dBundleRevisionReference, workId: 
         await api.hydrateStudioBg3dSixPassRemoteBundle({ workId, reference: ref, authority });
         bytes = await authority.get(ref.manifestHash, { verify: true });
       }
-      if (!bytes || bytes.byteLength > 8192) throw new Error("봉인된 6패스 manifest 본문이 없습니다.");
+      if (!bytes || bytes.byteLength > 8192) throw new Error("봉인된 6패스 manifest 본문이 없어요.");
       const manifest = parseStudioBg3dSixPassBundleManifest(JSON.parse(decoder.decode(bytes)));
-      if (hashStudioBg3dSixPassBundleManifest(manifest) !== ref.manifestHash) throw new Error("6패스 원본 해시가 다릅니다.");
+      if (hashStudioBg3dSixPassBundleManifest(manifest) !== ref.manifestHash) throw new Error("6패스 원본 해시가 달라요.");
       const retained = [ref.manifestHash];
       let scene: StudioBg3dSceneDocument | null = null;
       for (const { role, artifact } of getStudioBg3dSixPassBundleArtifacts(manifest)) {
         const body = await authority.get(artifact.contentHash, { verify: true });
-        if (!body) throw new Error(`6패스 ${role} 본문이 누락되어 묶음 전체를 표시하지 않았습니다.`);
+        if (!body) throw new Error(`6패스 ${role} 본문이 누락되어 묶음 전체를 표시하지 않았어요.`);
         verifyStudioBg3dSixPassArtifactBytes(artifact, body);
         if (role === "scene") {
           verifyStudioBg3dSixPassBundleSceneBytes(manifest, body);
           scene = parseStudioBg3dSceneDocument(decoder.decode(body));
         } else {
-          if (!("width" in artifact)) throw new Error("6패스 PNG 크기 영수증이 없습니다.");
+          if (!("width" in artifact)) throw new Error("6패스 PNG 크기 영수증이 없어요.");
           await decodeStudioBg3dSixPassPng(body, artifact.width, artifact.height);
         }
         if (role === "main-line") {
           const legacy = await acquireStudioLinked3dPassProductAuthority();
           const stored = await legacy.put(body, { mime: "image/png" });
-          if (stored.ref.hash !== artifact.contentHash || !await legacy.get(artifact.contentHash, { verify: true })) throw new Error("6패스 주선화 CAS 복원이 실패했습니다.");
+          if (stored.ref.hash !== artifact.contentHash || !await legacy.get(artifact.contentHash, { verify: true })) throw new Error("6패스 주선화 CAS 복원이 실패했어요.");
         }
         retained.push(artifact.contentHash);
       }
-      if (!scene) throw new Error("6패스 원본 장면이 올바르지 않습니다.");
+      if (!scene) throw new Error("6패스 원본 장면이 올바르지 않아요.");
       const owner = studioBg3dSixPassBundleOwner(manifest.pageId, manifest.bundleId, manifest.renderRevisionId);
       await runStudioBg3dSixPassBundleMutationExclusive(owner, () => authority.setOwnerRefs(owner, retained));
       return { manifest, scene };
@@ -76,12 +76,12 @@ async function loadRevision(ref: StudioCrdtBg3dBundleRevisionReference, workId: 
   const { manifest } = result;
   if (manifest.version !== ref.version || hashStudioBg3dSixPassBundleManifest(manifest) !== ref.manifestHash || manifest.pageId !== ref.pageId
     || manifest.bundleId !== ref.bundleId || manifest.renderRevisionId !== ref.renderRevisionId
-    || manifest.parentRevisionId !== ref.parentRevisionId) throw new Error("6패스 manifest와 CRDT 영수증이 다릅니다.");
+    || manifest.parentRevisionId !== ref.parentRevisionId) throw new Error("6패스 manifest와 CRDT 영수증이 달라요.");
   return result;
 }
 function image(manifest: StudioBg3dSixPassBundleManifest, scene: StudioBg3dSceneDocument, id: string): BundleImage {
   const layer = manifest.layers.find((entry) => entry.elementId === id);
-  if (!layer) throw new Error("6패스 manifest에 원고 요소가 없습니다.");
+  if (!layer) throw new Error("6패스 manifest에 원고 요소가 없어요.");
   return { id, type: "image", x: 0, y: 0, width: manifest.width, height: manifest.height, rotation: 0,
     src: layer.role === "main-line" ? `studio-opfs-cas:${layer.artifact.contentHash}` : studioBg3dSixPassArtifactSourceUri(layer.artifact.contentHash),
     groupId: manifest.groupId, blendMode: layer.blendMode, opacity: layer.opacity, hidden: !layer.visible,
@@ -117,9 +117,9 @@ export async function hydrateStudioBg3dSixPassFrontier(frontier: StudioCrdtScene
       const ref = parseStudioBg3dSixPassBundleImageReference(record.payload.props.bg3dLtBundleReference);
       if (!ref) continue;
       const entry = loaded.get(ref.renderRevisionId);
-      if (!entry || ref.elementId !== record.id || hashStudioBg3dSixPassBundleManifest(entry.manifest) !== ref.manifestHash) throw new Error("6패스 이미지의 봉인 참조를 찾지 못했습니다.");
+      if (!entry || ref.elementId !== record.id || hashStudioBg3dSixPassBundleManifest(entry.manifest) !== ref.manifestHash) throw new Error("6패스 이미지의 봉인 참조를 찾지 못했어요.");
       const source = image(entry.manifest, entry.scene, record.id);
-      if (record.payload.props.src !== source.src || record.layerId !== source.groupId || ref.role !== source.bg3dLtRole) throw new Error("6패스 이미지 원본·역할·그룹이 봉인 참조와 다릅니다.");
+      if (record.payload.props.src !== source.src || record.layerId !== source.groupId || ref.role !== source.bg3dLtRole) throw new Error("6패스 이미지 원본, 역할, 그룹이 봉인 참조와 달라요.");
       sources.set(record.id, source);
     }
     const oldIndex = parseStudioLinked3dRenderDocument(baseline.find((entry) => entry.id === page.id)?.linked3dRender);
@@ -132,7 +132,7 @@ export async function hydrateStudioBg3dSixPassFrontier(frontier: StudioCrdtScene
       .map(({ linked3dCorrection, ...source }) => {
         if (linked3dCorrection === undefined) return source;
         const provenance = parseStudioLinked3dCorrectionProvenance(linked3dCorrection);
-        if (!provenance) throw new Error("6패스 보정 획의 연결 출처가 올바르지 않습니다.");
+        if (!provenance) throw new Error("6패스 보정 획의 연결 출처가 올바르지 않아요.");
         return { ...source, linked3dCorrection: provenance };
       });
     for (const bundle of bundles) {
@@ -141,10 +141,10 @@ export async function hydrateStudioBg3dSixPassFrontier(frontier: StudioCrdtScene
       const currentSources = [...sources.values()].filter((source) => source.bg3dLtBundleId === bundle.bundleId);
       if (!currentSources.some((source) => source.bg3dLtRole === "main-line")) continue;
       const stage = studioShared3dStageEntryAsDocument(page.shared3dStage, bundle.bundleId);
-      if (!stage || !active.scene.activeShotId) throw new Error("6패스의 기존 연결형 Stage·Shot 원본이 없습니다.");
+      if (!stage || !active.scene.activeShotId) throw new Error("6패스의 기존 연결형 Stage·Shot 원본이 없어요.");
       const next = upsertStudioLinked3dRenderLink({ value: linked3dRender, bundleId: bundle.bundleId, shotId: active.scene.activeShotId,
         passRevision: descriptor(active, stage.background.sourceHash, active.manifest.linePassRevision), elements: [...currentSources, ...correctionSources], shared3dStage: page.shared3dStage! });
-      if (!next) throw new Error("6패스의 기존 연결형 선화 index를 복원하지 못했습니다.");
+      if (!next) throw new Error("6패스의 기존 연결형 선화 index를 복원하지 못했어요.");
       linked3dRender = next;
     }
     pages.push({ ...page, bg3dLtBundles: state, linked3dRender });

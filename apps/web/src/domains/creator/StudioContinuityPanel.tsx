@@ -592,7 +592,7 @@ export function StudioContinuityPanel({
               {!reviewStateReady ? frozenStatus3Text("studio.frozenStatus3.cont.reviewLoading", "검토 기록을 불러오는 중…") : null}
               {reviewStateReady && reviewPersistence === "saving" ? frozenStatus3Text("studio.frozenStatus3.cont.reviewSaving", "검토 기록을 이 기기에 저장 중…") : null}
               {reviewStateReady && reviewPersistence === "saved" ? frozenStatus3Text("studio.frozenStatus3.cont.reviewSaved", "검토 기록: 이 기기에 저장됨") : null}
-              {reviewStateReady && reviewPersistence === "memory" ? frozenStatus3Text("studio.frozenStatus3.cont.reviewMemory", "검토 기록은 현재 탭에만 보관됩니다. 저장된 원본은 변경하지 않습니다.") : null}
+              {reviewStateReady && reviewPersistence === "memory" ? frozenStatus3Text("studio.frozenStatus3.cont.reviewMemory", "검토 기록은 현재 탭에만 보관돼요. 저장된 원본은 변경하지 않아요.") : null}
             </p>
           </div>
           <div className="hidden shrink-0 items-center gap-2 lg:flex" aria-label="마감 검사 요약">
@@ -664,24 +664,24 @@ export function StudioContinuityPanel({
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-fg">
                   {ready
-                    ? frozenStatus3Text("studio.frozenStatus3.cont.summaryAllDone", "자동 검사와 최종 수동 확인을 모두 마쳤습니다")
+                    ? frozenStatus3Text("studio.frozenStatus3.cont.summaryAllDone", "자동 검사와 최종 수동 확인을 모두 마쳤어요")
                     : !blockingReady
                       ? frozenStatus3Text("studio.frozenStatus3.cont.summaryResolveBlocking", { blocking: openCounts.blocking, error: openCounts.error }, "마감 전에 차단 {blocking}개·오류 {error}개를 해결하세요")
                       : rasterPending
-                        ? frozenStatus3Text("studio.frozenStatus3.cont.summaryRasterPending", "이미지 디코딩·해상도 검사가 끝날 때까지 마감 판정을 보류합니다")
+                        ? frozenStatus3Text("studio.frozenStatus3.cont.summaryRasterPending", "이미지 디코딩·해상도 검사가 끝날 때까지 마감 판정을 보류해요")
                         : reviewOutstanding > 0
-                          ? frozenStatus3Text("studio.frozenStatus3.cont.summaryReviewOutstanding", { count: reviewOutstanding }, "차단 오류는 없으며 경고·확인 {count}개를 판단해야 합니다")
-                          : frozenStatus3Text("studio.frozenStatus3.cont.summaryManualRemaining", { count: MANUAL_CHECKS.length - manualCompletedCount }, "수동 확인 {count}개가 남았습니다")}
+                          ? frozenStatus3Text("studio.frozenStatus3.cont.summaryReviewOutstanding", { count: reviewOutstanding }, "차단 오류는 없으며 경고·확인 {count}개를 판단해야 해요")
+                          : frozenStatus3Text("studio.frozenStatus3.cont.summaryManualRemaining", { count: MANUAL_CHECKS.length - manualCompletedCount }, "수동 확인 {count}개가 남았어요")}
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-fg-2">
                   {report.checkedPageCount}페이지 · {report.checkedElementCount}요소 · 대사/텍스트{" "}
                   {report.checkedDialogueCount}개를 검사했습니다.{" "}
                   {rasterBusy
-                    ? frozenStatus3Text("studio.frozenStatus3.cont.rasterProgress", { completed: rasterProgress.completed, total: rasterProgress.total }, "이미지 원본 {completed}/{total} 검사 중입니다.")
+                    ? frozenStatus3Text("studio.frozenStatus3.cont.rasterProgress", { completed: rasterProgress.completed, total: rasterProgress.total }, "이미지 원본 {completed}/{total} 검사 중이에요.")
                     : rasterInspection?.status === "complete"
-                      ? frozenStatus3Text("studio.frozenStatus3.cont.rasterChecked", { count: rasterInspection.assetReferenceCount }, "이미지 참조 {count}개를 확인했습니다.")
+                      ? frozenStatus3Text("studio.frozenStatus3.cont.rasterChecked", { count: rasterInspection.assetReferenceCount }, "이미지 참조 {count}개를 확인했어요.")
                       : rasterInspection?.status === "unavailable"
-                        ? frozenStatus3Text("studio.frozenStatus3.cont.rasterUnavailable", "이 환경에서는 이미지 원본 해상도 검사를 실행할 수 없습니다.")
+                        ? frozenStatus3Text("studio.frozenStatus3.cont.rasterUnavailable", "이 환경에서는 이미지 원본 해상도 검사를 실행할 수 없어요.")
                         : ""}
                   {" "}경고·확인 항목은 의도된 연출이면 확인 처리할 수 있습니다.
                 </p>
@@ -852,7 +852,7 @@ export function StudioContinuityPanel({
                   <div className="max-w-sm">
                     <CheckCircle2 size={30} className="mx-auto text-good" aria-hidden />
                     <p className="mt-3 text-sm font-bold text-fg">
-                      {frozenStatus3Text("studio.frozenStatus3.cont.emptyNoIssues", "현재 조건에 표시할 문제가 없습니다")}
+                      {frozenStatus3Text("studio.frozenStatus3.cont.emptyNoIssues", "현재 조건에 표시할 문제가 없어요")}
                     </p>
                     <p className="mt-1 text-xs leading-relaxed text-fg-2">
                       모든 자동 검사가 끝났다면 오른쪽 최종 수동 체크리스트까지 완료해 실제 독자

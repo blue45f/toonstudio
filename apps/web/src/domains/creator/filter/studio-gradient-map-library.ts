@@ -11,15 +11,15 @@ export type GradientLibrarySnapshot = { authority: "sqlite" | "memory-session"; 
 function decodeLibrary(raw: string | null): Preset[] {
   if (raw === null) return [];
   const rows: unknown = JSON.parse(raw);
-  if (!Array.isArray(rows)) throw new Error("그라데이션 프리셋 목록이 손상되었습니다.");
+  if (!Array.isArray(rows)) throw new Error("그라데이션 프리셋 목록이 손상됐어요.");
   const names = new Set<string>();
   return rows.map((row: unknown) => {
     if (!Array.isArray(row) || row.length !== 2 || typeof row[0] !== "string" || !row[0].trim()
         || names.has(row[0]) || !row[1] || typeof row[1] !== "object" || row[1].preset !== "custom") {
-      throw new Error("저장된 그라데이션 프리셋 항목이 올바르지 않습니다.");
+      throw new Error("저장된 그라데이션 프리셋 항목이 올바르지 않아요.");
     }
     const map = gradientMapFromFilterParams(row[1]);
-    if (!map) throw new Error("저장된 그라데이션 지점을 복원할 수 없습니다.");
+    if (!map) throw new Error("저장된 그라데이션 지점을 복원할 수 없어요.");
     names.add(row[0]);
     return { name: row[0], map };
   });
@@ -58,7 +58,7 @@ export function createGradientPresetLibrary(
     save(name: string, map: GradientMap): Promise<GradientLibrarySnapshot> {
       const task = writes.then(async () => {
         const trimmed = name.trim();
-        if (!trimmed) throw new Error("프리셋 이름이 비어 있습니다.");
+        if (!trimmed) throw new Error("프리셋 이름이 비어 있어요.");
         const db = await database();
         const current = await read(db);
         const items = [...current.items.filter((preset) => preset.name !== trimmed), { name: trimmed, map }]

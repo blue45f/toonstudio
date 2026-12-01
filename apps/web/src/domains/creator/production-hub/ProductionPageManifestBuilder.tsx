@@ -127,8 +127,8 @@ export function ProductionPageManifestBuilder({
     setPages(result.pages);
     if (baseline.length === 0 && pages.length === 0 && result.pages.length > 0) setBaseline(result.pages);
     setNotice(result.skippedDuplicateCount > 0
-      ? `${incoming.length - result.skippedDuplicateCount}장을 추가하고 동일 원본 ${result.skippedDuplicateCount}장은 생략했습니다.`
-      : `${incoming.length}장을 버전 구성에 추가했습니다.`);
+      ? `${incoming.length - result.skippedDuplicateCount}장을 추가하고 동일 원본 ${result.skippedDuplicateCount}장은 생략했어요.`
+      : `${incoming.length}장을 버전 구성에 추가했어요.`);
   };
 
   const replace = (page: ProductionManifestPage) => {
@@ -137,7 +137,7 @@ export function ProductionPageManifestBuilder({
       return;
     }
     setPages(replaceProductionManifestPage(pages, selectedIndex, page));
-    setNotice(`${selectedIndex + 1}번째 페이지를 ${source?.review.title ?? "선택 검수본"}의 ${page.sourceOrdinal + 1}페이지로 교체했습니다.`);
+    setNotice(`${selectedIndex + 1}번째 페이지를 ${source?.review.title ?? "선택 검수본"}의 ${page.sourceOrdinal + 1}페이지로 교체했어요.`);
   };
 
   const loadAllPages = async () => {
@@ -151,9 +151,9 @@ export function ProductionPageManifestBuilder({
       setBaseline(all);
       setSelectedIndex(0);
       setLastArchive(null);
-      setNotice(`${all.length}페이지 전체를 불러왔습니다. 이후 교체·삽입·제거한 차이를 페이지별로 표시합니다.`);
+      setNotice(`${all.length}페이지 전체를 불러왔어요. 이후 교체, 삽입, 제거한 차이를 페이지별로 표시해요.`);
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : t("productionHub.pageManifest.loadAllFailed", "전체 페이지 목록을 불러오지 못했습니다."));
+      setNotice(error instanceof Error ? error.message : t("productionHub.pageManifest.loadAllFailed", "전체 페이지 목록을 불러오지 못했어요. 잠시 후 다시 시도해 주세요."));
     } finally {
       setBusy(null);
     }
@@ -177,10 +177,10 @@ export function ProductionPageManifestBuilder({
       setLastArchive(result);
       if (mode === "download") {
         downloadProductionPageManifestArchive(result);
-        setNotice(`${pages.length}페이지 CBZ를 만들었습니다. 원본 검수본과 source manifest가 함께 보존됩니다.`);
+        setNotice(`${pages.length}페이지 CBZ를 만들었어요. 원본 검수본과 source manifest가 함께 보존돼요.`);
       } else if (editorHref) {
         const file = new File([result.blob], result.fileName, { type: result.blob.type, lastModified: Date.now() });
-        setNotice("편집기로 전달합니다. 가져온 페이지를 확인한 뒤 기존 저장·revision 흐름으로 저장하세요.");
+        setNotice("편집기로 전달해요. 가져온 페이지를 확인한 뒤 기존 저장·revision 흐름으로 저장하세요.");
         openImportHandoff(editorHref, file);
       }
     } catch (error) {
@@ -191,19 +191,19 @@ export function ProductionPageManifestBuilder({
   };
 
   if (!targetProcess) {
-    return <section className="rounded-3xl border border-dashed border-line bg-card p-8 text-center"><FileArchive className="mx-auto size-8 text-fg-3" aria-hidden="true" /><h2 className="mt-3 text-lg font-black text-fg">버전을 구성할 원고를 먼저 선택하세요</h2><p className="mt-1 text-sm text-fg-2">공정·원고에서 이미지 원고를 선택하면 고정 검수 페이지를 조립할 수 있습니다.</p></section>;
+    return <section className="rounded-3xl border border-dashed border-line bg-card p-8 text-center"><FileArchive className="mx-auto size-8 text-fg-3" aria-hidden="true" /><h2 className="mt-3 text-lg font-black text-fg">버전을 구성할 원고를 먼저 선택하세요</h2><p className="mt-1 text-sm text-fg-2">공정·원고에서 이미지 원고를 선택하면 고정 검수 페이지를 조립할 수 있어요.</p></section>;
   }
 
   return <section className="rounded-3xl border border-line bg-card p-4 sm:p-6" aria-labelledby="page-manifest-title" data-page-manifest-builder="">
     <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
-      <div><p className="text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">PAGE MANIFEST VERSION BUILDER</p><h2 id="page-manifest-title" className="mt-2 text-xl font-black text-fg">수정한 페이지만 바꾸어 새 원고 버전을 구성합니다</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">기존 고정 검수 페이지를 재사용하고 변경 페이지를 삽입·교체·정렬합니다. 결과는 CBZ로 검증한 뒤 기존 Studio 가져오기·저장 흐름에 전달합니다.</p></div>
+      <div><p className="text-[0.6875rem] font-black uppercase tracking-[0.14em] text-accent">PAGE MANIFEST VERSION BUILDER</p><h2 id="page-manifest-title" className="mt-2 text-xl font-black text-fg">수정한 페이지만 바꾸어 새 원고 버전을 구성해요</h2><p className="mt-1 max-w-3xl text-sm leading-6 text-fg-2">기존 고정 검수 페이지를 재사용하고 변경 페이지를 삽입, 교체, 정렬해요. 결과는 CBZ로 검증한 뒤 기존 Studio 가져오기·저장 흐름에 전달해요.</p></div>
       <div className="flex flex-wrap gap-2">
         <button type="button" disabled={!pages.length || Boolean(busy)} onClick={() => void build("download")} className={buttonClass({ variant: "outline", size: "sm" })}>{busy === "download" ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <FileArchive className="size-4" aria-hidden="true" />} CBZ 빠른 출력</button>
         <button type="button" disabled={!canEdit || !editorHref || !pages.length || Boolean(busy)} onClick={() => void build("import")} className={buttonClass({ size: "sm" })}>{busy === "import" ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : <Import className="size-4" aria-hidden="true" />} 편집기로 가져와 새 버전 만들기</button>
       </div>
     </div>
 
-    {invalidExplicitSource ? <div className="mt-4 rounded-xl border border-warn/35 bg-warn/10 p-4" role="alert"><div className="flex items-center gap-2 font-bold text-fg"><LockKeyhole className="size-4 text-warn" aria-hidden="true" /> {t("productionHub.pageManifest.sourceNotFound", "요청한 페이지 원본 검수본을 찾을 수 없습니다")}</div><p className="mt-1 text-xs text-fg-2">다른 검수본으로 자동 대체하지 않았습니다.</p><button type="button" onClick={() => { const next = new URLSearchParams(params); next.delete("builderSourceReview"); setParams(next, { replace: true }); }} className={buttonClass({ variant: "outline", size: "sm", className: "mt-3" })}>원본 다시 선택</button></div> : null}
+    {invalidExplicitSource ? <div className="mt-4 rounded-xl border border-warn/35 bg-warn/10 p-4" role="alert"><div className="flex items-center gap-2 font-bold text-fg"><LockKeyhole className="size-4 text-warn" aria-hidden="true" /> {t("productionHub.pageManifest.sourceNotFound", "요청한 페이지 원본 검수본을 찾을 수 없어요")}</div><p className="mt-1 text-xs text-fg-2">다른 검수본으로 자동 대체하지 않았어요.</p><button type="button" onClick={() => { const next = new URLSearchParams(params); next.delete("builderSourceReview"); setParams(next, { replace: true }); }} className={buttonClass({ variant: "outline", size: "sm", className: "mt-3" })}>원본 다시 선택</button></div> : null}
 
     <div className="mt-5 grid gap-4 xl:grid-cols-[22rem_minmax(0,1fr)]">
       <div className="min-w-0 rounded-2xl border border-line bg-panel p-3">
@@ -231,16 +231,16 @@ export function ProductionPageManifestBuilder({
               <div className="mt-2 flex flex-wrap gap-1"><button type="button" onClick={() => append([page])} className="inline-flex min-h-9 items-center rounded-lg border border-line px-2 text-[0.625rem] font-bold text-fg-2"><FilePlus2 className="mr-1 size-3.5" aria-hidden="true" /> 추가</button><button type="button" onClick={() => replace(page)} className="inline-flex min-h-9 items-center rounded-lg border border-line px-2 text-[0.625rem] font-bold text-fg-2"><Replace className="mr-1 size-3.5" aria-hidden="true" /> 선택 위치 교체</button></div>
             </article>;
           })}
-        </div> : preview.result && !preview.result.ok ? <p className="mt-4 rounded-xl border border-warn/35 bg-warn/10 p-3 text-xs text-fg-2" role="alert">{t("productionHub.pageManifest.pagesUnavailable", "현재 계정에서 이 고정 검수본의 페이지를 사용할 수 없습니다.")}</p> : null}
+        </div> : preview.result && !preview.result.ok ? <p className="mt-4 rounded-xl border border-warn/35 bg-warn/10 p-3 text-xs text-fg-2" role="alert">{t("productionHub.pageManifest.pagesUnavailable", "현재 계정에서 이 고정 검수본의 페이지를 사용할 수 없어요.")}</p> : null}
       </div>
 
       <div className="min-w-0 rounded-2xl border border-line bg-panel p-3">
-        <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-black text-fg">새 페이지 구성 · {pages.length}장</h3><p className="mt-1 text-xs text-fg-3">선택 위치 {pages.length ? `${selectedIndex + 1}번째` : "없음"}</p></div>{pages.length ? <button type="button" onClick={() => { setPages([]); setBaseline([]); setLastArchive(null); setNotice("구성을 비웠습니다."); }} className={buttonClass({ variant: "quiet", size: "sm" })}><Trash2 className="size-4" aria-hidden="true" /> 전체 비우기</button> : null}</div>
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><h3 className="text-sm font-black text-fg">새 페이지 구성 · {pages.length}장</h3><p className="mt-1 text-xs text-fg-3">선택 위치 {pages.length ? `${selectedIndex + 1}번째` : "없음"}</p></div>{pages.length ? <button type="button" onClick={() => { setPages([]); setBaseline([]); setLastArchive(null); setNotice("구성을 비웠어요."); }} className={buttonClass({ variant: "quiet", size: "sm" })}><Trash2 className="size-4" aria-hidden="true" /> 전체 비우기</button> : null}</div>
         {baseline.length > 0 ? <div className="mt-3 flex flex-wrap gap-2" aria-label="페이지 구성 변경 요약">
           {(["reused", "changed", "new", "duplicate", "missing"] as const).map((state) => <span key={state} className={cn("inline-flex min-h-7 items-center rounded-full border px-2 text-[0.625rem] font-bold", stateClass(state))}>{STATE_LABELS[state]} {summary[state]}</span>)}
         </div> : null}
-        {summary.missing > 0 ? <p className="mt-3 rounded-xl border border-bad/35 bg-bad/10 p-3 text-xs font-bold text-bad" role="alert">기준 버전에서 빠진 페이지가 {summary.missing}장 있습니다. 출력하거나 편집기로 넘기기 전에 의도한 제거인지 확인하세요.</p> : null}
-        {pages.length === 0 ? <div className="mt-4 rounded-xl border border-dashed border-line p-8 text-center"><CopyPlus className="mx-auto size-7 text-fg-3" aria-hidden="true" /><p className="mt-2 text-sm font-bold text-fg">왼쪽의 고정 검수 페이지를 추가하세요</p><p className="mt-1 text-xs text-fg-2">첫 구성은 비교 기준으로 보존되고 이후 교체·삽입 결과를 신규/변경/재사용으로 표시합니다.</p></div> : <ol className="mt-4 space-y-2" aria-label="새 버전 페이지 순서">
+        {summary.missing > 0 ? <p className="mt-3 rounded-xl border border-bad/35 bg-bad/10 p-3 text-xs font-bold text-bad" role="alert">기준 버전에서 빠진 페이지가 {summary.missing}장 있어요. 출력하거나 편집기로 넘기기 전에 의도한 제거인지 확인하세요.</p> : null}
+        {pages.length === 0 ? <div className="mt-4 rounded-xl border border-dashed border-line p-8 text-center"><CopyPlus className="mx-auto size-7 text-fg-3" aria-hidden="true" /><p className="mt-2 text-sm font-bold text-fg">왼쪽의 고정 검수 페이지를 추가하세요</p><p className="mt-1 text-xs text-fg-2">첫 구성은 비교 기준으로 보존되고 이후 교체·삽입 결과를 신규/변경/재사용으로 표시해요.</p></div> : <ol className="mt-4 space-y-2" aria-label="새 버전 페이지 순서">
           {pages.map((page, index) => {
             const state = productionManifestPageState(page, index, baseline, pages);
             return <li key={`${page.id}:${index}`}><button type="button" onClick={() => setSelectedIndex(index)} className={cn("flex min-h-16 w-full items-center gap-3 rounded-xl border p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent", selectedIndex === index ? "border-accent bg-accent-soft/20" : "border-line bg-card")}>

@@ -128,8 +128,8 @@ export function buildMySpaceDailyPulse(input: MySpaceDailyPulseInput): MySpaceDa
       titleEn: "Pick up right from your latest Studio session",
       detailKo:
         creatorCount > 1
-          ? `최근 창작 이동 ${creatorCount}곳 중 스튜디오 작업 기록이 남아 있습니다.`
-          : "브라우저에 남아 있는 최근 스튜디오 작업 위치로 바로 이동합니다.",
+          ? `최근 창작 이동 ${creatorCount}곳 중 스튜디오 작업 기록이 남아 있어요.`
+          : "브라우저에 남아 있는 최근 스튜디오 작업 위치로 바로 이동해요.",
       detailEn:
         creatorCount > 1
           ? `Studio is ready among ${creatorCount} recent creator stops in this browser.`
@@ -146,7 +146,7 @@ export function buildMySpaceDailyPulse(input: MySpaceDailyPulseInput): MySpaceDa
       badgeEn: "Next · Recent screen",
       titleKo: "직전에 살펴보던 화면으로 빠르게 돌아가요",
       titleEn: "Return quickly to the screen you visited last",
-      detailKo: `최근 방문 ${validRecent.length}곳 중 가장 최근 화면으로 바로 이어집니다.`,
+      detailKo: `최근 방문 ${validRecent.length}곳 중 가장 최근 화면으로 바로 이어져요.`,
       detailEn: `Resume the latest destination from your ${validRecent.length} recent visits.`,
       ctaKo: "최근 화면 열기",
       ctaEn: "Open recent screen",
@@ -160,7 +160,7 @@ export function buildMySpaceDailyPulse(input: MySpaceDailyPulseInput): MySpaceDa
       badgeEn: "Next · Check Library",
       titleKo: "읽던 작품과 서재 기록을 먼저 정리해요",
       titleEn: "Review your active library and reading notes first",
-      detailKo: `읽기 ${readsCount} · 평가 ${ratingsCount} · 컬렉션 ${collectionsCount}건이 브라우저에 저장돼 있습니다.`,
+      detailKo: `읽기 ${readsCount}건, 평가 ${ratingsCount}건, 컬렉션 ${collectionsCount}건이 브라우저에 저장돼 있어요.`,
       detailEn: `${readsCount} reads · ${ratingsCount} ratings · ${collectionsCount} collections saved locally.`,
       ctaKo: "서재 바로 열기",
       ctaEn: "Open library",
@@ -174,7 +174,7 @@ export function buildMySpaceDailyPulse(input: MySpaceDailyPulseInput): MySpaceDa
       badgeEn: "Next · First step",
       titleKo: "아직 작업 기록이 없어요. 10분 샘플로 흐름을 익혀 보세요",
       titleEn: "No saved activity yet. Try the 10-minute sample project first",
-      detailKo: "실제 원고와 분리된 샘플 프로젝트에서 콘티·캔버스·발행 흐름을 가볍게 체험할 수 있어요.",
+      detailKo: "실제 원고와 분리된 샘플 프로젝트에서 콘티와 캔버스, 발행 흐름을 가볍게 체험할 수 있어요.",
       detailEn: "Explore storyboard, canvas, and publishing in an isolated sample workspace.",
       ctaKo: "샘플 체험 시작",
       ctaEn: "Try 10-min sample",
@@ -228,7 +228,7 @@ export function buildMySpaceDailyPulse(input: MySpaceDailyPulseInput): MySpaceDa
     hintKo:
       readerRecordTotal > 0
         ? `읽기 ${readsCount} · 평가 ${ratingsCount} · 컬렉션 ${collectionsCount}`
-        : "서재·멤버십·소식지 4개",
+        : "서재, 멤버십, 소식지 4개",
     hintEn:
       readerRecordTotal > 0
         ? `${readsCount} reads · ${ratingsCount} ratings · ${collectionsCount} lists`
@@ -257,7 +257,7 @@ export function buildMySpaceDailyPulse(input: MySpaceDailyPulseInput): MySpaceDa
       : creatorCount > 0
         ? `${creatorCount} recent creator stops`
         : "No records yet · Start now",
-    hintKo: recentStudio ? "스튜디오 바로 복귀 가능" : "프로젝트·에셋·수익 6개",
+    hintKo: recentStudio ? "스튜디오 바로 복귀 가능" : "프로젝트, 소재, 수익 6개",
     hintEn: recentStudio ? "Studio resume ready" : "6 studio & creator destinations",
     barRatio: creatorCount > 0 ? Math.min(1, creatorCount / 4) : 0,
     toneVar: "var(--color-accent)",
@@ -283,7 +283,7 @@ export function buildMySpaceDailyPulse(input: MySpaceDailyPulseInput): MySpaceDa
       : isAuthenticated
         ? "Account sync active"
         : "No records yet · Start now",
-    hintKo: isAuthenticated ? "프로필·메시지·BYOK AI 4개" : "브라우저 로컬 보관 중 · 4개",
+    hintKo: isAuthenticated ? "프로필, 메시지, BYOK AI 4개" : "브라우저 로컬 보관 중 · 4개",
     hintEn: isAuthenticated ? "4 profile & BYOK AI tools" : "Local browser storage · 4 tools",
     barRatio: isAuthenticated ? 1 : 0,
     toneVar: "var(--color-good)",

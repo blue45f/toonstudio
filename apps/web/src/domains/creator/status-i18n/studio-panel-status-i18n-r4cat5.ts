@@ -27,10 +27,10 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "studio.panelStatusCat5.marketplaceLifecycle.hiddenDelistedNotice": "이 head는 관리자 숨김과 목록 내림 상태입니다. 관리자 숨김이 해제되기 전에는 다시 공개하거나 새 릴리스를 게시할 수 없습니다.",
-  "studio.panelStatusCat5.marketplaceLifecycle.hiddenDelistableNotice": "관리자 숨김 중에도 이 head를 목록에서 내릴 수 있습니다. 숨김이 해제되기 전에는 다시 공개하거나 새 릴리스를 게시할 수 없습니다.",
-  "studio.panelStatusCat5.selectionWorkbench.savedSelectionsEmptyWithArchive": "자주 다시 쓰는 선택을 이름으로 저장하세요. 작품 자동저장과 프로젝트 아카이브에 함께 보존됩니다.",
-  "studio.panelStatusCat5.selectionWorkbench.savedSelectionsEmptyLocalOnly": "자주 다시 쓰는 선택 경계를 이름으로 저장해 두세요. 프로젝트 데이터에는 포함되지 않습니다.",
+  "studio.panelStatusCat5.marketplaceLifecycle.hiddenDelistedNotice": "이 head는 관리자 숨김과 목록 내림 상태예요. 관리자 숨김이 해제되기 전에는 다시 공개하거나 새 릴리스를 게시할 수 없어요.",
+  "studio.panelStatusCat5.marketplaceLifecycle.hiddenDelistableNotice": "관리자 숨김 중에도 이 head를 목록에서 내릴 수 있어요. 숨김이 해제되기 전에는 다시 공개하거나 새 릴리스를 게시할 수 없어요.",
+  "studio.panelStatusCat5.selectionWorkbench.savedSelectionsEmptyWithArchive": "자주 다시 쓰는 선택을 이름으로 저장하세요. 작품 자동저장과 프로젝트 아카이브에 함께 보존돼요.",
+  "studio.panelStatusCat5.selectionWorkbench.savedSelectionsEmptyLocalOnly": "자주 다시 쓰는 선택 경계를 이름으로 저장해 두세요. 프로젝트 데이터에는 포함되지 않아요.",
 });
 
 registerI18nLocaleEntries("en", {

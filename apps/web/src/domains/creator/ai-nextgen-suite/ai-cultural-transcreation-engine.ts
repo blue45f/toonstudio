@@ -188,7 +188,7 @@ const KOREAN_IDIOM_LEXICON: readonly IdiomPreset[] = [
     ja: "まだぬか喜びするな！",
     es: "¡No cantes victoria antes de tiempo!",
     fr: "Ne vends pas la peau de l'ours !",
-    noteKo: "'김칫국 마시다'를 직역하지 않고 각 문화권의 설레발 경계 관용구로 치환했습니다.",
+    noteKo: "'김칫국 마시다'를 직역하지 않고 각 문화권의 설레발 경계 관용구로 치환했어요.",
   },
   {
     cueKo: "식은 죽 먹기",
@@ -196,7 +196,7 @@ const KOREAN_IDIOM_LEXICON: readonly IdiomPreset[] = [
     ja: "朝飯前だよ。",
     es: "Pan comido.",
     fr: "C'est un jeu d'enfant.",
-    noteKo: "'식은 죽 먹기'를 영미·일·스페인·프랑스 일상 관용구로 자연스럽게 옮겼습니다.",
+    noteKo: "'식은 죽 먹기'를 영미, 일, 스페인, 프랑스 일상 관용구로 자연스럽게 옮겼어요.",
   },
   {
     cueKo: "발이 넓",
@@ -204,7 +204,7 @@ const KOREAN_IDIOM_LEXICON: readonly IdiomPreset[] = [
     ja: "本当に顔が広いね。",
     es: "Tiene contactos en todas partes.",
     fr: "Il a le bras long.",
-    noteKo: "인맥을 뜻하는 '발이 넓다'를 신체 직역 대신 관계망 관용 표현으로 현지화했습니다.",
+    noteKo: "인맥을 뜻하는 '발이 넓다'를 신체 직역 대신 관계망 관용 표현으로 현지화했어요.",
   },
   {
     cueKo: "간이 배 밖으로",
@@ -212,7 +212,7 @@ const KOREAN_IDIOM_LEXICON: readonly IdiomPreset[] = [
     ja: "ずいぶん度胸があるな！",
     es: "¡Tienes agallas de sobra!",
     fr: "Tu ne manques pas de culot !",
-    noteKo: "'간이 배 밖으로 나왔다'를 담력·배짱을 뜻하는 구어체 대사로 바꿨습니다.",
+    noteKo: "'간이 배 밖으로 나왔다'를 담력·배짱을 뜻하는 구어체 대사로 바꿨어요.",
   },
 ];
 
@@ -402,7 +402,7 @@ function transcreateSingleItemLocally(
   let esRaw: string;
   let frRaw: string;
   let noteKo =
-    "구어 호흡과 말풍선 가로 폭에 맞춰 직역 어순을 풀고 현지 독자가 바로 읽는 대사로 다듬었습니다.";
+    "구어 호흡과 말풍선 가로 폭에 맞춰 직역 어순을 풀고 현지 독자가 바로 읽는 대사로 다듬었어요.";
   let sfxTipKo =
     item.kind === "sfx"
       ? "획의 방향과 굵기 대비를 살려 배경 그림과 겹쳐도 가독성이 유지되게 배치하세요."
@@ -416,7 +416,7 @@ function transcreateSingleItemLocally(
     esRaw = preset.es;
     frRaw = preset.fr;
     sfxTipKo = preset.tipKo;
-    noteKo = `한국어 의성어·의태어('${src}')의 청각·시각 에너지를 4개 언어권 만화 관습 표기로 치환했습니다.`;
+    noteKo = `한국어 의성어·의태어('${src}')의 청각·시각 에너지를 4개 언어권 만화 관습 표기로 치환했어요.`;
   } else {
     const idiomMatch = KOREAN_IDIOM_LEXICON.find((entry) => src.includes(entry.cueKo));
     if (idiomMatch) {
@@ -439,7 +439,7 @@ function transcreateSingleItemLocally(
 
     for (const term of glossary) {
       if (term.termKo && src.includes(term.termKo)) {
-        noteKo = `고유 용어집('${term.termKo}') 표기를 4개 언어권에 일관되게 반영했습니다.`;
+        noteKo = `고유 용어집('${term.termKo}') 표기를 4개 언어권에 일관되게 반영했어요.`;
         if (!enRaw.includes(term.en)) enRaw = `${term.en}: ${enRaw}`;
         if (!jaRaw.includes(term.ja)) jaRaw = `${term.ja}——${jaRaw}`;
         if (!esRaw.includes(term.es)) esRaw = `${term.es}: ${esRaw}`;
@@ -500,7 +500,7 @@ export function buildLocalCulturalTranscreation(
   const zeroTranslationesePassed = items.every((entry) => entry.zeroTranslationeseVerified);
 
   return {
-    localizationSummaryKo: `${clean.workTitleKo}(${clean.genre}) 총 ${items.length}개 말풍선·효과음을 영어·일본어·스페인어·프랑스어 문화 맥락에 맞게 초월번역하고 말풍선 글자·줄 예산을 모두 통과시켰습니다.`,
+    localizationSummaryKo: `${clean.workTitleKo}(${clean.genre}) 총 ${items.length}개 말풍선·효과음을 영어, 일본어, 스페인어, 프랑스어 문화 맥락에 맞게 초월번역하고 말풍선 글자·줄 예산을 모두 통과시켰어요.`,
     supportedLocales: ["ko", "en", "ja", "es", "fr"],
     allBalloonsWithinBudget: true,
     zeroTranslationesePassed,

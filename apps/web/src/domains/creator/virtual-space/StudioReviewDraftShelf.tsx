@@ -55,8 +55,8 @@ function ReviewDraftShelfForScope({ scope, compose, disabled, onBusy, onStored, 
         const latest = await repository.list(scope); if (!current()) return;
         setEntries(latest); setSelected([]); setConfirm(false);
         setNotice(outcome.stopped
-          ? bt(`${outcome.confirmed.length}개 의견만 발행을 확인했습니다. 나머지는 보존했으며 같은 식별자로 결과를 다시 확인할 수 있습니다.`, `Confirmed ${outcome.confirmed.length} notes. Remaining drafts are preserved for reconciliation using the same identities.`)
-          : bt(`${outcome.confirmed.length}개 의견 발행을 서버 기록에서 확인했습니다.`, `Confirmed ${outcome.confirmed.length} published notes in the server record.`));
+          ? bt(`${outcome.confirmed.length}개 의견만 발행을 확인했어요. 나머지는 보존했으며 같은 식별자로 결과를 다시 확인할 수 있어요.`, `Confirmed ${outcome.confirmed.length} notes. Remaining drafts are preserved for reconciliation using the same identities.`)
+          : bt(`${outcome.confirmed.length}개 의견 발행을 서버 기록에서 확인했어요.`, `Confirmed ${outcome.confirmed.length} published notes in the server record.`));
         onPublished(); return;
       }
       const result = action === "load" ? await repository.list(scope) : action === "remove"
@@ -65,16 +65,16 @@ function ReviewDraftShelfForScope({ scope, compose, disabled, onBusy, onStored, 
       setEntries(result); setSelected([]); setConfirm(false);
       if (action === "add") onStored();
       if (action === "revise" || action === "remove") setEdits((prior) => { const next = { ...prior }; delete next[id!]; return next; });
-      setNotice(bt("이 기기의 개인 초안입니다. 아직 팀에 발행되지 않은 초안과 결과 확인이 필요한 항목을 구분해 표시합니다.", "Personal drafts on this device. Unpublished drafts and attempts needing reconciliation are shown separately."));
+      setNotice(bt("이 기기의 개인 초안이에요. 아직 팀에 발행되지 않은 초안과 결과 확인이 필요한 항목을 구분해 표시해요.", "Personal drafts on this device. Unpublished drafts and attempts needing reconciliation are shown separately."));
     } catch {
-      if (current()) setNotice(bt("개인 초안을 읽거나 저장하지 못했습니다. 입력과 기존 저장본은 유지됩니다. 기기 저장소와 한도(20개)를 확인해 주세요.", "Could not read or save drafts. Current input and stored drafts are preserved. Check device storage and the 20-draft limit."));
+      if (current()) setNotice(bt("개인 초안을 읽거나 저장하지 못했어요. 입력과 기존 저장본은 유지돼요. 기기 저장소와 한도(20개)를 확인해 주세요.", "Could not read or save drafts. Current input and stored drafts are preserved. Check device storage and the 20-draft limit."));
     } finally { pending.current = false; if (own === generation.current) onBusy(false); }
   };
   const edited = (entry: ReviewPrivateDraft) => Object.hasOwn(edits, entry.input.id) ? edits[entry.input.id]! : entry.input.body;
   return <>
     <details className="mt-4 rounded-xl border border-line p-3">
     <summary className="min-h-11 cursor-pointer text-sm font-semibold">{bt("개인 초안·묶음 발행", "Private drafts and batch publication")}</summary>
-    <p className="my-2 text-xs text-fg-2">{bt("현재 계정과 고정 검수본에만 연결된 기기 저장입니다. 팀 공유·클라우드 백업이 아닙니다. 발행은 항목별로 확인하며 일부 실패를 전체 성공으로 처리하지 않습니다.", "Device-local storage for this account and pinned review only, not team sharing or cloud backup. Each publication is confirmed individually; partial failure is not full success.")}</p>
+    <p className="my-2 text-xs text-fg-2">{bt("현재 계정과 고정 검수본에만 연결된 기기 저장이에요. 팀 공유·클라우드 백업이 아니에요. 발행은 항목별로 확인하며 일부 실패를 전체 성공으로 처리하지 않아요.", "Device-local storage for this account and pinned review only, not team sharing or cloud backup. Each publication is confirmed individually; partial failure is not full success.")}</p>
     <div className="flex flex-wrap gap-2">
       <button type="button" className={button} disabled={disabled || !compose} onClick={() => void run("add")}>{bt("초안에 담고 입력 비우기", "Save draft and clear input")}</button>
       <button type="button" className={button} disabled={disabled} onClick={() => void run("load")}>{bt("개인 초안 불러오기", "Load private drafts")}</button>
@@ -98,10 +98,10 @@ function ReviewDraftShelfForScope({ scope, compose, disabled, onBusy, onStored, 
         <button type="button" className={button} disabled={disabled || entry.state === "attempted"} onClick={() => void run("remove", entry.input.id)}>{bt("미발행 초안 삭제", "Delete unpublished draft")}</button>
       </div>
     </article>)}
-    {entries?.length === 0 ? <p className="mt-2 text-sm">{bt("이 검수본에 보관된 개인 초안이 없습니다.", "No private drafts for this review.")}</p> : null}
+    {entries?.length === 0 ? <p className="mt-2 text-sm">{bt("이 검수본에 보관된 개인 초안이 없어요.", "No private drafts for this review.")}</p> : null}
     {entries?.length ? <div className="mt-3 space-y-2">
       <label className="flex min-h-11 items-center gap-2 text-xs"><input type="checkbox" className="size-5" disabled={disabled || !selected.length} checked={confirm} onChange={(event) => setConfirm(event.target.checked)} />
-        {bt(`선택한 ${selected.length}개 의견을 이 고정 검수본에 발행하거나 기존 결과를 확인합니다.`, `Publish or reconcile ${selected.length} selected notes on this exact pinned review.`)}</label>
+        {bt(`선택한 ${selected.length}개 의견을 이 고정 검수본에 발행하거나 기존 결과를 확인해요.`, `Publish or reconcile ${selected.length} selected notes on this exact pinned review.`)}</label>
       <button type="button" className={button} disabled={disabled || !confirm || !selected.length} onClick={() => void run("publish")}>{bt("선택한 초안 발행·결과 확인", "Publish or reconcile selected drafts")}</button>
     </div> : null}
     {notice ? <p className="mt-3 text-xs" role="status">{notice}</p> : null}
@@ -125,7 +125,7 @@ function ReviewDraftShelfForScope({ scope, compose, disabled, onBusy, onStored, 
           fallback={
             <div className="rounded-xl border border-line bg-card p-3 text-xs text-fg-2">
               {bt(
-                "ToonStudio OS 비주얼 비전 지도와 성장 5대 워크벤치를 불러오는 중입니다.",
+                "ToonStudio OS 비주얼 비전 지도와 성장 5대 워크벤치를 불러오는 중이에요.",
                 "Loading ToonStudio OS Vision Map and Growth Workbench.",
               )}
             </div>

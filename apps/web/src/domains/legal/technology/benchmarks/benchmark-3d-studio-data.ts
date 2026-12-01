@@ -17,7 +17,7 @@ const STUDIO_3D_TOOLS: readonly BenchmarkToolProfile[] = [
     id: "toonstudio",
     name: "ToonStudio",
     shortName: "ToonStudio",
-    role: t("웹툰 2D 캔버스 직결 브라우저 3D 배경·VRM·선화/천 엔진", "Browser 3D stage, VRM, HLR lineart & cloth engine linked to 2D canvas"),
+    role: t("웹툰 2D 캔버스 직결 브라우저 3D 배경, VRM, 선화/천 엔진", "Browser 3D stage, VRM, HLR lineart & cloth engine linked to 2D canvas"),
     pricing: t("베타 전 기능 ₩0 (무설치)", "KRW 0 beta (zero install)"),
     platform: t("WebGPU / WebGL2 / Wasm64 브라우저", "WebGPU / WebGL2 / Wasm64 browsers"),
     benchmarkTakeaway: t("Wasm64 대용량 로드, SKP 변환, HLR 벡터 선화, 3D↔2D 광원 동기화, PBD 천, 다이렉트 CAD·경량 스컬프, Rights BOM을 한곳에 통합", "Unifies Wasm64 intake, SKP conversion, HLR vector lineart, 3D-to-2D light sync, PBD cloth, direct CAD, lite sculpt and Rights BOM"),
@@ -51,7 +51,7 @@ const STUDIO_3D_TOOLS: readonly BenchmarkToolProfile[] = [
     pricing: t("개별 에셋 유료 구매 + ABler 뷰어", "Per-asset purchase + ABler companion"),
     platform: t("웹 마켓 · SketchUp/Blender/ABler 연동", "Web marketplace + SketchUp/Blender/ABler"),
     benchmarkTakeaway: t("구매한 `.skp`/`.glb` 배경의 라이선스 출처 영수증(Rights BOM)과 웹툰 6-패스 출력 흐름을 벤치마킹", "Benchmarked for commercial asset rights tracking (Rights BOM) and webtoon multi-pass background exports"),
-    honestStrength: t("국내 웹툰 장르(로판·현대·무협·학원)에 최적화된 수만 종 완성형 상업 3D 배경 카탈로그", "Tens of thousands of genre-ready Korean webtoon commercial 3D sets (romance fantasy, modern, murim)"),
+    honestStrength: t("국내 웹툰 장르(로판, 현대, 무협, 학원)에 맞춘 완성형 상업 3D 배경 수만 종의 카탈로그", "Tens of thousands of genre-ready Korean webtoon commercial 3D sets (romance fantasy, modern, murim)"),
   },
   {
     id: "csp3d",
@@ -101,7 +101,7 @@ const STUDIO_3D_TOOLS: readonly BenchmarkToolProfile[] = [
     pricing: t("무료 스타터 + Super/Team 구독", "Free Starter + Super/Team subscription"),
     platform: t("웹 브라우저 · 데스크톱 앱", "Web browser & desktop app"),
     benchmarkTakeaway: t("설치 없는 브라우저 3D 뷰포트 조작성과 실시간 재질/조명 피드백 경험을 벤치마킹", "Benchmarked for frictionless browser 3D viewport responsiveness and live material/lighting feedback"),
-    honestStrength: t("웹사이트 임베드용 인터랙티브 3D 이벤트·상태 머신·실시간 물리 퍼블리싱에 최적화", "Purpose-built for interactive web 3D embeds, UI state triggers and live web publishing"),
+    honestStrength: t("웹사이트 임베드용 인터랙티브 3D 이벤트·상태 머신·실시간 물리 퍼블리싱에 맞춤", "Purpose-built for interactive web 3D embeds, UI state triggers and live web publishing"),
   },
   {
     id: "tooning",
@@ -110,15 +110,15 @@ const STUDIO_3D_TOOLS: readonly BenchmarkToolProfile[] = [
     role: t("국내 웹툰·교육용 3D/2D 에셋 조합·AI 웹툰 제작 플랫폼", "Korean webtoon 3D/2D asset assembly & AI comic platform"),
     pricing: t("무료 제한 + 유료 월/연 구독", "Freemium + monthly/annual subscription"),
     platform: t("웹 브라우저", "Web browser"),
-    benchmarkTakeaway: t("브라우저에서 3D 배경·캐릭터·포즈를 빠르게 골라 컷으로 조합하는 저진입장벽 UX를 벤치마킹", "Benchmarked for low-friction browser assembly of 3D sets, characters and poses into comic panels"),
-    honestStrength: t("비전공자·학생도 즉시 컷을 완성하는 방대한 자체 2D/3D 캐릭터·배경·소품 리소스 라이브러리", "Huge turnkey library of ready-to-drop 2D/3D characters, props and backgrounds for fast comic creation"),
+    benchmarkTakeaway: t("브라우저에서 3D 배경, 캐릭터, 포즈를 빠르게 골라 컷으로 조합하는 저진입장벽 UX를 벤치마킹", "Benchmarked for low-friction browser assembly of 3D sets, characters and poses into comic panels"),
+    honestStrength: t("비전공자·학생도 즉시 컷을 완성하는 방대한 자체 2D/3D 캐릭터, 배경, 소품 리소스 라이브러리", "Huge turnkey library of ready-to-drop 2D/3D characters, props and backgrounds for fast comic creation"),
   },
 ];
 
 export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
   id: "3d-studio",
   path: "/about/technology/benchmarks/3d-studio",
-  shortLabel: t("3D·CAD·조형", "3D & CAD"),
+  shortLabel: t("3D, CAD, 조형", "3D & CAD"),
   eyebrow: `GRANULAR BENCHMARK · 3D STUDIO & CAD · ${BENCHMARK_SNAPSHOT_DATE}`,
   title: t("3D 배경 · VRM · CAD · 조형 · 선화/천 정밀 벤치마크 (15종 × 10개 툴)", "3D Stage, VRM, CAD, Sculpt, HLR & Cloth Benchmark (15 Items × 10 Tools)"),
   subtitle: t(
@@ -132,9 +132,9 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
   snapshotDate: BENCHMARK_SNAPSHOT_DATE,
   tools: STUDIO_3D_TOOLS,
   subGroups: [
-    { id: "intake-camera", label: t("로드·배경·카메라", "Intake & Camera"), description: t("Wasm64 대용량 로드·SKP 변환·12종 웹툰 카메라·2D→3D/투시 동기화", "Wasm64 large intake, SKP conversion, 12 camera angles & perspective sync") },
-    { id: "line-light-cloth", label: t("선화·광원·천 물리", "HLR, Light & Cloth"), description: t("3D→벡터 HLR 선화·3D↔2D 광원/림라이트 동기화·PBD 천 주름", "3D-to-vector HLR lineart, 3D-to-2D light sync & PBD cloth drape") },
-    { id: "cad-sculpt-web3d", label: t("CAD·조형·웹 3D", "CAD, Sculpt & Web 3D"), description: t("Shapr3D식 다이렉트 CAD·경량 스컬프·6-패스 툰 웹 3D·배경 키트배시", "Direct CAD gestures, lite sculpt, 6-pass toon web 3D & set kitbash") },
+    { id: "intake-camera", label: t("로드, 배경, 카메라", "Intake & Camera"), description: t("Wasm64 대용량 로드·SKP 변환·12종 웹툰 카메라·2D→3D/투시 동기화", "Wasm64 large intake, SKP conversion, 12 camera angles & perspective sync") },
+    { id: "line-light-cloth", label: t("선화, 광원, 천 물리", "HLR, Light & Cloth"), description: t("3D→벡터 HLR 선화·3D↔2D 광원/림라이트 동기화·PBD 천 주름", "3D-to-vector HLR lineart, 3D-to-2D light sync & PBD cloth drape") },
+    { id: "cad-sculpt-web3d", label: t("CAD, 조형, 웹 3D", "CAD, Sculpt & Web 3D"), description: t("Shapr3D식 다이렉트 CAD·경량 스컬프·6-패스 툰 웹 3D·배경 키트배시", "Direct CAD gestures, lite sculpt, 6-pass toon web 3D & set kitbash") },
     { id: "character-rights", label: t("VRM·손 스탬프·권리", "VRM, Hands & Rights"), description: t("VRM 전신 IK·턴어라운드/24종 손 스탬프·Rights BOM·2D 캔버스 직결", "VRM full-body IK, turnaround/24 hand stamps, Rights BOM & 2D round-trip") },
   ],
   rows: [
@@ -222,7 +222,7 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
       metricTag: t("2400K~10000K · 3단 맵 · 역광 림", "2400K–10000K · 3-stop map · rimlight"),
       toonstudioMaturity: "current",
       benchmarkOrigin: t("3D 배경과 2D 캐릭터의 빛·색감이 따로 노는 웹툰 고질병을 풀기 위해 3D 키 라이트→2D 그라디언트/림라이트 브리지를 독자 구현", "Solves mismatched 3D-set vs 2D-character lighting by bridging 3D sun azimuth/Kelvin straight to 2D rimlight & grading"),
-      evidenceSummary: t("3D 씬의 방위각·고도각·색온도(2400K~10000K)를 2D 3단계 그라디언트 맵·역광 림라이트·그림자 방향 패치로 자동 동기화합니다.", "Converts 3D light angles and Kelvin temperature into 2D gradient maps, rimlight vectors and shadow casts automatically."),
+      evidenceSummary: t("3D 씬의 방위각, 고도각, 색온도(2400K~10000K)를 2D 3단계 그라디언트 맵·역광 림라이트·그림자 방향 패치로 자동 동기화합니다.", "Converts 3D light angles and Kelvin temperature into 2D gradient maps, rimlight vectors and shadow casts automatically."),
       evidencePaths: [
         "apps/web/src/domains/creator/bg3d/studio-bg3d-2d-character-light-sync.ts",
         "apps/web/src/domains/creator/bg3d/StudioBg3dCharacterLightSyncCard.tsx",
@@ -256,7 +256,7 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
       ],
       honestLimit: t("패션 재단 패턴 봉제(Marvelous Designer)나 수십만 정점 다층 드레스 자기충돌 시뮬은 Blender/전문 의상 툴이 앞섭니다.", "High-density multi-layer dress self-collision and sewing patterns remain stronger in Blender and Marvelous Designer."),
       cells: {
-        toonstudio: c("full", "XPBD 주름·바람·VRM 캡슐 충돌 내장", "Built-in XPBD drape, wind & VRM colliders"),
+        toonstudio: c("full", "XPBD 주름, 바람, VRM 캡슐 충돌 내장", "Built-in XPBD drape, wind & VRM colliders"),
         blender: c("full", "프로덕션 천 시뮬레이션·봉제 최강", "Production-grade cloth physics & sewing"),
         sketchup: c("plugin", "ClothWorks 유료 플러그인 필요", "Requires paid ClothWorks extension"),
         acon3d: c("none", "정적 배경·소품 중심(실시간 천 물리 없음)", "Static props; no live cloth solver"),
@@ -272,10 +272,10 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
       id: "camera-angles-12",
       subGroupId: "intake-camera",
       title: t("웹툰 시그니처 카메라 앵글 12종 + 컷 북마크", "12 Signature Webtoon Camera Angles & Cut Bookmarks"),
-      metricTag: t("FOV·피치·요·더치틸트 · 원클릭", "FOV/pitch/yaw/Dutch tilt · 1-click"),
+      metricTag: t("FOV, 피치, 요, 더치틸트 · 원클릭", "FOV/pitch/yaw/Dutch tilt · 1-click"),
       toonstudioMaturity: "current",
-      benchmarkOrigin: t("웹툰 연출 빈출 12구도(하이/로우 앵글·OTS·더치틸트·버즈아이·역광 실루엣 등)를 원클릭 프리셋과 북마크로 표준화", "Standardized 12 staple webtoon framing presets (low/high angle, OTS, Dutch tilt, bird's-eye) plus cut bookmarks"),
-      evidenceSummary: t("12종 시그니처 웹툰 카메라 프리셋이 FOV·피치·요·롤(더치틸트)을 즉시 계산하고 현재 뷰를 컷 북마크로 저장합니다.", "12 signature presets compute exact FOV/pitch/yaw/Dutch-roll transforms and save custom per-cut bookmarks locally."),
+      benchmarkOrigin: t("웹툰 연출 빈출 12구도(하이/로우 앵글, OTS, 더치틸트, 버즈아이, 역광 실루엣 등)를 원클릭 프리셋과 북마크로 표준화", "Standardized 12 staple webtoon framing presets (low/high angle, OTS, Dutch tilt, bird's-eye) plus cut bookmarks"),
+      evidenceSummary: t("12종 시그니처 웹툰 카메라 프리셋이 FOV, 피치, 요, 롤(더치틸트)을 즉시 계산하고 현재 뷰를 컷 북마크로 저장합니다.", "12 signature presets compute exact FOV/pitch/yaw/Dutch-roll transforms and save custom per-cut bookmarks locally."),
       evidencePaths: ["apps/web/src/domains/creator/camera-angles-pro/webtoon-camera-angles.ts"],
       honestLimit: t("물리 카메라 렌즈 왜곡·아나모픽 플레어 시뮬레이션 깊이는 Blender 물리 카메라 애드온이 더 세밀합니다.", "Deep optical lens distortion and cinema camera rigs remain richer in Blender camera add-ons."),
       cells: {
@@ -323,7 +323,7 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
       title: t("브라우저 3D 조형 · 8종 스컬프 브러시", "Browser 3D Sculpting (8 Sculpt Brushes)"),
       metricTag: t("경량 복셀-라이트 · 한계 명시", "Lightweight voxel-lite · candid scope"),
       toonstudioMaturity: "in-progress",
-      benchmarkOrigin: t("Nomad Sculpt·Blender Sculpt의 기본 조형(grab·smooth·inflate·clay·crease·flatten·scrape·snakeHook)을 배경 소품·실루엣 수정용으로 경량 내재화", "Integrated 8 core sculpt brushes inspired by Nomad & Blender for fast prop and silhouette tweaks in-browser"),
+      benchmarkOrigin: t("Nomad Sculpt·Blender Sculpt의 기본 조형(grab, smooth, inflate, clay, crease, flatten, scrape, snakeHook)을 배경 소품·실루엣 수정용으로 경량 내재화", "Integrated 8 core sculpt brushes inspired by Nomad & Blender for fast prop and silhouette tweaks in-browser"),
       evidenceSummary: t("8종 스컬프 브러시와 대칭 조형 커널을 제공하되, 코드 주석 그대로 멀티레즈/다이나메시 GPU 코어가 아닌 경량 조형 범위임을 명확히 밝힙니다.", "Offers 8 sculpt brushes with symmetry while candidly noting its lightweight scope (not a multires/dynamesh GPU core)."),
       evidencePaths: [
         "apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-sculpt-kernel.ts",
@@ -332,7 +332,7 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
       honestLimit: t("수백만 폴리곤 유기체 캐릭터 조형, 다이나믹 토폴로지, 멀티레즈 디테일은 Nomad Sculpt와 Blender가 압도적으로 우위입니다.", "Multi-million-poly organic sculpting, dynamic topology and multires detail strongly favor Nomad Sculpt and Blender."),
       cells: {
         toonstudio: c("partial", "8종 경량 스컬프(멀티레즈/다이나메시 미지원)", "8 lite sculpt brushes; no multires/dynamesh"),
-        blender: c("full", "멀티레즈·Dyntopo·복셀 리메시 프로덕션급", "Production multires, Dyntopo & voxel remesh"),
+        blender: c("full", "멀티레즈, Dyntopo, 복셀 리메시 프로덕션급", "Production multires, Dyntopo & voxel remesh"),
         sketchup: c("none", "건축 폴리곤 전용(유기체 스컬핑 없음)", "Architectural polygons; no organic sculpt"),
         acon3d: c("none", "스컬핑 미지원", "No sculpting"),
         csp3d: c("none", "3D 메시 스컬핑 미지원", "No 3D mesh sculpting"),
@@ -383,12 +383,12 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
       ],
       honestLimit: t("극단적 만화 비례 슬라이더(DesignDoll)와 방대한 포즈 마켓(CSP Assets) 수량은 기존 전용 포저가 앞섭니다.", "DesignDoll's exaggerated proportion sliders and CSP's massive pose asset store still lead in breadth."),
       cells: {
-        toonstudio: c("full", "VRM 전신 IK·표정·배경 동시 배치", "VRM full-body IK, expressions & set staging"),
+        toonstudio: c("full", "VRM 전신 IK, 표정, 배경 동시 배치", "VRM full-body IK, expressions & set staging"),
         blender: c("plugin", "VRM Add-on 설치 시 풀 리깅/애니메이션", "Full rigging via VRM community add-on"),
         sketchup: c("none", "VRM 인체 리깅/IK 미지원", "No VRM character rigging or IK"),
         acon3d: c("partial", "일부 3D 인체 에셋(VRM IK 포저 아님)", "Selected static/pose assets; not VRM IK"),
         csp3d: c("full", "VRM 임포트·데생인형 IK·포즈 풍부", "VRM import, 3D drawing figures & poses"),
-        designdoll: c("full", "인체 IK·체형·극단 원근 포징 최강", "Top-tier body IK & stylized perspective"),
+        designdoll: c("full", "인체 IK, 체형, 극단 원근 포징 최강", "Top-tier body IK & stylized perspective"),
         shapr3d: c("none", "VRM 캐릭터 포징 미지원", "No VRM character posing"),
         nomad: c("none", "리깅·IK 포저 미지원", "No IK character rigging"),
         spline: c("partial", "본/애니메이션 임포트(VRM 포저 특화 아님)", "Rig import; not a dedicated VRM poser"),
@@ -402,7 +402,7 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
       metricTag: t("정/측/후면 시트 · 24종 관절 SVG", "Front/side/back sheet · 24 articulated SVGs"),
       toonstudioMaturity: "current",
       benchmarkOrigin: t("웹툰 작화에서 가장 시간이 오래 걸리는 캐릭터 비례 통일과 손 작화를 턴어라운드 설계기 + 24종 손 밑그림 스탬프로 단축", "Speeds up character consistency and difficult hand angles with a turnaround builder and 24 articulated hand stamps"),
-      evidenceSummary: t("정면·반측·측면·후면 턴어라운드 계획기와 소품 보조선(펜·검·컵·스마트폰 등) 포함 24종 손 포즈 SVG 카탈로그를 내장했습니다.", "Ships a turnaround sheet planner plus 24 articulated wireframe hand pose SVG stamps with prop guides."),
+      evidenceSummary: t("정면, 반측, 측면, 후면 턴어라운드 계획기와 소품 보조선(펜, 검, 컵, 스마트폰 등) 포함 24종 손 포즈 SVG 카탈로그를 내장했습니다.", "Ships a turnaround sheet planner plus 24 articulated wireframe hand pose SVG stamps with prop guides."),
       evidencePaths: [
         "apps/web/src/domains/creator/character-shaper/character-shaper-turnaround-plan.ts",
         "apps/web/src/domains/creator/reference-stamps/hand-pose-stamps-catalog.ts",
@@ -477,7 +477,7 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
       id: "rights-bom-3d-audit",
       subGroupId: "character-rights",
       title: t("Rights BOM 3D 에셋 상업 라이선스 감사 & 영수증", "Fail-Closed Rights BOM 3D License Audit"),
-      metricTag: t("비상업·만료·출처 누락 자동 차단", "Blocks non-commercial/expired/missing credit"),
+      metricTag: t("비상업, 만료, 출처 누락 자동 차단", "Blocks non-commercial/expired/missing credit"),
       toonstudioMaturity: "current",
       benchmarkOrigin: t("연재 후 배경 3D·폰트 라이선스 분쟁을 원천 차단하기 위해 3D 임포트 시점부터 출하 전까지 권리 영수증을 자동 추적", "Tracks commercial rights receipts from 3D asset import through final episode export to prevent licensing disputes"),
       evidenceSummary: t("비상업(`non-commercial`), 제한(`restricted`), 미확인(`unknown`), 출처 누락, 만료 에셋이 1건이라도 있으면 상업 납품을 Fail-Closed 차단합니다.", "Fail-closed validator blocks commercial delivery if any font, brush, 3D background or audio asset lacks clearance."),
@@ -506,7 +506,7 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
       metricTag: t("앱 전환 0 · 선화/음영/배경 분리", "Zero app switching · multi-pass layers"),
       toonstudioMaturity: "current",
       benchmarkOrigin: t("Blender/SketchUp 캡처→파일 저장→2D 툴 임포트의 반복 왕복을 없애고 6-패스 결과를 현재 컷 레이어에 즉시 삽입", "Eliminates repeated export/import loops by injecting multi-pass 3D renders straight into live 2D webtoon panels"),
-      evidenceSummary: t("캡처 브리지와 멀티패스 PSD 프리뷰가 선화·음영·원본 패스를 분리해 2D 캔버스나 외부 PSD로 즉시 전달합니다.", "Capture bridge and multi-pass PSD preview split lineart, shading and color passes for 2D panels or PSD export."),
+      evidenceSummary: t("캡처 브리지와 멀티패스 PSD 프리뷰가 선화, 음영, 원본 패스를 분리해 2D 캔버스나 외부 PSD로 즉시 전달합니다.", "Capture bridge and multi-pass PSD preview split lineart, shading and color passes for 2D panels or PSD export."),
       evidencePaths: [
         "apps/web/src/domains/creator/bg3d/StudioBg3dCaptureBridge.tsx",
         "apps/web/src/domains/creator/bg3d/StudioBg3dMultiPassPsdPreview.tsx",
@@ -553,7 +553,7 @@ export const BENCHMARK_3D_STUDIO_DATASET: BenchmarkDataset = {
       competitorName: "Spline & Tooning Plus",
       area: t("웹 인터랙티브 3D 퍼블리싱 & 턴키 웹툰 에셋 볼륨", "Interactive web 3D publishing & turnkey comic assets"),
       competitorEdge: t("Spline은 웹사이트 인터랙티브 3D 임베드에서, Tooning Plus는 초보자도 5분 만에 컷을 조합하는 방대한 자체 에셋에서 강합니다.", "Spline excels at interactive web embeds, while Tooning Plus excels at huge turnkey comic asset libraries for beginners."),
-      toonstudioPosition: t("직접 그리는 작가와 팀을 위해 3D 배경·VRM·HLR 벡터 선화·프로 브러시·분업 OS를 끝까지 한 흐름으로 묶었습니다.", "Built for hands-on creators and studios who want 3D sets, VRM, HLR vector ink, pro brushes and Division OS unified."),
+      toonstudioPosition: t("직접 그리는 작가와 팀을 위해 3D 배경, VRM, HLR 벡터 선화·프로 브러시·분업 OS를 끝까지 한 흐름으로 묶었습니다.", "Built for hands-on creators and studios who want 3D sets, VRM, HLR vector ink, pro brushes and Division OS unified."),
     },
   ],
 };

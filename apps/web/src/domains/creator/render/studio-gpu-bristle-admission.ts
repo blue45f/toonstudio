@@ -77,16 +77,16 @@ export interface StudioGpuBristleAdmissionVerdict {
 const REASON_MESSAGES_KO: Readonly<
   Record<StudioGpuBristleAdmissionReason, string>
 > = Object.freeze({
-  "paper-grain-flat": "종이 결이 사라져 GPU 강모 레인을 쓰지 않습니다.",
-  "probe-stroke-too-faint": "시험 획이 너무 흐려 GPU 강모 레인을 쓰지 않습니다.",
-  "untouched-region-contaminated": "획 바깥이 번져 GPU 강모 레인을 쓰지 않습니다.",
-  "untouched-region-darkened": "빈 영역이 어두워져 GPU 강모 레인을 쓰지 않습니다.",
-  "impasto-relief-flat": "임파스토 요철이 평평해 GPU 강모 레인을 쓰지 않습니다.",
-  "probe-statistics-invalid": "GPU 강모 레인 검증값을 읽지 못했습니다.",
+  "paper-grain-flat": "종이 결이 사라져 GPU 강모 레인을 쓰지 않아요.",
+  "probe-stroke-too-faint": "시험 획이 너무 흐려 GPU 강모 레인을 쓰지 않아요.",
+  "untouched-region-contaminated": "획 바깥이 번져 GPU 강모 레인을 쓰지 않아요.",
+  "untouched-region-darkened": "빈 영역이 어두워져 GPU 강모 레인을 쓰지 않아요.",
+  "impasto-relief-flat": "임파스토 요철이 평평해 GPU 강모 레인을 쓰지 않아요.",
+  "probe-statistics-invalid": "GPU 강모 레인 검증값을 읽지 못했어요.",
 });
 
 const UNAVAILABLE_SUFFIX_KO =
-  " 현재 획을 다른 엔진으로 자동 전환하지 않습니다. 다음 획에서 다른 엔진을 명시적으로 선택해 주세요.";
+  " 현재 획을 다른 엔진으로 자동 전환하지 않아요. 다음 획에서 다른 엔진을 명시적으로 선택해 주세요.";
 
 function finite(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
@@ -167,9 +167,9 @@ export interface StudioGpuBristleSurfaceVerdict {
 const SURFACE_MESSAGES_KO: Readonly<
   Record<StudioGpuBristleSurfaceRejection, string>
 > = Object.freeze({
-  "surface-too-small": "획 영역이 너무 작아 GPU 강모 레인을 쓰지 않습니다.",
-  "surface-too-large": "캔버스가 너무 커서 GPU 강모 레인을 쓸 수 없습니다.",
-  "surface-invalid": "획 영역을 계산하지 못해 GPU 강모 레인을 쓰지 않습니다.",
+  "surface-too-small": "획 영역이 너무 작아 GPU 강모 레인을 쓰지 않아요.",
+  "surface-too-large": "캔버스가 너무 커서 GPU 강모 레인을 쓸 수 없어요.",
+  "surface-invalid": "획 영역을 계산하지 못해 GPU 강모 레인을 쓰지 않아요.",
 });
 
 /**

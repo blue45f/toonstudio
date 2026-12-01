@@ -46,12 +46,12 @@ describe("workspace usage screen (F-R1-B08-1)", () => {
     const projectsBar = screen.getByRole("progressbar", { name: "연결한 작품" });
     expect(projectsBar.getAttribute("aria-valuenow")).toBe("20");
     expect(screen.getByText("1 / 5 · 20%")).toBeTruthy();
-    expect(screen.getByText(/구성원 3명 · 대기 초대 0건/)).toBeTruthy();
+    expect(screen.getByText(/구성원 3명, 대기 초대 0건/)).toBeTruthy();
     expect(screen.getByText("3 / 10 · 30%")).toBeTruthy();
     expect(screen.getByText("1 / 2 · 50%")).toBeTruthy();
     // 정책 한도와 정직한 미측정 표기, 정책 식별자.
     expect(screen.getByText(/워크스페이스당 2GB · 소유자 전체 4GB/)).toBeTruthy();
-    expect(screen.getByText(/측정하지 않은 사용량을 0으로 표시하지 않습니다/)).toBeTruthy();
+    expect(screen.getByText(/측정하지 않은 사용량을 0으로 표시하지 않아요/)).toBeTruthy();
     expect(screen.getByText(/free-operations-v1\.1 · revision 3/)).toBeTruthy();
     expect(screen.getByText(/다음 초기화/)).toBeTruthy();
     // 전용 화면이므로 상세의 구성원 관리·초대 UI는 없어야 한다.
@@ -73,7 +73,7 @@ describe("workspace usage screen (F-R1-B08-1)", () => {
     mocks.detail.mockImplementation(() => new Promise((resolve) => { resolveDetail = resolve; }));
     render(<App path="/team/people/qa-team-ws-1/usage" />);
     await waitFor(() => expect(screen.getByTestId("workspace-usage-page-skeleton")).toBeTruthy());
-    expect(screen.getByRole("status").textContent).toContain("사용량을 불러오는 중입니다.");
+    expect(screen.getByRole("status").textContent).toContain("사용량을 불러오는 중이에요.");
     resolveDetail(detail);
     await screen.findByRole("heading", { name: "현재 사용량" });
     expect(screen.queryByTestId("workspace-usage-page-skeleton")).toBeNull();
@@ -84,7 +84,7 @@ describe("workspace usage screen (F-R1-B08-1)", () => {
     mocks.usage.mockRejectedValue(httpError(403));
     render(<App path="/team/people/qa-team-ws-1/usage" />);
     expect(await screen.findByRole("heading", { name: "사용량은 관리자만 확인할 수 있어요" })).toBeTruthy();
-    expect(screen.getByText(/현재 내 역할은 구성원입니다/)).toBeTruthy();
+    expect(screen.getByText(/지금은 구성원 역할이라 볼 수 없어요/)).toBeTruthy();
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -101,7 +101,7 @@ describe("workspace usage screen (F-R1-B08-1)", () => {
     mocks.usage.mockRejectedValueOnce(httpError(500)).mockResolvedValue(usage);
     render(<App path="/team/people/qa-team-ws-1/usage" />);
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("사용량을 불러오지 못했습니다.");
+    expect(alert.textContent).toContain("사용량을 불러오지 못했어요.");
     fireEvent.click(screen.getByRole("button", { name: "다시 시도" }));
     expect(await screen.findByRole("heading", { name: "현재 사용량" })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();

@@ -96,7 +96,7 @@ export function CharacterCanonicalPartsPanel({ workbench }: {
         <div className="mb-2 flex items-center gap-2 font-bold text-fg-2">
           <Boxes size={15} aria-hidden />Production Library
         </div>
-        {creatorSub2StatusText("studio.creatorSub2.status.character.partsPanel.libraryEmpty", "승인된 교체 파츠가 아직 없습니다. 품질 리포트, 라이선스, 원본 SHA-256, 리그/토폴로지 호환 조건을 모두 통과한 실제 메시만 이 라이브러리에 노출됩니다.")}
+        {creatorSub2StatusText("studio.creatorSub2.status.character.partsPanel.libraryEmpty", "승인된 교체 파츠가 아직 없어요. 품질 리포트, 라이선스, 원본 SHA-256, 리그/토폴로지 호환 조건을 모두 통과한 실제 메시만 이 라이브러리에 노출돼요.")}
       </div>
     );
   }
@@ -225,7 +225,7 @@ export function CharacterCanonicalPartsPanel({ workbench }: {
 
       {visibleOptions.length === 0 ? (
         <div className="rounded-xl border border-dashed border-line p-5 text-center text-[0.68rem] text-fg-3">
-          {creatorSub2StatusText("studio.creatorSub2.status.character.partsPanel.partsEmpty", "조건에 맞는 production part가 없습니다.")}
+          {creatorSub2StatusText("studio.creatorSub2.status.character.partsPanel.partsEmpty", "조건에 맞는 production part가 없어요.")}
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">

@@ -234,7 +234,7 @@ describe("psdImportResultMessage", () => {
       scale: 1,
       skipped: [],
     });
-    expect(msg).toBe("PSD 준비 완료 — 레이어 2개");
+    expect(msg).toBe("PSD 준비 완료: 레이어 2개");
   });
 
   it("알림이 있으면 건수를 이어붙인다", () => {
@@ -245,7 +245,7 @@ describe("psdImportResultMessage", () => {
       scale: 1,
       skipped: [{ code: "emptyBounds", params: { name: "a" } }, { code: "emptyBounds", params: { name: "b" } }],
     });
-    expect(msg).toBe("PSD 준비 완료 — 레이어 0개 · 알림 2건");
+    expect(msg).toBe("PSD 준비 완료: 레이어 0개 · 알림 2건");
   });
 });
 

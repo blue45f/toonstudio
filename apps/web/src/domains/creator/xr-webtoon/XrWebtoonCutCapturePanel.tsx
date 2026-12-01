@@ -103,7 +103,7 @@ export function XrWebtoonCutCapturePanel({
           </h2>
           <p style={xrSubtitleStyle}>
             {t(
-              "구도·화면비를 고르고 버튼 하나로 렌더합니다. 툰 셰이딩·윤곽선·스크린톤이 자동으로 입혀져요.",
+              "구도·화면비를 고르고 버튼 하나로 렌더해요. 툰 셰이딩, 윤곽선, 스크린톤이 자동으로 입혀져요.",
               "Pick a shot and aspect ratio, render with one button. Toon shading, outlines and screentone are applied automatically.",
             )}
           </p>
@@ -117,7 +117,7 @@ export function XrWebtoonCutCapturePanel({
               <span aria-hidden style={{ fontSize: 20 }}>🏙️</span>
               <span>
                 {t(
-                  "3D 장면이 아직 없어요. 배경 편집기에서 장면을 만들면 여기서 웹툰 컷으로 렌더할 수 있습니다.",
+                  "3D 장면이 아직 없어요. 배경 편집기에서 장면을 만들면 여기서 웹툰 컷으로 렌더할 수 있어요.",
                   "No 3D scene yet. Build a set in the background editor, then render it into webtoon cuts here.",
                 )}
               </span>

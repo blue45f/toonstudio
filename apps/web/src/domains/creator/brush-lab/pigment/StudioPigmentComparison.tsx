@@ -28,7 +28,7 @@ function OpticalLayerProbe({ pigment }: { readonly pigment: string }) {
   const [substrate, setSubstrate] = useState("#ffffff");
   const color = useMemo(() => simulatePigmentLayer(pigment, substrate, thickness), [pigment, substrate, thickness]);
   return <div className="mt-3 space-y-3 rounded-xl border border-line p-3">
-    <p className="text-xs leading-5 text-fg-2">두께·바탕색에 따른 반사·투과 실험입니다. 합성 스펙트럼과 S=1을 사용하며 실제 도료 단위가 아닙니다. 아래 설정은 브러시에 저장되지 않고 캔버스 아래색도 읽지 않습니다.</p>
+    <p className="text-xs leading-5 text-fg-2">두께·바탕색에 따른 반사·투과 실험이에요. 합성 스펙트럼과 S=1을 사용하며 실제 도료 단위가 아니에요. 아래 설정은 브러시에 저장되지 않고 캔버스 아래색도 읽지 않아요.</p>
     <label htmlFor={`${id}-thickness`} className="block text-xs font-bold text-fg">광학 두께 · {thickness.toFixed(2)}
       <input id={`${id}-thickness`} type="range" min="0" max="5" step="0.05" value={thickness}
         onChange={(event) => setThickness(event.currentTarget.valueAsNumber)} className="mt-2 min-h-9 w-full accent-accent" />
@@ -51,9 +51,9 @@ export function StudioPigmentComparison({ primary, secondary, node, secondaryAct
   })), [primary, secondary]);
   return <section aria-label="안료 혼색 비교" className="space-y-3 rounded-2xl border border-line bg-card/60 p-4">
     <h2 className="text-sm font-black text-fg">안료 혼색 비교</h2>
-    <p className="text-xs leading-5 text-fg-2">같은 두 색으로 모델별 결과를 비교합니다. 선택한 모델은 재료 브러시와 저장 영수증에 적용되며 기존에 저장한 획은 바꾸지 않습니다. 색이 다르다는 사실이 실제 물감과 더 정확히 일치한다는 뜻은 아닙니다.</p>
-    {node === "pigment-mixbox" ? <p role="note" className="text-xs leading-5 text-fg-2">이전 Mixbox 브러시는 자체 잠재 안료로 혼색하며 색 결과가 달라질 수 있습니다. 기존에 저장한 획은 바꾸지 않습니다.</p> : null}
-    {!secondaryActive ? <p role="note" className="text-xs text-fg-3">현재 획은 보조 색을 사용하지 않습니다. 혼색 효과는 안료 보충·수채·입자 등 두 색을 사용하는 재료 조합에서 확인하세요.</p> : null}
+    <p className="text-xs leading-5 text-fg-2">같은 두 색으로 모델별 결과를 비교해요. 선택한 모델은 재료 브러시와 저장 영수증에 적용되며 기존에 저장한 획은 바꾸지 않아요. 색이 다르다는 사실이 실제 물감과 더 정확히 일치한다는 뜻은 아니에요.</p>
+    {node === "pigment-mixbox" ? <p role="note" className="text-xs leading-5 text-fg-2">이전 Mixbox 브러시는 자체 잠재 안료로 혼색하며 색 결과가 달라질 수 있어요. 기존에 저장한 획은 바꾸지 않아요.</p> : null}
+    {!secondaryActive ? <p role="note" className="text-xs text-fg-3">현재 획은 보조 색을 사용하지 않아요. 혼색 효과는 안료 보충·수채·입자 등 두 색을 사용하는 재료 조합에서 확인하세요.</p> : null}
     <div className="grid gap-3 sm:grid-cols-2">
       {palettes.map((mode) => <div key={mode.id} className="rounded-xl border border-line p-3">
         <button type="button" aria-pressed={selectedNode === mode.node} onClick={() => onSelect(mode.node)}

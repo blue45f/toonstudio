@@ -180,7 +180,7 @@ export function StudioProceduralArtisticBrushController({
           result.message
             ?? (result.available
               ? "전용 GPU Worker를 사용할 수 있습니다."
-              : panelStatusText("studio.panelStatus.proceduralBrush.workerUnavailable", "전용 GPU Worker를 사용할 수 없습니다.")),
+              : panelStatusText("studio.panelStatus.proceduralBrush.workerUnavailable", "전용 GPU Worker를 사용할 수 없어요.")),
         );
       })
       .catch((probeError: unknown) => {
@@ -191,7 +191,7 @@ export function StudioProceduralArtisticBrushController({
         setCapabilityStatus("unavailable");
         const nextError = errorMessage(
           probeError,
-          panelStatusText("studio.panelStatus.proceduralBrush.renderCheckFailed", "렌더링 기능을 확인하지 못했습니다."),
+          panelStatusText("studio.panelStatus.proceduralBrush.renderCheckFailed", "렌더링 기능을 확인하지 못했어요."),
         );
         setCapabilityMessage(nextError);
         setError(nextError);
@@ -266,7 +266,7 @@ export function StudioProceduralArtisticBrushController({
         ) return;
         setError(errorMessage(
           generationError,
-          panelStatusText("studio.panelStatus.proceduralBrush.textureCreateFailed", "절차적 질감을 생성하지 못했습니다."),
+          panelStatusText("studio.panelStatus.proceduralBrush.textureCreateFailed", "절차적 질감을 생성하지 못했어요."),
         ));
       })
       .finally(() => {

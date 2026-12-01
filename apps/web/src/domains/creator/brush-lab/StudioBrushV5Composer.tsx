@@ -284,7 +284,7 @@ export function StudioBrushV5Composer({ scope }: { scope: string }) {
   const [draft, setDraft] = useState<BrushStudioV5Draft>(() => readDraft(draftKey));
   const [library, setLibrary] = useState<readonly StoredBrushStudioV5Program[]>(() => readLibrary());
   const [settleProgress, setSettleProgress] = useState(0.65);
-  const [message, setMessage] = useState("엔진과 물리를 선택하면 조합 충돌과 예상 비용을 즉시 진단합니다.");
+  const [message, setMessage] = useState("엔진과 물리를 선택하면 조합 충돌과 예상 비용을 즉시 진단해요.");
   const [importError, setImportError] = useState("");
   const [capabilities, setCapabilities] = useState<CapabilitySnapshot>(() => capabilitySnapshot());
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -341,11 +341,11 @@ export function StudioBrushV5Composer({ scope }: { scope: string }) {
     const next = [entry, ...library.filter((candidate) => candidate.id !== draft.id)].slice(0, 40);
     setLibrary(next);
     writeLibrary(next);
-    setMessage(`"${draft.name}" 브러시 프로그램을 내 라이브러리에 저장했습니다.`);
+    setMessage(`"${draft.name}" 브러시 프로그램을 내 라이브러리에 저장했어요.`);
   }
 
   function duplicateProgram() {
-    replace({ ...draft, id: makeId(), name: `${draft.name} 복사본`, seed: (draft.seed + 1) >>> 0 }, "새 ID로 복제했습니다.");
+    replace({ ...draft, id: makeId(), name: `${draft.name} 복사본`, seed: (draft.seed + 1) >>> 0 }, "새 ID로 복제했어요.");
   }
 
   function deleteProgram(id: string) {
@@ -359,10 +359,10 @@ export function StudioBrushV5Composer({ scope }: { scope: string }) {
     event.currentTarget.value = "";
     if (!file) return;
     try {
-      if (file.size > 2 * 1024 * 1024) throw new Error("브러시 파일은 2MiB 이하만 가져올 수 있습니다.");
-      replace(parseBrushStudioV5Draft(await file.text()), `"${file.name}"에서 브러시 프로그램을 가져왔습니다.`);
+      if (file.size > 2 * 1024 * 1024) throw new Error("브러시 파일은 2MiB 이하만 가져올 수 있어요.");
+      replace(parseBrushStudioV5Draft(await file.text()), `"${file.name}"에서 브러시 프로그램을 가져왔어요.`);
     } catch (reason) {
-      setImportError(reason instanceof Error ? reason.message : t("studio.brushCanvasStatus.brushLab.v5FileReadFailed", "브러시 파일을 읽지 못했습니다."));
+      setImportError(reason instanceof Error ? reason.message : t("studio.brushCanvasStatus.brushLab.v5FileReadFailed", "브러시 파일을 읽지 못했어요."));
     }
   }
 
@@ -373,11 +373,11 @@ export function StudioBrushV5Composer({ scope }: { scope: string }) {
           <div>
             <p className="text-[0.65rem] font-bold uppercase tracking-[0.18em] text-accent">Brush Studio</p>
             <h2 id="brush-v5-preview-heading" className="mt-1 text-xl font-black text-fg">{draft.name}</h2>
-            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-3">실제 엔진 선택 계획과 물성 조합을 저장하는 새 브러시 프로그램입니다. 아래 캔버스는 조합을 빠르게 비교하기 위한 결정적 미리보기이며, provider 런타임의 최종 픽셀은 Engine Compare에서 검증합니다.</p>
+            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-3">실제 엔진 선택 계획과 물성 조합을 저장하는 새 브러시 프로그램이에요. 아래 캔버스는 조합을 빠르게 비교하기 위한 결정적 미리보기이며, provider 런타임의 최종 픽셀은 Engine Compare에서 검증해요.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={BUTTON} onClick={() => replace(randomizeBrushStudioV5Draft(draft), "시드 기반으로 개성 있는 조합을 생성했습니다.")}>개성 랜덤 생성</button>
-            <button type="button" className={BUTTON} onClick={() => replace(optimizeBrushStudioV5Draft(draft), "동일 질감에서는 WebGPU를 우선하도록 실행 계획을 최적화했습니다.")}>성능 자동 최적화</button>
+            <button type="button" className={BUTTON} onClick={() => replace(randomizeBrushStudioV5Draft(draft), "시드 기반으로 개성 있는 조합을 생성했어요.")}>개성 랜덤 생성</button>
+            <button type="button" className={BUTTON} onClick={() => replace(optimizeBrushStudioV5Draft(draft), "동일 질감에서는 WebGPU를 우선하도록 실행 계획을 최적화했어요.")}>성능 자동 최적화</button>
           </div>
         </div>
 
@@ -411,10 +411,10 @@ export function StudioBrushV5Composer({ scope }: { scope: string }) {
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="min-w-0 space-y-4">
-          <SectionCard title="시그니처 레시피" description="서로 다른 엔진과 물리 시스템을 실제로 구분되는 조합으로 시작합니다." defaultOpen>
+          <SectionCard title="시그니처 레시피" description="서로 다른 엔진과 물리 시스템을 실제로 구분되는 조합으로 시작해요." defaultOpen>
             <div className="grid gap-2 md:grid-cols-2">
               {BRUSH_STUDIO_V5_RECIPES.map((recipe) => (
-                <button key={recipe.id} type="button" className={`rounded-xl border border-line bg-panel/45 p-3 text-left hover:border-accent/45 hover:bg-accent-soft/35 ${STUDIO_FOCUS_RING}`} onClick={() => replace(applyBrushStudioV5Recipe(draft, recipe.id), `"${recipe.name}" 레시피를 적용했습니다.`)}>
+                <button key={recipe.id} type="button" className={`rounded-xl border border-line bg-panel/45 p-3 text-left hover:border-accent/45 hover:bg-accent-soft/35 ${STUDIO_FOCUS_RING}`} onClick={() => replace(applyBrushStudioV5Recipe(draft, recipe.id), `"${recipe.name}" 레시피를 적용했어요.`)}>
                   <span className="text-sm font-bold text-fg">{recipe.name}</span>
                   <span className="mt-1 block text-xs leading-relaxed text-fg-3">{recipe.description}</span>
                 </button>
@@ -422,34 +422,34 @@ export function StudioBrushV5Composer({ scope }: { scope: string }) {
             </div>
           </SectionCard>
 
-          <SectionCard title="01 · 필기감" description="포인터를 따라오는 감각과 안정화 방식을 선택합니다." defaultOpen>
+          <SectionCard title="01 · 필기감" description="포인터를 따라오는 감각과 안정화 방식을 선택해요." defaultOpen>
             <ChoiceGrid options={BRUSH_STUDIO_V5_MOTIONS} value={draft.motionId} onChange={(motionId) => patch("motionId", motionId)} />
           </SectionCard>
-          <SectionCard title="02 · 주 스트로크 엔진" description="획의 캐리어와 기본 픽셀 권위를 선택합니다. 고유 질감이 없으면 Native WebGPU가 우선입니다." defaultOpen>
+          <SectionCard title="02 · 주 스트로크 엔진" description="획의 캐리어와 기본 픽셀 권위를 선택해요. 고유 질감이 없으면 Native WebGPU가 우선이에요." defaultOpen>
             <ChoiceGrid options={BRUSH_STUDIO_V5_STROKE_ENGINES} value={draft.strokeEngineId} onChange={(strokeEngineId) => patch("strokeEngineId", strokeEngineId)} />
           </SectionCard>
-          <SectionCard title="03 · 기하와 촉" description="획 토폴로지와 실제 접촉 자국을 독립적으로 조합합니다.">
+          <SectionCard title="03 · 기하와 촉" description="획 토폴로지와 실제 접촉 자국을 독립적으로 조합해요.">
             <h3 className="mb-2 text-xs font-bold text-fg-2">획 기하</h3>
             <ChoiceGrid options={BRUSH_STUDIO_V5_GEOMETRIES} value={draft.geometryId} onChange={(geometryId) => patch("geometryId", geometryId)} />
             <h3 className="mb-2 mt-5 text-xs font-bold text-fg-2">촉</h3>
             <ChoiceGrid options={BRUSH_STUDIO_V5_TIPS} value={draft.tipId} onChange={(tipId) => patch("tipId", tipId)} />
           </SectionCard>
-          <SectionCard title="04 · 표면과 재료" description="종이·캔버스·필름과 그 위에 쌓이는 매체를 선택합니다.">
+          <SectionCard title="04 · 표면과 재료" description="종이·캔버스·필름과 그 위에 쌓이는 매체를 선택해요.">
             <h3 className="mb-2 text-xs font-bold text-fg-2">표면</h3>
             <ChoiceGrid options={BRUSH_STUDIO_V5_SURFACES} value={draft.surfaceId} onChange={(surfaceId) => patch("surfaceId", surfaceId)} />
             <h3 className="mb-2 mt-5 text-xs font-bold text-fg-2">재료</h3>
             <ChoiceGrid options={BRUSH_STUDIO_V5_MATERIALS} value={draft.materialId} onChange={(materialId) => patch("materialId", materialId)} />
           </SectionCard>
-          <SectionCard title="05 · 안료 엔진" description="일반 색상부터 Spectral·Open K/S·Pigment LUT·Mixbox·Inkwash 광학 밀도까지 선택합니다.">
+          <SectionCard title="05 · 안료 엔진" description="일반 색상부터 Spectral·Open K/S·Pigment LUT·Mixbox·Inkwash 광학 밀도까지 선택해요.">
             <ChoiceGrid options={BRUSH_STUDIO_V5_PIGMENTS} value={draft.pigmentId} onChange={(pigmentId) => patch("pigmentId", pigmentId)} />
           </SectionCard>
-          <SectionCard title="06 · 물리 엔진" description="건식 접촉, 흡수, 유체, 드립, 강모, 스머지, reservoir, 입자, 반응 확산, 높이를 복수 선택합니다." defaultOpen>
+          <SectionCard title="06 · 물리 엔진" description="건식 접촉, 흡수, 유체, 드립, 강모, 스머지, reservoir, 입자, 반응 확산, 높이를 복수 선택해요." defaultOpen>
             <MultiChoiceGrid options={BRUSH_STUDIO_V5_PHYSICS} selected={draft.physicsIds} onToggle={(id: BrushStudioV5PhysicsId) => replace(toggleBrushStudioV5Physics(draft, id))} />
           </SectionCard>
-          <SectionCard title="07 · 패턴과 문양" description="반복 문법과 좌표계가 확실히 다른 패턴은 독립된 브러시 정체성으로 유지합니다.">
+          <SectionCard title="07 · 패턴과 문양" description="반복 문법과 좌표계가 확실히 다른 패턴은 독립된 브러시 정체성으로 유지해요.">
             <ChoiceGrid options={BRUSH_STUDIO_V5_PATTERNS} value={draft.patternId} onChange={(patternId) => patch("patternId", patternId)} />
           </SectionCard>
-          <SectionCard title="08 · 마감" description="물리 결과 위에 엣지, 광택, 릴리프, 발광, 그레인과 색분리를 복수 적용합니다.">
+          <SectionCard title="08 · 마감" description="물리 결과 위에 엣지, 광택, 릴리프, 발광, 그레인과 색분리를 복수 적용해요.">
             <MultiChoiceGrid options={BRUSH_STUDIO_V5_FINISHES} selected={draft.finishIds} onToggle={(id: BrushStudioV5FinishId) => replace(toggleBrushStudioV5Finish(draft, id))} />
           </SectionCard>
         </div>
@@ -499,7 +499,7 @@ export function StudioBrushV5Composer({ scope }: { scope: string }) {
               <ScoreCard label="개성" value={analysis.uniquenessScore} />
               <ScoreCard label="복잡도" value={analysis.complexityScore} />
             </div>
-            {analysis.issues.length ? <ul className="mt-3 space-y-2">{analysis.issues.map((issue) => <li key={issue.id} className={`rounded-xl border p-3 text-xs leading-relaxed ${issue.severity === "error" ? "border-warn/50 bg-warn/5 text-warn" : issue.severity === "warning" ? "border-line-strong bg-raised/55 text-fg-2" : "border-line bg-panel/45 text-fg-3"}`}><strong className="block text-fg">{issue.title}</strong>{issue.description}</li>)}</ul> : <p className="mt-3 rounded-xl border border-good/35 bg-good/5 p-3 text-xs font-semibold text-good">{t("studio.brushCanvasStatus.brushLab.v5NoBlockingIssues", "현재 조합에서 즉시 차단할 충돌이 없습니다.")}</p>}
+            {analysis.issues.length ? <ul className="mt-3 space-y-2">{analysis.issues.map((issue) => <li key={issue.id} className={`rounded-xl border p-3 text-xs leading-relaxed ${issue.severity === "error" ? "border-warn/50 bg-warn/5 text-warn" : issue.severity === "warning" ? "border-line-strong bg-raised/55 text-fg-2" : "border-line bg-panel/45 text-fg-3"}`}><strong className="block text-fg">{issue.title}</strong>{issue.description}</li>)}</ul> : <p className="mt-3 rounded-xl border border-good/35 bg-good/5 p-3 text-xs font-semibold text-good">{t("studio.brushCanvasStatus.brushLab.v5NoBlockingIssues", "현재 조합에서 즉시 차단할 충돌이 없어요.")}</p>}
           </section>
 
           <section className={CARD}>
@@ -509,14 +509,14 @@ export function StudioBrushV5Composer({ scope }: { scope: string }) {
 
           <section className={CARD}>
             <h2 className="text-base font-bold text-fg">저장·공유</h2>
-            <p className="mt-1 text-xs leading-relaxed text-fg-3">현재 브러시 프로그램은 브라우저 로컬 라이브러리와 독립 JSON에 저장됩니다.</p>
-            <div className="mt-3 grid gap-2"><button type="button" className={PRIMARY_BUTTON} disabled={!analysis.valid} onClick={saveToLibrary}>내 브러시에 저장</button><button type="button" className={BUTTON} onClick={duplicateProgram}>새 ID로 복제</button><button type="button" className={BUTTON} onClick={() => downloadJson(draft)}>JSON 내보내기</button><button type="button" className={BUTTON} onClick={() => importRef.current?.click()}>JSON 가져오기</button><button type="button" className={BUTTON} onClick={() => replace(createDefaultBrushStudioV5Draft(), "새 기본 브러시로 초기화했습니다.")}>새로 만들기</button></div>
+            <p className="mt-1 text-xs leading-relaxed text-fg-3">현재 브러시 프로그램은 브라우저 로컬 라이브러리와 독립 JSON에 저장돼요.</p>
+            <div className="mt-3 grid gap-2"><button type="button" className={PRIMARY_BUTTON} disabled={!analysis.valid} onClick={saveToLibrary}>내 브러시에 저장</button><button type="button" className={BUTTON} onClick={duplicateProgram}>새 ID로 복제</button><button type="button" className={BUTTON} onClick={() => downloadJson(draft)}>JSON 내보내기</button><button type="button" className={BUTTON} onClick={() => importRef.current?.click()}>JSON 가져오기</button><button type="button" className={BUTTON} onClick={() => replace(createDefaultBrushStudioV5Draft(), "새 기본 브러시로 초기화했어요.")}>새로 만들기</button></div>
             <input ref={importRef} type="file" accept="application/json,.json" className="sr-only" onChange={(event) => void importProgram(event)} />
             {importError ? <p role="alert" className="mt-2 text-xs text-warn">{importError}</p> : null}
             <p className="mt-3 rounded-xl border border-line bg-panel/45 p-3 text-xs leading-relaxed text-fg-3" aria-live="polite">{message}</p>
           </section>
 
-          {library.length ? <section className={CARD}><h2 className="text-base font-bold text-fg">내 브러시 · {library.length}</h2><ul className="mt-3 space-y-2">{library.map((entry) => <li key={entry.id} className="rounded-xl border border-line bg-panel/45 p-3"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><strong className="block truncate text-sm text-fg">{entry.name}</strong><span className="mt-0.5 block text-[0.62rem] text-fg-3">{new Date(entry.updatedAt).toLocaleString()}</span></div><button type="button" className={`min-h-9 rounded-lg border border-line px-2 text-xs text-fg-3 hover:text-warn ${STUDIO_FOCUS_RING}`} onClick={() => deleteProgram(entry.id)}>삭제</button></div><button type="button" className={`${BUTTON} mt-2 w-full`} onClick={() => replace(entry.program, `"${entry.name}"을 불러왔습니다.`)}>불러오기</button></li>)}</ul></section> : null}
+          {library.length ? <section className={CARD}><h2 className="text-base font-bold text-fg">내 브러시 · {library.length}</h2><ul className="mt-3 space-y-2">{library.map((entry) => <li key={entry.id} className="rounded-xl border border-line bg-panel/45 p-3"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><strong className="block truncate text-sm text-fg">{entry.name}</strong><span className="mt-0.5 block text-[0.62rem] text-fg-3">{new Date(entry.updatedAt).toLocaleString()}</span></div><button type="button" className={`min-h-9 rounded-lg border border-line px-2 text-xs text-fg-3 hover:text-warn ${STUDIO_FOCUS_RING}`} onClick={() => deleteProgram(entry.id)}>삭제</button></div><button type="button" className={`${BUTTON} mt-2 w-full`} onClick={() => replace(entry.program, `"${entry.name}"을 불러왔어요.`)}>불러오기</button></li>)}</ul></section> : null}
 
           <section className={CARD}>
             <h2 className="text-sm font-bold text-fg">현재 선택 요약</h2>

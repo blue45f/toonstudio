@@ -323,7 +323,7 @@ function EpisodeSynopsisSurface({
   );
   const metricsResource = useApiResource<CreatorAnalyticsResponse>(
     "/api/creator/analytics?period=30d",
-    r3c04StatusText("studio.r3c04Status.planning.storyPlanning.metricsLoadFailed", "회차 성과를 불러오지 못했습니다."),
+    r3c04StatusText("studio.r3c04Status.planning.storyPlanning.metricsLoadFailed", "회차 성과를 불러오지 못했어요."),
   );
   const episodeMetrics = resolveEpisodeMetricsLoad(metricsResource);
   const appearances = useMemo(() => deriveCharacterAppearancesFromPlans(planning?.plans ?? []), [planning]);
@@ -334,7 +334,7 @@ function EpisodeSynopsisSurface({
     const metricParts = [`기획 회차 ${planning?.plans.length ?? 0}화`, ...(bibleCharacters.length > 0 ? [`등장인물 ${bibleCharacters.length}명`] : []), ...(lore && lore.entries.length > 0 ? [`세계관 설정 ${lore.entries.length}건`] : [])];
     return {
       sourceTitle,
-      sourceSummaryKo: summaryParts.join(" ") || "현재 회차의 로그라인과 전환점을 바탕으로 5대 각도 장면 아이디어를 탐색합니다.",
+      sourceSummaryKo: summaryParts.join(" ") || "현재 회차의 로그라인과 전환점을 바탕으로 5대 각도 장면 아이디어를 탐색해요.",
       sourceMetricsSummaryKo: metricParts.join(" · "),
     };
   }, [planning, pickedEpisodeId, bibleCharacters.length, lore]);
@@ -347,7 +347,7 @@ function EpisodeSynopsisSurface({
       setSaveError(null);
       return true;
     } catch {
-      setSaveError(failureMessage ?? t("회차 기획을 저장하지 못해 원고를 열지 않았습니다. 입력은 유지됩니다. 저장 공간을 확인하고 다시 저장해 주세요.", "The episode plan could not be saved, so the manuscript was not opened. Your input is kept. Check device storage and save again."));
+      setSaveError(failureMessage ?? t("회차 기획을 저장하지 못해 원고를 열지 않았어요. 입력은 유지돼요. 저장 공간을 확인하고 다시 저장해 주세요.", "The episode plan could not be saved, so the manuscript was not opened. Your input is kept. Check device storage and save again."));
       return false;
     }
   };
@@ -356,11 +356,11 @@ function EpisodeSynopsisSurface({
   const readSeedTarget = (episodeId: string | undefined) =>
     safeLoad(() => readStudioProjectPlanning(window.localStorage, projectId)?.plans.find((plan) => plan.episodeId === episodeId));
   const refuseSeedChange = (): false => {
-    setSaveError(t("초안을 만든 회차가 바뀌었거나 사라졌습니다. 회차를 확인해 주세요.", "The episode for this draft changed or is unavailable. Check the episode."));
+    setSaveError(t("초안을 만든 회차가 바뀌었거나 사라졌어요. 회차를 확인해 주세요.", "The episode for this draft changed or is unavailable. Check the episode."));
     return false;
   };
   const saveSeedPlan = (plan: EpisodePlanWithSynopsis) => handleSavePlan(plan, t(
-    "씨앗 변경을 저장하지 못했습니다. 저장 공간을 확인한 뒤 다시 시도해 주세요.",
+    "씨앗 변경을 저장하지 못했어요. 저장 공간을 확인한 뒤 다시 시도해 주세요.",
     "Story seed changes could not be saved. Check device storage and try again.",
   ));
   const handleApplySeed = (patch: StorySeedPlanPatch, draft: StorySeedDraft, episodeId?: string, revision?: number) => {
@@ -631,7 +631,7 @@ function RelationsSurface({
         <section aria-label={t("설정 관계도 시작 안내", "Start lore relationship graph")} className="rounded-xl border border-line bg-panel p-5">
           <h2 className="text-base font-semibold text-fg [word-break:keep-all]">{t("설정 관계도", "Lore relationship graph")}</h2>
           <p className="mt-2 text-sm leading-6 text-fg-2 [word-break:keep-all]">
-            {t("세계관 설정을 추가하고 이어지는 설정·캐릭터를 연결하면 이곳에 관계도가 자동으로 그려집니다.", "Add world lore entries and link related settings or characters to render the relationship graph here.")}
+            {t("세계관 설정을 추가하고 이어지는 설정·캐릭터를 연결하면 이곳에 관계도가 자동으로 그려져요.", "Add world lore entries and link related settings or characters to render the relationship graph here.")}
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" onClick={handleSeedExampleLore} className="inline-flex min-h-11 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-on-accent transition-colors duration-150 hover:bg-accent/90 motion-reduce:transition-none [word-break:keep-all] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">

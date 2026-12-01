@@ -15,7 +15,7 @@ describe("가상공간 앱 스토어 UI", () => {
     expect(screen.getByText("포즈 챌린지")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: /작화 퀴즈/ }));
-    expect(screen.getByText("작화 기초 객관식 퀴즈를 출제하고 바로 채점합니다.")).toBeTruthy();
+    expect(screen.getByText("작화 기초 객관식 퀴즈를 출제하고 바로 채점해요.")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "설치" }));
     expect(onInstalledChange).toHaveBeenCalledWith(["drawing-quiz"]);

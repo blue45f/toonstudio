@@ -97,7 +97,7 @@ export function StudioEmotionStagingSuggestionPanel(
       {!result ? (
         <p className="text-sm text-fg-3">
           대사 한 줄을 입력하면 감정을 읽어 표정 프리셋과 포즈를 한 번에 골라
-          드려요. 추천마다 이유가 함께 표시됩니다.
+          드려요. 추천마다 이유가 함께 표시돼요.
         </p>
       ) : (
         <div className="flex flex-col gap-3">

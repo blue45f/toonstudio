@@ -155,7 +155,7 @@ describe("AiAssistLauncher", () => {
       expect(items.map((item) => item.getAttribute("data-ai-assist"))).toEqual(["art-director", "command-helper", "localize", "alt-text", null]);
       expect(within(items[0] as HTMLElement).getByText("AI 아트 디렉터")).toBeTruthy();
       expect(within(items[0] as HTMLElement).getByText("이미지 필요")).toBeTruthy();
-      expect(within(items[0] as HTMLElement).getByText(/읽는 순서·말풍선·가독성을 위치와 함께/)).toBeTruthy();
+      expect(within(items[0] as HTMLElement).getByText(/읽는 순서, 말풍선, 가독성을 위치와 함께/)).toBeTruthy();
       expect(within(items[1] as HTMLElement).getByText("확인 후 실행")).toBeTruthy();
       expect(within(items[2] as HTMLElement).getByText("AI 번역 도우미")).toBeTruthy();
       expect(within(items[2] as HTMLElement).getByText("대사 입력")).toBeTruthy();

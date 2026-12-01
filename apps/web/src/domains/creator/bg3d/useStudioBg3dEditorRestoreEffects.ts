@@ -480,7 +480,7 @@ export function useStudioBg3dEditorRestoreEffects(h: Record<string, any>) {
           setPrimitives([]);
           setCustomModels([]);
           setSceneBaseDocument(DEFAULT_STUDIO_BG3D_SCENE_DOCUMENT);
-          setSceneRecoveryError("3D 장면 원본이 손상되어 안전하게 복원할 수 없습니다. 기존 PNG는 그대로 유지됩니다.");
+          setSceneRecoveryError("3D 장면 원본이 손상되어 안전하게 복원할 수 없어요. 기존 PNG는 그대로 유지돼요.");
           setIsRestoringScene(false);
         }
         return;
@@ -576,7 +576,7 @@ export function useStudioBg3dEditorRestoreEffects(h: Record<string, any>) {
           hydrated.omittedDiagnosticCount > 0 ||
           hydrated.counts.droppedCustomModels > 0;
         if (restoreFailed) {
-          setSceneRecoveryError("일부 3D 모델의 원본 또는 무결성을 확인하지 못했습니다. 기존 PNG를 보존하기 위해 업데이트를 막았습니다.");
+          setSceneRecoveryError("일부 3D 모델의 원본 또는 무결성을 확인하지 못했어요. 기존 PNG를 보존하기 위해 업데이트를 막았어요.");
         } else if (isCurrent()) restoredSourceRef.current.complete(attempt);
         setRefTick((n: number) => n + 1);
         setIsRestoringScene(false);
@@ -640,7 +640,7 @@ export function useStudioBg3dEditorRestoreEffects(h: Record<string, any>) {
           }
         }
         if (isCurrent() && recoveryFailed) {
-          setSceneRecoveryError("이전 3D 배경의 모델 원본을 모두 검증하지 못했습니다. 기존 PNG를 보존하기 위해 업데이트를 막았습니다.");
+          setSceneRecoveryError("이전 3D 배경의 모델 원본을 모두 검증하지 못했어요. 기존 PNG를 보존하기 위해 업데이트를 막았어요.");
         }
       }
       if (!isCurrent()) return;

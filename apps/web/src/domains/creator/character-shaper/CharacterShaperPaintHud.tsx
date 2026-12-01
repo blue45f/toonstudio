@@ -129,10 +129,10 @@ export function CharacterShaperPaintHud({ h, onExit, compact = false }: Characte
   useEffect(() => pushCharacterShaperKeyLayer((event) => keyHandlerRef.current(event), window), []);
 
   const tools: readonly { readonly id: PaintTool; readonly label: string; readonly icon: typeof Brush; readonly hint: string }[] = [
-    { id: "brush", label: "브러시", icon: Brush, hint: "모델 표면을 따라 직접 그립니다" },
-    { id: "eraser", label: "지우개", icon: Eraser, hint: "칠한 자리를 원래 텍스처로 되돌립니다" },
-    { id: "eyedropper", label: "스포이드", icon: Pipette, hint: "표면 색을 집어 옵니다 (Alt+클릭)" },
-    { id: "fill", label: "채우기", icon: PaintBucket, hint: "이어진 같은 색 영역을 한 번에 채웁니다" },
+    { id: "brush", label: "브러시", icon: Brush, hint: "모델 표면을 따라 직접 그려요" },
+    { id: "eraser", label: "지우개", icon: Eraser, hint: "칠한 자리를 원래 텍스처로 되돌려요" },
+    { id: "eyedropper", label: "스포이드", icon: Pipette, hint: "표면 색을 집어 와요 (Alt+클릭)" },
+    { id: "fill", label: "채우기", icon: PaintBucket, hint: "이어진 같은 색 영역을 한 번에 채워요" },
   ];
 
   return (
@@ -299,7 +299,7 @@ export function CharacterShaperPaintHud({ h, onExit, compact = false }: Characte
             <button
               type="button"
               aria-label={resetArmed ? "이 표면의 드로잉 전부 지우기 확인" : "이 표면의 드로잉 전부 지우기"}
-              title={resetArmed ? "한 번 더 누르면 이 표면의 드로잉이 모두 지워집니다" : "이 표면의 드로잉을 원본 텍스처로 되돌립니다"}
+              title={resetArmed ? "한 번 더 누르면 이 표면의 드로잉이 모두 지워져요" : "이 표면의 드로잉을 원본 텍스처로 되돌려요"}
               disabled={disabled}
               onClick={() => {
                 if (!resetArmed) {
@@ -360,10 +360,10 @@ export function CharacterShaperPaintHud({ h, onExit, compact = false }: Characte
         )}
       >
         {disabledReason
-          || (resetArmed ? "한 번 더 누르면 이 표면의 드로잉이 모두 지워집니다." : "")
+          || (resetArmed ? "한 번 더 누르면 이 표면의 드로잉이 모두 지워져요." : "")
           || (compact && h.viewportCameraInteractionLocked ? `${t("studio.character.paint.cameraLocked", "회전 잠금 · 모델 표면을 드래그해 그리세요.")} ${status}`.trim() : "")
           || status
-          || "뷰포트에서 칠할 표면을 누른 뒤 드래그하세요. [ ] 로 굵기를 바꿉니다."}
+          || "뷰포트에서 칠할 표면을 누른 뒤 드래그하세요. [ ] 로 굵기를 바꿔요."}
       </p>
     </div>
   );

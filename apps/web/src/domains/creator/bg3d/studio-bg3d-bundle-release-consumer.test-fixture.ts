@@ -11,7 +11,7 @@ export function consumerReleaseFixture(catalog: Record<string, unknown>) {
   const rows: unknown[] = Array.isArray(catalog.assets) ? catalog.assets : [];
   const assetBytes = rows.reduce<number>((sum, row) => {
     if (row === null || typeof row !== "object" || !("bytes" in row) || typeof row.bytes !== "number") {
-      throw new TypeError("회귀 catalog의 에셋 바이트가 필요합니다.");
+      throw new TypeError("회귀 catalog의 에셋 바이트가 필요해요.");
     }
     return sum + row.bytes;
   }, 0);

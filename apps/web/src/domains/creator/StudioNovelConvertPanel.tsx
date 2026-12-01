@@ -563,7 +563,7 @@ export function StudioNovelConvertPanel({
               </ul>
               {scene.cuts.length === 0 ? (
                 <p className="mt-2 rounded-lg border border-line bg-card px-3 py-2 text-xs text-fg-3">
-                  {panelStatusText("studio.panelStatus.novelConvert.sceneNoCuts", "이 장면에는 컷이 없어요. 작가실에 반영하면 빈 장면으로 들어갑니다.")}
+                  {panelStatusText("studio.panelStatus.novelConvert.sceneNoCuts", "이 장면에는 컷이 없어요. 작가실에 반영하면 빈 장면으로 들어가요.")}
                 </p>
               ) : null}
             </div>

@@ -36,7 +36,7 @@ export function useStudioColorSession(options: StudioColorSessionOptions) {
     if (options.disabled || resolveStudioColorCommit(existing, options.targetKey, options.value).status === "stale") {
       activeRef.current = false;
       replace(beginStudioColorSession(options.targetKey, options.value));
-      setMessage("편집 대상이 바뀌어 이전 색상 선택을 취소했습니다.");
+      setMessage("편집 대상이 바뀌어 이전 색상 선택을 취소했어요.");
       options.onInvalidated?.();
     }
   }, [options, replace]);
@@ -72,7 +72,7 @@ export function useStudioColorSession(options: StudioColorSessionOptions) {
     activeRef.current = false;
     if (current.disabled || result.status === "stale") {
       replace(beginStudioColorSession(current.targetKey, current.value));
-      setMessage("편집 대상이 바뀌어 색상을 적용하지 않았습니다.");
+      setMessage("편집 대상이 바뀌어 색상을 적용하지 않았어요.");
       current.onInvalidated?.();
       return false;
     }

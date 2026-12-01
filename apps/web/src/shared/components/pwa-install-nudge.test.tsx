@@ -71,7 +71,7 @@ describe("PwaInstallNudge", () => {
     expect(nudge.getAttribute("data-pwa-install-nudge")).toBe("true");
     expect(nudge.getAttribute("aria-describedby")).toBe("pwa-install-nudge-description");
     expect(screen.getByRole("button", { name: "설치" })).not.toBeNull();
-    expect(screen.getByText("홈 화면과 앱 목록에서 더 빠르게 창작을 시작할 수 있습니다.")).not.toBeNull();
+    expect(screen.getByText("홈 화면과 앱 목록에서 더 빠르게 창작을 시작할 수 있어요.")).not.toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "설치 안내 닫기" }));
     expect(nudge.isConnected).toBe(false);
     expect(sessionStorage.getItem(SESSION_KEY)).toBe("1");

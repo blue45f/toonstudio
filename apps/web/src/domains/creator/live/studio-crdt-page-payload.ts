@@ -117,14 +117,14 @@ function copyStudioAdvancedRulerDocument(
 function validateOptionalPageProperties(props: StudioCrdtJsonObject): void {
   for (const key of ["name", "note", "shotType", "cameraAngle"] as const) {
     if (key in props && !boundedString(props[key], key === "note" ? 8_192 : 512)) {
-      throw new Error(`페이지의 ${key} 값이 올바르지 않습니다.`);
+      throw new Error(`페이지의 ${key} 값이 올바르지 않아요.`);
     }
   }
   if ("hideMaster" in props && typeof props.hideMaster !== "boolean") {
-    throw new Error("페이지 마스터 표시 값이 올바르지 않습니다.");
+    throw new Error("페이지 마스터 표시 값이 올바르지 않아요.");
   }
   if ("paperGrainVisible" in props && typeof props.paperGrainVisible !== "boolean") {
-    throw new Error("페이지 종이 결 표시 값이 올바르지 않습니다.");
+    throw new Error("페이지 종이 결 표시 값이 올바르지 않아요.");
   }
 }
 
@@ -142,14 +142,14 @@ function validatePaperSurface(paperSurface: StudioCrdtJsonValue): void {
     paperSurface.seed < 0 ||
     paperSurface.seed > STUDIO_CRDT_PAPER_SURFACE_MAX_SEED
   ) {
-    throw new Error("페이지 종이 표면 설정이 올바르지 않습니다.");
+    throw new Error("페이지 종이 표면 설정이 올바르지 않아요.");
   }
 }
 
 function normalizeDrawingPractice(value: StudioCrdtJsonValue): StudioCrdtJsonObject {
   const drawingPractice = parseStudioDrawingPracticeDocument(value);
   if (!drawingPractice) {
-    throw new Error("페이지 따라 그리기 설정이 손상되었거나 지원하지 않는 버전입니다.");
+    throw new Error("페이지 따라 그리기 설정이 손상되었거나 지원하지 않는 버전이에요.");
   }
   return {
     version: drawingPractice.version,
@@ -166,7 +166,7 @@ function normalizeDrawingPractice(value: StudioCrdtJsonValue): StudioCrdtJsonObj
 function normalizeDrawingAssist(value: StudioCrdtJsonValue): StudioCrdtJsonObject {
   const drawingAssist = parseStudioDrawingAssistDocument(value);
   if (!drawingAssist) {
-    throw new Error("페이지 드로잉 보조 설정이 손상되었거나 지원하지 않는 버전입니다.");
+    throw new Error("페이지 드로잉 보조 설정이 손상되었거나 지원하지 않는 버전이에요.");
   }
   return {
     version: drawingAssist.version,
@@ -193,32 +193,32 @@ function normalizeDrawingAssist(value: StudioCrdtJsonValue): StudioCrdtJsonObjec
 
 export function validateStudioCrdtPagePayload(payload: StudioCrdtPagePayload): StudioCrdtPagePayload {
   if (payload.version !== STUDIO_CRDT_PAGE_PAYLOAD_VERSION) {
-    throw new Error("지원하지 않는 페이지 페이로드 버전입니다.");
+    throw new Error("지원하지 않는 페이지 페이로드 버전이에요.");
   }
   const props = cloneJsonObject(payload.props);
   for (const key of Object.keys(props)) {
     if (!STUDIO_CRDT_PAGE_PROPERTY_KEYS.has(key)) {
-      throw new Error(`페이지의 ${key} 속성은 동기화할 수 없습니다.`);
+      throw new Error(`페이지의 ${key} 속성은 동기화할 수 없어요.`);
     }
   }
-  if (!boundedString(props.bg, 512)) throw new Error("페이지 배경이 올바르지 않습니다.");
+  if (!boundedString(props.bg, 512)) throw new Error("페이지 배경이 올바르지 않아요.");
   finiteRange(props.canvasH, 1, MAX_COORDINATE, "canvasH");
   const bgGrad = props.bgGrad;
   if (bgGrad !== null && (!Array.isArray(bgGrad) || bgGrad.length > 32 ||
     bgGrad.some((color) => !boundedString(color, 512)))) {
-    throw new Error("페이지 그라데이션이 올바르지 않습니다.");
+    throw new Error("페이지 그라데이션이 올바르지 않아요.");
   }
   validateOptionalPageProperties(props);
   if ("paperSurface" in props) validatePaperSurface(props.paperSurface);
   if ("layerComps" in props) {
     const layerComps = parseStudioLayerComps(props.layerComps);
-    if (!layerComps) throw new Error("페이지 레이어 보기 정보가 올바르지 않습니다.");
+    if (!layerComps) throw new Error("페이지 레이어 보기 정보가 올바르지 않아요.");
     // The document parser returns detached, finite JSON values and drops unknown fields.
     props.layerComps = layerComps as unknown as StudioCrdtJsonValue;
   }
   if ("colorProof" in props) {
     const proof = parseStudioColorProofDocument(props.colorProof);
-    if (!proof) throw new Error("페이지 ICC 색상 설정이 올바르지 않습니다.");
+    if (!proof) throw new Error("페이지 ICC 색상 설정이 올바르지 않아요.");
     props.colorProof = proof as unknown as StudioCrdtJsonValue;
   }
   if ("drawingAssist" in props) props.drawingAssist = normalizeDrawingAssist(props.drawingAssist);
@@ -227,7 +227,7 @@ export function validateStudioCrdtPagePayload(payload: StudioCrdtPagePayload): S
   }
   if (TEXT_ENCODER.encode(JSON.stringify({ version: payload.version, props })).byteLength >
     STUDIO_CRDT_PAGE_MAX_BYTES) {
-    throw new Error("페이지 정보가 실시간 동기화 8KiB 한도를 초과했습니다.");
+    throw new Error("페이지 정보가 실시간 동기화 8KiB 한도를 초과했어요.");
   }
   return { version: payload.version, props };
 }

@@ -374,8 +374,8 @@ export function planStudioLocalTileExport(
   const guardSummaryKo = !requiresChunkedExport
     ? `단일 캔버스로 바로 저장 가능(예상 작업 메모리 ${formatMegabytes(peakConcurrentWorkingBytes)} / 예산 ${formatMegabytes(memoryBudgetBytes)}).`
     : memoryGuardStatus === "clamped-to-single-worker"
-      ? `메모리 보호를 위해 ${totalTiles}개 타일을 워커 1개로 순차 인코딩합니다(피크 ${formatMegabytes(peakConcurrentWorkingBytes)} / 예산 ${formatMegabytes(memoryBudgetBytes)}).`
-      : `${totalTiles}개 타일(${tileWidth}×${tileHeight}px 기준)을 로컬 워커 ${workerConcurrency}개로 병렬 인코딩합니다(피크 ${formatMegabytes(peakConcurrentWorkingBytes)} / 예산 ${formatMegabytes(memoryBudgetBytes)}).`;
+      ? `메모리 보호를 위해 ${totalTiles}개 타일을 워커 1개로 순차 인코딩해요(피크 ${formatMegabytes(peakConcurrentWorkingBytes)} / 예산 ${formatMegabytes(memoryBudgetBytes)}).`
+      : `${totalTiles}개 타일(${tileWidth}×${tileHeight}px 기준)을 로컬 워커 ${workerConcurrency}개로 병렬 인코딩해요(피크 ${formatMegabytes(peakConcurrentWorkingBytes)} / 예산 ${formatMegabytes(memoryBudgetBytes)}).`;
 
   // 2. 포맷별 대역폭·용량 추정치 계산
   const bpp = BASE_BITS_PER_PIXEL[contentProfile];
@@ -423,10 +423,10 @@ export function planStudioLocalTileExport(
 
     if (allowedSet && !allowedSet.has(format)) {
       eligible = false;
-      ineligibleReasonKo = "제출처 플랫폼 규격에서 허용하지 않는 포맷입니다.";
+      ineligibleReasonKo = "제출처 플랫폼 규격에서 허용하지 않는 포맷이에요.";
     } else if (transparent && !supportsTransparency) {
       eligible = false;
-      ineligibleReasonKo = "투명 배경(알파 채널)을 유지할 수 없습니다.";
+      ineligibleReasonKo = "투명 배경(알파 채널)을 유지할 수 없어요.";
     }
 
     return Object.freeze({
@@ -492,7 +492,7 @@ export function planStudioLocalTileExport(
 
   if (eligibleEstimates.length === 1) {
     chosen = eligibleEstimates[0] ?? pngEstimate;
-    reasonKo = `제출처 허용 포맷이 ${chosen.format.toUpperCase()} 한 가지라 해당 포맷을 유지합니다.`;
+    reasonKo = `제출처 허용 포맷이 ${chosen.format.toUpperCase()} 한 가지라 해당 포맷을 유지해요.`;
   } else if (contentProfile === "lineart-screentone") {
     const losslessCandidate =
       webpLosslessOption && (!capBytes || webpLosslessOption.estimatedPerTileBytes <= capBytes)

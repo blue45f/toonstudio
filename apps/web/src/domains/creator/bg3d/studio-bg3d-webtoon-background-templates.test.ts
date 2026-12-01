@@ -52,9 +52,9 @@ describe("웹툰 배경 카탈로그", () => {
     const classroom = getStudioBg3dWebtoonBackground("classroom")!;
     const corridor = getStudioBg3dWebtoonBackground("corridor")!;
     const street = getStudioBg3dWebtoonBackground("street")!;
-    expect(classroom.description).toBe("9×7.5m · 천장 3m · 문 2개 · 창 3개 · 책걸상 12세트 · 칠판·교탁·사물함");
+    expect(classroom.description).toBe("9×7.5m · 천장 3m · 문 2개 · 창 3개 · 책걸상 12세트 · 칠판, 교탁, 사물함");
     expect(corridor.description).toBe("15×2.6m · 천장 3m · 문 5개 · 창 4개 · 사물함 3단");
-    expect(street.description).toBe("길이 36m · 왕복 2차로 · 보도 2.6m · 건물 6채 · 가로등·가로수·차량");
+    expect(street.description).toBe("길이 36m · 왕복 2차로 · 보도 2.6m · 건물 6채 · 가로등, 가로수, 차량");
   });
 
   it("쓰는 가구 종류는 모두 룸 빌더 카탈로그에 있는 종류다", () => {

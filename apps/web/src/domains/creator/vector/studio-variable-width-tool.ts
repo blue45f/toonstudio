@@ -110,7 +110,7 @@ export const WEBTOON_WIDTH_PROFILE_PRESETS: readonly VariableWidthProfilePreset[
   },
   {
     id: "brush-calligraphy", labelKo: "붓펜 캘리",
-    descriptionKo: "초반 먹 뭉침과 우측으로 흐르는 비대칭 붓털 끝맺음을 재현합니다.", builtin: true,
+    descriptionKo: "초반 먹 뭉침과 우측으로 흐르는 비대칭 붓털 끝맺음을 재현해요.", builtin: true,
     samples: [presetSample("bc-0", 0, 0.3, 0.22), presetSample("bc-1", 0.16, 0.72, 0.52), presetSample("bc-2", 0.55, 0.32, 0.46), presetSample("bc-3", 0.85, 0.12, 0.24), presetSample("bc-4", 1, 0.02, 0.04)],
   },
   {

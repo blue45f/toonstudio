@@ -176,7 +176,7 @@ export function inspectGlbBinaryEvidence(
     materialCount = parsed.materials?.length ?? 0;
     accessorCount = parsed.accessors?.length ?? 0;
     if (!parsed.animations || parsed.animations.length === 0) {
-      unknownGaps.push("내장 키프레임 애니메이션 트랙 없음(정적 포즈 스냅 에셋)");
+      unknownGaps.push("내장 키프레임 애니메이션 트랙 없음(정적 포즈 스냅 소재)");
     }
   } else {
     unknownGaps.push("표준 JSON 청크 시그니처 불일치");

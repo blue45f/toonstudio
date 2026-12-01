@@ -36,10 +36,10 @@ export interface CharacterViewportSize {
 
 export function characterFrameRect(width: number, height: number, aspect: CharacterOutputAspect): CharacterFrameRect {
   if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-    throw new RangeError("원고 구도를 계산할 화면 크기가 올바르지 않습니다.");
+    throw new RangeError("원고 구도를 계산할 화면 크기가 올바르지 않아요.");
   }
   const format = CHARACTER_OUTPUT_ASPECTS.find((entry) => entry.id === aspect);
-  if (!format) throw new RangeError("지원하지 않는 원고 비율입니다.");
+  if (!format) throw new RangeError("지원하지 않는 원고 비율이에요.");
   if (format.id === "viewport") return { x: 0, y: 0, width: 1, height: 1 };
   const ratio = format.width / format.height;
   const viewportRatio = width / height;
@@ -78,7 +78,7 @@ export function createCharacterFramedCamera(source: Camera, rect: CharacterFrame
   const { x, y, width, height } = rect;
   if (![x, y, width, height].every(Number.isFinite) || x < 0 || y < 0 || width <= 0 || height <= 0
     || x + width > 1 + 1e-10 || y + height > 1 + 1e-10) {
-    throw new RangeError("출력 프레임이 화면 범위를 벗어났습니다.");
+    throw new RangeError("출력 프레임이 화면 범위를 벗어났어요.");
   }
   const camera = cloneCharacterCaptureCamera(source);
   const crop = new Matrix4().set(

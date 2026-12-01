@@ -12,7 +12,7 @@ export function studioBg3dRetainedPageRemovalReason(before: readonly PageState[]
     || page.elements.some((element) => element.type === "image" && (element.bg3dLtBundleReference !== undefined || element.src.startsWith("bg3d-lt-artifact:")))
   ));
   return removesRetainedPage
-    ? "봉인된 6패스 원본을 보존하는 페이지의 전체 삭제는 아직 지원하지 않습니다. 페이지를 유지한 채 레이어를 삭제하거나 내용을 비워 주세요."
+    ? "봉인된 6패스 원본을 보존하는 페이지의 전체 삭제는 아직 지원하지 않아요. 페이지를 유지한 채 레이어를 삭제하거나 내용을 비워 주세요."
     : null;
 }
 
@@ -35,5 +35,5 @@ export function studioPageContentCommitAdmissionError(previous: PageState | unde
   const layerCompError = studioLayerCompPageAdmissionError(previous, next);
   if (layerCompError) return layerCompError;
   if (![previous, next].some((page) => page?.bg3dLtBundles !== undefined || page?.elements.some(hasStudioBg3dSixPassImageMarker))) return null;
-  return admitNative ? admitNative(previous, next) : "6패스 원고의 저장 검증 경로를 준비하고 있습니다. 준비가 끝난 뒤 다시 편집해 주세요.";
+  return admitNative ? admitNative(previous, next) : "6패스 원고의 저장 검증 경로를 준비하고 있어요. 준비가 끝난 뒤 다시 편집해 주세요.";
 }

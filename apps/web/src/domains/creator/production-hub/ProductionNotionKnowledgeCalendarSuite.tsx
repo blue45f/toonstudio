@@ -147,20 +147,20 @@ export function ProductionNotionKnowledgeCalendarSuite() {
 
   const handleToggleRelation = (recordId: string, loreId: string) => {
     setCalendarRecords((prev) => toggleCalendarLoreRelation(prev, recordId, loreId));
-    setStatusBanner("회차 캘린더와 작품 설정집 간의 양방향 Relation 연결 및 Rollup 등장 회차 집계가 즉시 갱신되었습니다.");
+    setStatusBanner("회차 캘린더와 작품 설정집 간의 양방향 Relation 연결 및 Rollup 등장 회차 집계가 즉시 갱신됐어요.");
   };
 
   const handleRenewVerification = (loreId: string) => {
     setLoreRecords((prev) =>
       renewLoreVerification(prev, loreId, "총괄PD 최현우", "2026-11-25"),
     );
-    setStatusBanner("선택한 작품 설정집 문서의 위키 검증(Verification) 유효기한을 2026-11-25까지 갱신했습니다.");
+    setStatusBanner("선택한 작품 설정집 문서의 위키 검증(Verification) 유효기한을 2026-11-25까지 갱신했어요.");
   };
 
   const handleInstantiateTemplate = () => {
     const created = instantiateStudioLoreTemplate(templateKind, loreRecords.length + 1);
     setLoreRecords((prev) => [...prev, created]);
-    setStatusBanner(`노션 표준 템플릿으로 '${created.title}' 설정집 레코드를 생성했습니다.`);
+    setStatusBanner(`노션 표준 템플릿으로 '${created.title}' 설정집 레코드를 생성했어요.`);
   };
 
   return (
@@ -221,7 +221,7 @@ export function ProductionNotionKnowledgeCalendarSuite() {
               콘텐츠 연재 & 글로벌 프로모션 캘린더 (Multi-View Collection)
             </h4>
             <p className="text-xs text-fg-3">
-              동일한 레코드 컬렉션을 캘린더·테이블·보드·타임라인 뷰로 즉석 프로젝션합니다.
+              동일한 레코드 컬렉션을 캘린더, 테이블, 보드, 타임라인 뷰로 즉석 프로젝션해요.
             </p>
           </div>
           <div className="inline-flex rounded-lg border border-line bg-card p-0.5 text-xs">

@@ -56,7 +56,7 @@ function MiniPortraitSvg({
   return (
     <svg
       role="img"
-      aria-label={`${profile.name} 캐릭터 바이블 아바타 — ${expr.labelKo} 표정`}
+      aria-label={`${profile.name} 캐릭터 바이블 아바타: ${expr.labelKo} 표정`}
       viewBox="0 0 72 72"
       className="size-16 shrink-0 rounded-xl border border-line bg-panel"
     >
@@ -140,7 +140,7 @@ export function PlotrCharacterConsistencySheet({
       // 클립보드 권한이 제한된 환경에서도 실패 없이 안내한다.
     }
     setSheetNoticeKo(
-      `콘티 요약 ${summary.split("\n").length}줄을 준비했어요. 브라우저 클립보드 권한을 허용하면 바로 복사됩니다.`,
+      `콘티 요약 ${summary.split("\n").length}줄을 준비했어요. 브라우저 클립보드 권한을 허용하면 바로 복사돼요.`,
     );
   };
 
@@ -299,7 +299,7 @@ export function PlotrCharacterConsistencySheet({
           </ul>
           {audit.issues.length > 5 ? (
             <p className="text-[11px] tabular-nums">
-              외 {audit.issues.length - 5}건 더 있음 — ‘전 컷 일관성 동기화’로 한 번에 해결할 수 있어요.
+              외 {audit.issues.length - 5}건 더 있음: ‘전 컷 일관성 동기화’로 한 번에 해결할 수 있어요.
             </p>
           ) : null}
         </div>

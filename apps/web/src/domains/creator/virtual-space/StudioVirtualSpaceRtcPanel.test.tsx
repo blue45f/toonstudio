@@ -29,7 +29,7 @@ describe("StudioVirtualSpaceRtcPanel", () => {
     const { container } = render(<StudioVirtualSpaceRtcPanel spotlight={{ active: true, presenterLabel: "준 작가" }} />);
     expect(screen.getByText("스포트라이트 우선 송출")).toBeTruthy();
     expect(screen.getByText(/준 작가/)).toBeTruthy();
-    expect(screen.getByText(/원격 자동 음소거·우선 송출은 아직 연결되지 않았습니다/)).toBeTruthy();
+    expect(screen.getByText(/원격 자동 음소거·우선 송출은 아직 연결되지 않았어요/)).toBeTruthy();
     expect(container.querySelector('.studio-vspace-live-status[data-status="fallback"]')).toBeTruthy();
   });
 
@@ -50,7 +50,7 @@ describe("StudioVirtualSpaceRtcPanel 화면 공유", () => {
     const share = idleScreenShare();
     const { container } = render(<StudioVirtualSpaceRtcPanel screenShare={share} />);
     expect(screen.getByText("화면 공유")).toBeTruthy();
-    expect(screen.getByText("이 브라우저에서만 보이는 로컬 미리보기로 공유됩니다. 실제 송출이 아닙니다.")).toBeTruthy();
+    expect(screen.getByText("이 브라우저에서만 보이는 로컬 미리보기로 공유돼요. 실제 송출이 아니에요.")).toBeTruthy();
     expect(container.querySelector('.studio-vspace-live-status[data-status="idle"]')).toBeTruthy();
     const button = screen.getByRole("button", { name: "화면 미리보기 시작" });
     fireEvent.click(button);
@@ -84,9 +84,9 @@ describe("StudioVirtualSpaceRtcPanel 화면 공유", () => {
 
   it("실패 상태에서는 원인별 폴백 안내를 표시한다", () => {
     const { rerender } = render(<StudioVirtualSpaceRtcPanel screenShare={idleScreenShare({ status: "failed", error: "denied" })} />);
-    expect(screen.getByText("화면 공유 권한이 거부됐습니다. 브라우저 주소창의 권한 설정을 확인한 뒤 다시 시도해 주세요.")).toBeTruthy();
+    expect(screen.getByText("화면 공유 권한이 거부됐어요. 브라우저 주소창의 권한 설정을 확인한 뒤 다시 시도해 주세요.")).toBeTruthy();
     rerender(<StudioVirtualSpaceRtcPanel screenShare={idleScreenShare({ status: "failed", error: "unsupported" })} />);
-    expect(screen.getByText("이 브라우저는 화면 공유를 지원하지 않습니다. 최신 Chrome·Edge에서 다시 시도해 주세요.")).toBeTruthy();
+    expect(screen.getByText("이 브라우저는 화면 공유를 지원하지 않아요. 최신 Chrome·Edge에서 다시 시도해 주세요.")).toBeTruthy();
   });
 
   it("entryOnly에서는 화면 공유 UI를 숨긴다", () => {

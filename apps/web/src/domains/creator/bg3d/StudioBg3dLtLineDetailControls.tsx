@@ -68,7 +68,7 @@ export function StudioBg3dLtLineDetailControls({
         <LtToggleRow
           checked={suppressionOn}
           label="내부선 억제"
-          description="안쪽의 명암·재질·모서리 선을 줄이고 물체와 배경의 경계(윤곽)는 남겨요. 바닥에 닿는 선처럼 깊이가 이어지는 곳은 안쪽 선으로 보고 줄여요. 켜면 깊이도 함께 캡처해요."
+          description="안쪽의 명암, 재질, 모서리 선을 줄이고 물체와 배경의 경계(윤곽)는 남겨요. 바닥에 닿는 선처럼 깊이가 이어지는 곳은 안쪽 선으로 보고 줄여요. 켜면 깊이도 함께 캡처해요."
           disabled={!ltLineSettings.enabled}
           onChange={(interiorSuppressionEnabled) => updateLtLineSettings({ interiorSuppressionEnabled })}
         />

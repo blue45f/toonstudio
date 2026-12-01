@@ -43,7 +43,7 @@ function ProgressEditor({ post, readOnly, onUpdated }: { post: FeedbackEntry; re
     <form onSubmit={save} className="fb-form" aria-busy={saving}>
       <label htmlFor={`${id}-progress`}>변경할 처리 상태</label><select id={`${id}-progress`} value={progress} onChange={(event) => setProgress(event.target.value as FeedbackProgress)} disabled={saving}>{FEEDBACK_PROGRESS.map((value) => <option key={value} value={value}>{FEEDBACK_PROGRESS_LABELS[value]}</option>)}</select>
       <label htmlFor={`${id}-note`}>공개 처리 안내</label><textarea id={`${id}-note`} value={note} onChange={(event) => setNote(event.target.value)} rows={3} maxLength={1000} disabled={saving} placeholder="검토 결과, 반영 범위 또는 보류 이유를 알려주세요." />
-      <p className="fb-caption">상태와 안내는 공개 운영자 댓글로 함께 기록됩니다. 답변만으로 ‘반영 완료’가 되지는 않습니다.</p>
+      <p className="fb-caption">상태와 안내는 공개 운영자 댓글로 함께 기록돼요. 답변만으로 ‘반영 완료’가 되지는 않아요.</p>
       <button type="submit" disabled={saving || readOnly || progress === post.progress || note.trim().length < 2} className="fb-button">{saving ? legalStatusText("legal.status.feedbackPostCard.saving", "저장 중…") : "처리 상태 저장"}</button>
       {error && <p className="fb-error" role="alert">{error}</p>}
     </form>

@@ -144,7 +144,7 @@ export function HomeLiveTechProofStrip({ lang: propLang }: HomeLiveTechProofStri
                 : "현재 브라우저 실시간 실측 결과")
               : (lang === "en"
                 ? "Ready to run 4 real runtime checks: Wasm64 memory64 · WebGPU · Display-P3 · 16-Band Kubelka-Munk"
-                : "버튼을 누르면 Wasm64 memory64 · WebGPU · Display-P3 · 16파장 Kubelka-Munk 2,000회 연산을 현재 브라우저에서 즉시 실행합니다.")}
+                : "버튼을 누르면 Wasm64 memory64 · WebGPU · Display-P3 · 16파장 Kubelka-Munk 2,000회 연산을 현재 브라우저에서 즉시 실행해요.")}
           </strong>
           {benchmark ? (
             <span className="inline-flex items-center gap-1 ltp-tabular">

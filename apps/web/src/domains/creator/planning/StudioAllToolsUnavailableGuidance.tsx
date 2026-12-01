@@ -22,13 +22,13 @@ export function StudioAllToolsCrossSurfaceGuidance({
       className="space-y-2 rounded-xl border border-accent/35 bg-accent-soft/40 p-3 text-xs text-fg"
     >
       <p className="font-semibold text-fg">
-        좌측 도구막대에는 없지만 메뉴·인스펙터에 있는 기능 {matches.length}건을 찾았습니다.
+        좌측 도구막대에는 없지만 메뉴·인스펙터에 있는 기능 {matches.length}건을 찾았어요.
       </p>
       <p
         data-search-unavailable-reason="true"
         className="text-[0.72rem] leading-relaxed text-fg-2"
       >
-        이유: 이 항목은 좌측 도구 전환 아이콘이 아니라 상단 메뉴 명령 또는 우측 인스펙터 설정입니다.
+        이유: 이 항목은 좌측 도구 전환 아이콘이 아니라 상단 메뉴 명령이나 우측 인스펙터 설정이에요.
       </p>
       <p
         data-search-required-mode="true"
@@ -78,7 +78,7 @@ export function StudioAllToolsDisabledItemGuidance({
         data-search-unavailable-reason="true"
         className="text-[0.7rem] leading-relaxed text-fg-2"
       >
-        이유: {unavailableReason ?? "현재 선택한 요소나 레이어 편집 조건이 맞지 않아 비활성 상태입니다."}
+        이유: {unavailableReason ?? "지금 선택한 요소나 레이어 편집 조건이 맞지 않아 비활성 상태예요."}
       </p>
       <p
         data-search-required-mode="true"

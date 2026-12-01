@@ -89,7 +89,7 @@ describe("심화 강의 레슨 계약", () => {
       "04 · 3D를 작품의 일부로",
       "05 · 협업과 AI의 역할",
       "06 · 시연, 검증, 재사용",
-      "07 · 오픈소스·벤치마크·Open API",
+      "07 · 오픈소스, 벤치마크, Open API",
       "08 · AI와 함께 만드는 방법",
       "09 · 마무리",
     ]);
@@ -314,7 +314,7 @@ const LESSON_FACTS: readonly LessonFact[] = [
     lesson: "seminar-brush-libraries", claim: "Hokusai = reearth/hokusai 0.3.0(MIT OR Apache-2.0)를 감싼 래퍼·승격 게이트 미통과, Google Ink 는 확정 획이 아니라 예측 꼬리 보조 미리보기에만 연결", needles: ["MIT OR Apache-2.0", "reearth/hokusai 0.3.0", "Google Ink는", "예측 꼬리"],
     check: () => {
       // 기술 지도(ADR-0009 요약): 출하 잉킹 레인은 Perfect Freehand(G펜·퍼펙트 계열 펜) 쪽이고 Google Ink 는 후보다. 일반 펜의 기본은 연속 잉크(webgpu-causal-ink) 경로다.
-      expect(mapText("open-source")).toMatch(/Google Ink는 후보다/u);
+      expect(mapText("open-source")).toMatch(/Google Ink는 후보입니다/u);
       // 생성기는 펜다운에서 시작하는 예측 꼬리 미리보기에만 연결된다(확정 획의 주인은 Canvas2D 확정 경로이고 Perfect Freehand는 G펜·퍼펙트 계열 펜의 윤곽).
       const inkPreview = readText("apps", "web", "src", "domains", "creator", "brush", "studio-ink-mesh-live-preview.ts");
       expect(inkPreview).toContain("loadInkMeshGenerator");
@@ -387,7 +387,7 @@ const LESSON_FACTS: readonly LessonFact[] = [
     },
   },
   {
-    lesson: "seminar-scene3d", claim: "기본 LT는 설정별 역할, 6패스는 그림자·깊이까지 명시적으로 분리", needles: ["컬러 또는 톤", "6패스를 선택하면", "그림자·깊이", "여섯 역할"],
+    lesson: "seminar-scene3d", claim: "기본 LT는 설정별 역할, 6패스는 그림자, 깊이까지 명시적으로 분리", needles: ["컬러 또는 톤", "6패스를 선택하면", "그림자, 깊이", "여섯 역할"],
     check: () => {
       const roles = flat("apps", "web", "src", "domains", "creator", "runtime-leaves", "studio-bg3d-lt-layer-anchor.ts");
       expect(roles).toMatch(/STUDIO_BG3D_LT_LAYER_ROLES = \[\s*"color",\s*"tone",\s*"shadow",\s*"depth",\s*"texture-line",\s*"main-line",?\s*\]/u);

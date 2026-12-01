@@ -103,7 +103,7 @@ export function ShowcaseUnavailableState({
       <p className="relative text-base font-semibold text-fg">{title}</p>
       <p className="relative mx-auto mt-1.5 max-w-md text-pretty break-keep text-sm leading-relaxed text-fg-2">
         {description ?? bt(
-          "온라인 연결을 준비하고 있거나 네트워크가 잠시 불안정합니다. 잠시 후 다시 시도하거나, 그동안 내 작품을 만들어 보세요.",
+          "온라인 연결을 준비하고 있거나 네트워크가 잠시 불안정해요. 잠시 후 다시 시도하거나, 그동안 내 작품을 만들어 보세요.",
           "The online connection is warming up or the network is unstable. Try again shortly, or start your own work meanwhile.",
         )}
       </p>

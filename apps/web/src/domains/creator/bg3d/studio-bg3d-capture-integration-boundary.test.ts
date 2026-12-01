@@ -203,6 +203,6 @@ describe("Studio 3D asynchronous capture integration boundary", () => {
     const handleEnd = background3dSource.indexOf("// 선택된 것이 도형", handleStart);
     const handleInsert = background3dSource.slice(handleStart, handleEnd);
     expect(handleInsert).toContain("if (accepted === false)");
-    expect(handleInsert).toContain("편집 문서가 변경되었거나 현재 페이지에 삽입할 수 없습니다.");
+    expect(handleInsert).toContain("편집 문서가 변경되었거나 현재 페이지에 삽입할 수 없어요.");
   });
 });

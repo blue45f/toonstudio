@@ -402,7 +402,7 @@ describe("StudioBg3dBlenderFantasyWebtoonPanel", () => {
     fireEvent.click(screen.getByTestId("bg3d-blender-v29-axis-toggle"));
     expect(
       screen.getByTestId("bg3d-blender-v29-axis180-badge").textContent,
-    ).toContain("180도 연출축 위반 감지");
+    ).toContain("180도 연출축을 넘었어요");
     fireEvent.click(screen.getByTestId("bg3d-blender-v29-offline-toggle"));
     expect(
       screen.getByTestId("bg3d-blender-v29-motion-offline-readout").textContent,

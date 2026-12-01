@@ -185,7 +185,7 @@ export function validateUserAiBaseUrl(value: string): string {
     || /(?:^|\.)toonstudio\.cloud$/u.test(url.hostname)
     || (typeof location !== "undefined" && url.origin === location.origin)
   ) {
-    throw new Error("공개 HTTPS 클라우드 AI 주소를 입력하세요. localhost·사설망·사이트 자체 주소는 사용할 수 없습니다.");
+    throw new Error("공개 HTTPS 클라우드 AI 주소를 입력하세요. localhost, 사설망, 사이트 자체 주소는 사용할 수 없어요.");
   }
   return url.href.replace(/\/+$/u, "");
 }
@@ -197,7 +197,7 @@ export function validateUserAiPath(path: string): string {
     || path.split("/").some((part) => part === "." || part === "..")
     || path.length > 160
   ) {
-    throw new Error("API 경로는 /로 시작하는 상대 경로여야 합니다.");
+    throw new Error("API 경로는 /로 시작하는 상대 경로여야 해요.");
   }
   return path;
 }
@@ -231,7 +231,7 @@ function cleanSecret(value: unknown): string {
     const code = character.charCodeAt(0);
     return code < 32 || code === 127;
   });
-  if (!secret || hasControl) throw new Error("각 클라우드 연결에는 유효한 API 키가 필요합니다.");
+  if (!secret || hasControl) throw new Error("각 클라우드 연결에는 유효한 API 키가 필요해요.");
   return secret;
 }
 
@@ -272,7 +272,7 @@ function normalizeApiKeys(source: Record<string, unknown>): UserAiApiKeyProfile[
   if (new Set(result.map((item) => item.id)).size !== result.length) {
     throw new Error("중복된 API 키 프로필 ID입니다.");
   }
-  if (!result.some((item) => item.enabled)) throw new Error("활성 API 키가 하나 이상 필요합니다.");
+  if (!result.some((item) => item.enabled)) throw new Error("활성 API 키가 하나 이상 필요해요.");
   return result;
 }
 
@@ -310,7 +310,7 @@ function normalizeModels(source: Record<string, unknown>): UserAiModelProfile[] 
   if (new Set(result.map((item) => item.id)).size !== result.length) {
     throw new Error("중복된 AI 모델 프로필 ID입니다.");
   }
-  if (!result.some((item) => item.enabled)) throw new Error("활성 AI 모델이 하나 이상 필요합니다.");
+  if (!result.some((item) => item.enabled)) throw new Error("활성 AI 모델이 하나 이상 필요해요.");
   return result;
 }
 
@@ -445,7 +445,7 @@ function normalizeRouteAssignments(
 
 export function normalizeUserAiConfiguration(value: unknown): UserAiConfiguration {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new Error("AI 설정 형식이 올바르지 않습니다.");
+    throw new Error("AI 설정 형식이 올바르지 않아요.");
   }
   const raw = value as Record<string, unknown>;
   if (
@@ -458,7 +458,7 @@ export function normalizeUserAiConfiguration(value: unknown): UserAiConfiguratio
     throw new Error("AI 설정 버전을 확인하세요.");
   }
   const connections = raw.connections.map((item): UserAiConnection => {
-    if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("잘못된 AI 연결입니다.");
+    if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("잘못된 AI 연결이에요.");
     const source = item as Record<string, unknown>;
     const id = cleanId(source.id, "AI 연결 ID를 확인하세요.");
     const label = cleanText(source.label, 300, "AI 연결 이름을 확인하세요.");

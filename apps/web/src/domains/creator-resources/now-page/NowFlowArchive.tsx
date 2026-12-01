@@ -57,7 +57,7 @@ export function NowFlowArchive({
             놓친 영감 다시 열기
           </h2>
           <p className="mt-2 max-w-2xl text-sm leading-7 text-fg-2">
-            {archive.length}개의 오리지널 테마를 한 주기 전체로 둘러보고, 저장·완주 상태로 좁혀서 작업을 이어갈 수 있습니다.
+            {archive.length}개의 오리지널 테마를 한 주기 전체로 둘러보고, 저장·완주 상태로 좁혀서 작업을 이어갈 수 있어요.
           </p>
         </div>
         <button
@@ -159,8 +159,8 @@ export function NowFlowArchive({
         </div>
       ) : (
         <div className="rounded-2xl border border-dashed border-line bg-panel p-8 text-center">
-          <p className="font-semibold text-fg">{resourceStatusText("resources.status.nowArchive.inspirationEmpty", "이 조건에 맞는 영감이 아직 없습니다.")}</p>
-          <p className="mt-2 text-sm text-fg-3">오늘의 브리프를 저장하거나 5단계를 완주하면 여기에 모입니다.</p>
+          <p className="font-semibold text-fg">{resourceStatusText("resources.status.nowArchive.inspirationEmpty", "이 조건에 맞는 영감이 아직 없어요.")}</p>
+          <p className="mt-2 text-sm text-fg-3">오늘의 브리프를 저장하거나 5단계를 완주하면 여기에 모여요.</p>
           <button type="button" className={`${ACTION_BUTTON} mt-4`} onClick={() => onArchiveFilterChange("all")}>
             전체 아카이브 보기
           </button>

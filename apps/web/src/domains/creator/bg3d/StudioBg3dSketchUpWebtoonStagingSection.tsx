@@ -41,23 +41,23 @@ import { defineBilingualText, useBilingualI18nRevision } from "@/shared/lib/i18n
 
 const ROLE_LENS_COPY = {
   workbench: defineBilingualText("Bg3dRoleLens", "workbench", "공간 모델러 3D 배경 제작·연출 도구", "Spatial modeler · 3D background authoring and staging"),
-  scopeNotice: defineBilingualText("Bg3dRoleLens", "scopeNotice", "도형 배치·2점 투시 적용은 현재 장면을 편집합니다. 단면·태양광·스타일·태그·연속 컷은 계산 미리보기이며 장면이나 원고에 적용·저장되지 않습니다. 6패스 LT는 아래에서 출력 설정을 적용한 뒤 하단 배경 추가로 원고에 전달합니다.", "Insertion and the two-point camera edit the current scene. Cutaway, sunlight, style, tags, and shot sequence are calculated previews and are not saved to the scene or manuscript. Enable six-pass output below, then use Add Background to insert it into the manuscript."),
+  scopeNotice: defineBilingualText("Bg3dRoleLens", "scopeNotice", "도형 배치·2점 투시 적용은 현재 장면을 편집해요. 단면, 태양광, 스타일, 태그, 연속 컷은 계산 미리보기이며 장면이나 원고에 적용·저장되지 않아요. 6패스 LT는 아래에서 출력 설정을 적용한 뒤 하단 배경 추가로 원고에 전달해요.", "Insertion and the two-point camera edit the current scene. Cutaway, sunlight, style, tags, and shot sequence are calculated previews and are not saved to the scene or manuscript. Enable six-pass output below, then use Add Background to insert it into the manuscript."),
   previewOnly: defineBilingualText("Bg3dRoleLens", "previewOnly", "계산 미리보기 · 장면 미적용", "Calculated preview · not applied to scene"),
   sequencePreview: defineBilingualText("Bg3dRoleLens", "sequencePreview", "연속 컷 구성 미리보기:", "Shot sequence preview:"),
-  dynamicScope: defineBilingualText("Bg3dRoleLens", "dynamicScope", "배치 버튼은 현재 각도의 도형을 새로 추가합니다. 조명 ON은 도형 색상을 바꾸며 실제 광원을 추가하지 않습니다.", "Insert adds new shapes at the current angles. Light ON changes the shape color; it does not add a light source."),
+  dynamicScope: defineBilingualText("Bg3dRoleLens", "dynamicScope", "배치 버튼은 현재 각도의 도형을 새로 추가해요. 조명 ON은 도형 색상을 바꾸며 실제 광원을 추가하지 않아요.", "Insert adds new shapes at the current angles. Light ON changes the shape color; it does not add a light source."),
   ltTitle: defineBilingualText("Bg3dRoleLens", "ltTitle", "⑦ 웹툰 6패스 LT 출력 설정", "⑦ Webtoon six-pass LT output settings"),
-  ltScope: defineBilingualText("Bg3dRoleLens", "ltScope", "출력 설정을 적용하면 밑색·톤·그림자·Depth·질감선·주선을 별도로 생성합니다. 하단 배경 추가로 현재 원고에 저장하며, 기존 장면은 6패스를 적용할 때만 새 버전으로 저장합니다.", "Enable output to create separate color, tone, shadow, depth, texture-line, and main-line layers. Use Add Background to save them to the manuscript. Existing scenes use the new version only when six-pass output is enabled."),
+  ltScope: defineBilingualText("Bg3dRoleLens", "ltScope", "출력 설정을 적용하면 밑색, 톤, 그림자, Depth, 질감선, 주선을 별도로 생성해요. 하단 배경 추가로 현재 원고에 저장하며, 기존 장면은 6패스를 적용할 때만 새 버전으로 저장해요.", "Enable output to create separate color, tone, shadow, depth, texture-line, and main-line layers. Use Add Background to save them to the manuscript. Existing scenes use the new version only when six-pass output is enabled."),
   ltEnable: defineBilingualText("Bg3dRoleLens", "ltEnable", "6패스 LT 출력 설정 적용", "Enable six-pass LT output"),
   ltDisable: defineBilingualText("Bg3dRoleLens", "ltDisable", "일반 LT 출력으로 전환", "Use standard LT output"),
   ltApplied: defineBilingualText("Bg3dRoleLens", "ltApplied", "6패스 LT 설정 적용됨 · 하단 배경 추가로 저장", "Six-pass LT enabled · use Add Background to save"),
   ltCount: defineBilingualText("Bg3dRoleLens", "ltCount", "6개 구성 항목", "6 recipe entries"),
-  title: defineBilingualText("Bg3dRoleLens", "title", "직무별 스타일·태그·카메라 설정 프리셋", "Role-based style, tag, and camera setting presets"),
-  scope: defineBilingualText("Bg3dRoleLens", "scope", "프리셋은 아래 설정을 선택합니다. 장면 배치와 카메라 적용은 각각의 적용 버튼으로 실행하며, 편집 권한이나 동선 잠금을 변경하지 않습니다.", "Presets select the settings below. Use the insertion or camera button to apply them to the scene. They do not change editing permissions or lock actor paths."),
+  title: defineBilingualText("Bg3dRoleLens", "title", "직무별 스타일, 태그, 카메라 설정 프리셋", "Role-based style, tag, and camera setting presets"),
+  scope: defineBilingualText("Bg3dRoleLens", "scope", "프리셋은 아래 설정을 선택해요. 장면 배치와 카메라 적용은 각각의 적용 버튼으로 실행하며, 편집 권한이나 동선 잠금을 변경하지 않아요.", "Presets select the settings below. Use the insertion or camera button to apply them to the scene. They do not change editing permissions or lock actor paths."),
   main: defineBilingualText("Bg3dRoleLens", "main", "배경 메인 · 텍스처·정리 태그", "Background lead · textures and clean tags"),
   assist: defineBilingualText("Bg3dRoleLens", "assist", "배경 보조 · 선 스타일·소품 숨김", "Background assistant · lines and hidden props"),
   camera: defineBilingualText("Bg3dRoleLens", "camera", "콘티 · 와이어·배우 태그·카메라 시프트", "Storyboard · wireframe, actor tags, and camera shift"),
   lighting: defineBilingualText("Bg3dRoleLens", "lighting", "명암 · 단색·황혼 태양광", "Shading · monochrome and dusk sunlight"),
-  rejected: defineBilingualText("Bg3dRoleLens", "rejected", "현재 장면에 배치하지 못했습니다. 장면 잠금과 삽입 가능 상태를 확인해 주세요.", "The scene rejected the insertion. Check the scene lock and insertion availability."),
+  rejected: defineBilingualText("Bg3dRoleLens", "rejected", "현재 장면에 배치하지 못했어요. 장면 잠금과 삽입 가능 상태를 확인해 주세요.", "The scene rejected the insertion. Check the scene lock and insertion availability."),
   cameraRequest: defineBilingualText("Bg3dRoleLens", "cameraRequest", "2점 투시 수직 고정 카메라 적용 요청", "Request a two-point perspective camera"),
 };
 
@@ -540,7 +540,7 @@ export function StudioBg3dSketchUpWebtoonStagingSection({
           <div className="min-w-0 rounded-lg border border-line bg-panel p-2.5">
             <div className="flex flex-wrap items-center justify-between gap-1">
               <span className="font-bold text-fg">
-                ⑥ 동적 구성요소(문·창문·서랍·조명) & 3컷 연속 시퀀스
+                ⑥ 동적 구성요소(문, 창문, 서랍, 조명) & 3컷 연속 시퀀스
               </span>
               <button
                 type="button"

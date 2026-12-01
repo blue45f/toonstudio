@@ -226,7 +226,7 @@ describe("요약 Markdown", () => {
     const markdown = buildContractReviewMarkdown({ answers, locale: "ko", generatedAt });
     expect(markdown.startsWith("# 계약서 검토 체크리스트 요약")).toBe(true);
     expect(markdown).toContain("- 작성일: 2026-10-15");
-    expect(markdown).toContain("법률 자문이 아닙니다");
+    expect(markdown).toContain("법률 자문이 아니에요");
     expect(markdown).toContain("고시 제2024-0032호");
     expect(markdown).toContain("## 진행 현황");
     expect(markdown).toContain("답한 항목: 4 / " + CONTRACT_REVIEW_ITEMS.length);
@@ -238,7 +238,7 @@ describe("요약 Markdown", () => {
     // 문제 신호가 없는 답은 체크된 상자로 따로 모은다.
     expect(markdown).toMatch(/- \[x\] \*\*휴재\(쉬어 갈 권리\)\*\* — 내 답: 있음/u);
     for (const source of CONTRACT_REVIEW_SOURCES) expect(markdown).toContain(`<${source.url}>`);
-    expect(markdown).toContain("법률 자문이 아닙니다.");
+    expect(markdown).toContain("법률 자문이 아니에요.");
   });
 
   it("영어 요약도 같은 구조다", () => {
@@ -262,7 +262,7 @@ describe("요약 Markdown", () => {
   it("아무것도 답하지 않은 요약도 만들어지고 ‘문제 신호 없이 답한 항목’은 비어 있다고 알린다", () => {
     const markdown = buildContractReviewMarkdown({ answers: {}, locale: "ko", generatedAt });
     expect(markdown).toContain("답한 항목: 0 / " + CONTRACT_REVIEW_ITEMS.length);
-    expect(markdown).toContain("## 문제 신호 없이 답한 항목\n- 아직 없습니다.");
+    expect(markdown).toContain("## 문제 신호 없이 답한 항목\n- 아직 없어요.");
   });
 
   it("모든 항목이 문제 없이 답해지면 안심시키지 않고 전문가 상담을 권한다", () => {
@@ -273,8 +273,8 @@ describe("요약 Markdown", () => {
       locale: "ko",
       generatedAt,
     });
-    expect(markdown).toContain("분류된 것이 없습니다");
-    expect(markdown).toContain("전문가 상담은 여전히 권합니다");
+    expect(markdown).toContain("분류된 것이 없어요");
+    expect(markdown).toContain("전문가 상담은 여전히 권해요");
   });
 
   it("유효하지 않은 날짜는 거부한다", () => {

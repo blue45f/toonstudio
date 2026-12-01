@@ -190,8 +190,8 @@ export function StudioDocumentWindowHub({
     });
     const label = workspaceLabel(workspace, locale);
     setNotice(status === "opened"
-      ? bi(`${label} 작업공간을 ${mode === "tab" ? "새 탭" : "독립 창"}으로 열었습니다.`, `Opened ${label} in a new ${mode}.`)
-      : bi("브라우저가 새 창을 차단했습니다. 이 사이트의 팝업을 허용해 주세요.", "The browser blocked the new view. Allow pop-ups for this site."));
+      ? bi(`${label} 작업공간을 ${mode === "tab" ? "새 탭" : "독립 창"}으로 열었어요.`, `Opened ${label} in a new ${mode}.`)
+      : bi("브라우저가 새 창을 차단했어요. 이 사이트의 팝업을 허용해 주세요.", "The browser blocked the new view. Allow pop-ups for this site."));
     return status === "opened";
   };
   const openPreset = (
@@ -212,8 +212,8 @@ export function StudioDocumentWindowHub({
       if (status === "opened") opened += 1;
     });
     setNotice(bi(opened === targets.length
-        ? `${opened}개 보조 작업공간을 ${mode === "tab" ? "탭" : "타일 창"}으로 열었습니다.`
-        : `${opened}/${targets.length}개를 열었습니다. 차단된 창은 팝업 허용 후 다시 시도해 주세요.`, opened === targets.length
+        ? `${opened}개 보조 작업공간을 ${mode === "tab" ? "탭" : "타일 창"}으로 열었어요.`
+        : `${opened}/${targets.length}개를 열었어요. 차단된 창은 팝업 허용 후 다시 시도해 주세요.`, opened === targets.length
         ? `Opened ${opened} companion workspaces as ${mode === "tab" ? "tabs" : "tiled windows"}.`
         : `Opened ${opened} of ${targets.length}. Allow pop-ups and try again.`));
   };
@@ -222,17 +222,17 @@ export function StudioDocumentWindowHub({
     const copied = await copyText(absoluteStudioHref(workspaceHref(resolution.workspace)));
     setNotice(copied
       ? resolution.scope === "draft"
-        ? bi("초안 링크를 복사했습니다. 다른 브라우저에서 계속하려면 먼저 프로젝트에 저장하거나 협업 방을 연결해 주세요.", "Copied the draft link. Save it to a project or connect a collaboration room before continuing in another browser.")
-        : bi("다른 브라우저에서 열 수 있는 현재 작업공간 링크를 복사했습니다.", "Copied a link that can be opened in another browser.")
-      : bi("링크를 복사하지 못했습니다. 브라우저 클립보드 권한을 확인해 주세요.", "The link could not be copied. Check browser clipboard permission."));
+        ? bi("초안 링크를 복사했어요. 다른 브라우저에서 계속하려면 먼저 프로젝트에 저장하거나 협업 방을 연결해 주세요.", "Copied the draft link. Save it to a project or connect a collaboration room before continuing in another browser.")
+        : bi("다른 브라우저에서 열 수 있는 현재 작업공간 링크를 복사했어요.", "Copied a link that can be opened in another browser.")
+      : bi("링크를 복사하지 못했어요. 브라우저 클립보드 권한을 확인해 주세요.", "The link could not be copied. Check browser clipboard permission."));
   };
 
   const focusPeer = (peer: StudioDocumentWindowPresence): void => {
     const requested = requestFocus(peer.instanceId);
     const label = workspaceLabel(peer.workspace, locale);
     setNotice(requested
-      ? formatI18nTemplate(String(bi("{value0} 탭으로 전환을 요청했습니다. 자동 전환이 막히면 ● 표시 탭을 선택하세요.", "Requested {value0}. Select the tab marked ● if automatic focus is blocked.")), { value0: label })
-      : bi("해당 탭이 이미 닫혔습니다. 창 목록을 갱신합니다.", "That tab has already closed. Refreshing the window list."));
+      ? formatI18nTemplate(String(bi("{value0} 탭으로 전환을 요청했어요. 자동 전환이 막히면 ● 표시 탭을 선택하세요.", "Requested {value0}. Select the tab marked ● if automatic focus is blocked.")), { value0: label })
+      : bi("해당 탭이 이미 닫혔어요. 창 목록을 갱신해요.", "That tab has already closed. Refreshing the window list."));
   };
 
   useEffect(() => {
@@ -453,7 +453,7 @@ export function StudioDocumentWindowHub({
                 {bi("여러 창 작업공간", "Multi-window workspace")}
               </h2>
               <p className="mt-1 max-w-3xl text-xs leading-relaxed text-fg-3 sm:text-sm">
-                {bi("같은 원고를 작업에 맞게 나눠 보세요. 탭이나 창을 바꿔도 같은 원고에서 이어집니다.", "Arrange views of the same manuscript for each task. Tabs and windows keep working on that manuscript.")}
+                {bi("같은 원고를 작업에 맞게 나눠 보세요. 탭이나 창을 바꿔도 같은 원고에서 이어져요.", "Arrange views of the same manuscript for each task. Tabs and windows keep working on that manuscript.")}
               </p>
               <div className="mt-2 flex flex-wrap items-center gap-2 text-[0.65rem] font-bold text-fg-3">
                 <span className="inline-flex items-center gap-1 rounded-full bg-card px-2 py-1">
@@ -510,7 +510,7 @@ export function StudioDocumentWindowHub({
                     {bi("빠른 보조 작업공간", "Quick companion workspaces")}
                   </h3>
                   <p className="mt-1 text-xs text-fg-3">
-                    {bi(`${currentWorkspace.labelKo}와 함께 쓰기 좋은 화면을 바로 분리합니다.`, `Open views that pair well with ${currentWorkspace.labelEn}.`)}
+                    {bi(`${currentWorkspace.labelKo}와 함께 쓰기 좋은 화면을 바로 분리해요.`, `Open views that pair well with ${currentWorkspace.labelEn}.`)}
                   </p>
                 </div>
                 <button
@@ -560,7 +560,7 @@ export function StudioDocumentWindowHub({
                     {bi("열린 창", "Open views")}
                   </h3>
                   <p className="mt-1 text-xs text-fg-3">
-                    {bi("같은 브라우저의 탭은 자동 감지합니다. 다른 브라우저는 위 링크로 연결하세요.", "Tabs in this browser are discovered automatically. Use the link above for another browser.")}
+                    {bi("같은 브라우저의 탭은 자동 감지해요. 다른 브라우저는 위 링크로 연결하세요.", "Tabs in this browser are discovered automatically. Use the link above for another browser.")}
                   </p>
                 </div>
                 <span className="rounded-full bg-good/10 px-2.5 py-1 text-[0.68rem] font-black text-good tabular-nums">
@@ -625,7 +625,7 @@ export function StudioDocumentWindowHub({
                   {bi("제작 배치 한 번에 열기", "Open a production layout")}
                 </h3>
                 <p className="mt-1 text-xs text-fg-3">
-                  {bi("현재 작업공간은 유지하고 나머지 역할만 새 탭 또는 타일 창으로 엽니다.", "Keep the current workspace and open only the remaining roles as tabs or tiled windows.")}
+                  {bi("현재 작업공간은 유지하고 나머지 역할만 새 탭 또는 타일 창으로 열어요.", "Keep the current workspace and open only the remaining roles as tabs or tiled windows.")}
                 </p>
               </div>
               <div className="mt-3 grid gap-3 md:grid-cols-2">
@@ -675,7 +675,7 @@ export function StudioDocumentWindowHub({
                 {bi("모든 작업공간", "All workspaces")}
               </h3>
               <p className="mt-1 text-xs text-fg-3">
-                {bi("여기서 전환하거나 새 탭·독립 창으로 추가합니다. 이미 열린 탭은 바로 불러옵니다.", "Switch here, add a tab or window, or focus an existing tab.")}
+                {bi("여기서 전환하거나 새 탭·독립 창으로 추가해요. 이미 열린 탭은 바로 불러와요.", "Switch here, add a tab or window, or focus an existing tab.")}
               </p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {STUDIO_DOCUMENT_WORKSPACES.map((workspace) => {
@@ -771,7 +771,7 @@ export function StudioDocumentWindowHub({
             <aside className="mt-6 flex items-start gap-2 rounded-2xl border border-line bg-panel/50 p-3 text-[0.68rem] leading-relaxed text-fg-3">
               <Link2 size={15} className="mt-0.5 shrink-0 text-accent" aria-hidden="true" />
               <p>
-                {bi("창 목록 자동 감지는 같은 브라우저 프로필에서만 동작합니다. 다른 브라우저나 다른 기기에서는 링크를 사용하며, 문서 접근 권한과 실시간 협업 연결은 기존 보안 규칙을 그대로 적용합니다.", "Automatic discovery works inside one browser profile. Use the link for another browser or device; existing document access and live collaboration rules still apply.")}
+                {bi("창 목록 자동 감지는 같은 브라우저 프로필에서만 동작해요. 다른 브라우저나 다른 기기에서는 링크를 사용하며, 문서 접근 권한과 실시간 협업 연결은 기존 보안 규칙을 그대로 적용해요.", "Automatic discovery works inside one browser profile. Use the link for another browser or device; existing document access and live collaboration rules still apply.")}
               </p>
             </aside>
           </div>

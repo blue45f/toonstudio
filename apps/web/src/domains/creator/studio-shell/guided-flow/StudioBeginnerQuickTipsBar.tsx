@@ -56,7 +56,7 @@ export function StudioBeginnerQuickTipsBar() {
             </strong>
             <span className="block truncate text-xs text-fg-3">
               {bt(
-                "키보드(B·T·Space)와 모바일 두 손가락 실행 취소·핀치 확대를 한눈에 확인해요",
+                "키보드 단축키(B, T, Space)와 모바일 두 손가락 실행 취소, 핀치 확대를 한 번에 확인해요",
                 "Quick cheat-sheet for keyboard shortcuts and mobile multi-touch gestures",
               )}
             </span>

@@ -105,7 +105,7 @@ export function assertMixedOrderEditBound(host: StudioCrdtDocumentHost, id: stri
       ) {
         activeCount += 1;
         if (activeCount >= MAX_ACTIVE_ORDER_ENTRIES_PER_STROKE) {
-          throw new Error("요소 순서 충돌이 너무 많아 안전하게 이동할 수 없습니다. 먼저 다시 동기화해 주세요.");
+          throw new Error("요소 순서 충돌이 너무 많아 안전하게 이동할 수 없어요. 먼저 다시 동기화해 주세요.");
         }
       }
     }
@@ -207,7 +207,7 @@ export function assertPageOrderEditBound(host: StudioCrdtDocumentHost, id: strin
       ) {
         activeCount += 1;
         if (activeCount >= MAX_ACTIVE_ORDER_ENTRIES_PER_STROKE) {
-          throw new Error("페이지 순서 충돌이 너무 많아 안전하게 이동할 수 없습니다. 먼저 다시 동기화해 주세요.");
+          throw new Error("페이지 순서 충돌이 너무 많아 안전하게 이동할 수 없어요. 먼저 다시 동기화해 주세요.");
         }
       }
     }
@@ -272,7 +272,7 @@ export function assertOrderEditBound(host: StudioCrdtDocumentHost, id: string): 
       ) {
         activeCount += 1;
         if (activeCount >= MAX_ACTIVE_ORDER_ENTRIES_PER_STROKE) {
-          throw new Error("획 순서 충돌이 너무 많아 안전하게 이동할 수 없습니다. 먼저 다시 동기화해 주세요.");
+          throw new Error("획 순서 충돌이 너무 많아 안전하게 이동할 수 없어요. 먼저 다시 동기화해 주세요.");
         }
       }
     }

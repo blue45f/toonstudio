@@ -120,7 +120,7 @@ try {
     assert.equal(sceneCounts.emptyQuery, 0, "the empty-state query must not match the catalog");
     await page.getByLabel("배경 이름·장소·분위기 검색", { exact: true }).fill("__studio_2d_smoke_no_matching_scene__");
     await expectSceneCount(page, 0);
-    await expect(page.getByText(/조건에 맞는 배경이 없습니다/u)).toBeVisible();
+    await expect(page.getByText(/조건에 맞는 배경이 없어요/u)).toBeVisible();
     await page.getByRole("button", { name: "필터 초기화", exact: true }).click();
     await page.locator("[data-studio-2d-content-filters] summary").click();
     await page.getByLabel("장소", { exact: true }).selectOption("실내");

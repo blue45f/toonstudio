@@ -16,9 +16,9 @@ export function resourceUsageLabel(item: CreatorResource): string {
 }
 
 export function resourceUsageDescription(item: CreatorResource): string {
-  if (item.license === "CC0") return "공식 제공처의 공개 이용 표시를 확인했습니다. 초상·상표 등 기타 권리는 별도 확인하세요.";
-  if (item.license === "CC-BY-4.0") return "출처표시가 필요한 공개 데이터입니다. 결과와 함께 제공기관·라이선스·조회 시점을 보존하세요.";
-  if (item.license === "reference-only") return "안전한 미리보기와 메타데이터만 저장합니다. 작품별 권리·표장·초상·제3자 조건을 확인하기 전 Studio 직접 가져오기는 허용하지 않습니다.";
-  if (item.license === "book-promotion") return "도서 소개·홍보 목적의 서지정보입니다. 원본 데이터 재판매나 임의 변경은 허용 범위를 다시 확인하세요.";
-  return "검색 메타데이터입니다. 이미지·본문 재배포 또는 각색 허락을 의미하지 않습니다.";
+  if (item.license === "CC0") return "공식 제공처의 공개 이용 표시를 확인했어요. 초상·상표 등 기타 권리는 별도 확인하세요.";
+  if (item.license === "CC-BY-4.0") return "출처표시가 필요한 공개 데이터예요. 결과와 함께 제공기관·라이선스·조회 시점을 보존하세요.";
+  if (item.license === "reference-only") return "안전한 미리보기와 메타데이터만 저장해요. 작품별 권리·표장·초상·제3자 조건을 확인하기 전 Studio 직접 가져오기는 허용하지 않아요.";
+  if (item.license === "book-promotion") return "도서 소개·홍보 목적의 서지정보예요. 원본 데이터 재판매나 임의 변경은 허용 범위를 다시 확인하세요.";
+  return "검색 메타데이터예요. 이미지·본문 재배포 또는 각색 허락을 의미하지 않아요.";
 }

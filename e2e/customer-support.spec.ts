@@ -173,7 +173,7 @@ test("관리자가 답변하고 권한이 해제되면 비공개 대화를 지�
   await expectAccessibleChat(page, "section[aria-labelledby='customer-support-title']");
   state.denyAdmin = true;
   await chat.getByRole("button", { name: "고객 상담 새로고침", exact: true }).click();
-  await expect(chat.getByRole("alert")).toContainText("관리자 권한을 확인할 수 없습니다");
+  await expect(chat.getByRole("alert")).toContainText(/관리자 권한을 확인할 수 없(?:습니다|어요)/u);
   await expect(chat.getByRole("log")).toHaveCount(0);
   await expect(chat.getByLabel("상담원 답변", { exact: true })).toHaveCount(0);
 });

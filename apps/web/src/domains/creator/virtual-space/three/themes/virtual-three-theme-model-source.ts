@@ -28,7 +28,7 @@ export interface VirtualThreeVerifiedThemeModelSource {
 }
 
 function assertActive(signal?: AbortSignal): void {
-  if (signal?.aborted) throw new DOMException("3D 모델 준비가 취소됐습니다.", "AbortError");
+  if (signal?.aborted) throw new DOMException("3D 모델 준비가 취소됐어요.", "AbortError");
 }
 
 /** 공유 fetch/Worker를 중단하지 않고 취소한 구독자의 대기만 끝낸다. */
@@ -37,7 +37,7 @@ function awaitForCaller<T>(task: Promise<T>, signal?: AbortSignal): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const abort = () => {
       signal.removeEventListener("abort", abort);
-      reject(new DOMException("3D 모델 준비가 취소됐습니다.", "AbortError"));
+      reject(new DOMException("3D 모델 준비가 취소됐어요.", "AbortError"));
     };
     // 취소 이후 공유 작업이 실패해도 미처리 rejection으로 남기지 않는다.
     task.then((value) => {
@@ -54,10 +54,10 @@ function awaitForCaller<T>(task: Promise<T>, signal?: AbortSignal): Promise<T> {
 
 function assertExpectedBytes(ref: VirtualThreeThemeModelRef): void {
   if (!Number.isSafeInteger(ref.byteLength) || ref.byteLength <= 0 || ref.byteLength > 64 * 1024 * 1024) {
-    throw new TypeError("3D 테마 모델의 선언된 크기가 유효하지 않습니다.");
+    throw new TypeError("3D 테마 모델의 선언된 크기가 유효하지 않아요.");
   }
   const hash = ref.source === "generated" ? `sha256:${ref.sha256}` : ref.expectedSha256;
-  if (!/^sha256:[a-f0-9]{64}$/u.test(hash)) throw new TypeError("3D 테마 모델의 예상 해시가 유효하지 않습니다.");
+  if (!/^sha256:[a-f0-9]{64}$/u.test(hash)) throw new TypeError("3D 테마 모델의 예상 해시가 유효하지 않아요.");
 }
 
 async function loadBundleSource(
@@ -77,7 +77,7 @@ async function loadBundleSource(
   const pack = asset ? data.packs[asset.packIndex] : undefined;
   if (!asset || asset.sha256 !== ref.expectedSha256 || asset.bytes !== ref.byteLength
     || !pack?.catalogIds.includes(ref.catalogId) || pack.rights?.commercialUse !== true) {
-    throw new TypeError("3D 테마 모델의 현재 팩·권리·해시·크기가 카탈로그와 다릅니다.");
+    throw new TypeError("3D 테마 모델의 현재 팩, 권리, 해시, 크기가 카탈로그와 달라요.");
   }
   const identityOf = (snapshot: StudioBg3dBundleThemePacks, item: StudioBg3dBundleThemePackAsset) => JSON.stringify([
     item.id, item.sha256, item.bytes, item.path, catalog.studioBg3dBundleAssetUrl(item, snapshot),
@@ -97,7 +97,7 @@ async function loadBundleSource(
     if (!current || !snapshot || (admittedPublicationRevision !== null
       && catalog.getStudioBg3dBundleThemePacksPublicationRevision() !== admittedPublicationRevision)
       || identityOf(snapshot, current) !== expectedIdentity) {
-      throw new TypeError("3D 테마 모델을 준비하는 동안 출처 또는 권리가 변경됐습니다.");
+      throw new TypeError("3D 테마 모델을 준비하는 동안 출처 또는 권리가 변경됐어요.");
     }
   };
   const record = await awaitForCaller(loader.loadStudioBg3dBundleThemePackRecord(
@@ -107,7 +107,7 @@ async function loadBundleSource(
   if (!record || record.contentHash !== ref.expectedSha256 || record.byteSize !== ref.byteLength
     || record.blob.size !== ref.byteLength || record.rights.commercialUse !== true
     || rightsIdentity(record.rights) !== expectedRights) {
-    throw new TypeError("3D 테마 모델의 검증된 바이트가 현재 참조와 다릅니다.");
+    throw new TypeError("3D 테마 모델의 검증된 바이트가 현재 참조와 달라요.");
   }
   // record loader의 정상 카탈로그 재조회까지 끝난 최종 발행 세대를 설치 대기 기준으로 고정한다.
   admittedPublicationRevision = catalog.getStudioBg3dBundleThemePacksPublicationRevision();
@@ -123,14 +123,14 @@ async function readExactGeneratedBody(
   signal?: AbortSignal,
 ): Promise<Uint8Array> {
   const response = await fetch(ref.url, { credentials: "same-origin", redirect: "error", signal });
-  if (!response.ok) throw new Error(`생성 3D 모델을 불러오지 못했습니다 (HTTP ${response.status}).`);
+  if (!response.ok) throw new Error(`생성 3D 모델을 불러오지 못했어요 (HTTP ${response.status}).`);
   const declaredLength = response.headers.get("content-length");
   // 압축 전송의 Content-Length는 원본 길이와 다르므로 실제 해제된 스트림 길이를 검사한다.
   if (!response.headers.get("content-encoding") && declaredLength !== null
     && (!/^\d+$/u.test(declaredLength) || Number(declaredLength) !== ref.byteLength)) {
-    throw new TypeError("생성 3D 모델 응답의 크기가 예상값과 다릅니다.");
+    throw new TypeError("생성 3D 모델 응답의 크기가 예상값과 달라요.");
   }
-  if (!response.body) throw new TypeError("생성 3D 모델 응답 본문이 없습니다.");
+  if (!response.body) throw new TypeError("생성 3D 모델 응답 본문이 없어요.");
   const reader = response.body.getReader();
   const bytes = new Uint8Array(ref.byteLength);
   let offset = 0;
@@ -140,12 +140,12 @@ async function readExactGeneratedBody(
       const result = await reader.read();
       if (result.done) break;
       if (result.value.byteLength > bytes.byteLength - offset) {
-        throw new TypeError("생성 3D 모델 응답이 예상 크기를 넘습니다.");
+        throw new TypeError("생성 3D 모델 응답이 예상 크기를 넘어요.");
       }
       bytes.set(result.value, offset);
       offset += result.value.byteLength;
     }
-    if (offset !== bytes.byteLength) throw new TypeError("생성 3D 모델 응답이 완전하지 않습니다.");
+    if (offset !== bytes.byteLength) throw new TypeError("생성 3D 모델 응답이 완전하지 않아요.");
     return bytes;
   } finally {
     // 완료·실패·취소 모두 reader의 소유권을 반환한다. 오류를 성공으로 바꾸지 않는다.
@@ -161,7 +161,7 @@ async function loadGeneratedSource(
     const original = STUDIO_THREE_GENERATED_ASSETS.find((candidate) => candidate.id === ref.provenanceId);
     if (!original || original.id !== ref.id || original.url !== ref.url
       || original.sha256 !== ref.sha256 || original.byteLength !== ref.byteLength) {
-      throw new TypeError("생성 3D 모델 참조가 기존 출처 metadata와 다릅니다.");
+      throw new TypeError("생성 3D 모델 참조가 기존 출처 metadata와 달라요.");
     }
   };
   assertCurrent();
@@ -181,7 +181,7 @@ async function loadGeneratedSource(
   }, { executionBackend: "worker", signal });
   assertActive(signal);
   assertCurrent();
-  if (!outcome.result.ok) throw new TypeError(`생성 3D 모델 검증에 실패했습니다 (${outcome.result.code}).`);
+  if (!outcome.result.ok) throw new TypeError(`생성 3D 모델 검증에 실패했어요 (${outcome.result.code}).`);
   const snapshot = Uint8Array.from(outcome.result.verifiedBytes);
   return {
     ref, blob: new Blob([snapshot.buffer], { type: "model/gltf-binary" }),
@@ -197,10 +197,10 @@ export async function loadVirtualThreeThemeModelSource(
 ): Promise<VirtualThreeVerifiedThemeModelSource> {
   assertActive(signal);
   const ref = findVirtualThreeThemeModelRef(modelAssetId);
-  if (!ref) throw new TypeError("3D 테마에 등록되지 않은 모델입니다.");
+  if (!ref) throw new TypeError("3D 테마에 등록되지 않은 모델이에요.");
   assertExpectedBytes(ref);
   if (ref.source === "hero-scene") {
-    throw new TypeError("Hero 3D 배경 씬은 loadVirtualThreeHeroSceneSource로 준비해야 합니다.");
+    throw new TypeError("Hero 3D 배경 씬은 loadVirtualThreeHeroSceneSource로 준비해야 해요.");
   }
   return ref.source === "bundle" ? loadBundleSource(ref, signal) : loadGeneratedSource(ref, signal);
 }
@@ -232,7 +232,7 @@ export async function loadVirtualThreeHeroSceneSource(
   assertActive(options.signal);
   const preset = findVirtualThreeHeroBgPreset(theme.id) ?? findVirtualThreeHeroBgPreset(theme.heroSlug);
   if (!preset) {
-    throw new TypeError(`등록되지 않은 Hero 3D 배경 테마입니다: ${theme.id}`);
+    throw new TypeError(`등록되지 않은 Hero 3D 배경 테마예요: ${theme.id}`);
   }
   const delivery = preset.resolveDelivery(options.deliveryContext);
   const asset = delivery.asset ?? preset.entry.desktopAsset;
@@ -249,7 +249,7 @@ export async function loadVirtualThreeHeroSceneSource(
 
   const fetcher = options.fetchImpl ?? globalThis.fetch;
   if (typeof fetcher !== "function") {
-    throw new Error("Hero 3D 배경 GLB를 내려받을 fetch 런타임이 없습니다.");
+    throw new Error("Hero 3D 배경 GLB를 내려받을 fetch 런타임이 없어요.");
   }
   const response = await fetcher(ref.url, {
     credentials: "same-origin",
@@ -258,18 +258,18 @@ export async function loadVirtualThreeHeroSceneSource(
   });
   assertActive(options.signal);
   if (!response.ok) {
-    throw new Error(`Hero 3D 배경 씬을 불러오지 못했습니다 (HTTP ${response.status}).`);
+    throw new Error(`Hero 3D 배경 씬을 불러오지 못했어요 (HTTP ${response.status}).`);
   }
   const arrayBuffer = await response.arrayBuffer();
   assertActive(options.signal);
   if (arrayBuffer.byteLength < 20) {
-    throw new TypeError("Hero 3D 배경 GLB 응답이 비어 있거나 손상되었습니다.");
+    throw new TypeError("Hero 3D 배경 GLB 응답이 비어 있거나 손상됐어요.");
   }
 
   const assertCurrent = () => {
     const active = findVirtualThreeHeroBgPreset(theme.id);
     if (!active || active.slug !== preset.slug) {
-      throw new TypeError("Hero 3D 배경 테마 등록 정보가 변경되었습니다.");
+      throw new TypeError("Hero 3D 배경 테마 등록 정보가 변경됐어요.");
     }
   };
   assertCurrent();

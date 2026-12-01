@@ -183,7 +183,7 @@ function buildTitles(coreTopic: string, toneId: AiBlueprintToneId, locale: AiBlu
       ],
       comedy: [
         `어쩌다 ${coreTopic}!`,
-        `오늘부터 ${coreTopic} 담당입니다`,
+        `오늘부터 ${coreTopic} 담당이에요`,
         `${coreTopic} 생존 일지`,
       ],
       mystery: [
@@ -357,7 +357,7 @@ export function buildAiQuickBlueprint(options: {
   const storyWorksheet = buildStoryLabWorksheetFromIdea(idea, toneId, locale);
   const logline =
     locale === "ko"
-      ? `${idea} — 예상 밖의 조우와 반전 속에서 주인공이 직접 다음 장면을 선택하는 웹툰 블루프린트.`
+      ? `${idea}: 예상 밖의 조우와 반전 속에서 주인공이 직접 다음 장면을 선택하는 웹툰 블루프린트.`
       : `${idea} — an editable webtoon blueprint following an unexpected encounter, twist, and decisive choice.`;
 
   return {
@@ -513,7 +513,7 @@ export function buildContextualInterviewAnswer(options: {
       case "obstacle":
         return `‘${shortSeed}’에는 단 한 번만 선택할 수 있다는 뜻밖의 조건이 붙어 있었다`;
       case "turn":
-        return `우연인 줄 알았던 ‘${shortSeed}’이 사실 처음부터 나를 향해 열려 있었다는 걸 알게 된다 — “이제 내 차례야.”`;
+        return `우연인 줄 알았던 ‘${shortSeed}’이 사실 처음부터 나를 향해 열려 있었다는 걸 알게 된다. “이제 내 차례야.”`;
       case "ending":
         return "망설임을 접고 직접 문을 열며, 어제와는 전혀 다른 내일이 시작된다";
       case "lesson":

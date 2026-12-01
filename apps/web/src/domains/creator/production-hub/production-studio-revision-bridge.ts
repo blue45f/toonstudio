@@ -253,7 +253,7 @@ function taskBinding(
       department,
       matched: null,
       recommended,
-      reason: translate("productionHub.revisionBinding.stale", "Studio revision ID는 같지만 digest 또는 lineage가 다릅니다."),
+      reason: translate("productionHub.revisionBinding.stale", "Studio revision ID는 같지만 digest 또는 lineage가 달라요."),
     };
   }
   if (!recommended) {
@@ -263,7 +263,7 @@ function taskBinding(
       department,
       matched: null,
       recommended: null,
-      reason: translate("productionHub.revisionBinding.noCompatible", "작업 범위와 공정에 맞는 Studio 산출물 revision이 없습니다."),
+      reason: translate("productionHub.revisionBinding.noCompatible", "작업 범위와 공정에 맞는 Studio 산출물 revision이 없어요."),
     };
   }
   return {
@@ -273,8 +273,8 @@ function taskBinding(
     matched: null,
     recommended,
     reason: recommended.approved
-      ? translate("productionHub.revisionBinding.unboundApproved", "{title}의 승인 revision을 고정할 수 있습니다.", { title: recommended.artifactTitle })
-      : translate("productionHub.revisionBinding.unboundLatest", "{title}의 최신 revision을 고정할 수 있습니다.", { title: recommended.artifactTitle }),
+      ? translate("productionHub.revisionBinding.unboundApproved", "{title}의 승인 revision을 고정할 수 있어요.", { title: recommended.artifactTitle })
+      : translate("productionHub.revisionBinding.unboundLatest", "{title}의 최신 revision을 고정할 수 있어요.", { title: recommended.artifactTitle }),
   };
 }
 
@@ -297,14 +297,14 @@ function submissionBinding(
       submission,
       status: "stale",
       matched: null,
-      reason: translate("productionHub.revisionBinding.submissionStale", "제출 revision의 digest 또는 lineage가 Studio 정본과 다릅니다."),
+      reason: translate("productionHub.revisionBinding.submissionStale", "제출 revision의 digest 또는 lineage가 Studio 정본과 달라요."),
     };
   }
   return {
     submission,
     status: "unbound",
     matched: null,
-    reason: translate("productionHub.revisionBinding.submissionNotFound", "제출 revision을 현재 Studio ProjectGraph에서 찾을 수 없습니다."),
+    reason: translate("productionHub.revisionBinding.submissionNotFound", "제출 revision을 현재 Studio ProjectGraph에서 찾을 수 없어요."),
   };
 }
 

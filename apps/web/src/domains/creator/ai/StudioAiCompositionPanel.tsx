@@ -294,7 +294,7 @@ export function StudioAiCompositionPanel({
       </div>
 
       <p className="text-[0.6rem] leading-relaxed text-fg-3">
-        {translateCurrentStaticSourceText("domains.creator.ai.StudioAiCompositionPanel", "ko", "그림을 자동으로 만들진 않아요 — 구도·카메라앵글·인물 배치 아이디어만 텍스트로 제안해요.")}</p>
+        {translateCurrentStaticSourceText("domains.creator.ai.StudioAiCompositionPanel", "ko", "그림을 자동으로 만들진 않아요. 구도, 카메라앵글, 인물 배치 아이디어만 텍스트로 제안해요.")}</p>
     </div>
   );
 }

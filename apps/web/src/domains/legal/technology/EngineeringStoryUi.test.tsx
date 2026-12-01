@@ -85,7 +85,7 @@ describe("EngineeringPageFrame 이어보기 및 시안 P 좌측 고정·모바�
     // 순서의 맨 앞 글(아키텍처 해설)에는 이전 글 대신, 맨 끝 글(라이선스)에는 다음 글 대신 기술 허브 카드가 온다.
     const hubCards = links.filter((link) => link.getAttribute("href") === "/about/technology");
     expect(hubCards).toHaveLength(previous && next ? 0 : 1);
-    for (const hub of hubCards) expect(hub.textContent).toContain("읽는 길 한눈에 보기");
+    for (const hub of hubCards) expect(hub.textContent).toContain("읽는 길 모두 보기");
     if (previous) for (const text of ["이전 글", previous.label.ko]) expect(links[0]?.textContent, text).toContain(text);
     if (next) for (const text of ["다음 글", next.label.ko]) expect(links[1]?.textContent, text).toContain(text);
 
@@ -109,7 +109,7 @@ describe("EngineeringPageFrame 이어보기 및 시안 P 좌측 고정·모바�
 
 
 describe("도감 전용 간결한 문서 틀", () => {
-  const menuName = /기술 문서 메뉴·목차|Documents & index/u;
+  const menuName = /기술 문서 메뉴와 목차|Documents & index/u;
   function catalogFrame() {
     return render(<MemoryRouter initialEntries={["/about/technology/atlas"]}>
       <EngineeringPageFrame pageId="atlas" variant="catalog"><p>도감 본문</p></EngineeringPageFrame>

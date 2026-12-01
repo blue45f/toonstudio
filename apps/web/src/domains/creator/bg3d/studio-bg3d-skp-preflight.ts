@@ -115,7 +115,7 @@ function detectContainer(bytes: Uint8Array): StudioBg3dSkpContainerKind {
 export function inspectStudioBg3dSkpHeader(bytes: Uint8Array): StudioBg3dSkpHeaderInfo {
   if (!hasStudioBg3dSkpSignature(bytes)) {
     throw new StudioBg3dSkpParseError(
-      "SKP 파일 시그니처가 아닙니다. 확장자만 바뀐 다른 파일이거나 손상된 파일일 수 있습니다.",
+      "SKP 파일 시그니처가 아니에요. 확장자만 바뀐 다른 파일이거나 손상된 파일일 수 있어요.",
       { reason: "invalid-signature" },
     );
   }
@@ -127,7 +127,7 @@ export function assertStudioBg3dSkpSupportedVersion(version: StudioBg3dSkpVersio
   if (version.major !== null && version.major < STUDIO_BG3D_SKP_MIN_SUPPORTED_MAJOR_VERSION) {
     throw new StudioBg3dSkpConversionError(
       "skp-unsupported-version",
-      `${version.label ?? "이전 버전"} 파일은 지원하지 않습니다(SketchUp 2013 이상만 변환할 수 있습니다).`,
+      `${version.label ?? "이전 버전"} 파일은 지원하지 않아요(SketchUp 2013 이상만 변환할 수 있어요).`,
       {
         reason: "unsupported-version",
         detail: { major: version.major, minimumMajor: STUDIO_BG3D_SKP_MIN_SUPPORTED_MAJOR_VERSION },
@@ -147,14 +147,14 @@ export interface StudioBg3dSkpSizePolicy {
 export function assertStudioBg3dSkpSourceSize(byteLength: number, policy: StudioBg3dSkpSizePolicy): void {
   if (!Number.isSafeInteger(byteLength) || byteLength <= 0) {
     throw new StudioBg3dSkpParseError(
-      "비어 있는 .skp 파일은 변환할 수 없습니다.",
+      "비어 있는 .skp 파일은 변환할 수 없어요.",
       { reason: "invalid-signature" },
     );
   }
   if (policy.mainThread && byteLength > STUDIO_BG3D_SKP_MAIN_THREAD_MAX_BYTES) {
     throw new StudioBg3dSkpConversionError(
       "skp-too-large",
-      "이 브라우저는 Worker 를 쓸 수 없어 작은 .skp 파일만 변환할 수 있습니다.",
+      "이 브라우저는 Worker 를 쓸 수 없어 작은 .skp 파일만 변환할 수 있어요.",
       {
         reason: "main-thread-limit",
         detail: { byteLength, limitBytes: STUDIO_BG3D_SKP_MAIN_THREAD_MAX_BYTES },
@@ -164,7 +164,7 @@ export function assertStudioBg3dSkpSourceSize(byteLength: number, policy: Studio
   if (byteLength > policy.maxBytes) {
     throw new StudioBg3dSkpConversionError(
       "skp-too-large",
-      ".skp 파일이 변환 가능한 크기 한도를 넘었습니다.",
+      ".skp 파일이 변환 가능한 크기 한도를 넘었어요.",
       { reason: "source-limit", detail: { byteLength, limitBytes: policy.maxBytes } },
     );
   }
@@ -197,7 +197,7 @@ export function assertStudioBg3dSkpModelDataSize(
   if (modelDataBytes > limitBytes) {
     throw new StudioBg3dSkpConversionError(
       "skp-too-large",
-      "압축을 푼 .skp 모델 데이터가 변환 가능한 크기 한도를 넘었습니다.",
+      "압축을 푼 .skp 모델 데이터가 변환 가능한 크기 한도를 넘었어요.",
       { reason: "model-data-limit", detail: { modelDataBytes, limitBytes } },
     );
   }

@@ -115,9 +115,9 @@ export function CharacterSlotCard({
           <CharacterSlotPreview spec={entry.preview} selected={selected} className="h-full w-full" title={entry.label} />
         )}
         <span data-character-slot-card-kind={runtimeThumbnail ? "runtime" : hairRender ? "hair-render" : "diagram"}
-          title={runtimeThumbnail ? "현재 선택한 전체 캐릭터 조합의 실제 이미지입니다."
-            : hairRender ? "실제 헤어 생성기로 지금 모델 두상에 씌워 그린 이미지입니다(지금 헤어 색 기준)."
-              : "모양을 설명하는 도해입니다. 실제 적용 결과는 3D 화면에서 확인하세요."}
+          title={runtimeThumbnail ? "현재 선택한 전체 캐릭터 조합의 실제 이미지예요."
+            : hairRender ? "실제 헤어 생성기로 지금 모델 두상에 씌워 그린 이미지예요(지금 헤어 색 기준)."
+              : "모양을 설명하는 도해예요. 실제 적용 결과는 3D 화면에서 확인하세요."}
           className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-full border border-line/70 bg-panel/85 px-1.5 py-0.5 text-[0.68rem] font-semibold text-fg-2 opacity-85 backdrop-blur transition-opacity group-hover:opacity-100">
           {runtimeThumbnail || hairRender ? <Image size={9} aria-hidden /> : <PencilRuler size={9} aria-hidden />}
           <span data-character-slot-card-kind-label="true">{kindLabel}</span>

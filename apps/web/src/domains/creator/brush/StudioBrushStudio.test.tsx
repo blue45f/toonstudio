@@ -349,7 +349,7 @@ describe("StudioBrushStudio", () => {
       expect(status?.getAttribute("data-studio-brush-default-restore-status")).toBe(
         "unchanged",
       );
-      expect(status?.textContent).toContain("이미 이 브러시의 기본값입니다.");
+      expect(status?.textContent).toContain("이미 이 브러시의 기본값이에요.");
     });
     expect(onRestoreDefaults).not.toHaveBeenCalled();
   });
@@ -496,7 +496,7 @@ describe("StudioBrushStudio", () => {
       <StudioBrushDualBrushControls settings={settings} onSettingsChange={vi.fn()} />
     );
     expect(html).toContain("듀얼 브러시 사용");
-    expect(html).toContain("간격·산포는 1차 브러시를 따릅니다");
+    expect(html).toContain("간격·산포는 1차 브러시를 따라요");
     expect(html).toContain('aria-label="듀얼 브러시 합성 모드"');
     expect(html).toContain("곱하기");
     expect(html).toContain("스크린");

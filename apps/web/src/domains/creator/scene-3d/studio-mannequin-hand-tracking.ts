@@ -459,18 +459,18 @@ export function getStudioMannequinHandTrackingErrorMessage(cause: unknown): stri
     : "";
 
   if (name === "StudioMannequinHandModelTimeoutError") {
-    return "손 인식 모델을 불러오는 데 시간이 오래 걸렸습니다. 네트워크를 확인하고 다시 시도해 주세요.";
+    return "손 인식 모델을 불러오는 데 시간이 오래 걸렸어요. 네트워크를 확인하고 다시 시도해 주세요.";
   }
   if (name === "StudioMannequinHandModelLoadError") {
-    return "손 인식 모델을 불러오지 못했습니다. 네트워크 연결을 확인하고 다시 시도해 주세요.";
+    return "손 인식 모델을 불러오지 못했어요. 네트워크 연결을 확인하고 다시 시도해 주세요.";
   }
   if (name === "StudioMannequinHandVisionWasmLoadError") {
-    return "브라우저가 손 인식 엔진 파일을 불러오지 못했습니다. 페이지를 새로고침한 뒤 다시 시도해 주세요.";
+    return "브라우저가 손 인식 엔진 파일을 불러오지 못했어요. 페이지를 새로고침한 뒤 다시 시도해 주세요.";
   }
   if (name === "StudioMannequinHandEngineCreationError") {
-    return "손 인식 엔진을 준비하지 못했습니다. 다른 탭을 닫고 페이지를 새로고침한 뒤 다시 시도해 주세요.";
+    return "손 인식 엔진을 준비하지 못했어요. 다른 탭을 닫고 페이지를 새로고침한 뒤 다시 시도해 주세요.";
   }
-  return "실시간 손 인식을 준비하지 못했습니다. 잠시 후 다시 시도해 주세요.";
+  return "실시간 손 인식을 준비하지 못했어요. 잠시 후 다시 시도해 주세요.";
 }
 
 async function resolveHandVisionWasmFileset(): Promise<StudioMediaPipeVisionWasmSelection> {

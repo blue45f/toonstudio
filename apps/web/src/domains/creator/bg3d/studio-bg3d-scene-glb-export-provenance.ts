@@ -54,7 +54,7 @@ export async function assertStudioBg3dSceneGlbExportProvenanceCurrent(preparatio
   source: StudioBg3dSceneGlbSource): Promise<void> {
   assertStudioBg3dSceneGlbExportProvenanceSource(preparation, source);
   const state = preparations.get(preparation);
-  if (!state) throw new StudioBg3dSceneGlbError("rights-unavailable", "장면의 내보내기 출처를 확인하지 못했습니다.");
+  if (!state) throw new StudioBg3dSceneGlbError("rights-unavailable", "장면의 내보내기 출처를 확인하지 못했어요.");
   try {
     for (const receipt of state.receipts) {
       await assertStudioBg3dModelExportReceiptCurrent(receipt);

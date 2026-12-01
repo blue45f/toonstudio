@@ -7,14 +7,14 @@ const CACHE_NAME = "toonstudio-catalog-research-v1";
 const MAX_BYTES = 32 * 1024 * 1024;
 let current: LoadedResearch | null = null;
 async function boundedText(response: Response): Promise<string> {
-  if (!response.ok || response.redirected || !response.headers.get("content-type")?.includes("json")) throw new Error("리서치 색인을 불러오지 못했습니다.");
-  if (Number(response.headers.get("content-length")) > MAX_BYTES) throw new Error("색인 크기 제한을 초과했습니다.");
-  const reader = response.body?.getReader(); if (!reader) throw new Error("색인 응답이 비어 있습니다.");
+  if (!response.ok || response.redirected || !response.headers.get("content-type")?.includes("json")) throw new Error("리서치 색인을 불러오지 못했어요.");
+  if (Number(response.headers.get("content-length")) > MAX_BYTES) throw new Error("색인 크기 제한을 초과했어요.");
+  const reader = response.body?.getReader(); if (!reader) throw new Error("색인 응답이 비어 있어요.");
   const decoder = new TextDecoder(); let size = 0; let raw = "";
   try {
     for (;;) {
       const chunk = await reader.read(); if (chunk.done) break;
-      size += chunk.value.byteLength; if (size > MAX_BYTES) throw new Error("색인 크기 제한을 초과했습니다.");
+      size += chunk.value.byteLength; if (size > MAX_BYTES) throw new Error("색인 크기 제한을 초과했어요.");
       raw += decoder.decode(chunk.value, { stream: true });
     }
     return raw + decoder.decode();
@@ -44,7 +44,7 @@ async function fetchCatalogResearch(force = false, fetcher: typeof fetch = fetch
       } catch { /* A damaged cache is never substituted for valid data. */ }
     }
     if (current) { current = { ...current, mode: "saved" }; return current; }
-    throw new Error(error instanceof Error && error.name !== "AbortError" ? error.message : "리서치 색인 연결 시간이 초과되었습니다. 연결 후 다시 시도하세요.", { cause: error });
+    throw new Error(error instanceof Error && error.name !== "AbortError" ? error.message : "리서치 색인 연결 시간이 초과되었어요. 연결 후 다시 시도하세요.", { cause: error });
   } finally { clearTimeout(timeout); }
 }
 export function downloadResearchFile(filename: string, content: string, type: string): void {

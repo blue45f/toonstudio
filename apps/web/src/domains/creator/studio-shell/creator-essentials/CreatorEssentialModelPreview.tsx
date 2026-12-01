@@ -94,11 +94,11 @@ export default function CreatorEssentialModelPreview({ asset, locale: _locale }:
   return <div className="mt-3 space-y-2 rounded-xl border border-line p-2">
     <div ref={host} className="h-[280px] w-full overflow-hidden rounded-lg" data-testid="essentials-model-preview" />
     {status === "loading" ? <p role="status" className="text-xs text-fg-2">{bi("모델을 검증하고 여는 중…", "Verifying and opening the model…")}</p> : null}
-    {status === "error" ? <p role="alert" className="text-xs text-bad">{bi("이 브라우저에서 3D 미리보기를 열지 못했습니다. GLB를 저장해 3D 편집기에서 열거나, 미리보기를 닫고 다시 시도하세요.", "3D preview is unavailable. Download the GLB for your editor, or close and reopen this preview.")}</p> : null}
+    {status === "error" ? <p role="alert" className="text-xs text-bad">{bi("이 브라우저에서 3D 미리보기를 열지 못했어요. GLB를 저장해 3D 편집기에서 열거나, 미리보기를 닫고 다시 시도하세요.", "3D preview is unavailable. Download the GLB for your editor, or close and reopen this preview.")}</p> : null}
     <div className="flex flex-wrap gap-2">
       {([-1, 1] as const).map((direction) => <button key={direction} type="button" disabled={status !== "ready"} className="min-h-11 rounded-lg border border-line px-3 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40" onClick={() => turn.current?.(direction)}>{direction < 0 ? (bi("왼쪽 회전", "Rotate left")) : (bi("오른쪽 회전", "Rotate right"))}</button>)}
       <button type="button" disabled={status !== "ready"} className="min-h-11 rounded-lg border border-line px-3 text-xs text-fg focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40" onClick={() => reset.current?.()}>{bi("시점 초기화", "Reset view")}</button>
     </div>
-    <p className="text-xs leading-5 text-fg-3">{bi("드래그로 회전 · 휠 또는 두 손가락으로 확대. 회전 버튼은 키보드로도 조작할 수 있습니다.", "Drag to orbit; scroll or pinch to zoom. Rotation buttons also support keyboard navigation.")}</p>
+    <p className="text-xs leading-5 text-fg-3">{bi("드래그로 회전 · 휠 또는 두 손가락으로 확대. 회전 버튼은 키보드로도 조작할 수 있어요.", "Drag to orbit; scroll or pinch to zoom. Rotation buttons also support keyboard navigation.")}</p>
   </div>;
 }

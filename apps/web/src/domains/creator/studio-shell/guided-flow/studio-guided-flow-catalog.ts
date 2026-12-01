@@ -147,42 +147,42 @@ export const STUDIO_ESSENTIAL_SHORTCUTS: readonly StudioEssentialShortcut[] = Ob
     keys: "B / E",
     labelKo: "브러시 · 지우개 전환",
     labelEn: "Brush / Eraser",
-    hintKo: "그리기와 수정을 바로 오갑니다",
+    hintKo: "그리기와 수정을 바로 오가요",
     hintEn: "Switch drawing and erasing instantly",
   },
   {
     keys: "[ / ]",
     labelKo: "브러시 크기 조절",
     labelEn: "Brush Size",
-    hintKo: "패널을 열지 않고 선 굵기를 바꿉니다",
+    hintKo: "패널을 열지 않고 선 굵기를 바꿔요",
     hintEn: "Resize brush tip without opening menus",
   },
   {
     keys: "T",
     labelKo: "말풍선·대사 넣기",
     labelEn: "Speech Balloon",
-    hintKo: "원하는 위치를 눌러 대사를 적습니다",
+    hintKo: "원하는 위치를 눌러 대사를 적어요",
     hintEn: "Click canvas to place dialogue",
   },
   {
     keys: "Space",
     labelKo: "캔버스 손바닥 이동",
     labelEn: "Pan Canvas",
-    hintKo: "누른 채 드래그해 원고 위치를 옮깁니다",
+    hintKo: "누른 채 드래그해 원고 위치를 옮겨요",
     hintEn: "Hold and drag to move around",
   },
   {
     keys: "⌘/Ctrl + Z",
     labelKo: "실행 취소",
     labelEn: "Undo",
-    hintKo: "방금 그린 획을 안전하게 되돌립니다",
+    hintKo: "방금 그린 획을 안전하게 되돌려요",
     hintEn: "Step back safely",
   },
   {
     keys: "⌘/Ctrl + K",
     labelKo: "기능 빠른 검색",
     labelEn: "Quick Command",
-    hintKo: "찾는 도구를 이름으로 바로 실행합니다",
+    hintKo: "찾는 도구를 이름으로 바로 실행해요",
     hintEn: "Jump to any feature by name",
   },
 ]);
@@ -195,28 +195,28 @@ export const STUDIO_ESSENTIAL_TOUCH_GESTURES: readonly StudioEssentialShortcut[]
     keys: "두 손가락 탭",
     labelKo: "실행 취소",
     labelEn: "Two-Finger Tap · Undo",
-    hintKo: "방금 그린 획을 한 번에 되돌립니다",
+    hintKo: "방금 그린 획을 한 번에 되돌려요",
     hintEn: "Undo your last stroke immediately",
   },
   {
     keys: "세 손가락 탭",
     labelKo: "다시 실행",
     labelEn: "Three-Finger Tap · Redo",
-    hintKo: "되돌린 획을 다시 복원합니다",
+    hintKo: "되돌린 획을 다시 복원해요",
     hintEn: "Restore an undone stroke",
   },
   {
     keys: "두 손가락 핀치",
     labelKo: "확대·축소 및 이동",
     labelEn: "Pinch & Drag · Zoom / Pan",
-    hintKo: "원고를 확대하거나 원하는 위치로 옮깁니다",
+    hintKo: "원고를 확대하거나 원하는 위치로 옮겨요",
     hintEn: "Zoom and pan smoothly around the canvas",
   },
   {
     keys: "길게 누르기",
     labelKo: "색상 스포이드",
     labelEn: "Long Press · Eyedropper",
-    hintKo: "캔버스 위의 색상을 그대로 뽑아 씁니다",
+    hintKo: "캔버스 위의 색상을 그대로 뽑아 써요",
     hintEn: "Sample any color directly from the canvas",
   },
 ]);
@@ -291,7 +291,7 @@ export function analyzeMobileSafeZone(
         ? `${safePages}-card social strip · Crisp feed fit`
         : "Card width may look soft on high-DPI feeds",
       adviceKo: optimal
-        ? "카드 1장에 핵심 장면 1컷과 큰 말풍선 1~2개만 두면 가독성이 좋아집니다."
+        ? "카드 1장에 핵심 장면 1컷과 큰 말풍선 1~2개만 두면 가독성이 좋아져요."
         : "정사각·4:5 카드뉴스는 가로 1080px 규격을 권장해요.",
       adviceEn: optimal
         ? "Keep 1 focal beat and 1–2 large speech balloons per swipe card."
@@ -371,10 +371,10 @@ export function analyzeMobileSafeZone(
     statusEn: `~${phoneScreensPerPage} mobile screen(s) · Optimal readability`,
     adviceKo:
       rhythm === "cinematic"
-        ? "한 화면에 큰 연출 1컷과 짧은 대사 1~2줄이 시원하게 들어갑니다."
+        ? "한 화면에 큰 연출 1컷과 짧은 대사 1~2줄이 시원하게 들어가요."
         : rhythm === "balanced"
-          ? "한 화면에 대화 2컷과 말풍선 여백이 가장 안정적으로 읽힙니다."
-          : "빠른 개그·일상 호흡으로 한 화면에 3컷 내외가 경쾌하게 배치됩니다.",
+          ? "한 화면에 대화 2컷과 말풍선 여백이 가장 안정적으로 읽혀요."
+          : "빠른 개그·일상 호흡으로 한 화면에 3컷 내외가 경쾌하게 배치돼요.",
     adviceEn:
       rhythm === "cinematic"
         ? "Fits 1 dramatic beat and 1–2 short lines per mobile screen."

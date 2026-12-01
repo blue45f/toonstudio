@@ -429,7 +429,7 @@ const PERSONAL_FALLBACK_CODES = new Set([
 ]);
 
 function loginRequiredMessage(): string {
-  return aiErrorText("studio.aiError.server.loginRequired", "로그인하면 자동 무료 AI를 바로 사용할 수 있어요. 현재 입력은 그대로 유지됩니다. 로그인하지 않으려면 통합 AI 설정에서 개인 무료 API 키를 연결하세요.");
+  return aiErrorText("studio.aiError.server.loginRequired", "로그인하면 자동 무료 AI를 바로 사용할 수 있어요. 현재 입력은 그대로 유지돼요. 로그인하지 않으려면 통합 AI 설정에서 개인 무료 API 키를 연결하세요.");
 }
 
 function exhaustedMessage(): string {
@@ -573,7 +573,7 @@ export async function completeStudioServerText(
       return {
         ok: false,
         code: "network_error",
-        error: aiErrorText("studio.aiError.server.requestCancelledNoRetry", "AI 요청이 취소되었습니다. 같은 요청을 다른 공급자로 자동 재전송하지 않았습니다."),
+        error: aiErrorText("studio.aiError.server.requestCancelledNoRetry", "AI 요청이 취소됐어요. 같은 요청을 다른 공급자로 자동 재전송하지 않았어요."),
       };
     }
     return {
@@ -670,7 +670,7 @@ export async function generateStudioServerFreeImage(
       return {
         ok: false,
         code: "network_error",
-        error: aiErrorText("studio.aiError.server.requestCancelledNoRetry", "AI 요청이 취소되었습니다. 같은 요청을 다른 공급자로 자동 재전송하지 않았습니다."),
+        error: aiErrorText("studio.aiError.server.requestCancelledNoRetry", "AI 요청이 취소됐어요. 같은 요청을 다른 공급자로 자동 재전송하지 않았어요."),
       };
     }
     const code = httpErrorCode(error);

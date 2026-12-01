@@ -513,7 +513,7 @@ export const GUIDE_REFERENCES: readonly GuideReference[] = Object.freeze([
     id: "wai-images",
     href: "https://www.w3.org/WAI/tutorials/images/",
     label: text("W3C WAI: 이미지 튜토리얼", "W3C WAI: Images tutorial"),
-    note: text("대체 텍스트를 언제 어떻게 쓰는지에 대한 설명", "When and how to write alternative text"),
+    note: text("대체 텍스트를 언제, 어떻게 쓰는지 설명", "When and how to write alternative text"),
   },
   {
     id: "wcag22",

@@ -160,11 +160,11 @@ export type PlanDiagonalAngleSplitOutcome =
   | { readonly ok: false; readonly reason: PanelKnifeRejectReason; readonly message: string; readonly preview: PanelKnifePreview };
 
 const REJECT_MESSAGES: Readonly<Record<PanelKnifeRejectReason, string>> = {
-  "frame-locked": "잠긴 컷은 분할할 수 없습니다. 컷 잠금을 해제한 뒤 다시 시도하세요.",
+  "frame-locked": "잠긴 컷은 분할할 수 없어요. 컷 잠금을 해제한 뒤 다시 시도하세요.",
   "drag-too-short": "컷 경계를 가로지르도록 조금 더 길게 드래그하세요.",
-  "no-intersection": "칼선이 컷 영역을 가로지르지 않습니다.",
-  "side-too-small": "분할된 각 컷의 최소 폭과 높이는 24px 이상이어야 합니다.",
-  "area-too-small": "분할된 각 컷의 최소 면적은 900px² 이상이어야 합니다.",
+  "no-intersection": "칼선이 컷 영역을 가로지르지 않아요.",
+  "side-too-small": "분할된 각 컷의 최소 폭과 높이는 24px 이상이어야 해요.",
+  "area-too-small": "분할된 각 컷의 최소 면적은 900px² 이상이어야 해요.",
 };
 
 const round2 = (v: number): number => Math.round(v * 100) / 100;

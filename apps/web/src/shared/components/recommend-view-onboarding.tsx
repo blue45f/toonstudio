@@ -59,8 +59,8 @@ export function RecommendOnboarding({
       {onboardingStep === 1 && (
         <div className="space-y-5">
           <div className="space-y-1">
-            <h2 className="text-xl font-bold tracking-tight">좋아하는 장르를 2개 이상 선택해주세요 📚</h2>
-            <p className="text-xs text-fg-3">선호도에 맞게 맞춤 명작을 다이나믹하게 매핑하여 골라 드립니다.</p>
+            <h2 className="text-xl font-bold tracking-tight">좋아하는 장르를 2개 이상 골라 주세요</h2>
+            <p className="text-xs text-fg-3">고른 장르에 맞춰 볼 만한 작품을 골라 드려요.</p>
           </div>
           
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -121,8 +121,8 @@ export function RecommendOnboarding({
       {onboardingStep === 2 && (
         <div className="space-y-5">
           <div className="space-y-1">
-            <h2 className="text-xl font-bold tracking-tight">재미있게 보았거나 좋아하는 작품을 골라주세요 🌟</h2>
-            <p className="text-xs text-fg-3">선택한 명작과 유사한 결의 숨겨진 작품들이 가중 추천됩니다. (없으면 바로 넘어가실 수 있습니다)</p>
+            <h2 className="text-xl font-bold tracking-tight">재미있게 봤거나 좋아하는 작품을 골라 주세요</h2>
+            <p className="text-xs text-fg-3">고른 작품과 결이 비슷한 작품을 더 많이 추천해요. 고를 작품이 없으면 바로 넘어가도 돼요.</p>
           </div>
           
           {onboardingTitles.length > 0 ? (
@@ -159,7 +159,7 @@ export function RecommendOnboarding({
               })}
             </div>
           ) : (
-            <p className="text-xs text-fg-3 py-10 text-center">선택 가능한 작품 데이터를 조회하고 있습니다...</p>
+            <p className="text-xs text-fg-3 py-10 text-center">고를 수 있는 작품을 불러오는 중이에요…</p>
           )}
 
           <div className="flex flex-wrap justify-between gap-2 pt-4 border-t border-line/45">
@@ -184,8 +184,8 @@ export function RecommendOnboarding({
       {onboardingStep === 3 && (
         <div className="space-y-5">
           <div className="space-y-1">
-            <h2 className="text-xl font-bold tracking-tight">마지막으로, 감상 취향을 입력해주세요 ⚙️</h2>
-            <p className="text-xs text-fg-3">원하는 형식과 연재 형태를 조율하여 정밀한 리스트를 완성합니다.</p>
+            <h2 className="text-xl font-bold tracking-tight">마지막으로 감상 취향을 알려 주세요</h2>
+            <p className="text-xs text-fg-3">원하는 형식과 연재 상태를 고르면 목록을 더 정확하게 맞춰요.</p>
           </div>
           
           <div className="space-y-4">
@@ -220,7 +220,7 @@ export function RecommendOnboarding({
                 {[
                   { value: "all", label: "전체 상태" },
                   { value: "completed", label: "정주행 완결작" },
-                  { value: "ongoing", label: "실시간 연재작" },
+                  { value: "ongoing", label: "연재 중인 작품" },
                 ].map((opt) => (
                   <button
                     key={opt.value}
@@ -254,7 +254,7 @@ export function RecommendOnboarding({
               className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-6 py-2.5 text-xs font-bold text-on-accent shadow-lg hover:bg-accent/90 cursor-pointer transition-all animate-pulse-soft"
             >
               <Wand2 size={13} />
-              취향 분석 완료 및 추천받기
+              이 취향으로 추천받기
             </button>
           </div>
         </div>

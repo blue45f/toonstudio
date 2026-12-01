@@ -329,7 +329,7 @@ export const StudioLayerNavigatorItemRow = memo(
             ariaLabel: `${item.label} 아래 레이어 모양 안에서만 그리기${item.clipBelow ? " 해제" : ""} (클리핑 마스크)`,
             title: canClipBelow
               ? "아래 레이어 모양 안에서만 그리기 (클리핑 마스크)"
-              : "맨 아래 레이어에는 아래 레이어 기준 클리핑을 적용할 수 없습니다",
+              : "맨 아래 레이어에는 아래 레이어 기준 클리핑을 적용할 수 없어요",
           },
           stableHandlers.onToggleItemAlphaLock && {
             flag: "alphaLock" as const, active: item.alphaLocked === true, disabled: trioDisabled,

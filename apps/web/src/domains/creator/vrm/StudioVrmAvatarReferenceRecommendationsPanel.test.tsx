@@ -94,7 +94,7 @@ describe("StudioVrmAvatarReferenceRecommendationsPanel", () => {
     expect((consent as HTMLInputElement).checked).toBe(false);
     expect((input as HTMLInputElement).disabled).toBe(true);
     expect((selectButton as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText(/이용·성능 메타데이터를 처리할 수 있습니다/u)).toBeTruthy();
+    expect(screen.getByText(/이용·성능 메타데이터를 처리할 수 있어요/u)).toBeTruthy();
     expect(screen.getByRole("link", { name: "MediaPipe API 약관" })).toBeTruthy();
 
     fireEvent.change(input, {
@@ -114,7 +114,7 @@ describe("StudioVrmAvatarReferenceRecommendationsPanel", () => {
       <StudioVrmAvatarReferenceRecommendationsPanel
         catalogue={null}
         catalogueStatus="unavailable"
-        catalogueUnavailableReason="추천 기준 파일을 안전하게 검증하지 못했습니다."
+        catalogueUnavailableReason="추천 기준 파일을 안전하게 검증하지 못했어요."
         runtimeSupported
         onCatalogueRetry={onCatalogueRetry}
         onPreview={vi.fn()}
@@ -122,9 +122,9 @@ describe("StudioVrmAvatarReferenceRecommendationsPanel", () => {
       />,
     );
 
-    expect(screen.getByRole("status").textContent).toContain("안전하게 검증하지 못했습니다");
+    expect(screen.getByRole("status").textContent).toContain("안전하게 검증하지 못했어요");
     expect(screen.queryByLabelText("아바타 스타일 참고 이미지 선택")).toBeNull();
-    expect(screen.getByText(/추천은 자동 적용되지 않습니다/u)).toBeTruthy();
+    expect(screen.getByText(/추천은 자동 적용되지 않아요/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "추천 기준 다시 불러오기" }));
     expect(onCatalogueRetry).toHaveBeenCalledOnce();
   });
@@ -206,7 +206,7 @@ describe("StudioVrmAvatarReferenceRecommendationsPanel", () => {
     );
 
     upload();
-    expect(await screen.findByText(/임시로 보고 있습니다/u)).toBeTruthy();
+    expect(await screen.findByText(/임시로 보고 있어요/u)).toBeTruthy();
     expect(onPreviewClear).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: /원래대로/u }));
     expect(onPreviewClear).toHaveBeenCalledTimes(2);

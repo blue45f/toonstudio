@@ -40,20 +40,20 @@ interface GlbChunk {
 }
 
 function readChunks(glb: Uint8Array): readonly GlbChunk[] {
-  if (glb.byteLength < GLB_HEADER_BYTES + GLB_CHUNK_HEADER_BYTES) throw invalidGlb("GLB 헤더가 너무 짧습니다.");
+  if (glb.byteLength < GLB_HEADER_BYTES + GLB_CHUNK_HEADER_BYTES) throw invalidGlb("GLB 헤더가 너무 짧아요.");
   const view = new DataView(glb.buffer, glb.byteOffset, glb.byteLength);
-  if (view.getUint32(0, true) !== GLB_MAGIC) throw invalidGlb("GLB 매직이 올바르지 않습니다.");
-  if (view.getUint32(4, true) !== GLB_VERSION) throw invalidGlb("GLB 버전 2만 지원합니다.");
+  if (view.getUint32(0, true) !== GLB_MAGIC) throw invalidGlb("GLB 매직이 올바르지 않아요.");
+  if (view.getUint32(4, true) !== GLB_VERSION) throw invalidGlb("GLB 버전 2만 지원해요.");
   const declaredLength = view.getUint32(8, true);
-  if (declaredLength !== glb.byteLength) throw invalidGlb("GLB 선언 길이가 실제 길이와 다릅니다.");
+  if (declaredLength !== glb.byteLength) throw invalidGlb("GLB 선언 길이가 실제 길이와 달라요.");
   const chunks: GlbChunk[] = [];
   let offset = GLB_HEADER_BYTES;
   while (offset < glb.byteLength) {
-    if (offset + GLB_CHUNK_HEADER_BYTES > glb.byteLength) throw invalidGlb("GLB 청크 헤더가 잘렸습니다.");
+    if (offset + GLB_CHUNK_HEADER_BYTES > glb.byteLength) throw invalidGlb("GLB 청크 헤더가 잘렸어요.");
     const length = view.getUint32(offset, true);
     const type = view.getUint32(offset + 4, true);
     const start = offset + GLB_CHUNK_HEADER_BYTES;
-    if (length % 4 !== 0 || start + length > glb.byteLength) throw invalidGlb("GLB 청크 길이가 올바르지 않습니다.");
+    if (length % 4 !== 0 || start + length > glb.byteLength) throw invalidGlb("GLB 청크 길이가 올바르지 않아요.");
     chunks.push({ type, data: glb.subarray(start, start + length) });
     offset = start + length;
   }
@@ -89,14 +89,14 @@ function writeGlb(chunks: readonly GlbChunk[]): Uint8Array {
 }
 
 function readJsonRoot(chunks: readonly GlbChunk[]): Record<string, unknown> {
-  if (chunks.length === 0 || chunks[0].type !== GLB_JSON_CHUNK) throw invalidGlb("첫 청크가 JSON 이 아닙니다.");
+  if (chunks.length === 0 || chunks[0].type !== GLB_JSON_CHUNK) throw invalidGlb("첫 청크가 JSON 이 아니에요.");
   let parsed: unknown;
   try {
     parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(chunks[0].data));
   } catch {
-    throw invalidGlb("GLB JSON 청크를 읽지 못했습니다.");
+    throw invalidGlb("GLB JSON 청크를 읽지 못했어요.");
   }
-  if (!isRecord(parsed)) throw invalidGlb("GLB JSON 루트가 객체가 아닙니다.");
+  if (!isRecord(parsed)) throw invalidGlb("GLB JSON 루트가 객체가 아니에요.");
   return parsed;
 }
 
@@ -107,7 +107,7 @@ function readJsonRoot(chunks: readonly GlbChunk[]): Record<string, unknown> {
 export function assertStudioBg3dSkpGlbContainer(glb: Uint8Array): void {
   const root = readJsonRoot(readChunks(glb));
   const asset = root.asset;
-  if (!isRecord(asset) || asset.version !== "2.0") throw invalidGlb("GLB asset.version 이 2.0 이 아닙니다.");
+  if (!isRecord(asset) || asset.version !== "2.0") throw invalidGlb("GLB asset.version 이 2.0 이 아니에요.");
 }
 
 function wrapSceneRoots(
@@ -118,17 +118,17 @@ function wrapSceneRoots(
   const scenes = root.scenes;
   const nodes = root.nodes;
   if (!isUnknownArray(scenes) || !isUnknownArray(nodes) || scenes.length === 0) {
-    throw invalidGlb("배율을 적용할 장면 또는 노드가 없습니다.");
+    throw invalidGlb("배율을 적용할 장면 또는 노드가 없어요.");
   }
   const sceneIndex = typeof root.scene === "number" && Number.isSafeInteger(root.scene) ? root.scene : 0;
   const scene: unknown = scenes[sceneIndex];
   if (!isRecord(scene) || !isUnknownArray(scene.nodes) || scene.nodes.length === 0) {
-    throw invalidGlb("배율을 적용할 장면 루트 노드가 없습니다.");
+    throw invalidGlb("배율을 적용할 장면 루트 노드가 없어요.");
   }
   const referencesValidNodes = scene.nodes.every(
     (index) => typeof index === "number" && Number.isSafeInteger(index) && index >= 0 && index < nodes.length,
   );
-  if (!referencesValidNodes) throw invalidGlb("장면 루트가 존재하지 않는 노드를 가리킵니다.");
+  if (!referencesValidNodes) throw invalidGlb("장면 루트가 존재하지 않는 노드를 가리켜요.");
   const wrapperIndex = nodes.length;
   const wrapper: Record<string, unknown> = {
     name: STUDIO_BG3D_SKP_UNIT_SCALE_NODE_NAME,
@@ -185,7 +185,7 @@ export function mergeStudioBg3dSkpGlbSceneExtras(glb: Uint8Array, extras: Readon
   const scenes = root.scenes;
   const index = typeof root.scene === "number" && Number.isSafeInteger(root.scene) ? root.scene : 0;
   const scene: unknown = isUnknownArray(scenes) ? scenes[index] : undefined;
-  if (!isRecord(scene)) throw invalidGlb("장면 출처를 기록할 GLB 장면이 없습니다.");
+  if (!isRecord(scene)) throw invalidGlb("장면 출처를 기록할 GLB 장면이 없어요.");
   scene.extras = { ...(isRecord(scene.extras) ? scene.extras : {}), ...extras };
   return writeGlb([{ type: GLB_JSON_CHUNK, data: encodeJsonChunk(root) }, ...chunks.slice(1)]);
 }

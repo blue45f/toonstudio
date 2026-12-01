@@ -57,24 +57,24 @@ export function buildStudioMeshSurface(validated: StudioMeshSurfaceValidated, bu
     for (const entry of validated.faces) {
       const corners = new Map(entry.vertexIds.map((id, index) => [id, entry.halfEdgeIds[index]]));
       for (const [triangleIndexWithinFace, vertexIds] of entry.triangles.entries()) {
-        const halfEdge = (id: number) => { const value = corners.get(id); if (value === undefined) throw new Error("표면 삼각형의 원본 UV 코너가 없습니다."); return value; };
+        const halfEdge = (id: number) => { const value = corners.get(id); if (value === undefined) throw new Error("표면 삼각형의 원본 UV 코너가 없어요."); return value; };
         triangles.push({ faceId: entry.face.id, triangleIndexWithinFace, vertexIds,
           cornerHalfEdgeIds: [halfEdge(vertexIds[0]), halfEdge(vertexIds[1]), halfEdge(vertexIds[2])], materialSlot: entry.face.materialSlot });
       }
     }
-    if (triangles.length * 3 !== geometry.value.indices.length) throw new Error("표면 triangle table과 geometry 코너 수가 다릅니다.");
+    if (triangles.length * 3 !== geometry.value.indices.length) throw new Error("표면 triangle table과 geometry 코너 수가 달라요.");
     for (const [index, triangle] of triangles.entries()) {
-      if (triangle.faceId !== geometry.value.triangleSourceFaceIds[index]) throw new Error("표면 triangle table과 원본 면 대응이 다릅니다.");
+      if (triangle.faceId !== geometry.value.triangleSourceFaceIds[index]) throw new Error("표면 triangle table과 원본 면 대응이 달라요.");
       for (let corner = 0; corner < 3; corner += 1) {
         const output = geometry.value.indices[index * 3 + corner];
-        if (output === undefined || geometry.value.outputSourceVertexIds[output] !== triangle.vertexIds[corner]) throw new Error("표면 triangle table과 원본 정점 대응이 다릅니다.");
+        if (output === undefined || geometry.value.outputSourceVertexIds[output] !== triangle.vertexIds[corner]) throw new Error("표면 triangle table과 원본 정점 대응이 달라요.");
       }
     }
     if (validated.preserveFaceCorners) {
       const covered = new Set<number>();
       for (const triangle of triangles) for (const id of triangle.cornerHalfEdgeIds) covered.add(id);
       for (const face of validated.faces) for (const id of face.halfEdgeIds) {
-        if (!covered.has(id)) return surfaceStop(surfaceIssue("error", "triangulation-failed", "코너 보존 표면에서 원본 면 코너가 누락되었습니다.", { faceIds: [face.face.id], halfEdgeIds: [id] }));
+        if (!covered.has(id)) return surfaceStop(surfaceIssue("error", "triangulation-failed", "코너 보존 표면에서 원본 면 코너가 누락됐어요.", { faceIds: [face.face.id], halfEdgeIds: [id] }));
       }
     }
     const plan = { validated, geometry: geometry.value, triangles, work };

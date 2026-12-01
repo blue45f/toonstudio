@@ -49,7 +49,7 @@ const INITIAL_FEEDBACK_ITEMS: readonly ScopedFeedbackItem[] = [
     id: "fb-restricted-2",
     authorId: "me",
     authorName: "총괄 PD",
-    body: "말풍선 꼬리 방향을 좌측 캐릭터 쪽으로 이동 권장합니다.",
+    body: "말풍선 꼬리 방향을 좌측 캐릭터 쪽으로 이동 권장해요.",
     pageNumber: 2,
     normalizedY: 0.54,
     visibility: "restricted",
@@ -61,7 +61,7 @@ const INITIAL_FEEDBACK_ITEMS: readonly ScopedFeedbackItem[] = [
     id: "fb-public-3",
     authorId: "assistant-1",
     authorName: "배경 어시",
-    body: "3페이지 복도 소실점 보정 완료했습니다.",
+    body: "3페이지 복도 소실점 보정 완료했어요.",
     pageNumber: 3,
     normalizedY: 0.85,
     visibility: "public",
@@ -164,26 +164,26 @@ export function ProductionViewerControlsBar({
     setFeedbacks(result.items);
     setStatusNotice(
       result.publishedCount > 0
-        ? `비공개 초안 피드백 ${result.publishedCount}건을 전체 공개로 일괄 발행했습니다.`
-        : "발행할 비공개 초안 피드백이 없습니다.",
+        ? `비공개 초안 피드백 ${result.publishedCount}건을 전체 공개로 일괄 발행했어요.`
+        : "발행할 비공개 초안 피드백이 없어요.",
     );
   };
 
   const handleBulkVisibilityChange = (nextScope: FeedbackVisibilityScope) => {
     setFeedbacks((prev) => bulkUpdateFeedbackVisibility(prev, selectedFeedbackIds, nextScope));
     setStatusNotice(
-      `선택된 피드백 ${selectedFeedbackIds.size}건의 공개 범위를 '${VISIBILITY_LABELS[nextScope]}'(으)로 일괄 변경했습니다.`,
+      `선택된 피드백 ${selectedFeedbackIds.size}건의 공개 범위를 '${VISIBILITY_LABELS[nextScope]}'(으)로 일괄 변경했어요.`,
     );
   };
 
   const handleAddSideViewer = (candidate: (typeof CANDIDATE_SIDE_EPISODES)[number]) => {
     const result = addSideViewerSlot(controls.sideViewers, candidate);
     if (!result.added) {
-      setStatusNotice(`타 회차 사이드 뷰어는 최대 ${MAX_SIDE_VIEWERS}개까지 동시에 열 수 있습니다.`);
+      setStatusNotice(`타 회차 사이드 뷰어는 최대 ${MAX_SIDE_VIEWERS}개까지 동시에 열 수 있어요.`);
       return;
     }
     setControls((prev) => ({ ...prev, sideViewers: result.slots }));
-    setStatusNotice(`${candidate.episodeLabel} (${candidate.processLabel}) 사이드 뷰어를 열었습니다.`);
+    setStatusNotice(`${candidate.episodeLabel} (${candidate.processLabel}) 사이드 뷰어를 열었어요.`);
   };
 
   const toggleFeedbackSelection = (id: string) => {
@@ -200,7 +200,7 @@ export function ProductionViewerControlsBar({
 
   return (
     <section
-      aria-label="뷰어 단축키·비교 동기화·피드백 공개 범위 제어바"
+      aria-label="뷰어 단축키, 비교 동기화, 피드백 공개 범위 제어바"
       data-testid="production-viewer-controls-bar"
       data-toolbar-dock={controls.toolbarDock}
       style={{
@@ -522,7 +522,7 @@ export function ProductionViewerControlsBar({
           >
             <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "0.45rem" }}>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "0.45rem" }}>
-                <strong style={{ fontSize: "0.78rem" }}>피드백 공개·중요도·포커스 제어</strong>
+                <strong style={{ fontSize: "0.78rem" }}>피드백 공개, 중요도, 포커스 제어</strong>
                 <button
                   type="button"
                   data-testid="publish-all-draft-feedbacks-btn"
@@ -632,7 +632,7 @@ export function ProductionViewerControlsBar({
                   color: "#1e3a8a",
                 }}
               >
-                독립 팝아웃 창 활성화됨 ({controls.popoutFeedbackId}) — 드로잉 오버레이 및 코멘트가 실시간 동기화됩니다.
+                독립 팝아웃 창 활성화됨 ({controls.popoutFeedbackId}): 드로잉 오버레이 및 코멘트가 실시간 동기화돼요.
               </div>
             )}
 
@@ -712,7 +712,7 @@ export function ProductionViewerControlsBar({
             <li><strong>V</strong>: 최적 너비 고정 (720px / 1080px, 활성화 시 배율 줌 잠금)</li>
             <li><strong>&gt;</strong>: 자동 스크롤 배속 순환 (x1.0 / x1.5 / x2.0 / x3.0)</li>
             <li><strong>[ / ]</strong>: 좌측 / 우측 사이드 패널 접기·펼치기</li>
-            <li><strong>H / Esc</strong>: 작업 집중을 위한 전체 UI 숨김·복귀</li>
+            <li><strong>H / Esc</strong>: 작업에 집중하도록 전체 UI 숨김·복귀</li>
             <li><strong>A / S / P</strong>: 비교 모드 전체 동기화 / 수동 오프셋 유지 / 페이지 높이 비례 동기화</li>
           </ul>
         </div>

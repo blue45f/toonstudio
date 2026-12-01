@@ -102,7 +102,7 @@ export function StudioForeshadowLedgerPanel({
         <h1>복선 장부</h1>
         <p>
           심어 둔 복선을 잊지 않도록 적어 두는 장부예요. 회수했는지는 직접
-          표시해 주세요 — 예정이 지났다고 자동으로 회수 처리하지 않아요.
+          표시해 주세요. 예정이 지났다고 자동으로 회수 처리하지 않아요.
         </p>
       </header>
 
@@ -131,7 +131,7 @@ export function StudioForeshadowLedgerPanel({
 
       {seeds.length === 0 ? (
         <details>
-          <summary>{r3c04StatusText("studio.r3c04Status.planning.foreshadow.emptySeeds", "아직 등록된 복선이 없어요 — 첫 복선 등록하기")}</summary>
+          <summary>{r3c04StatusText("studio.r3c04Status.planning.foreshadow.emptySeeds", "아직 등록된 복선이 없어요. 첫 복선을 등록해 보세요")}</summary>
           <SeedForm
             episodes={episodes}
             facts={facts}

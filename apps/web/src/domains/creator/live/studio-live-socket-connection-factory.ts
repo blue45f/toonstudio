@@ -139,7 +139,7 @@ export function defaultCreateSocket(auth: { sessionToken: string }): StudioLiveS
   const endpoint = runtimeSocketEndpoint();
   if (!endpoint) {
     throw new Error(
-      "실시간 서버가 구성되지 않아 네트워크 연결 대신 로컬 공동작업을 사용해야 합니다.",
+      "실시간 서버가 구성되지 않아 네트워크 연결 대신 로컬 공동작업을 사용해야 해요.",
     );
   }
   return createSocketAtEndpoint(endpoint, auth);
@@ -155,7 +155,7 @@ export function defaultClearTimeout(handle: unknown): void {
 
 export function defaultRandomId(): string {
   if (typeof globalThis.crypto?.randomUUID !== "function") {
-    throw new Error("보안 잠금 요청 식별자를 생성할 수 없습니다.");
+    throw new Error("보안 잠금 요청 식별자를 생성할 수 없어요.");
   }
   return globalThis.crypto.randomUUID();
 }

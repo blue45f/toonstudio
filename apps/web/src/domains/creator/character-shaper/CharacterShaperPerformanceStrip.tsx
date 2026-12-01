@@ -50,7 +50,7 @@ export function CharacterShaperPerformanceStrip({ binding, onCommitEntry }: {
   if (binding.profile.status !== "ready") return null;
 
   const lockReason = binding.busyReason
-    ?? (binding.compareActive ? bt("처음 상태 비교를 마친 뒤에 적용할 수 있습니다.", "Finish comparing with the original first.") : null);
+    ?? (binding.compareActive ? bt("처음 상태 비교를 마친 뒤에 적용할 수 있어요.", "Finish comparing with the original first.") : null);
   const panelId = `${baseId}-panel`;
   const tabId = (id: CharacterPerformanceTab) => `${baseId}-${id}`;
   const poseFilters: readonly { readonly id: CharacterPerformancePoseFilter; readonly label: string }[] = [

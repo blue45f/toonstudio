@@ -134,7 +134,7 @@ export function StudioModifierKeySettingsSection({
       <div className="space-y-3 px-2 pb-2 pt-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[0.7rem] leading-relaxed text-fg-3">
-            키를 길게 누르는 동안만 도구를 잠시 바꾸고, 손을 떼면 원래 쓰던 도구로 곧바로 돌아옵니다.
+            키를 길게 누르는 동안만 도구를 잠시 바꾸고, 손을 떼면 원래 쓰던 도구로 곧바로 돌아와요.
           </p>
           <button
             type="button"

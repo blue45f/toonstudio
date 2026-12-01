@@ -172,7 +172,7 @@ function buildPreset(spec: ScenePackSpec): StudioBg3dSceneCompositionPreset {
     labelEn: spec.labelEn,
     descriptionKo: spec.descriptionKo,
     descriptionEn: spec.descriptionEn,
-    tooltipKo: `${spec.labelKo} — ${framingLabel.ko} 구도와 조명을 함께 적용합니다.`,
+    tooltipKo: `${spec.labelKo}: ${framingLabel.ko} 구도와 조명을 함께 적용해요.`,
     tooltipEn: `${spec.labelEn} — applies the ${framingLabel.en.toLowerCase()} framing and its lighting together.`,
     lightingPresetId: spec.lightingPresetId,
     ...(spec.bundleThemeId ? { bundleThemeId: spec.bundleThemeId } : {}),

@@ -57,7 +57,7 @@ try {
       await page.getByRole("button", { name: "이 그룹 승인 의견 기록" }).click();
       await expect(page.getByRole("heading", { name: /제작 검토 · 그룹 충족/u })).toBeVisible();
       await expect(page.getByRole("button", { name: "그룹 검토를 확인하고 최종 승인" })).toBeDisabled();
-      await page.getByRole("checkbox", { name: /현재 고정본·정책/u }).check();
+      await page.getByRole("checkbox", { name: /현재 고정본, 정책/u }).check();
       await page.getByRole("button", { name: "그룹 검토를 확인하고 최종 승인" }).click();
       await expect(page.locator("[data-review-changes]")).toHaveAttribute("data-review-changes", "1");
       await page.getByText("정책 변경·표결 이력", { exact: true }).click();
@@ -68,12 +68,12 @@ try {
       await expect(page.getByRole("button", { name: "알림 정책 저장" })).toBeDisabled();
       await page.getByLabel("시간대", { exact: true }).fill("Asia/Seoul");
       await page.getByLabel("묶음 주기").selectOption("weekly");
-      await page.getByRole("checkbox", { name: "표시된 담당자의 알림 선호 변경을 확인했습니다." }).check();
+      await page.getByRole("checkbox", { name: "표시된 담당자의 알림 선호 변경을 확인했어요." }).check();
       await page.getByRole("button", { name: "알림 정책 저장" }).click();
       await expect(page.locator("[data-command-count]")).toHaveAttribute("data-command-count", "1");
       await page.getByRole("button", { name: "활성 규칙 실행" }).click();
       await expect(page.locator("[data-command-count]")).toHaveAttribute("data-command-count", "1");
-      await page.getByRole("checkbox", { name: "표시된 업무와 알림만 저장하는 것을 확인했습니다." }).check();
+      await page.getByRole("checkbox", { name: "표시된 업무와 알림만 저장하는 것을 확인했어요." }).check();
       await page.getByRole("button", { name: "미리보기 확인 후 적용" }).click();
       await expect(page.locator("[data-command-count]")).toHaveAttribute("data-command-count", "2");
       await expect(page.getByLabel("담당자별 알림 묶음").locator("details").first()).toBeVisible();

@@ -83,7 +83,7 @@ describe("MarketCreatorStorefrontPage", () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole("heading", { name: "올바르지 않은 배급자 주소입니다" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "올바르지 않은 배급자 주소예요" })).toBeTruthy();
     expect(resourceMocks.useMarketResources).toHaveBeenCalledWith(null);
   });
 });

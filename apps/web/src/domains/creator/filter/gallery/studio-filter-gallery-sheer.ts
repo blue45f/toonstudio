@@ -113,7 +113,7 @@ const sheer: StudioFilterGalleryEffectDef = {
   category: "texture",
   label: "비침 무늬",
   description:
-    "십자·선·원·사각형·육각형 무늬를 일정한 간격과 각도로 알파에 뚫어 얇은 천처럼 아래가 비치게 합니다(RGB 는 그대로 두고 알파만 줄입니다).",
+    "십자·선·원·사각형·육각형 무늬를 일정한 간격과 각도로 알파에 뚫어 얇은 천처럼 아래가 비치게 해요(RGB 는 그대로 두고 알파만 줄여요).",
   references: ["ibisPaint X · 시어(Sheer: 십자·선·원·사각형·육각형)"],
   params: [SH_PATTERN, SH_SPACING, SH_THICKNESS, SH_ANGLE, SH_AMOUNT],
   cost: 0.95,

@@ -79,10 +79,10 @@ export function StudioVirtualSpaceTeamHub({ productionProjectId, workId }: {
     } finally { setBusy(false); }
   };
 
-  return <section className="vs2-panel studio-vspace-team-hub" aria-label={bt("팀·그룹·초대", "Teams, groups and invites")} data-space-interactive="true">
+  return <section className="vs2-panel studio-vspace-team-hub" aria-label={bt("팀, 그룹, 초대", "Teams, groups and invites")} data-space-interactive="true">
     <header><div><p><UsersRound size={15} aria-hidden /> TEAM HUB</p><h2>{bt("제작 그룹과 팀원", "Production groups & teammates")}</h2></div>
       <button type="button" disabled={busy} onClick={() => void loadList()} aria-label={bt("새로고침", "Refresh")}><RefreshCw size={16} aria-hidden /></button></header>
-    <p>{bt("영구 제작 그룹과 프로젝트 배정을 관리합니다. 회의 대화 그룹은 별도 동의가 필요한 일시적인 세션입니다.", "Manage persistent production groups and project assignments. Meeting rosters remain temporary sessions that require separate consent.")}</p>
+    <p>{bt("영구 제작 그룹과 프로젝트 배정을 관리해요. 회의 대화 그룹은 별도 동의가 필요한 일시적인 세션이에요.", "Manage persistent production groups and project assignments. Meeting rosters remain temporary sessions that require separate consent.")}</p>
     {phase === "loading" ? <p role="status"><LoaderCircle className="animate-spin" size={16} aria-hidden /> {bt("팀 공간 불러오는 중…", "Loading team spaces…")}</p> : null}
     {phase === "error" ? <p role="alert">{notice}</p> : null}
     {phase === "ready" ? <>
@@ -113,7 +113,7 @@ export function StudioVirtualSpaceTeamHub({ productionProjectId, workId }: {
         </> : <p>{bt("그룹 관리자만 팀원 초대와 프로젝트 배정을 변경할 수 있어요.", "Only group managers can invite teammates and assign projects.")}</p>}
         {detail.invites.length ? <details><summary>{bt(`대기 중 초대 ${detail.invites.length}건`, `${detail.invites.length} pending invitations`)}</summary>{detail.invites.map((invite) => <p key={invite.id}>{invite.email} · {invite.role}</p>)}</details> : null}
       </> : <p>{bt("첫 제작 그룹을 만들고 팀원을 초대해 보세요.", "Create your first production group and invite teammates.")}</p>}
-      {inviteUrl ? <div className="studio-vspace-invite-result"><strong>{bt("이 링크는 지금 한 번만 표시됩니다.", "This link is shown only once.")}</strong><code>{inviteUrl}</code><button type="button" onClick={() => { void navigator.clipboard?.writeText(inviteUrl).then(() => setCopied(true)); }}><Clipboard size={15} aria-hidden />{copied ? bt("복사됨", "Copied") : bt("초대 링크 복사", "Copy invite link")}</button></div> : null}
+      {inviteUrl ? <div className="studio-vspace-invite-result"><strong>{bt("이 링크는 지금 한 번만 표시돼요.", "This link is shown only once.")}</strong><code>{inviteUrl}</code><button type="button" onClick={() => { void navigator.clipboard?.writeText(inviteUrl).then(() => setCopied(true)); }}><Clipboard size={15} aria-hidden />{copied ? bt("복사됨", "Copied") : bt("초대 링크 복사", "Copy invite link")}</button></div> : null}
       {notice ? <p role="status">{notice}</p> : null}
     </> : null}
   </section>;

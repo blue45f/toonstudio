@@ -610,7 +610,7 @@ export function StudioProjectCenterSearch(): ReactElement {
   const invokeAction = useCallback((action: IndexedProjectAction) => {
     if (isActionDisabled(action.target)) {
       const reason = compactText(action.target.getAttribute("title"));
-      setAnnouncement(reason || frozenStatus5Text("studio.frozenStatus5.search.actionUnavailable", { label: action.label }, "{label}은 현재 프로젝트 상태에서 사용할 수 없습니다."));
+      setAnnouncement(reason || frozenStatus5Text("studio.frozenStatus5.search.actionUnavailable", { label: action.label }, "{label}은 현재 프로젝트 상태에서 사용할 수 없어요."));
       return;
     }
     if (!imeGuard.claimExecution({ closesSurface: false })) return;
@@ -716,15 +716,15 @@ export function StudioProjectCenterSearch(): ReactElement {
   const activeResult = visibleResults[Math.max(0, activeIndex)];
   const fileControlVisible = !resultMode && scope === "file-control";
   const emptyTitle = queryActive
-    ? frozenStatus5Text("studio.frozenStatus5.search.emptyNoMatch", "일치하는 프로젝트 도구가 없습니다")
+    ? frozenStatus5Text("studio.frozenStatus5.search.emptyNoMatch", "일치하는 프로젝트 도구가 없어요")
     : scope === "favorites"
-      ? frozenStatus5Text("studio.frozenStatus5.search.emptyFavorites", "즐겨찾기한 프로젝트 도구가 없습니다")
-      : frozenStatus5Text("studio.frozenStatus5.search.emptyRecent", "최근 실행한 프로젝트 도구가 없습니다");
+      ? frozenStatus5Text("studio.frozenStatus5.search.emptyFavorites", "즐겨찾기한 프로젝트 도구가 없어요")
+      : frozenStatus5Text("studio.frozenStatus5.search.emptyRecent", "최근 실행한 프로젝트 도구가 없어요");
   const emptyDescription = queryActive
     ? frozenStatus5Text("studio.frozenStatus5.search.emptyNoMatchHint", "백업, archive, 검수, publish, 버전처럼 작업 목적을 입력해 보세요.")
     : scope === "favorites"
-      ? frozenStatus5Text("studio.frozenStatus5.search.emptyFavoritesHint", "검색 결과의 별 버튼으로 반복 작업을 고정할 수 있습니다.")
-      : frozenStatus5Text("studio.frozenStatus5.search.emptyRecentHint", "프로젝트 도구를 실행하면 이 기기의 최근 목록에 기록됩니다.");
+      ? frozenStatus5Text("studio.frozenStatus5.search.emptyFavoritesHint", "검색 결과의 별 버튼으로 반복 작업을 고정할 수 있어요.")
+      : frozenStatus5Text("studio.frozenStatus5.search.emptyRecentHint", "프로젝트 도구를 실행하면 이 기기의 최근 목록에 기록돼요.");
 
   return (
     <>

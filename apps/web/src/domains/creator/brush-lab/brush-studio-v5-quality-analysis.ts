@@ -186,17 +186,17 @@ export function analyzeBrushQualityPolicy(input: BrushQualityPolicy): BrushQuali
   const physics = new Set(policy.simulation.physics);
   const providerSet = new Set(policy.providers);
   const issues: BrushQualityIssue[] = [];
-  if (policy.input.pressureSaturation - policy.input.pressureOnset < 0.4) issues.push(issue("pressure-range", "error", "필압 유효 범위가 좁음", "장치 보정 후 사용할 수 있는 필압 범위가 부족합니다.", "Device Lab에서 onset과 saturation을 다시 측정하세요."));
-  if (!policy.input.predictionPreviewOnly) issues.push(issue("prediction-authority", "error", "예측 입력이 canonical 상태를 변경할 수 있음", "예측 샘플은 수분·안료·히스토리를 바꾸면 안 됩니다.", "preview-only를 켜세요."));
-  if (physics.has("wet-flow") && !providerSet.has("inkwash")) issues.push(issue("wet-provider", "error", "습식 authority 누락", "Wet Flow에는 Inkwash provider가 필요합니다."));
-  if (physics.has("thin-film") && !physics.has("wet-flow")) issues.push(issue("thin-film-source", "warning", "박막 입력 수분이 없음", "Thin-film은 Wet Flow 또는 별도 높이 필드와 함께 써야 자연스럽습니다."));
-  if (physics.has("bristle") && policy.simulation.bristleStrands * policy.simulation.bristleContactIterations > 768) issues.push(issue("bristle-cost", "warning", "강모 라이브 비용이 높음", "strand × contact iteration이 큰 상태입니다.", "라이브 LOD는 64×6 이하로 낮추고 commit에서 재평가하세요."));
-  if (physics.has("wet-flow") && policy.simulation.pressureIterations > 28 && policy.output.liveScale > 0.8) issues.push(issue("wet-cost", "warning", "습식 라이브 비용이 높음", "고해상도 압력 반복은 필기 지연을 만들 수 있습니다."));
-  if (policy.pigment.provider === "open-km" && policy.pigment.spectralSamples < 31) issues.push(issue("spectral-resolution", "warning", "K/S 분광 해상도가 낮음", "광물성 안료와 보색 혼합에서 색 경로가 거칠어질 수 있습니다."));
-  if (policy.pigment.provider === "mixbox" && !policy.pigment.allowMixboxWhenDistinct) issues.push(issue("mixbox-gate", "error", "Mixbox 대체 불가능성 게이트가 닫힘", "Spectral/Open K/S로 재현되지 않는다는 A/B 영수증이 필요합니다."));
-  if (policy.pattern.space === "document" && policy.pattern.grammar !== "continuous" && !policy.pattern.deterministic) issues.push(issue("pattern-determinism", "error", "문서 고정 패턴이 비결정적", "재생·내보내기에서 패턴 위상이 달라질 수 있습니다."));
-  if ((physics.has("wet-flow") || physics.has("reaction-diffusion") || physics.has("height-field")) && !policy.output.rasterReceipt) issues.push(issue("raster-receipt", "warning", "복합 물리 영수증 비활성", "GPU 오차가 있는 물리 결과를 장치 간 동일하게 보존하기 어렵습니다."));
-  if (policy.input.fingerWaterBrush && !physics.has("wet-flow")) issues.push(issue("finger-water", "warning", "손가락 물붓 대상이 없음", "손가락 물붓에는 Wet Flow가 필요합니다."));
+  if (policy.input.pressureSaturation - policy.input.pressureOnset < 0.4) issues.push(issue("pressure-range", "error", "필압 유효 범위가 좁음", "장치 보정 후 사용할 수 있는 필압 범위가 부족해요.", "Device Lab에서 onset과 saturation을 다시 측정하세요."));
+  if (!policy.input.predictionPreviewOnly) issues.push(issue("prediction-authority", "error", "예측 입력이 canonical 상태를 변경할 수 있음", "예측 샘플은 수분·안료·히스토리를 바꾸면 안 돼요.", "preview-only를 켜세요."));
+  if (physics.has("wet-flow") && !providerSet.has("inkwash")) issues.push(issue("wet-provider", "error", "습식 authority 누락", "Wet Flow에는 Inkwash provider가 필요해요."));
+  if (physics.has("thin-film") && !physics.has("wet-flow")) issues.push(issue("thin-film-source", "warning", "박막 입력 수분이 없음", "Thin-film은 Wet Flow 또는 별도 높이 필드와 함께 써야 자연스러워요."));
+  if (physics.has("bristle") && policy.simulation.bristleStrands * policy.simulation.bristleContactIterations > 768) issues.push(issue("bristle-cost", "warning", "강모 라이브 비용이 높음", "strand × contact iteration이 큰 상태예요.", "라이브 LOD는 64×6 이하로 낮추고 commit에서 재평가하세요."));
+  if (physics.has("wet-flow") && policy.simulation.pressureIterations > 28 && policy.output.liveScale > 0.8) issues.push(issue("wet-cost", "warning", "습식 라이브 비용이 높음", "고해상도 압력 반복은 필기 지연을 만들 수 있어요."));
+  if (policy.pigment.provider === "open-km" && policy.pigment.spectralSamples < 31) issues.push(issue("spectral-resolution", "warning", "K/S 분광 해상도가 낮음", "광물성 안료와 보색 혼합에서 색 경로가 거칠어질 수 있어요."));
+  if (policy.pigment.provider === "mixbox" && !policy.pigment.allowMixboxWhenDistinct) issues.push(issue("mixbox-gate", "error", "Mixbox 대체 불가능성 게이트가 닫힘", "Spectral/Open K/S로 재현되지 않는다는 A/B 영수증이 필요해요."));
+  if (policy.pattern.space === "document" && policy.pattern.grammar !== "continuous" && !policy.pattern.deterministic) issues.push(issue("pattern-determinism", "error", "문서 고정 패턴이 비결정적", "재생·내보내기에서 패턴 위상이 달라질 수 있어요."));
+  if ((physics.has("wet-flow") || physics.has("reaction-diffusion") || physics.has("height-field")) && !policy.output.rasterReceipt) issues.push(issue("raster-receipt", "warning", "복합 물리 영수증 비활성", "GPU 오차가 있는 물리 결과를 장치 간 동일하게 보존하기 어려워요."));
+  if (policy.input.fingerWaterBrush && !physics.has("wet-flow")) issues.push(issue("finger-water", "warning", "손가락 물붓 대상이 없음", "손가락 물붓에는 Wet Flow가 필요해요."));
 
   const providerDetails = policy.providers.map(findProvider);
   const inputLatency = 3.2 + (policy.input.transport === "move-basic" ? 5.1 : policy.input.transport === "move-coalesced" ? 2.1 : 0.8) - (policy.input.predictionPreviewOnly ? 0.8 : 0);

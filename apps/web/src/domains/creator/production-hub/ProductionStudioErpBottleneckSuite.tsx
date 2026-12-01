@@ -335,7 +335,7 @@ export function ProductionStudioErpBottleneckSuite() {
 
   return (
     <section
-      aria-label="투니스트(Toonist) 및 대형 웹툰 스튜디오 전용 ERP (재담미디어·케나즈·스피노프) 동시 연재작·채색 지연·어시스턴트 병목 관제"
+      aria-label="투니스트(Toonist) 및 대형 웹툰 스튜디오 전용 ERP (재담미디어, 케나즈, 스피노프) 동시 연재작, 채색 지연, 어시스턴트 병목 관제"
       data-testid="production-studio-erp-bottleneck-suite"
       style={{
         display: "grid",
@@ -355,7 +355,7 @@ export function ProductionStudioErpBottleneckSuite() {
             투니스트(Toonist) · 웹툰 스튜디오 전용 ERP (동시 연재작 채색 지연 &amp; 어시스턴트 병목 실시간 관제)
           </h3>
           <p style={{ margin: "0.15rem 0 0", fontSize: "0.78rem", color: "#475569" }}>
-            재담미디어 4대 사업 트랙 · 케나즈 7단계 사전제작(Pre-Production) · 스피노프 9대 파트 어시스턴트 병목 지수를 통합 모니터링합니다.
+            재담미디어 4대 사업 트랙 · 케나즈 7단계 사전제작(Pre-Production) · 스피노프 9대 파트 어시스턴트 병목 지수를 통합 모니터링해요.
           </p>
         </div>
 
@@ -510,7 +510,7 @@ export function ProductionStudioErpBottleneckSuite() {
             어시스턴트 병목 현상(Bottleneck) 실시간 감지 &amp; 1클릭 부하 분산 재배치 (스피노프 9파트 × 4툴 매칭)
           </strong>
           <p style={{ margin: "0.15rem 0 0", fontSize: "0.75rem", color: "#475569" }}>
-            동시 담당 작품 수, 잔여 컷(WIP), 일일 처리 속도(cuts/day), 빨간펜 재수정 루프를 기반으로 병목 원인을 자동 진단합니다.
+            동시 담당 작품 수, 잔여 컷(WIP), 일일 처리 속도(cuts/day), 빨간펜 재수정 루프를 기반으로 병목 원인을 자동 진단해요.
           </p>
         </div>
 
@@ -638,7 +638,7 @@ export function ProductionStudioErpBottleneckSuite() {
             </div>
             <div data-testid="atoon-validation-status" style={{ color: atoonValidation.valid ? "#15803d" : "#b91c1c", fontWeight: 600 }}>
               {atoonValidation.valid
-                ? "검증 통과: 대표배너(1920×1080) · 메인(300×420) · 회차(250×125) 및 한·일 스튜디오 매칭 규격 충족"
+                ? "검증 통과: 대표 배너(1920×1080), 메인(300×420), 회차(250×125), 한·일 스튜디오 매칭 규격 충족"
                 : `규격 오류: ${atoonValidation.errorsKo.join(" / ")}`}
             </div>
           </div>

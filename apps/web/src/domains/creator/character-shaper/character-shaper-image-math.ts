@@ -33,7 +33,7 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/iu;
 
 function assertRgba(rgba: Uint8ClampedArray, label: string): void {
   if (!(rgba instanceof Uint8ClampedArray) || rgba.length === 0 || rgba.length % 4 !== 0) {
-    throw new TypeError(`${label} RGBA 버퍼가 올바르지 않습니다.`);
+    throw new TypeError(`${label} RGBA 버퍼가 올바르지 않아요.`);
   }
 }
 
@@ -64,7 +64,7 @@ export function lumaOf(r: number, g: number, b: number): number {
 export function subtractClamped(a: Uint8ClampedArray, b: Uint8ClampedArray): Uint8ClampedArray {
   assertRgba(a, "차분 원본");
   assertRgba(b, "차분 대상");
-  if (a.length !== b.length) throw new TypeError("차분할 두 패스의 크기가 다릅니다.");
+  if (a.length !== b.length) throw new TypeError("차분할 두 패스의 크기가 달라요.");
 
   const out = new Uint8ClampedArray(a.length);
   for (let i = 0; i < a.length; i += 4) {
@@ -109,7 +109,7 @@ export function deriveCharacterShadingLayers(
 ): CharacterShadingLayers {
   assertRgba(flat, "밑색");
   assertRgba(beauty, "미리보기");
-  if (flat.length !== beauty.length) throw new TypeError("음영을 분리할 두 패스의 크기가 다릅니다.");
+  if (flat.length !== beauty.length) throw new TypeError("음영을 분리할 두 패스의 크기가 달라요.");
 
   const shadow = new Uint8ClampedArray(flat.length);
   const highlight = new Uint8ClampedArray(flat.length);
@@ -155,7 +155,7 @@ export function sobelEdgeAlpha(
     !Number.isSafeInteger(height) || height < 1 ||
     rgba.length !== width * height * 4
   ) {
-    throw new TypeError("에지 추출 버퍼 크기가 가로·세로와 맞지 않습니다.");
+    throw new TypeError("에지 추출 버퍼 크기가 가로·세로와 맞지 않아요.");
   }
 
   const rawThreshold = options.threshold;
@@ -225,7 +225,7 @@ function assertRaster(rgba: Uint8ClampedArray, width: number, height: number, la
     !Number.isSafeInteger(height) || height < 1 ||
     rgba.length !== width * height * 4
   ) {
-    throw new TypeError(`${label} 버퍼 크기가 가로·세로와 맞지 않습니다.`);
+    throw new TypeError(`${label} 버퍼 크기가 가로·세로와 맞지 않아요.`);
   }
 }
 
@@ -367,7 +367,7 @@ export function maskMultiply(
     stride = 1;
     offset = 0;
   } else {
-    throw new TypeError("마스크 크기가 원본 패스와 맞지 않습니다.");
+    throw new TypeError("마스크 크기가 원본 패스와 맞지 않아요.");
   }
 
   const out = new Uint8ClampedArray(rgba.length);
@@ -431,7 +431,7 @@ export function unionAlpha(
 ): Uint8ClampedArray {
   assertRgba(base, "합집합 원본");
   assertRgba(addition, "합집합 대상");
-  if (base.length !== addition.length) throw new TypeError("합칠 두 패스의 크기가 다릅니다.");
+  if (base.length !== addition.length) throw new TypeError("합칠 두 패스의 크기가 달라요.");
 
   const out = new Uint8ClampedArray(base.length);
   for (let i = 0; i < base.length; i += 4) {

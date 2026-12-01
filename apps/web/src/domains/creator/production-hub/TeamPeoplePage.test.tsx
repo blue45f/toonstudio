@@ -54,7 +54,7 @@ describe("people & access surface (wave 5 T2)", () => {
       { ...workspace, id: "team-b", name: "채색 팀", role: "member", memberCount: 3, pendingInvites: 2, projectCount: 2 },
     ] });
     render(<App />);
-    await screen.findByRole("heading", { name: "사람 한눈에" });
+    await screen.findByRole("heading", { name: "팀원 현황" });
     // 전체 구성원 1+3명, 대기 초대 0+2건이 개요에 합산된다.
     expect(screen.getByText("4명")).toBeTruthy();
     expect(screen.getByText("2건")).toBeTruthy();
@@ -79,7 +79,7 @@ describe("people & access surface (wave 5 T2)", () => {
     expect(screen.getByRole("link", { name: "사람 초대하기" }).getAttribute("href")).toBe("#team-invite");
     // 초대 발급의 종착점이 합류 시트임을 같은 카드에서 안내한다.
     expect(screen.getByRole("link", { name: "합류 시트 열기" }).getAttribute("href")).toBe("/team/people/join");
-    expect(screen.getByText(/만든 초대 링크는 합류 시트로 연결됩니다/)).toBeTruthy();
+    expect(screen.getByText(/초대 링크를 열면 합류 시트로 이동해요/)).toBeTruthy();
   });
 
   it("links from the detail shortcuts to the dedicated usage route", async () => {
@@ -107,9 +107,9 @@ describe("people & access surface (wave 6 T1)", () => {
     render(<App />);
     expect(screen.getByTestId("team-people-overview-skeleton")).toBeTruthy();
     expect(screen.getAllByTestId("workspace-list-skeleton-card")).toHaveLength(2);
-    expect(screen.queryByRole("heading", { name: "사람 한눈에" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "팀원 현황" })).toBeNull();
     resolveList({ workspaces: [workspace] });
-    await screen.findByRole("heading", { name: "사람 한눈에" });
+    await screen.findByRole("heading", { name: "팀원 현황" });
     expect(screen.queryByTestId("team-people-overview-skeleton")).toBeNull();
   });
 
@@ -117,7 +117,7 @@ describe("people & access surface (wave 6 T1)", () => {
     mocks.list.mockResolvedValue({ workspaces: [] });
     render(<App />);
     const empty = await screen.findByTestId("team-people-empty");
-    expect(empty.textContent).toContain("아직 참여한 팀이 없습니다");
+    expect(empty.textContent).toContain("아직 참여한 팀이 없어요");
     expect(empty.querySelector("img")?.getAttribute("src")).toBe("/assets/production-workspace/creator-workspace.webp");
     expect(screen.getByRole("link", { name: "새 팀 만들기" }).getAttribute("href")).toBe("#team-create-workspace");
     expect(screen.getByRole("link", { name: "초대 코드로 참여" }).getAttribute("href")).toBe("/team/people/join");

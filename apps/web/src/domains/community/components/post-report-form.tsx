@@ -34,7 +34,7 @@ export function PostReportForm({ postId, sessionToken }: PostReportFormProps) {
       setDone(true);
       setReason("");
     } catch {
-      setError(tx("신고를 접수하지 못했습니다. 잠시 후 다시 시도해 주세요."));
+      setError(tx("신고를 접수하지 못했어요. 잠시 후 다시 시도해 주세요."));
     } finally {
       setBusy(false);
     }
@@ -48,7 +48,7 @@ export function PostReportForm({ postId, sessionToken }: PostReportFormProps) {
       </summary>
       {done ? (
         <p role="status" className="mt-3 text-sm text-fg-2">
-          {tx("신고를 접수했어요. 운영자가 검토합니다.")}
+          {tx("신고를 접수했어요. 운영자가 검토해요.")}
         </p>
       ) : (
         <form className="mt-3" onSubmit={(event) => void submit(event)}>
@@ -62,7 +62,7 @@ export function PostReportForm({ postId, sessionToken }: PostReportFormProps) {
               onChange={(event) => setReason(event.target.value)}
               rows={4}
               placeholder={tx(
-                "구체적인 사유와 확인할 수 있는 출처를 적어 주세요. 신고 내용은 공개 댓글에 표시되지 않습니다.",
+                "구체적인 사유와 확인할 수 있는 출처를 적어 주세요. 신고 내용은 공개 댓글에 표시되지 않아요.",
               )}
               className="w-full resize-y rounded-xl border border-line bg-canvas px-3 py-2 text-sm text-fg outline-none focus:border-accent/60"
             />

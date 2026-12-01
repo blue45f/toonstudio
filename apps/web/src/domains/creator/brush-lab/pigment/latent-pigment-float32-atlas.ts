@@ -21,7 +21,7 @@ export interface LatentPigmentPackedFloat32Atlas extends LatentPigmentPackedAtla
 /** 장치마다 배치를 바꾸지 않아 zero-argument 공개 GLSL과 업로드가 같은 주소를 사용한다. */
 export function latentPigmentPackedAtlasLayout(size: number): LatentPigmentPackedAtlasLayout {
   if (!Number.isSafeInteger(size) || size < LATENT_PIGMENT_TABLE_MIN_SIZE || size > LATENT_PIGMENT_TABLE_MAX_SIZE) {
-    throw new RangeError("안료 바이트 표의 격자 크기가 올바르지 않습니다.");
+    throw new RangeError("안료 바이트 표의 격자 크기가 올바르지 않아요.");
   }
   const floatCount = size * size * size * LATENT_PIGMENT_TABLE_COMPONENTS;
   const width = Math.ceil(Math.sqrt(floatCount));
@@ -34,7 +34,7 @@ export function packLatentPigmentFloat32Atlas(table: LatentPigmentTable): Latent
   const data = new Uint8Array(layout.width * layout.height * 4);
   const view = new DataView(data.buffer);
   checked.concentrations.forEach((value, index) => {
-    if (!Number.isFinite(value) || value < 0 || value > 1) throw new RangeError("표의 안료 농도는 유한한 0~1 값이어야 합니다.");
+    if (!Number.isFinite(value) || value < 0 || value > 1) throw new RangeError("표의 안료 농도는 유한한 0~1 값이어야 해요.");
     view.setFloat32(index * 4, value, true);
   });
   return Object.freeze({ ...layout, data });

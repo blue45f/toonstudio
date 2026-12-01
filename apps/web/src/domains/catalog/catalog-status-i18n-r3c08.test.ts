@@ -124,12 +124,12 @@ describe("c08 status 사전 (등록 모듈 4종)", () => {
   });
 
   it("태그 목록 자체가 빈 상태와 검색 결과가 빈 상태를 ko/en으로 구별한다", () => {
-    expect(DICTS.ko["catalog.status.tags.empty"]).toBe("등록된 태그가 없습니다.");
+    expect(DICTS.ko["catalog.status.tags.empty"]).toBe("등록된 태그가 없어요.");
     expect(DICTS.en["catalog.status.tags.empty"]).toBe("No tags have been registered.");
-    expect(DICTS.ko["catalog.status.tags.searchEmpty"]).toBe("일치하는 태그가 없습니다.");
+    expect(DICTS.ko["catalog.status.tags.searchEmpty"]).toBe("일치하는 태그가 없어요.");
     expect(DICTS.en["catalog.status.tags.searchEmpty"]).toBe("No matching tags.");
     expect(collectCalls().filter((call) => call.key === "catalog.status.tags.empty")).toEqual([
-      { key: "catalog.status.tags.empty", fallback: "등록된 태그가 없습니다.", file: "TagsPage.tsx" },
+      { key: "catalog.status.tags.empty", fallback: "등록된 태그가 없어요.", file: "TagsPage.tsx" },
     ]);
   });
 
@@ -140,10 +140,10 @@ describe("c08 status 사전 (등록 모듈 4종)", () => {
     try {
       for (const lang of ["ko", "en"] as const) {
         useI18n.setState({ lang });
-        expect(catalogStatusText("catalog.status.tags.empty", "등록된 태그가 없습니다.")).toBe(
+        expect(catalogStatusText("catalog.status.tags.empty", "등록된 태그가 없어요.")).toBe(
           DICTS[lang]["catalog.status.tags.empty"],
         );
-        expect(catalogStatusText("catalog.status.tags.searchEmpty", "일치하는 태그가 없습니다.")).toBe(
+        expect(catalogStatusText("catalog.status.tags.searchEmpty", "일치하는 태그가 없어요.")).toBe(
           DICTS[lang]["catalog.status.tags.searchEmpty"],
         );
       }

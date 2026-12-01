@@ -13,7 +13,7 @@ describe("accessibility page", () => {
   it("offers a local-only display preview and transparent support boundaries", () => {
     render(<MemoryRouter><AccessibilityPage /></MemoryRouter>);
     expect(screen.getByRole("heading", { level: 1 })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: /표시 방식을 직접 확인하세요|Test display choices/u })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: /표시 방식 직접 확인하기|Test display choices/u })).toBeTruthy();
     expect(screen.getByRole("heading", { name: /현재 알려진 지원 범위|Known support boundaries/u })).toBeTruthy();
     expect(screen.getByRole("link", { name: /접근성 문제 제보|Report an accessibility issue/u }).getAttribute("href"))
       .toBe("/feedback?type=bug&tag=accessibility");

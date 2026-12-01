@@ -60,7 +60,7 @@ export async function prepareStudioProjectLibraryCopyFixture(storage: Storage) {
     verifyCopy: async (original: Awaited<ReturnType<typeof readOriginal>>) => {
       await waitFor(() => { expect(copyOperation).toHaveBeenCalledTimes(1); });
       const operation = copyOperation.mock.results[0];
-      if (operation?.type !== "return") throw new Error("원고 복제 작업이 시작되지 않았습니다.");
+      if (operation?.type !== "return") throw new Error("원고 복제 작업이 시작되지 않았어요.");
       const committed = await operation.value;
       await waitFor(() => {
         expect(readStudioProjectLibrary(storage).projects
@@ -69,17 +69,17 @@ export async function prepareStudioProjectLibraryCopyFixture(storage: Storage) {
       const copy = readStudioProjectLibrary(storage).projects.find(({ id, title }) => (
         id !== source.id && title === `${source.title} 복사본`
       ));
-      if (!copy) throw new Error("사용 가능한 원고 복사본이 라이브러리에 없습니다.");
+      if (!copy) throw new Error("사용 가능한 원고 복사본이 라이브러리에 없어요.");
       expect(copy.id).toBe(committed.project.id);
       const copiedDocuments = readStudioProjectDocuments(storage, copy.id).documents;
       expect(copiedDocuments).toHaveLength(1);
       const [copiedDocument] = copiedDocuments;
-      if (!copiedDocument) throw new Error("복제된 원고가 없습니다.");
+      if (!copiedDocument) throw new Error("복제된 원고가 없어요.");
       expect(copiedDocument).toMatchObject({ projectId: copy.id, pageCount: 2, width: 800, height: 1200 });
       expect(copiedDocument.id).not.toBe(sourceDocument.id);
       const copiedKey = studioAutosaveKey({ userId: null, workId: copiedDocument.id });
       const reopened = await sqlite.read(copiedKey);
-      if (reopened?.state !== "snapshot") throw new Error("복제본의 원고를 내구 저장소에서 다시 읽을 수 없습니다.");
+      if (reopened?.state !== "snapshot") throw new Error("복제본의 원고를 내구 저장소에서 다시 읽을 수 없어요.");
       const ids = reopened.payload.pagesList.map(({ id }) => id);
       expect(new Set(ids).size).toBe(2);
       expect(ids.every((id) => !SOURCE_PAYLOAD.pagesList.some((page) => page.id === id))).toBe(true);

@@ -32,13 +32,13 @@ function pick(text: BilingualText, locale: "ko" | "en"): string {
 
 const COPY = {
   ko: {
-    docTitle: "드로잉 툴 8종 기술 심층 비교 · 브러시·필터·안료 물리·협업",
+    docTitle: "드로잉 툴 8종 기술 비교 · 브러시, 필터, 안료 물리, 협업",
     metaDescription:
       "ToonStudio와 Clip Studio Paint, Krita, Magma Studio, Procreate, Rebelle 7, Photoshop, ibisPaint/MediBang의 브러시 엔진, 안료 물리, 필터, 선화, 만화 도구, 실시간 협업을 37개 항목으로 비교합니다.",
     eyebrow: `DRAWING ENGINE COMPARISON · ${DRAWING_COMPARE_SNAPSHOT_DATE}`,
-    title: "드로잉 툴 8종 기술 심층 비교: 브러시·안료·필터·협업.",
+    title: "드로잉 툴 8종 기술 비교: 브러시, 안료, 필터, 협업",
     description:
-      "ToonStudio와 Clip Studio Paint · Krita · Magma Studio · Procreate · Rebelle 7 · Photoshop · ibisPaint/MediBang을 7개 기술 영역, 37개 세부 기능으로 대조했습니다. 각 항목을 펼치면 실제 저장소 구현 근거와 경쟁 툴 간 아키텍처 차이를 바로 확인할 수 있습니다.",
+      "ToonStudio와 Clip Studio Paint, Krita, Magma Studio, Procreate, Rebelle 7, Photoshop, ibisPaint/MediBang을 7개 기술 영역, 37개 세부 기능으로 비교했습니다. 항목을 펼치면 실제 저장소의 구현 근거와 경쟁 툴 사이의 아키텍처 차이를 바로 볼 수 있습니다.",
     openStudio: "₩0 브라우저 캔버스 열기",
     overallCompare: "전체 제작 도구 비교(/about/compare)",
     kpiAria: "드로잉 툴 비교 기준 요약",
@@ -49,9 +49,9 @@ const COPY = {
     methodologyNote:
       "기준일 2026-11-22 코드·문서 실측 기준입니다. 허위 FPS나 추정 원화 단가 대신 실제 저장소 파일과 공식 지원 범위만 적었으며, 각 경쟁 도구가 앞서는 지점과 ToonStudio의 현재 한계를 분리해 밝힙니다.",
     profilesEyebrow: "8 DRAWING TOOLS · ENGINE PROFILES",
-    profilesTitle: "비교 대상 8종 엔진 구조 · 플랫폼 · 지원 분포",
+    profilesTitle: "비교 대상 8종의 엔진 구조, 플랫폼, 지원 분포",
     profilesSubtitle:
-      "아래 수치는 본 표의 37개 항목을 단순 집계한 분포이며, 절대적인 우열 점수가 아닙니다. 작업 목적에 맞는 강점 영역을 함께 살펴보세요.",
+      "아래 수치는 이 표의 37개 항목을 단순 집계한 분포이며 절대적인 우열 점수가 아닙니다. 작업 목적에 맞는 강점 영역을 함께 보는 편이 좋습니다.",
     engineLabel: "엔진",
     platformLabel: "플랫폼",
     pricingLabel: "과금 구조",
@@ -67,7 +67,7 @@ const COPY = {
     edgeBadge: "브라우저 WebGPU 차별점",
     nextTitle: "관련 기술 문서와 전체 도구 비교로 이어가기",
     nextBody:
-      "브러시·3D·협업 아키텍처의 내부 설계, 채택 라이브러리와 라이선스 감사, 3D·제작관리 도구까지 포함한 전체 비교표를 바로 확인할 수 있습니다.",
+      "브러시와 3D, 협업 아키텍처의 내부 설계, 채택한 라이브러리와 라이선스 감사, 3D와 제작 관리 도구까지 넣은 전체 비교표로 이어집니다.",
     nextAllCompare: "전체 제작 도구 비교 (/about/compare)",
     nextArch: "기술 아키텍처 해설",
     nextLibs: "라이브러리 선택 이유",

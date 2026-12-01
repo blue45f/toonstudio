@@ -33,8 +33,8 @@ import type { ReactElement } from "react";
 import { cn } from "@/shared/lib/utils";
 
 const PAINT_MODES: { id: FilterMaskPaintMode; label: string; tip: string }[] = [
-  { id: "reveal", label: "필터 적용", tip: "흰색으로 칠해 이 영역에 필터를 적용합니다." },
-  { id: "conceal", label: "원본 유지", tip: "검정으로 칠해 이 영역을 원본 그대로 남깁니다." },
+  { id: "reveal", label: "필터 적용", tip: "흰색으로 칠해 이 영역에 필터를 적용해요." },
+  { id: "conceal", label: "원본 유지", tip: "검정으로 칠해 이 영역을 원본 그대로 남겨요." },
 ];
 
 const MODE_ICONS: Record<FilterMaskPaintMode, typeof Eye> = {
@@ -94,17 +94,17 @@ export function StudioFilterMaskPanel({
   const statusId = useId();
   const statusText = busy
     ? paintActive
-      ? "필터 마스크를 적용하는 중이에요. 새 작업은 잠겼지만 ‘그리기 종료’로 도구를 해제할 수 있습니다."
+      ? "필터 마스크를 적용하는 중이에요. 새 작업은 잠겼지만 ‘그리기 종료’로 도구를 해제할 수 있어요."
       : "필터 마스크를 적용하는 중이에요. 완료될 때까지 다른 마스크 변경은 잠시 기다려 주세요."
     : !hasMask
-      ? "마스크를 추가하면 이 레이어의 필터·보정을 원하는 부분에만 비파괴로 적용할 수 있습니다(원본 이미지와 필터 설정은 바뀌지 않아요)."
+      ? "마스크를 추가하면 이 레이어의 필터·보정을 원하는 부분에만 비파괴로 적용할 수 있어요(원본 이미지와 필터 설정은 바뀌지 않아요)."
       : !hasActiveFilters
-        ? "활성 필터·보정이 없어 마스크 효과가 아직 보이지 않아요 — 보정을 켜면 칠한 범위에만 적용됩니다."
+        ? "켜진 필터나 보정이 없어서 마스크 효과가 아직 보이지 않아요. 보정을 켜면 칠한 범위에만 적용돼요."
         : !enabled
-          ? "필터 마스크가 꺼져 있어요(데이터는 남아있음) — 다시 켜면 이전 상태 그대로 필터가 부분 적용됩니다."
+          ? "필터 마스크가 꺼져 있어요. 데이터는 남아 있어서 다시 켜면 이전 상태 그대로 필터가 부분 적용돼요."
           : !paintActive
-            ? "켜고 이미지를 드래그하면 필터 적용 범위를 직접 칠할 수 있습니다."
-            : "이미지를 드래그해 칠하세요. 흰색(필터 적용)은 보정을 걸고 검정(원본 유지)은 원본을 남깁니다 — 손을 뗀 시점에 한 번에 반영됩니다(⌘Z로 되돌리기 가능).";
+            ? "켜고 이미지를 드래그하면 필터 적용 범위를 직접 칠할 수 있어요."
+            : "이미지를 드래그해 칠하세요. 흰색(필터 적용)은 보정을 걸고 검정(원본 유지)은 원본을 남겨요. 손을 떼면 한 번에 반영되고 ⌘Z로 되돌릴 수 있어요.";
 
   return (
     <section
@@ -133,7 +133,7 @@ export function StudioFilterMaskPanel({
             onClick={() => onAddMask("reveal")}
             disabled={busy}
             aria-describedby={statusId}
-            title="전체에 필터가 적용되는 흰 마스크를 추가합니다(기본 — 이후 검정으로 칠한 부분만 원본으로 남습니다)."
+            title="전체에 필터가 적용되는 흰 마스크를 추가해요. 기본값이고, 이후 검정으로 칠한 부분만 원본으로 남아요."
             className={cn(PANEL_CHIP_CLASS, "flex min-w-0 items-center justify-center gap-1")}
           >
             <Plus className="size-3" aria-hidden />
@@ -144,7 +144,7 @@ export function StudioFilterMaskPanel({
             onClick={() => onAddMask("conceal")}
             disabled={busy}
             aria-describedby={statusId}
-            title="전체가 원본으로 남는 검정 마스크를 추가합니다(이후 흰색으로 칠한 부분에만 필터가 적용됩니다)."
+            title="전체가 원본으로 남는 검정 마스크를 추가해요(이후 흰색으로 칠한 부분에만 필터가 적용돼요)."
             className={cn(PANEL_CHIP_CLASS, "flex min-w-0 items-center justify-center gap-1")}
           >
             <EyeOff className="size-3" aria-hidden />
@@ -164,7 +164,7 @@ export function StudioFilterMaskPanel({
               onClick={onToggleEnabled}
               disabled={busy}
               aria-describedby={statusId}
-              title={enabled ? "필터 마스크를 끕니다(데이터는 보존 — 잠깐 전체 적용을 보고 싶을 때)." : "필터 마스크를 다시 켭니다."}
+              title={enabled ? "필터 마스크를 잠시 꺼요. 데이터는 그대로 남아 있어서 전체 적용을 잠깐 볼 때 좋아요." : "필터 마스크를 다시 켜요."}
             >
               {enabled ? "사용 중" : "꺼짐"}
             </StudioToggleChip>
@@ -173,7 +173,7 @@ export function StudioFilterMaskPanel({
               onClick={onInvert}
               disabled={busy}
               aria-describedby={statusId}
-              title="필터 적용/원본 유지 영역을 뒤집습니다(즉시 적용, ⌘Z로 되돌리기 가능)."
+              title="필터 적용/원본 유지 영역을 뒤집어요(즉시 적용, ⌘Z로 되돌리기 가능)."
               className={cn(PANEL_CHIP_CLASS, "flex items-center gap-1")}
             >
               <Contrast className="size-3" aria-hidden />
@@ -184,7 +184,7 @@ export function StudioFilterMaskPanel({
               onClick={onDeleteMask}
               disabled={busy}
               aria-describedby={statusId}
-              title="필터 마스크를 삭제합니다(필터가 다시 전체에 적용됩니다 — 원본 이미지는 영향 없음)."
+              title="필터 마스크를 삭제해요. 필터가 다시 전체에 적용되고, 원본 이미지는 그대로예요."
               className={cn(PANEL_CHIP_CLASS, "ml-auto flex items-center gap-1 text-fg-3 hover:text-fg")}
             >
               <Trash2 className="size-3" aria-hidden />
@@ -200,8 +200,8 @@ export function StudioFilterMaskPanel({
             aria-describedby={statusId}
             title={
               paintActive
-                ? "필터 마스크 그리기 도구를 종료합니다."
-                : "켜고 이미지를 드래그하면 필터 적용 범위를 직접 칠할 수 있습니다."
+                ? "필터 마스크 그리기 도구를 종료해요."
+                : "켜고 이미지를 드래그하면 필터 적용 범위를 직접 칠할 수 있어요."
             }
           >
             <span className="inline-flex items-center gap-1">

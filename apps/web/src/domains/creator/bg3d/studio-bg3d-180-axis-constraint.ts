@@ -206,7 +206,7 @@ export function constrainCameraTo180Axis(
       signedDistanceAfterM: round3(signedBefore),
       correctionDistanceM: 0,
       actorAOnScreenLeft: isActorAOnScreenLeft(frame.lockedSide),
-      summaryKo: "180도 규칙 허용 영역 안쪽 — 보정 없음",
+      summaryKo: "180도 규칙 허용 영역 안에 있어 보정하지 않았어요",
     };
   }
 
@@ -250,8 +250,8 @@ export function constrainCameraTo180Axis(
     correctionDistanceM: round3(correctionDistanceM),
     actorAOnScreenLeft: isActorAOnScreenLeft(frame.lockedSide),
     summaryKo: crossedAxis
-      ? `액션 라인 넘어섬 차단 — 허용 반평면으로 ${round3(correctionDistanceM)}m 보정`
-      : `액션 라인 최소 이격(${frame.minClearanceM}m) 확보를 위해 ${round3(correctionDistanceM)}m 보정`,
+      ? `액션 라인을 넘지 않도록 허용 반평면 쪽으로 ${round3(correctionDistanceM)}m 옮겼어요`
+      : `액션 라인과 최소 ${frame.minClearanceM}m 떨어지도록 ${round3(correctionDistanceM)}m 옮겼어요`,
   };
 }
 
@@ -327,7 +327,7 @@ export function generateShotReverseShotSuite(
     ),
     buildShot(
       "shot-ots-a-to-b",
-      `${nameA} 어깨너머 → ${nameB}`,
+      `${nameA} 어깨너머로 본 ${nameB}`,
       "over-shoulder-a",
       [
         eyeA[0] - d[0] * otsBack + n[0] * side * otsLat,
@@ -339,7 +339,7 @@ export function generateShotReverseShotSuite(
     ),
     buildShot(
       "shot-ots-b-to-a",
-      `${nameB} 어깨너머 → ${nameA} (리버스)`,
+      `${nameB} 어깨너머로 본 ${nameA} (리버스)`,
       "over-shoulder-b",
       [
         eyeB[0] + d[0] * otsBack + n[0] * side * otsLat,
@@ -401,7 +401,7 @@ export function evaluate180RuleContinuity(
           toShotId: shot.id,
           fromSide: activeSide,
           toSide: shotSide,
-          messageKo: `${prevId} → ${shot.id}: 카메라가 180도 액션 라인을 넘어 좌우 시선이 반전됩니다.`,
+          messageKo: `${prevId} 다음 ${shot.id}에서 카메라가 180도 액션 라인을 넘어 좌우 시선이 뒤바뀌어요.`,
         });
       }
     }

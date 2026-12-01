@@ -97,14 +97,14 @@ function evaluateLocalPreflightFallback(
     issues.push({
       code: "no_changed_layers",
       severity: "warning",
-      messageKo: "이전 버전 대비 변경된 수정 레이어 목록이 감지되지 않았습니다.",
+      messageKo: "이전 버전 대비 변경된 수정 레이어 목록이 감지되지 않았어요.",
     });
   }
   if (input.unresolvedPins > 0) {
     issues.push({
       code: "unresolved_mandatory_pins",
       severity: "blocker",
-      messageKo: `미해결 필수 수정 핀 ${input.unresolvedPins}건이 남아 최종 승인이 잠깁니다.`,
+      messageKo: `미해결 필수 수정 핀 ${input.unresolvedPins}건이 남아 최종 승인이 잠겨요.`,
     });
   }
   const hasBlocker = issues.some((i) => i.severity === "blocker");
@@ -122,7 +122,7 @@ function evaluateLocalPreflightFallback(
     unresolvedMandatoryPinCount: input.unresolvedPins,
     issues,
     summaryKo: !hasBlocker
-      ? "원고 규격·컬러 모드·필수 수정 핀 검사를 모두 통과했습니다."
+      ? "원고 규격·컬러 모드·필수 수정 핀 검사를 모두 통과했어요."
       : `승인 보류: 필수 규격·수정 핀 미충족 ${issues.filter((i) => i.severity === "blocker").length}건`,
   };
 }
@@ -190,7 +190,7 @@ export function PlazaHandoffToolkitDisclosure({
       }
     }
     setKitStatus(
-      `[${kit.workTitle}] 컬러칩(${kit.colorChips.length}색)·브러시·해상도 인계 팩을 내려받았습니다.`,
+      `[${kit.workTitle}] 컬러칩(${kit.colorChips.length}색)·브러시·해상도 인계 팩을 내려받았어요.`,
     );
   };
 
@@ -452,7 +452,7 @@ export function PlazaHandoffToolkitDisclosure({
         {tab === "academy" ? (
           <div className="rounded-lg border border-line bg-panel p-3 text-xs">
             <p className="text-[11px] leading-[1.5] text-fg-3 [word-break:keep-all]">
-              웹툰 학원·대학 만화창작과 합평 수업에 필수 수정 핀·재제출 승인 잠금 보드를 무료(이용료 0원)로 개방해, 졸업 후 현업으로 진출하는 신인 작가·어시스턴트 풀이 자연스럽게 정착하도록 지원합니다.
+              웹툰 학원·대학 만화창작과 합평 수업에 필수 수정 핀·재제출 승인 잠금 보드를 무료(이용료 0원)로 개방해, 졸업 후 현업으로 진출하는 신인 작가·어시스턴트 풀이 자연스럽게 정착하도록 지원해요.
             </p>
             <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
               <input

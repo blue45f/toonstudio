@@ -127,7 +127,7 @@ export function EngineeringGlossaryPage() {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={bi("용어 검색 — 예: WASM, 스태빌라이저, 오프라인", "Search terms — e.g. WASM, stabilizer, offline")}
+            placeholder={bi("용어 검색 (예: WASM, 스태빌라이저, 오프라인)", "Search terms — e.g. WASM, stabilizer, offline")}
             className="min-h-11 w-full rounded-2xl border border-line bg-card py-3 pl-11 pr-4 text-sm text-fg placeholder:text-fg-3 focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
           />
         </label>
@@ -164,7 +164,7 @@ export function EngineeringGlossaryPage() {
             icon={Search}
             art="search"
             title={bi("검색 결과가 없습니다", "No matching terms")}
-            description={bi("다른 단어로 검색하거나 분야 필터를 바꿔보세요.", "Try another keyword or change the area filter.")}
+            description={bi("다른 단어로 검색하거나 분야 필터를 바꾸면 다시 찾을 수 있습니다.", "Try another keyword or change the area filter.")}
             primary={{ href: "/about/technology", label: bi("기술 허브로 가기", "Go to the engineering hub") }}
           >
             <button
@@ -278,12 +278,12 @@ export function EngineeringGlossaryPage() {
       <section className="mt-10 rounded-3xl border border-line/70 bg-panel/60 p-6 sm:p-8" aria-labelledby="glossary-tips-title">
         <h2 id="glossary-tips-title" className="flex items-center gap-2 text-sm font-black text-accent">
           <BookMarked size={15} aria-hidden="true" />
-          {bi("발표자를 위한 팁", "Speaker tips")}
+          {bi("발표할 때 쓰는 팁", "Speaker tips")}
         </h2>
         <ul className="mt-4 grid gap-3 text-sm leading-7 text-fg-2">
-          <li>{bi("어려운 질문이 나오면 정의가 아니라 비유부터 말하세요. “WASM이 뭐죠?” → “미리 번역해 둔 책을 읽는 겁니다.”", "For hard questions, lead with the analogy, not the definition. “What is WASM?” → “Reading a pre-translated book.”")}</li>
-          <li>{bi("“왜 그 기술을 골랐나?”에는 ‘툰스튜디오에서는’의 적용 위치와 이유를 그대로 인용하세요. 근거가 곧 설득입니다.", "For “why this technology?”, quote where and why from ‘In ToonStudio’. Evidence persuades.")}</li>
-          <li>{bi("모르는 질문에는 “기술 스토리의 해당 챕터 근거를 확인하고 답변드리겠습니다.” — 챕터 링크가 준비돼 있습니다.", "For questions you can't answer: “Let me verify against the chapter evidence and follow up.” The chapter links are ready.")}</li>
+          <li>{bi("어려운 질문이 나오면 정의보다 비유를 먼저 말하는 편이 좋습니다. 예를 들어 “WASM이 뭐죠?”라는 질문에는 “미리 번역해 둔 책을 읽는 겁니다.”라고 답합니다.", "For hard questions, lead with the analogy, not the definition. “What is WASM?” → “Reading a pre-translated book.”")}</li>
+          <li>{bi("“왜 그 기술을 골랐나?”라는 질문에는 ‘툰스튜디오에서는’에 적힌 적용 위치와 이유를 그대로 인용하면 됩니다. 근거가 곧 설득입니다.", "For “why this technology?”, quote where and why from ‘In ToonStudio’. Evidence persuades.")}</li>
+          <li>{bi("모르는 질문에는 “기술 스토리의 해당 챕터 근거를 확인하고 답변드리겠습니다.”라고 답하면 됩니다. 용어마다 챕터 링크가 있습니다.", "For questions you can't answer: “Let me verify against the chapter evidence and follow up.” The chapter links are ready.")}</li>
         </ul>
       </section>
     </EngineeringPageFrame>

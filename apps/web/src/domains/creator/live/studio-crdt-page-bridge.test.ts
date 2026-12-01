@@ -201,7 +201,7 @@ describe("phase-two brush CRDT bridge", () => {
       strokeWidth: 12,
       brush: "dry-media",
       brushDynamics: { minimumDiameterRatio: 1.01 },
-    })).toThrow("동적 브러시 최소 굵기 스냅샷이 올바르지 않습니다");
+    })).toThrow("동적 브러시 최소 굵기 스냅샷이 올바르지 않아요");
   });
 });
 
@@ -667,11 +667,11 @@ describe("studio CRDT page bridge", () => {
     expect(() => studioDrawElementToCrdtStroke("page-a", {
       ...base,
       altitudeAngles: undefined,
-    })).toThrow("altitudeAngles 채널이 획 좌표와 정렬되지 않았습니다");
+    })).toThrow("altitudeAngles 채널이 획 좌표와 정렬되지 않았어요");
     expect(() => studioDrawElementToCrdtStroke("page-a", {
       ...base,
       contactWidths: [3, 70_000],
-    })).toThrow("contactWidths 채널 범위가 올바르지 않습니다");
+    })).toThrow("contactWidths 채널 범위가 올바르지 않아요");
     expect(() => studioDrawElementToCrdtStroke("page-a", {
       ...base,
       sampleTimeOffsets: [4, 3],
@@ -679,7 +679,7 @@ describe("studio CRDT page bridge", () => {
     expect(() => studioDrawElementToCrdtStroke("page-a", {
       ...base,
       sampleTimeOffsets: [0, -1],
-    })).toThrow("sampleTimeOffsets 채널 범위가 올바르지 않습니다");
+    })).toThrow("sampleTimeOffsets 채널 범위가 올바르지 않아요");
   });
 
   it("round-trips normalized catalog identity without changing the canonical render brush", () => {
@@ -953,7 +953,7 @@ describe("studio CRDT page bridge", () => {
           },
         },
       },
-    })).toThrow("R8 브러시 그레인 자산 참조가 올바르지 않습니다");
+    })).toThrow("R8 브러시 그레인 자산 참조가 올바르지 않아요");
     for (const invalidSource of [
       { kind: "r8-texture-v2", asset: r8GrainSource().asset },
       "r8-texture-v1",
@@ -964,7 +964,7 @@ describe("studio CRDT page bridge", () => {
         brushDynamics: {
           grain: { amount: 0.7, source: invalidSource },
         },
-      })).toThrow("R8 브러시 그레인 자산 참조가 올바르지 않습니다");
+      })).toThrow("R8 브러시 그레인 자산 참조가 올바르지 않아요");
     }
     let sourceAccessorReads = 0;
     const accessorGrain: Record<string, unknown> = { amount: 0.7 };
@@ -979,7 +979,7 @@ describe("studio CRDT page bridge", () => {
       ...element,
       id: "stroke-r8-source-accessor",
       brushDynamics: { grain: accessorGrain },
-    })).toThrow("R8 브러시 그레인 자산 참조가 올바르지 않습니다");
+    })).toThrow("R8 브러시 그레인 자산 참조가 올바르지 않아요");
     expect(sourceAccessorReads).toBe(0);
   });
 
@@ -1065,15 +1065,15 @@ describe("studio CRDT page bridge", () => {
     expect(() => studioDrawElementToCrdtStroke("page-a", {
       ...element,
       materialMinimumDiameterRatio: 1.01,
-    })).toThrow("재질 최소 굵기 스냅샷이 올바르지 않습니다");
+    })).toThrow("재질 최소 굵기 스냅샷이 올바르지 않아요");
     expect(() => studioDrawElementToCrdtStroke("page-a", {
       ...element,
       materialMinimumDiameterRatio: undefined,
-    })).toThrow("재질 최소 굵기 스냅샷이 올바르지 않습니다");
+    })).toThrow("재질 최소 굵기 스냅샷이 올바르지 않아요");
     expect(() => studioDrawElementToCrdtStroke("page-a", {
       ...element,
       materialPressureModel: undefined,
-    })).toThrow("재질 필압 모델이 올바르지 않습니다");
+    })).toThrow("재질 필압 모델이 올바르지 않아요");
     expect(() => studioCrdtStrokeToDrawElement({
       ...record("forged-model-only", "page-a", 0),
       payload: {
@@ -1531,7 +1531,7 @@ describe("studio CRDT page bridge", () => {
       ...text,
       id: "bad-raster",
       src: "data:image/png;base64,AA==",
-    })).toThrow("src 속성은 동기화할 수 없습니다");
+    })).toThrow("src 속성은 동기화할 수 없어요");
   });
 
   it("uses the shared draw/scene order for deterministic mixed z-order while preserving legacy slots", () => {

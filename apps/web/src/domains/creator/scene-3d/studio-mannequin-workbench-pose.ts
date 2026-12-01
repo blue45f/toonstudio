@@ -14,7 +14,7 @@ export function resolveStudioMannequinWorkbenchPose(
   motion: StudioAsset3dMannequinPosePresetId, params: StudioMannequinBodyParams, current: StudioMannequinPose,
 ): StudioMannequinPose {
   const preset = findStudioMannequinPosePreset(libraryIds[motion]);
-  if (!preset) throw new Error("워크벤치에 연결된 포즈 프리셋을 찾지 못했습니다.");
+  if (!preset) throw new Error("워크벤치에 연결된 포즈 프리셋을 찾지 못했어요.");
   const pose = resolveStudioMannequinLibraryPresetPose(preset, params, current);
   if (motion === "contrapposto") return buildStudioMannequinContrappostoPose(buildStudioMannequinSpec(params), pose, "left");
   if (motion === "webtoon-lookback") {

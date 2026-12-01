@@ -221,7 +221,7 @@ export function SitemapPage() {
           data-testid="sitemap-inline-search"
           aria-label={bt("전체 기능 실시간 초성·동의어 검색", "Live initial-consonant and synonym feature search")}
           placeholder={bt(
-            "찾고 싶은 기능·도구·단축어 입력 (예: 말풍선, ㅁㅍㅅ, 3D 배경, 팀원 초대, PSD...)",
+            "찾고 싶은 기능, 도구, 단축어 입력 (예: 말풍선, ㅁㅍㅅ, 3D 배경, 팀원 초대, PSD...)",
             "Filter features by name or keyword (e.g. balloon, 3D stage, invite, PSD...)",
           )}
         />
@@ -301,9 +301,9 @@ export function SitemapPage() {
           compact
           showStepHints
           className="sitemap-v4-empty"
-          title={bt("일치하는 기능이 없습니다", "No matching features found")}
+          title={bt("일치하는 기능이 없어요", "No matching features found")}
           description={bt(
-            "일치하는 기능이 없습니다. 검색어를 지우거나 전체 보기를 눌러 주세요.",
+            "일치하는 기능이 없어요. 검색어를 지우거나 전체 보기를 눌러 주세요.",
             "No features match your filter. Clear the query or view all categories.",
           )}
           primaryAction={{

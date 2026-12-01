@@ -105,10 +105,10 @@ function FanPostReplySectionContent({
         .then(async (res) => {
           const data = await safeParseJson<unknown>(res);
           if (!res.ok) {
-            throw new Error(resolveApiError(data, communityStatusText("community.status.fanCafeReply.loadFailed", "댓글을 불러오지 못했습니다.")));
+            throw new Error(resolveApiError(data, communityStatusText("community.status.fanCafeReply.loadFailed", "댓글을 불러오지 못했어요.")));
           }
           if (!data || !Array.isArray(data)) {
-            throw new Error(communityStatusText("community.status.fanCafeReply.invalidResponse", "댓글 응답이 유효하지 않습니다."));
+            throw new Error(communityStatusText("community.status.fanCafeReply.invalidResponse", "댓글 응답이 유효하지 않아요."));
           }
           return ensureArray<FanCafeReply>(data);
         })
@@ -120,7 +120,7 @@ function FanPostReplySectionContent({
         })
         .catch((err) => {
           if ((err as Error).name === "AbortError") return;
-          setError(err instanceof Error ? err.message : communityStatusText("community.status.fanCafeReply.loadFailed", "댓글을 불러오지 못했습니다."));
+          setError(err instanceof Error ? err.message : communityStatusText("community.status.fanCafeReply.loadFailed", "댓글을 불러오지 못했어요."));
         })
         .finally(() => {
           if (!controller.signal.aborted) {
@@ -181,11 +181,11 @@ function FanPostReplySectionContent({
       const data = await safeParseJson<unknown>(res);
       if (!activeRef.current) return;
       if (!res.ok) {
-        setError(resolveApiError(data, communityStatusText("community.status.fanCafeReply.saveFailed", "댓글을 저장하지 못했습니다. 입력 내용은 유지됩니다.")));
+        setError(resolveApiError(data, communityStatusText("community.status.fanCafeReply.saveFailed", "댓글을 저장하지 못했어요. 입력 내용은 유지돼요.")));
         return;
       }
       if (!data || typeof data !== "object" || !("id" in data) || typeof data.id !== "string" || !("author" in data) || !data.author) {
-        setError(communityStatusText("community.status.fanCafeReply.invalidResponse", "댓글 응답이 유효하지 않습니다."));
+        setError(communityStatusText("community.status.fanCafeReply.invalidResponse", "댓글 응답이 유효하지 않아요."));
         return;
       }
       const created = data as FanCafeReply;
@@ -197,9 +197,9 @@ function FanPostReplySectionContent({
       setReplyDrafts((current) => current[draftKey] === submittedValue
         ? { ...current, [draftKey]: "" } : current);
       setLoaded(true);
-      setNotice("댓글을 등록했습니다.");
+      setNotice("댓글을 등록했어요.");
     } catch {
-      if (activeRef.current) setError(communityStatusText("community.status.fanCafeReply.saveFailed", "댓글을 저장하지 못했습니다. 입력 내용은 유지됩니다."));
+      if (activeRef.current) setError(communityStatusText("community.status.fanCafeReply.saveFailed", "댓글을 저장하지 못했어요. 입력 내용은 유지돼요."));
     } finally {
       pendingWritesRef.current.delete(draftKey);
       if (activeRef.current) setSubmittingReplies((current) => ({ ...current, [draftKey]: false }));
@@ -227,20 +227,20 @@ function FanPostReplySectionContent({
       const data = await safeParseJson<unknown>(res);
       if (!activeRef.current) return;
       if (!res.ok) {
-        setError(resolveApiError(data, communityStatusText("community.status.fanCafeReply.deleteFailed", "댓글을 삭제하지 못했습니다.")));
+        setError(resolveApiError(data, communityStatusText("community.status.fanCafeReply.deleteFailed", "댓글을 삭제하지 못했어요.")));
         return;
       }
       const result = (data ?? {}) as { deleted?: boolean; soft?: boolean };
       if (!result.deleted) {
-        setError(communityStatusText("community.status.fanCafeReply.deleteFailed", "댓글을 삭제하지 못했습니다."));
+        setError(communityStatusText("community.status.fanCafeReply.deleteFailed", "댓글을 삭제하지 못했어요."));
         return;
       }
       setReplies((current) => (result.soft ? maskReplyNode(current, replyId) : removeReplyNode(current, replyId)));
       if (!result.soft) onReplyDelta?.(-1);
       setReplySyncAt(new Date().toISOString());
-      setNotice("댓글을 삭제했습니다.");
+      setNotice("댓글을 삭제했어요.");
     } catch {
-      if (activeRef.current) setError(communityStatusText("community.status.fanCafeReply.deleteFailed", "댓글을 삭제하지 못했습니다."));
+      if (activeRef.current) setError(communityStatusText("community.status.fanCafeReply.deleteFailed", "댓글을 삭제하지 못했어요."));
     } finally {
       pendingWritesRef.current.delete(`delete:${replyId}`);
     }
@@ -324,7 +324,7 @@ function FanPostReplySectionContent({
         </div>
       ) : (
         <p className="rounded-xl border border-line bg-canvas/25 px-3 py-3 text-xs text-fg-3">
-          로그인하면 댓글과 대댓글을 남길 수 있습니다.
+          로그인하면 댓글과 대댓글을 남길 수 있어요.
         </p>
       )}
       {error ? (
@@ -455,7 +455,7 @@ export function FanPostReplyItem({
         ) : null}
       </div>
       {isDeleted ? (
-        <p className="text-sm italic leading-relaxed text-fg-3">삭제된 댓글입니다.</p>
+        <p className="text-sm italic leading-relaxed text-fg-3">삭제된 댓글이에요.</p>
       ) : (
         <p className="whitespace-pre-wrap [overflow-wrap:anywhere] text-sm leading-relaxed text-fg-2">{reply.text}</p>
       )}
@@ -514,13 +514,13 @@ export function FanPostReplyItem({
               </div>
               {depth >= MAX_REPLY_DEPTH - 1 ? (
                 <p className="mt-2 rounded-lg bg-raised/50 px-2 py-1.5 text-xs text-fg-3">
-                  최대 대댓글 깊이에 도달했습니다.
+                  최대 대댓글 깊이에 도달했어요.
                 </p>
               ) : null}
             </div>
           ) : (
             <p className="rounded-lg border border-line bg-panel/45 px-3 py-2 text-xs text-fg-3">
-              로그인하면 대댓글을 남길 수 있습니다.
+              로그인하면 대댓글을 남길 수 있어요.
             </p>
           )}
         </div>

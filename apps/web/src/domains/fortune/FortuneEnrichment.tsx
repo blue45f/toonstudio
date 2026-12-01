@@ -61,7 +61,7 @@ function FortuneEnrichmentContent({ reading }: { reading: FortuneReading }) {
         else if (value.source !== "local" || value.language !== "ko") throw new Error("source-mismatch");
         setHoroscope(value);
       }
-    } catch { if (request === sequence.current) setNotice(fortuneStatusText("fortune.status.enrichment.loadFailedNotice", "추가 데이터를 확인할 수 없어 기본 로컬 해석을 유지합니다.")); }
+    } catch { if (request === sequence.current) setNotice(fortuneStatusText("fortune.status.enrichment.loadFailedNotice", "추가 데이터를 확인할 수 없어 기본 로컬 해석을 유지해요.")); }
     finally { window.clearTimeout(timer); if (request === sequence.current) setBusy(false); }
   };
   const reason = calendar?.reason ?? horoscope?.reason;
@@ -74,7 +74,7 @@ function FortuneEnrichmentContent({ reading }: { reading: FortuneReading }) {
     <p className="fo-help">{month ? "선택한 달의 음양력·윤달·요일만 공공 데이터와 비교합니다. 생년월일·출생시간은 전송하지 않습니다." : "외부에는 별자리와 조회 기간만 전달합니다. 한국어 번역이나 예측 정확도 검증을 제공하는 기능은 아닙니다."}</p>
     <button type="button" className="fo-button" disabled={busy || Boolean(external) || (!expired && calendar?.source === "kasi")} onClick={() => { void load(); }}>{busy ? fortuneStatusText("fortune.status.enrichment.checking", "추가 데이터 확인 중…") : month ? "공공 데이터로 대조하기" : "외부 추가 읽기 확인"}</button>
     {busy && <button type="button" className="fo-button" onClick={cancel}>확인 취소</button>}
-    <div role="status" aria-live="polite">{notice || (expired ? fortuneStatusText("fortune.status.enrichment.expired", "추가 데이터의 유효기간이 지났어요. 다시 확인해 주세요. 기본 해석은 유지됩니다.") : reason ? `${fortuneStatusText(reasons[reason].key, reasons[reason].ko)}${fortuneStatusText("fortune.status.enrichment.reasonSuffix", " 기본 로컬 해석은 계속 사용할 수 있어요.")}` : "")}</div>
+    <div role="status" aria-live="polite">{notice || (expired ? fortuneStatusText("fortune.status.enrichment.expired", "추가 데이터의 유효기간이 지났어요. 기본 해석은 유지돼요. 다시 확인해 주세요.") : reason ? `${fortuneStatusText(reasons[reason].key, reasons[reason].ko)}${fortuneStatusText("fortune.status.enrichment.reasonSuffix", " 기본 로컬 해석은 계속 사용할 수 있어요.")}` : "")}</div>
     {!expired && calendar?.source === "kasi" && <div><p>{mismatches.length ? `${mismatches.length}일에 차이가 있어요. 기존 달력은 변경하지 않았습니다.` : `${calendar.checks.length}일의 음력 날짜·윤달·요일 대조 일치`}</p>
       {mismatches.length > 0 && <details><summary>차이 확인</summary>{mismatches.map((check) => <p key={check.date}>{check.date}: {check.fields.map((field) => fieldNames[field]).join(" · ")}</p>)}</details>}
       <p>대조 시각: <time>{calendar.checkedAt}</time> · {calendar.status === "external-cache" ? "서버 캐시" : "새 응답"}</p>

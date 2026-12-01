@@ -11,7 +11,7 @@ export const ENGINEERING_ATLAS_REALTIME_WAVES5TO20_SOVEREIGN_COLLAB: readonly En
     category: "realtime",
     name: "Waves 5·8·9 CRDT ddmin Fuzzer · HLC Spacetime · ECDH E2EE",
     title: t(
-      "Waves 5·8·9 ddmin CRDT 수렴 퍼저 · HLC 시공간 CRDT · 무묘비 RGA & ECDH P2P 검증",
+      "웨이브 5, 8, 9: ddmin CRDT 수렴 퍼저, HLC 시공간 CRDT, 무묘비 RGA, ECDH P2P 검증",
       "Waves 5·8·9 ddmin CRDT fuzzer, HLC spacetime CRDT, tombstoneless RGA & ECDH P2P",
     ),
     status: "experimental",
@@ -21,15 +21,15 @@ export const ENGINEERING_ATLAS_REALTIME_WAVES5TO20_SOVEREIGN_COLLAB: readonly En
     ),
     background: [
       t(
-        "실시간 공동 작화에서는 패킷 역전·중복·장시간 오프라인 후 재결합 시 복제본 간 상태가 1픽셀이라도 갈라지면 안 되며, 수만 번의 지우기·되돌리기가 쌓일 때 전통적 CRDT 묘비(Tombstone) 메타데이터가 메모리를 잠식하는 문제도 해결해야 합니다.",
+        "실시간 공동 작화에서는 패킷 역전, 중복, 장시간 오프라인 후 재결합 시 복제본 간 상태가 1픽셀이라도 갈라지면 안 되며, 수만 번의 지우기·되돌리기가 쌓일 때 전통적 CRDT 묘비(Tombstone) 메타데이터가 메모리를 잠식하는 문제도 해결해야 합니다.",
         "Collaborative drawing cannot tolerate replica divergence under packet reordering or offline merges, nor can long sessions afford unbounded CRDT tombstone memory growth.",
       ),
       t(
-        "Wave 5 deterministic-fuzzer-daltonizer.ts 는 시드 고정 xoshiro128** 퍼저와 델타 디버깅(ddmin) 최소 반례 축소기로 4대 수렴 불변식을 검증하고, Wave 8 spacetime-continuum-crdt.ts 는 하이브리드 논리 시계(HLC)와 벡터 시계로 임의 시점 타임트래블·인과 분기 감지를 지원합니다.",
+        "Wave 5 deterministic-fuzzer-daltonizer.ts는 시드 고정 xoshiro128** 퍼저와 델타 디버깅(ddmin) 최소 반례 축소기로 4대 수렴 불변식을 검증하고, Wave 8 spacetime-continuum-crdt.ts는 하이브리드 논리 시계(HLC)와 벡터 시계로 임의 시점 타임트래블·인과 분기 감지를 지원합니다.",
         "Wave 5 stress-tests 4 convergence invariants with seeded xoshiro128** fuzzing and ddmin shrinking, while Wave 8 pairs Hybrid Logical Clocks with vector clocks for causal time-travel.",
       ),
       t(
-        "Wave 9 neural-tex-defrag-p2p-e2ee.ts 는 정족수 확인이 끝난 삭제 구간을 병합·회수하는 연속 실행 병합형 무묘비 시퀀스 CRDT와 중계 서버 비용 ₩0의 ECDH(P-256)+HKDF+AES-GCM-256 및 머클 타일 증명 채널을 구현했습니다(Current: 단위 검증 완료·0B 번들, Target: 멀티 피어 스튜디오 룸 보조 레인 연동).",
+        "Wave 9 neural-tex-defrag-p2p-e2ee.ts는 정족수 확인이 끝난 삭제 구간을 병합·회수하는 연속 실행 병합형 무묘비 시퀀스 CRDT와 중계 서버 비용 ₩0의 ECDH(P-256)+HKDF+AES-GCM-256 및 머클 타일 증명 채널을 구현했습니다(Current: 단위 검증 완료·0B 번들, Target: 멀티 피어 스튜디오 룸 보조 레인 연동).",
         "Wave 9 adds a quorum-compacting RunCoalescedSequenceCrdt and a ₩0 serverless ECDH/HKDF/AES-GCM-256 + Merkle tile verification channel at 0 B eager impact (Current: unit-verified; Target: multi-peer studio room lane wiring).",
       ),
     ],
@@ -105,7 +105,7 @@ export const ENGINEERING_ATLAS_REALTIME_WAVES5TO20_SOVEREIGN_COLLAB: readonly En
           ["}"],
         ]),
         explain: t(
-          "spacetime-continuum-crdt.ts 는 HLC 전순서와 피어별 벡터 시계를 함께 유지해 두 작가가 같은 컷을 오프라인에서 동시에 고친 분기(Concurrent Branch)를 정확히 집어냅니다.",
+          "spacetime-continuum-crdt.ts는 HLC 전순서와 피어별 벡터 시계를 함께 유지해 두 작가가 같은 컷을 오프라인에서 동시에 고친 분기(Concurrent Branch)를 정확히 집어냅니다.",
           "spacetime-continuum-crdt.ts pairs HLC total ordering with vector clocks to pinpoint concurrent offline edits on the same cut.",
         ),
         source: "apps/web/src/domains/creator/wasm64-wave8-singularity/spacetime-continuum-crdt.ts",
@@ -138,7 +138,7 @@ export const ENGINEERING_ATLAS_REALTIME_WAVES5TO20_SOVEREIGN_COLLAB: readonly En
       ),
       questions: [
         {
-          question: t("삭제 묘비(Tombstone)를 함부로 지우면 오프라인 피어가 돌아왔을 때 유령 데이터가 되살아나지 않나요?", "Doesn't deleting CRDT tombstones resurrect zombie items when offline peers rejoin?"),
+          question: t("삭제 묘비(Tombstone)를 함부로 지우면 오프라인 피어가 돌아왔을 때 유령 데이터가 되살아나지 않습니까?", "Doesn't deleting CRDT tombstones resurrect zombie items when offline peers rejoin?"),
           answer: t(
             "모든 참여 피어의 관측 시계 최솟값(Causal Stability Frontier)보다 오래된 삭제 런만 병합·제거하므로, 아직 전달받지 못한 피어가 남아 있는 동안에는 묘비를 절대 치우지 않습니다.",
             "Tombstones are compacted only behind the causal stability frontier acknowledged by all registered peers, preventing zombie resurrection.",
@@ -158,7 +158,7 @@ export const ENGINEERING_ATLAS_REALTIME_WAVES5TO20_SOVEREIGN_COLLAB: readonly En
     category: "realtime",
     name: "Waves 7·8·20 M-of-N Co-Sign · 10,000 bps Royalty · WOTS+ Release Gate",
     title: t(
-      "Waves 7·8·20 M-of-N 공동 서명 · 10,000bps 정산 원장 & 양자내성 WOTS+ 통합 출고 게이트",
+      "웨이브 7, 8, 20: M-of-N 공동 서명, 10,000bps 정산 원장, 양자내성 WOTS+ 통합 출고 게이트",
       "Waves 7·8·20 M-of-N co-signing, 10,000 bps royalty split & post-quantum WOTS+ gate",
     ),
     status: "experimental",
@@ -168,23 +168,23 @@ export const ENGINEERING_ATLAS_REALTIME_WAVES5TO20_SOVEREIGN_COLLAB: readonly En
     ),
     background: [
       t(
-        "글·그림·채색·식자 담당이 나뉜 스튜디오 연재에서는 최종 원고 출고 전 정해진 인원(M-of-N)의 승인이 필요하고, 지분 정산에서 부동소수점 반올림 오차로 1원이라도 합계가 어긋나선 안 되며, 미래 양자컴퓨터 환경에서도 깨지지 않는 출처 증명과 개인정보(PII) 유출 차단이 요구됩니다.",
+        "글, 그림, 채색, 식자 담당이 나뉜 스튜디오 연재에서는 최종 원고 출고 전 정해진 인원(M-of-N)의 승인이 필요하고, 지분 정산에서 부동소수점 반올림 오차로 1원이라도 합계가 어긋나선 안 되며, 미래 양자컴퓨터 환경에서도 깨지지 않는 출처 증명과 개인정보(PII) 유출 차단이 요구됩니다.",
         "Multi-author studios need threshold M-of-N sign-off before episode release, deterministic zero-rounding-loss revenue splits, PII leak blocking and quantum-resilient authorship seals.",
       ),
       t(
-        "Wave 7 bvh-colorize-lod-cosign.ts 는 오프라인 WebCrypto ECDSA 기반 역할별 M-of-N 임계치 공동 서명 게이트를, Wave 8 voiceface-royalty-manifest.ts 는 합계 10,000 베이시스 포인트(bps = 100.00%) 결정론적 최대 잔여 배분 정산과 서명된 매니페스트 주입·검증을 구현합니다.",
+        "Wave 7 bvh-colorize-lod-cosign.ts는 오프라인 WebCrypto ECDSA 기반 역할별 M-of-N 임계치 공동 서명 게이트를, Wave 8 voiceface-royalty-manifest.ts는 합계 10,000 베이시스 포인트(bps = 100.00%) 결정론적 최대 잔여 배분 정산과 서명된 매니페스트 주입·검증을 구현합니다.",
         "Wave 7 enforces offline WebCrypto ECDSA M-of-N threshold co-signing across studio roles, while Wave 8 embeds signed 10,000-bps deterministic largest-remainder royalty split manifests.",
       ),
       t(
-        "Wave 20 wots-provenance-pii-scanner.ts 와 omnichannel-master-release-gate.ts 는 순수 해시 사슬 기반 양자내성 Winternitz 일회용 서명(WOTS+, w=16)·선형 시간 한국형 PII/시크릿 스캐너·웹툰/인쇄/모션툰/오디오툰/글로벌 6채널 일괄 감사를 묶어 0~100점 출고 인증서를 발급합니다(Current: 단위 검증 완료, Target: 출판·정산 승인 워크플로 연동).",
+        "Wave 20 wots-provenance-pii-scanner.ts와 omnichannel-master-release-gate.ts는 순수 해시 사슬 기반 양자내성 Winternitz 일회용 서명(WOTS+, w=16)·선형 시간 한국형 PII/시크릿 스캐너·웹툰/인쇄/모션툰/오디오툰/글로벌 6채널 일괄 감사를 묶어 0~100점 출고 인증서를 발급합니다(Current: 단위 검증 완료, Target: 출판·정산 승인 워크플로 연동).",
         "Wave 20 adds hash-based post-quantum WOTS+ (w=16) provenance seals, linear-time Korean PII/secret scanning and a single-pass 6-channel master release gate issuing 0–100 readiness certificates (Current: unit-verified; Target: publish & settlement gate wiring).",
       ),
     ],
     keyPoints: [
-      t("글·선화·채색·PD 역할 기반 오프라인 M-of-N 임계치 공동 서명 승인", "Role-verified offline WebCrypto M-of-N threshold release co-signing"),
+      t("글, 선화, 채색, PD 역할 기반 오프라인 M-of-N 임계치 공동 서명 승인", "Role-verified offline WebCrypto M-of-N threshold release co-signing"),
       t("10,000 bps(100.00%) 최대 잔여법 무오차 공동 창작 로열티 매니페스트", "Exact 10,000 bps largest-remainder co-creator royalty split manifest"),
       t("순수 SHA-256 해시 사슬 기반 양자내성 Winternitz(WOTS+) 출처 봉인", "Pure SHA-256 hash-chain post-quantum Winternitz (WOTS+) provenance seal"),
-      t("한국형 주민·계좌·전화번호 선형 PII 스캔 & 6채널 통합 출고 인증서", "Linear-time Korean PII/secret scan & 6-channel master release certificate"),
+      t("한국형 주민, 계좌, 전화번호 선형 PII 스캔 & 6채널 통합 출고 인증서", "Linear-time Korean PII/secret scan & 6-channel master release certificate"),
     ],
     diagram: {
       id: "wave7-to-20-multisig-royalty-wots-attestation-diagram",
@@ -227,7 +227,7 @@ export const ENGINEERING_ATLAS_REALTIME_WAVES5TO20_SOVEREIGN_COLLAB: readonly En
       {
         feature: t("양자내성 WOTS+ 해시 서명 · 한국형 PII 스캐너 · 6채널 통합 출고 게이트", "Post-quantum WOTS+ seal, Korean PII scanner & omnichannel release gate"),
         role: t(
-          "타원곡선 없이 해시 함수만으로 검증되는 WOTS+ 출처 봉인과 선형 시간 PII 탐지 및 6대 배급 채널 통합 검수를 수행합니다.",
+          "타원곡선 없이 해시 함수만으로 검증되는 WOTS+ 출처 봉인과 선형 시간 PII 탐지 및 6대 배급 채널 통합 검수를 합니다.",
           "Seals digests with hash-only WOTS+ signatures while scanning PII and auditing 6 publishing channels in one pass.",
         ),
         paths: [
@@ -253,7 +253,7 @@ export const ENGINEERING_ATLAS_REALTIME_WAVES5TO20_SOVEREIGN_COLLAB: readonly En
           ["}"],
         ]),
         explain: t(
-          "voiceface-royalty-manifest.ts 는 지분 합계가 정확히 10,000 bps 인지 먼저 검사한 뒤 BigInt 정수 연산만으로 배분해 부동소수점 정산 분쟁을 원천 차단합니다.",
+          "voiceface-royalty-manifest.ts는 지분 합계가 정확히 10,000 bps 인지 먼저 검사한 뒤 BigInt 정수 연산만으로 배분해 부동소수점 정산 분쟁을 원천 차단합니다.",
           "voiceface-royalty-manifest.ts enforces sum(bps) === 10,000 upfront and computes payouts in pure BigInt arithmetic.",
         ),
         source: "apps/web/src/domains/creator/wasm64-wave8-singularity/voiceface-royalty-manifest.ts",
@@ -281,12 +281,12 @@ export const ENGINEERING_ATLAS_REALTIME_WAVES5TO20_SOVEREIGN_COLLAB: readonly En
         "Seals M-of-N team sign-offs, zero-rounding-loss 10,000-bps splits and post-quantum WOTS+ provenance at ₩0 gas fees.",
       ),
       analogy: t(
-        "편집장·글·그림 작가 중 약속된 인원이 도장을 찍어야만 열리는 금고와, 끝자리 1원까지 맞춘 정산서, 위조 불가능한 봉인 왁스를 하나로 묶은 출고함입니다.",
+        "편집장, 글, 그림 작가 중 약속된 인원이 도장을 찍어야만 열리는 금고와, 끝자리 1원까지 맞춘 정산서, 위조 불가능한 봉인 왁스를 하나로 묶은 출고함입니다.",
         "Like a multi-key studio dispatch lockbox pairing an exact down-to-the-won ledger with tamper-evident post-quantum wax.",
       ),
       questions: [
         {
-          question: t("WOTS+ 서명은 왜 '일회용(One-Time)' 키 파생으로 운용해야 하나요?", "Why must each WOTS+ signature use a fresh one-time key seed?"),
+          question: t("WOTS+ 서명은 왜 '일회용(One-Time)' 키 파생으로 운용해야 합니까?", "Why must each WOTS+ signature use a fresh one-time key seed?"),
           answer: t(
             "같은 WOTS+ 개인키로 서로 다른 두 메시지에 서명하면 해시 사슬 중간값이 노출되어 위조 위험이 생기므로, 매 릴리스 다이제스트마다 고유 에포크 시드에서 일회용 키쌍을 파생합니다.",
             "Signing two distinct digests with one WOTS+ key reveals intermediate chain links, so each release derives a fresh per-epoch keypair.",

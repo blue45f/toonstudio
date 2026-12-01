@@ -1751,7 +1751,7 @@ export function planStudioDynamicBrushCoverageMarks(
         stroke,
         dab.index,
         dynamicSeed,
-        dynamics.colorDynamics
+        dynamics.colorDynamics, dab
       );
       if (dryMediaUnionRibbonAuthority || competitorDirectFootprint) {
         /*
@@ -1850,7 +1850,7 @@ export function planStudioDynamicBrushCoverageMarks(
         stroke,
         originAnchor.index,
         dynamicSeed,
-        dynamics.colorDynamics,
+        dynamics.colorDynamics, originAnchor,
       );
       const anchorResult = appendTipDab(
         originAnchor,

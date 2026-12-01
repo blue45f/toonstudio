@@ -25,7 +25,7 @@ export function StudioShaperGarmentFollowSummary({
       <p className="flex items-start gap-1.5 rounded-xl border border-line bg-panel/55 p-2.5 text-[0.6rem] leading-relaxed text-fg-2">
         <Info size={12} className="mt-0.5 shrink-0 text-fg-3" aria-hidden />
         {ko
-          ? "이 탭의 코디는 데생 인형에 적용되지 않습니다. SVG 미리보기로 확인하고 저장하세요."
+          ? "이 탭의 코디는 데생 인형에 적용되지 않아요. SVG 미리보기로 확인하고 저장하세요."
           : "Outfits are not applied to the mannequin. Preview them as SVG and save."}
       </p>
       <div className="rounded-xl border border-line bg-panel/55 p-2.5 text-[0.6rem] leading-relaxed text-fg-2">
@@ -54,7 +54,7 @@ export function StudioShaperGarmentFollowSummary({
         </ul>
         <p className="mt-1 text-fg-3">
           {ko
-            ? "고정 오버레이가 아니라 체형 부위 반지름에서 유도한 배율로 변형합니다. 3D 메시 적용은 후속 과제입니다."
+            ? "고정 오버레이가 아니라 체형 부위 반지름에서 유도한 배율로 변형해요. 3D 메시 적용은 후속 과제예요."
             : "Deformed by body-region scales, not a rigid overlay. 3D mesh application is a follow-up."}
         </p>
       </div>

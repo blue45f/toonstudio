@@ -85,7 +85,7 @@ describe("studio-episode-escrow-settlement", () => {
     });
 
     expect(held.status).toBe("held");
-    expect(held.holdReason).toContain("해시가 일치하지 않습니다");
+    expect(held.holdReason).toContain("해시가 일치하지 않아요");
     expect(held.netDistributableKrw).toBe(0);
     expect(held.payouts[0].payoutKrw).toBe(0);
   });

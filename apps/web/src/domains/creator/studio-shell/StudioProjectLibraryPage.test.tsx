@@ -420,7 +420,7 @@ describe("StudioProjectLibraryPage", () => {
     const searchInput = screen.getByRole("textbox", { name: /프로젝트 검색|Search projects/u });
     fireEvent.change(searchInput, { target: { value: "일치하지않는검색어" } });
 
-    expect(await screen.findByRole("heading", { name: /검색 결과가 없습니다|No matching projects/u })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: /검색 결과가 없어요|No matching projects/u })).toBeTruthy();
     expect(screen.getByRole("link", { name: /새 작업 시작|Start new work/u }).getAttribute("href")).toBe("/create");
     expect(screen.getAllByRole("link", { name: /\.toonstudio 파일 열기|Open \.toonstudio file/u }).length).toBeGreaterThan(0);
 
@@ -438,7 +438,7 @@ describe("StudioProjectLibraryPage", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText(/보관한 프로젝트가 없습니다|There are no archived projects/u)).toBeTruthy();
+    expect(await screen.findByText(/보관한 프로젝트가 없어요|There are no archived projects/u)).toBeTruthy();
     expect(screen.getByRole("link", { name: /내 작업으로 돌아가기|Back to My work/u }).getAttribute("href")).toBe("/studio");
     expect(screen.getByRole("link", { name: /새 작업 시작|Start new work/u }).getAttribute("href")).toBe("/create");
     unmount();
@@ -449,7 +449,7 @@ describe("StudioProjectLibraryPage", () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText(/휴지통이 비어 있습니다|Trash is empty/u)).toBeTruthy();
+    expect(await screen.findByText(/휴지통이 비어 있어요|Trash is empty/u)).toBeTruthy();
     expect(screen.getByRole("link", { name: /내 작업으로 돌아가기|Back to My work/u }).getAttribute("href")).toBe("/studio");
     expect(screen.getByRole("link", { name: /백업 파일 열기|Open backup file/u }).getAttribute("href")).toBe("/studio/import");
   });
@@ -485,7 +485,7 @@ describe("StudioProjectLibraryPage", () => {
       fireEvent.click(within(dialog).getByRole("button", { name: /파일·동기화 폴더|File or synced folder/u }));
 
       const status = await screen.findByRole("status");
-      expect(within(status).getByText(/프로젝트 파일을 저장하지 못했습니다|The project file could not be saved/u)).toBeTruthy();
+      expect(within(status).getByText(/프로젝트 파일을 저장하지 못했어요|The project file could not be saved/u)).toBeTruthy();
       expect(within(status).getByRole("button", { name: /다시 시도|Try again/u })).toBeTruthy();
       expect(within(workCard("저장 실패 복구 작품")).getByText("저장 실패 복구 작품")).toBeTruthy();
     } finally {

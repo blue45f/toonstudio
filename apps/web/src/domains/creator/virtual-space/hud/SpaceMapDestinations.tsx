@@ -60,8 +60,8 @@ export function SpaceMapDestinations({ manifest, rooms, currentRoomId, recommend
     <label className="space-map-directory__search">
       <Search size={17} aria-hidden />
       <input ref={searchRef} type="search" value={query} maxLength={120} autoComplete="off"
-        aria-label={bt("방·좌석·도구 검색", "Search rooms, seats and tools")}
-        placeholder={bt("방·좌석·도구 검색", "Search rooms, seats and tools")}
+        aria-label={bt("방, 좌석, 도구 검색", "Search rooms, seats and tools")}
+        placeholder={bt("방, 좌석, 도구 검색", "Search rooms, seats and tools")}
         onChange={event => setQuery(event.target.value)} />
     </label>
     <p role="status" className="space-map-directory__count">{matches.length

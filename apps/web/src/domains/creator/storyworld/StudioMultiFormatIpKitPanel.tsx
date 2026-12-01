@@ -110,7 +110,7 @@ export function StudioMultiFormatIpKitPanel({
             원천 스토리 → 파일럿 3컷 시드
           </h4>
           <label className="flex flex-col gap-1.5 text-fg-2">
-            <span className="leading-[1.5]">설화·웹소설·경험 원문 (문장 단위로 3컷 분할)</span>
+            <span className="leading-[1.5]">설화, 웹소설, 경험 원문 (문장 단위로 3컷 분할)</span>
             <textarea
               rows={4}
               value={sourceText}

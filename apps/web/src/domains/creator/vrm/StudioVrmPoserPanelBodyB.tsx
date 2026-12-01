@@ -219,7 +219,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
 
                 {sharedPosesStatus === "error" ? (
                   <div className="rounded-xl border border-warn/35 bg-warn/10 px-3 py-3 text-center text-xs text-fg-2" role="status">
-                    <p>{frozenStatus4Text("studio.frozenStatus4.vrmB.sharedServerFailed", "공유 포즈 서버에 연결하지 못했습니다. 로컬 포즈 편집은 계속 사용할 수 있습니다.")}</p>
+                    <p>{frozenStatus4Text("studio.frozenStatus4.vrmB.sharedServerFailed", "공유 포즈 서버에 연결하지 못했어요. 로컬 포즈 편집은 계속 사용할 수 있어요.")}</p>
                     <button
                       type="button"
                       className="mt-2 inline-flex items-center rounded-lg border border-line bg-card px-2 py-1 text-[0.68rem] font-bold text-fg hover:bg-raised"
@@ -230,11 +230,11 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                   </div>
                 ) : sharedPosesStatus === "loading" && sharedPoses.length === 0 ? (
                   <div className="rounded-xl border border-line bg-card/60 px-3 py-4 text-center text-xs text-fg-3">
-                    {frozenStatus4Text("studio.frozenStatus4.vrmB.sharedLoading", "공유된 포즈를 불러오는 중입니다...")}
+                    {frozenStatus4Text("studio.frozenStatus4.vrmB.sharedLoading", "공유된 포즈를 불러오는 중이에요...")}
                   </div>
                 ) : sharedPoses.length === 0 ? (
                   <p className="text-center py-4 text-[0.68rem] text-fg-3/60 italic bg-card/20 rounded-xl border border-dashed border-line/55">
-                    {frozenStatus4Text("studio.frozenStatus4.vrmB.sharedEmpty", "서버에 등록된 공유 포즈가 없습니다. 첫 포즈를 공유해 보세요!")}
+                    {frozenStatus4Text("studio.frozenStatus4.vrmB.sharedEmpty", "서버에 등록된 공유 포즈가 없어요. 첫 포즈를 공유해 보세요!")}
                   </p>
                 ) : (
                   <div className="grid grid-cols-2 gap-2 lg:max-h-[220px] lg:overflow-y-auto lg:pr-1">
@@ -342,7 +342,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                   <span className="rounded-full bg-good/12 px-1.5 py-0.5 text-[0.68rem] font-bold text-good">Skin v1</span>
                 </h3>
                 <p className="mb-2.5 text-[0.68rem] leading-relaxed text-fg-3">
-                  실제 스킨 골격의 체형을 다시 재고, 팔꿈치·무릎을 지나는 옷은 같은 골격의 혼합 웨이트로 부드럽게 변형합니다. 안쪽 옷보다 겉옷이 바깥에 오도록 여유도 맞춥니다. 천 물리는 다음 실험 단계이며 지금은 안정적인 포즈 변형과 겹침 예방에 집중합니다.
+                  실제 스킨 골격의 체형을 다시 재고, 팔꿈치·무릎을 지나는 옷은 같은 골격의 혼합 웨이트로 부드럽게 변형해요. 안쪽 옷보다 겉옷이 바깥에 오도록 여유도 맞춰요. 천 물리는 다음 실험 단계이며 지금은 안정적인 포즈 변형과 겹침 예방에 집중해요.
                 </p>
 
                 {Object.keys(wardrobeState).length > 0 ? (
@@ -369,7 +369,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                         </p>
                         <p className="mt-0.5 text-[0.64rem] leading-relaxed text-fg-3">
                           {wardrobeFitReport.issues[0]?.message
-                            ?? "몸과 의상 레이어 사이에 권장 여유가 확보되었습니다."}
+                            ?? "몸과 의상 레이어 사이에 권장 여유가 확보됐어요."}
                         </p>
                       </div>
                     </div>
@@ -431,10 +431,10 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                                       : "bg-warn/12 text-warn",
                                 )}
                                 title={surfaceReceipt.mode === "xpbd-skirt-v1"
-                                  ? frozenStatus4Text("studio.frozenStatus4.vrmB.receiptCapsule", { vertices: surfaceReceipt.vertexCount.toLocaleString("ko-KR") }, "신체 캡슐 충돌 · 정점 {vertices}개 · 자기 충돌은 아직 지원하지 않습니다.")
+                                  ? frozenStatus4Text("studio.frozenStatus4.vrmB.receiptCapsule", { vertices: surfaceReceipt.vertexCount.toLocaleString("ko-KR") }, "신체 캡슐 충돌 · 정점 {vertices}개 · 자기 충돌은 아직 지원하지 않아요.")
                                   : surfaceReceipt.mode === "skinned-shell-v1"
                                     ? frozenStatus4Text("studio.frozenStatus4.vrmB.receiptSkinned", { bones: surfaceReceipt.boneCount, blended: surfaceReceipt.blendedVertexCount.toLocaleString("ko-KR") }, "{bones}개 관절 · 혼합 정점 {blended}개")
-                                    : frozenStatus4Text("studio.frozenStatus4.vrmB.receiptCompat", "이 VRM의 골격 구조에서는 안정적인 기존 부착 방식으로 표시합니다.")}
+                                    : frozenStatus4Text("studio.frozenStatus4.vrmB.receiptCompat", "이 VRM의 골격 구조에서는 안정적인 기존 부착 방식으로 표시해요.")}
                               >
                                 {surfaceReceipt.mode === "xpbd-skirt-v1"
                                   ? frozenStatus4Text("studio.frozenStatus4.vrmB.modeCloth", "천 물리 · 자기충돌 X")
@@ -542,7 +542,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                             </label>
                             {slotFit && Math.abs(slotFit.effectiveFit - equip.fit) > 0.001 ? (
                               <p className="rounded-md bg-accent-soft/45 px-2 py-1 text-[0.62rem] leading-relaxed text-accent">
-                                겹침을 막기 위해 화면에는 {Math.round(slotFit.effectiveFit * 100)}% 여유로 표시됩니다. 저장된 기본값은 바뀌지 않습니다.
+                                겹침을 막기 위해 화면에는 {Math.round(slotFit.effectiveFit * 100)}% 여유로 표시돼요. 저장된 기본값은 바뀌지 않아요.
                               </p>
                             ) : null}
                           </div>
@@ -555,7 +555,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                 <div className="mt-2.5 flex items-center justify-between gap-2 rounded-lg border border-line/60 bg-card/60 p-2">
                   <div className="min-w-0">
                     <p className="text-[0.68rem] font-semibold text-fg-2">원본 의상 겹침 방지</p>
-                    <p className="mt-0.5 text-[0.61rem] leading-relaxed text-fg-3">같은 부위의 VRM 원본 옷만 자동으로 숨깁니다.</p>
+                    <p className="mt-0.5 text-[0.61rem] leading-relaxed text-fg-3">같은 부위의 VRM 원본 옷만 자동으로 숨겨요.</p>
                   </div>
                   <button
                     type="button"
@@ -599,7 +599,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                         중립 데생 인형 보기
                       </h3>
                       <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-                        캐릭터의 텍스처와 발광을 숨기고 명암·실루엣·관절만 확인합니다. 원래 외형은 언제든 복원됩니다.
+                        캐릭터의 텍스처와 발광을 숨기고 명암, 실루엣, 관절만 확인해요. 원래 외형은 언제든 복원돼요.
                       </p>
                     </div>
                     <button
@@ -627,7 +627,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                       이전 문서의 장면 배율
                     </h3>
                     <p className="mt-1 text-[0.68rem] leading-relaxed text-fg-3">
-                      이 문서는 예전 키 {bodyScale.height.toFixed(2)}× · 체격 {bodyScale.width.toFixed(2)}× 값을 그대로 재생합니다. 새 문서의 체형은 아바타 조형 &gt; 체형에서 관절 비율 하나로 편집합니다.
+                      이 문서는 예전 키 {bodyScale.height.toFixed(2)}× · 체격 {bodyScale.width.toFixed(2)}× 값을 그대로 재생해요. 새 문서의 체형은 아바타 조형 &gt; 체형에서 관절 비율 하나로 편집해요.
                     </p>
                     <button
                       type="button"
@@ -715,7 +715,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
 
                 <div className="mb-3 flex items-center justify-between gap-2 rounded-lg border border-line/55 bg-panel/40 p-2">
                   <p className="text-[0.65rem] leading-relaxed text-fg-3">
-                    방향 기반 프리셋을 현재 보이는 회전값으로 변환하면 슬라이더와 관절 핸들이 정확히 이어집니다.
+                    방향 기반 프리셋을 현재 보이는 회전값으로 변환하면 슬라이더와 관절 핸들이 정확히 이어져요.
                   </p>
                   <button
                     type="button"
@@ -778,7 +778,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                   </label>
                   {showPoseBoneOverlay ? (
                     <p className="text-[0.62rem] leading-relaxed text-fg-3">
-                      파랑은 선택, 초록 손목은 IK 드래그, 주황은 잠금, 강조색은 현재 선택입니다. 관절 점은 최종 PNG에 포함되지 않습니다.
+                      파랑은 선택, 초록 손목은 IK 드래그, 주황은 잠금, 강조색은 현재 선택이에요. 관절 점은 최종 PNG에 포함되지 않아요.
                     </p>
                   ) : null}
                   <div className="grid grid-cols-2 gap-1.5">
@@ -786,7 +786,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                       type="button"
                       disabled={!vrm || webcamActive || idleAnimation || isCapturing || persistentIkReconciling}
                       onClick={handleNaturalizePose}
-                      title="현재 보이는 자세를 유지하면서 척추·어깨·손목의 과도한 꺾임만 완화합니다."
+                      title="현재 보이는 자세를 유지하면서 척추, 어깨, 손목의 과도한 꺾임만 완화해요."
                       className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-md border border-accent/50 bg-accent-soft px-2 py-1.5 text-[0.68rem] font-bold text-accent hover:bg-accent/15 disabled:opacity-45"
                     >
                       <Sparkles className="size-3.5" aria-hidden />
@@ -796,7 +796,7 @@ export function StudioVrmPoserPanelBodyB({ h }: { h: StudioVrmPoserHost }) {
                       type="button"
                       disabled={!vrm || webcamActive || idleAnimation || isCapturing || persistentIkReconciling}
                       onClick={handleGroundAndBalancePose}
-                      title="양발 바닥 높이를 맞추고 상체 무게중심을 두 발의 지지 영역 안쪽으로 보정합니다."
+                      title="양발 바닥 높이를 맞추고 상체 무게중심을 두 발의 지지 영역 안쪽으로 보정해요."
                       className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-md border border-line bg-card px-2 py-1.5 text-[0.68rem] font-bold text-fg-2 hover:bg-raised disabled:opacity-45"
                     >
                       <PersonStanding className="size-3.5" aria-hidden />

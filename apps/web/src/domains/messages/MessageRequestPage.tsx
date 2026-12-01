@@ -103,7 +103,7 @@ export function MessageRequestPage() {
         <div role="alert" className="rounded-3xl border border-warn/35 bg-card p-8 text-center sm:p-12">
           <MailPlus size={36} className="mx-auto text-warn" aria-hidden="true" />
           <h1 className="mt-4 text-2xl font-bold">새 메시지</h1>
-          <p className="mt-2 text-sm leading-relaxed text-fg-2">{t("messages.status.request.sessionCheckFailed", "로그인 상태를 확인하지 못했어요. 받는 회원과 작성 중인 주소는 유지됩니다.")}</p>
+          <p className="mt-2 text-sm leading-relaxed text-fg-2">{t("messages.status.request.sessionCheckFailed", "로그인 상태를 확인하지 못했어요. 받는 회원과 작성 중인 주소는 유지돼요.")}</p>
           <button type="button" onClick={() => window.location.reload()} className={buttonClass({ size: "sm", variant: "outline", className: "mt-5" })}>다시 확인</button>
         </div>
       </Container>

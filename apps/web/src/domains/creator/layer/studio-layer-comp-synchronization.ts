@@ -13,7 +13,7 @@ export function captureStudioLayerCompSynchronization(
     const current = getSnapshot();
     if (current.document !== captured.document || current.room !== captured.room
       || current.runtime !== captured.runtime) {
-      throw new Error("공동 편집 문서가 바뀌어 이전 동기화 작업을 계속할 수 없습니다.");
+      throw new Error("공동 편집 문서가 바뀌어 이전 동기화 작업을 계속할 수 없어요.");
     }
   };
   return async () => {
@@ -21,7 +21,7 @@ export function captureStudioLayerCompSynchronization(
     if (captured.runtime) {
       await captured.runtime.flushAndWaitForDelivery();
     } else if (captured.room || captured.document) {
-      throw new Error("공동 편집 문서의 동기화가 아직 준비되지 않았습니다.");
+      throw new Error("공동 편집 문서의 동기화가 아직 준비되지 않았어요.");
     }
     requireCurrentBinding();
   };

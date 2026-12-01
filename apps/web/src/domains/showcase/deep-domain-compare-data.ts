@@ -138,11 +138,11 @@ const BRUSHES_DOMAIN: DeepCompareDomain = {
   shortLabel: bi("브러시 · 질감", "Brushes & Tactile"),
   title: bi("01 · 브러시 종류 & 시각·청각 질감 (10대 기준)", "01 · Brush Families, Tactile Grain & Audio Foley (10 Criteria)"),
   subtitle: bi(
-    "만화 G펜·크레용·연필·갈필 먹붓부터 물리 수채·임파스토·KM7 분광 혼색·스크린톤·벡터 잉크·청각 Foley까지 8종 도구의 강점과 한계를 나란히 대조합니다.",
+    "만화 G펜·크레용·연필·갈필 먹붓부터 물리 수채·임파스토·KM7 분광 혼색·스크린톤·벡터 잉크·청각 Foley까지 8종 도구의 강점과 한계를 나란히 대조해요.",
     "Side-by-side look across 8 tools covering G-pen, crayon, 4B pencil, dry ink, wet watercolor, oil impasto, KM7 spectral mixing, screentone, vector ink and audio foley.",
   ),
   candidTakeaway: bi(
-    "Rebelle 7은 수채·임파스토 도구를, CSP는 만화 펜과 벡터 선화를 제공합니다. Magma는 브라우저에서 함께 그리는 기능을 제공합니다. ToonStudio의 비교 근거는 브러시 카탈로그, KM7 계산 코드와 음향 예제입니다.",
+    "Rebelle 7은 수채·임파스토 도구를, CSP는 만화 펜과 벡터 선화를 제공해요. Magma는 브라우저에서 함께 그리는 기능을 제공해요. ToonStudio의 비교 근거는 브러시 카탈로그, KM7 계산 코드와 음향 예제예요.",
     "Rebelle 7 offers watercolor and impasto tools, CSP has comic pens and vector inking, and Magma offers collaborative drawing in the browser. ToonStudio references its brush catalog, KM7 calculation code and audio examples.",
   ),
   rows: [
@@ -237,11 +237,11 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
     shortLabel: bi("필터 · 보정", "Filters & FX"),
     title: bi("02 · 필터 & 비파괴 보정 효과 (8대 기준)", "02 · Filters & Non-Destructive Finishing FX (8 Criteria)"),
     subtitle: bi(
-      "광학 블러·리퀴파이·MLS 퍼펫 워프·3D→2D LT 선화 추출·그라데이션 맵·색수차/블룸·3층 리라이트·LMS 색약 프루프까지 8종 도구를 정직하게 비교합니다.",
+      "광학 블러·리퀴파이·MLS 퍼펫 워프·3D→2D LT 선화 추출·그라데이션 맵·색수차/블룸·3층 리라이트·LMS 색약 프루프까지 8종 도구를 정직하게 비교해요.",
       "Honest comparison of optical blurs, liquify, MLS puppet warp, 3D-to-2D LT line extraction, gradient maps, bloom/chromatic FX, 3-layer relight and LMS colorblind proofing.",
     ),
     candidTakeaway: bi(
-      "16/32-bit 색보정·스마트 필터·LMS 프루프는 Photoshop, EX 3D LT 변환은 CSP, 컴포지터 노드 리라이트는 Blender가 최강입니다. ToonStudio는 무료 필터 183종과 MLS 퍼펫 워프·LMS 프루프를 브라우저에서 바로 제공합니다.",
+      "16/32-bit 색보정·스마트 필터·LMS 프루프는 Photoshop, EX 3D LT 변환은 CSP, 컴포지터 노드 리라이트는 Blender가 최강이에요. ToonStudio는 무료 필터 183종과 MLS 퍼펫 워프·LMS 프루프를 브라우저에서 바로 제공해요.",
       "Photoshop leads 16/32-bit grading and Smart Filters, CSP EX leads 3D LT line extraction, and Blender leads compositor relighting. ToonStudio delivers 183 free filters, MLS puppet warp and LMS proofing right in the browser.",
     ),
     rows: [
@@ -317,11 +317,11 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
     shortLabel: bi("드로잉 전반", "Core Drawing"),
     title: bi("03 · 드로잉 핵심 기능 전반 (8대 기준)", "03 · Core Drawing & Webtoon Workflow Capabilities (8 Criteria)"),
     subtitle: bi(
-      "무한 세로 캔버스, 9:16 모바일 독자 시뮬레이터, 대사·감정 연출 코치, 얼굴 회피 말풍선, 투시/대칭 자, OPFS 로컬 저장, 1만 BVH, 프로 디지타이저를 대조합니다.",
+      "무한 세로 캔버스, 9:16 모바일 독자 시뮬레이터, 대사·감정 연출 코치, 얼굴 회피 말풍선, 투시/대칭 자, OPFS 로컬 저장, 1만 BVH, 프로 디지타이저를 대조해요.",
       "Compares vertical webtoon canvas, 9:16 reader simulation, dialogue emotion coach, face-avoiding balloons, rulers, OPFS local storage, 10K BVH instancing and pro digitizers.",
     ),
     candidTakeaway: bi(
-      "OS 네이티브 디지타이저 드라이버는 CSP·Procreate·Photoshop, 10만+ 씬 인스턴싱은 Blender가 강점입니다. ToonStudio는 세로 웹툰 호흡·비파괴 연출 코치·얼굴 회피 식자·브라우저 OPFS 로컬 저장을 한 공간에 통합했습니다.",
+      "OS 네이티브 디지타이저 드라이버는 CSP·Procreate·Photoshop, 10만+ 씬 인스턴싱은 Blender가 강점이에요. ToonStudio는 세로 웹툰 호흡·비파괴 연출 코치·얼굴 회피 식자·브라우저 OPFS 로컬 저장을 한 공간에 통합했어요.",
       "CSP, Procreate and Photoshop lead native OS stylus drivers while Blender leads massive scene instancing. ToonStudio unifies vertical webtoon rhythm, artist-approved directing coaches, face-avoiding lettering and offline OPFS storage.",
     ),
     rows: [
@@ -397,11 +397,11 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
     shortLabel: bi("실시간 협업", "Live Collab"),
     title: bi("04 · 실시간 협업 & 팀 분업 (8대 기준)", "04 · Real-Time Collaboration & Studio Handoff (8 Criteria)"),
     subtitle: bi(
-      "브라우저 동시 접속 드로잉(CRDT), 캔버스 좌표 핀 검수, 6단계 바통 결재선, 어시스턴트 인수인계, 시맨틱 컷 비교, 1~60컷 드리프트 붉은펜, 외부 왕복, 권리 BOM·C2PA를 비교합니다.",
+      "브라우저 동시 접속 드로잉(CRDT), 캔버스 좌표 핀 검수, 6단계 바통 결재선, 어시스턴트 인수인계, 시맨틱 컷 비교, 1~60컷 드리프트 붉은펜, 외부 왕복, 권리 BOM·C2PA를 비교해요.",
       "Compares live browser CRDT drawing, coordinate pin reviews, 6-stage baton sign-off, assistant handoff packs, semantic cut diff, 1-60 cut drift red-pen, round-trips and Rights BOM/C2PA.",
     ),
     candidTakeaway: bi(
-      "Magma Studio에는 브라우저 공동 드로잉이 있고 Photoshop은 리뷰 링크와 클라우드 버전 기능을 제공합니다. Blender는 링크 라이브러리를 쓸 수 있습니다. ToonStudio에는 결재·설정집 대조 예제와 출고 권리 점검 기능이 있습니다.",
+      "Magma Studio에는 브라우저 공동 드로잉이 있고 Photoshop은 리뷰 링크와 클라우드 버전 기능을 제공해요. Blender는 링크 라이브러리를 쓸 수 있어요. ToonStudio에는 결재·설정집 대조 예제와 출고 권리 점검 기능이 있어요.",
       "Magma Studio offers shared browser drawing, Photoshop offers review links and cloud versions, and Blender supports linked asset libraries. ToonStudio includes review and model-sheet examples along with export rights checks.",
     ),
     rows: [
@@ -454,7 +454,7 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
           blender: c("limited", "3D 리그 재사용 유리 · 2D 컷 검수는 별도", "3D rig reuse; no 2D red-pen"), ibispaint: c("none", "설정집 드리프트 붉은펜 없음", "No continuity drift red-pen"),
         }),
       row("collab-external-roundtrip", ["외부 툴 왕복 호환 (.psd/.glb/Figma)", "External Round-Trip (.psd / .glb / Figma)"],
-        ["PSD·ABR·SUT·GLB·VRM·SKP·PPTX·웹 디자인 에셋까지 타사 도구와 공존하는 왕복 게이트웨이 내장", "Coexistence gateway supporting PSD, ABR, SUT, GLB, VRM, SKP, PPTX and web design round-trips"],
+        ["PSD·ABR·SUT·GLB·VRM·SKP·PPTX·웹 디자인 소재까지 타사 도구와 공존하는 왕복 게이트웨이 내장", "Coexistence gateway supporting PSD, ABR, SUT, GLB, VRM, SKP, PPTX and web design round-trips"],
         "packages/studio-format-gateway/src/artcraft-suite-formats.ts", {
           toonstudio: c("current", "PSD·ABR·SUT·GLB·VRM·SKP·웹 왕복", "PSD/ABR/SUT/GLB/VRM/SKP gateway"), magma: c("partial", "PSD 입출력 지원 · 3D 포맷 없음", "PSD import/export; no 3D formats"),
           csp: c("native-strength", "PSD·PDF·3D FBX/OBJ/VRM 실무 호환 최강", "Broad PSD, PDF & 3D interop"), procreate: c("partial", "PSD·PNG·USDZ 내보내기 지원", "PSD, PNG & USDZ export"),
@@ -477,11 +477,11 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
     shortLabel: bi("3D 셰이퍼 · 세트", "3D Shaper & Stage"),
     title: bi("05 · 3D 셰이퍼 & 3D 배경 세트장 (8대 기준)", "05 · 3D Character Shaper & In-Browser 3D Stage (8 Criteria)"),
     subtitle: bi(
-      "브라우저 3D 배경 세트장, VRM 42-소켓 캐릭터 셰이퍼, 15관절 손 자동 그립, 3점 역광, 180° 카메라 코치, 4층 UV 페인팅, 3D→2D 셀 변환, 매니폴드-0 검증을 대조합니다.",
+      "브라우저 3D 배경 세트장, VRM 42-소켓 캐릭터 셰이퍼, 15관절 손 자동 그립, 3점 역광, 180° 카메라 코치, 4층 UV 페인팅, 3D→2D 셀 변환, 매니폴드-0 검증을 대조해요.",
       "Compares browser 3D stages, VRM 42-socket character shaping, 15-joint hand auto-grip, 3-point backlighting, 180-degree camera coach, 4-layer UV paint, cel shading and Manifold-0 validation.",
     ),
     candidTakeaway: bi(
-      "하이폴리 모델링·리깅·Cycles/EEVEE 셰이딩은 Blender, 3D 데생인형·핸드 스캐너는 CSP, USDZ PBR 페인팅은 Procreate가 강점입니다. ToonStudio는 설치 0초 브라우저 안에서 3D 배경·15관절 그립·180° 카메라·매니폴드-0 검증을 웹툰 컷에 바로 연결합니다.",
+      "하이폴리 모델링·리깅·Cycles/EEVEE 셰이딩은 Blender, 3D 데생인형·핸드 스캐너는 CSP, USDZ PBR 페인팅은 Procreate가 강점이에요. ToonStudio는 설치 0초 브라우저 안에서 3D 배경·15관절 그립·180° 카메라·매니폴드-0 검증을 웹툰 컷에 바로 연결해요.",
       "Blender dominates full 3D modeling and rendering, CSP leads pose mannequins and Hand Scanner, and Procreate excels at iPad USDZ painting. ToonStudio connects zero-install 3D stages, 15-joint grips, 180-degree camera coaching and Manifold-0 gates directly to webtoon panels.",
     ),
     rows: [
@@ -542,7 +542,7 @@ export const DEEP_COMPARE_DOMAINS: readonly DeepCompareDomain[] = [
           blender: c("native-strength", "EEVEE Shader-to-RGB·NPR 셀 셰이딩 최강", "EEVEE Shader-to-RGB NPR leader"), ibispaint: c("limited", "3D 인형 윤곽선 표시 수준", "Basic 3D figure outline display"),
         }),
       row("s3d-manifold-gate", ["매니폴드-0 GLB/VRM 검증", "Manifold-0 GLB/VRM Quality Gate"],
-        ["비매니폴드 0·미터 스케일(1.0=1m)·바닥 접지(Y=0) 자동 검증 게이트로 깨진 3D 에셋 반입 차단", "Automated Manifold-0, metric scale (1.0=1m) and floor-grounding (Y=0) gate blocks broken 3D assets"],
+        ["비매니폴드 0·미터 스케일(1.0=1m)·바닥 접지(Y=0) 자동 검증 게이트로 깨진 3D 소재 반입 차단", "Automated Manifold-0, metric scale (1.0=1m) and floor-grounding (Y=0) gate blocks broken 3D assets"],
         "apps/web/src/domains/creator/precision-3d-craft/precision-3d-mesh-quality-engine.ts", {
           toonstudio: c("current", "비매니폴드 0·미터·바닥 접지 자동 게이트", "Auto Manifold-0, metric & Y=0 gate"), magma: c("none", "3D 포맷 미지원", "No 3D format pipeline"),
           csp: c("none", "메쉬 매니폴드 자동 진단 게이트 없음", "No automated manifold gate"), procreate: c("limited", "UV 포함 USDZ 로드 검사 · 매니폴드 없음", "USDZ UV check only; no manifold"),

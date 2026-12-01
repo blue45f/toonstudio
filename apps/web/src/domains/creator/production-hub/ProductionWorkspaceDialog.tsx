@@ -94,7 +94,7 @@ export function ProductionWorkspaceDialog({
           </div>
           {discard ? (
             <div role="alert" className="mb-5 rounded-2xl border border-warn/40 bg-warn/10 p-4">
-              <p className="text-sm font-semibold">{productionText("저장하지 않은 변경이 있습니다.")}</p>
+              <p className="text-sm font-semibold">{productionText("저장하지 않은 변경이 있어요.")}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"

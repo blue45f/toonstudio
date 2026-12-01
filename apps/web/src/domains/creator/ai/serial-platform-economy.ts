@@ -58,21 +58,21 @@ export const SERIAL_STUDIO_SUBSCRIPTION_TIERS: readonly SerialStudioSubscription
     monthlyCredits: 120,
     monthlyPriceKrw: 9900,
     rolloverAllowed: false,
-    expiryPolicy: "매월 지급 크레딧은 해당 월 말일에 소멸되며 이월되지 않습니다.",
+    expiryPolicy: "매월 지급 크레딧은 해당 월 말일에 소멸되며 이월되지 않아요.",
   },
   {
     id: "Pro",
     monthlyCredits: 380,
     monthlyPriceKrw: 29000,
     rolloverAllowed: false,
-    expiryPolicy: "매월 지급 크레딧은 해당 월 말일에 소멸되며 이월되지 않습니다.",
+    expiryPolicy: "매월 지급 크레딧은 해당 월 말일에 소멸되며 이월되지 않아요.",
   },
   {
     id: "Ultra",
     monthlyCredits: 900,
     monthlyPriceKrw: 59000,
     rolloverAllowed: false,
-    expiryPolicy: "매월 지급 크레딧은 해당 월 말일에 소멸되며 이월되지 않습니다.",
+    expiryPolicy: "매월 지급 크레딧은 해당 월 말일에 소멸되며 이월되지 않아요.",
   },
 ] as const;
 

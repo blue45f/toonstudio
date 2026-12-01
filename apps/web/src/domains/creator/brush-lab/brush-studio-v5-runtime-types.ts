@@ -303,7 +303,7 @@ export const BRUSH_RUNTIME_PROVIDER_EVIDENCE: readonly BrushRuntimeProviderEvide
       "apps/web/src/domains/creator/studio-living-ink-webgpu-runtime.ts",
     ),
     qualityGate: "실제 GPU device/pipeline 생성과 live·commit 검증 경로가 있어야 함",
-    note: "동등 질감에서는 기본 캐리어·타일·합성 권위입니다.",
+    note: "동등 질감에서는 기본 캐리어·타일·합성 권위예요.",
   }),
   Object.freeze({
     id: "perfect-freehand",
@@ -319,7 +319,7 @@ export const BRUSH_RUNTIME_PROVIDER_EVIDENCE: readonly BrushRuntimeProviderEvide
       "packages/studio-engine-registry/src/renderer-roles.ts",
     ),
     qualityGate: "outline 결과의 self-intersection·taper·live/export 동등성",
-    note: "압력 외곽선을 만들고 제품 WebGPU 경로가 래스터화합니다.",
+    note: "압력 외곽선을 만들고 제품 WebGPU 경로가 래스터화해요.",
   }),
   Object.freeze({
     id: "google-ink",
@@ -335,7 +335,7 @@ export const BRUSH_RUNTIME_PROVIDER_EVIDENCE: readonly BrushRuntimeProviderEvide
       "apps/web/src/domains/creator/hybrid-dcc/studio-hybrid-brush-filter-edit-runtime.ts",
     ),
     qualityGate: "버전 고정·종점 catch-up·corner overshoot·mesh export 검증",
-    note: "기기·브러시별 필기감 A/B 승격이 필요한 메시 캐리어입니다.",
+    note: "기기·브러시별 필기감 A/B 승격이 필요한 메시 캐리어예요.",
   }),
   Object.freeze({
     id: "libmypaint",
@@ -350,7 +350,7 @@ export const BRUSH_RUNTIME_PROVIDER_EVIDENCE: readonly BrushRuntimeProviderEvide
       "apps/web/src/domains/creator/brush/studio-drawing-library-strategy.ts",
     ),
     qualityGate: "실제 WASM worker·브라우저 readback·live/commit 영수증 필요",
-    note: "전략·브리지 수준이며 제품 픽셀 authority로 자동 승격하지 않습니다.",
+    note: "전략·브리지 수준이며 제품 픽셀 authority로 자동 승격하지 않아요.",
   }),
   Object.freeze({
     id: "hokusai",
@@ -367,7 +367,7 @@ export const BRUSH_RUNTIME_PROVIDER_EVIDENCE: readonly BrushRuntimeProviderEvide
       "scripts/verify-studio-hokusai-live-brush.mjs",
     ),
     qualityGate: "프리셋별 Chromium 질감·처리량·live/commit parity 승격",
-    note: "검증된 MYB 프리셋만 조건부 제품 authority로 허용합니다.",
+    note: "검증된 MYB 프리셋만 조건부 제품 authority로 허용해요.",
   }),
   Object.freeze({
     id: "krita-smudge",
@@ -380,7 +380,7 @@ export const BRUSH_RUNTIME_PROVIDER_EVIDENCE: readonly BrushRuntimeProviderEvide
     browserRequirements: requirementList("offscreen-canvas"),
     evidencePaths: pathList(),
     qualityGate: "GPL source closure·WASM worker·underpaint corpus 필요",
-    note: "선택 가능하되 실제 제품 커널이 배선되기 전에는 설계 전용입니다.",
+    note: "선택 가능하되 실제 제품 커널이 배선되기 전에는 설계 전용이에요.",
   }),
   Object.freeze({
     id: "krita-hairy",
@@ -393,7 +393,7 @@ export const BRUSH_RUNTIME_PROVIDER_EVIDENCE: readonly BrushRuntimeProviderEvide
     browserRequirements: requirementList("offscreen-canvas"),
     evidencePaths: pathList(),
     qualityGate: "강모 접촉·reservoir·GPL 배포·실기기 처리량 검증",
-    note: "Hairy/Bristle PaintOp의 제품 포트가 필요합니다.",
+    note: "Hairy/Bristle PaintOp의 제품 포트가 필요해요.",
   }),
   Object.freeze({
     id: "krita-spray",
@@ -406,7 +406,7 @@ export const BRUSH_RUNTIME_PROVIDER_EVIDENCE: readonly BrushRuntimeProviderEvide
     browserRequirements: requirementList("offscreen-canvas"),
     evidencePaths: pathList(),
     qualityGate: "입자 분포·회전·결정성·GPL 배포 검증",
-    note: "WebGPU 입자 경로보다 고유한 결과가 입증될 때만 승격합니다.",
+    note: "WebGPU 입자 경로보다 고유한 결과가 입증될 때만 승격해요.",
   }),
   Object.freeze({
     id: "krita-hatching",
@@ -419,7 +419,7 @@ export const BRUSH_RUNTIME_PROVIDER_EVIDENCE: readonly BrushRuntimeProviderEvide
     browserRequirements: requirementList("offscreen-canvas"),
     evidencePaths: pathList(),
     qualityGate: "방향·교차·곡률 추종과 GPL 배포 검증",
-    note: "현재는 패턴 설계 provider이며 제품 커널이 아닙니다.",
+    note: "현재는 패턴 설계 provider이며 제품 커널이 아니에요.",
   }),
   Object.freeze({
     id: "inkwash",
@@ -437,7 +437,7 @@ export const BRUSH_RUNTIME_PROVIDER_EVIDENCE: readonly BrushRuntimeProviderEvide
       "scripts/verify-studio-living-ink-execution.mjs",
     ),
     qualityGate: "mobile/fixed pigment·wetness·flow·settle의 브라우저 execution receipt",
-    note: "습식 필드의 제품 WebGPU authority입니다.",
+    note: "습식 필드의 제품 WebGPU authority예요.",
   }),
   Object.freeze({
     id: "thin-film",
@@ -450,7 +450,7 @@ export const BRUSH_RUNTIME_PROVIDER_EVIDENCE: readonly BrushRuntimeProviderEvide
     browserRequirements: requirementList("webgpu"),
     evidencePaths: pathList(),
     qualityGate: "질량 보존·드립 길이/두께·active tile 안정성",
-    note: "연구 설계는 있으나 제품 커널 배선 전에는 설계 전용입니다.",
+    note: "연구 설계는 있으나 제품 커널 배선 전에는 설계 전용이에요.",
   }),
   Object.freeze({
     id: "reaction-diffusion",
@@ -463,7 +463,7 @@ export const BRUSH_RUNTIME_PROVIDER_EVIDENCE: readonly BrushRuntimeProviderEvide
     browserRequirements: requirementList("webgpu"),
     evidencePaths: pathList(),
     qualityGate: "고정 timestep·성장 경계·tile halo·결정성 검증",
-    note: "덴드라이트·균열용 실험 provider입니다.",
+    note: "덴드라이트·균열용 실험 provider예요.",
   }),
   Object.freeze({
     id: "p5-brush",
@@ -480,7 +480,7 @@ export const BRUSH_RUNTIME_PROVIDER_EVIDENCE: readonly BrushRuntimeProviderEvide
       "scripts/verify-studio-p5-brush-real-runtime.mjs",
     ),
     qualityGate: "settled-only Worker·owned RGBA·시드 결정성·실브라우저 검증",
-    note: "라이브 hot path가 아닌 정착형 생성 provider입니다.",
+    note: "라이브 hot path가 아닌 정착형 생성 provider예요.",
   }),
   Object.freeze({
     id: "spectral",
@@ -493,7 +493,7 @@ export const BRUSH_RUNTIME_PROVIDER_EVIDENCE: readonly BrushRuntimeProviderEvide
     browserRequirements: requirementList("webgpu"),
     evidencePaths: pathList(),
     qualityGate: "공식 JS/GLSL 벡터와 WGSL ΔE·글레이즈·성능 parity",
-    note: "기본 안료 후보지만 제품 WGSL 커널 증거가 생기기 전에는 설계 전용입니다.",
+    note: "기본 안료 후보지만 제품 WGSL 커널 증거가 생기기 전에는 설계 전용이에요.",
   }),
   Object.freeze({
     id: "open-km",
@@ -506,7 +506,7 @@ export const BRUSH_RUNTIME_PROVIDER_EVIDENCE: readonly BrushRuntimeProviderEvide
     browserRequirements: requirementList("webgpu"),
     evidencePaths: pathList(),
     qualityGate: "검증 K/S 데이터·Saunderson·D65/observer·WGSL parity",
-    note: "수식은 적극 차용하되 예제의 가상 안료 데이터는 제품 사용하지 않습니다.",
+    note: "수식은 적극 차용하되 예제의 가상 안료 데이터는 제품 사용하지 않아요.",
   }),
   Object.freeze({
     id: "pigment-painter",
@@ -519,7 +519,7 @@ export const BRUSH_RUNTIME_PROVIDER_EVIDENCE: readonly BrushRuntimeProviderEvide
     browserRequirements: requirementList("webgpu", "offscreen-canvas"),
     evidencePaths: pathList(),
     qualityGate: "GPL closure·자체 LUT receipt·hole/noise score·reservoir corpus",
-    note: "LUT baker·pickup reservoir·normal tip를 제품 수준으로 포트해야 합니다.",
+    note: "LUT baker·pickup reservoir·normal tip를 제품 수준으로 포트해야 해요.",
   }),
   Object.freeze({
     id: "mixbox",
@@ -532,7 +532,7 @@ export const BRUSH_RUNTIME_PROVIDER_EVIDENCE: readonly BrushRuntimeProviderEvide
     browserRequirements: requirementList("webgpu"),
     evidencePaths: pathList(),
     qualityGate: "private grant·LUT/WGSL 파생권·Spectral/K/S 대체 불가능성 영수증",
-    note: "대체 불가능성이 입증된 브러시에서만 조건부 사용합니다.",
+    note: "대체 불가능성이 입증된 브러시에서만 조건부 사용해요.",
   }),
   Object.freeze({
     id: "realbrush",
@@ -545,7 +545,7 @@ export const BRUSH_RUNTIME_PROVIDER_EVIDENCE: readonly BrushRuntimeProviderEvide
     browserRequirements: requirementList("webgpu"),
     evidencePaths: pathList(),
     qualityGate: "권리 정리된 실물 atlas·seam·반복성·multi-pressure corpus",
-    note: "연구 원리를 차용하는 exemplar 합성 후보입니다.",
+    note: "연구 원리를 차용하는 exemplar 합성 후보예요.",
   }),
 ]);
 

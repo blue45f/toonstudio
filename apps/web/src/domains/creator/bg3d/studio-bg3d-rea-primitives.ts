@@ -94,11 +94,11 @@ export const STUDIO_BG3D_REA_COMPETITOR_PROFILES: readonly StudioBg3dReaCompetit
       serviceNameKo: "에이콘3D (Acon3D 웹툰 배경 아키텍처)",
       vendorOrOrigin: "Carpenstreet / Acon3D",
       evidenceKind: "workflow-architecture-synthesis",
-      coreStrengthKo: "한국형 상권·학교·오피스텔·로판 궁궐 모듈러 스냅과 카메라 시선 벽면 자동 컷어웨이",
+      coreStrengthKo: "한국형 상권, 학교, 오피스텔, 로판 궁궐 모듈러 스냅과 카메라 시선 벽면 자동 컷어웨이",
       reverseEngineeredSystemsKo: [
         "카메라 시선 방향 벽·천장 자동 숨김(Cutaway Layer Group)",
         "0.5m/1.0m 건축 모듈 그리드 스냅 및 문·창문 개폐 힌지",
-        "간판·전신주·배관·도어락·실외기 등 한국 웹툰 생활감 세트 드레싱",
+        "간판, 전신주, 배관, 도어락, 실외기 등 한국 웹툰 생활감 세트 드레싱",
       ],
       cameraPreset: { fovDeg: 34, elevationDeg: 24, azimuthDeg: 42, twoPointPerspectiveLock: true },
       toonRenderProfile: { silhouetteLineMm: 1.8, creaseLineMm: 1.1, detailLineMm: 0.65, shadowRampSteps: 3, contactAoStrength: 0.48, windowBloomIntensity: 0.42, defaultMoodId: "daylight-clean", ambientKelvin: 5400 },
@@ -109,7 +109,7 @@ export const STUDIO_BG3D_REA_COMPETITOR_PROFILES: readonly StudioBg3dReaCompetit
       serviceNameKo: "스냅툰 (SnapToon 실시간 툰 조명·무드 엔진)",
       vendorOrOrigin: "SnapToon (Unreal Engine NPR)",
       evidenceKind: "workflow-architecture-synthesis",
-      coreStrengthKo: "실시간 시간대별(낮·노을·야경·느와르) 색온도 변환과 창문 발광 블룸·원경 외곽선 감쇠",
+      coreStrengthKo: "실시간 시간대별(낮, 노을, 야경, 느와르) 색온도 변환과 창문 발광 블룸·원경 외곽선 감쇠",
       reverseEngineeredSystemsKo: [
         "4단계 시간대 켈빈 프리셋(주간 5600K · 노을 3400K · 야경 네온 6600K · 흐린 느와르 4800K)",
         "원경 외곽선 두께 자동 감쇠(Depth-Attenuated Outline) 및 캐릭터 림라이트 분리",
@@ -124,7 +124,7 @@ export const STUDIO_BG3D_REA_COMPETITOR_PROFILES: readonly StudioBg3dReaCompetit
       serviceNameKo: "클립스튜디오 3D LT (선화·스크린톤 3계층 추출)",
       vendorOrOrigin: "Celsys Clip Studio Paint EX",
       evidenceKind: "workflow-architecture-synthesis",
-      coreStrengthKo: "외곽선·모서리선·재질 경계선 3계층 선화 분리와 3단계 망점 스크린톤 음영 양자화",
+      coreStrengthKo: "외곽선, 모서리선, 재질 경계선 3계층 선화 분리와 3단계 망점 스크린톤 음영 양자화",
       reverseEngineeredSystemsKo: [
         "3계층 라인 추출(실루엣 2.2mm / 법선 크리즈 1.2mm / 머티리얼 경계 0.7mm)",
         "음영 밝기 구간별 스크린톤 농도 자동 분리(Core Shadow 65% / Mid Tone 25%)",
@@ -154,7 +154,7 @@ export const STUDIO_BG3D_REA_COMPETITOR_PROFILES: readonly StudioBg3dReaCompetit
       serviceNameKo: "NC AI VARCO 3D (디오라마 22종 · 한국형 소품 21종)",
       vendorOrOrigin: "NC AI VARCO 3D Cloud",
       evidenceKind: "rea-cdp-live",
-      coreStrengthKo: "한국 학원·로판·무림·헌터·사이버펑크 22종 아이소메트릭 디오라마와 21종 실측 소품 결합",
+      coreStrengthKo: "한국 학원, 로판, 무림, 헌터, 사이버펑크 22종 아이소메트릭 디오라마와 21종 실측 소품 결합",
       reverseEngineeredSystemsKo: [
         "아이소메트릭 L자형 컷어웨이 디오라마(카메라 방위각 35°~50°, 고도각 26°~34°)",
         "21종 한국형 웹툰 소품 실측 풋프린트(교실 책걸상, 3연동 사물함, 한옥 솟을대문, 포장마차 등)",
@@ -186,9 +186,9 @@ export const STUDIO_BG3D_REA_COMPETITOR_PROFILES: readonly StudioBg3dReaCompetit
       evidenceKind: "workflow-architecture-synthesis",
       coreStrengthKo: "웹툰 원고 컷 연출용 5대 카메라 앵글 북마크와 생활감 소품 밀도(Clutter) 제어",
       reverseEngineeredSystemsKo: [
-        "웹툰 컷별 카메라 북마크(설정 롱샷·오버더숄더·하이앵글 압박·로우앵글 각성·아이소메트릭)",
-        "배경 소품 밀도 3단계(미니멀·표준·고밀도 생활감) 즉시 전환",
-        "인물 포커스 유지를 위한 배경 채도·명도 대비 자동 정돈",
+        "웹툰 컷별 카메라 북마크(설정 롱샷, 오버더숄더, 하이앵글 압박·로우앵글 각성·아이소메트릭)",
+        "배경 소품 밀도 3단계(미니멀, 표준, 고밀도 생활감) 즉시 전환",
+        "인물이 묻히지 않게 배경 채도와 명도 대비를 자동으로 정돈",
       ],
       cameraPreset: { fovDeg: 36, elevationDeg: 20, azimuthDeg: 32, twoPointPerspectiveLock: true },
       toonRenderProfile: { silhouetteLineMm: 1.9, creaseLineMm: 1.1, detailLineMm: 0.6, shadowRampSteps: 3, contactAoStrength: 0.45, windowBloomIntensity: 0.48, defaultMoodId: "daylight-clean", ambientKelvin: 5300 },

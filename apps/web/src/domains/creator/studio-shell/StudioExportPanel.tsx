@@ -193,7 +193,7 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
           </h2>
           <p className="mt-2 max-w-3xl break-words text-sm leading-6 text-fg-2">
             {bt(
-              "연재 플랫폼이나 SNS·인쇄 용도를 선택하면 현재 원고 크기와 권장 규격을 비교해 드립니다. 내 기기에 이미지·PDF로 저장하거나 커뮤니티 공개 게시로 이어 가세요.",
+              "연재 플랫폼이나 SNS·인쇄 용도를 선택하면 현재 원고 크기와 권장 규격을 비교해 드려요. 내 기기에 이미지·PDF로 저장하거나 커뮤니티 공개 게시로 이어 가세요.",
               "Select a webtoon platform, social feed, or print target to compare your manuscript dimensions with recommended specs, then export locally or publish to the community.",
             )}
           </p>
@@ -426,7 +426,7 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
                 role="status"
                 className="mt-3 rounded-xl border border-line bg-card p-4 text-xs font-semibold text-fg-2"
               >
-                {bt("빠른 웹 인코딩 도구와 30초 컷츠 내보내기를 불러오는 중입니다…", "Loading fast web export & 30s Cuts tools…")}
+                {bt("빠른 웹 인코딩 도구와 30초 컷츠 내보내기를 불러오는 중이에요…", "Loading fast web export & 30s Cuts tools…")}
               </div>
             }
           >
@@ -468,7 +468,7 @@ function StudioExportPanelContent({ projectId, locale, owner }: StudioExportPane
                 className="mt-3 rounded-xl border border-line bg-card p-4 text-xs font-semibold text-fg-2"
               >
                 {bt(
-                  "OG 공유 카드·단행본 표지 생성기를 불러오는 중입니다…",
+                  "OG 공유 카드·단행본 표지 생성기를 불러오는 중이에요…",
                   "Loading OG share card & print cover generator…",
                 )}
               </div>

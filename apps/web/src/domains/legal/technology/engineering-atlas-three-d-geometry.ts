@@ -27,7 +27,7 @@ export const OPENCASCADE_MANIFOLD_PRECISION: EngineeringAtlasEntry = {
   ),
   background: [
     t(
-      "물건에 구멍을 뚫는 일을 떠올려 보세요. 스티로폼 모형은 가위로 슥 잘라 모양만 보면 되고, 가구는 틈이 새지 않게 딱 맞아야 하고, 기계 부품은 도면의 치수 그대로여야 합니다. 3D 도형을 합치고 빼는 계산도 같아서, 계산기 하나로 다 하지 않고 일이 다른 셋을 나눠 씁니다. 빠른 미리보기용 three-bvh-csg, 새지 않는 솔리드용 Manifold, 도면급 정밀용 OpenCascade입니다.",
+      "물건에 구멍을 뚫는 일을 떠올려 보십시오. 스티로폼 모형은 가위로 슥 잘라 모양만 보면 되고, 가구는 틈이 새지 않게 딱 맞아야 하고, 기계 부품은 도면의 치수 그대로여야 합니다. 3D 도형을 합치고 빼는 계산도 같아서, 계산기 하나로 다 하지 않고 일이 다른 셋을 나눠 씁니다. 빠른 미리보기용 three-bvh-csg, 새지 않는 솔리드용 Manifold, 도면급 정밀용 OpenCascade입니다.",
       "Think of drilling a hole in something. A foam model can be snipped with scissors just to see the shape, furniture must fit without gaps, and a machine part must match its drawing exactly. Combining and subtracting 3D shapes is the same, so instead of one calculator it uses three for three different jobs: three-bvh-csg for fast previews, Manifold for leak-proof solids and OpenCascade for drawing-grade precision.",
     ),
     t(
@@ -39,12 +39,12 @@ export const OPENCASCADE_MANIFOLD_PRECISION: EngineeringAtlasEntry = {
       "All three are wrapped so that they say so when they cannot do the job. Before Manifold runs, inputs are checked for finite coordinates, no triangles with repeated vertex numbers or zero area, and a work estimate (the two meshes' triangle counts multiplied) of at most 2 billion, with each mesh capped at 250,000 vertices and 500,000 triangles; it accepts one at a time and refuses a second. OpenCascade runs only 19 fixed operations inside a Worker with a default 120-second limit. opencascade.js 1.1.1 corrupts an internal table when objects are deleted, so the 3 affected operations run in a disposable Worker that is discarded whole afterwards.",
     ),
     t(
-      "왜 하나로 합치지 않았을까요? OpenCascade는 약 63MiB의 WebAssembly라 미리보기마다 불러올 수 없고, 메시 불리언은 필렛 같은 곡면 연산을 못 하며, BVH 방식은 속도 대신 보장을 내려놓기 때문입니다. 그래서 각자 필요한 순간에만 지연 로드합니다. 다만 상태는 실험입니다. Hybrid DCC 기능 목록 178개는 스스로 모두 '커널 출하' 단계로만 표시하고, 화면 연결·문서 통합·저장·협업·브라우저 검증·운영 활성화 여섯 단계는 미검증으로 둡니다. 속도 측정값은 이 카드에 없습니다.",
+      "하나로 합치지 않은 이유가 있습니다. OpenCascade는 약 63MiB의 WebAssembly라 미리보기마다 불러올 수 없고, 메시 불리언은 필렛 같은 곡면 연산을 못 하며, BVH 방식은 속도 대신 보장을 내려놓기 때문입니다. 그래서 각자 필요한 순간에만 지연 로드합니다. 다만 상태는 실험입니다. Hybrid DCC 기능 목록 178개는 스스로 모두 '커널 출하' 단계로만 표시하고, 화면 연결·문서 통합, 저장, 협업, 브라우저 검증·운영 활성화 여섯 단계는 미검증으로 둡니다. 속도 측정값은 이 카드에 없습니다.",
       "Why not merge them? OpenCascade is about 63 MiB of WebAssembly, too heavy to load for every preview; a mesh boolean cannot do curved operations such as fillets; and the BVH approach trades the guarantee for speed. So each loads only when it is needed. The status is experimental, though: the Hybrid DCC list marks all 178 of its features as merely 'kernel-shipped' and leaves six later stages unverified (UI wiring, document integration, persistence, collaboration, browser verification, production activation). This card has no speed measurements.",
     ),
   ],
   keyPoints: [
-    t("미리보기·확정·정밀, 일이 다른 세 계산기를 따로 둡니다", "Three calculators for three jobs: preview, final and exact"),
+    t("미리보기, 확정, 정밀, 일이 다른 세 계산기를 따로 둡니다", "Three calculators for three jobs: preview, final and exact"),
     t("Manifold는 입력부터 검사하고 SHA-256 영수증을 남깁니다", "Manifold checks inputs first and leaves SHA-256 receipts"),
     t("OpenCascade는 63MiB라 필요할 때만 불러와 Worker에서 돌립니다", "OpenCascade is 63 MiB, so it loads on demand inside a Worker"),
     t("실험 단계: 178개 기능 모두 '커널 출하'까지만 확인됩니다", "Experimental: all 178 features are confirmed only as kernel-shipped"),
@@ -98,7 +98,7 @@ export const OPENCASCADE_MANIFOLD_PRECISION: EngineeringAtlasEntry = {
     {
       feature: t("3D 배경 편집기 · 불리언 파생본", "3D background editor · Boolean derivative"),
       role: t(
-        "두 GLB를 합치기·빼기·교집합으로 묶고 처리기를 고릅니다. 기본은 'BVH preview'이고 'Manifold solid'를 고르면 닫힌 솔리드로 확정합니다.",
+        "두 GLB를 합치기, 빼기, 교집합으로 묶고 처리기를 고릅니다. 기본은 'BVH preview'이고 'Manifold solid'를 고르면 닫힌 솔리드로 확정합니다.",
         "Combines two GLBs by union, subtract or intersect and lets the artist pick the processor. The default is 'BVH preview', and 'Manifold solid' commits a closed solid.",
       ),
       paths: [
@@ -309,7 +309,7 @@ export const withinBudget = (leftTriangles: number, rightTriangles: number): boo
   chapterIds: ["web-3d-engine", "worker-architecture"],
   talk: {
     pitch: t(
-      "구멍 하나 뚫는 일에도 목적이 셋입니다. 빠르게 보고 싶을 때는 미리보기용 계산, 최종 결과가 새지 않아야 할 때는 Manifold, 도면 같은 치수가 필요할 때는 OpenCascade. 이 셋을 하나로 합치지 않고 제자리에 둔 것이 설계이고, 각 계산은 입력 검사·예산·영수증으로 지켜서 실패하면 실패라고 말합니다.",
+      "구멍 하나 뚫는 일에도 목적이 셋입니다. 빠르게 보고 싶을 때는 미리보기용 계산, 최종 결과가 새지 않아야 할 때는 Manifold, 도면 같은 치수가 필요할 때는 OpenCascade. 이 셋을 하나로 합치지 않고 제자리에 둔 것이 설계이고, 각 계산은 입력 검사, 예산, 영수증으로 지켜서 실패하면 실패라고 말합니다.",
       "Even drilling one hole has three purposes. For a quick look it uses preview math, when the final result must not leak it uses Manifold, and when drawing-like dimensions matter it uses OpenCascade. Keeping the three in their own places rather than merging them is the design, and each calculation is guarded by input checks, budgets and receipts so that a failure is reported as a failure.",
     ),
     analogy: t(
@@ -318,21 +318,21 @@ export const withinBudget = (leftTriangles: number, rightTriangles: number): boo
     ),
     questions: [
       {
-        question: t("왜 계산기를 셋이나 쓰나요?", "Why use three calculators?"),
+        question: t("왜 계산기를 셋이나 씁니까?", "Why use three calculators?"),
         answer: t(
           "목적이 다르기 때문입니다. 빠른 미리보기는 보장을 내려놓고, 확정 결과는 닫힌 솔리드를 요구하고, 곡면과 치수는 삼각형이 아니라 곡면 수식으로 다뤄야 합니다. OpenCascade는 약 63MiB라서 모든 미리보기에 쓸 수도 없습니다.",
           "Their purposes differ. A fast preview gives up the guarantee, a final result demands a closed solid, and curves and dimensions must be handled as surface equations rather than triangles. At about 63 MiB, OpenCascade cannot serve every preview either.",
         ),
       },
       {
-        question: t("OpenCascade는 LGPL인데 괜찮은가요?", "OpenCascade is LGPL. Is that a problem?"),
+        question: t("OpenCascade는 LGPL인데 괜찮습니까?", "OpenCascade is LGPL. Is that a problem?"),
         answer: t(
           "코드는 별도 WebAssembly 모듈로 필요할 때 불러오고 메인 번들에 정적으로 묶지 않는다고 밝혀 둡니다. 법적 판단은 이 카드의 범위 밖이며, 라이선스 목록과 법무 검토가 맡습니다.",
           "The code states that it loads a separate WebAssembly module on demand and does not link it statically into the main bundle. A legal judgment is outside this card; the license inventory and legal review own it.",
         ),
       },
       {
-        question: t("얼마나 빠른가요?", "How fast is it?"),
+        question: t("얼마나 빠릅니까?", "How fast is it?"),
         answer: t(
           "이 카드에는 측정값이 없습니다. 코드가 보장하는 것은 예산 상한과 시간 제한(OpenCascade 기본 120초)이지 처리 속도가 아닙니다.",
           "This card has no measurements. What the code guarantees is budget caps and a time limit (120 seconds by default for OpenCascade), not throughput.",
@@ -340,7 +340,7 @@ export const withinBudget = (leftTriangles: number, rightTriangles: number): boo
       },
     ],
     pitfall: t(
-      "'178개 기능이 다 된다'고 말하지 마세요. 목록 스스로 모두 '커널 출하' 단계이고 이후 여섯 단계는 미검증입니다. 또 'BVH'라는 이름이 둘입니다. 미리보기 CSG(three-bvh-csg)는 연결돼 있지만 three-mesh-bvh 제공자 모듈은 아직 화면 기능에 연결되지 않았습니다.",
+      "'178개 기능이 다 된다'고 말하면 안 됩니다. 목록 스스로 모두 '커널 출하' 단계이고 이후 여섯 단계는 미검증입니다. 또 'BVH'라는 이름이 둘입니다. 미리보기 CSG(three-bvh-csg)는 연결돼 있지만 three-mesh-bvh 제공자 모듈은 아직 화면 기능에 연결되지 않았습니다.",
       "Do not say all 178 features work. The list itself marks every one as kernel-shipped and the six later stages as unverified. Also 'BVH' names two things: the preview CSG (three-bvh-csg) is wired in, but the three-mesh-bvh provider module is not yet connected to any screen feature.",
     ),
   },
@@ -365,7 +365,7 @@ export const COORDINATE_UNIT_ROUNDTRIP: EngineeringAtlasEntry = {
   ),
   status: "live",
   tagline: t(
-    "경계마다 좌표·단위·각도를 번역하고, 행렬은 되돌려 보아 어긋나면 받지 않습니다.",
+    "경계마다 좌표와 단위, 각도를 번역하고, 행렬은 되돌려 보아 어긋나면 받지 않습니다.",
     "It translates coordinates, units and angles at each border and rejects a matrix that does not convert back.",
   ),
   background: [
@@ -382,12 +382,12 @@ export const COORDINATE_UNIT_ROUNDTRIP: EngineeringAtlasEntry = {
       "Units are handled by normalizing, not converting. An uploaded model gets one scale so its longest side becomes 2 m, and a code comment explains that SketchUp often exports inch-based originals as they are, so sizes can swing from a few millimetres to kilometres. The bundled background sets, authored in metres from the start, keep a scale of 1, and a hand-off from Hybrid DCC pre-multiplies the instance by the inverse of that scale so a 1 m cube stays 1 m. If the inverse falls outside 0.001 to 1000, the hand-off is refused.",
     ),
     t(
-      "번역이 맞았는지는 되돌려 보기로 확인합니다. 행렬을 위치·회전·크기로 풀었다가 다시 조립해 원래와 1e-6(상대) 안에서 같을 때만 받고, 기울임(shear)이 섞여 되돌릴 수 없으면 거절합니다. 카메라 기울기(±180°·−37°·0°·42°)는 8자리, 조명 방향은 11자리까지 왕복해도 같은지 테스트하고, 저장 문서는 직렬화→읽기→재직렬화가 글자 단위로 같아야 합니다. MToon 색 차이처럼 번역으로 메우지 못하는 격차는 이 규약의 범위 밖이고(WebGPU·WebGL2 엔진 카드 참고), 파일 단위 왕복 검증은 실행 이력을 확인하지 못했습니다.",
+      "번역이 맞았는지는 되돌려 보기로 확인합니다. 행렬을 위치, 회전, 크기로 풀었다가 다시 조립해 원래와 1e-6(상대) 안에서 같을 때만 받고, 기울임(shear)이 섞여 되돌릴 수 없으면 거절합니다. 카메라 기울기(±180°, −37°, 0°, 42°)는 8자리, 조명 방향은 11자리까지 왕복해도 같은지 테스트하고, 저장 문서는 직렬화→읽기→재직렬화가 글자 단위로 같아야 합니다. MToon 색 차이처럼 번역으로 메우지 못하는 격차는 이 규약의 범위 밖이고(WebGPU·WebGL2 엔진 카드 참고), 파일 단위 왕복 검증은 실행 이력을 확인하지 못했습니다.",
       "Whether a translation was right is checked by converting back. A matrix is split into position, rotation and scale and rebuilt, and is accepted only if it matches the original within 1e-6 (relative); a matrix with shear that cannot be restored is refused. Camera roll (±180°, −37°, 0°, 42°) is tested to 8 digits and light direction to 11 digits after a round trip, and a saved document must serialize, parse and serialize again to identical text. Gaps that translation cannot close, such as the MToon colour difference, are outside this convention (see the WebGPU and WebGL2 engine card), and the file-level round-trip check has no confirmed run history.",
     ),
   ],
   keyPoints: [
-    t("안쪽 약속은 하나: 미터·오른손·Y 위·−Z 앞", "One inner rule: metres, right-handed, Y up, −Z forward"),
+    t("안쪽 약속은 하나: 미터, 오른손, Y 위·−Z 앞", "One inner rule: metres, right-handed, Y up, −Z forward"),
     t("경계마다 번역가를 두고, 업로드 소품은 긴 변을 2m로 맞춥니다", "A translator at each border; uploaded props get a 2 m longest side"),
     t("행렬은 풀었다 다시 조립해 보고, 안 맞으면 거절합니다", "A matrix is split and rebuilt, and refused if it does not match"),
     t("저장 문서는 직렬화→읽기→재직렬화가 같아야 통과합니다", "A saved document passes only if serialize-parse-serialize is identical"),
@@ -457,9 +457,9 @@ export const COORDINATE_UNIT_ROUNDTRIP: EngineeringAtlasEntry = {
       ],
     },
     {
-      feature: t("3D 배경 편집기 · 부모 바꾸기·물리·카메라·조명", "3D background editor · re-parenting, physics, camera and light"),
+      feature: t("3D 배경 편집기 · 부모 바꾸기, 물리, 카메라, 조명", "3D background editor · re-parenting, physics, camera and light"),
       role: t(
-        "부모를 바꾸거나 물리 결과를 문서에 되쓸 때 행렬을 위치·회전·크기로 풀어 다시 조립해 확인합니다. 카메라 기울기와 조명 방향은 각도와 벡터 사이를 오갑니다.",
+        "부모를 바꾸거나 물리 결과를 문서에 되쓸 때 행렬을 위치, 회전, 크기로 풀어 다시 조립해 확인합니다. 카메라 기울기와 조명 방향은 각도와 벡터 사이를 오갑니다.",
         "When re-parenting or writing physics results back into the document, a matrix is split into position, rotation and scale and rebuilt to check. Camera roll and light direction move between angles and vectors.",
       ),
       paths: [
@@ -651,21 +651,21 @@ export const inchModelScale = autoFitScale([100, 40, 60]); // 0.02`,
     ),
     questions: [
       {
-        question: t("왜 단위를 변환하지 않고 2m로 맞추나요?", "Why fit to 2 m instead of converting units?"),
+        question: t("왜 단위를 변환하지 않고 2m로 맞춥니까?", "Why fit to 2 m instead of converting units?"),
         answer: t(
           "업로드 파일은 어떤 단위로 만들었는지 믿을 수 없기 때문입니다. 코드 주석은 SketchUp이 인치 원본을 그대로 내보내는 경우를 예로 듭니다. 대신 실제 크기를 지켜야 하는 Hybrid DCC 보내기에는 역수 보정을 따로 둡니다.",
           "Because there is no way to trust what unit an uploaded file was built in; a code comment gives SketchUp exporting inch-based originals as is. Where the real size must be kept, such as a Hybrid DCC hand-off, a separate inverse compensation exists.",
         ),
       },
       {
-        question: t("되돌려 보기가 왜 필요한가요?", "Why check by converting back?"),
+        question: t("되돌려 보기가 왜 필요합니까?", "Why check by converting back?"),
         answer: t(
-          "변환이 맞았는지 가장 싸게 확인하는 방법이 반대로 한 번 더 바꿔 원래가 나오는지 보는 것이기 때문입니다. 위치·회전·크기로 못 되돌리는 행렬을 그냥 저장하면 다음에 불러올 때 물체가 튄다고 코드가 설명합니다.",
+          "변환이 맞았는지 가장 싸게 확인하는 방법이 반대로 한 번 더 바꿔 원래가 나오는지 보는 것이기 때문입니다. 위치, 회전, 크기로 못 되돌리는 행렬을 그냥 저장하면 다음에 불러올 때 물체가 튄다고 코드가 설명합니다.",
           "Because the cheapest check that a conversion was right is to convert once more in reverse and see the original. The code explains that storing a matrix that position, rotation and scale cannot restore would make the object jump on the next load.",
         ),
       },
       {
-        question: t("Babylon.js는 왜 오른손을 강제하나요?", "Why force Babylon.js into right-handed mode?"),
+        question: t("Babylon.js는 왜 오른손을 강제합니까?", "Why force Babylon.js into right-handed mode?"),
         answer: t(
           "같은 문서가 three.js와 똑같이 보여야 하기 때문입니다. 장면이 오른손이 아니면 캡처 카메라가 지원하지 않는 투영이라며 예외를 던집니다.",
           "Because the same document must look identical to three.js. If the scene is not right-handed, the capture camera throws, calling the projection unsupported.",
@@ -673,7 +673,7 @@ export const inchModelScale = autoFitScale([100, 40, 60]); // 0.02`,
       },
     ],
     pitfall: t(
-      "'모든 변환이 왕복 검증된다'고 말하지 마세요. 위의 왕복은 각각 단위 테스트가 확인한 것이고, 파일 단위 왕복은 실제 Blender 산출물이 있어야 도는 스크립트에 있어 실행 이력을 확인하지 못했습니다. 2m 맞춤은 크기를 보존하는 변환이 아니라 정규화이고, CAD 쪽 질량 단위는 'model-unit'이라 미터로 단정할 수 없습니다.",
+      "'모든 변환이 왕복 검증된다'고 말하면 안 됩니다. 위의 왕복은 각각 단위 테스트가 확인한 것이고, 파일 단위 왕복은 실제 Blender 산출물이 있어야 도는 스크립트에 있어 실행 이력을 확인하지 못했습니다. 2m 맞춤은 크기를 보존하는 변환이 아니라 정규화이고, CAD 쪽 질량 단위는 'model-unit'이라 미터로 단정할 수 없습니다.",
       "Do not say every conversion is round-trip verified. Each round trip above is covered by a unit test, and the file-level round trip lives in a script that needs real Blender output, so I could not confirm a run history. The 2 m fit is normalization, not size-preserving conversion, and the CAD mass unit is 'model-unit', so metres cannot be assumed there.",
     ),
   },

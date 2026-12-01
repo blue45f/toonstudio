@@ -194,7 +194,7 @@ export function runAdRegulationQaSuite(input: AdRegulationQaInput): AdRegulation
     metricLabel: `max ΔE ${maxDeltaE.toFixed(2)}`,
     detailKo: worstChip
       ? `${worstChip.characterNameKo} ${worstChip.partLabelKo} 최대 편차 ΔE ${maxDeltaE.toFixed(2)} (기준 ≤ 4.0 PASS, > 7.5 차단)`
-      : "검사할 컬러 칩이 없습니다.",
+      : "검사할 컬러 칩이 없어요.",
     detailEn: worstChip
       ? `${worstChip.characterNameEn} ${worstChip.partLabelEn} max ΔE ${maxDeltaE.toFixed(2)} (PASS ≤ 4.0, FAIL > 7.5).`
       : "No color chips provided.",
@@ -300,7 +300,7 @@ export function runAdRegulationQaSuite(input: AdRegulationQaInput): AdRegulation
     detailKo:
       blockedAssets.length > 0
         ? `상업 연재 불가 라이선스 감지: ${blockedAssets.map((a) => `${a.nameKo}(${a.licenseCode})`).join(", ")}`
-        : `등록된 에셋 ${input.rightsBomAssets.length}종 모두 상업 연재 허용 라이선스 확인`,
+        : `등록된 소재 ${input.rightsBomAssets.length}종 모두 상업 연재 허용 라이선스 확인`,
     detailEn:
       blockedAssets.length > 0
         ? `Blocked non-commercial/copyleft asset(s): ${blockedAssets.map((a) => `${a.nameEn} (${a.licenseCode})`).join(", ")}`

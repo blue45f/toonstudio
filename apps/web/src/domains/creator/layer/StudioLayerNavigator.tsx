@@ -311,7 +311,7 @@ function mergeGroupFallbackNote(sources: readonly StudioLayerNavigatorItem[]): s
   if (sources.length < 2) return null;
   if (studioLayerSourcesBakeToSingleLayer(sources)) return null;
   const vectorCount = sources.filter((item) => item.type !== "image").length;
-  return frozenStatus3Text("studio.frozenStatus3.layer.mergeFallbackNote", { count: vectorCount }, "이미지가 아닌 레이어 {count}개가 있어 한 장으로 굽지 못해요 — 원본을 지키는 그룹으로 묶이고 레이어 수는 줄지 않습니다.");
+  return frozenStatus3Text("studio.frozenStatus3.layer.mergeFallbackNote", { count: vectorCount }, "이미지가 아닌 레이어 {count}개가 있어 한 장으로 굽지 못해요. 대신 원본을 지키는 그룹으로 묶여서 레이어 수는 줄지 않아요.");
 }
 
 
@@ -848,7 +848,7 @@ export function StudioLayerNavigator({
         return;
       }
       onAction({ type: "reorder-items", ids: [...reorderIds], direction: reorderDirection });
-      setDragAnnouncement(frozenStatus3Text("studio.frozenStatus3.layer.reorderMoved", { count: reorderIds.length, direction: layerOrderDirectionLabel(reorderDirection) }, "{count}개 레이어를 {direction} 이동했습니다."));
+      setDragAnnouncement(frozenStatus3Text("studio.frozenStatus3.layer.reorderMoved", { count: reorderIds.length, direction: layerOrderDirectionLabel(reorderDirection) }, "{count}개 레이어를 {direction} 이동했어요."));
       return;
     }
     if ((event.shiftKey && event.key === "F10") || event.key === "ContextMenu") {
@@ -1151,7 +1151,7 @@ export function StudioLayerNavigator({
         ids: [...payload.ids],
         groupId: intent.groupId,
       });
-      setDragAnnouncement(frozenStatus3Text("studio.frozenStatus3.layer.movedIntoGroup", { label: payload.label }, "{label}를 그룹 안으로 이동했습니다."));
+      setDragAnnouncement(frozenStatus3Text("studio.frozenStatus3.layer.movedIntoGroup", { label: payload.label }, "{label}를 그룹 안으로 이동했어요."));
     } else if (intent.mode === "within-group" || intent.mode === "into-group") {
       onAction({
         type: "drop-items",
@@ -1161,7 +1161,7 @@ export function StudioLayerNavigator({
         mode: intent.mode,
         groupId: intent.groupId,
       });
-      setDragAnnouncement(frozenStatus3Text("studio.frozenStatus3.layer.reorderedInGroup", { label: payload.label }, "{label}의 그룹 내 순서를 변경했습니다."));
+      setDragAnnouncement(frozenStatus3Text("studio.frozenStatus3.layer.reorderedInGroup", { label: payload.label }, "{label}의 그룹 내 순서를 변경했어요."));
     } else {
       onAction({
         type: "drop-items",
@@ -1172,8 +1172,8 @@ export function StudioLayerNavigator({
       });
       setDragAnnouncement(
         intent.mode === "to-root"
-          ? `${payload.label}를 그룹 밖으로 이동했습니다.`
-          : `${payload.label}의 레이어 순서를 변경했습니다.`
+          ? `${payload.label}를 그룹 밖으로 이동했어요.`
+          : `${payload.label}의 레이어 순서를 변경했어요.`
       );
     }
     finishLayerDrag();
@@ -1392,7 +1392,7 @@ export function StudioLayerNavigator({
                 }
               }}
               maxLength={512}
-              aria-label="레이어 이름·텍스트·그룹 검색"
+              aria-label="레이어 이름, 텍스트, 그룹 검색"
               aria-describedby={resultStatusId}
               placeholder="이름, 대사, 종류, 그룹 검색"
               className={cn(
@@ -1647,7 +1647,7 @@ export function StudioLayerNavigator({
                   기본 범위로 접기
                 </button>
               ) : null}
-              <span className="text-[0.58rem] text-fg-3">검색·필터는 전체 문서에 적용됩니다</span>
+              <span className="text-[0.58rem] text-fg-3">검색·필터는 전체 문서에 적용돼요</span>
             </div>
           </div>
         ) : null}
@@ -1678,7 +1678,7 @@ export function StudioLayerNavigator({
                 {actionTarget.kind === "batch"
                   ? outsideSelectionCount > 0
                     ? `현재 결과만 적용 · 필터 밖 ${outsideSelectionCount}개 제외`
-                    : "그룹 · 역할 · 색 · 삭제"
+                    : "그룹, 역할, 색, 삭제"
                   : activeItem
                     ? "레이어 작업"
                     : `그룹 작업 · ${activeGroupItemIds.length}개`}
@@ -1701,7 +1701,7 @@ export function StudioLayerNavigator({
             <div className="mt-2 grid grid-cols-2 gap-1.5">
               {outsideSelectionCount > 0 ? (
                 <p className="col-span-2 rounded-md border border-warning/35 bg-warning-soft/20 px-2 py-2 text-[0.68rem] leading-relaxed text-warning">
-                  화면에 보이는 선택 {batchSelectedIds.length}개에만 적용합니다. 필터 밖 선택 {outsideSelectionCount}개는 변경하거나 삭제하지 않습니다.
+                  화면에 보이는 선택 {batchSelectedIds.length}개에만 적용해요. 필터 밖 선택 {outsideSelectionCount}개는 변경하거나 삭제하지 않아요.
                 </p>
               ) : null}
               <label className="col-span-2 text-[0.68rem] font-semibold text-fg-3">
@@ -1779,7 +1779,7 @@ export function StudioLayerNavigator({
                   setActionTarget(null);
                 }}
                 className={compactControl}
-                title={batchMergeFallbackNote ?? "선택한 레이어를 한 장으로 굽습니다"}
+                title={batchMergeFallbackNote ?? "선택한 레이어를 한 장으로 구워요"}
                 aria-label={batchMergeFallbackNote ? "선택 묶기, 병합 보류" : "선택 레이어 병합"}
                 aria-describedby={batchMergeFallbackNote ? mergeFallbackNoteId : undefined}
               >
@@ -1793,7 +1793,7 @@ export function StudioLayerNavigator({
                   setActionTarget(null);
                 }}
                 className={compactControl}
-                title={flattenVisibleFallbackNote ?? "표시 중인 레이어를 한 장으로 굽습니다"}
+                title={flattenVisibleFallbackNote ?? "표시 중인 레이어를 한 장으로 구워요"}
                 aria-label={flattenVisibleFallbackNote ? "표시 묶기, 병합 보류" : "표시 레이어 병합"}
                 aria-describedby={flattenVisibleFallbackNote ? flattenFallbackNoteId : undefined}
               >
@@ -1849,7 +1849,7 @@ export function StudioLayerNavigator({
                     })
                   }
                   className={compactControl}
-                  title="선택한 다른 레이어를 이 컷의 폴더로 묶고 패널 클립을 켭니다 (공유 거터 편집은 후속)"
+                  title="선택한 다른 레이어를 이 컷의 폴더로 묶고 패널 클립을 켜요 (공유 거터 편집은 후속)"
                 >
                   <FolderPlus size={13} /> 컷 폴더로 묶기
                 </button>
@@ -1933,7 +1933,7 @@ export function StudioLayerNavigator({
 
               {filterActive ? (
                 <p className="col-span-2 rounded-md bg-warning-soft/20 px-2 py-1.5 text-[0.6rem] leading-relaxed text-warning">
-                  필터된 목록에서는 보이지 않는 레이어와 순서가 섞이지 않도록 재정렬을 잠급니다.
+                  필터된 목록에서는 보이지 않는 레이어와 순서가 섞이지 않도록 재정렬을 잠가요.
                 </p>
               ) : null}
 
@@ -1984,7 +1984,7 @@ export function StudioLayerNavigator({
                 className={compactControl}
                 title={
                   activeItemMergeDownFallbackNote
-                    ?? "아래 레이어와 한 장으로 굽습니다 (레이어 1장이 줄어요)"
+                    ?? "아래 레이어와 한 장으로 구워요 (레이어 1장이 줄어요)"
                 }
                 aria-label={activeItemMergeDownFallbackNote ? "아래와 묶기, 병합 보류" : "아래로 병합"}
                 aria-describedby={activeItemMergeDownFallbackNote ? mergeDownFallbackNoteId : undefined}
@@ -2002,7 +2002,7 @@ export function StudioLayerNavigator({
                 className={compactControl}
                 title={
                   flattenVisibleFallbackNote
-                    ?? "표시 중인 레이어를 한 장으로 굽습니다"
+                    ?? "표시 중인 레이어를 한 장으로 구워요"
                 }
                 aria-label={flattenVisibleFallbackNote ? "표시 묶기, 병합 보류" : "표시 레이어 병합"}
                 aria-describedby={flattenVisibleFallbackNote ? flattenFallbackNoteId : undefined}
@@ -2071,7 +2071,7 @@ export function StudioLayerNavigator({
               </button>
               {filterActive ? (
                 <p className="col-span-2 rounded-md bg-warning-soft/20 px-2 py-1.5 text-[0.6rem] leading-relaxed text-warning">
-                  필터된 목록에서는 그룹 밖 레이어와 순서가 섞이지 않도록 그룹 이동을 잠급니다.
+                  필터된 목록에서는 그룹 밖 레이어와 순서가 섞이지 않도록 그룹 이동을 잠가요.
                 </p>
               ) : null}
               <button

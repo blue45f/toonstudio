@@ -378,7 +378,7 @@ describe("reviewed scenario image replacement integrity", () => {
     generateImage.mockImplementation(() => new Promise((done) => { resolve = done; }));
     const running = current.regenerate();
     current.controllerRef.current!.abort();
-    resolve({ ok: false, code: "network_error", error: "요청이 취소되었습니다." });
+    resolve({ ok: false, code: "network_error", error: "요청이 취소됐어요." });
     await running;
 
     expect(current.preview()).toEqual(current.original);

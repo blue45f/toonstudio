@@ -172,7 +172,7 @@ export function StudioExpandedToolUiStage({
     item: { readonly itemId: string; readonly label: string; readonly kind: "layer" | "cut" | "character" | "background" | "prop" },
   ) => {
     setWorkspace(dispatchCanvasZoneDragTransfer(resolvedProjectId, { ...item, fromZone, toZone }));
-    onActivity(`${item.label} 항목을 4구역 드래그 브리지로 전송했습니다.`);
+    onActivity(`${item.label} 항목을 4구역 드래그 브리지로 전송했어요.`);
   };
 
   switch (loaderId) {
@@ -180,51 +180,51 @@ export function StudioExpandedToolUiStage({
       return renderModuleComponent<StudioShadingAssistWiredPanelProps>(loadedModule, primaryExportName, {
         selected: createSampleShadingImageEl(), readableImageSrc: "workbench://sample-character",
         decodeSource: decodeSampleShadingImage, encodePng: encodeSampleWorkbenchPng,
-        onPatch: () => onActivity("현재 레이어 음영 설정을 반영했습니다."),
-        onCreateShadingLayer: (payload) => { onActivity(`${payload.name} 음영 레이어를 생성했습니다.`); return true; },
+        onPatch: () => onActivity("현재 레이어 음영 설정을 반영했어요."),
+        onCreateShadingLayer: (payload) => { onActivity(`${payload.name} 음영 레이어를 생성했어요.`); return true; },
       });
     case "shading-light-ball-overlay":
       return renderModuleComponent<StudioShadingLightBallOverlayProps>(loadedModule, primaryExportName, {
         variant: "embedded", value: lightBall,
-        onChange: (patch) => { setLightBall((prev) => ({ ...prev, ...patch })); onActivity("광원 볼 각도와 림라이트 강도를 조정했습니다."); },
+        onChange: (patch) => { setLightBall((prev) => ({ ...prev, ...patch })); onActivity("광원 볼 각도와 림라이트 강도를 조정했어요."); },
       });
     case "panel-knife-section":
       return renderModuleComponent<StudioPanelKnifeControlSectionProps>(loadedModule, primaryExportName, {
         frame: knifeFrame, panelGutter: 32, panelSplitRatio: 50,
-        onReplaceSplitFrames: ([first]) => { setKnifeFrame(first); onActivity("컷 프레임을 사선으로 분할했습니다."); },
-        onCommitKnifeSplit: (result) => { setKnifeFrame(result.frames[0]); onActivity(`컷 분할을 확정했습니다 (결과 ${result.frames.length}컷).`); },
+        onReplaceSplitFrames: ([first]) => { setKnifeFrame(first); onActivity("컷 프레임을 사선으로 분할했어요."); },
+        onCommitKnifeSplit: (result) => { setKnifeFrame(result.frames[0]); onActivity(`컷 분할을 확정했어요 (결과 ${result.frames.length}컷).`); },
       });
     case "parametric-emotion-bubble-panel":
       return renderModuleComponent<StudioParametricEmotionBubblePanelProps>(loadedModule, primaryExportName, {
-        onInsertBubble: (variant) => onActivity(`감정 말풍선(${variant})을 삽입했습니다.`),
+        onInsertBubble: (variant) => onActivity(`감정 말풍선(${variant})을 삽입했어요.`),
       });
     case "head-mixer-3d-panel":
       return renderModuleComponent<Studio3dHeadMixerPanelProps>(loadedModule, primaryExportName, {
-        state: headMixer, onChange: (next) => { setHeadMixer(next); onActivity("3D 두상 스타일 혼합 비율을 조정했습니다."); },
+        state: headMixer, onChange: (next) => { setHeadMixer(next); onActivity("3D 두상 스타일 혼합 비율을 조정했어요."); },
       });
     case "body-ratio-matrix-pad":
       return renderModuleComponent<StudioBodyRatioMatrixPadProps>(loadedModule, primaryExportName, {
-        state: bodyHair, onChange: (next) => { setBodyHair(next); onActivity("체형 비율과 헤어 구성을 변경했습니다."); },
+        state: bodyHair, onChange: (next) => { setBodyHair(next); onActivity("체형 비율과 헤어 구성을 변경했어요."); },
       });
     case "hand-pose-triangle-pad":
       return renderModuleComponent<StudioHandPoseTrianglePadProps>(loadedModule, primaryExportName, {
         side: handSide, point: handPoint, lockedFingers: handLocks,
-        onChangeSide: (nextSide) => { setHandSide(nextSide); onActivity(nextSide === "left" ? "왼손 포즈로 전환했습니다." : "오른손 포즈로 전환했습니다."); },
-        onChangePoint: (pt) => { setHandPoint(pt); onActivity("손 포즈 삼각형 좌표를 조정했습니다."); },
-        onToggleFingerLock: (finger) => { setHandLocks((prev) => ({ ...prev, [finger]: !prev[finger] })); onActivity("손가락 개별 잠금을 전환했습니다."); },
+        onChangeSide: (nextSide) => { setHandSide(nextSide); onActivity(nextSide === "left" ? "왼손 포즈로 전환했어요." : "오른손 포즈로 전환했어요."); },
+        onChangePoint: (pt) => { setHandPoint(pt); onActivity("손 포즈 삼각형 좌표를 조정했어요."); },
+        onToggleFingerLock: (finger) => { setHandLocks((prev) => ({ ...prev, [finger]: !prev[finger] })); onActivity("손가락 개별 잠금을 전환했어요."); },
       });
     case "surface-bound-stroke-controls":
       return renderModuleComponent<StudioSurfaceBoundStrokeControlsProps>(loadedModule, primaryExportName, {
         config: strokeConfig, strokes, lastBuildTimeMs: 1.4,
-        onChangeConfig: (next) => { setStrokeConfig(next); onActivity("3D 표면 직드로잉 설정을 변경했습니다."); },
-        onUndoStroke: () => { setStrokes((prev) => prev.slice(0, -1)); onActivity("마지막 표면 획을 되돌렸습니다."); },
-        onClearStrokes: () => { setStrokes([]); onActivity("표면 획 목록을 비웠습니다."); },
+        onChangeConfig: (next) => { setStrokeConfig(next); onActivity("3D 표면 직드로잉 설정을 변경했어요."); },
+        onUndoStroke: () => { setStrokes((prev) => prev.slice(0, -1)); onActivity("마지막 표면 획을 되돌렸어요."); },
+        onClearStrokes: () => { setStrokes([]); onActivity("표면 획 목록을 비웠어요."); },
       });
     case "bg3d-wall-cutaway-toggle":
       return renderModuleComponent<StudioBg3dWallCutawayToggleProps>(loadedModule, primaryExportName, {
         config: cutawayConfig,
-        onChange: (next) => { setCutawayConfig(next); onActivity(next.enabled ? "앞벽 자동 숨김을 켰습니다." : "모든 벽을 고정 표시합니다."); },
-        onResetOverrides: () => { setCutawayConfig(createSampleWallCutawayConfig()); onActivity("벽 표시 설정을 초기화했습니다."); },
+        onChange: (next) => { setCutawayConfig(next); onActivity(next.enabled ? "앞벽 자동 숨김을 켰어요." : "모든 벽을 고정 표시해요."); },
+        onResetOverrides: () => { setCutawayConfig(createSampleWallCutawayConfig()); onActivity("벽 표시 설정을 초기화했어요."); },
       });
     case "radial-pie-3d-menu": {
       const menuTabs = [["mode", "모드"], ["shading", "음영"], ["snap", "스냅"], ["favorites", "즐겨찾기"]] as const;
@@ -242,7 +242,7 @@ export function StudioExpandedToolUiStage({
               renderModuleComponent<Studio3dRadialPieMenuProps>(loadedModule, primaryExportName, {
                 open: true, menuId: pieMenuId, origin: { x: 150, y: 150 }, radiusPx: 82, className: "!absolute",
                 onSelectAction: (item) => onActivity(`파이 메뉴 동작 선택: ${item.labelKo}`),
-                onClose: () => { setPieOpen(false); onActivity("파이 메뉴를 닫았습니다."); },
+                onClose: () => { setPieOpen(false); onActivity("파이 메뉴를 닫았어요."); },
               })
             ) : (
               <div className="flex h-full items-center justify-center">
@@ -258,14 +258,14 @@ export function StudioExpandedToolUiStage({
     case "unified-3d-stage-shell":
       return renderModuleComponent<StudioUnified3dStageShellProps>(loadedModule, primaryExportName, {
         activeStage: stage3dId,
-        onStageChange: (nextStage) => { setStage3dId(nextStage); onActivity(`3D 작업 단계를 전환했습니다 (${nextStage}).`); },
-        onBakeToCut: () => onActivity("현재 3D 구도를 2D 컷에 반영했습니다."),
+        onStageChange: (nextStage) => { setStage3dId(nextStage); onActivity(`3D 작업 단계를 전환했어요 (${nextStage}).`); },
+        onBakeToCut: () => onActivity("현재 3D 구도를 2D 컷에 반영했어요."),
         onReturnTo2d: onBack,
         viewport: (
           <div className="flex min-h-[160px] flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-panel p-4 text-center">
             <Layers className="h-5 w-5 text-accent" aria-hidden />
             <p className="text-xs font-semibold text-fg">통합 3D 스테이지 미리보기 ({stage3dId})</p>
-            <p className="text-xs text-fg-2">상단 단계 탭을 눌러 4단계 작업 흐름을 바로 전환할 수 있습니다.</p>
+            <p className="text-xs text-fg-2">상단 단계 탭을 눌러 4단계 작업 흐름을 바로 전환할 수 있어요.</p>
           </div>
         ),
       });
@@ -273,13 +273,13 @@ export function StudioExpandedToolUiStage({
       return (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            <button type="button" onClick={() => commitWorkspace("selection-context-prompt-bar", "선택 대상을 비워 새로 생성 모드로 전환했습니다.", (prev) => ({ ...prev, selectionItems: [] }))} className={cn(CHIP_BTN, CHIP_IDLE)}>
+            <button type="button" onClick={() => commitWorkspace("selection-context-prompt-bar", "선택 대상을 비워 새로 생성 모드로 전환했어요.", (prev) => ({ ...prev, selectionItems: [] }))} className={cn(CHIP_BTN, CHIP_IDLE)}>
               0개 선택(생성)
             </button>
-            <button type="button" onClick={() => commitWorkspace("selection-context-prompt-bar", "단일 캐릭터 레이어를 선택해 수정 모드로 전환했습니다.", (prev) => ({ ...prev, selectionItems: createSampleSelectionPromptItems() }))} className={cn(CHIP_BTN, CHIP_IDLE)}>
+            <button type="button" onClick={() => commitWorkspace("selection-context-prompt-bar", "단일 캐릭터 레이어를 선택해 수정 모드로 전환했어요.", (prev) => ({ ...prev, selectionItems: createSampleSelectionPromptItems() }))} className={cn(CHIP_BTN, CHIP_IDLE)}>
               1개 선택(수정)
             </button>
-            <button type="button" onClick={() => commitWorkspace("selection-context-prompt-bar", "2개 항목을 선택해 번호순 합성 모드로 전환했습니다.", (prev) => ({ ...prev, selectionItems: [{ id: "sel-char-1", label: "주인공 서연 레이어", kind: "character" }, { id: "sel-bg-1", label: "옥상 노을 배경", kind: "background" }] }))} className={cn(CHIP_BTN, CHIP_IDLE)}>
+            <button type="button" onClick={() => commitWorkspace("selection-context-prompt-bar", "2개 항목을 선택해 번호순 합성 모드로 전환했어요.", (prev) => ({ ...prev, selectionItems: [{ id: "sel-char-1", label: "주인공 서연 레이어", kind: "character" }, { id: "sel-bg-1", label: "옥상 노을 배경", kind: "background" }] }))} className={cn(CHIP_BTN, CHIP_IDLE)}>
               2개 선택(합성)
             </button>
             <button
@@ -294,12 +294,12 @@ export function StudioExpandedToolUiStage({
           {renderModuleComponent<StudioSelectionContextPromptBarProps>(loadedModule, primaryExportName, {
             selectedItems: workspace.selectionItems,
             activeRefinementTool: workspace.activeRefinementTool,
-            onSubmitCreate: (p) => commitWorkspace("selection-context-prompt-bar", `새 생성 요청을 작업공간에 기록했습니다: ${p.prompt || "기본 스타일"}`, (prev, now) => ({ ...prev, lastPromptSubmission: { mode: "create", prompt: p.prompt, targetIds: [], at: now } }), { mode: "create", prompt: p.prompt }),
-            onSubmitEdit: (p) => commitWorkspace("selection-context-prompt-bar", `선택 대상 수정 요청을 작업공간에 반영했습니다: ${p.prompt || p.subMode}`, (prev, now) => ({ ...prev, lastPromptSubmission: { mode: "edit", prompt: p.prompt || p.subMode, targetIds: [p.targetId], at: now } }), { mode: "edit", targetId: p.targetId }),
-            onSubmitComposite: (p) => commitWorkspace("selection-context-prompt-bar", `${p.orderedTargetIds.length}개 항목 참조 합성 요청을 기록했습니다.`, (prev, now) => ({ ...prev, lastPromptSubmission: { mode: "composite", prompt: p.prompt, targetIds: p.orderedTargetIds, at: now } }), { mode: "composite", targetCount: p.orderedTargetIds.length }),
-            onSelectRefinementTool: (tool) => commitWorkspace("selection-context-prompt-bar", `세부 보정 도구를 실스토어에 선택했습니다: ${tool}`, (prev) => ({ ...prev, activeRefinementTool: tool }), { tool }),
-            onRemoveFromSelection: (id) => commitWorkspace("selection-context-prompt-bar", "선택 항목을 해제했습니다.", (prev) => ({ ...prev, selectionItems: prev.selectionItems.filter((item) => item.id !== id) })),
-            onClearSelection: () => commitWorkspace("selection-context-prompt-bar", "선택 항목을 모두 비웠습니다.", (prev) => ({ ...prev, selectionItems: [] })),
+            onSubmitCreate: (p) => commitWorkspace("selection-context-prompt-bar", `새 생성 요청을 작업공간에 기록했어요: ${p.prompt || "기본 스타일"}`, (prev, now) => ({ ...prev, lastPromptSubmission: { mode: "create", prompt: p.prompt, targetIds: [], at: now } }), { mode: "create", prompt: p.prompt }),
+            onSubmitEdit: (p) => commitWorkspace("selection-context-prompt-bar", `선택 대상 수정 요청을 작업공간에 반영했어요: ${p.prompt || p.subMode}`, (prev, now) => ({ ...prev, lastPromptSubmission: { mode: "edit", prompt: p.prompt || p.subMode, targetIds: [p.targetId], at: now } }), { mode: "edit", targetId: p.targetId }),
+            onSubmitComposite: (p) => commitWorkspace("selection-context-prompt-bar", `${p.orderedTargetIds.length}개 항목 참조 합성 요청을 기록했어요.`, (prev, now) => ({ ...prev, lastPromptSubmission: { mode: "composite", prompt: p.prompt, targetIds: p.orderedTargetIds, at: now } }), { mode: "composite", targetCount: p.orderedTargetIds.length }),
+            onSelectRefinementTool: (tool) => commitWorkspace("selection-context-prompt-bar", `세부 보정 도구를 실스토어에 선택했어요: ${tool}`, (prev) => ({ ...prev, activeRefinementTool: tool }), { tool }),
+            onRemoveFromSelection: (id) => commitWorkspace("selection-context-prompt-bar", "선택 항목을 해제했어요.", (prev) => ({ ...prev, selectionItems: prev.selectionItems.filter((item) => item.id !== id) })),
+            onClearSelection: () => commitWorkspace("selection-context-prompt-bar", "선택 항목을 모두 비웠어요.", (prev) => ({ ...prev, selectionItems: [] })),
           })}
           <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-card px-3 py-2 text-xs text-fg-2">
             <span className="font-semibold text-fg">4구역 양방향 동기화:</span>
@@ -315,7 +315,7 @@ export function StudioExpandedToolUiStage({
       return renderModuleComponent<StudioConsistencyAssetStripProps>(loadedModule, primaryExportName, {
         slots: workspace.consistencySlots,
         activeCutId: workspace.activeCutId,
-        onChangeSlots: (next) => commitWorkspace("consistency-asset-strip", `참고 소재 슬롯 ${next.length}건을 실스토어에 저장했습니다.`, (prev) => ({ ...prev, consistencySlots: next }), { slotCount: next.length, activeCutId: workspace.activeCutId }),
+        onChangeSlots: (next) => commitWorkspace("consistency-asset-strip", `참고 소재 슬롯 ${next.length}건을 실스토어에 저장했어요.`, (prev) => ({ ...prev, consistencySlots: next }), { slotCount: next.length, activeCutId: workspace.activeCutId }),
       });
     case "underpainting-panel": {
       const up = workspace.underpainting;
@@ -336,7 +336,7 @@ export function StudioExpandedToolUiStage({
               {UNDERPAINTING_BATCH_PRESETS.map((preset) => (
                 <button
                   key={preset.labelKo} type="button" data-testid={`underpainting-batch-${preset.cutIds.length}`}
-                  onClick={() => { setWorkspace(updateUnderpaintingBatchCuts(resolvedProjectId, preset.cutIds)); onActivity(`${preset.labelKo} 구성을 작업공간에 저장했습니다.`); }}
+                  onClick={() => { setWorkspace(updateUnderpaintingBatchCuts(resolvedProjectId, preset.cutIds)); onActivity(`${preset.labelKo} 구성을 작업공간에 저장했어요.`); }}
                   className={cn(CHIP_BTN, up.batchCutIds.length === preset.cutIds.length ? "border-accent bg-accent text-on-accent" : "border-line bg-panel text-fg-2 hover:bg-raised")}
                 >
                   {preset.labelKo}
@@ -345,7 +345,7 @@ export function StudioExpandedToolUiStage({
               {up.batchCutIds.length >= 2 ? (
                 <button
                   type="button" data-testid="underpainting-go-marking-btn"
-                  onClick={() => { setWorkspace(enterUnderpaintingMarkingWorkflow(resolvedProjectId)); onActivity(`연속 ${up.batchCutIds.length}컷 마킹하러 가기를 시작했습니다.`); }}
+                  onClick={() => { setWorkspace(enterUnderpaintingMarkingWorkflow(resolvedProjectId)); onActivity(`연속 ${up.batchCutIds.length}컷 마킹하러 가기를 시작했어요.`); }}
                   className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-accent bg-accent px-3 text-xs font-bold text-on-accent hover:opacity-95"
                 >
                   <Sparkles className="h-3.5 w-3.5" aria-hidden />
@@ -364,11 +364,11 @@ export function StudioExpandedToolUiStage({
           {renderModuleComponent<StudioUnderpaintingPanelProps>(loadedModule, primaryExportName, {
             cutId: up.cutId, lineartLayerId: up.lineartLayerId, lineartLayerName: up.lineartLayerName,
             canvasWidth: 800, canvasHeight: 1920, activeMarkLabel: up.activeMarkLabel, markingStrokes: up.markingStrokes,
-            onChangeActiveMarkLabel: (next) => commitWorkspace("underpainting-panel", `캐릭터 마킹 펜 ${next} 선택 및 컷 마킹을 추가했습니다.`, (prev) => ({
+            onChangeActiveMarkLabel: (next) => commitWorkspace("underpainting-panel", `캐릭터 마킹 펜 ${next} 선택 및 컷 마킹을 추가했어요.`, (prev) => ({
               ...prev, underpainting: { ...prev.underpainting, activeMarkLabel: next, markingStrokes: [...prev.underpainting.markingStrokes, { cutId: prev.underpainting.cutId, label: next, normalizedXY: [0.5, 0.45] }] },
             }), { activeMarkLabel: next }),
-            onClearMarkings: () => commitWorkspace("underpainting-panel", "A~F 마킹 기록을 초기화했습니다.", (prev) => ({ ...prev, underpainting: { ...prev.underpainting, markingStrokes: [] } })),
-            onRunUnderpainting: (job) => { setWorkspace(commitUnderpaintingJob(resolvedProjectId, job)); onActivity(`3층 자동채색(${job.outputMode}) 결과를 선화 Multiply 잠금 아래 영속 반영했습니다.`); },
+            onClearMarkings: () => commitWorkspace("underpainting-panel", "A~F 마킹 기록을 초기화했어요.", (prev) => ({ ...prev, underpainting: { ...prev.underpainting, markingStrokes: [] } })),
+            onRunUnderpainting: (job) => { setWorkspace(commitUnderpaintingJob(resolvedProjectId, job)); onActivity(`3층 자동채색(${job.outputMode}) 결과를 선화 Multiply 잠금 아래 영속 반영했어요.`); },
           })}
         </div>
       );
@@ -380,15 +380,15 @@ export function StudioExpandedToolUiStage({
         onApplyPages: (nextPages, summary) => {
           setWorkspace(commitDialoguePagesToLivePlanning(resolvedProjectId, nextPages, summary.replacedCount));
           setDialoguePages(nextPages);
-          onActivity(`대사 ${summary.replacedCount}건을 에피소드 기획·대사 실스토어에 반영했습니다.`);
+          onActivity(`대사 ${summary.replacedCount}건을 에피소드 기획·대사 실스토어에 반영했어요.`);
         },
       });
     case "story-three-view-workspace":
       return renderModuleComponent<StudioStoryThreeViewWorkspaceProps>(loadedModule, primaryExportName, {
         state: storyRecord.state,
-        onChangeView: (nextView) => commitStorySpec(`스토리 화면을 전환했습니다 (${nextView}).`, (prev) => ({ ...prev, activeView: nextView })),
-        onSelectNode: (nodeKey) => commitStorySpec(`${nodeKey} 노드를 선택했습니다.`, (prev) => ({ ...prev, selectedNodeKey: nodeKey })),
-        onUpdateCutSlot: (nodeKey, slotKey, value) => commitStorySpec(`${nodeKey} 연출 슬롯을 실스토어에 저장했습니다.`, (prev) => ({
+        onChangeView: (nextView) => commitStorySpec(`스토리 화면을 전환했어요 (${nextView}).`, (prev) => ({ ...prev, activeView: nextView })),
+        onSelectNode: (nodeKey) => commitStorySpec(`${nodeKey} 노드를 선택했어요.`, (prev) => ({ ...prev, selectedNodeKey: nodeKey })),
+        onUpdateCutSlot: (nodeKey, slotKey, value) => commitStorySpec(`${nodeKey} 연출 슬롯을 실스토어에 저장했어요.`, (prev) => ({
           ...prev,
           nodes: prev.nodes.map((node) => {
             if (node.key !== nodeKey || !node.cutSlots) return node;
@@ -400,15 +400,15 @@ export function StudioExpandedToolUiStage({
     case "ai-proposal-diff-gate":
       return renderModuleComponent<StudioAiProposalDiffGateProps>(loadedModule, primaryExportName, {
         state: storyRecord.state,
-        onApprove: (proposalId) => commitStorySpec("AI 변경 제안을 승인해 프로젝트 스펙에 저장했습니다.", (prev) => ({ ...prev, proposals: prev.proposals.map((p) => (p.id === proposalId ? { ...p, status: "approved" } : p)) })),
-        onEditAndApprove: (proposalId, edited) => commitStorySpec("내용을 직접 다듬어 승인하고 저장했습니다.", (prev) => ({ ...prev, proposals: prev.proposals.map((p) => (p.id === proposalId ? { ...p, status: "approved", userEdited: true, userEditedSnapshot: edited } : p)) })),
-        onReject: (proposalId) => commitStorySpec("AI 변경 제안을 거절하고 기록했습니다.", (prev) => ({ ...prev, proposals: prev.proposals.map((p) => (p.id === proposalId ? { ...p, status: "rejected" } : p)) })),
+        onApprove: (proposalId) => commitStorySpec("AI 변경 제안을 승인해 프로젝트 스펙에 저장했어요.", (prev) => ({ ...prev, proposals: prev.proposals.map((p) => (p.id === proposalId ? { ...p, status: "approved" } : p)) })),
+        onEditAndApprove: (proposalId, edited) => commitStorySpec("내용을 직접 다듬어 승인하고 저장했어요.", (prev) => ({ ...prev, proposals: prev.proposals.map((p) => (p.id === proposalId ? { ...p, status: "approved", userEdited: true, userEditedSnapshot: edited } : p)) })),
+        onReject: (proposalId) => commitStorySpec("AI 변경 제안을 거절하고 기록했어요.", (prev) => ({ ...prev, proposals: prev.proposals.map((p) => (p.id === proposalId ? { ...p, status: "rejected" } : p)) })),
       });
     case "six-perspective-review-drawer":
       return renderModuleComponent<StudioSixPerspectiveReviewDrawerProps>(loadedModule, primaryExportName, {
         state: storyRecord.state,
-        onRunIncrementalReview: () => onActivity("6관점 증분 원고 검수를 다시 확인했습니다."),
-        onTriageFinding: (findingId, status) => commitStorySpec(`검수 항목 상태를 실스토어에 저장했습니다 (${status}).`, (prev) => ({ ...prev, reviewFindings: prev.reviewFindings.map((f) => (f.id === findingId ? { ...f, status } : f)) })),
+        onRunIncrementalReview: () => onActivity("6관점 증분 원고 검수를 다시 확인했어요."),
+        onTriageFinding: (findingId, status) => commitStorySpec(`검수 항목 상태를 실스토어에 저장했어요 (${status}).`, (prev) => ({ ...prev, reviewFindings: prev.reviewFindings.map((f) => (f.id === findingId ? { ...f, status } : f)) })),
       });
     case "webtoon-view-area-overlay":
       return (
@@ -427,10 +427,10 @@ export function StudioExpandedToolUiStage({
       return (
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            <button type="button" onClick={() => commitWorkspace("mesh-warp-overlay", "메쉬 격자 변형 모드로 전환했습니다.", (prev) => ({ ...prev, meshWarp: { ...prev.meshWarp, mode: "mesh" } }))} className={cn(CHIP_BTN, workspace.meshWarp.mode === "mesh" ? CHIP_ACTIVE : CHIP_IDLE)}>
+            <button type="button" onClick={() => commitWorkspace("mesh-warp-overlay", "메쉬 격자 변형 모드로 전환했어요.", (prev) => ({ ...prev, meshWarp: { ...prev.meshWarp, mode: "mesh" } }))} className={cn(CHIP_BTN, workspace.meshWarp.mode === "mesh" ? CHIP_ACTIVE : CHIP_IDLE)}>
               메쉬 격자 변형
             </button>
-            <button type="button" onClick={() => commitWorkspace("mesh-warp-overlay", "4점 원근 변형 모드로 전환했습니다.", (prev) => ({ ...prev, meshWarp: { ...prev.meshWarp, mode: "corner-pin" } }))} className={cn(CHIP_BTN, workspace.meshWarp.mode === "corner-pin" ? CHIP_ACTIVE : CHIP_IDLE)}>
+            <button type="button" onClick={() => commitWorkspace("mesh-warp-overlay", "4점 원근 변형 모드로 전환했어요.", (prev) => ({ ...prev, meshWarp: { ...prev.meshWarp, mode: "corner-pin" } }))} className={cn(CHIP_BTN, workspace.meshWarp.mode === "corner-pin" ? CHIP_ACTIVE : CHIP_IDLE)}>
               4점 원근 변형
             </button>
             <span className="ml-auto rounded border border-line bg-card px-2 py-1 text-xs tabular-nums text-fg-2">확정 {workspace.meshWarp.appliedCount}회</span>
@@ -439,10 +439,10 @@ export function StudioExpandedToolUiStage({
             {renderModuleComponent<StudioOnCanvasMeshWarpOverlayProps>(loadedModule, primaryExportName, {
               mode: workspace.meshWarp.mode, frame: { leftPx: 20, topPx: 120, widthPx: 240, heightPx: 160, zoomScale: 1 },
               targetLayerCount: workspace.meshWarp.targetLayerCount, lattice: workspace.meshWarp.lattice, cornerQuad: workspace.meshWarp.cornerQuad, className: "!absolute",
-              onLatticeChange: (lattice) => commitWorkspace("mesh-warp-overlay", "메쉬 변형 격자 좌표를 저장했습니다.", (prev) => ({ ...prev, meshWarp: { ...prev.meshWarp, lattice } })),
-              onCornerQuadChange: (cornerQuad) => commitWorkspace("mesh-warp-overlay", "4점 원근 모서리 좌표를 저장했습니다.", (prev) => ({ ...prev, meshWarp: { ...prev.meshWarp, cornerQuad } })),
-              onReset: () => commitWorkspace("mesh-warp-overlay", "다중 레이어 변형 격자를 초기화했습니다.", (prev) => ({ ...prev, meshWarp: { ...prev.meshWarp, lattice: createSampleMeshLattice(240, 160, 3, 3), cornerQuad: createSampleCornerQuad(240, 160) } })),
-              onApply: () => commitWorkspace("mesh-warp-overlay", `${workspace.meshWarp.targetLayerCount}개 레이어 변형 패치를 실스토어에 확정했습니다.`, (prev, now) => ({ ...prev, meshWarp: { ...prev.meshWarp, appliedCount: prev.meshWarp.appliedCount + 1, lastAppliedAt: now } }), { mode: workspace.meshWarp.mode, targetLayerCount: workspace.meshWarp.targetLayerCount }),
+              onLatticeChange: (lattice) => commitWorkspace("mesh-warp-overlay", "메쉬 변형 격자 좌표를 저장했어요.", (prev) => ({ ...prev, meshWarp: { ...prev.meshWarp, lattice } })),
+              onCornerQuadChange: (cornerQuad) => commitWorkspace("mesh-warp-overlay", "4점 원근 모서리 좌표를 저장했어요.", (prev) => ({ ...prev, meshWarp: { ...prev.meshWarp, cornerQuad } })),
+              onReset: () => commitWorkspace("mesh-warp-overlay", "다중 레이어 변형 격자를 초기화했어요.", (prev) => ({ ...prev, meshWarp: { ...prev.meshWarp, lattice: createSampleMeshLattice(240, 160, 3, 3), cornerQuad: createSampleCornerQuad(240, 160) } })),
+              onApply: () => commitWorkspace("mesh-warp-overlay", `${workspace.meshWarp.targetLayerCount}개 레이어 변형 패치를 실스토어에 확정했어요.`, (prev, now) => ({ ...prev, meshWarp: { ...prev.meshWarp, appliedCount: prev.meshWarp.appliedCount + 1, lastAppliedAt: now } }), { mode: workspace.meshWarp.mode, targetLayerCount: workspace.meshWarp.targetLayerCount }),
               onCancel: onBack,
             })}
           </div>
@@ -451,26 +451,26 @@ export function StudioExpandedToolUiStage({
     case "adjustment-layer-inspector":
       return renderModuleComponent<StudioAdjustmentLayerInspectorProps>(loadedModule, primaryExportName, {
         layers: workspace.adjustmentLayers.layers, selectedLayerId: workspace.adjustmentLayers.selectedLayerId,
-        onSelectLayer: (selectedLayerId) => commitWorkspace("adjustment-layer-inspector", "보정 레이어를 선택했습니다.", (prev) => ({ ...prev, adjustmentLayers: { ...prev.adjustmentLayers, selectedLayerId } })),
-        onAddLayer: (layer) => commitWorkspace("adjustment-layer-inspector", `${layer.name} 보정 레이어를 실스토어에 추가했습니다.`, (prev) => ({ ...prev, adjustmentLayers: { layers: [...prev.adjustmentLayers.layers, layer], selectedLayerId: layer.id } }), { layerId: layer.id, kind: layer.adjustment }),
-        onUpdateLayer: (layerId, next) => commitWorkspace("adjustment-layer-inspector", `${next.name} 비파괴 보정 값을 저장했습니다.`, (prev) => ({ ...prev, adjustmentLayers: { ...prev.adjustmentLayers, layers: prev.adjustmentLayers.layers.map((item) => (item.id === layerId ? next : item)) } }), { layerId }),
-        onRemoveLayer: (layerId) => commitWorkspace("adjustment-layer-inspector", "보정 레이어를 제거했습니다.", (prev) => ({ ...prev, adjustmentLayers: { ...prev.adjustmentLayers, layers: prev.adjustmentLayers.layers.filter((item) => item.id !== layerId) } })),
+        onSelectLayer: (selectedLayerId) => commitWorkspace("adjustment-layer-inspector", "보정 레이어를 선택했어요.", (prev) => ({ ...prev, adjustmentLayers: { ...prev.adjustmentLayers, selectedLayerId } })),
+        onAddLayer: (layer) => commitWorkspace("adjustment-layer-inspector", `${layer.name} 보정 레이어를 실스토어에 추가했어요.`, (prev) => ({ ...prev, adjustmentLayers: { layers: [...prev.adjustmentLayers.layers, layer], selectedLayerId: layer.id } }), { layerId: layer.id, kind: layer.adjustment }),
+        onUpdateLayer: (layerId, next) => commitWorkspace("adjustment-layer-inspector", `${next.name} 비파괴 보정 값을 저장했어요.`, (prev) => ({ ...prev, adjustmentLayers: { ...prev.adjustmentLayers, layers: prev.adjustmentLayers.layers.map((item) => (item.id === layerId ? next : item)) } }), { layerId }),
+        onRemoveLayer: (layerId) => commitWorkspace("adjustment-layer-inspector", "보정 레이어를 제거했어요.", (prev) => ({ ...prev, adjustmentLayers: { ...prev.adjustmentLayers, layers: prev.adjustmentLayers.layers.filter((item) => item.id !== layerId) } })),
       });
     case "blend-if-panel":
       return renderModuleComponent<StudioBlendIfPanelProps>(loadedModule, primaryExportName, {
         config: workspace.blendIf,
-        onChange: (next) => commitWorkspace("blend-if-panel", `휘도·채널 Blend-If(${next.activeChannel}) 설정을 실스토어에 반영했습니다.`, (prev) => ({ ...prev, blendIf: next }), { activeChannel: next.activeChannel, enabled: next.enabled }),
+        onChange: (next) => commitWorkspace("blend-if-panel", `휘도·채널 Blend-If(${next.activeChannel}) 설정을 실스토어에 반영했어요.`, (prev) => ({ ...prev, blendIf: next }), { activeChannel: next.activeChannel, enabled: next.enabled }),
       });
     case "character-inline-quick-bar":
       return (
         <div className="space-y-3">
           {renderModuleComponent<StudioCharacterInlineQuickBarProps>(loadedModule, primaryExportName, {
             state: workspace.characterInline, anchor: null,
-            onChangeExpression: (expressionId) => commitWorkspace("character-inline-quick-bar", `캐릭터 표정을 실스토어에 저장했습니다 (${expressionId}).`, (prev) => ({ ...prev, characterInline: { ...prev.characterInline, expressionId } })),
-            onChangePose: (poseId) => commitWorkspace("character-inline-quick-bar", `캐릭터 포즈를 실스토어에 저장했습니다 (${poseId}).`, (prev) => ({ ...prev, characterInline: { ...prev.characterInline, poseId } })),
-            onChangeOutfit: (outfitId) => commitWorkspace("character-inline-quick-bar", `캐릭터 의상을 실스토어에 저장했습니다 (${outfitId}).`, (prev) => ({ ...prev, characterInline: { ...prev.characterInline, outfitId } })),
-            onToggleFlipX: (flipX) => commitWorkspace("character-inline-quick-bar", flipX ? "캐릭터를 좌우 반전해 저장했습니다." : "좌우 반전을 해제했습니다.", (prev) => ({ ...prev, characterInline: { ...prev.characterInline, flipX } })),
-            onReset: () => commitWorkspace("character-inline-quick-bar", "캐릭터 빠른 편집 상태를 초기화했습니다.", (prev) => ({ ...prev, characterInline: createSampleCharacterInlineState() })),
+            onChangeExpression: (expressionId) => commitWorkspace("character-inline-quick-bar", `캐릭터 표정을 실스토어에 저장했어요 (${expressionId}).`, (prev) => ({ ...prev, characterInline: { ...prev.characterInline, expressionId } })),
+            onChangePose: (poseId) => commitWorkspace("character-inline-quick-bar", `캐릭터 포즈를 실스토어에 저장했어요 (${poseId}).`, (prev) => ({ ...prev, characterInline: { ...prev.characterInline, poseId } })),
+            onChangeOutfit: (outfitId) => commitWorkspace("character-inline-quick-bar", `캐릭터 의상을 실스토어에 저장했어요 (${outfitId}).`, (prev) => ({ ...prev, characterInline: { ...prev.characterInline, outfitId } })),
+            onToggleFlipX: (flipX) => commitWorkspace("character-inline-quick-bar", flipX ? "캐릭터를 좌우 반전해 저장했어요." : "좌우 반전을 해제했어요.", (prev) => ({ ...prev, characterInline: { ...prev.characterInline, flipX } })),
+            onReset: () => commitWorkspace("character-inline-quick-bar", "캐릭터 빠른 편집 상태를 초기화했어요.", (prev) => ({ ...prev, characterInline: createSampleCharacterInlineState() })),
           })}
           <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-card p-2.5 text-xs">
             <span className="font-semibold text-fg">4구역 양방향 전송:</span>

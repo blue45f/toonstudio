@@ -163,9 +163,9 @@ function buildCopy(
   if (state === "unlimited") {
     return locale === "ko"
       ? {
-          headline: "내 AI 키 사용 중 — 플랫폼 상한 없음",
+          headline: "내 AI 키 사용 중: 플랫폼 상한 없음",
           detail: "사용량은 등록한 키의 제공자 정책을 따라요.",
-          ariaLabel: "사용량 상한 없음. 내 AI 키로 동작합니다.",
+          ariaLabel: "사용량 상한 없음. 내 AI 키로 동작해요.",
         }
       : {
           headline: "Using your own AI key — no platform cap",

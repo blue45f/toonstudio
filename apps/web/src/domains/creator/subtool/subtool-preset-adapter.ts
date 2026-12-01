@@ -87,7 +87,7 @@ export function adaptCatalogItemToSubToolPreset(
   source: SubToolCatalogSource,
 ): SubTool {
   const id = source.id.trim();
-  if (id.length === 0) throw new Error("카탈로그 항목 식별자가 비어 있습니다.");
+  if (id.length === 0) throw new Error("카탈로그 항목 식별자가 비어 있어요.");
   const shape = inferSubToolTipShape(source);
   const defaults = createDefaultSubToolParams();
   const size =

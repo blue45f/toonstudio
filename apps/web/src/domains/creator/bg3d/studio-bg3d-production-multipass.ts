@@ -67,13 +67,13 @@ export const STUDIO_BG3D_DEFERRED_ARTIFACT_PASSES: readonly StudioBg3dDeferredAr
     Object.freeze({
       kind: "object-id",
       label: "오브젝트 ID",
-      purpose: "캐릭터·소품·배경 재선택",
+      purpose: "캐릭터, 소품, 배경 재선택",
       profile: "stable U32 ID",
     }),
     Object.freeze({
       kind: "material-id",
       label: "재질 ID",
-      purpose: "피부·의상·금속 등 재질별 보정",
+      purpose: "피부, 의상, 금속 등 재질별 보정",
       profile: "stable U32 ID",
     }),
     Object.freeze({
@@ -91,7 +91,7 @@ export const STUDIO_BG3D_DEFERRED_ARTIFACT_PASSES: readonly StudioBg3dDeferredAr
     Object.freeze({
       kind: "emission",
       label: "발광",
-      purpose: "네온·마법·UI 자체 발광",
+      purpose: "네온, 마법, UI 자체 발광",
       profile: "RGBA8 linear",
     }),
     Object.freeze({
@@ -177,10 +177,10 @@ export function planStudioBg3dProductionBatchSummary(
   if (selectedShotCount === 0) warnings.push("배치 출력할 컷을 하나 이상 선택하세요.");
   if (selectedPassCount === 0) warnings.push("PNG 렌더 패스를 하나 이상 선택하세요.");
   if (pngCount >= 256) {
-    warnings.push("PNG 수가 많아 브라우저 메모리 보호를 위해 컷별 순차 렌더가 적용됩니다.");
+    warnings.push("PNG가 많아서 브라우저 메모리가 모자라지 않게 컷을 하나씩 차례로 렌더해요.");
   }
   if (input.includeLayeredPsd && selectedShotCount >= 24) {
-    warnings.push("PSD 요청이 많습니다. 예산 초과 컷은 PNG를 유지하고 manifest에 fallback을 기록합니다.");
+    warnings.push("PSD 요청이 많아요. 예산 초과 컷은 PNG를 유지하고 manifest에 fallback을 기록해요.");
   }
 
   return Object.freeze({

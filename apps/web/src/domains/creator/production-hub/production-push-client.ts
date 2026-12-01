@@ -30,13 +30,13 @@ export async function subscribeProductionPush(
   vapidPublicKey: string,
 ): Promise<PushSubscription> {
   if (!productionPushSupported()) {
-    throw new Error("이 브라우저는 Web Push를 지원하지 않습니다.");
+    throw new Error("이 브라우저는 Web Push를 지원하지 않아요.");
   }
   const permission = Notification.permission === "granted"
     ? "granted"
     : await Notification.requestPermission();
   if (permission !== "granted") {
-    throw new Error("알림 권한이 허용되지 않았습니다.");
+    throw new Error("알림 권한이 허용되지 않았어요.");
   }
   const registration = await navigator.serviceWorker.ready;
   const existing = await registration.pushManager.getSubscription();

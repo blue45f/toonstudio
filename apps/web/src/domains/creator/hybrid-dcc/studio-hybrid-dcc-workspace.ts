@@ -1976,7 +1976,7 @@ export function workspaceExportActiveMesh(
   if (!record) throw new Error(`missing ${assetId}`);
   if (record.modifierStack.modifiers.length > 0) {
     throw new Error(
-      "비파괴 변형이 화면에 적용되어 있습니다. 원본 케이지를 조용히 내보내지 않도록 변형 적용 후 다시 내보내 주세요.",
+      "비파괴 변형이 화면에 적용되어 있어요. 원본 케이지를 조용히 내보내지 않도록 변형 적용 후 다시 내보내 주세요.",
     );
   }
   const lastExport = exportStudioMeshByFormat(record.mesh, format);

@@ -28,7 +28,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVE4_SUBPIXEL_INK: readonly EngineeringA
         "A synthetic-input test verifies more than 50% width-noise reduction and 60% Catmull-Rom knot pruning. planStaticEdgeTilePrefetch selects static tiles from the viewport and pan velocity.",
       ),
       t(
-        "renderSubpixelRgssLineArtPreview 는 4× 회전 격자(±0.125, ±0.375) 거리장 커버리지와 5탭 에너지 균형 필터([1,2,3,2,1]/9)로 무지개 테두리 없는 초선명 LCD 선화를 만들고, stepCapillaryInkBleed(hybrid-compute-shadow-ink-meshlet.ts)는 종이 섬유 이방성과 안료 질량 보존을 지키는 수묵 번짐을 계산합니다(Current: 단위 검증 완료·0B 번들, Target: 펜선 확대 프리뷰·동양화 브러시 연결).",
+        "renderSubpixelRgssLineArtPreview는 4× 회전 격자(±0.125, ±0.375) 거리장 커버리지와 5탭 에너지 균형 필터([1,2,3,2,1]/9)로 무지개 테두리 없는 초선명 LCD 선화를 만들고, stepCapillaryInkBleed(hybrid-compute-shadow-ink-meshlet.ts)는 종이 섬유 이방성과 안료 질량 보존을 지키는 수묵 번짐을 계산합니다(Current: 단위 검증 완료·0B 번들, Target: 펜선 확대 프리뷰·동양화 브러시 연결).",
         "renderSubpixelRgssLineArtPreview pairs 4× rotated-grid SDF coverage with a 5-tap balanced [1,2,3,2,1]/9 LCD filter, while stepCapillaryInkBleed simulates mass-conserving anisotropic paper ink bleed (Current: unit-verified, 0 B eager; Target: zoom preview & sumi-e brush).",
       ),
     ],
@@ -97,7 +97,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVE4_SUBPIXEL_INK: readonly EngineeringA
           ["}"],
         ]),
         explain: t(
-          "R·G·B 서브픽셀에 [1,2,3,2,1]/9 대칭 에너지 분배를 적용하면 순수 백색·흑색 영역과 경계에서 무지개 색 번짐 없이 가로 유효 해상도를 끌어올릴 수 있습니다.",
+          "R, G, B 서브픽셀에 [1,2,3,2,1]/9 대칭 에너지 분배를 적용하면 순수 백색·흑색 영역과 경계에서 무지개 색 번짐 없이 가로 유효 해상도를 끌어올릴 수 있습니다.",
           "Applying [1,2,3,2,1]/9 symmetric energy balancing across R, G, B subpixels boosts horizontal crispness without rainbow fringing.",
         ),
         source: "apps/web/src/domains/creator/wasm64-wave4-hypercore/spline-edge-subpixel-preview.ts",
@@ -130,7 +130,7 @@ export const ENGINEERING_ATLAS_DRAWING_WAVE4_SUBPIXEL_INK: readonly EngineeringA
       ),
       questions: [
         {
-          question: t("OLED 나 회전된 태블릿 화면에서도 LCD RGB 모드를 그대로 쓰나요?", "Is LCD RGB mode forced on OLED or rotated tablets?"),
+          question: t("OLED나 회전된 태블릿 화면에서도 LCD RGB 모드를 그대로 씁니까?", "Is LCD RGB mode forced on OLED or rotated tablets?"),
           answer: t(
             "아닙니다. subpixelMode: 'rgss-grayscale' 옵션을 함께 제공해 패널 배열이 다르거나 화면을 회전할 때는 방향 무관 4× RGSS 그레이스케일 커널로 즉시 전환합니다.",
             "No—subpixelMode: 'rgss-grayscale' switches cleanly to orientation-independent 4× RGSS grayscale coverage on OLED or rotated screens.",

@@ -238,7 +238,7 @@ export function StudioBg3dV11UpperRoomAssemblerPanel({
         <div id={`${id}-body`} className="mt-3 space-y-3">
           <p className="text-xs text-fg-2">
             {bt(
-              "천장·창호·골목 상단 설비와 하부 가구를 함께 배치해요.",
+              "천장, 창호, 골목 상단 설비와 하부 가구를 함께 배치해요.",
               "Place ceiling, window and alley fixtures with lower furniture.",
             )}{" "}
             {roomDimensions.width} × {roomDimensions.depth} ×{" "}
@@ -268,7 +268,7 @@ export function StudioBg3dV11UpperRoomAssemblerPanel({
             </label>
             <label className="text-xs" htmlFor={`${id}-upper`}>
               {bt(
-                "상부 페어링 설비 (천장·창호·간판)",
+                "상부 페어링 설비 (천장, 창호, 간판)",
                 "Upper fixtures (ceiling, window, sign)",
               )}
               <select

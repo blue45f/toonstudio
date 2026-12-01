@@ -138,19 +138,19 @@ export function StudioVrmGenerateOutfitControls({
             >
               {vrmGenerateStatusText(
                 "studio.vrmGenerateStatus.skirtLengthFixed",
-                "이 체형은 다리가 짧아 치마 길이를 바꿀 수 없어요. 밑단은 기본 하의 높이에 맞춰집니다.",
+                "이 체형은 다리가 짧아 치마 길이를 바꿀 수 없어요. 밑단은 기본 하의 높이에 맞춰져요.",
               )}
             </p>
           )}
           <p className="text-[0.58rem] leading-relaxed text-fg-3">
             치마는 허리 둘레 10갈래 스프링본으로 흔들리고 허벅지에 밀려 다리를 비켜 가요. 허벅지를 45° 넘게 드는 자세(포저의 걷기·달리기
             포즈, 앉기, 발차기, 무릎 들기)에서는 다리가 치마 밖으로 비칠 수 있고, 무릎 들기는 치마가 길수록 더 비쳐요. 생성한 VRM 은 포저
-            물리와 VRM 을 지원하는 다른 앱에서 그대로 흔들립니다.
+            물리와 VRM 을 지원하는 다른 앱에서 그대로 흔들려요.
           </p>
         </>
       ) : (
         <p className="text-[0.58rem] leading-relaxed text-fg-3">
-          기본 하의는 몸에 붙어 따로 흔들리지 않아요. 치마를 고르면 길이와 퍼짐을 정할 수 있습니다.
+          기본 하의는 몸에 붙어 따로 흔들리지 않아요. 치마를 고르면 길이와 퍼짐을 정할 수 있어요.
         </p>
       )}
     </div>

@@ -61,7 +61,7 @@ describe("Studio BG3D interactive LT Worker boundary", () => {
     expect(insert).not.toContain("renderStudioBg3dLtLayers(ltRenderInput, ltSettingsSnapshot)");
     expect(insert.match(/renderStudioBg3dLtLayersInWorker\(/gu)).toHaveLength(1);
     expect(insert).toContain('insertFailure.code === "timeout"');
-    expect(insert).toContain("LT 처리 작업을 안전하게 완료하지 못했습니다.");
+    expect(insert).toContain("LT 처리 작업을 안전하게 완료하지 못했어요.");
   });
 
   it("fences close, unmount, scene replacement, adapter replacement, and stale completions", () => {
@@ -113,7 +113,7 @@ describe("Studio BG3D interactive LT Worker boundary", () => {
     expect(sessionLifecycle).toContain("setIsCapturing(false)");
     expect(sessionLifecycle).toContain("setLineArtPreview(restoreLineArtPreview)");
     expect(invalidation).toContain("ltInsertAbortRef.current?.abort()");
-    expect(insert).toContain("장면·선택 또는 출력 설정이 변경되어 LT 변환을 취소했습니다.");
+    expect(insert).toContain("장면·선택 또는 출력 설정이 변경되어 LT 변환을 취소했어요.");
   });
 
   it("keeps optional Magic Layer capture in the same frame and the same atomic insert", () => {

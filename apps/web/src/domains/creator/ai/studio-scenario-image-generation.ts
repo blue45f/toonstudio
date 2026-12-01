@@ -234,7 +234,7 @@ export function createStudioScenarioImageGenerationExecutors(
       && scenarioImageReferenceDocument.references.length > 0
       && (!assetsLoaded || assetsLoading)
     ) {
-      setScenarioError(aiErrorText("studio.aiError.scenarioImage.referenceAssetsLoading", "AI 참조 에셋을 불러오는 중이에요. 잠시 뒤 다시 시도해 주세요."));
+      setScenarioError(aiErrorText("studio.aiError.scenarioImage.referenceAssetsLoading", "AI 참조 소재를 불러오는 중이에요. 잠시 뒤 다시 시도해 주세요."));
       return;
     }
     if (
@@ -246,7 +246,7 @@ export function createStudioScenarioImageGenerationExecutors(
       return;
     }
     if (usesReferencePack && scenarioImageReferenceResolution.missing.length > 0) {
-      setScenarioError(aiErrorText("studio.aiError.scenarioImage.referenceAssetsMissing", { count: scenarioImageReferenceResolution.missing.length }, "연결된 AI 참조 에셋 {count}개를 찾을 수 없어요. 참조 팩에서 제거하거나 에셋을 다시 추가해 주세요."));
+      setScenarioError(aiErrorText("studio.aiError.scenarioImage.referenceAssetsMissing", { count: scenarioImageReferenceResolution.missing.length }, "연결된 AI 참조 소재 {count}개를 찾을 수 없어요. 참조 팩에서 제거하거나 소재를 다시 추가해 주세요."));
       return;
     }
     const generationPreflight = inspectStudioScenarioImageGeneration(snapshot.items, request);
@@ -455,7 +455,7 @@ export function createStudioScenarioImageGenerationExecutors(
       && scenarioImageReferenceDocument.references.length > 0
       && (!assetsLoaded || assetsLoading)
     ) {
-      setScenarioError(aiErrorText("studio.aiError.scenarioImage.referenceAssetsLoading", "AI 참조 에셋을 불러오는 중이에요. 잠시 뒤 다시 시도해 주세요."));
+      setScenarioError(aiErrorText("studio.aiError.scenarioImage.referenceAssetsLoading", "AI 참조 소재를 불러오는 중이에요. 잠시 뒤 다시 시도해 주세요."));
       return;
     }
     if (
@@ -467,7 +467,7 @@ export function createStudioScenarioImageGenerationExecutors(
       return;
     }
     if (usesReferencePack && scenarioImageReferenceResolution.missing.length > 0) {
-      setScenarioError(aiErrorText("studio.aiError.scenarioImage.referenceAssetsMissing", { count: scenarioImageReferenceResolution.missing.length }, "연결된 AI 참조 에셋 {count}개를 찾을 수 없어요. 참조 팩에서 제거하거나 에셋을 다시 추가해 주세요."));
+      setScenarioError(aiErrorText("studio.aiError.scenarioImage.referenceAssetsMissing", { count: scenarioImageReferenceResolution.missing.length }, "연결된 AI 참조 소재 {count}개를 찾을 수 없어요. 참조 팩에서 제거하거나 소재를 다시 추가해 주세요."));
       return;
     }
     const referenceSignature = scenarioImageReferenceSignature(

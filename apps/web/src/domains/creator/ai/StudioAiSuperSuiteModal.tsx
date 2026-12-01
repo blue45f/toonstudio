@@ -489,7 +489,7 @@ export function StudioAiSuperSuiteModal({
                       </button>
                       <p className="text-[0.62rem] leading-relaxed text-fg-3">
                         {onApplyPromptRecipe
-                          ? "포지티브·네거티브·디노이즈·선 두께·대비·채도를 제공자 호환 프롬프트로 보존해 전달해요."
+                          ? "포지티브, 네거티브, 디노이즈, 선 두께, 대비, 채도를 제공자 호환 프롬프트로 보존해 전달해요."
                           : "현재 연결은 포지티브 프롬프트만 전달해요. 나머지 값은 위에서 복사해 주세요."}
                       </p>
                     </>
@@ -722,7 +722,7 @@ export function StudioAiSuperSuiteModal({
 
                 <div className="flex flex-col gap-1">
                   <span id={`${idPrefix}-genre`} className="text-[0.68rem] text-fg-3">
-                    장르 힌트 (자동 감지를 덮어씁니다):
+                    장르 힌트 (자동 감지를 덮어써요):
                   </span>
                   <div
                     role="group"
@@ -840,7 +840,7 @@ export function StudioAiSuperSuiteModal({
                     id={`${idPrefix}-dialogue-error`}
                     className="rounded-md border border-bad/35 bg-bad/10 px-2 py-1 text-[0.65rem] font-semibold text-bad"
                   >
-                    {r44AiStatusText("r44cat1.ai.superSuite.dialogueRequired", "대사를 입력해 주세요. 빈 문장에는 감정이 없어 기본 말풍선만 나옵니다.")}
+                    {r44AiStatusText("r44cat1.ai.superSuite.dialogueRequired", "대사를 입력해 주세요. 빈 문장에는 감정이 없어 기본 말풍선만 나와요.")}
                   </p>
                 )}
               </div>
@@ -888,7 +888,7 @@ export function StudioAiSuperSuiteModal({
               ) : (
                 <StudioAiSuiteInputNeeded
                   icon={<MessageCircle size={20} aria-hidden />}
-                  description="대사를 입력하면 감정을 읽고 말풍선 모양·선 두께·폰트 굵기를 추천해 드려요."
+                  description="대사를 입력하면 감정을 읽고 말풍선 모양, 선 두께, 폰트 굵기를 추천해 드려요."
                 />
               )}
             </div>

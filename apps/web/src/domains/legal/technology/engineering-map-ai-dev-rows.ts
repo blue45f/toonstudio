@@ -45,7 +45,7 @@ export const AI_DEV_POLICY_ROWS: readonly EngineeringMapRow[] = [
         "One rulebook that AI agents and people both follow: Korean by default, evidence first, commit format, verification steps and release approval.",
       ),
       where: t(
-        "모든 작업의 시작점 · 루트 AGENTS.md에 영역별 AGENTS.md 9곳(web·api·admin·mobile·docs·scripts 등)이 규칙을 더합니다.",
+        "모든 작업의 시작점 · 루트 AGENTS.md에 영역별 AGENTS.md 9곳(web, api, admin, mobile, docs, scripts 등)이 규칙을 더합니다.",
         "The starting point of every task. The root AGENTS.md is extended by nine area files (web, api, admin, mobile, docs, scripts and more).",
       ),
       guard: t(
@@ -67,7 +67,7 @@ export const AI_DEV_POLICY_ROWS: readonly EngineeringMapRow[] = [
         "The signpost Claude Code reads first. Eight items only: read AGENTS.md, report in Korean, finish with harness:verify. No rules are copied.",
       ),
       where: t(
-        "Claude Code로 작업할 때 · CLAUDE.md. 개인 설정·스킬·훅이 들어가는 .claude/ 폴더는 로컬 전용이라 커밋하지 않습니다.",
+        "Claude Code로 작업할 때 · CLAUDE.md. 개인 설정, 스킬, 훅이 들어가는 .claude/ 폴더는 로컬 전용이라 커밋하지 않습니다.",
         "When working with Claude Code: CLAUDE.md. The local .claude/ folder for personal settings, skills and hooks is never committed.",
       ),
       guard: t(
@@ -154,7 +154,7 @@ export const AI_DEV_LOOP_ROWS: readonly EngineeringMapRow[] = [
     cells: cells({
       kind: LOOP,
       what: t(
-        "외부 플러그인(opencode-loop 0.5.32)의 반복·예약 명령 7개를 메뉴에 올려 둔 이름표입니다. 프롬프트·명령·셸·compact를 정해진 간격으로 되풀이합니다.",
+        "외부 플러그인(opencode-loop 0.5.32)의 반복·예약 명령 7개를 메뉴에 올려 둔 이름표입니다. 프롬프트, 명령, 셸, compact를 정해진 간격으로 되풀이합니다.",
         "Name tags that list seven repeat-and-schedule commands of an external plugin (opencode-loop 0.5.32) in the menu: repeat a prompt, command, shell line or compact at set intervals.",
       ),
       where: t(
@@ -162,7 +162,7 @@ export const AI_DEV_LOOP_ROWS: readonly EngineeringMapRow[] = [
         "Repeating the same job in OpenCode: .opencode/command/loop.md and six more files, plus the plugin declaration in opencode.json.",
       ),
       guard: t(
-        "이름표는 업무를 모릅니다. 처리 에이전트는 모든 도구를 거부하고 'OK'만 답하며, 횟수·시간·실패 한도는 플러그인 옵션입니다. 실행 기록은 확인하지 못했습니다.",
+        "이름표는 업무를 모릅니다. 처리 에이전트는 모든 도구를 거부하고 'OK'만 답하며, 횟수, 시간, 실패 한도는 플러그인 옵션입니다. 실행 기록은 확인하지 못했습니다.",
         "The tags know no business logic. The handling agent denies every tool and only replies 'OK'; run, time and failure limits are plugin options. No run history was found.",
       ),
     }),
@@ -180,7 +180,7 @@ export const AI_DEV_LOOP_ROWS: readonly EngineeringMapRow[] = [
     cells: cells({
       kind: LOOP,
       what: t(
-        "진행표(progress.md)를 이어 가는 dev·safe-dev·progress와, 테스트를 돌려 고치고 다시 돌리는 testfix, 프리셋 4개의 이름표입니다. 지시문은 플러그인이 갖고 있습니다.",
+        "진행표(progress.md)를 이어 가는 dev, safe-dev, progress와, 테스트를 돌려 고치고 다시 돌리는 testfix, 프리셋 4개의 이름표입니다. 지시문은 플러그인이 갖고 있습니다.",
         "Name tags for four presets: dev, safe-dev and progress continue a progress.md to-do list; testfix runs tests, fixes failures and runs them again. The instructions live in the plugin.",
       ),
       where: t(
@@ -201,7 +201,7 @@ export const AI_DEV_LOOP_ROWS: readonly EngineeringMapRow[] = [
     cells: cells({
       kind: LOOP,
       what: t(
-        "상태·로그·진단·도움말, 일시정지·중지·재개·삭제·전체 삭제, 지금 실행, 시작 파일 만들기, 내보내기를 맡는 점검·제어 명령 12개의 이름표입니다.",
+        "상태, 로그, 진단, 도움말, 일시정지, 중지, 재개, 삭제, 전체 삭제, 지금 실행, 시작 파일 만들기, 내보내기를 맡는 점검·제어 명령 12개의 이름표입니다.",
         "Name tags for twelve inspection and control commands: status, logs, doctor and help; pause, resume, stop, remove and clear; run now; init; and export.",
       ),
       where: t(
@@ -223,7 +223,7 @@ export const AI_DEV_LOOP_ROWS: readonly EngineeringMapRow[] = [
     cells: cells({
       kind: LOOP,
       what: t(
-        "세션 목표를 정해 두면 에이전트가 쉴 때마다 이어서 진행하고, 완료·막힘·안전 한도에서 멈추는 외부 플러그인의 /goal 명령입니다.",
+        "세션 목표를 정해 두면 에이전트가 쉴 때마다 이어서 진행하고, 완료, 막힘, 안전 한도에서 멈추는 외부 플러그인의 /goal 명령입니다.",
         "The /goal command of an external plugin: set a session goal and the agent keeps going whenever it goes idle, stopping on completion, a blocker or a safety limit.",
       ),
       where: t(
@@ -231,7 +231,7 @@ export const AI_DEV_LOOP_ROWS: readonly EngineeringMapRow[] = [
         "Long OpenCode tasks: the plugin declaration and the goal command in opencode.json (routed to the build agent).",
       ),
       guard: t(
-        "플러그인 문서상 턴 수·시간·토큰·무진행 한도로 멈춥니다(저장소·설치본에서는 확인 불가). 버전을 고정하지 않아 업데이트의 영향을 받을 수 있고, 실행 기록은 확인하지 못했습니다.",
+        "플러그인 문서상 턴 수, 시간, 토큰, 무진행 한도로 멈춥니다(저장소·설치본에서는 확인 불가). 버전을 고정하지 않아 업데이트의 영향을 받을 수 있고, 실행 기록은 확인하지 못했습니다.",
         "Per the plugin docs it stops on turn, time, token and no-progress limits (not verifiable from the repository or an installed copy). The version is not pinned, so updates can change behavior, and no run history was found.",
       ),
     }),
@@ -249,7 +249,7 @@ export const AI_DEV_WIKI_ROWS: readonly EngineeringMapRow[] = [
     cells: cells({
       kind: SKILL,
       what: t(
-        "에이전트가 저장소 설명 문서(위키)를 만들고 고칠 때 따르는 절차서입니다. 계획 → 한 쪽씩 작성 → 증거 제출 → 마무리 순이고 소스 코드는 건드리지 않습니다.",
+        "에이전트가 저장소 설명 문서(위키)를 만들고 고칠 때 따르는 절차서입니다. 계획, 한 쪽씩 작성, 증거 제출, 마무리 순이고 소스 코드는 건드리지 않습니다.",
         "A procedure for agents that create or update the repository's explanatory wiki: plan, write one page at a time, submit evidence, finish. Source code is never edited.",
       ),
       where: t(
@@ -270,7 +270,7 @@ export const AI_DEV_WIKI_ROWS: readonly EngineeringMapRow[] = [
     cells: cells({
       kind: KNOWLEDGE,
       what: t(
-        "에이전트와 사람이 저장소를 빨리 훑는 안내 문서 5쪽(빠른 시작·저장소 지도·의존 방향·Admin·작성 규칙)입니다. 문서마다 현재·마이그레이션·목표 상태를 밝힙니다.",
+        "에이전트와 사람이 저장소를 빨리 훑는 안내 문서 5쪽(빠른 시작·저장소 지도·의존 방향, Admin, 작성 규칙)입니다. 문서마다 현재, 마이그레이션, 목표 상태를 밝힙니다.",
         "Five orientation pages (quickstart, repository map, dependency direction, Admin, writing rules) for quick navigation. Each page states whether it is current, migrating or target.",
       ),
       where: t(
@@ -278,7 +278,7 @@ export const AI_DEV_WIKI_ROWS: readonly EngineeringMapRow[] = [
         "When starting a task and finding the way: begin at openwiki/quickstart.md. It ranks last in the documentation authority order.",
       ),
       guard: t(
-        "코드·테스트·ADR·아키텍처 문서와 다르면 OpenWiki가 틀린 것입니다. 푸시 전 검증이 존재·한글·링크는 확인하지만 내용의 정확성까지 보증하지는 않습니다.",
+        "코드, 테스트, ADR, 아키텍처 문서와 다르면 OpenWiki가 틀린 것입니다. 푸시 전 검증이 존재, 한글, 링크는 확인하지만 내용의 정확성까지 보증하지는 않습니다.",
         "If it disagrees with code, tests, ADRs or architecture docs, the wiki is wrong. The pre-push check verifies existence, Korean text and links, not factual accuracy.",
       ),
     }),
@@ -295,7 +295,7 @@ export const AI_DEV_WIKI_ROWS: readonly EngineeringMapRow[] = [
     cells: cells({
       kind: KNOWLEDGE,
       what: t(
-        "일주일에 한 번 OpenWiki를 돌려 문서 갱신 PR을 만드는 자동 작업입니다. 키·토큰·제공자·모델 설정 4개가 모두 있어야 하고 하나라도 없으면 건너뜁니다.",
+        "일주일에 한 번 OpenWiki를 돌려 문서 갱신 PR을 만드는 자동 작업입니다. 키, 토큰, 제공자, 모델 설정 4개가 모두 있어야 하고 하나라도 없으면 건너뜁니다.",
         "A weekly job that runs OpenWiki and opens a documentation-update PR. All four settings (key, token, provider, model) must exist; if any is missing the job is skipped.",
       ),
       where: t(
@@ -328,7 +328,7 @@ export const AI_DEV_GATE_ROWS: readonly EngineeringMapRow[] = [
         "pnpm harness:check, run before each commit (pre-commit) and in CI's pre-install tests: scripts/agent-harness.mjs.",
       ),
       guard: t(
-        "커밋 문구나 코드 품질은 보지 않습니다(그 몫은 commitlint·lint·타입 검사). 어댑터가 AGENTS.md를 '언급'하는지만 확인합니다.",
+        "커밋 문구나 코드 품질은 보지 않습니다(그 몫은 commitlint, lint, 타입 검사). 어댑터가 AGENTS.md를 '언급'하는지만 확인합니다.",
         "It does not judge commit wording or code quality (commitlint, lint and type checks do). It only confirms that adapters mention AGENTS.md.",
       ),
     }),
@@ -341,7 +341,7 @@ export const AI_DEV_GATE_ROWS: readonly EngineeringMapRow[] = [
     cells: cells({
       kind: HARNESS,
       what: t(
-        "바뀐 파일만 골라 하는 완료 점검입니다. 하네스 검사 → lockfile → lint → 비밀값 검사 → (앱·패키지 변경 시) 아키텍처 검사 → (TS 변경 시) 타입 검사 순으로 실행합니다.",
+        "바뀐 파일만 골라 하는 완료 점검입니다. 하네스 검사, lockfile, lint, 비밀값 검사, (앱·패키지 변경 시) 아키텍처 검사, (TS 변경 시) 타입 검사 순으로 실행합니다.",
         "A completion check scoped to the changed files: harness check, lockfile, lint and secret scan, then architecture checks for app or package changes and type checks for TypeScript changes.",
       ),
       where: t(
@@ -406,7 +406,7 @@ export const AI_DEV_GATE_ROWS: readonly EngineeringMapRow[] = [
     cells: cells({
       kind: HARNESS,
       what: t(
-        "PR·main에서 lint·타입·회귀 분할·성능·접근성·빌드·스튜디오 검수 DB 불변식 7개 검사가 모두 실제로 성공해야 통과하는 하나의 관문입니다. 건너뜀은 성공으로 치지 않습니다.",
+        "PR·main에서 lint, 타입, 회귀 분할, 성능, 접근성, 빌드, 스튜디오 검수 DB 불변식 7개 검사가 모두 실제로 성공해야 통과하는 하나의 관문입니다. 건너뜀은 성공으로 치지 않습니다.",
         "A single gate on PRs and main: lint, types, regression shards, performance, accessibility, build and Studio-review DB invariants must all truly succeed. A skipped check does not count.",
       ),
       where: t(
@@ -455,11 +455,11 @@ export const AI_DEV_GATE_ROWS: readonly EngineeringMapRow[] = [
     cells: cells({
       kind: POLICY,
       what: t(
-        "작업 중 받은 키를 코드·문서·로그·PR에 쓰지 않고 Git이 무시하는 로컬 파일에만 두는 규칙입니다. 값은 다시 출력하지 않고 변수 이름만 적습니다.",
+        "작업 중 받은 키를 코드, 문서, 로그, PR에 쓰지 않고 Git이 무시하는 로컬 파일에만 두는 규칙입니다. 값은 다시 출력하지 않고 변수 이름만 적습니다.",
         "A rule that keys received during work live only in a Git-ignored local file, never in code, docs, logs or PRs. Values are not echoed back; only variable names are written.",
       ),
       where: t(
-        "작업 전 구간 · AGENTS.md §9, .secretlintrc.json, scripts/secretlint-files.mjs(커밋 훅·harness:verify·CI), 로컬 에이전트 폴더를 막는 .gitignore",
+        "작업 전 구간 · AGENTS.md §9, .secretlintrc.json, scripts/secretlint-files.mjs(커밋 훅, harness:verify, CI), 로컬 에이전트 폴더를 막는 .gitignore",
         "Throughout the work: AGENTS.md section 9, .secretlintrc.json, scripts/secretlint-files.mjs (commit hook, harness:verify, CI) and the .gitignore rules for local agent folders.",
       ),
       guard: t(
@@ -547,7 +547,7 @@ export const AI_DEV_TOOL_ROWS: readonly EngineeringMapRow[] = [
     cells: cells({
       kind: MCP,
       what: t(
-        "AI·MCP 서버가 Blender를 움직일 때 허용된 명령만 부르게 하는 문입니다. eval·셸·네트워크·패키지 설치·임의 연산 이름은 열지 않고 입력값을 검증합니다.",
+        "AI·MCP 서버가 Blender를 움직일 때 허용된 명령만 부르게 하는 문입니다. eval, 셸, 네트워크, 패키지 설치·임의 연산 이름은 열지 않고 입력값을 검증합니다.",
         "A gate so that AI or MCP servers drive Blender only through allow-listed commands. No eval, shell, network, package install or arbitrary operator names are exposed, and inputs are validated.",
       ),
       where: t(
@@ -572,7 +572,7 @@ export const AI_DEV_TOOL_ROWS: readonly EngineeringMapRow[] = [
     cells: cells({
       kind: MCP,
       what: t(
-        "Tripo의 공식 MCP로 환경 에셋 10개를 만들고(Meshy·Hyper3D는 연결만 준비), 공급자·작업 ID·처리 스크립트·크레딧·라이선스를 manifest에 남겼습니다. 결제수단은 쓰지 않았습니다.",
+        "Tripo의 공식 MCP로 환경 에셋 10개를 만들고(Meshy·Hyper3D는 연결만 준비), 공급자·작업 ID·처리 스크립트, 크레딧, 라이선스를 manifest에 남겼습니다. 결제수단은 쓰지 않았습니다.",
         "Ten environment assets were made through Tripo's official MCP (Meshy and Hyper3D are only prepared for connection), and the provider, task IDs, processing script, credits and license were recorded in a manifest. No payment method was used.",
       ),
       where: t(

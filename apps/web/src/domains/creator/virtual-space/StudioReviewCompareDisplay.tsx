@@ -76,8 +76,8 @@ function CompareDisplayForPages({ left, right, linked, leftAllPages, rightAllPag
       <button type="button" className={control} onClick={reset}>{bt("보기 위치 초기화", "Reset view position")}</button>
     </div>
     <p id={hint} className="text-xs leading-relaxed text-fg-2">{allowed
-      ? bt("의견은 처음 연 검수본에 남습니다. A/B 전환은 좁은 화면에서 한 장씩 비교합니다.", "Notes stay on the original review. Use A/B to compare one image at a time on narrow screens.")
-      : bt("겹쳐 보기는 원본 페이지와 이미지 크기가 같을 때만 가능합니다. 나란히 보거나 A/B로 확인하세요.", "Overlay requires the same source page and image dimensions. Use side-by-side or A/B otherwise.")}</p>
+      ? bt("의견은 처음 연 검수본에 남아요. A/B 전환은 좁은 화면에서 한 장씩 비교해요.", "Notes stay on the original review. Use A/B to compare one image at a time on narrow screens.")
+      : bt("겹쳐 보기는 원본 페이지와 이미지 크기가 같을 때만 가능해요. 나란히 보거나 A/B로 확인하세요.", "Overlay requires the same source page and image dimensions. Use side-by-side or A/B otherwise.")}</p>
     {layout === "single" ? <div className="flex flex-wrap gap-2" role="group" aria-label={bt("표시할 검수본", "Visible snapshot")}>
       <button type="button" className={control} aria-pressed={active === "left"} onClick={() => setActive("left")}>{bt("A · 기준본", "A · Original")}</button>
       <button type="button" className={control} aria-pressed={active === "right"} onClick={() => setActive("right")}>{bt("B · 비교본", "B · Comparison")}</button>

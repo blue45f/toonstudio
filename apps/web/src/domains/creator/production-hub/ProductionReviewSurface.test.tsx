@@ -21,7 +21,7 @@ describe("작업 검수 링크와 운영·체험 경계", () => {
   it("중복된 작업 파라미터는 다른 제출본으로 조용히 대체하지 않는다", () => {
     const { aggregate, task } = productionSubmissionReviewFixture();
     render(<MemoryRouter initialEntries={[`/review?task=${task.id}&task=another`]}><ProductionReviewSurface aggregate={aggregate} canEdit roleLens="art" execute={vi.fn(async () => undefined)} /></MemoryRouter>);
-    expect(screen.getByText("선택한 작업을 찾을 수 없습니다.")).toBeTruthy();
+    expect(screen.getByText("선택한 작업을 찾을 수 없어요.")).toBeTruthy();
     expect((screen.getByRole("combobox", { name: "검수 제출본" }) as HTMLSelectElement).value).toBe("");
   });
   it("명시적인 샘플에서만 기능 체험 입구를 제공하고 처음에는 예시 도구를 실행하지 않는다", () => {

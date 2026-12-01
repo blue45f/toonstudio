@@ -270,7 +270,7 @@ export function StudioFloodFillPanel({
               ? active
                 ? "진행 중에도 이 버튼으로 계산과 채우기 도구를 종료할 수 있습니다."
                 : "이전 계산이 끝나면 채우기 도구를 다시 켤 수 있습니다."
-              : erasing ? r3c07StatusText("studio.lassoEraser.guide", "지울 영역을 둘러싸세요. 손을 떼면 적용되며 한 번에 되돌릴 수 있습니다.")
+              : erasing ? r3c07StatusText("studio.lassoEraser.guide", "지울 영역을 둘러싸세요. 손을 떼면 적용되며 한 번에 되돌릴 수 있어요.")
               : settings.lassoFill ? r3c07StatusText("studio.lassoEraser.fillGuide", "도구를 켜고 채울 영역을 둘러싸세요.")
               : active
                 ? "캔버스를 탭하면 현재 설정으로 채웁니다."
@@ -368,7 +368,7 @@ export function StudioFloodFillPanel({
             )}
           >
             {selectedScopeUnavailable
-              ? r3c07StatusText("studio.panelStatus.r3c07.floodFill.scopeUnavailable", "선택한 참조 범위에 사용할 수 있는 레이어가 없습니다.")
+              ? r3c07StatusText("studio.panelStatus.r3c07.floodFill.scopeUnavailable", "선택한 참조 범위에 사용할 수 있는 레이어가 없어요.")
               : STUDIO_ADVANCED_FILL_REFERENCE_SCOPE_DESCRIPTIONS[settings.referenceScope]}
           </p>
         </div>

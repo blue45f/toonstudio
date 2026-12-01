@@ -67,7 +67,7 @@ export function MarketCompareShelf() {
       </div>
       <p className="mt-2 text-xs leading-5 text-fg-3 [word-break:keep-all]">
         {bt(
-          "버전·사용권·제작 조건을 함께 비교하세요. 비교 후보에 담아도 소장하거나 설치되지 않습니다.",
+          "버전·사용권·제작 조건을 함께 비교하세요. 비교 후보에 담아도 소장하거나 설치되지 않아요.",
           "Compare versions, licenses and production requirements. Selecting candidates does not acquire or install them.",
         )}
       </p>

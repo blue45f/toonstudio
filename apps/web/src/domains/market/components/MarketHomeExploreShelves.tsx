@@ -97,7 +97,7 @@ const RIGHTS_VERIFIED_SHELVES = [
   {
     titleKo: "Three.js 3D 회전 공간·프리셋",
     titleEn: "Three.js 3D Orbitable Stages",
-    descKo: "카메라 구도를 자유롭게 잡아 선화·배경으로 쓰는 3D 에셋",
+    descKo: "카메라 구도를 자유롭게 잡아 선화·배경으로 쓰는 3D 소재",
     descEn: "3D environments & camera presets ready for Studio",
     href: "/market/browse?engine=three&commercial=true",
   },
@@ -151,11 +151,11 @@ export function MarketHomeExploreBand({
                 id="market-starter-guide-heading"
                 className="mt-1 text-base font-semibold text-fg [word-break:keep-all] sm:text-lg"
               >
-                {t("웹툰 5대 공정별 필수 에셋 스타터 가이드", "5-Stage Webtoon Essential Asset Starter Guide")}
+                {t("웹툰 5대 공정별 필수 소재 스타터 가이드", "5-Stage Webtoon Essential Asset Starter Guide")}
               </h2>
               <p className="mt-1 text-xs leading-5 text-fg-2 [word-break:keep-all]">
                 {t(
-                  "입문 작가가 공정마다 가장 먼저 챙겨야 할 필수 소재와 원고 위 호환성 시험(Fit Lab) 동선입니다",
+                  "입문 작가가 공정마다 가장 먼저 챙겨야 할 필수 소재와 원고 위 호환성 시험(Fit Lab) 동선이에요",
                   "Essential materials for beginners at each webtoon stage, plus direct Fit Lab testing",
                 )}
               </p>
@@ -304,7 +304,7 @@ export function MarketHomeExploreBand({
               </div>
               <p className="mt-1 text-xs leading-5 text-fg-3 [word-break:keep-all]">
                 {t(
-                  "카메라를 돌려 구도를 잡고 캔버스로 가져올 수 있는 3D 리소스입니다",
+                  "카메라를 돌려 구도를 잡고 캔버스로 가져올 수 있는 3D 리소스예요",
                   "3D resources you can orbit to frame a shot, then bring onto the canvas",
                 )}
               </p>
@@ -472,7 +472,7 @@ export function MarketHomeSellBand() {
           </h2>
           <p className="mt-2 text-sm leading-6 text-fg-2 [word-break:keep-all]">
             {t(
-              "브러시·템플릿·3D 에셋을 올리면 다른 작가의 컷에 쓰입니다. 안내를 따라 5분이면 시작할 수 있습니다.",
+              "브러시·템플릿·3D 소재를 올리면 다른 작가의 컷에 쓰여요. 안내를 따라 5분이면 시작할 수 있어요.",
               "List your brushes, templates and 3D assets and other artists will use them in their panels. Start in about 5 minutes.",
             )}
           </p>
@@ -520,13 +520,13 @@ export function MarketHomeGuideBand() {
             "New here? Start from the task you want to do, not the asset type",
           )}
           summary={t(
-            "템플릿·에셋·브러시는 적용 방식이 서로 다릅니다",
+            "템플릿·소재·브러시는 적용 방식이 서로 달라요",
             "Templates, assets and brushes are applied differently",
           )}
         >
           <p className="text-sm leading-6 text-fg-2 [word-break:keep-all]">
             {t(
-              "상세 화면에서 실제 사용 위치와 호환성을 먼저 보여드립니다.",
+              "상세 화면에서 실제 사용 위치와 호환성을 먼저 보여드려요.",
               "The detail screen shows where each is used and its compatibility first.",
             )}
           </p>
@@ -534,15 +534,15 @@ export function MarketHomeGuideBand() {
             className="mt-3"
             steps={[
               t(
-                "장면을 통째로 시작하려면 템플릿, 캔버스에 놓을 재료가 필요하면 2D·3D를 고릅니다.",
+                "장면을 통째로 시작하려면 템플릿, 캔버스에 놓을 재료가 필요하면 2D·3D를 골라요.",
                 "To start a whole scene, pick a template; for materials to place on the canvas, pick 2D/3D.",
               ),
               t(
-                "선화·채색 도구는 브러시, 작품의 색감과 마감은 색·보정에서 찾습니다.",
+                "선화·채색 도구는 브러시, 작품의 색감과 마감은 색·보정에서 찾아요.",
                 "Find line-art and coloring tools under brushes, and your work's color and finish under color/retouch.",
               ),
               t(
-                "미리보기에서 결과와 사용권을 확인한 뒤 Studio에서 시험하거나 내 에셋에 저장합니다.",
+                "미리보기에서 결과와 사용권을 확인한 뒤 Studio에서 시험하거나 내 소재에 저장해요.",
                 "Check the result and license in the preview, then test in Studio or save to your assets.",
               ),
             ]}
@@ -561,14 +561,14 @@ export function MarketHomeGuideBand() {
             </h2>
             <p>
               {t(
-                "마음에 드는 소재를 모으고 제작 조건을 비교하세요. 선화·채색이 막히는 순간에는 학습 과정을, 장면의 근거가 필요할 때에는 리서치 데스크를 이어서 활용할 수 있습니다.",
+                "마음에 드는 소재를 모으고 제작 조건을 비교하세요. 선화·채색이 막히는 순간에는 학습 과정을, 장면의 근거가 필요할 때에는 리서치 데스크를 이어서 활용할 수 있어요.",
                 "Collect the materials you like and compare production conditions. When line art or coloring stalls, continue with learning paths; when a scene needs grounding, continue with the research desk.",
               )}
             </p>
           </div>
           <nav aria-label={t("리소스 선택 다음 작업", "Next steps after choosing resources")}>
             <Link href="/market/library" className="ink-arrow">
-              <span>{t("내 에셋에서 작업 재료 정리", "Organize working materials in my assets")}</span>
+              <span>{t("내 소재에서 작업 재료 정리", "Organize working materials in my assets")}</span>
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
             <Link href="/learn/paths/visual-finish" className="ink-arrow">

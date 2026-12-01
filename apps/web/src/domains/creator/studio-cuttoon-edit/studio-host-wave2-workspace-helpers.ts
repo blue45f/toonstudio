@@ -79,8 +79,8 @@ export function deriveStudioWorkAssetRenderPlaceholders(
         width: CANVAS_W - 72,
         height: 120,
         rotation: 0,
-        label: "공동 작업 에셋 참조가 너무 많습니다",
-        message: `한 작품에서 동시에 복원할 수 있는 에셋은 ${STUDIO_WORK_ASSET_MAX_ASSETS_PER_WORK}개입니다.`,
+        label: "공동 작업 소재 참조가 너무 많아요",
+        message: `한 작품에서 동시에 복원할 수 있는 소재는 ${STUDIO_WORK_ASSET_MAX_ASSETS_PER_WORK}개예요.`,
       }]
     : placeholders;
 }
@@ -225,7 +225,7 @@ export function runStudioOpenCommentThreadPopover(input: {
 }): void {
   if (!input.selection) {
     input.refreshComments();
-    input.announceDrawingShortcut("댓글 위치가 변경되어 목록을 다시 확인합니다");
+    input.announceDrawingShortcut("댓글 위치가 변경되어 목록을 다시 확인해요");
     return;
   }
   const currentDraft = input.sessionRef.current.draft;

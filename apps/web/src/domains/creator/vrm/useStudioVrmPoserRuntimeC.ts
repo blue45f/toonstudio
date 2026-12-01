@@ -275,7 +275,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserHost): void {
     const nextState = resolveAvatarForgeReferenceSelection(selection);
     if (!nextState) {
       setAvatarForgeReferencePreview(null);
-      setError("검증된 참고 이미지 추천 기준을 확인하지 못해 미리 보기를 시작하지 않았습니다.");
+      setError("검증된 참고 이미지 추천 기준을 확인하지 못해 미리 보기를 시작하지 않았어요.");
       return;
     }
     setAvatarForgeReferencePreview({
@@ -295,7 +295,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserHost): void {
     const nextState = resolveAvatarForgeReferenceSelection(selection);
     if (!nextState) {
       setAvatarForgeReferencePreview(null);
-      setError("추천 출처가 현재 프리셋 기준과 일치하지 않아 아바타를 변경하지 않았습니다.");
+      setError("추천 출처가 현재 프리셋 기준과 일치하지 않아 아바타를 변경하지 않았어요.");
       return;
     }
 
@@ -347,14 +347,14 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserHost): void {
           ? { legacyHipWidth: undefined }
           : { legacyHipWidth: avatarForgeState.legacyHipWidth }),
       });
-      setError("이 VRM은 안전한 관절 비율 편집을 지원하지 않습니다. 헤어와 얼굴 편집은 계속 사용할 수 있습니다.");
+      setError("이 VRM은 안전한 관절 비율 편집을 지원하지 않아요. 헤어와 얼굴 편집은 계속 사용할 수 있어요.");
       return;
     }
     cancelJointIkTransaction({
       forceInvalidate: true,
       restoreBaseline: false,
       status: jointHandleInteracting || jointIkTransactionRef.current
-        ? "체형이 바뀌어 진행 중인 IK 이동을 취소했습니다."
+        ? "체형이 바뀌어 진행 중인 IK 이동을 취소했어요."
         : undefined,
     });
     pendingPersistentIkCommandRef.current = null;
@@ -376,7 +376,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserHost): void {
       setBodyScale(identityBodyScale);
       setAvatarForgeState(nextState);
       setPersistentIkReconciling(false);
-      setJointHandleStatus("새 체형에 맞춰 관절·의상·소품 기준을 다시 계산했습니다.");
+      setJointHandleStatus("새 체형에 맞춰 관절, 의상, 소품 기준을 다시 계산했어요.");
       setError("");
       return;
     }
@@ -400,8 +400,8 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserHost): void {
     setPersistentIkReconciling(false);
     setError(
       outcome === "reload-required"
-        ? "체형 리그를 안전하게 복구하지 못했습니다. 캐릭터를 다시 불러와 주세요."
-        : "새 체형을 적용하지 못해 직전 체형을 유지했습니다.",
+        ? "체형 리그를 안전하게 복구하지 못했어요. 캐릭터를 다시 불러와 주세요."
+        : "새 체형을 적용하지 못해 직전 체형을 유지했어요.",
     );
   }
 
@@ -581,7 +581,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserHost): void {
       setVrmCreativePersistenceStatus("read-error");
       setVrmCreativePersistenceMessage(
         creatorStorageDetail(creatorStorageText(
-          "저장된 포즈를 안전하게 불러오지 못했습니다. 기존 작업을 보호하려고 변경을 막았습니다. 저장 공간을 확인하고 다시 불러와 주세요.",
+          "저장된 포즈를 안전하게 불러오지 못했어요. 기존 작업을 보호하려고 변경을 막았어요. 저장 공간을 확인하고 다시 불러와 주세요.",
           "Could not safely load saved poses. Changes are blocked to protect existing work. Check device storage and reload the poses.",
         ), caughtError),
       );
@@ -614,7 +614,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserHost): void {
       setCalibrationPersistenceStatus("read-error");
       setCalibrationPersistenceMessage(
         creatorStorageDetail(creatorStorageText(
-          "저장된 정면 보정을 안전하게 불러오지 못했습니다. 저장 공간을 확인한 뒤 다시 열어 주세요.",
+          "저장된 정면 보정을 안전하게 불러오지 못했어요. 저장 공간을 확인한 뒤 다시 열어 주세요.",
           "Could not safely load the saved front-facing adjustment. Check device storage and reopen this panel.",
         ), caughtError),
       );
@@ -686,7 +686,7 @@ export function useStudioVrmPoserRuntimeC(h: StudioVrmPoserHost): void {
       setCalibrationPersistenceStatus("read-error");
       setCalibrationPersistenceMessage(
         creatorStorageDetail(creatorStorageText(
-          "저장된 정면 보정을 지우지 못했습니다. 새로고침하면 이전 값이 돌아올 수 있습니다. 저장 공간을 확인하고 다시 지워 주세요.",
+          "저장된 정면 보정을 지우지 못했어요. 새로고침하면 이전 값이 돌아올 수 있어요. 저장 공간을 확인하고 다시 지워 주세요.",
           "Could not remove the saved front-facing adjustment. The previous value may return on refresh. Check device storage and try removing it again.",
         ), caughtError),
       );

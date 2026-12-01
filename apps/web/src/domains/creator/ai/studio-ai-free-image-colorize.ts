@@ -357,19 +357,19 @@ export async function colorizeLineArtWithFreeImage(
   const trimmed = prompt.normalize("NFKC").trim();
   if (!trimmed) return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.colorizePromptRequired", "채색 지시 프롬프트를 입력하세요.") };
   if (!lineArtSrc.startsWith("data:image/")) {
-    return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.colorizeImageMissing", "채색할 이미지가 없습니다.") };
+    return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.colorizeImageMissing", "채색할 이미지가 없어요.") };
   }
   const io = opts.io ?? STUDIO_FREE_COLORIZE_CANVAS_IO;
   const cancelled = (): StudioAiResult<{ dataUrl: string }> => ({
     ok: false,
     code: "network_error",
-    error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소되었습니다."),
+    error: aiErrorText("studio.aiError.client.requestCancelled", "요청이 취소됐어요."),
   });
   const inspected = await settle(() => io.inspect(lineArtSrc));
   if (opts.signal?.aborted) return cancelled();
   const placement = inspected ? planStudioFreeColorizePlacement(inspected.width, inspected.height) : null;
   if (!inspected || !placement) {
-    return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.imageReadFailed", "이미지를 읽지 못했습니다.") };
+    return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.imageReadFailed", "이미지를 읽지 못했어요.") };
   }
   // 요청 전에 거른다(하루 무료 장수를 쓰지 않는다).
   if (placement.width * placement.height > STUDIO_FREE_COLORIZE_MAX_PIXELS) {
@@ -382,7 +382,7 @@ export async function colorizeLineArtWithFreeImage(
   const reference = await settle(() => io.squareReference(lineArtSrc, placement, edge));
   if (opts.signal?.aborted) return cancelled();
   if (!reference) {
-    return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.imageReadFailed", "이미지를 읽지 못했습니다.") };
+    return { ok: false, code: "invalid_input", error: aiErrorText("studio.aiError.client.imageReadFailed", "이미지를 읽지 못했어요.") };
   }
   const englishInstruction = await freeImageEnglishPrompt(trimmed, opts.signal);
   if (opts.signal?.aborted) return cancelled();

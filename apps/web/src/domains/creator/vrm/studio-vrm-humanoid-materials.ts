@@ -125,7 +125,7 @@ export function materialForStudioVrmHairColor(
   const { r, g, b } = hexToRgb(color);
   const tint: Rgb = [linear(r), linear(g), linear(b)];
   const base = materials[STUDIO_VRM_HUMANOID_MATERIALS.hair];
-  if (!base?.mtoon) throw new Error("기본 헤어 MToon 머티리얼을 찾을 수 없습니다.");
+  if (!base?.mtoon) throw new Error("기본 헤어 MToon 머티리얼을 찾을 수 없어요.");
   materials.push({
     ...base, name, baseColorFactor: [...tint, 1],
     mtoon: { ...base.mtoon, shadeColorFactor: darken(tint, 0.72) },

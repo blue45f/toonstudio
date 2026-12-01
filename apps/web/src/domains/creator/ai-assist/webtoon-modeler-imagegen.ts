@@ -224,7 +224,7 @@ const LIGHTING_PROMPT_MAP: Readonly<Record<WebtoonLightingPreset, string>> = Obj
 
 export function createDefaultWebtoonModelerScene(): WebtoonModelerSceneSpec {
   return {
-    cutTitle: "1화 12컷 — 주인공 각성",
+    cutTitle: "1화 12컷: 주인공 각성",
     aspectRatio: "9:16",
     artStyle: "hunter-action",
     cameraShot: "low-angle-hero",

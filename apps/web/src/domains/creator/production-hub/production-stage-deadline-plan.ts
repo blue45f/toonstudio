@@ -252,24 +252,24 @@ export function buildStageDeadlinePlan(
 
   const warnings: string[] = [];
   if (releaseMs === null) {
-    warnings.push("게시 일정이 없어 단계별 권장 마감을 계산할 수 없습니다. 게시 캘린더에 예약을 먼저 잡아 주세요.");
+    warnings.push("게시 일정이 없어 단계별 권장 마감을 계산할 수 없어요. 게시 캘린더에 예약을 먼저 잡아 주세요.");
   } else if (bufferLevel === "exhausted" && nextStage) {
     warnings.push(
-      `'${nextStage.label}' 단계의 권장 마감이 ${Math.abs(nextStage.daysUntilRecommended ?? 0)}일 지났습니다. 게시일까지 남은 ${Math.max(0, daysUntilRelease ?? 0)}일 안에 필요 선행 기간 ${nextStage.daysBeforeRelease}일을 확보할 수 없어 버퍼가 없습니다.`,
+      `'${nextStage.label}' 단계의 권장 마감이 ${Math.abs(nextStage.daysUntilRecommended ?? 0)}일 지났어요. 게시일까지 남은 ${Math.max(0, daysUntilRelease ?? 0)}일 안에 필요 선행 기간 ${nextStage.daysBeforeRelease}일을 확보할 수 없어 버퍼가 없어요.`,
     );
   } else if (bufferLevel === "tight" && nextStage) {
     warnings.push(
-      `게시 버퍼가 ${bufferDays ?? 0}일뿐입니다. '${nextStage.label}' 권장 마감까지 ${nextStage.daysUntilRecommended ?? 0}일 남았으니 지연이 생기면 바로 게시일에 닿습니다.`,
+      `게시 버퍼가 ${bufferDays ?? 0}일뿐이에요. '${nextStage.label}' 권장 마감까지 ${nextStage.daysUntilRecommended ?? 0}일 남았으니 지연이 생기면 바로 게시일에 닿아요.`,
     );
   } else if (bufferLevel === "ready") {
-    warnings.push(`모든 제작 단계가 끝나 게시 버퍼 ${bufferDays ?? 0}일이 확보됐습니다.`);
+    warnings.push(`모든 제작 단계가 끝나 게시 버퍼 ${bufferDays ?? 0}일이 확보됐어요.`);
   }
   for (const stage of incomplete) {
     if (stage.driftDays !== null && stage.driftDays > 0) {
-      warnings.push(`'${stage.label}' 작업 마감이 권장 마감보다 ${stage.driftDays}일 늦게 잡혀 있습니다.`);
+      warnings.push(`'${stage.label}' 작업 마감이 권장 마감보다 ${stage.driftDays}일 늦게 잡혀 있어요.`);
     }
     if (!stage.taskExists) {
-      warnings.push(`'${stage.label}' 단계의 작업이 아직 등록되지 않았습니다.`);
+      warnings.push(`'${stage.label}' 단계의 작업이 아직 등록되지 않았어요.`);
     }
   }
 

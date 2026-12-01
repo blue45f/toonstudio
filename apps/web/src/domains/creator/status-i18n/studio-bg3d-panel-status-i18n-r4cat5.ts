@@ -23,7 +23,7 @@ import {
 } from "@/shared/lib/i18n";
 
 registerI18nLocaleEntries("ko", {
-  "studio.bg3dPanelStatusCat5.referenceRebuild.delivered": "기존 가져오기 경로로 전달했습니다. 안전 검사와 저장 결과는 모델 목록에서 확인하세요.",
+  "studio.bg3dPanelStatusCat5.referenceRebuild.delivered": "기존 가져오기 경로로 전달했어요. 안전 검사와 저장 결과는 모델 목록에서 확인하세요.",
 });
 
 registerI18nLocaleEntries("en", {

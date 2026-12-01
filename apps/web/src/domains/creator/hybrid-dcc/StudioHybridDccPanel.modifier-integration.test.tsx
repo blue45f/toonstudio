@@ -132,7 +132,7 @@ describe("StudioHybridDccPanel modifier inspector integration", () => {
     const inspector = screen.getByRole("region", { name: "비파괴 변형 스택" });
     const addLayout = kindSelect.parentElement?.parentElement;
     const applyButton = screen.getByRole("button", { name: "적용해 원본 메시로 확정" });
-    expect(screen.getByText(/적용하기 전에는 원본 메시를 바꾸지 않습니다/u)).toBeTruthy();
+    expect(screen.getByText(/적용하기 전에는 원본 메시를 바꾸지 않아요/u)).toBeTruthy();
     expect(screen.getByText("확정 전 원본 보존")).toBeTruthy();
     expect((applyButton as HTMLButtonElement).disabled).toBe(false);
     expect(applyButton.getAttribute("aria-describedby")).toBeTruthy();

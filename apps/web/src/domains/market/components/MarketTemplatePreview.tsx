@@ -89,7 +89,7 @@ export function MarketTemplatePreview({ template, className }: MarketTemplatePre
       </div>
 
       <p id="market-template-preview-note" className="border-t border-line bg-panel/30 px-4 py-2 text-[0.68rem] leading-relaxed text-fg-3">
-        템플릿 ID를 바탕으로 단순화한 참고 일러스트이며 실제 Studio 적용 결과와 다를 수 있습니다.
+        템플릿 ID를 바탕으로 단순화한 참고 일러스트이며 실제 Studio 적용 결과와 다를 수 있어요.
       </p>
     </div>
   );

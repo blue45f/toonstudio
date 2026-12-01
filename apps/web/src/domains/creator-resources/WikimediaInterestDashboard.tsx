@@ -29,7 +29,7 @@ function ChangeBadge({ changePct, halfDays }: { changePct: number | null; halfDa
     return (
       <div>
         <dt className="text-xs font-semibold text-fg-3">전반부 대비 후반부</dt>
-        <dd className="mt-1 text-sm font-semibold text-fg-2">{resourceStatusText("resources.status.wikimedia.previousPeriodEmpty", "비교할 이전 기간 기록이 없습니다")}</dd>
+        <dd className="mt-1 text-sm font-semibold text-fg-2">{resourceStatusText("resources.status.wikimedia.previousPeriodEmpty", "비교할 이전 기간 기록이 없어요")}</dd>
       </div>
     );
   }
@@ -62,7 +62,7 @@ export function WikimediaInterestDashboard({
   const summary = summarizeDailyViews(points);
   if (!summary) return null;
   const bars = buildTrendBars(points);
-  const trendLabel = `일별 조회수 추이: 총 ${formatViews(summary.total)}회, 일평균 ${formatViews(summary.average)}회, 가장 많이 본 날은 ${summary.peak.date} ${formatViews(summary.peak.views)}회입니다.`;
+  const trendLabel = `일별 조회수 추이: 총 ${formatViews(summary.total)}회, 일평균 ${formatViews(summary.average)}회, 가장 많이 본 날은 ${summary.peak.date} ${formatViews(summary.peak.views)}회예요.`;
   return (
     <article className="overflow-hidden rounded-2xl border border-line bg-panel" aria-label={`${item.title} 대시보드`}>
       <div className="space-y-6 p-5 sm:p-6">
@@ -118,7 +118,7 @@ export function WikimediaInterestDashboard({
         </dl>
 
         <p className="text-sm leading-6 text-fg-2">
-          백과 문서 조회 신호이며 독자 수·매출·작품 성공 가능성을 뜻하지 않습니다. 검색 관심 참고용으로만 사용하세요.
+          백과 문서 조회 신호이며 독자 수·매출·작품 성공 가능성을 뜻하지 않아요. 검색 관심 참고용으로만 사용하세요.
         </p>
 
         <div className="flex flex-wrap items-center gap-2">

@@ -67,9 +67,9 @@ export default function StudioCharacterCutRefreshRunner({ request, session, onCl
     const { signal } = controller;
     cancel.current = controller;
     const t = latest.current.bt;
-    const moved = t("페이지나 편집 권한이 바뀌어 갱신을 중단했습니다.", "The page or editing permission changed. Refresh stopped.");
-    const changed = t("캐릭터가 변경되었습니다. 최신 외형으로 다시 갱신하세요.", "The character changed. Restart the refresh to use the latest appearance.");
-    const noCapture = t("원본 컷을 다시 렌더링하지 못했습니다.", "Could not render this cut.");
+    const moved = t("페이지나 편집 권한이 바뀌어 갱신을 중단했어요.", "The page or editing permission changed. Refresh stopped.");
+    const changed = t("캐릭터가 변경됐어요. 최신 외형으로 다시 갱신하세요.", "The character changed. Restart the refresh to use the latest appearance.");
+    const noCapture = t("원본 컷을 다시 렌더링하지 못했어요.", "Could not render this cut.");
     const results = new Map<string, StudioVrmPoserInsertResult>();
     const failures: Summary["failures"] = [];
     let matching = 0;
@@ -87,7 +87,7 @@ export default function StudioCharacterCutRefreshRunner({ request, session, onCl
         };
         const abort = () => finish({ reason: noCapture });
         const timer = setTimeout(() => finish({
-          reason: t("이 컷의 3D 렌더 시간이 초과되었습니다.", "3D rendering timed out for this cut."),
+          reason: t("이 컷의 3D 렌더 시간이 초과됐어요.", "3D rendering timed out for this cut."),
         }), 75_000);
         signal.addEventListener("abort", abort, { once: true });
         setJob({
@@ -112,7 +112,7 @@ export default function StudioCharacterCutRefreshRunner({ request, session, onCl
       const document = await repository.load(request.documentId);
       if (signal.aborted) return;
       if (!writablePage(latest.current.session, request)) throw new Error(moved);
-      if (!document) throw new Error(t("이 기기에서 캐릭터 원본을 찾지 못했습니다.", "The source character is unavailable on this device."));
+      if (!document) throw new Error(t("이 기기에서 캐릭터 원본을 찾지 못했어요.", "The source character is unavailable on this device."));
       const plan = planStudioCharacterCutRefresh(request.page, request.documentId, document.revision);
       matching = plan.skipped + plan.targets.length;
       for (const [index, target] of plan.targets.entries()) {

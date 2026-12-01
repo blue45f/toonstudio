@@ -60,7 +60,7 @@ export function AuthorPage() {
   const authorApiPath = authorParam ? `/api/authors/${encodeURIComponent(decodedAuthor)}` : null;
   const apiState = useApiResource<AuthorResponse>(
     authorApiPath,
-    catalogStatusText("catalog.status.author.loadFailed", "작가 데이터를 불러오지 못했습니다."),
+    catalogStatusText("catalog.status.author.loadFailed", "작가 데이터를 불러오지 못했어요."),
   );
   const { data, loading, error, notFound, reload } = useLocalCatalogFallback(authorApiPath, apiState);
   const [workQuery, setWorkQuery] = useState("");
@@ -97,11 +97,11 @@ export function AuthorPage() {
     data
       ? `${author} 작가의 작품 ${works.length}편${genres.length ? ` · ${genres.slice(0, 3).join("·")}` : ""}`
       : null,
-    `${author} 작가의 작품과 장르별 활동을 한눈에 확인해 보세요.`,
+    `${author} 작가의 작품과 장르별 활동을 한곳에서 확인해 보세요.`,
   );
 
   useDocumentTitle(author || "작가");
-  useMetaDescription(data ? `${shareDescription} — 툰스튜디오에서 작가별로 모아 봅니다.` : null);
+  useMetaDescription(data ? `${shareDescription} — 툰스튜디오에서 작가별로 모아 봐요.` : null);
   usePageSocialMeta({
     canonicalPath: sharePath,
     title: `${author} 작가`,
@@ -266,12 +266,12 @@ export function AuthorPage() {
               ))}
             </div>
           ) : error ? (
-            <ErrorState title={translateCurrentStaticSourceText("domains.catalog.AuthorPage", "ko", "작가 데이터를 불러오지 못했습니다.")} message={error} onRetry={reload} />
+            <ErrorState title={translateCurrentStaticSourceText("domains.catalog.AuthorPage", "ko", "작가 데이터를 불러오지 못했어요.")} message={error} onRetry={reload} />
           ) : works.length === 0 ? (
             <ActionableEmptyState
               icon={PenLine}
-              title={translateCurrentStaticSourceText("domains.catalog.AuthorPage", "ko", "등록된 작품이 아직 없습니다")}
-              description={translateCurrentStaticSourceText("domains.catalog.AuthorPage", "ko", "이 작가의 공개 작품이 등록되면 여기에 표시됩니다. 다른 작가의 작품을 둘러보세요.")}
+              title={translateCurrentStaticSourceText("domains.catalog.AuthorPage", "ko", "등록된 작품이 아직 없어요")}
+              description={translateCurrentStaticSourceText("domains.catalog.AuthorPage", "ko", "이 작가의 공개 작품이 등록되면 여기에 표시돼요. 다른 작가의 작품을 둘러보세요.")}
               primary={{ href: "/authors", label: translateCurrentStaticSourceText("domains.catalog.AuthorPage", "ko", "다른 작가 둘러보기") }}
               secondary={{ href: "/explore", label: translateCurrentStaticSourceText("domains.catalog.AuthorPage", "ko", "작품 탐색하기") }}
               art="library"
@@ -283,7 +283,7 @@ export function AuthorPage() {
               className="rounded-2xl border border-dashed border-line bg-card/50 p-8 text-center"
             >
               <p className="text-sm font-semibold text-fg">
-                “{workQuery.trim()}” 조건에 맞는 참여작이 없습니다.
+                “{workQuery.trim()}” 조건에 맞는 참여작이 없어요.
               </p>
               <p className="mt-1 text-xs text-fg-3">
                 다른 키워드로 검색하거나 검색어를 초기화해 전체 참여작을 확인해 보세요.

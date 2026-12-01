@@ -646,14 +646,14 @@ export function evaluateMediBangCloudTeamPageLock(params: {
     return {
       canEdit: false,
       conflictDetected,
-      statusMessage: `${params.pageNumber}페이지는 팀원(${params.lockedByUserId})이 편집 잠금 중입니다.`,
+      statusMessage: `${params.pageNumber}페이지는 팀원(${params.lockedByUserId})이 편집 잠금 중이에요.`,
     };
   }
   if (conflictDetected) {
     return {
       canEdit: false,
       conflictDetected: true,
-      statusMessage: `클라우드 최신 버전(v${params.cloudRevision})이 존재합니다. 동기화 후 편집하세요.`,
+      statusMessage: `클라우드 최신 버전(v${params.cloudRevision})이 존재해요. 동기화 후 편집하세요.`,
     };
   }
   return {

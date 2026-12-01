@@ -133,7 +133,7 @@ export function StudioLiveFoleyFeelControls({
           onPushCue?.("F", bt("필기음", "Foley"), formatFoleyPresetShort(next.preset, bt));
         }}
         title={bt(
-          "종이 필기음 전환 (차분함 → 생생함 → 무음)",
+          "누를 때마다 종이 필기음이 차분함, 생생함, 무음 순서로 바뀌어요",
           "Cycle paper sound (Quiet → Vivid → Muted)",
         )}
       >
@@ -162,7 +162,7 @@ export function StudioLiveFoleyFeelControls({
           onPushCue?.("V", bt("펜촉 효과", "Nib feel"), formatNibVfxModeShort(next, bt));
         }}
         title={bt(
-          "펜촉 필기감 효과 전환 (은은함 → 생생함 → 꺼짐)",
+          "누를 때마다 펜촉 필기감이 은은함, 생생함, 꺼짐 순서로 바뀌어요",
           "Cycle nib tactile effect (Subtle → Vivid → Off)",
         )}
       >
@@ -183,7 +183,7 @@ export function StudioLiveFoleyFeelControls({
           onPushCue?.("T", bt("실물 질감", "Tactile relief"), formatTactileReliefShort(next, bt));
         }}
         title={bt(
-          "2.5D 실물 브러시 질감 셰이딩 전환 (입체 → 강조 → 꺼짐)",
+          "누를 때마다 2.5D 브러시 질감 셰이딩이 입체, 강조, 꺼짐 순서로 바뀌어요",
           "Cycle 2.5D physical brush relief shading (Sculpted → Vivid → Off)",
         )}
       >
@@ -231,7 +231,7 @@ export function StudioLiveFoleyFeelControls({
             blocked && blockedReason
               ? blockedReason
               : bt(
-                  "펜 필압 감도 전환 (표준 → 가볍게 → 강하게)",
+                  "누를 때마다 필압 감도가 표준, 가볍게, 강하게 순서로 바뀌어요",
                   "Cycle pen pressure feel (Standard → Soft → Firm)",
                 )
           }

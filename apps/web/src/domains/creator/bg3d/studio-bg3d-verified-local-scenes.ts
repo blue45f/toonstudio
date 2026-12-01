@@ -21,8 +21,8 @@ export interface StudioBg3dVerifiedLocalScene {
   readonly attributionText: string | null;
 }
 
-const TRIPO_API_RIGHTS_NOTE = "Tripo API로 생성한 모델입니다. 로컬 개발용으로 검토했으며 원본 파일의 재배포 권리는 미확인입니다.";
-const VARCO_RIGHTS_NOTE = "CC BY 4.0은 원안 이미지에 적용됩니다. 3D 개발 사본은 경량화했으며 파일 재배포 권리는 미확인입니다.";
+const TRIPO_API_RIGHTS_NOTE = "Tripo API로 생성한 모델이에요. 로컬 개발용으로 검토했으며 원본 파일의 재배포 권리는 미확인이에요.";
+const VARCO_RIGHTS_NOTE = "CC BY 4.0은 원안 이미지에 적용돼요. 3D 개발 사본은 경량화했으며 파일 재배포 권리는 미확인이에요.";
 
 /** 전체 모형이 보이는 검증 원고에서 카메라 위치와 주시점, 모델 배치를 옮겼다. */
 const bundledScenes: readonly StudioBg3dVerifiedLocalScene[] = [
@@ -101,7 +101,7 @@ const bundledScenes: readonly StudioBg3dVerifiedLocalScene[] = [
     cameraPosition: [1.2748518276825422, 2.470417149310795, 1.117787655224906],
     cameraTarget: [-0.19535975104438724, 1.5882902020746374, -1.0875297128654886],
     modelPosition: [0, 1.55, -1.2],
-    rightsNote: "Tripo Studio 유료 플랜에서 텍스트로 생성한 장식 소품입니다. 이용 범위는 연결한 파일의 권리 기록을 따릅니다.",
+    rightsNote: "Tripo Studio 유료 플랜에서 텍스트로 생성한 장식 소품이에요. 이용 범위는 연결한 파일의 권리 기록을 따라요.",
     attributionText: null,
   },
 ];

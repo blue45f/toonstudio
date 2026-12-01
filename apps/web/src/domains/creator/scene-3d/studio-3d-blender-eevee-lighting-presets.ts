@@ -10,7 +10,7 @@ export const BLENDER_FANTASY_LIGHTING_RIG_PRESETS: readonly BlenderFantasyLighti
       nameKo: "던전 보스전 심연 역광",
       categoryKo: "보스 레이드·암흑 던전",
       descriptionKo:
-        "차가운 8500K 청록 슬릿 주광과 1900K 용암 하부 필라이트, 강한 백림(Back-Rim)으로 거대 몬스터와 주인공의 실루엣을 극대화합니다.",
+        "차가운 8500K 청록 슬릿 주광과 1900K 용암 하부 필라이트, 강한 백림(Back-Rim)으로 거대 몬스터와 주인공의 실루엣을 또렷하게 살려요.",
       eeveeRaytraceEnabled: true,
       volumetricFogDensity: 0.08,
       volumetricAnisotropy: 0.65,
@@ -99,9 +99,9 @@ export const BLENDER_FANTASY_LIGHTING_RIG_PRESETS: readonly BlenderFantasyLighti
     {
       id: "holy-sword-awakening-halo",
       nameKo: "성검 각성 황금 후광",
-      categoryKo: "각성·성기사·신성 마법",
+      categoryKo: "각성, 성기사, 신성 마법",
       descriptionKo:
-        "신성한 마법 기둥(IES Pillar)과 5600K 천상 태양광, 황금빛 볼륨 프로브로 성검과 갑주의 금속 하이라이트를 만화적으로 강조합니다.",
+        "신성한 마법 기둥(IES Pillar)과 5600K 천상 태양광, 황금빛 볼륨 프로브로 성검과 갑주의 금속 하이라이트를 만화적으로 강조해요.",
       eeveeRaytraceEnabled: true,
       volumetricFogDensity: 0.05,
       volumetricAnisotropy: 0.75,
@@ -187,9 +187,9 @@ export const BLENDER_FANTASY_LIGHTING_RIG_PRESETS: readonly BlenderFantasyLighti
     {
       id: "magic-circle-arcane-upglow",
       nameKo: "고대 마법진 하부 발광",
-      categoryKo: "대마법사·소환진·룬 아티팩트",
+      categoryKo: "대마법사, 소환진, 룬 아티팩트",
       descriptionKo:
-        "바닥 마법진 디스크 에리어광과 자수정·시안 이중 마력 포인트광으로 대마법 영창 컷의 신비로운 상향 입체감을 연출합니다.",
+        "바닥 마법진 디스크 에리어광과 자수정·시안 이중 마력 포인트광으로 대마법 영창 컷의 신비로운 상향 입체감을 연출해요.",
       eeveeRaytraceEnabled: true,
       volumetricFogDensity: 0.07,
       volumetricAnisotropy: 0.55,
@@ -259,7 +259,7 @@ export const BLENDER_FANTASY_LIGHTING_RIG_PRESETS: readonly BlenderFantasyLighti
       nameKo: "황혼 성채 공성전",
       categoryKo: "대규모 전쟁·기사단 출정",
       descriptionKo:
-        "2400K 붉은 석양 태양광과 성벽 횃불 랜턴 배광(IES)을 결합해 대규모 군단과 성채 건축물의 웅장한 깊이감을 표현합니다.",
+        "2400K 붉은 석양 태양광과 성벽 횃불 랜턴 배광(IES)을 결합해 대규모 군단과 성채 건축물의 웅장한 깊이감을 표현해요.",
       eeveeRaytraceEnabled: true,
       volumetricFogDensity: 0.04,
       volumetricAnisotropy: 0.5,
@@ -345,9 +345,9 @@ export const BLENDER_FANTASY_LIGHTING_RIG_PRESETS: readonly BlenderFantasyLighti
     {
       id: "crimson-bloodmoon-eclipse",
       nameKo: "블러드문 마계 개기월식",
-      categoryKo: "다크 판타지·마왕성·처형신",
+      categoryKo: "다크 판타지, 마왕성, 처형신",
       descriptionKo:
-        "1800K 진홍빛 월광과 고딕 스테인드글라스 슬릿(IES) 조명으로 극단적인 흑백·적색 만화 콘트라스트를 생성합니다.",
+        "1800K 진홍빛 월광과 고딕 스테인드글라스 슬릿(IES) 조명으로 극단적인 흑백·적색 만화 콘트라스트를 생성해요.",
       eeveeRaytraceEnabled: true,
       volumetricFogDensity: 0.09,
       volumetricAnisotropy: 0.7,
@@ -419,7 +419,7 @@ export const BLENDER_FANTASY_LIGHTING_RIG_PRESETS: readonly BlenderFantasyLighti
       nameKo: "뤼미에르 황실 살롱·크리스탈 샹들리에",
       categoryKo: "로맨스 판타지·황궁 연회장",
       descriptionKo:
-        "블렌더 5.3 OpenPBR 크리스탈 분산을 살리는 3200K 샹들리에 링 배광(IES)과 7800K 아치 대창 채광, 5800K 다이아몬드 백림으로 로판 연회장의 화려한 입체감을 연출합니다.",
+        "블렌더 5.3 OpenPBR 크리스탈 분산을 살리는 3200K 샹들리에 링 배광(IES)과 7800K 아치 대창 채광, 5800K 다이아몬드 백림으로 로판 연회장의 화려한 입체감을 연출해요.",
       eeveeRaytraceEnabled: true,
       volumetricFogDensity: 0.045,
       volumetricAnisotropy: 0.72,

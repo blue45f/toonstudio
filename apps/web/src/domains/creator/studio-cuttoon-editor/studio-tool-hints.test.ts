@@ -27,12 +27,12 @@ describe("studio tool hints (rich hover copy)", () => {
     expect(studioToolHint("fill")).toMatchObject({
       title: "색 채우기 (페인트 버킷)",
     });
-    expect(studioToolHint("fill")?.description).toContain("한 번에 색칠");
+    expect(studioToolHint("fill")?.description).toContain("한 번에 칠해요");
     expect(studioToolHint("fill")?.tip).toContain("틈 닫기");
     expect(studioToolHint("eyedropper")?.title).toBe("색 가져오기 (스포이드)");
     expect(studioToolHint("filter")?.description).toContain("흐리게");
     expect(studioToolHint("lasso")?.description).toContain("고칠 부분의 둘레");
-    expect(studioToolHint("pixel-select")?.description).toContain("선택한 부분에만");
+    expect(studioToolHint("pixel-select")?.description).toContain("고른 부분에만");
   });
 
   it("infers purposeful visuals for dynamic rail tools", () => {

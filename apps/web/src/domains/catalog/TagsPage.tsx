@@ -32,7 +32,7 @@ export function TagsPage() {
   const b = useBilingual("domains.catalog.TagsPage");
   const apiState = useApiResource<TagsResponse>(
     "/api/tags",
-    catalogStatusText("catalog.status.tags.loadFailed", "태그를 불러오지 못했습니다."),
+    catalogStatusText("catalog.status.tags.loadFailed", "태그를 불러오지 못했어요."),
   );
   const { data, loading, error, reload } = useLocalCatalogFallback("/api/tags", apiState);
   const [params, setParams] = useSearchParams();
@@ -110,13 +110,13 @@ export function TagsPage() {
 
       <p className="mt-5 text-xs text-fg-3" role="status" aria-live="polite">
         {loading
-          ? catalogStatusText("catalog.status.tags.loading", "태그를 불러오는 중입니다.")
+          ? catalogStatusText("catalog.status.tags.loading", "태그를 불러오는 중이에요.")
           : `${filtered.length.toLocaleString("ko-KR")}개 태그 중 ${visible.length.toLocaleString("ko-KR")}개 표시`}
       </p>
 
       {error ? (
         <div className="mt-5">
-          <ErrorState title={catalogStatusText("catalog.status.tags.loadFailed", "태그를 불러오지 못했습니다.")} message={error} onRetry={reload} />
+          <ErrorState title={catalogStatusText("catalog.status.tags.loadFailed", "태그를 불러오지 못했어요.")} message={error} onRetry={reload} />
         </div>
       ) : loading ? (
         <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-label={catalogStatusText("catalog.status.tags.loadingAria", "태그 목록 불러오는 중")}>
@@ -154,8 +154,8 @@ export function TagsPage() {
           <Hash size={28} className="mx-auto text-accent" aria-hidden="true" />
           <h2 className="mt-3 font-display text-lg font-bold text-fg">
             {query
-              ? catalogStatusText("catalog.status.tags.searchEmpty", "일치하는 태그가 없습니다.")
-              : catalogStatusText("catalog.status.tags.empty", "등록된 태그가 없습니다.")}
+              ? catalogStatusText("catalog.status.tags.searchEmpty", "일치하는 태그가 없어요.")
+              : catalogStatusText("catalog.status.tags.empty", "등록된 태그가 없어요.")}
           </h2>
           <p className="mt-2 text-sm leading-6 text-fg-3">
             {query
@@ -204,7 +204,7 @@ export function TagsPage() {
         </div>
       ) : null}
       <SiteDisclosure title={b("태그 탐색 안내", "Tag browsing guide")} className="mt-5">
-        <p className="mb-4 text-sm leading-relaxed text-fg-2">{b("작품의 분위기와 소재를 검색하고, 인기순 또는 이름순으로 좁혀 보세요. 검색·정렬 조건은 주소에 남아 다시 열거나 공유할 수 있으며 태그는 한 번에 120개씩 표시합니다.", "Find themes and moods, then sort by popularity or name. Search and sort stay in the URL for sharing; 120 tags appear at a time.")}</p>
+        <p className="mb-4 text-sm leading-relaxed text-fg-2">{b("작품의 분위기와 소재를 검색하고, 인기순 또는 이름순으로 좁혀 보세요. 검색·정렬 조건은 주소에 남아 다시 열거나 공유할 수 있으며 태그는 한 번에 120개씩 표시해요.", "Find themes and moods, then sort by popularity or name. Search and sort stay in the URL for sharing; 120 tags appear at a time.")}</p>
         {sectionArtFailed ? (
           <div
             aria-hidden="true"

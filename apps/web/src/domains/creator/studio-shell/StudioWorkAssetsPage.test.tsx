@@ -108,7 +108,7 @@ describe("StudioWorkAssetsPage", () => {
       .toBe("/studio/work/work-1/canvas");
     expect(document.querySelector('[data-studio-route-exit="site"]')?.getAttribute("href"))
       .toBe("/showcase");
-    expect(await screen.findByRole("list", { name: "에셋 목록" })).toBeTruthy();
+    expect(await screen.findByRole("list", { name: "소재 목록" })).toBeTruthy();
   });
 
   it("renders saved library assets as tiles with their real thumbnails under 내 에셋", async () => {
@@ -116,7 +116,7 @@ describe("StudioWorkAssetsPage", () => {
     renderWorkPage();
 
     fireEvent.click(await screen.findByRole("button", { name: /내 에셋/u }));
-    const grid = await screen.findByRole("list", { name: "에셋 목록" });
+    const grid = await screen.findByRole("list", { name: "소재 목록" });
     const tile = within(grid).getByRole("link", { name: /주인공 기본 표정/u });
     expect(tile.getAttribute("href")).toBe("/studio/work/work-1/canvas");
     expect(within(grid).getAllByRole("link")).toHaveLength(1);
@@ -128,8 +128,8 @@ describe("StudioWorkAssetsPage", () => {
     renderWorkPage();
 
     fireEvent.click(await screen.findByRole("button", { name: /내 에셋/u }));
-    expect(await screen.findByRole("heading", { name: "아직 저장한 에셋이 없습니다" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "에셋 허브 열기" }).getAttribute("href"))
+    expect(await screen.findByRole("heading", { name: "아직 저장한 소재가 없어요" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "소재 허브 열기" }).getAttribute("href"))
       .toBe("/studio/assets");
   });
 
@@ -143,9 +143,9 @@ describe("StudioWorkAssetsPage", () => {
     }));
     renderWorkPage();
 
-    expect(await screen.findByRole("heading", { name: "내 에셋을 불러오지 못했습니다" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "내 소재를 불러오지 못했어요" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /다시 시도/u }));
-    expect(await screen.findByRole("list", { name: "에셋 목록" })).toBeTruthy();
+    expect(await screen.findByRole("list", { name: "소재 목록" })).toBeTruthy();
     expect(attempts).toBe(2);
   });
 
@@ -155,9 +155,9 @@ describe("StudioWorkAssetsPage", () => {
 
     const searchbox = await screen.findByRole("searchbox");
     fireEvent.change(searchbox, { target: { value: "zxqwv없는검색어" } });
-    expect(await screen.findByRole("heading", { name: "조건에 맞는 에셋이 없습니다" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "조건에 맞는 소재가 없어요" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "필터 초기화" }));
-    expect(await screen.findByRole("list", { name: "에셋 목록" })).toBeTruthy();
+    expect(await screen.findByRole("list", { name: "소재 목록" })).toBeTruthy();
   });
 
   it("labels remix scopes and targets the remix editor", async () => {
@@ -175,6 +175,6 @@ describe("StudioWorkAssetsPage", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toContain("리믹스 source-9");
     expect(document.querySelector('[data-studio-route-exit="editor"]')?.getAttribute("href"))
       .toBe("/studio/remix/source-9/canvas");
-    expect(await screen.findByRole("list", { name: "에셋 목록" })).toBeTruthy();
+    expect(await screen.findByRole("list", { name: "소재 목록" })).toBeTruthy();
   });
 });

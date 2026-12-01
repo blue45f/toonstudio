@@ -30,10 +30,10 @@ function AccessEntryLine({ entry }: { entry: MemberWorkAccessEntry }) {
       </Link>
       {entry.load === "failed" ? (
         <span className="text-sm text-warn">
-          {bt("작품 권한 확인 불가 — 이 작품의 권한 정보를 불러오지 못했습니다.", "Couldn't check this project's permissions.")}
+          {bt("작품 권한 확인 불가: 이 작품의 권한 정보를 불러오지 못했어요.", "Couldn't check this project's permissions.")}
         </span>
       ) : entry.projectRole === null ? (
-        <span className="text-sm text-fg-2">{bt("작품 권한 없음 — 이 작품은 열 수 없습니다.", "No project permission — can't open this project.")}</span>
+        <span className="text-sm text-fg-2">{bt("작품 권한 없음: 이 작품은 열 수 없어요.", "No project permission — can't open this project.")}</span>
       ) : (
         <span className="text-sm">
           <span className="rounded-full border border-line bg-raised px-2 py-0.5 text-xs font-bold">
@@ -112,7 +112,7 @@ export function MemberWorkAccessPanel({
         </h2>
         <p className="text-xs text-fg-3">
           {bt(
-            "팀 소속과 작품 권한은 별개입니다. 구성원 행을 펼치면 작품마다 어떤 역할로 접근 중인지 볼 수 있습니다.",
+            "팀 소속과 작품 권한은 별개예요. 구성원 행을 펼치면 작품마다 어떤 역할로 접근 중인지 볼 수 있어요.",
             "Team membership and project permission are separate. Expand a member to see their role on each project.",
           )}
         </p>
@@ -121,13 +121,13 @@ export function MemberWorkAccessPanel({
       {projects.length === 0 && (
         <p className="text-sm text-fg-2">
           {bt(
-            "연결된 작품이 없어 표시할 작품 접근 범위가 없습니다. 작품을 연결하면 구성원별 권한이 여기에 모입니다.",
+            "연결된 작품이 없어 표시할 작품 접근 범위가 없어요. 작품을 연결하면 구성원별 권한이 여기에 모여요.",
             "No linked projects yet, so there's no project access to show. Link a project and per-member permissions will gather here.",
           )}
         </p>
       )}
       {projects.length > 0 && loading && (
-        <p role="status">{bt("작품별 접근 범위를 불러오는 중입니다.", "Loading per-project access…")}</p>
+        <p role="status">{bt("작품별 접근 범위를 불러오는 중이에요.", "Loading per-project access…")}</p>
       )}
       {overview && projects.length > 0 && (
         <>
@@ -146,7 +146,7 @@ export function MemberWorkAccessPanel({
             <div role="alert" className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-line p-3 text-sm">
               <span>
                 {bt(
-                  `작품 ${overview.failedProjectCount}개의 권한 정보를 불러오지 못해 해당 작품은 '확인 불가'로 표시합니다.`,
+                  `작품 ${overview.failedProjectCount}개의 권한 정보를 불러오지 못해 해당 작품은 '확인 불가'로 표시해요.`,
                   `Couldn't load permissions for ${overview.failedProjectCount} project(s); they are shown as unchecked.`,
                 )}
               </span>
@@ -185,7 +185,7 @@ export function MemberWorkAccessPanel({
                       {bt("팀 소속", "Team membership")}:{" "}
                       {bt(workspaceRoleLabels[row.workspaceRole].ko, workspaceRoleLabels[row.workspaceRole].en)}
                       {bt(
-                        " — 팀 역할은 워크스페이스 서버가 강제하고, 이것만으로는 원고를 열 수 없습니다.",
+                        ": 팀 역할은 워크스페이스 서버가 강제하고, 이것만으로는 원고를 열 수 없어요.",
                         " — the team role is enforced by the workspace server and alone doesn't open manuscripts.",
                       )}
                     </p>

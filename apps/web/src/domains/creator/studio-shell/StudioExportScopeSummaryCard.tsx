@@ -82,7 +82,7 @@ export function StudioExportScopeSummaryCard({
           </h3>
           <p className="mt-0.5 text-xs text-fg-3">
             {bt(
-              "실제 원고 해상도·선택 순서와 플랫폼 권장 기준, 인코딩 전 용량 추정치를 섞지 않고 각각 보여 드립니다.",
+              "실제 원고 해상도·선택 순서와 플랫폼 권장 기준, 인코딩 전 용량 추정치를 섞지 않고 각각 보여 드려요.",
               "Actual manuscript resolution and selection order are separated from platform specs and file-size estimates.",
             )}
           </p>
@@ -227,7 +227,7 @@ export function StudioExportScopeSummaryCard({
                       className="mt-1 text-[0.68rem] text-fg-3"
                     >
                       {bt(
-                        "중복을 제외하고 원고 페이지 순서대로 정렬해 편집기 로컬 출력과 동일하게 저장합니다.",
+                        "중복을 제외하고 원고 페이지 순서대로 정렬해 편집기 로컬 출력과 동일하게 저장해요.",
                         "Duplicates are removed and pages are ordered in manuscript sequence to match editor output.",
                       )}
                     </p>
@@ -328,7 +328,7 @@ export function StudioExportScopeSummaryCard({
           </dl>
           <p className="mt-2.5 border-t border-line/70 pt-2 text-[0.68rem] leading-4 text-fg-3">
             {bt(
-              "위 용량은 인코딩 전 추정치이며, 실제 로컬 파일 바이트 크기는 편집기에서 저장을 마칠 때 확정됩니다.",
+              "위 용량은 인코딩 전 추정치이며, 실제 로컬 파일 바이트 크기는 편집기에서 저장을 마칠 때 확정돼요.",
               "File size above is a pre-encoding estimate; exact byte length is finalized when exported locally.",
             )}
           </p>

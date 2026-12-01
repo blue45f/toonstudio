@@ -73,7 +73,7 @@ export function StudioPinnedReviewPreview({ subject, onRevoked, annotation, note
             className="max-h-[70dvh] overflow-auto overscroll-contain focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">
             <StudioReviewImage preview={preview} label={bt(`검수 미리보기 ${preview.ordinal + 1}`, `Review preview ${preview.ordinal + 1}`)} />
           </div>
-          {annotation ? <p className="mt-2 text-sm text-fg-2">{bt("이 검수본은 페이지·컷 위치를 확인할 수 없어 전체 검수 의견으로 남깁니다.", "This snapshot has no verified page or cut mapping. Leave a note on the whole review.")}</p> : null}
+          {annotation ? <p className="mt-2 text-sm text-fg-2">{bt("이 검수본은 페이지·컷 위치를 확인할 수 없어 전체 검수 의견으로 남겨요.", "This snapshot has no verified page or cut mapping. Leave a note on the whole review.")}</p> : null}
         </div>)}
       {cursor ? <button type="button" className="min-h-11 px-3" disabled={annotation?.disabled} onClick={() => changePage(null)}>{bt("처음부터 보기", "Back to first previews")}</button> : null}
       {result.nextCursor ? <button type="button" className="min-h-11 px-3" disabled={annotation?.disabled} onClick={() => changePage(result.nextCursor)}>{bt("다음 미리보기", "Next previews")}</button> : null}
@@ -89,7 +89,7 @@ export function StudioPinnedReviewPreview({ subject, onRevoked, annotation, note
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-fg">
         <span className="min-w-0 [word-break:keep-all]">
           {bt(
-            "CRECO++ 웹툰 공정 비교·뷰어 핀 피드백·AI 음영·버전·활동 로그",
+            "CRECO++ 웹툰 공정 비교·뷰어 핀 피드백·AI 음영, 버전, 활동 로그",
             "CRECO++ Webtoon Stage Compare · Pin Feedback · AI Shading · Versions · Activity Log",
           )}
         </span>
@@ -100,7 +100,7 @@ export function StudioPinnedReviewPreview({ subject, onRevoked, annotation, note
             fallback={
               <div className="rounded-xl border border-line bg-card p-3 text-xs text-fg-2">
                 {bt(
-                  "CRECO++ 웹툰 협업 비교 뷰어와 무료 AI 음영 스튜디오를 불러오는 중입니다.",
+                  "CRECO++ 웹툰 협업 비교 뷰어와 무료 AI 음영 스튜디오를 불러오는 중이에요.",
                   "Loading CRECO++ collaboration compare viewer and free AI shading studio.",
                 )}
               </div>

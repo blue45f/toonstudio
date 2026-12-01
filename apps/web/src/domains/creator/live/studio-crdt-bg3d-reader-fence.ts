@@ -28,7 +28,7 @@ function registry(document: StudioCrdtDocument) { return asStudioCrdtDocumentHos
 export function studioCrdtBg3dBundleArtifactScope(document: StudioCrdtDocument, workId: string): "origin" | "work" {
   const hashes = [...registry(document).values()].map((raw) => {
     const value: unknown = JSON.parse(raw);
-    if (!value || typeof value !== "object" || !("manifestHash" in value) || typeof value.manifestHash !== "string") throw new Error("6패스 참조가 손상되었습니다.");
+    if (!value || typeof value !== "object" || !("manifestHash" in value) || typeof value.manifestHash !== "string") throw new Error("6패스 참조가 손상됐어요.");
     return value.manifestHash;
   });
   return hashes.length && studioBg3dSixPassWorkReceiptsCover(workId, hashes) ? "work" : "origin";
@@ -70,7 +70,7 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
   const requiresPreserved = meta.requiredReaderCapabilities?.includes(STUDIO_LEGACY_PIGMENT_PRESERVATION_CAPABILITY) === true;
   const assertPendingReaders = () => {
     const required = pendingReaderRequirements(host.doc);
-    if (!authoritative && !supportsStudioCrdtReaders(meta, required)) throw new Error("원고에 보존된 편집 정보를 지원하는 reader 동기화가 필요합니다.");
+    if (!authoritative && !supportsStudioCrdtReaders(meta, required)) throw new Error("원고에 보존된 편집 정보를 지원하는 reader 동기화가 필요해요.");
   };
   assertPendingReaders();
   const applyWithReaderRequirements = () => {
@@ -103,7 +103,7 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
   const assertPreservedReader = (candidate: Y.Doc) => {
     if ((requiresPreserved || hasStudioPreservedDrawReaderCrdt(candidate))
       && (!requiresPreserved || !authoritative && !supportsStudioCrdtReaders(meta, meta.requiredReaderCapabilities ?? []))) {
-      throw new Error("획의 보존된 편집 정보를 지원하는 reader 동기화가 필요합니다.");
+      throw new Error("획의 보존된 편집 정보를 지원하는 reader 동기화가 필요해요.");
     }
   };
   // 부모 key가 생략된 Yjs 증분과 아직 causal하게 풀리지 않은 기록도 최신 원본을 합친 뒤 판정한다.
@@ -121,9 +121,9 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
   const candidateFeature = registry(document).size > 0 || requiresStudioBg3dBundleReader(meta)
     || new TextDecoder().decode(bytes).includes(ROOT) || new TextDecoder().decode(bytes).includes("bg3dLtBundleReference");
   if (!candidateFeature) { applyWithReaderRequirements(); return null; }
-  if (!requiresStudioBg3dBundleReader(meta)) throw new Error("6패스 문서는 구 reader의 동기화와 변경을 받을 수 없습니다.");
+  if (!requiresStudioBg3dBundleReader(meta)) throw new Error("6패스 문서는 구 reader의 동기화와 변경을 받을 수 없어요.");
   const scope = meta.artifactScope ?? (authoritative ? "work" : null);
-  if (!scope || (scope === "origin" && authoritative)) throw new Error("6패스 본문의 기기·작품 권위 범위를 확인하지 못했습니다.");
+  if (!scope || (scope === "origin" && authoritative)) throw new Error("6패스 본문의 기기·작품 권위 범위를 확인하지 못했어요.");
   return (async () => {
     const [{ StudioCrdtDocument: Candidate }, { hydrateStudioBg3dSixPassFrontier }] = await Promise.all([
       import("./studio-crdt-document"), import("../scene3d/bg3d-six-pass/studio-bg3d-six-pass-bundle-hydration"),
@@ -143,7 +143,7 @@ export function applyStudioCrdtBg3dReaderUpdate(document: StudioCrdtDocument, by
             shadow.applyUpdate(bytes);
             assertPreservedReader(asStudioCrdtDocumentHost(shadow).doc);
             const retained = registry(shadow);
-            for (const [key, value] of immutable) if (retained.get(key) !== value) throw new Error("봉인된 6패스 revision을 지우거나 교체할 수 없습니다.");
+            for (const [key, value] of immutable) if (retained.get(key) !== value) throw new Error("봉인된 6패스 revision을 지우거나 교체할 수 없어요.");
             await hydrateStudioBg3dSixPassFrontier({ pages: shadow.getPages(true), sceneElements: shadow.getSceneElements({ includeDeleted: true }),
               strokes: shadow.getStrokes({ includeDeleted: true }), layerGroups: shadow.getLayerGroups({ includeDeleted: true }) }, scope === "work" ? workId : null);
           } catch (error) {

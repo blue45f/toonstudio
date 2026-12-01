@@ -214,7 +214,7 @@ export function StudioReviewSpatialAnnotation({ mapping, sha256, expiresAt, cont
         </label>)}</div>
       </> : null}
       {mode === "pen" ? <>
-        <p className="text-sm text-fg-2">{bt("원고 위를 펜으로 직접 그려 주세요. 그린 획들은 바운딩 영역과 함께 의견에 첨부됩니다.", "Draw directly on the page with the pen. The strokes are attached to the note with their bounding region.")}</p>
+        <p className="text-sm text-fg-2">{bt("원고 위를 펜으로 직접 그려 주세요. 그린 획들은 바운딩 영역과 함께 의견에 첨부돼요.", "Draw directly on the page with the pen. The strokes are attached to the note with their bounding region.")}</p>
         <div className="flex flex-wrap items-center gap-2" role="radiogroup" aria-label={bt("펜 색", "Pen color")}>
           {STUDIO_REVIEW_PEN_COLORS.map((entry) => <label key={entry.id} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line px-3 text-sm">
             <input type="radio" name={`${id}-pen-color`} value={entry.value} checked={penColor === entry.value}

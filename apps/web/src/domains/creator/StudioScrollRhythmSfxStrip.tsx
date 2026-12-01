@@ -35,7 +35,7 @@ export function StudioScrollRhythmSfxStrip({
         <p className="text-[11px] text-fg-3">
           {analysis.totalSfxCount > 0
             ? `효과음 ${analysis.totalSfxCount}개 · 화면당 밀집 페이지 ${analysis.sfxDensePageCount}곳 · 가장 긴 효과음 없는 구간 ${analysis.longestSfxGapScreens.toFixed(1)}화면`
-            : r3c07StatusText("studio.panelStatus.r3c07.scrollRhythmSfx.sfxEmpty", "이 회차에는 효과음이 없습니다.")}
+            : r3c07StatusText("studio.panelStatus.r3c07.scrollRhythmSfx.sfxEmpty", "이 회차에는 효과음이 없어요.")}
         </p>
       </div>
 

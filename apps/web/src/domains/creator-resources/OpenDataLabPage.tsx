@@ -129,7 +129,7 @@ export function OpenDataLabPage() {
         <p className="max-w-2xl text-base leading-7 text-white/85">
           {tx("국내외 공식 Open API를 장면·고증·대사·생물·음악·역사 자료로 검색하고, 출처와 이용 범위를 보존한 채 하나의 제작 보드에 저장하세요.")}
         </p>
-        <p className="text-sm text-white/70">{tx("공식 제공처만 사용합니다. 가입·키 없이 바로 검색하거나, 무료 서버 키로 연결하세요.")}</p>
+        <p className="text-sm text-white/70">{tx("공식 제공처만 사용해요. 가입·키 없이 바로 검색하거나, 무료 서버 키로 연결하세요.")}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
           {stats.map((stat) => (
             <span
@@ -169,8 +169,8 @@ export function OpenDataLabPage() {
           title={tx("레퍼런스 확인 일러스트")}
         />
         <div>
-          <h2 className="text-xl font-bold">{tx("검색 결과를 바로 완성 에셋으로 오해하지 않습니다")}</h2>
-          <p className="mt-3 text-sm leading-7 text-fg-2">{tx("Studio 직접 가져오기는 CC0가 확인된 ambientCG에만 허용합니다. NASA·V&A는 안전한 미리보기를 레퍼런스 전용으로 표시하고, 나머지 제공처는 메타데이터와 원문 링크만 저장합니다. 이미지·본문·음원·가사의 권리는 원 레코드에서 다시 확인합니다.")}</p>
+          <h2 className="text-xl font-bold">{tx("검색 결과를 바로 완성 소재로 오해하지 않아요")}</h2>
+          <p className="mt-3 text-sm leading-7 text-fg-2">{tx("Studio 직접 가져오기는 CC0가 확인된 ambientCG에만 허용해요. NASA·V&A는 안전한 미리보기를 레퍼런스 전용으로 표시하고, 나머지 제공처는 메타데이터와 원문 링크만 저장해요. 이미지·본문·음원·가사의 권리는 원 레코드에서 다시 확인해요.")}</p>
         </div>
       </div>
     </section>
@@ -187,7 +187,7 @@ export function OpenDataLabPage() {
       <h2 id="open-data-providers-title" className="sr-only">{tx("공개 데이터 제공처")}</h2>
       {filteredProviders.length === 0 ? (
         <div className="rounded-2xl border border-line bg-panel p-6 text-sm text-fg-2">
-          <p className="font-bold text-fg">{tx("조건에 맞는 공개 데이터 제공처가 없습니다.")}</p>
+          <p className="font-bold text-fg">{tx("조건에 맞는 공개 데이터 제공처가 없어요.")}</p>
           <button
             type="button"
             onClick={() => updateFilterParams("all", "")}

@@ -23,7 +23,7 @@ export const PLATFORM_OPS_WAVE4_CI_CARDS: readonly EngineeringAtlasEntry[] = [
         "Running every heavy E2E and DB workflow on tiny edits wastes runner minutes, yet naive path skipping stalls branch protection if required status checks are omitted.",
       ),
       t(
-        "ci-smart-shard-scheduler.ts 의 propagateImpactedPackages 는 변경 파일에서 출발해 모노레포 역방향 패키지 의존성을 전파하되, MANDATORY_RELEASE_GATES(core, verify)는 어떤 변경에서도 무조건 실행 집합에 고정(mandatoryGatesPreserved: true)하고 영향 없는 선택형 중량 워크플로만 건너뜁니다.",
+        "ci-smart-shard-scheduler.ts의 propagateImpactedPackages는 변경 파일에서 출발해 모노레포 역방향 패키지 의존성을 전파하되, MANDATORY_RELEASE_GATES(core, verify)는 어떤 변경에서도 무조건 실행 집합에 고정(mandatoryGatesPreserved: true)하고 영향 없는 선택형 중량 워크플로만 건너뜁니다.",
         "propagateImpactedPackages walks reverse workspace dependencies from changed files while unconditionally pinning MANDATORY_RELEASE_GATES (core, verify) so required checks never hang.",
       ),
       t(
@@ -42,11 +42,11 @@ export const PLATFORM_OPS_WAVE4_CI_CARDS: readonly EngineeringAtlasEntry[] = [
       kind: "sequence",
       title: t("역방향 의존성 경로 필터 · 필수 게이트 보존 · LPT 샤드 배치", "Reverse-dep path filter, mandatory gate lock & LPT shard balance"),
       caption: t(
-        "변경 파일의 역방향 영향 범위를 계산하되 core·verify 는 항상 잠그고, 선택된 스위트를 긴 순서부터 빈 샤드에 채웁니다.",
+        "변경 파일의 역방향 영향 범위를 계산하되 core·verify는 항상 잠그고, 선택된 스위트를 긴 순서부터 빈 샤드에 채웁니다.",
         "Computes reverse impact from git diff, locks core+verify, and packs suites longest-first across runner shards.",
       ),
       alt: t(
-        "PR 변경 파일 목록이 역방향 의존성 분석기로 들어가 영향 패키지를 구하고, 워크플로 필터가 core 와 verify 필수 게이트를 고정한 채 무관한 중량 잡만 제외한 뒤, LPT 스케줄러가 샤드별 실행 시간을 고르게 맞춥니다.",
+        "PR 변경 파일 목록이 역방향 의존성 분석기로 들어가 영향 패키지를 구하고, 워크플로 필터가 core와 verify 필수 게이트를 고정한 채 무관한 중량 잡만 제외한 뒤, LPT 스케줄러가 샤드별 실행 시간을 고르게 맞춥니다.",
         "PR changed files enter the reverse-dependency analyzer; the workflow filter pins core and verify while skipping unrelated heavy jobs, and the LPT balancer equalizes shard durations.",
       ),
       actors: [
@@ -125,9 +125,9 @@ export const PLATFORM_OPS_WAVE4_CI_CARDS: readonly EngineeringAtlasEntry[] = [
       ),
       questions: [
         {
-          question: t("알 수 없는 루트 설정 파일이 바뀌면 실수로 테스트를 건너뛰지 않나요?", "Could an unfamiliar root config change accidentally skip tests?"),
+          question: t("알 수 없는 루트 설정 파일이 바뀌면 실수로 테스트를 건너뛰지 않습니까?", "Could an unfamiliar root config change accidentally skip tests?"),
           answer: t(
-            "classifyChangedFileNode 는 미분류 루트 파일이나 빈 목록이 들어오면 fail-closed 로 전체 워크스페이스 영향(scripts/ci-root)으로 격상해 모든 스위트를 실행합니다.",
+            "classifyChangedFileNode는 미분류 루트 파일이나 빈 목록이 들어오면 fail-closed로 전체 워크스페이스 영향(scripts/ci-root)으로 격상해 모든 스위트를 실행합니다.",
             "classifyChangedFileNode fails closed by escalating unknown root files to full workspace impact.",
           ),
         },

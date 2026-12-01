@@ -84,7 +84,7 @@ const STAGE_RESOURCE_RECOMMENDATIONS: readonly StageResourceRecommendation[] = [
     id: "planning",
     labelKo: "기획·취재",
     labelEn: "Planning & Research",
-    summaryKo: "세계관·시대 고증 자료와 판본·공공 데이터를 모으고 작품 기획서를 다듬는 단계입니다.",
+    summaryKo: "세계관·시대 고증 자료와 판본·공공 데이터를 모으고 작품 기획서를 다듬는 단계예요.",
     summaryEn: "Gather historical/worldbuilding sources, editions, and public datasets to refine your story plan.",
     links: [
       { titleKo: "시대·복식·건축 고증 자료실", titleEn: "Historical & Costume Archive", badgeKo: "고증 DB", badgeEn: "Reference DB", href: "/research/assets" },
@@ -96,7 +96,7 @@ const STAGE_RESOURCE_RECOMMENDATIONS: readonly StageResourceRecommendation[] = [
     id: "storyboard",
     labelKo: "콘티·구도",
     labelEn: "Storyboard & Framing",
-    summaryKo: "세로 스크롤 시선 유도와 컷 분할, 캐릭터 앵글·포즈 구도를 빠르게 잡는 단계입니다.",
+    summaryKo: "세로 스크롤 시선 유도와 컷 분할, 캐릭터 앵글·포즈 구도를 빠르게 잡는 단계예요.",
     summaryEn: "Establish vertical scroll pacing, panel splits, and camera/character framing.",
     links: [
       { titleKo: "에피소드 콘티 플래너", titleEn: "Episode Storyboard", badgeKo: "Studio 도구", badgeEn: "Studio Tool", href: "/studio/episode" },
@@ -108,7 +108,7 @@ const STAGE_RESOURCE_RECOMMENDATIONS: readonly StageResourceRecommendation[] = [
     id: "lineart",
     labelKo: "선화·브러시",
     labelEn: "Line Art & Brushes",
-    summaryKo: "필압 G펜·먹선 브러시를 고르고 손떨림 보정과 벡터 선화로 펜선을 완성하는 단계입니다.",
+    summaryKo: "필압 G펜·먹선 브러시를 고르고 손떨림 보정과 벡터 선화로 펜선을 완성하는 단계예요.",
     summaryEn: "Select G-pen/ink brushes and finish crisp line art with stabilization and vector strokes.",
     links: [
       { titleKo: "웹툰 원고 작화 캔버스", titleEn: "Manuscript Canvas", badgeKo: "Studio 캔버스", badgeEn: "Studio Canvas", href: "/studio" },
@@ -120,7 +120,7 @@ const STAGE_RESOURCE_RECOMMENDATIONS: readonly StageResourceRecommendation[] = [
     id: "bg3d",
     labelKo: "3D·배경",
     labelEn: "3D & Backgrounds",
-    summaryKo: "CC0 3D 모델·HDRI 조명과 배경 세트를 배치하고 은선(Line Extraction)으로 컷 배경을 추출합니다.",
+    summaryKo: "CC0 3D 모델·HDRI 조명과 배경 세트를 배치하고 은선(Line Extraction)으로 컷 배경을 추출해요.",
     summaryEn: "Place CC0 3D models, HDRI lighting, and stage sets, then extract line-art backgrounds.",
     links: [
       { titleKo: "CC0 3D 모델·HDRI 탐색", titleEn: "CC0 3D & HDRI", badgeKo: "무료 3D DB", badgeEn: "Free 3D DB", href: "/research/3d-assets" },
@@ -132,7 +132,7 @@ const STAGE_RESOURCE_RECOMMENDATIONS: readonly StageResourceRecommendation[] = [
     id: "coloring",
     labelKo: "채색·후보정",
     labelEn: "Coloring & Retouch",
-    summaryKo: "밑색 채우기와 클리핑 음영, 시간대별 조명 팔레트·분위기 필터로 작화 밀도를 높입니다.",
+    summaryKo: "밑색 채우기와 클리핑 음영, 시간대별 조명 팔레트·분위기 필터로 작화 밀도를 높여요.",
     summaryEn: "Apply flat fills, clipping shadows, time-of-day palettes, and atmosphere LUT filters.",
     links: [
       { titleKo: "배색·조명 팔레트 소재", titleEn: "Color & Lighting Palettes", badgeKo: "마켓 팔레트", badgeEn: "Palettes", href: "/market/browse?kind=palette" },
@@ -144,7 +144,7 @@ const STAGE_RESOURCE_RECOMMENDATIONS: readonly StageResourceRecommendation[] = [
     id: "lettering",
     labelKo: "식자·편집",
     labelEn: "Lettering & Editing",
-    summaryKo: "상업용 무료 한글 폰트와 대사 말풍선·효과음을 얹고 플랫폼 규격으로 검수·발행합니다.",
+    summaryKo: "상업용 무료 한글 폰트와 대사 말풍선·효과음을 얹고 플랫폼 규격으로 검수·발행해요.",
     summaryEn: "Add commercial-free Korean fonts, dialogue balloons, and SFX, then run preflight checks.",
     links: [
       { titleKo: "상업 이용 가능 폰트·레터링", titleEn: "Commercial-Free Fonts", badgeKo: "폰트 DB", badgeEn: "Font DB", href: "/research/fonts" },
@@ -259,13 +259,13 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
       const expectedRaw = mode === "replace" ? readSnapshot() : undefined;
       const question = mode === "merge"
         ? tx("현재 자료와 작성한 기획서는 유지하고, 백업의 새 자료·빈 기획 항목·체크 항목을 합칠까요?")
-        : tx("현재 창작 보드·기획서·체크리스트를 모두 이 백업으로 대체할까요? 먼저 현재 보드를 백업하는 것을 권장합니다.");
+        : tx("현재 창작 보드·기획서·체크리스트를 모두 이 백업으로 대체할까요? 먼저 현재 보드를 백업하는 것을 권장해요.");
       if (!window.confirm(question)) return;
       if (await restore(raw, mode, expectedRaw)) {
-        setImportNotice(tx(mode === "merge" ? "현재 작업을 유지하고 백업을 합쳤습니다." : "백업으로 보드를 대체했습니다."));
+        setImportNotice(tx(mode === "merge" ? "현재 작업을 유지하고 백업을 합쳤어요." : "백업으로 보드를 대체했어요."));
       }
     } catch (cause) {
-      setImportNotice(cause instanceof Error ? cause.message : tx("백업을 읽지 못했습니다."));
+      setImportNotice(cause instanceof Error ? cause.message : tx("백업을 읽지 못했어요."));
     } finally {
       setRestoring(false);
     }
@@ -294,7 +294,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
         <div>
           <h2 id="research-workspace-title" className="text-xl font-semibold sm:text-2xl">{bt("내 리서치 작업공간", "My research workspace")}</h2>
         </div>
-        <p className="text-sm text-fg-2">{bt("자동 평점이 아니라 다음 행동을 고르기 위한 사실 요약입니다.", "A factual summary to pick your next step, not an automatic score.")}</p>
+        <p className="text-sm text-fg-2">{bt("자동 평점이 아니라 다음 행동을 고르기 위한 사실 요약이에요.", "A factual summary to pick your next step, not an automatic score.")}</p>
       </header>
       <SiteSectionTabs tabs={deskTabs} value={activeTab} onChange={selectTab} label={bt("리서치 데스크 작업 영역", "Research desk workspace")} idPrefix={TAB_PREFIX} className="research-desk-tabs" />
       {briefIsEmpty && <details className="group border-b border-line pb-1" open={guideOpen} onToggle={(event: SyntheticEvent<HTMLDetailsElement>) => setGuideOpen(event.currentTarget.open)}>
@@ -335,7 +335,7 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
           {bt("자료를 저장하거나 리서치 초점·기획을 적으면 저장 자료·기획·마감 현황이 여기에 쌓여요.", "Save a source or write a focus or plan and your progress will build up here.")}
         </p> : <>
           <section id="workspace-overview" className="scroll-mt-24" aria-labelledby="workspace-overview-title">
-            <h3 id="workspace-overview-title" className="sr-only">{tx("한눈에 보는 리서치 상태")}</h3>
+            <h3 id="workspace-overview-title" className="sr-only">{tx("리서치 상태 요약")}</h3>
             <dl className="grid grid-cols-2 gap-3 xl:grid-cols-4">
               <div className="rounded-xl border border-line bg-panel p-4"><dt className="text-sm text-fg-2">{tx("저장한 자료")}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{summary.savedCount}<span className="ml-1 text-sm font-medium text-fg-2">{tx("개")}</span></dd></div>
               <div className="rounded-xl border border-line bg-panel p-4"><dt className="text-sm text-fg-2">{tx("자료 제공처")}</dt><dd className="mt-1 text-2xl font-semibold tabular-nums">{summary.providerCount}<span className="ml-1 text-sm font-medium text-fg-2">{tx("곳")}</span></dd></div>
@@ -378,13 +378,13 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
               </dl>
               <div className="flex flex-wrap gap-2" aria-label={tx("저장 자료 제공처 분포")}>
                 {summary.providerBreakdown.map((entry) => <span key={entry.provider} className="rounded-md border border-line bg-panel px-2.5 py-1 text-xs tabular-nums">{formatI18nTemplate(tx("{v0} · {v1}"), { v0: entry.label, v1: entry.count })}</span>)}
-                {!summary.providerBreakdown.length && <span className="text-sm text-fg-2">{tx("저장 자료가 생기면 제공처 분포가 표시됩니다.")}</span>}
+                {!summary.providerBreakdown.length && <span className="text-sm text-fg-2">{tx("저장 자료가 생기면 제공처 분포가 표시돼요.")}</span>}
               </div>
-              <p className="text-xs leading-5 text-fg-2">{tx("지원공고는 7일, 도서·미술 메타데이터는 제공처별 90~180일을 기준으로 재확인을 권장합니다. 이는 원문 변경 가능성을 알리는 작업 기준입니다.")}</p>
+              <p className="text-xs leading-5 text-fg-2">{tx("지원공고는 7일, 도서·미술 메타데이터는 제공처별 90~180일을 기준으로 재확인을 권장해요. 이는 원문 변경 가능성을 알리는 작업 기준이에요.")}</p>
             </section>
             <details className="border-t border-line pt-3" onToggle={(event: SyntheticEvent<HTMLDetailsElement>) => setProviderStatusOpen(event.currentTarget.open)}>
               <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{tx("데이터 제공처 연결 상태와 한계 확인")}</summary>
-              <p className="mt-2 text-sm leading-6 text-fg-2">{tx("검색 전에 인증키 설정 여부를 확인할 수 있습니다. 실제 연결 성공·이용권한·잔여 쿼터는 각 검색 결과와 원문에서 판단해야 합니다.")}</p>
+              <p className="mt-2 text-sm leading-6 text-fg-2">{tx("검색 전에 인증키 설정 여부를 확인할 수 있어요. 실제 연결 성공·이용권한·잔여 쿼터는 각 검색 결과와 원문에서 판단해야 해요.")}</p>
               {providerStatusOpen && <div className="mt-4"><ProviderStatus /></div>}
             </details>
           </div>
@@ -436,12 +436,12 @@ export function CreatorHubPage({ refineMaterialSentence }: CreatorHubPageProps =
           <details className="rounded-xl border border-line bg-panel p-4">
             <summary className="cursor-pointer text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{tx("백업 가져오기 · 합치기 또는 완전 대체")}</summary>
             <div className="mt-4 space-y-4 border-t border-line pt-4">
-              <p className="text-sm leading-6 text-fg-2">{tx("기본값은 현재 자료와 작성한 기획을 유지하는 안전한 합치기입니다. 완전 대체는 확인 후에만 실행됩니다.")}</p>
+              <p className="text-sm leading-6 text-fg-2">{tx("기본값은 현재 자료와 작성한 기획을 유지하는 안전한 합치기예요. 완전 대체는 확인 후에만 실행돼요.")}</p>
               <label htmlFor="creator-board-replace" className="flex min-h-11 items-center gap-3 text-sm">
                 <input id="creator-board-replace" type="checkbox" disabled={!ready || !writable || restoring || saving} className="size-5" checked={restoreMode === "replace"} onChange={(event: ChangeEvent<HTMLInputElement>) => setRestoreMode(event.target.checked ? "replace" : "merge")} />
                 {tx("현재 보드를 유지하지 않고 백업으로 완전히 대체")}
               </label>
-              <label htmlFor="creator-board-import" className="block text-sm font-medium">{restoreMode === "merge" ? tx("백업 합치기 · 현재 자료와 작성한 기획서 유지") : tx("백업 대체 · 현재 작업이 변경됩니다")}
+              <label htmlFor="creator-board-import" className="block text-sm font-medium">{restoreMode === "merge" ? tx("백업 합치기 · 현재 자료와 작성한 기획서 유지") : tx("백업 대체 · 현재 작업이 변경돼요")}
                 <input id="creator-board-import" className="mt-2 block max-w-full text-sm" type="file" disabled={!ready || !writable || restoring || saving} accept="application/json,.json" onChange={(event: ChangeEvent<HTMLInputElement>) => {
                   void importBackup(event.target.files?.[0]);
                   event.target.value = "";

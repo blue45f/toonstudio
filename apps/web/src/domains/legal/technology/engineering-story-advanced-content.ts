@@ -55,9 +55,9 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
     ],
     reuseSteps: [
       { ko: "로그인 성공보다 먼저 provider subject, 제품 user ID와 session ID의 소유권을 구분합니다.", en: "Separate ownership of provider subject, product user ID and session ID before implementing the happy path." },
-      { ko: "공급자별 redirect, scope, state·PKCE·nonce와 callback 중복 처리 규칙을 표로 고정합니다.", en: "Freeze provider redirects, scopes, state, PKCE, nonce and duplicate-callback rules in one matrix." },
+      { ko: "공급자별 redirect, scope, state, PKCE, nonce와 callback 중복 처리 규칙을 표로 고정합니다.", en: "Freeze provider redirects, scopes, state, PKCE, nonce and duplicate-callback rules in one matrix." },
       { ko: "검증 이메일 자동 병합, 명시적 재인증 연결, unlink와 마지막 로그인 수단 제거를 각각 테스트합니다.", en: "Test verified-email merging, explicit reauthenticated linking, unlinking and removal of the final login method separately." },
-      { ko: "운영 secret은 브라우저·문서·VITE 환경변수와 분리하고 회전·철회 runbook을 둡니다.", en: "Keep operating secrets out of browser bundles, documents and VITE variables, with rotation and revocation runbooks." },
+      { ko: "운영 secret은 브라우저, 문서, VITE 환경변수와 분리하고 회전·철회 runbook을 둡니다.", en: "Keep operating secrets out of browser bundles, documents and VITE variables, with rotation and revocation runbooks." },
     ],
   },
   {
@@ -66,7 +66,7 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
     status: "live",
     eyebrow: "27 · SHARE & DISTRIBUTION",
     title: {
-      ko: "공유는 버튼 하나가 아니라 유입·미리보기·개인정보 계약입니다",
+      ko: "공유는 버튼 하나가 아니라 유입, 미리보기, 개인정보 계약입니다",
       en: "Sharing is an acquisition, preview and privacy contract—not one button",
     },
     thesis: {
@@ -74,11 +74,11 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       en: "Native sharing, channel URLs, copy, QR and Open Graph derive from one share payload while each channel fails independently.",
     },
     problem: {
-      ko: "플랫폼별 URL을 화면마다 직접 만들면 canonical URL·UTM·제목·표지 정보가 어긋나고, 모바일 취소를 오류로 표시하거나 analytics에 민감한 전체 URL을 보내기 쉽습니다.",
+      ko: "플랫폼별 URL을 화면마다 직접 만들면 canonical URL, UTM, 제목, 표지 정보가 어긋나고, 모바일 취소를 오류로 표시하거나 analytics에 민감한 전체 URL을 보내기 쉽습니다.",
       en: "Hand-building platform URLs in each screen drifts canonical URL, UTM, title and cover data, while mobile cancellation may look like an error and analytics may leak sensitive full URLs.",
     },
     decision: {
-      ko: "정규화된 share payload(title·url·text·imageUrl·buttonLabel)와 capability detection을 두고 Web Share API를 우선 사용합니다. 카카오 SDK는 필요할 때 SRI로 로드하고 나머지는 공식 share URL·Clipboard·QR fallback으로 분리하며, 채널은 13종(native·kakao·naver·line·x·facebook·linkedin·instagram·tiktok·telegram·email·copy·qr)입니다.",
+      ko: "정규화된 share payload(title, url, text, imageUrl, buttonLabel)와 capability detection을 두고 Web Share API를 우선 사용합니다. 카카오 SDK는 필요할 때 SRI로 로드하고 나머지는 공식 share URL, Clipboard, QR fallback으로 분리하며, 채널은 13종(native, kakao, naver, line, x, facebook, linkedin, instagram, tiktok, telegram, email, copy, qr)입니다.",
       en: "A normalized share payload (title, url, text, imageUrl, buttonLabel) and capability detection prefer the Web Share API. The Kakao SDK is lazily loaded with SRI, while official share URLs, Clipboard and QR remain independent fallbacks, across 13 channels (native, kakao, naver, line, x, facebook, linkedin, instagram, tiktok, telegram, email, copy, qr).",
     },
     userValue: {
@@ -97,9 +97,9 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       evidence("document", "docs/social-sharing.md", "공유 채널·보안·배포 점검", "Share channels, security and release checks"),
     ],
     reuseSteps: [
-      { ko: "화면별 문자열 대신 canonical URL, title, text, image를 가진 payload 하나를 정의합니다(ToonStudio의 SharePayload는 title·url·text·imageUrl·buttonLabel 다섯 필드).", en: "Define one payload containing canonical URL, title, text and image instead of screen-specific strings (ToonStudio's SharePayload has five fields: title, url, text, imageUrl, buttonLabel)." },
+      { ko: "화면별 문자열 대신 canonical URL, title, text, image를 가진 payload 하나를 정의합니다(ToonStudio의 SharePayload는 title, url, text, imageUrl, buttonLabel 다섯 필드).", en: "Define one payload containing canonical URL, title, text and image instead of screen-specific strings (ToonStudio's SharePayload has five fields: title, url, text, imageUrl, buttonLabel)." },
       { ko: "native share, 공식 URL, copy와 QR을 capability와 실패 유형별 독립 adapter로 만듭니다.", en: "Build native share, official URLs, copy and QR as independent adapters by capability and failure type." },
-      { ko: "UTM은 기존 query와 hash를 보존하고 내부 이벤트에는 channel·outcome·path(pathname만)를 기록합니다.", en: "Preserve existing query and hash when adding UTM, and record only channel, outcome and path (pathname only) internally." },
+      { ko: "UTM은 기존 query와 hash를 보존하고 내부 이벤트에는 channel, outcome, path(pathname만)를 기록합니다.", en: "Preserve existing query and hash when adding UTM, and record only channel, outcome and path (pathname only) internally." },
       { ko: "실제 crawler user agent로 canonical·OG image·description을 검증하고 모바일 취소를 정상 상태로 처리합니다.", en: "Validate canonical and Open Graph data with real crawler user agents and treat mobile cancellation as a normal outcome." },
     ],
   },
@@ -113,11 +113,11 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       en: "CRDT owns collaborative meaning; large artifacts keep separate authority",
     },
     thesis: {
-      ko: "Yjs는 레이어·벡터·스타일러스 의미 연산과 순서를 수렴시키고, 래스터 타일·PSD·GLB 같은 대형 바이너리는 해시와 receipt로 참조합니다.",
+      ko: "Yjs는 레이어, 벡터, 스타일러스 의미 연산과 순서를 수렴시키고, 래스터 타일, PSD, GLB 같은 대형 바이너리는 해시와 receipt로 참조합니다.",
       en: "Yjs converges layer, vector and stylus semantic operations, while large raster tiles, PSD and GLB artifacts are referenced through hashes and receipts.",
     },
     problem: {
-      ko: "캔버스 픽셀이나 큰 파일을 그대로 CRDT update에 넣으면 room 메모리, sync 지연과 compaction 비용이 폭증하고, undo·삭제·재접속 의미가 데이터 구조에 묻힙니다.",
+      ko: "캔버스 픽셀이나 큰 파일을 그대로 CRDT update에 넣으면 room 메모리, sync 지연과 compaction 비용이 폭증하고, undo, 삭제, 재접속 의미가 데이터 구조에 묻힙니다.",
       en: "Putting canvas pixels or large files directly in CRDT updates explodes room memory, sync latency and compaction cost while burying undo, deletion and reconnect semantics inside raw data.",
     },
     decision: {
@@ -125,11 +125,11 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       en: "Versioned semantic operations and bounded binary envelopes separate room authority, durable receipts and asset storage. Raster work replays and recovers through an immutable log and Worker checkpoints. Yjs is the authority for realtime rooms, while merging offline work-branch documents is handled separately by Automerge behind a feature flag (VITE_STUDIO_AUTOMERGE_OFFLINE_BRANCH).",
     },
     userValue: {
-      ko: "오프라인·재접속·동시 편집에서도 레이어와 획의 의도가 수렴하고, 대형 원본 때문에 전체 협업 세션이 멈추지 않습니다.",
+      ko: "오프라인, 재접속, 동시 편집에서도 레이어와 획의 의도가 수렴하고, 대형 원본 때문에 전체 협업 세션이 멈추지 않습니다.",
       en: "Layer and stroke intent converges across offline work, reconnects and concurrent edits without a large source asset stalling the whole session.",
     },
     tradeoff: {
-      ko: "CRDT가 권한·저장·미디어 전송을 자동 해결하지 않습니다. schema migration, tombstone·삭제 승인, snapshot compaction과 room resource limit을 별도로 운영해야 합니다.",
+      ko: "CRDT가 권한, 저장, 미디어 전송을 자동 해결하지 않습니다. schema migration, tombstone·삭제 승인, snapshot compaction과 room resource limit을 별도로 운영해야 합니다.",
       en: "CRDT does not automatically solve authorization, persistence or media transport. Schema migration, deletion acknowledgement, snapshot compaction and room resource limits remain explicit operations.",
     },
     technologies: ["Yjs", "Automerge", "CRDT", "Socket.IO", "binary envelope", "state vector", "Worker checkpoint", "PostgreSQL receipt"],
@@ -142,7 +142,7 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
     reuseSteps: [
       { ko: "먼저 동시에 수정 가능한 의미 단위를 문장으로 정의하고 CRDT shared type을 그 뒤에 고릅니다.", en: "Describe the concurrently editable semantic units first, then choose CRDT shared types." },
       { ko: "문서 의미, room transport, durable receipt와 binary asset store에 각각 하나의 권위를 둡니다.", en: "Assign one authority each to document meaning, room transport, durable receipts and binary asset storage." },
-      { ko: "update·awareness·asset 크기, room 인원, replay와 compaction 예산을 제한합니다.", en: "Bound update, awareness and asset sizes, room population, replay and compaction budgets." },
+      { ko: "update, awareness, asset 크기, room 인원, replay와 compaction 예산을 제한합니다.", en: "Bound update, awareness and asset sizes, room population, replay and compaction budgets." },
       { ko: "순서가 다른 update, offline fork, schema 구버전, 삭제와 늦은 재접속을 수렴 테스트로 고정합니다.", en: "Lock down convergence for reordered updates, offline forks, old schemas, deletion and late reconnects." },
     ],
   },
@@ -160,19 +160,19 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       en: "Pointer input, predicted preview, media simulation, compositing, tile commit and history remain separate while sharing stroke identity and renderer roles.",
     },
     problem: {
-      ko: "미리보기 엔진과 저장 엔진이 암묵적으로 갈라지면 빠르게 보인 선이 pointer-up 뒤 달라지고, undo·재생·공동 편집·내보내기에서 같은 획을 복원하지 못합니다.",
+      ko: "미리보기 엔진과 저장 엔진이 암묵적으로 갈라지면 빠르게 보인 선이 pointer-up 뒤 달라지고, undo, 재생, 공동 편집·내보내기에서 같은 획을 복원하지 못합니다.",
       en: "When preview and document engines diverge implicitly, a fast line changes after pointer-up and cannot be reproduced by undo, replay, collaboration or export.",
     },
     decision: {
-      ko: "렌더러 역할 원장(primary·provider·reference·lab)이 authority마다 primary 소유자 하나를 선언하고, preview·live·commit·export는 획의 phase 계약(brush-studio-v5-runtime-types.ts)으로 나눕니다. normalized samples·brush revision·seed·material parameters를 commit receipt로 남기며, Worker와 GPU backend는 작업 전에 하나를 골라 이 계약 뒤에서 교체합니다.",
+      ko: "렌더러 역할 원장(primary, provider, reference, lab)이 authority마다 primary 소유자 하나를 선언하고, preview, live, commit, export는 획의 phase 계약(brush-studio-v5-runtime-types.ts)으로 나눕니다. normalized samples·brush revision, seed, material parameters를 commit receipt로 남기며, Worker와 GPU backend는 작업 전에 하나를 골라 이 계약 뒤에서 교체합니다.",
       en: "The renderer role ledger (primary, provider, reference, lab) declares exactly one primary owner per authority, while preview, live, commit and export are phases of the stroke contract (brush-studio-v5-runtime-types.ts). Normalized samples, brush revision, seed and material parameters form the commit receipt, and a Worker or GPU backend is chosen before the job and stays replaceable behind that contract.",
     },
     userValue: {
-      ko: "획은 즉시 반응하면서도 저장·Undo·재생·내보내기에서 형태와 재료 특성이 유지되고, 저사양 기기에서는 사용자가 안전한 backend를 직접 고를 수 있습니다.",
+      ko: "획은 즉시 반응하면서도 저장, Undo, 재생, 내보내기에서 형태와 재료 특성이 유지되고, 저사양 기기에서는 사용자가 안전한 backend를 직접 고를 수 있습니다.",
       en: "Strokes respond immediately yet preserve shape and media behavior through save, undo, replay and export, and users can pick a safe backend themselves on constrained devices.",
     },
     tradeoff: {
-      ko: "완전한 픽셀 동일성과 지각 품질은 다른 목표입니다. GPU·WASM·Canvas 경로마다 결정성, 색공간, precision과 긴 획 메모리 예산을 따로 측정해야 합니다.",
+      ko: "완전한 픽셀 동일성과 지각 품질은 다른 목표입니다. GPU, WASM, Canvas 경로마다 결정성, 색공간, precision과 긴 획 메모리 예산을 따로 측정해야 합니다.",
       en: "Exact pixel identity and perceptual quality are different goals. Determinism, color space, precision and long-stroke memory budgets must be measured per GPU, WASM and Canvas path.",
     },
     technologies: ["Pointer Events", "prediction", "WebGPU", "CanvasKit", "Rust/WASM", "OffscreenCanvas", "tile commit", "renderer registry"],
@@ -183,7 +183,7 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       evidence("document", "docs/engines/native-brush-benchmark-optimization-2026-09-19.md", "브러시 benchmark와 최적화 근거", "Brush benchmark and optimization evidence"),
     ],
     reuseSteps: [
-      { ko: "포인터 sample schema와 좌표·압력·tilt·time 보정 위치를 먼저 고정합니다.", en: "Freeze the pointer-sample schema and where coordinate, pressure, tilt and time normalization occurs." },
+      { ko: "포인터 sample schema와 좌표, 압력, tilt, time 보정 위치를 먼저 고정합니다.", en: "Freeze the pointer-sample schema and where coordinate, pressure, tilt and time normalization occurs." },
       { ko: "preview, live simulation, document commit, history와 export의 입출력·권위를 표로 만듭니다.", en: "Map inputs, outputs and authority for preview, live simulation, document commit, history and export." },
       { ko: "짧은 선뿐 아니라 긴 획, 빠른 방향 전환, 저속 압력 변화와 device loss를 검증합니다.", en: "Verify long strokes, rapid turns, slow pressure changes and device loss—not only short lines." },
       { ko: "사용자가 다른 backend를 고르더라도 문서 receipt와 재생 의미가 바뀌지 않게 하고 품질 차이는 사용자에게 설명합니다.", en: "Keep document receipts and replay meaning stable even when the user selects another backend, and explain quality differences to users." },
@@ -199,7 +199,7 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       en: "Operating document collaboration and realtime media as separate authorities",
     },
     thesis: {
-      ko: "방 서버(기본은 Cloudflare Durable Objects, 선택형 Socket.IO 폴백)는 참가 승인·presence·화면 공유 신호를, RTCDataChannel 직접 레인은 허들의 SDP·ICE와 채팅을, RTP는 음성·영상·화면 공유를 맡고 프로젝트 문서와 미디어 수신자 권위는 서로 섞지 않습니다.",
+      ko: "방 서버(기본은 Cloudflare Durable Objects, 선택형 Socket.IO 폴백)는 참가 승인, presence, 화면 공유 신호를, RTCDataChannel 직접 레인은 허들의 SDP·ICE와 채팅을, RTP는 음성, 영상, 화면 공유를 맡고 프로젝트 문서와 미디어 수신자 권위는 서로 섞지 않습니다.",
       en: "The room server (Cloudflare Durable Objects by default, optional Socket.IO fallback) owns admission, presence and screen-share signals, the RTCDataChannel direct lane carries huddle SDP, ICE and chat, and RTP carries voice, video and screen media, without mixing document or recipient authority.",
     },
     problem: {
@@ -211,7 +211,7 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       en: "Room membership and immutable conversation scope bound peers, and authority revision is rechecked after every permission prompt before tracks attach. Perfect negotiation, bounded ICE queues, restartIce and explicit track and peer teardown remain separate controls. Signaling is split into three layers: the room server owns admission and presence, and the only WebRTC signals passing through it are data-channel (mesh) start signals and screen-share signals (the server voice path, STUDIO_LIVE_VOICE_ENABLED, is off in render.yaml), while huddle SDP, ICE and chat bodies travel only over the studio-direct-v1 direct lane of the DataChannel and never switch to a server relay. The live room's full-mesh RTCDataChannel carries ink frames and CRDT diffs, capped at eight peers, and large files move through a bulk-transfer protocol split into 24 KiB chunks with sha256 integrity checks, limited to 256 MiB per transfer. ICE is Cloudflare-STUN-only on every path, and TURN credential issuance was removed by the 2026-10-11 decision. Spatial-presence packets are the one exception: when the direct lane fails, the Socket.IO relay is the guaranteed path.",
     },
     userValue: {
-      ko: "사용자는 누가 실제 음성·영상·화면을 받는지 확인하고 권한 요청 전에도 공간을 탐색할 수 있으며, 네트워크가 바뀌거나 방을 나가면 연결과 장치가 예측 가능하게 복구·종료됩니다.",
+      ko: "사용자는 누가 실제 음성, 영상, 화면을 받는지 확인하고 권한 요청 전에도 공간을 탐색할 수 있으며, 네트워크가 바뀌거나 방을 나가면 연결과 장치가 예측 가능하게 복구·종료됩니다.",
       en: "Users can see actual media recipients, explore before granting device access and rely on predictable recovery or teardown when networks change or they leave a room.",
     },
     tradeoff: {
@@ -231,7 +231,7 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
     ],
     reuseSteps: [
       { ko: "identity, admission, recipient, signaling, direct data, media와 durable document 권위를 한 표에서 분리합니다.", en: "Separate identity, admission, recipients, signaling, direct data, media and durable-document authority in one matrix." },
-      { ko: "마이크·카메라·화면 권한은 사용자 동작 뒤 요청하고 응답 시 session generation과 권한 revision을 다시 확인합니다.", en: "Request microphone, camera and screen access after user intent, then recheck session generation and authority revision on response." },
+      { ko: "마이크, 카메라, 화면 권한은 사용자 동작 뒤 요청하고 응답 시 session generation과 권한 revision을 다시 확인합니다.", en: "Request microphone, camera and screen access after user intent, then recheck session generation and authority revision on response." },
       { ko: "SDP·ICE 크기와 queue, peer 수, rate, reconnect 횟수, TURN TTL과 teardown을 제한합니다.", en: "Bound SDP and ICE size and queues, peer count, rate, reconnect attempts, TURN TTL and teardown." },
       { ko: "loopback, 실제 장치, 서로 다른 NAT, TURN relay와 대규모 SFU를 서로 다른 검증 단계로 기록합니다.", en: "Record loopback, physical devices, distinct NATs, TURN relay and large-scale SFU as separate evidence stages." },
     ],
@@ -246,7 +246,7 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       en: "Treating the virtual world as another projection of production state",
     },
     thesis: {
-      ko: "아바타·방·책상·보드와 대화는 공간 UI를 제공하지만 프로젝트, 권한, 작업 상태와 미디어 수신자는 기존 도메인 계약이 계속 소유합니다.",
+      ko: "아바타, 방, 책상, 보드와 대화는 공간 UI를 제공하지만 프로젝트, 권한, 작업 상태와 미디어 수신자는 기존 도메인 계약이 계속 소유합니다.",
       en: "Avatars, rooms, desks, boards and conversation provide a spatial UI while existing domain contracts keep authority over projects, permissions, work state and media recipients.",
     },
     problem: {
@@ -254,15 +254,15 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       en: "Putting work rules, collaboration state and media permissions inside a Phaser scene creates conflicting truths between list and spatial views while coupling a giant component to networking.",
     },
     decision: {
-      ko: "world manifest와 compiler, 순수 actor·interaction·conversation policy, 명시적 live/huddle adapter를 분리합니다. 공간 object는 승인된 action registry를 호출하고 프로젝트 graph·권한 원장을 다시 구현하지 않습니다.",
+      ko: "world manifest와 compiler, 순수 actor, interaction, conversation policy, 명시적 live/huddle adapter를 분리합니다. 공간 object는 승인된 action registry를 호출하고 프로젝트 graph·권한 원장을 다시 구현하지 않습니다.",
       en: "World manifests and compilation, pure actor, interaction and conversation policies, and explicit live/huddle adapters remain separate. Spatial objects call an allowlisted action registry rather than reimplementing project graphs or permission ledgers.",
     },
     userValue: {
-      ko: "사용자는 같은 프로젝트를 공간·목록 중 익숙한 방식으로 탐색하고, 사람·방·도구를 찾으며, 제작 활동이 보이는 살아 있는 작업실을 사용할 수 있습니다.",
+      ko: "사용자는 같은 프로젝트를 공간·목록 중 익숙한 방식으로 탐색하고, 사람, 방, 도구를 찾으며, 제작 활동이 보이는 살아 있는 작업실을 사용할 수 있습니다.",
       en: "Users can navigate the same project through spatial or list views, find people, rooms and tools, and work inside a studio where production activity is visible.",
     },
     tradeoff: {
-      ko: "공간 메타포는 발견성을 높이지만 이동·시각·멀미·저사양 접근 장벽도 만듭니다. keyboard·reduced motion·목록 대체 경로와 명시적인 media privacy를 항상 유지해야 합니다.",
+      ko: "공간 메타포는 발견성을 높이지만 이동, 시각, 멀미, 저사양 접근 장벽도 만듭니다. keyboard·reduced motion·목록 대체 경로와 명시적인 media privacy를 항상 유지해야 합니다.",
       en: "Spatial metaphors improve discovery but add mobility, vision, motion and low-end device barriers. Keyboard, reduced-motion and list alternatives plus explicit media privacy must always remain available.",
     },
     technologies: ["Phaser", "world manifest", "action registry", "Socket.IO", "WebRTC adapter", "project graph", "reduced motion"],
@@ -276,7 +276,7 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       { ko: "공간에서 보일 수 있는 상태와 실제 권한·업무 원장을 먼저 분리합니다.", en: "Separate spatially visible state from real authorization and work ledgers first." },
       { ko: "world manifest, renderer, actor locomotion, interaction policy와 network adapter를 독립 module로 둡니다.", en: "Keep world manifest, renderer, actor locomotion, interaction policy and network adapter as independent modules." },
       { ko: "방·객체는 임의 script 대신 허용된 action ID와 schema-validated payload만 실행하게 합니다.", en: "Let rooms and objects invoke only allowlisted action IDs with schema-validated payloads, never arbitrary scripts." },
-      { ko: "keyboard·검색·목록·reduced motion 경로와 mic·camera의 실제 수신자 표시를 수락 조건에 포함합니다.", en: "Include keyboard, search, list and reduced-motion paths plus actual microphone and camera recipient disclosure in acceptance criteria." },
+      { ko: "keyboard, 검색, 목록, reduced motion 경로와 mic·camera의 실제 수신자 표시를 수락 조건에 포함합니다.", en: "Include keyboard, search, list and reduced-motion paths plus actual microphone and camera recipient disclosure in acceptance criteria." },
     ],
   },
   {
@@ -297,7 +297,7 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       en: "Sending every image inference to a server stacks GPU cost and upload latency per call, and the feature simply turns off without an API key or a network. Putting models in the browser carelessly instead blocks users with tens of megabytes of downloads and wide device-performance variance.",
     },
     decision: {
-      ko: "ONNX 기능은 7종이고 모델 파일은 10개(AnimeGAN·SlimSAM·말풍선 글자 읽기는 파일 2개씩)이며 파일은 모두 SHA-256이 고정돼 있습니다. 모델 레지스트리에 파일 크기, SHA-256 다이제스트와 텐서 계약을 등록한 모델만 기능이 켜지는 순간에 지연 로드하고, 받은 바이트의 다이제스트가 등록값과 같을 때만 세션을 엽니다. 실행 제공자는 WebGPU를 먼저 고르고, 쓸 수 없는 브라우저에서는 WASM 실행 제공자로 같은 모델을 돌립니다. 양자화(int8)한 클릭 물체 선택 모델과 말풍선 글자 읽기의 검출기·인식기만은 처음부터 WASM으로 돌립니다. 원본 픽셀은 기기를 떠나지 않습니다. WebGPU를 고르기 전에는 어댑터가 실제로 잡히는지도 확인합니다. 페이지 전역에서 한 번만 도는 프로브가 requestAdapter로 어댑터를 확인하고, 없으면 ORT 세션을 만들 시도 자체를 하지 않은 채 WASM 경로로 떨어집니다. 가상머신이나 GPU 블록리스트 환경에서 모델마다 세션 생성 실패를 반복해서 치르지 않기 위해서입니다.",
+      ko: "ONNX 기능은 7종이고 모델 파일은 10개(AnimeGAN, SlimSAM, 말풍선 글자 읽기는 파일 2개씩)이며 파일은 모두 SHA-256이 고정돼 있습니다. 모델 레지스트리에 파일 크기, SHA-256 다이제스트와 텐서 계약을 등록한 모델만 기능이 켜지는 순간에 지연 로드하고, 받은 바이트의 다이제스트가 등록값과 같을 때만 세션을 엽니다. 실행 제공자는 WebGPU를 먼저 고르고, 쓸 수 없는 브라우저에서는 WASM 실행 제공자로 같은 모델을 돌립니다. 양자화(int8)한 클릭 물체 선택 모델과 말풍선 글자 읽기의 검출기·인식기만은 처음부터 WASM으로 돌립니다. 원본 픽셀은 기기를 떠나지 않습니다. WebGPU를 고르기 전에는 어댑터가 실제로 잡히는지도 확인합니다. 페이지 전역에서 한 번만 도는 프로브가 requestAdapter로 어댑터를 확인하고, 없으면 ORT 세션을 만들 시도 자체를 하지 않은 채 WASM 경로로 떨어집니다. 가상머신이나 GPU 블록리스트 환경에서 모델마다 세션 생성 실패를 반복해서 치르지 않기 위해서입니다.",
       en: "There are seven ONNX features and ten model files (AnimeGAN, SlimSAM and balloon text reading have two files each), and every file has its SHA-256 pinned. Only models registered with a byte size, SHA-256 digest and tensor contract lazy-load when a feature is invoked, and a session opens only after the received bytes match the registered digest. The execution provider prefers WebGPU and runs the same model on the WASM provider where WebGPU is unavailable. Only the quantized (int8) click-to-select model and the balloon text reading detector and recognizer run on WASM from the start. Source pixels never leave the device. Before WebGPU is chosen, a page-wide probe that runs once calls requestAdapter to confirm an adapter can actually be obtained; when none exists, the code falls to the WASM path without attempting an ORT session at all, instead of paying a failed session creation per model in virtual machines or on GPU blocklists.",
     },
     userValue: {
@@ -322,7 +322,7 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       { ko: "추론을 입력·출력이 한 번에 닫히는 작업과 맥락이 필요한 작업으로 나누고, 앞쪽만 온디바이스 후보로 둡니다.", en: "Split inference into self-contained jobs and context-heavy jobs, and keep only the former as on-device candidates." },
       { ko: "모델마다 파일 크기, 다이제스트, 텐서 계약과 라이선스 고지를 레지스트리에 함께 등록합니다.", en: "Register byte size, digest, tensor contract and license notice together for every model." },
       { ko: "실행 제공자는 능력 감지로 고르고, 미지원 환경에서는 같은 모델을 느린 제공자로 돌리는 폴백을 유지합니다.", en: "Choose the execution provider by capability detection and keep a fallback that runs the same model on the slower provider." },
-      { ko: "모델 다운로드는 기능이 켜지는 순간으로 미루고 진행·취소·재시도를 사용자에게 드러냅니다.", en: "Defer model downloads until the feature is invoked and expose progress, cancellation and retry." },
+      { ko: "모델 다운로드는 기능이 켜지는 순간으로 미루고 진행, 취소, 재시도를 사용자에게 드러냅니다.", en: "Defer model downloads until the feature is invoked and expose progress, cancellation and retry." },
     ],
   },
   {
@@ -379,7 +379,7 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       en: "The WebTransport client socket is built; the wiring and the server termination are not there yet",
     },
     thesis: {
-      ko: "실시간 전송 추상화에 WebTransport 소켓을 기존 WebSocket과 같은 계약으로 구현해 두었습니다. 어댑터에 엔드포인트가 주어지면 시도 순서가 WebTransport → WebSocket이 되지만, 이 체인은 문서 협업이 아니라 Cloudflare 휘발성 경로(presence·comments·screen-signaling) 안에서만 쓰이고, 현재 브라우저 설정에는 엔드포인트를 넘기는 배선이 없어 운영은 WebSocket만으로 동작합니다.",
+      ko: "실시간 전송 추상화에 WebTransport 소켓을 기존 WebSocket과 같은 계약으로 구현해 두었습니다. 어댑터에 엔드포인트가 주어지면 시도 순서가 WebTransport → WebSocket이 되지만, 이 체인은 문서 협업이 아니라 Cloudflare 휘발성 경로(presence, comments, screen-signaling) 안에서만 쓰이고, 현재 브라우저 설정에는 엔드포인트를 넘기는 배선이 없어 운영은 WebSocket만으로 동작합니다.",
       en: "A WebTransport socket now implements the same contract as the existing WebSocket inside the realtime transport abstraction. When the adapter is given an endpoint, attempts run WebTransport first, then WebSocket, but that chain exists only inside the Cloudflare ephemeral route (presence, comments, screen-signaling), not document collaboration, and the browser configuration has no wiring that passes an endpoint, so production runs on WebSocket alone.",
     },
     problem: {
@@ -473,7 +473,7 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       en: "URLs are locations: move or delete the origin and the link dies, and confirming a received file equals the original takes a separate procedure. Pretending the browser is a full IPFS node is the opposite failure—it promises network roles a browser cannot perform, such as acting as a DHT provider.",
     },
     decision: {
-      ko: "개발이 끝난 js-ipfs는 어떤 경우에도 쓰지 않습니다. 후계인 Helia의 @helia/verified-fetch는 전이 의존성 보안 권고가 해소되지 않아 채택하지 않고(2026-10-07 의존성에서 제거), multiformats 14.0.5로 CID를 만들고 공개 게이트웨이(trustless-gateway.link·ipfs.io·dweb.link)에서 fetch한 바이트의 SHA-256을 CID와 직접 대조하는 '검증하며 가져오기'만 구현했습니다(ipfs-content-address.ts). CID 생성·파싱·바이트 단위 검증은 raw 코덱과 sha2-256 범위에서 하고, dag-pb 같은 범위 밖 코덱은 조용히 넘기지 않고 unsupported-codec으로 구분해 답합니다. 가져오기는 /ipfs/<cid> 경로로 게이트웨이를 차례로 시도하며(게이트웨이마다 15초 제한) 받은 바이트가 CID와 일치할 때만 건넵니다.",
+      ko: "개발이 끝난 js-ipfs는 어떤 경우에도 쓰지 않습니다. 후계인 Helia의 @helia/verified-fetch는 전이 의존성 보안 권고가 해소되지 않아 채택하지 않고(2026-10-07 의존성에서 제거), multiformats 14.0.5로 CID를 만들고 공개 게이트웨이(trustless-gateway.link, ipfs.io, dweb.link)에서 fetch한 바이트의 SHA-256을 CID와 직접 대조하는 '검증하며 가져오기'만 구현했습니다(ipfs-content-address.ts). CID 생성, 파싱, 바이트 단위 검증은 raw 코덱과 sha2-256 범위에서 하고, dag-pb 같은 범위 밖 코덱은 조용히 넘기지 않고 unsupported-codec으로 구분해 답합니다. 가져오기는 /ipfs/<cid> 경로로 게이트웨이를 차례로 시도하며(게이트웨이마다 15초 제한) 받은 바이트가 CID와 일치할 때만 건넵니다.",
       en: "The discontinued js-ipfs is not used under any circumstances. Helia's @helia/verified-fetch is not adopted because its transitive-dependency security advisories remain unresolved (removed from the dependencies on 2026-10-07); multiformats 14.0.5 creates CIDs, and only 'verified fetching' is implemented by comparing the SHA-256 of bytes fetched from public gateways (trustless-gateway.link, ipfs.io, dweb.link) directly with the CID (ipfs-content-address.ts). CID creation, parsing and byte-level verification cover the raw codec and sha2-256; out-of-scope codecs such as dag-pb are answered distinctly as unsupported-codec instead of being silently passed over. Fetches try the gateways in order through /ipfs/<cid> paths with a 15-second limit each, and bytes are handed over only when they match the CID.",
     },
     userValue: {
@@ -508,7 +508,7 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       en: "Experimental APIs go in detected, labeled and switchable",
     },
     thesis: {
-      ko: "아직 표준이 굳지 않은 웹 API를 제품에 넣는 규칙을 세웠습니다. 능력 감지로 1차 게이트를 걸고, 설정의 실험 기능 섹션에 실험 표지와 끄는 토글을 둡니다. 화면 유지·프리렌더·읽기 전환은 세 가지를 모두 갖췄고, 스포이트는 아직 감지만으로 켜져 있어 규칙을 완전히 따르지는 않습니다.",
+      ko: "아직 표준이 굳지 않은 웹 API를 제품에 넣는 규칙을 세웠습니다. 능력 감지로 1차 게이트를 걸고, 설정의 실험 기능 섹션에 실험 표지와 끄는 토글을 둡니다. 화면 유지, 프리렌더, 읽기 전환은 세 가지를 모두 갖췄고, 스포이트는 아직 감지만으로 켜져 있어 규칙을 완전히 따르지는 않습니다.",
       en: "One rule now governs putting not-yet-settled web APIs into the product: capability detection as the first gate, and an experiment label plus an off switch in the settings experiment section. Wake lock, prerender and the reading transition meet all three, while the eyedropper is on by detection alone, so the rule is not yet fully applied.",
     },
     problem: {
@@ -516,7 +516,7 @@ export const ENGINEERING_ADVANCED_CHAPTERS = [
       en: "Letting each screen detect experimental APIs on its own makes support verdicts disagree, and an experiment with no off switch leaves users no escape when something misbehaves. Blocking everything instead forfeits gains that are already usable—keeping the screen awake, prerendering document navigations, CPU pressure signals.",
     },
     decision: {
-      ko: "차세대 API 27종의 지원 판정 레지스트리(nextgen-web-capabilities.ts)는 감지가 절대 예외를 던지지 않고 미지원은 그냥 false입니다. 다만 이 레지스트리는 설정 화면의 표시에만 쓰이고, 기능을 켜는 모듈(화면 유지·프리렌더·스포이트·압력 관찰)은 각자 같은 방식으로 감지하므로 감지를 한곳으로 모으는 일은 남은 정리입니다. 실험 설정(nextgen-lab-settings.ts)은 토글 3종(리더 화면 유지, 스튜디오 프리렌더, 읽기 전환)을 정본으로 관리하고, 설정 화면의 실험 기능 섹션이 실험 배지와 함께 이 기기의 지원 여부를 그대로 보여줍니다. 실제로 켠 것은 Screen Wake Lock(작품 리더), Speculation Rules(공개 페이지에서 스튜디오로 넘어가는 문서 이동에 프리렌더 규칙 주입), View Transitions(작품 상세에서 읽기 시작할 때의 전환), EyeDropper(색상 투명화 패널의 키 색 추출)이며, Compute Pressure는 관찰 모듈과 설정 화면 표시까지만 연결돼 있습니다.",
+      ko: "차세대 API 27종의 지원 판정 레지스트리(nextgen-web-capabilities.ts)는 감지가 절대 예외를 던지지 않고 미지원은 그냥 false입니다. 다만 이 레지스트리는 설정 화면의 표시에만 쓰이고, 기능을 켜는 모듈(화면 유지, 프리렌더, 스포이트, 압력 관찰)은 각자 같은 방식으로 감지하므로 감지를 한곳으로 모으는 일은 남은 정리입니다. 실험 설정(nextgen-lab-settings.ts)은 토글 3종(리더 화면 유지, 스튜디오 프리렌더, 읽기 전환)을 정본으로 관리하고, 설정 화면의 실험 기능 섹션이 실험 배지와 함께 이 기기의 지원 여부를 그대로 보여줍니다. 실제로 켠 것은 Screen Wake Lock(작품 리더), Speculation Rules(공개 페이지에서 스튜디오로 넘어가는 문서 이동에 프리렌더 규칙 주입), View Transitions(작품 상세에서 읽기 시작할 때의 전환), EyeDropper(색상 투명화 패널의 키 색 추출)이며, Compute Pressure는 관찰 모듈과 설정 화면 표시까지만 연결돼 있습니다.",
       en: "The 27-API support registry (nextgen-web-capabilities.ts) never throws on detection; unsupported simply means false. But the registry only feeds the settings screen's display: the modules that actually switch features on (wake lock, prerender, eyedropper, pressure observation) each detect on their own in the same style, so consolidating detection into one place is cleanup that remains. Lab settings (nextgen-lab-settings.ts) own three toggles—reader wake lock, studio prerender, reading transition—and the settings screen's experiment section shows this device's support next to an experiment badge. What is actually switched on: Screen Wake Lock in the title reader, Speculation Rules (prerender rules injected for document navigations from public pages into the studio), View Transitions when starting to read from a title page, and EyeDropper for picking the key color in the Color to Alpha panel; Compute Pressure is connected only up to the observation module and the settings display.",
     },
     userValue: {
@@ -562,42 +562,42 @@ export const ENGINEERING_ADVANCED_GUIDES = [
     },
     steps: [
       { ko: "provider subject, verified contact, product user와 product session 식별자를 분리합니다.", en: "Separate provider subject, verified contact, product user and product session identifiers." },
-      { ko: "공급자별 redirect, scope, response mode, PKCE·nonce·state와 cookie 정책을 표로 고정합니다.", en: "Freeze provider redirects, scopes, response modes, PKCE, nonce, state and cookie policy in a matrix." },
+      { ko: "공급자별 redirect, scope, response mode, PKCE, nonce, state와 cookie 정책을 표로 고정합니다.", en: "Freeze provider redirects, scopes, response modes, PKCE, nonce, state and cookie policy in a matrix." },
       { ko: "callback은 일회성 state와 provider code를 소비하고 중복 요청을 멱등 또는 명시적 오류로 닫습니다.", en: "Consume one-time state and provider codes and close duplicate callbacks idempotently or with an explicit error." },
       { ko: "계정 연결에는 기존 세션과 새 provider 모두의 재인증을 요구하고 자동 이메일 병합 범위를 제한합니다.", en: "Require reauthentication of both the current session and new provider for account linking and tightly bound email merging." },
       { ko: "unlink webhook, 마지막 로그인 수단 제거, 전체 탈퇴와 session revoke를 별도 시나리오로 검증합니다.", en: "Verify unlink webhooks, removal of the final login method, full deletion and session revocation separately." },
     ],
     checklist: [
       { ko: "client secret과 장기 token이 브라우저 번들에 없음", en: "No client secrets or long-lived tokens in browser bundles" },
-      { ko: "redirect exact match·state·PKCE 또는 nonce 검증", en: "Exact redirect matching and state, PKCE or nonce verification" },
+      { ko: "redirect exact match, state, PKCE 또는 nonce 검증", en: "Exact redirect matching and state, PKCE or nonce verification" },
       { ko: "verified contact가 없을 때도 provider subject로 안전하게 로그인", en: "Safe provider-subject login even without a verified contact" },
-      { ko: "unlink·탈퇴·secret rotation runbook 존재", en: "Unlink, deletion and secret-rotation runbooks exist" },
+      { ko: "unlink, 탈퇴, secret rotation runbook 존재", en: "Unlink, deletion and secret-rotation runbooks exist" },
     ],
   },
   {
     id: "share-distribution",
     status: "live",
-    title: { ko: "공유·유입·미리보기 파이프라인", en: "Share, acquisition and preview pipeline" },
+    title: { ko: "공유, 유입, 미리보기 파이프라인", en: "Share, acquisition and preview pipeline" },
     summary: {
       ko: "하나의 canonical payload에서 native share, 채널 URL, copy, QR과 Open Graph를 만듭니다.",
       en: "Derive native share, channel URLs, copy, QR and Open Graph from one canonical payload.",
     },
     outcome: {
-      ko: "채널별 장애와 지원 차이를 격리하면서 일관된 링크·미리보기·측정 규칙을 유지합니다.",
+      ko: "채널별 장애와 지원 차이를 격리하면서 일관된 링크, 미리보기, 측정 규칙을 유지합니다.",
       en: "Consistent links, previews and measurement rules with channel capability and failure isolated.",
     },
     steps: [
       { ko: "canonical URL, title, text, image를 가진 immutable payload를 만듭니다(ToonStudio의 SharePayload에는 content ID·locale이 없고, 필요한 서비스가 더합니다).", en: "Create an immutable payload containing canonical URL, title, text and image (ToonStudio's SharePayload has no content ID or locale; add them if your service needs them)." },
       { ko: "native share 가능 여부와 canShare payload를 사용자 동작 시점에 검사합니다.", en: "Check native-share support and canShare payload at the time of user activation." },
-      { ko: "각 공식 share URL과 SDK adapter가 URL encoding·popup·app switch를 독립 처리하게 합니다.", en: "Let every official share URL and SDK adapter independently handle encoding, popups and app switching." },
+      { ko: "각 공식 share URL과 SDK adapter가 URL encoding, popup, app switch를 독립 처리하게 합니다.", en: "Let every official share URL and SDK adapter independently handle encoding, popups and app switching." },
       { ko: "Clipboard 실패에는 selection 기반 copy fallback을 두고 QR 모듈은 패널을 열 때만 로드합니다.", en: "Add a selection-based copy fallback for Clipboard failures and lazy-load QR only when the panel opens." },
       { ko: "crawler preview와 analytics를 별도 검증하고 share intent와 downstream conversion을 구분합니다.", en: "Verify crawler previews and analytics independently and separate share intent from downstream conversion." },
     ],
     checklist: [
-      { ko: "canonical과 OG URL·title·description·image 일치", en: "Canonical and Open Graph URL, title, description and image agree" },
+      { ko: "canonical과 OG URL, title, description, image 일치", en: "Canonical and Open Graph URL, title, description and image agree" },
       { ko: "사용자 취소는 오류 toast나 error metric으로 기록하지 않음", en: "User cancellation is not shown as an error or recorded as an error metric" },
       { ko: "UTM 추가가 기존 query·hash를 파괴하지 않음", en: "UTM addition preserves existing query and hash" },
-      { ko: "analytics에 전체 공유 URL·제목·개인정보를 보내지 않음", en: "Analytics receives no full shared URL, title or personal data" },
+      { ko: "analytics에 전체 공유 URL, 제목, 개인정보를 보내지 않음", en: "Analytics receives no full shared URL, title or personal data" },
     ],
   },
   {
@@ -605,7 +605,7 @@ export const ENGINEERING_ADVANCED_GUIDES = [
     status: "experimental",
     title: { ko: "CRDT 의미 범위와 자산 경계", en: "CRDT semantic scope and asset boundary" },
     summary: {
-      ko: "협업 의미 연산만 CRDT가 소유하고 대형 결과물·권한·내구 저장은 별도 계층에 둡니다.",
+      ko: "협업 의미 연산만 CRDT가 소유하고 대형 결과물, 권한, 내구 저장은 별도 계층에 둡니다.",
       en: "Let CRDT own collaborative semantic operations while large artifacts, authorization and durable storage remain separate.",
     },
     outcome: {
@@ -617,11 +617,11 @@ export const ENGINEERING_ADVANCED_GUIDES = [
       { ko: "binary asset는 content hash와 durable receipt로 참조하고 CRDT update에 원본 bytes를 넣지 않습니다.", en: "Reference binary assets through content hashes and durable receipts instead of putting source bytes in CRDT updates." },
       { ko: "schema version, migration, invalid update rejection과 update size limit을 transport보다 먼저 정의합니다.", en: "Define schema versioning, migration, invalid-update rejection and update-size limits before choosing transport." },
       { ko: "room leader/authority, persistence snapshot, compaction과 reconnect protocol을 별도 계약으로 둡니다.", en: "Keep room authority, persistence snapshots, compaction and reconnect protocols as separate contracts." },
-      { ko: "재정렬·중복·offline fork·삭제·구버전 client 시나리오를 convergence test로 만듭니다.", en: "Create convergence tests for reordered, duplicate, offline-fork, deletion and old-client scenarios." },
+      { ko: "재정렬, 중복, offline fork, 삭제, 구버전 client 시나리오를 convergence test로 만듭니다.", en: "Create convergence tests for reordered, duplicate, offline-fork, deletion and old-client scenarios." },
     ],
     checklist: [
-      { ko: "CRDT update·awareness·room·asset 크기 제한", en: "Limits for CRDT updates, awareness, rooms and assets" },
-      { ko: "권한 검사는 CRDT merge와 별도 server boundary에서 수행", en: "Authorization enforced at a server boundary separate from CRDT merge" },
+      { ko: "CRDT update, awareness, room, asset 크기 제한", en: "Limits for CRDT updates, awareness, rooms and assets" },
+      { ko: "권한 검사는 CRDT merge와 별도 server boundary에서 실행", en: "Authorization enforced at a server boundary separate from CRDT merge" },
       { ko: "대형 binary와 media stream이 CRDT 문서 밖에 있음", en: "Large binaries and media streams remain outside the CRDT document" },
       { ko: "schema migration과 snapshot compaction을 실제 구버전으로 검증", en: "Schema migration and snapshot compaction verified with real old versions" },
     ],
@@ -635,21 +635,21 @@ export const ENGINEERING_ADVANCED_GUIDES = [
       en: "Connect immediate display and durable replayable document paths through one stroke receipt.",
     },
     outcome: {
-      ko: "GPU·WASM·Canvas backend를 바꿔도 Undo·재생·내보내기의 의미가 유지됩니다.",
+      ko: "GPU, WASM, Canvas backend를 바꿔도 Undo, 재생, 내보내기의 의미가 유지됩니다.",
       en: "Undo, replay and export semantics remain stable while GPU, WASM and Canvas backends change.",
     },
     steps: [
-      { ko: "raw pointer와 normalized sample schema를 분리하고 device-specific pressure·tilt 보정을 한 곳에서 수행합니다.", en: "Separate raw pointer events from normalized samples and centralize device-specific pressure and tilt correction." },
+      { ko: "raw pointer와 normalized sample schema를 분리하고 device-specific pressure·tilt 보정을 한 곳에서 실행합니다.", en: "Separate raw pointer events from normalized samples and centralize device-specific pressure and tilt correction." },
       { ko: "stroke ID, brush revision, seed, material parameters와 layer transform을 immutable receipt로 만듭니다.", en: "Create an immutable receipt containing stroke ID, brush revision, seed, material parameters and layer transform." },
-      { ko: "preview, simulation, composite, tile commit와 history append의 deadline·cancellation·authority를 선언합니다.", en: "Declare deadlines, cancellation and authority for preview, simulation, compositing, tile commit and history append." },
+      { ko: "preview, simulation, composite, tile commit와 history append의 deadline, cancellation, authority를 선언합니다.", en: "Declare deadlines, cancellation and authority for preview, simulation, compositing, tile commit and history append." },
       { ko: "Worker에는 transferable sample buffer를 보내고 늦은 응답이 다음 stroke를 덮어쓰지 못하게 generation을 검사합니다.", en: "Send transferable sample buffers to Workers and use generations so late responses cannot overwrite newer strokes." },
       { ko: "committed parity, 긴 획 memory, device loss와 사용자가 고른 reference 경로의 품질을 실제 browser에서 측정합니다.", en: "Measure committed parity, long-stroke memory, device loss and the quality of the reference path the user selects in real browsers." },
     ],
     checklist: [
       { ko: "preview와 commit이 동일 stroke identity·brush revision을 사용", en: "Preview and commit use the same stroke identity and brush revision" },
-      { ko: "pointer-up·cancel·device loss 뒤 자원·history 상태가 결정적", en: "Resources and history are deterministic after pointer-up, cancellation and device loss" },
-      { ko: "사용자가 고른 다른 backend에서도 receipt·Undo·export 의미 유지", en: "Receipts, undo and export semantics survive a backend the user selects instead" },
-      { ko: "latency뿐 아니라 perceptual quality·memory·committed parity 검증", en: "Perceptual quality, memory and committed parity verified alongside latency" },
+      { ko: "pointer-up, cancel, device loss 뒤 자원·history 상태가 결정적", en: "Resources and history are deterministic after pointer-up, cancellation and device loss" },
+      { ko: "사용자가 고른 다른 backend에서도 receipt, Undo, export 의미 유지", en: "Receipts, undo and export semantics survive a backend the user selects instead" },
+      { ko: "latency뿐 아니라 perceptual quality, memory, committed parity 검증", en: "Perceptual quality, memory and committed parity verified alongside latency" },
     ],
   },
   {
@@ -666,16 +666,16 @@ export const ENGINEERING_ADVANCED_GUIDES = [
     },
     steps: [
       { ko: "identity·room admission·conversation membership과 media recipient scope를 먼저 정의합니다.", en: "Define identity, room admission, conversation membership and media-recipient scope first." },
-      { ko: "시그널링 envelope와 SDP·ICE payload를 versioning하고 크기·queue·rate를 제한합니다.", en: "Version signaling envelopes and SDP and ICE payloads, then bound size, queues and rate." },
+      { ko: "시그널링 envelope와 SDP·ICE payload를 versioning하고 크기, queue, rate를 제한합니다.", en: "Version signaling envelopes and SDP and ICE payloads, then bound size, queues and rate." },
       { ko: "getUserMedia·getDisplayMedia 응답 뒤 session generation과 권한 revision을 재검증합니다.", en: "Revalidate session generation and authority revision after getUserMedia or getDisplayMedia resolves." },
       { ko: "perfect negotiation, pending ICE, restartIce, TURN credential refresh와 device switch를 독립 상태로 처리합니다.", en: "Handle perfect negotiation, pending ICE, restartIce, TURN credential refresh and device switching as explicit states." },
-      { ko: "leave·block·unmount·track ended에서 sender, receiver, track, stream, handler와 peer를 모두 정리합니다.", en: "Clean up sender, receiver, tracks, streams, handlers and peers on leave, block, unmount and track end." },
+      { ko: "leave, block, unmount, track ended에서 sender, receiver, track, stream, handler와 peer를 모두 정리합니다.", en: "Clean up sender, receiver, tracks, streams, handlers and peers on leave, block, unmount and track end." },
     ],
     checklist: [
       { ko: "공간상 근접 표시와 실제 media peer scope가 같은 recipient authority를 사용", en: "Spatial proximity and actual media peer scope share one recipient authority" },
       { ko: "권한 프롬프트가 열린 동안 방·역할 변경 시 늦은 stream을 즉시 중지", en: "Late streams stop immediately when room or role changes during a permission prompt" },
       { ko: "STUN-only와 TURN relay, loopback과 WAN 결과를 별도 상태로 표시", en: "STUN-only versus TURN relay and loopback versus WAN are reported separately" },
-      { ko: "연결 종료 뒤 열린 track·timer·event handler·peer connection이 없음", en: "No live tracks, timers, handlers or peer connections remain after teardown" },
+      { ko: "연결 종료 뒤 열린 track, timer, event handler·peer connection이 없음", en: "No live tracks, timers, handlers or peer connections remain after teardown" },
     ],
   },
   {
@@ -693,14 +693,14 @@ export const ENGINEERING_ADVANCED_GUIDES = [
     steps: [
       { ko: "공간에 투영할 project, member, activity, room과 tool 상태를 read model로 정의합니다.", en: "Define project, member, activity, room and tool state as spatial read models." },
       { ko: "world manifest를 versioned schema로 만들고 compiler가 collision, spawn, object action과 provenance를 검증하게 합니다.", en: "Use a versioned world-manifest schema and compile collision, spawn, object actions and provenance." },
-      { ko: "movement·animation·NPC·interaction policy를 renderer와 network에서 분리해 순수 테스트합니다.", en: "Separate and pure-test movement, animation, NPC and interaction policies from renderer and networking." },
-      { ko: "social·huddle·conversation은 기존 membership·recipient authority를 adapter로 사용합니다.", en: "Make social, huddle and conversation adapters consume existing membership and recipient authority." },
+      { ko: "movement, animation, NPC, interaction policy를 renderer와 network에서 분리해 순수 테스트합니다.", en: "Separate and pure-test movement, animation, NPC and interaction policies from renderer and networking." },
+      { ko: "social, huddle, conversation은 기존 membership·recipient authority를 adapter로 사용합니다.", en: "Make social, huddle and conversation adapters consume existing membership and recipient authority." },
       { ko: "search, map, list, keyboard, reduced motion, low-power와 permission-on-use 경로를 같이 검증합니다.", en: "Verify search, map, list, keyboard, reduced-motion, low-power and permission-on-use paths together." },
     ],
     checklist: [
       { ko: "공간 화면이 project·permission 원장을 복제하지 않음", en: "Spatial view does not duplicate project or permission ledgers" },
       { ko: "object action은 allowlist와 schema 검증을 통과", en: "Object actions pass allowlists and schema validation" },
-      { ko: "mic·camera·screen share의 실제 수신자와 잠금 상태 표시", en: "Actual recipients and lock state shown for microphone, camera and screen share" },
+      { ko: "mic, camera, screen share의 실제 수신자와 잠금 상태 표시", en: "Actual recipients and lock state shown for microphone, camera and screen share" },
       { ko: "공간을 사용하지 않아도 모든 핵심 업무를 목록·키보드로 완료", en: "Every core task remains completable through list and keyboard without the spatial view" },
     ],
   },
@@ -717,7 +717,7 @@ export const ENGINEERING_ADVANCED_GUIDES = [
       en: "The client socket exists before any server endpoint does, with behavior identical to WebSocket pinned by tests.",
     },
     steps: [
-      { ko: "현재 소켓 계약(연결·메시지·종료 의미)을 먼저 명세로 고정하고 어댑터가 그 계약만 보게 합니다.", en: "Freeze the current socket contract—connect, message and close semantics—as a spec first, and let adapters see only that contract." },
+      { ko: "현재 소켓 계약(연결, 메시지, 종료 의미)을 먼저 명세로 고정하고 어댑터가 그 계약만 보게 합니다.", en: "Freeze the current socket contract—connect, message and close semantics—as a spec first, and let adapters see only that contract." },
       { ko: "신뢰 스트림의 프레이밍(길이 접두 + JSON)으로 기존 메시지 경계를 재현하고 왕복 테스트로 고정합니다.", en: "Reproduce existing message boundaries on the reliable stream with length-prefixed JSON framing, pinned by round-trip tests." },
       { ko: "능력 감지는 팩토리에서 끝내고, 미지원이면 같은 시도 안에서 다음 팩토리로 넘어가게 합니다.", en: "Finish capability detection in the factory, so unsupported environments move to the next factory within the same attempt." },
       { ko: "휘발성 프레임 분류를 한곳에 두고 데이터그램 레인은 서버 ack 정책이 정해질 때까지 기본 꺼짐으로 둡니다.", en: "Keep volatile-frame classification in one place and ship the datagram lane off until the server ack policy is decided." },
@@ -773,7 +773,7 @@ export const ENGINEERING_ADVANCED_GUIDES = [
       { ko: "CID 생성·파싱은 공개 테스트 벡터로 먼저 고정하고 구현을 맞춥니다.", en: "Pin CID creation and parsing against public test vectors first, then match the implementation." },
       { ko: "가져오기는 게이트웨이 후보 순서와 시간 제한을 코드에 고정하고, 받은 바이트를 CID와 직접 대조한 뒤에만 성공으로 칩니다. 내용이 어긋나면 다른 게이트웨이로 넘기지 않고 바로 실패시킵니다.", en: "Fix the gateway order and time limit in code, and count success only after the received bytes are compared directly with the CID. On a content mismatch, fail immediately instead of trying another gateway." },
       { ko: "게이트웨이 호스트가 운영 CSP connect-src 허용 목록에 있는지 배포 전에 확인합니다(현재 목록에는 없습니다).", en: "Check before release that the gateway hosts are in the production CSP connect-src allowlist (they are not in the current list)." },
-      { ko: "패널은 로딩·오류·빈 상태를 구분하고, 제공 기능이 없다는 경계를 문구에 그대로 적습니다.", en: "The panel separates loading, error and empty states, and its copy states the no-providing boundary as-is." },
+      { ko: "패널은 로딩, 오류, 빈 상태를 구분하고, 제공 기능이 없다는 경계를 문구에 그대로 적습니다.", en: "The panel separates loading, error and empty states, and its copy states the no-providing boundary as-is." },
     ],
     checklist: [
       { ko: "공개 CID 벡터와 구현 결과가 일치", en: "Public CID vectors match implementation output" },

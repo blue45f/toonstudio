@@ -102,11 +102,11 @@ export async function applyGapRepairStroke(
     steps: plan.steps.map(step => ({ ...step, points: step.points.map(([px, py]) => [px - x, py - y]) })),
   }, createPixelEditCanvas) as HTMLCanvasElement | null;
   const destination = createPixelEditCanvas(width, height);
-  if (!mask || !destination) throw new Error("빈틈 보정 캔버스를 만들 수 없습니다.");
+  if (!mask || !destination) throw new Error("빈틈 보정 캔버스를 만들 수 없어요.");
   const worker = createStudioOpenCvImageWorkerClient({ requestEpoch: 0 });
   try {
     const ctx = mask.getContext("2d");
-    if (!ctx) throw new Error("펜 마스크를 읽을 수 없습니다.");
+    if (!ctx) throw new Error("펜 마스크를 읽을 수 없어요.");
     const rgba = ctx.getImageData(0, 0, w, h).data;
     const brush = new Uint8ClampedArray(w * h);
     for (let p = 0; p < brush.length; p++) brush[p] = rgba[p * 4 + 3]!;
@@ -116,7 +116,7 @@ export async function applyGapRepairStroke(
       image: { channels: 1, width: w, height: h, data: gapCandidates(pixels.data, target.alphaLocked) } }, signal);
     signal.throwIfAborted();
     if (!result.ok) throw new Error(result.detail);
-    if (result.artifact.operation !== "connected-components") throw new Error("빈틈의 경계를 찾을 수 없습니다.");
+    if (result.artifact.operation !== "connected-components") throw new Error("빈틈의 경계를 찾을 수 없어요.");
     if (!repairGapPixels(pixels.data, brush, result.artifact, target.alphaLocked)) return null;
     destination.ctx.putImageData(pixels, x, y);
     return await encodeStudioPixelEditCanvasPng(destination.canvas, { signal });

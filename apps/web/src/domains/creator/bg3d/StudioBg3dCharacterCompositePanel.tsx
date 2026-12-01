@@ -170,7 +170,7 @@ export function StudioBg3dCharacterCompositePanel({
         return { ...item, sourceKind: nextKind };
       }),
     );
-    emitStatus("캐릭터 소스(프로시저럴 휴머노이드 ↔ VRM 브리지)를 전환했어요.");
+    emitStatus("캐릭터 소스를 프로시저럴 휴머노이드와 VRM 브리지 사이에서 바꿨어요.");
   };
 
   const handleSyncToScene = () => {
@@ -192,7 +192,7 @@ export function StudioBg3dCharacterCompositePanel({
     onCaptureBaked?.(bundle);
     onBakeToManuscriptCut?.(bundle.bakedLayer);
     emitStatus(
-      `통합 3패스(선화·음영·깊이) 촬영 완료 · 컷 #${bundle.bakedLayer.targetCutIndex + 1}에 비파괴 레이어(소재 ${bundle.bakedLayer.rightsBomAssetIds.length}건)를 구웠어요.`,
+      `통합 3패스(선화, 음영, 깊이) 촬영 완료 · 컷 #${bundle.bakedLayer.targetCutIndex + 1}에 비파괴 레이어(소재 ${bundle.bakedLayer.rightsBomAssetIds.length}건)를 구웠어요.`,
     );
   };
 

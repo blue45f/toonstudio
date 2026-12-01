@@ -64,7 +64,7 @@ function statusLabel(status: StudioImportPlanItem["status"], _locale: string): s
 
 const importDetailKo: Readonly<Record<string, string>> = Object.freeze({
   documents: "문서",
-  assets: "에셋",
+  assets: "소재",
   history: "변경 이력",
   rights: "권리 정보",
   "project data": "프로젝트 데이터",
@@ -144,8 +144,8 @@ const importDetailKo: Readonly<Record<string, string>> = Object.freeze({
   "format is not supported": "지원하지 않는 형식",
   "executable content is not accepted": "실행 가능한 콘텐츠는 허용되지 않음",
   "file exceeds the import size limit": "가져오기 크기 한도 초과",
-  "The original file remains linked to the import receipt.": "원본 파일은 가져오기 기록과 연결됩니다.",
-  "For safety, executable files cannot be imported.": "안전상의 이유로 실행 파일을 가져올 수 없습니다.",
+  "The original file remains linked to the import receipt.": "원본 파일은 가져오기 기록과 연결돼요.",
+  "For safety, executable files cannot be imported.": "안전상의 이유로 실행 파일을 가져올 수 없어요.",
   "Split or optimize the source before importing.": "가져오기 전에 원본을 나누거나 최적화해 주세요.",
 });
 
@@ -279,7 +279,7 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
       if (operation.signal.aborted || !isStudioPwaImportScopeCurrent(entry.scope, getAuthUserId())
         || !removeStudioPwaInboxFile(entry)) return;
       if (file.name !== entry.file.fileName) {
-        setMessage(bi("받은 파일이 바뀌었습니다. 파일 선택으로 다시 열어 주세요.", "The received file changed. Use the file picker to open it again."));
+        setMessage(bi("받은 파일이 바뀌었어요. 파일 선택으로 다시 열어 주세요.", "The received file changed. Use the file picker to open it again."));
         return;
       }
       chooseFile(file, entry.scope);
@@ -340,10 +340,10 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
           if (signal.aborted) return;
           setFailedSelectionFile(error instanceof StudioProjectPackageStorageError ? null : selection.file);
           setMessage(error instanceof StudioProjectPackageStorageError
-            ? bi("기기 저장소에 원고를 복원하지 못했습니다. 같은 파일로 다시 시도해 주세요.", "The manuscript could not be restored to this device. Try the same file again.")
+            ? bi("기기 저장소에 원고를 복원하지 못했어요. 같은 파일로 다시 시도해 주세요.", "The manuscript could not be restored to this device. Try the same file again.")
             : error instanceof Error
             ? error.message
-            : bi("ToonStudio 프로젝트 파일을 복원하지 못했습니다.", "The ToonStudio project file could not be restored."));
+            : bi("ToonStudio 프로젝트 파일을 복원하지 못했어요.", "The ToonStudio project file could not be restored."));
         } finally {
           pageSignal.removeEventListener("abort", abortImport);
           pwaScope?.signal.removeEventListener("abort", abortImport);
@@ -353,7 +353,7 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
       }
       if (!studioImportHandoffTargetForFormat(selection.item.format)) {
         setFailedSelectionFile(selection.file);
-        setMessage(bi("이 형식은 아래 전용 작업공간에서 가져와야 합니다. 파일은 전송하거나 저장하지 않았습니다.", "This format must be imported in its dedicated workspace. The file was not uploaded or stored."));
+        setMessage(bi("이 형식은 아래 전용 작업공간에서 가져와야 해요. 파일은 전송하거나 저장하지 않았어요.", "This format must be imported in its dedicated workspace. The file was not uploaded or stored."));
         return;
       }
       try {
@@ -483,7 +483,7 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
 
       <details className="mt-3 text-xs leading-5 text-fg-2">
         <summary className="min-h-12 cursor-pointer content-center font-semibold">{bi("지원 파일 형식", "Supported file formats")}</summary>
-        <p>{bi("ToonStudio 프로젝트(.toonstudio), 아카이브(.toonproject.zip), JSON, PSD, ORA, CBZ, 브러시 팩과 이미지 파일을 확인할 수 있어요. 실제 보존 내용과 제한은 파일을 선택한 뒤 표시됩니다.", "You can preview ToonStudio projects (.toonstudio), archives (.toonproject.zip), JSON, PSD, ORA, CBZ, brush packs and image files. Preservation details and limitations appear after you select a file.")}</p>
+        <p>{bi("ToonStudio 프로젝트(.toonstudio), 아카이브(.toonproject.zip), JSON, PSD, ORA, CBZ, 브러시 팩과 이미지 파일을 확인할 수 있어요. 실제 보존 내용과 제한은 파일을 선택한 뒤 표시돼요.", "You can preview ToonStudio projects (.toonstudio), archives (.toonproject.zip), JSON, PSD, ORA, CBZ, brush packs and image files. Preservation details and limitations appear after you select a file.")}</p>
       </details>
 
       {selection ? (
@@ -572,16 +572,16 @@ export function StudioImportIntake({ locale }: { readonly locale: StudioImportIn
               ? bi("저장 공간을 확인하거나 같은 원고를 연 다른 탭을 닫은 뒤 ‘프로젝트 복원’을 눌러 주세요.", "Check device storage or close other tabs editing the manuscript, then choose Restore project.")
               : failureKind === "incompatible-version"
               ? bi(
-                  "기존에 저장된 내 작업과 원고는 변경되지 않았습니다. 현재 빌드가 지원하는 호환 버전 파일이나 .toonproject.zip 아카이브를 선택해 열어 주세요.",
+                  "기존에 저장된 내 작업과 원고는 변경되지 않았어요. 현재 빌드가 지원하는 호환 버전 파일이나 .toonproject.zip 아카이브를 선택해 열어 주세요.",
                   "Your saved projects and manuscripts remain untouched. Choose a compatible file version or a .toonproject.zip archive.",
                 )
               : failureKind === "missing-resource"
                 ? bi(
-                    "기존에 저장된 내 작업과 원고는 변경되지 않았습니다. 원고 스냅샷과 첨부 리소스가 모두 포함된 .toonproject.zip 아카이브 또는 정상 백업 파일을 선택해 주세요.",
+                    "기존에 저장된 내 작업과 원고는 변경되지 않았어요. 원고 스냅샷과 첨부 리소스가 모두 포함된 .toonproject.zip 아카이브 또는 정상 백업 파일을 선택해 주세요.",
                     "Your saved projects and manuscripts remain untouched. Select a .toonproject.zip archive or complete backup containing all snapshots and linked resources.",
                   )
                 : bi(
-                    "기존에 저장된 내 작업과 원고는 변경되지 않았습니다. 다른 호환 파일을 다시 선택하거나 내 작업에서 기존 원고를 열어 이어서 작업할 수 있습니다.",
+                    "기존에 저장된 내 작업과 원고는 변경되지 않았어요. 다른 호환 파일을 다시 선택하거나 내 작업에서 기존 원고를 열어 이어서 작업할 수 있어요.",
                     "Your saved projects and manuscripts remain untouched. Choose another compatible file or open an existing project from My Works.",
                   )}
           </p>

@@ -141,7 +141,7 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
     } catch (cause) {
       if (request.current !== token) return;
       setLtSource({ status: "error", imageData: null, label: "3D 뷰 캡처",
-        error: cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.shaper.viewportHud.captureFailed", "3D 뷰 캡처에 실패했습니다.") });
+        error: cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.shaper.viewportHud.captureFailed", "3D 뷰 캡처에 실패했어요.") });
     } finally {
       if (insertion.current === controller) insertion.current = null;
     }
@@ -159,7 +159,7 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
       if (request.current === token) setLtSource({ status: "ready", imageData, error: null, label: file.name });
     } catch (cause) {
       if (request.current === token) setLtSource({ status: "error", imageData: null, label: file.name,
-        error: cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.shaper.viewportHud.imageLoadFailed", "이미지를 불러오지 못했습니다.") });
+        error: cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.shaper.viewportHud.imageLoadFailed", "이미지를 불러오지 못했어요.") });
     }
   }, []);
 
@@ -173,12 +173,12 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
       const committed = await onInsertLtLayers([encodeStudioLtPng(line), encodeStudioLtPng(tone)], controller.signal);
       if (controller.signal.aborted) return;
       if (!committed) {
-        setLtApplyError(r3c04StatusText("studio.r3c04Status.shaper.viewportHud.ltNotConnected", "이 페이지에 레이어를 추가할 수 없습니다. 원고의 편집 권한과 잠금 상태를 확인하세요."));
+        setLtApplyError(r3c04StatusText("studio.r3c04Status.shaper.viewportHud.ltNotConnected", "이 페이지에 레이어를 추가할 수 없어요. 원고의 편집 권한과 잠금 상태를 확인하세요."));
         return;
       }
       closeLt();
     } catch (cause) {
-      if (!controller.signal.aborted) setLtApplyError(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.shaper.viewportHud.layerAddFailed", "레이어를 추가하지 못했습니다."));
+      if (!controller.signal.aborted) setLtApplyError(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.shaper.viewportHud.layerAddFailed", "레이어를 추가하지 못했어요."));
     } finally {
       if (insertion.current === controller) { insertion.current = null; setApplying(false); }
     }
@@ -193,7 +193,7 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
       link.download = png.name + ".png";
       link.click();
       setLtApplyError(null);
-    } catch (cause) { setLtApplyError(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.shaper.outputDock.pngSaveFailed", "PNG를 저장하지 못했습니다.")); }
+    } catch (cause) { setLtApplyError(cause instanceof Error ? cause.message : r3c04StatusText("studio.r3c04Status.shaper.outputDock.pngSaveFailed", "PNG를 저장하지 못했어요.")); }
   };
   const toolButtons = (
     <>
@@ -204,7 +204,7 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
         disabled={paintMode || cameraLocked || !modelReady}
         title={
           paintMode
-            ? "표면 드로잉 중에는 턴테이블을 잠급니다."
+            ? "표면 드로잉 중에는 턴테이블을 잠가요."
             : turntable
               ? "턴테이블 정지 (T)"
               : "턴테이블 회전 (T)"
@@ -237,7 +237,7 @@ export function CharacterShaperViewportHud({ h, binding, compact, onShowGuide, o
         type="button"
         aria-pressed={transparent}
         aria-label={transparent ? "투명 배경 끄기" : "투명 배경 켜기"}
-        title={transparent ? "투명 배경 · 캔버스에 추가하면 캐릭터만 남습니다" : "배경색 포함 · 투명 배경으로 바꾸려면 누르세요"}
+        title={transparent ? "투명 배경 · 캔버스에 추가하면 캐릭터만 남아요" : "배경색 포함 · 투명 배경으로 바꾸려면 누르세요"}
         onClick={() => h.setTransparentBackground(!transparent)}
         className={cn(
           HUD_BUTTON,

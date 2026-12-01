@@ -35,8 +35,8 @@ export function StudioMannequinFootGroundingToggle({
         aria-pressed={enabled}
         title={
           enabled
-            ? "포즈 변경·IK 드래그 종료 시 발이 바닥을 뚫으면 골반을 자동으로 들어 발바닥을 지면에 맞춥니다."
-            : "자동 접지가 꺼져 있습니다. 포즈가 바뀌어도 발 관통을 자동으로 보정하지 않습니다."
+            ? "포즈 변경·IK 드래그 종료 시 발이 바닥을 뚫으면 골반을 자동으로 들어 발바닥을 지면에 맞춰요."
+            : "자동 접지가 꺼져 있어요. 포즈가 바뀌어도 발 관통을 자동으로 보정하지 않아요."
         }
         className={cn(
           "inline-flex min-h-11 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[0.72rem] font-semibold transition-colors pointer-coarse:min-h-11 pointer-coarse:px-3",

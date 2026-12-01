@@ -127,7 +127,7 @@ export function clampBg3dCanvasDpr(
     normalizedMaxTex = Math.floor(maxTextureSize);
   } else {
     warningCodes.push("invalid-max-texture-size");
-    warningsKo.push(`WebGL MAX_TEXTURE_SIZE(${String(maxTextureSize)})가 비정상이어서 보수적 상한 ${BG3D_CONSERVATIVE_FALLBACK_MAX_TEXTURE_SIZE}px를 적용했습니다.`);
+    warningsKo.push(`WebGL MAX_TEXTURE_SIZE(${String(maxTextureSize)})가 비정상이어서 보수적 상한 ${BG3D_CONSERVATIVE_FALLBACK_MAX_TEXTURE_SIZE}px를 적용했어요.`);
   }
   const normalizedRenderbuffer =
     isPositiveFinite(options.maxRenderbufferSize) && options.maxRenderbufferSize >= BG3D_MIN_VALID_MAX_TEXTURE_SIZE
@@ -139,15 +139,15 @@ export function clampBg3dCanvasDpr(
   if (!isPositiveFinite(dpr)) {
     effectiveDpr = BG3D_CANVAS_SAFE_DPR_MIN;
     warningCodes.push("invalid-dpr-fallback");
-    warningsKo.push(`비정상 DPR(${String(dpr)}) 입력을 안전 기본값 1x로 복구했습니다.`);
+    warningsKo.push(`비정상 DPR(${String(dpr)}) 입력을 안전 기본값 1x로 복구했어요.`);
   } else if (dpr < BG3D_CANVAS_SAFE_DPR_MIN) {
     effectiveDpr = BG3D_CANVAS_SAFE_DPR_MIN;
     warningCodes.push("dpr-below-minimum");
-    warningsKo.push(`최소 DPR 미만(${dpr}x) 입력을 1x로 보정했습니다.`);
+    warningsKo.push(`최소 DPR 미만(${dpr}x) 입력을 1x로 보정했어요.`);
   } else if (dpr > maxSafeDpr) {
     effectiveDpr = maxSafeDpr;
     warningCodes.push("high-dpr-capped");
-    warningsKo.push(`고밀도 DPR(${dpr}x)을 모바일·WebGL 안전 상한 ${maxSafeDpr}x로 제한했습니다.`);
+    warningsKo.push(`고밀도 DPR(${dpr}x)을 모바일·WebGL 안전 상한 ${maxSafeDpr}x로 제한했어요.`);
   }
 
   const cssWidth = isPositiveFinite(options.cssWidth) ? options.cssWidth : null;
@@ -160,13 +160,13 @@ export function clampBg3dCanvasDpr(
       if (fitted < effectiveDpr) {
         effectiveDpr = fitted;
         warningCodes.push("webgl-max-texture-size-clamped");
-        warningsKo.push(`캔버스 변 길이(${Math.ceil(maxCssEdge)}px)가 WebGL 상한(${effectiveGpuDimensionLimit}px)을 넘어 DPR을 ${effectiveDpr}x로 축소했습니다.`);
+        warningsKo.push(`캔버스 변 길이(${Math.ceil(maxCssEdge)}px)가 WebGL 상한(${effectiveGpuDimensionLimit}px)을 넘어 DPR을 ${effectiveDpr}x로 축소했어요.`);
       }
     }
   } else if (effectiveGpuDimensionLimit <= 1024 && effectiveDpr > BG3D_CANVAS_SAFE_DPR_MIN) {
     effectiveDpr = BG3D_CANVAS_SAFE_DPR_MIN;
     warningCodes.push("low-webgl-max-texture-size-clamped");
-    warningsKo.push(`저사양 WebGL MAX_TEXTURE_SIZE(${effectiveGpuDimensionLimit}px) 환경에서 DPR을 1x로 제한했습니다.`);
+    warningsKo.push(`저사양 WebGL MAX_TEXTURE_SIZE(${effectiveGpuDimensionLimit}px) 환경에서 DPR을 1x로 제한했어요.`);
   }
 
   const bitmapWidth = cssWidth !== null && cssHeight !== null ? Math.max(1, Math.ceil(cssWidth * effectiveDpr)) : null;
@@ -187,11 +187,11 @@ export function computeBg3dBytesSha256(bytes: Uint8Array | Uint8ClampedArray): s
 
 function validateRgbaImage(image: Bg3dRgbaImageInput, label: string): void {
   if (!Number.isSafeInteger(image.width) || image.width < 1 || !Number.isSafeInteger(image.height) || image.height < 1) {
-    throw new RangeError(`${label} 해상도는 1 이상의 정수여야 합니다.`);
+    throw new RangeError(`${label} 해상도는 1 이상의 정수여야 해요.`);
   }
   const expected = image.width * image.height * 4;
   if (image.pixels.length !== expected) {
-    throw new RangeError(`${label} RGBA 버퍼 길이가 일치하지 않습니다 (기대: ${expected}, 실제: ${image.pixels.length}).`);
+    throw new RangeError(`${label} RGBA 버퍼 길이가 일치하지 않아요 (기대: ${expected}, 실제: ${image.pixels.length}).`);
   }
 }
 
@@ -246,7 +246,7 @@ export function computeBg3dRgbaSsim(
   validateRgbaImage(baseline, "기준 이미지");
   validateRgbaImage(candidate, "비교 이미지");
   if (baseline.width !== candidate.width || baseline.height !== candidate.height) {
-    throw new RangeError(`비교 이미지 해상도가 다릅니다 (${baseline.width}×${baseline.height} vs ${candidate.width}×${candidate.height}).`);
+    throw new RangeError(`비교 이미지 해상도가 달라요 (${baseline.width}×${baseline.height} vs ${candidate.width}×${candidate.height}).`);
   }
   const { width, height } = baseline;
   const pixelCount = width * height;
@@ -300,7 +300,7 @@ export function compareBg3dThreeCutSnapshots(input: Bg3dThreeCutComparisonInput)
   const baselineHashes = new Set<string>();
   let mutatedCutsVerified = 0;
   let unchangedCutsVerified = 0;
-  if (input.cuts.length < 3) failures.push(`3컷 공유 배경 검증에는 최소 3개 컷이 필요합니다 (현재 ${input.cuts.length}컷).`);
+  if (input.cuts.length < 3) failures.push(`3컷 공유 배경 검증에는 최소 3개 컷이 필요해요 (현재 ${input.cuts.length}컷).`);
 
   for (const cut of input.cuts) {
     const baselinePngSha256 = cut.baselinePngBytes ? computeBg3dBytesSha256(cut.baselinePngBytes) : null;
@@ -312,7 +312,7 @@ export function compareBg3dThreeCutSnapshots(input: Bg3dThreeCutComparisonInput)
     let passed = true;
     let reasonKo: string;
     if (pngBytesMatch === null && rgbaSsim === null) {
-      passed = false; reasonKo = `${cut.cutId}: PNG 바이트 또는 RGBA 픽셀 입력이 모두 비어 있습니다.`;
+      passed = false; reasonKo = `${cut.cutId}: PNG 바이트 또는 RGBA 픽셀 입력이 모두 비어 있어요.`;
     } else if (cut.role === "unchanged") {
       if (requireExactByteMatch && pngBytesMatch === false) {
         passed = false; reasonKo = `${cut.cutId}: 비변경 컷 PNG SHA-256 불일치 (${baselinePngSha256?.slice(0, 12)} ≠ ${candidatePngSha256?.slice(0, 12)}).`;
@@ -320,13 +320,13 @@ export function compareBg3dThreeCutSnapshots(input: Bg3dThreeCutComparisonInput)
         passed = false; reasonKo = `${cut.cutId}: 비변경 컷 SSIM 미달 (${rgbaSsim.ssim.toFixed(6)} < ${minUnchangedSsim}).`;
       } else { unchangedCutsVerified += 1; reasonKo = "비변경 컷 원본 기준선과 일치"; }
     } else if (pngBytesMatch !== false && !(rgbaSsim !== null && !rgbaSsim.exactPixelMatch && rgbaSsim.ssim <= maxMutatedSsim)) {
-      passed = false; reasonKo = `${cut.cutId}: 변경 컷의 픽셀·PNG가 기준선과 동일합니다(카메라 갱신 누락 의심).`;
+      passed = false; reasonKo = `${cut.cutId}: 변경 컷의 픽셀·PNG가 기준선과 동일해요(카메라 갱신 누락 의심).`;
     } else { mutatedCutsVerified += 1; reasonKo = "변경 컷 카메라 반영 확인"; }
     if (!passed) failures.push(reasonKo);
     cutResults.push(Object.freeze({ cutId: cut.cutId, role: cut.role, baselinePngSha256, candidatePngSha256, pngBytesMatch, rgbaSsim, passed, reasonKo }));
   }
   if (requireDistinctBaselines && input.cuts.length >= 3 && baselineHashes.size < input.cuts.length) {
-    failures.push(`기준선 3컷의 고유 해시 수(${baselineHashes.size})가 컷 수(${input.cuts.length})보다 적습니다(중복 프레임 출력 의심).`);
+    failures.push(`기준선 3컷의 고유 해시 수(${baselineHashes.size})가 컷 수(${input.cuts.length})보다 적어요(중복 프레임 출력 의심).`);
   }
   return Object.freeze({
     passed: failures.length === 0, totalCuts: input.cuts.length, mutatedCutsVerified, unchangedCutsVerified,
@@ -342,7 +342,7 @@ export function evaluateBg3dHeapLeakGrowth(
   const valid = samples.filter((sample) => Number.isFinite(sample.usedBytes) && sample.usedBytes > 0);
   const first = valid[0];
   const last = valid[valid.length - 1];
-  if (!first || !last) throw new RangeError("JS 힙 누수 판정에는 양수 usedBytes 샘플이 최소 1건 필요합니다.");
+  if (!first || !last) throw new RangeError("JS 힙 누수 판정에는 양수 usedBytes 샘플이 최소 1건 필요해요.");
   let peakUsedBytes = first.usedBytes;
   for (const sample of valid) if (sample.usedBytes > peakUsedBytes) peakUsedBytes = sample.usedBytes;
   const deltaBytes = last.usedBytes - first.usedBytes;

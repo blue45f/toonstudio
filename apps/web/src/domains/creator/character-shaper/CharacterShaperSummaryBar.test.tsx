@@ -230,7 +230,7 @@ describe("CharacterShaperSummaryBar", () => {
     const input = screen.getByLabelText("변형 이름") as HTMLInputElement;
     fireEvent.change(input, { target: { value: "미완료" } });
     fireEvent.submit(input.closest("form")!);
-    expect(await screen.findByText("저장하지 못했습니다 · 미완료")).toBeTruthy();
+    expect(await screen.findByText("저장하지 못했어요 · 미완료")).toBeTruthy();
     expect(screen.queryByText("저장됨 · 미완료")).toBeNull();
   });
 

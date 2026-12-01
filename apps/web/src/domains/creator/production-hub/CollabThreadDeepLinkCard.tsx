@@ -60,7 +60,7 @@ export function CollabThreadDeepLinkCard({ workId }: { readonly workId: string }
       if (generation.current !== own) return;
       setState({
         kind: "error",
-        message: bt("멘션된 핀 스레드를 불러오지 못했습니다. 삭제됐거나 권한이 없을 수 있습니다.", "Could not load the mentioned pin thread. It may be deleted or out of reach."),
+        message: bt("멘션된 핀 스레드를 불러오지 못했어요. 삭제됐거나 권한이 없을 수 있어요.", "Could not load the mentioned pin thread. It may be deleted or out of reach."),
       });
     }
   }, [bt, threadId, workId]);
@@ -87,11 +87,11 @@ export function CollabThreadDeepLinkCard({ workId }: { readonly workId: string }
       if (action === "resolve") await resolveStudioTeamCommentThread(workId, threadId);
       else await reopenStudioTeamCommentThread(workId, threadId);
       setNotice(action === "resolve"
-        ? bt("스레드를 해결로 표시했습니다. 통합 작업함의 멘션도 닫힙니다.", "Marked resolved. The inbox mention closes too.")
-        : bt("스레드를 다시 열었습니다.", "Thread reopened."));
+        ? bt("스레드를 해결로 표시했어요. 통합 작업함의 멘션도 닫혀요.", "Marked resolved. The inbox mention closes too.")
+        : bt("스레드를 다시 열었어요.", "Thread reopened."));
       await load();
     } catch {
-      setNotice(bt("상태를 바꾸지 못했습니다. 권한이나 네트워크를 확인해 주세요.", "Could not change the thread state. Check permissions or the network."));
+      setNotice(bt("상태를 바꾸지 못했어요. 권한이나 네트워크를 확인해 주세요.", "Could not change the thread state. Check permissions or the network."));
     } finally {
       setBusy(false);
     }
@@ -154,7 +154,7 @@ export function CollabThreadDeepLinkCard({ workId }: { readonly workId: string }
             ))}
           </ul>
           {thread.messagesTruncated ? (
-            <p className="mt-2 text-xs text-fg-3">{bt("최근 메시지만 표시합니다. 전체 대화는 스튜디오 댓글 패널에서 볼 수 있습니다.", "Showing recent messages only. Open the studio comments panel for the full thread.")}</p>
+            <p className="mt-2 text-xs text-fg-3">{bt("최근 메시지만 표시해요. 전체 대화는 스튜디오 댓글 패널에서 볼 수 있어요.", "Showing recent messages only. Open the studio comments panel for the full thread.")}</p>
           ) : null}
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {thread.status === "open" ? (
@@ -166,7 +166,7 @@ export function CollabThreadDeepLinkCard({ workId }: { readonly workId: string }
                 <RotateCcw className="size-4" aria-hidden="true" /> {bt("다시 열기", "Reopen")}
               </button>
             )}
-            <span className="text-xs text-fg-3">{bt("여는 순간 읽음으로 기록됩니다.", "Opening this thread marks it read.")}</span>
+            <span className="text-xs text-fg-3">{bt("여는 순간 읽음으로 기록돼요.", "Opening this thread marks it read.")}</span>
           </div>
         </>
       ) : null}

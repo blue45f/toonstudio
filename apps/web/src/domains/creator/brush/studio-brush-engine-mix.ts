@@ -52,73 +52,73 @@ export const STUDIO_BRUSH_MIX_TRAIT_SECTIONS: readonly StudioBrushMixTraitSectio
       id: "tip",
       group: "shape",
       label: "펜촉",
-      description: "주 촉의 형상·부드러움·사용자 알파를 가져옵니다.",
+      description: "주 촉의 형상·부드러움·사용자 알파를 가져와요.",
     },
     {
       id: "dual-tip",
       group: "shape",
       label: "듀얼 팁 · 팁 레이어",
-      description: "보조 팁과 최대 2개의 변형 팁 레이어를 가져옵니다.",
+      description: "보조 팁과 최대 2개의 변형 팁 레이어를 가져와요.",
     },
     {
       id: "surface",
       group: "material",
       label: "종이 · 그레인",
-      description: "캔버스/획 고정 질감, 스케일, 대비와 종이 소스를 가져옵니다.",
+      description: "캔버스/획 고정 질감, 스케일, 대비와 종이 소스를 가져와요.",
     },
     {
       id: "pigment",
       group: "material",
       label: "색상 · 안료",
-      description: "전경/배경 안료 혼합과 HSV 변화 규칙을 가져옵니다.",
+      description: "전경/배경 안료 혼합과 HSV 변화 규칙을 가져와요.",
     },
     {
       id: "size-opacity",
       group: "dynamics",
       label: "크기 · 불투명도",
-      description: "필압·속도에 따른 굵기, 투명도와 원형도 반응을 가져옵니다.",
+      description: "필압·속도에 따른 굵기, 투명도와 원형도 반응을 가져와요.",
     },
     {
       id: "flow-spacing",
       group: "dynamics",
       label: "도포 · 간격",
-      description: "유량, 도장 간격과 상대 간격 비율을 가져옵니다.",
+      description: "유량, 도장 간격과 상대 간격 비율을 가져와요.",
     },
     {
       id: "scatter-orientation",
       group: "dynamics",
       label: "산포 · 방향",
-      description: "산포, 회전, 상대 산포 비율과 입력 방향 반응을 가져옵니다.",
+      description: "산포, 회전, 상대 산포 비율과 입력 방향 반응을 가져와요.",
     },
     {
       id: "taper",
       group: "dynamics",
       label: "시작 · 끝 테이퍼",
-      description: "획 시작과 끝의 길이·굵기·불투명도 곡선을 가져옵니다.",
+      description: "획 시작과 끝의 길이·굵기·불투명도 곡선을 가져와요.",
     },
     {
       id: "grain",
       group: "bundle",
       label: "질감 + 색상 묶음",
-      description: "기존 믹서 호환 묶음으로 그레인과 색상 동역학을 함께 가져옵니다.",
+      description: "기존 믹서 호환 묶음으로 그레인과 색상 동역학을 함께 가져와요.",
     },
     {
       id: "response",
       group: "bundle",
       label: "동적 반응 묶음",
-      description: "크기·투명도·유량·간격·산포·회전·원형도·테이퍼를 한 번에 가져옵니다.",
+      description: "크기·투명도·유량·간격·산포·회전·원형도·테이퍼를 한 번에 가져와요.",
     },
     {
       id: "material",
       group: "bundle",
       label: "재질 엔진 묶음",
-      description: "주/보조 팁, 팁 레이어, 종이 질감과 안료 변화를 함께 가져옵니다.",
+      description: "주/보조 팁, 팁 레이어, 종이 질감과 안료 변화를 함께 가져와요.",
     },
     {
       id: "expression",
       group: "bundle",
       label: "표현 엔진 묶음",
-      description: "모든 휴대 가능한 동적 반응을 한 번에 가져옵니다.",
+      description: "모든 휴대 가능한 동적 반응을 한 번에 가져와요.",
     },
   ]);
 
@@ -251,7 +251,7 @@ export const STUDIO_BRUSH_MIX_RECIPES = Object.freeze([
   {
     id: "webtoon-clean-line",
     name: "웹툰 선화 하이브리드",
-    description: "하드 에어브러시의 매끈한 촉, 잉크 입자의 압력 반응, 미러 펜의 균일 도포를 조합합니다.",
+    description: "하드 에어브러시의 매끈한 촉, 잉크 입자의 압력 반응, 미러 펜의 균일 도포를 조합해요.",
     tags: Object.freeze(["선화", "필압", "클린"]),
     steps: Object.freeze([
       { sourceBrushId: "hard-airbrush", sectionId: "tip" },
@@ -262,7 +262,7 @@ export const STUDIO_BRUSH_MIX_RECIPES = Object.freeze([
   {
     id: "organic-ink",
     name: "유기적 먹선",
-    description: "러프 잉크 형상에 드라이 미디어 종이결과 잉크 입자 반응을 더합니다.",
+    description: "러프 잉크 형상에 드라이 미디어 종이결과 잉크 입자 반응을 더해요.",
     tags: Object.freeze(["먹선", "질감", "붓펜"]),
     steps: Object.freeze([
       { sourceBrushId: "web-rough-ink", sectionId: "tip" },
@@ -273,7 +273,7 @@ export const STUDIO_BRUSH_MIX_RECIPES = Object.freeze([
   {
     id: "granular-wash",
     name: "과립 수채 워시",
-    description: "과립 종이결, 농밀한 코어, 즉시 번지는 방향 반응을 결합합니다.",
+    description: "과립 종이결, 농밀한 코어, 즉시 번지는 방향 반응을 결합해요.",
     tags: Object.freeze(["수채", "과립", "번짐"]),
     steps: Object.freeze([
       { sourceBrushId: "watercolor--granulating", sectionId: "surface" },
@@ -285,7 +285,7 @@ export const STUDIO_BRUSH_MIX_RECIPES = Object.freeze([
   {
     id: "natural-pencil",
     name: "천연 연필심",
-    description: "마모 연필촉, 바인 목탄 종이결, 드라이 미디어 압력 반응을 조합합니다.",
+    description: "마모 연필촉, 바인 목탄 종이결, 드라이 미디어 압력 반응을 조합해요.",
     tags: Object.freeze(["연필", "목탄", "스케치"]),
     steps: Object.freeze([
       { sourceBrushId: "erodible-pencil", sectionId: "tip" },
@@ -296,7 +296,7 @@ export const STUDIO_BRUSH_MIX_RECIPES = Object.freeze([
   {
     id: "wax-and-powder",
     name: "왁스 · 가루 혼합",
-    description: "크레용 재질, 오일파스텔 도포, 초크 산포를 섞습니다.",
+    description: "크레용 재질, 오일파스텔 도포, 초크 산포를 섞어요.",
     tags: Object.freeze(["크레용", "파스텔", "초크"]),
     steps: Object.freeze([
       { sourceBrushId: "crayon", sectionId: "material" },
@@ -307,7 +307,7 @@ export const STUDIO_BRUSH_MIX_RECIPES = Object.freeze([
   {
     id: "bristle-impasto",
     name: "강모 임파스토",
-    description: "필버트 촉, 튜브 페인트 압력 반응, 목탄 종이결로 두꺼운 물감 결을 만듭니다.",
+    description: "필버트 촉, 튜브 페인트 압력 반응, 목탄 종이결로 두꺼운 물감 결을 만들어요.",
     tags: Object.freeze(["유화", "강모", "임파스토"]),
     steps: Object.freeze([
       { sourceBrushId: "oil--filbert-ribbon", sectionId: "tip" },
@@ -318,7 +318,7 @@ export const STUDIO_BRUSH_MIX_RECIPES = Object.freeze([
   {
     id: "soft-atmosphere",
     name: "소프트 대기 브러시",
-    description: "소프트 브러시 재질과 에어브러시 반응, 구름 산포를 결합합니다.",
+    description: "소프트 브러시 재질과 에어브러시 반응, 구름 산포를 결합해요.",
     tags: Object.freeze(["에어브러시", "안개", "배경"]),
     steps: Object.freeze([
       { sourceBrushId: "soft-brush", sectionId: "material" },
@@ -329,7 +329,7 @@ export const STUDIO_BRUSH_MIX_RECIPES = Object.freeze([
   {
     id: "particle-fx",
     name: "입자 FX 스캐터",
-    description: "멀티 에이전트 입자 재질, 잉크 입자 반응, 산포 스탬프 배치를 조합합니다.",
+    description: "멀티 에이전트 입자 재질, 잉크 입자 반응, 산포 스탬프 배치를 조합해요.",
     tags: Object.freeze(["FX", "입자", "스캐터"]),
     steps: Object.freeze([
       { sourceBrushId: "web-multi-agent", sectionId: "material" },
@@ -532,32 +532,32 @@ export function analyzeStudioBrushMixQuality(
     issues.push({
       id: "carrier-gaps",
       severity: "warning",
-      title: "도장 간격이 넓습니다",
-      description: "연속 획에서 개별 도장 실루엣이나 끊김이 보일 수 있습니다.",
+      title: "도장 간격이 넓어요",
+      description: "연속 획에서 개별 도장 실루엣이나 끊김이 보일 수 있어요.",
     });
   }
   if (spacingRatio !== null && spacingRatio < 0.035 && estimatedMarksPerDab >= 40) {
     issues.push({
       id: "dense-overdraw",
       severity: "warning",
-      title: "다중 팁 오버드로가 큽니다",
-      description: "매우 촘촘한 간격과 복잡한 팁이 함께 켜져 입력 지연 가능성이 있습니다.",
+      title: "다중 팁 오버드로가 커요",
+      description: "매우 촘촘한 간격과 복잡한 팁이 함께 켜져 입력 지연 가능성이 있어요.",
     });
   }
   if (scatterRatio !== null && scatterRatio > 0.5 && spacingRatio !== null && spacingRatio > 0.2) {
     issues.push({
       id: "scatter-holes",
       severity: "notice",
-      title: "산포가 간격보다 큽니다",
-      description: "연속 재질이라면 중심부 밀도가 고르지 않을 수 있습니다.",
+      title: "산포가 간격보다 커요",
+      description: "연속 재질이라면 중심부 밀도가 고르지 않을 수 있어요.",
     });
   }
   if (settings.grain.amount > 0.82 && settings.grain.scale < 1.5) {
     issues.push({
       id: "grain-aliasing",
       severity: "notice",
-      title: "미세 그레인이 강합니다",
-      description: "작은 확대율에서 모아레나 거친 계단이 보일 수 있습니다.",
+      title: "미세 그레인이 강해요",
+      description: "작은 확대율에서 모아레나 거친 계단이 보일 수 있어요.",
     });
   }
   const colorNoise = settings.colorDynamics.foregroundBackgroundJitter
@@ -568,23 +568,23 @@ export function analyzeStudioBrushMixQuality(
     issues.push({
       id: "color-noise",
       severity: "notice",
-      title: "색상 변화 폭이 큽니다",
-      description: "연속 도포에서는 색이 떨리거나 얼룩처럼 보일 수 있습니다.",
+      title: "색상 변화 폭이 커요",
+      description: "연속 도포에서는 색이 떨리거나 얼룩처럼 보일 수 있어요.",
     });
   }
   if (estimatedMarksPerDab > 96 || complexityScore >= 82) {
     issues.push({
       id: "interactive-cost",
       severity: "warning",
-      title: "실시간 비용이 높습니다",
-      description: "저사양 장치에서는 라이브 품질 단계가 자동으로 낮아질 수 있습니다.",
+      title: "실시간 비용이 높아요",
+      description: "저사양 장치에서는 라이브 품질 단계가 자동으로 낮아질 수 있어요.",
     });
   } else if (estimatedMarksPerDab > 48 || complexityScore >= 64) {
     issues.push({
       id: "interactive-cost-notice",
       severity: "notice",
-      title: "복합 엔진 비용이 중간 이상입니다",
-      description: "긴 획과 대칭 복제에서 렌더 예산을 더 빨리 사용할 수 있습니다.",
+      title: "복합 엔진 비용이 중간 이상이에요",
+      description: "긴 획과 대칭 복제에서 렌더 예산을 더 빨리 사용할 수 있어요.",
     });
   }
 

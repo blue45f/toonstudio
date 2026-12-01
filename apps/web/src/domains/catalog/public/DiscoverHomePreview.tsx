@@ -63,7 +63,7 @@ export function DiscoverHomePreview() {
   const [weekdayOpen, setWeekdayOpen] = useState(false);
   const home = useApiResource<DiscoverHomeSnapshot>(
     DISCOVER_HOME_SNAPSHOT_URL,
-    bt("추천 작품을 불러오지 못했습니다.", "Couldn't load story picks."),
+    bt("추천 작품을 불러오지 못했어요.", "Couldn't load story picks."),
   );
   const snapshot = home.data;
   const spotlight = snapshot ? pickDiscoverSpotlight(snapshot) : null;

@@ -34,7 +34,7 @@ export interface CompetitorDomainSummary {
 /** 영역별 ‘배운 점 한 줄’. 영역 키가 빠지면 타입 오류가 나도록 모든 키를 적는다. */
 export const COMPETITOR_DOMAIN_LEARNED: Readonly<Record<CompetitorDomainId, LocalizedText>> = {
   drawing: t(
-    "획 보정·비파괴 효과·복구 구조를 배우되 이름·화면·소재는 따라 하지 않음",
+    "획 보정·비파괴 효과·복구 구조를 배우되 이름, 화면, 소재는 따라 하지 않음",
     "Learned stroke stabilizing, non-destructive effects and recovery; copied no names, screens or assets",
   ),
   threeD: t(
@@ -54,7 +54,7 @@ export const COMPETITOR_DOMAIN_LEARNED: Readonly<Record<CompetitorDomainId, Loca
     "Learned the short template path and layered save protection; copied no screens or assets",
   ),
   publishing: t(
-    "예약·분석·발견 흐름을 배우되 외부 게시·수익 연동은 주장하지 않음",
+    "예약, 분석, 발견 흐름을 배우되 외부 게시·수익 연동은 주장하지 않음",
     "Learned scheduling, analytics and discovery flows; claim no external publishing or revenue sync",
   ),
   ai: t(

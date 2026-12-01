@@ -218,17 +218,17 @@ function EntryPreview({ entry }: { readonly entry: StudioInsertHubEntry }) {
 function successMessage(entry: StudioInsertHubEntry): string {
   if (entry.kind === "action") {
     if (entry.actionId === "text") {
-      return frozenStatus4Text("studio.frozenStatus4.insertHub.successTextAdded", "편집 가능한 텍스트를 추가했습니다.");
+      return frozenStatus4Text("studio.frozenStatus4.insertHub.successTextAdded", "편집 가능한 텍스트를 추가했어요.");
     }
-    return frozenStatus4Text("studio.frozenStatus4.insertHub.successToolOpened", { title: entry.title }, "{title} 도구를 열었습니다.");
+    return frozenStatus4Text("studio.frozenStatus4.insertHub.successToolOpened", { title: entry.title }, "{title} 도구를 열었어요.");
   }
   if (entry.item.useMode === "open") {
-    return frozenStatus4Text("studio.frozenStatus4.insertHub.successEditorOpened", { title: entry.title }, "{title} 편집 도구를 열었습니다.");
+    return frozenStatus4Text("studio.frozenStatus4.insertHub.successEditorOpened", { title: entry.title }, "{title} 편집 도구를 열었어요.");
   }
   if (entry.item.useMode === "apply") {
-    return frozenStatus4Text("studio.frozenStatus4.insertHub.successScenePlaced", { title: entry.title }, "{title} 장면을 배치했습니다.");
+    return frozenStatus4Text("studio.frozenStatus4.insertHub.successScenePlaced", { title: entry.title }, "{title} 장면을 배치했어요.");
   }
-  return frozenStatus4Text("studio.frozenStatus4.insertHub.successInserted", { title: entry.title }, "{title}을(를) 캔버스에 삽입했습니다.");
+  return frozenStatus4Text("studio.frozenStatus4.insertHub.successInserted", { title: entry.title }, "{title}을(를) 캔버스에 삽입했어요.");
 }
 
 function countAvailablePreferenceIds(
@@ -418,13 +418,13 @@ export function StudioInsertHubWorkspace({
           ? await outcome
           : outcome;
       if (used === false) {
-        throw new Error(frozenStatus4Text("studio.frozenStatus4.insertHub.cannotUseAsset", "현재 캔버스 상태에서는 이 에셋을 사용할 수 없습니다."));
+        throw new Error(frozenStatus4Text("studio.frozenStatus4.insertHub.cannotUseAsset", "현재 캔버스 상태에서는 이 소재를 사용할 수 없어요."));
       }
       rememberRecent(entry.id);
       if (entry.kind === "asset") setSelectedAssetId(null);
       setStatus({ tone: "success", message: successMessage(entry) });
     } catch (caught: unknown) {
-      setStatus({ tone: "error", message: caught instanceof Error ? caught.message : frozenStatus4Text("studio.frozenStatus4.insertHub.useFailed", "항목을 사용하지 못했습니다. 캔버스 상태를 확인해 주세요.") });
+      setStatus({ tone: "error", message: caught instanceof Error ? caught.message : frozenStatus4Text("studio.frozenStatus4.insertHub.useFailed", "항목을 사용하지 못했어요. 캔버스 상태를 확인해 주세요.") });
     } finally {
       setPendingId(null);
     }
@@ -440,9 +440,9 @@ export function StudioInsertHubWorkspace({
     try {
       await onUploadImage(event);
       rememberRecent("action:upload");
-      setStatus({ tone: "success", message: frozenStatus4Text("studio.frozenStatus4.insertHub.imageImported", "기기 이미지를 캔버스에 가져왔습니다.") });
+      setStatus({ tone: "success", message: frozenStatus4Text("studio.frozenStatus4.insertHub.imageImported", "기기 이미지를 캔버스에 가져왔어요.") });
     } catch (caught: unknown) {
-      setStatus({ tone: "error", message: caught instanceof Error ? caught.message : frozenStatus4Text("studio.frozenStatus4.insertHub.importFailed", "이미지를 가져오지 못했습니다.") });
+      setStatus({ tone: "error", message: caught instanceof Error ? caught.message : frozenStatus4Text("studio.frozenStatus4.insertHub.importFailed", "이미지를 가져오지 못했어요.") });
     } finally {
       input.value = "";
       setPendingId(null);
@@ -967,10 +967,10 @@ export function StudioInsertHubWorkspace({
               )}
               <p className="mt-2 text-xs font-bold text-fg-2">
                 {collection === "favorites"
-                  ? frozenStatus4Text("studio.frozenStatus4.insertHub.emptyFavorites", "즐겨찾기한 삽입 항목이 없습니다.")
+                  ? frozenStatus4Text("studio.frozenStatus4.insertHub.emptyFavorites", "즐겨찾기한 삽입 항목이 없어요.")
                   : collection === "recent"
-                    ? frozenStatus4Text("studio.frozenStatus4.insertHub.emptyRecent", "아직 사용한 삽입 항목이 없습니다.")
-                    : frozenStatus4Text("studio.frozenStatus4.insertHub.emptyNoMatch", "조건에 맞는 삽입 항목이 없습니다.")}
+                    ? frozenStatus4Text("studio.frozenStatus4.insertHub.emptyRecent", "아직 사용한 삽입 항목이 없어요.")
+                    : frozenStatus4Text("studio.frozenStatus4.insertHub.emptyNoMatch", "조건에 맞는 삽입 항목이 없어요.")}
               </p>
               <p className="mt-1 text-[0.66rem] leading-relaxed text-fg-3">
                 조건을 초기화하거나 검색 문맥을 AI 제작 도구로 넘겨 새 에셋을

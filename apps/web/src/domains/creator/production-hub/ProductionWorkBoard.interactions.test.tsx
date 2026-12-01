@@ -168,7 +168,7 @@ describe("낙관적 이동과 되돌리기", () => {
     await waitFor(() => expect(within(column("막힘·보류")).getByTestId("production-card-board-ready")).toBeTruthy());
     fireEvent.click(await screen.findByRole("button", { name: "되돌리기" }));
     await waitFor(() => expect(within(column("준비")).getByTestId("production-card-board-ready")).toBeTruthy());
-    expect(screen.getByRole("status").textContent).toContain("되돌렸습니다");
+    expect(screen.getByRole("status").textContent).toContain("되돌렸어요");
   });
 
   it("규칙상 되돌릴 수 없는 이동은 되돌리기 없이 이유를 알려 준다", async () => {
@@ -176,7 +176,7 @@ describe("낙관적 이동과 되돌리기", () => {
     fireEvent.change(screen.getByRole("combobox", { name: "콘티 작업 상태 이동" }), { target: { value: "in-progress" } });
     await waitFor(() => expect(within(column("제작 중")).getByTestId("production-card-board-ready")).toBeTruthy());
     expect(screen.queryByRole("button", { name: "되돌리기" })).toBeNull();
-    expect(screen.getByText(/되돌릴 수 없습니다/)).toBeTruthy();
+    expect(screen.getByText(/되돌릴 수 없어요/)).toBeTruthy();
   });
 });
 
@@ -265,7 +265,7 @@ describe("키보드로 카드 다루기", () => {
     await waitFor(() => expect(renderedCardIds()).toEqual(["board-ready", "board-draft"]));
     cardButton("배경 원고").focus();
     fireEvent.keyDown(cardButton("배경 원고"), { key: "ArrowDown", altKey: true });
-    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("더 옮길 곳이 없습니다"));
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("더 옮길 곳이 없어요"));
   });
 
   it("j/k와 화살표로 카드 사이를 옮겨 다니고 h/l은 이웃 열로 간다", () => {
@@ -364,7 +364,7 @@ describe("키보드로 카드 다루기", () => {
     const handle = screen.getByRole("button", { name: "배경 원고 드래그 핸들" });
     fireEvent.keyDown(handle, { key: " " });
     fireEvent.keyDown(handle, { key: "ArrowDown" });
-    expect(screen.getByTestId("production-move-preview").textContent).toContain("순서만 바꿉니다");
+    expect(screen.getByTestId("production-move-preview").textContent).toContain("순서만 바꿔요");
     fireEvent.keyDown(handle, { key: "Enter" });
     await waitFor(() => expect(renderedCardIds()).toEqual(["board-ready", "board-draft"]));
   });
@@ -400,7 +400,7 @@ describe("빠른 필터·묶어 보기", () => {
     fireEvent.click(screen.getByRole("button", { name: "상세 필터와 팀 보기" }));
     fireEvent.change(screen.getByRole("combobox", { name: "마감 구간 필터" }), { target: { value: "none" } });
     expect(renderedCardIds()).toEqual([]);
-    expect(screen.getByText("조건에 맞는 작업이 없습니다")).toBeTruthy();
+    expect(screen.getByText("조건에 맞는 작업이 없어요")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "모든 작업 보기" }));
     expect(renderedCardIds()).toHaveLength(9);
   });

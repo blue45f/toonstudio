@@ -1493,7 +1493,7 @@ async function runVerticalSlice(
   const viewport = panel.locator('[data-studio-hybrid-dcc-viewport="true"]');
   const initialAssetCount = numberAttribute(await stats.getAttribute("data-assets"));
   const initialActiveAssetId = await stats.getAttribute("data-active");
-  const blankViewportVisible = await viewport.getByText("3D 작업대가 비어 있습니다.", { exact: true })
+  const blankViewportVisible = await viewport.getByText("3D 작업대가 비어 있어요.", { exact: true })
     .waitFor({ state: "visible", timeout: 5_000 })
     .then(() => true)
     .catch(() => false);

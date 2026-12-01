@@ -57,7 +57,7 @@ export function ProductionCutDependencyTimeEstimatorSuite({
         "Episode Cut Dependency DAG & Critical Path Time Estimator"
       )}
       description={bt(
-        "ClickUp Time Estimates·Gantt & Miro Dependency Board 역공학 내재화 — 콘티 확정 직후 '3D 배경'과 '인물 선화'를 병렬 분업했을 때 단축되는 임계 경로 시간과 마감 버퍼를 정밀 산출합니다.",
+        "ClickUp Time Estimates·Gantt & Miro Dependency Board 역공학 내재화: 콘티 확정 직후 '3D 배경'과 '인물 선화'를 병렬 분업했을 때 단축되는 임계 경로 시간과 마감 버퍼를 정밀 산출해요.",
         "Internalized from ClickUp Time Estimates/Gantt & Miro Dependency Boards — calculates parallel critical-path hours and deadline slack across the 6 webtoon stages."
       )}
       action={

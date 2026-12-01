@@ -81,7 +81,7 @@ describe("parseStudioBg3dBundleThemePacks", () => {
       throw new Error("합계 회귀의 원본 fixture가 올바르지 않습니다.");
     }
     raw.totals = { ...totals, [key]: 2 };
-    expect(() => parseStudioBg3dBundleThemePacks(raw)).toThrow("합계가 실제 항목과 일치하지 않습니다");
+    expect(() => parseStudioBg3dBundleThemePacks(raw)).toThrow("합계가 실제 항목과 일치하지 않아요");
   });
 
   it("accepts a well-formed in-service-only document and freezes it", () => {

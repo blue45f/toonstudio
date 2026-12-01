@@ -2,17 +2,17 @@ export type StudioBg3dCaptureEnvironmentErrorCode = "missing" | "not-ready" | "n
   | "failed" | "superseded" | "disposed" | "aborted" | "timeout" | "invalid-options" | "invalid-receipt";
 
 const MESSAGES: Readonly<Record<StudioBg3dCaptureEnvironmentErrorCode, string>> = {
-  missing: "현재 화면의 환경 준비 정보를 확인하지 못해 캡처하지 않았습니다.",
-  "not-ready": "현재 화면의 환경 준비가 끝나지 않았습니다.",
-  "not-applied": "준비된 환경이 현재 화면에 적용되지 않아 캡처하지 않았습니다.",
-  "fingerprint-mismatch": "캡처 요청의 환경 설정과 현재 화면에 적용된 환경 설정이 다릅니다.",
-  failed: "화면 환경을 준비하지 못해 캡처하지 않았습니다.",
-  superseded: "캡처 중 화면 환경의 세대가 바뀌었습니다. 현재 화면에서 다시 시도해 주세요.",
-  disposed: "화면 환경이 해제되어 캡처하지 않았습니다.",
-  aborted: "화면 환경 준비 대기를 취소했습니다.",
-  timeout: "화면 환경 준비 대기 시간이 지났습니다. 현재 화면에서 다시 시도해 주세요.",
-  "invalid-options": "화면 환경 준비의 대기 시간 설정이 올바르지 않습니다.",
-  "invalid-receipt": "검증된 화면 환경 영수증이 필요합니다.",
+  missing: "현재 화면의 환경 준비 정보를 확인하지 못해 캡처하지 않았어요.",
+  "not-ready": "현재 화면의 환경 준비가 끝나지 않았어요.",
+  "not-applied": "준비된 환경이 현재 화면에 적용되지 않아 캡처하지 않았어요.",
+  "fingerprint-mismatch": "캡처 요청의 환경 설정과 현재 화면에 적용된 환경 설정이 달라요.",
+  failed: "화면 환경을 준비하지 못해 캡처하지 않았어요.",
+  superseded: "캡처 중 화면 환경의 세대가 바뀌었어요. 현재 화면에서 다시 시도해 주세요.",
+  disposed: "화면 환경이 해제되어 캡처하지 않았어요.",
+  aborted: "화면 환경 준비 대기를 취소했어요.",
+  timeout: "화면 환경 준비 대기 시간이 지났어요. 현재 화면에서 다시 시도해 주세요.",
+  "invalid-options": "화면 환경 준비의 대기 시간 설정이 올바르지 않아요.",
+  "invalid-receipt": "검증된 화면 환경 영수증이 필요해요.",
 };
 
 export class StudioBg3dCaptureEnvironmentError extends Error {

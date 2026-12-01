@@ -242,7 +242,7 @@ export function inspectScreentoneMoireRisk(
     warnings.push({
       code: "nyquist-undersampling",
       severity: "high",
-      messageKo: `망점 셀 크기(${snapPlan.snappedDeviceCellPx}px)가 나이퀴스트 한계(3px) 미만이어서 축소·인쇄 시 모와레가 발생합니다.`,
+      messageKo: `망점 셀 크기(${snapPlan.snappedDeviceCellPx}px)가 나이퀴스트 한계(3px) 미만이어서 축소·인쇄 시 모와레가 발생해요.`,
       recommendedAngleDeg,
     });
   }
@@ -252,7 +252,7 @@ export function inspectScreentoneMoireRisk(
     warnings.push({
       code: "fractional-dpr-staircase",
       severity: "high",
-      messageKo: `분수 배율(${Math.round(snapPlan.effectiveScale * 100)}%)에서 망점 주기(${snapPlan.rawDeviceCellPx}px)가 비정수여서 계단 모와레가 생깁니다. 디바이스 픽셀 정수 스냅을 켜세요.`,
+      messageKo: `분수 배율(${Math.round(snapPlan.effectiveScale * 100)}%)에서 망점 주기(${snapPlan.rawDeviceCellPx}px)가 비정수여서 계단 모와레가 생겨요. 디바이스 픽셀 정수 스냅을 켜세요.`,
       recommendedAngleDeg,
     });
   }
@@ -266,7 +266,7 @@ export function inspectScreentoneMoireRisk(
       warnings.push({
         code: "orthogonal-grid-aliasing",
         severity: "medium",
-        messageKo: `도트·격자 각도(${target.angle}°)가 픽셀 격자(0°/90°)와 겹쳐 계단 간섭이 돋보일 수 있습니다. 45°를 권장합니다.`,
+        messageKo: `도트·격자 각도(${target.angle}°)가 픽셀 격자(0°/90°)와 겹쳐 계단 간섭이 돋보일 수 있어요. 45°를 권장해요.`,
         recommendedAngleDeg,
       });
     }
@@ -289,7 +289,7 @@ export function inspectScreentoneMoireRisk(
       warnings.push({
         code: "stacked-angle-collision",
         severity: "high",
-        messageKo: `겹톤 각도 차가 ${sep.toFixed(1)}°(위험 기준 ${SCREENTONE_MOIRE_HIGH_RISK_DELTA_DEG}° 미만)로 강한 모와레 무늬가 발생합니다. ${recommendedAngleDeg}°로 30° 이상 분리하세요.`,
+        messageKo: `겹톤 각도 차가 ${sep.toFixed(1)}°(위험 기준 ${SCREENTONE_MOIRE_HIGH_RISK_DELTA_DEG}° 미만)로 강한 모와레 무늬가 발생해요. ${recommendedAngleDeg}°로 30° 이상 분리하세요.`,
         measuredAngleDeltaDeg: sep,
         recommendedAngleDeg,
       });
@@ -297,7 +297,7 @@ export function inspectScreentoneMoireRisk(
       warnings.push({
         code: "stacked-angle-collision",
         severity: "medium",
-        messageKo: `겹톤 각도 차가 ${sep.toFixed(1)}°로 30° 로제트 안전 각도보다 좁습니다. ${recommendedAngleDeg}° 조정을 권장합니다.`,
+        messageKo: `겹톤 각도 차가 ${sep.toFixed(1)}°로 30° 로제트 안전 각도보다 좁아요. ${recommendedAngleDeg}° 조정을 권장해요.`,
         measuredAngleDeltaDeg: sep,
         recommendedAngleDeg,
       });
@@ -305,7 +305,7 @@ export function inspectScreentoneMoireRisk(
       warnings.push({
         code: "frequency-harmonic-beat",
         severity: "medium",
-        messageKo: `유사 선 수(${target.lines}선 vs ${companion.lines}선) 간섭으로 저주파 비트 모와레가 생길 수 있습니다. 각도를 ${recommendedAngleDeg}°로 조정하거나 선 수 차이를 넓히세요.`,
+        messageKo: `유사 선 수(${target.lines}선 vs ${companion.lines}선) 간섭으로 저주파 비트 모와레가 생길 수 있어요. 각도를 ${recommendedAngleDeg}°로 조정하거나 선 수 차이를 넓히세요.`,
         measuredAngleDeltaDeg: sep,
         recommendedAngleDeg,
       });

@@ -189,10 +189,10 @@ export function computeSceneArenaByteLayout(capacity: number): SceneArenaByteLay
 export function createSceneObjectArena(capacity: number, externalBuffer?: ArrayBuffer, baseByteOffset = 0): SceneObjectArenaSoA {
   const layout = computeSceneArenaByteLayout(capacity);
   const safeBase = checkedInteger(baseByteOffset, Number.MAX_SAFE_INTEGER);
-  if (safeBase % 16 !== 0) throw new RangeError("baseByteOffset은 WebGPU/WASM 16-byte 정렬 배수여야 합니다.");
+  if (safeBase % 16 !== 0) throw new RangeError("baseByteOffset은 WebGPU/WASM 16-byte 정렬 배수여야 해요.");
   const required = checkedInteger(safeBase + layout.totalBytes, externalBuffer ? Number.MAX_SAFE_INTEGER : MAX_SCENE_ARENA_BYTES);
   if (externalBuffer !== undefined && required > externalBuffer.byteLength) {
-    throw new RangeError(`외부 ArrayBuffer(${externalBuffer.byteLength}B)가 필요 크기(${required}B)보다 작습니다.`);
+    throw new RangeError(`외부 ArrayBuffer(${externalBuffer.byteLength}B)가 필요 크기(${required}B)보다 작아요.`);
   }
   const buffer = externalBuffer ?? new ArrayBuffer(required);
   const len = layout.capacity;

@@ -78,7 +78,7 @@ export function StudioCharacterShaper({ recoverFromRenderFailure = true, ...prop
     <StudioSurfaceErrorBoundary
       surfaceLabel={bt("캐릭터 셰이퍼", "Character Shaper")}
       detail={bt(
-        "3D 화면을 그리는 중 문제가 생겨 캐릭터 셰이퍼만 닫았습니다. 그래픽 가속(WebGL)이 꺼져 있거나 메모리가 부족하면 이렇게 될 수 있습니다. 현재 원고와 편집 기록은 그대로 보존되어 있습니다.",
+        "3D 화면을 그리는 중 문제가 생겨 캐릭터 셰이퍼만 닫았어요. 그래픽 가속(WebGL)이 꺼져 있거나 메모리가 부족하면 이렇게 될 수 있어요. 현재 원고와 편집 기록은 그대로 보존되어 있어요.",
         "Something went wrong while drawing the 3D view, so only Character Shaper was closed. This can happen when graphics acceleration (WebGL) is off or memory is low. Your page and edit history are untouched.",
       )}
       exitLabel={bt("원고로 돌아가기", "Back to the page")}

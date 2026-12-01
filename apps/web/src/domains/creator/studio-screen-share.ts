@@ -957,7 +957,7 @@ export class StudioScreenShareController {
       const payload = candidatePayload(peer.shareId, event.candidate);
       if (!payload) return;
       if (!this.room.sendWebRtcIce(targetSessionId, payload)) {
-        this.emit({ type: "error", message: frozenStatus6Text("studio.frozenStatus6.screenShare.iceSendFailed", "WebRTC 네트워크 후보를 보내지 못했습니다.") });
+        this.emit({ type: "error", message: frozenStatus6Text("studio.frozenStatus6.screenShare.iceSendFailed", "WebRTC 네트워크 후보를 보내지 못했어요.") });
       }
     };
   }

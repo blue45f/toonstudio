@@ -399,7 +399,7 @@ export function flattenStudioCanvasKitPathCommands(
   ) {
     return Object.freeze({
       ok: false,
-      reason: "CanvasKit 경로 명령이 비어 있거나 안전 예산을 초과했습니다.",
+      reason: "CanvasKit 경로 명령이 비어 있거나 안전 예산을 초과했어요.",
     });
   }
   if (
@@ -409,7 +409,7 @@ export function flattenStudioCanvasKitPathCommands(
   ) {
     return Object.freeze({
       ok: false,
-      reason: "CanvasKit 경로 verb 테이블이 올바르지 않습니다.",
+      reason: "CanvasKit 경로 verb 테이블이 올바르지 않아요.",
     });
   }
 
@@ -504,14 +504,14 @@ export function flattenStudioCanvasKitPathCommands(
       ok: false,
       reason: error instanceof Error
         ? error.message
-        : "CanvasKit 경로를 안전한 contour로 변환하지 못했습니다.",
+        : "CanvasKit 경로를 안전한 contour로 변환하지 못했어요.",
     });
   }
 
   if (contours.length === 0 || state.flattenedPointCount < 3) {
     return Object.freeze({
       ok: false,
-      reason: "CanvasKit 경로 결과에 사용할 수 있는 contour가 없습니다.",
+      reason: "CanvasKit 경로 결과에 사용할 수 있는 contour가 없어요.",
     });
   }
   const geometry: StudioPortablePathGeometry = Object.freeze({

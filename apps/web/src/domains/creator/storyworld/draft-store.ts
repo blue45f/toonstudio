@@ -8,7 +8,7 @@ type Database = Pick<StudioLocalDatabase, "kvGet" | "kvSet">;
 type Decode = (serialized: string) => StoryworldProject;
 function bounded(value: string): void {
   if (new TextEncoder().encode(value).byteLength > MAX_BYTES) {
-    throw new Error("스토리월드 저장 데이터가 허용 크기를 초과했습니다.");
+    throw new Error("스토리월드 저장 데이터가 허용 크기를 초과했어요.");
   }
 }
 export function createStoryworldDraftStore(acquireDatabase: () => Promise<Database>) {
@@ -25,7 +25,7 @@ export function createStoryworldDraftStore(acquireDatabase: () => Promise<Databa
         || !("version" in envelope) || envelope.version !== 1
         || !("documentKey" in envelope) || envelope.documentKey !== key
         || !("project" in envelope)) {
-        throw new Error("스토리월드 저장 문서의 버전 또는 작품 범위가 일치하지 않습니다.");
+        throw new Error("스토리월드 저장 문서의 버전 또는 작품 범위가 일치하지 않아요.");
       }
       return decode(JSON.stringify(envelope.project));
     },

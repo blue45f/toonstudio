@@ -47,7 +47,7 @@ interface DistrictVisual {
 
 const DISTRICT_VISUALS: Readonly<Record<CampusDistrictId, DistrictVisual>> = {
   plaza: { icon: Sparkles, kicker: { ko: "CREATOR WORLD", en: "CREATOR WORLD" }, signals: { ko: ["만들기", "발견하기", "연결하기"], en: ["Create", "Discover", "Connect"] } },
-  atelier: { icon: Brush, kicker: { ko: "MY CREATIVE LAB", en: "MY CREATIVE LAB" }, signals: { ko: ["원고", "캐릭터", "에셋"], en: ["Canvas", "Character", "Assets"] } },
+  atelier: { icon: Brush, kicker: { ko: "MY CREATIVE LAB", en: "MY CREATIVE LAB" }, signals: { ko: ["원고", "캐릭터", "소재"], en: ["Canvas", "Character", "Assets"] } },
   production: { icon: Clapperboard, kicker: { ko: "PRODUCTION STAGE", en: "PRODUCTION STAGE" }, signals: { ko: ["기획", "협업", "검수"], en: ["Plan", "Collaborate", "Review"] } },
   market: { icon: Store, kicker: { ko: "ASSET DISTRICT", en: "ASSET DISTRICT" }, signals: { ko: ["탐색", "체험", "라이선스"], en: ["Browse", "Try", "License"] } },
   library: { icon: BookOpen, kicker: { ko: "STORY ARCHIVE", en: "STORY ARCHIVE" }, signals: { ko: ["작품", "작가", "트렌드"], en: ["Stories", "Creators", "Trends"] } },
@@ -119,11 +119,11 @@ export function CampusRoom({ district, objects }: { readonly district: CampusDis
       </Link>)}
     </nav>}
     {district.id === "observatory" && <p className="campus-private-note">{locale === "ko"
-      ? "입력과 해석은 나만의 세션입니다. 이 공간은 위치·질문·결과를 다른 사람에게 전송하지 않아요."
+      ? "입력과 해석은 내 세션에만 남아요. 이 공간은 위치와 질문, 결과를 다른 사람에게 보내지 않아요."
       : "Inputs and readings stay in your session. This scene does not broadcast your location, questions or results."}</p>}
     {campus?.binding.private && district.id !== "observatory" && <p className="campus-private-note">
       {locale === "ko"
-        ? "이 공간에는 비공개 작품·팀 정보가 보일 수 있습니다. 화면 공유나 공개 스트리밍 전에 표시 내용을 확인하세요."
+        ? "이 공간에는 비공개 작품이나 팀 정보가 보일 수 있어요. 화면 공유나 공개 스트리밍 전에 화면에 보이는 내용을 확인하세요."
         : "This place can contain private work or team information. Check what is visible before screen sharing or streaming."}
     </p>}
   </section>;

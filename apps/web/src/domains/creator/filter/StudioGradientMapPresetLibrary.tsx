@@ -52,7 +52,7 @@ export function StudioGradientMapPresetLibrary({ value, onChange }: { value: Gra
 
   return <div className="space-y-2">
     {snapshot?.authority === "memory-session" && <p role="status" className="text-xs">
-      {bt("이 탭에서만 프리셋을 사용할 수 있습니다. 탭을 닫으면 사라집니다.", "Presets are available only in this tab and are lost when it closes.")}
+      {bt("이 탭에서만 프리셋을 사용할 수 있어요. 탭을 닫으면 사라져요.", "Presets are available only in this tab and are lost when it closes.")}
     </p>}
     <div className="flex flex-wrap gap-1">
       <input className={INPUT_CLASS + " flex-1"} maxLength={80} value={name}
@@ -62,9 +62,9 @@ export function StudioGradientMapPresetLibrary({ value, onChange }: { value: Gra
         onClick={() => void save()}>{bt("프리셋 저장", "Save preset")}</button>
     </div>
     {status === "saved" && <p role="status" className="text-xs">{snapshot?.authority === "sqlite"
-      ? bt("이 기기에 저장했습니다.", "Saved on this device.") : bt("현재 세션에 저장했습니다.", "Saved for this session.")}</p>}
-    {status === "write-error" && <p role="alert" className="text-xs">{bt("프리셋을 저장할 수 없습니다.", "Could not save the preset.")}</p>}
-    {status === "read-error" && <p role="alert" className="text-xs">{bt("프리셋을 읽을 수 없습니다.", "Could not read the presets.")}
+      ? bt("이 기기에 저장했어요.", "Saved on this device.") : bt("현재 세션에 저장했어요.", "Saved for this session.")}</p>}
+    {status === "write-error" && <p role="alert" className="text-xs">{bt("프리셋을 저장할 수 없어요.", "Could not save the preset.")}</p>}
+    {status === "read-error" && <p role="alert" className="text-xs">{bt("프리셋을 읽을 수 없어요.", "Could not read the presets.")}
       <button type="button" onClick={() => void refresh()} className={buttonClass({ size: "sm", variant: "quiet" })}>{bt("다시 시도", "Retry")}</button></p>}
     <select aria-label={bt("저장한 프리셋", "Saved presets")} className={INPUT_CLASS + " w-full"} value=""
       disabled={status === "saving"} onFocus={() => void refresh()} onChange={(e) => {

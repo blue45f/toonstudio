@@ -32,7 +32,7 @@ export function runStudioRgbaProcessor(
     height <= 0 ||
     data.length < width * height * 4
   ) {
-    throw new Error("유효하지 않은 RGBA 픽셀 버퍼 크기입니다.");
+    throw new Error("유효하지 않은 RGBA 픽셀 버퍼 크기예요.");
   }
 
   const inputCopy = new Uint8ClampedArray(data.subarray(0, width * height * 4));
@@ -44,7 +44,7 @@ export function runStudioRgbaProcessor(
     result.height <= 0 ||
     result.data.length < result.width * result.height * 4
   ) {
-    throw new Error("프로세서가 잘못된 크기의 RGBA 버퍼를 반환했습니다.");
+    throw new Error("프로세서가 잘못된 크기의 RGBA 버퍼를 반환했어요.");
   }
 
   return {
@@ -82,7 +82,7 @@ function decodeHtmlImage(imageSrc: string): Promise<HTMLImageElement> {
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("이미지를 불러오지 못했습니다."));
+    img.onerror = () => reject(new Error("이미지를 불러오지 못했어요."));
     img.src = imageSrc;
   });
 }
@@ -95,17 +95,17 @@ export async function runStudioRasterDataUrlProcessor(
   processor: StudioRgbaProcessor,
 ): Promise<string> {
   if (typeof imageSrc !== "string" || !imageSrc.trim()) {
-    throw new Error("처리할 이미지 원본 주소가 비어 있습니다.");
+    throw new Error("처리할 이미지 원본 주소가 비어 있어요.");
   }
   if (typeof document === "undefined") {
-    throw new Error("브라우저 캔버스 환경을 사용할 수 없습니다.");
+    throw new Error("브라우저 캔버스 환경을 사용할 수 없어요.");
   }
 
   const img = await decodeHtmlImage(imageSrc);
   const width = img.naturalWidth || img.width;
   const height = img.naturalHeight || img.height;
   if (!width || !height) {
-    throw new Error("이미지 가로·세로 해상도를 읽을 수 없습니다.");
+    throw new Error("이미지 가로·세로 해상도를 읽을 수 없어요.");
   }
 
   const canvas = document.createElement("canvas");
@@ -113,7 +113,7 @@ export async function runStudioRasterDataUrlProcessor(
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) {
-    throw new Error("2D 캔버스 컨텍스트를 열 수 없습니다.");
+    throw new Error("2D 캔버스 컨텍스트를 열 수 없어요.");
   }
 
   ctx.drawImage(img, 0, 0, width, height);

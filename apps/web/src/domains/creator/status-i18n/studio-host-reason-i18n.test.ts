@@ -110,10 +110,10 @@ describe("studio.hostReason/hostFillGuide/hostLivingInk/hostError 사전 (3라�
     const locked = DICTS.ko["studio.hostLivingInk.lockedSaveFailed"] ?? "";
     const failed = DICTS.ko["studio.hostLivingInk.actionFailed"] ?? "";
     const announce = DICTS.ko["studio.hostLivingInk.announce"] ?? "";
-    expect(locked.replace("{action}", fix ?? "")).toBe("문서가 잠겨 Living Ink 정착를 저장하지 못했습니다.");
-    expect(locked.replace("{action}", clear ?? "")).toBe("문서가 잠겨 Living Ink 지우기를 저장하지 못했습니다.");
-    expect(failed.replace("{action}", fix ?? "")).toBe("수채 번짐 정착를 완료하지 못했습니다.");
-    expect(failed.replace("{action}", clear ?? "")).toBe("수채 번짐 지우기를 완료하지 못했습니다.");
+    expect(locked.replace("{action}", fix ?? "")).toBe("문서가 잠겨 Living Ink 정착를 저장하지 못했어요.");
+    expect(locked.replace("{action}", clear ?? "")).toBe("문서가 잠겨 Living Ink 지우기를 저장하지 못했어요.");
+    expect(failed.replace("{action}", fix ?? "")).toBe("수채 번짐 정착를 완료하지 못했어요.");
+    expect(failed.replace("{action}", clear ?? "")).toBe("수채 번짐 지우기를 완료하지 못했어요.");
     expect(
       announce
         .replace("{scope}", DICTS.ko["studio.hostLivingInk.scopeAll"] ?? "")

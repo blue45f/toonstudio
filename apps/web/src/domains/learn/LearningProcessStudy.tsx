@@ -8,7 +8,7 @@ const PROCESS_STEPS = [
     title: "구도를 설계하고",
     label: "구상 스케치",
     description:
-      "시선과 실루엣, 컷의 호흡. 선을 정리하기 전에 장면이 전하는 이야기를 먼저 잡습니다.",
+      "시선과 실루엣, 컷의 호흡. 선을 정리하기 전에 장면이 전하는 이야기를 먼저 잡아요.",
     href: "/learn/paths/story-direction",
     action: "스토리·연출 과정",
   },
@@ -16,15 +16,15 @@ const PROCESS_STEPS = [
     title: "선의 역할을 고르고",
     label: "선화 설계",
     description:
-      "형태를 설명하는 선, 무게를 주는 선. 브러시와 레이어를 다루며 나만의 표현을 찾아갑니다.",
+      "형태를 설명하는 선, 무게를 주는 선. 브러시와 레이어를 다루며 나만의 표현을 찾아가요.",
     href: "/learn/paths/studio-quickstart",
     action: "드로잉 도구 실습",
   },
   {
-    title: "색으로 완성합니다",
+    title: "색으로 완성해요",
     label: "채색과 조명",
     description:
-      "명도와 색의 온도를 나누고 빛을 더합니다. 채색 과정을 익혀 한 장면의 완성도를 높여보세요.",
+      "명도와 색의 온도를 나누고 빛을 더해요. 채색 과정을 익혀 한 장면의 완성도를 높여보세요.",
     href: "/learn/paths/visual-finish",
     action: "그림 완성도 과정",
   },

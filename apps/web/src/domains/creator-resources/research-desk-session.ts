@@ -19,7 +19,7 @@ export const RESEARCH_INTENTS = [
   {
     id: "scene",
     label: "장면·공간",
-    description: "시대, 장소, 빛, 분위기의 시각 근거를 찾습니다.",
+    description: "시대, 장소, 빛, 분위기의 시각 근거를 찾아요.",
     defaultMode: "assets",
     questionPlaceholder: "예: 1920년대 경성 기차역의 구조와 야간 조명은 어땠을까?",
     contextPlaceholder: "예: 1920년대 후반 · 겨울밤 · 역무원 시점",
@@ -28,7 +28,7 @@ export const RESEARCH_INTENTS = [
   {
     id: "character",
     label: "인물·복식",
-    description: "인물의 시대성, 직업, 계층을 보여줄 외형 근거를 찾습니다.",
+    description: "인물의 시대성, 직업, 계층을 보여줄 외형 근거를 찾아요.",
     defaultMode: "assets",
     questionPlaceholder: "예: 조선 후기 여성 상인의 복식과 휴대품은 무엇이었을까?",
     contextPlaceholder: "예: 18세기 후반 · 상업 도시 · 활동적인 실루엣",
@@ -37,7 +37,7 @@ export const RESEARCH_INTENTS = [
   {
     id: "prop",
     label: "소품·기술",
-    description: "손에 잡히는 물건의 구조, 재료, 사용 방식을 확인합니다.",
+    description: "손에 잡히는 물건의 구조, 재료, 사용 방식을 확인해요.",
     defaultMode: "assets",
     questionPlaceholder: "예: 1930년대 휴대용 카메라는 어떤 자세로 조작했을까?",
     contextPlaceholder: "예: 실내 저조도 · 한 손 조작 · 근접 컷",
@@ -46,7 +46,7 @@ export const RESEARCH_INTENTS = [
   {
     id: "edition",
     label: "작품·판본",
-    description: "원작, 번역, 판본, 출판 정보를 교차 확인합니다.",
+    description: "원작, 번역, 판본, 출판 정보를 교차 확인해요.",
     defaultMode: "books",
     questionPlaceholder: "예: 이 작품의 최초 판본과 주요 번역판은 어떻게 다른가?",
     contextPlaceholder: "예: 원작 연도 · 한국어/일본어 판본 · 표기 차이",
@@ -55,7 +55,7 @@ export const RESEARCH_INTENTS = [
   {
     id: "opportunity",
     label: "공모·지원",
-    description: "지원 대상, 제출물, 마감 원문을 확인합니다.",
+    description: "지원 대상, 제출물, 마감 원문을 확인해요.",
     defaultMode: "opportunities",
     questionPlaceholder: "예: 신인 웹툰 작가가 지원할 수 있는 제작 지원은 무엇인가?",
     contextPlaceholder: "예: 개인 작가 · 시놉시스 보유 · 2026년 하반기",
@@ -164,15 +164,15 @@ export function sanitizeResearchDeskSession(value: unknown): ResearchDeskSession
 
 export function parseResearchDeskSession(raw: string | null): ResearchDeskSession {
   if (!raw) return createResearchDeskSession();
-  if (raw.length > SESSION_SIZE_LIMIT) throw new Error("리서치 세션 저장값이 허용 크기를 초과했습니다.");
+  if (raw.length > SESSION_SIZE_LIMIT) throw new Error("리서치 세션 저장값이 허용 크기를 초과했어요.");
   let value: unknown;
   try {
     value = JSON.parse(raw) as unknown;
   } catch {
-    throw new Error("리서치 세션 저장값의 JSON 형식이 올바르지 않습니다.");
+    throw new Error("리서치 세션 저장값의 JSON 형식이 올바르지 않아요.");
   }
   const input = recordOf(value);
-  if (input.version !== SESSION_VERSION) throw new Error("지원하지 않는 리서치 세션 버전입니다.");
+  if (input.version !== SESSION_VERSION) throw new Error("지원하지 않는 리서치 세션 버전이에요.");
   return sanitizeResearchDeskSession(input);
 }
 

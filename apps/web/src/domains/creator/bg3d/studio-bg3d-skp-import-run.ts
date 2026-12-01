@@ -92,7 +92,7 @@ export interface StudioBg3dSkpImportRunDeps {
   ) => Promise<StudioBg3dSkpMetadataStatus>;
 }
 
-const NOT_SAVED_REASON = "이번 가져오기에서 저장되지 않았습니다.";
+const NOT_SAVED_REASON = "이번 가져오기에서 저장되지 않았어요.";
 // 마지막 실행 표지를 지우면 먼저 시작한 실행이 되살아날 수 있어 session 수명 동안 하나를 유지한다.
 const currentRuns = new WeakMap<StudioBg3dSkpImportSession, AbortController>();
 
@@ -122,7 +122,7 @@ export function beginStudioBg3dSkpImportRun(deps: StudioBg3dSkpImportRunDeps = {
       : undefined;
     // 여러 파일을 함께 가져오다 실패하면 모두 저장되지 않는다. 사유가 다른 파일의 것일 수 있어 그렇게 밝힌다.
     const failureReason = outcome.status === "failed"
-      ? (reports.length > 1 ? `함께 선택한 파일과 같이 저장되지 않았습니다 — ${outcome.reason}` : outcome.reason)
+      ? (reports.length > 1 ? `함께 선택한 파일과 같이 저장되지 않았어요. ${outcome.reason}` : outcome.reason)
       : NOT_SAVED_REASON;
     if (asset) {
       let metadata: StudioBg3dSkpMetadataStatus;

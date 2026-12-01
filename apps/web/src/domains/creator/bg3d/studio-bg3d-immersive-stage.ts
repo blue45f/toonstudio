@@ -75,17 +75,17 @@ export function studioBg3dImmersiveStageFailureMessage(
 ): string {
   switch (reason) {
     case "empty-scene":
-      return "몰입형 미리보기에 표시할 3D 오브젝트가 없습니다.";
+      return "몰입형 미리보기에 표시할 3D 오브젝트가 없어요.";
     case "incomplete-scene":
-      return "일부 3D 오브젝트의 실제 경계를 확인하지 못해 AR·VR 진입을 중단했습니다.";
+      return "일부 3D 오브젝트의 실제 경계를 확인하지 못해 AR·VR 진입을 중단했어요.";
     case "invalid-bounds":
-      return "장면의 공간 경계가 올바르지 않아 AR·VR 배치를 계산하지 못했습니다.";
+      return "장면의 공간 경계가 올바르지 않아 AR·VR 배치를 계산하지 못했어요.";
     case "invalid-camera":
-      return "현재 카메라 구도를 안전한 AR·VR 시점으로 변환하지 못했습니다.";
+      return "현재 카메라 구도를 안전한 AR·VR 시점으로 변환하지 못했어요.";
     case "result-out-of-bounds":
-      return "장면 크기가 몰입형 미리보기의 안전 배치 범위를 벗어났습니다.";
+      return "장면 크기가 몰입형 미리보기의 안전 배치 범위를 벗어났어요.";
     case "invalid-input":
-      return "AR·VR 미리보기 입력이 올바르지 않아 장면을 변경하지 않았습니다.";
+      return "AR·VR 미리보기 입력이 올바르지 않아 장면을 변경하지 않았어요.";
   }
 }
 

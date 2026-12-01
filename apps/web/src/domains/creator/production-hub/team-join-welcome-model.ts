@@ -49,7 +49,7 @@ export function teamJoinWelcomeModel(input: {
         id: "open-shared-project",
         title: { ko: "공유받은 작품 보기", en: "Open the shared work" },
         description: {
-          ko: `${first.title} — 허락받은 범위에서 진행 상황과 검수본을 볼 수 있어요.`,
+          ko: `${first.title}: 허락받은 범위에서 진행 상황과 검수본을 볼 수 있어요.`,
           en: `${first.title} — see progress and review copies within your shared scope.`,
         },
         href: `/production/projects/${encodeURIComponent(first.id)}/overview`,
@@ -60,7 +60,7 @@ export function teamJoinWelcomeModel(input: {
         id: "open-first-project-board",
         title: { ko: "첫 작품의 작업 보드 열기", en: "Open your first work's board" },
         description: {
-          ko: `${first.title} — 공정 보드에서 내 담당 작업을 확인하고 첫 작업부터 시작하세요.`,
+          ko: `${first.title}: 공정 보드에서 내 담당 작업을 확인하고 첫 작업부터 시작하세요.`,
           en: `${first.title} — check your assigned tasks on the process board and start with the first one.`,
         },
         href: `/production/projects/${encodeURIComponent(first.id)}/production`,
@@ -84,7 +84,7 @@ export function teamJoinWelcomeModel(input: {
       id: "request-project-access",
       title: { ko: "관리자에게 작품 권한 요청하기", en: "Ask a manager for project access" },
       description: {
-        ko: "아직 내 권한으로 열 수 있는 작품이 없어요. 사람·권한 화면에서 관리자를 확인해 작품 권한을 요청하세요. 권한을 받으면 이 자리에서 바로 열립니다.",
+        ko: "아직 내 권한으로 열 수 있는 작품이 없어요. 사람·권한 화면에서 관리자를 확인해 작품 권한을 요청하세요. 권한을 받으면 이 자리에서 바로 열려요.",
         en: "No work opens with your access yet. Find the managers under People & access and ask for project access — once granted, it opens right here.",
       },
       href: peopleHref,

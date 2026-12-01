@@ -131,7 +131,7 @@ const VRM_PROP_BASES = [
   // 손 소품
   { id: "smartphone", label: "스마트폰", category: "hand", defaultBone: "rightHand", defaultPosition: [0.02, 0, 0.03], defaultRotationDeg: [10, 0, 0], defaultScale: 1, defaultColor: "#1c1c22", hint: "셀카·통화 컷에. 회전으로 화면 각도를 잡으세요." },
   { id: "mug", label: "머그컵", category: "hand", defaultBone: "rightHand", defaultPosition: [0.02, 0.01, 0.02], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#e8e2d6", hint: "카페·일상 컷. 손 안쪽으로 당겨 쥐게 보정하세요." },
-  { id: "sword", label: "검", category: "hand", defaultBone: "rightHand", defaultPosition: [0.02, 0, 0], defaultRotationDeg: [0, 0, -90], defaultScale: 1, defaultColor: "#c8ccd4", hint: "액션 컷. 손바닥 방향에 맞춰 자동 정렬되며 회전 보정으로 칼끝을 다듬을 수 있습니다." },
+  { id: "sword", label: "검", category: "hand", defaultBone: "rightHand", defaultPosition: [0.02, 0, 0], defaultRotationDeg: [0, 0, -90], defaultScale: 1, defaultColor: "#c8ccd4", hint: "액션 컷. 손바닥 방향에 맞춰 자동 정렬되며 회전 보정으로 칼끝을 다듬을 수 있어요." },
   { id: "staff", label: "지팡이", category: "hand", defaultBone: "rightHand", defaultPosition: [0.02, 0, 0], defaultRotationDeg: [0, 0, 5], defaultScale: 1, defaultColor: "#8a6a3c", hint: "판타지·마법사 컷에." },
   { id: "mic", label: "마이크", category: "hand", defaultBone: "rightHand", defaultPosition: [0.02, 0.02, 0.02], defaultRotationDeg: [25, 0, 0], defaultScale: 1, defaultColor: "#26262c", hint: "무대·노래 컷. 입 쪽으로 기울이세요." },
   { id: "book", label: "책", category: "hand", defaultBone: "leftHand", defaultPosition: [0.02, 0.01, 0.04], defaultRotationDeg: [60, 0, 0], defaultScale: 1, defaultColor: "#7a3b3b", hint: "학원물·독서 컷. 두 손에 각각 얹어도 좋아요." },
@@ -139,7 +139,7 @@ const VRM_PROP_BASES = [
   { id: "bouquet", label: "꽃다발", category: "hand", defaultBone: "leftHand", defaultPosition: [0.02, 0.03, 0.02], defaultRotationDeg: [-15, 0, 0], defaultScale: 1, defaultColor: "#e86a9b", hint: "고백·축하 컷. 색상으로 꽃 색을 바꾸세요." },
   { id: "clipboard", label: "의료 차트", category: "hand", defaultBone: "leftHand", defaultPosition: [0.02, 0.02, 0.04], defaultRotationDeg: [70, 0, 5], defaultScale: 1, defaultColor: "#d6b37a", hint: "회진·진료 컷. 왼손 안쪽으로 붙여 차트를 받쳐 주세요." },
   { id: "syringe", label: "주사기", category: "hand", defaultBone: "rightHand", defaultPosition: [0.02, 0.01, 0.02], defaultRotationDeg: [0, 0, -80], defaultScale: 0.9, defaultColor: "#dbeafe", hint: "처치·실험 컷. 손가락 사이에 오도록 위치와 크기를 조정하세요." },
-  { id: "medicalBag", label: "응급 의료 가방", category: "hand", defaultBone: "leftHand", defaultPosition: [0.02, -0.06, 0.02], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#dc2626", hint: "응급실·구급대 컷. 손 아래에 매달리도록 배치됩니다." },
+  { id: "medicalBag", label: "응급 의료 가방", category: "hand", defaultBone: "leftHand", defaultPosition: [0.02, -0.06, 0.02], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#dc2626", hint: "응급실·구급대 컷. 손 아래에 매달리도록 배치돼요." },
   // 머리 소품
   { id: "cap", label: "캡모자", category: "head", defaultBone: "head", defaultPosition: [0, 0.08, 0.01], defaultRotationDeg: [-8, 0, 0], defaultScale: 1, defaultColor: "#2b3a55", hint: "캐주얼 컷. 앞뒤로 당겨 깊이를 맞추세요." },
   { id: "beret", label: "베레모", category: "head", defaultBone: "head", defaultPosition: [-0.022, 0.076, -0.016], defaultRotationDeg: [-5, 0, 14], defaultScale: 0.94, defaultColor: "#7a3b52", hint: "아트·감성 컷. 한쪽으로 비스듬히." },
@@ -148,14 +148,14 @@ const VRM_PROP_BASES = [
   { id: "crown", label: "왕관", category: "head", defaultBone: "head", defaultPosition: [0, 0.11, 0], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#e7c14b", hint: "공주·왕자 컷. 색으로 금/은을 선택." },
   { id: "ribbon", label: "머리 리본", category: "head", defaultBone: "head", defaultPosition: [0.05, 0.08, 0], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#e8536e", hint: "소녀 캐릭터. 좌우로 옮겨 사이드 포인트." },
   { id: "surgicalCap", label: "수술 모자", category: "head", defaultBone: "head", defaultPosition: [0, 0.09, 0], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#0f766e", hint: "수술실 컷. 머리 크기에 맞춰 스케일과 높이를 조정하세요." },
-  { id: "faceMask", label: "의료 마스크", category: "head", defaultBone: "head", defaultPosition: [0, -0.025, 0.085], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#bfdbfe", hint: "수술·감염병 컷. 얼굴 앞쪽으로 당겨 코와 입을 덮습니다." },
+  { id: "faceMask", label: "의료 마스크", category: "head", defaultBone: "head", defaultPosition: [0, -0.025, 0.085], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#bfdbfe", hint: "수술·감염병 컷. 얼굴 앞쪽으로 당겨 코와 입을 덮어요." },
   // 몸 소품
   { id: "backpack", label: "백팩", category: "body", defaultBone: "chest", defaultPosition: [0, -0.05, -0.1], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#3b4a3b", hint: "학생·여행 컷. 등 쪽으로 밀어 자연스럽게." },
   { id: "shoulderbag", label: "숄더백", category: "body", defaultBone: "chest", defaultPosition: [0.08, -0.08, 0.04], defaultRotationDeg: [0, 0, 10], defaultScale: 1, defaultColor: "#5a4632", hint: "데일리 컷. 한쪽 어깨로 사선 배치." },
   { id: "cape", label: "망토", category: "body", defaultBone: "chest", defaultPosition: [0, 0, -0.06], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#3a2b55", hint: "히어로·판타지 컷. 색으로 진영을 표현." },
   { id: "wings", label: "날개", category: "body", defaultBone: "chest", defaultPosition: [0, 0.02, -0.08], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#f2f2f5", hint: "천사·요정 컷. 스케일을 키워 존재감을." },
   { id: "stethoscope", label: "청진기", category: "body", defaultBone: "neck", defaultPosition: [0, -0.055, 0.055], defaultRotationDeg: [90, 0, 0], defaultScale: 1, defaultColor: "#1e293b", hint: "의사·간호사 컷. 목 아래에 걸리도록 위치를 미세 조정하세요." },
-  { id: "idBadge", label: "의료진 명찰", category: "body", defaultBone: "chest", defaultPosition: [0.08, 0.02, 0.09], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#f8fafc", hint: "병원·연구실 컷. 가슴 한쪽에 붙는 ID 카드입니다." },
+  { id: "idBadge", label: "의료진 명찰", category: "body", defaultBone: "chest", defaultPosition: [0.08, 0.02, 0.09], defaultRotationDeg: [0, 0, 0], defaultScale: 1, defaultColor: "#f8fafc", hint: "병원·연구실 컷. 가슴 한쪽에 붙는 ID 카드예요." },
   // 추가 12종 (손/머리/몸 다양)
   { id: "umbrella", label: "우산", category: "hand", defaultBone: "rightHand", defaultPosition: [0.03, 0.05, 0.02], defaultRotationDeg: [0, 0, 10], defaultScale: 1.1, defaultColor: "#1e293b", hint: "비·그늘 컷. 색으로 천 변경." },
   { id: "flute", label: "플루트", category: "hand", defaultBone: "leftHand", defaultPosition: [0.02, 0, 0.01], defaultRotationDeg: [80, 10, 0], defaultScale: 0.9, defaultColor: "#854d0e", hint: "음악·판타지." },
@@ -223,7 +223,7 @@ const VRM_PROP_BASES = [
   { id: "blender_crystal_orb", label: "마법 수정구", category: "hand", defaultBone: "rightHand", defaultPosition: [0, 0.02, 0.02], defaultRotationDeg: [0, 0, 0], defaultScale: 1.0, defaultColor: null, hint: "발광 마법 수정구." },
   { id: "blender_tactical_helmet", label: "택티컬 헬멧", category: "head", defaultBone: "head", defaultPosition: [0, 0.05, 0.01], defaultRotationDeg: [0, 0, 0], defaultScale: 0.45, defaultColor: null, hint: "SF 택티컬 헬멧." },
   { id: "blender_school_desk", label: "학교 책상", category: "body", defaultBone: "hips", defaultPosition: [0, -0.7, 0.3], defaultRotationDeg: [0, 0, 0], defaultScale: 1.0, defaultColor: null, hint: "학교/오피스 책상." },
-  { id: "blender_adaptive_power_wheelchair", label: "어댑티브 전동휠체어", category: "body", defaultBone: "hips", defaultPosition: [0, -0.39, 0.02], defaultRotationDeg: [0, 0, 0], defaultScale: 1.0, defaultColor: null, hint: "어댑티브 전동휠체어. 좌석 앵커로 캐릭터 골반을 자연스럽게 맞춥니다." },
+  { id: "blender_adaptive_power_wheelchair", label: "어댑티브 전동휠체어", category: "body", defaultBone: "hips", defaultPosition: [0, -0.39, 0.02], defaultRotationDeg: [0, 0, 0], defaultScale: 1.0, defaultColor: null, hint: "어댑티브 전동휠체어. 좌석 앵커로 캐릭터 골반을 자연스럽게 맞춰요." },
   // Blender 5.2 diverse props pack v6 (음식·자연·거리·인테리어·판타지·SF)
   { id: "blender_ramen_bowl", label: "라면 그릇", category: "hand", defaultBone: "leftHand", defaultPosition: [0, 0.02, 0.02], defaultRotationDeg: [10, 0, 0], defaultScale: 1.0, defaultColor: null, hint: "계란·노리 라면 그릇." },
   { id: "blender_ice_cream_cone", label: "아이스크림 콘", category: "hand", defaultBone: "rightHand", defaultPosition: [0, 0.01, 0.01], defaultRotationDeg: [0, 0, 0], defaultScale: 1.0, defaultColor: null, hint: "3단 스쿱 아이스크림." },
@@ -829,7 +829,7 @@ function propUidCandidate(seed?: string): string {
   try {
     globalThis.crypto.getRandomValues(bytes);
   } catch (cause) {
-    throw new Error("안전한 소품 식별자를 생성할 수 없습니다.", { cause });
+    throw new Error("안전한 소품 식별자를 생성할 수 없어요.", { cause });
   }
   const entropy = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   return `${prefix}-${entropy}-${counter}`;

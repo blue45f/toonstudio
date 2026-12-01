@@ -330,7 +330,7 @@ export function useStudioVrmPoserRuntimeA(h: StudioVrmPoserHost): void {
         setTexturePaintPersistenceStatus("error");
         setTexturePaintPersistenceError(
           resolveStudioVrmTexturePaintArtifactErrorFromCause(cause)
-          ?? getErrorMessage(cause, "저장된 표면 페인팅 원본을 복원하지 못했습니다."),
+          ?? getErrorMessage(cause, "저장된 표면 페인팅 원본을 복원하지 못했어요."),
         );
       });
 

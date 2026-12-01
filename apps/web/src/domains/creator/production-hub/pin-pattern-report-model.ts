@@ -51,7 +51,7 @@ export interface PinPatternCategory {
 export const PIN_PATTERN_CATEGORIES: readonly PinPatternCategory[] = [
   {
     id: "anatomy",
-    label: { ko: "해부학·손·포즈", en: "Anatomy, hands & poses" },
+    label: { ko: "해부학, 손, 포즈", en: "Anatomy, hands & poses" },
     keywords: ["손가락", "손목", "손 방향", "손", "팔꿈치", "팔", "다리", "발목", "관절", "해부학", "인체", "비율", "포즈", "어깨"],
     tagAliases: ["해부학", "손", "포즈", "인체"],
   },
@@ -391,7 +391,7 @@ export function buildPinPatternPlaybookCard(entry: PinPatternEntry): PinPatternP
   return {
     categoryId: entry.categoryId,
     title: {
-      ko: `반복 지적 규칙 — ${entry.label.ko}`,
+      ko: `반복 지적 규칙: ${entry.label.ko}`,
       en: `Recurring note rule — ${entry.label.en}`,
     },
     body: {

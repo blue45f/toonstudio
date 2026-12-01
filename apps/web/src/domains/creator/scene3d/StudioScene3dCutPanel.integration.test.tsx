@@ -198,11 +198,11 @@ describe("제품 전문가 작업공간의 컷 버전 통합", () => {
     vi.spyOn(repositoryModule, "getStudioWebAuthoringProjectV3Repository").mockReturnValue(repository);
     const load = vi.spyOn(repository, "load");
     const rendered = render(<Workspace rendererReady={false} />);
-    expect(screen.getByText("장면과 렌더러가 준비되면 컷 패널을 엽니다.")).toBeDefined();
+    expect(screen.getByText("장면과 렌더러가 준비되면 컷 패널을 열어요.")).toBeDefined();
     expect(load).not.toHaveBeenCalled();
 
     rendered.rerender(<Workspace />);
-    await screen.findByText("새 컷 프로젝트가 준비되었습니다.");
+    await screen.findByText("새 컷 프로젝트가 준비됐어요.");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("list", { name: "고정한 컷 목록" }).children).toHaveLength(0);
     expect(load).toHaveBeenCalledTimes(1);
@@ -216,19 +216,19 @@ describe("제품 전문가 작업공간의 컷 버전 통합", () => {
     const load = vi.spyOn(repository, "load");
     const dispose = vi.spyOn(StudioScene3dCutSession.prototype, "dispose");
     const rendered = render(<Workspace />);
-    await screen.findByText("새 컷 프로젝트가 준비되었습니다.");
+    await screen.findByText("새 컷 프로젝트가 준비됐어요.");
     const adapter = createStudioScene3dCutBg3dHost(host());
     const source = adapter.readSource();
 
     rendered.rerender(<Workspace rendererGeneration={1} />);
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
-    await screen.findByText("새 컷 프로젝트가 준비되었습니다.");
+    await screen.findByText("새 컷 프로젝트가 준비됐어요.");
     expect(load).toHaveBeenCalledTimes(2);
     expect(dispose).toHaveBeenCalled();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.queryByText("표시 엔진이 바뀌어 이전 컷 준비를 중단했습니다.")).toBeNull();
+    expect(screen.queryByText("표시 엔진이 바뀌어 이전 컷 준비를 중단했어요.")).toBeNull();
     await expect(adapter.applySource(source, null, new AbortController().signal))
-      .rejects.toThrow(/^표시 엔진이 바뀌어 이전 컷 준비를 중단했습니다\.$/u);
+      .rejects.toThrow(/^표시 엔진이 바뀌어 이전 컷 준비를 중단했어요\.$/u);
     expect(data.size).toBe(0);
     expect(history.historyCommandTimelineRef.current).toBeNull();
   });
@@ -241,11 +241,11 @@ describe("제품 전문가 작업공간의 컷 버전 통합", () => {
     const renderer = host().modelRenderer;
     expect(renderer).not.toBeNull();
     expect(host().isMaterialBackendCurrent?.()).toBe(false);
-    expect(screen.getByText("장면과 렌더러가 준비되면 컷 패널을 엽니다.")).toBeDefined();
+    expect(screen.getByText("장면과 렌더러가 준비되면 컷 패널을 열어요.")).toBeDefined();
     expect(load).not.toHaveBeenCalled();
 
     rendered.rerender(<Workspace materialBackend="webgpu" />);
-    await screen.findByText("새 컷 프로젝트가 준비되었습니다.");
+    await screen.findByText("새 컷 프로젝트가 준비됐어요.");
     expect(host().modelRenderer).toBe(renderer);
     expect(host().isMaterialBackendCurrent?.()).toBe(true);
     expect(load).toHaveBeenCalledTimes(1);
@@ -258,7 +258,7 @@ describe("제품 전문가 작업공간의 컷 버전 통합", () => {
     vi.spyOn(repositoryModule, "getStudioWebAuthoringProjectV3Repository").mockReturnValue(repository);
     const load = vi.spyOn(repository, "load");
     const rendered = render(<Workspace />);
-    await screen.findByText("새 컷 프로젝트가 준비되었습니다.");
+    await screen.findByText("새 컷 프로젝트가 준비됐어요.");
     const name = screen.getByLabelText<HTMLInputElement>("컷 이름");
     const json = screen.getByLabelText<HTMLTextAreaElement>("프로젝트 JSON");
     const details = screen.getByText("JSON 백업·가져오기").closest("details");
@@ -276,7 +276,7 @@ describe("제품 전문가 작업공간의 컷 버전 통합", () => {
     }
     expect(screen.queryByRole("button", { name: "작업 취소" })).toBeNull();
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
-    await screen.findByText("새 컷 프로젝트가 준비되었습니다.");
+    await screen.findByText("새 컷 프로젝트가 준비됐어요.");
     expect(screen.getByLabelText<HTMLInputElement>("컷 이름").value).toBe("아직 고정하지 않은 컷");
     expect(screen.getByLabelText<HTMLTextAreaElement>("프로젝트 JSON").value).toBe('{"미제출":"백업 초안"}');
     expect(screen.getByText("JSON 백업·가져오기").closest("details")?.hasAttribute("open")).toBe(true);
@@ -291,7 +291,7 @@ describe("제품 전문가 작업공간의 컷 버전 통합", () => {
     vi.spyOn(repositoryModule, "getStudioWebAuthoringProjectV3Repository").mockReturnValue(repository);
     const load = vi.spyOn(repository, "load");
     const rendered = render(<Workspace />);
-    await screen.findByText("새 컷 프로젝트가 준비되었습니다.");
+    await screen.findByText("새 컷 프로젝트가 준비됐어요.");
     await createCut("보존할 컷", 3);
     const original = host().sceneBaseDocument;
 
@@ -300,7 +300,7 @@ describe("제품 전문가 작업공간의 컷 버전 통합", () => {
     await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "이 컷으로 복귀" }).disabled).toBe(false));
     click("이 컷으로 복귀");
     expect((await screen.findByRole("alert")).textContent)
-      .toContain("표시 엔진이 바뀌어 이전 컷 준비를 중단했습니다.");
+      .toContain("표시 엔진이 바뀌어 이전 컷 준비를 중단했어요.");
     expect(load).toHaveBeenCalledTimes(1);
     expect(host().sceneBaseDocument).toBe(original);
     expect(screen.getByRole("button", { name: "보존할 컷 · 초안" })).toBeDefined();
@@ -322,7 +322,7 @@ describe("제품 전문가 작업공간의 컷 버전 통합", () => {
     rendered.rerender(<Workspace rendererGeneration={1} />);
     await act(async () => { pending.resolve(null); });
     expect((await screen.findByRole("alert")).textContent)
-      .toContain("표시 엔진이 바뀌어 이전 컷 준비를 중단했습니다.");
+      .toContain("표시 엔진이 바뀌어 이전 컷 준비를 중단했어요.");
     expect(load).toHaveBeenCalledTimes(1);
     expect(host().sceneBaseDocument).toBe(original);
     expect(history.historyCommandTimelineRef.current).toBeNull();
@@ -331,7 +331,7 @@ describe("제품 전문가 작업공간의 컷 버전 통합", () => {
     const retry = screen.getByRole<HTMLButtonElement>("button", { name: "로컬 다시 불러오기" });
     await waitFor(() => expect(retry.disabled).toBe(false));
     fireEvent.click(retry);
-    await screen.findByText("새 컷 프로젝트가 준비되었습니다.");
+    await screen.findByText("새 컷 프로젝트가 준비됐어요.");
     expect(load).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(host().sceneBaseDocument).toBe(original);
@@ -345,13 +345,13 @@ describe("제품 전문가 작업공간의 컷 버전 통합", () => {
       "getStudioWebAuthoringProjectV3Repository"
     ).mockReturnValue(repository);
     const rendered = render(<Workspace />);
-    await screen.findByText("새 컷 프로젝트가 준비되었습니다.");
+    await screen.findByText("새 컷 프로젝트가 준비됐어요.");
     await createCut("첫 컷", 1);
     click("이 버전 승인");
     await createCut("둘째 컷", 2);
     await createCut("셋째 컷", 3);
     click("로컬 저장");
-    await screen.findByText("로컬 컷 프로젝트를 저장했습니다.");
+    await screen.findByText("로컬 컷 프로젝트를 저장했어요.");
     const before = [...data.values()][0];
     const beforeProject = JSON.parse(before);
     const original = beforeProject.shotVersions.cuts[0];
@@ -367,7 +367,7 @@ describe("제품 전문가 작업공간의 컷 버전 통합", () => {
     ).toBeDefined();
     click("첫 컷 · 승인");
     click("이 컷으로 복귀");
-    await screen.findByText(/고정한 컷으로 돌아왔습니다/u);
+    await screen.findByText(/고정한 컷으로 돌아왔어요/u);
     expect(host().sceneBaseDocument.camera.position).toEqual([1, 2, 5]);
     expect(host().sceneBaseDocument.pinnedVersionedCut?.status).toBe(
       "approved"
@@ -380,13 +380,13 @@ describe("제품 전문가 작업공간의 컷 버전 통합", () => {
         ?.commandId
     ).toBe("scene3d.cut.restore");
     click("로컬 저장");
-    await screen.findByText("로컬 컷 프로젝트를 저장했습니다.");
+    await screen.findByText("로컬 컷 프로젝트를 저장했어요.");
     const saved = JSON.parse([...data.values()][0]);
     expect(saved.shotVersions.cuts).toHaveLength(3);
     expect(saved.shotVersions.cuts[0]).toEqual(original);
     rendered.unmount();
     render(<Workspace />);
-    await screen.findByText("저장한 컷과 원본을 복원했습니다.");
+    await screen.findByText("저장한 컷과 원본을 복원했어요.");
     expect(screen.getByRole("button", { name: "첫 컷 · 승인" })).toBeDefined();
     expect(
       screen.getByRole("button", { name: "둘째 컷 · 재검토 필요" })
@@ -403,7 +403,7 @@ describe("제품 전문가 작업공간의 컷 버전 통합", () => {
       "getStudioWebAuthoringProjectV3Repository"
     ).mockReturnValue(repository);
     render(<Workspace />);
-    await screen.findByText("새 컷 프로젝트가 준비되었습니다.");
+    await screen.findByText("새 컷 프로젝트가 준비됐어요.");
     await createCut("원본", 1);
     click("컷 복제");
     fireEvent.change(screen.getByLabelText("컷 이름"), {
@@ -415,14 +415,14 @@ describe("제품 전문가 작업공간의 컷 버전 통합", () => {
     click("컷 실행 취소");
     expect(screen.getByRole("button", { name: "수정본 · 초안" })).toBeDefined();
     click("로컬 저장");
-    await screen.findByText("로컬 컷 프로젝트를 저장했습니다.");
+    await screen.findByText("로컬 컷 프로젝트를 저장했어요.");
     const raw = [...data.values()][0];
     click("컷 삭제");
     fireEvent.change(screen.getByLabelText("프로젝트 JSON"), {
       target: { value: raw },
     });
     click("JSON 가져오기");
-    await screen.findByText(/JSON 백업을 가져왔습니다/u);
+    await screen.findByText(/JSON 백업을 가져왔어요/u);
     expect(screen.getByRole("button", { name: "원본 · 초안" })).toBeDefined();
     expect(screen.getByRole("button", { name: "수정본 · 초안" })).toBeDefined();
   });
@@ -433,7 +433,7 @@ describe("제품 전문가 작업공간의 컷 버전 통합", () => {
       "getStudioWebAuthoringProjectV3Repository"
     ).mockReturnValue(repository);
     render(<Workspace />);
-    await screen.findByText("새 컷 프로젝트가 준비되었습니다.");
+    await screen.findByText("새 컷 프로젝트가 준비됐어요.");
     const h = host();
     const adapter = createStudioScene3dCutBg3dHost(h);
     const source = adapter.readSource();
@@ -462,7 +462,7 @@ describe("제품 전문가 작업공간의 컷 버전 통합", () => {
     Object.assign(h, { modelRenderer: undefined });
     await expect(
       adapter.applySource(source, null, new AbortController().signal)
-    ).rejects.toThrow(/^표시 엔진이 바뀌어 이전 컷 준비를 중단했습니다\.$/u);
+    ).rejects.toThrow(/^표시 엔진이 바뀌어 이전 컷 준비를 중단했어요\.$/u);
     const unreadyAdapter = createStudioScene3dCutBg3dHost(h);
     await expect(
       unreadyAdapter.applySource(source, null, new AbortController().signal)
@@ -484,7 +484,7 @@ describe("제품 전문가 작업공간의 컷 버전 통합", () => {
       "getStudioWebAuthoringProjectV3Repository"
     ).mockReturnValue(repository);
     render(<Workspace />);
-    await screen.findByText("새 컷 프로젝트가 준비되었습니다.");
+    await screen.findByText("새 컷 프로젝트가 준비됐어요.");
     const h = host();
     const sessionRef = { current: { id: "first" } };
     Object.assign(h, { modalAssetSessionRef: sessionRef });

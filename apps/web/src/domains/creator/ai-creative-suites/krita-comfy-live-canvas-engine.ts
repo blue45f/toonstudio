@@ -406,7 +406,7 @@ export function buildMultiControlNetStack(items: readonly ControlNetStackItem[])
     const startPercent = clampRange(item.startPercent, 0, 1);
     const endPercent = clampRange(item.endPercent, 0, 1);
     if (startPercent >= endPercent) {
-      warnings.push(`${item.type}: 시작 시점(${startPercent})이 종료 시점(${endPercent})보다 작아야 합니다.`);
+      warnings.push(`${item.type}: 시작 시점(${startPercent})이 종료 시점(${endPercent})보다 작아야 해요.`);
       continue;
     }
     totalLoad += strength * (endPercent - startPercent);
@@ -415,7 +415,7 @@ export function buildMultiControlNetStack(items: readonly ControlNetStackItem[])
 
   const roundedLoad = Math.round(totalLoad * 100) / 100;
   const overConstrained = roundedLoad > 3.2;
-  if (overConstrained) warnings.push("활성 ControlNet 누적 강도가 높아 결과물이 과도하게 경직될 수 있습니다.");
+  if (overConstrained) warnings.push("활성 ControlNet 누적 강도가 높아 결과물이 과도하게 경직될 수 있어요.");
 
   return {
     activeItems,
@@ -466,11 +466,11 @@ export function validateComfyGraph(graph: ComfyVisualGraph): ComfyGraphValidatio
     const fromNode = nodeMap.get(edge.fromNodeId);
     const toNode = nodeMap.get(edge.toNodeId);
     if (!fromNode || !toNode) {
-      errors.push(`존재하지 않는 노드를 연결했습니다: ${edge.fromNodeId} -> ${edge.toNodeId}`);
+      errors.push(`존재하지 않는 노드를 연결했어요: ${edge.fromNodeId} -> ${edge.toNodeId}`);
       continue;
     }
     if (edge.fromNodeId === edge.toNodeId) {
-      errors.push(`자기 참조 순환 연결은 허용되지 않습니다: ${edge.fromNodeId}`);
+      errors.push(`자기 참조 순환 연결은 허용되지 않아요: ${edge.fromNodeId}`);
       continue;
     }
     const fromSpec = COMFY_NODE_REGISTRY[fromNode.classType];
@@ -478,8 +478,8 @@ export function validateComfyGraph(graph: ComfyVisualGraph): ComfyGraphValidatio
     if (fromSpec && toSpec) {
       const outSlot = fromSpec.outputs[edge.fromOutputIndex];
       const inSlot = toSpec.inputs.find((s) => s.name === edge.toInputName);
-      if (!outSlot) errors.push(`${fromNode.classType} 출력 슬롯 인덱스(${edge.fromOutputIndex})가 잘못되었습니다.`);
-      else if (!inSlot) errors.push(`${toNode.classType} 입력 슬롯(${edge.toInputName})을 찾을 수 없습니다.`);
+      if (!outSlot) errors.push(`${fromNode.classType} 출력 슬롯 인덱스(${edge.fromOutputIndex})가 잘못됐어요.`);
+      else if (!inSlot) errors.push(`${toNode.classType} 입력 슬롯(${edge.toInputName})을 찾을 수 없어요.`);
       else if (outSlot.type !== inSlot.type) {
         errors.push(`슬롯 타입 불일치: ${fromNode.classType}.${outSlot.type} -> ${toNode.classType}.${edge.toInputName}(${inSlot.type})`);
       }
@@ -501,7 +501,7 @@ export function validateComfyGraph(graph: ComfyVisualGraph): ComfyGraphValidatio
     }
   }
   const cycleNodeIds = graph.nodes.map((n) => n.id).filter((id) => !order.includes(id));
-  if (cycleNodeIds.length > 0) errors.push(`노드 순환(Cycle)이 감지되었습니다: ${cycleNodeIds.join(", ")}`);
+  if (cycleNodeIds.length > 0) errors.push(`노드 순환(Cycle)이 감지됐어요: ${cycleNodeIds.join(", ")}`);
 
   return { valid: errors.length === 0, order, cycleNodeIds, errors };
 }

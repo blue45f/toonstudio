@@ -36,7 +36,7 @@ export function WebtoonCareerPage() {
     <LearningReferenceLayout
       eyebrow="WEBTOON CAREER MAP"
       title="작가 한 명이 아니라, 한 편을 만드는 역할들"
-      intro="웹툰 제작에서 자주 만나는 8개 역할을 주요 업무·필요 역량·포트폴리오 증거와 연결했습니다. 실제 현장에서는 한 사람이 여러 역할을 맡거나 회사마다 직무 이름이 달라질 수 있습니다."
+      intro="웹툰 제작에서 자주 만나는 8개 역할을 주요 업무·필요 역량·포트폴리오 증거와 연결했어요. 실제 현장에서는 한 사람이 여러 역할을 맡거나 회사마다 직무 이름이 달라질 수 있어요."
       actions={(
         <>
           <a className="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-bold text-on-accent hover:bg-accent-2" href="#career-roles">
@@ -53,16 +53,16 @@ export function WebtoonCareerPage() {
         alt: "노을 지는 작업실에서 글·콘티·선화·배경·채색을 나눠 맡은 창작자들이 한 편을 함께 만드는 콘셉트 아트",
         width: 1920,
         height: 1280,
-        caption: "한 편은 글·연출·선화·배경·채색·운영, 여러 역할의 손을 거쳐 완성됩니다.",
+        caption: "한 편은 글·연출·선화·배경·채색·운영, 여러 역할의 손을 거쳐 완성돼요.",
       }}
     >
       <section className="rounded-3xl border border-line bg-panel p-6 sm:p-8" aria-labelledby="career-use-title">
         <p className="text-xs font-bold tracking-[.14em] text-accent">HOW TO USE</p>
         <h2 id="career-use-title" className="mt-2 text-2xl font-bold">직무명보다 내가 반복해서 잘하고 싶은 일을 먼저 찾으세요.</h2>
         <div className="mt-6 grid gap-4 md:grid-cols-3">
-          <article className="rounded-2xl border border-line bg-canvas p-5"><strong>1. 업무 확인</strong><p className="mt-2 text-sm leading-6 text-fg-2">글·연출·그림·운영 중 에너지를 오래 쓸 수 있는 일을 고릅니다.</p></article>
-          <article className="rounded-2xl border border-line bg-canvas p-5"><strong>2. 작은 결과물</strong><p className="mt-2 text-sm leading-6 text-fg-2">완성 작품만이 아니라 과정과 판단이 보이는 자료를 남깁니다.</p></article>
-          <article className="rounded-2xl border border-line bg-canvas p-5"><strong>3. 교육 목적 설정</strong><p className="mt-2 text-sm leading-6 text-fg-2">입시·데뷔·PD·작화 등 목표가 정해지면 교육기관 비교가 쉬워집니다.</p></article>
+          <article className="rounded-2xl border border-line bg-canvas p-5"><strong>1. 업무 확인</strong><p className="mt-2 text-sm leading-6 text-fg-2">글·연출·그림·운영 중 에너지를 오래 쓸 수 있는 일을 골라요.</p></article>
+          <article className="rounded-2xl border border-line bg-canvas p-5"><strong>2. 작은 결과물</strong><p className="mt-2 text-sm leading-6 text-fg-2">완성 작품만이 아니라 과정과 판단이 보이는 자료를 남겨요.</p></article>
+          <article className="rounded-2xl border border-line bg-canvas p-5"><strong>3. 교육 목적 설정</strong><p className="mt-2 text-sm leading-6 text-fg-2">입시·데뷔·PD·작화 등 목표가 정해지면 교육기관 비교가 쉬워져요.</p></article>
         </div>
       </section>
 
@@ -72,7 +72,7 @@ export function WebtoonCareerPage() {
             <p className="text-xs font-bold tracking-[.14em] text-accent">ROLE DIRECTORY</p>
             <h2 id="career-roles-title" className="mt-2 text-3xl font-bold">웹툰 제작 직무 8가지</h2>
           </div>
-          <p className="max-w-xl text-sm leading-6 text-fg-2">포트폴리오는 결과물의 양보다 맡은 문제·판단·수정 과정을 설명할 수 있는지가 중요합니다.</p>
+          <p className="max-w-xl text-sm leading-6 text-fg-2">포트폴리오는 결과물의 양보다 맡은 문제·판단·수정 과정을 설명할 수 있는지가 중요해요.</p>
         </div>
 
         <div className="mt-7 grid gap-6 lg:grid-cols-2">

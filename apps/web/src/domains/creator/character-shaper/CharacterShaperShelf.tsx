@@ -195,8 +195,8 @@ function CharacterShaperShelfContent({
     return lockReason ? { ...actual, status: "unavailable", reason: lockReason } : actual;
   };
   const tagLabel = (genre: CharacterGenreTag): string => CHARACTER_GENRE_TAG_LABELS[genre] ?? genre;
-  const emptyTitle = collection === "favorites" ? t("studio.r3c04Status.shaper.shelf.emptyFavorites", "조건에 맞는 즐겨찾기가 없습니다")
-    : collection === "selected" ? t("studio.r3c04Status.shaper.shelf.emptySelected", "조건에 맞는 선택 항목이 없습니다") : t("studio.r3c04Status.shaper.shelf.emptySearch", "검색 결과가 없습니다");
+  const emptyTitle = collection === "favorites" ? t("studio.r3c04Status.shaper.shelf.emptyFavorites", "조건에 맞는 즐겨찾기가 없어요")
+    : collection === "selected" ? t("studio.r3c04Status.shaper.shelf.emptySelected", "조건에 맞는 선택 항목이 없어요") : t("studio.r3c04Status.shaper.shelf.emptySearch", "검색 결과가 없어요");
 
   return (
     <div data-character-shaper-shelf={slot} data-character-shaper-shelf-compact={compact || undefined} className="flex h-full min-h-0 min-w-0 flex-col bg-panel">
@@ -214,7 +214,7 @@ function CharacterShaperShelfContent({
         <div className="relative min-w-0 flex-1">
           <Search size={14} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-3" />
           <input ref={searchRef} id={searchId} type="search" value={draft} maxLength={512}
-            autoComplete="off" spellCheck={false} enterKeyHint="search" placeholder="이름·키워드·초성 검색"
+            autoComplete="off" spellCheck={false} enterKeyHint="search" placeholder="이름, 키워드, 초성 검색"
             aria-label={`${slotLabel} 프리셋 검색`} data-character-shaper-search="true"
             onChange={(event) => setDraft(event.currentTarget.value)}
             onCompositionStart={() => setComposing(true)}
@@ -244,7 +244,7 @@ function CharacterShaperShelfContent({
         <div id={filtersId} hidden={!showDiscoveryTools} className="px-3 pb-2">
         {hasExperimentalGarments ? (
           <div className="mt-2 rounded-xl border border-line bg-card p-2">
-            <p className="text-[0.68rem] leading-relaxed text-fg-3">원본 의상을 기본으로 사용합니다. 실험 의상은 체형과 포즈에 따라 연결부나 관통 문제가 남아 있습니다.</p>
+            <p className="text-[0.68rem] leading-relaxed text-fg-3">원본 의상을 기본으로 사용해요. 실험 의상은 체형과 포즈에 따라 연결부나 관통 문제가 남아 있어요.</p>
             <button type="button" aria-pressed={showExperimentalGarments}
               onClick={() => { clearAuditionTimer(); activeAuditionRef.current = null; binding.cancelPreview?.(); setShowExperimentalGarments((value) => !value); }}
               className={cn(studioSegmentChipClass(showExperimentalGarments), "mt-1 min-h-11 w-full")}>실험 의상 표시</button>
@@ -258,7 +258,7 @@ function CharacterShaperShelfContent({
         </div>
         <button type="button" aria-pressed={onlyAvailable} onClick={() => setOnlyAvailable((current) => !current)}
           className={cn(studioSegmentChipClass(onlyAvailable), "mt-1 min-h-11 w-full justify-between gap-1")}
-          title="부분 적용과 적용 불가 항목을 제외합니다. 모델이 바뀌면 다시 계산합니다.">
+          title="부분 적용과 적용 불가 항목을 제외해요. 모델이 바뀌면 다시 계산해요.">
           <span>완전 지원만</span><span className="text-[0.65rem] tabular-nums">지원 {counts.available}개</span>
         </button>
         <p className="mt-1 text-[0.62rem] leading-relaxed text-fg-3" data-character-capability-counts="true">
@@ -338,7 +338,7 @@ function CharacterShaperShelfContent({
                 >
                   <div className="flex items-center justify-between gap-1 text-xs">
                     <span className="font-semibold text-fg-2">
-                      Tripo Studio H3.1 &amp; MCP 생성 3D 에셋 (실제 GLB {SHAPER_GEN3D_GENERATED_GLB_CATALOG.length}종)
+                      Tripo Studio H3.1 &amp; MCP 생성 3D 소재 (실제 GLB {SHAPER_GEN3D_GENERATED_GLB_CATALOG.length}종)
                     </span>
                     <span
                       data-testid="shaper-tripo-wallet-notice"
@@ -438,7 +438,7 @@ function CharacterShaperShelfContent({
         {lockReason ? <p role="status" className="m-3 rounded-lg border border-warn/45 bg-warn/10 p-2 text-[0.7rem] text-warn">{lockReason}</p> : null}
         {binding.previewEntryId ? (
           <p role="status" className="mx-3 mt-2 rounded-xl border border-accent/45 bg-accent-soft px-3 py-2 text-[0.7rem] font-semibold text-accent">
-            실제 3D 화면에서 후보를 미리 보는 중입니다. 클릭하면 한 번만 기록되고, Esc로 원래 상태로 돌아갑니다.
+            실제 3D 화면에서 후보를 미리 보는 중이에요. 클릭하면 한 번만 기록되고, Esc로 원래 상태로 돌아가요.
           </p>
         ) : null}
         {favorites.notice ? (
@@ -480,7 +480,7 @@ function CharacterShaperShelfContent({
             </div>
           </section>
         ) : null}
-        {slotEntries.length === 0 ? <div className="p-3"><StudioEmptyState icon={<Layers size={18} aria-hidden />} title={t("studio.r3c04Status.shaper.shelf.slotEmpty", "이 슬롯에는 아직 프리셋이 없습니다")} description="카탈로그가 준비되면 여기에 카드가 나타납니다." /></div>
+        {slotEntries.length === 0 ? <div className="p-3"><StudioEmptyState icon={<Layers size={18} aria-hidden />} title={t("studio.r3c04Status.shaper.shelf.slotEmpty", "이 슬롯에는 아직 프리셋이 없어요")} description="카탈로그가 준비되면 여기에 카드가 나타나요." /></div>
           : visible.length === 0 ? <div className="p-3"><StudioEmptyState icon={<Search size={18} aria-hidden />} title={emptyTitle}
             description={collection === "favorites" ? "모두에서 카드 아래 별을 눌러 추가하거나 다른 필터를 해제해 보세요." : "다른 검색어를 입력하거나 필터를 해제해 보세요."}
             action={<button type="button" onClick={clearFilters} className={cn("inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-3 text-[0.75rem] font-semibold text-fg-2 hover:bg-raised hover:text-fg", STUDIO_FOCUS_RING)}>검색·필터 지우기</button>} /></div>

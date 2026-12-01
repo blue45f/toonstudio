@@ -113,7 +113,7 @@ export function planStudioBg3dPushPull(
     return {
       ok: false,
       reason: "locked",
-      message: "잠긴 도형은 면을 밀거나 당길 수 없습니다.",
+      message: "잠긴 도형은 면을 밀거나 당길 수 없어요.",
     };
   }
 
@@ -122,7 +122,7 @@ export function planStudioBg3dPushPull(
     return {
       ok: false,
       reason: "unsupported-face",
-      message: "이 도형의 선택한 면은 아직 안전한 Push/Pull 대상이 아닙니다.",
+      message: "이 도형의 선택한 면은 아직 안전한 Push/Pull 대상이 아니에요.",
     };
   }
 
@@ -168,7 +168,7 @@ export function planStudioBg3dPushPull(
     return {
       ok: false,
       reason: "no-change",
-      message: `도형 두께는 ${minimumDimension}m보다 작게 줄일 수 없습니다.`,
+      message: `도형 두께는 ${minimumDimension}m보다 작게 줄일 수 없어요.`,
     };
   }
 

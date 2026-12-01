@@ -485,7 +485,7 @@ export function buildWcagAltPack(input: MultichannelFinishPackInput): WcagAltPac
     complianceLevel: warningCount === 0 ? "AA" : "needs-review",
     entries: Object.freeze(entries),
     manifestMarkdown: [
-      `# WCAG 2.1 AA 대체 텍스트 팩 — ${input.seriesTitle} ${input.episodeNumber}화`,
+      `# WCAG 2.1 AA 대체 텍스트 팩: ${input.seriesTitle} ${input.episodeNumber}화`,
       "",
       ...entries.map((entry) => `- **${entry.cutIndex}컷 (${entry.cutId})**: ${entry.altTextKo}`),
     ].join("\n"),
@@ -507,10 +507,10 @@ export function buildRightsBomReport(input: MultichannelFinishPackInput): Rights
     ) {
       const reasonKo =
         asset.licenseTier === "unverified"
-          ? `라이선스 미검증 에셋 "${asset.name}"(${asset.sourceVendor}) — 출고 전 권리 증빙이 필요합니다.`
+          ? `라이선스 미검증 소재 "${asset.name}"(${asset.sourceVendor}): 출고 전 권리 증빙이 필요해요.`
           : asset.licenseTier === "editorial-only"
-            ? `비상업·편집용 전용 에셋 "${asset.name}" — 상업 연재 출고가 차단되었습니다.`
-            : `상업 이용 또는 재배포 권한이 없는 에셋 "${asset.name}" — 대체 에셋으로 교체하세요.`;
+            ? `비상업·편집용 전용 소재 "${asset.name}": 상업 연재 출고가 차단됐어요.`
+            : `상업 이용 또는 재배포 권한이 없는 소재 "${asset.name}": 대체 소재로 교체하세요.`;
       blockingReasonsKo.push(reasonKo);
       items.push(
         Object.freeze({

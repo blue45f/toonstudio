@@ -1,6 +1,6 @@
 export function defaultRandomId(): string {
   if (typeof crypto === "undefined" || typeof crypto.randomUUID !== "function") {
-    throw new Error("안전한 공동작업 세션 식별자를 만들 수 없습니다.");
+    throw new Error("안전한 공동작업 세션 식별자를 만들 수 없어요.");
   }
   return crypto.randomUUID();
 }

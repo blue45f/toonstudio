@@ -267,8 +267,8 @@ describe("ReviewsPage 로딩·실패 상태", () => {
 
     expect(container.textContent).not.toMatch(/(^|\D)0\s*개의 리뷰/u);
     expect(screen.queryByText("개의 리뷰")).toBeNull();
-    expect(screen.queryByText("아직 집계된 리뷰가 없습니다.")).toBeNull();
-    expect(screen.queryByText("아직 등록된 리뷰가 없습니다")).toBeNull();
+    expect(screen.queryByText("아직 집계된 리뷰가 없어요.")).toBeNull();
+    expect(screen.queryByText("아직 등록된 리뷰가 없어요")).toBeNull();
     expect(screen.getByText("리뷰를 불러오는 중")).toBeTruthy();
     expect(screen.getByText("리뷰 집계를 불러오는 중")).toBeTruthy();
     // 헤더 요약도 0 대신 자리 표시.
@@ -277,11 +277,11 @@ describe("ReviewsPage 로딩·실패 상태", () => {
 
   it("실패하면 재시도 블록만 두고 0개·빈 집계를 보여 주지 않는다", () => {
     const reload = vi.fn();
-    mocks.useApiResource.mockReturnValue({ data: null, loading: false, error: "리뷰 데이터를 불러오지 못했습니다.", reload });
+    mocks.useApiResource.mockReturnValue({ data: null, loading: false, error: "리뷰 데이터를 불러오지 못했어요.", reload });
     renderPage();
 
     expect(screen.queryByText("개의 리뷰")).toBeNull();
-    expect(screen.queryByText("아직 집계된 리뷰가 없습니다.")).toBeNull();
+    expect(screen.queryByText("아직 집계된 리뷰가 없어요.")).toBeNull();
     expect(screen.getByText("리뷰 집계를 지금은 불러올 수 없어요.")).toBeTruthy();
     screen.getByRole("button", { name: "재시도" }).click();
     expect(reload).toHaveBeenCalledTimes(1);

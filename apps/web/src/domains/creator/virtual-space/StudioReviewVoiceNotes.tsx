@@ -268,7 +268,7 @@ export function StudioReviewVoiceNotes({ subject, canComment }: {
         <h3 className="mt-1 font-bold">{bt("이 버전에 고정된 짧은 설명", "Short explanations pinned to this version")}</h3></div>
       <button type="button" className="min-h-11 rounded-lg border border-line px-3" disabled={loading} onClick={() => void refresh()} aria-label={bt("설명 기록 새로고침", "Refresh explanations")}><RefreshCw size={16} aria-hidden /></button>
     </header>
-    <p className="mt-2 text-xs text-fg-2">{bt("통화 녹음이 아닙니다. 직접 시작한 2분 이하 설명만 이 검수본에 저장되며 보존 기간 뒤 삭제됩니다.", "This is not call recording. Only explanations you explicitly start, up to two minutes, are stored on this exact review and deleted after retention expires.")}</p>
+    <p className="mt-2 text-xs text-fg-2">{bt("통화 녹음이 아니에요. 직접 시작한 2분 이하 설명만 이 검수본에 저장되며 보존 기간 뒤 삭제돼요.", "This is not call recording. Only explanations you explicitly start, up to two minutes, are stored on this exact review and deleted after retention expires.")}</p>
 
     {canComment ? <div className="mt-3 rounded-lg border border-line p-3">
       {phase === "idle" ? <div className="flex flex-wrap gap-2">
@@ -280,7 +280,7 @@ export function StudioReviewVoiceNotes({ subject, canComment }: {
         <button type="button" className="min-h-11 rounded-lg border border-line px-3" onClick={stopRecording}><Pause size={16} aria-hidden /> {bt("녹음 종료", "Stop recording")}</button>
         <button type="button" className="min-h-11 rounded-lg border border-line px-3" onClick={cancelDraft}><X size={16} aria-hidden /> {bt("취소", "Cancel")}</button></div> : null}
       {draft && (phase === "ready" || phase === "uploading") ? <div className="grid gap-3">
-        <audio controls preload="metadata" src={draft.url}><track kind="captions" src={captionTrack(transcript.trim() || title.trim() || bt("검수 설명", "Review explanation"))} srcLang="ko" label={bt("설명 자막", "Explanation transcript")} default />{bt("오디오 재생을 지원하지 않는 브라우저입니다.", "Your browser does not support audio playback.")}</audio>
+        <audio controls preload="metadata" src={draft.url}><track kind="captions" src={captionTrack(transcript.trim() || title.trim() || bt("검수 설명", "Review explanation"))} srcLang="ko" label={bt("설명 자막", "Explanation transcript")} default />{bt("오디오 재생을 지원하지 않는 브라우저예요.", "Your browser does not support audio playback.")}</audio>
         <label className="text-sm">{bt("설명 제목", "Explanation title")}<input className="mt-1 min-h-11 w-full rounded-lg border border-line bg-card px-3" maxLength={160} value={title} disabled={phase === "uploading"} onChange={(event) => setTitle(event.target.value)} /></label>
         <label className="text-sm">{bt("텍스트 설명·자막", "Text alternative / transcript")}<textarea className="mt-1 w-full rounded-lg border border-line bg-card p-3" rows={3} maxLength={4_000} value={transcript} disabled={phase === "uploading"} onChange={(event) => setTranscript(event.target.value)} /></label>
         <label className="text-sm">{bt("보존 기간", "Retention")}<select className="ml-2 min-h-11 rounded-lg border border-line bg-card px-2" value={retentionDays} disabled={phase === "uploading"} onChange={(event) => setRetentionDays(Number(event.target.value))}><option value={7}>{bt("7일", "7 days")}</option><option value={14}>{bt("14일", "14 days")}</option><option value={30}>{bt("30일", "30 days")}</option></select></label>

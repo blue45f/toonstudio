@@ -356,7 +356,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
               data-testid="drawing-appbar-size-cycle"
               className="min-w-11 px-1 text-center transition-colors hover:text-fg"
               aria-label={`${tx("브러시 크기 빠른 전환, 현재")} ${currentWidth} px`}
-              title={tx("클릭해 브러시 크기 전환 (2·5·12·28·64px) · 단축키 [ / ]")}
+              title={tx("누르면 브러시 크기가 2, 5, 12, 28, 64px 순서로 바뀌어요. 단축키 [ / ]")}
               onClick={() => s.setStrokeWidth?.(nextInCycle(QUICK_STROKE_WIDTHS, currentWidth))}
               onKeyDown={(event) => {
                 if (event.key === "ArrowUp") {
@@ -406,7 +406,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
               data-testid="drawing-appbar-opacity-cycle"
               className="min-w-10 px-1 text-center transition-colors hover:text-fg"
               aria-label={`${tx("브러시 불투명도 빠른 전환, 현재")} ${percent(currentOpacity)}`}
-              title={tx("클릭해 불투명도 전환 (100·75·50·25%)")}
+              title={tx("누르면 불투명도가 100, 75, 50, 25% 순서로 바뀌어요")}
               onClick={() => s.setBrushOpacity?.(nextInCycle(QUICK_OPACITIES, currentOpacity))}
               onKeyDown={(event) => {
                 if (event.key === "ArrowUp") {
@@ -449,7 +449,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
             aria-expanded={advancedOpen}
             aria-controls="studio-drawing-appbar-advanced-panel"
             aria-label={advancedOpen ? tx("고급 드로잉 옵션 접기") : tx("고급 드로잉 옵션 펼치기")}
-            title={advancedOpen ? tx("보조 드로잉 옵션 접기") : tx("보정·대칭·반전·브러시 설정 펼치기")}
+            title={advancedOpen ? tx("보조 드로잉 옵션 접기") : tx("보정, 대칭, 반전, 브러시 설정 펼치기")}
             onClick={() => setAdvancedOpen((prev) => !prev)}
             className={cn(
               "inline-flex min-h-8 shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
@@ -555,7 +555,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
               data-testid="drawing-appbar-stabilizer-cycle"
               className="px-1 text-center transition-colors hover:text-fg"
               aria-label={`${tx("손떨림 보정 강도 빠른 전환, 현재")} ${tx("손떨림 보정")} ${stabilizer}`}
-              title={tx("클릭해 보정 단계 전환 (0·3·7·12·15)")}
+              title={tx("누르면 보정 단계가 0, 3, 7, 12, 15 순서로 바뀌어요")}
               onClick={() => s.setStabilizer?.(nextInCycle(QUICK_STABILIZER_LEVELS, stabilizer))}
               onKeyDown={(event) => {
                 if (event.key === "ArrowUp") {
@@ -623,7 +623,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
             type="button"
             data-studio-open-brush-lab="true"
             aria-label={tx("브러시 랩 열기")}
-            title={tx("브러시 세부 설정 (질감·필압·번짐)")}
+            title={tx("질감, 필압, 번짐 같은 브러시 세부 설정")}
             onClick={(event) => {
               if (typeof s.studioOptionsBarsHandlers?.openBrushStudio === "function") {
                 s.studioOptionsBarsHandlers.openBrushStudio(event.currentTarget);
@@ -643,7 +643,7 @@ export function StudioDrawingAppBar({ session }: { readonly session: StudioCutto
             data-studio-quick-shape-toggle="true"
             aria-pressed={quickShapeActive}
             aria-label={tx("빠른 도형 보정 전환")}
-            title={tx("그린 선을 직선·원·다각형으로 정리")}
+            title={tx("그린 선을 직선, 원, 다각형으로 정리")}
             onClick={handleToggleQuickShape}
             className={cn(
               "inline-flex min-h-8 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors",

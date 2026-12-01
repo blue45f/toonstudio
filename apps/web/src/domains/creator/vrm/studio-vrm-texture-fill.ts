@@ -57,7 +57,7 @@ type Checkpoint = (force?: boolean) => void;
 const ABORT_CHECK_INTERVAL_MASK = 4_095;
 
 function textureFillAbortError(): Error {
-  const error = new Error("VRM 텍스처 채우기 계산을 취소했습니다.");
+  const error = new Error("VRM 텍스처 채우기 계산을 취소했어요.");
   error.name = "AbortError";
   return error;
 }

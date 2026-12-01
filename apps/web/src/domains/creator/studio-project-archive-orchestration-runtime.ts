@@ -286,7 +286,7 @@ export function createStudioProjectArchiveOrchestration({
       setError(
         cause instanceof Error
           ? `프로젝트 JSON 내보내기: ${cause.message} 대용량 원본 자산은 무결성 archive를 이용해 주세요.`
-          : frozenStatus6Text("studio.frozenStatus6.archiveOrch.jsonExportFailed", "프로젝트 JSON을 만들지 못했습니다. 대용량 원본 자산은 무결성 archive를 이용해 주세요.")
+          : frozenStatus6Text("studio.frozenStatus6.archiveOrch.jsonExportFailed", "프로젝트 JSON을 만들지 못했어요. 대용량 원본 자산은 무결성 archive를 이용해 주세요.")
       );
     }
   }

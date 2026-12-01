@@ -333,8 +333,8 @@ export function inspectStudioVrmGarmentFit(
       slots: candidates.map((candidate) => candidate.slot),
       regions: [],
       message: metrics.source === "partial-rig"
-        ? "이 VRM은 일부 휴머노이드 본이 없어 읽을 수 있는 체형과 안전 기준값을 함께 사용했습니다."
-        : "이 VRM은 체형 치수를 읽지 못해 안전 기준값으로 맞췄습니다.",
+        ? "이 VRM은 일부 휴머노이드 본이 없어 읽을 수 있는 체형과 안전 기준값을 함께 사용했어요."
+        : "이 VRM은 체형 치수를 읽지 못해 안전 기준값으로 맞췄어요.",
       estimatedPenetrationM: 0,
     });
   }
@@ -356,7 +356,7 @@ export function inspectStudioVrmGarmentFit(
         severity: "warning",
         slots: [candidate.slot],
         regions: candidate.item.fitProfile.regions,
-        message: `${candidate.item.label}이 몸에 ${formatMillimetres(bodyShortfall)} 정도 가까워 관절을 크게 굽히면 겹칠 수 있습니다.`,
+        message: `${candidate.item.label}이 몸에 ${formatMillimetres(bodyShortfall)} 정도 가까워 관절을 크게 굽히면 겹칠 수 있어요.`,
         estimatedPenetrationM: round(bodyShortfall),
         suggestedFit: round(candidate.suggestedFit),
       });
@@ -367,7 +367,7 @@ export function inspectStudioVrmGarmentFit(
         severity: "warning",
         slots: [candidate.slot],
         regions: candidate.item.fitProfile.regions,
-        message: `${candidate.item.label}이 현재 포즈에서 ${formatMillimetres(totalMotionShortfall)}의 동작 여유가 부족합니다. 자동 맞춤 또는 권장 여유값을 적용해 주세요.`,
+        message: `${candidate.item.label}이 현재 포즈에서 ${formatMillimetres(totalMotionShortfall)}의 동작 여유가 부족해요. 자동 맞춤 또는 권장 여유값을 적용해 주세요.`,
         estimatedPenetrationM: round(totalMotionShortfall),
         suggestedFit: round(candidate.suggestedFit),
       });
@@ -380,8 +380,8 @@ export function inspectStudioVrmGarmentFit(
         slots: [candidate.slot],
         regions: candidate.item.fitProfile.regions,
         message: poseAdjusted
-          ? `${candidate.item.label}에 현재 포즈용 ${formatMillimetres(resolved.autoAdjustmentM)} 동작 여유를 자동 적용했습니다.`
-          : `${candidate.item.label}에 ${formatMillimetres(resolved.autoAdjustmentM)}의 안전 여유를 자동 적용했습니다.`,
+          ? `${candidate.item.label}에 현재 포즈용 ${formatMillimetres(resolved.autoAdjustmentM)} 동작 여유를 자동 적용했어요.`
+          : `${candidate.item.label}에 ${formatMillimetres(resolved.autoAdjustmentM)}의 안전 여유를 자동 적용했어요.`,
         estimatedPenetrationM: 0,
         suggestedFit: resolved.suggestedFit,
       });
@@ -414,7 +414,7 @@ export function inspectStudioVrmGarmentFit(
         severity: "warning",
         slots: [inner.slot, outer.slot],
         regions,
-        message: `${inner.item.label}과 ${outer.item.label} 사이 여유가 ${formatMillimetres(shortfall)} 부족합니다.${poseLayerAllowanceM > EPSILON_M ? " 현재 포즈의 굽힘 여유를 포함한 값입니다." : ""} 겉 의상을 자동 맞춤으로 바꿔 주세요.`,
+        message: `${inner.item.label}과 ${outer.item.label} 사이 여유가 ${formatMillimetres(shortfall)} 부족해요.${poseLayerAllowanceM > EPSILON_M ? " 현재 포즈의 굽힘 여유를 포함한 값이에요." : ""} 겉 의상을 자동 맞춤으로 바꿔 주세요.`,
         estimatedPenetrationM: round(shortfall),
         suggestedFit: round(outer.suggestedFit),
       });

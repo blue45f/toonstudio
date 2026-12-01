@@ -317,7 +317,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                     data-testid="studio-bg3d-engine-probing"
                     className="flex h-full w-full items-center justify-center bg-panel p-6 text-center text-sm text-fg-2"
                   >
-                    {isStudioBg3dCanvasFactoryPending(engineRuntime) ? "WebGPU 엔진 파일을 불러오고 있습니다." : "선택한 3D 엔진을 확인하고 있습니다."}
+                    {isStudioBg3dCanvasFactoryPending(engineRuntime) ? "WebGPU 엔진 파일을 불러오고 있어요." : "선택한 3D 엔진을 확인하고 있어요."}
                   </div>
                 ) : engineRuntime.plan.status !== "available" ? (
                   <div
@@ -333,9 +333,9 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                     </p>
                     <p className="max-w-md text-xs leading-relaxed text-fg-2 [word-break:keep-all]">
                       {engineRuntime.preference === "webgpu"
-                        ? "WebGL2로 계속하면 같은 장면을 바로 편집할 수 있습니다. "
+                        ? "WebGL2로 계속하면 같은 장면을 바로 편집할 수 있어요. "
                         : ""}
-                      자동으로 다른 엔진을 실행하지 않습니다. 보기 탭의 3D 렌더 엔진에서
+                      자동으로 다른 엔진을 실행하지 않아요. 보기 탭의 3D 렌더 엔진에서
                       WebGPU 또는 WebGL2를 직접 선택해 주세요.
                     </p>
                     <StudioBg3dEngineRecoveryActions preference={engineRuntime.preference} onPreferenceChange={engineRuntime.setPreference} onReopenLowQuality={h.resourceRecovery?.reopenLowQuality} onReturnTo2d={h.resourceRecovery?.returnTo2d ?? requestUserClose} />
@@ -443,7 +443,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                       objectsRef={primitiveObjectsRef}
                       onMove={moveCustomModelPlacement}
                       onCommit={commitCustomModelPlacement}
-                      onCancel={() => cancelCustomModelPlacement("3D 모델 배치를 취소했습니다.")}
+                      onCancel={() => cancelCustomModelPlacement("3D 모델 배치를 취소했어요.")}
                       onRotate={rotateCustomModelPlacement}
                     />
                     {!immersiveSceneActive ? (
@@ -526,7 +526,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                     viewportButtonClassName={VIEWPORT_BTN}
                     onRotateCounterClockwise={() => rotateCustomModelPlacement("counter-clockwise")}
                     onRotateClockwise={() => rotateCustomModelPlacement("clockwise")}
-                    onCancel={() => cancelCustomModelPlacement("3D 모델 배치를 취소했습니다.")}
+                    onCancel={() => cancelCustomModelPlacement("3D 모델 배치를 취소했어요.")}
                   />
                 ) : null}
                 <div
@@ -554,7 +554,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                             )}
                             onClick={() => {
                               if (measurementActiveRef.current) {
-                                cancelMeasurement("변형 도구로 전환해 줄자 측정을 취소했습니다.");
+                                cancelMeasurement("변형 도구로 전환해 줄자 측정을 취소했어요.");
                               }
                               setTransformMode(m.id);
                             }}
@@ -572,10 +572,10 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                       title: transformSpace === "local" ? "로컬 축" : "글로벌 축",
                       description:
                         transformSpace === "local"
-                          ? "선택 객체가 회전한 방향을 기준으로 기즈모 축을 표시합니다."
-                          : "장면의 고정된 X·Y·Z 방향을 기준으로 기즈모 축을 표시합니다.",
+                          ? "선택 객체가 회전한 방향을 기준으로 기즈모 축을 표시해요."
+                          : "장면의 고정된 X·Y·Z 방향을 기준으로 기즈모 축을 표시해요.",
                       preview: "object-rotate",
-                      tip: "한 번 선택한 축 기준은 이동·회전·크기 도구를 바꿔도 유지됩니다.",
+                      tip: "한 번 선택한 축 기준은 이동, 회전, 크기 도구를 바꿔도 유지돼요.",
                     }}
                     disabled={
                       physicsInteractionLocked ||
@@ -630,7 +630,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                       )}
                       onClick={() => {
                         if (measurementActiveRef.current) {
-                          cancelMeasurement("4분할 뷰로 전환해 줄자 측정을 취소했습니다.");
+                          cancelMeasurement("4분할 뷰로 전환해 줄자 측정을 취소했어요.");
                         }
                         setIsQuadView((prev: boolean) => !prev);
                       }}
@@ -641,7 +641,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   <StudioToolHintTarget
                     hint={BG3D_VIEWPORT_HINTS.undo}
                     disabled={!canUndo}
-                    unavailableReason={!canUndo ? frozenStatus5Text("studio.frozenStatus5.bg3dViewport.undoUnavailable", "되돌릴 3D 장면 변경이 없습니다.") : undefined}
+                    unavailableReason={!canUndo ? frozenStatus5Text("studio.frozenStatus5.bg3dViewport.undoUnavailable", "되돌릴 3D 장면 변경이 없어요.") : undefined}
                     preferredSide="right"
                   >
                     <button
@@ -657,7 +657,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                   <StudioToolHintTarget
                     hint={BG3D_VIEWPORT_HINTS.redo}
                     disabled={!canRedo}
-                    unavailableReason={!canRedo ? frozenStatus5Text("studio.frozenStatus5.bg3dViewport.redoUnavailable", "다시 적용할 3D 장면 변경이 없습니다.") : undefined}
+                    unavailableReason={!canRedo ? frozenStatus5Text("studio.frozenStatus5.bg3dViewport.redoUnavailable", "다시 적용할 3D 장면 변경이 없어요.") : undefined}
                     preferredSide="right"
                   >
                     <button
@@ -711,7 +711,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                     hint={{
                       id: "bg3d:object:placement-recipe",
                       title: "배치 정리",
-                      description: "자동 맞춤 후 바닥에 붙입니다. 다중 선택 지원.",
+                      description: "자동 맞춤 후 바닥에 붙여요. 다중 선택 지원.",
                       preview: "object-ground",
                     }}
                     disabled={!canPlaceSelectedModelRecipe}
@@ -775,8 +775,8 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                       id: "bg3d:measure:tape",
                       title: measurementActive ? "줄자 측정 취소" : "줄자 · 추론 가이드",
                       description: measurementActive
-                        ? "현재 두 점 측정을 취소하고 카메라 조작으로 돌아갑니다."
-                        : "객체 표면이나 바닥의 두 점을 찍어 실제 거리와 축·평행·수직 추론을 확인합니다.",
+                        ? "현재 두 점 측정을 취소하고 카메라 조작으로 돌아가요."
+                        : "객체 표면이나 바닥의 두 점을 찍어 실제 거리와 축, 평행, 수직 추론을 확인해요.",
                       preview: "object-snap",
                       previewVariant: measurementActive ? "disable" : undefined,
                       tip: "확정한 측정은 오른쪽 보기 탭에서 길이를 잠그거나 영구 가이드로 남길 수 있어요.",
@@ -809,7 +809,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                     hint={{
                       id: "bg3d:object:surface-snap-normal",
                       title: "법선 정렬",
-                      description: "표면에 붙일 때 객체 위쪽을 법선 방향으로 맞춥니다.",
+                      description: "표면에 붙일 때 객체 위쪽을 법선 방향으로 맞춰요.",
                       preview: "object-snap",
                     }}
                     preferredSide="right"
@@ -923,7 +923,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                                 ? "황금나선"
                                 : "중심선"
                       })`,
-                      description: "웹툰 컷 프레임, 3분할 황금비율 격자, 황금나선, 소점 중심선 가이드를 순환 전환합니다.",
+                      description: "웹툰 컷 프레임, 3분할 황금비율 격자, 황금나선, 소점 중심선 가이드를 순환 전환해요.",
                       preview: "camera-orbit",
                     }}
                     preferredSide="left"
@@ -1066,7 +1066,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                     <div className="pointer-events-auto">
                       <Suspense
                         fallback={
-                          <div role="status" aria-label={frozenStatus5Text("studio.frozenStatus5.bg3dViewport.turntableLoading", "턴테이블 컨트롤을 불러오는 중입니다.")}
+                          <div role="status" aria-label={frozenStatus5Text("studio.frozenStatus5.bg3dViewport.turntableLoading", "턴테이블 컨트롤을 불러오는 중이에요.")}
                             className="h-14 w-60 rounded-lg border border-line bg-card/60" />
                         }
                       >
@@ -1081,7 +1081,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                     </div>
                     {!viewportHinted ? (
                       <span className="rounded-lg border border-line bg-panel/95 px-3 py-1 text-center text-xs font-medium text-fg-3 shadow-sm">
-                        끌어서 회전 · 오른쪽 드래그로 이동 · 휠/핀치로 확대 · 도형 클릭으로 선택
+                        끌어서 회전하고 오른쪽 버튼으로 끌어 이동해요. 휠이나 핀치로 확대하고, 도형을 누르면 선택돼요.
                       </span>
                     ) : null}
                   </div>
@@ -1095,7 +1095,7 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                     {/* 컨트롤 패널은 lg 미만에서 뷰포트 "아래"에 쌓인다(lg:border-l). 방향을
                         말하면 휴대폰과 태블릿에서 틀린 안내가 되므로 탭 이름만 부른다. */}
                     <span className="rounded-lg border border-line bg-panel/95 px-3 py-1 text-center text-xs font-semibold text-fg-2 shadow-sm sm:hidden">
-                      템플릿 · 도형 · 에셋 탭에서 장면을 채워보세요
+                      템플릿, 도형, 소재 탭에서 장면을 채워 보세요
                     </span>
                     <div className="hidden max-w-[18rem] rounded-xl border border-line bg-panel/95 px-4 py-4 text-center shadow-sm sm:block">
                       <div className="mx-auto grid size-12 place-items-center rounded-xl border border-accent/35 bg-accent-soft text-accent">
@@ -1103,8 +1103,8 @@ export function StudioBg3dEditorViewport({ h, simplified = false }: { h: Record<
                       </div>
                       <p className="mt-3 text-sm font-bold leading-relaxed text-fg">
                         &ldquo;템플릿&rdquo; 탭에서 완성된 공간을 통째로,
-                        &ldquo;도형&rdquo; 탭에서 상자·원기둥·평면을 하나씩,
-                        &ldquo;에셋&rdquo; 탭에서 캐릭터·소품을 놓아 장면을 잡아보세요.
+                        &ldquo;도형&rdquo; 탭에서 상자나 원기둥, 평면을 하나씩,
+                        &ldquo;소재&rdquo; 탭에서 캐릭터와 소품을 놓아 장면을 잡아 보세요.
                       </p>
                     </div>
                   </div>

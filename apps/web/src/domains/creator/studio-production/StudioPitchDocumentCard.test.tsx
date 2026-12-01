@@ -98,6 +98,6 @@ describe("StudioPitchDocumentCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "기획서 저장" }));
 
     expect(onSave).not.toHaveBeenCalled();
-    expect(onNotice).toHaveBeenCalledWith("이름이 비어 있는 캐릭터 행이 있어 기획서를 저장하지 않았습니다.");
+    expect(onNotice).toHaveBeenCalledWith("이름이 비어 있는 캐릭터 행이 있어 기획서를 저장하지 않았어요.");
   });
 });

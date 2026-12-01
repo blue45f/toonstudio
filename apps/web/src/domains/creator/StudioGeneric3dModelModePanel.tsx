@@ -333,7 +333,7 @@ export function StudioGeneric3dModelModePanel({
               <span> · {resolveStudioGeneric3dLimitationDetail(item)}</span>
             </li>
           )) : (
-            <li className="py-1 text-[0.66rem] text-good">{r3c07StatusText("studio.panelStatus.r3c07.generic3dMode.noLimitations", "확인된 제한 사항이 없습니다.")}</li>
+            <li className="py-1 text-[0.66rem] text-good">{r3c07StatusText("studio.panelStatus.r3c07.generic3dMode.noLimitations", "확인된 제한 사항이 없어요.")}</li>
           )}
         </ul>
       </details>

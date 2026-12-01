@@ -100,9 +100,9 @@ export const CREATOR_FILM_DOWNLOADS = [
 
 export const CREATOR_FILM_UI = {
   ko: {
-    loading: "소개 영상을 불러오고 있습니다. 기본 재생 버튼으로도 조작할 수 있습니다.",
+    loading: "소개 영상을 불러오고 있어요. 기본 재생 버튼으로도 조작할 수 있어요.",
     downloads: "홍보 영상 내려받기 · 3가지 비율",
-    downloadNote: "24초 무음 브랜드 필름입니다. 한국어 문구와 창작 과정 예시가 포함되어 있습니다.",
+    downloadNote: "24초 무음 브랜드 필름이에요. 한국어 문구와 창작 과정 예시가 포함되어 있어요.",
     landscape: "가로형 MP4", portrait: "세로형 MP4", square: "정사각형 MP4",
   },
   en: {

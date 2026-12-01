@@ -151,8 +151,8 @@ export function formatEpisodeRightsDossierMarkdown(dossier: EpisodeRightsDossier
     "| --- | --- | --- | --- |",
     ...episodeRows,
     "",
-    "## 에셋 라이선스 원장",
-    "| 에셋명 | 라이선스 | 판정 | 사용 회차 |",
+    "## 소재 라이선스 원장",
+    "| 소재명 | 라이선스 | 판정 | 사용 회차 |",
     "| --- | --- | --- | --- |",
     ...assetRows,
   ].join("\n");

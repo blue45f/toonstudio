@@ -121,7 +121,7 @@ describe("MembershipCreditGatePanel (어드민 유료화 토글 연동 UI)", () 
 
     fireEvent.click(screen.getByTestId("register-waitlist-btn"));
     expect(
-      await screen.findByText(/출시 알림 사전예약\(결제 0원\)이 기록되었습니다/),
+      await screen.findByText(/출시 알림 사전예약\(결제 0원\)이 기록되었어요/),
     ).toBeTruthy();
     expect(registerWaitlistMock).toHaveBeenCalledWith("plan", "team");
   });
@@ -176,7 +176,7 @@ describe("MembershipCreditGatePanel (어드민 유료화 토글 연동 UI)", () 
       target: { value: "TS-creator-lead" },
     });
     fireEvent.click(screen.getByTestId("claim-referral-btn"));
-    expect(await screen.findByText(/동료 초대 보너스 \+100 C가 적립되었습니다/)).toBeTruthy();
+    expect(await screen.findByText(/동료 초대 보너스 \+100 C가 적립되었어요/)).toBeTruthy();
     expect(claimReferralMock).toHaveBeenCalledWith("TS-creator-lead");
 
     allocateTeamQuotaMock.mockResolvedValue({
@@ -214,12 +214,12 @@ describe("MembershipCreditGatePanel (어드민 유료화 토글 연동 UI)", () 
     });
     fireEvent.click(screen.getByTestId("allocate-team-quota-btn"));
     expect(
-      await screen.findByText(/이번 회차 한도 300 C를 배정했습니다/),
+      await screen.findByText(/이번 회차 한도 300 C를 배정했어요/),
     ).toBeTruthy();
 
     fireEvent.click(screen.getByTestId("revoke-quota-quota-test-1"));
     expect(
-      await screen.findByText(/미사용 한도 300 C를 팀 공용 지갑으로 즉시 회수했습니다/),
+      await screen.findByText(/미사용 한도 300 C를 팀 공용 지갑으로 즉시 회수했어요/),
     ).toBeTruthy();
   });
 });

@@ -257,7 +257,7 @@ describe("TitleReaderPage — 상태 구분", () => {
   it("조회 오류는 빈 상태와 구분해 재시도를 제공한다", () => {
     Object.assign(resource, { error: "네트워크 오류", data: null });
     renderReader("/title/fog-signal/read/1");
-    expect(screen.getByText("작품을 불러오지 못했습니다")).toBeTruthy();
+    expect(screen.getByText("작품을 불러오지 못했어요")).toBeTruthy();
     // ErrorState의 재시도 버튼 (라벨은 셸 사전이 주입하므로 존재 자체로 확인)
     expect(within(screen.getByRole("alert")).getByRole("button")).toBeTruthy();
     expect(screen.getByRole("link", { name: "작품 상세로" }).getAttribute("href")).toBe("/title/fog-signal");

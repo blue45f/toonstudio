@@ -51,7 +51,7 @@ describe("기기에서 검증한 여섯 개의 3D 장면", () => {
     const attachment = localAttachment(preset);
     const scene = createStudioBg3dVerifiedLocalScene(preset, attachment);
     expect(scene).not.toBeNull();
-    if (!scene) throw new Error("장면을 만들지 못했습니다.");
+    if (!scene) throw new Error("장면을 만들지 못했어요.");
     expect(scene.attachments).toHaveLength(1);
     expect(scene.attachments[0]).toMatchObject({ hash: preset.hash, rights: attachment.rights, source: "local-library" });
     const model = scene.nodes.find(node => node.kind === "model");

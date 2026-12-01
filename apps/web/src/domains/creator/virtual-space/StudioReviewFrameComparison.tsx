@@ -60,18 +60,18 @@ function FrameComparisonBody({ left, right, leftAllPages, rightAllPages, leftAll
   }, [match, selected, source.mapping, target.mapping]);
   const resetSelection = () => { setSelected(""); setOffset(0); };
   const problems: Record<Exclude<ReviewFrameMatch["kind"], "matched">, string> = {
-    "source-unavailable": bt("선택한 원본 컷을 확인할 수 없습니다.", "The selected source cut is unavailable."),
-    "source-ambiguous": bt("원본 컷 ID가 중복되어 연결하지 않습니다.", "The source cut ID is ambiguous; no match is made."),
-    "target-unmapped": bt("비교 페이지에 검증된 원본 위치 정보가 없습니다.", "The comparison page has no verified source mapping."),
-    "different-page": bt("원본 페이지가 다릅니다. 같은 컷 번호나 ID만으로 연결하지 않습니다.", "The source pages differ. A cut number or ID alone is not sufficient."),
+    "source-unavailable": bt("선택한 원본 컷을 확인할 수 없어요.", "The selected source cut is unavailable."),
+    "source-ambiguous": bt("원본 컷 ID가 중복되어 연결하지 않아요.", "The source cut ID is ambiguous; no match is made."),
+    "target-unmapped": bt("비교 페이지에 검증된 원본 위치 정보가 없어요.", "The comparison page has no verified source mapping."),
+    "different-page": bt("원본 페이지가 달라요. 같은 컷 번호나 ID만으로 연결하지 않아요.", "The source pages differ. A cut number or ID alone is not sufficient."),
     "not-found": isDeletedInCurrentOrNewer
-      ? bt("현재 버전에서 삭제된 컷입니다. 이전 버전의 컷 영역과 의견 이력은 그대로 보존됩니다.", "Cut deleted in the current version. Original cut bounds and notes remain preserved.")
-      : bt("선택된 비교 페이지에서 대응 컷을 확인하지 못했습니다. 삭제 여부는 단정하지 않습니다.", "No corresponding cut is present in this selected page. This does not establish deletion."),
-    "target-ambiguous": bt("비교 페이지의 컷 ID가 중복되어 연결하지 않습니다.", "The comparison cut ID is ambiguous; no match is made."),
+      ? bt("현재 버전에서 삭제된 컷이에요. 이전 버전의 컷 영역과 의견 이력은 그대로 보존돼요.", "Cut deleted in the current version. Original cut bounds and notes remain preserved.")
+      : bt("선택된 비교 페이지에서 대응 컷을 확인하지 못했어요. 삭제 여부는 단정하지 않아요.", "No corresponding cut is present in this selected page. This does not establish deletion."),
+    "target-ambiguous": bt("비교 페이지의 컷 ID가 중복되어 연결하지 않아요.", "The comparison cut ID is ambiguous; no match is made."),
   };
   const safeSource = match && match.kind !== "source-unavailable" && match.kind !== "source-ambiguous";
   return <div className="mt-3 min-w-0 space-y-3">
-    <p className="text-xs text-fg-2">{bt("현재 두 페이지에서 같은 원본 페이지·컷 ID만 연결합니다. 모양이나 순번으로 추측하지 않으며 의견·원고는 변경하지 않습니다.", "Matches require the same source page and cut IDs within these two pages. No visual or ordinal guesses; notes and manuscripts are unchanged.")}</p>
+    <p className="text-xs text-fg-2">{bt("현재 두 페이지에서 같은 원본 페이지·컷 ID만 연결해요. 모양이나 순번으로 추측하지 않으며 의견·원고는 변경하지 않아요.", "Matches require the same source page and cut IDs within these two pages. No visual or ordinal guesses; notes and manuscripts are unchanged.")}</p>
     <div className="grid min-w-0 gap-3 sm:grid-cols-2">
       <label className="min-w-0 text-sm">{bt("컷을 고를 검수본", "Source snapshot for cut selection")}
         <select className={`${control} mt-1 block w-full`} value={side} onChange={(event) => {
@@ -90,7 +90,7 @@ function FrameComparisonBody({ left, right, leftAllPages, rightAllPages, leftAll
       </select>
     </label>
     <p className="text-xs text-fg-2">{source.mapping.status !== "mapped"
-      ? bt("이 검수본에는 검증된 컷 정보가 없습니다. 전체 페이지 비교를 사용하세요.", "This snapshot has no verified cut mapping. Use the full-page comparison.")
+      ? bt("이 검수본에는 검증된 컷 정보가 없어요. 전체 페이지 비교를 사용하세요.", "This snapshot has no verified cut mapping. Use the full-page comparison.")
       : bt(`현재 페이지의 검색 결과 ${choices.total}개 · 최대 100개씩 표시`, `${choices.total} matching IDs in this page; up to 100 per list`)}</p>
     {offset > 0 || choices.hasNext ? <div className="flex flex-wrap gap-2">
       <button type="button" className={control} disabled={offset === 0} onClick={() => { setOffset(Math.max(0, offset - 100)); setSelected(""); }}>{bt("이전 컷 목록", "Previous cut list")}</button>
@@ -99,9 +99,9 @@ function FrameComparisonBody({ left, right, leftAllPages, rightAllPages, leftAll
     {match ? <>
       <p role="status" className="text-sm">{match.kind === "matched"
         ? matchedOrdinals && matchedOrdinals.src !== matchedOrdinals.tgt
-          ? bt(`같은 원본 컷 ID입니다 (선택본 ${matchedOrdinals.src}번째 컷 ↔ 비교본 ${matchedOrdinals.tgt}번째 컷). 컷 순서가 바뀌어도 고유 ID로 정확히 연결합니다.`,
+          ? bt(`같은 원본 컷 ID예요 (선택본 ${matchedOrdinals.src}번째 컷 ↔ 비교본 ${matchedOrdinals.tgt}번째 컷). 컷 순서가 바뀌어도 고유 ID로 정확히 연결해요.`,
             `Same source cut ID (cut ${matchedOrdinals.src} vs cut ${matchedOrdinals.tgt}). Reordered cuts still match by stable ID.`)
-          : bt("같은 원본 컷 ID입니다. 각 버전의 위치·크기로 따로 표시하며 내용이 같다는 뜻은 아닙니다.", "Same source cut ID. Each version uses its own position and size; content need not be identical.")
+          : bt("같은 원본 컷 ID예요. 각 버전의 위치·크기로 따로 표시하며 내용이 같다는 뜻은 아니에요.", "Same source cut ID. Each version uses its own position and size; content need not be identical.")
         : problems[match.kind]}</p>
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         {(["left", "right"] as const).map((pane) => <div key={pane} className="min-w-0">
@@ -111,18 +111,18 @@ function FrameComparisonBody({ left, right, leftAllPages, rightAllPages, leftAll
             : <p className="rounded-lg border border-line p-3 text-sm" data-testid="review-cut-missing-placeholder">
               {isDeletedInCurrentOrNewer
                 ? bt("현재 버전에서 삭제된 컷", "Cut deleted in the current version")
-                : bt("대응 근거가 없어 컷 이미지를 표시하지 않습니다.", "No cut image is shown without correspondence evidence.")}
+                : bt("대응 근거가 없어 컷 이미지를 표시하지 않아요.", "No cut image is shown without correspondence evidence.")}
             </p>}
         </div>)}
       </div>
-      <p className="text-xs text-fg-2">{bt("페이지 안의 컷 경계 상자를 보여줍니다. 비정형 컷은 주변 이미지가 포함될 수 있으며 원본 파일을 자르지 않습니다.", "Shows each cut's bounding box within the page. Non-rectangular cuts may include surrounding pixels; source files are not cropped.")}</p>
+      <p className="text-xs text-fg-2">{bt("페이지 안의 컷 경계 상자를 보여줘요. 비정형 컷은 주변 이미지가 포함될 수 있으며 원본 파일을 자르지 않아요.", "Shows each cut's bounding box within the page. Non-rectangular cuts may include surrounding pixels; source files are not cropped.")}</p>
     </> : null}
   </div>;
 }
 function CutCrop({ preview, frameId, label }: { readonly preview: Preview; readonly frameId: string; readonly label: string }) {
   const bt = useBilingual("StudioReviewFrameComparison"), crop = reviewFrameCrop(preview, frameId);
   const [failed, setFailed] = useState(false);
-  if (!crop) return <p className="text-sm">{bt("안전한 표시 영역을 확인할 수 없습니다. 전체 페이지에서 확인하세요.", "No safe display region is available. Inspect the full page.")}</p>;
+  if (!crop) return <p className="text-sm">{bt("안전한 표시 영역을 확인할 수 없어요. 전체 페이지에서 확인하세요.", "No safe display region is available. Inspect the full page.")}</p>;
   return <div>
     {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- Read-only cut scroll regions require keyboard access. */}
     <div tabIndex={0} role="region" aria-label={label} className="max-h-[60vh] min-w-0 overflow-auto rounded-lg border border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
@@ -134,6 +134,6 @@ function CutCrop({ preview, frameId, label }: { readonly preview: Preview; reado
       </div>
     </div>
     </div>
-    {failed ? <p role="status" className="mt-2 text-sm">{bt(`${label} 이미지를 불러오지 못했습니다. 미리보기를 다시 확인하세요.`, `Could not load ${label}. Check the preview again.`)}</p> : null}
+    {failed ? <p role="status" className="mt-2 text-sm">{bt(`${label} 이미지를 불러오지 못했어요. 미리보기를 다시 확인하세요.`, `Could not load ${label}. Check the preview again.`)}</p> : null}
   </div>;
 }

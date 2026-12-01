@@ -435,7 +435,7 @@ export function StudioBubbleToolPopoverBody({
         <strong className="font-semibold text-fg">
           {localizeText(t, "끌어 놓기", "studio.bubble.placementHelp.drag")}
         </strong>
-        {localizeText(t, "는 포인터 위치에 배치합니다. ", "studio.bubble.placementHelp.dragHint")}
+        {localizeText(t, "는 포인터 위치에 배치해요. ", "studio.bubble.placementHelp.dragHint")}
         {localizeText(t, "드래그는 ", "studio.bubble.placementHelp.dragEscapeLead")}
         <kbd className="font-semibold">Esc</kbd>
         {localizeText(t, "로 취소할 수 있어요.", "studio.bubble.placementHelp.cancelHint")}

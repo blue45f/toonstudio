@@ -220,7 +220,7 @@ describe("StudioExpandedToolsDrawer", () => {
     expect(screen.queryByTestId("studio-expanded-tool-runner")).toBeNull();
     expect(document.activeElement).toBe(filter === "search" ? search : nextTab);
     expect(status.textContent).toBe(filteredStatus);
-    expect(status.textContent).toContain("도구 열기를 취소했습니다");
+    expect(status.textContent).toContain("도구 열기를 취소했어요");
     expect(status.textContent).not.toContain(head.koreanLabel);
   });
 

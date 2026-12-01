@@ -28,7 +28,7 @@ describe("optional fortune enrichment UI", () => {
     const fetcher = vi.fn(); if (mode === "network") fetcher.mockRejectedValue(new Error("offline")); else fetcher.mockResolvedValue(new Response(JSON.stringify(result)));
     vi.stubGlobal("fetch", fetcher); render(<FortuneEnrichment reading={base} />);
     fireEvent.click(screen.getByRole("button", { name: "공공 데이터로 대조하기" }));
-    await waitFor(() => expect(screen.getByText(/추가 데이터를 확인할 수 없어 기본 로컬 해석을 유지합니다/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/추가 데이터를 확인할 수 없어 기본 로컬 해석을 유지해요/)).toBeTruthy());
   });
   it("provides Korean daily/weekly/monthly content without a server", () => {
     const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);

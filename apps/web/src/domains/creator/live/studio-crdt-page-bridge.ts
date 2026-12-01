@@ -341,7 +341,7 @@ export function studioElementToCrdtSceneElement(
   const props: StudioCrdtJsonObject = { elementType: element.type };
   const source = element as StudioCrdtCompatibleElement & Record<string, unknown>;
   if (source.frameClipId !== undefined) {
-    if (typeof source.frameClipId !== "string" || !source.frameClipId || source.frameClipId.length > 160 || /\p{Cc}/u.test(source.frameClipId)) throw new Error("원고 컷 클립 ID가 올바르지 않습니다.");
+    if (typeof source.frameClipId !== "string" || !source.frameClipId || source.frameClipId.length > 160 || /\p{Cc}/u.test(source.frameClipId)) throw new Error("원고 컷 클립 ID가 올바르지 않아요.");
     props.frameClipId = source.frameClipId;
   }
   const bundle = element.type === "image" && source.bg3dLtBundleReference !== undefined;

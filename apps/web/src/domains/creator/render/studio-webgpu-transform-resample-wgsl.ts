@@ -214,7 +214,7 @@ export class StudioWebGpuTransformComputeExecutor {
     request: StudioTransformResampleRequest,
   ): StudioTransformDispatchReport {
     if (!this.device || this.disposed) {
-      throw new Error("WebGPU 디바이스를 사용할 수 없어 GPU Compute 디스패치를 수행할 수 없습니다.");
+      throw new Error("WebGPU 디바이스를 사용할 수 없어 GPU Compute 디스패치를 수행할 수 없어요.");
     }
     const device = this.device;
     const pipeline = this.ensurePipeline(device);

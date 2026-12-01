@@ -46,7 +46,7 @@ export function getCreatorAiTrainingCopy(
         valueLabel: bi("허용", "Allowed"),
         badgeLabel: bi("AI 학습 허용 표기", "AI training allowed (creator's label)"),
         readerNote: bi(
-          "작가가 AI 학습에 써도 좋다고 표시했습니다.",
+          "작가가 AI 학습에 써도 좋다고 표시했어요.",
           "The creator has said this work may be used for AI training.",
         ),
       };
@@ -55,7 +55,7 @@ export function getCreatorAiTrainingCopy(
         valueLabel: bi("불허", "Not allowed"),
         badgeLabel: bi("AI 학습 불허 표기", "AI training not allowed (creator's label)"),
         readerNote: bi(
-          "작가가 AI 학습에 쓰지 말아 달라고 표시했습니다.",
+          "작가가 AI 학습에 쓰지 말아 달라고 표시했어요.",
           "The creator has asked for this work not to be used for AI training.",
         ),
       };
@@ -64,7 +64,7 @@ export function getCreatorAiTrainingCopy(
         valueLabel: bi("미지정", "Not specified"),
         badgeLabel: bi("AI 학습 미지정", "AI training not specified"),
         readerNote: bi(
-          "작가가 AI 학습 허용 여부를 밝히지 않았습니다. 허용으로 해석하지 마세요.",
+          "작가가 AI 학습 허용 여부를 밝히지 않았어요. 허용으로 해석하지 마세요.",
           "The creator has not said whether AI training is allowed. Do not read this as permission.",
         ),
       };
@@ -79,22 +79,22 @@ export function getCreatorAiTrainingOptionDescription(
   switch (consent) {
     case "allowed":
       return bi(
-        "AI 학습에 써도 좋다는 뜻을 표시합니다.",
+        "AI 학습에 써도 좋다는 뜻을 표시해요.",
         "Shows that you are fine with this work being used for AI training.",
       );
     case "prohibited":
       return bi(
-        "AI 학습에 쓰지 말아 달라는 뜻을 표시합니다.",
+        "AI 학습에 쓰지 말아 달라는 뜻을 표시해요.",
         "Shows that you ask for this work not to be used for AI training.",
       );
     case "unspecified":
       return context === "package"
         ? bi(
-            "허용도 불허도 밝히지 않습니다. manifest에 '미지정'으로 기록되며 허용으로 해석되지 않습니다.",
+            "허용도 불허도 밝히지 않아요. manifest에 '미지정'으로 기록되며 허용으로 해석되지 않아요.",
             "You state neither. The manifest records 'unspecified', which is never read as permission.",
           )
         : bi(
-            "허용도 불허도 밝히지 않습니다. 독자 화면에는 '미지정'으로 보이며 허용으로 해석되지 않습니다.",
+            "허용도 불허도 밝히지 않아요. 독자 화면에는 '미지정'으로 보이며 허용으로 해석되지 않아요.",
             "You state neither. Readers see 'Not specified', which is never read as permission.",
           );
   }
@@ -110,11 +110,11 @@ export function getCreatorAiTrainingFieldCopy(context: CreatorAiTrainingContext 
     hint:
       context === "package"
         ? bi(
-            "내보내는 패키지 manifest에 기록할 작가의 의사 표시입니다. 기본값은 '미지정'이며 허용으로 해석되지 않습니다. ToonStudio에 게시한 작품의 표기는 게시 설정에서 따로 정합니다.",
+            "내보내는 패키지 manifest에 기록할 작가의 의사 표시예요. 기본값은 '미지정'이며 허용으로 해석되지 않아요. ToonStudio에 게시한 작품의 표기는 게시 설정에서 따로 정해요.",
             "Your intent, recorded in the exported package manifest. The default is 'Not specified' and is never read as permission. The label for a work published on ToonStudio is set separately in its publishing settings.",
           )
         : bi(
-            "이 작품(회차)을 AI 학습에 쓰는 것에 대한 작가의 의사를 독자에게 표시합니다. 기본값은 '미지정'이며 허용으로 해석되지 않습니다.",
+            "이 작품(회차)을 AI 학습에 쓰는 것에 대한 작가의 의사를 독자에게 표시해요. 기본값은 '미지정'이며 허용으로 해석되지 않아요.",
             "Shows readers your intent about using this work (episode) for AI training. The default is 'Not specified' and is never read as permission.",
           ),
     defaultSuffix: bi(" (기본)", " (default)"),
@@ -124,7 +124,7 @@ export function getCreatorAiTrainingFieldCopy(context: CreatorAiTrainingContext 
 /** 모든 표기 화면에 항상 보이는 한계 고지. 법적 효력을 단정하지 않는다. */
 export function getCreatorAiTrainingLimitNotice(): string {
   return bi(
-    "이 표기는 작가의 의사 표시이며 별도 계약을 대체하지 않습니다. ToonStudio는 외부 AI 사업자가 이 표시를 따르도록 강제할 수 없습니다.",
+    "이 표기는 작가의 의사 표시이며 별도 계약을 대체하지 않아요. ToonStudio는 외부 AI 사업자가 이 표시를 따르도록 강제할 수 없어요.",
     "This label states the creator's intent and does not replace a separate agreement. ToonStudio cannot make outside AI companies follow it.",
   );
 }
@@ -139,17 +139,17 @@ function packageChangeNotice(consent: CreatorCommunityAiTrainingConsent): string
   switch (consent) {
     case "allowed":
       return bi(
-        "AI 학습 '허용'으로 표기를 바꿨습니다. 내보내는 패키지의 manifest.json(rights.aiTraining)에 기록됩니다. 이미 내보낸 패키지는 바뀌지 않습니다.",
+        "AI 학습 '허용'으로 표기를 바꿨어요. 내보내는 패키지의 manifest.json(rights.aiTraining)에 기록돼요. 이미 내보낸 패키지는 바뀌지 않아요.",
         "Label changed to 'Allowed'. It is recorded in the exported package's manifest.json (rights.aiTraining). Packages you already exported do not change.",
       );
     case "prohibited":
       return bi(
-        "AI 학습 '불허'로 표기를 바꿨습니다. 내보내는 패키지의 manifest.json(rights.aiTraining)에 기록됩니다. 표기만으로 외부의 수집과 학습을 기술적으로 막을 수는 없습니다.",
+        "AI 학습 '불허'로 표기를 바꿨어요. 내보내는 패키지의 manifest.json(rights.aiTraining)에 기록돼요. 표기만으로 외부의 수집과 학습을 기술적으로 막을 수는 없어요.",
         "Label changed to 'Not allowed'. It is recorded in the exported package's manifest.json (rights.aiTraining). A label alone cannot technically stop outside collection or training.",
       );
     case "unspecified":
       return bi(
-        "AI 학습 '미지정'으로 표기를 바꿨습니다. 내보내는 패키지의 manifest.json(rights.aiTraining)에 '미지정'으로 기록되며 허용으로 해석되지 않습니다.",
+        "AI 학습 '미지정'으로 표기를 바꿨어요. 내보내는 패키지의 manifest.json(rights.aiTraining)에 '미지정'으로 기록되며 허용으로 해석되지 않아요.",
         "Label changed to 'Not specified'. It is recorded as 'unspecified' in the exported package's manifest.json (rights.aiTraining) and is never read as permission.",
       );
   }
@@ -159,17 +159,17 @@ function publicationChangeNotice(consent: CreatorCommunityAiTrainingConsent): st
   switch (consent) {
     case "allowed":
       return bi(
-        "AI 학습 '허용'으로 표기를 바꿨습니다. 게시하면 독자 화면에 '허용 표기'가 보입니다. 나중에 바꿔도 이미 공개되어 수집된 사본은 되돌릴 수 없습니다.",
+        "AI 학습 '허용'으로 표기를 바꿨어요. 게시하면 독자 화면에 '허용 표기'가 보여요. 나중에 바꿔도 이미 공개되어 수집된 사본은 되돌릴 수 없어요.",
         "Label changed to 'Allowed'. Once published, readers see an 'allowed' label. Changing it later cannot undo copies that were already collected.",
       );
     case "prohibited":
       return bi(
-        "AI 학습 '불허'로 표기를 바꿨습니다. 게시하면 독자 화면에 '불허 표기'가 보입니다. 표기만으로 외부의 수집과 학습을 기술적으로 막을 수는 없습니다.",
+        "AI 학습 '불허'로 표기를 바꿨어요. 게시하면 독자 화면에 '불허 표기'가 보여요. 표기만으로 외부의 수집과 학습을 기술적으로 막을 수는 없어요.",
         "Label changed to 'Not allowed'. Once published, readers see a 'not allowed' label. A label alone cannot technically stop outside collection or training.",
       );
     case "unspecified":
       return bi(
-        "AI 학습 '미지정'으로 표기를 바꿨습니다. 독자 화면에는 '미지정'으로 보이며 허용으로 해석되지 않습니다.",
+        "AI 학습 '미지정'으로 표기를 바꿨어요. 독자 화면에는 '미지정'으로 보이며 허용으로 해석되지 않아요.",
         "Label changed to 'Not specified'. Readers see 'Not specified', which is never read as permission.",
       );
   }
@@ -187,7 +187,7 @@ export function getCreatorAiTrainingChangeNotice(
   const base = publicationChangeNotice(consent);
   if (!published) return base;
   return `${base} ${bi(
-    "이미 게시한 작품은 다음 게시(릴리스)부터 독자 화면에 반영될 수 있습니다.",
+    "이미 게시한 작품은 다음 게시(릴리스)부터 독자 화면에 반영될 수 있어요.",
     "For a work that is already published, the change may reach readers with the next release.",
   )}`;
 }
