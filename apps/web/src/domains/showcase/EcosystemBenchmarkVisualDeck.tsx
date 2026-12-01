@@ -188,7 +188,7 @@ export function EcosystemBenchmarkVisualDeck(
     >
       <header className="space-y-4">
         <div className="space-y-2">
-          <p className="eb-eyebrow font-display text-xs font-bold tracking-[0.12em] uppercase">
+          <p className="eb-eyebrow font-display text-xs font-bold tracking-wide uppercase">
             {copy.eyebrow}
           </p>
           <h2 id={`${uid}-heading`} className="eb-ink text-xl font-black tracking-tight [text-wrap:balance] sm:text-2xl">

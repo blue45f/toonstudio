@@ -1,7 +1,7 @@
 /* Calm Atelier 기술 자료 · 글로벌 분산 인프라 구성도 전용 스코프 스타일
    팔레트: Alabaster(#FAF8F3) -> Warm Linen(#F3F0E8) -> Pure Card(#FFFFFF)
    보더: rgba(34, 62, 48, 0.10) · 주 액센트: Botanical Forest(#1F4435)
-   Anti-AI-Slop: 보라/파랑 네온 그라디언트, 글로우 오브, transition-all 전면 금지 */
+   Anti-AI-Slop: 보라/파랑 네온 그라디언트, 글로우 오브, 전역 all 트랜지션 금지 */
 
 .infra-atelier {
   --infra-alabaster: #faf8f3;
@@ -46,7 +46,7 @@
 
 .infra-atelier__eyebrow {
   color: var(--infra-forest);
-  letter-spacing: 0.14em;
+  letter-spacing: 0.08em;
 }
 
 .infra-atelier__muted {

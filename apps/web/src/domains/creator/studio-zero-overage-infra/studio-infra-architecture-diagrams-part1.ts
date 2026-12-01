@@ -244,7 +244,7 @@ export const INFRA_DIAGRAMS_TOPOLOGY_AND_LANES: readonly InfraDiagramTabSpec[] =
           quotaHardStopKo: "TURN 850 GiB(85%) Fail-Closed 하드컷 + 300s 인증 단기 티켓",
           consistencyRuleKo: "SQLite Durable Objects 방 단위 시퀀서 + WebSocket Hibernation(유휴 0 GB-s)",
           fallbackPathKo: "TURN 소진 시 STUN P2P + DO Hibernation CRDT만 유지",
-          notesKo: ["HD 화면 공유·영상은 TURN에서 차단해 음성(32kbps)·CRDT 효율을 극대화합니다."],
+          notesKo: ["HD 화면 공유·영상은 TURN에서 차단해 음성(32kbps)·CRDT 효율을 높입니다."],
         },
       },
       {
