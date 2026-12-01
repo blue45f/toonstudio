@@ -2091,3 +2091,31 @@ test("0143 교육 기관용 반·과제 관리 마이그레이션은 추가형 �
   expect(sql).toContain('CHECK ("seats" >= 1 and "seats" <= 10000)');
   expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
 });
+
+test("0145 법인 결제·세금계산서 마이그레이션은 추가형 장부 테이블만 만든다", () => {
+  // 매니페스트는 main에서 0135까지만 등록돼 있어 loadMigrationManifest()가
+  // 실패하므로(기존 드리프트, 0136~0144와 함께 갱신 예정), 이 검사는
+  // 마이그레이션 파일을 직접 읽는다. 0145는 매니페스트에 등록하지 않는다.
+  const sql = readFileSync(
+    new URL(
+      "../apps/api/src/platform/database/migrations/0145_corporate_billing.sql",
+      import.meta.url,
+    ),
+    "utf8",
+  );
+  const body = sql.replace(/^--.*$/gmu, "").trim();
+  expect(body).toMatch(/^BEGIN;[\s\S]*COMMIT;$/u);
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "corporate_tax_invoice"');
+  expect(sql).toContain('CREATE TABLE IF NOT EXISTS "corporate_payment"');
+  expect(sql).toContain('"organizationId" text NOT NULL REFERENCES "production_organization"("id") ON DELETE CASCADE');
+  expect(sql).toContain('"uq_corporate_tax_invoice_document_number"');
+  expect(sql).toContain('"uq_corporate_tax_invoice_source"');
+  expect(sql).toContain('CHECK ("status" in (\'issued\', \'cancelled\'))');
+  expect(sql).toContain('CHECK ("method" in (\'card\', \'bank_transfer\', \'postpaid\'))');
+  expect(sql).toContain('CHECK ("status" in (\'pending\', \'confirmed\', \'failed\', \'cancelled\'))');
+  expect(sql).toContain('"totalAmountKrw" = "supplyAmountKrw" + "vatAmountKrw"');
+  expect(sql).toContain('"businessNumber" ~ \'^\\d{10}$\'');
+  expect(sql).toContain('"accountLast4" = \'\' or "accountLast4" ~ \'^\\d{4}$\'');
+  expect(sql).toContain('"method" <> \'postpaid\' or "dueAt" is not null');
+  expect(body).not.toMatch(/\b(?:DROP TABLE|TRUNCATE|DELETE FROM|ALTER TABLE)\b/iu);
+});
