@@ -21,8 +21,8 @@
   [검출기 고지의 Apache License 2.0 전문](comic-text-bubble-detector-v4s-int8.LICENSE.md#apache-license-20-전문)을
   참조한다. 원본에 NOTICE 파일이 없어 함께 옮길 NOTICE 문구는 없다.
 - **주의**: 같은 계열의 Base·Large·Giant는 비상업(CC-BY-NC-4.0) 라이선스라 이 파일 대신 넣지 않는다. 배포 검사
-  (`scripts/check-restricted-model-distribution.mjs`)가 Base·Large 변환본(q4f16·fp16·quantized)의 해시를 `block`으로
-  막는다.
+  (`scripts/check-restricted-model-distribution.mjs`)가 Base·Large 변환본 전부(fp32·fp16·q4·q4f16·bnb4·int8·quantized,
+  uint8은 quantized와 같은 파일, 서로 다른 해시 14개)를 `block`으로 막는다.
 - 학습 데이터: 카드 기준 "595K synthetic labeled images and 62M+ real unlabeled images"(논문에 공개).
 - 텐서 계약: 입력 `pixel_values` float32 `[1,3,518,518]`, 출력 `predicted_depth` float32 `[1,518,518]`. 메모리가
   적은 기기에서는 같은 파일을 `[1,3,392,392]` → `[1,392,392]`로 쓴다. 그래프의 배치·높이·너비 차원은 가변이지만

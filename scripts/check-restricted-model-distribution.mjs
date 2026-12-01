@@ -42,7 +42,8 @@ export const REVIEWED_MODEL_FINDINGS = Object.freeze([
     source: "https://huggingface.co/ogkalu/comic-text-and-bubble-detector/tree/16e8a622f91fabc6b5b65c96d32d1183f8843546",
   },
   // 자동 명암 AI 입체는 Apache-2.0인 Depth Anything V2 Small만 쓴다. 같은 계열의 Base·Large는 CC-BY-NC-4.0이라
-  // 파일 이름만 바꿔 넣는 사고를 막는다(onnx-community 변환본, 2026-12-01 LFS SHA-256 확인).
+  // 파일 이름만 바꿔 넣는 사고를 막는다(onnx-community 변환본 onnx/ 아래 서로 다른 14개 전부, 2026-12-01 LFS SHA-256 확인).
+  // model_uint8은 model_quantized와 바이트가 같아 한 줄로 막힌다.
   ...[
     ["Base q4f16", "047ca33b13f66584b2549b9c4930c21ad3972e2ea00a2978c98a9a45befc1113", 72_484_282, "base", "dd4557d492cd7b563738ac8d9ccff9094620983c"],
     ["Base fp16", "822e6c12f36cd46753dcf229ce87199310533de2d533a527756b8ef30a76d158", 194_570_657, "base", "dd4557d492cd7b563738ac8d9ccff9094620983c"],
@@ -50,6 +51,14 @@ export const REVIEWED_MODEL_FINDINGS = Object.freeze([
     ["Large q4f16", "8d180bf55d92bdae8c1a15ea3f13ad18f4e7d2721037779f0ddd7b6dbe92fad8", 234_560_369, "large", "1fa1591c7b080e98da9655827c3a33a3972a4a83"],
     ["Large fp16", "8eefc7afb877b10d413c8e1024b012073c6e4f62735d39555b1083fee3aabf0a", 668_656_405, "large", "1fa1591c7b080e98da9655827c3a33a3972a4a83"],
     ["Large quantized", "c73f04fb98dada374f06016152a8e604b92d4b0061358f5fba1acc40909fa6f1", 347_424_978, "large", "1fa1591c7b080e98da9655827c3a33a3972a4a83"],
+    ["Base fp32", "dab40f67d5ead5e0ed52acfae41a717a708b02bc57f6cb761c5de828f26a7289", 388_917_010, "base", "dd4557d492cd7b563738ac8d9ccff9094620983c"],
+    ["Base bnb4", "fd3d0e9300328ed3de448df6c18cf20d9660de1c9148bb4aea75fc5a5d1f54d8", 96_961_670, "base", "dd4557d492cd7b563738ac8d9ccff9094620983c"],
+    ["Base int8", "cf9353d329bc928d9c52401a9771938c14691d7b3081137e9a25aca559163c69", 102_391_398, "base", "dd4557d492cd7b563738ac8d9ccff9094620983c"],
+    ["Base q4", "af9d3df88b2a0776a5c512bd98f4c1d94cc1328b6334745b196de38b0da2468d", 102_269_714, "base", "dd4557d492cd7b563738ac8d9ccff9094620983c"],
+    ["Large fp32", "a93aa89b5e92e30e0afbe0f7c3ec692b35cfca791ae9004a190fb0ca2010e905", 1_336_922_232, "large", "1fa1591c7b080e98da9655827c3a33a3972a4a83"],
+    ["Large bnb4", "d0ba86a9514a8d2791b12d6a54c04fd79cc9f5a90d4d4a3082d85b6c2c57e053", 298_847_213, "large", "1fa1591c7b080e98da9655827c3a33a3972a4a83"],
+    ["Large int8", "69d98c2c39ade5a86dcbbcf2f18b69b8c0b72a141cd2058febe0c1349a83bb9d", 347_424_978, "large", "1fa1591c7b080e98da9655827c3a33a3972a4a83"],
+    ["Large q4", "995173eacf031473a88682e0f5d5c3c984c64a270ca6e669228dc790b0448ce0", 317_720_789, "large", "1fa1591c7b080e98da9655827c3a33a3972a4a83"],
   ].map(([variant, sha256, byteLength, size, revision]) => ({
     model: `Depth Anything V2 ${variant}`,
     sha256,

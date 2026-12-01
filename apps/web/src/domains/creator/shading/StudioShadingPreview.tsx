@@ -34,6 +34,8 @@ export interface StudioShadingPreviewProps {
   readonly summary: string;
   /** AI 입체를 골랐지만 아직 형태를 읽지 않았다. */
   readonly waiting?: boolean;
+  /** 캔버스와 같은 방향으로 보이게 할 레이어 변형(초안은 레이어 픽셀 공간에서 계산한다). */
+  readonly orientation?: { readonly rotation?: number; readonly flipped?: boolean; readonly flippedY?: boolean };
 }
 
 /** 지금 그릴 픽셀: 원본 비교 > 깊이 보기 > 명암 합성 > 원본. */
@@ -53,7 +55,11 @@ const BUTTON =
   "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold [word-break:keep-all] transition-[background-color,border-color,color] duration-150 motion-reduce:transition-none";
 
 export function StudioShadingPreview(props: StudioShadingPreviewProps): ReactElement {
-  const { sample, draft, blendMode, includeLight, geometry, summary, waiting = false } = props;
+  const { sample, draft, blendMode, includeLight, geometry, summary, waiting = false, orientation } = props;
+  const rotation = orientation?.rotation ?? 0;
+  const scaleX = orientation?.flipped === true ? -1 : 1;
+  const scaleY = orientation?.flippedY === true ? -1 : 1;
+  const transform = rotation !== 0 || scaleX !== 1 || scaleY !== 1 ? `rotate(${rotation}deg) scale(${scaleX}, ${scaleY})` : undefined;
   const t = useT();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [showDepth, setShowDepth] = useState(false);
@@ -77,12 +83,15 @@ export function StudioShadingPreview(props: StudioShadingPreviewProps): ReactEle
 
   return (
     <div className="flex flex-col gap-1.5 rounded-xl border border-line/75 bg-card/70 p-2" data-studio-shading-preview="true">
-      <canvas
-        ref={canvasRef}
-        aria-label={t("studio.shadingDepth.preview.label", "자동 명암 미리보기")}
-        role="img"
-        className="mx-auto w-full max-w-[288px] rounded-lg bg-panel object-contain outline-1 -outline-offset-1 outline-line [image-rendering:auto]"
-      />
+      <div className="overflow-hidden rounded-lg">
+        <canvas
+          ref={canvasRef}
+          style={transform ? { transform } : undefined}
+          aria-label={t("studio.shadingDepth.preview.label", "자동 명암 미리보기")}
+          role="img"
+          className="mx-auto w-full max-w-[288px] rounded-lg bg-panel object-contain outline-1 -outline-offset-1 outline-line [image-rendering:auto]"
+        />
+      </div>
       <p className="text-center text-[0.7rem] tabular-nums text-fg-2">{summary}</p>
       {waiting ? <p className="text-center text-[0.68rem] text-fg-3">{t("studio.shadingDepth.preview.waiting", "형태를 읽으면 미리보기에 명암이 보여요.")}</p> : null}
       <div className="grid grid-cols-2 gap-1.5">

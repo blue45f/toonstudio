@@ -7,6 +7,11 @@
  *   옮기지 않아 반전된 그림에서 음영이 거울상으로 어긋났다).
  * - bake(현재 레이어에 바로 합성): 같은 레이어의 src를 바꾸고, 원본을 숨김·잠금 백업으로 바로 아래에 한 번만 넣는다
  *   (REA 7·8과 같은 관례). 아래로 클리핑된 그림은 백업이 클리핑 기준을 바꾸므로 거절한다.
+ * - 대상 바로 위에 이미 대상에 클리핑된 레이어들이 있으면, 두 레이어를 그 묶음 위에 넣는다(사이에 끼우면 기존 클리핑
+ *   레이어가 새 레이어를 기준으로 잘려 거의 사라진다). 이때 그림자는 클리핑하지 않는다(알파가 이미 원본 알파로 잘려 있다).
+ * - 대상이 아래로 클리핑된 그림이면 두 레이어가 클리핑 밖까지 보이므로 거절한다(clippedTarget). 대상의 레이어 마스크
+ *   (maskSrc·maskEnabled)는 두 레이어에도 복사해 같은 곳만 보이게 한다. 넣은 뒤에도 대상을 선택한 채로 둔다(패널이
+ *   그대로 남아 결과 문구를 보이고, 광원을 바꿔 다시 만들 수 있다).
  * - 어느 쪽이든 요소 목록을 commit 한 번으로 반영해 되돌리기 한 번으로 모두 돌아온다. 마스터 편집 중 커밋에는
  *   히스토리가 없어 거절한다. 그림을 만든 뒤 src가 바뀌었으면 덮어쓰지 않는다.
  * - 출처는 AI 입체(기기 안 깊이 추정)일 때만 action "edited"로 남긴다(페이지 aiGenerated를 켜지 않는다). 원래 AI 생성
@@ -42,7 +47,7 @@ export type StudioShadingCommitRequest =
       readonly provenance?: StudioPublishAiProvenance;
     };
 
-export type StudioShadingCommitRefusal = "missing" | "notImage" | "changed" | "masterEdit" | "clipped" | "locked";
+export type StudioShadingCommitRefusal = "missing" | "notImage" | "changed" | "masterEdit" | "clipped" | "clippedTarget" | "locked";
 
 export type StudioShadingCommitPlan =
   | { readonly ok: true; readonly elements: El[]; readonly selectId: string; readonly backupAdded: boolean }
@@ -72,7 +77,7 @@ export function mergeStudioShadingProvenance(
   return { ...edit, action: "generated", ...(existing.assetId ? { assetId: existing.assetId } : {}) };
 }
 
-/** 대상 그림의 표시 변형(위치·크기·회전·반전·기울이기·그룹·컷 클립). */
+/** 대상 그림의 표시 변형(위치·크기·회전·반전·기울이기·그룹·컷 클립·레이어 마스크). */
 function displayTransform(target: ImageLayer) {
   return {
     x: target.x,
@@ -86,6 +91,8 @@ function displayTransform(target: ImageLayer) {
     ...(target.skewY !== undefined ? { skewY: target.skewY } : {}),
     ...(target.groupId !== undefined ? { groupId: target.groupId } : {}),
     ...(target.frameClipId !== undefined ? { frameClipId: target.frameClipId } : {}),
+    ...(target.maskSrc !== undefined ? { maskSrc: target.maskSrc } : {}),
+    ...(target.maskEnabled !== undefined ? { maskEnabled: target.maskEnabled } : {}),
   };
 }
 
@@ -104,6 +111,10 @@ export function planStudioShadingCommit(
   const next = [...elements];
 
   if (request.kind === "layers") {
+    if (target.clipBelow === true) return { ok: false, reason: "clippedTarget" };
+    // 대상에 이미 클리핑된 레이어 묶음(바로 위부터 이어진 clipBelow)의 끝.
+    let runEnd = index;
+    while (next[runEnd + 1]?.clipBelow === true) runEnd += 1;
     const provenance = request.provenance ? { aiProvenance: request.provenance } : {};
     const shadowId = context.newId();
     const shadow: El = {
@@ -114,7 +125,7 @@ export function planStudioShadingCommit(
       opacity: 1,
       name: request.shadow.name,
       blendMode: request.shadow.blendMode,
-      clipBelow: true,
+      ...(runEnd === index ? { clipBelow: true } : {}),
       ...provenance,
     };
     const inserted: El[] = [shadow];
@@ -130,8 +141,8 @@ export function planStudioShadingCommit(
         ...provenance,
       });
     }
-    next.splice(index + 1, 0, ...inserted);
-    return { ok: true, elements: next, selectId: shadowId, backupAdded: false };
+    next.splice(runEnd + 1, 0, ...inserted);
+    return { ok: true, elements: next, selectId: target.id, backupAdded: false };
   }
 
   if (isEffectivelyLocked(target, [...context.groups])) return { ok: false, reason: "locked" };

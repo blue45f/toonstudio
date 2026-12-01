@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { buildStudioShadingAssistDraft } from "../studio-shading-assist";
 
+import { buildStudioShadingGeometry } from "./studio-shading-depth-geometry";
+import { planStudioShadingCommit } from "./studio-shading-layer-commit-plan";
+
 import {
   computedShadingParamsToOptionPatch,
   parseHexRgb,
@@ -9,9 +12,11 @@ import {
   SHADING_BLEND_MODE_OPTIONS,
   SHADING_MOOD_PRESETS,
   SHADING_TONE_STEP_OPTIONS,
+  studioShadingLayerLocalAzimuth,
 } from "./studio-shading-assist-presets";
 
 import type { ComputedShadingParams } from "../ai/studio-ai-shading-assist";
+import type { El } from "../studio-element-model";
 import type { StudioImageDataLike } from "../studio-filters";
 
 function solid(width: number, height: number, rgba: readonly [number, number, number, number]): StudioImageDataLike {
@@ -92,4 +97,59 @@ describe("자동 명암 레이어 출력(두 장)", () => {
     expect(Array.from(burned.imageData.data.slice(at, at + 3))).toEqual([Math.max(0, 200 + 88 - 255), Math.max(0, 180 + 80 - 255), Math.max(0, 160 + 160 - 255)]);
     expect(burned.imageData.data[at + 3]).toBe(burn.mask.data[at + 3]);
   });
+});
+
+function disk(size: number): StudioImageDataLike {
+  const data = new Uint8ClampedArray(size * size * 4);
+  const center = (size - 1) / 2;
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) if (Math.hypot(x - center, y - center) <= size * 0.42) data.set([200, 180, 160, 255], (y * size + x) * 4);
+  }
+  return { data, width: size, height: size };
+}
+
+/** 표시 변형(좌우 반전·90° 회전)을 거친 화면에서 그림자 알파가 어느 쪽에 많은지. */
+function screenShadow(mask: StudioImageDataLike, layer: { readonly flipped?: boolean; readonly rotation?: number }) {
+  const sums = { left: 0, right: 0, top: 0, bottom: 0 };
+  const n = mask.width;
+  for (let y = 0; y < n; y += 1) {
+    for (let x = 0; x < n; x += 1) {
+      let sx = layer.flipped === true ? n - 1 - x : x;
+      let sy = y;
+      if (layer.rotation === 90) [sx, sy] = [n - 1 - sy, sx];
+      const alpha = mask.data[(y * n + x) * 4 + 3];
+      if (sx < n / 2) sums.left += alpha; else sums.right += alpha;
+      if (sy < n / 2) sums.top += alpha; else sums.bottom += alpha;
+    }
+  }
+  return sums;
+}
+
+describe("반전·회전한 레이어의 광원 방향(검토 반영)", () => {
+  it("화면 방위를 레이어 공간으로 옮긴다: 회전을 되돌린 뒤 좌우 반전은 360−방위, 상하 반전은 180−방위", () => {
+    expect(studioShadingLayerLocalAzimuth(270, {})).toBe(270);
+    expect(studioShadingLayerLocalAzimuth(270, { flipped: true })).toBe(90);
+    expect(studioShadingLayerLocalAzimuth(0, { flippedY: true })).toBe(180);
+    expect(studioShadingLayerLocalAzimuth(0, { rotation: 90 })).toBe(270);
+    expect(studioShadingLayerLocalAzimuth(45, { flipped: true, flippedY: true })).toBe(225);
+  });
+
+  for (const model of ["depth", "spherical-volume"] as const) {
+    it(`${model}: 왼쪽(270°) 빛이면 반전·회전한 레이어도 화면에서 오른쪽(빛 반대쪽)에 그림자가 진다`, () => {
+      const image = disk(96);
+      const geometry = model === "depth" ? buildStudioShadingGeometry(image, null, { roundness: 1 }) : null;
+      for (const layer of [{ flipped: true }, { rotation: 90 }, { flipped: true, rotation: 90 }]) {
+        const azimuthDeg = studioShadingLayerLocalAzimuth(270, layer);
+        const draft = buildStudioShadingAssistDraft(image, { azimuthDeg, shadingModel: model, toneSteps: 2, coverage: 50, softness: 30, strength: 80, lightLayer: true, elevationDeg: 30 }, geometry);
+        if (draft.status !== "created") throw new Error(draft.detail);
+        // 새 그림자 레이어는 대상의 반전·회전을 그대로 복사해 그려진다.
+        const target = { id: "t", type: "image", src: "data:a", x: 0, y: 0, width: 96, height: 96, rotation: layer.rotation ?? 0, ...(layer.flipped ? { flipped: true } : {}) } as El;
+        const plan = planStudioShadingCommit([target], { kind: "layers", targetId: "t", expectedSrc: "data:a", shadow: { dataUrl: "data:s", blendMode: "multiply", name: "s" }, light: null }, { masterEditMode: false, groups: [], newId: () => "n" });
+        if (!plan.ok) throw new Error(plan.reason);
+        expect(plan.elements[1]).toMatchObject({ rotation: layer.rotation ?? 0, ...(layer.flipped ? { flipped: true } : {}) });
+        const shown = screenShadow(draft.mask, layer);
+        expect(shown.right, JSON.stringify(layer)).toBeGreaterThan(shown.left * 2);
+      }
+    });
+  }
 });

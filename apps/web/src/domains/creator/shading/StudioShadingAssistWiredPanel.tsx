@@ -26,6 +26,7 @@ import {
   normalizeShadingAssistOptions,
   SHADING_ASSIST_COVERAGE_RANGE,
   SHADING_ASSIST_SOFTNESS_RANGE,
+  SHADING_ASSIST_MAX_PIXELS,
   SHADING_ASSIST_STRENGTH_RANGE,
   type ShadingAssistModel,
   type ShadingAssistOptions,
@@ -42,13 +43,16 @@ import {
   SHADING_BLEND_MODE_OPTIONS,
   SHADING_MOOD_PRESETS,
   SHADING_TONE_STEP_OPTIONS,
+  studioShadingLayerLocalAzimuth,
+  type StudioShadingLayerOrientation,
 } from "./studio-shading-assist-presets";
-import { resampleStudioShadingImage, STUDIO_SHADING_SHAPE_DEFAULTS, type StudioShadingShape } from "./studio-shading-depth-geometry";
+import { STUDIO_SHADING_SHAPE_DEFAULTS, type StudioShadingShape } from "./studio-shading-depth-geometry";
 import {
   composeStudioShadingBake,
   type StudioShadingCommitOutcome,
   type StudioShadingCommitRequest,
 } from "./studio-shading-layer-commit-plan";
+import { fitStudioShadingRaster } from "./studio-shading-raster";
 import { StudioShadingDepthControls, type StudioShadingGeometryMode } from "./StudioShadingDepthControls";
 import {
   clampElevationDeg,
@@ -100,13 +104,12 @@ const CHIP_BUTTON_CLASS = cn(
 );
 
 const MODE_OF: Readonly<Record<ShadingAssistModel, StudioShadingGeometryMode>> = { linear: "flat", "spherical-volume": "silhouette", depth: "ai" };
-/** 미리보기 표본 긴 변(쌍선형·면적 평균). */
+/** 미리보기 표본 긴 변. */
 const PREVIEW_SAMPLE_SIDE = 320;
 
-function fitWithin(image: StudioImageDataLike, maxSide: number): StudioImageDataLike {
-  const scale = maxSide / Math.max(image.width, image.height);
-  if (scale >= 1) return image;
-  return resampleStudioShadingImage(image, Math.max(1, Math.round(image.width * scale)), Math.max(1, Math.round(image.height * scale)));
+/** 화면 기준 설정 → 엔진 설정(레이어 공간 방위, 빛 레이어, 광원 고도). */
+function engineOptions(value: ShadingAssistOptions, orientation: StudioShadingLayerOrientation, elevationDeg: number): ShadingAssistOptions {
+  return normalizeShadingAssistOptions({ ...value, azimuthDeg: studioShadingLayerLocalAzimuth(value.azimuthDeg, orientation), lightLayer: true, elevationDeg });
 }
 
 export function StudioShadingAssistWiredPanel({
@@ -145,8 +148,11 @@ export function StudioShadingAssistWiredPanel({
   const [lightLayerOn, setLightLayerOn] = useState<boolean>(true);
   const [shape, setShape] = useState<StudioShadingShape>(STUDIO_SHADING_SHAPE_DEFAULTS);
   const [decoded, setDecoded] = useState<{
+    /** 이 픽셀을 디코드한 src(지금 src와 다르면 새 디코드를 기다리는 중). */
+    readonly src: string;
     readonly sample: StudioImageDataLike;
-    readonly work: StudioImageDataLike;
+    /** AI 입체일 때만 만드는 형태 필드 작업 해상도 래스터. */
+    readonly work: StudioImageDataLike | null;
     readonly natural: { readonly width: number; readonly height: number };
   } | null>(null);
   const rootRef = useRef<HTMLElement | null>(null);
@@ -169,12 +175,14 @@ export function StudioShadingAssistWiredPanel({
     targetId: selected.id,
     src: effectiveSrc,
     work: decoded?.work ?? null,
+    workSrc: decoded?.src ?? null,
     natural: decoded?.natural ?? null,
     shape,
   });
   const workMaxSide = STUDIO_DEPTH_WORK_MAX_SIDE[depth.deviceClass];
+  const aiMode = mode === "ai";
 
-  // 한 번 디코드해 미리보기 표본(긴 변 320)과 형태 필드 작업 해상도(긴 변 1024, 휴대 768)를 만든다.
+  // 한 번 디코드해 미리보기 표본(긴 변 320)을 만들고, AI 입체일 때만 형태 필드 작업 해상도(긴 변 1024, 휴대 768)도 만든다.
   useEffect(() => {
     if (!effectiveSrc || typeof document === "undefined") {
       setDecoded(null);
@@ -184,8 +192,9 @@ export function StudioShadingAssistWiredPanel({
     void decodeSource(effectiveSrc)
       .then((image) => {
         if (cancelled) return;
-        const work = fitWithin(image, workMaxSide);
-        setDecoded({ sample: fitWithin(work, PREVIEW_SAMPLE_SIDE), work, natural: { width: image.width, height: image.height } });
+        const natural = { width: image.width, height: image.height };
+        const work = aiMode ? fitStudioShadingRaster(image, workMaxSide) : null;
+        setDecoded({ src: effectiveSrc, sample: fitStudioShadingRaster(work ?? image, PREVIEW_SAMPLE_SIDE), work, natural });
       })
       .catch(() => {
         if (!cancelled) setDecoded(null);
@@ -193,9 +202,14 @@ export function StudioShadingAssistWiredPanel({
     return () => {
       cancelled = true;
     };
-  }, [effectiveSrc, decodeSource, workMaxSide]);
+  }, [effectiveSrc, decodeSource, workMaxSide, aiMode]);
 
-  const draftOptions = useMemo(() => ({ ...options, lightLayer: true, elevationDeg }), [options, elevationDeg]);
+  // 광원 볼은 화면 기준이고 엔진은 레이어 픽셀 기준이라, 반전·회전한 레이어에서는 방위를 레이어 공간으로 옮긴다.
+  const orientation = useMemo(
+    () => ({ rotation: selected.rotation ?? 0, flipped: selected.flipped === true, flippedY: selected.flippedY === true }),
+    [selected.rotation, selected.flipped, selected.flippedY],
+  );
+  const draftOptions = useMemo(() => engineOptions(options, orientation, elevationDeg), [options, orientation, elevationDeg]);
   const livePreviewDraft = useMemo(() => {
     if (!decoded) return null;
     if (mode === "ai" && !depth.geometry) return null;
@@ -275,15 +289,25 @@ export function StudioShadingAssistWiredPanel({
       case "changed": return t("studio.shadingDepth.status.changed", "형태를 읽은 뒤 그림이 바뀌었어요. 다시 읽어 주세요.");
       case "refused": return t("studio.shadingDepth.status.refused", "지금은 문서를 고칠 수 없어요(저장 중이거나 잠겨 있어요). 잠시 뒤 다시 눌러 주세요.");
       case "masterEdit": return t("studio.shadingDepth.error.masterEdit", "마스터 편집 중에는 명암을 넣을 수 없어요. 마스터 편집을 끝낸 뒤 다시 눌러 주세요.");
-      case "clipped": return t("studio.shadingDepth.error.clipped", "아래로 클리핑된 그림은 원본을 함께 남길 수 없어요. 클리핑을 풀거나 '명암 레이어 만들기'를 눌러 주세요.");
+      case "clipped": return t("studio.shadingDepth.error.clipped", "아래로 클리핑된 그림은 원본을 함께 남길 수 없어요. 클리핑을 푼 뒤 다시 눌러 주세요.");
+      case "clippedTarget": return t("studio.shadingDepth.error.clippedTarget", "아래로 클리핑된 그림에는 명암 레이어를 얹을 수 없어요. 클리핑을 풀거나 기준이 되는 그림에서 만들어 주세요.");
       case "locked": return t("studio.shadingDepth.error.locked", "잠긴 레이어에는 바로 합성할 수 없어요. 잠금을 풀거나 '명암 레이어 만들기'를 눌러 주세요.");
       default: return t("studio.shadingDepth.error.missing", "그림 레이어를 찾지 못했어요. 그림 레이어를 다시 선택해 주세요.");
     }
   };
 
+  const refusalMessage = (reason: Extract<ReturnType<typeof buildStudioShadingAssistDraft>, { status: "refused" }>["reason"]): string => {
+    switch (reason) {
+      case "no-opaque-pixels": return t("studio.shadingDepth.error.noOpaque", "칠한 곳이 없어 명암을 넣을 수 없어요. 그림이 있는 레이어를 선택해 주세요.");
+      case "geometry-required": return t("studio.shadingDepth.error.geometryRequired", "AI 입체 형태를 아직 읽지 않았어요. 형태 읽기를 먼저 눌러 주세요.");
+      case "source-too-large": return t("studio.shadingDepth.error.sourceTooLarge", { max: SHADING_ASSIST_MAX_PIXELS.toLocaleString() }, "그림이 너무 커서 명암을 넣을 수 없어요(최대 {max}픽셀). 그림을 줄이거나 나눈 뒤 써 주세요.");
+      default: return t("studio.shadingDepth.error.unreadable", "그림 픽셀을 읽지 못했어요. 그림 파일을 다시 올려 주세요.");
+    }
+  };
+
   const runShadingCommit = async (
     kind: "layers" | "bake",
-    overrideOptions: ShadingAssistOptions = draftOptions,
+    screenOptions: ShadingAssistOptions = options,
   ): Promise<void> => {
     if (!effectiveSrc) {
       setStatusMessage(t("studio.shadingDepth.error.unreadable", "그림 픽셀을 읽지 못했어요. 그림 파일을 다시 올려 주세요."));
@@ -299,9 +323,9 @@ export function StudioShadingAssistWiredPanel({
     setStatusMessage(null);
     try {
       const source = await decodeSource(effectiveSrc);
-      const draft = buildStudioShadingAssistDraft(source, { ...overrideOptions, lightLayer: true }, geometry);
+      const draft = buildStudioShadingAssistDraft(source, engineOptions(screenOptions, orientation, elevationDeg), geometry);
       if (draft.status === "refused") {
-        setStatusMessage(draft.reason === "no-opaque-pixels" ? t("studio.shadingDepth.error.noOpaque", "칠한 곳이 없어 명암을 넣을 수 없어요. 그림이 있는 레이어를 선택해 주세요.") : draft.detail);
+        setStatusMessage(refusalMessage(draft.reason));
         return;
       }
       let request: StudioShadingCommitRequest;
@@ -429,10 +453,12 @@ export function StudioShadingAssistWiredPanel({
             }}
             onGenerateShadingLayer={(params) => {
               const nextOptions = normalizeShadingAssistOptions({
-                ...draftOptions,
+                ...options,
                 ...computedShadingParamsToOptionPatch(params, options),
               });
               setOptions(nextOptions);
+              // 아래 [명암 레이어 만들기]와 같은 조건에서만 만든다(계산 중·AI 입체 형태를 읽기 전에는 설정만 반영).
+              if (commitBlocked) return;
               void runShadingCommit("layers", nextOptions);
             }}
           />
@@ -456,6 +482,7 @@ export function StudioShadingAssistWiredPanel({
         geometry={mode === "ai" ? depth.geometry : null}
         summary={previewSummary}
         waiting={mode === "ai" && !depth.geometry}
+        orientation={orientation}
       />
 
       {/* 광원 분위기 4종 (OKLCH 스와치) */}
@@ -604,10 +631,10 @@ export function StudioShadingAssistWiredPanel({
         >
           <span className="inline-flex items-center gap-1.5">
             <Sparkles size={14} className="text-accent" aria-hidden />
-            <span>빛 레이어 · 림라이트 · 고도 세부 설정</span>
+            <span>{t("studio.shadingDepth.light.details", "빛 레이어 · 림라이트 · 고도 세부 설정")}</span>
           </span>
           <span className="tabular-nums text-[0.7rem] text-fg-3">
-            {lightLayerOn ? (rimStrength > 0 ? `${rimWidthPx}px` : "빛") : "끔"}
+            {lightLayerOn ? (rimStrength > 0 ? `${rimWidthPx}px` : t("studio.shadingDepth.light.detailsOn", "빛")) : t("studio.shadingDepth.light.detailsOff", "끔")}
           </span>
         </summary>
         <div className="mt-2 flex flex-col gap-2 px-1">

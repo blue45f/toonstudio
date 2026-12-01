@@ -36,6 +36,7 @@ function props(overrides: Partial<UseStudioShadingDepthInput> = {}): UseStudioSh
     targetId: "art",
     src: "data:image/png;base64,ART",
     work: WORK,
+    workSrc: "data:image/png;base64,ART",
     natural: { width: 32, height: 32 },
     shape: STUDIO_SHADING_SHAPE_DEFAULTS,
     ...overrides,
@@ -168,6 +169,21 @@ describe("useStudioShadingDepth", () => {
     await waitFor(() => expect(result.current.phase).toBe("ready"));
     expect(estimate.mock.calls[0]?.[0].size).toBe(392);
     expect(estimate.mock.calls[0]?.[0].constrained).toBe(true);
+  });
+
+  it("src가 바뀌고 새 그림 디코드가 끝나기 전에는 이전 픽셀로 읽지 않고, 끝나면 새 픽셀로 읽는다(검토 반영)", async () => {
+    estimate.mockImplementation(async (request) => resolvedDepth(request));
+    const { result, rerender } = renderHook((input: UseStudioShadingDepthInput) => useStudioShadingDepth(input), { initialProps: props() });
+    rerender(props({ src: "data:image/png;base64,NEW" }));
+    act(() => result.current.start());
+    expect(estimate).not.toHaveBeenCalled();
+    expect(result.current.depthReady).toBe(false);
+    expect(result.current.failure).toBeNull();
+    const fresh = disc(32);
+    rerender(props({ src: "data:image/png;base64,NEW", work: fresh, workSrc: "data:image/png;base64,NEW" }));
+    act(() => result.current.start());
+    await waitFor(() => expect(result.current.depthReady).toBe(true));
+    expect(estimate).toHaveBeenCalledTimes(1);
   });
 
   it("AI 입체가 아니면 형태 필드를 만들지 않는다", () => {

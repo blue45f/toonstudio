@@ -44,6 +44,12 @@ const listeners = new Set<() => void>();
 function setPending(next: StudioShadingAssistPendingRequest | null): void {
   pending = next;
   for (const listener of listeners) listener();
+  if (!next) return;
+  // 아무도 꺼내지 않은 요청(그림을 고르지 않음·듣는 곳 없음)은 60초가 지나면 지워, 보정 패널이 섹션을 계속 펼치지 않게 한다.
+  const timer = setTimeout(() => {
+    if (pending === next) setPending(null);
+  }, Math.max(0, next.at + STUDIO_SHADING_ASSIST_REQUEST_TTL_MS - Date.now()));
+  (timer as { unref?: () => void }).unref?.();
 }
 
 export function subscribeStudioShadingAssistRequest(listener: () => void): () => void {

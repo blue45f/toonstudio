@@ -72,7 +72,8 @@ describe("자동 명암 레이어 두 장 계획", () => {
     const plan = planStudioShadingCommit([BELOW, TARGET, ABOVE], layers(), { ...CONTEXT, newId: ids() });
     if (!plan.ok) throw new Error(plan.reason);
     expect(plan.elements.map((el) => el.id)).toEqual(["bg", "art", "new-1", "new-2", "text"]);
-    expect(plan.selectId).toBe("new-1");
+    // 의도한 변경(검토 반영): 넣은 뒤에도 대상을 선택한 채로 둬 패널과 결과 문구가 남는다.
+    expect(plan.selectId).toBe("art");
     const [shadow, light] = [plan.elements[2], plan.elements[3]];
     const transform = { x: 10, y: 20, width: 300, height: 400, rotation: 12, flipped: true, flippedY: true, skewX: 8, skewY: -4, groupId: "g1", frameClipId: "frame-1" };
     expect(shadow).toEqual({
@@ -84,6 +85,27 @@ describe("자동 명암 레이어 두 장 계획", () => {
       name: "주인공 밑색 자동 명암 · 빛", blendMode: "screen",
     });
     expect(light && "clipBelow" in light).toBe(false);
+  });
+
+  it("대상에 이미 클리핑된 레이어가 있으면 그 묶음 위에 넣고, 그림자는 클리핑하지 않아 기존 클리핑 기준을 바꾸지 않는다", () => {
+    const base: El = { ...TARGET, flipped: undefined, flippedY: undefined };
+    const detail: El = { id: "detail", type: "image", src: "data:d", x: 10, y: 20, width: 300, height: 400, rotation: 0, clipBelow: true };
+    const detail2: El = { id: "detail2", type: "image", src: "data:d2", x: 10, y: 20, width: 300, height: 400, rotation: 0, clipBelow: true };
+    const plan = planStudioShadingCommit([BELOW, base, detail, detail2, ABOVE], layers(), { ...CONTEXT, newId: ids() });
+    if (!plan.ok) throw new Error(plan.reason);
+    expect(plan.elements.map((el) => el.id)).toEqual(["bg", "art", "detail", "detail2", "new-1", "new-2", "text"]);
+    // 캔버스 규칙: clipBelow는 바로 아래 하나를 기준으로 잘린다. 기존 클리핑 레이어의 기준은 그대로 대상 묶음이다.
+    const index = (id: string) => plan.elements.findIndex((el) => el.id === id);
+    expect(plan.elements[index("detail") - 1]?.id).toBe("art");
+    expect(plan.elements[index("new-1")]?.clipBelow).toBeUndefined();
+    expect(plan.elements[index("new-2")]?.clipBelow).toBeUndefined();
+  });
+
+  it("아래로 클리핑된 대상에는 두 레이어를 넣지 않고(clippedTarget), 대상의 레이어 마스크는 두 레이어에 복사한다", () => {
+    expect(planStudioShadingCommit([BELOW, { ...TARGET, clipBelow: true }], layers(), { ...CONTEXT, newId: ids() })).toEqual({ ok: false, reason: "clippedTarget" });
+    const masked = planStudioShadingCommit([{ ...TARGET, maskSrc: "data:mask", maskEnabled: false }], layers(), { ...CONTEXT, newId: ids() });
+    if (!masked.ok) throw new Error(masked.reason);
+    for (const el of masked.elements.slice(1)) expect(el).toMatchObject({ maskSrc: "data:mask", maskEnabled: false });
   });
 
   it("빛이 없으면 그림자 한 장이고, 일반 혼합은 source-over다", () => {
@@ -157,13 +179,13 @@ describe("자동 명암 바로 합성 계획", () => {
 });
 
 describe("적용과 합성 픽셀", () => {
-  it("commit 한 번으로 반영하고 그림자 레이어를 고른다. commit이 거절하면 refused다", () => {
+  it("commit 한 번으로 반영하고 대상을 고른 채로 둔다(결과 문구가 남는다). commit이 거절하면 refused다", () => {
     const commit = vi.fn(() => true);
     const setSelectedId = vi.fn();
     const outcome = applyStudioShadingCommit({ elements: [TARGET], groups: [], masterEditMode: false, commit, setSelectedId }, layers(), ids());
     expect(outcome).toEqual({ ok: true, kind: "layers" });
     expect(commit).toHaveBeenCalledTimes(1);
-    expect(setSelectedId).toHaveBeenCalledWith("new-1");
+    expect(setSelectedId).toHaveBeenCalledWith("art");
     const refused = applyStudioShadingCommit({ elements: [TARGET], groups: [], masterEditMode: false, commit: () => false, setSelectedId }, layers(), ids());
     expect(refused).toEqual({ ok: false, reason: "refused" });
     expect(applyStudioShadingCommit({ elements: [], groups: [], masterEditMode: false, commit, setSelectedId }, layers(), ids())).toEqual({ ok: false, reason: "missing" });

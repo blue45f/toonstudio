@@ -4,8 +4,11 @@
  * idle → (메모리가 적은 기기면 confirm) → download → session → infer → ready / failed / cancelled.
  * - 깊이는 [형태 읽기]를 누를 때만 읽는다. 워커 클라이언트는 그때 동적 import로 불러오고(ONNX Runtime·모델은 워커 청크에만
  *   있다), 서버 AI 경로는 쓰지 않는다. 그림은 정사각형으로 늘린 픽셀만 워커로 넘긴다.
- * - 깊이 캐시: 키 [대상 id, src, 입력 크기], 최근 2개(페이지 세션 한정). 같은 레이어를 다시 열거나 형태 슬라이더만 바꾸면
- *   다시 읽지 않는다. src가 바뀌면 그 깊이는 쓰지 않고 stale로 알린다(다시 읽어야 한다).
+ * - 깊이 캐시: 키 [대상 id, src, 입력 크기], 최근 2개(페이지 세션 한정). 키는 문자열로 이어 붙이지 않고 필드끼리 비교한다
+ *   (data URL src를 렌더마다 복사하지 않고, 캐시는 문서가 이미 가진 src 문자열을 가리키기만 한다). AI 입체가 아니면 비교하지
+ *   않는다. src가 바뀌면 그 깊이는 쓰지 않고 stale로 알린다(다시 읽어야 한다).
+ * - 작업 래스터(work)는 그 래스터를 디코드한 src(workSrc)가 지금 src와 같을 때만 쓴다(디코드가 늦게 끝나 이전 그림 픽셀을
+ *   새 src의 깊이로 저장하는 일을 막는다).
  * - 형태 필드: 앞 단계(깊이 되돌리기·정규화·팽창)는 깊이·그림이 바뀔 때만, 뒤 단계(둥글기·입체감·매끄럽게)는 슬라이더가
  *   150ms 멈춘 뒤 다시 만든다. 광원·강도는 형태 필드와 무관하다.
  * - 기기 등급은 업로드 디코드 상한과 같은 규칙(거친 포인터 또는 deviceMemory ≤ 4)이다.
@@ -60,26 +63,33 @@ interface CachedDepth {
   readonly seconds: number;
 }
 
-const DEPTH_CACHE = new Map<string, CachedDepth>();
-const DEPTH_CACHE_LIMIT = 2;
-
-function cacheKey(targetId: string, src: string, size: number): string {
-  return JSON.stringify([targetId, src, size]);
+interface DepthKey {
+  readonly targetId: string;
+  readonly src: string;
+  readonly size: number;
 }
 
-function remember(key: string, value: CachedDepth): void {
-  DEPTH_CACHE.delete(key);
-  DEPTH_CACHE.set(key, value);
-  while (DEPTH_CACHE.size > DEPTH_CACHE_LIMIT) {
-    const oldest = DEPTH_CACHE.keys().next().value;
-    if (oldest === undefined) break;
-    DEPTH_CACHE.delete(oldest);
-  }
+const DEPTH_CACHE: Array<{ readonly key: DepthKey; readonly value: CachedDepth }> = [];
+const DEPTH_CACHE_LIMIT = 2;
+
+function sameKey(key: DepthKey, targetId: string, src: string | null, size: number): boolean {
+  return src !== null && key.targetId === targetId && key.size === size && key.src === src;
+}
+
+function lookup(key: DepthKey): CachedDepth | null {
+  return DEPTH_CACHE.find((item) => sameKey(item.key, key.targetId, key.src, key.size))?.value ?? null;
+}
+
+function remember(key: DepthKey, value: CachedDepth): void {
+  const existing = DEPTH_CACHE.findIndex((item) => sameKey(item.key, key.targetId, key.src, key.size));
+  if (existing >= 0) DEPTH_CACHE.splice(existing, 1);
+  DEPTH_CACHE.push({ key, value });
+  while (DEPTH_CACHE.length > DEPTH_CACHE_LIMIT) DEPTH_CACHE.shift();
 }
 
 /** 시험용: 깊이 캐시를 비운다. */
 export function resetStudioShadingDepthCacheForTest(): void {
-  DEPTH_CACHE.clear();
+  DEPTH_CACHE.length = 0;
 }
 
 /** 업로드 디코드 상한과 같은 규칙으로 기기 등급을 정한다. */
@@ -99,6 +109,8 @@ export interface UseStudioShadingDepthInput {
   readonly src: string | null;
   /** 작업 해상도 RGBA(긴 변 ≤ 1024, 휴대 768). 디코드 전이면 null. */
   readonly work: StudioImageDataLike | null;
+  /** work를 디코드한 src. 지금 src와 다르면(디코드가 아직 끝나지 않음) work를 쓰지 않는다. */
+  readonly workSrc: string | null;
   /** 디코드한 원본 크기(입력 계획의 픽셀 상한 검사). */
   readonly natural: { readonly width: number; readonly height: number } | null;
   readonly shape: StudioShadingShape;
@@ -127,23 +139,25 @@ export interface StudioShadingDepthState {
 type DepthClientModule = typeof import("../onnx-depth/studio-depth-worker-client");
 
 export function useStudioShadingDepth(input: UseStudioShadingDepthInput): StudioShadingDepthState {
-  const { active, targetId, src, work, natural, shape } = input;
+  const { active, targetId, src, shape } = input;
+  const fresh = src !== null && input.workSrc === src;
+  const work = fresh ? input.work : null;
+  const natural = fresh ? input.natural : null;
   const [deviceClass] = useState(studioShadingDepthDeviceClass);
   const size = STUDIO_DEPTH_INPUT_SIZE[deviceClass];
   const [phase, setPhase] = useState<StudioShadingDepthPhase>("idle");
   const [fraction, setFraction] = useState<number | null>(null);
   const [failure, setFailure] = useState<StudioShadingDepthState["failure"]>(null);
   const [noAi, setNoAi] = useState(false);
-  const [entry, setEntry] = useState<{ readonly key: string; readonly targetId: string; readonly value: CachedDepth } | null>(null);
+  const [entry, setEntry] = useState<{ readonly key: DepthKey; readonly value: CachedDepth } | null>(null);
   const [debouncedShape, setDebouncedShape] = useState(shape);
   const controllerRef = useRef<AbortController | null>(null);
   const clientRef = useRef<DepthClientModule | null>(null);
   const confirmedRef = useRef(false);
   const mountedRef = useRef(true);
 
-  const currentKey = src ? cacheKey(targetId, src, size) : null;
-  const depthReady = entry !== null && entry.key === currentKey;
-  const stale = entry !== null && !depthReady && entry.targetId === targetId;
+  const depthReady = active && entry !== null && sameKey(entry.key, targetId, src, size);
+  const stale = active && entry !== null && !depthReady && entry.key.targetId === targetId;
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedShape(shape), 150);
@@ -170,7 +184,7 @@ export function useStudioShadingDepth(input: UseStudioShadingDepthInput): Studio
       fail("unreadable");
       return;
     }
-    const key = cacheKey(targetId, src, size);
+    const key: DepthKey = { targetId, src, size };
     const controller = new AbortController();
     controllerRef.current = controller;
     setFailure(null);
@@ -194,7 +208,7 @@ export function useStudioShadingDepth(input: UseStudioShadingDepthInput): Studio
       const value = { depth: { data: estimate.depth, size }, seconds: Math.round(estimate.ms / 100) / 10 };
       remember(key, value);
       if (!mountedRef.current) return;
-      setEntry({ key, targetId, value });
+      setEntry({ key, value });
       setNoAi(false);
       setPhase("ready");
     } catch (cause) {
@@ -214,7 +228,10 @@ export function useStudioShadingDepth(input: UseStudioShadingDepthInput): Studio
     }
   }, [deviceClass, fail, size, src, targetId, work]);
 
+  const decodePending = src !== null && !fresh && input.work !== null;
   const start = useCallback(() => {
+    // 새 src를 아직 디코드하는 중이면(이전 그림 픽셀만 있음) 읽지 않는다. 디코드는 곧 끝나므로 다시 누르면 된다.
+    if (decodePending) return;
     if (!src || !work || !natural) {
       fail("unreadable");
       return;
@@ -226,11 +243,11 @@ export function useStudioShadingDepth(input: UseStudioShadingDepthInput): Studio
       fail(plan.reason === "empty" ? "unreadable" : plan.reason);
       return;
     }
-    const key = cacheKey(targetId, src, size);
-    const cached = DEPTH_CACHE.get(key);
+    const key: DepthKey = { targetId, src, size };
+    const cached = lookup(key);
     if (cached) {
       remember(key, cached);
-      setEntry({ key, targetId, value: cached });
+      setEntry({ key, value: cached });
       setNoAi(false);
       setFailure(null);
       setPhase("ready");
@@ -241,7 +258,7 @@ export function useStudioShadingDepth(input: UseStudioShadingDepthInput): Studio
       return;
     }
     void run();
-  }, [deviceClass, fail, natural, run, size, src, targetId, work]);
+  }, [decodePending, deviceClass, fail, natural, run, size, src, targetId, work]);
 
   const confirm = useCallback(() => {
     confirmedRef.current = true;

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   getStudioShadingAssistRequestSnapshot,
@@ -111,6 +111,24 @@ describe("자동 명암 열기 요청 전달", () => {
     expect(takeStudioShadingAssistRequest(5_000 + STUDIO_SHADING_ASSIST_REQUEST_TTL_MS + 1)).toBeNull();
     unsubscribe();
     expect(changes).toBe(4);
+  });
+
+  it("아무도 꺼내지 않은 요청은 60초 뒤 스스로 지워져 구독자(보정 패널의 섹션 펼침)에 알린다(검토 반영)", () => {
+    vi.useFakeTimers();
+    try {
+      const seen: Array<unknown> = [];
+      const unsubscribe = subscribeStudioShadingAssistRequest(() => seen.push(getStudioShadingAssistRequestSnapshot()));
+      requestStudioShadingAssistOpen("depth");
+      expect(getStudioShadingAssistRequestSnapshot()).not.toBeNull();
+      vi.advanceTimersByTime(STUDIO_SHADING_ASSIST_REQUEST_TTL_MS - 1);
+      expect(getStudioShadingAssistRequestSnapshot()).not.toBeNull();
+      vi.advanceTimersByTime(1);
+      expect(getStudioShadingAssistRequestSnapshot()).toBeNull();
+      expect(seen.at(-1)).toBeNull();
+      unsubscribe();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("결과마다 알림 문구 키가 있다", () => {

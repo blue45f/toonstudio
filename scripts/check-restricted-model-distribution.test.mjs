@@ -61,7 +61,8 @@ test("확장자를 바꾸거나 없앤 원본도 찾고 같은 크기의 다른 
 
 test("Depth Anything V2 Base·Large 변환본은 배포를 막고, 앱이 쓰는 Small q4f16은 목록에 없다", () => {
   const depth = REVIEWED_MODEL_FINDINGS.filter((finding) => finding.model.startsWith("Depth Anything V2 "));
-  assert.equal(depth.length, 6);
+  // onnx-community Base·Large 저장소 onnx/ 아래의 서로 다른 바이트 14개(uint8은 quantized와 같은 파일).
+  assert.equal(depth.length, 14);
   for (const finding of depth) {
     assert.equal(finding.disposition, "block");
     assert.equal(finding.status, "noncommercial-cc-by-nc-4.0");

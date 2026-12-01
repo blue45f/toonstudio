@@ -112,3 +112,22 @@ export function resolveShadingLayerOutput(
   const light = includeLight && draft.light && hasVisiblePixel(draft.light) ? { imageData: draft.light, name: names.light } : null;
   return { shadow, light };
 }
+
+/** 그림 레이어의 표시 변형 중 광원 방향에 영향을 주는 것(회전 도·좌우·상하 반전). */
+export interface StudioShadingLayerOrientation {
+  readonly rotation?: number;
+  readonly flipped?: boolean;
+  readonly flippedY?: boolean;
+}
+
+/**
+ * 화면 기준 광원 방위(0=위, 시계 방향 — 광원 볼 규약)를 레이어 픽셀 공간의 방위로 바꾼다. 엔진은 원본 픽셀 좌표에서
+ * 계산하고 캔버스는 그 레이어를 반전한 뒤 회전해 그리므로(새 명암 레이어도 같은 변형을 복사한다), 회전을 먼저 되돌리고
+ * 반전을 적용한다. 좌우 반전은 360−방위, 상하 반전은 180−방위다. 기울이기는 반영하지 않는다(근사).
+ */
+export function studioShadingLayerLocalAzimuth(azimuthDeg: number, orientation: StudioShadingLayerOrientation): number {
+  let azimuth = azimuthDeg - (orientation.rotation ?? 0);
+  if (orientation.flipped === true) azimuth = 360 - azimuth;
+  if (orientation.flippedY === true) azimuth = 180 - azimuth;
+  return ((azimuth % 360) + 360) % 360;
+}
