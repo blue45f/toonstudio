@@ -1,10 +1,10 @@
 /**
  * 균형형 온디바이스 WebGPU × 예산 상한 서버 GPU 하이브리드 컴퓨트 라우터 & 2단계 정수 KRW 원장.
  *
- * - 일상 창작 작업(브러시·타일 합성·3D 선화·채색 보조)은 로컬 WebGPU를 최우선으로 실행
- * - WebGPU 미지원·디바이스 로스트 시 결정론적 WASM64/CPU로 자동 폴백
- * - 4K 일괄 업스케일·장편 영상 트랜스코딩 등 고부하 배치만 사용자 명시 승인 + 단가/월간 상한 통과 시 서버 GPU 라우팅
- * - 정수 KRW 원장(NaN/음수/Infinity/소수 거부) + reserve → commit / release 2단계 점유로 동시 초과 과금 원천 차단
+ * - 일상 창작 작업은 로컬 WebGPU 최우선, 미지원/디바이스 로스트 시 결정론적 WASM64/CPU 폴백
+ * - 고부하 배치만 사용자 명시 승인 + 단가/월간 상한 가드 통과 시 서버 GPU 라우팅
+ * - 정수 KRW 원장: NaN/음수/Infinity/소수 거부, `settledJobIds` 리플레이 이중 차감 차단,
+ *   초기 미매칭 `reservedKrw > 0` 거부, `hardCapEnforced: false` 소프트캡 경고/명시 초과 승인 구분
  */
 
 export const HYBRID_GPU_WORKLOAD_KINDS = [
@@ -31,6 +31,8 @@ export type HybridRouteBlockReasonCode =
   | "server-approval-required"
   | "per-job-cap-exceeded"
   | "monthly-hard-cap-reached"
+  | "soft-cap-overrun-approval-required"
+  | "duplicate-job-id"
   | "concurrent-budget-race-guarded";
 
 export interface WorkloadDescriptor {
@@ -119,6 +121,8 @@ export interface HybridComputeJobRequest {
   readonly complexityUnits: number;
   readonly userExplicitlyApprovedServerGpu: boolean;
   readonly preferServerWhenEligible?: boolean;
+  /** `hardCapEnforced: false`(소프트캡)일 때만 월간 예산 초과분 명시 승인 허용. */
+  readonly allowSoftCapOverrun?: boolean;
 }
 
 export interface HybridComputeRouteDecision {
@@ -127,6 +131,7 @@ export interface HybridComputeRouteDecision {
   readonly route: HybridComputeRouteTarget;
   readonly estimatedServerCostKrw: number;
   readonly requiresBudgetReservation: boolean;
+  readonly softCapOverrunWarning: boolean;
   readonly localThrottleMode: "full" | "eco-half-rate" | "chunked-low-power";
   readonly blockReasonCode: HybridRouteBlockReasonCode;
   readonly explanationKo: string;
@@ -139,8 +144,13 @@ export interface ServerGpuBudgetLedgerSnapshot {
   readonly remainingKrw: number;
   readonly utilizationPct: number;
   readonly activeReservationCount: number;
+  readonly settledJobCount: number;
   readonly hardCapEnforced: boolean;
   readonly perJobMaxKrw: number;
+}
+
+export interface BudgetReserveOptions {
+  readonly allowSoftCapOverrun?: boolean;
 }
 
 export type BudgetReserveResult =
@@ -149,11 +159,16 @@ export type BudgetReserveResult =
       jobId: string;
       reservedAmountKrw: number;
       remainingKrw: number;
+      softCapOverrun: boolean;
     }>
   | Readonly<{
       ok: false;
       jobId: string;
-      reasonCode: "per-job-cap-exceeded" | "hard-cap-exceeded" | "duplicate-job-id";
+      reasonCode:
+        | "per-job-cap-exceeded"
+        | "hard-cap-exceeded"
+        | "soft-cap-overrun-approval-required"
+        | "duplicate-job-id";
       remainingKrw: number;
     }>;
 
@@ -173,17 +188,14 @@ export type BudgetSettleResult =
     }>;
 
 export interface ServerGpuBudgetLedger {
-  reserve(jobId: string, amountKrw: number): BudgetReserveResult;
+  reserve(jobId: string, amountKrw: number, options?: BudgetReserveOptions): BudgetReserveResult;
   commit(jobId: string, actualCostKrw?: number): BudgetSettleResult;
   release(jobId: string): BudgetSettleResult;
   setHardCapEnforced(enforced: boolean): void;
   getSnapshot(): ServerGpuBudgetLedgerSnapshot;
 }
 
-/**
- * 금액(KRW)을 음수가 아닌 안전 정수로 엄격 검증한다.
- * NaN, Infinity, 음수, 소수점이 들어오면 즉시 예외를 던진다.
- */
+/** 금액(KRW)을 음수가 아닌 안전 정수로 엄격 검증한다. */
 export function assertSafeNonNegativeKrw(value: number, fieldName: string): number {
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) {
     throw new RangeError(`${fieldName} 값은 0 이상의 안전 정수(KRW)여야 합니다.`);
@@ -226,7 +238,8 @@ function sanitizeDeviceProfile(device: DeviceComputeProfile): DeviceComputeProfi
 
 /**
  * 2단계(reserve → commit / release) 정수 KRW 예산 원장을 생성한다.
- * 모든 예약·확정·롤백이 단일 동기 턴에 완결되므로 동시 요청 레이스에서도 예산 초과가 발생하지 않는다.
+ * - `settledJobIds` 집합으로 확정된 작업의 리플레이 이중 차감을 차단한다.
+ * - 활성 예약 맵 없이 0보다 큰 초기 `reservedKrw` 주입을 거부해 고착 누수를 방지한다.
  */
 export function createServerGpuBudgetLedger(
   initialPolicy: ServerGpuBudgetPolicy,
@@ -240,23 +253,31 @@ export function createServerGpuBudgetLedger(
     initialPolicy.reservedKrw ?? 0,
     "reservedKrw",
   );
+  if (initialReserved > 0) {
+    throw new RangeError("초기 원장 생성 시 활성 예약 맵 없이 0보다 큰 reservedKrw를 지정할 수 없습니다.");
+  }
   const perJobMaxKrw = assertSafeNonNegativeKrw(initialPolicy.perJobMaxKrw, "perJobMaxKrw");
   let hardCapEnforced = Boolean(initialPolicy.hardCapEnforced);
 
   const activeReservations = new Map<string, number>();
-  let reservedKrw = initialReserved;
+  const settledJobIds = new Set<string>();
+  let reservedKrw = 0;
 
   function remainingKrw(): number {
     return Math.max(0, monthlyBudgetKrw - spentKrw - reservedKrw);
   }
 
-  function reserve(jobId: string, amountKrw: number): BudgetReserveResult {
+  function reserve(
+    jobId: string,
+    amountKrw: number,
+    options: BudgetReserveOptions = {},
+  ): BudgetReserveResult {
     const cleanId = jobId.trim();
     if (!cleanId) {
       throw new RangeError("jobId는 비워 둘 수 없습니다.");
     }
     const cost = assertSafeNonNegativeKrw(amountKrw, "amountKrw");
-    if (activeReservations.has(cleanId)) {
+    if (activeReservations.has(cleanId) || settledJobIds.has(cleanId)) {
       return Object.freeze({
         ok: false,
         jobId: cleanId,
@@ -272,14 +293,27 @@ export function createServerGpuBudgetLedger(
         remainingKrw: remainingKrw(),
       });
     }
-    if (spentKrw + reservedKrw + cost > monthlyBudgetKrw) {
-      return Object.freeze({
-        ok: false,
-        jobId: cleanId,
-        reasonCode: "hard-cap-exceeded",
-        remainingKrw: remainingKrw(),
-      });
+
+    const wouldExceedMonthly = spentKrw + reservedKrw + cost > monthlyBudgetKrw;
+    if (wouldExceedMonthly) {
+      if (hardCapEnforced) {
+        return Object.freeze({
+          ok: false,
+          jobId: cleanId,
+          reasonCode: "hard-cap-exceeded",
+          remainingKrw: remainingKrw(),
+        });
+      }
+      if (!options.allowSoftCapOverrun) {
+        return Object.freeze({
+          ok: false,
+          jobId: cleanId,
+          reasonCode: "soft-cap-overrun-approval-required",
+          remainingKrw: remainingKrw(),
+        });
+      }
     }
+
     activeReservations.set(cleanId, cost);
     reservedKrw += cost;
     return Object.freeze({
@@ -287,6 +321,7 @@ export function createServerGpuBudgetLedger(
       jobId: cleanId,
       reservedAmountKrw: cost,
       remainingKrw: remainingKrw(),
+      softCapOverrun: wouldExceedMonthly,
     });
   }
 
@@ -314,14 +349,14 @@ export function createServerGpuBudgetLedger(
       });
     }
     activeReservations.delete(cleanId);
+    settledJobIds.add(cleanId);
     reservedKrw -= reserved;
     spentKrw += actual;
-    const refundedKrw = reserved - actual;
     return Object.freeze({
       ok: true,
       jobId: cleanId,
       settledAmountKrw: actual,
-      refundedKrw,
+      refundedKrw: reserved - actual,
       remainingKrw: remainingKrw(),
     });
   }
@@ -365,6 +400,7 @@ export function createServerGpuBudgetLedger(
       remainingKrw: remainingKrw(),
       utilizationPct,
       activeReservationCount: activeReservations.size,
+      settledJobCount: settledJobIds.size,
       hardCapEnforced,
       perJobMaxKrw,
     });
@@ -379,9 +415,7 @@ export function createServerGpuBudgetLedger(
   };
 }
 
-/**
- * 작업 특성·기기 열/배터리/VRAM·월간 서버 GPU 예산 정책을 종합해 결정론적으로 실행 경로를 결정한다.
- */
+/** 작업 특성·기기 열/배터리/VRAM·월간 서버 GPU 예산 정책을 종합해 결정론적으로 실행 경로를 결정한다. */
 export function routeHybridGpuComputeJob(
   job: HybridComputeJobRequest,
   rawDevice: DeviceComputeProfile,
@@ -402,7 +436,7 @@ export function routeHybridGpuComputeJob(
   const lowBatteryUnplugged = !device.isOnAcPower && device.batteryPct <= 20;
   const thermalStrained = device.thermalState === "serious" || device.thermalState === "critical";
 
-  // 1. 실시간/일상 창작 작업: 온디바이스 최우선 (서버 오프로드 금지)
+  // 1. 실시간/일상 창작 작업: 온디바이스 최우선
   if (descriptor.interactive) {
     if (!webgpuUsable) {
       return Object.freeze({
@@ -411,6 +445,7 @@ export function routeHybridGpuComputeJob(
         route: "on-device-wasm-cpu",
         estimatedServerCostKrw: 0,
         requiresBudgetReservation: false,
+        softCapOverrunWarning: false,
         localThrottleMode: thermalStrained || lowBatteryUnplugged ? "eco-half-rate" : "full",
         blockReasonCode: "none",
         explanationKo: device.webgpuDeviceLost
@@ -425,6 +460,7 @@ export function routeHybridGpuComputeJob(
         route: "on-device-wasm-cpu",
         estimatedServerCostKrw: 0,
         requiresBudgetReservation: false,
+        softCapOverrunWarning: false,
         localThrottleMode: "chunked-low-power",
         blockReasonCode: "none",
         explanationKo: `가용 VRAM(${device.vramTierGb}GB)이 ${descriptor.labelKo} 권장 기준(${descriptor.minVramGbForLocalWebGpu}GB)보다 낮아 로컬 WASM64/CPU로 분할 처리합니다.`,
@@ -440,6 +476,7 @@ export function routeHybridGpuComputeJob(
       route: "on-device-webgpu",
       estimatedServerCostKrw: 0,
       requiresBudgetReservation: false,
+      softCapOverrunWarning: false,
       localThrottleMode: throttle,
       blockReasonCode: "none",
       explanationKo:
@@ -449,7 +486,7 @@ export function routeHybridGpuComputeJob(
     });
   }
 
-  // 2. 고부하 배치 작업 (4K 일괄 업스케일 · 장편 영상 트랜스코딩)
+  // 2. 고부하 배치 작업
   const estimatedCostKrw = estimateServerGpuCostKrw(job.workload, job.complexityUnits);
   const localCanHandleComfortably =
     webgpuUsable &&
@@ -466,13 +503,13 @@ export function routeHybridGpuComputeJob(
       route: "on-device-webgpu",
       estimatedServerCostKrw: 0,
       requiresBudgetReservation: false,
+      softCapOverrunWarning: false,
       localThrottleMode: "full",
       blockReasonCode: "none",
       explanationKo: `로컬 WebGPU 여유 자원이 충분해 서버 비용 없이 ${descriptor.labelKo}을 온디바이스에서 처리합니다.`,
     });
   }
 
-  // 로컬이 발열·배터리·VRAM·복잡도로 부담인 경우: 서버 GPU 가드 검사(fail-closed)
   if (!job.userExplicitlyApprovedServerGpu) {
     return Object.freeze({
       jobId: cleanJobId,
@@ -480,6 +517,7 @@ export function routeHybridGpuComputeJob(
       route: "queued-offpeak-or-local-downgrade",
       estimatedServerCostKrw: 0,
       requiresBudgetReservation: false,
+      softCapOverrunWarning: false,
       localThrottleMode: "chunked-low-power",
       blockReasonCode: "server-approval-required",
       explanationKo: `서버 GPU 보조(예상 ${estimatedCostKrw.toLocaleString("ko-KR")}원)는 사용자 명시 승인 후에만 실행됩니다. 승인 전까지 로컬 저부하 분할 처리로 대기합니다.`,
@@ -493,6 +531,7 @@ export function routeHybridGpuComputeJob(
       route: "queued-offpeak-or-local-downgrade",
       estimatedServerCostKrw: 0,
       requiresBudgetReservation: false,
+      softCapOverrunWarning: false,
       localThrottleMode: "chunked-low-power",
       blockReasonCode: "per-job-cap-exceeded",
       explanationKo: `예상 단가(${estimatedCostKrw.toLocaleString("ko-KR")}원)가 작업당 상한(${perJobMaxKrw.toLocaleString("ko-KR")}원)을 넘어 초과 과금을 차단하고 로컬 저부하 분할로 전환했습니다.`,
@@ -500,18 +539,44 @@ export function routeHybridGpuComputeJob(
   }
 
   const remaining = Math.max(0, monthlyBudgetKrw - spentKrw - reservedKrw);
-  if (spentKrw + reservedKrw + estimatedCostKrw > monthlyBudgetKrw) {
+  const wouldExceedMonthly = spentKrw + reservedKrw + estimatedCostKrw > monthlyBudgetKrw;
+  if (wouldExceedMonthly) {
+    if (budget.hardCapEnforced) {
+      return Object.freeze({
+        jobId: cleanJobId,
+        workload: job.workload,
+        route: "queued-offpeak-or-local-downgrade",
+        estimatedServerCostKrw: 0,
+        requiresBudgetReservation: false,
+        softCapOverrunWarning: false,
+        localThrottleMode: "chunked-low-power",
+        blockReasonCode: "monthly-hard-cap-reached",
+        explanationKo: `월간 서버 GPU 하드캡(잔여 ${remaining.toLocaleString("ko-KR")}원)에 도달해 자동 차단했습니다. 추가 과금 없이 로컬 분할 처리로 전환합니다.`,
+      });
+    }
+    if (!job.allowSoftCapOverrun) {
+      return Object.freeze({
+        jobId: cleanJobId,
+        workload: job.workload,
+        route: "queued-offpeak-or-local-downgrade",
+        estimatedServerCostKrw: 0,
+        requiresBudgetReservation: false,
+        softCapOverrunWarning: true,
+        localThrottleMode: "chunked-low-power",
+        blockReasonCode: "soft-cap-overrun-approval-required",
+        explanationKo: `소프트캡 모드: 월간 예산 잔여(${remaining.toLocaleString("ko-KR")}원) 초과분(${(estimatedCostKrw - remaining).toLocaleString("ko-KR")}원)에 대한 별도 초과 승인이 필요합니다.`,
+      });
+    }
     return Object.freeze({
       jobId: cleanJobId,
       workload: job.workload,
-      route: "queued-offpeak-or-local-downgrade",
-      estimatedServerCostKrw: 0,
-      requiresBudgetReservation: false,
-      localThrottleMode: "chunked-low-power",
-      blockReasonCode: "monthly-hard-cap-reached",
-      explanationKo: budget.hardCapEnforced
-        ? `월간 서버 GPU 하드캡(잔여 ${remaining.toLocaleString("ko-KR")}원)에 도달해 자동 차단했습니다. 추가 과금 없이 로컬 분할 또는 예산 증액 승인으로 전환합니다.`
-        : `월간 예산 잔액(${remaining.toLocaleString("ko-KR")}원)이 부족해 초과 청구를 막고 승인 대기·로컬 저부하 분할로 전환했습니다.`,
+      route: "server-gpu-capped",
+      estimatedServerCostKrw: estimatedCostKrw,
+      requiresBudgetReservation: true,
+      softCapOverrunWarning: true,
+      localThrottleMode: "full",
+      blockReasonCode: "none",
+      explanationKo: `소프트캡 경고 승인 통과: 월간 예산 초과분(${(estimatedCostKrw - remaining).toLocaleString("ko-KR")}원)을 명시 승인해 단가 상한 내 서버 GPU로 실행합니다.`,
     });
   }
 
@@ -521,16 +586,14 @@ export function routeHybridGpuComputeJob(
     route: "server-gpu-capped",
     estimatedServerCostKrw: estimatedCostKrw,
     requiresBudgetReservation: true,
+    softCapOverrunWarning: false,
     localThrottleMode: "full",
     blockReasonCode: "none",
     explanationKo: `예산 상한 가드 통과(예약 예정 ${estimatedCostKrw.toLocaleString("ko-KR")}원 · 잔여 ${(remaining - estimatedCostKrw).toLocaleString("ko-KR")}원). 서버 GPU 보조 큐로 라우팅합니다.`,
   });
 }
 
-/**
- * 라우팅 판정과 2단계 예산 원장 예약(reserve)을 원자적으로 결합한다.
- * 동시 작업 레이스로 예약에 실패하면 즉시 초과 과금 없이 로컬 저부하 분할 경로로 강등한다.
- */
+/** 라우팅 판정과 2단계 예산 원장 예약(reserve)을 원자적으로 결합한다. */
 export function dispatchHybridGpuJobWithLedger(
   job: HybridComputeJobRequest,
   device: DeviceComputeProfile,
@@ -552,10 +615,21 @@ export function dispatchHybridGpuJobWithLedger(
     return Object.freeze({ decision: initialDecision, reservation: null });
   }
 
-  const reservation = ledger.reserve(initialDecision.jobId, initialDecision.estimatedServerCostKrw);
+  const reservation = ledger.reserve(initialDecision.jobId, initialDecision.estimatedServerCostKrw, {
+    allowSoftCapOverrun: job.allowSoftCapOverrun,
+  });
   if (reservation.ok) {
     return Object.freeze({ decision: initialDecision, reservation });
   }
+
+  const mappedBlockReason: HybridRouteBlockReasonCode =
+    reservation.reasonCode === "duplicate-job-id"
+      ? "duplicate-job-id"
+      : reservation.reasonCode === "per-job-cap-exceeded"
+        ? "per-job-cap-exceeded"
+        : reservation.reasonCode === "soft-cap-overrun-approval-required"
+          ? "soft-cap-overrun-approval-required"
+          : "concurrent-budget-race-guarded";
 
   const guardedDecision: HybridComputeRouteDecision = Object.freeze({
     ...initialDecision,
@@ -563,11 +637,8 @@ export function dispatchHybridGpuJobWithLedger(
     estimatedServerCostKrw: 0,
     requiresBudgetReservation: false,
     localThrottleMode: "chunked-low-power",
-    blockReasonCode:
-      reservation.reasonCode === "per-job-cap-exceeded"
-        ? "per-job-cap-exceeded"
-        : "concurrent-budget-race-guarded",
-    explanationKo: `동시 예약 검증에서 상한 보호(${reservation.reasonCode})가 작동해 초과 과금을 막고 로컬 저부하 분할 처리로 전환했습니다.`,
+    blockReasonCode: mappedBlockReason,
+    explanationKo: `원장 예약 검증에서 상한/중복 보호(${reservation.reasonCode})가 작동해 초과 과금을 차단하고 로컬 분할 처리로 전환했습니다.`,
   });
   return Object.freeze({ decision: guardedDecision, reservation });
 }

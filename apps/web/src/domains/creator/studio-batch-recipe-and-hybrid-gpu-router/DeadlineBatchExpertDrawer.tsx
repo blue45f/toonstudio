@@ -7,6 +7,7 @@ import {
   routeHybridGpuComputeJob,
   type DeviceComputeProfile,
   type DeviceThermalState,
+  type HybridComputeRouteDecision,
   type HybridComputeRouteTarget,
   type HybridGpuWorkloadKind,
   type ServerGpuBudgetPolicy,
@@ -16,6 +17,8 @@ import {
   createOpfsPipelineCacheStore,
   specializeWgslMicroShader,
   type OpfsPipelineCacheStats,
+  type OpfsPipelineCacheStore,
+  type SpecializedWgslMicroShader,
   type WgslBrushType,
 } from "./wgsl-shader-specialization";
 
@@ -27,7 +30,7 @@ export interface DeadlineBatchExpertDrawerProps {
 }
 
 const BUTTON_CLASS =
-  "min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg transition-[background-color,border-color,color,transform] duration-150 hover:border-line-strong enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "min-h-11 rounded-lg border border-line bg-card px-3 text-xs font-semibold text-fg transition-[background-color,border-color,color,transform] duration-150 hover:border-line-strong motion-safe:enabled:active:scale-[0.98] motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 function formatKrw(amount: number): string {
   return `${amount.toLocaleString("ko-KR")}원`;
@@ -59,6 +62,22 @@ function routeToneClass(route: HybridComputeRouteTarget): string {
   }
 }
 
+function emptyCacheStats(shaderVersion: string, adapterFingerprint: string): OpfsPipelineCacheStats {
+  return {
+    entryCount: 0,
+    maxEntries: 128,
+    totalBytes: 0,
+    maxTotalBytes: 4 * 1024 * 1024,
+    hits: 0,
+    misses: 0,
+    evictions: 0,
+    invalidations: 0,
+    hitRatePct: 0,
+    shaderVersion,
+    adapterFingerprint,
+  };
+}
+
 export function DeadlineBatchExpertDrawer({
   shaderVersion,
   adapterFingerprint,
@@ -73,13 +92,29 @@ export function DeadlineBatchExpertDrawer({
   const [simWorkload, setSimWorkload] = useState<HybridGpuWorkloadKind>("heavy-4k-upscale-batch");
   const [simThermal, setSimThermal] = useState<DeviceThermalState>(deviceProfile.thermalState);
   const [simServerApproved, setSimServerApproved] = useState<boolean>(false);
+  const [simSoftCapOverrun, setSimSoftCapOverrun] = useState<boolean>(false);
+  const [cacheErrorKo, setCacheErrorKo] = useState<string | null>(null);
 
-  const cacheStore = useMemo(
-    () => createOpfsPipelineCacheStore({ shaderVersion, adapterFingerprint }),
-    [adapterFingerprint, shaderVersion],
+  const cacheStoreInit = useMemo<{
+    readonly store: OpfsPipelineCacheStore | null;
+    readonly errorKo: string | null;
+  }>(() => {
+    try {
+      return {
+        store: createOpfsPipelineCacheStore({ shaderVersion, adapterFingerprint }),
+        errorKo: null,
+      };
+    } catch (error) {
+      return {
+        store: null,
+        errorKo: error instanceof Error ? error.message : "OPFS 캐시 초기화에 실패했습니다.",
+      };
+    }
+  }, [adapterFingerprint, shaderVersion]);
+
+  const [cacheStats, setCacheStats] = useState<OpfsPipelineCacheStats>(() =>
+    cacheStoreInit.store ? cacheStoreInit.store.getStats() : emptyCacheStats(shaderVersion, adapterFingerprint),
   );
-
-  const [cacheStats, setCacheStats] = useState<OpfsPipelineCacheStats>(() => cacheStore.getStats());
 
   const activeShaderSpec = useMemo(
     () => ({
@@ -98,43 +133,83 @@ export function DeadlineBatchExpertDrawer({
 
   useEffect(() => {
     let mounted = true;
-    void cacheStore.compileOrFetch(activeShaderSpec).then(() => {
-      if (mounted) {
-        setCacheStats(cacheStore.getStats());
-      }
-    });
+    const store = cacheStoreInit.store;
+    if (!store) return;
+    void store
+      .compileOrFetch(activeShaderSpec)
+      .then(() => {
+        if (mounted) {
+          setCacheErrorKo(null);
+          setCacheStats(store.getStats());
+        }
+      })
+      .catch((error: unknown) => {
+        if (mounted) {
+          setCacheErrorKo(error instanceof Error ? error.message : "WGSL 캐시 워밍업에 실패했습니다.");
+        }
+      });
     return () => {
       mounted = false;
     };
-  }, [activeShaderSpec, cacheStore]);
+  }, [activeShaderSpec, cacheStoreInit.store]);
 
-  const specializedShaderPreview = useMemo(
-    () => specializeWgslMicroShader(activeShaderSpec),
-    [activeShaderSpec],
-  );
+  const shaderPreviewResult = useMemo<{
+    readonly shader: SpecializedWgslMicroShader | null;
+    readonly errorKo: string | null;
+  }>(() => {
+    try {
+      return { shader: specializeWgslMicroShader(activeShaderSpec), errorKo: null };
+    } catch (error) {
+      return {
+        shader: null,
+        errorKo: error instanceof Error ? error.message : "WGSL 특화 생성에 실패했습니다.",
+      };
+    }
+  }, [activeShaderSpec]);
 
-  const simulatedDecision = useMemo(
-    () =>
-      routeHybridGpuComputeJob(
-        {
-          jobId: `sim-${simWorkload}`,
-          workload: simWorkload,
-          complexityUnits:
-            simWorkload === "heavy-4k-upscale-batch" || simWorkload === "video-animatic-transcode"
-              ? 6
-              : 2,
-          userExplicitlyApprovedServerGpu: simServerApproved,
-        },
-        { ...deviceProfile, thermalState: simThermal },
-        budgetPolicy,
-      ),
-    [budgetPolicy, deviceProfile, simServerApproved, simThermal, simWorkload],
-  );
+  const simulatedResult = useMemo<{
+    readonly decision: HybridComputeRouteDecision | null;
+    readonly errorKo: string | null;
+  }>(() => {
+    try {
+      return {
+        decision: routeHybridGpuComputeJob(
+          {
+            jobId: `sim-${simWorkload}`,
+            workload: simWorkload,
+            complexityUnits:
+              simWorkload === "heavy-4k-upscale-batch" || simWorkload === "video-animatic-transcode"
+                ? 6
+                : 2,
+            userExplicitlyApprovedServerGpu: simServerApproved,
+            allowSoftCapOverrun: !budgetPolicy.hardCapEnforced && simSoftCapOverrun,
+          },
+          { ...deviceProfile, thermalState: simThermal },
+          budgetPolicy,
+        ),
+        errorKo: null,
+      };
+    } catch (error) {
+      return {
+        decision: null,
+        errorKo: error instanceof Error ? error.message : "라우팅 시뮬레이션 계산에 실패했습니다.",
+      };
+    }
+  }, [budgetPolicy, deviceProfile, simServerApproved, simSoftCapOverrun, simThermal, simWorkload]);
 
   async function handleProbeCacheHit() {
-    await cacheStore.compileOrFetch(activeShaderSpec);
-    setCacheStats(cacheStore.getStats());
+    const store = cacheStoreInit.store;
+    if (!store) return;
+    try {
+      await store.compileOrFetch(activeShaderSpec);
+      setCacheErrorKo(null);
+      setCacheStats(store.getStats());
+    } catch (error) {
+      setCacheErrorKo(error instanceof Error ? error.message : "캐시 검증 중 오류가 발생했습니다.");
+    }
   }
+
+  const combinedCacheError = cacheStoreInit.errorKo ?? cacheErrorKo ?? shaderPreviewResult.errorKo;
 
   return (
     <details
@@ -148,6 +223,7 @@ export function DeadlineBatchExpertDrawer({
         </span>
         <span className="inline-flex items-center gap-2">
           <span
+            role="status"
             data-testid="expert-cache-summary-badge"
             className="rounded-md border border-line bg-raised px-2 py-0.5 text-[0.68rem] font-semibold tabular-nums text-fg-2"
           >
@@ -168,10 +244,16 @@ export function DeadlineBatchExpertDrawer({
               <span>WGSL 마이크로 셰이더 특화 · OPFS LRU 캐시</span>
             </span>
             <span className="text-[0.7rem] tabular-nums text-fg-3">
-              정적 제거 분기 {specializedShaderPreview.eliminatedBranchCount}개 ·{" "}
+              정적 제거 분기 {shaderPreviewResult.shader?.eliminatedBranchCount ?? 0}개 ·{" "}
               {(cacheStats.totalBytes / 1024).toFixed(1)} KB
             </span>
           </div>
+
+          {combinedCacheError ? (
+            <p role="alert" className="text-xs text-bad [word-break:keep-all]">
+              {combinedCacheError}
+            </p>
+          ) : null}
 
           <div className="flex flex-wrap items-end gap-2">
             <label htmlFor={brushSelectId} className="flex flex-1 flex-col gap-1 text-[0.72rem] text-fg-2">
@@ -194,6 +276,7 @@ export function DeadlineBatchExpertDrawer({
             <button
               type="button"
               data-testid="probe-wgsl-cache-btn"
+              disabled={!cacheStoreInit.store}
               onClick={() => {
                 void handleProbeCacheHit();
               }}
@@ -206,9 +289,9 @@ export function DeadlineBatchExpertDrawer({
           <p
             data-testid="wgsl-pipeline-key"
             className="truncate font-mono text-[0.68rem] text-fg-3"
-            title={specializedShaderPreview.pipelineCacheKey}
+            title={shaderPreviewResult.shader?.pipelineCacheKey ?? ""}
           >
-            Key: {specializedShaderPreview.pipelineCacheKey}
+            Key: {shaderPreviewResult.shader?.pipelineCacheKey ?? "사용 불가"}
           </p>
         </div>
 
@@ -264,18 +347,40 @@ export function DeadlineBatchExpertDrawer({
             />
           </label>
 
-          <div
-            data-testid="sim-route-verdict"
-            className={`flex flex-col gap-1 rounded-lg border p-2.5 text-xs [word-break:keep-all] ${routeToneClass(simulatedDecision.route)}`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
-              <span>결정 경로: {routeLabelKo(simulatedDecision.route)}</span>
-              <span className="tabular-nums">
-                예상 서버 비용 {formatKrw(simulatedDecision.estimatedServerCostKrw)}
-              </span>
+          {!budgetPolicy.hardCapEnforced ? (
+            <label className="inline-flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg border border-warn/30 bg-warn/10 px-3 text-xs text-fg [word-break:keep-all]">
+              <span>소프트캡 초과분 명시 승인 (단가 상한 이내)</span>
+              <input
+                type="checkbox"
+                data-testid="sim-soft-cap-overrun-toggle"
+                checked={simSoftCapOverrun}
+                onChange={(event) => {
+                  setSimSoftCapOverrun(event.target.checked);
+                }}
+                className="size-4 accent-accent"
+              />
+            </label>
+          ) : null}
+
+          {simulatedResult.decision ? (
+            <div
+              role="status"
+              data-testid="sim-route-verdict"
+              className={`flex flex-col gap-1 rounded-lg border p-2.5 text-xs [word-break:keep-all] ${routeToneClass(simulatedResult.decision.route)}`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 font-bold">
+                <span>결정 경로: {routeLabelKo(simulatedResult.decision.route)}</span>
+                <span className="tabular-nums">
+                  예상 서버 비용 {formatKrw(simulatedResult.decision.estimatedServerCostKrw)}
+                </span>
+              </div>
+              <p className="text-[0.72rem] text-fg-2">{simulatedResult.decision.explanationKo}</p>
             </div>
-            <p className="text-[0.72rem] text-fg-2">{simulatedDecision.explanationKo}</p>
-          </div>
+          ) : (
+            <p role="alert" data-testid="sim-route-verdict" className="text-xs text-bad [word-break:keep-all]">
+              {simulatedResult.errorKo}
+            </p>
+          )}
         </div>
       </div>
     </details>

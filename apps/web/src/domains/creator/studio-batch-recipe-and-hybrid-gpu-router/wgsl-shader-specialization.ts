@@ -1,8 +1,10 @@
 /**
  * WGSL 마이크로 셰이더 특화 컴파일러 & OPFS 호환 유계 LRU 파이프라인 캐시.
  *
- * 범용 우버 셰이더의 런타임 동적 분기를 정적으로 제거해 셰이더 컴파일 시간과
- * 레지스터 압박을 낮추며, 버전·어댑터 지문 불일치 시 fail-closed 무효화를 수행한다.
+ * - 활성 옵션만 남기고 동적 분기 12개를 정적 제거
+ * - 유효한 WGSL 서브그룹 연산(`subgroupAdd(active_lane)`)과 균일 제어 흐름(`in_bounds` 프레디케이트) 보장
+ * - `linear-f16` 출력 시 `texture_storage_2d<rgba16float, write>` 방출
+ * - OPFS LRU 캐시: 단일 `hydrationPromise` 직렬화, 파일명 검증, 쓰기 실패 롤백, 버전/어댑터 fail-closed 무효화
  */
 
 import { canonicalSerializeJson, computeSha256Hex } from "./crypto-digest-utils";
@@ -25,6 +27,7 @@ export type WgslTileSize = (typeof WGSL_TILE_SIZES)[number];
 
 export const MAX_OPFS_PIPELINE_CACHE_ENTRIES = 128;
 export const DEFAULT_OPFS_PIPELINE_CACHE_MAX_BYTES = 4 * 1024 * 1024;
+export const SHADER_VERSION_PATTERN = /^[\w.-]{1,64}$/;
 
 export interface WgslMicroShaderSpec {
   readonly shaderVersion: string;
@@ -128,6 +131,20 @@ const WORKGROUP_BY_TILE: Readonly<Record<WgslTileSize, readonly [number, number,
 
 const TEXT_ENCODER = new TextEncoder();
 
+function assertValidShaderVersion(shaderVersion: string): string {
+  if (!SHADER_VERSION_PATTERN.test(shaderVersion)) {
+    throw new RangeError("shaderVersion은 영숫자·밑줄·점·하이픈(1~64자)만 허용합니다.");
+  }
+  return shaderVersion;
+}
+
+function assertPositiveFiniteLimit(value: number, fieldName: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
+    throw new RangeError(`${fieldName} 값은 0보다 큰 유한한 수여야 합니다.`);
+  }
+  return Math.trunc(value);
+}
+
 function computeFeatureBitmask(spec: WgslMicroShaderSpec): number {
   let mask = 0;
   mask |= BRUSH_BIT_INDEX[spec.brushType] & 0x07;
@@ -216,24 +233,26 @@ function buildColorTransferWgsl(colorSpace: WgslColorSpace): string {
 export function specializeWgslMicroShader(
   spec: WgslMicroShaderSpec,
 ): SpecializedWgslMicroShader {
-  if (!spec.shaderVersion.trim() || !spec.adapterFingerprint.trim()) {
-    throw new Error("shaderVersion과 adapterFingerprint는 비워 둘 수 없습니다.");
+  const safeVersion = assertValidShaderVersion(spec.shaderVersion);
+  if (!spec.adapterFingerprint.trim()) {
+    throw new RangeError("adapterFingerprint는 비워 둘 수 없습니다.");
   }
 
   const featureBitmask = computeFeatureBitmask(spec);
   const workgroupSize = WORKGROUP_BY_TILE[spec.tileSize];
   const useF16 = spec.supportsShaderF16 && spec.colorSpace === "linear-f16";
   const scalarType: "f16" | "f32" = useF16 ? "f16" : "f32";
+  const storageTexFormat = spec.colorSpace === "linear-f16" ? "rgba16float" : "rgba8unorm";
 
   const directives: string[] = [];
   if (useF16) directives.push("enable f16;");
   if (spec.supportsSubgroups) directives.push("enable subgroups;");
 
-  const activeBindings: string[] = ["uniforms", "src_tile", "dst_tile"];
+  const activeBindings: string[] = ["params", "src_tile", "dst_tile"];
   const bindingLines: string[] = [
     "@group(0) @binding(0) var<uniform> params: TileBrushParams;",
     "@group(0) @binding(1) var src_tile: texture_2d<f32>;",
-    "@group(0) @binding(2) var dst_tile: texture_storage_2d<rgba8unorm, write>;",
+    `@group(0) @binding(2) var dst_tile: texture_storage_2d<${storageTexFormat}, write>;`,
   ];
   let nextBinding = 3;
   if (spec.hasNormalChannel) {
@@ -247,44 +266,50 @@ export function specializeWgslMicroShader(
   }
 
   const shadingSteps: string[] = [
-    `  let base_px = textureLoad(src_tile, coord, 0);`,
-    `  let dist = clamp(length(vec2<f32>(coord) - params.origin) / max(params.radius, 1.0), 0.0, 1.0);`,
-    `  var coverage = f32(eval_brush_coverage(${scalarType}(dist), ${scalarType}(params.pressure)));`,
+    `  let tile_dim = ${spec.tileSize}u;`,
+    `  let in_bounds = gid.x < tile_dim && gid.y < tile_dim;`,
+    `  let safe_coord = vec2<i32>(i32(min(gid.x, tile_dim - 1u)), i32(min(gid.y, tile_dim - 1u)));`,
+    `  let base_px = select(vec4<f32>(0.0), textureLoad(src_tile, safe_coord, 0), in_bounds);`,
+    `  let dist = clamp(length(vec2<f32>(safe_coord) - params.origin) / max(params.radius, 1.0), 0.0, 1.0);`,
+    `  var coverage = select(0.0, f32(eval_brush_coverage(${scalarType}(dist), ${scalarType}(params.pressure))), in_bounds);`,
   ];
 
   if (spec.hasNormalChannel) {
     shadingSteps.push(
-      `  let normal_sample = textureLoad(normal_channel, coord, 0).xyz * 2.0 - vec3<f32>(1.0);`,
+      `  let normal_sample = textureLoad(normal_channel, safe_coord, 0).xyz * 2.0 - vec3<f32>(1.0);`,
       `  let n_dot_l = clamp(dot(normalize(normal_sample), vec3<f32>(0.35, 0.45, 0.82)), 0.2, 1.0);`,
       `  coverage = coverage * n_dot_l;`,
     );
   }
   if (spec.hasDepthChannel) {
     shadingSteps.push(
-      `  let depth_sample = textureLoad(depth_channel, coord, 0).r;`,
+      `  let depth_sample = textureLoad(depth_channel, safe_coord, 0).r;`,
       `  let depth_weight = smoothstep(0.02, 0.98, 1.0 - depth_sample);`,
       `  coverage = coverage * mix(0.65, 1.0, depth_weight);`,
     );
   }
   if (spec.supportsSubgroups) {
+    // 균일 제어 흐름(uniform control flow)에서 유효 WGSL 내장 함수 subgroupAdd만 호출
     shadingSteps.push(
-      `  let subgroup_mean = subgroupAdd(coverage) / f32(max(subgroupBallotBitCount(subgroupBallot(true)), 1u));`,
+      `  let active_lane = select(0u, 1u, in_bounds);`,
+      `  let active_coverage = select(0.0, coverage, in_bounds);`,
+      `  let lane_count = max(subgroupAdd(active_lane), 1u);`,
+      `  let subgroup_mean = subgroupAdd(active_coverage) / f32(lane_count);`,
       `  coverage = mix(coverage, subgroup_mean, 0.08);`,
     );
   }
 
   shadingSteps.push(
-    `  let blended_rgb = mix(base_px.rgb, params.brush_rgb, coverage);`,
-    `  let encoded_rgb = encode_output_rgb(blended_rgb);`,
-    `  textureStore(dst_tile, coord, vec4<f32>(encoded_rgb, max(base_px.a, coverage)));`,
+    `  if (in_bounds) {`,
+    `    let blended_rgb = mix(base_px.rgb, params.brush_rgb, coverage);`,
+    `    let encoded_rgb = encode_output_rgb(blended_rgb);`,
+    `    textureStore(dst_tile, safe_coord, vec4<f32>(encoded_rgb, max(base_px.a, coverage)));`,
+    `  }`,
   );
 
-  // 우버 셰이더 대비 제거된 동적 분기 수:
-  // 브러시 분기(4) + 색공간 분기(2) + 타일크기 분기(2) + 노멀(1) + 깊이(1) + 서브그룹(1) + f16(1) = 총 12개
   const eliminatedBranchCount = 12;
-
   const wgslSource = [
-    `// Specialized WGSL micro-shader v${spec.shaderVersion} mask=0x${featureBitmask.toString(16)}`,
+    `// Specialized WGSL micro-shader v${safeVersion} mask=0x${featureBitmask.toString(16)}`,
     ...directives,
     "",
     "struct TileBrushParams {",
@@ -303,16 +328,13 @@ export function specializeWgslMicroShader(
     "",
     `@compute @workgroup_size(${workgroupSize[0]}, ${workgroupSize[1]}, ${workgroupSize[2]})`,
     "fn main(@builtin(global_invocation_id) gid: vec3<u32>) {",
-    `  let tile_dim = ${spec.tileSize}u;`,
-    "  if (gid.x >= tile_dim || gid.y >= tile_dim) { return; }",
-    "  let coord = vec2<i32>(i32(gid.x), i32(gid.y));",
     ...shadingSteps,
     "}",
   ].join("\n");
 
   const sourceDigestHex = computeSha256Hex(wgslSource);
   const adapterHash = computeSha256Hex(spec.adapterFingerprint).slice(0, 12);
-  const pipelineCacheKey = `wgsl:${spec.shaderVersion}:${adapterHash}:m${featureBitmask.toString(16).padStart(4, "0")}:${sourceDigestHex.slice(0, 16)}`;
+  const pipelineCacheKey = `wgsl:${safeVersion}:${adapterHash}:m${featureBitmask.toString(16).padStart(4, "0")}:${sourceDigestHex.slice(0, 16)}`;
   const byteLength = TEXT_ENCODER.encode(wgslSource).byteLength;
 
   const pressureScore =
@@ -325,7 +347,7 @@ export function specializeWgslMicroShader(
 
   return Object.freeze({
     pipelineCacheKey,
-    shaderVersion: spec.shaderVersion,
+    shaderVersion: safeVersion,
     adapterFingerprint: spec.adapterFingerprint,
     featureBitmask,
     workgroupSize,
@@ -398,22 +420,26 @@ export interface CreateOpfsPipelineCacheStoreOptions {
   readonly nowMs?: () => number;
 }
 
-/**
- * OPFS 호환 유계 LRU 파이프라인/셰이더 메타데이터 캐시 스토어를 생성한다.
- * - `maxEntries <= 128` 및 `maxTotalBytes` 상한을 강제한다.
- * - `shaderVersion` 또는 `adapterFingerprint`가 불일치하면 fail-closed 무효화한다.
- */
+/** OPFS 호환 유계 LRU 파이프라인/셰이더 메타데이터 캐시 스토어를 생성한다. */
 export function createOpfsPipelineCacheStore(
   options: CreateOpfsPipelineCacheStoreOptions,
 ): OpfsPipelineCacheStore {
-  const maxEntries = Math.max(
-    1,
-    Math.min(MAX_OPFS_PIPELINE_CACHE_ENTRIES, Math.trunc(options.maxEntries ?? MAX_OPFS_PIPELINE_CACHE_ENTRIES)),
-  );
-  const maxTotalBytes = Math.max(
-    1024,
-    Math.trunc(options.maxTotalBytes ?? DEFAULT_OPFS_PIPELINE_CACHE_MAX_BYTES),
-  );
+  const safeVersion = assertValidShaderVersion(options.shaderVersion);
+  if (!options.adapterFingerprint.trim()) {
+    throw new RangeError("adapterFingerprint는 비워 둘 수 없습니다.");
+  }
+  const requestedMaxEntries =
+    options.maxEntries === undefined
+      ? MAX_OPFS_PIPELINE_CACHE_ENTRIES
+      : assertPositiveFiniteLimit(options.maxEntries, "maxEntries");
+  const maxEntries = Math.max(1, Math.min(MAX_OPFS_PIPELINE_CACHE_ENTRIES, requestedMaxEntries));
+
+  const requestedMaxBytes =
+    options.maxTotalBytes === undefined
+      ? DEFAULT_OPFS_PIPELINE_CACHE_MAX_BYTES
+      : assertPositiveFiniteLimit(options.maxTotalBytes, "maxTotalBytes");
+  const maxTotalBytes = Math.max(1024, requestedMaxBytes);
+
   const backend = options.backend ?? createInMemoryOpfsPipelineBackend();
   const nowMs = options.nowMs ?? (() => Date.now());
 
@@ -423,38 +449,52 @@ export function createOpfsPipelineCacheStore(
   let misses = 0;
   let evictions = 0;
   let invalidations = 0;
-  let hydrated = false;
+  let hydrationPromise: Promise<void> | null = null;
 
   function isEntryCompatible(entry: OpfsPipelineCacheEntry): boolean {
     return (
-      entry.shaderVersion === options.shaderVersion &&
+      entry.shaderVersion === safeVersion &&
       entry.adapterFingerprint === options.adapterFingerprint
     );
   }
 
-  async function ensureHydrated(): Promise<void> {
-    if (hydrated) return;
-    hydrated = true;
-    const fileNames = await backend.listEntryNames();
-    const loaded: OpfsPipelineCacheEntry[] = [];
-    for (const fileName of fileNames) {
-      const raw = await backend.readEntry(fileName);
-      if (raw === null) continue;
-      const entry = parseValidatedCacheEntry(raw);
-      if (!entry || !isEntryCompatible(entry)) {
-        invalidations += 1;
-        await backend.deleteEntry(fileName);
-        continue;
+  function ensureHydrated(): Promise<void> {
+    if (hydrationPromise) return hydrationPromise;
+    hydrationPromise = (async () => {
+      const fileNames = await backend.listEntryNames();
+      const loaded: OpfsPipelineCacheEntry[] = [];
+      for (const fileName of fileNames) {
+        const raw = await backend.readEntry(fileName);
+        if (raw === null) continue;
+        const entry = parseValidatedCacheEntry(raw);
+        if (
+          !entry ||
+          !isEntryCompatible(entry) ||
+          toSafeOpfsFileName(entry.pipelineCacheKey) !== fileName
+        ) {
+          invalidations += 1;
+          await backend.deleteEntry(fileName);
+          continue;
+        }
+        const persistedBytes = TEXT_ENCODER.encode(raw).byteLength;
+        loaded.push(Object.freeze({ ...entry, byteLength: persistedBytes }));
       }
-      const persistedBytes = TEXT_ENCODER.encode(raw).byteLength;
-      loaded.push(Object.freeze({ ...entry, byteLength: persistedBytes }));
-    }
-    loaded.sort((a, b) => a.lastAccessedAtMs - b.lastAccessedAtMs);
-    for (const entry of loaded) {
-      lruIndex.set(entry.pipelineCacheKey, entry);
-      totalBytes += entry.byteLength;
-    }
-    await enforceBounds();
+      loaded.sort((a, b) => a.lastAccessedAtMs - b.lastAccessedAtMs);
+      for (const entry of loaded) {
+        const prev = lruIndex.get(entry.pipelineCacheKey);
+        if (prev) {
+          totalBytes = Math.max(0, totalBytes - prev.byteLength);
+          lruIndex.delete(entry.pipelineCacheKey);
+        }
+        lruIndex.set(entry.pipelineCacheKey, entry);
+        totalBytes += entry.byteLength;
+      }
+      await enforceBounds();
+    })().catch((error: unknown) => {
+      hydrationPromise = null;
+      throw error;
+    });
+    return hydrationPromise;
   }
 
   async function enforceBounds(): Promise<void> {
@@ -486,7 +526,6 @@ export function createOpfsPipelineCacheStore(
       await backend.deleteEntry(toSafeOpfsFileName(pipelineCacheKey));
       return null;
     }
-    // LRU 순위 갱신(가장 최근 사용으로 이동)
     const touched: OpfsPipelineCacheEntry = Object.freeze({
       ...existing,
       lastAccessedAtMs: nowMs(),
@@ -494,13 +533,17 @@ export function createOpfsPipelineCacheStore(
     lruIndex.delete(pipelineCacheKey);
     lruIndex.set(pipelineCacheKey, touched);
     hits += 1;
+    // 재로딩 후에도 LRU 순서가 유지되도록 접근 시각을 안전하게 반영(실패 시 조회는 유지)
+    void backend
+      .writeEntry(toSafeOpfsFileName(pipelineCacheKey), canonicalSerializeJson(touched))
+      .catch(() => undefined);
     return touched;
   }
 
   async function set(shader: SpecializedWgslMicroShader): Promise<boolean> {
     await ensureHydrated();
     if (
-      shader.shaderVersion !== options.shaderVersion ||
+      shader.shaderVersion !== safeVersion ||
       shader.adapterFingerprint !== options.adapterFingerprint
     ) {
       invalidations += 1;
@@ -529,15 +572,16 @@ export function createOpfsPipelineCacheStore(
       byteLength: persistedBytes,
     });
 
+    // 백엔드 쓰기가 실패하면 메모리 인덱스에도 반영하지 않아 유령 엔트리를 차단
+    await backend.writeEntry(toSafeOpfsFileName(shader.pipelineCacheKey), serialized);
+
     const previous = lruIndex.get(shader.pipelineCacheKey);
     if (previous) {
       totalBytes = Math.max(0, totalBytes - previous.byteLength);
       lruIndex.delete(shader.pipelineCacheKey);
     }
-
     lruIndex.set(shader.pipelineCacheKey, sizedEntry);
     totalBytes += persistedBytes;
-    await backend.writeEntry(toSafeOpfsFileName(shader.pipelineCacheKey), serialized);
     await enforceBounds();
     return true;
   }
@@ -603,7 +647,7 @@ export function createOpfsPipelineCacheStore(
       evictions,
       invalidations,
       hitRatePct,
-      shaderVersion: options.shaderVersion,
+      shaderVersion: safeVersion,
       adapterFingerprint: options.adapterFingerprint,
     });
   }

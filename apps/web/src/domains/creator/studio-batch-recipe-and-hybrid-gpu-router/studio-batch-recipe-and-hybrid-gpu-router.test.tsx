@@ -139,17 +139,17 @@ describe("deadline-batch-recipe-engine", () => {
       }
     }
 
-    // 보호 구간이 최대 슬라이스 허용 폭보다 긴 경우: 중심부(1000px) 대신 최소 침범 가장자리 선택 + 명시적 경고
+    // 보호 구간이 최대 슬라이스 허용 폭보다 긴 경우: 최소 높이 난도질 대신 idealCut(1280px) 선택 + 명시적 경고
     const forcedPlan = computeSafeVerticalSlices({
       totalHeightPx: 2600,
       maxSliceHeightPx: 1280,
       minSliceHeightPx: 320,
       protectedBands: [{ id: "tall-face-panel", kind: "character-face", topPx: 200, bottomPx: 1800 }],
     });
-    expect(forcedPlan.warnings.length).toBeGreaterThanOrEqual(1);
-    expect(forcedPlan.warnings.every((w) => w.code === "forced-protected-band-split")).toBe(true);
+    expect(forcedPlan.warnings).toHaveLength(1);
+    expect(forcedPlan.warnings[0]?.code).toBe("forced-protected-band-split");
     expect(forcedPlan.warnings[0]?.intrudedBandIds).toContain("tall-face-panel");
-    expect(forcedPlan.warnings[0]?.cutYPx).not.toBe(1000);
+    expect(forcedPlan.warnings[0]?.cutYPx).toBe(1280);
   });
 
   it("Rights BOM fail-closed 게이트가 비상업·만료·미확인·지역 미허용 에셋의 상업 납품을 차단한다", () => {
@@ -246,7 +246,8 @@ describe("deadline-batch-recipe-engine", () => {
       protectedBands: [{ id: "face-1", kind: "character-face", topPx: 1200, bottomPx: 1360 }],
       localeTracks: ALL_LOCALE_TRACKS.filter((track) => track.localeCode !== "ar-SA"),
       reviewerId: "pd-lee",
-      proofSigningKey: "proof-key-ep101",
+      proofSigningKey: "k9f4c2a8e1b7d305a6c9e2f4b8d01234",
+      executedAtIso: "2026-12-01T09:00:00.000Z",
     });
     expect(partial.status).toBe("partial-failure");
     expect(partial.targets.find((t) => t.targetId === "naver-webtoon")?.status).toBe("completed");
@@ -256,7 +257,8 @@ describe("deadline-batch-recipe-engine", () => {
     expect(partial.targets.find((t) => t.targetId === "pd-watermarked-proof")?.outputDirectory).toMatch(/^proof-internal\//);
     expect(partial.targets.find((t) => t.targetId === "pd-watermarked-proof")?.watermarkSeal?.hmacSha256Hex).toHaveLength(64);
 
-    // 2) AbortSignal 중단 후 resumeFromCheckpoint로 재개 시 완료 타깃 재사용 + 동일 recipeDigestHex
+    // 2) AbortSignal 중단 후 서명된 checkpoint로 재개 시 완료 타깃 재사용 + 동일 recipeDigestHex
+    const signingKey = "c7a1d9e3f5024861b2d4f6a8c0e21357";
     const fullRequest = {
       episodeId: "EP-102",
       episodeTitle: "제102화 여명",
@@ -267,7 +269,9 @@ describe("deadline-batch-recipe-engine", () => {
       protectedBands: [],
       localeTracks: ALL_LOCALE_TRACKS,
       reviewerId: "pd-lee",
-      proofSigningKey: "proof-key-ep102",
+      proofSigningKey: signingKey,
+      checkpointSigningKey: signingKey,
+      executedAtIso: "2026-12-01T09:00:00.000Z",
     };
     const baseline = executeDeadlineBatchRecipe(fullRequest);
     const controller = new AbortController();
@@ -278,10 +282,12 @@ describe("deadline-batch-recipe-engine", () => {
       },
     });
     expect(cancelled.status).toBe("cancelled");
+    expect(cancelled.checkpoint.checkpointSigned).toBe(true);
     expect(cancelled.checkpoint.pendingTargetIds).toEqual(["global-webtoon-en", "pd-watermarked-proof"]);
 
     const resumed = executeDeadlineBatchRecipe(fullRequest, {
       resumeFromCheckpoint: cancelled.checkpoint,
+      checkpointSigningKey: signingKey,
     });
     expect(resumed.status).toBe("completed");
     expect(resumed.targets.find((t) => t.targetId === "naver-webtoon")?.resumedFromCheckpoint).toBe(true);
@@ -506,7 +512,7 @@ describe("DeadlineBatchAndGpuRouterPanel UI & 정적 위생 가드", () => {
     fireEvent.click(screen.getByTestId("run-deadline-batch-btn"));
 
     expect(onExecuted).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId("batch-execution-live-region").textContent).toContain("배치 상태: completed");
+    expect(screen.getByTestId("batch-execution-live-region").textContent).toContain("실행 #1 · 배치 완료 (completed)");
     expect(screen.getByTestId("batch-execution-live-region").textContent).toContain("commercial-clean/naver-webtoon");
     expect(screen.getByTestId("batch-execution-live-region").textContent).toContain("proof-internal/pd-watermarked-proof");
 

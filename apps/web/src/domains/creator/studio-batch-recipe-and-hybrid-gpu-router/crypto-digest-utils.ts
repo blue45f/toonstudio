@@ -1,5 +1,5 @@
 /**
- * 결정론적 SHA-256 · HMAC-SHA256 · 정규 JSON 직렬화 유틸리티.
+ * 결정론적 SHA-256 · HMAC-SHA256 · CSPRNG 세션 키 · 엄격한 정규 JSON 직렬화 유틸리티.
  *
  * 브라우저, Web Worker, jsdom, Node 어디서나 동일하게 동기 실행되도록
  * 외부 런타임 의존성 없이 FIPS 180-4(SHA-256) 및 RFC 2104(HMAC-SHA256)를 구현한다.
@@ -165,21 +165,76 @@ export function constantTimeEqualHex(a: string, b: string): boolean {
   return diff === 0;
 }
 
-/** 객체 키 순서를 사전순으로 고정해 결정론적 JSON 문자열을 생성한다. */
-export function canonicalSerializeJson(value: unknown): string {
-  if (value === null || typeof value !== "object") {
+/** CSPRNG 기반 에페메랄 세션 비밀키(소문자 hex)를 생성한다. */
+export function generateEphemeralSessionKeyHex(byteLength = 32): string {
+  if (!Number.isSafeInteger(byteLength) || byteLength < 16 || byteLength > 128) {
+    throw new RangeError("세션 키 길이는 16~128바이트 안전 정수여야 합니다.");
+  }
+  const cryptoObj = globalThis.crypto;
+  if (!cryptoObj || typeof cryptoObj.getRandomValues !== "function") {
+    throw new Error("CSPRNG(crypto.getRandomValues)를 사용할 수 없습니다.");
+  }
+  const randomBytes = new Uint8Array(byteLength);
+  cryptoObj.getRandomValues(randomBytes);
+  return bytesToHex(randomBytes);
+}
+
+function isPlainJsonObject(value: object): boolean {
+  const proto: unknown = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+function serializeCanonicalNode(value: unknown, activeAncestors: WeakSet<object>): string {
+  if (value === null) return "null";
+  const kind = typeof value;
+  if (kind === "boolean" || kind === "string") {
     return JSON.stringify(value);
   }
-  if (Array.isArray(value)) {
-    return `[${value.map((item) => canonicalSerializeJson(item)).join(",")}]`;
+  if (kind === "number") {
+    const num = value as number;
+    if (!Number.isFinite(num)) {
+      throw new RangeError("정규 JSON 직렬화는 NaN 또는 무한대 숫자를 허용하지 않습니다.");
+    }
+    return Object.is(num, -0) ? "0" : JSON.stringify(num);
   }
-  const record = value as Record<string, unknown>;
-  const sortedKeys = Object.keys(record).sort();
-  const pairs: string[] = [];
-  for (const key of sortedKeys) {
-    const entry = record[key];
-    if (entry === undefined) continue;
-    pairs.push(`${JSON.stringify(key)}:${canonicalSerializeJson(entry)}`);
+  if (kind !== "object") {
+    throw new TypeError(`정규 JSON 직렬화에서 지원하지 않는 타입입니다: ${kind}`);
   }
-  return `{${pairs.join(",")}}`;
+
+  const obj = value as object;
+  if (activeAncestors.has(obj)) {
+    throw new TypeError("순환 참조 객체는 정규 JSON으로 직렬화할 수 없습니다.");
+  }
+
+  activeAncestors.add(obj);
+  try {
+    if (Array.isArray(obj)) {
+      const serializedItems = obj.map((item) => serializeCanonicalNode(item, activeAncestors));
+      return `[${serializedItems.join(",")}]`;
+    }
+    if (!isPlainJsonObject(obj)) {
+      throw new TypeError("비순수 객체(Date/Map/Set/클래스 인스턴스 등)는 정규 JSON으로 직렬화할 수 없습니다.");
+    }
+    const record = obj as Record<string, unknown>;
+    const sortedKeys = Object.keys(record).sort();
+    const pairs: string[] = [];
+    for (const key of sortedKeys) {
+      const entry = record[key];
+      if (entry === undefined) {
+        throw new TypeError(`속성 "${key}"의 undefined 값은 비단사 충돌 방지를 위해 거부됩니다.`);
+      }
+      pairs.push(`${JSON.stringify(key)}:${serializeCanonicalNode(entry, activeAncestors)}`);
+    }
+    return `{${pairs.join(",")}}`;
+  } finally {
+    activeAncestors.delete(obj);
+  }
+}
+
+/**
+ * 순환 참조, NaN/±Infinity, undefined, 함수/심볼, 비순수 객체를 엄격 차단하고
+ * -0을 0으로 정규화한 결정론적·단사 정규 JSON 문자열을 생성한다.
+ */
+export function canonicalSerializeJson(value: unknown): string {
+  return serializeCanonicalNode(value, new WeakSet<object>());
 }
