@@ -12,6 +12,8 @@
  *   +20 `u32` 고정 농도, +24 `f64` 선 수, +40 각도(12차 개정. 뜻은 제3자 명세 S1의 검증 기록 V6 6장, 자리와 형은 R1과 같다).
  * - 그 뒤 길이 있는 절(`u32 길이`가 그 필드부터 센 절 길이): `EffectTextureMap`(`u32 켜짐`…), `EffectApplyOpacity`, `EffectToneAreaColor`,
  *   `EffectTonePosterize`, `EffectWaterEdge`(`u32 켜짐`…), `EffectLine`(`u32 켜짐`…). 길이를 따라 건너뛰므로 새 판이 늘린 칸도 읽을 수 있다.
+ * - 16차 개정: 텍스처(켜짐, 둘째 칸, 강도), 톤의 불투명도 반영과 포스터화 쌍, 수채 경계(켜짐, `f64` 넷, 새 판의 스타일·강도·선명도)를 읽는다.
+ *   배치는 R1의 쓰기 함수(0x1027e5184)와 같고 R0의 BLOB 33개와 맞춰 보았다. 선 추출은 켜짐만 읽는다(칸의 뜻을 확정하지 못했다).
  */
 
 import { ClipDocumentError } from "./chunked-sqlite-document-types";
@@ -95,6 +97,8 @@ export function parseClipLayerEffectInfo(cell: ClipSqliteValue): ClipLayerEffect
   const enabled: ClipLayerEffectKind[] = [];
   let edge: ClipLayerEffects["edge"] = null;
   let tone: ClipLayerEffects["tone"] = null;
+  let textureMap: ClipLayerEffects["textureMap"] = null;
+  let waterEdge: ClipLayerEffects["waterEdge"] = null;
 
   const hasEdge = takeName("EffectEdge");
   if (hasEdge === null) return invalid("EffectEdge 절 이름이 BLOB 밖으로 나간다");
@@ -112,17 +116,11 @@ export function parseClipLayerEffectInfo(cell: ClipSqliteValue): ClipLayerEffect
     const toneBytes = 4 + TONE_TAIL_BYTES[version]!;
     if (at + toneBytes > end) return invalid("EffectTone 절이 BLOB 밖으로 나간다");
     const on = view.getUint32(at, false) !== 0;
-    tone = {
-      enabled: on,
-      resolution: view.getFloat64(at + 4, false),
-      dotShape: view.getUint32(at + 12, false),
-      densitySource: view.getUint32(at + 16, false),
-      fixedDensity: view.getUint32(at + 20, false),
-      frequency: view.getFloat64(at + 24, false),
-      angle: view.getInt32(at + 40, false),
-    };
+    const toneAt = at;
     if (on) enabled.push("tone");
     at += toneBytes;
+    let reflectLayerOpacity: boolean | null = null;
+    let posterize: NonNullable<ClipLayerEffects["tone"]>["posterize"] = null;
     for (const [name, kind] of SIZED_SECTIONS) {
       const present = takeName(name);
       if (present === null) return invalid(`${name} 절 이름이 BLOB 밖으로 나간다`);
@@ -131,11 +129,64 @@ export function parseClipLayerEffectInfo(cell: ClipSqliteValue): ClipLayerEffect
       const size = view.getUint32(at, false);
       const needs = kind === null ? 4 : 8;
       if (size < needs || at + size > end) return invalid(`${name} 절 길이 ${size}가 남은 ${end - at}바이트와 맞지 않는다`);
-      if (kind !== null && view.getUint32(at + 4, false) !== 0) enabled.push(kind);
+      const sectionOn = size >= 8 && view.getUint32(at + 4, false) !== 0;
+      if (kind !== null && sectionOn) enabled.push(kind);
+      if (name === "EffectApplyOpacity" && size >= 8) reflectLayerOpacity = sectionOn;
+      else if (name === "EffectTonePosterize") posterize = readTonePosterize(view, at, size);
+      else if (name === "EffectTextureMap") textureMap = readTextureMap(view, at, size, sectionOn);
+      else if (name === "EffectWaterEdge") waterEdge = readWaterEdge(view, at, size, sectionOn);
       at += size;
     }
+    tone = {
+      enabled: on,
+      resolution: view.getFloat64(toneAt + 4, false),
+      dotShape: view.getUint32(toneAt + 12, false),
+      densitySource: view.getUint32(toneAt + 16, false),
+      fixedDensity: view.getUint32(toneAt + 20, false),
+      frequency: view.getFloat64(toneAt + 24, false),
+      angle: view.getInt32(toneAt + 40, false),
+      reflectLayerOpacity,
+      posterize,
+    };
   }
-  return { effects: { version, enabled, edge, tone }, issue: null };
+  return { effects: { version, enabled, edge, tone, textureMap, waterEdge }, issue: null };
+}
+
+/**
+ * `EffectTonePosterize`(R1: 읽기 함수가 `u32 켜짐`, `i32 쌍 수`를 읽고 절 길이가 12 + 8 × 쌍 수일 때만 (`i32` 문턱, `i32` 농도) 쌍을 읽는다.
+ * 맞지 않으면 CSP는 기본값을 쓰므로 null로 둔다). `at`은 길이 칸의 자리다.
+ */
+function readTonePosterize(view: DataView, at: number, size: number): NonNullable<ClipLayerEffects["tone"]>["posterize"] {
+  if (size < 12) return null;
+  const count = view.getInt32(at + 8, false);
+  // 쌍 수가 음수면 이 식도 맞지 않는다(size는 12 이상).
+  if (size - 12 !== count * 8) return null;
+  const levels: { threshold: number; density: number }[] = [];
+  for (let index = 0; index < count; index += 1) levels.push({ threshold: view.getInt32(at + 12 + index * 8, false), density: view.getInt32(at + 16 + index * 8, false) });
+  return { enabled: view.getUint32(at + 4, false) !== 0, levels };
+}
+
+/** `EffectTextureMap`: 길이 칸 뒤에 `u32 켜짐`, `i32` 둘째 칸, `u32` 강도(32비트로 펼친 값). 절이 짧으면 둘째 칸과 강도는 null이다. */
+function readTextureMap(view: DataView, at: number, size: number, on: boolean): ClipLayerEffects["textureMap"] {
+  if (size < 16) return { enabled: on, strength: null, word1: null };
+  return { enabled: on, strength: view.getUint8(at + 12), word1: view.getInt32(at + 8, false) };
+}
+
+/** `EffectWaterEdge`: 길이 칸 뒤에 `u32 켜짐`, `f64` 넷(범위, 불투명도, 어둡기, 흐림 폭), 새 판은 `i32` 스타일과 `f64` 둘(강도, 선명도)을 더 쓴다. */
+function readWaterEdge(view: DataView, at: number, size: number, on: boolean): ClipLayerEffects["waterEdge"] {
+  if (size < 40) return null;
+  const f64 = (offset: number): number => view.getFloat64(at + offset, false);
+  const extra = size >= 60;
+  return {
+    enabled: on,
+    radius: f64(8),
+    opacity: f64(16),
+    darkness: f64(24),
+    blurWidth: f64(32),
+    style: extra ? view.getInt32(at + 40, false) : null,
+    strength: extra ? f64(44) : null,
+    vividness: extra ? f64(52) : null,
+  };
 }
 
 /** 효과 설정을 읽을 레이어: 결과 배열의 위치, `Layer.MainId`, 진단에 붙일 경로. */

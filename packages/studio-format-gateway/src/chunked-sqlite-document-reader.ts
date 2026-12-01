@@ -140,18 +140,34 @@ const UNITS = new Map<number, ClipCanvasUnit>([
   [1, "cm"],
   [2, "mm"],
   [3, "inch"],
+  [4, "pica"],
   [5, "pt"],
+  [6, "q"],
+  [7, "jis-point"],
+  [8, "didot-point"],
 ]);
-/** 1인치가 몇 단위인지. */
-const UNITS_PER_INCH: Readonly<Record<Exclude<ClipCanvasUnit, "px">, number>> = { cm: 2.54, mm: 25.4, inch: 1, pt: 72 };
+/** 1인치가 몇 단위인지(R1: CSP의 단위 변환 함수 0x102448888이 쓰는 표의 값 그대로). */
+const UNITS_PER_INCH: Readonly<Record<Exclude<ClipCanvasUnit, "px">, number>> = {
+  cm: 2.54,
+  mm: 25.4,
+  inch: 1,
+  pica: 6,
+  pt: 72,
+  q: 101.6,
+  "jis-point": 72.28114285714285,
+  "didot-point": 67.57116254322958,
+};
+/** CSP가 픽셀 크기를 반올림할 때 더하는 값(R1: 0.5보다 아주 조금 크다). */
+const CSP_ROUNDING_HALF = 0.50000001;
 
-/** 가장 가까운 정수로 반올림하되 정확히 .5면 짝수 쪽으로 간다. */
-export function roundClipHalfEven(value: number): number {
-  const floor = Math.floor(value);
-  const fraction = value - floor;
-  if (fraction < 0.5) return floor;
-  if (fraction > 0.5) return floor + 1;
-  return floor % 2 === 0 ? floor : floor + 1;
+/**
+ * CSP의 캔버스 픽셀 반올림(R1: 0x1027329aa). 0 이상이면 0.50000001을 더해, 음수면 빼서 0 쪽으로 자른다. 곧 0에서 먼 쪽으로 반올림하고
+ * x.49999999 이상도 올린다.
+ */
+export function roundClipCanvasPixel(value: number): number {
+  const rounded = value >= 0 ? Math.trunc(value + CSP_ROUNDING_HALF) : Math.trunc(value - CSP_ROUNDING_HALF);
+  // −0.4 같은 값이 −0이 되지 않게 한다.
+  return rounded === 0 ? 0 : rounded;
 }
 
 export interface ClipCanvasPixelSize {
@@ -162,20 +178,21 @@ export interface ClipCanvasPixelSize {
 }
 
 /**
- * 캔버스 크기를 픽셀로 환산한다. 단위 코드는 S1의 표(0 px, 1 cm, 2 mm, 3 inch, 5 pt)를 따른다. 픽셀이 아닌 단위는 `값 / (단위/인치) * dpi`를
- * 가장 가까운 정수(정확히 .5면 짝수)로 반올림한다 — S1이 "偶数丸め"라고만 적어 규칙이 모호하므로 가정이다(예: 297 mm, 600 dpi → 7016).
- * 단위를 모르거나 값이 유한하지 않으면 null. 픽셀 단위는 해상도를 쓰지 않으므로 해상도가 없어도(null) 된다.
+ * 캔버스 크기를 픽셀로 환산한다(16차 개정에서 R1의 캔버스 픽셀 함수 0x1027329aa·0x1027329ec와 단위 변환 함수 0x102448888에 맞췄다). 단위 코드는
+ * 0 px, 1 cm, 2 mm, 3 inch, 4 파이카, 5 pt, 6 Q, 7 JIS 포인트, 8 디도 포인트다. 픽셀이 아닌 단위는 `값 × dpi / (단위/인치)`를 이 순서로 계산해
+ * CSP처럼 반올림한다(`roundClipCanvasPixel`, 예: 297 mm, 600 dpi → 7016). 폭과 높이는 같은 단위다(CSP는 읽은 뒤 높이의 단위를 `CanvasUnit`으로
+ * 맞춘다). 단위를 모르거나 값이 유한하지 않으면 null. 픽셀 단위는 해상도를 쓰지 않으므로 해상도가 없어도(null) 된다.
  */
 export function computeClipCanvasPixels(unitCode: number, widthValue: number, heightValue: number, resolution: number | null): ClipCanvasPixelSize | null {
   const unit = UNITS.get(unitCode);
   if (unit === undefined || !Number.isFinite(widthValue) || !Number.isFinite(heightValue)) return null;
-  if (unit === "px") return { unit, width: roundClipHalfEven(widthValue), height: roundClipHalfEven(heightValue), source: "pixel-unit" };
+  if (unit === "px") return { unit, width: roundClipCanvasPixel(widthValue), height: roundClipCanvasPixel(heightValue), source: "pixel-unit" };
   if (resolution === null || !Number.isFinite(resolution) || resolution <= 0) return null;
   const perInch = UNITS_PER_INCH[unit];
   return {
     unit,
-    width: roundClipHalfEven((widthValue / perInch) * resolution),
-    height: roundClipHalfEven((heightValue / perInch) * resolution),
+    width: roundClipCanvasPixel((widthValue * resolution) / perInch),
+    height: roundClipCanvasPixel((heightValue * resolution) / perInch),
     source: "unit-conversion",
   };
 }

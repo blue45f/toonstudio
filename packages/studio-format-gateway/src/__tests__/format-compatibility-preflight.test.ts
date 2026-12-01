@@ -613,9 +613,9 @@ describe("축 12 · 가져오기 전 1초 사전 호환성 리포트 스캐너 (
       placement: { layerOffsetX: 0, layerOffsetY: 0, renderOffsetX: 0, renderOffsetY: 0, maskOffsetX: 0, maskOffsetY: 0, maskRenderOffsetX: 0, maskRenderOffsetY: 0, drawToRenderOffscreenType: null },
       drawColor: null, drawColorEnabled: false, expressionColor: null, extent: null, colorMode: null, initialPixel: null, pixels: null, storedBlocks: null, mask: null, text: null, vector: null,
       effectsAttached: true, adjustment: null, gradient: null,
-      effects: { version: 2, enabled: ["edge", "water-edge"], edge: { enabled: true, width: 7, color: { r: 255, g: 255, b: 255 } }, tone: null },
+      effects: { version: 2, enabled: ["edge", "water-edge"], edge: { enabled: true, width: 7, color: { r: 255, g: 255, b: 255 } }, tone: null, textureMap: null, waterEdge: null },
     };
-    const none: ClipLayer = { ...base, index: 1, id: 12, effects: { version: 2, enabled: [], edge: null, tone: null } };
+    const none: ClipLayer = { ...base, index: 1, id: 12, effects: { version: 2, enabled: [], edge: null, tone: null, textureMap: null, waterEdge: null } };
     const detached: ClipLayer = { ...base, index: 2, id: 13, effectsAttached: false };
 
     const input = buildPreflightInputFromClipLayers([base, none, detached], { sourceFileName: "effects.clip" });

@@ -434,6 +434,37 @@ export interface ClipLayerEffects {
     readonly frequency: number;
     /** 각도(도). */
     readonly angle: number;
+    /** 레이어 불투명도를 톤 농도에 반영하는지(`EffectApplyOpacity`, 16차 개정). 절이 없으면 null. */
+    readonly reflectLayerOpacity: boolean | null;
+    /**
+     * 톤의 포스터화(`EffectTonePosterize`, 16차 개정): 켜짐과 (밝기 문턱 0~255, 농도 %) 쌍. CSP는 이 쌍으로 256칸 농도 조회표를 만든다(R1). 절이
+     * 없거나 쌍의 수가 절 길이와 맞지 않으면(CSP는 이때 기본값을 쓴다) null.
+     */
+    readonly posterize: { readonly enabled: boolean; readonly levels: readonly { readonly threshold: number; readonly density: number }[] } | null;
+  } | null;
+  /** 텍스처 효과(`EffectTextureMap`, UI의 "Overlay texture", 16차 개정). 절이 없으면 null. */
+  readonly textureMap: {
+    readonly enabled: boolean;
+    /** 강도(8비트, 255 = 최대. 파일은 32비트로 펼친 값을 저장한다. R0: 128). 절이 짧으면 null. */
+    readonly strength: number | null;
+    /** 둘째 칸의 원본 값(뜻 모름. R0: 30). 절이 짧으면 null. */
+    readonly word1: number | null;
+  } | null;
+  /**
+   * 수채 경계 효과(`EffectWaterEdge`, 16차 개정). 칸의 이름은 CSP의 효과 객체의 칸 순서가 레이어 속성 UI의 순서(범위, 스타일, 불투명도, 어둡기,
+   * 흐림 폭, 강도, 선명도)와 같고 브러시의 같은 설정 이름(`WaterEdgeRadius`·`AlphaPower`·`ValuePower`·`Blur`·`Strength`·`Vividness`)과도
+   * 맞아 붙였다(R1). 절이 없으면 null.
+   */
+  readonly waterEdge: {
+    readonly enabled: boolean;
+    readonly radius: number;
+    readonly opacity: number;
+    readonly darkness: number;
+    readonly blurWidth: number;
+    /** 새 판에만 있는 칸(R0의 40바이트 절에는 없다). 없으면 null(CSP는 스타일 0, 강도 100, 선명도 50으로 읽는다). */
+    readonly style: number | null;
+    readonly strength: number | null;
+    readonly vividness: number | null;
   } | null;
 }
 
@@ -708,12 +739,13 @@ export interface ClipVectorContent {
   readonly listsTruncated: boolean;
 }
 
-export type ClipCanvasUnit = "px" | "cm" | "mm" | "inch" | "pt";
+/** 캔버스 단위(코드 0~8, R1: CSP의 단위 변환 표). 파이카는 인치의 1/6, Q는 0.25 mm, JIS 포인트는 약 0.3514 mm, 디도 포인트는 약 0.3759 mm다. */
+export type ClipCanvasUnit = "px" | "cm" | "mm" | "inch" | "pica" | "pt" | "q" | "jis-point" | "didot-point";
 
 export interface ClipCanvasInfo {
   /** `Canvas.MainId`. */
   readonly id: number;
-  /** 단위 코드(제3자 명세 S1: 0 px, 1 cm, 2 mm, 3 inch, 5 pt). 알 수 없는 코드면 null. */
+  /** 단위 코드(0 px, 1 cm, 2 mm, 3 inch, 4 파이카, 5 pt, 6 Q, 7 JIS 포인트, 8 디도 포인트. 16차 개정에서 R1로 확인). 알 수 없는 코드면 null. */
   readonly unit: ClipCanvasUnit | null;
   readonly unitCode: number;
   /** `CanvasWidth`·`CanvasHeight` 원본 값(단위는 `unit`). */
@@ -721,7 +753,7 @@ export interface ClipCanvasInfo {
   readonly heightValue: number;
   /** dpi. `CanvasResolution` 셀이 NULL이면 null이며, 그런 캔버스는 픽셀 단위일 때만 가져온다. */
   readonly resolution: number | null;
-  /** 픽셀 크기. `sizeSource`가 `unit-conversion`이면 단위 변환 결과다(짝수 쪽 반올림 규칙은 명세 해설이 모호해 가정이다). */
+  /** 픽셀 크기. `sizeSource`가 `unit-conversion`이면 단위 변환 결과다(CSP처럼 0에서 먼 쪽으로 반올림한다. 16차 개정, R1). */
   readonly width: number;
   readonly height: number;
   readonly sizeSource: "pixel-unit" | "unit-conversion";

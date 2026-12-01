@@ -597,12 +597,14 @@ describe("importChunkedSqliteDocument: 캔버스 크기", () => {
     ["cm", 1, 29.7, 21, 600, 7016, 4961],
     ["inch", 3, 8.5, 11, 300, 2550, 3300],
     ["pt", 5, 612, 792, 144, 1224, 1584],
+    ["pica", 4, 51, 66, 300, 2550, 3300],
+    ["q", 6, 1188, 840, 600, 7016, 4961],
   ] as const)("%s 단위를 dpi로 환산한다 (%f x %f @ %i dpi → %i x %i)", async (unit, code, width, height, dpi, widthPx, heightPx) => {
     expect(await sizeOf({ unit: code, width, height, resolution: dpi })).toMatchObject({ unit, unitCode: code, widthValue: width, heightValue: height, resolution: dpi, width: widthPx, height: heightPx, sizeSource: "unit-conversion" });
   });
 
-  it("알 수 없는 단위 코드는 database-invalid다", async () => {
-    expect(await codeOf(() => sizeOf({ unit: 4, width: 10, height: 10 }))).toBe("database-invalid");
+  it("알 수 없는 단위 코드(9 이상)는 database-invalid다", async () => {
+    expect(await codeOf(() => sizeOf({ unit: 9, width: 10, height: 10 }))).toBe("database-invalid");
   });
 
   it("해상도가 0 이하이면 픽셀이 아닌 단위는 환산할 수 없다", async () => {
