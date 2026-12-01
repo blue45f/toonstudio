@@ -11,7 +11,10 @@ export {
   HOME_DEMO_DB_NAME,
   HOME_DEMO_RECORD_KEY,
   HOME_DEMO_STORE_NAME,
+  isValidSketchStroke,
   loadHomeDemoStrokes,
+  MAX_DEMO_STROKES,
+  MAX_POINTS_PER_STROKE,
   probeHomeDemoPersistence,
   saveHomeDemoStrokes,
   type HomeDemoPersistenceProbeResult,
@@ -58,8 +61,8 @@ export const HONEST_CONTRAST_ROWS: readonly HonestContrastRow[] = [
       en: "Clip Studio Paint and Procreate still lead in mature brush ecosystems and deep nib customization.",
     },
     note: {
-      ko: "PSD · CLIP 파일 왕복 호환으로 익숙한 도구와 함께 쓸 수 있습니다.",
-      en: "Coexists with your current tools via PSD and CLIP round-trip import/export.",
+      ko: "PSD 가져오기·내보내기 호환으로 익숙한 도구와 함께 쓸 수 있습니다.",
+      en: "Coexists with your current tools via PSD import and export.",
     },
   },
   {
@@ -79,11 +82,11 @@ export const HONEST_CONTRAST_ROWS: readonly HonestContrastRow[] = [
   {
     id: "local-first-and-rights",
     kind: "toonstudio-advantage",
-    badge: { ko: "기기 우선 저장 · 권리 안심", en: "Device-first & license-safe" },
-    title: { ko: "설치 없이 시작하고, 끊겨도 내 기기에 보관", en: "Zero install, kept safely on your device offline" },
+    badge: { ko: "기기 우선 저장 · 권리 안심", en: "Browser-first & license-safe" },
+    title: { ko: "설치 없이 시작하고, 끊겨도 이 브라우저에 우선 보관", en: "Zero install, kept in this browser first even offline" },
     detail: {
-      ko: "프로그램 설치 없이 바로 작업을 시작하고, 인터넷이 끊겨도 원고는 내 기기에 그대로 남습니다. 출고 전에는 사용한 소재의 라이선스를 자동 점검합니다.",
-      en: "Start immediately with no desktop install. Even if the network drops, your pages stay on your device, and asset licenses are checked automatically before export.",
+      ko: "프로그램 설치 없이 바로 작업을 시작하고, 인터넷이 끊겨도 원고는 이 브라우저에 남습니다(시크릿 창·사이트 데이터 삭제 시 지워짐). 출고 전에는 등록 소재의 라이선스를 자동 점검합니다.",
+      en: "Start immediately with no desktop install. Even if the network drops, pages stay in this browser across reloads (cleared in private windows or when site data is cleared), and asset licenses are checked before export.",
     },
     note: {
       ko: "작업 중단 걱정과 연재 출고 전 권리 누락 불안을 함께 덜어 줍니다.",
@@ -177,6 +180,7 @@ export interface ProjectedSceneGeometry {
 
 export const SCENE_VIEWBOX_WIDTH = 320;
 export const SCENE_VIEWBOX_HEIGHT = 196;
+export const SCENE_FOCAL_LENGTH = 248;
 export const YAW_MIN = -45;
 export const YAW_MAX = 45;
 export const PITCH_MIN = -20;
@@ -323,10 +327,9 @@ function projectPoint3D(
   const z2 = ry * sinP + z1 * cosP + pivotZ;
 
   if (z2 <= 0.55) return null;
-  const focal = 248;
   return {
-    x: Number((width / 2 + (x1 / z2) * focal).toFixed(1)),
-    y: Number((height / 2 - (y2 / z2) * focal).toFixed(1)),
+    x: Number((width / 2 + (x1 / z2) * SCENE_FOCAL_LENGTH).toFixed(1)),
+    y: Number((height / 2 - (y2 / z2) * SCENE_FOCAL_LENGTH).toFixed(1)),
     z: z2,
   };
 }
@@ -361,11 +364,21 @@ export function projectSceneWireframe(
     polygons.push({ id: quad.id, points, shade: quad.shade });
   }
 
+  // projectPoint3D와 동일한 focal(SCENE_FOCAL_LENGTH)로 실제 깊이선 수렴 소실점과 지평선을 계산한다.
   const horizonY = Number(
-    Math.max(24, Math.min(SCENE_VIEWBOX_HEIGHT - 24, SCENE_VIEWBOX_HEIGHT / 2 + Math.tan(pitchRad) * 180)).toFixed(1),
+    Math.max(
+      24,
+      Math.min(SCENE_VIEWBOX_HEIGHT - 24, SCENE_VIEWBOX_HEIGHT / 2 + Math.tan(pitchRad) * SCENE_FOCAL_LENGTH),
+    ).toFixed(1),
   );
   const vanishingX = Number(
-    Math.max(28, Math.min(SCENE_VIEWBOX_WIDTH - 28, SCENE_VIEWBOX_WIDTH / 2 + Math.sin(yawRad) * 110)).toFixed(1),
+    Math.max(
+      28,
+      Math.min(
+        SCENE_VIEWBOX_WIDTH - 28,
+        SCENE_VIEWBOX_WIDTH / 2 + (Math.tan(yawRad) / Math.cos(pitchRad)) * SCENE_FOCAL_LENGTH,
+      ),
+    ).toFixed(1),
   );
 
   return { width: SCENE_VIEWBOX_WIDTH, height: SCENE_VIEWBOX_HEIGHT, horizonY, vanishingX, segments, polygons };

@@ -98,7 +98,7 @@ export function HomeHonestCompareAndDevicesBand() {
         </Link>
       </div>
 
-      <div className="hip-devices" aria-labelledby="home-companion-devices-title">
+      <section className="hip-devices" aria-labelledby="home-companion-devices-title">
         <div className="hip-devices-head">
           <h3 id="home-companion-devices-title">
             {bi("가지고 있는 기기도 보조 작업 도구로 연결됩니다", "Use devices you already own as studio companions")}
@@ -119,7 +119,7 @@ export function HomeHonestCompareAndDevicesBand() {
             </li>
           ))}
         </ul>
-      </div>
+      </section>
     </section>
   );
 }

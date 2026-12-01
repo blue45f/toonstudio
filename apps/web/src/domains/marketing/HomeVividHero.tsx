@@ -8,8 +8,8 @@ import { homeArt } from "./reference-home-content";
 
 const HERO_WORKFLOW_CUES = [
   { id: "no-install", ko: "설치 없이 바로 시작", en: "Start right in your browser" },
-  { id: "local-first", ko: "끊겨도 원고는 내 기기에 보관", en: "Pages stay on your device offline" },
-  { id: "round-trip", ko: "PSD · CLIP 파일 왕복 호환", en: "PSD & CLIP round-trip" },
+  { id: "local-first", ko: "끊겨도 원고는 이 브라우저에 우선 보관", en: "Pages stay in this browser offline" },
+  { id: "round-trip", ko: "PSD 가져오기·내보내기 호환", en: "PSD import & export" },
 ] as const;
 
 /** 소개 아트와 실제 시작 동선을 분리해 작은 화면에서도 첫 행동을 먼저 제공한다. */

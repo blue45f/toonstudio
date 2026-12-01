@@ -26,6 +26,8 @@ import {
   evaluateBalloonMetrics,
   getScenePreset,
   loadHomeDemoStrokes,
+  MAX_DEMO_STROKES,
+  MAX_POINTS_PER_STROKE,
   PD_REDLINE_NOTE,
   PITCH_MAX,
   PITCH_MIN,
@@ -42,6 +44,13 @@ import {
   type SketchPoint,
   type SketchStroke,
 } from "./home-identity-proof-data";
+import {
+  capturePointerSafely,
+  PAD_HEIGHT,
+  PAD_WIDTH,
+  renderStrokesToCanvas,
+  resolveRelativeCanvasPoint,
+} from "./home-sketch-pad-canvas";
 import "./home-identity-proof.css";
 
 interface StampedPanelAngle {
@@ -50,88 +59,11 @@ interface StampedPanelAngle {
   readonly pitch: number;
 }
 
-const PAD_WIDTH = 320;
-const PAD_HEIGHT = 168;
-const INK_STROKE_COLOR = "oklch(0.2 0.02 255)";
-const PAPER_FILL_COLOR = "oklch(0.985 0.008 88)";
-const PAPER_RULE_COLOR = "oklch(0.88 0.015 84)";
-
-function renderStrokesToCanvas(
-  canvas: HTMLCanvasElement | null,
-  strokes: readonly SketchStroke[],
-  activePoints: readonly SketchPoint[],
-): void {
-  if (!canvas) return;
-  let context: CanvasRenderingContext2D | null = null;
-  try {
-    context = canvas.getContext("2d");
-  } catch {
-    return;
-  }
-  if (!context) return;
-
-  context.fillStyle = PAPER_FILL_COLOR;
-  context.fillRect(0, 0, canvas.width, canvas.height);
-
-  // 컷 테두리 가이드를 얇게 그려 실제 원고 패드처럼 읽히게 한다.
-  context.strokeStyle = PAPER_RULE_COLOR;
-  context.lineWidth = 1;
-  context.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
-
-  context.strokeStyle = INK_STROKE_COLOR;
-  context.lineWidth = 2.6;
-  context.lineCap = "round";
-  context.lineJoin = "round";
-
-  const drawPath = (points: readonly SketchPoint[]) => {
-    if (points.length === 0) return;
-    context.beginPath();
-    const first = points[0];
-    if (!first) return;
-    context.moveTo(first.x * canvas.width, first.y * canvas.height);
-    if (points.length === 1) {
-      context.lineTo(first.x * canvas.width + 0.5, first.y * canvas.height + 0.5);
-    } else {
-      for (let index = 1; index < points.length; index += 1) {
-        const point = points[index];
-        if (!point) continue;
-        context.lineTo(point.x * canvas.width, point.y * canvas.height);
-      }
-    }
-    context.stroke();
-  };
-
-  for (const stroke of strokes) {
-    drawPath(stroke.points);
-  }
-  if (activePoints.length > 0) {
-    drawPath(activePoints);
-  }
-}
-
-function resolveRelativeCanvasPoint(
-  event: ReactPointerEvent<HTMLCanvasElement>,
-): SketchPoint {
-  const rect = event.currentTarget.getBoundingClientRect();
-  const width = rect.width > 0 ? rect.width : PAD_WIDTH;
-  const height = rect.height > 0 ? rect.height : PAD_HEIGHT;
-  const x = Math.max(0, Math.min(1, (event.clientX - rect.left) / width));
-  const y = Math.max(0, Math.min(1, (event.clientY - rect.top) / height));
-  return { x: Number(x.toFixed(4)), y: Number(y.toFixed(4)) };
-}
-
-function capturePointerSafely(element: HTMLCanvasElement, pointerId: number): void {
-  if (typeof element.setPointerCapture !== "function") return;
-  try {
-    element.setPointerCapture(pointerId);
-  } catch {
-    return;
-  }
-}
+type PersistenceState = "pending" | "yes" | "no";
 
 /**
  * 공개 홈(/) 10초 인터랙티브 증명 3종 밴드.
- * 닫힌 아코디언에 숨기지 않고 첫 스크롤에 바로 배치해 세 가지 핵심 가치를 직접 눌러 검증한다.
+ * 닫힌 아코디언에 숨기지 않고 첫 스크롤에 바로 배치해 핵심 제작 흐름을 직접 눌러 검증한다.
  */
 export function HomeTenSecondProofStrip() {
   const bi = useBilingualLocalizer("domains.marketing.HomeTenSecondProofStrip");
@@ -164,23 +96,30 @@ export function HomeTenSecondProofStrip() {
     setStamped({ presetId: sceneId, yaw, pitch });
   };
 
-  // Demo 2: 몇 획 그리고 새로고침해 보세요 (IndexedDB fail-closed)
-  const [persistenceSupported, setPersistenceSupported] = useState<boolean>(false);
+  // Demo 2: 몇 획 그리고 새로고침해 보세요 (IndexedDB tri-state + 단조 시퀀스 보호)
+  const [persistenceState, setPersistenceState] = useState<PersistenceState>("pending");
   const [strokes, setStrokes] = useState<readonly SketchStroke[]>([]);
   const [savedFlag, setSavedFlag] = useState<boolean>(false);
+  const [saveFailed, setSaveFailed] = useState<boolean>(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const drawingRef = useRef<boolean>(false);
+  const pointerIdRef = useRef<number | null>(null);
   const activePointsRef = useRef<SketchPoint[]>([]);
+  const saveSeqRef = useRef<number>(0);
 
   useEffect(() => {
     let active = true;
     void probeHomeDemoPersistence().then(async (probe) => {
-      if (!active || !probe.supported) return;
+      if (!active) return;
+      if (!probe.supported) {
+        setPersistenceState("no");
+        return;
+      }
       const restored = await loadHomeDemoStrokes();
       if (!active) return;
       setStrokes(restored);
       setSavedFlag(restored.length > 0);
-      setPersistenceSupported(true);
+      setSaveFailed(false);
+      setPersistenceState("yes");
     });
     return () => {
       active = false;
@@ -188,25 +127,43 @@ export function HomeTenSecondProofStrip() {
   }, []);
 
   useEffect(() => {
-    if (!persistenceSupported) return;
+    if (persistenceState !== "yes") return;
     renderStrokesToCanvas(canvasRef.current, strokes, []);
-  }, [persistenceSupported, strokes]);
+  }, [persistenceState, strokes]);
 
-  const commitNewStroke = (points: readonly SketchPoint[]) => {
-    if (points.length === 0) return;
-    const nextStroke: SketchStroke = {
-      id: `stroke-${Date.now()}-${strokes.length}`,
-      points,
-    };
-    const nextStrokes = [...strokes, nextStroke];
-    setStrokes(nextStrokes);
-    void saveHomeDemoStrokes(nextStrokes).then((ok) => {
-      if (ok) setSavedFlag(true);
+  const persistStrokes = (nextStrokes: readonly SketchStroke[]) => {
+    const seq = ++saveSeqRef.current;
+    const operation = nextStrokes.length > 0 ? saveHomeDemoStrokes(nextStrokes) : clearHomeDemoStrokes();
+    void operation.then((ok) => {
+      if (seq !== saveSeqRef.current) return;
+      setSavedFlag(ok && nextStrokes.length > 0);
+      setSaveFailed(!ok);
     });
   };
 
+  const commitNewStroke = (points: readonly SketchPoint[]) => {
+    if (points.length === 0) return;
+    const nonce = Math.random().toString(36).slice(2, 7);
+    const nextStroke: SketchStroke = {
+      id: `stroke-${Date.now()}-${strokes.length}-${nonce}`,
+      points: points.slice(0, MAX_POINTS_PER_STROKE),
+    };
+    const nextStrokes = [...strokes, nextStroke].slice(-MAX_DEMO_STROKES);
+    setStrokes(nextStrokes);
+    setSaveFailed(false);
+    persistStrokes(nextStrokes);
+  };
+
+  const finishActivePointer = () => {
+    pointerIdRef.current = null;
+    const finished = activePointsRef.current;
+    activePointsRef.current = [];
+    commitNewStroke(finished);
+  };
+
   const handlePadPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    drawingRef.current = true;
+    if (pointerIdRef.current !== null || event.isPrimary === false || event.button !== 0) return;
+    pointerIdRef.current = event.pointerId;
     capturePointerSafely(event.currentTarget, event.pointerId);
     const point = resolveRelativeCanvasPoint(event);
     activePointsRef.current = [point];
@@ -214,36 +171,39 @@ export function HomeTenSecondProofStrip() {
   };
 
   const handlePadPointerMove = (event: ReactPointerEvent<HTMLCanvasElement>) => {
-    if (!drawingRef.current) return;
-    const point = resolveRelativeCanvasPoint(event);
-    activePointsRef.current = [...activePointsRef.current, point];
+    if (pointerIdRef.current === null || event.pointerId !== pointerIdRef.current) return;
+    if (event.buttons === 0) {
+      finishActivePointer();
+      return;
+    }
+    if (activePointsRef.current.length < MAX_POINTS_PER_STROKE) {
+      activePointsRef.current.push(resolveRelativeCanvasPoint(event));
+    }
     renderStrokesToCanvas(canvasRef.current, strokes, activePointsRef.current);
   };
 
-  const handlePadPointerFinish = () => {
-    if (!drawingRef.current) return;
-    drawingRef.current = false;
-    const finished = activePointsRef.current;
-    activePointsRef.current = [];
-    commitNewStroke(finished);
+  const handlePadPointerFinish = (event: ReactPointerEvent<HTMLCanvasElement>) => {
+    if (pointerIdRef.current === null || event.pointerId !== pointerIdRef.current) return;
+    finishActivePointer();
   };
 
   const handleAddSampleStroke = () => {
     const sample = createSampleDemoStroke(strokes.length);
-    const nextStrokes = [...strokes, sample];
+    const nextStrokes = [...strokes, sample].slice(-MAX_DEMO_STROKES);
     setStrokes(nextStrokes);
-    void saveHomeDemoStrokes(nextStrokes).then((ok) => {
-      if (ok) setSavedFlag(true);
-    });
+    setSaveFailed(false);
+    persistStrokes(nextStrokes);
   };
 
   const handleClearPad = () => {
-    drawingRef.current = false;
+    if (strokes.length === 0 && !saveFailed) return;
+    pointerIdRef.current = null;
     activePointsRef.current = [];
     setStrokes([]);
     setSavedFlag(false);
+    setSaveFailed(false);
     renderStrokesToCanvas(canvasRef.current, [], []);
-    void clearHomeDemoStrokes();
+    persistStrokes([]);
   };
 
   // Demo 3: 대사 치면 말풍선 + PD 레드라인
@@ -257,8 +217,8 @@ export function HomeTenSecondProofStrip() {
   const currentDialogueInput = customDialogue ?? localizedPresetLine;
   const balloonMetrics = evaluateBalloonMetrics(currentDialogueInput, localizedPresetLine);
 
-  const proofCount = persistenceSupported ? 3 : 2;
-  const demo3StepNumber = persistenceSupported ? "03" : "02";
+  const proofCount = persistenceState === "no" ? 2 : 3;
+  const demo3StepNumber = persistenceState === "no" ? "02" : "03";
 
   return (
     <section
@@ -278,10 +238,15 @@ export function HomeTenSecondProofStrip() {
           )}
         </h2>
         <p>
-          {bi(
-            "앱 다섯 개를 오가던 배경 구도 잡기, 기기 우선 저장, 말풍선 식자와 PD 피드백을 로그인 없이 10초 안에 시험해 볼 수 있습니다.",
-            "Try 3D scene framing, device-first sketch saving, and live speech balloons with editor redlines — no login required.",
-          )}
+          {persistenceState === "yes"
+            ? bi(
+              "앱 다섯 개를 오가던 배경 구도 잡기, 새로고침에도 남는 브라우저 스케치, 말풍선 식자와 PD 피드백을 로그인 없이 10초 안에 시험해 볼 수 있습니다.",
+              "Try 3D scene framing, reload-persistent browser sketching, and live speech balloons with editor redlines — no login required.",
+            )
+            : bi(
+              "앱 다섯 개를 오가던 배경 구도 잡기와 말풍선 식자·PD 피드백을 로그인 없이 10초 안에 시험해 볼 수 있습니다.",
+              "Try 3D scene framing and live speech balloons with editor redlines — no login required.",
+            )}
         </p>
       </div>
 
@@ -447,21 +412,46 @@ export function HomeTenSecondProofStrip() {
           </p>
         </article>
 
-        {/* Demo 2: 몇 획 그리고 새로고침해 보세요 (IndexedDB 지원 환경에서만 표시) */}
-        {persistenceSupported && (
+        {/* Demo 2: 프로브 진행 중 고정 높이 자리표시자 -> 레이아웃 점프와 번호 깜빡임 방지 */}
+        {persistenceState === "pending" && (
+          <article
+            className="hip-card hip-card--pending"
+            data-proof-card="local-sketch-pending"
+            aria-busy="true"
+            aria-label={bi("브라우저 저장 기능 확인 중", "Checking browser storage support")}
+          >
+            <div className="hip-card-head">
+              <span className="hip-card-step hip-tabular">
+                <PenTool size={14} aria-hidden="true" />
+                02 · {bi("브라우저 저장 확인", "Checking storage")}
+              </span>
+              <h3>{bi("스케치 패드를 준비하고 있어요", "Preparing the sketchpad")}</h3>
+              <p>
+                {bi(
+                  "현재 브라우저에서 새로고침 유지 데모를 쓸 수 있는지 확인하는 중입니다.",
+                  "Checking whether reload persistence is available in this browser.",
+                )}
+              </p>
+            </div>
+            <div className="hip-pending-surface" aria-hidden="true" />
+          </article>
+        )}
+
+        {/* Demo 2: 몇 획 그리고 새로고침해 보세요 (IndexedDB 지원 확인 시) */}
+        {persistenceState === "yes" && (
           <article className="hip-card" data-proof-card="local-sketch" aria-labelledby="hip-demo-2-title">
             <div className="hip-card-head">
               <span className="hip-card-step hip-tabular">
                 <PenTool size={14} aria-hidden="true" />
-                02 · {bi("기기 우선 보관", "Device-first storage")}
+                02 · {bi("브라우저 우선 보관", "Browser-first storage")}
               </span>
               <h3 id="hip-demo-2-title">
                 {bi("몇 획 그리고 새로고침해 보세요", "Sketch a few lines, then reload")}
               </h3>
               <p>
                 {bi(
-                  "로그인하지 않아도 그린 선이 내 기기에 바로 남습니다. 페이지를 새로고침해도 스케치가 유지됩니다.",
-                  "Even without signing in, your strokes stay on this device — reload the page to verify.",
+                  "로그인하지 않아도 그린 선이 이 브라우저에 남습니다(시크릿 창·사이트 데이터 삭제 시 지워짐).",
+                  "Even without signing in, your strokes stay in this browser across reloads (cleared in private windows or when site data is cleared).",
                 )}
               </p>
             </div>
@@ -469,6 +459,7 @@ export function HomeTenSecondProofStrip() {
             <div className="hip-pad-frame">
               <canvas
                 ref={canvasRef}
+                role="img"
                 className="hip-pad-canvas"
                 width={PAD_WIDTH}
                 height={PAD_HEIGHT}
@@ -477,6 +468,7 @@ export function HomeTenSecondProofStrip() {
                 onPointerMove={handlePadPointerMove}
                 onPointerUp={handlePadPointerFinish}
                 onPointerCancel={handlePadPointerFinish}
+                onLostPointerCapture={handlePadPointerFinish}
               />
               {strokes.length === 0 && (
                 <span className="hip-pad-hint" aria-hidden="true">
@@ -486,13 +478,13 @@ export function HomeTenSecondProofStrip() {
             </div>
 
             <div className="hip-pad-meta hip-tabular" aria-live="polite">
-              <span>
-                {bi(`${strokes.length}획 기록`, `${strokes.length} stroke(s)`)}
-              </span>
-              <span>
-                {savedFlag
-                  ? bi("내 기기에 보관됨 · 새로고침 테스트 가능", "Kept on this device · safe to reload")
-                  : bi("그리면 즉시 기기에 보관됩니다", "Saved to this device as you draw")}
+              <span>{bi(`${strokes.length}획 기록`, `${strokes.length} stroke(s)`)}</span>
+              <span className={saveFailed ? "hip-pad-error" : undefined}>
+                {saveFailed
+                  ? bi("이 브라우저에 저장하지 못했어요", "Couldn't save in this browser")
+                  : savedFlag
+                    ? bi("이 브라우저에 보관됨 · 새로고침 테스트 가능", "Kept in this browser · safe to reload")
+                    : bi("그리면 이 브라우저에 바로 보관됩니다", "Saved in this browser as you draw")}
               </span>
             </div>
 
@@ -504,8 +496,8 @@ export function HomeTenSecondProofStrip() {
               <button
                 type="button"
                 className="hip-btn-secondary min-h-11"
+                aria-disabled={strokes.length === 0 && !saveFailed}
                 onClick={handleClearPad}
-                disabled={strokes.length === 0}
               >
                 <Eraser size={15} aria-hidden="true" />
                 {bi("지우기", "Clear")}
@@ -570,15 +562,17 @@ export function HomeTenSecondProofStrip() {
                 <span className="hip-balloon-tail" aria-hidden="true" />
               </div>
             </div>
-            {showRedline && (
-              <div className="hip-redline-card" role="note" data-pd-redline="visible">
-                <strong>
-                  <Pin size={13} aria-hidden="true" />
-                  {bi(PD_REDLINE_NOTE.author.ko, PD_REDLINE_NOTE.author.en)}
-                </strong>
-                <span>{bi(PD_REDLINE_NOTE.message.ko, PD_REDLINE_NOTE.message.en)}</span>
-              </div>
-            )}
+            <div className="hip-redline-live" aria-live="polite">
+              {showRedline && (
+                <div className="hip-redline-card" role="note" data-pd-redline="visible">
+                  <strong>
+                    <Pin size={13} aria-hidden="true" />
+                    {bi(PD_REDLINE_NOTE.author.ko, PD_REDLINE_NOTE.author.en)}
+                  </strong>
+                  <span>{bi(PD_REDLINE_NOTE.message.ko, PD_REDLINE_NOTE.message.en)}</span>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="hip-chip-group" role="group" aria-label={bi("말풍선 꼬리 방향", "Balloon tail direction")}>
@@ -603,9 +597,7 @@ export function HomeTenSecondProofStrip() {
               onClick={() => setShowRedline((value) => !value)}
             >
               {showRedline ? <Check size={15} aria-hidden="true" /> : <Pin size={15} aria-hidden="true" />}
-              {showRedline
-                ? bi("PD 레드라인 숨기기", "Hide editor redline")
-                : bi("PD 레드라인 보기", "Show editor redline")}
+              {bi("PD 레드라인", "Editor redline")}
             </button>
           </div>
           <p className="hip-status-note hip-tabular">
