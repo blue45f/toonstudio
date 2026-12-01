@@ -143,6 +143,33 @@ const SAMPLE_CDN_CHUNKS = [
   { chunkId: "ep12-c03", cutIndex: 3, byteLength: 196_608, sha256Hex: sha256Hex("ep12-c03-published") },
 ] as const;
 
+function buildQrPairingSnapshot(
+  baseNowMs: number,
+  epoch: number,
+  nextOrientation: CompanionDeviceOrientation,
+): {
+  readonly offer: ReturnType<typeof encodeWebRtcQrPairingOffer>;
+  readonly verified: ReturnType<typeof decodeWebRtcQrPairingOffer>;
+} {
+  const issuedAtMs = baseNowMs + (epoch - 1) * 15_000;
+  const offer = encodeWebRtcQrPairingOffer(
+    {
+      sessionId: `ts-mirror-${epoch}`,
+      hostPeerId: "studio-desktop-host",
+      roomCode: `TS-${String(4100 + epoch)}`,
+      sdpFingerprint: "sha-256:9F:3A:44:12:8B:0C:E7:55",
+      iceCandidatesSummary: ["host:udp:lan", "srflx:udp:direct"],
+      issuedAtMs,
+      ttlMs: 120_000,
+      hostDeviceName: "ToonStudio Mac Studio",
+      initialOrientation: nextOrientation,
+    },
+    DEMO_SIGNING_KEY,
+  );
+  const verified = decodeWebRtcQrPairingOffer(offer.encodedOffer, DEMO_SIGNING_KEY, issuedAtMs + 1_500);
+  return { offer, verified };
+}
+
 export function StudioWebRtcMirrorAndVoicePanel({
   initialOrientation = "portrait",
   initialPulseSource = "measured-reader-analytics",
@@ -154,6 +181,9 @@ export function StudioWebRtcMirrorAndVoicePanel({
   const uid = useId();
   const [orientation, setOrientation] = useState<CompanionDeviceOrientation>(initialOrientation);
   const [pairingEpoch, setPairingEpoch] = useState<number>(1);
+  const [qrSession, setQrSession] = useState(() =>
+    buildQrPairingSnapshot(initialNowMs, 1, initialOrientation),
+  );
   const [voiceInput, setVoiceInput] = useState<string>("지우개 30픽셀");
   const [voiceConfidence, setVoiceConfidence] = useState<number>(0.91);
   const [isPenDown, setIsPenDown] = useState<boolean>(false);
@@ -162,26 +192,6 @@ export function StudioWebRtcMirrorAndVoicePanel({
   const [cdnVisibility, setCdnVisibility] = useState<EpisodePublicationVisibility>("unpublished");
 
   const modeState = useMemo(() => resolveCompanionDeviceMode(orientation), [orientation]);
-
-  const qrSession = useMemo(() => {
-    const issuedAtMs = initialNowMs + (pairingEpoch - 1) * 15_000;
-    const offer = encodeWebRtcQrPairingOffer(
-      {
-        sessionId: `ts-mirror-${pairingEpoch}`,
-        hostPeerId: "studio-desktop-host",
-        roomCode: `TS-${String(4100 + pairingEpoch)}`,
-        sdpFingerprint: "sha-256:9F:3A:44:12:8B:0C:E7:55",
-        iceCandidatesSummary: ["host:udp:lan", "srflx:udp:direct"],
-        issuedAtMs,
-        ttlMs: 120_000,
-        hostDeviceName: "ToonStudio Mac Studio",
-        initialOrientation: orientation,
-      },
-      DEMO_SIGNING_KEY,
-    );
-    const verified = decodeWebRtcQrPairingOffer(offer.encodedOffer, DEMO_SIGNING_KEY, issuedAtMs + 1_500);
-    return { offer, verified };
-  }, [initialNowMs, orientation, pairingEpoch]);
 
   const broadcastSample = useMemo(
     () =>
@@ -248,7 +258,14 @@ export function StudioWebRtcMirrorAndVoicePanel({
 
   const handleSelectOrientation = (next: CompanionDeviceOrientation): void => {
     setOrientation(next);
+    setQrSession(buildQrPairingSnapshot(initialNowMs, pairingEpoch, next));
     onOrientationChange?.(next);
+  };
+
+  const handleRegenerateQr = (): void => {
+    const nextEpoch = pairingEpoch + 1;
+    setPairingEpoch(nextEpoch);
+    setQrSession(buildQrPairingSnapshot(initialNowMs, nextEpoch, orientation));
   };
 
   const handleSelectVoicePreset = (phrase: string): void => {
@@ -303,7 +320,7 @@ export function StudioWebRtcMirrorAndVoicePanel({
             </div>
             <button
               type="button"
-              onClick={() => setPairingEpoch((prev) => prev + 1)}
+              onClick={handleRegenerateQr}
               className={BTN_OUTLINE}
               aria-label="QR 페어링 코드 새로 발급"
             >

@@ -4,6 +4,17 @@
  */
 
 import {
+  constantTimeEqual,
+  decodeUtf8,
+  encodeUtf8,
+  fromBase64Url,
+  generateCsprngNonceHex,
+  hmacSha256Hex,
+  sha256Bytes,
+  sha256Hex,
+  toBase64Url,
+} from "./webrtc-crypto-primitives";
+import {
   QR_PAIRING_MAX_CLOCK_SKEW_MS,
   QR_PAIRING_MAX_TTL_MS,
   QR_PAIRING_MIN_TTL_MS,
@@ -11,6 +22,8 @@ import {
   QR_PAIRING_VERSION,
   STYLUS_DATAGRAM_BYTES,
   STYLUS_DATAGRAM_VERSION,
+  STYLUS_HALF_SEQ_SPACE,
+  STYLUS_MAX_FORWARD_SEQ_JUMP,
   VECTOR_BROADCAST_MAX_KBPS,
   VIDEO_1080P_BASELINE_KBPS,
   type CompanionDeviceModeState,
@@ -26,26 +39,13 @@ import {
   type UnpackedVectorStrokeChunk,
   type VectorStrokeBroadcastChunk,
   type VectorStrokeBroadcastInput,
+  type WebRtcQrDecodeOptions,
   type WebRtcQrDecodeResult,
   type WebRtcQrPairingOfferInput,
   type WebRtcQrPairingPayload,
 } from "./webrtc-mirror-voice-types";
 
-const SHA256_K = new Uint32Array([
-  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-]);
-
-const SHA256_INIT = new Uint32Array([
-  0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-  0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
-]);
+export { generateCsprngNonceHex, hmacSha256Hex, sha256Bytes, sha256Hex };
 
 const STYLUS_PHASES: readonly StylusPacketPhase[] = ["hover", "down", "move", "up"];
 const HEX_64_PATTERN = /^[0-9a-f]{64}$/i;
@@ -54,170 +54,30 @@ const VECTOR_CHUNK_MAGIC = [0x54, 0x53, 0x56, 0x31] as const; // "TSV1"
 const VECTOR_HEADER_BYTES = 16;
 const VECTOR_ANCHOR_BYTES = 6;
 const VECTOR_DELTA_BYTES = 5;
+const VECTOR_MAX_SAMPLES = 65535;
+const VECTOR_MAX_COORD_DECI = 32760;
 
-const rotr32 = (value: number, bits: number): number => (value >>> bits) | (value << (32 - bits));
-const encodeUtf8 = (input: string): Uint8Array => new TextEncoder().encode(input);
-const decodeUtf8 = (bytes: Uint8Array): string => new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 const clamp = (value: number, min: number, max: number): number =>
   Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : min;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** 브라우저·Node 공통으로 동작하는 순수 ES2017 SHA-256 다이제스트. */
-export function sha256Bytes(input: string | Uint8Array): Uint8Array {
-  const data = typeof input === "string" ? encodeUtf8(input) : input;
-  const bitLen = data.length * 8;
-  const paddedLen = Math.ceil((data.length + 9) / 64) * 64;
-  const padded = new Uint8Array(paddedLen);
-  padded.set(data);
-  padded[data.length] = 0x80;
-
-  const view = new DataView(padded.buffer);
-  const highBits = Math.floor(bitLen / 0x100000000);
-  const lowBits = bitLen >>> 0;
-  view.setUint32(paddedLen - 8, highBits, false);
-  view.setUint32(paddedLen - 4, lowBits, false);
-
-  const h = new Uint32Array(SHA256_INIT);
-  const w = new Uint32Array(64);
-
-  for (let offset = 0; offset < paddedLen; offset += 64) {
-    for (let i = 0; i < 16; i += 1) {
-      w[i] = view.getUint32(offset + i * 4, false);
-    }
-    for (let i = 16; i < 64; i += 1) {
-      const w15 = w[i - 15] ?? 0;
-      const w2 = w[i - 2] ?? 0;
-      const s0 = rotr32(w15, 7) ^ rotr32(w15, 18) ^ (w15 >>> 3);
-      const s1 = rotr32(w2, 17) ^ rotr32(w2, 19) ^ (w2 >>> 10);
-      w[i] = ((w[i - 16] ?? 0) + s0 + (w[i - 7] ?? 0) + s1) >>> 0;
-    }
-
-    let a = h[0] ?? 0;
-    let b = h[1] ?? 0;
-    let c = h[2] ?? 0;
-    let d = h[3] ?? 0;
-    let e = h[4] ?? 0;
-    let f = h[5] ?? 0;
-    let g = h[6] ?? 0;
-    let hh = h[7] ?? 0;
-
-    for (let i = 0; i < 64; i += 1) {
-      const s1 = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25);
-      const ch = (e & f) ^ (~e & g);
-      const temp1 = (hh + s1 + ch + (SHA256_K[i] ?? 0) + (w[i] ?? 0)) >>> 0;
-      const s0 = rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22);
-      const maj = (a & b) ^ (a & c) ^ (b & c);
-      const temp2 = (s0 + maj) >>> 0;
-
-      hh = g;
-      g = f;
-      f = e;
-      e = (d + temp1) >>> 0;
-      d = c;
-      c = b;
-      b = a;
-      a = (temp1 + temp2) >>> 0;
-    }
-
-    h[0] = ((h[0] ?? 0) + a) >>> 0;
-    h[1] = ((h[1] ?? 0) + b) >>> 0;
-    h[2] = ((h[2] ?? 0) + c) >>> 0;
-    h[3] = ((h[3] ?? 0) + d) >>> 0;
-    h[4] = ((h[4] ?? 0) + e) >>> 0;
-    h[5] = ((h[5] ?? 0) + f) >>> 0;
-    h[6] = ((h[6] ?? 0) + g) >>> 0;
-    h[7] = ((h[7] ?? 0) + hh) >>> 0;
-  }
-
-  const out = new Uint8Array(32);
-  const outView = new DataView(out.buffer);
-  for (let i = 0; i < 8; i += 1) {
-    outView.setUint32(i * 4, h[i] ?? 0, false);
-  }
-  return out;
-}
-
-function bytesToHex(bytes: Uint8Array): string {
-  let out = "";
-  for (let i = 0; i < bytes.length; i += 1) {
-    out += (bytes[i] ?? 0).toString(16).padStart(2, "0");
-  }
-  return out;
-}
-
-export function sha256Hex(input: string | Uint8Array): string {
-  return bytesToHex(sha256Bytes(input));
-}
-
-/** RFC 2104 HMAC-SHA256 서명 계산 (QR 페어링 무결성 검증용). */
-export function hmacSha256Hex(secret: string, message: string): string {
-  const blockSize = 64;
-  let keyBytes = encodeUtf8(secret);
-  if (keyBytes.length > blockSize) {
-    keyBytes = sha256Bytes(keyBytes);
-  }
-  const normalizedKey = new Uint8Array(blockSize);
-  normalizedKey.set(keyBytes);
-
-  const oKeyPad = new Uint8Array(blockSize);
-  const iKeyPad = new Uint8Array(blockSize);
-  for (let i = 0; i < blockSize; i += 1) {
-    const k = normalizedKey[i] ?? 0;
-    oKeyPad[i] = k ^ 0x5c;
-    iKeyPad[i] = k ^ 0x36;
-  }
-
-  const msgBytes = encodeUtf8(message);
-  const inner = new Uint8Array(blockSize + msgBytes.length);
-  inner.set(iKeyPad, 0);
-  inner.set(msgBytes, blockSize);
-  const innerHash = sha256Bytes(inner);
-
-  const outer = new Uint8Array(blockSize + innerHash.length);
-  outer.set(oKeyPad, 0);
-  outer.set(innerHash, blockSize);
-  return bytesToHex(sha256Bytes(outer));
-}
-
-function constantTimeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i += 1) {
-    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  }
-  return diff === 0;
-}
-
-function toBase64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 1) {
-    binary += String.fromCharCode(bytes[i] ?? 0);
-  }
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-
-function fromBase64Url(encoded: string): Uint8Array | null {
-  if (!/^[A-Za-z0-9_-]+$/.test(encoded)) return null;
-  const padded = encoded.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((encoded.length + 3) % 4);
-  try {
-    const binary = atob(padded);
-    const out = new Uint8Array(binary.length);
-    for (let i = 0; i < binary.length; i += 1) {
-      out[i] = binary.charCodeAt(i);
-    }
-    return out;
-  } catch {
-    return null;
-  }
-}
-
+/** JSON 배열 직렬화로 구분자(`|`/`,`) 주입 공격을 원천 차단하는 QR MAC 정규화 입력을 생성한다. */
 function buildCanonicalQrMacInput(p: Omit<WebRtcQrPairingPayload, "macHex">): string {
-  return [
-    String(p.version), p.sessionId, p.hostPeerId, p.roomCode, p.sdpFingerprint,
-    p.iceCandidatesSummary.join(","), String(p.issuedAtMs), String(p.expiresAtMs),
-    p.nonceHex, p.hostDeviceName, p.initialOrientation,
-  ].join("|");
+  return JSON.stringify([
+    "toonstudio-qr-v1",
+    p.version,
+    p.sessionId,
+    p.hostPeerId,
+    p.roomCode,
+    p.sdpFingerprint,
+    p.iceCandidatesSummary,
+    p.issuedAtMs,
+    p.expiresAtMs,
+    p.nonceHex,
+    p.hostDeviceName,
+    p.initialOrientation,
+  ]);
 }
 
 /** 모바일/태블릿 방향에 따라 독자 미러와 왼손 투어박스 팔레트 모드를 자동 전환한다. */
@@ -247,7 +107,7 @@ export function resolveCompanionDeviceMode(
   };
 }
 
-/** 만료 TTL과 HMAC-SHA256 세션 논스를 포함한 컴팩트 QR 페어링 오퍼를 인코딩한다. */
+/** 만료 TTL과 128비트 CSPRNG 논스·HMAC-SHA256 서명을 포함한 컴팩트 QR 페어링 오퍼를 인코딩한다. */
 export function encodeWebRtcQrPairingOffer(
   input: WebRtcQrPairingOfferInput,
   signingSecret: string,
@@ -264,13 +124,23 @@ export function encodeWebRtcQrPairingOffer(
   if (!Number.isFinite(input.issuedAtMs) || !Number.isFinite(input.ttlMs)) {
     throw new Error("발급 시각과 만료 TTL은 유한한 숫자여야 합니다.");
   }
+
   const ttlMs = Math.round(clamp(input.ttlMs, QR_PAIRING_MIN_TTL_MS, QR_PAIRING_MAX_TTL_MS));
   const issuedAtMs = Math.round(input.issuedAtMs);
   const expiresAtMs = issuedAtMs + ttlMs;
-  const nonceHex =
-    input.nonceHex && HEX_NONCE_PATTERN.test(input.nonceHex)
-      ? input.nonceHex.toLowerCase()
-      : sha256Hex(`${sessionId}:${hostPeerId}:${roomCode}:${issuedAtMs}`).slice(0, 32);
+  if (!Number.isSafeInteger(issuedAtMs) || !Number.isSafeInteger(expiresAtMs)) {
+    throw new Error("QR 페어링 시각은 안전한 정수(SafeInteger) 범위여야 합니다.");
+  }
+
+  let nonceHex: string;
+  if (input.nonceHexOverride !== undefined) {
+    if (!HEX_NONCE_PATTERN.test(input.nonceHexOverride)) {
+      throw new Error("nonceHexOverride는 16~64자리 16진수 문자열이어야 합니다.");
+    }
+    nonceHex = input.nonceHexOverride.toLowerCase();
+  } else {
+    nonceHex = generateCsprngNonceHex(16);
+  }
 
   const unsigned: Omit<WebRtcQrPairingPayload, "macHex"> = {
     version: QR_PAIRING_VERSION,
@@ -291,12 +161,22 @@ export function encodeWebRtcQrPairingOffer(
   return { encodedOffer, payload };
 }
 
-/** QR 페어링 오퍼를 검증하며 만료·위변조·형식 오류 시 즉시 차단(fail-closed)한다. */
+/**
+ * QR 페어링 오퍼를 검증하며 빈 비밀값·비유한 시각·만료·위변조·논스 재사용(Replay) 시 즉시 차단(fail-closed)한다.
+ */
 export function decodeWebRtcQrPairingOffer(
   encodedOffer: string,
   signingSecret: string,
   nowMs: number,
+  options?: WebRtcQrDecodeOptions,
 ): WebRtcQrDecodeResult {
+  if (typeof signingSecret !== "string" || signingSecret.trim().length === 0) {
+    return { ok: false, reason: "invalid-secret", messageKo: "QR 서명 비밀값이 비어 있어 검증을 차단했습니다." };
+  }
+  if (typeof nowMs !== "number" || !Number.isFinite(nowMs)) {
+    return { ok: false, reason: "invalid-timestamp", messageKo: "현재 시각이 유효하지 않아 QR 만료 검증을 차단했습니다." };
+  }
+
   const trimmed = encodedOffer.trim();
   const prefix = `${QR_PAIRING_PROTOCOL_PREFIX}.`;
   if (!trimmed.startsWith(prefix)) {
@@ -335,9 +215,11 @@ export function decodeWebRtcQrPairingOffer(
     typeof hostDeviceName !== "string" || hostDeviceName.length === 0 ||
     typeof nonceHex !== "string" || !HEX_NONCE_PATTERN.test(nonceHex) ||
     typeof macHex !== "string" || !HEX_64_PATTERN.test(macHex) ||
-    typeof issuedAtMs !== "number" || !Number.isFinite(issuedAtMs) ||
-    typeof expiresAtMs !== "number" || !Number.isFinite(expiresAtMs) ||
-    expiresAtMs <= issuedAtMs || !validOrientation || !validIce
+    typeof issuedAtMs !== "number" || !Number.isSafeInteger(issuedAtMs) ||
+    typeof expiresAtMs !== "number" || !Number.isSafeInteger(expiresAtMs) ||
+    expiresAtMs <= issuedAtMs ||
+    expiresAtMs - issuedAtMs > QR_PAIRING_MAX_TTL_MS ||
+    !validOrientation || !validIce
   ) {
     return { ok: false, reason: "invalid-fields", messageKo: "QR 페어링 필수 필드가 누락되었거나 유효하지 않습니다." };
   }
@@ -358,6 +240,21 @@ export function decodeWebRtcQrPairingOffer(
   if (!constantTimeEqual(expectedMac, payload.macHex)) {
     return { ok: false, reason: "tampered-signature", messageKo: "QR 서명 검증에 실패했습니다. 위변조된 코드일 수 있습니다." };
   }
+
+  const consumedNonces = options?.consumedNonces;
+  if (consumedNonces) {
+    for (const [key, expMs] of consumedNonces.entries()) {
+      if (!Number.isFinite(expMs) || expMs <= nowMs) {
+        consumedNonces.delete(key);
+      }
+    }
+    const replayKey = `${payload.sessionId}:${payload.nonceHex}`;
+    if (consumedNonces.has(replayKey)) {
+      return { ok: false, reason: "replayed", messageKo: "이미 소비된 QR 논스입니다. 재사용(Replay) 시도를 차단했습니다." };
+    }
+    consumedNonces.set(replayKey, payload.expiresAtMs);
+  }
+
   return { ok: true, payload, remainingTtlMs: expiresAtMs - nowMs };
 }
 
@@ -429,14 +326,44 @@ export function decodeStylusDatagram(bytes: Uint8Array): StylusDatagramDecodeRes
 export function createStylusStreamFilter(): StylusStreamFilterState {
   return {
     lastAcceptedSeq: null,
+    lastAcceptedSeqByPointer: {},
     acceptedCount: 0,
     droppedStaleCount: 0,
     droppedDuplicateCount: 0,
+    droppedInvalidJumpCount: 0,
     droppedInvalidCount: 0,
+    resetCount: 0,
   };
 }
 
-/** 비순서 UDP 채널(ordered:false, maxRetransmits:0)의 지연·역전 패킷을 단조 시퀀스로 폐기한다. */
+/** 연결 재설정 시 전체 또는 특정 pointerId의 시퀀스 기준을 안전하게 초기화한다. */
+export function resetStylusStreamFilter(
+  state: StylusStreamFilterState,
+  pointerId?: number,
+): StylusStreamFilterState {
+  if (pointerId === undefined) {
+    return {
+      ...state,
+      lastAcceptedSeq: null,
+      lastAcceptedSeqByPointer: {},
+      resetCount: state.resetCount + 1,
+    };
+  }
+  const nextByPointer: Record<number, number> = { ...state.lastAcceptedSeqByPointer };
+  delete nextByPointer[pointerId];
+  return {
+    ...state,
+    lastAcceptedSeq: Object.keys(nextByPointer).length === 0 ? null : state.lastAcceptedSeq,
+    lastAcceptedSeqByPointer: nextByPointer,
+    resetCount: state.resetCount + 1,
+  };
+}
+
+/**
+ * 비순서 UDP 채널(ordered:false, maxRetransmits:0)의 스타일러스 시퀀스를 pointerId별로 추적한다.
+ * 부호 없는 32비트 모듈러 차이로 랩어라운드를 허용하고 0xFFFFFFFF 포이즈닝·비정상 점프(> 1200)를 차단하며,
+ * 새 획 시작(phase === "down") 시 해당 pointerId의 기준 시퀀스를 안전하게 재설정한다.
+ */
 export function ingestStylusDatagram(
   state: StylusStreamFilterState,
   bytes: Uint8Array,
@@ -448,28 +375,52 @@ export function ingestStylusDatagram(
       result: { status: "dropped-invalid", reason: decoded.reason },
     };
   }
+
   const { packet } = decoded;
-  if (state.lastAcceptedSeq !== null) {
-    if (packet.seq === state.lastAcceptedSeq) {
+  const prevSeq = state.lastAcceptedSeqByPointer[packet.pointerId];
+
+  if (prevSeq !== undefined && packet.phase !== "down") {
+    const delta = (packet.seq - prevSeq) >>> 0;
+    if (delta === 0) {
       return {
         nextState: { ...state, droppedDuplicateCount: state.droppedDuplicateCount + 1 },
-        result: { status: "dropped-duplicate", seq: packet.seq },
+        result: { status: "dropped-duplicate", seq: packet.seq, pointerId: packet.pointerId },
       };
     }
-    if (packet.seq < state.lastAcceptedSeq) {
+    if (delta >= STYLUS_HALF_SEQ_SPACE) {
       return {
         nextState: { ...state, droppedStaleCount: state.droppedStaleCount + 1 },
-        result: { status: "dropped-stale", seq: packet.seq, lastAcceptedSeq: state.lastAcceptedSeq },
+        result: { status: "dropped-stale", seq: packet.seq, lastAcceptedSeq: prevSeq, pointerId: packet.pointerId },
+      };
+    }
+    if (delta > STYLUS_MAX_FORWARD_SEQ_JUMP) {
+      return {
+        nextState: { ...state, droppedInvalidJumpCount: state.droppedInvalidJumpCount + 1 },
+        result: {
+          status: "dropped-invalid-jump",
+          seq: packet.seq,
+          lastAcceptedSeq: prevSeq,
+          delta,
+          pointerId: packet.pointerId,
+        },
       };
     }
   }
+
+  const sequenceReset = prevSeq !== undefined && packet.phase === "down";
+  const nextByPointer: Record<number, number> = {
+    ...state.lastAcceptedSeqByPointer,
+    [packet.pointerId]: packet.seq,
+  };
   return {
     nextState: {
       ...state,
       lastAcceptedSeq: packet.seq,
+      lastAcceptedSeqByPointer: nextByPointer,
       acceptedCount: state.acceptedCount + 1,
+      resetCount: sequenceReset ? state.resetCount + 1 : state.resetCount,
     },
-    result: { status: "accepted", packet },
+    result: sequenceReset ? { status: "accepted", packet, sequenceReset: true } : { status: "accepted", packet },
   };
 }
 
@@ -479,6 +430,10 @@ export function packVectorStrokeBroadcastChunk(
 ): VectorStrokeBroadcastChunk {
   const points = input.points;
   const sampleCount = points.length;
+  if (sampleCount > VECTOR_MAX_SAMPLES) {
+    throw new RangeError(`벡터 스트로크 샘플 수(${sampleCount})가 최대 허용치(${VECTOR_MAX_SAMPLES})를 초과했습니다.`);
+  }
+
   const sampleRateHz = Math.max(1, Math.round(clamp(input.sampleRateHz, 1, 240)));
   const deltaCount = Math.max(0, sampleCount - 1);
   const byteLength =
@@ -498,7 +453,7 @@ export function packVectorStrokeBroadcastChunk(
   view.setUint8(8, clamp(Math.round(input.layerIndex), 0, 255));
   view.setUint16(9, Math.round(clamp(input.widthPx, 0.5, 600) * 10), false);
   view.setUint16(11, sampleRateHz, false);
-  view.setUint16(13, Math.min(65535, sampleCount), false);
+  view.setUint16(13, sampleCount, false);
   view.setUint8(15, colorDigest[0] ?? 0);
 
   let prevXDeci = 0;
@@ -557,7 +512,7 @@ export function packVectorStrokeBroadcastChunk(
   };
 }
 
-/** 벡터 스트로크 라이브 브로드캐스트 바이너리 청크를 복원한다. */
+/** 벡터 스트로크 라이브 브로드캐스트 바이너리 청크를 복원하며 경계·샘플레이트·폭·좌표 범위를 검증한다. */
 export function unpackVectorStrokeBroadcastChunk(payload: Uint8Array): UnpackedVectorStrokeChunk | null {
   if (payload.byteLength < VECTOR_HEADER_BYTES) return null;
   if (
@@ -575,7 +530,11 @@ export function unpackVectorStrokeBroadcastChunk(payload: Uint8Array): UnpackedV
   const sampleRateHz = view.getUint16(11, false);
   const sampleCount = view.getUint16(13, false);
 
+  if (sampleRateHz < 1 || sampleRateHz > 240 || widthPx < 0.5 || widthPx > 600) {
+    return null;
+  }
   if (sampleCount === 0) {
+    if (payload.byteLength !== VECTOR_HEADER_BYTES) return null;
     return { strokeId, layerIndex, widthPx, sampleRateHz, points: [] };
   }
   const expectedLength = VECTOR_HEADER_BYTES + VECTOR_ANCHOR_BYTES + (sampleCount - 1) * VECTOR_DELTA_BYTES;
@@ -584,12 +543,18 @@ export function unpackVectorStrokeBroadcastChunk(payload: Uint8Array): UnpackedV
   const points: { readonly x: number; readonly y: number; readonly pressure: number }[] = [];
   let accXDeci = view.getInt16(16, false);
   let accYDeci = view.getInt16(18, false);
+  if (Math.abs(accXDeci) > VECTOR_MAX_COORD_DECI || Math.abs(accYDeci) > VECTOR_MAX_COORD_DECI) {
+    return null;
+  }
   points.push({ x: accXDeci / 10, y: accYDeci / 10, pressure: view.getUint8(20) / 255 });
 
   for (let i = 1; i < sampleCount; i += 1) {
     const offset = VECTOR_HEADER_BYTES + VECTOR_ANCHOR_BYTES + (i - 1) * VECTOR_DELTA_BYTES;
     accXDeci += view.getInt16(offset, false);
     accYDeci += view.getInt16(offset + 2, false);
+    if (Math.abs(accXDeci) > VECTOR_MAX_COORD_DECI || Math.abs(accYDeci) > VECTOR_MAX_COORD_DECI) {
+      return null;
+    }
     points.push({
       x: accXDeci / 10,
       y: accYDeci / 10,

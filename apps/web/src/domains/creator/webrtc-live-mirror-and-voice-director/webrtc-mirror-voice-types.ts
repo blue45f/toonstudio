@@ -121,7 +121,8 @@ export interface WebRtcQrPairingOfferInput {
   readonly ttlMs: number;
   readonly hostDeviceName: string;
   readonly initialOrientation: CompanionDeviceOrientation;
-  readonly nonceHex?: string;
+  /** 테스트·결정적 검증 전용 논스 오버라이드. 미지정 시 128비트 CSPRNG 논스를 생성한다. */
+  readonly nonceHexOverride?: string;
 }
 
 export interface WebRtcQrPairingPayload {
@@ -139,14 +140,22 @@ export interface WebRtcQrPairingPayload {
   readonly initialOrientation: CompanionDeviceOrientation;
 }
 
+export interface WebRtcQrDecodeOptions {
+  /** 소비된 논스 재사용(Replay) 차단 저장소 (`${sessionId}:${nonceHex}` -> `expiresAtMs`). */
+  readonly consumedNonces?: Map<string, number>;
+}
+
 export type WebRtcQrDecodeFailureReason =
+  | "invalid-secret"
+  | "invalid-timestamp"
   | "invalid-prefix"
   | "malformed-payload"
   | "unsupported-version"
   | "invalid-fields"
   | "clock-skew"
   | "expired"
-  | "tampered-signature";
+  | "tampered-signature"
+  | "replayed";
 
 export type WebRtcQrDecodeResult =
   | {
@@ -163,6 +172,8 @@ export type WebRtcQrDecodeResult =
 export const STYLUS_DATAGRAM_BYTES = 24 as const;
 export const STYLUS_DATAGRAM_VERSION = 1 as const;
 export const STYLUS_TARGET_POLL_HZ = 240 as const;
+export const STYLUS_MAX_FORWARD_SEQ_JUMP = 1200 as const;
+export const STYLUS_HALF_SEQ_SPACE = 0x80000000 as const;
 
 export type StylusPacketPhase = "hover" | "down" | "move" | "up";
 
@@ -186,16 +197,20 @@ export type StylusDatagramDecodeResult =
 
 export interface StylusStreamFilterState {
   readonly lastAcceptedSeq: number | null;
+  readonly lastAcceptedSeqByPointer: Readonly<Record<number, number>>;
   readonly acceptedCount: number;
   readonly droppedStaleCount: number;
   readonly droppedDuplicateCount: number;
+  readonly droppedInvalidJumpCount: number;
   readonly droppedInvalidCount: number;
+  readonly resetCount: number;
 }
 
 export type StylusStreamIngestResult =
-  | { readonly status: "accepted"; readonly packet: StylusDatagramPacket }
-  | { readonly status: "dropped-stale"; readonly seq: number; readonly lastAcceptedSeq: number }
-  | { readonly status: "dropped-duplicate"; readonly seq: number }
+  | { readonly status: "accepted"; readonly packet: StylusDatagramPacket; readonly sequenceReset?: boolean }
+  | { readonly status: "dropped-stale"; readonly seq: number; readonly lastAcceptedSeq: number; readonly pointerId: number }
+  | { readonly status: "dropped-duplicate"; readonly seq: number; readonly pointerId: number }
+  | { readonly status: "dropped-invalid-jump"; readonly seq: number; readonly lastAcceptedSeq: number; readonly delta: number; readonly pointerId: number }
   | { readonly status: "dropped-invalid"; readonly reason: "invalid-length" | "unsupported-version" | "checksum-mismatch" };
 
 export const VECTOR_BROADCAST_MAX_KBPS = 15 as const;

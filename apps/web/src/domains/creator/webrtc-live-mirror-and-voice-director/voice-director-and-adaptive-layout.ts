@@ -465,22 +465,117 @@ export function evaluateNonBiometricAdaptiveChrome(
   };
 }
 
+function isValidNormalizedRect(rect: NormalizedBoxRect): boolean {
+  return (
+    Number.isFinite(rect.x) &&
+    Number.isFinite(rect.y) &&
+    Number.isFinite(rect.width) &&
+    Number.isFinite(rect.height) &&
+    rect.width > 0 &&
+    rect.height > 0
+  );
+}
+
 function rectIntersectionArea(a: NormalizedBoxRect, b: NormalizedBoxRect): number {
+  if (!isValidNormalizedRect(a) || !isValidNormalizedRect(b)) return 0;
   const xOverlap = Math.max(0, Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x));
   const yOverlap = Math.max(0, Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y));
-  return xOverlap * yOverlap;
+  const area = xOverlap * yOverlap;
+  return Number.isFinite(area) ? area : 0;
 }
 
 function rectEdgeDistance(a: NormalizedBoxRect, b: NormalizedBoxRect): number {
+  if (!isValidNormalizedRect(a) || !isValidNormalizedRect(b)) return 1;
   const dx = Math.max(0, b.x - (a.x + a.width), a.x - (b.x + b.width));
   const dy = Math.max(0, b.y - (a.y + a.height), a.y - (b.y + b.height));
-  return Math.hypot(dx, dy);
+  const dist = Math.hypot(dx, dy);
+  return Number.isFinite(dist) ? dist : 1;
 }
 
 function anchorLabelFromCoords(cx: number, cy: number): string {
   const vertical = cy < 0.35 ? "상단" : cy > 0.65 ? "하단" : "중단";
   const horizontal = cx < 0.38 ? "좌측" : cx > 0.62 ? "우측" : "중앙";
   return `${vertical} ${horizontal} 안전 영역`;
+}
+
+interface EvaluatedBalloonCandidate {
+  readonly slot: SafeBalloonSlot;
+  readonly rawFaceOverlap: number;
+  readonly rawExistingOverlap: number;
+  readonly penalty: number;
+}
+
+function evaluateBalloonCandidate(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  validFaces: readonly NormalizedBoxRect[],
+  validExisting: readonly NormalizedBoxRect[],
+): EvaluatedBalloonCandidate {
+  const candidate: NormalizedBoxRect = { x, y, width, height };
+
+  let rawFaceOverlap = 0;
+  let minFaceDist = validFaces.length === 0 ? 1 : Number.POSITIVE_INFINITY;
+  for (let fi = 0; fi < validFaces.length; fi += 1) {
+    const face = validFaces[fi];
+    if (!face) continue;
+    rawFaceOverlap += rectIntersectionArea(candidate, face);
+    minFaceDist = Math.min(minFaceDist, rectEdgeDistance(candidate, face));
+  }
+
+  let rawExistingOverlap = 0;
+  for (let bi = 0; bi < validExisting.length; bi += 1) {
+    const other = validExisting[bi];
+    if (!other) continue;
+    rawExistingOverlap += rectIntersectionArea(candidate, other);
+  }
+
+  const safeMinFaceDist = Number.isFinite(minFaceDist) ? minFaceDist : 1;
+  const readingOrderBias = y * 0.08 + x * 0.02;
+  const clearanceBonus = Math.min(safeMinFaceDist, 0.35) * 0.45;
+  const penalty =
+    rawFaceOverlap * 10_000 +
+    rawExistingOverlap * 4_000 +
+    readingOrderBias -
+    clearanceBonus;
+
+  const faceOverlapArea = rawFaceOverlap > 0 ? Math.max(roundTo(rawFaceOverlap, 6), 0.000001) : 0;
+  const existingBalloonOverlapArea =
+    rawExistingOverlap > 0 ? Math.max(roundTo(rawExistingOverlap, 6), 0.000001) : 0;
+
+  return {
+    rawFaceOverlap,
+    rawExistingOverlap,
+    penalty,
+    slot: {
+      x: roundTo(x, 4),
+      y: roundTo(y, 4),
+      width: roundTo(width, 4),
+      height: roundTo(height, 4),
+      anchorLabelKo: anchorLabelFromCoords(x + width / 2, y + height / 2),
+      faceOverlapArea,
+      existingBalloonOverlapArea,
+      hasZeroFaceOverlap: rawFaceOverlap === 0,
+      marginFromNearestFace: roundTo(safeMinFaceDist, 4),
+    },
+  };
+}
+
+/** (얼굴 겹침 여부, 기존 말풍선 겹침 여부, 페널티) 사전식 순위로 0-겹침 슬롯을 최우선 보장한다. */
+function isBetterBalloonCandidate(
+  candidate: EvaluatedBalloonCandidate,
+  currentBest: EvaluatedBalloonCandidate,
+): boolean {
+  const candFaceOverlap = candidate.rawFaceOverlap > 0;
+  const bestFaceOverlap = currentBest.rawFaceOverlap > 0;
+  if (candFaceOverlap !== bestFaceOverlap) return !candFaceOverlap;
+
+  const candExistingOverlap = candidate.rawExistingOverlap > 0;
+  const bestExistingOverlap = currentBest.rawExistingOverlap > 0;
+  if (candExistingOverlap !== bestExistingOverlap) return !candExistingOverlap;
+
+  return candidate.penalty < currentBest.penalty;
 }
 
 /** 캐릭터 얼굴 영역과 기존 말풍선을 피하는 무중첩(zero-face-overlap) 말풍선 안전 슬롯을 계산한다. */
@@ -490,7 +585,8 @@ export function findSafeBalloonSlot(request: BalloonLayoutRequest): SafeBalloonS
   const margin = 0.03;
   const maxX = Math.max(margin, 1 - margin - width);
   const maxY = Math.max(margin, 1 - margin - height);
-  const existing = request.existingBalloons ?? [];
+  const validFaces = request.faceRegions.filter(isValidNormalizedRect);
+  const validExisting = (request.existingBalloons ?? []).filter(isValidNormalizedRect);
 
   const xSamples: number[] = [margin, (margin + maxX) / 2, maxX];
   const ySamples: number[] = [margin, (margin + maxY) / 2, maxY];
@@ -501,70 +597,21 @@ export function findSafeBalloonSlot(request: BalloonLayoutRequest): SafeBalloonS
     ySamples.push(roundTo(clamp(y, margin, maxY), 4));
   }
 
-  let best: SafeBalloonSlot | null = null;
-  let bestPenalty = Number.POSITIVE_INFINITY;
-
+  let best: EvaluatedBalloonCandidate | null = null;
   for (let yi = 0; yi < ySamples.length; yi += 1) {
     const y = ySamples[yi] ?? margin;
     for (let xi = 0; xi < xSamples.length; xi += 1) {
       const x = xSamples[xi] ?? margin;
-      const candidate: NormalizedBoxRect = { x, y, width, height };
-
-      let faceOverlapArea = 0;
-      let minFaceDist = request.faceRegions.length === 0 ? 1 : Number.POSITIVE_INFINITY;
-      for (let fi = 0; fi < request.faceRegions.length; fi += 1) {
-        const face = request.faceRegions[fi];
-        if (!face) continue;
-        faceOverlapArea += rectIntersectionArea(candidate, face);
-        minFaceDist = Math.min(minFaceDist, rectEdgeDistance(candidate, face));
-      }
-
-      let existingBalloonOverlapArea = 0;
-      for (let bi = 0; bi < existing.length; bi += 1) {
-        const other = existing[bi];
-        if (!other) continue;
-        existingBalloonOverlapArea += rectIntersectionArea(candidate, other);
-      }
-
-      // 얼굴 무중첩 최우선 -> 기존 말풍선 무중첩 -> 얼굴과의 여백 확보 -> 자연스러운 상단 읽기 흐름
-      const readingOrderBias = y * 0.08 + x * 0.02;
-      const clearanceBonus = Math.min(minFaceDist, 0.35) * 0.45;
-      const penalty =
-        faceOverlapArea * 10_000 +
-        existingBalloonOverlapArea * 4_000 +
-        readingOrderBias -
-        clearanceBonus;
-
-      if (penalty < bestPenalty) {
-        bestPenalty = penalty;
-        best = {
-          x: roundTo(x, 4),
-          y: roundTo(y, 4),
-          width: roundTo(width, 4),
-          height: roundTo(height, 4),
-          anchorLabelKo: anchorLabelFromCoords(x + width / 2, y + height / 2),
-          faceOverlapArea: roundTo(faceOverlapArea, 6),
-          existingBalloonOverlapArea: roundTo(existingBalloonOverlapArea, 6),
-          hasZeroFaceOverlap: faceOverlapArea === 0,
-          marginFromNearestFace: roundTo(Number.isFinite(minFaceDist) ? minFaceDist : 1, 4),
-        };
+      const evaluated = evaluateBalloonCandidate(x, y, width, height, validFaces, validExisting);
+      if (!best || isBetterBalloonCandidate(evaluated, best)) {
+        best = evaluated;
       }
     }
   }
 
-  return (
-    best ?? {
-      x: margin,
-      y: margin,
-      width: roundTo(width, 4),
-      height: roundTo(height, 4),
-      anchorLabelKo: "상단 좌측 안전 영역",
-      faceOverlapArea: 0,
-      existingBalloonOverlapArea: 0,
-      hasZeroFaceOverlap: true,
-      marginFromNearestFace: 1,
-    }
-  );
+  return best
+    ? best.slot
+    : evaluateBalloonCandidate(margin, margin, width, height, validFaces, validExisting).slot;
 }
 
 /**
