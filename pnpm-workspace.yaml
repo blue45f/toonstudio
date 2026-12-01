@@ -48,7 +48,8 @@ allowBuilds:
 
 overrides:
   # glob 7의 callback API는 유지하고 Promise API를 쓰는 rimraf 4/6 경로만 올린다.
-  'glob@>=9.0.0 <14.0.2': 14.0.2
+  # GHSA-qxr8-q827-836c: 14.0.5 이하가 취약하므로 같은 major의 수정 릴리스 14.0.6으로 모은다.
+  'glob@>=9.0.0 <14.0.6': 14.0.6
   # 구형 API를 유지하며 공식 수정의 증폭·쌍별 처리 제한을 백포트한다.
   'minimatch@<4': 'file:patches/minimatch-3-security'
   'minimatch@>=4 <11': 'file:patches/minimatch-10-security'
