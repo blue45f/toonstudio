@@ -42,6 +42,7 @@ import { requestStudioAiComicComposerOpen } from "./studio-ai-comic-composer-int
 import { requestStudioAiEpisodeProductionOpen } from "./studio-ai-episode-production-intent";
 import { preloadStudioAiEpisodeProductionModal } from "./studio-ai-episode-production-loader";
 import { requestStudioAiSuperSuiteOpen } from "./studio-ai-super-suite-intent";
+import { requestStudioFreeLayerEdit, studioFreeLayerEditRouteNoticeKey } from "./studio-free-image-layer-edit-request";
 import { preloadStudioAiSuperSuiteModal } from "./studio-ai-super-suite-loader";
 import { StudioAiEpisodeProductionGateway } from "./StudioAiEpisodeProductionGateway";
 import { StudioAiGenerationQueueGateway } from "./StudioAiGenerationQueueGateway";
@@ -61,6 +62,7 @@ import {
 import { useT } from "@/shared/lib/i18n";
 
 import "../lettering/studio-dialogue-ocr-i18n";
+import "./studio-free-image-layer-edit-i18n";
 
 export interface StudioAiToolPopoverBodyProps {
   readonly toolBelt: StudioToolBeltContentProps;
@@ -200,6 +202,14 @@ export function StudioAiToolPopoverBody({
             ? "번역 대조 검수 화면을 열었어요."
             : t("studio.aiToolPopover.comicOcrOpened", "그림 속 글자 번역 화면을 열었어요."),
     );
+  };
+
+  // 그림 레이어 AI 지우기·채우기·넓히기: 인스펙터에 열기 요청을 보내고 결과를 알린다(REA 8회차).
+  const openLayerEdit = () => {
+    const routed = requestStudioFreeLayerEdit("remove");
+    const [noticeKey, noticeKo] = studioFreeLayerEditRouteNoticeKey(routed.outcome);
+    setMenu(null);
+    announceDrawingShortcut(t(noticeKey, { reason: routed.reason ?? "" }, noticeKo));
   };
 
   const applyEpisodeProductionPlan = (plan: StudioAiEpisodeProductionPlan) => {
@@ -411,6 +421,20 @@ export function StudioAiToolPopoverBody({
               }
               toolPanel={
                 <>
+                  <button
+                    type="button"
+                    onClick={openLayerEdit}
+                    data-studio-ai-layer-edit-launcher="true"
+                    className="flex min-h-12 w-full min-w-0 items-center gap-2 rounded-xl border border-line bg-card/55 px-2.5 py-2 text-left transition-colors hover:border-accent/45 hover:bg-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent/10 text-accent">
+                      <WandSparkles size={14} aria-hidden />
+                    </span>
+                    <span className="min-w-0">
+                      <strong className="block truncate text-[0.66rem] font-black text-fg">{t("studio.aiToolPopover.layerEdit", "그림 레이어 AI 지우기·채우기·넓히기")}</strong>
+                      <span className="block truncate text-[0.55rem] text-fg-3">{t("studio.aiToolPopover.layerEditHint", "선택한 그림에서 열어요 · 지우기는 기기에서 무제한")}</span>
+                    </span>
+                  </button>
                   <section
                     className="rounded-xl border border-line bg-card/55 p-2"
                     aria-label="AI 번역·검수 바로가기"

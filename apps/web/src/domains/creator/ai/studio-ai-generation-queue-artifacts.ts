@@ -31,6 +31,12 @@ export interface PersistedQueuePayload {
 
 export const MAX_STORED_AI_QUEUE_JOBS = 24;
 
+/** 그림 레이어의 AI 지우기·채우기·넓히기로 옮긴 작업. 자리표시 초안을 만들지 않는다(메타·라벨은 지난 기록 표시용으로 남긴다). */
+export const STUDIO_AI_QUEUE_MOVED_SKILLS: ReadonlySet<StudioAiSkillId> = new Set<StudioAiSkillId>(["image-fill", "image-expand"]);
+const MOVED_UNFINISHED_STATUSES: ReadonlySet<StudioAiJobStatus> = new Set<StudioAiJobStatus>([
+  "draft", "awaiting-confirmation", "queued", "running", "preview-ready", "approved",
+]);
+
 const VALID_STATUSES: ReadonlySet<StudioAiJobStatus> = new Set([
   "draft",
   "awaiting-confirmation",
@@ -265,6 +271,10 @@ export function parsePersistedQueuePayload(
   const rawJobs = Array.isArray(parsed.jobs) ? parsed.jobs.filter(isValidPersistedJob) : [];
   const recoveredAt = now();
   const jobs = rawJobs.slice(0, MAX_STORED_AI_QUEUE_JOBS).map((job) => {
+    // 옮긴 작업의 끝나지 않은 기록은 취소한다(승인하면 자리표시 그림이 원고에 들어가던 거짓 경로).
+    if (STUDIO_AI_QUEUE_MOVED_SKILLS.has(job.skill) && MOVED_UNFINISHED_STATUSES.has(job.status)) {
+      return transitionStudioAiJob(job, { type: "cancel", at: recoveredAt, reason: "moved-to-layer-edit" });
+    }
     if (job.status === "running") {
       return transitionStudioAiJob(job, {
         type: "fail",

@@ -64,6 +64,15 @@ describe("StudioAiToolPopoverBody webtoon AI production wiring", () => {
     expect(popover).toContain('t("studio.aiToolPopover.comicOcrOpened", "그림 속 글자 번역 화면을 열었어요.")');
   });
 
+  it("그림 레이어 AI 지우기·채우기·넓히기 진입 버튼은 인스펙터에 열기를 요청하고 결과를 알린다", () => {
+    expect(popover).toContain('import "./studio-free-image-layer-edit-i18n";');
+    expect(popover).toContain('data-studio-ai-layer-edit-launcher="true"');
+    expect(popover).toContain('requestStudioFreeLayerEdit("remove")');
+    expect(popover).toContain("studioFreeLayerEditRouteNoticeKey(routed.outcome)");
+    expect(popover).toContain('t("studio.aiToolPopover.layerEdit", "그림 레이어 AI 지우기·채우기·넓히기")');
+    expect(popover).toContain('t("studio.aiToolPopover.layerEditHint", "선택한 그림에서 열어요 · 지우기는 기기에서 무제한")');
+  });
+
   it("hands the complete approved episode into the editable scenario production flow", () => {
     expect(popover).toContain("createStudioAiComicComposerHandoff(plan)");
     expect(popover).toContain("requestStudioAiComicComposerOpen(handoff)");

@@ -217,6 +217,28 @@ describe("studio-ai-generation-queue-store (AC-001 9-state lifecycle)", () => {
     expect(cancelled.status).toBe("cancelled");
   });
 
+  it("영역 채우기·캔버스 확장은 자리표시 없이 실패하고, 저장돼 있던 미완료 작업은 불러올 때 취소한다", async () => {
+    const storage = createMemoryStorage();
+    const store = createStudioAiGenerationQueueStore({ documentId: "moved", storage });
+    await store.hydrate();
+    store.submitForConfirmation({ id: "fill-1", skill: "image-fill", prompt: "창밖 노을", privacy: "local" });
+    store.confirm("fill-1", true);
+    const ran = await store.executeQueuedJob("fill-1", { stepDelayMs: 0 });
+    expect(ran.status).toBe("failed");
+    expect(ran.error?.message).toContain("AI로 지우기·채우기·넓히기");
+    expect(store.getSnapshot().artifacts["fill-1"]).toBeUndefined();
+
+    store.submitForConfirmation({ id: "expand-1", skill: "image-expand", prompt: "아래로 넓히기", privacy: "local" });
+    store.submitForConfirmation({ id: "keep-1", skill: "line-cleanup", prompt: "선화 정리", privacy: "local" });
+    const reopened = createStudioAiGenerationQueueStore({ documentId: "moved", storage });
+    expect(await reopened.hydrate()).toBe(true);
+    const jobs = new Map(reopened.getSnapshot().jobs.map((job) => [job.id, job]));
+    expect(jobs.get("expand-1")?.status).toBe("cancelled");
+    expect(jobs.get("expand-1")?.audit.at(-1)?.detail).toBe("moved-to-layer-edit");
+    expect(jobs.get("fill-1")?.status).toBe("failed");
+    expect(jobs.get("keep-1")?.status).toBe("awaiting-confirmation");
+  });
+
   it("persists queue to local storage and recovers interrupted running jobs on reload", async () => {
     const storage = createMemoryStorage();
     const store1 = createStudioAiGenerationQueueStore({

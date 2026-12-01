@@ -10,8 +10,15 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { buttonClass } from "@/shared/components/ui/button-utils";
+import { useT } from "@/shared/lib/i18n";
 import { cn } from "@/shared/lib/utils";
 
+import {
+  requestStudioFreeLayerEdit,
+  studioFreeLayerEditRouteNoticeKey,
+  type StudioFreeLayerEditMode,
+} from "../ai/studio-free-image-layer-edit-request";
+import "../ai/studio-free-image-layer-edit-i18n";
 import { studioModeHandoffsFor, executeStudioModeHandoff } from "../studio-mode-handoff";
 import { studioProjectFormatProfile } from "../studio-project-format-catalog";
 import type { StudioWorkspaceMode } from "../studio-project-definition";
@@ -68,7 +75,6 @@ const AI_ACTION_TOOL: Readonly<Record<string, "배경" | "캐릭터" | "구도" 
   "bubble-layout": "대사",
   "rough-to-line": "캐릭터",
   "pose-reference": "캐릭터",
-  "inpaint-selection": "배경",
   colorize: "팔레트",
   "lighting-pass": "팔레트",
   "cover-layout": "구도",
@@ -82,10 +88,6 @@ const AI_ACTION_TOOL: Readonly<Record<string, "배경" | "캐릭터" | "구도" 
   "scene-to-shots": "구도",
   "camera-suggest": "구도",
   "shot-duration": "구도",
-  "object-remove": "배경",
-  "generative-fill": "배경",
-  "expand-image": "배경",
-  cleanup: "배경",
   "pose-from-text": "캐릭터",
   "composition-suggest": "구도",
   "lighting-preset": "팔레트",
@@ -99,6 +101,15 @@ const AI_ACTION_TOOL: Readonly<Record<string, "배경" | "캐릭터" | "구도" 
 };
 
 const EPISODE_AI_ACTIONS = new Set(["script-to-panels", "continuity-check"]);
+
+/** 그림 레이어의 AI 지우기·채우기·넓히기 대화 상자로 여는 액션(예전에는 배경 생성 탭을 열었다). */
+const LAYER_EDIT_ACTIONS: Readonly<Record<string, StudioFreeLayerEditMode>> = {
+  "object-remove": "remove",
+  cleanup: "remove",
+  "generative-fill": "fill",
+  "inpaint-selection": "fill",
+  "expand-image": "expand",
+};
 
 type StudioLocalizedLabel = Readonly<{ ko: string; en: string }>;
 
@@ -241,6 +252,7 @@ export function StudioModeExperienceBoundary({
 }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const t = useT();
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -373,6 +385,13 @@ export function StudioModeExperienceBoundary({
                     key={actionId}
                     type="button"
                     onClick={() => {
+                      const layerEditMode = LAYER_EDIT_ACTIONS[actionId];
+                      if (layerEditMode) {
+                        const routed = requestStudioFreeLayerEdit(layerEditMode);
+                        const [noticeKey, noticeKo] = studioFreeLayerEditRouteNoticeKey(routed.outcome);
+                        setNotice(t(noticeKey, { reason: routed.reason ?? "" }, noticeKo));
+                        return;
+                      }
                       const opened = clickStudioAiSurface(actionId);
                       setNotice(opened
                         ? (locale === "ko" ? "이 작업에 맞는 AI 도구를 열었어요." : "Opened the AI tool for this task.")
