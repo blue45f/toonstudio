@@ -209,6 +209,26 @@ export function resolveBodyMatrixTo21Sliders(
   return resolved;
 }
 
+/**
+ * 관절 리그에 실제로 반영되는 슬라이더(`toStudioVrmProportions` 가 읽는 9개). 비율 코어는 관절 이동과 말단 균등
+ * 스케일만 하므로, 나머지 12개(굵기·볼륨·어깨 기울기·허리선 높이)는 아직 메시를 바꾸지 못한다.
+ */
+export const WEBTOON_BODY_RIG_SLIDER_IDS: ReadonlySet<WebtoonBodySliderId> = new Set<WebtoonBodySliderId>([
+  "height",
+  "headBodyRatio",
+  "headScale",
+  "neckLength",
+  "shoulderWidth",
+  "torsoLength",
+  "legLength",
+  "armLength",
+  "handFootScale",
+]);
+
+/** 관절 리그에 반영되지 않는 슬라이더를 잠근 이유. 화면에 그대로 보인다. */
+export const WEBTOON_BODY_GIRTH_PENDING_REASON =
+  "굵기·볼륨·어깨 기울기·허리선 높이는 아직 메시에 반영되지 않아 잠가 두었어요. 관절 비율 슬라이더만 체형을 바꿔요.";
+
 /** 21체형 슬라이더 값을 기존 `StudioVrmProportions`(중립 1.0 기준) 계약으로 변환한다. */
 export function toStudioVrmProportions(values: WebtoonBody21Values): StudioVrmProportions {
   return sanitizeStudioVrmProportions({

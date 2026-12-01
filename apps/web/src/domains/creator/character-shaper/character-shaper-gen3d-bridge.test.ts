@@ -113,7 +113,7 @@ describe("character-shaper-gen3d-bridge — SHAPER REA × Tripo 3D V3 MCP 리얼
       0, 0, 0, 0,
     ]);
     const validRequest = {
-      version: 2 as const,
+      version: 3 as const,
       kind: "assemble" as const,
       requestId: 7,
       title: "shaper-psd",
@@ -125,6 +125,7 @@ describe("character-shaper-gen3d-bridge — SHAPER REA × Tripo 3D V3 MCP 리얼
         { id: "shadow" as const, width: 4, height: 1, rgba: new Uint8ClampedArray(rgba) },
         { id: "mask-hair" as const, width: 4, height: 1, rgba: new Uint8ClampedArray(rgba) },
         { id: "line-inner" as const, width: 4, height: 1, rgba: new Uint8ClampedArray(rgba) },
+        { id: "line-hair" as const, width: 4, height: 1, rgba: new Uint8ClampedArray(rgba) },
       ],
       skipped: [],
     };

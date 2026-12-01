@@ -483,7 +483,7 @@ export function applyOpticalRefractionReflectionBrush(options: OpticalBrushStrok
         if (options.material === "raindrop-glass") {
           const sDist = Math.hypot((x - shCx) / (r * 1.06), (y - shCy) / (r * 1.06));
           if (sDist < 1.0 && distSq >= 0.72) {
-            const contact = (1 - smoothstep(0.68, 1.0, sDist)) * 0.42 * dab.pressure;
+            const contact = (1 - smoothstep(0.68, 1.0, sDist)) * 0.42 * dab.pressure * opacity;
             if (contact > shadowField[idx]) shadowField[idx] = contact;
           }
         }

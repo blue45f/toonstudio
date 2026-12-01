@@ -38,6 +38,9 @@ import { cn } from "@/shared/lib/utils";
 const StudioBrushAdvancedCspSection = lazy(() =>
   import("./StudioBrushAdvancedCspSection").then((m) => ({ default: m.StudioBrushAdvancedCspSection })),
 );
+const StudioBrushInputColorSection = lazy(() =>
+  import("./StudioBrushInputColorSection").then((m) => ({ default: m.StudioBrushInputColorSection })),
+);
 
 interface StudioBrushDynamicsControlsProps {
   settings: NormalizedStudioBrushDynamicsSettings;
@@ -679,7 +682,8 @@ export function StudioBrushColorDynamicsControls({
     colorDynamics.hueJitter > 0 ||
     colorDynamics.saturationJitter > 0 ||
     colorDynamics.valueJitter > 0 ||
-    colorDynamics.foregroundBackgroundJitter > 0;
+    colorDynamics.foregroundBackgroundJitter > 0 ||
+    colorDynamics.inputColor !== undefined;
 
   return (
     <details
@@ -769,8 +773,9 @@ export function StudioBrushColorDynamicsControls({
           }
         />
       </div>
-      <div className="border-t border-line/70 p-2">
+      <div className="grid gap-2 border-t border-line/70 p-2">
         <Suspense fallback={null}>
+          <StudioBrushInputColorSection settings={settings} onSettingsChange={onSettingsChange} />
           <StudioBrushAdvancedCspSection
             value={settings.cspBrushExtensions}
             onChange={(cspBrushExtensions) => {

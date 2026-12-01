@@ -28,18 +28,30 @@ export interface PoseSolveOptions {
   zDamp?: number;
   /** 이 미만 가시성의 관절이 포함된 본은 생략. 기본 0.2(팔이 쉽게 제외되지 않게 낮춤). */
   minVisibility?: number;
+  /**
+   * 코·귀 랜드마크로 목·머리도 돌린다. 사진처럼 얼굴 추적이 따로 없는 경로에서 켠다. 웹캠은 FaceLandmarker 가
+   * 목·머리를 맡으므로 기본은 끈다.
+   */
+  head?: boolean;
 }
 
 export type BoneEulerMap = Record<string, readonly [number, number, number]>;
 
 /** MediaPipe Pose 랜드마크 인덱스(필요한 것만). */
 export const POSE_LM = {
+  nose: 0,
+  leftEar: 7,
+  rightEar: 8,
   leftShoulder: 11,
   rightShoulder: 12,
   leftElbow: 13,
   rightElbow: 14,
   leftWrist: 15,
   rightWrist: 16,
+  leftPinky: 17,
+  rightPinky: 18,
+  leftIndex: 19,
+  rightIndex: 20,
   leftHip: 23,
   rightHip: 24,
   leftKnee: 25,
@@ -58,6 +70,15 @@ const REST_FOOT = new THREE.Vector3(0, 0, 1); // 발끝 앞
 const TORSO_UP = new THREE.Vector3(0, 1, 0); // 곧게 선 척추 방향(+Y)
 // 토르소 기울임 감쇠(0~1) — 단일 카메라 노이즈/과장 억제.
 const TORSO_LEAN = 0.55;
+// 손목은 손등 쪽·손바닥 쪽으로 이 각도 넘게 꺾지 않는다(단일 카메라의 손바닥 방향 오차가 팔을 비틀지 않게).
+const HAND_MAX_ANGLE = (80 * Math.PI) / 180;
+// 손바닥을 뒤집는 비틀림(회내·회외)은 아래팔이 반을 맡는다. 손목 한 점에서 다 비틀면 손목이 꺾여 보인다.
+const FOREARM_TWIST_SHARE = 0.5;
+const FOREARM_TWIST_MAX = (60 * Math.PI) / 180;
+// 정면을 보는 얼굴에서 귀 중심 → 코 방향. 코끝이 귀보다 조금 아래·앞에 있어, 이 방향을 머리 회전 0 으로 둔다.
+const REST_NOSE_DIRECTION = new THREE.Vector3(0, -0.2, 1).normalize();
+// 머리를 돌린 각도를 목·머리에 나눠 싣는 비율(목 4 : 머리 6)과 단일 카메라 감쇠.
+const HEAD_FOLLOW = 0.85;
 
 const EULER_ORDER = "XYZ" as const;
 
@@ -73,6 +94,42 @@ function dir(from: THREE.Vector3, to: THREE.Vector3): THREE.Vector3 | null {
   const d = to.clone().sub(from);
   if (d.lengthSq() < 1e-8) return null;
   return d.normalize();
+}
+
+/**
+ * 주축 하나와 보조 방향으로 만든 직교 프레임의 회전. `primary` 가 그대로 기준 축이 되고 `hint` 는 그에 수직인
+ * 성분만 쓴다. 휴식 프레임(+X, +Y, +Z)과 같은 축이면 항등이다. 두 방향이 평행하면 null.
+ */
+function frameFromAxes(
+  primary: THREE.Vector3,
+  primaryAxis: "x" | "y",
+  hint: THREE.Vector3,
+): THREE.Quaternion | null {
+  const a = primary.clone().normalize();
+  const b = hint.clone().sub(a.clone().multiplyScalar(hint.dot(a)));
+  if (b.lengthSq() < 1e-8) return null;
+  b.normalize();
+  // primaryAxis "x": a = X, b = Y → Z = X × Y.  "y": a = Y, b = X → Z = X × Y.
+  const x = primaryAxis === "x" ? a : b;
+  const y = primaryAxis === "x" ? b : a;
+  const z = new THREE.Vector3().crossVectors(x, y);
+  return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+}
+
+/** `q` 에서 `axis` 둘레의 비틀림 성분(swing-twist 분해의 twist). 반 바퀴 swing 처럼 정의되지 않으면 항등. */
+function twistAbout(q: THREE.Quaternion, axis: THREE.Vector3): THREE.Quaternion {
+  const projected = axis.clone().multiplyScalar(q.x * axis.x + q.y * axis.y + q.z * axis.z);
+  const twist = new THREE.Quaternion(projected.x, projected.y, projected.z, q.w);
+  if (twist.lengthSq() < 1e-12) return new THREE.Quaternion();
+  return twist.normalize();
+}
+
+/** 각도가 `max` 를 넘으면 같은 축으로 `max` 까지만 돌린다. */
+function clampAngle(q: THREE.Quaternion, max: number): THREE.Quaternion {
+  const w = Math.min(1, Math.abs(q.w));
+  const angle = 2 * Math.acos(w);
+  if (angle <= max) return q;
+  return new THREE.Quaternion().slerp(q, max / angle);
 }
 
 function quatToEuler(q: THREE.Quaternion): readonly [number, number, number] {
@@ -92,18 +149,18 @@ function solveTwoBone(
   tip: THREE.Vector3,
   rest: THREE.Vector3,
   parentWorld?: THREE.Quaternion
-): { parent: THREE.Quaternion; child: THREE.Quaternion } | null {
+): { parent: THREE.Quaternion; child: THREE.Quaternion; childWorld: THREE.Quaternion } | null {
   const upperDir = dir(root, mid);
   const lowerDir = dir(mid, tip);
   if (!upperDir || !lowerDir) return null;
-  const qParentWorld = new THREE.Quaternion().setFromUnitVectors(rest, upperDir);
-  const qChildWorld = new THREE.Quaternion().setFromUnitVectors(rest, lowerDir);
-  const qChildLocal = qParentWorld.clone().invert().multiply(qChildWorld);
-  // 부모(상완)를 토르소 프레임 상대로: parentWorld⁻¹ · qParentWorld.
-  const parentLocal = parentWorld
-    ? parentWorld.clone().invert().multiply(qParentWorld)
-    : qParentWorld;
-  return { parent: parentLocal, child: qChildLocal };
+  // 각 마디의 최소 회전은 부모 프레임 안에서 잡는다. 몸 전체가 돌면 팔다리도 같이 돌아(무릎이 몸과 같은 쪽을 본다)
+  // 부모 상대 회전은 그대로다. 월드에서 잡으면 몸을 돌린 만큼 팔다리가 거꾸로 비틀린다.
+  const frame = parentWorld ?? new THREE.Quaternion();
+  const parentLocal = new THREE.Quaternion().setFromUnitVectors(rest, upperDir.clone().applyQuaternion(frame.clone().invert()));
+  const qParentWorld = frame.clone().multiply(parentLocal);
+  const qChildLocal = new THREE.Quaternion().setFromUnitVectors(rest, lowerDir.clone().applyQuaternion(qParentWorld.clone().invert()));
+  const qChildWorld = qParentWorld.clone().multiply(qChildLocal);
+  return { parent: parentLocal, child: qChildLocal, childWorld: qChildWorld };
 }
 
 /** 단일 본(발 등) 월드 방향 회전. */
@@ -138,43 +195,94 @@ export function solvePoseToVrmBones(
   const vec = (i: number) => toVrmVec(worldLandmarks[i], 1, zDamp);
   const visOk = (...idx: number[]) =>
     idx.every((i) => (worldLandmarks[i]?.visibility ?? 1) >= minVisibility);
+  // 손가락 뿌리가 손목과 겹치면(검출 실패로 원점에 몰린 값 등) 손바닥 방향을 정할 수 없다.
+  const visibleBeyond = (from: number, ...to: number[]) =>
+    to.every((i) => vec(i).distanceToSquared(vec(from)) > 1e-6);
 
-  // ── 토르소(척추/가슴) 기울임 ──────────────────────────────────
-  // 어깨중심→골반중심 방향으로 상체를 기울인다. 팔은 이 토르소 프레임 상대로 계산한다.
+  // ── 골반(hips) ───────────────────────────────────────────────
+  // 좌우 골반을 잇는 선이 골반의 좌우 축이다. 몸을 돌리면(yaw) 그 선이 돌고, 한쪽 골반이 올라가면(roll) 기운다.
+  // 앞뒤 기울기는 랜드마크로 따로 보이지 않으므로 상체에 맡긴다. 다리와 상체는 이 골반 프레임 상대로 푼다.
+  let hipsWorld = new THREE.Quaternion();
+  if (visOk(POSE_LM.leftHip, POSE_LM.rightHip)) {
+    const hipAxis = dir(vec(POSE_LM.rightHip), vec(POSE_LM.leftHip));
+    const hips = hipAxis ? frameFromAxes(hipAxis, "x", TORSO_UP) : null;
+    if (hips) {
+      hipsWorld = hips;
+      out.hips = quatToEuler(hips);
+    }
+  }
+
+  // ── 토르소(척추/가슴) 기울임·비틀림 ─────────────────────────────
+  // 골반중심 → 어깨중심이 상체의 위 방향이고, 어깨선은 그 축 둘레의 비틀림만 정한다. 골반 상대 회전을 감쇠해
+  // 척추 6 : 가슴 4 로 나눈다(같은 축이라 둘을 합치면 정확히 감쇠한 회전이다). 팔은 이 가슴 프레임 상대로 푼다.
   let torsoWorld: THREE.Quaternion | undefined;
   if (visOk(POSE_LM.leftShoulder, POSE_LM.rightShoulder, POSE_LM.leftHip, POSE_LM.rightHip)) {
     const shoulderC = vec(POSE_LM.leftShoulder).add(vec(POSE_LM.rightShoulder)).multiplyScalar(0.5);
     const hipC = vec(POSE_LM.leftHip).add(vec(POSE_LM.rightHip)).multiplyScalar(0.5);
-    const spineDir = shoulderC.sub(hipC);
-    if (spineDir.lengthSq() > 1e-6) {
-      spineDir.normalize();
-      // 감쇠: 항등 → 전체 기울임 사이 슬러프.
-      torsoWorld = new THREE.Quaternion().slerp(
-        new THREE.Quaternion().setFromUnitVectors(TORSO_UP, spineDir),
-        TORSO_LEAN
-      );
-      const e = new THREE.Euler().setFromQuaternion(torsoWorld, EULER_ORDER);
-      out.spine = [e.x * 0.6, e.y * 0.6, e.z * 0.6];
-      out.chest = [e.x * 0.4, e.y * 0.4, e.z * 0.4];
+    const spineDir = dir(hipC, shoulderC);
+    if (spineDir) {
+      const shoulderAxis = dir(vec(POSE_LM.rightShoulder), vec(POSE_LM.leftShoulder));
+      const chestFull = (shoulderAxis ? frameFromAxes(spineDir, "y", shoulderAxis) : null)
+        ?? new THREE.Quaternion().setFromUnitVectors(TORSO_UP, spineDir);
+      const relative = hipsWorld.clone().invert().multiply(chestFull);
+      const damped = new THREE.Quaternion().slerp(relative, TORSO_LEAN);
+      torsoWorld = hipsWorld.clone().multiply(damped);
+      out.spine = quatToEuler(new THREE.Quaternion().slerp(damped, 0.6));
+      out.chest = quatToEuler(new THREE.Quaternion().slerp(damped, 0.4));
+    }
+  }
+  const upperBodyWorld = torsoWorld ?? hipsWorld;
+
+  // ── 목·머리(선택) ─────────────────────────────────────────────
+  // 좌우 귀를 잇는 선이 머리의 좌우 축이고, 귀 중심 → 코가 앞 방향이다. 가슴 상대 회전을 목 4 : 머리 6 으로 나눈다.
+  if (options.head && visOk(POSE_LM.nose, POSE_LM.leftEar, POSE_LM.rightEar)) {
+    const earAxis = dir(vec(POSE_LM.rightEar), vec(POSE_LM.leftEar));
+    const earMid = vec(POSE_LM.leftEar).add(vec(POSE_LM.rightEar)).multiplyScalar(0.5);
+    const facing = dir(earMid, vec(POSE_LM.nose));
+    const observed = earAxis && facing ? frameFromAxes(earAxis, "x", new THREE.Vector3().crossVectors(facing, earAxis)) : null;
+    const rest = frameFromAxes(new THREE.Vector3(1, 0, 0), "x", new THREE.Vector3().crossVectors(REST_NOSE_DIRECTION, new THREE.Vector3(1, 0, 0)));
+    if (observed && rest) {
+      const headWorld = observed.multiply(rest.invert());
+      const relative = upperBodyWorld.clone().invert().multiply(headWorld);
+      const damped = new THREE.Quaternion().slerp(relative, HEAD_FOLLOW);
+      out.neck = quatToEuler(new THREE.Quaternion().slerp(damped, 0.4));
+      out.head = quatToEuler(new THREE.Quaternion().slerp(damped, 0.6));
     }
   }
 
-  // ── 팔(상완/하완) — 토르소 프레임 상대 ────────────────────────
+  // ── 팔(상완/하완) — 가슴 프레임 상대, 손목 ─────────────────────
+  // 손목은 손목 → (검지·새끼 뿌리 중점)이 손가락 방향, 새끼 → 검지가 손바닥 폭 방향이다. 휴식(T 포즈)에서는
+  // 손가락이 팔 방향(±X), 검지가 앞(+Z)이다. 하완 상대 회전을 가동 범위로 묶는다.
   const arm = (
     side: "left" | "right",
     sIdx: number,
     eIdx: number,
     wIdx: number,
+    pinkyIdx: number,
+    indexIdx: number,
     rest: THREE.Vector3
   ) => {
     if (!visOk(sIdx, eIdx, wIdx)) return;
-    const r = solveTwoBone(vec(sIdx), vec(eIdx), vec(wIdx), rest, torsoWorld);
+    const r = solveTwoBone(vec(sIdx), vec(eIdx), vec(wIdx), rest, upperBodyWorld);
     if (!r) return;
     out[`${sideName(side)}UpperArm`] = quatToEuler(r.parent);
     out[`${sideName(side)}LowerArm`] = quatToEuler(r.child);
+    if (!visOk(pinkyIdx, indexIdx) || !visibleBeyond(wIdx, pinkyIdx, indexIdx)) return;
+    const knuckles = vec(pinkyIdx).add(vec(indexIdx)).multiplyScalar(0.5);
+    const fingers = dir(vec(wIdx), knuckles);
+    const across = dir(vec(pinkyIdx), vec(indexIdx));
+    const observed = fingers && across ? frameFromAxes(fingers, "x", new THREE.Vector3().crossVectors(across, fingers)) : null;
+    const restFrame = frameFromAxes(rest, "x", new THREE.Vector3().crossVectors(new THREE.Vector3(0, 0, 1), rest));
+    if (!observed || !restFrame) return;
+    const handWorld = observed.multiply(restFrame.invert());
+    const handFull = r.childWorld.clone().invert().multiply(handWorld);
+    const forearmTwist = clampAngle(
+      new THREE.Quaternion().slerp(twistAbout(handFull, rest), FOREARM_TWIST_SHARE), FOREARM_TWIST_MAX);
+    out[`${sideName(side)}LowerArm`] = quatToEuler(r.child.clone().multiply(forearmTwist));
+    out[`${sideName(side)}Hand`] = quatToEuler(clampAngle(forearmTwist.clone().invert().multiply(handFull), HAND_MAX_ANGLE));
   };
-  arm("left", POSE_LM.leftShoulder, POSE_LM.leftElbow, POSE_LM.leftWrist, REST_ARM_LEFT);
-  arm("right", POSE_LM.rightShoulder, POSE_LM.rightElbow, POSE_LM.rightWrist, REST_ARM_RIGHT);
+  arm("left", POSE_LM.leftShoulder, POSE_LM.leftElbow, POSE_LM.leftWrist, POSE_LM.leftPinky, POSE_LM.leftIndex, REST_ARM_LEFT);
+  arm("right", POSE_LM.rightShoulder, POSE_LM.rightElbow, POSE_LM.rightWrist, POSE_LM.rightPinky, POSE_LM.rightIndex, REST_ARM_RIGHT);
 
   // ── 다리(대퇴/하퇴/발) ────────────────────────────────────────
   const leg = (
@@ -185,18 +293,14 @@ export function solvePoseToVrmBones(
     heelIdx: number
   ) => {
     if (!visOk(hIdx, kIdx, aIdx)) return;
-    const r = solveTwoBone(vec(hIdx), vec(kIdx), vec(aIdx), REST_LEG);
+    const r = solveTwoBone(vec(hIdx), vec(kIdx), vec(aIdx), REST_LEG, hipsWorld);
     if (!r) return;
     out[`${sideName(side)}UpperLeg`] = quatToEuler(r.parent);
     out[`${sideName(side)}LowerLeg`] = quatToEuler(r.child);
     // 발: 부모(하퇴)의 월드 회전을 제거한 부모상대 회전.
     if (visOk(heelIdx)) {
-      const shinDir = dir(vec(kIdx), vec(aIdx));
-      if (shinDir) {
-        const qShinWorld = new THREE.Quaternion().setFromUnitVectors(REST_LEG, shinDir);
-        const foot = solveOneBone(vec(aIdx), vec(heelIdx), qShinWorld, REST_FOOT);
-        if (foot) out[`${sideName(side)}Foot`] = quatToEuler(foot);
-      }
+      const foot = solveOneBone(vec(aIdx), vec(heelIdx), r.childWorld, REST_FOOT);
+      if (foot) out[`${sideName(side)}Foot`] = quatToEuler(foot);
     }
   };
   leg("left", POSE_LM.leftHip, POSE_LM.leftKnee, POSE_LM.leftAnkle, POSE_LM.leftHeel);

@@ -45,7 +45,7 @@ import {
 import {
   isStudioCspBrushExtensionsIdentity,
   normalizeStudioCspBrushExtensions,
-  studioCspDabColorFields,
+  studioDabColorFields,
 } from "./studio-brush-stroke-color-dynamics";
 import {
   planStudioPatternRibbonQuads,
@@ -689,20 +689,24 @@ function planStudioDynamicBrushFromInput(
         finalDabs = finalDabs.map((dab) => ({ ...dab, patternMotifId }));
       }
     }
+  }
 
-    // Colour-free CSP fields only; the renderer mixes the real stroke and second colours.
-    const strokeColor = cspExt.strokeColorAndScale;
-    if (strokeColor.perStrokeColorJitter || (strokeColor.subColorMixSource !== "off" && strokeColor.subColorMaxMix > 0)) {
-      finalDabs = finalDabs.map((dab) => ({
-        ...dab,
-        ...studioCspDabColorFields(settings, {
-          pressure: sampleNumberAtProgress(input.pressures, dab.progress, settings.fallbackPressure, 0, 1),
-          speed: sampleNumberAtProgress(input.speeds, dab.progress, 0, 0, MAX_POINTER_SPEED),
-          tiltX: sampleNumberAtProgress(input.tiltXs, dab.progress, 0, -90, 90),
-          tiltY: sampleNumberAtProgress(input.tiltYs, dab.progress, 0, -90, 90),
-        }),
-      }));
-    }
+  // Colour-free fields only (CSP, Procreate pen input); the renderer mixes the real stroke and second colours.
+  const strokeColor = cspExt?.strokeColorAndScale;
+  if (
+    settings.colorDynamics.inputColor
+    || (strokeColor && (strokeColor.perStrokeColorJitter || (strokeColor.subColorMixSource !== "off" && strokeColor.subColorMaxMix > 0)))
+  ) {
+    finalDabs = finalDabs.map((dab) => ({
+      ...dab,
+      ...studioDabColorFields(settings, {
+        pressure: sampleNumberAtProgress(input.pressures, dab.progress, settings.fallbackPressure, 0, 1),
+        speed: sampleNumberAtProgress(input.speeds, dab.progress, 0, 0, MAX_POINTER_SPEED),
+        tiltX: sampleNumberAtProgress(input.tiltXs, dab.progress, 0, -90, 90),
+        tiltY: sampleNumberAtProgress(input.tiltYs, dab.progress, 0, -90, 90),
+        twist: sampleTwistAtProgress(input.twists, dab.progress),
+      }),
+    }));
   }
 
   // Wave V2-W2 실서비스 자연매체 승격 패스 (옵션 활성 시 기존 레거시 스냅샷 바이트 동일성 100% 보존)

@@ -211,6 +211,7 @@ export function buildCharacterSemanticPsd(
   const lineOuter = byId.get("line-outer");
   const lineInner = byId.get("line-inner");
   const lineInk = byId.get("line-ink");
+  const lineHair = byId.get("line-hair");
   // The flat pass is captured without line draws, so its alpha is the clean silhouette the colour
   // layers own; the outer contour lies outside it on its own layer. Where the contour shares an
   // anti-aliased edge pixel with the body, the colour is trapped under it so the stack still
@@ -223,9 +224,12 @@ export function buildCharacterSemanticPsd(
   const highlight = byId.get("highlight");
   const hairIndex = semanticMasks.findIndex((mask) => mask.id === "mask-hair");
   const ownedHair = coverage?.parts[hairIndex];
-  // Only an inner line over fully covered colour moves into the hair group. At a translucent edge
-  // the hair group's silhouette mask would clip the line a second time, so it stays in the line art.
-  const hairLines = lineInner && flat && !extracted ? linesOverOpaqueColour(lineInner.rgba, flat.rgba) : undefined;
+  // Only an inner line the hair itself drew moves into the hair group — a jaw or an arm contour that
+  // crosses the back hair stays in the line art — and only where the hair covers the whole pixel:
+  // a stroke that runs along the hair's edge over another part stays whole in the line art, and at a
+  // translucent edge the hair group's silhouette mask would clip the line a second time.
+  const hairLines = lineInner && lineHair && flat && hairIndex >= 0 && !extracted
+    ? linesDrawnByHair(lineInner.rgba, lineHair.rgba, flat.rgba, semanticMasks[hairIndex]!.rgba) : undefined;
   const requestedHair = options.createHairLayer && flat && ownedHair
     ? separateCharacterPsdHair({ flat: flat.rgba, ownedHair, shadow: shadow?.rgba, highlight: highlight?.rgba,
       line: hairLines }) : null;
@@ -237,10 +241,18 @@ export function buildCharacterSemanticPsd(
     for (const part of coverage.parts) clearCharacterPsdHairPixels(part, hair.ownership);
     if (coverage.remainder) clearCharacterPsdHairPixels(coverage.remainder, hair.ownership);
   }
-  const flatChildren = semanticMasks.flatMap((mask, index) => hair && mask.id === "mask-hair" ? [] : [rasterLayer(
-    CHARACTER_SEMANTIC_MASK_LABELS[mask.id], width, height, coverage ? coverage.parts[index] : mask.rgba,
-  )]);
-  if (coverage?.remainder) {
+  const flatChildren = semanticMasks.flatMap((mask, index) => {
+    if (hair && mask.id === "mask-hair") return [];
+    const pixels = coverage ? coverage.parts[index]! : mask.rgba;
+    // Every pixel of the part may lie on the hair's edge, which the hair group owns (a face peeking
+    // past the hair from behind): an empty layer would only clutter the PSD.
+    if (hair && isEmptyPass(pixels)) {
+      note(mask.id, `${CHARACTER_SEMANTIC_MASK_LABELS[mask.id]} 영역이 모두 머리카락 경계에 있어 머리카락 그룹에 들어갔어요.`);
+      return [];
+    }
+    return [rasterLayer(CHARACTER_SEMANTIC_MASK_LABELS[mask.id], width, height, pixels)];
+  });
+  if (coverage?.remainder && !isEmptyPass(coverage.remainder)) {
     flatChildren.push(rasterLayer(semanticMasks.length > 0 ? "미분류 영역" : CHARACTER_PSD_CHILD_NAMES.flatsWhole,
       width, height, coverage.remainder));
     note("flat", semanticMasks.length > 0
@@ -349,11 +361,22 @@ export function buildCharacterSemanticPsd(
   };
 }
 
-/** The line's pixels over fully covered colour; translucent and empty pixels are left out. */
-function linesOverOpaqueColour(line: Uint8ClampedArray, flat: Uint8ClampedArray): Uint8ClampedArray {
+/**
+ * The inner line's pixels the hair drew — its own outline covers at least half of the line there —
+ * over fully covered colour. Every other pixel is left out.
+ */
+function linesDrawnByHair(
+  line: Uint8ClampedArray,
+  hairLine: Uint8ClampedArray,
+  flat: Uint8ClampedArray,
+  hairMask: Uint8ClampedArray,
+): Uint8ClampedArray {
   const result = new Uint8ClampedArray(line.length);
   for (let i = 0; i < line.length; i += 4) {
-    if (flat[i + 3] === 255) result.set(line.subarray(i, i + 4), i);
+    // The raw hair mask, not the partitioned part: the partition gives the hair the whole pixel for any share.
+    if (flat[i + 3] === 255 && hairMask[i + 3] >= 253 && line[i + 3] > 0 && 2 * hairLine[i + 3] >= line[i + 3]) {
+      result.set(line.subarray(i, i + 4), i);
+    }
   }
   return result;
 }

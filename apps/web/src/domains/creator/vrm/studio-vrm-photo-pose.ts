@@ -627,6 +627,8 @@ export function createStudioVrmPhotoPoseInferenceResult(
   const bones = solvePoseToVrmBones(worldLandmarks, {
     mirror: options.mirror ?? false,
     minVisibility: minimumVisibility,
+    // 사진에는 얼굴 추적이 따로 없으므로 코·귀로 목과 머리도 돌린다(웹캠은 FaceLandmarker 가 맡는다).
+    head: true,
   });
   return {
     version: STUDIO_VRM_PHOTO_POSE_PROTOCOL_VERSION,

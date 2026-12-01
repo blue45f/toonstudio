@@ -662,7 +662,7 @@ export function applyCleanPlatePatchToPanel(panel: RgbaPanelBuffer, patch: Clean
 
 /** `CleanPlatePatch`의 원본 한국어 백업 슬라이스로 비트 단위 무손실 원복한다. */
 export function restoreOriginalSfxFromCleanPlatePatch(cleanPlatePanel: RgbaPanelBuffer, patch: CleanPlatePatch): RgbaPanelBuffer {
-  return blitPatchRgba(cleanPlatePanel, patch, patch.originalSfxBackupRgba, false);
+  return blitPatchRgba(cleanPlatePanel, patch, patch.originalSfxBackupRgba, true);
 }
 
 /** 두 RGBA 패널 간 오차(MAE, RMSE, PSNR, 불일치 픽셀 수)를 측정한다. */

@@ -94,6 +94,7 @@ const PASS_LABELS: Readonly<Record<CharacterSemanticPassId, string>> = Object.fr
   "line-outer": "외곽선",
   "line-inner": "내부선",
   "line-ink": "3D 펜선",
+  "line-hair": "머리 선 고르기",
   "surface-paint": "표면 채색",
   "mask-face": "얼굴",
   "mask-eyes": "눈",
@@ -113,6 +114,7 @@ const PSD_PASS_ORDER: readonly CharacterSemanticPassId[] = Object.freeze([
   "line-outer",
   "line-inner",
   "line-ink",
+  "line-hair",
   "surface-paint",
   "mask-face",
   "mask-eyes",
@@ -166,6 +168,7 @@ function psdPassPlan(
   pass: CharacterSemanticPassId,
   report: CharacterCompatibilityReport,
   hasSurfacePaint: boolean | undefined,
+  createHairLayer: boolean | undefined,
 ): CharacterExportPassPlan {
   const ready = report.grade !== "viewer";
   if (pass === "beauty") {
@@ -180,6 +183,12 @@ function psdPassPlan(
     }
     if (hasSurfacePaint === true) return plan(pass, "planned", "현재 표면 채색 레이어를 저장합니다.");
     return plan(pass, "conditional", "표면 채색 픽셀이 있을 때만 레이어를 만듭니다.");
+  }
+  if (pass === "line-hair") {
+    if (createHairLayer === false) return plan(pass, "skipped", "머리카락 그룹 분리를 끄면 머리 선을 따로 그리지 않습니다.");
+    return ready
+      ? plan(pass, "conditional", "머리카락 그룹을 나눌 때 머리카락의 툰 외곽선만 따로 그려, 머리카락이 그린 선만 그 그룹으로 옮깁니다.")
+      : plan(pass, "skipped", "캐릭터 렌더가 아직 준비되지 않았습니다.");
   }
   if (pass === "line-ink") {
     return ready
@@ -224,7 +233,7 @@ export function createCharacterExportPreflight(
           ? plan("beauty", "skipped", "캐릭터 렌더가 아직 준비되지 않았습니다.")
           : plan("beauty", "planned", "현재 카메라의 캐릭터 이미지를 저장합니다."),
       ])
-    : Object.freeze(PSD_PASS_ORDER.map((passId) => psdPassPlan(passId, compatibility, input.hasSurfacePaint)));
+    : Object.freeze(PSD_PASS_ORDER.map((passId) => psdPassPlan(passId, compatibility, input.hasSurfacePaint, input.createHairLayer)));
   const plannedCount = passes.filter((item) => item.status === "planned").length;
   const conditionalCount = passes.filter((item) => item.status === "conditional").length;
   const skippedCount = passes.length - plannedCount - conditionalCount;
@@ -263,7 +272,7 @@ export function createCharacterExportPreflight(
   if (input.format === "psd" && input.createHairLayer !== false) {
     warnings.push({ code: "hair-split-conditional", message: hairPass?.status === "skipped"
       ? `헤어 분리 생략: ${hairPass.reason}`
-      : "실제 밑색과 보이는 머리카락이 있을 때만 머리카락 그룹(선 · 음영 · 밑색)을 나눕니다. 머리 위 안쪽 선은 그 그룹으로 옮겨 겹치지 않습니다." });
+      : "실제 밑색과 보이는 머리카락이 있을 때만 머리카락 그룹(선 · 음영 · 밑색)을 나눕니다. 머리카락의 툰 외곽선이 그린 안쪽 선만 그 그룹으로 옮기고, 툰 외곽선이 없는 머리카락이면 선을 옮기지 않습니다." });
   }
 
   return Object.freeze({

@@ -217,6 +217,45 @@ describe("wasm64-wave76-webtoon-print-recomposition", () => {
       expect(spreadPage?.placedPanels[0].focalSubjectClippedCount).toBe(0);
     });
 
+    it("양면 스플래시 뒤의 일반 컷은 스프레드가 차지한 2쪽을 건너뛴 페이지 번호를 받는다", () => {
+      const panels: readonly VerticalWebtoonPanelSpec[] = [
+        {
+          id: "cut-01", widthPx: 2000, heightPx: 2400, importanceWeight: 1.0, verticalWhitespaceBeforePx: 0,
+          focalSubjectBox: { x: 500, y: 800, width: 960, height: 860 },
+          speechBalloonSafeBoxes: [{ x: 280, y: 290, width: 720, height: 380 }],
+        },
+        {
+          id: "spread-01", widthPx: 4600, heightPx: 3200, importanceWeight: 2.0, isSplashSpread: true,
+          verticalWhitespaceBeforePx: 0,
+          focalSubjectBox: { x: 1400, y: 800, width: 1800, height: 1500 },
+          speechBalloonSafeBoxes: [{ x: 600, y: 420, width: 900, height: 360 }],
+        },
+        {
+          id: "cut-03", widthPx: 2000, heightPx: 2400, importanceWeight: 1.0, verticalWhitespaceBeforePx: 0,
+          focalSubjectBox: { x: 500, y: 800, width: 960, height: 860 },
+          speechBalloonSafeBoxes: [{ x: 280, y: 290, width: 720, height: 380 }],
+        },
+      ];
+      const result = recomposeVerticalWebtoonToPages(panels, { formatId: "kr-b5-tankobon" });
+
+      expect(result.pages).toHaveLength(3);
+      // 일반 컷 1쪽, 양면 스프레드 2–3쪽, 다음 일반 컷 4쪽.
+      expect(result.pages.map((p) => p.pageNumber)).toEqual([1, 2, 4]);
+
+      const spreadPage = result.pages[1];
+      expect(spreadPage.isDualPageSpread).toBe(true);
+      expect(spreadPage.placedPanels[0].panelId).toBe("spread-01");
+      expect(spreadPage.trimBoxMm.widthMm).toBe(364);
+
+      // 4쪽은 LTR 짝수 페이지이므로 verso·오른쪽 제본(바깥 여백 12mm)이어야 한다.
+      // 스프레드를 1쪽으로만 셈하면 3쪽 recto·왼쪽 제본으로 뒤집힌다.
+      const followingPage = result.pages[2];
+      expect(followingPage.placedPanels[0].panelId).toBe("cut-03");
+      expect([followingPage.pageSide, followingPage.spineEdge, followingPage.liveSafeBoxMm.xMm]).toEqual([
+        "verso", "right", 12,
+      ]);
+    });
+
     it("홀수/짝수(recto/verso) 안쪽 제본 여백이 LTR·RTL에서 대칭적으로 안전 영역을 이동시킨다", () => {
       const b5 = PUBLICATION_FORMAT_SPECS["kr-b5-tankobon"];
       const ltrOdd = computePageBoxGeometry(b5, 1, "ltr");

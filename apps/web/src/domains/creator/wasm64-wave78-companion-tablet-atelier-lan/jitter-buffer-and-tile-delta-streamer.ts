@@ -646,6 +646,12 @@ export function applyCompanionTileDeltaFrame(
       continue;
     }
     if (delta.encodingMode === "rle-raw") {
+      const existing = tabletTiles.get(delta.tileKey);
+      if (existing && existing.revision >= delta.revision) {
+        rejectedTileKeys.push(delta.tileKey);
+        rejectionReasons.push(`${delta.tileKey}: 이전 리비전 타일 무시`);
+        continue;
+      }
       tabletTiles.set(delta.tileKey, { revision: delta.revision, rgba: decoded });
       appliedTileKeys.push(delta.tileKey);
       continue;
