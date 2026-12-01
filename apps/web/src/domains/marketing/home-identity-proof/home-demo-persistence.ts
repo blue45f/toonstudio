@@ -1,13 +1,19 @@
 /**
- * 홈(/) "몇 획 그리고 새로고침해 보세요" 데모용 IndexedDB Fail-Closed 로컬 저장 유틸리티.
+ * 홈(/) "몇 획 그리고 새로고침해 보세요" 데모용 IndexedDB 로컬 저장 유틸리티.
  * - 동기 Web Storage 대신 IndexedDB만 사용한다.
- * - 시크릿 모드·스토리지 차단 환경에서는 예외를 던지지 않고 supported: false를 반환한다.
+ * - 시크릿 창 등 일부 브라우저는 임시 IndexedDB를 제공해 창을 닫으면 지워질 수 있으므로,
+ *   UI 카피에서 해당 한계를 함께 안내하고 스토리지 차단·오류 시 fail-closed로 false를 반환한다.
  */
 
 export const HOME_DEMO_DB_NAME = "toonstudio-home-demo-v1";
 export const HOME_DEMO_STORE_NAME = "sketch";
 export const HOME_DEMO_RECORD_KEY = "panel-pad-v1";
 const HOME_DEMO_PROBE_KEY = "__persistence_probe__";
+
+export const MAX_DEMO_STROKES = 200;
+export const MAX_POINTS_PER_STROKE = 2000;
+const ESTIMATE_TIMEOUT_MS = 800;
+const OPEN_TIMEOUT_MS = 1500;
 
 export interface SketchPoint {
   readonly x: number;
@@ -41,7 +47,7 @@ function openHomeDemoDatabase(factory: IDBFactory): Promise<IDBDatabase> {
       if (settled) return;
       settled = true;
       reject(new Error("IndexedDB open timed out"));
-    }, 1500);
+    }, OPEN_TIMEOUT_MS);
 
     const finish = (callback: () => void) => {
       if (settled) return;
@@ -58,7 +64,17 @@ function openHomeDemoDatabase(factory: IDBFactory): Promise<IDBDatabase> {
           db.createObjectStore(HOME_DEMO_STORE_NAME);
         }
       };
-      request.onsuccess = () => finish(() => resolve(request.result));
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => {
+          db.close();
+        };
+        if (settled) {
+          db.close();
+          return;
+        }
+        finish(() => resolve(db));
+      };
       request.onerror = () => finish(() => reject(request.error ?? new Error("IndexedDB open failed")));
       request.onblocked = () => finish(() => reject(new Error("IndexedDB blocked")));
     } catch (error) {
@@ -90,29 +106,45 @@ function runStoreRequest<T>(
   });
 }
 
-/** quota 상태와 IndexedDB 실제 쓰기/읽기/삭제 왕복으로 로컬 유지 가능 여부를 fail-closed 검사한다. */
+async function readStorageEstimateWithTimeout(): Promise<StorageEstimate | null> {
+  const estimateFn = typeof navigator !== "undefined" ? navigator.storage?.estimate : undefined;
+  if (typeof estimateFn !== "function") return null;
+
+  let timer: ReturnType<typeof globalThis.setTimeout> | undefined;
+  try {
+    const timeoutPromise = new Promise<never>((_resolve, reject) => {
+      timer = globalThis.setTimeout(() => reject(new Error("storage.estimate timed out")), ESTIMATE_TIMEOUT_MS);
+    });
+    return await Promise.race([estimateFn.call(navigator.storage), timeoutPromise]);
+  } finally {
+    if (timer !== undefined) globalThis.clearTimeout(timer);
+  }
+}
+
+/**
+ * quota 상태(타임아웃 보호)와 호출별 고유 키의 IndexedDB 쓰기·읽기·삭제 왕복으로
+ * 현재 브라우저 탭에서 로컬 저장이 가능한지 검사한다.
+ */
 export async function probeHomeDemoPersistence(): Promise<HomeDemoPersistenceProbeResult> {
   const factory = getIndexedDbFactory();
   if (!factory) return { supported: false, reason: "no-indexeddb" };
 
   try {
-    const estimateFn = typeof navigator !== "undefined" ? navigator.storage?.estimate : undefined;
-    if (typeof estimateFn === "function") {
-      const estimate = await estimateFn.call(navigator.storage);
-      if (typeof estimate.quota === "number" && estimate.quota <= 0) {
-        return { supported: false, reason: "restricted-quota" };
-      }
+    const estimate = await readStorageEstimateWithTimeout();
+    if (estimate && typeof estimate.quota === "number" && estimate.quota <= 0) {
+      return { supported: false, reason: "restricted-quota" };
     }
   } catch {
     return { supported: false, reason: "restricted-quota" };
   }
 
+  const probeKey = `${HOME_DEMO_PROBE_KEY}:${Date.now()}-${Math.random().toString(36).slice(2)}`;
   let db: IDBDatabase | null = null;
   try {
     db = await openHomeDemoDatabase(factory);
-    await runStoreRequest(db, "readwrite", (store) => store.put("ok", HOME_DEMO_PROBE_KEY));
-    const readBack = await runStoreRequest(db, "readonly", (store) => store.get(HOME_DEMO_PROBE_KEY));
-    await runStoreRequest(db, "readwrite", (store) => store.delete(HOME_DEMO_PROBE_KEY));
+    await runStoreRequest(db, "readwrite", (store) => store.put("ok", probeKey));
+    const readBack = await runStoreRequest(db, "readonly", (store) => store.get(probeKey));
+    await runStoreRequest(db, "readwrite", (store) => store.delete(probeKey));
     return readBack === "ok"
       ? { supported: true, reason: "ok" }
       : { supported: false, reason: "blocked" };
@@ -123,17 +155,40 @@ export async function probeHomeDemoPersistence(): Promise<HomeDemoPersistencePro
   }
 }
 
-function isValidSketchStroke(value: unknown): value is SketchStroke {
+export function isValidSketchStroke(value: unknown): value is SketchStroke {
   if (!value || typeof value !== "object") return false;
   const candidate = value as { readonly id?: unknown; readonly points?: unknown };
-  if (typeof candidate.id !== "string" || !Array.isArray(candidate.points)) return false;
-  return candidate.points.every(
-    (point) =>
-      point !== null
-      && typeof point === "object"
-      && typeof (point as { readonly x?: unknown }).x === "number"
-      && typeof (point as { readonly y?: unknown }).y === "number",
-  );
+  if (typeof candidate.id !== "string" || candidate.id.length === 0 || candidate.id.length > 128) return false;
+  if (!Array.isArray(candidate.points) || candidate.points.length === 0 || candidate.points.length > MAX_POINTS_PER_STROKE) {
+    return false;
+  }
+  return candidate.points.every((point) => {
+    if (point === null || typeof point !== "object") return false;
+    const { x, y } = point as { readonly x?: unknown; readonly y?: unknown };
+    return (
+      typeof x === "number" && Number.isFinite(x) && x >= 0 && x <= 1
+      && typeof y === "number" && Number.isFinite(y) && y >= 0 && y <= 1
+    );
+  });
+}
+
+function normalizeDemoStrokes(raw: unknown): readonly SketchStroke[] {
+  if (!Array.isArray(raw)) return [];
+  const valid: SketchStroke[] = [];
+  for (const item of raw) {
+    if (isValidSketchStroke(item)) valid.push(item);
+  }
+  return valid.slice(-MAX_DEMO_STROKES);
+}
+
+function mergeStrokesById(
+  existing: readonly SketchStroke[],
+  incoming: readonly SketchStroke[],
+): readonly SketchStroke[] {
+  const merged = new Map<string, SketchStroke>();
+  for (const stroke of existing) merged.set(stroke.id, stroke);
+  for (const stroke of incoming) merged.set(stroke.id, stroke);
+  return [...merged.values()].slice(-MAX_DEMO_STROKES);
 }
 
 export async function loadHomeDemoStrokes(): Promise<readonly SketchStroke[]> {
@@ -143,8 +198,7 @@ export async function loadHomeDemoStrokes(): Promise<readonly SketchStroke[]> {
   try {
     db = await openHomeDemoDatabase(factory);
     const stored = await runStoreRequest(db, "readonly", (store) => store.get(HOME_DEMO_RECORD_KEY));
-    if (!Array.isArray(stored)) return [];
-    return stored.filter(isValidSketchStroke);
+    return normalizeDemoStrokes(stored);
   } catch {
     return [];
   } finally {
@@ -152,13 +206,39 @@ export async function loadHomeDemoStrokes(): Promise<readonly SketchStroke[]> {
   }
 }
 
+/**
+ * 단일 readwrite 트랜잭션 안에서 기존 획과 ID 기준으로 병합해 저장한다.
+ * 다른 탭에서 그린 획이 덮어씌워지는 last-writer-wins 손실과 무제한 증가를 함께 막는다.
+ */
 export async function saveHomeDemoStrokes(strokes: readonly SketchStroke[]): Promise<boolean> {
   const factory = getIndexedDbFactory();
   if (!factory) return false;
+  const sanitizedIncoming = normalizeDemoStrokes(strokes);
   let db: IDBDatabase | null = null;
   try {
     db = await openHomeDemoDatabase(factory);
-    await runStoreRequest(db, "readwrite", (store) => store.put(strokes, HOME_DEMO_RECORD_KEY));
+    await new Promise<void>((resolve, reject) => {
+      try {
+        const transaction = db?.transaction(HOME_DEMO_STORE_NAME, "readwrite");
+        if (!transaction) {
+          reject(new Error("IndexedDB transaction unavailable"));
+          return;
+        }
+        const store = transaction.objectStore(HOME_DEMO_STORE_NAME);
+        const readRequest = store.get(HOME_DEMO_RECORD_KEY);
+        readRequest.onsuccess = () => {
+          const existing = normalizeDemoStrokes(readRequest.result);
+          const merged = mergeStrokesById(existing, sanitizedIncoming);
+          store.put(merged, HOME_DEMO_RECORD_KEY);
+        };
+        readRequest.onerror = () => reject(readRequest.error ?? new Error("IndexedDB read failed"));
+        transaction.oncomplete = () => resolve();
+        transaction.onerror = () => reject(transaction.error ?? new Error("IndexedDB transaction error"));
+        transaction.onabort = () => reject(transaction.error ?? new Error("IndexedDB transaction aborted"));
+      } catch (error) {
+        reject(error);
+      }
+    });
     return true;
   } catch {
     return false;
@@ -182,11 +262,12 @@ export async function clearHomeDemoStrokes(): Promise<boolean> {
   }
 }
 
-/** 키보드 사용자도 포인터 드래그 없이 기기 저장을 시험할 수 있는 샘플 획. */
+/** 키보드 사용자도 포인터 드래그 없이 저장을 시험할 수 있는 샘플 획. */
 export function createSampleDemoStroke(sequenceIndex: number): SketchStroke {
   const offset = (sequenceIndex % 4) * 0.09;
+  const nonce = Math.random().toString(36).slice(2, 7);
   return {
-    id: `sample-${sequenceIndex}-${Date.now()}`,
+    id: `sample-${sequenceIndex}-${Date.now()}-${nonce}`,
     points: [
       { x: 0.16, y: 0.24 + offset },
       { x: 0.38, y: 0.18 + offset },

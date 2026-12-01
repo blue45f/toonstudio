@@ -120,8 +120,16 @@
 .hip-btn-primary:hover { background: oklch(0.32 0.08 158); }
 .hip-btn-secondary { border: 1px solid var(--color-line-strong); background: var(--color-panel); color: var(--color-fg); }
 .hip-btn-secondary:hover { background: var(--color-card); border-color: var(--color-fg-2); }
+.hip-btn-secondary[aria-disabled="true"] { opacity: 0.48; cursor: not-allowed; }
+.hip-btn-secondary[aria-disabled="true"]:hover { background: var(--color-panel); border-color: var(--color-line-strong); }
 .hip-btn-primary:active,
 .hip-btn-secondary:active { transform: scale(0.98); }
+.hip-btn-secondary[aria-disabled="true"]:active { transform: none; }
+.hip-btn-secondary[aria-pressed="true"] {
+  border-color: color-mix(in oklch, var(--hip-redline) 55%, var(--color-line-strong));
+  background: var(--hip-redline-soft);
+  color: oklch(0.32 0.12 24);
+}
 
 /* Demo 1: 3D 구도 -> 웹툰 컷 투영 무대 */
 .hip-scene-stages { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
@@ -153,11 +161,29 @@
 .hip-slider-row input[type="range"] { width: 100%; min-height: 44px; accent-color: var(--hip-forest); cursor: pointer; }
 
 /* Demo 2: IndexedDB 로컬 스케치 패드 */
+.hip-card--pending { min-height: 22rem; }
+.hip-pending-surface {
+  flex: 1;
+  min-height: 168px;
+  border: 1px dashed var(--color-line-strong);
+  border-radius: 0.75rem;
+  background: color-mix(in oklch, var(--color-panel) 72%, var(--color-card));
+}
 .hip-pad-frame { position: relative; border: 2px solid var(--hip-paper-border); border-radius: 0.75rem; background: var(--hip-paper); overflow: hidden; }
-.hip-pad-canvas { display: block; width: 100%; height: 168px; touch-action: none; cursor: crosshair; }
+.hip-pad-canvas {
+  display: block;
+  width: 100%;
+  height: 168px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: crosshair;
+}
 .hip-pad-hint { position: absolute; inset: 0; display: grid; place-items: center; padding: 0.75rem; text-align: center; color: var(--hip-ink-soft); font-size: 0.8125rem; font-weight: 600; pointer-events: none; }
 .hip-pad-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; font-size: 0.78rem; color: var(--color-fg-2); }
+.hip-pad-error { color: var(--hip-redline); font-weight: 700; }
 .hip-card-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: auto; }
+.hip-redline-live { min-height: 0; }
 
 /* Demo 3: 대사 -> 말풍선 + PD 레드라인 */
 .hip-dialogue-input {
