@@ -1,22 +1,49 @@
 /**
  * 회사(Org) 단위 세계관 원장(Org Canon Bible) · 프라이빗 에셋 금고(Org Asset Vault) ·
  * 역할 기반 최소 권한(RBAC) · 외주 원클릭 회수 · 마스터 프리팹 라이브 링크 · 에셋 계보 원장 타입 계약.
- *
- * Fable 5.2 보안 기본선:
- * - 모든 시각·수량·연도·시트 수는 유한 안전 정수(`Number.isSafeInteger`) 또는 유한 양수로 검증한다.
- * - 모든 원장 서명과 해시 체인은 결정론적 정규 JSON 직렬화 기반 FIPS 180-4 SHA-256을 사용한다.
  */
 
-import { sha256HexPortable } from "../studio-sha256";
+import {
+  deepFreeze,
+  type HmacSha256Digest,
+  type LedgerChainDigest,
+  type Sha256Digest,
+} from "./org-ledger-crypto";
 
-export type Sha256Digest = `sha256:${string}`;
-
-/** 원장 해시 체인 제네시스 해시(초기 이전 해시). */
-export const GENESIS_LEDGER_HASH: Sha256Digest =
-  "sha256:0000000000000000000000000000000000000000000000000000000000000000";
-
-/** 데모·패널 기본 서버 권위 시각(2026-12-01T09:00:00Z, 렌더 순수성 보장). */
-export const DEFAULT_ORG_SERVER_NOW_MS = Date.UTC(2026, 11, 1, 9, 0, 0);
+export {
+  ASSET_LINEAGE_CHANNELS,
+  CANON_BRANCH_KINDS,
+  CANON_BRANCH_STATUSES,
+  CANON_ENTITY_KINDS,
+  CANON_VISIBILITIES,
+  CANON_VITAL_STATUSES,
+  canonicalJsonSerialize,
+  computeHmacSha256Hex,
+  computeOrgLedgerHmacSha256,
+  computeOrgLedgerSha256,
+  constantTimeEqualString,
+  deepFreeze,
+  DEFAULT_ORG_SERVER_NOW_MS,
+  DEMO_ORG_SIGNING_SECRET,
+  GENESIS_LEDGER_HASH,
+  isFiniteNumber,
+  isSafeNonNegativeInt,
+  isSafePositiveInt,
+  isSafePositiveTimestampMs,
+  isValidChainDigest,
+  isValidHmacSha256Digest,
+  isValidSha256Digest,
+  isValidSigningSecret,
+  normalizeNonEmptyText,
+  ORG_ASSET_VISIBILITIES,
+  PREFAB_CHANGE_SEVERITIES,
+  PREFAB_EPISODE_STATUSES,
+  PREFAB_POLICY_OVERRIDES,
+  verifyOrgLedgerHmacSha256,
+  type HmacSha256Digest,
+  type LedgerChainDigest,
+  type Sha256Digest,
+} from "./org-ledger-crypto";
 
 /** 회사 조직 역할(6종). 명시적 Allowlist 판정의 주체다. */
 export type OrgRole =
@@ -27,23 +54,23 @@ export type OrgRole =
   | "external-contractor"
   | "studio-pd";
 
-export const ORG_ROLES: readonly OrgRole[] = [
+export const ORG_ROLES: readonly OrgRole[] = deepFreeze([
   "studio-pd",
   "canon-steward",
   "lead-author",
   "script-writer",
   "assistant",
   "external-contractor",
-] as const;
+] as const);
 
-export const ORG_ROLE_LABELS_KO: Readonly<Record<OrgRole, string>> = {
+export const ORG_ROLE_LABELS_KO: Readonly<Record<OrgRole, string>> = deepFreeze({
   "studio-pd": "총괄 PD",
   "canon-steward": "세계관 관리자",
   "lead-author": "메인 작가",
   "script-writer": "각본 작가",
   assistant: "사내 어시스턴트",
   "external-contractor": "기간제 외주",
-};
+});
 
 /** Fail-Closed RBAC Allowlist 대상 행동 집합. */
 export type OrgPermissionAction =
@@ -58,9 +85,10 @@ export type OrgPermissionAction =
   | "download-master-source"
   | "manage-vault-licenses"
   | "execute-offboarding"
+  | "append-lineage-record"
   | "view-lineage-settlement";
 
-export const ORG_PERMISSION_ACTIONS: readonly OrgPermissionAction[] = [
+export const ORG_PERMISSION_ACTIONS: readonly OrgPermissionAction[] = deepFreeze([
   "view-published-canon",
   "view-unreleased-canon",
   "propose-canon-branch",
@@ -72,10 +100,11 @@ export const ORG_PERMISSION_ACTIONS: readonly OrgPermissionAction[] = [
   "download-master-source",
   "manage-vault-licenses",
   "execute-offboarding",
+  "append-lineage-record",
   "view-lineage-settlement",
-] as const;
+] as const);
 
-export const ORG_ACTION_LABELS_KO: Readonly<Record<OrgPermissionAction, string>> = {
+export const ORG_ACTION_LABELS_KO: Readonly<Record<OrgPermissionAction, string>> = deepFreeze({
   "view-published-canon": "공개 세계관 열람",
   "view-unreleased-canon": "미공개 세계관 열람",
   "propose-canon-branch": "작품 브랜치 제안",
@@ -87,8 +116,20 @@ export const ORG_ACTION_LABELS_KO: Readonly<Record<OrgPermissionAction, string>>
   "download-master-source": "마스터 3D 원본 내려받기",
   "manage-vault-licenses": "법인 라이선스 관리",
   "execute-offboarding": "외주 원클릭 회수",
+  "append-lineage-record": "계보 원장 기록",
   "view-lineage-settlement": "계보·정산 원장 조회",
-};
+});
+
+const ORG_ROLE_SET: ReadonlySet<string> = Object.freeze(new Set<string>(ORG_ROLES));
+const ORG_ACTION_SET: ReadonlySet<string> = Object.freeze(new Set<string>(ORG_PERMISSION_ACTIONS));
+
+export function isValidOrgRole(value: unknown): value is OrgRole {
+  return typeof value === "string" && ORG_ROLE_SET.has(value);
+}
+
+export function isValidOrgAction(value: unknown): value is OrgPermissionAction {
+  return typeof value === "string" && ORG_ACTION_SET.has(value);
+}
 
 /** 세계관 항목 종류. */
 export type CanonEntityKind =
@@ -153,6 +194,7 @@ export type CanonConflictKind =
   | "affiliation-mismatch"
   | "location-name-drift"
   | "core-rule-violation"
+  | "unreleased-visibility-leak"
   | "stale-base-revision";
 
 /** 크로스-타이틀 설정 충돌 항목. */
@@ -169,13 +211,17 @@ export interface CanonConflictItem {
   readonly messageKo: string;
 }
 
-/** 총괄 PD의 명시적 충돌 예외 승인 기록. */
+/** 총괄 PD의 HMAC-SHA256 바인딩 명시적 충돌 예외 승인 기록(재전송·위조 불가). */
 export interface CanonMergeOverrideDecision {
+  readonly sourceBranchId: string;
+  readonly mainBaseRevision: number;
+  readonly sourceContentHash: Sha256Digest;
   readonly approvedByAccountId: string;
   readonly approvedByRole: OrgRole;
   readonly reason: string;
   readonly approvedConflictIds: readonly string[];
   readonly approvedAtMs: number;
+  readonly mac: HmacSha256Digest;
 }
 
 /** 세계관 브랜치 병합 게이트 평가 결과. */
@@ -188,7 +234,7 @@ export interface CanonMergeEvaluation {
   readonly warningCount: number;
   readonly evaluatedAtMs: number;
   readonly mergedBranch?: CanonBranch;
-  readonly auditEntryHash?: Sha256Digest;
+  readonly auditEntryHash?: HmacSha256Digest;
 }
 
 /** 법인 에셋 금고 분류 및 상업 권리 범위. */
@@ -299,7 +345,7 @@ export interface PrefabLiveLinkPlan {
   readonly planHash: Sha256Digest;
 }
 
-/** 에셋 계보 원장 레코드(SHA-256 해시 체인). */
+/** 에셋 계보 원장 레코드(HMAC-SHA256 해시 체인). */
 export interface AssetLineageRecord {
   readonly recordId: string;
   readonly orgId: string;
@@ -315,11 +361,13 @@ export interface AssetLineageRecord {
   readonly contributionWeight: number;
   readonly revenuePoolKrw: number;
   readonly recordedAtMs: number;
-  readonly previousHash: Sha256Digest;
-  readonly recordHash: Sha256Digest;
+  readonly recordedByAccountId: string;
+  readonly recordedByRole: OrgRole;
+  readonly previousHash: LedgerChainDigest;
+  readonly recordHash: HmacSha256Digest;
 }
 
-/** 외주 종료 원클릭 회수 영수증(SHA-256 서명). */
+/** 외주 종료 원클릭 회수 영수증(HMAC-SHA256 서명). */
 export interface OffboardingRevocationReceipt {
   readonly receiptId: string;
   readonly orgId: string;
@@ -334,8 +382,8 @@ export interface OffboardingRevocationReceipt {
   readonly purgedOfflineOpfsCacheKeys: readonly string[];
   readonly offlineLeaseExpiryFloorMs: number;
   readonly residualActiveLeases: number;
-  readonly previousReceiptHash: Sha256Digest;
-  readonly signatureHash: Sha256Digest;
+  readonly previousReceiptHash: LedgerChainDigest;
+  readonly signatureHash: HmacSha256Digest;
 }
 
 /** 자체 진단 보고서 항목. */
@@ -353,76 +401,4 @@ export interface OrgUniverseSelfCheckReport {
   readonly totalCount: number;
   readonly checks: readonly OrgUniverseSelfCheckItem[];
   readonly reportHash: Sha256Digest;
-}
-
-const TEXT_ENCODER = new TextEncoder();
-const SHA256_REGEX = /^sha256:[0-9a-f]{64}$/u;
-
-export function isValidOrgRole(value: unknown): value is OrgRole {
-  return typeof value === "string" && (ORG_ROLES as readonly string[]).includes(value);
-}
-
-export function isValidOrgAction(value: unknown): value is OrgPermissionAction {
-  return (
-    typeof value === "string" &&
-    (ORG_PERMISSION_ACTIONS as readonly string[]).includes(value)
-  );
-}
-
-export function isValidSha256Digest(value: unknown): value is Sha256Digest {
-  return typeof value === "string" && SHA256_REGEX.test(value);
-}
-
-export function isSafePositiveTimestampMs(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
-}
-
-export function isSafeNonNegativeInt(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
-}
-
-export function isSafePositiveInt(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
-}
-
-export function isFiniteNumber(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value);
-}
-
-export function normalizeNonEmptyText(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
-}
-
-/** 키 정렬을 강제해 객체 직렬화 순서를 결정론적으로 고정한다. */
-export function canonicalJsonSerialize(value: unknown): string {
-  if (value === null || typeof value === "boolean" || typeof value === "string") {
-    return JSON.stringify(value);
-  }
-  if (typeof value === "number") {
-    if (!Number.isFinite(value)) {
-      throw new RangeError("비유한 숫자는 원장 직렬화에 넣을 수 없다.");
-    }
-    return JSON.stringify(Object.is(value, -0) ? 0 : value);
-  }
-  if (Array.isArray(value)) {
-    return `[${value.map((item) => canonicalJsonSerialize(item)).join(",")}]`;
-  }
-  if (typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>)
-      .filter(([, v]) => v !== undefined)
-      .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
-    const pairs = entries.map(
-      ([key, val]) => `${JSON.stringify(key)}:${canonicalJsonSerialize(val)}`,
-    );
-    return `{${pairs.join(",")}}`;
-  }
-  return "null";
-}
-
-/** 도메인 분리 태그를 포함한 결정론적 SHA-256 해시를 산출한다. */
-export function computeOrgLedgerSha256(domainTag: string, payload: unknown): Sha256Digest {
-  const canonical = `${domainTag}|${canonicalJsonSerialize(payload)}`;
-  return `sha256:${sha256HexPortable(TEXT_ENCODER.encode(canonical))}`;
 }

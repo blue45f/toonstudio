@@ -10,9 +10,13 @@ import {
 import {
   computeOrgLedgerSha256,
   DEFAULT_ORG_SERVER_NOW_MS,
+  DEMO_ORG_SIGNING_SECRET,
+  GENESIS_LEDGER_HASH,
   isSafePositiveTimestampMs,
+  isValidSigningSecret,
   type AssetLineageRecord,
   type CanonBranch,
+  type LedgerChainDigest,
   type OrgAssetVaultEntry,
   type OrgPrefabVersion,
   type OrgSeatLease,
@@ -31,11 +35,14 @@ export interface DemoOrgCanonWorkspace {
 export interface DemoOrgAssetVaultWorkspace {
   readonly orgId: string;
   readonly orgName: string;
+  readonly signingSecret: string;
   readonly vaultEntries: readonly OrgAssetVaultEntry[];
   readonly leases: readonly OrgSeatLease[];
   readonly prefabVersion: OrgPrefabVersion;
   readonly prefabReferences: readonly PrefabEpisodeReference[];
   readonly lineageRecords: readonly AssetLineageRecord[];
+  readonly lineageHeadHash: LedgerChainDigest;
+  readonly lineageCount: number;
 }
 
 /** 시연·패널·자가진단용 멀티-타이틀 세계관 샘플 워크스페이스를 만든다. */
@@ -166,6 +173,7 @@ export function createDemoOrgCanonWorkspace(
     ],
   });
 
+  // 프리퀄: 기존 사망 인물의 사망 기록을 덮어쓰지 않고, 생존 인물(서유진)의 과거 시점 연령 정합성과 신규 과거 인물을 추가한다.
   const prequelBranch = forkCanonBranch(mainBranch, {
     branchId: "branch-prequel-dawn",
     titleId: "title-dawn-prequel",
@@ -178,12 +186,24 @@ export function createDemoOrgCanonWorkspace(
     serverNowMs: safeNow - 36 * 60 * 60 * 1000,
     initialEntityOverrides: [
       {
-        entityId: "char-kang-taehyun",
+        entityId: "char-seo-yujin",
         kind: "character",
-        name: "강태현",
+        name: "서유진",
         vitalStatus: "alive",
         timelineYear: 2036,
-        age: 28,
+        age: 20,
+        affiliation: "청명 감찰국",
+        visibility: "published",
+        updatedByRole: "lead-author",
+        updatedAtMs: safeNow - 6 * 60 * 60 * 1000,
+      },
+      {
+        entityId: "char-mentor-ahn",
+        kind: "character",
+        name: "안도현 사부",
+        vitalStatus: "alive",
+        timelineYear: 2036,
+        age: 52,
         affiliation: "백야 길드",
         visibility: "published",
         updatedByRole: "lead-author",
@@ -198,8 +218,10 @@ export function createDemoOrgCanonWorkspace(
 /** 패널·자가진단용 회사 에셋 금고·외주 리스·프리팹·계보 원장 샘플을 생성한다. */
 export function createDemoOrgAssetVaultWorkspace(
   serverNowMs: number = DEFAULT_ORG_SERVER_NOW_MS,
+  signingSecret: string = DEMO_ORG_SIGNING_SECRET,
 ): DemoOrgAssetVaultWorkspace {
   const safeNow = isSafePositiveTimestampMs(serverNowMs) ? serverNowMs : DEFAULT_ORG_SERVER_NOW_MS;
+  const effectiveSecret = isValidSigningSecret(signingSecret) ? signingSecret : DEMO_ORG_SIGNING_SECRET;
   const orgId = "org-seohwa-comics";
 
   const vaultEntries: OrgAssetVaultEntry[] = [
@@ -457,16 +479,29 @@ export function createDemoOrgAssetVaultWorkspace(
       lineageRecords,
       seedInputs[idx],
       safeNow - (4 - idx) * 60 * 60 * 1000,
+      {
+        actorAccountId: "pd-han",
+        actorRole: "studio-pd",
+        signingSecret: effectiveSecret,
+      },
     );
   }
+
+  const lineageHeadHash: LedgerChainDigest =
+    lineageRecords.length > 0
+      ? lineageRecords[lineageRecords.length - 1].recordHash
+      : GENESIS_LEDGER_HASH;
 
   return {
     orgId,
     orgName: "서화 웹툰 스튜디오",
+    signingSecret: effectiveSecret,
     vaultEntries,
     leases,
     prefabVersion,
     prefabReferences,
     lineageRecords,
+    lineageHeadHash,
+    lineageCount: lineageRecords.length,
   };
 }
