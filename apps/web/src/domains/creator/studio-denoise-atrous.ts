@@ -691,3 +691,90 @@ export function denoiseStudioFrame(
   const filtered = runStudioDenoiseAtrousCpu(prepared);
   return finishStudioDenoise(prepared, filtered, "cpu");
 }
+
+/** 선택적 Rust WASM64(`memory64`/`wasm32`) RGBA8 À-Trous 가속 커널 어댑터 인터페이스. */
+export interface StudioDenoiseAtrousRgbaAccelerator {
+  readonly backend: "wasm64" | "wasm32" | "js";
+  readonly atrousDenoiseStepRgba: (
+    srcRgba: Uint8Array, dstRgba: Uint8Array, width: number, height: number,
+    stepSize: number, sigmaColor: number, sigmaSpatial: number,
+  ) => number;
+}
+export interface StudioDenoiseAtrousRgbaOptions {
+  readonly levels?: number; readonly stepSize?: number; readonly sigmaColor?: number;
+  readonly sigmaSpatial?: number; readonly accelerator?: StudioDenoiseAtrousRgbaAccelerator | null;
+}
+export interface StudioDenoiseAtrousRgbaResult {
+  readonly output: Uint8Array; readonly width: number; readonly height: number;
+  readonly processedPixels: number; readonly levelsExecuted: number;
+  readonly backend: "wasm64" | "wasm32" | "js"; readonly accelerated: boolean;
+}
+let registeredWasm64AtrousAccelerator: StudioDenoiseAtrousRgbaAccelerator | null = null;
+/** 실물 컴파일 Rust WASM64 À-Trous RGBA 가속기를 등록하거나 해제(`null`)한다. */
+export function registerStudioDenoiseWasm64Accelerator(a: StudioDenoiseAtrousRgbaAccelerator | null): void {
+  registeredWasm64AtrousAccelerator = a;
+}
+/** 현재 등록된 Rust WASM64 À-Trous RGBA 가속기를 조회한다. */
+export function getStudioDenoiseWasm64Accelerator(): StudioDenoiseAtrousRgbaAccelerator | null {
+  return registeredWasm64AtrousAccelerator;
+}
+function runAtrousRgbaFallbackStep(
+  src: Uint8Array, dst: Uint8Array, w: number, h: number, step: number, sigmaC: number, sigmaS: number,
+): number {
+  const inv2c = 0.5 / (sigmaC * sigmaC), inv2s = 0.5 / (sigmaS * sigmaS), sw = new Float32Array(25);
+  for (let ky = 0; ky < 5; ky += 1) {
+    for (let kx = 0; kx < 5; kx += 1) {
+      const dx = kx - 2, dy = ky - 2;
+      sw[ky * 5 + kx] = STUDIO_DENOISE_ATROUS_KERNEL[kx] * STUDIO_DENOISE_ATROUS_KERNEL[ky] * Math.exp(-(dx * dx + dy * dy) * inv2s);
+    }
+  }
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      const pOff = (y * w + x) * 4, cr = src[pOff], cg = src[pOff + 1], cb = src[pOff + 2], ca = src[pOff + 3];
+      let sr = 0, sg = 0, sb = 0, sa = 0, sumW = 0;
+      for (let ky = 0; ky < 5; ky += 1) {
+        const yy = y + (ky - 2) * step;
+        if (yy < 0 || yy >= h) continue;
+        for (let kx = 0; kx < 5; kx += 1) {
+          const xx = x + (kx - 2) * step;
+          if (xx < 0 || xx >= w) continue;
+          const qOff = (yy * w + xx) * 4, dr = src[qOff] - cr, dg = src[qOff + 1] - cg, db = src[qOff + 2] - cb, da = src[qOff + 3] - ca;
+          const wt = sw[ky * 5 + kx] * Math.exp(-((dr * dr + dg * dg + db * db) / 3 + da * da) * inv2c);
+          sr += wt * src[qOff]; sg += wt * src[qOff + 1]; sb += wt * src[qOff + 2]; sa += wt * src[qOff + 3]; sumW += wt;
+        }
+      }
+      const invW = sumW > 0 ? 1 / sumW : 0;
+      dst[pOff] = sumW > 0 ? clamp(Math.round(sr * invW), 0, 255) : cr;
+      dst[pOff + 1] = sumW > 0 ? clamp(Math.round(sg * invW), 0, 255) : cg;
+      dst[pOff + 2] = sumW > 0 ? clamp(Math.round(sb * invW), 0, 255) : cb;
+      dst[pOff + 3] = sumW > 0 ? clamp(Math.round(sa * invW), 0, 255) : ca;
+    }
+  }
+  return w * h;
+}
+/** 8비트 RGBA 캔버스 타일에 5×5 B3-스플라인 엣지 보존 À-Trous 디노이즈를 실행한다(등록된 Rust WASM64 가속기 자동 사용). */
+export function denoiseStudioRgbaAtrous(
+  srcRgba: Uint8Array, width: number, height: number, options: StudioDenoiseAtrousRgbaOptions = {},
+): StudioDenoiseAtrousRgbaResult {
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width <= 0 || height <= 0) {
+    throw new RangeError(`À-Trous RGBA 해상도가 유효하지 않아요: ${String(width)}x${String(height)}`);
+  }
+  const expectedLen = width * height * 4;
+  if (srcRgba.length !== expectedLen) {
+    throw new RangeError(`À-Trous RGBA 버퍼 길이가 해상도와 일치하지 않아요: ${String(srcRgba.length)}`);
+  }
+  const levels = Math.max(1, Math.min(8, Math.trunc(options.levels ?? 1)));
+  const baseStep = Math.max(1, Math.trunc(options.stepSize ?? 1));
+  const sigmaColor = options.sigmaColor ?? 24, sigmaSpatial = options.sigmaSpatial ?? 1.8;
+  const accel = options.accelerator !== undefined ? options.accelerator : registeredWasm64AtrousAccelerator;
+  let cur = new Uint8Array(srcRgba), nxt = new Uint8Array(expectedLen), processedPixels = 0;
+  for (let i = 0; i < levels; i += 1) {
+    const step = baseStep * (1 << i);
+    processedPixels = accel
+      ? accel.atrousDenoiseStepRgba(cur, nxt, width, height, step, sigmaColor, sigmaSpatial)
+      : runAtrousRgbaFallbackStep(cur, nxt, width, height, step, sigmaColor, sigmaSpatial);
+    const swap = cur; cur = nxt; nxt = swap;
+  }
+  const backend = accel ? accel.backend : "js";
+  return { output: cur, width, height, processedPixels, levelsExecuted: levels, backend, accelerated: backend !== "js" };
+}

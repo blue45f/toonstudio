@@ -282,13 +282,13 @@ describe("5대 프로 허브 실물 리디자인 & ToonStudio 고유 브랜드 �
     expect(within(hub).getByRole("button", { name: "실시간 오라클 실행" })).toBeTruthy();
   });
 
-  it("CreatorLabHardwareHubPanel: 36개 모듈을 핵심 6핀과 검색 서랍으로 제공한다", async () => {
+  it("CreatorLabHardwareHubPanel: 37개 모듈을 핵심 6핀과 검색 서랍으로 제공한다", async () => {
     await act(async () => {
       render(<CreatorLabHardwareHubPanel />);
     });
     const hub = screen.getByTestId("creator-lab-hardware-hub");
     expect(within(hub).getAllByRole("tab")).toHaveLength(6);
-    expect(within(hub).getByTestId("studio-hub-calm-hidden-badge").textContent).toBe("+30종 숨김");
+    expect(within(hub).getByTestId("studio-hub-calm-hidden-badge").textContent).toBe("+31종 숨김");
 
     fireEvent.change(within(hub).getByTestId("studio-hub-calm-search-input"), { target: { value: "음향" } });
     const results = within(hub).getByTestId("studio-hub-calm-search-results");
@@ -333,7 +333,7 @@ describe("5대 프로 허브 실물 리디자인 & ToonStudio 고유 브랜드 �
     expect(within(hub).getByRole("tab", { name: "협업 드로잉 타일 동기화·병합 예제" })).toBeTruthy();
   });
 
-  it("5대 프로 허브의 139개 모듈 중 초기 30개(허브당 6핀)를 노출한다", async () => {
+  it("5대 프로 허브의 140개 모듈 중 초기 30개(허브당 6핀)를 노출한다", async () => {
     await act(async () => {
       render(
         <>
@@ -353,7 +353,7 @@ describe("5대 프로 허브 실물 리디자인 & ToonStudio 고유 브랜드 �
       (sum, el) => sum + Number(el.getAttribute("data-total-tabs") ?? "0"),
       0,
     );
-    expect(totalModules).toBe(139);
+    expect(totalModules).toBe(140);
     expect(visibleTabs.length / totalModules).toBeLessThan(0.25);
   });
 

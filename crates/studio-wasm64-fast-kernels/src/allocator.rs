@@ -6,6 +6,9 @@
 #![cfg(target_family = "wasm")]
 #![allow(unsafe_code)]
 
+#[cfg(target_feature = "atomics")]
+compile_error!("WasmFreeListAllocator는 단일 스레드 WASM 전용입니다(+atomics 빌드 미지원).");
+
 use core::alloc::{GlobalAlloc, Layout};
 use core::cell::UnsafeCell;
 use core::mem;
@@ -16,6 +19,14 @@ use crate::free_list_validation::free_block_range_valid;
 const PAGE_SIZE: usize = 65_536;
 const MIN_GROW_PAGES: usize = 4;
 const MIN_ALIGN: usize = 16;
+/// 할당 중 블록의 `next` 슬롯에 XOR 기록해 병합 후 stale/double free를 차단하는 매직 값.
+const ALLOC_MAGIC: usize = 0x5453_414C;
+
+enum ListAllocOutcome {
+    Allocated(*mut u8),
+    NotFound,
+    Corrupted,
+}
 
 #[repr(C, align(16))]
 struct FreeBlock {
@@ -168,27 +179,34 @@ impl WasmFreeListAllocator {
                 (*prev).next = block;
             }
 
-            // 다음 블록과 인접하면 병합
+            // 다음 블록과 인접하면 병합하고 흡수된 옛 헤더를 지워 stale free를 막는다.
             if !curr.is_null() && block_end == (curr as usize) {
+                let next_after_curr = (*curr).next;
                 (*block).size = block_size
                     .saturating_add(HEADER_SIZE)
                     .saturating_add(curr_size);
-                (*block).next = (*curr).next;
+                (*block).next = next_after_curr;
+                (*curr).size = 0;
+                (*curr).next = ptr::null_mut();
             }
 
-            // 이전 블록과 인접하면 병합
+            // 이전 블록과 인접하면 병합하고 흡수된 옛 헤더를 지워 stale free를 막는다.
             if !prev.is_null() && prev_end == block_addr {
+                let merged_size = (*block).size;
+                let merged_next = (*block).next;
                 (*prev).size = prev_size
                     .saturating_add(HEADER_SIZE)
-                    .saturating_add((*block).size);
-                (*prev).next = (*block).next;
+                    .saturating_add(merged_size);
+                (*prev).next = merged_next;
+                (*block).size = 0;
+                (*block).next = ptr::null_mut();
             }
         }
     }
 
-    unsafe fn try_alloc_from_list(&self, req_size: usize, align: usize) -> *mut u8 {
+    unsafe fn try_alloc_from_list(&self, req_size: usize, align: usize) -> ListAllocOutcome {
         // SAFETY: 프리리스트 노드는 메모리에서 읽은 포인터이므로 역참조 전에 매번
-        // 검증한다. 검증에 실패하면 손상된 리스트로 보고 할당 실패(null)를 반환한다.
+        // 검증한다. 검증에 실패하면 손상(`Corrupted`)을 반환해 무한 memory.grow를 차단한다.
         unsafe {
             let mem_bytes = linear_memory_bytes();
             let head_slot = self.head.get();
@@ -198,7 +216,7 @@ impl WasmFreeListAllocator {
 
             while !curr.is_null() {
                 let Some(size) = validated_free_block_size(curr, mem_bytes, prev_end) else {
-                    return ptr::null_mut();
+                    return ListAllocOutcome::Corrupted;
                 };
                 let block_addr = curr as usize;
                 let data_start = block_addr + HEADER_SIZE;
@@ -206,10 +224,10 @@ impl WasmFreeListAllocator {
                     .checked_add(PTR_SIZE)
                     .and_then(|v| align_up(v, align))
                 else {
-                    return ptr::null_mut();
+                    return ListAllocOutcome::NotFound;
                 };
                 let Some(total_used) = (user_addr - data_start).checked_add(req_size) else {
-                    return ptr::null_mut();
+                    return ListAllocOutcome::NotFound;
                 };
 
                 if size >= total_used {
@@ -235,9 +253,10 @@ impl WasmFreeListAllocator {
                         (*prev).next = next_block;
                     }
 
-                    // 해제 시 원본 헤더를 O(1) 복원하기 위해 사용자 포인터 직전에 헤더 주소를 기록한다.
+                    // 활성 할당 표식과 원본 헤더 주소를 기록해 stale/double free를 차단한다.
+                    (*curr).next = (block_addr ^ ALLOC_MAGIC) as *mut FreeBlock;
                     *((user_addr - PTR_SIZE) as *mut usize) = block_addr;
-                    return user_addr as *mut u8;
+                    return ListAllocOutcome::Allocated(user_addr as *mut u8);
                 }
 
                 prev = curr;
@@ -247,7 +266,7 @@ impl WasmFreeListAllocator {
                     .unwrap_or(usize::MAX);
                 curr = (*curr).next;
             }
-            ptr::null_mut()
+            ListAllocOutcome::NotFound
         }
     }
 }
@@ -265,9 +284,10 @@ unsafe impl GlobalAlloc for WasmFreeListAllocator {
 
         // SAFETY: 단일 스레드 WASM 선형 메모리 프리리스트에서 할당 시도.
         unsafe {
-            let existing = self.try_alloc_from_list(req_size, align);
-            if !existing.is_null() {
-                return existing;
+            match self.try_alloc_from_list(req_size, align) {
+                ListAllocOutcome::Allocated(ptr_out) => return ptr_out,
+                ListAllocOutcome::Corrupted => return ptr::null_mut(),
+                ListAllocOutcome::NotFound => {}
             }
 
             let Some(min_bytes) = HEADER_SIZE
@@ -285,7 +305,14 @@ unsafe impl GlobalAlloc for WasmFreeListAllocator {
             let Some(new_addr) = prev_pages.checked_mul(PAGE_SIZE) else {
                 return ptr::null_mut();
             };
-            let new_bytes = pages * PAGE_SIZE;
+            let Some(grow_bytes) = pages.checked_mul(PAGE_SIZE) else {
+                return ptr::null_mut();
+            };
+            // wasm32에서 정확히 4GiB(2^32)에 닿으면 마지막 16바이트를 제외해 checked_add 오버플로를 방지한다.
+            let end = new_addr
+                .checked_add(grow_bytes)
+                .unwrap_or(usize::MAX & !(MIN_ALIGN - 1));
+            let new_bytes = end.saturating_sub(new_addr);
             if new_addr == 0 || new_bytes <= HEADER_SIZE {
                 return ptr::null_mut();
             }
@@ -294,7 +321,10 @@ unsafe impl GlobalAlloc for WasmFreeListAllocator {
             (*new_block).size = new_bytes - HEADER_SIZE;
             (*new_block).next = ptr::null_mut();
             self.insert_and_coalesce(new_block);
-            self.try_alloc_from_list(req_size, align)
+            match self.try_alloc_from_list(req_size, align) {
+                ListAllocOutcome::Allocated(ptr_out) => ptr_out,
+                ListAllocOutcome::NotFound | ListAllocOutcome::Corrupted => ptr::null_mut(),
+            }
         }
     }
 
@@ -302,17 +332,45 @@ unsafe impl GlobalAlloc for WasmFreeListAllocator {
         if ptr.is_null() || layout.size() == 0 {
             return;
         }
-        // SAFETY: `ptr`은 이 할당기의 `alloc`이 반환했으며 직전 `PTR_SIZE`에 유효한 `FreeBlock` 주소가 있다.
-        // 다만 `wasm_free`는 FFI 경계라 호출자가 임의 포인터를 건넬 수 있으므로,
-        // 헤더 주소 읽기가 선형 메모리 안에서 일어나도록 먼저 검사한다. 읽은 주소의
-        // 유효성은 `insert_and_coalesce`가 다시 검증한다.
+        // SAFETY: FFI 경계에서 임의 포인터·중복 해제·병합 후 stale 포인터가 들어올 수 있으므로
+        // 정렬·선형 메모리 범위·헤더 매직·사용자 포인터 포함 관계를 모두 확인한 뒤에만 해제한다.
         unsafe {
+            let mem_bytes = linear_memory_bytes();
             let ptr_addr = ptr as usize;
-            if ptr_addr < PTR_SIZE || ptr_addr > linear_memory_bytes() {
+            if !ptr_addr.is_multiple_of(MIN_ALIGN)
+                || ptr_addr < HEADER_SIZE + PTR_SIZE
+                || ptr_addr > mem_bytes
+            {
                 return;
             }
-            let block_addr = *((ptr_addr - PTR_SIZE) as *const usize);
+            let back_ptr_slot = (ptr_addr - PTR_SIZE) as *mut usize;
+            let block_addr = *back_ptr_slot;
             let block = block_addr as *mut FreeBlock;
+            let Some(block_size) = validated_free_block_size(block, mem_bytes, 0) else {
+                return;
+            };
+            let expected_magic = (block_addr ^ ALLOC_MAGIC) as *mut FreeBlock;
+            if (*block).next != expected_magic {
+                return;
+            }
+            let Some(min_user_addr) = block_addr
+                .checked_add(HEADER_SIZE)
+                .and_then(|v| v.checked_add(PTR_SIZE))
+            else {
+                return;
+            };
+            let Some(block_end) = block_addr
+                .checked_add(HEADER_SIZE)
+                .and_then(|v| v.checked_add(block_size))
+            else {
+                return;
+            };
+            if ptr_addr < min_user_addr || ptr_addr > block_end {
+                return;
+            }
+            // 매직과 백포인터 슬롯을 즉시 0으로 지워 재사용 영역에서의 이중 해제를 원천 차단한다.
+            (*block).next = ptr::null_mut();
+            *back_ptr_slot = 0;
             self.insert_and_coalesce(block);
         }
     }

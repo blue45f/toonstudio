@@ -84,3 +84,21 @@ export {
   StudioWasm64HotpathPanel,
   type StudioWasm64HotpathPanelProps,
 } from "./StudioWasm64HotpathPanel";
+
+export {
+  atrousDenoiseStepRgbaJs,
+  createFastKernelsExtFromBytes,
+  createFastKernelsExtJsFallbackRuntime,
+  FAST_KERNELS_EXT_EXPECTED_ABI,
+  FAST_KERNELS_EXT_EXPECTED_CAPS,
+  FAST_KERNELS_EXT_EXPECTED_EXT_CAPS,
+  hairlineDarkRidgeBinarizeU8Js,
+  loadFastKernelsExtRuntime,
+  STUDIO_WASM64_FAST_KERNELS_MEMORY64_URL,
+  STUDIO_WASM64_FAST_KERNELS_URL,
+  subinkAntibleedDilateU8Js,
+  type FastKernelsExtBackend,
+  type FastKernelsExtMetadata,
+  type FastKernelsExtRuntime,
+  type LoadFastKernelsExtOptions,
+} from "./wasm64-fast-kernels-ext-loader";

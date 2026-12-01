@@ -798,29 +798,23 @@ export async function ensureAdminSchema(): Promise<void> {
     adminSchemaReady = true;
   } catch (cause) {
     if (adminSchemaReadiness === pending) adminSchemaReadiness = null;
-    throw new ServiceUnavailableException(
-      "관리자 데이터 준비가 완료되지 않았습니다. 잠시 후 다시 시도해 주세요.",
-      { cause },
-    );
+    throw new ServiceUnavailableException("관리자 데이터 준비가 완료되지 않았습니다. 잠시 후 다시 시도해 주세요.", { cause });
   }
 }
 
 export async function logAuditAction(
-    adminId: string,
-    action: string,
-    targetType: string,
-    targetId: string | null = null,
-    details: Record<string, unknown> = {}
-  ) {
-    try {
-      await ensureAdminSchema();
-      const admin = await requireAdminUser(adminId);
-      const id = crypto.randomUUID();
-      await dbClient.execute({
-        sql: `INSERT INTO admin_audit_logs (id, "adminId", "adminEmail", action, "targetType", "targetId", details, "createdAt") VALUES (?, ?, ?, ?, ?, ?, ?, now())`,
-        args: [id, admin.id, admin.email ?? null, action, targetType, targetId, JSON.stringify(details)],
-      });
-    } catch (err) {
-      console.error(`[admin/audit-log] insert failed: ${(err as Error)?.message ?? err}`);
-    }
+  adminId: string, action: string, targetType: string,
+  targetId: string | null = null, details: Record<string, unknown> = {},
+) {
+  try {
+    await ensureAdminSchema();
+    const admin = await requireAdminUser(adminId);
+    const id = crypto.randomUUID();
+    await dbClient.execute({
+      sql: `INSERT INTO admin_audit_logs (id, "adminId", "adminEmail", action, "targetType", "targetId", details, "createdAt") VALUES (?, ?, ?, ?, ?, ?, ?, now())`,
+      args: [id, admin.id, admin.email ?? null, action, targetType, targetId, JSON.stringify(details)],
+    });
+  } catch (err) {
+    console.error(`[admin/audit-log] insert failed: ${(err as Error)?.message ?? err}`);
   }
+}

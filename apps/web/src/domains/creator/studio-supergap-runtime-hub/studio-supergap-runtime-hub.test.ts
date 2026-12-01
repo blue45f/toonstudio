@@ -629,16 +629,16 @@ describe("StudioSupergapStatusDrawer React UI 상호작용 및 접근성", () =>
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("createFullStudioSupergapRuntimeHub가 Wave 68~158 실전 확장까지 97종 전체를 오류 0건으로 진단한다", async () => {
+  it("createFullStudioSupergapRuntimeHub가 Wave 68~166 실전 확장까지 105종 전체를 오류 0건으로 진단한다", async () => {
     const hub = createFullStudioSupergapRuntimeHub({
       loopbackConfig: { fetchImpl: unreachableFetch },
     });
-    expect(hub.getRegisteredSubsystems().length).toBe(97);
+    expect(hub.getRegisteredSubsystems().length).toBe(105);
 
     const report = await hub.runDiagnosticSelfCheck();
     expect(report.allHealthy).toBe(true);
     expect(report.errorCount).toBe(0);
-    expect(report.subsystems.length).toBe(97);
+    expect(report.subsystems.length).toBe(105);
 
     const byId = new Map(report.subsystems.map((item) => [item.id, item]));
     expect(byId.get("wave68ShallowWaterFluid")?.status).toBe("live-connected");
@@ -735,6 +735,14 @@ describe("StudioSupergapStatusDrawer React UI 상호작용 및 접근성", () =>
     expect(byId.get("wave156SfxCoonsWarpContrastOutline")?.status).toBe("live-connected");
     expect(byId.get("wave157ShotFramingFocalDirector")?.status).toBe("live-connected");
     expect(byId.get("wave158OpfsWalCrashRecoveryQuota")?.status).toBe("live-connected");
+    expect(byId.get("wave159ArapCagePoseDeformer")?.status).toBe("live-connected");
+    expect(byId.get("wave160TelemetryMemoryGovernor")?.status).toBe("live-connected");
+    expect(byId.get("wave161MultilingualPanelReflow")?.status).toBe("live-connected");
+    expect(byId.get("wave162InkHairline600DpiKernel")?.status).toBe("live-connected");
+    expect(byId.get("wave163CelShadingSpecularKernel")?.status).toBe("live-connected");
+    expect(byId.get("wave164CutLockBurndownOrchestrator")?.status).toBe("live-connected");
+    expect(byId.get("wave165LineartSemanticDepthMask")?.status).toBe("live-connected");
+    expect(byId.get("wave166ScrollSoundscapeHaptic")?.status).toBe("live-connected");
   }, 20_000);
 
   it("열기 전 드로어가 없고 열면 현재 등록된 전체 진단 항목 수를 표시한다", async () => {
