@@ -14,17 +14,16 @@ import {
   updateStudioBrushDynamicsGrain,
   updateStudioBrushDynamicsJitter,
   updateStudioBrushDynamicsMapping,
-  updateStudioBrushDynamicsPressureSmoothing,
   updateStudioBrushDynamicsStrokeFalloff,
   updateStudioBrushDynamicsTaper,
   type StudioBrushDynamicsPropertyKey,
 } from "./studio-brush-dynamics-editor";
 import { STUDIO_BRUSH_DYNAMICS_SOURCE_I18N_KO } from "./studio-brush-dynamics-source-i18n";
 import { STUDIO_BRUSH_COLOR_JITTER_I18N_KO } from "./studio-brush-color-jitter-i18n";
-import { STUDIO_BRUSH_PRESSURE_SMOOTHING_I18N_KO } from "./studio-brush-pressure-smoothing-i18n";
 import { STUDIO_BRUSH_TAPER_I18N_KO } from "./studio-brush-taper-i18n";
 import { CompactRange } from "./StudioBrushCompactRange";
 import { StudioBrushGrainMovementRange } from "./StudioBrushGrainMovementRange";
+import { StudioBrushStrokeInputFilterControls } from "./StudioBrushStrokeInputFilterControls";
 import {
   studioBrushValueJitterFromLightnessDarkness,
   studioBrushValueJitterLightnessDarkness,
@@ -387,19 +386,8 @@ export function StudioBrushDynamicsInputMatrix({
           켠 입력은 위에서 아래 순서로 누적돼요. 랜덤은 같은 획을 다시 열거나 협업으로
           재생해도 동일하게 복원돼요.
         </p>
-        {/* 필압 평활(Krita Smooth Pressure): 필압 입력원이 읽는 값을 획을 따라 부드럽게 한다. */}
-        <CompactRange
-          label={t("studio.brushInput.pressureSmoothing", STUDIO_BRUSH_PRESSURE_SMOOTHING_I18N_KO["studio.brushInput.pressureSmoothing"])}
-          value={settings.pressureSmoothing ?? 0}
-          min={0}
-          max={1}
-          step={0.01}
-          display={`${Math.round((settings.pressureSmoothing ?? 0) * 100)}%`}
-          onChange={(next) => onSettingsChange(updateStudioBrushDynamicsPressureSmoothing(settings, next))}
-        />
-        <p className="px-1 text-[0.6rem] leading-relaxed text-fg-3">
-          {t("studio.brushInput.pressureSmoothingHint", STUDIO_BRUSH_PRESSURE_SMOOTHING_I18N_KO["studio.brushInput.pressureSmoothingHint"])}
-        </p>
+        {/* 필압 평활(Krita Smooth Pressure)과 모션 필터링(Procreate Motion Filtering·Expression). */}
+        <StudioBrushStrokeInputFilterControls settings={settings} onSettingsChange={onSettingsChange} />
         {OUTPUTS.map((output) => {
           const activeSources = sources.filter((source) => (
             inputIsActive(settings, output.id, source.id)

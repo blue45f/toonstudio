@@ -231,3 +231,11 @@ export function updateStudioBrushDynamicsStrokeFalloff(
 ): NormalizedStudioBrushDynamicsSettings {
   return normalizeStudioBrushDynamicsSettings({ ...normalizeStudioBrushDynamicsSettings(settings), strokeFalloff });
 }
+
+/** Procreate Motion Filtering amount·Expression 0..1; amount 0 removes both keys (studio-brush-motion-filter). */
+export function updateStudioBrushDynamicsMotionFilter(
+  settings: unknown,
+  patch: { readonly motionFilter?: number; readonly motionFilterExpression?: number },
+): NormalizedStudioBrushDynamicsSettings {
+  return normalizeStudioBrushDynamicsSettings({ ...normalizeStudioBrushDynamicsSettings(settings), ...patch });
+}

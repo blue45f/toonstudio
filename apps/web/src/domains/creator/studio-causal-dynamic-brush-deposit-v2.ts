@@ -29,6 +29,7 @@ import {
 } from "./brush/studio-brush-dynamics-scatter-count";
 import { studioDabColorFields } from "./brush/studio-brush-stroke-color-dynamics";
 import { smoothStudioBrushSamplePressure } from "./brush/studio-brush-pressure-smoothing";
+import { filterStudioBrushSampleMotion } from "./brush/studio-brush-motion-filter";
 import { studioBrushStrokeFalloffOpacity } from "./brush/studio-brush-stroke-falloff";
 import {
   STUDIO_CAUSAL_DYNAMIC_BRUSH_MAX_COORDINATE_ABS as MAX_COORDINATE_ABS,
@@ -606,7 +607,11 @@ function appendStudioCausalDynamicBrushDepositsCore(
   for (const raw of samples) {
     if (!sampleIsValid(raw)) return failure("invalid-input");
     // 필압 평활: 앞 샘플이 이미 거른 필압을 들고 있어 실시간 덧붙이기와 저장 뒤 재생이 같다.
-    const next = smoothStudioBrushSamplePressure(previousSample, raw, settings.pressureSmoothing);
+    // 모션 필터링: 앞 샘플이 이미 거른 좌표를 들고 있어 일반 계획과 같은 경로가 된다.
+    const moved = filterStudioBrushSampleMotion(
+      previousSample, raw, settings.motionFilter, settings.motionFilterExpression,
+    );
+    const next = smoothStudioBrushSamplePressure(previousSample, moved, settings.pressureSmoothing);
     const start = previousSample;
     const dx = next.x - start.x;
     const dy = next.y - start.y;
