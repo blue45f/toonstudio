@@ -296,9 +296,10 @@ describe("StudioCompetitorCapabilityPanel", () => {
     expect(screen.getByTestId("story-to-webtoon-lang-ZH").getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.click(screen.getByTestId("story-to-webtoon-inpaint-cut-1"));
-    expect(screen.getByTestId("story-to-webtoon-inpaint-cut-1").textContent).toContain(
-      "Komiko 부분 인페인팅 완료",
-    );
+    // 실제 인페인팅은 하지 않으므로 수정할 컷 표시만 바꾼다(그림 수정은 그림 레이어의 AI 지우기·채우기·넓히기).
+    expect(screen.getByTestId("story-to-webtoon-inpaint-cut-1").textContent).toBe("수정할 컷 표시됨");
+    expect(screen.getByTestId("story-to-webtoon-inpaint-cut-1").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("studio-story-to-webtoon-workbench").textContent).not.toContain("인페인팅 완료");
 
     fireEvent.click(screen.getByTestId("story-to-webtoon-apply-canvas"));
     expect(onSelectWorkspacePreset).toHaveBeenCalledWith("storyboard");
