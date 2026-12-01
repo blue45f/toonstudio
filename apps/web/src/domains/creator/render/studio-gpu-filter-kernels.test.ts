@@ -150,6 +150,8 @@ describe("studio-gpu-filter-kernels: WGSL 구조", () => {
     const wgsl = STUDIO_GPU_FILTER_KERNELS["color-balance"].wgsl;
     expect(wgsl).toContain("1.275"); // studio-color-balance COLOR_BALANCE_GAIN
     expect(wgsl).toContain("0.299 * r + 0.587 * g + 0.114 * b");
+    // 밝기 유지(preserveLuminosity)는 shadows.w 플래그로 켠다.
+    expect(wgsl).toContain("params.shadows.w > 0.5");
   });
 
   it("디스패치 상수·uniform 크기가 서로 정합한다", () => {
@@ -450,5 +452,90 @@ describe("studio-gpu-filter-kernels: WGSL 수식 에뮬레이션 vs CPU 필터",
       curveEmulated[i + 2] = curveLut[512 + curveEmulated[i + 2]!]!;
     }
     expect(maxChannelDelta(curveCpu.data, curveEmulated)).toBe(0);
+  });
+});
+
+describe("studio-gpu-filter-kernels: 컬러 밸런스 밝기 유지(CSP Keep brightness)", () => {
+  it("밝기 유지는 shadows.w 에만 1 로 싣고 나머지 w 는 0 이다", () => {
+    const on = new DataView(packStudioGpuColorBalanceParams({ midtones: [40, -20, 10], preserveLuminosity: true }));
+    expect(on.getFloat32(STUDIO_GPU_COLOR_BALANCE_OFFSETS.shadows + 12, true)).toBe(1);
+    expect(on.getFloat32(STUDIO_GPU_COLOR_BALANCE_OFFSETS.midtones + 12, true)).toBe(0);
+    expect(on.getFloat32(STUDIO_GPU_COLOR_BALANCE_OFFSETS.highlights + 12, true)).toBe(0);
+    for (const preserveLuminosity of [false, undefined]) {
+      const off = new DataView(packStudioGpuColorBalanceParams({
+        midtones: [40, -20, 10],
+        ...(preserveLuminosity === undefined ? {} : { preserveLuminosity }),
+      }));
+      expect(off.getFloat32(STUDIO_GPU_COLOR_BALANCE_OFFSETS.shadows + 12, true)).toBe(0);
+    }
+  });
+
+  it("쉬프트 뒤 휘도 복원 + 양자화가 CPU applyColorBalance(preserveLuminosity) 와 ±1 이내", () => {
+    const cb = {
+      shadows: [60, -30, 0],
+      midtones: [100, 0, -40],
+      highlights: [-25, 20, 30],
+      preserveLuminosity: true,
+    } as const;
+    const img = patternedImageData(24, 18);
+    const cpu = { data: new Uint8ClampedArray(img.data), width: img.width, height: img.height };
+    applyColorBalance(cpu, {
+      shadows: [...cb.shadows],
+      midtones: [...cb.midtones],
+      highlights: [...cb.highlights],
+      preserveLuminosity: true,
+    });
+
+    const view = new DataView(packStudioGpuColorBalanceParams({
+      shadows: [...cb.shadows],
+      midtones: [...cb.midtones],
+      highlights: [...cb.highlights],
+      preserveLuminosity: true,
+    }));
+    const zone = (base: number) => [
+      view.getFloat32(base, true),
+      view.getFloat32(base + 4, true),
+      view.getFloat32(base + 8, true),
+      view.getFloat32(base + 12, true),
+    ] as const;
+    const shadows = zone(STUDIO_GPU_COLOR_BALANCE_OFFSETS.shadows);
+    const midtones = zone(STUDIO_GPU_COLOR_BALANCE_OFFSETS.midtones);
+    const highlights = zone(STUDIO_GPU_COLOR_BALANCE_OFFSETS.highlights);
+    const emulated = new Uint8ClampedArray(img.data);
+    for (let i = 0; i < emulated.length; i += 4) {
+      const r = emulated[i]!;
+      const g = emulated[i + 1]!;
+      const b = emulated[i + 2]!;
+      const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+      const t = luma / 255;
+      const sw = (1 - t) * (1 - t);
+      const hw = t * t;
+      const mid = 2 * t - 1;
+      const mw = Math.max(0, 1 - mid * mid);
+      let nr = r + (sw * shadows[0] + mw * midtones[0] + hw * highlights[0]) * 1.275;
+      let ng = g + (sw * shadows[1] + mw * midtones[1] + hw * highlights[1]) * 1.275;
+      let nb = b + (sw * shadows[2] + mw * midtones[2] + hw * highlights[2]) * 1.275;
+      if (shadows[3] > 0.5) {
+        const shifted = 0.299 * nr + 0.587 * ng + 0.114 * nb;
+        if (shifted > 0) {
+          const scale = luma / shifted;
+          nr *= scale;
+          ng *= scale;
+          nb *= scale;
+        }
+      }
+      emulated[i] = quantizeByte(nr);
+      emulated[i + 1] = quantizeByte(ng);
+      emulated[i + 2] = quantizeByte(nb);
+    }
+    expect(maxChannelDelta(cpu.data, emulated)).toBeLessThanOrEqual(1);
+    // 밝기 유지를 켜면 실제로 끈 결과와 달라진다(플래그가 무시되지 않는다).
+    const plain = { data: new Uint8ClampedArray(img.data), width: img.width, height: img.height };
+    applyColorBalance(plain, {
+      shadows: [...cb.shadows],
+      midtones: [...cb.midtones],
+      highlights: [...cb.highlights],
+    });
+    expect(maxChannelDelta(plain.data, emulated)).toBeGreaterThan(8);
   });
 });

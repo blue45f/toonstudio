@@ -41,6 +41,7 @@ import {
   type StudioAdjustmentEntry,
   type StudioAdjustmentStack,
 } from "./studio-adjustment-stack";
+import { STUDIO_POSTERIZE_MAX_LEVELS } from "./studio-filters";
 import { StudioEffectsWorkspacePanel } from "./StudioEffectsWorkspacePanel";
 import { StudioToolHintTarget } from "./StudioToolHint";
 
@@ -172,7 +173,7 @@ const NUMERIC_CONTROLS: Partial<Record<StudioAdjustmentEngineId, readonly Numeri
     { key: "size", label: "블록 크기", min: 1, max: 40, step: 1, fallback: 8, suffix: "px" },
   ],
   posterize: [
-    { key: "levels", label: "계조 수", min: 2, max: 8, step: 1, fallback: 5 },
+    { key: "levels", label: "계조 수", min: 2, max: STUDIO_POSTERIZE_MAX_LEVELS, step: 1, fallback: 5 },
   ],
   "ink-threshold": [
     { key: "level", label: "임계값", min: 0.01, max: 1, step: 0.01, fallback: 0.5 },
